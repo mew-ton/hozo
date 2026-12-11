@@ -1,0 +1,38 @@
+// NS_REQ6: export のデコレータの本体が名指しする op、効果の引数の型、read の引数と結果の型、本体に書いた状態の型に、export がない。
+// 中のブロック（match のアーム）の中の呼び出しも、数える
+namespace a {
+  model Note { text: string; }                           // ERROR: NS_REQ6
+  model Line { id: string; }                             // ERROR: NS_REQ6
+  model Key { id: string; }                              // ERROR: NS_REQ6
+  model Mark { id: string; }                             // ERROR: NS_REQ6
+  model Seen { id: string; }                             // ERROR: NS_REQ6
+  model Deep { id: string; }                             // ERROR: NS_REQ6
+  fn check(n: int);                                      // ERROR: NS_REQ6
+  export classify Size of int { Small; Large; }
+  state audits: list<string>;
+  state names: list<string>;
+  state marks: list<Mark>;
+  state seen: single<Seen>;
+  state deeps: list<Deep>;
+
+  effect fn audit(note: Note): effects audits.post;
+  effect fn deep(): effects deeps.post;
+  read fn all(): Line[] reads names;
+  read fn find(key: Key): string[] reads names;
+  export fn show(found: string[], id: string);
+  export fn count(): int;
+
+  export decorator fn logged(next: fn) {
+    all();
+    val found = find({ id: "k" });
+    show(found, seen.id);
+    audit({ text: "called" });
+    marks.post({ id: "m" });
+    check(1);
+    val n = count();
+    match (n by Size) {
+      Small => { deep(); next(); };
+      Large => next();
+    }
+  }
+}

@@ -173,7 +173,7 @@ func indexOf(list []string, s string) int {
 //   - export の宣言（値は false）: export の op、型（model、scalar、union）、例外、分類、デコレータ。
 //   - 署名の宣言（値は true）: export の op の署名（Op.signature と、外から見た署名の、effects と reads）が名指しする、効果と状態。効果が書き込む状態と、
 //     遷移する状態も。read は、op の署名からは、読まない（署名の reads は、状態）。export のデコレータが運ぶ reads と effects、
-//     その本体が直に呼ぶ効果と read（と、その read が読む状態）、export の、状態の分類の対象の状態も、同じに数える
+//     その本体が名指しする効果と read（と、その read が読む状態）、状態、ambient、export の例外の本体が読む ambient、export の、状態の分類の対象の状態も、同じに数える
 //     （読む側で、その宣言を解決するのに要る）。
 //
 // 語彙の宣言と、このプロジェクトが projects で読んだ宣言は、入らない（読む側が、自分で読む）。
@@ -271,18 +271,26 @@ func (p *Project) carried() map[string]bool {
 			if x.Exported {
 				effects(x.Effects)
 				reads(x.Reads)
-				if x.Body != nil {
-					// 本体が直に呼ぶ効果と read（読む側は、デコレータの本体を、宣言のまま読む）
-					eachCall(x.Body.Statements, func(c ir.Call) {
-						switch callee := c.Callee.(type) {
-						case ir.EffectCallee:
-							if callee.Effect != nil {
-								effects([]ir.EffectRef{callee.Effect})
-							}
-						case ir.ReadCallee:
-							reads(ir.NamedReads(callee.Read))
-						}
-					})
+				// 本体が名指しする効果、read、状態、ambient（読む側は、デコレータの本体を、宣言のまま読む。呼ぶ op は、export）
+				refs := check.DirectRefs(x.Body)
+				effects(refs.Effects)
+				reads(ir.NamedReads(refs.Reads...))
+				for _, s := range refs.States {
+					state(s)
+				}
+				for _, a := range refs.Ambients {
+					if _, ok := own[a].(ir.Ambient); ok {
+						hide(a)
+					}
+				}
+			}
+		case ir.Exception:
+			if x.Exported {
+				// 本体が読む ambient（読む側は、例外の本体を、宣言のまま読む）
+				for _, a := range check.DirectRefs(x.Body).Ambients {
+					if _, ok := own[a].(ir.Ambient); ok {
+						hide(a)
+					}
 				}
 			}
 		case ir.Classify:
@@ -294,26 +302,6 @@ func (p *Project) carried() map[string]bool {
 		}
 	}
 	return out
-}
-
-// eachCall は、文の並び stmts の中の呼び出し（文、束縛、return の式と、match のアームの本体。中のブロックも）に fn を呼ぶ。
-func eachCall(stmts []ir.Statement, fn func(c ir.Call)) {
-	ir.WalkStatements(stmts, func(st ir.Statement) {
-		expr, ok := ir.StatementExpr(st)
-		if !ok {
-			return
-		}
-		switch e := expr.(type) {
-		case ir.CallExpr:
-			fn(e.Call)
-		case ir.MatchExpr:
-			for _, arm := range e.Match.Arms {
-				if ce, ok := arm.Body.(ir.CallExpr); ok {
-					fn(ce.Call)
-				}
-			}
-		}
-	})
 }
 
 // exported は、宣言 d に export が付いているか（export を付けられない種類は false）。その場で書いた model は、持ち主の宣言の一部
@@ -351,10 +339,18 @@ func (p *Project) addOthers(add func(*ast.File)) sema.Options {
 		files := map[string]bool{}
 		namespaces := map[string]bool{}
 		rows := map[string]string{} // 行の遷移を持つ効果の FQN から、行の引数の名前
+		full := map[string]bool{}   // export のデコレータの本体が呼ぶ効果の FQN（引数を、すべて残す）
 		for ni := range prog.Namespaces {
 			for _, d := range prog.Namespaces[ni].Decls {
 				if e, ok := d.(ir.Effect); ok && e.Row != nil {
 					rows[e.Name] = e.Row.Param
+				}
+				if dec, ok := d.(ir.Decorator); ok && dec.Exported {
+					for _, ef := range check.DirectRefs(dec.Body).Effects {
+						if n, ok := ef.(ir.NamedEffect); ok {
+							full[n.Effect] = true
+						}
+					}
 				}
 				b := ir.Base(d)
 				if _, ok := keep[b.Name]; ok && b.Project == nil && !vocab.IsVocab(b.Span.File) {
@@ -377,7 +373,7 @@ func (p *Project) addOthers(add func(*ast.File)) sema.Options {
 			here := p.dirOf(filepath.Join(o.root, filepath.FromSlash(path)))
 			nid := p.Files.Add(here, o.proj.Files.Content(source.FileID(id)))
 			f, _ := syntax.Parse(p.Files, nid) // 相手の解析に error はないので、診断は、ない
-			f.Decls = prune("", f.Decls, keep, rows)
+			f.Decls = prune("", f.Decls, keep, rows, full)
 			opts.External[nid] = i
 			add(f)
 		}
@@ -480,9 +476,10 @@ func (p *Project) missingVocabularies(o *other) []string {
 
 // prune は、宣言の列 decls（名前空間 prefix の中）を、keep にある FQN の宣言だけに削る。残す宣言からは、デコレータの適用
 // （宣言、フィールド、ケースのもの）と、op の本体と、op の reads / effects の節（throws の節は、残す）と、効果の引数を除く
-// （main/docs/config.md「別の場所の定義」）。行の遷移を持つ効果（rows に FQN がある）は、行の引数（rows の値の名前）だけを残す。
+// （main/docs/config.md「別の場所の定義」）。行の遷移を持つ効果（rows に FQN がある）は、行の引数（rows の値の名前）だけを残し、
+// export のデコレータの本体が呼ぶ効果（full に FQN がある）は、引数を、すべて残す。
 // 説明は、残す。残す宣言のない namespace のブロックと、bind は、除く。
-func prune(prefix string, decls []ast.Decl, keep map[string]bool, rows map[string]string) []ast.Decl {
+func prune(prefix string, decls []ast.Decl, keep map[string]bool, rows map[string]string, full map[string]bool) []ast.Decl {
 	var out []ast.Decl
 	qualify := func(name string) string {
 		if prefix == "" {
@@ -519,7 +516,7 @@ func prune(prefix string, decls []ast.Decl, keep map[string]bool, rows map[strin
 				}
 				fqn += seg.Name
 			}
-			if d.Decls = prune(fqn, d.Decls, keep, rows); len(d.Decls) > 0 {
+			if d.Decls = prune(fqn, d.Decls, keep, rows, full); len(d.Decls) > 0 {
 				out = append(out, d)
 			}
 		case *ast.ModelDecl:
@@ -548,6 +545,11 @@ func prune(prefix string, decls []ast.Decl, keep map[string]bool, rows map[strin
 				d.Decorators = nil
 				out = append(out, d)
 			}
+		case *ast.AmbientDecl:
+			if kept(d.Name) {
+				d.Decorators = nil
+				out = append(out, d)
+			}
 		case *ast.ExceptionDecl:
 			if kept(d.Name) {
 				d.Decorators = nil
@@ -557,7 +559,9 @@ func prune(prefix string, decls []ast.Decl, keep map[string]bool, rows map[strin
 			if kept(d.Name) {
 				d.Decorators = nil
 				var params []*ast.OpParam
-				if row, ok := rows[qualify(d.Name.Name)]; ok {
+				if full[qualify(d.Name.Name)] {
+					params = d.Params
+				} else if row, ok := rows[qualify(d.Name.Name)]; ok {
 					for _, prm := range d.Params {
 						if prm != nil && prm.Name.Name == row {
 							params = append(params, prm)

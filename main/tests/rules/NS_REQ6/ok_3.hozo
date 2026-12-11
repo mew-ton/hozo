@@ -1,5 +1,8 @@
 // NS_REQ6: export の union、分類、例外、デコレータが見せる宣言も、export を持つ。例外の形の型（Body）、デコレータの effects の節の
-// 効果が書き込む状態の型と行の遷移の分類（Entry、Stage）、reads の節が読む状態の型（Page）も。デコレータの本体が呼ぶものは、数えない
+// 効果が書き込む状態の型と行の遷移の分類（Entry、Stage）、reads の節が読む状態の型（Page）も。デコレータの本体が名指しする op（check）、
+// 効果の引数の型（Note）と書き込む状態の型（Log）、read の引数と結果の型（Key、Line）、本体に書いた状態の型（Mark、Seen）も。
+// 本体が呼ぶ op が呼ぶもの（inner、Inner）は、数えない
+// 本体が名指しする例外（Refused）、分類（Size、Failure）、ambient の型（Limits）も、export を持つ
 namespace a {
   export model Card { number: string; }
   export model Bank { account: string; }
@@ -16,7 +19,17 @@ namespace a {
   export model Entry { id: string; }
   export model Page { id: string; }
   export classify Stage of Entry { Fresh; Seen; }
-  model Log { text: string; }
+  export model Log { text: string; }
+  export model Note { text: string; }
+  export model Line { id: string; }
+  export model Key { id: string; }
+  export model Mark { id: string; }
+  export model Seen { id: string; }
+  model Inner { id: string; }
+  state lines: list<Line>;
+  state names: list<string>;
+  state marks: list<Mark>;
+  state seen: single<Seen>;
   state visits: list<Entry>;
   state pages: list<Page>;
   state logs: list<Log>;
@@ -24,12 +37,59 @@ namespace a {
     return { note: note };
   }
   effect fn visit(entry: Entry): effects visits.post as Stage.Fresh;
-  effect fn log(): effects logs.post;
+  effect fn log(note: Note): effects logs.post;
+  read fn all(): Line[] reads lines;
+  read fn find(key: Key): string[] reads names;
+  fn inner(): Inner;
+  fn use(i: Inner);
+  export fn check(n: int) {
+    val i = inner();
+    use(i);
+  }
+  export fn show(lines: Line[], found: string[], id: string);
   read fn page(): Page[] reads pages;
   export decorator fn visited(): effects visit;
   export decorator fn paged(): reads page;
   export decorator fn logged(next: fn) {
-    log();
+    val ls = all();
+    val found = find({ id: "k" });
+    show(ls, found, seen.id);
+    log({ text: "called" });
+    marks.post({ id: "m" });
+    check(1);
     next();
   }
+
+  export exception Refused;
+  export exception Broken2;
+  export classify Size of int { Small; Large; }
+  export classify Failure of any exception { Soft: any exception as Broken2; Rest: any exception as else; }
+  export model Limits { max: int; }
+  ambient bounds: Limits;
+  export fn count(): int;
+  export fn send(): throws Broken2;
+  export fn tell(max: int);
+  export decorator fn sized(next: fn) {
+    tell(bounds.max);
+    try {
+      send();
+    } catch (e by Failure) {
+      Soft => tell(1);
+      Rest => throw e;
+    }
+    val n = count();
+    match (n by Size) {
+      Small => next();
+      Large => throw Refused;
+    }
+  }
+  export model Fallback { text: string; }
+  export model Hit { id: string; }
+  export model Shape { note: string; }
+  ambient fallback: Fallback;
+  read fn hit(key: Key): Hit[] reads names;
+  export exception Gone: Shape {
+    return { note: fallback.text };
+  }
+  export decorator fn found(): reads hit;
 }

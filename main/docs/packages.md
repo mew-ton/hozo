@@ -130,6 +130,7 @@ func (c Checker) CheckHomes(p *ir.Program, cfg *config.Config, units []Unit) []d
 func Views(p *ir.Program, cfg *config.Config, units []Unit) []map[string]*ir.View   // 単位ごと（cfg.Units と同じ順）の、出力する名前空間 → View
 func NamespaceConfigs(p *ir.Program, cfg *config.Config, units []Unit) ir.NamespaceConfigs   // 出力のあるすべての名前空間の、単位ごとの設定（View.namespaces と同じもの）。Program.projects の namespaces を作るのに使う
 func (c Checker) OuterSignatures(p *ir.Program) map[string]ir.Signature   // export の op の、名前空間の外から見た署名。p を projects で読む側の Checker.Outer になる（main/docs/config.md「別の場所の定義」）
+func DirectRefs(w *ir.Wiring) BodyRefs   // デコレータ（と例外）の本体が名指しする宣言: 呼ぶ op、効果、read、触れる状態、例外、分類、union、ambient、型（main/docs/check.md「op の宣言と本体」の「export」）。NS_REQ6 と、projects で渡す宣言が使う
 ```
 
 設定に関わる検査のうち、プログラムが要る CFG_REQ4 は `Check` が（`cfg` を見て）出す。CFG_REQ2 は `CheckUnsupported`、CFG_REQ19 は `CheckUninterpreted`、CFG_REQ15 は `CheckHomes`（`main/docs/config.md`「型の置き場」の表を写す）。

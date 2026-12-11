@@ -1,9 +1,9 @@
-// language（言語と、本体とプラグインの間の約束）の決定の記録（LANG_ADR400〜LANG_ADR497）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// language（言語と、本体とプラグインの間の約束）の決定の記録（LANG_ADR400〜LANG_ADR498）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** language（言語と、本体とプラグインの間の約束）の決定。LANG_ADR400〜LANG_ADR497 */
+  /** language（言語と、本体とプラグインの間の約束）の決定。LANG_ADR400〜LANG_ADR498 */
   classify Decision400 of never {
     /**
      * 決して値を返さない op を宣言できる（`op unauthorized(): never throws Unauthorized;`）。例外を一つ投げる葉で、どの型のアームにも、どの型の `return` にも書ける
@@ -3317,7 +3317,7 @@ namespace hozo.decisions {
      * | 組 | 宣言 | 読む側の仕様から、名前で書けるか |
      * |---|---|---|
      * | `export` の宣言 | 相手の `export` の op、型（model、scalar、union）、例外、分類、デコレータ | 書ける |
-     * | 署名の宣言 | 相手の `export` の op の署名（`Op.signature`）が名指しする、効果と、効果が書き込む状態、読む状態。`export` の分類の対象の状態。`export` のデコレータの節が名指しし、本体が直に呼ぶ、効果、`read`、状態と、その `read` が読む状態 | 書けない（`Rule.RES_REQ1`） |
+     * | 署名の宣言 | 相手の `export` の op の署名（`Op.signature`）が名指しする、効果と、効果が書き込む状態、読む状態。`export` の分類の対象の状態。`export` のデコレータの節と本体が名指しする、効果、`read`、状態と、その `read` が読む状態。`export` のデコレータと例外の本体が読む `ambient` | 書けない（`Rule.RES_REQ1`） |
      *
      * - 相手は、相手の設定（`hozo.toml`）で、一つのプロジェクトとして解析する。読む側は、その結果から、上の二つの組を取る。相手の
      *   仕様の検査の診断は、読む側には出さない: 相手に error があれば、読む側の設定の診断が、一つ出る（決定 MAIN_ADR418）。
@@ -3327,8 +3327,8 @@ namespace hozo.decisions {
      * - 署名の宣言の効果は、読む側では、行の引数（行の遷移 `as` を持つ効果の、行を受け取る引数）だけを持つ。ほかの引数は、持たない
      *   （引数の型に、`export` は要らない: 決定 LANG_ADR492。行の引数の型には、要る: 決定 LANG_ADR497）。op の署名は、`read` を
      *   名指ししない（読む状態を持つ）ので、op からは、`read` を読まない。
-     * - 相手の `export` のデコレータは、節と本体も読む（読む側の op に付けたとき、署名の計算に要る）。本体が、`export` のない op を
-     *   呼ぶときの扱い: 未決: #606。
+     * - 相手の `export` のデコレータは、節と本体も読む（読む側の op に付けたとき、署名の計算に要る）。本体が呼ぶ op と、効果と
+     *   `read` の引数と結果の型は、`export` を持つ（決定 LANG_ADR498）。本体が呼ぶ効果は、読む側でも、引数をすべて持つ。
      * - 相手のファイルの warning は、読む側には出さない。
      * - 相手の宣言に付いたデコレータ（適用）は、読まない。読む側は、相手の語彙を、読まなくてよい。相手の `export` の宣言が、語彙の型を
      *   使うなら、読む側も、その語彙を読む（設定の `vocabularies`）。読まなければ、設定の診断（同 MAIN_ADR418）。
@@ -3382,7 +3382,7 @@ namespace hozo.decisions {
      * `export` の op が見せる宣言（`Rule.NS_REQ6`。決定 LANG_ADR492）に、op が行う効果の、行の遷移の分類と、行の引数の型を、数える。
      * `export` の例外は、形の型（`exception Broken(note: string): Body { … }` の `Body`）を、見せる。`export` のデコレータは、`effects` と
      * `reads` の節が名指しする効果と状態について、op と同じもの（書き込む状態の型、遷移の分類、行の遷移の分類と行の引数の型、読む
-     * 状態の型）を、見せる。デコレータの本体が呼ぶものは、数えない（未決: #606）。`export` の op の例外には、op の名前空間の外から見たときに足される、
+     * 状態の型）を、見せる。デコレータの本体が名指しする宣言も、見せる（決定 LANG_ADR498）。`export` の op の例外には、op の名前空間の外から見たときに足される、
      * デコレータの `outer throws` の例外も、数える。
      *
      * ```
@@ -3413,5 +3413,58 @@ namespace hozo.decisions {
     @adr.amends(Decision400.LANG_ADR492)
     @adr.proposed
     LANG_ADR497;
+
+    /**
+     * 本体を持つ `export` のデコレータは、本体が名指しする宣言も、別のプロジェクトに見せる（`Rule.NS_REQ6`。決定 LANG_ADR492）。
+     *
+     * | 本体が名指しするもの | 見せる宣言 |
+     * |---|---|
+     * | op | その op |
+     * | 効果 | 引数の型のすべて。書き込む状態の型、遷移の分類、行の遷移の分類 |
+     * | `read` | 引数の型と、結果の型。読む状態の型 |
+     * | 状態（`状態.操作(…)` と、値として書いた状態） | その状態の型 |
+     * | 例外（`throw`。例外を受ける文が受けた例外） | その例外 |
+     * | 分類（`match (… by C)`、`catch (e by C)`、状態の分類の `match`） | その分類 |
+     * | 本体の値の型（`val` と `for` の変数、並びのリテラル、`??`、union のアームの値、アームの絞り込み） | その型 |
+     * | ambient | その ambient の型 |
+     *
+     * ```
+     * namespace b {
+     *   model Line { text: string; }                 // NS_REQ6: read all の結果の型
+     *   state lines: list<Line>;
+     *   state audits: list<string>;
+     *   read fn all(): Line[] reads lines;
+     *   effect fn audit(count: int): effects audits.post;
+     *   fn size(ls: Line[]): int;                    // NS_REQ6: 本体が呼ぶ op
+     *
+     *   export decorator fn logged(next: fn) {
+     *     val ls = all();
+     *     val n = size(ls);
+     *     audit(n);
+     *     next();
+     *   }
+     * }
+     * ```
+     *
+     * 本体を持つ `export` の例外が、本体で読む `ambient` も、同じに、その型を見せる。`export` のデコレータの `reads` の節が名指しする
+     * `read` は、引数と結果の型を見せる。`export` の、例外の分類は、ケースの例外を見せる。
+     *
+     * 本体の中のブロック（`match` のアーム、`try`、`for`）の呼び出しも、数える。本体が呼ぶ op が、さらに呼ぶものは、辿らない（その op が
+     * `export` なので、op の行が見る）。包んだ関数の呼び出しは、宣言ではない。
+     *
+     * @adr.context 別のプロジェクトは、`export` のデコレータを、節と本体ごと読む: 読む側の op に付けたとき、その op の署名の計算に、
+     *   本体が要る（決定 LANG_ADR495）。決定 LANG_ADR492 と LANG_ADR497 は、デコレータについて、引数の型、節の例外、節の効果と状態を
+     *   数え、本体が呼ぶものは、数えなかった。本体が、`export` のない op や、型に `export` のない `read` を呼ぶデコレータは、宣言した
+     *   プロジェクトの検査を通り、読む側のプロジェクトで、相手を読めない誤り（CFG_REQ22）になっていた。
+     * @adr.consequence 本体を持つ `export` のデコレータを書くプロジェクトは、本体が呼ぶ op と、効果と `read` の型に、`export` を書く。
+     *   その op は、別のプロジェクトからも、呼べるようになる。op の配線が呼ぶ op には、`export` は要らない（決定 LANG_ADR492）。
+     *   デコレータの本体は、付けた側の op の中で動くので、扱いが違う。
+     * @adr.alternative 読む側は、デコレータの本体を読まず、相手の解析が計算した、デコレータの効き目（足す例外、効果、読む状態）だけを
+     *   運ぶ: IR に、効き目の形が増え、読む側の署名の計算が、本体を持つデコレータと、別の道になる
+     * @adr.alternative 数えず、読む側の誤り（CFG_REQ22）にする: 誤りが、宣言したプロジェクトではなく、読む側で出る
+     */
+    @adr.amends(Decision400.LANG_ADR492)
+    @adr.proposed
+    LANG_ADR498;
   }
 }
