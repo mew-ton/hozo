@@ -8,29 +8,29 @@ namespace type {
   // ---- 値の型 ----
 
   /** ユーザーの識別子 */
-  scalar UserId extends string;
+  export scalar UserId extends string;
 
   /** メールアドレス */
   @valid.format("email")
-  scalar Email extends string;
+  export scalar Email extends string;
 
   /** パスワード（平文。入力でだけ使う） */
   @valid.length(min: 8, max: 128)
-  scalar Password extends string;
+  export scalar Password extends string;
 
   /** ログインセッションのトークン */
-  scalar Token extends string;
+  export scalar Token extends string;
 
   /** 注文の識別子 */
-  scalar OrderId extends string;
+  export scalar OrderId extends string;
 
   /** 商品の識別子 */
-  scalar ItemId extends string;
+  export scalar ItemId extends string;
 
   // ---- model ----
 
   /** ユーザー */
-  model User {
+  export model User {
     @db.key    @db.text id: UserId;
     @db.unique @db.text email: Email;
     @db.text @valid.length(min: 1, max: 100) name: string;
@@ -39,25 +39,25 @@ namespace type {
   }
 
   /** 外に見せるユーザー（ハッシュを持たない） */
-  model PublicUser extends User {
+  export model PublicUser extends User {
     override hash: never;
   }
 
   /** ログインセッション */
-  model Session {
+  export model Session {
     @db.key       @db.text token: Token;
     @db.ref(User) @db.text userId: UserId;
     @db.datetime expiresAt: datetime;
   }
 
   /** 注文の一行 */
-  model OrderLine {
+  export model OrderLine {
     item: ItemId;
     @valid.min(1) quantity: int;
   }
 
   /** 注文 */
-  model Order {
+  export model Order {
     @db.key       @db.text id: OrderId;
     @db.ref(User) @db.text userId: UserId;
     @db.json lines: OrderLine[];
@@ -69,7 +69,7 @@ namespace type {
   }
 
   /** ユーザーへの通知 */
-  model Notification {
+  export model Notification {
     @db.ref(User) @db.text userId: UserId;
     @db.text message: string;
   }
@@ -78,15 +78,15 @@ namespace type {
 
   /** メールアドレスかパスワードが一致しない */
   @http.status(401)
-  exception InvalidCredentials;
+  export exception InvalidCredentials;
 
   /** 認証されていない */
   @http.status(401)
-  exception Unauthorized;
+  export exception Unauthorized;
 
   /** 通知を送れなかった（ステータスを持たない） */
-  exception NotificationFailed;
+  export exception NotificationFailed;
 
   /** その email のユーザーが、もういる（ステータスを持たない: 投げる store.addUser は、HTTP の入口から呼ばれない） */
-  exception EmailTaken;
+  export exception EmailTaken;
 }

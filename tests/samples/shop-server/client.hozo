@@ -31,13 +31,13 @@ namespace client {
   ambient defaultNotice: string;
 
   /** 知らせの重さ */
-  union Level { Error: "error"; Warning: "warning"; }
+  export union Level { Error: "error"; Warning: "warning"; }
 
   /** 画面に出す、失敗の知らせ */
-  model Notice { level: Level; message: string; }
+  export model Notice { level: Level; message: string; }
 
   /** 注文の結果: 受け付けた注文か、知らせ */
-  union Outcome { Placed: type.Order; Notified: Notice; }
+  export union Outcome { Placed: type.Order; Notified: Notice; }
 
   /** 注文を出せなかった。文言を省けば、既定の文言 */
   exception OrderRejected(message: string?): Notice {
@@ -45,7 +45,7 @@ namespace client {
   }
 
   /** ログインし直してほしい */
-  exception SignInAgain: Notice {
+  export exception SignInAgain: Notice {
     return { level: Level.Warning, message: defaultNotice };
   }
 

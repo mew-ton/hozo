@@ -4,13 +4,13 @@
 
 /** switch で分ける match */
 namespace app {
-  scalar Email extends string;
-  model Item { name: string; price: int; }
-  model Problem { reason: string; }
-  model Receipt { total: int; }
-  model Title { title: string; }
+  export scalar Email extends string;
+  export model Item { name: string; price: int; }
+  export model Problem { reason: string; }
+  export model Receipt { total: int; }
+  export model Title { title: string; }
   /** 画面。アームの型: 宣言した model、その場の model、核の型（包む型）、省略可能（包む型） */
-  union Page {
+  export union Page {
     Ready: Title;
     Blank: { hint: string; };
     Failed: Problem;
@@ -18,11 +18,11 @@ namespace app {
     Note: string?;
   }
   /** 結果 */
-  union Result {
+  export union Result {
     Done: Receipt;
     Fail: Problem;
   }
-  exception Bad;
+  export exception Bad;
   /** 印。付いた op は純粋でなくなる */
   decorator fn mark();
 
@@ -67,7 +67,7 @@ namespace app {
     Hidden: stage as else;
   }
   /** 述語で決まる値の分類 */
-  classify Size of Item {
+  export classify Size of Item {
     /** 大きい */
     Big;
     Small;

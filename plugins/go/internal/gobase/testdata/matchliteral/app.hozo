@@ -4,7 +4,7 @@
 
 /** 真偽で分ける match */
 namespace app {
-  model Options { dryRun: boolean; verbose: boolean; }
+  export model Options { dryRun: boolean; verbose: boolean; }
 
   export fn plan(opts: Options): string;
   export fn write(opts: Options): string;

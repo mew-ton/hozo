@@ -1,14 +1,14 @@
 // HTTP_REQ17: 位置は、そのフィールドを持つ model。
 namespace app {
-  model Item { name: string; }
+  export model Item { name: string; }
   // 全体の形で受け取る model の中のフィールド: 場所のデコレータがあっても、なくても、付けられない
-  model Paging {
+  export model Paging {
     @http.required page: string;
     @http.query @http.default("x") q: string;
     size: string?;
   }
 
-  model In {
+  export model In {
     // 全体の形のフィールド
     @http.bodyObj @http.required item: Item;
     @http.queryObj paging: Paging;

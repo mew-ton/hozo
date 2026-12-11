@@ -1,7 +1,7 @@
 // DEC_REQ20（main/docs/check.md「デコレータ」）: 本体が、状態を、値として読む（呼び出しの引数、レコードリテラルのフィールド、
 // val に入れる式）。別の名前空間の配線からは、状態に触れられない
 namespace a {
-  model Who { name: string; }
+  export model Who { name: string; }
   state current: single<string>;
   export fn show(text: string);
   export fn greet(who: Who);

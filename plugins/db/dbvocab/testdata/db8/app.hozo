@@ -2,7 +2,7 @@
 // 位置は効果。同じデコレータを二度付けるのは、hozoc の DEC_REQ13。
 
 namespace app {
-  model Row { @db.key @db.text id: string; @db.text note: string; }
+  export model Row { @db.key @db.text id: string; @db.text note: string; }
   @db.table state rows: list<Row>;
 
   /** 二つ持つ効果 */

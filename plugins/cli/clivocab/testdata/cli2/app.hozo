@@ -1,6 +1,6 @@
 // CLI_REQ2: 位置は model。
 namespace app {
-  model In {
+  export model In {
     // 値の出どころが、どれもない
     bare: string;
     // @cli.required か @cli.default だけでは、値の出どころにならない
@@ -17,6 +17,6 @@ namespace app {
   export fn run(in: In);
 
   // サブコマンドの入力でない model は見ない
-  model Other { bare: string; }
+  export model Other { bare: string; }
   export fn other(in: Other);
 }

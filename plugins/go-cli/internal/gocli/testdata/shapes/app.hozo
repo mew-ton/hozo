@@ -4,14 +4,14 @@
 // 出る cli.go は、名前空間の名前のほかは、同じテキスト（functionSameShape）。違いは、実行時に出る（behavior_test.go）。
 
 namespace shapea {
-  model Note { text: string; }
+  export model Note { text: string; }
 
   /** 引数を持たない */
   @cli.exitCode(3)
-  exception Broken;
-  exception Lost;
+  export exception Broken;
+  export exception Lost;
 
-  model RunInput {
+  export model RunInput {
     /** 名前 */
     @cli.flag("name") name: string;
     @cli.flag("level") @cli.default(1) level: int;
@@ -28,18 +28,18 @@ namespace shapea {
 }
 
 namespace shapeb {
-  model Note { text: string; }
+  export model Note { text: string; }
 
   /** 引数を持つ。引数の名前 value は、特別ではない（表示の value の中の、キー value になる） */
   @cli.exitCode(3)
-  exception Broken(value: Note);
-  exception Lost;
+  export exception Broken(value: Note);
+  export exception Lost;
 
   @valid.length(min: 2)
-  scalar Name extends string;
-  scalar Level extends float;
+  export scalar Name extends string;
+  export scalar Level extends float;
 
-  model RunInput {
+  export model RunInput {
     /** 名前 */
     @cli.flag("name") name: Name?;
     @cli.flag("level") @cli.default(1) level: Level;

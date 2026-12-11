@@ -4,7 +4,7 @@
 /** アームのブロックを持つ配線 */
 namespace app {
   /** 注文 */
-  model Order {
+  export model Order {
     /** 識別子 */
     id: string;
     /** 届け先の地域。ないなら、店で受け取る */
@@ -12,9 +12,9 @@ namespace app {
   }
 
   /** 見つからない */
-  exception Missing;
+  export exception Missing;
   /** 送れなかった */
-  exception Failed;
+  export exception Failed;
 
   /** 受け取り方 */
   classify Shipping of Order {

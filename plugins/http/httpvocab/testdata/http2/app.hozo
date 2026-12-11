@@ -1,10 +1,10 @@
 // HTTP_REQ8: 位置は op。
 namespace app {
-  model A { @http.query a: string?; }
-  model B { @http.query b: string?; }
-  scalar Id extends string;
-  union Either { Left: A; Right: B; }
-  model Attrs { [name: string]: string; }
+  export model A { @http.query a: string?; }
+  export model B { @http.query b: string?; }
+  export scalar Id extends string;
+  export union Either { Left: A; Right: B; }
+  export model Attrs { [name: string]: string; }
 
   // 引数が二つ
   @http.get("/two")

@@ -1,10 +1,10 @@
 // GOHTTP_REQ14: 位置は、当たった自分の名前を生んだ経路の op。決まった名前（HTTPCases、RunHTTP）が当たったなら、相手の名前を生んだ宣言。
 namespace a.b {
-  exception X;
+  export exception X;
 }
 
 namespace aB {
-  exception X;
+  export exception X;
 }
 
 namespace app {

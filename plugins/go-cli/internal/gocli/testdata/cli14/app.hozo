@@ -2,14 +2,14 @@
 // 合わない（plugins/go-cli/docs/plugin-go-cli.md「補う値と制約」）。
 namespace app {
   @valid.pattern("^(text|json)$")
-  scalar Format extends string;
+  export scalar Format extends string;
   @valid.min(1)
-  scalar Count extends int;
+  export scalar Count extends int;
   /** 元の scalar の制約も受け継ぐ */
   @valid.max(10)
-  scalar Small extends Count;
+  export scalar Small extends Count;
 
-  model In {
+  export model In {
     // 型の scalar に付いた制約
     @cli.flag("format") @cli.default("xml") format: Format;
     @cli.flag("count") @cli.default(0) count: Count;
@@ -26,7 +26,7 @@ namespace app {
   export fn run(in: In);
 
   // 制約に合う値と、制約のないフィールドは、当たらない
-  model Fine {
+  export model Fine {
     @cli.flag("format") @cli.default("text") format: Format;
     @cli.flag("count") @cli.default(1) count: Small;
     @valid.length(min: 2) @cli.flag("name") @cli.default("xy") name: string;

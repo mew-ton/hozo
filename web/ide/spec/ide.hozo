@@ -6,17 +6,17 @@
 /** 記述の場: 設計として書く作図と設定。描くこと、書くことが、そのまま仕様を足す、直す */
 namespace hozo.ide.authoring {
   /** 設計図: 設計として書く作図（設計の手法の図） */
-  model DesignDiagram {}
+  export model DesignDiagram {}
   /** 設定項目 */
-  model Settings {}
+  export model Settings {}
   /** 設計図か設定項目への、一つの編集 */
-  model Edit {}
+  export model Edit {}
   /** 二つの版の差 */
-  model Difference {}
+  export model Difference {}
   /** 並べて見比べたもの */
-  model Comparison {}
+  export model Comparison {}
   /** 図に残すコメント */
-  model Comment {}
+  export model Comment {}
 
   /** 設定項目を編集する */
   export fn editSettings(settings: Settings, edit: Edit): Settings;
@@ -37,11 +37,11 @@ namespace hozo.ide.authoring {
 /** レビューの場: 設計の出力として見る作図と統計。仕様から作り、仕様は変えない */
 namespace hozo.ide.review {
   /** レビューの図: 仕様から作る作図か統計 */
-  model ReviewDiagram {}
+  export model ReviewDiagram {}
   /** 閲覧範囲を絞り込む条件 */
-  model Scope {}
+  export model Scope {}
   /** 見つけた漏れかミス */
-  model Finding {}
+  export model Finding {}
 
   /** 設計の形を見る */
   export fn see(): ReviewDiagram;

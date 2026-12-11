@@ -17,7 +17,7 @@ namespace design {
 }
 namespace a {
   @prd.ref(design.Requirement.PRD_001)
-  model Order { id: string; }
+  export model Order { id: string; }
   @prd.ref(design.Requirement.PRD_001)
   state orders: list<Order>;
   @prd.ref(design.Requirement.PRD_002)

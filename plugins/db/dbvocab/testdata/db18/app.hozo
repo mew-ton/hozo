@@ -1,7 +1,7 @@
 // DB_REQ28（plugins/db/docs/plugin-db.md「効果」）: @db.conflict を付けた効果が、@db.insert も @db.update も持たない。位置は効果。
 
 namespace app {
-  model User { @db.key @db.text id: string; @db.unique @db.text email: string; }
+  export model User { @db.key @db.text id: string; @db.unique @db.text email: string; }
   @db.table state users: list<User>;
   exception Taken;
 

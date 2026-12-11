@@ -9,13 +9,13 @@ namespace t {
 
 /** bank と audit が使う型 */
 namespace kinds {
-  scalar AccountId extends string;
-  scalar Amount extends int;
+  export scalar AccountId extends string;
+  export scalar Amount extends int;
 }
 
 /** 記録。bank と同じ db の上の、別の名前空間 */
 namespace audit {
-  model Entry {
+  export model Entry {
     @db.text account: kinds.AccountId;
     @db.text what: string;
   }
@@ -48,7 +48,7 @@ namespace audit {
 
 /** 口座 */
 namespace bank {
-  model Account {
+  export model Account {
     @db.key @db.text id: kinds.AccountId;
     @db.int balance: kinds.Amount;
   }
@@ -135,7 +135,7 @@ namespace bank {
 
 /** 継ぎ目を宣言したトランスパイラが二つ並ぶ単位: 基底の Seams は、二つの相乗りのメソッドを持つ */
 namespace mixed {
-  model Row {
+  export model Row {
     @db.key @db.text id: string;
   }
 

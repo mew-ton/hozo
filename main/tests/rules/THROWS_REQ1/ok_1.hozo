@@ -2,7 +2,7 @@
 // 呼び出しの式の型は「返らない」で、どの型のアームにも、どの型の return にも書ける
 namespace a {
   model M { id: string; }
-  exception Unauthorized;
+  export exception Unauthorized;
   decorator fn mark();
   decorator fn writing(...targets: any effect): effects targets;
   classify Kind of M { A; B; }

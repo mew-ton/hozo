@@ -2,7 +2,7 @@
 // ほかの食い違い（結果の型、条件）は、どちらを言っているのかが決まらないので、重ねて報告しない。
 
 namespace app {
-  model Row { @db.key @db.text id: string; @db.text note: string; }
+  export model Row { @db.key @db.text id: string; @db.text note: string; }
   @db.table state rows: list<Row>;
   state plain: list<Row>;
 

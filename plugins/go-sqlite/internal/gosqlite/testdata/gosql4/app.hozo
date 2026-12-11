@@ -47,7 +47,7 @@ namespace own {
 
 // DbSeams と NewDbSeams: 出すとき（@db.transaction の付いた op がある）だけ、当たる
 namespace seamed {
-  model Row { @db.key @db.text id: string; }
+  export model Row { @db.key @db.text id: string; }
   model DbSeams { n: int; }
   exception NewDbSeams;
   @db.table state rows: list<Row>;

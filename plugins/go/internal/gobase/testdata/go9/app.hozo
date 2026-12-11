@@ -4,7 +4,7 @@
 // union のアームの型そのもの（Severity）、分類のケースの as（Level、Done、Flag）。位置は、その宣言。
 
 namespace a {
-  model Plain { id: string; }
+  export model Plain { id: string; }
   model Report { severity: "error"; }
   union Severity {
     Error: "error";

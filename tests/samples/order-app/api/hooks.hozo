@@ -5,7 +5,7 @@
 /** 外部の仕組みからの通知の入口 */
 namespace hooks {
   /** 支払いの通知の入力 */
-  model PaymentInput {
+  export model PaymentInput {
     @http.bodyObj event: psp.Event;
   }
 
@@ -22,7 +22,7 @@ namespace hooks {
   }
 
   /** 荷物の動きの通知の入力 */
-  model TrackingInput {
+  export model TrackingInput {
     @http.bodyObj event: carriergw.TrackingEvent;
   }
 

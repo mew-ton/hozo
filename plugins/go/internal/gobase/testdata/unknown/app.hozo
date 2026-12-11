@@ -5,10 +5,10 @@
 /** 形を、仕様が知らない値 */
 namespace app {
   /** トランスパイラごとのオプション（キーから、形を知らない値） */
-  model Options { [key: string]: unknown; }
-  model Item { name: string; }
+  export model Options { [key: string]: unknown; }
+  export model Item { name: string; }
   /** 形を知らない値を持つ model */
-  model Envelope {
+  export model Envelope {
     data: unknown;
     extra: unknown?;
     items: unknown[];

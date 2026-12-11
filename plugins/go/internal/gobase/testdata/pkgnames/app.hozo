@@ -3,19 +3,19 @@
 // どのファイルの import の名前も、同じ名前ならコンパイルできないので、名前空間のパッケージの方を ops2、ptr2 で import する。
 
 namespace ops {
-  model Job { id: int; }
+  export model Job { id: int; }
   /** 印。付いた op は純粋でなくなる */
   decorator fn mark();
   @mark export fn run(job: Job): Job;
 }
 
 namespace ptr {
-  scalar Ref extends string;
-  model Target { ref: Ref; note: string?; }
+  export scalar Ref extends string;
+  export model Target { ref: Ref; note: string?; }
 }
 
 namespace more.ops {
-  model Step { n: int; }
+  export model Step { n: int; }
 }
 
 /** 分けない出力 */
@@ -52,19 +52,19 @@ namespace split {
 // コンパイルできないので、基底のファイルでは、名前空間のパッケージの方を o2、ctx2、err2 で import する。
 // 途中の値 v0 と、判定の結果 k0 は、import の名前を飛ばして v1、k1 から振る。
 namespace o {
-  model Thing { x: int; }
+  export model Thing { x: int; }
   /** 印。付いた op は純粋でなくなる */
   decorator fn mark();
   @mark export fn make(): Thing;
 }
-namespace ctx { model Info { y: int; } }
-namespace err { model Fault { z: int; } }
-namespace v0 { model Zero { n: int; } }
-namespace k0 { model Key { n: int; } }
+namespace ctx { export model Info { y: int; } }
+namespace err { export model Fault { z: int; } }
+namespace v0 { export model Zero { n: int; } }
+namespace k0 { export model Key { n: int; } }
 
 namespace bodies {
-  model Inner { name: string; }
-  model Outer { inner: Inner?; }
+  export model Inner { name: string; }
+  export model Outer { inner: Inner?; }
   classify Size of string { Big; Small; }
 
   export fn keep(thing: o.Thing, info: ctx.Info?, fault: err.Fault);

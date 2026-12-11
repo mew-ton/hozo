@@ -4,7 +4,7 @@
 /** 在庫。棚に何がいくつあり、どの注文のために取り置いてあるか */
 namespace inventory {
   /** 商品ごとの在庫の数 */
-  model Level {
+  export model Level {
     @db.key sku: type.Sku;
     /** 棚にある数 */
     onHand: int;
@@ -13,7 +13,7 @@ namespace inventory {
   }
 
   /** 取り置き。注文の在庫の行一つに、一つ */
-  model Reservation {
+  export model Reservation {
     @db.key orderId: type.OrderId;
     @db.key line: type.LineId;
     sku: type.Sku;
@@ -33,15 +33,15 @@ namespace inventory {
 
   /** 在庫が足りない */
   @http.status(409)
-  exception OutOfStock(sku: type.Sku);
+  export exception OutOfStock(sku: type.Sku);
 
   /** その行の取り置きは、ない */
   @http.status(404)
-  exception NotReserved;
+  export exception NotReserved;
 
   /** もう棚から出してある */
   @http.status(409)
-  exception AlreadyPicked;
+  export exception AlreadyPicked;
 
   // ---- 状態に触れるもの ----
 

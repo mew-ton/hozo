@@ -4,7 +4,7 @@
 // unions と classify）。リテラルの型を使わない宣言（Plain、plain）には、出ない。位置は、その宣言。
 
 namespace a {
-  model Plain { id: string; }
+  export model Plain { id: string; }
   model Maybe { kind: "x"?; }
   model Many { kinds: "x"[]; }
   exception Bad(level: "error");

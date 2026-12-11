@@ -6,7 +6,7 @@
 /** 業務フロー。操作の op（ユースケース）を、順に行う */
 namespace flows {
   /** フローの結果: できた注文と、その後の、自分の注文の一覧 */
-  model Ordered { placed: type.Order; listed: type.Order[]; }
+  export model Ordered { placed: type.Order; listed: type.Order[]; }
 
   /** ログインして、注文し、自分の注文の一覧を見る */
   @prd.business.flow

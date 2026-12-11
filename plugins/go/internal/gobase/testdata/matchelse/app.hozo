@@ -5,21 +5,21 @@
 
 /** 残りのケースで分ける match */
 namespace app {
-  model User { name: string; }
-  model Card { number: string; }
-  model Bank { account: string; }
+  export model User { name: string; }
+  export model Card { number: string; }
+  export model Bank { account: string; }
   /** 支払いの手段。アームの型: 宣言した model 二つと、核の型（包む型） */
-  union Payment {
+  export union Payment {
     ByCard: Card;
     ByBank: Bank;
     ByCode: string;
   }
   /** 結果。アームの型: 宣言した model と、核の型（包む型） */
-  union Result {
+  export union Result {
     Done: User;
     Fail: string;
   }
-  exception Unknown;
+  export exception Unknown;
   /** 印。付いた op は純粋でなくなる */
   decorator fn mark();
 

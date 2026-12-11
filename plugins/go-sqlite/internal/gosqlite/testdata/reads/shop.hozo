@@ -4,12 +4,12 @@
 
 /** 店の在庫 */
 namespace shop {
-  scalar ItemId extends string;
-  scalar Sku extends string;
-  scalar Shelf extends int;
-  scalar Price extends float;
+  export scalar ItemId extends string;
+  export scalar Sku extends string;
+  export scalar Shelf extends int;
+  export scalar Price extends float;
 
-  model Item {
+  export model Item {
     @db.key @db.text id: ItemId;
     @db.unique @db.text sku: Sku;
     @db.int shelf: Shelf;
@@ -32,7 +32,7 @@ namespace shop {
   }
 
   /** キーも、一意の列もない */
-  model Audit {
+  export model Audit {
     @db.text item: ItemId;
     @db.datetime at: datetime;
     @db.float weight: float?;

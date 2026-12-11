@@ -1,6 +1,6 @@
 // HTTP_REQ19: 位置は model。
 namespace app {
-  model In {
+  export model In {
     @http.query @http.required @http.default(1) page: int;
     @http.default("x") @http.header("X-Trace") @http.required trace: string;
     // 片方だけなら、当たらない

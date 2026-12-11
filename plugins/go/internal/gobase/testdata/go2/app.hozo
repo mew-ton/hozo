@@ -68,7 +68,7 @@ namespace c.kinds {
 // 一つのインターフェースのメソッドどうし: 状態の単位の、形で決まるメソッド（Get と、配線が直に呼ぶ Post）と、ケースの述語と、
 // その単位の read と効果の名前を先頭大文字にしたもの
 namespace c.units {
-  model Row { id: string; }
+  export model Row { id: string; }
   state rows: list<Row>;
   // 形で決まる問い合わせ Get と read get
   read fn get(): int reads rows;

@@ -18,7 +18,7 @@ namespace kinds {
 /** 列のしまい方 */
 namespace app {
   /** 核の型の列: しまい方の表の各行 */
-  model Core {
+  export model Core {
     @db.key @db.text s: string;
     @db.int i: int;
     @db.int d: duration;

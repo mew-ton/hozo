@@ -1,6 +1,6 @@
 // BIND_REQ4（main/docs/check.md「必須の入力」）: 必須の入力 in.token は bind で埋まる（BIND_REQ3: 明示した値は bind より優先）
 namespace a {
-  scalar Token extends string;
+  export scalar Token extends string;
   state token: single<Token>;
   bind token to b.*;
   fn f() {
@@ -11,6 +11,6 @@ namespace a {
   }
 }
 namespace b {
-  model In { id: string; token: a.Token; }
+  export model In { id: string; token: a.Token; }
   export fn take(in: In);
 }

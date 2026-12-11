@@ -4,9 +4,9 @@
 /** 分類と、遷移 */
 namespace app {
   scalar Email extends string;
-  scalar Token extends string;
+  export scalar Token extends string;
   model Item { name: string; price: int; }
-  model Order { id: string; note: string; }
+  export model Order { id: string; note: string; }
   model Circle { r: int; }
   model Rect { w: int; h: int; }
   union Shape { Circle: Circle; Rect: Rect; Nothing: "none"; }
@@ -81,7 +81,7 @@ namespace app {
   // 「状態の単位」述語で決まる状態の分類: 単位 <C>State（ケースごとの述語と、その分類の遷移を宛先にする効果）と、
   // classify.rs の enum と判定の関数。Impl::new の引数には、基底の状態と、宣言順に並ぶ
   /** 同期の具合 */
-  classify Freshness of token, orders {
+  export classify Freshness of token, orders {
     /** 新しい */
     Current;
     Stale;

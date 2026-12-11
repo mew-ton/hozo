@@ -1,13 +1,13 @@
 // 元が日時の核の型の scalar（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の「補助」の「union の読み書き」の httpScalars）。Stamp は一段、Moment は二段。
 // Day と Clock は date と time。Count は数の scalar で、表に載らない（encoding/json が、元の型の JSON で読み書きする）。
 namespace app {
-  scalar Stamp extends datetime;
-  scalar Moment extends Stamp;
-  scalar Day extends date;
-  scalar Clock extends time;
-  scalar Count extends int;
+  export scalar Stamp extends datetime;
+  export scalar Moment extends Stamp;
+  export scalar Day extends date;
+  export scalar Clock extends time;
+  export scalar Count extends int;
 
-  model Event {
+  export model Event {
     at: Stamp;
     moment: Moment;
     day: Day;
@@ -18,9 +18,9 @@ namespace app {
   }
 
   @http.status(409)
-  exception Late(at: Stamp, day: Day?);
+  export exception Late(at: Stamp, day: Day?);
 
-  model PutInput {
+  export model PutInput {
     @http.body event: Event;
     @http.body at: Moment;
   }
@@ -29,7 +29,7 @@ namespace app {
   export fn put(in: PutInput): Event
     throws Late;
 
-  model WholeInput { @http.bodyObj event: Event; }
+  export model WholeInput { @http.bodyObj event: Event; }
   @http.post("/whole")
   export fn whole(in: WholeInput): Stamp;
 }

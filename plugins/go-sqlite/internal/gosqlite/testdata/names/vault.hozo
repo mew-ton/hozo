@@ -5,42 +5,42 @@
 
 // パッケージの名前が、dbArgs<Model> / dbScan<Model> の中の局所の名前（row、r）と同じ名前空間。同じ名前の model を持つ
 namespace row {
-  model Entry { @db.key @db.text id: string; @db.datetime at: datetime; }
+  export model Entry { @db.key @db.text id: string; @db.datetime at: datetime; }
 }
 
 namespace r {
-  model Entry { @db.key @db.int code: int; @db.json tags: string[]; }
+  export model Entry { @db.key @db.int code: int; @db.json tags: string[]; }
 }
 
 // パッケージの名前が、継ぎ目のメソッドの中の局所の名前（s、ctx、err、body）と同じ名前空間
 namespace s {
-  model Mark { n: int; }
+  export model Mark { n: int; }
 }
 
 namespace ctx {
-  model Info { n: int; }
+  export model Info { n: int; }
 }
 
 namespace err {
-  model Fault { n: int; }
+  export model Fault { n: int; }
 }
 
 namespace body {
-  model Part { n: int; }
+  export model Part { n: int; }
 }
 
 /** 当たる名前を持つ名前空間 */
 namespace vault {
-  scalar Key extends string;
-  scalar Num extends int;
-  scalar Ratio extends float;
-  scalar Flag extends boolean;
+  export scalar Key extends string;
+  export scalar Num extends int;
+  export scalar Ratio extends float;
+  export scalar Flag extends boolean;
 
-  model Tag { name: string; }
-  model Labels { [name: string]: string; }
+  export model Tag { name: string; }
+  export model Labels { [name: string]: string; }
 
   /** フィールドの名前が、Go の予約語、事前宣言の識別子、import するパッケージの名前、このファイルが使う名前と同じ */
-  model Secret {
+  export model Secret {
     @db.key @db.text t: Key;
     @db.int ctx: Num;
     @db.float err: Ratio;

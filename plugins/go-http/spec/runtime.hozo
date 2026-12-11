@@ -14,13 +14,13 @@ namespace hozo.gohttp.runtime {
   }
 
   /** request body の JSON のオブジェクト（キーから、値の JSON へ） */
-  model BodyObject {
+  export model BodyObject {
     /** キーの並び */
     keys: string[];
   }
 
   /** 本文の項目一つの、値の JSON */
-  model ItemJSON {
+  export model ItemJSON {
     /** 値の JSON の文字列 */
     text: string;
   }
@@ -33,7 +33,7 @@ namespace hozo.gohttp.runtime {
   exception InvalidJSON;
   /** 必須の項目がない。place は header、query、body のどれか */
   @http.badRequest(400, "{place} {name}: missing")
-  exception Missing(place: string, name: string);
+  export exception Missing(place: string, name: string);
 
   /** request body を、上限まで読み、JSON のオブジェクトにする */
   fn readBody(body: RawBody, limit: int): BodyObject

@@ -3,10 +3,10 @@
 
 namespace app {
   /** キーのない model */
-  model Note { @db.text text: string; @db.unique @db.int stars: int; }
+  export model Note { @db.text text: string; @db.unique @db.int stars: int; }
   /** キーだけの model */
   model Mark { @db.key @db.text book: string; @db.key @db.int page: int; }
-  model Row { @db.key @db.text id: string; @db.text note: string; }
+  export model Row { @db.key @db.text id: string; @db.text note: string; }
   @db.table state notes: list<Note>;
   @db.table state marks: list<Mark>;
   @db.table state rows: list<Row>;

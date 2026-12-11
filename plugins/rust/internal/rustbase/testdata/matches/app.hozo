@@ -4,19 +4,19 @@
 
 /** match の形 */
 namespace app {
-  scalar Email extends string;
-  model Title { title: string; }
-  model Problem { reason: string; }
+  export scalar Email extends string;
+  export model Title { title: string; }
+  export model Problem { reason: string; }
   // 型の輪: Item の next は Option<Box<Item>>。Chain のアーム More は Box<Option<Link>>、Link の rest は Option<Box<Chain>>
-  model Item { name: string; hot: boolean; flag: boolean?; next: Item?; }
-  model Link { label: string; rest: Chain?; }
-  union Page { Ready: Title; Failed: Problem; Code: int; Note: string?; Off: "off"; }
-  union Chain { End: Title; More: Link?; }
+  export model Item { name: string; hot: boolean; flag: boolean?; next: Item?; }
+  export model Link { label: string; rest: Chain?; }
+  export union Page { Ready: Title; Failed: Problem; Code: int; Note: string?; Off: "off"; }
+  export union Chain { End: Title; More: Link?; }
   // 同じ型のアームを二つ持つ union
-  union Pair { Left: Title; Right: Title; Num: int; }
-  exception Missing;
-  exception Bad(reason: string, code: int?);
-  exception Full(lines: string[]);
+  export union Pair { Left: Title; Right: Title; Num: int; }
+  export exception Missing;
+  export exception Bad(reason: string, code: int?);
+  export exception Full(lines: string[]);
 
   state log: list<string>;
   state stage: single<Page>;

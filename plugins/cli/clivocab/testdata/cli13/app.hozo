@@ -1,11 +1,11 @@
 // CLI_REQ10: 位置は model。リテラルが、フィールドの型（scalar は元の核の型）に渡せない（main/docs/types.md「互換」の 10）。
 namespace app {
-  scalar Name extends string;
-  scalar Count extends int;
-  scalar Ratio extends float;
-  scalar Flag extends boolean;
+  export scalar Name extends string;
+  export scalar Count extends int;
+  export scalar Ratio extends float;
+  export scalar Flag extends boolean;
 
-  model In {
+  export model In {
     @cli.flag("a") @cli.default(1) a: string;
     @cli.flag("b") @cli.default("x") b: int;
     @cli.flag("c") @cli.default(0.5) c: int;
@@ -23,7 +23,7 @@ namespace app {
   export fn run(in: In);
 
   // 渡せるリテラル: string に文字列、int に整数、float に整数と小数、boolean に真偽値。scalar は、元の核の型で
-  model Fine {
+  export model Fine {
     @cli.flag("a") @cli.default("x") a: string;
     @cli.flag("b") @cli.default(-1) b: int;
     @cli.flag("c") @cli.default(1) c: float;

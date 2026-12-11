@@ -5,7 +5,7 @@
 /** 数字で始まる語になる名前 */
 namespace app {
   // 型の名前 _1、フィールド _2、語が二つのフィールド _1st_place
-  model _1 { _2: int; _1st_place: string; }
+  export model _1 { _2: int; _1st_place: string; }
   // union _14、アーム _15（ヴァリアント _15）
   union _14 { _15: _1; Rest: string; }
   // 状態の単位 _3State。Impl::new の引数と、Impl のフィールドは _3

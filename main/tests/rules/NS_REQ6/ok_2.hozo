@@ -1,4 +1,4 @@
-// NS_REQ6: export の op が行う効果と、読む read の、引数と結果の型、宛先の状態の型、遷移の分類は、export を持つ。
+// NS_REQ6: export の op が行う効果が書き込む状態の型と、遷移の分類、op が読む状態の型は、export を持つ。
 // 効果、read、状態そのものには、export は要らない（付けられない）
 namespace a {
   export model Order { id: string; }

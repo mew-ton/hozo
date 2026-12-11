@@ -4,10 +4,10 @@
 /** 在庫 */
 namespace stock {
   /** 品物の識別子 */
-  scalar ItemId extends string;
+  export scalar ItemId extends string;
 
   /** 在庫が足りない */
-  exception Short;
+  export exception Short;
 
   /** 在庫を引き当てる */
   @t.stock

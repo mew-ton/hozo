@@ -3,13 +3,13 @@
 /** ユーザーとセッションを持つ API */
 namespace api {
   /** ユーザーの識別子 */
-  scalar UserId extends string;
+  export scalar UserId extends string;
   /** ログインセッションのトークン */
-  scalar Token extends string;
+  export scalar Token extends string;
   // plugins/language/docs/ir.md「型」: scalar の base が別の scalar への ref
   scalar AdminToken extends Token;
 
-  model User {
+  export model User {
     @db.key id: UserId;
     name: string;
     /** 表に出さない */
@@ -22,14 +22,14 @@ namespace api {
     attrs: Attrs;
   }
   // plugins/language/docs/ir.md「model / scalar / union」: インデックスの model（Model.index。fields は空）
-  model Attrs { [name: string]: string[]; }
+  export model Attrs { [name: string]: string[]; }
   // plugins/language/docs/ir.md「正規化」: `model D extends B { override a: never; ... }` は fields を展開し extends に記録
-  model PublicUser extends User {
+  export model PublicUser extends User {
     override secret: never;
     override hash: never;
   }
 
-  model Session { token: Token; userId: UserId; revoked: boolean; kind: string; } // revoked と kind は、read sessionsOf の @db.where が名指しする列
+  export model Session { token: Token; userId: UserId; revoked: boolean; kind: string; } // revoked と kind は、read sessionsOf の @db.where が名指しする列
 
   @db.table state users: list<User>;
   @db.table state sessions: list<Session>;
@@ -41,13 +41,13 @@ namespace api {
    * @param reason 不正の理由
    */
   @http.status(400)
-  exception Invalid(reason: string);
+  export exception Invalid(reason: string);
   /** 認証されていない */
   @http.status(401)
-  exception Unauthorized;
+  export exception Unauthorized;
   /** 見つからない */
   @http.status(404)
-  exception NotFound;
+  export exception NotFound;
   /** 応答が返らない */
   exception Timeout;
 
@@ -84,7 +84,7 @@ namespace api {
   decorator fn requiresAuth(): throws Unauthorized prevents effects;
 
   // main/docs/check.md「bind」4: web.token の位置は model の中の Token?（path ["in", "token"]）。id は呼び出し側が渡す
-  model GetUserInput { token: Token?; id: UserId; }
+  export model GetUserInput { token: Token?; id: UserId; }
 
   /**
    * ユーザーを一人返す。
@@ -99,8 +99,8 @@ namespace api {
   export fn getUser(in: GetUserInput): PublicUser
     throws NotFound;
 
-  model Credentials { name: string; password: string; }
-  model LoginInput { creds: Credentials; remember: boolean?; }
+  export model Credentials { name: string; password: string; }
+  export model LoginInput { creds: Credentials; remember: boolean?; }
 
   // main/docs/check.md「葉の op」: 葉は状態に触れない（reads / effects の節を書けない）。throws は書ける
   fn issue(in: LoginInput): Session throws Invalid;

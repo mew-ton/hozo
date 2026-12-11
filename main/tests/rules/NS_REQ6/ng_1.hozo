@@ -1,4 +1,4 @@
-// NS_REQ6: export の op の、引数、戻り値、例外が見せる宣言に、export がない。位置は、export のない宣言の名前で、宣言ごとに一つ
+// NS_REQ6: export の op の、引数、戻り値、例外が見せる宣言に、export がない。位置は、export のない宣言で、宣言ごとに一つ
 namespace a {
   model In { id: string; }             // ERROR: NS_REQ6
   model Out { id: string; }            // ERROR: NS_REQ6

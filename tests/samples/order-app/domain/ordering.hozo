@@ -7,7 +7,7 @@ namespace ordering {
   // ---- 注文の行。種類ごとに、後の担い手が要る事実を持つ ----
 
   /** 注文の一行に共通の事実。値段は、注文したときのもの */
-  model Line {
+  export model Line {
     id: type.LineId;
     sku: type.Sku;
     name: string;
@@ -16,12 +16,12 @@ namespace ordering {
   }
 
   /** ダウンロードの行 */
-  model DigitalLine extends Line {
+  export model DigitalLine extends Line {
     asset: type.AssetId;
   }
 
   /** 受注製作の行 */
-  model MadeLine extends Line {
+  export model MadeLine extends Line {
     /** 客が書いた、作り方の希望 */
     request: string?;
     leadTime: duration;
@@ -29,12 +29,12 @@ namespace ordering {
   }
 
   /** 在庫の行 */
-  model StockedLine extends Line {
+  export model StockedLine extends Line {
     unit: type.Measurement;
   }
 
   /** 箱で送る部分。届け先と、送料の約束は、この部分があるときだけある */
-  model PhysicalPart {
+  export model PhysicalPart {
     made: MadeLine[];
     stocked: StockedLine[];
     destination: type.Address;
@@ -43,7 +43,7 @@ namespace ordering {
   }
 
   /** 注文 */
-  model Order {
+  export model Order {
     @db.key    id: type.OrderId;
     @db.unique key: type.OrderKey;
     @db.unique requestId: type.RequestId;
@@ -77,7 +77,7 @@ namespace ordering {
    * 注文の受け付けの状態。進め方は、三つの効果の行の遷移だけ:
    * createOrder で AwaitingPayment に入り、acceptOrder で Accepted に、expireOrder で Expired になる。
    */
-  classify Standing of Order {
+  export classify Standing of Order {
     /** 支払いを待っている。在庫は取り置いてある */
     AwaitingPayment;
     /** 受け付けた。渡す準備が始まっている */
@@ -95,7 +95,7 @@ namespace ordering {
   // ---- 客の入力 ----
 
   /** カートの一行 */
-  model CartLine {
+  export model CartLine {
     sku: type.Sku;
     quantity: type.Quantity;
     /** 受注製作の商品への希望 */
@@ -103,7 +103,7 @@ namespace ordering {
   }
 
   /** 注文の申し込み */
-  model Checkout {
+  export model Checkout {
     requestId: type.RequestId;
     email: type.Email;
     @valid.length(min: 1, max: 50) lines: CartLine[];
@@ -114,14 +114,14 @@ namespace ordering {
   }
 
   /** 値段を付けた注文の中身。まだ注文ではない */
-  model Priced {
+  export model Priced {
     digital: DigitalLine[];
     physical: PhysicalPart?;
     itemsTotal: type.Yen;
   }
 
   /** カートを、商品の種類ごとに分けて、値段を付けたもの */
-  model Sorted {
+  export model Sorted {
     digital: DigitalLine[];
     made: MadeLine[];
     stocked: StockedLine[];
@@ -146,27 +146,27 @@ namespace ordering {
 
   /** カートの商品が、ない */
   @http.status(422)
-  exception UnknownProduct(sku: type.Sku);
+  export exception UnknownProduct(sku: type.Sku);
 
   /** カートの商品を、いまは売っていない */
   @http.status(422)
-  exception NotForSale(sku: type.Sku);
+  export exception NotForSale(sku: type.Sku);
 
   /** 箱で送るものがあるのに、届け先がない */
   @http.status(422)
-  exception DestinationRequired;
+  export exception DestinationRequired;
 
   /** 客が同意した送料の上限が、いまの上限と違う（見てから送るまでの間に、料金表か商品が変わった）。いまの約束を運ぶ */
   @http.status(409)
-  exception TermsChanged(terms: shipping.FeeQuote);
+  export exception TermsChanged(terms: shipping.FeeQuote);
 
   /** その注文は、ない */
   @http.status(404)
-  exception NoOrder;
+  export exception NoOrder;
 
   /** その注文は、支払いがないまま期限が過ぎた。もう支払えない */
   @http.status(410)
-  exception OrderExpired;
+  export exception OrderExpired;
 
   // ---- 状態に触れるもの ----
 

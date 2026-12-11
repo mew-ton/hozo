@@ -5,17 +5,17 @@
 /** 別の名前空間の model（union のアームにすると、包む型になる） */
 namespace shape {
   /** 円 */
-  model Circle { radius: float; label: string?; }
+  export model Circle { radius: float; label: string?; }
   /** 四角 */
-  model Box { width: float; height: float; label: string?; }
+  export model Box { width: float; height: float; label: string?; }
 }
 
 /** 値の JSON */
 namespace app {
   /** 点。この名前空間の model（包まない） */
-  model Dot { x: int; y: int; }
+  export model Dot { x: int; y: int; }
   /** 図形。印を持たない: 決め手のキーで見分ける。アームは、この名前空間の model、別の名前空間の model（包む型）、その場で書いた model */
-  union Figure {
+  export union Figure {
     Dot: Dot;
     Circle: shape.Circle;
     Box: shape.Box;
@@ -23,32 +23,32 @@ namespace app {
   }
 
   /** 核の型 */
-  model CoreType { kind: "core"; name: string; }
+  export model CoreType { kind: "core"; name: string; }
   /** 並びの型（中に、同じ union を持つ） */
-  model ListType { kind: "list"; of: Type; }
+  export model ListType { kind: "list"; of: Type; }
   /** 型。印（kind）で見分ける */
-  union Type { Core: CoreType; List: ListType; }
+  export union Type { Core: CoreType; List: ListType; }
 
-  model Count { n: int; }
+  export model Count { n: int; }
   /** 量。リテラルの型のアーム（文字列、小数、真偽）と、model のアーム */
-  union Amount { None: "none"; Half: 0.5; All: true; Count: Count; }
+  export union Amount { None: "none"; Half: 0.5; All: true; Count: Count; }
 
   /** JSON から読めない union（アームが、model でも、リテラルの型でもない）: 書けるが、読めない */
   union Loose { Text: string; Number: int; }
 
-  scalar Stamp extends datetime;
+  export scalar Stamp extends datetime;
   /** 二段の scalar（元の核の型は datetime） */
-  scalar Moment extends Stamp;
-  scalar Day extends date;
-  scalar Clock extends time;
+  export scalar Moment extends Stamp;
+  export scalar Day extends date;
+  export scalar Clock extends time;
   /** 数の scalar（表に載らない） */
-  scalar Size extends int;
+  export scalar Size extends int;
 
   /** 名前ごとの図形 */
-  model FiguresByName { [name: string]: Figure; }
+  export model FiguresByName { [name: string]: Figure; }
 
   /** 絵。union を、フィールド、省略可能なフィールド、配列、インデックスの model の値に持つ。リテラルの型のフィールドは、途中と末尾 */
-  model Drawing {
+  export model Drawing {
     title: string;
     version: 2;
     main: Figure;

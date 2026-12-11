@@ -2,16 +2,16 @@
 // そのまま読み書きする。省略可能、配列、インデックスの model の中でも。
 namespace app {
   /** キーから、形を知らない値 */
-  model Options { [key: string]: unknown; }
+  export model Options { [key: string]: unknown; }
 
-  model Envelope {
+  export model Envelope {
     data: unknown;
     extra: unknown?;
     items: unknown[];
     options: Options;
   }
 
-  model PutInput {
+  export model PutInput {
     @http.body envelope: Envelope;
     @http.body data: unknown;
     @http.body extra: unknown?;
@@ -20,7 +20,7 @@ namespace app {
   @http.post("/envelopes")
   export fn put(in: PutInput): Envelope;
 
-  model EchoInput { @http.required @http.body data: unknown; }
+  export model EchoInput { @http.required @http.body data: unknown; }
   /** 本文で受けた、形を知らない値を、そのまま、結果にする */
   @http.post("/echo")
   export fn echo(in: EchoInput): unknown;

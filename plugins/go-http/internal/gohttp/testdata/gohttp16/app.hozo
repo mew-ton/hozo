@@ -1,7 +1,7 @@
 // GOHTTP_REQ13: 位置は op。
 namespace app {
-  model Item { name: string; }
-  model ItemsByName { [name: string]: Item; }
+  export model Item { name: string; }
+  export model ItemsByName { [name: string]: Item; }
 
   @http.get("/list")
   export fn items(): Item[]?;

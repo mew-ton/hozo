@@ -1,7 +1,7 @@
 // DB_REQ12（plugins/db/docs/plugin-db.md「表」）: @db.table の付いた状態の形が list でない（nullable、single）。位置は状態。
 
 namespace app {
-  model Row { @db.key @db.text id: string; }
+  export model Row { @db.key @db.text id: string; }
 
   // nullable
   @db.table state current: nullable<Row>;

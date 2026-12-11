@@ -3,7 +3,7 @@
 // 単位の対象でない名前空間の op から、対象の名前空間の op を呼べる（検査は同じに掛かる）。
 // a.sub は a の単位の対象（単位は namespace とその子孫を対象にする）
 namespace a {
-  exception Busy;
+  export exception Busy;
   export fn save(text: string): throws Busy;
 }
 namespace a.sub {

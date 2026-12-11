@@ -13,7 +13,7 @@ namespace design {
 /** 操作の op（ユースケース） */
 namespace act {
   /** 控え */
-  model Receipt { item: string; count: int; }
+  export model Receipt { item: string; count: int; }
 
   /** 買う */
   @prd.usecase.of()

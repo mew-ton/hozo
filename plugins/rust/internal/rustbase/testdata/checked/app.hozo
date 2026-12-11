@@ -3,34 +3,34 @@
 
 /** 別の名前空間の分類 */
 namespace pay {
-  model Coin { value: int; }
-  classify Metal of Coin { Gold; Silver; }
+  export model Coin { value: int; }
+  export classify Metal of Coin { Gold; Silver; }
 }
 
 /** 効果の入口の確かめ */
 namespace app {
-  scalar Yen extends int;
-  model Payment { id: string; }
-  model Order { id: string; }
-  exception Refused;
+  export scalar Yen extends int;
+  export model Payment { id: string; }
+  export model Order { id: string; }
+  export exception Refused;
 
   state payments: list<Payment>;
   state orders: list<Order>;
   state note: nullable<string>;
 
-  classify Standing of Payment { Pending; Held; Settled; }
+  export classify Standing of Payment { Pending; Held; Settled; }
   // 引数 inner と同じ名前になる分類: 包む型のフィールドは、末尾に _
-  classify Inner of Payment { Deep; Shallow; }
+  export classify Inner of Payment { Deep; Shallow; }
   // 対象の型が optional の分類（op の分類）
-  fn findPayment(id: string): Payment?;
-  classify Found of findPayment {
+  export fn findPayment(id: string): Payment?;
+  export classify Found of findPayment {
     Fresh: findPayment as Payment;
     Stale: findPayment as Payment;
     Gone: findPayment as else;
   }
   // 対象の型が optional で、中が、型の引数を持つ型（配列）の分類
-  fn findPayments(): Payment[]?;
-  classify Batch of findPayments {
+  export fn findPayments(): Payment[]?;
+  export classify Batch of findPayments {
     Whole: findPayments as Payment[];
     Part: findPayments as Payment[];
     Missing: findPayments as else;
@@ -40,8 +40,8 @@ namespace app {
     Present: Order? as Order;
     Absent: Order? as none;
   }
-  classify Stage of Order { Draft; Accepted; }
-  classify Load of orders { Light; Heavy; }
+  export classify Stage of Order { Draft; Accepted; }
+  export classify Load of orders { Light; Heavy; }
 
   /** 手元の支払い */
   read fn paymentById(id: string): Payment? reads payments;

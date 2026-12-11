@@ -1,7 +1,7 @@
 // HTTP_REQ18: 位置は model。
 namespace app {
-  scalar Token extends string;
-  model In {
+  export scalar Token extends string;
+  export model In {
     @http.header("Authorization") @http.required token: Token?;
     @http.query @http.default(1) page: int?;
     @http.body @http.required lines: string[]?;

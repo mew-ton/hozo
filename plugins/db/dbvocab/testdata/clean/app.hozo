@@ -2,10 +2,10 @@
 // （単位は、要らない）。@db.transaction と、表の model でない model のフィールドのデコレータは、確かめない。
 
 namespace shop {
-  scalar UserId extends string;
-  scalar Email extends string;
+  export scalar UserId extends string;
+  export scalar Email extends string;
 
-  model User {
+  export model User {
     @db.key @db.text id: UserId;
     @db.unique @db.text email: Email;
     @db.text nickname: string?;
@@ -13,7 +13,7 @@ namespace shop {
     @db.datetime joinedAt: datetime;
     @db.json tags: string[];
   }
-  model Order {
+  export model Order {
     @db.key @db.text id: string;
     @db.ref(User) @db.text userId: UserId;
     @db.bool paid: boolean;
@@ -25,7 +25,7 @@ namespace shop {
     @db.key note: string;
     @db.text @db.int both: string;
   }
-  exception EmailTaken;
+  export exception EmailTaken;
 
   @db.table state users: list<User>;
   @db.table state orders: list<Order>;

@@ -12,9 +12,9 @@ namespace dep {
 
 /** 文と呼び出しの形 */
 namespace app {
-  scalar Id extends string;
-  model Row { id: Id; count: int; }
-  exception Gone;
+  export scalar Id extends string;
+  export model Row { id: Id; count: int; }
+  export exception Gone;
 
   state rows: list<Row>;
   state current: nullable<Row>;

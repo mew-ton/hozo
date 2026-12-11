@@ -3,10 +3,10 @@
 // 後のケースにならない。位置は効果。
 
 namespace app {
-  model Order { @db.key @db.text id: string; @db.text note: string; }
+  export model Order { @db.key @db.text id: string; @db.text note: string; }
   @db.table state orders: list<Order>;
 
-  classify Stage of Order { Draft; Accepted; InProduction; Shipped; }
+  export classify Stage of Order { Draft; Accepted; InProduction; Shipped; }
 
   @db.update
   effect fn start(order: Order on Stage.Accepted): effects orders.put as Stage.InProduction;

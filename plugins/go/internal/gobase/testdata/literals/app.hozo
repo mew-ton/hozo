@@ -6,27 +6,27 @@
 /** リテラルの型 */
 namespace app {
   /** 診断の重さ（値の集まり） */
-  union Severity {
+  export union Severity {
     Error: "error";
     Warning: "warning";
     Info: "info";
   }
   /** 核の型 */
-  model CoreType {
+  export model CoreType {
     /** 見分ける項目 */
     kind: "core";
     name: string;
   }
   /** 並びの型 */
-  model ListType { kind: "list"; of: string; }
+  export model ListType { kind: "list"; of: string; }
   /** 型（kind の値で見分ける union） */
-  union Type { Core: CoreType; List: ListType; }
+  export union Type { Core: CoreType; List: ListType; }
   /** リテラルの型のフィールドだけの model */
-  model Marker { tag: "marker"; version: 2; }
+  export model Marker { tag: "marker"; version: 2; }
   /** model のアームと、リテラルの型（文字列、整数、小数、真偽）のアーム */
-  union Shape { Ready: CoreType; Fixed: "fixed"; Count: 0; Ratio: 1.5; Yes: true; }
-  model Report { severity: Severity; flag: boolean?; shape: Shape?; }
-  exception Bad(level: Severity);
+  export union Shape { Ready: CoreType; Fixed: "fixed"; Count: 0; Ratio: 1.5; Yes: true; }
+  export model Report { severity: Severity; flag: boolean?; shape: Shape?; }
+  export exception Bad(level: Severity);
 
   classify Level of Severity {
     Fatal: Severity as "error";

@@ -2,17 +2,17 @@
 
 /** 共有の型と例外 */
 namespace type {
-  scalar Token extends string;
+  export scalar Token extends string;
   @valid.min(1)
-  scalar Page extends int;
-  scalar Ratio extends float;
-  scalar Flag extends boolean;
+  export scalar Page extends int;
+  export scalar Ratio extends float;
+  export scalar Flag extends boolean;
   @valid.length(min: 1)
-  scalar Name extends string;
-  scalar Wait extends duration;
+  export scalar Name extends string;
+  export scalar Wait extends duration;
 
   /** 品物 */
-  model Item {
+  export model Item {
     @valid.length(min: 1) name: string;
     @valid.min(1) quantity: int;
     tags: string[];
@@ -21,38 +21,38 @@ namespace type {
 
   /** 見つからない（引数のない例外） */
   @http.status(404)
-  exception NotFound;
+  export exception NotFound;
   /** 既にある（引数が二つ） */
   @http.status(409)
-  exception Conflict(existing: string, count: int);
+  export exception Conflict(existing: string, count: int);
   /** 受け付けられない（引数が一つ。型は model） */
   @http.status(422)
-  exception Rejected(value: Item);
+  export exception Rejected(value: Item);
   /** 多すぎる（省略可能な引数を持つ。scalar の引数は、元の型の JSON） */
   @http.status(429)
-  exception Limited(retryAfter: Wait, hint: string?, until: datetime?);
+  export exception Limited(retryAfter: Wait, hint: string?, until: datetime?);
   /** もうない（引数が、どれも省略可能） */
   @http.status(410)
-  exception Gone(since: datetime?);
+  export exception Gone(since: datetime?);
   /** ステータスを持たない例外 */
-  exception Broken;
+  export exception Broken;
   /** ステータスを持たない例外は、引数を持っていても、通信に現れない */
-  exception Leaky(secret: string);
+  export exception Leaky(secret: string);
 
   /** 別の名前空間の入力の model */
-  model Lookup {
+  export model Lookup {
     @http.query @http.required id: string;
     @http.header("X-Trace") trace: string?;
   }
 
   /** ヘッダの全体で受け取る model: 項目の名前は、フィールドの名前 */
-  model Meta {
+  export model Meta {
     tenant: string;
     trace: Token?;
   }
 
   /** クエリの全体で受け取る model */
-  model Paging {
+  export model Paging {
     page: int?;
     size: Page;
     q: string;
@@ -64,9 +64,9 @@ namespace type {
 /** 入力の読み方のすべて（validate は既定の false） */
 namespace api {
   /** 品物のラベル。名前から、値を引く */
-  model Labels { [name: string]: type.Name; }
+  export model Labels { [name: string]: type.Name; }
   /** 名前ごとの数 */
-  model Counts { [name: string]: int; }
+  export model Counts { [name: string]: int; }
 
   // 引数がなく、戻り値がある
   @http.get("/health")
@@ -74,7 +74,7 @@ namespace api {
 
   // ヘッダと本文の項目: 名前を書いたものと省いたもの、@http.required、@http.default、どちらもない（省略可能と、そうでないもの）。
   // 本文の項目は、いくつあっても、JSON のオブジェクトのキー。@http.default のリテラルは、文字列、整数、小数、真偽値、期間
-  model CreateInput {
+  export model CreateInput {
     @http.header("X-Tenant") @http.required tenant: string;
     @http.header("Authorization") token: type.Token;
     @http.header("X-Request-Id") requestId: string?;
@@ -99,7 +99,7 @@ namespace api {
     throws type.Conflict, type.Rejected;
 
   // クエリの項目: string / int / float / boolean と、その scalar。@http.required、@http.default、どちらもない
-  model SearchInput {
+  export model SearchInput {
     @http.query @http.required q: string;
     @http.query("n") name: type.Name?;
     @http.query tag: string?;
@@ -129,7 +129,7 @@ namespace api {
     throws type.NotFound, type.Limited, type.Gone;
 
   // 本文の項目が一つでも、本文は、キーを持つオブジェクト。戻り値がない（204）
-  model ReplaceInput {
+  export model ReplaceInput {
     @http.body items: type.Item[];
   }
   @http.post("/items/replace")
@@ -137,7 +137,7 @@ namespace api {
     throws type.NotFound;
 
   // 全体の形: ヘッダとクエリを、一つずつの model で。結果は、インデックスの model（値がなくても {} を返す）
-  model ListInput {
+  export model ListInput {
     @http.headerObj meta: type.Meta;
     @http.queryObj paging: type.Paging;
   }
@@ -145,7 +145,7 @@ namespace api {
   export fn listAll(in: ListInput): Counts;
 
   // 全体の形: 本文が、その model の JSON。ほかの場所の項目の形とは、一緒に書ける。結果は、省略可能な scalar
-  model PutInput {
+  export model PutInput {
     @http.bodyObj item: type.Item;
     @http.header("X-Tenant") tenant: string?;
   }
@@ -177,7 +177,7 @@ namespace api {
 /** 制約の検査（validate = true） */
 namespace strict {
   // 項目の形: 違反の path は、場所と名前と、その中のパス（body.lines[1].name）
-  model OrderInput {
+  export model OrderInput {
     @http.header("Authorization") token: type.Token?;
     @http.required @http.body lines: type.Item[];
   }
@@ -185,7 +185,7 @@ namespace strict {
   export fn order(in: OrderInput): int;
 
   // 名前を書いた項目は、その名前で（body.more）。クエリとヘッダの値の制約も確かめる
-  model EditInput {
+  export model EditInput {
     @http.query @http.default(1) page: type.Page;
     @http.header("X-Name") name: type.Name?;
     @http.body item: type.Item;
@@ -195,7 +195,7 @@ namespace strict {
   export fn edit(in: EditInput);
 
   // 全体の形: 場所は body、query（フィールドの名前 payload、paging は、通信に現れない）
-  model BulkInput {
+  export model BulkInput {
     @http.bodyObj payload: type.Item;
     @http.queryObj paging: type.Paging;
   }
@@ -203,7 +203,7 @@ namespace strict {
   export fn bulk(in: BulkInput);
 
   // Validate を持たない入力にも、同じ httpValidate を出す（補助が、実行時に見る）
-  model PlainInput {
+  export model PlainInput {
     @http.query id: string?;
   }
   @http.get("/plain")
@@ -216,7 +216,7 @@ namespace strict {
 
 /** 入力も、@http.status を持つ例外もない */
 namespace bare {
-  exception Unknown;
+  export exception Unknown;
 
   @http.get("/")
   export fn root(): string;
@@ -234,12 +234,12 @@ namespace bare {
 namespace flow {
   // Hozo が作る、例外のケース（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口）の「必要なケース」）が、走って、通ることを見る入口:
   // 述語で決まる分類の match の、throw のアーム（判定のにせものが、そのケースだと言う）と、effect fn が投げる例外（端のにせものが、投げる）
-  model Item { id: string; }
+  export model Item { id: string; }
 
   @http.status(409)
-  exception Taken;
+  export exception Taken;
   @http.status(422)
-  exception TooBig;
+  export exception TooBig;
 
   state items: Item[];
 
@@ -249,7 +249,7 @@ namespace flow {
   /** 大きさ（人が、述語を書く） */
   classify Size of Item { Big; Small; }
 
-  model AddInput { @http.bodyObj item: Item; }
+  export model AddInput { @http.bodyObj item: Item; }
 
   @http.post("/flow/items")
   export fn add(in: AddInput) {
@@ -263,9 +263,9 @@ namespace flow {
   // 本体のあるデコレータ（plugins/go/spec/go.hozo の Requirement.GO_REQ11）を付けた入口: 本体は、本物を通すので、本体の中の、例外の出どころ
   // （throw のアームと、本体が呼ぶ葉）も、Hozo が、ケースを作る。next() のアームの先（op の中身）の出どころも、同じ
   @http.status(503)
-  exception Shut;
+  export exception Shut;
   @http.status(502)
-  exception Jammed;
+  export exception Jammed;
 
   /** 受け付ける時間か（人が、述語を書く） */
   classify Hours of Item { Open; Late; }
@@ -293,7 +293,7 @@ namespace flow {
 
   // 受ける道（main/docs/check.md「入口ごとの、求めるケース」の「受ける道」）: try の中の葉 notify が投げた例外を、catch が受けて、
   // 正常に終わる。Hozo が、そのケース（flow.announce/caught/Undelivered/flow.notify）を作る。announce は、例外を投げない
-  exception Undelivered;
+  export exception Undelivered;
 
   /** 知らせる。届かなければ Undelivered（人が書く） */
   fn notify(item: Item): throws Undelivered;

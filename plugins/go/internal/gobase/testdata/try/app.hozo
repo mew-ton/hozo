@@ -4,11 +4,11 @@
 /** 例外を受ける配線 */
 namespace app {
   /** 断られた */
-  exception Refused;
+  export exception Refused;
   /** 届かなかった */
-  exception Lost(code: int);
+  export exception Lost(code: int);
   /** 壊れた */
-  exception Broken;
+  export exception Broken;
 
   /** 失敗の分け方（残りのケースがある） */
   classify Failure of any exception {

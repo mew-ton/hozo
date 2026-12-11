@@ -2,40 +2,40 @@
 // http.go が import する標準ライブラリのパッケージの名前（strconv、reflect）と当たる入力。
 namespace w {
   @http.status(404)
-  exception NotFound;
+  export exception NotFound;
 }
 namespace err {
-  model Note { text: string; }
+  export model Note { text: string; }
   @http.status(409)
-  exception Conflict(value: Note);
+  export exception Conflict(value: Note);
 }
 namespace in {
-  model Note { @http.required @http.body text: string; }
+  export model Note { @http.required @http.body text: string; }
 }
 namespace out {
-  model Find { @valid.length(min: 1) @http.query @http.default("x") q: string; }
+  export model Find { @valid.length(min: 1) @http.query @http.default("x") q: string; }
 }
 namespace r {
-  model Head { @http.header("X-Trace") trace: string?; }
+  export model Head { @http.header("X-Trace") trace: string?; }
 }
 namespace req {
-  model Page { @http.query page: int?; }
+  export model Page { @http.query page: int?; }
 }
 namespace mux {
-  model Paging { page: int?; }
-  model Query { @http.queryObj paging: Paging; }
+  export model Paging { page: int?; }
+  export model Query { @http.queryObj paging: Paging; }
 }
 namespace ops {
-  model Meta { trace: string?; }
-  model Head { @http.headerObj meta: Meta; }
+  export model Meta { trace: string?; }
+  export model Head { @http.headerObj meta: Meta; }
 }
 namespace strconv {
-  model Flag { @http.query on: boolean?; }
+  export model Flag { @http.query on: boolean?; }
 }
 namespace reflect {
-  model Body { text: string; }
-  model Put { @http.bodyObj body: Body; }
-  model Echo { [name: string]: string; }
+  export model Body { text: string; }
+  export model Put { @http.bodyObj body: Body; }
+  export model Echo { [name: string]: string; }
 }
 
 namespace api {

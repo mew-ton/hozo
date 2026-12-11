@@ -1,13 +1,13 @@
 // CLI_REQ3: 位置は model。
 namespace app {
-  model Point { x: int; }
-  model Labels { [name: string]: string; }
-  scalar Path extends string;
-  scalar Count extends int;
-  scalar Count2 extends Count;
-  scalar When extends datetime;
+  export model Point { x: int; }
+  export model Labels { [name: string]: string; }
+  export scalar Path extends string;
+  export scalar Count extends int;
+  export scalar Count2 extends Count;
+  export scalar When extends datetime;
 
-  model In {
+  export model In {
     @cli.flag("model") model_: Point;
     @cli.flag("index") index: Labels;
     @cli.flag("time") time: datetime;
@@ -27,7 +27,7 @@ namespace app {
   export fn run(in: In);
 
   // 受け付ける型: string / boolean / int / float、その scalar、その省略可能、@cli.arg(7) の string（と string の scalar）の array
-  model Fine {
+  export model Fine {
     @cli.flag("s") s: string;
     @cli.flag("b") b: boolean;
     @cli.flag("i") i: int;

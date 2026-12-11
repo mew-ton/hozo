@@ -10,11 +10,11 @@ namespace other {
 
 /** 人が書く葉と、never を返す op */
 namespace app {
-  model User { name: string; }
-  scalar Password extends string;
-  exception InvalidCredentials;
+  export model User { name: string; }
+  export scalar Password extends string;
+  export exception InvalidCredentials;
   /** 認証していない */
-  exception Unauthorized;
+  export exception Unauthorized;
   state users: list<User>;
   // 「Impl」Impl::new の引数の名前が、先に並んだ引数 leaves と当たる状態: 末尾に _
   state leaves: list<string>;

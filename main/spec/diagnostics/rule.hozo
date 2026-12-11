@@ -1713,7 +1713,7 @@ namespace hozo.diagnostics {
   @error(Rule.NS_REQ5)
   exception ForeignReadOrEffectCalled;
 
-  /** 位置は、`export` のない宣言の名前。その宣言ごとに、一つ。メッセージに、それを見せている `export` の宣言を一つと、見せ方（引数の型、例外など）を示す */
+  /** 位置は、`export` のない宣言。その宣言ごとに、一つ。メッセージに、それを見せている `export` の宣言を一つと、見せ方（引数の型、例外など）を示す */
   @prd.ref(Rule.NS_REQ6)
   @error(Rule.NS_REQ6)
   exception ExportShowsUnexported;

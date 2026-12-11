@@ -65,7 +65,7 @@ namespace fulfilment {
   // ---- 梱包の台: 出荷一つについて、いま何ができるか ----
 
   /** 梱包の台に見せるもの。進み具合によって、ある項目が違う */
-  model Station {
+  export model Station {
     progress: shipping.Progress;
     /** そろっていて、まだ梱包していないとき: 入る箱の種類と、それぞれの送料 */
     options: shipping.BoxOption[]?;

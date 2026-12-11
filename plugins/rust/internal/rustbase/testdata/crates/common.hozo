@@ -3,7 +3,7 @@
 
 /** 共通の型 */
 namespace common {
-  model Money { amount: int; currency: string; }
+  export model Money { amount: int; currency: string; }
   /** 額の大きさ */
   classify Size of Money { Big; Small; }
 }
