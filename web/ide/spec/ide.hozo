@@ -233,6 +233,8 @@ namespace hozo.ide.authoring.actors {
   model ActorList {}
   /** 担い手を分ける軸。人間、ボット、AI の種類は、初めからある軸 */
   model Classification {}
+  /** 分類の付いていない担い手を許すか、など */
+  model ClassificationOptions {}
   /** 軸の中の、一つの分類（種類の軸なら、人間） */
   model ActorClass {}
   /** 担い手の、一つの操作の op */
@@ -250,12 +252,8 @@ namespace hozo.ide.authoring.actors {
   export fn addClassification(list: ActorList, name: string): Classification;
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn renameClassification(classification: Classification, name: string): Classification;
-  /** どの分類も付いていない担い手を許す */
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn allowUnclassified(classification: Classification): Classification;
-  /** どの担い手にも、この軸の分類を一つ求める。種類の軸は、初めからこれ */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn requireClass(classification: Classification): Classification;
+  export fn setClassificationOptions(classification: Classification, options: ClassificationOptions): Classification;
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn addActorClass(classification: Classification, name: string): ActorClass;
   @prd.usecase.of(hozo.ide.Actor.Designer)
