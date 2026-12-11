@@ -409,7 +409,7 @@ namespace hozo.ide.authoring.statetable {
   export fn renameStateMachine(machine: StateMachine, name: string): StateMachine;
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn editStateMachineDescription(machine: StateMachine, description: string): StateMachine;
-  /** 状態を持つ model を決める、替える */
+  /** 状態を持つ model を決める、替える。決めると、遷移は、効果の宣言に書き直される */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn setTarget(machine: StateMachine, target: hozo.ide.authoring.requirements.DesignElement): StateMachine;
   @prd.usecase.of(hozo.ide.Actor.Designer)
