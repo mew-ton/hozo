@@ -373,3 +373,58 @@ namespace hozo.ide.review.eventstorming {
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn findWithoutPolicy(scope: hozo.ide.review.Scope): hozo.ide.authoring.eventstorming.Event[];
 }
+
+namespace hozo.ide.authoring.statetable {
+  /** 一つの model の、一つの状態の分類の表: 行は状態、列は遷移を起こす効果 */
+  model Table {}
+  model State {}
+  /** どの状態から、どの状態へ、どの効果で移るか。初めの状態へ入る遷移には、移る前の状態がない */
+  model Transition {}
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addTable(target: hozo.ide.authoring.requirements.DesignElement, name: string): Table;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn renameTable(table: Table, name: string): Table;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editTableDescription(table: Table, description: string): Table;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removeTable(table: Table);
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn searchTables(query: string): Table[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addState(table: Table, name: string): State;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn renameState(standing: State, name: string): State;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editStateDescription(standing: State, description: string): State;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removeState(standing: State);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addTransition(table: Table, before: State[], after: State, raising: hozo.ide.authoring.requirements.DesignElement): Transition;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removeTransition(transition: Transition);
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn toDesign(standing: State): hozo.ide.authoring.requirements.DesignElement[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn toTables(diagram: hozo.ide.authoring.DesignDiagram): Table[];
+
+  /** 足りていなそうな状態の案 */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestStates(table: Table): State[];
+  /** 足りていなそうな遷移の案 */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestTransitions(table: Table): Transition[];
+}
+
+namespace hozo.ide.review.statetable {
+  /** 表と同じ中身の、ステートマシン図 */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn stateDiagram(table: hozo.ide.authoring.statetable.Table): hozo.ide.review.ReviewDiagram;
+  /** 入る遷移のない状態 */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn findUnreachable(table: hozo.ide.authoring.statetable.Table): hozo.ide.authoring.statetable.State[];
+  /** 出る遷移のない状態。終わりの状態か、遷移の書き忘れ */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn findWithoutExit(table: hozo.ide.authoring.statetable.Table): hozo.ide.authoring.statetable.State[];
+}
