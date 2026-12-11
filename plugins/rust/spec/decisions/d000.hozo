@@ -823,7 +823,7 @@ namespace hozo.decisions {
      * @adr.alternative `match &<式> { Some(v<n>) => Some(…), None => None }` と書く: `coalesce` と同じ `match` の形になるが、
      *   `Box` の出し入れの行（`.as_ref().map(…)`）と、二つの書き方が並ぶ
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR26;
 
     /**
@@ -1218,7 +1218,7 @@ namespace hozo.decisions {
      *   warning を出し、warning を誤りにしてコンパイルする利用者のクレートが、通らない
      */
     @adr.amends(Decision000.RUST_ADR53)
-    @adr.proposed
+    @adr.accepted
     RUST_ADR46;
 
     /**
@@ -1331,7 +1331,7 @@ namespace hozo.decisions {
      * @adr.alternative ヴァリアントごとに、`if let` を並べる: 束ねた名前を、アームの本体の全体で使うために、本体を、ヴァリアントの
      *   数だけ、書くことになる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR53;
 
     /**
@@ -1349,7 +1349,7 @@ namespace hozo.decisions {
      * @adr.alternative 先に受けた `v<n>` から取り出す（`let Some(v2) = &v0 else { … };`）: 対象を `Some(…)` で包んで受けたとき
      *   （`Item` の値を、`Item?` の分類で分ける）、アームの中の対象（`Item` のまま）と、取り出す相手の型が、合わない
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR54;
 
     /**
@@ -1387,7 +1387,7 @@ namespace hozo.decisions {
      *   `let … else` が、二つ並ぶ
      */
     @adr.amends(Decision000.RUST_ADR54)
-    @adr.proposed
+    @adr.accepted
     RUST_ADR56;
 
     /**
