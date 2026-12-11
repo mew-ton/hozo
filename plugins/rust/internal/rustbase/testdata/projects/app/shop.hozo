@@ -1,12 +1,18 @@
 // plugins/rust/spec/rust.hozo の Requirement.RUST_REQ2 の「モジュールとパス」の、別のプロジェクトから読んだ宣言: model のフィールド、op の引数と
 // 戻り値、述語で決まる相手の分類（判定の関数、enum、述語の trait）は、hozo_common:: で始まる完全なパス。相手の op は、口 CommonOps で呼ぶ。
+// じかに読んでいない相手（../common が読む ../base）の型は、hozo_base:: で始まる完全なパス（CommonOps の convert の引数）。
 
 /** 店 */
 namespace shop {
   export model Item { name: string; price: common.Money; }
 
-  export fn price(item: Item, currency: string): common.Money {
-    return common.convert(item.price, currency);
+  state kept: list<common.Money>;
+  // 効果の入口の確かめ: 相手の分類で絞り込んだ引数。判定の関数と enum は、相手の単位の出力のパス
+  /** 大きい額を、しまう */
+  effect fn keepBig(money: common.Money on common.Size.Big): effects kept.post;
+
+  export fn price(item: Item, like: common.Money): common.Money {
+    return common.convert(item.price, like.currency);
   }
 
   export fn sizeLabel(money: common.Money): string {
@@ -15,4 +21,8 @@ namespace shop {
       Small => "small";
     };
   }
+
+  // 葉の戻り値を、相手の分類で絞り込んだ型: 葉のテストの口が、相手の判定の関数を呼ぶ
+  /** 大きい額を、選ぶ（人が書く） */
+  export fn pickBig(id: string): common.Money on common.Size.Big;
 }

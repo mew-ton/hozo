@@ -2,6 +2,48 @@
 
 #![allow(dead_code)]
 
+/// LeavesFake は、人が実装する葉の op（crate::generated::shop::Leaves）のにせもの。葉ごとに、フィールド一つ。
+/// 言われていない葉は、本物（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct LeavesFake {
+    pub pick_big: hozo_runtime::testing::Fake<(String,), hozo_common::generated::common::Money>,
+}
+
+/// WithLeavesFake は、LeavesFake と本物を、crate::generated::shop::Leaves にする。
+struct WithLeavesFake {
+    fake: std::rc::Rc<LeavesFake>,
+    real: std::rc::Rc<dyn crate::generated::shop::Leaves>,
+}
+
+impl crate::generated::shop::Leaves for WithLeavesFake {
+    fn pick_big(&self, id: &String) -> Result<hozo_common::generated::common::Money, hozo_runtime::Error> {
+        self.fake.pick_big.call("LeavesFake.pick_big", (<String>::clone(id),), Some(&|| self.real.pick_big(id)))
+    }
+}
+
+/// KeptStateFake は、状態 shop.kept の単位（crate::generated::shop::KeptState）のにせもの。メソッドごとに、フィールド一つ。
+/// 言われていないメソッドは、値を返すものは panic し、返さないものは、何もせずに Ok を返す。
+#[derive(Default)]
+pub struct KeptStateFake {
+    pub is_empty: hozo_runtime::testing::Fake<(), bool>,
+    pub get: hozo_runtime::testing::Fake<(), Vec<hozo_common::generated::common::Money>>,
+    pub keep_big: hozo_runtime::testing::FakeVoid<(hozo_common::generated::common::Money,)>,
+}
+
+impl crate::generated::shop::KeptState for KeptStateFake {
+    fn is_empty(&self) -> Result<bool, hozo_runtime::Error> {
+        self.is_empty.call("KeptStateFake.is_empty", (), None)
+    }
+
+    fn get(&self) -> Result<Vec<hozo_common::generated::common::Money>, hozo_runtime::Error> {
+        self.get.call("KeptStateFake.get", (), None)
+    }
+
+    fn keep_big(&self, money: &hozo_common::generated::common::Money) -> Result<(), hozo_runtime::Error> {
+        self.keep_big.call("KeptStateFake.keep_big", (<hozo_common::generated::common::Money>::clone(money),), None)
+    }
+}
+
 /// SizeCasesFake は、分類 common.Size の述語（hozo_common::generated::common::SizeCases）のにせもの。メソッド is で、判定のケースを決める。
 /// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
 #[derive(Default)]
@@ -42,31 +84,41 @@ impl hozo_common::generated::common::SizeCases for WithSizeCasesFake {
 /// 言われていないメソッドは、値を返すものは panic し、返さないものは、何もせずに Ok を返す。
 #[derive(Default)]
 pub struct CommonOpsFake {
-    pub convert: hozo_runtime::testing::Fake<(hozo_common::generated::common::Money, String), hozo_common::generated::common::Money>,
+    pub convert: hozo_runtime::testing::Fake<(hozo_common::generated::common::Money, hozo_base::generated::base::Currency), hozo_common::generated::common::Money>,
 }
 
 impl crate::generated::shop::CommonOps for CommonOpsFake {
-    fn convert(&self, money: &hozo_common::generated::common::Money, currency: &String) -> Result<hozo_common::generated::common::Money, hozo_runtime::Error> {
-        self.convert.call("CommonOpsFake.convert", (<hozo_common::generated::common::Money>::clone(money), <String>::clone(currency)), None)
+    fn convert(&self, money: &hozo_common::generated::common::Money, currency: &hozo_base::generated::base::Currency) -> Result<hozo_common::generated::common::Money, hozo_runtime::Error> {
+        self.convert.call("CommonOpsFake.convert", (<hozo_common::generated::common::Money>::clone(money), <hozo_base::generated::base::Currency>::clone(currency)), None)
     }
 }
 
 /// Fakes は、名前空間 shop の、テストの中の組み立て（new_ops）に使う、にせもの。フィールドは、Impl::new の引数の順。Default で作る。
 #[derive(Default)]
 pub struct Fakes {
+    /// leaves は、葉のにせもの。言われていない葉は、本物を呼ぶ。
+    pub leaves: std::rc::Rc<LeavesFake>,
+    /// kept は、状態 shop.kept の単位のにせもの。
+    pub kept: std::rc::Rc<KeptStateFake>,
     /// size は、分類 common.Size の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
     pub size: std::rc::Rc<SizeCasesFake>,
     /// common は、名前空間 common の op のにせもの。
     pub common: std::rc::Rc<CommonOpsFake>,
 }
 
-/// new_ops は、にせもの f の上に、名前空間 shop の Impl を組み立てる: 配線は、本物。別の名前空間の opは、にせもの。
-/// 人が書いたもの（size）は、引数で受け取り、にせものが包む。
+/// new_ops は、にせもの f の上に、名前空間 shop の Impl を組み立てる: 配線は、本物。状態の単位、別の名前空間の opは、にせもの。
+/// 人が書いたもの（leaves、size）は、引数で受け取り、にせものが包む。
 pub fn new_ops(
     f: &Fakes,
+    leaves: std::rc::Rc<dyn crate::generated::shop::Leaves>,
     size: std::rc::Rc<dyn hozo_common::generated::common::SizeCases>,
 ) -> crate::generated::shop::Impl {
     crate::generated::shop::Impl::new(
+        std::rc::Rc::new(WithLeavesFake {
+            fake: f.leaves.clone(),
+            real: leaves,
+        }),
+        f.kept.clone(),
         std::rc::Rc::new(WithSizeCasesFake {
             fake: f.size.clone(),
             real: size,

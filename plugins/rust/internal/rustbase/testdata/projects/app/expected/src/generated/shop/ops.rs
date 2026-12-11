@@ -9,10 +9,23 @@ pub trait Ops {
     /// price は op shop.price。
     ///
     /// Throws: common.Refused
-    fn price(&self, item: &Item, currency: &String) -> Result<hozo_common::generated::common::Money, hozo_runtime::Error>;
+    fn price(&self, item: &Item, like: &hozo_common::generated::common::Money) -> Result<hozo_common::generated::common::Money, hozo_runtime::Error>;
 
     /// size_label は op shop.sizeLabel。
     fn size_label(&self, money: &hozo_common::generated::common::Money) -> Result<String, hozo_runtime::Error>;
+
+    /// pick_big は大きい額を、選ぶ（人が書く）
+    fn pick_big(&self, id: &String) -> Result<hozo_common::generated::common::Money, hozo_runtime::Error>;
+}
+
+/// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
+/// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
+pub trait Leaves {
+    /// pick_big は大きい額を、選ぶ（人が書く）
+    fn pick_big(&self, id: &String) -> Result<hozo_common::generated::common::Money, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("shop.pickBig"))
+    }
 }
 
 /// CommonOps は名前空間 common の op のうち、この名前空間の配線が呼ぶもの。実装は Impl::new の引数 common に渡す。
@@ -20,34 +33,48 @@ pub trait CommonOps {
     /// convert は op common.convert: 両替する
     ///
     /// Throws: common.Refused
-    fn convert(&self, money: &hozo_common::generated::common::Money, currency: &String) -> Result<hozo_common::generated::common::Money, hozo_runtime::Error>;
+    fn convert(&self, money: &hozo_common::generated::common::Money, currency: &hozo_base::generated::base::Currency) -> Result<hozo_common::generated::common::Money, hozo_runtime::Error>;
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
 pub struct Impl {
+    pub(super) leaves: std::rc::Rc<dyn Leaves>,
+    pub(super) kept: std::rc::Rc<dyn KeptState>,
     pub(super) size: std::rc::Rc<dyn hozo_common::generated::common::SizeCases>,
     pub(super) common: std::rc::Rc<dyn CommonOps>,
 }
 
 impl Impl {
-    /// new は Impl を組み立てる。引数の並びは、分類の述語（FQN の辞書順）、別の名前空間（名前の辞書順）。
+    /// new は Impl を組み立てる。引数の並びは、leaves、状態の単位（宣言順）、分類の述語（FQN の辞書順）、別の名前空間（名前の辞書順）。
     pub fn new(
+        leaves: std::rc::Rc<dyn Leaves>,
+        kept: std::rc::Rc<dyn KeptState>,
         size: std::rc::Rc<dyn hozo_common::generated::common::SizeCases>,
         common: std::rc::Rc<dyn CommonOps>,
     ) -> Impl {
         Impl {
+            leaves,
+            kept: std::rc::Rc::new(CheckedKeptState { inner: kept, size: std::rc::Rc::clone(&size) }),
             size,
             common,
         }
     }
+
+    pub fn pick_big(&self, id: &String) -> Result<hozo_common::generated::common::Money, hozo_runtime::Error> {
+        self.leaves.pick_big(id)
+    }
 }
 
 impl Ops for Impl {
-    fn price(&self, item: &Item, currency: &String) -> Result<hozo_common::generated::common::Money, hozo_runtime::Error> {
-        Impl::price(self, item, currency)
+    fn price(&self, item: &Item, like: &hozo_common::generated::common::Money) -> Result<hozo_common::generated::common::Money, hozo_runtime::Error> {
+        Impl::price(self, item, like)
     }
 
     fn size_label(&self, money: &hozo_common::generated::common::Money) -> Result<String, hozo_runtime::Error> {
         Impl::size_label(self, money)
+    }
+
+    fn pick_big(&self, id: &String) -> Result<hozo_common::generated::common::Money, hozo_runtime::Error> {
+        Impl::pick_big(self, id)
     }
 }

@@ -15,7 +15,17 @@ dependencies = [
 name = "app"
 version = "0.0.0"
 dependencies = [
+ "hozo-base",
  "hozo-common",
+ "hozo-runtime",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "hozo-base"
+version = "0.0.0"
+dependencies = [
  "hozo-runtime",
  "serde",
  "serde_json",
@@ -25,6 +35,7 @@ dependencies = [
 name = "hozo-common"
 version = "0.0.0"
 dependencies = [
+ "hozo-base",
  "hozo-runtime",
  "serde",
  "serde_json",

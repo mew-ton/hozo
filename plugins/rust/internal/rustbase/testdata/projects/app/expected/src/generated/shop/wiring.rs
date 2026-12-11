@@ -8,8 +8,8 @@ impl Impl {
     /// price は op shop.price。
     ///
     /// Throws: common.Refused
-    pub fn price(&self, item: &Item, currency: &String) -> Result<hozo_common::generated::common::Money, hozo_runtime::Error> {
-        return self.common.convert(&item.price, &currency);
+    pub fn price(&self, item: &Item, like: &hozo_common::generated::common::Money) -> Result<hozo_common::generated::common::Money, hozo_runtime::Error> {
+        return self.common.convert(&item.price, &like.currency);
     }
 
     /// size_label は op shop.sizeLabel。

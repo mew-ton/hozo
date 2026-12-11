@@ -63,3 +63,6 @@ impl Item {
         Ok(value)
     }
 }
+
+/// EFFECT_KEEP_BIG は大きい額を、しまう
+pub const EFFECT_KEEP_BIG: hozo_runtime::Effect = hozo_runtime::Effect("shop.keepBig");

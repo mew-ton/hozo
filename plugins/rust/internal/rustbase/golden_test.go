@@ -76,11 +76,12 @@ var goldenFixtures = []struct {
 			{Dir: "crates/common", Package: "hozo-common", SourceDir: "crates/common/src"},
 		}},
 	{name: "projects/app", req: "RUST_REQ2",
-		covers: "「モジュールとパス」の、別のプロジェクトから読んだ宣言（相手の単位の出力のパスで指す: model のフィールド、op の引数と戻り値、相手の分類の判定の関数と enum と述語の trait。相手の op は、口 <M>Ops。相手の宣言は、出力しない）",
-		root:   "app", others: map[string]string{"projects/common": "common"},
+		covers: "「モジュールとパス」の、別のプロジェクトから読んだ宣言（相手の単位の出力のパスで指す: model のフィールド、op の引数と戻り値、相手の分類の判定の関数と enum と述語の trait、効果の入口の確かめ、葉の戻り値を絞り込む分類、じかに読んでいない相手の型。相手の op は、口 <M>Ops。相手の宣言は、出力しない）",
+		root:   "app", others: map[string]string{"projects/common": "common", "projects/base": "base"},
 		crates: []rusttest.Crate{
-			{Dir: "app", Package: "app", SourceDir: "app/src", Dependencies: []string{`hozo-common = { path = "../common" }`}},
-			{Dir: "common", Package: "hozo-common", SourceDir: "common/src"},
+			{Dir: "app", Package: "app", SourceDir: "app/src", Dependencies: []string{`hozo-base = { path = "../base" }`, `hozo-common = { path = "../common" }`}},
+			{Dir: "base", Package: "hozo-base", SourceDir: "base/src"},
+			{Dir: "common", Package: "hozo-common", SourceDir: "common/src", Dependencies: []string{`hozo-base = { path = "../base" }`}},
 		}},
 }
 
