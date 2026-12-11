@@ -173,7 +173,7 @@ func indexOf(list []string, s string) int {
 //   - export の宣言（値は false）: export の op、型（model、scalar、union）、例外、分類、デコレータ。
 //   - 署名の宣言（値は true）: export の op の署名（Op.signature と、外から見た署名の、effects と reads）が名指しする、効果と状態。効果が書き込む状態と、
 //     遷移する状態も。read は、op の署名からは、読まない（署名の reads は、状態）。export のデコレータが運ぶ reads と effects、
-//     その本体が直に呼ぶ効果と read（と、その read が読む状態）、本体が直に触れる状態と、読む ambient、export の例外の本体が読む ambient、export の、状態の分類の対象の状態も、同じに数える
+//     その本体が名指しする効果と read（と、その read が読む状態）、状態、ambient、export の例外の本体が読む ambient、export の、状態の分類の対象の状態も、同じに数える
 //     （読む側で、その宣言を解決するのに要る）。
 //
 // 語彙の宣言と、このプロジェクトが projects で読んだ宣言は、入らない（読む側が、自分で読む）。

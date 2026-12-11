@@ -1,4 +1,4 @@
-// NS_REQ6: export のデコレータの本体が、直に呼ぶ op、効果の引数の型、read の引数と結果の型、直に触れる状態の型に、export がない。
+// NS_REQ6: export のデコレータの本体が名指しする op、効果の引数の型、read の引数と結果の型、本体に書いた状態の型に、export がない。
 // 中のブロック（match のアーム）の中の呼び出しも、数える
 namespace a {
   model Note { text: string; }                           // ERROR: NS_REQ6

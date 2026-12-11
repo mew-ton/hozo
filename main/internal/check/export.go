@@ -111,7 +111,7 @@ func checkExports(ix *index, comp *computer, r *reporter) {
 			add(e, by, "本体が名指しする例外")
 		}
 		for _, c := range refs.Classifies {
-			add(c, by, "本体の match の分類")
+			add(c, by, "本体の match / catch の分類")
 		}
 		for _, u := range refs.Unions {
 			add(u, by, "本体が、アームの値を作る union")

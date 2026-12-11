@@ -1,6 +1,6 @@
 // NS_REQ6: export の union、分類、例外、デコレータが見せる宣言も、export を持つ。例外の形の型（Body）、デコレータの effects の節の
-// 効果が書き込む状態の型と行の遷移の分類（Entry、Stage）、reads の節が読む状態の型（Page）も。デコレータの本体が直に呼ぶ op（check）、
-// 効果の引数の型（Note）と書き込む状態の型（Log）、read の引数と結果の型（Key、Line）、直に触れる状態の型（Mark、Seen）も。
+// 効果が書き込む状態の型と行の遷移の分類（Entry、Stage）、reads の節が読む状態の型（Page）も。デコレータの本体が名指しする op（check）、
+// 効果の引数の型（Note）と書き込む状態の型（Log）、read の引数と結果の型（Key、Line）、本体に書いた状態の型（Mark、Seen）も。
 // 本体が呼ぶ op が呼ぶもの（inner、Inner）は、数えない
 // 本体が名指しする例外（Refused）、分類（Size、Failure）、ambient の型（Limits）も、export を持つ
 namespace a {

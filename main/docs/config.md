@@ -70,7 +70,7 @@ out         = "cmd/gen"
   - 相手の宣言に付いたデコレータは、読まない。相手の `export` の宣言が、語彙の型を使うなら、読む側も、その語彙を `vocabularies` に書く。
   - 相手が `projects` で読んでいる宣言も、読む。名前で書けるのは、読む側が、自分の `projects` に書いた相手の、`export` の宣言だけ。
   - 名前空間は、プロジェクトをまたいで開いている（決定 LANG_ADR494）。読む側の宣言と、相手から読んだ宣言が、同じ名前なら RES_REQ6（`main/docs/resolve.md`「重複」）。
-- 相手を読めなければ CFG_REQ22（相手ごとに一つ）: 相手のディレクトリに `hozo.toml` がない。相手の解析に error がある（中身は、読む側には出さない。相手のプロジェクトで見る）。相手の宣言を、読む側で解析できない: 相手の `export` の宣言が使う語彙を、読む側が `vocabularies` に書いていない、など。
+- 相手を読めなければ CFG_REQ22（相手ごとに一つ）: 相手のディレクトリに `hozo.toml` がない。相手の解析に error がある（中身は、読む側には出さない。相手のプロジェクトで見る）。相手の宣言を、読む側で解析できない: 相手の `export` の宣言が使う語彙を、読む側が `vocabularies` に書いていない。
 - `projects` が輪になれば（自分を読む、互いに読む）CFG_REQ23。
 - `imports` の glob が、どのファイルにも合わなければ CFG_REQ24。同じファイルが `sources` にも合えば、一度だけ読む。`imports` で読んだファイルのパス（`Span.file`）は、ルートからの相対パス（`../shared/types.hozo`）。
 - IR での運び方（宣言の `project`、`Program.projects`）は `plugins/language/docs/ir.md`「Program」。相手の宣言の、型の置き場は「型の置き場」。
