@@ -1634,7 +1634,7 @@ namespace hozo.decisions {
      *
      * ```
      * plugins/cli/spec/decisions/d000.hozo   CLI_ADR1 〜 CLI_ADR6
-     * cli/spec/decisions/d000.hozo           CLI_ADR7 〜
+     * cli/spec/decisions/d000.hozo           その次の番号から
      * ```
      *
      * @adr.context 決定の名前は、持ち主の接頭語と、持ち主ごとに 1 から振る番号で、接頭語は、持ち主ごとに違った。語彙の
