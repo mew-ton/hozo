@@ -76,6 +76,9 @@ func decisionNames(t *testing.T) (map[string]bool, map[string]int) {
 				continue
 			}
 			hundred, _ := strconv.Atoi(m[1])
+			if want := fmt.Sprintf("d%03d.hozo", hundred); filepath.Base(f) != want {
+				t.Errorf("持ち主 %s: ファイル %s は、%s のはず", owner, filepath.Base(f), want)
+			}
 			data, err := os.ReadFile(f)
 			if err != nil {
 				t.Fatal(err)
