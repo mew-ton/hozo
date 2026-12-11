@@ -396,7 +396,7 @@ namespace hozo.ide.review.eventstorming {
 }
 
 namespace hozo.ide.authoring.statetable.board {
-  /** 状態を持つ model は、決めずに作れる */
+  /** 状態を持つもの（型か、置き場の状態）は、決めずに作れる */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn addStateMachine(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.statetable.StateMachine;
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
@@ -419,7 +419,7 @@ namespace hozo.ide.authoring.statetable {
   export fn renameStateMachine(machine: StateMachine, name: string): StateMachine;
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn editStateMachineDescription(machine: StateMachine, description: string): StateMachine;
-  /** 状態を持つ model を決める、替える。決めると、遷移は、効果の宣言に書き直される */
+  /** 状態を持つもの（型か、置き場の状態）を決める、替える。決めると、遷移は、効果の宣言に書き直される */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn setTarget(machine: StateMachine, target: hozo.ide.authoring.requirements.DesignElement): StateMachine;
   /** 作図の情報は消える。図が表していた設計も消すかは、選ぶ */
@@ -453,7 +453,7 @@ namespace hozo.ide.review.statetable {
   /** 出る遷移のない状態。終わりの状態か、遷移の書き忘れ */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn findWithoutExit(machine: hozo.ide.authoring.statetable.StateMachine): hozo.ide.authoring.statetable.State[];
-  /** 状態を持つ model を、まだ決めていない状態遷移図 */
+  /** 状態を持つものを、まだ決めていない状態遷移図 */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn findWithoutTarget(scope: hozo.ide.review.Scope): hozo.ide.authoring.statetable.StateMachine[];
 }

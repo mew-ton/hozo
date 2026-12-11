@@ -949,5 +949,22 @@ namespace hozo.decisions {
      */
     @adr.accepted
     DESIGN_ADR47;
+
+    /**
+     * 語彙 `statemachine` の印で遷移を書いた、対象のない分類（決定 DESIGN_ADR47）に、後から決める対象は、model に限らない。効果の宣言で
+     * 遷移を書ける分類の対象の、どれでもよい: 型（値の分類。`classify Standing of Order`）と、置き場の状態（状態の分類。
+     * `classify Checkout of carts, orders`）。対象を決めたら、分類の対象を、それに替え、遷移を、効果の宣言に書き直し、語彙 `statemachine`
+     * の印を外す: 型なら、行の引数の `on`（移る前の状態）と、宛先の後ろの `as`（移った先の状態）。置き場の状態なら、その分類を宛先にした
+     * 効果。op を対象にした分類（その op が返した値の分類）は、遷移を持たないので、対象にしない。
+     *
+     * @adr.context 決定 DESIGN_ADR47 は、後から決める対象を「状態を持つ model」と言っていた。状態遷移図が描く状態には、一つの model の
+     *   一行の状態（注文の段階）のほかに、二つ以上の置き場にまたがる状態（カートと注文にまたがる、購入の手続き）がある。後者は、
+     *   model 一つを対象にした分類では、書けない
+     * @adr.consequence 状態遷移図は、対象を決めるときに、型か、置き場の状態かを選ぶ。書き直す先の、効果の宣言の形は、選んだ対象で違う
+     * @adr.alternative 後から決める対象を、model だけにする: 二つ以上の置き場にまたがる状態の遷移を、対象を決めた後の仕様に、書き直せない
+     */
+    @adr.amends(Decision000.DESIGN_ADR47)
+    @adr.proposed
+    DESIGN_ADR48;
   }
 }
