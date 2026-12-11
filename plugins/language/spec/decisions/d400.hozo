@@ -3166,7 +3166,7 @@ namespace hozo.decisions {
      * @adr.alternative 実装の上限や、細かい扱いも、トランスパイラが書く、と求める: 上限は、実装の版で変わり、決定が、実装の文書の
      *   写しを持つことになる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR490;
   }
 }

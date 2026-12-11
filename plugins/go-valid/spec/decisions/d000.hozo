@@ -86,7 +86,7 @@ namespace hozo.decisions {
      *   `regexp.MustCompile` で作るので、`regexp` が作れない正規表現は、プログラムの起動時に、パニックする。
      * @adr.alternative RE2 の C++ の実装を、cgo で包んで使う: 生成したコードを使うモジュールのビルドに、C++ のコンパイラが要る
      */
-    @adr.proposed
+    @adr.accepted
     GOVALID_ADR9;
   }
 }
