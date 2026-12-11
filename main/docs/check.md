@@ -507,7 +507,7 @@ fn bad(order: Order) {
 
   | `export` の宣言 | 見せる宣言 |
   |---|---|
-  | op | 引数と戻り値の型。op の例外（`Op.signature.exceptions`: 本体の呼び出しと、デコレータから決まるものを含む）。op が行う効果（`Op.signature.effects`）が書き込む状態の型と、遷移の分類。op が読む状態（`Op.signature.reads`）の型 |
+  | op | 引数と戻り値の型。op の例外（`Op.signature.exceptions`: 本体の呼び出しと、デコレータから決まるものを含む）。op が行う効果（`Op.signature.effects`）が書き込む状態の型と、遷移の分類（行の遷移 `as` の分類 `Effect.row.classify` と、行の引数 `Effect.row.param` の型を含む: 絞り込んだ型 `T on C.K` なら、`T` と `C`）。op が読む状態（`Op.signature.reads`）の型 |
   | model | フィールドの型、インデックスのキーと値の型、元の model（`extends`） |
   | scalar | 元の型 |
   | union | アームの型。例外の集合なら、要素の例外 |
