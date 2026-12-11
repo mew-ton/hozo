@@ -231,29 +231,34 @@ namespace hozo.ide.review.decisions {
 namespace hozo.ide.authoring.actors {
   model Actor {}
   model ActorList {}
-  /** 人間、ボット、AI のどれか。分けるのは、何が、処理を呼び出すことを決めるか */
-  model ActorKind {}
+  /** 担い手を分ける軸。人間、ボット、AI の種類は、初めからある軸 */
+  model Classification {}
+  /** 軸の中の、一つの分類（種類の軸なら、人間） */
+  model ActorClass {}
   /** 担い手の、一つの操作の op */
   model Usecase {}
-  /** 担い手の所属（社内、客、外のサービスなど） */
-  model Affiliation {}
 
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn addActor(list: ActorList, name: string, kind: ActorKind): Actor;
+  export fn addActor(list: ActorList, name: string, kind: ActorClass): Actor;
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn renameActor(actor: Actor, name: string): Actor;
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn editActorDescription(actor: Actor, description: string): Actor;
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn changeActorKind(actor: Actor, kind: ActorKind): Actor;
-  @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn removeActor(actor: Actor);
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn addAffiliation(list: ActorList, name: string): Affiliation;
+  export fn addClassification(list: ActorList, name: string): Classification;
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn renameAffiliation(affiliation: Affiliation, name: string): Affiliation;
+  export fn renameClassification(classification: Classification, name: string): Classification;
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn moveToAffiliation(actor: Actor, affiliation: Affiliation);
+  export fn addActorClass(classification: Classification, name: string): ActorClass;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn renameActorClass(actorClass: ActorClass, name: string): ActorClass;
+  /** 同じ軸の分類が付いていれば、替える */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn assignActorClass(actor: Actor, actorClass: ActorClass);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn unassignActorClass(actor: Actor, actorClass: ActorClass);
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn assignToUsecase(actor: Actor, usecase: Usecase);
   @prd.usecase.of(hozo.ide.Actor.Designer)
