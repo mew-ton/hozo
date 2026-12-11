@@ -275,6 +275,8 @@ namespace hozo.ide.authoring.actors {
   /** その担い手に、足りていなそうなユースケースの案 */
   @prd.usecase.of(hozo.ide.Actor.Assistant)
   export fn suggestUsecases(actor: Actor): Usecase[];
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestActorClasses(actor: Actor): ActorClass[];
   /** ユースケースを行いそうな担い手の候補 */
   @prd.usecase.of(hozo.ide.Actor.Assistant)
   export fn suggestActors(usecase: Usecase): Actor[];
