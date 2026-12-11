@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 	"testing"
@@ -1398,5 +1399,592 @@ func TestContractsAreNotUnitTargets(t *testing.T) {
 	}
 	if p.Sema.Program.Namespace("http.contracts") == nil {
 		t.Error("約束の名前空間 http.contracts の宣言が、読み込まれていない")
+	}
+}
+
+// otherSpec は、相手のプロジェクトの仕様（main/docs/config.md「別の場所の定義」）: 見せる宣言（export の op、型、例外、分類、
+// デコレータ）、署名の宣言（put の署名が名指しする、効果 save、状態 items）、読まれない宣言（Secret、Draft、Line、helper、check、
+// draft、read count、状態 log）。効果 save の引数の型 Draft と、read count の結果の型 Line は、export を持たない。
+const otherSpec = `namespace b {
+  /** 品物 */
+  export model Item { id: string; }
+  model Secret { id: string; }
+  model Draft { id: string; }
+  model Line { id: string; }
+  export scalar Code extends string;
+  export union Either { Left: Item; Right: Code; }
+  export exception Missing;
+  export classify Kind of never { Big; Small; }
+  export decorator fn traced();
+  state items: list<Item>;
+  state log: list<Item>;
+  /**
+   * 保存する。
+   *
+   * @param draft 保存するもの
+   */
+  effect fn save(draft: Draft): effects items.post;
+  effect fn record(item: Item): effects log.post;
+  read fn count(): Line[] reads items;
+  fn check(all: Line[], item: Item): Draft throws Missing;
+  fn helper(): string;
+  @traced
+  export fn put(item: Item): Item
+    reads count
+    effects save
+  {
+    val all = count();
+    val draft = check(all, item);
+    save(draft);
+    return item;
+  }
+}
+`
+
+// twoProjects は、読む側 a と、相手 b を、一時ディレクトリの下に並べて置き、読む側のルートを返す。読む側の hozo.toml は、
+// [hozo] projects = ["../b"] に extra を続けたもの。
+func twoProjects(t *testing.T, readerSpec, extra string) string {
+	t.Helper()
+	top := t.TempDir()
+	write(t, filepath.Join(top, "b", "hozo.toml"), "[hozo]\n")
+	write(t, filepath.Join(top, "b", "spec", "b.hozo"), otherSpec)
+	write(t, filepath.Join(top, "a", "hozo.toml"), "[hozo]\nprojects = [\"../b\"]\n"+extra)
+	write(t, filepath.Join(top, "a", "a.hozo"), readerSpec)
+	return filepath.Join(top, "a")
+}
+
+// located は、診断を「コード@ファイル」の列にする（位置のある診断は、その位置のファイル）。
+func located(p *Project) []string {
+	var out []string
+	for _, d := range p.Diags {
+		file := d.File
+		if d.Span != nil {
+			file = p.Files.Path(d.Span.File)
+		}
+		out = append(out, d.Code+"@"+file)
+	}
+	return out
+}
+
+// TestImports は main/docs/config.md「別の場所の定義」の imports: ルートの外の .hozo を、このプロジェクトの定義として読む。
+// パスは、ルートからの相対パス。どのファイルにも合わない glob は CFG_REQ24。sources にも合うファイルは、一度だけ読む。
+func TestImports(t *testing.T) {
+	top := t.TempDir()
+	dir := filepath.Join(top, "a")
+	write(t, filepath.Join(top, "shared", "types.hozo"), "namespace shared {\n  model User { id: string; }\n}\n")
+	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  fn f(u: shared.User);\n}\n")
+	manifest(t, dir, "kit", [2]string{"go", ""})
+	load := func(hozo, units string) *Project {
+		write(t, filepath.Join(dir, "hozo.toml"), "[hozo]\nplugin_dirs = [\"plugins\"]\n"+hozo+"\n"+units)
+		return LoadWith(Options{Root: dir, NoPlugins: true})
+	}
+	// 読まなければ、shared.User は、ない
+	if p := load("", ""); strings.Join(codes(p.Diags), ",") != "RES_REQ1" {
+		t.Fatalf("imports なし: codes = %v, want [RES_REQ1]\n%s", codes(p.Diags), text(p))
+	}
+	p := load("imports = [\"../shared/*.hozo\"]\n", unit("a", "gen/a", "go")+unit("shared", "gen/shared", "go"))
+	if len(p.Diags) != 0 {
+		t.Fatalf("diags:\n%s", text(p))
+	}
+	if got := strings.Join(p.Sources, ","); got != "../shared/types.hozo,a.hozo" {
+		t.Errorf("Sources = %s, want ../shared/types.hozo,a.hozo", got)
+	}
+	m, ok := p.Sema.Program.Lookup("shared.User").(ir.Model)
+	if !ok || m.Span.File != "../shared/types.hozo" || m.Project != nil {
+		t.Errorf("shared.User = %+v", m)
+	}
+	// 読む側の定義: 単位の対象になり、単位のファイルに入る
+	if v := p.Views()[1]["shared"]; v == nil || !v.InUnit("shared.User") {
+		t.Error("imports で読んだ名前空間の単位が、出力を持たない")
+	}
+	if got := userFiles(p.Units[0].Files); got != "../shared/types.hozo,a.hozo" {
+		t.Errorf("Units[0].Files = %s", got)
+	}
+	// in は、imports で読んだファイルにも、同じに当たる
+	p = load("imports = [\"../shared/*.hozo\"]\n", "[[emit]]\nin = [\"../shared/*.hozo\"]\nnamespace = \"shared\"\ntranspilers = [\"go\"]\nout = \"gen/shared\"\n")
+	if len(p.Diags) != 0 || userFiles(p.Units[0].Files) != "../shared/types.hozo" {
+		t.Errorf("in: Files = %s\n%s", userFiles(p.Units[0].Files), text(p))
+	}
+	// glob を書かないパスも、読む
+	if p := load("imports = [\"../shared/types.hozo\"]\n", ""); len(p.Diags) != 0 {
+		t.Errorf("パス: diags:\n%s", text(p))
+	}
+	// どのファイルにも合わない glob は、glob ごとに CFG_REQ24
+	p = load("imports = [\"../shared/*.hozo\", \"../none/*.hozo\", \"../shared/absent.hozo\"]\n", "")
+	if got := strings.Join(located(p), ","); got != "CFG_REQ24@hozo.toml,CFG_REQ24@hozo.toml" {
+		t.Fatalf("located = %v, want CFG_REQ24 二つ\n%s", got, text(p))
+	}
+	if !strings.Contains(text(p), `"../none/*.hozo"`) || !strings.Contains(text(p), `"../shared/absent.hozo"`) {
+		t.Errorf("メッセージに glob がない:\n%s", text(p))
+	}
+	// sources にも合うファイルは、一度だけ読む（二度読めば RES_REQ6）
+	write(t, filepath.Join(dir, "local", "extra.hozo"), "namespace a {\n  model Extra { id: string; }\n}\n")
+	p = load("imports = [\"local/*.hozo\", \"../shared/*.hozo\", \"../shared/types.hozo\"]\n", "")
+	if len(p.Diags) != 0 || strings.Join(p.Sources, ",") != "../shared/types.hozo,a.hozo,local/extra.hozo" {
+		t.Errorf("Sources = %v\n%s", p.Sources, text(p))
+	}
+	// 言語サーバーの開いている文書（overlay）は、imports で読むファイルにも当たる
+	p = LoadWith(Options{Root: dir, NoPlugins: true, Overlay: map[string][]byte{
+		filepath.Join(top, "shared", "types.hozo"): []byte("namespace shared {\n  model Renamed { id: string; }\n}\n"),
+	}})
+	if strings.Join(codes(p.Diags), ",") != "RES_REQ1" {
+		t.Errorf("overlay: codes = %v, want [RES_REQ1]\n%s", codes(p.Diags), text(p))
+	}
+}
+
+// TestProjectsShownDeclarations は main/docs/config.md「別の場所の定義」の projects（決定 LANG_ADR495）: 読む側の仕様から、
+// 名前で書けるのは、相手の見せる宣言（export の op、型、例外、分類、デコレータ）だけ。export のない op と型、署名の宣言
+// （効果、read、状態）は RES_REQ1。
+func TestProjectsShownDeclarations(t *testing.T) {
+	dir := twoProjects(t, `namespace a {
+  /** @see b.Kind */
+  model Box { item: b.Item; code: b.Code; either: b.Either; }
+  @b.traced
+  fn leaf(item: b.Item): b.Item throws b.Missing;
+  fn run(item: b.Item): b.Item {
+    return b.put(item);
+  }
+}
+`, "")
+	p := LoadWith(Options{Root: dir, NoPlugins: true})
+	if len(p.Diags) != 0 {
+		t.Fatalf("diags:\n%s", text(p))
+	}
+	for name, spec := range map[string]string{
+		"export のない型":   "namespace a {\n  fn f(s: b.Secret);\n}\n",
+		"export のない op": "namespace a {\n  fn f(): string {\n    return b.helper();\n  }\n}\n",
+		"効果":            "namespace a {\n  fn f(item: b.Item):\n    effects b.save\n  {\n    b.put(item);\n  }\n}\n",
+		"read":          "namespace a {\n  fn f(item: b.Item):\n    reads b.count\n  {\n    b.put(item);\n  }\n}\n",
+		"状態":            "namespace a {\n  fn f(item: b.Item):\n    reads b.items\n  {\n    b.put(item);\n  }\n}\n",
+		"読まれない状態":       "namespace a {\n  fn f(item: b.Item):\n    reads b.log\n  {\n    b.put(item);\n  }\n}\n",
+	} {
+		write(t, filepath.Join(dir, "a.hozo"), spec)
+		p := LoadWith(Options{Root: dir, NoPlugins: true})
+		if got := strings.Join(located(p), ","); got != "RES_REQ1@a.hozo" {
+			t.Errorf("%s: located = %v, want [RES_REQ1@a.hozo]\n%s", name, got, text(p))
+		}
+	}
+}
+
+// TestProjectsIR は plugins/language/docs/ir.md「Program」の Program.projects と、宣言の project（決定 LANG_ADR496）: 相手から読んだ
+// 宣言は、project を持ち、decorators は空。op は、body も、reads / effects の節も持たず、signature は、相手の解析が計算したもの。
+// 効果は、引数を持たない。read は、op の署名からは、読まない。読む側の配線が、
+// 相手の op を呼べば、読む側の op の署名に、相手の op の例外、効果、読む状態が入る。相手の、export のない op と型は、IR にない。
+func TestProjectsIR(t *testing.T) {
+	dir := twoProjects(t, "namespace a {\n  fn run(item: b.Item): b.Item {\n    return b.put(item);\n  }\n}\n", "")
+	p := LoadWith(Options{Root: dir, NoPlugins: true})
+	if len(p.Diags) != 0 {
+		t.Fatalf("diags:\n%s", text(p))
+	}
+	prog := p.Sema.Program
+	if len(prog.Projects) != 1 || prog.Projects[0].Dir != "../b" || !prog.Projects[0].Direct {
+		t.Fatalf("Program.Projects = %+v", prog.Projects)
+	}
+	wantSig := ir.Signature{
+		Exceptions:     []string{"b.Missing"},
+		Effects:        ir.NamedEffects("b.save"),
+		Relations:      []ir.SignatureRelation{{Exception: "b.Missing", Effect: ir.NamedEffect{Effect: "b.save"}, State: ir.Prevented}},
+		SuccessEffects: []ir.SuccessEffect{{Effect: ir.NamedEffect{Effect: "b.save"}, State: ir.Kept}},
+		Reads:          []string{"b.items"},
+	}
+	put, ok := prog.Lookup("b.put").(ir.Op)
+	if !ok {
+		t.Fatal("b.put が IR にない")
+	}
+	if put.Body != nil || put.Project == nil || *put.Project != 0 || len(put.Decorators) != 0 || !put.Exported ||
+		len(put.Reads) != 0 || len(put.Effects) != 0 ||
+		put.Span.File != "../b/spec/b.hozo" || !reflect.DeepEqual(put.Signature, wantSig) {
+		t.Errorf("b.put = %+v", put)
+	}
+	run, _ := prog.Lookup("a.run").(ir.Op)
+	if run.Project != nil || !reflect.DeepEqual(run.Signature, wantSig) {
+		t.Errorf("a.run: project = %v, signature = %+v\nwant %+v", run.Project, run.Signature, wantSig)
+	}
+	// 見せる宣言と、署名の宣言は、project を持って、IR にある
+	for _, fqn := range []string{"b.Item", "b.Code", "b.Either", "b.Missing", "b.Kind", "b.traced", "b.put", "b.save", "b.items"} {
+		d := prog.Lookup(fqn)
+		if d == nil {
+			t.Errorf("%s が IR にない", fqn)
+			continue
+		}
+		if base := ir.Base(d); base.Project == nil || *base.Project != 0 || len(base.Decorators) != 0 || base.Span.File != "../b/spec/b.hozo" {
+			t.Errorf("%s = %+v", fqn, base)
+		}
+	}
+	if m, _ := prog.Lookup("b.Item").(ir.Model); m.Description == nil || m.Description.Summary != "品物" {
+		t.Errorf("b.Item の説明 = %+v", m.Description)
+	}
+	// 効果は、引数を持たない（引数の型 b.Draft は、export を持たない）。宛先は、持つ
+	if save, _ := prog.Lookup("b.save").(ir.Effect); len(save.Params) != 0 || strings.Join(save.Writes, ",") != "b.items" ||
+		save.Description == nil || len(save.Description.Params) != 0 {
+		t.Errorf("b.save = %+v", save)
+	}
+	// export のない op と型、read、署名が名指ししない効果と状態は、ない
+	for _, fqn := range []string{"b.Secret", "b.Draft", "b.Line", "b.helper", "b.check", "b.count", "b.log", "b.record"} {
+		if prog.Lookup(fqn) != nil {
+			t.Errorf("%s が IR にある", fqn)
+		}
+	}
+	// 読む側の宣言は、project を持たない
+	if d := prog.Lookup("a.run"); ir.Base(d).Project != nil {
+		t.Error("a.run が project を持つ")
+	}
+}
+
+// TestProjectsNamespacesOpen は決定 LANG_ADR494 と main/docs/resolve.md「名前空間の併合と重複」: 名前空間は、プロジェクトをまたいで
+// 開いている。読む側の宣言と、相手から読んだ宣言（署名の宣言を含む）が、同じ名前なら RES_REQ6（位置は、読む側の宣言）。
+// 相手の、読まない宣言とは、ぶつからない。二つの相手から読んだ宣言が、同じ名前なら、位置は hozo.toml。
+func TestProjectsNamespacesOpen(t *testing.T) {
+	// 同じ名前空間に書ける。相手の、読まない宣言（Secret、helper、log）と同じ名前も、書ける
+	dir := twoProjects(t, "namespace b {\n  model Mine { item: Item; }\n  model Secret { id: string; }\n  fn helper(): string;\n  state log: list<Mine>;\n}\n", "")
+	p := LoadWith(Options{Root: dir, NoPlugins: true})
+	if len(p.Diags) != 0 {
+		t.Fatalf("diags:\n%s", text(p))
+	}
+	if d := p.Sema.Program.Lookup("b.Secret"); d == nil || ir.Base(d).Project != nil {
+		t.Errorf("b.Secret = %+v", d)
+	}
+	for name, spec := range map[string]string{
+		"見せる宣言": "namespace b {\n  model Item { id: string; }\n}\n",
+		"署名の宣言": "namespace b {\n  state items: list<string>;\n}\n",
+	} {
+		write(t, filepath.Join(dir, "a.hozo"), spec)
+		p := LoadWith(Options{Root: dir, NoPlugins: true})
+		if got := strings.Join(located(p), ","); got != "RES_REQ6@a.hozo" {
+			t.Errorf("%s: located = %v, want [RES_REQ6@a.hozo]\n%s", name, got, text(p))
+		}
+	}
+	// 相手のファイルが、読む側のファイルより、後ろに並ぶとき（相手が、読む側のルートの下）も、位置は、読む側の宣言
+	inner := t.TempDir()
+	write(t, filepath.Join(inner, "z", "hozo.toml"), "[hozo]\n")
+	write(t, filepath.Join(inner, "z", "z.hozo"), "namespace b {\n  export model Item { id: string; }\n}\n")
+	write(t, filepath.Join(inner, "hozo.toml"), "[hozo]\nsources = [\"a.hozo\"]\nprojects = [\"z\"]\n")
+	write(t, filepath.Join(inner, "a.hozo"), "namespace b {\n  model Item { id: string; }\n  model Use { item: Item; }\n}\n")
+	p = LoadWith(Options{Root: inner, NoPlugins: true})
+	if got := strings.Join(located(p), ","); got != "RES_REQ6@a.hozo" {
+		t.Errorf("相手が後ろ: located = %v, want [RES_REQ6@a.hozo]\n%s", got, text(p))
+	}
+	if m, _ := p.Sema.Program.Lookup("b.Item").(ir.Model); m.Project == nil {
+		t.Error("相手が後ろ: 表に残った b.Item が、読む側の宣言")
+	}
+	// 二つの相手から読んだ宣言が、同じ名前
+	top := filepath.Dir(dir)
+	write(t, filepath.Join(top, "c", "hozo.toml"), "[hozo]\n")
+	write(t, filepath.Join(top, "c", "c.hozo"), "namespace b {\n  export model Item { id: string; }\n}\n")
+	write(t, filepath.Join(dir, "hozo.toml"), "[hozo]\nprojects = [\"../b\", \"../c\"]\n")
+	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  fn f();\n}\n")
+	p = LoadWith(Options{Root: dir, NoPlugins: true})
+	if got := strings.Join(located(p), ","); got != "RES_REQ6@hozo.toml" {
+		t.Fatalf("located = %v, want [RES_REQ6@hozo.toml]\n%s", got, text(p))
+	}
+	if !strings.Contains(text(p), "b.Item") {
+		t.Errorf("メッセージに、宣言の名前がない:\n%s", text(p))
+	}
+}
+
+// TestProjectsUnreadable は CFG_REQ22（決定 MAIN_ADR418）: 相手のディレクトリに hozo.toml がない、相手の解析に error がある、
+// 相手の見せる宣言が使う語彙を、読む側が読んでいない。相手ごとに一つで、相手の診断は、読む側には出ない。
+func TestProjectsUnreadable(t *testing.T) {
+	dir := twoProjects(t, "namespace a {\n  fn f();\n}\n", "")
+	top := filepath.Dir(dir)
+	check := func(name, wantIn string) {
+		t.Helper()
+		p := LoadWith(Options{Root: dir, NoPlugins: true})
+		if got := strings.Join(located(p), ","); got != "CFG_REQ22@hozo.toml" {
+			t.Fatalf("%s: located = %v, want [CFG_REQ22@hozo.toml]\n%s", name, got, text(p))
+		}
+		if !strings.Contains(p.Diags[0].Message, "../b") || !strings.Contains(p.Diags[0].Message, wantIn) {
+			t.Errorf("%s: メッセージ %q に、相手のディレクトリ ../b と、理由 %q がない", name, p.Diags[0].Message, wantIn)
+		}
+	}
+	// 相手の解析に error が二つ: 読む側には、一つだけ
+	write(t, filepath.Join(top, "b", "spec", "b.hozo"), "namespace b {\n  export fn f(x: Nowhere, y: Nowhere);\n}\n")
+	check("相手に error", "2")
+	// hozo.toml がない
+	if err := os.Remove(filepath.Join(top, "b", "hozo.toml")); err != nil {
+		t.Fatal(err)
+	}
+	check("hozo.toml がない", "hozo.toml")
+	// ディレクトリがない
+	if err := os.RemoveAll(filepath.Join(top, "b")); err != nil {
+		t.Fatal(err)
+	}
+	check("ディレクトリがない", "hozo.toml")
+	// 相手の見せる宣言が、読む側の読んでいない語彙の型を使う
+	write(t, filepath.Join(top, "b", "hozo.toml"), "[hozo]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"http\"]\n")
+	write(t, filepath.Join(top, "b", "b.hozo"), "namespace b {\n  export fn f(): string throws http.BadRequest;\n}\n")
+	vocabtest.Install(t, filepath.Join(top, "b", "plugins"), "http")
+	check("語彙を読んでいない", "http")
+	// 読む側も読めば、通る
+	vocabtest.Install(t, filepath.Join(dir, "plugins"), "http")
+	write(t, filepath.Join(dir, "hozo.toml"), "[hozo]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"http\"]\nprojects = [\"../b\"]\n")
+	if p := LoadWith(Options{Root: dir, NoPlugins: true}); len(p.Diags) != 0 {
+		t.Errorf("語彙を読んだ: diags:\n%s", text(p))
+	}
+}
+
+// TestProjectsCycle は CFG_REQ23（決定 MAIN_ADR418）: projects が輪になる（自分を読む、互いに読む）。
+func TestProjectsCycle(t *testing.T) {
+	dir := twoProjects(t, "namespace a {\n  fn f();\n}\n", "")
+	top := filepath.Dir(dir)
+	// 互いに読む
+	write(t, filepath.Join(top, "b", "hozo.toml"), "[hozo]\nprojects = [\"../a\"]\n")
+	p := LoadWith(Options{Root: dir, NoPlugins: true})
+	if got := strings.Join(located(p), ","); got != "CFG_REQ23@hozo.toml" {
+		t.Fatalf("互いに読む: located = %v, want [CFG_REQ23@hozo.toml]\n%s", got, text(p))
+	}
+	if !strings.Contains(p.Diags[0].Message, ". → ../b → .") {
+		t.Errorf("メッセージ %q に、輪（. → ../b → .）がない", p.Diags[0].Message)
+	}
+	// 自分を読む
+	write(t, filepath.Join(dir, "hozo.toml"), "[hozo]\nprojects = [\".\"]\n")
+	p = LoadWith(Options{Root: dir, NoPlugins: true})
+	if got := strings.Join(located(p), ","); got != "CFG_REQ23@hozo.toml" {
+		t.Fatalf("自分を読む: located = %v, want [CFG_REQ23@hozo.toml]\n%s", got, text(p))
+	}
+	// 相手の先の輪（b と c が、互いに読む）は、読む側の輪ではない: 相手 b が読めない
+	write(t, filepath.Join(dir, "hozo.toml"), "[hozo]\nprojects = [\"../b\"]\n")
+	write(t, filepath.Join(top, "b", "hozo.toml"), "[hozo]\nprojects = [\"../c\"]\n")
+	write(t, filepath.Join(top, "c", "hozo.toml"), "[hozo]\nprojects = [\"../b\"]\n")
+	write(t, filepath.Join(top, "c", "c.hozo"), "namespace c {\n  fn f();\n}\n")
+	p = LoadWith(Options{Root: dir, NoPlugins: true})
+	if got := strings.Join(located(p), ","); got != "CFG_REQ22@hozo.toml" {
+		t.Fatalf("相手の先の輪: located = %v, want [CFG_REQ22@hozo.toml]\n%s", got, text(p))
+	}
+}
+
+// TestProjectsTransitive は決定 LANG_ADR495: 相手が projects で読んでいる宣言も、読む側は、読む（Program.projects に、direct が偽で
+// 入る）。名前で書けるのは、読む側が、自分の projects に書いた相手の、見せる宣言だけ。
+func TestProjectsTransitive(t *testing.T) {
+	top := t.TempDir()
+	dir := filepath.Join(top, "a")
+	write(t, filepath.Join(top, "c", "hozo.toml"), "[hozo]\n")
+	write(t, filepath.Join(top, "c", "c.hozo"), "namespace c {\n  export model Money { amount: int; }\n  model Private { id: string; }\n}\n")
+	write(t, filepath.Join(top, "b", "hozo.toml"), "[hozo]\nprojects = [\"../c\"]\n")
+	write(t, filepath.Join(top, "b", "b.hozo"), "namespace b {\n  export model Price { money: c.Money; }\n}\n")
+	write(t, filepath.Join(dir, "hozo.toml"), "[hozo]\nprojects = [\"../b\"]\n")
+	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  fn f(p: b.Price);\n}\n")
+	p := LoadWith(Options{Root: dir, NoPlugins: true})
+	if len(p.Diags) != 0 {
+		t.Fatalf("diags:\n%s", text(p))
+	}
+	prog := p.Sema.Program
+	if len(prog.Projects) != 2 || prog.Projects[0].Dir != "../b" || !prog.Projects[0].Direct ||
+		prog.Projects[1].Dir != "../c" || prog.Projects[1].Direct {
+		t.Fatalf("Program.Projects = %+v", prog.Projects)
+	}
+	money, ok := prog.Lookup("c.Money").(ir.Model)
+	if !ok || money.Project == nil || *money.Project != 1 || money.Span.File != "../c/c.hozo" {
+		t.Errorf("c.Money = %+v", money)
+	}
+	if prog.Lookup("c.Private") != nil {
+		t.Error("c.Private が IR にある")
+	}
+	// 読む側は、c を projects に書いていないので、c の宣言を、名前で書けない
+	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  fn f(m: c.Money);\n}\n")
+	p = LoadWith(Options{Root: dir, NoPlugins: true})
+	if got := strings.Join(located(p), ","); got != "RES_REQ1@a.hozo" {
+		t.Fatalf("located = %v, want [RES_REQ1@a.hozo]\n%s", got, text(p))
+	}
+	// 書けば、書ける（Program.projects は、設定に書いた順で、どちらも direct）
+	write(t, filepath.Join(dir, "hozo.toml"), "[hozo]\nprojects = [\"../b\", \"../c\"]\n")
+	p = LoadWith(Options{Root: dir, NoPlugins: true})
+	if len(p.Diags) != 0 {
+		t.Fatalf("diags:\n%s", text(p))
+	}
+	if ps := p.Sema.Program.Projects; len(ps) != 2 || ps[0].Dir != "../b" || ps[1].Dir != "../c" || !ps[1].Direct {
+		t.Errorf("Program.Projects = %+v", ps)
+	}
+}
+
+// TestProjectsUnits は main/docs/config.md「別の場所の定義」「型の置き場」（決定 LANG_ADR496）: 相手から読んだ宣言は、読む側の、どの単位の
+// 対象にもならない。Program.projects の namespaces は、相手の単位の設定で、out と dir は、読む側のルートからの相対パス。読む側の
+// 単位が使う、相手の型の置き場は、相手の、同じ基底の単位から引く。なければ CFG_REQ15。
+func TestProjectsUnits(t *testing.T) {
+	dir := twoProjects(t, "namespace a {\n  fn f(item: b.Item);\n}\nnamespace b {\n  model Mine { id: string; }\n}\n", "")
+	top := filepath.Dir(dir)
+	manifest(t, dir, "kit", [2]string{"go", ""}, [2]string{"go-b", ""})
+	manifest(t, filepath.Join(top, "b"), "kit", [2]string{"go", ""}, [2]string{"go-b", ""})
+	load := func(readerUnits, otherUnits string) *Project {
+		write(t, filepath.Join(dir, "hozo.toml"), "[hozo]\nplugin_dirs = [\"plugins\"]\nprojects = [\"../b\"]\n\n"+readerUnits)
+		write(t, filepath.Join(top, "b", "hozo.toml"), "[hozo]\nplugin_dirs = [\"plugins\"]\n\n"+otherUnits)
+		return LoadWith(Options{Root: dir, NoPlugins: true})
+	}
+	p := load(unit("a", "gen/a", "go")+unit("b", "gen/b", "go"), unit("b", "out/first", "go-b")+unit("b", "out/b", "go"))
+	if len(p.Diags) != 0 {
+		t.Fatalf("diags:\n%s", text(p))
+	}
+	// 相手の単位の設定（相手の設定の順）。out と dir は、読む側のルートから
+	confs := p.Sema.Program.Projects[0].Namespaces["b"]
+	if len(confs) != 2 || confs[0].Base != "go-b" || confs[0].Out != "../b/out/first" || confs[0].Dir != "../b/out/first" ||
+		confs[1].Base != "go" || confs[1].Out != "../b/out/b" || confs[1].Dir != "../b/out/b" || int(confs[1].Index) != 2 {
+		t.Errorf("Projects[0].Namespaces[b] = %+v", confs)
+	}
+	// 読む側の単位（名前空間 b）の対象は、読む側の宣言だけ
+	v := p.Views()[1]["b"]
+	if v == nil || !v.InUnit("b.Mine") || v.InUnit("b.Item") {
+		t.Errorf("名前空間 b の単位の対象が、読む側の宣言だけでない")
+	}
+	for _, f := range p.Units[1].Files {
+		if strings.HasPrefix(f, "../b/") {
+			t.Errorf("単位のファイルに、相手のファイル %s がある", f)
+		}
+	}
+	// 読む側が、相手と同じ名前空間 b の、同じ基底の単位を持っていても、相手の型の置き場は、相手の単位: 相手になければ CFG_REQ15
+	p = load(unit("a", "gen/a", "go")+unit("b", "gen/b", "go"), unit("b", "out/first", "go-b"))
+	if got := strings.Join(located(p), ","); got != "CFG_REQ15@hozo.toml" {
+		t.Fatalf("located = %v, want [CFG_REQ15@hozo.toml]\n%s", got, text(p))
+	}
+	if !strings.Contains(p.Diags[0].Message, "b.Item") || !strings.Contains(p.Diags[0].Message, "../b") {
+		t.Errorf("メッセージ %q に、宣言 b.Item と、相手のディレクトリ ../b がない", p.Diags[0].Message)
+	}
+	// 相手が、単位を一つも持たない
+	p = load(unit("a", "gen/a", "go"), "")
+	if got := strings.Join(located(p), ","); got != "CFG_REQ15@hozo.toml" {
+		t.Fatalf("located = %v, want [CFG_REQ15@hozo.toml]\n%s", got, text(p))
+	}
+}
+
+// TestProjectsDecorators は決定 LANG_ADR495 の、相手の export のデコレータ: 宣言は、節も本体も、そのまま読む。節と本体が名指しする、
+// 相手の効果と状態は、署名の宣言と同じに読む（読む側の仕様からは、名前で書けない）。読む側の op に付ければ、その op の署名に、
+// デコレータの例外と効果が入る（効果を持つデコレータを付けられるのは、同じ名前空間の op: STATE_REQ2、DEC_REQ20）。
+func TestProjectsDecorators(t *testing.T) {
+	top := t.TempDir()
+	dir := filepath.Join(top, "a")
+	write(t, filepath.Join(top, "b", "hozo.toml"), "[hozo]\n")
+	write(t, filepath.Join(top, "b", "b.hozo"), `namespace b {
+  export exception Denied;
+  state audits: list<string>;
+  state visits: list<string>;
+  effect fn audit(): effects audits.post;
+  effect fn visit(): effects visits.post;
+  export decorator fn guarded(): throws Denied prevents effects;
+  export decorator fn audited(next: fn) {
+    audit();
+    next();
+  }
+  export decorator fn visited(): effects visit;
+}
+`)
+	write(t, filepath.Join(dir, "hozo.toml"), "[hozo]\nprojects = [\"../b\"]\n")
+	write(t, filepath.Join(dir, "a.hozo"), "namespace b {\n  @guarded\n  @audited\n  @visited\n  fn f(): string;\n}\n")
+	p := LoadWith(Options{Root: dir, NoPlugins: true})
+	if len(p.Diags) != 0 {
+		t.Fatalf("diags:\n%s", text(p))
+	}
+	f, _ := p.Sema.Program.Lookup("b.f").(ir.Op)
+	if got := strings.Join(f.Signature.Exceptions, ","); got != "b.Denied" {
+		t.Errorf("b.f の例外 = %s, want b.Denied", got)
+	}
+	var effects []string
+	for _, e := range f.Signature.Effects {
+		effects = append(effects, ir.Text(e))
+	}
+	sort.Strings(effects)
+	if got := strings.Join(effects, ","); got != "b.audit,b.visit" {
+		t.Errorf("b.f の効果 = %s, want b.audit,b.visit", got)
+	}
+	for _, fqn := range []string{"b.audit", "b.audits", "b.visit", "b.visits"} {
+		if d := p.Sema.Program.Lookup(fqn); d == nil || ir.Base(d).Project == nil {
+			t.Errorf("%s が、project を持って、IR にない", fqn)
+		}
+	}
+	if d, _ := p.Sema.Program.Lookup("b.audited").(ir.Decorator); d.Body == nil {
+		t.Error("b.audited が、本体を持たない")
+	}
+}
+
+// TestProjectsOtherIsNotChecked は main/docs/config.md「別の場所の定義」: 相手の仕様の検査は、相手のプロジェクトがする。読む側は、
+// 相手から読んだ宣言を、検査し直さない: 読んでいないもの（デコレータの適用、op の本体）がないと成り立たない宣言でも、診断は出ない。
+func TestProjectsOtherIsNotChecked(t *testing.T) {
+	top := t.TempDir()
+	dir := filepath.Join(top, "a")
+	// b.get の @throws Gone は、付いたデコレータ door の outer throws で成り立つ（DOC_REQ1）。読む側は、その適用を読まない。
+	// @see helper と、b.peek の @throws Lost は、読む側が読まない宣言を指す
+	write(t, filepath.Join(top, "b", "hozo.toml"), "[hozo]\n")
+	write(t, filepath.Join(top, "b", "b.hozo"), `namespace b {
+  export exception Gone;
+  export decorator fn door(): outer throws Gone;
+  /**
+   * 取ってくる。
+   *
+   * @throws Gone 外から見たときだけ
+   * @see helper
+   */
+  @door
+  export fn get(): string;
+  fn helper(): string;
+  exception Lost;
+  decorator fn gate(): outer throws Lost;
+  /** @throws Lost 外から見たときだけ */
+  @gate
+  export fn peek(): string;
+}
+`)
+	if p := LoadWith(Options{Root: filepath.Join(top, "b"), NoPlugins: true}); len(p.Diags) != 0 {
+		t.Fatalf("相手の診断:\n%s", text(p))
+	}
+	write(t, filepath.Join(dir, "hozo.toml"), "[hozo]\nprojects = [\"../b\"]\n")
+	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  fn f(): string {\n    return b.get();\n  }\n}\n")
+	if p := LoadWith(Options{Root: dir, NoPlugins: true}); len(p.Diags) != 0 {
+		t.Fatalf("diags:\n%s", text(p))
+	}
+}
+
+// TestProjectsRowTransition は main/docs/config.md「別の場所の定義」の「効果は、行の引数だけを持つ」: 相手の、行の遷移（as）を持つ
+// 効果は、行の引数（Effect.Row.Param）だけを持って、読む側に来る。ほかの引数（型 b.Note は、export を持たない）は、持たない。
+// 読む側の op が、相手の op を呼べば、その効果が、読む側の op の署名に入る。
+func TestProjectsRowTransition(t *testing.T) {
+	top := t.TempDir()
+	write(t, filepath.Join(top, "b", "hozo.toml"), "[hozo]\n")
+	write(t, filepath.Join(top, "b", "spec", "b.hozo"), `namespace b {
+  export model Order { id: string; }
+  export classify Stage of Order { Accepted; InProduction; }
+  model Note { text: string; }
+  state orders: list<Order>;
+
+  /**
+   * 製造を始める。
+   *
+   * @param note 添える言葉
+   * @param order 受けた注文
+   */
+  effect fn start(note: Note, order: Order on Stage.Accepted): effects orders.put as Stage.InProduction;
+
+  fn note(): Note;
+  export fn begin(order: Order on Stage.Accepted) {
+    val n = note();
+    start(n, order);
+  }
+}
+`)
+	write(t, filepath.Join(top, "a", "hozo.toml"), "[hozo]\nprojects = [\"../b\"]\n")
+	write(t, filepath.Join(top, "a", "a.hozo"), "namespace a {\n  fn go(order: b.Order on b.Stage.Accepted) {\n    b.begin(order);\n  }\n}\n")
+	p := LoadWith(Options{Root: filepath.Join(top, "a"), NoPlugins: true})
+	if len(p.Diags) != 0 {
+		t.Fatalf("diags:\n%s", text(p))
+	}
+	prog := p.Sema.Program
+	start, ok := prog.Lookup("b.start").(ir.Effect)
+	if !ok {
+		t.Fatal("b.start が IR にない")
+	}
+	stage, to := "b.Stage", "InProduction"
+	wantRow := &ir.RowTransition{Param: "order", Classify: &stage, To: &to}
+	if len(start.Params) != 1 || start.Params[0].Name != "order" || !reflect.DeepEqual(start.Row, wantRow) || start.Project == nil {
+		t.Errorf("b.start: params = %+v, row = %+v, project = %v", start.Params, start.Row, start.Project)
+	}
+	if want := (ir.CaseType{Of: ir.RefType{Target: "b.Order"}, Classify: "b.Stage", Cases: []string{"Accepted"}}); len(start.Params) == 1 && !reflect.DeepEqual(start.Params[0].Type, ir.Type(want)) {
+		t.Errorf("b.start の行の引数の型 = %+v", start.Params[0].Type)
+	}
+	if d := start.Description; d == nil || len(d.Params) != 1 || d.Params[0].Name != "order" {
+		t.Errorf("b.start の説明 = %+v", d)
+	}
+	if prog.Lookup("b.Note") != nil {
+		t.Error("b.Note が IR にある")
+	}
+	run, _ := prog.Lookup("a.go").(ir.Op)
+	if !reflect.DeepEqual(run.Signature.Effects, ir.NamedEffects("b.start")) {
+		t.Errorf("a.go の署名の効果 = %+v", run.Signature.Effects)
 	}
 }

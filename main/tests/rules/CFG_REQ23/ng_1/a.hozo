@@ -1,0 +1,4 @@
+// CFG_REQ23（main/docs/config.md「別の場所の定義」）: projects に、自分のディレクトリを書いた
+namespace a {
+  fn f();
+}

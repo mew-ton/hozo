@@ -286,9 +286,9 @@ func TestNegative(t *testing.T) {
 		{"emit batch response no results", "EmitResponse", `{"outputs":[{}]}`, false},
 		{"emit batch response bad result", "EmitResponse", `{"outputs":[{"results":[{"files":[]}]}]}`, false},
 		{"emit output no view", "EmitOutput", `{"transpilers":["go"]}`, false},
-		{"emit batch wrong protocol", "EmitRequest", `{"protocol":"0.2","direction":"emit","spec":{"version":"0.36","namespaces":{},"program":{"version":"0.36","namespaces":[],"binds":[]}},"outputs":[]}`, false},
-		{"emit batch", "EmitRequest", `{"protocol":"0.36","direction":"emit","spec":{"version":"0.36","namespaces":{},"program":{"version":"0.36","namespaces":[],"binds":[]}},"outputs":[]}`, true},
-		{"emit batch wrong direction", "EmitRequest", `{"protocol":"0.36","direction":"check","spec":{"version":"0.36","namespaces":{},"program":{"version":"0.36","namespaces":[],"binds":[]}},"outputs":[]}`, false},
+		{"emit batch wrong protocol", "EmitRequest", `{"protocol":"0.2","direction":"emit","spec":{"version":"0.36","namespaces":{},"program":{"version":"0.36","namespaces":[],"binds":[],"projects":[]}},"outputs":[]}`, false},
+		{"emit batch", "EmitRequest", `{"protocol":"0.36","direction":"emit","spec":{"version":"0.36","namespaces":{},"program":{"version":"0.36","namespaces":[],"binds":[],"projects":[]}},"outputs":[]}`, true},
+		{"emit batch wrong direction", "EmitRequest", `{"protocol":"0.36","direction":"check","spec":{"version":"0.36","namespaces":{},"program":{"version":"0.36","namespaces":[],"binds":[],"projects":[]}},"outputs":[]}`, false},
 		{"import request", "ImportRequest", `{"protocol":"0.36","direction":"import","format":"openapi","files":[{"path":"openapi.yaml","content":""}]}`, true},
 		{"import request wrong direction", "ImportRequest", `{"protocol":"0.36","direction":"emit","format":"openapi","files":[]}`, false},
 	}

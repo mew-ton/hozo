@@ -1,0 +1,3 @@
+[hozo]
+plugin_dirs  = ["../plugins"]
+vocabularies = ["http"]

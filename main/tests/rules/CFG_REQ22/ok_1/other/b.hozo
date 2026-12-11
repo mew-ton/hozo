@@ -1,0 +1,9 @@
+namespace b {
+  export model Item { id: string; }
+  state items: list<Item>;
+  effect fn save(item: Item): effects items.post;
+  export fn keep(item: Item): Item {
+    save(item);
+    return item;
+  }
+}

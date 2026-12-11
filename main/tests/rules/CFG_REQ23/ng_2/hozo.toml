@@ -1,0 +1,12 @@
+# other/ が、このプロジェクトを読む → CFG_REQ23
+# ERROR: CFG_REQ23
+[hozo]
+sources     = ["a.hozo"]
+plugin_dirs = ["plugins"]
+projects    = ["other"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/a"
+

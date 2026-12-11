@@ -1,0 +1,4 @@
+// CFG_REQ22（main/docs/config.md「別の場所の定義」）: projects に書いたディレクトリに、hozo.toml がない
+namespace a {
+  fn f();
+}

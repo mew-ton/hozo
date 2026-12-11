@@ -16,6 +16,8 @@ const example = `
 [hozo]
 sources      = ["**/*.hozo"]
 plugin_dirs  = ["plugins"]
+projects     = ["../apps/analyzer"]
+imports      = ["../shared/*.hozo"]
 max_bindings = 5
 
 [[emit]]
@@ -58,7 +60,7 @@ func TestLoadExample(t *testing.T) {
 	if cfg.Root != filepath.Dir(p) || cfg.Path != p {
 		t.Errorf("Root=%q Path=%q", cfg.Root, cfg.Path)
 	}
-	wantHozo := HozoTable{Sources: []string{"**/*.hozo"}, PluginDirs: []string{"plugins"}, Vocabularies: []string{}, MaxBindings: 5, MaxNesting: 3}
+	wantHozo := HozoTable{Sources: []string{"**/*.hozo"}, PluginDirs: []string{"plugins"}, Vocabularies: []string{}, Projects: []string{"../apps/analyzer"}, Imports: []string{"../shared/*.hozo"}, MaxBindings: 5, MaxNesting: 3}
 	if !reflect.DeepEqual(cfg.Hozo, wantHozo) {
 		t.Errorf("Hozo = %+v, want %+v", cfg.Hozo, wantHozo)
 	}
@@ -82,7 +84,7 @@ func TestLoadDefaults(t *testing.T) {
 	if len(diags) != 0 {
 		t.Fatalf("unexpected diagnostics: %+v", diags)
 	}
-	if !reflect.DeepEqual(cfg.Hozo.Sources, DefaultSources) || len(cfg.Hozo.PluginDirs) != 0 || cfg.Hozo.MaxBindings != DefaultMaxBindings {
+	if !reflect.DeepEqual(cfg.Hozo.Sources, DefaultSources) || len(cfg.Hozo.PluginDirs) != 0 || cfg.Hozo.Projects == nil || len(cfg.Hozo.Projects) != 0 || cfg.Hozo.Imports == nil || len(cfg.Hozo.Imports) != 0 || cfg.Hozo.MaxBindings != DefaultMaxBindings {
 		t.Errorf("defaults: %+v", cfg.Hozo)
 	}
 	if len(cfg.Units) != 1 || cfg.Units[0].In != nil {
@@ -192,6 +194,8 @@ func TestDiagnostics(t *testing.T) {
 		{"in wrong type", unit + "in = \"*.hozo\"\n", []string{"CFG_REQ3"}, 0},
 		{"sources wrong type", "[hozo]\nsources = \"**/*.hozo\"\n", []string{"CFG_REQ3"}, 0},
 		{"plugin_dirs wrong type", "[hozo]\nplugin_dirs = [1]\n", []string{"CFG_REQ3"}, 0},
+		{"projects wrong type", "[hozo]\nprojects = \"../b\"\n", []string{"CFG_REQ3"}, 0},
+		{"imports wrong type", "[hozo]\nimports = [1]\n", []string{"CFG_REQ3"}, 0},
 		{"max_bindings wrong type", "[hozo]\nmax_bindings = \"5\"\n", []string{"CFG_REQ3"}, 0},
 		{"max_bindings negative", "[hozo]\nmax_bindings = -1\n", []string{"CFG_REQ3"}, 0},
 		{"max_nesting wrong type", "[hozo]\nmax_nesting = \"3\"\n", []string{"CFG_REQ3"}, 0},

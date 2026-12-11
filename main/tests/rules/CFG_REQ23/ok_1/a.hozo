@@ -1,0 +1,4 @@
+// CFG_REQ23（main/docs/config.md「別の場所の定義」）: 二つの道で、同じプロジェクト（third）に届くのは、輪ではない
+namespace a {
+  fn f();
+}

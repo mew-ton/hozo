@@ -1,0 +1,6 @@
+// CFG_REQ22（main/docs/config.md「別の場所の定義」）: 相手のプロジェクトを読めて、見せる宣言を、名前で書ける
+namespace a {
+  fn f(item: b.Item): b.Item {
+    return b.keep(item);
+  }
+}

@@ -1,8 +1,11 @@
 // NS_REQ6: export の op が行う効果が書き込む状態の型と、遷移の分類、op が読む状態の型は、export を持つ。
+// 行の遷移（as）の分類（Stage）と、行の引数の型を絞り込む分類（Paid）も、export を持つ。
 // 効果、read、状態そのものには、export は要らない（付けられない）。効果と read の引数と結果の型（Draft、Line）も、数えない
 namespace a {
   export model Order { id: string; }
   export classify Checkout of orders { Shopping; Ordered; }
+  export classify Stage of Order { Accepted; InProduction; }
+  export classify Paid of Order { Yes; No; }
   model Draft { id: string; }
   model Line { text: string; }
   state orders: list<Order>;
@@ -12,6 +15,7 @@ namespace a {
   effect fn place(): effects Checkout as Shopping -> Ordered;
   effect fn addDraft(d: Draft): effects orders.post;
   read fn lines(): Line[] reads orders;
+  effect fn start(o: Order on Paid.Yes): effects orders.put as Stage.InProduction;
 
   export fn order(id: string): Order? {
     return byId(id);
@@ -26,4 +30,9 @@ namespace a {
     return countLines(ls);
   }
   fn countLines(ls: Line[]): int;
+  fn pick(id: string): Order on Paid.Yes;
+  export fn begin(id: string) {
+    val o = pick(id);
+    start(o);
+  }
 }

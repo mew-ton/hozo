@@ -1,0 +1,4 @@
+// CFG_REQ24（main/docs/config.md「別の場所の定義」）: imports の glob が、どのファイルにも合わない
+namespace a {
+  fn f();
+}

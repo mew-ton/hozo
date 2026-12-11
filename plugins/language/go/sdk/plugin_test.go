@@ -62,7 +62,7 @@ type refusal struct {
 
 // specJSON は、要求の spec（plugins/language/docs/ir.md「まとめた形」の Spec）。program は、名前空間を持たない。
 func specJSON() string {
-	return fmt.Sprintf(`{"version":%q,"namespaces":{},"program":{"version":%q,"namespaces":[],"binds":[]}}`, ir.Version, ir.Version)
+	return fmt.Sprintf(`{"version":%q,"namespaces":{},"program":{"version":%q,"namespaces":[],"binds":[],"projects":[]}}`, ir.Version, ir.Version)
 }
 
 // outputJSON は、要求の outputs の要素一つ: 見る側が viewer の出力で、頼むトランスパイラが transpilers。
@@ -110,7 +110,7 @@ func TestEmit(t *testing.T) {
 func TestRunEmitBatch(t *testing.T) {
 	spec := fmt.Sprintf(`{"version":%q,"namespaces":{"a":[],"b":[]},"program":{"version":%q,"namespaces":[`+
 		`{"name":"a","decls":[{"kind":"model","name":"a.M","exported":false,"span":{"file":"a.hozo","start":{"line":1,"col":1},"end":{"line":1,"col":2}},"decorators":[],"fields":[]}]},`+
-		`{"name":"b","decls":[]}],"binds":[]}}`, ir.Version, ir.Version)
+		`{"name":"b","decls":[]}],"binds":[],"projects":[]}}`, ir.Version, ir.Version)
 	view := func(viewer, synthesized string) string {
 		return fmt.Sprintf(`{"viewer":%q,"config":{"index":1,"language":"go","base":"go","out":"gen","dir":"gen/%s","transpilers":["go","cli"],"options":{},"seams":{},"languageOptions":{}},"files":["a.hozo"],"synthesized":[%s],"entries":[],"ops":{}}`,
 			viewer, viewer, synthesized)
@@ -179,7 +179,7 @@ func TestRunIgnoresUnknownFields(t *testing.T) {
 	}
 	request := func(extra string) string {
 		config := `{"index":1,"language":"go","base":"go","out":"gen","dir":"gen/a","transpilers":["go"],"options":{"go":{"module":"example.com/app"}},"seams":{},"languageOptions":{}` + extra + `}`
-		return fmt.Sprintf(`{"protocol":%q,"direction":"emit"%s,"spec":{"version":%q,"namespaces":{"a":[%s]},"program":{"version":%q,"namespaces":[{"name":"a","decls":[%s]%s}],"binds":[]%s}%s},`+
+		return fmt.Sprintf(`{"protocol":%q,"direction":"emit"%s,"spec":{"version":%q,"namespaces":{"a":[%s]},"program":{"version":%q,"namespaces":[{"name":"a","decls":[%s]%s}],"binds":[],"projects":[]%s}%s},`+
 			`"outputs":[{"transpilers":["go"],"view":{"viewer":"a","config":%s,"files":["a.hozo"],"synthesized":[],"entries":[],"ops":{}%s}%s}]}`,
 			ir.Version, extra, ir.Version, config, ir.Version, decl(extra), extra, extra, extra, config, extra, extra)
 	}
