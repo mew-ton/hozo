@@ -67,7 +67,7 @@ namespace hozo.ide {
     @prd.actor.human Designer;
     /** 設計を読み、漏れとミスを探す人 */
     @prd.actor.human Reviewer;
-    /** 設計を手伝う AI のエージェント。案を出し、採るかは人が決める */
+    /** 設計を手伝う AI のエージェント */
     @prd.actor.ai Assistant;
   }
 }
@@ -301,22 +301,24 @@ namespace hozo.ide.authoring.eventstorming {
   /** 待つ状態のまま、長さがたったら、起きたことを起こす決まり */
   model Timeout {}
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn addBoard(name: string): Board;
-  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn renameBoard(board: Board, name: string): Board;
-  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn editBoardDescription(board: Board, description: string): Board;
-  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn setBoardScope(board: Board, scope: BoardScope): Board;
   /** ボードだけを消す。載っていた起きたことは、仕様に残る */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn removeBoard(board: Board);
   /** すでにある起きたことを、ボードに載せる */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn placeEvent(board: Board, event: Event);
-  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn takeOffEvent(board: Board, event: Event);
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  export fn searchBoards(query: string): Board[];
 
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn addEvent(board: Board, name: string): Event;
