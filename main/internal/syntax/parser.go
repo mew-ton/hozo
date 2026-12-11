@@ -280,13 +280,11 @@ func (p *parser) parseExported(start source.Offset, doc *ast.DocComment, decorat
 		d.Export, d.ExportSpan = true, export
 		return d
 	case token.Decorator:
-		if p.peek(1).Kind == token.Fn {
-			d := p.parseDecoratorDecl(start, doc, decorators, marks)
-			d.Export, d.ExportSpan = true, export
-			return d
-		}
+		d := p.parseDecoratorDecl(start, doc, decorators, marks)
+		d.Export, d.ExportSpan = true, export
+		return d
 	}
-	p.fail(export, "export を書けるのは、op（種類を書かない fn）、型の宣言（model、scalar、union、exception、classify）、decorator fn の前だけで、宣言の頭の語の直前に書く（main/docs/grammar.md「ファイルと宣言」）")
+	p.fail(export, "export を書けるのは、op（種類を書かない fn）、型の宣言（model、scalar、union、exception、classify）、デコレータの宣言の前だけで、宣言の頭の語の直前に書く（main/docs/grammar.md「ファイルと宣言」）")
 	return nil
 }
 
@@ -1256,8 +1254,8 @@ func (p *parser) parseClassifySubject() []ast.Type {
 // parseDecoratorDecl は DecoratorDecl を読む（main/docs/grammar.md「decorator の宣言」）。
 //
 //	DecoratorDecl = { CoreMark } [ "export" ] "decorator" "fn" DecoratorName Params [ ":" DecoratorClause { DecoratorClause } ] ( ";" | Block )
-//	              | { CoreMark } "decorator" DecoratorName [ Params ] "for" Target { "," Target } ";"
-//	              | "decorator" DecoratorName "=" DecoratorRef Args ";" ;
+//	              | { CoreMark } [ "export" ] "decorator" DecoratorName [ Params ] "for" Target { "," Target } ";"
+//	              | [ "export" ] "decorator" DecoratorName "=" DecoratorRef Args ";" ;
 //
 //	DecoratorClause = ThrowsClause | CatchesClause | DecoReadsClause | DecoEffectsClause ;
 //	ThrowsClause    = [ "outer" ] "throws" ExcRef { "," ExcRef } { Relation } ;
