@@ -28,7 +28,7 @@ namespace hozo.decisions {
      * @adr.context value を float64 に直して比べていたので、2^53 を超える整数が丸まり、int64 の最小値を、誤って断っていた。
      * 整数の小数のリテラルを受けることは、前から、そうしていたが、決めたものとして、書かれていなかった。
      */
-    @adr.proposed
+    @adr.accepted
     VALID_ADR3;
 
     /**
@@ -168,7 +168,7 @@ namespace hozo.decisions {
      *   決まりがその続き、という番号の並びが崩れ、取ってある `VALID_REQ7` の前後で、約束と決まりが入れ替わる。使い方の決まりの番号は、
      *   エラーコードなので、付け直せない
      */
-    @adr.proposed
+    @adr.accepted
     VALID_ADR8;
 
     /**
@@ -188,7 +188,7 @@ namespace hozo.decisions {
      * @adr.alternative 値のない `T[]?` を、要素の数 0 として確かめる: 省略可能なフィールドの、ほかの制約（`@valid.min`、`@valid.format`）は、
      *   値がなければ確かめないのに、配列の `length` だけが違う。`T[]?` に `@valid.length(min: 1)` を付けると、値がないことが違反 `count` になり、「ないか、1 個以上」を言えない
      */
-    @adr.proposed
+    @adr.accepted
     VALID_ADR9;
 
     /**

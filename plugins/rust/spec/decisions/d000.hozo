@@ -69,7 +69,7 @@ namespace hozo.decisions {
      * @adr.alternative `async` にするかを、単位のオプションで選べるようにする: 出力の形が二つになり、相乗りのプラグインも、二つの形に
      *   合わせることになる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR3;
 
     /**
@@ -662,7 +662,7 @@ namespace hozo.decisions {
      * @adr.alternative まだ実装していない形のための、要求のコードを、新しく足す: 要求は、プラグインが、満たし続ける
      *   ことを書く所で、実装の進み具合は、要求ではない。番号は、使い回せないので、実装が進むたびに、欠番が増える
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR18;
 
     /**
@@ -728,7 +728,7 @@ namespace hozo.decisions {
      *   一つ増える
      * @adr.alternative 型の引数を持つ型だけを囲む: 型ごとに、書き方が変わり、読む人が、囲む理由を、型から読み取ることになる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR21;
 
     /**
@@ -763,7 +763,7 @@ namespace hozo.decisions {
      * @adr.alternative いつも、型を書かない: 型を書いた `val` に、型をそろえた式（`Some(…)`）を入れるときは、式から型が決まるが、
      *   `None` や、空の並びを入れるときは、決まらない
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR23;
 
     /**
@@ -784,7 +784,7 @@ namespace hozo.decisions {
      * @adr.alternative `coalesce` の式を、いつも、丸かっこで囲む: 受け手にしない位置（引数、`let` の右）にも、要らないかっこが
      *   付く
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR24;
 
     /**
@@ -839,7 +839,7 @@ namespace hozo.decisions {
      * @adr.alternative 状態を読んだ値の方に、当たらなくなるまで `_` を足す: 状態を読んだ値の名前が、その本体が、途中の値を
      *   いくつ使うかで変わる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR27;
 
     /**
@@ -867,7 +867,7 @@ namespace hozo.decisions {
      *   warning を出さない。
      * @adr.alternative 集める文の直後に、`let _ = &xs;` を足す: warning を消す働きがなく、`for` の中に、要らない行が増える
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR29;
 
     /**
@@ -881,7 +881,7 @@ namespace hozo.decisions {
      * @adr.alternative `.0` を付けた式を、いつも写す（`&<String>::clone(&email.0)`）: 引数は、参照を渡すだけなので、要らない写しが
      *   一つ増える
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR30;
 
     /**
@@ -920,7 +920,7 @@ namespace hozo.decisions {
      * @adr.alternative フィールドを読む式も、`3_i64 as f64` と書く: 仕様に書いた整数のリテラルを `float` の位置に置く式
      *   （`3.0_f64`）と、同じ値に、二つの書き方が並ぶ
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR32;
 
     /**
@@ -1023,7 +1023,7 @@ namespace hozo.decisions {
      * @adr.alternative `Box` の有無の違いでも、先に受ける（`let v0: Option<Order> = order.previous.as_ref().map(…);`）: 分けるだけの
      *   ために、値を、まるごと写す。標準の分類 `nullable` で同じフィールドを分けるとき（写さない）と、書き方が分かれる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR36;
 
     /**
@@ -1040,7 +1040,7 @@ namespace hozo.decisions {
      *   `variant` の分け方と、置き場が分かれる。当たらないパターンが二つ（`Some(false)` と `None`）で、間に、ケースのアームが
      *   挟まると、分類の誤りのアームが、二つに分かれる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR37;
 
     /**
@@ -1080,7 +1080,7 @@ namespace hozo.decisions {
      * @adr.alternative `Some(v<n>)` のすぐ後ろに、`Box` を外した名前を置く（`let v<m>: &T = &**v<n>;`）: 名前が、一つ増える。
      *   ヴァリアントが束ねた名前（使う所で外す）と、扱いが分かれる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR39;
 
     /**
@@ -1095,7 +1095,7 @@ namespace hozo.decisions {
      * @adr.alternative 式のアームを、いつも、ブロックで書く（`<パターン> => { <式> }`）: アームの形は、一つになる。rustfmt が外す
      *   波かっこを、出力が持つ
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR40;
 
     /**
@@ -1166,7 +1166,7 @@ namespace hozo.decisions {
      * @adr.alternative 包んだ値を、名前に受ける（`let v1: Email = Email(<String>::clone(&v0));`）: 使う所は、名前で済む。取り出さずに
      *   包むとき（名前に受けない）と、書き方が分かれる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR44;
 
     /**
@@ -1250,7 +1250,7 @@ namespace hozo.decisions {
      * @adr.alternative scalar を元にする scalar に絞り込む `match` を、断る: 検査を通った仕様を、基底が断ることになる。書き方は、
      *   一段の場合の繰り返しで、決まる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR48;
 
     /**
@@ -1266,7 +1266,7 @@ namespace hozo.decisions {
      * @adr.alternative 判定の関数と述語が、`Box` を挟む型も受ける形にする（型の引数を持たせる）: 人が実装する述語の trait が、
      *   対象の置き場ごとに、形を変える
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR49;
 
     /**
@@ -1282,7 +1282,7 @@ namespace hozo.decisions {
      * @adr.alternative 文の一つだけのブロックを、一行に書く（`<パターン> => { <呼び出し>?; }`）: 引数の長い呼び出しで、行が長くなり、
      *   文が二つのブロック（行を分ける）と、書き方が分かれる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR50;
 
     /**
@@ -1296,7 +1296,7 @@ namespace hozo.decisions {
      * @adr.consequence 状態を読むアームと、読まないアームで、同じ本体の、後ろの字（`,` と `;`）が違う。
      * @adr.alternative アームの本体が使う状態も、`match` の前に読む: アームは、式のままで済む。走らないアームの状態も、読む
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR51;
 
     /**
@@ -1312,7 +1312,7 @@ namespace hozo.decisions {
      * @adr.alternative 絞り込みの種類ごとに、パターンを決める（`presence` は `Some(v<n>)`、`variant` は `<Union>::<アーム>(v<n>)`）:
      *   種類が `predicate` で、取り出しの要るケースのパターンを、別に、型から作ることになる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR52;
 
     /**
@@ -1358,7 +1358,7 @@ namespace hozo.decisions {
      * @adr.consequence `let … else` は、rustfmt が整える形と、同じになる。
      * @adr.alternative 一行に書く（`let Some(v0) = &item else { return Err(…); };`）: 行が、百字を越える
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR55;
 
     /**
@@ -1428,7 +1428,7 @@ namespace hozo.decisions {
      *   基底が付ける名前で、仕様を書く人は、状態の名前と `val` の名前を、別の名前として書いている。引数や、見えている `val` と
      *   当たるときは、断らずに `_` を足していて、扱いが分かれる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR58;
 
     /**
@@ -1578,7 +1578,7 @@ namespace hozo.decisions {
      * @adr.alternative 前後に付ける字の内側で、足す（`classify__1`、`EFFECT__1`、`Checked_1State`）: Rust のコンパイラが、
      *   `_` が二つ続く関数や定数の名前と、途中に `_` のある型の名前に、名前の形の warning を出す
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR63;
 
     /**
@@ -1685,7 +1685,7 @@ namespace hozo.decisions {
      *   名前空間の口と、当たりうる
      */
     @adr.amends(Decision000.RUST_ADR64)
-    @adr.proposed
+    @adr.accepted
     RUST_ADR66;
 
     /**
@@ -2007,7 +2007,7 @@ namespace hozo.decisions {
      * @adr.alternative `SF:` のパスを、`coverage.path` のディレクトリからの相対パスとして読む: カバレッジのファイルを、プロジェクトのルートに
      *   置かなければ、どのファイルも当たらない
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR75;
 
     /**

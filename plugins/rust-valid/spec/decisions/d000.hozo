@@ -84,7 +84,7 @@ namespace hozo.decisions {
      * @adr.alternative `usize` で比べ、負の `min` の比較を、書かない: 書く式が、引数の値で変わる
      * @adr.alternative 生成したコードに、`as i64` を書く: clippy の、精度を失う変換の lint（`cast_possible_wrap`）に当たる式を、生成したコードに書く
      */
-    @adr.proposed
+    @adr.accepted
     RUSTVALID_ADR6;
 
     /**

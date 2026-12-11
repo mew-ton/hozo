@@ -745,7 +745,7 @@ namespace hozo.decisions {
      *
      * 別の案: 三つ目の数（直しの版）も読む
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR92;
 
     /**
@@ -763,7 +763,7 @@ namespace hozo.decisions {
      *
      * 別の案: 仕様の読み方が変わったので、上げる（0.x の間は、どの変更でも上げる、を、広く取る）
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR94;
 
     /**

@@ -154,7 +154,7 @@ namespace hozo.decisions {
      *
      * 別の案: 組み立てを作れない出力を、error（新しい GOHTTP-n）にする
      */
-    @adr.proposed
+    @adr.accepted
     GOHTTP_ADR20;
 
     /**

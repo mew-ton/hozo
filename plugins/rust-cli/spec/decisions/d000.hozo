@@ -111,7 +111,7 @@ namespace hozo.decisions {
      * @adr.alternative `i32` の範囲を、語彙 `cli` の要求にする: `i32` の範囲は、Rust の型から来るもので、語彙 `cli` が言う、言語によらない範囲ではない（その
      *   範囲の持ち主は、`plugins/cli/spec/cli.hozo` の `decorator exitCode` の説明）
      */
-    @adr.proposed
+    @adr.accepted
     RUSTCLI_ADR8;
 
     /**

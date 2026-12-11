@@ -22,7 +22,7 @@ namespace hozo.decisions {
      *
      * 持ち主: `tests/samples/order-app/vocab/pact.hozo`
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR107;
 
     /**
@@ -407,7 +407,7 @@ namespace hozo.decisions {
      * @adr.alternative 決定の印を、一文字のままにして、診断の側の綴りを変える: 診断の ID は、利用者に見える表示と、文書と、
      *   テストの期待に出ていて、変える範囲が、決定の名前より、ずっと広い
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.REPO_ADR127)
     REPO_ADR129;
 
@@ -441,7 +441,7 @@ namespace hozo.decisions {
      * @adr.alternative 問いの中身は、持ち主の文書に残し、issue は、優先度と進み具合だけを持って、文書の見出しを指す: 文書と issue の二か所を、合わせ続けることになる。
      *   未決の点は、決めたことではないので、契約である文書が持たなくてよい。
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR131;
 
     /**
@@ -1360,7 +1360,7 @@ namespace hozo.decisions {
      * @adr.alternative 先に落ちるのを見ることだけを求める: 実装を書く間に、テストか実装が変わると、先に見た落ち方が、今のテストの確かめになって
      *   いるかが、分からない
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR163;
     /**
      * 基底 `rust` のテストは、カバレッジを読む口（direction `coverage`）を、道具 `cargo-llvm-cov` が実際に出した LCOV でも確かめる。
@@ -1405,7 +1405,7 @@ namespace hozo.decisions {
      * @adr.alternative 文書の前の番号の範囲を、今の決定の名前の並びに書き直す: 一つの範囲が、持ち主をまたいだ百を超える名前に
      *   なり、段階の記録のために、読めない並びを置くことになる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.REPO_ADR127)
     REPO_ADR165;
 
@@ -1483,7 +1483,7 @@ namespace hozo.decisions {
      * @adr.alternative テストの規約を、新しい IDE の設計（`web/ide/`）に置く: テストの規約は、IDE がなくても効く、言語とプラグインの
      *   決まりで、画面の設計ではない
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR168;
 
     /**

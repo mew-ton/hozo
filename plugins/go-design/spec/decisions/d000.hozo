@@ -68,7 +68,7 @@ namespace hozo.decisions {
      *
      * 別の案: メソッドを、そのまま渡す形のまま、要求のテストは、突き合わせの対象から外す
      */
-    @adr.proposed
+    @adr.accepted
     GODESIGN_ADR8;
 
     /**
