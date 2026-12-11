@@ -1,0 +1,10 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ20 の、
+# 型の置き場の単位の箇条の、別のプロジェクトから読んだ宣言。相手のプロジェクト ../common の単位は、source_dir（../common/src）が、
+# この出力のもの（src）と違う、別のクレートなのに、オプション crate を書いていない。
+[hozo]
+projects = ["../common"]
+
+[[emit]]
+namespace   = "shop"
+transpilers = ["rust"]
+out         = "src/generated/shop"

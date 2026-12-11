@@ -206,11 +206,15 @@ func (requirements) RUST_REQ20(t *testing.T) {
 	t.Run("badSourceDir", badSourceDir)
 	t.Run("badCrate", badCrate)
 	t.Run("otherCrate", otherCrate)
+	// 別のプロジェクトから読んだ宣言の、型の置き場の単位が、別のクレートなのに、crate を書いていない
+	t.Run("otherProject", func(t *testing.T) { rejects(t, "rust20projects/app", codeSourceDir) })
 }
 func (requirements) RUST_REQ21(t *testing.T) { rejects(t, "rust21", codeLiteralType) }
 func (requirements) RUST_REQ22(t *testing.T) {
 	rejects(t, "rust22", codeNoForm)
 	t.Run("bind", bindIsRejected)
+	// 出力する名前空間に、別のプロジェクトから読んだ宣言がある
+	t.Run("otherProject", func(t *testing.T) { rejects(t, "rust22projects/app", codeNoForm) })
 }
 func (requirements) RUST_REQ23(t *testing.T) { rejects(t, "rust23", codeNoWord) }
 

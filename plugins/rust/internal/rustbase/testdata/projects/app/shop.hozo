@@ -1,0 +1,18 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ2 の「モジュールとパス」の、別のプロジェクトから読んだ宣言: model のフィールド、op の引数と
+// 戻り値、述語で決まる相手の分類（判定の関数、enum、述語の trait）は、hozo_common:: で始まる完全なパス。相手の op は、口 CommonOps で呼ぶ。
+
+/** 店 */
+namespace shop {
+  export model Item { name: string; price: common.Money; }
+
+  export fn price(item: Item, currency: string): common.Money {
+    return common.convert(item.price, currency);
+  }
+
+  export fn sizeLabel(money: common.Money): string {
+    return match (money by common.Size) {
+      Big => "big";
+      Small => "small";
+    };
+  }
+}

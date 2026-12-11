@@ -1,0 +1,6 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ22: 出力する名前空間 common に、別のプロジェクトから読んだ宣言（Money、Rate）がある。
+// 診断は、出力に一つで、位置は、宣言順で最初のもの（Money）。
+
+namespace common {
+  export model Priced { money: Money; rate: Rate; }
+}

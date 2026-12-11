@@ -126,3 +126,81 @@ func TestHomeAndTypes(t *testing.T) {
 		t.Errorf("同じクレートの型（自分は crate を書かない）: %q, %v", got, err)
 	}
 }
+
+// TestProjectHome は、別のプロジェクトから読んだ宣言の型の置き場（Requirement.RUST_REQ2 の「モジュールとパス」。決定 RUST_ADR84）。
+// 入力は、基底のテストの projects/app（名前空間 shop が、相手のプロジェクト ../common の、名前空間 common の型と分類を使う）。
+func TestProjectHome(t *testing.T) {
+	app := views(t, "projects/app")["shop"]
+	own, err := LayoutOf(app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ty := NewTypes(app, own)
+	// 相手の単位の source_dir（src）は、相手のディレクトリとつないだ場所: 読む側の src と違うので、別のクレート
+	home, err := ty.Home("common.Money")
+	if err != nil || home.Dir != "../common/src/generated/common" || home.SourceDir != "../common/src" || home.Crate != "hozo_common" || home.Project != "../common" {
+		t.Fatalf("Home: %+v, %v", home, err)
+	}
+	if got, err := ty.Ref("common.Money"); err != nil || got != "hozo_common::generated::common::Money" {
+		t.Errorf("Ref = %q, %v", got, err)
+	}
+	if got, err := ty.ModuleOf("common.Size"); err != nil || got != "hozo_common::generated::common" {
+		t.Errorf("ModuleOf = %q, %v", got, err)
+	}
+	if got, err := ty.ModuleOf("shop.Item"); err != nil || got != "crate::generated::shop" {
+		t.Errorf("N の宣言の ModuleOf = %q, %v", got, err)
+	}
+	// 名前空間からは、相手の単位の置き場を、引けない（View.namespaces にあるのは、読む側の単位だけ）
+	if _, err := HomeOf(app, "common"); !errors.Is(err, ErrNoHome) {
+		t.Errorf("HomeOf: %v（ErrNoHome のはず）", err)
+	}
+	// 出力する名前空間にある、相手の宣言も、相手の単位の出力のパス（修飾なしの名前では、書かない。基底は、その出力を断る: 決定 RUST_ADR85）
+	inCommon := *app
+	inCommon.Viewer = "common"
+	if got, err := NewTypes(&inCommon, own).Ref("common.Money"); err != nil || got != "hozo_common::generated::common::Money" {
+		t.Errorf("出力する名前空間にある、相手の宣言の Ref = %q, %v", got, err)
+	}
+	money := ty.decls["common.Money"]
+	// with は、相手のプロジェクトのディレクトリを dir に、その単位の出力先を out に、オプションを options に替えた View
+	with := func(dir, out string, options ir.Options) *ir.View {
+		v := *app
+		v.Program.Projects = []ir.Project{{Dir: dir, Namespaces: map[string][]ir.NamespaceConfig{"common": {config(out, options)}}}}
+		return &v
+	}
+	// 相手の source_dir が、.. を含む
+	same, err := HomeOfDecl(with("src/lib", "src/lib/generated/common", ir.Options{"source_dir": "../.."}), "common", money)
+	if es := Errors(err); same != nil || len(es) != 1 || es[0].Code != "RUST_REQ20" {
+		t.Errorf(".. を含む source_dir: %+v, %v（RUST_REQ20 のはず）", same, err)
+	}
+	// 相手の source_dir が、読む側の source_dir と同じ場所なら、同じクレート
+	same, err = HomeOfDecl(with("src", "src/common", ir.Options{"source_dir": "."}), "common", money)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := same.PathFrom(own); err != nil || got != "crate::common" {
+		t.Errorf("同じ場所の source_dir: %q, %v", got, err)
+	}
+	// 別のクレートなのに、crate がない
+	bare, err := HomeOfDecl(with("../common", "../common/src/generated/common", nil), "common", money)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bare.PathFrom(own); len(Errors(err)) != 1 || Errors(err)[0].Code != "RUST_REQ20" {
+		t.Errorf("crate のない、別のプロジェクトの、別のクレートの型: %v", err)
+	}
+	// 出力先が、相手の source_dir の下にない。使えない crate
+	for name, v := range map[string]*ir.View{
+		"出力先が source_dir の外": with("../common", "../common/gen/common", nil),
+		"使えない crate":         with("../common", "../common/src/common", ir.Options{"crate": "type"}),
+	} {
+		if l, err := HomeOfDecl(v, "common", money); l != nil || len(Errors(err)) != 1 || Errors(err)[0].Code != "RUST_REQ20" {
+			t.Errorf("%s: %+v, %v（RUST_REQ20 のはず）", name, l, err)
+		}
+	}
+	// 相手のプロジェクトに、基底が rust の単位がない
+	none := *app
+	none.Program.Projects = []ir.Project{{Dir: "../common", Namespaces: map[string][]ir.NamespaceConfig{}}}
+	if _, err := HomeOfDecl(&none, "common", money); !errors.Is(err, ErrNoHome) {
+		t.Errorf("単位のない相手: %v（ErrNoHome のはず）", err)
+	}
+}

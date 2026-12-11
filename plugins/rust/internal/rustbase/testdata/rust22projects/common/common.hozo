@@ -1,0 +1,6 @@
+// 入力 rust22projects/app が読む、相手のプロジェクトの仕様。
+
+namespace common {
+  export model Money { amount: int; currency: string; }
+  export model Rate { value: float; }
+}
