@@ -148,9 +148,13 @@ type Requirements interface {
 	// 次のどれかに当たる仕様は、断る。
 	//
 	// - 足す名前が、そのパッケージの、基底の公開の名前（`golang.PublicTestNames`）か、自分のほかの名前と当たる。
-	// - 一つの `<Op>FlowCase` のフィールドの名前どうしが当たる（引数どうし、引数と `Given`、`Then`）。
 	// - `Requirements` のメソッドの名前どうしが当たる。
 	// - フローの op の名前か、要求のケースの名前が `_` で始まる（Go の公開の名前にならず、口を、別のパッケージから満たせない）。
+	//
+	// 一つの `<Op>FlowCase` の、フィールドの名前どうしは、当たらない: `Given`、`Then` と同じになる引数のフィールドは、末尾に `_` を付け
+	// （`Requirement.GODESIGN_REQ3`（E2E テストの口））、フィールドの名前が同じになる二つの引数（`id` と `Id`、`given` と `given_`）を持つ
+	// 仕様は、ここに届く前に、言語の検査が断る（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と
+	// `_` だけが違う名前）。
 	// 指している設計: hozo.godesign.UnusableTestName
 	GODESIGN_REQ11(t *testing.T)
 	// GODESIGN_REQ12 は、要求 hozo.godesign.Requirement.GODESIGN_REQ12: テストのパッケージのディレクトリは、同じ単位が出力する、子の名前空間の出力先と、重ならない。
