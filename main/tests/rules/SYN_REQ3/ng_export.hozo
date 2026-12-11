@@ -3,6 +3,7 @@ namespace a {
   model M { id: string; }
   decorator plain(x: string) for model;
   state s: list<M>;
+  export state t: string;                           // ERROR: SYN_REQ3
   export read fn byId(id: string): M? reads s;      // ERROR: SYN_REQ3
   export effect fn add(m: M): effects s.post;       // ERROR: SYN_REQ3
   export ambient label: string;                     // ERROR: SYN_REQ3

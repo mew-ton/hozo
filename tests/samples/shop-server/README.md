@@ -453,7 +453,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 
 ### `export` を付けた op
 
-別の名前空間から呼べる op には `export` を付ける（P33）。書く位置は、説明のコメントとデコレータの後ろ、`op` のすぐ前（`server.hozo:43-45` の `@http.post("/login")`、`@rate.limited`、`export fn login(…)`）。付けていない op は内部で、別の名前空間から呼べばエラー。対象は op だけで、型、例外、分類、効果、デコレータは、今までどおりどこからでも参照できる（`server` は `store.Registration` や `type.Unauthorized` を、そのまま書く）。
+別の名前空間から呼べる op には `export` を付ける（P33）。書く位置は、説明のコメントとデコレータの後ろ、`fn` のすぐ前（`server.hozo:43-45` の `@http.post("/login")`、`@rate.limited`、`export fn login(…)`）。付けていない op は内部で、別の名前空間から呼べばエラー。この仕様で `export` を付けるのは op だけ（書ける宣言は `main/docs/grammar.md`「ファイルと宣言」、意味は `main/docs/check.md`「export」）。型、例外、分類、効果、デコレータは、`export` がなくても、どこからでも参照できる（`server` は `store.Registration` や `type.Unauthorized` を、そのまま書く）。
 
 この仕様の三十一の op のうち、`export` を付けたのは十九。付けたのは、**その名前空間の外に、呼ぶ者がいる op だけ**。
 

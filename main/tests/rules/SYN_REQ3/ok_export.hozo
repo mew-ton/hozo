@@ -1,5 +1,5 @@
 // SYN_REQ3（main/docs/grammar.md「ファイルと宣言」）: export は、op、型の宣言、decorator fn の前に書ける。
-// 説明のコメントとデコレータ（decorator fn なら、核の印）の後ろ、宣言の頭の語の直前
+// DocComment とデコレータ（decorator fn なら、核の印）の後ろ、宣言の頭の語の直前
 namespace a {
   @hint decorator tagged for model, scalar, union, exception, classify;
 
@@ -15,6 +15,5 @@ namespace a {
   /** 回数の制限 */
   export decorator fn limited(): throws Gone prevents effects;
 
-  model Hidden { id: string; }
   export fn find(id: string): User throws Gone;
 }

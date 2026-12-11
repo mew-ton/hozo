@@ -248,8 +248,7 @@ func (p *parser) parseDecls(until token.Kind) []ast.Decl {
 
 // parseExported は、export の付いた宣言を読む。tok は export。
 //
-// export を書けるのは、op（種類を書かない fn）、型の宣言（model、scalar、union、exception、classify）、decorator fn の前
-// （main/docs/grammar.md「ファイルと宣言」）。
+// export を書ける宣言と位置は、main/docs/grammar.md「ファイルと宣言」。それ以外は SYN_REQ3。
 func (p *parser) parseExported(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator, marks coreMarks) ast.Decl {
 	export := p.advance().Span
 	if p.at(token.Op) {
@@ -753,7 +752,7 @@ func (p *parser) failFieldDefault(name ast.Ident) {
 	p.fail(p.tok().Span, fmt.Sprintf("フィールド %s に既定値は書けない。値がないときに何を入れるかは、境界のデコレータで言う（@http.default(値)、@cli.default(値)。main/docs/grammar.md「model」）", name.Name))
 }
 
-// parseScalar は ScalarDecl = "scalar" Ident "extends" Type ";" を読む（main/docs/grammar.md「scalar」）。
+// parseScalar は ScalarDecl = [ "export" ] "scalar" Ident "extends" Type ";" を読む（main/docs/grammar.md「scalar」）。
 func (p *parser) parseScalar(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.ScalarDecl {
 	p.expect(token.Scalar)
 	s := &ast.ScalarDecl{Doc: doc, Decorators: decorators, Name: p.parseIdent()}
@@ -764,7 +763,7 @@ func (p *parser) parseScalar(start source.Offset, doc *ast.DocComment, decorator
 	return s
 }
 
-// parseUnion は UnionDecl = "union" Ident "{" { UnionMember } "}" を読む（main/docs/grammar.md「union」）。
+// parseUnion は UnionDecl = [ "export" ] "union" Ident "{" { UnionMember } "}" を読む（main/docs/grammar.md「union」）。
 func (p *parser) parseUnion(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.UnionDecl {
 	p.expect(token.Union)
 	u := &ast.UnionDecl{Doc: doc, Decorators: decorators, Name: p.parseIdent(), Members: []*ast.UnionMember{}}
@@ -828,7 +827,7 @@ func (p *parser) parseState(start source.Offset, doc *ast.DocComment, decorators
 	return s
 }
 
-// parseException は ExceptionDecl = "exception" Ident [ "(" OpParam { "," OpParam } ")" ] ( ";" | ":" Type Block ) を読む
+// parseException は ExceptionDecl = [ "export" ] "exception" Ident [ "(" OpParam { "," OpParam } ")" ] ( ";" | ":" Type Block ) を読む
 // （main/docs/grammar.md「exception / effect / read」）。引数は例外の作り方で、引数がなければ括弧を書かない（`exception X();` は誤り）。
 // 形（`: T`）と本体は、両方を書く。本体のない `exception X: T;` は、なくした書き方として、引数で書くか、本体を書くことを
 // メッセージで示して SYN_REQ3 にする。
@@ -1144,7 +1143,7 @@ func (p *parser) parseStateOpRef() ast.StateOpRef {
 	return ref
 }
 
-// parseClassify は ClassifyDecl = "classify" Ident "of" ClassifySubject "{" { ClassifyCase } "}" を読む（main/docs/grammar.md「classify」）。
+// parseClassify は ClassifyDecl = [ "export" ] "classify" Ident "of" ClassifySubject "{" { ClassifyCase } "}" を読む（main/docs/grammar.md「classify」）。
 func (p *parser) parseClassify(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.ClassifyDecl {
 	p.expect(token.Classify)
 	c := &ast.ClassifyDecl{Doc: doc, Decorators: decorators, Name: p.parseIdent(), Cases: []*ast.ClassifyCase{}}
