@@ -72,6 +72,20 @@ namespace hozo.ide {
   }
 }
 
+namespace hozo.ide.authoring.drafting {
+  /** 設計に足す案の一つ: 要求、決定、担い手、設計図のどれか */
+  model Proposal {}
+
+  /** 議事録やメモから、設計の案を起こす */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn draft(source: string): Proposal[];
+  /** 案を採り、設計に入れる */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn acceptProposal(proposal: Proposal);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn rejectProposal(proposal: Proposal);
+}
+
 namespace hozo.ide.authoring.requirements {
   model Requirement {}
   model RequirementList {}
@@ -100,10 +114,6 @@ namespace hozo.ide.authoring.requirements {
   export fn editCategoryDescription(category: Category, description: string): Category;
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn moveToCategory(requirement: Requirement, category: Category);
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn acceptDraftedRequirement(list: RequirementList, drafted: Requirement): Requirement;
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn rejectDraftedRequirement(drafted: Requirement);
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
   export fn searchRequirements(list: RequirementList, query: string): Requirement[];
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
@@ -116,9 +126,6 @@ namespace hozo.ide.authoring.requirements {
   /** 言葉が違っても、意味で探す */
   @prd.usecase.of(hozo.ide.Actor.Assistant)
   export fn askRequirements(list: RequirementList, question: string): Requirement[];
-  /** 議事録やメモから、要求の案を起こす */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  export fn draftRequirements(list: RequirementList, source: string): Requirement[];
   @prd.usecase.of(hozo.ide.Actor.Assistant)
   export fn findSimilar(requirement: Requirement): Requirement[];
   @prd.usecase.of(hozo.ide.Actor.Assistant)
@@ -201,9 +208,6 @@ namespace hozo.ide.authoring.decisions {
   /** 言葉が違っても、意味で探す */
   @prd.usecase.of(hozo.ide.Actor.Assistant)
   export fn askDecisions(list: DecisionList, question: string): Decision[];
-  /** 議事録やメモから、決定の案を起こす */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  export fn draftDecisions(list: DecisionList, source: string): Decision[];
   /** 経緯や当時の作業を知らない人が、それだけで読めるかを指摘する */
   @prd.usecase.of(hozo.ide.Actor.Assistant)
   export fn reviewDecisionText(decision: Decision): hozo.ide.review.Finding[];
@@ -253,9 +257,6 @@ namespace hozo.ide.authoring.actors {
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
   export fn toActors(diagram: hozo.ide.authoring.DesignDiagram): Actor[];
 
-  /** 議事録やメモから、担い手の案を起こす */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  export fn draftActors(list: ActorList, source: string): Actor[];
   @prd.usecase.of(hozo.ide.Actor.Assistant)
   export fn findSimilar(actor: Actor): Actor[];
   /** その担い手に、足りていなそうなユースケースの案 */
