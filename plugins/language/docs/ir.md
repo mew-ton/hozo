@@ -707,7 +707,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 | 版 | 変わったこと |
 |---|---|
-| 0.35 | `Model`、`Scalar`、`Union`、`Exception`、`Classify`、`Decorator` に `exported`（宣言の前の `export`。決定 LANG_ADR492）を足した。足すだけの変更（ほかの構造と、やり取りの形は、0.34 と同じ） |
+| 0.35 | `Model`、`Scalar`、`Union`、`Exception`、`Classify`、`Decorator` に `exported`（宣言の前の `export`。決定 LANG_ADR493）を足した。足すだけの変更（ほかの構造と、やり取りの形は、0.34 と同じ） |
 | 0.34 | `NamespaceConfig` に `languageOptions`（単位のトランスパイラの、マニフェストの `language_options`。決定 LANG_ADR164）を足した。マニフェストの `[[transpiler]]` に、表 `language_options` を足した（`plugins/language/docs/plugin-protocol.md`「マニフェスト」）。足すだけの変更（ほかの構造と、やり取りの形は、0.33 と同じ） |
 | 0.33 | `MatchArm.body` に、アームのブロック（`kind: "block"`）を足した（決定 LANG_ADR421、LANG_ADR112）。ブロックの文は、ほかのブロックと同じ `Statement[]` で、`disjoint` のアームの中に、`try` の文が現れうる。足すだけの変更（ほかの構造と、やり取りの形は、0.32 と同じ） |
 | 0.32 | 宣言に `Ambient`（`kind: "ambient"`）を足した。`Exception` に、省ける `shape` と `body` を足した。`Atom` に、`list`、`coalesce`、`ambient`、`caught` を足した。`MatchArm` に、省ける `arm` を足した（決定 LANG_ADR304、LANG_ADR413〜LANG_ADR418、LANG_ADR420）。列挙のアームの値は、`literal` で渡すので、形は増えない |

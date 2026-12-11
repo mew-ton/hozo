@@ -1,9 +1,9 @@
-// language（言語と、本体とプラグインの間の約束）の決定の記録（LANG_ADR400〜LANG_ADR492）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// language（言語と、本体とプラグインの間の約束）の決定の記録（LANG_ADR400〜LANG_ADR493）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** language（言語と、本体とプラグインの間の約束）の決定。LANG_ADR400〜LANG_ADR492 */
+  /** language（言語と、本体とプラグインの間の約束）の決定。LANG_ADR400〜LANG_ADR493 */
   classify Decision400 of never {
     /**
      * 決して値を返さない op を宣言できる（`op unauthorized(): never throws Unauthorized;`）。例外を一つ投げる葉で、どの型のアームにも、どの型の `return` にも書ける
@@ -3168,7 +3168,7 @@ namespace hozo.decisions {
      *   「デコレータの宣言（`decorator fn`）」は、デコレータの宣言の三つの形に広がり、LANG_ADR463 の、ほかの部分（型の `export`、
      *   `read fn`、`effect fn`、`ambient fn` に付けられないこと）は、変わらない。`export` の model に付いているデコレータを、宣言した
      *   プロジェクトが `export` すれば、読む側のプロジェクトが、自分の宣言にも付けられる。`export` の別名が、`export` のない
-     *   デコレータを指すと、エラー（NS_REQ6。決定 LANG_ADR491）。
+     *   デコレータを指すと、エラー（NS_REQ6。決定 LANG_ADR492）。
      * @adr.alternative `export` を付けられるのは、`decorator fn` だけにする: 付ける先を `for` で書くデコレータと、別名のデコレータを、
      *   別のプロジェクトに見せるには、語彙のプラグインにして配ることになり、プロジェクトの中で宣言したデコレータを、そのまま
      *   見せられない
@@ -3176,6 +3176,33 @@ namespace hozo.decisions {
     @adr.amends(Decision400.LANG_ADR463)
     @adr.proposed
     LANG_ADR490;
+
+    /**
+     * 言語に依らない約束（`language.contracts` と、語彙の `contracts`）が、決まった形式（JSON、正規表現など）の値の意味を決めるとき、
+     * 約束が決めない点（作れる大きさや深さの上限、形式に合わない入力の扱いなど、解釈する実装によって違う点）は、トランスパイラが
+     * 選んだ、解釈の実装に任せる。
+     *
+     * - 解釈の実装は、出力の言語の、標準のもの。言語標準になければ、事実上標準のもの。
+     * - トランスパイラは、形式ごとに、決定を一つ持つ: 「<形式> の解釈には、<実装> を用いる」（事実上標準の実装なら、そうする理由を
+     *   添える）。実装の上限や、細かい扱いを書くことは、求めない。
+     * - 実装が受け付けない値は、生成したコードを動かしたときの、その実装の誤りになる。トランスパイラは、値を実装に渡す前に、
+     *   任せた点を、自分で測って断る処理を、置かない。
+     *
+     * @adr.context JSON の読み方は、約束 `language.contracts.Base.JSON` が決めない点（字にならない並び、入れ子の深さの上限、同じ名前の
+     *   キーの重なり）を、基底が選んだ読み手に任せる、と決めていた（決定 LANG_ADR167）。同じことが、`@valid.pattern` の正規表現にも
+     *   起きた: 文法は、語彙 `valid` の約束が RE2 に決めているが、作れる正規表現の上限は、実装ごとに違う（決定 VALID_ADR10）。任せる点と、
+     *   トランスパイラが書くことを、形式ごとに、別々に決めていた。
+     * @adr.consequence 新しい形式を扱うトランスパイラは、「<形式> の解釈には、<実装> を用いる」の決定を、一つ足す。JSON については、
+     *   決定 LANG_ADR167 が、同じ任せ方を決めていて、そのうえに、何で読むかを、利用者が閲覧可能な媒体に明言することを求める。その
+     *   求めは、JSON に、そのまま効く。この決定は、ほかの形式に、媒体への明言を求めない。
+     * @adr.alternative 任せる点まで、約束が、一つに決める: トランスパイラごとに、標準の実装の前に、その点を見つける処理を作り、保守し
+     *   続けることになる
+     * @adr.alternative 形式ごとに、任せる点と、書くことを、別々の決定で決める: 形式が増えるたびに、同じ形の決定が増える
+     * @adr.alternative 実装の上限や、細かい扱いも、トランスパイラが書く、と求める: 上限は、実装の版で変わり、決定が、実装の文書の
+     *   写しを持つことになる
+     */
+    @adr.accepted
+    LANG_ADR491;
 
     /**
      * `export` の宣言が、別のプロジェクトに見せる宣言は、どれも、`export` を持つ。持たなければ、言語の検査が断る（`Rule.NS_REQ6`）。
@@ -3238,20 +3265,20 @@ namespace hozo.decisions {
      */
     @adr.amends(Decision400.LANG_ADR463)
     @adr.proposed
-    LANG_ADR491;
+    LANG_ADR492;
 
     /**
      * IR は、宣言の `export` を、宣言ごとの `exported`（真偽）で運ぶ。持つのは、`export` を付けられる宣言: `Op`、`Model`、`Scalar`、`Union`、
      * `Exception`、`Classify`、`Decorator`。`export` を付けられない宣言（`State`、`Effect`、`Read`、`Ambient`）は、持たない。IR の版は、0.35。
      *
      * @adr.context IR が `export` を運ぶのは、op だけだった（`Op.exported`）。型とデコレータの `export`（決定 LANG_ADR463、LANG_ADR490）は、
-     *   構文木にだけあり、IR を読む検査（`Rule.NS_REQ6`。決定 LANG_ADR491）と、プラグインからは、見えなかった。
+     *   構文木にだけあり、IR を読む検査（`Rule.NS_REQ6`。決定 LANG_ADR492）と、プラグインからは、見えなかった。
      * @adr.consequence IR を読む検査とプラグインは、どの宣言が、別のプロジェクトに見えるかを、`exported` で知る。IR の JSON の、`Op` のほかの
      *   六つ（`Model`、`Scalar`、`Union`、`Exception`、`Classify`、`Decorator`）に、鍵 `exported` が増える。
      * @adr.alternative `export` の宣言の名前の一覧を、`Program` に一つ持つ: 宣言を見ている所から、別の一覧を引くことになる。op の
      *   `Op.exported` と、形が二つになる
      */
     @adr.proposed
-    LANG_ADR492;
+    LANG_ADR493;
   }
 }

@@ -27,6 +27,8 @@ type Requirements interface {
 	//
 	// 解釈できない仕様は、断る: 値に当てる正規表現が、ない。正規表現の文法を RE2 に決めているのは、`plugins/valid/spec/valid.hozo` の
 	// `valid.contracts.Constraint.VALID_REQ1`（通す値と、違反の名前）。
+	//
+	// 未決: #601
 	// 指している設計: hozo.valid.UnparsablePattern
 	VALID_REQ5(t *testing.T)
 	// VALID_REQ6 は、要求 hozo.valid.Requirement.VALID_REQ6: `format` の `name` は、決まった四つの形式の名前のどれか。
