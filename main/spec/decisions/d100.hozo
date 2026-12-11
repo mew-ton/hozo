@@ -6,54 +6,66 @@ namespace hozo.decisions {
   /** 本体（言語と hozoc）の決定。MAIN_ADR100〜MAIN_ADR199 */
   classify Decision100 of never {
     /**
-     * 分類のケースの、二つの絞り方（MAIN_ADR99）は、分類の宣言の頭（`classify 名前 of 対象`）を、そのまま書いて、後ろに `case` を付けて、書き分ける。`classify case` は、どの分類でもよい、そのケース。`classify Actor case` は、分類 `Actor` の、ケース（名前で絞る）。`classify of never case` は、対象が `never` の分類の、ケース（対象で絞る）。`classify` だけなら、分類そのもの。付ける先は、`for` の後ろに（`for classify of never case`）、引数の種類は、`any` の後ろに（`any classify of never case`）、書く。`of` の後ろは、宣言でも、ここでも、いつも、対象。採らなかった案: 後ろに付ける語を変える（`classify case of Actor` と、`classify case for never`）
+     * 分類のケースの、二つの絞り方（LANG_ADR242）は、分類の宣言の頭（`classify 名前 of 対象`）を、そのまま書いて、後ろに `case` を付けて、書き分ける。`classify case` は、どの分類でもよい、そのケース。`classify Actor case` は、分類 `Actor` の、ケース（名前で絞る）。`classify of never case` は、対象が `never` の分類の、ケース（対象で絞る）。`classify` だけなら、分類そのもの。付ける先は、`for` の後ろに（`for classify of never case`）、引数の種類は、`any` の後ろに（`any classify of never case`）、書く。`of` の後ろは、宣言でも、ここでも、いつも、対象。採らなかった案: 後ろに付ける語を変える（`classify case of Actor` と、`classify case for never`）
      *
      * 持ち主: `docs/ide-chain.md`「ユースケース図」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR243
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR100;
 
     /**
-     * MAIN_ADR68 の、「どれかが例外を出せば、まとまりのすべてが、破棄される」を、言い直す。例外は、一般的な決まりのとおり: 投げられたら、処理を中断して、呼んだ側に、投げ返すだけ。`parallelizable` が、並列に動いているときは、一つのアームが例外になったら、ほかのアームの処理も、止める（止めないと、おかしくなる）。言語は、起きた効果を、取り消さない: 取り消すかは、`for`（MAIN_ADR93）と同じに、設計で決める。採らなかった案: 起きた効果も、言語が、破棄する
+     * LANG_ADR211 の、「どれかが例外を出せば、まとまりのすべてが、破棄される」を、言い直す。例外は、一般的な決まりのとおり: 投げられたら、処理を中断して、呼んだ側に、投げ返すだけ。`parallelizable` が、並列に動いているときは、一つのアームが例外になったら、ほかのアームの処理も、止める（止めないと、おかしくなる）。言語は、起きた効果を、取り消さない: 取り消すかは、`for`（LANG_ADR236）と同じに、設計で決める。採らなかった案: 起きた効果も、言語が、破棄する
      *
      * 持ち主: `docs/ide-chain.md`「アクティビティ図」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR244
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision000.MAIN_ADR68)
     MAIN_ADR101;
 
     /**
-     * 検査の計算（`docs/check.md`「Sig(O, v)」）は、`parallelizable` も、`for` も、直列に動いたとして行う。Hozo が言うのは、「並列にできる」と、「並びの一つずつ」だけなので、その流れが、仮に、直列だったときを、基準にする。`parallelizable` は、アームを、書いた順に。`for`（`parallelizable for` も）は、並びの順に、一回ずつ: 本体は、0 回以上、動き、前の回の効果は、起きている。MAIN_ADR68 と MAIN_ADR90 の検査は、残す: 検査を通ったものは、実際に並列に動いても、計算の答えが、変わらない。`parallelizable` に、例外のときの扱いを明示する書き方は、足さない: 一方だけが成功してはならない組は、並列にしない方がよい組で、MAIN_ADR68 が弾く。読みをいくつか集める形（サンプル `order-app` の `shopApi.statusOf`）では、例外と効果の組が、ない。採らなかった案: 繰り返しの本体を、一回だけ動く、文の並びとして計算する。MAIN_ADR68 と MAIN_ADR90 の検査をなくし、明示する書き方を足す。検査を残して、明示する書き方も足す
+     * 検査の計算（`docs/check.md`「Sig(O, v)」）は、`parallelizable` も、`for` も、直列に動いたとして行う。Hozo が言うのは、「並列にできる」と、「並びの一つずつ」だけなので、その流れが、仮に、直列だったときを、基準にする。`parallelizable` は、アームを、書いた順に。`for`（`parallelizable for` も）は、並びの順に、一回ずつ: 本体は、0 回以上、動き、前の回の効果は、起きている。LANG_ADR211 と LANG_ADR233 の検査は、残す: 検査を通ったものは、実際に並列に動いても、計算の答えが、変わらない。`parallelizable` に、例外のときの扱いを明示する書き方は、足さない: 一方だけが成功してはならない組は、並列にしない方がよい組で、LANG_ADR211 が弾く。読みをいくつか集める形（サンプル `order-app` の `shopApi.statusOf`）では、例外と効果の組が、ない。採らなかった案: 繰り返しの本体を、一回だけ動く、文の並びとして計算する。LANG_ADR211 と LANG_ADR233 の検査をなくし、明示する書き方を足す。検査を残して、明示する書き方も足す
      *
      * 持ち主: `docs/ide-chain.md`「アクティビティ図」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR245
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision000.MAIN_ADR68, Decision000.MAIN_ADR90)
     MAIN_ADR102;
 
     /**
-     * 空の `val`（MAIN_ADR80、MAIN_ADR81）は、名前を `,` で並べて、一つの文で、宣言できる（`val charge, progress, jobs, grants;`）。`parallelizable` の前に、アームの数だけ、宣言の行が並ぶことを、避ける
+     * 空の `val`（LANG_ADR223、LANG_ADR224）は、名前を `,` で並べて、一つの文で、宣言できる（`val charge, progress, jobs, grants;`）。`parallelizable` の前に、アームの数だけ、宣言の行が並ぶことを、避ける
      *
      * 持ち主: `docs/ide-chain.md`「アクティビティ図」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR246
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR103;
 
     /**
-     * 「並列にできる」（MAIN_ADR68、MAIN_ADR102）を守る検査に、状態の重なりを、足す。同じ `parallelizable` の、別々のアーム（`parallelizable for` では、別々の回）が、同じ状態に触れるとき: 読みと読みは、エラーにしない。効果と読みは、どんな場合も、エラー（直列に書く）。効果と効果は、エラーにしたい場合と、そうでない場合があるので、効果の側で、明示する。明示の書き方は、まだ、決めていない。見るのは、状態の単位。採らなかった案: 効果と効果を、いつも、エラーにする。効果と効果を、見ない。状態の重なりを、検査が、見ない
+     * 「並列にできる」（LANG_ADR211、LANG_ADR245）を守る検査に、状態の重なりを、足す。同じ `parallelizable` の、別々のアーム（`parallelizable for` では、別々の回）が、同じ状態に触れるとき: 読みと読みは、エラーにしない。効果と読みは、どんな場合も、エラー（直列に書く）。効果と効果は、エラーにしたい場合と、そうでない場合があるので、効果の側で、明示する。明示の書き方は、まだ、決めていない。見るのは、状態の単位。採らなかった案: 効果と効果を、いつも、エラーにする。効果と効果を、見ない。状態の重なりを、検査が、見ない
      *
      * 持ち主: `docs/ide-chain.md`「アクティビティ図」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR247
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR102)
     MAIN_ADR104;
 
     /**
-     * MAIN_ADR104 の、「効果と効果は、効果の側で、明示する」を、置き換える。同じ状態に、別々のアーム（回）が、効果を持つときは、行で見る。どちらの呼び出しも、その状態の行を、引数で受け取っていて、渡した値が、同じなら、エラー。違えば、通る。行を受け取らない呼び出しが、混じれば、エラー（比べる値がなく、ぶつかるかどうかが、分からないので、直列に書く）。`parallelizable for` では、回の変数は、回ごとに、違う値で、外の値は、どの回も、同じ値。違う名前の値が、同じ行のことは、ありうる（同じ鍵で、二度引いた値。並びに、同じものが、二つ）: 検査は、値の中身を追わないので、そこは、書いた人の主張として、通す。効果の側で明示する書き方は、足さない。採らなかった案: 効果と効果を、いつも、エラーにする。行を受け取らない呼び出しを、通す
+     * LANG_ADR247 の、「効果と効果は、効果の側で、明示する」を、置き換える。同じ状態に、別々のアーム（回）が、効果を持つときは、行で見る。どちらの呼び出しも、その状態の行を、引数で受け取っていて、渡した値が、同じなら、エラー。違えば、通る。行を受け取らない呼び出しが、混じれば、エラー（比べる値がなく、ぶつかるかどうかが、分からないので、直列に書く）。`parallelizable for` では、回の変数は、回ごとに、違う値で、外の値は、どの回も、同じ値。違う名前の値が、同じ行のことは、ありうる（同じ鍵で、二度引いた値。並びに、同じものが、二つ）: 検査は、値の中身を追わないので、そこは、書いた人の主張として、通す。効果の側で明示する書き方は、足さない。採らなかった案: 効果と効果を、いつも、エラーにする。行を受け取らない呼び出しを、通す
      *
      * 持ち主: `docs/ide-chain.md`「アクティビティ図」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR248
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR104)
     MAIN_ADR105;
 
@@ -61,146 +73,180 @@ namespace hozo.decisions {
      * R6 の、言語の部分で、決定が言っていなかった、細かい点を、案のとおりに、決める: `docs/requirements.md`「R6 の、言語の部分」の「案で埋めた所」の表の、すべての行と、`docs/wiring-trial.md`「案で埋めた所」の四つ（`for` の頭の並びは、値だけ。文の一つのアームに書ける文。`collect` の右は、式。`return` は、検査で弾く）。この案で、言語の文書と、サンプルに進む
      *
      * 持ち主: `docs/requirements.md`「R6 の、言語の部分」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR249
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR106;
 
     /**
-     * 「並列にできる」アームと、繰り返しの、キーワードを、`disjoint` に、替える。MAIN_ADR71 の、`parallelizable` を、置き換える。MAIN_ADR69 の、「キーワードは、『並列にできる』ことを言う綴りにする」も、置き換える: 実行の手段（並列）ではなく、コードの性質（アームどうし、回どうしが、互いに触れない）を言う語にする。検査の計算は、直列が基準で（MAIN_ADR102）、基底は、直列に出してもよく（LANG_ADR37）、検査が確かめるのは、互いに触れないこと（MAIN_ADR68、MAIN_ADR104、MAIN_ADR105）なので、語と、中身が、合う。直列に出しても、語と食い違わない。同じ状態を、読むだけなら、重なってよい（MAIN_ADR104）。`parallelizable` は、長い。これより前の行の `parallelizable` は、`disjoint` と読む。図の側の言い方（並行、並列にできる）は、変えない。採らなかった案: `par`（手段の側の語）、`independent`（長い）、`indep`（略語）、`unordered`（`collect` で集めた並びは、もとの順に揃うので、食い違って見える）、`together`、`fork`、`parallelizable` のまま
+     * 「並列にできる」アームと、繰り返しの、キーワードを、`disjoint` に、替える。LANG_ADR214 の、`parallelizable` を、置き換える。LANG_ADR212 の、「キーワードは、『並列にできる』ことを言う綴りにする」も、置き換える: 実行の手段（並列）ではなく、コードの性質（アームどうし、回どうしが、互いに触れない）を言う語にする。検査の計算は、直列が基準で（LANG_ADR245）、基底は、直列に出してもよく（LANG_ADR37）、検査が確かめるのは、互いに触れないこと（LANG_ADR211、LANG_ADR247、LANG_ADR248）なので、語と、中身が、合う。直列に出しても、語と食い違わない。同じ状態を、読むだけなら、重なってよい（LANG_ADR247）。`parallelizable` は、長い。これより前の行の `parallelizable` は、`disjoint` と読む。図の側の言い方（並行、並列にできる）は、変えない。採らなかった案: `par`（手段の側の語）、`independent`（長い）、`indep`（略語）、`unordered`（`collect` で集めた並びは、もとの順に揃うので、食い違って見える）、`together`、`fork`、`parallelizable` のまま
      *
      * 持ち主: `docs/ide-chain.md`「アクティビティ図」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR250
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision000.MAIN_ADR71, Decision000.MAIN_ADR69)
     MAIN_ADR107;
 
     /**
-     * デコレータの宣言で、分類のケースを言う綴りを、短くする。`case` は、どの分類でもよい、そのケース。`case of never` は、対象が `never` の分類の、ケース（対象で絞る）。`Actor case` は、分類 `Actor` の、ケース（名前で絞る）。付ける先は、`for` の後ろに（`for case of never`）、引数の種類は、`any` の後ろに（`any case of never`）、書く。MAIN_ADR100 の綴り（`classify case`、`classify of never case`、`classify Actor case`）を、置き換える。MAIN_ADR100 の、「`of` の後ろは、いつも、対象」は、そのまま。MAIN_ADR99 のうち、「`classify` を付けて書く」も、置き換える: `for model` と `for field`、`any variant` と、同じ並びなので、後で、分類そのもの（`for classify`）を足しても、綴りは、ぶつからない。名前と対象の両方を書く形（`classify Actor of never case`）は、なくす: 名前が決まれば、対象も決まる。その検査の DEC-18 は、欠番にする。前の綴りは、新しい綴りをメッセージで示す、構文エラー。IR の形（`CaseKind`）と版は、変えない。理由: よく書く形（対象で絞る）が、短くなり、`classify` と `case` に挟まれた読みにくさが、消える（利用者の所感: 「`public static final Foo` を書いているような」）。採らなかった案: 名前で絞る形を、`case by Actor` にする。対象で絞る形を、`never case` にする（`of` がなくなり、後で、ほかの対象で絞る形を足すと、名前で絞る形と、ぶつかる）。MAIN_ADR100 のまま
+     * デコレータの宣言で、分類のケースを言う綴りを、短くする。`case` は、どの分類でもよい、そのケース。`case of never` は、対象が `never` の分類の、ケース（対象で絞る）。`Actor case` は、分類 `Actor` の、ケース（名前で絞る）。付ける先は、`for` の後ろに（`for case of never`）、引数の種類は、`any` の後ろに（`any case of never`）、書く。LANG_ADR243 の綴り（`classify case`、`classify of never case`、`classify Actor case`）を、置き換える。LANG_ADR243 の、「`of` の後ろは、いつも、対象」は、そのまま。LANG_ADR242 のうち、「`classify` を付けて書く」も、置き換える: `for model` と `for field`、`any variant` と、同じ並びなので、後で、分類そのもの（`for classify`）を足しても、綴りは、ぶつからない。名前と対象の両方を書く形（`classify Actor of never case`）は、なくす: 名前が決まれば、対象も決まる。その検査の DEC-18 は、欠番にする。前の綴りは、新しい綴りをメッセージで示す、構文エラー。IR の形（`CaseKind`）と版は、変えない。理由: よく書く形（対象で絞る）が、短くなり、`classify` と `case` に挟まれた読みにくさが、消える（利用者の所感: 「`public static final Foo` を書いているような」）。採らなかった案: 名前で絞る形を、`case by Actor` にする。対象で絞る形を、`never case` にする（`of` がなくなり、後で、ほかの対象で絞る形を足すと、名前で絞る形と、ぶつかる）。LANG_ADR243 のまま
      *
      * 持ち主: `docs/grammar.md`「decorator の宣言」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR251
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR100, Decision000.MAIN_ADR99)
     MAIN_ADR108;
 
     /**
-     * 関数の宣言の頭を、`fn` にそろえる。op、`read`、効果は、どれも、基底は関数で、同じ形で宣言する: 種類、`fn`、名前、引数、戻り値、種類ごとの節。種類は、今と同じ三つで、名前も変えない。種類は、`fn` の前に書く（`read fn userByEmail(email: Email): User? on users;`、`effect fn createUser(user: User) on users.post;`）。種類を書かない `fn` は、op（`fn findUser(email: Email): User?;`、`export fn login(…)`）。`export` は、種類を書かない `fn` にだけ付く。後ろの節は、変えない（op は `throws` / `reads` / `effects` と本体。`read` は `on 状態`。効果は `on 状態.操作` と `as`、`on 分類: 前 -> 後`）。種類ごとに書ける節は、文法で閉じたまま。MAIN_ADR44 の、宣言の綴り（`op f()`、`read r()`、`effect e()`）を、置き換える。古い綴りと、`op fn f()` は、新しい綴りを示す構文エラー。理由: 共通の形があれば、新しい種類が生まれたときに、予約語を増やさず（種類の語を、`fn` の前の文脈キーワードにできる）、文法の規則も、一つで済む。状態に触れる末端だけに、印が付く（REPO_ADR35）。IR の形、版、Go の出力、プラグインは、変えない。採らなかった案: 節だけで言う（`op … reads users`、`op … effects users.post`: 葉の節が定義、配線の節が参照になり、`throws` と同じにならない。LANG_ADR24 の境目が、見えなくなる）。`read op` / `effect op`（`op` という語が、二つの意味を持つ）。語は今のままで、文法と文書だけでまとめる（新しい種類のたびに、予約語が増える）。種類を、いつも書く（`op fn`）
+     * 関数の宣言の頭を、`fn` にそろえる。op、`read`、効果は、どれも、基底は関数で、同じ形で宣言する: 種類、`fn`、名前、引数、戻り値、種類ごとの節。種類は、今と同じ三つで、名前も変えない。種類は、`fn` の前に書く（`read fn userByEmail(email: Email): User? on users;`、`effect fn createUser(user: User) on users.post;`）。種類を書かない `fn` は、op（`fn findUser(email: Email): User?;`、`export fn login(…)`）。`export` は、種類を書かない `fn` にだけ付く。後ろの節は、変えない（op は `throws` / `reads` / `effects` と本体。`read` は `on 状態`。効果は `on 状態.操作` と `as`、`on 分類: 前 -> 後`）。種類ごとに書ける節は、文法で閉じたまま。LANG_ADR187 の、宣言の綴り（`op f()`、`read r()`、`effect e()`）を、置き換える。古い綴りと、`op fn f()` は、新しい綴りを示す構文エラー。理由: 共通の形があれば、新しい種類が生まれたときに、予約語を増やさず（種類の語を、`fn` の前の文脈キーワードにできる）、文法の規則も、一つで済む。状態に触れる末端だけに、印が付く（REPO_ADR35）。IR の形、版、Go の出力、プラグインは、変えない。採らなかった案: 節だけで言う（`op … reads users`、`op … effects users.post`: 葉の節が定義、配線の節が参照になり、`throws` と同じにならない。LANG_ADR24 の境目が、見えなくなる）。`read op` / `effect op`（`op` という語が、二つの意味を持つ）。語は今のままで、文法と文書だけでまとめる（新しい種類のたびに、予約語が増える）。種類を、いつも書く（`op fn`）
      *
      * 持ち主: `docs/grammar.md`「関数の宣言」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR252
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision000.MAIN_ADR44)
     MAIN_ADR109;
 
     /**
-     * 関数の戻り値の書き方を、そろえる。どの種類も、戻り値は、名前と引数の後ろの `: 型` で、省けば、`void` と同じ。効果は、`void` のほかを返せない: 省いた形が、ふつうで、`: void` と書いてもよく、ほかの型は、エラー。`read` は、値を返す: 省く、`void`、`never` は、エラー。MAIN_ADR109 の「共通の形」の、戻り値の部分。「`read` の結果の型に、`void` と `never` は書けない」という、文法の決まりを、検査の規則（TYPE-18）に、移す
+     * 関数の戻り値の書き方を、そろえる。どの種類も、戻り値は、名前と引数の後ろの `: 型` で、省けば、`void` と同じ。効果は、`void` のほかを返せない: 省いた形が、ふつうで、`: void` と書いてもよく、ほかの型は、エラー。`read` は、値を返す: 省く、`void`、`never` は、エラー。LANG_ADR252 の「共通の形」の、戻り値の部分。「`read` の結果の型に、`void` と `never` は書けない」という、文法の決まりを、検査の規則（TYPE-18）に、移す
      *
      * 持ち主: `docs/grammar.md`「関数の宣言」、`docs/types.md`「診断」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR253
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR110;
 
     /**
-     * デコレータの宣言の、分類のケースの、もとの形は、`case of <型>`。`of` の後ろには、`any`、型（`never` を含む、どの型でも）、分類の名前を、書ける。`case of any` は、どの分類でもよい、そのケース（対象が、op や状態の分類も含む）。`case` は、`case of any` の省略で、同じ意味。`case of <型>` は、対象が、その型の分類の、ケース: 当たるのは、値の分類で、対象の型が、その型と等しいもの。`case of <分類の名前>` は、その分類の、ケース。`of` の後ろが、型か、分類の名前かは、名前の解決で決める。`any` は、型そのものではなく、「どの型でも」を言う語: `as any`、`-> any`（どのケースでも）と、同じ役。model のフィールドなど、ほかの型の位置に、`any` は書けない（仕様に、型のない値を、持ち込まない）。MAIN_ADR108 の、名前で絞る形（`Actor case`）と、MAIN_ADR108 が「そのまま」とした、MAIN_ADR100 の「`of` の後ろは、いつも、対象」を、置き換える。MAIN_ADR108 の、`classify` を書かないことと、DEC-18 の欠番は、そのまま。利用者の言葉: 「case of <型> の書き方をすべて許容し、case は case of any と同じ、と捉えるほうがよい」。採らなかった案: MAIN_ADR108 のまま（`Actor case`）。`any` を、すべての型を受ける型にする（`never` が、どの型にも渡せるので、`case of Order` が、対象のない分類にも、当たってしまう）
+     * デコレータの宣言の、分類のケースの、もとの形は、`case of <型>`。`of` の後ろには、`any`、型（`never` を含む、どの型でも）、分類の名前を、書ける。`case of any` は、どの分類でもよい、そのケース（対象が、op や状態の分類も含む）。`case` は、`case of any` の省略で、同じ意味。`case of <型>` は、対象が、その型の分類の、ケース: 当たるのは、値の分類で、対象の型が、その型と等しいもの。`case of <分類の名前>` は、その分類の、ケース。`of` の後ろが、型か、分類の名前かは、名前の解決で決める。`any` は、型そのものではなく、「どの型でも」を言う語: `as any`、`-> any`（どのケースでも）と、同じ役。model のフィールドなど、ほかの型の位置に、`any` は書けない（仕様に、型のない値を、持ち込まない）。LANG_ADR251 の、名前で絞る形（`Actor case`）と、LANG_ADR251 が「そのまま」とした、LANG_ADR243 の「`of` の後ろは、いつも、対象」を、置き換える。LANG_ADR251 の、`classify` を書かないことと、DEC-18 の欠番は、そのまま。利用者の言葉: 「case of <型> の書き方をすべて許容し、case は case of any と同じ、と捉えるほうがよい」。採らなかった案: LANG_ADR251 のまま（`Actor case`）。`any` を、すべての型を受ける型にする（`never` が、どの型にも渡せるので、`case of Order` が、対象のない分類にも、当たってしまう）
      *
      * 持ち主: `docs/grammar.md`「decorator の宣言」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR254
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR108, Decision100.MAIN_ADR100)
     MAIN_ADR111;
 
     /**
-     * 関数の末尾の語を、そろえる。状態との関係は、どの種類の関数も、`reads` と `effects` で言う。`read fn` は、`reads <状態>` を、ちょうど一つ（`read fn userByEmail(email: Email): User? reads users;`）。`effect fn` は、`effects <宛先>` を、ちょうど一つで、要れば、`as` の遷移（`effect fn createUser(user: User): effects users.post;`、`effect fn accept(order: Order): effects orders.put as Stage.Draft -> Stage.Accepted;`）。種類ごとの形は、文法で閉じたまま。`on` は、関数の宣言から、なくす（デコレータの引数の絞り `any effect on users.post` には、残る）。状態の遷移の `:` は、`as` に替える（`effect fn emptyCart(): effects cart as HasItems -> Empty;`）: `as` の後ろは、いつも、ケースの遷移で、宛先が `状態.操作` なら行の遷移、状態（か、状態の分類）なら状態の遷移。`:` は、「〜の型は」だけを言う記号になる。MAIN_ADR44 と MAIN_ADR109 の、宣言の綴りのうち、末尾（`on …`）を、置き換える。MAIN_ADR52〜MAIN_ADR56 の、行の遷移の中身は、変えない。本体のない `fn`（人が中身を書く葉）は、`reads` と `effects` を書けないまま（STATE-5）: 状態に直に触れるのは、`read fn` と `effect fn` だけ。`read fn … reads users` の、語の重なりは、「修飾子は目印、節は中身」として、受け入れる。`read fn` と `effect fn` に、`throws` は、書けないまま。理由: 同じ関係（この関数は、状態を読む、変える）を、同じ語で言う（利用者の言葉: 「reads, effects を throws とおなじ描き心地にしないか」）。採らなかった案: `on` のまま。語は `on` のままで、`:` だけ替える。本体のない `fn` にも、`reads` と `effects` を書けるようにする
+     * 関数の末尾の語を、そろえる。状態との関係は、どの種類の関数も、`reads` と `effects` で言う。`read fn` は、`reads <状態>` を、ちょうど一つ（`read fn userByEmail(email: Email): User? reads users;`）。`effect fn` は、`effects <宛先>` を、ちょうど一つで、要れば、`as` の遷移（`effect fn createUser(user: User): effects users.post;`、`effect fn accept(order: Order): effects orders.put as Stage.Draft -> Stage.Accepted;`）。種類ごとの形は、文法で閉じたまま。`on` は、関数の宣言から、なくす（デコレータの引数の絞り `any effect on users.post` には、残る）。状態の遷移の `:` は、`as` に替える（`effect fn emptyCart(): effects cart as HasItems -> Empty;`）: `as` の後ろは、いつも、ケースの遷移で、宛先が `状態.操作` なら行の遷移、状態（か、状態の分類）なら状態の遷移。`:` は、「〜の型は」だけを言う記号になる。LANG_ADR187 と LANG_ADR252 の、宣言の綴りのうち、末尾（`on …`）を、置き換える。LANG_ADR195〜LANG_ADR199 の、行の遷移の中身は、変えない。本体のない `fn`（人が中身を書く葉）は、`reads` と `effects` を書けないまま（STATE-5）: 状態に直に触れるのは、`read fn` と `effect fn` だけ。`read fn … reads users` の、語の重なりは、「修飾子は目印、節は中身」として、受け入れる。`read fn` と `effect fn` に、`throws` は、書けないまま。理由: 同じ関係（この関数は、状態を読む、変える）を、同じ語で言う（利用者の言葉: 「reads, effects を throws とおなじ描き心地にしないか」）。採らなかった案: `on` のまま。語は `on` のままで、`:` だけ替える。本体のない `fn` にも、`reads` と `effects` を書けるようにする
      *
      * 持ち主: `docs/grammar.md`「関数の宣言」「exception / effect / read」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR255
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision000.MAIN_ADR44, Decision100.MAIN_ADR109)
     MAIN_ADR112;
 
     /**
-     * 関数の `)` の後ろは、`:` で始める、関数の型。`)` の後ろに、戻り値か節を書くなら、`:` で始め、その後ろに、戻り値、節の順に書く（`fn register(in: Input): User throws Taken reads users effects createUser { … }`）。戻り値は、省けて、省けば `void`（MAIN_ADR110 のまま）: `fn save(item: Item): throws Broken { … }`、`effect fn createUser(user: User): effects users.post;`。`: void throws Broken` と書いてもよい。何も書かなければ、`:` も書かない（`fn ping();`、`fn clearAll() { … }`）。MAIN_ADR110 の、「どこでも省ける」（節の前に `:` を書かない形 `fn f() throws E`）を、置き換える。効果は `void` だけ、`read` は値を返す（TYPE-18）は、そのまま。理由: `(引数): 戻り値` は TypeScript、後ろに並ぶ `throws` は Java の形で、継ぎ目があった（利用者の言葉: 「java と TypeScript のキメラになってる」）。`:` の後ろが、関数の型（戻り値と、投げるもの、読むもの、変えるもの）と捉えれば、継ぎ目がなくなり、`:` の意味も、「〜の型は」のまま。種類による例外も、ない（効果だけ `: void` を省く、という別扱いが、要らない）。採らなかった案: 戻り値の `:` を書かない（`fn f(a: A) User throws E`。引数の `:` は残るので、戻り値だけが、`:` のない型になる。`User throws E` と、続けて読める）。省けるのは、直後が `{` のときだけにして、ほかは `: void` を書く。直後が `{` のときと、`effect fn` だけ、省く
+     * 関数の `)` の後ろは、`:` で始める、関数の型。`)` の後ろに、戻り値か節を書くなら、`:` で始め、その後ろに、戻り値、節の順に書く（`fn register(in: Input): User throws Taken reads users effects createUser { … }`）。戻り値は、省けて、省けば `void`（LANG_ADR253 のまま）: `fn save(item: Item): throws Broken { … }`、`effect fn createUser(user: User): effects users.post;`。`: void throws Broken` と書いてもよい。何も書かなければ、`:` も書かない（`fn ping();`、`fn clearAll() { … }`）。LANG_ADR253 の、「どこでも省ける」（節の前に `:` を書かない形 `fn f() throws E`）を、置き換える。効果は `void` だけ、`read` は値を返す（TYPE-18）は、そのまま。理由: `(引数): 戻り値` は TypeScript、後ろに並ぶ `throws` は Java の形で、継ぎ目があった（利用者の言葉: 「java と TypeScript のキメラになってる」）。`:` の後ろが、関数の型（戻り値と、投げるもの、読むもの、変えるもの）と捉えれば、継ぎ目がなくなり、`:` の意味も、「〜の型は」のまま。種類による例外も、ない（効果だけ `: void` を省く、という別扱いが、要らない）。採らなかった案: 戻り値の `:` を書かない（`fn f(a: A) User throws E`。引数の `:` は残るので、戻り値だけが、`:` のない型になる。`User throws E` と、続けて読める）。省けるのは、直後が `{` のときだけにして、ほかは `: void` を書く。直後が `{` のときと、`effect fn` だけ、省く
      *
      * 持ち主: `docs/grammar.md`「関数の宣言」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR256
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR110)
     MAIN_ADR113;
 
     /**
-     * `effect fn` は、仕様の例外を、投げられる。関数の型に、`throws` の節を書く（`effect fn createUser(user: User): throws EmailTaken effects users.post;`）。節の順は、`fn` と同じ（戻り値、`throws`、`effects`）。投げたとき、その効果は、起きていない（その例外と、その効果の組は、いつも「起きていない」）。効果の呼び出しは、呼ぶ配線の例外を、増やす: 今ある検査（例外の漏れ THROWS-1、`disjoint`、`for`、例外と効果の組の計算）が、そのまま、数える。デコレータが運ぶ効果（`effects` の節を持つデコレータ）が投げる例外も、付いた op の例外に、加わる。`read fn` は、投げないまま（`throws` は、構文エラーのまま）。MAIN_ADR112 と、`docs/check.md`「状態に触れるもの」の、「`read` と効果は例外を持たない」のうち、効果の分を、置き換える。理由: 同じ鍵で、二つめを足そうとしたとき、先に読んで確かめる配線では、同時に来たときに、防げない。確実に防げるのは、置き場の制約だけで、その結果を、仕様の例外として言えないのは、穴。`docs/plugin-go-sqlite.md` は、人が書く効果が「一意の違反を見分けて、仕様の例外に写す」と言っていて、言語（例外を持たない）と、食い違っていた。採らなかった案: できないままにして、プラグインの文書の「仕様の例外に写す」を、消す。想定していない遷移のエラー（効果の validator: MAIN_ADR58、MAIN_ADR65）は、ここでは決めない（R6 の、プラグインの部分）
+     * `effect fn` は、仕様の例外を、投げられる。関数の型に、`throws` の節を書く（`effect fn createUser(user: User): throws EmailTaken effects users.post;`）。節の順は、`fn` と同じ（戻り値、`throws`、`effects`）。投げたとき、その効果は、起きていない（その例外と、その効果の組は、いつも「起きていない」）。効果の呼び出しは、呼ぶ配線の例外を、増やす: 今ある検査（例外の漏れ THROWS-1、`disjoint`、`for`、例外と効果の組の計算）が、そのまま、数える。デコレータが運ぶ効果（`effects` の節を持つデコレータ）が投げる例外も、付いた op の例外に、加わる。`read fn` は、投げないまま（`throws` は、構文エラーのまま）。LANG_ADR255 と、`docs/check.md`「状態に触れるもの」の、「`read` と効果は例外を持たない」のうち、効果の分を、置き換える。理由: 同じ鍵で、二つめを足そうとしたとき、先に読んで確かめる配線では、同時に来たときに、防げない。確実に防げるのは、置き場の制約だけで、その結果を、仕様の例外として言えないのは、穴。`docs/plugin-go-sqlite.md` は、人が書く効果が「一意の違反を見分けて、仕様の例外に写す」と言っていて、言語（例外を持たない）と、食い違っていた。採らなかった案: できないままにして、プラグインの文書の「仕様の例外に写す」を、消す。想定していない遷移のエラー（効果の validator: LANG_ADR201、LANG_ADR208）は、ここでは決めない（R6 の、プラグインの部分）
      *
      * 持ち主: `docs/check.md`「状態に触れるもの」、`docs/grammar.md`「関数の宣言」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR257
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR112)
     MAIN_ADR114;
 
     /**
-     * デコレータの引数の種類 `any case of <型>?` の、いちばん後ろの `?` は、引数を省ける印（`ParamType` の `?`）として読む。対象の型の一部としては、読まない: `who: any case of Order?` は、「対象が `Order` の分類のケースで、省ける引数」。捉え方: `?` は、「か、値がない」の省略形（利用者の言葉: 「`| null` の省略形」）で、引数の型の、いちばん外に掛かる（MAIN_ADR116 の言い方では、引数の型の全体を、`nullable` で包んだ形）。型で絞る形（`case of <型>`）の対象には、省略可能な型（いちばん外が `?` か、`nullable<…>` の型）を、書けない。省略可能な型を対象にする分類（`classify Known of User?`）のケースは、名前で絞る（`case of Known`）。`for case of Order?` は、名前で絞る形を示すエラー（付ける先には、省ける印がないので）。内側の `?`（`case of Order?[]`）は、今までどおり、型の一部。MAIN_ADR111 の細部（「`any case of Order?` の `?` は、対象の型の一部として読む」）を、置き換える。採らなかった案: 今は決めずに、未決の点に置く
+     * デコレータの引数の種類 `any case of <型>?` の、いちばん後ろの `?` は、引数を省ける印（`ParamType` の `?`）として読む。対象の型の一部としては、読まない: `who: any case of Order?` は、「対象が `Order` の分類のケースで、省ける引数」。捉え方: `?` は、「か、値がない」の省略形（利用者の言葉: 「`| null` の省略形」）で、引数の型の、いちばん外に掛かる（LANG_ADR259 の言い方では、引数の型の全体を、`nullable` で包んだ形）。型で絞る形（`case of <型>`）の対象には、省略可能な型（いちばん外が `?` か、`nullable<…>` の型）を、書けない。省略可能な型を対象にする分類（`classify Known of User?`）のケースは、名前で絞る（`case of Known`）。`for case of Order?` は、名前で絞る形を示すエラー（付ける先には、省ける印がないので）。内側の `?`（`case of Order?[]`）は、今までどおり、型の一部。LANG_ADR254 の細部（「`any case of Order?` の `?` は、対象の型の一部として読む」）を、置き換える。採らなかった案: 今は決めずに、未決の点に置く
      *
      * 持ち主: `docs/grammar.md`「decorator の宣言」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR258
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR111)
     MAIN_ADR115;
 
     /**
-     * 型の、もとの形と、省略形。もとの形は、`nullable<T>` と `list<T>`。`T?` と `T[]` は、その省略形。`single<T>` は、`T` と同じ（今のまま）。語は、変えない（`list`、`nullable`、`single`）。型を書けるどの位置にも、どちらでも書け、IR では同じ型、という今の決まりも、変えない。変えるのは、言い方だけ: 前は、「形の語は、型の別の書き方」と言い、どちらがもとの形かを、決めていなかった。その場で書く union（`T | null`）は、足さない（利用者の言葉: 「一旦 | はナシにしよう。ts と java のキメラになるね」「nullable<T> を T? とかけて、array<T> を T[] とかける、というイメージ」）。MAIN_ADR115 の捉え方（「`?` は、『か、値がない』の省略形」）は、「`nullable<…>` の省略形」と言う: `who: any case of Order?` は、引数の型の全体を、`nullable` で包んだ形。採らなかった案: `list` を `array` に替える（`by list` や、状態の宣言の語を、すべて書き換えることになる）。`T | none` を書けるようにする
+     * 型の、もとの形と、省略形。もとの形は、`nullable<T>` と `list<T>`。`T?` と `T[]` は、その省略形。`single<T>` は、`T` と同じ（今のまま）。語は、変えない（`list`、`nullable`、`single`）。型を書けるどの位置にも、どちらでも書け、IR では同じ型、という今の決まりも、変えない。変えるのは、言い方だけ: 前は、「形の語は、型の別の書き方」と言い、どちらがもとの形かを、決めていなかった。その場で書く union（`T | null`）は、足さない（利用者の言葉: 「一旦 | はナシにしよう。ts と java のキメラになるね」「nullable<T> を T? とかけて、array<T> を T[] とかける、というイメージ」）。LANG_ADR258 の捉え方（「`?` は、『か、値がない』の省略形」）は、「`nullable<…>` の省略形」と言う: `who: any case of Order?` は、引数の型の全体を、`nullable` で包んだ形。採らなかった案: `list` を `array` に替える（`by list` や、状態の宣言の語を、すべて書き換えることになる）。`T | none` を書けるようにする
      *
      * 持ち主: `docs/types.md`「形の書き方」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR259
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR116;
 
     /**
-     * `void` という語は、残す。値を返さないことは、戻り値を書かないことでも、`: void` と書くことでも、言える（MAIN_ADR110、MAIN_ADR113 のまま）。残す理由は、後で、戻り値を推論する仕組み（書かなければ、本体から決める）を入れたときに、「何も返さない」を、明示して書けるようにするため（利用者の言葉: 「TS みたいに返り値を推論するような仕組みが今後生えるならば、明示的に何も返さないことを記載したい」）。採らなかった案: `void` をなくし、値を返さないことを、「戻り値を書かない」の一つの書き方だけで言う（MAIN_ADR113 で、`: void` と書かなければならない所は、なくなった）
+     * `void` という語は、残す。値を返さないことは、戻り値を書かないことでも、`: void` と書くことでも、言える（LANG_ADR253、LANG_ADR256 のまま）。残す理由は、後で、戻り値を推論する仕組み（書かなければ、本体から決める）を入れたときに、「何も返さない」を、明示して書けるようにするため（利用者の言葉: 「TS みたいに返り値を推論するような仕組みが今後生えるならば、明示的に何も返さないことを記載したい」）。採らなかった案: `void` をなくし、値を返さないことを、「戻り値を書かない」の一つの書き方だけで言う（LANG_ADR256 で、`: void` と書かなければならない所は、なくなった）
      *
      * 持ち主: `docs/grammar.md`「関数の宣言」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR260
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR117;
 
     /**
-     * `any` の役は、一つ: 「どれでも」。`any exception` は、例外の宣言なら、どれでも。`as any`、`-> any` は、どのケースでも。`case of any` は、対象が、どの型の分類でも。`any case of any` の二つの `any` は、別々のもの（ケースと、対象の型）に掛かる。`any case` は、`any case of any` の省略（MAIN_ADR111 のまま）。`for` の後ろに書くのは、種類（`for effect`）。`:` の後ろに書くのは、型。`any <種類>` は、種類から、型を作る（その種類の宣言なら、どれでも）: なので、付ける先には `any` を書かず、引数の種類には、書く。綴りと実装は、変えない。採らなかった案: 引数の種類から `any` を取る（`error: exception`）。そうすると、`exception`、`model`、`effect`、`read`、`variant` などが、そのまま、型として扱われるようになる（利用者の指摘）
+     * `any` の役は、一つ: 「どれでも」。`any exception` は、例外の宣言なら、どれでも。`as any`、`-> any` は、どのケースでも。`case of any` は、対象が、どの型の分類でも。`any case of any` の二つの `any` は、別々のもの（ケースと、対象の型）に掛かる。`any case` は、`any case of any` の省略（LANG_ADR254 のまま）。`for` の後ろに書くのは、種類（`for effect`）。`:` の後ろに書くのは、型。`any <種類>` は、種類から、型を作る（その種類の宣言なら、どれでも）: なので、付ける先には `any` を書かず、引数の種類には、書く。綴りと実装は、変えない。採らなかった案: 引数の種類から `any` を取る（`error: exception`）。そうすると、`exception`、`model`、`effect`、`read`、`variant` などが、そのまま、型として扱われるようになる（利用者の指摘）
      *
      * 持ち主: `docs/grammar.md`「decorator の宣言」、`docs/types.md`「デコレータの引数」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR261
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR118;
 
     /**
-     * `\|` は、union を、その場で書く記号: 「A か B」を言う、名前のない union。書けるのは、デコレータの丸括弧の中の、二つだけ: 引数の型（`value: string \| int`）と、渡す宣言（`@recover(http.NetworkError \| http.ServerError, sayTryLater)`）。名前を付けた union（`union U { A; B; }`）を渡すのと、同じ意味で、中の union は、開いて数える（実装は、変えない）。変数やフィールドの型の位置には、書けないまま: 出力する言語が union を持たないことがあり、設計で、動的な型を許しすぎると、言語への反映が、おろそかになる。デコレータは、言語の基底によらない、プラグインが読む値なので、許す（利用者の言葉: 「言語系においては union を許容しないとかありうるので、変数やフィールドの型の宣言に union は極力使えないほうが良い。動的型を設計レベルで許容しすぎると、逆に言語への反映部分が疎かになる。一方で、デコレータは言語基底によらない、プラグインが認識する値であるため、許容される」）。**付ける先の並び（`for` の後ろ）は、`\|` をやめて、`,` にする**（`decorator context(name: string) for model, state, op;`）: そこは、型ではなく、修飾する先の一覧で、節の並び（MAIN_ADR41、MAIN_ADR50）と、同じ決まりにする。MAIN_ADR50 の「`\|` が残るのは、デコレータの宣言の対象と、引数の型、適用の引数の値」のうち、対象の分を、置き換える。古い綴り（`for model \| op`）は、新しい綴りを示す SYNTAX。採らなかった案: 三つとも、今のまま。三つとも、なくして、名前を付けた union を宣言して渡す。ふつうの型の位置にも、`\|` を書けるようにする
+     * `\|` は、union を、その場で書く記号: 「A か B」を言う、名前のない union。書けるのは、デコレータの丸括弧の中の、二つだけ: 引数の型（`value: string \| int`）と、渡す宣言（`@recover(http.NetworkError \| http.ServerError, sayTryLater)`）。名前を付けた union（`union U { A; B; }`）を渡すのと、同じ意味で、中の union は、開いて数える（実装は、変えない）。変数やフィールドの型の位置には、書けないまま: 出力する言語が union を持たないことがあり、設計で、動的な型を許しすぎると、言語への反映が、おろそかになる。デコレータは、言語の基底によらない、プラグインが読む値なので、許す（利用者の言葉: 「言語系においては union を許容しないとかありうるので、変数やフィールドの型の宣言に union は極力使えないほうが良い。動的型を設計レベルで許容しすぎると、逆に言語への反映部分が疎かになる。一方で、デコレータは言語基底によらない、プラグインが認識する値であるため、許容される」）。**付ける先の並び（`for` の後ろ）は、`\|` をやめて、`,` にする**（`decorator context(name: string) for model, state, op;`）: そこは、型ではなく、修飾する先の一覧で、節の並び（LANG_ADR184、LANG_ADR193）と、同じ決まりにする。LANG_ADR193 の「`\|` が残るのは、デコレータの宣言の対象と、引数の型、適用の引数の値」のうち、対象の分を、置き換える。古い綴り（`for model \| op`）は、新しい綴りを示す SYNTAX。採らなかった案: 三つとも、今のまま。三つとも、なくして、名前を付けた union を宣言して渡す。ふつうの型の位置にも、`\|` を書けるようにする
      *
      * 持ち主: `docs/grammar.md`「decorator の宣言」「デコレータの適用」「決めたこと」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR262
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision000.MAIN_ADR50)
     MAIN_ADR119;
 
     /**
-     * 日時は、素の型（核の型）。`datetime` は、ある瞬間（今までの `Time`）。`date` は、日付（暦の一日。時刻帯を持たない）。`time` は、一日の中の時刻（時刻帯を持たない）。`duration` は、時間の長さで、リテラル `5m`、`30s` の型（今までの `Duration`）。核の型は、`string`、`boolean`、`int`、`float`、`datetime`、`date`、`time`、`duration` の八つで、言語が持つ型は、どれも小文字。大文字で始まる型は、宣言された型（NAME-1 と、そろう）。`Time` と `Duration` は、なくす。MAIN_ADR6 のうち、型の名前を、置き換える（単位と、`datetime`、`date`、`time` のリテラルがないことは、そのまま）。素の型を、その言語の型に写すのは、基底とプラグインの仕事で、決まった表で写す（推論ではない: LANG_ADR20）: 基底（その言語の型）、通信（HTTP の上の形）、保存（DB の列）が、素の型ごとに、写し方を持つ。理由: 仕様に書くのは、PRD の水準の概念（REPO_ADR19）で、表現（日時は、文字列で表す）は、仕様が言うことではない。利用者の言葉: 「time, date, duration, datetime を primitive type として許容し、5m, 30s のような世界標準の単位を primitive value として設定可能にするのは悪くない。primitive type -> language specific type 変換は言語基底がもち、それぞれでのプラグイン側での定義が必要」「デコレータにすると…細かい詳細設計をしたい場合に向く。ただ、hozo の要件的にはこっちのほうが合わない」。IR の `core` の名前が変わるので、版を 0.13 に上げる。採らなかった案: デコレータで言う（`@time.instant scalar Time extends string`）。標準の語彙が、スカラーを宣言する。核のまま、`Date` を足す。三つ（`time` を除く）。今の語の意味のまま、小文字にする
+     * 日時は、素の型（核の型）。`datetime` は、ある瞬間（今までの `Time`）。`date` は、日付（暦の一日。時刻帯を持たない）。`time` は、一日の中の時刻（時刻帯を持たない）。`duration` は、時間の長さで、リテラル `5m`、`30s` の型（今までの `Duration`）。核の型は、`string`、`boolean`、`int`、`float`、`datetime`、`date`、`time`、`duration` の八つで、言語が持つ型は、どれも小文字。大文字で始まる型は、宣言された型（NAME-1 と、そろう）。`Time` と `Duration` は、なくす。LANG_ADR170 のうち、型の名前を、置き換える（単位と、`datetime`、`date`、`time` のリテラルがないことは、そのまま）。素の型を、その言語の型に写すのは、基底とプラグインの仕事で、決まった表で写す（推論ではない: LANG_ADR20）: 基底（その言語の型）、通信（HTTP の上の形）、保存（DB の列）が、素の型ごとに、写し方を持つ。理由: 仕様に書くのは、PRD の水準の概念（REPO_ADR19）で、表現（日時は、文字列で表す）は、仕様が言うことではない。利用者の言葉: 「time, date, duration, datetime を primitive type として許容し、5m, 30s のような世界標準の単位を primitive value として設定可能にするのは悪くない。primitive type -> language specific type 変換は言語基底がもち、それぞれでのプラグイン側での定義が必要」「デコレータにすると…細かい詳細設計をしたい場合に向く。ただ、hozo の要件的にはこっちのほうが合わない」。IR の `core` の名前が変わるので、版を 0.13 に上げる。採らなかった案: デコレータで言う（`@time.instant scalar Time extends string`）。標準の語彙が、スカラーを宣言する。核のまま、`Date` を足す。三つ（`time` を除く）。今の語の意味のまま、小文字にする
      *
      * 持ち主: `docs/grammar.md`「型」、`docs/types.md`、`docs/plugin-go.md`「型」、`docs/plugin-go-http.md`、`docs/plugin-go-sqlite.md`「しまい方」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR263
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision000.MAIN_ADR6)
     MAIN_ADR120;
 
     /**
-     * キーが決まっていない構造は、model の書き方で書く。model の本体に、インデックス `[<キーの名前>: <キーの型>]: <値の型>;` を書ける（`model Attrs { [name: string]: string[]; }`）。その model は、キーが決まっていない構造で、名前を付けて宣言し、使う所は、その名前を書く（`attrs: Attrs;`）。`Record<K, V>` と、予約語 `Record` は、なくす: 型の中に、その場で書ける、構造を持つ型は、形の語（`list<T>`、`nullable<T>`、`single<T>`）だけになり、大文字で始まる、言語の語は、なくなる（MAIN_ADR120 の「言語が持つ型は、どれも小文字」と、そろう）。union（名前を付けて宣言する。MAIN_ADR119）と、同じ扱い: 「何を、何で引く表なのか」に、名前と、説明と、キーの名前が付く。利用者の言葉: 「record<A, B> は、シンプルにいえば、key-value が不定の model という意図だと思うんだが、これはこれで model の書き方を拡張して再現できれば、そもそも record がいらないかもしれない」。採らなかった案: 型を作る語として残し、小文字にする（`map<K, V>`）。今のまま
+     * キーが決まっていない構造は、model の書き方で書く。model の本体に、インデックス `[<キーの名前>: <キーの型>]: <値の型>;` を書ける（`model Attrs { [name: string]: string[]; }`）。その model は、キーが決まっていない構造で、名前を付けて宣言し、使う所は、その名前を書く（`attrs: Attrs;`）。`Record<K, V>` と、予約語 `Record` は、なくす: 型の中に、その場で書ける、構造を持つ型は、形の語（`list<T>`、`nullable<T>`、`single<T>`）だけになり、大文字で始まる、言語の語は、なくなる（LANG_ADR263 の「言語が持つ型は、どれも小文字」と、そろう）。union（名前を付けて宣言する。LANG_ADR262）と、同じ扱い: 「何を、何で引く表なのか」に、名前と、説明と、キーの名前が付く。利用者の言葉: 「record<A, B> は、シンプルにいえば、key-value が不定の model という意図だと思うんだが、これはこれで model の書き方を拡張して再現できれば、そもそも record がいらないかもしれない」。採らなかった案: 型を作る語として残し、小文字にする（`map<K, V>`）。今のまま
      *
      * 持ち主: `docs/grammar.md`「model」、`docs/types.md`「インデックスの model」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR264
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR121;
 
     /**
-     * 型の、もとの形は、三つ: `single<T>`、`nullable<T>`、`list<T>`。省略形は、`T`、`T?`、`T[]`。MAIN_ADR116 の「`single<T>` は、`T` と同じ（今のまま）」を、「`T` は、`single<T>` の省略形」と言い直す: 三つが、同じ並びになる。語も、書ける所も、実装も、変えない（型を書けるどの位置にも、どちらでも書け、IR では同じ型）。状態は、`state title: single<string>;` と書いても、`state title: string;` と書いても、同じ形（`single`）で、`title.put` を書ける。利用者の言葉: 「single<T> にしたかったのは、title.put のような書き換えを表現したかったため。ただ、これは T と書いても同じとすれば、T[], T? とも思想が合う」。採らなかった案: `single<T>` を、状態の宣言にだけ書けるようにする。`single` をなくす
+     * 型の、もとの形は、三つ: `single<T>`、`nullable<T>`、`list<T>`。省略形は、`T`、`T?`、`T[]`。LANG_ADR259 の「`single<T>` は、`T` と同じ（今のまま）」を、「`T` は、`single<T>` の省略形」と言い直す: 三つが、同じ並びになる。語も、書ける所も、実装も、変えない（型を書けるどの位置にも、どちらでも書け、IR では同じ型）。状態は、`state title: single<string>;` と書いても、`state title: string;` と書いても、同じ形（`single`）で、`title.put` を書ける。利用者の言葉: 「single<T> にしたかったのは、title.put のような書き換えを表現したかったため。ただ、これは T と書いても同じとすれば、T[], T? とも思想が合う」。採らなかった案: `single<T>` を、状態の宣言にだけ書けるようにする。`single` をなくす
      *
      * 持ち主: `docs/types.md`「形の書き方」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR265
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR116)
     MAIN_ADR122;
 
@@ -208,33 +254,41 @@ namespace hozo.decisions {
      * `nullable` の形の、標準の分類のケースの名前を、`None`（値がない）と `Some`（値がある）にする。`match (x by nullable)` のアーム（`None => …;`、`Some => …;`）と、形が `nullable` の状態の遷移（`effect fn saveToken(token: Token): effects token as None -> Some;`）の、両方。`list` の形は、`Empty` / `HasItems` のまま。今までは、二つの形が、同じ名前（`Empty` / `HasItems`）を使っていた: 並びの言葉で、値が一つあるかないかを「要素がある」と言うのは、ずれている。値の `none` と、言葉がそろう。採らなかった案: 今のまま（形が違っても、「空か、そうでないか」を、同じ名前で言える）
      *
      * 持ち主: `docs/check.md`「状態の形」、「分類」の「標準の分類」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR266
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR123;
 
     /**
      * `never` の意味は、一つ: 値が、一つもない型。書ける所は、四つ: 戻り値（返る値がない＝返らない）、`override f: never`（そのフィールドに入る値がない＝フィールドがない）、`classify … of never`（分類する値がない）、`case of never`（その分類のケース）。綴りも、検査も、変えない。文書が、三つの使い所を、別々に説明していたのを、この一つの意味から言う形にまとめる
      *
      * 持ち主: `docs/grammar.md`「型」、`docs/types.md`「never」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR267
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR124;
 
     /**
-     * 絞り込んだ型は、`T on C.K` と書く（`fn capture(payment: Payment on Standing.Held, fee: type.Yen):`）。もとの型が、先に来る: 「`Payment` で、`Held` にあるもの」。いくつかのケースは、`\|` で並べる（`Payment on Standing.Held \| Standing.Prepaid`。一つの分類のケースだけ）。`C.K<T>` は、なくす（新しい綴りを示す SYNTAX）: `<>` は、型を作る語（`list<T>`、`nullable<T>`、`single<T>`）だけのものにする（利用者の言葉: 「<> はジェネリクス型の書き方になるので、<> をつかうのは違う」）。`on` の役は、デコレータの引数の絞り（`any effect on users.post`）と同じ、「〜に限る」。`as` は、分類のケースの型（`X: Order? as Order;`）と重なるので、使わない（`X: Order as Order on Stage.Accepted;` と書ける）。`\|` にする理由（利用者の言葉）: 「T on case って、ts でいう T & { kind: "case" } だと思うので、これが複数というと T & ({ kind: "case1" } \| { kind: "case2" }) が妥当。なので案外 \| で違和感ない」。MAIN_ADR119 の、`\|` を書ける所を、置き換える: `\|` は、「A か B」で、書けるのは、デコレータの丸括弧の中と、`on` の後ろのケース。型そのものの union（`x: A \| B`）は、書けないまま（`T on K1 \| K2` は、型は `T` のままで、出力する言語では、ただの `T` になる）。アームのケースの並び（`Held, Prepaid => …`）と、状態の遷移のケースの並び（`as Shopping, Ordered -> any`）は、`,` のまま（型ではなく、ケースの一覧。MAIN_ADR50）。採らなかった案: 丸括弧で囲んで `,`（`Payment on (Standing.Held, Standing.Prepaid)`）。分類の名前を前に出す（`Payment on Standing.(Held, Prepaid)`）。もとの型を書かない（`order: Stage.Draft`）。今のまま
+     * 絞り込んだ型は、`T on C.K` と書く（`fn capture(payment: Payment on Standing.Held, fee: type.Yen):`）。もとの型が、先に来る: 「`Payment` で、`Held` にあるもの」。いくつかのケースは、`\|` で並べる（`Payment on Standing.Held \| Standing.Prepaid`。一つの分類のケースだけ）。`C.K<T>` は、なくす（新しい綴りを示す SYNTAX）: `<>` は、型を作る語（`list<T>`、`nullable<T>`、`single<T>`）だけのものにする（利用者の言葉: 「<> はジェネリクス型の書き方になるので、<> をつかうのは違う」）。`on` の役は、デコレータの引数の絞り（`any effect on users.post`）と同じ、「〜に限る」。`as` は、分類のケースの型（`X: Order? as Order;`）と重なるので、使わない（`X: Order as Order on Stage.Accepted;` と書ける）。`\|` にする理由（利用者の言葉）: 「T on case って、ts でいう T & { kind: "case" } だと思うので、これが複数というと T & ({ kind: "case1" } \| { kind: "case2" }) が妥当。なので案外 \| で違和感ない」。LANG_ADR262 の、`\|` を書ける所を、置き換える: `\|` は、「A か B」で、書けるのは、デコレータの丸括弧の中と、`on` の後ろのケース。型そのものの union（`x: A \| B`）は、書けないまま（`T on K1 \| K2` は、型は `T` のままで、出力する言語では、ただの `T` になる）。アームのケースの並び（`Held, Prepaid => …`）と、状態の遷移のケースの並び（`as Shopping, Ordered -> any`）は、`,` のまま（型ではなく、ケースの一覧。LANG_ADR193）。採らなかった案: 丸括弧で囲んで `,`（`Payment on (Standing.Held, Standing.Prepaid)`）。分類の名前を前に出す（`Payment on Standing.(Held, Prepaid)`）。もとの型を書かない（`order: Stage.Draft`）。今のまま
      *
      * 持ち主: `docs/grammar.md`「型」、`docs/types.md`「型の種類」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR268
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR119)
     MAIN_ADR125;
 
     /**
-     * 行の遷移は、前のケースを、行の引数の型で言い、`as` は、後のケースだけを言う（`effect fn place(order: Order on Life.Draft): effects orders.put as Life.Placed;`）。前は、引数の性質。後は、効果の約束。`post` の前は、いつも「行がない」（操作が言っているので、書かない）。行の遷移の矢印（`as 前 -> 後`）は、なくす（新しい書き方を示す SYNTAX）。矢印が残るのは、状態の遷移だけ（`effects cart as HasItems -> Empty`。引数がないので、前を、型に書けない）。呼ぶ側の検査（STATE-9）は、型の検査に、まとめる: 「前のケースにあると、分かっている行を、渡しているか」は、「引数の型に、渡せるか」。STATE-9 は、欠番。MAIN_ADR52〜MAIN_ADR56 のうち、矢印の形と、呼ぶ側の検査の分を、置き換える（分類、行の引数、ない側のケース、`as` を書かない効果の意味は、そのまま）。利用者の言葉: 「effect で拾うことではない気がした。effect fn accept(order: Order on Stage.Draft): effects orders.put as Stage.Accepted; として、classify 側で Stage.Draft だったらここに到達するように流してあげる」
+     * 行の遷移は、前のケースを、行の引数の型で言い、`as` は、後のケースだけを言う（`effect fn place(order: Order on Life.Draft): effects orders.put as Life.Placed;`）。前は、引数の性質。後は、効果の約束。`post` の前は、いつも「行がない」（操作が言っているので、書かない）。行の遷移の矢印（`as 前 -> 後`）は、なくす（新しい書き方を示す SYNTAX）。矢印が残るのは、状態の遷移だけ（`effects cart as HasItems -> Empty`。引数がないので、前を、型に書けない）。呼ぶ側の検査（STATE-9）は、型の検査に、まとめる: 「前のケースにあると、分かっている行を、渡しているか」は、「引数の型に、渡せるか」。STATE-9 は、欠番。LANG_ADR195〜LANG_ADR199 のうち、矢印の形と、呼ぶ側の検査の分を、置き換える（分類、行の引数、ない側のケース、`as` を書かない効果の意味は、そのまま）。利用者の言葉: 「effect で拾うことではない気がした。effect fn accept(order: Order on Stage.Draft): effects orders.put as Stage.Accepted; として、classify 側で Stage.Draft だったらここに到達するように流してあげる」
      *
      * 持ち主: `docs/check.md`「行の遷移」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR269
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision000.MAIN_ADR52, Decision000.MAIN_ADR53, Decision000.MAIN_ADR54, Decision000.MAIN_ADR55, Decision000.MAIN_ADR56)
     MAIN_ADR126;
 
@@ -243,24 +297,30 @@ namespace hozo.decisions {
      *
      * 持ち主: `docs/types.md`「アームの中の対象の型」
      * （元の行の、コメントを閉じる二字（* と /）は、コメントが、そこで終わるので、`*／` と書いた）
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR270
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR127;
 
     /**
      * 配線の op（中身を書く関数）の `throws` は、書かなくてよい。その op の例外は、呼ぶ先の例外、アームの `throw`、付いたデコレータ（足すもの、受けるもの）から、検査器が計算する。`reads`、`effects` の節と、同じ扱いにそろえる。`throws` を書いた配線の op は、今までどおり、確かめる: 書いた節が、計算した例外を、覆っていなければ THROWS-1、多めの宣言は、通る（THROWS-2）。書いていなければ、THROWS-1 は、出ない。葉の op（中身を書かない関数）と、`effect fn` は、今までどおり、書く（そこが、定義）。呼び出しが循環している op（WIRE-7。葉として計算する）も、今のまま。`docs/requirements.md`「検査が求める完全さ」の、「配線の `throws` は、呼び出し先の例外をすべて書かせる。この明示は緩めない（配線の op の `throws` を省略して推論する形は、採らない）」を、置き換える: その一文の出どころは、最初のアイデアの文書（設計書 §7.2、§16）で、このリポジトリで、あらためて決めた記録は、なかった。明示が受け持っていた、「例外が増えたことに、気づく」は、テストのケースが受け持つ: 入口に例外が一つ増えれば、インテグレーションテストのケースが一つ足りなくなり、コンパイルできない（LANG_ADR41）。利用者の言葉: 「throws, effects, reads は、明示的宣言は基本的不要で、op が呼ぶ op の内容 / decorator から自動的に算出できるものと思っていました。op がブラックボックスの場合は明示宣言したほうがよいけれど、そうでない、ちゃんと処理を書けるならば、基本的に明示化しなくて良い」。採らなかった案: 外に出した関数（`export`）だけ、書かせる。今のまま
      *
      * 持ち主: `docs/check.md`「状態に触れるもの」の「節に書く要素」、「診断」の THROWS-1
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR271
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR128;
 
     /**
-     * 節（`throws`、`reads`、`effects`）は、その関数が、足すもの。節に書くのは、その関数が、自分で足す分で、計算した結果（本体と、呼ぶ先と、デコレータから決まる分）に、書いた分が、足される。三つの節とも、同じ決まり。中身のない関数（葉の op、`effect fn`、`read fn`）は、自分で足す分が、すべてなので、今までどおり、書く（そこが、定義。葉の op が `reads` / `effects` を書けない STATE-5 は、今のまま）。中身のある関数（配線の op）は、書かなくてよく（MAIN_ADR128）、書いても、過不足のエラーは、出さない: 「一つ書いたら、ぜんぶ書く」という決まりは、置かない（足りない、のエラーを、なくす）。多めに書いてあっても、通る。呼ぶ先から伝わってくる例外を、ただの `throws E` で書くのは、エラーにせず、勧めないだけ（書き方の指針）。伝わってくる例外を、関係を付けて書く（`throws E prevents effects`、`throws E keeps effects`）のは、その関数の高さでの、`E` の宣言の、上書き（言い直し）で、`throws E` とは、別の宣言。上書きは、計算と合っているかを、確かめる（REL-4 のまま）: 呼び元が、向きを変えて上書きする（下が `prevents effects`、上が `keeps effects`）のは、エラー。呼び元が、同じ向きで、範囲を広げる（下の `prevents effects` は W1、上の `prevents effects` は W1 と W2）のは、広げた分（W2）も、本当にそうなら、通り、W2 が、例外の前に起きていれば、エラー。置き換える: MAIN_ADR128 の「書いた節が、計算した例外を、覆っていなければ THROWS-1」。`docs/requirements.md`「検査が求める完全さ」の、明示を求める言い方（完全さは、計算が受け持つ。明示するのは、定義する所だけ）。READS-2 と EFF-2 の、書いた節と、計算の、過不足の照合。THROWS-1、READS-2、EFF-2 は、欠番。なくなるもの（利用者が、確かめた）: 「この関数は、この効果だけを持つはず」と、先に節を書いておき、本体が合っているかを、検査に確かめさせる使い方。同じことは、計算した結果を、ホバーや IDE で見て、確かめる。利用者の言葉: 「reads, effects と同じルールであるべき。かつ、一つでも書いた配線はすべて記載しなければならないとすると、不要になった時に消し忘れることがあるのでは」「それだったら、この op で追加される分だけ書く、が一番シンプルになります」「エラーにはしません。わざとかいてるんでしょう。推奨はしないだけでよい」「throws psp.HoldExpired と throws psp.HoldExpired prevents effects は、違う宣言です。例外をわざと書くというのは正しいです。同じ例外の宣言をここで上書きしている、という意図とするのが正しい」「throws E prevents W の上位 op で throws E keeps W にするのはエラーだが、throws E prevents W1 の上位で throws E prevents W2 とするのは、合わせれば prevents W1, W2 となるので、エラーではない」。採らなかった案: 書いたら、計算と等しいこと（余分も、エラー。要らなくなった宣言の、消し忘れには気づけるが、一つ書いたら、ぜんぶ書くことになる）。上書きを、確かめずに通す
+     * 節（`throws`、`reads`、`effects`）は、その関数が、足すもの。節に書くのは、その関数が、自分で足す分で、計算した結果（本体と、呼ぶ先と、デコレータから決まる分）に、書いた分が、足される。三つの節とも、同じ決まり。中身のない関数（葉の op、`effect fn`、`read fn`）は、自分で足す分が、すべてなので、今までどおり、書く（そこが、定義。葉の op が `reads` / `effects` を書けない STATE-5 は、今のまま）。中身のある関数（配線の op）は、書かなくてよく（LANG_ADR271）、書いても、過不足のエラーは、出さない: 「一つ書いたら、ぜんぶ書く」という決まりは、置かない（足りない、のエラーを、なくす）。多めに書いてあっても、通る。呼ぶ先から伝わってくる例外を、ただの `throws E` で書くのは、エラーにせず、勧めないだけ（書き方の指針）。伝わってくる例外を、関係を付けて書く（`throws E prevents effects`、`throws E keeps effects`）のは、その関数の高さでの、`E` の宣言の、上書き（言い直し）で、`throws E` とは、別の宣言。上書きは、計算と合っているかを、確かめる（REL-4 のまま）: 呼び元が、向きを変えて上書きする（下が `prevents effects`、上が `keeps effects`）のは、エラー。呼び元が、同じ向きで、範囲を広げる（下の `prevents effects` は W1、上の `prevents effects` は W1 と W2）のは、広げた分（W2）も、本当にそうなら、通り、W2 が、例外の前に起きていれば、エラー。置き換える: LANG_ADR271 の「書いた節が、計算した例外を、覆っていなければ THROWS-1」。`docs/requirements.md`「検査が求める完全さ」の、明示を求める言い方（完全さは、計算が受け持つ。明示するのは、定義する所だけ）。READS-2 と EFF-2 の、書いた節と、計算の、過不足の照合。THROWS-1、READS-2、EFF-2 は、欠番。なくなるもの（利用者が、確かめた）: 「この関数は、この効果だけを持つはず」と、先に節を書いておき、本体が合っているかを、検査に確かめさせる使い方。同じことは、計算した結果を、ホバーや IDE で見て、確かめる。利用者の言葉: 「reads, effects と同じルールであるべき。かつ、一つでも書いた配線はすべて記載しなければならないとすると、不要になった時に消し忘れることがあるのでは」「それだったら、この op で追加される分だけ書く、が一番シンプルになります」「エラーにはしません。わざとかいてるんでしょう。推奨はしないだけでよい」「throws psp.HoldExpired と throws psp.HoldExpired prevents effects は、違う宣言です。例外をわざと書くというのは正しいです。同じ例外の宣言をここで上書きしている、という意図とするのが正しい」「throws E prevents W の上位 op で throws E keeps W にするのはエラーだが、throws E prevents W1 の上位で throws E prevents W2 とするのは、合わせれば prevents W1, W2 となるので、エラーではない」。採らなかった案: 書いたら、計算と等しいこと（余分も、エラー。要らなくなった宣言の、消し忘れには気づけるが、一つ書いたら、ぜんぶ書くことになる）。上書きを、確かめずに通す
      *
      * 持ち主: `docs/check.md`「状態に触れるもの」の「節に書く要素」、「計算」の「Sig(O, v)」「reads」、「診断」の REL-4。`docs/requirements.md`「検査が求める完全さ」「書き方の指針」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR272
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR128)
     MAIN_ADR129;
 
@@ -268,32 +328,40 @@ namespace hozo.decisions {
      * デコレータの本体から、包んだ op の中身を呼ぶ語は、`proceed()`。本体は、配線の書き方で書き、中身が動く所に、`proceed();` を置く（アームの本体にも、書ける: `Allowed => proceed();`）。引数は、書かない（デコレータは、どんな引数の op にも付くので、引数の型が、分からない。REPO_ADR10 の「デコレータは、op の入力と出力の値を変えない」とも、合う）。結果は、受け取れない（`val` に入れることも、`match` に掛けることも、できない）: op の結果は、そのまま、呼び元に返る。どの道も、`proceed()` を、ちょうど一度呼ぶか、例外を投げるか、のどちらか。本体に、`proceed()` の位置があるので、例外と効果の関係（`prevents effects` / `keeps effects`）は、計算できる。書けないもの（中身を、何度も呼ぶ。呼ばずに、値を返す。例外を受ける）は、中身のないデコレータのまま。採らなかった案: 宣言で、付ける先に名前を付けて、その名前で呼ぶ（`for target: op`）。前と後ろを、分けて書く（`before { … }` / `after { … }`）。語の、ほかの候補: `body()`（HTTP の本文のフィールド名 `body` と、並ぶ）、`next()`（重ねたとき、次が、op の中身とは限らない）、`target()`（外側ごと、もう一度呼ぶようにも読める）
      *
      * 持ち主: `docs/grammar.md`「decorator の宣言」、`docs/check.md`「デコレータ」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR273
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR130;
 
     /**
      * 中身のないデコレータは、プラグインが解釈する。op を包む（継ぎ目を宣言して、中身の前後に処理を置く）か、語彙として読むだけ（印、材料）かは、そのプラグインが決める（今の、マニフェストの `seams` のまま。LANG_ADR19）。仕様の宣言では、包むデコレータと、印を、言い分けない: 仕様が言うのは、中身があるか、ないか、だけ。中身のあるデコレータは、包み方が、仕様にあるので、基底が、そのまま作る（プラグインは、要らない）。採らなかった案: 包むデコレータを、宣言で、印と言い分ける。利用者の言葉: 「decorator fn は、中身の定義がなければ、"デコレータはプラグインが解釈する" という意図になるが、これは "プラグイン側が糖衣する" か "プラグイン側が理解する語彙を指定するだけ" かはプラグインが定義する」
      *
      * 持ち主: `docs/config.md`「継ぎ目」、`docs/grammar.md`「decorator の宣言」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR274
      */
-    @adr.superseded(Decision300.MAIN_ADR353)
+    @adr.superseded
     MAIN_ADR131;
 
     /**
-     * 関数に付ける（関数のように、呼び出しを包める）デコレータは、中身があっても、なくても、`decorator fn` と書き、後ろの形を、関数の宣言にそろえる（MAIN_ADR113: `)` の後ろは、`:` で始め、節、本体）: `decorator fn limited(): throws LimitExceeded prevents effects;`、`decorator fn limited(): throws LimitExceeded { … proceed() … }`、`decorator fn post(path: string);`。`fn` が、`for op` の代わり。節の決まりも、関数と同じ（MAIN_ADR129）: 中身があれば、節は、書かなくてよく（計算する）、中身がなければ、節が、定義。関数に付けないデコレータは、今の `for` の形のまま（`decorator table for state;`）で、節も、本体も、持てない。置いた線（利用者に見せた）: op と、ほかの種類の、両方に付けるデコレータ（`context`、`prd.ref`）と、`read fn`・`effect fn` に付けるデコレータ（`for read`、`for effect`）は、今の `for` の形のまま。op だけに付けるデコレータの、古い書き方（`decorator x for op …;`）は、構文エラーにして、新しい書き方を示す。採らなかった案: `decorator` のまま、後ろに、本体を足す（関数の宣言と、後ろの形が、違うまま）。利用者の言葉: 「decorator も fn では？」「関数のように呼び出せる decorator は中身の定義に関係なく decorator fn とする」
+     * 関数に付ける（関数のように、呼び出しを包める）デコレータは、中身があっても、なくても、`decorator fn` と書き、後ろの形を、関数の宣言にそろえる（LANG_ADR256: `)` の後ろは、`:` で始め、節、本体）: `decorator fn limited(): throws LimitExceeded prevents effects;`、`decorator fn limited(): throws LimitExceeded { … proceed() … }`、`decorator fn post(path: string);`。`fn` が、`for op` の代わり。節の決まりも、関数と同じ（LANG_ADR272）: 中身があれば、節は、書かなくてよく（計算する）、中身がなければ、節が、定義。関数に付けないデコレータは、今の `for` の形のまま（`decorator table for state;`）で、節も、本体も、持てない。置いた線（利用者に見せた）: op と、ほかの種類の、両方に付けるデコレータ（`context`、`prd.ref`）と、`read fn`・`effect fn` に付けるデコレータ（`for read`、`for effect`）は、今の `for` の形のまま。op だけに付けるデコレータの、古い書き方（`decorator x for op …;`）は、構文エラーにして、新しい書き方を示す。採らなかった案: `decorator` のまま、後ろに、本体を足す（関数の宣言と、後ろの形が、違うまま）。利用者の言葉: 「decorator も fn では？」「関数のように呼び出せる decorator は中身の定義に関係なく decorator fn とする」
      *
      * 持ち主: `docs/grammar.md`「decorator の宣言」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR275
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR132;
 
     /**
      * 型の輪の、線。値を、有限に作れない型は、言語の規則で、エラー（どの言語に出すかに、よらない）: `model A { a: A; }` は、必ず、自分を持つので、終わりがない。辿るのは、必ず、値を持つ所（model の、省略できないフィールド）だけで、`A?`（持たなくてよい）、`A[]`（空にできる）、インデックスの model（空にできる）で、輪は切れる。union は、どれか一つのアームが、有限に作れれば、作れる。名前空間を、またぐかは、見ない。見つけ方は、宣言を辿って、漏れなく（辿る回数の上限は、置かない: Hozo の型は、宣言したものだけで、その場で、型を作り出すこと（ジェネリクス）がないので、辿る先は、宣言の数で止まる）。`model A { a: A?; }` のように、有限に作れる型は、輪があっても、Hozo では、書ける: 扱えないプラグインが、エラーにする（DB のプラグインは、自分を使う型を、表にできないので、止める。基底 `go` は、型どうしが、名前空間をまたいで輪になると、パッケージにできないので、止める: GO-3）。採らなかった案: 型どうしが、名前空間をまたいで輪になる形を、言語の規則で、エラーにする。輪は、すべて、エラーにする（木の形のデータを、仕様に書けなくなる）。辿る回数に、上限を置く。まだ、作っていない。利用者の言葉: 「model A { a: A } は言語によらずエラー。model A { a: A? } は hozo は OK、DB など言語プラグインで許容できないならエラー」
      *
      * 持ち主: `docs/check.md`（規則を足すときに、見出しを置く）
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR276
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR133;
 
     /**
@@ -310,24 +378,30 @@ namespace hozo.decisions {
      * デコレータの宣言の節に、`outer throws E` を足し、核の印 `@external` を、なくす。`throws E` は、包むことで、その fn が、E を投げる、という意味。`outer throws E` は、その fn は、E を投げないが、fn の外（境界と、fn の間。プラグインが受け持つ、フレームワークの部分。行きも、帰りも）で、E が起きうる、という意味。計算は、今の `@external` と同じ: 境界の外から呼んだときだけ、加わる。効果を、打ち消さない（「この例外が出たなら、fn の効果は、起きていない」とは、言わない。書かなければ、「分からない」。行きでしか起きないものは、`outer throws E prevents effects` と、言い切れる）。fn 自身は、E を投げないので、fn のテストでは、確かめない。呼ぶ側は、起こりうるものとして、扱う。例外の出どころは、呼ぶ側ではなく、その fn の境界の中にある（宣言を持てるのは、その fn に付いたデコレータ）。一つのデコレータが、`throws` と `outer throws` の両方を、持てる（今は、`@external` を付けると、その `throws` が、ぜんぶ、外から見たときだけになる）。採らなかった案: `@external` を、入口の印として、意味を広げる。利用者の言葉: 「decorator throws は糖衣によってその fn が例外を投げるという意味だが、@external decorator throws はプラグインが境界からその fn までのフレームワーク部分を担っていて、その区間内で発生しうる例外を定義している」「outer throws E: その fn は投げないが、その fn に到達するまでに投げる例外を宣言する」「outer throws NetworkError は、effect を握りつぶさないという宣言になる。fn 自身は NetworkError を投げないし、テストもできない。利用側は起こり得るものとして処理することになる。行きも帰りも、外で発生する。しかし、fn を呼ぶ側でその例外を投げなければならないという意味ではない。宣言できる fn の境界内にその発生源があることを示している」。まだ、作っていない
      *
      * 持ち主: `docs/grammar.md`「decorator の宣言」、`docs/check.md`「計算」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR277
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR135;
 
     /**
-     * 核の印 `@entry` を足す: このデコレータの付いた fn は、境界の入口。プラグインが、その概念の境界を、知るためのもの（今は、どのデコレータが入口かを、そのプラグインだけが、知っている）。`outer throws`（MAIN_ADR135）とは、別の軸: 入口だが、外で起きる例外を持たないもの（時刻で起きる入口など）は、`@entry` だけを持つ（今の、「`@external` なのに、`throws` がない」の warning DEC-14 は、要らなくなる）。`http` の語彙は、`@entry decorator fn post(path: string): outer throws ServerError, NetworkError;` になる。外の仕組みの名前空間の op に付いた、入口のデコレータは、相手の入口で、こちらから見れば、流れの端。`outer throws` の例外を、その fn を呼ぶ流れのテストで、境界のにせものに投げさせて、確かめられるかは、言語と処理系による（境界は、ちょうど、その言語が、外とつながる所）: 作れる言語では、作り、作れなければ、人か AI が書く（REPO_ADR45、LANG_ADR47 の当てはめ）。利用者の言葉: 「@entry: プラグインが、その概念境界を知るためのもの」「ちょうど境界になっているので、置き換えによるテストが言語や処理系によって可能かどうかは異なる」。まだ、作っていない
+     * 核の印 `@entry` を足す: このデコレータの付いた fn は、境界の入口。プラグインが、その概念の境界を、知るためのもの（今は、どのデコレータが入口かを、そのプラグインだけが、知っている）。`outer throws`（LANG_ADR277）とは、別の軸: 入口だが、外で起きる例外を持たないもの（時刻で起きる入口など）は、`@entry` だけを持つ（今の、「`@external` なのに、`throws` がない」の warning DEC-14 は、要らなくなる）。`http` の語彙は、`@entry decorator fn post(path: string): outer throws ServerError, NetworkError;` になる。外の仕組みの名前空間の op に付いた、入口のデコレータは、相手の入口で、こちらから見れば、流れの端。`outer throws` の例外を、その fn を呼ぶ流れのテストで、境界のにせものに投げさせて、確かめられるかは、言語と処理系による（境界は、ちょうど、その言語が、外とつながる所）: 作れる言語では、作り、作れなければ、人か AI が書く（REPO_ADR45、LANG_ADR47 の当てはめ）。利用者の言葉: 「@entry: プラグインが、その概念境界を知るためのもの」「ちょうど境界になっているので、置き換えによるテストが言語や処理系によって可能かどうかは異なる」。まだ、作っていない
      *
      * 持ち主: `docs/grammar.md`「decorator の宣言」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR278
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR136;
 
     /**
-     * 入口（`@entry`。MAIN_ADR136）から決まる、言語に依らない計算は、本体が持ち、プラグインに渡す: 入口ごとの、起こりうる結果（正常と、例外）。例外ごとの、出どころ（葉、流れの端、デコレータ、`throw` のアーム、fn の境界）。出どころごとに、そこへ入らせる方法（何を、にせものにすれば、その道に入るか）。今は、Go の SDK（`plugin/golang` の `ThrowSources`）にあり、`go-http` だけが使っている。言語のプラグインに残るのは、その差し替えを、その言語で、できるか（作れるケースと、人か AI が書くケースの、分け）と、その入口を、その言語で、どう呼ぶか。理由: 別の言語の基底を作るとき、計算を、書き直さない。プラグインを起動しなくても、「この設計から、どんなテストが、いくつ、求められるか」が分かり、IDE のプレビューと、`hozoc tests` が、同じ数字を使える。読むプラグインのない入口の流れも、求めるケースとして数えられ、口がないことを、見せられる。プラグインに渡すデータが増えるので、やり取りの版が上がる。採らなかった案: 今のまま、プラグインの側（SDK）が、言語ごとに、計算する。まだ、作っていない
+     * 入口（`@entry`。LANG_ADR278）から決まる、言語に依らない計算は、本体が持ち、プラグインに渡す: 入口ごとの、起こりうる結果（正常と、例外）。例外ごとの、出どころ（葉、流れの端、デコレータ、`throw` のアーム、fn の境界）。出どころごとに、そこへ入らせる方法（何を、にせものにすれば、その道に入るか）。今は、Go の SDK（`plugin/golang` の `ThrowSources`）にあり、`go-http` だけが使っている。言語のプラグインに残るのは、その差し替えを、その言語で、できるか（作れるケースと、人か AI が書くケースの、分け）と、その入口を、その言語で、どう呼ぶか。理由: 別の言語の基底を作るとき、計算を、書き直さない。プラグインを起動しなくても、「この設計から、どんなテストが、いくつ、求められるか」が分かり、IDE のプレビューと、`hozoc tests` が、同じ数字を使える。読むプラグインのない入口の流れも、求めるケースとして数えられ、口がないことを、見せられる。プラグインに渡すデータが増えるので、やり取りの版が上がる。採らなかった案: 今のまま、プラグインの側（SDK）が、言語ごとに、計算する。まだ、作っていない
      *
      * 持ち主: `docs/ir.md`、`docs/check.md`（整理が済んだら、見出しを置く）
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR279
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR137;
 
     /**
@@ -347,11 +421,13 @@ namespace hozo.decisions {
     MAIN_ADR139;
 
     /**
-     * 例外を受ける文を、足す: `try { … } catch (e) { … }`。関数（配線の op）の本体と、デコレータの本体の、両方で、書ける。`catch (e)` は、`try` の塊が投げうる、仕様の例外を、まとめて受け、`e` に置く。例外を分けたいときは、`catch` の塊の中で、`match (e) { psp.HoldExpired => …; else => …; }` と書く。分けずに、一括で扱うなら、`match` を書かない。文としてだけ（`try` の塊が、値を返す形は、足さない）。必ず行う後始末（`finally`）は、要る例が出るまで、足さない。基底が、自動で広げる（包むコードを作る）のは、中身のある `decorator fn` だけで、中身のないものは、プラグインが解釈する（MAIN_ADR131 のまま）: 例外を受けるデコレータ（`bestEffort` など）も、中身を書けるようになる（中身のあるデコレータは `catches` を持てない、という DEC-22 の縛りは、この文で、要らなくなる）。理由: サンプル `order-app` の `payment.prepay` は、「支払いの確定に失敗したら、やり直すために、失敗を、支払いに記録する」を、デコレータ `noteFailure` を三度付けて、書いている。デコレータは、op の引数を受け取れないので、どの支払いに記録するかを、仕様に書けていない。関数の本体で受ければ、`notePrepayFailure(payment, now)` と、書ける。中身のないデコレータの `catches` の節（`recovers` / `halts` / `ignores`）は、プラグインが解釈するもの（画面の `@recover` など。受けて、代わりの値を返す。値を返す op を、受けて止める）のために、残す。採らなかった案: デコレータの本体にだけ、足す。`catch` の中を、例外で分けるアームにする（`catch { E => …; }`）。呼び出しに付ける形（`呼び出し catch E => …;`）。振る舞いを言う節を持つ、中身のないデコレータを、いつも包む。利用者の言葉: 「decorator fn も、中身を定義したものだけを自動展開対象にするほうが一旦自然」「できるなら本文を書けるようにしたい」「デコレーターと fn の両方で書けるべき。preorder の "支払い失敗したらリトライのために失敗を記録する" がサンプルにすでにあるため」「例外を分類せず一括にしたい場合を考慮するべき」「catch (e) { match (e) { ... } } で良い気がした」。まだ、作っていない
+     * 例外を受ける文を、足す: `try { … } catch (e) { … }`。関数（配線の op）の本体と、デコレータの本体の、両方で、書ける。`catch (e)` は、`try` の塊が投げうる、仕様の例外を、まとめて受け、`e` に置く。例外を分けたいときは、`catch` の塊の中で、`match (e) { psp.HoldExpired => …; else => …; }` と書く。分けずに、一括で扱うなら、`match` を書かない。文としてだけ（`try` の塊が、値を返す形は、足さない）。必ず行う後始末（`finally`）は、要る例が出るまで、足さない。基底が、自動で広げる（包むコードを作る）のは、中身のある `decorator fn` だけで、中身のないものは、プラグインが解釈する（LANG_ADR274 のまま）: 例外を受けるデコレータ（`bestEffort` など）も、中身を書けるようになる（中身のあるデコレータは `catches` を持てない、という DEC-22 の縛りは、この文で、要らなくなる）。理由: サンプル `order-app` の `payment.prepay` は、「支払いの確定に失敗したら、やり直すために、失敗を、支払いに記録する」を、デコレータ `noteFailure` を三度付けて、書いている。デコレータは、op の引数を受け取れないので、どの支払いに記録するかを、仕様に書けていない。関数の本体で受ければ、`notePrepayFailure(payment, now)` と、書ける。中身のないデコレータの `catches` の節（`recovers` / `halts` / `ignores`）は、プラグインが解釈するもの（画面の `@recover` など。受けて、代わりの値を返す。値を返す op を、受けて止める）のために、残す。採らなかった案: デコレータの本体にだけ、足す。`catch` の中を、例外で分けるアームにする（`catch { E => …; }`）。呼び出しに付ける形（`呼び出し catch E => …;`）。振る舞いを言う節を持つ、中身のないデコレータを、いつも包む。利用者の言葉: 「decorator fn も、中身を定義したものだけを自動展開対象にするほうが一旦自然」「できるなら本文を書けるようにしたい」「デコレーターと fn の両方で書けるべき。preorder の "支払い失敗したらリトライのために失敗を記録する" がサンプルにすでにあるため」「例外を分類せず一括にしたい場合を考慮するべき」「catch (e) { match (e) { ... } } で良い気がした」。まだ、作っていない
      *
      * 持ち主: `docs/grammar.md`「配線」、`docs/check.md`「計算」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR280
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR140;
 
     /**
@@ -360,22 +436,26 @@ namespace hozo.decisions {
      * 持ち主: `docs/grammar.md`「decorator の宣言」、`docs/config.md`「継ぎ目」
      *
      * この決定が一部を直す、ほかの持ち主の決定: LANG_ADR18
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR281
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR141;
 
     /**
-     * 例外を受ける文（MAIN_ADR140）の、形を、練り直す。（1）`try { … } catch (e) { … }`: `e` は、`try` の塊が投げうる、仕様の例外の、集まり（ユニオン）。中は、ふつうの塊で、分けずに、一括で、受ける。（2）例外の分類: `classify Failure of any exception { Retryable: any exception as psp.HoldExpired \| http.NetworkError; Refused: any exception as psp.Declined; Other: any exception as else; }`。対象に、`any exception` を書ける。どの例外かで決まる（型で決まる分類。述語は、要らない）。`as` の先の、例外の並びは、`\|`（MAIN_ADR119、MAIN_ADR125 の「A か B」）。（3）受けた例外を、分類で分ける: `catch (e) { match (e by Failure) { Retryable => …; Other => throw e; } }`。`match` は、今の形のまま（`by` で、分類を名指しする）。（4）短い書き方: `catch (e by Failure) { Retryable => …; Refused => throw PaymentRefused; Other => throw e; }` は、（3）と、同じ意味。`by` があれば、中は、アームの並び。なければ、ふつうの塊。（5）`e` を使えるのは、`match (e by 分類)` と、そのまま投げ直す `throw e` だけ（op に渡す、`val` に入れる、は、できない）。（6）`match (e by 分類)` は、`e` に入りうる例外（仕様から分かる）のうち、どのケースにも当たらないものが、一つでもあれば、検査の段で、エラー（`as else` のケースがあれば、漏れない。葉に、例外が増えたときも、ここで気づける）。MAIN_ADR140 の「`catch` の中で `match (e) { 例外 => … }`」を、置き換える: `match` に、`by` のない形と、例外の名前のアームを、足さない。採らなかった案: `catch (例外, 例外) { … }` を、並べる（区分に、名前が付かない）。`try { … } match catched { … }`（どの分類で分けるかが、書かれない）。利用者の言葉: 「catch (e /* try 間の throws された例外の型 union *／)」「classify FailureCategory of exception { FooFailure: exception as FooException, BarException; }」「catch 結果を classify して処理したい、というケースに対して、catch (e) { match (e by Failure) { に対して、ショートハンドがあったほうがよい」。まだ、作っていない
+     * 例外を受ける文（LANG_ADR280）の、形を、練り直す。（1）`try { … } catch (e) { … }`: `e` は、`try` の塊が投げうる、仕様の例外の、集まり（ユニオン）。中は、ふつうの塊で、分けずに、一括で、受ける。（2）例外の分類: `classify Failure of any exception { Retryable: any exception as psp.HoldExpired \| http.NetworkError; Refused: any exception as psp.Declined; Other: any exception as else; }`。対象に、`any exception` を書ける。どの例外かで決まる（型で決まる分類。述語は、要らない）。`as` の先の、例外の並びは、`\|`（LANG_ADR262、LANG_ADR268 の「A か B」）。（3）受けた例外を、分類で分ける: `catch (e) { match (e by Failure) { Retryable => …; Other => throw e; } }`。`match` は、今の形のまま（`by` で、分類を名指しする）。（4）短い書き方: `catch (e by Failure) { Retryable => …; Refused => throw PaymentRefused; Other => throw e; }` は、（3）と、同じ意味。`by` があれば、中は、アームの並び。なければ、ふつうの塊。（5）`e` を使えるのは、`match (e by 分類)` と、そのまま投げ直す `throw e` だけ（op に渡す、`val` に入れる、は、できない）。（6）`match (e by 分類)` は、`e` に入りうる例外（仕様から分かる）のうち、どのケースにも当たらないものが、一つでもあれば、検査の段で、エラー（`as else` のケースがあれば、漏れない。葉に、例外が増えたときも、ここで気づける）。LANG_ADR280 の「`catch` の中で `match (e) { 例外 => … }`」を、置き換える: `match` に、`by` のない形と、例外の名前のアームを、足さない。採らなかった案: `catch (例外, 例外) { … }` を、並べる（区分に、名前が付かない）。`try { … } match catched { … }`（どの分類で分けるかが、書かれない）。利用者の言葉: 「catch (e /* try 間の throws された例外の型 union *／)」「classify FailureCategory of exception { FooFailure: exception as FooException, BarException; }」「catch 結果を classify して処理したい、というケースに対して、catch (e) { match (e by Failure) { に対して、ショートハンドがあったほうがよい」。まだ、作っていない
      *
      * 持ち主: `docs/grammar.md`「配線」「classify」、`docs/check.md`「分類」「計算」
      * （元の行の、コメントを閉じる二字（* と /）は、コメントが、そこで終わるので、`*／` と書いた）
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR282
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR140)
     MAIN_ADR142;
 
     /**
-     * MAIN_ADR141 のうち、「解釈するプラグインが、いない」を見る範囲を、置き換える: 単位ごとではなく、`hozo.toml` の、**すべての単位のトランスパイラを、見渡して**、どのトランスパイラも解釈しないデコレータに、warning を出す。MAIN_ADR141 の、ほかの部分（中身のないデコレータが対象。`@hint` には出さない。単位のない仕様には出さない。「解釈する」は、マニフェストで名指しする。節を持つデコレータに `@hint` は付けられない）は、そのまま。理由: デコレータは、書く単位と、読む単位が、分かれることがある（サンプル `shop-server` の `type` の model のフィールドの `@db.json` を読むのは、`store` の単位の `go-sqlite`。例外の `@http.status` を読むのは、`server` の `go-http`）。単位ごとに見ると、読まれているデコレータに、warning が出る。見渡せば、間接に使われていることが分かり、決まりは一つで済む。知らせないことになる場合: 解釈するトランスパイラが、別の単位にだけいて、その op の単位にいない（`go-http` のいない単位の op の `@http.post`）。採らなかった案: 単位ごとに見る（MAIN_ADR141 の文面どおり）。関数のデコレータは、その関数を出す単位で、データのデコレータは、全体で見る。利用者の言葉: 「シンプルに全単位のトランスパイラを俯瞰してみて、使用していないデコレータに対して warning でいいんじゃないか」
+     * LANG_ADR281 のうち、「解釈するプラグインが、いない」を見る範囲を、置き換える: 単位ごとではなく、`hozo.toml` の、**すべての単位のトランスパイラを、見渡して**、どのトランスパイラも解釈しないデコレータに、warning を出す。LANG_ADR281 の、ほかの部分（中身のないデコレータが対象。`@hint` には出さない。単位のない仕様には出さない。「解釈する」は、マニフェストで名指しする。節を持つデコレータに `@hint` は付けられない）は、そのまま。理由: デコレータは、書く単位と、読む単位が、分かれることがある（サンプル `shop-server` の `type` の model のフィールドの `@db.json` を読むのは、`store` の単位の `go-sqlite`。例外の `@http.status` を読むのは、`server` の `go-http`）。単位ごとに見ると、読まれているデコレータに、warning が出る。見渡せば、間接に使われていることが分かり、決まりは一つで済む。知らせないことになる場合: 解釈するトランスパイラが、別の単位にだけいて、その op の単位にいない（`go-http` のいない単位の op の `@http.post`）。採らなかった案: 単位ごとに見る（LANG_ADR281 の文面どおり）。関数のデコレータは、その関数を出す単位で、データのデコレータは、全体で見る。利用者の言葉: 「シンプルに全単位のトランスパイラを俯瞰してみて、使用していないデコレータに対して warning でいいんじゃないか」
      *
      * 持ち主: `docs/config.md`「継ぎ目」
      */
@@ -392,11 +472,13 @@ namespace hozo.decisions {
     MAIN_ADR144;
 
     /**
-     * 入口ごとの、求めるケース（MAIN_ADR137）のうち、出どころの名前と、Hozo が作れるかの決め方を、今のままにする。名前: 呼ぶ先の op が投げる出どころは `<op の FQN>`、呼ぶ先の op に付いたデコレータが、境界で投げる出どころ（`outer throws`）は `<op の FQN>@<デコレータの FQN>`、受ける道は `<op の FQN>.catch`。作れるかは、仕様だけから決める: 正常のケースの道の上にあるか（`throw` でないアームが、一つだけ）を見て、作れるものだけを作り、値が要る分かれ道と、繰り返し（`for`）の中は、作らない（人か AI が書く）。理由: 名前だけで、どの op の、どこで起きたかが読める。走らせずに決まるので、結果がぶれない。作れない分は、口が人に求めるので、漏れは、コンパイルエラーになる。採らなかった案: 走らせて、届かなかったら、落とす。名前を、デコレータの宣言だけで言う。作れない理由（`why`）の渡し方は、この行では決めない（利用者は、日本語の句のままにしない、とした: 次の行）
+     * 入口ごとの、求めるケース（LANG_ADR279）のうち、出どころの名前と、Hozo が作れるかの決め方を、今のままにする。名前: 呼ぶ先の op が投げる出どころは `<op の FQN>`、呼ぶ先の op に付いたデコレータが、境界で投げる出どころ（`outer throws`）は `<op の FQN>@<デコレータの FQN>`、受ける道は `<op の FQN>.catch`。作れるかは、仕様だけから決める: 正常のケースの道の上にあるか（`throw` でないアームが、一つだけ）を見て、作れるものだけを作り、値が要る分かれ道と、繰り返し（`for`）の中は、作らない（人か AI が書く）。理由: 名前だけで、どの op の、どこで起きたかが読める。走らせずに決まるので、結果がぶれない。作れない分は、口が人に求めるので、漏れは、コンパイルエラーになる。採らなかった案: 走らせて、届かなかったら、落とす。名前を、デコレータの宣言だけで言う。作れない理由（`why`）の渡し方は、この行では決めない（利用者は、日本語の句のままにしない、とした: 次の行）
      *
      * 持ち主: `docs/check.md`「入口ごとの、求めるケース」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR283
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR145;
 
     /**
@@ -408,11 +490,13 @@ namespace hozo.decisions {
     MAIN_ADR146;
 
     /**
-     * MAIN_ADR130 のうち、包んだ op の中身の呼び方（決まった語 `proceed()`）を、置き換える: 本体のある `decorator fn` は、**最初の引数**で、包んだ関数を受け取る。見分けるのは、型の位置の `fn`（すでに予約語）で、名前は、書く人が、自由に付ける（`decorator fn audited(next: fn) { next(); recordAudit(); }`）。付ける側は、その引数を書かない（`decorator fn limited(body: fn, max: int)` は `@limited(10)`。TypeScript の `this` の引数と、同じ流儀）。本体のあるデコレータは、必ず、この引数を書く。本体のないデコレータには、書けない（プラグインが解釈するので、呼ぶ所がない）。呼び方の決まりは、MAIN_ADR130 の `proceed()` と同じ（どの道も、ちょうど一度呼ぶか、例外を投げる。文か、`match` のアームの本体にだけ書ける。引数も、値も、ない）。本体の中では、この名前が、同じ名前の op を隠す（ふつうの引数と同じ）。`proceed` は、ふつうの名前に戻り、`proceed()` という書き方は、なくす（二つの書き方を残さない）。`fn` を、ほかの位置の型に書けば、error（Hozo に、関数を値として渡す書き方は、ない）。IR は、変えない（包んだ中身の呼び出しは、名前ではなく、`Callee` の種類で渡している）: 版は、1.0 のまま。理由: `proceed` は、形が、ふつうの関数の呼び出しと同じで、位置では読み分けられない。`proceed` という名前の op を持つ人が、デコレータの本体で、それを呼ぼうとすると、黙って、別の意味になる。名前を、書く人が決めれば、衝突がなくなり、予約語も要らない。採らなかった案: `proceed` を、予約語にする。見分ける語を、`origin`、`target`、`wrapped` などにする（予約語が増え、その名前の型が、書けなくなる）。型を書かず、名前だけにする（`(next)`）。利用者の言葉: 「decorator fn の第１引数を TS でいう this 型指定のような特殊引数にして、自由に命名可能にするとかどうでしょう」
+     * LANG_ADR273 のうち、包んだ op の中身の呼び方（決まった語 `proceed()`）を、置き換える: 本体のある `decorator fn` は、**最初の引数**で、包んだ関数を受け取る。見分けるのは、型の位置の `fn`（すでに予約語）で、名前は、書く人が、自由に付ける（`decorator fn audited(next: fn) { next(); recordAudit(); }`）。付ける側は、その引数を書かない（`decorator fn limited(body: fn, max: int)` は `@limited(10)`。TypeScript の `this` の引数と、同じ流儀）。本体のあるデコレータは、必ず、この引数を書く。本体のないデコレータには、書けない（プラグインが解釈するので、呼ぶ所がない）。呼び方の決まりは、LANG_ADR273 の `proceed()` と同じ（どの道も、ちょうど一度呼ぶか、例外を投げる。文か、`match` のアームの本体にだけ書ける。引数も、値も、ない）。本体の中では、この名前が、同じ名前の op を隠す（ふつうの引数と同じ）。`proceed` は、ふつうの名前に戻り、`proceed()` という書き方は、なくす（二つの書き方を残さない）。`fn` を、ほかの位置の型に書けば、error（Hozo に、関数を値として渡す書き方は、ない）。IR は、変えない（包んだ中身の呼び出しは、名前ではなく、`Callee` の種類で渡している）: 版は、1.0 のまま。理由: `proceed` は、形が、ふつうの関数の呼び出しと同じで、位置では読み分けられない。`proceed` という名前の op を持つ人が、デコレータの本体で、それを呼ぼうとすると、黙って、別の意味になる。名前を、書く人が決めれば、衝突がなくなり、予約語も要らない。採らなかった案: `proceed` を、予約語にする。見分ける語を、`origin`、`target`、`wrapped` などにする（予約語が増え、その名前の型が、書けなくなる）。型を書かず、名前だけにする（`(next)`）。利用者の言葉: 「decorator fn の第１引数を TS でいう this 型指定のような特殊引数にして、自由に命名可能にするとかどうでしょう」
      *
      * 持ち主: `docs/grammar.md`「decorator の宣言」「デコレータの本体」、`docs/check.md`「デコレータ」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR284
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR130)
     MAIN_ADR147;
 
@@ -420,49 +504,61 @@ namespace hozo.decisions {
      * 核の型と形の名前の 13 語（`string`、`boolean`、`int`、`float`、`datetime`、`date`、`time`、`duration`、`void`、`never`、`list`、`nullable`、`single`）を、予約語から外す。これらは、「はじめから宣言されている、型の名前」で、型の位置でだけ、その意味になる。引数、`val`、関数の名前に、書ける（`fn f(date: date)`、`val time = …`）。同じ名前の型を、自分で宣言すること（`model time { }`）は、今までどおり、error。予約語は、57 語から 44 語になる。外すだけなので、今の仕様は、壊れない。理由: `time` と `date` は、引数や変数の名前に、多用される。型の名前と、値の名前は、書く位置が違うので、読み分けられる。13 語すべてを同じ決まりにすれば、覚えることが、一つで済む（日時の四つだけを外すと、「なぜ、この四つか」が残る）。予約語のほかの扱い（`outer` は、予約語にしない。`default` は、予約したまま。`condition` は、外した）は、この行では決めない。採らなかった案: 日時の四つだけを外す。今のまま。利用者の言葉: 「time, date は引数や変数、フィールドなどに多用される名前では？」。実装は、まだ
      *
      * 持ち主: `docs/grammar.md`「予約語」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR285
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR148;
 
     /**
-     * 絞り込んだ型（MAIN_ADR125）の書き方と、型の決まりを、今のままにする: `on` は、一つの型に一度だけで、`[]` と `?` の後ろ。絞り込んだ型の並びと省略可能は、`list<T on C.K>`、`nullable<T on C.K>`（括弧は、書けない）。ケースは、いつも、分類の名前から書く。互換の規則 12（`optional(S')` は、S' が T' に渡せるなら、`optional(T')` に渡せる）。`match` の型は、アームの型がそろわなければ、絞り込みを捨てた型にそろえる。理由: 書き方は、厳しい側に寄せてあり、ゆるめるのは、後から、壊さずにできる。規則 12 は、省略可能でない場合（`Email` を `string` に渡せる）と、そろえたもの。採らなかった案: 分類の名前を省けるようにする。括弧を許す
+     * 絞り込んだ型（LANG_ADR268）の書き方と、型の決まりを、今のままにする: `on` は、一つの型に一度だけで、`[]` と `?` の後ろ。絞り込んだ型の並びと省略可能は、`list<T on C.K>`、`nullable<T on C.K>`（括弧は、書けない）。ケースは、いつも、分類の名前から書く。互換の規則 12（`optional(S')` は、S' が T' に渡せるなら、`optional(T')` に渡せる）。`match` の型は、アームの型がそろわなければ、絞り込みを捨てた型にそろえる。理由: 書き方は、厳しい側に寄せてあり、ゆるめるのは、後から、壊さずにできる。規則 12 は、省略可能でない場合（`Email` を `string` に渡せる）と、そろえたもの。採らなかった案: 分類の名前を省けるようにする。括弧を許す
      *
      * 持ち主: `docs/grammar.md`「型」、`docs/types.md`「互換」「match の型」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR286
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR149;
 
     /**
-     * 行の遷移（MAIN_ADR126）の書き方を、今のままにする: `as` に書けるのは、後のケース一つか `else`（`as any` は、ない）。`post` は `as X` だけ、`put` は `as X` と `as else`、`delete` は `as N`（ない側のケース）だけ。効果の宛先が、状態への操作か、状態の遷移かは、名前の最後の要素が `post` / `put` / `delete` かで、読み分ける（その三つの語で終わる名前の状態と分類は、状態の遷移の宛先に、書けない）。理由: 操作ごとに、書ける形が、一通りに決まる。読む人が、宛先だけを見て、どちらかを判断できる。採らなかった案: `as any` を戻す。`as` の後ろの書き方で、読み分ける
+     * 行の遷移（LANG_ADR269）の書き方を、今のままにする: `as` に書けるのは、後のケース一つか `else`（`as any` は、ない）。`post` は `as X` だけ、`put` は `as X` と `as else`、`delete` は `as N`（ない側のケース）だけ。効果の宛先が、状態への操作か、状態の遷移かは、名前の最後の要素が `post` / `put` / `delete` かで、読み分ける（その三つの語で終わる名前の状態と分類は、状態の遷移の宛先に、書けない）。理由: 操作ごとに、書ける形が、一通りに決まる。読む人が、宛先だけを見て、どちらかを判断できる。採らなかった案: `as any` を戻す。`as` の後ろの書き方で、読み分ける
      *
      * 持ち主: `docs/check.md`「行の遷移」、`docs/grammar.md`「exception / effect / read」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR287
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR150;
 
     /**
-     * MAIN_ADR129 に、足す: 配線の op が、節（`effects`、`reads`）に、計算した分にない効果・状態を書いたら、warning を出す。例外（`throws`）は、MAIN_ADR129 のまま（多めに書いても、何も出さない）。計算（書いた分を、足す。呼び元へ伝わる。作られる本体は、それを行わない）と、運ばれた効果の例外が、op の例外に加わることは、今のまま。理由: 配線の op の本体は、仕様から、そのまま作られる。本体が呼んでいない効果は、誰も行わない: 「起きる」と書いてあるのに、作られたコードでは、決して起きない。呼び出しの書き忘れの恐れが高い。意図か、不備かを、道具は判断できないので、情報として出す（MAIN_ADR143 と同じ考え）。例外を多めに書くのは、外への約束の幅として、意味がある。採らなかった案: 今のまま（何も知らせない）。例外も含めて、すべてに warning。実装は、まだ
+     * LANG_ADR272 に、足す: 配線の op が、節（`effects`、`reads`）に、計算した分にない効果・状態を書いたら、warning を出す。例外（`throws`）は、LANG_ADR272 のまま（多めに書いても、何も出さない）。計算（書いた分を、足す。呼び元へ伝わる。作られる本体は、それを行わない）と、運ばれた効果の例外が、op の例外に加わることは、今のまま。理由: 配線の op の本体は、仕様から、そのまま作られる。本体が呼んでいない効果は、誰も行わない: 「起きる」と書いてあるのに、作られたコードでは、決して起きない。呼び出しの書き忘れの恐れが高い。意図か、不備かを、道具は判断できないので、情報として出す（MAIN_ADR143 と同じ考え）。例外を多めに書くのは、外への約束の幅として、意味がある。採らなかった案: 今のまま（何も知らせない）。例外も含めて、すべてに warning。実装は、まだ
      *
      * 持ち主: `docs/check.md`「Sig(O, v)」「診断」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR288
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR129)
     MAIN_ADR151;
 
     /**
-     * 例外を受ける文（MAIN_ADR140、MAIN_ADR142）の細部を、今のままにする: `throw` の**文**は、`catch` のブロックの、最後にだけ書ける（後ろの文が、決して動かないため。`match` のアームの中の `throw` は、いくつでも、どこでも書けるので、受けた例外ごとに、違う例外を投げられる）。空の `catch` は、許し、warning も出さない。`try` は、値を持たない文で、`try` と `catch` の中に `return` は書けず、`disjoint` のアームの中には、書けない。`e` を書けるのは、`match (e by 分類)` の対象と、`throw e` だけ。`catch` を、丸ごと省く書き方（`try { … }` だけで、すべて受けて、何もしない）は、今は、入れない（後から、壊さずに足せる）。理由: ゆるめる向きは、後から入れられる。空の `catch` は、`try` で捕まえたエラーを、すべて握りつぶす、という、はっきりした行為。採らなかった案: 空の `catch` を、エラーか warning にする。`catch` を省けるようにする。利用者の言葉: 「空の catch とは try で捕まえたエラーを全部握りつぶす行為だと思う。なら、空は許容して良い」
+     * 例外を受ける文（LANG_ADR280、LANG_ADR282）の細部を、今のままにする: `throw` の**文**は、`catch` のブロックの、最後にだけ書ける（後ろの文が、決して動かないため。`match` のアームの中の `throw` は、いくつでも、どこでも書けるので、受けた例外ごとに、違う例外を投げられる）。空の `catch` は、許し、warning も出さない。`try` は、値を持たない文で、`try` と `catch` の中に `return` は書けず、`disjoint` のアームの中には、書けない。`e` を書けるのは、`match (e by 分類)` の対象と、`throw e` だけ。`catch` を、丸ごと省く書き方（`try { … }` だけで、すべて受けて、何もしない）は、今は、入れない（後から、壊さずに足せる）。理由: ゆるめる向きは、後から入れられる。空の `catch` は、`try` で捕まえたエラーを、すべて握りつぶす、という、はっきりした行為。採らなかった案: 空の `catch` を、エラーか warning にする。`catch` を省けるようにする。利用者の言葉: 「空の catch とは try で捕まえたエラーを全部握りつぶす行為だと思う。なら、空は許容して良い」
      *
      * 持ち主: `docs/grammar.md`「配線」、`docs/check.md`「例外を受ける」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR289
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR152;
 
     /**
-     * デコレータの宣言と、本体の意味（MAIN_ADR130〜MAIN_ADR132、MAIN_ADR135、MAIN_ADR136 の細部）を、今のままにする: `decorator fn` の `()` は、必ず書く。付ける先は、`decorator fn`（関数）か、`for`（関数のほか）で、必ず言う。`@entry` を付けられるのは、`decorator fn` だけで、標準の語彙で付いているのは、`http.get`、`http.post`、`page.route`（と、プラグインの `cli.command`）。`page.interaction` には、付けない。本体のあるデコレータは、付けた所ごとに、本体を広げたものとして計算し、節に書いた関係は、本体と照合しない。「返らない」op に、包んだ関数の呼び出しの後ろに文を持つデコレータは、付けられない（DEC-25）。理由: 書き方は、関数の宣言と、そろえてある。`page.interaction` を入口にするかは、画面の側のトランスパイラを作るときに決めても、壊さない（求めるケースが、増える向き）。採らなかった案: `page.interaction` にも `@entry`。節に書いた関係を、本体と照合する
+     * デコレータの宣言と、本体の意味（LANG_ADR273〜LANG_ADR275、LANG_ADR277、LANG_ADR278 の細部）を、今のままにする: `decorator fn` の `()` は、必ず書く。付ける先は、`decorator fn`（関数）か、`for`（関数のほか）で、必ず言う。`@entry` を付けられるのは、`decorator fn` だけで、標準の語彙で付いているのは、`http.get`、`http.post`、`page.route`（と、プラグインの `cli.command`）。`page.interaction` には、付けない。本体のあるデコレータは、付けた所ごとに、本体を広げたものとして計算し、節に書いた関係は、本体と照合しない。「返らない」op に、包んだ関数の呼び出しの後ろに文を持つデコレータは、付けられない（DEC-25）。理由: 書き方は、関数の宣言と、そろえてある。`page.interaction` を入口にするかは、画面の側のトランスパイラを作るときに決めても、壊さない（求めるケースが、増える向き）。採らなかった案: `page.interaction` にも `@entry`。節に書いた関係を、本体と照合する
      *
      * 持ち主: `docs/grammar.md`「decorator の宣言」、`docs/check.md`「デコレータ」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR290
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR153;
 
     /**
@@ -477,8 +573,10 @@ namespace hozo.decisions {
      * 語彙の名前空間を、閉じる: 語彙（同梱のものと、プラグインが `vocabulary` で持ってくるもの）が持つ名前空間と、その下の名前空間に、仕様から宣言を足すと、error。サンプル `order-app` の `@prd.promise` は、`order-app` 自身の名前空間に移す。理由: 語彙に宣言を足しても、仕様が、重複のエラー（RES-6）で壊れることが、なくなる（LANG_ADR67 の「足すのは、小さい版」が、そのまま成り立つ）。閉じておいて、後で開けるのは、壊さない。開けておいて、後で閉じると、足していた仕様が、すべて error になる。設計の語彙の、ほかの細部（`@prd.ref` を付けられる先は、op、model、状態、効果、`read`。`@prd.usecase.of()` は、引数なしでも通る）は、今のまま。採らなかった案: 開けたままにして、ぶつかりを、語彙を広げた人が負う危険とする。開けたままにして、足したら warning。実装は、まだ
      *
      * 持ち主: `docs/vocab.md`「読み込み」、`docs/resolve.md`
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR291
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR155;
 
     /**
@@ -498,25 +596,29 @@ namespace hozo.decisions {
     MAIN_ADR157;
 
     /**
-     * 予約語のうち、MAIN_ADR148 が決めていなかった分を、今のままにする: `default` は、予約語のまま（どの構文も使っていないが、予約を外すと、なくした書き方 `default;` が、「`default` という名前のケース」として、黙って通る）。`condition` は、予約語から外したまま。`fn`、`op`、`read`、`effect` は、予約語（古い綴り `op f()` は、新しい綴りを示す、構文エラー）。`outer` は、予約語にしない（節 `outer throws` の頭でしか、意味を持たず、位置で読み分けられる）。理由: 外すのは、後から、壊さずにできる。採らなかった案: `default` を、今、外す。`read` と `effect` を、関数や引数の名前に書けるようにする
+     * 予約語のうち、LANG_ADR285 が決めていなかった分を、今のままにする: `default` は、予約語のまま（どの構文も使っていないが、予約を外すと、なくした書き方 `default;` が、「`default` という名前のケース」として、黙って通る）。`condition` は、予約語から外したまま。`fn`、`op`、`read`、`effect` は、予約語（古い綴り `op f()` は、新しい綴りを示す、構文エラー）。`outer` は、予約語にしない（節 `outer throws` の頭でしか、意味を持たず、位置で読み分けられる）。理由: 外すのは、後から、壊さずにできる。採らなかった案: `default` を、今、外す。`read` と `effect` を、関数や引数の名前に書けるようにする
      *
      * 持ち主: `docs/grammar.md`「予約語」「決めたこと」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR292
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR148)
     MAIN_ADR158;
 
     /**
-     * 規則の ID `THROWS-2` を、欠番にして、新しい ID `THROWS-4` を振る。中身は、今の決まりのまま（配線の op が `throws` の節に書いた例外は、計算した例外に、足す。節に書いていない例外も、多めに書いた例外も、エラーにしない。診断は、ない）。理由: `THROWS-2` は、もとは「多めに書いた例外を、許す」で、MAIN_ADR129 のとき、同じ ID のまま、「書いていない例外も、エラーにしない」を含む意味に、広げていた。番号は、別の意味に使い回さない（`CLAUDE.md`）。意味が広がっただけか、を、その都度、判断するより、迷ったら欠番にする方が、決まりが、ぶれない。診断を出さない行なので、利用者の仕様にも、表示にも、影響しない。採らなかった案: 今のまま、広げた意味で使う。診断を出さない行には、ID を振らない
+     * 規則の ID `THROWS-2` を、欠番にして、新しい ID `THROWS-4` を振る。中身は、今の決まりのまま（配線の op が `throws` の節に書いた例外は、計算した例外に、足す。節に書いていない例外も、多めに書いた例外も、エラーにしない。診断は、ない）。理由: `THROWS-2` は、もとは「多めに書いた例外を、許す」で、LANG_ADR272 のとき、同じ ID のまま、「書いていない例外も、エラーにしない」を含む意味に、広げていた。番号は、別の意味に使い回さない（`CLAUDE.md`）。意味が広がっただけか、を、その都度、判断するより、迷ったら欠番にする方が、決まりが、ぶれない。診断を出さない行なので、利用者の仕様にも、表示にも、影響しない。採らなかった案: 今のまま、広げた意味で使う。診断を出さない行には、ID を振らない
      *
      * 持ち主: `docs/requirements.md`「検査の規則の一覧」、`docs/check.md`「診断」の「throws」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR293
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR129)
     MAIN_ADR159;
 
     /**
-     * 要求のケースに、値（出どころの決定の番号、診断の重さと、文言）を結ぶ印は、まず、`hozo.compiler` の中に、自前の印として宣言する（分類のケースに付けるデコレータ。`@hint decorator <名前>(…) for case of never;`）。診断を、要求として書く一切れ（MAIN_ADR146 の形）で、実際に使い、形が固まってから、語彙 `prd` に移すかを、決める。言語は、変えない: 今の言語のままで、書ける（hozoc に通して、確かめた）。理由: 語彙の名前空間は、閉じてある（MAIN_ADR155）ので、語彙に足した印は、形を変えにくい。使ってから決める方が、安全。採らなかった案: 今、語彙 `prd` に足す（`@prd.origin`、`@prd.message` など）。値は、持たせず、出どころは、コメントに、文言の辞書は、Hozo の外に置く
+     * 要求のケースに、値（出どころの決定の番号、診断の重さと、文言）を結ぶ印は、まず、`hozo.compiler` の中に、自前の印として宣言する（分類のケースに付けるデコレータ。`@hint decorator <名前>(…) for case of never;`）。診断を、要求として書く一切れ（MAIN_ADR146 の形）で、実際に使い、形が固まってから、語彙 `prd` に移すかを、決める。言語は、変えない: 今の言語のままで、書ける（hozoc に通して、確かめた）。理由: 語彙の名前空間は、閉じてある（LANG_ADR291）ので、語彙に足した印は、形を変えにくい。使ってから決める方が、安全。採らなかった案: 今、語彙 `prd` に足す（`@prd.origin`、`@prd.message` など）。値は、持たせず、出どころは、コメントに、文言の辞書は、Hozo の外に置く
      *
      * 持ち主: `cli.hozo`、`docs/open.md`「サンプルと、hozoc 自身の仕様」
      */
@@ -560,33 +662,41 @@ namespace hozo.decisions {
      * Hozo 自身の要件と設計を、Hozo で、一巡、書いた（REPO_ADR51。`cli.hozo`、`flows.hozo`、`plugin.hozo`、`ir.hozo`、`lsp.hozo`、`ide.hozo`、`diagnostics.hozo`）。書き写せなかったものの一覧（`docs/open.md`「サンプルと、hozoc 自身の仕様」）ができたので、決定の記録（ADR）の検討に入る（REPO_ADR52）。その最初の決定: **`union`、`classify`、`decorator` の宣言に、印（デコレータ）を付けられるようにする**。デコレータの宣言の、付ける先（`for`）に、`union`、`classify`、`decorator` を足す。`namespace` は、今は、足さず、別に考える。理由: 決定は、構造そのもの（なぜ、この union か、なぜ、この分類か、なぜ、このデコレータの形か）についてのものが多いのに、今は、op、model、状態、効果、`read`、例外、scalar、フィールド、分類のケースにしか、印を付けられない。足す向きで、今の仕様は、壊れない。決定のほかに、要求を結ぶ先（`@prd.ref`）も、広げられる。`namespace` を分けるのは、名前空間が、何度でも、分けて書けるからで、どの書き方に付けた印が効くのか、の決まりが、別に要る。採らなかった案: `namespace` も、今、足す。広げずに、構造についての決定は、どこにも結ばない決定として置く。実装は、まだ
      *
      * 持ち主: `docs/grammar.md`「decorator の宣言」、`docs/check.md`「デコレータ」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR294
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR165;
 
     /**
      * 決定の記録（ADR）を、Hozo で書くときの、書き方の方針: **文章の項目（状況、検討した案、など）は、説明のコメントの中の、タグで書く。タグには、接頭語（名前空間）を付ける**（`@adr.context …`、`@adr.rejected …`）。**名前を指す関係（置き換える決定、結ぶ先の宣言）は、印（デコレータ）で書く**（`@adr.supersedes(Decision.D392)` の形）。決定の一つ一つは、対象のない分類のケース。今の事実（hozoc に通して、確かめた）: コメントの中のタグは、`@param`、`@throws`、`@see` の三つだけで、ほかの `@` で始まる行は、黙って、本文になる（書き間違えても、何も言われず、IR にも、項目として分かれない）。`@see` は、分類のケースを、指せない。なので、言語に、接頭語の付いたタグを、読む仕組みを足す（その形は、次の行で決める）。理由: 文章を、文字列の引数に書くのは、書きにくい。コメントの中なら、そのまま書ける。名前を指すものは、印の方が、確かめられる（ケースも、指せる）。接頭語を付ければ、決まった三つのタグ（言語のもの）と、語彙のタグが、混ざらない: 印（核の印と、語彙のデコレータ）と、同じ分け方。ADR に、決まった一つの規格は、ない（よく使われる型: Nygard の型、MADR、Y 字の一文、Tyree と Akerman の型）。どの型にも共通するのは、状況、決定、結果、状態、置き換えの関係で、機械が使うのは、状態と、関係。採らなかった案: 項目ごとに、印にする。関係も、タグで書く。タグは、読まず、ただの文章にする。接頭語を付けない（`@context`）。利用者の言葉: 「コメント内で `@` 指定のアノテーションで整理できませんか」「`@adr.context` みたいな接頭語をつける方針 + A」
      *
      * 持ち主: `docs/grammar.md`「ドキュメンテーションコメント」、`docs/open.md`「サンプルと、hozoc 自身の仕様」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: DESIGN_ADR45
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR166;
 
     /**
-     * MAIN_ADR166 の仕組み: **説明のコメントの中の、接頭語の付いたタグは、文字列を一つ取るデコレータの、別の書き方**とする。コメントの中の `@adr.context 文章` は、`@adr.context("文章")` を、その宣言に付けたのと、同じ意味。タグのための、新しい宣言は、足さない: 今のデコレータの宣言が、そのまま、タグの宣言になる（`decorator context(text: string) for case of never;`）。今ある検査が、そのまま効く（名前が見つからなければ error。付けられない宣言に書けば DEC-1。くり返しは `@repeatable`。語彙の名前空間は、閉じている。解釈するトランスパイラがいなければ CFG-26、`@hint` なら出ない）。IR は、変えない（ふつうのデコレータの適用として、渡る）。言語のタグ（`@param`、`@throws`、`@see`）は、今までどおり、接頭語なし。今の仕様のコメントで、行の頭が、たまたま `@名前.名前` になっている所（43 か所。説明の文章が、デコレータの名前から始まっている）は、タグとして読まれるようになるので、文章の頭を、書き換える（壊す向きの変更。外に、仕様は、まだない）。理由: 新しい概念を、足さずに済む。「デコレータは、宣言の前にも、説明のコメントの中にも、書ける。コメントの中に書けるのは、文章を一つ取るものだけ」と、一文で言える。採らなかった案: タグのための、新しい宣言を足す（`tag context;`。予約語が増え、検査を、もう一通り作ることになる）。宣言を求めず、接頭語の付いた行は、すべて、タグとして読む（書き間違いを、見つけられない）。実装は、まだ
+     * DESIGN_ADR45 の仕組み: **説明のコメントの中の、接頭語の付いたタグは、文字列を一つ取るデコレータの、別の書き方**とする。コメントの中の `@adr.context 文章` は、`@adr.context("文章")` を、その宣言に付けたのと、同じ意味。タグのための、新しい宣言は、足さない: 今のデコレータの宣言が、そのまま、タグの宣言になる（`decorator context(text: string) for case of never;`）。今ある検査が、そのまま効く（名前が見つからなければ error。付けられない宣言に書けば DEC-1。くり返しは `@repeatable`。語彙の名前空間は、閉じている。解釈するトランスパイラがいなければ CFG-26、`@hint` なら出ない）。IR は、変えない（ふつうのデコレータの適用として、渡る）。言語のタグ（`@param`、`@throws`、`@see`）は、今までどおり、接頭語なし。今の仕様のコメントで、行の頭が、たまたま `@名前.名前` になっている所（43 か所。説明の文章が、デコレータの名前から始まっている）は、タグとして読まれるようになるので、文章の頭を、書き換える（壊す向きの変更。外に、仕様は、まだない）。理由: 新しい概念を、足さずに済む。「デコレータは、宣言の前にも、説明のコメントの中にも、書ける。コメントの中に書けるのは、文章を一つ取るものだけ」と、一文で言える。採らなかった案: タグのための、新しい宣言を足す（`tag context;`。予約語が増え、検査を、もう一通り作ることになる）。宣言を求めず、接頭語の付いた行は、すべて、タグとして読む（書き間違いを、見つけられない）。実装は、まだ
      *
      * 持ち主: `docs/grammar.md`「ドキュメンテーションコメント」、`docs/check.md`「デコレータ」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR295
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR167;
 
     /**
-     * MAIN_ADR167 に、条件を足す: **説明のコメントの中に、タグとして書けるのは、`@hint` の付いたデコレータ（解釈されなくてよい、注記）だけ**。`@hint` のないデコレータを、コメントの中に書いたら、error（DEC-29 に、条件を足す）。理由: MAIN_ADR167 のままだと、振る舞いを決めるデコレータも、文字列を一つ取るものなら、コメントの中に書くと、本当に、付く（`/** @http.get を付けた op *／` と書くと、経路が `"を付けた op"` の `@http.get` が、付く。同梱の語彙には、当たるものが、八つある: `http.get`、`http.post`、`db.latest`、`valid.pattern`、`valid.format`、`fs.files`、`browser.page.dialog`、`cli.command`）。コメントに書けるのは、注記だけ、振る舞いを決めるものは、宣言の前に書く、という線にすれば、「コメントが、振る舞いを変えることは、ない」と言い切れる。説明の文章が、たまたま、振る舞いのデコレータの名前で始まっていたら、error で、気づける。決定の記録の語彙（DESIGN_ADR20）は、どれも `@hint` なので、困らない。採らなかった案: 今のまま（文字列を一つ取るものなら、何でも書ける）。振る舞いのデコレータを、コメントに書いたら、本文として読む（`@hint` を付け忘れた注記にも、気づけない）
+     * LANG_ADR295 に、条件を足す: **説明のコメントの中に、タグとして書けるのは、`@hint` の付いたデコレータ（解釈されなくてよい、注記）だけ**。`@hint` のないデコレータを、コメントの中に書いたら、error（DEC-29 に、条件を足す）。理由: LANG_ADR295 のままだと、振る舞いを決めるデコレータも、文字列を一つ取るものなら、コメントの中に書くと、本当に、付く（`/** @http.get を付けた op *／` と書くと、経路が `"を付けた op"` の `@http.get` が、付く。同梱の語彙には、当たるものが、八つある: `http.get`、`http.post`、`db.latest`、`valid.pattern`、`valid.format`、`fs.files`、`browser.page.dialog`、`cli.command`）。コメントに書けるのは、注記だけ、振る舞いを決めるものは、宣言の前に書く、という線にすれば、「コメントが、振る舞いを変えることは、ない」と言い切れる。説明の文章が、たまたま、振る舞いのデコレータの名前で始まっていたら、error で、気づける。決定の記録の語彙（DESIGN_ADR20）は、どれも `@hint` なので、困らない。採らなかった案: 今のまま（文字列を一つ取るものなら、何でも書ける）。振る舞いのデコレータを、コメントに書いたら、本文として読む（`@hint` を付け忘れた注記にも、気づけない）
      *
      * 持ち主: `docs/check.md`「デコレータ」の「コメントの中のタグ」
      * （元の行の、コメントを閉じる二字（* と /）は、コメントが、そこで終わるので、`*／` と書いた）
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR296
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR167)
     MAIN_ADR168;
 
@@ -594,24 +704,30 @@ namespace hozo.decisions {
      * **リテラルの型（文字列、数（整数と小数）、真偽）を、型の位置に、書けるようにする。** 言語は、リテラルの型を、すでに、式の型として持つ（`docs/types.md`「式の型」。互換の規則 10: リテラルの型は、対応する核の型に渡せる）が、型の位置には、書けなかった。書けるようにする位置: 項目の型（`model CoreType { kind: "core"; name: CoreName; }`）、union のアームの型（`union Severity { Error: "error"; Warning: "warning"; }`、`union ExitCode { Ok: 0; CheckFailed: 1; }`）、ほかの、型を書ける位置。決まった値の集まりは、今の `union`（名前の付いたアーム）で書く: 行の中の、名前のない union（`severity: "error" \| "warning"`）は、足さない。型の決まりは、規則 10 のまま（`"error"` は `string` に渡せ、`string` は `"error"` に渡せない）。JSON の上では、リテラルの型の値は、その値そのもの。union の JSON の見分け方（GOHTTP_ADR9: 印を書かず、構造で見分ける。アームごとに、ほかにない必須の項目が要る）は、変えずに、広げる: 同じ名前の項目を持ち、その型が、違うリテラルの型のアーム（`kind: "core"` と `kind: "ref"`）は、その項目の値で、リテラルの型そのもののアームは、値そのもので、見分ける。今ある union は、今までどおりで、壊れない。これで、書き写せなかったものの、穴 12（決まった値を持つ項目と、印で見分ける union）と、穴 13（列挙）が、足す向きで、解ける。値を書けるのは、型の位置だけ: 配線に、条件の式を書けるようにする話では、ない。理由: 新しい仕組みを足すのではなく、すでにある、リテラルの型を、型として書けるようにする、と言う方が、自然で、言語の今の作りと、つながる。アームに名前があるので、`match` で、名前で分けられる（ケースには、名前を付ける、という流儀の、そのまま）。採らなかった案: 行の中の、名前のない union も、書けるようにする（TypeScript と同じ見た目だが、アームを、名前で呼べない）。文字列のリテラルの型だけを入れる。列挙のための、宣言を足す（`enum`。穴 12 は、解けない）。今は、直さない。利用者の言葉: 「決まった型を書けるようにする、というよりは string literal, number literal 型の概念を追加するか？という話のほうが自然かと」。実装は、まだ
      *
      * 持ち主: `docs/types.md`、`docs/grammar.md`「型」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR297
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR169;
 
     /**
-     * リテラルの型（MAIN_ADR169）で、分類できる範囲: **型で決まる分類のケースの `as` に、リテラルの型を書けるのは、対象が、真偽の値（`boolean`）か、リテラルの型をアームに持つ union のときだけ**（`classify Flag of boolean { On: boolean as true; Off: boolean as false; }`、`match (in.noEmit by Flag)`）。どちらも、取りうる値が、閉じている（`true` と `false`。union のアームのすべて）。文字列や、数の、開いた型（`string`、`int`）を対象に、`as "abc"`、`as 0` と書くことは、できないままにする。理由: フラグの値から、ユースケースへの対応（書き写せなかったものの、穴 6: 今は、人が書く述語の中に入っている）と、列挙のケースで分けることが、仕様に書ける。「条件は、流れではなく、中身。配線にも、言語の核にも、条件の式は、書かない」（MAIN_ADR65 ほか）との張り合い: 書くのは、条件の式（比べる、足す）ではなく、名前の付いた、閉じたケースの並びで、今の分類と同じ形。閉じた型に限れば、「閉じた場合分けを、名前で書く」という、今の線の内側に、とどまる。値の比べ（開いた型の `as 0` と、残り）は、入れない。採らなかった案: どの型でも、リテラルの型で、分類できるようにする（「条件は、中身」が、ゆるむ）。分類は、今のまま（フラグで分ける所は、人が書く述語のまま）。実装は、まだ
+     * リテラルの型（LANG_ADR297）で、分類できる範囲: **型で決まる分類のケースの `as` に、リテラルの型を書けるのは、対象が、真偽の値（`boolean`）か、リテラルの型をアームに持つ union のときだけ**（`classify Flag of boolean { On: boolean as true; Off: boolean as false; }`、`match (in.noEmit by Flag)`）。どちらも、取りうる値が、閉じている（`true` と `false`。union のアームのすべて）。文字列や、数の、開いた型（`string`、`int`）を対象に、`as "abc"`、`as 0` と書くことは、できないままにする。理由: フラグの値から、ユースケースへの対応（書き写せなかったものの、穴 6: 今は、人が書く述語の中に入っている）と、列挙のケースで分けることが、仕様に書ける。「条件は、流れではなく、中身。配線にも、言語の核にも、条件の式は、書かない」（LANG_ADR208 ほか）との張り合い: 書くのは、条件の式（比べる、足す）ではなく、名前の付いた、閉じたケースの並びで、今の分類と同じ形。閉じた型に限れば、「閉じた場合分けを、名前で書く」という、今の線の内側に、とどまる。値の比べ（開いた型の `as 0` と、残り）は、入れない。採らなかった案: どの型でも、リテラルの型で、分類できるようにする（「条件は、中身」が、ゆるむ）。分類は、今のまま（フラグで分ける所は、人が書く述語のまま）。実装は、まだ
      *
      * 持ち主: `docs/check.md`「分類」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR298
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR170;
 
     /**
-     * **union の位置に、アームの型の値を、渡せるようにする。** union のアームの、どれか一つの型に渡せる値は、その union の位置に、渡せる（`union Severity { Error: "error"; Warning: "warning"; }` の位置に `"error"`。`union Pet { D: Dog; C: Cat; }` の位置に、`Dog` の値）。どのアームかは、値の型から決まる。二つ以上のアームに当たる値（レコードリテラルが、二つの model の、どちらにも合う、など）は、error。今の決まり（`docs/types.md`「互換」の「渡せないもの」: union に、アームの型の値を、直に渡せない。配線に、union の値を作る手段は、なく、union を返すのは、人が書く op）を、置き換える。逆の向き（union の値を、`match` で、アームの型に絞る）は、今までどおり。足す向きで、今の仕様は、壊れない。理由: リテラルの型（MAIN_ADR169）で、列挙を `union` で書けるようになったが、配線の中で、その値（`"error"`）を渡す所が、人が書く関数に、頼ったままになる。値の中身を、言語が決めるのではなく、すでにある値を、広い型の位置に置くだけで、`Email` を `string` の位置に渡せる（広げる）のと、同じ種類の決まり。決まりが、一つで済む（リテラルの型のアームだけを開けると、model のアームで、同じ壁に、もう一度、当たる）。採らなかった案: リテラルの型のアームだけ、渡せるようにする。今のまま。実装は、まだ
+     * **union の位置に、アームの型の値を、渡せるようにする。** union のアームの、どれか一つの型に渡せる値は、その union の位置に、渡せる（`union Severity { Error: "error"; Warning: "warning"; }` の位置に `"error"`。`union Pet { D: Dog; C: Cat; }` の位置に、`Dog` の値）。どのアームかは、値の型から決まる。二つ以上のアームに当たる値（レコードリテラルが、二つの model の、どちらにも合う、など）は、error。今の決まり（`docs/types.md`「互換」の「渡せないもの」: union に、アームの型の値を、直に渡せない。配線に、union の値を作る手段は、なく、union を返すのは、人が書く op）を、置き換える。逆の向き（union の値を、`match` で、アームの型に絞る）は、今までどおり。足す向きで、今の仕様は、壊れない。理由: リテラルの型（LANG_ADR297）で、列挙を `union` で書けるようになったが、配線の中で、その値（`"error"`）を渡す所が、人が書く関数に、頼ったままになる。値の中身を、言語が決めるのではなく、すでにある値を、広い型の位置に置くだけで、`Email` を `string` の位置に渡せる（広げる）のと、同じ種類の決まり。決まりが、一つで済む（リテラルの型のアームだけを開けると、model のアームで、同じ壁に、もう一度、当たる）。採らなかった案: リテラルの型のアームだけ、渡せるようにする。今のまま。実装は、まだ
      *
      * 持ち主: `docs/types.md`「互換」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR299
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR171;
 
     /**
@@ -620,12 +736,14 @@ namespace hozo.decisions {
      * 持ち主: `docs/vocab.md`「同梱する語彙」「同梱しない語彙」
      *
      * この決定が一部を直す、ほかの持ち主の決定: LANG_ADR67
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR300
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR172;
 
     /**
-     * MAIN_ADR172 の続き: どのプラグインの語彙を読むかは、**`hozo.toml` に、使う語彙のプラグインを、名前で書く**（`[hozo]` の `vocabularies = ["http", "db", "valid", "design"]` の形。鍵の名前は、実装のときに、文書に照らして決める）。書いたものだけが、読まれる。`[[emit]]` が、一つもない、設計だけの段階の仕様でも、トランスパイラを持たない、語彙だけのプラグイン（デザインプロセスのプラグイン）でも、語彙を使える。今は、語彙の宣言を読むのは、`[[emit]]` に書いた、トランスパイラのプラグインのものだけ。理由: 何が効いているかが、設定を見れば分かり、別の人の手元でも、同じ結果になる。`[[emit]]` の `transpilers` を、名前で書くのと、同じ流儀。トランスパイラが要る語彙（`requires_vocabulary`）の書き忘れは、今の診断（CFG-25）が、知らせる。採らなかった案: 探して、見つかったプラグインの語彙を、すべて読む（手元に入っているプラグインで、結果が変わる。入れただけで、名前空間が、ぶつかる）。仕様の側に、使う語彙を書く。実装は、まだ（#134）
+     * LANG_ADR300 の続き: どのプラグインの語彙を読むかは、**`hozo.toml` に、使う語彙のプラグインを、名前で書く**（`[hozo]` の `vocabularies = ["http", "db", "valid", "design"]` の形。鍵の名前は、実装のときに、文書に照らして決める）。書いたものだけが、読まれる。`[[emit]]` が、一つもない、設計だけの段階の仕様でも、トランスパイラを持たない、語彙だけのプラグイン（デザインプロセスのプラグイン）でも、語彙を使える。今は、語彙の宣言を読むのは、`[[emit]]` に書いた、トランスパイラのプラグインのものだけ。理由: 何が効いているかが、設定を見れば分かり、別の人の手元でも、同じ結果になる。`[[emit]]` の `transpilers` を、名前で書くのと、同じ流儀。トランスパイラが要る語彙（`requires_vocabulary`）の書き忘れは、今の診断（CFG-25）が、知らせる。採らなかった案: 探して、見つかったプラグインの語彙を、すべて読む（手元に入っているプラグインで、結果が変わる。入れただけで、名前空間が、ぶつかる）。仕様の側に、使う語彙を書く。実装は、まだ（#134）
      *
      * 持ち主: `docs/config.md`、`docs/vocab.md`「読み込み」
      */
@@ -636,12 +754,14 @@ namespace hozo.decisions {
      * 名前を、短く引く仕組み: **`use` を足す。** 名前空間の中に、短く引く名前を、宣言する（`use hozo.compiler;` の後は、`compiler.verify` と書ける。`use hozo.decisions.Decision as D;` のように、別の名前も、付けられる）。条件（UI での編集と、書き戻しで、`use` を、機械的に扱えるようにするため）: (1) `use` が持ち込む名前は、いつも、一つだけ。中身を、まとめて持ち込む書き方（`use x.*`）は、作らない。(2) 効く範囲は、書いた名前空間のブロックの中だけ。(3) `use` を、IR に残す（`bind` と、同じ扱い）。今ある名前と、同じ名前を持ち込めば、error。外側の名前空間を、自動では、探さない、という、今の決まり（`docs/resolve.md`）は、そのまま。足す向きで、今の仕様は、壊れない（予約語が、一つ増える）。語彙の名前空間に、作者ごとの接頭辞を付けることは、しない: 使う語彙は、設定に、名前で書く（MAIN_ADR173）ので、二つのプラグインが、同じ名前空間を持っていれば、読み込むときに、error にできる。理由: Hozo 自身の仕様で、隣の名前空間の名前を、頭から、何十か所も書いている（書き写せなかったものの、穴 10）。UI が扱う IR の名前は、解決済みの、頭からの名前なので、読む向きは、`use` を気にしない。書く向きは、その場所で効いている `use` から、いちばん短い、正しい書き方を、機械的に決められ、当たる `use` がなければ、頭から書けば、いつも正しい。採らなかった案: 外側の名前空間を、自動で、順に探す（離れた所に、同じ名前が足されると、指す先が、黙って変わる）。足さない。利用者の言葉: 「UI で編集する時、use って推測可能なんだろうか？可能なら A」。実装は、まだ（#134）
      *
      * 持ち主: `docs/resolve.md`、`docs/grammar.md`
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR301
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR174;
 
     /**
-     * MAIN_ADR146 の続き。二つを決める。**(1) 英語が要る範囲**: コンパイラ（本体と、プラグイン）が出力するもの、全般。README（日本語を、併記する）。将来は、文書。**(2) 診断の文言の持ち主**: 診断の番号、意味、重さに加えて、**文言も、Hozo 自身の仕様に書く。** 書き方は、宣言の前に書く、`@hint` でないデコレータ。説明のコメントの中のタグには、しない（MAIN_ADR168 のまま: コメントが、振る舞いを変えることは、ない）。そのデコレータを解釈して、番号から文言を引く表を作る、**診断と文言を定義するためだけのプラグイン**を、Hozo 自身のために、用意する。本体は、文言を、その表から、番号で引いて、出す。理由: 番号と文言が、一か所にそろい、MAIN_ADR146 の「番号を、辞書の鍵にして、英語のメッセージを引く」表が、仕様から、機械的に作れる。出力を決めるものを、解釈する者のいるデコレータに書くので、MAIN_ADR168 と、ぶつからない。決めていない: プラグインと、その語彙の名前空間の名前。文言に埋める値の書き方（`docs/open.md`「サンプルと、hozoc 自身の仕様」の 35）。二つ目からの言語の文言の書き方。`diagnostics.hozo` の自前の印（MAIN_ADR160）を、そのプラグインの語彙に移すか。このリポジトリのプラグインの診断も、同じプラグインで書くか（同 33）。外のプラグインの作者にも配るか（今は、Hozo のためだけ）。採らなかった案: 文言を、説明のコメントの中のタグに書く（こちらの、最初の勧め。MAIN_ADR168 と、ぶつかる）。本体とプラグインが、それぞれ、Go のコードの中に、表を持つ（こちらの、次の勧め）。言語ごとの、別のファイルに持つ。利用者の言葉: 「英語は、コンパイラが出力するもの全般、README（日本語併記）、将来的にはこれのドキュメント、で最低限必要という認識」「それはコメントがコンパイラの実装に作用することになるので、デコレータの設計自体が変だぞ」「コンパイルエラーと文言を定義するためだけのプラグインを、hozo のためだけに用意するのはアリだよ」。実装は、まだ（#132）
+     * MAIN_ADR146 の続き。二つを決める。**(1) 英語が要る範囲**: コンパイラ（本体と、プラグイン）が出力するもの、全般。README（日本語を、併記する）。将来は、文書。**(2) 診断の文言の持ち主**: 診断の番号、意味、重さに加えて、**文言も、Hozo 自身の仕様に書く。** 書き方は、宣言の前に書く、`@hint` でないデコレータ。説明のコメントの中のタグには、しない（LANG_ADR296 のまま: コメントが、振る舞いを変えることは、ない）。そのデコレータを解釈して、番号から文言を引く表を作る、**診断と文言を定義するためだけのプラグイン**を、Hozo 自身のために、用意する。本体は、文言を、その表から、番号で引いて、出す。理由: 番号と文言が、一か所にそろい、MAIN_ADR146 の「番号を、辞書の鍵にして、英語のメッセージを引く」表が、仕様から、機械的に作れる。出力を決めるものを、解釈する者のいるデコレータに書くので、LANG_ADR296 と、ぶつからない。決めていない: プラグインと、その語彙の名前空間の名前。文言に埋める値の書き方（`docs/open.md`「サンプルと、hozoc 自身の仕様」の 35）。二つ目からの言語の文言の書き方。`diagnostics.hozo` の自前の印（MAIN_ADR160）を、そのプラグインの語彙に移すか。このリポジトリのプラグインの診断も、同じプラグインで書くか（同 33）。外のプラグインの作者にも配るか（今は、Hozo のためだけ）。採らなかった案: 文言を、説明のコメントの中のタグに書く（こちらの、最初の勧め。LANG_ADR296 と、ぶつかる）。本体とプラグインが、それぞれ、Go のコードの中に、表を持つ（こちらの、次の勧め）。言語ごとの、別のファイルに持つ。利用者の言葉: 「英語は、コンパイラが出力するもの全般、README（日本語併記）、将来的にはこれのドキュメント、で最低限必要という認識」「それはコメントがコンパイラの実装に作用することになるので、デコレータの設計自体が変だぞ」「コンパイルエラーと文言を定義するためだけのプラグインを、hozo のためだけに用意するのはアリだよ」。実装は、まだ（#132）
      *
      * 持ち主: `docs/open.md`「文書と道具」
      */
@@ -654,73 +774,91 @@ namespace hozo.decisions {
      * 持ち主: `docs/open.md`「サンプルと、hozoc 自身の仕様」「語彙とプラグイン」
      *
      * この決定が一部を直す、ほかの持ち主の決定: LANG_ADR78
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR302
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR176;
 
     /**
-     * 同じ見出しの 15: **型の位置に、種類を書かない `any` を、書けるようにする。意味は、「どの型の値でも。中は、読めない」。** 仕様は、`any` の値を、受け取って、渡すことだけができる（フィールドを読めない。`match` で、分けられない）。通信の上では、どんな JSON の値でも、よい。トランスパイラごとのオプションは、`{ [transpiler: string]: { [key: string]: any } }` と書ける。`any` の役は、「どれでも」の一つ（MAIN_ADR118）のまま: `any <種類>` は、その種類の宣言が、いくつもある中の、どれでも。種類を書かない `any` は、どの型でも（`any case` が `any case of any` の省略であるのと、同じ流儀）。`string` などの核の型は、種類ではなく、一つの型なので、`any string` とは、書かない。`any model` などの、絞った形は、今は、型の位置には、足さない（要るなら、`any` を絞る向きに、足せる）。理由: 要るのは、「どの model でも」ではなく、「どの値でも」（オプションの値は、文字列や、真偽の値。LSP の `Diagnostic.data` も、どんな値でも入る）。`any model` だけを足すと、model だけが、特別になり、すぐに、model でない値に、当たる。中を読めない、という縛りがあるので、広い型が、設計の逃げ道には、なりにくい。採らなかった案: `any model` を、型の位置に足す（こちらの、前の勧め）。union で書く。IR の側で、オプションを、文字列で運ぶ。利用者の言葉: 「any model 型とかどう？」「string, number は any string とは書かないし、現状の決定だと model だけ特別なので、後々困りそう」。実装は、まだ（#135）
+     * 同じ見出しの 15: **型の位置に、種類を書かない `any` を、書けるようにする。意味は、「どの型の値でも。中は、読めない」。** 仕様は、`any` の値を、受け取って、渡すことだけができる（フィールドを読めない。`match` で、分けられない）。通信の上では、どんな JSON の値でも、よい。トランスパイラごとのオプションは、`{ [transpiler: string]: { [key: string]: any } }` と書ける。`any` の役は、「どれでも」の一つ（LANG_ADR261）のまま: `any <種類>` は、その種類の宣言が、いくつもある中の、どれでも。種類を書かない `any` は、どの型でも（`any case` が `any case of any` の省略であるのと、同じ流儀）。`string` などの核の型は、種類ではなく、一つの型なので、`any string` とは、書かない。`any model` などの、絞った形は、今は、型の位置には、足さない（要るなら、`any` を絞る向きに、足せる）。理由: 要るのは、「どの model でも」ではなく、「どの値でも」（オプションの値は、文字列や、真偽の値。LSP の `Diagnostic.data` も、どんな値でも入る）。`any model` だけを足すと、model だけが、特別になり、すぐに、model でない値に、当たる。中を読めない、という縛りがあるので、広い型が、設計の逃げ道には、なりにくい。採らなかった案: `any model` を、型の位置に足す（こちらの、前の勧め）。union で書く。IR の側で、オプションを、文字列で運ぶ。利用者の言葉: 「any model 型とかどう？」「string, number は any string とは書かないし、現状の決定だと model だけ特別なので、後々困りそう」。実装は、まだ（#135）
      *
      * 持ち主: `docs/types.md`「型の種類」、`docs/grammar.md`「型」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR303
      */
-    @adr.superseded(Decision100.MAIN_ADR190)
+    @adr.superseded
     MAIN_ADR177;
 
     /**
      * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 9: **並びのリテラルを、式として、足す。** `[]` も、`[a, b]` も、書ける。要素に書けるのは、レコードリテラルの項目と同じ（名前、リテラル、`none`、レコードリテラル、並びのリテラル）で、呼び出しは、要素に、書けない。書ける位置は、ほかの式と同じ（関数の引数、レコードリテラルの項目、`return`、`val`）。理由: 値を、配線で作る手段が、形ごとに、そろっていなかった。model は、レコードリテラル。値がないことは、`none`。並びだけ、作る手段がなく、繰り返しの中で `collect` する道しかない。抜けていたのは、「空の並びを返す」という一点ではなく、並びの値を書く仕組みの、丸ごと。空の並びだけを足すと、「並びだけ、空しか書けない」という、別の不ぞろいになる。並びから、別の並びを作るのは、今の `for` と `collect` で、足りている。採らなかった案: 空の並び `[]` だけを足す。足さない（値の組み立ては、中身、とする。こちらの、前の勧め: model と `none` は、もう、配線で作れるので、当たらない）。先に、並びの扱いの全体を、文書に、設計として、書き出す。利用者の言葉: 「空配列を返せるようにするのではなく、配列指定の言語システムが丸ごと空欄になってるだけでは」。実装は、まだ（#135）
      *
      * 持ち主: `docs/grammar.md`「配線」、`docs/types.md`「式の型」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR304
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR178;
 
     /**
      * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 11: **値を返す呼び出しを、`val` に受けずに、文として書ける。結果を使わないことは、`val` に受けないことで、言う。** 印も、新しい予約語も、足さない。WIRE-2 のうち、「`式;` の行で、式に値がある」の条件を、なくす（WIRE-2 の、ほかの条件は、そのまま。ID は、欠番にしない）。`val` に受けて、読まなければ、今までどおり、warning（WIRE-8）。業務の流れは、ユースケースを、順に呼ぶだけで、書け、流れのためだけの、結果をまとめる model と、`val` の数の上限（WIRE-6）での、関数の分け直しが、要らなくなる。採らなかった案: 頭に、印を付ける（`val _ = f();`、`discard f();`、`ignore f();`。こちらの勧めは、`val _`）。業務フローの関数だけ、決まりを、ゆるめる。足さない。決めていない: 結果を使わず、効果も持たない呼び出し（何も起きない文）を、warning にするか。利用者の言葉: 「val に受け取らない」。実装は、まだ（#135）
      *
      * 持ち主: `docs/check.md`「配線」「診断」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR305
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR179;
 
     /**
-     * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 8: **`match` の型を、受ける側の型に、合わせて読む。** 受ける側が union なら、`match` のアームは、それぞれ、その union のアームの型を、返してよい（MAIN_ADR171 の、「union の位置に、アームの型の値を渡せる」を、`match` に、広げる）。効くのは、受ける側の型が、決まっている所（`return`、型の決まった引数、レコードリテラルの項目）。受ける側の型が、決まっていない所では、今までどおり、アームの型は、そろっていなければ、error（TYPE-8）。理由: 場合ごとに、結果の形が違う（検査だけの結果と、書き出しの結果）とき、型を分けられず、同じ型に、空の項目を持たせて、そろえていた。「検査だけなら、何も書かない」が、型ではなく、コメントにしか、なかった。採らなかった案: 足さない（アームごとに、union を返す関数を、一段、はさむ）。今は、決めない。実装は、まだ（#135）
+     * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 8: **`match` の型を、受ける側の型に、合わせて読む。** 受ける側が union なら、`match` のアームは、それぞれ、その union のアームの型を、返してよい（LANG_ADR299 の、「union の位置に、アームの型の値を渡せる」を、`match` に、広げる）。効くのは、受ける側の型が、決まっている所（`return`、型の決まった引数、レコードリテラルの項目）。受ける側の型が、決まっていない所では、今までどおり、アームの型は、そろっていなければ、error（TYPE-8）。理由: 場合ごとに、結果の形が違う（検査だけの結果と、書き出しの結果）とき、型を分けられず、同じ型に、空の項目を持たせて、そろえていた。「検査だけなら、何も書かない」が、型ではなく、コメントにしか、なかった。採らなかった案: 足さない（アームごとに、union を返す関数を、一段、はさむ）。今は、決めない。実装は、まだ（#135）
      *
      * 持ち主: `docs/types.md`「match の型」「union に入れる」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR306
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR171)
     MAIN_ADR180;
 
     /**
-     * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 40: **穴では、ない。アームの本体に、`match` は、足さない。** 書き方の勧め: いくつかの条件で、N 個の結果に分かれるなら、条件を持つ、一つのオブジェクトを対象に、N 個のケースの分類を、宣言する（`classify Mode of BuildInput { Verify; Preview; Write; }`）。条件を、一つずつ、入れ子で、分けない。「どの条件の組み合わせが、どのケースか」は、分類の判定（人か AI が書く）に入り、判定には、ケースごとの単体テストが、求められる（LANG_ADR40）。今の言語で、書ける（`hozoc build --no-emit` に通して、確かめた）。`cli.hozo` は、真偽の値の分類 `Flag` で、フラグを一つずつ分けていて（MAIN_ADR170 の後に、書き直した形）、分かれ道が二段になり、内部の op `writeOrPreview` を、はさんでいた: `Mode` を置く形に、直す（#136）。採らなかった案: アームの本体に、`match` を書けるようにする。二つの値の組で、分ける（値の組と、組の分類を、足す）。利用者の言葉: 「verify, preview, write の 3 択になるように classify するべきでは」「そのために必要な判断で値が複数になってもいいけど、ここでは args を管理するオブジェクト 1 つで済むのでは」
+     * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 40: **穴では、ない。アームの本体に、`match` は、足さない。** 書き方の勧め: いくつかの条件で、N 個の結果に分かれるなら、条件を持つ、一つのオブジェクトを対象に、N 個のケースの分類を、宣言する（`classify Mode of BuildInput { Verify; Preview; Write; }`）。条件を、一つずつ、入れ子で、分けない。「どの条件の組み合わせが、どのケースか」は、分類の判定（人か AI が書く）に入り、判定には、ケースごとの単体テストが、求められる（LANG_ADR40）。今の言語で、書ける（`hozoc build --no-emit` に通して、確かめた）。`cli.hozo` は、真偽の値の分類 `Flag` で、フラグを一つずつ分けていて（LANG_ADR298 の後に、書き直した形）、分かれ道が二段になり、内部の op `writeOrPreview` を、はさんでいた: `Mode` を置く形に、直す（#136）。採らなかった案: アームの本体に、`match` を書けるようにする。二つの値の組で、分ける（値の組と、組の分類を、足す）。利用者の言葉: 「verify, preview, write の 3 択になるように classify するべきでは」「そのために必要な判断で値が複数になってもいいけど、ここでは args を管理するオブジェクト 1 つで済むのでは」
      *
      * 持ち主: `docs/requirements.md`「書き方の指針」、`docs/cli.md`「cli.hozo」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR307
      */
-    @adr.superseded(Decision300.MAIN_ADR336)
+    @adr.superseded
     MAIN_ADR181;
 
     /**
-     * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 20 と 17。**20: インデックスの model の、キーの名前にも、予約語を書ける**（`model Seams { [decorator: string]: string; }`。文法の `Index` の `Ident` を、`FieldName` にする）。理由: フィールドの名前には、予約語を書ける（`op: string;`）のに、キーの名前には、書けない、という不ぞろいを、なくす。キーの名前は、説明のための名前で、JSON にも、生成するコードにも、出ない。外す向きなので、今の仕様は、壊れない。採らなかった案: 足さない（別の名前で、書けば済む）。**17（関数の名前に `read` を書けない）は、MAIN_ADR158 のまま**（`read` と `effect` は、予約語）。穴では、なく、その決定に、実際に当たった例として、残す。20 の実装は、まだ（#135）
+     * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 20 と 17。**20: インデックスの model の、キーの名前にも、予約語を書ける**（`model Seams { [decorator: string]: string; }`。文法の `Index` の `Ident` を、`FieldName` にする）。理由: フィールドの名前には、予約語を書ける（`op: string;`）のに、キーの名前には、書けない、という不ぞろいを、なくす。キーの名前は、説明のための名前で、JSON にも、生成するコードにも、出ない。外す向きなので、今の仕様は、壊れない。採らなかった案: 足さない（別の名前で、書けば済む）。**17（関数の名前に `read` を書けない）は、LANG_ADR292 のまま**（`read` と `effect` は、予約語）。穴では、なく、その決定に、実際に当たった例として、残す。20 の実装は、まだ（#135）
      *
      * 持ち主: `docs/grammar.md`「model」「識別子」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR308
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR182;
 
     /**
      * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 30: **名前の決まりは、変えない**（英字で始まり、英字、数字、`_`。`-` も、数字での始まりも、書けない）。**外に見せる綴り（`RES-1`、決定の番号 `468`）は、その語彙のデコレータで、付ける。** 診断は、診断と文言を定義するプラグイン（MAIN_ADR175）の語彙で。決定の記録は、決定の記録の語彙で。ケースの名前（`RES_1`、`REPO_ADR51`）は、仕様の中で、ほかから指すための名前で、外に見せる綴りとは、役が、別（事実の名前を、デコレータで付ける DESIGN_ADR22 と、同じ考え方）。理由: `a-b` を、名前として読むと、字句の決まりが変わり、生成するコードの名前への、写し方も、決めることになる。外に見せる綴りが変わっても、仕様の中の名前は、変わらない。採らなかった案: 名前に、`-` と、数字での始まりを、許す。足さない（もとの綴りは、コメントのまま: 番号から文言を引く鍵が、仕様の上に、ない）。デコレータの名前は、それぞれの語彙を作るときに、決める。実装は、まだ（#132、#134）
      *
      * 持ち主: `docs/grammar.md`「識別子」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR309
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR183;
 
     /**
-     * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 21 のうち、言語の分と、「言語」の「例外が運ぶ値を、受ける側で使えるようにするか」（`order-app` の Q4）: **受けた例外が運ぶ値を、受けた側で、読める。** `catch` が受けた例外の名前 `e` に、項目を続けて（`e.diagnostics`、`e.status`）、値の位置に、書ける。MAIN_ADR152 の、「`e` を書けるのは、`match (e by 分類)` の対象と、`throw e` だけ」を、置き換える（WIRE-16 は、狭める）。`e` そのものは、今までどおり、値では、ない（項目を続けずに、値の位置には、書けない）。読めるのは、その場所で、`e` でありうる例外の、どれもが、その名前の引数を、同じ型で、持つとき: `catch (e by 分類)` のアームの中なら、そのケースに入る例外。`by` を書かない `catch` なら、`try` のブロックが投げうる例外の、すべて。`try` と `catch` の中に、`return` を書けないこと（WIRE-13）は、そのまま（値は、外で宣言した `val` に入れて、渡す）。理由: 例外が、値を運べる（`exception CheckFailed(diagnostics: Diagnostic[])`）のに、受けた側が、読めないのは、片手落ち。クライアントの側で、応答のエラーを受ける場合、例外に、ステータスコードが、付いているのは、自然で、それを読むのも、自然。採らなかった案: 言語は、変えず、受けた側が中身を読みたいものは、結果の値で返す、と勧める（こちらの勧め）。今は、決めない。利用者の言葉: 「クライアント側で受け取るレスポンスエラーの場合、例外にはステータスコードが同梱されていて違和感がない」。穴 21 の、残りの三つ（内部の op を呼べない。解析と、プラグインの検査の、切れ目がない。開いている文書を渡す口がない）は、hozoc 自身の仕様の、切り方の話で、#136。実装は、まだ（#135）
+     * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 21 のうち、言語の分と、「言語」の「例外が運ぶ値を、受ける側で使えるようにするか」（`order-app` の Q4）: **受けた例外が運ぶ値を、受けた側で、読める。** `catch` が受けた例外の名前 `e` に、項目を続けて（`e.diagnostics`、`e.status`）、値の位置に、書ける。LANG_ADR289 の、「`e` を書けるのは、`match (e by 分類)` の対象と、`throw e` だけ」を、置き換える（WIRE-16 は、狭める）。`e` そのものは、今までどおり、値では、ない（項目を続けずに、値の位置には、書けない）。読めるのは、その場所で、`e` でありうる例外の、どれもが、その名前の引数を、同じ型で、持つとき: `catch (e by 分類)` のアームの中なら、そのケースに入る例外。`by` を書かない `catch` なら、`try` のブロックが投げうる例外の、すべて。`try` と `catch` の中に、`return` を書けないこと（WIRE-13）は、そのまま（値は、外で宣言した `val` に入れて、渡す）。理由: 例外が、値を運べる（`exception CheckFailed(diagnostics: Diagnostic[])`）のに、受けた側が、読めないのは、片手落ち。クライアントの側で、応答のエラーを受ける場合、例外に、ステータスコードが、付いているのは、自然で、それを読むのも、自然。採らなかった案: 言語は、変えず、受けた側が中身を読みたいものは、結果の値で返す、と勧める（こちらの勧め）。今は、決めない。利用者の言葉: 「クライアント側で受け取るレスポンスエラーの場合、例外にはステータスコードが同梱されていて違和感がない」。穴 21 の、残りの三つ（内部の op を呼べない。解析と、プラグインの検査の、切れ目がない。開いている文書を渡す口がない）は、hozoc 自身の仕様の、切り方の話で、#136。実装は、まだ（#135）
      *
      * 持ち主: `docs/check.md`「例外を受ける」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR310
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR152)
     MAIN_ADR184;
 
@@ -728,66 +866,82 @@ namespace hozo.decisions {
      * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 29: **いったん、足さない。穴では、ない、とする**（利用者は、「一旦」とした: 後で、見直しうる）。回数の決まらない繰り返し（「満足するまで、くり返す」「段 2 に戻る」）は、流れに、書かない。流れに書くのは、一巡で、「戻る」は、流れを、もう一度、始めること（流れの外）。一つの関数の中の、「見つかるまで」は、今までどおり、中身のない関数に、任せる（`docs/check.md`「繰り返し」）。理由: 「いつまで、くり返すか」は、条件で、仕様には、書かない。回数の決まらない繰り返しは、終わらないかもしれない流れを、仕様に持ち込み、仕様から作る E2E テストも、何回、回すかが、決まらない。採らなかった案: 分類で、くり返す形を、足す。今は、決めない。利用者の言葉: 「一旦 A」
      *
      * 持ち主: `docs/check.md`「繰り返し」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR311
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR185;
 
     /**
-     * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 22: **裏で走る処理、取り消し、時間の決まりは、言語の核には、足さない。走らせ方は、語彙のデコレータで、言う。** 関数を、外から包むもの（待ってから呼ぶ。時間で打ち切る。前のを、やめさせて呼ぶ。裏で呼ぶ）は、関数に付ける、包むデコレータ（`decorator fn …(next: fn)`。MAIN_ADR147）。「何かが起きたら、起きる」（ファイルが変わったら、時刻が来たら）は、入口のデコレータ（`@ide.onFileUpdated` のような形。サンプルの `@clock.tick(every: duration)` と、同じ種類）。解釈は、その語彙のプラグインが、持つ。配線は、「何を、どの順に呼ぶか」のまま。理由: どれも、「関数を、どう走らせるか」の話で、配線の話では、ない。走らせ方は、出力先（言語、実行の仕組み）で、やり方が、大きく違うので、プラグインが持つのが、合う。語彙の名前と、どのプラグインが持つかは、要るときに決める（名前空間は、領域ごとに分ける: DESIGN_ADR22 の考え方）。採らなかった案: 言語の核に、裏で走らせる、取り消す、待つ、を言う文を、足す。今は、決めない。利用者の言葉: 「@ide.onFileUpdated みたいなイメージ」。語彙は、まだ、ない
+     * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 22: **裏で走る処理、取り消し、時間の決まりは、言語の核には、足さない。走らせ方は、語彙のデコレータで、言う。** 関数を、外から包むもの（待ってから呼ぶ。時間で打ち切る。前のを、やめさせて呼ぶ。裏で呼ぶ）は、関数に付ける、包むデコレータ（`decorator fn …(next: fn)`。LANG_ADR284）。「何かが起きたら、起きる」（ファイルが変わったら、時刻が来たら）は、入口のデコレータ（`@ide.onFileUpdated` のような形。サンプルの `@clock.tick(every: duration)` と、同じ種類）。解釈は、その語彙のプラグインが、持つ。配線は、「何を、どの順に呼ぶか」のまま。理由: どれも、「関数を、どう走らせるか」の話で、配線の話では、ない。走らせ方は、出力先（言語、実行の仕組み）で、やり方が、大きく違うので、プラグインが持つのが、合う。語彙の名前と、どのプラグインが持つかは、要るときに決める（名前空間は、領域ごとに分ける: DESIGN_ADR22 の考え方）。採らなかった案: 言語の核に、裏で走らせる、取り消す、待つ、を言う文を、足す。今は、決めない。利用者の言葉: 「@ide.onFileUpdated みたいなイメージ」。語彙は、まだ、ない
      *
      * 持ち主: `docs/vocab.md`「同梱しない語彙」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR312
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR186;
 
     /**
-     * MAIN_ADR171 の「重ねない」のうち、並びと、省略可能: **広げる。** `array` の要素（`Dog[]` を `Pet[]` に）と、`optional` どうし（`Dog?` を `Pet?` に）でも、アームの型の値を、union の位置に、渡せるようにする。生成するコードが、要素ごとに、包み直す。入れ子の union（アームの型が、別の union のとき、その中まで辿る）は、広げない（MAIN_ADR171 のまま）。取りかかるのは、後（issue にする）。`docs/open.md`「サンプルと、hozoc 自身の仕様」の 6 の残り（省略可能な項目の奥にある、真偽の値で、分けられない）は、MAIN_ADR181 のとおり、穴では、ない（条件を持つオブジェクトを対象に、分類を宣言する。今の `lsp.hozo` の書き方）。採らなかった案: 今は、広げない（当たった所が、ない。こちらの勧め）。入れ子の union まで、広げる。利用者の言葉: 「広げるべきだが issue 化でよい」
+     * LANG_ADR299 の「重ねない」のうち、並びと、省略可能: **広げる。** `array` の要素（`Dog[]` を `Pet[]` に）と、`optional` どうし（`Dog?` を `Pet?` に）でも、アームの型の値を、union の位置に、渡せるようにする。生成するコードが、要素ごとに、包み直す。入れ子の union（アームの型が、別の union のとき、その中まで辿る）は、広げない（LANG_ADR299 のまま）。取りかかるのは、後（issue にする）。`docs/open.md`「サンプルと、hozoc 自身の仕様」の 6 の残り（省略可能な項目の奥にある、真偽の値で、分けられない）は、LANG_ADR307 のとおり、穴では、ない（条件を持つオブジェクトを対象に、分類を宣言する。今の `lsp.hozo` の書き方）。採らなかった案: 今は、広げない（当たった所が、ない。こちらの勧め）。入れ子の union まで、広げる。利用者の言葉: 「広げるべきだが issue 化でよい」
      *
      * 持ち主: `docs/types.md`「union に入れる」の「重ねない」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR313
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR171)
     MAIN_ADR187;
 
     /**
-     * `namespace` へのデコレータ（MAIN_ADR165 が、後回しにした点。`docs/open.md`「サンプルと、hozoc 自身の仕様」の 37 の一部、要求の 2）: **付けられる向きにする。ただし、「印は、定義の隣に書いてある」という性質を、保てる形に、限る。綴りと、error の条件は、今は、決めない。** 守る条件: (1) 印は、定義の隣に、書く。名前空間に、印を付けるなら、「この名前空間の定義は、ここ」という一か所が、先に、要る（今は、ない: 名前空間の宣言は、ブロックを持つ形だけで、同じ名前で、何度でも書け、一つに、まとまる）。(2) その一か所は、名前空間ごとに、ちょうど一つ。(3) 中身を足すだけのブロックには、印を、付けられない。(4) 説明のコメントも、同じ扱いにする（今、どのブロックにも書け、二つのブロックに、違う説明を書いたときの扱いが、文書に、ない）。理由: デコレータは、付けた定義の、すぐ隣に書いてあるから、分かりやすい。同じ名前で、何か所にも定義できて、まとめられる名前空間に、そのまま付けると、あるブロックに付けた印が、別のファイルのブロックにも効き、読む人から、見えない: 逆効果になる。採らなかった案: どのブロックに付けても、名前空間の全体に効く（こちらの勧め）。一か所だけに、付けられる。足さない。中身を持たない、名前空間の宣言（`namespace hozo.cli;`）を足す形は、材料として、出しただけで、決めていない（定義を書かない、今の仕様の扱いと、定義と中身が、別のファイルに離れることが、残る）。利用者の言葉: 「アノテーション、デコレータは、その定義に隣接して記載してあるからわかりやすく、コーディングパターンとして有用でした。Namespace のような、同名での定義が複数でできて、マージされるような概念では、逆効果になります」「定義してもよい方針には持っていきたい気持ちはありますが、書き方とエラーの条件は慎重に考えたほうがいいです」
+     * `namespace` へのデコレータ（LANG_ADR294 が、後回しにした点。`docs/open.md`「サンプルと、hozoc 自身の仕様」の 37 の一部、要求の 2）: **付けられる向きにする。ただし、「印は、定義の隣に書いてある」という性質を、保てる形に、限る。綴りと、error の条件は、今は、決めない。** 守る条件: (1) 印は、定義の隣に、書く。名前空間に、印を付けるなら、「この名前空間の定義は、ここ」という一か所が、先に、要る（今は、ない: 名前空間の宣言は、ブロックを持つ形だけで、同じ名前で、何度でも書け、一つに、まとまる）。(2) その一か所は、名前空間ごとに、ちょうど一つ。(3) 中身を足すだけのブロックには、印を、付けられない。(4) 説明のコメントも、同じ扱いにする（今、どのブロックにも書け、二つのブロックに、違う説明を書いたときの扱いが、文書に、ない）。理由: デコレータは、付けた定義の、すぐ隣に書いてあるから、分かりやすい。同じ名前で、何か所にも定義できて、まとめられる名前空間に、そのまま付けると、あるブロックに付けた印が、別のファイルのブロックにも効き、読む人から、見えない: 逆効果になる。採らなかった案: どのブロックに付けても、名前空間の全体に効く（こちらの勧め）。一か所だけに、付けられる。足さない。中身を持たない、名前空間の宣言（`namespace hozo.cli;`）を足す形は、材料として、出しただけで、決めていない（定義を書かない、今の仕様の扱いと、定義と中身が、別のファイルに離れることが、残る）。利用者の言葉: 「アノテーション、デコレータは、その定義に隣接して記載してあるからわかりやすく、コーディングパターンとして有用でした。Namespace のような、同名での定義が複数でできて、マージされるような概念では、逆効果になります」「定義してもよい方針には持っていきたい気持ちはありますが、書き方とエラーの条件は慎重に考えたほうがいいです」
      *
      * 持ち主: `docs/open.md`「言語」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR314
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR188;
 
     /**
      * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 31: **印の付け方の決まり（「どちらかを、ちょうど一つ」「必ず付ける」「一緒に付けられない」）は、言語には、足さない。その語彙のプラグインの、検査が、言う。** 診断の印（重さ、欠番など）は、診断と文言を定義するプラグイン（MAIN_ADR175）の語彙に移し、「重さか、欠番の、どちらかを、ちょうど一つ」は、そのプラグインの検査にする。プラグインを持たない、自前の印には、付け方の決まりを、付けられない: 決まりが要るほどの印は、語彙にする。理由: 語彙の、使い方の決まりを、語彙のプラグインが持つ、という今の形（`http` の HTTP-*、`db` の DB-*）と、そろう。採らなかった案: デコレータの宣言に、決まりを書けるようにする。今は、決めない。実装は、まだ（#132）
      *
      * 持ち主: `docs/open.md`「文書と道具」（MAIN_ADR175 の行）
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR315
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR189;
 
     /**
-     * **MAIN_ADR177 を、置き換える**: 型の位置に、種類を書かない `any` を書ける、という MAIN_ADR177 を、やめる。代わりに、**核の型 `unknown` を、足す。** 意味は、MAIN_ADR177 のまま: どの型の値でも、入る。仕様は、`unknown` の値を、受け取って、渡すことだけができる（フィールドを読めない。`match` で、分けられない）。通信の上では、どんな JSON の値でも、よい。トランスパイラごとのオプションは、`{ [transpiler: string]: { [key: string]: unknown } }` と書ける。`unknown` は、核の型の名前の、14 語目で、ほかの核の型の名前と同じく、予約語では、ない（MAIN_ADR148）。理由: MAIN_ADR177 は、MAIN_ADR111 の「model のフィールドなど、ほかの型の位置に、`any` は書けない（仕様に、型のない値を、持ち込まない）」と、MAIN_ADR111 が採らなかった案（`any` を、すべての型を受ける型にする）を、覆していた。こちらが、MAIN_ADR177 を勧めるとき、MAIN_ADR111 を見落とし、そのことを、利用者に、伝えていなかった（外からのレビューの指摘で、分かった）。`unknown` にすれば、MAIN_ADR111 は、一文も、変わらない: `any` は、型ではなく、「どれでも」を言う語、のまま。欲しかったのは、「何でも、できる値」ではなく、「形を、仕様が、知らない値」で、名前も、合う（`docs/ir.md` は、オプションの形を、もとから、`unknown` と書いている）。採らなかった案: MAIN_ADR177 のまま、MAIN_ADR111 の一文を、置き換える。どちらも、足さない（MAIN_ADR111 に戻る）。利用者の言葉: 「any 型禁止にして unknown 型にしちゃう手がある気が」。実装は、まだ（#135）
+     * **LANG_ADR303 を、置き換える**: 型の位置に、種類を書かない `any` を書ける、という LANG_ADR303 を、やめる。代わりに、**核の型 `unknown` を、足す。** 意味は、LANG_ADR303 のまま: どの型の値でも、入る。仕様は、`unknown` の値を、受け取って、渡すことだけができる（フィールドを読めない。`match` で、分けられない）。通信の上では、どんな JSON の値でも、よい。トランスパイラごとのオプションは、`{ [transpiler: string]: { [key: string]: unknown } }` と書ける。`unknown` は、核の型の名前の、14 語目で、ほかの核の型の名前と同じく、予約語では、ない（LANG_ADR285）。理由: LANG_ADR303 は、LANG_ADR254 の「model のフィールドなど、ほかの型の位置に、`any` は書けない（仕様に、型のない値を、持ち込まない）」と、LANG_ADR254 が採らなかった案（`any` を、すべての型を受ける型にする）を、覆していた。こちらが、LANG_ADR303 を勧めるとき、LANG_ADR254 を見落とし、そのことを、利用者に、伝えていなかった（外からのレビューの指摘で、分かった）。`unknown` にすれば、LANG_ADR254 は、一文も、変わらない: `any` は、型ではなく、「どれでも」を言う語、のまま。欲しかったのは、「何でも、できる値」ではなく、「形を、仕様が、知らない値」で、名前も、合う（`docs/ir.md` は、オプションの形を、もとから、`unknown` と書いている）。採らなかった案: LANG_ADR303 のまま、LANG_ADR254 の一文を、置き換える。どちらも、足さない（LANG_ADR254 に戻る）。利用者の言葉: 「any 型禁止にして unknown 型にしちゃう手がある気が」。実装は、まだ（#135）
      *
      * 持ち主: `docs/types.md`「型の種類」、`docs/grammar.md`「型」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR316
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR190;
 
     /**
-     * **言語の考え: 真偽値や、値があるかどうか、のような、二つの値での分かれ道は、言語から、遠ざける。語るのは、値があるかどうかではなく、その状態が、どういう分類であるか。** 真偽値のための、標準の分類（`by boolean`）は、足さない（MAIN_ADR181、MAIN_ADR187 の「穴では、ない」を、考えとして、言い直す）。外からの、言語としてのレビュー（#168）は、`classify Flag of boolean { On: boolean as true; Off: boolean as false; }` を、型の安全のための儀式、とした: それへの、答え。ケースに、名前を付けさせることが、目的で、儀式では、ない（`docs/requirements.md`「書き方の指針」の、場合に、業務の名前を付ける、と同じ向き）。**決めていない: 今ある、標準の分類（`by nullable`、`by list`）は、値があるかどうかで、分ける形。この考えと、合わない。** なくすか、勧めないと言うだけにするか、残すか。`.hozo` の中で、`by nullable` が 80、`by list` が 61（サンプルと、コーパスを含む）。`classify` が、対象を、ケースごとに繰り返すこと（`Found: Payment? as Payment;`）を、省けるようにするかは、別の点で、#168 に残る。利用者の言葉: 「Boolean, exists などの2値での分岐は思想として排除させる方針のほうがよいです。値があるかどうかより、その状態がどういう分類であるかを語るべきが言語思想です」。文書だけ
+     * **言語の考え: 真偽値や、値があるかどうか、のような、二つの値での分かれ道は、言語から、遠ざける。語るのは、値があるかどうかではなく、その状態が、どういう分類であるか。** 真偽値のための、標準の分類（`by boolean`）は、足さない（LANG_ADR307、LANG_ADR313 の「穴では、ない」を、考えとして、言い直す）。外からの、言語としてのレビュー（#168）は、`classify Flag of boolean { On: boolean as true; Off: boolean as false; }` を、型の安全のための儀式、とした: それへの、答え。ケースに、名前を付けさせることが、目的で、儀式では、ない（`docs/requirements.md`「書き方の指針」の、場合に、業務の名前を付ける、と同じ向き）。**決めていない: 今ある、標準の分類（`by nullable`、`by list`）は、値があるかどうかで、分ける形。この考えと、合わない。** なくすか、勧めないと言うだけにするか、残すか。`.hozo` の中で、`by nullable` が 80、`by list` が 61（サンプルと、コーパスを含む）。`classify` が、対象を、ケースごとに繰り返すこと（`Found: Payment? as Payment;`）を、省けるようにするかは、別の点で、#168 に残る。利用者の言葉: 「Boolean, exists などの2値での分岐は思想として排除させる方針のほうがよいです。値があるかどうかより、その状態がどういう分類であるかを語るべきが言語思想です」。文書だけ
      *
      * 持ち主: `docs/requirements.md`「書き方の指針」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR317
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR181, Decision100.MAIN_ADR187)
     MAIN_ADR191;
 
     /**
-     * MAIN_ADR191 の、「決めていない」を、閉じる: **今ある、標準の分類（`by nullable`、`by list`）は、残す。warning も、出さない。** 分類した結果が、値があるか、ないか、になるなら、それは、許される。MAIN_ADR191 が遠ざけるのは、真偽値や、あるかどうかを、**はじめから、分かれ道の形として、言語が用意すること**（`by boolean`）と、名前のない分かれ道で、分類した結果が、二つの値になることでは、ない。`docs/requirements.md`「書き方の指針」の、「使えるが、場合に、業務の名前を付けた分類を、宣言する方がよい」は、そのまま。採らなかった案: 勧めないと言い、使えば warning を出す（こちらの勧め）。なくす。利用者の言葉: 「Warn にはしません。分類の結果そうなるならそれは許容されるべきです」。文書だけ
+     * LANG_ADR317 の、「決めていない」を、閉じる: **今ある、標準の分類（`by nullable`、`by list`）は、残す。warning も、出さない。** 分類した結果が、値があるか、ないか、になるなら、それは、許される。LANG_ADR317 が遠ざけるのは、真偽値や、あるかどうかを、**はじめから、分かれ道の形として、言語が用意すること**（`by boolean`）と、名前のない分かれ道で、分類した結果が、二つの値になることでは、ない。`docs/requirements.md`「書き方の指針」の、「使えるが、場合に、業務の名前を付けた分類を、宣言する方がよい」は、そのまま。採らなかった案: 勧めないと言い、使えば warning を出す（こちらの勧め）。なくす。利用者の言葉: 「Warn にはしません。分類の結果そうなるならそれは許容されるべきです」。文書だけ
      *
      * 持ち主: `docs/requirements.md`「書き方の指針」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR318
      */
-    @adr.accepted
+    @adr.superseded
     @adr.amends(Decision100.MAIN_ADR191)
     MAIN_ADR192;
 
@@ -795,33 +949,39 @@ namespace hozo.decisions {
      * **`read fn` と `effect fn` に、`export` は、付けられないまま。外に見せる単位は、それらをまとめた `export fn` で、取引（`@db.transaction`）を付ける所も、そこ。** 外からの、言語としてのレビュー（#168 の「新しい点」の 1）は、`shop-server` の `store.hozo` が、10 の `read` / 効果の後に、それを一行で呼ぶだけの `export fn` を並べていることを、二度書き、とした。直すのは、言語ではなく、書き方: `docs/requirements.md`「書き方の指針」に、「切り出した名前空間が、外に見せるのは、業務の操作。一つずつ、そのまま渡すだけの `export fn` を、並べない」を、足した。決めていない: それでも残る、一対一の分に、渡すだけの、短い書き方を、足すか（残りの数を見てから）。サンプル `shop-server` の `store.hozo` を、この指針に合わせて、書き直すか（10 の `export fn` のうち、まとめているのは、`placeOrder` の一つ）。採らなかった案: `export read fn` / `export effect fn` を許す。利用者の言葉: 「DB関連だとトランザクション管理を考えて export fn がまとめる方針を考えていた」「足す」（指針に足すことへの答え）。文書だけ
      *
      * 持ち主: `docs/requirements.md`「書き方の指針」
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR319
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR193;
 
     /**
      * 複数行の文字列を、言語の全体に足す。文字列を書ける所なら、どこでも書ける（デコレータの引数、配線の値、リテラルの型）。
-     * 説明のコメントの中のタグ（MAIN_ADR166、MAIN_ADR167）も、残す: 文章を一つ取るデコレータは、タグでも、複数行の文字列の引数でも、書ける。
+     * 説明のコメントの中のタグ（DESIGN_ADR45、LANG_ADR295）も、残す: 文章を一つ取るデコレータは、タグでも、複数行の文字列の引数でも、書ける。
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR320
      *
      * @adr.context 決定の理由や補足は、項目に割るには複雑で、自然な文章で書ける方が、都合がよい。
-     *   MAIN_ADR166 が、引数の形をやめた理由は、文章を、文字列の引数に書くのは、書きにくいこと（複数行が書けない）で、それがなくなる。
-     *   MAIN_ADR167 で、タグは、もともと、引数の別の書き方なので、意味は増えず、字句が一つ増えるだけ。ADR のほか（要求の説明、診断の文言など）にも、効く。
+     *   DESIGN_ADR45 が、引数の形をやめた理由は、文章を、文字列の引数に書くのは、書きにくいこと（複数行が書けない）で、それがなくなる。
+     *   LANG_ADR295 で、タグは、もともと、引数の別の書き方なので、意味は増えず、字句が一つ増えるだけ。ADR のほか（要求の説明、診断の文言など）にも、効く。
      * @adr.consequence 同じことの書き方が、二つ（タグと、引数）になる。今ある decisions.hozo のタグは、書き換えない。
-     *   @hint のないデコレータ（MAIN_ADR168 で、タグにできない）にも、長い文章を渡せる。
-     * @adr.alternative 足して、タグはなくす（MAIN_ADR166、MAIN_ADR167、MAIN_ADR168 を置き換え、今あるタグを、すべて引数に書き換える）
+     *   @hint のないデコレータ（LANG_ADR296 で、タグにできない）にも、長い文章を渡せる。
+     * @adr.alternative 足して、タグはなくす（DESIGN_ADR45、LANG_ADR295、LANG_ADR296 を置き換え、今あるタグを、すべて引数に書き換える）
      * @adr.alternative ADR の語彙のデコレータの引数にだけ、許す（場所によって、字句が変わる）
      * @adr.said 複数行文字列を記載可能にする。意思決定における理由や補足などは構造化するには複雑であり、自然言語での記載を可能に、拡張できたほうが都合がよい
      * @adr.said そのうえで、引数に理由などを自由にかけるようにするとかはどうか
      * @adr.said 言語の全体に足し、タグも残す、で
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR194;
 
     /**
-     * MAIN_ADR194 の、複数行の文字列の形: 三つの二重引用符で囲む（"""…"""）。開きの後ろは、行の終わり。閉じは、自分の行に置き、
+     * LANG_ADR320 の、複数行の文字列の形: 三つの二重引用符で囲む（"""…"""）。開きの後ろは、行の終わり。閉じは、自分の行に置き、
      * その前の空白を、字下げとして、中身の各行から取り除く。閉じの前の改行は、値に入らない。エスケープは、ふつうの文字列と同じ。
      * 字下げで始まらない行、開きの後ろの文字、行の途中の、エスケープしない三つの引用符は、構文エラー。
      * 持ち主は docs/grammar.md「リテラル」。
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR321
      *
      * @adr.context 閉じの位置で字下げを決めると、周りのコードの字下げに合わせて書け、値には、意図した字下げだけが残る（Swift、Java のテキストブロックと同じ考え）。
      *   値の始まりと終わりが、行の境で決まるので、前後の改行を、どう扱うかに、迷わない。
@@ -834,7 +994,7 @@ namespace hozo.decisions {
       周りに合わせて字下げしても、
         閉じより深い分は、値に残る。
       """)
-    @adr.proposed
+    @adr.superseded
     MAIN_ADR195;
 
     /**
@@ -842,12 +1002,14 @@ namespace hozo.decisions {
      * match のアームの本体）にも掛かる: 当てはめる先の model の、必須のフィールドが、埋まっていなければ BIND-4。bind は効かない。
      * 位置は、そのリテラル。パスは、リテラルのフィールドの名前から始まる。デコレータの本体の中の呼び出しの引数は、今までどおり、見ない。
      *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR322
+     *
      * @adr.context レコードリテラルを model に当てはめるときは、どの位置でも、必須のフィールドを求めていたのに、BIND-4 は、呼び出しの
      * 引数だけに掛かっていた。`return {};` が、必須のフィールドのない model の値を作れた。
      * @adr.consequence 呼び出しの引数の中のリテラルは、bind を見る検査器が、外のリテラルは、型を当てはめる所が、確かめる。
      * @adr.alternative BIND-4 を、呼び出しだけに掛けたままにし、当てはめの側の求めを、ゆるめる: 必須のフィールドの欠けた値が、配線に残る
      */
-    @adr.proposed
+    @adr.superseded
     MAIN_ADR196;
 
     /**
@@ -855,31 +1017,37 @@ namespace hozo.decisions {
      * 別のアームが集める val には、値を入れられない（WIRE-11）。try か catch の片方だけが入れた val にも、集められない（WIRE-14）。
      * 別々のアームから、同じ val に集めるのは、今までどおり、よい。
      *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR323
+     *
      * @adr.context 集める文は「代入が、済んでいない」ことだけを求め、値を入れる文が持つ二つの決まり（別のアームが入れる val には
      * 入れない。片方だけが入れた val には、もう入れない）が、集める文には、なかった。一つの val に、値が入り、集めもされた。
      * @adr.alternative 集める文を、値を入れる文の一種とみなして、別のアームが集める val に、集めることも断る: 決まり（別々のアームから
      * 集めてよい）を、変えることになる
      */
-    @adr.proposed
+    @adr.superseded
     MAIN_ADR197;
 
     /**
      * DEC-25 の「後ろの文」は、包んだ関数の呼び出しの、同じブロックの下の文と、その呼び出しを持つ try の文の下の文。never を返す op に
      * 付けられるのは、catch のブロックが「返らない」デコレータだけ（DEC-27）なので、try の文の下にも、届かない。
      *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR324
+     *
      * @adr.context 検査器は、本体のいちばん外の文しか見ず、try のブロックの中の、届かない文を、見落としていた。
      */
-    @adr.rejected
+    @adr.superseded
     MAIN_ADR198;
 
     /**
      * DISJ-3 の、行を受け取る引数: 効果（宣言）の呼び出しでも、型が、状態の要素の型 T と等しいか、T を絞り込んだ型（T on C.K）の
      * 引数が、ちょうど一つなら、それ。行の遷移で、効果の行の引数を決める決まり（STATE-7 が確かめる）と、同じ。
      *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR325
+     *
      * @adr.context DISJ-3 は、効果の行の引数を「型が T と等しい」ものとしながら、行の遷移と同じ決まりだとも言っていて、二つが、
      * 食い違っていた。絞り込んだ行の引数を持つ効果を、二つのアームで、違う行に呼ぶと、誤って DISJ-3 になった。
      */
-    @adr.proposed
+    @adr.superseded
     MAIN_ADR199;
   }
 }

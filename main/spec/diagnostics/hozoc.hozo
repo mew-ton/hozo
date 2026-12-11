@@ -1,5 +1,5 @@
-// Hozo 自身の仕様: 本体の規則のうち、言語と設定の規則のほかのもの（要求の分類 hozo.diagnostics.Hozoc と、断り方の例外。決定 MAIN_ADR291、
-// MAIN_ADR327。持ち主は、このファイル）。書き方は plugins/language/docs/requirements.md「誤りは、要求に反した例外」: エラーコードは、要求のケースの名前。
+// Hozo 自身の仕様: 本体の規則のうち、言語と設定の規則のほかのもの（要求の分類 hozo.diagnostics.Hozoc と、断り方の例外。決定 LANG_ADR384、
+// LANG_ADR412。持ち主は、このファイル）。書き方は plugins/language/docs/requirements.md「誤りは、要求に反した例外」: エラーコードは、要求のケースの名前。
 // 例外を持たないケースは、診断を出さない要求。印 checkedBy の意味は main/spec/diagnostics.hozo。どの単位の対象でもない: コードには、ならない。
 
 namespace hozo.diagnostics {

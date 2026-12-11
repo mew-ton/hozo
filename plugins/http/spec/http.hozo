@@ -1,4 +1,4 @@
-// 語彙 http（決定 REPO_ADR118、MAIN_ADR292、HTTP_ADR18、MAIN_ADR293）。**持ち主は、このファイル**: 語彙のプラグイン http が、マニフェストの vocabulary で配る
+// 語彙 http（決定 REPO_ADR118、MAIN_ADR292、HTTP_ADR18、LANG_ADR385）。**持ち主は、このファイル**: 語彙のプラグイン http が、マニフェストの vocabulary で配る
 // （読み込みの規則は main/docs/vocab.md「読み込み」）。名前空間は二つ。
 //   - http: 語彙の宣言（デコレータ、例外、model）と、その意味。語彙を使う仕様が読む。
 //   - http.contracts: 語彙 http を実装するトランスパイラが、振る舞いで満たす約束（通信の形）。実装するプラグイン（Go は go-http）の
@@ -31,7 +31,7 @@
 //   - `@http.required`（`@http.required @http.body lines: OrderLine[]`）: op を呼ぶ前の失敗（`http.BadRequest`）。
 //   - `@http.default(<リテラル>)`（`@http.query @http.default(1) page: int`）: フィールドを、その値にする。`value` の型は、リテラルの型のすべて（`main/docs/grammar.md`「リテラル」の `Literal`）。
 //   - どちらもないフィールドは、零値のまま（省略可能なフィールドは、値がない）。
-// - **型の宣言に書く既定値（`page: int = 1`）は、言語にない**（決定 MAIN_ADR317）。共有の型の既定値は、その型を使うすべての名前空間（ブラウザも、サーバーも）が入れることになる。誰が入れるかは振る舞いなので、境界のデコレータと、それを読むプラグインが言う: HTTP の request なら、読むサーバーが入れる（`plugins/http/spec/http.hozo` の `Wire.HTTP_REQ1`（request））。
+// - **型の宣言に書く既定値（`page: int = 1`）は、言語にない**（決定 LANG_ADR405）。共有の型の既定値は、その型を使うすべての名前空間（ブラウザも、サーバーも）が入れることになる。誰が入れるかは振る舞いなので、境界のデコレータと、それを読むプラグインが言う: HTTP の request なら、読むサーバーが入れる（`plugins/http/spec/http.hozo` の `Wire.HTTP_REQ1`（request））。
 // - 項目がないときの扱いは、フィールドの型（省略可能かどうか）からは決めない。型は、食い違いを確かめるのにだけ使う: 二つのデコレータは、項目の形を持たないフィールド（全体の形のフィールドと、その model の中のフィールドを含む）にも、省略可能なフィールド（`T?`）にも付けられず、一つのフィールドに両方は付けられず、`default` のリテラルは、フィールドの型に渡せなければならない（確かめるのは、語彙のプラグイン `http`: `plugins/http/spec/requirements.hozo` の `Requirement.HTTP_REQ17`〜`HTTP_REQ20`）。
 // - `default` は予約語だが、デコレータの名前には書ける（`main/docs/grammar.md`「識別子」の `DecoratorName`）。
 // - 出典（§4.2）から変えたところ: `header` の `name` を省けるようにし、`query` と `body` に、同じ `name` を足した。「`@http.body` が一つなら、本文がその値。二つ以上なら、フィールドの名前をキーにしたオブジェクト」という、数で形が変わる読み方は、やめた: 本文そのものを一つの model で受け取るなら `@http.bodyObj`、キー一つなら `@http.body`。
@@ -167,7 +167,7 @@ namespace http {
        * | それ以外（`@http.status` も `@http.badRequest` も持たない例外、保存先のエラー、中断を含むほかのエラー） | 500 | `{"error":"internal"}`（中身を出さない。`internal` は例外の FQN ではない） |
        *
        * - **`@http.badRequest(n, m)` は、op を呼ぶ前の失敗と同じ形で返す例外の印**（決定 HTTP_ADR17）。 例外を、通信の上では `http.BadRequest` として返す。`error` は例外の FQN ではないので、例外の名前空間を動かしても、通信の上の名前は変わらない。`violations` は、いつも `[]`。サーバーの補助が、op を呼ぶ前の失敗を、仕様の例外として投げるときに使う（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「補助の設計」）。書いたものの整合（`@http.status` と一緒に書かないこと、n の範囲、m の中の名前）は、語彙のプラグイン http が確かめる（plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ23〜HTTP_REQ25）。
-       * - ステータスは、例外ごとに一つで、`@http.status` の引数は、列挙 `http.Status`（決定 HTTP_ADR31、MAIN_ADR394。作業: #303）。
+       * - ステータスは、例外ごとに一つで、`@http.status` の引数は、列挙 `http.Status`（決定 HTTP_ADR31、LANG_ADR466。作業: #303）。
        * - 例外の FQN は、その例外を宣言した名前空間の名前を含む（`type.Unauthorized`）。例外を別の名前空間に移すと、通信の上の名前が変わる。
        * - 経路にない request と、メソッドの合わない request への応答の本文は、決めない（ステータスは 404 と 405。本文は、サーバーの実装のもの: `go-http` は plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2）。
        */

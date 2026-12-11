@@ -1,4 +1,4 @@
-// WIRE_REQ16（main/docs/check.md「例外を受ける」）: 例外の値（e.f）を、読めない所で読んだ（決定 MAIN_ADR332）
+// WIRE_REQ16（main/docs/check.md「例外を受ける」）: 例外の値（e.f）を、読めない所で読んだ（決定 LANG_ADR417）
 namespace a {
   model Body { status: int; note: string; }
   model Other { status: string; }

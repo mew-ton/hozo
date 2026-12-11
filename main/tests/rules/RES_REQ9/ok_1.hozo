@@ -1,4 +1,4 @@
-// RES_REQ9（main/docs/types.md「式の型」）: 列挙のアームの値は、そのアームのリテラルと同じ値（決定 MAIN_ADR330）
+// RES_REQ9（main/docs/types.md「式の型」）: 列挙のアームの値は、そのアームのリテラルと同じ値（決定 LANG_ADR415）
 namespace a {
   union Status { NotFound: 404; Gone: 410; }
   model Reply { status: Status; code: int; }

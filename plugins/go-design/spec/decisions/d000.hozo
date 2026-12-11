@@ -94,7 +94,7 @@ namespace hozo.decisions {
      * 生成した口を動かすテストは、要求のケースごとの関数に分け、要求の側から呼ぶ。
      * @adr.alternative 仕様と Go のコードの例を、要求のケースの説明に書く: 説明のコメントの中で、行の頭に来たデコレータの形（prd.business.flow
      *   など）が、タグとして読まれる。サンプルの期待する出力と、同じものを、二か所に持つことにもなる
-     * @adr.said １（「REPO_ADR118、MAIN_ADR289、MAIN_ADR290、REPO_ADR119、GOCLI_ADR4、MAIN_ADR291、GODESIGN_ADR10、GO_ADR63、HTTP_ADR18、DB_ADR21、VALID_ADR5、MAIN_ADR296 と、REPO_ADR125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
+     * @adr.said １（「REPO_ADR118、MAIN_ADR289、MAIN_ADR290、REPO_ADR119、GOCLI_ADR4、LANG_ADR384、GODESIGN_ADR10、GO_ADR63、HTTP_ADR18、DB_ADR21、VALID_ADR5、MAIN_ADR296 と、REPO_ADR125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
      */
     @adr.accepted
     GODESIGN_ADR10;

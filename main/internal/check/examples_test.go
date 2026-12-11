@@ -36,7 +36,7 @@ func logoutProgram() *ir.Program {
 			*serverLogout,
 		),
 		namespace("client",
-			// 空になりうる状態は nullable<T>、空にするのは delete（決定 MAIN_ADR298）
+			// 空になりうる状態は nullable<T>、空にするのは delete（決定 LANG_ADR388）
 			*state("client.token", ir.StateNullable, ir.Ref("server.Token")),
 			*eff("client.removeToken", "client.token", ir.OpDelete),
 			*clearToken,
@@ -110,7 +110,7 @@ func TestExampleLogout(t *testing.T) {
 
 // TestExamplePlaceOrder は §7.3 の placeOrder。設計書の原文は葉の op に
 // `effects createOrder | notifyUser throws NotificationFailed keeps createOrder prevents notifyUser` と書くが、
-// 葉の op は effects の節を書けず（STATE_REQ5。main/docs/check.md「葉の op」）、prevents / keeps の目的語は effects だけ（決定 MAIN_ADR304）
+// 葉の op は effects の節を書けず（STATE_REQ5。main/docs/check.md「葉の op」）、prevents / keeps の目的語は effects だけ（決定 LANG_ADR394）
 // なので、効果ごとの葉の op を配線でつなぐ。例外ごとの効果の状態は本体から計算され、原文が書いていた関係と同じになる。
 func TestExamplePlaceOrder(t *testing.T) {
 	base := func() []ir.Decl {

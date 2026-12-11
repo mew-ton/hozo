@@ -39,7 +39,7 @@
    | 値の参照（`val`・`for` の変数・引数。配線の値の位置では、現在の名前空間の `state` と `ambient` も） | その値の型のフィールド（型が model、または model の `optional`）。それ以外の型なら `RES_REQ3`。`match` のアームの中では、絞り込まれた型から辿る（`main/docs/types.md`「アームの中の対象の型」） |
    | `classify` | ケース名 → 絞り込まれた型の元（`Type.case`）。デコレータの引数の値の位置では、分類のケース（`ArgValue.case`） |
    | 受けた例外 | 例外の形のフィールド（`main/docs/check.md`「例外を受ける」。読めない所なら WIRE_REQ16）。その次からは、値の参照と同じ |
-| `union`（`arms`） | アーム名 → デコレータの引数の値の位置では `ArgValue.variant`。配線の値の位置では、列挙のアームの値（決定 MAIN_ADR330。アームの型がリテラルの型でなければ `RES_REQ9`）。アームの後ろに、セグメントは続かない（続けば `RES_REQ3`） |
+| `union`（`arms`） | アーム名 → デコレータの引数の値の位置では `ArgValue.variant`。配線の値の位置では、列挙のアームの値（決定 LANG_ADR415。アームの型がリテラルの型でなければ `RES_REQ9`）。アームの後ろに、セグメントは続かない（続けば `RES_REQ3`） |
    | `state`（値の位置でないとき） | `post` / `put` / `delete` → 状態への操作（`effect ... on`、`any effect on`、`effects` の要素、配線の呼び出しの位置でだけ） |
    | それ以外 | `RES_REQ3` |
 
@@ -87,7 +87,7 @@
 | `@throws X` | その op の `Signature.exceptions` に含まれる例外か、その op に付いたデコレータの `outer throws` の例外（外から見たときだけ起きる例外も書ける。DOC_REQ1 の手続きは `main/docs/check.md`「名前空間」） |
 | `@see X` | どの宣言でも |
 
-この節の細部は、決定 MAIN_ADR225 が決めた。
+この節の細部は、決定 LANG_ADR346 が決めた。
 
 ### `effects` の要素の読み分け
 
@@ -129,14 +129,14 @@
 - 現在の名前空間の宣言がグローバルの宣言を隠す（手続きの 5 が 6 より先）。隠すこと自体は診断しない。
 - **核の型と形の名前（`main/docs/grammar.md`「予約語」の 14 語）は、どの名前空間でも、型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前にできない**（`RES_REQ7`）。型の位置と、`match` の `by` の位置は、この名前を、解決せずに読む（同「型」）ので、同じ名前の宣言は、書いても、名前だけでは指せない。ほかの宣言（関数、`state`、デコレータ）と、名前空間、引数、`val` の名前には、書ける。
 
-- **語彙の名前空間と、その下には、プロジェクトの仕様のファイルから、宣言も、名前空間も、足せない**（`RES_REQ8`。`main/docs/vocab.md`「語彙の名前空間」、決定 MAIN_ADR155）。`namespace http { … }` も、`namespace browser.shop { … }` も、`namespace prd.x { }`（中身が空でも）も、同じ。報告は、仕様の側の `namespace` のブロックごとに、一つ（入れ子のブロックでは、いちばん外側）。そのブロックの中の宣言は、表には登録する（使う所に、`RES_REQ1` を重ねない。語彙の宣言と同じ名前なら、`RES_REQ6` も出る）。語彙のファイルどうしには、掛からない。
+- **語彙の名前空間と、その下には、プロジェクトの仕様のファイルから、宣言も、名前空間も、足せない**（`RES_REQ8`。`main/docs/vocab.md`「語彙の名前空間」、決定 LANG_ADR291）。`namespace http { … }` も、`namespace browser.shop { … }` も、`namespace prd.x { }`（中身が空でも）も、同じ。報告は、仕様の側の `namespace` のブロックごとに、一つ（入れ子のブロックでは、いちばん外側）。そのブロックの中の宣言は、表には登録する（使う所に、`RES_REQ1` を重ねない。語彙の宣言と同じ名前なら、`RES_REQ6` も出る）。語彙のファイルどうしには、掛からない。
 
 語彙の `.hozo` の読み込み方は `main/docs/vocab.md`「読み込み」。解決では、ユーザーのファイルと同じ規則で扱う。（閉じた名前空間の決まり `RES_REQ8` のほかは）
 
-この節の細部は、決定 MAIN_ADR257、MAIN_ADR262 が決めた。
+この節の細部は、決定 LANG_ADR365、LANG_ADR369 が決めた。
 
 ## 診断
 
 この見出しの診断の、エラーコードと条件と重さの持ち主は、`main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` の、要求のケースと、断り方の例外。
 
-この節の細部は、決定 MAIN_ADR257 が決めた。
+この節の細部は、決定 LANG_ADR365 が決めた。

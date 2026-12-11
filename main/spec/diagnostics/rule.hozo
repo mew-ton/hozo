@@ -1,4 +1,4 @@
-// Hozo 自身の仕様: 本体の規則のうち、言語と設定の規則（要求の分類 hozo.diagnostics.Rule と、断り方の例外。決定 MAIN_ADR291、MAIN_ADR327。
+// Hozo 自身の仕様: 本体の規則のうち、言語と設定の規則（要求の分類 hozo.diagnostics.Rule と、断り方の例外。決定 LANG_ADR384、LANG_ADR412。
 // 持ち主は、このファイル）。書き方は plugins/language/docs/requirements.md「誤りは、要求に反した例外」: エラーコードは、要求のケースの名前。
 // 例外を持たないケースは、診断を出さない要求。印 checkedBy の意味は main/spec/diagnostics.hozo。どの単位の対象でもない: コードには、ならない。
 
@@ -109,7 +109,7 @@ namespace hozo.diagnostics {
      *
      * 組み込みの効果の `operation` が、その状態の形にない仕様は、断る（`main/docs/check.md`「状態の形」の表。`single` に `post` / `delete`）。`effect` の宣言の宛先にも、`effects` に直に書いた `状態.操作`（`main/docs/check.md`「状態に触れるもの」の「節に書く要素」）にも、配線で直に呼んだ `状態.操作(…)`（同「直に呼ぶ組み込みの効果」）にも掛かる。
      *
-     * 決めた所と、説明のある所: MAIN_ADR297: `main/docs/check.md`「状態の形」。`effects` に直に書いた `状態.操作` と、配線で直に呼んだ `状態.操作(…)` にも掛かる: 同「状態に触れるもの」
+     * 決めた所と、説明のある所: LANG_ADR387: `main/docs/check.md`「状態の形」。`effects` に直に書いた `状態.操作` と、配線で直に呼んだ `状態.操作(…)` にも掛かる: 同「状態に触れるもの」
      */
     @adr.decided(hozo.decisions.Decision200.MAIN_ADR297)
     @checkedBy(hozo.compiler.verify)
@@ -166,7 +166,7 @@ namespace hozo.diagnostics {
      *
      * 配線の op O が、`effects` の節に書いた効果 e（`Op.effects` の要素。ユニオンは、展開した効果ごと）が、計算した分にない仕様は、断らずに、warning を返す（`main/docs/check.md`「状態に触れるもの」の「節に書く要素」と、`main/docs/check.md`「状態と効果」）。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR151: `main/docs/check.md`「状態に触れるもの」の「節に書く要素」
+     * 決めた所と、説明のある所: 決定 LANG_ADR288: `main/docs/check.md`「状態に触れるもの」の「節に書く要素」
      */
     @adr.decided(hozo.decisions.Decision100.MAIN_ADR151)
     @checkedBy(hozo.compiler.verify)
@@ -177,7 +177,7 @@ namespace hozo.diagnostics {
      *
      * 配線の op O が、`reads` の節に書いた要素の状態（`read` の宣言なら、その宛先）が、計算した分にない仕様は、断らずに、warning を返す（`main/docs/check.md`「状態に触れるもの」の「節に書く要素」と、`main/docs/check.md`「状態と効果」）。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR151: `main/docs/check.md`「状態に触れるもの」の「節に書く要素」
+     * 決めた所と、説明のある所: 決定 LANG_ADR288: `main/docs/check.md`「状態に触れるもの」の「節に書く要素」
      */
     @adr.decided(hozo.decisions.Decision100.MAIN_ADR151)
     @checkedBy(hozo.compiler.verify)
@@ -234,7 +234,7 @@ namespace hozo.diagnostics {
      *
      * 計算（Sig の E）で行う。診断なし（`main/docs/check.md`「状態に触れるもの」の「節に書く要素」）。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR129: `main/docs/check.md`「状態に触れるもの」の「節に書く要素」
+     * 決めた所と、説明のある所: 決定 LANG_ADR272: `main/docs/check.md`「状態に触れるもの」の「節に書く要素」
      */
     @adr.decided(hozo.decisions.Decision100.MAIN_ADR129, hozo.decisions.Decision100.MAIN_ADR159)
     @checkedBy(hozo.compiler.verify)
@@ -261,7 +261,7 @@ namespace hozo.diagnostics {
      *
      * 配線の op の例外ごとの効果の状態は、検査器が計算する。計算の手順 0 の「配線の `Op.throws` に `relations` が書かれていれば」の比較で、`prevents` なのに `prevented` でない組、`keeps` なのに `kept` でない組がある仕様は、断る。目的語の `effects` は、その op の効果のすべて（F）なので、呼ぶ先が言った関係を、呼び元が、向きを変えて書いたとき（呼ぶ先の効果は、呼ぶ先の言ったとおりに計算される）にも、呼び元が、同じ向きで書いて、例外の前に起きる効果を持つときにも、当たる（`main/docs/check.md`「状態に触れるもの」の「節に書く要素」の、上書き）。
      *
-     * 決めた所と、説明のある所: MAIN_ADR304: `main/docs/check.md`「計算」「throws」
+     * 決めた所と、説明のある所: LANG_ADR394: `main/docs/check.md`「計算」「throws」
      */
     @adr.decided(hozo.decisions.Decision300.MAIN_ADR304)
     @checkedBy(hozo.compiler.verify)
@@ -283,7 +283,7 @@ namespace hozo.diagnostics {
      * `Application` が付いた先の種類が、D の `targets` にない仕様は、断る。
      *
      * - 分類のケースに付けたとき: D の `targets` に、そのケースを含む、分類のケース（`main/docs/grammar.md`「decorator の宣言」の `CaseKind`: 分類の名前か、対象の型で、絞る）がなければ、断る。
-     * - `union` / `classify`（分類そのもの）/ `decorator` の宣言に付けたときも、同じ: D の `targets` に、その種類がなければ、断る（付けられるようにしたのは 決定 MAIN_ADR165。関数に付けるデコレータ `decorator fn` の `targets` は `op` だけなので、この三つには、付かない）。
+     * - `union` / `classify`（分類そのもの）/ `decorator` の宣言に付けたときも、同じ: D の `targets` に、その種類がなければ、断る（付けられるようにしたのは 決定 LANG_ADR294。関数に付けるデコレータ `decorator fn` の `targets` は `op` だけなので、この三つには、付かない）。
      * - `namespace` と `bind` は文法で閉じる（`main/docs/grammar.md`「ファイルと宣言」）。
      *
      * 決めた所と、説明のある所: 対象 `effect` と `read`: `main/docs/grammar.md`「decorator の宣言」（理由は同「決めたこと」）
@@ -297,7 +297,7 @@ namespace hozo.diagnostics {
      *
      * 文法で閉じる（節を持てるのは、`decorator fn` だけ。`main/docs/grammar.md`「decorator の宣言」）。
      *
-     * 決めた所と、説明のある所: `reads` / `effects` の節は 決定 MAIN_ADR39。`decorator fn`: 同 MAIN_ADR132、`main/docs/grammar.md`「decorator の宣言」
+     * 決めた所と、説明のある所: `reads` / `effects` の節は 決定 LANG_ADR183。`decorator fn`: 同 LANG_ADR275、`main/docs/grammar.md`「decorator の宣言」
      */
     @adr.decided(hozo.decisions.Decision000.MAIN_ADR39, hozo.decisions.Decision100.MAIN_ADR132)
     @checkedBy(hozo.compiler.verify)
@@ -364,7 +364,7 @@ namespace hozo.diagnostics {
     DEC_REQ9;
 
     /**
-     * `outer throws` の例外は境界の外から見たときだけ加わる（前は `@external` の `throws`。決定 MAIN_ADR135）。
+     * `outer throws` の例外は境界の外から見たときだけ加わる（前は `@external` の `throws`。決定 LANG_ADR277）。
      *
      * 計算で行う（手順 i の `outer throws`）。
      */
@@ -417,7 +417,7 @@ namespace hozo.diagnostics {
      *
      * 値の位置（`val` に入れる、`return` する）に書いた仕様は、値がないので、`Rule.WIRE_REQ2`（値を返す呼び出しは `val` に受け、値を返さない（か、決して返らない）呼び出しは `val` に受けない）が断る。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR130、MAIN_ADR147: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」
+     * 決めた所と、説明のある所: 決定 LANG_ADR273、LANG_ADR284: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」
      */
     @adr.decided(hozo.decisions.Decision100.MAIN_ADR130, hozo.decisions.Decision100.MAIN_ADR147)
     @checkedBy(hozo.compiler.verify)
@@ -428,7 +428,7 @@ namespace hozo.diagnostics {
      *
      * デコレータの本体に、包んだ関数の呼び出しを、ちょうど一度呼ばずに終わる道がある仕様は、断る: 一度も呼ばない道、二度以上呼ぶ道。`throw` のアームで終わる道は、数えない。`try` の文は、`try` のブロックの中の回数で数える（`main/docs/check.md`「デコレータの本体」）。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR130、MAIN_ADR147: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」
+     * 決めた所と、説明のある所: 決定 LANG_ADR273、LANG_ADR284: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」
      */
     @adr.decided(hozo.decisions.Decision100.MAIN_ADR130, hozo.decisions.Decision100.MAIN_ADR147)
     @checkedBy(hozo.compiler.verify)
@@ -439,7 +439,7 @@ namespace hozo.diagnostics {
      *
      * デコレータの本体に `return` がある仕様は、断る。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR130、MAIN_ADR147: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」
+     * 決めた所と、説明のある所: 決定 LANG_ADR273、LANG_ADR284: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」
      */
     @adr.decided(hozo.decisions.Decision100.MAIN_ADR130, hozo.decisions.Decision100.MAIN_ADR147)
     @checkedBy(hozo.compiler.verify)
@@ -450,7 +450,7 @@ namespace hozo.diagnostics {
      *
      * 本体のあるデコレータが、`catches` の節を持つ仕様は、断る（例外を受ける処理は、本体の `try` で書く。`main/docs/check.md`「デコレータの本体」）。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR130、MAIN_ADR147: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
+     * 決めた所と、説明のある所: 決定 LANG_ADR273、LANG_ADR284: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
      */
     @adr.decided(hozo.decisions.Decision100.MAIN_ADR130, hozo.decisions.Decision100.MAIN_ADR147)
     @checkedBy(hozo.compiler.verify)
@@ -461,7 +461,7 @@ namespace hozo.diagnostics {
      *
      * デコレータの本体が、値として読めない引数を使った仕様は、断る: `any <種類>` の引数、型を二つ以上書いた引数、残りの引数。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR130、MAIN_ADR147: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
+     * 決めた所と、説明のある所: 決定 LANG_ADR273、LANG_ADR284: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
      */
     @adr.decided(hozo.decisions.Decision100.MAIN_ADR130, hozo.decisions.Decision100.MAIN_ADR147)
     @checkedBy(hozo.compiler.verify)
@@ -472,7 +472,7 @@ namespace hozo.diagnostics {
      *
      * 本体のあるデコレータを、`never` を返す op に付けていて、本体の、包んだ関数の呼び出し（か、包んだ関数の呼び出しのアームを持つ `match`）の後ろに、文がある仕様は、断る（`main/docs/check.md`「デコレータの本体」）。後ろには、`try` のブロックの中の後ろと、その `try` の文の後ろを含む。断る理由: 後ろの文が、評価されない。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR130、MAIN_ADR147: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
+     * 決めた所と、説明のある所: 決定 LANG_ADR273、LANG_ADR284: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
      */
     @adr.decided(hozo.decisions.Decision100.MAIN_ADR130, hozo.decisions.Decision100.MAIN_ADR147)
     @checkedBy(hozo.compiler.verify)
@@ -483,7 +483,7 @@ namespace hozo.diagnostics {
      *
      * 本体のあるデコレータを、宣言した名前空間のほかの op に付けていて、本体が、その op の名前空間の配線からは呼べないものに触れている仕様は、断る: `export` のない op、`read`、効果、状態（`main/docs/check.md`「デコレータの本体」）。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR130、MAIN_ADR147: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
+     * 決めた所と、説明のある所: 決定 LANG_ADR273、LANG_ADR284: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
      */
     @adr.decided(hozo.decisions.Decision100.MAIN_ADR130, hozo.decisions.Decision100.MAIN_ADR147)
     @checkedBy(hozo.compiler.verify)
@@ -500,7 +500,7 @@ namespace hozo.diagnostics {
      *
      * 断る理由: 節は、検査の計算に効き、入口は、解釈されることを期待するので、「解釈されなくても、よい」とは、言えない。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR141: `main/docs/grammar.md`「decorator の宣言」
+     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/docs/grammar.md`「decorator の宣言」
      */
     @adr.decided(hozo.decisions.Decision100.MAIN_ADR141)
     @checkedBy(hozo.compiler.verify)
@@ -511,7 +511,7 @@ namespace hozo.diagnostics {
      *
      * 包んだ関数の呼び出しを `try` のブロックに持ち、`catch` のブロックが「返らない」でないデコレータを、`returns` が `null` でない op に付けた仕様は、断る（`main/docs/check.md`「デコレータの本体」）。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR140: `main/docs/check.md`「デコレータの本体」
+     * 決めた所と、説明のある所: 決定 LANG_ADR280: `main/docs/check.md`「デコレータの本体」
      */
     @adr.decided(hozo.decisions.Decision100.MAIN_ADR140)
     @checkedBy(hozo.compiler.verify)
@@ -528,7 +528,7 @@ namespace hozo.diagnostics {
      *
      * 1 のときは、`Rule.DEC_REQ16`（デコレータの本体は、どの道も、包んだ関数を、ちょうど一度呼ぶか、例外を投げる）では、断らない。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR147: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」
+     * 決めた所と、説明のある所: 決定 LANG_ADR284: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」
      */
     @adr.decided(hozo.decisions.Decision100.MAIN_ADR147)
     @checkedBy(hozo.compiler.verify)
@@ -539,7 +539,7 @@ namespace hozo.diagnostics {
      *
      * 説明のコメントの中の、デコレータのタグが指すデコレータが、`@hint` の付いたものでない、または、文字列を一つ取るものでない仕様は、断る（`main/docs/check.md`「コメントの中のタグ」）。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR166、MAIN_ADR167、MAIN_ADR168: `main/docs/check.md`「コメントの中のタグ」
+     * 決めた所と、説明のある所: 決定 DESIGN_ADR45、LANG_ADR295、LANG_ADR296: `main/docs/check.md`「コメントの中のタグ」
      */
     @adr.decided(hozo.decisions.Decision100.MAIN_ADR166, hozo.decisions.Decision100.MAIN_ADR167, hozo.decisions.Decision100.MAIN_ADR168)
     @checkedBy(hozo.compiler.verify)
@@ -561,12 +561,12 @@ namespace hozo.diagnostics {
      * 値を返さない（か、決して返らない）呼び出しは、`val` に受けず、`return` しない。
      *
      * 次のどれかに当たる仕様は、断る。式の型は `main/docs/types.md`「式の型」。値を返す呼び出しと `match` を、`val` に受けずに、文として書くのは、
-     * 断らない（決定 MAIN_ADR179、MAIN_ADR334。文の動きは、約束 `language.contracts.Base.Statements`）。
+     * 断らない（決定 LANG_ADR305、LANG_ADR419。文の動きは、約束 `language.contracts.Base.Statements`）。
      *
      * - `val x = 式`、`x = 式`、`xs collect 式` で、式が「値がない」か「返らない」。
      * - `return 式` で、式が「値がない」。
      *
-     * 決めた所と、説明のある所: MAIN_ADR312: `main/docs/types.md`「式の型」
+     * 決めた所と、説明のある所: LANG_ADR400: `main/docs/types.md`「式の型」
      */
     @adr.decided(hozo.decisions.Decision300.MAIN_ADR312)
     @checkedBy(hozo.compiler.verify)
@@ -582,7 +582,7 @@ namespace hozo.diagnostics {
      * - `return` が、そのブロック（本体のいちばん外か、値を返す `match` のアームのブロック）の、最後以外の文にある（下の行が評価されないため）。
      * - 値を返す `match` のアームのブロックの最後の文が、`return` でも、`throw` の文でも、「返らない」式の文でもない（`main/docs/check.md`「値を返すアーム」）。
      *
-     * 決めた所と、説明のある所: アームのブロック: MAIN_ADR336: `main/docs/check.md`「値を返すアーム」
+     * 決めた所と、説明のある所: アームのブロック: LANG_ADR421: `main/docs/check.md`「値を返すアーム」
      */
     @adr.decided(hozo.decisions.Decision300.MAIN_ADR336)
     @checkedBy(hozo.compiler.verify)
@@ -682,7 +682,7 @@ namespace hozo.diagnostics {
      *
      * 次のどこかに `return` がある仕様は、断る（間に、値を返す `match` のアームのブロックをはさまずに）: `for` のブロック、`disjoint` のアーム、`try` と `catch` のブロック、文としての `match` のアームのブロック、`catch (e by 分類)` のアームのブロック（`main/docs/check.md`「値を返すアーム」）。
      *
-     * 決めた所と、説明のある所: アームのブロック: MAIN_ADR336: `main/docs/check.md`「値を返すアーム」
+     * 決めた所と、説明のある所: アームのブロック: LANG_ADR421: `main/docs/check.md`「値を返すアーム」
      */
     @adr.decided(hozo.decisions.Decision300.MAIN_ADR336)
     @checkedBy(hozo.compiler.verify)
@@ -704,7 +704,7 @@ namespace hozo.diagnostics {
     /**
      * `try` は、`disjoint` のアームの中に書かない（なくした。`try` は、どのブロックにも書ける: `main/docs/check.md`「例外を受ける」）。
      *
-     * 決めた所と、説明のある所: なくした: MAIN_ADR336: `main/docs/check.md`「例外を受ける」
+     * 決めた所と、説明のある所: なくした: LANG_ADR421: `main/docs/check.md`「例外を受ける」
      */
     @adr.decided(hozo.decisions.Decision300.MAIN_ADR336)
     @prd.retired
@@ -722,7 +722,7 @@ namespace hozo.diagnostics {
      * - `e.f` の `f` を、形に持たない例外（形を持たない例外を含む）が、`e` でありうる例外にある。持つ例外どうしで、`f` の型が等しくない。
      * - `throw e` に、引数を書いた。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR184、MAIN_ADR332。`main/docs/check.md`「例外を受ける」
+     * 決めた所と、説明のある所: 決定 LANG_ADR310、LANG_ADR417。`main/docs/check.md`「例外を受ける」
      */
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ16;
@@ -735,7 +735,7 @@ namespace hozo.diagnostics {
      * - 呼び出し（op、`read`、効果、組み込みの効果）。
      * - `throw`、`try`、`for`、`disjoint`、集める文。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR328。`main/docs/check.md`「例外の形と本体」
+     * 決めた所と、説明のある所: 決定 LANG_ADR413。`main/docs/check.md`「例外の形と本体」
      */
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ17;
@@ -913,7 +913,7 @@ namespace hozo.diagnostics {
      *
      * 文法で閉じる。形と分類の照合は、`Rule.MATCH_REQ7`（`match` の形は、分類に合う）。
      *
-     * 決めた所と、説明のある所: MAIN_ADR301、MAIN_ADR309、MAIN_ADR314: `main/docs/grammar.md`「配線」
+     * 決めた所と、説明のある所: LANG_ADR391、LANG_ADR397、LANG_ADR402: `main/docs/grammar.md`「配線」
      */
     @adr.decided(hozo.decisions.Decision300.MAIN_ADR301, hozo.decisions.Decision300.MAIN_ADR309, hozo.decisions.Decision300.MAIN_ADR314)
     @checkedBy(hozo.compiler.verify)
@@ -927,7 +927,7 @@ namespace hozo.diagnostics {
      * - 名前で並べたケースが、その分類のケースでない、または、二度並んでいる。
      * - `else` のアームがなく、どのアームも並べていないケースがある。
      *
-     * 決めた所と、説明のある所: MAIN_ADR322: `main/docs/check.md`「アームが受けるケース」
+     * 決めた所と、説明のある所: LANG_ADR410: `main/docs/check.md`「アームが受けるケース」
      */
     @adr.decided(hozo.decisions.Decision300.MAIN_ADR322)
     @checkedBy(hozo.compiler.verify)
@@ -938,7 +938,7 @@ namespace hozo.diagnostics {
      *
      * 文法で閉じる（`main/docs/grammar.md`「配線」の `ArmBody`。ブロックで囲まずに、`match`、`for`、`disjoint`、`try` は、書けない）。
      *
-     * 決めた所と、説明のある所: MAIN_ADR313、MAIN_ADR336: `main/docs/grammar.md`「配線」
+     * 決めた所と、説明のある所: LANG_ADR401、LANG_ADR421: `main/docs/grammar.md`「配線」
      */
     @adr.decided(hozo.decisions.Decision300.MAIN_ADR313, hozo.decisions.Decision300.MAIN_ADR336)
     @checkedBy(hozo.compiler.verify)
@@ -951,7 +951,7 @@ namespace hozo.diagnostics {
      *
      * 対象を渡していない引数は、`Rule.TYPE_REQ4`（引数の値の型は、引数の型に渡せる）。
      *
-     * 決めた所と、説明のある所: MAIN_ADR309、MAIN_ADR314: `main/docs/types.md`「アームの中の対象の型」
+     * 決めた所と、説明のある所: LANG_ADR397、LANG_ADR402: `main/docs/types.md`「アームの中の対象の型」
      */
     @adr.decided(hozo.decisions.Decision300.MAIN_ADR309, hozo.decisions.Decision300.MAIN_ADR314)
     @checkedBy(hozo.compiler.verify)
@@ -1020,7 +1020,7 @@ namespace hozo.diagnostics {
      *
      * 状態が空になりうる（形が `nullable`）のに、位置が省略できない仕様は、断る。計算は、`main/docs/check.md`「bind」5。
      *
-     * 決めた所と、説明のある所: MAIN_ADR298: `main/docs/check.md`「bind」
+     * 決めた所と、説明のある所: LANG_ADR388: `main/docs/check.md`「bind」
      */
     @adr.decided(hozo.decisions.Decision200.MAIN_ADR298)
     @checkedBy(hozo.compiler.verify)
@@ -1039,7 +1039,7 @@ namespace hozo.diagnostics {
      *
      * 埋まっていない仕様は、断る。計算は、`main/docs/check.md`「必須の入力」。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR196: `main/docs/check.md`「必須の入力」
+     * 決めた所と、説明のある所: 決定 LANG_ADR322: `main/docs/check.md`「必須の入力」
      */
     @adr.decided(hozo.decisions.Decision100.MAIN_ADR196)
     @checkedBy(hozo.compiler.verify)
@@ -1116,7 +1116,7 @@ namespace hozo.diagnostics {
      *
      * `model`、`scalar`、`union`、`exception`、`classify` の名前が、核の型と形の名前（`string`、`boolean`、`int`、`float`、`datetime`、`date`、`time`、`duration`、`void`、`never`、`list`、`nullable`、`single`）と同じ仕様は、断る（`main/docs/resolve.md`「名前空間の併合と重複」）。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR148: `main/docs/resolve.md`「名前空間の併合と重複」、`main/docs/grammar.md`「予約語」「型」
+     * 決めた所と、説明のある所: 決定 LANG_ADR285: `main/docs/resolve.md`「名前空間の併合と重複」、`main/docs/grammar.md`「予約語」「型」
      */
     @adr.decided(hozo.decisions.Decision100.MAIN_ADR148)
     @checkedBy(hozo.compiler.verify)
@@ -1127,7 +1127,7 @@ namespace hozo.diagnostics {
      *
      * プロジェクトの仕様のファイルが、語彙の名前空間（語彙のファイルが宣言した名前空間）か、その下の名前空間を、`namespace` で書いた（宣言を足した、名前空間を足した）仕様は、断る。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR155、VALID_ADR2。`main/docs/resolve.md`「名前空間の併合と重複」、main/docs/vocab.md「語彙の名前空間」
+     * 決めた所と、説明のある所: 決定 LANG_ADR291、VALID_ADR2。`main/docs/resolve.md`「名前空間の併合と重複」、main/docs/vocab.md「語彙の名前空間」
      *
      * 形を決めた、ほかの持ち主の決定: VALID_ADR2
      */
@@ -1140,7 +1140,7 @@ namespace hozo.diagnostics {
      *
      * アームの型が、リテラルの型でないアーム（`union Pet { D: Dog; }` の `Pet.D`）を、値の位置に書いた仕様は、断る（値がない）。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR330。`main/docs/types.md`「式の型」、`main/docs/resolve.md`「手続き」
+     * 決めた所と、説明のある所: 決定 LANG_ADR415。`main/docs/types.md`「式の型」、`main/docs/resolve.md`「手続き」
      */
     @checkedBy(hozo.compiler.verify)
     RES_REQ9;
@@ -1150,7 +1150,7 @@ namespace hozo.diagnostics {
      *
      * 別の名前空間（かグローバル）の `ambient` を、配線か、例外の本体の値の位置に書いた仕様は、断る。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR331。`main/docs/check.md`「ambient」
+     * 決めた所と、説明のある所: 決定 LANG_ADR416。`main/docs/check.md`「ambient」
      */
     @checkedBy(hozo.compiler.verify)
     RES_REQ10;
@@ -1165,7 +1165,7 @@ namespace hozo.diagnostics {
      * - 宣言の中の名前（フィールド、引数、union のアーム、分類のケース）は、`Rule.RES_REQ12` が比べる。
      * - 語彙の宣言も、比べる。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR416。`main/docs/resolve.md`「名前空間の併合と重複」
+     * 決めた所と、説明のある所: 決定 LANG_ADR488。`main/docs/resolve.md`「名前空間の併合と重複」
      */
     @checkedBy(hozo.compiler.verify)
     RES_REQ11;
@@ -1199,7 +1199,7 @@ namespace hozo.diagnostics {
      *
      * 語彙の宣言の中の名前も、比べる。
      *
-     * 決めた所: 決定 MAIN_ADR417
+     * 決めた所: 決定 LANG_ADR489
      */
     @checkedBy(hozo.compiler.verify)
     RES_REQ12;
@@ -1360,7 +1360,7 @@ namespace hozo.diagnostics {
      * - 型を書かない `val` に集める式の型が、等しくない。直すには、`val` に型を書く。
      * - `for` の頭の並びの型が `list<T>` でない。
      *
-     * 決めた所: 決定 MAIN_ADR406（道ごとに入れる式の型）、MAIN_ADR407（集める式の型）、MAIN_ADR411（道ごとに入れる、値の違うリテラル）
+     * 決めた所: 決定 LANG_ADR478（道ごとに入れる式の型）、LANG_ADR479（集める式の型）、LANG_ADR483（道ごとに入れる、値の違うリテラル）
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ16;
@@ -1411,7 +1411,7 @@ namespace hozo.diagnostics {
      *
      * 形に、model への参照でない型（その場で書く model、union、核の型、リテラルの型、省略可能な型、並び、絞り込んだ型）を書いた仕様は、断る。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR328。`main/docs/check.md`「例外の形と本体」
+     * 決めた所と、説明のある所: 決定 LANG_ADR413。`main/docs/check.md`「例外の形と本体」
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ21;
@@ -1422,7 +1422,7 @@ namespace hozo.diagnostics {
      * `a` の型が、省略可能な型でない仕様と、`b` が、`T` にも `T?` にも渡せない仕様は、断る（`main/docs/types.md`「??」）。`a` の型が、
      * 分類で絞り込んだ型（`T? on C.K`）なら、絞り込みを捨てた型で見る。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR329、MAIN_ADR410（絞り込んだ型の `a`）
+     * 決めた所と、説明のある所: 決定 LANG_ADR414、LANG_ADR482（絞り込んだ型の `a`）
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ22;
@@ -1435,7 +1435,7 @@ namespace hozo.diagnostics {
      * - 型を書かない `val` に、`none` を入れる（値と一緒の宣言 `val x = none;`、値を入れる文 `x = none;`）。
      * - 型を書かない `val` に、`none` を集める（`xs collect none;`。ほかに何を集めていても）。
      *
-     * 決めた所: 決定 MAIN_ADR405、MAIN_ADR408（集める `none`）
+     * 決めた所: 決定 LANG_ADR477、LANG_ADR480（集める `none`）
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ23;
@@ -1649,7 +1649,7 @@ namespace hozo.diagnostics {
      *
      * 本体のない、`@hint` でないデコレータが、単位の対象の宣言（フィールド、分類のケースを含む）に付いているが、設定のどの単位のトランスパイラも、それを解釈しない仕様は、断らずに、warning を返す。同じ位置には、一度だけ。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR141、MAIN_ADR143: `main/docs/config.md`「解釈するトランスパイラ」
+     * 決めた所と、説明のある所: 決定 LANG_ADR281、MAIN_ADR143: `main/docs/config.md`「解釈するトランスパイラ」
      */
     @adr.decided(hozo.decisions.Decision100.MAIN_ADR141, hozo.decisions.Decision100.MAIN_ADR143)
     @checkedBy(hozo.compiler.verify)

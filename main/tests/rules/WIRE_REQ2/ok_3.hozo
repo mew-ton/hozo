@@ -1,4 +1,4 @@
-// WIRE_REQ2（main/docs/check.md「配線」）: 値のある呼び出しと match を、val に受けずに、文として書ける。値は、捨てる（決定 MAIN_ADR179、MAIN_ADR334）
+// WIRE_REQ2（main/docs/check.md「配線」）: 値のある呼び出しと match を、val に受けずに、文として書ける。値は、捨てる（決定 LANG_ADR305、LANG_ADR419）
 namespace a {
   model M { id: string; }
   state rows: list<M>;

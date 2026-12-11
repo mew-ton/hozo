@@ -233,7 +233,7 @@ namespace hozo.gohttp {
      * func TestHTTP(t *testing.T) { servertest.RunHTTP(t, leaves, httpCases{}) }
      * ```
      *
-     * この節の細部は、決定 GOHTTP_ADR19、GOHTTP_ADR20、MAIN_ADR246 が決めた。
+     * この節の細部は、決定 GOHTTP_ADR19、GOHTTP_ADR20、LANG_ADR360 が決めた。
      *
      * ### 置き場と名前
      *
@@ -394,7 +394,7 @@ namespace hozo.gohttp {
      * - 人か AI が書く出どころが増えるか、`@http.required` を初めて付ければ、`<Op>HTTPCases` のメソッドが一つ増え、口を満たしていた型は、`RunHTTP` に渡すところで、コンパイルできなくなる。Hozo が作れる出どころが増えたときは、テストが、増えるだけ。
      * - `@http.*` の付かない `export` の op には、この口は、出ない（未決: #345）。
      *
-     * この節の細部は、決定 GOHTTP_ADR12、GOHTTP_ADR15、MAIN_ADR246 が決めた。
+     * この節の細部は、決定 GOHTTP_ADR12、GOHTTP_ADR15、LANG_ADR360 が決めた。
      *
      * ### request の組み立て
      *

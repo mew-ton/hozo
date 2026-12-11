@@ -16,7 +16,7 @@
 
 | 持つもの | 持ち主 | 例 |
 |---|---|---|
-| 言語の規則と、仕様だけから決まる計算 | 本体 | 例外、効果、読む状態。入口ごとの、起こりうる結果と、例外の出どころと、そこへ入らせる方法（同 MAIN_ADR137） |
+| 言語の規則と、仕様だけから決まる計算 | 本体 | 例外、効果、読む状態。入口ごとの、起こりうる結果と、例外の出どころと、そこへ入らせる方法（同 LANG_ADR279） |
 | 語彙ごとの決まり（その語彙にしかなく、言語には依らない） | 語彙のプラグイン（同 LANG_ADR57） | `http`: 経路と入力の対応、通信の上の形、通信に出せる型の条件。`db`: どの状態が表か、`read` と効果のデコレータが、宣言の何と合うか。`valid`: 制約が、何に付けられ、どの値を通すか |
 | ある言語での、型と関数の形 | 言語の基底 | Go の型、関数の形、実装を受け取る口、にせもの |
 | ある語彙の、ある言語への出し方 | 相乗り | Go の HTTP のハンドラ、Go の SQL |
@@ -55,16 +55,16 @@
 
 | 書き方 | 意味 | 決定 |
 |---|---|---|
-| 中身のある `decorator fn` | 包み方が、仕様にある。基底が、そのまま作る。プラグインは、要らない | MAIN_ADR130〜MAIN_ADR132 |
-| 中身のない `decorator fn` | プラグインが、解釈する。op を包むか、語彙として読むだけかは、プラグインが決める | MAIN_ADR131 |
-| `throws E` | 包むことで、その fn が、E を投げる | MAIN_ADR135 |
-| `outer throws E` | その fn は、投げない。fn の外（境界と、fn の間）で、E が起きうる | MAIN_ADR135 |
-| `@entry` | このデコレータの付いた fn は、境界の入口 | MAIN_ADR136 |
-| `@hint` | このデコレータは、解釈されなくても、よい | MAIN_ADR141 |
-| `try { … } catch (e) { … }` | 例外を、一括で受ける。関数の本体でも、デコレータの本体でも | MAIN_ADR140、MAIN_ADR142 |
-| `classify C of any exception { … }` と、`catch (e by C) { ケース => …; }` | 例外を、名前の付いた区分に分けておき、受ける所で、その区分で分ける | MAIN_ADR142 |
+| 中身のある `decorator fn` | 包み方が、仕様にある。基底が、そのまま作る。プラグインは、要らない | LANG_ADR273〜LANG_ADR275 |
+| 中身のない `decorator fn` | プラグインが、解釈する。op を包むか、語彙として読むだけかは、プラグインが決める | LANG_ADR274 |
+| `throws E` | 包むことで、その fn が、E を投げる | LANG_ADR277 |
+| `outer throws E` | その fn は、投げない。fn の外（境界と、fn の間）で、E が起きうる | LANG_ADR277 |
+| `@entry` | このデコレータの付いた fn は、境界の入口 | LANG_ADR278 |
+| `@hint` | このデコレータは、解釈されなくても、よい | LANG_ADR281 |
+| `try { … } catch (e) { … }` | 例外を、一括で受ける。関数の本体でも、デコレータの本体でも | LANG_ADR280、LANG_ADR282 |
+| `classify C of any exception { … }` と、`catch (e by C) { ケース => …; }` | 例外を、名前の付いた区分に分けておき、受ける所で、その区分で分ける | LANG_ADR282 |
 
-- **解釈するトランスパイラが、いないとき**（同 MAIN_ADR141、MAIN_ADR143）: 本体がなく、`@hint` でもないデコレータを、単位の対象の宣言に付けて、設定のどの単位のトランスパイラも、それを解釈しなければ、warning（CFG_REQ19）。トランスパイラは、解釈するデコレータを、マニフェストの `interprets` で、名指しする。決まりの持ち主は `main/docs/config.md`「解釈するトランスパイラ」。標準の語彙で `@hint` を持つのは、設計の注記の六つ（同 DESIGN_ADR18。`main/docs/vocab.md`「解釈されなくてよいデコレータ」）。
+- **解釈するトランスパイラが、いないとき**（同 LANG_ADR281、MAIN_ADR143）: 本体がなく、`@hint` でもないデコレータを、単位の対象の宣言に付けて、設定のどの単位のトランスパイラも、それを解釈しなければ、warning（CFG_REQ19）。トランスパイラは、解釈するデコレータを、マニフェストの `interprets` で、名指しする。決まりの持ち主は `main/docs/config.md`「解釈するトランスパイラ」。標準の語彙で `@hint` を持つのは、設計の注記の六つ（同 DESIGN_ADR18。`main/docs/vocab.md`「解釈されなくてよいデコレータ」）。
 
 ### 版
 
@@ -81,13 +81,13 @@
 
 | 段 | 入れるもの | 決定 |
 |---|---|---|
-| 1 | 言語: `outer throws`、`@entry`、`@hint`。`@external` をなくす。`try` / `catch (e)` / `catch (e by 分類)`、例外の分類（`classify … of any exception`）。サンプルの書き直し（`order-app` の `prepay`、`bestEffort`） | MAIN_ADR135、MAIN_ADR136、MAIN_ADR140、MAIN_ADR141 の印、MAIN_ADR142 |
-| 2 | 本体の計算: 入口ごとの、結果と、出どころと、入らせ方を、本体が求めて、プラグインに渡す。`outer throws` の出どころ（fn の境界）。受ける道のケース | MAIN_ADR137 |
+| 1 | 言語: `outer throws`、`@entry`、`@hint`。`@external` をなくす。`try` / `catch (e)` / `catch (e by 分類)`、例外の分類（`classify … of any exception`）。サンプルの書き直し（`order-app` の `prepay`、`bestEffort`） | LANG_ADR277、LANG_ADR278、LANG_ADR280、LANG_ADR281 の印、LANG_ADR282 |
+| 2 | 本体の計算: 入口ごとの、結果と、出どころと、入らせ方を、本体が求めて、プラグインに渡す。`outer throws` の出どころ（fn の境界）。受ける道のケース | LANG_ADR279 |
 | 3 | やり取りの形: 頼みごとを一つに（検査のための頼みごとを、なくす）。起動を、プラグインごとに、まとめる。`hozoc build`。プラグインが、ファイルを読まないようにする（Go のモジュールの名前は、設定に。カバレッジの中身は、本体が渡す）。知らない項目を、無視する | LANG_ADR58、LANG_ADR61、MAIN_ADR139、LANG_ADR63、LANG_ADR64 |
 | 4 | サンドボックス: WASM の実行環境を、本体に組み込む。プラグインを WASM にする（子プロセスで起動する道は、残さない）。WASM を、機械の言葉に直したものを、覚える。プラグインの答えを覚えることと、言語サーバーの縛り（MAIN_ADR138）の見直しは、後（同 LANG_ADR65） | LANG_ADR59、LANG_ADR60、LANG_ADR65 |
 | 5 | 語彙のプラグイン: 言語に依らない検査（`http`、`valid`、`db` の順。診断の ID の移し替え）。語彙の IR は、決めない | LANG_ADR57、LANG_ADR66 |
 | 6 | （入れない。同 LANG_ADR66: 基底と相乗りの約束は、今までどおり、ライブラリ） | — |
-| 7 | 解釈するデコレータの名指し（マニフェストの `interprets`）と、warning（CFG_REQ19）。標準の語彙の `@hint`。版の合わせ方（このとき、版を 1.0 と名乗ったが、LANG_ADR77 で、0.24 に戻した） | MAIN_ADR141、LANG_ADR63、MAIN_ADR143、DESIGN_ADR18、LANG_ADR77 |
+| 7 | 解釈するデコレータの名指し（マニフェストの `interprets`）と、warning（CFG_REQ19）。標準の語彙の `@hint`。版の合わせ方（このとき、版を 1.0 と名乗ったが、LANG_ADR77 で、0.24 に戻した） | LANG_ADR281、LANG_ADR63、MAIN_ADR143、DESIGN_ADR18、LANG_ADR77 |
 
 - **入った段**は、1、2、3、4、5、7（すべて。段 6 は、入れない）。段 7 の持ち主は、`main/docs/config.md`「解釈するトランスパイラ」と、`plugins/language/docs/plugin-protocol.md`「マニフェスト」「版の合わせ方」。段 5 の持ち主は、`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」「read」（語彙のプラグインの種類。マニフェストの `[read]` と `requires_vocabulary`。版 0.23）と、`plugins/http/docs/plugin-http.md`（`http` の語彙の、言語に依らない決まり。診断 HTTP_REQ*。`go-http` から移した ID の対応は `plugins/go-http/docs/plugin-go-http.md`「診断」の「前の ID」）、`plugins/valid/docs/plugin-valid.md`（`valid` の語彙の、言語に依らない決まり。診断 VALID_REQ*。`go-valid` から移した ID の対応は `plugins/go-valid/docs/plugin-go-valid.md`「診断」の「前の ID」）、`plugins/db/docs/plugin-db.md`（`db` の語彙の、言語にも保存先にも依らない決まり。診断 DB_REQ*。`go-sqlite` から移した ID の対応は `plugins/go-sqlite/docs/plugin-go-sqlite.md`「診断」の「前の ID」。しまい方の検査は、`go-sqlite` に残した）。段 4 の持ち主は、`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」（`wasm`）、「起動」（プラグインに渡すものと、渡さないもの。途中で止めること。機械の言葉に直したものを、覚えること）、「信頼の前提」。段 2 の、本体の計算の持ち主は、`main/docs/check.md`「入口ごとの、求めるケース」。段 3 の、やり取りの形の持ち主は、`plugins/language/docs/plugin-protocol.md`「起動」「emit」と、`plugins/language/docs/ir.md`「まとめた形」（プラグインごとに、一度の起動。検査のための頼みごとを、なくしたこと。版 0.22）、`main/docs/config.md`「プロジェクト全体のオプション」と `plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「パッケージと import パス」（プラグインは、ファイルも、環境変数も、読まない。Go のモジュールの名前は、設定に）、`main/spec/cli.hozo` の `build`（`hozoc build` と `hozoc build --no-emit`）。
 
@@ -120,7 +120,7 @@ IR の構造の持ち主は、仕様 `plugins/language/spec/ir.hozo`、意味（
 - **op のデコレータは、始端と終端に処理を足すだけ。** 足した処理が状態に触れるなら、デコレータの宣言の `reads` / `effects` の節がそれを言い、葉でも配線でも、付いた op の関数の型に加わる（`main/docs/check.md`「デコレータが運ぶ reads と effects」）。型に加わっても、包むものであることは変わらない: op の中身は、配線の本体か、人が書く葉のまま。
 - **op のデコレータは、op の中身を出さない。** op の中身の全体を、op に付けたデコレータで言う形（「この op は、この `read` を行う」）は、取らない: 包むものと違って、二つ重ねられず、型（引数と戻り値）を見ないと作れない。中身を持つのは、`read` と効果の宣言。
 - **op のデコレータで、値によって変わる振る舞いは、共通のコードが、実行時に決める。** トランスパイラは、型を見て、出すコードの形を切り替えない。op ごと、入力のフィールドごとに出すコードは、どの型でも同じ形（同じ補助の呼び出し）で、違い（値があるかないか、文字列をどう読むか）は、補助の中にある。補助は、型引数と制約で書いても、実行時に値の型を見て（Go なら `reflect`）書いてもよい。書き忘れがコンパイルエラーになる形にできるなら、そちらを取る。op の入口が読む入力の model のフィールド（`@http.header`、`@cli.flag`）と、入口が応答にする例外（`@http.status`、`@cli.exitCode`）のデコレータも、op を包むコードの材料なので、同じに扱う。
-- **op の入口で、値がないときの扱いは、型からは決めない。** フィールドが省略可能かどうかから、「なければ誤り」を決めない。なければ誤りか（`@http.required`、`@cli.required`）、何を入れるか（`@http.default`、`@cli.default`）は、デコレータが言い、型は、それと食い違っていないかを確かめる側（省略可能なフィールドに `@http.required` は error）。型の宣言に書く既定値は、言語にない: 誰が値を入れるかは、境界の振る舞い（決定 MAIN_ADR317）。
+- **op の入口で、値がないときの扱いは、型からは決めない。** フィールドが省略可能かどうかから、「なければ誤り」を決めない。なければ誤りか（`@http.required`、`@cli.required`）、何を入れるか（`@http.default`、`@cli.default`）は、デコレータが言い、型は、それと食い違っていないかを確かめる側（省略可能なフィールドに `@http.required` は error）。型の宣言に書く既定値は、言語にない: 誰が値を入れるかは、境界の振る舞い（決定 LANG_ADR405）。
 - **op 以外でも、型に書いていないことは、当てない。** 列のしまい方は、フィールドの型からは選ばない（`string` を、文字列の列にも JSON の列にもしまえる。`@db.text` を書く）。引数の型と等しい型のフィールドを探して列に結ぶこともしない（列は、引数の名前）。当たらなかったときに黙って何も出さない（か warning にする）形も取らない: 書いた人は、どの規則に当たったか（当たらなかったか）を、出力を見るまで知れない。食い違いは、トランスパイラの error。
 - **デコレータを付けていない宣言には、何も生成しない。** デコレータを付けないことへの warning も出さない（出力の言語の慣習への warning は、決定 LANG_ADR163）: 付けないのは、中身を人が書くと、仕様を書いた人が選んだこと。デコレータのない `read` と効果は、口（メソッド）だけが出て、足りない実装は、コンパイルエラーで分かる。
 - **例外、効果、`read` に付けたデコレータは、それを投げる、行う、読む op の実装に働く。** 例外の `@http.status(401)` は、その例外を投げる op のハンドラの応答を決める。効果の `@db.insert` と、`read` の `@db.find` は、その効果と `read` の中身になり、それを呼ぶ配線の op が、その中身を通る（決定 LANG_ADR23 の（a））。
@@ -185,6 +185,6 @@ exception UncheckableArm;
   | 約束（`http.contracts.Wire`、`db.contracts.Storage`、`valid.contracts.Constraint`、`cli.contracts.Run`） | その語彙を実装するトランスパイラが、振る舞いで満たすこと。満たす側（go-http、go-sqlite、go-valid、go-cli）のプロジェクトが、要求ごとのテストの口を持つ | 語彙のファイル（`plugins/<名前>/spec/<名前>.hozo`。語彙を使うプロジェクトに、配る） |
   | 使い方の決まり（`hozo.http.Requirement`、`hozo.db.Requirement`、`hozo.valid.Requirement`、`hozo.cli.Requirement`） | その語彙を使う仕様が守ること。どれも、断る要求で、断り方の例外も、同じ名前空間に置く。確かめるのは、語彙のプラグイン自身で、そのプロジェクト（`plugins/<名前>/hozo.toml`）が、要求ごとのテストの口を持つ | 語彙のプラグイン自身の、配らない仕様のファイル（`plugins/<名前>/spec/requirements.hozo`） |
 
-- **この形で書いてあるもの**: 本体の規則（`main/spec/diagnostics/`。分類は `Requirement` 一つではなく、`Rule` と `Hozoc` の二つ: 決定 MAIN_ADR327）と、プラグインの十（トランスパイラの go、go-valid、go-sqlite、go-http、go-cli、go-design と、語彙のプラグインの http、db、valid、cli）。
+- **この形で書いてあるもの**: 本体の規則（`main/spec/diagnostics/`。分類は `Requirement` 一つではなく、`Rule` と `Hozoc` の二つ: 決定 LANG_ADR412）と、プラグインの十（トランスパイラの go、go-valid、go-sqlite、go-http、go-cli、go-design と、語彙のプラグインの http、db、valid、cli）。
 - **warning も、コードを運ぶ**（決定 LANG_ADR110）: 重さが warning の例外に当たったら、プラグインは、応答の warning に、`@error` が指す要求のケースの名前を、`code` として付けて返す（`plugins/language/spec/plugin.hozo` の `Warning`）。表示は `warning[GOSQL_REQ22]: …`。この形のプラグイン（「この形で書いてあるもの」に並べた十）は、コードのない warning を返さない（語彙のプラグインの四つは、warning を返さない）。`code` のない warning の表示は `warning[PLG_REQ4]`（`plugins/language/docs/plugin-protocol.md`「emit」）で、返すのは、この形になっていない、外のプラグイン。
 

@@ -1867,7 +1867,7 @@ func testLiteralTypeHover(t *testing.T) {
 }
 
 // testDeclarationTargets は、union、classify（分類そのもの）、デコレータの宣言に付けたデコレータ（main/docs/grammar.md「decorator の宣言」、
-// 決定 MAIN_ADR165）の、ホバーと、定義への移動: ほかの宣言に付けたときと、同じ。
+// 決定 LANG_ADR294）の、ホバーと、定義への移動: ほかの宣言に付けたときと、同じ。
 func testDeclarationTargets(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace notes {

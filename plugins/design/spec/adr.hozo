@@ -2,7 +2,7 @@
 // （読み込みの規則は main/docs/vocab.md「読み込み」）。決定を書くプロジェクトは、設定の [hozo].vocabularies に design と書く
 // （design を requires に書いたトランスパイラを並べていれば、書かなくてよい）。
 //
-// ## 決定の書き方（MAIN_ADR166、DESIGN_ADR20、DESIGN_ADR25）
+// ## 決定の書き方（DESIGN_ADR45、DESIGN_ADR20、DESIGN_ADR25）
 //
 // 決定一つが、対象のない分類のケース一つ。ケースの説明のコメントに、次を書く。
 //

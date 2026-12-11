@@ -1,4 +1,4 @@
-// TYPE_REQ16（main/docs/types.md「val の型」の 2。決定 MAIN_ADR406）: 型を書かない val に、分かれ道の別々の道が入れる式の型が、等しくない。
+// TYPE_REQ16（main/docs/types.md「val の型」の 2。決定 LANG_ADR478）: 型を書かない val に、分かれ道の別々の道が入れる式の型が、等しくない。
 // 位置は、型の等しくない、後ろの文の式（どちらの型の道が後ろでも）
 namespace a {
   model M { id: string; }
@@ -53,7 +53,7 @@ namespace a {
     use(x);
     use(y);
   }
-  // 値の違うリテラル（真偽と数も。決定 MAIN_ADR411）。リテラルと、核の型の値
+  // 値の違うリテラル（真偽と数も。決定 LANG_ADR483）。リテラルと、核の型の値
   fn i(m: M) {
     val x;
     match (m by K) {

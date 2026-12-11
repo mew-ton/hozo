@@ -4,7 +4,7 @@
 
 この文書の細部は、決定 REPO_ADR82 が決めた。
 
-P1〜P39 の言語の変更（`reads`、`as`、`throw`、`never`、`override`、`export`）と、ここに出てくる五つのトランスパイラ（`go`、`go-valid`、`go-sqlite`、`go-http` と、サンプルの中のプラグインの `go-ratelimit`。設計文書がある。`go-ratelimit` は、この README）は、実装が済んでいる。**その後の決定（「設計書から離れた決定」MAIN_ADR317 ほか: デコレータが出すコードは型に依らず、`store` の読み書きと、表と、列のしまい方は `db` の語彙のデコレータで、要求のどこから読むかと、項目がないときの扱いは `http` の語彙のデコレータで言う。フィールドの既定値は、言語にない）は、このサンプルと設計文書を先に書き、その後に実装した**（「まだないもの」に、書いたときになかったものと、今の状態）。**さらにその後の決定（同 MAIN_ADR41、LANG_ADR24、MAIN_ADR44、DB_ADR9〜DB_ADR12、GOSQL_ADR8、GO_ADR21、GOSQL_ADR9、GOHTTP_ADR8、REPO_ADR16 と MAIN_ADR318〜MAIN_ADR321: 節の区切りは `,` 一つ。状態に触れるのは、引数を持つ `read` と効果だけで、その中身は `db` の語彙のデコレータが宣言から作る。op は、それを呼ぶ配線か、状態に触れない葉。op のデコレータは、包むだけ）も、このサンプルと設計文書を先に書き、その後に実装を入れた**（書いたときになかったものと、今の状態は、同じ節の「R4 で、まだないもの」）。単位の `out`（`gen/`）の下のファイルはすべて、「`hozoc build` がこう出す」内容を人が書いたもので、トランスパイラを実装するときのブラックボックスのテストの仕様になる。コードはコンパイルでき、人が書いた部分（`app/`）と合わせて動く。 その後に足した、六つ目のトランスパイラ `go-design`（設計文書がある。テストを受け取る口だけを出す）は、「R6 のプラグインの部分で足したこと」。
+P1〜P39 の言語の変更（`reads`、`as`、`throw`、`never`、`override`、`export`）と、ここに出てくる五つのトランスパイラ（`go`、`go-valid`、`go-sqlite`、`go-http` と、サンプルの中のプラグインの `go-ratelimit`。設計文書がある。`go-ratelimit` は、この README）は、実装が済んでいる。**その後の決定（「設計書から離れた決定」LANG_ADR405 ほか: デコレータが出すコードは型に依らず、`store` の読み書きと、表と、列のしまい方は `db` の語彙のデコレータで、要求のどこから読むかと、項目がないときの扱いは `http` の語彙のデコレータで言う。フィールドの既定値は、言語にない）は、このサンプルと設計文書を先に書き、その後に実装した**（「まだないもの」に、書いたときになかったものと、今の状態）。**さらにその後の決定（同 LANG_ADR184、LANG_ADR24、LANG_ADR187、DB_ADR9〜DB_ADR12、GOSQL_ADR8、GO_ADR21、GOSQL_ADR9、GOHTTP_ADR8、REPO_ADR16 と LANG_ADR406〜LANG_ADR409: 節の区切りは `,` 一つ。状態に触れるのは、引数を持つ `read` と効果だけで、その中身は `db` の語彙のデコレータが宣言から作る。op は、それを呼ぶ配線か、状態に触れない葉。op のデコレータは、包むだけ）も、このサンプルと設計文書を先に書き、その後に実装を入れた**（書いたときになかったものと、今の状態は、同じ節の「R4 で、まだないもの」）。単位の `out`（`gen/`）の下のファイルはすべて、「`hozoc build` がこう出す」内容を人が書いたもので、トランスパイラを実装するときのブラックボックスのテストの仕様になる。コードはコンパイルでき、人が書いた部分（`app/`）と合わせて動く。 その後に足した、六つ目のトランスパイラ `go-design`（設計文書がある。テストを受け取る口だけを出す）は、「R6 のプラグインの部分で足したこと」。
 
 **生成するコードの規則の持ち主は、トランスパイラごとの設計文書**（「各トランスパイラの規則」）。この文書が持つのは、ファイルの出どころ、この仕様に固有の事実、サンプルの中のプラグイン `go-ratelimit` の規則、書いて分かったこと。期待する出力（`gen/`）は、設計文書の形のとおりに書いてある（文書と違うところは、残していない）。
 
@@ -32,7 +32,7 @@ P1〜P33 を当てはめる前の形（一つの名前空間 `server` を三つ�
 
 ### R4 で、まだないもの
 
-`docs/requirements.md`「作り直しの段階」の R4（決定 MAIN_ADR41、LANG_ADR24、MAIN_ADR44、DB_ADR9〜DB_ADR12、GOSQL_ADR8、GO_ADR21、GOSQL_ADR9、GOHTTP_ADR8、REPO_ADR16）も、実装より先に、このサンプルに入れた。**次の表は、書いたときになかったもの。** 今の状態は、表の後ろの箇条。
+`docs/requirements.md`「作り直しの段階」の R4（決定 LANG_ADR184、LANG_ADR24、LANG_ADR187、DB_ADR9〜DB_ADR12、GOSQL_ADR8、GO_ADR21、GOSQL_ADR9、GOHTTP_ADR8、REPO_ADR16）も、実装より先に、このサンプルに入れた。**次の表は、書いたときになかったもの。** 今の状態は、表の後ろの箇条。
 
 | ないもの | このサンプルで使っているところ | 文書 |
 |---|---|---|
@@ -66,7 +66,7 @@ P1〜P33 を当てはめる前の形（一つの名前空間 `server` を三つ�
 
 ### 残りのケースで変えたこと
 
-意味のある状態には名前を付ける指針（`docs/requirements.md`「書き方の指針」。決定 REPO_ADR20）と、型で決まる分類の残りに名前を付ける書き方（残りのケース `対象 as else`。`main/docs/check.md`「残りのケース」。同 MAIN_ADR46）を、このサンプルに入れた。期待する出力は、生成器を直す前に、手で直した。
+意味のある状態には名前を付ける指針（`docs/requirements.md`「書き方の指針」。決定 REPO_ADR20）と、型で決まる分類の残りに名前を付ける書き方（残りのケース `対象 as else`。`main/docs/check.md`「残りのケース」。同 LANG_ADR189）を、このサンプルに入れた。期待する出力は、生成器を直す前に、手で直した。
 
 | 変えたもの | 変えたこと | 文書 |
 |---|---|---|
@@ -82,7 +82,7 @@ P1〜P33 を当てはめる前の形（一つの名前空間 `server` を三つ�
 
 ### 分類を閉じたときに変えたこと
 
-分類を閉じる決定（決定 MAIN_ADR47〜MAIN_ADR51、LANG_ADR26、GO_ADR24、REPO_ADR21、REPO_ADR22。名前のないケース `default`、`condition`、`default =>` のアーム、ケースの並びの `|` をなくし、`match` に `else` のアームを足す）で、このサンプルが変えたのは、版だけ。
+分類を閉じる決定（決定 LANG_ADR190〜LANG_ADR194、LANG_ADR26、GO_ADR24、REPO_ADR21、REPO_ADR22。名前のないケース `default`、`condition`、`default =>` のアーム、ケースの並びの `|` をなくし、`match` に `else` のアームを足す）で、このサンプルが変えたのは、版だけ。
 
 | 変えたもの | 変えたこと | 文書 |
 |---|---|---|
@@ -94,7 +94,7 @@ P1〜P33 を当てはめる前の形（一つの名前空間 `server` を三つ�
 
 ### 行の遷移で変えたこと
 
-行の遷移（決定 MAIN_ADR52〜MAIN_ADR56、LANG_ADR27、GO_ADR25、GOSQL_ADR12、REPO_ADR23、MAIN_ADR57、REPO_ADR24。効果の宛先の後ろの `as` の節と、ケースの `as none`）で、このサンプルが変えたのは、版だけ。
+行の遷移（決定 LANG_ADR195〜LANG_ADR199、LANG_ADR27、GO_ADR25、GOSQL_ADR12、REPO_ADR23、LANG_ADR200、REPO_ADR24。効果の宛先の後ろの `as` の節と、ケースの `as none`）で、このサンプルが変えたのは、版だけ。
 
 | 変えたもの | 変えたこと | 文書 |
 |---|---|---|
@@ -129,7 +129,7 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 
 ### 例外を投げる効果で変えたこと
 
-効果が、仕様の例外を投げられるようにした（決定 MAIN_ADR114）のと、`db` の語彙の `@db.conflict`（同 DB_ADR13）を、このサンプルで確かめる。期待する出力は、手で書いた。
+効果が、仕様の例外を投げられるようにした（決定 LANG_ADR257）のと、`db` の語彙の `@db.conflict`（同 DB_ADR13）を、このサンプルで確かめる。期待する出力は、手で書いた。
 
 | 変えたもの | 変えたこと | 文書 |
 |---|---|---|
@@ -147,7 +147,7 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 
 ### 日時の型で変えたこと
 
-日時を、素の型にした（決定 MAIN_ADR120）のを、このサンプルで確かめる。期待する出力は、手で書いた。
+日時を、素の型にした（決定 LANG_ADR263）のを、このサンプルで確かめる。期待する出力は、手で書いた。
 
 | 変えたもの | 変えたこと | 文書 |
 |---|---|---|
@@ -161,7 +161,7 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 
 ### インデックスの model で変えたこと
 
-`Record<K, V>` をなくして、キーが決まっていない構造を、model のインデックスで書くことにした（決定 MAIN_ADR121）。このサンプルの仕様は、`Record` を使っていないので、変わらない。変わったのは、期待する出力の、コメントの一行だけで、手で直した。
+`Record<K, V>` をなくして、キーが決まっていない構造を、model のインデックスで書くことにした（決定 LANG_ADR264）。このサンプルの仕様は、`Record` を使っていないので、変わらない。変わったのは、期待する出力の、コメントの一行だけで、手で直した。
 
 | 変えたもの | 変えたこと | 文書 |
 |---|---|---|
@@ -267,7 +267,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 
 ### 配線の op の `throws` を消したこと
 
-配線の op は、`throws` の節を書かなくてよい（決定 MAIN_ADR128。決まりの持ち主は `main/docs/check.md`「状態に触れるもの」の「節に書く要素」）。このサンプルの、配線の op から、`throws` の節を、すべて消した。`gen/` と `app/` は、一つも変えていない: op の例外（`Signature.exceptions`）は、どの op も、消す前と同じで、hozoc の出力は、期待する出力と、バイト単位で同じ。
+配線の op は、`throws` の節を書かなくてよい（決定 LANG_ADR271。決まりの持ち主は `main/docs/check.md`「状態に触れるもの」の「節に書く要素」）。このサンプルの、配線の op から、`throws` の節を、すべて消した。`gen/` と `app/` は、一つも変えていない: op の例外（`Signature.exceptions`）は、どの op も、消す前と同じで、hozoc の出力は、期待する出力と、バイト単位で同じ。
 
 | 変えたもの | `throws` の節を消した op |
 |---|---|
@@ -350,7 +350,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 
 ### 本体のあるデコレータと、デコレータのテストで足したこと
 
-決定 MAIN_ADR130〜MAIN_ADR132、LANG_ADR52。仕様の書き方（`decorator fn`）の持ち主は `main/docs/grammar.md`「decorator の宣言」「デコレータの本体」、出力の形の持ち主は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ11`、`Requirement.GO_REQ12` の「デコレータのテストの口」。
+決定 LANG_ADR273〜LANG_ADR275、LANG_ADR52。仕様の書き方（`decorator fn`）の持ち主は `main/docs/grammar.md`「decorator の宣言」「デコレータの本体」、出力の形の持ち主は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ11`、`Requirement.GO_REQ12` の「デコレータのテストの口」。
 
 | ファイル | 変えたこと | 持ち主 |
 |---|---|---|
@@ -386,7 +386,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 
 ### 例外を受ける文で足したこと
 
-決定 MAIN_ADR140、MAIN_ADR142（`main/docs/check.md`「例外を受ける」、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「例外を受ける文」）。`resendNotices` の、配送（`mailer.send`）を、例外を受ける文で囲んだ: 受けて、葉 `recordAudit` で記録して、`throw e` で、そのまま投げ直す。
+決定 LANG_ADR280、LANG_ADR282（`main/docs/check.md`「例外を受ける」、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「例外を受ける文」）。`resendNotices` の、配送（`mailer.send`）を、例外を受ける文で囲んだ: 受けて、葉 `recordAudit` で記録して、`throw e` で、そのまま投げ直す。
 
 | ファイル | 足したこと |
 |---|---|
@@ -468,7 +468,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 
 ### 下書きから変えたこと
 
-仕様の元は、`ac57788` までこのディレクトリにあった下書き `NEXT.md`（P1〜P19 を当てはめたもの）。そこから変えたのは次の二十五。9〜11 は、決定 LANG_ADR20、DB_ADR1〜DB_ADR4、GOSQL_ADR1、GOSQL_ADR2、MAIN_ADR39、LANG_ADR21、GO_ADR19、REPO_ADR12 を、12〜15 は、同 LANG_ADR22、DB_ADR5、DB_ADR6、GOSQL_ADR3、HTTP_ADR2、GOHTTP_ADR1、GOCLI_ADR2、GOHTTP_ADR2、GOHTTP_ADR3、REPO_ADR13 を、16 と 17 は、同 HTTP_ADR3、HTTP_ADR4、GO_ADR20、GOHTTP_ADR4、GOHTTP_ADR5、DB_ADR7、GOSQL_ADR5、GOHTTP_ADR6、REPO_ADR14 を、18 は、同 MAIN_ADR41 を、20〜24 は、同 LANG_ADR24、MAIN_ADR44、DB_ADR9〜DB_ADR12、GOSQL_ADR8、GO_ADR21、GOSQL_ADR9、GOHTTP_ADR8、REPO_ADR16 を当てはめたもの。25 は、同 LANG_ADR25、GO_ADR22、GO_ADR23 を当てはめたもので、仕様は変えていない。**9、10、12、19 が書いた `store` の形（op に付ける `@db.find` / `@db.reads` / `@db.effects`、引数を持つ `@db.table`）は、20〜23 が置き換えた**: その四つの項目と、1〜18 が引く行番号は、その項目を書いたときのもの。
+仕様の元は、`ac57788` までこのディレクトリにあった下書き `NEXT.md`（P1〜P19 を当てはめたもの）。そこから変えたのは次の二十五。9〜11 は、決定 LANG_ADR20、DB_ADR1〜DB_ADR4、GOSQL_ADR1、GOSQL_ADR2、LANG_ADR183、LANG_ADR21、GO_ADR19、REPO_ADR12 を、12〜15 は、同 LANG_ADR22、DB_ADR5、DB_ADR6、GOSQL_ADR3、HTTP_ADR2、GOHTTP_ADR1、GOCLI_ADR2、GOHTTP_ADR2、GOHTTP_ADR3、REPO_ADR13 を、16 と 17 は、同 HTTP_ADR3、HTTP_ADR4、GO_ADR20、GOHTTP_ADR4、GOHTTP_ADR5、DB_ADR7、GOSQL_ADR5、GOHTTP_ADR6、REPO_ADR14 を、18 は、同 LANG_ADR184 を、20〜24 は、同 LANG_ADR24、LANG_ADR187、DB_ADR9〜DB_ADR12、GOSQL_ADR8、GO_ADR21、GOSQL_ADR9、GOHTTP_ADR8、REPO_ADR16 を当てはめたもの。25 は、同 LANG_ADR25、GO_ADR22、GO_ADR23 を当てはめたもので、仕様は変えていない。**9、10、12、19 が書いた `store` の形（op に付ける `@db.find` / `@db.reads` / `@db.effects`、引数を持つ `@db.table`）は、20〜23 が置き換えた**: その四つの項目と、1〜18 が引く行番号は、その項目を書いたときのもの。
 
 1. **継承**（P24〜P27）: `model PublicUser is User omit hash;` を `model PublicUser extends User { override hash: never; }` にした（`type.hozo:42-44`）。`type.User` を `type.PublicUser` に写す葉の op `toPublicUser` を `server` に足し（`server.hozo:74`）、下書きが `User` をそのまま渡していた二か所で呼ぶ（`server.hozo:62`、`:126`）。
 2. **外部の入出力**（P30）: `server` の葉 `deliver` をやめ、名前空間 `mailer` の `op send` にし、送る仕組みの語彙のデコレータ `@smtp.sendMail` を付けた（`smtp.hozo:7`、`mailer.hozo:6-9`、`server.hozo:168`）。外部の入出力をする op は、その仕組みの語彙のデコレータを持つ形に書くのが望ましい（外部のサービスなら、そのサービスの語彙。規則ではなく書き方の指針で、検査はしない）。デコレータを持つ op は純粋でない。
@@ -487,12 +487,12 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 14. **要求のどこから読むか**（決定 HTTP_ADR2）: `LoginInput` の `@http.body body: Credentials` を `@http.bodyObj` にした（本文が、その model そのもの。通信の形は変わらない）。`PlaceOrderInput` の `@http.body lines: type.OrderLine[]` は、書き方はそのままで、意味が変わった: 項目の形なので、**本文は、配列そのものから、`{"lines":[…]}` に変わった**（違反の場所は `body[1].quantity` から `body.lines[1].quantity` に）。配列そのものを本文にする書き方は、なくなった（全体の形は、model だけ）。`@http.header(name: "Authorization")` は、名前を位置で渡す `@http.header("Authorization")` に書き直した（意味は同じ）。`@http.query page` は、名前を省いた項目の形（名前は、フィールドの名前 `page`）で、書き方も意味も変わらない（`server.hozo:15-38`）。
 15. **省略可能な戻り値の経路を足した**（決定 GOHTTP_ADR1）: `@http.get("/orders/latest") export fn getLatestOrder(in: AuthInput): type.Order?` と、人が書く葉 `latestOf(orders: type.Order[]): type.Order?`（`server.hozo:146-157`）。注文がなければ 204 で本文なし、あれば 200 と、その注文。成功の応答を、op の型でなく、実行時の値で決めること（`plugins/http/spec/http.hozo` の `Wire.HTTP_REQ4`（成功の応答））を、期待する出力とテストで確かめるためだけに足した。
 16. **なければ誤りの項目に、`@http.required` を付けた**（決定 HTTP_ADR3）: `PlaceOrderInput` の `@http.required @http.body lines: type.OrderLine[]`（`server.hozo:37`）。**振る舞いが一つ変わった**: `lines` のない `POST /orders`（本文が `{}`、または、ほかのキーだけ）は、前は、空の注文を作って 200 を返していた（本文の項目は、なくても誤りにしなかった）。今は、op を呼ばずに 400 `body lines: missing`。付けたのは、この一つ。ほかの項目の形のフィールド（三つの入力の `token` と、`page`）は、前も、なくても誤りにならなかった（`token` は省略可能で、`page` は既定値を持っていた）ので、付けていない。`LoginInput` の `body` は全体の形なので、付けられない（GOHTTP-14）。
-17. **既定値を、型の宣言から、境界のデコレータに移した**（決定 MAIN_ADR317、HTTP_ADR4）: `GetOrdersInput` の `@http.query page: int = 1` を `@http.query @http.default(1) page: int` にした（`server.hozo:31`）。`page` のない `GET /orders` が 1 ページ目であることは、変わらない。変わったのは、1 を入れる者: 前は、基底の `NewGetOrdersInput()`（型を作る誰もが入れる）、今は、要求を読むハンドラ（`req.query("page", &in.Page, httpDefault(1))`）。`server.GetOrdersInput{}` を自分で作るコード（op を直に呼ぶテストなど）の `Page` は、0 になる。この仕様のほかのフィールドに、既定値はなかった。
+17. **既定値を、型の宣言から、境界のデコレータに移した**（決定 LANG_ADR405、HTTP_ADR4）: `GetOrdersInput` の `@http.query page: int = 1` を `@http.query @http.default(1) page: int` にした（`server.hozo:31`）。`page` のない `GET /orders` が 1 ページ目であることは、変わらない。変わったのは、1 を入れる者: 前は、基底の `NewGetOrdersInput()`（型を作る誰もが入れる）、今は、要求を読むハンドラ（`req.query("page", &in.Page, httpDefault(1))`）。`server.GetOrdersInput{}` を自分で作るコード（op を直に呼ぶテストなど）の `Page` は、0 になる。この仕様のほかのフィールドに、既定値はなかった。
 
-18. **節の区切りを `,` にした**（決定 MAIN_ADR41）: `server.placeOrder` の `throws type.Unauthorized | type.NotificationFailed` を `throws type.Unauthorized, type.NotificationFailed` にした（`server.hozo:162`）。この仕様で、一つの節に二つ以上を並べているのは、ここだけ（語彙 `rate` の `limited` の `throws` は一つ）。意味も、期待する出力も、変わらない。
-19. **読む側を、書く側と同じ二段にした**（決定 MAIN_ADR42、DB_ADR8）: 四つの `read`（`userByEmail`、`userById`、`sessionByToken`、`ordersOfUser`）を宣言し、9 で読む op に付けた `@db.find` / `@db.list` を、そちらに移した（`store.hozo:23-37`）。四つの読む op には、行う `read` を名指しする `@db.reads(<read>)` を付けた（`store.hozo:41-55`）。op の引数と戻り値、読む状態（`Reads: store.users` など）、op の置き場、SQL は、変わらない。変わったのは、`gen/go/store/db.go` の四つのコメントの行（op のデコレータが `@db.reads` になり、`read` の名前が入る）。
+18. **節の区切りを `,` にした**（決定 LANG_ADR184）: `server.placeOrder` の `throws type.Unauthorized | type.NotificationFailed` を `throws type.Unauthorized, type.NotificationFailed` にした（`server.hozo:162`）。この仕様で、一つの節に二つ以上を並べているのは、ここだけ（語彙 `rate` の `limited` の `throws` は一つ）。意味も、期待する出力も、変わらない。
+19. **読む側を、書く側と同じ二段にした**（決定 LANG_ADR185、DB_ADR8）: 四つの `read`（`userByEmail`、`userById`、`sessionByToken`、`ordersOfUser`）を宣言し、9 で読む op に付けた `@db.find` / `@db.list` を、そちらに移した（`store.hozo:23-37`）。四つの読む op には、行う `read` を名指しする `@db.reads(<read>)` を付けた（`store.hozo:41-55`）。op の引数と戻り値、読む状態（`Reads: store.users` など）、op の置き場、SQL は、変わらない。変わったのは、`gen/go/store/db.go` の四つのコメントの行（op のデコレータが `@db.reads` になり、`read` の名前が入る）。
 
-20. **状態に触れるのは、`read` と効果だけにした**（決定 MAIN_ADR44、DB_ADR10、DB_ADR12）: `store` の四つの `read` に、引数と結果の型を書き（`read fn userByEmail(email: type.Email): type.User? reads users;`）、五つの効果に、引数を書いた（`effect fn createUser(user: type.User): effects users.post;`）。`db` の語彙のデコレータは、引数がなくなった（`@db.find`、`@db.list`、`@db.insert`、`@db.delete`）: 表は、`reads` の状態か、効果の宛先の状態、列は引数の名前。op に付けていた `@db.reads` と `@db.effects` は、なくなり、**八つの op は、`read` か効果を一つ呼ぶだけの配線になった**（`export fn findUser(email: type.Email): type.User? { return userByEmail(email); }`）。op の引数と戻り値、`Reads:` / `Effects:` は、変わらない。変わったのは、中身のある場所: 状態の単位のメソッドが、op（`FindUser`、`AddUser`）から、`read` と効果（`UserByEmail`、`CreateUser`）になり、op は、基底が出す配線（`gen/go/store/wiring.go`）になった。
+20. **状態に触れるのは、`read` と効果だけにした**（決定 LANG_ADR187、DB_ADR10、DB_ADR12）: `store` の四つの `read` に、引数と結果の型を書き（`read fn userByEmail(email: type.Email): type.User? reads users;`）、五つの効果に、引数を書いた（`effect fn createUser(user: type.User): effects users.post;`）。`db` の語彙のデコレータは、引数がなくなった（`@db.find`、`@db.list`、`@db.insert`、`@db.delete`）: 表は、`reads` の状態か、効果の宛先の状態、列は引数の名前。op に付けていた `@db.reads` と `@db.effects` は、なくなり、**八つの op は、`read` か効果を一つ呼ぶだけの配線になった**（`export fn findUser(email: type.Email): type.User? { return userByEmail(email); }`）。op の引数と戻り値、`Reads:` / `Effects:` は、変わらない。変わったのは、中身のある場所: 状態の単位のメソッドが、op（`FindUser`、`AddUser`）から、`read` と効果（`UserByEmail`、`CreateUser`）になり、op は、基底が出す配線（`gen/go/store/wiring.go`）になった。
 21. **表は、状態の型から**（決定 DB_ADR9）: 四つの状態の `@db.table(type.<Model>)` を、引数のない `@db.table` にした。表の model は、状態の要素の型。
 22. **二つの効果を、一つのトランザクションで**（決定 GOSQL_ADR8）: `store.placeOrder` は、`@db.effects(createOrder, notifyUser)` を付けた葉から、二つの効果を順に呼ぶ配線に `@db.transaction` を付けたものになった。SQLite の上の振る舞い（どちらも足すか、どちらも足さない）は、変わらない。**メモリの上では、変わった**: 単位 4 には `@db.transaction` を読むトランスパイラがいないので、生成された配線は、二つの効果を順に呼ぶだけで、二つ目が失敗しても、一つ目は残る。前は、人が書いた `placeOrder` が、一度の lock の中で、両方を守っていた。このメモリ版（単位 4 と `app/memstore`）は、後で、なくした（「メモリ版の `store` をなくしたこと」）。
 23. **いちばん新しい注文を、`read` が引く**（決定 DB_ADR11）: `read fn latestOrderOf(userId: type.UserId): type.Order? reads orders;` に `@db.find` と `@db.latest("placedAt")` を付け、それを呼ぶ op `store.latestOrder` を足した。`server.getLatestOrder` は、`store.listOrders` と、人が書く葉 `latestOf` の代わりに、`store.latestOrder` を呼ぶ。**なくした op**: `server.latestOf`。**振る舞いが一つ変わった**: 「一覧の最後（最後に足した注文）」から、「`placedAt` がいちばん新しい注文（同じ時刻なら、後から足した方）」に。時刻の順に足している限り、同じ注文を返す。
@@ -829,7 +829,7 @@ v1 の 63 項目（`git show ac57788:tests/samples/shop-server/README.md` の「
 
 決定が決めていなかったので書きながら決めたこと、二つの決定が引っ張り合ったところ、理想のコードに決定が与えてくれなかったもの、v1 より悪くなったところ。それぞれ「何が起きたか → サンプルではどうしたか」。パスはこのディレクトリから。
 
-N1〜N53 は、P1〜P30 を当てはめた形を書いたときのもの。その後の決定（直した P30、P31、P32）と仕様の直しで片づいたものは、番号を残して、見出しに「解決」と、何で解決したかを書く。N54〜N65 は、P31 と P32 を当てはめた形（実装をインターフェースで受け取る）を書いて分かったこと。N66〜N75 は、P33 を当てはめた形（`export` を付けた op だけが `Ops` に並ぶ）を書いて分かったこと。N76〜N86 は、期待する出力を文書の形にそろえ（P35 の、内側のフォルダと入口）、継ぎ目（P36〜P39）を入れて分かったこと。N87〜N96 は、決定 LANG_ADR20、DB_ADR1〜DB_ADR4、GOSQL_ADR1、GOSQL_ADR2、MAIN_ADR39、LANG_ADR21、GO_ADR19、REPO_ADR12（プラグインは出力を推論しない。読み書きを `db` の語彙のデコレータで言う）を当てはめて分かったこと。N97〜N106 は、決定 LANG_ADR22、DB_ADR5、DB_ADR6、GOSQL_ADR3、HTTP_ADR2、GOHTTP_ADR1、GOCLI_ADR2、GOHTTP_ADR2、GOHTTP_ADR3、REPO_ADR13（デコレータが出すコードは型に依らない。表、しまい方、要求のどこから読むか、実行時に決まる応答）を当てはめて分かったこと。
+N1〜N53 は、P1〜P30 を当てはめた形を書いたときのもの。その後の決定（直した P30、P31、P32）と仕様の直しで片づいたものは、番号を残して、見出しに「解決」と、何で解決したかを書く。N54〜N65 は、P31 と P32 を当てはめた形（実装をインターフェースで受け取る）を書いて分かったこと。N66〜N75 は、P33 を当てはめた形（`export` を付けた op だけが `Ops` に並ぶ）を書いて分かったこと。N76〜N86 は、期待する出力を文書の形にそろえ（P35 の、内側のフォルダと入口）、継ぎ目（P36〜P39）を入れて分かったこと。N87〜N96 は、決定 LANG_ADR20、DB_ADR1〜DB_ADR4、GOSQL_ADR1、GOSQL_ADR2、LANG_ADR183、LANG_ADR21、GO_ADR19、REPO_ADR12（プラグインは出力を推論しない。読み書きを `db` の語彙のデコレータで言う）を当てはめて分かったこと。N97〜N106 は、決定 LANG_ADR22、DB_ADR5、DB_ADR6、GOSQL_ADR3、HTTP_ADR2、GOHTTP_ADR1、GOCLI_ADR2、GOHTTP_ADR2、GOHTTP_ADR3、REPO_ADR13（デコレータが出すコードは型に依らない。表、しまい方、要求のどこから読むか、実行時に決まる応答）を当てはめて分かったこと。
 
 N1〜N96 のうち、解決は 16: N3（仕様の直し）、N11（直した P30）、N22（先にあった決定に合わせた）、N27 と N28（P31）、N10、N14、N17、N18、N53（P32）、N26（P33）、N71 と N72（P35）、N5 と N38（決定 GOSQL_ADR1）、N39（決定 DB_ADR1）。ほかに、N36 は規則そのものがなくなり、N37 は「複数の op を一つのトランザクションにする」だけが、形を変えて解決した（どちらも見出しに書く。数には入れていない）。ほかに、N61 は前半だけが P33 で解決した（見出しに書く。数には入れていない）。N68 と N70 は、P35 で形が変わった（見出しに書く）。
 
@@ -1006,7 +1006,7 @@ N1〜N96 のうち、解決は 16: N3（仕様の直し）、N11（直した P30
 - **N85 継ぎ目は、`go-http` の検査より内側にある**。`POST /login` は、読めない要求と制約の違反（400）が先で、制限（429）は op の中。制限を超えていても、制約に合わない入力には 400 が返り、その要求は数えない（`app/handlertest/handlertest.go:174-177`。N47 と同じ並び）。本文を読む前に断る（負荷を避ける）ための制限は、op の継ぎ目ではなく、`http.Handler` を包む人のコード（ミドルウェア）の仕事になる。`@rate.limited` が言うのは「この op を呼べる頻度」で、HTTP の要求の頻度ではない: `server.New` の `Ops` を直に呼んでも、同じに数える。
 - **N86 テストは、まだないものを名指しして飛ばす**。`TestSamples` を最後の形にした（P36）。サンプルの中のプラグインの実装がまだないことは、`sample.json` に書かず、テストが見分ける（マニフェストの `command` が `go run` で、そのディレクトリに Go のファイルがない）。今の hozoc は、その前に、このマニフェストを読めない（`requires` と `seams` が知らないキーで MAN_REQ3）。`hozo.toml` も読めない（N51）ので、単位の `out` が要る `files`（`sample.json` と記録の照合）も、今は飛ぶ: 文書の形にそろえた今回の `gen/` と `sample.json` と記録の一致は、同じ規則を手で当てて確かめた。hozoc が `[emit.options]` を読むようになれば、`files` が、何も変えずに走る。
 
-#### デコレータで言う読み書き（決定 LANG_ADR20、DB_ADR1〜DB_ADR4、GOSQL_ADR1、GOSQL_ADR2、MAIN_ADR39、LANG_ADR21、GO_ADR19、REPO_ADR12）
+#### デコレータで言う読み書き（決定 LANG_ADR20、DB_ADR1〜DB_ADR4、GOSQL_ADR1、GOSQL_ADR2、LANG_ADR183、LANG_ADR21、GO_ADR19、REPO_ADR12）
 
 - **N87 列を渡す引数の名前を `by` にできなかった**。決定の書き方は `find(table: any state, by: string)` だったが、`by` は予約語（`match … by`）で、デコレータの引数の名前（`Ident`）に書けない。→ `column` にした（`plugins/db/spec/db.hozo`「read と効果」）。位置で渡すので、仕様の書き方（`@db.find(users, "email")`）は変わらない。
 - **N88 `@db.find` の列は、一行に決まる列でなければならない**（GOSQL-13）。決定が並べた整合の検査にはなかった。足さなければ、一意でない列を名指しした `find` が、合う行のうちのどれか一つを黙って返す。前の規則の「対応した列のどれかが `@db.key` か `@db.unique`」を、検査として残した形。
@@ -1022,17 +1022,17 @@ N1〜N96 のうち、解決は 16: N3（仕様の直し）、N11（直した P30
 #### 型に依らない出力（決定 LANG_ADR22、DB_ADR5、DB_ADR6、GOSQL_ADR3、HTTP_ADR2、GOHTTP_ADR1、GOCLI_ADR2、GOHTTP_ADR2、GOHTTP_ADR3、REPO_ADR13）
 
 - **N97 表の model を言う引数の名前を `model` にできなかった**。`model` は予約語で、デコレータの引数の名前（`Ident`）に書けない（N87 と同じ）。→ `element` にした（`plugins/db/spec/db.hozo`「表と、しまい方」）。位置で渡すので、仕様の書き方（`@db.table(type.Order)`）は変わらない。
-- **N98 しまい方の名前のうち、`int` と `float` は予約語**。デコレータの名前には書ける（決定 MAIN_ADR39 の、予約語のデコレータ名）が、今の hozoc は、まだ読めない（「まだないもの」）。この仕様は `@db.text`、`@db.datetime`、`@db.json` しか使わないので、予約語の名前のしまい方は、期待する出力に現れない。
+- **N98 しまい方の名前のうち、`int` と `float` は予約語**。デコレータの名前には書ける（決定 LANG_ADR183 の、予約語のデコレータ名）が、今の hozoc は、まだ読めない（「まだないもの」）。この仕様は `@db.text`、`@db.datetime`、`@db.json` しか使わないので、予約語の名前のしまい方は、期待する出力に現れない。
 - **N99 配列そのものを、本文にできなくなった**。全体の形（`@http.bodyObj`）は model だけなので、`@http.body lines: type.OrderLine[]` は、キー `lines` のオブジェクトになる（「下書きから変えたこと」の 14）。配列や文字列一つを本文そのものにする API は、今の語彙では書けない。
 - **N100 省略可能なものと、そうでないものを、一つの型引数の関数では受け取れない**。`*pkgtype.Token`（省略可能）と `pkgtype.Token` を同じ補助に渡す形を、Go の型引数と制約では書けなかった（`P interface{ *T | **T }` という制約は書けるが、呼び出しから T を推論できず、行ごとに型を書くことになる。その型は、フィールドの型）。→ 読む先を `any` で受け取り、実行時に `reflect` で見る形にした（`gen/go/server/http.go` の `httpRequest.text`、`gen/go/store/db.go` の `dbCol`）。受け付けない型を渡すことが、コンパイルエラーにならない。防ぐのは、整合の検査（HTTP_REQ10、GOSQL_REQ17）。例外（`httpThrown[E]`）は、型引数で書けた。
-- **N101（解決: 決定 HTTP_ADR3、HTTP_ADR4、MAIN_ADR317）実行時には、「既定値が零値」と「既定値がない」を見分けられなかった**。要るヘッダやクエリがないことを、補助は、読む先がポインタでなく零値のままかどうかで見ていた。`page: int = 1` は足りないことにならないが、`= 0` と書けば、既定値なしと同じになった。→ 補助は、読む先の値も型も見ない。なければ誤りか、何を入れるかは、デコレータが、行の引数で言う（`httpRequired`、`httpDefault(0)`）。
+- **N101（解決: 決定 HTTP_ADR3、HTTP_ADR4、LANG_ADR405）実行時には、「既定値が零値」と「既定値がない」を見分けられなかった**。要るヘッダやクエリがないことを、補助は、読む先がポインタでなく零値のままかどうかで見ていた。`page: int = 1` は足りないことにならないが、`= 0` と書けば、既定値なしと同じになった。→ 補助は、読む先の値も型も見ない。なければ誤りか、何を入れるかは、デコレータが、行の引数で言う（`httpRequired`、`httpDefault(0)`）。
 - **N102（解決: 決定 GOHTTP_ADR4）省略可能な配列は、実行時には、空の配列と見分けられない**。Go で、どちらも `nil` のスライス。`httpWriteResult` は、`nil` の配列を、いつも `[]` で 200 にする。この仕様の `getOrders` は `type.Order[]` なので、それで正しい。→ 省略可能な配列と record を返す op は、経路にできない（GOHTTP_REQ13）。
-- **N103（解決: 決定 GO_ADR20、MAIN_ADR317）入力の初めの値だけは、ハンドラの形が二つあった**（`in := NewGetOrdersInput()` と `var in AuthInput`）。既定値を持つ model だけが `New<Model>` を持つという、基底の形に合わせていた。→ 既定値が言語からなくなり、基底は `New<Model>` を出さない。六つのハンドラは、どれも `var in <Model>`。
+- **N103（解決: 決定 GO_ADR20、LANG_ADR405）入力の初めの値だけは、ハンドラの形が二つあった**（`in := NewGetOrdersInput()` と `var in AuthInput`）。既定値を持つ model だけが `New<Model>` を持つという、基底の形に合わせていた。→ 既定値が言語からなくなり、基底は `New<Model>` を出さない。六つのハンドラは、どれも `var in <Model>`。
 - **N104 条件を `IS` にそろえても、この仕様の振る舞いは変わらない**。五つの条件の列は、どれも省略可能でなく、引数も同じ型なので、`=` と同じ行に合う。変わったのは SQL の文字だけ（`gen/go/store/db.go` の `FindUser` など）。
 - **N105 `gen/go/server/http.go` は、今の hozoc では確かめられない**。今の `go-http` は、型で形を変える前の出力を出す。新しい `http.go` は、文書から手で書き、確かめたのは、コンパイルできることと、`app/handlertest` が通ること（204 と、項目の名前を含む）まで。`gen/go/server` のほかのファイルは、今の hozoc の出力と比べてある（「まだないもの」の末尾）。
 - **N106 `httpValidate` が、確かめるもののない入力にも出る**。`AuthInput` と `GetOrdersInput` は `Validate` を持たないが、四つのハンドラが `httpValidate` を呼ぶ（実行時に、何もしないで `true`）。型を見て行を省かないことの、目に見える帰結。
 
-#### 値がないときの扱い（決定 HTTP_ADR3、HTTP_ADR4、GO_ADR20、GOHTTP_ADR4、GOHTTP_ADR5、DB_ADR7、GOSQL_ADR5、GOHTTP_ADR6、REPO_ADR14、MAIN_ADR317）
+#### 値がないときの扱い（決定 HTTP_ADR3、HTTP_ADR4、GO_ADR20、GOHTTP_ADR4、GOHTTP_ADR5、DB_ADR7、GOSQL_ADR5、GOHTTP_ADR6、REPO_ADR14、LANG_ADR405）
 
 - **N107 `lines` のない注文が、400 になった**。前の `http.go` は、本文の項目がなくても誤りにしなかったので、`{}` の `POST /orders` は、空の注文を作って 200 を返していた（サブテスト `names` が、それを確かめていた）。`lines` は省略可能でも既定値持ちでもなかったが、「なければ誤り」は、ヘッダとクエリにしか掛かっていなかった。`@http.required` を付けたので、400 `body lines: missing`（「下書きから変えたこと」の 16）。キーがあって空の配列（`{"lines":[]}`）は、今も、空の注文を作る: 「一行は要る」は、`@valid` の制約で言うことで、この仕様は言っていない。
 - **N108 既定値を入れる者が、型から、ハンドラに移った**。`page` の 1 を入れるのは、`req.query("page", &in.Page, httpDefault(1))` で、`server.GetOrdersInput{}` を自分で作る者（op を直に呼ぶテスト、別の入口）には、入らない（`Page` は 0）。`app/server_test.go` の `TestMissingItems` は、ハンドラを通した入力で 1 を確かめる。葉 `pageOf` に 0 が渡ったときの振る舞いは、仕様が言っていない。
@@ -1042,14 +1042,14 @@ N1〜N96 のうち、解決は 16: N3（仕様の直し）、N11（直した P30
 - **N112 `default` の値を、制約で確かめる者がいない**。`@http.default(1)` の 1 が、フィールドの制約（`@valid.*`）に合うかは、生成するときには確かめられない（前は、`go-valid` が、既定値を GOVALID-2 で確かめていた）。`validate = true` のこの単位では、入れた値も、実行時に `httpValidate` を通る。`page` に制約はないので、この仕様では起きない。その後、生成するときに確かめると決めた（`plugins/http/docs/plugin-http.md`「補う値と制約」。GOHTTP-19）。
 - **N113 `@cli.required` と `@cli.default` の、期待する出力は、ここにない**。この仕様に CLI はない。`go-cli` の形（`line.required(&in.<F>)`、`line.orDefault(&in.<F>, <リテラル>)`）を固定するのは、`go-cli` の単体テストのゴールデンと、hozoc 自身の生成物（`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ3`）で、hozoc 自身の `cli.hozo` も、この二つを使わない。
 
-#### 例外、効果、`read` を同じ書き方に（決定 MAIN_ADR41〜MAIN_ADR43、LANG_ADR23、DB_ADR8、GOSQL_ADR6、REPO_ADR15、MAIN_ADR318。MAIN_ADR42、MAIN_ADR43、LANG_ADR23、DB_ADR8、GOSQL_ADR6、REPO_ADR15 は、次の節の決定が置き換えた）
+#### 例外、効果、`read` を同じ書き方に（決定 LANG_ADR184〜LANG_ADR186、LANG_ADR23、DB_ADR8、GOSQL_ADR6、REPO_ADR15、LANG_ADR406。LANG_ADR185、LANG_ADR186、LANG_ADR23、DB_ADR8、GOSQL_ADR6、REPO_ADR15 は、次の節の決定が置き換えた）
 
 - **N114 期待する出力は、コメントの四行しか変わらなかった**。`read` に名前を付けても、基底の出力は変わらない: op が読む状態（`Signature.reads`。`Reads: store.users`）も、op の置き場も、状態の単位のメソッドのコメント（`// FindUser は問い合わせ: store.users を読む（reads）葉の op store.findUser。`）も、`read` の名前を持たない。`read` の名前が出るのは、`go-sqlite` の四つのメソッドのコメントだけ。基底のコメントに `read` の名前を書くかどうかは、決めていない（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ14` の未決）。
 - **N115 表を、二度書く**。`@db.find(users, "email") read userByEmail on users;` は、表 `users` を、デコレータの引数と、`on` の後ろの両方に書く。効果（`@db.insert(users) effect createUser on users.post;`）と同じ形で、食い違いは GOSQL-21。出力を決めるのがデコレータの引数だけ、という原則の帰結。
 - **N116 読む op の説明と、`read` の説明が、ほとんど同じ文になる**。`read userByEmail`（「email が同じユーザー」）と `op findUser`（「email からユーザーを引く」）。`read` を一つだけ行い、引いたものをそのまま返す op では、二つの宣言が同じことを言う。書く側の `effect createUser` と `op addUser` も同じ。`read` を二つ以上並べる op が書けるようになれば、分かれる（`plugins/go-sqlite/docs/plugin-go-sqlite.md`「未決: 複数の `read` と、戻り値の型」）。
 - **N117 この段階の期待する出力は、道具で確かめていない**。書いたときの hozoc は、この仕様を読めない（節の `,` と、`read` の宣言）。確かめたのは、このモジュールの `go vet` と `go test` が通ることまで（変えたのは、コメントだけ）。
 
-#### 状態に触れるのは `read` と効果だけ（決定 LANG_ADR24、MAIN_ADR44、DB_ADR9〜DB_ADR12、GOSQL_ADR8、GO_ADR21、GOSQL_ADR9、GOHTTP_ADR8、REPO_ADR16、MAIN_ADR319〜MAIN_ADR321）
+#### 状態に触れるのは `read` と効果だけ（決定 LANG_ADR24、LANG_ADR187、DB_ADR9〜DB_ADR12、GOSQL_ADR8、GO_ADR21、GOSQL_ADR9、GOHTTP_ADR8、REPO_ADR16、LANG_ADR407〜LANG_ADR409）
 
 - **N118（N115 の解決）表を、一度しか書かない**。`@db.find read fn userByEmail(email: type.Email): type.User? reads users;` は、表を `reads` に、列を引数の名前に、引くものを結果の型に、一度ずつ書く。デコレータに残ったのは、宣言が言っていないこと（一行か、すべてか）だけ。
 - **N119（N116 の続き）九つの op のうち八つは、`read` か効果を、そのまま呼ぶだけの配線になった**。`read` と効果を呼べるのは `store` の配線だけで、`export` は op にしか付かないので、`server` が使う `read` と効果には、同じ引数と同じ結果の op が、一つずつ要る（`findUser` と `userByEmail`、`addSession` と `createSession`）。説明のコメントも、二つずつ書く。op が、`read` と効果を組み合わせる（`placeOrder`）ようになって、初めて、二つの宣言が別のことを言う。

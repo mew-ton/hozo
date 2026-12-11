@@ -11,7 +11,7 @@
 // 引数と戻り値で、生成物が使っている。ここの model と、重なっている（どちらに寄せるかは、決めていない: 未決: #133）。
 //
 // 書けなかった所（「穴 17」などは、この一覧の番号）:
-//   穴 17: 頼みごとの名前 read を、op の名前に書けない（read は予約語）。readVocabulary にした。read は予約語のままとする（決定 MAIN_ADR158、MAIN_ADR182）
+//   穴 17: 頼みごとの名前 read を、op の名前に書けない（read は予約語）。readVocabulary にした。read は予約語のままとする（決定 LANG_ADR292、LANG_ADR308）
 //   穴 18: やり取りの運び方（WASM の標準入力に JSON の要求、標準出力に JSON の応答、終了コード）を言う語彙が、ない（未決: #337）
 //   穴 19: ファイルの形（TOML のマニフェスト）と、省いたときの値を言う語彙が、ない（未決: #340）
 // どこまで写したか: マニフェストのすべての鍵。四つの頼みごと（read、emit、coverage、import）の、要求と応答。断りの応答。
@@ -94,7 +94,7 @@ namespace language.plugin {
 
   // どの要求も、protocol（IR の版）と direction（頼みごとの名前）を持つ。direction は、頼みごとごとに、決まった値
   // （"read"、"emit"、"coverage"、"import"）で、hozoc とプラグインは、これで、頼みごとを見分ける。
-  // 下の要求の model では、direction を、リテラルの型の項目で書いてある（決定 MAIN_ADR169）。
+  // 下の要求の model では、direction を、リテラルの型の項目で書いてある（決定 LANG_ADR297）。
 
   // ---- read（語彙のプラグインへの、ただ一つの頼みごと） ----
 

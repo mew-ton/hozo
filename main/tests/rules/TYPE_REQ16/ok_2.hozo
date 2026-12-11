@@ -1,5 +1,5 @@
-// TYPE_REQ16（main/docs/types.md「val の型」。決定 MAIN_ADR406、MAIN_ADR407）: 型を書かない val に、道ごとに、等しい型の式を入れる。
-// 型を書いた val に、道ごとに、渡せる型の式を入れる。値を返す match を入れる。等しい型の式を集める（リテラルの式は、核の型として比べる: 決定 MAIN_ADR407）。型を書いた val に、T と T? の式と none を集める
+// TYPE_REQ16（main/docs/types.md「val の型」。決定 LANG_ADR478、LANG_ADR479）: 型を書かない val に、道ごとに、等しい型の式を入れる。
+// 型を書いた val に、道ごとに、渡せる型の式を入れる。値を返す match を入れる。等しい型の式を集める（リテラルの式は、核の型として比べる: 決定 LANG_ADR479）。型を書いた val に、T と T? の式と none を集める
 namespace a {
   model M { id: string; }
   classify K of M { A; B; }

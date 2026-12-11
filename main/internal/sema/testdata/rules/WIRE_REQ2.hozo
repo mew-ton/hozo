@@ -1,4 +1,4 @@
-// WIRE_REQ2: 値を返さない呼び出しを束縛する、返す。値を返す呼び出しと match は、文として書ける（値を捨てる。決定 MAIN_ADR179、MAIN_ADR334）（main/docs/check.md「配線」）
+// WIRE_REQ2: 値を返さない呼び出しを束縛する、返す。値を返す呼び出しと match は、文として書ける（値を捨てる。決定 LANG_ADR305、LANG_ADR419）（main/docs/check.md「配線」）
 namespace a {
   model M { id: string; }
   fn value(): M;

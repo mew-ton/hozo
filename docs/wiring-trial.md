@@ -7,20 +7,20 @@ R6（`requirements.md`「作り直しの段階」）で入れる、配線の綴�
 - 綴りの決まりは、決めない。持ち主は、`main/docs/grammar.md`「配線」。
 - この文書が持つのは、三つ: 文法の全体の案、サンプル `order-app` の op の書き直し、そこから分かったこと。
 - 書き直しは、記録。サンプルの `.hozo` は、変えていない。今の `hozoc` は、この綴りを、読めない。
-- 確かめたときのキーワードは、`parallelizable`。後で、`disjoint` に替えた（決定 MAIN_ADR107）ので、この文書の綴りも、`disjoint` に、書き換えてある。
+- 確かめたときのキーワードは、`parallelizable`。後で、`disjoint` に替えた（決定 LANG_ADR250）ので、この文書の綴りも、`disjoint` に、書き換えてある。
 
 ## 確かめた綴り
 
-| 綴り | 決めた所（`main/spec/decisions/` の決定の番号） |
+| 綴り | 決めた所（決定の名前） |
 |---|---|
-| `val x = …;`、`val x;`、`val x: T;`、`val x, y;`、`x = …;` | MAIN_ADR80、MAIN_ADR81、MAIN_ADR83、MAIN_ADR103 |
-| `disjoint { … }` | MAIN_ADR67〜MAIN_ADR72、MAIN_ADR75、MAIN_ADR82、MAIN_ADR107 |
-| `for (val x of xs) { … }`、`disjoint for (…) { … }` | MAIN_ADR78、MAIN_ADR79、MAIN_ADR85、MAIN_ADR90 |
-| `xs collect x;` | MAIN_ADR88、MAIN_ADR89 |
-| `match (x by C) { … }` | MAIN_ADR86、MAIN_ADR87 |
-| `;` は、文の終わりの印。文が `}` で終われば、省ける | MAIN_ADR84 |
-| 未代入の `val` は、読めない | MAIN_ADR91 |
-| `for` の中と、アームの中に、`return` は、書けない | MAIN_ADR92 |
+| `val x = …;`、`val x;`、`val x: T;`、`val x, y;`、`x = …;` | LANG_ADR223、LANG_ADR224、LANG_ADR226、LANG_ADR246 |
+| `disjoint { … }` | LANG_ADR210〜LANG_ADR215、LANG_ADR218、LANG_ADR225、LANG_ADR250 |
+| `for (val x of xs) { … }`、`disjoint for (…) { … }` | LANG_ADR221、LANG_ADR222、LANG_ADR228、LANG_ADR233 |
+| `xs collect x;` | LANG_ADR231、LANG_ADR232 |
+| `match (x by C) { … }` | LANG_ADR229、LANG_ADR230 |
+| `;` は、文の終わりの印。文が `}` で終われば、省ける | LANG_ADR227 |
+| 未代入の `val` は、読めない | LANG_ADR234 |
+| `for` の中と、アームの中に、`return` は、書けない | LANG_ADR235 |
 
 ## 文法の全体（案）
 
@@ -37,7 +37,7 @@ Stmt  = ValDecl
       | Disjoint End
       | [ "disjoint" ] For End ;
 
-ValDecl = "val" ValName { "," ValName } End    (* 空で宣言する。名前を並べられる（MAIN_ADR103） *)
+ValDecl = "val" ValName { "," ValName } End    (* 空で宣言する。名前を並べられる（LANG_ADR246） *)
         | "val" Ident "=" Expr End ;            (* 値と一緒に宣言する *)
 ValName = Ident [ ":" Type ] ;
 Assign  = Ident "=" Expr End ;
@@ -60,18 +60,18 @@ For = "for" "(" "val" Ident "of" Atom ")" Block ;
 
 ### 案で埋めた所
 
-決定が言っていないので、案を書くために、仮に決めた所。四つとも、仮の決めのとおりに、決めた（決定 MAIN_ADR106）。
+決定が言っていないので、案を書くために、仮に決めた所。四つとも、仮の決めのとおりに、決めた（決定 LANG_ADR249）。
 
 | 所 | 仮の決め | 別の案 |
 |---|---|---|
 | `for` の頭の、並び | `Atom`。呼び出しは、書けない（引数に呼び出しを書かない決まりに、合わせた） | 呼び出しも書ける |
 | 文の一つのアームに、書ける文 | `=`、`collect`、呼び出し、`match`、`disjoint`、`for`。`val` と `return` は、書けない | ブロックだけにする |
 | `collect` の右 | 式（呼び出しを、じかに書ける）。`=` と同じ | 値だけ |
-| `return` を書けない所（MAIN_ADR92） | 文法ではなく、検査で弾く | `for` とアームの中のブロックを、別の生成規則にする |
+| `return` を書けない所（LANG_ADR235） | 文法ではなく、検査で弾く | `for` とアームの中のブロックを、別の生成規則にする |
 
 ## 書き直し
 
-サンプル `order-app` の、五つの op。「今」は、サンプルの文面のまま。五つ目（`shopApi.statusOf`）は、MAIN_ADR102 と MAIN_ADR103 を決めるときに、足した。
+サンプル `order-app` の、五つの op。「今」は、サンプルの文面のまま。五つ目（`shopApi.statusOf`）は、LANG_ADR245 と LANG_ADR246 を決めるときに、足した。
 
 ### 期限切れの注文を、引く（`ordering.expireUnpaid`）
 
@@ -177,7 +177,7 @@ fn prepayExpiring():
 }
 ```
 
-`holdStock(order);` と `createOrder(order);` は、並列にできる、とは、書けない: `holdStock` は、例外（`inventory.OutOfStock`）を出しうり、`createOrder` は、効果を持つ（MAIN_ADR68）。
+`holdStock(order);` と `createOrder(order);` は、並列にできる、とは、書けない: `holdStock` は、例外（`inventory.OutOfStock`）を出しうり、`createOrder` は、効果を持つ（LANG_ADR211）。
 
 ### 受注製作の行を、仕事にする（`production.enqueue`）
 
@@ -262,14 +262,14 @@ fn statusOf(order: ordering.Order): OrderView {
 - **W1 「時計で、一件ずつ」が、一度で書ける。** `expireUnpaid` は、期限切れの注文を、一回の動きで、すべて扱える。`match … by Known` の分かれ道は、なくなる（並びが空なら、回らない）。F2 と F50 の、逃げ道の一つが、要らなくなる。
 - **W2 行の遷移の効果を、回ごとに呼べる。** 前のケースは、回の中の `match` で分かるので、行の引数を絞り込んだ効果を、そのまま呼べる（`main/docs/check.md`「行の遷移」の「呼ぶ側」）。
 - **W3 行を一つ受け取る効果にできるので、入るケースを、書ける。** `production.enqueue` の一つ目の書き直しでは、`addJob` に、`as Progress.Queued` を書けた。今の `addJobs` は、まとめて受け取るので、書けない。ハーネスが、上がる。
-- **W4 MAIN_ADR68 が、設計の意図を、守る。** `placeNew` の、「取り置きの後に、注文を足す」は、今は、コメントにある。書き直しでは、二つを、並列にできる、と書こうとすると、検査が弾く。
+- **W4 LANG_ADR211 が、設計の意図を、守る。** `placeNew` の、「取り置きの後に、注文を足す」は、今は、コメントにある。書き直しでは、二つを、並列にできる、と書こうとすると、検査が弾く。
 
 ### 書けないこと、合わないこと
 
-- **W5 失敗しうる呼び出しを繰り返すと、一つの失敗が、後ろの回を、止める。** `prepayExpiring` の書き直しでは、一つの支払いで、外の仕組みが失敗すると、残りの支払いは、その回では、扱われない。今の、時計で一件ずつ、の形は、失敗を、回ごとに分けていた。回ごとに、例外を受けて、次へ進む書き方は、配線に、ない。 → 決めた: 止める。失敗を分けたいものは、時計で一件ずつ、のままにする（決定 MAIN_ADR93）。 その後、止めては困るものは、失敗を、op のデコレータで受けて、状態に残す形にする、と決めた（同 REPO_ADR44）。サンプルの `prepayExpiring` は、その形にして、繰り返しにした。 さらに後で、受ける所は、デコレータから、例外を受ける文（`try` / `catch`。決定 MAIN_ADR140、MAIN_ADR142）に替わり、サンプルの `prepay` は、その形。
-- **W6 繰り返しの中の、例外と効果の組は、多くが、`unknown` になる。** 検査の計算（`main/docs/check.md`「計算」）は、例外と効果の組ごとに、`kept`（起きている）、`prevented`（起きていない）、`unknown`（決まらない）を出す。`prepayExpiring` の書き直しでは、途中の回で例外が出たとき、前の回の効果（`recordPrepaid`）は、起きていて、今の回の効果は、起きていない。答えは、`unknown`。計算に、繰り返しの決まりは、まだない。「例外のとき、効果は起きていない」（`prevents effects`）と書いた約束は、繰り返しの中では、守れない。 → 決めた: 直列に動いたとして、計算する。本体は、0 回以上、動き、前の回の効果は、起きている（決定 MAIN_ADR102）。
-- **W7 `collect` は、回が、互いに依存しないときにだけ、合う。** 在庫の取り置き（`inventory.reserve` の `allocate`）は、前の行までの取り置きを見て、残りを決めうる。集める先は、`for` の中で読めない（MAIN_ADR91）ので、`collect` では、書けない。葉の op のまま。
-- **W8 `disjoint` は、軽いアームでは、行が増えるだけ。** `placeNew` は、6 行が、10 行になった。二つの読みを並べるだけなら、得は、小さい。 → 空の `val` は、名前を並べて、一つの文で、宣言できる、と決めた（同 MAIN_ADR103）。
+- **W5 失敗しうる呼び出しを繰り返すと、一つの失敗が、後ろの回を、止める。** `prepayExpiring` の書き直しでは、一つの支払いで、外の仕組みが失敗すると、残りの支払いは、その回では、扱われない。今の、時計で一件ずつ、の形は、失敗を、回ごとに分けていた。回ごとに、例外を受けて、次へ進む書き方は、配線に、ない。 → 決めた: 止める。失敗を分けたいものは、時計で一件ずつ、のままにする（決定 LANG_ADR236）。 その後、止めては困るものは、失敗を、op のデコレータで受けて、状態に残す形にする、と決めた（同 REPO_ADR44）。サンプルの `prepayExpiring` は、その形にして、繰り返しにした。 さらに後で、受ける所は、デコレータから、例外を受ける文（`try` / `catch`。決定 LANG_ADR280、LANG_ADR282）に替わり、サンプルの `prepay` は、その形。
+- **W6 繰り返しの中の、例外と効果の組は、多くが、`unknown` になる。** 検査の計算（`main/docs/check.md`「計算」）は、例外と効果の組ごとに、`kept`（起きている）、`prevented`（起きていない）、`unknown`（決まらない）を出す。`prepayExpiring` の書き直しでは、途中の回で例外が出たとき、前の回の効果（`recordPrepaid`）は、起きていて、今の回の効果は、起きていない。答えは、`unknown`。計算に、繰り返しの決まりは、まだない。「例外のとき、効果は起きていない」（`prevents effects`）と書いた約束は、繰り返しの中では、守れない。 → 決めた: 直列に動いたとして、計算する。本体は、0 回以上、動き、前の回の効果は、起きている（決定 LANG_ADR245）。
+- **W7 `collect` は、回が、互いに依存しないときにだけ、合う。** 在庫の取り置き（`inventory.reserve` の `allocate`）は、前の行までの取り置きを見て、残りを決めうる。集める先は、`for` の中で読めない（LANG_ADR234）ので、`collect` では、書けない。葉の op のまま。
+- **W8 `disjoint` は、軽いアームでは、行が増えるだけ。** `placeNew` は、6 行が、10 行になった。二つの読みを並べるだけなら、得は、小さい。 → 空の `val` は、名前を並べて、一つの文で、宣言できる、と決めた（同 LANG_ADR246）。
 
 ### 図の部品との対応
 
@@ -290,4 +290,4 @@ fn statusOf(order: ordering.Order): OrderView {
 - **W10 `for` の頭に、呼び出しを書けないと、行が一つ増える。** 案では、並びを、いったん `val` に受ける（`val stale = unpaidBefore(deadline);`）。名前が付くので、読みやすさは、落ちなかった。
 - **W11 `collect` の右に、呼び出しを、じかに書くと、短い。** `planned collect planJob(orderId, line, now);`。`val` に受けてから集める形と、どちらも書ける。
 - **W12 四つの op で、`;` を省いたのは、`for` と `disjoint` の後ろだけ。** 式で終わる文（`val`、`=`、`collect`、呼び出し、`return`）は、どれも、`;` で終わった。
-- **W13 読みをいくつか集める形には、例外と効果の組が、ない。** `statusOf` の四つのアームは、読むだけで、効果を持たず、仕様の例外も、出さない。検査の計算が答えるものが、なく、アームについての検査（MAIN_ADR68）にも、掛からない。読みが、仕様の例外を出す形でも、どのアームも、効果を持たないので、直列でも、並列でも、答えは同じ。`disjoint` に、例外のときの扱いを明示する書き方に、出番は、なかった（同 MAIN_ADR102）。確かめたのは、この一つの op。
+- **W13 読みをいくつか集める形には、例外と効果の組が、ない。** `statusOf` の四つのアームは、読むだけで、効果を持たず、仕様の例外も、出さない。検査の計算が答えるものが、なく、アームについての検査（LANG_ADR211）にも、掛からない。読みが、仕様の例外を出す形でも、どのアームも、効果を持たないので、直列でも、並列でも、答えは同じ。`disjoint` に、例外のときの扱いを明示する書き方に、出番は、なかった（同 LANG_ADR245）。確かめたのは、この一つの op。

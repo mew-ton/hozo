@@ -1,4 +1,4 @@
-// TYPE_REQ8（main/docs/types.md「match の型」の 5.1 と 6。決定 MAIN_ADR415）: 型の決まった本体から、要素の絞り込みを捨ててそろえた型
+// TYPE_REQ8（main/docs/types.md「match の型」の 5.1 と 6。決定 LANG_ADR487）: 型の決まった本体から、要素の絞り込みを捨ててそろえた型
 // （string[]）は、その後、none の並びのために、もう一度は、替わらない。並べない own / fixed / none が string? にそろうのとは、違う
 namespace a {
   classify Greeting of string { Custom; Standard; Plain; }

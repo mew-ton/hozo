@@ -161,11 +161,11 @@ export fn signInAndOrder() {
 
 決定は、名前を持つケース。背景と、採らなかった案は、コメントの中のタグ。状態と、ほかの決定との関係は、デコレータ。
 
-> **MAIN_ADR168. コメントの中に、タグとして書けるのは、注記だけ**
+> **LANG_ADR296. コメントの中に、タグとして書けるのは、注記だけ**
 >
 > 状態: 採用
 >
-> 直す決定: MAIN_ADR167
+> 直す決定: LANG_ADR295
 >
 > 背景: そうしないと、振る舞いを決めるデコレータが、コメントの中から、本当に、付く。
 >
@@ -179,8 +179,8 @@ export fn signInAndOrder() {
  * @adr.alternative 今のまま。
  */
 @adr.accepted
-@adr.amends(Decision100.MAIN_ADR167)
-MAIN_ADR168;
+@adr.amends(Decision200.LANG_ADR295)
+LANG_ADR296;
 ```
 
 **得られるもの**: 注記で、何も縛らない。宣言の裏にある決定は、その宣言と一緒に、見せる。

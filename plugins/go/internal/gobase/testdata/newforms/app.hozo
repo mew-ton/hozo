@@ -1,5 +1,5 @@
 // plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の list、coalesce、ambient、caught の行、受ける側の型が union の match、
-// 値を捨てる呼び出しの文と、Requirement.GO_REQ4 の「exception」の、形と本体を持つ例外（決定 MAIN_ADR178〜MAIN_ADR180、MAIN_ADR328〜MAIN_ADR335、
+// 値を捨てる呼び出しの文と、Requirement.GO_REQ4 の「exception」の、形と本体を持つ例外（決定 LANG_ADR304〜LANG_ADR306、LANG_ADR413〜LANG_ADR420、
 // GO_ADR69、GO_ADR70）。各 op の上のコメントが、その op が確かめる行。op はどれも export（入口と型のパッケージ）。
 
 /** 新しい書き方 */

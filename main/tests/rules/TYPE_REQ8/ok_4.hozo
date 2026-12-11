@@ -1,4 +1,4 @@
-// TYPE_REQ8（main/docs/types.md「match の型」の 6。決定 MAIN_ADR413）: 絞り込んだ型の値を並べたアームと、型の決まらない並びのリテラル
+// TYPE_REQ8（main/docs/types.md「match の型」の 6。決定 LANG_ADR485）: 絞り込んだ型の値を並べたアームと、型の決まらない並びのリテラル
 // （none やレコードリテラルを並べた並び）のアームは、要素の絞り込みを捨てた並びにそろう
 namespace a {
   scalar Email extends string;
