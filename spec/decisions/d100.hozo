@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR101〜REPO_ADR173）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR101〜REPO_ADR174）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR101〜REPO_ADR173 */
+  /** リポジトリ全体の決定。REPO_ADR101〜REPO_ADR174 */
   classify Decision100 of never {
     /**
      * 決定 HTTP_ADR5 で直した仕様の、直し方: サンプル `order-app` の、外の仕組みの、依頼の model の 20 のフィールドは、すべて `@http.body`（どれも `@http.post` の経路）。コーパス `tests/corpus/design` の `requestPasswordReset` の入力の model は、`PasswordResetInput`（フィールドは `@http.body email: Email` 一つ）
@@ -1640,5 +1640,44 @@ namespace hozo.decisions {
     @adr.amends(Decision100.REPO_ADR127, Decision100.REPO_ADR143, Decision100.REPO_ADR162)
     @adr.accepted
     REPO_ADR173;
+
+    /**
+     * 作り直す hozoc（決定 REPO_ADR139）のツールどうしが使う型のうち、このリポジトリのツールだけが読むものは、型だけのプロジェクト
+     * `apps/common/` に置く。ツールのプロジェクトは、その型を、設定 `[hozo].projects`（`main/docs/config.md`「別の場所の定義」）で読む。
+     *
+     * - `apps/common/` は、名前空間 `hozo.common` に、`export` の型の宣言だけを持つ。op、状態、効果、`read` は、持たない。
+     * - 決定の持ち主の接頭語は `COMMON`。
+     * - 単位（`[[emit]]`）は、型のクレートを出す一つ（決定 REPO_ADR151）。
+     * - 最初に置く型は、読んだ仕様のファイルと、診断と、診断の位置。
+     * - 利用者のプロジェクトも読む型（IR など）は、公開のプラグインに置く（決定 REPO_ADR141）。
+     *
+     * ```hozo
+     * // apps/common/spec/common.hozo
+     * namespace hozo.common {
+     *   export model SourceFile { path: string; content: string; }
+     * }
+     *
+     * // apps/analyzer/spec/analyzer.hozo（apps/analyzer/hozo.toml に projects = ["../common"]）
+     * namespace hozo.analyzer {
+     *   export fn parse(files: hozo.common.SourceFile[]): string[];
+     * }
+     * ```
+     *
+     * @adr.context 決定 REPO_ADR141 は、ツールどうしが使う型を、プラグイン（内部か、公開か）に置くとし、置き場は、型が要るように
+     *   なったときに決めるとしていた。その時点で、プロジェクトが、別の場所の型を読む道は、プラグインが配る語彙
+     *   （`[hozo].vocabularies`）だけだった。その後、設定 `[hozo].projects` が、別のプロジェクトの `export` の宣言を読ませるようになり
+     *   （決定 MAIN_ADR387、LANG_ADR495）、基底 `rust` は、相手のプロジェクトの型を、相手のクレートのパスで指す（決定 RUST_ADR84）。
+     *   最初に作るツール（コマンドライン、設定、IR 生成）が、仕様のファイルと診断の型を、渡し合う必要があった。
+     * @adr.consequence `spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、
+     *   `apps/common/` を足す（ディレクトリを作るとき）。内部の型のための、マニフェストと語彙の配布は、要らない。`apps/common/` の
+     *   クレートも、単体で `wasm32-unknown-unknown` にビルドできる（決定 REPO_ADR166 の決まりが、そのまま掛かる）。
+     * @adr.alternative 内部の型を、内部のプラグインに置き、ツールが `[hozo].vocabularies` で読む: デコレータを配らないものに、
+     *   マニフェストが要り、ツールごとに、プラグインの置き場（`plugin_dirs`）と語彙を書くことになる
+     * @adr.alternative 内部の型を、公開のプラグイン `language` に置く: `language` の役目（本体とプラグインの間の約束）が広がり、
+     *   プラグインに関わらない型も、利用者に配ることになる
+     */
+    @adr.amends(Decision100.REPO_ADR141, Decision100.REPO_ADR143)
+    @adr.proposed
+    REPO_ADR174;
   }
 }
