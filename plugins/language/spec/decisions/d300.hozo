@@ -628,7 +628,7 @@ namespace hozo.decisions {
      *
      * 別の案: `duration` も、型にする
      */
-    @adr.proposed
+    @adr.rejected
     LANG_ADR373;
 
     /**
@@ -636,7 +636,7 @@ namespace hozo.decisions {
      *
      * 別の案: 元がリテラルの型の `scalar` を許す。書ける位置を、フィールドとアームに絞る
      */
-    @adr.proposed
+    @adr.rejected
     LANG_ADR374;
 
     /**
