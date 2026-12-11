@@ -1314,7 +1314,7 @@ namespace hozo.decisions {
      *   別の決定を指す
      * @adr.alternative 認めた決定の本文に、消した決定の名前を残す: 読む人が、ない決定を探すことになる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.REPO_ADR68, Decision100.REPO_ADR125, Decision100.REPO_ADR127)
     REPO_ADR162;
 
@@ -1485,7 +1485,7 @@ namespace hozo.decisions {
      * @adr.alternative ケースごと消す: 採らなかった案の記録が、なくなる
      * @adr.alternative 印 adr.proposed のまま、本文を、後の決定に合わせて書き直す: 決めた中身が変わり、前に決めていたことが読めなくなる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.REPO_ADR134)
     REPO_ADR169;
 
@@ -1601,7 +1601,7 @@ namespace hozo.decisions {
      * @adr.alternative 移すときに、認めた決定を、認め直す: 置き場を変えるだけで、決めた中身は変わらない
      */
     @adr.amends(Decision100.REPO_ADR124)
-    @adr.proposed
+    @adr.accepted
     REPO_ADR172;
 
     /**

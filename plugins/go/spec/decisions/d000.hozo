@@ -352,7 +352,7 @@ namespace hozo.decisions {
      *
      * 別の案: 作れない出力にも、にせものの型だけは出す。基底が、warning を出す
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR47;
 
     /**
@@ -1530,7 +1530,7 @@ namespace hozo.decisions {
      * @adr.alternative `never` を返す op の継ぎ目には、テストを作らない: 継ぎ目の実装が、宣言のとおりに中身を呼ぶか、例外を返すかを、その継ぎ目では
      *   確かめられない。Go の中身の関数は `error` だけを返すので、`nil` を返すにせものは、型の上では、ほかの op と同じに書ける
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR96;
 
     /**

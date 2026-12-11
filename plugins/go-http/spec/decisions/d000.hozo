@@ -138,7 +138,7 @@ namespace hozo.decisions {
      *
      * 別の案: 例外のケースごとに、作る（継ぎ目の本物を通すようになれば、意味が出る: 決定 LANG_ADR50）
      */
-    @adr.proposed
+    @adr.accepted
     GOHTTP_ADR17;
 
     /**
