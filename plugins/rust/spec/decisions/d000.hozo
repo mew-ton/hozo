@@ -631,7 +631,7 @@ namespace hozo.decisions {
      *   呼ぶ側の出力に出す: 人が書くコードは減るが、N の出力が、仕様にない文（N の相手は、この M の `Impl`）を持ち、同じ
      *   仕様でも、M を出力する `rust` の単位が `hozo.toml` にあるかどうかで、N の出力に、この `impl` が、出たり、出なかったりする
      */
-    @adr.accepted
+    @adr.proposed
     @adr.amends(Decision000.RUST_ADR4)
     RUST_ADR17;
 
@@ -823,7 +823,7 @@ namespace hozo.decisions {
      * @adr.alternative `match &<式> { Some(v<n>) => Some(…), None => None }` と書く: `coalesce` と同じ `match` の形になるが、
      *   `Box` の出し入れの行（`.as_ref().map(…)`）と、二つの書き方が並ぶ
      */
-    @adr.accepted
+    @adr.proposed
     RUST_ADR26;
 
     /**
@@ -1135,7 +1135,7 @@ namespace hozo.decisions {
      * @adr.alternative `if let <パターン> = &<対象> { <本体> } else { <分類の誤り> }` で、本体を包む: 本体が、一段、深くなる。値を返す
      *   アームでは、`if` の式の両側の型を、そろえることになる
      */
-    @adr.accepted
+    @adr.proposed
     RUST_ADR42;
 
     /**
@@ -1151,7 +1151,7 @@ namespace hozo.decisions {
      * @adr.alternative 使わなくても、束ねずに置く（`let Some(_) = &item else { … };`）: どのアームも、型を確かめる。判定の関数が、
      *   もう確かめたことを、アームごとに、もう一度書く。式で済むアームが、ブロックになる
      */
-    @adr.accepted
+    @adr.proposed
     RUST_ADR43;
 
     /**
@@ -1215,7 +1215,7 @@ namespace hozo.decisions {
      * @adr.alternative `|` でつないだものを、いつも、丸かっこで囲む: 決まりは、一つになる。`Some(…)` の中で、Rust のコンパイラが
      *   warning を出し、warning を誤りにしてコンパイルする利用者のクレートが、通らない
      */
-    @adr.accepted
+    @adr.proposed
     RUST_ADR46;
 
     /**
@@ -1234,7 +1234,7 @@ namespace hozo.decisions {
      * @adr.alternative union を絞り込む `let` には、いつも `else` を付け、その `let` に `#[allow(irrefutable_let_patterns)]` を置く:
      *   どの `let` も、同じ形になる。生成物に、lint を黙らせる属性が増え、届かない `return Err(…)` が残る
      */
-    @adr.accepted
+    @adr.proposed
     RUST_ADR47;
 
     /**
@@ -1327,7 +1327,7 @@ namespace hozo.decisions {
      * @adr.alternative ヴァリアントごとに、`if let` を並べる: 束ねた名前を、アームの本体の全体で使うために、本体を、ヴァリアントの
      *   数だけ、書くことになる
      */
-    @adr.accepted
+    @adr.proposed
     RUST_ADR53;
 
     /**
@@ -1345,7 +1345,7 @@ namespace hozo.decisions {
      * @adr.alternative 先に受けた `v<n>` から取り出す（`let Some(v2) = &v0 else { … };`）: 対象を `Some(…)` で包んで受けたとき
      *   （`Item` の値を、`Item?` の分類で分ける）、アームの中の対象（`Item` のまま）と、取り出す相手の型が、合わない
      */
-    @adr.accepted
+    @adr.proposed
     RUST_ADR54;
 
     /**
@@ -1382,7 +1382,7 @@ namespace hozo.decisions {
      *   （`let Some(v0) = &link.rest else { … }; let Chain::End(v1) = &**v0 else { … };`）: 一つの絞り込みに、分類の誤りを返す
      *   `let … else` が、二つ並ぶ
      */
-    @adr.accepted
+    @adr.proposed
     RUST_ADR56;
 
     /**
@@ -1467,7 +1467,7 @@ namespace hozo.decisions {
      *   当たらなければ、二つ目の状態は、読まない。
      * @adr.alternative 先に、状態をすべて読み、続けて、`let … else` を並べる: 読む行と、確かめる行が、離れる
      */
-    @adr.accepted
+    @adr.proposed
     RUST_ADR60;
 
     /**
@@ -1612,7 +1612,7 @@ namespace hozo.decisions {
      * @adr.alternative 基底が選んだ名前に付け替える（`__`、`unnamed`）: 基底は、名前を、付け替えない（決定 RUST_ADR6）。仕様の
      *   `_` と `__` が、同じ名前になる
      */
-    @adr.accepted
+    @adr.proposed
     RUST_ADR64;
 
     /**
@@ -1727,7 +1727,7 @@ namespace hozo.decisions {
      * @adr.alternative パッケージ hozo_runtime に、並びの要素を包み直す関数を置いて、呼ぶ: 入れ子の並びと、省略可能な要素で、
      *   渡す関数が、入れ子になり、標準のメソッドで書ける式を、ランタイムの関数で隠す
      */
-    @adr.accepted
+    @adr.proposed
     RUST_ADR67;
 
     /**
@@ -1941,7 +1941,7 @@ namespace hozo.decisions {
      *   モジュールを宣言することになり、テストのコードを持たない相乗り（`rust-valid` など）も、空のファイルを出すことになる。Rust では、
      *   テストのコードを、アプリのコードと分ける必要がない
      */
-    @adr.accepted
+    @adr.proposed
     RUST_ADR73;
 
     /**
@@ -2201,7 +2201,7 @@ namespace hozo.decisions {
      * @adr.alternative モジュール `hozo_runtime::valid` の名前を、すべて基底の要求に置く: 基底が使わない、制約の条件のための名前（`chars`、
      *   `check_format`、`Pattern` など）を、基底の要求が持つ
      */
-    @adr.accepted
+    @adr.proposed
     @adr.amends(Decision000.RUST_ADR72)
     RUST_ADR80;
     /**
@@ -2220,7 +2220,7 @@ namespace hozo.decisions {
      * @adr.alternative hozoc が、`Cargo.toml` を読んで、`crate` の値と比べる: 言語に依らない hozoc が、Rust のビルドの設定のファイルの形を
      *   知ることになる
      */
-    @adr.accepted
+    @adr.proposed
     @adr.amends(Decision000.RUST_ADR71)
     RUST_ADR81;
 
@@ -2236,7 +2236,7 @@ namespace hozo.decisions {
      * @adr.alternative 基底が、仕様の型の参照から、クレートの依存を集め、輪を診断で断る: 依存のうち、仕様から生まれる分だけを、`cargo` の
      *   確かめと二重に確かめる。人のコードと `Cargo.toml` が作る輪は、どのみち `cargo` が見つける
      */
-    @adr.accepted
+    @adr.proposed
     @adr.amends(Decision000.RUST_ADR71)
     RUST_ADR82;
 
@@ -2311,7 +2311,7 @@ namespace hozo.decisions {
      *   木を、中の model が、もう一度、預け直す
      */
     @adr.amends(Decision000.RUST_ADR33, Decision000.RUST_ADR65)
-    @adr.accepted
+    @adr.proposed
     RUST_ADR84;
 
     /**
@@ -2348,7 +2348,7 @@ namespace hozo.decisions {
      * @adr.alternative feature `arbitrary_precision` を使わない: `unknown` の数が、64 ビットの浮動小数点数に丸められ、読んで
      *   書くと、字が変わる（決定 RUST_ADR68 が、採らなかった）
      */
-    @adr.accepted
+    @adr.proposed
     RUST_ADR85;
   }
 }

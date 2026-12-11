@@ -206,7 +206,7 @@ namespace hozo.decisions {
      * @adr.alternative 500 のエラーを、どこにも渡さない（これまでの形）: 想定していない失敗を、使う側が記録できない
      * @adr.alternative 500 のとき、log/slog の既定に書く: API は変わらないが、生成したコードが、仕様にない出力を持つ
      */
-    @adr.accepted
+    @adr.proposed
     GOHTTP_ADR24;
 
     /**
@@ -314,7 +314,7 @@ namespace hozo.decisions {
      * @adr.alternative 上限は、使う側が `NewHandler` を `http.MaxBytesHandler` で包んで持ち、生成するコードは、超えたときの応答を 413 に
      *   するだけ: 包み忘れれば、上限がないままで、仕様にも、設定にも、上限が現れない
      */
-    @adr.accepted
+    @adr.proposed
     GOHTTP_ADR30;
   }
 }

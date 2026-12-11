@@ -266,7 +266,7 @@ namespace hozo.decisions {
      *
      * 持ち主: 決定 GO_ADR24
      */
-    @adr.accepted
+    @adr.proposed
     GO_ADR32;
 
     /**
@@ -458,7 +458,7 @@ namespace hozo.decisions {
      *
      * 別の案: 読むためのメソッド（`func (CoreType) Kind() string`）を、構造体に生やす
      */
-    @adr.accepted
+    @adr.proposed
     GO_ADR58;
 
     /**
@@ -1100,7 +1100,7 @@ namespace hozo.decisions {
      * @adr.alternative 左の値の式を、`nil` かを見る所と、値を入れる所に、そのまま二度書く（`if (*Email)(addr) != nil { v0 = *(*Email)(addr) }`）:
      *   同じ変換が、二度並び、`*(*Email)(addr)` は、読みにくい
      */
-    @adr.accepted
+    @adr.proposed
     GO_ADR83;
 
     /**
@@ -1255,7 +1255,7 @@ namespace hozo.decisions {
      * @adr.alternative 読まれない `_` は、Go の `_` に代入する文で出し、読まれるときだけ断る: 同じ名前の変数の扱いが、後ろの文に
      *   よって変わる
      */
-    @adr.accepted
+    @adr.proposed
     GO_ADR87;
 
     /**
@@ -1479,7 +1479,7 @@ namespace hozo.decisions {
      * @adr.alternative 食い違いが届かないアーム（判定関数が確かめたケース）にも、同じ文を置く: 当たることが決まっている確かめが、
      *   出力に並ぶ
      */
-    @adr.accepted
+    @adr.proposed
     GO_ADR92;
 
     /**
@@ -1567,7 +1567,7 @@ namespace hozo.decisions {
      * @adr.alternative タグを `,omitzero`（Go 1.24 の `encoding/json`。スライスは `nil` のときだけ省く）にする: 省略可能かどうかを、タグで
      *   読む所（`runtime.UnmarshalJSON` と、相乗り）と、出力のすべてのタグが変わる
      */
-    @adr.accepted
+    @adr.proposed
     GO_ADR95;
 
     /**

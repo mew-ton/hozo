@@ -1253,7 +1253,7 @@ namespace hozo.decisions {
      * @adr.alternative `array(T)` のフィールドだけは、キーがなければ、空の配列と読む（`null` を、空の配列と読むのと揃える）:
      *   キーを省けるかどうかが、フィールドの型で変わり、「キーがなくてよいのは、省略可能なフィールドだけ」と言えなくなる
      */
-    @adr.accepted
+    @adr.proposed
     LANG_ADR141;
 
     /**
@@ -1354,7 +1354,7 @@ namespace hozo.decisions {
      * @adr.alternative `value` に持ち、`never` は偽にする（`never` は、文で終わるブロックだけを言う）: アームが「返らない」かを、
      *   プラグインが、`value` の式の中（呼ぶ先の op の戻り値、内側の `match` のアーム）まで見て、決めることになる
      */
-    @adr.accepted
+    @adr.proposed
     LANG_ADR144;
 
     /**
@@ -1522,7 +1522,7 @@ namespace hozo.decisions {
      * @adr.alternative op の頭で、読む状態を、すべて、一度読む: 文の間に挟まった効果の結果を、後ろの文が、読めない
      * @adr.alternative 参照ごとに読む（一つの文の中でも）: 一つの式の中の、同じ状態の二つの参照が、違う値になりうる
      */
-    @adr.accepted
+    @adr.proposed
     LANG_ADR149;
 
     /**
@@ -1543,7 +1543,7 @@ namespace hozo.decisions {
      * @adr.alternative 配線が、失敗に、通った op の名前を足して包む: 呼び出し元が、仕様の例外を見分けるのに、包みを外すことになる。
      *   どこまで外すかが、基底ごとに、違ってくる
      */
-    @adr.accepted
+    @adr.proposed
     LANG_ADR150;
 
     /**
@@ -1562,7 +1562,7 @@ namespace hozo.decisions {
      * @adr.alternative デバッグ用の表示も、約束で、FQN だけにする: 言語が、型から、ひとりでに作る表示（Go の `%#v`）を、基底が
      *   止める手段は、言語ごとに違い、テストの失敗の文で、値を見たいことも、ある
      */
-    @adr.accepted
+    @adr.proposed
     LANG_ADR151;
 
     /**
@@ -1722,7 +1722,7 @@ namespace hozo.decisions {
      * @adr.alternative 指数の書き方も含めて、字の並びを、まったく変えない: Rust の `serde_json` は、数を読むときに、指数の印を `e` に
      *   そろえ、書くときに `+` を足すので、基底 `rust` が、JSON の数の字を、自分で読み直すことになる。指数の書き方は、値を変えない
      */
-    @adr.accepted
+    @adr.proposed
     LANG_ADR157;
 
     /**
@@ -1740,7 +1740,7 @@ namespace hozo.decisions {
      * @adr.alternative 値が整数なら、小数点や指数を持つ数も読む（`1.0` と `1e2` を、1 と 100 に）: 値で読めるかを決めると、整数で
      *   ない数（`1.0000000000000001`）も、倍精度に丸めて 1 と読み、書いた側が整数を書いたかが分からなくなる
      */
-    @adr.accepted
+    @adr.proposed
     LANG_ADR158;
 
     /**

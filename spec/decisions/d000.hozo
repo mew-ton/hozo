@@ -628,7 +628,7 @@ namespace hozo.decisions {
      * @adr.alternative 持ち主に .hozo を含む行は、行ごと省く
      * @adr.alternative @adr.decided で指されている決定は、持ち主の行ごと省く（文書の持ち主も、消える）
      */
-    @adr.accepted
+    @adr.proposed
     REPO_ADR75;
 
     /**

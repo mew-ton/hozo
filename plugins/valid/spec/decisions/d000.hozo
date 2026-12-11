@@ -210,7 +210,7 @@ namespace hozo.decisions {
      * @adr.alternative 正規表現を作る実装を、語彙が一つに決める: 出力の言語ごとに、その言語の標準ライブラリか、広く使われている実装（Rust では、クレート `regex`）を
      *   使えなくなり、RE2 を、言語ごとに持ち込むことになる
      */
-    @adr.accepted
+    @adr.proposed
     VALID_ADR10;
   }
 }

@@ -892,7 +892,7 @@ namespace hozo.decisions {
      *   `requirements` が空の単位と同じ。コードを分けても、受け取る人のすることは変わらず、コードが増えるだけ
      */
     @adr.amends(Decision000.DESIGN_ADR42)
-    @adr.accepted
+    @adr.proposed
     DESIGN_ADR44;
   }
 }
