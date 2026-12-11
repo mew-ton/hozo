@@ -1,0 +1,23 @@
+// NS_REQ6: export の op が行う効果と、読む read の、引数と結果の型、宛先の状態の型、遷移の分類に、export がない
+namespace a {
+  model Order { id: string; }          // ERROR: NS_REQ6
+  model Key { id: string; }            // ERROR: NS_REQ6
+  model Log { line: string; }          // ERROR: NS_REQ6
+  classify Checkout of orders { Shopping; Ordered; }   // ERROR: NS_REQ6
+  state orders: list<Order>;
+  state logs: list<Log>;
+
+  read fn count(k: Key): int reads orders;
+  effect fn place(): effects Checkout as Shopping -> Ordered;
+  effect fn wipe(): effects logs.delete;
+
+  export fn total(k: Key): int {
+    return count(k);
+  }
+  export fn ship() {
+    place();
+  }
+  export fn clear() {
+    wipe();
+  }
+}

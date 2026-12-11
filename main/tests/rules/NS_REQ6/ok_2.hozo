@@ -1,0 +1,19 @@
+// NS_REQ6: export の op が行う効果と、読む read の、引数と結果の型、宛先の状態の型、遷移の分類は、export を持つ。
+// 効果、read、状態そのものには、export は要らない（付けられない）
+namespace a {
+  export model Order { id: string; }
+  export classify Checkout of orders { Shopping; Ordered; }
+  state orders: list<Order>;
+
+  read fn byId(id: string): Order? reads orders;
+  effect fn add(o: Order): effects orders.post;
+  effect fn place(): effects Checkout as Shopping -> Ordered;
+
+  export fn order(id: string): Order? {
+    return byId(id);
+  }
+  export fn put(o: Order) {
+    add(o);
+    place();
+  }
+}
