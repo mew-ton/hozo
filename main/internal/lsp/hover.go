@@ -340,7 +340,7 @@ func exportHead(exported bool, s string) string {
 	return s
 }
 
-// plainHead は、型の宣言なら export を除いた見出し、ほかの宣言なら見出しの全部。
+// plainHead は、model、scalar、union、exception、classify なら export を除いた見出し、ほかの宣言なら見出しの全部（op と decorator は、export を含む）。
 func (r *renderer) plainHead(d ir.Decl) string {
 	name := r.rel(ir.Base(d).Name)
 	switch d := d.(type) {

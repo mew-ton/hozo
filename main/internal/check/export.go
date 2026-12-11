@@ -25,6 +25,13 @@ func checkExports(ix *index, r *reporter) {
 	addType = func(t ir.Type, by, how string) {
 		switch x := t.(type) {
 		case ir.RefType:
+			// その場で書いた model は、持ち主の宣言の一部: そのフィールドの型を、持ち主が見せる宣言に数える
+			if m := ix.model(x.Target); m != nil && m.SynthesizedFrom != nil {
+				for _, f := range m.Fields {
+					addType(f.Type, by, how+"の、フィールド "+f.Name+" の型")
+				}
+				return
+			}
 			add(x.Target, by, how)
 		case ir.OptionalType:
 			addType(x.Of, by, how)
@@ -44,6 +51,7 @@ func checkExports(ix *index, r *reporter) {
 		for _, d := range ns.Decls {
 			switch x := d.(type) {
 			case ir.Op:
+				// 宣言の写し x ではなく、計算した Signature を持つ op（index が持つ）を見る
 				if o := ix.op(x.Name); o != nil && o.Exported {
 					by := "op " + o.Name
 					for _, p := range o.Params {
@@ -125,12 +133,29 @@ func checkExports(ix *index, r *reporter) {
 			case ir.Decorator:
 				if x.Exported {
 					by := "decorator " + x.Name
+					addCase := func(c *ir.CaseKind, how string) {
+						if c == nil {
+							return
+						}
+						if c.Classify != nil {
+							add(*c.Classify, by, how+"の分類")
+						}
+						if c.Subject != nil {
+							addType(c.Subject, by, how+"の型")
+						}
+					}
 					for _, p := range x.Params {
-						if tp, ok := p.Type.(ir.TypeParam); ok {
-							for _, t := range tp.Types {
+						switch pt := p.Type.(type) {
+						case ir.TypeParam:
+							for _, t := range pt.Types {
 								addType(t, by, "引数 "+p.Name+" の型")
 							}
+						case ir.AnyParam:
+							addCase(pt.Case, "引数 "+p.Name+" の case of ")
 						}
+					}
+					for i := range x.CaseTargets {
+						addCase(&x.CaseTargets[i], "付ける先の case of ")
 					}
 					for _, cs := range [][]ir.ThrowsClause{x.Throws, x.OuterThrows} {
 						for _, c := range cs {
