@@ -1655,8 +1655,8 @@ namespace hozo.diagnostics {
     /**
      * 設定の `[hozo].projects` に書いたプロジェクトは、読める（`main/docs/config.md`「別の場所の定義」）。
      *
-     * 相手のディレクトリに `hozo.toml` がない、相手の解析に error がある、または、相手の見せる宣言が使う語彙を、読む側が
-     * `vocabularies` に書いていない設定は、断る。相手ごとに一つ。
+     * 相手のディレクトリに `hozo.toml` がない、相手の解析に error がある、または、相手の宣言を、読む側で解析できない
+     * （相手の `export` の宣言が使う語彙を、読む側が `vocabularies` に書いていない、など）設定は、断る。相手ごとに一つ。
      */
     @adr.decided(hozo.decisions.Decision400.MAIN_ADR418)
     @checkedBy(hozo.compiler.verify)

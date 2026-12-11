@@ -507,13 +507,13 @@ fn bad(order: Order) {
 
   | `export` の宣言 | 見せる宣言 |
   |---|---|
-  | op | 引数と戻り値の型。op の例外（`Op.signature.exceptions`: 本体の呼び出しと、デコレータから決まるものを含む）。op が行う効果（`Op.signature.effects`）が書き込む状態の型と、遷移の分類（行の遷移 `as` の分類 `Effect.row.classify` と、行の引数 `Effect.row.param` の型を含む: 絞り込んだ型 `T on C.K` なら、`T` と `C`）。op が読む状態（`Op.signature.reads`）の型 |
+  | op | 引数と戻り値の型。op の例外（`Op.signature.exceptions`: 本体の呼び出しと、デコレータから決まるものを含む。op の名前空間の外から見たときに足される、デコレータの `outer throws` の例外も）。op が行う効果（`Op.signature.effects`）が書き込む状態の型と、遷移の分類（行の遷移 `as` の分類 `Effect.row.classify` と、行の引数 `Effect.row.param` の型を含む: 絞り込んだ型 `T on C.K` なら、`T` と `C`）。op が読む状態（`Op.signature.reads`）の型 |
   | model | フィールドの型、インデックスのキーと値の型、元の model（`extends`） |
   | scalar | 元の型 |
   | union | アームの型。例外の集合なら、要素の例外 |
-  | exception | 引数の型 |
+  | exception | 引数の型、形（`: 型`）の型 |
   | 分類 | 対象の型（対象が op なら、その op。状態なら、その状態の型）、ケースの `as` の型 |
-  | デコレータ | 引数の型、節（`throws`、`catches`）の例外、付ける先（`for case of …`）と引数（`any case of …`）の `case of` が名指しする分類と型。別名なら、指すデコレータ |
+  | デコレータ | 引数の型、節（`throws`、`catches`）の例外、`effects` の節の効果が書き込む状態の型と、遷移の分類（op の行と同じ）、`reads` の節が読む状態の型（本体の呼び出しは、数えない: 未決: #606）、付ける先（`for case of …`）と引数（`any case of …`）の `case of` が名指しする分類と型。別名なら、指すデコレータ |
 
   - 型の中の型（`T[]`、`T?`、絞り込んだ型 `T on C.K` の `T` と `C`）は、辿る。その場で書いた model（`union U { A: { x: T; }; }` の `{ x: T; }`）は、持ち主の宣言の一部で、そのフィールドの型は、持ち主が見せる宣言に数える。見せる宣言が `export` を持てば、その先は、その宣言の行が見る。
   - 数えないもの: op が配線の中で呼ぶ op と、その op だけが使う型。効果、`read`、状態そのものと、効果と `read` の引数と結果の型。宣言に付いたデコレータ（適用）。語彙の宣言（`Span.file` が `hozo:` で始まる）と、はじめから宣言されている型。

@@ -52,6 +52,7 @@ interface DeclBase {
   project?: number;               // 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない。
                                   // span.file は、読む側のルートからの相対パス（"../apps/analyzer/spec/a.hozo"）。decorators は、いつも []。
                                   // op なら、body と、reads / effects の節を持たず、signature は、相手の解析が計算したもの。
+                                  // 読む側の検査は、op の名前空間の外から呼ぶ所では、外から見た署名（outer throws を含む）を使う。
                                   // 効果なら、params は、行の引数（row.param）だけ（決定 LANG_ADR495）
 }
 
