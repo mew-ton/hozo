@@ -762,7 +762,7 @@ namespace hozo.decisions {
      *
      * 別の案: 値の側を包む（`Atom` に `kind: "arm"` を足す: `return` と `val` の式が、呼び出しや `match` のとき、包めない）
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR95;
 
     /**

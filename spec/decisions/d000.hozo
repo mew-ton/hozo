@@ -698,7 +698,7 @@ namespace hozo.decisions {
      *
      * 別の案: `markSecured` の引数の絞り込みを外して、op を分ける
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR84;
 
     /**

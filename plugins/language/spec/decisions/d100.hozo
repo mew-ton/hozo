@@ -1481,7 +1481,7 @@ namespace hozo.decisions {
      * @adr.alternative 当たるケース、判定の手順、誤りの届き方を、一つのケースに書く: 基底が、誤りの届き方だけを満たさないとき、
      *   テストの口が、一つで、どこを満たしていないかが、口の名前から分からない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR147;
 
     /**
@@ -1563,7 +1563,7 @@ namespace hozo.decisions {
      * @adr.alternative デバッグ用の表示も、約束で、FQN だけにする: 言語が、型から、ひとりでに作る表示（Go の `%#v`）を、基底が
      *   止める手段は、言語ごとに違い、テストの失敗の文で、値を見たいことも、ある
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR151;
 
     /**

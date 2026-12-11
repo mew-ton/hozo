@@ -908,7 +908,7 @@ namespace hozo.decisions {
      *
      * 別の案: 語彙の意味のうち、検査に要るものを、検査器が持つ
      */
-    @adr.proposed
+    @adr.accepted
     DESIGN_ADR46;
   }
 }

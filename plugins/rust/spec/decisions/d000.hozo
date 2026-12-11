@@ -574,7 +574,7 @@ namespace hozo.decisions {
      * @adr.alternative どの trait のメソッドの間も、一行空ける: 一行のコメントとメソッドの組が並ぶ、状態の単位の trait が、
      *   倍の長さになる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR16;
 
     /**
@@ -630,7 +630,7 @@ namespace hozo.decisions {
      *   フィールドを一つ足しただけで、構造体を作る式の形（`Marker` と `Marker { … }`）が変わり、人のコードが、コンパイル
      *   できなくなる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR19;
 
     /**
@@ -653,7 +653,7 @@ namespace hozo.decisions {
      * @adr.alternative コメントを、どちらの単位でも `状態 <FQN> の単位を包む` と書く: 分類の FQN を、状態と呼ぶことになり、
      *   単位の trait のコメント（`状態の分類 <FQN> … の単位`）と、言葉が食い違う
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR20;
 
     /**
@@ -749,7 +749,7 @@ namespace hozo.decisions {
      * @adr.alternative 状態は、読んで、すぐ後ろに `let _ = &me;` を置く: 使わない値のために、状態の単位を呼ぶ。引数の `let _` は、
      *   引数が Rust のメソッドの形に在るから要るが、状態を読む文は、出さなければ、済む
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR25;
 
     /**
@@ -873,7 +873,7 @@ namespace hozo.decisions {
      * @adr.alternative `match` の式の中（`match &x {` の次の行）に置く: `let` や `return` の頭から離れ、アームのコメントと、
      *   見分けにくい
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR34;
 
     /**
@@ -895,7 +895,7 @@ namespace hozo.decisions {
      * @adr.alternative 中身も、仕様の形で書く（`{ name: "box", price: 3 }`）: 基底が、値を、仕様の字に戻す書き方を、Rust の式とは
      *   別に、もう一つ持つことになる。長いレコードで、コメントが、何行にもなる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR35;
 
     /**
@@ -950,7 +950,7 @@ namespace hozo.decisions {
      * @adr.alternative `v<n>` の型と比べて、`Some(v1)` に束ね、アームの中の `order` を `v1` に置き換える: 同じ値を指す名前が、
      *   `order` と `v1` の二つになる。アームの外では `order.name` と読める値が、中でだけ、別の名前になる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR38;
 
     /**
@@ -996,7 +996,7 @@ namespace hozo.decisions {
      * @adr.alternative パターンの順に並べ直す: 一つのケースが、離れた二つのヴァリアントを受けると、同じケースの名前を、
      *   どこに書くかの決まりが、もう一つ要る
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR41;
 
     /**
@@ -1303,7 +1303,7 @@ namespace hozo.decisions {
      * @adr.alternative 写さずに、参照の省略可能な値にする（`w.link.as_ref().map(|v1| &v1.label)`）: 型が `Option<&String>` になり、
      *   判定の関数の引数（`&Option<String>`）に、渡せない
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR57;
 
     /**
@@ -1335,7 +1335,7 @@ namespace hozo.decisions {
      * @adr.consequence 一つのアームのコメントは、いつも、一行。
      * @adr.alternative 対象ごとに、コメントの行を分ける: アームの前の行の数が、アームごとに変わる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR59;
 
     /**
@@ -1509,7 +1509,7 @@ namespace hozo.decisions {
      * @adr.alternative 基底が選んだ名前に付け替える（`__`、`unnamed`）: 基底は、名前を、付け替えない（決定 RUST_ADR6）。仕様の
      *   `_` と `__` が、同じ名前になる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR64;
 
     /**
@@ -1896,7 +1896,7 @@ namespace hozo.decisions {
      *   モジュールを宣言することになり、テストのコードを持たない相乗り（`rust-valid` など）も、空のファイルを出すことになる。Rust では、
      *   テストのコードを、アプリのコードと分ける必要がない
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR73;
 
     /**

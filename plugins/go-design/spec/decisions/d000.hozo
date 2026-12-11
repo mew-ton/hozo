@@ -44,7 +44,7 @@ namespace hozo.decisions {
      *
      * 別の案: error にする（要求を先に書いて、設計を後から足す順が、止まる）。指されていない要求には、口を出さない
      */
-    @adr.proposed
+    @adr.accepted
     GODESIGN_ADR5;
 
     /**
