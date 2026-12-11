@@ -111,7 +111,8 @@ func TypeName(fqn, namespace string) string {
 // FieldName はフィールド名を Go の公開フィールドの名前にする（plugins/go/spec/go.hozo の Requirement.GO_REQ3 の「フィールド名」「例外の引数名」）。
 // 先頭だけを大文字にする（`id` → `Id`、`userId` → `UserId`）。JSON のタグは元の名前のまま呼ぶ側が付ける。
 // 例外の構造体のフィールド（引数ごとに一つ。同「exception」）も、引数名から、これで作る（`retryAfter` → `RetryAfter`）。
-// 大文字化で当たる二つの名前（`id` と `Id`）を見つける（GO_REQ16）のは、基底のプラグイン。
+// 大文字化で当たる二つの名前（`id` と `Id`）を見つける（GO_REQ16）のは、基底のプラグイン（その二つを、一つの宣言に持つ仕様は、
+// 基底に届く前に、main/spec/diagnostics/rule.hozo の Rule.RES_REQ12 が断る）。
 func FieldName(name string) string { return escapeKeyword(Capitalize(name)) }
 
 // MethodName は op、read、効果の名前を Go のメソッド名にする（plugins/go/spec/go.hozo の Requirement.GO_REQ3 の「op 名」「read 名」「effect 名」）:

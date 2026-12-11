@@ -295,6 +295,7 @@ func (e *emitter) checkTestNames() {
 	for _, n := range golang.PublicTestNames(e.view) {
 		pkg.add(n.Name, n.What, n.Decl)
 	}
+	// <Op>Case のフィールドどうしが当たる仕様は、ここに届かない（plugins/go/spec/go.hozo の Requirement.GO_REQ16 の、Rule.RES_REQ12 の段落）
 	for _, fqn := range e.shape.Leaves {
 		fields := e.names("op " + fqn + " のケースの構造体")
 		fields.add("Then", "足りない確かめ Then", "")

@@ -444,6 +444,8 @@ func (g *generator) checkTestNames(flows []flow, classes []class) {
 		}
 		name := f.method() + flowCaseSuffix
 		add(name, TranspilerName+" の、フロー "+f.op.Name+" のケース "+name, f.op.Name)
+		// フィールドの名前どうしが当たる仕様は、ここに届かない（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ11 の、
+		// Rule.RES_REQ12 の段落）
 		fields := map[string]string{"Given": "今の状態の用意 Given", "Then": "足りない確かめ Then"}
 		for j, field := range f.fields() {
 			what := "引数 " + f.op.Params[j].Name
