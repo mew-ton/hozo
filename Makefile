@@ -24,7 +24,7 @@ build: plugins
 plugins:
 	for p in $(WASM_PLUGINS); do (cd plugins/$$p && GOOS=wasip1 GOARCH=wasm go build -o plugin.wasm .) || exit 1; done
 # 生成物を生成し直す。go generate: IR の JSON スキーマ（plugins/language/schema）と TextMate の文法（editors/vscode/syntaxes）。
-# selfgen: 本体とプラグインのプロジェクトの生成物（docs/packages.md「生成するもの」「自己生成の手順」、docs/testing.md「生成物の一致」）。
+# selfgen: 本体と、プラグインと、作り直す hozoc のプロジェクトの生成物（docs/packages.md「生成するもの」「自己生成の手順」、docs/testing.md「生成物の一致」）。
 # 一時ディレクトリに生成し、コンパイルできると確かめてから置き換える（生成器の不具合で hozoc 自身がビルドできなくなるのを防ぐ）
 generate:
 	for m in $(MODULES); do (cd $$m && go generate ./...) || exit 1; done

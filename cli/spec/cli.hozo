@@ -4,8 +4,8 @@
  * - OS（ファイル、標準出力、終了コード）に触れるのは、このプロジェクトだけ（決定 REPO_ADR166）。
  * - 引数の解釈、使い方の誤り、終了コードの決まり方は、語彙 `cli` の約束 `cli.contracts.Run`（`plugins/cli/spec/cli.hozo`）。
  * - プロジェクトのルートは、作業ディレクトリ。設定のファイルは、作業ディレクトリの `hozo.toml` だけを見る: 親のディレクトリは、探さず、
- *   場所を変えるフラグと環境変数は、持たない。
- * - 表示の形式は、text だけ（`main/docs/diagnostics.md`「表示」の「text」）。
+ *   場所を変えるフラグと環境変数は、持たない（決定 CLI_ADR9）。
+ * - 表示の形式は、text だけ（`main/docs/diagnostics.md`「表示」の「text」。決定 CLI_ADR9）。
  */
 namespace hozo.cli {
   /** 要求: コマンドラインが、満たし続けること */
@@ -16,18 +16,21 @@ namespace hozo.cli {
      *
      * - `--no-emit` を付けない `hozoc build` は、使い方の誤り。
      * - `sources` に合うのは、作業ディレクトリの下の、普通のファイルだけ（`main/docs/config.md`「形」の `sources`）。同じ所が言う、
-     *   いつも除くディレクトリ（単位の `out` の下と、`plugin_dirs` の下）は、除かない: 設定の、その鍵を、読まない。
+     *   いつも除くディレクトリ（単位の `out` の下と、`plugin_dirs` の下）は、除かない: 設定の、その鍵を、読まない（決定 CLI_ADR10）。
      */
     CLI_REQ11;
 
     /**
-     * 終わり方は、診断で決まる（`main/docs/diagnostics.md`「終了コード」）。
+     * 終わり方は、診断で決まる。`main/docs/diagnostics.md`「終了コード」の表のうち、コードが 0、1、2 の行を持つ。
      *
      * | 診断 | 分類 `Verdict` のケース | 終わり方 |
      * |---|---|---|
-     * | error の診断のうち、コードが `CFG_REQ` か `MAN_REQ` で始まるもの（`CFG_REQ1` を除く）がある | `Misconfigured` | 例外 `ConfigInvalid` |
+     * | error の診断のうち、コードが `CFG_REQ` か `MAN_REQ` で始まるものがある | `Misconfigured` | 例外 `ConfigInvalid` |
      * | 上に当たらず、error の診断がある | `Failed` | 例外 `CheckFailed` |
      * | error の診断がない | `Passed` | 成功 |
+     *
+     * - 同じ表の、例外 `OutputConflict`（3）と `LanguageMismatch`（2）は、持たない: それを決める診断（`CFG_REQ1`、`CFG_REQ9`）を
+     *   返すツールが、ない。この二つのコードの診断があるときの終わり方は、この要求は、決めない。
      */
     CLI_REQ12;
 
@@ -49,7 +52,7 @@ namespace hozo.cli {
 
   /** build の入力 */
   export model BuildInput {
-    /** 検査だけをして、出力しない */
+    /** 検査だけをして、出力しない。`--no-emit=false` は、未決: #625 */
     @cli.flag("no-emit") @cli.required noEmit: boolean;
   }
 

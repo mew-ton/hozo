@@ -69,10 +69,10 @@ var (
 	languageDirs = []string{filepath.Join("plugins", "language", "go", "ir"), filepath.Join("plugins", "language", "go", "plugin")}
 	// languageUsers は、language の生成物を置き換えたつもりでビルドする、Go のモジュール（リポジトリのルートからの相対パス）:
 	// language が外へ出すパッケージを require するもの、全部。
-	// rustProjects は、作り直す hozoc のプロジェクトのルート（決定 REPO_ADR175）。仕様は <ルート>/spec、置き場は <ルート>/src/generated。
-	// 並びは、設定の projects で読まれる側が先。
-	rustProjects  = []string{filepath.Join("apps", "common"), filepath.Join("apps", "config"), filepath.Join("apps", "analyzer"), "cli"}
 	languageUsers = []string{"plugins/language", "plugins/go", "plugins/rust", "plugins/valid", "plugins/db", "plugins/http", "plugins/cli", "plugins/go-valid", "plugins/go-sqlite", "plugins/go-http", "plugins/go-cli", "plugins/go-design", "plugins/rust-valid", "plugins/rust-design", "plugins/rust-cli", mainDir}
+	// rustProjects は、作り直す hozoc のプロジェクトのルート（決定 REPO_ADR177）。仕様は <ルート>/spec、置き場は <ルート>/src/generated。
+	// 並びは、設定の projects で読まれる側が先。
+	rustProjects = []string{filepath.Join("apps", "common"), filepath.Join("apps", "config"), filepath.Join("apps", "analyzer"), "cli"}
 )
 
 // user は、生成物を置き換えたつもりでビルドする先: Go のモジュール dir（リポジトリのルートからの相対パス）の、パッケージ pkgs。

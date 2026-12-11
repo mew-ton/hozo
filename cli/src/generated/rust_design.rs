@@ -10,16 +10,19 @@ pub trait Requirements {
     ///
     /// - `--no-emit` を付けない `hozoc build` は、使い方の誤り。
     /// - `sources` に合うのは、作業ディレクトリの下の、普通のファイルだけ（`main/docs/config.md`「形」の `sources`）。同じ所が言う、
-    ///   いつも除くディレクトリ（単位の `out` の下と、`plugin_dirs` の下）は、除かない: 設定の、その鍵を、読まない。
+    ///   いつも除くディレクトリ（単位の `out` の下と、`plugin_dirs` の下）は、除かない: 設定の、その鍵を、読まない（決定 CLI_ADR10）。
     /// 指している設計: hozo.cli.inOrder、hozo.cli.build
     fn cli_req11(&self, t: &mut hozo_runtime::testing::Suite);
-    /// cli_req12 は、要求 hozo.cli.Requirement.CLI_REQ12: 終わり方は、診断で決まる（`main/docs/diagnostics.md`「終了コード」）。
+    /// cli_req12 は、要求 hozo.cli.Requirement.CLI_REQ12: 終わり方は、診断で決まる。`main/docs/diagnostics.md`「終了コード」の表のうち、コードが 0、1、2 の行を持つ。
     ///
     /// | 診断 | 分類 `Verdict` のケース | 終わり方 |
     /// |---|---|---|
-    /// | error の診断のうち、コードが `CFG_REQ` か `MAN_REQ` で始まるもの（`CFG_REQ1` を除く）がある | `Misconfigured` | 例外 `ConfigInvalid` |
+    /// | error の診断のうち、コードが `CFG_REQ` か `MAN_REQ` で始まるものがある | `Misconfigured` | 例外 `ConfigInvalid` |
     /// | 上に当たらず、error の診断がある | `Failed` | 例外 `CheckFailed` |
     /// | error の診断がない | `Passed` | 成功 |
+    ///
+    /// - 同じ表の、例外 `OutputConflict`（3）と `LanguageMismatch`（2）は、持たない: それを決める診断（`CFG_REQ1`、`CFG_REQ9`）を
+    ///   返すツールが、ない。この二つのコードの診断があるときの終わり方は、この要求は、決めない。
     /// 指している設計: hozo.cli.build
     fn cli_req12(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req13 は、要求 hozo.cli.Requirement.CLI_REQ13: 診断は、一つを一行で、`main/docs/diagnostics.md`「表示」の「text」の形で出し、最後に、件数の行を出す。

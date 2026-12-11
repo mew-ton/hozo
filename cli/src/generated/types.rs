@@ -31,7 +31,7 @@ impl hozo_runtime::Exception for CheckFailed {
 /// BuildInput は build の入力
 #[derive(Debug, Clone, PartialEq)]
 pub struct BuildInput {
-    /// 検査だけをして、出力しない
+    /// 検査だけをして、出力しない。`--no-emit=false` は、未決: #625
     pub no_emit: bool,
 }
 

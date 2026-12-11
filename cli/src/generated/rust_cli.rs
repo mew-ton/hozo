@@ -9,7 +9,7 @@ pub fn main(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, args: &[
 
 fn run_build(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut hozo_runtime::cli::Io<'_>) -> i32 {
     let mut line = hozo_runtime::cli::Line::new("build", "仕様を検査する");
-    let f0 = line.field("noEmit", "検査だけをして、出力しない", "boolean");
+    let f0 = line.field("noEmit", "検査だけをして、出力しない。`--no-emit=false` は、未決: #625", "boolean");
     line.flag(f0, "no-emit");
     line.required(f0);
     let mut read = match line.read(io) {

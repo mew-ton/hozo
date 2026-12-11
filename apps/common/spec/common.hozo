@@ -34,7 +34,7 @@ namespace hozo.common {
     end: Position;
   }
 
-  /** 診断一つ。持つものと、位置の数え方の持ち主は、`main/docs/diagnostics.md`「構造」「位置」 */
+  /** 診断一つ。位置の数え方の持ち主は、`main/docs/diagnostics.md`「位置」 */
   export model Diagnostic {
     /** 重さ */
     severity: Severity;

@@ -119,7 +119,7 @@ func TestGeneratedPluginSpecsUpToDate(t *testing.T) {
 	}
 }
 
-// rustProjects は、作り直す hozoc のプロジェクトのルート（決定 REPO_ADR175。tools/selfgen の rustProjects と同じ）。仕様は <ルート>/spec、
+// rustProjects は、作り直す hozoc のプロジェクトのルート（決定 REPO_ADR177。tools/selfgen の rustProjects と同じ）。仕様は <ルート>/spec、
 // 置き場は <ルート>/src/generated。
 var rustProjects = []string{"apps/common", "apps/config", "apps/analyzer", "cli"}
 

@@ -221,7 +221,7 @@ impl Range {
     }
 }
 
-/// Diagnostic は診断一つ。持つものと、位置の数え方の持ち主は、`main/docs/diagnostics.md`「構造」「位置」
+/// Diagnostic は診断一つ。位置の数え方の持ち主は、`main/docs/diagnostics.md`「位置」
 #[derive(Debug, Clone, PartialEq)]
 pub struct Diagnostic {
     /// 重さ

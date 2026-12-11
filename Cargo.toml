@@ -1,6 +1,6 @@
 # 作り直す hozoc の Rust のクレートを束ねる workspace（決定 REPO_ADR150）。パッケージは、持たない。
 [workspace]
 members  = ["cli", "apps/*"]
-# クレート hozo-runtime は、自分の workspace を持つ。メンバーは、path の依存で使う（決定 REPO_ADR175）
+# クレート hozo-runtime は、自分の workspace を持つ。メンバーは、path の依存で使う（決定 REPO_ADR178）
 exclude  = ["plugins/rust/runtime"]
 resolver = "2"

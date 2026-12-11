@@ -121,7 +121,7 @@ docs/                  設計文書のうち、どれか一つの持ち物でな
 | `apps/analyzer` | `hozo-analyzer` | IR 生成。設計は `apps/analyzer/spec/analyzer.hozo` |
 
 - **作り直す hozoc のクレート（表の `cli` と `apps/<ツール>`）は、一つの workspace に入る**（決定 REPO_ADR150）: リポジトリの直下の `Cargo.toml` が、workspace だけを持ち（`members` は `cli` と `apps/*`）、`Cargo.lock` と `target/` は、リポジトリの直下に一つ。クレートの形（設計と、人が書くコードと、生成物の置き場）の持ち主は、決定 REPO_ADR175。`apps/` の下のクレートは、どれも、単体で `wasm32-unknown-unknown` にビルドでき（決定 REPO_ADR166。`make build` が確かめる）、OS に触れるのは `cli` だけ。
-- **`hozo-runtime` は、その workspace に入らない**: 自分の `Cargo.toml` と `Cargo.lock` と、空の `[workspace]` を持ち、workspace のクレートとサンプルのクレートは、path の依存で使う（決定 REPO_ADR175）。リポジトリの直下の `Cargo.toml` は、`exclude` に `plugins/rust/runtime` を書く（書かなければ、`cargo` が、path の依存を workspace のメンバーにしようとして、止まる）。
+- **`hozo-runtime` は、その workspace に入らない**: 自分の `Cargo.toml` と `Cargo.lock` と、空の `[workspace]` を持ち、workspace のクレートとサンプルのクレートは、path の依存で使う（決定 REPO_ADR178）。リポジトリの直下の `Cargo.toml` は、`exclude` に `plugins/rust/runtime` を書く（書かなければ、`cargo` が、path の依存を workspace のメンバーにしようとして、止まる）。
 - サンプルのクレート（`tests/samples/<名前>/Cargo.toml`）は、この表に入れない: サンプルの Go のモジュールと同じく、`make` は、じかには見ず、`TestSamples` が動かす（`tests/samples/README.md`「置き方」の「Rust のクレート」）。
 - `cargo` がビルドしたもの（`target/`）は、リポジトリに入れない。
 

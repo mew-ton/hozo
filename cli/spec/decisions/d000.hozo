@@ -1,9 +1,9 @@
-// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR8。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR173）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR10。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR173）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR8。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR173 */
+  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR10。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR173 */
   classify Decision000 of never {
     /**
      * コマンドライン（`cli/`）の要求のコード（`CLI_REQ` と番号）は、語彙のプラグイン `cli`（`plugins/cli/spec/requirements.hozo`）の
@@ -32,7 +32,7 @@ namespace hozo.decisions {
      *   実装する、Rust のトランスパイラは、ない。
      * @adr.consequence 配線（`hozo.cli.build`）は、ファイルの読み方を、`read` の呼び出しで言い、テストは、作業ディレクトリを、
      *   一時のディレクトリに替えて、確かめる。状態の単位は、形 `list` の問い合わせ（すべてのファイルを返す `get` と、`is_empty`）も
-     *   実装する（配線は、呼ばない）。
+     *   実装する（配線は、呼ばない。未決: #627）。
      * @adr.alternative ファイルを読む op を、葉にする: 葉は、状態に触れないと決めていて、仕様から、OS に触れる所が、読めなくなる
      * @adr.alternative 語彙 `fs` と、その Rust のトランスパイラを、先に作る: コマンドラインから、ツールまでを、つなぐ前に、
      *   語彙の実装が、一つ要る
@@ -49,15 +49,15 @@ namespace hozo.decisions {
      * - `run` は、作業ディレクトリ、`hozo.analyzer` の op の実装、引数、標準出力と標準エラーの書き先を受け取り、終了コードを返す。
      *
      * @adr.context 基底 `rust` は、テストのモジュール `testkit` の名前を、`pub use` で出し直す。実行ファイルだけのクレートでは、
-     *   その名前を、だれも使わず、Rust のコンパイラが、使われていない `use` の warning を出す（`make test` は、warning を誤りにする）。
+     *   その名前を、だれも使わず、Rust のコンパイラが、使われていない `use` の warning を出す（`make test` は、warning を誤りにする。未決: #626）。
      *   クレートの `tests/` のテストは、実行ファイルだけのクレートの中の名前（相乗り `rust-design` が出す口 `Requirements`）を、
      *   使えない。コマンドラインの要求（終わり方、表示）は、解析の診断で決まるが、実行ファイルを走らせるテストは、解析の診断を、
      *   選べない。
      * @adr.consequence 要求ごとのテストは、解析の中身によらず、診断の並びを選んで、終了コードと、標準出力と標準エラーを、
      *   文字ごとに比べる。実行ファイルの入口（`main.rs` の、引数と作業ディレクトリの渡し方）は、このテストでは、通らない:
-     *   実行ファイルを走らせるテスト（コーパス。決定 REPO_ADR157）が、通す。
+     *   入口を通すのは、実行ファイルを走らせるテスト（コーパスのテスト。決定 REPO_ADR157）の持ち物。
      * @adr.alternative 実行ファイルだけのクレートにして、人が書く `mod generated;` に、warning を許す属性を付ける: 要求ごとのテストを、
-     *   クレートの `tests/` に置けず、決定 REPO_ADR175 の形から外れる
+     *   クレートの `tests/` に置けない（要求ごとのテストの置き場は `tests/requirements.rs`: 決定 REPO_ADR175）
      * @adr.alternative 要求ごとのテストも、実行ファイルを走らせる: 解析の診断を選べず、表示と終わり方の組み合わせを、仕様の
      *   ファイルの書き方で作ることになる
      */
@@ -70,11 +70,46 @@ namespace hozo.decisions {
      * @adr.context 今の実装の `hozoc-old build` は、検査の後に、コードを出力し、`--no-emit` を付ければ、検査だけをする
      *   （`main/docs/cli.md`）。作り直す hozoc は、検査から作り（決定 REPO_ADR152 の段 1）、出力は、まだ、ない。
      * @adr.consequence `hozoc build --no-emit` は、今の実装と、同じ呼び方。`hozoc build` は、終了コード 64 で、使い方を出す:
-     *   出力したように見えて、何も書かないことは、ない。出力を作るときに、この決定を置き換える。
+     *   出力したように見えて、何も書かないことは、ない。
      * @adr.alternative `--no-emit` を、付けても付けなくてもよいフラグにして、いつも、検査だけをする: `hozoc build` が、成功で
      *   終わるのに、コードを出力しない
      */
     @adr.proposed
     CLI_ADR8;
+
+    /**
+     * コマンドライン `hozoc` は、プロジェクトのルートを、作業ディレクトリにし、設定のファイルは、作業ディレクトリの `hozo.toml`
+     * だけを見る。表示の形式は、text（`main/docs/diagnostics.md`「表示」の「text」）だけ。
+     *
+     * - 親のディレクトリの `hozo.toml` は、探さない。
+     * - 設定のファイルの場所を変えるフラグ（`--config`）と環境変数（`HOZO_CONFIG`）、表示の形式を選ぶフラグ（`--format`）は、
+     *   持たない: 付ければ、使い方の誤り（知らないフラグ）。
+     *
+     * @adr.context 今の実装 `hozoc-old` は、設定のファイルを、フラグ `--config`、環境変数 `HOZO_CONFIG`、作業ディレクトリから
+     *   親への探索の順で決め、表示の形式を、フラグ `--format`（text、json）で選ぶ（`main/docs/cli.md`）。作り直す hozoc
+     *   （決定 REPO_ADR139）は、段 1（決定 REPO_ADR152）で、コマンドラインから、設定、解析までを、一本つなぐ所から作る。
+     * @adr.consequence 作り直す hozoc は、プロジェクトのルートで走らせる。下のディレクトリで走らせると、設定のファイルがないものとして、
+     *   既定の `sources` で、そのディレクトリの下を読む。今の実装と同じ呼び方のうち、`--config` と `--format` を付けたものは、
+     *   終了コード 64 になる。
+     * @adr.alternative 今の実装と同じ、設定のファイルの決め方と、`--format` を、最初から持つ: 一本つなぐ前に、フラグと環境変数の
+     *   読み方と、JSON の表示が要る
+     */
+    @adr.proposed
+    CLI_ADR9;
+
+    /**
+     * コマンドラインの `read` の `sourceFiles`（設定の `sources` の glob に合うファイルを返す）は、単位の `out` の下と、
+     * `plugin_dirs` の下を、除かない。
+     *
+     * @adr.context `main/docs/config.md`「形」の `sources` は、単位（`[[emit]]`）の `out` の下と、`[hozo].plugin_dirs` の下を、
+     *   glob に合っても、いつも除くと決めている。設定のツール `hozo.config.load` は、`[hozo].sources` だけを読み、`[[emit]]` と
+     *   `plugin_dirs` を、読まない（決定 CONFIG_ADR2）。
+     * @adr.consequence 出力先か、プラグインの置き場に、`sources` の glob に合う `.hozo` があるプロジェクトでは、作り直す hozoc が
+     *   読むファイルが、今の実装 `hozoc-old` より多い。設定のツールが、`[[emit]]` と `plugin_dirs` を読むようになったら、除く。
+     * @adr.alternative コマンドラインが、`hozo.toml` から、`out` と `plugin_dirs` を、じかに読む: 設定の読み方が、設定のツールと、
+     *   コマンドラインの、二か所にできる
+     */
+    @adr.proposed
+    CLI_ADR10;
   }
 }
