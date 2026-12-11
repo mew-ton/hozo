@@ -1326,7 +1326,8 @@ namespace hozo.decisions {
     LANG_ADR143;
     /**
      * 値を返す `match` のアームのブロック（`MatchArm.body` の `block`）の、最後の文 `return 式;` の式が「返らない」（`never` を返す op の
-     * 呼び出しか、どのアームも「返らない」`match`）とき、IR のブロックは、その式を `value` に持ち、`never` は真。
+     * 呼び出しか、どのアームも「返らない」`match`）とき、IR のブロックは、その式を `value` に持ち、`never` は真（決定 LANG_ADR112 の
+     * `never` の決め方に、この場合を足す）。
      *
      * | 仕様のアームのブロック | `statements` | `value` | `never` |
      * |---|---|---|---|

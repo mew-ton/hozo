@@ -1205,7 +1205,8 @@ namespace hozo.decisions {
      * 配線の本体の `match`（`Requirement.RUST_REQ8` の「絞り込んだ値」）で、述語で決まる分類のアームが置く `let … else` の
      * パターンが、`Some(…)` の中に、`|` でつないだヴァリアントを持つとき、つないだものを、丸かっこで囲まない
      * （`let Some(<Union>::A(v<n>) | <Union>::B(v<n>)) = &<対象> else { … };`）。丸かっこで囲むのは、`|` でつないだものが、
-     * パターンの、いちばん外にあるときだけ（`let (<Union>::A(v<n>) | <Union>::B(v<n>)) = &<対象> else { … };`）。
+     * パターンの、いちばん外にあるときだけ（`let (<Union>::A(v<n>) | <Union>::B(v<n>)) = &<対象> else { … };`）: 決定 RUST_ADR53 の
+     * 「丸かっこで囲む」が当たるのは、この場合。
      *
      * @adr.context 決定 RUST_ADR53 は、絞り込んだ型のアームが、union に二つ以上あれば、`|` でつなぎ、丸かっこで囲む、と決め、
      *   決定 RUST_ADR52 は、外での型が `optional` なら、`Some(…)` の中に、入れ子にする、と決めている。省略可能な union（`Page?`）を、同じ型のアームを
@@ -1224,7 +1225,7 @@ namespace hozo.decisions {
      * 配線の本体の `match`（`Requirement.RUST_REQ8` の「絞り込んだ値」）で、述語で決まる分類のアームが置く、値を取り出す `let` に、
      * `else` を付けないのは、パターンが、対象の型の、どの値にも当たるとき: `optional` を外さず、union の、どのアームも、絞り込んだ型で
      * あるとき。アームが一つだけの union（`let <Union>::<アーム>(v<n>) = &<対象>;`）と、同じ型のアームだけを持つ union
-     * （`let (<Union>::A(v<n>) | <Union>::B(v<n>)) = &<対象>;`）が、当たる。ほかのパターンは、`else` を付ける。
+     * （`let (<Union>::A(v<n>) | <Union>::B(v<n>)) = &<対象>;`）が、当たる。ほかのパターンは、`else` を付ける（決定 RUST_ADR42 の `let … else`）。
      *
      * @adr.context 決定 RUST_ADR42 は、述語で決まる分類のアームが、絞り込んだ値を、`let … else` で取り出す、と決めている。
      *   アームが一つだけの union（`union Only { One: Title; }`）と、同じ型のアームを二つ持ち、ほかのアームを持たない union
@@ -1367,7 +1368,7 @@ namespace hozo.decisions {
     /**
      * 配線の本体の `match`（`Requirement.RUST_REQ8` の「絞り込んだ値」）で、述語で決まる分類のアームが置く `let … else` の
      * パターンが、`Some(…)` の中で、ヴァリアントを取り出し（`Some(<Union>::<アーム>(v<n>))`）、対象が、型の輪の中の省略可能な
-     * 位置（`Option<Box<Union>>`）のとき、`=` の右は `<対象>.as_deref()`（頭に `&` を付けない）。
+     * 位置（`Option<Box<Union>>`）のとき、`=` の右は `<対象>.as_deref()`（頭に `&` を付けない。決定 RUST_ADR54 の `&<対象>` は、この位置には、当たらない）。
      *
      * ```rust
      * let Some(Chain::End(v0)) = link.rest.as_deref() else {
