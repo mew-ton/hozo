@@ -281,7 +281,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 - **単位 6（`http`）は、今も要る。** 「R6 のプラグインの部分で足したこと」は、理由を「操作の op と、フローは、それを `throws` に書くので」と言うが、型の置き場が要るのは、op の例外（`Op.signature.exceptions`）が使う型（`main/docs/config.md`「型の置き場」の表の 3）で、節を書くかどうかには、よらない。
 - 消した行の分、`server.hozo` の 60 行目から後ろの行番号は、前に詰まった。この README が引く `server.hozo:<行>` は、前から、ずれていて、直していない（未決: #381）。
 
-この節の細部は、決定 REPO_ADR89 が決めた。
+この節の細部は、決定 REPO_ADR88 が決めた。
 
 ### メモリ版の `store` をなくしたこと
 
@@ -297,7 +297,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 - **ほかの `gen/` のファイルは、変わらない。**
 - **`app/both_test.go` は、`app/ops_test.go` に、名前を変えた。** 残るのは、`TestOpsHoldExportedOpsOnly` と、`gen/go/store` の `Ops` が満たすインターフェースの確かめ（「人が書いたもの」）。
 - **単位の番号が、詰まった**: `server` は 5 から 4、`http` は 6 から 5、`client` は 7 から 6、`flows` は 8 から 7。
-- **この節より上（「まだないもの」の下の、どの節も）と、「分かったこと」は、書き直していない。** そこは、書いたときの番号と形で言っている（出力のパスだけは、`gen/go/` に移した後の形に、そろえてある。決定 REPO_ADR159。`gen/go/storemem` は、当時の `gen/storemem`）: `gen/go/storemem`、`app/memstore`、`app/onmem`、`app/cmd/shop-mem`、`app/both_test.go`、単位 4 から 8 の番号、「二つの組み立て」「二つの実装」は、今の形ではない。今の形を言うのは、「入力」から「人が書いたもの」まで。
+- **この節より上（「まだないもの」の下の、どの節も）と、「分かったこと」は、書き直していない。** そこは、書いたときの番号と形で言っている（出力のパスだけは、`gen/go/` に移した後の形に、そろえてある。決定 REPO_ADR160。`gen/go/storemem` は、当時の `gen/storemem`）: `gen/go/storemem`、`app/memstore`、`app/onmem`、`app/cmd/shop-mem`、`app/both_test.go`、単位 4 から 8 の番号、「二つの組み立て」「二つの実装」は、今の形ではない。今の形を言うのは、「入力」から「人が書いたもの」まで。
 - **消したテスト（対象が、なくなった）**: `app/onmem/compose_test.go` の九つ。そのうち八つ（`TestHandler`、`TestHTTPCases`、`TestIncompleteHTTPCasesAreRejected`、`TestTwoServers`、`TestStore`、`TestFlows`、`TestRequirements`、`TestIncompleteFlowCasesAreRejected`）は、同じものを、`app/onsqlite` の同じ名前のテストが、走らせている。`TestPlaceOrderIsNotOneTransaction` は、メモリ版だけの事実。`app/both_test.go` の `TestTwoStoresInOneProcess` と `TestStoreOutputsShareBaseFiles` は、二つの出力があることの事実。
 - **移したテスト**: `TestStatesFromTwoImplementations`（一つの `store` の状態の単位を、状態ごとに、別の実装から取れる）は、`app/both_test.go` から `app/onsqlite/store_test.go` に移した。メモリの側は、`memstore` の代わりに、テストの中に書いた `memNotifications`（状態 `notifications` の単位の、三つのメソッド）。
 - **`store` の配線まで通す、DB なしのテストは、今は、ない。** `app/handlertest`、`app/storetest`、`app/flowtest` は、メモリの上の SQLite で走る（`app/onsqlite/compose_test.go` の `openDB`）。メモリ版の役目（DB なしで、`server` をテストする）は、インテグレーションテストの作り直しで、Hozo が作る、流れの端のにせものが受け持つ（`docs/test-conventions.md`「インテグレーションテストの作り直し」。にせものと、その上のテストは、次の節「テストのにせもので足したこと」で、入った）。`server` だけのテスト（`app/server_test.go`、`app/inner_test.go`）は、前から、`store` のどの出力も使わず、`server.StoreOps` を満たす型を、テストが書く。
@@ -403,7 +403,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 
 ### Rust の出力で足したこと
 
-決定 REPO_ADR159、REPO_ADR160（`../README.md`「置き方」の「Rust のクレート」）。同じ仕様のうち、`type` と `store` を、基底 `rust`（`plugins/rust/spec/rust.hozo`）も出力する。仕様（`.hozo`）は、変えていない。期待する出力は、サブテスト `transpilers/rust` が、`rust`（`plugins/rust/`）の出力と、バイト単位で比べ、サブテスト `rust` が、コンパイルして動かす（`../README.md`「テスト」）。
+決定 REPO_ADR160（`../README.md`「置き方」の「Rust のクレート」）。同じ仕様のうち、`type` と `store` を、基底 `rust`（`plugins/rust/spec/rust.hozo`）も出力する。仕様（`.hozo`）は、変えていない。期待する出力は、サブテスト `transpilers/rust` が、`rust`（`plugins/rust/`）の出力と、バイト単位で比べ、サブテスト `rust` が、コンパイルして動かす（`../README.md`「テスト」）。
 
 | ファイル | 足したこと |
 |---|---|

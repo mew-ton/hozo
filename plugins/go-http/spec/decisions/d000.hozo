@@ -102,9 +102,9 @@ namespace hozo.decisions {
     GOHTTP_ADR12;
 
     /**
-     * `<Op>HTTPCase` の形: 入力（op の引数の名前のフィールド）、`Given`、`Request`、`Then`。`Request`（組み立てた要求を、送る前に、手直しする）は、`docs/ide-chain.md` の案になかったもの: 入力は、型の付いた値なので、読めない本文や、項目のない要求（`BadRequest` のケース）は、値では作れない。`Then` は `func(t, res *httptest.ResponseRecorder, f *Fakes)`（案は `func(t, got, err error)`。HTTP の層の向こうに、`err` はない。にせもの `f` を取るようにしたのは、決定 LANG_ADR51、GO_ADR31）。例外が運ぶ値と、`http.BadRequest` の中身は、`Then` が、`res` の本文から読む。`Given` と `Request` と `Then` は、`nil` なら呼ばない
+     * `<Op>HTTPCase` の形: 入力（op の引数の名前のフィールド）、`Given`、`Request`、`Then`。`Request`（組み立てた要求を、送る前に、手直しする）は、`docs/ide-chain.md` の案になかったもの: 入力は、型の付いた値なので、読めない本文や、項目のない要求（`BadRequest` のケース）は、値では作れない。`Then` は `func(t, res *httptest.ResponseRecorder, f *Fakes)` で、応答 `res` と、にせもの `f` の、両方を取る（`docs/ide-chain.md` の案は `func(t, got, err error)`。HTTP の層の向こうに、`err` はない。にせもの `f` を取るようにしたのは、決定 LANG_ADR51、GO_ADR31。決定 LANG_ADR51 の案は、`f` だけ）。例外が運ぶ値と、`http.BadRequest` の中身は、応答の本文にしか、ないので、`Then` が、`res` の本文から読む。`Given` と `Request` と `Then` は、`nil` なら呼ばない
      *
-     * 別の案: `Request` を置かず、`BadRequest` のケースだけ、生の本文を受けるフィールドを持つ。`Then` に、例外の値を読んだものを渡す。`Then` を、正常のケースでだけ呼ぶ
+     * 別の案: `Request` を置かず、`BadRequest` のケースだけ、生の本文を受けるフィールドを持つ。`Then` に、例外の値を読んだものを渡す。`Then` を、正常のケースでだけ呼ぶ。`Then` が、`f` だけを取る
      */
     @adr.proposed
     GOHTTP_ADR13;
@@ -140,14 +140,6 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GOHTTP_ADR17;
-
-    /**
-     * `go-http` の `Then` は、応答 `res` と、にせもの `f` の、両方を取る（決定 LANG_ADR51 の案は、`f` だけ）。例外が運ぶ値と、`http.BadRequest` の中身は、応答の本文にしか、ない
-     *
-     * 別の案: `f` だけ
-     */
-    @adr.proposed
-    GOHTTP_ADR19;
 
     /**
      * N の出力の `New` が、引数を取らないとき、`go-http` は、`Fakes` を使わない形の口を出す（`Given` がなく、`Then` は `f` を取らない）。組み立てを作れない出力には、口を出さず、warning を返す（error にすると、同じ名前空間を二つの単位に出す、正しい設定が、`emit` できなくなる）
