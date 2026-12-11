@@ -2145,5 +2145,90 @@ namespace hozo.decisions {
     @adr.amends(Decision000.RUST_ADR4)
     @adr.proposed
     RUST_ADR83;
+
+    /**
+     * 基底 `rust` は、別のプロジェクトから読んだ宣言（設定 `[hozo].projects` で読んだ、IR の `project` を持つ宣言）の型を、相手の
+     * プロジェクトの単位の出力のパスで指す。出力は、しない（相手のプロジェクトが出す）。
+     *
+     * - **置き場**: 宣言が `project = i` を持ち、名前空間が M なら、`Program.projects[i].namespaces[M]` のうち、基底が `rust` の、
+     *   最初の単位の出力。
+     * - **パス**: 置き場の単位のオプション `source_dir` は、相手のルートからの相対パスなので、`Program.projects[i].dir` とつないで、
+     *   読む側のルートからのパスにする。その後は、同じプロジェクトの、別の名前空間の型と、同じ決まり: クレートは、`source_dir` の
+     *   場所ごとに一つで、読む側の出力と同じ場所なら `crate::…`、違う場所なら、置き場の単位のオプション `crate` で始める。
+     *
+     * ```toml
+     * # ../common/hozo.toml（相手）
+     * [options.rust]
+     * crate = "hozo_common"
+     *
+     * [[emit]]
+     * namespace   = "common"
+     * transpilers = ["rust"]
+     * out         = "src/generated/common"
+     * ```
+     *
+     * ```rust
+     * // 読む側（projects = ["../common"]）の出力。相手の source_dir は ../common/src で、読む側の src と違う場所
+     * pub struct Item {
+     *     pub price: hozo_common::generated::common::Money,
+     * }
+     * ```
+     *
+     * - 置き場の単位が `crate` を書いていない設定と、`crate` が、クレートの区切りと食い違う設定は、`Requirement.RUST_REQ20` が断る
+     *   （同じプロジェクトの、別のクレートの型と、同じ断り方）。メッセージに、相手のディレクトリを示す。
+     * - 述語で決まる、相手の分類（判定の関数、enum、述語の trait）も、同じパスで指す。
+     * - 相手の op を、配線から呼ぶ形は、同じプロジェクトの、別の名前空間の op と同じ: 読む側の出力が、trait `<M>Ops`（呼ぶ op だけ）を
+     *   持ち、`Impl::new` が、その実装を受け取る。相手の出力の `Impl` を渡す `impl <M>Ops for …` は、組み立てる人が書く。
+     *
+     * @adr.context 設定 `[hozo].projects` は、別のプロジェクト（別のディレクトリの `hozo.toml`）の `export` の宣言を読ませ、IR は、その
+     *   宣言に `project` を付け、相手の単位の設定を `Program.projects[i].namespaces` で運ぶ（決定 LANG_ADR496）。相手の宣言の
+     *   コードは、相手のプロジェクトが出す。基底 `rust` は、別の名前空間の型の置き場を、`View.namespaces`（読む側の単位）からだけ
+     *   引いていて、相手の宣言を使う出力は、置き場がないという、生成器の不具合の診断（`RUST-INTERNAL`）になっていた。
+     * @adr.consequence 別のプロジェクトで、別のクレートの型と op を、読む側の Rust の出力が使える。相手の単位は、別のクレートなら、
+     *   `crate` を書く。使う側の `Cargo.toml` の依存と、相手のクレートの `pub mod` の宣言は、同じプロジェクトの別のクレートの
+     *   ときと同じに、人が書く。相乗りは、`plugins/rust/rustlang` の `Types.Ref` と `HomeOfDecl` で、同じ置き場を得る。
+     * @adr.alternative 別のプロジェクトの型のための、別のオプション（読む側の設定に、相手のクレートの名前を書く）を足す: クレートの
+     *   名前を、そのクレートを出す単位でなく、使う側が、相手ごとに書くことになり、同じプロジェクトの別のクレートの型と、
+     *   書く場所が二つに分かれる
+     * @adr.alternative 別のプロジェクトは、いつも別のクレートとみなす: 相手のプロジェクトが、読む側と同じクレートの中に出力する
+     *   設定（`source_dir` が同じ場所）で、自分のクレートを、名前で指すパスになり、コンパイルできない
+     * @adr.alternative 相手の型を、読む側の出力に複製する: 同じ型が、二つのクレートで別の型になり、相手の op に渡せない
+     */
+    @adr.proposed
+    RUST_ADR84;
+
+    /**
+     * 基底 `rust` は、出力する名前空間 N に、別のプロジェクトから読んだ宣言（IR の `project` を持つ宣言）がある出力を、
+     * `Requirement.RUST_REQ22`（基底が、まだ Rust の形を持たない宣言は、出力しない）で断る。
+     *
+     * ```hozo
+     * // 相手のプロジェクト
+     * namespace common {
+     *   export model Money { amount: int; }
+     * }
+     *
+     * // 読む側のプロジェクト（projects で、相手を読む）。名前空間 common を出力する単位を持てば、断る
+     * namespace common {
+     *   export model Price { money: Money; }
+     * }
+     * ```
+     *
+     * - 診断は、出力ごとに一つ。位置は、N の、別のプロジェクトから読んだ宣言のうち、宣言順で最初のもの。
+     * - 読む側が、相手と違う名前空間を出力し、相手の名前空間の型と op を使う仕様は、断らない（決定 RUST_ADR84）。
+     *
+     * @adr.context 名前空間は、プロジェクトをまたいで開いている: 読む側は、相手と同じ名前の名前空間に、宣言を足せる（決定
+     *   LANG_ADR494）。基底 `rust` は、名前空間 N の出力で、N の宣言を、修飾なしの名前で書き、N の型と op と状態の単位を、すべて
+     *   出す。N に、相手の宣言が混ざると、相手の型を、読む側が、もう一度出すことになり、相手の op は、読む側の `Ops` と `Leaves` に
+     *   入る。相手の型は、相手のクレートのもので、同じモジュールの名前としては、書けない。
+     * @adr.consequence 読む側は、相手の名前空間と違う名前空間に、宣言を置く。同じ名前空間を、二つのプロジェクトで分けて、Rust に
+     *   出すことは、できない。
+     * @adr.alternative N の出力から、相手の宣言を除き、相手の型を、相手の出力のパスで指す: 型は書けるが、N の配線が、同じ名前空間の、
+     *   相手の op を呼ぶ形（`self.<op>` でも、別の名前空間の口 `<M>Ops` でもない）を、新しく決めることになる。要る仕様が出てから決める
+     * @adr.alternative 相手の op を、葉の op と同じに `Leaves` に入れる: 相手の `export` の op が、呼ばないものまで、読む側の `Ops` と
+     *   `Leaves` に並び、人が、その全部の中身を書くことになる
+     * @adr.alternative 黙って、相手の宣言も出力する: 同じ型が、二つのクレートで別の型になる
+     */
+    @adr.proposed
+    RUST_ADR85;
   }
 }
