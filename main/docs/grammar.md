@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-`.hozo` の字句と構文を決める。パーサー（`main/internal/syntax`）とシンタックスハイライトの文法（`editors/vscode/syntaxes/`）はこの文書から書く。構文の意味（何が正しい宣言か）の持ち主は、この文書が節ごとに名指しする文書（`main/docs/check.md`、`main/docs/types.md`、`main/docs/resolve.md`）。構文の形は、設計書（出発点のアイデア集で、仕様の持ち主ではない。`docs/README.md`「設計書という呼び名」。「§n」はその節）の例から始めたもので、この文書で決めたことと、その理由は「決めたこと」にある。設計書の例にない構文（`reads`、`export`、`extends` を持つ model、`as`、`throw`、`never`、形の語を型として書くこと）は、決定 LANG_ADR396〜LANG_ADR404 が足したもので、意味の持ち主はその表の「持ち主」の列の文書。デコレータの宣言の `reads` / `effects` の節、残りの引数（`...`）、対象 `effect`、予約語のデコレータ名は、同「決めたこと」LANG_ADR183 が足したもので、意味の持ち主は `main/docs/check.md`「デコレータが運ぶ reads と effects」と `main/docs/types.md`「デコレータの引数」。引数を持つ `exception` / `effect` / `read` の宣言、配線からの `read` と効果の呼び出し、引数を持つ `throw`、`reads` / `effects` に直に書く要素、`throws` / `catches` / `reads` / `effects` の並びの区切り `,`、対象 `read`、核の印 `@repeatable` は、例外、効果、`read` を同じ書き方にする決定（決定 LANG_ADR187 ほか。段階 R4: `docs/requirements.md`「作り直しの段階」）が足したもので、意味の持ち主は `main/docs/check.md`「状態に触れるもの」「op の宣言と本体」と `main/docs/types.md`「呼び出しの引数」。`match` の `else` のアームと、ケースの並びの区切り `,` は、分類を閉じる決定（決定 LANG_ADR190〜LANG_ADR193）が足したもので、同じ決定が、名前のないケース `default`、`condition` の宣言、`default` のアーム、ケースの並びの `|` をなくした。意味の持ち主は `main/docs/check.md`「分類」と `main/docs/types.md`「アームの中の対象の型」。行の遷移（`effect … on 状態.操作 as …`）と、ケースの `as none` は、表の一行の状態を遷移で書けるようにする決定（決定 LANG_ADR195〜LANG_ADR199、LANG_ADR27、GO_ADR25、GOSQL_ADR12、REPO_ADR23、LANG_ADR200、REPO_ADR24）が足したもので、意味の持ち主は `main/docs/check.md`「行の遷移」と、同「分類」の「ない側のケース」。配線の `val`、`=`、`disjoint`、`for`、`collect`、文の終わりの `;` の決まり、`match` の頭の丸括弧、対象のない分類（`classify … of never`）、分類のケースの前のデコレータ、デコレータの宣言の `classify … case` は、IDE の設計から出た決定（段階 R6: `docs/requirements.md`「作り直しの段階」）が足したもので、同じ決定が、配線の `const` と、丸括弧のない `match` の頭を、なくした。意味の持ち主は `main/docs/check.md`「値の入れ物」「繰り返し」「disjoint」と、同「分類」の「対象のない分類」、`main/docs/types.md`「式の型」「デコレータの引数」。
+`.hozo` の字句と構文を決める。パーサー（`main/internal/syntax`）とシンタックスハイライトの文法（`editors/vscode/syntaxes/`）はこの文書から書く。構文の意味（何が正しい宣言か）の持ち主は、この文書が節ごとに名指しする文書（`main/docs/check.md`、`main/docs/types.md`、`main/docs/resolve.md`）。構文の形は、設計書（出発点のアイデア集で、仕様の持ち主ではない。`docs/README.md`「設計書という呼び名」。「§n」はその節）の例から始めたもので、この文書で決めたことと、その理由は「決めたこと」にある。設計書の例にない構文（`reads`、`export`、`extends` を持つ model、`as`、`throw`、`never`、形の語を型として書くこと）は、決定 LANG_ADR396〜LANG_ADR404 が足したもので、意味の持ち主はその表の「持ち主」の列の文書。型の宣言と `decorator fn` の前の `export` は、決定 LANG_ADR463 が足したもので、意味の持ち主は `main/docs/check.md`「export」。デコレータの宣言の `reads` / `effects` の節、残りの引数（`...`）、対象 `effect`、予約語のデコレータ名は、同「決めたこと」LANG_ADR183 が足したもので、意味の持ち主は `main/docs/check.md`「デコレータが運ぶ reads と effects」と `main/docs/types.md`「デコレータの引数」。引数を持つ `exception` / `effect` / `read` の宣言、配線からの `read` と効果の呼び出し、引数を持つ `throw`、`reads` / `effects` に直に書く要素、`throws` / `catches` / `reads` / `effects` の並びの区切り `,`、対象 `read`、核の印 `@repeatable` は、例外、効果、`read` を同じ書き方にする決定（決定 LANG_ADR187 ほか。段階 R4: `docs/requirements.md`「作り直しの段階」）が足したもので、意味の持ち主は `main/docs/check.md`「状態に触れるもの」「op の宣言と本体」と `main/docs/types.md`「呼び出しの引数」。`match` の `else` のアームと、ケースの並びの区切り `,` は、分類を閉じる決定（決定 LANG_ADR190〜LANG_ADR193）が足したもので、同じ決定が、名前のないケース `default`、`condition` の宣言、`default` のアーム、ケースの並びの `|` をなくした。意味の持ち主は `main/docs/check.md`「分類」と `main/docs/types.md`「アームの中の対象の型」。行の遷移（`effect … on 状態.操作 as …`）と、ケースの `as none` は、表の一行の状態を遷移で書けるようにする決定（決定 LANG_ADR195〜LANG_ADR199、LANG_ADR27、GO_ADR25、GOSQL_ADR12、REPO_ADR23、LANG_ADR200、REPO_ADR24）が足したもので、意味の持ち主は `main/docs/check.md`「行の遷移」と、同「分類」の「ない側のケース」。配線の `val`、`=`、`disjoint`、`for`、`collect`、文の終わりの `;` の決まり、`match` の頭の丸括弧、対象のない分類（`classify … of never`）、分類のケースの前のデコレータ、デコレータの宣言の `classify … case` は、IDE の設計から出た決定（段階 R6: `docs/requirements.md`「作り直しの段階」）が足したもので、同じ決定が、配線の `const` と、丸括弧のない `match` の頭を、なくした。意味の持ち主は `main/docs/check.md`「値の入れ物」「繰り返し」「disjoint」と、同「分類」の「対象のない分類」、`main/docs/types.md`「式の型」「デコレータの引数」。
 
 記法は EBNF。`=` で定義、`|` で選択、`[ ]` は省略可、`{ }` は 0 回以上の繰り返し、`" "` は終端記号、`( )` はまとまり。
 
@@ -133,6 +133,7 @@ NamespaceDecl = "namespace" QualifiedName "{" { Decl } "}" ;
 - `namespace server.admin { }` と `namespace server { namespace admin { } }` はどちらも書ける（§3.2）。同じ名前の `namespace` は何度でも書ける。
 - デコレータはどの `Declaration` の前にも書けるが、付けられる対象はデコレータの宣言の `for` で決まる（検査 DEC_REQ1）。宣言のほかに、フィールド（「model」）と、分類のケース（「classify」）の前にも書ける。`namespace` と `bind` には付けられない（文法で閉じる。`namespace` の理由は「決めたこと」）。名前空間に付けられるようにする向きと、守る条件は、決定 LANG_ADR314。名前空間の定義の一か所の書き方、二つのブロックに説明のコメントを書いたときの扱い、error の条件は、決定 LANG_ADR465（作業: #265）。
 - `DocComment` → デコレータ → 宣言の順（§3.4）。デコレータの後ろに `DocComment` は置けない。
+- **`export` を書ける宣言は、三つ**: op（種類を書かない `fn`）、型の宣言（`model`、`scalar`、`union`、`exception`、`classify`）、関数に付けるデコレータの宣言（`decorator fn`）。`DocComment` とデコレータ（`decorator fn` なら、核の印）の後ろ、宣言の頭の語（`fn`、`model`、`decorator` など）の直前に、一度だけ書く（`export model User { … }`、`@repeatable export decorator fn traced();`）。ほかの宣言（`state`、`read fn`、`effect fn`、`ambient`、`for` の形と別名の `decorator`、`namespace`、`bind`）の前に書いたら、構文エラー（SYN_REQ3）。意味は `main/docs/check.md`「export」。`for` の形と、別名の `decorator` に書けるか: 未決: #598。
 
 ### デコレータの適用
 
@@ -153,7 +154,7 @@ ArgTerm   = Literal | QualifiedName ;
 ### model
 
 ```
-ModelDecl   = "model" Ident [ "extends" QualifiedName ] ModelBody ;
+ModelDecl   = [ "export" ] "model" Ident [ "extends" QualifiedName ] ModelBody ;
 ModelBody   = "{" ( { Member } | Index ) "}" ;
 Member      = Field | Override ;
 Index       = "[" FieldName ":" Type "]" ":" Type ";" ;
@@ -184,13 +185,13 @@ Override    = [ DocComment ] { Decorator } "override" FieldName [ ":" ( Type | "
 ### scalar
 
 ```
-ScalarDecl = "scalar" Ident "extends" Type ";" ;
+ScalarDecl = [ "export" ] "scalar" Ident "extends" Type ";" ;
 ```
 
 ### union
 
 ```
-UnionDecl   = "union" Ident "{" { UnionMember } "}" ;
+UnionDecl   = [ "export" ] "union" Ident "{" { UnionMember } "}" ;
 UnionMember = [ DocComment ] ( Ident ":" ArmType ";" | QualifiedName ";" ) ;
 ArmType     = Type | ModelBody ;
 ```
@@ -267,7 +268,7 @@ effect fn addUser(user: User): throws EmailTaken effects users.post;
 ### exception / effect / read
 
 ```
-ExceptionDecl = "exception" Ident [ "(" OpParam { "," OpParam } ")" ] ( ";" | ":" Type Block ) ;   (* 形と本体は、両方を書くか、どちらも書かない *)
+ExceptionDecl = [ "export" ] "exception" Ident [ "(" OpParam { "," OpParam } ")" ] ( ";" | ":" Type Block ) ;   (* 形と本体は、両方を書くか、どちらも書かない *)
 EffectDecl    = "effect" FnHead ":" [ ReturnType ] [ EffectThrows ] "effects" ( BuiltinEffect [ RowClause ] | Transition ) ";" ;   (* FnHead と ReturnType は「関数の宣言」 *)
 EffectThrows  = "throws" ExcRef { "," ExcRef } ;        (* ExcRef は「decorator の宣言」。関係の節（Relation）は書けない *)
 ReadDecl      = "read" FnHead ":" [ ReturnType ] "reads" QualifiedName ";" ;
@@ -353,7 +354,7 @@ ambient defaultMessage: string;
 ### classify
 
 ```
-ClassifyDecl    = "classify" Ident "of" ClassifySubject "{" { ClassifyCase } "}" ;
+ClassifyDecl    = [ "export" ] "classify" Ident "of" ClassifySubject "{" { ClassifyCase } "}" ;
 ClassifyCase    = [ DocComment ] { Decorator } Ident [ ":" CaseTyping { "," CaseTyping } ] ";" ;
 CaseTyping      = Type "as" ( Type | "else" | "none" )
                 | "any" "exception" "as" ( ExcRef { "|" ExcRef } | "else" ) ;   (* 例外の分類のケース。ExcRef は「decorator の宣言」 *)
@@ -385,7 +386,7 @@ ClassifySubject = "never" | "any" "exception" | Type { "," Type } ;
 ### decorator の宣言
 
 ```
-DecoratorDecl = { CoreMark } "decorator" "fn" DecoratorName FnParams [ ":" DecoratorClause { DecoratorClause } ] ( ";" | Block )
+DecoratorDecl = { CoreMark } [ "export" ] "decorator" "fn" DecoratorName FnParams [ ":" DecoratorClause { DecoratorClause } ] ( ";" | Block )
               | { CoreMark } "decorator" DecoratorName [ Params ] "for" Target { "," Target } ";"
               | "decorator" DecoratorName "=" DecoratorRef Args ";" ;
 CoreMark      = "@repeatable" | "@entry" | "@hint" ;   (* 核の印。それぞれ一度まで。@entry は、一つ目の形（decorator fn）にだけ *)
@@ -513,7 +514,7 @@ ReadElem   = QualifiedName ;      (* read の名前か、直に書く状態の�
 
 - `;` で終われば葉、`Block` を持てば配線（§7.1）。葉は、人が中身を書く op で、状態に触れない: `reads` と `effects` の節を書けない（STATE_REQ5。`main/docs/check.md`「状態に触れるもの」）。`throws` は書ける。
 - `never` は、決して値を返さない op（`fn unauthorized(): never throws Unauthorized;`）。宣言の規則は `main/docs/check.md`「never を返す op」。
-- `export` は、別の名前空間から呼べる op の印（`export fn login(in: LoginInput): LoginOk`）。`DocComment` とデコレータの後ろ、`fn` の直前に書く。付けられるのは、種類を書かない `fn`（op）だけで、ほかの宣言の前に書いたら構文エラー。意味は `main/docs/check.md`「export」。
+- `export` は、別の名前空間から呼べる op の印（`export fn login(in: LoginInput): LoginOk`）。書く位置と、op のほかに `export` を書ける宣言は、「ファイルと宣言」。意味は `main/docs/check.md`「export」。
 - `throws`、`effects`、`reads` の三つは、その op を呼んだときに起きうることの並びで、区切りはどれも `,`（`throws Unauthorized, NotFound`、`effects createOrder, notifyUser`、`reads users, sessions`）。どの節も何度でも書け、同じ要素の重複は一つと数える。
 - 配線の op の `throws`、`effects`、`reads` は、書かなくてよい: 本体が投げる例外、行う効果、読む状態は、本体の呼び出しと、デコレータから決まる。節に書いたものは、それに、足される（照合は、しない。決まりの持ち主は `main/docs/check.md`「状態に触れるもの」の「節に書く要素」）。葉の op は、`throws` を書く（そこが、定義）。
 - `effects` の要素（`EffectElem`）は、`effect` の宣言の名前（効果のユニオンの名前でもよい）か、基底の状態の組み込みの効果を直に書いた `状態.操作`（`effects users.post`）。分類の遷移は、直には書けない（名前の付いた `effect` の宣言にだけ書ける）。
@@ -743,7 +744,7 @@ DocComment の中身 = { 本文の行 } { タグの行 } ;
 | フィールドの既定値（`page: PosInt = 1`）をなくした | 共有する型に書いた既定値は、その型を使うすべての名前空間が埋めることになる。値がないときに誰が何を入れるかは振る舞いで、型ではなく、境界のデコレータが言う（`@http.default`、`@cli.default`。`plugins/http/spec/http.hozo`、`plugins/cli/spec/cli.hozo`。決定 LANG_ADR405）。呼び出しの位置を状態で埋める `bind`（「bind」）は別の仕組みで、変えない |
 | `reads` `read` `as` `throw` `override` `export` は予約語。`never`（はじめから宣言されている、型の名前。「予約語」）と合わせた七つの綴りは仮で、後で別の語に変えうる | 予約語の六つは、どれも構文の骨（宣言の頭、節の頭、文の頭、修飾）で、識別子が来る位置の名詞ではないので、文脈キーワードの基準（下の行）に当たらない。`override` と `read` は予約してもフィールド名には書け（`FieldName`）、`read` はデコレータの名前にも書ける（`DecoratorName`）。綴りを変えるときは、この表と「予約語」の表を変える |
 | `export` と `override` は、予約語の表の「修飾」の行に置く | 宣言やフィールドの頭の語の前に置いて性質を足す語で、宣言の頭でも節の頭でもない。色分けも分ける（`editors/vscode/docs/editors.md`「TextMate の文法」） |
-| `export` を書けるのは `op` の前だけ | 別の名前空間から隠せるのは op だけ（`main/docs/check.md`「export」）。ほかの宣言に書ける形にしておくと、意味のない `export` が検査まで残る |
+| `export` を書けるのは、op、型の宣言、`decorator fn` の前だけ（「ファイルと宣言」） | op の `export` は、別の名前空間から呼べる印。型と `decorator fn` の `export` は、別のプロジェクトに見せる印（`main/docs/check.md`「export」。決定 LANG_ADR463）。`read fn` と `effect fn` は、状態に直に触れる関数で、見せると、別のプロジェクトが、相手の状態を、相手の op を通さずに読み書きできる。書ける形にしておくと、意味のない `export` が検査まで残る |
 | `throws`、`catches`、`effects`、`reads` の並びの区切りは、op の節でもデコレータの宣言の節でも `,`。`throws A \| B`、`effects a \| b` はなくした（決定 LANG_ADR406） | 三つの節（`throws`、`effects`、`reads`）は、どれも「その op を呼んだときに起きうること」の集合を言うので、同じ書き方にする。記法は「どれか」と「すべて」を書き分けない: 例外は呼び出しを終わらせるので、起きるのは高々一つ。効果と読むことは「このうちのいくつか」。「すべてを行う」と言うのは、デコレータの引数だけ（残りの引数に並べた `@effects(a, b)`）。`,` は `throws` の出どころ（Java）の書き方に近い。`\|` は、型の選択（`int \| float`）、`for` の対象の並び、一つの引数に渡す宣言の集合、ケースの並び（遷移と `match` のアーム）に残る |
 | `exception`、`effect`、`read` は、同じ形で書く: 名前、引数、（`read` は結果の型、）宛先。`exception X: T` と、引数の括弧のない効果の宣言（`effect fn e: effects …`）はなくした | 三つは、op が使う最小の単位で、op はそれを組み合わせる。配線から op と同じに使えるように（`userByEmail(email)`、`createOrder(order)`、`throw LimitExceeded(wait)`）、op と同じ引数の並びを持たせる。例外の値を一つの model に包ませない: 運ぶ値は引数として並べる |
 | `effect` と `read` は引数がなくても `()` を書き、`exception` は引数がなければ括弧を書かない | `effect` と `read` は呼び出すもので、呼び出しはいつも括弧を持つ（op と同じ）。例外は名前で並べ（`throws A, B`）、名前で投げる（`throw A`）もので、値を運ばない例外が普通。どちらも、同じ意味の書き方を二つ持たない |
