@@ -1135,7 +1135,7 @@ namespace hozo.decisions {
      * @adr.alternative `if let <パターン> = &<対象> { <本体> } else { <分類の誤り> }` で、本体を包む: 本体が、一段、深くなる。値を返す
      *   アームでは、`if` の式の両側の型を、そろえることになる
      */
-    @adr.accepted
+    @adr.proposed
     RUST_ADR42;
 
     /**
@@ -1152,7 +1152,7 @@ namespace hozo.decisions {
      *   もう確かめたことを、アームごとに、もう一度書く。式で済むアームが、ブロックになる
      */
     @adr.amends(Decision000.RUST_ADR42)
-    @adr.accepted
+    @adr.proposed
     RUST_ADR43;
 
     /**
@@ -1238,7 +1238,7 @@ namespace hozo.decisions {
      *   どの `let` も、同じ形になる。生成物に、lint を黙らせる属性が増え、届かない `return Err(…)` が残る
      */
     @adr.amends(Decision000.RUST_ADR42)
-    @adr.accepted
+    @adr.proposed
     RUST_ADR47;
 
     /**
