@@ -3,7 +3,7 @@
 // ここでは、型の違いが、実行時に出ることを確かめる（docs/testing.md「単体テスト」の「型に依らない形の確かめ」）:
 // 値を取らないフラグか（読む先が真偽値か）、残りの位置引数か（読む先がスライスか）、省略可能か（読む先がポインタか）、
 // 文字列の読み方（int / float / scalar）、補う値の型、入力が Validate を持つか、例外が引数を持つか。
-// TestUsage は、--help の終わり方（終了コード 0、op を呼ばない、標準エラーが空。決定 CLI_ADR5）も確かめる。順に頼る点は、TestUsage の説明。
+// TestUsage は、--help の終わり方（終了コード 0、op を呼ばない、標準エラーが空。決定 CLI_ADR3）も確かめる。順に頼る点は、TestUsage の説明。
 package behavior
 
 import (
@@ -188,7 +188,7 @@ func TestThrown(t *testing.T) {
 }
 
 // TestUsage: 使い方の、型で変わるところ（値の型の名前、値を取らないフラグ、残りの位置引数）は、補助が、並べた行から実行時に作る。
-// run --help は、終了コード 0 で、標準エラーに何も出さず、op を呼ばない（cli.contracts.Run.Arguments、決定 CLI_ADR5）。
+// run --help は、終了コード 0 で、標準エラーに何も出さず、op を呼ばない（cli.contracts.Run.Arguments、決定 CLI_ADR3）。
 // FIRST と SHAPE_HOME（必須）を渡さずに走らせるので、必須の値の不足より使い方が先の順に頼る。shapeb は、制約の違反より
 // 使い方が先の順にも頼る: SHAPE_HOME を渡さないので、必須の値の確かめを飛ばして Validate に進む実装では、空文字列の home が、
 // その型 Name の @valid.length(min: 2) に反する（未決: #533）。

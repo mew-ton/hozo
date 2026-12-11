@@ -360,7 +360,7 @@ namespace hozo.gobase {
      * - **キーがないとき**: フィールド（model のフィールドと、例外の引数）が省略可能かどうかは、基底が書いたタグ
      *   （Requirement.GO_REQ3（名前））で決める。タグが `json:"<名前>"`（`,omitempty` がない）なら、省略可能でないフィールドで、
      *   キーがなければ、読めない値。`json:"<名前>,omitempty"` なら、キーがなければ、値がない（零値のまま）。
-     * - **`null`** の読み方の持ち主は、約束 `Base.JSON`（表の下の `null` の段落。決定 LANG_ADR142）。`runtime.UnmarshalJSON` は、
+     * - **`null`** の読み方の持ち主は、約束 `Base.JSON`（表の下の `null` の段落。決定 LANG_ADR141）。`runtime.UnmarshalJSON` は、
      *   位置（フィールドの値、配列の要素、インデックスの model の値、読む先そのもの）の、仕様の型ではなく、Go の型で、読み方を選ぶ:
      *
      *   | Go の型 | 約束の、どの位置か | `null` を読んだ Go の値 |

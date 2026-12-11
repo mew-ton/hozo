@@ -93,7 +93,7 @@ namespace hozo.decisions {
      *   リテラルで書き、要らない手順は `None` にする。
      * - `run_flows` は、フローごとに、`hozo_runtime::testing::Suite` のケースを一つ走らせる。
      * - 二つのフローの `<Op>FlowCase` が同じ名前になる仕様は、`RUSTDESIGN_REQ15` で断る。
-     * - フローの決まり（どの op がフローか、口の振る舞い、フローを断る条件）は、語彙 `prd` の約束 `prd.contracts.FlowTests`（決定 DESIGN_ADR43）。
+     * - フローの決まり（どの op がフローか、口の振る舞い、フローを断る条件）は、語彙 `prd` の約束 `prd.contracts.FlowTests`（決定 DESIGN_ADR42）。
      *   `rust-design` は、そのエラーコードを `RUSTDESIGN_REQ11`〜`RUSTDESIGN_REQ14` に持つ。
      *
      * @adr.context テストを受け取る口を Rust で出すトランスパイラは、なかった。作り直す hozoc（Rust）の仕様（`main/spec/`）は、要求を、語彙 `prd` で書き、

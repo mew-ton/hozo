@@ -279,7 +279,7 @@ namespace hozo.decisions {
      *   `encoding/json` を、そのまま使っていた（`encoding/json` が、そのままでは読み書きできない形だけを、補うため）。
      *   `encoding/json` は、キーのないフィールドと、`null` の値を、零値のままにする。言語の基底への約束
      *   `language.contracts.Base.JSON`（`plugins/language/spec/language.hozo`）は、省略可能でないフィールドのキーがない JSON と、
-     *   省略可能でない位置の `null` を、読めない値と決めていて（決定 LANG_ADR141、LANG_ADR142）、その読み方を持つのは、
+     *   省略可能でない位置の `null` を、読めない値と決めていて（決定 LANG_ADR141）、その読み方を持つのは、
      *   パッケージ runtime の `UnmarshalJSON`（決定 GO_ADR79）。
      * @adr.consequence request body の model の、省略可能でないフィールドのキーを欠いた request は、op を呼ぶ前に、400 と
      *   `body: invalid JSON` で断られる（零値で、op に渡っていた）。読む補助を出すファイルは、union などを持たない仕様でも、

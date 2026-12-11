@@ -881,7 +881,7 @@ namespace hozo.decisions {
      *   持たない型を、`encoding/json` に、そのまま渡していた。それらを持つ型は、自分で辿っていたが、フィールドのキーがなければ、
      *   何も読まずに、零値のままにしていた。`encoding/json` は、キーのないフィールドと、`null` の値を、零値のままにし、キーを、
      *   大文字と小文字を区別せずに比べる。`Base.JSON` が、省略可能でないフィールドのキーがない JSON（決定 LANG_ADR141）と、
-     *   省略可能でない位置の `null`（決定 LANG_ADR142）を、読めない値と決めたので、Go の構造体のフィールドが、省略可能か
+     *   省略可能でない位置の `null`（決定 LANG_ADR141）を、読めない値と決めたので、Go の構造体のフィールドが、省略可能か
      *   どうかを、読むときに知る手段が要る。基底は、フィールドの型が省略可能なときだけ、タグに `,omitempty` を書いている
      *   （`plugins/go/spec/go.hozo` の `Requirement.GO_REQ3`）。`unknown`、union、インデックスの model は、省略可能でも、そうで
      *   なくても、同じ Go の型（`any`、インターフェース、マップ。同 `Requirement.GO_REQ4` の `optional(T)` の行）で、省略可能で
@@ -896,7 +896,7 @@ namespace hozo.decisions {
      *   フィールドは、中を開かずに、型の名前のキーの、一つのフィールドとして読み、タグの `,string` は、見ない。バイト列
      *   （`[]byte`）と、固定長の配列は、`encoding/json` に、そのまま渡す。同じキーが二度ある JSON は、今の実装では、後の値で
      *   読まれる（決まりでは、ない）。省略可能でない `unknown`、union、インデックスの model の位置の
-     *   `null` は、読めない値にならず、`nil` と読まれる: この位置では、`Base.JSON`（決定 LANG_ADR142）を満たしていない。
+     *   `null` は、読めない値にならず、`nil` と読まれる: この位置では、`Base.JSON`（決定 LANG_ADR141）を満たしていない。
      *   `go` が書いた零値の JSON は、`go` が読める。
      * @adr.alternative 省略可能でないフィールドの表を、基底が、型ごとに、パッケージ runtime に登録する（union のアームの表
      *   `RegisterJSONUnion` と同じ形）: 生成するコードが、model と例外の数だけ増え、タグと同じことを、二か所が言う
