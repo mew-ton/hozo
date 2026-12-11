@@ -158,7 +158,7 @@ namespace hozo.decisions {
      *   検査で断られる）
      */
     @adr.amends(Decision000.RUSTDESIGN_ADR7)
-    @adr.proposed
+    @adr.accepted
     RUSTDESIGN_ADR8;
   }
 }
