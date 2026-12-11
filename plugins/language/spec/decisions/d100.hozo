@@ -1354,6 +1354,7 @@ namespace hozo.decisions {
      * @adr.alternative `value` に持ち、`never` は偽にする（`never` は、文で終わるブロックだけを言う）: アームが「返らない」かを、
      *   プラグインが、`value` の式の中（呼ぶ先の op の戻り値、内側の `match` のアーム）まで見て、決めることになる
      */
+    @adr.amends(Decision100.LANG_ADR112)
     @adr.proposed
     LANG_ADR144;
 

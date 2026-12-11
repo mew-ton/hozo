@@ -129,6 +129,8 @@ namespace hozo.decisions {
      * @adr.consequence `RUSTDESIGN_REQ7` は、欠番（印 prd.retired）。フローを持つ単位は、`requirements` が空でも、warning `RUSTDESIGN_REQ8` を
      *   返さない（約束 `prd.contracts.RequirementTests.Empty`）。`rust_design.rs` は、`Requirements` と `run_requirements` のほかに、N の入口の口と型を、
      *   完全なパスで使う。テストの対応表に、フローの FQN の行が加わる。
+     *   要求が一つもなくても、フローがあれば、`rust_design.rs` は、ヘッダの一行だけにならず、テストの対応表を出す: 決定 RUSTDESIGN_ADR3 の
+     *   「ヘッダの一行だけで出し、テストの対応表は、出さない」が当たるのは、フローも要求も一つもない出力（`Requirement.RUSTDESIGN_REQ2`）。
      * @adr.alternative `given` と `then` を、フローごとの trait のメソッドにする（`fn <フロー>_given(&self)`）: 要らない手順も、メソッドを
      *   書くことになる。手順の有無が、型でなく、空のメソッドで言われる。ケースの値（引数）と手順が、別の所に分かれる
      * @adr.alternative フローのケースを、一つのクロージャで受ける（`fn <フロー>(&self, run: &dyn Fn(...))`）: `given`、フローの呼び出し、
@@ -137,7 +139,7 @@ namespace hozo.decisions {
      *   約束 `prd.contracts.FlowTests.Run` に反する
      * @adr.alternative `then` を、値を返さないフローでも `Fn(&())` にする: 人が、使わない引数を、いつも書くことになる
      */
-    @adr.amends(Decision000.RUSTDESIGN_ADR1)
+    @adr.amends(Decision000.RUSTDESIGN_ADR1, Decision000.RUSTDESIGN_ADR3)
     @adr.proposed
     RUSTDESIGN_ADR7;
 

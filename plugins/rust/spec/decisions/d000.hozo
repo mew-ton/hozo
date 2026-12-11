@@ -817,7 +817,7 @@ namespace hozo.decisions {
      * の間で渡すときと、同じ形。
      *
      * @adr.context 要求の「型をそろえる」の表は、省略可能どうしの行を、片方だけが型の輪の中の位置のとき（`Box` の出し入れ）に
-     *   だけ持っていた。省略可能な scalar を、元の型の省略可能な位置に渡す式（規則 11 を、省略可能の中で使う）は、行がなかった。
+     *   だけ持っていた。省略可能な scalar を、元の型の省略可能な位置に渡す式（`main/docs/types.md`「互換」の規則 11 を、省略可能の中で使う）は、行がなかった。
      * @adr.consequence 省略可能どうしで、Rust の型が違う組は、どれも、一つの行で書ける。クロージャの本体は、中身どうしに、同じ表を
      *   当てた式。
      * @adr.alternative `match &<式> { Some(v<n>) => Some(…), None => None }` と書く: `coalesce` と同じ `match` の形になるが、
@@ -1151,6 +1151,7 @@ namespace hozo.decisions {
      * @adr.alternative 使わなくても、束ねずに置く（`let Some(_) = &item else { … };`）: どのアームも、型を確かめる。判定の関数が、
      *   もう確かめたことを、アームごとに、もう一度書く。式で済むアームが、ブロックになる
      */
+    @adr.amends(Decision000.RUST_ADR42)
     @adr.proposed
     RUST_ADR43;
 
@@ -1215,6 +1216,7 @@ namespace hozo.decisions {
      * @adr.alternative `|` でつないだものを、いつも、丸かっこで囲む: 決まりは、一つになる。`Some(…)` の中で、Rust のコンパイラが
      *   warning を出し、warning を誤りにしてコンパイルする利用者のクレートが、通らない
      */
+    @adr.amends(Decision000.RUST_ADR53)
     @adr.proposed
     RUST_ADR46;
 
@@ -1234,6 +1236,7 @@ namespace hozo.decisions {
      * @adr.alternative union を絞り込む `let` には、いつも `else` を付け、その `let` に `#[allow(irrefutable_let_patterns)]` を置く:
      *   どの `let` も、同じ形になる。生成物に、lint を黙らせる属性が増え、届かない `return Err(…)` が残る
      */
+    @adr.amends(Decision000.RUST_ADR42)
     @adr.proposed
     RUST_ADR47;
 
@@ -1382,6 +1385,7 @@ namespace hozo.decisions {
      *   （`let Some(v0) = &link.rest else { … }; let Chain::End(v1) = &**v0 else { … };`）: 一つの絞り込みに、分類の誤りを返す
      *   `let … else` が、二つ並ぶ
      */
+    @adr.amends(Decision000.RUST_ADR54)
     @adr.proposed
     RUST_ADR56;
 
