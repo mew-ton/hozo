@@ -1419,7 +1419,7 @@ func TestReadDecl(t *testing.T) {
 		{"throws", "read fn r(): T throws E reads users;", "read fn r に throws の節は書けない"},
 		{"no state", "read fn r(): T reads;", "読む状態の名前が必要"},
 		{"with body", "read fn r(): T reads users {}", "「;」が必要"},
-		{"export", "export read fn r(): T reads users;", "export を付けられるのは、種類を書かない fn（op）だけ"},
+		{"export", "export read fn r(): T reads users;", "export を書けるのは、op（種類を書かない fn）、型の宣言"},
 		{"qualified name", "read fn a.r(): T reads users;", "修飾しない識別子"},
 		{"no parens", "read fn r: T reads users;", "read fn r の名前の後ろに、引数の括弧が要る"},
 		{"old head", "read r(): T reads users;", "read r(…) という書き方はなくなった。関数の宣言の頭は fn で、種類は、その前に書く（read fn r(…) と書く"},
@@ -1460,11 +1460,10 @@ func TestOpReject(t *testing.T) {
 		{"pipe type in param", "fn a(x: int | float);", "「,」か「)」"},
 		{"for on op", "fn a() for op;", "「;」か配線の「{」が必要"},
 		{"qualified name", "fn a.b();", "修飾しない識別子"},
-		{"export on model", "export model A {}", "export を付けられるのは、種類を書かない fn（op）だけ"},
-		{"export on state", "export state s: int;", "export を付けられるのは、種類を書かない fn（op）だけ"},
-		{"export on namespace", "export namespace a {}", "export を付けられるのは、種類を書かない fn（op）だけ"},
-		{"export before decorator", "export @d fn a();", "export を付けられるのは、種類を書かない fn（op）だけ"},
-		{"export twice", "export export fn a();", "export を付けられるのは、種類を書かない fn（op）だけ"},
+		{"export on state", "export state s: int;", "export を書けるのは、op（種類を書かない fn）、型の宣言"},
+		{"export on namespace", "export namespace a {}", "export を書けるのは、op（種類を書かない fn）、型の宣言"},
+		{"export before decorator", "export @d fn a();", "export を書けるのは、op（種類を書かない fn）、型の宣言"},
+		{"export twice", "export export fn a();", "export を書けるのは、op（種類を書かない fn）、型の宣言"},
 		{"reads with pipe", "fn a(): reads s | t;", "reads の並びの区切りは「,」で、「|」ではない"},
 		{"effects with pipe", "fn a(): effects e | users.post;", "effects の並びの区切りは「,」で、「|」ではない"},
 		{"throws with pipe", "fn a(): throws X | Y;", "throws の並びの区切りは「,」で、「|」ではない"},
@@ -2950,4 +2949,29 @@ func TestListAndCoalesce(t *testing.T) {
 	}
 	// 間を空けた "? ?" は、"??" ではない
 	mustFail(t, "fn f(a: string?) { use(a ? ? b); }", "")
+}
+
+// export を書ける宣言（main/docs/grammar.md「ファイルと宣言」）は、どれも、構文木に Export を持つ。
+func TestExport(t *testing.T) {
+	if d := firstDecl[*ast.ModelDecl](t, "@d export model A { id: string; }"); !d.Export || d.ExportSpan.Start != 3 || d.Span.Start != 0 {
+		t.Errorf("model: Export = %v, ExportSpan = %+v, Span = %+v", d.Export, d.ExportSpan, d.Span)
+	}
+	if d := firstDecl[*ast.ScalarDecl](t, "export scalar A extends string;"); !d.Export {
+		t.Error("scalar: Export = false")
+	}
+	if d := firstDecl[*ast.UnionDecl](t, "export union A { a: string; }"); !d.Export {
+		t.Error("union: Export = false")
+	}
+	if d := firstDecl[*ast.ExceptionDecl](t, "export exception A;"); !d.Export {
+		t.Error("exception: Export = false")
+	}
+	if d := firstDecl[*ast.ClassifyDecl](t, "export classify A of M { X; Y; }"); !d.Export {
+		t.Error("classify: Export = false")
+	}
+	if d := firstDecl[*ast.DecoratorDecl](t, "@repeatable export decorator fn a();"); !d.Export || !d.Repeatable || !d.Fn {
+		t.Errorf("decorator fn: Export = %v, Repeatable = %v, Fn = %v", d.Export, d.Repeatable, d.Fn)
+	}
+	if d := firstDecl[*ast.ModelDecl](t, "model A { id: string; }"); d.Export {
+		t.Error("export のない model: Export = true")
+	}
 }

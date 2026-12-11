@@ -1,13 +1,13 @@
 // SYN_REQ3（main/docs/grammar.md「ファイルと宣言」）: export は、op、型の宣言、decorator fn の前に書ける。
 // 説明のコメントとデコレータ（decorator fn なら、核の印）の後ろ、宣言の頭の語の直前
 namespace a {
-  decorator tagged for model, scalar, union, exception, classify;
+  @hint decorator tagged for model, scalar, union, exception, classify;
 
   export scalar Email extends string;
   /** 利用者 */
   @tagged
   export model User { id: string; email: Email; }
-  export union Contact { User; Email; }
+  export union Contact { user: User; email: Email; }
   export exception Gone;
   export classify Kind of User { Known; Unknown; }
 
