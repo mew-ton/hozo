@@ -18,6 +18,9 @@
         "name": {
           "type": "string"
         },
+        "project": {
+          "type": "integer"
+        },
         "span": {
           "$ref": "#/$defs/Span"
         },
@@ -818,6 +821,9 @@
         "name": {
           "type": "string"
         },
+        "project": {
+          "type": "integer"
+        },
         "span": {
           "$ref": "#/$defs/Span"
         },
@@ -1188,6 +1194,9 @@
           },
           "type": "array"
         },
+        "project": {
+          "type": "integer"
+        },
         "reads": {
           "items": {
             "$ref": "#/$defs/ReadRef"
@@ -1462,6 +1471,9 @@
             "$ref": "#/$defs/OpParam"
           },
           "type": "array"
+        },
+        "project": {
+          "type": "integer"
         },
         "row": {
           "$ref": "#/$defs/RowTransition"
@@ -1815,6 +1827,9 @@
             "$ref": "#/$defs/OpParam"
           },
           "type": "array"
+        },
+        "project": {
+          "type": "integer"
         },
         "shape": {
           "type": "string"
@@ -2347,6 +2362,9 @@
         "name": {
           "type": "string"
         },
+        "project": {
+          "type": "integer"
+        },
         "span": {
           "$ref": "#/$defs/Span"
         },
@@ -2663,6 +2681,9 @@
           },
           "type": "array"
         },
+        "project": {
+          "type": "integer"
+        },
         "reads": {
           "items": {
             "$ref": "#/$defs/ReadRef"
@@ -2955,6 +2976,12 @@
           },
           "type": "array"
         },
+        "projects": {
+          "items": {
+            "$ref": "#/$defs/Project"
+          },
+          "type": "array"
+        },
         "version": {
           "const": "0.36"
         }
@@ -2962,7 +2989,34 @@
       "required": [
         "version",
         "namespaces",
-        "binds"
+        "binds",
+        "projects"
+      ],
+      "type": "object"
+    },
+    "Project": {
+      "additionalProperties": false,
+      "properties": {
+        "dir": {
+          "type": "string"
+        },
+        "direct": {
+          "type": "boolean"
+        },
+        "namespaces": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/NamespaceConfig"
+            },
+            "type": "array"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "dir",
+        "direct",
+        "namespaces"
       ],
       "type": "object"
     },
@@ -2989,6 +3043,9 @@
             "$ref": "#/$defs/OpParam"
           },
           "type": "array"
+        },
+        "project": {
+          "type": "integer"
         },
         "returns": {
           "$ref": "#/$defs/Type"
@@ -3281,6 +3338,9 @@
         "name": {
           "type": "string"
         },
+        "project": {
+          "type": "integer"
+        },
         "span": {
           "$ref": "#/$defs/Span"
         }
@@ -3433,6 +3493,9 @@
         },
         "name": {
           "type": "string"
+        },
+        "project": {
+          "type": "integer"
         },
         "shape": {
           "$ref": "#/$defs/StateShape"
@@ -3849,6 +3912,9 @@
         },
         "name": {
           "type": "string"
+        },
+        "project": {
+          "type": "integer"
         },
         "span": {
           "$ref": "#/$defs/Span"

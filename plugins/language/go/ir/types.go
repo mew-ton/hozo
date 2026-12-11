@@ -357,6 +357,18 @@ type Program struct {
 	Namespaces []Namespace `json:"namespaces"`
 	// すべての bind 宣言
 	Binds []Bind `json:"binds"`
+	// 設定の projects で読んだ、別のプロジェクト（設定に書いた順。相手が読んでいる相手は、その後ろ）
+	Projects []Project `json:"projects"`
+}
+
+// Project は設定の projects で読んだ、別のプロジェクト一つ（plugins/language/docs/ir.md「Program」の Project）
+type Project struct {
+	// 相手のプロジェクトのルート。読む側のルートからの相対パス
+	Dir string `json:"dir"`
+	// 読む側の設定の projects に、書いてあるか。偽なら、相手が読んでいる相手
+	Direct bool `json:"direct"`
+	// 相手の、名前空間ごとの単位の設定。out と dir は、読む側のルートからの相対パス
+	Namespaces NamespaceConfigs `json:"namespaces"`
 }
 
 // Namespace は一つの名前空間（plugins/language/docs/ir.md「Program」の Namespace）。複数の場所に書かれた同じ名前空間は一つにまとまっている（plugins/language/docs/ir.md「正規化」）
@@ -394,6 +406,8 @@ type DeclBase struct {
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
+	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase）
+	Project *int64 `json:"project,omitempty"`
 }
 
 // Span は宣言や文の位置（plugins/language/docs/ir.md「Program」の Span）
@@ -503,6 +517,8 @@ type Model struct {
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
+	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase）
+	Project *int64 `json:"project,omitempty"`
 	// `export` が付いているか（main/docs/check.md「export」）
 	Exported bool `json:"exported"`
 	// フィールドの列。継承した model なら、受け継いだ分も入れた展開済みの並び（main/docs/types.md「継承した model」の「フィールド」）。インデックスの model なら空
@@ -558,6 +574,8 @@ type Scalar struct {
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
+	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase）
+	Project *int64 `json:"project,omitempty"`
 	// `export` が付いているか（main/docs/check.md「export」）
 	Exported bool `json:"exported"`
 	// core か、別の scalar への ref
@@ -574,6 +592,8 @@ type Union struct {
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
+	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase）
+	Project *int64 `json:"project,omitempty"`
 	// `export` が付いているか（main/docs/check.md「export」）
 	Exported bool         `json:"exported"`
 	Variant  UnionVariant `json:"variant"`
@@ -609,6 +629,8 @@ type State struct {
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
+	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase）
+	Project *int64 `json:"project,omitempty"`
 	// 状態の型。配線が名前で参照したときの値の型（main/docs/types.md「形の書き方」）
 	Type Type `json:"type"`
 	// 列数の範囲。type の最も外側から決まる
@@ -627,6 +649,8 @@ type Exception struct {
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
+	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase）
+	Project *int64 `json:"project,omitempty"`
 	// `export` が付いているか（main/docs/check.md「export」）
 	Exported bool `json:"exported"`
 	// 作り方の引数（`exception X(a: T, b: U);`）。値を運ばない例外は空（JSON では []）
@@ -647,7 +671,9 @@ type Ambient struct {
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
-	Type Type `json:"type"`
+	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase）
+	Project *int64 `json:"project,omitempty"`
+	Type    Type   `json:"type"`
 }
 
 // Effect は effect 宣言（plugins/language/docs/ir.md「state / exception / effect」の Effect）
@@ -660,6 +686,8 @@ type Effect struct {
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
+	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase）
+	Project *int64 `json:"project,omitempty"`
 	// 効果が受け取る値（`effect fn e(order: Order): effects …;`）。なければ空（JSON では []）
 	Params []OpParam `json:"params"`
 	// この効果が投げうる例外の FQN（`: throws E effects …`。main/docs/check.md「read と効果」）。ユニオンは展開済み。書いた順で、なければ空（JSON では []）。投げたとき、その効果は、起きていない
@@ -732,6 +760,8 @@ type Read struct {
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
+	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase）
+	Project *int64 `json:"project,omitempty"`
 	// 読むときに受け取る値。なければ空（JSON では []）
 	Params []OpParam `json:"params"`
 	// 結果の型。NeverType には、ならない
@@ -750,6 +780,8 @@ type Classify struct {
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
+	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase）
+	Project *int64 `json:"project,omitempty"`
 	// `export` が付いているか（main/docs/check.md「export」）
 	Exported bool `json:"exported"`
 	// 対象。値の分類なら型（TypeSubject）、op の分類なら op（OpSubject）、状態の分類なら基底の状態（StatesSubject）
@@ -833,6 +865,8 @@ type Decorator struct {
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
+	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase）
+	Project *int64 `json:"project,omitempty"`
 	// `export` が付いているか（main/docs/check.md「export」）
 	Exported bool    `json:"exported"`
 	Params   []Param `json:"params"`
@@ -951,6 +985,8 @@ type Op struct {
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
+	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase）
+	Project *int64 `json:"project,omitempty"`
 	// `export` が付いているか（main/docs/check.md「export」）
 	Exported bool      `json:"exported"`
 	Params   []OpParam `json:"params"`
