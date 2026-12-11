@@ -380,6 +380,9 @@ func (c *computer) computeAll() {
 
 // signature は Sig(O, viewer) を ir.Signature にする。reads と pure は見る側によらない。
 func (c *computer) signature(o *ir.Op, viewer string) ir.Signature {
+	if o.Project != nil {
+		return o.Signature // 別のプロジェクトから読んだ op: 相手の解析が計算したもの（決定 LANG_ADR495）
+	}
 	sig := c.sig(o, viewer).signature()
 	sig.Reads = append([]string{}, c.readsOf(o)...)
 	sig.Pure = c.pureOf(o)
@@ -477,6 +480,11 @@ func (c *computer) sig(o *ir.Op, viewer string) *sigState {
 	if s, ok := c.memo[key]; ok {
 		return s
 	}
+	if o.Project != nil {
+		s := carriedSig(o.Signature)
+		c.memo[key] = s
+		return s
+	}
 	ns := c.ix.namespaceOf(o.Name)
 	emit := viewer == ns
 	s := newSigState()
@@ -487,6 +495,25 @@ func (c *computer) sig(o *ir.Op, viewer string) *sigState {
 		c.wiringStep0(o, ns, s, emit)
 	}
 	c.decoratorSteps(o, ns, viewer, s, emit)
+	return s
+}
+
+// carriedSig は、別のプロジェクトから読んだ op の Sig: 相手の解析が計算した Signature を、そのまま、計算の形にしたもの
+// （決定 LANG_ADR495。本体も、デコレータも、読んでいないので、計算し直さない）。
+func carriedSig(sig ir.Signature) *sigState {
+	s := newSigState()
+	for _, x := range sig.Exceptions {
+		s.addE(x)
+	}
+	for _, e := range sig.Effects {
+		s.addF(e)
+	}
+	for _, r := range sig.Relations {
+		s.setRel(r.Exception, r.Effect, r.State)
+	}
+	for _, e := range sig.SuccessEffects {
+		s.succ[e.Effect] = e.State
+	}
 	return s
 }
 
@@ -1208,6 +1235,10 @@ func (c *computer) readsOf(o *ir.Op) []string {
 	if r, ok := c.reads[o.Name]; ok {
 		return r
 	}
+	if o.Project != nil {
+		c.reads[o.Name] = o.Signature.Reads
+		return o.Signature.Reads
+	}
 	c.reads[o.Name] = nil // 循環の保険。detectCycles が循環を葉にしているので、ここには戻らない
 	var out []string
 	add := func(states ...string) {
@@ -1353,6 +1384,10 @@ func atomStates(a ir.Atom) []string {
 func (c *computer) pureOf(o *ir.Op) bool {
 	if p, ok := c.pure[o.Name]; ok {
 		return p
+	}
+	if o.Project != nil {
+		c.pure[o.Name] = o.Signature.Pure
+		return o.Signature.Pure
 	}
 	c.pure[o.Name] = false // 循環の保険
 	pure := len(o.Decorators) == 0 && len(c.readsOf(o)) == 0 && len(c.sig(o, c.ix.namespaceOf(o.Name)).F) == 0

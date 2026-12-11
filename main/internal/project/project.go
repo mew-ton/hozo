@@ -33,9 +33,12 @@ type Project struct {
 	Config *config.Config
 	// NoConfig は hozo.toml が見つからなかった（--config もなかった）こと。
 	NoConfig bool
-	// Files はすべてのファイル。ユーザーのファイルはルートからの相対パス（"/" 区切り）、語彙は "hozo:" のパス。
+	// Files はすべてのファイル。ユーザーのファイルはルートからの相対パス（"/" 区切り。設定の imports で読んだ、ルートの外のファイルは
+	// "../" で始まる）、語彙は "hozo:" のパス。設定の projects で読んだ相手のファイル（相手から読んだ宣言のあるものだけ）も、ルートからの
+	// 相対パスで入る。
 	Files *source.FileSet
-	// Sources はユーザーのファイルのパス（Files と同じ形）。辞書順。
+	// Sources はユーザーのファイルのパス（Files と同じ形）: 設定の sources と imports で読んだもの。辞書順。projects で読んだ相手の
+	// ファイルは、入らない。
 	Sources []string
 	// Sema は解決・正規化の結果。Program は検査の計算（Signature、Call.Bound）も済んでいる。
 	Sema *sema.Result
@@ -58,6 +61,13 @@ type Project struct {
 	// ErrMalformedOutput）で終わったときのその誤り。最初の一つで止め、以降のプラグインは呼ばない。なければ nil。
 	// Options.Context で、やめさせたときは、Context の誤り。
 	RunErr error
+
+	// others は、設定の projects で読んだ相手（main/docs/config.md「別の場所の定義」）。Sema.Program.Projects と同じ並び。
+	others []*other
+	// external は、相手から読んだ宣言のファイル → others の添字。
+	external map[source.FileID]int
+	// cycles は、このプロジェクトから projects をたどって見つけた輪（CFG_REQ23）: ルートの絶対パスの並びで、最初と最後が同じ。
+	cycles [][]string
 }
 
 // Answer は、トランスパイラ一つの、出力一つへの答え（plugins/language/docs/plugin-protocol.md「emit」の応答の results の要素）。
@@ -136,6 +146,12 @@ type Options struct {
 	// やめさせない。動いているプラグインも、その場で止まる（plugins/language/docs/plugin-protocol.md「起動」）。やめたら、そこで止めて、
 	// RunErr が、Context の誤り（診断には、しない）。
 	Context context.Context
+
+	// loading は、設定の projects をたどって、今、解析している途中のプロジェクトのルート（絶対パス。外から内へ）。輪（CFG_REQ23）を
+	// 見つけるのに使う。
+	loading []string
+	// loaded は、projects で読んだプロジェクト（ルートの絶対パス → 解析の結果）。二つの道で届くプロジェクトを、一度だけ解析する。
+	loaded map[string]*Project
 }
 
 // Load は root から hozo.toml を探して（configPath があればそれを読んで）プロジェクトを解析する
@@ -186,6 +202,9 @@ func LoadWith(opts Options) *Project {
 		p.Config.Contracts = append(p.Config.Contracts, pl.Manifest.Contracts...)
 	}
 
+	// 別のプロジェクト（main/docs/config.md「別の場所の定義」の projects）
+	diags = append(diags, p.readProjects(opts)...)
+
 	// 2. 読み込みと解析（main/docs/vocab.md「読み込み」、main/docs/grammar.md）
 	var files []*ast.File
 	add := func(path string, content []byte) {
@@ -209,9 +228,13 @@ func LoadWith(opts Options) *Project {
 	}
 	diags = append(diags, p.matchUnitFiles()...)
 
+	// 相手から読む宣言（決定 LANG_ADR495）。単位のファイルには、入らない（どの単位の対象にも、ならない）
+	others := p.addOthers(func(f *ast.File) { files = append(files, f) })
+
 	// 3. 解決・正規化・検査（main/docs/resolve.md、plugins/language/docs/ir.md、main/docs/check.md）
-	p.Sema = sema.Analyze(p.Files, files)
+	p.Sema = sema.AnalyzeWith(p.Files, files, others)
 	diags = append(diags, p.Sema.Diags...)
+	p.carrySignatures()
 	checker := check.Checker{Locate: check.FileSetLocator(p.Files)}
 	diags = append(diags, checker.Check(p.Sema.Program, p.Config)...)
 	diags = append(diags, p.checkPlugins(checker)...)
@@ -219,6 +242,7 @@ func LoadWith(opts Options) *Project {
 		// CFG_REQ15（main/docs/config.md「型の置き場」）
 		diags = append(diags, checker.CheckHomes(p.Sema.Program, p.Config, p.checkUnits())...)
 	}
+	diags = p.dropExternal(diags)
 	// 頼む語彙のプラグイン（plugins/language/docs/plugin-protocol.md「語彙のプラグイン」）。MAN_REQ1 は、頼むものにだけ
 	p.Readers = p.readers()
 	for _, pl := range p.Readers {
@@ -584,18 +608,25 @@ type sourceFile struct {
 	content []byte
 }
 
-// readSources は [hozo].sources の glob に合うファイルを読む（main/docs/config.md「形」）。各単位の out の下と
-// plugin_dirs の下は除く。overlay の内容はディスクより優先し、glob に合うなら足す。パスは辞書順。
+// readSources は [hozo].sources の glob に合うファイルと、[hozo].imports の glob に合うファイル（ルートの外でもよい）を読む
+// （main/docs/config.md「形」「別の場所の定義」）。各単位の out の下と plugin_dirs の下は除く。overlay の内容はディスクより優先し、
+// glob に合うなら足す。パスは、ルートからの相対パス（ルートの外は "../" で始まる）で、辞書順。両方に合うファイルは、一度だけ読む。
+// imports の glob が、どのファイルにも合わなければ CFG_REQ24（glob ごとに一つ）。
 func (p *Project) readSources(overlay map[string][]byte) ([]sourceFile, []diag.Diagnostic) {
 	var diags []diag.Diagnostic
 	ex := p.excluder()
 	patterns := p.Config.Hozo.Sources
+	imports := p.Config.Hozo.Imports
 	paths, err := collectSources(p.Root, patterns, ex)
 	if err != nil {
 		diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "IO_REQ1", Message: fmt.Sprintf("ソースを探せない: %v", err)})
 	}
+	paths = append(paths, collectImports(p.Root, imports, ex)...)
 	byPath := map[string][]byte{}
 	for _, rel := range paths {
+		if _, read := byPath[rel]; read {
+			continue
+		}
 		content, err := os.ReadFile(filepath.Join(p.Root, filepath.FromSlash(rel)))
 		if err != nil {
 			diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "IO_REQ1", Message: fmt.Sprintf("読めない: %v", err), File: rel})
@@ -605,10 +636,18 @@ func (p *Project) readSources(overlay map[string][]byte) ([]sourceFile, []diag.D
 	}
 	for key, content := range overlay {
 		rel := p.relPath(key)
-		if rel == "" || strings.HasPrefix(rel, "/") || filepath.IsAbs(rel) || !matchesAny(patterns, ex, rel) {
-			continue // ルートの外か、sources に合わない
+		inside := rel != "" && !strings.HasPrefix(rel, "/") && !filepath.IsAbs(rel)
+		if inside && matchesAny(patterns, ex, rel) {
+			byPath[rel] = content
+			continue
 		}
-		byPath[rel] = content
+		// imports は、ルートの外のファイルにも合う
+		if filepath.IsAbs(key) {
+			rel = p.dirOf(key)
+		}
+		if rel != "" && !filepath.IsAbs(rel) && matchesAny(imports, ex, rel) {
+			byPath[rel] = content
+		}
 	}
 	out := make([]sourceFile, 0, len(byPath))
 	for rel, content := range byPath {
@@ -618,6 +657,20 @@ func (p *Project) readSources(overlay map[string][]byte) ([]sourceFile, []diag.D
 	p.Sources = make([]string, len(out))
 	for i, s := range out {
 		p.Sources[i] = s.path
+	}
+	// CFG_REQ24
+	for _, pat := range imports {
+		matched := false
+		for _, s := range out {
+			if matchGlob(pat, s.path) {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "CFG_REQ24", File: p.Config.Path,
+				Message: fmt.Sprintf("hozo.imports の %q が、どのファイルにも合わない", pat)})
+		}
 	}
 	return out, diags
 }

@@ -93,9 +93,35 @@ func Analyze(fs *source.FileSet, files []*ast.File) *Result {
 	return analyze(fs, files).result()
 }
 
+// Options は、別のプロジェクトから読んだ宣言（main/docs/config.md「別の場所の定義」の projects）の扱い。零値なら、どのファイルも、
+// 読む側のもの。
+type Options struct {
+	// External は、別のプロジェクトから読んだ宣言だけを残したファイル → Projects の添字。ここにないファイルは、読む側のもの。
+	External map[source.FileID]int
+	// Hidden は、External のファイルの宣言のうち、読む側のファイルから、名前で書けないものの FQN（署名の宣言と、読む側が projects に
+	// 書いていない相手の宣言）。External のファイルからは、書ける。
+	Hidden map[string]bool
+	// Projects は Program.Projects にする並び。
+	Projects []ir.Project
+	// ConfigFile は、設定のファイルのパス。二つの相手から読んだ宣言が、同じ名前のときの RES_REQ6 の位置
+	// （main/docs/resolve.md「名前空間の併合と重複」）。
+	ConfigFile string
+}
+
+// AnalyzeWith は Analyze に、別のプロジェクトから読んだ宣言の扱い（Options）を足したもの。External のファイルの宣言は、IR で
+// project を持つ（plugins/language/docs/ir.md「Program」の DeclBase）。
+func AnalyzeWith(fs *source.FileSet, files []*ast.File, opts Options) *Result {
+	return analyzeWith(fs, files, opts).result()
+}
+
 // analyze は Analyze の中身。テストが analyzer の表と互換の判定に触るために分けてある。
 func analyze(fs *source.FileSet, files []*ast.File) *analyzer {
+	return analyzeWith(fs, files, Options{})
+}
+
+func analyzeWith(fs *source.FileSet, files []*ast.File, opts Options) *analyzer {
 	a := newAnalyzer(fs, files)
+	a.opts = opts
 	a.buildTable()
 	a.lowerAll()
 	a.lowerApplications()
@@ -109,6 +135,7 @@ func analyze(fs *source.FileSet, files []*ast.File) *analyzer {
 
 // analyzer は一度の解析の状態。
 type analyzer struct {
+	opts      Options
 	fs        *source.FileSet
 	files     []*ast.File
 	fileOrder map[source.FileID]int
@@ -181,7 +208,7 @@ func sortFiles(fs *source.FileSet, files []*ast.File) []*ast.File {
 
 // result は Program を組み立て、診断と参照を並べ替えて返す。
 func (a *analyzer) result() *Result {
-	p := &ir.Program{Version: ir.Version, Binds: a.binds}
+	p := &ir.Program{Version: ir.Version, Binds: a.binds, Projects: append([]ir.Project{}, a.opts.Projects...)}
 	for _, ns := range a.nsOrder {
 		if !ns.declared && ns != a.global {
 			continue
@@ -189,10 +216,10 @@ func (a *analyzer) result() *Result {
 		n := ir.Namespace{Name: ns.fqn, Description: ns.description}
 		for _, s := range ns.order {
 			if s.decl != nil {
-				n.Decls = append(n.Decls, frozen(s.decl))
+				n.Decls = append(n.Decls, a.placed(s, s.decl))
 			}
 			for _, m := range s.synthesized {
-				n.Decls = append(n.Decls, frozen(m))
+				n.Decls = append(n.Decls, a.placed(s, m))
 			}
 		}
 		p.Namespaces = append(p.Namespaces, n)
@@ -234,6 +261,28 @@ func (a *analyzer) irSpan(s source.Span) ir.Span {
 }
 
 func irPos(p source.Pos) ir.Pos { return ir.Pos{Line: int64(p.Line), Col: int64(p.Col)} }
+
+// external は、別のプロジェクトから読んだ宣言のファイル（Options.External）かどうか。
+func (a *analyzer) external(f source.FileID) bool {
+	_, ok := a.opts.External[f]
+	return ok
+}
+
+// visible は、宣言 s を、ファイル from から、名前で書けるか（main/docs/resolve.md「名前空間の併合と重複」）: 読む側のファイルからは、
+// 相手から読んだ宣言のうち、Options.Hidden のものを、書けない。
+func (a *analyzer) visible(s *symbol, from source.FileID) bool {
+	return !s.hidden || a.external(from)
+}
+
+// placed は、宣言 s の、組み立て終えた宣言 b（s そのものか、s が合成した model）を、Program に入れる値にする。別のプロジェクトから
+// 読んだ宣言には、project を付ける。
+func (a *analyzer) placed(s *symbol, b building) ir.Decl {
+	d := frozen(b)
+	if !s.external {
+		return d
+	}
+	return withProject(d, int64(s.project))
+}
 
 // isVocab は語彙のファイル（Span.file が "hozo:" で始まる。plugins/language/docs/ir.md「Program」）かどうか。
 func (a *analyzer) isVocab(f source.FileID) bool {

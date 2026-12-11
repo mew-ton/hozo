@@ -14,7 +14,8 @@ func CheckHomes(p *ir.Program, cfg *config.Config, units []Unit) []diag.Diagnost
 }
 
 // CheckHomes は CFG_REQ15（main/docs/config.md「型の置き場」）: 出力 (U, N) が使う宣言の名前空間 M が、U の基底の出力を持たない
-// （基底が U と同じ単位のどれも M を出力しない）。単位と、足りない名前空間の組ごとに一つ。基底の決まらない単位
+// （基底が U と同じ単位のどれも M を出力しない）。単位と、足りない名前空間の組ごとに一つ。別のプロジェクトから読んだ宣言なら、
+// M の出力は、相手の単位（Program.projects の namespaces）から引き、単位と、相手と、足りない名前空間の組ごとに一つ。基底の決まらない単位
 // （Base が ""。CFG_REQ13）では出さない。units は cfg.Units と同じ順で、Program は計算（Compute）が済んでいること
 // （Op.Signature.Exceptions を見る）。位置は持たない（hozo.toml）。
 func (c Checker) CheckHomes(p *ir.Program, cfg *config.Config, units []Unit) []diag.Diagnostic {
@@ -49,6 +50,23 @@ func (c Checker) CheckHomes(p *ir.Program, cfg *config.Config, units []Unit) []d
 		reported := map[string]bool{}
 		for _, name := range outs[i] {
 			for _, use := range uses(ix, name, units[i].Files) {
+				if use.project != nil {
+					// 別のプロジェクトから読んだ宣言: 置き場は、相手の、同じ基底の単位（main/docs/config.md「型の置き場」）
+					key := sprintf("%d\x00%s", *use.project, use.namespace)
+					if reported[key] || int(*use.project) >= len(p.Projects) {
+						continue
+					}
+					other := &p.Projects[*use.project]
+					if hasBase(other.Namespaces[use.namespace], units[i].Base) {
+						continue
+					}
+					reported[key] = true
+					diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "CFG_REQ15", File: file,
+						Message: fmt.Sprintf("%d 番目の [[emit]]（namespace = %q）は、projects で読んだ %s の %s を使うが、%s に、%s を出力する %s の単位がない。"+
+							"%s の hozo.toml に、[[emit]] namespace = %q、transpilers = [%q] の単位を足す",
+							u.Index, u.Namespace, other.Dir, use.decl, other.Dir, displayNamespace(use.namespace), units[i].Base, other.Dir, use.namespace, units[i].Base)})
+					continue
+				}
 				if has[units[i].Base][use.namespace] || reported[use.namespace] {
 					continue
 				}
@@ -63,6 +81,16 @@ func (c Checker) CheckHomes(p *ir.Program, cfg *config.Config, units []Unit) []d
 	return diags
 }
 
+// hasBase は、名前空間の、単位ごとの設定 confs に、基底が base のものがあるか。
+func hasBase(confs []ir.NamespaceConfig, base string) bool {
+	for i := range confs {
+		if confs[i].Base == base {
+			return true
+		}
+	}
+	return false
+}
+
 // displayNamespace は診断に出す名前空間の名前。グローバルは「グローバルの名前空間」。
 func displayNamespace(ns string) string {
 	if ns == "" {
@@ -75,10 +103,13 @@ func displayNamespace(ns string) string {
 type use struct {
 	namespace string // 宣言の名前空間
 	decl      string // 宣言の FQN
+	project   *int64 // 別のプロジェクトから読んだ宣言なら、Program.projects の添字。読む側の宣言なら nil
 }
 
 // uses は、名前空間 nsName の出力（単位の in に合ったファイルが files）が使う、別の名前空間の宣言
-// （main/docs/config.md「型の置き場」の表）を、名前空間ごとに最初の一つずつ、見つけた順で返す。
+// （main/docs/config.md「型の置き場」の表）を、名前空間ごとに最初の一つずつ、見つけた順で返す。別のプロジェクトから読んだ宣言は、
+// nsName のものでも数え（置き場は、相手の単位）、相手と名前空間の組ごとに最初の一つずつ。nsName の宣言のうち、別のプロジェクトから
+// 読んだものは、この出力のものではないので、見ない。
 //
 //  1. N のすべての model / scalar / union / exception: フィールドの型、scalar の元の型、アームの型、例外の引数の型。
 //  2. N のすべての状態、分類、read、効果: 状態の型、分類の対象の型、ケースの as の型、read と効果の引数の型、read の結果の型、
@@ -100,15 +131,23 @@ func uses(ix *index, nsName string, files []string) []use {
 	var out []use
 	seen := map[string]bool{}
 	decl := func(fqn string) {
-		if _, known := ix.decls[fqn]; !known {
+		d, known := ix.decls[fqn]
+		if !known {
 			return
 		}
 		m := ix.namespaceOf(fqn)
-		if m == nsName || seen[m] {
+		project := ir.Base(d).Project
+		key := m
+		if project != nil {
+			key = sprintf("%d\x00%s", *project, m)
+		} else if m == nsName {
 			return
 		}
-		seen[m] = true
-		out = append(out, use{namespace: m, decl: fqn})
+		if seen[key] {
+			return
+		}
+		seen[key] = true
+		out = append(out, use{namespace: m, decl: fqn, project: project})
 	}
 	var typ func(t ir.Type)
 	typ = func(t ir.Type) {
@@ -143,6 +182,9 @@ func uses(ix *index, nsName string, files []string) []use {
 		}
 	}
 	for _, d := range ns.Decls {
+		if d == nil || ir.Base(d).Project != nil {
+			continue
+		}
 		switch x := d.(type) {
 		case ir.Model: // 1
 			for _, f := range x.Fields {

@@ -70,6 +70,16 @@ func checkExports(ix *index, r *reporter) {
 								if t, ok := eff.Target.(ir.TransitionTarget); ok {
 									add(t.Of, by, "効果 "+n.Effect+" の遷移の分類")
 								}
+								if eff.Row != nil {
+									if eff.Row.Classify != nil {
+										add(*eff.Row.Classify, by, "効果 "+n.Effect+" の行の遷移の分類")
+									}
+									for _, prm := range eff.Params {
+										if prm.Name == eff.Row.Param {
+											addType(prm.Type, by, "効果 "+n.Effect+" の行の引数の型")
+										}
+									}
+								}
 							}
 						}
 					}

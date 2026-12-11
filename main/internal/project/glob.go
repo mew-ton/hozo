@@ -149,6 +149,76 @@ func collectSources(root string, patterns []string, ex excluder) ([]string, erro
 	return out, nil
 }
 
+// collectImports は、[hozo].imports の patterns に合うファイルの、root からの相対パス（"/" 区切り。root の外は "../" で始まる）を
+// 辞書順に返す（main/docs/config.md「別の場所の定義」）。メタ文字のない pattern は、そのパスが、root から、シンボリックリンクを
+// 通らずに届く普通のファイルかだけを見る。メタ文字のある pattern は、メタ文字のない先頭のディレクトリを歩く（そのディレクトリまでの
+// 道と、歩く中の、シンボリックリンクには、入らない）。除くディレクトリ（ex）の中のファイルは、合わない。読めないディレクトリは、飛ばす。
+func collectImports(root string, patterns []string, ex excluder) []string {
+	seen := map[string]bool{}
+	for _, pat := range patterns {
+		clean := config.CleanRel(pat)
+		if clean == "" {
+			continue
+		}
+		if !hasMeta(clean) {
+			if regularNoLinks(root, clean) && !ex.excluded(clean) {
+				seen[clean] = true
+			}
+			continue
+		}
+		// メタ文字のない先頭のディレクトリ
+		segs := strings.Split(clean, "/")
+		n := 0
+		for n < len(segs)-1 && !hasMeta(segs[n]) {
+			n++
+		}
+		base := strings.Join(segs[:n], "/")
+		if base != "" && !dirNoLinks(root, base) {
+			continue
+		}
+		start := filepath.Join(root, filepath.FromSlash(base))
+		_ = filepath.WalkDir(start, func(p string, d os.DirEntry, err error) error {
+			if err != nil {
+				return nil // 読めないディレクトリは飛ばす
+			}
+			within, err := filepath.Rel(start, p)
+			if err != nil || within == "." {
+				return nil
+			}
+			rel := config.CleanRel(path.Join(base, filepath.ToSlash(within)))
+			if d.IsDir() {
+				if ex.excluded(rel) {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if d.Type().IsRegular() && !ex.excluded(rel) && matchGlob(clean, rel) {
+				seen[rel] = true
+			}
+			return nil
+		})
+	}
+	out := make([]string, 0, len(seen))
+	for p := range seen {
+		out = append(out, p)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// dirNoLinks は、root からの相対パス rel（"/" 区切り）が、シンボリックリンクを一つも通らずに届く、ディレクトリか。
+func dirNoLinks(root, rel string) bool {
+	p := root
+	for _, part := range strings.Split(rel, "/") {
+		p = filepath.Join(p, part)
+		info, err := os.Lstat(p)
+		if err != nil || info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
+			return false
+		}
+	}
+	return true
+}
+
 // matchesAny は rel が patterns のどれかに合い、除くディレクトリの下にないか。overlay のファイルに使う。
 func matchesAny(patterns []string, ex excluder, rel string) bool {
 	if ex.excluded(rel) {

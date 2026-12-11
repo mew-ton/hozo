@@ -84,7 +84,7 @@ func (c Checker) Check(p *ir.Program, cfg *config.Config) []diag.Diagnostic {
 		cfg = config.Default("")
 	}
 	ix := newIndex(p)
-	r := &reporter{loc: c.Locate}
+	r := &reporter{loc: c.Locate, skip: externalFiles(p)}
 	comp := newComputer(ix, r)
 	comp.computeAll()
 	checkNamespaces(comp, r)
@@ -113,6 +113,25 @@ func (c Checker) CheckUnsupported(p *ir.Program, ns string, files []string, unsu
 type reporter struct {
 	loc   Locator
 	diags []diag.Diagnostic
+	// skip は、別のプロジェクトから読んだ宣言のファイル（externalFiles）。そこが位置の診断は、足さない: 相手の仕様の検査は、相手の
+	// プロジェクトがする（main/docs/config.md「別の場所の定義」）。
+	skip map[string]bool
+}
+
+// externalFiles は、p の、別のプロジェクトから読んだ宣言（project を持つ宣言）のファイル。なければ nil。
+func externalFiles(p *ir.Program) map[string]bool {
+	if len(p.Projects) == 0 {
+		return nil
+	}
+	out := map[string]bool{}
+	for i := range p.Namespaces {
+		for _, d := range p.Namespaces[i].Decls {
+			if b := ir.Base(d); b.Project != nil {
+				out[b.Span.File] = true
+			}
+		}
+	}
+	return out
 }
 
 // related は Locator で直す前の関連する位置。
@@ -134,6 +153,9 @@ func (r *reporter) locate(s ir.Span) *source.Span {
 
 // report は IR の位置 span を持つ診断を足す。
 func (r *reporter) report(sev diag.Severity, code string, span ir.Span, msg string, rel []related, data map[string]any) {
+	if r.skip[span.File] {
+		return
+	}
 	d := diag.Diagnostic{Severity: sev, Code: code, Message: msg, Data: data}
 	if s := r.locate(span); s != nil {
 		d.Span = s

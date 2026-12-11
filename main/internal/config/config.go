@@ -54,8 +54,12 @@ type HozoTable struct {
 	PluginDirs []string // プラグインを探すディレクトリ。ルートからの相対パス。既定は []
 	// Vocabularies は、語彙を読むプラグインの名前（main/docs/vocab.md「読み込み」）。既定は []。同じ名前は、二度ない（CFG_REQ3）。
 	Vocabularies []string
-	MaxBindings  int // WIRE_REQ6 の閾値。既定は DefaultMaxBindings
-	MaxNesting   int // WIRE_REQ18 の閾値（本体の入れ子の点数の上限）。既定は DefaultMaxNesting
+	// Projects は、定義を読む、別のプロジェクトのディレクトリ（main/docs/config.md「別の場所の定義」）。ルートからの相対パス。既定は []
+	Projects []string
+	// Imports は、このプロジェクトの定義として読む、別の場所の .hozo（同上）。ルートからの glob。既定は []
+	Imports     []string
+	MaxBindings int // WIRE_REQ6 の閾値。既定は DefaultMaxBindings
+	MaxNesting  int // WIRE_REQ18 の閾値（本体の入れ子の点数の上限）。既定は DefaultMaxNesting
 }
 
 // Unit は出力の単位一つ（main/docs/config.md「単位」）: どのファイルを、どの名前空間から見て、どのトランスパイラで、どこへ書き出すか。
@@ -86,7 +90,7 @@ func (u *Unit) Label() string {
 func Default(root string) *Config {
 	return &Config{
 		Root:    root,
-		Hozo:    HozoTable{Sources: append([]string(nil), DefaultSources...), PluginDirs: []string{}, Vocabularies: []string{}, MaxBindings: DefaultMaxBindings, MaxNesting: DefaultMaxNesting},
+		Hozo:    HozoTable{Sources: append([]string(nil), DefaultSources...), PluginDirs: []string{}, Vocabularies: []string{}, Projects: []string{}, Imports: []string{}, MaxBindings: DefaultMaxBindings, MaxNesting: DefaultMaxNesting},
 		Options: map[string]map[string]any{},
 	}
 }
@@ -342,6 +346,14 @@ func (l *loader) loadHozo(t map[string]any) {
 		case "plugin_dirs":
 			if v, ok := l.stringList("hozo."+key, value); ok {
 				l.cfg.Hozo.PluginDirs = v
+			}
+		case "projects":
+			if v, ok := l.stringList("hozo."+key, value); ok {
+				l.cfg.Hozo.Projects = v
+			}
+		case "imports":
+			if v, ok := l.stringList("hozo."+key, value); ok {
+				l.cfg.Hozo.Imports = v
 			}
 		case "vocabularies":
 			if v, ok := l.stringList("hozo."+key, value); ok {

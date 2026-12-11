@@ -252,7 +252,7 @@ func (a *analyzer) resolveHead(qn ast.QualifiedName, sc *scope, acc accept, refs
 		if ns == nil {
 			continue
 		}
-		if s, ok := ns.syms[head.Name]; ok {
+		if s, ok := ns.syms[head.Name]; ok && a.visible(s, head.Span.File) {
 			*refs = append(*refs, Ref{Span: head.Span, Target: declTarget(s)})
 			return resolved{kind: rDecl, sym: s}, rest, nil
 		}
@@ -326,6 +326,7 @@ func (a *analyzer) resolveSegment(prev resolved, seg ast.Ident, sc *scope, acc a
 func (a *analyzer) resolveInNamespace(ns *namespace, seg ast.Ident, sc *scope, acc accept, refs *[]Ref) (resolved, *resolveError) {
 	child, hasChild := ns.children[seg.Name]
 	s, hasSym := ns.syms[seg.Name]
+	hasSym = hasSym && a.visible(s, seg.Span.File)
 	switch {
 	case hasChild && hasSym && child.declared:
 		return resolved{}, &resolveError{code: "RES_REQ2", span: seg.Span, msg: fmt.Sprintf("%s は名前空間 %s の子の名前空間と宣言の両方に当たり曖昧", qualify(ns.fqn, seg.Name), ns.fqn)}
@@ -555,6 +556,9 @@ func stateOperation(name string) (ir.Operation, bool) {
 func (a *analyzer) candidates(name string, sc *scope, acc accept, within *namespace) []string {
 	set := map[string]bool{}
 	add := func(s *symbol) {
+		if s.hidden {
+			return
+		}
 		if acc != 0 && acc&symAccept(s) == 0 && !(acc&acCase != 0 && s.kind == kindClassify) && !(acc&acVariant != 0 && s.kind == kindUnion) {
 			return
 		}
