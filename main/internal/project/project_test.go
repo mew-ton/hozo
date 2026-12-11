@@ -1402,7 +1402,7 @@ func TestContractsAreNotUnitTargets(t *testing.T) {
 	}
 }
 
-// otherSpec は、相手のプロジェクトの仕様（main/docs/config.md「別の場所の定義」）: 見せる宣言（export の op、型、例外、分類、
+// otherSpec は、相手のプロジェクトの仕様（main/docs/config.md「別の場所の定義」）: export の宣言（export の op、型、例外、分類、
 // デコレータ）、署名の宣言（put の署名が名指しする、効果 save、状態 items）、読まれない宣言（Secret、Draft、Line、helper、check、
 // draft、read count、状態 log）。効果 save の引数の型 Draft と、read count の結果の型 Line は、export を持たない。
 const otherSpec = `namespace b {
@@ -1533,7 +1533,7 @@ func TestImports(t *testing.T) {
 }
 
 // TestProjectsShownDeclarations は main/docs/config.md「別の場所の定義」の projects（決定 LANG_ADR495）: 読む側の仕様から、
-// 名前で書けるのは、相手の見せる宣言（export の op、型、例外、分類、デコレータ）だけ。export のない op と型、署名の宣言
+// 名前で書けるのは、相手の export の宣言（export の op、型、例外、分類、デコレータ）だけ。export のない op と型、署名の宣言
 // （効果、read、状態）は RES_REQ1。
 func TestProjectsShownDeclarations(t *testing.T) {
 	dir := twoProjects(t, `namespace a {
@@ -1600,7 +1600,7 @@ func TestProjectsIR(t *testing.T) {
 	if run.Project != nil || !reflect.DeepEqual(run.Signature, wantSig) {
 		t.Errorf("a.run: project = %v, signature = %+v\nwant %+v", run.Project, run.Signature, wantSig)
 	}
-	// 見せる宣言と、署名の宣言は、project を持って、IR にある
+	// export の宣言と、署名の宣言は、project を持って、IR にある
 	for _, fqn := range []string{"b.Item", "b.Code", "b.Either", "b.Missing", "b.Kind", "b.traced", "b.put", "b.save", "b.items"} {
 		d := prog.Lookup(fqn)
 		if d == nil {
@@ -1645,8 +1645,8 @@ func TestProjectsNamespacesOpen(t *testing.T) {
 		t.Errorf("b.Secret = %+v", d)
 	}
 	for name, spec := range map[string]string{
-		"見せる宣言": "namespace b {\n  model Item { id: string; }\n}\n",
-		"署名の宣言": "namespace b {\n  state items: list<string>;\n}\n",
+		"export の宣言": "namespace b {\n  model Item { id: string; }\n}\n",
+		"署名の宣言":      "namespace b {\n  state items: list<string>;\n}\n",
 	} {
 		write(t, filepath.Join(dir, "a.hozo"), spec)
 		p := LoadWith(Options{Root: dir, NoPlugins: true})
@@ -1683,7 +1683,7 @@ func TestProjectsNamespacesOpen(t *testing.T) {
 }
 
 // TestProjectsUnreadable は CFG_REQ22（決定 MAIN_ADR418）: 相手のディレクトリに hozo.toml がない、相手の解析に error がある、
-// 相手の見せる宣言が使う語彙を、読む側が読んでいない。相手ごとに一つで、相手の診断は、読む側には出ない。
+// 相手の export の宣言が使う語彙を、読む側が読んでいない。相手ごとに一つで、相手の診断は、読む側には出ない。
 func TestProjectsUnreadable(t *testing.T) {
 	dir := twoProjects(t, "namespace a {\n  fn f();\n}\n", "")
 	top := filepath.Dir(dir)
@@ -1710,7 +1710,7 @@ func TestProjectsUnreadable(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("ディレクトリがない", "hozo.toml")
-	// 相手の見せる宣言が、読む側の読んでいない語彙の型を使う
+	// 相手の export の宣言が、読む側の読んでいない語彙の型を使う
 	write(t, filepath.Join(top, "b", "hozo.toml"), "[hozo]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"http\"]\n")
 	write(t, filepath.Join(top, "b", "b.hozo"), "namespace b {\n  export fn f(): string throws http.BadRequest;\n}\n")
 	vocabtest.Install(t, filepath.Join(top, "b", "plugins"), "http")
@@ -1754,7 +1754,7 @@ func TestProjectsCycle(t *testing.T) {
 }
 
 // TestProjectsTransitive は決定 LANG_ADR495: 相手が projects で読んでいる宣言も、読む側は、読む（Program.projects に、direct が偽で
-// 入る）。名前で書けるのは、読む側が、自分の projects に書いた相手の、見せる宣言だけ。
+// 入る）。名前で書けるのは、読む側が、自分の projects に書いた相手の、export の宣言だけ。
 func TestProjectsTransitive(t *testing.T) {
 	top := t.TempDir()
 	dir := filepath.Join(top, "a")
@@ -1914,7 +1914,7 @@ func TestProjectsOtherIsNotChecked(t *testing.T) {
   @door
   export fn get(): string;
   fn helper(): string;
-  exception Lost;
+  export exception Lost;
   decorator fn gate(): outer throws Lost;
   /** @throws Lost 外から見たときだけ */
   @gate
@@ -1986,5 +1986,98 @@ func TestProjectsRowTransition(t *testing.T) {
 	run, _ := prog.Lookup("a.go").(ir.Op)
 	if !reflect.DeepEqual(run.Signature.Effects, ir.NamedEffects("b.start")) {
 		t.Errorf("a.go の署名の効果 = %+v", run.Signature.Effects)
+	}
+}
+
+// TestProjectsOuterSignature は main/docs/config.md「別の場所の定義」の「外から見た署名」: 相手の op を、その op の名前空間の外から
+// 呼ぶ所では、読む側の検査は、外から見た署名（outer throws を含む）を使う。同じ名前空間から呼ぶ所では、Op.signature
+// （outer throws を含まない）。IR の Op.signature は、どちらでも、内から見たもの。
+func TestProjectsOuterSignature(t *testing.T) {
+	top := t.TempDir()
+	write(t, filepath.Join(top, "b", "hozo.toml"), "[hozo]\n")
+	write(t, filepath.Join(top, "b", "b.hozo"), `namespace b {
+  export exception Gone;
+  export decorator fn door(): outer throws Gone;
+  @door
+  export fn get(): string;
+}
+`)
+	write(t, filepath.Join(top, "a", "hozo.toml"), "[hozo]\nprojects = [\"../b\"]\n")
+	write(t, filepath.Join(top, "a", "a.hozo"), `namespace a {
+  /** @throws b.Gone ない */
+  fn f(): string {
+    return b.get();
+  }
+}
+namespace b {
+  fn inner(): string {
+    return get();
+  }
+}
+`)
+	p := LoadWith(Options{Root: filepath.Join(top, "a"), NoPlugins: true})
+	if len(p.Diags) != 0 {
+		t.Fatalf("diags:\n%s", text(p))
+	}
+	prog := p.Sema.Program
+	exceptions := func(fqn string) string {
+		o, _ := prog.Lookup(fqn).(ir.Op)
+		return strings.Join(o.Signature.Exceptions, ",")
+	}
+	if got := exceptions("a.f"); got != "b.Gone" {
+		t.Errorf("a.f の例外 = %q, want b.Gone", got)
+	}
+	if got := exceptions("b.inner"); got != "" {
+		t.Errorf("b.inner の例外 = %q, want なし", got)
+	}
+	if got := exceptions("b.get"); got != "" {
+		t.Errorf("b.get の例外（IR は、内から見た署名） = %q, want なし", got)
+	}
+	// 相手を読む相手を、読む側が読んでも、同じ
+	write(t, filepath.Join(top, "c", "hozo.toml"), "[hozo]\nprojects = [\"../a\", \"../b\"]\n")
+	write(t, filepath.Join(top, "a", "a.hozo"), "namespace a {\n  export fn f(): string {\n    return b.get();\n  }\n}\n")
+	write(t, filepath.Join(top, "c", "c.hozo"), "namespace c {\n  /** @throws b.Gone ない */\n  fn g(): string {\n    return a.f();\n  }\n}\n")
+	q := LoadWith(Options{Root: filepath.Join(top, "c"), NoPlugins: true})
+	if len(q.Diags) != 0 {
+		t.Fatalf("diags:\n%s", text(q))
+	}
+}
+
+// TestProjectsDecoratorClauses は main/docs/check.md「export」の表のデコレータの行: export のデコレータの effects の節の効果が書き込む
+// 状態の型は、export を持つ（相手だけで NS_REQ6）。持てば、読む側は、その型を読める。
+func TestProjectsDecoratorClauses(t *testing.T) {
+	spec := func(export string) string {
+		return "namespace b {\n  " + export + "model Entry { id: string; }\n  state visits: list<Entry>;\n" +
+			"  effect fn visit(): effects visits.post;\n  export decorator fn visited(): effects visit;\n}\n"
+	}
+	top := t.TempDir()
+	write(t, filepath.Join(top, "b", "hozo.toml"), "[hozo]\n")
+	write(t, filepath.Join(top, "b", "b.hozo"), spec(""))
+	write(t, filepath.Join(top, "a", "hozo.toml"), "[hozo]\nprojects = [\"../b\"]\n")
+	write(t, filepath.Join(top, "a", "a.hozo"), "namespace b {\n  @visited\n  fn f(): string;\n}\n")
+	b := LoadWith(Options{Root: filepath.Join(top, "b"), NoPlugins: true})
+	if got := strings.Join(located(b), ","); got != "NS_REQ6@b.hozo" {
+		t.Errorf("相手だけ: %s, want NS_REQ6@b.hozo\n%s", got, text(b))
+	}
+	write(t, filepath.Join(top, "b", "b.hozo"), spec("export "))
+	if p := LoadWith(Options{Root: filepath.Join(top, "a"), NoPlugins: true}); len(p.Diags) != 0 {
+		t.Errorf("diags:\n%s", text(p))
+	}
+}
+
+// TestProjectsUnresolvableMessage は CFG_REQ22 の、相手の宣言を、読む側で解析できない場合のメッセージ: 足りない語彙が
+// 見つからなければ、語彙のことは言わず、最初の error を引く。
+func TestProjectsUnresolvableMessage(t *testing.T) {
+	top := t.TempDir()
+	write(t, filepath.Join(top, "b", "hozo.toml"), "[hozo]\n")
+	write(t, filepath.Join(top, "b", "b.hozo"), "namespace b {\n  fn helper();\n  export decorator fn helped(next: fn) {\n    helper();\n    next();\n  }\n}\n")
+	write(t, filepath.Join(top, "a", "hozo.toml"), "[hozo]\nprojects = [\"../b\"]\n")
+	write(t, filepath.Join(top, "a", "a.hozo"), "namespace a {\n  fn f();\n}\n")
+	p := LoadWith(Options{Root: filepath.Join(top, "a"), NoPlugins: true})
+	if got := strings.Join(located(p), ","); got != "CFG_REQ22@hozo.toml" {
+		t.Fatalf("%s, want CFG_REQ22@hozo.toml\n%s", got, text(p))
+	}
+	if msg := p.Diags[0].Message; strings.Contains(msg, "語彙") || !strings.Contains(msg, "../b/b.hozo:4: ") {
+		t.Errorf("メッセージ = %s", msg)
 	}
 }

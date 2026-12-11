@@ -1,4 +1,5 @@
-// NS_REQ6: export の union、分類、デコレータが見せる宣言も、export を持つ
+// NS_REQ6: export の union、分類、例外、デコレータが見せる宣言も、export を持つ。例外の形の型（Body）、デコレータの effects の節の
+// 効果が書き込む状態の型と行の遷移の分類（Entry、Stage）、reads の節が読む状態の型（Page）も。デコレータの本体が呼ぶものは、数えない
 namespace a {
   export model Card { number: string; }
   export model Bank { account: string; }
@@ -10,4 +11,25 @@ namespace a {
   export decorator fn guarded(): throws Denied prevents effects;
   @hint export decorator note(text: string) for model;
   export decorator noted = note("確かめた");
+
+  export model Body { note: string; }
+  export model Entry { id: string; }
+  export model Page { id: string; }
+  export classify Stage of Entry { Fresh; Seen; }
+  model Log { text: string; }
+  state visits: list<Entry>;
+  state pages: list<Page>;
+  state logs: list<Log>;
+  export exception Broken(note: string): Body {
+    return { note: note };
+  }
+  effect fn visit(entry: Entry): effects visits.post as Stage.Fresh;
+  effect fn log(): effects logs.post;
+  read fn page(): Page[] reads pages;
+  export decorator fn visited(): effects visit;
+  export decorator fn paged(): reads page;
+  export decorator fn logged(next: fn) {
+    log();
+    next();
+  }
 }
