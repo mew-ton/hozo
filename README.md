@@ -179,7 +179,7 @@ A decision is a named case. Its context and its rejected options are tags in the
  * @adr.alternative Leave it as it is.
  */
 @adr.accepted
-@adr.amends(Decision100.MAIN_ADR167)
+@adr.amends(Decision200.LANG_ADR295)
 LANG_ADR296;
 ```
 

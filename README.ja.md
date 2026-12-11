@@ -179,7 +179,7 @@ export fn signInAndOrder() {
  * @adr.alternative 今のまま。
  */
 @adr.accepted
-@adr.amends(Decision100.MAIN_ADR167)
+@adr.amends(Decision200.LANG_ADR295)
 LANG_ADR296;
 ```
 

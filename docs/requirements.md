@@ -301,7 +301,7 @@ hozoc は自分自身の境界（コマンド、ファイル、プラグイン�
 
 | 段階 | 入口 | 終わったと言える条件 |
 |---|---|---|
-| 0 | 詳細設計 | `docs/README.md` に並ぶ設計文書がそろい、実装の判断を残さない。決定は `main/spec/decisions/` にある |
+| 0 | 詳細設計 | `docs/README.md` に並ぶ設計文書がそろい、実装の判断を残さない。決定は、持ち主ごとの `spec/decisions/` にある（`spec/decisions/README.md`「持ち主と置き場」） |
 | 1 | 仮の CLI（「自己展開」の 1） | `main/tests/corpus/` の設計書の例（`docs/testing.md`「コーパス」）がすべて `check` を通り、「検査の規則の一覧」のうち語彙に固有でない規則が `docs/testing.md`「規則ごとのテスト」の形で確かめられている。`hozo.toml`（`main/docs/config.md`）を読み、Go のコード（`plugins/go/spec/go.hozo`）を書き出せる。プラグインのプロトコル（`plugins/language/docs/plugin-protocol.md`）で `plugins/go-cli/` を呼べる |
 | 2 | hozoc を `.hozo` で書く（「自己展開」の 2） | `main/spec/cli.hozo` が仮の CLI の `check` を通る |
 | 3 | 置き換え（「自己展開」の 3） | `main/cmd/hozoc-old` の骨組みが `main/spec/cli.hozo` から生成したもので、`hozoc build --no-emit` と `hozoc build` が生成後も同じ結果を返す。生成物が `main/spec/cli.hozo` から遅れていないことをテストで確かめる |
@@ -415,9 +415,9 @@ R6 のうち、語彙と、基底・プラグインの出力が変わる部分�
 | 段 | 入れるもの | 状態 |
 |---|---|---|
 | 1 | この見出しの条件と、標準の語彙（`prd` と、その下の `prd.actor`、`prd.usecase`、`prd.business`） | 入った |
-| 2 | 基底 `go`: 単体テストの口と、効果の入口の確かめ | 入った（形の持ち主は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`、`Requirement.GO_REQ7` の「効果の入口の確かめ」。聞かずに決めた細部は `main/spec/decisions/` の、`@adr.proposed` の決定） |
-| 3 | `go-http`: インテグレーションテストの口 | 入った（形の持ち主は `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`。聞かずに決めた細部は `main/spec/decisions/` の、`@adr.proposed` の決定） |
-| 4 | テストのプラグイン: フローの E2E テストの口と、要求の入れ物の口。サンプル `shop-server` に、担い手、操作の op、フロー、要求を足す | 入った（プラグインの名前は `go-design`。形の持ち主は `plugins/go-design/docs/plugin-go-design.md`。サンプルに足したものは `tests/samples/shop-server/README.md`「R6 のプラグインの部分で足したこと」。聞かずに決めた細部は `main/spec/decisions/` の、`@adr.proposed` の決定） |
+| 2 | 基底 `go`: 単体テストの口と、効果の入口の確かめ | 入った（形の持ち主は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`、`Requirement.GO_REQ7` の「効果の入口の確かめ」。聞かずに決めた細部は、持ち主ごとの `spec/decisions/` の、`@adr.proposed` の決定） |
+| 3 | `go-http`: インテグレーションテストの口 | 入った（形の持ち主は `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`。聞かずに決めた細部は、持ち主ごとの `spec/decisions/` の、`@adr.proposed` の決定） |
+| 4 | テストのプラグイン: フローの E2E テストの口と、要求の入れ物の口。サンプル `shop-server` に、担い手、操作の op、フロー、要求を足す | 入った（プラグインの名前は `go-design`。形の持ち主は `plugins/go-design/docs/plugin-go-design.md`。サンプルに足したものは `tests/samples/shop-server/README.md`「R6 のプラグインの部分で足したこと」。聞かずに決めた細部は、持ち主ごとの `spec/decisions/` の、`@adr.proposed` の決定） |
 
 終わったと言える条件:
 
@@ -480,7 +480,7 @@ R6 のうち、語彙と、基底・プラグインの出力が変わる部分�
 | 担保の言い方を、三つ（欠けていない、走った、通った）に分けること | `docs/test-conventions.md`「担保すること」 |
 | サンプル `shop-server` の、対応表の期待する出力と、突き合わせのテスト | `tests/samples/README.md`、`docs/testing.md`「サンプル」 |
 
-聞かずに決めた細部は、`main/spec/decisions/` の、`@adr.proposed` の決定。
+聞かずに決めた細部は、持ち主ごとの `spec/decisions/` の、`@adr.proposed` の決定。
 
 ## 最初に決めること
 
@@ -496,7 +496,7 @@ Go にした理由は `plugins/language/docs/requirements.md`「プラグイン�
 
 ## 実装に要るものと、決めた文書
 
-実装に要るものを、どの文書が決めたか。「設計書にあったもの」の列は、出発点のアイデア集（`docs/README.md`「設計書という呼び名」）にあった元の考えで、今の持ち主は「決めた文書」の列。決定は `main/spec/decisions/`。
+実装に要るものを、どの文書が決めたか。「設計書にあったもの」の列は、出発点のアイデア集（`docs/README.md`「設計書という呼び名」）にあった元の考えで、今の持ち主は「決めた文書」の列。決定は、持ち主ごとの `spec/decisions/`。
 
 | 要るもの | 設計書にあったもの | 決めた文書 |
 |---|---|---|
