@@ -939,7 +939,7 @@ namespace hozo.decisions {
      * @adr.alternative model を決めるまで、遷移を仕様に書かない: 描いた遷移が、仕様に残らない。漏れの検査（入る遷移のない状態など）も、
      *   model を決めるまで、できない
      */
-    @adr.proposed
+    @adr.accepted
     DESIGN_ADR45;
   }
 }
