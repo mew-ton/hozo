@@ -2066,18 +2066,58 @@ func TestProjectsDecoratorClauses(t *testing.T) {
 }
 
 // TestProjectsUnresolvableMessage は CFG_REQ22 の、相手の宣言を、読む側で解析できない場合のメッセージ: 足りない語彙が
-// 見つからなければ、語彙のことは言わず、最初の error を引く。
+// 見つからなければ、語彙のことは言わず、最初の error を引く（例は、読む側が、相手の名前空間に足した宣言が、
+// 相手の宣言が指すグローバルの名前を隠す: 名前空間は、プロジェクトをまたいで開いている）。
 func TestProjectsUnresolvableMessage(t *testing.T) {
 	top := t.TempDir()
 	write(t, filepath.Join(top, "b", "hozo.toml"), "[hozo]\n")
-	write(t, filepath.Join(top, "b", "b.hozo"), "namespace b {\n  fn helper();\n  export decorator fn helped(next: fn) {\n    helper();\n    next();\n  }\n}\n")
+	write(t, filepath.Join(top, "b", "b.hozo"), "export model Code { id: string; }\nnamespace b {\n  export model Item { code: Code; }\n}\n")
 	write(t, filepath.Join(top, "a", "hozo.toml"), "[hozo]\nprojects = [\"../b\"]\n")
-	write(t, filepath.Join(top, "a", "a.hozo"), "namespace a {\n  fn f();\n}\n")
+	write(t, filepath.Join(top, "a", "a.hozo"), "namespace b {\n  exception Code;\n}\n")
 	p := LoadWith(Options{Root: filepath.Join(top, "a"), NoPlugins: true})
 	if got := strings.Join(located(p), ","); got != "CFG_REQ22@hozo.toml" {
 		t.Fatalf("%s, want CFG_REQ22@hozo.toml\n%s", got, text(p))
 	}
-	if msg := p.Diags[0].Message; strings.Contains(msg, "語彙") || !strings.Contains(msg, "../b/b.hozo:4: ") {
+	if msg := p.Diags[0].Message; strings.Contains(msg, "語彙") || !strings.Contains(msg, "../b/b.hozo:3: ") {
 		t.Errorf("メッセージ = %s", msg)
+	}
+}
+
+// TestProjectsDecoratorBody は main/docs/check.md「export」の「本体が名指しするもの」（決定 LANG_ADR498）: export のデコレータの
+// 本体が直に呼ぶ op と、read の結果の型は、export を持つ（相手だけで NS_REQ6）。持てば、読む側は、そのデコレータを、自分の op に
+// 付けられる: 本体が呼ぶ効果は、引数をすべて持って来て、読む側の op の署名に、デコレータの読む状態と効果が入る。
+func TestProjectsDecoratorBody(t *testing.T) {
+	spec := func(export string) string {
+		return "namespace b {\n  " + export + "model Line { id: string; }\n  state lines: list<Line>;\n  state audits: list<string>;\n" +
+			"  read fn all(): Line[] reads lines;\n  effect fn audit(msg: string): effects audits.post;\n  " + export + "fn check(n: int);\n" +
+			"  state flag: single<string>;\n  export fn show(s: string);\n  ambient label: string;\n  ambient fallback: string;\n" +
+			"  export model Shape { note: string; }\n  export exception Gone: Shape {\n    return { note: fallback };\n  }\n" +
+			"  read fn find(key: Line): Line[] reads lines;\n  export decorator fn found(): reads find;\n" +
+			"  export decorator fn logged(next: fn) {\n    all();\n    audit(\"called\");\n    check(1);\n    show(flag);\n    show(label);\n    next();\n  }\n}\n"
+	}
+	top := t.TempDir()
+	write(t, filepath.Join(top, "b", "hozo.toml"), "[hozo]\n")
+	write(t, filepath.Join(top, "b", "b.hozo"), spec(""))
+	write(t, filepath.Join(top, "a", "hozo.toml"), "[hozo]\nprojects = [\"../b\"]\n")
+	write(t, filepath.Join(top, "a", "a.hozo"), "namespace b {\n  fn g(): string;\n  @logged\n  fn f(): string {\n    return g();\n  }\n}\n")
+	b := LoadWith(Options{Root: filepath.Join(top, "b"), NoPlugins: true})
+	if got := strings.Join(located(b), ","); got != "NS_REQ6@b.hozo,NS_REQ6@b.hozo" || !strings.Contains(text(b), "model b.Line") || !strings.Contains(text(b), "op b.check") {
+		t.Errorf("相手だけ: %s, want Line と check の NS_REQ6\n%s", got, text(b))
+	}
+	write(t, filepath.Join(top, "b", "b.hozo"), spec("export "))
+	p := LoadWith(Options{Root: filepath.Join(top, "a"), NoPlugins: true})
+	if len(p.Diags) != 0 {
+		t.Fatalf("diags:\n%s", text(p))
+	}
+	prog := p.Sema.Program
+	if audit, _ := prog.Lookup("b.audit").(ir.Effect); len(audit.Params) != 1 || audit.Params[0].Name != "msg" {
+		t.Errorf("b.audit の引数 = %+v, want msg", audit.Params)
+	}
+	f, _ := prog.Lookup("b.f").(ir.Op)
+	if got := strings.Join(f.Signature.Reads, ","); got != "b.lines,b.flag" {
+		t.Errorf("b.f の読む状態 = %q, want b.lines,b.flag", got)
+	}
+	if !reflect.DeepEqual(f.Signature.Effects, ir.NamedEffects("b.audit")) {
+		t.Errorf("b.f の効果 = %+v, want b.audit", f.Signature.Effects)
 	}
 }
