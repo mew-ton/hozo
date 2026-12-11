@@ -1,0 +1,5 @@
+{
+  "tests": [
+    {"name": "hozo.config.load/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 29, "end": 36}}
+  ]
+}

@@ -1,0 +1,11 @@
+# 作り直す hozoc のツールどうしが使う型のクレート（決定 REPO_ADR174）
+[package]
+name = "hozo-common"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+# 生成したコードが使うクレート（plugins/rust/spec/rust.hozo）。serde は、JSON の読み書きの impl が、名前を書く
+hozo-runtime = { path = "../../plugins/rust/runtime" }
+serde = "1"

@@ -1,0 +1,8 @@
+{
+  "tests": [
+    {"name": "hozo.config.Requirement.CONFIG_REQ1", "file": "src/generated/rust_design.rs", "lines": {"start": 32, "end": 34}},
+    {"name": "hozo.config.Requirement.CONFIG_REQ2", "file": "src/generated/rust_design.rs", "lines": {"start": 37, "end": 39}},
+    {"name": "hozo.config.Requirement.CONFIG_REQ3", "file": "src/generated/rust_design.rs", "lines": {"start": 42, "end": 44}},
+    {"name": "hozo.config.Requirement.CONFIG_REQ4", "file": "src/generated/rust_design.rs", "lines": {"start": 47, "end": 49}}
+  ]
+}
