@@ -2,7 +2,7 @@
 name     = "rust-design"
 # このディレクトリの main パッケージを、WASM（GOOS=wasip1 GOARCH=wasm）にビルドしたもの。リポジトリには、入れない（docs/testing.md「プラグインの WASM」）
 wasm     = "plugin.wasm"
-protocol = "0.35"
+protocol = "0.36"
 
 # 提供するトランスパイラは一つ。Rust の基底 rust に相乗りする。語彙は提供しない。オプションは requirements（plugins/rust-design/spec/rust-design.hozo の
 # Requirement.RUSTDESIGN_REQ1。誤りは RUSTDESIGN_REQ5）

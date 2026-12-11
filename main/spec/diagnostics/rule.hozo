@@ -1653,6 +1653,34 @@ namespace hozo.diagnostics {
     CFG_REQ21;
 
     /**
+     * 設定の `[hozo].projects` に書いたプロジェクトは、読める（`main/docs/config.md`「別の場所の定義」）。
+     *
+     * 相手のディレクトリに `hozo.toml` がない、相手の解析に error がある、または、相手の見せる宣言が使う語彙を、読む側が
+     * `vocabularies` に書いていない設定は、断る。相手ごとに一つ。
+     */
+    @adr.decided(hozo.decisions.Decision400.MAIN_ADR418)
+    @checkedBy(hozo.compiler.verify)
+    CFG_REQ22;
+
+    /**
+     * 設定の `[hozo].projects` は、輪にならない（`main/docs/config.md`「別の場所の定義」）。
+     *
+     * 自分を読む、または、相手をたどると自分に戻る設定は、断る。輪ごとに一つ。
+     */
+    @adr.decided(hozo.decisions.Decision400.MAIN_ADR418)
+    @checkedBy(hozo.compiler.verify)
+    CFG_REQ23;
+
+    /**
+     * 設定の `[hozo].imports` の glob は、どれかのファイルに合う（`main/docs/config.md`「別の場所の定義」）。
+     *
+     * どのファイルにも合わない glob のある設定は、断る。glob ごとに一つ。
+     */
+    @adr.decided(hozo.decisions.Decision400.MAIN_ADR418)
+    @checkedBy(hozo.compiler.verify)
+    CFG_REQ24;
+
+    /**
      * 単位の対象の宣言に付けた、本体のない、`@hint` でないデコレータは、設定のどれかの単位のトランスパイラが解釈する（`main/docs/config.md`「解釈するトランスパイラ」）。
      *
      * 本体のない、`@hint` でないデコレータが、単位の対象の宣言（フィールド、分類のケースを含む）に付いているが、設定のどの単位のトランスパイラも、それを解釈しない仕様は、断らずに、warning を返す。同じ位置には、一度だけ。
@@ -2438,6 +2466,21 @@ namespace hozo.diagnostics {
   @prd.ref(Rule.CFG_REQ21)
   @error(Rule.CFG_REQ21)
   exception RequiredNameAmbiguous;
+
+  /** 位置は、設定のファイル（`hozo.toml`）。メッセージに、相手のディレクトリと、読めない理由を示す */
+  @prd.ref(Rule.CFG_REQ22)
+  @error(Rule.CFG_REQ22)
+  exception ProjectUnreadable;
+
+  /** 位置は、設定のファイル（`hozo.toml`）。メッセージに、輪を、ディレクトリの並びで示す */
+  @prd.ref(Rule.CFG_REQ23)
+  @error(Rule.CFG_REQ23)
+  exception ProjectsCycle;
+
+  /** 位置は、設定のファイル（`hozo.toml`） */
+  @prd.ref(Rule.CFG_REQ24)
+  @error(Rule.CFG_REQ24)
+  exception ImportsMatchNothing;
 
   /** 位置は、デコレータの付いた位置 */
   @prd.ref(Rule.CFG_REQ19)

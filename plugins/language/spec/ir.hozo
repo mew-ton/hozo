@@ -121,12 +121,24 @@ namespace language.ir {
 
   /** IR 全体（plugins/language/docs/ir.md「Program」）。namespaces の先頭はグローバル（name が ""）の Namespace。並びは plugins/language/docs/ir.md「原則」の「宣言の順序は出現順」に従う */
   export model Program {
-    /** この文書の版（今は "0.35"） */
+    /** この文書の版（今は "0.36"） */
     version: string;
     /** 名前空間の列。グローバルは name "" として先頭 */
     namespaces: Namespace[];
     /** すべての bind 宣言 */
     binds: Bind[];
+    /** 設定の projects で読んだ、別のプロジェクト（設定に書いた順。相手が読んでいる相手は、その後ろ） */
+    projects: Project[];
+  }
+
+  /** 設定の projects で読んだ、別のプロジェクト一つ（plugins/language/docs/ir.md「Program」の Project） */
+  export model Project {
+    /** 相手のプロジェクトのルート。読む側のルートからの相対パス */
+    dir: string;
+    /** 読む側の設定の projects に、書いてあるか。偽なら、相手が読んでいる相手 */
+    direct: boolean;
+    /** 相手の、名前空間ごとの単位の設定。out と dir は、読む側のルートからの相対パス */
+    namespaces: NamespaceConfigs;
   }
 
   /** 一つの名前空間（plugins/language/docs/ir.md「Program」の Namespace）。複数の場所に書かれた同じ名前空間は一つにまとまっている（plugins/language/docs/ir.md「正規化」） */
@@ -166,6 +178,8 @@ namespace language.ir {
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    project: int?;
   }
 
   /** 宣言や文の位置（plugins/language/docs/ir.md「Program」の Span） */
@@ -248,6 +262,8 @@ namespace language.ir {
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    project: int?;
     /** `export` が付いているか（main/docs/check.md「export」） */
     exported: boolean;
     /** フィールドの列。継承した model なら、受け継いだ分も入れた展開済みの並び（main/docs/types.md「継承した model」の「フィールド」）。インデックスの model なら空 */
@@ -300,6 +316,8 @@ namespace language.ir {
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    project: int?;
     /** `export` が付いているか（main/docs/check.md「export」） */
     exported: boolean;
     /** core か、別の scalar への ref */
@@ -316,6 +334,8 @@ namespace language.ir {
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    project: int?;
     /** `export` が付いているか（main/docs/check.md「export」） */
     exported: boolean;
     variant: UnionVariant;
@@ -346,6 +366,8 @@ namespace language.ir {
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    project: int?;
     /** 状態の型。配線が名前で参照したときの値の型（main/docs/types.md「形の書き方」） */
     type: Type;
     /** 列数の範囲。type の最も外側から決まる */
@@ -364,6 +386,8 @@ namespace language.ir {
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    project: int?;
     /** `export` が付いているか（main/docs/check.md「export」） */
     exported: boolean;
     /** 作り方の引数（`exception X(a: T, b: U);`）。値を運ばない例外は空（JSON では []） */
@@ -384,6 +408,8 @@ namespace language.ir {
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    project: int?;
     type: Type;
   }
 
@@ -397,6 +423,8 @@ namespace language.ir {
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    project: int?;
     /** 効果が受け取る値（`effect fn e(order: Order): effects …;`）。なければ空（JSON では []） */
     params: OpParam[];
     /** この効果が投げうる例外の FQN（`: throws E effects …`。main/docs/check.md「read と効果」）。ユニオンは展開済み。書いた順で、なければ空（JSON では []）。投げたとき、その効果は、起きていない */
@@ -463,6 +491,8 @@ namespace language.ir {
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    project: int?;
     /** 読むときに受け取る値。なければ空（JSON では []） */
     params: OpParam[];
     /** 結果の型。NeverType には、ならない */
@@ -483,6 +513,8 @@ namespace language.ir {
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    project: int?;
     /** `export` が付いているか（main/docs/check.md「export」） */
     exported: boolean;
     /** 対象。値の分類なら型（TypeSubject）、op の分類なら op（OpSubject）、状態の分類なら基底の状態（StatesSubject） */
@@ -561,6 +593,8 @@ namespace language.ir {
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    project: int?;
     /** `export` が付いているか（main/docs/check.md「export」） */
     exported: boolean;
     params: Param[];
@@ -679,6 +713,8 @@ namespace language.ir {
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    project: int?;
     /** `export` が付いているか（main/docs/check.md「export」） */
     exported: boolean;
     params: OpParam[];

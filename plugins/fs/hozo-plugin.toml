@@ -1,7 +1,7 @@
 # 語彙のプラグイン fs のマニフェスト（決定 MAIN_ADR294。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
 # 語彙 fsの宣言と解説を配る。確かめる決まり（診断）も、トランスパイラも、持たないので、本体（wasm）を持たず、起動されない。
 name     = "fs"
-protocol = "0.35"
+protocol = "0.36"
 
 # 読むのは、fs を requires に書いたトランスパイラを並べたプロジェクトと、設定の [hozo].vocabularies に fs と書いたプロジェクト
 # （main/docs/vocab.md「読み込み」）
