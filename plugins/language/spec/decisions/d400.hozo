@@ -3168,7 +3168,7 @@ namespace hozo.decisions {
      *   「デコレータの宣言（`decorator fn`）」は、デコレータの宣言の三つの形に広がり、LANG_ADR463 の、ほかの部分（型の `export`、
      *   `read fn`、`effect fn`、`ambient fn` に付けられないこと）は、変わらない。`export` の model に付いているデコレータを、宣言した
      *   プロジェクトが `export` すれば、読む側のプロジェクトが、自分の宣言にも付けられる。`export` の別名が、`export` のない
-     *   デコレータを指すときの扱い: 未決: #251。
+     *   デコレータを指すと、エラー（NS_REQ6。決定 LANG_ADR491）。
      * @adr.alternative `export` を付けられるのは、`decorator fn` だけにする: 付ける先を `for` で書くデコレータと、別名のデコレータを、
      *   別のプロジェクトに見せるには、語彙のプラグインにして配ることになり、プロジェクトの中で宣言したデコレータを、そのまま
      *   見せられない
@@ -3182,10 +3182,10 @@ namespace hozo.decisions {
      *
      * | `export` の宣言 | 見せる宣言 |
      * |---|---|
-     * | op | 引数と戻り値の型。op の例外（本体の呼び出しと、デコレータから決まるものを含む。`Signature.exceptions`）。op が行う効果と、読む `read`（`Signature.effects`、`Signature.reads`）の、引数と結果の型、宛先の状態の型、遷移の分類 |
+     * | op | 引数と戻り値の型。op の例外（本体の呼び出しと、デコレータから決まるものを含む。`Signature.exceptions`）。op が行う効果（`Signature.effects`）が書き込む状態の型と、遷移の分類。op が読む状態（`Signature.reads`）の型 |
      * | model | フィールドの型、インデックスのキーと値の型、元の model（`extends`） |
      * | scalar | 元の型 |
-     * | union | アームの型 |
+     * | union | アームの型。例外の集合なら、要素の例外 |
      * | exception | 引数の型 |
      * | 分類 | 対象の型（対象が op なら、その op。状態なら、その状態の型）、ケースの `as` の型 |
      * | デコレータ | 引数の型、節（`throws`、`catches`）の例外。別名なら、指すデコレータ |
@@ -3193,7 +3193,8 @@ namespace hozo.decisions {
      * 見せる宣言に、数えないもの:
      *
      * - op が、配線の中で呼ぶ op と、その op だけが使う型。
-     * - 効果、`read`、状態そのもの（`export` を付けられない。決定 LANG_ADR463）。数えるのは、その引数、結果、状態の型と、遷移の分類。
+     * - 効果、`read`、状態そのもの（`export` を付けられない。決定 LANG_ADR463）と、効果と `read` の引数と結果の型。数えるのは、
+     *   状態の型と、遷移の分類。
      * - 宣言に付いたデコレータ（適用）。
      * - 語彙の宣言（標準の語彙と、プラグインが配る語彙）と、はじめから宣言されている型（`string` など）。語彙は、読む側のプロジェクトも、
      *   自分の設定（`hozo.toml` の `vocabularies`）で読む。
@@ -3219,7 +3220,7 @@ namespace hozo.decisions {
      * この例は、`Position` で断られる: `export` の例外 `Broken` の、引数の型。`build` が見せるのは、`SourceFile`、`Parsed`、`Broken`。`scan`、
      * `parse`、`Token` は、`build` が配線の中で使うだけなので、`export` は要らない。
      *
-     * 診断は、`export` のない宣言ごとに一つ。位置は、その宣言の名前で、メッセージに、それを見せている `export` の宣言を一つ示す。
+     * 診断は、`export` のない宣言ごとに一つ。位置は、その宣言で、メッセージに、それを見せている `export` の宣言を一つ示す。
      *
      * @adr.context 型とデコレータの `export` は、別のプロジェクトに見せる印で、`export` の op は、別のプロジェクトからも見える
      *   （決定 LANG_ADR463）。`export` の op が、`export` のない型を、引数、戻り値、例外に使うときの扱いは、決まっていなかった: 読む側の
