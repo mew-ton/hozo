@@ -288,3 +288,65 @@ namespace hozo.ide.review.actors {
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
   export fn findWithoutActor(scope: hozo.ide.review.Scope): hozo.ide.authoring.actors.Usecase[];
 }
+
+namespace hozo.ide.authoring.eventstorming {
+  /** 起きたこと */
+  model Event {}
+  /** 起きたことを並べるボード */
+  model Board {}
+  /** 後で必ず行う反応 */
+  model Policy {}
+  /** 待つ状態のまま、長さがたったら、起きたことを起こす決まり */
+  model Timeout {}
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addEvent(board: Board, name: string): Event;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn renameEvent(event: Event, name: string): Event;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editEventDescription(event: Event, description: string): Event;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removeEvent(event: Event);
+  /** 起きたことが運ぶ値の型を選ぶ */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn setPayload(event: Event, payload: hozo.ide.authoring.requirements.DesignElement): Event;
+  /** 成功したら、その起きたことを起こす効果を結ぶ */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn linkRaisingEffect(event: Event, effect: hozo.ide.authoring.requirements.DesignElement);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn unlinkRaisingEffect(event: Event, effect: hozo.ide.authoring.requirements.DesignElement);
+  /** 起きたことに、後で必ず行う反応の fn を当てる */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addPolicy(event: Event, reaction: hozo.ide.authoring.requirements.DesignElement): Policy;
+  /** 反応するのを、その状態のときだけにする */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn setPolicyCondition(policy: Policy, state: hozo.ide.authoring.requirements.DesignElement): Policy;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removePolicy(policy: Policy);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn setTimeout(event: Event, duration: string, waiting: hozo.ide.authoring.requirements.DesignElement): Timeout;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removeTimeout(timeout: Timeout);
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  export fn toDesign(event: Event): hozo.ide.authoring.requirements.DesignElement[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  export fn toEvents(diagram: hozo.ide.authoring.DesignDiagram): Event[];
+
+  /** 足りていなそうな、起きたことの案 */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestEvents(board: Board): Event[];
+  /** 起きたことに、要りそうな反応の案 */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestPolicies(event: Event): Policy[];
+}
+
+namespace hozo.ide.review.eventstorming {
+  /** コマンド、起きたこと、反応を、起きる順に並べた図 */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  export fn timeline(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
+  /** 起こす効果も、時間の決まりもない、起きたこと */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  export fn findNeverRaised(scope: hozo.ide.review.Scope): hozo.ide.authoring.eventstorming.Event[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  export fn findWithoutPolicy(scope: hozo.ide.review.Scope): hozo.ide.authoring.eventstorming.Event[];
+}
