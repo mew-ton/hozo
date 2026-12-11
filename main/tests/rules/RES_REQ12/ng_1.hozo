@@ -1,0 +1,21 @@
+// RES_REQ12（main/spec/diagnostics/rule.hozo の Rule.RES_REQ12）: 一つの model のフィールドどうし。位置は、後に書いた方
+namespace a {
+  model User {
+    userId: string;
+    user_id: string;   // ERROR: RES_REQ12
+    name: string;
+    NAME: string;      // ERROR: RES_REQ12
+    id: string;
+    id: int;           // ERROR: RES_REQ12
+  }
+  // その場で書いた model
+  union Shape {
+    Box: { sideLen: int; side_len: int; };   // ERROR: RES_REQ12
+    Dot: "dot";
+  }
+  // 元の model から受け継ぐフィールド。位置は、継承した model に書いたフィールド
+  model Base { createdAt: string; }
+  model Derived extends Base {
+    created_at: string;   // ERROR: RES_REQ12
+  }
+}

@@ -41,6 +41,7 @@ func (a *analyzer) lower(s *symbol) building {
 	}
 	s.state = lowering
 	sc := &scope{ns: s.ns}
+	a.checkDeclMemberNames(s.node)
 	switch d := s.node.(type) {
 	case *ast.ModelDecl:
 		s.decl = a.lowerModel(s, d, sc)
@@ -134,6 +135,13 @@ func (a *analyzer) lowerFields(fields []*ast.Field, owner string, sc *scope) []i
 		a.fields[owner][f.Name.Name] = f.Name.Span
 		out = append(out, fld)
 	}
+	var names []memberName
+	for _, f := range fields {
+		if f != nil {
+			names = append(names, memberName{f.Name.Name, f.Name.Span})
+		}
+	}
+	a.checkMemberNames("フィールド", names, true)
 	// デコレータの適用はフィールドの列が確定してから（スライスの要素を指すため）
 	for i, f := range fields {
 		if f != nil && i < len(out) {

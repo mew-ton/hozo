@@ -65,12 +65,6 @@ namespace c.kinds {
   model ClassifySize { x: int; }
 }
 
-// 一つの構造体のフィールドどうし（例外の引数を含む）
-namespace c.fields {
-  model Row { id: string; Id: string; }
-  exception Bad(code: int, Code: string);
-}
-
 // 一つのインターフェースのメソッドどうし: 状態の単位の、形で決まるメソッド（Get と、配線が直に呼ぶ Post）と、ケースの述語と、
 // その単位の read と効果の名前を先頭大文字にしたもの
 namespace c.units {

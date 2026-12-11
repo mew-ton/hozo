@@ -285,7 +285,7 @@ func (e *emitter) genTestClassify() *fileGen {
 	return f
 }
 
-// checkTestNames は GO_REQ16 のうち、テストのパッケージの分: 公開の名前どうしと、<Op>Case のフィールドどうし。公開の名前の一覧は、
+// checkTestNames は GO_REQ16 のうち、テストのパッケージの分: 公開の名前どうし。公開の名前の一覧は、
 // このパッケージにファイルを足す相乗りと共有する golang.PublicTestNames。
 func (e *emitter) checkTestNames() {
 	if !e.hasTests() {
@@ -295,6 +295,7 @@ func (e *emitter) checkTestNames() {
 	for _, n := range golang.PublicTestNames(e.view) {
 		pkg.add(n.Name, n.What, n.Decl)
 	}
+	// <Op>Case のフィールドどうしが当たる仕様は、ここに届かない（plugins/go/spec/go.hozo の Requirement.GO_REQ16 の、Rule.RES_REQ12 の段落）
 	for _, fqn := range e.shape.Leaves {
 		fields := e.names("op " + fqn + " のケースの構造体")
 		fields.add("Then", "足りない確かめ Then", "")

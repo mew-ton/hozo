@@ -53,7 +53,7 @@ type Ops interface {
 	Audit(ctx context.Context, item Item) error
 
 	// Post は op shop.post。
-	Post(ctx context.Context, body string, body_ string) (string, error)
+	Post(ctx context.Context, body string, extra string) (string, error)
 
 	// Plain は op shop.plain。
 	Plain(ctx context.Context, id string) (Item, error)
@@ -87,7 +87,7 @@ type Leaves interface {
 	Audit(ctx context.Context, item Item) error
 
 	// Post は op shop.post。
-	Post(ctx context.Context, body string, body_ string) (string, error)
+	Post(ctx context.Context, body string, extra string) (string, error)
 
 	// Plain は op shop.plain。
 	Plain(ctx context.Context, id string) (Item, error)
@@ -134,8 +134,8 @@ func (o *ops) Audit(ctx context.Context, item Item) error {
 	return o.leaves.Audit(ctx, item)
 }
 
-func (o *ops) Post(ctx context.Context, body string, body_ string) (string, error) {
-	return o.leaves.Post(ctx, body, body_)
+func (o *ops) Post(ctx context.Context, body string, extra string) (string, error) {
+	return o.leaves.Post(ctx, body, extra)
 }
 
 func (o *ops) Plain(ctx context.Context, id string) (Item, error) {

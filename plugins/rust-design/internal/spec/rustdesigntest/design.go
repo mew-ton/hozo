@@ -181,6 +181,8 @@ type Requirements interface {
 	//
 	// 要求のメソッドの名前（`Requirement.RUSTDESIGN_REQ3`（要求の、テストの入れ物の口））が、ほかの要求のメソッドの名前と同じになる仕様は、断る:
 	// 二つの分類が、同じ名前のケースを持つ（`design.Req.R1` と `design.Other.R1`）、関数の形にすると同じになる（`Dup` と `dup`、`_R` と `R`）。分類の名前を前に付けて、黙って避けることは、しない。
+	// 一つの分類の、二つのケースが、関数の形にすると同じになる仕様（`classify Req of never { _R; R; }`）は、ここに届く前に、言語の検査が断る
+	// （`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と `_` だけが違う名前）。
 	//
 	// 関数の形にすると語を持たない要求の名前（`_` だけでできた名前: `_`、`__`）は、断る（Rust のメソッドの名前にならない。語の切り方と、語のない
 	// 名前を断る決まりは、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ3`（名前）、`RUST_REQ23`。基底は、対象のない分類のケースを見ないので、

@@ -54,7 +54,7 @@ type Ops interface {
 	Lookup(ctx context.Context, id string) (Item, error)
 
 	// Post は op shop.post。
-	Post(ctx context.Context, body string, body_ string) (string, error)
+	Post(ctx context.Context, body string, extra string) (string, error)
 
 	// Plain は op shop.plain。
 	Plain(ctx context.Context, id string) (Item, error)

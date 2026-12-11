@@ -726,6 +726,19 @@ func (a *analyzer) declareVal(w *wiring, b *binding, what string) bool {
 		a.errorf("WIRE_REQ4", b.span, "%s は既に%sの名前（見えている名前と同じ名前は、%sに使えない）", b.name, kind, what).Related = []diag.Related{related(prev.span, "最初の定義")}
 		return false
 	}
+	// 見えている名前と、大文字・小文字と _ だけが違う（Rule.RES_REQ12）。相手は、いちばん先に書いたもの
+	var near *binding
+	visible := append([]map[string]*binding{w.scope.params}, w.scope.frames...)
+	for _, frame := range visible {
+		for name, prev := range frame {
+			if foldName(name) == foldName(b.name) && (near == nil || prev.span.Start < near.span.Start) {
+				near = prev
+			}
+		}
+	}
+	if near != nil {
+		a.reportMemberName("配線の中の名前", memberName{b.name, b.span}, memberName{near.name, near.span}, false)
+	}
 	b.loops = len(w.loops)
 	w.scope.frames[len(w.scope.frames)-1][b.name] = b
 	if !b.isLoopVar && !b.caught {

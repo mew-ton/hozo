@@ -35,11 +35,6 @@ transpilers = ["rust"]
 out         = "src/c/selfname"
 
 [[emit]]
-namespace   = "c.fields"
-transpilers = ["rust"]
-out         = "src/c/fields"
-
-[[emit]]
 namespace   = "c.methods"
 transpilers = ["rust"]
 out         = "src/c/methods"
@@ -53,11 +48,6 @@ out         = "src/c/single"
 namespace   = "c.implnew"
 transpilers = ["rust"]
 out         = "src/c/implnew"
-
-[[emit]]
-namespace   = "c.params"
-transpilers = ["rust"]
-out         = "src/c/params"
 
 [[emit]]
 namespace   = "c.variants"

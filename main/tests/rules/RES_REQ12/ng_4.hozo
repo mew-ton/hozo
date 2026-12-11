@@ -1,0 +1,14 @@
+// RES_REQ12: 配線の中で宣言する名前と、そこで見えている名前
+namespace a {
+  fn leaf(n: int): int;
+  fn note(n: int);
+  fn run(userId: int, items: list<int>): int {
+    val user_id = leaf(userId);       // ERROR: RES_REQ12
+    val total = leaf(user_id);
+    for (val Total of items) {        // ERROR: RES_REQ12
+      val t_otal = leaf(Total);       // ERROR: RES_REQ12
+      note(t_otal);
+    }
+    return total;
+  }
+}

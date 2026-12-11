@@ -24,12 +24,13 @@ namespace a {
   }
   export fn plain(_3: string, v2: string) {
   }
-  // 配線の val と for の変数
+  // 配線の val と for の変数。for を先に書く: val _ が見えている所には、for の変数 __ を書けない（main/spec/diagnostics/rule.hozo の
+  // Rule.RES_REQ12）
   export fn locals(ids: string[]) {
-    val _ = find("x");
     for (val __ of ids) {
       add(__);
     }
+    val _ = find("x");
   }
   // 配線が op を呼ぶ、別の名前空間の名前
   export fn calls(text: string): string {
