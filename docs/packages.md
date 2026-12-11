@@ -9,9 +9,14 @@
 ```
 hozo.toml              リポジトリ全体の決定の記録を読むプロジェクト（単位は、ない。spec/decisions/README.md）
 spec/decisions/        リポジトリ全体の決定の記録と、決定の置き場と番号の決まり（README.md）
-<持ち主>/spec/decisions/  持ち主ごとの決定の記録（main/、plugins/<名前>/、editors/vscode/、web/ide/ の下。fs のほかの、どのプラグインにもある）。仕様を持たない持ち主には、読むためのプロジェクト hozo.toml も
+<持ち主>/spec/decisions/  持ち主ごとの決定の記録（main/、plugins/<名前>/、editors/vscode/、web/ide/、cli/、apps/<ツール>/ の下。fs のほかの、どのプラグインにもある）。仕様を持たない持ち主には、読むためのプロジェクト hozo.toml も
 web/ide/               IDE のフロントエンド（画面。決定 REPO_ADR167）の設計: 場のユースケース（spec/ide.hozo）と、決定の記録（spec/decisions/）。単位のない hozo.toml
 Makefile               build / generate（「自己生成の手順」）/ vet / test / tidy。モジュールごとに回す（「モジュール」）
+Cargo.toml             作り直す hozoc の Rust のクレートを束ねる workspace（「Rust のクレート」）。Cargo.lock は、その依存の版
+cli/                   作り直す hozoc のコマンドライン（実行ファイル hozoc）。Hozo のプロジェクトで、Rust のクレート（形は、次の行と同じ。決定 REPO_ADR175）
+apps/<ツール>/         作り直す hozoc のツール（common: ツールどうしが使う型、config: 設定、analyzer: IR 生成。決定 REPO_ADR143、REPO_ADR174）。
+                       Hozo のプロジェクト（hozo.toml、spec/<ツール>.hozo、spec/decisions/）で、Rust のクレート（Cargo.toml、src/）。
+                       src/generated/ は、仕様からの生成物で、ほかの src/ と tests/ は、人が書く（決定 REPO_ADR175）
 main/                  hozoc 本体。Go のモジュール github.com/mew-ton/hozo/main で、Hozo のプロジェクト（main/hozo.toml）
 main/hozo.toml         hozoc 自身の設定（main/docs/cli.md）
 main/spec/             hozoc 自身の仕様（cli.hozo。main/docs/cli.md）と、設計だけのファイル、本体の決定の記録（decisions/。spec/decisions/README.md）
@@ -105,13 +110,18 @@ docs/                  設計文書のうち、どれか一つの持ち物でな
 
 ## Rust のクレート
 
-リポジトリの Rust のクレートは、下の表（`Makefile` の `CRATES`）。`make vet` と `make test` が、クレートごとに、Rust の道具を走らせる（`docs/testing.md`「CI」）。
+リポジトリの Rust のクレートは、下の表。`make build` と `make vet` と `make test` が、`Makefile` の `CRATES` の置き場（`plugins/rust/runtime` と、workspace のルート）ごとに、Rust の道具を走らせる（`docs/testing.md`「CI」）。
 
 | ディレクトリ | クレート | 中身 |
 |---|---|---|
 | `plugins/rust/runtime` | `hozo-runtime` | 生成した Rust のコードが使うライブラリ（失敗の型、効果の名前の型、日時の型、分類の判定、JSON の読み書きと、制約の検証（トレイト `Validate` の `impl` は基底が出し、中身は相乗り `rust-valid` の出力が埋める）と、相乗り `rust-cli` の出力が使うモジュール `cli`（決定 RUST_ADR72、RUST_ADR78）と、基底のテストのモジュール `testkit` と、相乗り `rust-design` の出力が使うモジュール `testing`: ケースを走らせる `Suite`、にせもの `Fake`、`FakeVoid`）。プラグイン `rust` の持ち物。依存は、`serde`、`serde_json` と、正規表現の `regex`（決定 RUST_ADR72）。名前の形の持ち主は、`plugins/rust/spec/rust.hozo` の頭のコメント（決定 RUST_ADR72）。`testing` を使うコードの形の持ち主は、同じ文書の `Requirement.RUST_REQ12`、`Requirement.RUST_REQ13` と、`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ3`、`Requirement.RUSTDESIGN_REQ10`。確かめる口の名前（`Validate`、`ValidationError`、`Violation`、`valid::append`、`valid::finish`）の形の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」、`rust-valid` の出力だけが使う名前の形の持ち主は、`plugins/rust-valid/spec/rust-valid.hozo` の `Requirement.RUSTVALID_REQ6`。モジュール `cli` の名前の形の持ち主は、`plugins/rust-cli/spec/rust-cli.hozo` の `Requirement.RUSTCLI_REQ6` |
+| `cli` | `hozoc`（ライブラリと、実行ファイル `hozoc`） | 作り直す hozoc のコマンドライン。設計は `cli/spec/cli.hozo` |
+| `apps/common` | `hozo-common` | 作り直す hozoc のツールどうしが使う型。設計は `apps/common/spec/common.hozo` |
+| `apps/config` | `hozo-config` | 設定。設計は `apps/config/spec/config.hozo` |
+| `apps/analyzer` | `hozo-analyzer` | IR 生成。設計は `apps/analyzer/spec/analyzer.hozo` |
 
-- クレートは、自分の `Cargo.toml` と `Cargo.lock` と、空の `[workspace]` を持つ: リポジトリ全体の workspace は、ない。
+- **作り直す hozoc のクレート（表の `cli` と `apps/<ツール>`）は、一つの workspace に入る**（決定 REPO_ADR150）: リポジトリの直下の `Cargo.toml` が、workspace だけを持ち（`members` は `cli` と `apps/*`）、`Cargo.lock` と `target/` は、リポジトリの直下に一つ。クレートの形（設計と、人が書くコードと、生成物の置き場）の持ち主は、決定 REPO_ADR175。`apps/` の下のクレートは、どれも、単体で `wasm32-unknown-unknown` にビルドでき（決定 REPO_ADR166。`make build` が確かめる）、OS に触れるのは `cli` だけ。
+- **`hozo-runtime` は、その workspace に入らない**: 自分の `Cargo.toml` と `Cargo.lock` と、空の `[workspace]` を持ち、workspace のクレートとサンプルのクレートは、path の依存で使う（決定 REPO_ADR175）。リポジトリの直下の `Cargo.toml` は、`exclude` に `plugins/rust/runtime` を書く（書かなければ、`cargo` が、path の依存を workspace のメンバーにしようとして、止まる）。
 - サンプルのクレート（`tests/samples/<名前>/Cargo.toml`）は、この表に入れない: サンプルの Go のモジュールと同じく、`make` は、じかには見ず、`TestSamples` が動かす（`tests/samples/README.md`「置き方」の「Rust のクレート」）。
 - `cargo` がビルドしたもの（`target/`）は、リポジトリに入れない。
 
@@ -306,6 +316,7 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 | `plugins/db/spec/requirements.hozo`（語彙のプラグイン db 自身の要求: 語彙 db の、使い方の決まり。`plugins/db/hozo.toml` のプロジェクト。決定 LANG_ADR111） | `plugins/db/internal/spec/**` | 同じ |
 | `plugins/valid/spec/requirements.hozo`（語彙のプラグイン valid 自身の要求: 語彙 valid の、使い方の決まり。`plugins/valid/hozo.toml` のプロジェクト。決定 LANG_ADR111） | `plugins/valid/internal/spec/**` | 同じ |
 | `plugins/cli/spec/requirements.hozo`（語彙のプラグイン cli 自身の要求: 語彙 cli の、使い方の決まり。`plugins/cli/hozo.toml` のプロジェクト。決定 CLI_ADR2） | `plugins/cli/internal/spec/**` | 同じ |
+| `apps/common/spec/common.hozo`、`apps/config/spec/config.hozo`、`apps/analyzer/spec/analyzer.hozo`、`cli/spec/cli.hozo`（作り直す hozoc のプロジェクトの設計。プロジェクトは、その `hozo.toml`。決定 REPO_ADR175） | プロジェクトごとに、`<ルート>/src/generated/**`（Rust） | 同じ |
 
 生成物はコミットする。CI で生成し直して差分がないことを確かめる（`docs/testing.md`「生成物の一致」）。
 
@@ -313,14 +324,16 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 
 ### 自己生成の手順
 
-自己生成は、プロジェクトを生成し直す: 本体（`main/hozo.toml`。出力先は `main/internal/gen/hozo/compiler`、`main/internal/gen/hozo/cli`、`main/internal/gen/hozo/lsp/server`）と、プラグインのプロジェクト（`plugins/<名前>/hozo.toml`。出力先は `plugins/<名前>/internal/spec`。語彙のプラグイン `language` だけは、出力先が `plugins/language/go/ir` と `plugins/language/go/plugin`）。出力先（以下、「置き場」）のうち、`main/internal/gen/hozo/compiler` と `main/internal/gen/hozo/cli` は `main/cmd/hozoc-old` が import するパッケージなので、hozoc がそこへ直に書くと、プラグインの不具合でコンパイルできない Go が出たときに hozoc 自身がビルドできなくなり、生成し直すこともできなくなる。そうならないように、`make generate`（`go generate` の後に、`tools/selfgen` を走らせる）は、置き場に、コンパイルできると確かめたものしか置かない。
+自己生成は、プロジェクトを生成し直す: 本体（`main/hozo.toml`。出力先は `main/internal/gen/hozo/compiler`、`main/internal/gen/hozo/cli`、`main/internal/gen/hozo/lsp/server`）と、プラグインのプロジェクト（`plugins/<名前>/hozo.toml`。出力先は `plugins/<名前>/internal/spec`。語彙のプラグイン `language` だけは、出力先が `plugins/language/go/ir` と `plugins/language/go/plugin`）と、作り直す hozoc のプロジェクト（`apps/common`、`apps/config`、`apps/analyzer`、`cli` の `hozo.toml`。出力先は `<ルート>/src/generated`。手順は、下の箇条「作り直す hozoc のプロジェクト」）。出力先（以下、「置き場」）のうち、`main/internal/gen/hozo/compiler` と `main/internal/gen/hozo/cli` は `main/cmd/hozoc-old` が import するパッケージなので、hozoc がそこへ直に書くと、プラグインの不具合でコンパイルできない Go が出たときに hozoc 自身がビルドできなくなり、生成し直すこともできなくなる。そうならないように、`make generate`（`go generate` の後に、`tools/selfgen` を走らせる）は、置き場に、コンパイルできると確かめたものしか置かない。
 
-1. 今のソース（今の置き場を含む）で `hozoc` を一時ディレクトリにビルドする（`main/` で）。使うプラグイン（`plugins/` の `go`、`go-valid`、`go-cli`、`go-design`）を、WASM にビルドして、それぞれのディレクトリの `plugin.wasm` に置く（`docs/testing.md`「プラグインの WASM」）。
+1. 今のソース（今の置き場を含む）で `hozoc` を一時ディレクトリにビルドする（`main/` で）。使うプラグイン（`plugins/` の `go`、`go-valid`、`go-cli`、`go-design`、`rust`、`rust-cli`、`rust-design`）を、WASM にビルドして、それぞれのディレクトリの `plugin.wasm` に置く（`docs/testing.md`「プラグインの WASM」）。
 2. プロジェクトごとに、別の一時ディレクトリに、リポジトリの中身を写す: 置き場への道の上のディレクトリだけを本物のディレクトリにし、仕様の置き場（`main/spec`、`plugins/<名前>/spec`）は中のファイルを複製し（`sources` の glob は、シンボリックリンクに合わない）、ほかをシンボリックリンクで足す（置き場そのものは足さない。`plugins` や `main` を丸ごとリンクすれば、hozoc が、確かめる前のものを、リポジトリに直に書く）。写した先の、プロジェクトのルート（`main`、`plugins/<名前>`）で、1 の `hozoc build` を走らせる（`tests/generated_test.go` と同じ組み立て。import パスは、`hozo.toml` の `[options.go]` の `module` から決まるので、リポジトリで生成したときと同じになる）。プラグインの探索が見るプロジェクトの外の場所（`HOZO_PLUGIN_PATH`、ホーム）は空にして、生成物が実行する人の環境に左右されないようにする。WASM を、機械の言葉に直したものの置き場（`HOZO_CACHE_DIR`）は、ホームを空にする前の、もとの場所を渡す（生成のたびに、直し直さないように。答えは、変わらない）。
 3. 生成した置き場の中身を、写した先の、そのプロジェクトのモジュールで `go vet` に通し、次に、リポジトリの今のものの代わりに置いたつもりで（`go build -overlay`。ディスクの上の置き場には触れない）、それを使う側を、使う側のモジュールで `go build` する（本体は、`main` の、生成物と `main/internal/app` と `main/cmd/hozoc-old`。プラグインのプロジェクトは、そのプラグインのモジュールの全部。`language` は、`language` を `require` するモジュールの、全部）。
 4. 3 が通ったときだけ、置き場の中身を生成したものに置き換える（なくなったファイルは消し、同じ内容のファイルには触れない）。通らなければ何も変えず、生成したものを残した一時ディレクトリの場所を示して失敗する。
 
 - **手で書いたファイルも置いてある置き場**（`plugins/language/go/ir`）では、生成物は、置き場の一覧（`.hozoc-outputs.json`）が並べるファイルと、一覧そのものだけ。3 と 4 で、置き換えるのも、消すのも、それだけで、ほかのファイルには、触れない。2 では、hozoc が生成物を書いた後に、リポジトリの、手で書いたファイルを、隣に複製する（3 の vet が、パッケージの全体を見る）。`language` の生成物は、ほとんどのモジュールが使うので、3 でビルドするのは、`language` を `require` するモジュールの、全部。
+
+- **作り直す hozoc のプロジェクト**（置き場は `<ルート>/src/generated`）は、手順の 3 を通さない: 2 で生成したもので、4 のとおりに置き換える（置き場に、何も生成されなければ、失敗する）。生成するのは、今の実装 `hozoc-old` で、その置き場を import しないので、コンパイルできない Rust が出ても、生成し直せる。コンパイルできることは、`make build` が確かめる。プロジェクトは、設定の `projects` で、互いの仕様を読むので、2 では、四つのプロジェクトの `spec/` を、どれも複製する。
 
 - 生成は不動点: 生成し直した直後にもう一度 `make generate` しても、何も変わらない。置き換えた後の `hozoc build` も同じ内容を書く。
 - `main/` で `go run ./cmd/hozoc-old build` を直に走らせれば、確かめずに置き場へ書く。生成器を変えている間は `make generate` を使う。
