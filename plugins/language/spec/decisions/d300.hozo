@@ -664,7 +664,7 @@ namespace hozo.decisions {
     LANG_ADR377;
 
     /**
-     * リテラルの型で決まる絞り込みの名前（`CaseTyping.by`）: 対象が `boolean` のものは、新しい `literal`。リテラルの型をアームに持つ union は、今の `variant` のまま（アームの型と等しい型を `as` に書く、という今の決まりに、そのまま当たる）。`literal` の絞り込みでは、アームの中の対象の型は、今の決まりのまま、`as` に書いた型（`true`）で、残りのケースの対象の型は、もとの型のまま（残りが `false` だけでも）
+     * リテラルの型で決まる絞り込みの名前（`CaseTyping.by`）: 対象が `boolean` のものは、`literal`（`presence`、`variant` とは別の名前）。リテラルの型をアームに持つ union は、`variant`（`variant` の条件（`as` に書いた型が、union のアームのどれかの型と等しい）に、アームがリテラルの型でも、当たる）。`literal` の絞り込みでは、アームの中の対象の型は、`as` に書いた型（`true`。`presence`、`variant` と同じ決まり）で、残りのケースの対象の型は、もとの型のまま（残りが `false` だけでも）
      *
      * 別の案: union も `literal` にする。残りが一つの値なら、対象を、そのリテラルの型にする
      */

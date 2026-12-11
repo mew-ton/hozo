@@ -1909,7 +1909,8 @@ namespace hozo.decisions {
      *   `<分類の FQN>/<ケース>`（持ち主は、言語の約束 `language.contracts.Base.UnitTests`）、継ぎ目は `<op の FQN>@<デコレータの FQN>/<結果>`
      *   （持ち主は、言語の約束 `language.contracts.Base.DecoratorTests`。どちらも `plugins/language/spec/language.hozo`）。
      * - trait は、葉、分類、デコレータごとに一つで、結果（分類はケース）ごとに、メソッドを一つ持つ（`<Op>Cases`、`<C>Examples`、
-     *   `<D>Cases`）。葉ごとの trait は、まとめの trait `LeafCases` が、デコレータごとの trait は `SeamCases` が、メソッド一つずつで返す。
+     *   `<D>Cases`）。分類の、ない側のケース（`Classify.absent`）は、メソッドを持たない: 判定の関数に渡す値が、`None` に決まる。
+     *   葉ごとの trait は、まとめの trait `LeafCases` が、デコレータごとの trait は `SeamCases` が、メソッド一つずつで返す。
      *   ケースを書き忘れた `impl` は、コンパイルできない。
      * - 葉のケースの、足りない確かめ `then` は `Option<Box<dyn Fn(&Result<<戻り値>, hozo_runtime::Error>)>>`: 葉が返したものを、そのまま受け取る。
      * - 値が一つに決まる型（`()`、引数のない例外）の値は、基底が書く。決まらない型の値は、`SeamCases` のメソッドが返す: 継ぎ目を持つ

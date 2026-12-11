@@ -86,7 +86,7 @@ namespace hozo.decisions {
     GOHTTP_ADR9;
 
     /**
-     * `go-http` の、インデックスの model の扱い: 入力の model にも（HTTP-2）、全体の形にも（HTTP-9。`@http.bodyObj` を含む）、できない。本文の項目、結果には、できる
+     * 経路の op での、インデックスの model の扱い: 入力の model にも（語彙のプラグイン `http` が、HTTP_REQ8 で断る）、全体の形にも（同じく、HTTP_REQ15 で断る。`@http.bodyObj` を含む）、できない。本文の項目、結果には、できる
      *
      * 別の案: `@http.bodyObj` で、本文の全体を、キーが決まっていない構造として、受ける
      */
@@ -94,7 +94,7 @@ namespace hozo.decisions {
     GOHTTP_ADR10;
 
     /**
-     * インテグレーションテストの、必要なケースの数え方（決定 LANG_ADR41 の「結果ごとに、一つ」の、当てはめ）: 正常 `OK`。op を呼ぶ前の失敗 `BadRequest`（入力の model が、本文のデコレータか、`@http.required` の付いたフィールドを持つ op だけ。型は見ない: クエリの値が読めないことと、制約の違反は、数える理由にしない）。op が投げうる例外の、出どころごと（はじめは、例外ごとだった。出どころごとに数え、作れるものは Hozo が作る形にしたのは、決定 LANG_ADR49、LANG_ADR283。もとは `Op.signature.exceptions`。`@rate.limited` の `rate.LimitExceeded` のように、デコレータが運ぶ例外も数える。基底の、葉の op の口は、数えない）。`@http.status` を持たない例外も数え、走らせる側は、500 と `internal` までを確かめる（どの例外かは、応答では、見分けられない）
+     * インテグレーションテストの、必要なケースの数え方（決定 LANG_ADR41 の「結果ごとに、一つ」の、当てはめ）: 正常 `OK`。op を呼ぶ前の失敗 `BadRequest`（入力の model が、本文のデコレータか、`@http.required` の付いたフィールドを持つ op だけ。型は見ない: クエリの値が読めないことと、制約の違反は、数える理由にしない）。op が投げうる例外の、出どころごと（決定 LANG_ADR49 が、決定 LANG_ADR41 の「例外ごとに、一つ」を、出どころごとに一つに置き換える。出どころの名前と、Hozo が作れるかの決め方は、決定 LANG_ADR283。数える例外の集合は `Op.signature.exceptions`。`@rate.limited` の `rate.LimitExceeded` のように、デコレータが運ぶ例外も数える。基底 `go` の、葉の op の単体テストの口 `<Op>Cases` は、デコレータが運ぶ例外を数えない: 言語の約束 `language.contracts.Base.UnitTests`）。`@http.status` を持たない例外も数え、走らせる側は、500 と `internal` までを確かめる（どの例外かは、応答では、見分けられない）
      *
      * 別の案: `BadRequest` を、数えない。入力を持つ op のすべてに、数える（ヘッダだけの入力では、起こせない）。`validate = true` で、入力が制約を持つときにも、数える（型を見る）。`throws` に書いた例外だけを、数える。`@http.status` を持たない例外を、数えない
      */
@@ -110,7 +110,7 @@ namespace hozo.decisions {
     GOHTTP_ADR13;
 
     /**
-     * 要求の組み立て（「入力の読み方」の裏返し）: 入力の値は、いつも送る（`@http.default` の項目も、零値も）。送らないのは、`nil` のポインタ（省略可能で、値がない）だけ。項目を送らない要求は、`Request` で作る。`httptest.NewRequest` と `NewRecorder` で、ハンドラを直に呼ぶ（ネットワークは使わない）。組み立てられない入力の形は、ない（HTTP-3〜HTTP-5、HTTP-9 が、先に断る）
+     * インテグレーションテストを走らせる側の、request の組み立て（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ2` の「入力の読み方」の裏返し）: 入力の値は、いつも送る（`@http.default` の項目も、零値も）。送らないのは、`nil` のポインタ（省略可能で、値がない）だけ。項目を送らない request は、ケースの構造体 `<Op>HTTPCase` のフィールド `Request`（組み立てた request を、送る前に、手直しする関数）で作る。`httptest.NewRequest` と `NewRecorder` で、ハンドラを直に呼ぶ（ネットワークは使わない）。組み立てられない入力の形は、ない（語彙のプラグイン `http` が、HTTP_REQ9〜HTTP_REQ11、HTTP_REQ15 で、先に断る）
      *
      * 別の案: 零値の項目を、送らない（型を見ないと、`@http.required` の項目と、区別できない）。本物のサーバー（`httptest.NewServer`）を通す
      */
@@ -126,9 +126,9 @@ namespace hozo.decisions {
     GOHTTP_ADR15;
 
     /**
-     * インテグレーションテストの作り直し（決定 LANG_ADR51）: にせものは、ケースごとに、新しく作る（ケースどうしが、混ざらない）
+     * `RunHTTP`（インテグレーションテストを走らせる関数）は、にせもの `Fakes` を、ケースごとに、新しく作って、組み立てる（ケースどうしが、混ざらない。決定 LANG_ADR51）
      *
-     * 別の案: 一つの組み立てを、すべてのケースで使い回す（今の `RunHTTP` と同じ。速いが、ケースが、互いの呼び出しを見る）
+     * 別の案: 一つの組み立てを、すべてのケースで使い回す（出来上がったハンドラを一つ受け取って、すべてのケースで使う、決定 LANG_ADR45 が言う、決定 LANG_ADR41 の口の形と同じ。速いが、ケースが、互いの呼び出しを見る）
      */
     @adr.accepted
     GOHTTP_ADR16;
