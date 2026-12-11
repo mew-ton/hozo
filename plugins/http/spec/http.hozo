@@ -83,7 +83,7 @@ namespace http {
     /**
      * 通信の形: `@http.get` / `@http.post` の付いた op を HTTP で呼ぶとき、request と応答は、この分類のケースが言う形をしていなければならない。サーバーを出すトランスパイラ（Go は go-http: plugins/go-http/spec/go-http.hozo）も、クライアントを出すトランスパイラも、これに合わせる。その言語のコードの都合では、変えない。
      *
-     * この分類の細部は、決定 HTTP_ADR7、HTTP_ADR11、HTTP_ADR14 が決めた。
+     * この分類の細部は、決定 HTTP_ADR7、HTTP_ADR12、HTTP_ADR13、HTTP_ADR14 が決めた。
      */
     classify Wire of never {
       /**

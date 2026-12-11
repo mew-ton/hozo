@@ -14,7 +14,7 @@
  * （Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。言語によらない決まり（何を担保するか、誰が何を書くか）の持ち主は docs/test-conventions.md
  * 「E2E テスト」「要求のテスト」で、口を出すトランスパイラが言語に依らず守ることの持ち主は、語彙 prd の約束（plugins/design/spec/prd.hozo）: 要求の
  * テストの入れ物（どのケースが要求か、指している設計、二つの warning）は prd.contracts.RequirementTests（決定 DESIGN_ADR42）、フローの E2E テスト
- * （どの op がフローか、口の振る舞い、フローを断る条件）は prd.contracts.FlowTests（決定 DESIGN_ADR42）。ここは、その Go の形。期待する出力の実物は、サンプル tests/samples/shop-server/ の
+ * （どの op がフローか、口の振る舞い、フローを断る条件）は prd.contracts.FlowTests（決定 DESIGN_ADR43）。ここは、その Go の形。期待する出力の実物は、サンプル tests/samples/shop-server/ の
  * gen/flows/flowstest/design.go。
  *
  * 出すのは、口と、それを走らせる関数だけ。フローの配線のコードは、基底が作る（フローの op は、ふつうの配線の op）。テストの中身
@@ -41,7 +41,7 @@ namespace hozo.godesign {
      * - フローの名前空間は、テスト用の単位だけの対象にする（plugins/design/spec/prd.hozo「担い手の種類と、フローの名前空間」）。go-design を並べる単位が、その
      *   テスト用の単位。
      *
-     * 決めた決定: GODESIGN_ADR5、DESIGN_ADR42。
+     * 決めた決定: GODESIGN_ADR5、DESIGN_ADR43。
      */
     GODESIGN_REQ1;
     /**
@@ -94,7 +94,7 @@ namespace hozo.godesign {
      *   名前空間を、どうつなぐか）は、人が書く（HTTP の層を通して走らせる道: 未決: #351）。
      * - ケースを取り出すメソッド（c.SignInAndOrder()）は、そのテストの中で、呼ぶ。
      *
-     * 決めた決定: DESIGN_ADR16、GODESIGN_ADR1、GODESIGN_ADR3、GODESIGN_ADR4、GODESIGN_ADR6、GODESIGN_ADR8、DESIGN_ADR42。
+     * 決めた決定: DESIGN_ADR16、GODESIGN_ADR1、GODESIGN_ADR3、GODESIGN_ADR4、GODESIGN_ADR6、GODESIGN_ADR8、DESIGN_ADR43。
      */
     GODESIGN_REQ3;
     /**

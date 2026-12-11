@@ -1,4 +1,4 @@
-# クレート hozo-runtime: トランスパイラ rust が出したコードが使うもの（plugins/rust/spec/rust.hozo。決定 RUST_ADR15）。
+# クレート hozo-runtime: トランスパイラ rust が出したコードが使うもの（plugins/rust/spec/rust.hozo。決定 RUST_ADR72）。
 # 生成したコードは、このクレートを、hozo_runtime:: の名前で書く。
 [package]
 name = "hozo-runtime"

@@ -142,7 +142,7 @@ Hozo が、仕様から求めるテスト（書かなければならないテス
 
 テスト用の単位が出す形。フローの名前空間を対象にした単位に、基底と、テストのプラグイン（Go は `go-design`、Rust は `rust-design`。基底に相乗りする）を並べる。プラグインが足すのは、テストを受け取る口だけ: フローごとの、ケースの型（フローの引数、`Given`、`Then`）、フローごとにケースを返すメソッドを並べた口、フローごとにテストを一つ走らせる関数。TS では、まだ出さない（フロントエンドが、TS の基底で出るようになったら、同じ形を、TS で出す）。
 
-口を出すトランスパイラが、言語に依らず守ること（どの op がフローか、口と走らせる関数の振る舞い、フローを断る条件）の持ち主は、語彙 `prd` の約束 `prd.contracts.FlowTests`（`plugins/design/spec/prd.hozo`。決定 DESIGN_ADR42）。言語ごとの口の形の持ち主は、Go は `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ2` と `Requirement.GODESIGN_REQ3`、Rust は `plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ2` と `Requirement.RUSTDESIGN_REQ10`。
+口を出すトランスパイラが、言語に依らず守ること（どの op がフローか、口と走らせる関数の振る舞い、フローを断る条件）の持ち主は、語彙 `prd` の約束 `prd.contracts.FlowTests`（`plugins/design/spec/prd.hozo`。決定 DESIGN_ADR43）。言語ごとの口の形の持ち主は、Go は `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ2` と `Requirement.GODESIGN_REQ3`、Rust は `plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ2` と `Requirement.RUSTDESIGN_REQ10`。
 
 担保の仕方（`CLAUDE.md`「仕様と実装の形の食い違いは、コンパイルエラーにする」の当てはめ）:
 

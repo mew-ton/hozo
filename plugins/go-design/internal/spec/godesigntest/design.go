@@ -100,7 +100,7 @@ type Requirements interface {
 	//     走らせる側は、アプリの口を、受け取らない。
 	//   - 要求を、それを確かめる内部の op と、規則の例に結ぶ形: 未決: #176
 	//
-	// 決めた決定: DESIGN_ADR17、GODESIGN_ADR5、GODESIGN_ADR8、GODESIGN_ADR9、GODESIGN_ADR12、DESIGN_ADR42。
+	// 決めた決定: DESIGN_ADR17、GODESIGN_ADR5、GODESIGN_ADR8、GODESIGN_ADR12、DESIGN_ADR42。
 	// 指している設計: なし
 	GODESIGN_REQ4(t *testing.T)
 	// GODESIGN_REQ5 は、要求 hozo.godesign.Requirement.GODESIGN_REQ5: 指している設計: 要求のメソッドのコメントに、その要求を指している設計を、一行で書く。

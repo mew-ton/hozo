@@ -17,7 +17,7 @@ type Requirements interface {
 	//   - フローも要求もない単位のファイルは `Requirement.RUSTDESIGN_REQ2`（出力）、warning の条件は `Requirement.RUSTDESIGN_REQ8`（rust-design を並べた単位は、
 	//     フローか、要求を持つ）。
 	//
-	// 決めた決定: RUSTDESIGN_ADR1、RUSTDESIGN_ADR7、DESIGN_ADR42、DESIGN_ADR43。
+	// 決めた決定: RUSTDESIGN_ADR7、DESIGN_ADR42、DESIGN_ADR43。
 	// 指している設計: なし
 	RUSTDESIGN_REQ1(t *testing.T)
 	// RUSTDESIGN_REQ2 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ2: 出力: 何を、どこに出すか。
@@ -88,7 +88,7 @@ type Requirements interface {
 	//     要求のケースの名前と説明、`prd.ref` の引数。
 	//   - 同じ `View` から、同じバイト列を返す。読むのは `View` だけ（ファイルも、環境変数も、読まない）。
 	//
-	// 決めた決定: RUSTDESIGN_ADR1、RUSTDESIGN_ADR3、RUSTDESIGN_ADR7。
+	// 決めた決定: RUSTDESIGN_ADR7。
 	// 指している設計: なし
 	RUSTDESIGN_REQ2(t *testing.T)
 	// RUSTDESIGN_REQ3 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ3: 要求の、テストの入れ物の口: 要求ごとに、テストの入れ物を一つ受け取る口と、それを走らせる関数を出す。Hozo が担保するのは、要求を足したら、

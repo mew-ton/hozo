@@ -210,7 +210,7 @@ type Requirements interface {
 	// func TestHTTP(t *testing.T) { servertest.RunHTTP(t, leaves, httpCases{}) }
 	// ```
 	//
-	// この節の細部は、決定 GOHTTP_ADR19、GOHTTP_ADR20、LANG_ADR360 が決めた。
+	// この節の細部は、決定 GOHTTP_ADR13、GOHTTP_ADR20、LANG_ADR360 が決めた。
 	//
 	// ### 置き場と名前
 	//
@@ -331,7 +331,7 @@ type Requirements interface {
 	// - ケースを取り出すメソッド（`cases.OK()`）は、そのテストの中で、呼ぶ。
 	// - **`Fakes` を使わない形**（N の出力の `New` が、引数を取らない）: `<Op>HTTPCase` に `Given` がなく、`Then` は、`f` を取らない。`send` は、`force` を取らず、応答だけを返す。ハンドラは、`NewHandler(<入口>.New())`。`RunHTTP` の引数は、`t` と `c`。
 	//
-	// この節の細部は、決定 GOHTTP_ADR13、GOHTTP_ADR19 が決めた。
+	// この節の細部は、決定 GOHTTP_ADR13 が決めた。
 	//
 	// ### 必要なケース
 	//

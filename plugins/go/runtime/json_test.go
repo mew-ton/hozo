@@ -340,7 +340,7 @@ func TestUnmarshalJSONKeys(t *testing.T) {
 // 同じキーを二度持つオブジェクトは、後の値を読む（plugins/go/spec/go.hozo の Requirement.GO_REQ5 の「何で読むか」。決定 GO_ADR97）:
 // 前の値を消した JSON と、同じ値に読む。型に照らして読むオブジェクトの、どれでも。plugins/rust/runtime の src/json.rs の
 // duplicate_keys_read_the_later_value と、同じ場合（入力は、読む型に合わせて違う）。前の値は、型で読まずに捨てるので、前の値が
-// 型に合わなくても、読める（基底 rust は、前の値も型で読み、読めない値にする。決定 GO_ADR97、RUST_ADR84）
+// 型に合わなくても、読める（基底 rust は、前の値も型で読み、読めない値にする。決定 GO_ADR97、RUST_ADR14）
 func TestUnmarshalJSONDuplicateKeys(t *testing.T) {
 	order := func(replace, with string) string { return jsonObject(jsonOrderFields, "", replace, with) }
 	withExtra := func(extra string) string { o := order("", ""); return o[:len(o)-1] + "," + extra + "}" }
