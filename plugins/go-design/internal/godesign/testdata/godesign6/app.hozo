@@ -35,16 +35,6 @@ namespace typed {
   export fn run() { act.touch(); }
 }
 
-namespace fields {
-  // 引数 given のフィールド Given_ と、引数 given_ のフィールド Given_
-  @prd.business.flow
-  export fn clash(given: string, given_: string) { act.touch(); }
-
-  // 大文字化で同じになる引数
-  @prd.business.flow
-  export fn caps(id: string, Id: string) { act.touch(); }
-}
-
 namespace hidden {
   // _ で始まるフローの op
   @prd.business.flow

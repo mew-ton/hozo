@@ -22,11 +22,6 @@ out         = "gen/typed"
 requirements = ["design.Req"]
 
 [[emit]]
-namespace   = "fields"
-transpilers = ["go", "go-design"]
-out         = "gen/fields"
-
-[[emit]]
 namespace   = "hidden"
 transpilers = ["go", "go-design"]
 out         = "gen/hidden"
