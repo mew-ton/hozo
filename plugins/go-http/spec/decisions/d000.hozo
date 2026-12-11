@@ -224,7 +224,7 @@ namespace hozo.decisions {
      * @adr.alternative scalar を、別名（type Stamp = time.Time）にする: time.Time と区別できなくなり、制約のある scalar に Validate を
      * 付けられない
      */
-    @adr.proposed
+    @adr.rejected
     GOHTTP_ADR25;
 
     /**
