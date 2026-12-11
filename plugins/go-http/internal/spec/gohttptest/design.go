@@ -177,7 +177,7 @@ type Requirements interface {
 	//
 	// - 補助に、受け付けない型の値が渡ることは、plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ10（ヘッダかクエリから読むフィールドの型は、文字列一つから読める型）、HTTP_REQ11（通信に出る型の中の union は、通信に出せる union）、HTTP_REQ22（本文の項目のフィールドの型は、リテラルの型そのものでない）が先に断るので、ない（そのときの振る舞いは、決めない）。読む先を型引数にしないのは、省略可能な読む先（`**T`）と、そうでない読む先（`*T`）を、一つの関数で、型を書かずに受け取れないため（Go は、その二つの和の制約から T を推論できない）。
 	//
-	// この節の細部は、決定 GOHTTP_ADR22、GOHTTP_ADR29、GOHTTP_ADR30 が決めた。
+	// この節の細部は、決定 GOHTTP_ADR29、GOHTTP_ADR30 が決めた。
 	//
 	// ### 補助の設計
 	//
