@@ -292,7 +292,7 @@ namespace hozo.ide.review.actors {
 }
 
 namespace hozo.ide.authoring.eventstorming.board {
-  /** イベントストーミングを描く、一枚の場。何を載せるかは、描く人が決める */
+  /** イベントストーミングを描く、一枚の場。起きたことは、ちょうど一つのボードの中にある */
   export model Board {}
   /** ボードに載せる範囲（名前空間、業務フローなど） */
   export model BoardScope {}
@@ -305,14 +305,11 @@ namespace hozo.ide.authoring.eventstorming.board {
   export fn editBoardDescription(board: Board, description: string): Board;
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn setBoardScope(board: Board, scope: BoardScope): Board;
-  /** ボードだけを消す。載っていた起きたことは、仕様に残る */
+  /** 中の起きたことと、その仕様も消える */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn removeBoard(board: Board);
-  /** すでにある起きたことを、ボードに載せる */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  export fn placeEvent(board: Board, event: hozo.ide.authoring.eventstorming.Event);
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  export fn takeOffEvent(board: Board, event: hozo.ide.authoring.eventstorming.Event);
+  export fn moveEvent(event: hozo.ide.authoring.eventstorming.Event, destination: Board);
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn searchBoards(query: string): Board[];
 
@@ -379,7 +376,7 @@ namespace hozo.ide.review.eventstorming {
 }
 
 namespace hozo.ide.authoring.statetable.board {
-  /** 状態遷移図を置く、一枚の場。何を載せるかは、描く人が決める */
+  /** 状態遷移図を置く、一枚の場。状態遷移図は、ちょうど一つのボードの中にある */
   export model Board {}
 
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
@@ -388,7 +385,7 @@ namespace hozo.ide.authoring.statetable.board {
   export fn renameBoard(board: Board, name: string): Board;
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn editBoardDescription(board: Board, description: string): Board;
-  /** ボードだけを消す。載っていた状態遷移図は、仕様に残る */
+  /** 中の状態遷移図と、その仕様も消える */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn removeBoard(board: Board);
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
@@ -397,11 +394,8 @@ namespace hozo.ide.authoring.statetable.board {
   /** 状態を持つ model は、決めずに作れる */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn addStateMachine(board: Board, name: string): hozo.ide.authoring.statetable.StateMachine;
-  /** すでにある状態遷移図を、ボードに載せる */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  export fn placeStateMachine(board: Board, machine: hozo.ide.authoring.statetable.StateMachine);
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  export fn takeOffStateMachine(board: Board, machine: hozo.ide.authoring.statetable.StateMachine);
+  export fn moveStateMachine(machine: hozo.ide.authoring.statetable.StateMachine, destination: Board);
 }
 
 namespace hozo.ide.authoring.statetable {
