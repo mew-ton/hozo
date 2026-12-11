@@ -27,5 +27,6 @@ namespace a {
   decorator fn twice(next: fn, next: int) {   // ERROR: DEC_REQ24
     next();
   }
+  // 上の誤りのある仕様でも、RES_REQ12 そのものは、出る
   model Pair { leftSide: int; left_side: int; }   // ERROR: RES_REQ12
 }

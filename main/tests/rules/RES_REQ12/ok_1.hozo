@@ -1,4 +1,4 @@
-// 種類の違う名前と、別の宣言の名前は、比べない。並んだブロックの名前どうしも、比べない
+// 別の宣言の名前は、比べない。並んだ for の名前どうしも、比べない
 namespace a {
   model User { userId: string; name: string; }
   model Account { user_id: string; NAME: string; }
