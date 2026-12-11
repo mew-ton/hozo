@@ -312,15 +312,15 @@ namespace hozo.ide.authoring.eventstorming {
   export fn setPayload(event: Event, payload: hozo.ide.authoring.requirements.DesignElement): Event;
   /** 成功したら、その起きたことを起こす効果を結ぶ */
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn linkRaisingEffect(event: Event, effect: hozo.ide.authoring.requirements.DesignElement);
+  export fn linkRaisingEffect(event: Event, raising: hozo.ide.authoring.requirements.DesignElement);
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn unlinkRaisingEffect(event: Event, effect: hozo.ide.authoring.requirements.DesignElement);
+  export fn unlinkRaisingEffect(event: Event, raising: hozo.ide.authoring.requirements.DesignElement);
   /** 起きたことに、後で必ず行う反応の fn を当てる */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn addPolicy(event: Event, reaction: hozo.ide.authoring.requirements.DesignElement): Policy;
   /** 反応するのを、その状態のときだけにする */
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn setPolicyCondition(policy: Policy, state: hozo.ide.authoring.requirements.DesignElement): Policy;
+  export fn setPolicyCondition(policy: Policy, standing: hozo.ide.authoring.requirements.DesignElement): Policy;
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn removePolicy(policy: Policy);
   @prd.usecase.of(hozo.ide.Actor.Designer)
