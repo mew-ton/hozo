@@ -48,6 +48,8 @@ namespace hozo.valid {
      *
      * 解釈できない仕様は、断る: 値に当てる正規表現が、ない。正規表現の文法を RE2 に決めているのは、`plugins/valid/spec/valid.hozo` の
      * `valid.contracts.Constraint.VALID_REQ1`（通す値と、違反の名前）。
+     *
+     * 未決: #601
      */
     VALID_REQ5;
 
