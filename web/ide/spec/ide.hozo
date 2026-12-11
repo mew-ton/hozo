@@ -291,30 +291,49 @@ namespace hozo.ide.review.actors {
   export fn findWithoutActor(scope: hozo.ide.review.Scope): hozo.ide.authoring.actors.Usecase[];
 }
 
-namespace hozo.ide.authoring.eventstorming.board {
-  /** イベントストーミングを描く、一枚の場。起きたことは、ちょうど一つのボードの中にある */
+namespace hozo.ide.authoring.board {
+  /** 作図する、一枚の場。図は、ちょうど一つのボードの中にある */
   export model Board {}
-  /** ボードに載せる範囲（名前空間、業務フローなど） */
-  export model BoardScope {}
+  /** ボードをまとめる入れ物 */
+  export model Folder {}
 
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  export fn addBoard(name: string): Board;
+  export fn addBoard(folder: Folder, name: string): Board;
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn openBoard(board: Board): Board;
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn renameBoard(board: Board, name: string): Board;
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn editBoardDescription(board: Board, description: string): Board;
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  export fn setBoardScope(board: Board, scope: BoardScope): Board;
-  /** 中の起きたことと、その仕様も消える */
+  /** 中の図は、作図の情報（作図のデコレータ）ごと消える。図が表していた設計も消すかは、選ぶ。残した設計は、どのボードにも属さない */
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn removeBoard(board: Board);
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  export fn moveEvent(event: hozo.ide.authoring.eventstorming.Event, destination: Board);
+  export fn removeBoard(board: Board, withDesign: boolean);
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn searchBoards(query: string): Board[];
-
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn addFolder(parent: Folder, name: string): Folder;
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn renameFolder(folder: Folder, name: string): Folder;
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn moveBoard(board: Board, destination: Folder);
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn addEvent(board: Board, name: string): hozo.ide.authoring.eventstorming.Event;
+  export fn removeFolder(folder: Folder, withDesign: boolean);
+}
+
+namespace hozo.ide.review.board {
+  /** どのボードにも属さない設計を探す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn findOffBoard(scope: hozo.ide.review.Scope): hozo.ide.authoring.requirements.DesignElement[];
+}
+
+namespace hozo.ide.authoring.eventstorming.board {
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addEvent(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.eventstorming.Event;
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn moveEvent(event: hozo.ide.authoring.eventstorming.Event, destination: hozo.ide.authoring.board.Board);
+  /** どのボードにも属さない設計（起きたことにあたる、分類のケース）を、起きたこととして、ボードに描く */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn drawFromDesign(board: hozo.ide.authoring.board.Board, element: hozo.ide.authoring.requirements.DesignElement): hozo.ide.authoring.eventstorming.Event;
 }
 
 namespace hozo.ide.authoring.eventstorming {
@@ -329,8 +348,9 @@ namespace hozo.ide.authoring.eventstorming {
   export fn renameEvent(event: Event, name: string): Event;
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn editEventDescription(event: Event, description: string): Event;
+  /** 作図の情報は消える。図が表していた設計も消すかは、選ぶ */
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn removeEvent(event: Event);
+  export fn removeEvent(event: Event, withDesign: boolean);
   /** 起きたことが運ぶ値の型を選ぶ */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn setPayload(event: Event, payload: hozo.ide.authoring.requirements.DesignElement): Event;
@@ -358,7 +378,7 @@ namespace hozo.ide.authoring.eventstorming {
 
   /** 足りていなそうな、起きたことの案 */
   @prd.usecase.of(hozo.ide.Actor.Assistant)
-  export fn suggestEvents(board: hozo.ide.authoring.eventstorming.board.Board): Event[];
+  export fn suggestEvents(board: hozo.ide.authoring.board.Board): Event[];
   /** 起きたことに、要りそうな反応の案 */
   @prd.usecase.of(hozo.ide.Actor.Assistant)
   export fn suggestPolicies(event: Event): Policy[];
@@ -376,26 +396,14 @@ namespace hozo.ide.review.eventstorming {
 }
 
 namespace hozo.ide.authoring.statetable.board {
-  /** 状態遷移図を置く、一枚の場。状態遷移図は、ちょうど一つのボードの中にある */
-  export model Board {}
-
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  export fn addBoard(name: string): Board;
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  export fn renameBoard(board: Board, name: string): Board;
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  export fn editBoardDescription(board: Board, description: string): Board;
-  /** 中の状態遷移図と、その仕様も消える */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn removeBoard(board: Board);
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  export fn searchBoards(query: string): Board[];
-
   /** 状態を持つ model は、決めずに作れる */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  export fn addStateMachine(board: Board, name: string): hozo.ide.authoring.statetable.StateMachine;
+  export fn addStateMachine(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.statetable.StateMachine;
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  export fn moveStateMachine(machine: hozo.ide.authoring.statetable.StateMachine, destination: Board);
+  export fn moveStateMachine(machine: hozo.ide.authoring.statetable.StateMachine, destination: hozo.ide.authoring.board.Board);
+  /** どのボードにも属さない設計（状態の分類）を、状態遷移図として、ボードに描く */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn drawFromDesign(board: hozo.ide.authoring.board.Board, element: hozo.ide.authoring.requirements.DesignElement): hozo.ide.authoring.statetable.StateMachine;
 }
 
 namespace hozo.ide.authoring.statetable {
@@ -414,8 +422,9 @@ namespace hozo.ide.authoring.statetable {
   /** 状態を持つ model を決める、替える。決めると、遷移は、効果の宣言に書き直される */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn setTarget(machine: StateMachine, target: hozo.ide.authoring.requirements.DesignElement): StateMachine;
+  /** 作図の情報は消える。図が表していた設計も消すかは、選ぶ */
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn removeStateMachine(machine: StateMachine);
+  export fn removeStateMachine(machine: StateMachine, withDesign: boolean);
 
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn openAsTable(machine: StateMachine): Table;
