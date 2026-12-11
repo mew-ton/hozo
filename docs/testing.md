@@ -149,7 +149,7 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 
 - **作り方**は、一つ: プラグインの main パッケージのディレクトリで `GOOS=wasip1 GOARCH=wasm go build -o <マニフェストの wasm の場所>`。`main/internal/wasmbuild` が、これを行う。
   - `wasmbuild.Build`: パッケージ一つ。中身が変わっていなければ、`go build` は、作り直さない（0.1 秒ほど）。
-  - `wasmbuild.Repo`: リポジトリの下の、マニフェスト（`hozo-plugin.toml`）のあるディレクトリのうち、テストでない Go のファイルを持つもの、すべて（`plugins/` の十、`main/tests/corpus/view/plugins/view-dump`、サンプルの中のプラグイン）。
+  - `wasmbuild.Repo`: リポジトリの下の、マニフェスト（`hozo-plugin.toml`）のあるディレクトリのうち、テストでない Go のファイルを持つもの、すべて（`plugins/` の下のプラグイン、`main/tests/corpus/view/plugins/view-dump`、サンプルの中のプラグイン）。
   - テストのパッケージは、並んで走るので、同じ WASM を、同時に作らないように、鍵のファイル（OS の一時ディレクトリ）で、順にする。
 - **誰が、いつ、作るか**:
 
@@ -161,7 +161,7 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 | `main/internal/plugin` のテスト | `testdata/echo-plugin` | パッケージのテストの初め |
 | `make generate`（`tools/selfgen`） | `plugins/` の `go`、`go-valid`、`go-cli`、`go-design` | 生成の前（`docs/packages.md`「自己生成の手順」） |
 
-- `go run ./cmd/hozoc-old build --no-emit`（`main/` で。`CLAUDE.md`「確かめ方」の三つ目）は、WASM を作らない: 上のどれかが置いたものを使う。なければ、`Crashed` で、ファイルがないことを言う。テストを走らせずに、作るなら、`make plugins`（`plugins/` の十）。
+- `go run ./cmd/hozoc-old build --no-emit`（`main/` で。`CLAUDE.md`「確かめ方」の三つ目）は、WASM を作らない: 上のどれかが置いたものを使う。なければ、`Crashed` で、ファイルがないことを言う。テストを走らせずに、作るなら、`make plugins`（`Makefile` の `WASM_PLUGINS` に並べたプラグイン）。
 - 機械の言葉に直したもの（`plugins/language/docs/plugin-protocol.md`「起動」）は、テストも、実行する人の、ふだんの置き場を使う（答えは、変わらない。`make generate` も、ホームを空に向けるが、置き場は、もとの場所を渡す）。
 
 この節の細部は、決定 REPO_ADR99 が決めた。
