@@ -246,11 +246,55 @@ func (p *parser) parseDecls(until token.Kind) []ast.Decl {
 	return decls
 }
 
+// parseExported は、export の付いた宣言を読む。tok は export。
+//
+// export を書ける宣言と位置は、main/docs/grammar.md「ファイルと宣言」。それ以外は SYN_REQ3。
+func (p *parser) parseExported(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator, marks coreMarks) ast.Decl {
+	export := p.advance().Span
+	if p.at(token.Op) {
+		p.failOldFnHead()
+	}
+	switch p.tok().Kind {
+	case token.Fn:
+		d := p.parseOp(start, doc, decorators)
+		d.Export, d.ExportSpan = true, export
+		return d
+	case token.Model:
+		d := p.parseModel(start, doc, decorators)
+		d.Export, d.ExportSpan = true, export
+		return d
+	case token.Scalar:
+		d := p.parseScalar(start, doc, decorators)
+		d.Export, d.ExportSpan = true, export
+		return d
+	case token.Union:
+		d := p.parseUnion(start, doc, decorators)
+		d.Export, d.ExportSpan = true, export
+		return d
+	case token.Exception:
+		d := p.parseException(start, doc, decorators)
+		d.Export, d.ExportSpan = true, export
+		return d
+	case token.Classify:
+		d := p.parseClassify(start, doc, decorators)
+		d.Export, d.ExportSpan = true, export
+		return d
+	case token.Decorator:
+		if p.peek(1).Kind == token.Fn {
+			d := p.parseDecoratorDecl(start, doc, decorators, marks)
+			d.Export, d.ExportSpan = true, export
+			return d
+		}
+	}
+	p.fail(export, "export を書けるのは、op（種類を書かない fn）、型の宣言（model、scalar、union、exception、classify）、decorator fn の前だけで、宣言の頭の語の直前に書く（main/docs/grammar.md「ファイルと宣言」）")
+	return nil
+}
+
 // parseDecl は Decl を一つ読む。
 //
 //	Decl = [ DocComment ] { Decorator } Declaration | [ DocComment ] NamespaceDecl | BindDecl ;
 //
-// 節の Span は DocComment を含まず、最初のデコレータか宣言の頭（op なら export）から始まる。
+// 節の Span は DocComment を含まず、最初のデコレータか宣言の頭（export があれば、export）から始まる。
 func (p *parser) parseDecl() ast.Decl {
 	doc := p.parseLeadingDoc()
 	start := p.tok().Span.Start
@@ -263,16 +307,7 @@ func (p *parser) parseDecl() ast.Decl {
 		decorators = docDecorators(doc, decorators)
 	}
 	if p.at(token.Export) {
-		export := p.advance().Span
-		if p.at(token.Op) {
-			p.failOldFnHead()
-		}
-		if !p.at(token.Fn) {
-			p.fail(export, "export を付けられるのは、種類を書かない fn（op）だけで、fn の直前に書く（main/docs/grammar.md「op」）")
-		}
-		o := p.parseOp(start, doc, decorators)
-		o.Export, o.ExportSpan = true, export
-		return o
+		return p.parseExported(start, doc, decorators, marks)
 	}
 	switch p.tok().Kind {
 	case token.Namespace:
@@ -421,7 +456,7 @@ func (p *parser) parseDecorators() ([]*ast.Decorator, coreMarks) {
 			if *slot != nil {
 				p.fail(s, "@"+mark+" を二度書いている（main/docs/grammar.md「decorator の宣言」）")
 			}
-			if !p.at(token.Decorator) && !p.atCoreMark() {
+			if !p.at(token.Decorator) && !p.atCoreMark() && !(p.at(token.Export) && p.peek(1).Kind == token.Decorator) {
 				p.fail(s, "@"+mark+" はデコレータの宣言の直前にだけ書ける（main/docs/grammar.md「decorator の宣言」）")
 			}
 			*slot = &s
@@ -561,7 +596,7 @@ func (p *parser) parseBind(start source.Offset) *ast.BindDecl {
 
 // parseModel は ModelDecl を読む（main/docs/grammar.md「model」）。
 //
-//	ModelDecl = "model" Ident [ "extends" QualifiedName ] ModelBody ;
+//	ModelDecl = [ "export" ] "model" Ident [ "extends" QualifiedName ] ModelBody ;
 //
 // `model A is B omit f;` はなくした書き方で、名前の直後の識別子 is は、今の書き方を示して誤りにする。
 func (p *parser) parseModel(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.ModelDecl {
@@ -717,7 +752,7 @@ func (p *parser) failFieldDefault(name ast.Ident) {
 	p.fail(p.tok().Span, fmt.Sprintf("フィールド %s に既定値は書けない。値がないときに何を入れるかは、境界のデコレータで言う（@http.default(値)、@cli.default(値)。main/docs/grammar.md「model」）", name.Name))
 }
 
-// parseScalar は ScalarDecl = "scalar" Ident "extends" Type ";" を読む（main/docs/grammar.md「scalar」）。
+// parseScalar は ScalarDecl = [ "export" ] "scalar" Ident "extends" Type ";" を読む（main/docs/grammar.md「scalar」）。
 func (p *parser) parseScalar(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.ScalarDecl {
 	p.expect(token.Scalar)
 	s := &ast.ScalarDecl{Doc: doc, Decorators: decorators, Name: p.parseIdent()}
@@ -728,7 +763,7 @@ func (p *parser) parseScalar(start source.Offset, doc *ast.DocComment, decorator
 	return s
 }
 
-// parseUnion は UnionDecl = "union" Ident "{" { UnionMember } "}" を読む（main/docs/grammar.md「union」）。
+// parseUnion は UnionDecl = [ "export" ] "union" Ident "{" { UnionMember } "}" を読む（main/docs/grammar.md「union」）。
 func (p *parser) parseUnion(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.UnionDecl {
 	p.expect(token.Union)
 	u := &ast.UnionDecl{Doc: doc, Decorators: decorators, Name: p.parseIdent(), Members: []*ast.UnionMember{}}
@@ -792,7 +827,7 @@ func (p *parser) parseState(start source.Offset, doc *ast.DocComment, decorators
 	return s
 }
 
-// parseException は ExceptionDecl = "exception" Ident [ "(" OpParam { "," OpParam } ")" ] ( ";" | ":" Type Block ) を読む
+// parseException は ExceptionDecl = [ "export" ] "exception" Ident [ "(" OpParam { "," OpParam } ")" ] ( ";" | ":" Type Block ) を読む
 // （main/docs/grammar.md「exception / effect / read」）。引数は例外の作り方で、引数がなければ括弧を書かない（`exception X();` は誤り）。
 // 形（`: T`）と本体は、両方を書く。本体のない `exception X: T;` は、なくした書き方として、引数で書くか、本体を書くことを
 // メッセージで示して SYN_REQ3 にする。
@@ -1108,7 +1143,7 @@ func (p *parser) parseStateOpRef() ast.StateOpRef {
 	return ref
 }
 
-// parseClassify は ClassifyDecl = "classify" Ident "of" ClassifySubject "{" { ClassifyCase } "}" を読む（main/docs/grammar.md「classify」）。
+// parseClassify は ClassifyDecl = [ "export" ] "classify" Ident "of" ClassifySubject "{" { ClassifyCase } "}" を読む（main/docs/grammar.md「classify」）。
 func (p *parser) parseClassify(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.ClassifyDecl {
 	p.expect(token.Classify)
 	c := &ast.ClassifyDecl{Doc: doc, Decorators: decorators, Name: p.parseIdent(), Cases: []*ast.ClassifyCase{}}
@@ -1220,7 +1255,7 @@ func (p *parser) parseClassifySubject() []ast.Type {
 
 // parseDecoratorDecl は DecoratorDecl を読む（main/docs/grammar.md「decorator の宣言」）。
 //
-//	DecoratorDecl = { CoreMark } "decorator" "fn" DecoratorName Params [ ":" DecoratorClause { DecoratorClause } ] ( ";" | Block )
+//	DecoratorDecl = { CoreMark } [ "export" ] "decorator" "fn" DecoratorName Params [ ":" DecoratorClause { DecoratorClause } ] ( ";" | Block )
 //	              | { CoreMark } "decorator" DecoratorName [ Params ] "for" Target { "," Target } ";"
 //	              | "decorator" DecoratorName "=" DecoratorRef Args ";" ;
 //

@@ -238,6 +238,10 @@ type ModelDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
+	// Export は "export" の印（別のプロジェクトに見せる。main/docs/check.md「export」）。
+	Export bool
+	// ExportSpan は export の範囲。Export でなければゼロ値。
+	ExportSpan source.Span
 	Name       Ident
 	// Extends は "extends X" の元の model。なければ nil。
 	Extends *QualifiedName
@@ -310,6 +314,10 @@ type ScalarDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
+	// Export は "export" の印（別のプロジェクトに見せる。main/docs/check.md「export」）。
+	Export bool
+	// ExportSpan は export の範囲。Export でなければゼロ値。
+	ExportSpan source.Span
 	Name       Ident
 	Base       Type
 }
@@ -323,6 +331,10 @@ type UnionDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
+	// Export は "export" の印（別のプロジェクトに見せる。main/docs/check.md「export」）。
+	Export bool
+	// ExportSpan は export の範囲。Export でなければゼロ値。
+	ExportSpan source.Span
 	Name       Ident
 	Members    []*UnionMember
 }
@@ -372,6 +384,10 @@ type ExceptionDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
+	// Export は "export" の印（別のプロジェクトに見せる。main/docs/check.md「export」）。
+	Export bool
+	// ExportSpan は export の範囲。Export でなければゼロ値。
+	ExportSpan source.Span
 	Name       Ident
 	// Params は例外の作り方の引数。括弧を書かない例外なら空。
 	Params []*OpParam
@@ -530,6 +546,10 @@ type ClassifyDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
+	// Export は "export" の印（別のプロジェクトに見せる。main/docs/check.md「export」）。
+	Export bool
+	// ExportSpan は export の範囲。Export でなければゼロ値。
+	ExportSpan source.Span
 	Name       Ident
 	// Of は対象（ClassifySubject）。一つ以上。型か op か状態の名前かは名前の解決が決める。Never なら空。
 	Of []Type
@@ -589,6 +609,10 @@ type DecoratorDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
+	// Export は "export" の印（別のプロジェクトに見せる。main/docs/check.md「export」）。
+	Export bool
+	// ExportSpan は export の範囲。Export でなければゼロ値。
+	ExportSpan source.Span
 	// Entry は @entry の印（このデコレータの付いた fn は、境界の入口。main/docs/grammar.md「decorator の宣言」の CoreMark）。
 	Entry bool
 	// EntrySpan は @entry の範囲。Entry でなければゼロ値。
@@ -930,7 +954,7 @@ type OpDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Export は "export" の印（別の名前空間から呼べる op）。
+	// Export は "export" の印（別の名前空間から呼べる op。別のプロジェクトにも見える。main/docs/check.md「export」）。
 	Export bool
 	// ExportSpan は export の範囲。Export でなければゼロ値。
 	ExportSpan source.Span

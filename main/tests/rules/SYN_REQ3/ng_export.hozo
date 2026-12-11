@@ -1,0 +1,16 @@
+// SYN_REQ3（main/docs/grammar.md「ファイルと宣言」）: export を書けない宣言と、書けない位置
+namespace a {
+  model M { id: string; }
+  decorator plain(x: string) for model;
+  state s: list<M>;
+  export state t: string;                           // ERROR: SYN_REQ3
+  export read fn byId(id: string): M? reads s;      // ERROR: SYN_REQ3
+  export effect fn add(m: M): effects s.post;       // ERROR: SYN_REQ3
+  export ambient label: string;                     // ERROR: SYN_REQ3
+  export decorator marked for model;                // ERROR: SYN_REQ3
+  export decorator named = plain("x");              // ERROR: SYN_REQ3
+  export export model N { id: string; }             // ERROR: SYN_REQ3
+  export @repeatable decorator fn twice();          // ERROR: SYN_REQ3
+  export bind a to a;                               // ERROR: SYN_REQ3
+}
+export namespace b { }                              // ERROR: SYN_REQ3
