@@ -5,8 +5,8 @@
  * - 字句と構文の決まりの持ち主は、`main/docs/grammar.md`。この名前空間は、その決まりを、字句の順序として確かめる。
  * - 解析の進め方（決定 ANALYZER_ADR2）: ファイルを字句に分け（`tokens`）、字句の並びから、名前空間ごとに、直下のコードを切り出し
  *   （`scopes`）、直下のコードを、宣言ごとの範囲に分け（`chunks`）、宣言の種類（`Kind`）ごとに、字句の順序を確かめる（`confined`）。
- * - 名前空間の頭の誤りは、葉 `scopes` が、説明のコメントの中のタグの誤りは、葉 `tagViolations` と `plainTagViolations` が見つけ、
- *   違反（`Violation`）で返す。範囲の中の、順序を外した字句と、本体の中の、並びを外した要素は、例外 `OutOfOrder`。例外は、
+ * - 名前空間の頭の誤りと、名前空間の説明のコメントの中のタグの誤りは、葉 `scopes` が、範囲の説明のコメントの中のタグの誤りは、
+ *   葉 `tagViolations` と `plainTagViolations` が見つけ、違反（`Violation`）で返す。範囲の中の、順序を外した字句と、本体の中の、並びを外した要素は、例外 `OutOfOrder`。例外は、
  *   名前が `confined` で始まる op が受けて、診断にする。
  * - 順序を確かめる op は、字句を一つずつ読み（`step`）、役目（`Role`、`Word`）で分ける。
  */
@@ -17,7 +17,8 @@ namespace hozo.analyzer {
      * 字句の並びが、`main/docs/grammar.md` の生成規則の順序でない所は、診断にする: 重さは error、コードは `SYN_REQ3`、
      * 位置は、順序を外した字句。
      *
-     * - 字句が足りない所の位置は、足りない所の、すぐ後ろの字句（`x: ;` の `;`）。後ろに字句がなければ、ファイルの終わり。
+     * - 字句が足りない所の位置は、足りない所の、すぐ後ろの字句（`x: ;` の `;`）。後ろに字句がなければ、ファイルの終わり: 中身の、最後の文字の
+     *   後ろ（最後の字句の後ろに、空白やコメントがあれば、その後ろ）。
      * - 本体の中の、要素の並びの違反（`else` のアームの後ろのアームなど）の位置は、並びを外した要素の、最初の字句。
      * - 説明のコメントの中の、タグの違反の位置は、そのタグ。
      */
@@ -30,8 +31,11 @@ namespace hozo.analyzer {
     ANALYZER_REQ2;
 
     /**
-     * 型の範囲を超えるリテラル（`main/docs/types.md`「診断」の LIT_REQ1）は、診断にする: 重さは error、コードは `LIT_REQ1`、
-     * 位置は、そのリテラル。
+     * 型の範囲を超えるリテラルは、診断にする: 重さは error、コードは `LIT_REQ1`、位置は、そのリテラル。
+     *
+     * - 整数のリテラル（`main/docs/grammar.md`「リテラル」の `Int`）の範囲は、64 ビット符号付きの整数: -9223372036854775808 から
+     *   9223372036854775807 まで。
+     * - `duration` のリテラル（同 `Duration`）の範囲は、ナノ秒に直した値が、同じ範囲に収まること。
      */
     ANALYZER_REQ3;
 
@@ -90,7 +94,7 @@ namespace hozo.analyzer {
     Other;
   }
 
-  /** 順序の決まりが名指しする予約語 */
+  /** 順序の決まりが名指しする語: 予約語と、型の位置で意味を持つ名前（`void`、`never`） */
   classify Word of Token {
     /** `export` */
     Export;
@@ -102,6 +106,10 @@ namespace hozo.analyzer {
     Reads;
     /** `to` */
     To;
+    /** `void` */
+    Void;
+    /** `never` */
+    Never;
     /** ほかの字句 */
     Other;
   }
@@ -112,7 +120,8 @@ namespace hozo.analyzer {
     rest: Token[];
     /**
      * 並びの終わりを表す字句。文字を持たない。位置は、ファイルの中で、並びのすぐ後ろにある字句の位置（範囲の先端 `x :` の
-     * 並びなら、終端の `;`。丸括弧の中の並びなら、`)`）。後ろに字句がなければ、ファイルの終わりの、長さのない位置
+     * 並びなら、終端の `;`。丸括弧の中の並びなら、`)`）。後ろに字句がなければ、ファイルの終わりの、長さのない位置: 中身の、最後の
+     * 文字の後ろ（葉 `tokens` が返す `Cursor.end`）
      */
     end: Token;
   }
@@ -156,7 +165,9 @@ namespace hozo.analyzer {
    * 範囲一つ: 宣言か、本体（`{` と、対の `}` の間）の中の要素（フィールド、ケース、文、アームなど）。
    *
    * - 本体になるのは、宣言の本体、その場で書く model（`ModelBody`）、配線のブロック（`Block`、`ArmBlock`、`CatchBlock`）、
-   *   `match`、`CatchArms`、`disjoint` のアームの並び。レコードリテラルの `{` と `}` は、先端の字句。
+   *   `match`、`CatchArms`、`disjoint` のアームの並び。
+   * - レコードリテラルの `{` と `}` は、先端の字句。レコードリテラルがあるのは、配線の文とアームの、値の位置だけ。宣言の先端の
+   *   `{` は、いつも、本体の始まり（`fn f(): M?? { … }` の `??` の後ろの `{` も）。
    * - `try` の文は、二つの範囲になる: `try` とそのブロック、`catch` と丸括弧とそのブロック。文の終わりの `;` は、後ろの範囲の終端。
    */
   model Chunk {
@@ -189,8 +200,11 @@ namespace hozo.analyzer {
   /** 読んでいる位置が、境目か。葉 `scopes` と `chunks` が、字句の並びを分けるのに使う */
   classify Boundary of Cursor {
     /**
-     * 先頭の字句から、名前空間が始まる: 宣言の始まる位置にある `namespace` と、その前の、説明のコメントと、デコレータの適用。
-     * 宣言の途中の `namespace`（`decorator mark for namespace;`）は、始まりでない
+     * 先頭の字句から、名前空間が始まる: 説明のコメント、デコレータの適用、`export` を、あるだけ飛ばした先の字句が、`namespace`
+     * （`export namespace c { }` も。`export` は、葉 `scopes` が、頭の違反にする）。
+     *
+     * 葉は、この問いを、宣言の始まる位置（ファイルの頭、`{` の直後、前の宣言の終わりの直後）に置いた `Cursor` にだけ尋ねる。
+     * 宣言の途中の `namespace`（`decorator mark for namespace;`）は、尋ねないので、名前空間の始まりにならない
      */
     Namespace;
     /** 先頭の字句から、新しい範囲が始まる */
@@ -303,13 +317,17 @@ namespace hozo.analyzer {
   /**
    * ファイルの中身を、字句に分ける（`main/docs/grammar.md`「字句」）。誤りは、見つけない。
    *
-   * 字句として読めない文字の並びと、型の範囲を超えるリテラルも、一つの字句にする。
+   * - 返す `Cursor` の `rest` は、ファイルの字句のすべて。`end` の位置は、ファイルの終わり: 中身の、最後の文字の後ろの、長さの
+   *   ない位置（最後の字句の後ろに、空白やコメントがあれば、その後ろ）。
+   * - 空白として読み飛ばす文字は、四つ: スペース（U+0020）、タブ（U+0009）、LF（U+000A）、CR（U+000D）。ほかの、字句を
+   *   作らない文字（全角の空白 U+3000、フォームフィード U+000C など）は、字句として読めない文字の並び。
+   * - 字句として読めない文字の並びと、型の範囲を超えるリテラルも、一つの字句にする。
    */
-  fn tokens(file: hozo.common.SourceFile): Token[];
+  fn tokens(file: hozo.common.SourceFile): Cursor;
 
   /**
    * 字句の並びから、名前空間ごとに、直下のコードを切り出し、名前空間の頭の順序（`main/docs/grammar.md`「ファイルと宣言」の `Decl` と
-   * `NamespaceDecl`: 説明のコメント、`namespace`、名前、`{`、対の `}`。デコレータの適用は、前に書けない）と、名前空間の説明の
+   * `NamespaceDecl`: 説明のコメント、`namespace`、名前、`{`、対の `}`。デコレータの適用と `export` は、前に書けない）と、名前空間の説明の
    * コメントの中のタグを確かめる。
    *
    * - 名前空間の入れ子は、ここでほどく。名前空間の始まりは、分類 `Boundary` が決める。
@@ -317,9 +335,11 @@ namespace hozo.analyzer {
    * - 名前空間の説明のコメントの中の、タグの違反（葉 `plainTagViolations` と同じ決まり）も、`Scoping.violations` に入れる。
    *   その名前空間は、`Scoping.scopes` に入れる。
    * - 並び `Scoping.scopes` は、ファイルの直下の `Scope`、その後ろに、名前空間の `Scope` を、始まりの順。
+   *
+   * @param tokens ファイルの字句（葉 `tokens` が返した `Cursor`）
    */
   @prd.ref(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ4)
-  fn scopes(tokens: Token[]): Scoping;
+  fn scopes(tokens: Cursor): Scoping;
 
   /**
    * 名前空間の直下のコードを、宣言ごとの範囲に分け、宣言ごとに、名前空間、名前、`export` の有無の組を作る。並びは、コードの順。
@@ -497,32 +517,43 @@ namespace hozo.analyzer {
   }
 
   /**
-   * 型の式が来る（`main/docs/grammar.md`「型」の `Type`）。
+   * 型の式が来る（`main/docs/grammar.md`「型」の `Type`）。`void` と `never` は、型の式でない。
    *
    * @throws OutOfOrder 型の式の順序でない
+   * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
+   * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
    */
   fn typeExpr(at: Cursor): Cursor throws Mistake;
 
-  /**
-   * 戻り値の型が来る（`main/docs/grammar.md`「関数の宣言」の `ReturnType`: 型の式か、`void` か、`never`）。
-   *
-   * @throws OutOfOrder 戻り値の型の順序でない
-   */
-  fn returnType(at: Cursor): Cursor throws Mistake;
+  /** 戻り値の型が来る（`main/docs/grammar.md`「関数の宣言」の `ReturnType`）: `void` か、`never` か、型の式 */
+  fn returnType(at: Cursor): Cursor {
+    val s = step(at);
+    return match (s.token by Word) {
+      Void, Never => s.next;
+      else => typeExpr(at);
+    };
+  }
 
-  /**
-   * override の型が来る（`main/docs/grammar.md`「model」の `Override` の、`:` の後ろ: 型の式か、`never`）。
-   *
-   * @throws OutOfOrder override の型の順序でない
-   */
-  fn overriddenType(at: Cursor): Cursor throws Mistake;
+  /** override の型が来る（`main/docs/grammar.md`「model」の `Override` の、`:` の後ろ）: `never` か、型の式 */
+  fn overriddenType(at: Cursor): Cursor {
+    val s = step(at);
+    return match (s.token by Word) {
+      Never => s.next;
+      else => typeExpr(at);
+    };
+  }
 
   // ---- 修飾 ----
 
   /**
    * デコレータの適用が、0 個以上、来る（`main/docs/grammar.md`「デコレータの適用」の `Decorator`）。
    *
+   * 適用の名前は、`main/docs/grammar.md`「識別子」の `DecoratorRef`: 最後の要素だけ、予約語でよい（`@http.default`、`@effects`、
+   * `@fn`）。最後でない要素が予約語の名前（`@a.op.x`）は、順序の違反。
+   *
    * @throws OutOfOrder デコレータの適用の順序でない
+   * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
+   * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
    */
   fn decorators(at: Cursor): Cursor throws Mistake;
 
@@ -772,7 +803,10 @@ namespace hozo.analyzer {
   /**
    * model の本体（`ModelBody`）の、要素の並びを確かめる: `Field` と `Override` の並びか、`Index` 一つだけ。
    *
-   * @param owner model の本体を持つ範囲
+   * `Index` を書けるのは、先端に `extends` のない `ModelDecl` の本体だけ。`extends` を持つ model の本体と、その場で書く model
+   * （union のメンバーの本体）の `Index` は、並びの違反（`main/docs/grammar.md`「model」）。
+   *
+   * @param owner model の本体を持つ範囲: `ModelDecl` か、その場で書く model を持つ `UnionMember`。先端が、どちらかを決める
    * @throws OutOfOrder その並びでない。来た字句は、並びを外した要素の、最初の字句
    */
   fn memberSequence(owner: Chunk): throws OutOfOrder;
@@ -946,6 +980,8 @@ namespace hozo.analyzer {
    * `:` の後ろから、`;` か本体の前まで）。
    *
    * @throws OutOfOrder 関数の型の順序でない
+   * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
+   * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
    */
   fn opType(at: Cursor): Cursor throws Mistake;
 
@@ -1028,6 +1064,8 @@ namespace hozo.analyzer {
    * 「配線」）。文は、修飾（説明のコメントと、デコレータの適用）を持てない。文の位置（`throw` の文を書ける所か）は、確かめない。
    *
    * @throws OutOfOrder その順序でない
+   * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
+   * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
    */
   fn statement(chunk: Chunk): throws Mistake;
 
@@ -1035,6 +1073,8 @@ namespace hozo.analyzer {
    * `match` と `CatchArms` のアーム一つ（`MatchArm` か `ElseArm`）の、先端、終端の順序を確かめる（`main/docs/grammar.md`「配線」）。
    *
    * @throws OutOfOrder その順序でない
+   * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
+   * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
    */
   fn matchArm(chunk: Chunk): throws Mistake;
 
@@ -1042,6 +1082,8 @@ namespace hozo.analyzer {
    * `disjoint` のアーム一つ（`Arm`: ブロックか、`ArmStmt`）の、先端、終端の順序を確かめる（`main/docs/grammar.md`「配線」）。
    *
    * @throws OutOfOrder その順序でない
+   * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
+   * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
    */
   fn disjointArm(chunk: Chunk): throws Mistake;
 
@@ -1247,6 +1289,8 @@ namespace hozo.analyzer {
    * `EffectDecl` の順序を確かめる（`main/docs/grammar.md`「exception / effect / read」）。
    *
    * @throws OutOfOrder その順序でない
+   * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
+   * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
    */
   fn effectDecl(chunk: Chunk): throws Mistake;
 
@@ -1254,6 +1298,8 @@ namespace hozo.analyzer {
    * `ClassifyDecl` の、修飾、先端、終端の順序を確かめる（`main/docs/grammar.md`「classify」）。
    *
    * @throws OutOfOrder その順序でない
+   * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
+   * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
    */
   fn classifyHead(chunk: Chunk): throws Mistake;
 
@@ -1261,6 +1307,8 @@ namespace hozo.analyzer {
    * `ClassifyCase` の順序を確かめる（`main/docs/grammar.md`「classify」）。
    *
    * @throws OutOfOrder その順序でない
+   * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
+   * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
    */
   fn caseDecl(chunk: Chunk): throws Mistake;
 
@@ -1317,7 +1365,15 @@ namespace hozo.analyzer {
   /**
    * `DecoratorDecl` の、修飾、先端、終端の順序を確かめる（`main/docs/grammar.md`「decorator の宣言」）。
    *
+   * 形は、三つ: `decorator fn`、`for` の形、`=` の形。次も、順序の違反:
+   *
+   * - 付ける先が `op` だけの `for` の形（`decorator m for op;`）と、`fn` も `for` も `=` もない形（`decorator m;`）。
+   * - `for` の形の、付ける先の後ろの、節か、本体。
+   * - `fn` という名前のデコレータの宣言。
+   *
    * @throws OutOfOrder その順序でない
+   * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
+   * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
    */
   fn decoratorHead(chunk: Chunk): throws Mistake;
 

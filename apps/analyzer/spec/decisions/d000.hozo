@@ -30,7 +30,7 @@ namespace hozo.decisions {
      *
      * | 段 | op | すること |
      * |---|---|---|
-     * | 字句に分ける | 葉 `tokens` | ファイルの中身を、字句（`Token`）の並びにする |
+     * | 字句に分ける | 葉 `tokens` | ファイルの中身を、字句（`Token`）の並びと、ファイルの終わりの位置の組（`Cursor`）にする |
      * | 名前空間ごとに切り出す | 葉 `scopes` | 字句の並びから、名前空間ごとに、直下のコード（`Scope`）を切り出し、名前空間の頭の順序を確かめる |
      * | 範囲に分ける | 葉 `chunks` | 名前空間の直下のコードを、宣言（`Declaration`）の並びにする。宣言は、範囲（`Chunk`）を持つ |
      * | 順序を確かめる | 配線 `confined` と、本体ごとの配線 | 宣言の種類（分類 `Kind`）ごとに、宣言の頭、本体の要素の順に、字句が、`main/docs/grammar.md` の生成規則の順序で並んでいるかを確かめる |
@@ -72,7 +72,7 @@ namespace hozo.decisions {
      *
      *   | 本体 | 並びの決まり | 葉 | 閉じ込める単位 |
      *   |---|---|---|---|
-     *   | model の本体（`ModelBody`） | `Field` と `Override` の並びか、`Index` 一つだけ | `memberSequence` | 本体を持つ範囲の頭（配線 `modelDecl`、`memberDecl` が呼ぶ） |
+     *   | model の本体（`ModelBody`） | `Field` と `Override` の並びか、`Index` 一つだけ | `memberSequence`。`Index` を書けるのは、`extends` のない `ModelDecl` の本体だけで、葉が、受け取った範囲の先端から決める | 本体を持つ範囲の頭（配線 `modelDecl`、`memberDecl` が呼ぶ） |
      *   | 分類 `Block` の `Statements` | 文の並び。`throw` の文は、ない | `statementSequence` | ブロック一つの並び（配線 `confinedSequence`） |
      *   | 分類 `Block` の `Closing` | 文の並び。最後にだけ、`throw` の文 | `closingSequence` | 同上 |
      *   | 分類 `Block` の `Arms` | `else` でないアームを一つ以上、最後に、`else` のアームを一つまで | `armSequence` | 同上 |
@@ -84,7 +84,9 @@ namespace hozo.decisions {
      *   `CatchArms` のアーム（葉 `matchArm`）、`disjoint` のアーム（葉 `disjointArm`）。葉 `statement` は、`throw` の文の形も通す:
      *   書ける位置かは、並びの葉が決める。
      * - **字句が足りない所の位置**は、足りない所の、すぐ後ろの字句（`x: ;` の `;`）: 位置 `Cursor` の、並びの終わりを表す字句
-     *   （`Cursor.end`）が、その字句の位置を持つ。後ろに字句がなければ、ファイルの終わり。
+     *   （`Cursor.end`）が、その字句の位置を持つ。後ろに字句がなければ、ファイルの終わり: 中身の、最後の文字の後ろ（最後の字句の
+     *   後ろに、空白やコメントがあれば、その後ろ）。葉 `tokens` が、この位置を `Cursor.end` に入れて返し、葉 `scopes` が、それを
+     *   受け取る。
      * - 読んだ結果（宣言の名前や型）の型は、持たない: op が返すのは、診断だけ（決定 ANALYZER_ADR1）。
      *
      * @adr.context 仕様 `apps/analyzer/spec/analyzer.hozo` は、葉 `parse` 一つだけを持ち、構文の誤りの見つけ方は、すべて、
@@ -137,7 +139,7 @@ namespace hozo.decisions {
      *
      * | 部分 | 形 | 例 |
      * |---|---|---|
-     * | あってもなくてもよい字句、どれか一つが来る字句 | 字句を一つ読んで、役目で分ける `match` を持つ配線 | model の `extends`（配線 `modelBase`） |
+     * | あってもなくてもよい字句、どれか一つが来る字句 | 字句を一つ読んで、役目で分ける `match` を持つ配線 | model の `extends`（配線 `modelBase`）、戻り値の型の `void`、`never`、型の式（配線 `returnType`。分類 `Word` のケース `Void`、`Never`） |
      * | 区切りのある繰り返し | 区切りで分ける葉と、分けた要素ごとの `for` | 引数の並び（葉 `enclosed`、`separated` と、配線 `parameters`） |
      * | 自分を含む生成規則のうち、含まれる側が、範囲か名前空間のもの | 入れ子をほどいて、並びにする葉と、並びの要素ごとの `for` | 名前空間（葉 `scopes` と、配線 `parse`。名前空間の頭の順序も、葉 `scopes` が確かめる）、配線のブロック（葉 `blocks` と、配線 `wiringBody`） |
      * | 自分を含む生成規則のうち、範囲の先端の中のもの | その生成規則の名前を持つ葉 | 型の式（葉 `typeExpr`）、デコレータの適用（葉 `decorators`。引数の値が、値の並びを含む） |
@@ -145,8 +147,13 @@ namespace hozo.decisions {
      *
      * - 生成規則の名前を持つ葉は、位置（`Cursor`）を受け取り、その生成規則を読んだ後ろの位置を返す。順序の違反は、配線と同じ
      *   例外 `OutOfOrder` で投げる。
-     * - 範囲の頭（修飾、先端、終端）の順序は、配線で書く。ただし、先端が、上の表の下の二行の生成規則を、型の式のほかに含む範囲は、
-     *   範囲を受け取る葉にする。葉は、本体の中の要素を、確かめない。
+     * - 範囲の頭（修飾、先端、終端）の順序は、配線で書く。先端が、上の表の下の二行の生成規則を、型の式のほかに含む範囲は、
+     *   次のどちらかにする。どちらにするかは、範囲ごとに、この決定が決める。
+     *   - **その部分だけを、位置を受け取る葉にする**: `OpDecl`。配線 `opDecl` が、`fn`、名前、引数の並び、本体の `{` の有無を
+     *     読み、`:` の後ろの、戻り値と節の並びだけを、葉 `opType` が読む。引数の並び（配線 `parameters`）は、`ReadDecl` と
+     *     `ExceptionDecl` の配線と、同じもの。
+     *   - **範囲ごと、葉にする**: 下の表の範囲。葉は、範囲（`Chunk`）を受け取り、修飾、先端、終端を確かめる。本体の中の要素は、
+     *     確かめない。
      *
      *   | 範囲 | 葉 | 含む生成規則 |
      *   |---|---|---|
@@ -161,8 +168,10 @@ namespace hozo.decisions {
      * @adr.context 配線は、自分を呼ぶ配線を呼べず（WIRE_REQ7）、繰り返しは、並びの要素ごとの `for` だけで、条件が成り立つ間の
      *   繰り返しを持たない。`main/docs/grammar.md` の生成規則には、自分を含むもの（`Type` は `list<Type>` を含む。`NamespaceDecl`
      *   は、本体に `NamespaceDecl` を含む）と、区切りのない繰り返し（`{ OpClause }`）がある。
-     * @adr.consequence 型の式、デコレータの適用、op の関数の型と、上の七つの範囲の頭の、字句の順序は、仕様からは読めず、
-     *   葉の実装が持つ。これらの順序の違反も、例外 `OutOfOrder` になり、頭と、本体の要素に閉じ込める決まり（決定 ANALYZER_ADR2）は、
+     * @adr.consequence 型の式（葉 `typeExpr`）、デコレータの適用（葉 `decorators`）、op の関数の型（葉 `opType`）と、上の
+     *   七つの範囲の頭の、字句の順序は、仕様からは読めず、葉の実装が持つ。戻り値の型（`ReturnType`）と、override の型は、
+     *   配線 `returnType`、`overriddenType` から読める。`EffectDecl` の、`effect`、`fn`、名前、引数の並びは、`OpDecl` と同じ
+     *   並びだが、葉 `effectDecl` の実装が持つ。これらの順序の違反も、例外 `OutOfOrder` になり、頭と、本体の要素に閉じ込める決まり（決定 ANALYZER_ADR2）は、
      *   同じに効く。名前空間と、配線のブロックと、その中の要素は、入れ子の深さにかかわらず、一つずつが、閉じ込めの単位になる。
      * @adr.alternative 型の式のような、範囲の先端の中の、自分を含む生成規則も、入れ子ごとの範囲に分ける（型の式の `<` と `>` の
      *   間を、別の範囲にする）: 範囲が、宣言と要素の単位でなくなり、診断は、一つの頭、一つの要素につき一つまで、という決まりの
