@@ -88,7 +88,7 @@ namespace hozo.analyzer {
      * | `TypePrefix` の `CoreType` と `QualifiedName` | アーム `TypePrefix.Named`: 名前の字句 |
      * | `LiteralType` | アーム `TypePrefix.Literal`: リテラルの字句 |
      * | `( "list" \| "nullable" \| "single" ) "<" Type ">"` | アーム `TypePrefix.Shaped`: 型 `ShapedType`（形の語の字句と、中の `TypeExpr`） |
-     * | `{ "[" "]" \| "?" }` | `TypeExpr.suffixes`: `[]` 一つにつき、`[` の字句。`?` 一つにつき、その字句。書いた順 |
+     * | `{ "[" "]" \| "?" }` | `TypeExpr.suffixes`: `[]` 一つにつき、`[` の字句。`?` は、書いた字句のまま（`?` の字句か、間を空けない二つの `?` の字句 `??`。`T??` の `??` は、字句一つ）。書いた順 |
      * | `OnType` と `CaseRef` | `TypeExpr.cases`: ケースの名前の字句。書いた順。`on` を書いていなければ、空 |
      *
      * - 名前（`QualifiedName`、`CaseRef`）は、字句一つ（`Token`）。修飾した名前も、字句一つ（`Role.Qualified`）で、要素には、
