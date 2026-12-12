@@ -616,12 +616,12 @@ impl Entry {
     }
 }
 
-/// FileRead はファイル一つを読んだ結果
+/// FileRead はファイルを読んだ結果: ファイル一つの分（配線 `fileRead`）か、すべてのファイルの分を、ファイルの順に並べたもの（配線 `filesRead`）
 #[derive(Debug, Clone, PartialEq)]
 pub struct FileRead {
     /// 字句と構文の誤りの診断
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
-    /// そのファイルの宣言のうち、宣言の表に入るもの。書いた順
+    /// 宣言のうち、宣言の表に入るもの。書いた順
     pub entries: Vec<Entry>,
 }
 

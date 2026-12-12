@@ -43,7 +43,8 @@ pub trait Requirements {
     /// - スコープは、名前空間か、グローバル（ファイルの直下）。同じ名前の名前空間は、ファイルが分かれていても、一つのスコープ。
     /// - 宣言の種類が違っても、名前が同じなら、当たる（`model X` と `fn X`）。
     /// - 宣言の順は、op `parse` に渡したファイルの順で、同じファイルの中では、書いた順。
-    /// - 比べるのは、宣言の表に入る宣言（`Entry`）。
+    /// - 比べるのは、宣言の表に入る宣言（`Entry`）。頭に違反のある名前空間の中の宣言は、入らない（葉 `scopes` が、その名前空間を、
+    ///   `Scope` にしない）。`export` の有無は、比べない。
     /// 指している設計: hozo.analyzer.duplicates、hozo.analyzer.duplicateMistakes、hozo.analyzer.parse
     fn analyzer_req5(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req6 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ6: 型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前が、核の型と形の名前（`main/docs/grammar.md`
