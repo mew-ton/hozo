@@ -11,7 +11,8 @@ import (
 
 // このファイルは wiring.rs（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8）: `impl Impl` 一つに、単位の対象の配線の本体を、
 // 宣言順に。文は、このファイル。値と、型をそろえる式は、values.go。match は、match.go。まだ実装していない書き方（一覧の持ち主は
-// unimplemented.go）は、コード RUST-INTERNAL で断る。try と、型を unknown にそろえる式は、RUST_REQ22。
+// unimplemented.go）は、コード RUST-INTERNAL で断る。例外を受ける文（try … catch、受けた例外の match と値）は、try.go。形を持たない try と、
+// 型を unknown にそろえる式は、RUST_REQ22。
 
 // genWiring は wiring.rs の本体。単位の対象の配線がなければ ""。
 func (e *emitter) genWiring() string {
@@ -38,21 +39,25 @@ func (e *emitter) genWiring() string {
 	return "impl Impl {\n" + strings.Join(methods, "\n") + "}\n"
 }
 
-// local は、配線の本体の中の名前一つ: 引数、val、for の変数。
+// local は、配線の本体の中の名前一つ: 引数、val、for の変数、受けた例外の名前。
 type local struct {
 	name string  // 仕様の名前
 	rust string  // Rust の名前
-	typ  ir.Type // 仕様の型
+	typ  ir.Type // 仕様の型（受けた例外の名前は、値でないので nil）
 	id   int     // 本体の中で、宣言した順の番号（引数が先）
+	// closures は、宣言した位置を囲む、try のブロックのクロージャの数（wiringBody.closures）。
+	closures int
 }
 
 // wiringBody は、配線の本体一つを書く間の状態。本体は、二度書く（body）: 一度目は、どの名前が読まれるかを知るためで、二度目が、出力。
 type wiringBody struct {
 	e *emitter
 	o *ir.Op
-	// read は、本体が読んだ名前（local.id）。known は、一度目に分かった read（一度目の間は nil: どの名前も、読まれるものとして書く）。
-	read  map[int]bool
-	known map[int]bool
+	// read は、本体が読んだ名前（local.id）ごとの、最後に読んだ位置（reads の値。1 から）。reads は、ここまでに、名前を読んだ回数。
+	// known は、一度目に分かった read（一度目の間は nil: どの名前も、読まれるものとして書く）。
+	read  map[int]int
+	reads int
+	known map[int]int
 	// scopes は、見えている名前（内側のブロックが、後ろ）。nextID は、次の local.id。
 	scopes []map[string]*local
 	nextID int
@@ -63,13 +68,17 @@ type wiringBody struct {
 	// 読んだ状態: そのアームの中では、読み直さず、その値を使う。
 	states map[string]string
 	pinned map[string]string
-	// avoid は、いま読む状態の値を使う、match のアームの中の、val と for の変数の Rust の名前（同「状態の参照」: 読んだ値の名前は、
-	// これも避ける）。
+	// avoid は、いま読む状態の値を使う、match のアームの中の、val と for の変数と、受けた例外の名前の Rust の名前（同「状態の参照」:
+	// 読んだ値の名前は、これも避ける）。
 	avoid map[string]bool
 	// narrowings は、いま書いている match のアームの中での、対象の置き換え（外側のアームが、先。同「絞り込んだ値」）。
 	narrowings []narrowing
 	// where は、いま書いている値の位置（診断に書く）。
 	where string
+	// closures は、いま書いている位置を囲む、try のブロックのクロージャの数（Requirement.RUST_REQ8 の「例外を受ける文」）。
+	closures int
+	// hoisted は、いま書いている文（か、アームの本体の式）の、すぐ前に置く行: 受けた例外の値を受ける let（同「受けた例外の値」）。
+	hoisted []string
 }
 
 // unimplemented は、まだ実装していない書き方の診断（位置は、その op）。
@@ -92,7 +101,7 @@ func (e *emitter) body(o *ir.Op) string {
 
 // run は、本体を一度書く。本体が読まない引数は、頭に、引数の順に `let _ = &<引数>;`（同「名前」）。戻り値のない配線は、最後に `Ok(())`。
 func (w *wiringBody) run() string {
-	w.read = map[int]bool{}
+	w.read = map[int]int{}
 	w.taken = map[string]bool{}
 	w.push()
 	params := make([]*local, len(w.o.Params))
@@ -105,6 +114,8 @@ func (w *wiringBody) run() string {
 			w.taken[rustlang.Ident(s.Name)] = true
 		case ir.ForStmt:
 			w.taken[rustlang.Ident(s.Var)] = true
+		case ir.TryStmt:
+			w.taken[rustlang.Ident(s.Catch.Name)] = true
 		}
 		atoms := w.e.ownAtoms(st)
 		if x, ok := ir.StatementExpr(st); ok {
@@ -152,29 +163,48 @@ func (w *wiringBody) pop()  { w.scopes = w.scopes[:len(w.scopes)-1] }
 
 // declare は、名前 name（型 typ）を、いちばん内側のブロックに足す。
 func (w *wiringBody) declare(name string, typ ir.Type) *local {
-	l := &local{name: name, rust: rustlang.Ident(name), typ: typ, id: w.nextID}
+	l := &local{name: name, rust: rustlang.Ident(name), typ: typ, id: w.nextID, closures: w.closures}
 	w.nextID++
 	w.taken[l.rust] = true
 	w.scopes[len(w.scopes)-1][name] = l
 	return l
 }
 
-// lookupLocal は、見えている名前 name。なければ、診断を足して nil。
-func (w *wiringBody) lookupLocal(name string) *local {
+// findLocal は、見えている名前 name。なければ nil。
+func (w *wiringBody) findLocal(name string) *local {
 	for i := len(w.scopes) - 1; i >= 0; i-- {
 		if l := w.scopes[i][name]; l != nil {
 			return l
 		}
 	}
-	w.internal("名前 %s が、見えていない", name)
 	return nil
 }
 
-// isRead は、名前 l が、本体のどこかで読まれるか（一度目の間は、いつも真）。
-func (w *wiringBody) isRead(l *local) bool { return w.known == nil || w.known[l.id] }
+// lookupLocal は、見えている名前 name。なければ、診断を足して nil。
+func (w *wiringBody) lookupLocal(name string) *local {
+	l := w.findLocal(name)
+	if l == nil {
+		w.internal("名前 %s が、見えていない", name)
+	}
+	return l
+}
 
-// temp は、次の、途中の値の名前 v<n>（Requirement.RUST_REQ8 の「名前」: 本体に現れる順に、0 から。引数、val、for の変数、状態を
-// 読んだ値の名前は、飛ばす）。release は、使わなかった名前を返す関数。
+// isRead は、名前 l が、本体のどこかで読まれるか（一度目の間は、いつも真）。
+func (w *wiringBody) isRead(l *local) bool { return w.known == nil || w.known[l.id] > 0 }
+
+// use は、名前（local.id か、narrowing.id）id を、いまの位置で読んだことを、覚える。
+func (w *wiringBody) use(id int) {
+	w.reads++
+	w.read[id] = w.reads
+}
+
+// isReadAfter は、名前 l が、位置 mark（そのときの wiringBody.reads）より後ろで読まれるか（一度目の間は、いつも真）。
+func (w *wiringBody) isReadAfter(l *local, mark int) bool {
+	return w.known == nil || w.known[l.id] > mark
+}
+
+// temp は、次の、途中の値の名前 v<n>（Requirement.RUST_REQ8 の「名前」: 本体に現れる順に、0 から。引数、val、for の変数、受けた例外の
+// 名前、状態を読んだ値の名前は、飛ばす）。release は、使わなかった名前を返す関数。
 func (w *wiringBody) temp() (name string, release func()) {
 	before := w.nextTemp
 	for {
@@ -206,9 +236,27 @@ func (w *wiringBody) nested(stmts []ir.Statement) []string {
 	return indent(lines, "    ")
 }
 
-// statement は、文 st の行（Requirement.RUST_REQ8 の「文」の表）。使う状態は、文の前で読む（同「状態の参照」）。
+// statement は、文 st の行（Requirement.RUST_REQ8 の「文」の表）。使う状態は、文の前で読む（同「状態の参照」）。文が読む、受けた例外の
+// 値の let は、その後ろで、文の前（同「受けた例外の値」）。
 func (w *wiringBody) statement(st ir.Statement) (lines []string, ends bool) {
-	lines = w.readStates(st)
+	reads := w.readStates(st)
+	var own []string
+	lets := w.hoisting(func() { own, ends = w.statementLines(st) })
+	return append(append(reads, lets...), own...), ends
+}
+
+// hoisting は、fn が書く間に、すぐ前に置くことになった行（wiringBody.hoisted）。
+func (w *wiringBody) hoisting(fn func()) []string {
+	held := w.hoisted
+	w.hoisted = nil
+	fn()
+	lines := w.hoisted
+	w.hoisted = held
+	return lines
+}
+
+// statementLines は、文 st そのものの行（使う状態を読む行と、受けた例外の値の let は、statement が、前に置く）。
+func (w *wiringBody) statementLines(st ir.Statement) (lines []string, ends bool) {
 	add := func(more ...string) { lines = append(lines, more...) }
 	switch s := st.(type) {
 	case ir.ValStmt:
@@ -366,7 +414,7 @@ func (w *wiringBody) statement(st ir.Statement) (lines []string, ends bool) {
 		add(w.throw(&s.Throw) + ";")
 		return lines, true
 	case ir.TryStmt:
-		w.e.errorf(codeNoForm, w.o.Name, "op %s の配線の本体が、try { … } catch を持つ。トランスパイラ rust は、まだ、その Rust の形を持たない", w.o.Name)
+		add(w.try(&s)...)
 	default:
 		w.internal("配線の文 %T", st)
 	}
@@ -457,7 +505,7 @@ func (e *emitter) atomStates(atoms []ir.Atom) []string {
 }
 
 // readStates は、文 st が使う状態を読む行（readAtoms）。
-// 文が match を持つなら、読んだ値は、アームの中でも使う: 名前は、アームの中の val と for の変数の名前も避ける。
+// 文が match を持つなら、読んだ値は、アームの中でも使う: 名前は、アームの中の val と for の変数と、受けた例外の名前も避ける。
 func (w *wiringBody) readStates(st ir.Statement) []string {
 	avoid := map[string]bool{}
 	for _, b := range ir.StatementArmBlocks(st) {
@@ -469,7 +517,8 @@ func (w *wiringBody) readStates(st ir.Statement) []string {
 	return lines
 }
 
-// declaredNames は、文の並び stmts（中のブロックを含む）が宣言する、val と for の変数の Rust の名前を、into に足す。
+// declaredNames は、文の並び stmts（中のブロックを含む）が宣言する、val と for の変数と、受けた例外の名前（catch (e) の e）の
+// Rust の名前を、into に足す。
 func declaredNames(stmts []ir.Statement, into map[string]bool) {
 	ir.WalkStatements(stmts, func(st ir.Statement) {
 		switch s := st.(type) {
@@ -477,12 +526,14 @@ func declaredNames(stmts []ir.Statement, into map[string]bool) {
 			into[rustlang.Ident(s.Name)] = true
 		case ir.ForStmt:
 			into[rustlang.Ident(s.Var)] = true
+		case ir.TryStmt:
+			into[rustlang.Ident(s.Catch.Name)] = true
 		}
 	})
 }
 
 // readAtoms は、値 atoms が使う状態を読む行（Requirement.RUST_REQ8 の「状態の参照」）: 状態ごとに `let <名前> = self.<状態の引数名>.get()?;`。
-// 名前は、状態の名前の、関数の形（予約語なら末尾に _）。引数か、見えている val・for の変数の名前と当たれば、当たらなくなるまで、
+// 名前は、状態の名前の、関数の形（予約語なら末尾に _）。引数か、見えている val・for の変数・受けた例外の名前と当たれば、当たらなくなるまで、
 // 末尾に _ を足す。読んだ値を使うアームの中の名前（avoid）も、同じに避ける。外側の match が、対象として読んだ状態（pinned）は、
 // 読み直さない。
 func (w *wiringBody) readAtoms(atoms []ir.Atom) []string {
@@ -515,7 +566,7 @@ func (w *wiringBody) readAtoms(atoms []ir.Atom) []string {
 	return lines
 }
 
-// visible は、Rust の名前 name の、引数か val か for の変数が、見えているか。
+// visible は、Rust の名前 name の、引数か val か for の変数か、受けた例外の名前が、見えているか。
 func (w *wiringBody) visible(name string) bool {
 	for _, scope := range w.scopes {
 		for _, l := range scope {

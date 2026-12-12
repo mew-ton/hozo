@@ -66,7 +66,7 @@ func Emit(req *sdk.TranspileRequest) ([]plugin.File, []plugin.Diagnostic, error)
 		e.checkNames()
 	}
 	if len(e.errs) > 0 {
-		// 配線の本体が持つ、RUST_REQ22 の書き方（try、型を unknown にそろえる式）は、本体を書くときに分かる: 宣言を断ったときも、
+		// 配線の本体が持つ、RUST_REQ22 の書き方（形を持たない try、型を unknown にそろえる式）は、本体を書くときに分かる: 宣言を断ったときも、
 		// それだけは、足す（ほかの診断は、断った宣言から生じたものでありうるので、足さない）
 		declared := e.errs
 		e.errs = nil
@@ -130,6 +130,8 @@ type emitter struct {
 
 	errs []plugin.Diagnostic
 	seen map[string]bool
+	// noFormTries は、もう出した、形を持たない try の診断（op の FQN と条件。try.go の noFormTry）。
+	noFormTries map[string]bool
 }
 
 // unit は、状態の単位一つ（Requirement.RUST_REQ7 の「状態の単位」）: trait `<状態>State`。基底の状態の単位は state を、述語で決まる状態の

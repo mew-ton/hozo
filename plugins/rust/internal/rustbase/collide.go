@@ -29,7 +29,7 @@ import (
 //   - `Ops` のメソッド（export の op）。`Leaves` のメソッド。一つの `<M>Ops` のメソッド。`Seams` のメソッド。`Impl` のメソッド（op と `new` と、継ぎ目を持つ op の、
 //     基底が出す中身 `<op>_body`）
 //   - 一つのメソッドの引数（op、read、効果）。引数どうしが当たる仕様は、ここに届かない（Requirement.RUST_REQ16 の、Rule.RES_REQ12 の段落）
-//   - 単位の対象の配線のメソッドの、引数と、見えている val と、for の変数（checkLocals）。これらが当たる仕様は、ここに届かない
+//   - 単位の対象の配線のメソッドの、引数と、見えている val と、for の変数と、受けた例外の名前（checkLocals）。これらが当たる仕様は、ここに届かない
 //     （Requirement.RUST_REQ16 の、Rule.RES_REQ12 の段落）
 //   - テストのモジュール testkit の、型の名前どうしと、関数の名前どうし（作るファイルの名前だけ: 葉の `<Op>Cases`、`<Op>Case`、
 //     `LeafCases`、`run_leaves`。分類の `<C>Examples`、`run_<c>`。継ぎ目の `<D>Cases`、`<D>Case`、`<Op>Call`、`SeamCases`、`run_seams`。
@@ -222,7 +222,8 @@ func (e *emitter) checkNames() {
 	}
 }
 
-// checkLocals は、配線 o のメソッドの、引数と、見えている val と、for の変数どうし。引数どうしは、checkParams が見る。
+// checkLocals は、配線 o のメソッドの、引数と、見えている val と、for の変数と、受けた例外の名前（catch (e) の e）どうし。引数どうしは、
+// checkParams が見る。
 func (e *emitter) checkLocals(o *ir.Op) {
 	var block func(stmts []ir.Statement, outer *nameSet)
 	inner := func(outer *nameSet) *nameSet {
@@ -254,6 +255,11 @@ func (e *emitter) checkLocals(o *ir.Op) {
 				for _, arm := range s.Arms {
 					block(arm.Statements, inner(names))
 				}
+			case ir.TryStmt:
+				block(s.Body, inner(names))
+				body := inner(names)
+				body.add(rustlang.Ident(s.Catch.Name), "受けた例外の名前 "+s.Catch.Name, o.Name)
+				block(s.Catch.Body, body)
 			}
 		}
 	}

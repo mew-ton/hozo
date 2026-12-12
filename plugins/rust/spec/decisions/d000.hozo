@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR2〜RUST_ADR83）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR2〜RUST_ADR86）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR2〜RUST_ADR83 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR2〜RUST_ADR86 */
   classify Decision000 of never {
     /**
      * `rust` が、仕様の宣言を写して出す関数は、どれも、`Result<T, hozo_runtime::Error>` を返す。純粋か、`throws` があるか、`export` かで、
@@ -2232,5 +2232,136 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR85;
+
+    /**
+     * 基底 `rust` は、配線の本体の `try { … } catch (e) { … }` を、`try` のブロックを、その場で呼ぶクロージャにし、返った
+     * `Result` を、Rust の `match` で分けて書く。`Ok` のアームは、`try` のブロックが、最後まで動いた道で、`Err` のアームが、
+     * `catch` のブロック。
+     *
+     * ```hozo
+     * namespace app {
+     *   export fn quoteOf(item: string): string {
+     *     val quote;
+     *     try {
+     *       quote = fetchQuote(item);
+     *     } catch (e) {
+     *       quote = match (e by Failure) {
+     *         Soft => fallbackQuote(item);
+     *         Hard => throw e;
+     *       };
+     *     }
+     *     return quote;
+     *   }
+     * }
+     * ```
+     *
+     * ```rust
+     * let quote: String;
+     * // try
+     * match (|| -> Result<String, hozo_runtime::Error> {
+     *     let quote: String;
+     *     quote = self.fetch_quote(&item)?;
+     *     Ok(quote)
+     * })() {
+     *     Ok(v0) => {
+     *         quote = v0;
+     *     }
+     *     // catch (e)
+     *     Err(e) => {
+     *         if e.fqn().is_none() {
+     *             return Err(e);
+     *         }
+     *         // match (e by app.Failure)
+     *         quote = if e.downcast_ref::<Refused>().is_some() || e.downcast_ref::<Lost>().is_some() {
+     *             // Soft
+     *             self.fallback_quote(&item)?
+     *         } else {
+     *             // Hard
+     *             return Err(e);
+     *         };
+     *     }
+     * }
+     * return Ok(<String>::clone(&quote));
+     * ```
+     *
+     * - **クロージャ**は、名前に受けずに、その場で呼ぶ（`(|| -> Result<…, hozo_runtime::Error> { … })()`）。本体の文は、配線の
+     *   ほかの文と同じ規則で書く: 呼び出しの `?` と、`throw` の `return Err(…)` は、クロージャから返り、`Err` のアームに届く。
+     * - **`try` のブロックが、その `try` の外で宣言した `val` に入れる値**は、クロージャが、戻り値で返し、`Ok` のアームが、外の変数に
+     *   入れる。クロージャの本体の頭に、その `val` と同じ名前と型の `let` を置き、本体は、その変数に入れる。返す型は、`val` が
+     *   一つなら、その型（`Result<String, …>`、`Ok(quote)`）。二つ以上なら、`val` を宣言した順のタプル（`Result<(A, B), …>`、
+     *   `Ok((a, b))`）。なければ `Result<(), …>` と `Ok(())` で、`Ok` のアームは `Ok(()) => {}`。
+     * - **集める先**（`let mut xs`）は、返さない。クロージャの本体の `xs.push(…)` が、外の変数に、そのまま足す。
+     * - **`catch` のブロック**は、`Err(<仕様に書いた、受けた例外の名前>) => { … }`。頭の `if e.fqn().is_none() { return Err(e); }` で、
+     *   仕様の例外でない失敗（分類の誤り、ケースの誤り、作ったままの中身、`hozo_runtime::Error::other` の失敗）を、
+     *   `catch` のブロックの文を通さずに、そのまま返す。`catch` のブロックの、値を入れる文は、外の変数に、そのまま入れる。
+     *   `throw e` は `return Err(e);`。
+     * - **受けた例外の分類での `match`**（`match (e by C)`。`catch (e by C) { … }` は、`catch` のブロックの中の、この `match` 一つ）は、
+     *   `if` … `else if` … `else` の並び。アームの条件は、そのアームが受けるケースの例外ごとの
+     *   `e.downcast_ref::<例外の型>().is_some()` を `||` でつないだもの。残りのケース（`as else`）を受けるアームは、条件のない
+     *   `else`。残りのケースを持たない分類では、最後に `else { return Err(e); }` を置く: どのケースにも当たらない例外は、そのまま
+     *   返る。値を返す `match`（`val x = match (e by C) { … }`、`x = match (e by C) { … }`）も、同じ `if` の並びを、式として置く。
+     *   アームが一つで、そのアームが、残りのケースを含む、すべてのケースを受ける `match` は、`if` を持たず、ブロック `{ … }` だけ
+     *   （値を返す `match` は `x = { … };`）。
+     * - **受けた例外の値**（`e.code`）は、その値を使う文の、すぐ前の行で、`let` に受け、式は、その名前:
+     *   `let v0: i64 = if let Some(v1) = e.downcast_ref::<Lost>() { <i64>::clone(&v1.code) } else if let Some(v1) = e.downcast_ref::<Stale>() { <i64>::clone(&v1.code) } else { return Err(e) };`。
+     *   `if let` は、そこで `e` でありうる例外ごとに、一つ。読むフィールドが、リテラルの型で、右の式が、束ねた名前を使わないとき
+     *   （`e.tag.kind`）は、`if let Some(v1) = …` の代わりに、`if e.downcast_ref::<Tagged>().is_some() { String::from("x") }` と書く。
+     * - **外の変数に入れた値を、後ろで読む式がなければ**、その値を入れる文の直後に `let _ = &quote;` を足す。`Ok` のアームの
+     *   `quote = v0;` には、その `try` の文より後ろの文に、`quote` を読む式がないとき。その `try` のブロックの中の読み
+     *   （クロージャの中の変数を読む）と、その `catch` のブロックの中の読み（`Ok` のアームから先の道は、通らない）は、数えない。
+     *   `catch` のブロックの、値を入れる文には、`catch` のブロックにも、その `try` の文より後ろの文にも、`quote` を読む式がないとき。
+     * - **次の二つの `try` は、`Requirement.RUST_REQ22`（基底が、まだ Rust の形を持たない宣言は、出力しない）で断る。**
+     *   `try` のブロックが、その外の `val` に値を入れるが、ブロックの終わりで、その `val` の代入が済んでいないもの（`try` の
+     *   ブロックの中の `match` の、一つのアームだけが入れる `val` など）。`try` のブロックの中で、その `try` を囲む `catch` が
+     *   受けた例外の名前を使うもの（`catch (e) { try { … throw e … } catch (inner) { … } }`）。
+     *
+     * 出力の規則の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ8`（配線の本体）の「例外を受ける文」。
+     *
+     * @adr.context 決定 RUST_ADR8 は、`try` の形を、「本体を、クロージャにして呼び、返った `Err` を、例外の型で見分ける」「クロージャは、
+     *   本体が、外の `val` に入れる値を、戻り値（`Result<(<値>, …), hozo_runtime::Error>`）で返し、外で入れる」とだけ決め、その中の
+     *   文の形が決まるまで、`try` を持つ配線を、`Requirement.RUST_REQ22` で断っていた。受けた例外の分類での `match` と、受けた例外の
+     *   値（IR の `Atom` の `caught`）と、`throw e` の Rust の形は、どの決定も、決めていなかった。`try` を使う仕様は、`rust` の単位では、
+     *   出力できなかった。動かしたときの動きは、約束 `language.contracts.Base.Failure` が決めている: `catch` が受けるのは、仕様の
+     *   例外だけで、仕様の例外でない失敗は、`catch` を通らずに、そのまま返る。`hozo_runtime::Error` は、仕様の例外なら、`fqn()` が
+     *   `Some` を返し、`downcast_ref::<E>()` で、例外の型の値を取り出せる（決定 RUST_ADR2）。`Clone` は、実装しない。
+     *   Rust のクロージャは、外で、値を入れずに宣言した変数に、値を入れられない。集める先に足すクロージャは、名前に受けて呼ぶなら、
+     *   `let mut` が要る。Rust のコンパイラは、一度も読まれない変数と、読まれない代入に、warning を出す。基底の出力は、`mod.rs` の
+     *   属性で、clippy の lint を、すべて許している（決定 RUST_ADR70）。
+     * @adr.consequence `try` を持つ配線を、`rust` の単位で、出力できる。`Requirement.RUST_REQ22` が断る `try` は、本文の二つだけ。
+     *   決定 RUST_ADR8 の、「`try` を持つ配線は、断る」は、この二つのほかには、当たらない。決定 RUST_ADR8 の、戻り値のタプルは、
+     *   返す `val` が二つ以上のときの形で、一つなら、その型を、そのまま返す。基底は、`try` のブロックの終わりで、`val` の代入が
+     *   済んでいるかを、`main/docs/check.md`「代入が済んでいるか」の表で、数え直す（IR は、その集まりを持たない）。受けた例外の値を
+     *   読むアームは、`downcast_ref` を、条件と、`let` で、二度呼ぶ。`let` の最後の `else { return Err(e) }` には、来ない: Rust が、
+     *   値を取り出すのに求めるので、置く。
+     * @adr.alternative クロージャを、名前に受けてから呼ぶ（`let attempt = || …; match attempt() { … }`）: 集める先に足すクロージャは
+     *   `let mut attempt` が要り、足さないクロージャに `mut` を付けると、warning になる。クロージャの中身で、書き方が、二つになる
+     * @adr.alternative `try` のブロックを、ラベル付きのブロックにして、失敗を `break` で抜ける（`'attempt: { … break 'attempt Err(e); … }`）:
+     *   `?` は、ブロックではなく、メソッドから返るので、呼び出しごとに、`match` と `break` を書くことになる。ブロックの中と、`catch` の
+     *   ブロックの両方が、外の `let x;` に入れると、Rust は、二度入りうると見て、`mut` を求める
+     * @adr.alternative 返す `val` が一つでも、タプルで返す（`Result<(String,), …>`、`Ok((quote,))`）: 要素が一つのタプルは、Rust で、
+     *   ふつう書かない形で、読む人が、型を読み違える
+     * @adr.alternative 受けた例外を、`fqn()` の文字列で分ける（`match e.fqn() { Some("app.Refused") => …, … }`）: 例外の型の名前と、
+     *   文字列が食い違っても、Rust のコンパイラが、見つけない。値を読むには、別に `downcast_ref` が要る
+     * @adr.alternative 受けた例外の分類での `match` を、ガードだけのアームを並べた Rust の `match` で書く
+     *   （`match () { () if e.downcast_ref::<Refused>().is_some() => …, … }`）: 分ける値がなく、`if` の並びと同じことを、長く書く
+     * @adr.alternative 受けた例外の値を、アームの条件で束ねる（`if let Some(v0) = e.downcast_ref::<Lost>() { … v0.code … }`）:
+     *   でありうる例外が二つ以上のアームでは、束ねた値の型が、例外ごとに違い、一つの名前にできない。アームの形が、例外の数で、
+     *   二つになる
+     * @adr.alternative `try` のブロックの終わりで代入が済んでいない `val` を、クロージャの中の変数だけにして、出力する: 外の
+     *   `let x: <型>;` が、一度も使われない変数になり、Rust のコンパイラが warning を出す。外の `let` を出さないことにすると、
+     *   `val` の宣言の形が、後ろの `try` の中身で変わる
+     * @adr.alternative `try` のブロックの中で、外の `catch` が受けた例外の名前を使う形を、いま決める: `throw e` を持つクロージャが、
+     *   受けた失敗を持ち去り、その後ろの `throw e` が、コンパイルできない。`hozo_runtime::Error` を、写せる型にするかを、先に決める
+     *   ことになる
+     * @adr.alternative `Ok` のアームが入れた値が読まれるかを、`catch` のブロックの中の読みも数えて決める: `catch` のブロックだけが
+     *   読む `val` では、`Ok` のアームが入れた値を、どの式も読まず、Rust のコンパイラが、読まれない代入の warning を出す
+     * @adr.alternative リテラルの型のフィールドに着く、受けた例外の値には、`let` を置かず、リテラルの式だけを書く: 受けた例外の値の
+     *   書き方が、読むフィールドの型で、二つになる
+     * @adr.alternative すべてのケースを受けるアーム一つの `match` を、ブロックで囲まずに、アームの本体だけを書く: 文を持つアームが
+     *   値を返すとき、Rust の式にするのに、ブロックが要る。ブロックの要るアームと、要らないアームで、形が分かれる
+     */
+    @adr.proposed
+    @adr.amends(Decision000.RUST_ADR8)
+    RUST_ADR86;
   }
 }

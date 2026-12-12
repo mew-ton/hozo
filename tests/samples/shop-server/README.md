@@ -413,7 +413,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 | `gen/rust/lib.rs`、`Cargo.toml`、`Cargo.lock` | 人が書く: Rust のクレートのルートと、その定義 |
 | `app-rust/store.rs`、`app-rust/json.rs` | 人が書く: メモリの上の状態の単位と、テスト（「人が書いたもの」） |
 
-- **出力するのは、`type` と `store` だけ。** `server` は、基底 `rust` が、まだ形を持たない書き方を使う（`resendNotices` の `try { … } catch`、`logout` の、本体のあるデコレータ `@audited`。`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ22` が断る。未決: #427）。`client` は、`ambient` を持つ（同じ要求が断る）。
+- **出力するのは、`type` と `store` だけ。** `server` は、基底 `rust` が、まだ形を持たない書き方を使う（`logout` の、本体のあるデコレータ `@audited`。`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ22` が断る。未決: #427）。`client` は、`ambient` を持つ（同じ要求が断る）。
 - **`type` の出力先は `gen/rust/type_`。** 出力先のディレクトリの名前が、Rust のモジュールの名前になり、`type` は、Rust の予約語（同 `Requirement.RUST_REQ17`）。`store` は、`type` の型を、`crate::type_::User` と書く。
 - **`placeOrder` は、ふつうの配線**（継ぎ目を持たない）: `@db.transaction` の継ぎ目を宣言するトランスパイラ（Go の単位の `go-sqlite`）が、Rust の単位にない。二つの効果を、一緒に足すか、どちらも足さないか（op の説明）を、守らせるものは、Rust の出力には、ない。確かめるテストも、置いていない。
 - **`db` の語彙のデコレータ（`@db.table`、`@db.find`、`@db.insert` など）を読むトランスパイラが、Rust の単位にない**ので、`read` と効果の中身（状態の単位の実装）は、人が書く（`app-rust/store.rs` の `Memory`）。

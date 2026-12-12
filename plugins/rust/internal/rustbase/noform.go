@@ -16,8 +16,8 @@ import (
 const noFormTail = "。トランスパイラ rust は、まだ、その Rust の形を持たない"
 
 // checkNoForm は RUST_REQ22 のうち、宣言から分かるもの: 本体のあるデコレータを付けた、単位の対象の op。形と本体を持つ例外。ambient。
-// bind。位置は、その宣言（デコレータなら、付けた op。bind なら、埋める状態: bind の宣言は、FQN を持たない）。宣言ごとに一つ。配線の本体の try と、型を unknown に
-// そろえる式は、本体を書くとき（wiring.go）に断る。N にある、別のプロジェクトから読んだ宣言は、出力に一つで、位置は、宣言順で最初のもの
+// bind。位置は、その宣言（デコレータなら、付けた op。bind なら、埋める状態: bind の宣言は、FQN を持たない）。宣言ごとに一つ。配線の本体の、形を持たない try（try.go の
+// noFormTry）と、型を unknown にそろえる式（wiring.go の noForm）は、本体を書くときに断る。N にある、別のプロジェクトから読んだ宣言は、出力に一つで、位置は、宣言順で最初のもの
 // （決定 RUST_ADR85）。
 func (e *emitter) checkNoForm() {
 	for _, d := range e.ns.Decls {
@@ -157,7 +157,7 @@ func usesLiteralType(v reflect.Value) bool {
 }
 
 // checkWords は RUST_REQ23: 名前空間 N の宣言が、Rust の名前を出す位置（宣言の名前、フィールド、引数、union のアーム、述語で決まる分類の
-// ケース、単位の対象の配線の val と for の変数、配線が op を呼ぶ別の名前空間の名前）に持つ名前のうち、語が一つもないもの（`_` だけでできた名前。語の切り方は
+// ケース、単位の対象の配線の val と for の変数と、受けた例外の名前、配線が op を呼ぶ別の名前空間の名前）に持つ名前のうち、語が一つもないもの（`_` だけでできた名前。語の切り方は
 // Requirement.RUST_REQ3）を、断る。位置は、その名前を持つ宣言。名前ごとに一つ。断ったものがあれば、真。
 func (e *emitter) checkWords() bool {
 	found := false
@@ -235,6 +235,8 @@ func (e *emitter) checkWords() bool {
 				check(d, " val", s.Name) // 英字で始まる位置の名前は、「の」との間を空ける（`の val _`）
 			case ir.ForStmt:
 				check(d, " for の変数", s.Var)
+			case ir.TryStmt:
+				check(d, "受けた例外の名前", s.Catch.Name)
 			}
 		})
 		// 配線が op を呼ぶ、別の名前空間の名前（口の trait `<M>Ops` と、Impl::new の引数の名前を作る。決定 RUST_ADR66）: セグメントごと。
