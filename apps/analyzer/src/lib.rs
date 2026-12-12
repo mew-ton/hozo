@@ -10,6 +10,8 @@ pub struct Analyzer;
 
 impl generated::Leaves for Analyzer {}
 
+impl generated::BoundaryCases for Analyzer {}
+
 impl generated::KindCases for Analyzer {}
 
 impl generated::ModelMemberCases for Analyzer {}

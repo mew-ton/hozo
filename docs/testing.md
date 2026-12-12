@@ -28,6 +28,7 @@
 | サンプル | `tests/samples/` | 移さない（どのプロジェクトの設計にも属さない） | — |
 
 - **作り直す hozoc のプロジェクトの、要求ごとのテスト**は、そのクレートの `tests/requirements.rs`（決定 REPO_ADR175）: 相乗り `rust-design` が出す口 `Requirements`（`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ3`）を実装し、`run_requirements` で走らせる。`cargo test` が走らせる。
+- **IR 生成のクレートの、葉と、分類の述語の単体テスト**は、`apps/analyzer/tests/testkit.rs`: 基底 `rust` が出す口（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`）を実装し、`run_leaves` と、分類ごとの `run_<分類>` で走らせる。
 
 ## 走らせる hozoc
 
@@ -40,6 +41,12 @@
 
 - **ハーネスのテストは、コマンドごとのサブテストを持つ**: `main/tests/` の `TestRules`、`TestCorpusCheckGolden`、`TestCorpusEmitGolden` と、`tests/` の `TestSamples`。サブテストの名前の頭が、コマンドの名前（`TestRules/hozoc-old/CLS_REQ1/ng_1`）。表の「今、当てるハーネス」にない組み合わせのサブテストは、作らない。`hozoc` のサブテストを足すのは、`TestSamples` だけ（次の項目）。
 - **作り直した hozoc に当てる、規則ごとのテストと、コーパスのテストは、Go のサブテストを足さず、プロジェクトの Rust のテストとして置く**（決定 REPO_ADR157）: 入力と期待を持つプロジェクト（「テストの置き場」の表の「移す先」）のクレートの `tests/` に置き、`cargo test` で走らせる。置くのは、その部分を通す段の中（段 1: 規則ごとのテストと、コーパスの `check.txt`。段 2: コーパスの `emit/`。決定 REPO_ADR152）。置いて、飛ばすことは、しない。`make test` と CI は、置いた段から、`cargo test` も走らせる。Rust のテストの名前と、選び方は、置く段で、ここに書く。
+- **IR 生成のクレートの Rust のテスト（規則ごとのテスト）は、`apps/analyzer/tests/rules.rs`**（決定 REPO_ADR176、REPO_ADR179）: 通すエラーコードの一覧（`passing!`）のコードごとに、テストが一つ（名前は、コードの小文字: `syn_req3`）で、その中のケースが、例一つ（`SYN_REQ3/ng_recovery.hozo`）。例一つを、ファイル一つとして、op `hozo.analyzer.parse` に渡す。コードで選ぶ。
+
+```bash
+(cd apps/analyzer && cargo test --locked --test rules syn_req3)
+```
+
 - **リンターの Rust のテスト（規則ごとのテスト）は、実行ファイルを走らせない**（決定 REPO_ADR158）: リンターのクレートを、ライブラリとして呼び、返った診断の集合を、「ファイル、行、重さ、エラーコード」の組で、例の注釈と比べる（「規則ごとのテスト」。そこの、実行ファイルを走らせる所、json を読む所、終了コード、にせもののプラグインは、`hozoc-old` に当てる `TestRules` だけの決まり）。プラグインは起動せず、にせもののプラグインも置かない。リンターのクレートが、規則ごとのテストを通した所で、`cli/` を待たずに、`cargo test` と CI に載せる。`hozoc` を通した確かめ（コーパス、サンプル、json の診断の形、終了コード）は、`cli/` のテストと `TestSamples` が持つ。
 - **`main/tests/` の `TestRules`、`TestCorpusCheckGolden`、`TestCorpusEmitGolden` は、`hozoc-old` のサブテストだけを持つ**: 切り替えまで、同じ入力と期待を、移した先から読んで、`hozoc-old` に当て、切り替えで、今の実装と一緒に消える。
 - **比べ方（何を走らせ、出力の何を、期待の何と比べるか）の持ち主は、「規則ごとのテスト」「コーパス」**。Rust のテストは、その決まりのとおりに書く（規則ごとのテストの、走らせ方は除く: 前の前の項目）。Go のテストと結果が食い違ったら、文書に照らして、誤っている方を直す。
