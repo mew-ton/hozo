@@ -1,12 +1,15 @@
 //! 字句の順序を確かめる葉: 生成規則の名前を持つ葉（`typeExpr`、`decorators`、`opType`）と、範囲を受け取る葉（決定
 //! ANALYZER_ADR3 の表）。生成規則の持ち主は `main/docs/grammar.md`。
+//! 葉 `typeExpr` は、読んだ型の式を、解決の前の木（`TypeExpr`）にして返す。
 //!
 //! どの葉も、字句を [`Reader`] で一つずつ読む。順序を外した字句は、例外 `OutOfOrder`。読んだ字句そのものの誤りは、葉 `step` と
 //! 同じ例外（`Unreadable`、`OutOfRange`）で、順序の違反より先に投げる。
 
 use hozo_runtime::Error;
 
-use crate::generated::{Chunk, Cursor, OutOfOrder, OutOfRange, Token, Unreadable};
+use crate::generated::{
+    Chunk, Cursor, OutOfOrder, OutOfRange, ShapedType, Token, TypeExpr, TypePrefix, Unreadable,
+};
 use crate::lexeme::{elements, is_qualified_name, is_reserved, lexeme, out_of_range, Lexeme};
 use crate::ranges::has_body;
 
@@ -230,28 +233,33 @@ pub(crate) fn separated(at: &Cursor) -> Vec<Cursor> {
 const FORMS: &[&str] = &["list", "nullable", "single"];
 
 /// `TypePrefix`。`void` と `never` は、`Type` でない。
-fn type_prefix(r: &mut Reader<'_>) -> Checked {
+fn type_prefix(r: &mut Reader<'_>) -> Checked<TypePrefix> {
     let token = r.peek();
     let text = token.text.as_str();
-    match r.kind() {
-        Lexeme::Str | Lexeme::Int | Lexeme::Float => {}
-        Lexeme::Word if text == "true" || text == "false" => {}
+    let prefix = match r.kind() {
+        Lexeme::Str | Lexeme::Int | Lexeme::Float => TypePrefix::Literal(token.clone()),
+        Lexeme::Word if text == "true" || text == "false" => TypePrefix::Literal(token.clone()),
         Lexeme::Ident if FORMS.contains(&text) => {
             r.bump()?;
             r.expect("<")?;
-            type_expr(r)?;
-            return r.expect(">");
+            let inner = type_expr(r)?;
+            r.expect(">")?;
+            return Ok(TypePrefix::Shaped(Box::new(ShapedType {
+                shape: token.clone(),
+                inner,
+            })));
         }
-        Lexeme::Ident if text != "void" && text != "never" => {}
-        Lexeme::Name if is_qualified_name(text) => {}
+        Lexeme::Ident if text != "void" && text != "never" => TypePrefix::Named(token.clone()),
+        Lexeme::Name if is_qualified_name(text) => TypePrefix::Named(token.clone()),
         _ => return Err(r.fail("型")),
-    }
+    };
     r.bump()?;
-    Ok(())
+    Ok(prefix)
 }
 
-/// `Type` の、`[]` と `?` の並び。戻り値は、並びの一つずつが、`?` か（`??` は、二つの `?`）と、その字句。
-fn type_suffixes<'a>(r: &mut Reader<'a>) -> Checked<Vec<(bool, &'a Token)>> {
+/// `Type` の、`[]` と `?` の並び。戻り値は、書いた順の字句: `[]` 一つにつき、`[` の字句。`?` は、書いた字句のまま（`?` か、
+/// 間を空けない二つの `?` の字句 `??`）。
+fn type_suffixes<'a>(r: &mut Reader<'a>) -> Checked<Vec<&'a Token>> {
     let mut suffixes = Vec::new();
     loop {
         let token = r.peek();
@@ -259,39 +267,43 @@ fn type_suffixes<'a>(r: &mut Reader<'a>) -> Checked<Vec<(bool, &'a Token)>> {
             "[" => {
                 r.bump()?;
                 r.expect("]")?;
-                suffixes.push((false, token));
             }
-            "?" => {
+            "?" | "??" => {
                 r.bump()?;
-                suffixes.push((true, token));
-            }
-            "??" => {
-                r.bump()?;
-                suffixes.extend([(true, token), (true, token)]);
             }
             _ => return Ok(suffixes),
         }
+        suffixes.push(token);
     }
 }
 
-/// `Type`。
-fn type_expr(r: &mut Reader<'_>) -> Checked {
-    type_prefix(r)?;
-    type_suffixes(r)?;
+/// `Type`。戻り値は、解決の前の木（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ7`）。
+fn type_expr(r: &mut Reader<'_>) -> Checked<TypeExpr> {
+    let prefix = type_prefix(r)?;
+    let suffixes = type_suffixes(r)?.into_iter().cloned().collect();
+    let mut cases = Vec::new();
     if r.eat("on")? {
-        case_ref(r)?;
+        cases.push(case_ref(r)?.clone());
         while r.eat("|")? {
-            case_ref(r)?;
+            cases.push(case_ref(r)?.clone());
         }
     }
-    Ok(())
+    Ok(TypeExpr {
+        prefix,
+        suffixes,
+        cases,
+    })
+}
+
+/// `Type` が来る。木は、使わない。
+fn typed(r: &mut Reader<'_>) -> Checked {
+    type_expr(r).map(drop)
 }
 
 /// `CaseRef` と `RowCase`: 分類の名前と、ケースの名前を、`.` でつないだ名前。
-fn case_ref(r: &mut Reader<'_>) -> Checked {
+fn case_ref<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {
     if r.kind() == Lexeme::Name && is_qualified_name(&r.peek().text) {
-        r.bump()?;
-        Ok(())
+        r.bump()
     } else {
         Err(r.fail("分類の名前.ケースの名前"))
     }
@@ -303,15 +315,15 @@ fn return_type(r: &mut Reader<'_>) -> Checked {
         r.bump()?;
         Ok(())
     } else {
-        type_expr(r)
+        typed(r)
     }
 }
 
-/// 葉 `typeExpr`。
-pub(crate) fn type_expr_at(at: &Cursor) -> Checked<Cursor> {
+/// 葉 `typeExpr`。戻り値は、読んだ型の式と、その後ろの位置。
+pub(crate) fn type_expr_at(at: &Cursor) -> Checked<(TypeExpr, Cursor)> {
     let mut r = Reader::new(at);
-    type_expr(&mut r)?;
-    Ok(r.cursor())
+    let expr = type_expr(&mut r)?;
+    Ok((expr, r.cursor()))
 }
 
 // ---- デコレータの適用（`main/docs/grammar.md`「デコレータの適用」） ----
@@ -493,7 +505,7 @@ fn op_params(r: &mut Reader<'_>) -> Checked {
         r.list(|r| {
             r.ident()?;
             r.expect(":")?;
-            type_expr(r)
+            typed(r)
         })?;
     }
     r.expect(")")
@@ -557,7 +569,7 @@ pub(crate) fn classify_head(chunk: &Chunk) -> Checked {
     if r.eat("any")? {
         r.expect("exception")?;
     } else if !r.eat("never")? {
-        r.list(type_expr)?;
+        r.list(typed)?;
     }
     r.expect("{")?;
     r.done()?;
@@ -582,7 +594,7 @@ fn case_typing(r: &mut Reader<'_>) -> Checked {
     if r.eat("else")? || r.eat("none")? {
         Ok(())
     } else {
-        type_expr(r)
+        typed(r)
     }
 }
 
@@ -643,12 +655,13 @@ fn case_kind(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked {
     let nullable = subject.text == "nullable";
     type_prefix(r)?;
     let mut suffixes = type_suffixes(r)?;
-    if at == CaseTypeAt::Optional && suffixes.last().is_some_and(|(optional, _)| *optional) {
+    // 引数を省ける印の位置では、最後の `?` 一つは、その印。`??` は、`?` 二つなので、一つが、型に残る
+    if at == CaseTypeAt::Optional && suffixes.last().is_some_and(|mark| mark.text == "?") {
         suffixes.pop();
     }
     let expected = "省略可能でない型（省略可能な型を対象にする分類のケースは、case of 分類の名前）";
     match suffixes.last() {
-        Some((true, mark)) => Err(out_of_order(expected, mark)),
+        Some(mark) if mark.text != "[" => Err(out_of_order(expected, mark)),
         None if nullable => Err(out_of_order(expected, subject)),
         _ => Ok(()),
     }
@@ -692,7 +705,13 @@ fn param_type(r: &mut Reader<'_>, rest: bool) -> Checked {
         };
         return any_kind(r, at);
     }
-    let one = |r: &mut Reader<'_>| if rest { type_prefix(r) } else { type_expr(r) };
+    let one = |r: &mut Reader<'_>| {
+        if rest {
+            type_prefix(r).map(drop)
+        } else {
+            typed(r)
+        }
+    };
     one(r)?;
     while r.eat("|")? {
         one(r)?;

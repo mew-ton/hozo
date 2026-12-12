@@ -10,7 +10,7 @@ use hozo_runtime::Error;
 
 use generated::{
     Block, Boundary, Chunk, Cursor, Declaration, Enclosed, Entry, Kind, ModelMember, Role, Scope,
-    Scoping, Step, Token, TypeExpr, TypePrefix, TypeRead, Violation, Word,
+    Scoping, Step, Token, TypeRead, Violation, Word,
 };
 use lexeme::Lexeme;
 
@@ -79,12 +79,7 @@ impl generated::Leaves for Analyzer {
     }
 
     fn type_expr(&self, at: &Cursor) -> Result<TypeRead, Error> {
-        let next = grammar::type_expr_at(at)?;
-        let expr = TypeExpr {
-            prefix: TypePrefix::Named(at.end.clone()),
-            suffixes: Vec::new(),
-            cases: Vec::new(),
-        };
+        let (expr, next) = grammar::type_expr_at(at)?;
         Ok(TypeRead { expr, next })
     }
 
