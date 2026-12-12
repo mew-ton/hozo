@@ -77,6 +77,14 @@ impl generated::Leaves for Analyzer {
         grammar::type_expr_at(at)
     }
 
+    fn return_type(&self, at: &Cursor) -> Result<Cursor, Error> {
+        grammar::return_type_at(at)
+    }
+
+    fn overridden_type(&self, at: &Cursor) -> Result<Cursor, Error> {
+        grammar::overridden_type_at(at)
+    }
+
     fn decorators(&self, at: &Cursor) -> Result<Cursor, Error> {
         grammar::decorators_at(at)
     }
