@@ -37,6 +37,8 @@ enum At {
     Start(&'static str),
     /// 範囲の始まりが、この行。列は、比べない
     Line(i64),
+    /// 範囲が、ファイルの終わりの、長さのない位置
+    EndOfFile,
     /// 位置は、比べない
     Anywhere,
 }
@@ -65,6 +67,15 @@ fn on_line(code: &'static str, line: i64) -> Want {
         code,
         file: PATH,
         at: At::Line(line),
+    }
+}
+
+/// ファイルの終わりを指す診断。
+fn at_end(code: &'static str) -> Want {
+    Want {
+        code,
+        file: PATH,
+        at: At::EndOfFile,
     }
 }
 
@@ -152,6 +163,10 @@ fn assert_matches(content: &str, got: Vec<Diagnostic>, wants: &[Want]) {
                 assert_eq!(range.start, range_of(content, needle).start, "{context}");
             }
             At::Line(line) => assert_eq!(range.start.line, line, "{context}"),
+            At::EndOfFile => {
+                let end = position_at(content, content.len());
+                assert_eq!((&range.start, &range.end), (&end, &end), "{context}");
+            }
             At::Anywhere => {}
         }
     }
@@ -224,7 +239,8 @@ impl Requirements for Analyzer {
             assert_diagnostics("", &[]);
         });
 
-        // 順序を外した字句が、ソースにある字句の例。期待する位置は、その字句の範囲。
+        // 期待する位置は、順序を外した字句の範囲。字句が足りない所は、すぐ後ろの字句。本体の要素の並びの違反は、並びを外した
+        // 要素の、最初の字句。
         let cases: &[(&str, &str, &'static str)] = &[
             (
                 "model: フィールドの名前の後ろは、「:」",
@@ -307,6 +323,51 @@ impl Requirements for Analyzer {
                 "condition",
             ),
             (
+                "字句が足りない所は、すぐ後ろの字句: 型のないフィールド",
+                "model A { x: ; }",
+                ";",
+            ),
+            (
+                "字句が足りない所は、すぐ後ろの字句: 文の終わりのない、名前空間の最後の宣言",
+                "namespace a {\n  state s: int\n}\n",
+                "}",
+            ),
+            (
+                "字句が足りない所は、すぐ後ろの字句: 空の、例外の引数の並び",
+                "exception X();",
+                ")",
+            ),
+            (
+                "字句が足りない所は、すぐ後ろの字句: 「:」の後ろに、戻り値も節もない関数の型",
+                "fn f():;",
+                ";",
+            ),
+            (
+                "並び: インデックスの後ろに、フィールドは書けない",
+                "model A {\n  [key: string]: string;\n  x: int;\n}\n",
+                "x",
+            ),
+            (
+                "並び: else のアームの後ろに、アームは書けない",
+                "fn f(m: M) {\n  match (m by K) {\n    A => g();\n    else => none;\n    B => h();\n  };\n}\n",
+                "B",
+            ),
+            (
+                "並び: else のアームだけの match は書けない",
+                "fn f(m: M) {\n  match (m by K) {\n    else => g();\n  };\n}\n",
+                "else",
+            ),
+            (
+                "並び: op の本体に、throw の文は書けない",
+                "fn f() {\n  g();\n  throw E;\n}\n",
+                "throw",
+            ),
+            (
+                "並び: catch のブロックの throw の文は、最後にだけ書ける",
+                "fn f() {\n  try {\n    g();\n  } catch (e) {\n    throw e;\n    h();\n  }\n}\n",
+                "throw",
+            ),
+            (
                 "名前空間の頭: namespace の後ろは、名前",
                 "namespace { }",
                 "{",
@@ -332,21 +393,60 @@ impl Requirements for Analyzer {
                 })
             );
         });
-        t.case("例外の引数の並びは、空にできない", || {
-            assert_diagnostics("exception X();", &[on_line(SYN, 1)]);
+        t.case("並び: disjoint のアームは、二つ以上", || {
+            assert_diagnostics(
+                "fn f() {\n  disjoint {\n    g();\n  }\n}\n",
+                &[on_line(SYN, 4)],
+            );
         });
         t.case(
-            "「:」の後ろに、戻り値も節もない関数の型",
+            "字句が足りない所の後ろに、字句がなければ、ファイルの終わり",
             || {
-                assert_diagnostics("fn f():;", &[on_line(SYN, 1)]);
+                assert_diagnostics("state s: int", &[at_end(SYN)]);
             },
         );
         t.case(
-            "インデックスの後ろに、フィールドは書けない",
+            "catch のブロックの、最後の throw の文に、診断はない",
             || {
                 assert_diagnostics(
-                    "model A {\n  [key: string]: string;\n  x: int;\n}\n",
-                    &[on_line(SYN, 3)],
+                "fn f() {\n  try {\n    g();\n  } catch (e) {\n    h();\n    throw e;\n  }\n}\n",
+                &[],
+            );
+            },
+        );
+
+        // 説明のコメントの中の、タグの違反（`main/docs/grammar.md`「ドキュメンテーションコメント」）。位置は、そのタグ。
+        let tags: &[(&str, &str, &'static str)] = &[
+            (
+                "タグ: 文章のないデコレータのタグ",
+                "/**\n * 説明\n * @note.mark\n */\nmodel M { id: string; }\n",
+                "@note.mark",
+            ),
+            (
+                "タグ: 名前が修飾された @param",
+                "/**\n * @param a.b 説明\n */\nfn f(x: int);\n",
+                "@param",
+            ),
+            (
+                "タグ: union のアームの説明のコメントに、デコレータのタグは書けない",
+                "union U {\n  /**\n   * アーム\n   * @note.context 文章\n   */\n  X: M;\n}\n",
+                "@note.context",
+            ),
+            (
+                "タグ: 名前空間の説明のコメントに、デコレータのタグは書けない",
+                "/**\n * 説明\n * @note.context 文章\n */\nnamespace a {\n}\n",
+                "@note.context",
+            ),
+        ];
+        for (name, content, tag) in tags {
+            t.case(name, || assert_diagnostics(content, &[starts(SYN, tag)]));
+        }
+        t.case(
+            "タグ: 宣言の説明のコメントの、文章のあるデコレータのタグに、診断はない",
+            || {
+                assert_diagnostics(
+                    "/**\n * 説明\n * @note.context 文章\n */\nmodel M { id: string; }\n",
+                    &[],
                 );
             },
         );
@@ -503,6 +603,60 @@ impl Requirements for Analyzer {
             assert_diagnostics(
                 "fn f(m: M) {\n  match (m by K) {\n    A | B => {\n      val = g();\n    };\n    else => none;\n  };\n}\n",
                 &[on_line(SYN, 3), on_line(SYN, 4)],
+            );
+        });
+        t.case(
+            "ブロックの並びに誤りがあっても、そのブロックの要素は解析する",
+            || {
+                assert_diagnostics(
+                    "fn f() {\n  throw E;\n  val = g();\n}\n",
+                    &[at(SYN, "throw"), at(SYN, "=")],
+                );
+            },
+        );
+        t.case("並びを外した要素の頭の誤りは、並びの誤りと別に出る", || {
+            assert_diagnostics(
+                "fn f(m: M) {\n  match (m by K) {\n    A => g();\n    else => none;\n    B | C => h();\n  };\n}\n",
+                &[at(SYN, "B"), at(SYN, "|")],
+            );
+        });
+        t.case(
+            "model の本体の並びに誤りがあれば、その本体の要素は解析しない",
+            || {
+                assert_diagnostics(
+                    "model A {\n  [key: string]: string;\n  first second: int;\n}\n",
+                    &[at(SYN, "first")],
+                );
+            },
+        );
+        t.case(
+            "タグに違反のある宣言の、頭は解析する",
+            || {
+                assert_diagnostics(
+                    "/**\n * @note.mark\n */\nscalar S int;\n",
+                    &[starts(SYN, "@note.mark"), at(SYN, "int")],
+                );
+            },
+        );
+        t.case(
+            "タグに違反のある宣言の、本体は解析する",
+            || {
+                assert_diagnostics(
+                    "/**\n * @note.mark\n */\nmodel M {\n  first second: int;\n}\n",
+                    &[starts(SYN, "@note.mark"), at(SYN, "second")],
+                );
+            },
+        );
+        t.case("タグに違反のある名前空間の、中は解析する", || {
+            assert_diagnostics(
+                "/**\n * @note.context 文章\n */\nnamespace a {\n  model M { first second: int; }\n}\n",
+                &[starts(SYN, "@note.context"), at(SYN, "second")],
+            );
+        });
+        t.case("前にデコレータの適用のある名前空間の、中は解析せず、ほかの名前空間は解析する", || {
+            assert_diagnostics(
+                "@m.k\nnamespace a {\n  model M { first second: int; }\n}\nnamespace b {\n  model K { third fourth: int; }\n}\n",
+                &[on_line(SYN, 1), at(SYN, "fourth")],
             );
         });
         t.case("名前空間の頭に誤りがあれば、中は、中の名前空間も含めて解析せず、ほかの名前空間は解析する", || {
