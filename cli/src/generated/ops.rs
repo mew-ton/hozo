@@ -29,11 +29,7 @@ pub trait Leaves {
 
 /// HozoAnalyzerOps は名前空間 hozo.analyzer の op のうち、この名前空間の配線が呼ぶもの。実装は Impl::new の引数 hozo_analyzer に渡す。
 pub trait HozoAnalyzerOps {
-    /// parse は op hozo.analyzer.parse: 仕様のファイルの、字句と構文を解析し、見つけた構文の誤りを、診断にして返す。
-    ///
-    /// 字句と構文の決まりの持ち主は、`main/docs/grammar.md`。診断のコードは、その文書が名指しするコード（`SYN_REQ` で始まる）。
-    ///
-    /// 字句と構文の決まりの持ち主は、`main/docs/grammar.md`。診断のコードは、その文書が名指しするコード（`SYN_REQ` で始まる）。
+    /// parse は op hozo.analyzer.parse: 仕様のファイルの、字句と構文を解析し、見つけた誤りを、診断にして返す。
     ///
     /// 引数:
     ///   - files: 仕様のファイル

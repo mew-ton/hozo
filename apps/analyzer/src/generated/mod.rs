@@ -4,12 +4,27 @@
 
 //! IR 生成: 仕様のファイルを読み、解析する。
 //!
-//! ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。
+//! - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。
+//! - 字句と構文の決まりの持ち主は、`main/docs/grammar.md`。この名前空間は、その決まりを、字句の順序として確かめる。
+//! - 解析の進め方（決定 ANALYZER_ADR2）: ファイルを字句に分け（`tokens`）、字句の並びを範囲に分け（`chunks`）、範囲ごとに、
+//!   字句の順序を確かめる（`confined`）。順序を外した字句は、例外 `OutOfOrder`。例外は、その範囲で受けて、診断にする。
+//! - 分ける op は、葉で、誤りを見つけない。順序を確かめる op は、字句を一つずつ読み（`step`）、役目（`Role`、`Word`）で分ける。
 
 #[rustfmt::skip]
+mod classify;
+#[rustfmt::skip]
 mod ops;
+#[rustfmt::skip]
+mod types;
+#[rustfmt::skip]
+mod wiring;
 
+pub use classify::*;
 pub use ops::*;
+pub use types::*;
 
 #[rustfmt::skip]
 pub mod testkit;
+
+#[rustfmt::skip]
+pub mod rust_design;

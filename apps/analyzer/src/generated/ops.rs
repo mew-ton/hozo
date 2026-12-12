@@ -6,9 +6,7 @@ use super::*;
 
 /// Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。Impl が実装する。
 pub trait Ops {
-    /// parse は仕様のファイルの、字句と構文を解析し、見つけた構文の誤りを、診断にして返す。
-    ///
-    /// 字句と構文の決まりの持ち主は、`main/docs/grammar.md`。診断のコードは、その文書が名指しするコード（`SYN_REQ` で始まる）。
+    /// parse は仕様のファイルの、字句と構文を解析し、見つけた誤りを、診断にして返す。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
@@ -19,34 +17,247 @@ pub trait Ops {
 /// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
 #[allow(unused_variables)]
 pub trait Leaves {
-    /// parse は仕様のファイルの、字句と構文を解析し、見つけた構文の誤りを、診断にして返す。
+    /// tokens はファイルの中身を、字句に分ける（`main/docs/grammar.md`「字句」）。
     ///
-    /// 字句と構文の決まりの持ち主は、`main/docs/grammar.md`。診断のコードは、その文書が名指しするコード（`SYN_REQ` で始まる）。
+    /// 字句として読めない文字の並びと、型の範囲を超えるリテラルも、一つの字句にする。
+    fn tokens(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Token>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.tokens"))
+    }
+
+    /// chunks は字句の並びを、範囲に分ける。並びは、ファイルの順（本体を持つ範囲の後ろに、その本体の中の範囲が続く）。
+    ///
+    /// 範囲の始まりは、分類 `Boundary` が決める。どの字句も、ちょうど一つの範囲の、修飾、先端、終端のどれかに入る。
+    fn chunks(&self, tokens: &Vec<Token>) -> Result<Vec<Chunk>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.chunks"))
+    }
+
+    /// enclosed は位置の先頭が `(` なら、対の `)` までを取り出す。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder
+    fn enclosed(&self, at: &Cursor) -> Result<Enclosed, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.enclosed"))
+    }
+
+    /// separated は字句の並びを、括弧の外の `,` で分ける。空の並びは、要素を持たない
+    fn separated(&self, at: &Cursor) -> Result<Vec<Cursor>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.separated"))
+    }
+
+    /// step は字句を一つ読む。字句が残っていなければ、並びの終わりを表す字句（`Cursor.end`）を読み、位置は進まない。
+    ///
+    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    fn step(&self, at: &Cursor) -> Result<Step, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.step"))
+    }
+
+    /// type_expr は型の式が来る（`main/docs/grammar.md`「型」の `Type`）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    fn type_expr(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.typeExpr"))
+    }
+
+    /// decorators はデコレータの適用が、0 個以上、来る（`main/docs/grammar.md`「デコレータの適用」の `Decorator`）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    fn decorators(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.decorators"))
+    }
+
+    /// op_type は op の関数の型が来る: 戻り値（省ける）と、節 `throws`、`reads`、`effects` の並び（`main/docs/grammar.md`「op」の `OpDecl` の、
+    /// `:` の後ろから、`;` か本体の前まで）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    fn op_type(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.opType"))
+    }
+
+    /// effect_decl は `EffectDecl` の順序を確かめる（`main/docs/grammar.md`「exception / effect / read」）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    fn effect_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.effectDecl"))
+    }
+
+    /// classify_decl は `ClassifyDecl` の順序を確かめる（`main/docs/grammar.md`「classify」）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    fn classify_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.classifyDecl"))
+    }
+
+    /// case_decl は `ClassifyCase` の順序を確かめる（`main/docs/grammar.md`「classify」）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    fn case_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.caseDecl"))
+    }
+
+    /// decorator_decl は `DecoratorDecl` の順序を確かめる（`main/docs/grammar.md`「decorator の宣言」）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    fn decorator_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.decoratorDecl"))
+    }
+
+    /// wiring_element は配線の本体の中の要素（文と、アーム）の順序を確かめる（`main/docs/grammar.md`「配線」）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    fn wiring_element(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.wiringElement"))
+    }
+
+    /// order_message は順序の違反のメッセージ。
     ///
     /// 引数:
-    ///   - files: 仕様のファイル
-    fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.parse"))
+    ///   - expected: その位置に来るはずだったもの
+    ///   - found: 来た字句
+    fn order_message(&self, expected: &String, found: &Token) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.orderMessage"))
+    }
+
+    /// unreadable_message は読めない字句のメッセージ
+    fn unreadable_message(&self, found: &Token) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.unreadableMessage"))
+    }
+
+    /// range_message は範囲を超えるリテラルのメッセージ
+    fn range_message(&self, found: &Token) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.rangeMessage"))
     }
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
 pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
+    pub(super) kind: std::rc::Rc<dyn KindCases>,
+    pub(super) role: std::rc::Rc<dyn RoleCases>,
+    pub(super) word: std::rc::Rc<dyn WordCases>,
 }
 
 impl Impl {
-    /// new は Impl を組み立てる。引数の並びは、leaves。
+    /// new は Impl を組み立てる。引数の並びは、leaves、分類の述語（FQN の辞書順）。
     pub fn new(
         leaves: std::rc::Rc<dyn Leaves>,
+        kind: std::rc::Rc<dyn KindCases>,
+        role: std::rc::Rc<dyn RoleCases>,
+        word: std::rc::Rc<dyn WordCases>,
     ) -> Impl {
         Impl {
             leaves,
+            kind,
+            role,
+            word,
         }
     }
 
-    pub fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        self.leaves.parse(files)
+    /// tokens はファイルの中身を、字句に分ける（`main/docs/grammar.md`「字句」）。
+    ///
+    /// 字句として読めない文字の並びと、型の範囲を超えるリテラルも、一つの字句にする。
+    pub(crate) fn tokens(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Token>, hozo_runtime::Error> {
+        self.leaves.tokens(file)
+    }
+
+    /// chunks は字句の並びを、範囲に分ける。並びは、ファイルの順（本体を持つ範囲の後ろに、その本体の中の範囲が続く）。
+    ///
+    /// 範囲の始まりは、分類 `Boundary` が決める。どの字句も、ちょうど一つの範囲の、修飾、先端、終端のどれかに入る。
+    pub(crate) fn chunks(&self, tokens: &Vec<Token>) -> Result<Vec<Chunk>, hozo_runtime::Error> {
+        self.leaves.chunks(tokens)
+    }
+
+    /// enclosed は位置の先頭が `(` なら、対の `)` までを取り出す。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder
+    pub(crate) fn enclosed(&self, at: &Cursor) -> Result<Enclosed, hozo_runtime::Error> {
+        self.leaves.enclosed(at)
+    }
+
+    /// separated は字句の並びを、括弧の外の `,` で分ける。空の並びは、要素を持たない
+    pub(crate) fn separated(&self, at: &Cursor) -> Result<Vec<Cursor>, hozo_runtime::Error> {
+        self.leaves.separated(at)
+    }
+
+    /// step は字句を一つ読む。字句が残っていなければ、並びの終わりを表す字句（`Cursor.end`）を読み、位置は進まない。
+    ///
+    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    pub(crate) fn step(&self, at: &Cursor) -> Result<Step, hozo_runtime::Error> {
+        self.leaves.step(at)
+    }
+
+    /// type_expr は型の式が来る（`main/docs/grammar.md`「型」の `Type`）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    pub(crate) fn type_expr(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+        self.leaves.type_expr(at)
+    }
+
+    /// decorators はデコレータの適用が、0 個以上、来る（`main/docs/grammar.md`「デコレータの適用」の `Decorator`）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    pub(crate) fn decorators(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+        self.leaves.decorators(at)
+    }
+
+    /// op_type は op の関数の型が来る: 戻り値（省ける）と、節 `throws`、`reads`、`effects` の並び（`main/docs/grammar.md`「op」の `OpDecl` の、
+    /// `:` の後ろから、`;` か本体の前まで）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    pub(crate) fn op_type(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+        self.leaves.op_type(at)
+    }
+
+    /// effect_decl は `EffectDecl` の順序を確かめる（`main/docs/grammar.md`「exception / effect / read」）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    pub(crate) fn effect_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+        self.leaves.effect_decl(chunk)
+    }
+
+    /// classify_decl は `ClassifyDecl` の順序を確かめる（`main/docs/grammar.md`「classify」）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    pub(crate) fn classify_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+        self.leaves.classify_decl(chunk)
+    }
+
+    /// case_decl は `ClassifyCase` の順序を確かめる（`main/docs/grammar.md`「classify」）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    pub(crate) fn case_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+        self.leaves.case_decl(chunk)
+    }
+
+    /// decorator_decl は `DecoratorDecl` の順序を確かめる（`main/docs/grammar.md`「decorator の宣言」）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    pub(crate) fn decorator_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+        self.leaves.decorator_decl(chunk)
+    }
+
+    /// wiring_element は配線の本体の中の要素（文と、アーム）の順序を確かめる（`main/docs/grammar.md`「配線」）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    pub(crate) fn wiring_element(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+        self.leaves.wiring_element(chunk)
+    }
+
+    /// order_message は順序の違反のメッセージ。
+    ///
+    /// 引数:
+    ///   - expected: その位置に来るはずだったもの
+    ///   - found: 来た字句
+    pub(crate) fn order_message(&self, expected: &String, found: &Token) -> Result<String, hozo_runtime::Error> {
+        self.leaves.order_message(expected, found)
+    }
+
+    /// unreadable_message は読めない字句のメッセージ
+    pub(crate) fn unreadable_message(&self, found: &Token) -> Result<String, hozo_runtime::Error> {
+        self.leaves.unreadable_message(found)
+    }
+
+    /// range_message は範囲を超えるリテラルのメッセージ
+    pub(crate) fn range_message(&self, found: &Token) -> Result<String, hozo_runtime::Error> {
+        self.leaves.range_message(found)
     }
 }
 
