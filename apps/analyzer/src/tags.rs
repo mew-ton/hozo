@@ -1,0 +1,105 @@
+//! 説明のコメントの中の、タグの違反（`main/docs/grammar.md`「ドキュメンテーションコメント」）: 葉 `tagViolations`、
+//! `plainTagViolations` と、葉 `scopes` が確かめる、名前空間の説明のコメント。
+
+use hozo_common::generated::Range;
+
+use crate::generated::{Cursor, Token, Violation};
+use crate::lexeme::{advance, is_ident_shape, lexeme, Lexeme};
+
+/// タグの行一つ。
+struct Tag<'a> {
+    /// `@` から、空白の前まで（`@param`、`@note.mark`）
+    word: &'a str,
+    /// `word` の、説明のコメントの字句の中での、バイトの位置
+    offset: usize,
+    /// その行の、`word` の後ろ
+    rest: &'a str,
+}
+
+/// 言語のタグ。
+const LANGUAGE_TAGS: &[&str] = &["@param", "@throws", "@see"];
+
+/// `word` が、デコレータのタグか: `@` と、`.` を一つ以上含む名前。
+fn is_decorator_tag(word: &str) -> bool {
+    let name = &word[1..];
+    name.contains('.') && name.split('.').all(is_ident_shape)
+}
+
+/// 説明のコメントの字句の文字 `comment` の中の、タグの行。
+///
+/// 行は、先頭の空白と `*` と、その後ろの空白一つを落として読む。タグの行は、頭が、言語のタグか、デコレータのタグの行。
+/// 違反は、タグの行だけで決まるので、続きの行は、読まない。
+fn tags(comment: &str) -> Vec<Tag<'_>> {
+    let inner = &comment[..comment.len() - 2];
+    let mut found = Vec::new();
+    let mut offset = 0;
+    for (index, line) in inner.split('\n').enumerate() {
+        let skipped = if index == 0 { 3 } else { 0 };
+        let start = offset + skipped;
+        offset += line.len() + 1;
+        let line = &line[skipped..];
+        let body = line.trim_start();
+        let body = body.strip_prefix('*').unwrap_or(body);
+        let body = body.strip_prefix(' ').unwrap_or(body);
+        let word = body.split_whitespace().next().unwrap_or("");
+        if body.starts_with('@') && (LANGUAGE_TAGS.contains(&word) || is_decorator_tag(word)) {
+            found.push(Tag {
+                word,
+                offset: start + (line.len() - body.len()),
+                rest: &body[word.len()..],
+            });
+        }
+    }
+    found
+}
+
+/// タグ一つの違反。違反がなければ `None`。戻り値は、その位置に来るはずだったもの。
+///
+/// `plain` は、デコレータを付けられない所の、説明のコメントか。
+fn mistake(tag: &Tag<'_>, plain: bool) -> Option<&'static str> {
+    let mut words = tag.rest.split_whitespace();
+    let name = words.next();
+    let named = name.is_some_and(|name| name.split('.').all(is_ident_shape));
+    match tag.word {
+        "@param" if !name.is_some_and(is_ident_shape) => Some("@param と、修飾しない引数の名前"),
+        "@throws" if !named => Some("@throws と、例外の名前"),
+        "@see" if !named || words.next().is_some() => Some("@see と、名前だけ"),
+        "@param" | "@throws" | "@see" => None,
+        _ if plain => {
+            Some("デコレータのタグのない、説明のコメント（ここには、デコレータを付けられない）")
+        }
+        _ if name.is_none() => {
+            Some("文章のあるデコレータのタグ（文章がなければ、宣言の前に @名前 と書く）")
+        }
+        _ => None,
+    }
+}
+
+/// 字句 `token` が、説明のコメントなら、その中の、最初のタグの違反。来た字句は、そのタグ（`@` から、空白の前まで）。
+pub(crate) fn violation(token: &Token, plain: bool) -> Option<Violation> {
+    if lexeme(&token.text) != Lexeme::DocComment {
+        return None;
+    }
+    let comment = token.text.as_str();
+    tags(comment).iter().find_map(|tag| {
+        let expected = mistake(tag, plain)?;
+        let start = advance(&token.range.start, &comment[..tag.offset]);
+        let end = advance(&start, tag.word);
+        Some(Violation {
+            expected: expected.to_string(),
+            found: Token {
+                text: tag.word.to_string(),
+                range: Range { start, end },
+            },
+        })
+    })
+}
+
+/// 葉 `tagViolations`（`plain` が偽）と `plainTagViolations`（真）: 修飾の中の、説明のコメントごとに、違反を一つまで。
+pub(crate) fn violations(modifiers: &Cursor, plain: bool) -> Vec<Violation> {
+    modifiers
+        .rest
+        .iter()
+        .filter_map(|token| violation(token, plain))
+        .collect()
+}
