@@ -1,7 +1,7 @@
 //! IR 生成。設計は `spec/analyzer.hozo`。
 //!
 //! 葉と、分類の述語の中身は、役目ごとのモジュールが持つ: 字句（`lexeme`）、字句の並びを分ける（`ranges`）、説明のコメントの
-//! 中のタグ（`tags`）、字句の順序（`grammar`）。[`Analyzer`] は、生成した口（`generated` の trait）を、それらにつなぐ。
+//! 中のタグ（`tags`）、字句の順序（`grammar`）、宣言の表（`table`）。[`Analyzer`] は、生成した口（`generated` の trait）を、それらにつなぐ。
 
 use std::rc::Rc;
 
@@ -9,8 +9,8 @@ use hozo_common::generated::SourceFile;
 use hozo_runtime::Error;
 
 use generated::{
-    Block, Boundary, Chunk, Cursor, Declaration, Enclosed, Kind, ModelMember, Role, Scope, Scoping,
-    Step, Token, Violation, Word,
+    Block, Boundary, Chunk, Cursor, Declaration, Enclosed, Entry, Kind, ModelMember, Role, Scope,
+    Scoping, Step, Token, Violation, Word,
 };
 use lexeme::Lexeme;
 
@@ -19,6 +19,7 @@ pub mod generated;
 mod grammar;
 mod lexeme;
 mod ranges;
+mod table;
 mod tags;
 
 /// 葉と、分類の述語の実装。
@@ -104,6 +105,28 @@ impl generated::Leaves for Analyzer {
         Ok(format!(
             "型の範囲を超えるリテラル: {}（整数は、64 ビット符号付きの範囲。duration は、ナノ秒で同じ範囲）",
             shown(found)
+        ))
+    }
+
+    fn duplicates(&self, table: &Vec<Entry>) -> Result<Vec<Entry>, Error> {
+        Ok(table::duplicates(table))
+    }
+
+    fn core_named(&self, table: &Vec<Entry>) -> Result<Vec<Entry>, Error> {
+        Ok(table::core_named(table))
+    }
+
+    fn duplicate_message(&self, name: &Token) -> Result<String, Error> {
+        Ok(format!(
+            "同じスコープに、同じ名前の宣言が、前にある: {}",
+            shown(name)
+        ))
+    }
+
+    fn core_name_message(&self, name: &Token) -> Result<String, Error> {
+        Ok(format!(
+            "核の型と形の名前は、型と分類の宣言の名前にできない: {}",
+            shown(name)
         ))
     }
 
