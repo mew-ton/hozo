@@ -838,6 +838,12 @@ impl Requirements for Analyzer {
                 &[spans(DUP, 3, 6, 4)],
             );
         });
+        t.case("export の有無が違っても、当たる", || {
+            assert_diagnostics(
+                "namespace a {\n  export model X { id: string; }\n  model X { id: string; }\n}\n",
+                &[spans(DUP, 3, 9, 1)],
+            );
+        });
         t.case("三つ目の宣言も、当たる", || {
             assert_diagnostics(
                 "namespace a {\n  model X { id: string; }\n  fn X(): void;\n  state X: int;\n}\n",
