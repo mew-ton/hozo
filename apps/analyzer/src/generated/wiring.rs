@@ -5,43 +5,43 @@
 use super::*;
 
 impl Impl {
-    /// naming は命名が来る
+    /// naming は命名が来る。読んだ字句と、その後ろの位置を返す
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn naming(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+    pub(crate) fn naming(&self, at: &Cursor) -> Result<Step, hozo_runtime::Error> {
         let s: Step = self.step(&at)?;
         // match (s.token by hozo.analyzer.Role)
         return Ok(match super::classify_role(&*self.role, &s.token)? {
             // Word, Qualified, DocComment, Colon, ScopeOpen, ScopeClose, Terminator, BracketOpen, BracketClose, Dot, Wildcard, Nothing, Other
             Role::Word | Role::Qualified | Role::DocComment | Role::Colon | Role::ScopeOpen | Role::ScopeClose | Role::Terminator | Role::BracketOpen | Role::BracketClose | Role::Dot | Role::Wildcard | Role::Nothing | Role::Other => return Err(OutOfOrder { expected: String::from("名前"), found: <Token>::clone(&s.token) }.into()),
             // Naming
-            Role::Naming => <Cursor>::clone(&s.next),
+            Role::Naming => <Step>::clone(&s),
         });
     }
 
-    /// qualified は名前が来る。修飾してよい（`QualifiedName`）
+    /// qualified は名前が来る。修飾してよい（`QualifiedName`）。読んだ字句と、その後ろの位置を返す
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn qualified(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+    pub(crate) fn qualified(&self, at: &Cursor) -> Result<Step, hozo_runtime::Error> {
         let s: Step = self.step(&at)?;
         // match (s.token by hozo.analyzer.Role)
         return Ok(match super::classify_role(&*self.role, &s.token)? {
             // Word, DocComment, Colon, ScopeOpen, ScopeClose, Terminator, BracketOpen, BracketClose, Dot, Wildcard, Nothing, Other
             Role::Word | Role::DocComment | Role::Colon | Role::ScopeOpen | Role::ScopeClose | Role::Terminator | Role::BracketOpen | Role::BracketClose | Role::Dot | Role::Wildcard | Role::Nothing | Role::Other => return Err(OutOfOrder { expected: String::from("名前"), found: <Token>::clone(&s.token) }.into()),
             // Naming, Qualified
-            Role::Naming | Role::Qualified => <Cursor>::clone(&s.next),
+            Role::Naming | Role::Qualified => <Step>::clone(&s),
         });
     }
 
-    /// field_name はフィールドの名前が来る。予約語でもよい（`FieldName`）
+    /// field_name はフィールドの名前が来る。予約語でもよい（`FieldName`）。読んだ字句と、その後ろの位置を返す
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn field_name(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+    pub(crate) fn field_name(&self, at: &Cursor) -> Result<Step, hozo_runtime::Error> {
         let s: Step = self.step(&at)?;
         // match (s.token by hozo.analyzer.Role)
         return Ok(match super::classify_role(&*self.role, &s.token)? {
             // Naming, Word
-            Role::Word | Role::Naming => <Cursor>::clone(&s.next),
+            Role::Word | Role::Naming => <Step>::clone(&s),
             // Qualified, DocComment, Colon, ScopeOpen, ScopeClose, Terminator, BracketOpen, BracketClose, Dot, Wildcard, Nothing, Other
             Role::Qualified | Role::DocComment | Role::Colon | Role::ScopeOpen | Role::ScopeClose | Role::Terminator | Role::BracketOpen | Role::BracketClose | Role::Dot | Role::Wildcard | Role::Nothing | Role::Other => return Err(OutOfOrder { expected: String::from("フィールドの名前"), found: <Token>::clone(&s.token) }.into()),
         });
@@ -193,26 +193,56 @@ impl Impl {
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
     pub(crate) fn return_type(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
         let s: Step = self.step(&at)?;
+        let after: Cursor;
         // match (s.token by hozo.analyzer.Word)
-        return Ok(match super::classify_word(&*self.word, &s.token)? {
+        match super::classify_word(&*self.word, &s.token)? {
             // Export, Extends, Fn, Reads, To, Other
-            Word::Export | Word::Extends | Word::Fn | Word::Reads | Word::To | Word::Other => self.type_expr(&at)?,
+            Word::Export | Word::Extends | Word::Fn | Word::Reads | Word::To | Word::Other => {
+                let typed: TypeRead = self.type_expr(&at)?;
+                after = <Cursor>::clone(&typed.next);
+            }
             // Void, Never
-            Word::Void | Word::Never => <Cursor>::clone(&s.next),
-        });
+            Word::Void | Word::Never => {
+                after = <Cursor>::clone(&s.next);
+            }
+        }
+        return Ok(<Cursor>::clone(&after));
     }
 
-    /// overridden_type は override の型が来る（`main/docs/grammar.md`「model」の `Override` の、`:` の後ろ）: `never` か、型の式
+    /// overridden_type は override の型が来て、並びが終わる（`main/docs/grammar.md`「model」の `Override` の、`:` の後ろ）: `never` か、型の式
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn overridden_type(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+    pub(crate) fn overridden_type(&self, at: &Cursor) -> Result<OverriddenType, hozo_runtime::Error> {
         let s: Step = self.step(&at)?;
+        let found: OverriddenType;
         // match (s.token by hozo.analyzer.Word)
-        return Ok(match super::classify_word(&*self.word, &s.token)? {
+        match super::classify_word(&*self.word, &s.token)? {
             // Export, Extends, Fn, Reads, To, Void, Other
-            Word::Export | Word::Extends | Word::Fn | Word::Reads | Word::To | Word::Void | Word::Other => self.type_expr(&at)?,
+            Word::Export | Word::Extends | Word::Fn | Word::Reads | Word::To | Word::Void | Word::Other => {
+                let typed: TypeRead = self.type_expr(&at)?;
+                self.ended(&typed.next)?;
+                found = OverriddenType::Changed(<TypeExpr>::clone(&typed.expr));
+            }
             // Never
-            Word::Never => <Cursor>::clone(&s.next),
+            Word::Never => {
+                self.ended(&s.next)?;
+                found = OverriddenType::Removed(<Token>::clone(&s.token));
+            }
+        }
+        return Ok(<OverriddenType>::clone(&found));
+    }
+
+    /// field_typing はフィールドの名前、`:`、型が来る
+    ///
+    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
+    pub(crate) fn field_typing(&self, at: &Cursor) -> Result<FieldRead, hozo_runtime::Error> {
+        let named: Step = self.field_name(&at)?;
+        let after: Cursor = self.colon(&named.next)?;
+        let typed: TypeRead = self.type_expr(&after)?;
+        return Ok(FieldRead {
+            name: <Token>::clone(&named.token),
+            type_: <TypeExpr>::clone(&typed.expr),
+            next: <Cursor>::clone(&typed.next),
         });
     }
 
@@ -227,20 +257,6 @@ impl Impl {
             Role::Word | Role::Naming | Role::Qualified | Role::Colon | Role::ScopeOpen | Role::ScopeClose | Role::Terminator | Role::BracketOpen | Role::BracketClose | Role::Dot | Role::Wildcard | Role::Nothing | Role::Other => <Cursor>::clone(&at),
             // DocComment
             Role::DocComment => <Cursor>::clone(&s.next),
-        });
-    }
-
-    /// export_word は `export` が、あれば、来る
-    ///
-    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn export_word(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
-        let s: Step = self.step(&at)?;
-        // match (s.token by hozo.analyzer.Word)
-        return Ok(match super::classify_word(&*self.word, &s.token)? {
-            // Export
-            Word::Export => <Cursor>::clone(&s.next),
-            // Extends, Fn, Reads, To, Void, Never, Other
-            Word::Extends | Word::Fn | Word::Reads | Word::To | Word::Void | Word::Never | Word::Other => <Cursor>::clone(&at),
         });
     }
 
@@ -263,15 +279,30 @@ impl Impl {
         Ok(())
     }
 
-    /// exportable は修飾は、説明のコメント、デコレータの適用、`export` の順
+    /// exportable は修飾は、説明のコメント、デコレータの適用、`export` の順。
+    ///
+    /// @return `export` の字句。書いていなければ、ない
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn exportable(&self, at: &Cursor) -> Result<(), hozo_runtime::Error> {
+    pub(crate) fn exportable(&self, at: &Cursor) -> Result<Option<Token>, hozo_runtime::Error> {
         let doc: Cursor = self.doc_comment(&at)?;
         let applied: Cursor = self.decorators(&doc)?;
-        let exported: Cursor = self.export_word(&applied)?;
-        self.ended(&exported)?;
-        Ok(())
+        let s: Step = self.step(&applied)?;
+        let found: Option<Token>;
+        // match (s.token by hozo.analyzer.Word)
+        match super::classify_word(&*self.word, &s.token)? {
+            // Export
+            Word::Export => {
+                self.ended(&s.next)?;
+                found = Some(<Token>::clone(&s.token));
+            }
+            // Extends, Fn, Reads, To, Void, Never, Other
+            Word::Extends | Word::Fn | Word::Reads | Word::To | Word::Void | Word::Never | Word::Other => {
+                self.ended(&applied)?;
+                found = None;
+            }
+        }
+        return Ok(<Option<Token>>::clone(&found));
     }
 
     /// terminated は終端は `;`
@@ -404,129 +435,131 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// model_base は model の名前の後ろ: `extends` と名前が、あれば、来て、`{`
+    /// model_base は model の名前の後ろ: `extends` と名前が、あれば、来て、`{`。
+    ///
+    /// @return `extends` の後ろの名前。書いていなければ、ない
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn model_base(&self, at: &Cursor) -> Result<(), hozo_runtime::Error> {
+    pub(crate) fn model_base(&self, at: &Cursor) -> Result<Option<Token>, hozo_runtime::Error> {
         let s: Step = self.step(&at)?;
+        let found: Option<Token>;
         // match (s.token by hozo.analyzer.Word)
         match super::classify_word(&*self.word, &s.token)? {
             // Export, Fn, Reads, To, Void, Never, Other
             Word::Export | Word::Fn | Word::Reads | Word::To | Word::Void | Word::Never | Word::Other => {
                 let open: Cursor = self.scope_open(&at)?;
                 self.ended(&open)?;
+                found = None;
             }
             // Extends
             Word::Extends => {
-                let base: Cursor = self.qualified(&s.next)?;
-                let open: Cursor = self.scope_open(&base)?;
+                let base: Step = self.qualified(&s.next)?;
+                let open: Cursor = self.scope_open(&base.next)?;
                 self.ended(&open)?;
+                found = Some(<Token>::clone(&base.token));
             }
         }
-        Ok(())
+        return Ok(<Option<Token>>::clone(&found));
     }
 
     /// field_decl は `Field`: フィールドの名前、`:`、型。終端は `;`
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn field_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+    pub(crate) fn field_decl(&self, chunk: &Chunk) -> Result<Field, hozo_runtime::Error> {
         self.decorated(&chunk.modifiers)?;
-        let named: Cursor = self.field_name(&chunk.head)?;
-        let typed: Cursor = self.colon(&named)?;
-        let after: Cursor = self.type_expr(&typed)?;
-        self.ended(&after)?;
+        let typed: FieldRead = self.field_typing(&chunk.head)?;
+        self.ended(&typed.next)?;
         self.terminated(&chunk.tail)?;
-        Ok(())
+        return Ok(Field {
+            name: <Token>::clone(&typed.name),
+            type_: <TypeExpr>::clone(&typed.type_),
+        });
     }
 
     /// override_type は override の名前の後ろ: `:` と型が、あれば、来る
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn override_type(&self, at: &Cursor) -> Result<(), hozo_runtime::Error> {
+    pub(crate) fn override_type(&self, at: &Cursor) -> Result<Option<OverriddenType>, hozo_runtime::Error> {
         let s: Step = self.step(&at)?;
+        let found: Option<OverriddenType>;
         // match (s.token by hozo.analyzer.Role)
         match super::classify_role(&*self.role, &s.token)? {
             // Word, Naming, Qualified, DocComment, Colon, ScopeOpen, ScopeClose, Terminator, BracketOpen, BracketClose, Dot, Wildcard, Other
             Role::Word | Role::Naming | Role::Qualified | Role::DocComment | Role::Colon | Role::ScopeOpen | Role::ScopeClose | Role::Terminator | Role::BracketOpen | Role::BracketClose | Role::Dot | Role::Wildcard | Role::Other => {
                 let typed: Cursor = self.colon(&at)?;
-                let after: Cursor = self.overridden_type(&typed)?;
-                self.ended(&after)?;
+                found = Some(self.overridden_type(&typed)?);
             }
             // Nothing
-            Role::Nothing => {}
+            Role::Nothing => {
+                found = None;
+            }
         }
-        Ok(())
+        return Ok(<Option<OverriddenType>>::clone(&found));
     }
 
     /// override_decl は `Override`: `override`、フィールドの名前、`:` と型（省ける）。終端は `;`
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn override_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+    pub(crate) fn override_decl(&self, chunk: &Chunk) -> Result<Override, hozo_runtime::Error> {
         self.decorated(&chunk.modifiers)?;
         let word: Step = self.step(&chunk.head)?;
-        let named: Cursor = self.field_name(&word.next)?;
-        self.override_type(&named)?;
+        let named: Step = self.field_name(&word.next)?;
+        let changed: Option<OverriddenType> = self.override_type(&named.next)?;
         self.terminated(&chunk.tail)?;
-        Ok(())
+        return Ok(Override {
+            name: <Token>::clone(&named.token),
+            type_: <Option<OverriddenType>>::clone(&changed),
+        });
     }
 
-    /// index_key はインデックスのキー: `[`、フィールドの名前、`:`、型、`]`
+    /// index_decl は `Index`: `[`、フィールドの名前、`:`、型、`]`、`:`、型。修飾は、持たない。終端は `;`
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn index_key(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
-        let open: Cursor = self.bracket_open(&at)?;
-        let named: Cursor = self.field_name(&open)?;
-        let typed: Cursor = self.colon(&named)?;
-        let key: Cursor = self.type_expr(&typed)?;
-        return self.bracket_close(&key);
-    }
-
-    /// index_decl は `Index`: インデックスのキー、`:`、型。修飾は、持たない。終端は `;`
-    ///
-    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn index_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+    pub(crate) fn index_decl(&self, chunk: &Chunk) -> Result<Index, hozo_runtime::Error> {
         self.ended(&chunk.modifiers)?;
-        let keyed: Cursor = self.index_key(&chunk.head)?;
-        let typed: Cursor = self.colon(&keyed)?;
-        let after: Cursor = self.type_expr(&typed)?;
-        self.ended(&after)?;
+        let open: Cursor = self.bracket_open(&chunk.head)?;
+        let key: FieldRead = self.field_typing(&open)?;
+        let close: Cursor = self.bracket_close(&key.next)?;
+        let typed: Cursor = self.colon(&close)?;
+        let value: TypeRead = self.type_expr(&typed)?;
+        self.ended(&value.next)?;
         self.terminated(&chunk.tail)?;
-        Ok(())
+        return Ok(Index {
+            name: <Token>::clone(&key.name),
+            key: <TypeExpr>::clone(&key.type_),
+            value: <TypeExpr>::clone(&value.expr),
+        });
     }
 
-    /// model_member は model の本体の中の要素一つの順序を、要素の種類（`ModelMember`）ごとの op で確かめる
+    /// model_member は model の本体の中の要素一つの順序を、要素の種類（`ModelMember`）ごとの op で確かめ、読んだ要素を返す
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn model_member(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+    pub(crate) fn model_member(&self, chunk: &Chunk) -> Result<Member, hozo_runtime::Error> {
         // match (chunk by hozo.analyzer.ModelMember)
-        match super::classify_model_member(&*self.model_member, &chunk)? {
+        return Ok(match super::classify_model_member(&*self.model_member, &chunk)? {
             // Override
-            ModelMember::Override => {
-                self.override_decl(&chunk)?;
-            }
+            ModelMember::Override => Member::Override(self.override_decl(&chunk)?),
             // Index
-            ModelMember::Index => {
-                self.index_decl(&chunk)?;
-            }
+            ModelMember::Index => Member::Index(self.index_decl(&chunk)?),
             // Field
-            ModelMember::Field => {
-                self.field_decl(&chunk)?;
-            }
-        }
-        Ok(())
+            ModelMember::Field => Member::Field(self.field_decl(&chunk)?),
+        });
     }
 
     /// confined_model_member は model の本体の中の要素一つを確かめる。その要素の誤りは、ここで受けて、診断にする: 返す診断は、一つまで。
     ///
     /// 引数:
-    ///   - path: 範囲のあるファイルのパス
-    pub(crate) fn confined_model_member(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        let found: Vec<hozo_common::generated::Diagnostic>;
+    ///   - path: 範囲のあるファイルのパス @return 誤りがなければ、読んだ要素一つ。誤りがあれば、診断一つで、要素は、ない
+    pub(crate) fn confined_model_member(&self, path: &String, chunk: &Chunk) -> Result<BodyRead, hozo_runtime::Error> {
+        let found: BodyRead;
         // try
-        match (|| -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-            let found: Vec<hozo_common::generated::Diagnostic>;
-            self.model_member(&chunk)?;
-            found = Vec::new();
+        match (|| -> Result<BodyRead, hozo_runtime::Error> {
+            let found: BodyRead;
+            let member: Member = self.model_member(&chunk)?;
+            found = BodyRead {
+                diagnostics: Vec::new(),
+                members: vec![<Member>::clone(&member)],
+            };
             Ok(found)
         })() {
             Ok(v0) => {
@@ -543,52 +576,79 @@ impl Impl {
                     let v1: String = if let Some(v2) = e.downcast_ref::<OutOfOrder>() { <String>::clone(&v2.expected) } else { return Err(e) };
                     let v3: Token = if let Some(v4) = e.downcast_ref::<OutOfOrder>() { <Token>::clone(&v4.found) } else { return Err(e) };
                     let mistake: hozo_common::generated::Diagnostic = self.order_diagnostic(&path, &v1, &v3)?;
-                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
+                    found = BodyRead {
+                        diagnostics: vec![<hozo_common::generated::Diagnostic>::clone(&mistake)],
+                        members: Vec::new(),
+                    };
                 } else if e.downcast_ref::<Unreadable>().is_some() {
                     // Lexical
                     let v5: Token = if let Some(v6) = e.downcast_ref::<Unreadable>() { <Token>::clone(&v6.found) } else { return Err(e) };
                     let mistake: hozo_common::generated::Diagnostic = self.unreadable_diagnostic(&path, &v5)?;
-                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
+                    found = BodyRead {
+                        diagnostics: vec![<hozo_common::generated::Diagnostic>::clone(&mistake)],
+                        members: Vec::new(),
+                    };
                 } else if e.downcast_ref::<OutOfRange>().is_some() {
                     // Range
                     let v7: Token = if let Some(v8) = e.downcast_ref::<OutOfRange>() { <Token>::clone(&v8.found) } else { return Err(e) };
                     let mistake: hozo_common::generated::Diagnostic = self.range_diagnostic(&path, &v7)?;
-                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
+                    found = BodyRead {
+                        diagnostics: vec![<hozo_common::generated::Diagnostic>::clone(&mistake)],
+                        members: Vec::new(),
+                    };
                 } else {
                     return Err(e);
                 }
             }
         }
-        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+        return Ok(<BodyRead>::clone(&found));
     }
 
-    /// model_body は model の本体（`ModelBody`）: 中の要素ごとに、説明のコメントの中のタグと、要素の順序を確かめる
-    pub(crate) fn model_body(&self, path: &String, body: &Vec<Chunk>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+    /// model_body は model の本体（`ModelBody`）: 中の要素ごとに、説明のコメントの中のタグと、要素の順序を確かめ、誤りのなかった要素を並べる。
+    pub(crate) fn model_body(&self, path: &String, body: &Vec<Chunk>) -> Result<BodyRead, hozo_runtime::Error> {
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        let mut members: Vec<Member> = Vec::new();
         for element in body.iter() {
             let tagged: Vec<hozo_common::generated::Diagnostic> = self.tag_mistakes(&path, &element.modifiers)?;
             for mistake in tagged.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }
-            let mistakes: Vec<hozo_common::generated::Diagnostic> = self.confined_model_member(&path, &element)?;
-            for mistake in mistakes.iter() {
+            let one: BodyRead = self.confined_model_member(&path, &element)?;
+            for mistake in one.diagnostics.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }
+            for member in one.members.iter() {
+                members.push(<Member>::clone(&member));
+            }
         }
-        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+        return Ok(BodyRead {
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&found),
+            members: <Vec<Member>>::clone(&members),
+        });
     }
 
-    /// model_decl は `ModelDecl`: `model`、命名、`extends` と名前（省ける）、`{`。終端は `}`。本体は、model の本体
+    /// model_decl は `ModelDecl`: `model`、命名、`extends` と名前（省ける）、`{`。終端は `}`。本体は、model の本体。
+    ///
+    /// @return 本体の中の要素の誤りの診断と、宣言の木。頭の誤りは、例外で、木は、返らない
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn model_decl(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        self.exportable(&chunk.modifiers)?;
+    pub(crate) fn model_decl(&self, path: &String, chunk: &Chunk) -> Result<ModelRead, hozo_runtime::Error> {
+        let exported: Option<Token> = self.exportable(&chunk.modifiers)?;
         let word: Step = self.step(&chunk.head)?;
-        let named: Cursor = self.naming(&word.next)?;
-        self.model_base(&named)?;
+        let named: Step = self.naming(&word.next)?;
+        let base: Option<Token> = self.model_base(&named.next)?;
         self.closed(&chunk.tail)?;
         self.member_sequence(&chunk)?;
-        return self.model_body(&path, &chunk.body);
+        let body: BodyRead = self.model_body(&path, &chunk.body)?;
+        return Ok(ModelRead {
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&body.diagnostics),
+            decl: ModelDecl {
+                exported: <Option<Token>>::clone(&exported),
+                name: <Token>::clone(&named.token),
+                base: <Option<Token>>::clone(&base),
+                members: <Vec<Member>>::clone(&body.members),
+            },
+        });
     }
 
     /// scalar_decl は `ScalarDecl`: `scalar`、命名、`extends`、型。終端は `;`
@@ -597,10 +657,10 @@ impl Impl {
     pub(crate) fn scalar_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
         self.exportable(&chunk.modifiers)?;
         let word: Step = self.step(&chunk.head)?;
-        let named: Cursor = self.naming(&word.next)?;
-        let base: Cursor = self.extends_word(&named)?;
-        let after: Cursor = self.type_expr(&base)?;
-        self.ended(&after)?;
+        let named: Step = self.naming(&word.next)?;
+        let base: Cursor = self.extends_word(&named.next)?;
+        let after: TypeRead = self.type_expr(&base)?;
+        self.ended(&after.next)?;
         self.terminated(&chunk.tail)?;
         Ok(())
     }
@@ -611,10 +671,10 @@ impl Impl {
     pub(crate) fn value_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
         self.decorated(&chunk.modifiers)?;
         let word: Step = self.step(&chunk.head)?;
-        let named: Cursor = self.naming(&word.next)?;
-        let typed: Cursor = self.colon(&named)?;
-        let after: Cursor = self.type_expr(&typed)?;
-        self.ended(&after)?;
+        let named: Step = self.naming(&word.next)?;
+        let typed: Cursor = self.colon(&named.next)?;
+        let after: TypeRead = self.type_expr(&typed)?;
+        self.ended(&after.next)?;
         self.terminated(&chunk.tail)?;
         Ok(())
     }
@@ -628,8 +688,8 @@ impl Impl {
         match super::classify_role(&*self.role, &s.token)? {
             // Word, Naming, Qualified, DocComment, Colon, ScopeClose, Terminator, BracketOpen, BracketClose, Dot, Wildcard, Nothing, Other
             Role::Word | Role::Naming | Role::Qualified | Role::DocComment | Role::Colon | Role::ScopeClose | Role::Terminator | Role::BracketOpen | Role::BracketClose | Role::Dot | Role::Wildcard | Role::Nothing | Role::Other => {
-                let after: Cursor = self.type_expr(&at)?;
-                self.ended(&after)?;
+                let after: TypeRead = self.type_expr(&at)?;
+                self.ended(&after.next)?;
             }
             // ScopeOpen
             Role::ScopeOpen => {
@@ -681,7 +741,8 @@ impl Impl {
         }
         self.member_tail(&chunk.tail)?;
         self.member_sequence(&chunk)?;
-        return self.model_body(&path, &chunk.body);
+        let body: BodyRead = self.model_body(&path, &chunk.body)?;
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&body.diagnostics));
     }
 
     /// confined_union_member は union の本体の中の要素（`UnionMember`）一つを確かめる。その要素の、修飾、先端、終端の誤りは、ここで受けて、診断にする。
@@ -751,8 +812,8 @@ impl Impl {
     pub(crate) fn union_decl(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.exportable(&chunk.modifiers)?;
         let word: Step = self.step(&chunk.head)?;
-        let named: Cursor = self.naming(&word.next)?;
-        let open: Cursor = self.scope_open(&named)?;
+        let named: Step = self.naming(&word.next)?;
+        let open: Cursor = self.scope_open(&named.next)?;
         self.ended(&open)?;
         self.closed(&chunk.tail)?;
         return self.union_body(&path, &chunk.body);
@@ -762,10 +823,10 @@ impl Impl {
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
     pub(crate) fn parameter(&self, at: &Cursor) -> Result<(), hozo_runtime::Error> {
-        let named: Cursor = self.naming(&at)?;
-        let typed: Cursor = self.colon(&named)?;
-        let after: Cursor = self.type_expr(&typed)?;
-        self.ended(&after)?;
+        let named: Step = self.naming(&at)?;
+        let typed: Cursor = self.colon(&named.next)?;
+        let after: TypeRead = self.type_expr(&typed)?;
+        self.ended(&after.next)?;
         Ok(())
     }
 
@@ -990,8 +1051,8 @@ impl Impl {
     pub(crate) fn op_decl(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.exportable(&chunk.modifiers)?;
         let word: Step = self.step(&chunk.head)?;
-        let named: Cursor = self.naming(&word.next)?;
-        let params: Cursor = self.parameters(&named)?;
+        let named: Step = self.naming(&word.next)?;
+        let params: Cursor = self.parameters(&named.next)?;
         self.op_rest(&params)?;
         self.finished(&chunk.tail)?;
         return self.wiring_body(&path, &chunk);
@@ -1008,8 +1069,8 @@ impl Impl {
             Word::Export | Word::Extends | Word::Fn | Word::To | Word::Void | Word::Never | Word::Other => return Err(OutOfOrder { expected: String::from("reads"), found: <Token>::clone(&s.token) }.into()),
             // Reads
             Word::Reads => {
-                let target: Cursor = self.qualified(&s.next)?;
-                self.ended(&target)?;
+                let target: Step = self.qualified(&s.next)?;
+                self.ended(&target.next)?;
             }
         }
         Ok(())
@@ -1042,8 +1103,8 @@ impl Impl {
         self.decorated(&chunk.modifiers)?;
         let kind: Step = self.step(&chunk.head)?;
         let word: Cursor = self.fn_word(&kind.next)?;
-        let named: Cursor = self.naming(&word)?;
-        let params: Cursor = self.parameters(&named)?;
+        let named: Step = self.naming(&word)?;
+        let params: Cursor = self.parameters(&named.next)?;
         let typed: Cursor = self.colon(&params)?;
         self.read_type(&typed)?;
         self.terminated(&chunk.tail)?;
@@ -1075,8 +1136,8 @@ impl Impl {
             // Word, Naming, Qualified, DocComment, Colon, ScopeOpen, ScopeClose, Terminator, BracketOpen, BracketClose, Dot, Wildcard, Other
             Role::Word | Role::Naming | Role::Qualified | Role::DocComment | Role::Colon | Role::ScopeOpen | Role::ScopeClose | Role::Terminator | Role::BracketOpen | Role::BracketClose | Role::Dot | Role::Wildcard | Role::Other => {
                 let typed: Cursor = self.colon(&at)?;
-                let shape: Cursor = self.type_expr(&typed)?;
-                let open: Cursor = self.scope_open(&shape)?;
+                let shape: TypeRead = self.type_expr(&typed)?;
+                let open: Cursor = self.scope_open(&shape.next)?;
                 self.ended(&open)?;
             }
             // Nothing
@@ -1112,8 +1173,8 @@ impl Impl {
     pub(crate) fn exception_decl(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.exportable(&chunk.modifiers)?;
         let word: Step = self.step(&chunk.head)?;
-        let named: Cursor = self.naming(&word.next)?;
-        self.exception_rest(&named)?;
+        let named: Step = self.naming(&word.next)?;
+        self.exception_rest(&named.next)?;
         self.finished(&chunk.tail)?;
         return self.wiring_body(&path, &chunk);
     }
@@ -1122,8 +1183,8 @@ impl Impl {
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
     pub(crate) fn bind_target(&self, at: &Cursor) -> Result<(), hozo_runtime::Error> {
-        let space: Cursor = self.qualified(&at)?;
-        let member: Cursor = self.dot(&space)?;
+        let space: Step = self.qualified(&at)?;
+        let member: Cursor = self.dot(&space.next)?;
         let all: Cursor = self.wildcard(&member)?;
         self.ended(&all)?;
         Ok(())
@@ -1135,8 +1196,8 @@ impl Impl {
     pub(crate) fn bind_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
         self.ended(&chunk.modifiers)?;
         let word: Step = self.step(&chunk.head)?;
-        let named: Cursor = self.naming(&word.next)?;
-        let target: Cursor = self.to_word(&named)?;
+        let named: Step = self.naming(&word.next)?;
+        let target: Cursor = self.to_word(&named.next)?;
         self.bind_target(&target)?;
         self.terminated(&chunk.tail)?;
         Ok(())
@@ -1233,7 +1294,8 @@ impl Impl {
         match super::classify_kind(&*self.kind, &declaration)? {
             // Model
             Kind::Model => {
-                found = self.model_decl(&path, &chunk)?;
+                let parsed: ModelRead = self.model_decl(&path, &chunk)?;
+                found = <Vec<hozo_common::generated::Diagnostic>>::clone(&parsed.diagnostics);
             }
             // Scalar
             Kind::Scalar => {

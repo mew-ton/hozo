@@ -52,6 +52,24 @@ pub trait Requirements {
     /// 位置は、その宣言の名前。どのスコープでも、同じ。
     /// 指している設計: hozo.analyzer.coreNamed、hozo.analyzer.coreNameMistakes、hozo.analyzer.parse
     fn analyzer_req6(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req7 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ7: 型の式を読む葉 `typeExpr` は、読んだ字句を、解決の前の木（`TypeExpr`）にして返す。木の型は、`main/docs/grammar.md`「型」の
+    /// 生成規則を写す。
+    ///
+    /// | 生成規則 | 木 |
+    /// |---|---|
+    /// | `Type` | 型 `TypeExpr` |
+    /// | `TypePrefix` | union `TypePrefix`（`TypeExpr.prefix`） |
+    /// | `TypePrefix` の `CoreType` と `QualifiedName` | アーム `TypePrefix.Named`: 名前の字句 |
+    /// | `LiteralType` | アーム `TypePrefix.Literal`: リテラルの字句 |
+    /// | `( "list" \| "nullable" \| "single" ) "<" Type ">"` | アーム `TypePrefix.Shaped`: 型 `ShapedType`（形の語の字句と、中の `TypeExpr`） |
+    /// | `{ "[" "]" \| "?" }` | `TypeExpr.suffixes`: `[]` 一つにつき、`[` の字句。`?` 一つにつき、その字句。書いた順 |
+    /// | `OnType` と `CaseRef` | `TypeExpr.cases`: ケースの名前の字句。書いた順。`on` を書いていなければ、空 |
+    ///
+    /// - 名前（`QualifiedName`、`CaseRef`）は、字句一つ（`Token`）。修飾した名前も、字句一つ（`Role.Qualified`）で、要素には、
+    ///   分けない。
+    /// - `void` と `never` は、`TypeExpr` にならない。
+    /// 指している設計: hozo.analyzer.typeExpr
+    fn analyzer_req7(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -86,6 +104,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ6", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req6(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ7", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req7(&mut t);
         t.finish();
     });
     s.finish();

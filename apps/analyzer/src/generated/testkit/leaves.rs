@@ -141,7 +141,7 @@ pub trait TypeExprCases {
 pub struct TypeExprCase {
     pub at: crate::generated::Cursor,
     /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<crate::generated::Cursor, hozo_runtime::Error>)>>,
+    pub then: Option<Box<dyn Fn(&Result<crate::generated::TypeRead, hozo_runtime::Error>)>>,
 }
 
 /// DecoratorsCases は、葉 hozo.analyzer.decorators の、結果ごとのケース。結果の数だけ、メソッドがある。
