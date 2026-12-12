@@ -41,17 +41,43 @@ pub struct ChunksCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Declaration>, hozo_runtime::Error>)>>,
 }
 
-/// StatementsCases は、葉 hozo.analyzer.statements の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait StatementsCases {
+/// BlocksCases は、葉 hozo.analyzer.blocks の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait BlocksCases {
     /// ok は、正常に終わるケース。
-    fn ok(&self) -> StatementsCase;
+    fn ok(&self) -> BlocksCase;
 }
 
-/// StatementsCase は、葉 hozo.analyzer.statements の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct StatementsCase {
-    pub body: Vec<crate::generated::Chunk>,
+/// BlocksCase は、葉 hozo.analyzer.blocks の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct BlocksCase {
+    pub owner: crate::generated::Chunk,
     /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Chunk>, hozo_runtime::Error>)>>,
+}
+
+/// TagViolationsCases は、葉 hozo.analyzer.tagViolations の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait TagViolationsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> TagViolationsCase;
+}
+
+/// TagViolationsCase は、葉 hozo.analyzer.tagViolations の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct TagViolationsCase {
+    pub modifiers: crate::generated::Cursor,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Violation>, hozo_runtime::Error>)>>,
+}
+
+/// PlainTagViolationsCases は、葉 hozo.analyzer.plainTagViolations の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait PlainTagViolationsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> PlainTagViolationsCase;
+}
+
+/// PlainTagViolationsCase は、葉 hozo.analyzer.plainTagViolations の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct PlainTagViolationsCase {
+    pub modifiers: crate::generated::Cursor,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Violation>, hozo_runtime::Error>)>>,
 }
 
 /// EnclosedCases は、葉 hozo.analyzer.enclosed の、結果ごとのケース。結果の数だけ、メソッドがある。
@@ -177,6 +203,21 @@ pub struct RangeMessageCase {
     pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
 }
 
+/// MemberSequenceCases は、葉 hozo.analyzer.memberSequence の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait MemberSequenceCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> MemberSequenceCase;
+    /// out_of_order は、例外 hozo.analyzer.OutOfOrder を投げるケース。
+    fn out_of_order(&self) -> MemberSequenceCase;
+}
+
+/// MemberSequenceCase は、葉 hozo.analyzer.memberSequence の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct MemberSequenceCase {
+    pub owner: crate::generated::Chunk,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<(), hozo_runtime::Error>)>>,
+}
+
 /// OpTypeCases は、葉 hozo.analyzer.opType の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait OpTypeCases {
     /// ok は、正常に終わるケース。
@@ -196,20 +237,118 @@ pub struct OpTypeCase {
     pub then: Option<Box<dyn Fn(&Result<crate::generated::Cursor, hozo_runtime::Error>)>>,
 }
 
-/// WiringElementCases は、葉 hozo.analyzer.wiringElement の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait WiringElementCases {
+/// StatementSequenceCases は、葉 hozo.analyzer.statementSequence の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait StatementSequenceCases {
     /// ok は、正常に終わるケース。
-    fn ok(&self) -> WiringElementCase;
+    fn ok(&self) -> StatementSequenceCase;
     /// out_of_order は、例外 hozo.analyzer.OutOfOrder を投げるケース。
-    fn out_of_order(&self) -> WiringElementCase;
-    /// unreadable は、例外 hozo.analyzer.Unreadable を投げるケース。
-    fn unreadable(&self) -> WiringElementCase;
-    /// out_of_range は、例外 hozo.analyzer.OutOfRange を投げるケース。
-    fn out_of_range(&self) -> WiringElementCase;
+    fn out_of_order(&self) -> StatementSequenceCase;
 }
 
-/// WiringElementCase は、葉 hozo.analyzer.wiringElement の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct WiringElementCase {
+/// StatementSequenceCase は、葉 hozo.analyzer.statementSequence の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct StatementSequenceCase {
+    pub block: crate::generated::Chunk,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<(), hozo_runtime::Error>)>>,
+}
+
+/// ClosingSequenceCases は、葉 hozo.analyzer.closingSequence の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ClosingSequenceCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ClosingSequenceCase;
+    /// out_of_order は、例外 hozo.analyzer.OutOfOrder を投げるケース。
+    fn out_of_order(&self) -> ClosingSequenceCase;
+}
+
+/// ClosingSequenceCase は、葉 hozo.analyzer.closingSequence の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ClosingSequenceCase {
+    pub block: crate::generated::Chunk,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<(), hozo_runtime::Error>)>>,
+}
+
+/// ArmSequenceCases は、葉 hozo.analyzer.armSequence の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ArmSequenceCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ArmSequenceCase;
+    /// out_of_order は、例外 hozo.analyzer.OutOfOrder を投げるケース。
+    fn out_of_order(&self) -> ArmSequenceCase;
+}
+
+/// ArmSequenceCase は、葉 hozo.analyzer.armSequence の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ArmSequenceCase {
+    pub block: crate::generated::Chunk,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<(), hozo_runtime::Error>)>>,
+}
+
+/// DisjointSequenceCases は、葉 hozo.analyzer.disjointSequence の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait DisjointSequenceCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> DisjointSequenceCase;
+    /// out_of_order は、例外 hozo.analyzer.OutOfOrder を投げるケース。
+    fn out_of_order(&self) -> DisjointSequenceCase;
+}
+
+/// DisjointSequenceCase は、葉 hozo.analyzer.disjointSequence の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct DisjointSequenceCase {
+    pub block: crate::generated::Chunk,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<(), hozo_runtime::Error>)>>,
+}
+
+/// StatementCases は、葉 hozo.analyzer.statement の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait StatementCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> StatementCase;
+    /// out_of_order は、例外 hozo.analyzer.OutOfOrder を投げるケース。
+    fn out_of_order(&self) -> StatementCase;
+    /// unreadable は、例外 hozo.analyzer.Unreadable を投げるケース。
+    fn unreadable(&self) -> StatementCase;
+    /// out_of_range は、例外 hozo.analyzer.OutOfRange を投げるケース。
+    fn out_of_range(&self) -> StatementCase;
+}
+
+/// StatementCase は、葉 hozo.analyzer.statement の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct StatementCase {
+    pub chunk: crate::generated::Chunk,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<(), hozo_runtime::Error>)>>,
+}
+
+/// MatchArmCases は、葉 hozo.analyzer.matchArm の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait MatchArmCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> MatchArmCase;
+    /// out_of_order は、例外 hozo.analyzer.OutOfOrder を投げるケース。
+    fn out_of_order(&self) -> MatchArmCase;
+    /// unreadable は、例外 hozo.analyzer.Unreadable を投げるケース。
+    fn unreadable(&self) -> MatchArmCase;
+    /// out_of_range は、例外 hozo.analyzer.OutOfRange を投げるケース。
+    fn out_of_range(&self) -> MatchArmCase;
+}
+
+/// MatchArmCase は、葉 hozo.analyzer.matchArm の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct MatchArmCase {
+    pub chunk: crate::generated::Chunk,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<(), hozo_runtime::Error>)>>,
+}
+
+/// DisjointArmCases は、葉 hozo.analyzer.disjointArm の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait DisjointArmCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> DisjointArmCase;
+    /// out_of_order は、例外 hozo.analyzer.OutOfOrder を投げるケース。
+    fn out_of_order(&self) -> DisjointArmCase;
+    /// unreadable は、例外 hozo.analyzer.Unreadable を投げるケース。
+    fn unreadable(&self) -> DisjointArmCase;
+    /// out_of_range は、例外 hozo.analyzer.OutOfRange を投げるケース。
+    fn out_of_range(&self) -> DisjointArmCase;
+}
+
+/// DisjointArmCase は、葉 hozo.analyzer.disjointArm の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct DisjointArmCase {
     pub chunk: crate::generated::Chunk,
     /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<(), hozo_runtime::Error>)>>,
@@ -297,7 +436,9 @@ pub trait LeafCases {
     fn tokens(&self) -> &dyn TokensCases;
     fn scopes(&self) -> &dyn ScopesCases;
     fn chunks(&self) -> &dyn ChunksCases;
-    fn statements(&self) -> &dyn StatementsCases;
+    fn blocks(&self) -> &dyn BlocksCases;
+    fn tag_violations(&self) -> &dyn TagViolationsCases;
+    fn plain_tag_violations(&self) -> &dyn PlainTagViolationsCases;
     fn enclosed(&self) -> &dyn EnclosedCases;
     fn separated(&self) -> &dyn SeparatedCases;
     fn step(&self) -> &dyn StepCases;
@@ -306,8 +447,15 @@ pub trait LeafCases {
     fn order_message(&self) -> &dyn OrderMessageCases;
     fn unreadable_message(&self) -> &dyn UnreadableMessageCases;
     fn range_message(&self) -> &dyn RangeMessageCases;
+    fn member_sequence(&self) -> &dyn MemberSequenceCases;
     fn op_type(&self) -> &dyn OpTypeCases;
-    fn wiring_element(&self) -> &dyn WiringElementCases;
+    fn statement_sequence(&self) -> &dyn StatementSequenceCases;
+    fn closing_sequence(&self) -> &dyn ClosingSequenceCases;
+    fn arm_sequence(&self) -> &dyn ArmSequenceCases;
+    fn disjoint_sequence(&self) -> &dyn DisjointSequenceCases;
+    fn statement(&self) -> &dyn StatementCases;
+    fn match_arm(&self) -> &dyn MatchArmCases;
+    fn disjoint_arm(&self) -> &dyn DisjointArmCases;
     fn effect_decl(&self) -> &dyn EffectDeclCases;
     fn classify_head(&self) -> &dyn ClassifyHeadCases;
     fn case_decl(&self) -> &dyn CaseDeclCases;
@@ -348,9 +496,29 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
             then(&got);
         }
     });
-    s.case("hozo.analyzer.statements/OK", || {
-        let k = c.statements().ok();
-        let got = leaves.statements(&k.body);
+    s.case("hozo.analyzer.blocks/OK", || {
+        let k = c.blocks().ok();
+        let got = leaves.blocks(&k.owner);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.tagViolations/OK", || {
+        let k = c.tag_violations().ok();
+        let got = leaves.tag_violations(&k.modifiers);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.plainTagViolations/OK", || {
+        let k = c.plain_tag_violations().ok();
+        let got = leaves.plain_tag_violations(&k.modifiers);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -546,6 +714,28 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
             then(&got);
         }
     });
+    s.case("hozo.analyzer.memberSequence/OK", || {
+        let k = c.member_sequence().ok();
+        let got = leaves.member_sequence(&k.owner);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.memberSequence/OutOfOrder", || {
+        let k = c.member_sequence().out_of_order();
+        let got = leaves.member_sequence(&k.owner);
+        match &got {
+            Err(err) if err.downcast_ref::<crate::generated::OutOfOrder>().is_some() => {}
+            Err(err) => panic!("want exception hozo.analyzer.OutOfOrder, got {}", err),
+            Ok(_) => panic!("want exception hozo.analyzer.OutOfOrder, got no error"),
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
     s.case("hozo.analyzer.opType/OK", || {
         let k = c.op_type().ok();
         let got = leaves.op_type(&k.at);
@@ -592,9 +782,9 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
             then(&got);
         }
     });
-    s.case("hozo.analyzer.wiringElement/OK", || {
-        let k = c.wiring_element().ok();
-        let got = leaves.wiring_element(&k.chunk);
+    s.case("hozo.analyzer.statementSequence/OK", || {
+        let k = c.statement_sequence().ok();
+        let got = leaves.statement_sequence(&k.block);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -602,9 +792,9 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
             then(&got);
         }
     });
-    s.case("hozo.analyzer.wiringElement/OutOfOrder", || {
-        let k = c.wiring_element().out_of_order();
-        let got = leaves.wiring_element(&k.chunk);
+    s.case("hozo.analyzer.statementSequence/OutOfOrder", || {
+        let k = c.statement_sequence().out_of_order();
+        let got = leaves.statement_sequence(&k.block);
         match &got {
             Err(err) if err.downcast_ref::<crate::generated::OutOfOrder>().is_some() => {}
             Err(err) => panic!("want exception hozo.analyzer.OutOfOrder, got {}", err),
@@ -614,9 +804,97 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
             then(&got);
         }
     });
-    s.case("hozo.analyzer.wiringElement/Unreadable", || {
-        let k = c.wiring_element().unreadable();
-        let got = leaves.wiring_element(&k.chunk);
+    s.case("hozo.analyzer.closingSequence/OK", || {
+        let k = c.closing_sequence().ok();
+        let got = leaves.closing_sequence(&k.block);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.closingSequence/OutOfOrder", || {
+        let k = c.closing_sequence().out_of_order();
+        let got = leaves.closing_sequence(&k.block);
+        match &got {
+            Err(err) if err.downcast_ref::<crate::generated::OutOfOrder>().is_some() => {}
+            Err(err) => panic!("want exception hozo.analyzer.OutOfOrder, got {}", err),
+            Ok(_) => panic!("want exception hozo.analyzer.OutOfOrder, got no error"),
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.armSequence/OK", || {
+        let k = c.arm_sequence().ok();
+        let got = leaves.arm_sequence(&k.block);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.armSequence/OutOfOrder", || {
+        let k = c.arm_sequence().out_of_order();
+        let got = leaves.arm_sequence(&k.block);
+        match &got {
+            Err(err) if err.downcast_ref::<crate::generated::OutOfOrder>().is_some() => {}
+            Err(err) => panic!("want exception hozo.analyzer.OutOfOrder, got {}", err),
+            Ok(_) => panic!("want exception hozo.analyzer.OutOfOrder, got no error"),
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.disjointSequence/OK", || {
+        let k = c.disjoint_sequence().ok();
+        let got = leaves.disjoint_sequence(&k.block);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.disjointSequence/OutOfOrder", || {
+        let k = c.disjoint_sequence().out_of_order();
+        let got = leaves.disjoint_sequence(&k.block);
+        match &got {
+            Err(err) if err.downcast_ref::<crate::generated::OutOfOrder>().is_some() => {}
+            Err(err) => panic!("want exception hozo.analyzer.OutOfOrder, got {}", err),
+            Ok(_) => panic!("want exception hozo.analyzer.OutOfOrder, got no error"),
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.statement/OK", || {
+        let k = c.statement().ok();
+        let got = leaves.statement(&k.chunk);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.statement/OutOfOrder", || {
+        let k = c.statement().out_of_order();
+        let got = leaves.statement(&k.chunk);
+        match &got {
+            Err(err) if err.downcast_ref::<crate::generated::OutOfOrder>().is_some() => {}
+            Err(err) => panic!("want exception hozo.analyzer.OutOfOrder, got {}", err),
+            Ok(_) => panic!("want exception hozo.analyzer.OutOfOrder, got no error"),
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.statement/Unreadable", || {
+        let k = c.statement().unreadable();
+        let got = leaves.statement(&k.chunk);
         match &got {
             Err(err) if err.downcast_ref::<crate::generated::Unreadable>().is_some() => {}
             Err(err) => panic!("want exception hozo.analyzer.Unreadable, got {}", err),
@@ -626,9 +904,101 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
             then(&got);
         }
     });
-    s.case("hozo.analyzer.wiringElement/OutOfRange", || {
-        let k = c.wiring_element().out_of_range();
-        let got = leaves.wiring_element(&k.chunk);
+    s.case("hozo.analyzer.statement/OutOfRange", || {
+        let k = c.statement().out_of_range();
+        let got = leaves.statement(&k.chunk);
+        match &got {
+            Err(err) if err.downcast_ref::<crate::generated::OutOfRange>().is_some() => {}
+            Err(err) => panic!("want exception hozo.analyzer.OutOfRange, got {}", err),
+            Ok(_) => panic!("want exception hozo.analyzer.OutOfRange, got no error"),
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.matchArm/OK", || {
+        let k = c.match_arm().ok();
+        let got = leaves.match_arm(&k.chunk);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.matchArm/OutOfOrder", || {
+        let k = c.match_arm().out_of_order();
+        let got = leaves.match_arm(&k.chunk);
+        match &got {
+            Err(err) if err.downcast_ref::<crate::generated::OutOfOrder>().is_some() => {}
+            Err(err) => panic!("want exception hozo.analyzer.OutOfOrder, got {}", err),
+            Ok(_) => panic!("want exception hozo.analyzer.OutOfOrder, got no error"),
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.matchArm/Unreadable", || {
+        let k = c.match_arm().unreadable();
+        let got = leaves.match_arm(&k.chunk);
+        match &got {
+            Err(err) if err.downcast_ref::<crate::generated::Unreadable>().is_some() => {}
+            Err(err) => panic!("want exception hozo.analyzer.Unreadable, got {}", err),
+            Ok(_) => panic!("want exception hozo.analyzer.Unreadable, got no error"),
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.matchArm/OutOfRange", || {
+        let k = c.match_arm().out_of_range();
+        let got = leaves.match_arm(&k.chunk);
+        match &got {
+            Err(err) if err.downcast_ref::<crate::generated::OutOfRange>().is_some() => {}
+            Err(err) => panic!("want exception hozo.analyzer.OutOfRange, got {}", err),
+            Ok(_) => panic!("want exception hozo.analyzer.OutOfRange, got no error"),
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.disjointArm/OK", || {
+        let k = c.disjoint_arm().ok();
+        let got = leaves.disjoint_arm(&k.chunk);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.disjointArm/OutOfOrder", || {
+        let k = c.disjoint_arm().out_of_order();
+        let got = leaves.disjoint_arm(&k.chunk);
+        match &got {
+            Err(err) if err.downcast_ref::<crate::generated::OutOfOrder>().is_some() => {}
+            Err(err) => panic!("want exception hozo.analyzer.OutOfOrder, got {}", err),
+            Ok(_) => panic!("want exception hozo.analyzer.OutOfOrder, got no error"),
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.disjointArm/Unreadable", || {
+        let k = c.disjoint_arm().unreadable();
+        let got = leaves.disjoint_arm(&k.chunk);
+        match &got {
+            Err(err) if err.downcast_ref::<crate::generated::Unreadable>().is_some() => {}
+            Err(err) => panic!("want exception hozo.analyzer.Unreadable, got {}", err),
+            Ok(_) => panic!("want exception hozo.analyzer.Unreadable, got no error"),
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.disjointArm/OutOfRange", || {
+        let k = c.disjoint_arm().out_of_range();
+        let got = leaves.disjoint_arm(&k.chunk);
         match &got {
             Err(err) if err.downcast_ref::<crate::generated::OutOfRange>().is_some() => {}
             Err(err) => panic!("want exception hozo.analyzer.OutOfRange, got {}", err),

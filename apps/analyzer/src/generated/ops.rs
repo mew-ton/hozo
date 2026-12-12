@@ -25,11 +25,14 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.tokens"))
     }
 
-    /// scopes は字句の並びから、名前空間ごとに、直下のコードを切り出し、名前空間の頭（説明のコメント、`namespace`、名前、`{`、対の `}`。
-    /// `main/docs/grammar.md`「ファイルと宣言」の `NamespaceDecl`）の順序を確かめる。
+    /// scopes は字句の並びから、名前空間ごとに、直下のコードを切り出し、名前空間の頭の順序（`main/docs/grammar.md`「ファイルと宣言」の `Decl` と
+    /// `NamespaceDecl`: 説明のコメント、`namespace`、名前、`{`、対の `}`。デコレータの適用は、前に書けない）と、名前空間の説明の
+    /// コメントの中のタグを確かめる。
     ///
     /// - 名前空間の入れ子は、ここでほどく。名前空間の始まりは、分類 `Boundary` が決める。
     /// - 頭の順序に違反のある名前空間は、違反一つ（`Scoping.violations`）にし、中の名前空間も含めて、`Scoping.scopes` に入れない。
+    /// - 名前空間の説明のコメントの中の、タグの違反（葉 `plainTagViolations` と同じ決まり）も、`Scoping.violations` に入れる。
+    ///   その名前空間は、`Scoping.scopes` に入れる。
     /// - 並び `Scoping.scopes` は、ファイルの直下の `Scope`、その後ろに、名前空間の `Scope` を、始まりの順。
     fn scopes(&self, tokens: &Vec<Token>) -> Result<Scoping, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.scopes"))
@@ -44,13 +47,34 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.chunks"))
     }
 
-    /// statements は配線の本体（`Block`）の中の要素（文と、アーム）を、入れ子をほどいて並べる。並びは、コードの順（本体を持つ要素の後ろに、
-    /// その本体の中の要素が続く）。
+    /// blocks は範囲の中の、配線のブロックを持つ範囲を、入れ子をほどいて並べる: `owner` が本体を持てば `owner`、その後ろに、本体の中の、
+    /// 本体を持つ要素を、深さを問わず、コードの順。誤りは、見つけない。
     ///
     /// 引数:
-    ///   - body: 配線の本体を持つ範囲の `Chunk.body`
-    fn statements(&self, body: &Vec<Chunk>) -> Result<Vec<Chunk>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.statements"))
+    ///   - owner: 配線の本体を持つ宣言の範囲（op、exception、decorator）
+    fn blocks(&self, owner: &Chunk) -> Result<Vec<Chunk>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.blocks"))
+    }
+
+    /// tag_violations は説明のコメントの中の、タグの違反を返す（`main/docs/grammar.md`「ドキュメンテーションコメント」）。違反は、説明のコメント一つに
+    /// つき、一つまで。説明のコメントがなければ、空。
+    ///
+    /// 違反になるのは、文章のないデコレータのタグと、形の崩れたタグ（名前がない、`@param` の名前が修飾されている、`@see` に説明が
+    /// ある）。タグが指すデコレータを、そこに書けるかは、確かめない。
+    ///
+    /// 引数:
+    ///   - modifiers: 範囲の修飾（`Chunk.modifiers`）
+    fn tag_violations(&self, modifiers: &Cursor) -> Result<Vec<Violation>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.tagViolations"))
+    }
+
+    /// plain_tag_violations はデコレータを付けられない所（union のアーム）の、説明のコメントの中の、タグの違反を返す。葉 `tagViolations` の違反に加えて、
+    /// デコレータのタグも、違反。
+    ///
+    /// 引数:
+    ///   - modifiers: 範囲の修飾（`Chunk.modifiers`）
+    fn plain_tag_violations(&self, modifiers: &Cursor) -> Result<Vec<Violation>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.plainTagViolations"))
     }
 
     /// enclosed は位置の先頭が `(` なら、対の `)` までを取り出す。
@@ -60,7 +84,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.enclosed"))
     }
 
-    /// separated は字句の並びを、括弧の外の `,` で分ける。空の並びは、要素を持たない
+    /// separated は字句の並びを、丸括弧（`(` と `)`）の外の `,` で分ける。空の並びは、要素を持たない
     fn separated(&self, at: &Cursor) -> Result<Vec<Cursor>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.separated"))
     }
@@ -86,7 +110,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.decorators"))
     }
 
-    /// order_message は順序の違反のメッセージ。
+    /// order_message は順序の違反のメッセージ。文は、この op の実装が決める。
     ///
     /// 引数:
     ///   - expected: その位置に来るはずだったもの
@@ -105,6 +129,16 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.rangeMessage"))
     }
 
+    /// member_sequence は model の本体（`ModelBody`）の、要素の並びを確かめる: `Field` と `Override` の並びか、`Index` 一つだけ。
+    ///
+    /// 引数:
+    ///   - owner: model の本体を持つ範囲
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder
+    fn member_sequence(&self, owner: &Chunk) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.memberSequence"))
+    }
+
     /// op_type は op の関数の型が来る: 戻り値（省ける）と、節 `throws`、`reads`、`effects` の並び（`main/docs/grammar.md`「op」の `OpDecl` の、
     /// `:` の後ろから、`;` か本体の前まで）。
     ///
@@ -113,11 +147,69 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.opType"))
     }
 
-    /// wiring_element は配線の本体の中の要素一つ（文か、アーム）の、修飾、先端、終端の順序を確かめる（`main/docs/grammar.md`「配線」）。
+    /// statement_sequence は文の並びを確かめる（分類 `Block` の `Statements`）: `throw` の文がない。`try` の範囲のすぐ後ろは、`catch` の範囲で、`catch` の
+    /// 範囲のすぐ前は、`try` の範囲。
+    ///
+    /// 引数:
+    ///   - block: ブロックを持つ範囲
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder
+    fn statement_sequence(&self, block: &Chunk) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.statementSequence"))
+    }
+
+    /// closing_sequence は最後にだけ `throw` の文を書ける、文の並びを確かめる（分類 `Block` の `Closing`）: 葉 `statementSequence` の並びで、ただし、
+    /// 最後の要素は、`throw` の文でもよい。
+    ///
+    /// 引数:
+    ///   - block: ブロックを持つ範囲
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder
+    fn closing_sequence(&self, block: &Chunk) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.closingSequence"))
+    }
+
+    /// arm_sequence はアームの並びを確かめる（分類 `Block` の `Arms`）: `else` でないアームが、一つ以上。`else` のアームは、その後ろに、最後に
+    /// 一つだけ。
+    ///
+    /// 引数:
+    ///   - block: アームの並びを持つ範囲
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder
+    fn arm_sequence(&self, block: &Chunk) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.armSequence"))
+    }
+
+    /// disjoint_sequence は `disjoint` のアームの並びを確かめる（分類 `Block` の `Disjoint`）: アームが、二つ以上。
+    ///
+    /// 引数:
+    ///   - block: アームの並びを持つ範囲
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder
+    fn disjoint_sequence(&self, block: &Chunk) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.disjointSequence"))
+    }
+
+    /// statement は文一つ（`Stmt`。`try` の範囲と、`catch` の範囲と、`throw` の文も含む）の、先端、終端の順序を確かめる（`main/docs/grammar.md`
+    /// 「配線」）。文の位置（`throw` の文を書ける所か）は、確かめない。
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn wiring_element(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.wiringElement"))
+    fn statement(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.statement"))
+    }
+
+    /// match_arm は `match` と `CatchArms` のアーム一つ（`MatchArm` か `ElseArm`）の、先端、終端の順序を確かめる（`main/docs/grammar.md`「配線」）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    fn match_arm(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.matchArm"))
+    }
+
+    /// disjoint_arm は `disjoint` のアーム一つ（`Arm`: ブロックか、`ArmStmt`）の、先端、終端の順序を確かめる（`main/docs/grammar.md`「配線」）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    fn disjoint_arm(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.disjointArm"))
     }
 
     /// effect_decl は `EffectDecl` の順序を確かめる（`main/docs/grammar.md`「exception / effect / read」）。
@@ -152,6 +244,7 @@ pub trait Leaves {
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
 pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
+    pub(super) block: std::rc::Rc<dyn BlockCases>,
     pub(super) kind: std::rc::Rc<dyn KindCases>,
     pub(super) model_member: std::rc::Rc<dyn ModelMemberCases>,
     pub(super) role: std::rc::Rc<dyn RoleCases>,
@@ -162,6 +255,7 @@ impl Impl {
     /// new は Impl を組み立てる。引数の並びは、leaves、分類の述語（FQN の辞書順）。
     pub fn new(
         leaves: std::rc::Rc<dyn Leaves>,
+        block: std::rc::Rc<dyn BlockCases>,
         kind: std::rc::Rc<dyn KindCases>,
         model_member: std::rc::Rc<dyn ModelMemberCases>,
         role: std::rc::Rc<dyn RoleCases>,
@@ -169,6 +263,7 @@ impl Impl {
     ) -> Impl {
         Impl {
             leaves,
+            block,
             kind,
             model_member,
             role,
@@ -183,11 +278,14 @@ impl Impl {
         self.leaves.tokens(file)
     }
 
-    /// scopes は字句の並びから、名前空間ごとに、直下のコードを切り出し、名前空間の頭（説明のコメント、`namespace`、名前、`{`、対の `}`。
-    /// `main/docs/grammar.md`「ファイルと宣言」の `NamespaceDecl`）の順序を確かめる。
+    /// scopes は字句の並びから、名前空間ごとに、直下のコードを切り出し、名前空間の頭の順序（`main/docs/grammar.md`「ファイルと宣言」の `Decl` と
+    /// `NamespaceDecl`: 説明のコメント、`namespace`、名前、`{`、対の `}`。デコレータの適用は、前に書けない）と、名前空間の説明の
+    /// コメントの中のタグを確かめる。
     ///
     /// - 名前空間の入れ子は、ここでほどく。名前空間の始まりは、分類 `Boundary` が決める。
     /// - 頭の順序に違反のある名前空間は、違反一つ（`Scoping.violations`）にし、中の名前空間も含めて、`Scoping.scopes` に入れない。
+    /// - 名前空間の説明のコメントの中の、タグの違反（葉 `plainTagViolations` と同じ決まり）も、`Scoping.violations` に入れる。
+    ///   その名前空間は、`Scoping.scopes` に入れる。
     /// - 並び `Scoping.scopes` は、ファイルの直下の `Scope`、その後ろに、名前空間の `Scope` を、始まりの順。
     pub(crate) fn scopes(&self, tokens: &Vec<Token>) -> Result<Scoping, hozo_runtime::Error> {
         self.leaves.scopes(tokens)
@@ -202,13 +300,34 @@ impl Impl {
         self.leaves.chunks(scope)
     }
 
-    /// statements は配線の本体（`Block`）の中の要素（文と、アーム）を、入れ子をほどいて並べる。並びは、コードの順（本体を持つ要素の後ろに、
-    /// その本体の中の要素が続く）。
+    /// blocks は範囲の中の、配線のブロックを持つ範囲を、入れ子をほどいて並べる: `owner` が本体を持てば `owner`、その後ろに、本体の中の、
+    /// 本体を持つ要素を、深さを問わず、コードの順。誤りは、見つけない。
     ///
     /// 引数:
-    ///   - body: 配線の本体を持つ範囲の `Chunk.body`
-    pub(crate) fn statements(&self, body: &Vec<Chunk>) -> Result<Vec<Chunk>, hozo_runtime::Error> {
-        self.leaves.statements(body)
+    ///   - owner: 配線の本体を持つ宣言の範囲（op、exception、decorator）
+    pub(crate) fn blocks(&self, owner: &Chunk) -> Result<Vec<Chunk>, hozo_runtime::Error> {
+        self.leaves.blocks(owner)
+    }
+
+    /// tag_violations は説明のコメントの中の、タグの違反を返す（`main/docs/grammar.md`「ドキュメンテーションコメント」）。違反は、説明のコメント一つに
+    /// つき、一つまで。説明のコメントがなければ、空。
+    ///
+    /// 違反になるのは、文章のないデコレータのタグと、形の崩れたタグ（名前がない、`@param` の名前が修飾されている、`@see` に説明が
+    /// ある）。タグが指すデコレータを、そこに書けるかは、確かめない。
+    ///
+    /// 引数:
+    ///   - modifiers: 範囲の修飾（`Chunk.modifiers`）
+    pub(crate) fn tag_violations(&self, modifiers: &Cursor) -> Result<Vec<Violation>, hozo_runtime::Error> {
+        self.leaves.tag_violations(modifiers)
+    }
+
+    /// plain_tag_violations はデコレータを付けられない所（union のアーム）の、説明のコメントの中の、タグの違反を返す。葉 `tagViolations` の違反に加えて、
+    /// デコレータのタグも、違反。
+    ///
+    /// 引数:
+    ///   - modifiers: 範囲の修飾（`Chunk.modifiers`）
+    pub(crate) fn plain_tag_violations(&self, modifiers: &Cursor) -> Result<Vec<Violation>, hozo_runtime::Error> {
+        self.leaves.plain_tag_violations(modifiers)
     }
 
     /// enclosed は位置の先頭が `(` なら、対の `)` までを取り出す。
@@ -218,7 +337,7 @@ impl Impl {
         self.leaves.enclosed(at)
     }
 
-    /// separated は字句の並びを、括弧の外の `,` で分ける。空の並びは、要素を持たない
+    /// separated は字句の並びを、丸括弧（`(` と `)`）の外の `,` で分ける。空の並びは、要素を持たない
     pub(crate) fn separated(&self, at: &Cursor) -> Result<Vec<Cursor>, hozo_runtime::Error> {
         self.leaves.separated(at)
     }
@@ -244,7 +363,7 @@ impl Impl {
         self.leaves.decorators(at)
     }
 
-    /// order_message は順序の違反のメッセージ。
+    /// order_message は順序の違反のメッセージ。文は、この op の実装が決める。
     ///
     /// 引数:
     ///   - expected: その位置に来るはずだったもの
@@ -263,6 +382,16 @@ impl Impl {
         self.leaves.range_message(found)
     }
 
+    /// member_sequence は model の本体（`ModelBody`）の、要素の並びを確かめる: `Field` と `Override` の並びか、`Index` 一つだけ。
+    ///
+    /// 引数:
+    ///   - owner: model の本体を持つ範囲
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder
+    pub(crate) fn member_sequence(&self, owner: &Chunk) -> Result<(), hozo_runtime::Error> {
+        self.leaves.member_sequence(owner)
+    }
+
     /// op_type は op の関数の型が来る: 戻り値（省ける）と、節 `throws`、`reads`、`effects` の並び（`main/docs/grammar.md`「op」の `OpDecl` の、
     /// `:` の後ろから、`;` か本体の前まで）。
     ///
@@ -271,11 +400,69 @@ impl Impl {
         self.leaves.op_type(at)
     }
 
-    /// wiring_element は配線の本体の中の要素一つ（文か、アーム）の、修飾、先端、終端の順序を確かめる（`main/docs/grammar.md`「配線」）。
+    /// statement_sequence は文の並びを確かめる（分類 `Block` の `Statements`）: `throw` の文がない。`try` の範囲のすぐ後ろは、`catch` の範囲で、`catch` の
+    /// 範囲のすぐ前は、`try` の範囲。
+    ///
+    /// 引数:
+    ///   - block: ブロックを持つ範囲
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder
+    pub(crate) fn statement_sequence(&self, block: &Chunk) -> Result<(), hozo_runtime::Error> {
+        self.leaves.statement_sequence(block)
+    }
+
+    /// closing_sequence は最後にだけ `throw` の文を書ける、文の並びを確かめる（分類 `Block` の `Closing`）: 葉 `statementSequence` の並びで、ただし、
+    /// 最後の要素は、`throw` の文でもよい。
+    ///
+    /// 引数:
+    ///   - block: ブロックを持つ範囲
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder
+    pub(crate) fn closing_sequence(&self, block: &Chunk) -> Result<(), hozo_runtime::Error> {
+        self.leaves.closing_sequence(block)
+    }
+
+    /// arm_sequence はアームの並びを確かめる（分類 `Block` の `Arms`）: `else` でないアームが、一つ以上。`else` のアームは、その後ろに、最後に
+    /// 一つだけ。
+    ///
+    /// 引数:
+    ///   - block: アームの並びを持つ範囲
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder
+    pub(crate) fn arm_sequence(&self, block: &Chunk) -> Result<(), hozo_runtime::Error> {
+        self.leaves.arm_sequence(block)
+    }
+
+    /// disjoint_sequence は `disjoint` のアームの並びを確かめる（分類 `Block` の `Disjoint`）: アームが、二つ以上。
+    ///
+    /// 引数:
+    ///   - block: アームの並びを持つ範囲
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder
+    pub(crate) fn disjoint_sequence(&self, block: &Chunk) -> Result<(), hozo_runtime::Error> {
+        self.leaves.disjoint_sequence(block)
+    }
+
+    /// statement は文一つ（`Stmt`。`try` の範囲と、`catch` の範囲と、`throw` の文も含む）の、先端、終端の順序を確かめる（`main/docs/grammar.md`
+    /// 「配線」）。文の位置（`throw` の文を書ける所か）は、確かめない。
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn wiring_element(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        self.leaves.wiring_element(chunk)
+    pub(crate) fn statement(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+        self.leaves.statement(chunk)
+    }
+
+    /// match_arm は `match` と `CatchArms` のアーム一つ（`MatchArm` か `ElseArm`）の、先端、終端の順序を確かめる（`main/docs/grammar.md`「配線」）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    pub(crate) fn match_arm(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+        self.leaves.match_arm(chunk)
+    }
+
+    /// disjoint_arm は `disjoint` のアーム一つ（`Arm`: ブロックか、`ArmStmt`）の、先端、終端の順序を確かめる（`main/docs/grammar.md`「配線」）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    pub(crate) fn disjoint_arm(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+        self.leaves.disjoint_arm(chunk)
     }
 
     /// effect_decl は `EffectDecl` の順序を確かめる（`main/docs/grammar.md`「exception / effect / read」）。

@@ -10,6 +10,8 @@ pub struct Analyzer;
 
 impl generated::Leaves for Analyzer {}
 
+impl generated::BlockCases for Analyzer {}
+
 impl generated::BoundaryCases for Analyzer {}
 
 impl generated::KindCases for Analyzer {}
@@ -24,6 +26,7 @@ impl generated::WordCases for Analyzer {}
 pub fn ops() -> generated::Impl {
     let analyzer = Rc::new(Analyzer);
     generated::Impl::new(
+        analyzer.clone(),
         analyzer.clone(),
         analyzer.clone(),
         analyzer.clone(),

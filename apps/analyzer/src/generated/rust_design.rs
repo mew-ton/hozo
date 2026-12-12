@@ -7,7 +7,11 @@
 pub trait Requirements {
     /// analyzer_req1 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ1: 字句の並びが、`main/docs/grammar.md` の生成規則の順序でない所は、診断にする: 重さは error、コードは `SYN_REQ3`、
     /// 位置は、順序を外した字句。
-    /// 指している設計: hozo.analyzer.scopes、hozo.analyzer.orderDiagnostic、hozo.analyzer.parse
+    ///
+    /// - 字句が足りない所の位置は、足りない所の、すぐ後ろの字句（`x: ;` の `;`）。後ろに字句がなければ、ファイルの終わり。
+    /// - 本体の中の、要素の並びの違反（`else` のアームの後ろのアームなど）の位置は、並びを外した要素の、最初の字句。
+    /// - 説明のコメントの中の、タグの違反の位置は、そのタグ。
+    /// 指している設計: hozo.analyzer.scopes、hozo.analyzer.tagViolations、hozo.analyzer.plainTagViolations、hozo.analyzer.orderDiagnostic、hozo.analyzer.parse
     fn analyzer_req1(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req2 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ2: 字句として読めない文字の並び（`main/docs/grammar.md`「字句」）は、診断にする: 重さは error、コードは `SYN_REQ3`、
     /// 位置は、その文字の並び。
@@ -20,11 +24,14 @@ pub trait Requirements {
     /// analyzer_req4 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ4: 誤りは、次の単位のうち、それを含む、いちばん内側のものに閉じ込める: 一つの単位が出す診断は、一つまでで、ほかの単位の解析は、
     /// 誤りがないときと同じに進む。
     ///
-    /// - 名前空間の頭（説明のコメント、`namespace`、名前、`{`、対の `}`）。誤りがあれば、その名前空間の中は、中の名前空間も含めて、
-    ///   解析しない。
+    /// - 名前空間の頭（デコレータの適用が前にないこと、`namespace`、名前、`{`、対の `}`）。誤りがあれば、その名前空間の中は、
+    ///   中の名前空間も含めて、解析しない。
+    /// - 説明のコメント一つ（中のタグ）。誤りがあっても、そのコメントの付いた名前空間、宣言、要素は、解析する。
     /// - 範囲の頭（`Chunk` の修飾、先端、終端）。範囲は、宣言と、宣言の本体の中の要素。誤りがあれば、その範囲の本体は、解析しない。
-    ///   ただし、配線の本体の中の文とアームは、囲む文とアームの頭に誤りがあっても、解析する。
-    /// 指している設計: hozo.analyzer.scopes、hozo.analyzer.confinedModelMember、hozo.analyzer.confinedUnionMember、hozo.analyzer.confinedWiringElement、hozo.analyzer.confinedCase、hozo.analyzer.confined、hozo.analyzer.parse
+    ///   model の本体（`ModelBody`）の、要素の並びの誤りは、その本体を持つ範囲の頭の誤りに数える。
+    /// - 配線のブロック一つの、要素の並び（分類 `Block`）。誤りがあっても、そのブロックの中の要素は、解析する。
+    /// - 配線のブロックの中の要素（文と、アーム）は、囲む文とアームの頭に誤りがあっても、解析する。
+    /// 指している設計: hozo.analyzer.scopes、hozo.analyzer.tagViolations、hozo.analyzer.plainTagViolations、hozo.analyzer.confinedModelMember、hozo.analyzer.confinedUnionMember、hozo.analyzer.confinedSequence、hozo.analyzer.confinedBlockElement、hozo.analyzer.confinedCase、hozo.analyzer.confined、hozo.analyzer.parse
     fn analyzer_req4(&self, t: &mut hozo_runtime::testing::Suite);
 }
 

@@ -354,6 +354,28 @@ impl Impl {
         });
     }
 
+    /// tag_mistakes は説明のコメントの中の、タグの違反（葉 `tagViolations`）を、診断にする
+    pub(crate) fn tag_mistakes(&self, path: &String, modifiers: &Cursor) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        let violations: Vec<Violation> = self.tag_violations(&modifiers)?;
+        for violation in violations.iter() {
+            let mistake: hozo_common::generated::Diagnostic = self.order_diagnostic(&path, &violation.expected, &violation.found)?;
+            found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// plain_tag_mistakes はデコレータを付けられない所の、説明のコメントの中の、タグの違反（葉 `plainTagViolations`）を、診断にする
+    pub(crate) fn plain_tag_mistakes(&self, path: &String, modifiers: &Cursor) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        let violations: Vec<Violation> = self.plain_tag_violations(&modifiers)?;
+        for violation in violations.iter() {
+            let mistake: hozo_common::generated::Diagnostic = self.order_diagnostic(&path, &violation.expected, &violation.found)?;
+            found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
     /// model_base は model の名前の後ろ: `extends` と名前が、あれば、来て、`{`
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
@@ -512,10 +534,14 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// model_body は model の本体（`ModelBody`）: 中の要素を、一つずつ確かめる
+    /// model_body は model の本体（`ModelBody`）: 中の要素ごとに、説明のコメントの中のタグと、要素の順序を確かめる
     pub(crate) fn model_body(&self, path: &String, body: &Vec<Chunk>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         for element in body.iter() {
+            let tagged: Vec<hozo_common::generated::Diagnostic> = self.tag_mistakes(&path, &element.modifiers)?;
+            for mistake in tagged.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
             let mistakes: Vec<hozo_common::generated::Diagnostic> = self.confined_model_member(&path, &element)?;
             for mistake in mistakes.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
@@ -533,6 +559,7 @@ impl Impl {
         let named: Cursor = self.naming(&word.next)?;
         self.model_base(&named)?;
         self.closed(&chunk.tail)?;
+        self.member_sequence(&chunk)?;
         return self.model_body(&path, &chunk.body);
     }
 
@@ -625,6 +652,7 @@ impl Impl {
             }
         }
         self.member_tail(&chunk.tail)?;
+        self.member_sequence(&chunk)?;
         return self.model_body(&path, &chunk.body);
     }
 
@@ -673,10 +701,14 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// union_body は union の本体: 中の要素を、一つずつ確かめる
+    /// union_body は union の本体: 中の要素ごとに、説明のコメントの中のタグと、要素の順序を確かめる
     pub(crate) fn union_body(&self, path: &String, body: &Vec<Chunk>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         for element in body.iter() {
+            let tagged: Vec<hozo_common::generated::Diagnostic> = self.plain_tag_mistakes(&path, &element.modifiers)?;
+            for mistake in tagged.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
             let mistakes: Vec<hozo_common::generated::Diagnostic> = self.confined_union_member(&path, &element)?;
             for mistake in mistakes.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
@@ -721,16 +753,42 @@ impl Impl {
         return Ok(<Cursor>::clone(&group.next));
     }
 
-    /// confined_wiring_element は配線の本体の中の要素一つを確かめる。その要素の、修飾、先端、終端の誤りは、ここで受けて、診断にする: 返す診断は、一つまで。
+    /// sequenced は配線のブロック一つの、要素の並びを、ブロックの種類（`Block`）ごとの葉で確かめる
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder
+    pub(crate) fn sequenced(&self, block: &Chunk) -> Result<(), hozo_runtime::Error> {
+        // match (block by hozo.analyzer.Block)
+        match super::classify_block(&*self.block, &block)? {
+            // Statements
+            Block::Statements => {
+                self.statement_sequence(&block)?;
+            }
+            // Closing
+            Block::Closing => {
+                self.closing_sequence(&block)?;
+            }
+            // Arms
+            Block::Arms => {
+                self.arm_sequence(&block)?;
+            }
+            // Disjoint
+            Block::Disjoint => {
+                self.disjoint_sequence(&block)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// confined_sequence は配線のブロック一つの、要素の並びを確かめる。並びの誤りは、ここで受けて、診断にする: 返す診断は、一つまで。
     ///
     /// 引数:
     ///   - path: 範囲のあるファイルのパス
-    pub(crate) fn confined_wiring_element(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+    pub(crate) fn confined_sequence(&self, path: &String, block: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let found: Vec<hozo_common::generated::Diagnostic>;
         // try
         match (|| -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
             let found: Vec<hozo_common::generated::Diagnostic>;
-            self.wiring_element(&chunk)?;
+            self.sequenced(&block)?;
             found = Vec::new();
             Ok(found)
         })() {
@@ -767,14 +825,93 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// wiring_body は配線の本体（`Block`）: 中の要素を、入れ子の中のものも含めて（葉 `statements`）、一つずつ確かめる
-    pub(crate) fn wiring_body(&self, path: &String, body: &Vec<Chunk>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+    /// block_element は配線のブロックの中の要素一つの順序を、ブロックの種類（`Block`）ごとの葉で確かめる
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    pub(crate) fn block_element(&self, block: &Chunk, element: &Chunk) -> Result<(), hozo_runtime::Error> {
+        // match (block by hozo.analyzer.Block)
+        match super::classify_block(&*self.block, &block)? {
+            // Statements, Closing
+            Block::Statements | Block::Closing => {
+                self.statement(&element)?;
+            }
+            // Arms
+            Block::Arms => {
+                self.match_arm(&element)?;
+            }
+            // Disjoint
+            Block::Disjoint => {
+                self.disjoint_arm(&element)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// confined_block_element は配線のブロックの中の要素一つを確かめる。その要素の、先端、終端の誤りは、ここで受けて、診断にする: 返す診断は、一つまで。
+    ///
+    /// 引数:
+    ///   - path: 範囲のあるファイルのパス
+    ///   - block: 要素のあるブロックを持つ範囲
+    pub(crate) fn confined_block_element(&self, path: &String, block: &Chunk, element: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let found: Vec<hozo_common::generated::Diagnostic>;
+        // try
+        match (|| -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+            let found: Vec<hozo_common::generated::Diagnostic>;
+            self.block_element(&block, &element)?;
+            found = Vec::new();
+            Ok(found)
+        })() {
+            Ok(v0) => {
+                found = v0;
+            }
+            // catch (e)
+            Err(e) => {
+                if e.fqn().is_none() {
+                    return Err(e);
+                }
+                // match (e by hozo.analyzer.Failure)
+                if e.downcast_ref::<OutOfOrder>().is_some() {
+                    // Order
+                    let v1: String = if let Some(v2) = e.downcast_ref::<OutOfOrder>() { <String>::clone(&v2.expected) } else { return Err(e) };
+                    let v3: Token = if let Some(v4) = e.downcast_ref::<OutOfOrder>() { <Token>::clone(&v4.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.order_diagnostic(&path, &v1, &v3)?;
+                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
+                } else if e.downcast_ref::<Unreadable>().is_some() {
+                    // Lexical
+                    let v5: Token = if let Some(v6) = e.downcast_ref::<Unreadable>() { <Token>::clone(&v6.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.unreadable_diagnostic(&path, &v5)?;
+                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
+                } else if e.downcast_ref::<OutOfRange>().is_some() {
+                    // Range
+                    let v7: Token = if let Some(v8) = e.downcast_ref::<OutOfRange>() { <Token>::clone(&v8.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.range_diagnostic(&path, &v7)?;
+                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
+                } else {
+                    return Err(e);
+                }
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// wiring_body は配線の本体: 中のブロックを、入れ子の中のものも含めて（葉 `blocks`）、一つずつ確かめる。ブロックごとに、要素の並びと、
+    /// 要素一つずつの順序を確かめる。
+    ///
+    /// 引数:
+    ///   - owner: 配線の本体を持つ宣言の範囲
+    pub(crate) fn wiring_body(&self, path: &String, owner: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        let elements: Vec<Chunk> = self.statements(&body)?;
-        for element in elements.iter() {
-            let mistakes: Vec<hozo_common::generated::Diagnostic> = self.confined_wiring_element(&path, &element)?;
-            for mistake in mistakes.iter() {
+        let nested: Vec<Chunk> = self.blocks(&owner)?;
+        for block in nested.iter() {
+            let order: Vec<hozo_common::generated::Diagnostic> = self.confined_sequence(&path, &block)?;
+            for mistake in order.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+            for element in block.body.iter() {
+                let mistakes: Vec<hozo_common::generated::Diagnostic> = self.confined_block_element(&path, &block, &element)?;
+                for mistake in mistakes.iter() {
+                    found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+                }
             }
         }
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
@@ -829,7 +966,7 @@ impl Impl {
         let params: Cursor = self.parameters(&named)?;
         self.op_rest(&params)?;
         self.finished(&chunk.tail)?;
-        return self.wiring_body(&path, &chunk.body);
+        return self.wiring_body(&path, &chunk);
     }
 
     /// read_target は read の宛先: `reads`、状態の名前
@@ -950,7 +1087,7 @@ impl Impl {
         let named: Cursor = self.naming(&word.next)?;
         self.exception_rest(&named)?;
         self.finished(&chunk.tail)?;
-        return self.wiring_body(&path, &chunk.body);
+        return self.wiring_body(&path, &chunk);
     }
 
     /// bind_target は bind の対象: 名前、`.`、`*` か `**`
@@ -1023,10 +1160,14 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// classify_body は classify の本体: 中の要素を、一つずつ確かめる
+    /// classify_body は classify の本体: 中の要素ごとに、説明のコメントの中のタグと、要素の順序を確かめる
     pub(crate) fn classify_body(&self, path: &String, body: &Vec<Chunk>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         for element in body.iter() {
+            let tagged: Vec<hozo_common::generated::Diagnostic> = self.tag_mistakes(&path, &element.modifiers)?;
+            for mistake in tagged.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
             let mistakes: Vec<hozo_common::generated::Diagnostic> = self.confined_case(&path, &element)?;
             for mistake in mistakes.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
@@ -1048,7 +1189,7 @@ impl Impl {
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
     pub(crate) fn decorator_decl(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.decorator_head(&chunk)?;
-        return self.wiring_body(&path, &chunk.body);
+        return self.wiring_body(&path, &chunk);
     }
 
     /// declared は宣言一つを、宣言の種類（`Kind`）ごとの op で確かめる。
@@ -1162,11 +1303,15 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// scoped は名前空間一つ: 直下のコードを、宣言に分け、宣言を、一つずつ確かめる
+    /// scoped は名前空間一つ: 直下のコードを、宣言に分け、宣言ごとに、説明のコメントの中のタグと、宣言の順序を確かめる
     pub(crate) fn scoped(&self, path: &String, scope: &Scope) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         let declarations: Vec<Declaration> = self.chunks(&scope)?;
         for declaration in declarations.iter() {
+            let tagged: Vec<hozo_common::generated::Diagnostic> = self.tag_mistakes(&path, &declaration.chunk.modifiers)?;
+            for mistake in tagged.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
             let mistakes: Vec<hozo_common::generated::Diagnostic> = self.confined(&path, &declaration)?;
             for mistake in mistakes.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));

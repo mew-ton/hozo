@@ -9,7 +9,9 @@ pub struct LeavesFake {
     pub tokens: hozo_runtime::testing::Fake<(hozo_common::generated::SourceFile,), Vec<crate::generated::Token>>,
     pub scopes: hozo_runtime::testing::Fake<(Vec<crate::generated::Token>,), crate::generated::Scoping>,
     pub chunks: hozo_runtime::testing::Fake<(crate::generated::Scope,), Vec<crate::generated::Declaration>>,
-    pub statements: hozo_runtime::testing::Fake<(Vec<crate::generated::Chunk>,), Vec<crate::generated::Chunk>>,
+    pub blocks: hozo_runtime::testing::Fake<(crate::generated::Chunk,), Vec<crate::generated::Chunk>>,
+    pub tag_violations: hozo_runtime::testing::Fake<(crate::generated::Cursor,), Vec<crate::generated::Violation>>,
+    pub plain_tag_violations: hozo_runtime::testing::Fake<(crate::generated::Cursor,), Vec<crate::generated::Violation>>,
     pub enclosed: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Enclosed>,
     pub separated: hozo_runtime::testing::Fake<(crate::generated::Cursor,), Vec<crate::generated::Cursor>>,
     pub step: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Step>,
@@ -18,8 +20,15 @@ pub struct LeavesFake {
     pub order_message: hozo_runtime::testing::Fake<(String, crate::generated::Token), String>,
     pub unreadable_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
     pub range_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
+    pub member_sequence: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
     pub op_type: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Cursor>,
-    pub wiring_element: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub statement_sequence: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub closing_sequence: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub arm_sequence: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub disjoint_sequence: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub statement: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub match_arm: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub disjoint_arm: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
     pub effect_decl: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
     pub classify_head: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
     pub case_decl: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
@@ -45,8 +54,16 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.chunks.call("LeavesFake.chunks", (<crate::generated::Scope>::clone(scope),), Some(&|| self.real.chunks(scope)))
     }
 
-    fn statements(&self, body: &Vec<crate::generated::Chunk>) -> Result<Vec<crate::generated::Chunk>, hozo_runtime::Error> {
-        self.fake.statements.call("LeavesFake.statements", (<Vec<crate::generated::Chunk>>::clone(body),), Some(&|| self.real.statements(body)))
+    fn blocks(&self, owner: &crate::generated::Chunk) -> Result<Vec<crate::generated::Chunk>, hozo_runtime::Error> {
+        self.fake.blocks.call("LeavesFake.blocks", (<crate::generated::Chunk>::clone(owner),), Some(&|| self.real.blocks(owner)))
+    }
+
+    fn tag_violations(&self, modifiers: &crate::generated::Cursor) -> Result<Vec<crate::generated::Violation>, hozo_runtime::Error> {
+        self.fake.tag_violations.call("LeavesFake.tag_violations", (<crate::generated::Cursor>::clone(modifiers),), Some(&|| self.real.tag_violations(modifiers)))
+    }
+
+    fn plain_tag_violations(&self, modifiers: &crate::generated::Cursor) -> Result<Vec<crate::generated::Violation>, hozo_runtime::Error> {
+        self.fake.plain_tag_violations.call("LeavesFake.plain_tag_violations", (<crate::generated::Cursor>::clone(modifiers),), Some(&|| self.real.plain_tag_violations(modifiers)))
     }
 
     fn enclosed(&self, at: &crate::generated::Cursor) -> Result<crate::generated::Enclosed, hozo_runtime::Error> {
@@ -81,12 +98,40 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.range_message.call("LeavesFake.range_message", (<crate::generated::Token>::clone(found),), Some(&|| self.real.range_message(found)))
     }
 
+    fn member_sequence(&self, owner: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.member_sequence.call("LeavesFake.member_sequence", (<crate::generated::Chunk>::clone(owner),), Some(&|| self.real.member_sequence(owner)))
+    }
+
     fn op_type(&self, at: &crate::generated::Cursor) -> Result<crate::generated::Cursor, hozo_runtime::Error> {
         self.fake.op_type.call("LeavesFake.op_type", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.op_type(at)))
     }
 
-    fn wiring_element(&self, chunk: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
-        self.fake.wiring_element.call("LeavesFake.wiring_element", (<crate::generated::Chunk>::clone(chunk),), Some(&|| self.real.wiring_element(chunk)))
+    fn statement_sequence(&self, block: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.statement_sequence.call("LeavesFake.statement_sequence", (<crate::generated::Chunk>::clone(block),), Some(&|| self.real.statement_sequence(block)))
+    }
+
+    fn closing_sequence(&self, block: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.closing_sequence.call("LeavesFake.closing_sequence", (<crate::generated::Chunk>::clone(block),), Some(&|| self.real.closing_sequence(block)))
+    }
+
+    fn arm_sequence(&self, block: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.arm_sequence.call("LeavesFake.arm_sequence", (<crate::generated::Chunk>::clone(block),), Some(&|| self.real.arm_sequence(block)))
+    }
+
+    fn disjoint_sequence(&self, block: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.disjoint_sequence.call("LeavesFake.disjoint_sequence", (<crate::generated::Chunk>::clone(block),), Some(&|| self.real.disjoint_sequence(block)))
+    }
+
+    fn statement(&self, chunk: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.statement.call("LeavesFake.statement", (<crate::generated::Chunk>::clone(chunk),), Some(&|| self.real.statement(chunk)))
+    }
+
+    fn match_arm(&self, chunk: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.match_arm.call("LeavesFake.match_arm", (<crate::generated::Chunk>::clone(chunk),), Some(&|| self.real.match_arm(chunk)))
+    }
+
+    fn disjoint_arm(&self, chunk: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.disjoint_arm.call("LeavesFake.disjoint_arm", (<crate::generated::Chunk>::clone(chunk),), Some(&|| self.real.disjoint_arm(chunk)))
     }
 
     fn effect_decl(&self, chunk: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
@@ -103,6 +148,56 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn decorator_head(&self, chunk: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
         self.fake.decorator_head.call("LeavesFake.decorator_head", (<crate::generated::Chunk>::clone(chunk),), Some(&|| self.real.decorator_head(chunk)))
+    }
+}
+
+/// BlockCasesFake は、分類 hozo.analyzer.Block の述語（crate::generated::BlockCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct BlockCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Block>>,
+}
+
+impl BlockCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Block) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithBlockCasesFake は、BlockCasesFake と本物を、crate::generated::BlockCases にする。
+struct WithBlockCasesFake {
+    fake: std::rc::Rc<BlockCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::BlockCases>,
+}
+
+impl crate::generated::BlockCases for WithBlockCasesFake {
+    fn statements(&self, v: &crate::generated::Chunk) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Block::Statements),
+            None => self.real.statements(v),
+        }
+    }
+
+    fn closing(&self, v: &crate::generated::Chunk) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Block::Closing),
+            None => self.real.closing(v),
+        }
+    }
+
+    fn arms(&self, v: &crate::generated::Chunk) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Block::Arms),
+            None => self.real.arms(v),
+        }
+    }
+
+    fn disjoint(&self, v: &crate::generated::Chunk) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Block::Disjoint),
+            None => self.real.disjoint(v),
+        }
     }
 }
 
@@ -451,6 +546,8 @@ impl crate::generated::WordCases for WithWordCasesFake {
 pub struct Fakes {
     /// leaves は、葉のにせもの。言われていない葉は、本物を呼ぶ。
     pub leaves: std::rc::Rc<LeavesFake>,
+    /// block は、分類 hozo.analyzer.Block の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub block: std::rc::Rc<BlockCasesFake>,
     /// kind は、分類 hozo.analyzer.Kind の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
     pub kind: std::rc::Rc<KindCasesFake>,
     /// model_member は、分類 hozo.analyzer.ModelMember の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
@@ -462,10 +559,11 @@ pub struct Fakes {
 }
 
 /// new_ops は、にせもの f の上に、名前空間 hozo.analyzer の Impl を組み立てる: 配線は、本物。
-/// 人が書いたもの（leaves、kind、model_member、role、word）は、引数で受け取り、にせものが包む。
+/// 人が書いたもの（leaves、block、kind、model_member、role、word）は、引数で受け取り、にせものが包む。
 pub fn new_ops(
     f: &Fakes,
     leaves: std::rc::Rc<dyn crate::generated::Leaves>,
+    block: std::rc::Rc<dyn crate::generated::BlockCases>,
     kind: std::rc::Rc<dyn crate::generated::KindCases>,
     model_member: std::rc::Rc<dyn crate::generated::ModelMemberCases>,
     role: std::rc::Rc<dyn crate::generated::RoleCases>,
@@ -475,6 +573,10 @@ pub fn new_ops(
         std::rc::Rc::new(WithLeavesFake {
             fake: f.leaves.clone(),
             real: leaves,
+        }),
+        std::rc::Rc::new(WithBlockCasesFake {
+            fake: f.block.clone(),
+            real: block,
         }),
         std::rc::Rc::new(WithKindCasesFake {
             fake: f.kind.clone(),
