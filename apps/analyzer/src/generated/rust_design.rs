@@ -7,19 +7,24 @@
 pub trait Requirements {
     /// analyzer_req1 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ1: 字句の並びが、`main/docs/grammar.md` の生成規則の順序でない所は、診断にする: 重さは error、コードは `SYN_REQ3`、
     /// 位置は、順序を外した字句。
-    /// 指している設計: hozo.analyzer.confined、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.scopes、hozo.analyzer.orderDiagnostic、hozo.analyzer.parse
     fn analyzer_req1(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req2 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ2: 字句として読めない文字の並び（`main/docs/grammar.md`「字句」）は、診断にする: 重さは error、コードは `SYN_REQ3`、
     /// 位置は、その文字の並び。
-    /// 指している設計: hozo.analyzer.confined、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.unreadableDiagnostic、hozo.analyzer.parse
     fn analyzer_req2(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req3 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ3: 型の範囲を超えるリテラル（`main/docs/types.md`「診断」の LIT_REQ1）は、診断にする: 重さは error、コードは `LIT_REQ1`、
     /// 位置は、そのリテラル。
-    /// 指している設計: hozo.analyzer.confined、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.rangeDiagnostic、hozo.analyzer.parse
     fn analyzer_req3(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req4 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ4: 誤りは、それを含む、いちばん内側の範囲（`Chunk`）に閉じ込める: 一つの範囲が出す診断は、一つまでで、ほかの範囲の解析は、
+    /// analyzer_req4 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ4: 誤りは、次の単位のうち、それを含む、いちばん内側のものに閉じ込める: 一つの単位が出す診断は、一つまでで、ほかの単位の解析は、
     /// 誤りがないときと同じに進む。
-    /// 指している設計: hozo.analyzer.confined、hozo.analyzer.parse
+    ///
+    /// - 名前空間の頭（説明のコメント、`namespace`、名前、`{`、対の `}`）。誤りがあれば、その名前空間の中は、中の名前空間も含めて、
+    ///   解析しない。
+    /// - 範囲の頭（`Chunk` の修飾、先端、終端）。範囲は、宣言と、宣言の本体の中の要素。誤りがあれば、その範囲の本体は、解析しない。
+    ///   ただし、配線の本体の中の文とアームは、囲む文とアームの頭に誤りがあっても、解析する。
+    /// 指している設計: hozo.analyzer.scopes、hozo.analyzer.confinedModelMember、hozo.analyzer.confinedUnionMember、hozo.analyzer.confinedWiringElement、hozo.analyzer.confinedCase、hozo.analyzer.confined、hozo.analyzer.parse
     fn analyzer_req4(&self, t: &mut hozo_runtime::testing::Suite);
 }
 

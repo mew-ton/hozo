@@ -318,17 +318,40 @@ impl Impl {
         Ok(())
     }
 
-    /// namespace_decl は `NamespaceDecl`: `namespace`、名前、`{`。終端は `}`
-    ///
-    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn namespace_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        self.described(&chunk.modifiers)?;
-        let word: Step = self.step(&chunk.head)?;
-        let named: Cursor = self.qualified(&word.next)?;
-        let open: Cursor = self.scope_open(&named)?;
-        self.ended(&open)?;
-        self.closed(&chunk.tail)?;
-        Ok(())
+    /// order_diagnostic は順序の違反の診断。位置は、来た字句
+    pub(crate) fn order_diagnostic(&self, path: &String, expected: &String, found: &Token) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
+        let text: String = self.order_message(&expected, &found)?;
+        return Ok(hozo_common::generated::Diagnostic {
+            severity: hozo_common::generated::Severity::Error,
+            code: String::from("SYN_REQ3"),
+            message: <String>::clone(&text),
+            file: Some(<String>::clone(&path)),
+            range: Some(<hozo_common::generated::Range>::clone(&found.range)),
+        });
+    }
+
+    /// unreadable_diagnostic は読めない字句の診断
+    pub(crate) fn unreadable_diagnostic(&self, path: &String, found: &Token) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
+        let text: String = self.unreadable_message(&found)?;
+        return Ok(hozo_common::generated::Diagnostic {
+            severity: hozo_common::generated::Severity::Error,
+            code: String::from("SYN_REQ3"),
+            message: <String>::clone(&text),
+            file: Some(<String>::clone(&path)),
+            range: Some(<hozo_common::generated::Range>::clone(&found.range)),
+        });
+    }
+
+    /// range_diagnostic は範囲を超えるリテラルの診断
+    pub(crate) fn range_diagnostic(&self, path: &String, found: &Token) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
+        let text: String = self.range_message(&found)?;
+        return Ok(hozo_common::generated::Diagnostic {
+            severity: hozo_common::generated::Severity::Error,
+            code: String::from("LIT_REQ1"),
+            message: <String>::clone(&text),
+            file: Some(<String>::clone(&path)),
+            range: Some(<hozo_common::generated::Range>::clone(&found.range)),
+        });
     }
 
     /// model_base は model の名前の後ろ: `extends` と名前が、あれば、来て、`{`
@@ -350,18 +373,6 @@ impl Impl {
                 self.ended(&open)?;
             }
         }
-        Ok(())
-    }
-
-    /// model_decl は `ModelDecl`: `model`、命名、`extends` と名前（省ける）、`{`。終端は `}`
-    ///
-    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn model_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        self.exportable(&chunk.modifiers)?;
-        let word: Step = self.step(&chunk.head)?;
-        let named: Cursor = self.naming(&word.next)?;
-        self.model_base(&named)?;
-        self.closed(&chunk.tail)?;
         Ok(())
     }
 
@@ -409,6 +420,122 @@ impl Impl {
         Ok(())
     }
 
+    /// index_key はインデックスのキー: `[`、フィールドの名前、`:`、型、`]`
+    ///
+    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
+    pub(crate) fn index_key(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+        let open: Cursor = self.bracket_open(&at)?;
+        let named: Cursor = self.field_name(&open)?;
+        let typed: Cursor = self.colon(&named)?;
+        let key: Cursor = self.type_expr(&typed)?;
+        return self.bracket_close(&key);
+    }
+
+    /// index_decl は `Index`: インデックスのキー、`:`、型。修飾は、持たない。終端は `;`
+    ///
+    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
+    pub(crate) fn index_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+        self.ended(&chunk.modifiers)?;
+        let keyed: Cursor = self.index_key(&chunk.head)?;
+        let typed: Cursor = self.colon(&keyed)?;
+        let after: Cursor = self.type_expr(&typed)?;
+        self.ended(&after)?;
+        self.terminated(&chunk.tail)?;
+        Ok(())
+    }
+
+    /// model_member は model の本体の中の要素一つの順序を、要素の種類（`ModelMember`）ごとの op で確かめる
+    ///
+    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
+    pub(crate) fn model_member(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+        // match (chunk by hozo.analyzer.ModelMember)
+        match super::classify_model_member(&*self.model_member, &chunk)? {
+            // Override
+            ModelMember::Override => {
+                self.override_decl(&chunk)?;
+            }
+            // Index
+            ModelMember::Index => {
+                self.index_decl(&chunk)?;
+            }
+            // Field
+            ModelMember::Field => {
+                self.field_decl(&chunk)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// confined_model_member は model の本体の中の要素一つを確かめる。その要素の誤りは、ここで受けて、診断にする: 返す診断は、一つまで。
+    ///
+    /// 引数:
+    ///   - path: 範囲のあるファイルのパス
+    pub(crate) fn confined_model_member(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let found: Vec<hozo_common::generated::Diagnostic>;
+        // try
+        match (|| -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+            let found: Vec<hozo_common::generated::Diagnostic>;
+            self.model_member(&chunk)?;
+            found = Vec::new();
+            Ok(found)
+        })() {
+            Ok(v0) => {
+                found = v0;
+            }
+            // catch (e)
+            Err(e) => {
+                if e.fqn().is_none() {
+                    return Err(e);
+                }
+                // match (e by hozo.analyzer.Failure)
+                if e.downcast_ref::<OutOfOrder>().is_some() {
+                    // Order
+                    let v1: String = if let Some(v2) = e.downcast_ref::<OutOfOrder>() { <String>::clone(&v2.expected) } else { return Err(e) };
+                    let v3: Token = if let Some(v4) = e.downcast_ref::<OutOfOrder>() { <Token>::clone(&v4.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.order_diagnostic(&path, &v1, &v3)?;
+                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
+                } else if e.downcast_ref::<Unreadable>().is_some() {
+                    // Lexical
+                    let v5: Token = if let Some(v6) = e.downcast_ref::<Unreadable>() { <Token>::clone(&v6.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.unreadable_diagnostic(&path, &v5)?;
+                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
+                } else if e.downcast_ref::<OutOfRange>().is_some() {
+                    // Range
+                    let v7: Token = if let Some(v8) = e.downcast_ref::<OutOfRange>() { <Token>::clone(&v8.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.range_diagnostic(&path, &v7)?;
+                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
+                } else {
+                    return Err(e);
+                }
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// model_body は model の本体（`ModelBody`）: 中の要素を、一つずつ確かめる
+    pub(crate) fn model_body(&self, path: &String, body: &Vec<Chunk>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for element in body.iter() {
+            let mistakes: Vec<hozo_common::generated::Diagnostic> = self.confined_model_member(&path, &element)?;
+            for mistake in mistakes.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// model_decl は `ModelDecl`: `model`、命名、`extends` と名前（省ける）、`{`。終端は `}`。本体は、model の本体
+    ///
+    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
+    pub(crate) fn model_decl(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        self.exportable(&chunk.modifiers)?;
+        let word: Step = self.step(&chunk.head)?;
+        let named: Cursor = self.naming(&word.next)?;
+        self.model_base(&named)?;
+        self.closed(&chunk.tail)?;
+        return self.model_body(&path, &chunk.body);
+    }
+
     /// scalar_decl は `ScalarDecl`: `scalar`、命名、`extends`、型。終端は `;`
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
@@ -434,19 +561,6 @@ impl Impl {
         let after: Cursor = self.type_expr(&typed)?;
         self.ended(&after)?;
         self.terminated(&chunk.tail)?;
-        Ok(())
-    }
-
-    /// union_decl は `UnionDecl`: `union`、命名、`{`。終端は `}`
-    ///
-    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn union_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        self.exportable(&chunk.modifiers)?;
-        let word: Step = self.step(&chunk.head)?;
-        let named: Cursor = self.naming(&word.next)?;
-        let open: Cursor = self.scope_open(&named)?;
-        self.ended(&open)?;
-        self.closed(&chunk.tail)?;
         Ok(())
     }
 
@@ -488,10 +602,13 @@ impl Impl {
         Ok(())
     }
 
-    /// member_decl は `UnionMember`: 修飾した名前だけか、命名と、`:` とアームの型（省ける）。終端は、`;` か、`}` `;`
+    /// member_decl は `UnionMember`: 修飾した名前だけか、命名と、`:` とアームの型（省ける）。終端は、`;` か、`}` `;`。本体（その場で書く model）は、
+    /// model の本体。
+    ///
+    /// @return 本体の中の要素の誤りの診断
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn member_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+    pub(crate) fn member_decl(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.described(&chunk.modifiers)?;
         let s: Step = self.step(&chunk.head)?;
         // match (s.token by hozo.analyzer.Role)
@@ -508,7 +625,77 @@ impl Impl {
             }
         }
         self.member_tail(&chunk.tail)?;
-        Ok(())
+        return self.model_body(&path, &chunk.body);
+    }
+
+    /// confined_union_member は union の本体の中の要素（`UnionMember`）一つを確かめる。その要素の、修飾、先端、終端の誤りは、ここで受けて、診断にする。
+    ///
+    /// 引数:
+    ///   - path: 範囲のあるファイルのパス
+    pub(crate) fn confined_union_member(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let found: Vec<hozo_common::generated::Diagnostic>;
+        // try
+        match (|| -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+            let found: Vec<hozo_common::generated::Diagnostic>;
+            found = self.member_decl(&path, &chunk)?;
+            Ok(found)
+        })() {
+            Ok(v0) => {
+                found = v0;
+            }
+            // catch (e)
+            Err(e) => {
+                if e.fqn().is_none() {
+                    return Err(e);
+                }
+                // match (e by hozo.analyzer.Failure)
+                if e.downcast_ref::<OutOfOrder>().is_some() {
+                    // Order
+                    let v1: String = if let Some(v2) = e.downcast_ref::<OutOfOrder>() { <String>::clone(&v2.expected) } else { return Err(e) };
+                    let v3: Token = if let Some(v4) = e.downcast_ref::<OutOfOrder>() { <Token>::clone(&v4.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.order_diagnostic(&path, &v1, &v3)?;
+                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
+                } else if e.downcast_ref::<Unreadable>().is_some() {
+                    // Lexical
+                    let v5: Token = if let Some(v6) = e.downcast_ref::<Unreadable>() { <Token>::clone(&v6.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.unreadable_diagnostic(&path, &v5)?;
+                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
+                } else if e.downcast_ref::<OutOfRange>().is_some() {
+                    // Range
+                    let v7: Token = if let Some(v8) = e.downcast_ref::<OutOfRange>() { <Token>::clone(&v8.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.range_diagnostic(&path, &v7)?;
+                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
+                } else {
+                    return Err(e);
+                }
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// union_body は union の本体: 中の要素を、一つずつ確かめる
+    pub(crate) fn union_body(&self, path: &String, body: &Vec<Chunk>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for element in body.iter() {
+            let mistakes: Vec<hozo_common::generated::Diagnostic> = self.confined_union_member(&path, &element)?;
+            for mistake in mistakes.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// union_decl は `UnionDecl`: `union`、命名、`{`。終端は `}`。本体は、union の本体
+    ///
+    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
+    pub(crate) fn union_decl(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        self.exportable(&chunk.modifiers)?;
+        let word: Step = self.step(&chunk.head)?;
+        let named: Cursor = self.naming(&word.next)?;
+        let open: Cursor = self.scope_open(&named)?;
+        self.ended(&open)?;
+        self.closed(&chunk.tail)?;
+        return self.union_body(&path, &chunk.body);
     }
 
     /// parameter は引数一つ（`OpParam`）: 命名、`:`、型
@@ -532,6 +719,65 @@ impl Impl {
             self.parameter(&item)?;
         }
         return Ok(<Cursor>::clone(&group.next));
+    }
+
+    /// confined_wiring_element は配線の本体の中の要素一つを確かめる。その要素の、修飾、先端、終端の誤りは、ここで受けて、診断にする: 返す診断は、一つまで。
+    ///
+    /// 引数:
+    ///   - path: 範囲のあるファイルのパス
+    pub(crate) fn confined_wiring_element(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let found: Vec<hozo_common::generated::Diagnostic>;
+        // try
+        match (|| -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+            let found: Vec<hozo_common::generated::Diagnostic>;
+            self.wiring_element(&chunk)?;
+            found = Vec::new();
+            Ok(found)
+        })() {
+            Ok(v0) => {
+                found = v0;
+            }
+            // catch (e)
+            Err(e) => {
+                if e.fqn().is_none() {
+                    return Err(e);
+                }
+                // match (e by hozo.analyzer.Failure)
+                if e.downcast_ref::<OutOfOrder>().is_some() {
+                    // Order
+                    let v1: String = if let Some(v2) = e.downcast_ref::<OutOfOrder>() { <String>::clone(&v2.expected) } else { return Err(e) };
+                    let v3: Token = if let Some(v4) = e.downcast_ref::<OutOfOrder>() { <Token>::clone(&v4.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.order_diagnostic(&path, &v1, &v3)?;
+                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
+                } else if e.downcast_ref::<Unreadable>().is_some() {
+                    // Lexical
+                    let v5: Token = if let Some(v6) = e.downcast_ref::<Unreadable>() { <Token>::clone(&v6.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.unreadable_diagnostic(&path, &v5)?;
+                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
+                } else if e.downcast_ref::<OutOfRange>().is_some() {
+                    // Range
+                    let v7: Token = if let Some(v8) = e.downcast_ref::<OutOfRange>() { <Token>::clone(&v8.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.range_diagnostic(&path, &v7)?;
+                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
+                } else {
+                    return Err(e);
+                }
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// wiring_body は配線の本体（`Block`）: 中の要素を、入れ子の中のものも含めて（葉 `statements`）、一つずつ確かめる
+    pub(crate) fn wiring_body(&self, path: &String, body: &Vec<Chunk>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        let elements: Vec<Chunk> = self.statements(&body)?;
+        for element in elements.iter() {
+            let mistakes: Vec<hozo_common::generated::Diagnostic> = self.confined_wiring_element(&path, &element)?;
+            for mistake in mistakes.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
     /// op_end は op の先端の終わり: 本体の `{` が、あれば、来る
@@ -573,17 +819,17 @@ impl Impl {
         Ok(())
     }
 
-    /// op_decl は `OpDecl`: `fn`、命名、引数の並び、`:` と関数の型（省ける）、本体の `{`（省ける）。終端は、`;` か `}`
+    /// op_decl は `OpDecl`: `fn`、命名、引数の並び、`:` と関数の型（省ける）、本体の `{`（省ける）。終端は、`;` か `}`。本体は、配線の本体
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn op_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+    pub(crate) fn op_decl(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.exportable(&chunk.modifiers)?;
         let word: Step = self.step(&chunk.head)?;
         let named: Cursor = self.naming(&word.next)?;
         let params: Cursor = self.parameters(&named)?;
         self.op_rest(&params)?;
         self.finished(&chunk.tail)?;
-        Ok(())
+        return self.wiring_body(&path, &chunk.body);
     }
 
     /// read_target は read の宛先: `reads`、状態の名前
@@ -694,40 +940,17 @@ impl Impl {
         Ok(())
     }
 
-    /// exception_decl は `ExceptionDecl`: `exception`、命名、引数の並び（省ける）、`:` と型と本体の `{`（省ける）。終端は、`;` か `}`
+    /// exception_decl は `ExceptionDecl`: `exception`、命名、引数の並び（省ける）、`:` と型と本体の `{`（省ける）。終端は、`;` か `}`。本体は、
+    /// 配線の本体
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn exception_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+    pub(crate) fn exception_decl(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         self.exportable(&chunk.modifiers)?;
         let word: Step = self.step(&chunk.head)?;
         let named: Cursor = self.naming(&word.next)?;
         self.exception_rest(&named)?;
         self.finished(&chunk.tail)?;
-        Ok(())
-    }
-
-    /// index_key はインデックスのキー: `[`、フィールドの名前、`:`、型、`]`
-    ///
-    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn index_key(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
-        let open: Cursor = self.bracket_open(&at)?;
-        let named: Cursor = self.field_name(&open)?;
-        let typed: Cursor = self.colon(&named)?;
-        let key: Cursor = self.type_expr(&typed)?;
-        return self.bracket_close(&key);
-    }
-
-    /// index_decl は `Index`: インデックスのキー、`:`、型。修飾は、持たない。終端は `;`
-    ///
-    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn index_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        self.ended(&chunk.modifiers)?;
-        let keyed: Cursor = self.index_key(&chunk.head)?;
-        let typed: Cursor = self.colon(&keyed)?;
-        let after: Cursor = self.type_expr(&typed)?;
-        self.ended(&after)?;
-        self.terminated(&chunk.tail)?;
-        Ok(())
+        return self.wiring_body(&path, &chunk.body);
     }
 
     /// bind_target は bind の対象: 名前、`.`、`*` か `**`
@@ -754,102 +977,16 @@ impl Impl {
         Ok(())
     }
 
-    /// ordered は範囲一つの、字句の順序を、範囲の種類（`Kind`）ごとの op で確かめる
-    ///
-    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn ordered(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        let first: Step = self.step(&chunk.head)?;
-        // match (chunk by hozo.analyzer.Kind)
-        match super::classify_kind(&*self.kind, &chunk)? {
-            // Namespace
-            Kind::Namespace => {
-                self.namespace_decl(&chunk)?;
-            }
-            // Model
-            Kind::Model => {
-                self.model_decl(&chunk)?;
-            }
-            // Field
-            Kind::Field => {
-                self.field_decl(&chunk)?;
-            }
-            // Override
-            Kind::Override => {
-                self.override_decl(&chunk)?;
-            }
-            // Index
-            Kind::Index => {
-                self.index_decl(&chunk)?;
-            }
-            // Scalar
-            Kind::Scalar => {
-                self.scalar_decl(&chunk)?;
-            }
-            // Union
-            Kind::Union => {
-                self.union_decl(&chunk)?;
-            }
-            // Member
-            Kind::Member => {
-                self.member_decl(&chunk)?;
-            }
-            // State, Ambient
-            Kind::State | Kind::Ambient => {
-                self.value_decl(&chunk)?;
-            }
-            // Op
-            Kind::Op => {
-                self.op_decl(&chunk)?;
-            }
-            // Read
-            Kind::Read => {
-                self.read_decl(&chunk)?;
-            }
-            // Effect
-            Kind::Effect => {
-                self.effect_decl(&chunk)?;
-            }
-            // Exception
-            Kind::Exception => {
-                self.exception_decl(&chunk)?;
-            }
-            // Classify
-            Kind::Classify => {
-                self.classify_decl(&chunk)?;
-            }
-            // Case
-            Kind::Case => {
-                self.case_decl(&chunk)?;
-            }
-            // Decorator
-            Kind::Decorator => {
-                self.decorator_decl(&chunk)?;
-            }
-            // Bind
-            Kind::Bind => {
-                self.bind_decl(&chunk)?;
-            }
-            // Wiring
-            Kind::Wiring => {
-                self.wiring_element(&chunk)?;
-            }
-            // Unknown
-            Kind::Unknown => return Err(OutOfOrder { expected: String::from("宣言か、本体の中の要素"), found: <Token>::clone(&first.token) }.into()),
-        }
-        Ok(())
-    }
-
-    /// confined は範囲一つを解析する。その範囲の誤りは、ここで受けて、診断にする: 返す診断は、一つまで。
+    /// confined_case は classify の本体の中の要素（`ClassifyCase`）一つを確かめる。その要素の誤りは、ここで受けて、診断にする: 返す診断は、一つまで。
     ///
     /// 引数:
     ///   - path: 範囲のあるファイルのパス
-    ///   - chunk: 範囲
-    pub(crate) fn confined(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+    pub(crate) fn confined_case(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let found: Vec<hozo_common::generated::Diagnostic>;
         // try
         match (|| -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
             let found: Vec<hozo_common::generated::Diagnostic>;
-            self.ordered(&chunk)?;
+            self.case_decl(&chunk)?;
             found = Vec::new();
             Ok(found)
         })() {
@@ -866,39 +1003,18 @@ impl Impl {
                     // Order
                     let v1: String = if let Some(v2) = e.downcast_ref::<OutOfOrder>() { <String>::clone(&v2.expected) } else { return Err(e) };
                     let v3: Token = if let Some(v4) = e.downcast_ref::<OutOfOrder>() { <Token>::clone(&v4.found) } else { return Err(e) };
-                    let text: String = self.order_message(&v1, &v3)?;
-                    let v5: hozo_common::generated::Range = if let Some(v6) = e.downcast_ref::<OutOfOrder>() { <hozo_common::generated::Range>::clone(&v6.found.range) } else { return Err(e) };
-                    found = vec![hozo_common::generated::Diagnostic {
-                        severity: hozo_common::generated::Severity::Error,
-                        code: String::from("SYN_REQ3"),
-                        message: <String>::clone(&text),
-                        file: Some(<String>::clone(&path)),
-                        range: Some(v5),
-                    }];
+                    let mistake: hozo_common::generated::Diagnostic = self.order_diagnostic(&path, &v1, &v3)?;
+                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
                 } else if e.downcast_ref::<Unreadable>().is_some() {
                     // Lexical
-                    let v7: Token = if let Some(v8) = e.downcast_ref::<Unreadable>() { <Token>::clone(&v8.found) } else { return Err(e) };
-                    let text: String = self.unreadable_message(&v7)?;
-                    let v9: hozo_common::generated::Range = if let Some(v10) = e.downcast_ref::<Unreadable>() { <hozo_common::generated::Range>::clone(&v10.found.range) } else { return Err(e) };
-                    found = vec![hozo_common::generated::Diagnostic {
-                        severity: hozo_common::generated::Severity::Error,
-                        code: String::from("SYN_REQ3"),
-                        message: <String>::clone(&text),
-                        file: Some(<String>::clone(&path)),
-                        range: Some(v9),
-                    }];
+                    let v5: Token = if let Some(v6) = e.downcast_ref::<Unreadable>() { <Token>::clone(&v6.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.unreadable_diagnostic(&path, &v5)?;
+                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
                 } else if e.downcast_ref::<OutOfRange>().is_some() {
                     // Range
-                    let v11: Token = if let Some(v12) = e.downcast_ref::<OutOfRange>() { <Token>::clone(&v12.found) } else { return Err(e) };
-                    let text: String = self.range_message(&v11)?;
-                    let v13: hozo_common::generated::Range = if let Some(v14) = e.downcast_ref::<OutOfRange>() { <hozo_common::generated::Range>::clone(&v14.found.range) } else { return Err(e) };
-                    found = vec![hozo_common::generated::Diagnostic {
-                        severity: hozo_common::generated::Severity::Error,
-                        code: String::from("LIT_REQ1"),
-                        message: <String>::clone(&text),
-                        file: Some(<String>::clone(&path)),
-                        range: Some(v13),
-                    }];
+                    let v7: Token = if let Some(v8) = e.downcast_ref::<OutOfRange>() { <Token>::clone(&v8.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.range_diagnostic(&path, &v7)?;
+                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
                 } else {
                     return Err(e);
                 }
@@ -907,7 +1023,160 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// parse は仕様のファイルの、字句と構文を解析し、見つけた誤りを、診断にして返す。
+    /// classify_body は classify の本体: 中の要素を、一つずつ確かめる
+    pub(crate) fn classify_body(&self, path: &String, body: &Vec<Chunk>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for element in body.iter() {
+            let mistakes: Vec<hozo_common::generated::Diagnostic> = self.confined_case(&path, &element)?;
+            for mistake in mistakes.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// classify_decl は `ClassifyDecl`: 修飾、先端、終端は、葉 `classifyHead`。本体は、classify の本体
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    pub(crate) fn classify_decl(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        self.classify_head(&chunk)?;
+        return self.classify_body(&path, &chunk.body);
+    }
+
+    /// decorator_decl は `DecoratorDecl`: 修飾、先端、終端は、葉 `decoratorHead`。本体は、配線の本体
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    pub(crate) fn decorator_decl(&self, path: &String, chunk: &Chunk) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        self.decorator_head(&chunk)?;
+        return self.wiring_body(&path, &chunk.body);
+    }
+
+    /// declared は宣言一つを、宣言の種類（`Kind`）ごとの op で確かめる。
+    ///
+    /// @return 本体の中の要素の誤りの診断
+    ///
+    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
+    pub(crate) fn declared(&self, path: &String, declaration: &Declaration) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let chunk: Chunk = <Chunk>::clone(&declaration.chunk);
+        let first: Step = self.step(&chunk.head)?;
+        let found: Vec<hozo_common::generated::Diagnostic>;
+        // match (declaration by hozo.analyzer.Kind)
+        match super::classify_kind(&*self.kind, &declaration)? {
+            // Model
+            Kind::Model => {
+                found = self.model_decl(&path, &chunk)?;
+            }
+            // Scalar
+            Kind::Scalar => {
+                self.scalar_decl(&chunk)?;
+                found = Vec::new();
+            }
+            // Union
+            Kind::Union => {
+                found = self.union_decl(&path, &chunk)?;
+            }
+            // State, Ambient
+            Kind::State | Kind::Ambient => {
+                self.value_decl(&chunk)?;
+                found = Vec::new();
+            }
+            // Op
+            Kind::Op => {
+                found = self.op_decl(&path, &chunk)?;
+            }
+            // Read
+            Kind::Read => {
+                self.read_decl(&chunk)?;
+                found = Vec::new();
+            }
+            // Effect
+            Kind::Effect => {
+                self.effect_decl(&chunk)?;
+                found = Vec::new();
+            }
+            // Exception
+            Kind::Exception => {
+                found = self.exception_decl(&path, &chunk)?;
+            }
+            // Classify
+            Kind::Classify => {
+                found = self.classify_decl(&path, &chunk)?;
+            }
+            // Decorator
+            Kind::Decorator => {
+                found = self.decorator_decl(&path, &chunk)?;
+            }
+            // Bind
+            Kind::Bind => {
+                self.bind_decl(&chunk)?;
+                found = Vec::new();
+            }
+            // Unknown
+            Kind::Unknown => return Err(OutOfOrder { expected: String::from("宣言"), found: <Token>::clone(&first.token) }.into()),
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// confined は宣言一つを確かめる。その宣言の、修飾、先端、終端の誤りは、ここで受けて、診断にする。
+    ///
+    /// 引数:
+    ///   - path: 宣言のあるファイルのパス
+    pub(crate) fn confined(&self, path: &String, declaration: &Declaration) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let found: Vec<hozo_common::generated::Diagnostic>;
+        // try
+        match (|| -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+            let found: Vec<hozo_common::generated::Diagnostic>;
+            found = self.declared(&path, &declaration)?;
+            Ok(found)
+        })() {
+            Ok(v0) => {
+                found = v0;
+            }
+            // catch (e)
+            Err(e) => {
+                if e.fqn().is_none() {
+                    return Err(e);
+                }
+                // match (e by hozo.analyzer.Failure)
+                if e.downcast_ref::<OutOfOrder>().is_some() {
+                    // Order
+                    let v1: String = if let Some(v2) = e.downcast_ref::<OutOfOrder>() { <String>::clone(&v2.expected) } else { return Err(e) };
+                    let v3: Token = if let Some(v4) = e.downcast_ref::<OutOfOrder>() { <Token>::clone(&v4.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.order_diagnostic(&path, &v1, &v3)?;
+                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
+                } else if e.downcast_ref::<Unreadable>().is_some() {
+                    // Lexical
+                    let v5: Token = if let Some(v6) = e.downcast_ref::<Unreadable>() { <Token>::clone(&v6.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.unreadable_diagnostic(&path, &v5)?;
+                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
+                } else if e.downcast_ref::<OutOfRange>().is_some() {
+                    // Range
+                    let v7: Token = if let Some(v8) = e.downcast_ref::<OutOfRange>() { <Token>::clone(&v8.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.range_diagnostic(&path, &v7)?;
+                    found = vec![<hozo_common::generated::Diagnostic>::clone(&mistake)];
+                } else {
+                    return Err(e);
+                }
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// scoped は名前空間一つ: 直下のコードを、宣言に分け、宣言を、一つずつ確かめる
+    pub(crate) fn scoped(&self, path: &String, scope: &Scope) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        let declarations: Vec<Declaration> = self.chunks(&scope)?;
+        for declaration in declarations.iter() {
+            let mistakes: Vec<hozo_common::generated::Diagnostic> = self.confined(&path, &declaration)?;
+            for mistake in mistakes.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// parse は仕様のファイルの、字句と構文を解析し、見つけた誤りを、診断にして返す。ファイルごとに、名前空間の頭の違反を、診断にし、頭に
+    /// 違反のない名前空間を、一つずつ確かめる。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
@@ -915,9 +1184,13 @@ impl Impl {
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         for file in files.iter() {
             let all: Vec<Token> = self.tokens(&file)?;
-            let ranges: Vec<Chunk> = self.chunks(&all)?;
-            for chunk in ranges.iter() {
-                let mistakes: Vec<hozo_common::generated::Diagnostic> = self.confined(&file.path, &chunk)?;
+            let cut: Scoping = self.scopes(&all)?;
+            for violation in cut.violations.iter() {
+                let mistake: hozo_common::generated::Diagnostic = self.order_diagnostic(&file.path, &violation.expected, &violation.found)?;
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+            for scope in cut.scopes.iter() {
+                let mistakes: Vec<hozo_common::generated::Diagnostic> = self.scoped(&file.path, &scope)?;
                 for mistake in mistakes.iter() {
                     found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
                 }

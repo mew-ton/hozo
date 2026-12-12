@@ -220,9 +220,11 @@ pub fn classify_word(c: &dyn WordCases, v: &Token) -> Result<Word, hozo_runtime:
     )
 }
 
-/// Boundary は読んでいる位置が、範囲の境目か。葉 `chunks` が、範囲を分けるのに使う
+/// Boundary は読んでいる位置が、境目か。葉 `scopes` と `chunks` が、字句の並びを分けるのに使う
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Boundary {
+    /// 先頭の字句から、名前空間（説明のコメントを含む）が始まる
+    Namespace,
     /// 先頭の字句から、新しい範囲が始まる
     Start,
     /// 先頭の字句は、いまの範囲の続き
@@ -233,6 +235,7 @@ impl Boundary {
     /// name は、ケースの、仕様での名前。
     pub fn name(self) -> &'static str {
         match self {
+            Boundary::Namespace => "Namespace",
             Boundary::Start => "Start",
             Boundary::Inside => "Inside",
         }
@@ -243,6 +246,10 @@ impl Boundary {
 /// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
 #[allow(unused_variables)]
 pub trait BoundaryCases {
+    /// namespace はケース Namespace の述語。
+    fn namespace(&self, v: &Cursor) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Boundary.Namespace"))
+    }
     /// start はケース Start の述語。
     fn start(&self, v: &Cursor) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Boundary.Start"))
@@ -258,31 +265,22 @@ pub fn classify_boundary(c: &dyn BoundaryCases, v: &Cursor) -> Result<Boundary, 
     hozo_runtime::classify(
         "hozo.analyzer.Boundary",
         [
+            ("Namespace", Boundary::Namespace, c.namespace(v)),
             ("Start", Boundary::Start, c.start(v)),
             ("Inside", Boundary::Inside, c.inside(v)),
         ],
     )
 }
 
-/// Kind は範囲の種類。先端の頭の語と、外側の範囲（`Chunk.outer`）で決まる。生成規則は `main/docs/grammar.md`
+/// Kind は宣言の種類。先端の頭の語で決まる。生成規則は `main/docs/grammar.md`
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
-    /// `NamespaceDecl`
-    Namespace,
     /// `ModelDecl`
     Model,
-    /// model の本体の `Field`
-    Field,
-    /// model の本体の `Override`
-    Override,
-    /// model の本体の `Index`
-    Index,
     /// `ScalarDecl`
     Scalar,
     /// `UnionDecl`
     Union,
-    /// union の本体の `UnionMember`
-    Member,
     /// `StateDecl`
     State,
     /// `AmbientDecl`
@@ -297,14 +295,10 @@ pub enum Kind {
     Exception,
     /// `ClassifyDecl`
     Classify,
-    /// classify の本体の `ClassifyCase`
-    Case,
     /// `DecoratorDecl`
     Decorator,
     /// `BindDecl`
     Bind,
-    /// 配線の本体（`Block`）の中の要素: 文と、アーム
-    Wiring,
     /// どの種類でもない
     Unknown,
 }
@@ -313,14 +307,9 @@ impl Kind {
     /// name は、ケースの、仕様での名前。
     pub fn name(self) -> &'static str {
         match self {
-            Kind::Namespace => "Namespace",
             Kind::Model => "Model",
-            Kind::Field => "Field",
-            Kind::Override => "Override",
-            Kind::Index => "Index",
             Kind::Scalar => "Scalar",
             Kind::Union => "Union",
-            Kind::Member => "Member",
             Kind::State => "State",
             Kind::Ambient => "Ambient",
             Kind::Op => "Op",
@@ -328,10 +317,8 @@ impl Kind {
             Kind::Effect => "Effect",
             Kind::Exception => "Exception",
             Kind::Classify => "Classify",
-            Kind::Case => "Case",
             Kind::Decorator => "Decorator",
             Kind::Bind => "Bind",
-            Kind::Wiring => "Wiring",
             Kind::Unknown => "Unknown",
         }
     }
@@ -341,101 +328,68 @@ impl Kind {
 /// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
 #[allow(unused_variables)]
 pub trait KindCases {
-    /// namespace はケース Namespace の述語。
-    fn namespace(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Namespace"))
-    }
     /// model はケース Model の述語。
-    fn model(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
+    fn model(&self, v: &Declaration) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Model"))
     }
-    /// field はケース Field の述語。
-    fn field(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Field"))
-    }
-    /// override_ はケース Override の述語。
-    fn override_(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Override"))
-    }
-    /// index はケース Index の述語。
-    fn index(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Index"))
-    }
     /// scalar はケース Scalar の述語。
-    fn scalar(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
+    fn scalar(&self, v: &Declaration) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Scalar"))
     }
     /// union はケース Union の述語。
-    fn union(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
+    fn union(&self, v: &Declaration) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Union"))
     }
-    /// member はケース Member の述語。
-    fn member(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Member"))
-    }
     /// state はケース State の述語。
-    fn state(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
+    fn state(&self, v: &Declaration) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.State"))
     }
     /// ambient はケース Ambient の述語。
-    fn ambient(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
+    fn ambient(&self, v: &Declaration) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Ambient"))
     }
     /// op はケース Op の述語。
-    fn op(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
+    fn op(&self, v: &Declaration) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Op"))
     }
     /// read はケース Read の述語。
-    fn read(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
+    fn read(&self, v: &Declaration) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Read"))
     }
     /// effect はケース Effect の述語。
-    fn effect(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
+    fn effect(&self, v: &Declaration) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Effect"))
     }
     /// exception はケース Exception の述語。
-    fn exception(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
+    fn exception(&self, v: &Declaration) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Exception"))
     }
     /// classify はケース Classify の述語。
-    fn classify(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
+    fn classify(&self, v: &Declaration) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Classify"))
     }
-    /// case はケース Case の述語。
-    fn case(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Case"))
-    }
     /// decorator はケース Decorator の述語。
-    fn decorator(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
+    fn decorator(&self, v: &Declaration) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Decorator"))
     }
     /// bind はケース Bind の述語。
-    fn bind(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
+    fn bind(&self, v: &Declaration) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Bind"))
     }
-    /// wiring はケース Wiring の述語。
-    fn wiring(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Wiring"))
-    }
     /// unknown はケース Unknown の述語。
-    fn unknown(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
+    fn unknown(&self, v: &Declaration) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Unknown"))
     }
 }
 
 /// classify_kind は v を hozo.analyzer.Kind で分類する。すべての述語を呼び、真になった数を数える。
-pub fn classify_kind(c: &dyn KindCases, v: &Chunk) -> Result<Kind, hozo_runtime::Error> {
+pub fn classify_kind(c: &dyn KindCases, v: &Declaration) -> Result<Kind, hozo_runtime::Error> {
     hozo_runtime::classify(
         "hozo.analyzer.Kind",
         [
-            ("Namespace", Kind::Namespace, c.namespace(v)),
             ("Model", Kind::Model, c.model(v)),
-            ("Field", Kind::Field, c.field(v)),
-            ("Override", Kind::Override, c.override_(v)),
-            ("Index", Kind::Index, c.index(v)),
             ("Scalar", Kind::Scalar, c.scalar(v)),
             ("Union", Kind::Union, c.union(v)),
-            ("Member", Kind::Member, c.member(v)),
             ("State", Kind::State, c.state(v)),
             ("Ambient", Kind::Ambient, c.ambient(v)),
             ("Op", Kind::Op, c.op(v)),
@@ -443,11 +397,61 @@ pub fn classify_kind(c: &dyn KindCases, v: &Chunk) -> Result<Kind, hozo_runtime:
             ("Effect", Kind::Effect, c.effect(v)),
             ("Exception", Kind::Exception, c.exception(v)),
             ("Classify", Kind::Classify, c.classify(v)),
-            ("Case", Kind::Case, c.case(v)),
             ("Decorator", Kind::Decorator, c.decorator(v)),
             ("Bind", Kind::Bind, c.bind(v)),
-            ("Wiring", Kind::Wiring, c.wiring(v)),
             ("Unknown", Kind::Unknown, c.unknown(v)),
+        ],
+    )
+}
+
+/// ModelMember は model の本体（`ModelBody`）の中の要素の種類。先端の頭の字句で決まる
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModelMember {
+    /// `Override`: 頭が `override`
+    Override,
+    /// `Index`: 頭が `[`
+    Index,
+    /// `Field`: ほかの頭
+    Field,
+}
+
+impl ModelMember {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            ModelMember::Override => "Override",
+            ModelMember::Index => "Index",
+            ModelMember::Field => "Field",
+        }
+    }
+}
+
+/// ModelMemberCases は分類 hozo.analyzer.ModelMember のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
+pub trait ModelMemberCases {
+    /// override_ はケース Override の述語。
+    fn override_(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.ModelMember.Override"))
+    }
+    /// index はケース Index の述語。
+    fn index(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.ModelMember.Index"))
+    }
+    /// field はケース Field の述語。
+    fn field(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.ModelMember.Field"))
+    }
+}
+
+/// classify_model_member は v を hozo.analyzer.ModelMember で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_model_member(c: &dyn ModelMemberCases, v: &Chunk) -> Result<ModelMember, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "hozo.analyzer.ModelMember",
+        [
+            ("Override", ModelMember::Override, c.override_(v)),
+            ("Index", ModelMember::Index, c.index(v)),
+            ("Field", ModelMember::Field, c.field(v)),
         ],
     )
 }

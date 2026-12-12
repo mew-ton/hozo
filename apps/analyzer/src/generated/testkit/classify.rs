@@ -209,6 +209,8 @@ pub fn run_word(cases: &dyn crate::generated::WordCases, x: &dyn WordExamples) {
 /// BoundaryExamples は、分類 hozo.analyzer.Boundary の判定の、ケースごとの例: そのケースに当たる値。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait BoundaryExamples {
+    /// namespace は、ケース Namespace に当たる値。
+    fn namespace(&self) -> crate::generated::Cursor;
     /// start は、ケース Start に当たる値。
     fn start(&self) -> crate::generated::Cursor;
     /// inside は、ケース Inside に当たる値。
@@ -219,6 +221,13 @@ pub trait BoundaryExamples {
 /// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_boundary に渡し、そのケースになることを確かめる。
 pub fn run_boundary(cases: &dyn crate::generated::BoundaryCases, x: &dyn BoundaryExamples) {
     let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.analyzer.Boundary/Namespace", || {
+        match crate::generated::classify_boundary(cases, &x.namespace()) {
+            Ok(crate::generated::Boundary::Namespace) => {}
+            Ok(kind) => panic!("want case Namespace, got {}", kind.name()),
+            Err(err) => panic!("want case Namespace, got error {}", err),
+        }
+    });
     s.case("hozo.analyzer.Boundary/Start", || {
         match crate::generated::classify_boundary(cases, &x.start()) {
             Ok(crate::generated::Boundary::Start) => {}
@@ -239,85 +248,43 @@ pub fn run_boundary(cases: &dyn crate::generated::BoundaryCases, x: &dyn Boundar
 /// KindExamples は、分類 hozo.analyzer.Kind の判定の、ケースごとの例: そのケースに当たる値。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait KindExamples {
-    /// namespace は、ケース Namespace に当たる値。
-    fn namespace(&self) -> crate::generated::Chunk;
     /// model は、ケース Model に当たる値。
-    fn model(&self) -> crate::generated::Chunk;
-    /// field は、ケース Field に当たる値。
-    fn field(&self) -> crate::generated::Chunk;
-    /// override_ は、ケース Override に当たる値。
-    fn override_(&self) -> crate::generated::Chunk;
-    /// index は、ケース Index に当たる値。
-    fn index(&self) -> crate::generated::Chunk;
+    fn model(&self) -> crate::generated::Declaration;
     /// scalar は、ケース Scalar に当たる値。
-    fn scalar(&self) -> crate::generated::Chunk;
+    fn scalar(&self) -> crate::generated::Declaration;
     /// union は、ケース Union に当たる値。
-    fn union(&self) -> crate::generated::Chunk;
-    /// member は、ケース Member に当たる値。
-    fn member(&self) -> crate::generated::Chunk;
+    fn union(&self) -> crate::generated::Declaration;
     /// state は、ケース State に当たる値。
-    fn state(&self) -> crate::generated::Chunk;
+    fn state(&self) -> crate::generated::Declaration;
     /// ambient は、ケース Ambient に当たる値。
-    fn ambient(&self) -> crate::generated::Chunk;
+    fn ambient(&self) -> crate::generated::Declaration;
     /// op は、ケース Op に当たる値。
-    fn op(&self) -> crate::generated::Chunk;
+    fn op(&self) -> crate::generated::Declaration;
     /// read は、ケース Read に当たる値。
-    fn read(&self) -> crate::generated::Chunk;
+    fn read(&self) -> crate::generated::Declaration;
     /// effect は、ケース Effect に当たる値。
-    fn effect(&self) -> crate::generated::Chunk;
+    fn effect(&self) -> crate::generated::Declaration;
     /// exception は、ケース Exception に当たる値。
-    fn exception(&self) -> crate::generated::Chunk;
+    fn exception(&self) -> crate::generated::Declaration;
     /// classify は、ケース Classify に当たる値。
-    fn classify(&self) -> crate::generated::Chunk;
-    /// case は、ケース Case に当たる値。
-    fn case(&self) -> crate::generated::Chunk;
+    fn classify(&self) -> crate::generated::Declaration;
     /// decorator は、ケース Decorator に当たる値。
-    fn decorator(&self) -> crate::generated::Chunk;
+    fn decorator(&self) -> crate::generated::Declaration;
     /// bind は、ケース Bind に当たる値。
-    fn bind(&self) -> crate::generated::Chunk;
-    /// wiring は、ケース Wiring に当たる値。
-    fn wiring(&self) -> crate::generated::Chunk;
+    fn bind(&self) -> crate::generated::Declaration;
     /// unknown は、ケース Unknown に当たる値。
-    fn unknown(&self) -> crate::generated::Chunk;
+    fn unknown(&self) -> crate::generated::Declaration;
 }
 
 /// run_kind は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
 /// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_kind に渡し、そのケースになることを確かめる。
 pub fn run_kind(cases: &dyn crate::generated::KindCases, x: &dyn KindExamples) {
     let mut s = hozo_runtime::testing::Suite::new();
-    s.case("hozo.analyzer.Kind/Namespace", || {
-        match crate::generated::classify_kind(cases, &x.namespace()) {
-            Ok(crate::generated::Kind::Namespace) => {}
-            Ok(kind) => panic!("want case Namespace, got {}", kind.name()),
-            Err(err) => panic!("want case Namespace, got error {}", err),
-        }
-    });
     s.case("hozo.analyzer.Kind/Model", || {
         match crate::generated::classify_kind(cases, &x.model()) {
             Ok(crate::generated::Kind::Model) => {}
             Ok(kind) => panic!("want case Model, got {}", kind.name()),
             Err(err) => panic!("want case Model, got error {}", err),
-        }
-    });
-    s.case("hozo.analyzer.Kind/Field", || {
-        match crate::generated::classify_kind(cases, &x.field()) {
-            Ok(crate::generated::Kind::Field) => {}
-            Ok(kind) => panic!("want case Field, got {}", kind.name()),
-            Err(err) => panic!("want case Field, got error {}", err),
-        }
-    });
-    s.case("hozo.analyzer.Kind/Override", || {
-        match crate::generated::classify_kind(cases, &x.override_()) {
-            Ok(crate::generated::Kind::Override) => {}
-            Ok(kind) => panic!("want case Override, got {}", kind.name()),
-            Err(err) => panic!("want case Override, got error {}", err),
-        }
-    });
-    s.case("hozo.analyzer.Kind/Index", || {
-        match crate::generated::classify_kind(cases, &x.index()) {
-            Ok(crate::generated::Kind::Index) => {}
-            Ok(kind) => panic!("want case Index, got {}", kind.name()),
-            Err(err) => panic!("want case Index, got error {}", err),
         }
     });
     s.case("hozo.analyzer.Kind/Scalar", || {
@@ -332,13 +299,6 @@ pub fn run_kind(cases: &dyn crate::generated::KindCases, x: &dyn KindExamples) {
             Ok(crate::generated::Kind::Union) => {}
             Ok(kind) => panic!("want case Union, got {}", kind.name()),
             Err(err) => panic!("want case Union, got error {}", err),
-        }
-    });
-    s.case("hozo.analyzer.Kind/Member", || {
-        match crate::generated::classify_kind(cases, &x.member()) {
-            Ok(crate::generated::Kind::Member) => {}
-            Ok(kind) => panic!("want case Member, got {}", kind.name()),
-            Err(err) => panic!("want case Member, got error {}", err),
         }
     });
     s.case("hozo.analyzer.Kind/State", || {
@@ -390,13 +350,6 @@ pub fn run_kind(cases: &dyn crate::generated::KindCases, x: &dyn KindExamples) {
             Err(err) => panic!("want case Classify, got error {}", err),
         }
     });
-    s.case("hozo.analyzer.Kind/Case", || {
-        match crate::generated::classify_kind(cases, &x.case()) {
-            Ok(crate::generated::Kind::Case) => {}
-            Ok(kind) => panic!("want case Case, got {}", kind.name()),
-            Err(err) => panic!("want case Case, got error {}", err),
-        }
-    });
     s.case("hozo.analyzer.Kind/Decorator", || {
         match crate::generated::classify_kind(cases, &x.decorator()) {
             Ok(crate::generated::Kind::Decorator) => {}
@@ -411,18 +364,50 @@ pub fn run_kind(cases: &dyn crate::generated::KindCases, x: &dyn KindExamples) {
             Err(err) => panic!("want case Bind, got error {}", err),
         }
     });
-    s.case("hozo.analyzer.Kind/Wiring", || {
-        match crate::generated::classify_kind(cases, &x.wiring()) {
-            Ok(crate::generated::Kind::Wiring) => {}
-            Ok(kind) => panic!("want case Wiring, got {}", kind.name()),
-            Err(err) => panic!("want case Wiring, got error {}", err),
-        }
-    });
     s.case("hozo.analyzer.Kind/Unknown", || {
         match crate::generated::classify_kind(cases, &x.unknown()) {
             Ok(crate::generated::Kind::Unknown) => {}
             Ok(kind) => panic!("want case Unknown, got {}", kind.name()),
             Err(err) => panic!("want case Unknown, got error {}", err),
+        }
+    });
+    s.finish();
+}
+
+/// ModelMemberExamples は、分類 hozo.analyzer.ModelMember の判定の、ケースごとの例: そのケースに当たる値。
+/// メソッドが一つでも足りない impl は、コンパイルできない。
+pub trait ModelMemberExamples {
+    /// override_ は、ケース Override に当たる値。
+    fn override_(&self) -> crate::generated::Chunk;
+    /// index は、ケース Index に当たる値。
+    fn index(&self) -> crate::generated::Chunk;
+    /// field は、ケース Field に当たる値。
+    fn field(&self) -> crate::generated::Chunk;
+}
+
+/// run_model_member は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_model_member に渡し、そのケースになることを確かめる。
+pub fn run_model_member(cases: &dyn crate::generated::ModelMemberCases, x: &dyn ModelMemberExamples) {
+    let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.analyzer.ModelMember/Override", || {
+        match crate::generated::classify_model_member(cases, &x.override_()) {
+            Ok(crate::generated::ModelMember::Override) => {}
+            Ok(kind) => panic!("want case Override, got {}", kind.name()),
+            Err(err) => panic!("want case Override, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.ModelMember/Index", || {
+        match crate::generated::classify_model_member(cases, &x.index()) {
+            Ok(crate::generated::ModelMember::Index) => {}
+            Ok(kind) => panic!("want case Index, got {}", kind.name()),
+            Err(err) => panic!("want case Index, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.ModelMember/Field", || {
+        match crate::generated::classify_model_member(cases, &x.field()) {
+            Ok(crate::generated::ModelMember::Field) => {}
+            Ok(kind) => panic!("want case Field, got {}", kind.name()),
+            Err(err) => panic!("want case Field, got error {}", err),
         }
     });
     s.finish();

@@ -12,6 +12,8 @@ impl generated::Leaves for Analyzer {}
 
 impl generated::KindCases for Analyzer {}
 
+impl generated::ModelMemberCases for Analyzer {}
+
 impl generated::RoleCases for Analyzer {}
 
 impl generated::WordCases for Analyzer {}
@@ -20,6 +22,7 @@ impl generated::WordCases for Analyzer {}
 pub fn ops() -> generated::Impl {
     let analyzer = Rc::new(Analyzer);
     generated::Impl::new(
+        analyzer.clone(),
         analyzer.clone(),
         analyzer.clone(),
         analyzer.clone(),
