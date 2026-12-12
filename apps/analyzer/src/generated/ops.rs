@@ -16,7 +16,7 @@ pub trait Ops {
     /// trees は仕様のファイル一つの宣言を、解決の前の木にして返す。誤りの診断は、返さない（op `parse` が返す）。
     ///
     /// 引数:
-    ///   - file: 仕様のファイル @return 頭に誤りのなかった宣言の木。名前空間の始まりの順、その中で、書いた順
+    ///   - file: 仕様のファイル @return 頭に誤りのなかった宣言の木。ファイルの直下の宣言が先で、その後ろに、名前空間ごとの宣言が、名前空間の始まりの順。 その中では、書いた順
     fn trees(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Tree>, hozo_runtime::Error>;
 }
 
@@ -165,6 +165,9 @@ pub trait Leaves {
     /// op_type は op の関数の型が来る: 戻り値（省ける）と、節 `throws`、`reads`、`effects` の並び（`main/docs/grammar.md`「op」の `OpDecl` の、
     /// `:` の後ろから、`;` か本体の前まで）。
     ///
+    /// op の節では、`outer` を、節の頭と読まない（未決: #641）: `fn f(): outer throws E;` の `outer` は、戻り値の型の名前で、
+    /// `fn f(): User outer throws E;` は、順序の違反。この葉が返す `ThrowsClause.outer` は、いつも、ない。
+    ///
     /// @return 読んだ関数の型と、その後ろの位置
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
@@ -268,6 +271,10 @@ pub trait Leaves {
     /// - 付ける先が `op` だけの `for` の形（`decorator m for op;`）と、`fn` も `for` も `=` もない形（`decorator m;`）。
     /// - `for` の形の、付ける先の後ろの、節か、本体。
     /// - `fn` という名前のデコレータの宣言。
+    /// - `CaseKind` の `of` の後ろの、省略可能な型（いちばん外が `?` か、`nullable<…>`）: `for case of M?`、`any case of M??`。
+    ///   引数の型（`ParamType`）の、いちばん後ろの `?` 一つは、引数を省ける印（`AnyType.optional`）で、型には、数えない。
+    /// - `any case …` の後ろの `on 状態.操作`（`any case on orders.put`、`any case of never on orders.put`。未決: #642）。`of` の
+    ///   後ろの型に続く `on` は、型の絞り込み（`OnType`）として読む（`any case of M on K.A`）。
     ///
     /// 修飾のうち、核の印（`CoreMark`）は、`marks` に、ほかのデコレータの適用は、`modifiers.decorators` に入る。
     ///
@@ -472,6 +479,9 @@ impl Impl {
     /// op_type は op の関数の型が来る: 戻り値（省ける）と、節 `throws`、`reads`、`effects` の並び（`main/docs/grammar.md`「op」の `OpDecl` の、
     /// `:` の後ろから、`;` か本体の前まで）。
     ///
+    /// op の節では、`outer` を、節の頭と読まない（未決: #641）: `fn f(): outer throws E;` の `outer` は、戻り値の型の名前で、
+    /// `fn f(): User outer throws E;` は、順序の違反。この葉が返す `ThrowsClause.outer` は、いつも、ない。
+    ///
     /// @return 読んだ関数の型と、その後ろの位置
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
@@ -575,6 +585,10 @@ impl Impl {
     /// - 付ける先が `op` だけの `for` の形（`decorator m for op;`）と、`fn` も `for` も `=` もない形（`decorator m;`）。
     /// - `for` の形の、付ける先の後ろの、節か、本体。
     /// - `fn` という名前のデコレータの宣言。
+    /// - `CaseKind` の `of` の後ろの、省略可能な型（いちばん外が `?` か、`nullable<…>`）: `for case of M?`、`any case of M??`。
+    ///   引数の型（`ParamType`）の、いちばん後ろの `?` 一つは、引数を省ける印（`AnyType.optional`）で、型には、数えない。
+    /// - `any case …` の後ろの `on 状態.操作`（`any case on orders.put`、`any case of never on orders.put`。未決: #642）。`of` の
+    ///   後ろの型に続く `on` は、型の絞り込み（`OnType`）として読む（`any case of M on K.A`）。
     ///
     /// 修飾のうち、核の印（`CoreMark`）は、`marks` に、ほかのデコレータの適用は、`modifiers.decorators` に入る。
     ///

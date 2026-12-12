@@ -70,8 +70,9 @@ pub trait Requirements {
     /// - `void` と `never` は、`TypeExpr` にならない。
     /// 指している設計: hozo.analyzer.typeExpr
     fn analyzer_req7(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req8 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ8: op `trees` は、ファイル一つの宣言を、宣言ごとの、解決の前の木（`Tree`）にして返す。並びは、名前空間の始まりの順、その中で、
-    /// 書いた順。名前空間は、木にならない: 中の宣言が、並ぶ。
+    /// analyzer_req8 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ8: op `trees` は、ファイル一つの宣言を、宣言ごとの、解決の前の木（`Tree`）にして返す。並びは、ファイルの直下の宣言が先
+    /// （名前空間の後ろに書いたものも）で、その後ろに、名前空間ごとの宣言が、名前空間の始まりの順。その中では、書いた順。名前空間は、
+    /// 木にならない: 中の宣言が、並ぶ。
     ///
     /// | 宣言（`main/docs/grammar.md`「ファイルと宣言」の `Declaration` と `BindDecl`） | `Tree` のアーム | 型 |
     /// |---|---|---|
@@ -96,8 +97,10 @@ pub trait Requirements {
     /// - 説明のコメントの中のタグの誤りは、木には、出ない。
     /// - 名前（`Ident`、`FieldName`、`QualifiedName`、`DecoratorRef`、`ExcRef` など）は、字句一つ（`Token`）。型は、`TypeExpr`
     ///   （`Requirement.ANALYZER_REQ7`）。
-    /// - その位置でだけ意味を持つ語（戻り値の型の `void` と `never`、`Override` の型の `never`、ケースの `as` の後ろの `else` と
-    ///   `none`、`CaseKind` の `of` の後ろの `any` と `never`）は、`TypeExpr` に入れず、union `TypeOrKeyword` のアーム `Keyword`。
+    /// - その位置でだけ意味を持つ語（戻り値の型の `void` と `never`、`Override` の型の `never`、`CaseTyping` の `Type "as" …` の形
+    ///   （`ValueTyping`）の `as` の後ろの `else` と `none`、`CaseKind` の `of` の後ろの `any` と `never`）は、`TypeExpr` に入れず、
+    ///   union `TypeOrKeyword` のアーム `Keyword`。`CaseTyping` の `"any" "exception" "as" …` の形の `else` は、`TypeOrKeyword` では
+    ///   なく、`ExceptionTyping.rest`（`Requirement.ANALYZER_REQ12`）。
     /// 指している設計: hozo.analyzer.trees
     fn analyzer_req8(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req9 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ9: op `trees` が返す木の、修飾と、デコレータの適用は、`main/docs/grammar.md`「ファイルと宣言」「デコレータの適用」の
@@ -106,7 +109,7 @@ pub trait Requirements {
     /// | 生成規則 | 木 |
     /// |---|---|
     /// | `Decl`、`Field`、`Override`、`UnionMember`、`ClassifyCase` の頭の `[ DocComment ]` | `Modifiers.doc`: 説明のコメントの字句 |
-    /// | 同じ所の `{ Decorator }` | `Modifiers.decorators` |
+    /// | `Decl`、`Field`、`Override`、`ClassifyCase` の頭の `{ Decorator }` | `Modifiers.decorators` |
     /// | 宣言の `[ "export" ]` | `Modifiers.exported`: その字句 |
     /// | `Decorator` | 型 `Decorator`（`name` は、`DecoratorRef` の字句） |
     /// | `Args` と `Arg` | `Decorator.args`: 型 `Arg` の並び。`Arg` の `[ Ident ":" ]` は、`Arg.name` |
@@ -114,6 +117,8 @@ pub trait Requirements {
     /// | `ArgValue` の `"[" [ ArgValue { "," ArgValue } ] "]"` | アーム `ArgValue.List`: `ArgValue` の並び |
     ///
     /// - `BindDecl` と `Index` は、修飾を持たない。
+    /// - `UnionMember` の修飾は、説明のコメントだけ: メンバーの前のデコレータの適用は、順序の違反で、そのメンバーは、木に
+    ///   入らない（`union U { @m C: M; }`）。`UnionMember.modifiers.decorators` は、いつも、空。
     /// - デコレータの宣言の、核の印（`CoreMark`）は、`Modifiers.decorators` に入らない（`Requirement.ANALYZER_REQ12`）。
     /// 指している設計: hozo.analyzer.trees
     fn analyzer_req9(&self, t: &mut hozo_runtime::testing::Suite);
@@ -169,7 +174,7 @@ pub trait Requirements {
     /// | `CaseTyping` の `Type "as" ( Type \| "else" \| "none" )` | アーム `CaseTyping.Value`: 型 `ValueTyping`（`subject`、`type`） |
     /// | `CaseTyping` の `"any" "exception" "as" ( ExcRef { "\|" ExcRef } \| "else" )` | アーム `CaseTyping.Exception`: 型 `ExceptionTyping`（`exceptions` か、`rest`） |
     /// | `DecoratorDecl` の三つの形 | union `DecoratorDecl` のアーム `Fn`、`For`、`Alias` |
-    /// | `{ CoreMark }` | `FnDecorator.marks`、`ForDecorator.marks`: 印の字句の並び |
+    /// | `{ CoreMark }` | `FnDecorator.marks`、`ForDecorator.marks`: `@` の後ろの、印の名前の字句の並び |
     /// | `DecoratorName` | `name` |
     /// | `FnParams` の `WrappedParam` | `FnDecorator.wrapped`: 引数の名前の字句 |
     /// | `Param`、`RestParam` | 型 `DecoratorParam`（`params` の要素と、`rest`） |

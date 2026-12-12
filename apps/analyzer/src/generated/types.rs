@@ -962,7 +962,7 @@ impl TypeRead {
 }
 
 /// TypeOrKeyword は型の式か、その位置でだけ意味を持つ語。書ける語は、位置で決まる: 戻り値の型（`ReturnType`）は `void` と `never`、`Override`
-/// の型は `never`、ケースの `as` の後ろは `else` と `none`、`CaseKind` の `of` の後ろは `any` と `never`。
+/// の型は `never`、`ValueTyping` の `as` の後ろは `else` と `none`、`CaseKind` の `of` の後ろは `any` と `never`。
 #[derive(Debug, Clone, PartialEq)]
 pub enum TypeOrKeyword {
     /// その位置でだけ意味を持つ語
@@ -2469,7 +2469,7 @@ impl ReturnRead {
 /// ThrowsClause は `ThrowsClause`。効果の `EffectThrows` は、この形にしない（`EffectType.throws`）
 #[derive(Debug, Clone, PartialEq)]
 pub struct ThrowsClause {
-    /// `outer`。書いていなければ、ない
+    /// `outer`。書いていなければ、ない。op の節では、いつも、ない（葉 `opType`）
     pub outer: Option<Token>,
     /// 例外の名前（`ExcRef`）。書いた順
     pub exceptions: Vec<Token>,
@@ -3754,7 +3754,8 @@ impl CasesRead {
 /// CaseKind は `CaseKind`
 #[derive(Debug, Clone, PartialEq)]
 pub struct CaseKind {
-    /// `of` の後ろ: 型の式か、`any` か、`never`。`of` を書いていなければ、ない
+    /// `of` の後ろ: 型の式か、`any` か、`never`。`of` を書いていなければ、ない。型の式は、絞り込み（`OnType`）までの全体で、
+    /// 絞り込みのケースは、`TypeExpr.cases`（`case of M on K.A`）
     pub subject: Option<TypeOrKeyword>,
 }
 
@@ -3834,9 +3835,15 @@ impl hozo_runtime::Validate for KindRef {}
 pub struct AnyType {
     /// `any` の後ろの種類
     pub kind: KindRef,
-    /// `on` の後ろの、状態の名前と操作（`QualifiedName "." StateOp`）。字句一つ。書いていなければ、ない
+    /// `on` の後ろの、状態の名前と操作（`QualifiedName "." StateOp`）。字句一つ。書いていなければ、ない。種類が `CaseKind` なら、
+    /// いつも、ない（葉 `decoratorHead`）
     pub on: Option<Token>,
-    /// いちばん後ろの `?`（`ParamType` の、引数を省ける印）。書いていなければ、ない
+    /// いちばん後ろの `?`（`ParamType` の、引数を省ける印）。書いていなければ、ない。
+    ///
+    /// 種類が `case of 型` なら、型の式の、いちばん後ろの `?` 一つが、この印で、`CaseKind.subject` の `TypeExpr.suffixes` には、
+    /// 入らない（`any case of M?` の対象は `M`。`any case of M??` は、`?` 一つが、型に残る）。絞り込みを書いた型には、この印を
+    /// 書けない: `on` の後ろに `?` は続かない（`any case of M on K.A?` は、順序の違反）。残りの引数の型（`RestType`）と、付ける先
+    /// （`Target`）では、いつも、ない。
     pub optional: Option<Token>,
 }
 
@@ -3988,7 +3995,7 @@ impl DecoratorParam {
 #[derive(Debug, Clone, PartialEq)]
 pub struct FnDecorator {
     pub modifiers: Modifiers,
-    /// 核の印（`CoreMark`）。書いた順
+    /// 核の印（`CoreMark`）: `@` の後ろの、印の名前の字句。書いた順
     pub marks: Vec<Token>,
     /// デコレータの名前
     pub name: Token,
@@ -4089,7 +4096,7 @@ impl FnDecorator {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ForDecorator {
     pub modifiers: Modifiers,
-    /// 核の印（`CoreMark`）。書いた順
+    /// 核の印（`CoreMark`）: `@` の後ろの、印の名前の字句。書いた順
     pub marks: Vec<Token>,
     /// デコレータの名前
     pub name: Token,

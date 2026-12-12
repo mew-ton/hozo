@@ -794,7 +794,7 @@ impl Impl {
     }
 
     /// member_decl は `UnionMember`: 修飾した名前だけか、命名と、`:` とアームの型（省ける）。終端は、`;` か、`}` `;`。本体（その場で書く model）は、
-    /// model の本体。
+    /// model の本体。修飾は、説明のコメントだけで、デコレータの適用は、書けない。
     ///
     /// @return 本体の中の要素の誤りの診断と、読んだメンバー一つ。頭の誤りは、例外で、本体の診断も、返らない
     ///
@@ -1835,7 +1835,7 @@ impl Impl {
     /// trees は仕様のファイル一つの宣言を、解決の前の木にして返す。誤りの診断は、返さない（op `parse` が返す）。
     ///
     /// 引数:
-    ///   - file: 仕様のファイル @return 頭に誤りのなかった宣言の木。名前空間の始まりの順、その中で、書いた順
+    ///   - file: 仕様のファイル @return 頭に誤りのなかった宣言の木。ファイルの直下の宣言が先で、その後ろに、名前空間ごとの宣言が、名前空間の始まりの順。 その中では、書いた順
     pub fn trees(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Tree>, hozo_runtime::Error> {
         let all: Cursor = self.tokens(&file)?;
         let cut: Scoping = self.scopes(&all)?;
