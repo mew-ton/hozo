@@ -196,8 +196,9 @@ impl Step {
 pub struct Scope {
     /// 名前空間の名前。入れ子の名前空間は、外側の名前を `.` でつないだ名前。ファイルの直下は、空
     pub name: String,
-    /// 直下のコード。中の名前空間の字句は、含まない
-    pub code: Vec<Token>,
+    /// 直下のコード。中の名前空間の字句は、含まない。並びの終わり（`Cursor.end`）の位置は、名前空間を閉じる `}`。ファイルの直下では、
+    /// ファイルの終わり
+    pub code: Cursor,
 }
 
 impl hozo_runtime::Json for Scope {
@@ -238,7 +239,7 @@ impl hozo_runtime::Validate for Scope {}
 /// Scope の下書き。値を入れてから、Scope::build で仕上げる。
 pub struct ScopeDraft {
     pub name: String,
-    pub code: Vec<Token>,
+    pub code: Cursor,
 }
 
 impl Scope {

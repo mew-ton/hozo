@@ -190,8 +190,8 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.disjointSequence"))
     }
 
-    /// statement は文一つ（`Stmt`。`try` の範囲と、`catch` の範囲と、`throw` の文も含む）の、先端、終端の順序を確かめる（`main/docs/grammar.md`
-    /// 「配線」）。文の位置（`throw` の文を書ける所か）は、確かめない。
+    /// statement は文一つ（`Stmt`。`try` の範囲と、`catch` の範囲と、`throw` の文も含む）の、修飾、先端、終端の順序を確かめる（`main/docs/grammar.md`
+    /// 「配線」）。文は、修飾（説明のコメントと、デコレータの適用）を持てない。文の位置（`throw` の文を書ける所か）は、確かめない。
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
     fn statement(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
@@ -443,8 +443,8 @@ impl Impl {
         self.leaves.disjoint_sequence(block)
     }
 
-    /// statement は文一つ（`Stmt`。`try` の範囲と、`catch` の範囲と、`throw` の文も含む）の、先端、終端の順序を確かめる（`main/docs/grammar.md`
-    /// 「配線」）。文の位置（`throw` の文を書ける所か）は、確かめない。
+    /// statement は文一つ（`Stmt`。`try` の範囲と、`catch` の範囲と、`throw` の文も含む）の、修飾、先端、終端の順序を確かめる（`main/docs/grammar.md`
+    /// 「配線」）。文は、修飾（説明のコメントと、デコレータの適用）を持てない。文の位置（`throw` の文を書ける所か）は、確かめない。
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
     pub(crate) fn statement(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
