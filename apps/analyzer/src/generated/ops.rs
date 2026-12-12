@@ -12,6 +12,12 @@ pub trait Ops {
     /// 引数:
     ///   - files: 仕様のファイル
     fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// trees は仕様のファイル一つの宣言を、解決の前の木にして返す。誤りの診断は、返さない（op `parse` が返す）。
+    ///
+    /// 引数:
+    ///   - file: 仕様のファイル @return 頭に誤りのなかった宣言の木。ファイルの直下の宣言が先で、その後ろに、名前空間ごとの宣言が、名前空間の始まりの順。 その中では、書いた順
+    fn trees(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Tree>, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
@@ -117,8 +123,10 @@ pub trait Leaves {
     /// 適用の名前は、`main/docs/grammar.md`「識別子」の `DecoratorRef`: 最後の要素だけ、予約語でよい（`@http.default`、`@effects`、
     /// `@fn`）。最後でない要素が予約語の名前（`@a.op.x`）は、順序の違反。
     ///
+    /// @return 読んだ適用と、その後ろの位置
+    ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn decorators(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+    fn decorators(&self, at: &Cursor) -> Result<DecoratorsRead, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.decorators"))
     }
 
@@ -157,8 +165,13 @@ pub trait Leaves {
     /// op_type は op の関数の型が来る: 戻り値（省ける）と、節 `throws`、`reads`、`effects` の並び（`main/docs/grammar.md`「op」の `OpDecl` の、
     /// `:` の後ろから、`;` か本体の前まで）。
     ///
+    /// op の節では、`outer` を、節の頭と読まない（未決: #641）: `fn f(): outer throws E;` の `outer` は、戻り値の型の名前で、
+    /// `fn f(): User outer throws E;` は、順序の違反。この葉が返す `ThrowsClause.outer` は、いつも、ない。
+    ///
+    /// @return 読んだ関数の型と、その後ろの位置
+    ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn op_type(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+    fn op_type(&self, at: &Cursor) -> Result<FnTypeRead, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.opType"))
     }
 
@@ -227,37 +240,46 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.disjointArm"))
     }
 
-    /// effect_decl は `EffectDecl` の順序を確かめる（`main/docs/grammar.md`「exception / effect / read」）。
+    /// effect_type は効果の関数の型が来て、並びが終わる（`main/docs/grammar.md`「exception / effect / read」の `EffectDecl` の、`:` の後ろ）:
+    /// 戻り値の型（省ける）、`throws` と例外の並び（省ける）、`effects`、宛先。
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn effect_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.effectDecl"))
+    fn effect_type(&self, at: &Cursor) -> Result<EffectType, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.effectType"))
     }
 
-    /// classify_head は `ClassifyDecl` の、修飾、先端、終端の順序を確かめる（`main/docs/grammar.md`「classify」）。
+    /// classify_subject は分類の対象が来て、並びが終わる（`main/docs/grammar.md`「classify」の `ClassifyDecl` の、名前の後ろ）: `of`、対象
+    /// （`ClassifySubject`）、`{`。
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn classify_head(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.classifyHead"))
+    fn classify_subject(&self, at: &Cursor) -> Result<ClassifySubject, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.classifySubject"))
     }
 
-    /// case_decl は `ClassifyCase` の順序を確かめる（`main/docs/grammar.md`「classify」）。
+    /// case_typings はケースの名前の後ろが来て、並びが終わる（`main/docs/grammar.md`「classify」の `ClassifyCase` の、名前の後ろ）: `:` と、`,` で
+    /// 区切った `CaseTyping`。何も書いていなければ、空。
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn case_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.caseDecl"))
+    fn case_typings(&self, at: &Cursor) -> Result<Vec<CaseTyping>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.caseTypings"))
     }
 
-    /// decorator_head は `DecoratorDecl` の、修飾、先端、終端の順序を確かめる（`main/docs/grammar.md`「decorator の宣言」）。
+    /// decorator_head は `DecoratorDecl` の、修飾、先端、終端の順序を確かめ、宣言の木を返す（`main/docs/grammar.md`「decorator の宣言」）。
     ///
     /// 形は、三つ: `decorator fn`、`for` の形、`=` の形。次も、順序の違反:
     ///
     /// - 付ける先が `op` だけの `for` の形（`decorator m for op;`）と、`fn` も `for` も `=` もない形（`decorator m;`）。
     /// - `for` の形の、付ける先の後ろの、節か、本体。
     /// - `fn` という名前のデコレータの宣言。
+    /// - `CaseKind` の `of` の後ろの、省略可能な型（いちばん外が `?` か、`nullable<…>`）: `for case of M?`、`any case of M??`。
+    ///   引数の型（`ParamType`）の、いちばん後ろの `?` 一つは、引数を省ける印（`AnyType.optional`）で、型には、数えない。
+    /// - `any case …` の後ろの `on 状態.操作`（`any case on orders.put`、`any case of never on orders.put`。未決: #642）。`of` の
+    ///   後ろの型に続く `on` は、型の絞り込み（`OnType`）として読む（`any case of M on K.A`）。
+    ///
+    /// 修飾のうち、核の印（`CoreMark`）は、`marks` に、ほかのデコレータの適用は、`modifiers.decorators` に入る。
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn decorator_head(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+    fn decorator_head(&self, chunk: &Chunk) -> Result<DecoratorDecl, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.decoratorHead"))
     }
 
@@ -415,8 +437,10 @@ impl Impl {
     /// 適用の名前は、`main/docs/grammar.md`「識別子」の `DecoratorRef`: 最後の要素だけ、予約語でよい（`@http.default`、`@effects`、
     /// `@fn`）。最後でない要素が予約語の名前（`@a.op.x`）は、順序の違反。
     ///
+    /// @return 読んだ適用と、その後ろの位置
+    ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn decorators(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+    pub(crate) fn decorators(&self, at: &Cursor) -> Result<DecoratorsRead, hozo_runtime::Error> {
         self.leaves.decorators(at)
     }
 
@@ -455,8 +479,13 @@ impl Impl {
     /// op_type は op の関数の型が来る: 戻り値（省ける）と、節 `throws`、`reads`、`effects` の並び（`main/docs/grammar.md`「op」の `OpDecl` の、
     /// `:` の後ろから、`;` か本体の前まで）。
     ///
+    /// op の節では、`outer` を、節の頭と読まない（未決: #641）: `fn f(): outer throws E;` の `outer` は、戻り値の型の名前で、
+    /// `fn f(): User outer throws E;` は、順序の違反。この葉が返す `ThrowsClause.outer` は、いつも、ない。
+    ///
+    /// @return 読んだ関数の型と、その後ろの位置
+    ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn op_type(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+    pub(crate) fn op_type(&self, at: &Cursor) -> Result<FnTypeRead, hozo_runtime::Error> {
         self.leaves.op_type(at)
     }
 
@@ -525,37 +554,46 @@ impl Impl {
         self.leaves.disjoint_arm(chunk)
     }
 
-    /// effect_decl は `EffectDecl` の順序を確かめる（`main/docs/grammar.md`「exception / effect / read」）。
+    /// effect_type は効果の関数の型が来て、並びが終わる（`main/docs/grammar.md`「exception / effect / read」の `EffectDecl` の、`:` の後ろ）:
+    /// 戻り値の型（省ける）、`throws` と例外の並び（省ける）、`effects`、宛先。
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn effect_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        self.leaves.effect_decl(chunk)
+    pub(crate) fn effect_type(&self, at: &Cursor) -> Result<EffectType, hozo_runtime::Error> {
+        self.leaves.effect_type(at)
     }
 
-    /// classify_head は `ClassifyDecl` の、修飾、先端、終端の順序を確かめる（`main/docs/grammar.md`「classify」）。
+    /// classify_subject は分類の対象が来て、並びが終わる（`main/docs/grammar.md`「classify」の `ClassifyDecl` の、名前の後ろ）: `of`、対象
+    /// （`ClassifySubject`）、`{`。
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn classify_head(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        self.leaves.classify_head(chunk)
+    pub(crate) fn classify_subject(&self, at: &Cursor) -> Result<ClassifySubject, hozo_runtime::Error> {
+        self.leaves.classify_subject(at)
     }
 
-    /// case_decl は `ClassifyCase` の順序を確かめる（`main/docs/grammar.md`「classify」）。
+    /// case_typings はケースの名前の後ろが来て、並びが終わる（`main/docs/grammar.md`「classify」の `ClassifyCase` の、名前の後ろ）: `:` と、`,` で
+    /// 区切った `CaseTyping`。何も書いていなければ、空。
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn case_decl(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        self.leaves.case_decl(chunk)
+    pub(crate) fn case_typings(&self, at: &Cursor) -> Result<Vec<CaseTyping>, hozo_runtime::Error> {
+        self.leaves.case_typings(at)
     }
 
-    /// decorator_head は `DecoratorDecl` の、修飾、先端、終端の順序を確かめる（`main/docs/grammar.md`「decorator の宣言」）。
+    /// decorator_head は `DecoratorDecl` の、修飾、先端、終端の順序を確かめ、宣言の木を返す（`main/docs/grammar.md`「decorator の宣言」）。
     ///
     /// 形は、三つ: `decorator fn`、`for` の形、`=` の形。次も、順序の違反:
     ///
     /// - 付ける先が `op` だけの `for` の形（`decorator m for op;`）と、`fn` も `for` も `=` もない形（`decorator m;`）。
     /// - `for` の形の、付ける先の後ろの、節か、本体。
     /// - `fn` という名前のデコレータの宣言。
+    /// - `CaseKind` の `of` の後ろの、省略可能な型（いちばん外が `?` か、`nullable<…>`）: `for case of M?`、`any case of M??`。
+    ///   引数の型（`ParamType`）の、いちばん後ろの `?` 一つは、引数を省ける印（`AnyType.optional`）で、型には、数えない。
+    /// - `any case …` の後ろの `on 状態.操作`（`any case on orders.put`、`any case of never on orders.put`。未決: #642）。`of` の
+    ///   後ろの型に続く `on` は、型の絞り込み（`OnType`）として読む（`any case of M on K.A`）。
+    ///
+    /// 修飾のうち、核の印（`CoreMark`）は、`marks` に、ほかのデコレータの適用は、`modifiers.decorators` に入る。
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn decorator_head(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
+    pub(crate) fn decorator_head(&self, chunk: &Chunk) -> Result<DecoratorDecl, hozo_runtime::Error> {
         self.leaves.decorator_head(chunk)
     }
 
@@ -587,5 +625,9 @@ impl Impl {
 impl Ops for Impl {
     fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Impl::parse(self, files)
+    }
+
+    fn trees(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Tree>, hozo_runtime::Error> {
+        Impl::trees(self, file)
     }
 }

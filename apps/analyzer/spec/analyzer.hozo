@@ -9,9 +9,10 @@
  *   葉 `tagViolations` と `plainTagViolations` が見つけ、違反（`Violation`）で返す。範囲の中の、順序を外した字句と、本体の中の、並びを外した要素は、例外 `OutOfOrder`。例外は、
  *   名前が `confined` で始まる op が受けて、診断にする。
  * - 順序を確かめる op は、字句を一つずつ読み（`step`）、役目（`Role`、`Word`）で分ける。
- * - 解決の前の木（決定 ANALYZER_ADR5）: 型の式（`typeExpr`）と、model の宣言（`modelDecl`）と、model の本体（`modelBody`）を
- *   確かめる op は、読んだ字句を、`main/docs/grammar.md` の生成規則を写した型（`TypeExpr`、`ModelDecl`、`Member`）にして返す。
- *   名前は、書いたままの字句で、どの宣言を指すかは、決めない。
+ * - 解決の前の木（決定 ANALYZER_ADR5、ANALYZER_ADR6）: 順序を確かめる op は、読んだ字句を、`main/docs/grammar.md` の生成規則を写した
+ *   型にして返す。宣言一つの木は `Tree`。名前は、書いたままの字句で、どの宣言を指すかは、決めない。配線の本体（op、exception、
+ *   `decorator fn` の `Block`）の文とアームは、順序を確かめるだけで、木にしない。
+ * - 木を返す op（決定 ANALYZER_ADR7）: `trees` は、ファイル一つの宣言の木を返す。op `parse` は、木を返さない。
  * - 宣言の表（決定 ANALYZER_ADR4）: すべてのファイルの、名前の読めた宣言を、一つの並び（`Entry`）に集め、名前の重なり
  *   （`duplicates`）と、核の型と形の名前（`coreNamed`）を、診断にする。
  */
@@ -88,7 +89,7 @@ namespace hozo.analyzer {
      * | `TypePrefix` の `CoreType` と `QualifiedName` | アーム `TypePrefix.Named`: 名前の字句 |
      * | `LiteralType` | アーム `TypePrefix.Literal`: リテラルの字句 |
      * | `( "list" \| "nullable" \| "single" ) "<" Type ">"` | アーム `TypePrefix.Shaped`: 型 `ShapedType`（形の語の字句と、中の `TypeExpr`） |
-     * | `{ "[" "]" \| "?" }` | `TypeExpr.suffixes`: `[]` 一つにつき、`[` の字句。`?` は、書いた字句のまま（`?` の字句か、間を空けない二つの `?` の字句 `??`。`T??` の `??` は、字句一つ）。書いた順 |
+     * | `{ "[" "]" \| "?" }` | `TypeExpr.suffixes`: `[]` 一つにつき、`[` の字句。`?` 一つにつき、その字句。書いた順 |
      * | `OnType` と `CaseRef` | `TypeExpr.cases`: ケースの名前の字句。書いた順。`on` を書いていなければ、空 |
      *
      * - 名前（`QualifiedName`、`CaseRef`）は、字句一つ（`Token`）。修飾した名前も、字句一つ（`Role.Qualified`）で、要素には、
@@ -96,10 +97,139 @@ namespace hozo.analyzer {
      * - `void` と `never` は、`TypeExpr` にならない。
      */
     ANALYZER_REQ7;
+
+    /**
+     * op `trees` は、ファイル一つの宣言を、宣言ごとの、解決の前の木（`Tree`）にして返す。並びは、ファイルの直下の宣言が先
+     * （名前空間の後ろに書いたものも）で、その後ろに、名前空間ごとの宣言が、名前空間の始まりの順。その中では、書いた順。名前空間は、
+     * 木にならない: 中の宣言が、並ぶ。
+     *
+     * | 宣言（`main/docs/grammar.md`「ファイルと宣言」の `Declaration` と `BindDecl`） | `Tree` のアーム | 型 |
+     * |---|---|---|
+     * | `ModelDecl` | `Model` | `ModelDecl` |
+     * | `ScalarDecl` | `Scalar` | `ScalarDecl` |
+     * | `UnionDecl` | `Union` | `UnionDecl` |
+     * | `StateDecl` | `State` | `StateDecl` |
+     * | `AmbientDecl` | `Ambient` | `AmbientDecl` |
+     * | `OpDecl` | `Op` | `OpDecl` |
+     * | `ReadDecl` | `Read` | `ReadDecl` |
+     * | `EffectDecl` | `Effect` | `EffectDecl` |
+     * | `ExceptionDecl` | `Exception` | `ExceptionDecl` |
+     * | `ClassifyDecl` | `Classify` | `ClassifyDecl` |
+     * | `DecoratorDecl` | `Decorator` | union `DecoratorDecl` |
+     * | `BindDecl` | `Bind` | `BindDecl` |
+     *
+     * - 木になるのは、誤りのなかった範囲だけ（`Requirement.ANALYZER_REQ4` の、範囲の頭）。頭に誤りのある宣言と、頭に誤りのある
+     *   名前空間の中の宣言は、並びに入らない。本体の要素（model の本体の要素、union のメンバー、classify のケース）は、頭に誤りの
+     *   ある要素だけが、欠ける。
+     * - 配線の本体（`OpDecl`、`ExceptionDecl`、`decorator fn` の `Block`）は、木に、持たない: 本体を書いたかも、本体の中の誤りも、
+     *   木には、出ない。
+     * - 説明のコメントの中のタグの誤りは、木には、出ない。
+     * - 名前（`Ident`、`FieldName`、`QualifiedName`、`DecoratorRef`、`ExcRef` など）は、字句一つ（`Token`）。型は、`TypeExpr`
+     *   （`Requirement.ANALYZER_REQ7`）。
+     * - その位置でだけ意味を持つ語（戻り値の型の `void` と `never`、`Override` の型の `never`、`CaseTyping` の `Type "as" …` の形
+     *   （`ValueTyping`）の `as` の後ろの `else` と `none`、`CaseKind` の `of` の後ろの `any` と `never`）は、`TypeExpr` に入れず、
+     *   union `TypeOrKeyword` のアーム `Keyword`。`CaseTyping` の `"any" "exception" "as" …` の形の `else` は、`TypeOrKeyword` では
+     *   なく、`ExceptionTyping.rest`（`Requirement.ANALYZER_REQ12`）。
+     */
+    ANALYZER_REQ8;
+
+    /**
+     * op `trees` が返す木の、修飾と、デコレータの適用は、`main/docs/grammar.md`「ファイルと宣言」「デコレータの適用」の
+     * 生成規則を写す。
+     *
+     * | 生成規則 | 木 |
+     * |---|---|
+     * | `Decl`、`Field`、`Override`、`UnionMember`、`ClassifyCase` の頭の `[ DocComment ]` | `Modifiers.doc`: 説明のコメントの字句 |
+     * | `Decl`、`Field`、`Override`、`ClassifyCase` の頭の `{ Decorator }` | `Modifiers.decorators` |
+     * | 宣言の `[ "export" ]` | `Modifiers.exported`: その字句 |
+     * | `Decorator` | 型 `Decorator`（`name` は、`DecoratorRef` の字句） |
+     * | `Args` と `Arg` | `Decorator.args`: 型 `Arg` の並び。`Arg` の `[ Ident ":" ]` は、`Arg.name` |
+     * | `ArgValue` の `ArgTerm { "\|" ArgTerm }` | アーム `ArgValue.Terms`: リテラルか、名前の字句の並び |
+     * | `ArgValue` の `"[" [ ArgValue { "," ArgValue } ] "]"` | アーム `ArgValue.List`: `ArgValue` の並び |
+     *
+     * - `BindDecl` と `Index` は、修飾を持たない。
+     * - `UnionMember` の修飾は、説明のコメントだけ: メンバーの前のデコレータの適用は、順序の違反で、そのメンバーは、木に
+     *   入らない（`union U { @m C: M; }`）。`UnionMember.modifiers.decorators` は、いつも、空。
+     * - デコレータの宣言の、核の印（`CoreMark`）は、`Modifiers.decorators` に入らない（`Requirement.ANALYZER_REQ12`）。
+     */
+    ANALYZER_REQ9;
+
+    /**
+     * op `trees` が返す木の、`model`、`scalar`、`union`、`state`、`ambient` の宣言は、`main/docs/grammar.md`「model」「scalar」
+     * 「union」「state」「ambient」の生成規則を写す。
+     *
+     * | 生成規則 | 木 |
+     * |---|---|
+     * | `ModelDecl` の `Ident`、`[ "extends" QualifiedName ]` | `ModelDecl.name`、`ModelDecl.base` |
+     * | `ModelBody` | `Member` の並び（`ModelDecl.members`。その場で書く model は、`ArmType.Inline`） |
+     * | `Member`（`Field`、`Override`）と `Index` | union `Member` のアーム。型 `Field`、`Override`、`Index` |
+     * | `Field` の `FieldName ":" Type` | `Field.name`、`Field.type` |
+     * | `Override` の `FieldName`、`[ ":" ( Type \| "never" ) ]` | `Override.name`、`Override.type`（`TypeOrKeyword`） |
+     * | `Index` の `"[" FieldName ":" Type "]" ":" Type` | `Index.name`、`Index.key`、`Index.value` |
+     * | `ScalarDecl` の `Ident`、`"extends" Type` | `ScalarDecl.name`、`ScalarDecl.base` |
+     * | `UnionDecl` の `Ident`、`{ UnionMember }` | `UnionDecl.name`、`UnionDecl.members` |
+     * | `UnionMember` の `Ident ":" ArmType` | `UnionMember.name`、`UnionMember.type` |
+     * | `UnionMember` の `QualifiedName`（名前だけのメンバー） | `UnionMember.name`。`UnionMember.type` は、ない |
+     * | `ArmType` | union `ArmType`: `Typed`（`Type`）か、`Inline`（`ModelBody` の要素の並び） |
+     * | `StateDecl` の `Ident ":" Type` | `StateDecl.name`、`StateDecl.type` |
+     * | `AmbientDecl` の `Ident ":" Type` | `AmbientDecl.name`、`AmbientDecl.type` |
+     */
+    ANALYZER_REQ10;
+
+    /**
+     * op `trees` が返す木の、関数の宣言と、例外の宣言は、`main/docs/grammar.md`「関数の宣言」「op」「exception / effect / read」の
+     * 生成規則を写す。
+     *
+     * | 生成規則 | 木 |
+     * |---|---|
+     * | `FnHead` の `Ident`、`OpParams` | 宣言の `name`、`params`（`OpDecl`、`ReadDecl`、`EffectDecl`） |
+     * | `OpParam` | 型 `Param` |
+     * | `ReturnType` | `TypeOrKeyword`（`FnType.returns`、`ReadType.returns`、`EffectType.returns`）。書いていなければ、ない |
+     * | `OpDecl` の `[ ":" … ]` | `OpDecl.type`: 型 `FnType`。`:` を書いていなければ、ない |
+     * | `OpClause` | union `Clause` のアーム `Throws`、`Reads`、`Effects`（`FnType.clauses`。書いた順） |
+     * | `ThrowsClause` の `[ "outer" ]`、`ExcRef { "," ExcRef }`、`{ Relation }` | `ThrowsClause.outer`、`ThrowsClause.exceptions`、`ThrowsClause.relations`（`prevents` か `keeps` の字句） |
+     * | `ReadElem`、`EffectElem` の並び | アーム `Clause.Reads`、`Clause.Effects`: 名前の字句の並び |
+     * | `ReadDecl` の `":" [ ReturnType ] "reads" QualifiedName` | `ReadDecl.type`: 型 `ReadType`（`returns`、`target`） |
+     * | `EffectDecl` の `":" [ ReturnType ] [ EffectThrows ] "effects" …` | `EffectDecl.type`: 型 `EffectType`（`returns`、`throws`、`target`） |
+     * | `EffectThrows` | `EffectType.throws`: 例外の名前の字句の並び |
+     * | `BuiltinEffect [ RowClause ]` | アーム `EffectTarget.Builtin`: 型 `BuiltinEffect`。`target` は、`QualifiedName "." StateOp` の字句一つ。`row` は、`RowCase` の字句か、`else` |
+     * | `Transition` | アーム `EffectTarget.Transition`: 型 `Transition`（`subject`、`before`、`after`） |
+     * | `CaseSet` | 字句の並び: ケースの名前か、`any` 一つ |
+     * | `ExceptionDecl` の `Ident`、`[ "(" OpParam { "," OpParam } ")" ]`、`":" Type` | `ExceptionDecl.name`、`ExceptionDecl.params`、`ExceptionDecl.shape` |
+     */
+    ANALYZER_REQ11;
+
+    /**
+     * op `trees` が返す木の、`classify`、`decorator`、`bind` の宣言は、`main/docs/grammar.md`「classify」「decorator の宣言」
+     * 「bind」の生成規則を写す。
+     *
+     * | 生成規則 | 木 |
+     * |---|---|
+     * | `ClassifyDecl` の `Ident`、`ClassifySubject`、`{ ClassifyCase }` | `ClassifyDecl.name`、`ClassifyDecl.subject`、`ClassifyDecl.cases` |
+     * | `ClassifySubject` | union `ClassifySubject`: `Never`、`AnyException`（`any` の字句）、`Types`（`Type` の並び） |
+     * | `ClassifyCase` の `Ident`、`[ ":" CaseTyping { "," CaseTyping } ]` | `ClassifyCase.name`、`ClassifyCase.typings` |
+     * | `CaseTyping` の `Type "as" ( Type \| "else" \| "none" )` | アーム `CaseTyping.Value`: 型 `ValueTyping`（`subject`、`type`） |
+     * | `CaseTyping` の `"any" "exception" "as" ( ExcRef { "\|" ExcRef } \| "else" )` | アーム `CaseTyping.Exception`: 型 `ExceptionTyping`（`exceptions` か、`rest`） |
+     * | `DecoratorDecl` の三つの形 | union `DecoratorDecl` のアーム `Fn`、`For`、`Alias` |
+     * | `{ CoreMark }` | `FnDecorator.marks`、`ForDecorator.marks`: `@` の後ろの、印の名前の字句の並び |
+     * | `DecoratorName` | `name` |
+     * | `FnParams` の `WrappedParam` | `FnDecorator.wrapped`: 引数の名前の字句 |
+     * | `Param`、`RestParam` | 型 `DecoratorParam`（`params` の要素と、`rest`） |
+     * | `ParamType`、`RestType` | union `ParamType`: `Any`（`AnyType`）か、`Types`（`Type { "\|" Type }`） |
+     * | `AnyType [ "?" ]` | 型 `AnyType`（`kind`、`on`、`optional`） |
+     * | `AnyKind`、`Target` | union `KindRef`: `Word`（種類の語の字句）か、`Case`（`CaseKind`） |
+     * | `CaseKind` の `[ "of" ( "any" \| "never" \| Type ) ]` | `CaseKind.subject`（`TypeOrKeyword`） |
+     * | `DecoratorClause` | union `Clause` のアーム（`FnDecorator.clauses`。書いた順） |
+     * | `CatchesClause` | 型 `CatchesClause`（`exceptions`、`handling`、`target`） |
+     * | `"for" Target { "," Target }` | `ForDecorator.targets` |
+     * | 三つ目の形の `"=" DecoratorRef Args` | `AliasDecorator.target`: 型 `Decorator` |
+     * | `BindDecl` の `Ident`、`QualifiedName`、`( "*" \| "**" )` | `BindDecl.name`、`BindDecl.target`、`BindDecl.wildcard` |
+     */
+    ANALYZER_REQ12;
   }
 
   /** 字句一つ */
-  model Token {
+  export model Token {
     /** ソースに書いてある文字の並び */
     text: string;
     /** ファイルの中の位置 */
@@ -343,17 +473,17 @@ namespace hozo.analyzer {
   // ---- 解決の前の木 ----
 
   /** 型の式（`main/docs/grammar.md`「型」の `Type`）。名前は、書いたままで、どの宣言を指すかは、決めていない */
-  model TypeExpr {
+  export model TypeExpr {
     /** 頭（`TypePrefix`） */
     prefix: TypePrefix;
-    /** 後ろに付く `[]` と `?`。書いた順。`[]` は、`[` の字句。`?` は、書いた字句のまま（`?` か `??`） */
+    /** 後ろに付く `[]` と `?`。書いた順。`[]` は、`[` の字句 */
     suffixes: Token[];
     /** 絞り込み（`OnType`）のケースの名前（`CaseRef`）。書いた順。`on` を書いていなければ、空 */
     cases: Token[];
   }
 
   /** 型の式の頭（`TypePrefix`） */
-  union TypePrefix {
+  export union TypePrefix {
     /** 名前: 核の型（`CoreType`）か、宣言した型（`QualifiedName`） */
     Named: Token;
     /** リテラルの型（`LiteralType`）のリテラル */
@@ -363,7 +493,7 @@ namespace hozo.analyzer {
   }
 
   /** 形の語で書いた型: `list<T>`、`nullable<T>`、`single<T>` */
-  model ShapedType {
+  export model ShapedType {
     /** 形の語 */
     shape: Token;
     /** `<` と `>` の間の型 */
@@ -378,6 +508,67 @@ namespace hozo.analyzer {
     next: Cursor;
   }
 
+  /**
+   * 型の式か、その位置でだけ意味を持つ語。書ける語は、位置で決まる: 戻り値の型（`ReturnType`）は `void` と `never`、`Override`
+   * の型は `never`、`ValueTyping` の `as` の後ろは `else` と `none`、`CaseKind` の `of` の後ろは `any` と `never`。
+   */
+  export union TypeOrKeyword {
+    /** その位置でだけ意味を持つ語 */
+    Keyword: Token;
+    /** 型の式 */
+    Typed: TypeExpr;
+  }
+
+  /** デコレータの適用の、引数の値（`ArgValue`） */
+  export union ArgValue {
+    /** `ArgTerm { "|" ArgTerm }`: リテラルか、名前の字句。書いた順 */
+    Terms: Token[];
+    /** `[` と `]` の間の値。書いた順 */
+    List: ArgValue[];
+  }
+
+  /** デコレータの適用の、引数一つ（`Arg`） */
+  export model Arg {
+    /** 引数の名前。位置で渡す引数は、ない */
+    name: Token?;
+    /** 値 */
+    value: ArgValue;
+  }
+
+  /** デコレータの適用（`Decorator`）。名前付きのデコレータの宣言の、`=` の後ろ（`DecoratorRef Args`）も、この形 */
+  export model Decorator {
+    /** 適用の名前（`DecoratorRef`） */
+    name: Token;
+    /** 引数（`Args`）。書いた順。括弧を書いていなければ、空 */
+    args: Arg[];
+  }
+
+  /** デコレータの適用の並びを読んだ結果 */
+  model DecoratorsRead {
+    /** 読んだ適用。書いた順 */
+    decorators: Decorator[];
+    /** その後ろの位置 */
+    next: Cursor;
+  }
+
+  /** 説明のコメントを読んだ結果 */
+  model DocRead {
+    /** 説明のコメント。書いていなければ、ない */
+    doc: Token?;
+    /** その後ろの位置 */
+    next: Cursor;
+  }
+
+  /** 修飾: 宣言と、本体の要素の前に書くもの（`[ DocComment ] { Decorator } [ "export" ]`） */
+  export model Modifiers {
+    /** 説明のコメント。書いていなければ、ない */
+    doc: Token?;
+    /** デコレータの適用。書いた順。デコレータの宣言の核の印（`CoreMark`）は、入らない */
+    decorators: Decorator[];
+    /** `export`。書いていなければ、ない */
+    exported: Token?;
+  }
+
   /** フィールドの名前、`:`、型を読んだ結果 */
   model FieldRead {
     /** フィールドの名前 */
@@ -389,31 +580,25 @@ namespace hozo.analyzer {
   }
 
   /** `Field` */
-  model Field {
+  export model Field {
+    modifiers: Modifiers;
     /** フィールドの名前 */
     name: Token;
     /** 型 */
     type: TypeExpr;
   }
 
-  /** `Override` の、`:` の後ろ */
-  union OverriddenType {
-    /** `never`: そのフィールドを、なくす */
-    Removed: Token;
-    /** 型の式: 型を変える */
-    Changed: TypeExpr;
-  }
-
   /** `Override` */
-  model Override {
+  export model Override {
+    modifiers: Modifiers;
     /** 元の model のフィールドの名前 */
     name: Token;
-    /** `:` の後ろ。書いていなければ、ない */
-    type: OverriddenType?;
+    /** `:` の後ろ: 型の式か、`never`。書いていなければ、ない */
+    type: TypeOrKeyword?;
   }
 
   /** `Index` */
-  model Index {
+  export model Index {
     /** キーの、説明のための名前 */
     name: Token;
     /** キーの型 */
@@ -423,31 +608,15 @@ namespace hozo.analyzer {
   }
 
   /** model の本体（`ModelBody`）の中の要素。`Index` が、ほかの要素と並ばないことは、葉 `memberSequence` が確かめる */
-  union Member {
+  export union Member {
     Field: Field;
     Override: Override;
     Index: Index;
   }
 
-  /**
-   * model の宣言（`main/docs/grammar.md`「model」の `ModelDecl`）の、解決の前の木。
-   *
-   * | 生成規則 | 木 |
-   * |---|---|
-   * | `ModelDecl` | 型 `ModelDecl` |
-   * | `ModelDecl` の `[ "export" ]`、`Ident`、`[ "extends" QualifiedName ]` | `ModelDecl.exported`、`ModelDecl.name`、`ModelDecl.base` |
-   * | `ModelBody` | `Member` の並び（`ModelDecl.members`。その場で書く model は、`BodyRead.members`） |
-   * | `Member`（`Field`、`Override`）と `Index` | union `Member` のアーム。型 `Field`、`Override`、`Index` |
-   * | `Override` の `( Type \| "never" )` | union `OverriddenType`。`never` は、その位置でだけ意味を持つ語なので、`TypeExpr` に入れない |
-   * | `Field` と `Override` の `[ DocComment ] { Decorator }` | 木に、持たない |
-   *
-   * - 名前（`Ident`、`FieldName`、`QualifiedName`）は、字句一つ（`Token`）。
-   * - 木になるのは、誤りのなかった範囲（`Requirement.ANALYZER_REQ4` の、範囲の頭）だけ。頭に誤りのある model の宣言は、木を
-   *   持たない。誤りのある要素は、`Member` の並びに入らず、ほかの要素は、入る。
-   */
-  model ModelDecl {
-    /** `export`。書いていなければ、ない */
-    exported: Token?;
+  /** `ModelDecl` */
+  export model ModelDecl {
+    modifiers: Modifiers;
     /** model の名前 */
     name: Token;
     /** `extends` の後ろの名前。書いていなければ、ない */
@@ -464,12 +633,426 @@ namespace hozo.analyzer {
     members: Member[];
   }
 
-  /** model の宣言を読んだ結果 */
-  model ModelRead {
-    /** 本体の要素の誤りの診断 */
+  /** `ScalarDecl` */
+  export model ScalarDecl {
+    modifiers: Modifiers;
+    /** scalar の名前 */
+    name: Token;
+    /** `extends` の後ろの型 */
+    base: TypeExpr;
+  }
+
+  /** アームの型（`ArmType`） */
+  export union ArmType {
+    /** 型の式 */
+    Typed: TypeExpr;
+    /** その場で書く model（`ModelBody`）の要素のうち、誤りのなかったもの。書いた順 */
+    Inline: Member[];
+  }
+
+  /** `UnionMember` */
+  export model UnionMember {
+    /** 修飾。書けるのは、説明のコメントだけ */
+    modifiers: Modifiers;
+    /** アームの名前か、名前だけのメンバーの名前（`QualifiedName`） */
+    name: Token;
+    /** `:` の後ろ。名前だけのメンバーは、ない */
+    type: ArmType?;
+  }
+
+  /** `UnionDecl` */
+  export model UnionDecl {
+    modifiers: Modifiers;
+    /** union の名前 */
+    name: Token;
+    /** メンバーのうち、誤りのなかったもの。書いた順 */
+    members: UnionMember[];
+  }
+
+  /** union の本体を読んだ結果 */
+  model UnionBodyRead {
+    /** メンバーと、その場で書く model の要素の、誤りの診断 */
     diagnostics: hozo.common.Diagnostic[];
-    /** 宣言の木 */
-    decl: ModelDecl;
+    /** 誤りのなかったメンバー。書いた順 */
+    members: UnionMember[];
+  }
+
+  /** `StateDecl` */
+  export model StateDecl {
+    modifiers: Modifiers;
+    /** 状態の名前 */
+    name: Token;
+    /** 型 */
+    type: TypeExpr;
+  }
+
+  /** `AmbientDecl` */
+  export model AmbientDecl {
+    modifiers: Modifiers;
+    /** 名前 */
+    name: Token;
+    /** 型 */
+    type: TypeExpr;
+  }
+
+  /** 引数一つ（`OpParam`） */
+  export model Param {
+    /** 引数の名前 */
+    name: Token;
+    /** 型 */
+    type: TypeExpr;
+  }
+
+  /** 引数の並びを読んだ結果 */
+  model ParamsRead {
+    /** 引数。書いた順 */
+    params: Param[];
+    /** `)` の後ろの位置 */
+    next: Cursor;
+  }
+
+  /** 関数の頭（`FnHead`）を読んだ結果 */
+  model FnHeadRead {
+    /** 関数の名前 */
+    name: Token;
+    /** 引数。書いた順 */
+    params: Param[];
+    /** `)` の後ろの位置 */
+    next: Cursor;
+  }
+
+  /** 戻り値の型（`ReturnType`）を読んだ結果 */
+  model ReturnRead {
+    /** 型の式か、`void` か、`never` */
+    type: TypeOrKeyword;
+    /** その後ろの位置 */
+    next: Cursor;
+  }
+
+  /** `ThrowsClause`。効果の `EffectThrows` は、この形にしない（`EffectType.throws`） */
+  export model ThrowsClause {
+    /** `outer`。書いていなければ、ない。op の節では、いつも、ない（葉 `opType`） */
+    outer: Token?;
+    /** 例外の名前（`ExcRef`）。書いた順 */
+    exceptions: Token[];
+    /** 関係（`Relation`）の頭の語（`prevents` か `keeps`）。書いた順 */
+    relations: Token[];
+  }
+
+  /** `CatchesClause` */
+  export model CatchesClause {
+    /** 例外の名前（`ExcRef`）。書いた順 */
+    exceptions: Token[];
+    /** 受けた後の語: `recovers` か、`halts` か、`ignores` */
+    handling: Token;
+    /** `halts` の後ろの名前。`halts` でなければ、ない */
+    target: Token?;
+  }
+
+  /** 節（`OpClause` と `DecoratorClause`）。op の関数の型に、`Catches` は、ない */
+  export union Clause {
+    Throws: ThrowsClause;
+    Catches: CatchesClause;
+    /** `reads` の節の要素（`ReadElem`）。書いた順 */
+    Reads: Token[];
+    /** `effects` の節の要素（`EffectElem`）。書いた順 */
+    Effects: Token[];
+  }
+
+  /** op の関数の型: `OpDecl` の、`:` の後ろから、`;` か本体の前まで */
+  export model FnType {
+    /** 戻り値の型。書いていなければ、ない */
+    returns: TypeOrKeyword?;
+    /** 節。書いた順 */
+    clauses: Clause[];
+  }
+
+  /** op の関数の型を読んだ結果 */
+  model FnTypeRead {
+    /** 読んだ関数の型 */
+    type: FnType;
+    /** その後ろの位置 */
+    next: Cursor;
+  }
+
+  /** `OpDecl`。本体（`Block`）は、持たない */
+  export model OpDecl {
+    modifiers: Modifiers;
+    /** op の名前 */
+    name: Token;
+    /** 引数。書いた順 */
+    params: Param[];
+    /** `:` の後ろ。書いていなければ、ない */
+    type: FnType?;
+  }
+
+  /** read の関数の型: `ReadDecl` の、`:` の後ろ */
+  export model ReadType {
+    /** 戻り値の型。書いていなければ、ない */
+    returns: TypeOrKeyword?;
+    /** `reads` の後ろの、状態の名前 */
+    target: Token;
+  }
+
+  /** `ReadDecl` */
+  export model ReadDecl {
+    modifiers: Modifiers;
+    /** read の名前 */
+    name: Token;
+    /** 引数。書いた順 */
+    params: Param[];
+    /** `:` の後ろ */
+    type: ReadType;
+  }
+
+  /** `BuiltinEffect` と、その後ろの `RowClause` */
+  export model BuiltinEffect {
+    /** 状態の名前と操作（`QualifiedName "." StateOp`）。字句一つ（`orders.put`） */
+    target: Token;
+    /** 行の遷移（`RowClause`）の、`as` の後ろ: ケースの名前（`RowCase`）か、`else`。書いていなければ、ない */
+    row: Token?;
+  }
+
+  /** `Transition` */
+  export model Transition {
+    /** 状態か、状態の分類の名前 */
+    subject: Token;
+    /** 前のケース（`CaseSet`）: ケースの名前の並びか、`any` 一つ */
+    before: Token[];
+    /** 後のケース（`CaseSet`）: ケースの名前の並びか、`any` 一つ */
+    after: Token[];
+  }
+
+  /** 効果の宛先: `effects` の後ろ */
+  export union EffectTarget {
+    Builtin: BuiltinEffect;
+    Transition: Transition;
+  }
+
+  /** 効果の関数の型: `EffectDecl` の、`:` の後ろ */
+  export model EffectType {
+    /** 戻り値の型。書いていなければ、ない */
+    returns: TypeOrKeyword?;
+    /** `throws` の後ろの、例外の名前（`EffectThrows`）。書いた順。書いていなければ、空 */
+    throws: Token[];
+    /** 宛先 */
+    target: EffectTarget;
+  }
+
+  /** `EffectDecl` */
+  export model EffectDecl {
+    modifiers: Modifiers;
+    /** 効果の名前 */
+    name: Token;
+    /** 引数。書いた順 */
+    params: Param[];
+    /** `:` の後ろ */
+    type: EffectType;
+  }
+
+  /** `ExceptionDecl`。本体（`Block`）は、持たない */
+  export model ExceptionDecl {
+    modifiers: Modifiers;
+    /** 例外の名前 */
+    name: Token;
+    /** 引数。書いた順。括弧を書いていなければ、空 */
+    params: Param[];
+    /** 形: `:` の後ろの型。書いていなければ、ない */
+    shape: TypeExpr?;
+  }
+
+  /** 分類の対象（`ClassifySubject`） */
+  export union ClassifySubject {
+    /** `never` */
+    Never: Token;
+    /** `any exception` の `any` */
+    AnyException: Token;
+    /** 型の式の並び。書いた順 */
+    Types: TypeExpr[];
+  }
+
+  /** `CaseTyping` の一つ目の形: `Type "as" ( Type | "else" | "none" )` */
+  export model ValueTyping {
+    /** `as` の前 */
+    subject: TypeExpr;
+    /** `as` の後ろ: 型の式か、`else` か、`none` */
+    type: TypeOrKeyword;
+  }
+
+  /** `CaseTyping` の二つ目の形: `"any" "exception" "as" ( ExcRef { "|" ExcRef } | "else" )` */
+  export model ExceptionTyping {
+    /** 例外の名前（`ExcRef`）。書いた順。`else` を書いたケースは、空 */
+    exceptions: Token[];
+    /** `else`。例外の名前を書いたケースは、ない */
+    rest: Token?;
+  }
+
+  /** `CaseTyping` */
+  export union CaseTyping {
+    Value: ValueTyping;
+    Exception: ExceptionTyping;
+  }
+
+  /** `ClassifyCase` */
+  export model ClassifyCase {
+    modifiers: Modifiers;
+    /** ケースの名前 */
+    name: Token;
+    /** `:` の後ろの `CaseTyping`。書いた順。書いていなければ、空 */
+    typings: CaseTyping[];
+  }
+
+  /** `ClassifyDecl` */
+  export model ClassifyDecl {
+    modifiers: Modifiers;
+    /** 分類の名前 */
+    name: Token;
+    /** `of` の後ろ */
+    subject: ClassifySubject;
+    /** ケースのうち、誤りのなかったもの。書いた順 */
+    cases: ClassifyCase[];
+  }
+
+  /** classify の本体を読んだ結果 */
+  model CasesRead {
+    /** ケースの誤りの診断 */
+    diagnostics: hozo.common.Diagnostic[];
+    /** 誤りのなかったケース。書いた順 */
+    cases: ClassifyCase[];
+  }
+
+  /** `CaseKind` */
+  export model CaseKind {
+    /**
+     * `of` の後ろ: 型の式か、`any` か、`never`。`of` を書いていなければ、ない。型の式は、絞り込み（`OnType`）までの全体で、
+     * 絞り込みのケースは、`TypeExpr.cases`（`case of M on K.A`）
+     */
+    subject: TypeOrKeyword?;
+  }
+
+  /** 宣言の種類を言う所: 引数の種類（`AnyKind`）と、付ける先（`Target`） */
+  export union KindRef {
+    /** 種類の語（`op`、`model`、`field` など） */
+    Word: Token;
+    /** 分類のケース */
+    Case: CaseKind;
+  }
+
+  /** `AnyType` と、その後ろの `?` */
+  export model AnyType {
+    /** `any` の後ろの種類 */
+    kind: KindRef;
+    /**
+     * `on` の後ろの、状態の名前と操作（`QualifiedName "." StateOp`）。字句一つ。書いていなければ、ない。種類が `CaseKind` なら、
+     * いつも、ない（葉 `decoratorHead`）
+     */
+    on: Token?;
+    /**
+     * いちばん後ろの `?`（`ParamType` の、引数を省ける印）。書いていなければ、ない。
+     *
+     * 種類が `case of 型` なら、型の式の、いちばん後ろの `?` 一つが、この印で、`CaseKind.subject` の `TypeExpr.suffixes` には、
+     * 入らない（`any case of M?` の対象は `M`。`any case of M??` は、`?` 一つが、型に残る）。絞り込みを書いた型には、この印を
+     * 書けない: `on` の後ろに `?` は続かない（`any case of M on K.A?` は、順序の違反）。`on` の前の `?`（`any case of M? on K.A`）の読み方は、未決: #643。残りの引数の型（`RestType`）と、付ける先
+     * （`Target`）では、いつも、ない。
+     */
+    optional: Token?;
+  }
+
+  /** デコレータの引数の型（`ParamType` と `RestType`） */
+  export union ParamType {
+    Any: AnyType;
+    /** `Type { "|" Type }`。書いた順 */
+    Types: TypeExpr[];
+  }
+
+  /** デコレータの引数一つ（`Param` と `RestParam`） */
+  export model DecoratorParam {
+    /** 引数の名前 */
+    name: Token;
+    /** 型 */
+    type: ParamType;
+  }
+
+  /** `DecoratorDecl` の一つ目の形: `decorator fn`。本体（`Block`）は、持たない */
+  export model FnDecorator {
+    modifiers: Modifiers;
+    /** 核の印（`CoreMark`）: `@` の後ろの、印の名前の字句。書いた順 */
+    marks: Token[];
+    /** デコレータの名前 */
+    name: Token;
+    /** 包んだ関数の引数（`WrappedParam`）の名前。書いていなければ、ない */
+    wrapped: Token?;
+    /** 引数（`Param`）。書いた順 */
+    params: DecoratorParam[];
+    /** 残りの引数（`RestParam`）。書いていなければ、ない */
+    rest: DecoratorParam?;
+    /** 節（`DecoratorClause`）。書いた順 */
+    clauses: Clause[];
+  }
+
+  /** `DecoratorDecl` の二つ目の形: `for` の形 */
+  export model ForDecorator {
+    modifiers: Modifiers;
+    /** 核の印（`CoreMark`）: `@` の後ろの、印の名前の字句。書いた順 */
+    marks: Token[];
+    /** デコレータの名前 */
+    name: Token;
+    /** 引数（`Param`）。書いた順。括弧を書いていなければ、空 */
+    params: DecoratorParam[];
+    /** 残りの引数（`RestParam`）。書いていなければ、ない */
+    rest: DecoratorParam?;
+    /** 付ける先（`Target`）。書いた順 */
+    targets: KindRef[];
+  }
+
+  /** `DecoratorDecl` の三つ目の形: 名前付きのデコレータ */
+  export model AliasDecorator {
+    modifiers: Modifiers;
+    /** デコレータの名前 */
+    name: Token;
+    /** `=` の後ろの適用（`DecoratorRef Args`） */
+    target: Decorator;
+  }
+
+  /** `DecoratorDecl` */
+  export union DecoratorDecl {
+    Fn: FnDecorator;
+    For: ForDecorator;
+    Alias: AliasDecorator;
+  }
+
+  /** `BindDecl` */
+  export model BindDecl {
+    /** 状態の名前 */
+    name: Token;
+    /** `to` の後ろの、名前空間の名前 */
+    target: Token;
+    /** `*` か `**` */
+    wildcard: Token;
+  }
+
+  /** 宣言一つの、解決の前の木。宣言の種類（`Kind`）ごとに、アーム一つ */
+  export union Tree {
+    Model: ModelDecl;
+    Scalar: ScalarDecl;
+    Union: UnionDecl;
+    State: StateDecl;
+    Ambient: AmbientDecl;
+    Op: OpDecl;
+    Read: ReadDecl;
+    Effect: EffectDecl;
+    Exception: ExceptionDecl;
+    Classify: ClassifyDecl;
+    Decorator: DecoratorDecl;
+    Bind: BindDecl;
+  }
+
+  /** 宣言を読んだ結果: 宣言一つの分か、いくつかの宣言の分を、書いた順に並べたもの */
+  model TreesRead {
+    /** 誤りの診断 */
+    diagnostics: hozo.common.Diagnostic[];
+    /** 頭に誤りのなかった宣言の木。書いた順 */
+    trees: Tree[];
   }
 
   /**
@@ -697,11 +1280,11 @@ namespace hozo.analyzer {
     };
   }
 
-  /** `*` か `**` が来る */
-  fn wildcard(at: Cursor): Cursor {
+  /** `*` か `**` が来る。読んだ字句と、その後ろの位置を返す */
+  fn wildcard(at: Cursor): Step {
     val s = step(at);
     return match (s.token by Role) {
-      Wildcard => s.next;
+      Wildcard => s;
       else => throw OutOfOrder("* か **", s.token);
     };
   }
@@ -713,6 +1296,12 @@ namespace hozo.analyzer {
       Nothing => none;
       else => throw OutOfOrder("ここで終わること", s.token);
     }
+  }
+
+  /** 宣言の頭の語と、命名が来る。読んだ命名と、その後ろの位置を返す */
+  fn headName(at: Cursor): Step {
+    val word = step(at);
+    return naming(word.next);
   }
 
   /**
@@ -727,27 +1316,27 @@ namespace hozo.analyzer {
   fn typeExpr(at: Cursor): TypeRead throws Mistake;
 
   /** 戻り値の型が来る（`main/docs/grammar.md`「関数の宣言」の `ReturnType`）: `void` か、`never` か、型の式 */
-  fn returnType(at: Cursor): Cursor {
+  fn returnType(at: Cursor): ReturnRead {
     val s = step(at);
-    val after: Cursor;
+    val found: ReturnRead;
     match (s.token by Word) {
       Void, Never => {
-        after = s.next;
+        found = { type: s.token, next: s.next };
       };
       else => {
         val typed = typeExpr(at);
-        after = typed.next;
+        found = { type: typed.expr, next: typed.next };
       };
     }
-    return after;
+    return found;
   }
 
   /**
    * override の型が来て、並びが終わる（`main/docs/grammar.md`「model」の `Override` の、`:` の後ろ）: `never` か、型の式
    */
-  fn overriddenType(at: Cursor): OverriddenType {
+  fn overriddenType(at: Cursor): TypeOrKeyword {
     val s = step(at);
-    val found: OverriddenType;
+    val found: TypeOrKeyword;
     match (s.token by Word) {
       Never => {
         ended(s.next);
@@ -778,52 +1367,57 @@ namespace hozo.analyzer {
    * 適用の名前は、`main/docs/grammar.md`「識別子」の `DecoratorRef`: 最後の要素だけ、予約語でよい（`@http.default`、`@effects`、
    * `@fn`）。最後でない要素が予約語の名前（`@a.op.x`）は、順序の違反。
    *
+   * @return 読んだ適用と、その後ろの位置
    * @throws OutOfOrder デコレータの適用の順序でない
    * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
    * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
    */
-  fn decorators(at: Cursor): Cursor throws Mistake;
+  fn decorators(at: Cursor): DecoratorsRead throws Mistake;
 
   /** 説明のコメントが、あれば、来る */
-  fn docComment(at: Cursor): Cursor {
+  fn docComment(at: Cursor): DocRead {
     val s = step(at);
-    return match (s.token by Role) {
-      DocComment => s.next;
-      else => at;
-    };
+    val found: DocRead;
+    match (s.token by Role) {
+      DocComment => {
+        found = { doc: s.token, next: s.next };
+      };
+      else => {
+        found = { doc: none, next: at };
+      };
+    }
+    return found;
   }
 
   /** 修飾は、説明のコメントだけ */
-  fn described(at: Cursor) {
+  fn described(at: Cursor): Modifiers {
     val doc = docComment(at);
-    ended(doc);
+    ended(doc.next);
+    return { doc: doc.doc, decorators: [], exported: none };
   }
 
   /** 修飾は、説明のコメント、デコレータの適用の順 */
-  fn decorated(at: Cursor) {
+  fn decorated(at: Cursor): Modifiers {
     val doc = docComment(at);
-    val applied = decorators(doc);
-    ended(applied);
+    val applied = decorators(doc.next);
+    ended(applied.next);
+    return { doc: doc.doc, decorators: applied.decorators, exported: none };
   }
 
-  /**
-   * 修飾は、説明のコメント、デコレータの適用、`export` の順。
-   *
-   * @return `export` の字句。書いていなければ、ない
-   */
-  fn exportable(at: Cursor): Token? {
+  /** 修飾は、説明のコメント、デコレータの適用、`export` の順 */
+  fn exportable(at: Cursor): Modifiers {
     val doc = docComment(at);
-    val applied = decorators(doc);
-    val s = step(applied);
-    val found: Token?;
+    val applied = decorators(doc.next);
+    val s = step(applied.next);
+    val found: Modifiers;
     match (s.token by Word) {
       Export => {
         ended(s.next);
-        found = s.token;
+        found = { doc: doc.doc, decorators: applied.decorators, exported: s.token };
       };
       else => {
-        ended(applied);
-        found = none;
+        ended(applied.next);
+        found = { doc: doc.doc, decorators: applied.decorators, exported: none };
       };
     }
     return found;
@@ -955,17 +1549,17 @@ namespace hozo.analyzer {
 
   /** `Field`: フィールドの名前、`:`、型。終端は `;` */
   fn fieldDecl(chunk: Chunk): Field {
-    decorated(chunk.modifiers);
+    val modifiers = decorated(chunk.modifiers);
     val typed = fieldTyping(chunk.head);
     ended(typed.next);
     terminated(chunk.tail);
-    return { name: typed.name, type: typed.type };
+    return { modifiers: modifiers, name: typed.name, type: typed.type };
   }
 
   /** override の名前の後ろ: `:` と型が、あれば、来る */
-  fn overrideType(at: Cursor): OverriddenType? {
+  fn overrideType(at: Cursor): TypeOrKeyword? {
     val s = step(at);
-    val found: OverriddenType?;
+    val found: TypeOrKeyword?;
     match (s.token by Role) {
       Nothing => {
         found = none;
@@ -980,12 +1574,12 @@ namespace hozo.analyzer {
 
   /** `Override`: `override`、フィールドの名前、`:` と型（省ける）。終端は `;` */
   fn overrideDecl(chunk: Chunk): Override {
-    decorated(chunk.modifiers);
+    val modifiers = decorated(chunk.modifiers);
     val word = step(chunk.head);
     val named = fieldName(word.next);
     val changed = overrideType(named.next);
     terminated(chunk.tail);
-    return { name: named.token, type: changed };
+    return { modifiers: modifiers, name: named.token, type: changed };
   }
 
   /** `Index`: `[`、フィールドの名前、`:`、型、`]`、`:`、型。修飾は、持たない。終端は `;` */
@@ -1077,167 +1671,220 @@ namespace hozo.analyzer {
    *
    * @return 本体の中の要素の誤りの診断と、宣言の木。頭の誤りは、例外で、木は、返らない
    */
-  fn modelDecl(path: string, chunk: Chunk): ModelRead {
-    val exported = exportable(chunk.modifiers);
-    val word = step(chunk.head);
-    val named = naming(word.next);
+  fn modelDecl(path: string, chunk: Chunk): TreesRead {
+    val modifiers = exportable(chunk.modifiers);
+    val named = headName(chunk.head);
     val base = modelBase(named.next);
     closed(chunk.tail);
     memberSequence(chunk);
     val body = modelBody(path, chunk.body);
     return {
       diagnostics: body.diagnostics,
-      decl: { exported: exported, name: named.token, base: base, members: body.members }
+      trees: [{ modifiers: modifiers, name: named.token, base: base, members: body.members }]
     };
   }
 
   /** `ScalarDecl`: `scalar`、命名、`extends`、型。終端は `;` */
-  fn scalarDecl(chunk: Chunk) {
-    exportable(chunk.modifiers);
-    val word = step(chunk.head);
-    val named = naming(word.next);
+  fn scalarDecl(chunk: Chunk): ScalarDecl {
+    val modifiers = exportable(chunk.modifiers);
+    val named = headName(chunk.head);
     val base = extendsWord(named.next);
     val after = typeExpr(base);
     ended(after.next);
     terminated(chunk.tail);
+    return { modifiers: modifiers, name: named.token, base: after.expr };
   }
 
-  /** `StateDecl` と `AmbientDecl`: 頭の語、命名、`:`、型。終端は `;` */
-  fn valueDecl(chunk: Chunk) {
-    decorated(chunk.modifiers);
-    val word = step(chunk.head);
-    val named = naming(word.next);
+  /** `StateDecl`: `state`、命名、`:`、型。終端は `;` */
+  fn stateDecl(chunk: Chunk): StateDecl {
+    val modifiers = decorated(chunk.modifiers);
+    val named = headName(chunk.head);
     val typed = colon(named.next);
     val after = typeExpr(typed);
     ended(after.next);
     terminated(chunk.tail);
+    return { modifiers: modifiers, name: named.token, type: after.expr };
   }
 
-  /** アームの型（`ArmType`）: `{`（その場で書く model）か、型 */
-  fn armType(at: Cursor) {
+  /** `AmbientDecl`: `ambient`、命名、`:`、型。終端は `;` */
+  fn ambientDecl(chunk: Chunk): AmbientDecl {
+    val modifiers = decorated(chunk.modifiers);
+    val named = headName(chunk.head);
+    val typed = colon(named.next);
+    val after = typeExpr(typed);
+    ended(after.next);
+    terminated(chunk.tail);
+    return { modifiers: modifiers, name: named.token, type: after.expr };
+  }
+
+  /**
+   * アームの型（`ArmType`）: `{`（その場で書く model）か、型。
+   *
+   * @param inline その場で書く model の要素。`{` が来たときの、アームの型になる
+   */
+  fn armType(at: Cursor, inline: Member[]): ArmType {
     val s = step(at);
+    val found: ArmType;
     match (s.token by Role) {
-      ScopeOpen => ended(s.next);
+      ScopeOpen => {
+        ended(s.next);
+        found = inline;
+      };
       else => {
         val after = typeExpr(at);
         ended(after.next);
+        found = after.expr;
       };
     }
+    return found;
   }
 
-  /** アームの名前の後ろ: `:` とアームの型が、あれば、来る */
-  fn armTyping(at: Cursor) {
+  /**
+   * アームの名前の後ろ: `:` とアームの型が、あれば、来る。
+   *
+   * @param inline その場で書く model の要素
+   */
+  fn armTyping(at: Cursor, inline: Member[]): ArmType? {
     val s = step(at);
+    val found: ArmType?;
     match (s.token by Role) {
-      Nothing => none;
+      Nothing => {
+        found = none;
+      };
       else => {
         val typed = colon(at);
-        armType(typed);
+        found = armType(typed, inline);
       };
     }
+    return found;
   }
 
   /**
    * `UnionMember`: 修飾した名前だけか、命名と、`:` とアームの型（省ける）。終端は、`;` か、`}` `;`。本体（その場で書く model）は、
-   * model の本体。
+   * model の本体。修飾は、説明のコメントだけで、デコレータの適用は、書けない。
    *
-   * @return 本体の中の要素の誤りの診断
+   * @return 本体の中の要素の誤りの診断と、読んだメンバー一つ。頭の誤りは、例外で、本体の診断も、返らない
    */
-  fn memberDecl(path: string, chunk: Chunk): hozo.common.Diagnostic[] {
-    described(chunk.modifiers);
+  fn memberDecl(path: string, chunk: Chunk): UnionBodyRead {
+    val body = modelBody(path, chunk.body);
+    val modifiers = described(chunk.modifiers);
     val s = step(chunk.head);
+    val typed: ArmType?;
     match (s.token by Role) {
-      Qualified => ended(s.next);
-      Naming => armTyping(s.next);
+      Qualified => {
+        ended(s.next);
+        typed = none;
+      };
+      Naming => {
+        typed = armTyping(s.next, body.members);
+      };
       else => throw OutOfOrder("名前", s.token);
     }
     memberTail(chunk.tail);
     memberSequence(chunk);
-    val body = modelBody(path, chunk.body);
-    return body.diagnostics;
+    return { diagnostics: body.diagnostics, members: [{ modifiers: modifiers, name: s.token, type: typed }] };
   }
 
   /**
    * union の本体の中の要素（`UnionMember`）一つを確かめる。その要素の、修飾、先端、終端の誤りは、ここで受けて、診断にする。
    *
    * @param path 範囲のあるファイルのパス
+   * @return 頭に誤りがなければ、読んだメンバー一つ。誤りがあれば、診断一つで、メンバーは、ない
    */
   @prd.ref(Requirement.ANALYZER_REQ4)
-  fn confinedUnionMember(path: string, chunk: Chunk): hozo.common.Diagnostic[] {
-    val found: hozo.common.Diagnostic[];
+  fn confinedUnionMember(path: string, chunk: Chunk): UnionBodyRead {
+    val found: UnionBodyRead;
     try {
       found = memberDecl(path, chunk);
     } catch (e by Failure) {
       Order => {
         val mistake = orderDiagnostic(path, e.expected, e.found);
-        found = [mistake];
+        found = { diagnostics: [mistake], members: [] };
       };
       Lexical => {
         val mistake = unreadableDiagnostic(path, e.found);
-        found = [mistake];
+        found = { diagnostics: [mistake], members: [] };
       };
       Range => {
         val mistake = rangeDiagnostic(path, e.found);
-        found = [mistake];
+        found = { diagnostics: [mistake], members: [] };
       };
     }
     return found;
   }
 
-  /** union の本体: 中の要素ごとに、説明のコメントの中のタグと、要素の順序を確かめる */
-  fn unionBody(path: string, body: Chunk[]): hozo.common.Diagnostic[] {
+  /** union の本体: 中の要素ごとに、説明のコメントの中のタグと、要素の順序を確かめ、誤りのなかったメンバーを並べる */
+  fn unionBody(path: string, body: Chunk[]): UnionBodyRead {
     val found: hozo.common.Diagnostic[];
+    val members: UnionMember[];
     for (val element of body) {
       val tagged = plainTagMistakes(path, element.modifiers);
       for (val mistake of tagged) {
         found collect mistake;
       }
-      val mistakes = confinedUnionMember(path, element);
-      for (val mistake of mistakes) {
+      val one = confinedUnionMember(path, element);
+      for (val mistake of one.diagnostics) {
         found collect mistake;
       }
+      for (val member of one.members) {
+        members collect member;
+      }
     }
-    return found;
+    return { diagnostics: found, members: members };
   }
 
   /** `UnionDecl`: `union`、命名、`{`。終端は `}`。本体は、union の本体 */
-  fn unionDecl(path: string, chunk: Chunk): hozo.common.Diagnostic[] {
-    exportable(chunk.modifiers);
-    val word = step(chunk.head);
-    val named = naming(word.next);
+  fn unionDecl(path: string, chunk: Chunk): TreesRead {
+    val modifiers = exportable(chunk.modifiers);
+    val named = headName(chunk.head);
     val open = scopeOpen(named.next);
     ended(open);
     closed(chunk.tail);
-    return unionBody(path, chunk.body);
+    val body = unionBody(path, chunk.body);
+    return { diagnostics: body.diagnostics, trees: [{ modifiers: modifiers, name: named.token, members: body.members }] };
   }
 
   /** 引数一つ（`OpParam`）: 命名、`:`、型 */
-  fn parameter(at: Cursor) {
+  fn parameter(at: Cursor): Param {
     val named = naming(at);
     val typed = colon(named.next);
     val after = typeExpr(typed);
     ended(after.next);
+    return { name: named.token, type: after.expr };
   }
 
   /** 引数の並び（`OpParams`）: `(`、`,` で区切った引数、`)` */
-  fn parameters(at: Cursor): Cursor {
+  fn parameters(at: Cursor): ParamsRead {
     val group = enclosed(at);
     val items = separated(group.inside);
+    val params: Param[];
     for (val item of items) {
-      parameter(item);
+      params collect parameter(item);
     }
-    return group.next;
+    return { params: params, next: group.next };
+  }
+
+  /** 関数の頭（`FnHead`）: `fn`、命名、引数の並び */
+  fn fnHead(at: Cursor): FnHeadRead {
+    val word = fnWord(at);
+    val named = naming(word);
+    val params = parameters(named.next);
+    return { name: named.token, params: params.params, next: params.next };
   }
 
   /**
    * op の関数の型が来る: 戻り値（省ける）と、節 `throws`、`reads`、`effects` の並び（`main/docs/grammar.md`「op」の `OpDecl` の、
    * `:` の後ろから、`;` か本体の前まで）。
    *
+   * op の節では、`outer` を、節の頭と読まない（未決: #641）: `fn f(): outer throws E;` の `outer` は、戻り値の型の名前で、
+   * `fn f(): User outer throws E;` は、順序の違反。この葉が返す `ThrowsClause.outer` は、いつも、ない。
+   *
+   * @return 読んだ関数の型と、その後ろの位置
    * @throws OutOfOrder 関数の型の順序でない
    * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
    * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
    */
-  fn opType(at: Cursor): Cursor throws Mistake;
+  fn opType(at: Cursor): FnTypeRead throws Mistake;
 
   /**
    * 文の並びを確かめる（分類 `Block` の `Statements`）: `throw` の文がない。`try` の範囲のすぐ後ろは、`catch` の範囲で、`catch` の
@@ -1414,66 +2061,100 @@ namespace hozo.analyzer {
   }
 
   /** op の引数の並びの後ろ: `:` と関数の型が、あれば、来て、先端の終わり */
-  fn opRest(at: Cursor) {
+  fn opRest(at: Cursor): FnType? {
     val s = step(at);
+    val found: FnType?;
     match (s.token by Role) {
       Colon => {
         val typed = opType(s.next);
-        opEnd(typed);
+        opEnd(typed.next);
+        found = typed.type;
       };
-      else => opEnd(at);
+      else => {
+        opEnd(at);
+        found = none;
+      };
     }
+    return found;
   }
 
   /** `OpDecl`: `fn`、命名、引数の並び、`:` と関数の型（省ける）、本体の `{`（省ける）。終端は、`;` か `}`。本体は、配線の本体 */
-  fn opDecl(path: string, chunk: Chunk): hozo.common.Diagnostic[] {
-    exportable(chunk.modifiers);
-    val word = step(chunk.head);
-    val named = naming(word.next);
-    val params = parameters(named.next);
-    opRest(params);
+  fn opDecl(path: string, chunk: Chunk): TreesRead {
+    val modifiers = exportable(chunk.modifiers);
+    val head = fnHead(chunk.head);
+    val typed = opRest(head.next);
     finished(chunk.tail);
-    return wiringBody(path, chunk);
+    val body = wiringBody(path, chunk);
+    return { diagnostics: body, trees: [{ modifiers: modifiers, name: head.name, params: head.params, type: typed }] };
   }
 
-  /** read の宛先: `reads`、状態の名前 */
-  fn readTarget(at: Cursor) {
+  /** read の宛先: `reads`、状態の名前。並びは、そこで終わる */
+  fn readTarget(at: Cursor): Token {
     val s = step(at);
+    val found: Token;
     match (s.token by Word) {
       Reads => {
         val target = qualified(s.next);
         ended(target.next);
+        found = target.token;
       };
       else => throw OutOfOrder("reads", s.token);
     }
+    return found;
   }
 
-  /** read の `:` の後ろ: 戻り値の型が、あれば、来て、宛先 */
-  fn readType(at: Cursor) {
+  /** read の関数の型（`ReadDecl` の、`:` の後ろ）: 戻り値の型が、あれば、来て、宛先 */
+  fn readType(at: Cursor): ReadType {
     val s = step(at);
+    val found: ReadType;
     match (s.token by Word) {
-      Reads => readTarget(at);
+      Reads => {
+        val target = readTarget(at);
+        found = { returns: none, target: target };
+      };
       else => {
         val returned = returnType(at);
-        readTarget(returned);
+        val target = readTarget(returned.next);
+        found = { returns: returned.type, target: target };
       };
     }
+    return found;
   }
 
-  /** `ReadDecl`: `read`、`fn`、命名、引数の並び、`:`、戻り値の型（省ける）、`reads`、状態の名前。終端は `;` */
-  fn readDecl(chunk: Chunk) {
-    decorated(chunk.modifiers);
+  /** `ReadDecl`: `read`、関数の頭、`:`、read の関数の型。終端は `;` */
+  fn readDecl(chunk: Chunk): ReadDecl {
+    val modifiers = decorated(chunk.modifiers);
     val kind = step(chunk.head);
-    val word = fnWord(kind.next);
-    val named = naming(word);
-    val params = parameters(named.next);
-    val typed = colon(params);
-    readType(typed);
+    val head = fnHead(kind.next);
+    val typed = colon(head.next);
+    val signature = readType(typed);
     terminated(chunk.tail);
+    return { modifiers: modifiers, name: head.name, params: head.params, type: signature };
+  }
+
+  /**
+   * 効果の関数の型が来て、並びが終わる（`main/docs/grammar.md`「exception / effect / read」の `EffectDecl` の、`:` の後ろ）:
+   * 戻り値の型（省ける）、`throws` と例外の並び（省ける）、`effects`、宛先。
+   *
+   * @throws OutOfOrder その順序でない
+   * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
+   * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
+   */
+  fn effectType(at: Cursor): EffectType throws Mistake;
+
+  /** `EffectDecl`: `effect`、関数の頭、`:`、効果の関数の型。終端は `;` */
+  fn effectDecl(chunk: Chunk): EffectDecl {
+    val modifiers = decorated(chunk.modifiers);
+    val kind = step(chunk.head);
+    val head = fnHead(kind.next);
+    val typed = colon(head.next);
+    val signature = effectType(typed);
+    terminated(chunk.tail);
+    return { modifiers: modifiers, name: head.name, params: head.params, type: signature };
   }
 
   /** 例外の引数の並び: 引数の並びで、引数を、一つ以上、持つ */
-  fn exceptionParams(at: Cursor): Cursor {
+  fn givenParams(at: Cursor): ParamsRead {
     val group = enclosed(at);
     val first = step(group.inside);
     return match (first.token by Role) {
@@ -1482,176 +2163,216 @@ namespace hozo.analyzer {
     };
   }
 
-  /** 例外の形: `:`、型、本体の `{`。なければ、先端は、ここで終わる */
-  fn exceptionShape(at: Cursor) {
+  /** 例外の名前の後ろ: 引数の並びが、あれば、来る。なければ、引数は、空で、位置は、進まない */
+  fn exceptionParams(at: Cursor): ParamsRead {
     val s = step(at);
+    val found: ParamsRead;
     match (s.token by Role) {
-      Nothing => none;
+      Nothing, Colon => {
+        found = { params: [], next: at };
+      };
+      else => {
+        found = givenParams(at);
+      };
+    }
+    return found;
+  }
+
+  /** 例外の形: `:`、型、本体の `{`。なければ、先端は、ここで終わる */
+  fn exceptionShape(at: Cursor): TypeExpr? {
+    val s = step(at);
+    val found: TypeExpr?;
+    match (s.token by Role) {
+      Nothing => {
+        found = none;
+      };
       else => {
         val typed = colon(at);
         val shape = typeExpr(typed);
         val open = scopeOpen(shape.next);
         ended(open);
+        found = shape.expr;
       };
     }
-  }
-
-  /** 例外の名前の後ろ: 引数の並びが、あれば、来て、形 */
-  fn exceptionRest(at: Cursor) {
-    val s = step(at);
-    match (s.token by Role) {
-      Nothing, Colon => exceptionShape(at);
-      else => {
-        val params = exceptionParams(at);
-        exceptionShape(params);
-      };
-    }
+    return found;
   }
 
   /**
    * `ExceptionDecl`: `exception`、命名、引数の並び（省ける）、`:` と型と本体の `{`（省ける）。終端は、`;` か `}`。本体は、
    * 配線の本体
    */
-  fn exceptionDecl(path: string, chunk: Chunk): hozo.common.Diagnostic[] {
-    exportable(chunk.modifiers);
-    val word = step(chunk.head);
-    val named = naming(word.next);
-    exceptionRest(named.next);
+  fn exceptionDecl(path: string, chunk: Chunk): TreesRead {
+    val modifiers = exportable(chunk.modifiers);
+    val named = headName(chunk.head);
+    val params = exceptionParams(named.next);
+    val shape = exceptionShape(params.next);
     finished(chunk.tail);
-    return wiringBody(path, chunk);
+    val body = wiringBody(path, chunk);
+    return { diagnostics: body, trees: [{ modifiers: modifiers, name: named.token, params: params.params, shape: shape }] };
   }
 
-  /** bind の対象: 名前、`.`、`*` か `**` */
-  fn bindTarget(at: Cursor) {
-    val space = qualified(at);
+  /** `BindDecl`: `bind`、命名、`to`、名前、`.`、`*` か `**`。修飾は、持たない。終端は `;` */
+  fn bindDecl(chunk: Chunk): BindDecl {
+    ended(chunk.modifiers);
+    val named = headName(chunk.head);
+    val after = toWord(named.next);
+    val space = qualified(after);
     val member = dot(space.next);
     val all = wildcard(member);
-    ended(all);
-  }
-
-  /** `BindDecl`: `bind`、命名、`to`、対象。修飾は、持たない。終端は `;` */
-  fn bindDecl(chunk: Chunk) {
-    ended(chunk.modifiers);
-    val word = step(chunk.head);
-    val named = naming(word.next);
-    val target = toWord(named.next);
-    bindTarget(target);
+    ended(all.next);
     terminated(chunk.tail);
+    return { name: named.token, target: space.token, wildcard: all.token };
   }
 
   /**
-   * `EffectDecl` の順序を確かめる（`main/docs/grammar.md`「exception / effect / read」）。
+   * 分類の対象が来て、並びが終わる（`main/docs/grammar.md`「classify」の `ClassifyDecl` の、名前の後ろ）: `of`、対象
+   * （`ClassifySubject`）、`{`。
    *
    * @throws OutOfOrder その順序でない
    * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
    * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
    */
-  fn effectDecl(chunk: Chunk): throws Mistake;
+  fn classifySubject(at: Cursor): ClassifySubject throws Mistake;
 
   /**
-   * `ClassifyDecl` の、修飾、先端、終端の順序を確かめる（`main/docs/grammar.md`「classify」）。
+   * ケースの名前の後ろが来て、並びが終わる（`main/docs/grammar.md`「classify」の `ClassifyCase` の、名前の後ろ）: `:` と、`,` で
+   * 区切った `CaseTyping`。何も書いていなければ、空。
    *
    * @throws OutOfOrder その順序でない
    * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
    * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
    */
-  fn classifyHead(chunk: Chunk): throws Mistake;
+  fn caseTypings(at: Cursor): CaseTyping[] throws Mistake;
 
-  /**
-   * `ClassifyCase` の順序を確かめる（`main/docs/grammar.md`「classify」）。
-   *
-   * @throws OutOfOrder その順序でない
-   * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
-   * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
-   */
-  fn caseDecl(chunk: Chunk): throws Mistake;
+  /** `ClassifyCase`: 命名、`:` と `CaseTyping` の並び（省ける）。終端は `;` */
+  fn caseDecl(chunk: Chunk): ClassifyCase {
+    val modifiers = decorated(chunk.modifiers);
+    val named = naming(chunk.head);
+    val typings = caseTypings(named.next);
+    terminated(chunk.tail);
+    return { modifiers: modifiers, name: named.token, typings: typings };
+  }
 
   /**
    * classify の本体の中の要素（`ClassifyCase`）一つを確かめる。その要素の誤りは、ここで受けて、診断にする: 返す診断は、一つまで。
    *
    * @param path 範囲のあるファイルのパス
+   * @return 誤りがなければ、読んだケース一つ。誤りがあれば、診断一つで、ケースは、ない
    */
   @prd.ref(Requirement.ANALYZER_REQ4)
-  fn confinedCase(path: string, chunk: Chunk): hozo.common.Diagnostic[] {
-    val found: hozo.common.Diagnostic[];
+  fn confinedCase(path: string, chunk: Chunk): CasesRead {
+    val found: CasesRead;
     try {
-      caseDecl(chunk);
-      found = [];
+      val one = caseDecl(chunk);
+      found = { diagnostics: [], cases: [one] };
     } catch (e by Failure) {
       Order => {
         val mistake = orderDiagnostic(path, e.expected, e.found);
-        found = [mistake];
+        found = { diagnostics: [mistake], cases: [] };
       };
       Lexical => {
         val mistake = unreadableDiagnostic(path, e.found);
-        found = [mistake];
+        found = { diagnostics: [mistake], cases: [] };
       };
       Range => {
         val mistake = rangeDiagnostic(path, e.found);
-        found = [mistake];
+        found = { diagnostics: [mistake], cases: [] };
       };
     }
     return found;
   }
 
-  /** classify の本体: 中の要素ごとに、説明のコメントの中のタグと、要素の順序を確かめる */
-  fn classifyBody(path: string, body: Chunk[]): hozo.common.Diagnostic[] {
+  /** classify の本体: 中の要素ごとに、説明のコメントの中のタグと、要素の順序を確かめ、誤りのなかったケースを並べる */
+  fn classifyBody(path: string, body: Chunk[]): CasesRead {
     val found: hozo.common.Diagnostic[];
+    val cases: ClassifyCase[];
     for (val element of body) {
       val tagged = tagMistakes(path, element.modifiers);
       for (val mistake of tagged) {
         found collect mistake;
       }
-      val mistakes = confinedCase(path, element);
-      for (val mistake of mistakes) {
+      val one = confinedCase(path, element);
+      for (val mistake of one.diagnostics) {
         found collect mistake;
       }
+      for (val item of one.cases) {
+        cases collect item;
+      }
     }
-    return found;
+    return { diagnostics: found, cases: cases };
   }
 
-  /** `ClassifyDecl`: 修飾、先端、終端は、葉 `classifyHead`。本体は、classify の本体 */
-  fn classifyDecl(path: string, chunk: Chunk): hozo.common.Diagnostic[] {
-    classifyHead(chunk);
-    return classifyBody(path, chunk.body);
+  /** `ClassifyDecl`: `classify`、命名、`of`、対象、`{`。終端は `}`。本体は、classify の本体 */
+  fn classifyDecl(path: string, chunk: Chunk): TreesRead {
+    val modifiers = exportable(chunk.modifiers);
+    val named = headName(chunk.head);
+    val subject = classifySubject(named.next);
+    closed(chunk.tail);
+    val body = classifyBody(path, chunk.body);
+    return {
+      diagnostics: body.diagnostics,
+      trees: [{ modifiers: modifiers, name: named.token, subject: subject, cases: body.cases }]
+    };
   }
 
   /**
-   * `DecoratorDecl` の、修飾、先端、終端の順序を確かめる（`main/docs/grammar.md`「decorator の宣言」）。
+   * `DecoratorDecl` の、修飾、先端、終端の順序を確かめ、宣言の木を返す（`main/docs/grammar.md`「decorator の宣言」）。
    *
    * 形は、三つ: `decorator fn`、`for` の形、`=` の形。次も、順序の違反:
    *
    * - 付ける先が `op` だけの `for` の形（`decorator m for op;`）と、`fn` も `for` も `=` もない形（`decorator m;`）。
    * - `for` の形の、付ける先の後ろの、節か、本体。
    * - `fn` という名前のデコレータの宣言。
+   * - `CaseKind` の `of` の後ろの、省略可能な型（いちばん外が `?` か、`nullable<…>`）: `for case of M?`、`any case of M??`。
+   *   引数の型（`ParamType`）の、いちばん後ろの `?` 一つは、引数を省ける印（`AnyType.optional`）で、型には、数えない。
+   * - `any case …` の後ろの `on 状態.操作`（`any case on orders.put`、`any case of never on orders.put`。未決: #642）。`of` の
+   *   後ろの型に続く `on` は、型の絞り込み（`OnType`）として読む（`any case of M on K.A`）。
+   *
+   * 修飾のうち、核の印（`CoreMark`）は、`marks` に、ほかのデコレータの適用は、`modifiers.decorators` に入る。
    *
    * @throws OutOfOrder その順序でない
    * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
    * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
    */
-  fn decoratorHead(chunk: Chunk): throws Mistake;
+  fn decoratorHead(chunk: Chunk): DecoratorDecl throws Mistake;
 
   /** `DecoratorDecl`: 修飾、先端、終端は、葉 `decoratorHead`。本体は、配線の本体 */
-  fn decoratorDecl(path: string, chunk: Chunk): hozo.common.Diagnostic[] {
-    decoratorHead(chunk);
-    return wiringBody(path, chunk);
+  fn decoratorDecl(path: string, chunk: Chunk): TreesRead {
+    val tree = decoratorHead(chunk);
+    val body = wiringBody(path, chunk);
+    return { diagnostics: body, trees: [tree] };
   }
 
   // ---- 宣言、名前空間、ファイル ----
 
   /**
-   * 宣言一つを、宣言の種類（`Kind`）ごとの op で確かめる。
-   *
-   * @return 本体の中の要素の誤りの診断
+   * 本体を持たない宣言一つを、宣言の種類（`Kind`）ごとの op で確かめ、宣言の木にする。ほかの種類の宣言は、順序の違反。
    */
-  fn declared(path: string, declaration: Declaration): hozo.common.Diagnostic[] {
+  fn plainDecl(declaration: Declaration): Tree {
     val chunk = declaration.chunk;
     val first = step(chunk.head);
-    val found: hozo.common.Diagnostic[];
+    return match (declaration by Kind) {
+      Scalar => scalarDecl(chunk);
+      State => stateDecl(chunk);
+      Ambient => ambientDecl(chunk);
+      Read => readDecl(chunk);
+      Effect => effectDecl(chunk);
+      Bind => bindDecl(chunk);
+      else => throw OutOfOrder("宣言", first.token);
+    };
+  }
+
+  /**
+   * 宣言一つを、宣言の種類（`Kind`）ごとの op で確かめ、宣言の木にする。
+   *
+   * @return 本体の中の要素の誤りの診断と、宣言の木一つ。頭の誤りは、例外で、木は、返らない
+   */
+  fn declared(path: string, declaration: Declaration): TreesRead {
+    val chunk = declaration.chunk;
+    val found: TreesRead;
     match (declaration by Kind) {
       Model => {
-        val parsed = modelDecl(path, chunk);
-        found = parsed.diagnostics;
+        found = modelDecl(path, chunk);
       };
       Union => {
         found = unionDecl(path, chunk);
@@ -1668,27 +2389,10 @@ namespace hozo.analyzer {
       Decorator => {
         found = decoratorDecl(path, chunk);
       };
-      Scalar => {
-        scalarDecl(chunk);
-        found = [];
+      else => {
+        val tree = plainDecl(declaration);
+        found = { diagnostics: [], trees: [tree] };
       };
-      State, Ambient => {
-        valueDecl(chunk);
-        found = [];
-      };
-      Read => {
-        readDecl(chunk);
-        found = [];
-      };
-      Effect => {
-        effectDecl(chunk);
-        found = [];
-      };
-      Bind => {
-        bindDecl(chunk);
-        found = [];
-      };
-      Unknown => throw OutOfOrder("宣言", first.token);
     }
     return found;
   }
@@ -1697,24 +2401,25 @@ namespace hozo.analyzer {
    * 宣言一つを確かめる。その宣言の、修飾、先端、終端の誤りは、ここで受けて、診断にする。
    *
    * @param path 宣言のあるファイルのパス
+   * @return 頭に誤りがなければ、本体の中の要素の誤りの診断と、宣言の木一つ。誤りがあれば、診断一つで、木は、ない
    */
   @prd.ref(Requirement.ANALYZER_REQ4)
-  fn confined(path: string, declaration: Declaration): hozo.common.Diagnostic[] {
-    val found: hozo.common.Diagnostic[];
+  fn confined(path: string, declaration: Declaration): TreesRead {
+    val found: TreesRead;
     try {
       found = declared(path, declaration);
     } catch (e by Failure) {
       Order => {
         val mistake = orderDiagnostic(path, e.expected, e.found);
-        found = [mistake];
+        found = { diagnostics: [mistake], trees: [] };
       };
       Lexical => {
         val mistake = unreadableDiagnostic(path, e.found);
-        found = [mistake];
+        found = { diagnostics: [mistake], trees: [] };
       };
       Range => {
         val mistake = rangeDiagnostic(path, e.found);
-        found = [mistake];
+        found = { diagnostics: [mistake], trees: [] };
       };
     }
     return found;
@@ -1742,28 +2447,32 @@ namespace hozo.analyzer {
     return found;
   }
 
-  /** 宣言ごとに、説明のコメントの中のタグと、宣言の順序を確かめる */
-  fn declarationMistakes(path: string, declarations: Declaration[]): hozo.common.Diagnostic[] {
+  /** 宣言ごとに、説明のコメントの中のタグと、宣言の順序を確かめ、頭に誤りのなかった宣言の木を並べる */
+  fn declarationsRead(path: string, declarations: Declaration[]): TreesRead {
     val found: hozo.common.Diagnostic[];
+    val trees: Tree[];
     for (val declaration of declarations) {
       val tagged = tagMistakes(path, declaration.chunk.modifiers);
       for (val mistake of tagged) {
         found collect mistake;
       }
-      val mistakes = confined(path, declaration);
-      for (val mistake of mistakes) {
+      val one = confined(path, declaration);
+      for (val mistake of one.diagnostics) {
         found collect mistake;
       }
+      for (val tree of one.trees) {
+        trees collect tree;
+      }
     }
-    return found;
+    return { diagnostics: found, trees: trees };
   }
 
   /** ファイル一つの、字句と構文の誤りの診断: 名前空間の頭と、宣言 */
   fn syntaxMistakes(path: string, cut: Scoping, declarations: Declaration[]): hozo.common.Diagnostic[] {
     val heads = scopeMistakes(path, cut);
-    val inner = declarationMistakes(path, declarations);
+    val inner = declarationsRead(path, declarations);
     val found: hozo.common.Diagnostic[];
-    for (val part of [heads, inner]) {
+    for (val part of [heads, inner.diagnostics]) {
       for (val mistake of part) {
         found collect mistake;
       }
@@ -1906,5 +2615,21 @@ namespace hozo.analyzer {
       }
     }
     return found;
+  }
+
+  /**
+   * 仕様のファイル一つの宣言を、解決の前の木にして返す。誤りの診断は、返さない（op `parse` が返す）。
+   *
+   * @param file 仕様のファイル
+   * @return 頭に誤りのなかった宣言の木。ファイルの直下の宣言が先で、その後ろに、名前空間ごとの宣言が、名前空間の始まりの順。
+   *   その中では、書いた順
+   */
+  @prd.ref(Requirement.ANALYZER_REQ8, Requirement.ANALYZER_REQ9, Requirement.ANALYZER_REQ10, Requirement.ANALYZER_REQ11, Requirement.ANALYZER_REQ12)
+  export fn trees(file: hozo.common.SourceFile): Tree[] {
+    val all = tokens(file);
+    val cut = scopes(all);
+    val declarations = declarationsOf(cut);
+    val found = declarationsRead(file.path, declarations);
+    return found.trees;
   }
 }

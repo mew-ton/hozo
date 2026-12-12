@@ -9,7 +9,8 @@ use hozo_common::generated::SourceFile;
 use hozo_runtime::Error;
 
 use generated::{
-    Block, Boundary, Chunk, Cursor, Declaration, Enclosed, Entry, Kind, ModelMember, Role, Scope,
+    Block, Boundary, CaseTyping, Chunk, ClassifySubject, Cursor, Declaration, DecoratorDecl,
+    DecoratorsRead, EffectType, Enclosed, Entry, FnTypeRead, Kind, ModelMember, Role, Scope,
     Scoping, Step, Token, TypeRead, Violation, Word,
 };
 use lexeme::Lexeme;
@@ -83,8 +84,9 @@ impl generated::Leaves for Analyzer {
         Ok(TypeRead { expr, next })
     }
 
-    fn decorators(&self, at: &Cursor) -> Result<Cursor, Error> {
-        grammar::decorators_at(at)
+    fn decorators(&self, at: &Cursor) -> Result<DecoratorsRead, Error> {
+        let (decorators, next) = grammar::decorators_at(at)?;
+        Ok(DecoratorsRead { decorators, next })
     }
 
     fn order_message(&self, expected: &String, found: &Token) -> Result<String, Error> {
@@ -135,8 +137,21 @@ impl generated::Leaves for Analyzer {
         grammar::member_sequence(owner)
     }
 
-    fn op_type(&self, at: &Cursor) -> Result<Cursor, Error> {
-        grammar::op_type_at(at)
+    fn op_type(&self, at: &Cursor) -> Result<FnTypeRead, Error> {
+        let (type_, next) = grammar::op_type_at(at)?;
+        Ok(FnTypeRead { type_, next })
+    }
+
+    fn effect_type(&self, at: &Cursor) -> Result<EffectType, Error> {
+        grammar::effect_type_at(at)
+    }
+
+    fn classify_subject(&self, at: &Cursor) -> Result<ClassifySubject, Error> {
+        grammar::classify_subject_at(at)
+    }
+
+    fn case_typings(&self, at: &Cursor) -> Result<Vec<CaseTyping>, Error> {
+        grammar::case_typings_at(at)
     }
 
     fn statement_sequence(&self, block: &Chunk) -> Result<(), Error> {
@@ -167,19 +182,7 @@ impl generated::Leaves for Analyzer {
         grammar::disjoint_arm(chunk)
     }
 
-    fn effect_decl(&self, chunk: &Chunk) -> Result<(), Error> {
-        grammar::effect_decl(chunk)
-    }
-
-    fn classify_head(&self, chunk: &Chunk) -> Result<(), Error> {
-        grammar::classify_head(chunk)
-    }
-
-    fn case_decl(&self, chunk: &Chunk) -> Result<(), Error> {
-        grammar::case_decl(chunk)
-    }
-
-    fn decorator_head(&self, chunk: &Chunk) -> Result<(), Error> {
+    fn decorator_head(&self, chunk: &Chunk) -> Result<DecoratorDecl, Error> {
         grammar::decorator_head(chunk)
     }
 }

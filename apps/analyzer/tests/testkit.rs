@@ -8,10 +8,14 @@
 //! 期待は、仕様の文（葉と分類の説明）と、`main/docs/grammar.md` から、手で書く。仕様が、実装に任せた所（メッセージの文面と、
 //! `Violation.expected` と、例外 `OutOfOrder` の `expected` の言葉）は、比べない。
 
+mod common;
+
+use common::{shown, Shown};
 use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
     classify_block, classify_boundary, classify_kind, classify_model_member, classify_role,
-    classify_word, Block, Boundary, Chunk, Cursor, Declaration, Enclosed, Entry, Kind, Leaves,
+    classify_word, Block, Boundary, CaseTyping, Chunk, ClassifySubject, Cursor, Declaration,
+    DecoratorDecl, DecoratorsRead, EffectType, Enclosed, Entry, FnTypeRead, Kind, Leaves,
     ModelMember, OutOfOrder, OutOfRange, Role, Scope, Scoping, ShapedType, Step, Token, TypeExpr,
     TypePrefix, TypeRead, Unreadable, Violation, Word,
 };
@@ -615,12 +619,38 @@ impl TypeExprCases for Cases {
     }
 }
 
+/// 一行に書いたものが、`want` で、その字句が、`source` の、その位置にあることを確かめる。
+fn assert_shown(source: &str, got: &Shown, want: &str) {
+    assert_eq!(got.text, want, "{source}");
+    got.assert_in(source);
+}
+
+/// 葉 `decorators` が読んだ適用が、`want`（適用を、空白で区切る）で、後ろの位置の字句が、`rest` であることを確かめる。
+fn assert_decorators(source: &str, got: &DecoratorsRead, want: &str, rest: &[&str]) {
+    let line = shown(|s| {
+        for (i, decorator) in got.decorators.iter().enumerate() {
+            if i > 0 {
+                s.text.push(' ');
+            }
+            s.decorator(decorator);
+        }
+    });
+    assert_shown(source, &line, want);
+    assert_eq!(texts(&got.next.rest), rest, "{source}");
+}
+
 impl DecoratorsCases for Cases {
     fn ok(&self) -> DecoratorsCase {
+        let source = "@ a.b ( 1 , name : \"x\" ) @ c export model";
         DecoratorsCase {
-            at: cursor("@ a.b ( 1 , name : \"x\" ) @ c export model"),
-            then: then(|got: &Got<Cursor>| {
-                assert_eq!(texts(&value(got).rest), vec!["export", "model"]);
+            at: cursor(source),
+            then: then(move |got: &Got<DecoratorsRead>| {
+                assert_decorators(
+                    source,
+                    value(got),
+                    "@a.b(1, name: \"x\") @c",
+                    &["export", "model"],
+                );
             }),
         }
     }
@@ -637,7 +667,7 @@ impl DecoratorsCases for Cases {
     fn unreadable(&self) -> DecoratorsCase {
         DecoratorsCase {
             at: cursor("@ a.b ( $ ) model"),
-            then: then(|got: &Got<Cursor>| {
+            then: then(|got: &Got<DecoratorsRead>| {
                 assert_eq!(thrown::<_, Unreadable>(got).found.text, UNREADABLE);
             }),
         }
@@ -646,7 +676,7 @@ impl DecoratorsCases for Cases {
     fn out_of_range(&self) -> DecoratorsCase {
         DecoratorsCase {
             at: cursor("@ a.b ( 9223372036854775808 ) model"),
-            then: then(|got: &Got<Cursor>| {
+            then: then(|got: &Got<DecoratorsRead>| {
                 assert_eq!(thrown::<_, OutOfRange>(got).found.text, TOO_BIG);
             }),
         }
@@ -681,12 +711,24 @@ impl RangeMessageCases for Cases {
     }
 }
 
+/// 葉 `opType` が読んだ関数の型が、`want` で、後ろの位置の字句が、`rest` であることを確かめる。
+fn assert_op_type(source: &str, got: &FnTypeRead, want: &str, rest: &[&str]) {
+    assert_shown(source, &shown(|s| s.fn_type(&got.type_)), want);
+    assert_eq!(texts(&got.next.rest), rest, "{source}");
+}
+
 impl OpTypeCases for Cases {
     fn ok(&self) -> OpTypeCase {
+        let source = "User throws Taken , Gone prevents effects reads users effects add {";
         OpTypeCase {
-            at: cursor("User throws Taken , Gone prevents effects reads users effects add {"),
-            then: then(|got: &Got<Cursor>| {
-                assert_eq!(texts(&value(got).rest), vec!["{"]);
+            at: cursor(source),
+            then: then(move |got: &Got<FnTypeRead>| {
+                assert_op_type(
+                    source,
+                    value(got),
+                    ": User throws Taken, Gone prevents reads users effects add",
+                    &["{"],
+                );
             }),
         }
     }
@@ -703,7 +745,7 @@ impl OpTypeCases for Cases {
     fn unreadable(&self) -> OpTypeCase {
         OpTypeCase {
             at: cursor("User throws $"),
-            then: then(|got: &Got<Cursor>| {
+            then: then(|got: &Got<FnTypeRead>| {
                 assert_eq!(thrown::<_, Unreadable>(got).found.text, UNREADABLE);
             }),
         }
@@ -712,7 +754,7 @@ impl OpTypeCases for Cases {
     fn out_of_range(&self) -> OpTypeCase {
         OpTypeCase {
             at: cursor("9223372036854775808 throws Taken"),
-            then: then(|got: &Got<Cursor>| {
+            then: then(|got: &Got<FnTypeRead>| {
                 assert_eq!(thrown::<_, OutOfRange>(got).found.text, TOO_BIG);
             }),
         }
@@ -982,131 +1024,156 @@ impl DisjointArmCases for Cases {
     }
 }
 
-impl EffectDeclCases for Cases {
-    fn ok(&self) -> EffectDeclCase {
-        EffectDeclCase {
-            chunk: chunk(
-                "/** d */ @ m.k",
-                "effect fn add ( user : User ) : throws Taken effects users.post",
-                ";",
-            ),
-            then: None,
+impl EffectTypeCases for Cases {
+    fn ok(&self) -> EffectTypeCase {
+        let source = "User throws Taken , Gone effects users.put as Stage.Accepted";
+        EffectTypeCase {
+            at: cursor(source),
+            then: then(move |got: &Got<EffectType>| {
+                assert_shown(
+                    source,
+                    &shown(|s| s.effect_type(value(got))),
+                    ": User throws Taken, Gone effects users.put as Stage.Accepted",
+                );
+            }),
         }
     }
 
-    fn out_of_order(&self) -> EffectDeclCase {
-        let chunk = chunk("", "effect fn old : effects users.post", ";");
-        let want = chunk.head.rest[3].clone();
-        EffectDeclCase {
-            chunk,
+    fn out_of_order(&self) -> EffectTypeCase {
+        let at = cursor("throws effects users.post");
+        let want = at.rest[1].clone();
+        EffectTypeCase {
+            at,
             then: found_is(want),
         }
     }
 
-    fn unreadable(&self) -> EffectDeclCase {
-        EffectDeclCase {
-            chunk: chunk("", "effect fn $ ( ) : effects users.post", ";"),
-            then: then(|got: &Got<()>| {
+    fn unreadable(&self) -> EffectTypeCase {
+        EffectTypeCase {
+            at: cursor("effects $"),
+            then: then(|got: &Got<EffectType>| {
                 assert_eq!(thrown::<_, Unreadable>(got).found.text, UNREADABLE);
             }),
         }
     }
 
-    fn out_of_range(&self) -> EffectDeclCase {
-        EffectDeclCase {
-            chunk: chunk(
-                "",
-                "effect fn add ( n : 9223372036854775808 ) : effects users.post",
-                ";",
-            ),
-            then: then(|got: &Got<()>| {
+    fn out_of_range(&self) -> EffectTypeCase {
+        EffectTypeCase {
+            at: cursor("9223372036854775808 effects users.post"),
+            then: then(|got: &Got<EffectType>| {
                 assert_eq!(thrown::<_, OutOfRange>(got).found.text, TOO_BIG);
             }),
         }
     }
 }
 
-impl ClassifyHeadCases for Cases {
-    fn ok(&self) -> ClassifyHeadCase {
-        ClassifyHeadCase {
-            chunk: chunk("/** d */ export", "classify Stage of carts , orders {", "}"),
-            then: None,
+impl ClassifySubjectCases for Cases {
+    fn ok(&self) -> ClassifySubjectCase {
+        let source = "of carts , orders {";
+        ClassifySubjectCase {
+            at: cursor(source),
+            then: then(move |got: &Got<ClassifySubject>| {
+                assert_shown(
+                    source,
+                    &shown(|s| s.classify_subject(value(got))),
+                    "carts, orders",
+                );
+            }),
         }
     }
 
-    fn out_of_order(&self) -> ClassifyHeadCase {
-        let chunk = chunk("", "classify Stage carts {", "}");
-        let want = chunk.head.rest[2].clone();
-        ClassifyHeadCase {
-            chunk,
+    fn out_of_order(&self) -> ClassifySubjectCase {
+        let at = cursor("carts {");
+        let want = at.rest[0].clone();
+        ClassifySubjectCase {
+            at,
             then: found_is(want),
         }
     }
 
-    fn unreadable(&self) -> ClassifyHeadCase {
-        ClassifyHeadCase {
-            chunk: chunk("", "classify $ of carts {", "}"),
-            then: then(|got: &Got<()>| {
+    fn unreadable(&self) -> ClassifySubjectCase {
+        ClassifySubjectCase {
+            at: cursor("of $ {"),
+            then: then(|got: &Got<ClassifySubject>| {
                 assert_eq!(thrown::<_, Unreadable>(got).found.text, UNREADABLE);
             }),
         }
     }
 
-    fn out_of_range(&self) -> ClassifyHeadCase {
-        ClassifyHeadCase {
-            chunk: chunk("", "classify Stage of 9223372036854775808 {", "}"),
-            then: then(|got: &Got<()>| {
+    fn out_of_range(&self) -> ClassifySubjectCase {
+        ClassifySubjectCase {
+            at: cursor("of 9223372036854775808 {"),
+            then: then(|got: &Got<ClassifySubject>| {
                 assert_eq!(thrown::<_, OutOfRange>(got).found.text, TOO_BIG);
             }),
         }
     }
 }
 
-impl CaseDeclCases for Cases {
-    fn ok(&self) -> CaseDeclCase {
-        CaseDeclCase {
-            chunk: chunk("/** d */", "Found : find as M", ";"),
-            then: None,
+impl CaseTypingsCases for Cases {
+    fn ok(&self) -> CaseTypingsCase {
+        let source = ": find as M , User as else";
+        CaseTypingsCase {
+            at: cursor(source),
+            then: then(move |got: &Got<Vec<CaseTyping>>| {
+                assert_shown(
+                    source,
+                    &shown(|s| s.case_typings(value(got))),
+                    "find as M, User as kw(else)",
+                );
+            }),
         }
     }
 
-    fn out_of_order(&self) -> CaseDeclCase {
-        let chunk = chunk("", "default", ";");
-        let want = chunk.head.rest[0].clone();
-        CaseDeclCase {
-            chunk,
+    fn out_of_order(&self) -> CaseTypingsCase {
+        let at = cursor(": find M");
+        let want = at.rest[2].clone();
+        CaseTypingsCase {
+            at,
             then: found_is(want),
         }
     }
 
-    fn unreadable(&self) -> CaseDeclCase {
-        CaseDeclCase {
-            chunk: chunk("", "$", ";"),
-            then: then(|got: &Got<()>| {
+    fn unreadable(&self) -> CaseTypingsCase {
+        CaseTypingsCase {
+            at: cursor(": $ as M"),
+            then: then(|got: &Got<Vec<CaseTyping>>| {
                 assert_eq!(thrown::<_, Unreadable>(got).found.text, UNREADABLE);
             }),
         }
     }
 
-    fn out_of_range(&self) -> CaseDeclCase {
-        CaseDeclCase {
-            chunk: chunk("", "Big : 9223372036854775808 as M", ";"),
-            then: then(|got: &Got<()>| {
+    fn out_of_range(&self) -> CaseTypingsCase {
+        CaseTypingsCase {
+            at: cursor(": 9223372036854775808 as M"),
+            then: then(|got: &Got<Vec<CaseTyping>>| {
                 assert_eq!(thrown::<_, OutOfRange>(got).found.text, TOO_BIG);
             }),
         }
     }
+}
+
+/// 修飾、先端、終端から、`chunk_with_body` が、ファイルの全部とする一行。
+fn chunk_source(modifiers: &str, head: &str, tail: &str) -> String {
+    format!("{modifiers} {head} {tail}").trim().to_string()
 }
 
 impl DecoratorHeadCases for Cases {
     fn ok(&self) -> DecoratorHeadCase {
+        let (modifiers, head) = (
+            "@ repeatable export",
+            "decorator mark ( name : string ) for model , state",
+        );
+        let source = chunk_source(modifiers, head, ";");
         DecoratorHeadCase {
-            chunk: chunk(
-                "@ repeatable export",
-                "decorator mark ( name : string ) for model , state",
-                ";",
-            ),
-            then: None,
+            chunk: chunk(modifiers, head, ";"),
+            then: then(move |got: &Got<DecoratorDecl>| {
+                assert_shown(
+                    &source,
+                    &shown(|s| s.decorator_decl(value(got))),
+                    "DecoratorFor: marks=[repeatable] export mark(name: string) for model, state",
+                );
+            }),
         }
     }
 
@@ -1122,7 +1189,7 @@ impl DecoratorHeadCases for Cases {
     fn unreadable(&self) -> DecoratorHeadCase {
         DecoratorHeadCase {
             chunk: chunk("", "decorator $ for model", ";"),
-            then: then(|got: &Got<()>| {
+            then: then(|got: &Got<DecoratorDecl>| {
                 assert_eq!(thrown::<_, Unreadable>(got).found.text, UNREADABLE);
             }),
         }
@@ -1131,7 +1198,7 @@ impl DecoratorHeadCases for Cases {
     fn out_of_range(&self) -> DecoratorHeadCase {
         DecoratorHeadCase {
             chunk: chunk("", "decorator alias = plain ( 9223372036854775808 )", ";"),
-            then: then(|got: &Got<()>| {
+            then: then(|got: &Got<DecoratorDecl>| {
                 assert_eq!(thrown::<_, OutOfRange>(got).found.text, TOO_BIG);
             }),
         }
@@ -1297,13 +1364,13 @@ impl LeafCases for Cases {
     fn disjoint_arm(&self) -> &dyn DisjointArmCases {
         self
     }
-    fn effect_decl(&self) -> &dyn EffectDeclCases {
+    fn effect_type(&self) -> &dyn EffectTypeCases {
         self
     }
-    fn classify_head(&self) -> &dyn ClassifyHeadCases {
+    fn classify_subject(&self) -> &dyn ClassifySubjectCases {
         self
     }
-    fn case_decl(&self) -> &dyn CaseDeclCases {
+    fn case_typings(&self) -> &dyn CaseTypingsCases {
         self
     }
     fn decorator_head(&self) -> &dyn DecoratorHeadCases {
@@ -2189,24 +2256,170 @@ fn type_expr_rejects_void_and_never() {
     }
 }
 
-/// 葉 `decoratorHead`: `main/docs/grammar.md`「decorator の宣言」の三つの形と、葉の説明が挙げる、順序の違反。
+/// 葉 `decoratorHead`: `main/docs/grammar.md`「decorator の宣言」の三つの形の木（`Requirement.ANALYZER_REQ12`）と、葉の説明が
+/// 挙げる、順序の違反。
 #[test]
 fn decorator_heads() {
     let mut s = Suite::new();
-    s.case(
-        "for の形: 付ける先に、op と、ほかの先",
-        || {
-            assert_in_order(&Analyzer.decorator_head(&chunk(
+    // 修飾、先端、本体を持つか、期待する木。終端は、本体を持てば `}`、持たなければ `;`。
+    let trees: [(&str, &str, bool, &str); 18] = [
+        (
+            "",
+            "decorator d for case of M on K.A , case of a.M on K.A | K.B",
+            false,
+            "DecoratorFor: marks=[] d() for case of M on K.A, case of a.M on K.A|K.B",
+        ),
+        (
+            "",
+            "decorator fn d ( x : any case of M on K.A )",
+            false,
+            "DecoratorFn: marks=[] d(x: any case of M on K.A)",
+        ),
+        (
+            "",
+            "decorator fn d ( x : any case of M [ ] ? )",
+            false,
+            "DecoratorFn: marks=[] d(x: any case of M[] ?)",
+        ),
+        (
+            "",
+            "decorator fn limited ( ) : throws LimitExceeded prevents effects",
+            false,
+            "DecoratorFn: marks=[] limited(): throws LimitExceeded prevents",
+        ),
+        (
+            "",
+            "decorator fn note ( text : string )",
+            false,
+            "DecoratorFn: marks=[] note(text: string)",
+        ),
+        (
+            "/** d */ @ repeatable export",
+            "decorator fn audited ( next : fn , label : string ? , ... more : string | int ) : \
+             outer throws Offline catches Gone halts Stop reads counter effects step {",
+            true,
+            "DecoratorFn: marks=[repeatable] /** d */ export audited(next: fn, label: string?, \
+             ...more: string | int): outer+throws Offline catches Gone halts Stop reads counter \
+             effects step",
+        ),
+        (
+            "@ note ( \"x\" )",
+            "decorator fn tagged ( )",
+            false,
+            "DecoratorFn: marks=[] @note(\"x\") tagged()",
+        ),
+        (
+            "",
+            "decorator fn limit ( counter : any state , step : any effect ) : reads counter effects step",
+            false,
+            "DecoratorFn: marks=[] limit(counter: any state, step: any effect): reads counter effects step",
+        ),
+        (
+            "",
+            "decorator fn opt ( x : any case of M ? , y : any state on orders.put ? , z : any case )",
+            false,
+            "DecoratorFn: marks=[] opt(x: any case of M ?, y: any state on-state orders.put ?, z: any case)",
+        ),
+        (
+            "",
+            "decorator fn inner ( x : any case of M ? [ ] , y : any case of M ? [ ] ? )",
+            false,
+            "DecoratorFn: marks=[] inner(x: any case of M?[], y: any case of M?[] ?)",
+        ),
+        (
+            "",
+            "decorator fn safe ( ) : catches A , B recovers catches C ignores",
+            false,
+            "DecoratorFn: marks=[] safe(): catches A, B recovers catches C ignores",
+        ),
+        (
+            "",
+            "decorator fn effects ( ... targets : any effect ) : effects targets",
+            false,
+            "DecoratorFn: marks=[] effects(...targets: any effect): effects targets",
+        ),
+        (
+            "",
+            "decorator tags ( first : string , ... more : string | int ) for op , effect",
+            false,
+            "DecoratorFor: marks=[] tags(first: string, ...more: string | int) for op, effect",
+        ),
+        (
+            "@ repeatable @ hint",
+            "decorator human for case of never",
+            false,
+            "DecoratorFor: marks=[repeatable, hint] human() for case of kw(never)",
+        ),
+        (
+            "",
+            "decorator known for case of any , case of Known , case , field",
+            false,
+            "DecoratorFor: marks=[] known() for case of kw(any), case of Known, case, field",
+        ),
+        (
+            "",
+            "decorator m for op , model",
+            false,
+            "DecoratorFor: marks=[] m() for op, model",
+        ),
+        (
+            "",
+            "decorator alias = plain ( 1 , name : \"x\" )",
+            false,
+            "DecoratorAlias: alias = @plain(1, name: \"x\")",
+        ),
+        (
+            "/** d */ export",
+            "decorator short = a.b ( )",
+            false,
+            "DecoratorAlias: /** d */ export short = @a.b",
+        ),
+    ];
+    for (modifiers, head, has_body, want) in trees {
+        s.case(want, move || {
+            let (body, tail) = if has_body {
+                (vec![call()], "}")
+            } else {
+                (vec![], ";")
+            };
+            let got = Analyzer.decorator_head(&chunk_with_body(modifiers, head, body, tail));
+            let source = chunk_source(modifiers, head, tail);
+            assert_shown(&source, &shown(|s| s.decorator_decl(value(&got))), want);
+        });
+    }
+    let violations: [(&str, Chunk); 13] = [
+        (
+            "CaseKind の型の絞り込みの後ろの「?」",
+            chunk("", "decorator fn d ( x : any case of M on K.A ? )", ";"),
+        ),
+        (
+            "of のない any case の後ろの、on 状態.操作",
+            chunk("", "decorator fn d ( x : any case on orders.put )", ";"),
+        ),
+        (
+            "any case of never の後ろの、on 状態.操作",
+            chunk(
                 "",
-                "decorator m for op , model",
+                "decorator fn d ( x : any case of never on orders.put )",
                 ";",
-            )));
-        },
-    );
-    s.case("= の形", || {
-        assert_in_order(&Analyzer.decorator_head(&chunk("", "decorator m = a.b ( 1 )", ";")));
-    });
-    let violations: [(&str, Chunk); 6] = [
+            ),
+        ),
+        (
+            "付ける先の CaseKind の、省略可能な型: 「?」",
+            chunk("", "decorator d for case of M ?", ";"),
+        ),
+        (
+            "付ける先の CaseKind の、省略可能な型: nullable",
+            chunk("", "decorator d for case of nullable < M >", ";"),
+        ),
+        (
+            "any case of の、省略可能な型: 「??」",
+            chunk("", "decorator fn d ( x : any case of M ?? )", ";"),
+        ),
+        (
+            "any case of の、省略可能な型: nullable",
+            chunk("", "decorator fn d ( x : any case of nullable < M > )", ";"),
+        ),
         (
             "付ける先が op だけの、for の形",
             chunk("", "decorator m for op", ";"),
@@ -2271,9 +2484,13 @@ fn cursors() {
     s.case(
         "decorators: 適用の名前の、最後の要素は、予約語でよい",
         || {
-            for source in ["@ fn model", "@ effects model", "@ http.default model"] {
+            for (source, want) in [
+                ("@ fn model", "@fn"),
+                ("@ effects model", "@effects"),
+                ("@ http.default model", "@http.default"),
+            ] {
                 let got = Analyzer.decorators(&cursor(source));
-                assert_eq!(texts(&value(&got).rest), vec!["model"], "{source}");
+                assert_decorators(source, value(&got), want, &["model"]);
             }
         },
     );
@@ -2290,9 +2507,240 @@ fn cursors() {
         || {
             let at = cursor("export model");
             let got = Analyzer.decorators(&at);
-            assert_eq!(*value(&got), at);
+            let got = value(&got);
+            assert!(
+                got.decorators.is_empty(),
+                "decorators: {:?}",
+                got.decorators
+            );
+            assert_eq!(got.next, at);
         },
     );
+    s.finish();
+}
+
+/// 葉 `decorators`: 読んだ適用の木（`Requirement.ANALYZER_REQ9`、`main/docs/grammar.md`「デコレータの適用」）。
+#[test]
+fn decorator_trees() {
+    let cases: [(&str, &str, &[&str]); 9] = [
+        ("@ m model", "@m", &["model"]),
+        ("@ m ( ) model", "@m", &["model"]),
+        (
+            "@ a.b ( 1 ) @ c @ d.e ( \"x\" ) export",
+            "@a.b(1) @c @d.e(\"x\")",
+            &["export"],
+        ),
+        (
+            "@ m ( \"s\" , 0 , -1 , 1.5 , true , 5m , a.b.C ) fn",
+            "@m(\"s\", 0, -1, 1.5, true, 5m, a.b.C)",
+            &["fn"],
+        ),
+        (
+            "@ m ( first : 1 , second : A ) fn",
+            "@m(first: 1, second: A)",
+            &["fn"],
+        ),
+        ("@ m ( A | B | \"c\" ) fn", "@m(A | B | \"c\")", &["fn"]),
+        ("@ m ( [ 1 , 2 ] , [ ] ) fn", "@m([1, 2], [])", &["fn"]),
+        (
+            "@ m ( keys : [ A | B , [ \"x\" ] ] ) fn",
+            "@m(keys: [A | B, [\"x\"]])",
+            &["fn"],
+        ),
+        ("@ m ( 1 )", "@m(1)", &[]),
+    ];
+    let mut s = Suite::new();
+    for (source, want, rest) in cases {
+        s.case(source, || {
+            let got = Analyzer.decorators(&cursor(source));
+            assert_decorators(source, value(&got), want, rest);
+        });
+    }
+    s.finish();
+}
+
+/// 葉 `opType`: 読んだ関数の型の木（`Requirement.ANALYZER_REQ11`、`main/docs/grammar.md`「op」）。
+#[test]
+fn op_types() {
+    let cases: [(&str, &str, &[&str]); 9] = [
+        ("User ;", ": User", &[";"]),
+        ("outer throws E ;", ": outer throws E", &[";"]),
+        ("void ;", ": kw(void)", &[";"]),
+        ("never throws Gone ;", ": kw(never) throws Gone", &[";"]),
+        ("list < User > [ ] {", ": list<User>[]", &["{"]),
+        ("throws A , b.C ;", ": throws A, b.C", &[";"]),
+        (
+            "throws A prevents effects throws B keeps effects ;",
+            ": throws A prevents throws B keeps",
+            &[";"],
+        ),
+        (
+            "effects users.post , add reads users , sessions {",
+            ": effects users.post, add reads users, sessions",
+            &["{"],
+        ),
+        (
+            "User reads users throws Taken effects add reads sessions",
+            ": User reads users throws Taken effects add reads sessions",
+            &[],
+        ),
+    ];
+    let mut s = Suite::new();
+    for (source, want, rest) in cases {
+        s.case(source, || {
+            let got = Analyzer.op_type(&cursor(source));
+            assert_op_type(source, value(&got), want, rest);
+        });
+    }
+    s.finish();
+}
+
+/// 葉 `effectType`: 効果の関数の型の木（`Requirement.ANALYZER_REQ11`、`main/docs/grammar.md`「exception / effect / read」）。
+#[test]
+fn effect_types() {
+    let trees: [(&str, &str); 10] = [
+        ("effects users.post", ": effects users.post"),
+        ("effects a.users.delete", ": effects a.users.delete"),
+        ("User effects users.put", ": User effects users.put"),
+        ("void effects users.put", ": kw(void) effects users.put"),
+        (
+            "never throws Gone effects users.put",
+            ": kw(never) throws Gone effects users.put",
+        ),
+        (
+            "throws Taken , a.Gone effects users.post",
+            ": throws Taken, a.Gone effects users.post",
+        ),
+        (
+            "effects orders.put as Stage.Accepted",
+            ": effects orders.put as Stage.Accepted",
+        ),
+        (
+            "effects orders.delete as else",
+            ": effects orders.delete as else",
+        ),
+        (
+            "effects Checkout as Shopping , Ordered -> any",
+            ": effects Checkout as Shopping, Ordered -> any",
+        ),
+        (
+            "effects a.b.Checkout as Ordered -> Paid",
+            ": effects a.b.Checkout as Ordered -> Paid",
+        ),
+    ];
+    let mut s = Suite::new();
+    for (source, want) in trees {
+        s.case(source, || {
+            let got = Analyzer.effect_type(&cursor(source));
+            assert_shown(source, &shown(|s| s.effect_type(value(&got))), want);
+        });
+    }
+    s.case("effects Checkout as any -> Ordered , Shipped", || {
+        let source = "effects Checkout as any -> Ordered , Shipped";
+        let got = Analyzer.effect_type(&cursor(source));
+        assert_shown(
+            source,
+            &shown(|s| s.effect_type(value(&got))),
+            ": effects Checkout as any -> Ordered, Shipped",
+        );
+    });
+    // 順序の違反と、来た字句の番号。番号がなければ、並びの終わり。
+    let violations: [(&str, Option<usize>); 6] = [
+        ("effects users.post extra", Some(2)),
+        ("User users.post", Some(1)),
+        ("effects", None),
+        ("throws effects users.post", Some(1)),
+        ("effects Checkout as Shopping", None),
+        ("effects Checkout as Shopping -> ;", Some(5)),
+    ];
+    for (source, found) in violations {
+        s.case(source, move || {
+            let at = cursor(source);
+            let got = Analyzer.effect_type(&at);
+            let want = found.map_or(&at.end, |index| &at.rest[index]);
+            assert_eq!(thrown::<_, OutOfOrder>(&got).found, *want);
+        });
+    }
+    s.finish();
+}
+
+/// 葉 `classifySubject`: 分類の対象の木（`Requirement.ANALYZER_REQ12`、`main/docs/grammar.md`「classify」）。
+#[test]
+fn classify_subjects() {
+    let trees: [(&str, &str); 6] = [
+        ("of never {", "kw(never)"),
+        ("of any exception {", "any-exception(any)"),
+        ("of carts {", "carts"),
+        ("of carts , a.orders {", "carts, a.orders"),
+        ("of Order ? {", "Order?"),
+        ("of list < Order > , \"x\" {", "list<Order>, lit(\"x\")"),
+    ];
+    let mut s = Suite::new();
+    for (source, want) in trees {
+        s.case(source, || {
+            let got = Analyzer.classify_subject(&cursor(source));
+            assert_shown(source, &shown(|s| s.classify_subject(value(&got))), want);
+        });
+    }
+    let violations: [(&str, Option<usize>); 6] = [
+        ("carts {", Some(0)),
+        ("of {", Some(1)),
+        ("of carts", None),
+        ("of any {", Some(2)),
+        ("of carts , {", Some(3)),
+        ("of carts { extra", Some(3)),
+    ];
+    for (source, found) in violations {
+        s.case(source, move || {
+            let at = cursor(source);
+            let got = Analyzer.classify_subject(&at);
+            let want = found.map_or(&at.end, |index| &at.rest[index]);
+            assert_eq!(thrown::<_, OutOfOrder>(&got).found, *want);
+        });
+    }
+    s.finish();
+}
+
+/// 葉 `caseTypings`: ケースの名前の後ろの木（`Requirement.ANALYZER_REQ12`、`main/docs/grammar.md`「classify」）。
+#[test]
+fn case_typing_trees() {
+    let trees: [(&str, &str); 9] = [
+        ("", ""),
+        (": find as M", "find as M"),
+        (": User as else", "User as kw(else)"),
+        (": User ? as none", "User? as kw(none)"),
+        (": A as B , C as else", "A as B, C as kw(else)"),
+        (": list < A > as B [ ]", "list<A> as B[]"),
+        (": any exception as Gone", "any exception as Gone"),
+        (
+            ": any exception as Gone | a.Taken",
+            "any exception as Gone | a.Taken",
+        ),
+        (": any exception as else", "any exception as kw(else)"),
+    ];
+    let mut s = Suite::new();
+    for (source, want) in trees {
+        s.case(&format!("「{source}」"), || {
+            let got = Analyzer.case_typings(&cursor(source));
+            assert_shown(source, &shown(|s| s.case_typings(value(&got))), want);
+        });
+    }
+    let violations: [(&str, Option<usize>); 6] = [
+        ("find as M", Some(0)),
+        (":", None),
+        (": find M", Some(2)),
+        (": find as", None),
+        (": any as M", Some(2)),
+        (": find as M ,", None),
+    ];
+    for (source, found) in violations {
+        s.case(source, move || {
+            let at = cursor(source);
+            let got = Analyzer.case_typings(&at);
+            let want = found.map_or(&at.end, |index| &at.rest[index]);
+            assert_eq!(thrown::<_, OutOfOrder>(&got).found, *want);
+        });
+    }
     s.finish();
 }
 
