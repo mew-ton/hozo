@@ -1579,6 +1579,28 @@ fn sequences() {
             &owner.body[1].head.rest[0],
         );
     });
+    s.case(
+        "memberSequence: フィールドの後ろの、修飾を持つ Index",
+        || {
+            let documented = chunk("/** d */", "[ name : string ] : string", ";");
+            let owner = model_of(vec![field(), documented]);
+            assert_out_of_order(
+                &Analyzer.member_sequence(&owner),
+                &owner.body[1].modifiers.rest[0],
+            );
+        },
+    );
+    s.case(
+        "memberSequence: extends を持つ model の、修飾を持つ Index",
+        || {
+            let documented = chunk("/** d */", "[ name : string ] : string", ";");
+            let owner = chunk_with_body("", "model M extends B {", vec![documented], "}");
+            assert_out_of_order(
+                &Analyzer.member_sequence(&owner),
+                &owner.body[0].modifiers.rest[0],
+            );
+        },
+    );
     s.case("memberSequence: extends を持つ model の Index", || {
         let owner = chunk_with_body("", "model M extends B {", vec![index()], "}");
         assert_out_of_order(
