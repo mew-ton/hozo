@@ -37,7 +37,7 @@ namespace hozo.decisions {
      *
      * - **名前空間**の入れ子は、葉 `scopes` が、ほどく: 名前空間の中の名前空間は、別の `Scope` になり、`Scope` の並びは、入れ子を
      *   持たない。ファイルの直下（どの名前空間の中でもない所）も、`Scope` 一つ。
-     * - **名前空間の頭**（説明のコメント、`namespace`、名前、`{`、対の `}`。デコレータの適用は、前に書けない）の順序は、葉
+     * - **名前空間の頭**（説明のコメント、`namespace`、名前、`{`、対の `}`。デコレータの適用と `export` は、前に書けない）の順序は、葉
      *   `scopes` が確かめ、違反を、値（`Scoping.violations`）で返す。違反のある名前空間は、中の名前空間も含めて、`Scope` に
      *   しない。配線 `parse` が、違反を、診断にする。名前空間の始まり（分類 `Boundary` のケース `Namespace`）は、宣言の始まる
      *   位置の `namespace` で、宣言の途中の `namespace`（`decorator mark for namespace;`）は、始まりでない。
