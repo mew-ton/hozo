@@ -745,7 +745,7 @@ impl Enclosed {
 pub struct TypeExpr {
     /// 頭（`TypePrefix`）
     pub prefix: TypePrefix,
-    /// 後ろに付く `[]` と `?`。書いた順。`[]` は、`[` の字句
+    /// 後ろに付く `[]` と `?`。書いた順。`[]` は、`[` の字句。`?` は、書いた字句のまま（`?` か `??`）
     pub suffixes: Vec<Token>,
     /// 絞り込み（`OnType`）のケースの名前（`CaseRef`）。書いた順。`on` を書いていなければ、空
     pub cases: Vec<Token>,
