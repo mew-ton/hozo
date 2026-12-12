@@ -1221,6 +1221,31 @@ impl Requirements for Analyzer {
             );
             assert_eq!(type_of(source), want);
         });
+        t.case(
+            "間を空けない二つの ? は、字句一つ: ??",
+            || {
+                let source = "string??;";
+                let want = type_expr(
+                    TypePrefix::Named(token(source, "string", 0)),
+                    vec![token(source, "??", 0)],
+                    vec![],
+                );
+                assert_eq!(type_of(source), want);
+            },
+        );
+        t.case(
+            "形の語の中の型の絞り込みは、中の型の cases",
+            || {
+                let source = "list<Order on Stage.Open>;";
+                let inner = type_expr(
+                    TypePrefix::Named(token(source, "Order", 0)),
+                    vec![],
+                    vec![token(source, "Stage.Open", 0)],
+                );
+                let want = plain(shaped(token(source, "list", 0), inner));
+                assert_eq!(type_of(source), want);
+            },
+        );
         t.case("[] 一つにつき、「[」の字句", || {
             let source = "string[][];";
             let want = type_expr(
