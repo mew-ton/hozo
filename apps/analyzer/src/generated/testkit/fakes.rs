@@ -6,8 +6,8 @@
 /// 言われていない葉は、本物（new_ops に渡したもの）を呼ぶ。
 #[derive(Default)]
 pub struct LeavesFake {
-    pub tokens: hozo_runtime::testing::Fake<(hozo_common::generated::SourceFile,), Vec<crate::generated::Token>>,
-    pub scopes: hozo_runtime::testing::Fake<(Vec<crate::generated::Token>,), crate::generated::Scoping>,
+    pub tokens: hozo_runtime::testing::Fake<(hozo_common::generated::SourceFile,), crate::generated::Cursor>,
+    pub scopes: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Scoping>,
     pub chunks: hozo_runtime::testing::Fake<(crate::generated::Scope,), Vec<crate::generated::Declaration>>,
     pub blocks: hozo_runtime::testing::Fake<(crate::generated::Chunk,), Vec<crate::generated::Chunk>>,
     pub tag_violations: hozo_runtime::testing::Fake<(crate::generated::Cursor,), Vec<crate::generated::Violation>>,
@@ -16,8 +16,6 @@ pub struct LeavesFake {
     pub separated: hozo_runtime::testing::Fake<(crate::generated::Cursor,), Vec<crate::generated::Cursor>>,
     pub step: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Step>,
     pub type_expr: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Cursor>,
-    pub return_type: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Cursor>,
-    pub overridden_type: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Cursor>,
     pub decorators: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Cursor>,
     pub order_message: hozo_runtime::testing::Fake<(String, crate::generated::Token), String>,
     pub unreadable_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
@@ -44,12 +42,12 @@ struct WithLeavesFake {
 }
 
 impl crate::generated::Leaves for WithLeavesFake {
-    fn tokens(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<crate::generated::Token>, hozo_runtime::Error> {
+    fn tokens(&self, file: &hozo_common::generated::SourceFile) -> Result<crate::generated::Cursor, hozo_runtime::Error> {
         self.fake.tokens.call("LeavesFake.tokens", (<hozo_common::generated::SourceFile>::clone(file),), Some(&|| self.real.tokens(file)))
     }
 
-    fn scopes(&self, tokens: &Vec<crate::generated::Token>) -> Result<crate::generated::Scoping, hozo_runtime::Error> {
-        self.fake.scopes.call("LeavesFake.scopes", (<Vec<crate::generated::Token>>::clone(tokens),), Some(&|| self.real.scopes(tokens)))
+    fn scopes(&self, tokens: &crate::generated::Cursor) -> Result<crate::generated::Scoping, hozo_runtime::Error> {
+        self.fake.scopes.call("LeavesFake.scopes", (<crate::generated::Cursor>::clone(tokens),), Some(&|| self.real.scopes(tokens)))
     }
 
     fn chunks(&self, scope: &crate::generated::Scope) -> Result<Vec<crate::generated::Declaration>, hozo_runtime::Error> {
@@ -82,14 +80,6 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn type_expr(&self, at: &crate::generated::Cursor) -> Result<crate::generated::Cursor, hozo_runtime::Error> {
         self.fake.type_expr.call("LeavesFake.type_expr", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.type_expr(at)))
-    }
-
-    fn return_type(&self, at: &crate::generated::Cursor) -> Result<crate::generated::Cursor, hozo_runtime::Error> {
-        self.fake.return_type.call("LeavesFake.return_type", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.return_type(at)))
-    }
-
-    fn overridden_type(&self, at: &crate::generated::Cursor) -> Result<crate::generated::Cursor, hozo_runtime::Error> {
-        self.fake.overridden_type.call("LeavesFake.overridden_type", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.overridden_type(at)))
     }
 
     fn decorators(&self, at: &crate::generated::Cursor) -> Result<crate::generated::Cursor, hozo_runtime::Error> {
@@ -540,6 +530,20 @@ impl crate::generated::WordCases for WithWordCasesFake {
         match self.fake.kind.get() {
             Some(k) => Ok(k == crate::generated::Word::To),
             None => self.real.to(v),
+        }
+    }
+
+    fn void(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Word::Void),
+            None => self.real.void(v),
+        }
+    }
+
+    fn never(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Word::Never),
+            None => self.real.never(v),
         }
     }
 

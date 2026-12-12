@@ -8,7 +8,8 @@ pub trait Requirements {
     /// analyzer_req1 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ1: 字句の並びが、`main/docs/grammar.md` の生成規則の順序でない所は、診断にする: 重さは error、コードは `SYN_REQ3`、
     /// 位置は、順序を外した字句。
     ///
-    /// - 字句が足りない所の位置は、足りない所の、すぐ後ろの字句（`x: ;` の `;`）。後ろに字句がなければ、ファイルの終わり。
+    /// - 字句が足りない所の位置は、足りない所の、すぐ後ろの字句（`x: ;` の `;`）。後ろに字句がなければ、ファイルの終わり: 中身の、最後の文字の
+    ///   後ろ（最後の字句の後ろに、空白やコメントがあれば、その後ろ）。
     /// - 本体の中の、要素の並びの違反（`else` のアームの後ろのアームなど）の位置は、並びを外した要素の、最初の字句。
     /// - 説明のコメントの中の、タグの違反の位置は、そのタグ。
     /// 指している設計: hozo.analyzer.scopes、hozo.analyzer.tagViolations、hozo.analyzer.plainTagViolations、hozo.analyzer.orderDiagnostic、hozo.analyzer.parse
@@ -17,8 +18,11 @@ pub trait Requirements {
     /// 位置は、その文字の並び。
     /// 指している設計: hozo.analyzer.unreadableDiagnostic、hozo.analyzer.parse
     fn analyzer_req2(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req3 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ3: 型の範囲を超えるリテラル（`main/docs/types.md`「診断」の LIT_REQ1）は、診断にする: 重さは error、コードは `LIT_REQ1`、
-    /// 位置は、そのリテラル。
+    /// analyzer_req3 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ3: 型の範囲を超えるリテラルは、診断にする: 重さは error、コードは `LIT_REQ1`、位置は、そのリテラル。
+    ///
+    /// - 整数のリテラル（`main/docs/grammar.md`「リテラル」の `Int`）の範囲は、64 ビット符号付きの整数: -9223372036854775808 から
+    ///   9223372036854775807 まで。
+    /// - `duration` のリテラル（同 `Duration`）の範囲は、ナノ秒に直した値が、同じ範囲に収まること。
     /// 指している設計: hozo.analyzer.rangeDiagnostic、hozo.analyzer.parse
     fn analyzer_req3(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req4 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ4: 誤りは、次の単位のうち、それを含む、いちばん内側のものに閉じ込める: 一つの単位が出す診断は、一つまでで、ほかの単位の解析は、

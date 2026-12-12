@@ -82,8 +82,8 @@ impl Impl {
         let s: Step = self.step(&at)?;
         // match (s.token by hozo.analyzer.Word)
         return Ok(match super::classify_word(&*self.word, &s.token)? {
-            // Export, Fn, Reads, To, Other
-            Word::Export | Word::Fn | Word::Reads | Word::To | Word::Other => return Err(OutOfOrder { expected: String::from("extends"), found: <Token>::clone(&s.token) }.into()),
+            // Export, Fn, Reads, To, Void, Never, Other
+            Word::Export | Word::Fn | Word::Reads | Word::To | Word::Void | Word::Never | Word::Other => return Err(OutOfOrder { expected: String::from("extends"), found: <Token>::clone(&s.token) }.into()),
             // Extends
             Word::Extends => <Cursor>::clone(&s.next),
         });
@@ -96,8 +96,8 @@ impl Impl {
         let s: Step = self.step(&at)?;
         // match (s.token by hozo.analyzer.Word)
         return Ok(match super::classify_word(&*self.word, &s.token)? {
-            // Export, Extends, Reads, To, Other
-            Word::Export | Word::Extends | Word::Reads | Word::To | Word::Other => return Err(OutOfOrder { expected: String::from("fn"), found: <Token>::clone(&s.token) }.into()),
+            // Export, Extends, Reads, To, Void, Never, Other
+            Word::Export | Word::Extends | Word::Reads | Word::To | Word::Void | Word::Never | Word::Other => return Err(OutOfOrder { expected: String::from("fn"), found: <Token>::clone(&s.token) }.into()),
             // Fn
             Word::Fn => <Cursor>::clone(&s.next),
         });
@@ -110,8 +110,8 @@ impl Impl {
         let s: Step = self.step(&at)?;
         // match (s.token by hozo.analyzer.Word)
         return Ok(match super::classify_word(&*self.word, &s.token)? {
-            // Export, Extends, Fn, Reads, Other
-            Word::Export | Word::Extends | Word::Fn | Word::Reads | Word::Other => return Err(OutOfOrder { expected: String::from("to"), found: <Token>::clone(&s.token) }.into()),
+            // Export, Extends, Fn, Reads, Void, Never, Other
+            Word::Export | Word::Extends | Word::Fn | Word::Reads | Word::Void | Word::Never | Word::Other => return Err(OutOfOrder { expected: String::from("to"), found: <Token>::clone(&s.token) }.into()),
             // To
             Word::To => <Cursor>::clone(&s.next),
         });
@@ -188,6 +188,34 @@ impl Impl {
         Ok(())
     }
 
+    /// return_type は戻り値の型が来る（`main/docs/grammar.md`「関数の宣言」の `ReturnType`）: `void` か、`never` か、型の式
+    ///
+    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
+    pub(crate) fn return_type(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+        let s: Step = self.step(&at)?;
+        // match (s.token by hozo.analyzer.Word)
+        return Ok(match super::classify_word(&*self.word, &s.token)? {
+            // Export, Extends, Fn, Reads, To, Other
+            Word::Export | Word::Extends | Word::Fn | Word::Reads | Word::To | Word::Other => self.type_expr(&at)?,
+            // Void, Never
+            Word::Void | Word::Never => <Cursor>::clone(&s.next),
+        });
+    }
+
+    /// overridden_type は override の型が来る（`main/docs/grammar.md`「model」の `Override` の、`:` の後ろ）: `never` か、型の式
+    ///
+    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
+    pub(crate) fn overridden_type(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+        let s: Step = self.step(&at)?;
+        // match (s.token by hozo.analyzer.Word)
+        return Ok(match super::classify_word(&*self.word, &s.token)? {
+            // Export, Extends, Fn, Reads, To, Void, Other
+            Word::Export | Word::Extends | Word::Fn | Word::Reads | Word::To | Word::Void | Word::Other => self.type_expr(&at)?,
+            // Never
+            Word::Never => <Cursor>::clone(&s.next),
+        });
+    }
+
     /// doc_comment は説明のコメントが、あれば、来る
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
@@ -211,8 +239,8 @@ impl Impl {
         return Ok(match super::classify_word(&*self.word, &s.token)? {
             // Export
             Word::Export => <Cursor>::clone(&s.next),
-            // Extends, Fn, Reads, To, Other
-            Word::Extends | Word::Fn | Word::Reads | Word::To | Word::Other => <Cursor>::clone(&at),
+            // Extends, Fn, Reads, To, Void, Never, Other
+            Word::Extends | Word::Fn | Word::Reads | Word::To | Word::Void | Word::Never | Word::Other => <Cursor>::clone(&at),
         });
     }
 
@@ -383,8 +411,8 @@ impl Impl {
         let s: Step = self.step(&at)?;
         // match (s.token by hozo.analyzer.Word)
         match super::classify_word(&*self.word, &s.token)? {
-            // Export, Fn, Reads, To, Other
-            Word::Export | Word::Fn | Word::Reads | Word::To | Word::Other => {
+            // Export, Fn, Reads, To, Void, Never, Other
+            Word::Export | Word::Fn | Word::Reads | Word::To | Word::Void | Word::Never | Word::Other => {
                 let open: Cursor = self.scope_open(&at)?;
                 self.ended(&open)?;
             }
@@ -976,8 +1004,8 @@ impl Impl {
         let s: Step = self.step(&at)?;
         // match (s.token by hozo.analyzer.Word)
         match super::classify_word(&*self.word, &s.token)? {
-            // Export, Extends, Fn, To, Other
-            Word::Export | Word::Extends | Word::Fn | Word::To | Word::Other => return Err(OutOfOrder { expected: String::from("reads"), found: <Token>::clone(&s.token) }.into()),
+            // Export, Extends, Fn, To, Void, Never, Other
+            Word::Export | Word::Extends | Word::Fn | Word::To | Word::Void | Word::Never | Word::Other => return Err(OutOfOrder { expected: String::from("reads"), found: <Token>::clone(&s.token) }.into()),
             // Reads
             Word::Reads => {
                 let target: Cursor = self.qualified(&s.next)?;
@@ -994,8 +1022,8 @@ impl Impl {
         let s: Step = self.step(&at)?;
         // match (s.token by hozo.analyzer.Word)
         match super::classify_word(&*self.word, &s.token)? {
-            // Export, Extends, Fn, To, Other
-            Word::Export | Word::Extends | Word::Fn | Word::To | Word::Other => {
+            // Export, Extends, Fn, To, Void, Never, Other
+            Word::Export | Word::Extends | Word::Fn | Word::To | Word::Void | Word::Never | Word::Other => {
                 let returned: Cursor = self.return_type(&at)?;
                 self.read_target(&returned)?;
             }
@@ -1328,7 +1356,7 @@ impl Impl {
     pub fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         for file in files.iter() {
-            let all: Vec<Token> = self.tokens(&file)?;
+            let all: Cursor = self.tokens(&file)?;
             let cut: Scoping = self.scopes(&all)?;
             for violation in cut.violations.iter() {
                 let mistake: hozo_common::generated::Diagnostic = self.order_diagnostic(&file.path, &violation.expected, &violation.found)?;

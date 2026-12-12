@@ -20,13 +20,17 @@ pub trait Ops {
 pub trait Leaves {
     /// tokens はファイルの中身を、字句に分ける（`main/docs/grammar.md`「字句」）。誤りは、見つけない。
     ///
-    /// 字句として読めない文字の並びと、型の範囲を超えるリテラルも、一つの字句にする。
-    fn tokens(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Token>, hozo_runtime::Error> {
+    /// - 返す `Cursor` の `rest` は、ファイルの字句のすべて。`end` の位置は、ファイルの終わり: 中身の、最後の文字の後ろの、長さの
+    ///   ない位置（最後の字句の後ろに、空白やコメントがあれば、その後ろ）。
+    /// - 空白として読み飛ばす文字は、四つ: スペース（U+0020）、タブ（U+0009）、LF（U+000A）、CR（U+000D）。ほかの、字句を
+    ///   作らない文字（全角の空白 U+3000、フォームフィード U+000C など）は、字句として読めない文字の並び。
+    /// - 字句として読めない文字の並びと、型の範囲を超えるリテラルも、一つの字句にする。
+    fn tokens(&self, file: &hozo_common::generated::SourceFile) -> Result<Cursor, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.tokens"))
     }
 
     /// scopes は字句の並びから、名前空間ごとに、直下のコードを切り出し、名前空間の頭の順序（`main/docs/grammar.md`「ファイルと宣言」の `Decl` と
-    /// `NamespaceDecl`: 説明のコメント、`namespace`、名前、`{`、対の `}`。デコレータの適用は、前に書けない）と、名前空間の説明の
+    /// `NamespaceDecl`: 説明のコメント、`namespace`、名前、`{`、対の `}`。デコレータの適用と `export` は、前に書けない）と、名前空間の説明の
     /// コメントの中のタグを確かめる。
     ///
     /// - 名前空間の入れ子は、ここでほどく。名前空間の始まりは、分類 `Boundary` が決める。
@@ -34,7 +38,10 @@ pub trait Leaves {
     /// - 名前空間の説明のコメントの中の、タグの違反（葉 `plainTagViolations` と同じ決まり）も、`Scoping.violations` に入れる。
     ///   その名前空間は、`Scoping.scopes` に入れる。
     /// - 並び `Scoping.scopes` は、ファイルの直下の `Scope`、その後ろに、名前空間の `Scope` を、始まりの順。
-    fn scopes(&self, tokens: &Vec<Token>) -> Result<Scoping, hozo_runtime::Error> {
+    ///
+    /// 引数:
+    ///   - tokens: ファイルの字句（葉 `tokens` が返した `Cursor`）
+    fn scopes(&self, tokens: &Cursor) -> Result<Scoping, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.scopes"))
     }
 
@@ -96,28 +103,17 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.step"))
     }
 
-    /// type_expr は型の式が来る（`main/docs/grammar.md`「型」の `Type`）。
+    /// type_expr は型の式が来る（`main/docs/grammar.md`「型」の `Type`）。`void` と `never` は、型の式でない。
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
     fn type_expr(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.typeExpr"))
     }
 
-    /// return_type は戻り値の型が来る（`main/docs/grammar.md`「関数の宣言」の `ReturnType`: 型の式か、`void` か、`never`）。
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn return_type(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.returnType"))
-    }
-
-    /// overridden_type は override の型が来る（`main/docs/grammar.md`「model」の `Override` の、`:` の後ろ: 型の式か、`never`）。
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn overridden_type(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.overriddenType"))
-    }
-
     /// decorators はデコレータの適用が、0 個以上、来る（`main/docs/grammar.md`「デコレータの適用」の `Decorator`）。
+    ///
+    /// 適用の名前は、`main/docs/grammar.md`「識別子」の `DecoratorRef`: 最後の要素だけ、予約語でよい（`@http.default`、`@effects`、
+    /// `@fn`）。最後でない要素が予約語の名前（`@a.op.x`）は、順序の違反。
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
     fn decorators(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
@@ -145,8 +141,11 @@ pub trait Leaves {
 
     /// member_sequence は model の本体（`ModelBody`）の、要素の並びを確かめる: `Field` と `Override` の並びか、`Index` 一つだけ。
     ///
+    /// `Index` を書けるのは、先端に `extends` のない `ModelDecl` の本体だけ。`extends` を持つ model の本体と、その場で書く model
+    /// （union のメンバーの本体）の `Index` は、並びの違反（`main/docs/grammar.md`「model」）。
+    ///
     /// 引数:
-    ///   - owner: model の本体を持つ範囲
+    ///   - owner: model の本体を持つ範囲: `ModelDecl` か、その場で書く model を持つ `UnionMember`。先端が、どちらかを決める
     ///
     /// Throws: hozo.analyzer.OutOfOrder
     fn member_sequence(&self, owner: &Chunk) -> Result<(), hozo_runtime::Error> {
@@ -249,6 +248,12 @@ pub trait Leaves {
 
     /// decorator_head は `DecoratorDecl` の、修飾、先端、終端の順序を確かめる（`main/docs/grammar.md`「decorator の宣言」）。
     ///
+    /// 形は、三つ: `decorator fn`、`for` の形、`=` の形。次も、順序の違反:
+    ///
+    /// - 付ける先が `op` だけの `for` の形（`decorator m for op;`）と、`fn` も `for` も `=` もない形（`decorator m;`）。
+    /// - `for` の形の、付ける先の後ろの、節か、本体。
+    /// - `fn` という名前のデコレータの宣言。
+    ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
     fn decorator_head(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.decoratorHead"))
@@ -287,13 +292,17 @@ impl Impl {
 
     /// tokens はファイルの中身を、字句に分ける（`main/docs/grammar.md`「字句」）。誤りは、見つけない。
     ///
-    /// 字句として読めない文字の並びと、型の範囲を超えるリテラルも、一つの字句にする。
-    pub(crate) fn tokens(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Token>, hozo_runtime::Error> {
+    /// - 返す `Cursor` の `rest` は、ファイルの字句のすべて。`end` の位置は、ファイルの終わり: 中身の、最後の文字の後ろの、長さの
+    ///   ない位置（最後の字句の後ろに、空白やコメントがあれば、その後ろ）。
+    /// - 空白として読み飛ばす文字は、四つ: スペース（U+0020）、タブ（U+0009）、LF（U+000A）、CR（U+000D）。ほかの、字句を
+    ///   作らない文字（全角の空白 U+3000、フォームフィード U+000C など）は、字句として読めない文字の並び。
+    /// - 字句として読めない文字の並びと、型の範囲を超えるリテラルも、一つの字句にする。
+    pub(crate) fn tokens(&self, file: &hozo_common::generated::SourceFile) -> Result<Cursor, hozo_runtime::Error> {
         self.leaves.tokens(file)
     }
 
     /// scopes は字句の並びから、名前空間ごとに、直下のコードを切り出し、名前空間の頭の順序（`main/docs/grammar.md`「ファイルと宣言」の `Decl` と
-    /// `NamespaceDecl`: 説明のコメント、`namespace`、名前、`{`、対の `}`。デコレータの適用は、前に書けない）と、名前空間の説明の
+    /// `NamespaceDecl`: 説明のコメント、`namespace`、名前、`{`、対の `}`。デコレータの適用と `export` は、前に書けない）と、名前空間の説明の
     /// コメントの中のタグを確かめる。
     ///
     /// - 名前空間の入れ子は、ここでほどく。名前空間の始まりは、分類 `Boundary` が決める。
@@ -301,7 +310,10 @@ impl Impl {
     /// - 名前空間の説明のコメントの中の、タグの違反（葉 `plainTagViolations` と同じ決まり）も、`Scoping.violations` に入れる。
     ///   その名前空間は、`Scoping.scopes` に入れる。
     /// - 並び `Scoping.scopes` は、ファイルの直下の `Scope`、その後ろに、名前空間の `Scope` を、始まりの順。
-    pub(crate) fn scopes(&self, tokens: &Vec<Token>) -> Result<Scoping, hozo_runtime::Error> {
+    ///
+    /// 引数:
+    ///   - tokens: ファイルの字句（葉 `tokens` が返した `Cursor`）
+    pub(crate) fn scopes(&self, tokens: &Cursor) -> Result<Scoping, hozo_runtime::Error> {
         self.leaves.scopes(tokens)
     }
 
@@ -363,28 +375,17 @@ impl Impl {
         self.leaves.step(at)
     }
 
-    /// type_expr は型の式が来る（`main/docs/grammar.md`「型」の `Type`）。
+    /// type_expr は型の式が来る（`main/docs/grammar.md`「型」の `Type`）。`void` と `never` は、型の式でない。
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
     pub(crate) fn type_expr(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
         self.leaves.type_expr(at)
     }
 
-    /// return_type は戻り値の型が来る（`main/docs/grammar.md`「関数の宣言」の `ReturnType`: 型の式か、`void` か、`never`）。
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn return_type(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
-        self.leaves.return_type(at)
-    }
-
-    /// overridden_type は override の型が来る（`main/docs/grammar.md`「model」の `Override` の、`:` の後ろ: 型の式か、`never`）。
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn overridden_type(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
-        self.leaves.overridden_type(at)
-    }
-
     /// decorators はデコレータの適用が、0 個以上、来る（`main/docs/grammar.md`「デコレータの適用」の `Decorator`）。
+    ///
+    /// 適用の名前は、`main/docs/grammar.md`「識別子」の `DecoratorRef`: 最後の要素だけ、予約語でよい（`@http.default`、`@effects`、
+    /// `@fn`）。最後でない要素が予約語の名前（`@a.op.x`）は、順序の違反。
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
     pub(crate) fn decorators(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
@@ -412,8 +413,11 @@ impl Impl {
 
     /// member_sequence は model の本体（`ModelBody`）の、要素の並びを確かめる: `Field` と `Override` の並びか、`Index` 一つだけ。
     ///
+    /// `Index` を書けるのは、先端に `extends` のない `ModelDecl` の本体だけ。`extends` を持つ model の本体と、その場で書く model
+    /// （union のメンバーの本体）の `Index` は、並びの違反（`main/docs/grammar.md`「model」）。
+    ///
     /// 引数:
-    ///   - owner: model の本体を持つ範囲
+    ///   - owner: model の本体を持つ範囲: `ModelDecl` か、その場で書く model を持つ `UnionMember`。先端が、どちらかを決める
     ///
     /// Throws: hozo.analyzer.OutOfOrder
     pub(crate) fn member_sequence(&self, owner: &Chunk) -> Result<(), hozo_runtime::Error> {
@@ -515,6 +519,12 @@ impl Impl {
     }
 
     /// decorator_head は `DecoratorDecl` の、修飾、先端、終端の順序を確かめる（`main/docs/grammar.md`「decorator の宣言」）。
+    ///
+    /// 形は、三つ: `decorator fn`、`for` の形、`=` の形。次も、順序の違反:
+    ///
+    /// - 付ける先が `op` だけの `for` の形（`decorator m for op;`）と、`fn` も `for` も `=` もない形（`decorator m;`）。
+    /// - `for` の形の、付ける先の後ろの、節か、本体。
+    /// - `fn` という名前のデコレータの宣言。
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
     pub(crate) fn decorator_head(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {

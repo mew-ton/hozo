@@ -144,7 +144,7 @@ pub fn classify_role(c: &dyn RoleCases, v: &Token) -> Result<Role, hozo_runtime:
     )
 }
 
-/// Word は順序の決まりが名指しする予約語
+/// Word は順序の決まりが名指しする語: 予約語と、型の位置で意味を持つ名前（`void`、`never`）
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Word {
     /// `export`
@@ -157,6 +157,10 @@ pub enum Word {
     Reads,
     /// `to`
     To,
+    /// `void`
+    Void,
+    /// `never`
+    Never,
     /// ほかの字句
     Other,
 }
@@ -170,6 +174,8 @@ impl Word {
             Word::Fn => "Fn",
             Word::Reads => "Reads",
             Word::To => "To",
+            Word::Void => "Void",
+            Word::Never => "Never",
             Word::Other => "Other",
         }
     }
@@ -199,6 +205,14 @@ pub trait WordCases {
     fn to(&self, v: &Token) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Word.To"))
     }
+    /// void はケース Void の述語。
+    fn void(&self, v: &Token) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Word.Void"))
+    }
+    /// never はケース Never の述語。
+    fn never(&self, v: &Token) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Word.Never"))
+    }
     /// other はケース Other の述語。
     fn other(&self, v: &Token) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Word.Other"))
@@ -215,6 +229,8 @@ pub fn classify_word(c: &dyn WordCases, v: &Token) -> Result<Word, hozo_runtime:
             ("Fn", Word::Fn, c.fn_(v)),
             ("Reads", Word::Reads, c.reads(v)),
             ("To", Word::To, c.to(v)),
+            ("Void", Word::Void, c.void(v)),
+            ("Never", Word::Never, c.never(v)),
             ("Other", Word::Other, c.other(v)),
         ],
     )
@@ -223,8 +239,11 @@ pub fn classify_word(c: &dyn WordCases, v: &Token) -> Result<Word, hozo_runtime:
 /// Boundary は読んでいる位置が、境目か。葉 `scopes` と `chunks` が、字句の並びを分けるのに使う
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Boundary {
-    /// 先頭の字句から、名前空間が始まる: 宣言の始まる位置にある `namespace` と、その前の、説明のコメントと、デコレータの適用。
-    /// 宣言の途中の `namespace`（`decorator mark for namespace;`）は、始まりでない
+    /// 先頭の字句から、名前空間が始まる: 説明のコメント、デコレータの適用、`export` を、あるだけ飛ばした先の字句が、`namespace`
+    /// （`export namespace c { }` も。`export` は、葉 `scopes` が、頭の違反にする）。
+    ///
+    /// 葉は、この問いを、宣言の始まる位置（ファイルの頭、`{` の直後、前の宣言の終わりの直後）に置いた `Cursor` にだけ尋ねる。
+    /// 宣言の途中の `namespace`（`decorator mark for namespace;`）は、尋ねないので、名前空間の始まりにならない
     Namespace,
     /// 先頭の字句から、新しい範囲が始まる
     Start,

@@ -153,6 +153,10 @@ pub trait WordExamples {
     fn reads(&self) -> crate::generated::Token;
     /// to は、ケース To に当たる値。
     fn to(&self) -> crate::generated::Token;
+    /// void は、ケース Void に当たる値。
+    fn void(&self) -> crate::generated::Token;
+    /// never は、ケース Never に当たる値。
+    fn never(&self) -> crate::generated::Token;
     /// other は、ケース Other に当たる値。
     fn other(&self) -> crate::generated::Token;
 }
@@ -194,6 +198,20 @@ pub fn run_word(cases: &dyn crate::generated::WordCases, x: &dyn WordExamples) {
             Ok(crate::generated::Word::To) => {}
             Ok(kind) => panic!("want case To, got {}", kind.name()),
             Err(err) => panic!("want case To, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Word/Void", || {
+        match crate::generated::classify_word(cases, &x.void()) {
+            Ok(crate::generated::Word::Void) => {}
+            Ok(kind) => panic!("want case Void, got {}", kind.name()),
+            Err(err) => panic!("want case Void, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Word/Never", || {
+        match crate::generated::classify_word(cases, &x.never()) {
+            Ok(crate::generated::Word::Never) => {}
+            Ok(kind) => panic!("want case Never, got {}", kind.name()),
+            Err(err) => panic!("want case Never, got error {}", err),
         }
     });
     s.case("hozo.analyzer.Word/Other", || {
