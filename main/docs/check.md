@@ -360,6 +360,7 @@ classify Life of Order? {
 - `else` のアームが受けるのは、宣言したケースだけ（どのケースにも当たらない値の扱いは、約束 `language.contracts.Base.ClassificationError`）。
 - `else` のアームがなければ、すべてのケースを名前で並べる（足りなければ MATCH_REQ2）。`else` のアームがあれば、足りないケースはない。
 - `else` のアームが受けるケースが一つもなければ（ほかのアームが、すべてのケースを並べている）MATCH_REQ8。
+- 構文の誤り（SYN_REQ3）で読めなかったアームのある `match` には、足りないケースの MATCH_REQ2 を出さない（読めなかったアームが受けるはずのケースは、分からない。決定 LANG_ADR499）。読めたアームの、知らないケースと、二度並んだケースは、MATCH_REQ2。
 - 標準の分類の `match` にも、同じに書ける（ケースは「標準の分類」の表）。
 - `else` のアームの中の対象の型は `main/docs/types.md`「アームの中の対象の型」。`else` を使う場面の勧めは `docs/requirements.md`「書き方の指針」。
 
