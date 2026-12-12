@@ -1,0 +1,7 @@
+{
+  "tests": [
+    {"name": "hozo.cli.Requirement.CLI_REQ11", "file": "src/generated/rust_design.rs", "lines": {"start": 40, "end": 42}},
+    {"name": "hozo.cli.Requirement.CLI_REQ12", "file": "src/generated/rust_design.rs", "lines": {"start": 45, "end": 47}},
+    {"name": "hozo.cli.Requirement.CLI_REQ13", "file": "src/generated/rust_design.rs", "lines": {"start": 50, "end": 52}}
+  ]
+}

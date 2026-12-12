@@ -1,0 +1,14 @@
+# 作り直す hozoc の、設定のツールのクレート（決定 REPO_ADR143）
+[package]
+name = "hozo-config"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+hozo-common = { path = "../common" }
+# 生成したコードが使うクレート（plugins/rust/spec/rust.hozo）。serde は、JSON の読み書きの impl が、名前を書く
+hozo-runtime = { path = "../../plugins/rust/runtime" }
+serde = "1"
+# hozo.toml の中身を読む。使うのは、読む方だけ
+toml = { version = "0.9", default-features = false, features = ["parse", "serde", "std"] }

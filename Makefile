@@ -3,23 +3,28 @@
 # 並びは、依存の向き（先のものを、後のものが require する）
 PLUGIN_MODULES := plugins/go/runtime plugins/language plugins/go plugins/rust plugins/valid plugins/db plugins/http plugins/cli plugins/go-valid plugins/go-sqlite plugins/go-http plugins/go-cli plugins/go-design plugins/rust-valid plugins/rust-design plugins/rust-cli
 MODULES := $(PLUGIN_MODULES) main tests tools/selfgen
-# Rust のクレート（docs/packages.md「Rust のクレート」）。サンプルのクレートは、入れない: tests の TestSamples が動かす
-CRATES := plugins/rust/runtime
+# Rust のクレートの置き場（docs/packages.md「Rust のクレート」）: クレート hozo-runtime と、作り直す hozoc の workspace（リポジトリのルート）。
+# サンプルのクレートは、入れない: tests の TestSamples が動かす
+CRATES := plugins/rust/runtime .
 # 実装（main パッケージ）を持つプラグイン
 WASM_PLUGINS := go rust go-valid go-sqlite go-http go-cli go-design http valid db cli rust-valid rust-design rust-cli
 # go.work があっても、使わない: モジュールが、自分の go.mod だけでビルドできることを、確かめる（docs/packages.md「モジュール」）
 export GOWORK := off
 
-# hozoc-old（今の実装。決定 REPO_ADR154）を bin/ に作り、このリポジトリのプラグインを、WASM にビルドし、どのモジュールも、ビルドできることを確かめる
+# hozoc-old（今の実装。決定 REPO_ADR154）を bin/ に作り、このリポジトリのプラグインを、WASM にビルドし、どのモジュールも、ビルドできることを確かめる。
+# 作り直す hozoc の workspace をビルドし（hozoc は target/debug/hozoc）、apps/ の下のクレートが、どれも、単体で、wasm32-unknown-unknown に
+# ビルドできることを確かめる（決定 REPO_ADR166）
 build: plugins
 	cd main && go build -o ../bin/ ./cmd/...
 	for m in $(MODULES); do (cd $$m && go build -o /dev/null ./...) || exit 1; done
+	cargo build --locked
+	for c in apps/*/Cargo.toml; do cargo build --locked --manifest-path $$c --target wasm32-unknown-unknown || exit 1; done
 # plugins/ のプラグインを、WASM にビルドして、それぞれのディレクトリの plugin.wasm（マニフェストの wasm）に置く
 # （plugins/language/docs/plugin-protocol.md「マニフェスト」、docs/testing.md「プラグインの WASM」。テストと make generate は、自分でビルドする）
 plugins:
 	for p in $(WASM_PLUGINS); do (cd plugins/$$p && GOOS=wasip1 GOARCH=wasm go build -o plugin.wasm .) || exit 1; done
 # 生成物を生成し直す。go generate: IR の JSON スキーマ（plugins/language/schema）と TextMate の文法（editors/vscode/syntaxes）。
-# selfgen: 本体とプラグインのプロジェクトの生成物（docs/packages.md「生成するもの」「自己生成の手順」、docs/testing.md「生成物の一致」）。
+# selfgen: 本体と、プラグインと、作り直す hozoc のプロジェクトの生成物（docs/packages.md「生成するもの」「自己生成の手順」、docs/testing.md「生成物の一致」）。
 # 一時ディレクトリに生成し、コンパイルできると確かめてから置き換える（生成器の不具合で hozoc 自身がビルドできなくなるのを防ぐ）
 generate:
 	for m in $(MODULES); do (cd $$m && go generate ./...) || exit 1; done

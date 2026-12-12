@@ -119,6 +119,41 @@ func TestGeneratedPluginSpecsUpToDate(t *testing.T) {
 	}
 }
 
+// rustProjects は、作り直す hozoc のプロジェクトのルート（決定 REPO_ADR177。tools/selfgen の rustProjects と同じ）。仕様は <ルート>/spec、
+// 置き場は <ルート>/src/generated。
+var rustProjects = []string{"apps/common", "apps/config", "apps/analyzer", "cli"}
+
+// TestGeneratedRustProjectsUpToDate は、作り直す hozoc のプロジェクトごとに、コミットされた <ルート>/src/generated/** が、その
+// プロジェクトの仕様 <ルート>/spec/ から遅れていないこと（docs/testing.md「生成物の一致」）。組み立ては、
+// TestGeneratedPluginSpecsUpToDate と同じ。プロジェクトは、設定の projects で、互いの仕様を読むので、どのプロジェクトの仕様も、複製する。
+func TestGeneratedRustProjectsUpToDate(t *testing.T) {
+	if _, err := exec.LookPath("go"); err != nil {
+		t.Skip("go がない")
+	}
+	repo, err := filepath.Abs("..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var specs []string
+	for _, project := range rustProjects {
+		specs = append(specs, project+"/spec")
+	}
+	for _, project := range rustProjects {
+		t.Run(project, func(t *testing.T) {
+			dirs := []string{project + "/src/generated"}
+			root := t.TempDir()
+			if err := mirrorDir(repo, root, ".", dirs, specs); err != nil {
+				t.Skipf("一時ディレクトリに写せない: %v", err)
+			}
+			var stdout, stderr bytes.Buffer
+			if code := hozocMainIn(t, filepath.Join(root, filepath.FromSlash(project)), []string{"build"}, &stdout, &stderr); code != 0 {
+				t.Fatalf("%s で hozoc build の終了コード %d\n%s%s", project, code, stdout.String(), stderr.String())
+			}
+			compareGenerated(t, repo, root, dirs, project+"/spec/")
+		})
+	}
+}
+
 // compareGenerated は、root に生成した置き場 dirs の中身が、リポジトリ repo のコミット済みのものと、バイト単位で同じこと。
 // source は、メッセージに出す、生成の元の仕様。
 func compareGenerated(t *testing.T, repo, root string, dirs []string, source string) {

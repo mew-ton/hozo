@@ -257,12 +257,12 @@ type Related struct {
 examples/orders.hozo:42:5: error[DISJ_REQ3]: disjoint で、二つのアームが、同じ状態 store.orders に、効果を持つ: …（同じ行に書くと、順で、結果が変わる。直列に書く）
   examples/orders.hozo:44:5: note: store.orders に書く
 hozo.toml: error[CFG_REQ5]: 2 番目の [[emit]]（namespace = "server"）に out がない
-2 errors, 1 warning
+2 errors, 0 warnings
 ```
 
 - 一行目は `ファイル:行:列: 重さ[コード]: メッセージ`。位置がなければ `ファイル: ` か、ファイルもなければ `hozoc: `。
 - `Related` は二つのスペースで字下げし、`note:`。
-- 最後に件数。`0 errors` でも出す。
+- 最後に件数の行: `<error の数> errors, <warning の数> warnings`。数が 1 のときだけ、単数（`1 error`、`1 warning`）。どちらも、0 でも出す（`0 errors, 0 warnings`）。
 - 色は付けない（段階 4 の後に、標準出力が端末のときだけ付けることを検討する）。
 
 ### json
@@ -287,7 +287,7 @@ hozo.toml: error[CFG_REQ5]: 2 番目の [[emit]]（namespace = "server"）に ou
 
 ## 順序
 
-ファイルの順（`plugins/language/docs/ir.md`「原則」。ファイルのない診断はすべての先頭）、同じファイルでは位置のないものが先、次に `Start` の順、`Code` の辞書順、`Message` の辞書順。同じ入力から同じ出力になる。
+ファイルの順（`plugins/language/docs/ir.md`「原則」。ファイルのない診断はすべての先頭）、同じファイルでは位置のないものが先、次に `Start` の順、`Code` の辞書順、`Message` の辞書順。ここまでが同じ診断は、並べる前の順のまま（重さと、範囲の終わりは、順に関わらない）。同じ入力から同じ出力になる。辞書順は、どれも、文字列の、バイトごとの順（`SYN_REQ10` は `SYN_REQ2` より先）。設定のファイル（`hozo.toml`）のように、仕様のファイルでないものは、ユーザーのファイルと同じに、パスの辞書順に入る。
 
 ## 終了コード
 

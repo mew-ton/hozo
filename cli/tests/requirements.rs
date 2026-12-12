@@ -1,0 +1,868 @@
+//! コマンドライン `hozoc` の、要求ごとのテスト（`spec/cli.hozo` の `hozo.cli.Requirement`）。
+//!
+//! 相乗り `rust-design` が出す口 `Requirements` を実装し、`run_requirements` で走らせる。コマンドを一つ走らせる関数 `hozoc::run` を、
+//! 一時のディレクトリを作業ディレクトリにして、プロセスの中で呼び、名前空間 `hozo.analyzer` の op を、基底が出したにせもの
+//! （`HozoAnalyzerOpsFake`）に替える（決定 CLI_ADR7）。設定を読むのは、本物（`hozo.config.load`）。
+//!
+//! 期待する値は、仕様と、仕様が名指しする文書（`main/docs/diagnostics.md`「順序」「表示」の「text」「終了コード」、
+//! `main/docs/config.md`「形」）から、手で書く。設定の診断のメッセージの文面は、仕様が決めていないので、その行は、
+//! メッセージの前までを比べる。
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
+use hozo_runtime::testing::Suite;
+use hozoc::generated::rust_design::{run_requirements, Requirements};
+use hozoc::generated::testkit::HozoAnalyzerOpsFake;
+
+/// 一時のプロジェクト: 作業ディレクトリ `root` と、その親 `top`（作業ディレクトリの外に、ファイルを置くため）。捨てるときに、消す。
+struct Project {
+    top: PathBuf,
+    root: PathBuf,
+}
+
+impl Project {
+    fn new() -> Project {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let n = NEXT.fetch_add(1, Ordering::Relaxed);
+        let top = Path::new(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("requirements-{}-{n}", std::process::id()));
+        let _ = fs::remove_dir_all(&top);
+        let root = top.join("root");
+        fs::create_dir_all(&root).unwrap();
+        Project { top, root }
+    }
+
+    /// 作業ディレクトリからの相対パス `path` に、中身 `content` のファイルを置く（`../` で、外にも置ける）。
+    fn file(&self, path: &str, content: &str) -> &Project {
+        let full = self.root.join(path);
+        fs::create_dir_all(full.parent().unwrap()).unwrap();
+        fs::write(full, content).unwrap();
+        self
+    }
+
+    /// 作業ディレクトリからの相対パス `path` に、ディレクトリを作る。
+    fn dir(&self, path: &str) -> &Project {
+        fs::create_dir_all(self.root.join(path)).unwrap();
+        self
+    }
+
+    /// `hozoc build --no-emit` を走らせる。解析（`hozo.analyzer.parse`）は、`parsed` を返す。
+    fn build(&self, parsed: Vec<Diagnostic>) -> Outcome {
+        self.run(&["build", "--no-emit"], parsed)
+    }
+
+    /// `hozoc <args>` を走らせる。解析（`hozo.analyzer.parse`）は、`parsed` を返す。
+    fn run(&self, args: &[&str], parsed: Vec<Diagnostic>) -> Outcome {
+        let analyzer = Rc::new(HozoAnalyzerOpsFake::default());
+        analyzer.parse.returns(parsed);
+        let args: Vec<String> = args.iter().map(ToString::to_string).collect();
+        let mut stdout: Vec<u8> = Vec::new();
+        let mut stderr: Vec<u8> = Vec::new();
+        let code = hozoc::run(
+            &self.root,
+            analyzer.clone(),
+            &args,
+            &mut stdout,
+            &mut stderr,
+        );
+        Outcome {
+            code,
+            stdout: String::from_utf8(stdout).unwrap(),
+            stderr: String::from_utf8(stderr).unwrap(),
+            parsed: analyzer
+                .parse
+                .calls()
+                .into_iter()
+                .map(|(files,)| files)
+                .collect(),
+        }
+    }
+}
+
+impl Drop for Project {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.top);
+    }
+}
+
+/// 一度の実行の結果: 終了コード、標準出力、標準エラー、解析が呼ばれるたびに受け取ったファイルの並び。
+#[derive(Debug)]
+struct Outcome {
+    code: i32,
+    stdout: String,
+    stderr: String,
+    parsed: Vec<Vec<SourceFile>>,
+}
+
+impl Outcome {
+    /// 解析が、ちょうど一度、パスの並び `want` のファイルで呼ばれたことを確かめる。
+    fn assert_parsed_paths(&self, want: &[&str]) {
+        assert_eq!(self.parsed.len(), 1, "parse must be called once: {self:?}");
+        let got: Vec<&str> = self.parsed[0].iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(got, want, "{self:?}");
+    }
+
+    /// 成功: 終了コード 0 で、標準出力が `stdout`、標準エラーは、空。
+    fn assert_passed(&self, stdout: &str) {
+        assert_eq!(
+            (self.code, self.stdout.as_str(), self.stderr.as_str()),
+            (0, stdout, "")
+        );
+    }
+
+    /// 例外: 終了コード `code` で、標準エラーが `stderr`、標準出力は、空。
+    fn assert_failed(&self, code: i32, stderr: &str) {
+        assert_eq!(
+            (self.code, self.stdout.as_str(), self.stderr.as_str()),
+            (code, "", stderr)
+        );
+    }
+}
+
+fn source(path: &str, content: &str) -> SourceFile {
+    SourceFile {
+        path: path.to_string(),
+        content: content.to_string(),
+    }
+}
+
+/// 位置 `line`:`col` から、一文字の範囲。
+fn at(line: i64, col: i64) -> Option<Range> {
+    span((line, col), (line, col + 1))
+}
+
+fn span(start: (i64, i64), end: (i64, i64)) -> Option<Range> {
+    Some(Range {
+        start: Position {
+            line: start.0,
+            col: start.1,
+        },
+        end: Position {
+            line: end.0,
+            col: end.1,
+        },
+    })
+}
+
+fn diagnostic(
+    severity: Severity,
+    code: &str,
+    message: &str,
+    file: Option<&str>,
+    range: Option<Range>,
+) -> Diagnostic {
+    Diagnostic {
+        severity,
+        code: code.to_string(),
+        message: message.to_string(),
+        file: file.map(ToString::to_string),
+        range,
+    }
+}
+
+fn error(code: &str, message: &str, file: Option<&str>, range: Option<Range>) -> Diagnostic {
+    diagnostic(Severity::Error, code, message, file, range)
+}
+
+fn warning(code: &str, message: &str, file: Option<&str>, range: Option<Range>) -> Diagnostic {
+    diagnostic(Severity::Warning, code, message, file, range)
+}
+
+/// 終わり方だけを見るための診断: ファイル `a.hozo` の 1:1 の、コード `code` の診断。
+fn coded(severity: Severity, code: &str) -> Diagnostic {
+    diagnostic(severity, code, "m", Some("a.hozo"), at(1, 1))
+}
+
+/// TOML として読めない設定（`hozo.config.Requirement.CONFIG_REQ3`: 診断を一つ返し、設定は、既定の値）。
+const BROKEN_TOML: &str = "[hozo\n";
+
+/// 設定の診断の行の、メッセージの前まで: ファイルは、作業ディレクトリの `hozo.toml` で、位置を持たない（`spec/config.hozo` の頭のコメント）。
+const CONFIG_LINE: &str = "hozo.toml: error[CFG_REQ3]: ";
+
+struct Cli;
+
+impl Requirements for Cli {
+    fn cli_req11(&self, t: &mut Suite) {
+        t.case(
+            "--no-emit を付けない hozoc build は、使い方の誤り",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", "namespace a {}\n");
+                let got = p.run(&["build"], vec![]);
+                assert_eq!(got.code, 64, "{got:?}");
+                assert_eq!(got.stdout, "", "{got:?}");
+                assert!(got.stderr.contains("usage: "), "{got:?}");
+                assert!(got.stderr.contains("--no-emit"), "{got:?}");
+                assert!(got.parsed.is_empty(), "the op must not be called: {got:?}");
+            },
+        );
+
+        t.case(
+            "設定のファイルがなければ、既定の sources に合うファイルを、中身と一緒に、解析に渡す",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", "namespace a {}\n")
+                    .file("sub/deep/b.hozo", "namespace b {}\n")
+                    .file("notes.txt", "x")
+                    .file("sub/a.hozo.bak", "x");
+                let got = p.build(vec![]);
+                assert_eq!(
+                    got.parsed,
+                    vec![vec![
+                        source("a.hozo", "namespace a {}\n"),
+                        source("sub/deep/b.hozo", "namespace b {}\n")
+                    ]],
+                    "{got:?}"
+                );
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "既定の sources は、隠しディレクトリを除かない",
+            || {
+                let p = Project::new();
+                p.file(".hidden/c.hozo", "")
+                    .file("a.hozo", "")
+                    .file("sub/.git/d.hozo", "");
+                p.build(vec![]).assert_parsed_paths(&[
+                    ".hidden/c.hozo",
+                    "a.hozo",
+                    "sub/.git/d.hozo",
+                ]);
+            },
+        );
+
+        t.case(
+            "設定の sources に合うファイルだけを、解析に渡す",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nsources = [\"spec/**/*.hozo\"]\n")
+                    .file("spec/a.hozo", "")
+                    .file("spec/sub/b.hozo", "")
+                    .file("spec/sub/deep/c.hozo", "")
+                    .file("spec/readme.md", "")
+                    .file("other/d.hozo", "")
+                    .file("e.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&[
+                    "spec/a.hozo",
+                    "spec/sub/b.hozo",
+                    "spec/sub/deep/c.hozo",
+                ]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case("glob の * は、/ を越えない", || {
+            let p = Project::new();
+            p.file(
+                "hozo.toml",
+                "[hozo]\nsources = [\"spec/*.hozo\", \"*/x-*.hozo\"]\n",
+            )
+            .file("spec/a.hozo", "")
+            .file("spec/sub/b.hozo", "")
+            .file("spec/sub/deep/c.hozo", "")
+            .file("lib/x-1.hozo", "")
+            .file("lib/more/x-2.hozo", "")
+            .file("x-3.hozo", "");
+            p.build(vec![])
+                .assert_parsed_paths(&["lib/x-1.hozo", "spec/a.hozo"]);
+        });
+
+        t.case(
+            "メタ文字のない決まったパスは、そのファイルに合う",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nsources = [\"spec/a.hozo\", \"spec/none.hozo\"]\n",
+                )
+                .file("spec/a.hozo", "")
+                .file("spec/b.hozo", "");
+                p.build(vec![]).assert_parsed_paths(&["spec/a.hozo"]);
+            },
+        );
+
+        t.case("ファイルの並びは、glob の並びによらず、パスの辞書順で、二つの glob に合うファイルも一度だけ", || {
+            let p = Project::new();
+            p.file("hozo.toml", "[hozo]\nsources = [\"z/*.hozo\", \"**/*.hozo\", \"a/*.hozo\", \"a/z.hozo\"]\n")
+                .file("z/1.hozo", "")
+                .file("b.hozo", "")
+                .file("a/z.hozo", "")
+                .file("a.hozo", "")
+                .file("a-b.hozo", "")
+                .file("B.hozo", "")
+                .file("a/10.hozo", "")
+                .file("a/9.hozo", "");
+            // 文字ごとの順: `B` < `a`、`-` < `.` < `/`、`1` < `9`
+            p.build(vec![]).assert_parsed_paths(&["B.hozo", "a-b.hozo", "a.hozo", "a/10.hozo", "a/9.hozo", "a/z.hozo", "b.hozo", "z/1.hozo"]);
+        });
+
+        t.case(
+            "sources に合うのは、普通のファイルだけ: ディレクトリは、合わない",
+            || {
+                let p = Project::new();
+                p.dir("d.hozo")
+                    .file("d.hozo/inner.txt", "")
+                    .dir("empty.hozo")
+                    .file("a.hozo", "");
+                p.build(vec![]).assert_parsed_paths(&["a.hozo"]);
+            },
+        );
+
+        #[cfg(unix)]
+        t.case("sources に合うのは、普通のファイルだけ: シンボリックリンクは、glob にも、決まったパスにも合わず、リンクのディレクトリの中には入らない", || {
+            use std::os::unix::fs::symlink;
+            let p = Project::new();
+            p.file("hozo.toml", "[hozo]\nsources = [\"**/*.hozo\", \"link.hozo\", \"linked/in.hozo\"]\n")
+                .file("real.hozo", "")
+                .file("target/in.hozo", "")
+                .file("../outside/out.hozo", "");
+            symlink(p.root.join("real.hozo"), p.root.join("link.hozo")).unwrap();
+            symlink(p.root.join("target"), p.root.join("linked")).unwrap();
+            symlink(p.top.join("outside"), p.root.join("away")).unwrap();
+            p.build(vec![]).assert_parsed_paths(&["real.hozo", "target/in.hozo"]);
+        });
+
+        t.case(
+            "作業ディレクトリの外のファイルは、読まない",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nsources = [\"../outside/*.hozo\", \"../*.hozo\", \"*.hozo\"]\n",
+                )
+                .file("../outside/out.hozo", "")
+                .file("../top.hozo", "")
+                .file("in.hozo", "");
+                p.build(vec![]).assert_parsed_paths(&["in.hozo"]);
+            },
+        );
+
+        t.case(
+            "設定のファイルは、作業ディレクトリの hozo.toml だけ: 親のディレクトリは、探さない",
+            || {
+                let p = Project::new();
+                p.file("../hozo.toml", "[hozo]\nsources = [\"only/*.hozo\"]\n")
+                    .file("a.hozo", "")
+                    .file("only/b.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&["a.hozo", "only/b.hozo"]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case("単位の out の下と、plugin_dirs の下を、除かない", || {
+            let p = Project::new();
+            p.file("hozo.toml", "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"rust\"]\nout = \"gen\"\n")
+                .file("a.hozo", "")
+                .file("gen/g.hozo", "")
+                .file("plugins/p/spec/p.hozo", "");
+            let got = p.build(vec![]);
+            got.assert_parsed_paths(&["a.hozo", "gen/g.hozo", "plugins/p/spec/p.hozo"]);
+            got.assert_passed("0 errors, 0 warnings\n");
+        });
+
+        t.case(
+            "合うファイルがなくても、解析を呼ぶ",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nsources = [\"spec/*.hozo\"]\n")
+                    .file("a.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&[]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case("設定に誤りがあっても、返った設定（既定の sources）で、解析し、設定の診断と、解析の診断を合わせる", || {
+            let p = Project::new();
+            p.file("hozo.toml", BROKEN_TOML).file("a.hozo", "").file("z/z.hozo", "");
+            let got = p.build(vec![
+                error("SYN_REQ3", "z の誤り", Some("z/z.hozo"), at(1, 1)),
+                error("SYN_REQ3", "a の誤り", Some("a.hozo"), at(1, 1)),
+            ]);
+            got.assert_parsed_paths(&["a.hozo", "z/z.hozo"]);
+            assert_eq!((got.code, got.stdout.as_str()), (2, ""), "{got:?}");
+            // ファイルの順は、パスの辞書順: a.hozo、hozo.toml、z/z.hozo
+            let lines: Vec<&str> = got.stderr.split('\n').collect();
+            assert_eq!(lines.len(), 5, "{got:?}");
+            assert_eq!(lines[0], "a.hozo:1:1: error[SYN_REQ3]: a の誤り", "{got:?}");
+            assert!(lines[1].starts_with(CONFIG_LINE) && lines[1].len() > CONFIG_LINE.len(), "{got:?}");
+            assert_eq!(lines[2], "z/z.hozo:1:1: error[SYN_REQ3]: z の誤り", "{got:?}");
+            assert_eq!(lines[3], "3 errors, 0 warnings", "{got:?}");
+            assert_eq!(lines[4], "", "{got:?}");
+        });
+
+        t.case(
+            "順序: ファイルのない診断が先頭で、次に、ファイルの、パスの辞書順",
+            || {
+                let p = Project::new();
+                let got = p.build(vec![
+                    error("SYN_REQ3", "z", Some("z.hozo"), at(1, 1)),
+                    error("SYN_REQ3", "b/a", Some("b/a.hozo"), at(1, 1)),
+                    error("IO_REQ1", "ファイルのない診断", None, None),
+                    error("SYN_REQ3", "b", Some("b.hozo"), at(9, 9)),
+                    error("SYN_REQ3", "B", Some("B.hozo"), at(5, 5)),
+                ]);
+                got.assert_failed(
+                    1,
+                    "hozoc: error[IO_REQ1]: ファイルのない診断\n\
+                 B.hozo:5:5: error[SYN_REQ3]: B\n\
+                 b.hozo:9:9: error[SYN_REQ3]: b\n\
+                 b/a.hozo:1:1: error[SYN_REQ3]: b/a\n\
+                 z.hozo:1:1: error[SYN_REQ3]: z\n\
+                 5 errors, 0 warnings\n",
+                );
+            },
+        );
+
+        t.case(
+            "順序: 語彙のファイル（hozo: で始まる）は、ユーザーのファイルの後",
+            || {
+                let p = Project::new();
+                let got = p.build(vec![
+                    error("SYN_REQ3", "語彙 b", Some("hozo:b/b.hozo"), at(1, 1)),
+                    error("SYN_REQ3", "語彙 a", Some("hozo:a/a.hozo"), at(1, 1)),
+                    error("SYN_REQ3", "z", Some("z.hozo"), at(1, 1)),
+                    error("SYN_REQ3", "a", Some("a.hozo"), at(1, 1)),
+                ]);
+                got.assert_failed(
+                    1,
+                    "a.hozo:1:1: error[SYN_REQ3]: a\n\
+                 z.hozo:1:1: error[SYN_REQ3]: z\n\
+                 hozo:a/a.hozo:1:1: error[SYN_REQ3]: 語彙 a\n\
+                 hozo:b/b.hozo:1:1: error[SYN_REQ3]: 語彙 b\n\
+                 4 errors, 0 warnings\n",
+                );
+            },
+        );
+
+        t.case(
+            "順序: 同じファイルでは、位置のないものが先、次に、始まりの順（行、列は、数の順）",
+            || {
+                let p = Project::new();
+                let got = p.build(vec![
+                    error("SYN_REQ1", "十行め", Some("f.hozo"), at(10, 1)),
+                    error("SYN_REQ1", "二行めの十列め", Some("f.hozo"), at(2, 10)),
+                    error("SYN_REQ9", "二行めの七列め", Some("f.hozo"), at(2, 7)),
+                    error("SYN_REQ9", "位置のない診断", Some("f.hozo"), None),
+                    error("SYN_REQ1", "前のファイル", Some("e.hozo"), at(99, 99)),
+                ]);
+                got.assert_failed(
+                    1,
+                    "e.hozo:99:99: error[SYN_REQ1]: 前のファイル\n\
+                 f.hozo: error[SYN_REQ9]: 位置のない診断\n\
+                 f.hozo:2:7: error[SYN_REQ9]: 二行めの七列め\n\
+                 f.hozo:2:10: error[SYN_REQ1]: 二行めの十列め\n\
+                 f.hozo:10:1: error[SYN_REQ1]: 十行め\n\
+                 5 errors, 0 warnings\n",
+                );
+            },
+        );
+
+        t.case("順序: 同じ始まりでは、コードの辞書順、次に、メッセージの辞書順。終わりと、重さは、順に関わらない", || {
+            let p = Project::new();
+            let got = p.build(vec![
+                error("SYN_REQ2", "b", Some("f.hozo"), span((3, 1), (3, 2))),
+                warning("SYN_REQ2", "a", Some("f.hozo"), span((3, 1), (3, 9))),
+                error("SYN_REQ2", "Z", Some("f.hozo"), span((3, 1), (3, 5))),
+                error("SYN_REQ10", "z", Some("f.hozo"), span((3, 1), (4, 1))),
+                error("TYPE_REQ1", "a", Some("f.hozo"), span((3, 1), (3, 2))),
+                warning("RES_REQ1", "y", Some("f.hozo"), span((3, 1), (3, 3))),
+            ]);
+            // コードは、文字ごとの順: `RES_REQ1` < `SYN_REQ10` < `SYN_REQ2` < `TYPE_REQ1`。メッセージも: `Z` < `a` < `b`
+            got.assert_failed(
+                1,
+                "f.hozo:3:1: warning[RES_REQ1]: y\n\
+                 f.hozo:3:1: error[SYN_REQ10]: z\n\
+                 f.hozo:3:1: error[SYN_REQ2]: Z\n\
+                 f.hozo:3:1: warning[SYN_REQ2]: a\n\
+                 f.hozo:3:1: error[SYN_REQ2]: b\n\
+                 f.hozo:3:1: error[TYPE_REQ1]: a\n\
+                 4 errors, 2 warnings\n",
+            );
+        });
+
+        t.case(
+            "glob の最後の要素が ** なら、その下の、すべてのファイルに合う",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nsources = [\"spec/**\"]\n")
+                    .file("spec/a.hozo", "")
+                    .file("spec/x/b.txt", "")
+                    .file("spec/x/y/c.hozo", "")
+                    .file("spec/.d", "")
+                    .file("other/e.hozo", "")
+                    .file("spec.hozo", "");
+                p.build(vec![]).assert_parsed_paths(&[
+                    "spec/.d",
+                    "spec/a.hozo",
+                    "spec/x/b.txt",
+                    "spec/x/y/c.hozo",
+                ]);
+            },
+        );
+
+        t.case(
+            "glob は、照らす前に、./ と、余分な / と、a/.. を畳む",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nsources = [\"./spec//*.hozo\", \"x/../lib/./b.hozo\", \"./top.hozo\"]\n",
+                )
+                .file("spec/a.hozo", "")
+                .file("lib/b.hozo", "")
+                .file("lib/c.hozo", "")
+                .file("top.hozo", "")
+                .file("x/d.hozo", "");
+                p.build(vec![])
+                    .assert_parsed_paths(&["lib/b.hozo", "spec/a.hozo", "top.hozo"]);
+            },
+        );
+
+        t.case(
+            "glob が ** だけなら、作業ディレクトリの下の、すべてのファイルに合う",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nsources = [\"**\"]\n")
+                    .file("a.txt", "")
+                    .file("d/b", "");
+                p.build(vec![])
+                    .assert_parsed_paths(&["a.txt", "d/b", "hozo.toml"]);
+            },
+        );
+
+        t.case(
+            "名前が . で始まるディレクトリも、メタ文字に合う（*/x.hozo は .hidden/x.hozo に合う）",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nsources = [\"*/x.hozo\"]\n")
+                    .file(".hidden/x.hozo", "")
+                    .file("seen/x.hozo", "")
+                    .file("x.hozo", "");
+                p.build(vec![])
+                    .assert_parsed_paths(&[".hidden/x.hozo", "seen/x.hozo"]);
+            },
+        );
+
+        t.case(
+            "名前が . で始まるファイルも、メタ文字に合う（*.hozo は .a.hozo に合う）",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nsources = [\"*.hozo\", \"spec/*\"]\n")
+                    .file(".a.hozo", "")
+                    .file("a.hozo", "")
+                    .file(".hozo", "")
+                    .file("spec/.b", "")
+                    .file("spec/b", "");
+                p.build(vec![])
+                    .assert_parsed_paths(&[".a.hozo", ".hozo", "a.hozo", "spec/.b", "spec/b"]);
+            },
+        );
+
+        t.case(
+            "名前が . で始まるファイルも、メタ文字 ? と […] に合う",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nsources = [\"?b.hozo\", \"[.c]d.hozo\"]\n",
+                )
+                .file(".b.hozo", "")
+                .file("xb.hozo", "")
+                .file("b.hozo", "")
+                .file(".d.hozo", "")
+                .file("cd.hozo", "")
+                .file("xd.hozo", "");
+                p.build(vec![])
+                    .assert_parsed_paths(&[".b.hozo", ".d.hozo", "cd.hozo", "xb.hozo"]);
+            },
+        );
+
+        t.case("順序: 鍵がすべて同じで、重さだけが違う診断は、渡した順のまま", || {
+            let e = || error("SYN_REQ3", "同じ", Some("f.hozo"), at(3, 1));
+            let w = || warning("SYN_REQ3", "同じ", Some("f.hozo"), at(3, 1));
+            Project::new().build(vec![e(), w()]).assert_failed(
+                1,
+                "f.hozo:3:1: error[SYN_REQ3]: 同じ\nf.hozo:3:1: warning[SYN_REQ3]: 同じ\n1 error, 1 warning\n",
+            );
+            Project::new().build(vec![w(), e()]).assert_failed(
+                1,
+                "f.hozo:3:1: warning[SYN_REQ3]: 同じ\nf.hozo:3:1: error[SYN_REQ3]: 同じ\n1 error, 1 warning\n",
+            );
+            Project::new().build(vec![w(), e(), w(), e(), e()]).assert_failed(
+                1,
+                "f.hozo:3:1: warning[SYN_REQ3]: 同じ\nf.hozo:3:1: error[SYN_REQ3]: 同じ\n\
+                 f.hozo:3:1: warning[SYN_REQ3]: 同じ\nf.hozo:3:1: error[SYN_REQ3]: 同じ\n\
+                 f.hozo:3:1: error[SYN_REQ3]: 同じ\n3 errors, 2 warnings\n",
+            );
+        });
+
+        // text の行は、範囲の終わりを出さないので、終わりだけが違う二つは、行が同じになり、順が見えない。
+        // 重さも違える: 終わりで並べる実装なら、どちらかの組で、順が入れ替わる。
+        t.case("順序: 鍵がすべて同じで、範囲の終わり（と重さ）が違う診断は、渡した順のまま", || {
+            let error_first = "f.hozo:3:1: error[SYN_REQ3]: 同じ\nf.hozo:3:1: warning[SYN_REQ3]: 同じ\n1 error, 1 warning\n";
+            let warning_first = "f.hozo:3:1: warning[SYN_REQ3]: 同じ\nf.hozo:3:1: error[SYN_REQ3]: 同じ\n1 error, 1 warning\n";
+            let short = span((3, 1), (3, 2));
+            let long = span((3, 1), (4, 9));
+            let e = |r: &Option<Range>| error("SYN_REQ3", "同じ", Some("f.hozo"), r.clone());
+            let w = |r: &Option<Range>| warning("SYN_REQ3", "同じ", Some("f.hozo"), r.clone());
+            Project::new().build(vec![e(&short), w(&long)]).assert_failed(1, error_first);
+            Project::new().build(vec![e(&long), w(&short)]).assert_failed(1, error_first);
+            Project::new().build(vec![w(&short), e(&long)]).assert_failed(1, warning_first);
+            Project::new().build(vec![w(&long), e(&short)]).assert_failed(1, warning_first);
+        });
+
+        t.case(
+            "順序: 鍵がすべて同じなら、設定の診断が、解析の診断より先",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", BROKEN_TOML);
+                // 設定の診断のメッセージ（文面は、仕様が決めていない）を、一度走らせて、表示から取る
+                let alone = p.build(vec![]);
+                let line = alone.stderr.split('\n').next().unwrap().to_string();
+                assert!(
+                    line.starts_with(CONFIG_LINE) && line.len() > CONFIG_LINE.len(),
+                    "{alone:?}"
+                );
+                let message = &line[CONFIG_LINE.len()..];
+                // 解析が、鍵（ファイル、位置なし、コード、メッセージ）の同じ warning を返す
+                let got = p.build(vec![warning("CFG_REQ3", message, Some("hozo.toml"), None)]);
+                got.assert_failed(
+                    2,
+                    &format!(
+                        "{line}\nhozo.toml: warning[CFG_REQ3]: {message}\n1 error, 1 warning\n"
+                    ),
+                );
+            },
+        );
+    }
+
+    fn cli_req12(&self, t: &mut Suite) {
+        use Severity::{Error, Warning};
+
+        // 診断の並びと、終了コード
+        let passed: &[(&str, Vec<Diagnostic>)] = &[
+            ("診断がない", vec![]),
+            ("warning だけ", vec![coded(Warning, "SYN_REQ3")]),
+            (
+                "コードが CFG_REQ で始まる warning だけ",
+                vec![coded(Warning, "CFG_REQ3")],
+            ),
+            (
+                "コードが MAN_REQ で始まる warning だけ",
+                vec![coded(Warning, "MAN_REQ1"), coded(Warning, "MAN_REQ6")],
+            ),
+        ];
+        let misconfigured: &[(&str, Vec<Diagnostic>)] = &[
+            ("CFG_REQ3 の error", vec![coded(Error, "CFG_REQ3")]),
+            ("MAN_REQ1 の error", vec![coded(Error, "MAN_REQ1")]),
+            ("CFG_REQ10 の error", vec![coded(Error, "CFG_REQ10")]),
+            ("CFG_REQ19 の error", vec![coded(Error, "CFG_REQ19")]),
+            ("MAN_REQ6 の error", vec![coded(Error, "MAN_REQ6")]),
+            (
+                "ほかの error の後ろの CFG_REQ24 の error",
+                vec![
+                    coded(Error, "SYN_REQ3"),
+                    coded(Warning, "RES_REQ1"),
+                    coded(Error, "CFG_REQ24"),
+                ],
+            ),
+            (
+                "MAN_REQ2 の error と、ほかの error",
+                vec![coded(Error, "MAN_REQ2"), coded(Error, "TYPE_REQ1")],
+            ),
+        ];
+        let failed: &[(&str, Vec<Diagnostic>)] = &[
+            ("SYN_REQ3 の error", vec![coded(Error, "SYN_REQ3")]),
+            (
+                "CFG_REQ3 の warning と、ほかの error",
+                vec![coded(Warning, "CFG_REQ3"), coded(Error, "SYN_REQ3")],
+            ),
+            (
+                "MAN_REQ1 の warning と、ほかの error",
+                vec![coded(Warning, "MAN_REQ1"), coded(Error, "RES_REQ1")],
+            ),
+            (
+                "コードが CFG_REQ で始まらない error（GOCFG_REQ3）",
+                vec![coded(Error, "GOCFG_REQ3")],
+            ),
+            (
+                "コードが MAN_REQ で始まらない error（HUMAN_REQ1）",
+                vec![coded(Error, "HUMAN_REQ1")],
+            ),
+            (
+                "コードが CFG_REQ で始まらない error（CFG-7）",
+                vec![coded(Error, "CFG-7")],
+            ),
+        ];
+        for (name, diagnostics) in passed {
+            t.case(&format!("Passed（成功、0）: {name}"), || {
+                let got = Project::new().build(diagnostics.clone());
+                assert_eq!(got.code, 0, "{got:?}");
+                assert_eq!(got.stderr, "", "{got:?}");
+                assert_ne!(got.stdout, "", "{got:?}");
+            });
+        }
+        for (name, diagnostics) in misconfigured {
+            t.case(
+                &format!("Misconfigured（例外 ConfigInvalid、2）: {name}"),
+                || {
+                    let got = Project::new().build(diagnostics.clone());
+                    assert_eq!(got.code, 2, "{got:?}");
+                    assert_eq!(got.stdout, "", "{got:?}");
+                    assert_ne!(got.stderr, "", "{got:?}");
+                },
+            );
+        }
+        for (name, diagnostics) in failed {
+            t.case(
+                &format!("Failed（例外 CheckFailed、1）: {name}"),
+                || {
+                    let got = Project::new().build(diagnostics.clone());
+                    assert_eq!(got.code, 1, "{got:?}");
+                    assert_eq!(got.stdout, "", "{got:?}");
+                    assert_ne!(got.stderr, "", "{got:?}");
+                },
+            );
+        }
+
+        t.case(
+            "Misconfigured: 設定のファイルが、TOML として読めない",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", BROKEN_TOML);
+                let got = p.build(vec![]);
+                assert_eq!((got.code, got.stdout.as_str()), (2, ""), "{got:?}");
+            },
+        );
+
+        t.case(
+            "Misconfigured: 設定の sources が、文字列の配列でない",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nsources = \"*.hozo\"\n");
+                let got = p.build(vec![coded(Warning, "SYN_REQ3")]);
+                assert_eq!((got.code, got.stdout.as_str()), (2, ""), "{got:?}");
+            },
+        );
+    }
+
+    fn cli_req13(&self, t: &mut Suite) {
+        t.case(
+            "成功で、診断がなければ、標準出力に、件数の行だけ",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", "");
+                p.build(vec![]).assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "成功なら、標準出力に、warning を一行ずつと、件数の行",
+            || {
+                let got = Project::new().build(vec![
+                    warning("WIRE_REQ6", "束縛が多い", Some("spec/b.hozo"), at(12, 3)),
+                    warning(
+                        "DOC_REQ1",
+                        "説明がない",
+                        Some("spec/a.hozo"),
+                        span((42, 5), (44, 1)),
+                    ),
+                ]);
+                got.assert_passed(
+                    "spec/a.hozo:42:5: warning[DOC_REQ1]: 説明がない\n\
+                 spec/b.hozo:12:3: warning[WIRE_REQ6]: 束縛が多い\n\
+                 0 errors, 2 warnings\n",
+                );
+            },
+        );
+
+        t.case("成功で、warning が一つ", || {
+            let got = Project::new().build(vec![warning(
+                "DOC_REQ1",
+                "説明がない",
+                Some("a.hozo"),
+                at(1, 1),
+            )]);
+            got.assert_passed("a.hozo:1:1: warning[DOC_REQ1]: 説明がない\n0 errors, 1 warning\n");
+        });
+
+        t.case("例外 CheckFailed なら、標準エラーに、warning も含めて、一行ずつと、件数の行", || {
+            let got = Project::new().build(vec![
+                error("DISJ_REQ3", "disjoint で、二つのアームが、同じ状態 store.orders に、効果を持つ", Some("examples/orders.hozo"), span((42, 5), (42, 13))),
+                warning("DOC_REQ1", "説明がない", Some("examples/orders.hozo"), at(7, 1)),
+            ]);
+            got.assert_failed(
+                1,
+                "examples/orders.hozo:7:1: warning[DOC_REQ1]: 説明がない\n\
+                 examples/orders.hozo:42:5: error[DISJ_REQ3]: disjoint で、二つのアームが、同じ状態 store.orders に、効果を持つ\n\
+                 1 error, 1 warning\n",
+            );
+        });
+
+        t.case("例外 ConfigInvalid なら、標準エラーに、一行ずつと、件数の行", || {
+            let got = Project::new().build(vec![
+                error("SYN_REQ3", "読めない", Some("a.hozo"), at(2, 4)),
+                error("MAN_REQ1", "マニフェストが読めない", Some("plugins/x/hozo-plugin.toml"), None),
+                warning("DOC_REQ1", "説明がない", Some("a.hozo"), at(1, 1)),
+                error("CFG_REQ5", "2 番目の [[emit]]（namespace = \"server\"）に out がない", Some("hozo.toml"), None),
+            ]);
+            got.assert_failed(
+                2,
+                "a.hozo:1:1: warning[DOC_REQ1]: 説明がない\n\
+                 a.hozo:2:4: error[SYN_REQ3]: 読めない\n\
+                 hozo.toml: error[CFG_REQ5]: 2 番目の [[emit]]（namespace = \"server\"）に out がない\n\
+                 plugins/x/hozo-plugin.toml: error[MAN_REQ1]: マニフェストが読めない\n\
+                 3 errors, 1 warning\n",
+            );
+        });
+
+        t.case(
+            "位置がなければ「ファイル: 」、ファイルもなければ「hozoc: 」で始まる",
+            || {
+                let got = Project::new().build(vec![
+                    warning("DOC_REQ1", "位置がある", Some("a.hozo"), at(3, 14)),
+                    warning("DOC_REQ2", "位置がない", Some("a.hozo"), None),
+                    warning("IO_REQ1", "ファイルがない", None, None),
+                ]);
+                got.assert_passed(
+                    "hozoc: warning[IO_REQ1]: ファイルがない\n\
+                 a.hozo: warning[DOC_REQ2]: 位置がない\n\
+                 a.hozo:3:14: warning[DOC_REQ1]: 位置がある\n\
+                 0 errors, 3 warnings\n",
+                );
+            },
+        );
+
+        t.case(
+            "設定の診断は、標準エラーに、「hozo.toml: error[CFG_REQ3]: メッセージ」の一行",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", BROKEN_TOML);
+                let got = p.build(vec![]);
+                assert_eq!((got.code, got.stdout.as_str()), (2, ""), "{got:?}");
+                let lines: Vec<&str> = got.stderr.split('\n').collect();
+                assert_eq!(lines.len(), 3, "{got:?}");
+                assert!(
+                    lines[0].starts_with(CONFIG_LINE) && lines[0].len() > CONFIG_LINE.len(),
+                    "{got:?}"
+                );
+                assert_eq!(lines[1], "1 error, 0 warnings", "{got:?}");
+                assert_eq!(lines[2], "", "{got:?}");
+            },
+        );
+    }
+}
+
+#[test]
+fn requirements() {
+    run_requirements(&Cli);
+}

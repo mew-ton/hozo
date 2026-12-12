@@ -1,0 +1,28 @@
+// 作り直す hozoc のツールどうしが使う型（apps/common）の決定の記録（COMMON_ADR1）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions {
+  /** 作り直す hozoc のツールどうしが使う型（apps/common）の決定。COMMON_ADR1 */
+  classify Decision000 of never {
+    /**
+     * 診断（`hozo.common.Diagnostic`）は、位置を、1 から数えた行と列の範囲（`range`。始まりと、終わり）で持つ。ファイルの中の
+     * バイトのオフセットは、持たない。
+     *
+     * - 位置のない診断は、`range` を持たず、ファイルを指さない診断は、`file` も持たない。
+     * - 行と列の数え方の持ち主は、`main/docs/diagnostics.md`「位置」。
+     * - 持つのは、重さ、コード、メッセージ、ファイル、範囲。関わる位置（`main/docs/diagnostics.md`「構造」の `Related`）と、
+     *   機械が読む値（同 `Data`）は、持たない。
+     *
+     * @adr.context 作り直す hozoc の、設定のツールと、IR 生成のツールが、見つけた誤りを、コマンドラインに返すための型が、要った。
+     *   今の実装（`main/internal/diag`）は、診断の位置を、バイトのオフセットで持ち、表示するときに、ファイルの中身から、行と列に
+     *   直していた。作り直す hozoc のツールは、ファイルに触れず（決定 REPO_ADR166）、ツールの間では、値だけを渡す。
+     * @adr.consequence 診断を表示するツール（コマンドライン）は、ファイルの中身を持たなくてよい。行と列を数えるのは、診断を作る
+     *   ツール。関わる位置と、機械が読む値を出す規則を、作り直す hozoc が持つようになるときに、フィールドを足す。
+     * @adr.alternative 位置を、バイトのオフセットで持つ: 表示する側が、診断ごとに、ファイルの中身を引いて、数え直すことになり、
+     *   診断と一緒に、ファイルの中身を、渡し続けることになる
+     */
+    @adr.proposed
+    COMMON_ADR1;
+  }
+}

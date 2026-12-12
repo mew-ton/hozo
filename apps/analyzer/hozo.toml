@@ -1,0 +1,16 @@
+# 作り直す hozoc の、IR 生成のツール（決定 REPO_ADR143）。ディレクトリの形は、決定 REPO_ADR175
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = ["../../plugins"]
+# 決定を書く語彙 adr（プラグイン design）
+vocabularies = ["design"]
+# ツールどうしが使う型（決定 REPO_ADR174）
+projects     = ["../common"]
+
+[options.rust]
+crate = "hozo_analyzer"
+
+[[emit]]
+namespace   = "hozo.analyzer"
+transpilers = ["rust"]
+out         = "src/generated"

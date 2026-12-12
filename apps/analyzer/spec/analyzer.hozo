@@ -1,0 +1,15 @@
+/**
+ * IR 生成: 仕様のファイルを読み、解析する。
+ *
+ * ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。
+ */
+namespace hozo.analyzer {
+  /**
+   * 仕様のファイルの、字句と構文を解析し、見つけた構文の誤りを、診断にして返す。
+   *
+   * 字句と構文の決まりの持ち主は、`main/docs/grammar.md`。診断のコードは、その文書が名指しするコード（`SYN_REQ` で始まる）。
+   *
+   * @param files 仕様のファイル
+   */
+  export fn parse(files: hozo.common.SourceFile[]): hozo.common.Diagnostic[];
+}

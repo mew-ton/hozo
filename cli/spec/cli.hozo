@@ -1,0 +1,114 @@
+/**
+ * コマンドライン `hozoc`: 引数を読み、作業ディレクトリのファイルを読んで、ツール（`apps/` の下のプロジェクト）を呼び、結果を表示する。
+ *
+ * - OS（ファイル、標準出力、終了コード）に触れるのは、このプロジェクトだけ（決定 REPO_ADR166）。
+ * - 引数の解釈、使い方の誤り、終了コードの決まり方は、語彙 `cli` の約束 `cli.contracts.Run`（`plugins/cli/spec/cli.hozo`）。
+ * - プロジェクトのルートは、作業ディレクトリ。設定のファイルは、作業ディレクトリの `hozo.toml` だけを見る: 親のディレクトリは、探さず、
+ *   場所を変えるフラグと環境変数は、持たない（決定 CLI_ADR9）。
+ * - 表示の形式は、text だけ（`main/docs/diagnostics.md`「表示」の「text」。決定 CLI_ADR9）。
+ */
+namespace hozo.cli {
+  /** 要求: コマンドラインが、満たし続けること */
+  classify Requirement of never {
+    /**
+     * `hozoc build --no-emit` は、設定を読み（`hozo.config.load`）、設定の `sources` に合うファイルを読んで、解析し
+     * （`hozo.analyzer.parse`）、設定の診断と、解析の診断を合わせて、`main/docs/diagnostics.md`「順序」の順に並べたものを、結果にする。
+     *
+     * - `--no-emit` を付けない `hozoc build` は、使い方の誤り。
+     * - `sources` に合うのは、作業ディレクトリの下の、普通のファイルだけ（`main/docs/config.md`「形」の `sources`）。同じ所が言う、
+     *   いつも除くディレクトリ（単位の `out` の下と、`plugin_dirs` の下）は、除かない: 設定の、その鍵を、読まない（決定 CLI_ADR10）。
+     */
+    CLI_REQ11;
+
+    /**
+     * 終わり方は、診断で決まる。`main/docs/diagnostics.md`「終了コード」の表のうち、コードが 0、1、2 の行を持つ。
+     *
+     * | 診断 | 分類 `Verdict` のケース | 終わり方 |
+     * |---|---|---|
+     * | error の診断のうち、コードが `CFG_REQ` か `MAN_REQ` で始まるものがある | `Misconfigured` | 例外 `ConfigInvalid` |
+     * | 上に当たらず、error の診断がある | `Failed` | 例外 `CheckFailed` |
+     * | error の診断がない | `Passed` | 成功 |
+     *
+     * - 同じ表の、例外 `OutputConflict`（3）と `LanguageMismatch`（2）は、持たない: それを決める診断（`CFG_REQ1`、`CFG_REQ9`）を
+     *   返すツールが、ない。上の表は、この二つのコードの診断がないときの決まりで、あるときの終わり方は、この要求は、決めない。
+     */
+    CLI_REQ12;
+
+    /**
+     * 診断は、一つを一行で、`main/docs/diagnostics.md`「表示」の「text」の形で出し、最後に、件数の行を出す。
+     *
+     * 出す先は、成功なら標準出力、例外 `ConfigInvalid` と `CheckFailed` なら標準エラー。
+     */
+    CLI_REQ13;
+  }
+
+  /** 設定に誤りがある */
+  @cli.exitCode(2)
+  export exception ConfigInvalid(diagnostics: hozo.common.Diagnostic[]);
+
+  /** 仕様に誤りがある */
+  @cli.exitCode(1)
+  export exception CheckFailed(diagnostics: hozo.common.Diagnostic[]);
+
+  /** build の入力 */
+  export model BuildInput {
+    /** 検査だけをして、出力しない。`--no-emit=false` は、未決: #625 */
+    @cli.flag("no-emit") @cli.required noEmit: boolean;
+  }
+
+  /** 誤りのなかった検査の結果 */
+  export model CheckResult {
+    /** warning の診断 */
+    warnings: hozo.common.Diagnostic[];
+  }
+
+  /** 診断の並びが決める、終わり方 */
+  classify Verdict of hozo.common.Diagnostic[] {
+    /** 設定か、マニフェストに、誤りがある */
+    Misconfigured;
+    /** 仕様に、誤りがある */
+    Failed;
+    /** 誤りがない */
+    Passed;
+  }
+
+  /** 作業ディレクトリの下の、普通のファイル。名前か中身が UTF-8 でないファイルは、未決: #619 */
+  state files: list<hozo.common.SourceFile>;
+
+  /** 作業ディレクトリの `hozo.toml`。なければ、ない。シンボリックリンクとディレクトリは、未決: #620 */
+  read fn configFile(): hozo.common.SourceFile? reads files;
+
+  /**
+   * glob のどれかに合うファイル。パスの辞書順
+   *
+   * @param patterns 作業ディレクトリからの glob の並び
+   */
+  read fn sourceFiles(patterns: string[]): hozo.common.SourceFile[] reads files;
+
+  /**
+   * 二つの診断の並びを合わせて、表示する順（`main/docs/diagnostics.md`「順序」）に並べる。
+   *
+   * @param config 設定の診断
+   * @param spec 仕様の診断
+   */
+  @prd.ref(Requirement.CLI_REQ11)
+  fn inOrder(config: hozo.common.Diagnostic[], spec: hozo.common.Diagnostic[]): hozo.common.Diagnostic[];
+
+  /** 仕様を検査する */
+  @cli.command("build")
+  @prd.ref(Requirement.CLI_REQ11, Requirement.CLI_REQ12, Requirement.CLI_REQ13)
+  export fn build(input: BuildInput): CheckResult
+    throws ConfigInvalid, CheckFailed
+  {
+    val file = configFile();
+    val loaded = hozo.config.load(file);
+    val sources = sourceFiles(loaded.sources);
+    val parsed = hozo.analyzer.parse(sources);
+    val diagnostics = inOrder(loaded.diagnostics, parsed);
+    return match (diagnostics by Verdict) {
+      Misconfigured => throw ConfigInvalid(diagnostics);
+      Failed => throw CheckFailed(diagnostics);
+      Passed => { warnings: diagnostics };
+    };
+  }
+}

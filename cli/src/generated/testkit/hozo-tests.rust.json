@@ -1,0 +1,8 @@
+{
+  "tests": [
+    {"name": "hozo.cli.inOrder/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 30, "end": 37}},
+    {"name": "hozo.cli.Verdict/Misconfigured", "file": "src/generated/testkit/classify.rs", "lines": {"start": 21, "end": 25}},
+    {"name": "hozo.cli.Verdict/Failed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 28, "end": 32}},
+    {"name": "hozo.cli.Verdict/Passed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 35, "end": 39}}
+  ]
+}

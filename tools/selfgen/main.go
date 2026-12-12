@@ -1,14 +1,15 @@
 // Command selfgen は `make generate` の中身: プロジェクトの生成物を生成し直す（docs/packages.md「生成するもの」「自己生成の手順」）。
 // 本体のプロジェクト main/hozo.toml（hozoc 自身の仕様 main/spec/ から main/internal/gen/hozo/**）と、プラグインのプロジェクト
 // plugins/<名前>/hozo.toml（そのプラグイン自身の要求から plugins/<名前>/internal/spec/**。pluginProjects。language は、IR の型と、
-// やり取りの形）。単位の out を、以下、「置き場」。
+// やり取りの形）と、作り直す hozoc のプロジェクト（rustProjects。そのツール自身の仕様から <ルート>/src/generated/**。Rust）。
+// 単位の out を、以下、「置き場」。
 //
 // 本体の置き場は main/cmd/hozoc-old が import するパッケージなので、hozoc がそこへ直に書くと、プラグインの不具合で
 // コンパイルできない Go が出たときに、hozoc 自身がビルドできなくなり、生成し直すこともできなくなる。そうならないように、
 // 置き場には、コンパイルできると確かめたものしか置かない:
 //
-//  1. 今のソース（今の置き場を含む）で hozoc をビルドする（main/ で）。使うプラグイン（plugins/ の go、go-valid、go-cli、go-design）を、
-//     WASM にビルドして、それぞれのディレクトリの plugin.wasm に置く（docs/testing.md「プラグインの WASM」）。
+//  1. 今のソース（今の置き場を含む）で hozoc をビルドする（main/ で）。使うプラグイン（plugins/ の go、go-valid、go-cli、go-design、
+//     rust、rust-cli、rust-design）を、WASM にビルドして、それぞれのディレクトリの plugin.wasm に置く（docs/testing.md「プラグインの WASM」）。
 //  2. プロジェクトごとに、別の一時ディレクトリに、リポジトリの中身を、置き場への道の上のディレクトリだけを本物にし、仕様の置き場
 //     （main/spec、plugins/<名前>/spec）は複製し、ほかをシンボリックリンクで足して（mirror）、そのプロジェクトのルートで hozoc build を
 //     走らせる。生成されるコードの import パスは、hozo.toml の [options.go] の module から決まる（plugins/go/spec/go.hozo の
@@ -17,6 +18,9 @@
 //     それを使うパッケージごと、使う側の Go のモジュールで、ビルドする。
 //  4. 通ったときだけ、リポジトリの置き場を生成したものに置き換える。通らなければ何も変えず、
 //     生成したものを残した一時ディレクトリの場所を示して失敗する。
+//
+// 作り直す hozoc のプロジェクト（rustProjects）の置き場は、3 を通さない: 生成に使う hozoc（main/cmd/hozoc-old）は、その置き場を
+// import しないので、コンパイルできない Rust が出ても、生成し直せる。コンパイルできることは、make build が確かめる。
 //
 // このディレクトリは、自分の Go のモジュール（ほかの、どのモジュールも import しない: 生成物が壊れていても動く）。
 // 使い方（リポジトリのルートで）: make generate（cd tools/selfgen && go run . -C ../..）
@@ -52,7 +56,7 @@ var (
 	mixed = map[string]string{filepath.Join("plugins", "language", "go", "ir"): filepath.Join("go", "ir")}
 	// plugins は、生成に使うプラグイン（hozo.toml の単位の transpilers。plugins/ の下の名前）。生成の前に、WASM に
 	// ビルドする: マニフェストの wasm は plugin.wasm（plugins/go/hozo-plugin.toml）。
-	plugins = []string{"go", "go-valid", "go-cli", "go-design"}
+	plugins = []string{"go", "go-valid", "go-cli", "go-design", "rust", "rust-cli", "rust-design"}
 	// mainUsers は、本体の生成物を置き換えたつもりでビルドするパッケージ（main/ のモジュールの中）: 生成物そのものと、それを import するもの。
 	mainUsers = []string{"./internal/gen/...", "./internal/app/...", "./cmd/hozoc-old"}
 
@@ -66,6 +70,9 @@ var (
 	// languageUsers は、language の生成物を置き換えたつもりでビルドする、Go のモジュール（リポジトリのルートからの相対パス）:
 	// language が外へ出すパッケージを require するもの、全部。
 	languageUsers = []string{"plugins/language", "plugins/go", "plugins/rust", "plugins/valid", "plugins/db", "plugins/http", "plugins/cli", "plugins/go-valid", "plugins/go-sqlite", "plugins/go-http", "plugins/go-cli", "plugins/go-design", "plugins/rust-valid", "plugins/rust-design", "plugins/rust-cli", mainDir}
+	// rustProjects は、作り直す hozoc のプロジェクトのルート（決定 REPO_ADR177）。仕様は <ルート>/spec、置き場は <ルート>/src/generated。
+	// 並びは、設定の projects で読まれる側が先。
+	rustProjects = []string{filepath.Join("apps", "common"), filepath.Join("apps", "config"), filepath.Join("apps", "analyzer"), "cli"}
 )
 
 // user は、生成物を置き換えたつもりでビルドする先: Go のモジュール dir（リポジトリのルートからの相対パス）の、パッケージ pkgs。
@@ -74,12 +81,13 @@ type user struct {
 	pkgs []string
 }
 
-// project は、プロジェクト一つ: ルート root（hozo.toml の置き場。Go のモジュールのルートでもある）、置き場 dirs、仕様の置き場 spec
-// （どれも、リポジトリのルートからの相対パス）、生成物を使う側 users、写した先の一時ディレクトリ work。
+// project は、プロジェクト一つ: ルート root（hozo.toml の置き場。Go のモジュールのルートでもある）、置き場 dirs、複製する仕様の置き場 specs
+// （どれも、リポジトリのルートからの相対パス）、生成物を使う側 users（なければ、コンパイルできることを確かめない）、写した先の
+// 一時ディレクトリ work。
 type project struct {
 	root  string
 	dirs  []string
-	spec  string
+	specs []string
 	users []user
 	work  string
 }
@@ -133,20 +141,28 @@ func run(repo string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	sets := []project{{root: mainDir, dirs: genDirs, spec: filepath.Join(mainDir, "spec"), users: []user{{mainDir, mainUsers}}}}
+	sets := []project{{root: mainDir, dirs: genDirs, specs: []string{filepath.Join(mainDir, "spec")}, users: []user{{mainDir, mainUsers}}}}
 	for _, name := range pluginProjects {
 		root := filepath.Join("plugins", name)
-		sets = append(sets, project{root: root, dirs: []string{filepath.Join(root, "internal", "spec")}, spec: filepath.Join(root, "spec"), users: []user{{root, []string{"./..."}}}})
+		sets = append(sets, project{root: root, dirs: []string{filepath.Join(root, "internal", "spec")}, specs: []string{filepath.Join(root, "spec")}, users: []user{{root, []string{"./..."}}}})
 	}
-	language := project{root: filepath.Join("plugins", "language"), dirs: languageDirs, spec: filepath.Join("plugins", "language", "spec")}
+	language := project{root: filepath.Join("plugins", "language"), dirs: languageDirs, specs: []string{filepath.Join("plugins", "language", "spec")}}
 	for _, dir := range languageUsers {
 		language.users = append(language.users, user{dir, []string{"./..."}})
 	}
 	sets = append(sets, language)
+	// 作り直す hozoc のプロジェクトは、設定の projects で、互いの仕様を読む: どのプロジェクトの仕様も、複製する
+	var rustSpecs []string
+	for _, root := range rustProjects {
+		rustSpecs = append(rustSpecs, filepath.Join(root, "spec"))
+	}
+	for _, root := range rustProjects {
+		sets = append(sets, project{root: root, dirs: []string{filepath.Join(root, "src", "generated")}, specs: rustSpecs})
+	}
 	for i := range sets {
 		set := &sets[i]
-		set.work = filepath.Join(tmp, "work-"+filepath.Base(set.root))
-		if err := mirror(repo, set.work, ".", set.dirs, []string{set.spec}); err != nil {
+		set.work = filepath.Join(tmp, "work-"+strings.ReplaceAll(filepath.ToSlash(set.root), "/", "-"))
+		if err := mirror(repo, set.work, ".", set.dirs, set.specs); err != nil {
 			return fmt.Errorf("一時ディレクトリに写せない: %w", err)
 		}
 		if err := commandEnv(filepath.Join(set.work, set.root), env, io.Discard, stderr, hozoc, "build"); err != nil {
@@ -165,6 +181,12 @@ func run(repo string, stdout, stderr io.Writer) error {
 
 	// 3. vet と、置き換えたつもりでのビルド
 	for _, set := range sets {
+		if len(set.users) == 0 {
+			if err := generated(set); err != nil {
+				return err
+			}
+			continue
+		}
 		if err := verify(repo, set, tmp, stderr); err != nil {
 			keep = true
 			return fmt.Errorf("生成したコードがコンパイルできないので、%s は置き換えていない（生成したものは %s に残した）: %w", places(set.dirs), set.work, err)
@@ -287,6 +309,20 @@ func isolatedEnv(repo, home string) ([]string, error) {
 		}
 	}
 	return append(env, "HOME="+home, "USERPROFILE="+home, "HOZO_PLUGIN_PATH=", "HOZO_CONFIG=", "GOWORK=off"), nil
+}
+
+// generated は、プロジェクト set の置き場のどれにも、何かが生成されたことを確かめる。
+func generated(set project) error {
+	for _, rel := range set.dirs {
+		files, err := outputs(filepath.Join(set.work, rel), rel)
+		if err != nil {
+			return err
+		}
+		if len(files) == 0 {
+			return fmt.Errorf("%s に何も生成されなかった", filepath.ToSlash(rel))
+		}
+	}
+	return nil
 }
 
 // verify は、プロジェクト set の置き場に生成したもの（set.work は、リポジトリを写したもの）がコンパイルできることを確かめる: まず、
