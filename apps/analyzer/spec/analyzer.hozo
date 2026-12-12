@@ -503,6 +503,20 @@ namespace hozo.analyzer {
    */
   fn typeExpr(at: Cursor): Cursor throws Mistake;
 
+  /**
+   * 戻り値の型が来る（`main/docs/grammar.md`「関数の宣言」の `ReturnType`: 型の式か、`void` か、`never`）。
+   *
+   * @throws OutOfOrder 戻り値の型の順序でない
+   */
+  fn returnType(at: Cursor): Cursor throws Mistake;
+
+  /**
+   * override の型が来る（`main/docs/grammar.md`「model」の `Override` の、`:` の後ろ: 型の式か、`never`）。
+   *
+   * @throws OutOfOrder override の型の順序でない
+   */
+  fn overriddenType(at: Cursor): Cursor throws Mistake;
+
   // ---- 修飾 ----
 
   /**
@@ -684,7 +698,7 @@ namespace hozo.analyzer {
       Nothing => none;
       else => {
         val typed = colon(at);
-        val after = typeExpr(typed);
+        val after = overriddenType(typed);
         ended(after);
       };
     }
@@ -1144,7 +1158,7 @@ namespace hozo.analyzer {
     match (s.token by Word) {
       Reads => readTarget(at);
       else => {
-        val returned = typeExpr(at);
+        val returned = returnType(at);
         readTarget(returned);
       };
     }
