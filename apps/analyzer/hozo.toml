@@ -2,7 +2,7 @@
 [hozo]
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = ["../../plugins"]
-# 決定を書く語彙 adr（プラグイン design）
+# 要求を書く語彙 prd と、決定を書く語彙 adr（プラグイン design）
 vocabularies = ["design"]
 # ツールどうしが使う型（決定 REPO_ADR174）
 projects     = ["../common"]
@@ -10,7 +10,11 @@ projects     = ["../common"]
 [options.rust]
 crate = "hozo_analyzer"
 
+# 要求ごとの、テストの入れ物の口は rust-design
 [[emit]]
 namespace   = "hozo.analyzer"
-transpilers = ["rust"]
+transpilers = ["rust", "rust-design"]
 out         = "src/generated"
+
+[emit.options.rust-design]
+requirements = ["hozo.analyzer.Requirement"]

@@ -1,15 +1,911 @@
 /**
  * IR 生成: 仕様のファイルを読み、解析する。
  *
- * ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。
+ * - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。
+ * - 字句と構文の決まりの持ち主は、`main/docs/grammar.md`。この名前空間は、その決まりを、字句の順序として確かめる。
+ * - 解析の進め方（決定 ANALYZER_ADR2）: ファイルを字句に分け（`tokens`）、字句の並びを範囲に分け（`chunks`）、範囲ごとに、
+ *   字句の順序を確かめる（`confined`）。順序を外した字句は、例外 `OutOfOrder`。例外は、その範囲で受けて、診断にする。
+ * - 分ける op は、葉で、誤りを見つけない。順序を確かめる op は、字句を一つずつ読み（`step`）、役目（`Role`、`Word`）で分ける。
  */
 namespace hozo.analyzer {
+  /** 要求: IR 生成のツールが、満たし続けること */
+  classify Requirement of never {
+    /**
+     * 字句の並びが、`main/docs/grammar.md` の生成規則の順序でない所は、診断にする: 重さは error、コードは `SYN_REQ3`、
+     * 位置は、順序を外した字句。
+     */
+    ANALYZER_REQ1;
+
+    /**
+     * 字句として読めない文字の並び（`main/docs/grammar.md`「字句」）は、診断にする: 重さは error、コードは `SYN_REQ3`、
+     * 位置は、その文字の並び。
+     */
+    ANALYZER_REQ2;
+
+    /**
+     * 型の範囲を超えるリテラル（`main/docs/types.md`「診断」の LIT_REQ1）は、診断にする: 重さは error、コードは `LIT_REQ1`、
+     * 位置は、そのリテラル。
+     */
+    ANALYZER_REQ3;
+
+    /**
+     * 誤りは、それを含む、いちばん内側の範囲（`Chunk`）に閉じ込める: 一つの範囲が出す診断は、一つまでで、ほかの範囲の解析は、
+     * 誤りがないときと同じに進む。
+     */
+    ANALYZER_REQ4;
+  }
+
+  /** 字句一つ */
+  model Token {
+    /** ソースに書いてある文字の並び */
+    text: string;
+    /** ファイルの中の位置 */
+    range: hozo.common.Range;
+  }
+
+  /** 字句の役目 */
+  classify Role of Token {
+    /** 予約語（`main/docs/grammar.md`「予約語」の表の語） */
+    Word;
+    /** 命名: 予約語でない、要素が一つの名前 */
+    Naming;
+    /** 修飾した名前: `.` でつないだ、要素が二つ以上の名前で、どの要素も予約語でない */
+    Qualified;
+    /** 説明のコメント（`DocComment`） */
+    DocComment;
+    /** 型の前の `:` */
+    Colon;
+    /** スコープの始まり `{` */
+    ScopeOpen;
+    /** スコープの終わり `}` */
+    ScopeClose;
+    /** 文の終わり `;` */
+    Terminator;
+    /** `[` */
+    BracketOpen;
+    /** `]` */
+    BracketClose;
+    /** 単独の `.` */
+    Dot;
+    /** `*` か `**` */
+    Wildcard;
+    /** 並びの終わり: 読む字句が残っていない（`Cursor.end`） */
+    Nothing;
+    /** ほかの字句 */
+    Other;
+  }
+
+  /** 順序の決まりが名指しする予約語 */
+  classify Word of Token {
+    /** `export` */
+    Export;
+    /** `extends` */
+    Extends;
+    /** `fn` */
+    Fn;
+    /** `reads` */
+    Reads;
+    /** `to` */
+    To;
+    /** ほかの字句 */
+    Other;
+  }
+
+  /** 読んでいる位置: 字句の並びの、まだ読んでいない部分 */
+  model Cursor {
+    /** まだ読んでいない字句 */
+    rest: Token[];
+    /** 並びの終わりを表す字句。文字を持たず、位置は、並びのすぐ後ろ */
+    end: Token;
+  }
+
+  /** 字句を一つ読んだ結果 */
+  model Step {
+    /** 読んだ字句 */
+    token: Token;
+    /** その後ろの位置 */
+    next: Cursor;
+  }
+
   /**
-   * 仕様のファイルの、字句と構文を解析し、見つけた構文の誤りを、診断にして返す。
+   * 範囲一つ: 宣言か、宣言の本体（`{` と、対の `}` の間）の中の要素（フィールド、ケース、文など）。
    *
-   * 字句と構文の決まりの持ち主は、`main/docs/grammar.md`。診断のコードは、その文書が名指しするコード（`SYN_REQ` で始まる）。
+   * 本体の中の要素は、それぞれが、別の範囲になる。
+   */
+  model Chunk {
+    /** この範囲を本体に持つ範囲の、先端の最初の字句。外側から順。ファイルの直下の範囲は、空 */
+    outer: Token[];
+    /** 修飾: 先端の前の、説明のコメント、デコレータの適用、`export` */
+    modifiers: Cursor;
+    /** 先端: 頭の語から、本体の `{` まで。本体がなければ、終端の前まで */
+    head: Cursor;
+    /** 終端: 本体を閉じる `}` と、文の終わりの `;` */
+    tail: Cursor;
+  }
+
+  /** 読んでいる位置が、範囲の境目か。葉 `chunks` が、範囲を分けるのに使う */
+  classify Boundary of Cursor {
+    /** 先頭の字句から、新しい範囲が始まる */
+    Start;
+    /** 先頭の字句は、いまの範囲の続き */
+    Inside;
+  }
+
+  /** 範囲の種類。先端の頭の語と、外側の範囲（`Chunk.outer`）で決まる。生成規則は `main/docs/grammar.md` */
+  classify Kind of Chunk {
+    /** `NamespaceDecl` */
+    Namespace;
+    /** `ModelDecl` */
+    Model;
+    /** model の本体の `Field` */
+    Field;
+    /** model の本体の `Override` */
+    Override;
+    /** model の本体の `Index` */
+    Index;
+    /** `ScalarDecl` */
+    Scalar;
+    /** `UnionDecl` */
+    Union;
+    /** union の本体の `UnionMember` */
+    Member;
+    /** `StateDecl` */
+    State;
+    /** `AmbientDecl` */
+    Ambient;
+    /** `OpDecl` */
+    Op;
+    /** `ReadDecl` */
+    Read;
+    /** `EffectDecl` */
+    Effect;
+    /** `ExceptionDecl` */
+    Exception;
+    /** `ClassifyDecl` */
+    Classify;
+    /** classify の本体の `ClassifyCase` */
+    Case;
+    /** `DecoratorDecl` */
+    Decorator;
+    /** `BindDecl` */
+    Bind;
+    /** 配線の本体（`Block`）の中の要素: 文と、アーム */
+    Wiring;
+    /** どの種類でもない */
+    Unknown;
+  }
+
+  /** 丸括弧で囲んだ部分を読んだ結果 */
+  model Enclosed {
+    /** `(` と、対の `)` の間 */
+    inside: Cursor;
+    /** `)` の後ろの位置 */
+    next: Cursor;
+  }
+
+  /**
+   * 決まった順序でない字句が来た。
+   *
+   * @param expected その位置に来るはずだったもの
+   * @param found 来た字句
+   */
+  exception OutOfOrder(expected: string, found: Token);
+
+  /**
+   * 字句として読めない文字の並びが来た。
+   *
+   * @param found その文字の並び
+   */
+  exception Unreadable(found: Token);
+
+  /**
+   * 型の範囲を超えるリテラルが来た。
+   *
+   * @param found そのリテラル
+   */
+  exception OutOfRange(found: Token);
+
+  /** 範囲の解析が投げる例外 */
+  union Mistake {
+    OutOfOrder;
+    Unreadable;
+    OutOfRange;
+  }
+
+  /** 範囲の解析が投げた例外の種類 */
+  classify Failure of any exception {
+    /** 順序の違反 */
+    Order: any exception as OutOfOrder;
+    /** 読めない字句 */
+    Lexical: any exception as Unreadable;
+    /** 範囲を超えるリテラル */
+    Range: any exception as OutOfRange;
+  }
+
+  // ---- 分ける（葉。誤りを見つけない） ----
+
+  /**
+   * ファイルの中身を、字句に分ける（`main/docs/grammar.md`「字句」）。
+   *
+   * 字句として読めない文字の並びと、型の範囲を超えるリテラルも、一つの字句にする。
+   */
+  fn tokens(file: hozo.common.SourceFile): Token[];
+
+  /**
+   * 字句の並びを、範囲に分ける。並びは、ファイルの順（本体を持つ範囲の後ろに、その本体の中の範囲が続く）。
+   *
+   * 範囲の始まりは、分類 `Boundary` が決める。どの字句も、ちょうど一つの範囲の、修飾、先端、終端のどれかに入る。
+   */
+  fn chunks(tokens: Token[]): Chunk[];
+
+  /**
+   * 位置の先頭が `(` なら、対の `)` までを取り出す。
+   *
+   * @throws OutOfOrder 先頭が `(` でないか、対の `)` がない
+   */
+  fn enclosed(at: Cursor): Enclosed throws OutOfOrder;
+
+  /** 字句の並びを、括弧の外の `,` で分ける。空の並びは、要素を持たない */
+  fn separated(at: Cursor): Cursor[];
+
+  // ---- 字句を読む ----
+
+  /**
+   * 字句を一つ読む。字句が残っていなければ、並びの終わりを表す字句（`Cursor.end`）を読み、位置は進まない。
+   *
+   * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
+   * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
+   */
+  fn step(at: Cursor): Step throws Unreadable, OutOfRange;
+
+  /** 命名が来る */
+  fn naming(at: Cursor): Cursor {
+    val s = step(at);
+    return match (s.token by Role) {
+      Naming => s.next;
+      else => throw OutOfOrder("名前", s.token);
+    };
+  }
+
+  /** 名前が来る。修飾してよい（`QualifiedName`） */
+  fn qualified(at: Cursor): Cursor {
+    val s = step(at);
+    return match (s.token by Role) {
+      Naming, Qualified => s.next;
+      else => throw OutOfOrder("名前", s.token);
+    };
+  }
+
+  /** フィールドの名前が来る。予約語でもよい（`FieldName`） */
+  fn fieldName(at: Cursor): Cursor {
+    val s = step(at);
+    return match (s.token by Role) {
+      Naming, Word => s.next;
+      else => throw OutOfOrder("フィールドの名前", s.token);
+    };
+  }
+
+  /** `:` が来る */
+  fn colon(at: Cursor): Cursor {
+    val s = step(at);
+    return match (s.token by Role) {
+      Colon => s.next;
+      else => throw OutOfOrder(":", s.token);
+    };
+  }
+
+  /** `{` が来る */
+  fn scopeOpen(at: Cursor): Cursor {
+    val s = step(at);
+    return match (s.token by Role) {
+      ScopeOpen => s.next;
+      else => throw OutOfOrder("{", s.token);
+    };
+  }
+
+  /** `extends` が来る */
+  fn extendsWord(at: Cursor): Cursor {
+    val s = step(at);
+    return match (s.token by Word) {
+      Extends => s.next;
+      else => throw OutOfOrder("extends", s.token);
+    };
+  }
+
+  /** `fn` が来る */
+  fn fnWord(at: Cursor): Cursor {
+    val s = step(at);
+    return match (s.token by Word) {
+      Fn => s.next;
+      else => throw OutOfOrder("fn", s.token);
+    };
+  }
+
+  /** `to` が来る */
+  fn toWord(at: Cursor): Cursor {
+    val s = step(at);
+    return match (s.token by Word) {
+      To => s.next;
+      else => throw OutOfOrder("to", s.token);
+    };
+  }
+
+  /** `[` が来る */
+  fn bracketOpen(at: Cursor): Cursor {
+    val s = step(at);
+    return match (s.token by Role) {
+      BracketOpen => s.next;
+      else => throw OutOfOrder("[", s.token);
+    };
+  }
+
+  /** `]` が来る */
+  fn bracketClose(at: Cursor): Cursor {
+    val s = step(at);
+    return match (s.token by Role) {
+      BracketClose => s.next;
+      else => throw OutOfOrder("]", s.token);
+    };
+  }
+
+  /** 単独の `.` が来る */
+  fn dot(at: Cursor): Cursor {
+    val s = step(at);
+    return match (s.token by Role) {
+      Dot => s.next;
+      else => throw OutOfOrder(".", s.token);
+    };
+  }
+
+  /** `*` か `**` が来る */
+  fn wildcard(at: Cursor): Cursor {
+    val s = step(at);
+    return match (s.token by Role) {
+      Wildcard => s.next;
+      else => throw OutOfOrder("* か **", s.token);
+    };
+  }
+
+  /** 並びが、ここで終わる */
+  fn ended(at: Cursor) {
+    val s = step(at);
+    match (s.token by Role) {
+      Nothing => none;
+      else => throw OutOfOrder("ここで終わること", s.token);
+    }
+  }
+
+  /**
+   * 型の式が来る（`main/docs/grammar.md`「型」の `Type`）。
+   *
+   * @throws OutOfOrder 型の式の順序でない
+   */
+  fn typeExpr(at: Cursor): Cursor throws Mistake;
+
+  // ---- 修飾 ----
+
+  /**
+   * デコレータの適用が、0 個以上、来る（`main/docs/grammar.md`「デコレータの適用」の `Decorator`）。
+   *
+   * @throws OutOfOrder デコレータの適用の順序でない
+   */
+  fn decorators(at: Cursor): Cursor throws Mistake;
+
+  /** 説明のコメントが、あれば、来る */
+  fn docComment(at: Cursor): Cursor {
+    val s = step(at);
+    return match (s.token by Role) {
+      DocComment => s.next;
+      else => at;
+    };
+  }
+
+  /** `export` が、あれば、来る */
+  fn exportWord(at: Cursor): Cursor {
+    val s = step(at);
+    return match (s.token by Word) {
+      Export => s.next;
+      else => at;
+    };
+  }
+
+  /** 修飾は、説明のコメントだけ */
+  fn described(at: Cursor) {
+    val doc = docComment(at);
+    ended(doc);
+  }
+
+  /** 修飾は、説明のコメント、デコレータの適用の順 */
+  fn decorated(at: Cursor) {
+    val doc = docComment(at);
+    val applied = decorators(doc);
+    ended(applied);
+  }
+
+  /** 修飾は、説明のコメント、デコレータの適用、`export` の順 */
+  fn exportable(at: Cursor) {
+    val doc = docComment(at);
+    val applied = decorators(doc);
+    val exported = exportWord(applied);
+    ended(exported);
+  }
+
+  // ---- 終端 ----
+
+  /** 終端は `;` */
+  fn terminated(at: Cursor) {
+    val s = step(at);
+    match (s.token by Role) {
+      Terminator => ended(s.next);
+      else => throw OutOfOrder(";", s.token);
+    }
+  }
+
+  /** 終端は `}` */
+  fn closed(at: Cursor) {
+    val s = step(at);
+    match (s.token by Role) {
+      ScopeClose => ended(s.next);
+      else => throw OutOfOrder("}", s.token);
+    }
+  }
+
+  /** 終端は、`;` か `}` */
+  fn finished(at: Cursor) {
+    val s = step(at);
+    match (s.token by Role) {
+      Terminator, ScopeClose => ended(s.next);
+      else => throw OutOfOrder("; か }", s.token);
+    }
+  }
+
+  /** 終端は、`;` か、`}` `;` の順 */
+  fn memberTail(at: Cursor) {
+    val s = step(at);
+    match (s.token by Role) {
+      Terminator => ended(s.next);
+      ScopeClose => terminated(s.next);
+      else => throw OutOfOrder(";", s.token);
+    }
+  }
+
+  // ---- 範囲の種類ごとの順序 ----
+
+  /** `NamespaceDecl`: `namespace`、名前、`{`。終端は `}` */
+  fn namespaceDecl(chunk: Chunk) {
+    described(chunk.modifiers);
+    val word = step(chunk.head);
+    val named = qualified(word.next);
+    val open = scopeOpen(named);
+    ended(open);
+    closed(chunk.tail);
+  }
+
+  /** model の名前の後ろ: `extends` と名前が、あれば、来て、`{` */
+  fn modelBase(at: Cursor) {
+    val s = step(at);
+    match (s.token by Word) {
+      Extends => {
+        val base = qualified(s.next);
+        val open = scopeOpen(base);
+        ended(open);
+      };
+      else => {
+        val open = scopeOpen(at);
+        ended(open);
+      };
+    }
+  }
+
+  /** `ModelDecl`: `model`、命名、`extends` と名前（省ける）、`{`。終端は `}` */
+  fn modelDecl(chunk: Chunk) {
+    exportable(chunk.modifiers);
+    val word = step(chunk.head);
+    val named = naming(word.next);
+    modelBase(named);
+    closed(chunk.tail);
+  }
+
+  /** `Field`: フィールドの名前、`:`、型。終端は `;` */
+  fn fieldDecl(chunk: Chunk) {
+    decorated(chunk.modifiers);
+    val named = fieldName(chunk.head);
+    val typed = colon(named);
+    val after = typeExpr(typed);
+    ended(after);
+    terminated(chunk.tail);
+  }
+
+  /** override の名前の後ろ: `:` と型が、あれば、来る */
+  fn overrideType(at: Cursor) {
+    val s = step(at);
+    match (s.token by Role) {
+      Nothing => none;
+      else => {
+        val typed = colon(at);
+        val after = typeExpr(typed);
+        ended(after);
+      };
+    }
+  }
+
+  /** `Override`: `override`、フィールドの名前、`:` と型（省ける）。終端は `;` */
+  fn overrideDecl(chunk: Chunk) {
+    decorated(chunk.modifiers);
+    val word = step(chunk.head);
+    val named = fieldName(word.next);
+    overrideType(named);
+    terminated(chunk.tail);
+  }
+
+  /** `ScalarDecl`: `scalar`、命名、`extends`、型。終端は `;` */
+  fn scalarDecl(chunk: Chunk) {
+    exportable(chunk.modifiers);
+    val word = step(chunk.head);
+    val named = naming(word.next);
+    val base = extendsWord(named);
+    val after = typeExpr(base);
+    ended(after);
+    terminated(chunk.tail);
+  }
+
+  /** `StateDecl` と `AmbientDecl`: 頭の語、命名、`:`、型。終端は `;` */
+  fn valueDecl(chunk: Chunk) {
+    decorated(chunk.modifiers);
+    val word = step(chunk.head);
+    val named = naming(word.next);
+    val typed = colon(named);
+    val after = typeExpr(typed);
+    ended(after);
+    terminated(chunk.tail);
+  }
+
+  /** `UnionDecl`: `union`、命名、`{`。終端は `}` */
+  fn unionDecl(chunk: Chunk) {
+    exportable(chunk.modifiers);
+    val word = step(chunk.head);
+    val named = naming(word.next);
+    val open = scopeOpen(named);
+    ended(open);
+    closed(chunk.tail);
+  }
+
+  /** アームの型（`ArmType`）: `{`（その場で書く model）か、型 */
+  fn armType(at: Cursor) {
+    val s = step(at);
+    match (s.token by Role) {
+      ScopeOpen => ended(s.next);
+      else => {
+        val after = typeExpr(at);
+        ended(after);
+      };
+    }
+  }
+
+  /** アームの名前の後ろ: `:` とアームの型が、あれば、来る */
+  fn armTyping(at: Cursor) {
+    val s = step(at);
+    match (s.token by Role) {
+      Nothing => none;
+      else => {
+        val typed = colon(at);
+        armType(typed);
+      };
+    }
+  }
+
+  /** `UnionMember`: 修飾した名前だけか、命名と、`:` とアームの型（省ける）。終端は、`;` か、`}` `;` */
+  fn memberDecl(chunk: Chunk) {
+    described(chunk.modifiers);
+    val s = step(chunk.head);
+    match (s.token by Role) {
+      Qualified => ended(s.next);
+      Naming => armTyping(s.next);
+      else => throw OutOfOrder("名前", s.token);
+    }
+    memberTail(chunk.tail);
+  }
+
+  /** 引数一つ（`OpParam`）: 命名、`:`、型 */
+  fn parameter(at: Cursor) {
+    val named = naming(at);
+    val typed = colon(named);
+    val after = typeExpr(typed);
+    ended(after);
+  }
+
+  /** 引数の並び（`OpParams`）: `(`、`,` で区切った引数、`)` */
+  fn parameters(at: Cursor): Cursor {
+    val group = enclosed(at);
+    val items = separated(group.inside);
+    for (val item of items) {
+      parameter(item);
+    }
+    return group.next;
+  }
+
+  /**
+   * op の関数の型が来る: 戻り値（省ける）と、節 `throws`、`reads`、`effects` の並び（`main/docs/grammar.md`「op」の `OpDecl` の、
+   * `:` の後ろから、`;` か本体の前まで）。
+   *
+   * @throws OutOfOrder 関数の型の順序でない
+   */
+  fn opType(at: Cursor): Cursor throws Mistake;
+
+  /** op の先端の終わり: 本体の `{` が、あれば、来る */
+  fn opEnd(at: Cursor) {
+    val s = step(at);
+    match (s.token by Role) {
+      Nothing => none;
+      ScopeOpen => ended(s.next);
+      else => throw OutOfOrder("; か {", s.token);
+    }
+  }
+
+  /** op の引数の並びの後ろ: `:` と関数の型が、あれば、来て、先端の終わり */
+  fn opRest(at: Cursor) {
+    val s = step(at);
+    match (s.token by Role) {
+      Colon => {
+        val typed = opType(s.next);
+        opEnd(typed);
+      };
+      else => opEnd(at);
+    }
+  }
+
+  /** `OpDecl`: `fn`、命名、引数の並び、`:` と関数の型（省ける）、本体の `{`（省ける）。終端は、`;` か `}` */
+  fn opDecl(chunk: Chunk) {
+    exportable(chunk.modifiers);
+    val word = step(chunk.head);
+    val named = naming(word.next);
+    val params = parameters(named);
+    opRest(params);
+    finished(chunk.tail);
+  }
+
+  /** read の宛先: `reads`、状態の名前 */
+  fn readTarget(at: Cursor) {
+    val s = step(at);
+    match (s.token by Word) {
+      Reads => {
+        val target = qualified(s.next);
+        ended(target);
+      };
+      else => throw OutOfOrder("reads", s.token);
+    }
+  }
+
+  /** read の `:` の後ろ: 戻り値の型が、あれば、来て、宛先 */
+  fn readType(at: Cursor) {
+    val s = step(at);
+    match (s.token by Word) {
+      Reads => readTarget(at);
+      else => {
+        val returned = typeExpr(at);
+        readTarget(returned);
+      };
+    }
+  }
+
+  /** `ReadDecl`: `read`、`fn`、命名、引数の並び、`:`、戻り値の型（省ける）、`reads`、状態の名前。終端は `;` */
+  fn readDecl(chunk: Chunk) {
+    decorated(chunk.modifiers);
+    val kind = step(chunk.head);
+    val word = fnWord(kind.next);
+    val named = naming(word);
+    val params = parameters(named);
+    val typed = colon(params);
+    readType(typed);
+    terminated(chunk.tail);
+  }
+
+  /** 例外の引数の並び: 引数の並びで、引数を、一つ以上、持つ */
+  fn exceptionParams(at: Cursor): Cursor {
+    val group = enclosed(at);
+    val first = step(group.inside);
+    return match (first.token by Role) {
+      Nothing => throw OutOfOrder("引数", first.token);
+      else => parameters(at);
+    };
+  }
+
+  /** 例外の形: `:`、型、本体の `{`。なければ、先端は、ここで終わる */
+  fn exceptionShape(at: Cursor) {
+    val s = step(at);
+    match (s.token by Role) {
+      Nothing => none;
+      else => {
+        val typed = colon(at);
+        val shape = typeExpr(typed);
+        val open = scopeOpen(shape);
+        ended(open);
+      };
+    }
+  }
+
+  /** 例外の名前の後ろ: 引数の並びが、あれば、来て、形 */
+  fn exceptionRest(at: Cursor) {
+    val s = step(at);
+    match (s.token by Role) {
+      Nothing, Colon => exceptionShape(at);
+      else => {
+        val params = exceptionParams(at);
+        exceptionShape(params);
+      };
+    }
+  }
+
+  /** `ExceptionDecl`: `exception`、命名、引数の並び（省ける）、`:` と型と本体の `{`（省ける）。終端は、`;` か `}` */
+  fn exceptionDecl(chunk: Chunk) {
+    exportable(chunk.modifiers);
+    val word = step(chunk.head);
+    val named = naming(word.next);
+    exceptionRest(named);
+    finished(chunk.tail);
+  }
+
+  /** インデックスのキー: `[`、フィールドの名前、`:`、型、`]` */
+  fn indexKey(at: Cursor): Cursor {
+    val open = bracketOpen(at);
+    val named = fieldName(open);
+    val typed = colon(named);
+    val key = typeExpr(typed);
+    return bracketClose(key);
+  }
+
+  /** `Index`: インデックスのキー、`:`、型。修飾は、持たない。終端は `;` */
+  fn indexDecl(chunk: Chunk) {
+    ended(chunk.modifiers);
+    val keyed = indexKey(chunk.head);
+    val typed = colon(keyed);
+    val after = typeExpr(typed);
+    ended(after);
+    terminated(chunk.tail);
+  }
+
+  /** bind の対象: 名前、`.`、`*` か `**` */
+  fn bindTarget(at: Cursor) {
+    val space = qualified(at);
+    val member = dot(space);
+    val all = wildcard(member);
+    ended(all);
+  }
+
+  /** `BindDecl`: `bind`、命名、`to`、対象。修飾は、持たない。終端は `;` */
+  fn bindDecl(chunk: Chunk) {
+    ended(chunk.modifiers);
+    val word = step(chunk.head);
+    val named = naming(word.next);
+    val target = toWord(named);
+    bindTarget(target);
+    terminated(chunk.tail);
+  }
+
+  /**
+   * `EffectDecl` の順序を確かめる（`main/docs/grammar.md`「exception / effect / read」）。
+   *
+   * @throws OutOfOrder その順序でない
+   */
+  fn effectDecl(chunk: Chunk): throws Mistake;
+
+  /**
+   * `ClassifyDecl` の順序を確かめる（`main/docs/grammar.md`「classify」）。
+   *
+   * @throws OutOfOrder その順序でない
+   */
+  fn classifyDecl(chunk: Chunk): throws Mistake;
+
+  /**
+   * `ClassifyCase` の順序を確かめる（`main/docs/grammar.md`「classify」）。
+   *
+   * @throws OutOfOrder その順序でない
+   */
+  fn caseDecl(chunk: Chunk): throws Mistake;
+
+  /**
+   * `DecoratorDecl` の順序を確かめる（`main/docs/grammar.md`「decorator の宣言」）。
+   *
+   * @throws OutOfOrder その順序でない
+   */
+  fn decoratorDecl(chunk: Chunk): throws Mistake;
+
+  /**
+   * 配線の本体の中の要素（文と、アーム）の順序を確かめる（`main/docs/grammar.md`「配線」）。
+   *
+   * @throws OutOfOrder その順序でない
+   */
+  fn wiringElement(chunk: Chunk): throws Mistake;
+
+  // ---- 閉じ込めと、診断 ----
+
+  /** 範囲一つの、字句の順序を、範囲の種類（`Kind`）ごとの op で確かめる */
+  fn ordered(chunk: Chunk) {
+    val first = step(chunk.head);
+    match (chunk by Kind) {
+      Namespace => namespaceDecl(chunk);
+      Model => modelDecl(chunk);
+      Field => fieldDecl(chunk);
+      Override => overrideDecl(chunk);
+      Index => indexDecl(chunk);
+      Scalar => scalarDecl(chunk);
+      Union => unionDecl(chunk);
+      Member => memberDecl(chunk);
+      State, Ambient => valueDecl(chunk);
+      Op => opDecl(chunk);
+      Read => readDecl(chunk);
+      Effect => effectDecl(chunk);
+      Exception => exceptionDecl(chunk);
+      Classify => classifyDecl(chunk);
+      Case => caseDecl(chunk);
+      Decorator => decoratorDecl(chunk);
+      Bind => bindDecl(chunk);
+      Wiring => wiringElement(chunk);
+      Unknown => throw OutOfOrder("宣言か、本体の中の要素", first.token);
+    }
+  }
+
+  /**
+   * 順序の違反のメッセージ。
+   *
+   * @param expected その位置に来るはずだったもの
+   * @param found 来た字句
+   */
+  fn orderMessage(expected: string, found: Token): string;
+
+  /** 読めない字句のメッセージ */
+  fn unreadableMessage(found: Token): string;
+
+  /** 範囲を超えるリテラルのメッセージ */
+  fn rangeMessage(found: Token): string;
+
+  /**
+   * 範囲一つを解析する。その範囲の誤りは、ここで受けて、診断にする: 返す診断は、一つまで。
+   *
+   * @param path 範囲のあるファイルのパス
+   * @param chunk 範囲
+   */
+  @prd.ref(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4)
+  fn confined(path: string, chunk: Chunk): hozo.common.Diagnostic[] {
+    val found: hozo.common.Diagnostic[];
+    try {
+      ordered(chunk);
+      found = [];
+    } catch (e by Failure) {
+      Order => {
+        val text = orderMessage(e.expected, e.found);
+        found = [{ severity: hozo.common.Severity.Error, code: "SYN_REQ3", message: text, file: path, range: e.found.range }];
+      };
+      Lexical => {
+        val text = unreadableMessage(e.found);
+        found = [{ severity: hozo.common.Severity.Error, code: "SYN_REQ3", message: text, file: path, range: e.found.range }];
+      };
+      Range => {
+        val text = rangeMessage(e.found);
+        found = [{ severity: hozo.common.Severity.Error, code: "LIT_REQ1", message: text, file: path, range: e.found.range }];
+      };
+    }
+    return found;
+  }
+
+  /**
+   * 仕様のファイルの、字句と構文を解析し、見つけた誤りを、診断にして返す。
    *
    * @param files 仕様のファイル
    */
-  export fn parse(files: hozo.common.SourceFile[]): hozo.common.Diagnostic[];
+  @prd.ref(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4)
+  export fn parse(files: hozo.common.SourceFile[]): hozo.common.Diagnostic[] {
+    val found: hozo.common.Diagnostic[];
+    for (val file of files) {
+      val all = tokens(file);
+      val ranges = chunks(all);
+      for (val chunk of ranges) {
+        val mistakes = confined(file.path, chunk);
+        for (val mistake of mistakes) {
+          found collect mistake;
+        }
+      }
+    }
+    return found;
+  }
 }
