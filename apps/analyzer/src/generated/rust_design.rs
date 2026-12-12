@@ -37,6 +37,21 @@ pub trait Requirements {
     /// - 配線のブロックの中の要素（文と、アーム）は、囲む文とアームの頭に誤りがあっても、解析する。
     /// 指している設計: hozo.analyzer.scopes、hozo.analyzer.tagViolations、hozo.analyzer.plainTagViolations、hozo.analyzer.confinedModelMember、hozo.analyzer.confinedUnionMember、hozo.analyzer.confinedSequence、hozo.analyzer.confinedBlockElement、hozo.analyzer.confinedCase、hozo.analyzer.confined、hozo.analyzer.parse
     fn analyzer_req4(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req5 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ5: 同じスコープに、同じ名前の宣言が二つ以上あれば、後の宣言ごとに、診断にする（`main/docs/resolve.md`「名前空間の併合と重複」）:
+    /// 重さは error、コードは `RES_REQ6`、位置は、後の宣言の名前。
+    ///
+    /// - スコープは、名前空間か、グローバル（ファイルの直下）。同じ名前の名前空間は、ファイルが分かれていても、一つのスコープ。
+    /// - 宣言の種類が違っても、名前が同じなら、当たる（`model X` と `fn X`）。
+    /// - 宣言の順は、op `parse` に渡したファイルの順で、同じファイルの中では、書いた順。
+    /// - 比べるのは、宣言の表に入る宣言（`Entry`）。頭に違反のある名前空間の中の宣言は、入らない（葉 `scopes` が、その名前空間を、
+    ///   `Scope` にしない）。`export` の有無は、比べない。
+    /// 指している設計: hozo.analyzer.duplicates、hozo.analyzer.duplicateMistakes、hozo.analyzer.parse
+    fn analyzer_req5(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req6 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ6: 型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前が、核の型と形の名前（`main/docs/grammar.md`
+    /// 「予約語」の 14 語）なら、診断にする（`main/docs/resolve.md`「名前空間の併合と重複」）: 重さは error、コードは `RES_REQ7`、
+    /// 位置は、その宣言の名前。どのスコープでも、同じ。
+    /// 指している設計: hozo.analyzer.coreNamed、hozo.analyzer.coreNameMistakes、hozo.analyzer.parse
+    fn analyzer_req6(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -61,6 +76,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ4", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req4(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ5", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req5(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ6", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req6(&mut t);
         t.finish();
     });
     s.finish();

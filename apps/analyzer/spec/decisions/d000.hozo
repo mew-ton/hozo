@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR3）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR4）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR3 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR4 */
   classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -181,5 +181,48 @@ namespace hozo.decisions {
      */
     @adr.proposed
     ANALYZER_ADR3;
+
+    /**
+     * op `hozo.analyzer.parse` は、すべてのファイルの宣言を、一つの**宣言の表**（行 `Entry` の並び）に集め、名前の誤りを、診断にする。
+     *
+     * | 誤り | 問い（葉） | 診断 |
+     * |---|---|---|
+     * | 同じスコープに、同じ名前の、前の宣言がある | `duplicates` | `RES_REQ6`。位置は、後の宣言の名前 |
+     * | 型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前が、核の型と形の名前（`main/docs/grammar.md`「予約語」の 14 語） | `coreNamed` | `RES_REQ7`。位置は、その宣言の名前 |
+     *
+     * - **表の行**（`Entry`）は、葉 `chunks` が作る宣言の組（`Declaration`: 名前空間の名前、宣言の名前、`export` の有無、範囲）に、
+     *   ファイルのパスと、宣言の名前（表に入る宣言は、名前を必ず持つ）を添えたもの。スコープは、名前空間の名前（`Declaration.namespace`。グローバルは、空）で、同じ名前の
+     *   名前空間は、ファイルが分かれていても、一つのスコープ。
+     * - **表に入る宣言**は、名前の読めた宣言（`Declaration.name` がある）。配線 `entryOf` が決める。頭や本体に、構文の誤りが
+     *   あっても、入る。`bind`（`bind s to ns.*` の `s` は、すでにある状態を指し、名前を宣言しない）と、どの種類でもない宣言
+     *   （分類 `Kind` のケース `Unknown`）は、入らない。
+     * - **表の順**は、op `parse` に渡したファイルの順で、同じファイルの中では、書いた順。「前の宣言」「後の宣言」は、この順。
+     * - **問いは、葉**: 葉 `duplicates` と `coreNamed` は、表を受け取り、当たる行を返す。どの名前を同じと見るか、どの語が核の型と
+     *   形の名前かは、葉の実装が持つ。配線（`duplicateMistakes`、`coreNameMistakes`）は、返った行を、診断にする。
+     * - **配線 `parse` の流れ**: ファイルごとに、字句と構文の誤りの診断と、表の行を作り（配線 `fileRead`）、すべてのファイルの分を
+     *   並べ（配線 `filesRead`）、表から、名前の誤りの診断を作って、足す。葉 `chunks` を呼ぶのは、ファイルごとに、一度（配線
+     *   `declarationsOf`）で、構文の確かめと、表は、同じ宣言の並びを読む。
+     *
+     * @adr.context 葉 `chunks` が返す宣言の組（`Declaration`）の、名前空間の名前、宣言の名前、`export` の有無は、どの配線も
+     *   読んでいなかった。op `parse` が返す診断は、字句と構文の誤り（`SYN_REQ3`、`LIT_REQ1`）だけだった。
+     *   `main/docs/resolve.md`「名前空間の併合と重複」の決まりのうち、同じスコープの同じ名前（`RES_REQ6`）と、核の型と形の名前
+     *   （`RES_REQ7`）は、プロジェクトの仕様のファイルの、宣言の名前と種類だけで言える。
+     * @adr.consequence 構文の誤りのあるファイルでも、名前の読めた宣言は、表に入るので、その宣言を使う所に、後の解析が、
+     *   「見つからない」の診断を重ねない。頭に構文の誤りのある宣言が、ほかの宣言と同じ名前なら、構文の誤りと、`RES_REQ6` の、
+     *   両方が出る。配線 `scoped`（名前空間一つの宣言を確かめる）は、ない: 宣言ごとの確かめは、配線 `declarationMistakes`。
+     *   語彙（プラグインと、標準の語彙）の宣言と、別のプロジェクトから読んだ宣言は、表に入らない: それらの宣言が要る決まり（語彙の宣言との
+     *   重なりの `RES_REQ6` と `NS_REQ3`、語彙の名前空間に宣言を足せない `RES_REQ8`）は、診断にならない。大文字・小文字と `_` だけ違う名前（`RES_REQ11`）も、診断にならない。
+     *   `export` の有無（`Declaration.exported`）は、読まない。
+     * @adr.alternative 表を、ファイルごとの構文の解析と別に、字句から作り直す（表を作る配線が、葉 `tokens`、`scopes`、`chunks` を、
+     *   もう一度呼ぶ）: 同じファイルを、二度、字句に分けることになる
+     * @adr.alternative 頭に構文の誤りのある宣言を、表に入れない: 宣言の頭を確かめる配線（`confined`）が、頭の誤りの有無を、
+     *   診断の並びと別に、返すことになる。その宣言を使う所は、名前が読めているのに、「見つからない」になる
+     * @adr.alternative 名前の突き合わせを、配線で書く（行を一つずつ回し、前の行と比べる）: 配線の繰り返しは、並びの要素ごとの
+     *   `for` だけで、「これより前の行」を持てない
+     * @adr.alternative 葉 `chunks` が、ファイルのパスを受け取り、宣言の組に入れる: 葉 `chunks` は、名前空間一つのコードを分ける
+     *   葉で、ファイルを知らない。パスは、診断を作る配線が、持っている
+     */
+    @adr.proposed
+    ANALYZER_ADR4;
   }
 }
