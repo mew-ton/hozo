@@ -1181,6 +1181,8 @@ type TryStmt struct {
 	// By は、catch (e by 分類) の分類。書いていなければ nil。書いていれば、Arms が、波括弧の中のアームで、Catch は nil。
 	By   *QualifiedName
 	Arms []*MatchArm
+	// Dropped は、構文の誤りで読めなかったアームがあるか（Arms には、ない。決定 LANG_ADR499）。
+	Dropped bool
 	// Catch は、catch のブロック（by を書かないとき）。最後の文は *ThrowStmt でありうる。
 	Catch *Block
 	// CatchSpan は、catch の語から、閉じ括弧までの位置。
@@ -1338,6 +1340,8 @@ type Match struct {
 	// Builtin は by の後ろが形の語（標準の分類）か。
 	Builtin bool
 	Arms    []*MatchArm
+	// Dropped は、構文の誤りで読めなかったアームがあるか（Arms には、ない。決定 LANG_ADR499）。
+	Dropped bool
 }
 
 // NodeSpan は Node の実装。

@@ -566,7 +566,7 @@ func (a *analyzer) lowerTry(w *wiring, s *ast.TryStmt) ir.Statement {
 	out.Catch = ir.Catch{Name: s.Name.Name, Span: a.irSpan(s.CatchSpan)}
 	switch {
 	case s.By != nil:
-		m := &ast.Match{Span: s.CatchSpan, Subject: &ast.NameAtom{Span: s.Name.Span, Name: ast.QualifiedName{Span: s.Name.Span, Segments: []ast.Ident{s.Name}}}, Classifier: *s.By, Arms: s.Arms}
+		m := &ast.Match{Span: s.CatchSpan, Subject: &ast.NameAtom{Span: s.Name.Span, Name: ast.QualifiedName{Span: s.Name.Span, Segments: []ast.Ident{s.Name}}}, Classifier: *s.By, Arms: s.Arms, Dropped: s.Dropped}
 		// アームの値は、match の文と同じに、捨てる（決定 LANG_ADR419。catch (e by C) は catch (e) { match (e by C) { … } } の短い書き方）
 		t, im := a.evalCaughtMatch(w, m, e, false, nil, false)
 		f.never = t.kind == etNever
@@ -1863,9 +1863,11 @@ func (a *analyzer) checkArmCases(c *matchClass, m *ast.Match) []string {
 	}
 	// else のアームがあれば、並べなかったケースは、そのアームが受ける。足りないケースはない
 	var missing, rest []string
-	if elseArm != nil {
+	switch {
+	case elseArm != nil:
 		rest = unnamed
-	} else {
+	case !m.Dropped:
+		// 読めなかったアームが受けるはずのケースは、分からないので、足りないケースは言わない（決定 LANG_ADR499）
 		missing = unnamed
 	}
 	var problems []string

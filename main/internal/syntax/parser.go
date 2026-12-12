@@ -667,14 +667,17 @@ func (p *parser) parseModelBody(place indexPlace) *ast.ModelBody {
 }
 
 // parseMembers は "}" まで parseOne を繰り返す。誤ったメンバーは次の ";" か "}" まで読み飛ばす。
-func (p *parser) parseMembers(parseOne func()) {
+func (p *parser) parseMembers(parseOne func()) (dropped bool) {
 	for !p.at(token.RBrace) && !p.at(token.EOF) {
 		before := p.pos
-		p.recover(parseOne)
+		if !p.recover(parseOne) {
+			dropped = true
+		}
 		if p.pos == before {
 			p.advance()
 		}
 	}
+	return dropped
 }
 
 // parseMember は Member = Field | Override か、Index を読む。どれか一つを返す。
@@ -2306,7 +2309,7 @@ func (p *parser) parseMatch() *ast.Match {
 	p.expect(token.RParen)
 	p.expect(token.LBrace)
 	sawElse := false
-	p.parseMembers(func() {
+	m.Dropped = p.parseMembers(func() {
 		arm := p.parseMatchArm()
 		head := source.Span{File: arm.Span.File, Start: arm.Span.Start, End: arm.Span.Start}
 		switch {
@@ -2321,7 +2324,7 @@ func (p *parser) parseMatch() *ast.Match {
 		m.Arms = append(m.Arms, arm)
 	})
 	closing := p.expect(token.RBrace)
-	if len(m.Arms) == 0 {
+	if len(m.Arms) == 0 && !m.Dropped {
 		p.errorAt(closing.Span, "match にはアームが一つ以上要る（main/docs/grammar.md「配線」）")
 	}
 	m.Span = p.spanFrom(start)
@@ -2380,7 +2383,7 @@ func (p *parser) parseTry() ast.Stmt {
 	if s.By != nil {
 		p.expect(token.LBrace)
 		sawElse := false
-		p.parseMembers(func() {
+		s.Dropped = p.parseMembers(func() {
 			arm := p.parseMatchArm()
 			switch {
 			case sawElse:
@@ -2394,7 +2397,7 @@ func (p *parser) parseTry() ast.Stmt {
 			s.Arms = append(s.Arms, arm)
 		})
 		closing := p.expect(token.RBrace)
-		if len(s.Arms) == 0 {
+		if len(s.Arms) == 0 && !s.Dropped {
 			p.errorAt(closing.Span, "catch (e by 分類) にはアームが一つ以上要る（main/docs/grammar.md「配線」）")
 		}
 	} else {

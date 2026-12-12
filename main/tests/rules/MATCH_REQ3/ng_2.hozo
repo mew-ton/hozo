@@ -6,13 +6,13 @@ namespace a {
   classify C of M { A; B; }
   fn use(m: M): M;
   fn f(m: M): M {
-    return match (m by C) {              // ERROR: MATCH_REQ2
+    return match (m by C) {
       A => match (m by C) { A => m; B => m; };   // ERROR: SYN_REQ3
       B => m;
     };
   }
   fn g(m: M): M throws E {
-    return match (m by C) {              // ERROR: MATCH_REQ2
+    return match (m by C) {
       A => throw E(use(m));            // ERROR: SYN_REQ3
       B => m;
     };
