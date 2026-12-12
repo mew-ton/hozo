@@ -1,8 +1,14 @@
 [
+  "src/generated/classify.rs",
+  "src/generated/hozo-tests.rust-design.json",
   "src/generated/mod.rs",
   "src/generated/ops.rs",
+  "src/generated/rust_design.rs",
+  "src/generated/testkit/classify.rs",
   "src/generated/testkit/fakes.rs",
   "src/generated/testkit/hozo-tests.rust.json",
   "src/generated/testkit/leaves.rs",
-  "src/generated/testkit/mod.rs"
+  "src/generated/testkit/mod.rs",
+  "src/generated/types.rs",
+  "src/generated/wiring.rs"
 ]

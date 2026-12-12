@@ -4,12 +4,30 @@
 
 //! IR 生成: 仕様のファイルを読み、解析する。
 //!
-//! ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。
+//! - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。
+//! - 字句と構文の決まりの持ち主は、`main/docs/grammar.md`。この名前空間は、その決まりを、字句の順序として確かめる。
+//! - 解析の進め方（決定 ANALYZER_ADR2）: ファイルを字句に分け（`tokens`）、字句の並びから、名前空間ごとに、直下のコードを切り出し
+//!   （`scopes`）、直下のコードを、宣言ごとの範囲に分け（`chunks`）、宣言の種類（`Kind`）ごとに、字句の順序を確かめる（`confined`）。
+//! - 名前空間の頭の誤りと、名前空間の説明のコメントの中のタグの誤りは、葉 `scopes` が、範囲の説明のコメントの中のタグの誤りは、
+//!   葉 `tagViolations` と `plainTagViolations` が見つけ、違反（`Violation`）で返す。範囲の中の、順序を外した字句と、本体の中の、並びを外した要素は、例外 `OutOfOrder`。例外は、
+//!   名前が `confined` で始まる op が受けて、診断にする。
+//! - 順序を確かめる op は、字句を一つずつ読み（`step`）、役目（`Role`、`Word`）で分ける。
 
 #[rustfmt::skip]
+mod classify;
+#[rustfmt::skip]
 mod ops;
+#[rustfmt::skip]
+mod types;
+#[rustfmt::skip]
+mod wiring;
 
+pub use classify::*;
 pub use ops::*;
+pub use types::*;
 
 #[rustfmt::skip]
 pub mod testkit;
+
+#[rustfmt::skip]
+pub mod rust_design;

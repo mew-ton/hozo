@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR101〜REPO_ADR178）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR101〜REPO_ADR179）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR101〜REPO_ADR178 */
+  /** リポジトリ全体の決定。REPO_ADR101〜REPO_ADR179 */
   classify Decision100 of never {
     /**
      * 決定 HTTP_ADR5 で直した仕様の、直し方: サンプル `order-app` の、外の仕組みの、依頼の model の 20 のフィールドは、すべて `@http.body`（どれも `@http.post` の経路）。コーパス `tests/corpus/design` の `requestPasswordReset` の入力の model は、`PasswordResetInput`（フィールドは `@http.body email: Email` 一つ）
@@ -1780,5 +1780,31 @@ namespace hozo.decisions {
     @adr.amends(Decision100.REPO_ADR150)
     @adr.proposed
     REPO_ADR178;
+
+    /**
+     * IR 生成のクレートのテスト（`apps/analyzer/tests/`）が、規則ごとのテストの例を確かめるとき、通すエラーコードの一覧にないコードの
+     * 診断は、比べる前に、期待（例の注釈）からも、IR 生成が返した診断からも、外す。
+     *
+     * - 一覧にあるコードの例のディレクトリ（`main/tests/rules/<コード>/`）の例は、すべて読む。別のコードの期待を持つ例も、読む。
+     * - 比べるのは、一覧にあるコードの診断の「ファイル、行、重さ、エラーコード」の組の集合。
+     * - 例: 一覧が `SYN_REQ3` を持ち、`REL_REQ3` を持たない間、`main/tests/rules/SYN_REQ3/ng_recovery.hozo` は、`SYN_REQ3` の
+     *   期待（`model Broken { x: ; }` の行）だけを比べる。`REL_REQ3` を一覧に足すと、同じ例の、`REL_REQ3` の期待も比べる。
+     *
+     * @adr.context 決定 REPO_ADR176 は、テストが、通すエラーコードの一覧を持ち、一覧のコードの例を、診断の組の集合で比べると決め、
+     *   その帰結として、一覧にあるコードの例に、IR 生成がまだ出せない別のコードの期待があれば、そのコードは、一覧に足せない、と
+     *   していた。エラーコード `SYN_REQ3` の期待は、`SYN_REQ1`〜`SYN_REQ3` の例に、合わせて 152 あり、`SYN_REQ3` の例 35 ファイルのうち二つ（`ng_recovery.hozo`、
+     *   `ng_new_words.hozo`）が、構文でないコードの期待（`REL_REQ3`、`WIRE_REQ3`）を、一つずつ持つ。この二つのコードを出せるまで、
+     *   `SYN_REQ3` を一覧に足せず、構文の解析を作る間、規則ごとのテストの例で確かめるテストが、一つも走らなかった。
+     * @adr.consequence `SYN_REQ3` は、構文の解析ができた所で、一覧に足せる。構文の誤りがあるファイルでも、作れた部分を検査すること
+     *   （`ng_recovery.hozo` の `REL_REQ3`）は、`REL_REQ3` を一覧に足した所から、同じ例で確かめる。一覧にないコードの診断を、
+     *   IR 生成が誤って返しても、このテストは、落ちない。
+     * @adr.alternative 別のコードの期待を持つ例を、ファイルの名前で外す: テストが、外すファイルの一覧を持ち、そのファイルにある
+     *   一覧のコードの期待を、確かめない
+     * @adr.alternative 例のすべての期待を出せるまで、そのコードを一覧に足さない: 構文の解析を、規則ごとのテストの例で確かめられる
+     *   のが、効果と配線の規則ができた後になる
+     */
+    @adr.amends(Decision100.REPO_ADR176)
+    @adr.proposed
+    REPO_ADR179;
   }
 }

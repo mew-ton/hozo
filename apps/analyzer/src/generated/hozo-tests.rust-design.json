@@ -1,0 +1,8 @@
+{
+  "tests": [
+    {"name": "hozo.analyzer.Requirement.ANALYZER_REQ1", "file": "src/generated/rust_design.rs", "lines": {"start": 47, "end": 49}},
+    {"name": "hozo.analyzer.Requirement.ANALYZER_REQ2", "file": "src/generated/rust_design.rs", "lines": {"start": 52, "end": 54}},
+    {"name": "hozo.analyzer.Requirement.ANALYZER_REQ3", "file": "src/generated/rust_design.rs", "lines": {"start": 57, "end": 59}},
+    {"name": "hozo.analyzer.Requirement.ANALYZER_REQ4", "file": "src/generated/rust_design.rs", "lines": {"start": 62, "end": 64}}
+  ]
+}

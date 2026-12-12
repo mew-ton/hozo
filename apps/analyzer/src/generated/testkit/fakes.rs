@@ -6,7 +6,33 @@
 /// 言われていない葉は、本物（new_ops に渡したもの）を呼ぶ。
 #[derive(Default)]
 pub struct LeavesFake {
-    pub parse: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>,), Vec<hozo_common::generated::Diagnostic>>,
+    pub tokens: hozo_runtime::testing::Fake<(hozo_common::generated::SourceFile,), crate::generated::Cursor>,
+    pub scopes: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Scoping>,
+    pub chunks: hozo_runtime::testing::Fake<(crate::generated::Scope,), Vec<crate::generated::Declaration>>,
+    pub blocks: hozo_runtime::testing::Fake<(crate::generated::Chunk,), Vec<crate::generated::Chunk>>,
+    pub tag_violations: hozo_runtime::testing::Fake<(crate::generated::Cursor,), Vec<crate::generated::Violation>>,
+    pub plain_tag_violations: hozo_runtime::testing::Fake<(crate::generated::Cursor,), Vec<crate::generated::Violation>>,
+    pub enclosed: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Enclosed>,
+    pub separated: hozo_runtime::testing::Fake<(crate::generated::Cursor,), Vec<crate::generated::Cursor>>,
+    pub step: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Step>,
+    pub type_expr: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Cursor>,
+    pub decorators: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Cursor>,
+    pub order_message: hozo_runtime::testing::Fake<(String, crate::generated::Token), String>,
+    pub unreadable_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
+    pub range_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
+    pub member_sequence: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub op_type: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Cursor>,
+    pub statement_sequence: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub closing_sequence: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub arm_sequence: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub disjoint_sequence: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub statement: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub match_arm: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub disjoint_arm: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub effect_decl: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub classify_head: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub case_decl: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub decorator_head: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -16,8 +42,516 @@ struct WithLeavesFake {
 }
 
 impl crate::generated::Leaves for WithLeavesFake {
-    fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        self.fake.parse.call("LeavesFake.parse", (<Vec<hozo_common::generated::SourceFile>>::clone(files),), Some(&|| self.real.parse(files)))
+    fn tokens(&self, file: &hozo_common::generated::SourceFile) -> Result<crate::generated::Cursor, hozo_runtime::Error> {
+        self.fake.tokens.call("LeavesFake.tokens", (<hozo_common::generated::SourceFile>::clone(file),), Some(&|| self.real.tokens(file)))
+    }
+
+    fn scopes(&self, tokens: &crate::generated::Cursor) -> Result<crate::generated::Scoping, hozo_runtime::Error> {
+        self.fake.scopes.call("LeavesFake.scopes", (<crate::generated::Cursor>::clone(tokens),), Some(&|| self.real.scopes(tokens)))
+    }
+
+    fn chunks(&self, scope: &crate::generated::Scope) -> Result<Vec<crate::generated::Declaration>, hozo_runtime::Error> {
+        self.fake.chunks.call("LeavesFake.chunks", (<crate::generated::Scope>::clone(scope),), Some(&|| self.real.chunks(scope)))
+    }
+
+    fn blocks(&self, owner: &crate::generated::Chunk) -> Result<Vec<crate::generated::Chunk>, hozo_runtime::Error> {
+        self.fake.blocks.call("LeavesFake.blocks", (<crate::generated::Chunk>::clone(owner),), Some(&|| self.real.blocks(owner)))
+    }
+
+    fn tag_violations(&self, modifiers: &crate::generated::Cursor) -> Result<Vec<crate::generated::Violation>, hozo_runtime::Error> {
+        self.fake.tag_violations.call("LeavesFake.tag_violations", (<crate::generated::Cursor>::clone(modifiers),), Some(&|| self.real.tag_violations(modifiers)))
+    }
+
+    fn plain_tag_violations(&self, modifiers: &crate::generated::Cursor) -> Result<Vec<crate::generated::Violation>, hozo_runtime::Error> {
+        self.fake.plain_tag_violations.call("LeavesFake.plain_tag_violations", (<crate::generated::Cursor>::clone(modifiers),), Some(&|| self.real.plain_tag_violations(modifiers)))
+    }
+
+    fn enclosed(&self, at: &crate::generated::Cursor) -> Result<crate::generated::Enclosed, hozo_runtime::Error> {
+        self.fake.enclosed.call("LeavesFake.enclosed", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.enclosed(at)))
+    }
+
+    fn separated(&self, at: &crate::generated::Cursor) -> Result<Vec<crate::generated::Cursor>, hozo_runtime::Error> {
+        self.fake.separated.call("LeavesFake.separated", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.separated(at)))
+    }
+
+    fn step(&self, at: &crate::generated::Cursor) -> Result<crate::generated::Step, hozo_runtime::Error> {
+        self.fake.step.call("LeavesFake.step", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.step(at)))
+    }
+
+    fn type_expr(&self, at: &crate::generated::Cursor) -> Result<crate::generated::Cursor, hozo_runtime::Error> {
+        self.fake.type_expr.call("LeavesFake.type_expr", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.type_expr(at)))
+    }
+
+    fn decorators(&self, at: &crate::generated::Cursor) -> Result<crate::generated::Cursor, hozo_runtime::Error> {
+        self.fake.decorators.call("LeavesFake.decorators", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.decorators(at)))
+    }
+
+    fn order_message(&self, expected: &String, found: &crate::generated::Token) -> Result<String, hozo_runtime::Error> {
+        self.fake.order_message.call("LeavesFake.order_message", (<String>::clone(expected), <crate::generated::Token>::clone(found)), Some(&|| self.real.order_message(expected, found)))
+    }
+
+    fn unreadable_message(&self, found: &crate::generated::Token) -> Result<String, hozo_runtime::Error> {
+        self.fake.unreadable_message.call("LeavesFake.unreadable_message", (<crate::generated::Token>::clone(found),), Some(&|| self.real.unreadable_message(found)))
+    }
+
+    fn range_message(&self, found: &crate::generated::Token) -> Result<String, hozo_runtime::Error> {
+        self.fake.range_message.call("LeavesFake.range_message", (<crate::generated::Token>::clone(found),), Some(&|| self.real.range_message(found)))
+    }
+
+    fn member_sequence(&self, owner: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.member_sequence.call("LeavesFake.member_sequence", (<crate::generated::Chunk>::clone(owner),), Some(&|| self.real.member_sequence(owner)))
+    }
+
+    fn op_type(&self, at: &crate::generated::Cursor) -> Result<crate::generated::Cursor, hozo_runtime::Error> {
+        self.fake.op_type.call("LeavesFake.op_type", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.op_type(at)))
+    }
+
+    fn statement_sequence(&self, block: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.statement_sequence.call("LeavesFake.statement_sequence", (<crate::generated::Chunk>::clone(block),), Some(&|| self.real.statement_sequence(block)))
+    }
+
+    fn closing_sequence(&self, block: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.closing_sequence.call("LeavesFake.closing_sequence", (<crate::generated::Chunk>::clone(block),), Some(&|| self.real.closing_sequence(block)))
+    }
+
+    fn arm_sequence(&self, block: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.arm_sequence.call("LeavesFake.arm_sequence", (<crate::generated::Chunk>::clone(block),), Some(&|| self.real.arm_sequence(block)))
+    }
+
+    fn disjoint_sequence(&self, block: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.disjoint_sequence.call("LeavesFake.disjoint_sequence", (<crate::generated::Chunk>::clone(block),), Some(&|| self.real.disjoint_sequence(block)))
+    }
+
+    fn statement(&self, chunk: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.statement.call("LeavesFake.statement", (<crate::generated::Chunk>::clone(chunk),), Some(&|| self.real.statement(chunk)))
+    }
+
+    fn match_arm(&self, chunk: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.match_arm.call("LeavesFake.match_arm", (<crate::generated::Chunk>::clone(chunk),), Some(&|| self.real.match_arm(chunk)))
+    }
+
+    fn disjoint_arm(&self, chunk: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.disjoint_arm.call("LeavesFake.disjoint_arm", (<crate::generated::Chunk>::clone(chunk),), Some(&|| self.real.disjoint_arm(chunk)))
+    }
+
+    fn effect_decl(&self, chunk: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.effect_decl.call("LeavesFake.effect_decl", (<crate::generated::Chunk>::clone(chunk),), Some(&|| self.real.effect_decl(chunk)))
+    }
+
+    fn classify_head(&self, chunk: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.classify_head.call("LeavesFake.classify_head", (<crate::generated::Chunk>::clone(chunk),), Some(&|| self.real.classify_head(chunk)))
+    }
+
+    fn case_decl(&self, chunk: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.case_decl.call("LeavesFake.case_decl", (<crate::generated::Chunk>::clone(chunk),), Some(&|| self.real.case_decl(chunk)))
+    }
+
+    fn decorator_head(&self, chunk: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+        self.fake.decorator_head.call("LeavesFake.decorator_head", (<crate::generated::Chunk>::clone(chunk),), Some(&|| self.real.decorator_head(chunk)))
+    }
+}
+
+/// BlockCasesFake は、分類 hozo.analyzer.Block の述語（crate::generated::BlockCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct BlockCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Block>>,
+}
+
+impl BlockCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Block) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithBlockCasesFake は、BlockCasesFake と本物を、crate::generated::BlockCases にする。
+struct WithBlockCasesFake {
+    fake: std::rc::Rc<BlockCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::BlockCases>,
+}
+
+impl crate::generated::BlockCases for WithBlockCasesFake {
+    fn statements(&self, v: &crate::generated::Chunk) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Block::Statements),
+            None => self.real.statements(v),
+        }
+    }
+
+    fn closing(&self, v: &crate::generated::Chunk) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Block::Closing),
+            None => self.real.closing(v),
+        }
+    }
+
+    fn arms(&self, v: &crate::generated::Chunk) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Block::Arms),
+            None => self.real.arms(v),
+        }
+    }
+
+    fn disjoint(&self, v: &crate::generated::Chunk) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Block::Disjoint),
+            None => self.real.disjoint(v),
+        }
+    }
+}
+
+/// KindCasesFake は、分類 hozo.analyzer.Kind の述語（crate::generated::KindCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct KindCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Kind>>,
+}
+
+impl KindCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Kind) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithKindCasesFake は、KindCasesFake と本物を、crate::generated::KindCases にする。
+struct WithKindCasesFake {
+    fake: std::rc::Rc<KindCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::KindCases>,
+}
+
+impl crate::generated::KindCases for WithKindCasesFake {
+    fn model(&self, v: &crate::generated::Declaration) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Kind::Model),
+            None => self.real.model(v),
+        }
+    }
+
+    fn scalar(&self, v: &crate::generated::Declaration) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Kind::Scalar),
+            None => self.real.scalar(v),
+        }
+    }
+
+    fn union(&self, v: &crate::generated::Declaration) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Kind::Union),
+            None => self.real.union(v),
+        }
+    }
+
+    fn state(&self, v: &crate::generated::Declaration) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Kind::State),
+            None => self.real.state(v),
+        }
+    }
+
+    fn ambient(&self, v: &crate::generated::Declaration) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Kind::Ambient),
+            None => self.real.ambient(v),
+        }
+    }
+
+    fn op(&self, v: &crate::generated::Declaration) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Kind::Op),
+            None => self.real.op(v),
+        }
+    }
+
+    fn read(&self, v: &crate::generated::Declaration) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Kind::Read),
+            None => self.real.read(v),
+        }
+    }
+
+    fn effect(&self, v: &crate::generated::Declaration) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Kind::Effect),
+            None => self.real.effect(v),
+        }
+    }
+
+    fn exception(&self, v: &crate::generated::Declaration) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Kind::Exception),
+            None => self.real.exception(v),
+        }
+    }
+
+    fn classify(&self, v: &crate::generated::Declaration) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Kind::Classify),
+            None => self.real.classify(v),
+        }
+    }
+
+    fn decorator(&self, v: &crate::generated::Declaration) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Kind::Decorator),
+            None => self.real.decorator(v),
+        }
+    }
+
+    fn bind(&self, v: &crate::generated::Declaration) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Kind::Bind),
+            None => self.real.bind(v),
+        }
+    }
+
+    fn unknown(&self, v: &crate::generated::Declaration) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Kind::Unknown),
+            None => self.real.unknown(v),
+        }
+    }
+}
+
+/// ModelMemberCasesFake は、分類 hozo.analyzer.ModelMember の述語（crate::generated::ModelMemberCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct ModelMemberCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::ModelMember>>,
+}
+
+impl ModelMemberCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::ModelMember) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithModelMemberCasesFake は、ModelMemberCasesFake と本物を、crate::generated::ModelMemberCases にする。
+struct WithModelMemberCasesFake {
+    fake: std::rc::Rc<ModelMemberCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::ModelMemberCases>,
+}
+
+impl crate::generated::ModelMemberCases for WithModelMemberCasesFake {
+    fn override_(&self, v: &crate::generated::Chunk) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::ModelMember::Override),
+            None => self.real.override_(v),
+        }
+    }
+
+    fn index(&self, v: &crate::generated::Chunk) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::ModelMember::Index),
+            None => self.real.index(v),
+        }
+    }
+
+    fn field(&self, v: &crate::generated::Chunk) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::ModelMember::Field),
+            None => self.real.field(v),
+        }
+    }
+}
+
+/// RoleCasesFake は、分類 hozo.analyzer.Role の述語（crate::generated::RoleCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct RoleCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Role>>,
+}
+
+impl RoleCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Role) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithRoleCasesFake は、RoleCasesFake と本物を、crate::generated::RoleCases にする。
+struct WithRoleCasesFake {
+    fake: std::rc::Rc<RoleCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::RoleCases>,
+}
+
+impl crate::generated::RoleCases for WithRoleCasesFake {
+    fn word(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Role::Word),
+            None => self.real.word(v),
+        }
+    }
+
+    fn naming(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Role::Naming),
+            None => self.real.naming(v),
+        }
+    }
+
+    fn qualified(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Role::Qualified),
+            None => self.real.qualified(v),
+        }
+    }
+
+    fn doc_comment(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Role::DocComment),
+            None => self.real.doc_comment(v),
+        }
+    }
+
+    fn colon(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Role::Colon),
+            None => self.real.colon(v),
+        }
+    }
+
+    fn scope_open(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Role::ScopeOpen),
+            None => self.real.scope_open(v),
+        }
+    }
+
+    fn scope_close(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Role::ScopeClose),
+            None => self.real.scope_close(v),
+        }
+    }
+
+    fn terminator(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Role::Terminator),
+            None => self.real.terminator(v),
+        }
+    }
+
+    fn bracket_open(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Role::BracketOpen),
+            None => self.real.bracket_open(v),
+        }
+    }
+
+    fn bracket_close(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Role::BracketClose),
+            None => self.real.bracket_close(v),
+        }
+    }
+
+    fn dot(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Role::Dot),
+            None => self.real.dot(v),
+        }
+    }
+
+    fn wildcard(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Role::Wildcard),
+            None => self.real.wildcard(v),
+        }
+    }
+
+    fn nothing(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Role::Nothing),
+            None => self.real.nothing(v),
+        }
+    }
+
+    fn other(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Role::Other),
+            None => self.real.other(v),
+        }
+    }
+}
+
+/// WordCasesFake は、分類 hozo.analyzer.Word の述語（crate::generated::WordCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct WordCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Word>>,
+}
+
+impl WordCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Word) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithWordCasesFake は、WordCasesFake と本物を、crate::generated::WordCases にする。
+struct WithWordCasesFake {
+    fake: std::rc::Rc<WordCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::WordCases>,
+}
+
+impl crate::generated::WordCases for WithWordCasesFake {
+    fn export(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Word::Export),
+            None => self.real.export(v),
+        }
+    }
+
+    fn extends(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Word::Extends),
+            None => self.real.extends(v),
+        }
+    }
+
+    fn fn_(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Word::Fn),
+            None => self.real.fn_(v),
+        }
+    }
+
+    fn reads(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Word::Reads),
+            None => self.real.reads(v),
+        }
+    }
+
+    fn to(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Word::To),
+            None => self.real.to(v),
+        }
+    }
+
+    fn void(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Word::Void),
+            None => self.real.void(v),
+        }
+    }
+
+    fn never(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Word::Never),
+            None => self.real.never(v),
+        }
+    }
+
+    fn other(&self, v: &crate::generated::Token) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Word::Other),
+            None => self.real.other(v),
+        }
     }
 }
 
@@ -26,18 +560,53 @@ impl crate::generated::Leaves for WithLeavesFake {
 pub struct Fakes {
     /// leaves は、葉のにせもの。言われていない葉は、本物を呼ぶ。
     pub leaves: std::rc::Rc<LeavesFake>,
+    /// block は、分類 hozo.analyzer.Block の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub block: std::rc::Rc<BlockCasesFake>,
+    /// kind は、分類 hozo.analyzer.Kind の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub kind: std::rc::Rc<KindCasesFake>,
+    /// model_member は、分類 hozo.analyzer.ModelMember の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub model_member: std::rc::Rc<ModelMemberCasesFake>,
+    /// role は、分類 hozo.analyzer.Role の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub role: std::rc::Rc<RoleCasesFake>,
+    /// word は、分類 hozo.analyzer.Word の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub word: std::rc::Rc<WordCasesFake>,
 }
 
 /// new_ops は、にせもの f の上に、名前空間 hozo.analyzer の Impl を組み立てる: 配線は、本物。
-/// 人が書いたもの（leaves）は、引数で受け取り、にせものが包む。
+/// 人が書いたもの（leaves、block、kind、model_member、role、word）は、引数で受け取り、にせものが包む。
 pub fn new_ops(
     f: &Fakes,
     leaves: std::rc::Rc<dyn crate::generated::Leaves>,
+    block: std::rc::Rc<dyn crate::generated::BlockCases>,
+    kind: std::rc::Rc<dyn crate::generated::KindCases>,
+    model_member: std::rc::Rc<dyn crate::generated::ModelMemberCases>,
+    role: std::rc::Rc<dyn crate::generated::RoleCases>,
+    word: std::rc::Rc<dyn crate::generated::WordCases>,
 ) -> crate::generated::Impl {
     crate::generated::Impl::new(
         std::rc::Rc::new(WithLeavesFake {
             fake: f.leaves.clone(),
             real: leaves,
+        }),
+        std::rc::Rc::new(WithBlockCasesFake {
+            fake: f.block.clone(),
+            real: block,
+        }),
+        std::rc::Rc::new(WithKindCasesFake {
+            fake: f.kind.clone(),
+            real: kind,
+        }),
+        std::rc::Rc::new(WithModelMemberCasesFake {
+            fake: f.model_member.clone(),
+            real: model_member,
+        }),
+        std::rc::Rc::new(WithRoleCasesFake {
+            fake: f.role.clone(),
+            real: role,
+        }),
+        std::rc::Rc::new(WithWordCasesFake {
+            fake: f.word.clone(),
+            real: word,
         }),
     )
 }
