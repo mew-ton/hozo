@@ -281,10 +281,8 @@ fn type_suffixes<'a>(r: &mut Reader<'a>) -> Checked<Vec<&'a Token>> {
     }
 }
 
-/// `Type`。戻り値は、解決の前の木（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ7`）。
-fn type_expr(r: &mut Reader<'_>) -> Checked<TypeExpr> {
-    let prefix = type_prefix(r)?;
-    let suffixes = type_suffixes(r)?.into_iter().cloned().collect();
+/// `OnType` が、あれば、来る。戻り値は、ケースの名前。書いた順。`on` がなければ、空。
+fn on_cases(r: &mut Reader<'_>) -> Checked<Vec<Token>> {
     let mut cases = Vec::new();
     if r.eat("on")? {
         cases.push(case_ref(r)?.clone());
@@ -292,6 +290,14 @@ fn type_expr(r: &mut Reader<'_>) -> Checked<TypeExpr> {
             cases.push(case_ref(r)?.clone());
         }
     }
+    Ok(cases)
+}
+
+/// `Type`。戻り値は、解決の前の木（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ7`）。
+fn type_expr(r: &mut Reader<'_>) -> Checked<TypeExpr> {
+    let prefix = type_prefix(r)?;
+    let suffixes = type_suffixes(r)?.into_iter().cloned().collect();
+    let cases = on_cases(r)?;
     Ok(TypeExpr {
         prefix,
         suffixes,
@@ -724,13 +730,14 @@ fn case_kind(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<(CaseKind, Option<To
     let nullable = first.text == "nullable";
     let prefix = type_prefix(r)?;
     let mut suffixes = type_suffixes(r)?;
-    // 引数を省ける印の位置では、最後の `?` 一つは、その印。`??` は、`?` 二つなので、一つが、型に残る
-    let optional =
-        if at == CaseTypeAt::Optional && suffixes.last().is_some_and(|mark| mark.text == "?") {
-            suffixes.pop().cloned()
-        } else {
-            None
-        };
+    // 引数を省ける印の位置では、最後の `?` 一つは、その印。`??` は、`?` 二つなので、一つが、型に残る。
+    // 絞り込みを書いた型は、その印を持たない: `on` の前の `?` は、型のもの
+    let marked = at == CaseTypeAt::Optional && !r.is("on");
+    let optional = if marked && suffixes.last().is_some_and(|mark| mark.text == "?") {
+        suffixes.pop().cloned()
+    } else {
+        None
+    };
     let expected = "省略可能でない型（省略可能な型を対象にする分類のケースは、case of 分類の名前）";
     match suffixes.last() {
         Some(mark) if mark.text != "[" => return Err(out_of_order(expected, mark)),
@@ -740,7 +747,7 @@ fn case_kind(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<(CaseKind, Option<To
     let subject = TypeExpr {
         prefix,
         suffixes: suffixes.into_iter().cloned().collect(),
-        cases: Vec::new(),
+        cases: on_cases(r)?,
     };
     let kind = CaseKind {
         subject: Some(TypeOrKeyword::Typed(subject)),
