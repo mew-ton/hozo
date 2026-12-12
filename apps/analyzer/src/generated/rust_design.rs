@@ -62,7 +62,7 @@ pub trait Requirements {
     /// | `TypePrefix` の `CoreType` と `QualifiedName` | アーム `TypePrefix.Named`: 名前の字句 |
     /// | `LiteralType` | アーム `TypePrefix.Literal`: リテラルの字句 |
     /// | `( "list" \| "nullable" \| "single" ) "<" Type ">"` | アーム `TypePrefix.Shaped`: 型 `ShapedType`（形の語の字句と、中の `TypeExpr`） |
-    /// | `{ "[" "]" \| "?" }` | `TypeExpr.suffixes`: `[]` 一つにつき、`[` の字句。`?` は、書いた字句のまま（`?` の字句か、間を空けない二つの `?` の字句 `??`。`T??` の `??` は、字句一つ）。書いた順 |
+    /// | `{ "[" "]" \| "?" }` | `TypeExpr.suffixes`: `[]` 一つにつき、`[` の字句。`?` 一つにつき、その字句。書いた順 |
     /// | `OnType` と `CaseRef` | `TypeExpr.cases`: ケースの名前の字句。書いた順。`on` を書いていなければ、空 |
     ///
     /// - 名前（`QualifiedName`、`CaseRef`）は、字句一つ（`Token`）。修飾した名前も、字句一つ（`Role.Qualified`）で、要素には、
@@ -70,6 +70,120 @@ pub trait Requirements {
     /// - `void` と `never` は、`TypeExpr` にならない。
     /// 指している設計: hozo.analyzer.typeExpr
     fn analyzer_req7(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req8 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ8: op `trees` は、ファイル一つの宣言を、宣言ごとの、解決の前の木（`Tree`）にして返す。並びは、名前空間の始まりの順、その中で、
+    /// 書いた順。名前空間は、木にならない: 中の宣言が、並ぶ。
+    ///
+    /// | 宣言（`main/docs/grammar.md`「ファイルと宣言」の `Declaration` と `BindDecl`） | `Tree` のアーム | 型 |
+    /// |---|---|---|
+    /// | `ModelDecl` | `Model` | `ModelDecl` |
+    /// | `ScalarDecl` | `Scalar` | `ScalarDecl` |
+    /// | `UnionDecl` | `Union` | `UnionDecl` |
+    /// | `StateDecl` | `State` | `StateDecl` |
+    /// | `AmbientDecl` | `Ambient` | `AmbientDecl` |
+    /// | `OpDecl` | `Op` | `OpDecl` |
+    /// | `ReadDecl` | `Read` | `ReadDecl` |
+    /// | `EffectDecl` | `Effect` | `EffectDecl` |
+    /// | `ExceptionDecl` | `Exception` | `ExceptionDecl` |
+    /// | `ClassifyDecl` | `Classify` | `ClassifyDecl` |
+    /// | `DecoratorDecl` | `Decorator` | union `DecoratorDecl` |
+    /// | `BindDecl` | `Bind` | `BindDecl` |
+    ///
+    /// - 木になるのは、誤りのなかった範囲だけ（`Requirement.ANALYZER_REQ4` の、範囲の頭）。頭に誤りのある宣言と、頭に誤りのある
+    ///   名前空間の中の宣言は、並びに入らない。本体の要素（model の本体の要素、union のメンバー、classify のケース）は、頭に誤りの
+    ///   ある要素だけが、欠ける。
+    /// - 配線の本体（`OpDecl`、`ExceptionDecl`、`decorator fn` の `Block`）は、木に、持たない: 本体を書いたかも、本体の中の誤りも、
+    ///   木には、出ない。
+    /// - 説明のコメントの中のタグの誤りは、木には、出ない。
+    /// - 名前（`Ident`、`FieldName`、`QualifiedName`、`DecoratorRef`、`ExcRef` など）は、字句一つ（`Token`）。型は、`TypeExpr`
+    ///   （`Requirement.ANALYZER_REQ7`）。
+    /// - その位置でだけ意味を持つ語（戻り値の型の `void` と `never`、`Override` の型の `never`、ケースの `as` の後ろの `else` と
+    ///   `none`、`CaseKind` の `of` の後ろの `any` と `never`）は、`TypeExpr` に入れず、union `TypeOrKeyword` のアーム `Keyword`。
+    /// 指している設計: hozo.analyzer.trees
+    fn analyzer_req8(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req9 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ9: op `trees` が返す木の、修飾と、デコレータの適用は、`main/docs/grammar.md`「ファイルと宣言」「デコレータの適用」の
+    /// 生成規則を写す。
+    ///
+    /// | 生成規則 | 木 |
+    /// |---|---|
+    /// | `Decl`、`Field`、`Override`、`UnionMember`、`ClassifyCase` の頭の `[ DocComment ]` | `Modifiers.doc`: 説明のコメントの字句 |
+    /// | 同じ所の `{ Decorator }` | `Modifiers.decorators` |
+    /// | 宣言の `[ "export" ]` | `Modifiers.exported`: その字句 |
+    /// | `Decorator` | 型 `Decorator`（`name` は、`DecoratorRef` の字句） |
+    /// | `Args` と `Arg` | `Decorator.args`: 型 `Arg` の並び。`Arg` の `[ Ident ":" ]` は、`Arg.name` |
+    /// | `ArgValue` の `ArgTerm { "\|" ArgTerm }` | アーム `ArgValue.Terms`: リテラルか、名前の字句の並び |
+    /// | `ArgValue` の `"[" [ ArgValue { "," ArgValue } ] "]"` | アーム `ArgValue.List`: `ArgValue` の並び |
+    ///
+    /// - `BindDecl` と `Index` は、修飾を持たない。
+    /// - デコレータの宣言の、核の印（`CoreMark`）は、`Modifiers.decorators` に入らない（`Requirement.ANALYZER_REQ12`）。
+    /// 指している設計: hozo.analyzer.trees
+    fn analyzer_req9(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req10 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ10: op `trees` が返す木の、`model`、`scalar`、`union`、`state`、`ambient` の宣言は、`main/docs/grammar.md`「model」「scalar」
+    /// 「union」「state」「ambient」の生成規則を写す。
+    ///
+    /// | 生成規則 | 木 |
+    /// |---|---|
+    /// | `ModelDecl` の `Ident`、`[ "extends" QualifiedName ]` | `ModelDecl.name`、`ModelDecl.base` |
+    /// | `ModelBody` | `Member` の並び（`ModelDecl.members`。その場で書く model は、`ArmType.Inline`） |
+    /// | `Member`（`Field`、`Override`）と `Index` | union `Member` のアーム。型 `Field`、`Override`、`Index` |
+    /// | `Field` の `FieldName ":" Type` | `Field.name`、`Field.type` |
+    /// | `Override` の `FieldName`、`[ ":" ( Type \| "never" ) ]` | `Override.name`、`Override.type`（`TypeOrKeyword`） |
+    /// | `Index` の `"[" FieldName ":" Type "]" ":" Type` | `Index.name`、`Index.key`、`Index.value` |
+    /// | `ScalarDecl` の `Ident`、`"extends" Type` | `ScalarDecl.name`、`ScalarDecl.base` |
+    /// | `UnionDecl` の `Ident`、`{ UnionMember }` | `UnionDecl.name`、`UnionDecl.members` |
+    /// | `UnionMember` の `Ident ":" ArmType` | `UnionMember.name`、`UnionMember.type` |
+    /// | `UnionMember` の `QualifiedName`（名前だけのメンバー） | `UnionMember.name`。`UnionMember.type` は、ない |
+    /// | `ArmType` | union `ArmType`: `Typed`（`Type`）か、`Inline`（`ModelBody` の要素の並び） |
+    /// | `StateDecl` の `Ident ":" Type` | `StateDecl.name`、`StateDecl.type` |
+    /// | `AmbientDecl` の `Ident ":" Type` | `AmbientDecl.name`、`AmbientDecl.type` |
+    /// 指している設計: hozo.analyzer.trees
+    fn analyzer_req10(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req11 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ11: op `trees` が返す木の、関数の宣言と、例外の宣言は、`main/docs/grammar.md`「関数の宣言」「op」「exception / effect / read」の
+    /// 生成規則を写す。
+    ///
+    /// | 生成規則 | 木 |
+    /// |---|---|
+    /// | `FnHead` の `Ident`、`OpParams` | 宣言の `name`、`params`（`OpDecl`、`ReadDecl`、`EffectDecl`） |
+    /// | `OpParam` | 型 `Param` |
+    /// | `ReturnType` | `TypeOrKeyword`（`FnType.returns`、`ReadType.returns`、`EffectType.returns`）。書いていなければ、ない |
+    /// | `OpDecl` の `[ ":" … ]` | `OpDecl.type`: 型 `FnType`。`:` を書いていなければ、ない |
+    /// | `OpClause` | union `Clause` のアーム `Throws`、`Reads`、`Effects`（`FnType.clauses`。書いた順） |
+    /// | `ThrowsClause` の `[ "outer" ]`、`ExcRef { "," ExcRef }`、`{ Relation }` | `ThrowsClause.outer`、`ThrowsClause.exceptions`、`ThrowsClause.relations`（`prevents` か `keeps` の字句） |
+    /// | `ReadElem`、`EffectElem` の並び | アーム `Clause.Reads`、`Clause.Effects`: 名前の字句の並び |
+    /// | `ReadDecl` の `":" [ ReturnType ] "reads" QualifiedName` | `ReadDecl.type`: 型 `ReadType`（`returns`、`target`） |
+    /// | `EffectDecl` の `":" [ ReturnType ] [ EffectThrows ] "effects" …` | `EffectDecl.type`: 型 `EffectType`（`returns`、`throws`、`target`） |
+    /// | `EffectThrows` | `EffectType.throws`: 例外の名前の字句の並び |
+    /// | `BuiltinEffect [ RowClause ]` | アーム `EffectTarget.Builtin`: 型 `BuiltinEffect`。`target` は、`QualifiedName "." StateOp` の字句一つ。`row` は、`RowCase` の字句か、`else` |
+    /// | `Transition` | アーム `EffectTarget.Transition`: 型 `Transition`（`subject`、`before`、`after`） |
+    /// | `CaseSet` | 字句の並び: ケースの名前か、`any` 一つ |
+    /// | `ExceptionDecl` の `Ident`、`[ "(" OpParam { "," OpParam } ")" ]`、`":" Type` | `ExceptionDecl.name`、`ExceptionDecl.params`、`ExceptionDecl.shape` |
+    /// 指している設計: hozo.analyzer.trees
+    fn analyzer_req11(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req12 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ12: op `trees` が返す木の、`classify`、`decorator`、`bind` の宣言は、`main/docs/grammar.md`「classify」「decorator の宣言」
+    /// 「bind」の生成規則を写す。
+    ///
+    /// | 生成規則 | 木 |
+    /// |---|---|
+    /// | `ClassifyDecl` の `Ident`、`ClassifySubject`、`{ ClassifyCase }` | `ClassifyDecl.name`、`ClassifyDecl.subject`、`ClassifyDecl.cases` |
+    /// | `ClassifySubject` | union `ClassifySubject`: `Never`、`AnyException`（`any` の字句）、`Types`（`Type` の並び） |
+    /// | `ClassifyCase` の `Ident`、`[ ":" CaseTyping { "," CaseTyping } ]` | `ClassifyCase.name`、`ClassifyCase.typings` |
+    /// | `CaseTyping` の `Type "as" ( Type \| "else" \| "none" )` | アーム `CaseTyping.Value`: 型 `ValueTyping`（`subject`、`type`） |
+    /// | `CaseTyping` の `"any" "exception" "as" ( ExcRef { "\|" ExcRef } \| "else" )` | アーム `CaseTyping.Exception`: 型 `ExceptionTyping`（`exceptions` か、`rest`） |
+    /// | `DecoratorDecl` の三つの形 | union `DecoratorDecl` のアーム `Fn`、`For`、`Alias` |
+    /// | `{ CoreMark }` | `FnDecorator.marks`、`ForDecorator.marks`: 印の字句の並び |
+    /// | `DecoratorName` | `name` |
+    /// | `FnParams` の `WrappedParam` | `FnDecorator.wrapped`: 引数の名前の字句 |
+    /// | `Param`、`RestParam` | 型 `DecoratorParam`（`params` の要素と、`rest`） |
+    /// | `ParamType`、`RestType` | union `ParamType`: `Any`（`AnyType`）か、`Types`（`Type { "\|" Type }`） |
+    /// | `AnyType [ "?" ]` | 型 `AnyType`（`kind`、`on`、`optional`） |
+    /// | `AnyKind`、`Target` | union `KindRef`: `Word`（種類の語の字句）か、`Case`（`CaseKind`） |
+    /// | `CaseKind` の `[ "of" ( "any" \| "never" \| Type ) ]` | `CaseKind.subject`（`TypeOrKeyword`） |
+    /// | `DecoratorClause` | union `Clause` のアーム（`FnDecorator.clauses`。書いた順） |
+    /// | `CatchesClause` | 型 `CatchesClause`（`exceptions`、`handling`、`target`） |
+    /// | `"for" Target { "," Target }` | `ForDecorator.targets` |
+    /// | 三つ目の形の `"=" DecoratorRef Args` | `AliasDecorator.target`: 型 `Decorator` |
+    /// | `BindDecl` の `Ident`、`QualifiedName`、`( "*" \| "**" )` | `BindDecl.name`、`BindDecl.target`、`BindDecl.wildcard` |
+    /// 指している設計: hozo.analyzer.trees
+    fn analyzer_req12(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -109,6 +223,31 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ7", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req7(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ8", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req8(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ9", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req9(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ10", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req10(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ11", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req11(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ12", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req12(&mut t);
         t.finish();
     });
     s.finish();

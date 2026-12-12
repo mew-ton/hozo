@@ -16,12 +16,12 @@ pub struct LeavesFake {
     pub separated: hozo_runtime::testing::Fake<(crate::generated::Cursor,), Vec<crate::generated::Cursor>>,
     pub step: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Step>,
     pub type_expr: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::TypeRead>,
-    pub decorators: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Cursor>,
+    pub decorators: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::DecoratorsRead>,
     pub order_message: hozo_runtime::testing::Fake<(String, crate::generated::Token), String>,
     pub unreadable_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
     pub range_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
     pub member_sequence: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
-    pub op_type: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Cursor>,
+    pub op_type: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::FnTypeRead>,
     pub statement_sequence: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
     pub closing_sequence: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
     pub arm_sequence: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
@@ -29,10 +29,10 @@ pub struct LeavesFake {
     pub statement: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
     pub match_arm: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
     pub disjoint_arm: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
-    pub effect_decl: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
-    pub classify_head: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
-    pub case_decl: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
-    pub decorator_head: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub effect_type: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::EffectType>,
+    pub classify_subject: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::ClassifySubject>,
+    pub case_typings: hozo_runtime::testing::Fake<(crate::generated::Cursor,), Vec<crate::generated::CaseTyping>>,
+    pub decorator_head: hozo_runtime::testing::Fake<(crate::generated::Chunk,), crate::generated::DecoratorDecl>,
     pub duplicates: hozo_runtime::testing::Fake<(Vec<crate::generated::Entry>,), Vec<crate::generated::Entry>>,
     pub core_named: hozo_runtime::testing::Fake<(Vec<crate::generated::Entry>,), Vec<crate::generated::Entry>>,
     pub duplicate_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
@@ -86,7 +86,7 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.type_expr.call("LeavesFake.type_expr", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.type_expr(at)))
     }
 
-    fn decorators(&self, at: &crate::generated::Cursor) -> Result<crate::generated::Cursor, hozo_runtime::Error> {
+    fn decorators(&self, at: &crate::generated::Cursor) -> Result<crate::generated::DecoratorsRead, hozo_runtime::Error> {
         self.fake.decorators.call("LeavesFake.decorators", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.decorators(at)))
     }
 
@@ -106,7 +106,7 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.member_sequence.call("LeavesFake.member_sequence", (<crate::generated::Chunk>::clone(owner),), Some(&|| self.real.member_sequence(owner)))
     }
 
-    fn op_type(&self, at: &crate::generated::Cursor) -> Result<crate::generated::Cursor, hozo_runtime::Error> {
+    fn op_type(&self, at: &crate::generated::Cursor) -> Result<crate::generated::FnTypeRead, hozo_runtime::Error> {
         self.fake.op_type.call("LeavesFake.op_type", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.op_type(at)))
     }
 
@@ -138,19 +138,19 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.disjoint_arm.call("LeavesFake.disjoint_arm", (<crate::generated::Chunk>::clone(chunk),), Some(&|| self.real.disjoint_arm(chunk)))
     }
 
-    fn effect_decl(&self, chunk: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
-        self.fake.effect_decl.call("LeavesFake.effect_decl", (<crate::generated::Chunk>::clone(chunk),), Some(&|| self.real.effect_decl(chunk)))
+    fn effect_type(&self, at: &crate::generated::Cursor) -> Result<crate::generated::EffectType, hozo_runtime::Error> {
+        self.fake.effect_type.call("LeavesFake.effect_type", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.effect_type(at)))
     }
 
-    fn classify_head(&self, chunk: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
-        self.fake.classify_head.call("LeavesFake.classify_head", (<crate::generated::Chunk>::clone(chunk),), Some(&|| self.real.classify_head(chunk)))
+    fn classify_subject(&self, at: &crate::generated::Cursor) -> Result<crate::generated::ClassifySubject, hozo_runtime::Error> {
+        self.fake.classify_subject.call("LeavesFake.classify_subject", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.classify_subject(at)))
     }
 
-    fn case_decl(&self, chunk: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
-        self.fake.case_decl.call("LeavesFake.case_decl", (<crate::generated::Chunk>::clone(chunk),), Some(&|| self.real.case_decl(chunk)))
+    fn case_typings(&self, at: &crate::generated::Cursor) -> Result<Vec<crate::generated::CaseTyping>, hozo_runtime::Error> {
+        self.fake.case_typings.call("LeavesFake.case_typings", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.case_typings(at)))
     }
 
-    fn decorator_head(&self, chunk: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
+    fn decorator_head(&self, chunk: &crate::generated::Chunk) -> Result<crate::generated::DecoratorDecl, hozo_runtime::Error> {
         self.fake.decorator_head.call("LeavesFake.decorator_head", (<crate::generated::Chunk>::clone(chunk),), Some(&|| self.real.decorator_head(chunk)))
     }
 
