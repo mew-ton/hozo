@@ -51,6 +51,8 @@ var goldenFixtures = []struct {
 		covers: "「配線の本体」の「値」（名前、パス、none、リテラル、レコード、並び、coalesce）、「型をそろえる」（T を T? に、scalar を元の型に、省略可能どうし、array の要素、型の輪の中の位置）、「union に入れる」、「リテラルの型のフィールド」、「省略可能を通るパス」、状態の値のパス、「名前」の、途中の値の名前、別の名前空間の型（完全なパス）、整数のリテラルの型の値を float に、リテラルの型のフィールドだけを読む状態", behavior: true},
 	{name: "matches", req: "RUST_REQ8", also: []string{"RUST_REQ14"}, sourceDir: "src",
 		covers: "「配線の本体」の「match」のうち、標準の分類（nullable、list）と、型で決まる分類（presence、variant、literal、状態の分類）の「分け方」、分類の誤りのアーム、「絞り込んだ値」（束ねる名前、リテラルの型のアーム、Box の中の値を束ねた名前）、「アームの本体」（呼び出し、「返らない」呼び出し、値、none、throw、ブロック）、使われ方（val、値を入れる文、集める文、return、文、どのアームも返らない match）、名前でもパスでもない対象と、省略可能を通るパスの対象、「状態の参照」の、match の対象の状態と、アームの本体だけが使う状態、読んだ値の名前が、アームの中の val を避けること", behavior: true},
+	{name: "try", req: "RUST_REQ8", also: []string{"RUST_REQ14"}, sourceDir: "src",
+		covers: "「配線の本体」の「例外を受ける文」（try のブロックのクロージャ、catch のブロックと、仕様の例外でない失敗の素通し、throw e、空の catch、throw 例外、外の val を返すクロージャ: 一つ、二つ、catch が「返らない」、抜けた後に済んでいない val、読まれていない外の変数、集める先、for の中の try、入れ子の try、受けた例外の名前を飛ばす v<n>）、「受けた例外の match」（残りのケースを持つ分類と、持たない分類、none のアームと else のアーム、値を返す match）、「受けた例外の値」（でありうる例外が一つ、二つ、throw の引数）", behavior: true},
 	{name: "predicates", req: "RUST_REQ8", also: []string{"RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
 		covers: "「配線の本体」の「match」のうち、述語で決まる分類（値の分類、op の分類、状態の分類、別の名前空間の分類）の「分け方」、「絞り込んだ値」の「述語で決まる分類のアームの絞り込み」（let … else、Some とヴァリアントのパターン、当たらない場合のないパターン、scalar に絞り込む、リテラルの型、使わない対象、状態の分類のアームが読む状態、対象の状態が二つの分類、Box の中の値を束ねた名前、Option<Box<Union>> の対象の .as_deref()、絞り込んだ型のアームとリテラルのアームが並ぶ match、絞り込んだ対象が左の ??）、省略可能を通るパスの対象、対象を先に受ける let（Box の有無、名前でもパスでもない対象）、「Impl」の、配線の match が使う分類の述語の引数", behavior: true},
 	{name: "leaves", req: "RUST_REQ6", also: []string{"RUST_REQ1", "RUST_REQ7", "RUST_REQ14", "Targets"}, sourceDir: "src",

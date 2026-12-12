@@ -1,6 +1,7 @@
 // plugins/rust/spec/rust.hozo の Requirement.RUST_REQ22 の条件を、一か所ずつ: 本体のあるデコレータを付けた op（guarded。位置は op）、
-// 形と本体を持つ例外（Broken）、ambient（fallback）、配線の本体の try（relay）、型を unknown にそろえる式（keepAny、listAsAny、eachAsAny、maybeAny）。
-// どれでもない宣言（Plain、plain）には、出ない。
+// 形と本体を持つ例外（Broken）、ambient（fallback）、配線の本体の try のうち、ブロックの終わりで代入が済んでいない、外の val に値を入れるもの（half）と、
+// ブロックの中で、外の catch が受けた例外の名前を使うもの（again）、型を unknown にそろえる式（keepAny、listAsAny、eachAsAny、maybeAny）。
+// どれでもない宣言（Plain、plain、relay、sameAny）には、出ない。
 
 namespace a {
   export model Plain { id: string; }
@@ -30,6 +31,36 @@ namespace a {
   export fn plain(row: Plain) {
     addRow(row);
   }
+  // try のブロックが、その外の val に値を入れるが、ブロックの終わりで、その val の代入が済んでいない
+  export fn half(row: Plain?) {
+    val kept;
+    try {
+      match (row by nullable) {
+        Some => {
+          kept = row;
+          addRow(kept);
+        };
+        None => none;
+      }
+    } catch (e) {
+    }
+  }
+  // try のブロックの中で、その外の catch が受けた例外の名前を使う（throw e）
+  export fn again(row: Plain) {
+    try {
+      addRow(row);
+    } catch (e) {
+      try {
+        match (rows by list) {
+          Empty => throw e;
+          HasItems => addRow(row);
+        }
+      } catch (inner) {
+      }
+      throw e;
+    }
+  }
+  // 配線の本体の try は、断らない
   export fn relay(row: Plain) {
     try {
       addRow(row);
