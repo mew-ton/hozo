@@ -9,7 +9,8 @@ use hozo_common::generated::SourceFile;
 use hozo_runtime::Error;
 
 use generated::{
-    Block, Boundary, Chunk, Cursor, Declaration, Enclosed, Entry, Kind, ModelMember, Role, Scope,
+    AliasDecorator, Block, Boundary, Chunk, Cursor, Declaration, Decorator, DecoratorDecl,
+    DecoratorsRead, Enclosed, Entry, FnType, FnTypeRead, Kind, ModelMember, Modifiers, Role, Scope,
     Scoping, Step, Token, TypeRead, Violation, Word,
 };
 use lexeme::Lexeme;
@@ -83,8 +84,12 @@ impl generated::Leaves for Analyzer {
         Ok(TypeRead { expr, next })
     }
 
-    fn decorators(&self, at: &Cursor) -> Result<Cursor, Error> {
-        grammar::decorators_at(at)
+    fn decorators(&self, at: &Cursor) -> Result<DecoratorsRead, Error> {
+        let next = grammar::decorators_at(at)?;
+        Ok(DecoratorsRead {
+            decorators: Vec::new(),
+            next,
+        })
     }
 
     fn order_message(&self, expected: &String, found: &Token) -> Result<String, Error> {
@@ -135,8 +140,13 @@ impl generated::Leaves for Analyzer {
         grammar::member_sequence(owner)
     }
 
-    fn op_type(&self, at: &Cursor) -> Result<Cursor, Error> {
-        grammar::op_type_at(at)
+    fn op_type(&self, at: &Cursor) -> Result<FnTypeRead, Error> {
+        let next = grammar::op_type_at(at)?;
+        let type_ = FnType {
+            returns: None,
+            clauses: Vec::new(),
+        };
+        Ok(FnTypeRead { type_, next })
     }
 
     fn statement_sequence(&self, block: &Chunk) -> Result<(), Error> {
@@ -167,20 +177,21 @@ impl generated::Leaves for Analyzer {
         grammar::disjoint_arm(chunk)
     }
 
-    fn effect_decl(&self, chunk: &Chunk) -> Result<(), Error> {
-        grammar::effect_decl(chunk)
-    }
-
-    fn classify_head(&self, chunk: &Chunk) -> Result<(), Error> {
-        grammar::classify_head(chunk)
-    }
-
-    fn case_decl(&self, chunk: &Chunk) -> Result<(), Error> {
-        grammar::case_decl(chunk)
-    }
-
-    fn decorator_head(&self, chunk: &Chunk) -> Result<(), Error> {
-        grammar::decorator_head(chunk)
+    fn decorator_head(&self, chunk: &Chunk) -> Result<DecoratorDecl, Error> {
+        grammar::decorator_head(chunk)?;
+        let end = chunk.head.end.clone();
+        Ok(DecoratorDecl::Alias(AliasDecorator {
+            modifiers: Modifiers {
+                doc: None,
+                decorators: Vec::new(),
+                exported: None,
+            },
+            name: end.clone(),
+            target: Decorator {
+                name: end,
+                args: Vec::new(),
+            },
+        }))
     }
 }
 

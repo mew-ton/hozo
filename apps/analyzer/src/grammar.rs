@@ -424,21 +424,6 @@ pub(crate) fn decorators_at(at: &Cursor) -> Checked<Cursor> {
 
 // ---- 範囲の、修飾と終端 ----
 
-/// 修飾: 説明のコメント、デコレータの適用、`export`（`exportable` のときだけ）の順。
-fn modifiers(chunk: &Chunk, exportable: bool) -> Checked {
-    let mut r = Reader::new(&chunk.modifiers);
-    if r.kind() == Lexeme::DocComment {
-        r.bump()?;
-    }
-    while r.is("@") {
-        decorator(&mut r)?;
-    }
-    if exportable {
-        r.eat("export")?;
-    }
-    r.done()
-}
-
 /// 修飾を持たない。
 fn no_modifiers(chunk: &Chunk) -> Checked {
     Reader::new(&chunk.modifiers).done()
@@ -498,117 +483,12 @@ pub(crate) fn op_type_at(at: &Cursor) -> Checked<Cursor> {
     Ok(r.cursor())
 }
 
-/// `OpParams`。
-fn op_params(r: &mut Reader<'_>) -> Checked {
-    r.expect("(")?;
-    if !r.is(")") {
-        r.list(|r| {
-            r.ident()?;
-            r.expect(":")?;
-            typed(r)
-        })?;
-    }
-    r.expect(")")
-}
-
 // ---- effect（`main/docs/grammar.md`「exception / effect / read」） ----
 
 /// 状態の操作（`StateOp`）。
 const STATE_OPS: &[&str] = &["post", "put", "delete"];
 
-/// `CaseSet`。
-fn case_set(r: &mut Reader<'_>) -> Checked {
-    if r.eat("any")? {
-        Ok(())
-    } else {
-        r.list(|r| r.ident().map(drop))
-    }
-}
-
-/// 葉 `effectDecl`。
-pub(crate) fn effect_decl(chunk: &Chunk) -> Checked {
-    modifiers(chunk, false)?;
-    let mut r = Reader::new(&chunk.head);
-    r.expect("effect")?;
-    r.expect("fn")?;
-    r.ident()?;
-    op_params(&mut r)?;
-    r.expect(":")?;
-    if !r.is("throws") && !r.is("effects") {
-        return_type(&mut r)?;
-    }
-    if r.eat("throws")? {
-        r.list(|r| r.qualified().map(drop))?;
-    }
-    r.expect("effects")?;
-    let target = r.qualified()?;
-    if lexeme(&target.text) == Lexeme::Name && STATE_OPS.contains(&last_element(target)) {
-        // 行の遷移（`RowClause`）
-        if r.eat("as")? && !r.eat("else")? {
-            case_ref(&mut r)?;
-        }
-    } else {
-        r.expect("as")?;
-        case_set(&mut r)?;
-        r.expect("->")?;
-        case_set(&mut r)?;
-    }
-    r.done()?;
-    tail(chunk, &[";"])
-}
-
 // ---- classify（`main/docs/grammar.md`「classify」） ----
-
-/// 葉 `classifyHead`。
-pub(crate) fn classify_head(chunk: &Chunk) -> Checked {
-    modifiers(chunk, true)?;
-    let mut r = Reader::new(&chunk.head);
-    r.expect("classify")?;
-    r.ident()?;
-    r.expect("of")?;
-    if r.eat("any")? {
-        r.expect("exception")?;
-    } else if !r.eat("never")? {
-        r.list(typed)?;
-    }
-    r.expect("{")?;
-    r.done()?;
-    tail(chunk, &["}"])
-}
-
-/// `CaseTyping`。
-fn case_typing(r: &mut Reader<'_>) -> Checked {
-    if r.eat("any")? {
-        r.expect("exception")?;
-        r.expect("as")?;
-        if !r.eat("else")? {
-            r.qualified()?;
-            while r.eat("|")? {
-                r.qualified()?;
-            }
-        }
-        return Ok(());
-    }
-    type_expr(r)?;
-    r.expect("as")?;
-    if r.eat("else")? || r.eat("none")? {
-        Ok(())
-    } else {
-        typed(r)
-    }
-}
-
-/// 葉 `caseDecl`。
-pub(crate) fn case_decl(chunk: &Chunk) -> Checked {
-    modifiers(chunk, false)?;
-    let mut r = Reader::new(&chunk.head);
-    r.ident()?;
-    if r.eat(":")? {
-        r.list(case_typing)?;
-    }
-    r.done()?;
-    tail(chunk, &[";"])
-}
 
 // ---- decorator の宣言（`main/docs/grammar.md`「decorator の宣言」） ----
 
