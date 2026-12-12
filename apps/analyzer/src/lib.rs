@@ -26,13 +26,15 @@ pub struct Analyzer;
 
 impl generated::Leaves for Analyzer {
     fn tokens(&self, file: &SourceFile) -> Result<Cursor, Error> {
-        let rest = lexeme::tokens(&file.content);
-        let end = ranges::end_of(&rest);
-        Ok(Cursor { rest, end })
+        let (rest, end) = lexeme::tokens(&file.content);
+        Ok(Cursor {
+            rest,
+            end: lexeme::empty_token(end),
+        })
     }
 
     fn scopes(&self, tokens: &Cursor) -> Result<Scoping, Error> {
-        Ok(ranges::scopes(&tokens.rest))
+        Ok(ranges::scopes(tokens))
     }
 
     fn chunks(&self, scope: &Scope) -> Result<Vec<Declaration>, Error> {
@@ -247,6 +249,8 @@ fn word(token: &Token) -> Word {
         "fn" => Word::Fn,
         "reads" => Word::Reads,
         "to" => Word::To,
+        "void" => Word::Void,
+        "never" => Word::Never,
         _ => Word::Other,
     }
 }
@@ -266,6 +270,12 @@ impl generated::WordCases for Analyzer {
     }
     fn to(&self, v: &Token) -> Result<bool, Error> {
         Ok(word(v) == Word::To)
+    }
+    fn void(&self, v: &Token) -> Result<bool, Error> {
+        Ok(word(v) == Word::Void)
+    }
+    fn never(&self, v: &Token) -> Result<bool, Error> {
+        Ok(word(v) == Word::Never)
     }
     fn other(&self, v: &Token) -> Result<bool, Error> {
         Ok(word(v) == Word::Other)

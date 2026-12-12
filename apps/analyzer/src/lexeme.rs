@@ -128,7 +128,7 @@ pub(crate) fn lexeme(text: &str) -> Lexeme {
     }
 }
 
-/// 型の範囲を超えるリテラルか（`main/spec/diagnostics/rule.hozo` の `Rule.LIT_REQ1`: 整数は、64 ビット符号付き。`duration` は、
+/// 型の範囲を超えるリテラルか（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ3`: 整数は、64 ビット符号付き。`duration` は、
 /// ナノ秒で同じ範囲）。
 pub(crate) fn out_of_range(text: &str) -> bool {
     match lexeme(text) {
@@ -197,7 +197,7 @@ pub(crate) fn scan(s: &str) -> (usize, Lexeme) {
     let mut chars = s.char_indices();
     chars.next();
     let end = chars
-        .find(|(_, c)| c.is_ascii() || c.is_whitespace())
+        .find(|(_, c)| c.is_ascii())
         .map_or(s.len(), |(at, _)| at);
     (end, Lexeme::Unreadable)
 }
@@ -368,13 +368,18 @@ pub(crate) fn end_before(token: &Token) -> Token {
     }
 }
 
-/// 葉 `tokens`: ファイルの中身を、字句に分ける。空白と、`LineComment` と、`BlockComment` は、捨てる。
-pub(crate) fn tokens(content: &str) -> Vec<Token> {
+/// 空白として読み飛ばす文字。ほかの、字句を作らない文字は、読めない字句になる。
+const BLANKS: &[char] = &[' ', '\t', '\n', '\r'];
+
+/// 葉 `tokens`: ファイルの中身を、字句に分ける。空白（[`BLANKS`]）と、`LineComment` と、`BlockComment` は、捨てる。
+///
+/// 戻り値は、字句の並びと、ファイルの終わり（中身の、最後の文字の後ろ）の位置。
+pub(crate) fn tokens(content: &str) -> (Vec<Token>, Position) {
     let mut found = Vec::new();
     let mut position = Position { line: 1, col: 1 };
     let mut rest = content;
     while let Some(first) = rest.chars().next() {
-        let (len, dropped) = if first.is_whitespace() {
+        let (len, dropped) = if BLANKS.contains(&first) {
             (first.len_utf8(), true)
         } else if rest.starts_with("//") {
             (rest.find('\n').unwrap_or(rest.len()), true)
@@ -400,5 +405,5 @@ pub(crate) fn tokens(content: &str) -> Vec<Token> {
         position = end;
         rest = &rest[len..];
     }
-    found
+    (found, position)
 }

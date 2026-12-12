@@ -319,12 +319,11 @@ pub(crate) fn type_expr_at(at: &Cursor) -> Checked<Cursor> {
 /// 核の印（`CoreMark`）の名前。
 const CORE_MARKS: &[&str] = &["repeatable", "entry", "hint"];
 
-/// `DecoratorRef`: 最後の要素にだけ、予約語を書ける名前。`fn` は、デコレータの名前にならない。
+/// `DecoratorRef`: 最後の要素にだけ、予約語を書ける名前。
 fn decorator_ref(r: &mut Reader<'_>) -> Checked {
     let text = r.peek().text.as_str();
     let readable = match r.kind() {
-        Lexeme::Ident => true,
-        Lexeme::Word => text != "fn",
+        Lexeme::Ident | Lexeme::Word => true,
         Lexeme::Name => {
             let mut leading = elements(text);
             leading.next_back();
@@ -821,7 +820,19 @@ pub(crate) fn decorator_head(chunk: &Chunk) -> Checked {
                 decorator_params(&mut r, false)?;
             }
             r.expect("for")?;
-            r.list(target)?;
+            let first = r.peek();
+            let mut targets = 0;
+            r.list(|r| {
+                targets += 1;
+                target(r)
+            })?;
+            // 付ける先が `op` だけの形は、書けない。来た字句は、その `op`
+            if targets == 1 && first.text == "op" {
+                return Err(out_of_order(
+                    "op のほかの、付ける先（op だけに付けるデコレータは、decorator fn 名前(…) と書く）",
+                    first,
+                ));
+            }
         }
         DecoratorForm::Alias => {
             decorator_name(&mut r)?;
@@ -1106,9 +1117,25 @@ fn tail_start(chunk: &Chunk) -> &Token {
 }
 
 /// 葉 `memberSequence`。
+///
+/// 書けない所の `Index` の違反で、来た字句は、その `Index` の `[`。
 pub(crate) fn member_sequence(owner: &Chunk) -> Checked {
     use crate::generated::ModelMember;
     let is_index = |chunk: &Chunk| crate::ranges::model_member(chunk) == ModelMember::Index;
+    let index_at = |element: &Chunk| crate::ranges::first_token_of_head(element).clone();
+    let head = &owner.head.rest;
+    // `Index` を書けるのは、`extends` のない `ModelDecl` の本体
+    let indexable = head.first().is_some_and(|token| token.text == "model")
+        && head.iter().all(|token| token.text != "extends");
+    if !indexable {
+        return match owner.body.iter().find(|element| is_index(element)) {
+            Some(element) => Err(out_of_sequence(
+                "フィールドか override（インデックスを書けるのは、extends のない model の宣言の本体だけ）",
+                &index_at(element),
+            )),
+            None => Ok(()),
+        };
+    }
     let first_is_index = owner.body.first().is_some_and(is_index);
     let offender = owner
         .body
@@ -1119,7 +1146,7 @@ pub(crate) fn member_sequence(owner: &Chunk) -> Checked {
         Some(element) if first_is_index => {
             Err(misplaced("インデックス一つだけの本体の終わり", element))
         }
-        Some(element) => Err(misplaced("フィールドか override", element)),
+        Some(element) => Err(out_of_sequence("フィールドか override", &index_at(element))),
         None => Ok(()),
     }
 }

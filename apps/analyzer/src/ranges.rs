@@ -1,13 +1,11 @@
 //! 字句の並びを分ける: 名前空間ごとの直下のコード（葉 `scopes`）、宣言と要素の範囲（葉 `chunks`、`blocks`）と、範囲の種類を
 //! 言う分類（`Boundary`、`Kind`、`ModelMember`、`Block`）の条件。設計は `spec/analyzer.hozo`、進め方は決定 ANALYZER_ADR2。
 
-use hozo_common::generated::Position;
-
 use crate::generated::{
     Block, Boundary, Chunk, Cursor, Declaration, Kind, ModelMember, Scope, Scoping, Token,
     Violation,
 };
-use crate::lexeme::{empty_token, end_before, is_qualified_name, lexeme, Lexeme};
+use crate::lexeme::{end_before, is_qualified_name, lexeme, Lexeme};
 use crate::tags;
 
 fn is(token: &Token, text: &str) -> bool {
@@ -84,14 +82,6 @@ pub(crate) fn boundary(tokens: &[Token]) -> Boundary {
 }
 
 // ---- 葉 scopes ----
-
-/// 字句の並びの、すぐ後ろの、長さのない位置: ファイルの終わりとして使う。字句がなければ、ファイルの頭。
-pub(crate) fn end_of(tokens: &[Token]) -> Token {
-    let position = tokens.last().map_or(Position { line: 1, col: 1 }, |token| {
-        token.range.end.clone()
-    });
-    empty_token(position)
-}
 
 /// 葉 `scopes` の、読んでいる途中の状態。
 struct Scoper<'a> {
@@ -222,11 +212,11 @@ impl Scoper<'_> {
     }
 }
 
-/// 葉 `scopes`。ファイルの終わりの位置は、最後の字句の、すぐ後ろ（[`end_of`]）。
-pub(crate) fn scopes(tokens: &[Token]) -> Scoping {
-    let file_end = end_of(tokens);
+/// 葉 `scopes`。ファイルの終わりは、受け取った `Cursor.end`。
+pub(crate) fn scopes(file: &Cursor) -> Scoping {
+    let file_end = file.end.clone();
     let mut scoper = Scoper {
-        tokens,
+        tokens: &file.rest,
         scopes: vec![Scope {
             name: String::new(),
             code: Cursor {
@@ -291,8 +281,9 @@ impl Splitter<'_> {
     ///
     /// - 先端は、`;` の前か、本体を開く `{` まで。丸括弧と角括弧の中の `{` と、[`Splitter::opens_record`] の `{` は、
     ///   レコードリテラルで、対の `}` までが、先端。
+    /// - 宣言（`declaration` が真）の先端では、丸括弧と角括弧の外の `{` は、いつも、本体の始まり（`Chunk` の決まり）。
     /// - 終端は、本体を閉じる `}` と、続く `;`。
-    fn chunk(&self, from: usize) -> (Chunk, usize) {
+    fn chunk(&self, from: usize, declaration: bool) -> (Chunk, usize) {
         let head = skip_modifiers(self.tokens, from);
         let mut at = head;
         let (mut brackets, mut records) = (0usize, 0usize);
@@ -300,7 +291,12 @@ impl Splitter<'_> {
         while let Some(token) = self.tokens.get(at) {
             match token.text.as_str() {
                 ";" => break,
-                "{" if brackets > 0 || records > 0 || self.opens_record(at, head) => records += 1,
+                "{" if brackets > 0
+                    || records > 0
+                    || (!declaration && self.opens_record(at, head)) =>
+                {
+                    records += 1
+                }
                 "{" => {
                     opened = true;
                     at += 1;
@@ -337,7 +333,7 @@ impl Splitter<'_> {
         let mut elements = Vec::new();
         let mut at = from;
         while at < self.tokens.len() && !is(&self.tokens[at], "}") {
-            let (element, next) = self.chunk(at);
+            let (element, next) = self.chunk(at, false);
             elements.push(element);
             at = next;
         }
@@ -367,7 +363,7 @@ impl Splitter<'_> {
                     at += 1;
                 }
                 _ => {
-                    let (chunk, next) = self.chunk(at);
+                    let (chunk, next) = self.chunk(at, true);
                     chunks.push(chunk);
                     at = next;
                 }
@@ -498,6 +494,11 @@ pub(crate) fn first_token(chunk: &Chunk) -> &Token {
         .or(chunk.head.rest.first())
         .or(chunk.tail.rest.first())
         .unwrap_or(&chunk.head.end)
+}
+
+/// 範囲の先端の、最初の字句。先端が空なら、先端の、並びの終わりを表す字句。
+pub(crate) fn first_token_of_head(chunk: &Chunk) -> &Token {
+    chunk.head.rest.first().unwrap_or(&chunk.head.end)
 }
 
 /// 範囲の先端の、頭の語。先端が空なら、空。
