@@ -238,6 +238,12 @@ impl Requirements for Analyzer {
         t.case("空のファイルに、診断はない", || {
             assert_diagnostics("", &[]);
         });
+        t.case("戻り値の型に、void を書ける", || {
+            assert_diagnostics("state s: int;\nread fn r(): void reads s;\n", &[]);
+        });
+        t.case("戻り値の型に、never を書ける", || {
+            assert_diagnostics("fn f(): never;\n", &[]);
+        });
 
         // 期待する位置は、順序を外した字句の範囲。字句が足りない所は、すぐ後ろの字句。本体の要素の並びの違反は、並びを外した
         // 要素の、最初の字句。
@@ -248,6 +254,21 @@ impl Requirements for Analyzer {
                 "second",
             ),
             ("model: extends の後ろは、名前", "model A extends { }", "{"),
+            (
+                "model: フィールドの型に、never は書けない",
+                "model A { f: never; }",
+                "never",
+            ),
+            (
+                "model: フィールドの型に、void は書けない",
+                "model A { f: void; }",
+                "void",
+            ),
+            (
+                "model: override の型に、void は書けない",
+                "model B extends A { override f: void; }",
+                "void",
+            ),
             (
                 "model: 宣言の名前に、予約語は書けない",
                 "model else { }",

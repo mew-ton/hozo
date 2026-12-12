@@ -568,6 +568,78 @@ impl TypeExprCases for Cases {
     }
 }
 
+impl ReturnTypeCases for Cases {
+    fn ok(&self) -> ReturnTypeCase {
+        ReturnTypeCase {
+            at: cursor("void reads s"),
+            then: then(|got: &Got<Cursor>| {
+                assert_eq!(texts(&value(got).rest), vec!["reads", "s"]);
+            }),
+        }
+    }
+
+    fn out_of_order(&self) -> ReturnTypeCase {
+        ReturnTypeCase {
+            at: cursor(") ;"),
+            then: None,
+        }
+    }
+
+    fn unreadable(&self) -> ReturnTypeCase {
+        ReturnTypeCase {
+            at: cursor("list < $ >"),
+            then: then(|got: &Got<Cursor>| {
+                assert_eq!(thrown::<_, Unreadable>(got).found.text, UNREADABLE);
+            }),
+        }
+    }
+
+    fn out_of_range(&self) -> ReturnTypeCase {
+        ReturnTypeCase {
+            at: cursor("9223372036854775808 [ ]"),
+            then: then(|got: &Got<Cursor>| {
+                assert_eq!(thrown::<_, OutOfRange>(got).found.text, TOO_BIG);
+            }),
+        }
+    }
+}
+
+impl OverriddenTypeCases for Cases {
+    fn ok(&self) -> OverriddenTypeCase {
+        OverriddenTypeCase {
+            at: cursor("never ;"),
+            then: then(|got: &Got<Cursor>| {
+                assert_eq!(texts(&value(got).rest), vec![";"]);
+            }),
+        }
+    }
+
+    fn out_of_order(&self) -> OverriddenTypeCase {
+        OverriddenTypeCase {
+            at: cursor("void ;"),
+            then: None,
+        }
+    }
+
+    fn unreadable(&self) -> OverriddenTypeCase {
+        OverriddenTypeCase {
+            at: cursor("list < $ >"),
+            then: then(|got: &Got<Cursor>| {
+                assert_eq!(thrown::<_, Unreadable>(got).found.text, UNREADABLE);
+            }),
+        }
+    }
+
+    fn out_of_range(&self) -> OverriddenTypeCase {
+        OverriddenTypeCase {
+            at: cursor("9223372036854775808 [ ]"),
+            then: then(|got: &Got<Cursor>| {
+                assert_eq!(thrown::<_, OutOfRange>(got).found.text, TOO_BIG);
+            }),
+        }
+    }
+}
+
 impl DecoratorsCases for Cases {
     fn ok(&self) -> DecoratorsCase {
         DecoratorsCase {
@@ -1104,6 +1176,12 @@ impl LeafCases for Cases {
     fn type_expr(&self) -> &dyn TypeExprCases {
         self
     }
+    fn return_type(&self) -> &dyn ReturnTypeCases {
+        self
+    }
+    fn overridden_type(&self) -> &dyn OverriddenTypeCases {
+        self
+    }
     fn decorators(&self) -> &dyn DecoratorsCases {
         self
     }
@@ -1570,6 +1648,33 @@ fn block_elements() {
     );
     s.case("disjointArm: ブロックのアーム", || {
         assert_in_order(&Analyzer.disjoint_arm(&chunk_with_body("", "{", vec![call()], "}")));
+    });
+    s.finish();
+}
+
+/// 葉 `typeExpr`、`returnType`、`overriddenType`: `void` と `never` を書ける位置（`main/docs/grammar.md`「関数の宣言」の
+/// `ReturnType`、「model」の `Override`）。
+#[test]
+fn void_and_never() {
+    let mut s = Suite::new();
+    s.case("typeExpr: never と void は、型の式でない", || {
+        thrown::<_, OutOfOrder>(&Analyzer.type_expr(&cursor("never ;")));
+        thrown::<_, OutOfOrder>(&Analyzer.type_expr(&cursor("void ;")));
+    });
+    s.case("returnType: 型の式と、void と、never", || {
+        for source in ["list < a.B > [ ] ? ;", "void ;", "never ;"] {
+            let got = Analyzer.return_type(&cursor(source));
+            assert_eq!(texts(&value(&got).rest), vec![";"], "{source}");
+        }
+    });
+    s.case("overriddenType: 型の式と、never", || {
+        for source in ["list < a.B > [ ] ? ;", "never ;"] {
+            let got = Analyzer.overridden_type(&cursor(source));
+            assert_eq!(texts(&value(&got).rest), vec![";"], "{source}");
+        }
+    });
+    s.case("overriddenType: void は、書けない", || {
+        thrown::<_, OutOfOrder>(&Analyzer.overridden_type(&cursor("void ;")));
     });
     s.finish();
 }
