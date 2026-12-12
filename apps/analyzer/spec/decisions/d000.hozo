@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR4）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR5）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR4 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR5 */
   classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -224,5 +224,71 @@ namespace hozo.decisions {
      */
     @adr.proposed
     ANALYZER_ADR4;
+
+    /**
+     * 型の式と、model の宣言の、字句の順序を確かめる op は、読んだ字句を、**解決の前の木**にして返す。順序を確かめることと、木を
+     * 作ることは、同じ一度の読み取り。
+     *
+     * - **木の型は、`main/docs/grammar.md` の生成規則を写す**: 生成規則一つが、型一つか、フィールド一つ。型の式（`Type`）は
+     *   `TypeExpr`、model の宣言（`ModelDecl`）は `ModelDecl`、本体の要素は `Field`、`Override`、`Index`。生成規則ごとの対応の
+     *   持ち主は、型の式が、要求 `Requirement.ANALYZER_REQ7` の表、model の宣言が、型 `ModelDecl` の説明の表。要求にするのは、
+     *   葉 `typeExpr` が返す木だけ: 配線が返す木は、op `parse` の戻り値に出ない。
+     * - **名前は、書いたままの字句一つ**（`Token`）。修飾した名前（`a.b.C`）も、字句一つで、どの宣言を指すかは、木は、決めない。
+     * - **その位置でだけ意味を持つ語は、`TypeExpr` に入れない。** その位置の union のアームにする: `Override` の型の `never` は、
+     *   union `OverriddenType` のアーム `Removed`。戻り値の型（`ReturnType`）の `void` と `never` も、`TypeExpr` に入らない: 戻り値の
+     *   型を読む配線 `returnType` は、木を返さず、後ろの位置（`Cursor`）を返す。
+     * - **読む op の戻り値**:
+     *
+     *   | op | 戻り値 |
+     *   |---|---|
+     *   | 型の式を読む葉 `typeExpr` | 読んだ `TypeExpr` と、その後ろの位置（`TypeRead`） |
+     *   | 名前を読む配線 `naming`、`qualified`、`fieldName` | 読んだ字句と、その後ろの位置（`Step`） |
+     *   | 修飾を読む配線 `exportable` | `export` の字句。書いていなければ、ない |
+     *   | `extends` の後ろを読む配線 `modelBase` | もとの model の名前の字句。書いていなければ、ない |
+     *   | フィールドの名前と型を読む配線 `fieldTyping` | 名前の字句と、`TypeExpr` と、その後ろの位置（`FieldRead`） |
+     *   | `override` の型を読む配線 `overriddenType`、`overrideType` | 読んだ型（`OverriddenType`）。`overrideType` は、型を書いていなければ、ない |
+     *   | 要素一つを読む配線 `fieldDecl`、`overrideDecl`、`indexDecl`、`modelMember` | 読んだ要素（`Field`、`Override`、`Index`、`Member`） |
+     *   | 要素一つの誤りを閉じ込める配線 `confinedModelMember` と、本体を回す配線 `modelBody` | 診断と、誤りのなかった要素の並び（`BodyRead`） |
+     *   | model の宣言を読む配線 `modelDecl` | 本体の要素の診断と、宣言の木（`ModelRead`） |
+     *
+     * - **誤りのある範囲は、木にならない。** 順序の違反は、例外 `OutOfOrder` で、投げた op は、木を返さない。閉じ込めの単位
+     *   （要求 `Requirement.ANALYZER_REQ4`）ごとに、頭に誤りのある model の宣言は、木を持たず、誤りのある要素は、`Member` の
+     *   並びに入らない。誤りのある要素を持つ model は、その要素を欠いた木になる。
+     * - **model の本体（`ModelBody`）の、二つの形**（`Field` と `Override` の並びか、`Index` 一つ）は、型で分けない: union `Member`
+     *   が、`Index` も、アームに持つ。並びの決まりは、葉 `memberSequence` が確かめる。
+     * - **修飾のうち、説明のコメントと、デコレータの適用**は、木に、持たない。
+     * - **木を返すのは、上の表の op だけ。** op `parse` は、診断だけを返し（決定 ANALYZER_ADR1）、配線 `declared` は、`modelDecl` が返した
+     *   木を、読まない。その場で書く model（union のメンバーの本体）の要素の並びも、配線 `memberDecl` は、読まない。ほかの宣言を
+     *   確かめる op は、型の式を読んでも、木を返さない。
+     *
+     * @adr.context 字句の順序を確かめる op は、読んだ字句を捨て、後ろの位置（`Cursor`）か、何も返さなかった（決定
+     *   ANALYZER_ADR2 の「読んだ結果（宣言の名前や型）の型は、持たない」、決定 ANALYZER_ADR3 の「生成規則の名前を持つ葉は、その生成規則を読んだ
+     *   後ろの位置を返す」）。名前の解決（`main/docs/resolve.md`「手続き」「位置ごとに受け付ける種類」）は、名前を、どの位置に、
+     *   何と書いたかを使う: 型の位置の名前、`extends` の後ろの名前、絞り込みのケースの名前。
+     * @adr.consequence 決定 ANALYZER_ADR2 の「読んだ結果（宣言の名前や型）の型は、持たない」と、決定 ANALYZER_ADR3 の、葉の戻り値の決まりは、
+     *   型の式と、model の宣言には、当たらない。葉 `typeExpr` を呼ぶ配線は、戻り値の `next` を、次の位置に使う。配線 `exportWord` は、ない:
+     *   `export` は、配線 `exportable` が読む。配線 `overriddenType` は、型の後ろで、並びが終わることまで、確かめる。model の
+     *   名前と `export` は、葉 `chunks`（`Declaration.name`、`Declaration.exported`）と、配線 `modelDecl`（`ModelDecl.name`、
+     *   `ModelDecl.exported`）の、二つが読む。宣言の表（決定 ANALYZER_ADR4）は、`Declaration` から作る。木の型の輪（`TypeExpr`
+     *   が、`TypePrefix`、`ShapedType` を通して、自分を含む）は、基底 `rust` が、`Box` で出す。
+     * @adr.alternative 名前を書いた所だけを集めた並び（名前の字句と、書いた位置の種類）を返す: 仕様の、配線の本体の中の名前は、
+     *   値の型で、指す先が決まる（`main/docs/resolve.md`「手続き」の 2）ので、名前の並びだけでは、解決できない
+     * @adr.alternative 字句の順序を確かめた後で、別の op が、同じ範囲を読み直して、木を作る: 同じ字句を、二度読み、生成規則の
+     *   順序が、確かめる op と、木を作る op の、二か所にある
+     * @adr.alternative 順序を確かめる op が、IR（`plugins/language/docs/ir.md`）の型を、じかに作る: IR は、参照が完全修飾名で、
+     *   計算した結果（例外、効果、読む状態）も持つので、名前を解決する前の値を、置けない
+     * @adr.alternative 名前を、`.` で分けた要素の並びにする: 字句に分ける葉 `tokens` は、修飾した名前を、字句一つにするので、
+     *   木を作る op ごとに、分け直す葉が要る。要素ごとの位置が要るのは、名前の解決だけ
+     * @adr.alternative `void` と `never` を、`TypeExpr` の頭のアームにする: その語を書けない位置の型の式にも、その値を作れる
+     * @adr.alternative model の本体を、要素の並びと、`Index` 一つの、union にする: 誤りのある `Index` だけを持つ本体が、空の
+     *   要素の並びになり、本体を回す配線が、形ごとに、分かれる
+     * @adr.alternative 誤りのある範囲も、読めた所までの木を返す: 例外で止まった配線は、途中まで読んだ値を返せず、欠けた所を
+     *   表す値が、木の型のすべてに要る
+     * @adr.alternative 誤りのある要素を持つ model は、木を持たない: 一つのフィールドの誤りで、その model を型に書いた所が、
+     *   すべて、名前の見つからない誤りになる
+     */
+    @adr.amends(Decision000.ANALYZER_ADR2, Decision000.ANALYZER_ADR3)
+    @adr.proposed
+    ANALYZER_ADR5;
   }
 }

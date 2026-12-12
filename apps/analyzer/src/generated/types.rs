@@ -740,6 +740,763 @@ impl Enclosed {
     }
 }
 
+/// TypeExpr は型の式（`main/docs/grammar.md`「型」の `Type`）。名前は、書いたままで、どの宣言を指すかは、決めていない
+#[derive(Debug, Clone, PartialEq)]
+pub struct TypeExpr {
+    /// 頭（`TypePrefix`）
+    pub prefix: TypePrefix,
+    /// 後ろに付く `[]` と `?`。書いた順。`[]` は、`[` の字句。`?` は、書いた字句のまま（`?` か `??`）
+    pub suffixes: Vec<Token>,
+    /// 絞り込み（`OnType`）のケースの名前（`CaseRef`）。書いた順。`on` を書いていなければ、空
+    pub cases: Vec<Token>,
+}
+
+impl hozo_runtime::Json for TypeExpr {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "prefix", &self.prefix)?;
+        hozo_runtime::json::write_field(&mut m, "suffixes", &self.suffixes)?;
+        hozo_runtime::json::write_field(&mut m, "cases", &self.cases)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for TypeExpr {
+    const NAME: &'static str = "hozo.analyzer.TypeExpr";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "prefix" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "suffixes" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "cases" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            prefix: hozo_runtime::json::required(f0, "prefix")?,
+            suffixes: hozo_runtime::json::required(f1, "suffixes")?,
+            cases: hozo_runtime::json::required(f2, "cases")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for TypeExpr {}
+
+/// TypeExpr の下書き。値を入れてから、TypeExpr::build で仕上げる。
+pub struct TypeExprDraft {
+    pub prefix: TypePrefix,
+    pub suffixes: Vec<Token>,
+    pub cases: Vec<Token>,
+}
+
+impl TypeExpr {
+    /// 下書きから TypeExpr を仕上げる。
+    pub fn build(draft: TypeExprDraft) -> Result<TypeExpr, hozo_runtime::ValidationError> {
+        let value = TypeExpr {
+            prefix: draft.prefix,
+            suffixes: draft.suffixes,
+            cases: draft.cases,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// TypePrefix は型の式の頭（`TypePrefix`）
+#[derive(Debug, Clone, PartialEq)]
+pub enum TypePrefix {
+    /// 名前: 核の型（`CoreType`）か、宣言した型（`QualifiedName`）
+    Named(Token),
+    /// リテラルの型（`LiteralType`）のリテラル
+    Literal(Token),
+    /// 形の語と、その中の型
+    Shaped(Box<ShapedType>),
+}
+
+impl hozo_runtime::Json for TypePrefix {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Named(v) => hozo_runtime::Json::write(v, s),
+            Self::Literal(v) => hozo_runtime::Json::write(v, s),
+            Self::Shaped(v) => hozo_runtime::Json::write(v, s),
+        }
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::unreadable(d, "hozo.analyzer.TypePrefix")
+    }
+}
+
+impl hozo_runtime::Validate for TypePrefix {}
+
+/// ShapedType は形の語で書いた型: `list<T>`、`nullable<T>`、`single<T>`
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShapedType {
+    /// 形の語
+    pub shape: Token,
+    /// `<` と `>` の間の型
+    pub inner: TypeExpr,
+}
+
+impl hozo_runtime::Json for ShapedType {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "shape", &self.shape)?;
+        hozo_runtime::json::write_field(&mut m, "inner", &self.inner)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for ShapedType {
+    const NAME: &'static str = "hozo.analyzer.ShapedType";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "shape" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "inner" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            shape: hozo_runtime::json::required(f0, "shape")?,
+            inner: hozo_runtime::json::required(f1, "inner")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for ShapedType {}
+
+/// ShapedType の下書き。値を入れてから、ShapedType::build で仕上げる。
+pub struct ShapedTypeDraft {
+    pub shape: Token,
+    pub inner: TypeExpr,
+}
+
+impl ShapedType {
+    /// 下書きから ShapedType を仕上げる。
+    pub fn build(draft: ShapedTypeDraft) -> Result<ShapedType, hozo_runtime::ValidationError> {
+        let value = ShapedType {
+            shape: draft.shape,
+            inner: draft.inner,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// TypeRead は型の式を読んだ結果
+#[derive(Debug, Clone, PartialEq)]
+pub struct TypeRead {
+    /// 読んだ型の式
+    pub expr: TypeExpr,
+    /// その後ろの位置
+    pub next: Cursor,
+}
+
+impl hozo_runtime::Json for TypeRead {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "expr", &self.expr)?;
+        hozo_runtime::json::write_field(&mut m, "next", &self.next)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for TypeRead {
+    const NAME: &'static str = "hozo.analyzer.TypeRead";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "expr" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "next" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            expr: hozo_runtime::json::required(f0, "expr")?,
+            next: hozo_runtime::json::required(f1, "next")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for TypeRead {}
+
+/// TypeRead の下書き。値を入れてから、TypeRead::build で仕上げる。
+pub struct TypeReadDraft {
+    pub expr: TypeExpr,
+    pub next: Cursor,
+}
+
+impl TypeRead {
+    /// 下書きから TypeRead を仕上げる。
+    pub fn build(draft: TypeReadDraft) -> Result<TypeRead, hozo_runtime::ValidationError> {
+        let value = TypeRead {
+            expr: draft.expr,
+            next: draft.next,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// FieldRead はフィールドの名前、`:`、型を読んだ結果
+#[derive(Debug, Clone, PartialEq)]
+pub struct FieldRead {
+    /// フィールドの名前
+    pub name: Token,
+    /// 型
+    pub type_: TypeExpr,
+    /// その後ろの位置
+    pub next: Cursor,
+}
+
+impl hozo_runtime::Json for FieldRead {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::write_field(&mut m, "type", &self.type_)?;
+        hozo_runtime::json::write_field(&mut m, "next", &self.next)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for FieldRead {
+    const NAME: &'static str = "hozo.analyzer.FieldRead";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "type" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "next" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            name: hozo_runtime::json::required(f0, "name")?,
+            type_: hozo_runtime::json::required(f1, "type")?,
+            next: hozo_runtime::json::required(f2, "next")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for FieldRead {}
+
+/// FieldRead の下書き。値を入れてから、FieldRead::build で仕上げる。
+pub struct FieldReadDraft {
+    pub name: Token,
+    pub type_: TypeExpr,
+    pub next: Cursor,
+}
+
+impl FieldRead {
+    /// 下書きから FieldRead を仕上げる。
+    pub fn build(draft: FieldReadDraft) -> Result<FieldRead, hozo_runtime::ValidationError> {
+        let value = FieldRead {
+            name: draft.name,
+            type_: draft.type_,
+            next: draft.next,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Field は `Field`
+#[derive(Debug, Clone, PartialEq)]
+pub struct Field {
+    /// フィールドの名前
+    pub name: Token,
+    /// 型
+    pub type_: TypeExpr,
+}
+
+impl hozo_runtime::Json for Field {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::write_field(&mut m, "type", &self.type_)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Field {
+    const NAME: &'static str = "hozo.analyzer.Field";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "type" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            name: hozo_runtime::json::required(f0, "name")?,
+            type_: hozo_runtime::json::required(f1, "type")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Field {}
+
+/// Field の下書き。値を入れてから、Field::build で仕上げる。
+pub struct FieldDraft {
+    pub name: Token,
+    pub type_: TypeExpr,
+}
+
+impl Field {
+    /// 下書きから Field を仕上げる。
+    pub fn build(draft: FieldDraft) -> Result<Field, hozo_runtime::ValidationError> {
+        let value = Field {
+            name: draft.name,
+            type_: draft.type_,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// OverriddenType は `Override` の、`:` の後ろ
+#[derive(Debug, Clone, PartialEq)]
+pub enum OverriddenType {
+    /// `never`: そのフィールドを、なくす
+    Removed(Token),
+    /// 型の式: 型を変える
+    Changed(TypeExpr),
+}
+
+impl hozo_runtime::Json for OverriddenType {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Removed(v) => hozo_runtime::Json::write(v, s),
+            Self::Changed(v) => hozo_runtime::Json::write(v, s),
+        }
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = hozo_runtime::json::buffer(d)?;
+        let arm = v.arm("hozo.analyzer.OverriddenType", &[
+            hozo_runtime::json::Arm::Keys(&["text", "range"]),
+            hozo_runtime::json::Arm::Keys(&["prefix", "suffixes", "cases"]),
+        ])?;
+        match arm {
+            0 => Ok(Self::Removed(v.read()?)),
+            1 => Ok(Self::Changed(v.read()?)),
+            _ => Err(v.unreadable("hozo.analyzer.OverriddenType")),
+        }
+    }
+}
+
+impl hozo_runtime::Validate for OverriddenType {}
+
+/// Override は `Override`
+#[derive(Debug, Clone, PartialEq)]
+pub struct Override {
+    /// 元の model のフィールドの名前
+    pub name: Token,
+    /// `:` の後ろ。書いていなければ、ない
+    pub type_: Option<OverriddenType>,
+}
+
+impl hozo_runtime::Json for Override {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::write_optional(&mut m, "type", &self.type_)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Override {
+    const NAME: &'static str = "hozo.analyzer.Override";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "type" => f1 = hozo_runtime::json::read_field(&mut a)?,
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            name: hozo_runtime::json::required(f0, "name")?,
+            type_: f1,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Override {}
+
+/// Override の下書き。値を入れてから、Override::build で仕上げる。
+pub struct OverrideDraft {
+    pub name: Token,
+    pub type_: Option<OverriddenType>,
+}
+
+impl Override {
+    /// 下書きから Override を仕上げる。
+    pub fn build(draft: OverrideDraft) -> Result<Override, hozo_runtime::ValidationError> {
+        let value = Override {
+            name: draft.name,
+            type_: draft.type_,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Index は `Index`
+#[derive(Debug, Clone, PartialEq)]
+pub struct Index {
+    /// キーの、説明のための名前
+    pub name: Token,
+    /// キーの型
+    pub key: TypeExpr,
+    /// 値の型
+    pub value: TypeExpr,
+}
+
+impl hozo_runtime::Json for Index {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::write_field(&mut m, "key", &self.key)?;
+        hozo_runtime::json::write_field(&mut m, "value", &self.value)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Index {
+    const NAME: &'static str = "hozo.analyzer.Index";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "key" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "value" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            name: hozo_runtime::json::required(f0, "name")?,
+            key: hozo_runtime::json::required(f1, "key")?,
+            value: hozo_runtime::json::required(f2, "value")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Index {}
+
+/// Index の下書き。値を入れてから、Index::build で仕上げる。
+pub struct IndexDraft {
+    pub name: Token,
+    pub key: TypeExpr,
+    pub value: TypeExpr,
+}
+
+impl Index {
+    /// 下書きから Index を仕上げる。
+    pub fn build(draft: IndexDraft) -> Result<Index, hozo_runtime::ValidationError> {
+        let value = Index {
+            name: draft.name,
+            key: draft.key,
+            value: draft.value,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Member は model の本体（`ModelBody`）の中の要素。`Index` が、ほかの要素と並ばないことは、葉 `memberSequence` が確かめる
+#[derive(Debug, Clone, PartialEq)]
+pub enum Member {
+    Field(Field),
+    Override(Override),
+    Index(Index),
+}
+
+impl hozo_runtime::Json for Member {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Field(v) => hozo_runtime::Json::write(v, s),
+            Self::Override(v) => hozo_runtime::Json::write(v, s),
+            Self::Index(v) => hozo_runtime::Json::write(v, s),
+        }
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::unreadable(d, "hozo.analyzer.Member")
+    }
+}
+
+impl hozo_runtime::Validate for Member {}
+
+/// ModelDecl は model の宣言（`main/docs/grammar.md`「model」の `ModelDecl`）の、解決の前の木。
+///
+/// | 生成規則 | 木 |
+/// |---|---|
+/// | `ModelDecl` | 型 `ModelDecl` |
+/// | `ModelDecl` の `[ "export" ]`、`Ident`、`[ "extends" QualifiedName ]` | `ModelDecl.exported`、`ModelDecl.name`、`ModelDecl.base` |
+/// | `ModelBody` | `Member` の並び（`ModelDecl.members`。その場で書く model は、`BodyRead.members`） |
+/// | `Member`（`Field`、`Override`）と `Index` | union `Member` のアーム。型 `Field`、`Override`、`Index` |
+/// | `Override` の `( Type \| "never" )` | union `OverriddenType`。`never` は、その位置でだけ意味を持つ語なので、`TypeExpr` に入れない |
+/// | `Field` と `Override` の `[ DocComment ] { Decorator }` | 木に、持たない |
+///
+/// - 名前（`Ident`、`FieldName`、`QualifiedName`）は、字句一つ（`Token`）。
+/// - 木になるのは、誤りのなかった範囲（`Requirement.ANALYZER_REQ4` の、範囲の頭）だけ。頭に誤りのある model の宣言は、木を
+///   持たない。誤りのある要素は、`Member` の並びに入らず、ほかの要素は、入る。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ModelDecl {
+    /// `export`。書いていなければ、ない
+    pub exported: Option<Token>,
+    /// model の名前
+    pub name: Token,
+    /// `extends` の後ろの名前。書いていなければ、ない
+    pub base: Option<Token>,
+    /// 本体の要素のうち、誤りのなかったもの。書いた順
+    pub members: Vec<Member>,
+}
+
+impl hozo_runtime::Json for ModelDecl {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_optional(&mut m, "exported", &self.exported)?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::write_optional(&mut m, "base", &self.base)?;
+        hozo_runtime::json::write_field(&mut m, "members", &self.members)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for ModelDecl {
+    const NAME: &'static str = "hozo.analyzer.ModelDecl";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "exported" => f0 = hozo_runtime::json::read_field(&mut a)?,
+                "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "base" => f2 = hozo_runtime::json::read_field(&mut a)?,
+                "members" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            exported: f0,
+            name: hozo_runtime::json::required(f1, "name")?,
+            base: f2,
+            members: hozo_runtime::json::required(f3, "members")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for ModelDecl {}
+
+/// ModelDecl の下書き。値を入れてから、ModelDecl::build で仕上げる。
+pub struct ModelDeclDraft {
+    pub exported: Option<Token>,
+    pub name: Token,
+    pub base: Option<Token>,
+    pub members: Vec<Member>,
+}
+
+impl ModelDecl {
+    /// 下書きから ModelDecl を仕上げる。
+    pub fn build(draft: ModelDeclDraft) -> Result<ModelDecl, hozo_runtime::ValidationError> {
+        let value = ModelDecl {
+            exported: draft.exported,
+            name: draft.name,
+            base: draft.base,
+            members: draft.members,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// BodyRead は model の本体を読んだ結果
+#[derive(Debug, Clone, PartialEq)]
+pub struct BodyRead {
+    /// 本体の要素の誤りの診断
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    /// 誤りのなかった要素。書いた順
+    pub members: Vec<Member>,
+}
+
+impl hozo_runtime::Json for BodyRead {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::write_field(&mut m, "members", &self.members)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for BodyRead {
+    const NAME: &'static str = "hozo.analyzer.BodyRead";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "diagnostics" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "members" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            diagnostics: hozo_runtime::json::required(f0, "diagnostics")?,
+            members: hozo_runtime::json::required(f1, "members")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for BodyRead {}
+
+/// BodyRead の下書き。値を入れてから、BodyRead::build で仕上げる。
+pub struct BodyReadDraft {
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    pub members: Vec<Member>,
+}
+
+impl BodyRead {
+    /// 下書きから BodyRead を仕上げる。
+    pub fn build(draft: BodyReadDraft) -> Result<BodyRead, hozo_runtime::ValidationError> {
+        let value = BodyRead {
+            diagnostics: draft.diagnostics,
+            members: draft.members,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// ModelRead は model の宣言を読んだ結果
+#[derive(Debug, Clone, PartialEq)]
+pub struct ModelRead {
+    /// 本体の要素の誤りの診断
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    /// 宣言の木
+    pub decl: ModelDecl,
+}
+
+impl hozo_runtime::Json for ModelRead {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::write_field(&mut m, "decl", &self.decl)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for ModelRead {
+    const NAME: &'static str = "hozo.analyzer.ModelRead";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "diagnostics" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "decl" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            diagnostics: hozo_runtime::json::required(f0, "diagnostics")?,
+            decl: hozo_runtime::json::required(f1, "decl")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for ModelRead {}
+
+/// ModelRead の下書き。値を入れてから、ModelRead::build で仕上げる。
+pub struct ModelReadDraft {
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    pub decl: ModelDecl,
+}
+
+impl ModelRead {
+    /// 下書きから ModelRead を仕上げる。
+    pub fn build(draft: ModelReadDraft) -> Result<ModelRead, hozo_runtime::ValidationError> {
+        let value = ModelRead {
+            diagnostics: draft.diagnostics,
+            decl: draft.decl,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// OutOfOrder: 決まった順序でない字句が来た。
 #[derive(Debug, Clone, PartialEq)]
 pub struct OutOfOrder {

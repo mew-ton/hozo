@@ -12,6 +12,9 @@
 //!   葉 `tagViolations` と `plainTagViolations` が見つけ、違反（`Violation`）で返す。範囲の中の、順序を外した字句と、本体の中の、並びを外した要素は、例外 `OutOfOrder`。例外は、
 //!   名前が `confined` で始まる op が受けて、診断にする。
 //! - 順序を確かめる op は、字句を一つずつ読み（`step`）、役目（`Role`、`Word`）で分ける。
+//! - 解決の前の木（決定 ANALYZER_ADR5）: 型の式（`typeExpr`）と、model の宣言（`modelDecl`）と、model の本体（`modelBody`）を
+//!   確かめる op は、読んだ字句を、`main/docs/grammar.md` の生成規則を写した型（`TypeExpr`、`ModelDecl`、`Member`）にして返す。
+//!   名前は、書いたままの字句で、どの宣言を指すかは、決めない。
 //! - 宣言の表（決定 ANALYZER_ADR4）: すべてのファイルの、名前の読めた宣言を、一つの並び（`Entry`）に集め、名前の重なり
 //!   （`duplicates`）と、核の型と形の名前（`coreNamed`）を、診断にする。
 

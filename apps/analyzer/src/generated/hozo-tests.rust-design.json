@@ -1,10 +1,11 @@
 {
   "tests": [
-    {"name": "hozo.analyzer.Requirement.ANALYZER_REQ1", "file": "src/generated/rust_design.rs", "lines": {"start": 62, "end": 64}},
-    {"name": "hozo.analyzer.Requirement.ANALYZER_REQ2", "file": "src/generated/rust_design.rs", "lines": {"start": 67, "end": 69}},
-    {"name": "hozo.analyzer.Requirement.ANALYZER_REQ3", "file": "src/generated/rust_design.rs", "lines": {"start": 72, "end": 74}},
-    {"name": "hozo.analyzer.Requirement.ANALYZER_REQ4", "file": "src/generated/rust_design.rs", "lines": {"start": 77, "end": 79}},
-    {"name": "hozo.analyzer.Requirement.ANALYZER_REQ5", "file": "src/generated/rust_design.rs", "lines": {"start": 82, "end": 84}},
-    {"name": "hozo.analyzer.Requirement.ANALYZER_REQ6", "file": "src/generated/rust_design.rs", "lines": {"start": 87, "end": 89}}
+    {"name": "hozo.analyzer.Requirement.ANALYZER_REQ1", "file": "src/generated/rust_design.rs", "lines": {"start": 80, "end": 82}},
+    {"name": "hozo.analyzer.Requirement.ANALYZER_REQ2", "file": "src/generated/rust_design.rs", "lines": {"start": 85, "end": 87}},
+    {"name": "hozo.analyzer.Requirement.ANALYZER_REQ3", "file": "src/generated/rust_design.rs", "lines": {"start": 90, "end": 92}},
+    {"name": "hozo.analyzer.Requirement.ANALYZER_REQ4", "file": "src/generated/rust_design.rs", "lines": {"start": 95, "end": 97}},
+    {"name": "hozo.analyzer.Requirement.ANALYZER_REQ5", "file": "src/generated/rust_design.rs", "lines": {"start": 100, "end": 102}},
+    {"name": "hozo.analyzer.Requirement.ANALYZER_REQ6", "file": "src/generated/rust_design.rs", "lines": {"start": 105, "end": 107}},
+    {"name": "hozo.analyzer.Requirement.ANALYZER_REQ7", "file": "src/generated/rust_design.rs", "lines": {"start": 110, "end": 112}}
   ]
 }

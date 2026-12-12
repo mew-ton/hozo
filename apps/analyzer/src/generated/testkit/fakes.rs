@@ -15,7 +15,7 @@ pub struct LeavesFake {
     pub enclosed: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Enclosed>,
     pub separated: hozo_runtime::testing::Fake<(crate::generated::Cursor,), Vec<crate::generated::Cursor>>,
     pub step: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Step>,
-    pub type_expr: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Cursor>,
+    pub type_expr: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::TypeRead>,
     pub decorators: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Cursor>,
     pub order_message: hozo_runtime::testing::Fake<(String, crate::generated::Token), String>,
     pub unreadable_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
@@ -82,7 +82,7 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.step.call("LeavesFake.step", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.step(at)))
     }
 
-    fn type_expr(&self, at: &crate::generated::Cursor) -> Result<crate::generated::Cursor, hozo_runtime::Error> {
+    fn type_expr(&self, at: &crate::generated::Cursor) -> Result<crate::generated::TypeRead, hozo_runtime::Error> {
         self.fake.type_expr.call("LeavesFake.type_expr", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.type_expr(at)))
     }
 

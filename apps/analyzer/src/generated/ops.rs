@@ -105,8 +105,10 @@ pub trait Leaves {
 
     /// type_expr は型の式が来る（`main/docs/grammar.md`「型」の `Type`）。`void` と `never` は、型の式でない。
     ///
+    /// @return 読んだ型の式と、その後ろの位置
+    ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn type_expr(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+    fn type_expr(&self, at: &Cursor) -> Result<TypeRead, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.typeExpr"))
     }
 
@@ -401,8 +403,10 @@ impl Impl {
 
     /// type_expr は型の式が来る（`main/docs/grammar.md`「型」の `Type`）。`void` と `never` は、型の式でない。
     ///
+    /// @return 読んだ型の式と、その後ろの位置
+    ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn type_expr(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+    pub(crate) fn type_expr(&self, at: &Cursor) -> Result<TypeRead, hozo_runtime::Error> {
         self.leaves.type_expr(at)
     }
 

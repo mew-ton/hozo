@@ -9,6 +9,9 @@
  *   葉 `tagViolations` と `plainTagViolations` が見つけ、違反（`Violation`）で返す。範囲の中の、順序を外した字句と、本体の中の、並びを外した要素は、例外 `OutOfOrder`。例外は、
  *   名前が `confined` で始まる op が受けて、診断にする。
  * - 順序を確かめる op は、字句を一つずつ読み（`step`）、役目（`Role`、`Word`）で分ける。
+ * - 解決の前の木（決定 ANALYZER_ADR5）: 型の式（`typeExpr`）と、model の宣言（`modelDecl`）と、model の本体（`modelBody`）を
+ *   確かめる op は、読んだ字句を、`main/docs/grammar.md` の生成規則を写した型（`TypeExpr`、`ModelDecl`、`Member`）にして返す。
+ *   名前は、書いたままの字句で、どの宣言を指すかは、決めない。
  * - 宣言の表（決定 ANALYZER_ADR4）: すべてのファイルの、名前の読めた宣言を、一つの並び（`Entry`）に集め、名前の重なり
  *   （`duplicates`）と、核の型と形の名前（`coreNamed`）を、診断にする。
  */
@@ -73,6 +76,26 @@ namespace hozo.analyzer {
      * 位置は、その宣言の名前。どのスコープでも、同じ。
      */
     ANALYZER_REQ6;
+
+    /**
+     * 型の式を読む葉 `typeExpr` は、読んだ字句を、解決の前の木（`TypeExpr`）にして返す。木の型は、`main/docs/grammar.md`「型」の
+     * 生成規則を写す。
+     *
+     * | 生成規則 | 木 |
+     * |---|---|
+     * | `Type` | 型 `TypeExpr` |
+     * | `TypePrefix` | union `TypePrefix`（`TypeExpr.prefix`） |
+     * | `TypePrefix` の `CoreType` と `QualifiedName` | アーム `TypePrefix.Named`: 名前の字句 |
+     * | `LiteralType` | アーム `TypePrefix.Literal`: リテラルの字句 |
+     * | `( "list" \| "nullable" \| "single" ) "<" Type ">"` | アーム `TypePrefix.Shaped`: 型 `ShapedType`（形の語の字句と、中の `TypeExpr`） |
+     * | `{ "[" "]" \| "?" }` | `TypeExpr.suffixes`: `[]` 一つにつき、`[` の字句。`?` は、書いた字句のまま（`?` の字句か、間を空けない二つの `?` の字句 `??`。`T??` の `??` は、字句一つ）。書いた順 |
+     * | `OnType` と `CaseRef` | `TypeExpr.cases`: ケースの名前の字句。書いた順。`on` を書いていなければ、空 |
+     *
+     * - 名前（`QualifiedName`、`CaseRef`）は、字句一つ（`Token`）。修飾した名前も、字句一つ（`Role.Qualified`）で、要素には、
+     *   分けない。
+     * - `void` と `never` は、`TypeExpr` にならない。
+     */
+    ANALYZER_REQ7;
   }
 
   /** 字句一つ */
@@ -317,6 +340,138 @@ namespace hozo.analyzer {
     next: Cursor;
   }
 
+  // ---- 解決の前の木 ----
+
+  /** 型の式（`main/docs/grammar.md`「型」の `Type`）。名前は、書いたままで、どの宣言を指すかは、決めていない */
+  model TypeExpr {
+    /** 頭（`TypePrefix`） */
+    prefix: TypePrefix;
+    /** 後ろに付く `[]` と `?`。書いた順。`[]` は、`[` の字句。`?` は、書いた字句のまま（`?` か `??`） */
+    suffixes: Token[];
+    /** 絞り込み（`OnType`）のケースの名前（`CaseRef`）。書いた順。`on` を書いていなければ、空 */
+    cases: Token[];
+  }
+
+  /** 型の式の頭（`TypePrefix`） */
+  union TypePrefix {
+    /** 名前: 核の型（`CoreType`）か、宣言した型（`QualifiedName`） */
+    Named: Token;
+    /** リテラルの型（`LiteralType`）のリテラル */
+    Literal: Token;
+    /** 形の語と、その中の型 */
+    Shaped: ShapedType;
+  }
+
+  /** 形の語で書いた型: `list<T>`、`nullable<T>`、`single<T>` */
+  model ShapedType {
+    /** 形の語 */
+    shape: Token;
+    /** `<` と `>` の間の型 */
+    inner: TypeExpr;
+  }
+
+  /** 型の式を読んだ結果 */
+  model TypeRead {
+    /** 読んだ型の式 */
+    expr: TypeExpr;
+    /** その後ろの位置 */
+    next: Cursor;
+  }
+
+  /** フィールドの名前、`:`、型を読んだ結果 */
+  model FieldRead {
+    /** フィールドの名前 */
+    name: Token;
+    /** 型 */
+    type: TypeExpr;
+    /** その後ろの位置 */
+    next: Cursor;
+  }
+
+  /** `Field` */
+  model Field {
+    /** フィールドの名前 */
+    name: Token;
+    /** 型 */
+    type: TypeExpr;
+  }
+
+  /** `Override` の、`:` の後ろ */
+  union OverriddenType {
+    /** `never`: そのフィールドを、なくす */
+    Removed: Token;
+    /** 型の式: 型を変える */
+    Changed: TypeExpr;
+  }
+
+  /** `Override` */
+  model Override {
+    /** 元の model のフィールドの名前 */
+    name: Token;
+    /** `:` の後ろ。書いていなければ、ない */
+    type: OverriddenType?;
+  }
+
+  /** `Index` */
+  model Index {
+    /** キーの、説明のための名前 */
+    name: Token;
+    /** キーの型 */
+    key: TypeExpr;
+    /** 値の型 */
+    value: TypeExpr;
+  }
+
+  /** model の本体（`ModelBody`）の中の要素。`Index` が、ほかの要素と並ばないことは、葉 `memberSequence` が確かめる */
+  union Member {
+    Field: Field;
+    Override: Override;
+    Index: Index;
+  }
+
+  /**
+   * model の宣言（`main/docs/grammar.md`「model」の `ModelDecl`）の、解決の前の木。
+   *
+   * | 生成規則 | 木 |
+   * |---|---|
+   * | `ModelDecl` | 型 `ModelDecl` |
+   * | `ModelDecl` の `[ "export" ]`、`Ident`、`[ "extends" QualifiedName ]` | `ModelDecl.exported`、`ModelDecl.name`、`ModelDecl.base` |
+   * | `ModelBody` | `Member` の並び（`ModelDecl.members`。その場で書く model は、`BodyRead.members`） |
+   * | `Member`（`Field`、`Override`）と `Index` | union `Member` のアーム。型 `Field`、`Override`、`Index` |
+   * | `Override` の `( Type \| "never" )` | union `OverriddenType`。`never` は、その位置でだけ意味を持つ語なので、`TypeExpr` に入れない |
+   * | `Field` と `Override` の `[ DocComment ] { Decorator }` | 木に、持たない |
+   *
+   * - 名前（`Ident`、`FieldName`、`QualifiedName`）は、字句一つ（`Token`）。
+   * - 木になるのは、誤りのなかった範囲（`Requirement.ANALYZER_REQ4` の、範囲の頭）だけ。頭に誤りのある model の宣言は、木を
+   *   持たない。誤りのある要素は、`Member` の並びに入らず、ほかの要素は、入る。
+   */
+  model ModelDecl {
+    /** `export`。書いていなければ、ない */
+    exported: Token?;
+    /** model の名前 */
+    name: Token;
+    /** `extends` の後ろの名前。書いていなければ、ない */
+    base: Token?;
+    /** 本体の要素のうち、誤りのなかったもの。書いた順 */
+    members: Member[];
+  }
+
+  /** model の本体を読んだ結果 */
+  model BodyRead {
+    /** 本体の要素の誤りの診断 */
+    diagnostics: hozo.common.Diagnostic[];
+    /** 誤りのなかった要素。書いた順 */
+    members: Member[];
+  }
+
+  /** model の宣言を読んだ結果 */
+  model ModelRead {
+    /** 本体の要素の誤りの診断 */
+    diagnostics: hozo.common.Diagnostic[];
+    /** 宣言の木 */
+    decl: ModelDecl;
+  }
+
   /**
    * 決まった順序でない字句が来た。
    *
@@ -443,29 +598,29 @@ namespace hozo.analyzer {
    */
   fn step(at: Cursor): Step throws Unreadable, OutOfRange;
 
-  /** 命名が来る */
-  fn naming(at: Cursor): Cursor {
+  /** 命名が来る。読んだ字句と、その後ろの位置を返す */
+  fn naming(at: Cursor): Step {
     val s = step(at);
     return match (s.token by Role) {
-      Naming => s.next;
+      Naming => s;
       else => throw OutOfOrder("名前", s.token);
     };
   }
 
-  /** 名前が来る。修飾してよい（`QualifiedName`） */
-  fn qualified(at: Cursor): Cursor {
+  /** 名前が来る。修飾してよい（`QualifiedName`）。読んだ字句と、その後ろの位置を返す */
+  fn qualified(at: Cursor): Step {
     val s = step(at);
     return match (s.token by Role) {
-      Naming, Qualified => s.next;
+      Naming, Qualified => s;
       else => throw OutOfOrder("名前", s.token);
     };
   }
 
-  /** フィールドの名前が来る。予約語でもよい（`FieldName`） */
-  fn fieldName(at: Cursor): Cursor {
+  /** フィールドの名前が来る。予約語でもよい（`FieldName`）。読んだ字句と、その後ろの位置を返す */
+  fn fieldName(at: Cursor): Step {
     val s = step(at);
     return match (s.token by Role) {
-      Naming, Word => s.next;
+      Naming, Word => s;
       else => throw OutOfOrder("フィールドの名前", s.token);
     };
   }
@@ -563,28 +718,56 @@ namespace hozo.analyzer {
   /**
    * 型の式が来る（`main/docs/grammar.md`「型」の `Type`）。`void` と `never` は、型の式でない。
    *
+   * @return 読んだ型の式と、その後ろの位置
    * @throws OutOfOrder 型の式の順序でない
    * @throws Unreadable 読んだ字句が、字句として読めない文字の並び
    * @throws OutOfRange 読んだ字句が、型の範囲を超えるリテラル
    */
-  fn typeExpr(at: Cursor): Cursor throws Mistake;
+  @prd.ref(Requirement.ANALYZER_REQ7)
+  fn typeExpr(at: Cursor): TypeRead throws Mistake;
 
   /** 戻り値の型が来る（`main/docs/grammar.md`「関数の宣言」の `ReturnType`）: `void` か、`never` か、型の式 */
   fn returnType(at: Cursor): Cursor {
     val s = step(at);
-    return match (s.token by Word) {
-      Void, Never => s.next;
-      else => typeExpr(at);
-    };
+    val after: Cursor;
+    match (s.token by Word) {
+      Void, Never => {
+        after = s.next;
+      };
+      else => {
+        val typed = typeExpr(at);
+        after = typed.next;
+      };
+    }
+    return after;
   }
 
-  /** override の型が来る（`main/docs/grammar.md`「model」の `Override` の、`:` の後ろ）: `never` か、型の式 */
-  fn overriddenType(at: Cursor): Cursor {
+  /**
+   * override の型が来て、並びが終わる（`main/docs/grammar.md`「model」の `Override` の、`:` の後ろ）: `never` か、型の式
+   */
+  fn overriddenType(at: Cursor): OverriddenType {
     val s = step(at);
-    return match (s.token by Word) {
-      Never => s.next;
-      else => typeExpr(at);
-    };
+    val found: OverriddenType;
+    match (s.token by Word) {
+      Never => {
+        ended(s.next);
+        found = s.token;
+      };
+      else => {
+        val typed = typeExpr(at);
+        ended(typed.next);
+        found = typed.expr;
+      };
+    }
+    return found;
+  }
+
+  /** フィールドの名前、`:`、型が来る */
+  fn fieldTyping(at: Cursor): FieldRead {
+    val named = fieldName(at);
+    val after = colon(named.next);
+    val typed = typeExpr(after);
+    return { name: named.token, type: typed.expr, next: typed.next };
   }
 
   // ---- 修飾 ----
@@ -610,15 +793,6 @@ namespace hozo.analyzer {
     };
   }
 
-  /** `export` が、あれば、来る */
-  fn exportWord(at: Cursor): Cursor {
-    val s = step(at);
-    return match (s.token by Word) {
-      Export => s.next;
-      else => at;
-    };
-  }
-
   /** 修飾は、説明のコメントだけ */
   fn described(at: Cursor) {
     val doc = docComment(at);
@@ -632,12 +806,27 @@ namespace hozo.analyzer {
     ended(applied);
   }
 
-  /** 修飾は、説明のコメント、デコレータの適用、`export` の順 */
-  fn exportable(at: Cursor) {
+  /**
+   * 修飾は、説明のコメント、デコレータの適用、`export` の順。
+   *
+   * @return `export` の字句。書いていなければ、ない
+   */
+  fn exportable(at: Cursor): Token? {
     val doc = docComment(at);
     val applied = decorators(doc);
-    val exported = exportWord(applied);
-    ended(exported);
+    val s = step(applied);
+    val found: Token?;
+    match (s.token by Word) {
+      Export => {
+        ended(s.next);
+        found = s.token;
+      };
+      else => {
+        ended(applied);
+        found = none;
+      };
+    }
+    return found;
   }
 
   // ---- 終端 ----
@@ -740,105 +929,111 @@ namespace hozo.analyzer {
 
   // ---- 宣言ごとの順序 ----
 
-  /** model の名前の後ろ: `extends` と名前が、あれば、来て、`{` */
-  fn modelBase(at: Cursor) {
+  /**
+   * model の名前の後ろ: `extends` と名前が、あれば、来て、`{`。
+   *
+   * @return `extends` の後ろの名前。書いていなければ、ない
+   */
+  fn modelBase(at: Cursor): Token? {
     val s = step(at);
+    val found: Token?;
     match (s.token by Word) {
       Extends => {
         val base = qualified(s.next);
-        val open = scopeOpen(base);
+        val open = scopeOpen(base.next);
         ended(open);
+        found = base.token;
       };
       else => {
         val open = scopeOpen(at);
         ended(open);
+        found = none;
       };
     }
+    return found;
   }
 
   /** `Field`: フィールドの名前、`:`、型。終端は `;` */
-  fn fieldDecl(chunk: Chunk) {
+  fn fieldDecl(chunk: Chunk): Field {
     decorated(chunk.modifiers);
-    val named = fieldName(chunk.head);
-    val typed = colon(named);
-    val after = typeExpr(typed);
-    ended(after);
+    val typed = fieldTyping(chunk.head);
+    ended(typed.next);
     terminated(chunk.tail);
+    return { name: typed.name, type: typed.type };
   }
 
   /** override の名前の後ろ: `:` と型が、あれば、来る */
-  fn overrideType(at: Cursor) {
+  fn overrideType(at: Cursor): OverriddenType? {
     val s = step(at);
+    val found: OverriddenType?;
     match (s.token by Role) {
-      Nothing => none;
+      Nothing => {
+        found = none;
+      };
       else => {
         val typed = colon(at);
-        val after = overriddenType(typed);
-        ended(after);
+        found = overriddenType(typed);
       };
     }
+    return found;
   }
 
   /** `Override`: `override`、フィールドの名前、`:` と型（省ける）。終端は `;` */
-  fn overrideDecl(chunk: Chunk) {
+  fn overrideDecl(chunk: Chunk): Override {
     decorated(chunk.modifiers);
     val word = step(chunk.head);
     val named = fieldName(word.next);
-    overrideType(named);
+    val changed = overrideType(named.next);
     terminated(chunk.tail);
+    return { name: named.token, type: changed };
   }
 
-  /** インデックスのキー: `[`、フィールドの名前、`:`、型、`]` */
-  fn indexKey(at: Cursor): Cursor {
-    val open = bracketOpen(at);
-    val named = fieldName(open);
-    val typed = colon(named);
-    val key = typeExpr(typed);
-    return bracketClose(key);
-  }
-
-  /** `Index`: インデックスのキー、`:`、型。修飾は、持たない。終端は `;` */
-  fn indexDecl(chunk: Chunk) {
+  /** `Index`: `[`、フィールドの名前、`:`、型、`]`、`:`、型。修飾は、持たない。終端は `;` */
+  fn indexDecl(chunk: Chunk): Index {
     ended(chunk.modifiers);
-    val keyed = indexKey(chunk.head);
-    val typed = colon(keyed);
-    val after = typeExpr(typed);
-    ended(after);
+    val open = bracketOpen(chunk.head);
+    val key = fieldTyping(open);
+    val close = bracketClose(key.next);
+    val typed = colon(close);
+    val value = typeExpr(typed);
+    ended(value.next);
     terminated(chunk.tail);
+    return { name: key.name, key: key.type, value: value.expr };
   }
 
-  /** model の本体の中の要素一つの順序を、要素の種類（`ModelMember`）ごとの op で確かめる */
-  fn modelMember(chunk: Chunk) {
-    match (chunk by ModelMember) {
+  /** model の本体の中の要素一つの順序を、要素の種類（`ModelMember`）ごとの op で確かめ、読んだ要素を返す */
+  fn modelMember(chunk: Chunk): Member {
+    return match (chunk by ModelMember) {
       Field => fieldDecl(chunk);
       Override => overrideDecl(chunk);
       Index => indexDecl(chunk);
-    }
+    };
   }
 
   /**
    * model の本体の中の要素一つを確かめる。その要素の誤りは、ここで受けて、診断にする: 返す診断は、一つまで。
    *
    * @param path 範囲のあるファイルのパス
+   * @return 誤りがなければ、読んだ要素一つ。誤りがあれば、診断一つで、要素は、ない
    */
   @prd.ref(Requirement.ANALYZER_REQ4)
-  fn confinedModelMember(path: string, chunk: Chunk): hozo.common.Diagnostic[] {
-    val found: hozo.common.Diagnostic[];
+  fn confinedModelMember(path: string, chunk: Chunk): BodyRead {
+    val found: BodyRead;
     try {
-      modelMember(chunk);
-      found = [];
+      val member = modelMember(chunk);
+      found = { diagnostics: [], members: [member] };
     } catch (e by Failure) {
       Order => {
         val mistake = orderDiagnostic(path, e.expected, e.found);
-        found = [mistake];
+        found = { diagnostics: [mistake], members: [] };
       };
       Lexical => {
         val mistake = unreadableDiagnostic(path, e.found);
-        found = [mistake];
+        found = { diagnostics: [mistake], members: [] };
       };
       Range => {
         val mistake = rangeDiagnostic(path, e.found);
-        found = [mistake];
+        found = { diagnostics: [mistake], members: [] };
       };
     }
     return found;
@@ -855,31 +1050,45 @@ namespace hozo.analyzer {
    */
   fn memberSequence(owner: Chunk): throws OutOfOrder;
 
-  /** model の本体（`ModelBody`）: 中の要素ごとに、説明のコメントの中のタグと、要素の順序を確かめる */
-  fn modelBody(path: string, body: Chunk[]): hozo.common.Diagnostic[] {
+  /**
+   * model の本体（`ModelBody`）: 中の要素ごとに、説明のコメントの中のタグと、要素の順序を確かめ、誤りのなかった要素を並べる。
+   */
+  fn modelBody(path: string, body: Chunk[]): BodyRead {
     val found: hozo.common.Diagnostic[];
+    val members: Member[];
     for (val element of body) {
       val tagged = tagMistakes(path, element.modifiers);
       for (val mistake of tagged) {
         found collect mistake;
       }
-      val mistakes = confinedModelMember(path, element);
-      for (val mistake of mistakes) {
+      val one = confinedModelMember(path, element);
+      for (val mistake of one.diagnostics) {
         found collect mistake;
       }
+      for (val member of one.members) {
+        members collect member;
+      }
     }
-    return found;
+    return { diagnostics: found, members: members };
   }
 
-  /** `ModelDecl`: `model`、命名、`extends` と名前（省ける）、`{`。終端は `}`。本体は、model の本体 */
-  fn modelDecl(path: string, chunk: Chunk): hozo.common.Diagnostic[] {
-    exportable(chunk.modifiers);
+  /**
+   * `ModelDecl`: `model`、命名、`extends` と名前（省ける）、`{`。終端は `}`。本体は、model の本体。
+   *
+   * @return 本体の中の要素の誤りの診断と、宣言の木。頭の誤りは、例外で、木は、返らない
+   */
+  fn modelDecl(path: string, chunk: Chunk): ModelRead {
+    val exported = exportable(chunk.modifiers);
     val word = step(chunk.head);
     val named = naming(word.next);
-    modelBase(named);
+    val base = modelBase(named.next);
     closed(chunk.tail);
     memberSequence(chunk);
-    return modelBody(path, chunk.body);
+    val body = modelBody(path, chunk.body);
+    return {
+      diagnostics: body.diagnostics,
+      decl: { exported: exported, name: named.token, base: base, members: body.members }
+    };
   }
 
   /** `ScalarDecl`: `scalar`、命名、`extends`、型。終端は `;` */
@@ -887,9 +1096,9 @@ namespace hozo.analyzer {
     exportable(chunk.modifiers);
     val word = step(chunk.head);
     val named = naming(word.next);
-    val base = extendsWord(named);
+    val base = extendsWord(named.next);
     val after = typeExpr(base);
-    ended(after);
+    ended(after.next);
     terminated(chunk.tail);
   }
 
@@ -898,9 +1107,9 @@ namespace hozo.analyzer {
     decorated(chunk.modifiers);
     val word = step(chunk.head);
     val named = naming(word.next);
-    val typed = colon(named);
+    val typed = colon(named.next);
     val after = typeExpr(typed);
-    ended(after);
+    ended(after.next);
     terminated(chunk.tail);
   }
 
@@ -911,7 +1120,7 @@ namespace hozo.analyzer {
       ScopeOpen => ended(s.next);
       else => {
         val after = typeExpr(at);
-        ended(after);
+        ended(after.next);
       };
     }
   }
@@ -944,7 +1153,8 @@ namespace hozo.analyzer {
     }
     memberTail(chunk.tail);
     memberSequence(chunk);
-    return modelBody(path, chunk.body);
+    val body = modelBody(path, chunk.body);
+    return body.diagnostics;
   }
 
   /**
@@ -995,7 +1205,7 @@ namespace hozo.analyzer {
     exportable(chunk.modifiers);
     val word = step(chunk.head);
     val named = naming(word.next);
-    val open = scopeOpen(named);
+    val open = scopeOpen(named.next);
     ended(open);
     closed(chunk.tail);
     return unionBody(path, chunk.body);
@@ -1004,9 +1214,9 @@ namespace hozo.analyzer {
   /** 引数一つ（`OpParam`）: 命名、`:`、型 */
   fn parameter(at: Cursor) {
     val named = naming(at);
-    val typed = colon(named);
+    val typed = colon(named.next);
     val after = typeExpr(typed);
-    ended(after);
+    ended(after.next);
   }
 
   /** 引数の並び（`OpParams`）: `(`、`,` で区切った引数、`)` */
@@ -1220,7 +1430,7 @@ namespace hozo.analyzer {
     exportable(chunk.modifiers);
     val word = step(chunk.head);
     val named = naming(word.next);
-    val params = parameters(named);
+    val params = parameters(named.next);
     opRest(params);
     finished(chunk.tail);
     return wiringBody(path, chunk);
@@ -1232,7 +1442,7 @@ namespace hozo.analyzer {
     match (s.token by Word) {
       Reads => {
         val target = qualified(s.next);
-        ended(target);
+        ended(target.next);
       };
       else => throw OutOfOrder("reads", s.token);
     }
@@ -1256,7 +1466,7 @@ namespace hozo.analyzer {
     val kind = step(chunk.head);
     val word = fnWord(kind.next);
     val named = naming(word);
-    val params = parameters(named);
+    val params = parameters(named.next);
     val typed = colon(params);
     readType(typed);
     terminated(chunk.tail);
@@ -1280,7 +1490,7 @@ namespace hozo.analyzer {
       else => {
         val typed = colon(at);
         val shape = typeExpr(typed);
-        val open = scopeOpen(shape);
+        val open = scopeOpen(shape.next);
         ended(open);
       };
     }
@@ -1306,7 +1516,7 @@ namespace hozo.analyzer {
     exportable(chunk.modifiers);
     val word = step(chunk.head);
     val named = naming(word.next);
-    exceptionRest(named);
+    exceptionRest(named.next);
     finished(chunk.tail);
     return wiringBody(path, chunk);
   }
@@ -1314,7 +1524,7 @@ namespace hozo.analyzer {
   /** bind の対象: 名前、`.`、`*` か `**` */
   fn bindTarget(at: Cursor) {
     val space = qualified(at);
-    val member = dot(space);
+    val member = dot(space.next);
     val all = wildcard(member);
     ended(all);
   }
@@ -1324,7 +1534,7 @@ namespace hozo.analyzer {
     ended(chunk.modifiers);
     val word = step(chunk.head);
     val named = naming(word.next);
-    val target = toWord(named);
+    val target = toWord(named.next);
     bindTarget(target);
     terminated(chunk.tail);
   }
@@ -1440,7 +1650,8 @@ namespace hozo.analyzer {
     val found: hozo.common.Diagnostic[];
     match (declaration by Kind) {
       Model => {
-        found = modelDecl(path, chunk);
+        val parsed = modelDecl(path, chunk);
+        found = parsed.diagnostics;
       };
       Union => {
         found = unionDecl(path, chunk);
