@@ -1,12 +1,12 @@
 // MATCH_REQ3（main/docs/check.md「classify / match」。文法で閉じる）: アームの本体に、ブロックで囲まずに match は書けない（{ … } で囲む）。
-// パーサーは壊れたアームを捨てて match を残すので、「アームが一つ以上要る」の SYN_REQ3 と、ケース A が足りない MATCH_REQ2 も続いて出る
+// 読めなかったアームのある match には、アームが欠けたことから出る診断（アームが一つ以上要る、ケースが足りない）は、出ない
 namespace a {
   model M { id: string; }
   classify C of M { A; }
   fn use(m: M);
   fn f(m: M) {
-    match (m by C) {                     // ERROR: MATCH_REQ2
+    match (m by C) {
       A => match (m by C) { A => use(m); };   // ERROR: SYN_REQ3
-    };                                 // ERROR: SYN_REQ3
+    };
   }
 }
