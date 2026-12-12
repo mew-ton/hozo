@@ -313,7 +313,7 @@ func (w *wiringBody) atom(a ir.Atom, hint ir.Type) value {
 		}
 		v := w.path(value{code: l.rust, typ: l.typ, place: true, detached: true}, x.Path[1:], isFloat(innermost(hint)))
 		if !v.detached || len(x.Path) == 1 {
-			w.read[l.id] = true
+			w.use(l.id)
 		}
 		v.detached = false
 		return v

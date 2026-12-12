@@ -53,9 +53,11 @@ type local struct {
 type wiringBody struct {
 	e *emitter
 	o *ir.Op
-	// read は、本体が読んだ名前（local.id）。known は、一度目に分かった read（一度目の間は nil: どの名前も、読まれるものとして書く）。
-	read  map[int]bool
-	known map[int]bool
+	// read は、本体が読んだ名前（local.id）ごとの、最後に読んだ位置（reads の値。1 から）。reads は、ここまでに、名前を読んだ回数。
+	// known は、一度目に分かった read（一度目の間は nil: どの名前も、読まれるものとして書く）。
+	read  map[int]int
+	reads int
+	known map[int]int
 	// scopes は、見えている名前（内側のブロックが、後ろ）。nextID は、次の local.id。
 	scopes []map[string]*local
 	nextID int
@@ -66,8 +68,8 @@ type wiringBody struct {
 	// 読んだ状態: そのアームの中では、読み直さず、その値を使う。
 	states map[string]string
 	pinned map[string]string
-	// avoid は、いま読む状態の値を使う、match のアームの中の、val と for の変数の Rust の名前（同「状態の参照」: 読んだ値の名前は、
-	// これも避ける）。
+	// avoid は、いま読む状態の値を使う、match のアームの中の、val と for の変数と、受けた例外の名前の Rust の名前（同「状態の参照」:
+	// 読んだ値の名前は、これも避ける）。
 	avoid map[string]bool
 	// narrowings は、いま書いている match のアームの中での、対象の置き換え（外側のアームが、先。同「絞り込んだ値」）。
 	narrowings []narrowing
@@ -99,7 +101,7 @@ func (e *emitter) body(o *ir.Op) string {
 
 // run は、本体を一度書く。本体が読まない引数は、頭に、引数の順に `let _ = &<引数>;`（同「名前」）。戻り値のない配線は、最後に `Ok(())`。
 func (w *wiringBody) run() string {
-	w.read = map[int]bool{}
+	w.read = map[int]int{}
 	w.taken = map[string]bool{}
 	w.push()
 	params := make([]*local, len(w.o.Params))
@@ -188,7 +190,18 @@ func (w *wiringBody) lookupLocal(name string) *local {
 }
 
 // isRead は、名前 l が、本体のどこかで読まれるか（一度目の間は、いつも真）。
-func (w *wiringBody) isRead(l *local) bool { return w.known == nil || w.known[l.id] }
+func (w *wiringBody) isRead(l *local) bool { return w.known == nil || w.known[l.id] > 0 }
+
+// use は、名前（local.id か、narrowing.id）id を、いまの位置で読んだことを、覚える。
+func (w *wiringBody) use(id int) {
+	w.reads++
+	w.read[id] = w.reads
+}
+
+// isReadAfter は、名前 l が、位置 mark（そのときの wiringBody.reads）より後ろで読まれるか（一度目の間は、いつも真）。
+func (w *wiringBody) isReadAfter(l *local, mark int) bool {
+	return w.known == nil || w.known[l.id] > mark
+}
 
 // temp は、次の、途中の値の名前 v<n>（Requirement.RUST_REQ8 の「名前」: 本体に現れる順に、0 から。引数、val、for の変数、受けた例外の
 // 名前、状態を読んだ値の名前は、飛ばす）。release は、使わなかった名前を返す関数。
@@ -492,7 +505,7 @@ func (e *emitter) atomStates(atoms []ir.Atom) []string {
 }
 
 // readStates は、文 st が使う状態を読む行（readAtoms）。
-// 文が match を持つなら、読んだ値は、アームの中でも使う: 名前は、アームの中の val と for の変数の名前も避ける。
+// 文が match を持つなら、読んだ値は、アームの中でも使う: 名前は、アームの中の val と for の変数と、受けた例外の名前も避ける。
 func (w *wiringBody) readStates(st ir.Statement) []string {
 	avoid := map[string]bool{}
 	for _, b := range ir.StatementArmBlocks(st) {
@@ -504,7 +517,8 @@ func (w *wiringBody) readStates(st ir.Statement) []string {
 	return lines
 }
 
-// declaredNames は、文の並び stmts（中のブロックを含む）が宣言する、val と for の変数の Rust の名前を、into に足す。
+// declaredNames は、文の並び stmts（中のブロックを含む）が宣言する、val と for の変数と、受けた例外の名前（catch (e) の e）の
+// Rust の名前を、into に足す。
 func declaredNames(stmts []ir.Statement, into map[string]bool) {
 	ir.WalkStatements(stmts, func(st ir.Statement) {
 		switch s := st.(type) {
@@ -512,6 +526,8 @@ func declaredNames(stmts []ir.Statement, into map[string]bool) {
 			into[rustlang.Ident(s.Name)] = true
 		case ir.ForStmt:
 			into[rustlang.Ident(s.Var)] = true
+		case ir.TryStmt:
+			into[rustlang.Ident(s.Catch.Name)] = true
 		}
 	})
 }

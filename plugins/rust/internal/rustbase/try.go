@@ -57,7 +57,7 @@ func (w *wiringBody) try(s *ir.TryStmt) []string {
 	body, _ := w.block(s.Body)
 	inner = append(inner, body...)
 	for _, l := range shadows {
-		w.read[l.id] = true // Ok(…) が読む
+		w.use(l.id) // Ok(…) が読む
 	}
 	inner = append(inner, "Ok("+tuple(names)+")")
 	w.pop()
@@ -67,29 +67,35 @@ func (w *wiringBody) try(s *ir.TryStmt) []string {
 	lines = append(lines, indent(inner, "    ")...)
 	lines = append(lines, "})() {")
 
-	// Ok のアーム: 返った値を v<n> で受けて、外の変数に入れる
+	// 返った値を受ける v<n> の番号は、catch のブロックの中の番号より前
+	temps := make([]string, len(returned))
+	for i := range returned {
+		temps[i], _ = w.temp()
+	}
+
+	// catch のブロック
+	w.push()
+	e := w.declare(s.Catch.Name, nil)
+	caught, _ := w.block(s.Catch.Body)
+	w.pop()
+
+	// Ok のアーム: 返った値を v<n> で受けて、外の変数に入れる。その try の文より後ろで読まれない変数には `let _ = &x;`（同「読まれて
+	// いない外の変数」: catch のブロックの中の読みは、数えない）
 	if len(returned) == 0 {
 		lines = append(lines, "    Ok(()) => {}")
 	} else {
-		temps := make([]string, len(returned))
-		for i := range returned {
-			temps[i], _ = w.temp()
-		}
+		after := w.reads // ここより後ろの読みが、その try の文より後ろの読み
 		lines = append(lines, "    Ok("+tuple(temps)+") => {")
 		for i, l := range returned {
 			lines = append(lines, "        "+l.rust+" = "+temps[i]+";")
-			if !w.isRead(l) {
+			if !w.isReadAfter(l, after) {
 				lines = append(lines, "        let _ = &"+l.rust+";")
 			}
 		}
 		lines = append(lines, "    }")
 	}
 
-	// Err のアーム: catch のブロック。受けるのは、仕様の例外だけ
-	w.push()
-	e := w.declare(s.Catch.Name, nil)
-	caught, _ := w.block(s.Catch.Body)
-	w.pop()
+	// Err のアーム: 受けるのは、仕様の例外だけ
 	lines = append(lines, "    // catch ("+e.rust+")", "    Err("+e.rust+") => {",
 		"        if "+e.rust+".fqn().is_none() {", "            return Err("+e.rust+");", "        }")
 	lines = append(lines, indent(caught, "        ")...)
@@ -313,7 +319,8 @@ func (w *wiringBody) caughtArm(a *ir.MatchArm, valued bool, to ir.Type) []string
 
 // caughtValue は、受けた例外の値 a（`e.code`）の式（同「受けた例外の値」）: 値を、いま書いている文のすぐ前の `let v<n>` に受けて
 // （wiringBody.hoisted）、式は、その `v<n>`。`let` の右は、そこで e でありうる例外ごとの `if let Some(v<m>) = <名前>.downcast_ref::<<例外の型>>()`
-// の並び。hint は、当てはめる型。
+// の並び。写す式が、束ねる名前 v<m> を使わない例外（読むフィールドが、リテラルの型）は `if <名前>.downcast_ref::<<例外の型>>().is_some()`。
+// どの例外も使わなければ、v<m> の番号を取らない。hint は、当てはめる型。
 func (w *wiringBody) caughtValue(a ir.CaughtAtom, hint ir.Type) value {
 	e := w.caught(a.Name)
 	if len(a.Path) == 0 || len(a.Exceptions) == 0 {
@@ -321,9 +328,10 @@ func (w *wiringBody) caughtValue(a ir.CaughtAtom, hint ir.Type) value {
 		return value{code: "()"}
 	}
 	name, _ := w.temp()
-	bind, _ := w.temp()
+	bind, release := w.temp()
 	var branches []string
 	var got value
+	bound := false // 束ねる名前を使う例外がある
 	for i, fqn := range a.Exceptions {
 		x, isException := ir.As[ir.Exception](w.e.lookup(fqn))
 		var field *ir.OpParam
@@ -342,7 +350,16 @@ func (w *wiringBody) caughtValue(a ir.CaughtAtom, hint ir.Type) value {
 		if i == 0 {
 			got = v
 		}
-		branches = append(branches, "if let Some("+bind+") = "+e+".downcast_ref::<"+w.e.typePath(fqn, w.o.Name)+">() { "+w.own(v)+" }")
+		downcast := e + ".downcast_ref::<" + w.e.typePath(fqn, w.o.Name) + ">()"
+		if v.detached {
+			branches = append(branches, "if "+downcast+".is_some() { "+w.own(v)+" }")
+			continue
+		}
+		bound = true
+		branches = append(branches, "if let Some("+bind+") = "+downcast+" { "+w.own(v)+" }")
+	}
+	if !bound {
+		release()
 	}
 	w.hoisted = append(w.hoisted, "let "+name+": "+w.position(got.typ, got.boxed)+" = "+strings.Join(branches, " else ")+" else { return Err("+e+") };")
 	return value{code: name, typ: got.typ, boxed: got.boxed}

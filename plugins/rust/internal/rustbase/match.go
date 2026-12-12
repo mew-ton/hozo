@@ -36,7 +36,7 @@ func (w *wiringBody) narrowed(name, state string, path []string, hint ir.Type) (
 		base.detached = true
 		v := w.path(base, rest, isFloat(innermost(hint)))
 		if n.id >= 0 && (!v.detached || len(rest) == 0) {
-			w.read[n.id] = true
+			w.use(n.id)
 		}
 		v.detached = false
 		return v, true
@@ -79,8 +79,6 @@ func subjectText(a ir.Atom) string {
 	switch x := a.(type) {
 	case ir.NameAtom:
 		return strings.Join(x.Path, ".")
-	case ir.CaughtAtom:
-		return strings.Join(append([]string{x.Name}, x.Path...), ".")
 	case ir.StateAtom:
 		return strings.Join(append([]string{short(x.State)}, x.Path...), ".")
 	case ir.LiteralAtom:
@@ -287,6 +285,11 @@ func (w *wiringBody) match(m *ir.Match, valued bool, to ir.Type, head, tail stri
 		w.internal("match（分類 %s）の対象がない", m.Classify)
 		return nil, false
 	}
+	if x, isCaught := atom.(ir.CaughtAtom); isCaught {
+		// 受けた例外の値（e.code）を対象にした match は、言語の検査が断る（Rule.WIRE_REQ16、Rule.MATCH_REQ7）
+		w.internal("match（分類 %s）の対象が、受けた例外 %s の値", m.Classify, x.Name)
+		return nil, false
+	}
 	if owned {
 		lines = append(lines, "// match (by "+m.Classify+")")
 	} else {
@@ -338,20 +341,6 @@ func (w *wiringBody) match(m *ir.Match, valued bool, to ir.Type, head, tail stri
 			subject = value{code: name, typ: want, place: true}
 		}
 	default:
-		if _, isCaught := atom.(ir.CaughtAtom); isCaught {
-			// 受けた例外の値は、もう、let v<n> に受けた値: その名前が、対象
-			v := w.atom(atom, want)
-			if v.typ == nil {
-				return nil, false
-			}
-			subject = value{code: v.code, typ: v.typ, place: true, boxed: v.boxed}
-			if want != nil && w.position(v.typ, v.boxed) != w.rtype(want) {
-				name, _ := w.temp()
-				lines = append(lines, "let "+name+": "+w.rtype(want)+" = "+w.align(v, want, false)+";")
-				subject = value{code: name, typ: want, place: true}
-			}
-			break
-		}
 		t := want
 		if t == nil {
 			switch a := atom.(type) {
@@ -485,7 +474,7 @@ func (w *wiringBody) match(m *ir.Match, valued bool, to ir.Type, head, tail stri
 				}
 			}
 			// 束ねるのは、アームの本体が、その名前を使うときだけ
-			if w.known == nil || w.known[id] {
+			if w.known == nil || w.known[id] > 0 {
 				bind, _ = w.temp()
 			}
 			nw.v, nw.id = value{code: bind, typ: n.Type, place: true, boxref: a.pats[0].boxref}, id
@@ -733,7 +722,7 @@ func (w *wiringBody) predicateArm(m *ir.Match, a *ir.MatchArm, key *narrowing, a
 			w.narrowings = append(w.narrowings, nw)
 			continue
 		}
-		used := w.known == nil || w.known[id]
+		used := w.known == nil || w.known[id] > 0
 		from := outside
 		if state != "" {
 			if !used {
