@@ -16,6 +16,18 @@ use hozo_runtime::testing::Suite;
 /// 渡すファイルのパス。
 const PATH: &str = "spec/a.hozo";
 
+/// 同じスコープの、同じ名前の宣言のコード。
+const DUP: &str = "RES_REQ6";
+
+/// 核の型と形の名前を持つ、型と分類の宣言のコード。
+const CORE: &str = "RES_REQ7";
+
+/// 核の型と形の名前（`main/docs/grammar.md`「予約語」の 14 語）。
+const CORE_NAMES: [&str; 14] = [
+    "string", "boolean", "int", "float", "datetime", "date", "time", "duration", "unknown", "void",
+    "never", "list", "nullable", "single",
+];
+
 /// 順序の違反と、読めない字句のコード。
 const SYN: &str = "SYN_REQ3";
 /// 範囲を超えるリテラルのコード。
@@ -80,6 +92,11 @@ fn spans(code: &'static str, line: i64, col: i64, len: i64) -> Want {
     }
 }
 
+/// 診断 `want` のファイルを、`file` にする。
+fn in_file(want: Want, file: &'static str) -> Want {
+    Want { file, ..want }
+}
+
 /// ファイルの終わりを指す診断。
 fn at_end(code: &'static str) -> Want {
     Want {
@@ -137,7 +154,7 @@ fn position_at(content: &str, offset: usize) -> Position {
     }
 }
 
-/// 診断を、位置の順に並べる。位置のない診断は、先頭。
+/// 診断を、ファイル、位置、コードの順に並べる。位置のない診断は、そのファイルの先頭。
 fn sorted(mut diagnostics: Vec<Diagnostic>) -> Vec<Diagnostic> {
     diagnostics.sort_by_key(|d| {
         (
@@ -145,6 +162,7 @@ fn sorted(mut diagnostics: Vec<Diagnostic>) -> Vec<Diagnostic> {
             d.range
                 .as_ref()
                 .map(|range| (range.start.line, range.start.col)),
+            d.code.clone(),
         )
     });
     diagnostics
@@ -195,6 +213,12 @@ fn assert_matches(content: &str, got: Vec<Diagnostic>, wants: &[Want]) {
 /// ファイル一つ `content` を解析した診断が、`wants`（位置の順）であることを確かめる。
 fn assert_diagnostics(content: &str, wants: &[Want]) {
     assert_matches(content, parse_files(&[(PATH, content)]), wants);
+}
+
+/// ファイルの並び `files`（パスと中身）を、一度に解析した診断が、`wants`（ファイル、位置、コードの順）であることを確かめる。
+/// `wants` の位置は、行と列で書く（`spans`、`on_line`、`anywhere`）。
+fn assert_files(files: &[(&str, &str)], wants: &[Want]) {
+    assert_matches("", parse_files(files), wants);
 }
 
 /// どの種類の宣言も、`main/docs/grammar.md` の生成規則のとおりに書いたファイル。
@@ -793,6 +817,254 @@ impl Requirements for Analyzer {
                 assert_diagnostics(
                     "namespace a {\n  model M { first second: int; }\n",
                     &[anywhere(SYN)],
+                );
+            },
+        );
+    }
+
+    fn analyzer_req5(&self, t: &mut Suite) {
+        t.case(
+            "同じ名前空間の、同じ名前の宣言は、後の宣言の名前",
+            || {
+                assert_diagnostics(
+                    "namespace a {\n  model X { id: string; }\n  model X { id: string; }\n}\n",
+                    &[spans(DUP, 3, 9, 1)],
+                );
+            },
+        );
+        t.case("宣言の種類が違っても、当たる", || {
+            assert_diagnostics(
+                "namespace a {\n  model Item { id: string; }\n  fn Item(): void;\n}\n",
+                &[spans(DUP, 3, 6, 4)],
+            );
+        });
+        t.case("三つ目の宣言も、当たる", || {
+            assert_diagnostics(
+                "namespace a {\n  model X { id: string; }\n  fn X(): void;\n  state X: int;\n}\n",
+                &[spans(DUP, 3, 6, 1), spans(DUP, 4, 9, 1)],
+            );
+        });
+        t.case("グローバルの、同じ名前の宣言", || {
+            assert_diagnostics(
+                "model G { id: string; }\nexception G;\n",
+                &[spans(DUP, 2, 11, 1)],
+            );
+        });
+        t.case("別のスコープの、同じ名前の宣言に、診断はない", || {
+            assert_diagnostics(
+                "model X { id: string; }\nnamespace a {\n  model X { id: string; }\n}\nnamespace a.sub {\n  model X { id: string; }\n}\nnamespace b {\n  model X { id: string; }\n}\n",
+                &[],
+            );
+        });
+        t.case(
+            "名前空間の名前と、グローバルの宣言の名前は、比べない",
+            || {
+                assert_diagnostics(
+                    "namespace a {\n  model X { id: string; }\n}\ndecorator a for state;\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "大文字と小文字の違う名前に、診断はない",
+            || {
+                assert_diagnostics(
+                    "namespace a {\n  model Hover { id: string; }\n  fn hover(): void;\n}\n",
+                    &[],
+                );
+            },
+        );
+        t.case("一つのファイルに、二度書いた、同じ名前の名前空間は、一つのスコープ", || {
+            assert_diagnostics(
+                "namespace a {\n  model X { id: string; }\n}\nnamespace a {\n  model X { id: string; }\n}\n",
+                &[spans(DUP, 5, 9, 1)],
+            );
+        });
+        t.case("入れ子で書いた名前空間と、「.」でつないで書いた名前空間は、一つのスコープ", || {
+            assert_diagnostics(
+                "namespace a {\n  namespace sub {\n    model X { id: string; }\n  }\n}\nnamespace a.sub {\n  model X { id: string; }\n}\n",
+                &[spans(DUP, 7, 9, 1)],
+            );
+        });
+
+        let first = (
+            "spec/a.hozo",
+            "namespace a {\n  model X { id: string; }\n}\n",
+        );
+        let second = ("spec/b.hozo", "namespace a {\n\n  fn X(): void;\n}\n");
+        t.case(
+            "ファイルが分かれた、同じ名前の名前空間は、一つのスコープ",
+            || {
+                assert_files(
+                    &[first, second],
+                    &[in_file(spans(DUP, 3, 6, 1), "spec/b.hozo")],
+                );
+            },
+        );
+        t.case("宣言の順は、渡したファイルの順", || {
+            assert_files(
+                &[second, first],
+                &[in_file(spans(DUP, 2, 9, 1), "spec/a.hozo")],
+            );
+        });
+        t.case(
+            "三つのファイルの、同じ名前の宣言は、後の二つ",
+            || {
+                let third = ("spec/c.hozo", "namespace a {\n  state X: int;\n}\n");
+                assert_files(
+                    &[first, second, third],
+                    &[
+                        in_file(spans(DUP, 3, 6, 1), "spec/b.hozo"),
+                        in_file(spans(DUP, 2, 9, 1), "spec/c.hozo"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "ファイルが分かれた、グローバルの、同じ名前の宣言",
+            || {
+                assert_files(
+                    &[
+                        ("spec/a.hozo", "model G { id: string; }\n"),
+                        ("spec/b.hozo", "exception G;\n"),
+                    ],
+                    &[in_file(spans(DUP, 1, 11, 1), "spec/b.hozo")],
+                );
+            },
+        );
+
+        // 宣言の表に入る宣言（`Entry` の説明）。
+        t.case(
+            "頭に構文の誤りのある宣言も、名前が読めれば、表に入る: 前の宣言",
+            || {
+                assert_diagnostics(
+                    "model X extends { }\nmodel X { id: string; }\n",
+                    &[spans(SYN, 1, 17, 1), spans(DUP, 2, 7, 1)],
+                );
+            },
+        );
+        t.case(
+            "頭に構文の誤りのある宣言も、名前が読めれば、表に入る: 後の宣言",
+            || {
+                assert_diagnostics(
+                    "model X { id: string; }\nmodel X extends { }\n",
+                    &[spans(DUP, 2, 7, 1), spans(SYN, 2, 17, 1)],
+                );
+            },
+        );
+        t.case(
+            "本体に構文の誤りのある宣言も、表に入る",
+            || {
+                assert_diagnostics(
+                    "model X { first second: int; }\nmodel X { id: string; }\n",
+                    &[spans(SYN, 1, 17, 6), spans(DUP, 2, 7, 1)],
+                );
+            },
+        );
+        t.case("bind は、表に入らない", || {
+            assert_diagnostics(
+                "namespace a {\n  state orders: int;\n  bind orders to store.*;\n  bind orders to other.*;\n}\n",
+                &[],
+            );
+        });
+        t.case(
+            "どの種類でもない宣言は、表に入らない",
+            || {
+                assert_diagnostics("model X { id: string; }\nwidget X;\n", &[on_line(SYN, 2)]);
+            },
+        );
+        t.case(
+            "名前の読めない宣言は、表に入らない",
+            || {
+                assert_diagnostics(
+                    "model else { }\nmodel else { }\n",
+                    &[spans(SYN, 1, 7, 4), spans(SYN, 2, 7, 4)],
+                );
+            },
+        );
+        t.case("頭に誤りのある名前空間の中の宣言は、表に入らない", || {
+            assert_diagnostics(
+                "namespace a.namespace {\n  model X { id: string; }\n  model X { id: string; }\n}\n",
+                &[spans(SYN, 1, 11, 11)],
+            );
+        });
+    }
+
+    fn analyzer_req6(&self, t: &mut Suite) {
+        for name in CORE_NAMES {
+            t.case(&format!("model {name}"), || {
+                let content = format!("namespace a {{\n  model {name} {{ x: int; }}\n}}\n");
+                let len = i64::try_from(name.len()).unwrap();
+                assert_diagnostics(&content, &[spans(CORE, 2, 9, len)]);
+            });
+        }
+        t.case("型と分類の宣言の、五つの種類", || {
+            assert_diagnostics(
+                "namespace a {\n  model time { at: string; }\n  scalar date extends string;\n  union list { One: P; Two: Q; }\n  exception void;\n  classify nullable of U {\n    One: U as P;\n  }\n}\n",
+                &[
+                    spans(CORE, 2, 9, 4),
+                    spans(CORE, 3, 10, 4),
+                    spans(CORE, 4, 9, 4),
+                    spans(CORE, 5, 13, 4),
+                    spans(CORE, 6, 12, 8),
+                ],
+            );
+        });
+        t.case("ほかの種類の宣言と、名前空間の名前に、診断はない", || {
+            assert_diagnostics(
+                "namespace a {\n  state items: int;\n  state single: int;\n  fn string(int: int): string;\n  fn void(): void;\n  read fn list(): int reads items;\n  decorator date for model;\n}\nnamespace a.time {\n}\n",
+                &[],
+            );
+        });
+        t.case(
+            "核の型と形の名前でない名前に、診断はない",
+            || {
+                assert_diagnostics(
+                    "namespace a {\n  model String { x: int; }\n  model integer { x: int; }\n}\n",
+                    &[],
+                );
+            },
+        );
+        t.case("グローバルでも、同じ", || {
+            assert_diagnostics("model string { text: int; }\n", &[spans(CORE, 1, 7, 6)]);
+        });
+        t.case(
+            "ファイルごとに、そのファイルの診断",
+            || {
+                assert_files(
+                    &[
+                        ("spec/a.hozo", "model string { text: int; }\n"),
+                        (
+                            "spec/b.hozo",
+                            "namespace b {\n  scalar int extends float;\n}\n",
+                        ),
+                    ],
+                    &[
+                        in_file(spans(CORE, 1, 7, 6), "spec/a.hozo"),
+                        in_file(spans(CORE, 2, 10, 3), "spec/b.hozo"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "頭に構文の誤りのある宣言も、名前が読めれば、当たる",
+            || {
+                assert_diagnostics(
+                    "model time extends { }\n",
+                    &[spans(CORE, 1, 7, 4), spans(SYN, 1, 20, 1)],
+                );
+            },
+        );
+        t.case(
+            "同じ名前の宣言にも当たれば、両方の診断",
+            || {
+                assert_diagnostics(
+                    "model int { x: string; }\nmodel int { y: string; }\n",
+                    &[
+                        spans(CORE, 1, 7, 3),
+                        spans(DUP, 2, 7, 3),
+                        spans(CORE, 2, 7, 3),
+                    ],
                 );
             },
         );

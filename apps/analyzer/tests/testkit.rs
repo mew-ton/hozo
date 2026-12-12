@@ -11,7 +11,7 @@
 use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
     classify_block, classify_boundary, classify_kind, classify_model_member, classify_role,
-    classify_word, Block, Boundary, Chunk, Cursor, Declaration, Enclosed, Kind, Leaves,
+    classify_word, Block, Boundary, Chunk, Cursor, Declaration, Enclosed, Entry, Kind, Leaves,
     ModelMember, OutOfOrder, OutOfRange, Role, Scope, Scoping, Step, Token, Unreadable, Violation,
     Word,
 };
@@ -1101,6 +1101,95 @@ impl DecoratorHeadCases for Cases {
     }
 }
 
+/// 宣言の表の一行: ファイル `file` の、名前空間 `namespace` の、名前 `name` の宣言。宣言は、先端 `head`（`name` を含む）と、
+/// 終端 `tail`。
+fn entry(file: &str, namespace: &str, head: &str, tail: &str, name: &str) -> Entry {
+    let mut declaration = declaration("", head, tail, Some(name));
+    declaration.namespace = namespace.to_string();
+    Entry {
+        file: file.to_string(),
+        name: declaration.name.clone().expect("the name"),
+        declaration,
+    }
+}
+
+/// 名前 `name` の model の行。
+fn model_entry(file: &str, namespace: &str, name: &str) -> Entry {
+    entry(file, namespace, &format!("model {name} {{"), "}", name)
+}
+
+/// 名前 `name` の op の行。
+fn op_entry(file: &str, namespace: &str, name: &str) -> Entry {
+    entry(file, namespace, &format!("fn {name} ( )"), ";", name)
+}
+
+/// 核の型と形の名前（`main/docs/grammar.md`「予約語」の 14 語）。
+const CORE_NAMES: [&str; 14] = [
+    "string", "boolean", "int", "float", "datetime", "date", "time", "duration", "unknown", "void",
+    "never", "list", "nullable", "single",
+];
+
+impl DuplicatesCases for Cases {
+    fn ok(&self) -> DuplicatesCase {
+        let table = vec![
+            model_entry("a.hozo", "a", "X"),
+            model_entry("a.hozo", "a", "Y"),
+            op_entry("a.hozo", "a", "Y"),
+            model_entry("b.hozo", "a", "X"),
+        ];
+        let want = vec![table[2].clone(), table[3].clone()];
+        DuplicatesCase {
+            table,
+            then: then(move |got: &Got<Vec<Entry>>| {
+                assert_eq!(*value(got), want);
+            }),
+        }
+    }
+}
+
+impl CoreNamedCases for Cases {
+    fn ok(&self) -> CoreNamedCase {
+        let table = vec![
+            model_entry("a.hozo", "a", "Item"),
+            model_entry("a.hozo", "a", "time"),
+            op_entry("a.hozo", "a", "list"),
+            entry("b.hozo", "", "exception void", ";", "void"),
+        ];
+        let want = vec![table[1].clone(), table[3].clone()];
+        CoreNamedCase {
+            table,
+            then: then(move |got: &Got<Vec<Entry>>| {
+                assert_eq!(*value(got), want);
+            }),
+        }
+    }
+}
+
+/// メッセージが、空でないことを確かめる。文は、実装が決める。
+fn not_empty() -> Then<String> {
+    then(|got: &Got<String>| {
+        assert!(!value(got).is_empty());
+    })
+}
+
+impl DuplicateMessageCases for Cases {
+    fn ok(&self) -> DuplicateMessageCase {
+        DuplicateMessageCase {
+            name: word("Order"),
+            then: not_empty(),
+        }
+    }
+}
+
+impl CoreNameMessageCases for Cases {
+    fn ok(&self) -> CoreNameMessageCase {
+        CoreNameMessageCase {
+            name: word("string"),
+            then: not_empty(),
+        }
+    }
+}
+
 impl LeafCases for Cases {
     fn tokens(&self) -> &dyn TokensCases {
         self
@@ -1183,6 +1272,18 @@ impl LeafCases for Cases {
     fn decorator_head(&self) -> &dyn DecoratorHeadCases {
         self
     }
+    fn duplicates(&self) -> &dyn DuplicatesCases {
+        self
+    }
+    fn core_named(&self) -> &dyn CoreNamedCases {
+        self
+    }
+    fn duplicate_message(&self) -> &dyn DuplicateMessageCases {
+        self
+    }
+    fn core_name_message(&self) -> &dyn CoreNameMessageCases {
+        self
+    }
 }
 
 #[test]
@@ -1191,6 +1292,152 @@ fn leaves() {
 }
 
 // ---- 葉を、じかに呼ぶ ----
+
+/// 葉 `duplicates` が、`table` から、番号 `want` の行を、その順に返すことを確かめる。
+fn assert_duplicates(table: &Vec<Entry>, want: &[usize]) {
+    let want: Vec<Entry> = want.iter().map(|at| table[*at].clone()).collect();
+    assert_eq!(*value(&Analyzer.duplicates(table)), want);
+}
+
+/// 葉 `duplicates`: 同じスコープに、同じ名前の、前の行がある行（`Requirement.ANALYZER_REQ5`）。
+#[test]
+fn duplicate_entries() {
+    let mut s = Suite::new();
+    s.case("空の表", || {
+        assert_duplicates(&vec![], &[]);
+    });
+    s.case("名前が、みな違う", || {
+        let table = vec![
+            model_entry("a.hozo", "a", "X"),
+            op_entry("a.hozo", "a", "f"),
+            model_entry("a.hozo", "a", "Y"),
+        ];
+        assert_duplicates(&table, &[]);
+    });
+    s.case(
+        "別のスコープの、同じ名前は、当たらない",
+        || {
+            let table = vec![
+                model_entry("a.hozo", "a", "X"),
+                model_entry("a.hozo", "b", "X"),
+                model_entry("a.hozo", "a.sub", "X"),
+                model_entry("a.hozo", "", "X"),
+            ];
+            assert_duplicates(&table, &[]);
+        },
+    );
+    s.case("宣言の種類が違っても、当たる", || {
+        let table = vec![
+            model_entry("a.hozo", "a", "X"),
+            op_entry("a.hozo", "a", "X"),
+        ];
+        assert_duplicates(&table, &[1]);
+    });
+    s.case("三つ目も、当たる", || {
+        let table = vec![
+            model_entry("a.hozo", "a", "X"),
+            op_entry("a.hozo", "a", "X"),
+            entry("a.hozo", "a", "state X : int", ";", "X"),
+        ];
+        assert_duplicates(&table, &[1, 2]);
+    });
+    s.case("ファイルが分かれた、同じ名前空間", || {
+        let table = vec![
+            model_entry("a.hozo", "a", "X"),
+            model_entry("a.hozo", "a", "Y"),
+            model_entry("b.hozo", "a", "X"),
+        ];
+        assert_duplicates(&table, &[2]);
+    });
+    s.case("グローバル", || {
+        let table = vec![
+            model_entry("a.hozo", "", "G"),
+            entry("b.hozo", "", "exception G", ";", "G"),
+        ];
+        assert_duplicates(&table, &[1]);
+    });
+    s.case(
+        "大文字と小文字の違う名前は、当たらない",
+        || {
+            let table = vec![
+                model_entry("a.hozo", "a", "Hover"),
+                op_entry("a.hozo", "a", "hover"),
+            ];
+            assert_duplicates(&table, &[]);
+        },
+    );
+    s.case("並びは、表の順", || {
+        let table = vec![
+            model_entry("a.hozo", "a", "X"),
+            model_entry("a.hozo", "b", "Y"),
+            model_entry("a.hozo", "b", "Y"),
+            model_entry("b.hozo", "a", "X"),
+            model_entry("b.hozo", "b", "Y"),
+        ];
+        assert_duplicates(&table, &[2, 3, 4]);
+    });
+    s.finish();
+}
+
+/// 葉 `coreNamed`: 型と分類の宣言で、名前が、核の型と形の名前の行（`Requirement.ANALYZER_REQ6`）。
+#[test]
+fn core_named_entries() {
+    let mut s = Suite::new();
+    s.case("空の表", || {
+        assert!(value(&Analyzer.core_named(&vec![])).is_empty());
+    });
+    for name in CORE_NAMES {
+        s.case(&format!("model {name}"), || {
+            let table = vec![model_entry("a.hozo", "a", name)];
+            assert_eq!(*value(&Analyzer.core_named(&table)), table);
+        });
+    }
+    s.case("型と分類の宣言の、五つの種類", || {
+        let table = vec![
+            entry("a.hozo", "a", "model time {", "}", "time"),
+            entry("a.hozo", "a", "scalar date extends string", ";", "date"),
+            entry("a.hozo", "a", "union list {", "}", "list"),
+            entry("a.hozo", "a", "exception void", ";", "void"),
+            entry("a.hozo", "a", "classify nullable of U {", "}", "nullable"),
+        ];
+        assert_eq!(*value(&Analyzer.core_named(&table)), table);
+    });
+    s.case("ほかの種類の宣言は、当たらない", || {
+        let table = vec![
+            entry("a.hozo", "a", "fn string ( )", ";", "string"),
+            entry("a.hozo", "a", "read fn list ( ) : reads items", ";", "list"),
+            entry(
+                "a.hozo",
+                "a",
+                "effect fn time ( ) : effects items.post",
+                ";",
+                "time",
+            ),
+            entry("a.hozo", "a", "state single : int", ";", "single"),
+            entry("a.hozo", "a", "decorator date for model", ";", "date"),
+        ];
+        assert!(value(&Analyzer.core_named(&table)).is_empty());
+    });
+    s.case(
+        "核の型と形の名前でない名前は、当たらない",
+        || {
+            let table = vec![
+                model_entry("a.hozo", "a", "String"),
+                model_entry("a.hozo", "a", "integer"),
+                model_entry("a.hozo", "a", "any"),
+            ];
+            assert!(value(&Analyzer.core_named(&table)).is_empty());
+        },
+    );
+    s.case("どのスコープでも、同じ", || {
+        let table = vec![
+            model_entry("a.hozo", "", "string"),
+            model_entry("b.hozo", "a.b", "int"),
+        ];
+        assert_eq!(*value(&Analyzer.core_named(&table)), table);
+    });
+    s.finish();
+}
 
 /// 葉 `tokens` が、`content` を、文字の並び `want` の字句に分けることを確かめる。
 fn assert_tokens(content: &str, want: &[&str]) {
