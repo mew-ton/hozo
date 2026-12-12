@@ -76,6 +76,58 @@ pub trait Ops {
     ///
     /// Throws: app.Lost, app.Refused
     fn recode(&self, text: &String) -> Result<(), hozo_runtime::Error>;
+
+    /// mended は op app.mended。
+    fn mended(&self, id: &String) -> Result<(), hozo_runtime::Error>;
+
+    /// noted は op app.noted。
+    fn noted(&self, id: &String) -> Result<(), hozo_runtime::Error>;
+
+    /// reserved は op app.reserved。
+    ///
+    /// Throws: app.Refused, app.Lost, app.Broken
+    fn reserved(&self, text: &String) -> Result<(), hozo_runtime::Error>;
+
+    /// apart は op app.apart。
+    fn apart(&self, id: &String) -> Result<Vec<String>, hozo_runtime::Error>;
+
+    /// swapped は op app.swapped。
+    ///
+    /// Throws: app.Broken
+    fn swapped(&self, text: &String) -> Result<(), hozo_runtime::Error>;
+
+    /// lumped は op app.lumped。
+    fn lumped(&self, text: &String) -> Result<(), hozo_runtime::Error>;
+
+    /// whole は op app.whole。
+    fn whole(&self, text: &String) -> Result<(), hozo_runtime::Error>;
+
+    /// whole_value は op app.wholeValue。
+    fn whole_value(&self, id: &String) -> Result<String, hozo_runtime::Error>;
+
+    /// kind は op app.kind。
+    ///
+    /// Effects: app.remember
+    fn kind(&self, text: &String) -> Result<(), hozo_runtime::Error>;
+
+    /// renamed は op app.renamed。
+    ///
+    /// Reads: app.myLog
+    /// Effects: app.stamp
+    fn renamed(&self, text: &String) -> Result<(), hozo_runtime::Error>;
+
+    /// stamped は op app.stamped。
+    ///
+    /// Throws: app.Refused
+    /// Reads: app.myLog
+    /// Effects: app.stamp
+    fn stamped(&self, text: &String) -> Result<(), hozo_runtime::Error>;
+
+    /// shadowed は op app.shadowed。
+    ///
+    /// Reads: app.myLog
+    /// Effects: app.stamp
+    fn shadowed(&self, text: &String) -> Result<(), hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
@@ -129,15 +181,18 @@ pub trait Leaves {
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
 pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
+    pub(super) my_log: std::rc::Rc<dyn MyLogState>,
 }
 
 impl Impl {
-    /// new は Impl を組み立てる。引数の並びは、leaves。
+    /// new は Impl を組み立てる。引数の並びは、leaves、状態の単位（宣言順）。
     pub fn new(
         leaves: std::rc::Rc<dyn Leaves>,
+        my_log: std::rc::Rc<dyn MyLogState>,
     ) -> Impl {
         Impl {
             leaves,
+            my_log,
         }
     }
 
@@ -260,5 +315,53 @@ impl Ops for Impl {
 
     fn recode(&self, text: &String) -> Result<(), hozo_runtime::Error> {
         Impl::recode(self, text)
+    }
+
+    fn mended(&self, id: &String) -> Result<(), hozo_runtime::Error> {
+        Impl::mended(self, id)
+    }
+
+    fn noted(&self, id: &String) -> Result<(), hozo_runtime::Error> {
+        Impl::noted(self, id)
+    }
+
+    fn reserved(&self, text: &String) -> Result<(), hozo_runtime::Error> {
+        Impl::reserved(self, text)
+    }
+
+    fn apart(&self, id: &String) -> Result<Vec<String>, hozo_runtime::Error> {
+        Impl::apart(self, id)
+    }
+
+    fn swapped(&self, text: &String) -> Result<(), hozo_runtime::Error> {
+        Impl::swapped(self, text)
+    }
+
+    fn lumped(&self, text: &String) -> Result<(), hozo_runtime::Error> {
+        Impl::lumped(self, text)
+    }
+
+    fn whole(&self, text: &String) -> Result<(), hozo_runtime::Error> {
+        Impl::whole(self, text)
+    }
+
+    fn whole_value(&self, id: &String) -> Result<String, hozo_runtime::Error> {
+        Impl::whole_value(self, id)
+    }
+
+    fn kind(&self, text: &String) -> Result<(), hozo_runtime::Error> {
+        Impl::kind(self, text)
+    }
+
+    fn renamed(&self, text: &String) -> Result<(), hozo_runtime::Error> {
+        Impl::renamed(self, text)
+    }
+
+    fn stamped(&self, text: &String) -> Result<(), hozo_runtime::Error> {
+        Impl::stamped(self, text)
+    }
+
+    fn shadowed(&self, text: &String) -> Result<(), hozo_runtime::Error> {
+        Impl::shadowed(self, text)
     }
 }

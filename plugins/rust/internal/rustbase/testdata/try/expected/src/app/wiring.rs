@@ -527,4 +527,335 @@ impl Impl {
         }
         Ok(())
     }
+
+    /// mended は op app.mended。
+    pub fn mended(&self, id: &String) -> Result<(), hozo_runtime::Error> {
+        let x: String;
+        // try
+        match (|| -> Result<String, hozo_runtime::Error> {
+            let x: String;
+            x = self.load(&id)?;
+            Ok(x)
+        })() {
+            Ok(v0) => {
+                x = v0;
+                let _ = &x;
+            }
+            // catch (e)
+            Err(e) => {
+                if e.fqn().is_none() {
+                    return Err(e);
+                }
+                x = self.fallback(&id)?;
+                self.note(&x)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// noted は op app.noted。
+    pub fn noted(&self, id: &String) -> Result<(), hozo_runtime::Error> {
+        let x: String;
+        // try
+        match (|| -> Result<String, hozo_runtime::Error> {
+            let x: String;
+            x = self.load(&id)?;
+            self.note(&x)?;
+            Ok(x)
+        })() {
+            Ok(v0) => {
+                x = v0;
+                let _ = &x;
+            }
+            // catch (e)
+            Err(e) => {
+                if e.fqn().is_none() {
+                    return Err(e);
+                }
+                x = self.fallback(&id)?;
+                self.note(&x)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// reserved は op app.reserved。
+    ///
+    /// Throws: app.Refused, app.Lost, app.Broken
+    pub fn reserved(&self, text: &String) -> Result<(), hozo_runtime::Error> {
+        // try
+        match (|| -> Result<(), hozo_runtime::Error> {
+            self.send(&text)?;
+            Ok(())
+        })() {
+            Ok(()) => {}
+            // catch (self_)
+            Err(self_) => {
+                if self_.fqn().is_none() {
+                    return Err(self_);
+                }
+                self.note(&String::from("failed"))?;
+                return Err(self_);
+            }
+        }
+        Ok(())
+    }
+
+    /// apart は op app.apart。
+    pub fn apart(&self, id: &String) -> Result<Vec<String>, hozo_runtime::Error> {
+        let a: String;
+        let b: String;
+        // try
+        match (|| -> Result<(String, String), hozo_runtime::Error> {
+            let a: String;
+            let b: String;
+            // disjoint
+            {
+                a = self.load(&id)?;
+                b = self.fallback(&id)?;
+            }
+            Ok((a, b))
+        })() {
+            Ok((v0, v1)) => {
+                a = v0;
+                b = v1;
+            }
+            // catch (e)
+            Err(e) => {
+                if e.fqn().is_none() {
+                    return Err(e);
+                }
+                a = self.fallback(&id)?;
+                b = self.fallback(&a)?;
+            }
+        }
+        return Ok(vec![<String>::clone(&a), <String>::clone(&b)]);
+    }
+
+    /// swapped は op app.swapped。
+    ///
+    /// Throws: app.Broken
+    pub fn swapped(&self, text: &String) -> Result<(), hozo_runtime::Error> {
+        // try
+        match (|| -> Result<(), hozo_runtime::Error> {
+            self.send(&text)?;
+            Ok(())
+        })() {
+            Ok(()) => {}
+            // catch (e)
+            Err(e) => {
+                if e.fqn().is_none() {
+                    return Err(e);
+                }
+                // match (e by app.Graded)
+                if e.downcast_ref::<Refused>().is_some() {
+                    // Soft
+                    self.note(&String::from("soft"))?;
+                } else if e.downcast_ref::<Lost>().is_some() {
+                    // Lossy
+                    self.note(&String::from("lossy"))?;
+                } else {
+                    // Hard
+                    return Err(e);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// lumped は op app.lumped。
+    pub fn lumped(&self, text: &String) -> Result<(), hozo_runtime::Error> {
+        // try
+        match (|| -> Result<(), hozo_runtime::Error> {
+            self.send(&text)?;
+            Ok(())
+        })() {
+            Ok(()) => {}
+            // catch (e)
+            Err(e) => {
+                if e.fqn().is_none() {
+                    return Err(e);
+                }
+                // match (e by app.Graded)
+                if e.downcast_ref::<Refused>().is_some() {
+                    // Soft
+                    self.note(&String::from("soft"))?;
+                } else {
+                    // Lossy, Hard
+                    self.note(&String::from("hard"))?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// whole は op app.whole。
+    pub fn whole(&self, text: &String) -> Result<(), hozo_runtime::Error> {
+        // try
+        match (|| -> Result<(), hozo_runtime::Error> {
+            self.send(&text)?;
+            Ok(())
+        })() {
+            Ok(()) => {}
+            // catch (e)
+            Err(e) => {
+                if e.fqn().is_none() {
+                    return Err(e);
+                }
+                // match (e by app.Failure)
+                {
+                    // Soft, Hard
+                    self.note(&String::from("whole"))?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// whole_value は op app.wholeValue。
+    pub fn whole_value(&self, id: &String) -> Result<String, hozo_runtime::Error> {
+        let x: String;
+        // try
+        match (|| -> Result<String, hozo_runtime::Error> {
+            let x: String;
+            x = self.load(&id)?;
+            Ok(x)
+        })() {
+            Ok(v0) => {
+                x = v0;
+            }
+            // catch (e)
+            Err(e) => {
+                if e.fqn().is_none() {
+                    return Err(e);
+                }
+                // match (e by app.Failure)
+                x = {
+                    // Soft, Hard
+                    self.fallback(&id)?
+                };
+            }
+        }
+        return Ok(<String>::clone(&x));
+    }
+
+    /// kind は op app.kind。
+    ///
+    /// Effects: app.remember
+    pub fn kind(&self, text: &String) -> Result<(), hozo_runtime::Error> {
+        // try
+        match (|| -> Result<(), hozo_runtime::Error> {
+            self.my_log.remember(&text)?;
+            Ok(())
+        })() {
+            Ok(()) => {}
+            // catch (e)
+            Err(e) => {
+                if e.fqn().is_none() {
+                    return Err(e);
+                }
+                // match (e by app.Marked)
+                if e.downcast_ref::<Tagged>().is_some() {
+                    // Labeled
+                    let v0: String = if e.downcast_ref::<Tagged>().is_some() { String::from("x") } else { return Err(e) };
+                    self.note(&v0)?;
+                    let v1: String = if let Some(v2) = e.downcast_ref::<Tagged>() { <String>::clone(&v2.tag.name) } else { return Err(e) };
+                    self.note(&v1)?;
+                } else {
+                    // Unlabeled
+                    return Err(e);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// renamed は op app.renamed。
+    ///
+    /// Reads: app.myLog
+    /// Effects: app.stamp
+    pub fn renamed(&self, text: &String) -> Result<(), hozo_runtime::Error> {
+        // try
+        match (|| -> Result<(), hozo_runtime::Error> {
+            self.send(&text)?;
+            Ok(())
+        })() {
+            Ok(()) => {}
+            // catch (my_log)
+            Err(my_log) => {
+                if my_log.fqn().is_none() {
+                    return Err(my_log);
+                }
+                let my_log_ = self.my_log.get()?;
+                self.my_log.stamp(&2_i64, &my_log_)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// stamped は op app.stamped。
+    ///
+    /// Throws: app.Refused
+    /// Reads: app.myLog
+    /// Effects: app.stamp
+    pub fn stamped(&self, text: &String) -> Result<(), hozo_runtime::Error> {
+        // try
+        match (|| -> Result<(), hozo_runtime::Error> {
+            self.check(&text)?;
+            Ok(())
+        })() {
+            Ok(()) => {}
+            // catch (e)
+            Err(e) => {
+                if e.fqn().is_none() {
+                    return Err(e);
+                }
+                // match (e by app.Coded)
+                if e.downcast_ref::<Lost>().is_some() || e.downcast_ref::<Stale>().is_some() {
+                    // Numbered
+                    let my_log = self.my_log.get()?;
+                    let v0: i64 = if let Some(v1) = e.downcast_ref::<Lost>() { <i64>::clone(&v1.code) } else if let Some(v1) = e.downcast_ref::<Stale>() { <i64>::clone(&v1.code) } else { return Err(e) };
+                    self.my_log.stamp(&v0, &my_log)?;
+                } else {
+                    // Plain
+                    return Err(e);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// shadowed は op app.shadowed。
+    ///
+    /// Reads: app.myLog
+    /// Effects: app.stamp
+    pub fn shadowed(&self, text: &String) -> Result<(), hozo_runtime::Error> {
+        let my_log_ = self.my_log.get()?;
+        // match (myLog by list)
+        match my_log_.is_empty() {
+            // Empty
+            true => {}
+            // HasItems
+            false => {
+                // try
+                match (|| -> Result<(), hozo_runtime::Error> {
+                    self.my_log.stamp(&1_i64, &my_log_)?;
+                    self.send(&text)?;
+                    Ok(())
+                })() {
+                    Ok(()) => {}
+                    // catch (my_log)
+                    Err(my_log) => {
+                        if my_log.fqn().is_none() {
+                            return Err(my_log);
+                        }
+                        for line in my_log_.iter() {
+                            self.note(&line)?;
+                        }
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
 }

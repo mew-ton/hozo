@@ -1,5 +1,6 @@
 // plugins/rust/spec/rust.hozo の Requirement.RUST_REQ22 の条件を、一か所ずつ: 本体のあるデコレータを付けた op（guarded。位置は op）、
-// 形と本体を持つ例外（Broken）、ambient（fallback）、配線の本体の try のうち、ブロックの終わりで代入が済んでいない、外の val に値を入れるもの（half）と、
+// 形と本体を持つ例外（Broken）、ambient（fallback）、配線の本体の try のうち、ブロックの終わりで代入が済んでいない、外の val に値を入れるもの（half、
+// halfInner。halfTwice は、一つの op が、この条件に二度当たる: 診断は、一つ）と、
 // ブロックの中で、外の catch が受けた例外の名前を使うもの（again）、型を unknown にそろえる式（keepAny、listAsAny、eachAsAny、maybeAny）。
 // どれでもない宣言（Plain、plain、relay、sameAny）には、出ない。
 
@@ -39,6 +40,42 @@ namespace a {
         Some => {
           kept = row;
           addRow(kept);
+        };
+        None => none;
+      }
+    } catch (e) {
+    }
+  }
+  // 中の try は、try のブロックだけが kept に入れ、catch のブロックは、入れずに返る: 外の try のブロックの終わりで、kept の代入が済んでいない
+  export fn halfInner(row: Plain) {
+    val kept;
+    try {
+      try {
+        kept = row;
+        addRow(kept);
+      } catch (inner) {
+      }
+    } catch (e) {
+    }
+  }
+  // 一つの op の、二つの try が、同じ条件に当たる: 診断は、一つ（先の try の val を示す）
+  export fn halfTwice(row: Plain?) {
+    val first, second;
+    try {
+      match (row by nullable) {
+        Some => {
+          first = row;
+          addRow(first);
+        };
+        None => none;
+      }
+    } catch (e) {
+    }
+    try {
+      match (row by nullable) {
+        Some => {
+          second = row;
+          addRow(second);
         };
         None => none;
       }

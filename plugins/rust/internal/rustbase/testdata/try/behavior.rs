@@ -1,12 +1,15 @@
 //! 入力 try の出力を動かすテスト（plugins/rust/internal/rustbase の runFixtures が、生成したコードのクレートの tests/ に置く）。人が書く。
 //! 走らせるのは、出力の Impl を、にせものの葉（このファイルの Fake）で組み立てたもの。葉は、呼ばれたことを、log に、
 //! 「<葉> <引数>」で残し、fail に言われた失敗があれば、それを返す。load は「<id>!」、fallback は「<id>?」を返す。
+//! 状態 myLog の単位も、同じ Fake: 値は lines。get は「get」、効果は「remember <text>」「stamp <code> <lines を , でつないだもの>」を、log に残す。
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use hozo_runtime::Error;
-use rusttest_crate::app::{Broken, Impl, Leaves, Lost, Ops, Refused, Stale};
+use rusttest_crate::app::{
+    Broken, Impl, Leaves, Lost, MyLogState, Ops, Refused, Stale, Tag, Tagged,
+};
 
 /// 葉に返させる失敗。
 #[derive(Clone)]
@@ -15,11 +18,12 @@ enum Fail {
     Lost(i64),
     Broken,
     Stale(i64),
+    Tagged(&'static str),
     /// 仕様の例外でない失敗（入出力の失敗）
     Io,
     /// 分類の誤り（仕様の例外でない）
     Classification,
-    /// 効果の入口の確かめの失敗（仕様の例外でない）
+    /// ケースの誤り（仕様の例外でない）
     Case,
 }
 
@@ -32,6 +36,12 @@ impl Fail {
             Fail::Stale(code) => Stale {
                 code: *code,
                 note: "old".into(),
+            }
+            .into(),
+            Fail::Tagged(name) => Tagged {
+                tag: Tag {
+                    name: (*name).into(),
+                },
             }
             .into(),
             Fail::Io => Error::other(std::io::Error::new(std::io::ErrorKind::BrokenPipe, "pipe")),
@@ -57,6 +67,8 @@ struct Fake {
     log: RefCell<Vec<String>>,
     /// 「<葉> <引数>」の呼び出しが返す失敗
     fail: RefCell<Vec<(String, Fail)>>,
+    /// 状態 myLog の値
+    lines: RefCell<Vec<String>>,
 }
 
 impl Fake {
@@ -102,6 +114,25 @@ impl Leaves for Fake {
     }
 }
 
+impl MyLogState for Fake {
+    fn is_empty(&self) -> Result<bool, Error> {
+        Ok(self.lines.borrow().is_empty())
+    }
+
+    fn get(&self) -> Result<Vec<String>, Error> {
+        self.log.borrow_mut().push("get".to_string());
+        Ok(self.lines.borrow().clone())
+    }
+
+    fn remember(&self, text: &String) -> Result<(), Error> {
+        self.called("remember", text)
+    }
+
+    fn stamp(&self, code: &i64, lines: &Vec<String>) -> Result<(), Error> {
+        self.called("stamp", &format!("{code} {}", lines.join(",")))
+    }
+}
+
 /// build は、fails（「<葉> <引数>」と、その呼び出しが返す失敗）を言われた、にせものの葉の上に、Impl を組み立てる。
 fn build(fails: &[(&str, Fail)]) -> (Rc<Fake>, Impl) {
     let fake = Rc::new(Fake::default());
@@ -110,7 +141,14 @@ fn build(fails: &[(&str, Fail)]) -> (Rc<Fake>, Impl) {
             .borrow_mut()
             .push(((*at).to_string(), fail.clone()));
     }
-    let app = Impl::new(fake.clone());
+    let app = Impl::new(fake.clone(), fake.clone());
+    (fake, app)
+}
+
+/// build_with は、build と同じ。状態 myLog の値は、lines。
+fn build_with(lines: &[&str], fails: &[(&str, Fail)]) -> (Rc<Fake>, Impl) {
+    let (fake, app) = build(fails);
+    *fake.lines.borrow_mut() = lines.iter().map(|line| s(line)).collect();
     (fake, app)
 }
 
@@ -134,8 +172,10 @@ fn a_try_without_a_failure_skips_the_catch_block() {
     let (fake, app) = build(&[]);
     app.relay(&s("a")).unwrap();
     assert_eq!(log(&fake), ["send a"]);
+    let (fake, app) = build(&[]);
     let ops: &dyn Ops = &app;
     ops.quiet(&s("a")).unwrap();
+    assert_eq!(log(&fake), ["send a"]);
 }
 
 #[test]
@@ -280,7 +320,8 @@ fn a_val_filled_only_in_the_try_block_is_read_after_when_the_catch_never_returns
     assert_eq!(log(&fake), ["load a", "note a"]);
     // try のブロックの、後ろの文の失敗でも、catch が動く
     let (fake, app) = build(&[("note a!", Fail::Refused)]);
-    assert!(app.only(&s("a")).is_err());
+    let err = app.only(&s("a")).unwrap_err();
+    assert!(err.downcast_ref::<Refused>().is_some());
     assert_eq!(log(&fake), ["load a", "note a!", "note a"]);
 }
 
@@ -295,6 +336,35 @@ fn two_vals_are_filled_together_by_the_try_block_or_by_the_catch_block() {
         log(&fake),
         ["load a", "load a!", "fallback a", "fallback a?"]
     );
+}
+
+#[test]
+fn a_val_read_only_in_the_catch_block_is_filled_by_the_try_block_or_by_the_catch_block() {
+    // catch のブロックだけが読む val
+    let (fake, app) = build(&[]);
+    app.mended(&s("a")).unwrap();
+    assert_eq!(log(&fake), ["load a"]);
+    let (fake, app) = build(&[("load a", Fail::Refused)]);
+    app.mended(&s("a")).unwrap();
+    assert_eq!(log(&fake), ["load a", "fallback a", "note a?"]);
+    // try のブロックの中と、catch のブロックの中だけで読む val
+    let (fake, app) = build(&[]);
+    app.noted(&s("a")).unwrap();
+    assert_eq!(log(&fake), ["load a", "note a!"]);
+    let (fake, app) = build(&[("note a!", Fail::Refused)]);
+    app.noted(&s("a")).unwrap();
+    assert_eq!(log(&fake), ["load a", "note a!", "fallback a", "note a?"]);
+}
+
+#[test]
+fn a_disjoint_in_the_try_block_fills_the_vals_of_its_arms() {
+    let (fake, app) = build(&[]);
+    assert_eq!(app.apart(&s("a")).unwrap(), ["a!", "a?"]);
+    assert_eq!(log(&fake), ["load a", "fallback a"]);
+    // 一つ目のアームが失敗したら、二つ目のアームは、動かず、どちらの val も、catch のブロックが入れる
+    let (fake, app) = build(&[("load a", Fail::Refused)]);
+    assert_eq!(app.apart(&s("a")).unwrap(), ["a?", "a??"]);
+    assert_eq!(log(&fake), ["load a", "fallback a", "fallback a?"]);
 }
 
 // ---- 集める文、for、入れ子
@@ -405,6 +475,60 @@ fn a_caught_match_gives_the_value_of_its_arm() {
     assert_eq!(app.label(&s("a")).unwrap(), "lost");
 }
 
+#[test]
+fn a_caught_match_does_not_depend_on_the_written_order_of_its_arms() {
+    // アームは Hard、Lossy、Soft の順に書いてある
+    let (fake, app) = build(&[("send a", Fail::Refused)]);
+    app.swapped(&s("a")).unwrap();
+    assert_eq!(log(&fake), ["send a", "note soft"]);
+    let (fake, app) = build(&[("send a", Fail::Lost(1))]);
+    app.swapped(&s("a")).unwrap();
+    assert_eq!(log(&fake), ["send a", "note lossy"]);
+    let (fake, app) = build(&[("send a", Fail::Broken)]);
+    let err = app.swapped(&s("a")).unwrap_err();
+    assert!(err.downcast_ref::<Broken>().is_some());
+    assert_eq!(log(&fake), ["send a"]);
+}
+
+#[test]
+fn an_arm_of_the_rest_case_and_another_case_takes_every_exception_the_other_arms_do_not() {
+    let (fake, app) = build(&[("send a", Fail::Refused)]);
+    app.lumped(&s("a")).unwrap();
+    assert_eq!(log(&fake), ["send a", "note soft"]);
+    for fail in [Fail::Lost(1), Fail::Broken] {
+        let (fake, app) = build(&[("send a", fail)]);
+        app.lumped(&s("a")).unwrap();
+        assert_eq!(log(&fake), ["send a", "note hard"]);
+    }
+}
+
+#[test]
+fn an_arm_of_every_case_takes_every_spec_exception() {
+    for fail in [Fail::Refused, Fail::Lost(1), Fail::Broken] {
+        let (fake, app) = build(&[("send a", fail)]);
+        app.whole(&s("a")).unwrap();
+        assert_eq!(log(&fake), ["send a", "note whole"]);
+    }
+    // 仕様の例外でない失敗は、このアームも、通らない
+    let (fake, app) = build(&[("send a", Fail::Io)]);
+    assert!(is_io(&app.whole(&s("a")).unwrap_err()));
+    assert_eq!(log(&fake), ["send a"]);
+    // 値を返す match
+    let (_, app) = build(&[]);
+    assert_eq!(app.whole_value(&s("a")).unwrap(), "a!");
+    let (fake, app) = build(&[("load a", Fail::Refused)]);
+    assert_eq!(app.whole_value(&s("a")).unwrap(), "a?");
+    assert_eq!(log(&fake), ["load a", "fallback a"]);
+}
+
+#[test]
+fn a_caught_exception_named_by_a_rust_keyword_is_thrown_again_as_is() {
+    let (fake, app) = build(&[("send a", Fail::Lost(3))]);
+    let err = app.reserved(&s("a")).unwrap_err();
+    assert_eq!(err.downcast_ref::<Lost>(), Some(&Lost { code: 3 }));
+    assert_eq!(log(&fake), ["send a", "note failed"]);
+}
+
 // ---- 受けた例外の値
 
 #[test]
@@ -441,4 +565,58 @@ fn a_caught_value_can_be_the_argument_of_another_exception() {
         .is_some());
     let (_, app) = build(&[("check a", Fail::Io)]);
     assert!(is_io(&app.recode(&s("a")).unwrap_err()));
+}
+
+#[test]
+fn a_caught_value_reaches_a_literal_field_and_the_field_after_it() {
+    let (fake, app) = build(&[("remember a", Fail::Tagged("n"))]);
+    app.kind(&s("a")).unwrap();
+    assert_eq!(log(&fake), ["remember a", "note x", "note n"]);
+    // 残りのケース（throw e）
+    let (fake, app) = build(&[("remember a", Fail::Refused)]);
+    let err = app.kind(&s("a")).unwrap_err();
+    assert!(err.downcast_ref::<Refused>().is_some());
+    assert_eq!(log(&fake), ["remember a"]);
+}
+
+// ---- 状態
+
+#[test]
+fn a_statement_reads_a_state_and_a_caught_value() {
+    let (fake, app) = build_with(&["l1", "l2"], &[("check a", Fail::Stale(8))]);
+    app.stamped(&s("a")).unwrap();
+    assert_eq!(log(&fake), ["check a", "get", "stamp 8 l1,l2"]);
+    // 別のアームは、状態を読まない
+    let (fake, app) = build_with(&["l1"], &[("check a", Fail::Refused)]);
+    let err = app.stamped(&s("a")).unwrap_err();
+    assert!(err.downcast_ref::<Refused>().is_some());
+    assert_eq!(log(&fake), ["check a"]);
+}
+
+#[test]
+fn a_state_is_read_in_the_catch_block_whose_exception_has_its_name() {
+    let (fake, app) = build_with(&["l1"], &[("send a", Fail::Refused)]);
+    app.renamed(&s("a")).unwrap();
+    assert_eq!(log(&fake), ["send a", "get", "stamp 2 l1"]);
+    // 失敗がなければ、状態を読まない
+    let (fake, app) = build_with(&["l1"], &[]);
+    app.renamed(&s("a")).unwrap();
+    assert_eq!(log(&fake), ["send a"]);
+}
+
+#[test]
+fn a_state_read_before_a_match_is_used_in_the_try_block_and_in_the_catch_block_of_an_arm() {
+    // 状態は、match の前に、一度だけ読む。try のブロックも、catch のブロック（受けた例外の名前は my_log）も、その値を使う
+    let (fake, app) = build_with(&["l1", "l2"], &[("send a", Fail::Refused)]);
+    app.shadowed(&s("a")).unwrap();
+    assert_eq!(
+        log(&fake),
+        ["get", "stamp 1 l1,l2", "send a", "note l1", "note l2"]
+    );
+    let (fake, app) = build_with(&["l1"], &[]);
+    app.shadowed(&s("a")).unwrap();
+    assert_eq!(log(&fake), ["get", "stamp 1 l1", "send a"]);
+    let (fake, app) = build_with(&[], &[]);
+    app.shadowed(&s("a")).unwrap();
+    assert_eq!(log(&fake), ["get"]);
 }

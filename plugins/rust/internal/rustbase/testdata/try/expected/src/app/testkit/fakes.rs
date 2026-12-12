@@ -51,14 +51,44 @@ impl crate::app::Leaves for WithLeavesFake {
     }
 }
 
+/// MyLogStateFake は、状態 app.myLog の単位（crate::app::MyLogState）のにせもの。メソッドごとに、フィールド一つ。
+/// 言われていないメソッドは、値を返すものは panic し、返さないものは、何もせずに Ok を返す。
+#[derive(Default)]
+pub struct MyLogStateFake {
+    pub is_empty: hozo_runtime::testing::Fake<(), bool>,
+    pub get: hozo_runtime::testing::Fake<(), Vec<String>>,
+    pub remember: hozo_runtime::testing::FakeVoid<(String,)>,
+    pub stamp: hozo_runtime::testing::FakeVoid<(i64, Vec<String>)>,
+}
+
+impl crate::app::MyLogState for MyLogStateFake {
+    fn is_empty(&self) -> Result<bool, hozo_runtime::Error> {
+        self.is_empty.call("MyLogStateFake.is_empty", (), None)
+    }
+
+    fn get(&self) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.get.call("MyLogStateFake.get", (), None)
+    }
+
+    fn remember(&self, text: &String) -> Result<(), hozo_runtime::Error> {
+        self.remember.call("MyLogStateFake.remember", (<String>::clone(text),), None)
+    }
+
+    fn stamp(&self, code: &i64, lines: &Vec<String>) -> Result<(), hozo_runtime::Error> {
+        self.stamp.call("MyLogStateFake.stamp", (<i64>::clone(code), <Vec<String>>::clone(lines)), None)
+    }
+}
+
 /// Fakes は、名前空間 app の、テストの中の組み立て（new_ops）に使う、にせもの。フィールドは、Impl::new の引数の順。Default で作る。
 #[derive(Default)]
 pub struct Fakes {
     /// leaves は、葉のにせもの。言われていない葉は、本物を呼ぶ。
     pub leaves: std::rc::Rc<LeavesFake>,
+    /// my_log は、状態 app.myLog の単位のにせもの。
+    pub my_log: std::rc::Rc<MyLogStateFake>,
 }
 
-/// new_ops は、にせもの f の上に、名前空間 app の Impl を組み立てる: 配線は、本物。
+/// new_ops は、にせもの f の上に、名前空間 app の Impl を組み立てる: 配線は、本物。状態の単位は、にせもの。
 /// 人が書いたもの（leaves）は、引数で受け取り、にせものが包む。
 pub fn new_ops(
     f: &Fakes,
@@ -69,5 +99,6 @@ pub fn new_ops(
             fake: f.leaves.clone(),
             real: leaves,
         }),
+        f.my_log.clone(),
     )
 }

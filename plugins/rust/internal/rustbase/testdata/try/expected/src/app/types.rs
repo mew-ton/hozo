@@ -48,3 +48,79 @@ impl hozo_runtime::Exception for Stale {
         "app.Stale"
     }
 }
+
+/// Tag は印
+#[derive(Debug, Clone, PartialEq)]
+pub struct Tag {
+    // kind は、いつも "x"（Rust のフィールドは、ない）
+    pub name: String,
+}
+
+impl hozo_runtime::Json for Tag {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_literal(&mut m, "kind", "\"x\"")?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Tag {
+    const NAME: &'static str = "app.Tag";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = false;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"x\"")?,
+                "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        hozo_runtime::json::required_literal(f0, "kind")?;
+        Ok(Self {
+            name: hozo_runtime::json::required(f1, "name")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Tag {}
+
+/// Tag の下書き。値を入れてから、Tag::build で仕上げる。
+pub struct TagDraft {
+    pub name: String,
+}
+
+impl Tag {
+    /// 下書きから Tag を仕上げる。
+    pub fn build(draft: TagDraft) -> Result<Tag, hozo_runtime::ValidationError> {
+        let value = Tag {
+            name: draft.name,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Tagged: 印の付いた失敗
+#[derive(Debug, Clone, PartialEq)]
+pub struct Tagged {
+    pub tag: Tag,
+}
+
+impl hozo_runtime::Exception for Tagged {
+    fn fqn(&self) -> &'static str {
+        "app.Tagged"
+    }
+}
+
+/// EFFECT_REMEMBER は effect app.remember。
+pub const EFFECT_REMEMBER: hozo_runtime::Effect = hozo_runtime::Effect("app.remember");
+
+/// EFFECT_STAMP は effect app.stamp。
+pub const EFFECT_STAMP: hozo_runtime::Effect = hozo_runtime::Effect("app.stamp");

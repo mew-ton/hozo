@@ -2,6 +2,8 @@ RUST_REQ22	a.Broken	exception a.Broken は、形と本体を持つ例外。ト�
 RUST_REQ22	a.fallback	ambient a.fallback は、ambient の宣言。トランスパイラ rust は、まだ、その Rust の形を持たない
 RUST_REQ22	a.guarded	op a.guarded は、本体のあるデコレータ @a.wrapped を付けた op。トランスパイラ rust は、まだ、その Rust の形を持たない
 RUST_REQ22	a.half	op a.half の配線の本体の try のブロックが、その外の val kept に値を入れるが、ブロックの終わりで、代入が済んでいない。トランスパイラ rust は、まだ、その Rust の形を持たない
+RUST_REQ22	a.halfInner	op a.halfInner の配線の本体の try のブロックが、その外の val kept に値を入れるが、ブロックの終わりで、代入が済んでいない。トランスパイラ rust は、まだ、その Rust の形を持たない
+RUST_REQ22	a.halfTwice	op a.halfTwice の配線の本体の try のブロックが、その外の val first に値を入れるが、ブロックの終わりで、代入が済んでいない。トランスパイラ rust は、まだ、その Rust の形を持たない
 RUST_REQ22	a.again	op a.again の配線の本体の try のブロックが、その外の catch が受けた例外 e を使う。トランスパイラ rust は、まだ、その Rust の形を持たない
 RUST_REQ22	a.keepAny	op a.keepAny の配線の本体が、型を unknown にそろえる式を持つ（引数 value: a.Plain を unknown に）。トランスパイラ rust は、まだ、その Rust の形を持たない
 RUST_REQ22	a.listAsAny	op a.listAsAny の配線の本体が、型を unknown にそろえる式を持つ（引数 value: unknown[] を unknown に）。トランスパイラ rust は、まだ、その Rust の形を持たない
