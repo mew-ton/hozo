@@ -1299,7 +1299,7 @@ namespace hozo.rustbase {
      * ```
      *
      * - `let v<n>: <型> = if let Some(v<m>) = <名前>.downcast_ref::<<例外の型>>() { <写す式> } else if let Some(v<m>) = … { <写す式> } else { return Err(<名前>) };` を、一行で書く。`if let` は、そこで `e` でありうる例外（`Atom` の `exceptions`）ごとに一つで、その順。束ねる名前 `v<m>` は、どの例外でも、同じ名前。`<型>` は、読むフィールドの型。最後の `else` には、来ない（そのアームに入ったなら、どれかに当たる）: Rust が、値を取り出すのに求めるので、置く。
-     * - **写す式が、`v<m>` を使わないとき**（読むフィールドが、リテラルの型: 「値」の「リテラルの型のフィールド」。`e.tag.kind`）は、どの例外の `if let Some(v<m>) = <名前>.downcast_ref::<<例外の型>>()` も、`if <名前>.downcast_ref::<<例外の型>>().is_some()` と書き、`v<m>` の番号は、取らない: 使わない名前を束ねると、Rust のコンパイラが warning を出す。`let v0: String = if e.downcast_ref::<Tagged>().is_some() { String::from("x") } else { return Err(e) };`
+     * - **写す式が、`v<m>` を使わないとき**（読むフィールドが、リテラルの型: 「値」の「リテラルの型のフィールド」。`e.tag.kind`）は、その例外の `if let Some(v<m>) = <名前>.downcast_ref::<<例外の型>>()` を、`if <名前>.downcast_ref::<<例外の型>>().is_some()` と書く: 使わない名前を束ねると、Rust のコンパイラが warning を出す。使うかは、例外ごとに決める。どの例外の写す式も `v<m>` を使わなければ、`v<m>` の番号は、取らない。`let v0: String = if e.downcast_ref::<Tagged>().is_some() { String::from("x") } else { return Err(e) };`
      * - **写す式**は、`v<m>` に、パス（`Atom` の `path`）をつないだものを、「値」の規則で、値を置く位置の式にしたもの（`<i64>::clone(&v1.code)`）。例外の型のフィールドは、例外の引数（Requirement.RUST_REQ4（型）の「exception」）。
      * - **`v<n>` は、一度だけ使う値**: 値を置く位置でも、写さない（`v0`）。引数は `&v0`。型をそろえるときは、`v<n>` を、「値」の「型をそろえる」の表で包む。
      * - 一つの文が、受けた例外の値を、二つ以上読むなら、現れる順に、一つずつ、`let` を置く。
