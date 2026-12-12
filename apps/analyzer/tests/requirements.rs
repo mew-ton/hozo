@@ -10,8 +10,12 @@
 //! メッセージの文面は、仕様が決めていないので、比べない。
 
 use hozo_analyzer::generated::rust_design::{run_requirements, Requirements};
+use hozo_analyzer::generated::{
+    Cursor, Leaves, OutOfOrder, ShapedType, Token, TypeExpr, TypePrefix, TypeRead,
+};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
 use hozo_runtime::testing::Suite;
+use hozo_runtime::Error;
 
 /// 渡すファイルのパス。
 const PATH: &str = "spec/a.hozo";
@@ -219,6 +223,61 @@ fn assert_diagnostics(content: &str, wants: &[Want]) {
 /// `wants` の位置は、行と列で書く（`spans`、`on_line`、`anywhere`）。
 fn assert_files(files: &[(&str, &str)], wants: &[Want]) {
     assert_matches("", parse_files(files), wants);
+}
+
+/// 一行の `source` を、葉 `tokens` で字句に分け、その頭から、葉 `typeExpr` で、型の式を読む。
+fn read_type(source: &str) -> Result<TypeRead, Error> {
+    let file = SourceFile {
+        path: PATH.to_string(),
+        content: source.to_string(),
+    };
+    let at: Cursor = match hozo_analyzer::Analyzer.tokens(&file) {
+        Ok(at) => at,
+        Err(err) => panic!("{source}: want the tokens, got {err}"),
+    };
+    hozo_analyzer::Analyzer.type_expr(&at)
+}
+
+/// 一行の `source` の頭から読んだ型の式。
+fn type_of(source: &str) -> TypeExpr {
+    match read_type(source) {
+        Ok(read) => read.expr,
+        Err(err) => panic!("{source}: want the type, got {err}"),
+    }
+}
+
+/// 一行の `source` の中の、`nth` 番目（0 始まり）の `text` の字句。
+fn token(source: &str, text: &str, nth: usize) -> Token {
+    let (offset, _) = source
+        .match_indices(text)
+        .nth(nth)
+        .unwrap_or_else(|| panic!("{text:?} is not in {source:?} {} times", nth + 1));
+    Token {
+        text: text.to_string(),
+        range: Range {
+            start: position_at(source, offset),
+            end: position_at(source, offset + text.len()),
+        },
+    }
+}
+
+/// 型の式: 頭 `prefix`、後ろの印 `suffixes`、絞り込みのケース `cases`。
+fn type_expr(prefix: TypePrefix, suffixes: Vec<Token>, cases: Vec<Token>) -> TypeExpr {
+    TypeExpr {
+        prefix,
+        suffixes,
+        cases,
+    }
+}
+
+/// 後ろの印も、絞り込みもない、型の式。
+fn plain(prefix: TypePrefix) -> TypeExpr {
+    type_expr(prefix, vec![], vec![])
+}
+
+/// 型の式の頭: 形の語 `shape` と、中の型 `inner`。
+fn shaped(shape: Token, inner: TypeExpr) -> TypePrefix {
+    TypePrefix::Shaped(Box::new(ShapedType { shape, inner }))
 }
 
 /// どの種類の宣言も、`main/docs/grammar.md` の生成規則のとおりに書いたファイル。
@@ -1074,6 +1133,134 @@ impl Requirements for Analyzer {
                 );
             },
         );
+    }
+
+    fn analyzer_req7(&self, t: &mut Suite) {
+        t.case(
+            "Type: 頭、後ろの印、絞り込みを持つ、型 TypeExpr",
+            || {
+                let source = "Order[]? on Stage.Open;";
+                let want = type_expr(
+                    TypePrefix::Named(token(source, "Order", 0)),
+                    vec![token(source, "[", 0), token(source, "?", 0)],
+                    vec![token(source, "Stage.Open", 0)],
+                );
+                assert_eq!(type_of(source), want);
+            },
+        );
+        for core in [
+            "string", "boolean", "int", "float", "datetime", "date", "time", "duration", "unknown",
+        ] {
+            t.case(&format!("CoreType は、アーム Named: {core}"), || {
+                let source = format!("{core};");
+                let want = plain(TypePrefix::Named(token(&source, core, 0)));
+                assert_eq!(type_of(&source), want);
+            });
+        }
+        t.case("QualifiedName は、アーム Named", || {
+            let source = "Order;";
+            let want = plain(TypePrefix::Named(token(source, "Order", 0)));
+            assert_eq!(type_of(source), want);
+        });
+        t.case(
+            "修飾した名前は、字句一つで、要素に分けない",
+            || {
+                let source = "shop.orders.Order;";
+                let want = plain(TypePrefix::Named(token(source, "shop.orders.Order", 0)));
+                assert_eq!(type_of(source), want);
+            },
+        );
+        for value in ["\"error\"", "0", "-1", "1.5", "true", "false"] {
+            t.case(
+                &format!("LiteralType は、アーム Literal: {value}"),
+                || {
+                    let source = format!("{value};");
+                    let want = plain(TypePrefix::Literal(token(&source, value, 0)));
+                    assert_eq!(type_of(&source), want);
+                },
+            );
+        }
+        for shape in ["list", "nullable", "single"] {
+            t.case(&format!("形の語は、アーム Shaped: {shape}"), || {
+                let source = format!("{shape}<Order>;");
+                let inner = plain(TypePrefix::Named(token(&source, "Order", 0)));
+                let want = plain(shaped(token(&source, shape, 0), inner));
+                assert_eq!(type_of(&source), want);
+            });
+        }
+        t.case("形の語の中の型も、TypeExpr", || {
+            let source = "list<nullable<Order>[]>?;";
+            let innermost = plain(TypePrefix::Named(token(source, "Order", 0)));
+            let inner = type_expr(
+                shaped(token(source, "nullable", 0), innermost),
+                vec![token(source, "[", 0)],
+                vec![],
+            );
+            let want = type_expr(
+                shaped(token(source, "list", 0), inner),
+                vec![token(source, "?", 0)],
+                vec![],
+            );
+            assert_eq!(type_of(source), want);
+        });
+        t.case("後ろの印は、書いた順: []?", || {
+            let source = "string[]?;";
+            let want = type_expr(
+                TypePrefix::Named(token(source, "string", 0)),
+                vec![token(source, "[", 0), token(source, "?", 0)],
+                vec![],
+            );
+            assert_eq!(type_of(source), want);
+        });
+        t.case("後ろの印は、書いた順: ?[]", || {
+            let source = "string?[];";
+            let want = type_expr(
+                TypePrefix::Named(token(source, "string", 0)),
+                vec![token(source, "?", 0), token(source, "[", 0)],
+                vec![],
+            );
+            assert_eq!(type_of(source), want);
+        });
+        t.case("[] 一つにつき、「[」の字句", || {
+            let source = "string[][];";
+            let want = type_expr(
+                TypePrefix::Named(token(source, "string", 0)),
+                vec![token(source, "[", 0), token(source, "[", 1)],
+                vec![],
+            );
+            assert_eq!(type_of(source), want);
+        });
+        t.case("絞り込みのケースは、書いた順", || {
+            let source = "Order on Stage.Accepted | Stage.Shipped;";
+            let want = type_expr(
+                TypePrefix::Named(token(source, "Order", 0)),
+                vec![],
+                vec![
+                    token(source, "Stage.Accepted", 0),
+                    token(source, "Stage.Shipped", 0),
+                ],
+            );
+            assert_eq!(type_of(source), want);
+        });
+        t.case(
+            "on を書いていなければ、ケースは、空",
+            || {
+                assert!(type_of("Order[];").cases.is_empty());
+            },
+        );
+        for word in ["void", "never"] {
+            t.case(&format!("{word} は、TypeExpr にならない"), || {
+                let source = format!("{word};");
+                match read_type(&source) {
+                    Err(err) => {
+                        let thrown = err.downcast_ref::<OutOfOrder>();
+                        let thrown = thrown.unwrap_or_else(|| panic!("want OutOfOrder, got {err}"));
+                        assert_eq!(thrown.found, token(&source, word, 0));
+                    }
+                    Ok(read) => panic!("want OutOfOrder, got {:?}", read.expr),
+                }
+            });
+        }
     }
 }
 

@@ -12,8 +12,8 @@ use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
     classify_block, classify_boundary, classify_kind, classify_model_member, classify_role,
     classify_word, Block, Boundary, Chunk, Cursor, Declaration, Enclosed, Entry, Kind, Leaves,
-    ModelMember, OutOfOrder, OutOfRange, Role, Scope, Scoping, Step, Token, Unreadable, Violation,
-    Word,
+    ModelMember, OutOfOrder, OutOfRange, Role, Scope, Scoping, ShapedType, Step, Token, TypeExpr,
+    TypePrefix, TypeRead, Unreadable, Violation, Word,
 };
 use hozo_analyzer::Analyzer;
 use hozo_common::generated::{Position, Range, SourceFile};
@@ -540,12 +540,49 @@ impl StepCases for Cases {
     }
 }
 
+/// 型の式: 頭 `prefix`、後ろの印 `suffixes`、絞り込みのケース `cases`。
+fn expr(prefix: TypePrefix, suffixes: &[&Token], cases: &[&Token]) -> TypeExpr {
+    TypeExpr {
+        prefix,
+        suffixes: suffixes.iter().map(|token| (*token).clone()).collect(),
+        cases: cases.iter().map(|token| (*token).clone()).collect(),
+    }
+}
+
+/// 後ろの印も、絞り込みもない、型の式。
+fn plain(prefix: TypePrefix) -> TypeExpr {
+    expr(prefix, &[], &[])
+}
+
+/// 型の式の頭: 名前。
+fn named(name: &Token) -> TypePrefix {
+    TypePrefix::Named(name.clone())
+}
+
+/// 型の式の頭: リテラル。
+fn literal(value: &Token) -> TypePrefix {
+    TypePrefix::Literal(value.clone())
+}
+
+/// 型の式の頭: 形の語 `shape` と、中の型 `inner`。
+fn shaped(shape: &Token, inner: TypeExpr) -> TypePrefix {
+    TypePrefix::Shaped(Box::new(ShapedType {
+        shape: shape.clone(),
+        inner,
+    }))
+}
+
 impl TypeExprCases for Cases {
     fn ok(&self) -> TypeExprCase {
+        let at = cursor("list < a.B > [ ] ? =");
+        let t = at.rest.clone();
+        let want = expr(shaped(&t[0], plain(named(&t[2]))), &[&t[4], &t[6]], &[]);
         TypeExprCase {
-            at: cursor("list < a.B > [ ] ? ="),
-            then: then(|got: &Got<Cursor>| {
-                assert_eq!(texts(&value(got).rest), vec!["="]);
+            at,
+            then: then(move |got: &Got<TypeRead>| {
+                let got = value(got);
+                assert_eq!(got.expr, want);
+                assert_eq!(texts(&got.next.rest), vec!["="]);
             }),
         }
     }
@@ -562,7 +599,7 @@ impl TypeExprCases for Cases {
     fn unreadable(&self) -> TypeExprCase {
         TypeExprCase {
             at: cursor("list < $ >"),
-            then: then(|got: &Got<Cursor>| {
+            then: then(|got: &Got<TypeRead>| {
                 assert_eq!(thrown::<_, Unreadable>(got).found.text, UNREADABLE);
             }),
         }
@@ -571,7 +608,7 @@ impl TypeExprCases for Cases {
     fn out_of_range(&self) -> TypeExprCase {
         TypeExprCase {
             at: cursor("9223372036854775808 [ ]"),
-            then: then(|got: &Got<Cursor>| {
+            then: then(|got: &Got<TypeRead>| {
                 assert_eq!(thrown::<_, OutOfRange>(got).found.text, TOO_BIG);
             }),
         }
@@ -1990,6 +2027,155 @@ fn block_elements() {
     s.case("disjointArm: ブロックのアーム", || {
         assert_in_order(&Analyzer.disjoint_arm(&chunk_with_body("", "{", vec![call()], "}")));
     });
+    s.finish();
+}
+
+/// 葉 `typeExpr` が、空白で区切って書いた `source` の頭から読んだ型の式が、`want`（`source` の字句から作る）で、後ろの位置の
+/// 字句が、`rest` であることを確かめる。
+fn assert_type(source: &str, want: impl Fn(&[Token]) -> TypeExpr, rest: &[&str]) {
+    let at = cursor(source);
+    let got = Analyzer.type_expr(&at);
+    let got = value(&got);
+    assert_eq!(got.expr, want(&at.rest), "{source}");
+    assert_eq!(texts(&got.next.rest), rest, "{source}");
+    assert_eq!(got.next.end, at.end, "{source}");
+}
+
+/// 葉 `typeExpr`: 読んだ字句を、解決の前の木にする（`Requirement.ANALYZER_REQ7`、`main/docs/grammar.md`「型」）。
+#[test]
+fn type_exprs() {
+    let mut s = Suite::new();
+    for core in [
+        "string", "boolean", "int", "float", "datetime", "date", "time", "duration", "unknown",
+    ] {
+        s.case(&format!("核の型: {core}"), || {
+            assert_type(&format!("{core} ;"), |t| plain(named(&t[0])), &[";"]);
+        });
+    }
+    s.case("宣言した型の名前", || {
+        assert_type("Order ;", |t| plain(named(&t[0])), &[";"]);
+    });
+    s.case("修飾した名前は、字句一つ", || {
+        assert_type("a.b.Order ;", |t| plain(named(&t[0])), &[";"]);
+    });
+    for value in ["\"error\"", "0", "-1", "1.5", "true", "false"] {
+        s.case(&format!("リテラルの型: {value}"), || {
+            assert_type(&format!("{value} ;"), |t| plain(literal(&t[0])), &[";"]);
+        });
+    }
+    for shape in ["list", "nullable", "single"] {
+        s.case(&format!("形の語: {shape}"), || {
+            assert_type(
+                &format!("{shape} < Order > ;"),
+                |t| plain(shaped(&t[0], plain(named(&t[2])))),
+                &[";"],
+            );
+        });
+    }
+    s.case("形の語の中の、リテラルの型", || {
+        assert_type(
+            "list < \"a\" > ;",
+            |t| plain(shaped(&t[0], plain(literal(&t[2])))),
+            &[";"],
+        );
+    });
+    s.case(
+        "入れ子の形の語と、中と外の、後ろの印",
+        || {
+            assert_type(
+                "list < nullable < a.B > [ ] > ? ;",
+                |t| {
+                    let inner = expr(shaped(&t[2], plain(named(&t[4]))), &[&t[6]], &[]);
+                    expr(shaped(&t[0], inner), &[&t[9]], &[])
+                },
+                &[";"],
+            );
+        },
+    );
+    s.case("後ろの印: []", || {
+        assert_type(
+            "string [ ] ;",
+            |t| expr(named(&t[0]), &[&t[1]], &[]),
+            &[";"],
+        );
+    });
+    s.case("後ろの印: ?", || {
+        assert_type("string ? ;", |t| expr(named(&t[0]), &[&t[1]], &[]), &[";"]);
+    });
+    s.case("後ろの印: []?", || {
+        assert_type(
+            "string [ ] ? ;",
+            |t| expr(named(&t[0]), &[&t[1], &t[3]], &[]),
+            &[";"],
+        );
+    });
+    s.case("後ろの印: ?[]", || {
+        assert_type(
+            "string ? [ ] ;",
+            |t| expr(named(&t[0]), &[&t[1], &t[2]], &[]),
+            &[";"],
+        );
+    });
+    s.case("後ろの印: [][]", || {
+        assert_type(
+            "string [ ] [ ] ;",
+            |t| expr(named(&t[0]), &[&t[1], &t[3]], &[]),
+            &[";"],
+        );
+    });
+    s.case("後ろの印: ?? は、字句一つ", || {
+        assert_type("string ?? ;", |t| expr(named(&t[0]), &[&t[1]], &[]), &[";"]);
+    });
+    s.case("絞り込み: ケース一つ", || {
+        assert_type(
+            "Order on Stage.Accepted ;",
+            |t| expr(named(&t[0]), &[], &[&t[2]]),
+            &[";"],
+        );
+    });
+    s.case("絞り込み: 「|」で並べたケース", || {
+        assert_type(
+            "Order on Stage.Accepted | Stage.Shipped | Stage.Done {",
+            |t| expr(named(&t[0]), &[], &[&t[2], &t[4], &t[6]]),
+            &["{"],
+        );
+    });
+    s.case("後ろの印と、絞り込み", || {
+        assert_type(
+            "Order [ ] ? on Stage.Accepted ;",
+            |t| expr(named(&t[0]), &[&t[1], &t[3]], &[&t[5]]),
+            &[";"],
+        );
+    });
+    s.case("形の語の中の型の、絞り込み", || {
+        assert_type(
+            "list < Order on Stage.Accepted > ;",
+            |t| plain(shaped(&t[0], expr(named(&t[2]), &[], &[&t[4]]))),
+            &[";"],
+        );
+    });
+    s.case(
+        "型の式で終わる並びの、後ろの位置は、並びの終わり",
+        || {
+            assert_type("string", |t| plain(named(&t[0])), &[]);
+        },
+    );
+    s.case(
+        "on の後ろに、ケースがなければ、OutOfOrder",
+        || {
+            let at = cursor("Order on ;");
+            let got = Analyzer.type_expr(&at);
+            assert_eq!(thrown::<_, OutOfOrder>(&got).found, at.rest[2]);
+        },
+    );
+    s.case(
+        "「|」の後ろに、ケースがなければ、OutOfOrder",
+        || {
+            let at = cursor("Order on Stage.Accepted | ;");
+            let got = Analyzer.type_expr(&at);
+            assert_eq!(thrown::<_, OutOfOrder>(&got).found, at.rest[4]);
+        },
+    );
     s.finish();
 }
 
