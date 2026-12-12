@@ -5,8 +5,9 @@
  * - 字句と構文の決まりの持ち主は、`main/docs/grammar.md`。この名前空間は、その決まりを、字句の順序として確かめる。
  * - 解析の進め方（決定 ANALYZER_ADR2）: ファイルを字句に分け（`tokens`）、字句の並びから、名前空間ごとに、直下のコードを切り出し
  *   （`scopes`）、直下のコードを、宣言ごとの範囲に分け（`chunks`）、宣言の種類（`Kind`）ごとに、字句の順序を確かめる（`confined`）。
- * - 名前空間の頭の誤りは、葉 `scopes` が見つける。範囲の中の、順序を外した字句は、例外 `OutOfOrder`。例外は、名前が `confined` で
- *   始まる op が受けて、診断にする。
+ * - 名前空間の頭の誤りは、葉 `scopes` が、説明のコメントの中のタグの誤りは、葉 `tagViolations` と `plainTagViolations` が見つけ、
+ *   違反（`Violation`）で返す。範囲の中の、順序を外した字句と、本体の中の、並びを外した要素は、例外 `OutOfOrder`。例外は、
+ *   名前が `confined` で始まる op が受けて、診断にする。
  * - 順序を確かめる op は、字句を一つずつ読み（`step`）、役目（`Role`、`Word`）で分ける。
  */
 namespace hozo.analyzer {
@@ -15,6 +16,10 @@ namespace hozo.analyzer {
     /**
      * 字句の並びが、`main/docs/grammar.md` の生成規則の順序でない所は、診断にする: 重さは error、コードは `SYN_REQ3`、
      * 位置は、順序を外した字句。
+     *
+     * - 字句が足りない所の位置は、足りない所の、すぐ後ろの字句（`x: ;` の `;`）。後ろに字句がなければ、ファイルの終わり。
+     * - 本体の中の、要素の並びの違反（`else` のアームの後ろのアームなど）の位置は、並びを外した要素の、最初の字句。
+     * - 説明のコメントの中の、タグの違反の位置は、そのタグ。
      */
     ANALYZER_REQ1;
 
@@ -34,10 +39,13 @@ namespace hozo.analyzer {
      * 誤りは、次の単位のうち、それを含む、いちばん内側のものに閉じ込める: 一つの単位が出す診断は、一つまでで、ほかの単位の解析は、
      * 誤りがないときと同じに進む。
      *
-     * - 名前空間の頭（説明のコメント、`namespace`、名前、`{`、対の `}`）。誤りがあれば、その名前空間の中は、中の名前空間も含めて、
-     *   解析しない。
+     * - 名前空間の頭（デコレータの適用が前にないこと、`namespace`、名前、`{`、対の `}`）。誤りがあれば、その名前空間の中は、
+     *   中の名前空間も含めて、解析しない。
+     * - 説明のコメント一つ（中のタグ）。誤りがあっても、そのコメントの付いた名前空間、宣言、要素は、解析する。
      * - 範囲の頭（`Chunk` の修飾、先端、終端）。範囲は、宣言と、宣言の本体の中の要素。誤りがあれば、その範囲の本体は、解析しない。
-     *   ただし、配線の本体の中の文とアームは、囲む文とアームの頭に誤りがあっても、解析する。
+     *   model の本体（`ModelBody`）の、要素の並びの誤りは、その本体を持つ範囲の頭の誤りに数える。
+     * - 配線のブロック一つの、要素の並び（分類 `Block`）。誤りがあっても、そのブロックの中の要素は、解析する。
+     * - 配線のブロックの中の要素（文と、アーム）は、囲む文とアームの頭に誤りがあっても、解析する。
      */
     ANALYZER_REQ4;
   }
@@ -56,7 +64,7 @@ namespace hozo.analyzer {
     Word;
     /** 命名: 予約語でない、要素が一つの名前 */
     Naming;
-    /** 修飾した名前: `.` でつないだ、要素が二つ以上の名前で、どの要素も予約語でない */
+    /** 修飾した名前: `.` でつないだ、要素が二つ以上の名前で、どの要素も予約語でない。要素に予約語のある名前（`res.op`）は、`Other` */
     Qualified;
     /** 説明のコメント（`DocComment`） */
     DocComment;
@@ -102,7 +110,10 @@ namespace hozo.analyzer {
   model Cursor {
     /** まだ読んでいない字句 */
     rest: Token[];
-    /** 並びの終わりを表す字句。文字を持たず、位置は、並びのすぐ後ろ */
+    /**
+     * 並びの終わりを表す字句。文字を持たない。位置は、ファイルの中で、並びのすぐ後ろにある字句の位置（範囲の先端 `x :` の
+     * 並びなら、終端の `;`。丸括弧の中の並びなら、`)`）。後ろに字句がなければ、ファイルの終わりの、長さのない位置
+     */
     end: Token;
   }
 
@@ -122,11 +133,11 @@ namespace hozo.analyzer {
     code: Token[];
   }
 
-  /** 名前空間の頭の、順序の違反一つ */
+  /** 葉が、値で返す違反一つ: 名前空間の頭の、順序の違反か、説明のコメントの中の、タグの違反 */
   model Violation {
-    /** その位置に来るはずだったもの */
+    /** その位置に来るはずだったもの。メッセージ（`orderMessage`）の材料で、言葉は、返す葉の実装が決める */
     expected: string;
-    /** 来た字句 */
+    /** 来た字句。タグの違反では、そのタグ: 説明のコメントの字句の一部で、文字と位置は、タグの行のもの */
     found: Token;
   }
 
@@ -134,17 +145,23 @@ namespace hozo.analyzer {
   model Scoping {
     /** 頭に違反のない名前空間と、ファイルの直下。始まりの順 */
     scopes: Scope[];
-    /** 名前空間の頭の違反。名前空間一つにつき、一つまで */
+    /** 名前空間の頭の違反（名前空間一つにつき、一つまで）と、名前空間の説明のコメントの中の、タグの違反（コメント一つにつき、一つまで） */
     violations: Violation[];
   }
 
-  /** 範囲一つ: 宣言か、宣言の本体（`{` と、対の `}` の間）の中の要素（フィールド、ケース、文など） */
+  /**
+   * 範囲一つ: 宣言か、本体（`{` と、対の `}` の間）の中の要素（フィールド、ケース、文、アームなど）。
+   *
+   * - 本体になるのは、宣言の本体、その場で書く model（`ModelBody`）、配線のブロック（`Block`、`ArmBlock`、`CatchBlock`）、
+   *   `match`、`CatchArms`、`disjoint` のアームの並び。レコードリテラルの `{` と `}` は、先端の字句。
+   * - `try` の文は、二つの範囲になる: `try` とそのブロック、`catch` と丸括弧とそのブロック。文の終わりの `;` は、後ろの範囲の終端。
+   */
   model Chunk {
     /** 修飾: 先端の前の、説明のコメント、デコレータの適用、`export` */
     modifiers: Cursor;
     /** 先端: 頭の語から、本体の `{` まで。本体がなければ、終端の前まで */
     head: Cursor;
-    /** 本体: `{` と、対の `}` の間の要素。要素ごとに、範囲一つ。本体がなければ、空 */
+    /** 本体: `{` と、対の `}` の間の要素。要素ごとに、範囲一つ。本体がなければ、空。本体を持つ範囲の先端は、`{` で終わる */
     body: Chunk[];
     /** 終端: 本体を閉じる `}` と、文の終わりの `;` */
     tail: Cursor;
@@ -168,7 +185,10 @@ namespace hozo.analyzer {
 
   /** 読んでいる位置が、境目か。葉 `scopes` と `chunks` が、字句の並びを分けるのに使う */
   classify Boundary of Cursor {
-    /** 先頭の字句から、名前空間（説明のコメントを含む）が始まる */
+    /**
+     * 先頭の字句から、名前空間が始まる: 宣言の始まる位置にある `namespace` と、その前の、説明のコメントと、デコレータの適用。
+     * 宣言の途中の `namespace`（`decorator mark for namespace;`）は、始まりでない
+     */
     Namespace;
     /** 先頭の字句から、新しい範囲が始まる */
     Start;
@@ -208,12 +228,24 @@ namespace hozo.analyzer {
 
   /** model の本体（`ModelBody`）の中の要素の種類。先端の頭の字句で決まる */
   classify ModelMember of Chunk {
-    /** `Override`: 頭が `override` */
+    /** `Override`: 頭が `override` で、次の字句が `:` でない（`override: string;` は、名前が `override` の `Field`） */
     Override;
     /** `Index`: 頭が `[` */
     Index;
     /** `Field`: ほかの頭 */
     Field;
+  }
+
+  /** 配線のブロックの種類: 中の要素の、並びの決まり。ブロックを持つ範囲の、先端で決まる。生成規則は `main/docs/grammar.md`「配線」 */
+  classify Block of Chunk {
+    /** `Block`: 文の並び。op、exception、decorator の本体、`for` と `try` のブロック、`disjoint` のブロックのアーム */
+    Statements;
+    /** `ArmBlock` と `CatchBlock`: 文の並びで、最後にだけ、`throw` の文を書ける */
+    Closing;
+    /** `match` の本体と `CatchArms`: `MatchArm` を一つ以上、その後ろに、`ElseArm` を一つまで */
+    Arms;
+    /** `disjoint` の本体: アーム（`Arm`）を二つ以上 */
+    Disjoint;
   }
 
   /** 丸括弧で囲んだ部分を読んだ結果 */
@@ -227,7 +259,7 @@ namespace hozo.analyzer {
   /**
    * 決まった順序でない字句が来た。
    *
-   * @param expected その位置に来るはずだったもの
+   * @param expected その位置に来るはずだったもの。メッセージ（`orderMessage`）の材料で、言葉は、投げる op が決める
    * @param found 来た字句
    */
   exception OutOfOrder(expected: string, found: Token);
@@ -273,11 +305,14 @@ namespace hozo.analyzer {
   fn tokens(file: hozo.common.SourceFile): Token[];
 
   /**
-   * 字句の並びから、名前空間ごとに、直下のコードを切り出し、名前空間の頭（説明のコメント、`namespace`、名前、`{`、対の `}`。
-   * `main/docs/grammar.md`「ファイルと宣言」の `NamespaceDecl`）の順序を確かめる。
+   * 字句の並びから、名前空間ごとに、直下のコードを切り出し、名前空間の頭の順序（`main/docs/grammar.md`「ファイルと宣言」の `Decl` と
+   * `NamespaceDecl`: 説明のコメント、`namespace`、名前、`{`、対の `}`。デコレータの適用は、前に書けない）と、名前空間の説明の
+   * コメントの中のタグを確かめる。
    *
    * - 名前空間の入れ子は、ここでほどく。名前空間の始まりは、分類 `Boundary` が決める。
    * - 頭の順序に違反のある名前空間は、違反一つ（`Scoping.violations`）にし、中の名前空間も含めて、`Scoping.scopes` に入れない。
+   * - 名前空間の説明のコメントの中の、タグの違反（葉 `plainTagViolations` と同じ決まり）も、`Scoping.violations` に入れる。
+   *   その名前空間は、`Scoping.scopes` に入れる。
    * - 並び `Scoping.scopes` は、ファイルの直下の `Scope`、その後ろに、名前空間の `Scope` を、始まりの順。
    */
   @prd.ref(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ4)
@@ -293,12 +328,33 @@ namespace hozo.analyzer {
   fn chunks(scope: Scope): Declaration[];
 
   /**
-   * 配線の本体（`Block`）の中の要素（文と、アーム）を、入れ子をほどいて並べる。並びは、コードの順（本体を持つ要素の後ろに、
-   * その本体の中の要素が続く）。
+   * 範囲の中の、配線のブロックを持つ範囲を、入れ子をほどいて並べる: `owner` が本体を持てば `owner`、その後ろに、本体の中の、
+   * 本体を持つ要素を、深さを問わず、コードの順。誤りは、見つけない。
    *
-   * @param body 配線の本体を持つ範囲の `Chunk.body`
+   * @param owner 配線の本体を持つ宣言の範囲（op、exception、decorator）
    */
-  fn statements(body: Chunk[]): Chunk[];
+  fn blocks(owner: Chunk): Chunk[];
+
+  /**
+   * 説明のコメントの中の、タグの違反を返す（`main/docs/grammar.md`「ドキュメンテーションコメント」）。違反は、説明のコメント一つに
+   * つき、一つまで。説明のコメントがなければ、空。
+   *
+   * 違反になるのは、文章のないデコレータのタグと、形の崩れたタグ（名前がない、`@param` の名前が修飾されている、`@see` に説明が
+   * ある）。タグが指すデコレータを、そこに書けるかは、確かめない。
+   *
+   * @param modifiers 範囲の修飾（`Chunk.modifiers`）
+   */
+  @prd.ref(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ4)
+  fn tagViolations(modifiers: Cursor): Violation[];
+
+  /**
+   * デコレータを付けられない所（union のアーム）の、説明のコメントの中の、タグの違反を返す。葉 `tagViolations` の違反に加えて、
+   * デコレータのタグも、違反。
+   *
+   * @param modifiers 範囲の修飾（`Chunk.modifiers`）
+   */
+  @prd.ref(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ4)
+  fn plainTagViolations(modifiers: Cursor): Violation[];
 
   /**
    * 位置の先頭が `(` なら、対の `)` までを取り出す。
@@ -307,7 +363,7 @@ namespace hozo.analyzer {
    */
   fn enclosed(at: Cursor): Enclosed throws OutOfOrder;
 
-  /** 字句の並びを、括弧の外の `,` で分ける。空の並びは、要素を持たない */
+  /** 字句の並びを、丸括弧（`(` と `)`）の外の `,` で分ける。空の並びは、要素を持たない */
   fn separated(at: Cursor): Cursor[];
 
   // ---- 字句を読む ----
@@ -534,7 +590,7 @@ namespace hozo.analyzer {
   // ---- 診断 ----
 
   /**
-   * 順序の違反のメッセージ。
+   * 順序の違反のメッセージ。文は、この op の実装が決める。
    *
    * @param expected その位置に来るはずだったもの
    * @param found 来た字句
@@ -566,6 +622,28 @@ namespace hozo.analyzer {
   fn rangeDiagnostic(path: string, found: Token): hozo.common.Diagnostic {
     val text = rangeMessage(found);
     return { severity: hozo.common.Severity.Error, code: "LIT_REQ1", message: text, file: path, range: found.range };
+  }
+
+  /** 説明のコメントの中の、タグの違反（葉 `tagViolations`）を、診断にする */
+  fn tagMistakes(path: string, modifiers: Cursor): hozo.common.Diagnostic[] {
+    val found: hozo.common.Diagnostic[];
+    val violations = tagViolations(modifiers);
+    for (val violation of violations) {
+      val mistake = orderDiagnostic(path, violation.expected, violation.found);
+      found collect mistake;
+    }
+    return found;
+  }
+
+  /** デコレータを付けられない所の、説明のコメントの中の、タグの違反（葉 `plainTagViolations`）を、診断にする */
+  fn plainTagMistakes(path: string, modifiers: Cursor): hozo.common.Diagnostic[] {
+    val found: hozo.common.Diagnostic[];
+    val violations = plainTagViolations(modifiers);
+    for (val violation of violations) {
+      val mistake = orderDiagnostic(path, violation.expected, violation.found);
+      found collect mistake;
+    }
+    return found;
   }
 
   // ---- 宣言ごとの順序 ----
@@ -674,10 +752,22 @@ namespace hozo.analyzer {
     return found;
   }
 
-  /** model の本体（`ModelBody`）: 中の要素を、一つずつ確かめる */
+  /**
+   * model の本体（`ModelBody`）の、要素の並びを確かめる: `Field` と `Override` の並びか、`Index` 一つだけ。
+   *
+   * @param owner model の本体を持つ範囲
+   * @throws OutOfOrder その並びでない。来た字句は、並びを外した要素の、最初の字句
+   */
+  fn memberSequence(owner: Chunk): throws OutOfOrder;
+
+  /** model の本体（`ModelBody`）: 中の要素ごとに、説明のコメントの中のタグと、要素の順序を確かめる */
   fn modelBody(path: string, body: Chunk[]): hozo.common.Diagnostic[] {
     val found: hozo.common.Diagnostic[];
     for (val element of body) {
+      val tagged = tagMistakes(path, element.modifiers);
+      for (val mistake of tagged) {
+        found collect mistake;
+      }
       val mistakes = confinedModelMember(path, element);
       for (val mistake of mistakes) {
         found collect mistake;
@@ -693,6 +783,7 @@ namespace hozo.analyzer {
     val named = naming(word.next);
     modelBase(named);
     closed(chunk.tail);
+    memberSequence(chunk);
     return modelBody(path, chunk.body);
   }
 
@@ -757,6 +848,7 @@ namespace hozo.analyzer {
       else => throw OutOfOrder("名前", s.token);
     }
     memberTail(chunk.tail);
+    memberSequence(chunk);
     return modelBody(path, chunk.body);
   }
 
@@ -787,10 +879,14 @@ namespace hozo.analyzer {
     return found;
   }
 
-  /** union の本体: 中の要素を、一つずつ確かめる */
+  /** union の本体: 中の要素ごとに、説明のコメントの中のタグと、要素の順序を確かめる */
   fn unionBody(path: string, body: Chunk[]): hozo.common.Diagnostic[] {
     val found: hozo.common.Diagnostic[];
     for (val element of body) {
+      val tagged = plainTagMistakes(path, element.modifiers);
+      for (val mistake of tagged) {
+        found collect mistake;
+      }
       val mistakes = confinedUnionMember(path, element);
       for (val mistake of mistakes) {
         found collect mistake;
@@ -837,22 +933,61 @@ namespace hozo.analyzer {
   fn opType(at: Cursor): Cursor throws Mistake;
 
   /**
-   * 配線の本体の中の要素一つ（文か、アーム）の、修飾、先端、終端の順序を確かめる（`main/docs/grammar.md`「配線」）。
+   * 文の並びを確かめる（分類 `Block` の `Statements`）: `throw` の文がない。`try` の範囲のすぐ後ろは、`catch` の範囲で、`catch` の
+   * 範囲のすぐ前は、`try` の範囲。
    *
-   * @throws OutOfOrder その順序でない
+   * @param block ブロックを持つ範囲
+   * @throws OutOfOrder その並びでない。来た字句は、並びを外した要素の、最初の字句
    */
-  fn wiringElement(chunk: Chunk): throws Mistake;
+  fn statementSequence(block: Chunk): throws OutOfOrder;
 
   /**
-   * 配線の本体の中の要素一つを確かめる。その要素の、修飾、先端、終端の誤りは、ここで受けて、診断にする: 返す診断は、一つまで。
+   * 最後にだけ `throw` の文を書ける、文の並びを確かめる（分類 `Block` の `Closing`）: 葉 `statementSequence` の並びで、ただし、
+   * 最後の要素は、`throw` の文でもよい。
+   *
+   * @param block ブロックを持つ範囲
+   * @throws OutOfOrder その並びでない。来た字句は、並びを外した要素の、最初の字句
+   */
+  fn closingSequence(block: Chunk): throws OutOfOrder;
+
+  /**
+   * アームの並びを確かめる（分類 `Block` の `Arms`）: `else` でないアームが、一つ以上。`else` のアームは、その後ろに、最後に
+   * 一つだけ。
+   *
+   * @param block アームの並びを持つ範囲
+   * @throws OutOfOrder その並びでない。来た字句は、並びを外した要素（`else` のアームの後ろのアーム、`else` でないアームが前にない
+   *   `else` のアーム）の、最初の字句。要素がなければ、終端の、最初の字句
+   */
+  fn armSequence(block: Chunk): throws OutOfOrder;
+
+  /**
+   * `disjoint` のアームの並びを確かめる（分類 `Block` の `Disjoint`）: アームが、二つ以上。
+   *
+   * @param block アームの並びを持つ範囲
+   * @throws OutOfOrder アームが、二つより少ない。来た字句は、終端の、最初の字句
+   */
+  fn disjointSequence(block: Chunk): throws OutOfOrder;
+
+  /** 配線のブロック一つの、要素の並びを、ブロックの種類（`Block`）ごとの葉で確かめる */
+  fn sequenced(block: Chunk) {
+    match (block by Block) {
+      Statements => statementSequence(block);
+      Closing => closingSequence(block);
+      Arms => armSequence(block);
+      Disjoint => disjointSequence(block);
+    }
+  }
+
+  /**
+   * 配線のブロック一つの、要素の並びを確かめる。並びの誤りは、ここで受けて、診断にする: 返す診断は、一つまで。
    *
    * @param path 範囲のあるファイルのパス
    */
   @prd.ref(Requirement.ANALYZER_REQ4)
-  fn confinedWiringElement(path: string, chunk: Chunk): hozo.common.Diagnostic[] {
+  fn confinedSequence(path: string, block: Chunk): hozo.common.Diagnostic[] {
     val found: hozo.common.Diagnostic[];
     try {
-      wiringElement(chunk);
+      sequenced(block);
       found = [];
     } catch (e by Failure) {
       Order => {
@@ -871,14 +1006,85 @@ namespace hozo.analyzer {
     return found;
   }
 
-  /** 配線の本体（`Block`）: 中の要素を、入れ子の中のものも含めて（葉 `statements`）、一つずつ確かめる */
-  fn wiringBody(path: string, body: Chunk[]): hozo.common.Diagnostic[] {
+  /**
+   * 文一つ（`Stmt`。`try` の範囲と、`catch` の範囲と、`throw` の文も含む）の、先端、終端の順序を確かめる（`main/docs/grammar.md`
+   * 「配線」）。文の位置（`throw` の文を書ける所か）は、確かめない。
+   *
+   * @throws OutOfOrder その順序でない
+   */
+  fn statement(chunk: Chunk): throws Mistake;
+
+  /**
+   * `match` と `CatchArms` のアーム一つ（`MatchArm` か `ElseArm`）の、先端、終端の順序を確かめる（`main/docs/grammar.md`「配線」）。
+   *
+   * @throws OutOfOrder その順序でない
+   */
+  fn matchArm(chunk: Chunk): throws Mistake;
+
+  /**
+   * `disjoint` のアーム一つ（`Arm`: ブロックか、`ArmStmt`）の、先端、終端の順序を確かめる（`main/docs/grammar.md`「配線」）。
+   *
+   * @throws OutOfOrder その順序でない
+   */
+  fn disjointArm(chunk: Chunk): throws Mistake;
+
+  /** 配線のブロックの中の要素一つの順序を、ブロックの種類（`Block`）ごとの葉で確かめる */
+  fn blockElement(block: Chunk, element: Chunk) {
+    match (block by Block) {
+      Statements, Closing => statement(element);
+      Arms => matchArm(element);
+      Disjoint => disjointArm(element);
+    }
+  }
+
+  /**
+   * 配線のブロックの中の要素一つを確かめる。その要素の、先端、終端の誤りは、ここで受けて、診断にする: 返す診断は、一つまで。
+   *
+   * @param path 範囲のあるファイルのパス
+   * @param block 要素のあるブロックを持つ範囲
+   */
+  @prd.ref(Requirement.ANALYZER_REQ4)
+  fn confinedBlockElement(path: string, block: Chunk, element: Chunk): hozo.common.Diagnostic[] {
     val found: hozo.common.Diagnostic[];
-    val elements = statements(body);
-    for (val element of elements) {
-      val mistakes = confinedWiringElement(path, element);
-      for (val mistake of mistakes) {
+    try {
+      blockElement(block, element);
+      found = [];
+    } catch (e by Failure) {
+      Order => {
+        val mistake = orderDiagnostic(path, e.expected, e.found);
+        found = [mistake];
+      };
+      Lexical => {
+        val mistake = unreadableDiagnostic(path, e.found);
+        found = [mistake];
+      };
+      Range => {
+        val mistake = rangeDiagnostic(path, e.found);
+        found = [mistake];
+      };
+    }
+    return found;
+  }
+
+  /**
+   * 配線の本体: 中のブロックを、入れ子の中のものも含めて（葉 `blocks`）、一つずつ確かめる。ブロックごとに、要素の並びと、
+   * 要素一つずつの順序を確かめる。
+   *
+   * @param owner 配線の本体を持つ宣言の範囲
+   */
+  fn wiringBody(path: string, owner: Chunk): hozo.common.Diagnostic[] {
+    val found: hozo.common.Diagnostic[];
+    val nested = blocks(owner);
+    for (val block of nested) {
+      val order = confinedSequence(path, block);
+      for (val mistake of order) {
         found collect mistake;
+      }
+      for (val element of block.body) {
+        val mistakes = confinedBlockElement(path, block, element);
+        for (val mistake of mistakes) {
+          found collect mistake;
+        }
       }
     }
     return found;
@@ -914,7 +1120,7 @@ namespace hozo.analyzer {
     val params = parameters(named);
     opRest(params);
     finished(chunk.tail);
-    return wiringBody(path, chunk.body);
+    return wiringBody(path, chunk);
   }
 
   /** read の宛先: `reads`、状態の名前 */
@@ -999,7 +1205,7 @@ namespace hozo.analyzer {
     val named = naming(word.next);
     exceptionRest(named);
     finished(chunk.tail);
-    return wiringBody(path, chunk.body);
+    return wiringBody(path, chunk);
   }
 
   /** bind の対象: 名前、`.`、`*` か `**` */
@@ -1069,10 +1275,14 @@ namespace hozo.analyzer {
     return found;
   }
 
-  /** classify の本体: 中の要素を、一つずつ確かめる */
+  /** classify の本体: 中の要素ごとに、説明のコメントの中のタグと、要素の順序を確かめる */
   fn classifyBody(path: string, body: Chunk[]): hozo.common.Diagnostic[] {
     val found: hozo.common.Diagnostic[];
     for (val element of body) {
+      val tagged = tagMistakes(path, element.modifiers);
+      for (val mistake of tagged) {
+        found collect mistake;
+      }
       val mistakes = confinedCase(path, element);
       for (val mistake of mistakes) {
         found collect mistake;
@@ -1097,7 +1307,7 @@ namespace hozo.analyzer {
   /** `DecoratorDecl`: 修飾、先端、終端は、葉 `decoratorHead`。本体は、配線の本体 */
   fn decoratorDecl(path: string, chunk: Chunk): hozo.common.Diagnostic[] {
     decoratorHead(chunk);
-    return wiringBody(path, chunk.body);
+    return wiringBody(path, chunk);
   }
 
   // ---- 宣言、名前空間、ファイル ----
@@ -1182,11 +1392,15 @@ namespace hozo.analyzer {
     return found;
   }
 
-  /** 名前空間一つ: 直下のコードを、宣言に分け、宣言を、一つずつ確かめる */
+  /** 名前空間一つ: 直下のコードを、宣言に分け、宣言ごとに、説明のコメントの中のタグと、宣言の順序を確かめる */
   fn scoped(path: string, scope: Scope): hozo.common.Diagnostic[] {
     val found: hozo.common.Diagnostic[];
     val declarations = chunks(scope);
     for (val declaration of declarations) {
+      val tagged = tagMistakes(path, declaration.chunk.modifiers);
+      for (val mistake of tagged) {
+        found collect mistake;
+      }
       val mistakes = confined(path, declaration);
       for (val mistake of mistakes) {
         found collect mistake;
