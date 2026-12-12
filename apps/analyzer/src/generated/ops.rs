@@ -6,8 +6,8 @@ use super::*;
 
 /// Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。Impl が実装する。
 pub trait Ops {
-    /// parse は仕様のファイルの、字句と構文を解析し、見つけた誤りを、診断にして返す。ファイルごとに、名前空間の頭の違反を、診断にし、頭に
-    /// 違反のない名前空間を、一つずつ確かめる。
+    /// parse は仕様のファイルを解析し、見つけた誤りを、診断にして返す: ファイルごとの、字句と構文の誤りと、すべてのファイルの宣言の表の、
+    /// 名前の誤り。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
@@ -257,6 +257,30 @@ pub trait Leaves {
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
     fn decorator_head(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.decoratorHead"))
+    }
+
+    /// duplicates は宣言の表の行のうち、同じスコープ（`Declaration.namespace`）に、同じ名前の、前の行があるものを返す。並びは、表の順。
+    ///
+    /// 引数:
+    ///   - table: 宣言の表。すべてのファイルの行を、ファイルの順、その中で、書いた順に並べたもの
+    fn duplicates(&self, table: &Vec<Entry>) -> Result<Vec<Entry>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.duplicates"))
+    }
+
+    /// core_named は宣言の表の行のうち、型と分類の宣言（分類 `Kind` の `Model`、`Scalar`、`Union`、`Exception`、`Classify`）で、名前が、核の型と
+    /// 形の名前（`main/docs/grammar.md`「予約語」の 14 語）のものを返す。並びは、表の順。
+    fn core_named(&self, table: &Vec<Entry>) -> Result<Vec<Entry>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.coreNamed"))
+    }
+
+    /// duplicate_message は同じ名前の宣言のメッセージ。文は、この op の実装が決める
+    fn duplicate_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.duplicateMessage"))
+    }
+
+    /// core_name_message は核の型と形の名前の宣言のメッセージ。文は、この op の実装が決める
+    fn core_name_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.coreNameMessage"))
     }
 }
 
@@ -529,6 +553,30 @@ impl Impl {
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
     pub(crate) fn decorator_head(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
         self.leaves.decorator_head(chunk)
+    }
+
+    /// duplicates は宣言の表の行のうち、同じスコープ（`Declaration.namespace`）に、同じ名前の、前の行があるものを返す。並びは、表の順。
+    ///
+    /// 引数:
+    ///   - table: 宣言の表。すべてのファイルの行を、ファイルの順、その中で、書いた順に並べたもの
+    pub(crate) fn duplicates(&self, table: &Vec<Entry>) -> Result<Vec<Entry>, hozo_runtime::Error> {
+        self.leaves.duplicates(table)
+    }
+
+    /// core_named は宣言の表の行のうち、型と分類の宣言（分類 `Kind` の `Model`、`Scalar`、`Union`、`Exception`、`Classify`）で、名前が、核の型と
+    /// 形の名前（`main/docs/grammar.md`「予約語」の 14 語）のものを返す。並びは、表の順。
+    pub(crate) fn core_named(&self, table: &Vec<Entry>) -> Result<Vec<Entry>, hozo_runtime::Error> {
+        self.leaves.core_named(table)
+    }
+
+    /// duplicate_message は同じ名前の宣言のメッセージ。文は、この op の実装が決める
+    pub(crate) fn duplicate_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
+        self.leaves.duplicate_message(name)
+    }
+
+    /// core_name_message は核の型と形の名前の宣言のメッセージ。文は、この op の実装が決める
+    pub(crate) fn core_name_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
+        self.leaves.core_name_message(name)
     }
 }
 

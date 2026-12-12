@@ -543,6 +543,141 @@ impl Declaration {
     }
 }
 
+/// Entry は宣言の表の一行: 名前を宣言する宣言一つと、そのファイル。
+///
+/// 表に入るのは、名前の読めた宣言（`Declaration.name` がある）。頭や本体に、構文の誤りがあっても、入る。`bind`（名前を宣言
+/// しない）と、どの種類でもない宣言（`Kind.Unknown`）は、入らない。スコープは、`Declaration.namespace`。
+#[derive(Debug, Clone, PartialEq)]
+pub struct Entry {
+    /// 宣言のあるファイルのパス
+    pub file: String,
+    /// 宣言の名前
+    pub name: Token,
+    /// 宣言
+    pub declaration: Declaration,
+}
+
+impl hozo_runtime::Json for Entry {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "file", &self.file)?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::write_field(&mut m, "declaration", &self.declaration)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Entry {
+    const NAME: &'static str = "hozo.analyzer.Entry";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "file" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "declaration" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            file: hozo_runtime::json::required(f0, "file")?,
+            name: hozo_runtime::json::required(f1, "name")?,
+            declaration: hozo_runtime::json::required(f2, "declaration")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Entry {}
+
+/// Entry の下書き。値を入れてから、Entry::build で仕上げる。
+pub struct EntryDraft {
+    pub file: String,
+    pub name: Token,
+    pub declaration: Declaration,
+}
+
+impl Entry {
+    /// 下書きから Entry を仕上げる。
+    pub fn build(draft: EntryDraft) -> Result<Entry, hozo_runtime::ValidationError> {
+        let value = Entry {
+            file: draft.file,
+            name: draft.name,
+            declaration: draft.declaration,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// FileRead はファイル一つを読んだ結果
+#[derive(Debug, Clone, PartialEq)]
+pub struct FileRead {
+    /// 字句と構文の誤りの診断
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    /// そのファイルの宣言のうち、宣言の表に入るもの。書いた順
+    pub entries: Vec<Entry>,
+}
+
+impl hozo_runtime::Json for FileRead {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::write_field(&mut m, "entries", &self.entries)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for FileRead {
+    const NAME: &'static str = "hozo.analyzer.FileRead";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "diagnostics" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "entries" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            diagnostics: hozo_runtime::json::required(f0, "diagnostics")?,
+            entries: hozo_runtime::json::required(f1, "entries")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for FileRead {}
+
+/// FileRead の下書き。値を入れてから、FileRead::build で仕上げる。
+pub struct FileReadDraft {
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    pub entries: Vec<Entry>,
+}
+
+impl FileRead {
+    /// 下書きから FileRead を仕上げる。
+    pub fn build(draft: FileReadDraft) -> Result<FileRead, hozo_runtime::ValidationError> {
+        let value = FileRead {
+            diagnostics: draft.diagnostics,
+            entries: draft.entries,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Enclosed は丸括弧で囲んだ部分を読んだ結果
 #[derive(Debug, Clone, PartialEq)]
 pub struct Enclosed {

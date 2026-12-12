@@ -430,6 +430,58 @@ pub struct DecoratorHeadCase {
     pub then: Option<Box<dyn Fn(&Result<(), hozo_runtime::Error>)>>,
 }
 
+/// DuplicatesCases は、葉 hozo.analyzer.duplicates の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait DuplicatesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> DuplicatesCase;
+}
+
+/// DuplicatesCase は、葉 hozo.analyzer.duplicates の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct DuplicatesCase {
+    pub table: Vec<crate::generated::Entry>,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Entry>, hozo_runtime::Error>)>>,
+}
+
+/// CoreNamedCases は、葉 hozo.analyzer.coreNamed の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait CoreNamedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> CoreNamedCase;
+}
+
+/// CoreNamedCase は、葉 hozo.analyzer.coreNamed の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct CoreNamedCase {
+    pub table: Vec<crate::generated::Entry>,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Entry>, hozo_runtime::Error>)>>,
+}
+
+/// DuplicateMessageCases は、葉 hozo.analyzer.duplicateMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait DuplicateMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> DuplicateMessageCase;
+}
+
+/// DuplicateMessageCase は、葉 hozo.analyzer.duplicateMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct DuplicateMessageCase {
+    pub name: crate::generated::Token,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// CoreNameMessageCases は、葉 hozo.analyzer.coreNameMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait CoreNameMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> CoreNameMessageCase;
+}
+
+/// CoreNameMessageCase は、葉 hozo.analyzer.coreNameMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct CoreNameMessageCase {
+    pub name: crate::generated::Token,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -460,6 +512,10 @@ pub trait LeafCases {
     fn classify_head(&self) -> &dyn ClassifyHeadCases;
     fn case_decl(&self) -> &dyn CaseDeclCases;
     fn decorator_head(&self) -> &dyn DecoratorHeadCases;
+    fn duplicates(&self) -> &dyn DuplicatesCases;
+    fn core_named(&self) -> &dyn CoreNamedCases;
+    fn duplicate_message(&self) -> &dyn DuplicateMessageCases;
+    fn core_name_message(&self) -> &dyn CoreNameMessageCases;
 }
 
 /// run_leaves は、葉ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1187,6 +1243,46 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
             Err(err) if err.downcast_ref::<crate::generated::OutOfRange>().is_some() => {}
             Err(err) => panic!("want exception hozo.analyzer.OutOfRange, got {}", err),
             Ok(_) => panic!("want exception hozo.analyzer.OutOfRange, got no error"),
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.duplicates/OK", || {
+        let k = c.duplicates().ok();
+        let got = leaves.duplicates(&k.table);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.coreNamed/OK", || {
+        let k = c.core_named().ok();
+        let got = leaves.core_named(&k.table);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.duplicateMessage/OK", || {
+        let k = c.duplicate_message().ok();
+        let got = leaves.duplicate_message(&k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.coreNameMessage/OK", || {
+        let k = c.core_name_message().ok();
+        let got = leaves.core_name_message(&k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
         }
         if let Some(then) = &k.then {
             then(&got);

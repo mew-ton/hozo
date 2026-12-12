@@ -33,6 +33,10 @@ pub struct LeavesFake {
     pub classify_head: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
     pub case_decl: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
     pub decorator_head: hozo_runtime::testing::FakeVoid<(crate::generated::Chunk,)>,
+    pub duplicates: hozo_runtime::testing::Fake<(Vec<crate::generated::Entry>,), Vec<crate::generated::Entry>>,
+    pub core_named: hozo_runtime::testing::Fake<(Vec<crate::generated::Entry>,), Vec<crate::generated::Entry>>,
+    pub duplicate_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
+    pub core_name_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -148,6 +152,22 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn decorator_head(&self, chunk: &crate::generated::Chunk) -> Result<(), hozo_runtime::Error> {
         self.fake.decorator_head.call("LeavesFake.decorator_head", (<crate::generated::Chunk>::clone(chunk),), Some(&|| self.real.decorator_head(chunk)))
+    }
+
+    fn duplicates(&self, table: &Vec<crate::generated::Entry>) -> Result<Vec<crate::generated::Entry>, hozo_runtime::Error> {
+        self.fake.duplicates.call("LeavesFake.duplicates", (<Vec<crate::generated::Entry>>::clone(table),), Some(&|| self.real.duplicates(table)))
+    }
+
+    fn core_named(&self, table: &Vec<crate::generated::Entry>) -> Result<Vec<crate::generated::Entry>, hozo_runtime::Error> {
+        self.fake.core_named.call("LeavesFake.core_named", (<Vec<crate::generated::Entry>>::clone(table),), Some(&|| self.real.core_named(table)))
+    }
+
+    fn duplicate_message(&self, name: &crate::generated::Token) -> Result<String, hozo_runtime::Error> {
+        self.fake.duplicate_message.call("LeavesFake.duplicate_message", (<crate::generated::Token>::clone(name),), Some(&|| self.real.duplicate_message(name)))
+    }
+
+    fn core_name_message(&self, name: &crate::generated::Token) -> Result<String, hozo_runtime::Error> {
+        self.fake.core_name_message.call("LeavesFake.core_name_message", (<crate::generated::Token>::clone(name),), Some(&|| self.real.core_name_message(name)))
     }
 }
 

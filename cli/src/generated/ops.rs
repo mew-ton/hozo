@@ -29,8 +29,8 @@ pub trait Leaves {
 
 /// HozoAnalyzerOps は名前空間 hozo.analyzer の op のうち、この名前空間の配線が呼ぶもの。実装は Impl::new の引数 hozo_analyzer に渡す。
 pub trait HozoAnalyzerOps {
-    /// parse は op hozo.analyzer.parse: 仕様のファイルの、字句と構文を解析し、見つけた誤りを、診断にして返す。ファイルごとに、名前空間の頭の違反を、診断にし、頭に
-    /// 違反のない名前空間を、一つずつ確かめる。
+    /// parse は op hozo.analyzer.parse: 仕様のファイルを解析し、見つけた誤りを、診断にして返す: ファイルごとの、字句と構文の誤りと、すべてのファイルの宣言の表の、
+    /// 名前の誤り。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
