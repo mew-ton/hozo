@@ -144,6 +144,44 @@ pub struct TypeExprCase {
     pub then: Option<Box<dyn Fn(&Result<crate::generated::Cursor, hozo_runtime::Error>)>>,
 }
 
+/// ReturnTypeCases は、葉 hozo.analyzer.returnType の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ReturnTypeCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ReturnTypeCase;
+    /// out_of_order は、例外 hozo.analyzer.OutOfOrder を投げるケース。
+    fn out_of_order(&self) -> ReturnTypeCase;
+    /// unreadable は、例外 hozo.analyzer.Unreadable を投げるケース。
+    fn unreadable(&self) -> ReturnTypeCase;
+    /// out_of_range は、例外 hozo.analyzer.OutOfRange を投げるケース。
+    fn out_of_range(&self) -> ReturnTypeCase;
+}
+
+/// ReturnTypeCase は、葉 hozo.analyzer.returnType の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ReturnTypeCase {
+    pub at: crate::generated::Cursor,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<crate::generated::Cursor, hozo_runtime::Error>)>>,
+}
+
+/// OverriddenTypeCases は、葉 hozo.analyzer.overriddenType の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait OverriddenTypeCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> OverriddenTypeCase;
+    /// out_of_order は、例外 hozo.analyzer.OutOfOrder を投げるケース。
+    fn out_of_order(&self) -> OverriddenTypeCase;
+    /// unreadable は、例外 hozo.analyzer.Unreadable を投げるケース。
+    fn unreadable(&self) -> OverriddenTypeCase;
+    /// out_of_range は、例外 hozo.analyzer.OutOfRange を投げるケース。
+    fn out_of_range(&self) -> OverriddenTypeCase;
+}
+
+/// OverriddenTypeCase は、葉 hozo.analyzer.overriddenType の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct OverriddenTypeCase {
+    pub at: crate::generated::Cursor,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<crate::generated::Cursor, hozo_runtime::Error>)>>,
+}
+
 /// DecoratorsCases は、葉 hozo.analyzer.decorators の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait DecoratorsCases {
     /// ok は、正常に終わるケース。
@@ -443,6 +481,8 @@ pub trait LeafCases {
     fn separated(&self) -> &dyn SeparatedCases;
     fn step(&self) -> &dyn StepCases;
     fn type_expr(&self) -> &dyn TypeExprCases;
+    fn return_type(&self) -> &dyn ReturnTypeCases;
+    fn overridden_type(&self) -> &dyn OverriddenTypeCases;
     fn decorators(&self) -> &dyn DecoratorsCases;
     fn order_message(&self) -> &dyn OrderMessageCases;
     fn unreadable_message(&self) -> &dyn UnreadableMessageCases;
@@ -629,6 +669,98 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.typeExpr/OutOfRange", || {
         let k = c.type_expr().out_of_range();
         let got = leaves.type_expr(&k.at);
+        match &got {
+            Err(err) if err.downcast_ref::<crate::generated::OutOfRange>().is_some() => {}
+            Err(err) => panic!("want exception hozo.analyzer.OutOfRange, got {}", err),
+            Ok(_) => panic!("want exception hozo.analyzer.OutOfRange, got no error"),
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.returnType/OK", || {
+        let k = c.return_type().ok();
+        let got = leaves.return_type(&k.at);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.returnType/OutOfOrder", || {
+        let k = c.return_type().out_of_order();
+        let got = leaves.return_type(&k.at);
+        match &got {
+            Err(err) if err.downcast_ref::<crate::generated::OutOfOrder>().is_some() => {}
+            Err(err) => panic!("want exception hozo.analyzer.OutOfOrder, got {}", err),
+            Ok(_) => panic!("want exception hozo.analyzer.OutOfOrder, got no error"),
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.returnType/Unreadable", || {
+        let k = c.return_type().unreadable();
+        let got = leaves.return_type(&k.at);
+        match &got {
+            Err(err) if err.downcast_ref::<crate::generated::Unreadable>().is_some() => {}
+            Err(err) => panic!("want exception hozo.analyzer.Unreadable, got {}", err),
+            Ok(_) => panic!("want exception hozo.analyzer.Unreadable, got no error"),
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.returnType/OutOfRange", || {
+        let k = c.return_type().out_of_range();
+        let got = leaves.return_type(&k.at);
+        match &got {
+            Err(err) if err.downcast_ref::<crate::generated::OutOfRange>().is_some() => {}
+            Err(err) => panic!("want exception hozo.analyzer.OutOfRange, got {}", err),
+            Ok(_) => panic!("want exception hozo.analyzer.OutOfRange, got no error"),
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.overriddenType/OK", || {
+        let k = c.overridden_type().ok();
+        let got = leaves.overridden_type(&k.at);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.overriddenType/OutOfOrder", || {
+        let k = c.overridden_type().out_of_order();
+        let got = leaves.overridden_type(&k.at);
+        match &got {
+            Err(err) if err.downcast_ref::<crate::generated::OutOfOrder>().is_some() => {}
+            Err(err) => panic!("want exception hozo.analyzer.OutOfOrder, got {}", err),
+            Ok(_) => panic!("want exception hozo.analyzer.OutOfOrder, got no error"),
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.overriddenType/Unreadable", || {
+        let k = c.overridden_type().unreadable();
+        let got = leaves.overridden_type(&k.at);
+        match &got {
+            Err(err) if err.downcast_ref::<crate::generated::Unreadable>().is_some() => {}
+            Err(err) => panic!("want exception hozo.analyzer.Unreadable, got {}", err),
+            Ok(_) => panic!("want exception hozo.analyzer.Unreadable, got no error"),
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.overriddenType/OutOfRange", || {
+        let k = c.overridden_type().out_of_range();
+        let got = leaves.overridden_type(&k.at);
         match &got {
             Err(err) if err.downcast_ref::<crate::generated::OutOfRange>().is_some() => {}
             Err(err) => panic!("want exception hozo.analyzer.OutOfRange, got {}", err),

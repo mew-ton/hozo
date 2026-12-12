@@ -421,7 +421,7 @@ impl Impl {
             // Word, Naming, Qualified, DocComment, Colon, ScopeOpen, ScopeClose, Terminator, BracketOpen, BracketClose, Dot, Wildcard, Other
             Role::Word | Role::Naming | Role::Qualified | Role::DocComment | Role::Colon | Role::ScopeOpen | Role::ScopeClose | Role::Terminator | Role::BracketOpen | Role::BracketClose | Role::Dot | Role::Wildcard | Role::Other => {
                 let typed: Cursor = self.colon(&at)?;
-                let after: Cursor = self.type_expr(&typed)?;
+                let after: Cursor = self.overridden_type(&typed)?;
                 self.ended(&after)?;
             }
             // Nothing
@@ -996,7 +996,7 @@ impl Impl {
         match super::classify_word(&*self.word, &s.token)? {
             // Export, Extends, Fn, To, Other
             Word::Export | Word::Extends | Word::Fn | Word::To | Word::Other => {
-                let returned: Cursor = self.type_expr(&at)?;
+                let returned: Cursor = self.return_type(&at)?;
                 self.read_target(&returned)?;
             }
             // Reads

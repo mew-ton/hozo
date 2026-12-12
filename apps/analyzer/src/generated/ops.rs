@@ -103,6 +103,20 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.typeExpr"))
     }
 
+    /// return_type は戻り値の型が来る（`main/docs/grammar.md`「関数の宣言」の `ReturnType`: 型の式か、`void` か、`never`）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    fn return_type(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.returnType"))
+    }
+
+    /// overridden_type は override の型が来る（`main/docs/grammar.md`「model」の `Override` の、`:` の後ろ: 型の式か、`never`）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    fn overridden_type(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.overriddenType"))
+    }
+
     /// decorators はデコレータの適用が、0 個以上、来る（`main/docs/grammar.md`「デコレータの適用」の `Decorator`）。
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
@@ -354,6 +368,20 @@ impl Impl {
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
     pub(crate) fn type_expr(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
         self.leaves.type_expr(at)
+    }
+
+    /// return_type は戻り値の型が来る（`main/docs/grammar.md`「関数の宣言」の `ReturnType`: 型の式か、`void` か、`never`）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    pub(crate) fn return_type(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+        self.leaves.return_type(at)
+    }
+
+    /// overridden_type は override の型が来る（`main/docs/grammar.md`「model」の `Override` の、`:` の後ろ: 型の式か、`never`）。
+    ///
+    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
+    pub(crate) fn overridden_type(&self, at: &Cursor) -> Result<Cursor, hozo_runtime::Error> {
+        self.leaves.overridden_type(at)
     }
 
     /// decorators はデコレータの適用が、0 個以上、来る（`main/docs/grammar.md`「デコレータの適用」の `Decorator`）。

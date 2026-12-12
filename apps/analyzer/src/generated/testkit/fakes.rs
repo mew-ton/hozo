@@ -16,6 +16,8 @@ pub struct LeavesFake {
     pub separated: hozo_runtime::testing::Fake<(crate::generated::Cursor,), Vec<crate::generated::Cursor>>,
     pub step: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Step>,
     pub type_expr: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Cursor>,
+    pub return_type: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Cursor>,
+    pub overridden_type: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Cursor>,
     pub decorators: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Cursor>,
     pub order_message: hozo_runtime::testing::Fake<(String, crate::generated::Token), String>,
     pub unreadable_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
@@ -80,6 +82,14 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn type_expr(&self, at: &crate::generated::Cursor) -> Result<crate::generated::Cursor, hozo_runtime::Error> {
         self.fake.type_expr.call("LeavesFake.type_expr", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.type_expr(at)))
+    }
+
+    fn return_type(&self, at: &crate::generated::Cursor) -> Result<crate::generated::Cursor, hozo_runtime::Error> {
+        self.fake.return_type.call("LeavesFake.return_type", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.return_type(at)))
+    }
+
+    fn overridden_type(&self, at: &crate::generated::Cursor) -> Result<crate::generated::Cursor, hozo_runtime::Error> {
+        self.fake.overridden_type.call("LeavesFake.overridden_type", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.overridden_type(at)))
     }
 
     fn decorators(&self, at: &crate::generated::Cursor) -> Result<crate::generated::Cursor, hozo_runtime::Error> {
