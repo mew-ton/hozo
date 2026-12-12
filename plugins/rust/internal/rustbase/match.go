@@ -9,7 +9,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、配線の本体の match（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8 の「match」）: 分類の種類ごとの分け方、
+// このファイルは、配線の本体の match（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8 の「match」。受けた例外の match は、try.go）: 分類の種類ごとの分け方、
 // アームの並びとコメント、絞り込んだ値の置き換え、アームの本体、アームの本体だけが使う状態を読む位置。文への入れ方（val、
 // 値を入れる文、集める文、return、文の match）は、wiring.go の statement。
 
@@ -57,7 +57,7 @@ func equalPath(a, b []string) bool {
 }
 
 // matchSubject は、match m の対象の値: 値を対象にした match なら、その Atom。型で決まる状態の分類での match（`match (by C)`）なら、
-// その分類の、ただ一つの対象の状態。述語で決まる状態の分類での match は、対象の値を持たない。
+// その分類の、ただ一つの対象の状態。述語で決まる状態の分類での match と、受けた例外の match は、対象の値を持たない。
 func (e *emitter) matchSubject(m *ir.Match) (ir.Atom, bool) {
 	switch s := m.Subject.(type) {
 	case ir.ValueSubject:
@@ -79,6 +79,8 @@ func subjectText(a ir.Atom) string {
 	switch x := a.(type) {
 	case ir.NameAtom:
 		return strings.Join(x.Path, ".")
+	case ir.CaughtAtom:
+		return strings.Join(append([]string{x.Name}, x.Path...), ".")
 	case ir.StateAtom:
 		return strings.Join(append([]string{short(x.State)}, x.Path...), ".")
 	case ir.LiteralAtom:
@@ -266,6 +268,9 @@ func (w *wiringBody) patterns(m *ir.Match, c *ir.Classify, subject value) (head 
 // 対象の状態は、呼ぶ側が、先に読んでいる（readAtoms）。
 func (w *wiringBody) match(m *ir.Match, valued bool, to ir.Type, head, tail string) (lines []string, never bool) {
 	e := w.e
+	if s, caught := m.Subject.(ir.CaughtSubject); caught {
+		return w.caughtMatch(m, s.Name, valued, to, head, tail)
+	}
 	var c *ir.Classify
 	if !m.Builtin() {
 		found, ok := ir.As[ir.Classify](e.lookup(m.Classify))
@@ -333,6 +338,20 @@ func (w *wiringBody) match(m *ir.Match, valued bool, to ir.Type, head, tail stri
 			subject = value{code: name, typ: want, place: true}
 		}
 	default:
+		if _, isCaught := atom.(ir.CaughtAtom); isCaught {
+			// 受けた例外の値は、もう、let v<n> に受けた値: その名前が、対象
+			v := w.atom(atom, want)
+			if v.typ == nil {
+				return nil, false
+			}
+			subject = value{code: v.code, typ: v.typ, place: true, boxed: v.boxed}
+			if want != nil && w.position(v.typ, v.boxed) != w.rtype(want) {
+				name, _ := w.temp()
+				lines = append(lines, "let "+name+": "+w.rtype(want)+" = "+w.align(v, want, false)+";")
+				subject = value{code: name, typ: want, place: true}
+			}
+			break
+		}
 		t := want
 		if t == nil {
 			switch a := atom.(type) {
@@ -535,38 +554,47 @@ func (w *wiringBody) armBody(a *ir.MatchArm, valued bool, to ir.Type, prefix []s
 	}
 	reads := append(prefix, w.readAtoms(armBodyAtoms(a.Body))...)
 	statement := false // 式ではなく、文（後ろに `;`）: ブロックの中にしか、書けない
-	switch b := a.Body.(type) {
-	case ir.CallExpr:
-		call, returns, never, ok := w.call(&b.Call)
-		switch {
-		case !ok:
-			return "()", nil, false
-		case never:
-			expr = "match " + call + "? {}"
-		case !valued:
-			expr, statement = call+"?;", true
-		case returns == nil:
-			w.internal("値を返す match のアームが、値を返さない呼び出し")
-			return "()", nil, false
+	failed := false
+	// 本体が読む、受けた例外の値の let は、状態を読む行の後ろ、式のすぐ前（同「例外を受ける文」の「受けた例外の値」）
+	lets := w.hoisting(func() {
+		switch b := a.Body.(type) {
+		case ir.CallExpr:
+			call, returns, never, ok := w.call(&b.Call)
+			switch {
+			case !ok:
+				failed = true
+			case never:
+				expr = "match " + call + "? {}"
+			case !valued:
+				expr, statement = call+"?;", true
+			case returns == nil:
+				w.internal("値を返す match のアームが、値を返さない呼び出し")
+				failed = true
+			default:
+				w.where = "match のアームの呼び出しの結果"
+				expr = w.from(value{code: call + "?", typ: returns}, to, false, a.Arm)
+			}
+		case ir.AtomExpr:
+			if !valued {
+				w.internal("文の match のアームが、値")
+				failed = true
+				return
+			}
+			w.where = "match のアームの値"
+			expr = w.value(b.Atom, to, false, a.Arm)
+		case ir.ThrowBody:
+			expr = w.throw(&b)
 		default:
-			w.where = "match のアームの呼び出しの結果"
-			expr = w.from(value{code: call + "?", typ: returns}, to, false, a.Arm)
+			w.internal("match のアームの本体 %T", a.Body)
+			failed = true
 		}
-	case ir.AtomExpr:
-		if !valued {
-			w.internal("文の match のアームが、値")
-			return "()", nil, false
-		}
-		w.where = "match のアームの値"
-		expr = w.value(b.Atom, to, false, a.Arm)
-	case ir.ThrowBody:
-		expr = w.throw(&b)
-		if len(reads) > 0 {
-			expr += ";"
-		}
-	default:
-		w.internal("match のアームの本体 %T", a.Body)
+	})
+	if failed {
 		return "()", nil, false
+	}
+	reads = append(reads, lets...)
+	if _, throws := a.Body.(ir.ThrowBody); throws && len(reads) > 0 {
+		expr += ";"
 	}
 	if len(reads) > 0 || statement {
 		return "", append(reads, expr), true
@@ -575,27 +603,38 @@ func (w *wiringBody) armBody(a *ir.MatchArm, valued bool, to ir.Type, prefix []s
 }
 
 // blockValue は、アームのブロックの値の式 x の行（同「アームの本体」: ブロックの最後に、式として書く。後ろに `;` を付けない）。使う状態は、
-// 式のすぐ前で読む。式が match なら、その match を、そのまま書く。
+// 式のすぐ前で読む。式が読む、受けた例外の値の let は、その後ろ。式が match なら、その match を、そのまま書く。
 func (w *wiringBody) blockValue(x ir.Expr, to ir.Type, arm *ir.ArmRef) []string {
 	lines := w.readStates(ir.ArmValueStmt{Expr: x})
+	var out []string
+	lets := w.hoisting(func() { out = w.blockValueLines(x, to, arm) })
+	return append(append(lines, lets...), out...)
+}
+
+// blockValueLines は、アームのブロックの値の式 x そのものの行（使う状態を読む行と、受けた例外の値の let は、blockValue が、前に置く）。
+func (w *wiringBody) blockValueLines(x ir.Expr, to ir.Type, arm *ir.ArmRef) []string {
 	switch x := x.(type) {
 	case ir.MatchExpr:
 		out, _ := w.match(&x.Match, true, to, "", "")
-		return append(lines, out...)
+		return out
 	case ir.CallExpr:
 		if call, _, never, ok := w.call(&x.Call); ok && never {
-			return append(lines, "match "+call+"? {}")
+			return []string{"match " + call + "? {}"}
 		}
 	}
 	w.where = "アームのブロックの値"
-	return append(lines, w.expr(x, to, arm))
+	return []string{w.expr(x, to, arm)}
 }
 
 // throw は、throw t の式（同「文」の throw。後ろの `;` と `,` は、呼ぶ側）: `return Err(<E の型> { <フィールド>: <値>, … }.into())`。
-// フィールドは、Exception.params の順に、すべて。渡されていない省略可能な引数は None。
+// フィールドは、Exception.params の順に、すべて。渡されていない省略可能な引数は None。受けた例外を投げ直す `throw e` は
+// `return Err(<受けた例外の名前>)`（同「例外を受ける文」）。
 func (w *wiringBody) throw(t *ir.ThrowBody) string {
+	if t.Caught != nil {
+		return "return Err(" + w.caught(*t.Caught) + ")"
+	}
 	x, ok := ir.As[ir.Exception](w.e.lookup(t.Exception))
-	if !ok || t.Caught != nil {
+	if !ok {
 		w.internal("throw する例外 %s の宣言がない", t.Exception)
 		return "()"
 	}

@@ -364,6 +364,8 @@ func (w *wiringBody) atom(a ir.Atom, hint ir.Type) value {
 			items[i] = w.value(it.Value, array.Of, false, it.Arm)
 		}
 		return value{code: "vec![" + strings.Join(items, ", ") + "]", typ: array}
+	case ir.CaughtAtom:
+		return w.caughtValue(x, hint)
 	case ir.CoalesceAtom:
 		left := w.atom(x.Value, nil)
 		of, optional := stripCase(left.typ).(ir.OptionalType)

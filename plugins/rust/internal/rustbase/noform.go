@@ -16,8 +16,8 @@ import (
 const noFormTail = "。トランスパイラ rust は、まだ、その Rust の形を持たない"
 
 // checkNoForm は RUST_REQ22 のうち、宣言から分かるもの: 本体のあるデコレータを付けた、単位の対象の op。形と本体を持つ例外。ambient。
-// bind。位置は、その宣言（デコレータなら、付けた op。bind なら、埋める状態: bind の宣言は、FQN を持たない）。宣言ごとに一つ。配線の本体の try と、型を unknown に
-// そろえる式は、本体を書くとき（wiring.go）に断る。N にある、別のプロジェクトから読んだ宣言は、出力に一つで、位置は、宣言順で最初のもの
+// bind。位置は、その宣言（デコレータなら、付けた op。bind なら、埋める状態: bind の宣言は、FQN を持たない）。宣言ごとに一つ。配線の本体の、形を持たない try（try.go の
+// noFormTry）と、型を unknown にそろえる式（wiring.go の noForm）は、本体を書くときに断る。N にある、別のプロジェクトから読んだ宣言は、出力に一つで、位置は、宣言順で最初のもの
 // （決定 RUST_ADR85）。
 func (e *emitter) checkNoForm() {
 	for _, d := range e.ns.Decls {
