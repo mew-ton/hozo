@@ -496,11 +496,6 @@ pub(crate) fn first_token(chunk: &Chunk) -> &Token {
         .unwrap_or(&chunk.head.end)
 }
 
-/// 範囲の先端の、最初の字句。先端が空なら、先端の、並びの終わりを表す字句。
-pub(crate) fn first_token_of_head(chunk: &Chunk) -> &Token {
-    chunk.head.rest.first().unwrap_or(&chunk.head.end)
-}
-
 /// 範囲の先端の、頭の語。先端が空なら、空。
 pub(crate) fn head_word(chunk: &Chunk) -> &str {
     text_at(&chunk.head.rest, 0)

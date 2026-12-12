@@ -1117,21 +1117,18 @@ fn tail_start(chunk: &Chunk) -> &Token {
 }
 
 /// 葉 `memberSequence`。
-///
-/// 書けない所の `Index` の違反で、来た字句は、その `Index` の `[`。
 pub(crate) fn member_sequence(owner: &Chunk) -> Checked {
     use crate::generated::ModelMember;
     let is_index = |chunk: &Chunk| crate::ranges::model_member(chunk) == ModelMember::Index;
-    let index_at = |element: &Chunk| crate::ranges::first_token_of_head(element).clone();
     let head = &owner.head.rest;
     // `Index` を書けるのは、`extends` のない `ModelDecl` の本体
     let indexable = head.first().is_some_and(|token| token.text == "model")
         && head.iter().all(|token| token.text != "extends");
     if !indexable {
         return match owner.body.iter().find(|element| is_index(element)) {
-            Some(element) => Err(out_of_sequence(
+            Some(element) => Err(misplaced(
                 "フィールドか override（インデックスを書けるのは、extends のない model の宣言の本体だけ）",
-                &index_at(element),
+                element,
             )),
             None => Ok(()),
         };
@@ -1146,7 +1143,7 @@ pub(crate) fn member_sequence(owner: &Chunk) -> Checked {
         Some(element) if first_is_index => {
             Err(misplaced("インデックス一つだけの本体の終わり", element))
         }
-        Some(element) => Err(out_of_sequence("フィールドか override", &index_at(element))),
+        Some(element) => Err(misplaced("フィールドか override", element)),
         None => Ok(()),
     }
 }
