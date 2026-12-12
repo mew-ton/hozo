@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR5）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR7）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR5 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR7 */
   classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -290,5 +290,99 @@ namespace hozo.decisions {
     @adr.amends(Decision000.ANALYZER_ADR2, Decision000.ANALYZER_ADR3)
     @adr.proposed
     ANALYZER_ADR5;
+
+    /**
+     * 字句の順序を確かめる op は、どの種類の宣言についても、読んだ字句を、解決の前の木にして返す。宣言一つの木は、union `Tree`
+     * で、宣言の種類ごとに、アーム一つ（`Model`、`Scalar`、`Union`、`State`、`Ambient`、`Op`、`Read`、`Effect`、`Exception`、
+     * `Classify`、`Decorator`、`Bind`）。木の型は、`main/docs/grammar.md` の生成規則を写し、生成規則ごとの対応の持ち主は、要求
+     * `Requirement.ANALYZER_REQ8`〜`Requirement.ANALYZER_REQ12` の表。
+     *
+     * - **修飾は、木に持つ。** 説明のコメント、デコレータの適用、`export` は、型 `Modifiers` で、宣言と、本体の要素（`Field`、
+     *   `Override`、`UnionMember`、`ClassifyCase`）の木が持つ。修飾を読む配線 `described`、`decorated`、`exportable` が、
+     *   `Modifiers` を返す。デコレータの適用は、葉 `decorators` が、型 `Decorator`（名前と、引数 `Arg` の並び）の並びにして返す。
+     *   デコレータの宣言の、核の印（`@repeatable`、`@entry`、`@hint`）は、`Modifiers` に入れず、宣言の木の `marks` に持つ。
+     * - **その位置でだけ意味を持つ語は、union `TypeOrKeyword` 一つで言う**（アーム `Keyword` が、その語の字句、アーム `Typed` が、
+     *   型の式）。使う位置は、戻り値の型（`void`、`never`）、`Override` の型（`never`）、ケースの `as` の後ろ（`else`、`none`）、
+     *   `CaseKind` の `of` の後ろ（`any`、`never`）。どの語を書けるかは、その位置を読む op が決める。
+     * - **関数の型は、関数の種類ごとの型**: op は `FnType`（葉 `opType` が読む）、read は `ReadType`（配線 `readType`）、効果は
+     *   `EffectType`（葉 `effectType`）。節は、op のものも、デコレータの宣言のものも、union `Clause` 一つ（`Throws`、`Catches`、
+     *   `Reads`、`Effects`）。
+     * - **配線の本体は、木にしない。** op、例外、`decorator fn` の本体（`Block`）の文とアームは、順序を確かめて、診断を返すだけ
+     *   （配線 `wiringBody`）。`OpDecl`、`ExceptionDecl`、`FnDecorator` は、本体を書いたかも、持たない。
+     * - **本体の要素は、誤りのあるものだけが欠ける。** model の本体の要素（`Member`）、union のメンバー（`UnionMember`）、
+     *   classify のケース（`ClassifyCase`）は、閉じ込めの単位（要求 `Requirement.ANALYZER_REQ4`）ごとに、誤りのなかったものが、
+     *   木に入る。union のアームに、その場で書いた model の要素は、アームの型（`ArmType` のアーム `Inline`）に入る。
+     * - **宣言を読む配線の戻り値は、型 `TreesRead`**（診断の並びと、木の並び）。宣言一つを読む配線（`modelDecl`、`opDecl` など）は、
+     *   本体の診断と、木一つを返す。頭の誤りを閉じ込める配線 `confined` は、誤りがあれば、診断一つを返し、木は、空。配線
+     *   `declarationsRead` が、ファイル一つの宣言の分を、書いた順に並べる。
+     * - **`EffectDecl`、`ClassifyDecl`、`ClassifyCase` の頭は、配線が読む。** 修飾、頭の語、名前、引数の並び、終端は、配線が、ほかの
+     *   宣言と同じ op（`decorated`、`exportable`、`headName`、`fnHead`、`terminated`、`closed`）で読み、残りの先端だけを、位置を
+     *   受け取る葉が読む: 効果の関数の型は、葉 `effectType`、分類の `of` と対象は、葉 `classifySubject`、ケースの名前の後ろは、葉
+     *   `caseTypings`。この三つの葉は、並びの終わりまでを読み、読んだ木だけを返す。
+     * - **`DecoratorDecl` は、範囲ごと、葉 `decoratorHead` が読み、木（union `DecoratorDecl`: `Fn`、`For`、`Alias`）を返す。**
+     *   核の印を書ける形と、書ける数が、修飾と先端の両方で決まるため。
+     *
+     * @adr.context 決定 ANALYZER_ADR5 は、木を返す op を、型の式（葉 `typeExpr`）と、model の宣言（配線 `modelDecl`）に限り、
+     *   修飾のうち、説明のコメントとデコレータの適用は、木に持たない、としていた。model の木は、`export` の字句を、自分の
+     *   フィールド（`ModelDecl.exported`）に持ち、`Override` の型の `never` は、その位置だけの union（`OverriddenType`）のアーム
+     *   だった。決定 ANALYZER_ADR3 は、`EffectDecl`、`ClassifyDecl`、`ClassifyCase`、`DecoratorDecl` の範囲を、範囲ごと受け取る葉
+     *   （`effectDecl`、`classifyHead`、`caseDecl`、`decoratorHead`）に確かめさせていて、その葉は、修飾と終端の順序を、配線
+     *   `decorated`、`exportable`、`terminated` と別に、自分で持っていた。名前の解決（`main/docs/resolve.md`「位置ごとに受け付ける
+     *   種類」）は、どの種類の宣言の、どの位置の名前も要る。
+     * @adr.consequence 決定 ANALYZER_ADR5 のうち、「説明のコメントと、デコレータの適用は、木に、持たない」「木を返すのは、
+     *   ここまで」と、`ModelDecl.exported`、union `OverriddenType` は、当たらない: `export` は `ModelDecl.modifiers.exported`、
+     *   `Override` の型は `TypeOrKeyword`。型 `ModelRead` は、ない（`TreesRead`）。決定 ANALYZER_ADR3 の「範囲ごと、葉にする」の
+     *   表のうち、`EffectDecl`、`ClassifyDecl`、`ClassifyCase` の行は、当たらない: その頭の順序は、配線から読める。葉
+     *   `decorators`、`opType`、`decoratorHead` の戻り値が、変わる。配線 `wildcard` は、読んだ字句と、後ろの位置（`Step`）を返す。
+     *   修飾と終端の順序を、配線と別に持つ葉は、`decoratorHead` と、配線の本体の葉（`statement`、`matchArm`、`disjointArm`）に
+     *   残る。宣言の名前と `export` は、葉 `chunks`（`Declaration.name`、`Declaration.exported`）と、宣言を読む配線の、二つが読み、
+     *   宣言の表（決定 ANALYZER_ADR4）は、`Declaration` から作る。`StateDecl` と `AmbientDecl` は、同じ形の、別の型。
+     * @adr.alternative その位置でだけ意味を持つ語を、位置ごとの union にする（戻り値の型、`Override` の型、ケースの `as` の後ろ、
+     *   `CaseKind` の `of` の後ろに、一つずつ）: 語の字句か、型の式か、という同じ形の union が、四つになる
+     * @adr.alternative 修飾を、宣言の木の外に持つ（`main/docs/grammar.md` の `Decl` のとおり、修飾と宣言の組の型を置く）: 修飾に
+     *   何を書けるかは、宣言の種類で違い（`export` を書ける宣言、デコレータを書けない `UnionMember`）、種類ごとの配線が読むので、
+     *   その配線が、修飾と木の、二つを返すことになる
+     * @adr.alternative 本体を書いたか（葉の op か、配線の op か）を、`OpDecl` のフィールドに持つ: 本体を木にしたとき、同じことを、
+     *   そのフィールドと、本体の木の、二つが言う
+     * @adr.alternative `StateDecl` と `AmbientDecl` を、一つの型にする: 生成規則は、二つで、配線が、木を `Tree` のアームに入れる
+     *   とき、型では、どちらのアームかを決められない
+     * @adr.alternative op の節と、デコレータの宣言の節を、別の union にする: op の節（`throws`、`reads`、`effects`）は、
+     *   デコレータの宣言の節に、すべて含まれ、同じ三つの型を、二組持つことになる
+     * @adr.alternative `DecoratorDecl` の頭も、配線で読む: `@entry` は `decorator fn` だけ、同じ印は一度まで、名前付きの形には
+     *   印を付けない、という決まりは、修飾と先端を合わせないと決まらず、修飾だけを読む配線からは、言えない
+     */
+    @adr.amends(Decision000.ANALYZER_ADR3, Decision000.ANALYZER_ADR5)
+    @adr.proposed
+    ANALYZER_ADR6;
+
+    /**
+     * 解決の前の木は、`export` の op `hozo.analyzer.trees` が返す: 仕様のファイル一つ（`hozo.common.SourceFile`）を受け取り、
+     * 頭に誤りのなかった宣言の木（`Tree`）を、名前空間の始まりの順、その中で、書いた順に並べて返す。
+     *
+     * - 木の型（`Tree` と、それが持つ型。`Token` を含む）は、`export`。
+     * - 木と、`main/docs/grammar.md` の生成規則との対応を言う要求（`Requirement.ANALYZER_REQ8`〜`Requirement.ANALYZER_REQ12`）は、
+     *   この op の戻り値で言う。
+     * - op `trees` は、診断を返さない。誤りの診断は、op `parse` が返し（決定 ANALYZER_ADR1）、op `parse` は、木を返さない。
+     * - 二つの op は、同じ配線（`declarationsRead`）で、宣言を読む。
+     * - 木は、宣言のある名前空間の名前と、ファイルのパスを、持たない。
+     *
+     * @adr.context 基底 `rust` は、配線を、クレートの中だけから呼べる関数（`pub(crate)`）で出す。クレートの外のテスト（要求ごとの
+     *   テスト `apps/analyzer/tests/requirements.rs`）が呼べるのは、`export` の op と、葉と、分類の述語だけ。決定 ANALYZER_ADR5
+     *   では、model の宣言の木を返すのは、配線 `modelDecl` だけで、op `parse` は、診断だけを返したので、木が、文法のとおりかを、
+     *   確かめるテストを、書けなかった。
+     * @adr.consequence 決定 ANALYZER_ADR5 の「配線 `declared` は、`modelDecl` が返した木を、読まない」は、当たらない: 木は、op
+     *   `trees` まで運ばれる。木の型のすべてに、`export` が付き、ほかのプロジェクトから、読める。同じファイルを、op `parse` と
+     *   op `trees` の両方に渡すと、二度、字句に分ける。
+     * @adr.alternative op `parse` が、診断と、木の、両方を返す: op `parse` は、すべてのファイルを受け取り、宣言の表の診断も返す
+     *   ので、規則ごとのテストと、コマンドラインが使う口の形が、木を確かめるために変わる
+     * @adr.alternative 宣言一つの範囲（`Chunk`）を受け取り、その木を返す op を、`export` にする: 範囲と、位置（`Cursor`）の型も、
+     *   `export` になり、テストが、範囲を、自分で作るか、葉 `chunks` の結果から取り出すことになる
+     * @adr.alternative 宣言を読む配線を、葉にする: 宣言の頭の、字句の順序が、仕様から読めなくなる
+     * @adr.alternative 木を、クレートの中の単体テストだけで確かめる: 要求ごとのテストの口（相乗り `rust-design` が出す
+     *   `Requirements`）は、クレートの外のテストで、配線を呼べない
+     */
+    @adr.amends(Decision000.ANALYZER_ADR5)
+    @adr.proposed
+    ANALYZER_ADR7;
   }
 }
