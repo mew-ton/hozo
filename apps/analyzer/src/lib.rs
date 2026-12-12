@@ -25,12 +25,14 @@ mod tags;
 pub struct Analyzer;
 
 impl generated::Leaves for Analyzer {
-    fn tokens(&self, file: &SourceFile) -> Result<Vec<Token>, Error> {
-        Ok(lexeme::tokens(&file.content))
+    fn tokens(&self, file: &SourceFile) -> Result<Cursor, Error> {
+        let rest = lexeme::tokens(&file.content);
+        let end = ranges::end_of(&rest);
+        Ok(Cursor { rest, end })
     }
 
-    fn scopes(&self, tokens: &Vec<Token>) -> Result<Scoping, Error> {
-        Ok(ranges::scopes(tokens))
+    fn scopes(&self, tokens: &Cursor) -> Result<Scoping, Error> {
+        Ok(ranges::scopes(&tokens.rest))
     }
 
     fn chunks(&self, scope: &Scope) -> Result<Vec<Declaration>, Error> {
@@ -75,14 +77,6 @@ impl generated::Leaves for Analyzer {
 
     fn type_expr(&self, at: &Cursor) -> Result<Cursor, Error> {
         grammar::type_expr_at(at)
-    }
-
-    fn return_type(&self, at: &Cursor) -> Result<Cursor, Error> {
-        grammar::return_type_at(at)
-    }
-
-    fn overridden_type(&self, at: &Cursor) -> Result<Cursor, Error> {
-        grammar::overridden_type_at(at)
     }
 
     fn decorators(&self, at: &Cursor) -> Result<Cursor, Error> {

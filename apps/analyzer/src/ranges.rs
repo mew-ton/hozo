@@ -86,7 +86,7 @@ pub(crate) fn boundary(tokens: &[Token]) -> Boundary {
 // ---- 葉 scopes ----
 
 /// 字句の並びの、すぐ後ろの、長さのない位置: ファイルの終わりとして使う。字句がなければ、ファイルの頭。
-fn end_of(tokens: &[Token]) -> Token {
+pub(crate) fn end_of(tokens: &[Token]) -> Token {
     let position = tokens.last().map_or(Position { line: 1, col: 1 }, |token| {
         token.range.end.clone()
     });

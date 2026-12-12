@@ -5,8 +5,7 @@
 //! - 何が、生成規則の順序でないかは、`main/docs/grammar.md`。
 //! - 診断の重さ、コード、位置は、要求の文。位置は、行と列が 1 始まりで、列は、Unicode のコードポイントで数え、終わりは、
 //!   その位置を含まない（`main/docs/diagnostics.md`「位置」）。
-//! - 型の範囲は、`main/spec/diagnostics/rule.hozo` の `Rule.LIT_REQ1`: 整数は、64 ビット符号付き。`duration` は、ナノ秒で、
-//!   同じ範囲。
+//! - 型の範囲は、`Requirement.ANALYZER_REQ3`: 整数は、64 ビット符号付き。`duration` は、ナノ秒で、同じ範囲。
 //!
 //! メッセージの文面は、仕様が決めていないので、比べない。
 
@@ -37,6 +36,8 @@ enum At {
     Start(&'static str),
     /// 範囲の始まりが、この行。列は、比べない
     Line(i64),
+    /// 範囲が、この行と列から始まる、この文字数（一行の中）
+    Span(i64, i64, i64),
     /// 範囲が、ファイルの終わりの、長さのない位置
     EndOfFile,
     /// 位置は、比べない
@@ -67,6 +68,15 @@ fn on_line(code: &'static str, line: i64) -> Want {
         code,
         file: PATH,
         at: At::Line(line),
+    }
+}
+
+/// 行 `line`、列 `col` から、`len` 文字を指す診断。`len` が 0 なら、長さのない位置。
+fn spans(code: &'static str, line: i64, col: i64, len: i64) -> Want {
+    Want {
+        code,
+        file: PATH,
+        at: At::Span(line, col, len),
     }
 }
 
@@ -163,6 +173,16 @@ fn assert_matches(content: &str, got: Vec<Diagnostic>, wants: &[Want]) {
                 assert_eq!(range.start, range_of(content, needle).start, "{context}");
             }
             At::Line(line) => assert_eq!(range.start.line, line, "{context}"),
+            At::Span(line, col, len) => {
+                let want = Range {
+                    start: Position { line, col },
+                    end: Position {
+                        line,
+                        col: col + len,
+                    },
+                };
+                assert_eq!(*range, want, "{context}");
+            }
             At::EndOfFile => {
                 let end = position_at(content, content.len());
                 assert_eq!((&range.start, &range.end), (&end, &end), "{context}");
@@ -254,6 +274,21 @@ impl Requirements for Analyzer {
                 "second",
             ),
             ("model: extends の後ろは、名前", "model A extends { }", "{"),
+            (
+                "model: extends を持つ model に、インデックスは書けない",
+                "model A extends B { [key: string]: int; }",
+                "[",
+            ),
+            (
+                "union: その場で書く model に、インデックスは書けない",
+                "union U { X: { [key: string]: int; }; }",
+                "[",
+            ),
+            (
+                "デコレータの適用の名前の、最後でない要素に、予約語は書けない",
+                "@a.op.x\nfn f();\n",
+                "a.op.x",
+            ),
             (
                 "model: フィールドの型に、never は書けない",
                 "model A { f: never; }",
@@ -417,7 +452,7 @@ impl Requirements for Analyzer {
         t.case("並び: disjoint のアームは、二つ以上", || {
             assert_diagnostics(
                 "fn f() {\n  disjoint {\n    g();\n  }\n}\n",
-                &[on_line(SYN, 4)],
+                &[spans(SYN, 4, 3, 1)],
             );
         });
         t.case(
@@ -426,6 +461,57 @@ impl Requirements for Analyzer {
                 assert_diagnostics("state s: int", &[at_end(SYN)]);
             },
         );
+        t.case(
+            "ファイルの終わりは、最後の字句の後ろの、改行とコメントの後ろ",
+            || {
+                assert_diagnostics("state s: int\n\n// comment\n", &[spans(SYN, 4, 1, 0)]);
+            },
+        );
+        t.case(
+            "対の「}」のない名前空間の診断は、ファイルの終わり",
+            || {
+                assert_diagnostics("namespace a {\n  model M { }\n\n", &[spans(SYN, 4, 1, 0)]);
+            },
+        );
+        t.case(
+            "戻り値の型の「??」の後ろの「{」は、本体の始まり",
+            || {
+                assert_diagnostics("fn f(): M?? {\n  g();\n}\n", &[]);
+            },
+        );
+        t.case("op の戻り値の型に、void を書ける", || {
+            assert_diagnostics("fn f(): void;\n", &[]);
+        });
+        t.case(
+            "デコレータの適用の名前の、最後の要素は、予約語でよい",
+            || {
+                assert_diagnostics("@fn\nfn f();\n", &[]);
+            },
+        );
+        t.case(
+            "for の形のデコレータの宣言の、付ける先に、op と、ほかの先",
+            || {
+                assert_diagnostics("decorator m for op, model;\n", &[]);
+            },
+        );
+        t.case(
+            "前に export のある名前空間は、頭の違反",
+            || {
+                assert_diagnostics(
+                    "export namespace c {\n  model M { first second: int; }\n}\n",
+                    &[on_line(SYN, 1)],
+                );
+            },
+        );
+        for content in [
+            "decorator m for op;\n",
+            "decorator m(x: int) for op;\n",
+            "decorator m;\n",
+        ] {
+            t.case(content.trim_end(), || {
+                assert_diagnostics(content, &[on_line(SYN, 1)]);
+            });
+        }
         t.case(
             "catch のブロックの、最後の throw の文に、診断はない",
             || {
@@ -496,6 +582,21 @@ impl Requirements for Analyzer {
         });
         t.case("型の位置の、ASCII でない英字", || {
             assert_diagnostics("state s: 型;", &[starts(SYN, "型")]);
+        });
+        t.case(
+            "全角の空白（U+3000）は、読めない字句",
+            || {
+                assert_diagnostics("model A\u{3000}{ }", &[at(SYN, "\u{3000}")]);
+            },
+        );
+        t.case(
+            "フォームフィード（U+000C）は、読めない字句",
+            || {
+                assert_diagnostics("model A\u{000C}{ }", &[at(SYN, "\u{000C}")]);
+            },
+        );
+        t.case("スペース、タブ、LF、CR は、空白", || {
+            assert_diagnostics("model A\t{\r\n  x: int;\r\n}\r\n", &[]);
         });
         t.case("配線の文の中の、読めない文字", || {
             assert_diagnostics("fn f() {\n  g($);\n}\n", &[starts(SYN, "$")]);
@@ -623,7 +724,7 @@ impl Requirements for Analyzer {
         t.case("アームの頭に誤りがあっても、アームのブロックの中の文は解析する", || {
             assert_diagnostics(
                 "fn f(m: M) {\n  match (m by K) {\n    A | B => {\n      val = g();\n    };\n    else => none;\n  };\n}\n",
-                &[on_line(SYN, 3), on_line(SYN, 4)],
+                &[at(SYN, "|"), spans(SYN, 4, 11, 1)],
             );
         });
         t.case(

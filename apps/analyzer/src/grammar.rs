@@ -314,22 +314,6 @@ pub(crate) fn type_expr_at(at: &Cursor) -> Checked<Cursor> {
     Ok(r.cursor())
 }
 
-/// 葉 `returnType`。
-pub(crate) fn return_type_at(at: &Cursor) -> Checked<Cursor> {
-    let mut r = Reader::new(at);
-    return_type(&mut r)?;
-    Ok(r.cursor())
-}
-
-/// 葉 `overriddenType`: `Override` の `:` の後ろ。`Type` か、`never`。
-pub(crate) fn overridden_type_at(at: &Cursor) -> Checked<Cursor> {
-    let mut r = Reader::new(at);
-    if !r.eat("never")? {
-        type_expr(&mut r)?;
-    }
-    Ok(r.cursor())
-}
-
 // ---- デコレータの適用（`main/docs/grammar.md`「デコレータの適用」） ----
 
 /// 核の印（`CoreMark`）の名前。
