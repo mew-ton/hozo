@@ -99,8 +99,9 @@ namespace hozo.analyzer {
     ANALYZER_REQ7;
 
     /**
-     * op `trees` は、ファイル一つの宣言を、宣言ごとの、解決の前の木（`Tree`）にして返す。並びは、名前空間の始まりの順、その中で、
-     * 書いた順。名前空間は、木にならない: 中の宣言が、並ぶ。
+     * op `trees` は、ファイル一つの宣言を、宣言ごとの、解決の前の木（`Tree`）にして返す。並びは、ファイルの直下の宣言が先
+     * （名前空間の後ろに書いたものも）で、その後ろに、名前空間ごとの宣言が、名前空間の始まりの順。その中では、書いた順。名前空間は、
+     * 木にならない: 中の宣言が、並ぶ。
      *
      * | 宣言（`main/docs/grammar.md`「ファイルと宣言」の `Declaration` と `BindDecl`） | `Tree` のアーム | 型 |
      * |---|---|---|
@@ -125,8 +126,10 @@ namespace hozo.analyzer {
      * - 説明のコメントの中のタグの誤りは、木には、出ない。
      * - 名前（`Ident`、`FieldName`、`QualifiedName`、`DecoratorRef`、`ExcRef` など）は、字句一つ（`Token`）。型は、`TypeExpr`
      *   （`Requirement.ANALYZER_REQ7`）。
-     * - その位置でだけ意味を持つ語（戻り値の型の `void` と `never`、`Override` の型の `never`、ケースの `as` の後ろの `else` と
-     *   `none`、`CaseKind` の `of` の後ろの `any` と `never`）は、`TypeExpr` に入れず、union `TypeOrKeyword` のアーム `Keyword`。
+     * - その位置でだけ意味を持つ語（戻り値の型の `void` と `never`、`Override` の型の `never`、`CaseTyping` の `Type "as" …` の形
+     *   （`ValueTyping`）の `as` の後ろの `else` と `none`、`CaseKind` の `of` の後ろの `any` と `never`）は、`TypeExpr` に入れず、
+     *   union `TypeOrKeyword` のアーム `Keyword`。`CaseTyping` の `"any" "exception" "as" …` の形の `else` は、`TypeOrKeyword` では
+     *   なく、`ExceptionTyping.rest`（`Requirement.ANALYZER_REQ12`）。
      */
     ANALYZER_REQ8;
 
@@ -137,7 +140,7 @@ namespace hozo.analyzer {
      * | 生成規則 | 木 |
      * |---|---|
      * | `Decl`、`Field`、`Override`、`UnionMember`、`ClassifyCase` の頭の `[ DocComment ]` | `Modifiers.doc`: 説明のコメントの字句 |
-     * | 同じ所の `{ Decorator }` | `Modifiers.decorators` |
+     * | `Decl`、`Field`、`Override`、`ClassifyCase` の頭の `{ Decorator }` | `Modifiers.decorators` |
      * | 宣言の `[ "export" ]` | `Modifiers.exported`: その字句 |
      * | `Decorator` | 型 `Decorator`（`name` は、`DecoratorRef` の字句） |
      * | `Args` と `Arg` | `Decorator.args`: 型 `Arg` の並び。`Arg` の `[ Ident ":" ]` は、`Arg.name` |
@@ -145,6 +148,8 @@ namespace hozo.analyzer {
      * | `ArgValue` の `"[" [ ArgValue { "," ArgValue } ] "]"` | アーム `ArgValue.List`: `ArgValue` の並び |
      *
      * - `BindDecl` と `Index` は、修飾を持たない。
+     * - `UnionMember` の修飾は、説明のコメントだけ: メンバーの前のデコレータの適用は、順序の違反で、そのメンバーは、木に
+     *   入らない（`union U { @m C: M; }`）。`UnionMember.modifiers.decorators` は、いつも、空。
      * - デコレータの宣言の、核の印（`CoreMark`）は、`Modifiers.decorators` に入らない（`Requirement.ANALYZER_REQ12`）。
      */
     ANALYZER_REQ9;
@@ -206,7 +211,7 @@ namespace hozo.analyzer {
      * | `CaseTyping` の `Type "as" ( Type \| "else" \| "none" )` | アーム `CaseTyping.Value`: 型 `ValueTyping`（`subject`、`type`） |
      * | `CaseTyping` の `"any" "exception" "as" ( ExcRef { "\|" ExcRef } \| "else" )` | アーム `CaseTyping.Exception`: 型 `ExceptionTyping`（`exceptions` か、`rest`） |
      * | `DecoratorDecl` の三つの形 | union `DecoratorDecl` のアーム `Fn`、`For`、`Alias` |
-     * | `{ CoreMark }` | `FnDecorator.marks`、`ForDecorator.marks`: 印の字句の並び |
+     * | `{ CoreMark }` | `FnDecorator.marks`、`ForDecorator.marks`: `@` の後ろの、印の名前の字句の並び |
      * | `DecoratorName` | `name` |
      * | `FnParams` の `WrappedParam` | `FnDecorator.wrapped`: 引数の名前の字句 |
      * | `Param`、`RestParam` | 型 `DecoratorParam`（`params` の要素と、`rest`） |
@@ -505,7 +510,7 @@ namespace hozo.analyzer {
 
   /**
    * 型の式か、その位置でだけ意味を持つ語。書ける語は、位置で決まる: 戻り値の型（`ReturnType`）は `void` と `never`、`Override`
-   * の型は `never`、ケースの `as` の後ろは `else` と `none`、`CaseKind` の `of` の後ろは `any` と `never`。
+   * の型は `never`、`ValueTyping` の `as` の後ろは `else` と `none`、`CaseKind` の `of` の後ろは `any` と `never`。
    */
   export union TypeOrKeyword {
     /** その位置でだけ意味を持つ語 */
@@ -726,7 +731,7 @@ namespace hozo.analyzer {
 
   /** `ThrowsClause`。効果の `EffectThrows` は、この形にしない（`EffectType.throws`） */
   export model ThrowsClause {
-    /** `outer`。書いていなければ、ない */
+    /** `outer`。書いていなければ、ない。op の節では、いつも、ない（葉 `opType`） */
     outer: Token?;
     /** 例外の名前（`ExcRef`）。書いた順 */
     exceptions: Token[];
@@ -918,7 +923,10 @@ namespace hozo.analyzer {
 
   /** `CaseKind` */
   export model CaseKind {
-    /** `of` の後ろ: 型の式か、`any` か、`never`。`of` を書いていなければ、ない */
+    /**
+     * `of` の後ろ: 型の式か、`any` か、`never`。`of` を書いていなければ、ない。型の式は、絞り込み（`OnType`）までの全体で、
+     * 絞り込みのケースは、`TypeExpr.cases`（`case of M on K.A`）
+     */
     subject: TypeOrKeyword?;
   }
 
@@ -934,9 +942,19 @@ namespace hozo.analyzer {
   export model AnyType {
     /** `any` の後ろの種類 */
     kind: KindRef;
-    /** `on` の後ろの、状態の名前と操作（`QualifiedName "." StateOp`）。字句一つ。書いていなければ、ない */
+    /**
+     * `on` の後ろの、状態の名前と操作（`QualifiedName "." StateOp`）。字句一つ。書いていなければ、ない。種類が `CaseKind` なら、
+     * いつも、ない（葉 `decoratorHead`）
+     */
     on: Token?;
-    /** いちばん後ろの `?`（`ParamType` の、引数を省ける印）。書いていなければ、ない */
+    /**
+     * いちばん後ろの `?`（`ParamType` の、引数を省ける印）。書いていなければ、ない。
+     *
+     * 種類が `case of 型` なら、型の式の、いちばん後ろの `?` 一つが、この印で、`CaseKind.subject` の `TypeExpr.suffixes` には、
+     * 入らない（`any case of M?` の対象は `M`。`any case of M??` は、`?` 一つが、型に残る）。絞り込みを書いた型には、この印を
+     * 書けない: `on` の後ろに `?` は続かない（`any case of M on K.A?` は、順序の違反）。残りの引数の型（`RestType`）と、付ける先
+     * （`Target`）では、いつも、ない。
+     */
     optional: Token?;
   }
 
@@ -958,7 +976,7 @@ namespace hozo.analyzer {
   /** `DecoratorDecl` の一つ目の形: `decorator fn`。本体（`Block`）は、持たない */
   export model FnDecorator {
     modifiers: Modifiers;
-    /** 核の印（`CoreMark`）。書いた順 */
+    /** 核の印（`CoreMark`）: `@` の後ろの、印の名前の字句。書いた順 */
     marks: Token[];
     /** デコレータの名前 */
     name: Token;
@@ -975,7 +993,7 @@ namespace hozo.analyzer {
   /** `DecoratorDecl` の二つ目の形: `for` の形 */
   export model ForDecorator {
     modifiers: Modifiers;
-    /** 核の印（`CoreMark`）。書いた順 */
+    /** 核の印（`CoreMark`）: `@` の後ろの、印の名前の字句。書いた順 */
     marks: Token[];
     /** デコレータの名前 */
     name: Token;
@@ -1743,7 +1761,7 @@ namespace hozo.analyzer {
 
   /**
    * `UnionMember`: 修飾した名前だけか、命名と、`:` とアームの型（省ける）。終端は、`;` か、`}` `;`。本体（その場で書く model）は、
-   * model の本体。
+   * model の本体。修飾は、説明のコメントだけで、デコレータの適用は、書けない。
    *
    * @return 本体の中の要素の誤りの診断と、読んだメンバー一つ。頭の誤りは、例外で、本体の診断も、返らない
    */
@@ -1857,6 +1875,9 @@ namespace hozo.analyzer {
   /**
    * op の関数の型が来る: 戻り値（省ける）と、節 `throws`、`reads`、`effects` の並び（`main/docs/grammar.md`「op」の `OpDecl` の、
    * `:` の後ろから、`;` か本体の前まで）。
+   *
+   * op の節では、`outer` を、節の頭と読まない（未決: #641）: `fn f(): outer throws E;` の `outer` は、戻り値の型の名前で、
+   * `fn f(): User outer throws E;` は、順序の違反。この葉が返す `ThrowsClause.outer` は、いつも、ない。
    *
    * @return 読んだ関数の型と、その後ろの位置
    * @throws OutOfOrder 関数の型の順序でない
@@ -2302,6 +2323,10 @@ namespace hozo.analyzer {
    * - 付ける先が `op` だけの `for` の形（`decorator m for op;`）と、`fn` も `for` も `=` もない形（`decorator m;`）。
    * - `for` の形の、付ける先の後ろの、節か、本体。
    * - `fn` という名前のデコレータの宣言。
+   * - `CaseKind` の `of` の後ろの、省略可能な型（いちばん外が `?` か、`nullable<…>`）: `for case of M?`、`any case of M??`。
+   *   引数の型（`ParamType`）の、いちばん後ろの `?` 一つは、引数を省ける印（`AnyType.optional`）で、型には、数えない。
+   * - `any case …` の後ろの `on 状態.操作`（`any case on orders.put`、`any case of never on orders.put`。未決: #642）。`of` の
+   *   後ろの型に続く `on` は、型の絞り込み（`OnType`）として読む（`any case of M on K.A`）。
    *
    * 修飾のうち、核の印（`CoreMark`）は、`marks` に、ほかのデコレータの適用は、`modifiers.decorators` に入る。
    *
@@ -2596,7 +2621,8 @@ namespace hozo.analyzer {
    * 仕様のファイル一つの宣言を、解決の前の木にして返す。誤りの診断は、返さない（op `parse` が返す）。
    *
    * @param file 仕様のファイル
-   * @return 頭に誤りのなかった宣言の木。名前空間の始まりの順、その中で、書いた順
+   * @return 頭に誤りのなかった宣言の木。ファイルの直下の宣言が先で、その後ろに、名前空間ごとの宣言が、名前空間の始まりの順。
+   *   その中では、書いた順
    */
   @prd.ref(Requirement.ANALYZER_REQ8, Requirement.ANALYZER_REQ9, Requirement.ANALYZER_REQ10, Requirement.ANALYZER_REQ11, Requirement.ANALYZER_REQ12)
   export fn trees(file: hozo.common.SourceFile): Tree[] {
