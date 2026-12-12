@@ -952,7 +952,7 @@ namespace hozo.analyzer {
      *
      * 種類が `case of 型` なら、型の式の、いちばん後ろの `?` 一つが、この印で、`CaseKind.subject` の `TypeExpr.suffixes` には、
      * 入らない（`any case of M?` の対象は `M`。`any case of M??` は、`?` 一つが、型に残る）。絞り込みを書いた型には、この印を
-     * 書けない: `on` の後ろに `?` は続かない（`any case of M on K.A?` は、順序の違反）。残りの引数の型（`RestType`）と、付ける先
+     * 書けない: `on` の後ろに `?` は続かない（`any case of M on K.A?` は、順序の違反）。`on` の前の `?`（`any case of M? on K.A`）の読み方は、未決: #643。残りの引数の型（`RestType`）と、付ける先
      * （`Target`）では、いつも、ない。
      */
     optional: Token?;
