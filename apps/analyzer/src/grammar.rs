@@ -8,7 +8,11 @@
 use hozo_runtime::Error;
 
 use crate::generated::{
-    Chunk, Cursor, OutOfOrder, OutOfRange, ShapedType, Token, TypeExpr, TypePrefix, Unreadable,
+    AliasDecorator, AnyType, Arg, ArgValue, BuiltinEffect, CaseKind, CaseTyping, CatchesClause,
+    Chunk, ClassifySubject, Clause, Cursor, Decorator, DecoratorDecl, DecoratorParam, EffectTarget,
+    EffectType, ExceptionTyping, FnDecorator, FnType, ForDecorator, KindRef, Modifiers, OutOfOrder,
+    OutOfRange, ParamType, ShapedType, ThrowsClause, Token, Transition, TypeExpr, TypeOrKeyword,
+    TypePrefix, Unreadable, ValueTyping,
 };
 use crate::lexeme::{elements, is_qualified_name, is_reserved, lexeme, out_of_range, Lexeme};
 use crate::ranges::has_body;
@@ -295,11 +299,6 @@ fn type_expr(r: &mut Reader<'_>) -> Checked<TypeExpr> {
     })
 }
 
-/// `Type` が来る。木は、使わない。
-fn typed(r: &mut Reader<'_>) -> Checked {
-    type_expr(r).map(drop)
-}
-
 /// `CaseRef` と `RowCase`: 分類の名前と、ケースの名前を、`.` でつないだ名前。
 fn case_ref<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {
     if r.kind() == Lexeme::Name && is_qualified_name(&r.peek().text) {
@@ -310,12 +309,11 @@ fn case_ref<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {
 }
 
 /// `ReturnType`。
-fn return_type(r: &mut Reader<'_>) -> Checked {
+fn return_type(r: &mut Reader<'_>) -> Checked<TypeOrKeyword> {
     if r.is("void") || r.is("never") {
-        r.bump()?;
-        Ok(())
+        Ok(TypeOrKeyword::Keyword(r.bump()?.clone()))
     } else {
-        typed(r)
+        Ok(TypeOrKeyword::Typed(type_expr(r)?))
     }
 }
 
@@ -332,7 +330,7 @@ pub(crate) fn type_expr_at(at: &Cursor) -> Checked<(TypeExpr, Cursor)> {
 const CORE_MARKS: &[&str] = &["repeatable", "entry", "hint"];
 
 /// `DecoratorRef`: 最後の要素にだけ、予約語を書ける名前。
-fn decorator_ref(r: &mut Reader<'_>) -> Checked {
+fn decorator_ref<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {
     let text = r.peek().text.as_str();
     let readable = match r.kind() {
         Lexeme::Ident | Lexeme::Word => true,
@@ -346,12 +344,11 @@ fn decorator_ref(r: &mut Reader<'_>) -> Checked {
     if !readable {
         return Err(r.fail("デコレータの名前"));
     }
-    r.bump()?;
-    Ok(())
+    r.bump()
 }
 
 /// `ArgTerm`。
-fn arg_term(r: &mut Reader<'_>) -> Checked {
+fn arg_term<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {
     let text = r.peek().text.as_str();
     let literal = match r.kind() {
         Lexeme::Str | Lexeme::Int | Lexeme::Float | Lexeme::Duration => true,
@@ -359,67 +356,77 @@ fn arg_term(r: &mut Reader<'_>) -> Checked {
         _ => false,
     };
     if literal || is_qualified_name(text) {
-        r.bump()?;
-        Ok(())
+        r.bump()
     } else {
         Err(r.fail("引数の値"))
     }
 }
 
 /// `ArgValue`。
-fn arg_value(r: &mut Reader<'_>) -> Checked {
+fn arg_value(r: &mut Reader<'_>) -> Checked<ArgValue> {
     if r.eat("[")? {
+        let mut items = Vec::new();
         if !r.is("]") {
-            r.list(arg_value)?;
+            r.list(|r| {
+                items.push(arg_value(r)?);
+                Ok(())
+            })?;
         }
-        return r.expect("]");
+        r.expect("]")?;
+        return Ok(ArgValue::List(items));
     }
-    arg_term(r)?;
+    let mut terms = vec![arg_term(r)?.clone()];
     while r.eat("|")? {
-        arg_term(r)?;
+        terms.push(arg_term(r)?.clone());
     }
-    Ok(())
+    Ok(ArgValue::Terms(terms))
 }
 
 /// `Args`。名前で渡す引数の後ろに、位置で渡す引数は、書けない。
-fn args(r: &mut Reader<'_>) -> Checked {
+fn args(r: &mut Reader<'_>) -> Checked<Vec<Arg>> {
     r.expect("(")?;
+    let mut found = Vec::new();
     if !r.is(")") {
         let mut named = false;
         r.list(|r| {
-            if r.kind() == Lexeme::Ident && r.ahead(1).text == ":" {
+            let name = if r.kind() == Lexeme::Ident && r.ahead(1).text == ":" {
                 named = true;
+                let name = r.bump()?;
                 r.bump()?;
-                r.bump()?;
+                Some(name.clone())
             } else if named {
                 return Err(r.fail("名前で渡す引数"));
-            }
-            arg_value(r)
+            } else {
+                None
+            };
+            let value = arg_value(r)?;
+            found.push(Arg { name, value });
+            Ok(())
         })?;
     }
-    r.expect(")")
+    r.expect(")")?;
+    Ok(found)
 }
 
 /// `Decorator` 一つ。核の印は、デコレータの宣言の前にだけ書けるので、ここでは、順序の違反。
-fn decorator(r: &mut Reader<'_>) -> Checked {
+fn decorator(r: &mut Reader<'_>) -> Checked<Decorator> {
     r.expect("@")?;
     if CORE_MARKS.contains(&r.peek().text.as_str()) {
         return Err(r.fail("デコレータの名前（核の印は、デコレータの宣言の前にだけ書ける）"));
     }
-    decorator_ref(r)?;
-    if r.is("(") {
-        args(r)?;
-    }
-    Ok(())
+    let name = decorator_ref(r)?.clone();
+    let args = if r.is("(") { args(r)? } else { Vec::new() };
+    Ok(Decorator { name, args })
 }
 
-/// 葉 `decorators`。
-pub(crate) fn decorators_at(at: &Cursor) -> Checked<Cursor> {
+/// 葉 `decorators`。戻り値は、読んだ適用と、その後ろの位置。
+pub(crate) fn decorators_at(at: &Cursor) -> Checked<(Vec<Decorator>, Cursor)> {
     let mut r = Reader::new(at);
+    let mut found = Vec::new();
     while r.is("@") {
-        decorator(&mut r)?;
+        found.push(decorator(&mut r)?);
     }
-    Ok(r.cursor())
+    Ok((found, r.cursor()))
 }
 
 // ---- 範囲の、修飾と終端 ----
@@ -440,47 +447,89 @@ fn tail(chunk: &Chunk, texts: &[&str]) -> Checked {
 
 // ---- 関数の型と節（`main/docs/grammar.md`「op」「decorator の宣言」） ----
 
-/// `ThrowsClause` の、`throws` の後ろ: 例外の並びと、関係（`Relation`）の並び。
-fn throws_rest(r: &mut Reader<'_>) -> Checked {
-    r.list(|r| r.qualified().map(drop))?;
+/// `,` で区切った名前（`QualifiedName`）の並び: `ExcRef`、`ReadElem`、`EffectElem`。
+fn names(r: &mut Reader<'_>) -> Checked<Vec<Token>> {
+    let mut found = Vec::new();
+    r.list(|r| {
+        found.push(r.qualified()?.clone());
+        Ok(())
+    })?;
+    Ok(found)
+}
+
+/// `ThrowsClause` の、`throws` の後ろ: 例外の並びと、関係（`Relation`）の並び。`outer` は、前に書いた `outer` の字句。
+fn throws_rest(r: &mut Reader<'_>, outer: Option<Token>) -> Checked<ThrowsClause> {
+    let exceptions = names(r)?;
+    let mut relations = Vec::new();
     while r.is("prevents") || r.is("keeps") {
-        r.bump()?;
+        relations.push(r.bump()?.clone());
         r.expect("effects")?;
     }
-    Ok(())
+    Ok(ThrowsClause {
+        outer,
+        exceptions,
+        relations,
+    })
 }
 
-/// 節一つ。節の頭でなければ、読まずに、偽を返す。`decorator` は、デコレータの宣言の節（`DecoratorClause`）か。
-fn clause(r: &mut Reader<'_>, decorator: bool) -> Checked<bool> {
-    let outer = decorator && r.is("outer") && r.ahead(1).text == "throws";
-    if outer {
-        r.bump()?;
-    }
-    if r.eat("throws")? {
-        throws_rest(r)?;
-    } else if r.eat("reads")? || r.eat("effects")? {
-        r.list(|r| r.qualified().map(drop))?;
-    } else if decorator && r.eat("catches")? {
-        r.list(|r| r.qualified().map(drop))?;
-        if r.eat("halts")? {
-            r.qualified()?;
-        } else if !(r.eat("recovers")? || r.eat("ignores")?) {
-            return Err(r.fail("recovers か halts か ignores"));
-        }
+/// 節一つ。節の頭でなければ、読まずに、`None` を返す。`decorator` は、デコレータの宣言の節（`DecoratorClause`）か:
+/// `outer throws` と `catches` は、そこにだけ書ける。
+fn clause(r: &mut Reader<'_>, decorator: bool) -> Checked<Option<Clause>> {
+    let outer = if decorator && r.is("outer") && r.ahead(1).text == "throws" {
+        Some(r.bump()?.clone())
     } else {
-        return Ok(false);
-    }
-    Ok(true)
+        None
+    };
+    let found = if r.eat("throws")? {
+        Clause::Throws(throws_rest(r, outer)?)
+    } else if r.eat("reads")? {
+        Clause::Reads(names(r)?)
+    } else if r.eat("effects")? {
+        Clause::Effects(names(r)?)
+    } else if decorator && r.eat("catches")? {
+        let exceptions = names(r)?;
+        let handling = r.peek();
+        let target = if r.eat("halts")? {
+            Some(r.qualified()?.clone())
+        } else if r.eat("recovers")? || r.eat("ignores")? {
+            None
+        } else {
+            return Err(r.fail("recovers か halts か ignores"));
+        };
+        Clause::Catches(CatchesClause {
+            exceptions,
+            handling: handling.clone(),
+            target,
+        })
+    } else {
+        return Ok(None);
+    };
+    Ok(Some(found))
 }
 
-/// 葉 `opType`: 戻り値と節の、少なくとも一つ。
-pub(crate) fn op_type_at(at: &Cursor) -> Checked<Cursor> {
-    let mut r = Reader::new(at);
-    if !clause(&mut r, false)? {
-        return_type(&mut r)?;
+/// 節の並び。
+fn clauses(r: &mut Reader<'_>, decorator: bool) -> Checked<Vec<Clause>> {
+    let mut found = Vec::new();
+    while let Some(one) = clause(r, decorator)? {
+        found.push(one);
     }
-    while clause(&mut r, false)? {}
-    Ok(r.cursor())
+    Ok(found)
+}
+
+/// 葉 `opType`: 戻り値と節の、少なくとも一つ。戻り値は、読んだ関数の型と、その後ろの位置。
+pub(crate) fn op_type_at(at: &Cursor) -> Checked<(FnType, Cursor)> {
+    let mut r = Reader::new(at);
+    let (returns, first) = match clause(&mut r, false)? {
+        Some(first) => (None, Some(first)),
+        None => (Some(return_type(&mut r)?), None),
+    };
+    let mut found: Vec<Clause> = first.into_iter().collect();
+    found.extend(clauses(&mut r, false)?);
+    let type_ = FnType {
+        returns,
+        clauses: found,
+    };
+    Ok((type_, r.cursor()))
 }
 
 // ---- effect（`main/docs/grammar.md`「exception / effect / read」） ----
@@ -488,7 +537,146 @@ pub(crate) fn op_type_at(at: &Cursor) -> Checked<Cursor> {
 /// 状態の操作（`StateOp`）。
 const STATE_OPS: &[&str] = &["post", "put", "delete"];
 
+/// 字句が、状態の名前と操作（`QualifiedName "." StateOp`）か: 要素が二つ以上の名前で、最後の要素が、操作。
+fn is_state_op(token: &Token) -> bool {
+    lexeme(&token.text) == Lexeme::Name && STATE_OPS.contains(&last_element(token))
+}
+
+/// `CaseSet`: `any` 一つか、`,` で区切った、ケースの名前。
+fn case_set(r: &mut Reader<'_>) -> Checked<Vec<Token>> {
+    if r.is("any") {
+        return Ok(vec![r.bump()?.clone()]);
+    }
+    let mut found = Vec::new();
+    r.list(|r| {
+        found.push(r.ident()?.clone());
+        Ok(())
+    })?;
+    Ok(found)
+}
+
+/// 効果の宛先: `BuiltinEffect [ RowClause ]` か、`Transition`。名前の最後の要素が、状態の操作なら、`BuiltinEffect`。
+fn effect_target(r: &mut Reader<'_>) -> Checked<EffectTarget> {
+    if is_state_op(r.peek()) {
+        let target = r.bump()?.clone();
+        let row = if r.eat("as")? {
+            let row = if r.is("else") {
+                r.bump()?
+            } else {
+                case_ref(r)?
+            };
+            Some(row.clone())
+        } else {
+            None
+        };
+        return Ok(EffectTarget::Builtin(BuiltinEffect { target, row }));
+    }
+    let subject = match r.qualified() {
+        Ok(subject) => subject.clone(),
+        Err(_) => return Err(r.fail("状態.操作か、状態の名前")),
+    };
+    r.expect("as")?;
+    let before = case_set(r)?;
+    r.expect("->")?;
+    let after = case_set(r)?;
+    Ok(EffectTarget::Transition(Transition {
+        subject,
+        before,
+        after,
+    }))
+}
+
+/// 葉 `effectType`。
+pub(crate) fn effect_type_at(at: &Cursor) -> Checked<EffectType> {
+    let mut r = Reader::new(at);
+    let returns = if r.is("throws") || r.is("effects") {
+        None
+    } else {
+        Some(return_type(&mut r)?)
+    };
+    let throws = if r.eat("throws")? {
+        names(&mut r)?
+    } else {
+        Vec::new()
+    };
+    r.expect("effects")?;
+    let target = effect_target(&mut r)?;
+    r.done()?;
+    Ok(EffectType {
+        returns,
+        throws,
+        target,
+    })
+}
+
 // ---- classify（`main/docs/grammar.md`「classify」） ----
+
+/// 葉 `classifySubject`。
+pub(crate) fn classify_subject_at(at: &Cursor) -> Checked<ClassifySubject> {
+    let mut r = Reader::new(at);
+    r.expect("of")?;
+    let subject = if r.is("never") {
+        ClassifySubject::Never(r.bump()?.clone())
+    } else if r.is("any") {
+        let any = r.bump()?.clone();
+        r.expect("exception")?;
+        ClassifySubject::AnyException(any)
+    } else {
+        let mut types = Vec::new();
+        r.list(|r| {
+            types.push(type_expr(r)?);
+            Ok(())
+        })?;
+        ClassifySubject::Types(types)
+    };
+    r.expect("{")?;
+    r.done()?;
+    Ok(subject)
+}
+
+/// `CaseTyping`。
+fn case_typing(r: &mut Reader<'_>) -> Checked<CaseTyping> {
+    if r.eat("any")? {
+        r.expect("exception")?;
+        r.expect("as")?;
+        if r.is("else") {
+            return Ok(CaseTyping::Exception(ExceptionTyping {
+                exceptions: Vec::new(),
+                rest: Some(r.bump()?.clone()),
+            }));
+        }
+        let mut exceptions = vec![r.qualified()?.clone()];
+        while r.eat("|")? {
+            exceptions.push(r.qualified()?.clone());
+        }
+        return Ok(CaseTyping::Exception(ExceptionTyping {
+            exceptions,
+            rest: None,
+        }));
+    }
+    let subject = type_expr(r)?;
+    r.expect("as")?;
+    let type_ = if r.is("else") || r.is("none") {
+        TypeOrKeyword::Keyword(r.bump()?.clone())
+    } else {
+        TypeOrKeyword::Typed(type_expr(r)?)
+    };
+    Ok(CaseTyping::Value(ValueTyping { subject, type_ }))
+}
+
+/// 葉 `caseTypings`。
+pub(crate) fn case_typings_at(at: &Cursor) -> Checked<Vec<CaseTyping>> {
+    let mut r = Reader::new(at);
+    let mut found = Vec::new();
+    if r.eat(":")? {
+        r.list(|r| {
+            found.push(case_typing(r)?);
+            Ok(())
+        })?;
+    }
+    r.done()?;
+    Ok(found)
+}
 
 // ---- decorator の宣言（`main/docs/grammar.md`「decorator の宣言」） ----
 
@@ -513,94 +701,132 @@ enum CaseTypeAt {
 }
 
 /// `DecoratorName`。
-fn decorator_name(r: &mut Reader<'_>) -> Checked {
+fn decorator_name<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {
     if r.kind() == Lexeme::Ident || (r.kind() == Lexeme::Word && !r.is("fn")) {
-        r.bump()?;
-        Ok(())
+        r.bump()
     } else {
         Err(r.fail("デコレータの名前"))
     }
 }
 
-/// `CaseKind`。型で絞る形の対象に、省略可能な型（いちばん外が `?` か、`nullable<…>`）は、書けない。
-fn case_kind(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked {
+/// `CaseKind` と、その後ろの、引数を省ける印。型で絞る形の対象に、省略可能な型（いちばん外が `?` か、`nullable<…>`）は、
+/// 書けない。
+fn case_kind(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<(CaseKind, Option<Token>)> {
     r.expect("case")?;
     if !r.eat("of")? {
-        return optional_mark(r, at);
+        return Ok((CaseKind { subject: None }, optional_mark(r, at)?));
     }
-    if r.eat("any")? || r.eat("never")? {
-        return optional_mark(r, at);
+    if r.is("any") || r.is("never") {
+        let subject = Some(TypeOrKeyword::Keyword(r.bump()?.clone()));
+        return Ok((CaseKind { subject }, optional_mark(r, at)?));
     }
-    let subject = r.peek();
-    let nullable = subject.text == "nullable";
-    type_prefix(r)?;
+    let first = r.peek();
+    let nullable = first.text == "nullable";
+    let prefix = type_prefix(r)?;
     let mut suffixes = type_suffixes(r)?;
     // 引数を省ける印の位置では、最後の `?` 一つは、その印。`??` は、`?` 二つなので、一つが、型に残る
-    if at == CaseTypeAt::Optional && suffixes.last().is_some_and(|mark| mark.text == "?") {
-        suffixes.pop();
-    }
+    let optional =
+        if at == CaseTypeAt::Optional && suffixes.last().is_some_and(|mark| mark.text == "?") {
+            suffixes.pop().cloned()
+        } else {
+            None
+        };
     let expected = "省略可能でない型（省略可能な型を対象にする分類のケースは、case of 分類の名前）";
     match suffixes.last() {
-        Some(mark) if mark.text != "[" => Err(out_of_order(expected, mark)),
-        None if nullable => Err(out_of_order(expected, subject)),
-        _ => Ok(()),
+        Some(mark) if mark.text != "[" => return Err(out_of_order(expected, mark)),
+        None if nullable => return Err(out_of_order(expected, first)),
+        _ => {}
     }
+    let subject = TypeExpr {
+        prefix,
+        suffixes: suffixes.into_iter().cloned().collect(),
+        cases: Vec::new(),
+    };
+    let kind = CaseKind {
+        subject: Some(TypeOrKeyword::Typed(subject)),
+    };
+    Ok((kind, optional))
 }
 
 /// 引数を省ける印 `?` が、あれば、来る。
-fn optional_mark(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked {
-    if at == CaseTypeAt::Optional {
-        r.eat("?")?;
+fn optional_mark(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<Option<Token>> {
+    if at == CaseTypeAt::Optional && r.is("?") {
+        return Ok(Some(r.bump()?.clone()));
     }
-    Ok(())
+    Ok(None)
 }
 
 /// `AnyType` の、`any` の後ろ。
-fn any_kind(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked {
+fn any_type(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<AnyType> {
     if r.is("case") {
-        return case_kind(r, at);
+        let (kind, optional) = case_kind(r, at)?;
+        return Ok(AnyType {
+            kind: KindRef::Case(kind),
+            on: None,
+            optional,
+        });
     }
     let kinds = ["exception", "effect", "state", "op", "model", "variant"];
     if !kinds.contains(&r.peek().text.as_str()) {
         return Err(r.fail("any の種類"));
     }
-    r.bump()?;
-    if r.eat("on")? {
-        let target = r.peek();
-        if lexeme(&target.text) != Lexeme::Name || !STATE_OPS.contains(&last_element(target)) {
+    let kind = KindRef::Word(r.bump()?.clone());
+    let on = if r.eat("on")? {
+        if !is_state_op(r.peek()) {
             return Err(r.fail("状態.操作"));
         }
-        r.qualified()?;
-    }
-    optional_mark(r, at)
+        Some(r.qualified()?.clone())
+    } else {
+        None
+    };
+    let optional = optional_mark(r, at)?;
+    Ok(AnyType { kind, on, optional })
 }
 
 /// `ParamType`（`rest` が偽）と `RestType`（真）。`RestType` は、`?` も `[]` も付けない。
-fn param_type(r: &mut Reader<'_>, rest: bool) -> Checked {
+fn param_type(r: &mut Reader<'_>, rest: bool) -> Checked<ParamType> {
     if r.eat("any")? {
         let at = if rest {
             CaseTypeAt::Plain
         } else {
             CaseTypeAt::Optional
         };
-        return any_kind(r, at);
+        return Ok(ParamType::Any(any_type(r, at)?));
     }
-    let one = |r: &mut Reader<'_>| {
+    let one = |r: &mut Reader<'_>| -> Checked<TypeExpr> {
         if rest {
-            type_prefix(r).map(drop)
+            Ok(TypeExpr {
+                prefix: type_prefix(r)?,
+                suffixes: Vec::new(),
+                cases: Vec::new(),
+            })
         } else {
-            typed(r)
+            type_expr(r)
         }
     };
-    one(r)?;
+    let mut types = vec![one(r)?];
     while r.eat("|")? {
-        one(r)?;
+        types.push(one(r)?);
     }
-    Ok(())
+    Ok(ParamType::Types(types))
+}
+
+/// `Params` と `FnParams` を読んだ結果。
+struct DecoratorParams {
+    /// 包んだ関数の引数（`WrappedParam`）の名前
+    wrapped: Option<Token>,
+    params: Vec<DecoratorParam>,
+    /// 残りの引数（`RestParam`）
+    rest: Option<DecoratorParam>,
 }
 
 /// `Params` と `FnParams` の、丸括弧と中身。`wrapped` は、最初の引数に、包んだ関数の引数（`WrappedParam`）を書けるか。
-fn decorator_params(r: &mut Reader<'_>, wrapped: bool) -> Checked {
+fn decorator_params(r: &mut Reader<'_>, wrapped: bool) -> Checked<DecoratorParams> {
+    let mut found = DecoratorParams {
+        wrapped: None,
+        params: Vec::new(),
+        rest: None,
+    };
     r.expect("(")?;
     let mut first = true;
     while !r.is(")") {
@@ -608,25 +834,32 @@ fn decorator_params(r: &mut Reader<'_>, wrapped: bool) -> Checked {
             r.expect(",")?;
         }
         let rest = r.eat("...")?;
-        r.ident()?;
+        let name = r.ident()?.clone();
         r.expect(":")?;
         if wrapped && first && !rest && r.is("fn") {
             r.bump()?;
+            found.wrapped = Some(name);
         } else {
-            param_type(r, rest)?;
-        }
-        if rest {
-            break;
+            let param = DecoratorParam {
+                name,
+                type_: param_type(r, rest)?,
+            };
+            if rest {
+                found.rest = Some(param);
+                break;
+            }
+            found.params.push(param);
         }
         first = false;
     }
-    r.expect(")")
+    r.expect(")")?;
+    Ok(found)
 }
 
 /// `Target`。
-fn target(r: &mut Reader<'_>) -> Checked {
+fn target(r: &mut Reader<'_>) -> Checked<KindRef> {
     if r.is("case") {
-        return case_kind(r, CaseTypeAt::Plain);
+        return Ok(KindRef::Case(case_kind(r, CaseTypeAt::Plain)?.0));
     }
     let targets = [
         "op",
@@ -644,47 +877,61 @@ fn target(r: &mut Reader<'_>) -> Checked {
     if !targets.contains(&r.peek().text.as_str()) {
         return Err(r.fail("付ける先の種類"));
     }
-    r.bump()?;
-    Ok(())
+    Ok(KindRef::Word(r.bump()?.clone()))
 }
 
-/// デコレータの宣言の修飾: 説明のコメント、デコレータの適用、核の印、`export` の順。
+/// デコレータの宣言の修飾: 説明のコメント、デコレータの適用、核の印、`export` の順。戻り値は、修飾と、核の印の字句
+/// （`@` の後ろの、印の名前）。
 ///
 /// 核の印は、それぞれ一度まで。別名の形には、付けられない。`@entry` は、`decorator fn` にだけ。`@external` は、書けない。
-fn decorator_modifiers(chunk: &Chunk, form: DecoratorForm) -> Checked {
+fn decorator_modifiers(chunk: &Chunk, form: DecoratorForm) -> Checked<(Modifiers, Vec<Token>)> {
     let mut r = Reader::new(&chunk.modifiers);
-    if r.kind() == Lexeme::DocComment {
-        r.bump()?;
-    }
-    let mut marks: Vec<&str> = Vec::new();
+    let doc = if r.kind() == Lexeme::DocComment {
+        Some(r.bump()?.clone())
+    } else {
+        None
+    };
+    let mut decorators = Vec::new();
+    let mut marks: Vec<Token> = Vec::new();
     while r.is("@") {
-        let name = r.ahead(1).text.as_str();
-        if CORE_MARKS.contains(&name) {
+        let name = r.ahead(1);
+        if CORE_MARKS.contains(&name.text.as_str()) {
             let allowed = match form {
                 DecoratorForm::Function => true,
-                DecoratorForm::Targets => name != "entry",
+                DecoratorForm::Targets => name.text != "entry",
                 DecoratorForm::Alias => false,
             };
-            if !allowed || marks.contains(&name) || r.ahead(2).text == "(" {
+            let twice = marks.iter().any(|mark| mark.text == name.text);
+            if !allowed || twice || r.ahead(2).text == "(" {
                 return Err(r.fail("この宣言に書ける、引数のない核の印を、一度ずつ"));
             }
-            marks.push(name);
+            marks.push(name.clone());
             r.bump()?;
             r.bump()?;
         } else if !marks.is_empty() {
             return Err(r.fail("核の印か、export か、decorator"));
-        } else if name == "external" {
+        } else if name.text == "external" {
             return Err(r.fail("節 outer throws（@external は、書けない）"));
         } else {
-            decorator(&mut r)?;
+            decorators.push(decorator(&mut r)?);
         }
     }
-    r.eat("export")?;
-    r.done()
+    let exported = if r.is("export") {
+        Some(r.bump()?.clone())
+    } else {
+        None
+    };
+    r.done()?;
+    let modifiers = Modifiers {
+        doc,
+        decorators,
+        exported,
+    };
+    Ok((modifiers, marks))
 }
 
 /// 葉 `decoratorHead`。
-pub(crate) fn decorator_head(chunk: &Chunk) -> Checked {
+pub(crate) fn decorator_head(chunk: &Chunk) -> Checked<DecoratorDecl> {
     let head = &chunk.head.rest;
     let text = |at: usize| head.get(at).map_or("", |token| token.text.as_str());
     let form = if text(1) == "fn" {
@@ -694,54 +941,90 @@ pub(crate) fn decorator_head(chunk: &Chunk) -> Checked {
     } else {
         DecoratorForm::Targets
     };
-    decorator_modifiers(chunk, form)?;
+    let (modifiers, marks) = decorator_modifiers(chunk, form)?;
     let mut r = Reader::new(&chunk.head);
     r.expect("decorator")?;
-    match form {
+    let tree = match form {
         DecoratorForm::Function => {
             r.bump()?;
-            decorator_name(&mut r)?;
-            decorator_params(&mut r, true)?;
-            if r.eat(":")? {
-                if !clause(&mut r, true)? {
+            let name = decorator_name(&mut r)?.clone();
+            let params = decorator_params(&mut r, true)?;
+            let found = if r.eat(":")? {
+                let found = clauses(&mut r, true)?;
+                if found.is_empty() {
                     return Err(r.fail("節"));
                 }
-                while clause(&mut r, true)? {}
-            }
+                found
+            } else {
+                Vec::new()
+            };
+            let tree = DecoratorDecl::Fn(FnDecorator {
+                modifiers,
+                marks,
+                name,
+                wrapped: params.wrapped,
+                params: params.params,
+                rest: params.rest,
+                clauses: found,
+            });
             if r.eat("{")? {
                 r.done()?;
-                return tail(chunk, &["}"]);
+                tail(chunk, &["}"])?;
+                return Ok(tree);
             }
+            tree
         }
         DecoratorForm::Targets => {
-            decorator_name(&mut r)?;
-            if r.is("(") {
-                decorator_params(&mut r, false)?;
-            }
+            let name = decorator_name(&mut r)?.clone();
+            let params = if r.is("(") {
+                decorator_params(&mut r, false)?
+            } else {
+                DecoratorParams {
+                    wrapped: None,
+                    params: Vec::new(),
+                    rest: None,
+                }
+            };
             r.expect("for")?;
             let first = r.peek();
-            let mut targets = 0;
+            let mut targets = Vec::new();
             r.list(|r| {
-                targets += 1;
-                target(r)
+                targets.push(target(r)?);
+                Ok(())
             })?;
             // 付ける先が `op` だけの形は、書けない。来た字句は、その `op`
-            if targets == 1 && first.text == "op" {
+            if targets.len() == 1 && first.text == "op" {
                 return Err(out_of_order(
                     "op のほかの、付ける先（op だけに付けるデコレータは、decorator fn 名前(…) と書く）",
                     first,
                 ));
             }
+            DecoratorDecl::For(ForDecorator {
+                modifiers,
+                marks,
+                name,
+                params: params.params,
+                rest: params.rest,
+                targets,
+            })
         }
         DecoratorForm::Alias => {
-            decorator_name(&mut r)?;
+            let name = decorator_name(&mut r)?.clone();
             r.expect("=")?;
-            decorator_ref(&mut r)?;
-            args(&mut r)?;
+            let target = Decorator {
+                name: decorator_ref(&mut r)?.clone(),
+                args: args(&mut r)?,
+            };
+            DecoratorDecl::Alias(AliasDecorator {
+                modifiers,
+                name,
+                target,
+            })
         }
-    }
+    };
     r.done()?;
-    tail(chunk, &[";"])
+    tail(chunk, &[";"])?;
+    Ok(tree)
 }
 
 // ---- 配線（`main/docs/grammar.md`「配線」） ----
