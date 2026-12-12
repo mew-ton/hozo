@@ -1171,7 +1171,7 @@ impl DecoratorHeadCases for Cases {
                 assert_shown(
                     &source,
                     &shown(|s| s.decorator_decl(value(got))),
-                    "DecoratorFor: marks=1 export mark(name: string) for model, state",
+                    "DecoratorFor: marks=[repeatable] export mark(name: string) for model, state",
                 );
             }),
         }
@@ -2262,87 +2262,105 @@ fn type_expr_rejects_void_and_never() {
 fn decorator_heads() {
     let mut s = Suite::new();
     // 修飾、先端、本体を持つか、期待する木。終端は、本体を持てば `}`、持たなければ `;`。
-    let trees: [(&str, &str, bool, &str); 15] = [
+    let trees: [(&str, &str, bool, &str); 18] = [
+        (
+            "",
+            "decorator d for case of M on K.A , case of a.M on K.A | K.B",
+            false,
+            "DecoratorFor: marks=[] d() for case of M on K.A, case of a.M on K.A|K.B",
+        ),
+        (
+            "",
+            "decorator fn d ( x : any case of M on K.A )",
+            false,
+            "DecoratorFn: marks=[] d(x: any case of M on K.A)",
+        ),
+        (
+            "",
+            "decorator fn d ( x : any case of M [ ] ? )",
+            false,
+            "DecoratorFn: marks=[] d(x: any case of M[] ?)",
+        ),
         (
             "",
             "decorator fn limited ( ) : throws LimitExceeded prevents effects",
             false,
-            "DecoratorFn: marks=0 limited(): throws LimitExceeded prevents",
+            "DecoratorFn: marks=[] limited(): throws LimitExceeded prevents",
         ),
         (
             "",
             "decorator fn note ( text : string )",
             false,
-            "DecoratorFn: marks=0 note(text: string)",
+            "DecoratorFn: marks=[] note(text: string)",
         ),
         (
             "/** d */ @ repeatable export",
             "decorator fn audited ( next : fn , label : string ? , ... more : string | int ) : \
              outer throws Offline catches Gone halts Stop reads counter effects step {",
             true,
-            "DecoratorFn: marks=1 /** d */ export audited(next: fn, label: string?, \
-             ...more: string | int): outer throws Offline catches Gone halts Stop reads counter \
+            "DecoratorFn: marks=[repeatable] /** d */ export audited(next: fn, label: string?, \
+             ...more: string | int): outer+throws Offline catches Gone halts Stop reads counter \
              effects step",
         ),
         (
             "@ note ( \"x\" )",
             "decorator fn tagged ( )",
             false,
-            "DecoratorFn: marks=0 @note(\"x\") tagged()",
+            "DecoratorFn: marks=[] @note(\"x\") tagged()",
         ),
         (
             "",
             "decorator fn limit ( counter : any state , step : any effect ) : reads counter effects step",
             false,
-            "DecoratorFn: marks=0 limit(counter: any state, step: any effect): reads counter effects step",
+            "DecoratorFn: marks=[] limit(counter: any state, step: any effect): reads counter effects step",
         ),
         (
             "",
             "decorator fn opt ( x : any case of M ? , y : any state on orders.put ? , z : any case )",
             false,
-            "DecoratorFn: marks=0 opt(x: any case of M ?, y: any state on orders.put ?, z: any case)",
+            "DecoratorFn: marks=[] opt(x: any case of M ?, y: any state on-state orders.put ?, z: any case)",
         ),
         (
             "",
             "decorator fn inner ( x : any case of M ? [ ] , y : any case of M ? [ ] ? )",
             false,
-            "DecoratorFn: marks=0 inner(x: any case of M?[], y: any case of M?[] ?)",
+            "DecoratorFn: marks=[] inner(x: any case of M?[], y: any case of M?[] ?)",
         ),
         (
             "",
             "decorator fn safe ( ) : catches A , B recovers catches C ignores",
             false,
-            "DecoratorFn: marks=0 safe(): catches A, B recovers catches C ignores",
+            "DecoratorFn: marks=[] safe(): catches A, B recovers catches C ignores",
         ),
         (
             "",
             "decorator fn effects ( ... targets : any effect ) : effects targets",
             false,
-            "DecoratorFn: marks=0 effects(...targets: any effect): effects targets",
+            "DecoratorFn: marks=[] effects(...targets: any effect): effects targets",
         ),
         (
             "",
             "decorator tags ( first : string , ... more : string | int ) for op , effect",
             false,
-            "DecoratorFor: marks=0 tags(first: string, ...more: string | int) for op, effect",
+            "DecoratorFor: marks=[] tags(first: string, ...more: string | int) for op, effect",
         ),
         (
             "@ repeatable @ hint",
             "decorator human for case of never",
             false,
-            "DecoratorFor: marks=2 human() for case of kw(never)",
+            "DecoratorFor: marks=[repeatable, hint] human() for case of kw(never)",
         ),
         (
             "",
             "decorator known for case of any , case of Known , case , field",
             false,
-            "DecoratorFor: marks=0 known() for case of kw(any), case of Known, case, field",
+            "DecoratorFor: marks=[] known() for case of kw(any), case of Known, case, field",
         ),
         (
             "",
             "decorator m for op , model",
             false,
-            "DecoratorFor: marks=0 m() for op, model",
+            "DecoratorFor: marks=[] m() for op, model",
         ),
         (
             "",
@@ -2369,7 +2387,39 @@ fn decorator_heads() {
             assert_shown(&source, &shown(|s| s.decorator_decl(value(&got))), want);
         });
     }
-    let violations: [(&str, Chunk); 6] = [
+    let violations: [(&str, Chunk); 13] = [
+        (
+            "CaseKind の型の絞り込みの後ろの「?」",
+            chunk("", "decorator fn d ( x : any case of M on K.A ? )", ";"),
+        ),
+        (
+            "of のない any case の後ろの、on 状態.操作",
+            chunk("", "decorator fn d ( x : any case on orders.put )", ";"),
+        ),
+        (
+            "any case of never の後ろの、on 状態.操作",
+            chunk(
+                "",
+                "decorator fn d ( x : any case of never on orders.put )",
+                ";",
+            ),
+        ),
+        (
+            "付ける先の CaseKind の、省略可能な型: 「?」",
+            chunk("", "decorator d for case of M ?", ";"),
+        ),
+        (
+            "付ける先の CaseKind の、省略可能な型: nullable",
+            chunk("", "decorator d for case of nullable < M >", ";"),
+        ),
+        (
+            "any case of の、省略可能な型: 「??」",
+            chunk("", "decorator fn d ( x : any case of M ?? )", ";"),
+        ),
+        (
+            "any case of の、省略可能な型: nullable",
+            chunk("", "decorator fn d ( x : any case of nullable < M > )", ";"),
+        ),
         (
             "付ける先が op だけの、for の形",
             chunk("", "decorator m for op", ";"),
@@ -2512,8 +2562,9 @@ fn decorator_trees() {
 /// 葉 `opType`: 読んだ関数の型の木（`Requirement.ANALYZER_REQ11`、`main/docs/grammar.md`「op」）。
 #[test]
 fn op_types() {
-    let cases: [(&str, &str, &[&str]); 8] = [
+    let cases: [(&str, &str, &[&str]); 9] = [
         ("User ;", ": User", &[";"]),
+        ("outer throws E ;", ": outer throws E", &[";"]),
         ("void ;", ": kw(void)", &[";"]),
         ("never throws Gone ;", ": kw(never) throws Gone", &[";"]),
         ("list < User > [ ] {", ": list<User>[]", &["{"]),
@@ -2547,7 +2598,7 @@ fn op_types() {
 /// 葉 `effectType`: 効果の関数の型の木（`Requirement.ANALYZER_REQ11`、`main/docs/grammar.md`「exception / effect / read」）。
 #[test]
 fn effect_types() {
-    let trees: [(&str, &str); 9] = [
+    let trees: [(&str, &str); 10] = [
         ("effects users.post", ": effects users.post"),
         ("effects a.users.delete", ": effects a.users.delete"),
         ("User effects users.put", ": User effects users.put"),
@@ -2571,6 +2622,10 @@ fn effect_types() {
         (
             "effects Checkout as Shopping , Ordered -> any",
             ": effects Checkout as Shopping, Ordered -> any",
+        ),
+        (
+            "effects a.b.Checkout as Ordered -> Paid",
+            ": effects a.b.Checkout as Ordered -> Paid",
         ),
     ];
     let mut s = Suite::new();

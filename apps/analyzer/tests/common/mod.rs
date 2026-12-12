@@ -18,9 +18,10 @@
 //! | `Override.type`、`OpDecl.type`、`UnionMember.type` などの、ない所 | 書かない |
 //! | `ClassifySubject.AnyException` | `any-exception(any)` |
 //! | `ExceptionTyping` | `any exception as A \| B` か `any exception as kw(else)` |
-//! | 核の印（`marks`） | `marks=数`。字句は、比べない |
+//! | 核の印（`marks`） | 宣言の頭に `marks=[印の名前, 印の名前]`。ないときは `marks=[]` |
 //! | `KindRef.Case` | `case` か `case of 対象` |
-//! | `AnyType` | `any 種類 on 状態.操作 ?` |
+//! | `AnyType` | `any 種類 on-state 状態.操作 ?`。`on-state` は `AnyType.on`。種類の中の型の絞り込み（`TypeExpr.cases`）は ` on A\|B` |
+//! | `ThrowsClause.outer` | `outer+throws 例外`。戻り値の型の名前 `outer` は、`outer throws 例外` |
 //! | 残りの引数 | `...名前: 型` |
 
 // テストのクレートごとに、使う書き方が違う。
@@ -38,6 +39,8 @@ use hozo_common::generated::Position;
 pub struct Shown {
     pub text: String,
     tokens: Vec<Token>,
+    /// 核の印の字句（書いた順）。ほかの修飾との前後は、設計が決めていないので、`tokens` とは別に持つ。
+    marks: Vec<Token>,
 }
 
 /// 位置 `at` の、`source` の中の、バイトのオフセット。列は、コードポイントで数える。
@@ -79,10 +82,16 @@ impl Shown {
         }
     }
 
-    /// 書いた字句が、どれも、`source` の、その位置にある文字で、書いた順に、前から後ろへ並ぶことを確かめる。
+    /// 書いた字句が、どれも、`source` の、その位置にある文字で、書いた順に、前から後ろへ並ぶことを確かめる。核の印は、
+    /// 核の印どうしで、並びを確かめる。
     pub fn assert_in(&self, source: &str) {
+        self.assert_ordered(&self.tokens, source);
+        self.assert_ordered(&self.marks, source);
+    }
+
+    fn assert_ordered(&self, tokens: &[Token], source: &str) {
         let mut last = 0;
-        for token in &self.tokens {
+        for token in tokens {
             let start = offset_of(source, &token.range.start);
             let end = offset_of(source, &token.range.end);
             assert!(
@@ -164,6 +173,13 @@ impl Shown {
             self.each(&decorator.args, ", ", Shown::arg);
             self.put(")");
         }
+    }
+
+    /// 核の印の並びを、`marks=[名前, 名前] ` と書く。
+    fn marks(&mut self, marks: &[Token]) {
+        let names: Vec<&str> = marks.iter().map(|mark| mark.text.as_str()).collect();
+        self.put(&format!("marks=[{}] ", names.join(", ")));
+        self.marks.extend(marks.iter().cloned());
     }
 
     fn modifiers(&mut self, modifiers: &Modifiers) {
@@ -254,7 +270,7 @@ impl Shown {
             Clause::Throws(throws) => {
                 if let Some(outer) = &throws.outer {
                     self.token(outer);
-                    self.put(" ");
+                    self.put("+");
                 }
                 self.put("throws ");
                 self.tokens(&throws.exceptions, ", ");
@@ -396,7 +412,7 @@ impl Shown {
         self.put("any ");
         self.kind_ref(&any.kind);
         if let Some(on) = &any.on {
-            self.put(" on ");
+            self.put(" on-state ");
             self.token(on);
         }
         if let Some(optional) = &any.optional {
@@ -449,7 +465,8 @@ impl Shown {
     pub fn decorator_decl(&mut self, decl: &DecoratorDecl) {
         match decl {
             DecoratorDecl::Fn(decl) => {
-                self.put(&format!("DecoratorFn: marks={} ", decl.marks.len()));
+                self.put("DecoratorFn: ");
+                self.marks(&decl.marks);
                 self.modifiers(&decl.modifiers);
                 self.token(&decl.name);
                 self.decorator_params(decl.wrapped.as_ref(), &decl.params, decl.rest.as_ref());
@@ -459,7 +476,8 @@ impl Shown {
                 }
             }
             DecoratorDecl::For(decl) => {
-                self.put(&format!("DecoratorFor: marks={} ", decl.marks.len()));
+                self.put("DecoratorFor: ");
+                self.marks(&decl.marks);
                 self.modifiers(&decl.modifiers);
                 self.token(&decl.name);
                 self.decorator_params(None, &decl.params, decl.rest.as_ref());

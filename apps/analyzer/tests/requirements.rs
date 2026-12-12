@@ -1408,7 +1408,7 @@ impl Requirements for Analyzer {
                 (
                     "DecoratorDecl は、アーム Decorator",
                     "decorator mark for model;",
-                    &["DecoratorFor: marks=0 mark() for model"],
+                    &["DecoratorFor: marks=[] mark() for model"],
                 ),
                 (
                     "BindDecl は、アーム Bind",
@@ -1481,7 +1481,7 @@ impl Requirements for Analyzer {
                 (
                     "decorator fn の本体は、木に持たない",
                     "decorator fn audited(next: fn) {\n  next();\n}\n",
-                    &["DecoratorFn: marks=0 audited(next: fn)"],
+                    &["DecoratorFn: marks=[] audited(next: fn)"],
                 ),
                 (
                     "説明のコメントの中の、タグの誤りは、木に出ない",
@@ -1511,7 +1511,7 @@ impl Requirements for Analyzer {
                 (
                     "CaseKind の of の後ろの any と never は、Keyword",
                     "decorator d for case of any, case of never;\n",
-                    &["DecoratorFor: marks=0 d() for case of kw(any), case of kw(never)"],
+                    &["DecoratorFor: marks=[] d() for case of kw(any), case of kw(never)"],
                 ),
                 (
                     "型の式は、Typed",
@@ -1585,11 +1585,22 @@ impl Requirements for Analyzer {
                     "デコレータの宣言の、核の印は、decorators に入らない",
                     "@repeatable\ndecorator filter(column: string) for read;\n@note(\"x\")\ndecorator sort(column: string) for read;\n",
                     &[
-                        "DecoratorFor: marks=1 filter(column: string) for read",
-                        "DecoratorFor: marks=0 @note(\"x\") sort(column: string) for read",
+                        "DecoratorFor: marks=[repeatable] filter(column: string) for read",
+                        "DecoratorFor: marks=[] @note(\"x\") sort(column: string) for read",
                     ],
                 ),
+                (
+                    "UnionMember の修飾は、説明のコメントだけ: デコレータの適用を書いたメンバーは、木に入らない",
+                    "union U { @m C: M; D: M; /** e */ E: N; }\n",
+                    &["Union: U { D: M; /** e */ E: N; }"],
+                ),
             ],
+        );
+        t.case(
+            "UnionMember の前のデコレータの適用は、SYN_REQ3",
+            || {
+                assert_diagnostics("union U { @m C: M; D: M; }\n", &[on_line(SYN, 1)]);
+            },
         );
     }
 
@@ -1727,6 +1738,24 @@ impl Requirements for Analyzer {
                     ],
                 ),
                 (
+                    "Transition: 対象は、修飾した名前でもよい",
+                    "effect fn pay(): effects shop.Checkout as Ordered -> Paid;\neffect fn ship(): effects a.b.Checkout as any -> Shipped;\n",
+                    &[
+                        "Effect: pay() : effects shop.Checkout as Ordered -> Paid",
+                        "Effect: ship() : effects a.b.Checkout as any -> Shipped",
+                    ],
+                ),
+                (
+                    "op の節では、outer は、戻り値の型の名前",
+                    "fn f(): outer throws E;\n",
+                    &["Op: f() : outer throws E"],
+                ),
+                (
+                    "op の、戻り値の型の後ろの outer は、順序の違反で、宣言は、木にならない",
+                    "fn f(): User outer throws E;\n",
+                    &[],
+                ),
+                (
                     "ExceptionDecl: 名前だけ",
                     "exception Gone;\n",
                     &["Exception: Gone()"],
@@ -1742,6 +1771,12 @@ impl Requirements for Analyzer {
                     &["Exception: NotFound(): HttpError"],
                 ),
             ],
+        );
+        t.case(
+            "op の、戻り値の型の後ろの outer は、SYN_REQ3",
+            || {
+                assert_diagnostics("fn f(): User outer throws E;\n", &[on_line(SYN, 1)]);
+            },
         );
     }
 
@@ -1772,42 +1807,42 @@ impl Requirements for Analyzer {
                 (
                     "decorator fn: 引数がなく、節を持つ",
                     "decorator fn limited(): throws LimitExceeded prevents effects;\n",
-                    &["DecoratorFn: marks=0 limited(): throws LimitExceeded prevents"],
+                    &["DecoratorFn: marks=[] limited(): throws LimitExceeded prevents"],
                 ),
                 (
                     "decorator fn: 核の印、包んだ関数の引数、引数、残りの引数、節",
                     "@repeatable\nexport decorator fn audited(next: fn, label: string?, ...more: string | int): outer throws Offline catches Gone halts Stop reads counter effects step {\n  next();\n}\n",
-                    &["DecoratorFn: marks=1 export audited(next: fn, label: string?, ...more: string | int): outer throws Offline catches Gone halts Stop reads counter effects step"],
+                    &["DecoratorFn: marks=[repeatable] export audited(next: fn, label: string?, ...more: string | int): outer+throws Offline catches Gone halts Stop reads counter effects step"],
                 ),
                 (
                     "CatchesClause: recovers と ignores は、target を持たない",
                     "decorator fn safe(): catches A, B recovers catches C ignores;\n",
-                    &["DecoratorFn: marks=0 safe(): catches A, B recovers catches C ignores"],
+                    &["DecoratorFn: marks=[] safe(): catches A, B recovers catches C ignores"],
                 ),
                 (
                     "AnyType: 種類、on、後ろの「?」",
                     "decorator fn opt(table: any state, x: any case of M?, y: any state on orders.put?, z: any case, w: any effect?);\n",
-                    &["DecoratorFn: marks=0 opt(table: any state, x: any case of M ?, y: any state on orders.put ?, z: any case, w: any effect ?)"],
+                    &["DecoratorFn: marks=[] opt(table: any state, x: any case of M ?, y: any state on-state orders.put ?, z: any case, w: any effect ?)"],
                 ),
                 (
                     "AnyType: いちばん後ろの「?」だけが、引数を省ける印",
                     "decorator fn inner(x: any case of M?[], y: any case of M?[]?);\n",
-                    &["DecoratorFn: marks=0 inner(x: any case of M?[], y: any case of M?[] ?)"],
+                    &["DecoratorFn: marks=[] inner(x: any case of M?[], y: any case of M?[] ?)"],
                 ),
                 (
                     "decorator fn: 残りの引数だけ",
                     "decorator fn effects(...targets: any effect): effects targets;\n",
-                    &["DecoratorFn: marks=0 effects(...targets: any effect): effects targets"],
+                    &["DecoratorFn: marks=[] effects(...targets: any effect): effects targets"],
                 ),
                 (
                     "for の形: 引数、残りの引数、付ける先",
                     "decorator tags(first: string, ...more: string | int) for op, effect;\n",
-                    &["DecoratorFor: marks=0 tags(first: string, ...more: string | int) for op, effect"],
+                    &["DecoratorFor: marks=[] tags(first: string, ...more: string | int) for op, effect"],
                 ),
                 (
                     "for の形: 核の印と、CaseKind の付ける先",
                     "@repeatable\n@hint\ndecorator known for case of Known, case, field;\n",
-                    &["DecoratorFor: marks=2 known() for case of Known, case, field"],
+                    &["DecoratorFor: marks=[repeatable, hint] known() for case of Known, case, field"],
                 ),
                 (
                     "名前付きのデコレータ",
@@ -1822,7 +1857,111 @@ impl Requirements for Analyzer {
                     "bind orders to store.*;\nbind all to a.b.**;\n",
                     &["Bind: orders to store.*", "Bind: all to a.b.**"],
                 ),
+                (
+                    "CaseKind.subject: 絞り込みのケースは、TypeExpr.cases",
+                    "decorator d for case of M on K.A, case of a.M on K.A | K.B;\n",
+                    &["DecoratorFor: marks=[] d() for case of M on K.A, case of a.M on K.A|K.B"],
+                ),
+                (
+                    "AnyType: any case of の型の絞り込みは、AnyType.on ではなく、TypeExpr.cases",
+                    "decorator fn d(x: any case of M on K.A);\n",
+                    &["DecoratorFn: marks=[] d(x: any case of M on K.A)"],
+                ),
+                (
+                    "AnyType.optional: nullable の後ろの「?」は、引数を省ける印",
+                    "decorator fn d(x: any case of M[]?);\n",
+                    &["DecoratorFn: marks=[] d(x: any case of M[] ?)"],
+                ),
+                (
+                    "CaseKind の型の絞り込みの後ろに、「?」は続かない。宣言は、木にならない",
+                    "decorator fn d(x: any case of M on K.A?);\n",
+                    &[],
+                ),
+                (
+                    "of のない any case の後ろに、on 状態.操作 は書けない。宣言は、木にならない",
+                    "decorator fn d(x: any case on orders.put);\n",
+                    &[],
+                ),
+                (
+                    "any case of never の後ろに、on 状態.操作 は書けない。宣言は、木にならない",
+                    "decorator fn d(x: any case of never on orders.put);\n",
+                    &[],
+                ),
+                (
+                    "付ける先の CaseKind の型は、省略可能にできない: 「?」。宣言は、木にならない",
+                    "decorator d for case of M?;\n",
+                    &[],
+                ),
+                (
+                    "付ける先の CaseKind の型は、省略可能にできない: nullable。宣言は、木にならない",
+                    "decorator d for case of nullable<M>;\n",
+                    &[],
+                ),
+                (
+                    "any case of の型は、省略可能にできない: 「??」。宣言は、木にならない",
+                    "decorator fn d(x: any case of M??);\n",
+                    &[],
+                ),
+                (
+                    "any case of の型は、省略可能にできない: nullable。宣言は、木にならない",
+                    "decorator fn d(x: any case of nullable<M>);\n",
+                    &[],
+                ),
             ],
+        );
+        t.case(
+            "CaseKind の型の絞り込みの後ろに、「?」は続かない。SYN_REQ3",
+            || {
+                assert_diagnostics(
+                    "decorator fn d(x: any case of M on K.A?);\n",
+                    &[on_line(SYN, 1)],
+                );
+            },
+        );
+        t.case(
+            "of のない any case の後ろに、on 状態.操作 は書けない。SYN_REQ3",
+            || {
+                assert_diagnostics(
+                    "decorator fn d(x: any case on orders.put);\n",
+                    &[on_line(SYN, 1)],
+                );
+            },
+        );
+        t.case(
+            "any case of never の後ろに、on 状態.操作 は書けない。SYN_REQ3",
+            || {
+                assert_diagnostics(
+                    "decorator fn d(x: any case of never on orders.put);\n",
+                    &[on_line(SYN, 1)],
+                );
+            },
+        );
+        t.case(
+            "付ける先の CaseKind の型は、省略可能にできない: 「?」。SYN_REQ3",
+            || {
+                assert_diagnostics("decorator d for case of M?;\n", &[on_line(SYN, 1)]);
+            },
+        );
+        t.case(
+            "付ける先の CaseKind の型は、省略可能にできない: nullable。SYN_REQ3",
+            || {
+                assert_diagnostics("decorator d for case of nullable<M>;\n", &[on_line(SYN, 1)]);
+            },
+        );
+        t.case(
+            "any case of の型は、省略可能にできない: 「??」。SYN_REQ3",
+            || {
+                assert_diagnostics("decorator fn d(x: any case of M??);\n", &[on_line(SYN, 1)]);
+            },
+        );
+        t.case(
+            "any case of の型は、省略可能にできない: nullable。SYN_REQ3",
+            || {
+                assert_diagnostics(
+                    "decorator fn d(x: any case of nullable<M>);\n",
+                    &[on_line(SYN, 1)],
+                );
+            },
         );
     }
 }
