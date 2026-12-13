@@ -21,6 +21,8 @@
 //! - 宣言の表（決定 ANALYZER_ADR4、ANALYZER_ADR9、ANALYZER_ADR10）: 名前の読めた宣言を、仕様のファイルと、語彙のファイルで、
 //!   別の並び（`Entry`）に集め、名前の重なり（`duplicates`）と、似た名前（`similar`）と、核の型と形の名前（`coreNamed`）を、
 //!   診断にする（`tableMistakes`）。
+//! - 宣言の中の名前（決定 ANALYZER_ADR12）: 宣言の木から、宣言の中で宣言する名前と、比べる相手（`Rival`）を取り出し、名前の
+//!   重なり（分類 `Rivalry`）を、診断にする（`rivalMistakes`）。
 //! - 語彙の名前空間（決定 ANALYZER_ADR11）: 名前空間のブロック（`Space`）も、仕様のファイルと、語彙のファイルで、別の並びに集め、
 //!   語彙の名前空間と、その下に、仕様が書いたブロックを、診断にする（`claimedMistakes`）。
 

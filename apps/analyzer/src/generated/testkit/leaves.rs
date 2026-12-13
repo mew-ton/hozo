@@ -421,6 +421,32 @@ pub struct CoreNameMessageCase {
     pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
 }
 
+/// RivalsCases は、葉 hozo.analyzer.rivals の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait RivalsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> RivalsCase;
+}
+
+/// RivalsCase は、葉 hozo.analyzer.rivals の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct RivalsCase {
+    pub tree: crate::generated::Tree,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Rival>, hozo_runtime::Error>)>>,
+}
+
+/// RivalMessageCases は、葉 hozo.analyzer.rivalMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait RivalMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> RivalMessageCase;
+}
+
+/// RivalMessageCase は、葉 hozo.analyzer.rivalMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct RivalMessageCase {
+    pub rival: crate::generated::Rival,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
 /// ClaimedCases は、葉 hozo.analyzer.claimed の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ClaimedCases {
     /// ok は、正常に終わるケース。
@@ -492,6 +518,8 @@ pub trait LeafCases {
     fn similar_message(&self) -> &dyn SimilarMessageCases;
     fn vocabulary_duplicate_message(&self) -> &dyn VocabularyDuplicateMessageCases;
     fn core_name_message(&self) -> &dyn CoreNameMessageCases;
+    fn rivals(&self) -> &dyn RivalsCases;
+    fn rival_message(&self) -> &dyn RivalMessageCases;
     fn claimed(&self) -> &dyn ClaimedCases;
     fn outermost(&self) -> &dyn OutermostCases;
     fn claimed_message(&self) -> &dyn ClaimedMessageCases;
@@ -1074,6 +1102,26 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.coreNameMessage/OK", || {
         let k = c.core_name_message().ok();
         let got = leaves.core_name_message(&k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.rivals/OK", || {
+        let k = c.rivals().ok();
+        let got = leaves.rivals(&k.tree);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.rivalMessage/OK", || {
+        let k = c.rival_message().ok();
+        let got = leaves.rival_message(&k.rival);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

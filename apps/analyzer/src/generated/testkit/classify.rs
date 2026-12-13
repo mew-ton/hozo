@@ -263,6 +263,36 @@ pub fn run_fault(cases: &dyn crate::generated::FaultCases, x: &dyn FaultExamples
     s.finish();
 }
 
+/// RivalryExamples は、分類 hozo.analyzer.Rivalry の判定の、ケースごとの例: そのケースに当たる値。
+/// メソッドが一つでも足りない impl は、コンパイルできない。
+pub trait RivalryExamples {
+    /// clashing は、ケース Clashing に当たる値。
+    fn clashing(&self) -> crate::generated::Rival;
+    /// clear は、ケース Clear に当たる値。
+    fn clear(&self) -> crate::generated::Rival;
+}
+
+/// run_rivalry は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_rivalry に渡し、そのケースになることを確かめる。
+pub fn run_rivalry(cases: &dyn crate::generated::RivalryCases, x: &dyn RivalryExamples) {
+    let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.analyzer.Rivalry/Clashing", || {
+        match crate::generated::classify_rivalry(cases, &x.clashing()) {
+            Ok(crate::generated::Rivalry::Clashing) => {}
+            Ok(kind) => panic!("want case Clashing, got {}", kind.name()),
+            Err(err) => panic!("want case Clashing, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rivalry/Clear", || {
+        match crate::generated::classify_rivalry(cases, &x.clear()) {
+            Ok(crate::generated::Rivalry::Clear) => {}
+            Ok(kind) => panic!("want case Clear, got {}", kind.name()),
+            Err(err) => panic!("want case Clear, got error {}", err),
+        }
+    });
+    s.finish();
+}
+
 /// GroupExamples は、分類 hozo.analyzer.Group の判定の、ケースごとの例: そのケースに当たる値。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait GroupExamples {

@@ -375,6 +375,10 @@ pub trait Requirements {
     /// - 同じ名前の宣言（葉 `duplicates` が返す宣言）には、重ねない。
     /// 指している設計: hozo.analyzer.similar、hozo.analyzer.similarMistakes、hozo.analyzer.specMistakes、hozo.analyzer.vocabularyMistakes、hozo.analyzer.parse
     fn analyzer_req19(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req20 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ20: 宣言の中で宣言する名前（葉 `rivals` が返す `Rival`）のうち、比べる相手と重なるもの（分類 `Rivalry` の `Clashing`）は、
+    /// 診断にする: 重さは error、コードは `RES_REQ12`、位置は、その名前。語彙のファイルの宣言も、同じ。
+    /// 指している設計: hozo.analyzer.rivals、hozo.analyzer.rivalMistake、hozo.analyzer.rivalMistakes、hozo.analyzer.parse
+    fn analyzer_req20(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -474,6 +478,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ19", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req19(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ20", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req20(&mut t);
         t.finish();
     });
     s.finish();

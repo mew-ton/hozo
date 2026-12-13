@@ -760,7 +760,7 @@ impl Entry {
 /// ファイルの順に並べたもの（配線 `filesRead`）
 #[derive(Debug, Clone, PartialEq)]
 pub struct FileRead {
-    /// 字句と構文の誤りの診断
+    /// 字句と構文の誤りの診断。ファイル一つの分と、すべてのファイルの分では、宣言の中の名前の誤り（配線 `rivalMistakes`）も
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
     /// 頭に誤りのなかった宣言の木。書いた順
     pub trees: Vec<Tree>,
@@ -829,6 +829,76 @@ impl FileRead {
             trees: draft.trees,
             entries: draft.entries,
             spaces: draft.spaces,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Rival は宣言の中で宣言する名前一つと、比べる相手。相手は、同じ宣言の中の、前に書いた名前
+#[derive(Debug, Clone, PartialEq)]
+pub struct Rival {
+    /// 名前
+    pub name: Token,
+    /// 相手のうち、同じ名前も、重なりに数えるもの
+    pub peers: Vec<Token>,
+    /// 相手のうち、同じ名前を、重なりに数えないもの
+    pub guarded: Vec<Token>,
+}
+
+impl hozo_runtime::Json for Rival {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::write_field(&mut m, "peers", &self.peers)?;
+        hozo_runtime::json::write_field(&mut m, "guarded", &self.guarded)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Rival {
+    const NAME: &'static str = "hozo.analyzer.Rival";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "peers" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "guarded" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            name: hozo_runtime::json::required(f0, "name")?,
+            peers: hozo_runtime::json::required(f1, "peers")?,
+            guarded: hozo_runtime::json::required(f2, "guarded")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Rival {}
+
+/// Rival の下書き。値を入れてから、Rival::build で仕上げる。
+pub struct RivalDraft {
+    pub name: Token,
+    pub peers: Vec<Token>,
+    pub guarded: Vec<Token>,
+}
+
+impl Rival {
+    /// 下書きから Rival を仕上げる。
+    pub fn build(draft: RivalDraft) -> Result<Rival, hozo_runtime::ValidationError> {
+        let value = Rival {
+            name: draft.name,
+            peers: draft.peers,
+            guarded: draft.guarded,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
