@@ -55,6 +55,13 @@ pub(crate) fn out_of_order(expected: &str, found: &Token) -> Error {
     })
 }
 
+/// 木一つを読み始めた位置: その木の、最初の字句。木の範囲（`range`）は、この字句から、最後に読んだ字句まで。
+struct Mark<'a> {
+    first: &'a Token,
+    /// 最初の字句の、並びの中の位置
+    at: usize,
+}
+
 /// 読んでいる位置。字句が残っていなければ、並びの終わりを表す字句（`Cursor.end`）を読む。
 pub(crate) struct Reader<'a> {
     /// 読む並びの全部
@@ -72,18 +79,26 @@ impl<'a> Reader<'a> {
         }
     }
 
-    /// 読んだ字句のうち、最後から `back` 個前のもの（`0` は、最後に読んだ字句）。そこまで読んでいなければ、先頭の字句。
-    fn read(&self, back: usize) -> &'a Token {
-        let count = self.all.len() - self.rest.len();
-        match count.checked_sub(back + 1) {
-            Some(at) => &self.all[at],
-            None => self.peek(),
+    /// 木一つを読み始める位置。
+    fn mark(&self) -> Mark<'a> {
+        Mark {
+            first: self.peek(),
+            at: self.all.len() - self.rest.len(),
         }
     }
 
-    /// 字句 `first` の始まりから、最後に読んだ字句の終わりまで。
-    fn since(&self, first: &Token) -> Range {
-        span(first, self.read(0))
+    /// 印 `mark` の最初の字句の後ろで、読んだ字句。
+    fn after(&self, mark: &Mark<'a>) -> impl DoubleEndedIterator<Item = &'a Token> {
+        let read = self.all.len() - self.rest.len();
+        self.all[..read].iter().skip(mark.at + 1)
+    }
+
+    /// 印 `mark` の最初の字句から、最後に読んだ字句まで。
+    fn since(&self, mark: &Mark<'a>) -> Range {
+        span(
+            mark.first,
+            self.after(mark).next_back().unwrap_or(mark.first),
+        )
     }
 
     /// 先頭から `n` 個後ろの字句。
@@ -320,12 +335,12 @@ fn on_cases(r: &mut Reader<'_>) -> Checked<Vec<Token>> {
 
 /// `Type`。戻り値は、解決の前の木（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ7`）。
 pub(crate) fn type_expr(r: &mut Reader<'_>) -> Checked<TypeExpr> {
-    let first = r.peek();
+    let mark = r.mark();
     let prefix = type_prefix(r)?;
     let suffixes = type_suffixes(r)?.into_iter().cloned().collect();
     let cases = on_cases(r)?;
     Ok(TypeExpr {
-        range: r.since(first),
+        range: r.since(&mark),
         prefix,
         suffixes,
         cases,
@@ -443,7 +458,7 @@ fn args(r: &mut Reader<'_>) -> Checked<Vec<Arg>> {
 
 /// `Decorator` 一つ。核の印は、デコレータの宣言の前にだけ書けるので、ここでは、順序の違反。
 fn decorator(r: &mut Reader<'_>) -> Checked<Decorator> {
-    let first = r.peek();
+    let mark = r.mark();
     r.expect("@")?;
     if CORE_MARKS.contains(&r.peek().text.as_str()) {
         return Err(r.fail("デコレータの名前（核の印は、デコレータの宣言の前にだけ書ける）"));
@@ -453,7 +468,7 @@ fn decorator(r: &mut Reader<'_>) -> Checked<Decorator> {
     Ok(Decorator {
         name,
         args,
-        range: r.since(first),
+        range: r.since(&mark),
     })
 }
 
@@ -669,14 +684,14 @@ pub(crate) fn classify_subject_at(at: &Cursor) -> Checked<ClassifySubject> {
 
 /// `CaseTyping`。
 fn case_typing(r: &mut Reader<'_>) -> Checked<CaseTyping> {
-    let first = r.peek();
+    let mark = r.mark();
     if r.eat("any")? {
         r.expect("exception")?;
         r.expect("as")?;
         if r.is("else") {
             let rest = Some(r.bump()?.clone());
             return Ok(CaseTyping::Exception(ExceptionTyping {
-                range: r.since(first),
+                range: r.since(&mark),
                 exceptions: Vec::new(),
                 rest,
             }));
@@ -686,7 +701,7 @@ fn case_typing(r: &mut Reader<'_>) -> Checked<CaseTyping> {
             exceptions.push(r.qualified()?.clone());
         }
         return Ok(CaseTyping::Exception(ExceptionTyping {
-            range: r.since(first),
+            range: r.since(&mark),
             exceptions,
             rest: None,
         }));
@@ -701,7 +716,7 @@ fn case_typing(r: &mut Reader<'_>) -> Checked<CaseTyping> {
     Ok(CaseTyping::Value(ValueTyping {
         subject,
         type_,
-        range: r.since(first),
+        range: r.since(&mark),
     }))
 }
 
@@ -761,7 +776,8 @@ fn case_kind(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<(CaseKind, Option<To
         let subject = Some(TypeOrKeyword::Keyword(r.bump()?.clone()));
         return Ok((CaseKind { subject }, optional_mark(r, at)?));
     }
-    let first = r.peek();
+    let mark = r.mark();
+    let first = mark.first;
     let nullable = first.text == "nullable";
     let prefix = type_prefix(r)?;
     let mut suffixes = type_suffixes(r)?;
@@ -780,12 +796,16 @@ fn case_kind(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<(CaseKind, Option<To
         _ => {}
     }
     // 引数を省ける印は、型の式に入らない: 型の式の最後の字句は、その印の前の字句
-    let last = r.read(usize::from(optional.is_some()));
+    let mut typed = r.after(&mark);
+    if optional.is_some() {
+        typed.next_back();
+    }
+    let last = typed.next_back().unwrap_or(first);
     let cases = on_cases(r)?;
     let range = if cases.is_empty() {
         span(first, last)
     } else {
-        r.since(first)
+        r.since(&mark)
     };
     let subject = TypeExpr {
         range,
@@ -846,10 +866,10 @@ fn param_type(r: &mut Reader<'_>, rest: bool) -> Checked<ParamType> {
     }
     let one = |r: &mut Reader<'_>| -> Checked<TypeExpr> {
         if rest {
-            let first = r.peek();
+            let mark = r.mark();
             let prefix = type_prefix(r)?;
             Ok(TypeExpr {
-                range: r.since(first),
+                range: r.since(&mark),
                 prefix,
                 suffixes: Vec::new(),
                 cases: Vec::new(),
@@ -1068,11 +1088,11 @@ pub(crate) fn decorator_head(chunk: &Chunk, body: Option<Block>) -> Checked<Deco
         DecoratorForm::Alias => {
             let name = decorator_name(&mut r)?.clone();
             r.expect("=")?;
-            let first = r.peek();
+            let mark = r.mark();
             let target = Decorator {
                 name: decorator_ref(&mut r)?.clone(),
                 args: args(&mut r)?,
-                range: r.since(first),
+                range: r.since(&mark),
             };
             DecoratorDecl::Alias(AliasDecorator {
                 range: chunk.range.clone(),
