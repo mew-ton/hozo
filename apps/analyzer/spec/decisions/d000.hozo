@@ -714,6 +714,9 @@ namespace hozo.decisions {
      *   指す宣言がないので、`Missing`。
      * - **`decorator fn` の節**に書いた名前のうち、その宣言の引数の名前（`decorator fn d(error: any exception): catches error
      *   recovers;` の `error`）は、宣言を指さないので、解決しない。同じ名前の宣言があっても、引数。
+     * - **修飾した名前の、先頭の要素**一つだけが、名前空間の名前でもあり、宣言の名前でもあるとき（ファイルの直下の
+     *   `decorator error` と、`namespace error` があるときの `error.Severity`）は、`Ambiguous` にせず、名前空間として読む
+     *   （未決: #662）。二つ目の要素から先は、決定 ANALYZER_ADR13 のとおり、`Ambiguous`。
      * - **デコレータのタグ**（`.` を含む名前のタグ。`@adr.context 文章`）の名前は、説明のコメントの字句の中の、名前の部分を、
      *   字句一つ（`Token`: 文字の並びと、位置）にする。診断と参照の位置は、その名前。文章のないタグ（構文の誤り）と、
      *   デコレータを付けられない所（union のアーム）のコメントのタグは、解決しない。

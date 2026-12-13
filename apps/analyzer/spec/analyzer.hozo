@@ -696,7 +696,10 @@ namespace hozo.analyzer {
     Found: Lookup as Entry;
     /** ほかの、どれでもない */
     Missing: Lookup as "missing";
-    /** 修飾した名前の、途中までか、全体が、名前空間の名前でもあり、宣言でもある。未決: #662 */
+    /**
+     * 修飾した名前の、途中までか、全体が、名前空間の名前でもあり、宣言でもある。先頭の要素一つだけが、そうであるとき
+     * （`error.Severity` の `error`）は、当たらない: 先頭の要素は、名前空間として読む。未決: #662
+     */
     Ambiguous: Lookup as "ambiguous";
     /** 宣言でなく、名前空間を指す。未決: #664 */
     Namespace: Lookup as "namespace";
