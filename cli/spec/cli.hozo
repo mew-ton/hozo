@@ -18,6 +18,7 @@ namespace hozo.cli {
      * - `--no-emit` を付けない `hozoc build` は、使い方の誤り。
      * - 仕様のファイルから、設定の `plugin_dirs` の下は、除く。単位の `out` の下は、除かない（決定 CLI_ADR10、CLI_ADR11）。
      * - プラグインを探すのは、設定の `plugin_dirs` だけ（決定 CLI_ADR11）。
+     * - 選んだ語彙のファイルのうち、読めなかったものは、`hozo.config.missing` が、診断にする（配線 `analyzed`）。
      */
     CLI_REQ11;
 
@@ -91,6 +92,8 @@ namespace hozo.cli {
    * プラグインのマニフェスト: ディレクトリ `d` ごとに、`<d>/<名前>/hozo-plugin.toml` のファイル。返すファイルのパスの `<d>` は、
    * `dirs` に書いたとおり
    *
+   * 未決: #655
+   *
    * @param dirs プラグインを探すディレクトリ（作業ディレクトリからの相対パス）
    */
   read fn manifestFiles(dirs: string[]): hozo.common.SourceFile[] reads files;
@@ -122,12 +125,20 @@ namespace hozo.cli {
     return hozo.config.vocabulary(loaded, manifests);
   }
 
-  /** 仕様のファイルと、語彙のファイルを読んで、解析する */
+  /** 仕様のファイルと、語彙のファイルを読んで、解析する。返すのは、読めなかった語彙のファイルの診断と、解析の診断 */
   @prd.ref(Requirement.CLI_REQ11)
   fn analyzed(loaded: hozo.config.Loaded, selected: hozo.config.Selected): hozo.common.Diagnostic[] {
     val sources = sourceFiles(loaded.sources, loaded.pluginDirs);
     val vocabulary = vocabularyFiles(selected.files);
-    return hozo.analyzer.parse(sources, vocabulary);
+    val lost = hozo.config.missing(selected.files, vocabulary);
+    val parsed = hozo.analyzer.parse(sources, vocabulary);
+    val found: hozo.common.Diagnostic[];
+    for (val part of [lost, parsed]) {
+      for (val mistake of part) {
+        found collect mistake;
+      }
+    }
+    return found;
   }
 
   /** 仕様を検査する */

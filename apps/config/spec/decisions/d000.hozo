@@ -61,13 +61,19 @@ namespace hozo.decisions {
      *   同じプラグインは、一度。入っているだけのプラグインの語彙は、選ばない。
      * - **プラグインの名前**は、マニフェストのあるディレクトリの名前。マニフェストの鍵 `name` とは、比べない。同じ名前が、
      *   二つ以上のディレクトリにあれば、`plugin_dirs` に書いた順で、最初のもの。
-     * - **返す診断**は、三つ。どれも、重さは error で、位置を持たない。
+     * - **op `hozo.config.vocabulary` が返す診断**は、三つ。どれも、重さは error で、位置を持たない。
      *   - `CFG_REQ20`: `vocabularies` の名前のプラグインが、入っていないか、語彙を配らない。ファイルは、`hozo.toml`。
      *   - `CFG_REQ3`: `vocabularies` に、同じ名前を二度書いた。`plugin_dirs` か `vocabularies` が、文字列の配列でない。
      *     ファイルは、`hozo.toml`。
      *   - `MAN_REQ3`: マニフェストが、読めない。ファイルは、そのマニフェスト。そのプラグインは、入っていないものとして扱う。
+     *     読めないのは、TOML として読めない中身と、読む鍵（`vocabulary`、`[[transpiler]]` の `name` と `requires`）の値の型が
+     *     違う中身。マニフェストの、ほかの鍵は、読まず、確かめない。
+     * - **読めなかった語彙のファイル**は、op `hozo.config.missing` が、診断にする: 選んだファイルの並びと、そのうち、呼ぶ側が
+     *   読めたファイルの並びを受け取り、読めなかったファイルごとに、`MAN_REQ3` を一つ返す。重さは error で、位置を持たず、
+     *   ファイルは、その語彙のファイルを挙げたマニフェスト（`hozo.config.VocabularyFile` の `manifest`）。
      * - **単位の `transpilers` の名前**は、確かめない: どのプラグインも提供しない名前は、語彙を選ぶときに、飛ばす。単位の
-     *   ほかの鍵（`out`、`sources` など）は、読まない。
+     *   ほかの鍵（`out`、`sources` など）は、読まない。`transpilers` が文字列の配列でない単位は、単位ごと飛ばし、診断に
+     *   しない。
      * - **語彙のファイルの並び**は、診断に書くパスの辞書順。
      *
      * @adr.context 設定を読む op `hozo.config.load` が、`hozo.toml` から読む鍵は、`[hozo].sources` だけだった
@@ -78,10 +84,11 @@ namespace hozo.decisions {
      * @adr.consequence `hozo.config.Loaded` は、`pluginDirs`、`vocabularies`、`transpilers`、設定のファイルのパス（`file`）を
      *   持つ。単位の `transpilers` に、どのプラグインにもない名前を書いても（書き違いでも）、診断にならない: 今の実装
      *   `hozoc-old` は `CFG_REQ7` で断る。マニフェストの、トランスパイラの名前の重なり（`MAN_REQ1`）、`requires` の相手
-     *   （`CFG_REQ8`、`CFG_REQ12`）、鍵 `name` とディレクトリの名前の違い（`MAN_REQ2`）も、診断にならない。これらは、単位を使う
+     *   （`CFG_REQ8`、`CFG_REQ12`）、鍵 `name` とディレクトリの名前の違い（`MAN_REQ2`）、マニフェストの知らない鍵と、鍵 `name` が
+     *   ないこと（今の実装は `MAN_REQ3`）、単位の `transpilers` の要素の型の違い（今の実装は `CFG_REQ3`）も、診断にならない。これらは、単位を使う
      *   ツール（トランスパイラを走らせるツール）を足すときに、足す。読めないマニフェストのプラグインの名前を `vocabularies` に
      *   書いていれば、`MAN_REQ3` と `CFG_REQ20` の、二つの診断になる。マニフェストが挙げた語彙のファイルが、その場所にあるかは、
-     *   設定のツールは、知らない。
+     *   設定のツールは、自分では確かめない: 呼ぶ側が、op `hozo.config.missing` を呼ばなければ、ないファイルは、診断にならない。
      * @adr.alternative IR 生成のツールが、マニフェストを読んで、語彙のファイルを選ぶ: 設定（`hozo.toml`）の読み方と、プラグインの
      *   名前の決まりが、設定のツールと、IR 生成のツールの、二か所にできる
      * @adr.alternative コマンドラインが、語彙のファイルを選ぶ: 選び方が、`read` の中身（実装）に入り、仕様から読めない。規則の

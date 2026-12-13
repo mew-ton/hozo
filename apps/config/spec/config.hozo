@@ -38,16 +38,27 @@ namespace hozo.config {
     /**
      * `[hozo].plugin_dirs` と `[hozo].vocabularies` は、文字列の配列で、書いた並びが、そのまま、`Loaded.pluginDirs` と
      * `Loaded.vocabularies` になる。鍵がなければ、空。文字列の配列でなければ、断る: 鍵ごとに、診断を一つ返し、値は、空。
+     *
+     * - 文字列でない要素が、一つでもあれば、文字列の配列でない（`["p", 1]`）。
+     * - 設定のファイルがないときと、TOML として読めないときも、空。
+     * - op `load` が返す診断の並びは、`Loaded` のフィールドの順（`sources`、`pluginDirs`、`vocabularies`）。
      */
     CONFIG_REQ5;
 
     /**
      * `Loaded.transpilers` は、すべての単位（`[[emit]]`）の `transpilers` の名前を、書いた順に並べたもの。単位として読めない
      * 所は、飛ばし、診断は、返さない。
+     *
+     * - 飛ばすのは、単位ごと: `transpilers` が、文字列の配列でない単位（`["a", 1]`）からは、名前を一つも取らない。
+     * - 同じ名前が、二つの単位にあれば、二度並ぶ。
+     * - 設定のファイルがないときと、TOML として読めないときは、空。
      */
     CONFIG_REQ6;
 
-    /** 入っているプラグインは、配線 `installed` が返すもの。読めないマニフェストは、一つごとに、診断（`MAN_REQ3`）にする */
+    /**
+     * 入っているプラグインは、配線 `installed` が返すもの。読めないマニフェスト（葉 `manifest` が、ないと返す）は、一つごとに、
+     * 診断（`MAN_REQ3`）にする。診断の並びは、葉 `nearest` が返すファイルの順。
+     */
     CONFIG_REQ7;
 
     /** 読む語彙のファイルは、語彙を読むプラグイン（配線 `readers`）が配るファイル（葉 `filesOf`）を、葉 `inPathOrder` の順に並べたもの */
@@ -56,13 +67,23 @@ namespace hozo.config {
     /**
      * `vocabularies` の名前のうち、語彙を読めないもの（分類 `Named` の `Absent` と `Silent`）は、名前ごとに、診断（`CFG_REQ20`）に
      * する。二度書いた名前（葉 `repeated`）は、名前ごとに、診断（`CFG_REQ3`）にする。
+     *
+     * - `CFG_REQ20` は、同じ名前を何度書いても、一つ（葉 `distinct`）。並びは、名前を最初に書いた順。
+     * - `CFG_REQ3` は、二度目から後の、書いた一つごと: 三度書けば、二つ。並びは、書いた順。
+     * - op `vocabulary` が返す診断の並びは、配線 `gathered` の順。
      */
     CONFIG_REQ9;
+
+    /**
+     * 選んだ語彙のファイルのうち、呼ぶ側が読めなかったもの（葉 `unread`）は、ファイルごとに、診断（`MAN_REQ3`）にする。診断の
+     * ファイルは、そのファイルを挙げたマニフェスト（`VocabularyFile.manifest`）。
+     */
+    CONFIG_REQ10;
   }
 
   /** 読んだ設定 */
   export model Loaded {
-    /** 設定のファイルのパス。ファイルがなければ、ない */
+    /** 設定のファイルのパス。中身に誤りがあっても、同じ。ファイルがなければ、ない */
     file: string?;
     /** 仕様のファイルを選ぶ glob の並び（プロジェクトのルートからの相対） */
     sources: string[];
@@ -121,14 +142,21 @@ namespace hozo.config {
 
   /**
    * プラグインごとに、使うマニフェストのファイルを選ぶ: `<ディレクトリ>/<名前>/hozo-plugin.toml`。同じ名前が、二つ以上の
-   * ディレクトリにあれば、`dirs` の順で、最初のもの。
+   * ディレクトリにあれば、`dirs` の順で、最初のもの。並びは、`manifests` の順。
    *
    * @param dirs プラグインを探すディレクトリ
    * @param manifests そのディレクトリの下の、マニフェストのファイル
    */
   fn nearest(dirs: string[], manifests: hozo.common.SourceFile[]): hozo.common.SourceFile[];
 
-  /** マニフェストを読む。読めなければ、ない */
+  /**
+   * マニフェストを読む。読めなければ、ない。
+   *
+   * - 読めないのは、TOML として読めない中身と、読む鍵の値の型が違う中身: `vocabulary` と、`[[transpiler]]` の `requires` は、
+   *   文字列の配列。`transpiler` は、テーブルの配列。`[[transpiler]]` の `name` は、文字列で、なければ、読めない。
+   * - `vocabulary`、`transpiler`、`requires` がなければ、空。
+   * - ほかの鍵（`name`、`protocol` など）は、読まず、確かめない。知らない鍵があっても、読める。
+   */
   fn manifest(file: hozo.common.SourceFile): Manifest?;
 
   /** 読めないマニフェストのメッセージ。文は、この op の実装が決める */
@@ -157,10 +185,10 @@ namespace hozo.config {
 
   // ---- 語彙を読むプラグイン ----
 
-  /** 使うプラグイン: `transpilers` のどれかを提供するプラグイン。どのプラグインも提供しない名前は、飛ばす */
+  /** 使うプラグイン: `transpilers` のどれかを提供するプラグイン。どのプラグインも提供しない名前は、飛ばす。並びは、`plugins` の順 */
   fn used(transpilers: string[], plugins: Manifest[]): Manifest[];
 
-  /** 使うトランスパイラ（`transpilers` の名前のトランスパイラ）が、`requires` に、名前を書いたプラグイン */
+  /** 使うトランスパイラ（`transpilers` の名前のトランスパイラ）が、`requires` に、名前を書いたプラグイン。並びは、`plugins` の順 */
   fn required(transpilers: string[], plugins: Manifest[]): Manifest[];
 
   /** その名前のプラグイン。入っていなければ、ない */
@@ -188,8 +216,11 @@ namespace hozo.config {
   /** 二度書いた名前のメッセージ。文は、この op の実装が決める */
   fn repeatedMessage(name: string): string;
 
-  /** 並びの中で、前に同じものがある名前。並びの順 */
+  /** 並びの中で、前に同じものがある名前。並びの順。三度あれば、二つ */
   fn repeated(names: string[]): string[];
+
+  /** 同じ名前を、一度だけにする。残すのは、最初のもの */
+  fn distinct(names: string[]): string[];
 
   /** `vocabularies` の名前一つ: 語彙を配るプラグインなら、それを選び、読めない名前は、診断にする */
   @prd.ref(Requirement.CONFIG_REQ9)
@@ -213,7 +244,8 @@ namespace hozo.config {
   fn listed(loaded: Loaded, plugins: Manifest[]): Chosen {
     val chosen: Manifest[];
     val mistakes: hozo.common.Diagnostic[];
-    for (val name of loaded.vocabularies) {
+    val names = distinct(loaded.vocabularies);
+    for (val name of names) {
       val one = named(loaded.file, name, plugins);
       for (val each of one.plugins) {
         chosen collect each;
@@ -266,6 +298,8 @@ namespace hozo.config {
     location: string;
     /** 診断と IR に出すパス: `hozo:plugin/<プラグインの名前>/<マニフェストからの相対パス>` */
     path: string;
+    /** このファイルを挙げたマニフェストのパス（`SourceFile.path`） */
+    manifest: string;
   }
 
   /** 読む語彙のファイルを選んだ結果 */
@@ -300,6 +334,32 @@ namespace hozo.config {
   fn selected(transpilers: string[], plugins: Manifest[], listed: Manifest[]): VocabularyFile[] {
     val reading = readers(transpilers, plugins, listed);
     return supplied(reading);
+  }
+
+  /**
+   * 選んだ語彙のファイルのうち、読めたファイルに、同じパス（`VocabularyFile.path` と `SourceFile.path`）のものがないもの。
+   * 並びは、`chosen` の順。
+   */
+  fn unread(chosen: VocabularyFile[], files: hozo.common.SourceFile[]): VocabularyFile[];
+
+  /** 読めない語彙のファイルのメッセージ。文は、この op の実装が決める */
+  fn unreadMessage(file: VocabularyFile): string;
+
+  /**
+   * 選んだ語彙のファイルのうち、読めなかったものを、診断にする。
+   *
+   * @param chosen op `vocabulary` が選んだファイル
+   * @param files そのうち、呼ぶ側が読めたファイル。パスは、`VocabularyFile.path`
+   */
+  @prd.ref(Requirement.CONFIG_REQ10)
+  export fn missing(chosen: VocabularyFile[], files: hozo.common.SourceFile[]): hozo.common.Diagnostic[] {
+    val lost = unread(chosen, files);
+    val mistakes: hozo.common.Diagnostic[];
+    for (val file of lost) {
+      val text = unreadMessage(file);
+      mistakes collect { severity: hozo.common.Severity.Error, code: "MAN_REQ3", message: text, file: file.manifest };
+    }
+    return mistakes;
   }
 
   /** 診断を、マニフェスト、読めない名前、二度書いた名前の順に、並べる */
