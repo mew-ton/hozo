@@ -288,6 +288,50 @@ pub fn classify_fault(c: &dyn FaultCases, v: &Violation) -> Result<Fault, hozo_r
     )
 }
 
+/// Group は宣言の名前の組。同じ組の宣言どうしを、似た名前（葉 `similar`）で比べる
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Group {
+    /// 型の位置に書く名前: 分類 `Kind` の `Model`、`Scalar`、`Union`、`Exception`、`Classify`
+    Typed,
+    /// 呼ぶ、付ける、読む名前: 分類 `Kind` の `State`、`Ambient`、`Op`、`Read`、`Effect`、`Decorator`
+    Applied,
+}
+
+impl Group {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Group::Typed => "Typed",
+            Group::Applied => "Applied",
+        }
+    }
+}
+
+/// GroupCases は分類 hozo.analyzer.Group のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
+pub trait GroupCases {
+    /// typed はケース Typed の述語。
+    fn typed(&self, v: &Entry) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Group.Typed"))
+    }
+    /// applied はケース Applied の述語。
+    fn applied(&self, v: &Entry) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Group.Applied"))
+    }
+}
+
+/// classify_group は v を hozo.analyzer.Group で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_group(c: &dyn GroupCases, v: &Entry) -> Result<Group, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "hozo.analyzer.Group",
+        [
+            ("Typed", Group::Typed, c.typed(v)),
+            ("Applied", Group::Applied, c.applied(v)),
+        ],
+    )
+}
+
 /// Boundary は読んでいる位置が、境目か。葉 `scopes` と `chunks` が、字句の並びを分けるのに使う
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Boundary {

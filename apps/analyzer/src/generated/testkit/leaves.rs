@@ -342,6 +342,33 @@ pub struct CoreNamedCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Entry>, hozo_runtime::Error>)>>,
 }
 
+/// FoldedCases は、葉 hozo.analyzer.folded の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait FoldedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> FoldedCase;
+}
+
+/// FoldedCase は、葉 hozo.analyzer.folded の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct FoldedCase {
+    pub name: crate::generated::Token,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// SimilarCases は、葉 hozo.analyzer.similar の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait SimilarCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> SimilarCase;
+}
+
+/// SimilarCase は、葉 hozo.analyzer.similar の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct SimilarCase {
+    pub table: Vec<crate::generated::Entry>,
+    pub known: Vec<crate::generated::Entry>,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Entry>, hozo_runtime::Error>)>>,
+}
+
 /// DuplicateMessageCases は、葉 hozo.analyzer.duplicateMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait DuplicateMessageCases {
     /// ok は、正常に終わるケース。
@@ -350,6 +377,19 @@ pub trait DuplicateMessageCases {
 
 /// DuplicateMessageCase は、葉 hozo.analyzer.duplicateMessage の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct DuplicateMessageCase {
+    pub name: crate::generated::Token,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// SimilarMessageCases は、葉 hozo.analyzer.similarMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait SimilarMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> SimilarMessageCase;
+}
+
+/// SimilarMessageCase は、葉 hozo.analyzer.similarMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct SimilarMessageCase {
     pub name: crate::generated::Token,
     /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
@@ -381,6 +421,46 @@ pub struct CoreNameMessageCase {
     pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
 }
 
+/// ClaimedCases は、葉 hozo.analyzer.claimed の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ClaimedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ClaimedCase;
+}
+
+/// ClaimedCase は、葉 hozo.analyzer.claimed の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ClaimedCase {
+    pub spaces: Vec<crate::generated::Space>,
+    pub vocabulary: Vec<crate::generated::Space>,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Space>, hozo_runtime::Error>)>>,
+}
+
+/// OutermostCases は、葉 hozo.analyzer.outermost の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait OutermostCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> OutermostCase;
+}
+
+/// OutermostCase は、葉 hozo.analyzer.outermost の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct OutermostCase {
+    pub spaces: Vec<crate::generated::Space>,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Space>, hozo_runtime::Error>)>>,
+}
+
+/// ClaimedMessageCases は、葉 hozo.analyzer.claimedMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ClaimedMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ClaimedMessageCase;
+}
+
+/// ClaimedMessageCase は、葉 hozo.analyzer.claimedMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ClaimedMessageCase {
+    pub space: crate::generated::Space,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -406,9 +486,15 @@ pub trait LeafCases {
     fn decorator_head(&self) -> &dyn DecoratorHeadCases;
     fn duplicates(&self) -> &dyn DuplicatesCases;
     fn core_named(&self) -> &dyn CoreNamedCases;
+    fn folded(&self) -> &dyn FoldedCases;
+    fn similar(&self) -> &dyn SimilarCases;
     fn duplicate_message(&self) -> &dyn DuplicateMessageCases;
+    fn similar_message(&self) -> &dyn SimilarMessageCases;
     fn vocabulary_duplicate_message(&self) -> &dyn VocabularyDuplicateMessageCases;
     fn core_name_message(&self) -> &dyn CoreNameMessageCases;
+    fn claimed(&self) -> &dyn ClaimedCases;
+    fn outermost(&self) -> &dyn OutermostCases;
+    fn claimed_message(&self) -> &dyn ClaimedMessageCases;
 }
 
 /// run_leaves は、葉ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -935,9 +1021,39 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
             then(&got);
         }
     });
+    s.case("hozo.analyzer.folded/OK", || {
+        let k = c.folded().ok();
+        let got = leaves.folded(&k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.similar/OK", || {
+        let k = c.similar().ok();
+        let got = leaves.similar(&k.table, &k.known);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
     s.case("hozo.analyzer.duplicateMessage/OK", || {
         let k = c.duplicate_message().ok();
         let got = leaves.duplicate_message(&k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.similarMessage/OK", || {
+        let k = c.similar_message().ok();
+        let got = leaves.similar_message(&k.name);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -958,6 +1074,36 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.coreNameMessage/OK", || {
         let k = c.core_name_message().ok();
         let got = leaves.core_name_message(&k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.claimed/OK", || {
+        let k = c.claimed().ok();
+        let got = leaves.claimed(&k.spaces, &k.vocabulary);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.outermost/OK", || {
+        let k = c.outermost().ok();
+        let got = leaves.outermost(&k.spaces);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.claimedMessage/OK", || {
+        let k = c.claimed_message().ok();
+        let got = leaves.claimed_message(&k.space);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

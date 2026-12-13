@@ -19,7 +19,10 @@
 //!   ブロックまで、一度読み、木と、誤り（`Violation`）を、一緒に返す。配線は、誤りを、診断にする。
 //! - 木を返す op（決定 ANALYZER_ADR7）: `trees` は、ファイル一つの宣言の木を返す。op `parse` は、木を返さない。
 //! - 宣言の表（決定 ANALYZER_ADR4、ANALYZER_ADR9、ANALYZER_ADR10）: 名前の読めた宣言を、仕様のファイルと、語彙のファイルで、
-//!   別の並び（`Entry`）に集め、名前の重なり（`duplicates`）と、核の型と形の名前（`coreNamed`）を、診断にする（`tableMistakes`）。
+//!   別の並び（`Entry`）に集め、名前の重なり（`duplicates`）と、似た名前（`similar`）と、核の型と形の名前（`coreNamed`）を、
+//!   診断にする（`tableMistakes`）。
+//! - 語彙の名前空間（決定 ANALYZER_ADR11）: 名前空間のブロック（`Space`）も、仕様のファイルと、語彙のファイルで、別の並びに集め、
+//!   語彙の名前空間と、その下に、仕様が書いたブロックを、診断にする（`claimedMistakes`）。
 
 #[rustfmt::skip]
 mod classify;

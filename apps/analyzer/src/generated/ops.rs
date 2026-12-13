@@ -7,7 +7,8 @@ use super::*;
 /// Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。Impl が実装する。
 pub trait Ops {
     /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、仕様のファイルの、字句と構文の誤り、
-    /// 語彙のファイルの、字句と構文の誤り、宣言の表の、名前の誤り（配線 `tableMistakes`）。
+    /// 語彙のファイルの、字句と構文の誤り、宣言の表の、名前の誤り（配線 `tableMistakes`）、語彙の名前空間に書いたブロック
+    /// （配線 `claimedMistakes`）。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
@@ -45,6 +46,7 @@ pub trait Leaves {
     /// - 名前空間の説明のコメントの中の、タグの違反（葉 `plainTagViolations` と同じ決まり）も、`Scoping.violations` に入れる。
     ///   その名前空間は、`Scoping.scopes` に入れる。
     /// - 並び `Scoping.scopes` は、ファイルの直下の `Scope`、その後ろに、名前空間の `Scope` を、始まりの順。
+    /// - 並び `Scoping.headings` は、`Scoping.scopes` に入れた名前空間のブロックごとに、一つ。同じ名前のブロックが二つあれば、二つ。
     ///
     /// 引数:
     ///   - tokens: ファイルの字句（葉 `tokens` が返した `Cursor`）
@@ -243,9 +245,32 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.coreNamed"))
     }
 
+    /// folded は畳んだ名前: 名前の、大文字を小文字にし、`_` を除いたもの
+    fn folded(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.folded"))
+    }
+
+    /// similar は宣言の表の行のうち、同じスコープ（`Declaration.namespace`）の、同じ組（分類 `Group`）に、畳んだ名前（葉 `folded`）が同じで、
+    /// 名前の違う、`table` の前の行か、`known` の行があるものを返す。葉 `duplicates(table, known)` が返す行は、返さない。
+    /// 並びは、表の順。
+    ///
+    /// 未決: #658
+    ///
+    /// 引数:
+    ///   - table: 宣言の表。ファイルの行を、ファイルの順、その中で、書いた順に並べたもの
+    ///   - known: 先にある宣言の表。どの行も、`table` のすべての行より、前にあるものとして比べる
+    fn similar(&self, table: &Vec<Entry>, known: &Vec<Entry>) -> Result<Vec<Entry>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.similar"))
+    }
+
     /// duplicate_message は同じ名前の宣言のメッセージ。文は、この op の実装が決める
     fn duplicate_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.duplicateMessage"))
+    }
+
+    /// similar_message は似た名前の宣言のメッセージ。文は、この op の実装が決める
+    fn similar_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.similarMessage"))
     }
 
     /// vocabulary_duplicate_message は語彙どうしの、同じ名前の宣言のメッセージ。文は、この op の実装が決める
@@ -256,6 +281,26 @@ pub trait Leaves {
     /// core_name_message は核の型と形の名前の宣言のメッセージ。文は、この op の実装が決める
     fn core_name_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.coreNameMessage"))
+    }
+
+    /// claimed はブロックのうち、名前が、語彙のブロックの名前と同じか、その下のもの。下は、`.` で区切った要素の並びの、前が同じこと
+    /// （`acme.auth.x` は、`acme.auth` の下。`acme` と `acme.authx` は、下でない）。並びは、`spaces` の順。
+    ///
+    /// 引数:
+    ///   - spaces: 仕様のファイルのブロック
+    ///   - vocabulary: 語彙のファイルのブロック
+    fn claimed(&self, spaces: &Vec<Space>, vocabulary: &Vec<Space>) -> Result<Vec<Space>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.claimed"))
+    }
+
+    /// outermost はブロックのうち、外側の名前（`Heading.outer`）が、並びのどのブロックの名前でもないもの。並びは、`spaces` の順
+    fn outermost(&self, spaces: &Vec<Space>) -> Result<Vec<Space>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.outermost"))
+    }
+
+    /// claimed_message は語彙の名前空間に書いたブロックのメッセージ。文は、この op の実装が決める
+    fn claimed_message(&self, space: &Space) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.claimedMessage"))
     }
 }
 
@@ -309,6 +354,7 @@ impl Impl {
     /// - 名前空間の説明のコメントの中の、タグの違反（葉 `plainTagViolations` と同じ決まり）も、`Scoping.violations` に入れる。
     ///   その名前空間は、`Scoping.scopes` に入れる。
     /// - 並び `Scoping.scopes` は、ファイルの直下の `Scope`、その後ろに、名前空間の `Scope` を、始まりの順。
+    /// - 並び `Scoping.headings` は、`Scoping.scopes` に入れた名前空間のブロックごとに、一つ。同じ名前のブロックが二つあれば、二つ。
     ///
     /// 引数:
     ///   - tokens: ファイルの字句（葉 `tokens` が返した `Cursor`）
@@ -507,9 +553,32 @@ impl Impl {
         self.leaves.core_named(table)
     }
 
+    /// folded は畳んだ名前: 名前の、大文字を小文字にし、`_` を除いたもの
+    pub(crate) fn folded(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
+        self.leaves.folded(name)
+    }
+
+    /// similar は宣言の表の行のうち、同じスコープ（`Declaration.namespace`）の、同じ組（分類 `Group`）に、畳んだ名前（葉 `folded`）が同じで、
+    /// 名前の違う、`table` の前の行か、`known` の行があるものを返す。葉 `duplicates(table, known)` が返す行は、返さない。
+    /// 並びは、表の順。
+    ///
+    /// 未決: #658
+    ///
+    /// 引数:
+    ///   - table: 宣言の表。ファイルの行を、ファイルの順、その中で、書いた順に並べたもの
+    ///   - known: 先にある宣言の表。どの行も、`table` のすべての行より、前にあるものとして比べる
+    pub(crate) fn similar(&self, table: &Vec<Entry>, known: &Vec<Entry>) -> Result<Vec<Entry>, hozo_runtime::Error> {
+        self.leaves.similar(table, known)
+    }
+
     /// duplicate_message は同じ名前の宣言のメッセージ。文は、この op の実装が決める
     pub(crate) fn duplicate_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
         self.leaves.duplicate_message(name)
+    }
+
+    /// similar_message は似た名前の宣言のメッセージ。文は、この op の実装が決める
+    pub(crate) fn similar_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
+        self.leaves.similar_message(name)
     }
 
     /// vocabulary_duplicate_message は語彙どうしの、同じ名前の宣言のメッセージ。文は、この op の実装が決める
@@ -520,6 +589,26 @@ impl Impl {
     /// core_name_message は核の型と形の名前の宣言のメッセージ。文は、この op の実装が決める
     pub(crate) fn core_name_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
         self.leaves.core_name_message(name)
+    }
+
+    /// claimed はブロックのうち、名前が、語彙のブロックの名前と同じか、その下のもの。下は、`.` で区切った要素の並びの、前が同じこと
+    /// （`acme.auth.x` は、`acme.auth` の下。`acme` と `acme.authx` は、下でない）。並びは、`spaces` の順。
+    ///
+    /// 引数:
+    ///   - spaces: 仕様のファイルのブロック
+    ///   - vocabulary: 語彙のファイルのブロック
+    pub(crate) fn claimed(&self, spaces: &Vec<Space>, vocabulary: &Vec<Space>) -> Result<Vec<Space>, hozo_runtime::Error> {
+        self.leaves.claimed(spaces, vocabulary)
+    }
+
+    /// outermost はブロックのうち、外側の名前（`Heading.outer`）が、並びのどのブロックの名前でもないもの。並びは、`spaces` の順
+    pub(crate) fn outermost(&self, spaces: &Vec<Space>) -> Result<Vec<Space>, hozo_runtime::Error> {
+        self.leaves.outermost(spaces)
+    }
+
+    /// claimed_message は語彙の名前空間に書いたブロックのメッセージ。文は、この op の実装が決める
+    pub(crate) fn claimed_message(&self, space: &Space) -> Result<String, hozo_runtime::Error> {
+        self.leaves.claimed_message(space)
     }
 }
 

@@ -28,9 +28,15 @@ pub struct LeavesFake {
     pub decorator_head: hozo_runtime::testing::Fake<(crate::generated::Chunk, crate::generated::Step, Option<crate::generated::Block>), crate::generated::DecoratorDecl>,
     pub duplicates: hozo_runtime::testing::Fake<(Vec<crate::generated::Entry>, Vec<crate::generated::Entry>), Vec<crate::generated::Entry>>,
     pub core_named: hozo_runtime::testing::Fake<(Vec<crate::generated::Entry>,), Vec<crate::generated::Entry>>,
+    pub folded: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
+    pub similar: hozo_runtime::testing::Fake<(Vec<crate::generated::Entry>, Vec<crate::generated::Entry>), Vec<crate::generated::Entry>>,
     pub duplicate_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
+    pub similar_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
     pub vocabulary_duplicate_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
     pub core_name_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
+    pub claimed: hozo_runtime::testing::Fake<(Vec<crate::generated::Space>, Vec<crate::generated::Space>), Vec<crate::generated::Space>>,
+    pub outermost: hozo_runtime::testing::Fake<(Vec<crate::generated::Space>,), Vec<crate::generated::Space>>,
+    pub claimed_message: hozo_runtime::testing::Fake<(crate::generated::Space,), String>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -128,8 +134,20 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.core_named.call("LeavesFake.core_named", (<Vec<crate::generated::Entry>>::clone(table),), Some(&|| self.real.core_named(table)))
     }
 
+    fn folded(&self, name: &crate::generated::Token) -> Result<String, hozo_runtime::Error> {
+        self.fake.folded.call("LeavesFake.folded", (<crate::generated::Token>::clone(name),), Some(&|| self.real.folded(name)))
+    }
+
+    fn similar(&self, table: &Vec<crate::generated::Entry>, known: &Vec<crate::generated::Entry>) -> Result<Vec<crate::generated::Entry>, hozo_runtime::Error> {
+        self.fake.similar.call("LeavesFake.similar", (<Vec<crate::generated::Entry>>::clone(table), <Vec<crate::generated::Entry>>::clone(known)), Some(&|| self.real.similar(table, known)))
+    }
+
     fn duplicate_message(&self, name: &crate::generated::Token) -> Result<String, hozo_runtime::Error> {
         self.fake.duplicate_message.call("LeavesFake.duplicate_message", (<crate::generated::Token>::clone(name),), Some(&|| self.real.duplicate_message(name)))
+    }
+
+    fn similar_message(&self, name: &crate::generated::Token) -> Result<String, hozo_runtime::Error> {
+        self.fake.similar_message.call("LeavesFake.similar_message", (<crate::generated::Token>::clone(name),), Some(&|| self.real.similar_message(name)))
     }
 
     fn vocabulary_duplicate_message(&self, name: &crate::generated::Token) -> Result<String, hozo_runtime::Error> {
@@ -138,6 +156,18 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn core_name_message(&self, name: &crate::generated::Token) -> Result<String, hozo_runtime::Error> {
         self.fake.core_name_message.call("LeavesFake.core_name_message", (<crate::generated::Token>::clone(name),), Some(&|| self.real.core_name_message(name)))
+    }
+
+    fn claimed(&self, spaces: &Vec<crate::generated::Space>, vocabulary: &Vec<crate::generated::Space>) -> Result<Vec<crate::generated::Space>, hozo_runtime::Error> {
+        self.fake.claimed.call("LeavesFake.claimed", (<Vec<crate::generated::Space>>::clone(spaces), <Vec<crate::generated::Space>>::clone(vocabulary)), Some(&|| self.real.claimed(spaces, vocabulary)))
+    }
+
+    fn outermost(&self, spaces: &Vec<crate::generated::Space>) -> Result<Vec<crate::generated::Space>, hozo_runtime::Error> {
+        self.fake.outermost.call("LeavesFake.outermost", (<Vec<crate::generated::Space>>::clone(spaces),), Some(&|| self.real.outermost(spaces)))
+    }
+
+    fn claimed_message(&self, space: &crate::generated::Space) -> Result<String, hozo_runtime::Error> {
+        self.fake.claimed_message.call("LeavesFake.claimed_message", (<crate::generated::Space>::clone(space),), Some(&|| self.real.claimed_message(space)))
     }
 }
 
