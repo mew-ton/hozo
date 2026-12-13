@@ -8,7 +8,7 @@
 pub struct LeavesFake {
     pub tokens: hozo_runtime::testing::Fake<(hozo_common::generated::SourceFile,), crate::generated::Cursor>,
     pub scopes: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Scoping>,
-    pub chunks: hozo_runtime::testing::Fake<(crate::generated::Scope,), Vec<crate::generated::Declaration>>,
+    pub chunks: hozo_runtime::testing::Fake<(crate::generated::Scope,), Vec<crate::generated::Chunk>>,
     pub tag_violations: hozo_runtime::testing::Fake<(crate::generated::Cursor,), Vec<crate::generated::Violation>>,
     pub plain_tag_violations: hozo_runtime::testing::Fake<(crate::generated::Cursor,), Vec<crate::generated::Violation>>,
     pub enclosed: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::Enclosed>,
@@ -25,7 +25,7 @@ pub struct LeavesFake {
     pub effect_type: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::EffectType>,
     pub classify_subject: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::ClassifySubject>,
     pub case_typings: hozo_runtime::testing::Fake<(crate::generated::Cursor,), Vec<crate::generated::CaseTyping>>,
-    pub decorator_head: hozo_runtime::testing::Fake<(crate::generated::Chunk, Option<crate::generated::Block>), crate::generated::DecoratorDecl>,
+    pub decorator_head: hozo_runtime::testing::Fake<(crate::generated::Chunk, crate::generated::Step, Option<crate::generated::Block>), crate::generated::DecoratorDecl>,
     pub duplicates: hozo_runtime::testing::Fake<(Vec<crate::generated::Entry>,), Vec<crate::generated::Entry>>,
     pub core_named: hozo_runtime::testing::Fake<(Vec<crate::generated::Entry>,), Vec<crate::generated::Entry>>,
     pub duplicate_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
@@ -47,7 +47,7 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.scopes.call("LeavesFake.scopes", (<crate::generated::Cursor>::clone(tokens),), Some(&|| self.real.scopes(tokens)))
     }
 
-    fn chunks(&self, scope: &crate::generated::Scope) -> Result<Vec<crate::generated::Declaration>, hozo_runtime::Error> {
+    fn chunks(&self, scope: &crate::generated::Scope) -> Result<Vec<crate::generated::Chunk>, hozo_runtime::Error> {
         self.fake.chunks.call("LeavesFake.chunks", (<crate::generated::Scope>::clone(scope),), Some(&|| self.real.chunks(scope)))
     }
 
@@ -115,8 +115,8 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.case_typings.call("LeavesFake.case_typings", (<crate::generated::Cursor>::clone(at),), Some(&|| self.real.case_typings(at)))
     }
 
-    fn decorator_head(&self, chunk: &crate::generated::Chunk, body: &Option<crate::generated::Block>) -> Result<crate::generated::DecoratorDecl, hozo_runtime::Error> {
-        self.fake.decorator_head.call("LeavesFake.decorator_head", (<crate::generated::Chunk>::clone(chunk), <Option<crate::generated::Block>>::clone(body)), Some(&|| self.real.decorator_head(chunk, body)))
+    fn decorator_head(&self, chunk: &crate::generated::Chunk, named: &crate::generated::Step, body: &Option<crate::generated::Block>) -> Result<crate::generated::DecoratorDecl, hozo_runtime::Error> {
+        self.fake.decorator_head.call("LeavesFake.decorator_head", (<crate::generated::Chunk>::clone(chunk), <crate::generated::Step>::clone(named), <Option<crate::generated::Block>>::clone(body)), Some(&|| self.real.decorator_head(chunk, named, body)))
     }
 
     fn duplicates(&self, table: &Vec<crate::generated::Entry>) -> Result<Vec<crate::generated::Entry>, hozo_runtime::Error> {

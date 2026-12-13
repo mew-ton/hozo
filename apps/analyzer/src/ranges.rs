@@ -392,43 +392,13 @@ impl Splitter<'_> {
     }
 }
 
-/// 宣言の名前: 頭の語の後ろの、名前の位置の字句。名前として読めなければ `None`。
-///
-/// 名前の位置は、`read` と `effect` と `decorator` では、`fn` の後ろ。デコレータの名前（`DecoratorName`）は、予約語でもよい。
-fn declared_name(head: &[Token]) -> Option<Token> {
-    let after_fn = usize::from(text_at(head, 1) == "fn");
-    let (at, reserved_ok) = match text_at(head, 0) {
-        "model" | "scalar" | "union" | "state" | "ambient" | "exception" | "classify" | "bind"
-        | "fn" => (1, false),
-        "read" | "effect" if after_fn == 1 => (2, false),
-        "decorator" => (1 + after_fn, true),
-        _ => return None,
-    };
-    let name = head.get(at)?;
-    let readable = match lexeme(&name.text) {
-        Lexeme::Ident => true,
-        Lexeme::Word => reserved_ok && name.text != "fn",
-        _ => false,
-    };
-    readable.then(|| name.clone())
-}
-
 /// 葉 `chunks`。
-pub(crate) fn chunks(scope: &Scope) -> Vec<Declaration> {
+pub(crate) fn chunks(scope: &Scope) -> Vec<Chunk> {
     let splitter = Splitter {
         tokens: &scope.code.rest,
         end: &scope.code.end,
     };
-    splitter
-        .all()
-        .into_iter()
-        .map(|chunk| Declaration {
-            namespace: scope.name.clone(),
-            name: declared_name(&chunk.head.rest),
-            exported: chunk.modifiers.rest.iter().any(|token| is(token, "export")),
-            chunk,
-        })
-        .collect()
+    splitter.all()
 }
 
 // ---- 範囲の分類 ----

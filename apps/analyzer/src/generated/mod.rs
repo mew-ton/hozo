@@ -8,6 +8,7 @@
 //! - 字句と構文の決まりの持ち主は、`main/docs/grammar.md`。この名前空間は、その決まりを、字句の順序として確かめる。
 //! - 解析の進め方（決定 ANALYZER_ADR2）: ファイルを字句に分け（`tokens`）、字句の並びから、名前空間ごとに、直下のコードを切り出し
 //!   （`scopes`）、直下のコードを、宣言ごとの範囲に分け（`chunks`）、宣言の種類（`Kind`）ごとに、字句の順序を確かめる（`confined`）。
+//!   宣言の頭は、名前まで（`declaredName`）と、その後ろ（`confinedRest`）に分けて、一度ずつ読む（決定 ANALYZER_ADR9）。
 //! - 名前空間の頭の誤りと、名前空間の説明のコメントの中のタグの誤りは、葉 `scopes` が、範囲の説明のコメントの中のタグの誤りは、
 //!   葉 `tagViolations` と `plainTagViolations` が見つけ、違反（`Violation`）で返す。範囲の中の、順序を外した字句と、model の
 //!   本体の中の、並びを外した要素は、例外 `OutOfOrder`。例外は、名前が `confined` で始まる op が受けて、診断にする。
@@ -17,7 +18,7 @@
 //! - 配線の本体（決定 ANALYZER_ADR8）: op、exception、`decorator fn` の本体（`Block`）は、葉 `wiringBody` が、入れ子の中の
 //!   ブロックまで、一度読み、木と、誤り（`Violation`）を、一緒に返す。配線は、誤りを、診断にする。
 //! - 木を返す op（決定 ANALYZER_ADR7）: `trees` は、ファイル一つの宣言の木を返す。op `parse` は、木を返さない。
-//! - 宣言の表（決定 ANALYZER_ADR4）: すべてのファイルの、名前の読めた宣言を、一つの並び（`Entry`）に集め、名前の重なり
+//! - 宣言の表（決定 ANALYZER_ADR4、ANALYZER_ADR9）: すべてのファイルの、名前の読めた宣言を、一つの並び（`Entry`）に集め、名前の重なり
 //!   （`duplicates`）と、核の型と形の名前（`coreNamed`）を、診断にする。
 
 #[rustfmt::skip]

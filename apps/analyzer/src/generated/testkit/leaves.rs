@@ -38,7 +38,7 @@ pub trait ChunksCases {
 pub struct ChunksCase {
     pub scope: crate::generated::Scope,
     /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Declaration>, hozo_runtime::Error>)>>,
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Chunk>, hozo_runtime::Error>)>>,
 }
 
 /// TagViolationsCases は、葉 hozo.analyzer.tagViolations の、結果ごとのケース。結果の数だけ、メソッドがある。
@@ -309,6 +309,7 @@ pub trait DecoratorHeadCases {
 /// DecoratorHeadCase は、葉 hozo.analyzer.decoratorHead の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct DecoratorHeadCase {
     pub chunk: crate::generated::Chunk,
+    pub named: crate::generated::Step,
     pub body: Option<crate::generated::Block>,
     /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<crate::generated::DecoratorDecl, hozo_runtime::Error>)>>,
@@ -855,7 +856,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.analyzer.decoratorHead/OK", || {
         let k = c.decorator_head().ok();
-        let got = leaves.decorator_head(&k.chunk, &k.body);
+        let got = leaves.decorator_head(&k.chunk, &k.named, &k.body);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -865,7 +866,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.analyzer.decoratorHead/OutOfOrder", || {
         let k = c.decorator_head().out_of_order();
-        let got = leaves.decorator_head(&k.chunk, &k.body);
+        let got = leaves.decorator_head(&k.chunk, &k.named, &k.body);
         match &got {
             Err(err) if err.downcast_ref::<crate::generated::OutOfOrder>().is_some() => {}
             Err(err) => panic!("want exception hozo.analyzer.OutOfOrder, got {}", err),
@@ -877,7 +878,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.analyzer.decoratorHead/Unreadable", || {
         let k = c.decorator_head().unreadable();
-        let got = leaves.decorator_head(&k.chunk, &k.body);
+        let got = leaves.decorator_head(&k.chunk, &k.named, &k.body);
         match &got {
             Err(err) if err.downcast_ref::<crate::generated::Unreadable>().is_some() => {}
             Err(err) => panic!("want exception hozo.analyzer.Unreadable, got {}", err),
@@ -889,7 +890,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.analyzer.decoratorHead/OutOfRange", || {
         let k = c.decorator_head().out_of_range();
-        let got = leaves.decorator_head(&k.chunk, &k.body);
+        let got = leaves.decorator_head(&k.chunk, &k.named, &k.body);
         match &got {
             Err(err) if err.downcast_ref::<crate::generated::OutOfRange>().is_some() => {}
             Err(err) => panic!("want exception hozo.analyzer.OutOfRange, got {}", err),

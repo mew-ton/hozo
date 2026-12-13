@@ -12,7 +12,7 @@ use crate::generated::{
     AliasDecorator, AnyType, Arg, ArgValue, Block, BuiltinEffect, CaseKind, CaseTyping,
     CatchesClause, Chunk, ClassifySubject, Clause, Cursor, Decorator, DecoratorDecl,
     DecoratorParam, EffectTarget, EffectType, ExceptionTyping, FnDecorator, FnType, ForDecorator,
-    KindRef, Modifiers, OutOfOrder, OutOfRange, ParamType, ShapedType, ThrowsClause, Token,
+    KindRef, Modifiers, OutOfOrder, OutOfRange, ParamType, ShapedType, Step, ThrowsClause, Token,
     Transition, TypeExpr, TypeOrKeyword, TypePrefix, Unreadable, ValueTyping,
 };
 use crate::lexeme::{elements, is_qualified_name, is_reserved, lexeme, out_of_range, Lexeme};
@@ -756,15 +756,6 @@ enum CaseTypeAt {
     Optional,
 }
 
-/// `DecoratorName`。
-fn decorator_name<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {
-    if r.kind() == Lexeme::Ident || (r.kind() == Lexeme::Word && !r.is("fn")) {
-        r.bump()
-    } else {
-        Err(r.fail("デコレータの名前"))
-    }
-}
-
 /// `CaseKind` と、その後ろの、引数を省ける印。型で絞る形の対象に、省略可能な型（いちばん外が `?` か、`nullable<…>`）は、
 /// 書けない。
 fn case_kind(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<(CaseKind, Option<Token>)> {
@@ -1004,24 +995,33 @@ fn decorator_modifiers(chunk: &Chunk, form: DecoratorForm) -> Checked<(Modifiers
     Ok((modifiers, marks))
 }
 
-/// 葉 `decoratorHead`。
-pub(crate) fn decorator_head(chunk: &Chunk, body: Option<Block>) -> Checked<DecoratorDecl> {
+/// 葉 `decoratorHead`。名前は、読んである（`named.token`）: 先端の残りを、`named.next` から読む。
+///
+/// 形は、名前の前後の字句で分ける: 名前の前の字句が `fn` なら、`decorator fn`。名前の次の字句が `=` なら、名前付きの
+/// デコレータ。ほかは、`for` の形。
+pub(crate) fn decorator_head(
+    chunk: &Chunk,
+    named: &Step,
+    body: Option<Block>,
+) -> Checked<DecoratorDecl> {
     let head = &chunk.head.rest;
-    let text = |at: usize| head.get(at).map_or("", |token| token.text.as_str());
-    let form = if text(1) == "fn" {
+    // 名前の前の字句: 先端の字句から、名前と、その後ろの字句を除いた、最後の字句
+    let before = head
+        .len()
+        .checked_sub(named.next.rest.len() + 2)
+        .and_then(|at| head.get(at));
+    let mut r = Reader::new(&named.next);
+    let form = if before.is_some_and(|token| token.text == "fn") {
         DecoratorForm::Function
-    } else if text(2) == "=" {
+    } else if r.is("=") {
         DecoratorForm::Alias
     } else {
         DecoratorForm::Targets
     };
     let (modifiers, marks) = decorator_modifiers(chunk, form)?;
-    let mut r = Reader::new(&chunk.head);
-    r.expect("decorator")?;
+    let name = named.token.clone();
     let tree = match form {
         DecoratorForm::Function => {
-            r.bump()?;
-            let name = decorator_name(&mut r)?.clone();
             let params = decorator_params(&mut r, true)?;
             let found = if r.eat(":")? {
                 let found = clauses(&mut r, true)?;
@@ -1051,7 +1051,6 @@ pub(crate) fn decorator_head(chunk: &Chunk, body: Option<Block>) -> Checked<Deco
             tree
         }
         DecoratorForm::Targets => {
-            let name = decorator_name(&mut r)?.clone();
             let params = if r.is("(") {
                 decorator_params(&mut r, false)?
             } else {
@@ -1086,7 +1085,6 @@ pub(crate) fn decorator_head(chunk: &Chunk, body: Option<Block>) -> Checked<Deco
             })
         }
         DecoratorForm::Alias => {
-            let name = decorator_name(&mut r)?.clone();
             r.expect("=")?;
             let mark = r.mark();
             let target = Decorator {
