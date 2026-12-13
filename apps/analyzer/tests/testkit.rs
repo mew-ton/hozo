@@ -13,11 +13,12 @@ mod common;
 use common::{no_range, shown, unranged, Shown};
 use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
-    classify_boundary, classify_fault, classify_kind, classify_model_member, classify_role,
-    classify_word, Block, Boundary, CaseTyping, Chunk, ClassifySubject, Cursor, Declaration,
-    DecoratorDecl, DecoratorsRead, EffectType, Enclosed, Entry, Fault, FnTypeRead, Kind, Leaves,
-    ModelMember, OutOfOrder, OutOfRange, Role, Scope, Scoping, ShapedType, Step, Token, TypeExpr,
-    TypePrefix, TypeRead, Unreadable, Violation, WiringRead, Word,
+    classify_boundary, classify_fault, classify_group, classify_kind, classify_model_member,
+    classify_role, classify_word, Block, Boundary, CaseTyping, Chunk, ClassifySubject, Cursor,
+    Declaration, DecoratorDecl, DecoratorsRead, EffectType, Enclosed, Entry, Fault, FnTypeRead,
+    Group, Heading, Kind, Leaves, ModelMember, OutOfOrder, OutOfRange, Role, Scope, Scoping,
+    ShapedType, Space, Step, Token, TypeExpr, TypePrefix, TypeRead, Unreadable, Violation,
+    WiringRead, Word,
 };
 use hozo_analyzer::Analyzer;
 use hozo_common::generated::{Position, Range, SourceFile};
@@ -337,11 +338,21 @@ impl ScopesCases for Cases {
             ),
             scope("a.b", tokens[16..21].to_vec(), tokens[21].range.clone()),
         ];
+        let heading = |name: &str, outer: &str, label: &Token| Heading {
+            name: name.to_string(),
+            outer: outer.to_string(),
+            label: label.range.clone(),
+        };
+        let headings = vec![
+            heading("a", "", &tokens[6]),
+            heading("a.b", "a", &tokens[14]),
+        ];
         ScopesCase {
             tokens: input,
             then: then(move |got: &Got<Scoping>| {
                 let got = value(got);
                 assert_eq!(got.scopes, want);
+                assert_eq!(got.headings, headings);
                 assert!(
                     got.violations.is_empty(),
                     "violations: {:?}",
@@ -1104,6 +1115,140 @@ impl CoreNamedCases for Cases {
     }
 }
 
+/// 宣言の種類ごとの、宣言の表の行: 先端、終端、名前。名前空間は `a`。分類 `Group` の、組ごと。
+const TYPED: [(&str, &str, &str); 5] = [
+    ("model Order {", "}", "Order"),
+    ("scalar Email extends string", ";", "Email"),
+    ("union Result {", "}", "Result"),
+    ("exception Gone", ";", "Gone"),
+    ("classify Size of User {", "}", "Size"),
+];
+const APPLIED: [(&str, &str, &str); 6] = [
+    ("state users : list < User >", ";", "users"),
+    ("ambient label : string", ";", "label"),
+    ("fn ping ( )", ";", "ping"),
+    ("read fn all ( ) : User [ ] reads users", ";", "all"),
+    (
+        "effect fn add ( user : User ) : effects users.post",
+        ";",
+        "add",
+    ),
+    ("decorator mark for model", ";", "mark"),
+];
+
+/// 名前 `name` のデコレータの宣言の行。
+fn decorator_entry(file: &str, namespace: &str, name: &str) -> Entry {
+    entry(
+        file,
+        namespace,
+        &format!("decorator {name} for state"),
+        ";",
+        name,
+    )
+}
+
+impl FoldedCases for Cases {
+    fn ok(&self) -> FoldedCase {
+        FoldedCase {
+            name: word("Order_Item"),
+            then: then(|got: &Got<String>| assert_eq!(value(got), "orderitem")),
+        }
+    }
+}
+
+impl SimilarCases for Cases {
+    fn ok(&self) -> SimilarCase {
+        let table = vec![
+            model_entry("a.hozo", "a", "OrderItem"),
+            op_entry("a.hozo", "a", "orderItem"),
+            model_entry("a.hozo", "a", "Order_Item"),
+            decorator_entry("b.hozo", "", "g_mark"),
+        ];
+        let known = vec![decorator_entry("hozo:plugin/v/v.hozo", "", "gMark")];
+        let want = vec![table[2].clone(), table[3].clone()];
+        SimilarCase {
+            table,
+            known,
+            then: then(move |got: &Got<Vec<Entry>>| {
+                assert_eq!(*value(got), want);
+            }),
+        }
+    }
+}
+
+impl SimilarMessageCases for Cases {
+    fn ok(&self) -> SimilarMessageCase {
+        SimilarMessageCase {
+            name: word("order_item"),
+            then: not_empty(),
+        }
+    }
+}
+
+/// 名前空間のブロック: ファイル `file` の、名前 `name` のブロック。外側のブロックの名前は `outer`。書いた名前の位置は、
+/// 行 `line` の、列 1 から、一文字。
+fn space(file: &str, name: &str, outer: &str, line: i64) -> Space {
+    Space {
+        file: file.to_string(),
+        heading: Heading {
+            name: name.to_string(),
+            outer: outer.to_string(),
+            label: Range {
+                start: Position { line, col: 1 },
+                end: Position { line, col: 2 },
+            },
+        },
+    }
+}
+
+/// 語彙のファイルのブロック。
+fn supplied(name: &str, outer: &str) -> Space {
+    space("hozo:plugin/v/v.hozo", name, outer, 1)
+}
+
+impl ClaimedCases for Cases {
+    fn ok(&self) -> ClaimedCase {
+        let spaces = vec![
+            space("a.hozo", "app", "", 1),
+            space("a.hozo", "acme.auth", "", 2),
+            space("a.hozo", "acme", "", 3),
+            space("b.hozo", "acme.auth.x", "acme.auth", 4),
+            space("b.hozo", "acme.authx", "", 5),
+        ];
+        let want = vec![spaces[1].clone(), spaces[3].clone()];
+        ClaimedCase {
+            spaces,
+            vocabulary: vec![supplied("http", ""), supplied("acme.auth", "")],
+            then: then(move |got: &Got<Vec<Space>>| assert_eq!(*value(got), want)),
+        }
+    }
+}
+
+impl OutermostCases for Cases {
+    fn ok(&self) -> OutermostCase {
+        let spaces = vec![
+            space("a.hozo", "http", "", 1),
+            space("a.hozo", "http.sub", "http", 2),
+            space("a.hozo", "http.sub.deep", "http.sub", 3),
+            space("b.hozo", "acme.auth", "acme", 4),
+        ];
+        let want = vec![spaces[0].clone(), spaces[3].clone()];
+        OutermostCase {
+            spaces,
+            then: then(move |got: &Got<Vec<Space>>| assert_eq!(*value(got), want)),
+        }
+    }
+}
+
+impl ClaimedMessageCases for Cases {
+    fn ok(&self) -> ClaimedMessageCase {
+        ClaimedMessageCase {
+            space: space("a.hozo", "http", "", 1),
+            then: not_empty(),
+        }
+    }
+}
+
 /// メッセージが、空でないことを確かめる。文は、実装が決める。
 fn not_empty() -> Then<String> {
     then(|got: &Got<String>| {
@@ -1139,6 +1284,24 @@ impl CoreNameMessageCases for Cases {
 }
 
 impl LeafCases for Cases {
+    fn folded(&self) -> &dyn FoldedCases {
+        self
+    }
+    fn similar(&self) -> &dyn SimilarCases {
+        self
+    }
+    fn similar_message(&self) -> &dyn SimilarMessageCases {
+        self
+    }
+    fn claimed(&self) -> &dyn ClaimedCases {
+        self
+    }
+    fn outermost(&self) -> &dyn OutermostCases {
+        self
+    }
+    fn claimed_message(&self) -> &dyn ClaimedMessageCases {
+        self
+    }
     fn tokens(&self) -> &dyn TokensCases {
         self
     }
@@ -1233,6 +1396,512 @@ fn assert_duplicates(table: &Vec<Entry>, want: &[usize]) {
 fn assert_duplicates_after(table: &Vec<Entry>, known: &Vec<Entry>, want: &[usize]) {
     let want: Vec<Entry> = want.iter().map(|at| table[*at].clone()).collect();
     assert_eq!(*value(&Analyzer.duplicates(table, known)), want);
+}
+
+/// 葉 `similar` が、`table` と、先にある表 `known` から、`table` の、番号 `want` の行を、その順に返すことを確かめる。
+fn assert_similar(table: &Vec<Entry>, known: &Vec<Entry>, want: &[usize]) {
+    let want: Vec<Entry> = want.iter().map(|at| table[*at].clone()).collect();
+    assert_eq!(*value(&Analyzer.similar(table, known)), want);
+}
+
+/// 葉 `similar`: 同じスコープの、同じ組に、畳んだ名前が同じで、名前の違う、前の行か、先にある表の行がある行
+/// （`Requirement.ANALYZER_REQ19`）。
+#[test]
+fn similar_entries() {
+    let mut s = Suite::new();
+    s.case("空の表", || {
+        assert_similar(&vec![], &vec![], &[]);
+        assert_similar(&vec![], &vec![model_entry("v.hozo", "a", "X")], &[]);
+    });
+    s.case("似た名前のない表", || {
+        let table = vec![
+            model_entry("a.hozo", "a", "Order"),
+            model_entry("a.hozo", "a", "Item"),
+            op_entry("a.hozo", "a", "place"),
+        ];
+        assert_similar(&table, &vec![], &[]);
+    });
+    s.case(
+        "大文字と小文字だけが違う名前は、後の行。前の行は、返さない",
+        || {
+            let table = vec![
+                model_entry("a.hozo", "a", "Order"),
+                model_entry("a.hozo", "a", "order"),
+            ];
+            assert_similar(&table, &vec![], &[1]);
+        },
+    );
+    s.case("_ だけが違う名前", || {
+        let table = vec![
+            op_entry("a.hozo", "a", "get_user"),
+            op_entry("a.hozo", "a", "getUser"),
+            op_entry("a.hozo", "a", "_get__user_"),
+        ];
+        assert_similar(&table, &vec![], &[1, 2]);
+    });
+    s.case("組の違う宣言は、比べない", || {
+        let table = vec![
+            model_entry("a.hozo", "a", "Order"),
+            op_entry("a.hozo", "a", "order"),
+        ];
+        assert_similar(&table, &vec![], &[]);
+        let known = vec![op_entry("v.hozo", "a", "ORDER")];
+        assert_similar(&vec![model_entry("a.hozo", "a", "order")], &known, &[]);
+    });
+    s.case(
+        "同じ組なら、宣言の種類が違っても、比べる",
+        || {
+            let rows = |group: &[(&str, &str, &str)]| -> Vec<Entry> {
+                group
+                    .iter()
+                    .map(|(head, tail, name)| entry("a.hozo", "a", head, tail, name))
+                    .collect()
+            };
+            // Typed: Order、Email、Result、Gone、Size の後ろに、種類の違う、似た名前。
+            let mut typed = rows(&TYPED);
+            typed.push(entry("a.hozo", "a", "exception ORDER", ";", "ORDER"));
+            typed.push(model_entry("a.hozo", "a", "e_mail"));
+            typed.push(entry(
+                "a.hozo",
+                "a",
+                "scalar gone extends string",
+                ";",
+                "gone",
+            ));
+            assert_similar(&typed, &vec![], &[5, 6, 7]);
+            // Applied: users、label、ping、all、add、mark の後ろに、種類の違う、似た名前。
+            let mut applied = rows(&APPLIED);
+            applied.push(decorator_entry("a.hozo", "a", "Users"));
+            applied.push(op_entry("a.hozo", "a", "LABEL"));
+            applied.push(entry("a.hozo", "a", "state p_ing : int", ";", "p_ing"));
+            assert_similar(&applied, &vec![], &[6, 7, 8]);
+        },
+    );
+    s.case(
+        "別のスコープの、似た名前は、当たらない",
+        || {
+            let table = vec![
+                model_entry("a.hozo", "a", "Order"),
+                model_entry("a.hozo", "a.sub", "order"),
+                model_entry("a.hozo", "", "ORDER"),
+                model_entry("a.hozo", "b", "Order_"),
+            ];
+            assert_similar(&table, &vec![], &[]);
+        },
+    );
+    s.case("グローバルの、似た名前", || {
+        let table = vec![
+            decorator_entry("a.hozo", "", "gMark"),
+            decorator_entry("b.hozo", "", "g_mark"),
+        ];
+        assert_similar(&table, &vec![], &[1]);
+    });
+    s.case(
+        "同じ名前の行（葉 duplicates が返す行）は、返さない",
+        || {
+            let table = vec![
+                model_entry("a.hozo", "a", "Order"),
+                model_entry("a.hozo", "a", "Order"),
+            ];
+            assert_similar(&table, &vec![], &[]);
+        },
+    );
+    s.case(
+        "同じ名前の、前の行がある行は、似た名前の、前の行もあっても、返さない",
+        || {
+            let table = vec![
+                model_entry("a.hozo", "a", "Order"),
+                model_entry("a.hozo", "a", "order"),
+                model_entry("a.hozo", "a", "order"),
+            ];
+            assert_similar(&table, &vec![], &[1]);
+        },
+    );
+    s.case(
+        "組の違う、同じ名前の行（葉 duplicates が返す行）も、比べる相手になる",
+        || {
+            // fn Order は、model Order と同じ名前なので、返さない。fn ORDER は、fn Order と、似た名前。
+            let table = vec![
+                model_entry("a.hozo", "a", "Order"),
+                op_entry("a.hozo", "a", "Order"),
+                op_entry("a.hozo", "a", "ORDER"),
+            ];
+            assert_similar(&table, &vec![], &[2]);
+        },
+    );
+    s.case("三つあれば、二つ目と、三つ目", || {
+        let table = vec![
+            model_entry("a.hozo", "a", "a_b"),
+            model_entry("a.hozo", "a", "aB"),
+            model_entry("b.hozo", "a", "AB"),
+        ];
+        assert_similar(&table, &vec![], &[1, 2]);
+    });
+    s.case("先にある表の行と、似た名前の行", || {
+        let known = vec![decorator_entry("hozo:plugin/v/v.hozo", "", "gMark")];
+        let table = vec![
+            decorator_entry("a.hozo", "", "other"),
+            decorator_entry("a.hozo", "", "g_mark"),
+        ];
+        assert_similar(&table, &known, &[1]);
+    });
+    s.case(
+        "先にある表の行と、同じ名前の行は、返さない。その行があっても、似た名前の行は、返す",
+        || {
+            let known = vec![decorator_entry("hozo:plugin/v/v.hozo", "", "gMark")];
+            let table = vec![
+                model_entry("a.hozo", "", "gMark"),
+                decorator_entry("a.hozo", "", "g_mark"),
+            ];
+            assert_similar(&table, &known, &[1]);
+        },
+    );
+    s.case(
+        "先にある表の行は、返さない: 先にある表の中の、似た名前も",
+        || {
+            let known = vec![
+                model_entry("hozo:plugin/x/x.hozo", "x", "Same"),
+                model_entry("hozo:plugin/y/y.hozo", "x", "same"),
+            ];
+            let table = vec![model_entry("a.hozo", "a", "Other")];
+            assert_similar(&table, &known, &[]);
+        },
+    );
+    s.case(
+        "先にある表の行は、表のどの行よりも、前: 表の最初の行も、当たる",
+        || {
+            let known = vec![model_entry("hozo:plugin/v/v.hozo", "a", "order")];
+            let table = vec![model_entry("a.hozo", "a", "Order")];
+            assert_similar(&table, &known, &[0]);
+        },
+    );
+    s.finish();
+}
+
+/// 葉 `folded`: 大文字を小文字にし、`_` を除く。
+#[test]
+fn folded_names() {
+    let mut s = Suite::new();
+    for (name, want) in [
+        ("order", "order"),
+        ("ORDER", "order"),
+        ("gMark", "gmark"),
+        ("g_mark", "gmark"),
+        ("__a__B_", "ab"),
+        ("a_1B2", "a1b2"),
+        ("_", ""),
+    ] {
+        s.case(&format!("{name} は {want:?}"), || {
+            assert_eq!(value(&Analyzer.folded(&word(name))), want);
+        });
+    }
+    s.finish();
+}
+
+/// 分類 `Group` の例。
+struct Groups;
+
+impl GroupExamples for Groups {
+    fn typed(&self) -> Entry {
+        model_entry("a.hozo", "a", "Order")
+    }
+    fn applied(&self) -> Entry {
+        op_entry("a.hozo", "a", "place")
+    }
+}
+
+#[test]
+fn group() {
+    run_group(&Analyzer, &Groups);
+}
+
+/// 分類 `Group`: 宣言の種類（分類 `Kind`）ごとの組。
+#[test]
+fn group_of_kinds() {
+    let group_of = |(head, tail, name): &(&str, &str, &str)| match classify_group(
+        &Analyzer,
+        &entry("a.hozo", "a", head, tail, name),
+    ) {
+        Ok(group) => group,
+        Err(err) => panic!("{head:?}: want a case, got {err}"),
+    };
+    let mut s = Suite::new();
+    for row in &TYPED {
+        s.case(&format!("Typed: {}", row.0), || {
+            assert_eq!(group_of(row), Group::Typed);
+        });
+    }
+    for row in &APPLIED {
+        s.case(&format!("Applied: {}", row.0), || {
+            assert_eq!(group_of(row), Group::Applied);
+        });
+    }
+    s.finish();
+}
+
+/// 葉 `claimed`: 名前が、語彙のブロックの名前と同じか、その下のブロック（`Requirement.ANALYZER_REQ18`）。
+#[test]
+fn claimed_spaces() {
+    let claimed = |spaces: &Vec<Space>, vocabulary: &Vec<Space>, want: &[usize]| {
+        let want: Vec<Space> = want.iter().map(|at| spaces[*at].clone()).collect();
+        assert_eq!(*value(&Analyzer.claimed(spaces, vocabulary)), want);
+    };
+    let vocabulary = vec![supplied("acme.auth", ""), supplied("http", "")];
+    let mut s = Suite::new();
+    s.case("空の並び", || {
+        claimed(&vec![], &vocabulary, &[]);
+        claimed(&vec![], &vec![], &[]);
+    });
+    s.case("語彙のブロックがなければ、空", || {
+        claimed(&vec![space("a.hozo", "http", "", 1)], &vec![], &[]);
+    });
+    s.case("語彙のブロックと、同じ名前", || {
+        claimed(
+            &vec![space("a.hozo", "acme.auth", "", 1)],
+            &vocabulary,
+            &[0],
+        );
+        claimed(&vec![space("a.hozo", "http", "", 1)], &vocabulary, &[0]);
+    });
+    s.case("語彙のブロックの名前の、下", || {
+        let spaces = vec![
+            space("a.hozo", "acme.auth.x", "", 1),
+            space("a.hozo", "http.a.b.c", "http.a.b", 2),
+        ];
+        claimed(&spaces, &vocabulary, &[0, 1]);
+    });
+    s.case(
+        "語彙のブロックの名前の、上は、下でない",
+        || {
+            claimed(&vec![space("a.hozo", "acme", "", 1)], &vocabulary, &[]);
+        },
+    );
+    s.case(
+        "下は、要素の並びで比べる: 文字の並びの前が同じだけでは、下でない",
+        || {
+            let spaces = vec![
+                space("a.hozo", "acme.authx", "", 1),
+                space("a.hozo", "httpx", "", 2),
+                space("a.hozo", "http2.sub", "", 3),
+            ];
+            claimed(&spaces, &vocabulary, &[]);
+        },
+    );
+    s.case(
+        "要素の並びの、途中や、後ろが同じだけでは、下でない",
+        || {
+            let spaces = vec![
+                space("a.hozo", "app.http", "app", 1),
+                space("a.hozo", "x.acme.auth", "", 2),
+                space("a.hozo", "auth", "", 3),
+            ];
+            claimed(&spaces, &vocabulary, &[]);
+        },
+    );
+    s.case(
+        "見るのは、名前だけ: 外側の名前と、ファイルは、関わらない",
+        || {
+            let spaces = vec![
+                space("hozo:plugin/v/v.hozo", "http", "", 1),
+                space("a.hozo", "app", "http", 2),
+            ];
+            claimed(&spaces, &vocabulary, &[0]);
+        },
+    );
+    s.case(
+        "並びは、spaces の順。同じ名前のブロックが二つあれば、二つ",
+        || {
+            let spaces = vec![
+                space("a.hozo", "http.z", "", 1),
+                space("a.hozo", "app", "", 2),
+                space("a.hozo", "acme.auth", "", 3),
+                space("b.hozo", "http.z", "", 4),
+            ];
+            claimed(&spaces, &vocabulary, &[0, 2, 3]);
+        },
+    );
+    s.case("語彙のブロックは、返さない", || {
+        let spaces = vec![space("a.hozo", "app", "", 1)];
+        claimed(&spaces, &vocabulary, &[]);
+    });
+    s.finish();
+}
+
+/// 葉 `outermost`: 外側の名前が、並びのどのブロックの名前でもないブロック（`Requirement.ANALYZER_REQ18`）。
+#[test]
+fn outermost_spaces() {
+    let outermost = |spaces: &Vec<Space>, want: &[usize]| {
+        let want: Vec<Space> = want.iter().map(|at| spaces[*at].clone()).collect();
+        assert_eq!(*value(&Analyzer.outermost(spaces)), want);
+    };
+    let mut s = Suite::new();
+    s.case("空の並び", || {
+        outermost(&vec![], &[]);
+    });
+    s.case(
+        "ファイルの直下のブロックは、どれも残る",
+        || {
+            let spaces = vec![
+                space("a.hozo", "http", "", 1),
+                space("a.hozo", "http.sub", "", 2),
+                space("b.hozo", "http", "", 3),
+            ];
+            outermost(&spaces, &[0, 1, 2]);
+        },
+    );
+    s.case(
+        "外側のブロックが、並びにあるブロックは、残らない",
+        || {
+            let spaces = vec![
+                space("a.hozo", "http", "", 1),
+                space("a.hozo", "http.sub", "http", 2),
+                space("a.hozo", "http.sub.deep", "http.sub", 3),
+            ];
+            outermost(&spaces, &[0]);
+        },
+    );
+    s.case(
+        "外側のブロックが、並びにないブロックは、残る",
+        || {
+            let spaces = vec![
+                space("a.hozo", "acme.auth", "acme", 1),
+                space("a.hozo", "acme.auth.x", "acme.auth", 2),
+            ];
+            outermost(&spaces, &[0]);
+        },
+    );
+    s.case(
+        "外側のブロックが、並びの後ろにあっても、残らない",
+        || {
+            let spaces = vec![
+                space("a.hozo", "http.sub", "http", 1),
+                space("b.hozo", "http", "", 2),
+            ];
+            outermost(&spaces, &[1]);
+        },
+    );
+    s.case("並びは、spaces の順", || {
+        let spaces = vec![
+            space("a.hozo", "z", "", 1),
+            space("a.hozo", "z.in", "z", 2),
+            space("a.hozo", "a", "", 3),
+            space("a.hozo", "m.x", "m", 4),
+        ];
+        outermost(&spaces, &[0, 2, 3]);
+    });
+    s.finish();
+}
+
+/// 一行の `source` を、葉 `tokens` で字句に分けて、葉 `scopes` が返す、ブロックの頭。
+fn headings_of(source: &str) -> Vec<Heading> {
+    let file = SourceFile {
+        path: "a.hozo".to_string(),
+        content: source.to_string(),
+    };
+    let tokens = Analyzer.tokens(&file);
+    let got = Analyzer.scopes(value(&tokens));
+    value(&got).headings.clone()
+}
+
+/// ブロックの頭: 名前 `name`、外側の名前 `outer`、書いた名前は、一行めの、列 `col` から、`len` 文字。
+fn heading(name: &str, outer: &str, col: i64, len: i64) -> Heading {
+    Heading {
+        name: name.to_string(),
+        outer: outer.to_string(),
+        label: Range {
+            start: Position { line: 1, col },
+            end: Position {
+                line: 1,
+                col: col + len,
+            },
+        },
+    }
+}
+
+/// 葉 `scopes` の `Scoping.headings`: 頭に違反のない名前空間のブロックごとに、一つ。
+#[test]
+fn scopes_headings() {
+    let mut s = Suite::new();
+    s.case("名前空間のないファイルは、空", || {
+        assert_eq!(headings_of("model M { x: int; } fn f();"), vec![]);
+        assert_eq!(headings_of(""), vec![]);
+    });
+    s.case("中身が空のブロックも、入る", || {
+        assert_eq!(
+            headings_of("namespace acme { }"),
+            vec![heading("acme", "", 11, 4)]
+        );
+    });
+    s.case(
+        "「.」でつないだ名前: 書いた名前の位置は、最初の字句から、最後の字句まで。外側は、空",
+        || {
+            assert_eq!(
+                headings_of("namespace acme.auth.x { fn f(); }"),
+                vec![heading("acme.auth.x", "", 11, 11)]
+            );
+        },
+    );
+    s.case(
+        "入れ子のブロック: 名前は、外側の名前につないだもの。書いた名前の位置は、そのブロックに書いた分だけ",
+        || {
+            assert_eq!(
+                headings_of("namespace a { namespace b.c { namespace d { } } }"),
+                vec![
+                    heading("a", "", 11, 1),
+                    heading("a.b.c", "a", 25, 3),
+                    heading("a.b.c.d", "a.b.c", 41, 1),
+                ]
+            );
+        },
+    );
+    s.case("並びは、始まりの順", || {
+        let source = "namespace p { namespace q { } } namespace r { } namespace s { }";
+        let names: Vec<(String, String)> = headings_of(source)
+            .into_iter()
+            .map(|h| (h.name, h.outer))
+            .collect();
+        let pair = |name: &str, outer: &str| (name.to_string(), outer.to_string());
+        assert_eq!(
+            names,
+            vec![
+                pair("p", ""),
+                pair("p.q", "p"),
+                pair("r", ""),
+                pair("s", "")
+            ]
+        );
+    });
+    s.case(
+        "同じ名前のブロックが二つあれば、二つ",
+        || {
+            assert_eq!(
+                headings_of("namespace acme { } model M { x: int; } namespace acme { }"),
+                vec![heading("acme", "", 11, 4), heading("acme", "", 50, 4)]
+            );
+        },
+    );
+    s.case(
+        "頭に違反のあるブロックと、その中のブロックは、入らない",
+        || {
+            assert_eq!(
+                headings_of("export namespace c { namespace inner { } } namespace b { }"),
+                vec![heading("b", "", 54, 1)]
+            );
+        },
+    );
+    s.case(
+        "説明のコメントのタグに違反のある名前空間は、入る",
+        || {
+            let source = format!("{DECORATOR_TAG_COMMENT} namespace acme {{ fn f(); }}");
+            let got = headings_of(&source);
+            let names: Vec<(&str, &str)> = got
+                .iter()
+                .map(|h| (h.name.as_str(), h.outer.as_str()))
+                .collect();
+            assert_eq!(names, vec![("acme", "")]);
+        },
+    );
+    s.finish();
 }
 
 /// 葉 `duplicates`: 同じスコープに、同じ名前の、先にある表（`known`）の行がある行（`Requirement.ANALYZER_REQ5`、

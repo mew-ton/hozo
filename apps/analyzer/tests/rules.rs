@@ -45,6 +45,8 @@ passing! {
     res_req6 => "RES_REQ6",
     res_req7 => "RES_REQ7",
     ns_req3 => "NS_REQ3",
+    res_req8 => "RES_REQ8",
+    res_req11 => "RES_REQ11",
 }
 
 /// 比べる組: ファイル、行、重さ、エラーコード。ファイルか位置を持たない診断は、その所が `None`。

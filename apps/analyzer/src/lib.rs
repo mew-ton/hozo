@@ -116,6 +116,22 @@ impl generated::Leaves for Analyzer {
         Ok(table::core_named(table))
     }
 
+    fn similar(&self, _table: &Vec<Entry>, _known: &Vec<Entry>) -> Result<Vec<Entry>, Error> {
+        Ok(Vec::new())
+    }
+
+    fn claimed(
+        &self,
+        _spaces: &Vec<generated::Space>,
+        _vocabulary: &Vec<generated::Space>,
+    ) -> Result<Vec<generated::Space>, Error> {
+        Ok(Vec::new())
+    }
+
+    fn outermost(&self, _spaces: &Vec<generated::Space>) -> Result<Vec<generated::Space>, Error> {
+        Ok(Vec::new())
+    }
+
     fn duplicate_message(&self, name: &Token) -> Result<String, Error> {
         Ok(format!(
             "同じスコープに、同じ名前の宣言が、前にある: {}",
@@ -207,6 +223,8 @@ fn role(token: &Token) -> Role {
         _ => Role::Other,
     }
 }
+
+impl generated::GroupCases for Analyzer {}
 
 impl generated::RoleCases for Analyzer {
     fn word(&self, v: &Token) -> Result<bool, Error> {

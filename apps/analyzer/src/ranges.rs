@@ -231,6 +231,7 @@ pub(crate) fn scopes(file: &Cursor) -> Scoping {
     scoper.level(0, "", 0);
     Scoping {
         scopes: scoper.scopes,
+        headings: Vec::new(),
         violations: scoper.violations,
     }
 }
