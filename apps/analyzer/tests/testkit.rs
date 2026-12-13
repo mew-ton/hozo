@@ -1799,7 +1799,7 @@ fn wiring_bodies() {
         (
             "fn f() { try { note(); } note(); }",
             Some("{ note(); unread[try] }"),
-            vec![(Order, at("try", 0))],
+            vec![(Order, at("note", 1))],
         ),
         (
             "exception Gone: HttpError { throw E; }",
@@ -1948,12 +1948,12 @@ fn wiring_bodies() {
         (
             "fn f() { /** d */ val x = g(y); note(); }",
             Some("{ note(); unread[/** d */] }"),
-            vec![(Order, None)],
+            vec![(Order, at("/** d */", 0))],
         ),
         (
             "fn f() { @m.k val x = g(y); note(); }",
             Some("{ note(); unread[@] }"),
-            vec![(Order, None)],
+            vec![(Order, at("@", 0))],
         ),
         // アーム一つの頭（`MatchArm`、`ElseArm`）
         (
@@ -1996,6 +1996,64 @@ fn wiring_bodies() {
             "fn f() { disjoint { { note(); } note(); } }",
             Some("{ disjoint { { note(); }; note(); }; }"),
             vec![],
+        ),
+        // 並びの誤りの位置
+        (
+            "fn f() { try { note(); } }",
+            Some("{ unread[try] }"),
+            vec![(Order, at("}", 1))],
+        ),
+        (
+            "fn f() { match (x by K) { A => note(); else => note(); $ => note(); } }",
+            Some("{ match (x by K) { A => note(); else => note(); unread[$] }; }"),
+            vec![(Lexical, at(UNREADABLE, 0))],
+        ),
+        (
+            "fn f() { try { note(); } 9223372036854775808 note(); }",
+            Some("{ unread[try, 9223372036854775808] }"),
+            vec![(TooBig, at(TOO_BIG, 0))],
+        ),
+        // なくした書き方、by の後ろの名前、レコードリテラルで終わる文
+        (
+            "fn f() { const x = g(y); note(); }",
+            Some("{ note(); unread[const] }"),
+            vec![(Order, at("const", 0))],
+        ),
+        (
+            "fn f() { match (x by single) { A => note(); } try { note(); } catch (e by list) { A => note(); } }",
+            Some("{ match (x by single) { A => note(); }; try { note(); } catch (e by list) { A => note(); }; }"),
+            vec![],
+        ),
+        (
+            "fn f() { match (x by 1) { A => note(); } note(); }",
+            Some("{ note(); unread[match] }"),
+            vec![(Order, at("1", 0))],
+        ),
+        (
+            "fn f() { val x = { a } note(); return { x } }",
+            Some("{ val x = rec{a}; note(); return rec{x}; }"),
+            vec![],
+        ),
+        (
+            "fn f() { val x = { a; b }; note(); }",
+            Some("{ note(); unread[val] }"),
+            vec![(Order, at(";", 0))],
+        ),
+        // 誤りのある要素の中のブロックの種類
+        (
+            "fn f() { try { note(); } catch (e by K extra) { A => note(); else => note(); } }",
+            Some("{ unread[try] }"),
+            vec![(Order, at("extra", 0))],
+        ),
+        (
+            "fn f() { val = match (x by K) { A => note(); B => note(); }; }",
+            Some("{ unread[val] }"),
+            vec![(Order, at("=", 0))],
+        ),
+        (
+            "fn f() { match (x by K) { A | B => { note(); throw E; }; C => note(); } }",
+            Some("{ match (x by K) { C => note(); unread[A] }; }"),
+            vec![(Order, at("|", 0))],
         ),
         // 入れ子と、違反の順
         (

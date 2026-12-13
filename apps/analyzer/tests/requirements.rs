@@ -2361,6 +2361,165 @@ impl Requirements for Analyzer {
                 );
             },
         );
+        body_cases(
+            t,
+            &[
+                (
+                    "並びの誤りの字句が、読めない字句でも、その要素は、unread に入る",
+                    "match (m by K) { A => g(); else => h(); $ => k(); }",
+                    "{ match (m by K) { A => g(); else => h(); unread[$] }; }",
+                ),
+                (
+                    "修飾を持つ try の文の unread は、修飾の最初の字句、一つ",
+                    "/** d */ try { g(); } catch (e) { h(); } k();",
+                    "{ k(); unread[/** d */] }",
+                ),
+                (
+                    "修飾を持つアームの unread は、修飾の最初の字句",
+                    "match (m by K) { @m A => g(); B => h(); }",
+                    "{ match (m by K) { B => h(); unread[@] }; }",
+                ),
+            ],
+        );
+        fault_cases(
+            t,
+            &[
+                (
+                    "catch のない try の診断は、try のブロックを閉じる「}」の、すぐ後ろの字句: 次の要素の、最初の字句",
+                    "try { g(); } k();",
+                    &[("k", 0)],
+                ),
+                (
+                    "catch のない try の診断: 次の要素がなければ、囲むブロックを閉じる「}」",
+                    "try { g(); }",
+                    &[("}", 1)],
+                ),
+                (
+                    "catch のない try の診断: 入れ子のブロックでは、そのブロックを閉じる「}」",
+                    "for (val x of xs) { try { g(x); } }",
+                    &[("}", 1)],
+                ),
+                (
+                    "修飾を持つ文の、頭の誤りの位置は、修飾の最初の字句: デコレータの適用",
+                    "@m g(); k();",
+                    &[("@", 0)],
+                ),
+                (
+                    "修飾を持つ文の、頭の誤りの位置は、修飾の最初の字句: 説明のコメント",
+                    "k(); /** d */ g();",
+                    &[("/** d */", 0)],
+                ),
+                (
+                    "修飾を持つ try の文の、頭の誤りの位置は、修飾の最初の字句",
+                    "/** d */ try { g(); } catch (e) { h(); }",
+                    &[("/** d */", 0)],
+                ),
+                (
+                    "修飾を持つアームの、頭の誤りの位置は、修飾の最初の字句",
+                    "match (m by K) { /** d */ A => g(); B => h(); }",
+                    &[("/** d */", 0)],
+                ),
+                (
+                    "誤りのある要素の中のブロック: 頭が catch で、by があれば、アームの並び",
+                    "try { g(); } catch (e by K extra) { A => h(); else => k(); }",
+                    &[("extra", 0)],
+                ),
+                (
+                    "誤りのある要素の中のブロック: by のある catch の、アームの並びの誤り",
+                    "try { g(); } catch (e by K extra) { A => h(); else => k(); B => g(); }",
+                    &[("extra", 0), ("B", 0)],
+                ),
+                (
+                    "誤りのある要素の中のブロック: 頭が catch なら、最後に throw の文を書ける",
+                    "try { g(); } catch (e extra) { h(); throw e; }",
+                    &[("extra", 0)],
+                ),
+                (
+                    "誤りのある要素の中のブロック: 頭が catch でも、最後でない throw の文は、並びの誤り",
+                    "try { g(); } catch (e extra) { throw e; h(); }",
+                    &[("extra", 0), ("throw", 0)],
+                ),
+                (
+                    "誤りのある要素の中のブロック: 先端に match があれば、アームの並び",
+                    "val = match (m by K) { A => g(); B => h(); }",
+                    &[("=", 0)],
+                ),
+                (
+                    "誤りのある要素の中のブロック: 先端に match があれば、アームの数も、数える",
+                    "val = match (m by K) { }",
+                    &[("=", 0), ("}", 0)],
+                ),
+                (
+                    "誤りのある要素の中のブロック: 引数に書いた match の波括弧も、アームの並び",
+                    "g(match (m by K) { A => 1; B => 2; }); k();",
+                    &[("match", 0)],
+                ),
+                (
+                    "誤りのある要素の中のブロック: アームの本体に書いた match の波括弧も、アームの並び",
+                    "match (m by K) { A => match (n by L) { B => g(); else => h(); }; C => h(); }",
+                    &[("match", 1)],
+                ),
+                (
+                    "誤りのある要素の中のブロック: 頭が disjoint で、次が「{」なら、disjoint のアームの並び",
+                    "@m disjoint { g(); return x; }",
+                    &[("@", 0), ("return", 0)],
+                ),
+                (
+                    "誤りのある要素の中のブロック: disjoint のアームの数も、数える",
+                    "@m disjoint { g(); }",
+                    &[("@", 0), ("}", 0)],
+                ),
+                (
+                    "誤りのある要素の中のブロック: 先端に「=>」があれば、最後に throw の文を書ける",
+                    "match (m by K) { A | B => { g(); throw E; }; C => h(); }",
+                    &[("|", 0)],
+                ),
+                (
+                    "誤りのある要素の中のブロック: 先端に「=>」があっても、最後でない throw の文は、並びの誤り",
+                    "match (m by K) { A | B => { throw E; g(); }; C => h(); }",
+                    &[("|", 0), ("throw", 0)],
+                ),
+                (
+                    "誤りのある要素の中のブロック: ほかは、文の並び（for）",
+                    "for (val of xs) { g(); throw E; }",
+                    &[("of", 0), ("throw", 0)],
+                ),
+                (
+                    "誤りのある要素の中のブロック: ほかは、文の並び（try）",
+                    "try now { g(); throw E; } catch (e) { h(); }",
+                    &[("now", 0), ("throw", 0)],
+                ),
+            ],
+        );
+        t.case(
+            "並びの誤りの字句が、読めない字句なら、並びの誤りの診断は、出ない: アーム",
+            || {
+                assert_diagnostics(
+                    &op_source("match (m by K) { A => g(); else => h(); $ => k(); }"),
+                    &[at(SYN, "$")],
+                );
+            },
+        );
+        t.case(
+            "並びの誤りの字句が、範囲を超えるリテラルなら、並びの誤りの診断は、出ない: アーム",
+            || {
+                assert_diagnostics(
+                    &op_source(
+                        "match (m by K) { A => g(); else => h(); 9223372036854775808 => k(); }",
+                    ),
+                    &[at(LIT, "9223372036854775808")],
+                );
+            },
+        );
+        t.case("並びの誤りの字句が、読めない字句なら、並びの誤りの診断は、出ない: catch のない try の、次の要素", || {
+            assert_diagnostics(&op_source("try { g(); } $ k();"), &[at(SYN, "$")]);
+        });
+        t.case("並びの誤りの字句が、範囲を超えるリテラルなら、並びの誤りの診断は、出ない: catch のない try の、次の要素", || {
+            assert_diagnostics(
+                &op_source("try { g(); } 9223372036854775808 k();"),
+                &[at(LIT, "9223372036854775808")],
+            );
+        });
     }
 
     fn analyzer_req14(&self, t: &mut Suite) {
@@ -2508,16 +2667,6 @@ impl Requirements for Analyzer {
             ],
         );
         t.case(
-            "修飾を持つ文と、修飾を持つアームは、SYN_REQ3 が一つずつ",
-            || {
-                assert_diagnostics(&op_source("@m g();"), &[on_line(SYN, 1)]);
-                assert_diagnostics(
-                    &op_source("match (m by K) { /** d */ A => g(); B => h(); }"),
-                    &[on_line(SYN, 1)],
-                );
-            },
-        );
-        t.case(
             "range: Try.catching は、catch から、その波括弧を閉じる「}」まで",
             || {
                 assert_ranges(
@@ -2552,6 +2701,228 @@ impl Requirements for Analyzer {
                 );
             },
         );
+        body_cases(
+            t,
+            &[
+                (
+                    "なくした書き方 const 名前 = 式 は、その文の頭の誤り",
+                    "const x = g(); k();",
+                    "{ k(); unread[const] }",
+                ),
+                (
+                    "const は、予約語ではない: 次の字句が「=」なら、Assign",
+                    "const = g();",
+                    "{ const = g(); }",
+                ),
+                (
+                    "レコードリテラルで終わる文は、「;」を省ける: ブロックの途中",
+                    "val x = { a } k();",
+                    "{ val x = rec{a}; k(); }",
+                ),
+                (
+                    "レコードリテラルで終わる文は、「;」を省ける: 続けて二つ",
+                    "x = { a } y = { b: 1 } return { x, y }",
+                    "{ x = rec{a}; y = rec{b: lit(1)}; return rec{x, y}; }",
+                ),
+                (
+                    "レコードリテラルで終わる文は、「;」を省ける: ブロックの最後",
+                    "k(); xs collect { a }",
+                    "{ k(); xs collect rec{a}; }",
+                ),
+                (
+                    "レコードリテラルで終わる文は、「;」を省ける: 入れ子のブロックの中",
+                    "for (val i of xs) { ys collect { i } g(i); }",
+                    "{ for (i of xs) { ys collect rec{i}; g(i); }; }",
+                ),
+                (
+                    "レコードリテラルで終わる文は、「;」を省ける: アームのブロックの中",
+                    "match (m by K) { A => { x = { a } g(); }; }",
+                    "{ match (m by K) { A => { x = rec{a}; g(); }; }; }",
+                ),
+                (
+                    "レコードリテラルで終わる文: 中のレコードリテラルを閉じた「}」では、終わらない",
+                    "val x = { a: { b } } k();",
+                    "{ val x = rec{a: rec{b}}; k(); }",
+                ),
+                (
+                    "レコードリテラルを閉じた「}」の次が「;」なら、その文の続き",
+                    "val x = { a }; k();",
+                    "{ val x = rec{a}; k(); }",
+                ),
+                (
+                    "レコードリテラルを閉じた「}」の次が「??」なら、その文の続き",
+                    "val x = { a } ?? b; val y = { a } ?? { b } k();",
+                    "{ val x = rec{a} ?? b; val y = rec{a} ?? rec{b}; k(); }",
+                ),
+                (
+                    "丸括弧の中の、レコードリテラルを閉じた「}」では、文は、終わらない",
+                    "g({ a }, b); k({ a });",
+                    "{ g(rec{a}, b); k(rec{a}); }",
+                ),
+                (
+                    "角括弧の中の、レコードリテラルを閉じた「}」では、文は、終わらない",
+                    "val x = [{ a }, { b }]; k();",
+                    "{ val x = [rec{a}, rec{b}]; k(); }",
+                ),
+                (
+                    "レコードリテラルの中の「;」では、文を、切らない",
+                    "val x = { a; b }; k();",
+                    "{ k(); unread[val] }",
+                ),
+                (
+                    "丸括弧で終わる文は、レコードリテラルを渡していても、「;」を省けない",
+                    "g({ a }) k();",
+                    "{ unread[g] }",
+                ),
+                (
+                    "名前で終わる文は、「;」を省けない",
+                    "val x = y k();",
+                    "{ unread[val] }",
+                ),
+                (
+                    "角括弧で終わる文は、「;」を省けない",
+                    "val x = [a] k();",
+                    "{ unread[val] }",
+                ),
+                (
+                    "アームの終わりの「;」は、省けない",
+                    "match (m by K) { A => g() B => h(); }",
+                    "{ match (m by K) { unread[A] }; }",
+                ),
+                (
+                    "Assign の名前は、修飾しない名前: 修飾した名前の後ろの「=」は、順序の違反",
+                    "a.b = g(); k();",
+                    "{ k(); unread[a.b] }",
+                ),
+                (
+                    "Collect の名前は、修飾しない名前: 修飾した名前の後ろの collect は、順序の違反",
+                    "a.b collect g(); k();",
+                    "{ k(); unread[a.b] }",
+                ),
+                (
+                    "ValName の名前は、修飾しない名前",
+                    "val a.b = g(); k();",
+                    "{ k(); unread[val] }",
+                ),
+                (
+                    "catch が受ける例外の名前は、修飾しない名前",
+                    "try { g(); } catch (a.b) { h(); } k();",
+                    "{ k(); unread[try] }",
+                ),
+                (
+                    "for の丸括弧の中は、val から",
+                    "for (x of xs) { g(); } k();",
+                    "{ k(); unread[for] }",
+                ),
+            ],
+        );
+        fault_cases(
+            t,
+            &[
+                (
+                    "なくした書き方 const 名前 = 式 の診断は、const",
+                    "const x = g(); k();",
+                    &[("const", 0)],
+                ),
+                (
+                    "レコードリテラルの中の「;」の診断は、その「;」一つ",
+                    "val x = { a; b }; k();",
+                    &[(";", 0)],
+                ),
+                (
+                    "丸括弧で終わる文の後ろの、次の文の頭",
+                    "g({ a }) k();",
+                    &[("k", 0)],
+                ),
+                (
+                    "名前で終わる文の後ろの、次の文の頭",
+                    "val x = y k();",
+                    &[("k", 0)],
+                ),
+                (
+                    "角括弧で終わる文の後ろの、次の文の頭",
+                    "val x = [a] k();",
+                    &[("k", 0)],
+                ),
+                (
+                    "アームの終わりの「;」がない所の診断は、次のアームの頭",
+                    "match (m by K) { A => g() B => h(); }",
+                    &[("B", 0)],
+                ),
+                ("修飾した名前の後ろの「=」", "a.b = g(); k();", &[("=", 0)]),
+                (
+                    "修飾した名前の後ろの collect",
+                    "a.b collect g(); k();",
+                    &[("collect", 0)],
+                ),
+                (
+                    "val の後ろの、修飾した名前",
+                    "val a.b = g(); k();",
+                    &[("a.b", 0)],
+                ),
+                (
+                    "catch の丸括弧の中の、修飾した名前",
+                    "try { g(); } catch (a.b) { h(); } k();",
+                    &[("a.b", 0)],
+                ),
+                (
+                    "for の丸括弧の中の、val でない字句",
+                    "for (x of xs) { g(); } k();",
+                    &[("x", 0)],
+                ),
+            ],
+        );
+        t.case(
+            "range: 「;」を省いた、レコードリテラルで終わる文は、その「}」まで",
+            || {
+                assert_ranges(
+                    "fn f() { val x = { a } k(); }\n",
+                    &[
+                        "Block: { val x = { a } k(); }",
+                        "Stmt: val x = { a }",
+                        "Record: { a }",
+                        "Stmt: k();",
+                        "Call: k()",
+                    ],
+                );
+            },
+        );
+        t.case("range: Try.catching は、文の終わりの「;」を含まない。アームの並びの catch も、「}」まで", || {
+            assert_ranges(
+                "fn f() { try { g(); } catch (e by K) { A => h(); }; }\n",
+                &[
+                    "Block: { try { g(); } catch (e by K) { A => h(); }; }",
+                    "Stmt: try { g(); } catch (e by K) { A => h(); };",
+                    "Block: { g(); }",
+                    "Stmt: g();",
+                    "Call: g()",
+                    "Catching: catch (e by K) { A => h(); }",
+                    "MatchArm: A => h();",
+                    "Call: h()",
+                ],
+            );
+        });
+        t.case("range: Block.closing の Throw と、disjoint のブロックのアームは、後ろの「;」を含まない", || {
+            assert_ranges(
+                "fn f() { disjoint { { g(); }; h(); } try { g(); } catch (e) { throw e; } }\n",
+                &[
+                    "Block: { disjoint { { g(); }; h(); } try { g(); } catch (e) { throw e; } }",
+                    "Stmt: disjoint { { g(); }; h(); }",
+                    "Block: { g(); }",
+                    "Stmt: g();",
+                    "Call: g()",
+                    "Stmt: h();",
+                    "Call: h()",
+                    "Stmt: try { g(); } catch (e) { throw e; }",
+                    "Block: { g(); }",
+                    "Stmt: g();",
+                    "Call: g()",
+                    "Catching: catch (e) { throw e; }",
+                    "Block: { throw e; }",
+                    "Throw: throw e",
+                ],
+            );
+        });
     }
 
     fn analyzer_req15(&self, t: &mut Suite) {
@@ -2767,6 +3138,86 @@ impl Requirements for Analyzer {
                     ],
                 );
             },
+        );
+        body_cases(
+            t,
+            &[
+                (
+                    "Match.classifier: single も、その字句で、木に入る",
+                    "match (x by single) { A => g(); else => h(); }",
+                    "{ match (x by single) { A => g(); else => h(); }; }",
+                ),
+                (
+                    "CatchArms.classifier: list、single、nullable も、その字句で、木に入る",
+                    "try { g(); } catch (e by list) { A => h(); } try { g(); } catch (e by single) { A => h(); } try { g(); } catch (e by nullable) { A => h(); }",
+                    "{ try { g(); } catch (e by list) { A => h(); }; try { g(); } catch (e by single) { A => h(); }; try { g(); } catch (e by nullable) { A => h(); }; }",
+                ),
+                (
+                    "match の by の後ろの、リテラルは、順序の違反",
+                    "match (m by 1) { A => g(); } k();",
+                    "{ k(); unread[match] }",
+                ),
+                (
+                    "match の by の後ろの、予約語は、順序の違反",
+                    "match (m by else) { A => g(); } k();",
+                    "{ k(); unread[match] }",
+                ),
+                (
+                    "catch の by の後ろの、リテラルは、順序の違反",
+                    "try { g(); } catch (e by 1) { A => h(); } k();",
+                    "{ k(); unread[try] }",
+                ),
+                (
+                    "catch の by の後ろの、予約語は、順序の違反",
+                    "try { g(); } catch (e by else) { A => h(); } k();",
+                    "{ k(); unread[try] }",
+                ),
+                (
+                    "MatchArm.cases の名前は、修飾しない名前",
+                    "match (m by K) { a.b => g(); C => h(); }",
+                    "{ match (m by K) { C => h(); unread[a.b] }; }",
+                ),
+                (
+                    "Call の引数の、最後の「,」は、書けない",
+                    "g(a,); k();",
+                    "{ k(); unread[g] }",
+                ),
+            ],
+        );
+        fault_cases(
+            t,
+            &[
+                (
+                    "match の by の後ろの、リテラル",
+                    "match (m by 1) { A => g(); } k();",
+                    &[("1", 0)],
+                ),
+                (
+                    "match の by の後ろの、予約語",
+                    "match (m by else) { A => g(); } k();",
+                    &[("else", 0)],
+                ),
+                (
+                    "catch の by の後ろの、リテラル",
+                    "try { g(); } catch (e by 1) { A => h(); } k();",
+                    &[("1", 0)],
+                ),
+                (
+                    "catch の by の後ろの、予約語",
+                    "try { g(); } catch (e by else) { A => h(); } k();",
+                    &[("else", 0)],
+                ),
+                (
+                    "アームのケースの位置の、修飾した名前",
+                    "match (m by K) { a.b => g(); C => h(); }",
+                    &[("a.b", 0)],
+                ),
+                (
+                    "Call の引数の、最後の「,」の後ろの「)」",
+                    "g(a,); k();",
+                    &[(")", 1)],
+                ),
+            ],
         );
     }
 }
