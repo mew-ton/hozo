@@ -154,10 +154,10 @@ impl generated::Leaves for Analyzer {
     fn decorator_head(
         &self,
         chunk: &Chunk,
-        _named: &Step,
+        named: &Step,
         body: &Option<Block>,
     ) -> Result<DecoratorDecl, Error> {
-        grammar::decorator_head(chunk, body.clone())
+        grammar::decorator_head(chunk, named, body.clone())
     }
 
     fn wiring_body(&self, owner: &Chunk) -> Result<WiringRead, Error> {
