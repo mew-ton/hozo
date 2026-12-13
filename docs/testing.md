@@ -41,7 +41,7 @@
 
 - **ハーネスのテストは、コマンドごとのサブテストを持つ**: `main/tests/` の `TestRules`、`TestCorpusCheckGolden`、`TestCorpusEmitGolden` と、`tests/` の `TestSamples`。サブテストの名前の頭が、コマンドの名前（`TestRules/hozoc-old/CLS_REQ1/ng_1`）。表の「今、当てるハーネス」にない組み合わせのサブテストは、作らない。`hozoc` のサブテストを足すのは、`TestSamples` だけ（次の項目）。
 - **作り直した hozoc に当てる、規則ごとのテストと、コーパスのテストは、Go のサブテストを足さず、プロジェクトの Rust のテストとして置く**（決定 REPO_ADR157）: 入力と期待を持つプロジェクト（「テストの置き場」の表の「移す先」）のクレートの `tests/` に置き、`cargo test` で走らせる。置くのは、その部分を通す段の中（段 1: 規則ごとのテストと、コーパスの `check.txt`。段 2: コーパスの `emit/`。決定 REPO_ADR152）。置いて、飛ばすことは、しない。`make test` と CI は、置いた段から、`cargo test` も走らせる。Rust のテストの名前と、選び方は、置く段で、ここに書く。
-- **IR 生成のクレートの Rust のテスト（規則ごとのテスト）は、`apps/analyzer/tests/rules.rs`**（決定 REPO_ADR176、REPO_ADR179）: 通すエラーコードの一覧（`passing!`）のコードごとに、テストが一つ（名前は、コードの小文字: `syn_req3`）で、その中のケースが、例一つ。例は、ファイル一つ（`SYN_REQ3/ng_recovery.hozo`）か、ディレクトリ一つ（`RES_REQ6/ng_1/`。規則のディレクトリの `plugins/` は、例ではない）。ファイルの例は、そのファイル一つを、ディレクトリの例は、直下の `.hozo` のすべてを、名前の順に、一度の op `hozo.analyzer.parse` に渡す（渡すパスは、ファイルの名前: `a.hozo`）。コードで選ぶ。
+- **IR 生成のクレートの Rust のテスト（規則ごとのテスト）は、`apps/analyzer/tests/rules.rs`**（決定 REPO_ADR176、REPO_ADR179）: 通すエラーコードの一覧（`passing!`）のコードごとに、テストが一つ（名前は、コードの小文字: `syn_req3`）で、その中のケースが、例一つ。例は、ファイル一つ（`SYN_REQ3/ng_recovery.hozo`）か、ディレクトリ一つ（`RES_REQ6/ng_1/`。規則のディレクトリの `plugins/` は、例ではない）。ファイルの例は、そのファイル一つを、ディレクトリの例は、直下の `.hozo` のすべてを、名前の順に、一度の op `hozo.analyzer.parse` に渡す（渡すパスは、ファイルの名前: `a.hozo`）。語彙のファイルは、例の設定（`hozo.toml`）とプラグインのマニフェストから、設定のツール（op `hozo.config.load`、`hozo.config.vocabulary`）が選んだものを、`parse` の二つ目の引数に渡す（例の設定と `plugins/` の探し方は、`rules.rs` の頭のコメント）。コードで選ぶ。
 
 ```bash
 (cd apps/analyzer && cargo test --locked --test rules syn_req3)
