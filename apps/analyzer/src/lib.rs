@@ -1,7 +1,7 @@
 //! IR 生成。設計は `spec/analyzer.hozo`。
 //!
 //! 葉と、分類の述語の中身は、役目ごとのモジュールが持つ: 字句（`lexeme`）、字句の並びを分ける（`ranges`）、説明のコメントの
-//! 中のタグ（`tags`）、字句の順序（`grammar`）、配線の本体（`wiring`）、宣言の表（`table`）。[`Analyzer`] は、生成した口（`generated` の trait）を、それらにつなぐ。
+//! 中のタグ（`tags`）、字句の順序（`grammar`）、配線の本体（`wiring`）、宣言の表（`table`）、宣言の中の名前（`rivals`）。[`Analyzer`] は、生成した口（`generated` の trait）を、それらにつなぐ。
 
 use std::rc::Rc;
 
@@ -20,6 +20,7 @@ pub mod generated;
 mod grammar;
 mod lexeme;
 mod ranges;
+mod rivals;
 mod table;
 mod tags;
 mod wiring;
@@ -120,8 +121,15 @@ impl generated::Leaves for Analyzer {
         Ok(table::folded(&name.text))
     }
 
-    fn rivals(&self, _tree: &generated::Tree) -> Result<Vec<generated::Rival>, Error> {
-        Ok(Vec::new())
+    fn rivals(&self, tree: &generated::Tree) -> Result<Vec<generated::Rival>, Error> {
+        Ok(rivals::rivals(tree))
+    }
+
+    fn rival_message(&self, rival: &generated::Rival) -> Result<String, Error> {
+        Ok(format!(
+            "同じ宣言の中に、同じか、大文字と小文字と `_` だけが違う名前が、前にある: {}",
+            shown(&rival.name)
+        ))
     }
 
     fn similar(&self, table: &Vec<Entry>, known: &Vec<Entry>) -> Result<Vec<Entry>, Error> {
@@ -419,7 +427,14 @@ impl generated::FaultCases for Analyzer {
     }
 }
 
-impl generated::RivalryCases for Analyzer {}
+impl generated::RivalryCases for Analyzer {
+    fn clashing(&self, v: &generated::Rival) -> Result<bool, Error> {
+        Ok(rivals::clashing(v))
+    }
+    fn clear(&self, v: &generated::Rival) -> Result<bool, Error> {
+        Ok(!rivals::clashing(v))
+    }
+}
 
 /// 名前空間 `hozo.analyzer` の op の実装を組み立てる。
 pub fn ops() -> generated::Impl {
