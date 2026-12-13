@@ -2084,6 +2084,16 @@ fn uses_of_trees() {
         },
     );
     s.case(
+        "decorator fn: 引数と、残りの引数の、型の名前",
+        || {
+            assert_uses(
+                "decorator fn limited(next: fn, a: Order, ...more: Item | string) { next(); }",
+                &["Order#0", "Item#0"],
+            );
+            assert_uses("decorator fn d(...more: Item);", &["Item#0"]);
+        },
+    );
+    s.case(
         "デコレータの適用の名前は、返さない",
         || {
             assert_uses(
@@ -2306,6 +2316,25 @@ fn lookup_of_names() {
             assert_eq!(looked_up("Nope.id", "", &spec, &none), Lookup::Missing);
             assert_eq!(looked_up("Nope.id", "a", &spec, &none), Lookup::Missing);
             assert_eq!(looked_up("a.Nope.id", "", &spec, &none), Lookup::Missing);
+        },
+    );
+    s.case(
+        "名前空間の名前は、名前空間のブロックの名前だけ: ブロックの名前の、前の要素だけの名前は、名前空間の名前でない",
+        || {
+            let target = model_entry("a.hozo", "a.b.c", "T");
+            let spec = read_of(
+                vec![model_entry("a.hozo", "a", "b"), target.clone()],
+                vec![space("a.hozo", "a", "", 1), space("a.hozo", "a.b.c", "", 2)],
+            );
+            assert_eq!(
+                looked_up("a.b.c.T", "", &spec, &none),
+                Lookup::Found(target)
+            );
+            let deep = read_of(
+                vec![model_entry("a.hozo", "a.b", "X")],
+                vec![space("a.hozo", "a.b", "", 1)],
+            );
+            assert_eq!(looked_up("a", "", &deep, &none), Lookup::Missing);
         },
     );
     s.case(

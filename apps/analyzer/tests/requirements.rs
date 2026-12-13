@@ -5429,6 +5429,21 @@ impl Requirements for Analyzer {
                 );
             },
         );
+        t.case("decorator fn の、残りの引数の型", || {
+            assert_diagnostics(
+                "decorator fn d(...more: Nope);\n",
+                &[spans(MISSING, 1, 25, 4)],
+            );
+        });
+        t.case(
+            "名前空間のブロックの名前の、前の要素だけの名前は、名前空間の名前でない",
+            || {
+                assert_diagnostics(
+                    "namespace a.b {\n  model X { id: string; }\n}\nmodel M { v: a; }\n",
+                    &[spans(MISSING, 4, 14, 1)],
+                );
+            },
+        );
         t.case(
             "頭に誤りのある宣言に書いた名前は、解決しない",
             || {
@@ -5628,6 +5643,15 @@ impl Requirements for Analyzer {
         t.case("ほかの名前空間の、同じ名前の宣言では、曖昧にならない", || {
             assert_diagnostics("namespace a {\n  namespace x { model Y { id: string; } }\n}\nnamespace b {\n  fn x(): void;\n  fn f(): a.x.Y;\n}\nnamespace a.x {\n  fn x(): void;\n}\n", &[]);
         });
+        t.case(
+            "名前空間のブロックの名前の、前の要素だけの名前は、名前空間の名前でない: 同じ名前の宣言があっても、診断はない",
+            || {
+                assert_diagnostics(
+                    "namespace a {\n  model b { id: string; }\n}\nnamespace a.b.c {\n  model T { id: string; }\n}\nmodel M { t: a.b.c.T; }\n",
+                    &[],
+                );
+            },
+        );
         t.case("語彙の、名前空間と宣言でも、同じ", || {
             assert_with(
                 &[(PATH, "model M { o: http.get.Options; }\n")],
