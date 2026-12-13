@@ -40,7 +40,7 @@ impl generated::Leaves for Analyzer {
         Ok(ranges::scopes(tokens))
     }
 
-    fn chunks(&self, scope: &Scope) -> Result<Vec<Declaration>, Error> {
+    fn chunks(&self, scope: &Scope) -> Result<Vec<Chunk>, Error> {
         Ok(ranges::chunks(scope))
     }
 
@@ -151,7 +151,12 @@ impl generated::Leaves for Analyzer {
         grammar::case_typings_at(at)
     }
 
-    fn decorator_head(&self, chunk: &Chunk, body: &Option<Block>) -> Result<DecoratorDecl, Error> {
+    fn decorator_head(
+        &self,
+        chunk: &Chunk,
+        _named: &Step,
+        body: &Option<Block>,
+    ) -> Result<DecoratorDecl, Error> {
         grammar::decorator_head(chunk, body.clone())
     }
 

@@ -163,20 +163,29 @@ fn chunk_with_body(modifiers: &str, head: &str, body: Vec<Chunk>, tail: &str) ->
     }
 }
 
-/// 名前空間 `a` の宣言。`name` は、先端の中の、宣言の名前の字句の文字（名前として読めない宣言は `None`）。
-fn declaration(modifiers: &str, head: &str, tail: &str, name: Option<&str>) -> Declaration {
-    let chunk = chunk(modifiers, head, tail);
-    let name = name.map(|name| {
-        let found = chunk.head.rest.iter().find(|token| token.text == name);
-        found
-            .unwrap_or_else(|| panic!("{name:?} is not in {head:?}"))
-            .clone()
-    });
+/// 名前空間 `a` の宣言。
+fn declaration(modifiers: &str, head: &str, tail: &str) -> Declaration {
     Declaration {
         namespace: "a".to_string(),
-        name,
-        exported: lex(modifiers).iter().any(|token| token.text == "export"),
-        chunk,
+        chunk: chunk(modifiers, head, tail),
+    }
+}
+
+/// デコレータの宣言の範囲 `chunk` の、名前を読んだ結果（配線 `declaredName` が返すもの）: 先端の、`decorator` と、あれば `fn` の
+/// 後ろの字句と、その後ろの位置。
+fn decorator_named(chunk: &Chunk) -> Step {
+    let head = &chunk.head.rest;
+    let at = if head.get(1).is_some_and(|token| token.text == "fn") {
+        2
+    } else {
+        1
+    };
+    Step {
+        token: head[at].clone(),
+        next: Cursor {
+            rest: head[at + 1..].to_vec(),
+            end: chunk.head.end.clone(),
+        },
     }
 }
 
@@ -251,11 +260,8 @@ fn flatten(chunk: &Chunk) -> Vec<Token> {
 }
 
 /// 仕様の文「どの字句も、ちょうど一つの範囲の、修飾、先端、終端のどれかに入る」と「並びは、コードの順」（葉 `chunks`）。
-fn assert_covers(declarations: &[Declaration], code: &[Token]) {
-    let got: Vec<Token> = declarations
-        .iter()
-        .flat_map(|declaration| flatten(&declaration.chunk))
-        .collect();
+fn assert_covers(chunks: &[Chunk], code: &[Token]) {
+    let got: Vec<Token> = chunks.iter().flat_map(flatten).collect();
     assert_eq!(got, code);
 }
 
@@ -363,10 +369,10 @@ impl ChunksCases for Cases {
         let closing = scope.code.end.clone();
         ChunksCase {
             scope,
-            then: then(move |got: &Got<Vec<Declaration>>| {
+            then: then(move |got: &Got<Vec<Chunk>>| {
                 let got = value(got);
                 assert_covers(got, &code);
-                let shapes: Vec<String> = got.iter().map(|d| shape(&d.chunk)).collect();
+                let shapes: Vec<String> = got.iter().map(shape).collect();
                 assert_eq!(
                     shapes,
                     vec![
@@ -376,22 +382,13 @@ impl ChunksCases for Cases {
                         "<|fn g ( ) {|<|try {|<|h ( )||;>|}>,<|catch ( e ) {|<|k ( { a : 1 } )||;>|} ;>|}>",
                     ]
                 );
-                let namespaces: Vec<&str> = got.iter().map(|d| d.namespace.as_str()).collect();
-                assert_eq!(namespaces, vec!["a"; 4]);
-                let names: Vec<Option<&Token>> = got.iter().map(|d| d.name.as_ref()).collect();
-                assert_eq!(
-                    names,
-                    vec![Some(&code[5]), Some(&code[15]), None, Some(&code[24])]
-                );
-                let exported: Vec<bool> = got.iter().map(|d| d.exported).collect();
-                assert_eq!(exported, vec![true, false, false, false]);
-                let model = &got[0].chunk;
+                let model = &got[0];
                 assert_ends_before(&model.modifiers, &code[4]);
                 assert_ends_before(&model.head, &code[9]);
                 assert_ends_before(&model.body[0].head, &code[12]);
                 assert_ends_before(&model.body[0].tail, &code[13]);
                 assert_ends_before(&model.tail, &code[14]);
-                assert_eq!(got[3].chunk.tail.end, closing);
+                assert_eq!(got[3].tail.end, closing);
             }),
         }
     }
@@ -775,7 +772,7 @@ fn owner_of(source: &str) -> Chunk {
     let tokens = Analyzer.tokens(&file);
     let scoping = Analyzer.scopes(value(&tokens));
     let declarations = Analyzer.chunks(&value(&scoping).scopes[0]);
-    value(&declarations)[0].chunk.clone()
+    value(&declarations)[0].clone()
 }
 
 /// `source` を、葉 `tokens` で分けた字句のうち、文字が `text` の、`nth` 番目（0 から）。
@@ -983,8 +980,10 @@ impl DecoratorHeadCases for Cases {
             "decorator mark ( name : string ) for model , state",
         );
         let source = chunk_source(modifiers, head, ";");
+        let chunk = chunk(modifiers, head, ";");
         DecoratorHeadCase {
-            chunk: chunk(modifiers, head, ";"),
+            named: decorator_named(&chunk),
+            chunk,
             body: None,
             then: then(move |got: &Got<DecoratorDecl>| {
                 assert_shown(
@@ -1000,6 +999,7 @@ impl DecoratorHeadCases for Cases {
         let chunk = chunk("", "decorator mark for namespace", ";");
         let want = chunk.head.rest[3].clone();
         DecoratorHeadCase {
+            named: decorator_named(&chunk),
             chunk,
             body: None,
             then: found_is(want),
@@ -1007,8 +1007,10 @@ impl DecoratorHeadCases for Cases {
     }
 
     fn unreadable(&self) -> DecoratorHeadCase {
+        let chunk = chunk("", "decorator alias = plain ( $ )", ";");
         DecoratorHeadCase {
-            chunk: chunk("", "decorator $ for model", ";"),
+            named: decorator_named(&chunk),
+            chunk,
             body: None,
             then: then(|got: &Got<DecoratorDecl>| {
                 assert_eq!(thrown::<_, Unreadable>(got).found.text, UNREADABLE);
@@ -1017,8 +1019,10 @@ impl DecoratorHeadCases for Cases {
     }
 
     fn out_of_range(&self) -> DecoratorHeadCase {
+        let chunk = chunk("", "decorator alias = plain ( 9223372036854775808 )", ";");
         DecoratorHeadCase {
-            chunk: chunk("", "decorator alias = plain ( 9223372036854775808 )", ";"),
+            named: decorator_named(&chunk),
+            chunk,
             body: None,
             then: then(|got: &Got<DecoratorDecl>| {
                 assert_eq!(thrown::<_, OutOfRange>(got).found.text, TOO_BIG);
@@ -1030,11 +1034,19 @@ impl DecoratorHeadCases for Cases {
 /// 宣言の表の一行: ファイル `file` の、名前空間 `namespace` の、名前 `name` の宣言。宣言は、先端 `head`（`name` を含む）と、
 /// 終端 `tail`。
 fn entry(file: &str, namespace: &str, head: &str, tail: &str, name: &str) -> Entry {
-    let mut declaration = declaration("", head, tail, Some(name));
+    let mut declaration = declaration("", head, tail);
     declaration.namespace = namespace.to_string();
+    let found = declaration
+        .chunk
+        .head
+        .rest
+        .iter()
+        .find(|token| token.text == name);
     Entry {
         file: file.to_string(),
-        name: declaration.name.clone().expect("the name"),
+        name: found
+            .unwrap_or_else(|| panic!("{name:?} is not in {head:?}"))
+            .clone(),
         declaration,
     }
 }
@@ -1607,7 +1619,7 @@ fn chunks_end_at_scope_end() {
         || {
             let scope = namespace_scope("a", "fn f ( ) ; state s : int");
             let got = Analyzer.chunks(&scope);
-            let last = &value(&got).last().expect("declarations").chunk;
+            let last = value(&got).last().expect("declarations");
             assert_eq!(last.head.end, scope.code.end);
             assert_eq!(last.tail.end, scope.code.end);
         },
@@ -1620,7 +1632,7 @@ fn chunks_end_at_scope_end() {
                 code: cursor("state s : int"),
             };
             let got = Analyzer.chunks(&scope);
-            let last = &value(&got).last().expect("declarations").chunk;
+            let last = value(&got).last().expect("declarations");
             assert_eq!(last.head.end, scope.code.end);
             assert_eq!(last.tail.end, scope.code.end);
         },
@@ -1636,7 +1648,7 @@ fn chunks_body_after_optional_type() {
         code: cursor("fn f ( ) : M ?? { g ( ) ; }"),
     };
     let got = Analyzer.chunks(&scope);
-    let shapes: Vec<String> = value(&got).iter().map(|d| shape(&d.chunk)).collect();
+    let shapes: Vec<String> = value(&got).iter().map(shape).collect();
     assert_eq!(shapes, vec!["<|fn f ( ) : M ?? {|<|g ( )||;>|}>"]);
 }
 
@@ -2393,7 +2405,8 @@ fn decorator_heads() {
             } else {
                 (vec![], ";")
             };
-            let got = Analyzer.decorator_head(&chunk_with_body(modifiers, head, body, tail), &None);
+            let chunk = chunk_with_body(modifiers, head, body, tail);
+            let got = Analyzer.decorator_head(&chunk, &decorator_named(&chunk), &None);
             let source = chunk_source(modifiers, head, tail);
             assert_shown(&source, &shown(|s| s.decorator_decl(value(&got))), want);
         });
@@ -2412,7 +2425,7 @@ fn decorator_heads() {
                     end: chunk.tail.rest[0].range.end.clone(),
                 },
             };
-            let got = Analyzer.decorator_head(&chunk, &Some(body));
+            let got = Analyzer.decorator_head(&chunk, &decorator_named(&chunk), &Some(body));
             assert_shown(
                 &chunk_source("", head, tail),
                 &shown(|s| s.decorator_decl(value(&got))),
@@ -2422,7 +2435,7 @@ fn decorator_heads() {
     );
     s.case("for の形の木は、本体を持たない", || {
         let chunk = chunk("", "decorator mark for model", ";");
-        let got = Analyzer.decorator_head(&chunk, &None);
+        let got = Analyzer.decorator_head(&chunk, &decorator_named(&chunk), &None);
         assert_shown(
             "decorator mark for model ;",
             &shown(|s| s.decorator_decl(value(&got))),
@@ -2486,7 +2499,11 @@ fn decorator_heads() {
     ];
     for (name, head) in violations {
         s.case(name, move || {
-            thrown::<_, OutOfOrder>(&Analyzer.decorator_head(&head, &None));
+            thrown::<_, OutOfOrder>(&Analyzer.decorator_head(
+                &head,
+                &decorator_named(&head),
+                &None,
+            ));
         });
     }
     s.finish();
@@ -2876,53 +2893,47 @@ impl BoundaryExamples for Examples {
 
 impl KindExamples for Examples {
     fn model(&self) -> Declaration {
-        declaration("", "model M {", "}", Some("M"))
+        declaration("", "model M {", "}")
     }
     fn scalar(&self) -> Declaration {
-        declaration("", "scalar Email extends string", ";", Some("Email"))
+        declaration("", "scalar Email extends string", ";")
     }
     fn union(&self) -> Declaration {
-        declaration("", "union Result {", "}", Some("Result"))
+        declaration("", "union Result {", "}")
     }
     fn state(&self) -> Declaration {
-        declaration("", "state users : list < User >", ";", Some("users"))
+        declaration("", "state users : list < User >", ";")
     }
     fn ambient(&self) -> Declaration {
-        declaration("", "ambient label : string", ";", Some("label"))
+        declaration("", "ambient label : string", ";")
     }
     fn op(&self) -> Declaration {
-        declaration("", "fn ping ( )", ";", Some("ping"))
+        declaration("", "fn ping ( )", ";")
     }
     fn read(&self) -> Declaration {
-        declaration(
-            "",
-            "read fn all ( ) : User [ ] reads users",
-            ";",
-            Some("all"),
-        )
+        declaration("", "read fn all ( ) : User [ ] reads users", ";")
     }
     fn effect(&self) -> Declaration {
         declaration(
             "",
             "effect fn add ( user : User ) : effects users.post",
             ";",
-            Some("add"),
         )
     }
     fn exception(&self) -> Declaration {
-        declaration("", "exception Gone", ";", Some("Gone"))
+        declaration("", "exception Gone", ";")
     }
     fn classify(&self) -> Declaration {
-        declaration("", "classify Size of User {", "}", Some("Size"))
+        declaration("", "classify Size of User {", "}")
     }
     fn decorator(&self) -> Declaration {
-        declaration("", "decorator mark for model", ";", Some("mark"))
+        declaration("", "decorator mark for model", ";")
     }
     fn bind(&self) -> Declaration {
-        declaration("", "bind users to store . *", ";", Some("users"))
+        declaration("", "bind users to store . *", ";")
     }
     fn unknown(&self) -> Declaration {
-        declaration("", "condition Fresh of M", ";", None)
+        declaration("", "condition Fresh of M", ";")
     }
 }
 
@@ -3111,7 +3122,7 @@ fn boundary_of_documented_namespace() {
 /// 分類 `Kind`: 宣言の種類は、先端の頭の語で決まり、修飾に依らない。
 #[test]
 fn kind_ignores_modifiers() {
-    let declaration = declaration("/** d */ @ m.k export", "model M {", "}", Some("M"));
+    let declaration = declaration("/** d */ @ m.k export", "model M {", "}");
     match classify_kind(&Analyzer, &declaration) {
         Ok(got) => assert_eq!(got, Kind::Model),
         Err(err) => panic!("want case Model, got error {err}"),
@@ -3414,7 +3425,7 @@ fn decorator_head_ranges() {
             } else {
                 chunk(modifiers, head, ";")
             };
-            let got = Analyzer.decorator_head(&chunk, &None);
+            let got = Analyzer.decorator_head(&chunk, &decorator_named(&chunk), &None);
             let range = match value(&got) {
                 DecoratorDecl::Fn(decl) => &decl.range,
                 DecoratorDecl::For(decl) => &decl.range,
@@ -3432,7 +3443,7 @@ fn decorator_head_ranges() {
     for (head, first, last) in targets {
         s.case(&format!("適用する先: {head}"), || {
             let chunk = chunk("/** d */ export", head, ";");
-            let got = Analyzer.decorator_head(&chunk, &None);
+            let got = Analyzer.decorator_head(&chunk, &decorator_named(&chunk), &None);
             let DecoratorDecl::Alias(decl) = value(&got) else {
                 panic!("{head}: want an alias, got {:?}", value(&got));
             };
@@ -3534,6 +3545,32 @@ fn chunk_ranges() {
             assert_eq!(slice(source, &chunk.range), want, "{source}");
             let got: Vec<&str> = chunk.body.iter().map(|c| slice(source, &c.range)).collect();
             assert_eq!(got, body, "{source}");
+        });
+    }
+    s.finish();
+}
+
+/// 葉 `decoratorHead`: 木の `name` は、渡した、名前を読んだ結果の字句（`named.token`）。
+#[test]
+fn decorator_head_takes_the_name_read() {
+    let cases: [(&str, &str); 3] = [
+        ("decorator fn", "decorator fn audited ( next : fn )"),
+        ("decorator for", "decorator mark for model"),
+        ("名前付きのデコレータ", "decorator alias = plain ( )"),
+    ];
+    let mut s = Suite::new();
+    for (name, head) in cases {
+        s.case(name, || {
+            let chunk = chunk("", head, ";");
+            let mut named = decorator_named(&chunk);
+            named.token.text = "given".to_string();
+            let got = Analyzer.decorator_head(&chunk, &named, &None);
+            let got = match value(&got) {
+                DecoratorDecl::Fn(decl) => &decl.name,
+                DecoratorDecl::For(decl) => &decl.name,
+                DecoratorDecl::Alias(decl) => &decl.name,
+            };
+            assert_eq!(got, &named.token, "{head}");
         });
     }
     s.finish();
