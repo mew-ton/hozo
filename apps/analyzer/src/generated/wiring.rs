@@ -196,11 +196,19 @@ impl Impl {
         return self.naming(&word);
     }
 
-    /// decorator_naming はデコレータの宣言の名前（`main/docs/grammar.md`「識別子」の `DecoratorName`）が来る: 命名か、予約語
+    /// decorator_naming はデコレータの宣言の名前（`main/docs/grammar.md`「識別子」の `DecoratorName`）が来る: 命名か、`fn` でない予約語。`fn` は、
+    /// 名前にならない（同「decorator の宣言」）
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
     pub(crate) fn decorator_naming(&self, at: &Cursor) -> Result<Step, hozo_runtime::Error> {
         let s: Step = self.step(&at)?;
+        // match (s.token by hozo.analyzer.Word)
+        match super::classify_word(&*self.word, &s.token)? {
+            // Export, Extends, Reads, To, Void, Never, Other
+            Word::Export | Word::Extends | Word::Reads | Word::To | Word::Void | Word::Never | Word::Other => {}
+            // Fn
+            Word::Fn => return Err(OutOfOrder { expected: String::from("名前"), found: <Token>::clone(&s.token) }.into()),
+        }
         // match (s.token by hozo.analyzer.Role)
         return Ok(match super::classify_role(&*self.role, &s.token)? {
             // Naming, Word
@@ -210,7 +218,10 @@ impl Impl {
         });
     }
 
-    /// decorator_name は `decorator` の後ろ: `fn` が、あれば、来て、デコレータの宣言の名前が来る。読んだ名前と、その後ろの位置を返す
+    /// decorator_name は `decorator` の後ろ: `fn` が、あれば、来て、デコレータの宣言の名前が来る。読んだ名前と、その後ろの位置を返す。
+    ///
+    /// `decorator` の直後の `fn` は、いつも、`decorator fn` の形の頭で、名前は、その次の字句（`decorator fn for model;` の名前は、
+    /// `for`。`decorator fn();` は、名前の位置が `(` で、`decorator fn fn();` は、名前の位置が `fn` で、どちらも、順序の違反）
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
     pub(crate) fn decorator_name(&self, at: &Cursor) -> Result<Step, hozo_runtime::Error> {
@@ -229,7 +240,7 @@ impl Impl {
     /// | 宣言の種類 | 名前まで |
     /// |---|---|
     /// | `Read`、`Effect` | 頭の語、`fn`、命名 |
-    /// | `Decorator` | `decorator`、`fn`（省ける）、デコレータの宣言の名前 |
+    /// | `Decorator` | `decorator`、`fn`（省ける）、デコレータの宣言の名前（命名か、`fn` でない予約語） |
     /// | `Unknown` | 順序の違反。位置は、先端の、最初の字句 |
     /// | ほか（`Op` も: 頭の語が `fn`） | 頭の語、命名 |
     ///
