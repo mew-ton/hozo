@@ -1601,7 +1601,8 @@ impl Requirements for Analyzer {
                 );
             },
         );
-        // 仕様の宣言と、語彙の宣言（決定 ANALYZER_ADR10）。
+        // 仕様の宣言と、語彙の宣言（決定 ANALYZER_ADR10）。同じスコープに書くには、仕様が、語彙の名前空間のブロックを書く
+        // ので、そのブロックの名前に、RES_REQ8 も出る（`Requirement.ANALYZER_REQ18`）。
         let http = (HTTP, "namespace http {\n  decorator get for state;\n  model Request { path: string; }\n}\nmodel Global { id: string; }\n");
         t.case(
             "語彙の宣言と、同じスコープの、同じ名前の、仕様の宣言は、仕様の宣言の名前",
@@ -1612,7 +1613,7 @@ impl Requirements for Analyzer {
                         "namespace http {\n  model Request { id: string; }\n}\n",
                     )],
                     &[http],
-                    &[spans(DUP, 2, 9, 7)],
+                    &[spans(CLAIM, 1, 11, 4), spans(DUP, 2, 9, 7)],
                 );
             },
         );
@@ -1622,7 +1623,7 @@ impl Requirements for Analyzer {
                 assert_with(
                     &[(PATH, "namespace http {\n  fn get();\n}\n")],
                     &[http],
-                    &[spans(DUP, 2, 6, 3)],
+                    &[spans(CLAIM, 1, 11, 4), spans(DUP, 2, 6, 3)],
                 );
             },
         );
@@ -1636,20 +1637,20 @@ impl Requirements for Analyzer {
                 );
             },
         );
-        t.case("語彙の宣言と、別のスコープの、同じ名前の宣言に、診断はない", || {
+        t.case("語彙の宣言と、別のスコープの、同じ名前の宣言は、RES_REQ6 にならない", || {
             assert_with(
                 &[(PATH, "model Request { id: string; }\nnamespace http.sub {\n  model Request { id: string; }\n}\nnamespace a {\n  model Global { id: string; }\n  fn get();\n}\n")],
                 &[http],
-                &[],
+                &[spans(CLAIM, 2, 11, 8)],
             );
         });
         t.case(
-            "語彙の宣言と、名前の重ならない仕様に、診断はない",
+            "語彙の宣言と、名前の重ならない、同じスコープの宣言は、RES_REQ6 にならない",
             || {
                 assert_with(
                     &[(PATH, "namespace http {\n  model Mine { id: string; }\n}\n")],
                     &[http],
-                    &[],
+                    &[spans(CLAIM, 1, 11, 4)],
                 );
             },
         );
@@ -1662,7 +1663,11 @@ impl Requirements for Analyzer {
                         "namespace http {\n  model Request { id: string; }\n  fn Request();\n}\n",
                     )],
                     &[http],
-                    &[spans(DUP, 2, 9, 7), spans(DUP, 3, 6, 7)],
+                    &[
+                        spans(CLAIM, 1, 11, 4),
+                        spans(DUP, 2, 9, 7),
+                        spans(DUP, 3, 6, 7),
+                    ],
                 );
             },
         );
@@ -1679,7 +1684,9 @@ impl Requirements for Analyzer {
                     ],
                     &[http],
                     &[
+                        in_file(spans(CLAIM, 1, 11, 4), "spec/a.hozo"),
                         in_file(spans(DUP, 2, 9, 7), "spec/a.hozo"),
+                        in_file(spans(CLAIM, 1, 11, 4), "spec/b.hozo"),
                         in_file(spans(DUP, 2, 6, 7), "spec/b.hozo"),
                     ],
                 );
@@ -1704,7 +1711,11 @@ impl Requirements for Analyzer {
                 assert_with(
                     &[(PATH, "namespace web {\n  model Page { id: string; }\n}\n")],
                     &[(WEB, "namespace web {\n  model Page extends { }\n}\n")],
-                    &[in_file(spans(SYN, 2, 22, 1), WEB), spans(DUP, 2, 9, 4)],
+                    &[
+                        in_file(spans(SYN, 2, 22, 1), WEB),
+                        spans(CLAIM, 1, 11, 3),
+                        spans(DUP, 2, 9, 4),
+                    ],
                 );
             },
         );
@@ -1720,7 +1731,12 @@ impl Requirements for Analyzer {
                         http,
                         (WEB, "namespace web {\n  model Page { id: string; }\n}\n"),
                     ],
-                    &[spans(DUP, 2, 6, 3), spans(DUP, 5, 6, 4)],
+                    &[
+                        spans(CLAIM, 1, 11, 4),
+                        spans(DUP, 2, 6, 3),
+                        spans(CLAIM, 4, 11, 3),
+                        spans(DUP, 5, 6, 4),
+                    ],
                 );
             },
         );
@@ -4190,12 +4206,12 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "仕様の宣言と重なる語彙の宣言は、NS_REQ3 にならない: 診断は、仕様の宣言の RES_REQ6 だけ",
+            "仕様の宣言と重なる語彙の宣言は、NS_REQ3 にならない: 診断は、仕様のブロックの RES_REQ8 と、仕様の宣言の RES_REQ6",
             || {
                 assert_with(
                     &[(PATH, "namespace http {\n  fn get();\n}\n")],
                     &[first],
-                    &[spans(DUP, 2, 6, 3)],
+                    &[spans(CLAIM, 1, 11, 4), spans(DUP, 2, 6, 3)],
                 );
             },
         );
@@ -4205,7 +4221,11 @@ impl Requirements for Analyzer {
                 assert_with(
                     &[(PATH, "namespace http {\n  model get { id: string; }\n}\n")],
                     &[first, second],
-                    &[in_file(spans(VOC, 3, 6, 3), WEB), spans(DUP, 2, 9, 3)],
+                    &[
+                        in_file(spans(VOC, 3, 6, 3), WEB),
+                        spans(CLAIM, 1, 11, 4),
+                        spans(DUP, 2, 9, 3),
+                    ],
                 );
             },
         );
@@ -4347,7 +4367,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "語彙の名前空間の下の、仕様のブロック: 位置は、書いた名前の、最初の字句から、最後の字句まで",
+            "語彙の名前空間の下の、仕様のブロック: 位置は、書いた名前の字句",
             || {
                 assert_with(
                     &[(PATH, "\nnamespace  http.sub.deep {\n  fn f();\n}\n")],

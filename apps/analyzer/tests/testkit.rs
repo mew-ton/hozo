@@ -1557,6 +1557,17 @@ fn similar_entries() {
         },
     );
     s.case(
+        "先にある表に、同じ名前の行と、似た名前の行があれば、返さない: 同じ名前の、前の行がある行",
+        || {
+            let known = vec![
+                model_entry("hozo:plugin/v/v.hozo", "a", "X"),
+                model_entry("hozo:plugin/v/v.hozo", "a", "x"),
+            ];
+            let table = vec![model_entry("a.hozo", "a", "X")];
+            assert_similar(&table, &known, &[]);
+        },
+    );
+    s.case(
         "先にある表の行は、返さない: 先にある表の中の、似た名前も",
         || {
             let known = vec![
@@ -1833,7 +1844,7 @@ fn scopes_headings() {
         );
     });
     s.case(
-        "「.」でつないだ名前: 書いた名前の位置は、最初の字句から、最後の字句まで。外側は、空",
+        "「.」でつないだ名前: 書いた名前は、字句一つ。外側は、空",
         || {
             assert_eq!(
                 headings_of("namespace acme.auth.x { fn f(); }"),
@@ -1886,6 +1897,15 @@ fn scopes_headings() {
             assert_eq!(
                 headings_of("export namespace c { namespace inner { } } namespace b { }"),
                 vec![heading("b", "", 54, 1)]
+            );
+        },
+    );
+    s.case(
+        "対の「}」のないブロックと、その中のブロックは、入らない",
+        || {
+            assert_eq!(
+                headings_of("namespace b { } namespace a { fn f(); namespace inner { }"),
+                vec![heading("b", "", 11, 1)]
             );
         },
     );
