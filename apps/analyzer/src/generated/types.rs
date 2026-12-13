@@ -319,11 +319,145 @@ impl Violation {
     }
 }
 
+/// Heading は名前空間のブロック一つの頭
+#[derive(Debug, Clone, PartialEq)]
+pub struct Heading {
+    /// 名前空間の名前（`Scope.name` と同じ決まり）
+    pub name: String,
+    /// 外側のブロックの、名前空間の名前。ファイルの直下のブロックでは、空
+    pub outer: String,
+    /// ブロックに書いた名前の字句の位置（`namespace a.b { }` の `a.b`。修飾した名前も、字句一つ: `Role.Qualified`）
+    pub label: hozo_common::generated::Range,
+}
+
+impl hozo_runtime::Json for Heading {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::write_field(&mut m, "outer", &self.outer)?;
+        hozo_runtime::json::write_field(&mut m, "label", &self.label)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Heading {
+    const NAME: &'static str = "hozo.analyzer.Heading";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "outer" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "label" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            name: hozo_runtime::json::required(f0, "name")?,
+            outer: hozo_runtime::json::required(f1, "outer")?,
+            label: hozo_runtime::json::required(f2, "label")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Heading {}
+
+/// Heading の下書き。値を入れてから、Heading::build で仕上げる。
+pub struct HeadingDraft {
+    pub name: String,
+    pub outer: String,
+    pub label: hozo_common::generated::Range,
+}
+
+impl Heading {
+    /// 下書きから Heading を仕上げる。
+    pub fn build(draft: HeadingDraft) -> Result<Heading, hozo_runtime::ValidationError> {
+        let value = Heading {
+            name: draft.name,
+            outer: draft.outer,
+            label: draft.label,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Space は名前空間のブロック一つと、そのファイル
+#[derive(Debug, Clone, PartialEq)]
+pub struct Space {
+    /// ブロックのあるファイルのパス
+    pub file: String,
+    /// ブロックの頭
+    pub heading: Heading,
+}
+
+impl hozo_runtime::Json for Space {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "file", &self.file)?;
+        hozo_runtime::json::write_field(&mut m, "heading", &self.heading)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Space {
+    const NAME: &'static str = "hozo.analyzer.Space";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "file" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "heading" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            file: hozo_runtime::json::required(f0, "file")?,
+            heading: hozo_runtime::json::required(f1, "heading")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Space {}
+
+/// Space の下書き。値を入れてから、Space::build で仕上げる。
+pub struct SpaceDraft {
+    pub file: String,
+    pub heading: Heading,
+}
+
+impl Space {
+    /// 下書きから Space を仕上げる。
+    pub fn build(draft: SpaceDraft) -> Result<Space, hozo_runtime::ValidationError> {
+        let value = Space {
+            file: draft.file,
+            heading: draft.heading,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Scoping は字句の並びから、名前空間ごとのコードを切り出した結果
 #[derive(Debug, Clone, PartialEq)]
 pub struct Scoping {
     /// 頭に違反のない名前空間と、ファイルの直下。始まりの順
     pub scopes: Vec<Scope>,
+    /// 頭に違反のない名前空間のブロックの頭。始まりの順。中身が空のブロックも、入る
+    pub headings: Vec<Heading>,
     /// 名前空間の頭の違反（名前空間一つにつき、一つまで）と、名前空間の説明のコメントの中の、タグの違反（コメント一つにつき、一つまで）
     pub violations: Vec<Violation>,
 }
@@ -332,6 +466,7 @@ impl hozo_runtime::Json for Scoping {
     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "scopes", &self.scopes)?;
+        hozo_runtime::json::write_field(&mut m, "headings", &self.headings)?;
         hozo_runtime::json::write_field(&mut m, "violations", &self.violations)?;
         hozo_runtime::json::end_object(m)
     }
@@ -347,16 +482,19 @@ impl hozo_runtime::json::Object for Scoping {
     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
         let mut f0 = None;
         let mut f1 = None;
+        let mut f2 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "scopes" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "violations" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "headings" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "violations" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             scopes: hozo_runtime::json::required(f0, "scopes")?,
-            violations: hozo_runtime::json::required(f1, "violations")?,
+            headings: hozo_runtime::json::required(f1, "headings")?,
+            violations: hozo_runtime::json::required(f2, "violations")?,
         })
     }
 }
@@ -366,6 +504,7 @@ impl hozo_runtime::Validate for Scoping {}
 /// Scoping の下書き。値を入れてから、Scoping::build で仕上げる。
 pub struct ScopingDraft {
     pub scopes: Vec<Scope>,
+    pub headings: Vec<Heading>,
     pub violations: Vec<Violation>,
 }
 
@@ -374,6 +513,7 @@ impl Scoping {
     pub fn build(draft: ScopingDraft) -> Result<Scoping, hozo_runtime::ValidationError> {
         let value = Scoping {
             scopes: draft.scopes,
+            headings: draft.headings,
             violations: draft.violations,
         };
         hozo_runtime::Validate::validate(&value)?;
@@ -626,6 +766,8 @@ pub struct FileRead {
     pub trees: Vec<Tree>,
     /// 宣言のうち、宣言の表に入るもの。書いた順
     pub entries: Vec<Entry>,
+    /// 名前空間のブロック。始まりの順。宣言一つの分では、空
+    pub spaces: Vec<Space>,
 }
 
 impl hozo_runtime::Json for FileRead {
@@ -634,6 +776,7 @@ impl hozo_runtime::Json for FileRead {
         hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
         hozo_runtime::json::write_field(&mut m, "trees", &self.trees)?;
         hozo_runtime::json::write_field(&mut m, "entries", &self.entries)?;
+        hozo_runtime::json::write_field(&mut m, "spaces", &self.spaces)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -649,11 +792,13 @@ impl hozo_runtime::json::Object for FileRead {
         let mut f0 = None;
         let mut f1 = None;
         let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "diagnostics" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "trees" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "entries" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "spaces" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -661,6 +806,7 @@ impl hozo_runtime::json::Object for FileRead {
             diagnostics: hozo_runtime::json::required(f0, "diagnostics")?,
             trees: hozo_runtime::json::required(f1, "trees")?,
             entries: hozo_runtime::json::required(f2, "entries")?,
+            spaces: hozo_runtime::json::required(f3, "spaces")?,
         })
     }
 }
@@ -672,6 +818,7 @@ pub struct FileReadDraft {
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
     pub trees: Vec<Tree>,
     pub entries: Vec<Entry>,
+    pub spaces: Vec<Space>,
 }
 
 impl FileRead {
@@ -681,6 +828,7 @@ impl FileRead {
             diagnostics: draft.diagnostics,
             trees: draft.trees,
             entries: draft.entries,
+            spaces: draft.spaces,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)

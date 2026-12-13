@@ -55,12 +55,12 @@ pub trait Requirements {
     /// - 宣言の順は、op `parse` に渡した、仕様のファイルの順で、同じファイルの中では、書いた順。
     /// - 比べるのは、宣言の表に入る宣言（`Entry`）。頭に違反のある名前空間の中の宣言は、入らない（葉 `scopes` が、その名前空間を、
     ///   `Scope` にしない）。`export` の有無は、比べない。
-    /// 指している設計: hozo.analyzer.duplicates、hozo.analyzer.duplicateMistakes、hozo.analyzer.tableMistakes、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.duplicates、hozo.analyzer.duplicateMistakes、hozo.analyzer.specMistakes、hozo.analyzer.parse
     fn analyzer_req5(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req6 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ6: 型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前が、核の型と形の名前（`main/docs/grammar.md`
     /// 「予約語」の 14 語）なら、診断にする（`main/docs/resolve.md`「名前空間の併合と重複」）: 重さは error、コードは `RES_REQ7`、
     /// 位置は、その宣言の名前。どのスコープでも、同じ。語彙の宣言も、同じ。
-    /// 指している設計: hozo.analyzer.coreNamed、hozo.analyzer.coreNameMistakes、hozo.analyzer.tableMistakes、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.coreNamed、hozo.analyzer.coreNameMistakes、hozo.analyzer.specMistakes、hozo.analyzer.vocabularyMistakes、hozo.analyzer.parse
     fn analyzer_req6(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req7 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ7: 型の式を読む葉 `typeExpr` は、読んだ字句を、解決の前の木（`TypeExpr`）にして返す。木の型は、`main/docs/grammar.md`「型」の
     /// 生成規則を写す。
@@ -357,11 +357,24 @@ pub trait Requirements {
     /// analyzer_req16 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ16: 語彙の宣言のうち、同じスコープに、同じ名前の、前の語彙の宣言があるもの（`duplicates(語彙の表, [])`）は、診断にする:
     /// 重さは error、コードは `NS_REQ3`、位置は、その宣言の名前。スコープと、比べる宣言は、`ANALYZER_REQ5` と同じ。
     /// 宣言の順は、op `parse` に渡した、語彙のファイルの順。
-    /// 指している設計: hozo.analyzer.duplicates、hozo.analyzer.vocabularyDuplicateMistakes、hozo.analyzer.tableMistakes、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.duplicates、hozo.analyzer.vocabularyDuplicateMistakes、hozo.analyzer.vocabularyMistakes、hozo.analyzer.parse
     fn analyzer_req16(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req17 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ17: 語彙のファイルも、仕様のファイルと同じに読む（配線 `filesRead`）: 字句と構文の誤りは、同じコードの診断になる
     /// 指している設計: hozo.analyzer.parse
     fn analyzer_req17(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req18 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ18: 仕様の名前空間のブロックのうち、語彙の名前空間か、その下にあり（葉 `claimed`）、外側のブロックが、そうでないもの
+    /// （葉 `outermost`）は、ブロックごとに、診断にする: 重さは error、コードは `RES_REQ8`、位置は、ブロックの名前
+    /// （`Heading.label`）。中の宣言の数に、よらない。中の宣言は、宣言の表に入る。
+    /// 指している設計: hozo.analyzer.claimed、hozo.analyzer.outermost、hozo.analyzer.claimedMistakes、hozo.analyzer.parse
+    fn analyzer_req18(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req19 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ19: 宣言のうち、同じスコープの、同じ組（分類 `Group`）に、畳んだ名前（葉 `folded`）が同じで、名前の違う、前の宣言があるもの
+    /// （葉 `similar`）は、診断にする: 重さは error、コードは `RES_REQ11`、位置は、その宣言の名前。
+    ///
+    /// - 仕様の宣言は、前の仕様の宣言と、語彙の宣言と比べる（`similar(仕様の表, 語彙の表)`）。語彙の宣言は、前の語彙の宣言と
+    ///   比べる（`similar(語彙の表, [])`）。
+    /// - 同じ名前の宣言（葉 `duplicates` が返す宣言）には、重ねない。
+    /// 指している設計: hozo.analyzer.similar、hozo.analyzer.similarMistakes、hozo.analyzer.specMistakes、hozo.analyzer.vocabularyMistakes、hozo.analyzer.parse
+    fn analyzer_req19(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -451,6 +464,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ17", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req17(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ18", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req18(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ19", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req19(&mut t);
         t.finish();
     });
     s.finish();

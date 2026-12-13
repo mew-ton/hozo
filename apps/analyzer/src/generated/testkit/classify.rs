@@ -263,6 +263,36 @@ pub fn run_fault(cases: &dyn crate::generated::FaultCases, x: &dyn FaultExamples
     s.finish();
 }
 
+/// GroupExamples は、分類 hozo.analyzer.Group の判定の、ケースごとの例: そのケースに当たる値。
+/// メソッドが一つでも足りない impl は、コンパイルできない。
+pub trait GroupExamples {
+    /// typed は、ケース Typed に当たる値。
+    fn typed(&self) -> crate::generated::Entry;
+    /// applied は、ケース Applied に当たる値。
+    fn applied(&self) -> crate::generated::Entry;
+}
+
+/// run_group は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_group に渡し、そのケースになることを確かめる。
+pub fn run_group(cases: &dyn crate::generated::GroupCases, x: &dyn GroupExamples) {
+    let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.analyzer.Group/Typed", || {
+        match crate::generated::classify_group(cases, &x.typed()) {
+            Ok(crate::generated::Group::Typed) => {}
+            Ok(kind) => panic!("want case Typed, got {}", kind.name()),
+            Err(err) => panic!("want case Typed, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Group/Applied", || {
+        match crate::generated::classify_group(cases, &x.applied()) {
+            Ok(crate::generated::Group::Applied) => {}
+            Ok(kind) => panic!("want case Applied, got {}", kind.name()),
+            Err(err) => panic!("want case Applied, got error {}", err),
+        }
+    });
+    s.finish();
+}
+
 /// BoundaryExamples は、分類 hozo.analyzer.Boundary の判定の、ケースごとの例: そのケースに当たる値。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait BoundaryExamples {

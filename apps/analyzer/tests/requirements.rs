@@ -33,6 +33,10 @@ const CORE: &str = "RES_REQ7";
 const VOC: &str = "NS_REQ3";
 
 /// 語彙のファイルの、診断に書くパス。
+/// 語彙の名前空間に、仕様が書いたブロックの診断のコード（`Requirement.ANALYZER_REQ18`）。
+const CLAIM: &str = "RES_REQ8";
+/// 似た名前の宣言の診断のコード（`Requirement.ANALYZER_REQ19`）。
+const ALIKE: &str = "RES_REQ11";
 const HTTP: &str = "hozo:plugin/http/spec/http.hozo";
 const WEB: &str = "hozo:plugin/web/spec/web.hozo";
 
@@ -1597,7 +1601,8 @@ impl Requirements for Analyzer {
                 );
             },
         );
-        // 仕様の宣言と、語彙の宣言（決定 ANALYZER_ADR10）。
+        // 仕様の宣言と、語彙の宣言（決定 ANALYZER_ADR10）。同じスコープに書くには、仕様が、語彙の名前空間のブロックを書く
+        // ので、そのブロックの名前に、RES_REQ8 も出る（`Requirement.ANALYZER_REQ18`）。
         let http = (HTTP, "namespace http {\n  decorator get for state;\n  model Request { path: string; }\n}\nmodel Global { id: string; }\n");
         t.case(
             "語彙の宣言と、同じスコープの、同じ名前の、仕様の宣言は、仕様の宣言の名前",
@@ -1608,7 +1613,7 @@ impl Requirements for Analyzer {
                         "namespace http {\n  model Request { id: string; }\n}\n",
                     )],
                     &[http],
-                    &[spans(DUP, 2, 9, 7)],
+                    &[spans(CLAIM, 1, 11, 4), spans(DUP, 2, 9, 7)],
                 );
             },
         );
@@ -1618,7 +1623,7 @@ impl Requirements for Analyzer {
                 assert_with(
                     &[(PATH, "namespace http {\n  fn get();\n}\n")],
                     &[http],
-                    &[spans(DUP, 2, 6, 3)],
+                    &[spans(CLAIM, 1, 11, 4), spans(DUP, 2, 6, 3)],
                 );
             },
         );
@@ -1632,20 +1637,20 @@ impl Requirements for Analyzer {
                 );
             },
         );
-        t.case("語彙の宣言と、別のスコープの、同じ名前の宣言に、診断はない", || {
+        t.case("語彙の宣言と、別のスコープの、同じ名前の宣言は、RES_REQ6 にならない", || {
             assert_with(
                 &[(PATH, "model Request { id: string; }\nnamespace http.sub {\n  model Request { id: string; }\n}\nnamespace a {\n  model Global { id: string; }\n  fn get();\n}\n")],
                 &[http],
-                &[],
+                &[spans(CLAIM, 2, 11, 8)],
             );
         });
         t.case(
-            "語彙の宣言と、名前の重ならない仕様に、診断はない",
+            "語彙の宣言と、名前の重ならない、同じスコープの宣言は、RES_REQ6 にならない",
             || {
                 assert_with(
                     &[(PATH, "namespace http {\n  model Mine { id: string; }\n}\n")],
                     &[http],
-                    &[],
+                    &[spans(CLAIM, 1, 11, 4)],
                 );
             },
         );
@@ -1658,7 +1663,11 @@ impl Requirements for Analyzer {
                         "namespace http {\n  model Request { id: string; }\n  fn Request();\n}\n",
                     )],
                     &[http],
-                    &[spans(DUP, 2, 9, 7), spans(DUP, 3, 6, 7)],
+                    &[
+                        spans(CLAIM, 1, 11, 4),
+                        spans(DUP, 2, 9, 7),
+                        spans(DUP, 3, 6, 7),
+                    ],
                 );
             },
         );
@@ -1675,7 +1684,9 @@ impl Requirements for Analyzer {
                     ],
                     &[http],
                     &[
+                        in_file(spans(CLAIM, 1, 11, 4), "spec/a.hozo"),
                         in_file(spans(DUP, 2, 9, 7), "spec/a.hozo"),
+                        in_file(spans(CLAIM, 1, 11, 4), "spec/b.hozo"),
                         in_file(spans(DUP, 2, 6, 7), "spec/b.hozo"),
                     ],
                 );
@@ -1700,7 +1711,11 @@ impl Requirements for Analyzer {
                 assert_with(
                     &[(PATH, "namespace web {\n  model Page { id: string; }\n}\n")],
                     &[(WEB, "namespace web {\n  model Page extends { }\n}\n")],
-                    &[in_file(spans(SYN, 2, 22, 1), WEB), spans(DUP, 2, 9, 4)],
+                    &[
+                        in_file(spans(SYN, 2, 22, 1), WEB),
+                        spans(CLAIM, 1, 11, 3),
+                        spans(DUP, 2, 9, 4),
+                    ],
                 );
             },
         );
@@ -1716,7 +1731,12 @@ impl Requirements for Analyzer {
                         http,
                         (WEB, "namespace web {\n  model Page { id: string; }\n}\n"),
                     ],
-                    &[spans(DUP, 2, 6, 3), spans(DUP, 5, 6, 4)],
+                    &[
+                        spans(CLAIM, 1, 11, 4),
+                        spans(DUP, 2, 6, 3),
+                        spans(CLAIM, 4, 11, 3),
+                        spans(DUP, 5, 6, 4),
+                    ],
                 );
             },
         );
@@ -4186,12 +4206,12 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "仕様の宣言と重なる語彙の宣言は、NS_REQ3 にならない: 診断は、仕様の宣言の RES_REQ6 だけ",
+            "仕様の宣言と重なる語彙の宣言は、NS_REQ3 にならない: 診断は、仕様のブロックの RES_REQ8 と、仕様の宣言の RES_REQ6",
             || {
                 assert_with(
                     &[(PATH, "namespace http {\n  fn get();\n}\n")],
                     &[first],
-                    &[spans(DUP, 2, 6, 3)],
+                    &[spans(CLAIM, 1, 11, 4), spans(DUP, 2, 6, 3)],
                 );
             },
         );
@@ -4201,7 +4221,11 @@ impl Requirements for Analyzer {
                 assert_with(
                     &[(PATH, "namespace http {\n  model get { id: string; }\n}\n")],
                     &[first, second],
-                    &[in_file(spans(VOC, 3, 6, 3), WEB), spans(DUP, 2, 9, 3)],
+                    &[
+                        in_file(spans(VOC, 3, 6, 3), WEB),
+                        spans(CLAIM, 1, 11, 4),
+                        spans(DUP, 2, 9, 3),
+                    ],
                 );
             },
         );
@@ -4320,6 +4344,469 @@ impl Requirements for Analyzer {
                         (VOC, Some(WEB)),
                         (CORE, Some(HTTP)),
                         (CORE, Some(WEB)),
+                    ]
+                );
+            },
+        );
+    }
+
+    fn analyzer_req18(&self, t: &mut Suite) {
+        let http = (
+            HTTP,
+            "namespace http {\n  model Request { path: string; }\n}\n",
+        );
+        let auth = (WEB, "namespace acme.auth { }\n");
+        t.case(
+            "語彙の名前空間と同じ名前の、仕様のブロックは、ブロックの名前に、診断一つ",
+            || {
+                assert_with(
+                    &[(PATH, "namespace http {\n  fn f();\n}\n")],
+                    &[http],
+                    &[spans(CLAIM, 1, 11, 4)],
+                );
+            },
+        );
+        t.case(
+            "語彙の名前空間の下の、仕様のブロック: 位置は、書いた名前の字句",
+            || {
+                assert_with(
+                    &[(PATH, "\nnamespace  http.sub.deep {\n  fn f();\n}\n")],
+                    &[http],
+                    &[spans(CLAIM, 2, 12, 13)],
+                );
+            },
+        );
+        t.case(
+            "語彙のファイルがなければ、診断はない",
+            || {
+                assert_with(&[(PATH, "namespace http {\n  fn f();\n}\n")], &[], &[]);
+            },
+        );
+        t.case(
+            "語彙の名前空間でも、その下でもないブロックに、診断はない",
+            || {
+                assert_with(
+                    &[(
+                        PATH,
+                        "namespace app { }\nnamespace httpx { }\nnamespace app.http { }\nnamespace app {\n  namespace http { }\n}\n",
+                    )],
+                    &[http],
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "語彙の名前空間の、上のブロックと、要素の文字の前が同じだけのブロックに、診断はない",
+            || {
+                assert_with(
+                    &[(
+                        PATH,
+                        "namespace acme { }\nnamespace acme.authx { }\nnamespace acme.other { }\n",
+                    )],
+                    &[auth],
+                    &[],
+                );
+            },
+        );
+        t.case("中身が空のブロックも、診断になる", || {
+            assert_with(
+                &[(PATH, "namespace http { }\n")],
+                &[http],
+                &[spans(CLAIM, 1, 11, 4)],
+            );
+        });
+        t.case(
+            "語彙の、中身が空のブロックの名前も、語彙の名前空間",
+            || {
+                assert_with(
+                    &[(PATH, "namespace acme.auth.x {\n  fn f();\n}\n")],
+                    &[auth],
+                    &[spans(CLAIM, 1, 11, 11)],
+                );
+            },
+        );
+        t.case(
+            "語彙の、入れ子のブロックの名前も、語彙の名前空間",
+            || {
+                assert_with(
+                    &[(
+                        PATH,
+                        "namespace outer.inner { }\nnamespace outer.other { }\nnamespace outer { }\n",
+                    )],
+                    &[(WEB, "namespace outer {\n  namespace inner { }\n}\n")],
+                    &[
+                        spans(CLAIM, 1, 11, 11),
+                        spans(CLAIM, 2, 11, 11),
+                        spans(CLAIM, 3, 11, 5),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "診断は、いちばん外側のブロックだけ: 中のブロックには、重ねない",
+            || {
+                assert_with(
+                    &[(
+                        PATH,
+                        "namespace http {\n  namespace sub {\n    namespace deep { }\n  }\n  namespace other { }\n}\n",
+                    )],
+                    &[http],
+                    &[spans(CLAIM, 1, 11, 4)],
+                );
+            },
+        );
+        t.case(
+            "外側のブロックが、語彙の名前空間でなければ、中のブロックに、診断: 位置は、中のブロックに書いた名前",
+            || {
+                assert_with(
+                    &[(
+                        PATH,
+                        "namespace acme {\n  fn f();\n  namespace auth {\n    namespace x { }\n  }\n}\n",
+                    )],
+                    &[auth],
+                    &[spans(CLAIM, 3, 13, 4)],
+                );
+            },
+        );
+        t.case(
+            "同じ名前のブロックが、二つあれば、ブロックごとに、一つ",
+            || {
+                assert_with(
+                    &[(
+                        PATH,
+                        "namespace http {\n  fn f();\n}\nnamespace http {\n  fn g();\n}\n",
+                    )],
+                    &[http],
+                    &[spans(CLAIM, 1, 11, 4), spans(CLAIM, 4, 11, 4)],
+                );
+            },
+        );
+        t.case(
+            "二つの仕様のファイルのブロックは、それぞれのファイルに、診断",
+            || {
+                assert_with(
+                    &[
+                        ("spec/z.hozo", "namespace http.z { }\n"),
+                        (PATH, "\nnamespace http { }\n"),
+                    ],
+                    &[http],
+                    &[
+                        spans(CLAIM, 2, 11, 4),
+                        in_file(spans(CLAIM, 1, 11, 6), "spec/z.hozo"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "診断は、ブロックごとに、一つ: 中の宣言の数に、よらない",
+            || {
+                assert_with(
+                    &[(
+                        PATH,
+                        "namespace http {\n  fn f();\n  fn g();\n  model M { x: int; }\n}\n",
+                    )],
+                    &[http],
+                    &[spans(CLAIM, 1, 11, 4)],
+                );
+            },
+        );
+        t.case(
+            "中の宣言は、宣言の表に入る: 語彙の宣言と、同じ名前なら RES_REQ6、似た名前なら RES_REQ11 も出る",
+            || {
+                assert_with(
+                    &[(
+                        PATH,
+                        "namespace http {\n  exception Request;\n  model request { x: int; }\n}\n",
+                    )],
+                    &[http],
+                    &[
+                        spans(CLAIM, 1, 11, 4),
+                        spans(DUP, 2, 13, 7),
+                        spans(ALIKE, 3, 9, 7),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "語彙のファイルのブロックは、診断にならない: 二つの語彙のファイルが、同じ名前空間を書いても",
+            || {
+                assert_with(
+                    &[],
+                    &[http, (WEB, "namespace http {\n  fn get();\n}\nnamespace http.sub { }\n")],
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "頭に違反のある、仕様のブロックは、頭の違反だけ",
+            || {
+                assert_with(
+                    &[(PATH, "export namespace http {\n  fn f();\n}\n")],
+                    &[http],
+                    &[anywhere(SYN)],
+                );
+            },
+        );
+        t.case(
+            "頭に違反のある、語彙のブロックの名前は、語彙の名前空間にならない",
+            || {
+                assert_with(
+                    &[(PATH, "namespace web {\n  fn f();\n}\n")],
+                    &[(WEB, "export namespace web {\n  fn get();\n}\n")],
+                    &[in_file(anywhere(SYN), WEB)],
+                );
+            },
+        );
+        t.case(
+            "返す並びは、宣言の表の、名前の誤りの後ろ",
+            || {
+                let got = parse_with(
+                    &[(
+                        PATH,
+                        "namespace http {\n  exception Request;\n  model request { x: int; }\n  model list { x: int; }\n}\n",
+                    )],
+                    &[http, (WEB, "namespace http {\n  fn Request();\n}\n")],
+                );
+                let got: Vec<(&str, Option<&str>)> = got
+                    .iter()
+                    .map(|d| (d.code.as_str(), d.file.as_deref()))
+                    .collect();
+                assert_eq!(
+                    got,
+                    vec![
+                        (DUP, Some(PATH)),
+                        (ALIKE, Some(PATH)),
+                        (CORE, Some(PATH)),
+                        (VOC, Some(WEB)),
+                        (CLAIM, Some(PATH)),
+                    ]
+                );
+            },
+        );
+    }
+
+    fn analyzer_req19(&self, t: &mut Suite) {
+        t.case(
+            "大文字と小文字だけが違う名前の、後の宣言の名前に、診断一つ",
+            || {
+                assert_diagnostics(
+                    "namespace a {\n  model Order { x: int; }\n  model order { x: int; }\n}\n",
+                    &[spans(ALIKE, 3, 9, 5)],
+                );
+            },
+        );
+        t.case("_ だけが違う名前", || {
+            assert_diagnostics(
+                "namespace a {\n  fn get_user();\n  fn getUser();\n}\n",
+                &[spans(ALIKE, 3, 6, 7)],
+            );
+        });
+        t.case("似た名前のない仕様に、診断はない", || {
+            assert_diagnostics(
+                "namespace a {\n  model Order { x: int; }\n  model OrderItem { x: int; }\n  fn place();\n}\n",
+                &[],
+            );
+        });
+        t.case(
+            "組の違う宣言は、比べない: 型の位置に書く名前と、呼ぶ、付ける、読む名前",
+            || {
+                assert_diagnostics(
+                    "namespace a {\n  model Order { x: int; }\n  fn order();\n  exception Gone;\n  state gone: int;\n}\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "同じ組なら、宣言の種類が違っても、比べる",
+            || {
+                assert_diagnostics(
+                    "namespace a {\n  model Order { x: int; }\n  exception ORDER;\n  state users: list<string>;\n  fn Users();\n  decorator u_sers for state;\n}\n",
+                    &[
+                        spans(ALIKE, 3, 13, 5),
+                        spans(ALIKE, 5, 6, 5),
+                        spans(ALIKE, 6, 13, 6),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "別のスコープの、似た名前に、診断はない",
+            || {
+                assert_diagnostics(
+                    "model ORDER { x: int; }\nnamespace a {\n  model Order { x: int; }\n  namespace sub {\n    model order { x: int; }\n  }\n}\nnamespace b {\n  model Order_ { x: int; }\n}\n",
+                    &[],
+                );
+            },
+        );
+        t.case("グローバルの、似た名前", || {
+            assert_diagnostics(
+                "decorator gMark for state;\ndecorator g_mark for state;\n",
+                &[spans(ALIKE, 2, 11, 6)],
+            );
+        });
+        t.case(
+            "二つに分けて書いた、同じ名前空間の宣言は、一つのスコープ",
+            || {
+                assert_diagnostics(
+                    "namespace a.b {\n  model Order { x: int; }\n}\nnamespace a {\n  namespace b {\n    model order { x: int; }\n  }\n}\n",
+                    &[spans(ALIKE, 6, 11, 5)],
+                );
+            },
+        );
+        t.case(
+            "二つのファイルの、似た名前は、後のファイルの宣言",
+            || {
+                assert_files(
+                    &[
+                        (
+                            "spec/z.hozo",
+                            "namespace a {\n  model Order { x: int; }\n}\n",
+                        ),
+                        (PATH, "namespace a {\n\n  model order { x: int; }\n}\n"),
+                    ],
+                    &[spans(ALIKE, 3, 9, 5)],
+                );
+            },
+        );
+        t.case("三つあれば、二つ目と、三つ目", || {
+            assert_diagnostics(
+                "namespace a {\n  fn a_b();\n  fn aB();\n  fn AB();\n}\n",
+                &[spans(ALIKE, 3, 6, 2), spans(ALIKE, 4, 6, 2)],
+            );
+        });
+        t.case(
+            "同じ名前の宣言は、RES_REQ6 だけ: RES_REQ11 を、重ねない",
+            || {
+                assert_diagnostics(
+                    "namespace a {\n  model Order { x: int; }\n  model Order { y: int; }\n}\n",
+                    &[spans(DUP, 3, 9, 5)],
+                );
+            },
+        );
+        t.case(
+            "同じ名前の、前の宣言がある宣言は、似た名前の、前の宣言もあっても、RES_REQ6 だけ",
+            || {
+                assert_diagnostics(
+                    "namespace a {\n  model Order { x: int; }\n  model order { x: int; }\n  model order { y: int; }\n}\n",
+                    &[spans(ALIKE, 3, 9, 5), spans(DUP, 4, 9, 5)],
+                );
+            },
+        );
+        t.case(
+            "RES_REQ6 になった宣言も、比べる相手になる",
+            || {
+                // fn Order は、model Order と同じ名前で RES_REQ6。fn ORDER は、fn Order と、似た名前。
+                assert_diagnostics(
+                    "namespace a {\n  model Order { x: int; }\n  fn Order();\n  fn ORDER();\n}\n",
+                    &[spans(DUP, 3, 6, 5), spans(ALIKE, 4, 6, 5)],
+                );
+            },
+        );
+        let marks = (
+            WEB,
+            "decorator gMark for state;\nnamespace web {\n  model Page { x: int; }\n}\n",
+        );
+        t.case(
+            "語彙の宣言と、似た名前の、仕様の宣言は、仕様の宣言の名前",
+            || {
+                assert_with(
+                    &[(PATH, "\ndecorator g_mark for state;\n")],
+                    &[marks],
+                    &[spans(ALIKE, 2, 11, 6)],
+                );
+            },
+        );
+        t.case(
+            "語彙の宣言と、似た名前の、仕様の宣言は、ファイルの、最初の宣言でも、当たる",
+            || {
+                assert_with(
+                    &[(PATH, "namespace web {\n  exception page;\n}\n")],
+                    &[marks],
+                    &[spans(CLAIM, 1, 11, 3), spans(ALIKE, 2, 13, 4)],
+                );
+            },
+        );
+        t.case(
+            "語彙の宣言と、組の違う、似た名前の、仕様の宣言に、診断はない",
+            || {
+                assert_with(&[(PATH, "model g_mark { x: int; }\n")], &[marks], &[]);
+            },
+        );
+        t.case(
+            "語彙の宣言と同じ名前の宣言が、同じ仕様にあっても、似た名前の宣言は、診断になる",
+            || {
+                assert_with(
+                    &[(
+                        PATH,
+                        "model gMark { x: int; }\ndecorator g_mark for state;\n",
+                    )],
+                    &[marks],
+                    &[spans(DUP, 1, 7, 5), spans(ALIKE, 2, 11, 6)],
+                );
+            },
+        );
+        t.case(
+            "語彙の宣言どうしの、似た名前は、後の語彙の宣言の名前。仕様の宣言とは、比べない",
+            || {
+                assert_with(
+                    &[(PATH, "decorator G_MARK for state;\n")],
+                    &[marks, (HTTP, "\ndecorator gmark for state;\n")],
+                    &[
+                        in_file(spans(ALIKE, 2, 11, 5), HTTP),
+                        spans(ALIKE, 1, 11, 6),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "一つの語彙のファイルの中の、似た名前は、後の宣言",
+            || {
+                assert_with(
+                    &[],
+                    &[(
+                        HTTP,
+                        "namespace http {\n  fn get();\n  decorator GET for state;\n}\n",
+                    )],
+                    &[in_file(spans(ALIKE, 3, 13, 3), HTTP)],
+                );
+            },
+        );
+        t.case(
+            "語彙の宣言どうしの、同じ名前は、NS_REQ3 だけ: RES_REQ11 を、重ねない",
+            || {
+                assert_with(
+                    &[],
+                    &[(HTTP, "namespace http {\n  fn get();\n  fn get();\n}\n")],
+                    &[in_file(spans(VOC, 3, 6, 3), HTTP)],
+                );
+            },
+        );
+        t.case(
+            "返す並びは、仕様の、同じ名前、似た名前、核の名前、語彙の、同じ名前、似た名前、核の名前",
+            || {
+                let got = parse_with(
+                    &[(
+                        PATH,
+                        "model list { x: int; }\nmodel A { x: int; }\nmodel a { x: int; }\nmodel A { y: int; }\n",
+                    )],
+                    &[(
+                        HTTP,
+                        "namespace http {\n  model time { x: int; }\n  fn b();\n  fn B();\n  fn b();\n}\n",
+                    )],
+                );
+                let got: Vec<(&str, Option<&str>)> = got
+                    .iter()
+                    .map(|d| (d.code.as_str(), d.file.as_deref()))
+                    .collect();
+                assert_eq!(
+                    got,
+                    vec![
+                        (DUP, Some(PATH)),
+                        (ALIKE, Some(PATH)),
+                        (CORE, Some(PATH)),
+                        (VOC, Some(HTTP)),
+                        (ALIKE, Some(HTTP)),
+                        (CORE, Some(HTTP)),
                     ]
                 );
             },

@@ -10,8 +10,8 @@ use hozo_runtime::Error;
 
 use generated::{
     Block, Boundary, CaseTyping, Chunk, ClassifySubject, Cursor, Declaration, DecoratorDecl,
-    DecoratorsRead, EffectType, Enclosed, Entry, Fault, FnTypeRead, Kind, ModelMember, Role, Scope,
-    Scoping, Step, Token, TypeRead, Violation, WiringRead, Word,
+    DecoratorsRead, EffectType, Enclosed, Entry, Fault, FnTypeRead, Group, Kind, ModelMember, Role,
+    Scope, Scoping, Step, Token, TypeRead, Violation, WiringRead, Word,
 };
 use lexeme::Lexeme;
 
@@ -116,6 +116,40 @@ impl generated::Leaves for Analyzer {
         Ok(table::core_named(table))
     }
 
+    fn folded(&self, name: &Token) -> Result<String, Error> {
+        Ok(table::folded(&name.text))
+    }
+
+    fn similar(&self, table: &Vec<Entry>, known: &Vec<Entry>) -> Result<Vec<Entry>, Error> {
+        Ok(table::similar(table, known))
+    }
+
+    fn similar_message(&self, name: &Token) -> Result<String, Error> {
+        Ok(format!(
+            "同じスコープに、大文字と小文字と `_` だけが違う名前の宣言が、前にある: {}",
+            shown(name)
+        ))
+    }
+
+    fn claimed(
+        &self,
+        spaces: &Vec<generated::Space>,
+        vocabulary: &Vec<generated::Space>,
+    ) -> Result<Vec<generated::Space>, Error> {
+        Ok(table::claimed(spaces, vocabulary))
+    }
+
+    fn outermost(&self, spaces: &Vec<generated::Space>) -> Result<Vec<generated::Space>, Error> {
+        Ok(table::outermost(spaces))
+    }
+
+    fn claimed_message(&self, space: &generated::Space) -> Result<String, Error> {
+        Ok(format!(
+            "語彙の名前空間か、その下に、仕様の名前空間のブロックを書いている: {}",
+            space.heading.name
+        ))
+    }
+
     fn duplicate_message(&self, name: &Token) -> Result<String, Error> {
         Ok(format!(
             "同じスコープに、同じ名前の宣言が、前にある: {}",
@@ -205,6 +239,15 @@ fn role(token: &Token) -> Role {
             _ => Role::Other,
         },
         _ => Role::Other,
+    }
+}
+
+impl generated::GroupCases for Analyzer {
+    fn typed(&self, v: &Entry) -> Result<bool, Error> {
+        Ok(table::group(v) == Some(Group::Typed))
+    }
+    fn applied(&self, v: &Entry) -> Result<bool, Error> {
+        Ok(table::group(v) == Some(Group::Applied))
     }
 }
 
