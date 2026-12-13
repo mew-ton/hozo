@@ -326,7 +326,7 @@ pub struct Heading {
     pub name: String,
     /// 外側のブロックの、名前空間の名前。ファイルの直下のブロックでは、空
     pub outer: String,
-    /// ブロックに書いた名前の位置: 最初の字句から、最後の字句まで（`namespace a.b { }` の `a.b`）
+    /// ブロックに書いた名前の字句の位置（`namespace a.b { }` の `a.b`。修飾した名前も、字句一つ: `Role.Qualified`）
     pub label: hozo_common::generated::Range,
 }
 
