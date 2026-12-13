@@ -8,14 +8,13 @@
 use hozo_runtime::Error;
 
 use crate::generated::{
-    AliasDecorator, AnyType, Arg, ArgValue, BuiltinEffect, CaseKind, CaseTyping, CatchesClause,
-    Chunk, ClassifySubject, Clause, Cursor, Decorator, DecoratorDecl, DecoratorParam, EffectTarget,
-    EffectType, ExceptionTyping, FnDecorator, FnType, ForDecorator, KindRef, Modifiers, OutOfOrder,
-    OutOfRange, ParamType, ShapedType, ThrowsClause, Token, Transition, TypeExpr, TypeOrKeyword,
-    TypePrefix, Unreadable, ValueTyping,
+    AliasDecorator, AnyType, Arg, ArgValue, Block, BuiltinEffect, CaseKind, CaseTyping,
+    CatchesClause, Chunk, ClassifySubject, Clause, Cursor, Decorator, DecoratorDecl,
+    DecoratorParam, EffectTarget, EffectType, ExceptionTyping, FnDecorator, FnType, ForDecorator,
+    KindRef, Modifiers, OutOfOrder, OutOfRange, ParamType, ShapedType, ThrowsClause, Token,
+    Transition, TypeExpr, TypeOrKeyword, TypePrefix, Unreadable, ValueTyping,
 };
 use crate::lexeme::{elements, is_qualified_name, is_reserved, lexeme, out_of_range, Lexeme};
-use crate::ranges::has_body;
 
 type Checked<T = ()> = Result<T, Error>;
 
@@ -436,11 +435,6 @@ pub(crate) fn decorators_at(at: &Cursor) -> Checked<(Vec<Decorator>, Cursor)> {
 }
 
 // ---- 範囲の、修飾と終端 ----
-
-/// 修飾を持たない。
-fn no_modifiers(chunk: &Chunk) -> Checked {
-    Reader::new(&chunk.modifiers).done()
-}
 
 /// 終端は、`texts` の並び。
 fn tail(chunk: &Chunk, texts: &[&str]) -> Checked {
@@ -938,7 +932,7 @@ fn decorator_modifiers(chunk: &Chunk, form: DecoratorForm) -> Checked<(Modifiers
 }
 
 /// 葉 `decoratorHead`。
-pub(crate) fn decorator_head(chunk: &Chunk) -> Checked<DecoratorDecl> {
+pub(crate) fn decorator_head(chunk: &Chunk, body: Option<Block>) -> Checked<DecoratorDecl> {
     let head = &chunk.head.rest;
     let text = |at: usize| head.get(at).map_or("", |token| token.text.as_str());
     let form = if text(1) == "fn" {
@@ -973,6 +967,7 @@ pub(crate) fn decorator_head(chunk: &Chunk) -> Checked<DecoratorDecl> {
                 params: params.params,
                 rest: params.rest,
                 clauses: found,
+                body,
             });
             if r.eat("{")? {
                 r.done()?;
@@ -1036,255 +1031,6 @@ pub(crate) fn decorator_head(chunk: &Chunk) -> Checked<DecoratorDecl> {
 
 // ---- 配線（`main/docs/grammar.md`「配線」） ----
 
-/// `Atom`。
-fn atom(r: &mut Reader<'_>) -> Checked {
-    let text = r.peek().text.as_str();
-    match r.kind() {
-        // `Path` と `Literal`
-        Lexeme::Ident
-        | Lexeme::Name
-        | Lexeme::Str
-        | Lexeme::Int
-        | Lexeme::Float
-        | Lexeme::Duration => {
-            r.bump()?;
-        }
-        Lexeme::Word if matches!(text, "true" | "false" | "none") => {
-            r.bump()?;
-        }
-        Lexeme::Symbol if text == "{" => {
-            r.bump()?;
-            while !r.is("}") {
-                record_field(r)?;
-                if !r.eat(",")? {
-                    break;
-                }
-            }
-            r.expect("}")?;
-        }
-        Lexeme::Symbol if text == "[" => {
-            r.bump()?;
-            while !r.is("]") {
-                atom(r)?;
-                if !r.eat(",")? {
-                    break;
-                }
-            }
-            r.expect("]")?;
-        }
-        _ => return Err(r.fail("値")),
-    }
-    if r.eat("??")? {
-        atom(r)?;
-    }
-    Ok(())
-}
-
-/// `RecordField`: フィールドの名前と値か、値を省いた命名。
-fn record_field(r: &mut Reader<'_>) -> Checked {
-    if r.ahead(1).text == ":" {
-        r.expect_kind(&[Lexeme::Ident, Lexeme::Word], "フィールドの名前")?;
-        r.bump()?;
-        atom(r)
-    } else {
-        r.ident().map(drop)
-    }
-}
-
-/// 呼び出しと `throw` の、丸括弧と引数。`empty` は、引数のない丸括弧を書けるか。
-fn call_args(r: &mut Reader<'_>, empty: bool) -> Checked {
-    r.expect("(")?;
-    if !(empty && r.is(")")) {
-        r.list(atom)?;
-    }
-    r.expect(")")
-}
-
-/// `Call` か `Atom`。名前の後ろが `(` なら、`Call`。
-fn call_or_atom(r: &mut Reader<'_>) -> Checked {
-    if matches!(r.kind(), Lexeme::Ident | Lexeme::Name) && r.ahead(1).text == "(" {
-        r.qualified()?;
-        call_args(r, true)
-    } else {
-        atom(r)
-    }
-}
-
-/// `Match` の、本体の `{` まで。
-fn match_head(r: &mut Reader<'_>) -> Checked {
-    r.expect("match")?;
-    r.expect("(")?;
-    if !r.is("by") {
-        atom(r)?;
-    }
-    r.expect("by")?;
-    if r.is("single") {
-        return Err(r.fail("分類の名前"));
-    }
-    r.qualified()?;
-    r.expect(")")?;
-    r.expect("{")
-}
-
-/// `Expr`。
-fn expr(r: &mut Reader<'_>) -> Checked {
-    if r.is("match") {
-        match_head(r)
-    } else {
-        call_or_atom(r)
-    }
-}
-
-/// `Throw`。
-fn throw(r: &mut Reader<'_>) -> Checked {
-    r.expect("throw")?;
-    r.qualified()?;
-    if r.is("(") {
-        call_args(r, false)?;
-    }
-    Ok(())
-}
-
-/// `For` の、ブロックの `{` まで。
-fn for_head(r: &mut Reader<'_>) -> Checked {
-    r.expect("for")?;
-    r.expect("(")?;
-    r.expect("val")?;
-    r.ident()?;
-    r.expect("of")?;
-    atom(r)?;
-    r.expect(")")?;
-    r.expect("{")
-}
-
-/// `ValName`。
-fn val_name(r: &mut Reader<'_>) -> Checked {
-    r.ident()?;
-    if r.eat(":")? {
-        type_expr(r)?;
-    }
-    Ok(())
-}
-
-/// 文の先端。`arm` は、`disjoint` の、文の一つのアーム（`ArmStmt`）か: `val`、`return`、`try`、`catch`、`throw` を書けない。
-fn statement_head(r: &mut Reader<'_>, arm: bool) -> Checked {
-    let text = r.peek().text.as_str();
-    match text {
-        "val" | "return" | "try" | "catch" | "throw" if arm => return Err(r.fail("アームの文")),
-        "val" => {
-            r.bump()?;
-            val_name(r)?;
-            if r.eat("=")? {
-                expr(r)?;
-            } else {
-                while r.eat(",")? {
-                    val_name(r)?;
-                }
-            }
-        }
-        "return" => {
-            r.bump()?;
-            expr(r)?;
-        }
-        "match" => match_head(r)?,
-        "disjoint" => {
-            r.bump()?;
-            if r.is("for") {
-                for_head(r)?;
-            } else {
-                r.expect("{")?;
-            }
-        }
-        "for" => for_head(r)?,
-        "try" => {
-            r.bump()?;
-            r.expect("{")?;
-        }
-        "catch" => {
-            r.bump()?;
-            r.expect("(")?;
-            r.ident()?;
-            if r.eat("by")? {
-                r.qualified()?;
-            }
-            r.expect(")")?;
-            r.expect("{")?;
-        }
-        "throw" => throw(r)?,
-        _ if r.kind() == Lexeme::Ident && matches!(r.ahead(1).text.as_str(), "=" | "collect") => {
-            r.bump()?;
-            r.bump()?;
-            expr(r)?;
-        }
-        _ if matches!(r.kind(), Lexeme::Ident | Lexeme::Name) => {
-            r.qualified()?;
-            call_args(r, true)?;
-        }
-        _ => return Err(r.fail("文")),
-    }
-    r.done()
-}
-
-/// 文の終端（`End`）: 本体を持てば、`}` と、省ける `;`。本体がなければ `;` で、先端が `}` で終わるときだけ、省ける。
-/// `try` の範囲の終端は、`}` だけ。
-fn statement_tail(chunk: &Chunk) -> Checked {
-    let head = &chunk.head.rest;
-    let mut r = Reader::new(&chunk.tail);
-    if has_body(chunk) {
-        r.expect("}")?;
-        if head.first().is_none_or(|token| token.text != "try") {
-            r.eat(";")?;
-        }
-    } else if head.last().is_some_and(|token| token.text == "}") {
-        r.eat(";")?;
-    } else {
-        r.expect(";")?;
-    }
-    r.done()
-}
-
-/// 葉 `statement`。
-pub(crate) fn statement(chunk: &Chunk) -> Checked {
-    no_modifiers(chunk)?;
-    statement_head(&mut Reader::new(&chunk.head), false)?;
-    statement_tail(chunk)
-}
-
-/// 葉 `disjointArm`: ブロック（先端が `{` だけ）か、文の一つ。
-pub(crate) fn disjoint_arm(chunk: &Chunk) -> Checked {
-    no_modifiers(chunk)?;
-    let mut r = Reader::new(&chunk.head);
-    if r.is("{") {
-        r.bump()?;
-        r.done()?;
-    } else {
-        statement_head(&mut r, true)?;
-    }
-    statement_tail(chunk)
-}
-
-/// 葉 `matchArm`。
-pub(crate) fn match_arm(chunk: &Chunk) -> Checked {
-    no_modifiers(chunk)?;
-    let mut r = Reader::new(&chunk.head);
-    if !r.eat("else")? {
-        r.list(|r| r.ident().map(drop))?;
-    }
-    r.expect("=>")?;
-    if has_body(chunk) {
-        r.expect("{")?;
-        r.done()?;
-        return tail(chunk, &["}", ";"]);
-    }
-    if r.is("throw") {
-        throw(&mut r)?;
-    } else {
-        call_or_atom(&mut r)?;
-    }
-    r.done()?;
-    tail(chunk, &[";"])
-}
-
 // ---- 本体の中の、要素の並び ----
 
 /// 並びを外した要素 `element` の違反。来た字句は、その要素の、最初の字句。
@@ -1298,11 +1044,6 @@ fn out_of_sequence(expected: &str, found: &Token) -> Error {
         found: found.clone(),
     }
     .into()
-}
-
-/// 範囲の終端の、最初の字句。終端が空なら、並びの終わりを表す字句。
-fn tail_start(chunk: &Chunk) -> &Token {
-    chunk.tail.rest.first().unwrap_or(&chunk.tail.end)
 }
 
 /// 葉 `memberSequence`。
@@ -1335,60 +1076,4 @@ pub(crate) fn member_sequence(owner: &Chunk) -> Checked {
         Some(element) => Err(misplaced("フィールドか override", element)),
         None => Ok(()),
     }
-}
-
-/// 葉 `statementSequence`（`closing` が偽）と `closingSequence`（真）。
-///
-/// `catch` の範囲のない `try` の範囲の違反で、来た字句は、`catch` の来る位置の字句: 次の要素の、最初の字句。次の要素が
-/// なければ、ブロックの終端の、最初の字句。
-pub(crate) fn statement_sequence(block: &Chunk, closing: bool) -> Checked {
-    let word = crate::ranges::head_word;
-    for (index, element) in block.body.iter().enumerate() {
-        let last = index + 1 == block.body.len();
-        let previous = index.checked_sub(1).map(|before| word(&block.body[before]));
-        match word(element) {
-            "throw" if !(closing && last) => {
-                let expected = if closing {
-                    "throw の文は、ブロックの最後"
-                } else {
-                    "throw でない文"
-                };
-                return Err(misplaced(expected, element));
-            }
-            "catch" if previous != Some("try") => {
-                return Err(misplaced("try のブロックの後ろの catch", element));
-            }
-            "try" => match block.body.get(index + 1) {
-                Some(next) if word(next) == "catch" => {}
-                Some(next) => return Err(misplaced("catch", next)),
-                None => return Err(out_of_sequence("catch", tail_start(block))),
-            },
-            _ => {}
-        }
-    }
-    Ok(())
-}
-
-/// 葉 `armSequence`。
-pub(crate) fn arm_sequence(block: &Chunk) -> Checked {
-    let is_else = |arm: &Chunk| crate::ranges::head_word(arm) == "else";
-    let Some(first) = block.body.first() else {
-        return Err(out_of_sequence("アーム", tail_start(block)));
-    };
-    if is_else(first) {
-        return Err(misplaced("else でないアーム", first));
-    }
-    let after_else = block.body.iter().skip_while(|arm| !is_else(arm)).nth(1);
-    match after_else {
-        Some(arm) => Err(misplaced("else のアームは、最後", arm)),
-        None => Ok(()),
-    }
-}
-
-/// 葉 `disjointSequence`。
-pub(crate) fn disjoint_sequence(block: &Chunk) -> Checked {
-    if block.body.len() < 2 {
-        return Err(out_of_sequence("二つ以上のアーム", tail_start(block)));
-    }
-    Ok(())
 }

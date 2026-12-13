@@ -1,5 +1,5 @@
 //! IR 生成のツールの、葉と、分類の述語の、単体テスト（`spec/analyzer.hozo` の葉の op と、分類 `Role`、`Word`、`Boundary`、
-//! `Kind`、`ModelMember`、`Block`）。
+//! `Kind`、`ModelMember`、`Fault`）。
 //!
 //! 基底 `rust` が出す口（`hozo_analyzer::generated::testkit` の `LeafCases` と、分類ごとの `…Examples`）を実装し、`run_leaves` と
 //! `run_<分類>` で走らせる。口が受け取る例は、結果一つ、ケース一つにつき、一つなので、仕様の文が言う、ほかの入力は、同じ葉と
@@ -13,11 +13,11 @@ mod common;
 use common::{shown, Shown};
 use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
-    classify_block, classify_boundary, classify_kind, classify_model_member, classify_role,
+    classify_boundary, classify_fault, classify_kind, classify_model_member, classify_role,
     classify_word, Block, Boundary, CaseTyping, Chunk, ClassifySubject, Cursor, Declaration,
-    DecoratorDecl, DecoratorsRead, EffectType, Enclosed, Entry, FnTypeRead, Kind, Leaves,
+    DecoratorDecl, DecoratorsRead, EffectType, Enclosed, Entry, Fault, FnTypeRead, Kind, Leaves,
     ModelMember, OutOfOrder, OutOfRange, Role, Scope, Scoping, ShapedType, Step, Token, TypeExpr,
-    TypePrefix, TypeRead, Unreadable, Violation, Word,
+    TypePrefix, TypeRead, Unreadable, Violation, WiringRead, Word,
 };
 use hozo_analyzer::Analyzer;
 use hozo_common::generated::{Position, Range, SourceFile};
@@ -388,53 +388,6 @@ impl ChunksCases for Cases {
     }
 }
 
-/// 葉 `blocks` の例の、op の範囲: 本体に、本体のない文、`match`（ブロックを持つアームと、持たないアーム）、`for`。
-fn nested_owner() -> Chunk {
-    let arm_block = chunk_with_body("", "B => {", vec![chunk("", "h ( )", ";")], "} ;");
-    let matching = chunk_with_body(
-        "",
-        "match ( x by K ) {",
-        vec![chunk("", "A => f ( )", ";"), arm_block],
-        "} ;",
-    );
-    let looping = chunk_with_body(
-        "",
-        "for ( val i of xs ) {",
-        vec![chunk("", "k ( i )", ";")],
-        "}",
-    );
-    chunk_with_body(
-        "",
-        "fn f ( ) {",
-        vec![
-            chunk("", "val x = g ( )", ";"),
-            matching,
-            looping,
-            chunk("", "return x", ";"),
-        ],
-        "}",
-    )
-}
-
-impl BlocksCases for Cases {
-    fn ok(&self) -> BlocksCase {
-        let owner = nested_owner();
-        let matching = owner.body[1].clone();
-        let want = vec![
-            owner.clone(),
-            matching.clone(),
-            matching.body[1].clone(),
-            owner.body[2].clone(),
-        ];
-        BlocksCase {
-            owner,
-            then: then(move |got: &Got<Vec<Chunk>>| {
-                assert_eq!(*value(got), want);
-            }),
-        }
-    }
-}
-
 /// 文章のないデコレータのタグを持つ、説明のコメント。
 const BARE_TAG_COMMENT: &str = "/**\n * 文章のないタグ\n * @note.mark\n */";
 /// 文章のあるデコレータのタグを持つ、説明のコメント。
@@ -773,26 +726,6 @@ fn model_of(body: Vec<Chunk>) -> Chunk {
     chunk_with_body("", "model M {", body, "}")
 }
 
-/// op の範囲。本体（分類 `Block` の `Statements`）は `body`。
-fn op_of(body: Vec<Chunk>) -> Chunk {
-    chunk_with_body("", "fn f ( ) {", body, "}")
-}
-
-/// ブロックを持つアームの範囲。ブロック（分類 `Block` の `Closing`）は `body`。
-fn arm_block_of(body: Vec<Chunk>) -> Chunk {
-    chunk_with_body("", "A => {", body, "} ;")
-}
-
-/// `match` の文の範囲。本体（分類 `Block` の `Arms`）は `body`。
-fn match_of(body: Vec<Chunk>) -> Chunk {
-    chunk_with_body("", "match ( x by K ) {", body, "} ;")
-}
-
-/// `disjoint` の文の範囲。本体（分類 `Block` の `Disjoint`）は `body`。
-fn disjoint_of(body: Vec<Chunk>) -> Chunk {
-    chunk_with_body("", "disjoint {", body, "}")
-}
-
 fn field() -> Chunk {
     chunk("", "id : string", ";")
 }
@@ -803,22 +736,6 @@ fn index() -> Chunk {
 
 fn call() -> Chunk {
     chunk("", "note ( )", ";")
-}
-
-fn throwing() -> Chunk {
-    chunk("", "throw E", ";")
-}
-
-fn trying() -> Chunk {
-    chunk_with_body("", "try {", vec![call()], "}")
-}
-
-fn catching() -> Chunk {
-    chunk_with_body("", "catch ( e ) {", vec![call()], "}")
-}
-
-fn arm(cases: &str) -> Chunk {
-    chunk("", &format!("{cases} => note ( )"), ";")
 }
 
 impl MemberSequenceCases for Cases {
@@ -839,186 +756,77 @@ impl MemberSequenceCases for Cases {
     }
 }
 
-impl StatementSequenceCases for Cases {
-    fn ok(&self) -> StatementSequenceCase {
-        StatementSequenceCase {
-            block: op_of(vec![
-                call(),
-                trying(),
-                catching(),
-                chunk("", "return x", ";"),
-            ]),
-            then: None,
-        }
-    }
+/// ソース `source` の、最初の宣言の範囲。葉 `tokens`、`scopes`、`chunks` で分ける（字句の位置は、`source` の中の位置）。
+fn owner_of(source: &str) -> Chunk {
+    let file = SourceFile {
+        path: "a.hozo".to_string(),
+        content: source.to_string(),
+    };
+    let tokens = Analyzer.tokens(&file);
+    let scoping = Analyzer.scopes(value(&tokens));
+    let declarations = Analyzer.chunks(&value(&scoping).scopes[0]);
+    value(&declarations)[0].chunk.clone()
+}
 
-    fn out_of_order(&self) -> StatementSequenceCase {
-        let block = op_of(vec![call(), throwing()]);
-        let want = block.body[1].head.rest[0].clone();
-        StatementSequenceCase {
-            block,
-            then: found_is(want),
+/// `source` を、葉 `tokens` で分けた字句のうち、文字が `text` の、`nth` 番目（0 から）。
+fn nth_token(source: &str, text: &str, nth: usize) -> Token {
+    let file = SourceFile {
+        path: "a.hozo".to_string(),
+        content: source.to_string(),
+    };
+    let tokens = Analyzer.tokens(&file);
+    let found = value(&tokens)
+        .rest
+        .iter()
+        .filter(|token| token.text == text)
+        .nth(nth)
+        .cloned();
+    found.unwrap_or_else(|| panic!("{source}: no token {text:?} #{nth}"))
+}
+
+/// 期待する違反一つ: 種類と、来た字句（文字と、`source` の中で、その文字の字句の何番目か）。設計が、来た字句を決めて
+/// いない違反は、来た字句を `None` にして、種類だけ比べる。
+type WantFault = (Fault, Option<(&'static str, usize)>);
+
+/// 葉 `wiringBody` が、`source` の最初の宣言の範囲から返したものが、木 `want`（本体を持たなければ `None`）と、違反
+/// `faults`（書いた順）であることを確かめる。
+fn assert_wiring(source: &str, got: &Got<WiringRead>, want: Option<&str>, faults: &[WantFault]) {
+    let read = value(got);
+    match (&read.block, want) {
+        (Some(block), Some(want)) => assert_shown(source, &shown(|s| s.body(block)), want),
+        (None, None) => {}
+        (block, want) => panic!("{source}: want the body {want:?}, got {block:?}"),
+    }
+    let kinds: Vec<Fault> = read
+        .violations
+        .iter()
+        .map(|violation| match classify_fault(&Analyzer, violation) {
+            Ok(kind) => kind,
+            Err(err) => panic!("{source}: want the kind of {violation:?}, got error {err}"),
+        })
+        .collect();
+    let want_kinds: Vec<Fault> = faults.iter().map(|(kind, _)| *kind).collect();
+    assert_eq!(kinds, want_kinds, "{source}: {:?}", read.violations);
+    for (violation, (_, found)) in read.violations.iter().zip(faults) {
+        if let Some((text, nth)) = found {
+            assert_eq!(violation.found, nth_token(source, text, *nth), "{source}");
         }
     }
 }
 
-impl ClosingSequenceCases for Cases {
-    fn ok(&self) -> ClosingSequenceCase {
-        ClosingSequenceCase {
-            block: arm_block_of(vec![call(), throwing()]),
-            then: None,
-        }
-    }
+const WIRING_OK: &str = "fn f() { note(); try { note(); } catch (e) { note(); } return x; }";
 
-    fn out_of_order(&self) -> ClosingSequenceCase {
-        let block = arm_block_of(vec![throwing(), call()]);
-        let want = block.body[0].head.rest[0].clone();
-        ClosingSequenceCase {
-            block,
-            then: found_is(want),
-        }
-    }
-}
-
-impl ArmSequenceCases for Cases {
-    fn ok(&self) -> ArmSequenceCase {
-        ArmSequenceCase {
-            block: match_of(vec![arm("A , B"), arm("else")]),
-            then: None,
-        }
-    }
-
-    fn out_of_order(&self) -> ArmSequenceCase {
-        let block = match_of(vec![arm("A"), arm("else"), arm("B")]);
-        let want = block.body[2].head.rest[0].clone();
-        ArmSequenceCase {
-            block,
-            then: found_is(want),
-        }
-    }
-}
-
-impl DisjointSequenceCases for Cases {
-    fn ok(&self) -> DisjointSequenceCase {
-        DisjointSequenceCase {
-            block: disjoint_of(vec![call(), call()]),
-            then: None,
-        }
-    }
-
-    fn out_of_order(&self) -> DisjointSequenceCase {
-        let block = disjoint_of(vec![call()]);
-        let want = block.tail.rest[0].clone();
-        DisjointSequenceCase {
-            block,
-            then: found_is(want),
-        }
-    }
-}
-
-impl StatementCases for Cases {
-    fn ok(&self) -> StatementCase {
-        StatementCase {
-            chunk: chunk("", "val x = g ( y )", ";"),
-            then: None,
-        }
-    }
-
-    fn out_of_order(&self) -> StatementCase {
-        let chunk = chunk("", "val = g ( y )", ";");
-        let want = chunk.head.rest[1].clone();
-        StatementCase {
-            chunk,
-            then: found_is(want),
-        }
-    }
-
-    fn unreadable(&self) -> StatementCase {
-        StatementCase {
-            chunk: chunk("", "val x = g ( $ )", ";"),
-            then: then(|got: &Got<()>| {
-                assert_eq!(thrown::<_, Unreadable>(got).found.text, UNREADABLE);
-            }),
-        }
-    }
-
-    fn out_of_range(&self) -> StatementCase {
-        StatementCase {
-            chunk: chunk("", "val x = g ( 9223372036854775808 )", ";"),
-            then: then(|got: &Got<()>| {
-                assert_eq!(thrown::<_, OutOfRange>(got).found.text, TOO_BIG);
-            }),
-        }
-    }
-}
-
-impl MatchArmCases for Cases {
-    fn ok(&self) -> MatchArmCase {
-        MatchArmCase {
-            chunk: chunk("", "A , B => f ( x )", ";"),
-            then: None,
-        }
-    }
-
-    fn out_of_order(&self) -> MatchArmCase {
-        let chunk = chunk("", "A | B => f ( x )", ";");
-        let want = chunk.head.rest[1].clone();
-        MatchArmCase {
-            chunk,
-            then: found_is(want),
-        }
-    }
-
-    fn unreadable(&self) -> MatchArmCase {
-        MatchArmCase {
-            chunk: chunk("", "A => $", ";"),
-            then: then(|got: &Got<()>| {
-                assert_eq!(thrown::<_, Unreadable>(got).found.text, UNREADABLE);
-            }),
-        }
-    }
-
-    fn out_of_range(&self) -> MatchArmCase {
-        MatchArmCase {
-            chunk: chunk("", "A => 9223372036854775808", ";"),
-            then: then(|got: &Got<()>| {
-                assert_eq!(thrown::<_, OutOfRange>(got).found.text, TOO_BIG);
-            }),
-        }
-    }
-}
-
-impl DisjointArmCases for Cases {
-    fn ok(&self) -> DisjointArmCase {
-        DisjointArmCase {
-            chunk: chunk("", "f ( x )", ";"),
-            then: None,
-        }
-    }
-
-    fn out_of_order(&self) -> DisjointArmCase {
-        let chunk = chunk("", "return x", ";");
-        let want = chunk.head.rest[0].clone();
-        DisjointArmCase {
-            chunk,
-            then: found_is(want),
-        }
-    }
-
-    fn unreadable(&self) -> DisjointArmCase {
-        DisjointArmCase {
-            chunk: chunk("", "f ( $ )", ";"),
-            then: then(|got: &Got<()>| {
-                assert_eq!(thrown::<_, Unreadable>(got).found.text, UNREADABLE);
-            }),
-        }
-    }
-
-    fn out_of_range(&self) -> DisjointArmCase {
-        DisjointArmCase {
-            chunk: chunk("", "f ( 9223372036854775808 )", ";"),
-            then: then(|got: &Got<()>| {
-                assert_eq!(thrown::<_, OutOfRange>(got).found.text, TOO_BIG);
+impl WiringBodyCases for Cases {
+    fn ok(&self) -> WiringBodyCase {
+        WiringBodyCase {
+            owner: owner_of(WIRING_OK),
+            then: then(|got: &Got<WiringRead>| {
+                assert_wiring(
+                    WIRING_OK,
+                    got,
+                    Some("{ note(); try { note(); } catch (e) { note(); }; return x; }"),
+                    &[],
+                );
             }),
         }
     }
@@ -1167,6 +975,7 @@ impl DecoratorHeadCases for Cases {
         let source = chunk_source(modifiers, head, ";");
         DecoratorHeadCase {
             chunk: chunk(modifiers, head, ";"),
+            body: None,
             then: then(move |got: &Got<DecoratorDecl>| {
                 assert_shown(
                     &source,
@@ -1182,6 +991,7 @@ impl DecoratorHeadCases for Cases {
         let want = chunk.head.rest[3].clone();
         DecoratorHeadCase {
             chunk,
+            body: None,
             then: found_is(want),
         }
     }
@@ -1189,6 +999,7 @@ impl DecoratorHeadCases for Cases {
     fn unreadable(&self) -> DecoratorHeadCase {
         DecoratorHeadCase {
             chunk: chunk("", "decorator $ for model", ";"),
+            body: None,
             then: then(|got: &Got<DecoratorDecl>| {
                 assert_eq!(thrown::<_, Unreadable>(got).found.text, UNREADABLE);
             }),
@@ -1198,6 +1009,7 @@ impl DecoratorHeadCases for Cases {
     fn out_of_range(&self) -> DecoratorHeadCase {
         DecoratorHeadCase {
             chunk: chunk("", "decorator alias = plain ( 9223372036854775808 )", ";"),
+            body: None,
             then: then(|got: &Got<DecoratorDecl>| {
                 assert_eq!(thrown::<_, OutOfRange>(got).found.text, TOO_BIG);
             }),
@@ -1304,9 +1116,6 @@ impl LeafCases for Cases {
     fn chunks(&self) -> &dyn ChunksCases {
         self
     }
-    fn blocks(&self) -> &dyn BlocksCases {
-        self
-    }
     fn tag_violations(&self) -> &dyn TagViolationsCases {
         self
     }
@@ -1343,25 +1152,7 @@ impl LeafCases for Cases {
     fn member_sequence(&self) -> &dyn MemberSequenceCases {
         self
     }
-    fn statement_sequence(&self) -> &dyn StatementSequenceCases {
-        self
-    }
-    fn closing_sequence(&self) -> &dyn ClosingSequenceCases {
-        self
-    }
-    fn arm_sequence(&self) -> &dyn ArmSequenceCases {
-        self
-    }
-    fn disjoint_sequence(&self) -> &dyn DisjointSequenceCases {
-        self
-    }
-    fn statement(&self) -> &dyn StatementCases {
-        self
-    }
-    fn match_arm(&self) -> &dyn MatchArmCases {
-        self
-    }
-    fn disjoint_arm(&self) -> &dyn DisjointArmCases {
+    fn wiring_body(&self) -> &dyn WiringBodyCases {
         self
     }
     fn effect_type(&self) -> &dyn EffectTypeCases {
@@ -1839,13 +1630,6 @@ fn chunks_body_after_optional_type() {
     assert_eq!(shapes, vec!["<|fn f ( ) : M ?? {|<|g ( )||;>|}>"]);
 }
 
-/// 葉 `blocks`: 本体を持たない範囲は、ブロックを持つ範囲を持たない。
-#[test]
-fn blocks_of_leaf_op() {
-    let got = Analyzer.blocks(&chunk("", "fn f ( )", ";"));
-    assert!(value(&got).is_empty(), "blocks: {:?}", value(&got));
-}
-
 /// 葉 `tagViolations` に、説明のコメント `comment` だけの修飾を渡す。
 fn tag_violations(comment: &str) -> Vec<Violation> {
     value(&Analyzer.tag_violations(&cursor(comment))).clone()
@@ -1904,7 +1688,7 @@ fn tags() {
     s.finish();
 }
 
-/// 並びの葉が、例外 `OutOfOrder` を投げ、来た字句が `want` であることを確かめる。
+/// 葉 `memberSequence` が、例外 `OutOfOrder` を投げ、来た字句が `want` であることを確かめる。
 fn assert_out_of_order(got: &Got<()>, want: &Token) {
     assert_eq!(thrown::<_, OutOfOrder>(got).found, *want);
 }
@@ -1913,7 +1697,7 @@ fn assert_in_order(got: &Got<()>) {
     value(got);
 }
 
-/// 並びの葉五つの、口の例のほかの並び。
+/// 葉 `memberSequence` の、口の例のほかの並び。
 #[test]
 fn sequences() {
     let mut s = Suite::new();
@@ -1980,120 +1764,279 @@ fn sequences() {
             &owner.body[1].head.rest[0],
         );
     });
-    s.case("statementSequence: 空のブロック", || {
-        assert_in_order(&Analyzer.statement_sequence(&op_of(vec![])));
-    });
-    s.case(
-        "statementSequence: 最後の throw の文も、書けない",
-        || {
-            let block = op_of(vec![throwing()]);
-            assert_out_of_order(
-                &Analyzer.statement_sequence(&block),
-                &block.body[0].head.rest[0],
-            );
-        },
-    );
-    s.case(
-        "statementSequence: try の範囲のない catch の範囲",
-        || {
-            let block = op_of(vec![call(), catching()]);
-            assert_out_of_order(
-                &Analyzer.statement_sequence(&block),
-                &block.body[1].head.rest[0],
-            );
-        },
-    );
-    s.case(
-        "statementSequence: catch の範囲のない try の範囲",
-        || {
-            let block = op_of(vec![trying(), call()]);
-            thrown::<_, OutOfOrder>(&Analyzer.statement_sequence(&block));
-        },
-    );
-    s.case("closingSequence: throw の文のない並び", || {
-        assert_in_order(&Analyzer.closing_sequence(&arm_block_of(vec![call(), call()])));
-    });
-    s.case("closingSequence: throw の文だけ", || {
-        assert_in_order(&Analyzer.closing_sequence(&arm_block_of(vec![throwing()])));
-    });
-    s.case("armSequence: else のアームのない並び", || {
-        assert_in_order(&Analyzer.arm_sequence(&match_of(vec![arm("A"), arm("B")])));
-    });
-    s.case("armSequence: else のアームだけ", || {
-        let block = match_of(vec![arm("else")]);
-        assert_out_of_order(&Analyzer.arm_sequence(&block), &block.body[0].head.rest[0]);
-    });
-    s.case("armSequence: 二つ目の else のアーム", || {
-        let block = match_of(vec![arm("A"), arm("else"), arm("else")]);
-        assert_out_of_order(&Analyzer.arm_sequence(&block), &block.body[2].head.rest[0]);
-    });
-    s.case(
-        "armSequence: 要素がなければ、終端の最初の字句",
-        || {
-            let block = match_of(vec![]);
-            assert_out_of_order(&Analyzer.arm_sequence(&block), &block.tail.rest[0]);
-        },
-    );
-    s.case("disjointSequence: アームが三つ", || {
-        assert_in_order(&Analyzer.disjoint_sequence(&disjoint_of(vec![call(), call(), call()])));
-    });
-    s.case(
-        "disjointSequence: アームがなければ、終端の最初の字句",
-        || {
-            let block = disjoint_of(vec![]);
-            assert_out_of_order(&Analyzer.disjoint_sequence(&block), &block.tail.rest[0]);
-        },
-    );
     s.finish();
 }
 
-/// 葉 `statement`、`matchArm`、`disjointArm` の、口の例のほかの要素。
+/// 葉 `wiringBody`: 本体の木と、違反（`Requirement.ANALYZER_REQ4`、`Requirement.ANALYZER_REQ13`〜`Requirement.ANALYZER_REQ15`）。
+///
+/// 行は、ソース、期待する木（本体を持たなければ `None`）、期待する違反。
 #[test]
-fn block_elements() {
+fn wiring_bodies() {
+    use Fault::{Lexical, Order, Range as TooBig};
+    let at = |text: &'static str, nth: usize| Some((text, nth));
+    let cases: Vec<(&str, Option<&str>, Vec<WantFault>)> = vec![
+        // 本体を持たない範囲
+        ("fn f();", None, vec![]),
+        ("exception Gone;", None, vec![]),
+        ("decorator fn d();", None, vec![]),
+        // 文の並び（`Block`）
+        ("fn f() { }", Some("{ }"), vec![]),
+        (
+            "fn f() { note(); throw E; }",
+            Some("{ note(); unread[throw] }"),
+            vec![(Order, at("throw", 0))],
+        ),
+        (
+            "fn f() { throw E; }",
+            Some("{ unread[throw] }"),
+            vec![(Order, at("throw", 0))],
+        ),
+        (
+            "fn f() { note(); catch (e) { note(); } }",
+            Some("{ note(); unread[catch] }"),
+            vec![(Order, at("catch", 0))],
+        ),
+        (
+            "fn f() { try { note(); } note(); }",
+            Some("{ note(); unread[try] }"),
+            vec![(Order, at("try", 0))],
+        ),
+        (
+            "exception Gone: HttpError { throw E; }",
+            Some("{ unread[throw] }"),
+            vec![(Order, at("throw", 0))],
+        ),
+        (
+            "decorator fn audited(next: fn) { next(); throw E; }",
+            Some("{ next(); unread[throw] }"),
+            vec![(Order, at("throw", 0))],
+        ),
+        (
+            "fn f() { for (val i of xs) { throw E; } }",
+            Some("{ for (i of xs) { unread[throw] }; }"),
+            vec![(Order, at("throw", 0))],
+        ),
+        (
+            "fn f() { try { throw E; } catch (e) { note(); } }",
+            Some("{ try { unread[throw] } catch (e) { note(); }; }"),
+            vec![(Order, at("throw", 0))],
+        ),
+        (
+            "fn f() { disjoint { { throw E; } note(); } }",
+            Some("{ disjoint { { unread[throw] }; note(); }; }"),
+            vec![(Order, at("throw", 0))],
+        ),
+        // 最後にだけ `throw` の文を書ける、文の並び（`ArmBlock`、`CatchBlock`）
+        (
+            "fn f() { match (x by K) { A => { note(); throw E; }; } }",
+            Some("{ match (x by K) { A => { note(); throw E; }; }; }"),
+            vec![],
+        ),
+        (
+            "fn f() { match (x by K) { A => { note(); note(); }; } }",
+            Some("{ match (x by K) { A => { note(); note(); }; }; }"),
+            vec![],
+        ),
+        (
+            "fn f() { match (x by K) { A => { throw E; }; } }",
+            Some("{ match (x by K) { A => { throw E; }; }; }"),
+            vec![],
+        ),
+        (
+            "fn f() { match (x by K) { A => { throw E; note(); }; } }",
+            Some("{ match (x by K) { A => { note(); unread[throw] }; }; }"),
+            vec![(Order, at("throw", 0))],
+        ),
+        (
+            "fn f() { match (x by K) { A => note(); else => { note(); throw E; }; } }",
+            Some("{ match (x by K) { A => note(); else => { note(); throw E; }; }; }"),
+            vec![],
+        ),
+        (
+            "fn f() { try { note(); } catch (e) { note(); throw e; } }",
+            Some("{ try { note(); } catch (e) { note(); throw e; }; }"),
+            vec![],
+        ),
+        // アームの並び（`MatchArms`）
+        (
+            "fn f() { match (x by K) { A, B => note(); else => note(); } }",
+            Some("{ match (x by K) { A, B => note(); else => note(); }; }"),
+            vec![],
+        ),
+        (
+            "fn f() { match (x by K) { A => note(); B => note(); } }",
+            Some("{ match (x by K) { A => note(); B => note(); }; }"),
+            vec![],
+        ),
+        (
+            "fn f() { match (x by K) { A => note(); else => note(); B => note(); } }",
+            Some("{ match (x by K) { A => note(); else => note(); unread[B] }; }"),
+            vec![(Order, at("B", 0))],
+        ),
+        (
+            "fn f() { match (x by K) { else => note(); } }",
+            Some("{ match (x by K) { unread[else] }; }"),
+            vec![(Order, at("else", 0))],
+        ),
+        (
+            "fn f() { match (x by K) { A => note(); else => note(); else => note(); } }",
+            Some("{ match (x by K) { A => note(); else => note(); unread[else] }; }"),
+            vec![(Order, at("else", 1))],
+        ),
+        (
+            "fn f() { match (x by K) { } }",
+            Some("{ unread[match] }"),
+            vec![(Order, at("}", 0))],
+        ),
+        (
+            "fn f() { try { note(); } catch (e by Failure) { A => note(); else => throw e; } }",
+            Some("{ try { note(); } catch (e by Failure) { A => note(); else => throw e; }; }"),
+            vec![],
+        ),
+        (
+            "fn f() { val w = match (x by K) { A => note(); }; }",
+            Some("{ val w = match (x by K) { A => note(); }; }"),
+            vec![],
+        ),
+        // `disjoint` のアームの並び
+        (
+            "fn f() { disjoint { note(); note(); } }",
+            Some("{ disjoint { note(); note(); }; }"),
+            vec![],
+        ),
+        (
+            "fn f() { disjoint { note(); note(); note(); } }",
+            Some("{ disjoint { note(); note(); note(); }; }"),
+            vec![],
+        ),
+        (
+            "fn f() { disjoint { note(); } }",
+            Some("{ unread[disjoint] }"),
+            vec![(Order, at("}", 0))],
+        ),
+        (
+            "fn f() { disjoint { } }",
+            Some("{ unread[disjoint] }"),
+            vec![(Order, at("}", 0))],
+        ),
+        // 文一つの頭
+        (
+            "fn f() { val x = g(y); }",
+            Some("{ val x = g(y); }"),
+            vec![],
+        ),
+        (
+            "fn f() { val = g(y); }",
+            Some("{ unread[val] }"),
+            vec![(Order, at("=", 0))],
+        ),
+        (
+            "fn f() { val x = g($); }",
+            Some("{ unread[val] }"),
+            vec![(Lexical, at(UNREADABLE, 0))],
+        ),
+        (
+            "fn f() { val x = g(9223372036854775808); }",
+            Some("{ unread[val] }"),
+            vec![(TooBig, at(TOO_BIG, 0))],
+        ),
+        (
+            "fn f() { k({ a: 1, b }); }",
+            Some("{ k(rec{a: lit(1), b}); }"),
+            vec![],
+        ),
+        (
+            "fn f() { /** d */ val x = g(y); note(); }",
+            Some("{ note(); unread[/** d */] }"),
+            vec![(Order, None)],
+        ),
+        (
+            "fn f() { @m.k val x = g(y); note(); }",
+            Some("{ note(); unread[@] }"),
+            vec![(Order, None)],
+        ),
+        // アーム一つの頭（`MatchArm`、`ElseArm`）
+        (
+            "fn f() { match (x by K) { A | B => f(x); C => note(); } }",
+            Some("{ match (x by K) { C => note(); unread[A] }; }"),
+            vec![(Order, at("|", 0))],
+        ),
+        (
+            "fn f() { match (x by K) { A => $; C => note(); } }",
+            Some("{ match (x by K) { C => note(); unread[A] }; }"),
+            vec![(Lexical, at(UNREADABLE, 0))],
+        ),
+        (
+            "fn f() { match (x by K) { A => 9223372036854775808; C => note(); } }",
+            Some("{ match (x by K) { C => note(); unread[A] }; }"),
+            vec![(TooBig, at(TOO_BIG, 0))],
+        ),
+        (
+            "fn f() { match (x by K) { A => note(); else => throw Gone(x); } }",
+            Some("{ match (x by K) { A => note(); else => throw Gone(x); }; }"),
+            vec![],
+        ),
+        // アーム一つの頭（`disjoint` の `Arm`）
+        (
+            "fn f() { disjoint { f(x); return x; } }",
+            Some("{ disjoint { f(x); unread[return] }; }"),
+            vec![(Order, at("return", 0))],
+        ),
+        (
+            "fn f() { disjoint { f($); note(); } }",
+            Some("{ disjoint { note(); unread[f] }; }"),
+            vec![(Lexical, at(UNREADABLE, 0))],
+        ),
+        (
+            "fn f() { disjoint { f(9223372036854775808); note(); } }",
+            Some("{ disjoint { note(); unread[f] }; }"),
+            vec![(TooBig, at(TOO_BIG, 0))],
+        ),
+        (
+            "fn f() { disjoint { { note(); } note(); } }",
+            Some("{ disjoint { { note(); }; note(); }; }"),
+            vec![],
+        ),
+        // 入れ子と、違反の順
+        (
+            "fn f() { val x = g(); match (x by K) { A => f(); B => { h(); }; } for (val i of xs) { k(i); } return x; }",
+            Some("{ val x = g(); match (x by K) { A => f(); B => { h(); }; }; for (i of xs) { k(i); }; return x; }"),
+            vec![],
+        ),
+        (
+            "fn f() { val = g(); for (val i of xs) { val = h(); k(i); } }",
+            Some("{ for (i of xs) { k(i); unread[val] }; unread[val] }"),
+            vec![(Order, at("=", 0)), (Order, at("=", 1))],
+        ),
+        (
+            "fn f() { for (val of xs) { val = h(); } note(); }",
+            Some("{ note(); unread[for] }"),
+            vec![(Order, at("of", 0)), (Order, at("=", 0))],
+        ),
+    ];
     let mut s = Suite::new();
-    s.case("statement: throw の文の形も通す", || {
-        assert_in_order(&Analyzer.statement(&throwing()));
-    });
-    s.case("statement: try の範囲と、catch の範囲", || {
-        assert_in_order(&Analyzer.statement(&trying()));
-        assert_in_order(&Analyzer.statement(&catching()));
-    });
+    for (source, want, faults) in cases {
+        s.case(source, move || {
+            let got = Analyzer.wiring_body(&owner_of(source));
+            assert_wiring(source, &got, want, &faults);
+        });
+    }
     s.case(
-        "statement: レコードリテラルを渡す呼び出し",
+        "ブロックで囲まない match は、アームの本体に書けない",
         || {
-            assert_in_order(&Analyzer.statement(&chunk("", "k ( { a : 1 , b } )", ";")));
+            let source =
+                "fn f() { match (x by K) { A => match (y by L) { B => note(); }; C => note(); } }";
+            let got = Analyzer.wiring_body(&owner_of(source));
+            let read = value(&got);
+            let block = read.block.as_ref().expect("the body");
+            assert_shown(
+                source,
+                &shown(|s| s.body(block)),
+                "{ match (x by K) { C => note(); unread[A] }; }",
+            );
+            assert!(!read.violations.is_empty(), "{source}: no violation");
         },
     );
-    s.case(
-        "statement: 説明のコメントを持つ文は、OutOfOrder",
-        || {
-            let documented = chunk("/** d */", "val x = g ( y )", ";");
-            thrown::<_, OutOfOrder>(&Analyzer.statement(&documented));
-        },
-    );
-    s.case(
-        "statement: デコレータの適用を持つ文は、OutOfOrder",
-        || {
-            let decorated = chunk("@ m.k", "val x = g ( y )", ";");
-            thrown::<_, OutOfOrder>(&Analyzer.statement(&decorated));
-        },
-    );
-    s.case("matchArm: else のアーム", || {
-        assert_in_order(&Analyzer.match_arm(&chunk("", "else => throw Gone ( x )", ";")));
-    });
-    s.case("matchArm: ブロックを持つアーム", || {
-        assert_in_order(&Analyzer.match_arm(&arm_block_of(vec![call()])));
-    });
-    s.case(
-        "matchArm: ブロックで囲まない match は、アームの本体に書けない",
-        || {
-            let nested = chunk_with_body("", "A => match ( x by K ) {", vec![arm("B")], "} ;");
-            thrown::<_, OutOfOrder>(&Analyzer.match_arm(&nested));
-        },
-    );
-    s.case("disjointArm: ブロックのアーム", || {
-        assert_in_order(&Analyzer.disjoint_arm(&chunk_with_body("", "{", vec![call()], "}")));
-    });
     s.finish();
 }
 
@@ -2382,11 +2325,42 @@ fn decorator_heads() {
             } else {
                 (vec![], ";")
             };
-            let got = Analyzer.decorator_head(&chunk_with_body(modifiers, head, body, tail));
+            let got = Analyzer.decorator_head(&chunk_with_body(modifiers, head, body, tail), &None);
             let source = chunk_source(modifiers, head, tail);
             assert_shown(&source, &shown(|s| s.decorator_decl(value(&got))), want);
         });
     }
+    s.case(
+        "decorator fn の形の木は、渡した本体の木を、body に持つ",
+        || {
+            let (head, tail) = ("decorator fn audited ( next : fn ) {", "}");
+            let chunk = chunk_with_body("", head, vec![], tail);
+            let body = Block {
+                statements: vec![],
+                closing: None,
+                unread: vec![],
+                range: Range {
+                    start: chunk.head.rest[8].range.start.clone(),
+                    end: chunk.tail.rest[0].range.end.clone(),
+                },
+            };
+            let got = Analyzer.decorator_head(&chunk, &Some(body));
+            assert_shown(
+                &chunk_source("", head, tail),
+                &shown(|s| s.decorator_decl(value(&got))),
+                "DecoratorFn: marks=[] audited(next: fn) { }",
+            );
+        },
+    );
+    s.case("for の形の木は、本体を持たない", || {
+        let chunk = chunk("", "decorator mark for model", ";");
+        let got = Analyzer.decorator_head(&chunk, &None);
+        assert_shown(
+            "decorator mark for model ;",
+            &shown(|s| s.decorator_decl(value(&got))),
+            "DecoratorFor: marks=[] mark() for model",
+        );
+    });
     let violations: [(&str, Chunk); 13] = [
         (
             "CaseKind の型の絞り込みの後ろの「?」",
@@ -2444,7 +2418,7 @@ fn decorator_heads() {
     ];
     for (name, head) in violations {
         s.case(name, move || {
-            thrown::<_, OutOfOrder>(&Analyzer.decorator_head(&head));
+            thrown::<_, OutOfOrder>(&Analyzer.decorator_head(&head, &None));
         });
     }
     s.finish();
@@ -2896,26 +2870,6 @@ impl ModelMemberExamples for Examples {
     }
 }
 
-impl BlockExamples for Examples {
-    fn statements(&self) -> Chunk {
-        op_of(vec![call()])
-    }
-    fn closing(&self) -> Chunk {
-        arm_block_of(vec![call()])
-    }
-    fn arms(&self) -> Chunk {
-        match_of(vec![arm("A")])
-    }
-    fn disjoint(&self) -> Chunk {
-        disjoint_of(vec![call(), call()])
-    }
-}
-
-#[test]
-fn block() {
-    run_block(&Analyzer, &Examples);
-}
-
 #[test]
 fn role() {
     run_role(&Analyzer, &Examples);
@@ -2939,6 +2893,32 @@ fn kind() {
 #[test]
 fn model_member() {
     run_model_member(&Analyzer, &Examples);
+}
+
+impl FaultExamples for Examples {
+    fn lexical(&self) -> Violation {
+        Violation {
+            expected: String::new(),
+            found: word(UNREADABLE),
+        }
+    }
+    fn range(&self) -> Violation {
+        Violation {
+            expected: String::new(),
+            found: word(TOO_BIG),
+        }
+    }
+    fn order(&self) -> Violation {
+        Violation {
+            expected: "名前".to_string(),
+            found: word("else"),
+        }
+    }
+}
+
+#[test]
+fn fault() {
+    run_fault(&Analyzer, &Examples);
 }
 
 // ---- 述語を、じかに呼ぶ ----
@@ -3097,62 +3077,30 @@ fn boundary_of_exported_declaration() {
     }
 }
 
-/// 分類 `Block` の、口の例のほかの、ブロックを持つ範囲。
+/// 分類 `Fault` の、口の例のほかの、来た字句: 読めない字句でも、範囲を超えるリテラルでもない字句は、順序の違反。
 #[test]
-fn block_of_chunks() {
-    let cases: [(&str, &str, &str, Block); 9] = [
-        (
-            "exception Gone : HttpError {",
-            "}",
-            "exception の本体",
-            Block::Statements,
-        ),
-        (
-            "decorator fn audited ( next : fn ) {",
-            "}",
-            "decorator の本体",
-            Block::Statements,
-        ),
-        (
-            "for ( val i of xs ) {",
-            "}",
-            "for のブロック",
-            Block::Statements,
-        ),
-        ("try {", "}", "try のブロック", Block::Statements),
-        ("{", "}", "disjoint の、ブロックのアーム", Block::Statements),
-        (
-            "else => {",
-            "} ;",
-            "else のアームのブロック",
-            Block::Closing,
-        ),
-        (
-            "catch ( e ) {",
-            "}",
-            "by のない catch のブロック",
-            Block::Closing,
-        ),
-        (
-            "catch ( e by Failure ) {",
-            "}",
-            "by のある catch のアームの並び",
-            Block::Arms,
-        ),
-        (
-            "val w = match ( x by K ) {",
-            "} ;",
-            "値を返す match",
-            Block::Arms,
-        ),
-    ];
+fn fault_of_other_tokens() {
     let mut s = Suite::new();
-    for (head, tail, name, want) in cases {
-        s.case(name, || {
-            let block = chunk_with_body("", head, vec![call()], tail);
-            match classify_block(&Analyzer, &block) {
-                Ok(got) => assert_eq!(got, want),
-                Err(err) => panic!("want case {}, got error {err}", want.name()),
+    for text in [
+        "x",
+        "a.b",
+        "}",
+        ";",
+        "\"s\"",
+        "9223372036854775807",
+        "1.5",
+        "true",
+        "/** d */",
+        "",
+    ] {
+        s.case(&format!("「{text}」は、Order"), || {
+            let violation = Violation {
+                expected: "名前".to_string(),
+                found: word(text),
+            };
+            match classify_fault(&Analyzer, &violation) {
+                Ok(got) => assert_eq!(got, Fault::Order),
+                Err(err) => panic!("want case Order, got error {err}"),
             }
         });
     }

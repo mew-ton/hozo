@@ -309,6 +309,74 @@ fn tree_cases(t: &mut Suite, cases: &[(&str, &str, &[&str])]) {
     }
 }
 
+/// op `trees` が、`source` から返す木の `range` が、木を書いた順に、`want`（`種類: ソースの、その範囲の文字`。種類は `common`）で
+/// あることを確かめる。
+fn assert_ranges(source: &str, want: &[&str]) {
+    for range in want {
+        let text = range.split_once(": ").map_or("", |(_, text)| text);
+        assert!(source.contains(text), "{range:?} is not in {source:?}");
+    }
+    let file = SourceFile {
+        path: PATH.to_string(),
+        content: source.to_string(),
+    };
+    let trees = match hozo_analyzer::ops().trees(&file) {
+        Ok(trees) => trees,
+        Err(err) => panic!("{source}: want the trees, got {err}"),
+    };
+    let got: Vec<String> = trees
+        .iter()
+        .flat_map(|tree| shown(|s| s.tree(tree)).ranges(source))
+        .collect();
+    assert_eq!(got, want, "source: {source:?}");
+}
+
+/// 本体が `inner` の op `f` の、一行のソース。
+fn op_source(inner: &str) -> String {
+    format!("fn f() {{ {inner} }}\n")
+}
+
+/// `cases`（ケースの名前、op `f` の本体の中身、期待する本体の木）を、ケースにして走らせる。
+fn body_cases(t: &mut Suite, cases: &[(&str, &str, &str)]) {
+    for (name, inner, want) in cases {
+        t.case(name, || {
+            assert_trees(&op_source(inner), &[&format!("Op: f() {want}")]);
+        });
+    }
+}
+
+/// 一行の `source` の中の、`nth` 番目（0 から）の `needle` を指す、SYN_REQ3 の診断。
+fn at_nth(source: &str, needle: &str, nth: usize) -> Want {
+    let (offset, _) = source
+        .match_indices(needle)
+        .nth(nth)
+        .unwrap_or_else(|| panic!("{source:?} has no {needle:?} #{nth}"));
+    let col = source[..offset].chars().count() + 1;
+    spans(
+        SYN,
+        1,
+        i64::try_from(col).unwrap(),
+        i64::try_from(needle.chars().count()).unwrap(),
+    )
+}
+
+/// 診断のケース一つ: ケースの名前、op `f` の本体の中身、期待する診断が指す字句と、それが、ソースの中で何番目か（0 から）。
+type FaultCase<'a> = (&'a str, &'a str, &'a [(&'a str, usize)]);
+
+/// `cases` を、ケースにして走らせる。診断は、どれも SYN_REQ3 で、書いた順。
+fn fault_cases(t: &mut Suite, cases: &[FaultCase]) {
+    for (name, inner, wants) in cases {
+        t.case(name, || {
+            let source = op_source(inner);
+            let wants: Vec<Want> = wants
+                .iter()
+                .map(|(needle, nth)| at_nth(&source, needle, *nth))
+                .collect();
+            assert_diagnostics(&source, &wants);
+        });
+    }
+}
+
 /// どの種類の宣言も、`main/docs/grammar.md` の生成規則のとおりに書いたファイル。
 const WELL_FORMED: &str = r#"/** 注文の名前空間 */
 namespace shop.orders {
@@ -905,6 +973,63 @@ impl Requirements for Analyzer {
             );
         });
         t.case(
+            "配線の文一つが出す診断は、一つまで",
+            || {
+                assert_diagnostics("fn f() {\n  val 1 2 = g();\n}\n", &[at(SYN, "1")]);
+            },
+        );
+        t.case(
+            "誤りのある文は、ほかの文の解析を止めない",
+            || {
+                assert_diagnostics(
+                    "fn f() {\n  val = g();\n  h();\n  first second;\n}\n",
+                    &[at(SYN, "="), at(SYN, "second")],
+                );
+            },
+        );
+        t.case(
+            "try の文は、try の頭と、catch の頭の、二つの単位",
+            || {
+                assert_diagnostics(
+                    "fn f() {\n  try now {\n    g();\n  } catch (e extra) {\n    h();\n  }\n}\n",
+                    &[at(SYN, "now"), at(SYN, "extra")],
+                );
+            },
+        );
+        t.case(
+            "文の頭に誤りがあっても、その文のブロックの中の文は解析する",
+            || {
+                assert_diagnostics(
+                    "fn f(xs: X) {\n  for (val of xs) {\n    val = g();\n  }\n}\n",
+                    &[at(SYN, "of"), at(SYN, "=")],
+                );
+            },
+        );
+        t.case(
+            "ブロック一つの、並びの誤りが出す診断は、一つまで",
+            || {
+                assert_diagnostics(
+                    "fn f() {\n  throw A;\n  g();\n  throw B;\n}\n",
+                    &[spans(SYN, 2, 3, 5)],
+                );
+            },
+        );
+        t.case(
+            "ブロックの並びの誤りは、ほかのブロックの並びの解析を止めない",
+            || {
+                assert_diagnostics(
+                    "fn f(xs: X) {\n  throw A;\n  for (val x of xs) {\n    throw B;\n  }\n}\n",
+                    &[spans(SYN, 2, 3, 5), spans(SYN, 4, 5, 5)],
+                );
+            },
+        );
+        t.case("exception と decorator fn の本体も、文ごとに解析する", || {
+            assert_diagnostics(
+                "exception Gone: HttpError {\n  val = g();\n  first second;\n}\ndecorator fn audited(next: fn) {\n  third fourth;\n  next();\n}\n",
+                &[at(SYN, "="), at(SYN, "second"), at(SYN, "fourth")],
+            );
+        });
+        t.case(
             "model の本体の並びに誤りがあれば、その本体の要素は解析しない",
             || {
                 assert_diagnostics(
@@ -1464,24 +1589,24 @@ impl Requirements for Analyzer {
                     &["Classify: K of M { A; B; }"],
                 ),
                 (
-                    "op の、配線の本体は、木に持たない",
+                    "op の、配線の本体は、OpDecl.body",
                     "fn f(): User {\n  val x = g();\n  return x;\n}\n",
-                    &["Op: f() : User"],
+                    &["Op: f() : User { val x = g(); return x; }"],
                 ),
                 (
-                    "配線の本体の中の誤りは、木に出ない",
+                    "配線の本体の中の、誤りのある文は、木から欠ける",
                     "fn f() {\n  val = g();\n}\n",
-                    &["Op: f()"],
+                    &["Op: f() { unread[val] }"],
                 ),
                 (
-                    "exception の本体は、木に持たない",
+                    "exception の本体は、ExceptionDecl.body",
                     "exception NotFound(message: string?): HttpError {\n  return { status: Status.NotFound, message: message };\n}\n",
-                    &["Exception: NotFound(message: string?): HttpError"],
+                    &["Exception: NotFound(message: string?): HttpError { return rec{status: Status.NotFound, message: message}; }"],
                 ),
                 (
-                    "decorator fn の本体は、木に持たない",
+                    "decorator fn の本体は、FnDecorator.body",
                     "decorator fn audited(next: fn) {\n  next();\n}\n",
-                    &["DecoratorFn: marks=[] audited(next: fn)"],
+                    &["DecoratorFn: marks=[] audited(next: fn) { next(); }"],
                 ),
                 (
                     "説明のコメントの中の、タグの誤りは、木に出ない",
@@ -1689,7 +1814,7 @@ impl Requirements for Analyzer {
                 (
                     "OpClause: 節は、書いた順",
                     "fn f(): User reads users throws Taken, a.Gone effects add, users.post reads sessions {\n  g();\n}\n",
-                    &["Op: f() : User reads users throws Taken, a.Gone effects add, users.post reads sessions"],
+                    &["Op: f() : User reads users throws Taken, a.Gone effects add, users.post reads sessions { g(); }"],
                 ),
                 (
                     "ThrowsClause: 例外の並びと、関係",
@@ -1768,7 +1893,7 @@ impl Requirements for Analyzer {
                 (
                     "ExceptionDecl: 形",
                     "exception NotFound: HttpError {\n  return { status: Status.NotFound };\n}\n",
-                    &["Exception: NotFound(): HttpError"],
+                    &["Exception: NotFound(): HttpError { return rec{status: Status.NotFound}; }"],
                 ),
             ],
         );
@@ -1812,7 +1937,7 @@ impl Requirements for Analyzer {
                 (
                     "decorator fn: 核の印、包んだ関数の引数、引数、残りの引数、節",
                     "@repeatable\nexport decorator fn audited(next: fn, label: string?, ...more: string | int): outer throws Offline catches Gone halts Stop reads counter effects step {\n  next();\n}\n",
-                    &["DecoratorFn: marks=[repeatable] export audited(next: fn, label: string?, ...more: string | int): outer+throws Offline catches Gone halts Stop reads counter effects step"],
+                    &["DecoratorFn: marks=[repeatable] export audited(next: fn, label: string?, ...more: string | int): outer+throws Offline catches Gone halts Stop reads counter effects step { next(); }"],
                 ),
                 (
                     "CatchesClause: recovers と ignores は、target を持たない",
@@ -1960,6 +2085,686 @@ impl Requirements for Analyzer {
                 assert_diagnostics(
                     "decorator fn d(x: any case of nullable<M>);\n",
                     &[on_line(SYN, 1)],
+                );
+            },
+        );
+    }
+
+    fn analyzer_req13(&self, t: &mut Suite) {
+        tree_cases(
+            t,
+            &[
+                (
+                    "OpDecl.body: 本体",
+                    "fn f(): User { val x = g(); return x; }\n",
+                    &["Op: f() : User { val x = g(); return x; }"],
+                ),
+                ("OpDecl.body: 「;」で終われば、ない", "fn f(): User;\n", &["Op: f() : User"]),
+                (
+                    "ExceptionDecl: shape と body は、二つとも、ある",
+                    "exception NotFound(message: string?): HttpError { return { status: Status.NotFound, message }; }\n",
+                    &["Exception: NotFound(message: string?): HttpError { return rec{status: Status.NotFound, message}; }"],
+                ),
+                (
+                    "ExceptionDecl: shape と body は、二つとも、ない",
+                    "exception Gone;\nexception Taken(name: string);\n",
+                    &["Exception: Gone()", "Exception: Taken(name: string)"],
+                ),
+                (
+                    "FnDecorator.body: 本体",
+                    "decorator fn audited(next: fn) { note(); next(); }\n",
+                    &["DecoratorFn: marks=[] audited(next: fn) { note(); next(); }"],
+                ),
+                (
+                    "FnDecorator.body: 「;」で終われば、ない",
+                    "decorator fn limited(): throws LimitExceeded;\n",
+                    &["DecoratorFn: marks=[] limited(): throws LimitExceeded"],
+                ),
+                (
+                    "誤りのある本体を持つ宣言も、木になる",
+                    "exception Gone: HttpError { val = g(); return { status: 410 }; }\ndecorator fn audited(next: fn) { throw E; next(); }\n",
+                    &[
+                        "Exception: Gone(): HttpError { return rec{status: lit(410)}; unread[val] }",
+                        "DecoratorFn: marks=[] audited(next: fn) { next(); unread[throw] }",
+                    ],
+                ),
+            ],
+        );
+        body_cases(
+            t,
+            &[
+                ("Block: 文の並び", "val x = g(); return x;", "{ val x = g(); return x; }"),
+                ("Block: 文のないブロック", "", "{ }"),
+                (
+                    "ArmBlock の最後の throw の文は、Block.closing",
+                    "match (m by K) { A => { g(); throw Gone(m); }; else => { throw Lost; }; }",
+                    "{ match (m by K) { A => { g(); throw Gone(m); }; else => { throw Lost; }; }; }",
+                ),
+                (
+                    "CatchBlock の最後の throw の文は、Block.closing",
+                    "try { g(); } catch (e) { note(); throw e; }",
+                    "{ try { g(); } catch (e) { note(); throw e; }; }",
+                ),
+                (
+                    "頭に誤りのある文は、木に入らず、その最初の字句が、unread に入る",
+                    "g(); val = h(); k();",
+                    "{ g(); k(); unread[val] }",
+                ),
+                (
+                    "修飾を持つ文の unread は、修飾の最初の字句",
+                    "/** d */ g(); k();",
+                    "{ k(); unread[/** d */] }",
+                ),
+                (
+                    "頭に誤りのある文の中のブロックも、木にならない",
+                    "for (val of xs) { g(); } k();",
+                    "{ k(); unread[for] }",
+                ),
+                (
+                    "頭に誤りのあるアームは、木に入らず、ほかのアームは、入る",
+                    "match (m by K) { A => g(); B | C => h(); else => none; }",
+                    "{ match (m by K) { A => g(); else => kw(none); unread[B] }; }",
+                ),
+                (
+                    "try の文は、catch の頭に誤りがあれば、木に入らない",
+                    "try { g(); } catch (e extra) { h(); } k();",
+                    "{ k(); unread[try] }",
+                ),
+                (
+                    "try の文は、try の頭に誤りがあれば、木に入らない",
+                    "try now { g(); } catch (e) { h(); } k();",
+                    "{ k(); unread[try] }",
+                ),
+                (
+                    "並びを外した要素: Block の中の throw の文",
+                    "g(); throw E; k();",
+                    "{ g(); k(); unread[throw] }",
+                ),
+                (
+                    "並びを外した要素: Block の、最後の throw の文も",
+                    "g(); throw E;",
+                    "{ g(); unread[throw] }",
+                ),
+                (
+                    "並びを外した要素: ArmBlock の、最後でない throw の文",
+                    "match (m by K) { A => { throw E; g(); }; }",
+                    "{ match (m by K) { A => { g(); unread[throw] }; }; }",
+                ),
+                (
+                    "並びを外した要素: 二つの throw の文は、最後のものだけが、closing",
+                    "match (m by K) { A => { throw E; throw F; }; }",
+                    "{ match (m by K) { A => { throw F; unread[throw] }; }; }",
+                ),
+                (
+                    "並びを外した要素: すぐ後ろが catch でない try",
+                    "try { g(); } k();",
+                    "{ k(); unread[try] }",
+                ),
+                (
+                    "並びを外した要素: すぐ前が try でない catch",
+                    "g(); catch (e) { h(); }",
+                    "{ g(); unread[catch] }",
+                ),
+                (
+                    "並びを外した要素: else のアームの後ろのアーム",
+                    "match (m by K) { A => g(); else => none; B => h(); }",
+                    "{ match (m by K) { A => g(); else => kw(none); unread[B] }; }",
+                ),
+                (
+                    "並びを外した要素: 二つ目の else のアーム",
+                    "match (m by K) { A => g(); else => none; else => h(); }",
+                    "{ match (m by K) { A => g(); else => kw(none); unread[else] }; }",
+                ),
+                (
+                    "並びを外した要素: 前に、else でないアームのない、else のアーム",
+                    "match (m by K) { else => g(); }",
+                    "{ match (m by K) { unread[else] }; }",
+                ),
+                (
+                    "要素の数: アームのない match の文",
+                    "match (m by K) { } k();",
+                    "{ k(); unread[match] }",
+                ),
+                (
+                    "要素の数: アームのない match を値に持つ val",
+                    "val x = match (m by K) { }; k();",
+                    "{ k(); unread[val] }",
+                ),
+                (
+                    "要素の数: アームのない match を値に持つ、値を入れる文",
+                    "x = match (m by K) { }; k();",
+                    "{ k(); unread[x] }",
+                ),
+                (
+                    "要素の数: アームのない match を値に持つ、集める文",
+                    "xs collect match (m by K) { }; k();",
+                    "{ k(); unread[xs] }",
+                ),
+                (
+                    "要素の数: アームのない match を値に持つ return",
+                    "k(); return match (m by K) { };",
+                    "{ k(); unread[return] }",
+                ),
+                (
+                    "要素の数: アームのない CatchArms を持つ try の文",
+                    "try { g(); } catch (e by K) { } k();",
+                    "{ k(); unread[try] }",
+                ),
+                (
+                    "要素の数: アームが一つの disjoint",
+                    "disjoint { g(); } k();",
+                    "{ k(); unread[disjoint] }",
+                ),
+                (
+                    "要素の数: アームのない disjoint",
+                    "disjoint { } k();",
+                    "{ k(); unread[disjoint] }",
+                ),
+                (
+                    "要素の数: 頭に誤りのある、disjoint のアームも、数える",
+                    "disjoint { g(); return x; }",
+                    "{ disjoint { g(); unread[return] }; }",
+                ),
+                (
+                    "要素の数: 頭に誤りのある、match のアームも、数える",
+                    "match (m by K) { A | B => g(); }",
+                    "{ match (m by K) { unread[A] }; }",
+                ),
+                (
+                    "中のブロックに誤りのある文は、木に入る",
+                    "for (val x of xs) { val = g(); h(); }",
+                    "{ for (x of xs) { h(); unread[val] }; }",
+                ),
+                (
+                    "アームの一つに誤りのある match を値に持つ val は、木に入る",
+                    "val w = match (m by K) { A => 1; B | C => 2; };",
+                    "{ val w = match (m by K) { A => lit(1); unread[B] }; }",
+                ),
+                (
+                    "unread は、書いた順",
+                    "val = g(); k(); throw E; h(); catch (e) { }",
+                    "{ k(); h(); unread[val, throw, catch] }",
+                ),
+                (
+                    "入れ子: ブロックの中のブロック",
+                    "for (val x of xs) { for (val y of x.ys) { g(y); } }",
+                    "{ for (x of xs) { for (y of x.ys) { g(y); }; }; }",
+                ),
+                (
+                    "入れ子: match の中の match",
+                    "match (m by K) { A => { match (n by L) { B => g(); else => { h(); }; } }; else => none; }",
+                    "{ match (m by K) { A => { match (n by L) { B => g(); else => { h(); }; }; }; else => kw(none); }; }",
+                ),
+                (
+                    "入れ子: 深い所の誤りは、その文だけが、欠ける",
+                    "for (val x of xs) { match (x by K) { A => { val = g(); h(); }; } }",
+                    "{ for (x of xs) { match (x by K) { A => { h(); unread[val] }; }; }; }",
+                ),
+            ],
+        );
+        fault_cases(
+            t,
+            &[
+                (
+                    "並びの誤りの診断は、ブロック一つにつき、一つ: 最初の、並びを外した要素の、最初の字句",
+                    "throw A; g(); throw B;",
+                    &[("throw", 0)],
+                ),
+                (
+                    "要素の数が足りない match の診断は、ブロックを閉じる「}」",
+                    "match (m by K) { }",
+                    &[("}", 0)],
+                ),
+                (
+                    "要素の数が足りない disjoint の診断は、ブロックを閉じる「}」",
+                    "disjoint { g(); }",
+                    &[("}", 0)],
+                ),
+                (
+                    "要素の数が足りない CatchArms の診断は、ブロックを閉じる「}」",
+                    "try { g(); } catch (e by K) { }",
+                    &[("}", 1)],
+                ),
+                (
+                    "頭に誤りのある文の中のブロックの誤りは、診断になる",
+                    "for (val of xs) { val = g(); }",
+                    &[("of", 0), ("=", 0)],
+                ),
+                (
+                    "頭に誤りのあるアームを数えるので、アームの数の診断は、出ない",
+                    "match (m by K) { A | B => g(); }",
+                    &[("|", 0)],
+                ),
+            ],
+        );
+        t.case(
+            "range: Block は「{」から「}」、Stmt は「;」まで、Call は「)」まで",
+            || {
+                assert_ranges(
+                    "fn f() { g(x); }\n",
+                    &["Block: { g(x); }", "Stmt: g(x);", "Call: g(x)"],
+                );
+            },
+        );
+        t.case(
+            "range: 「;」を省いた文は、最後の「}」まで。入れ子のブロック",
+            || {
+                assert_ranges(
+                    "fn f() { for (val x of xs) { g(x); } }\n",
+                    &[
+                        "Block: { for (val x of xs) { g(x); } }",
+                        "Stmt: for (val x of xs) { g(x); }",
+                        "Block: { g(x); }",
+                        "Stmt: g(x);",
+                        "Call: g(x)",
+                    ],
+                );
+            },
+        );
+    }
+
+    fn analyzer_req14(&self, t: &mut Suite) {
+        body_cases(
+            t,
+            &[
+                (
+                    "ValDecl の一つ目の形: 名前を並べる",
+                    "val a, b: T, c;",
+                    "{ val a, b: T, c; }",
+                ),
+                (
+                    "ValDecl の一つ目の形: 名前一つ",
+                    "val held; val kept: list<Held>[];",
+                    "{ val held; val kept: list<Held>[]; }",
+                ),
+                (
+                    "ValDecl の二つ目の形: 値と一緒に宣言する",
+                    "val x = g(y); val z: T = y;",
+                    "{ val x = g(y); val z: T = y; }",
+                ),
+                (
+                    "ValDecl: 「,」で名前を並べた後ろの「=」は、順序の違反",
+                    "val a, b = g(); k();",
+                    "{ k(); unread[val] }",
+                ),
+                ("Assign", "x = g(y); z = y;", "{ x = g(y); z = y; }"),
+                (
+                    "Collect",
+                    "xs collect g(x); ys collect y;",
+                    "{ xs collect g(x); ys collect y; }",
+                ),
+                ("Return: 呼び出し", "return g(x);", "{ return g(x); }"),
+                ("Return: Atom", "return x ?? y;", "{ return x ?? y; }"),
+                (
+                    "Call の文: 修飾した名前は、Call",
+                    "a.b.g(x); h();",
+                    "{ a.b.g(x); h(); }",
+                ),
+                (
+                    "修飾しない名前の、次の字句で分かれる: 「=」、collect、ほか",
+                    "x = y; x collect y; x(y);",
+                    "{ x = y; x collect y; x(y); }",
+                ),
+                (
+                    "Match の文",
+                    "match (m by K) { A => g(); }",
+                    "{ match (m by K) { A => g(); }; }",
+                ),
+                (
+                    "Disjoint: 文の一つのアーム（Arm.Single）",
+                    "disjoint { a = f(x); b = g(x); }",
+                    "{ disjoint { a = f(x); b = g(x); }; }",
+                ),
+                (
+                    "Disjoint: ブロックのアーム（Arm.Block）",
+                    "disjoint { { val t = f(); a = t; } g(); }",
+                    "{ disjoint { { val t = f(); a = t; }; g(); }; }",
+                ),
+                (
+                    "Arm.Single の形: Assign、Collect、Call、Match、Disjoint、For",
+                    "disjoint { a = f(); xs collect f(); g(); match (m by K) { A => g(); } disjoint { g(); h(); } for (val x of xs) { g(x); } disjoint for (val y of ys) { h(y); } }",
+                    "{ disjoint { a = f(); xs collect f(); g(); match (m by K) { A => g(); }; disjoint { g(); h(); }; for (x of xs) { g(x); }; disjoint for (y of ys) { h(y); }; }; }",
+                ),
+                (
+                    "Arm.Single に書けない文: val、return、throw",
+                    "disjoint { g(); val x = h(); return x; throw E; }",
+                    "{ disjoint { g(); unread[val, return, throw] }; }",
+                ),
+                (
+                    "Arm.Single に書けない文: try、catch",
+                    "disjoint { g(); h(); try { k(); } catch (e) { k(); } }",
+                    "{ disjoint { g(); h(); unread[try, catch] }; }",
+                ),
+                (
+                    "For",
+                    "for (val line of order.lines) { g(line); }",
+                    "{ for (line of order.lines) { g(line); }; }",
+                ),
+                (
+                    "For: 前の disjoint は、For.disjoint",
+                    "disjoint for (val o of orders) { g(o); }",
+                    "{ disjoint for (o of orders) { g(o); }; }",
+                ),
+                (
+                    "Try: by を書かなければ、Handler.Block",
+                    "try { send(n); } catch (e) { note(n); }",
+                    "{ try { send(n); } catch (e) { note(n); }; }",
+                ),
+                (
+                    "Try: by を書けば、Handler.Arms",
+                    "try { send(n); } catch (e by Failure) { Refused => note(n); Other => throw e; }",
+                    "{ try { send(n); } catch (e by Failure) { Refused => note(n); Other => throw e; }; }",
+                ),
+                (
+                    "Try: by の後ろは、修飾した名前でもよい",
+                    "try { send(n); } catch (e by a.Failure) { Refused => note(n); else => throw e; }",
+                    "{ try { send(n); } catch (e by a.Failure) { Refused => note(n); else => throw e; }; }",
+                ),
+                (
+                    "文は、修飾を持てない: デコレータの適用",
+                    "@m g(); k();",
+                    "{ k(); unread[@] }",
+                ),
+                (
+                    "アームは、修飾を持てない",
+                    "match (m by K) { /** d */ A => g(); B => h(); }",
+                    "{ match (m by K) { B => h(); unread[/** d */] }; }",
+                ),
+                (
+                    "文の終わりの「;」は、すぐ前の字句が「}」なら、省ける",
+                    "match (m by K) { A => g(); } for (val x of xs) { g(x); } return { a }",
+                    "{ match (m by K) { A => g(); }; for (x of xs) { g(x); }; return rec{a}; }",
+                ),
+                (
+                    "文の終わりの「;」は、すぐ前の字句が「}」でなければ、省けない",
+                    "g() k();",
+                    "{ unread[g] }",
+                ),
+            ],
+        );
+        fault_cases(
+            t,
+            &[
+                (
+                    "「,」で名前を並べた後ろの「=」の診断は、その「=」",
+                    "val a, b = g();",
+                    &[("=", 0)],
+                ),
+                (
+                    "Arm.Single に書けない文の診断は、その頭の語: val、return、throw",
+                    "disjoint { g(); val x = h(); return x; throw E; }",
+                    &[("val", 0), ("return", 0), ("throw", 0)],
+                ),
+                (
+                    "Arm.Single に書けない文の診断は、その頭の語: try、catch",
+                    "disjoint { g(); h(); try { k(); } catch (e) { k(); } }",
+                    &[("try", 0), ("catch", 0)],
+                ),
+                (
+                    "「;」を省いた文の診断は、次の文の、最初の字句",
+                    "g() k();",
+                    &[("k", 0)],
+                ),
+            ],
+        );
+        t.case(
+            "修飾を持つ文と、修飾を持つアームは、SYN_REQ3 が一つずつ",
+            || {
+                assert_diagnostics(&op_source("@m g();"), &[on_line(SYN, 1)]);
+                assert_diagnostics(
+                    &op_source("match (m by K) { /** d */ A => g(); B => h(); }"),
+                    &[on_line(SYN, 1)],
+                );
+            },
+        );
+        t.case(
+            "range: Try.catching は、catch から、その波括弧を閉じる「}」まで",
+            || {
+                assert_ranges(
+                    "fn f() { try { g(); } catch (e) { h(); } }\n",
+                    &[
+                        "Block: { try { g(); } catch (e) { h(); } }",
+                        "Stmt: try { g(); } catch (e) { h(); }",
+                        "Block: { g(); }",
+                        "Stmt: g();",
+                        "Call: g()",
+                        "Catching: catch (e) { h(); }",
+                        "Block: { h(); }",
+                        "Stmt: h();",
+                        "Call: h()",
+                    ],
+                );
+            },
+        );
+        t.case(
+            "range: Stmt は、文の最初の字句から。disjoint のアームの Stmt も",
+            || {
+                assert_ranges(
+                    "fn f() { val x: T = y; disjoint { a = y; { b = y; } } }\n",
+                    &[
+                        "Block: { val x: T = y; disjoint { a = y; { b = y; } } }",
+                        "Stmt: val x: T = y;",
+                        "Stmt: disjoint { a = y; { b = y; } }",
+                        "Stmt: a = y;",
+                        "Block: { b = y; }",
+                        "Stmt: b = y;",
+                    ],
+                );
+            },
+        );
+    }
+
+    fn analyzer_req15(&self, t: &mut Suite) {
+        body_cases(
+            t,
+            &[
+                (
+                    "Call: 引数を書いていなければ、空。名前は、修飾した名前の字句一つ",
+                    "g(); a.b.g(x, y);",
+                    "{ g(); a.b.g(x, y); }",
+                ),
+                (
+                    "Atom.terms: 「??」で区切った項の並び",
+                    "val x = a ?? b ?? c; val y = a;",
+                    "{ val x = a ?? b ?? c; val y = a; }",
+                ),
+                (
+                    "Primary: Path、Literal、None",
+                    "g(\"s\", 1, -1, 1.5, true, false, none, a.b, res.op);",
+                    "{ g(lit(\"s\"), lit(1), lit(-1), lit(1.5), lit(true), lit(false), kw(none), a.b, res.op); }",
+                ),
+                (
+                    "RecordLit と RecordField: 空、値を持つ形、値を省いた形、最後の「,」",
+                    "g({ }, { a: 1, op: x, b }, { a, }, { a: x ?? y });",
+                    "{ g(rec{}, rec{a: lit(1), op: x, b}, rec{a}, rec{a: x ?? y}); }",
+                ),
+                (
+                    "ListLit: 空、最後の「,」、入れ子",
+                    "g([], [a, b,], [[a], { b }]);",
+                    "{ g([], [a, b], [[a], rec{b}]); }",
+                ),
+                (
+                    "Match: 対象と、分類の名前。list と nullable も、その字句",
+                    "match (in.token by nullable) { Some => g(); else => h(); } match (carts by list) { Empty => g(); else => h(); } match (user by store.Registration) { New => g(); else => h(); }",
+                    "{ match (in.token by nullable) { Some => g(); else => h(); }; match (carts by list) { Empty => g(); else => h(); }; match (user by store.Registration) { New => g(); else => h(); }; }",
+                ),
+                (
+                    "Match: 丸括弧のすぐ後ろが by なら、対象は、ない",
+                    "match (by Checkout) { Open => g(); else => h(); }",
+                    "{ match (by Checkout) { Open => g(); else => h(); }; }",
+                ),
+                (
+                    "Match: 対象は、Atom",
+                    "match (a ?? b by K) { A => g(); }",
+                    "{ match (a ?? b by K) { A => g(); }; }",
+                ),
+                (
+                    "MatchArm.cases: ケースの名前の並び",
+                    "match (m by K) { A, B, C => g(); D => h(); }",
+                    "{ match (m by K) { A, B, C => g(); D => h(); }; }",
+                ),
+                (
+                    "ArmBody: Call、Atom、Throw、Block",
+                    "match (m by K) { A => g(x); B => x ?? y; C => throw Gone(x); D => { g(); }; }",
+                    "{ match (m by K) { A => g(x); B => x ?? y; C => throw Gone(x); D => { g(); }; }; }",
+                ),
+                (
+                    "ElseArm: else のアームは、arms に入らず、rest",
+                    "match (m by K) { A => g(); else => { g(); throw E; }; }",
+                    "{ match (m by K) { A => g(); else => { g(); throw E; }; }; }",
+                ),
+                (
+                    "アームの「=>」の次の「{」: レコードリテラル",
+                    "match (m by K) { A => { }; B => { a: 1 }; C => { a, b }; D => { a }; E => { op: x }; }",
+                    "{ match (m by K) { A => rec{}; B => rec{a: lit(1)}; C => rec{a, b}; D => rec{a}; E => rec{op: x}; }; }",
+                ),
+                (
+                    "アームの「=>」の次の「{」: ArmBlock",
+                    "match (m by K) { A => { g(); }; B => { a = g(); }; C => { val a; }; }",
+                    "{ match (m by K) { A => { g(); }; B => { a = g(); }; C => { val a; }; }; }",
+                ),
+                (
+                    "Throw: 丸括弧を書いていなければ、引数は、空。名前は、修飾した名前でもよい",
+                    "match (m by K) { A => throw e; B => throw Gone(x, y); C => throw a.Gone(x); }",
+                    "{ match (m by K) { A => throw e; B => throw Gone(x, y); C => throw a.Gone(x); }; }",
+                ),
+                (
+                    "値の位置の match: ValDecl、Assign、Collect、return",
+                    "val a = match (m by K) { A => 1; else => 2; }; b = match (m by K) { A => 1; else => 2; }; cs collect match (m by K) { A => 1; else => 2; }; return match (m by K) { A => 1; else => 2; };",
+                    "{ val a = match (m by K) { A => lit(1); else => lit(2); }; b = match (m by K) { A => lit(1); else => lit(2); }; cs collect match (m by K) { A => lit(1); else => lit(2); }; return match (m by K) { A => lit(1); else => lit(2); }; }",
+                ),
+                (
+                    "throw の後ろの、空の丸括弧は、順序の違反",
+                    "match (m by K) { A => throw X(); B => g(); }",
+                    "{ match (m by K) { B => g(); unread[A] }; }",
+                ),
+                (
+                    "Call の名前の、二つ目から後ろの要素に、予約語は、書けない",
+                    "a.op(x); k();",
+                    "{ k(); unread[a.op] }",
+                ),
+                (
+                    "Throw の名前の、二つ目から後ろの要素に、予約語は、書けない",
+                    "match (m by K) { A => throw a.op; B => g(); }",
+                    "{ match (m by K) { B => g(); unread[A] }; }",
+                ),
+                (
+                    "Call の引数に、match は、書けない",
+                    "g(match (m by K) { A => 1; }); k();",
+                    "{ k(); unread[g] }",
+                ),
+                (
+                    "Call の引数に、呼び出しは、書けない",
+                    "g(h(x)); k();",
+                    "{ k(); unread[g] }",
+                ),
+                (
+                    "アームの本体に、match は、書けない",
+                    "match (m by K) { A => match (n by L) { B => g(); }; C => h(); }",
+                    "{ match (m by K) { C => h(); unread[A] }; }",
+                ),
+                (
+                    "値を省いた RecordField の名前に、予約語は、書けない",
+                    "g({ op }); k();",
+                    "{ k(); unread[g] }",
+                ),
+                (
+                    "間を空けた二つの「?」は、「??」ではない",
+                    "val x = a ? ? b; k();",
+                    "{ k(); unread[val] }",
+                ),
+            ],
+        );
+        fault_cases(
+            t,
+            &[
+                (
+                    "throw の後ろの、空の丸括弧の診断は、その「)」",
+                    "match (m by K) { A => throw X(); B => g(); }",
+                    &[(")", 2)],
+                ),
+                (
+                    "Call の名前の、予約語の要素の診断は、その名前の字句",
+                    "a.op(x); k();",
+                    &[("a.op", 0)],
+                ),
+                (
+                    "Throw の名前の、予約語の要素の診断は、その名前の字句",
+                    "match (m by K) { A => throw a.op; B => g(); }",
+                    &[("a.op", 0)],
+                ),
+                (
+                    "Call の引数の呼び出しの診断は、名前の後ろの「(」",
+                    "g(h(x)); k();",
+                    &[("(", 2)],
+                ),
+                (
+                    "値を省いた RecordField の、予約語の名前の診断は、その名前",
+                    "g({ op }); k();",
+                    &[("op", 0)],
+                ),
+                (
+                    "間を空けた二つの「?」の診断は、一つ目の「?」",
+                    "val x = a ? ? b; k();",
+                    &[("?", 0)],
+                ),
+            ],
+        );
+        t.case("range: Match、MatchArm、ElseArm、Throw", || {
+            assert_ranges(
+                "fn f() { match (m by K) { A => g(); else => throw Gone(m); }; }\n",
+                &[
+                    "Block: { match (m by K) { A => g(); else => throw Gone(m); }; }",
+                    "Stmt: match (m by K) { A => g(); else => throw Gone(m); };",
+                    "Match: match (m by K) { A => g(); else => throw Gone(m); }",
+                    "MatchArm: A => g();",
+                    "Call: g()",
+                    "ElseArm: else => throw Gone(m);",
+                    "Throw: throw Gone(m)",
+                ],
+            );
+        });
+        t.case(
+            "range: 丸括弧のない Throw は、名前まで。「;」を省いた match の文は、「}」まで",
+            || {
+                assert_ranges(
+                    "fn f() { match (m by K) { A, B => { throw Lost; }; } }\n",
+                    &[
+                        "Block: { match (m by K) { A, B => { throw Lost; }; } }",
+                        "Stmt: match (m by K) { A, B => { throw Lost; }; }",
+                        "Match: match (m by K) { A, B => { throw Lost; }; }",
+                        "MatchArm: A, B => { throw Lost; };",
+                        "Block: { throw Lost; }",
+                        "Throw: throw Lost",
+                    ],
+                );
+            },
+        );
+        t.case(
+            "range: RecordLit と ListLit は、括弧から、括弧まで",
+            || {
+                assert_ranges(
+                    "fn f() { return { a: [x, y], b }; }\n",
+                    &[
+                        "Block: { return { a: [x, y], b }; }",
+                        "Stmt: return { a: [x, y], b };",
+                        "Record: { a: [x, y], b }",
+                        "List: [x, y]",
+                    ],
+                );
+            },
+        );
+        t.case(
+            "range: 値を返す match の Match は、match から",
+            || {
+                assert_ranges(
+                    "fn f() { val w = match (m by K) { A => 1; }; }\n",
+                    &[
+                        "Block: { val w = match (m by K) { A => 1; }; }",
+                        "Stmt: val w = match (m by K) { A => 1; };",
+                        "Match: match (m by K) { A => 1; }",
+                        "MatchArm: A => 1;",
+                    ],
                 );
             },
         );

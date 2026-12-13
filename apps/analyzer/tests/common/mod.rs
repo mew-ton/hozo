@@ -14,7 +14,7 @@
 //! | `TypeOrKeyword.Keyword` | `kw(語)` |
 //! | `Modifiers` | 説明のコメント、`@名前(引数)`、`export` を、空白で区切って、宣言や要素の前に |
 //! | `Arg` | `名前: 値` か、値。`ArgValue.Terms` は ` \| ` で、`ArgValue.List` は `[値, 値]` |
-//! | `Tree` | アームの名前と `: ` の後ろに、宣言（`Model: A extends B { x: int; }`） |
+//! | `Tree` | アームの名前と `: ` の後ろに、宣言（`Model: A extends B { x: int; }`）。本体を持つ宣言は、その後ろに、配線の本体 |
 //! | `Override.type`、`OpDecl.type`、`UnionMember.type` などの、ない所 | 書かない |
 //! | `ClassifySubject.AnyException` | `any-exception(any)` |
 //! | `ExceptionTyping` | `any exception as A \| B` か `any exception as kw(else)` |
@@ -23,16 +23,48 @@
 //! | `AnyType` | `any 種類 on-state 状態.操作 ?`。`on-state` は `AnyType.on`。種類の中の型の絞り込み（`TypeExpr.cases`）は ` on A\|B` |
 //! | `ThrowsClause.outer` | `outer+throws 例外`。戻り値の型の名前 `outer` は、`outer throws 例外` |
 //! | 残りの引数 | `...名前: 型` |
+//!
+//! 配線の本体（`Block` と、その中の型）は、宣言の後ろに、ソースに近い形で書く（`Op: f() { val x = g(a); return x; }`）。
+//!
+//! | 木 | 書き方 |
+//! |---|---|
+//! | `Block` | `{ 文; 文; throw E; unread[字句, 字句] }`。文と `Block.closing` の後ろに `;`。`unread` は、空なら、書かない。空のブロックは `{ }` |
+//! | `StmtForm.Val` | `val a: T, b` か `val x: T = 式` |
+//! | `StmtForm.Assign`、`Collect`、`Return` | `x = 式`、`x collect 式`、`return 式` |
+//! | `Call` | `名前(引数, 引数)` |
+//! | `Match` | `match (対象 by 分類) { A, B => 本体; else => 本体; unread[字句] }`。対象がなければ `match (by 分類)` |
+//! | `Disjoint` | `disjoint { アーム; アーム; unread[字句] }`。`Arm.Block` は、ブロックの書き方。`Arm.Single` は、文の書き方 |
+//! | `For` | `for (変数 of 並び) ブロック`。`For.disjoint` があれば、前に `disjoint ` |
+//! | `Try` | `try ブロック catch (名前) ブロック`（`Handler.Block`）か `try ブロック catch (名前 by 分類) { アーム; }`（`Handler.Arms`） |
+//! | `Throw` | `throw 名前(引数)`。引数がなければ `throw 名前` |
+//! | `Atom` | 項を ` ?? ` で区切る |
+//! | `Primary.Path` | その字句 |
+//! | `Primary.Literal` | `lit(字句)` |
+//! | `Primary.None` | `kw(none)` |
+//! | `Primary.Record` | `rec{名前: 値, 名前}` |
+//! | `Primary.List` | `[値, 値]` |
+//!
+//! `range` は、文字列に書かない。[`Shown::ranges`] が、木を書いた順に、`種類: ソースの、その範囲の文字` の並びで返す。種類は、
+//! `Block`、`Stmt`、`Call`、`Throw`、`Match`、`MatchArm`、`ElseArm`、`Record`、`List`、`Catching`（`Try.catching`）。
 
 // テストのクレートごとに、使う書き方が違う。
 #![allow(dead_code)]
 
 use hozo_analyzer::generated::{
-    AnyType, Arg, ArgValue, ArmType, CaseTyping, ClassifyCase, ClassifySubject, Clause, Decorator,
-    DecoratorDecl, DecoratorParam, EffectTarget, EffectType, FnType, KindRef, Member, Modifiers,
-    Param, ParamType, Token, Tree, TypeExpr, TypeOrKeyword, TypePrefix, UnionMember,
+    AnyType, Arg, ArgValue, Arm, ArmBody, ArmType, Atom, Block, Call, CaseTyping, ClassifyCase,
+    ClassifySubject, Clause, Decorator, DecoratorDecl, DecoratorParam, EffectTarget, EffectType,
+    Expr, FnType, Handler, KindRef, Match, MatchArms, Member, Modifiers, Param, ParamType, Primary,
+    Stmt, StmtForm, Throw, Token, Tree, TypeExpr, TypeOrKeyword, TypePrefix, UnionMember,
 };
-use hozo_common::generated::Position;
+use hozo_common::generated::{Position, Range};
+
+/// 木が持つ `range` 一つ: 種類、範囲、その木の中に書いた字句（`Shown.tokens` の、どこからどこまでか）。
+struct Ranged {
+    kind: &'static str,
+    range: Range,
+    from: usize,
+    to: usize,
+}
 
 /// 木を、一行にしたもの: 文字列と、そこに書いた字句（書いた順）。
 #[derive(Default)]
@@ -41,6 +73,10 @@ pub struct Shown {
     tokens: Vec<Token>,
     /// 核の印の字句（書いた順）。ほかの修飾との前後は、設計が決めていないので、`tokens` とは別に持つ。
     marks: Vec<Token>,
+    /// 木に入らなかった要素の印（`unread`）の字句。書く所が、ブロックの終わりなので、`tokens` とは別に持つ。
+    unread: Vec<Token>,
+    /// 木が持つ `range`（木を書いた順）。
+    ranges: Vec<Ranged>,
 }
 
 /// 位置 `at` の、`source` の中の、バイトのオフセット。列は、コードポイントで数える。
@@ -84,9 +120,290 @@ impl Shown {
 
     /// 書いた字句が、どれも、`source` の、その位置にある文字で、書いた順に、前から後ろへ並ぶことを確かめる。核の印は、
     /// 核の印どうしで、並びを確かめる。
+    ///
+    /// `unread` の字句は、位置だけを確かめる。`range` は、その木の中に書いた字句を、どれも含むことを確かめる
+    /// （どこからどこまでかは、[`Shown::ranges`] で比べる）。
     pub fn assert_in(&self, source: &str) {
         self.assert_ordered(&self.tokens, source);
         self.assert_ordered(&self.marks, source);
+        for token in &self.unread {
+            self.assert_ordered(std::slice::from_ref(token), source);
+        }
+        for ranged in &self.ranges {
+            let start = offset_of(source, &ranged.range.start);
+            let end = offset_of(source, &ranged.range.end);
+            assert!(
+                start <= end,
+                "the range of {} ends before it starts\ntree: {}",
+                ranged.kind,
+                self.text
+            );
+            for token in &self.tokens[ranged.from..ranged.to] {
+                let at = offset_of(source, &token.range.start);
+                assert!(
+                    start <= at && offset_of(source, &token.range.end) <= end,
+                    "{token:?} is outside the range of its {} ({:?})\ntree: {}",
+                    ranged.kind,
+                    source.get(start..end),
+                    self.text
+                );
+            }
+        }
+    }
+
+    /// 木が持つ `range` を、木を書いた順に、`種類: ソースの、その範囲の文字` で返す。
+    pub fn ranges(&self, source: &str) -> Vec<String> {
+        self.ranges
+            .iter()
+            .map(|ranged| {
+                let start = offset_of(source, &ranged.range.start);
+                let end = offset_of(source, &ranged.range.end);
+                let text = source.get(start..end).unwrap_or("<outside the source>");
+                format!("{}: {text}", ranged.kind)
+            })
+            .collect()
+    }
+
+    /// `range` を持つ木を書く: `show` が書いた字句を、その `range` の中の字句として覚える。
+    fn ranged(&mut self, kind: &'static str, range: &Range, show: impl FnOnce(&mut Shown)) {
+        let at = self.ranges.len();
+        self.ranges.push(Ranged {
+            kind,
+            range: range.clone(),
+            from: self.tokens.len(),
+            to: self.tokens.len(),
+        });
+        show(self);
+        self.ranges[at].to = self.tokens.len();
+    }
+
+    /// 木に入らなかった要素の印を、` unread[字句, 字句]` と書く。空なら、書かない。
+    fn unread(&mut self, unread: &[Token]) {
+        if unread.is_empty() {
+            return;
+        }
+        let texts: Vec<&str> = unread.iter().map(|token| token.text.as_str()).collect();
+        self.put(&format!(" unread[{}]", texts.join(", ")));
+        self.unread.extend(unread.iter().cloned());
+    }
+
+    fn primary(&mut self, primary: &Primary) {
+        match primary {
+            Primary::Path(path) => self.token(path),
+            Primary::Literal(value) => {
+                self.put("lit(");
+                self.token(value);
+                self.put(")");
+            }
+            Primary::None(word) => {
+                self.put("kw(");
+                self.token(word);
+                self.put(")");
+            }
+            Primary::Record(record) => self.ranged("Record", &record.range, |s| {
+                s.put("rec{");
+                s.each(&record.fields, ", ", |s, field| {
+                    s.token(&field.name);
+                    if let Some(value) = &field.value {
+                        s.put(": ");
+                        s.atom(value);
+                    }
+                });
+                s.put("}");
+            }),
+            Primary::List(list) => self.ranged("List", &list.range, |s| {
+                s.put("[");
+                s.each(&list.items, ", ", Shown::atom);
+                s.put("]");
+            }),
+        }
+    }
+
+    fn atom(&mut self, atom: &Atom) {
+        self.each(&atom.terms, " ?? ", Shown::primary);
+    }
+
+    fn call(&mut self, call: &Call) {
+        self.ranged("Call", &call.range, |s| {
+            s.token(&call.name);
+            s.put("(");
+            s.each(&call.args, ", ", Shown::atom);
+            s.put(")");
+        });
+    }
+
+    fn throw(&mut self, throw: &Throw) {
+        self.ranged("Throw", &throw.range, |s| {
+            s.put("throw ");
+            s.token(&throw.exception);
+            if !throw.args.is_empty() {
+                s.put("(");
+                s.each(&throw.args, ", ", Shown::atom);
+                s.put(")");
+            }
+        });
+    }
+
+    fn arm_body(&mut self, body: &ArmBody) {
+        match body {
+            ArmBody::Call(call) => self.call(call),
+            ArmBody::Atom(atom) => self.atom(atom),
+            ArmBody::Throw(throw) => self.throw(throw),
+            ArmBody::Block(block) => self.body(block),
+        }
+    }
+
+    fn match_arms(&mut self, arms: &MatchArms) {
+        self.put("{");
+        for arm in &arms.arms {
+            self.put(" ");
+            self.ranged("MatchArm", &arm.range, |s| {
+                s.tokens(&arm.cases, ", ");
+                s.put(" => ");
+                s.arm_body(&arm.body);
+            });
+            self.put(";");
+        }
+        if let Some(rest) = &arms.rest {
+            self.put(" ");
+            self.ranged("ElseArm", &rest.range, |s| {
+                s.put("else => ");
+                s.arm_body(&rest.body);
+            });
+            self.put(";");
+        }
+        self.unread(&arms.unread);
+        self.put(" }");
+    }
+
+    fn matching(&mut self, matching: &Match) {
+        self.ranged("Match", &matching.range, |s| {
+            s.put("match (");
+            if let Some(subject) = &matching.subject {
+                s.atom(subject);
+                s.put(" ");
+            }
+            s.put("by ");
+            s.token(&matching.classifier);
+            s.put(") ");
+            s.match_arms(&matching.body);
+        });
+    }
+
+    fn expr(&mut self, expr: &Expr) {
+        match expr {
+            Expr::Call(call) => self.call(call),
+            Expr::Match(matching) => self.matching(matching),
+            Expr::Atom(atom) => self.atom(atom),
+        }
+    }
+
+    fn stmt(&mut self, stmt: &Stmt) {
+        self.ranged("Stmt", &stmt.range, |s| match &stmt.form {
+            StmtForm::Val(decl) => {
+                s.put("val ");
+                s.each(&decl.names, ", ", |s, name| {
+                    s.token(&name.name);
+                    if let Some(type_) = &name.type_ {
+                        s.put(": ");
+                        s.type_expr(type_);
+                    }
+                });
+                if let Some(value) = &decl.value {
+                    s.put(" = ");
+                    s.expr(value);
+                }
+            }
+            StmtForm::Assign(assign) => {
+                s.token(&assign.name);
+                s.put(" = ");
+                s.expr(&assign.value);
+            }
+            StmtForm::Collect(collect) => {
+                s.token(&collect.name);
+                s.put(" collect ");
+                s.expr(&collect.value);
+            }
+            StmtForm::Return(value) => {
+                s.put("return ");
+                s.expr(value);
+            }
+            StmtForm::Call(call) => s.call(call),
+            StmtForm::Match(matching) => s.matching(matching),
+            StmtForm::Disjoint(disjoint) => {
+                s.put("disjoint {");
+                for arm in &disjoint.arms {
+                    s.put(" ");
+                    match arm {
+                        Arm::Block(block) => s.body(block),
+                        Arm::Single(stmt) => s.stmt(stmt),
+                    }
+                    s.put(";");
+                }
+                s.unread(&disjoint.unread);
+                s.put(" }");
+            }
+            StmtForm::For(looping) => {
+                if let Some(disjoint) = &looping.disjoint {
+                    s.token(disjoint);
+                    s.put(" ");
+                }
+                s.put("for (");
+                s.token(&looping.variable);
+                s.put(" of ");
+                s.atom(&looping.source);
+                s.put(") ");
+                s.body(&looping.body);
+            }
+            StmtForm::Try(trying) => {
+                s.put("try ");
+                s.body(&trying.body);
+                s.put(" ");
+                s.ranged("Catching", &trying.catching, |s| {
+                    s.put("catch (");
+                    s.token(&trying.caught);
+                    match &trying.handler {
+                        Handler::Block(block) => {
+                            s.put(") ");
+                            s.body(block);
+                        }
+                        Handler::Arms(arms) => {
+                            s.put(" by ");
+                            s.token(&arms.classifier);
+                            s.put(") ");
+                            s.match_arms(&arms.body);
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    /// 配線のブロック（`Block`）。
+    pub fn body(&mut self, block: &Block) {
+        self.ranged("Block", &block.range, |s| {
+            s.put("{");
+            for stmt in &block.statements {
+                s.put(" ");
+                s.stmt(stmt);
+                s.put(";");
+            }
+            if let Some(closing) = &block.closing {
+                s.put(" ");
+                s.throw(closing);
+                s.put(";");
+            }
+            s.unread(&block.unread);
+            s.put(" }");
+        });
+    }
+
+    /// 宣言の本体。なければ、書かない。
+    fn decl_body(&mut self, body: Option<&Block>) {
+        if let Some(body) = body {
+            self.put(" ");
+            self.body(body);
+        }
     }
 
     fn assert_ordered(&self, tokens: &[Token], source: &str) {
@@ -474,6 +791,7 @@ impl Shown {
                     self.put(":");
                     self.returns_and_clauses(None, &decl.clauses);
                 }
+                self.decl_body(decl.body.as_ref());
             }
             DecoratorDecl::For(decl) => {
                 self.put("DecoratorFor: ");
@@ -544,6 +862,7 @@ impl Shown {
                     self.put(" ");
                     self.fn_type(type_);
                 }
+                self.decl_body(decl.body.as_ref());
             }
             Tree::Read(decl) => {
                 self.put("Read: ");
@@ -575,6 +894,7 @@ impl Shown {
                     self.put(": ");
                     self.type_expr(shape);
                 }
+                self.decl_body(decl.body.as_ref());
             }
             Tree::Classify(decl) => {
                 self.put("Classify: ");

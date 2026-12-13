@@ -43,10 +43,6 @@ impl generated::Leaves for Analyzer {
         Ok(ranges::chunks(scope))
     }
 
-    fn blocks(&self, owner: &Chunk) -> Result<Vec<Chunk>, Error> {
-        Ok(ranges::blocks(owner))
-    }
-
     fn tag_violations(&self, modifiers: &Cursor) -> Result<Vec<Violation>, Error> {
         Ok(tags::violations(modifiers, false))
     }
@@ -154,36 +150,8 @@ impl generated::Leaves for Analyzer {
         grammar::case_typings_at(at)
     }
 
-    fn statement_sequence(&self, block: &Chunk) -> Result<(), Error> {
-        grammar::statement_sequence(block, false)
-    }
-
-    fn closing_sequence(&self, block: &Chunk) -> Result<(), Error> {
-        grammar::statement_sequence(block, true)
-    }
-
-    fn arm_sequence(&self, block: &Chunk) -> Result<(), Error> {
-        grammar::arm_sequence(block)
-    }
-
-    fn disjoint_sequence(&self, block: &Chunk) -> Result<(), Error> {
-        grammar::disjoint_sequence(block)
-    }
-
-    fn statement(&self, chunk: &Chunk) -> Result<(), Error> {
-        grammar::statement(chunk)
-    }
-
-    fn match_arm(&self, chunk: &Chunk) -> Result<(), Error> {
-        grammar::match_arm(chunk)
-    }
-
-    fn disjoint_arm(&self, chunk: &Chunk) -> Result<(), Error> {
-        grammar::disjoint_arm(chunk)
-    }
-
-    fn decorator_head(&self, chunk: &Chunk) -> Result<DecoratorDecl, Error> {
-        grammar::decorator_head(chunk)
+    fn decorator_head(&self, chunk: &Chunk, body: &Option<Block>) -> Result<DecoratorDecl, Error> {
+        grammar::decorator_head(chunk, body.clone())
     }
 }
 
@@ -375,20 +343,7 @@ impl generated::ModelMemberCases for Analyzer {
     }
 }
 
-impl generated::BlockCases for Analyzer {
-    fn statements(&self, v: &Chunk) -> Result<bool, Error> {
-        Ok(ranges::block(v) == Block::Statements)
-    }
-    fn closing(&self, v: &Chunk) -> Result<bool, Error> {
-        Ok(ranges::block(v) == Block::Closing)
-    }
-    fn arms(&self, v: &Chunk) -> Result<bool, Error> {
-        Ok(ranges::block(v) == Block::Arms)
-    }
-    fn disjoint(&self, v: &Chunk) -> Result<bool, Error> {
-        Ok(ranges::block(v) == Block::Disjoint)
-    }
-}
+impl generated::FaultCases for Analyzer {}
 
 /// 名前空間 `hozo.analyzer` の op の実装を組み立てる。
 pub fn ops() -> generated::Impl {

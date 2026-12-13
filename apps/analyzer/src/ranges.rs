@@ -2,8 +2,7 @@
 //! 言う分類（`Boundary`、`Kind`、`ModelMember`、`Block`）の条件。設計は `spec/analyzer.hozo`、進め方は決定 ANALYZER_ADR2。
 
 use crate::generated::{
-    Block, Boundary, Chunk, Cursor, Declaration, Kind, ModelMember, Scope, Scoping, Token,
-    Violation,
+    Boundary, Chunk, Cursor, Declaration, Kind, ModelMember, Scope, Scoping, Token, Violation,
 };
 use crate::lexeme::{end_before, is_qualified_name, lexeme, Lexeme};
 use crate::tags;
@@ -414,27 +413,6 @@ pub(crate) fn chunks(scope: &Scope) -> Vec<Declaration> {
 
 // ---- 葉 blocks と、範囲の分類 ----
 
-/// 範囲が、本体を持つか: 先端が `{` で終わる（`Chunk.body` の決まり）。
-pub(crate) fn has_body(chunk: &Chunk) -> bool {
-    chunk.head.rest.last().is_some_and(|token| is(token, "{"))
-}
-
-/// 葉 `blocks`。
-pub(crate) fn blocks(owner: &Chunk) -> Vec<Chunk> {
-    let mut found = Vec::new();
-    collect_blocks(owner, &mut found);
-    found
-}
-
-fn collect_blocks(chunk: &Chunk, found: &mut Vec<Chunk>) {
-    if has_body(chunk) {
-        found.push(chunk.clone());
-    }
-    for element in &chunk.body {
-        collect_blocks(element, found);
-    }
-}
-
 /// 分類 `Kind` の条件: 先端の頭の語。
 pub(crate) fn kind(declaration: &Declaration) -> Kind {
     match text_at(&declaration.chunk.head.rest, 0) {
@@ -464,27 +442,6 @@ pub(crate) fn model_member(chunk: &Chunk) -> ModelMember {
     }
 }
 
-/// 分類 `Block` の条件。上から順に、最初に当たるもの。
-///
-/// - `Arms`: 頭が `catch` で、先端に `by` がある。または、頭が `catch` でなく、先端に `match` がある。
-/// - `Disjoint`: 先端が、`disjoint` と、すぐ後ろの `{`。
-/// - `Closing`: 頭が `catch` か、先端に `=>` がある。
-/// - `Statements`: ほか。
-pub(crate) fn block(chunk: &Chunk) -> Block {
-    let head = &chunk.head.rest;
-    let has = |text: &str| head.iter().any(|token| is(token, text));
-    let catching = text_at(head, 0) == "catch";
-    if has(if catching { "by" } else { "match" }) {
-        Block::Arms
-    } else if text_at(head, 0) == "disjoint" && text_at(head, 1) == "{" {
-        Block::Disjoint
-    } else if catching || has("=>") {
-        Block::Closing
-    } else {
-        Block::Statements
-    }
-}
-
 /// 範囲の、最初の字句: 修飾、先端、終端の順に探す。字句を持たない範囲では、先端の、並びの終わりを表す字句。
 pub(crate) fn first_token(chunk: &Chunk) -> &Token {
     chunk
@@ -494,9 +451,4 @@ pub(crate) fn first_token(chunk: &Chunk) -> &Token {
         .or(chunk.head.rest.first())
         .or(chunk.tail.rest.first())
         .unwrap_or(&chunk.head.end)
-}
-
-/// 範囲の先端の、頭の語。先端が空なら、空。
-pub(crate) fn head_word(chunk: &Chunk) -> &str {
-    text_at(&chunk.head.rest, 0)
 }
