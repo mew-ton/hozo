@@ -64,7 +64,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.config.unreadableMessage"))
     }
 
-    /// straying_message は語彙のパスが、ディレクトリの下を指さないマニフェストのメッセージ。文は、この op の実装が決める
+    /// straying_message は語彙のパスが、ディレクトリの上に出るマニフェストのメッセージ。文は、この op の実装が決める
     fn straying_message(&self, plugin: &Manifest) -> Result<String, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.strayingMessage"))
     }
@@ -181,7 +181,7 @@ impl Impl {
         self.leaves.unreadable_message(file)
     }
 
-    /// straying_message は語彙のパスが、ディレクトリの下を指さないマニフェストのメッセージ。文は、この op の実装が決める
+    /// straying_message は語彙のパスが、ディレクトリの上に出るマニフェストのメッセージ。文は、この op の実装が決める
     pub(crate) fn straying_message(&self, plugin: &Manifest) -> Result<String, hozo_runtime::Error> {
         self.leaves.straying_message(plugin)
     }

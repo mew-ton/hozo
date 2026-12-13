@@ -19,7 +19,7 @@ impl Impl {
         });
     }
 
-    /// confined は読めたマニフェスト一つ: 語彙のパスが、ディレクトリの下を指すなら、プラグインに数え、指さなければ、断る
+    /// confined は読めたマニフェスト一つ: 語彙のパスが、ディレクトリの上に出なければ、プラグインに数え、出れば、断る
     pub(crate) fn confined(&self, file: &hozo_common::generated::SourceFile, plugin: &Manifest) -> Result<Installed, hozo_runtime::Error> {
         let one: Installed;
         // match (plugin by hozo.config.Paths)
@@ -59,7 +59,7 @@ impl Impl {
         return Ok(<Installed>::clone(&one));
     }
 
-    /// installed は入っているプラグインと、マニフェストの誤り。並びは、葉 `nearest` が返すファイルの順
+    /// installed は入っているプラグインと、マニフェストの誤り
     pub(crate) fn installed(&self, dirs: &Vec<String>, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Installed, hozo_runtime::Error> {
         let files: Vec<hozo_common::generated::SourceFile> = self.nearest(&dirs, &manifests)?;
         let mut plugins: Vec<Manifest> = Vec::new();
@@ -206,7 +206,7 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
     }
 
-    /// gathered は診断を、マニフェスト、読めない名前、二度書いた名前の順に、並べる
+    /// gathered はマニフェストの診断、読めない名前の診断、二度書いた名前の診断を、一つの並びにする
     pub(crate) fn gathered(&self, manifests: &Vec<hozo_common::generated::Diagnostic>, names: &Vec<hozo_common::generated::Diagnostic>, twice: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let mut all: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&manifests), <Vec<hozo_common::generated::Diagnostic>>::clone(&names), <Vec<hozo_common::generated::Diagnostic>>::clone(&twice)].iter() {

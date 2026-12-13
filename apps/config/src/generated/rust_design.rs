@@ -38,7 +38,7 @@ pub trait Requirements {
     /// 指している設計: hozo.config.load
     fn config_req6(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req7 は、要求 hozo.config.Requirement.CONFIG_REQ7: 入っているプラグインは、配線 `installed` が返すもの。読めないマニフェスト（葉 `manifest` が、ないと返す）と、語彙の
-    /// パスが、プラグインのディレクトリの下のファイルを指さないマニフェスト（分類 `Paths` の `Straying`）は、一つごとに、診断
+    /// パスが、プラグインのディレクトリの上に出るマニフェスト（分類 `Paths` の `Straying`）は、一つごとに、診断
     /// （`MAN_REQ3`）にして、プラグインに数えない。
     /// 指している設計: hozo.config.rejected、hozo.config.confined、hozo.config.installedOne、hozo.config.installed、hozo.config.vocabulary
     fn config_req7(&self, t: &mut hozo_runtime::testing::Suite);
