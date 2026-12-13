@@ -215,8 +215,9 @@ pub trait Requirements {
     ///
     /// | 後ろの段の文書 | 木が応える所 |
     /// |---|---|
-    /// | `main/docs/resolve.md`「スコープ」「手続き」「位置ごとに受け付ける種類」「呼び出しの読み分け」 | 名前の字句（`Call.name`、`Primary.Path`、`Throw.exception`、`Match.classifier`、`MatchArm.cases`、`Assign.name`、`Collect.name`、`CatchArms.classifier`）と、名前を作る所（`ValName.name`、`For.variable`、`Try.caught`）。見える範囲は、`Block` の入れ子と、文の順 |
+    /// | `main/docs/resolve.md`「スコープ」「手続き」「位置ごとに受け付ける種類」「呼び出しの読み分け」 | 名前の字句（`Call.name`、`Primary.Path`、`Throw.exception`、`Match.classifier`、`MatchArm.cases`、`Assign.name`、`Collect.name`、`CatchArms.classifier`、値を省いた `RecordField.name`: `{ item }` の `item` は、`Path` と同じに解決する）と、名前を作る所（`ValName.name`、`For.variable`、`Try.caught`）。見える範囲は、`Block` の入れ子と、文の順 |
     /// | `main/docs/types.md`「式の型」「並びのリテラル」「??」「val の型」「match の型」「呼び出しの引数」 | `Expr`、`Atom.terms`、`Primary`、`ValName.type`、`ValDecl.value`、`Call.args`、`Throw.args`、`MatchArms` |
+    /// | `main/docs/types.md`「絞り込み」 | 絞り込む対象（`Match.subject`）と、アームが受けるケース（`MatchArm.cases`、`MatchArms.rest`） |
     /// | `main/docs/check.md`「op の宣言と本体」（「throw」から「例外を受ける」まで）と「計算」「分類」の「アームが受けるケース」 | 文の種類（`StmtForm`）と順、`Block.closing`、`For.disjoint`、`Disjoint.arms`、`Arm` がブロックか、`Try`、`Handler`、`MatchArms.arms` と `MatchArms.rest`、欠けた所（`unread`） |
     /// | `plugins/language/docs/ir.md`「配線」の `span` | `range`（`Stmt`、`Block`、`Call`、`Throw`、`Match`、`MatchArm`、`ElseArm`、`RecordLit`、`ListLit`、`Try.catching`）と、字句の位置（`Token.range`） |
     ///
@@ -228,6 +229,10 @@ pub trait Requirements {
     ///
     /// - **頭に誤りのある要素**は、木に入らない。その要素の中のブロックも、木にならない（中の誤りは、診断になる）。`try` の文は、
     ///   二つの単位のどちらかに誤りがあれば、木に入らない。
+    /// - 頭に誤りのある要素の、中のブロックの種類は、その要素の先端の字句から決めて、読む。上から、最初に当たるもの: 頭の字句が
+    ///   `catch` で、先端に `by` があれば、アームの並び。頭の字句が `catch` なら、最後に `throw` の文を書ける、文の並び。先端に
+    ///   `match` があれば、アームの並び。頭の字句が `disjoint` で、次の字句が `{` なら、`disjoint` のアームの並び。先端に `=>` が
+    ///   あれば、最後に `throw` の文を書ける、文の並び。ほかは、文の並び。
     /// - **並びを外した要素**は、木に入らない。並びを外した要素は、次のもの。
     ///   - 文の並びの、`throw` の文で、`ArmBlock` か `CatchBlock` の最後の文でないもの（`Block` の中の `throw` の文は、どれも）。
     ///   - 文の並びの、すぐ後ろが `catch` でない `try` と、すぐ前が `try` でない `catch`。
@@ -235,13 +240,20 @@ pub trait Requirements {
     /// - **要素の数が足りないブロックを持つ文**は、木に入らない: アームを一つも書いていない `match`（それを値に持つ `val`、
     ///   値を入れる文、集める文、`return` も）と `CatchArms`（その `try` の文）、アームが二つより少ない `disjoint`。数えるのは、
     ///   書いたアームで、頭に誤りのあるアームも、数える。
-    /// - **欠けた所の印**: 木に入らなかった要素の、最初の字句（修飾があれば、修飾の最初の字句。`try` の文は、`try` の字句）は、
-    ///   その要素のあるブロックの `unread` に、書いた順に入る。誤りのないブロックでは、`unread` は、空。
+    /// - **欠けた所の印**: 木に入らなかった要素の、最初の字句は、その要素のあるブロックの `unread` に、書いた順に入る。最初の
+    ///   字句は、修飾（説明のコメント、デコレータの適用）があれば、修飾の最初の字句。なければ、先端の最初の字句。`try` の文は、
+    ///   `try` の範囲の、最初の字句（修飾がなければ、`try` の字句）一つ。誤りのないブロックでは、`unread` は、空。
+    /// - 修飾のある文とアームの、頭の誤りの位置は、修飾の最初の字句。
     /// - ほかの要素は、木に入る: 中のブロックに誤りのある要素も（アームの一つに誤りのある `match` の文は、ほかのアームと、
     ///   `MatchArms.unread` を持って、木に入る）、並びを外した要素のあるブロックの、ほかの要素も。
-    /// - 並びの誤りの診断は、ブロック一つにつき、一つ: 位置は、最初の、並びを外した要素の、最初の字句。要素の数が足りないときは、
-    ///   ブロックを閉じる `}`。
-    /// - 文の終わりの `;`（`End`）と、アームの終わりの `;` は、木に持たない（`range` には、入る）。
+    /// - 並びの誤りの診断は、ブロック一つにつき、一つ: 最初の、並びを外した要素のもの。位置は、その要素の、最初の字句。ただし、
+    ///   すぐ後ろが `catch` でない `try` では、`catch` が足りない所: `try` のブロックを閉じる `}` の、すぐ後ろの字句（次の要素の、
+    ///   最初の字句。次の要素がなければ、囲むブロックを閉じる `}`）。要素の数が足りないときは、ブロックを閉じる `}`。
+    /// - 並びの誤りの診断の位置になる字句が、読めない字句か、範囲を超えるリテラルなら、並びの誤りの診断は、出さない: その字句を
+    ///   持つ要素の、頭の誤りが、その字句を言う。その要素が、木に入らず、`unread` に入ることは、同じ。
+    /// - 文の終わりの `;`（`End`）と、アームの終わりの `;` は、木に持たない。`range` には、入る（`Stmt.range`、`MatchArm.range`、
+    ///   `ElseArm.range`）。入らない所は、二つ: `Block.closing` の `throw` の文の `;`（`Throw.range` は、名前か `)` まで）と、
+    ///   `disjoint` のブロックのアーム（`Arm.Block`）の後ろの `;`（`Block.range` は、`}` まで）。
     /// 指している設計: hozo.analyzer.wiringBody、hozo.analyzer.trees
     fn analyzer_req13(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req14 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ14: op `trees` が返す木の、配線の文は、`main/docs/grammar.md`「配線」の `Stmt` を写す。
@@ -268,6 +280,8 @@ pub trait Requirements {
     /// - `disjoint` は、次の字句が `for` なら `For`（`For.disjoint` を持つ）、ほかは `Disjoint`。
     /// - 修飾しない名前（`Ident`）で、次の字句が `=` なら `Assign`、`collect` なら `Collect`。
     /// - ほかの名前は `Call`。
+    /// - 頭の字句が `const` で、次の字句が名前（なくした書き方 `const 名前 = 式;`）なら、その文の頭の誤りで、来た字句は、`const`
+    ///   の字句。
     /// - `disjoint` のアームは、頭の字句が `{` なら `Arm.Block`、ほかは `Arm.Single`。`Arm.Single` に書けない文（`val`、`return`、
     ///   `try`、`catch`、`throw`）は、そのアームの頭の誤りで、来た字句は、その頭の語。
     /// - `catch` の丸括弧の中に `by` を書いていれば、波括弧の中は、アーム（`Handler.Arms`）。書いていなければ、文
@@ -306,7 +320,8 @@ pub trait Requirements {
     /// - `RecordField` は、名前のすぐ後ろが `:` なら、名前（予約語も書ける）と値。ほかは、値を省いた形で、名前は、修飾しない名前
     ///   （`Ident`）。
     /// - `RecordLit` と `ListLit` の、最後の要素の後ろの `,` は、木に持たない。
-    /// - `Match.classifier` は、名前の字句一つ。`list` と `nullable` も、その字句で、標準の分類かは、ここでは、決めない。
+    /// - `Match.classifier` は、名前の字句一つ。`list` と `nullable` も、その字句で、標準の分類かは、ここでは、決めない。`match` と
+    ///   `catch` の `by` の後ろに書ける語は、未決: #646。
     /// - `match` の丸括弧のすぐ後ろが `by` なら、`Match.subject` は、ない。
     /// - `Expr.Match` を書けるのは、`ValDecl`、`Assign`、`Collect`、`return` の、値の位置。`Call` の引数と、アームの本体
     ///   （`ArmBody`）には、`match` を、書けない。
