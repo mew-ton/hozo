@@ -14,6 +14,9 @@ use crate::generated::FilesState;
 /// 設定のファイルの名前（決定 CLI_ADR9）。
 const CONFIG: &str = "hozo.toml";
 
+/// プラグインのマニフェストのファイルの名前。
+const MANIFEST: &str = "hozo-plugin.toml";
+
 /// 作業ディレクトリ `root` の下の、普通のファイル。問い合わせのたびに、ディレクトリを読む。
 pub(crate) struct Files {
     root: PathBuf,
@@ -91,12 +94,13 @@ impl FilesState for Files {
         }
     }
 
-    /// glob のどれかに合うファイルを、中身と一緒に返す。パスの辞書順で、二つの glob に合うファイルも、一度だけ
-    /// （`main/docs/config.md`「形」の glob の決まり）。
+    /// glob のどれかに合うファイルのうち、`excluded` のディレクトリの下にないものを、中身と一緒に返す。パスの辞書順で、
+    /// 二つの glob に合うファイルも、一度だけ（`main/docs/config.md`「形」の glob の決まり）。
+    /// `excluded` のディレクトリは、書いたとおりに、作業ディレクトリからの相対パスとして読む（揃え方は、未決: #655）。
     fn source_files(
         &self,
         patterns: &Vec<String>,
-        _excluded: &Vec<String>,
+        excluded: &Vec<String>,
     ) -> Result<Vec<SourceFile>, Error> {
         let patterns = patterns
             .iter()
@@ -104,17 +108,86 @@ impl FilesState for Files {
             .map(|p| Pattern::new(&p).map_err(Error::other))
             .collect::<Result<Vec<Pattern>, Error>>()?;
         let mut paths = self.paths().map_err(Error::other)?;
-        paths.retain(|path| patterns.iter().any(|p| p.matches_with(path, OPTIONS)));
+        paths.retain(|path| {
+            patterns.iter().any(|p| p.matches_with(path, OPTIONS))
+                && !excluded.iter().any(|dir| under(path, dir))
+        });
         self.read_all(paths)
     }
 
-    fn manifest_files(&self, _dirs: &Vec<String>) -> Result<Vec<SourceFile>, Error> {
-        Ok(Vec::new())
+    /// `dirs` の順に、ディレクトリ `d` の直下のディレクトリ `<名前>`（名前の辞書順）にある、普通のファイル
+    /// `<d>/<名前>/hozo-plugin.toml`。`d` は、書いたとおりに、作業ディレクトリからの相対パスとして読み、
+    /// 場所にディレクトリがなければ、何も返さない（未決: #655）。
+    fn manifest_files(&self, dirs: &Vec<String>) -> Result<Vec<SourceFile>, Error> {
+        let mut files = Vec::new();
+        for dir in dirs {
+            for name in children(&self.root.join(dir)).map_err(Error::other)? {
+                let path = format!("{dir}/{name}/{MANIFEST}");
+                if is_file(&self.root.join(&path)).map_err(Error::other)? {
+                    files.push(self.read(path).map_err(Error::other)?);
+                }
+            }
+        }
+        Ok(files)
     }
 
-    fn vocabulary_files(&self, _chosen: &Vec<VocabularyFile>) -> Result<Vec<SourceFile>, Error> {
-        Ok(Vec::new())
+    /// `chosen` の順に、場所 `location`（作業ディレクトリからの相対パス）の普通のファイルを、パス `path` で返す。
+    fn vocabulary_files(&self, chosen: &Vec<VocabularyFile>) -> Result<Vec<SourceFile>, Error> {
+        let mut files = Vec::new();
+        for file in chosen {
+            let location = self.root.join(&file.location);
+            if is_file(&location).map_err(Error::other)? {
+                files.push(SourceFile {
+                    path: file.path.clone(),
+                    content: fs::read_to_string(location).map_err(Error::other)?,
+                });
+            }
+        }
+        Ok(files)
     }
+}
+
+/// パス `path` が、ディレクトリ `dir` の下にある。
+fn under(path: &str, dir: &str) -> bool {
+    path.strip_prefix(dir)
+        .is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// `path` が、普通のファイル。シンボリックリンクは、数えない。
+fn is_file(path: &Path) -> io::Result<bool> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) => Ok(meta.is_file()),
+        Err(e) if absent(&e) => Ok(false),
+        Err(e) => Err(e),
+    }
+}
+
+/// ディレクトリ `dir` の直下のディレクトリの名前。名前の辞書順。`dir` がディレクトリでなければ、空。
+fn children(dir: &Path) -> io::Result<Vec<String>> {
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(e) if absent(&e) => return Ok(Vec::new()),
+        Err(e) => return Err(e),
+    };
+    let mut names = Vec::new();
+    for entry in entries {
+        let entry = entry?;
+        if entry.file_type()?.is_dir() {
+            if let Ok(name) = entry.file_name().into_string() {
+                names.push(name);
+            }
+        }
+    }
+    names.sort();
+    Ok(names)
+}
+
+/// 場所に、何もないことの誤り。
+fn absent(e: &io::Error) -> bool {
+    matches!(
+        e.kind(),
+        io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
+    )
 }
 
 /// glob の照らし方（`main/docs/config.md`「形」）: `*`、`?`、`[…]` は `/` を越えず、名前が `.` で始まるものにも合う。

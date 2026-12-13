@@ -11,12 +11,14 @@ const CORE_NAMES: &[&str] = &[
     "never", "list", "nullable", "single",
 ];
 
-/// 葉 `duplicates`。スコープは `Declaration.namespace`、名前は `Entry.name` の文字。
-pub(crate) fn duplicates(table: &[Entry]) -> Vec<Entry> {
-    let mut seen = HashSet::new();
+/// 葉 `duplicates`。スコープは `Declaration.namespace`、名前は `Entry.name` の文字。`known` の行は、`table` のどの行よりも、
+/// 前にあるものとして比べる。
+pub(crate) fn duplicates(table: &[Entry], known: &[Entry]) -> Vec<Entry> {
+    let key = |entry: &'_ Entry| (entry.declaration.namespace.clone(), entry.name.text.clone());
+    let mut seen: HashSet<(String, String)> = known.iter().map(key).collect();
     table
         .iter()
-        .filter(|entry| !seen.insert((&entry.declaration.namespace, &entry.name.text)))
+        .filter(|entry| !seen.insert(key(entry)))
         .cloned()
         .collect()
 }

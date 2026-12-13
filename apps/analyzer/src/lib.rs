@@ -108,8 +108,8 @@ impl generated::Leaves for Analyzer {
         ))
     }
 
-    fn duplicates(&self, table: &Vec<Entry>, _known: &Vec<Entry>) -> Result<Vec<Entry>, Error> {
-        Ok(table::duplicates(table))
+    fn duplicates(&self, table: &Vec<Entry>, known: &Vec<Entry>) -> Result<Vec<Entry>, Error> {
+        Ok(table::duplicates(table, known))
     }
 
     fn core_named(&self, table: &Vec<Entry>) -> Result<Vec<Entry>, Error> {
@@ -119,6 +119,13 @@ impl generated::Leaves for Analyzer {
     fn duplicate_message(&self, name: &Token) -> Result<String, Error> {
         Ok(format!(
             "同じスコープに、同じ名前の宣言が、前にある: {}",
+            shown(name)
+        ))
+    }
+
+    fn vocabulary_duplicate_message(&self, name: &Token) -> Result<String, Error> {
+        Ok(format!(
+            "語彙の、同じスコープに、同じ名前の宣言が、前にある: {}",
             shown(name)
         ))
     }
