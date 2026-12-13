@@ -83,6 +83,8 @@ namespace hozo.cli {
   /**
    * glob のどれかに合うファイルのうち、`excluded` のディレクトリの下にないもの。パスの辞書順
    *
+   * 未決: #656
+   *
    * @param patterns 作業ディレクトリからの glob の並び
    * @param excluded 除くディレクトリ（作業ディレクトリからの相対パス）
    */
@@ -94,6 +96,8 @@ namespace hozo.cli {
    *
    * 未決: #655
    *
+   * 未決: #656
+   *
    * @param dirs プラグインを探すディレクトリ（作業ディレクトリからの相対パス）
    */
   read fn manifestFiles(dirs: string[]): hozo.common.SourceFile[] reads files;
@@ -101,6 +105,10 @@ namespace hozo.cli {
   /**
    * 選んだ語彙のファイル。返すファイルのパスは、`VocabularyFile.path`。並びは、`chosen` の順。場所（`VocabularyFile.location`）に
    * ファイルのないものは、返さない
+   *
+   * 未決: #655
+   *
+   * 未決: #656
    */
   read fn vocabularyFiles(chosen: hozo.config.VocabularyFile[]): hozo.common.SourceFile[] reads files;
 
