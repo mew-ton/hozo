@@ -3464,7 +3464,7 @@ fn slice<'a>(source: &'a str, range: &Range) -> &'a str {
 #[test]
 fn chunk_ranges() {
     // ソース（宣言一つ）と、宣言の範囲の文字、本体の範囲の文字（書いた順）。
-    let cases: [(&str, &str, &str, &[&str]); 7] = [
+    let cases: [(&str, &str, &str, &[&str]); 10] = [
         ("修飾も本体もない", "fn f();\n", "fn f();", &[]),
         (
             "前後の空白と改行は、入らない",
@@ -3501,6 +3501,24 @@ fn chunk_ranges() {
             "fn f() {\n  val x = g();\n  return x;\n}\n",
             "fn f() {\n  val x = g();\n  return x;\n}",
             &["val x = g();", "return x;"],
+        ),
+        (
+            "終端の字句がない範囲は、最後の字句まで",
+            "state s: T",
+            "state s: T",
+            &[],
+        ),
+        (
+            "行の終わりのコメント（//）は、入らない",
+            "// 前\n/** d */\n@m export model M { a: T; // 中\n} // c\n",
+            "/** d */\n@m export model M { a: T; // 中\n}",
+            &["a: T;"],
+        ),
+        (
+            "誤りのある要素の字句も、入る",
+            "model A { first second: int; third: ; }\n",
+            "model A { first second: int; third: ; }",
+            &["first second: int;", "third: ;"],
         ),
     ];
     let mut s = Suite::new();

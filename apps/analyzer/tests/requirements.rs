@@ -1972,6 +1972,39 @@ impl Requirements for Analyzer {
                         "Type: Order on Stage.Open",
                     ],
                 ),
+                (
+                    "行の終わりのコメント（//）は、宣言の範囲にも、要素の範囲にも、入らない",
+                    "// 前\n/** d */\n@m export model M { a: T; } // c\nmodel N { // 中\n  b: T; // 後ろ\n} // 終わり\n",
+                    &[
+                        "Model: /** d */\n@m export model M { a: T; }",
+                        "Decorator: @m",
+                        "Field: a: T;",
+                        "Type: T",
+                        "Model: model N { // 中\n  b: T; // 後ろ\n}",
+                        "Field: b: T;",
+                        "Type: T",
+                    ],
+                ),
+                (
+                    "木から欠けた要素を持つ宣言の範囲は、欠けた要素の字句を含む",
+                    "model A { first second: int; ok: string; third: ; }\nunion U { A: M; B C: M; }\n",
+                    &[
+                        "Model: model A { first second: int; ok: string; third: ; }",
+                        "Field: ok: string;",
+                        "Type: string",
+                        "Union: union U { A: M; B C: M; }",
+                        "UnionMember: A: M;",
+                        "Type: M",
+                    ],
+                ),
+                (
+                    "any case of M? の M の範囲に、? は入らない",
+                    "decorator fn opt(x: any case of M?);\n",
+                    &[
+                        "DecoratorFn: decorator fn opt(x: any case of M?);",
+                        "Type: M",
+                    ],
+                ),
             ],
         );
     }
