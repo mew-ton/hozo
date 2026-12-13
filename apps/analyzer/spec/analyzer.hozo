@@ -1766,16 +1766,28 @@ namespace hozo.analyzer {
     return naming(word);
   }
 
-  /** デコレータの宣言の名前（`main/docs/grammar.md`「識別子」の `DecoratorName`）が来る: 命名か、予約語 */
+  /**
+   * デコレータの宣言の名前（`main/docs/grammar.md`「識別子」の `DecoratorName`）が来る: 命名か、`fn` でない予約語。`fn` は、
+   * 名前にならない（同「decorator の宣言」）
+   */
   fn decoratorNaming(at: Cursor): Step {
     val s = step(at);
+    match (s.token by Word) {
+      Fn => throw OutOfOrder("名前", s.token);
+      else => none;
+    }
     return match (s.token by Role) {
       Naming, Word => s;
       else => throw OutOfOrder("名前", s.token);
     };
   }
 
-  /** `decorator` の後ろ: `fn` が、あれば、来て、デコレータの宣言の名前が来る。読んだ名前と、その後ろの位置を返す */
+  /**
+   * `decorator` の後ろ: `fn` が、あれば、来て、デコレータの宣言の名前が来る。読んだ名前と、その後ろの位置を返す。
+   *
+   * `decorator` の直後の `fn` は、いつも、`decorator fn` の形の頭で、名前は、その次の字句（`decorator fn for model;` の名前は、
+   * `for`。`decorator fn();` は、名前の位置が `(` で、`decorator fn fn();` は、名前の位置が `fn` で、どちらも、順序の違反）
+   */
   fn decoratorName(at: Cursor): Step {
     val s = step(at);
     return match (s.token by Word) {
@@ -1790,7 +1802,7 @@ namespace hozo.analyzer {
    * | 宣言の種類 | 名前まで |
    * |---|---|
    * | `Read`、`Effect` | 頭の語、`fn`、命名 |
-   * | `Decorator` | `decorator`、`fn`（省ける）、デコレータの宣言の名前 |
+   * | `Decorator` | `decorator`、`fn`（省ける）、デコレータの宣言の名前（命名か、`fn` でない予約語） |
    * | `Unknown` | 順序の違反。位置は、先端の、最初の字句 |
    * | ほか（`Op` も: 頭の語が `fn`） | 頭の語、命名 |
    */
@@ -2692,7 +2704,6 @@ namespace hozo.analyzer {
    *
    * - 付ける先が `op` だけの `for` の形（`decorator m for op;`）と、`fn` も `for` も `=` もない形（`decorator m;`）。
    * - `for` の形の、付ける先の後ろの、節か、本体。
-   * - `fn` という名前のデコレータの宣言。
    * - `CaseKind` の `of` の後ろの、省略可能な型（いちばん外が `?` か、`nullable<…>`）: `for case of M?`、`any case of M??`。
    *   引数の型（`ParamType`）の、いちばん後ろの `?` 一つは、引数を省ける印（`AnyType.optional`）で、型には、数えない。
    * - `any case …` の後ろの `on 状態.操作`（`any case on orders.put`、`any case of never on orders.put`。未決: #642）。`of` の

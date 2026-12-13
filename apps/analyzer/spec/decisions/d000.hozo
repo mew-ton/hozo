@@ -475,7 +475,7 @@ namespace hozo.decisions {
      * | 名前の後ろ | 配線 `confinedRest` と、宣言の種類ごとの配線 | 修飾、先端の残り（`Step.next` から）、終端、本体を読み、宣言の木（`Tree`）を返す |
      *
      * - **名前の位置**は、配線 `declaredName` だけが持つ: `read` と `effect` は、頭の語、`fn`、命名。`decorator` は、
-     *   `decorator`、`fn`（省ける）、名前（命名か、予約語）。ほかの種類は、頭の語、命名。どの種類でもない宣言（`Kind.Unknown`）は、
+     *   `decorator`、`fn`（省ける）、名前（命名か、`fn` でない予約語。`decorator` の直後の `fn` は、いつも、頭の語で、`fn` は、名前に、ならない）。ほかの種類は、頭の語、命名。どの種類でもない宣言（`Kind.Unknown`）は、
      *   順序の違反。
      * - **宣言の種類ごとの配線**（`modelDecl`、`opDecl` など）と、葉 `decoratorHead` は、名前を読んだ結果（`Step`）を受け取り、
      *   名前の字句を、木の `name` に入れ、先端を、名前の後ろから読む。
