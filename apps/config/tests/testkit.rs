@@ -7,7 +7,9 @@
 
 use hozo_common::generated::SourceFile;
 use hozo_config::generated::testkit::*;
-use hozo_config::generated::{Leaves, Loaded, Manifest, Transpiler, VocabularyFile};
+use hozo_config::generated::{
+    classify_paths, Leaves, Loaded, Manifest, Paths, Transpiler, VocabularyFile,
+};
 use hozo_config::Config;
 use hozo_runtime::testing::Suite;
 use hozo_runtime::Error;
@@ -195,6 +197,15 @@ impl UnreadableMessageCases for Cases {
     }
 }
 
+impl StrayingMessageCases for Cases {
+    fn ok(&self) -> StrayingMessageCase {
+        StrayingMessageCase {
+            plugin: plugin("web", &["spec/web.hozo", "../outside.hozo"], vec![]),
+            then: not_empty(),
+        }
+    }
+}
+
 impl UsedCases for Cases {
     fn ok(&self) -> UsedCase {
         UsedCase {
@@ -375,6 +386,9 @@ impl LeafCases for Cases {
     fn unreadable_message(&self) -> &dyn UnreadableMessageCases {
         self
     }
+    fn straying_message(&self) -> &dyn StrayingMessageCases {
+        self
+    }
     fn used(&self) -> &dyn UsedCases {
         self
     }
@@ -430,6 +444,111 @@ impl NamedExamples for Cases {
 #[test]
 fn named() {
     run_named(&Config, &Cases);
+}
+
+impl PathsExamples for Cases {
+    fn confined(&self) -> Manifest {
+        plugin("design", &["spec/prd.hozo", "spec/adr.hozo"], vec![])
+    }
+    fn straying(&self) -> Manifest {
+        plugin("web", &["spec/web.hozo", "../outside.hozo"], vec![])
+    }
+}
+
+#[test]
+fn paths_examples() {
+    run_paths(&Config, &Cases);
+}
+
+/// プラグイン `plugins/p` の `vocabulary` が `vocabulary` のときの、分類 `Paths` のケース。
+fn paths_of(vocabulary: &[&str]) -> Paths {
+    match classify_paths(&Config, &plugin("p", vocabulary, vec![])) {
+        Ok(kind) => kind,
+        Err(err) => panic!("vocabulary {vocabulary:?}: want a case, got {err}"),
+    }
+}
+
+/// 分類 `Paths`: `vocabulary` のパスが、マニフェストのディレクトリの下を指すか。
+#[test]
+fn vocabulary_paths() {
+    let mut s = Suite::new();
+    s.case("vocabulary が空なら、Confined", || {
+        assert_eq!(paths_of(&[]), Paths::Confined);
+    });
+    s.case(
+        "ディレクトリの下を指すパスは、Confined: 途中で上に出ない .. と、. があっても",
+        || {
+            for path in [
+                "v.hozo",
+                "vocabulary/v.hozo",
+                "sub/../vocabulary/v.hozo",
+                "./vocabulary/v.hozo",
+                "a/b/../../v.hozo",
+                "a/./b/../v.hozo",
+            ] {
+                assert_eq!(paths_of(&[path]), Paths::Confined, "path: {path:?}");
+            }
+        },
+    );
+    s.case("空の文字列は、Straying", || {
+        assert_eq!(paths_of(&[""]), Paths::Straying);
+    });
+    s.case("/ で始まるパスは、Straying", || {
+        for path in ["/v.hozo", "/abs/vocabulary/v.hozo"] {
+            assert_eq!(paths_of(&[path]), Paths::Straying, "path: {path:?}");
+        }
+    });
+    s.case(
+        "たどって、ディレクトリより上に出るパスは、Straying",
+        || {
+            for path in [
+                "../v.hozo",
+                "../../outside.hozo",
+                "../p/vocabulary/v.hozo",
+                "sub/../../v.hozo",
+                "./../v.hozo",
+            ] {
+                assert_eq!(paths_of(&[path]), Paths::Straying, "path: {path:?}");
+            }
+        },
+    );
+    s.case(
+        "途中で上に出れば、Straying: その後で、ディレクトリの名前に戻っても",
+        || {
+            // プラグインのディレクトリは plugins/p。上に出てから、p に入り直す。
+            assert_eq!(paths_of(&["a/../../p/v.hozo"]), Paths::Straying);
+        },
+    );
+    s.case(
+        "どれか一つが、下を指さなければ、Straying: 並びの、どこにあっても",
+        || {
+            assert_eq!(
+                paths_of(&["../v.hozo", "a.hozo", "b.hozo"]),
+                Paths::Straying
+            );
+            assert_eq!(paths_of(&["a.hozo", "/v.hozo", "b.hozo"]), Paths::Straying);
+            assert_eq!(paths_of(&["a.hozo", "b.hozo", ""]), Paths::Straying);
+        },
+    );
+    s.case(
+        "見るのは、vocabulary だけ: プラグインのディレクトリが深くても、同じ",
+        || {
+            let deep = |vocabulary: &[&str]| Manifest {
+                plugin: "p".to_string(),
+                dir: "vendor/hozo/p".to_string(),
+                vocabulary: strings(vocabulary),
+                transpilers: vec![transpiler("../t", &["../r", "/r", ""])],
+            };
+            let kind = |m: &Manifest| match classify_paths(&Config, m) {
+                Ok(kind) => kind,
+                Err(err) => panic!("want a case, got {err}"),
+            };
+            assert_eq!(kind(&deep(&["spec/v.hozo"])), Paths::Confined);
+            // 上に二つ出ても、vendor の下だが、マニフェストのディレクトリの外。
+            assert_eq!(kind(&deep(&["../../v.hozo"])), Paths::Straying);
+        },
+    );
+    s.finish();
 }
 
 /// 葉 `nearest`: プラグインごとに、`dirs` の順で、最初のディレクトリのマニフェスト。並びは、`manifests` の順。
@@ -679,6 +798,30 @@ fn chosen_plugins() {
             let plugins = vec![go_http(), http()];
             let got = Config.required(&strings(&["go-http"]), &plugins);
             assert_eq!(names(value(&got)), vec!["http"]);
+        },
+    );
+    s.case(
+        "required: requires の名前と比べるのは、プラグインの名前で、トランスパイラの名前では、ない",
+        || {
+            let bundle = || plugin("bundle", &[], vec![transpiler("ts", &[])]);
+            let by_transpiler = vec![
+                bundle(),
+                plugin("ts-http", &[], vec![transpiler("ts-http", &["ts"])]),
+            ];
+            assert_eq!(
+                names(value(
+                    &Config.required(&strings(&["ts-http"]), &by_transpiler)
+                )),
+                Vec::<&str>::new()
+            );
+            let by_plugin = vec![
+                bundle(),
+                plugin("ts-http", &[], vec![transpiler("ts-http", &["bundle"])]),
+            ];
+            assert_eq!(
+                names(value(&Config.required(&strings(&["ts-http"]), &by_plugin))),
+                vec!["bundle"]
+            );
         },
     );
     s.case(

@@ -658,6 +658,50 @@ impl Requirements for Cli {
         );
 
         t.case(
+            "plugin_dirs の、二つ目のディレクトリだけにあるプラグインも、入っている",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nplugin_dirs = [\"near\", \"far\"]\nvocabularies = [\"db\", \"http\"]\n",
+                )
+                .file("near/http/hozo-plugin.toml", SUPPLYING)
+                .file("near/http/spec/v.hozo", "near http")
+                .file("far/db/hozo-plugin.toml", SUPPLYING)
+                .file("far/db/spec/v.hozo", "far db");
+                let got = p.build(vec![]);
+                got.assert_vocabulary(&[
+                    ("hozo:plugin/db/spec/v.hozo", "far db"),
+                    ("hozo:plugin/http/spec/v.hozo", "near http"),
+                ]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "語彙のパスが、プラグインのディレクトリの外を指すマニフェストは、MAN_REQ3 で、終わり方は、設定の誤り。外のファイルは、解析に渡さない",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", "")
+                    .file(
+                        "plugins/web/hozo-plugin.toml",
+                        "vocabulary = [\"spec/in.hozo\", \"../../../outside/v.hozo\"]\n\n[[transpiler]]\nname = \"web\"\n",
+                    )
+                    .file("plugins/web/spec/in.hozo", "in")
+                    .file("../outside/v.hozo", "out");
+                let config = "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"web\"]\nout = \"gen\"\n";
+                p.file("hozo.toml", config);
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&["a.hozo"]);
+                got.assert_vocabulary(&[]);
+                got.assert_misconfigured(
+                    &["plugins/web/hozo-plugin.toml: error[MAN_REQ3]: "],
+                    "1 error, 0 warnings",
+                );
+            },
+        );
+
+        t.case(
             "読めないマニフェストは、そのマニフェストのパス（plugin_dirs に書いたとおりのディレクトリから）の MAN_REQ3 で、終わり方は、設定の誤り",
             || {
                 let p = Project::new();

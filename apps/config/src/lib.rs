@@ -232,9 +232,18 @@ impl generated::NamedCases for Config {
     }
 }
 
+impl generated::PathsCases for Config {
+    fn confined(&self, _v: &Manifest) -> Result<bool, Error> {
+        Ok(true)
+    }
+    fn straying(&self, _v: &Manifest) -> Result<bool, Error> {
+        Ok(false)
+    }
+}
+
 /// 名前空間 `hozo.config` の op の実装を組み立てる。
 pub fn ops() -> generated::Impl {
-    generated::Impl::new(Rc::new(Config), Rc::new(Config))
+    generated::Impl::new(Rc::new(Config), Rc::new(Config), Rc::new(Config))
 }
 
 /// マニフェストのファイルの名前。
