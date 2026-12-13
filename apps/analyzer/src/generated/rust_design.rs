@@ -320,8 +320,9 @@ pub trait Requirements {
     /// - `RecordField` は、名前のすぐ後ろが `:` なら、名前（予約語も書ける）と値。ほかは、値を省いた形で、名前は、修飾しない名前
     ///   （`Ident`）。
     /// - `RecordLit` と `ListLit` の、最後の要素の後ろの `,` は、木に持たない。
-    /// - `Match.classifier` は、名前の字句一つ。`list` と `nullable` も、その字句で、標準の分類かは、ここでは、決めない。`match` と
-    ///   `catch` の `by` の後ろに書ける語は、未決: #646。
+    /// - `Match.classifier` と `CatchArms.classifier` は、修飾できる名前（`QualifiedName`）の字句一つ。どの語かでは、順序の違反に
+    ///   しない（決定 LANG_ADR500）: `list`、`nullable`、`single` も、その字句で、木に入る。その位置に書ける分類かは、ここでは、
+    ///   決めない。
     /// - `match` の丸括弧のすぐ後ろが `by` なら、`Match.subject` は、ない。
     /// - `Expr.Match` を書けるのは、`ValDecl`、`Assign`、`Collect`、`return` の、値の位置。`Call` の引数と、アームの本体
     ///   （`ArmBody`）には、`match` を、書けない。
