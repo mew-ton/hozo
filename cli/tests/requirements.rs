@@ -545,17 +545,70 @@ impl Requirements for Cli {
         );
 
         t.case(
-            "場所にない語彙のファイルは、渡さず、ほかの語彙のファイルは、渡す",
+            "場所にない語彙のファイルは、渡さず、マニフェストのファイルの MAN_REQ3 にする。ほかの語彙のファイルと、仕様のファイルは、解析に渡し、終わり方は、設定の誤り",
             || {
                 let p = Project::new();
                 p.file("hozo.toml", &reading(&["web"]))
+                    .file("a.hozo", "")
                     .file(
                         "plugins/web/hozo-plugin.toml",
                         "vocabulary = [\"spec/gone.hozo\", \"spec/here.hozo\"]\n",
                     )
                     .file("plugins/web/spec/here.hozo", "w");
-                p.build(vec![])
-                    .assert_vocabulary(&[("hozo:plugin/web/spec/here.hozo", "w")]);
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&["a.hozo"]);
+                got.assert_vocabulary(&[("hozo:plugin/web/spec/here.hozo", "w")]);
+                got.assert_misconfigured(
+                    &["plugins/web/hozo-plugin.toml: error[MAN_REQ3]: "],
+                    "1 error, 0 warnings",
+                );
+            },
+        );
+
+        t.case(
+            "場所にない語彙のファイルが、二つのプラグインにあれば、MAN_REQ3 は、ファイルごとに一つ",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &reading(&["web", "db"]))
+                    .file(
+                        "plugins/web/hozo-plugin.toml",
+                        "vocabulary = [\"spec/a.hozo\", \"spec/b.hozo\"]\n",
+                    )
+                    .file("plugins/db/hozo-plugin.toml", SUPPLYING);
+                let got = p.build(vec![]);
+                got.assert_vocabulary(&[]);
+                got.assert_misconfigured(
+                    &[
+                        "plugins/db/hozo-plugin.toml: error[MAN_REQ3]: ",
+                        "plugins/web/hozo-plugin.toml: error[MAN_REQ3]: ",
+                        "plugins/web/hozo-plugin.toml: error[MAN_REQ3]: ",
+                    ],
+                    "3 errors, 0 warnings",
+                );
+            },
+        );
+
+        t.case(
+            "読めなかった語彙のファイルの診断も、解析の診断と合わせて、順序の鍵で並べる",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &reading(&["web"]))
+                    .file("a.hozo", "")
+                    .file("z.hozo", "")
+                    .file("plugins/web/hozo-plugin.toml", SUPPLYING);
+                let got = p.build(vec![
+                    error("SYN_REQ3", "z の誤り", Some("z.hozo"), at(1, 1)),
+                    error("SYN_REQ3", "a の誤り", Some("a.hozo"), at(1, 1)),
+                ]);
+                got.assert_parsed_paths(&["a.hozo", "z.hozo"]);
+                got.assert_misconfigured(
+                    &[
+                        "a.hozo:1:1: error[SYN_REQ3]: a の誤",
+                        "plugins/web/hozo-plugin.toml: error[MAN_REQ3]: ",
+                        "z.hozo:1:1: error[SYN_REQ3]: z の誤",
+                    ],
+                    "3 errors, 0 warnings",
+                );
             },
         );
 

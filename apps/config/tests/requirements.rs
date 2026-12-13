@@ -6,6 +6,8 @@
 //! - 返す診断は、どれも、重さが error で、位置を持たない（`spec/config.hozo` の頭のコメント）。コードとファイルは、決定
 //!   CONFIG_ADR3 の「返す診断」。メッセージの文面は、仕様が決めていないので、空でないことだけを確かめる。
 //! - op `vocabulary` に渡す設定（`Loaded`）は、手で組み立てる: op `load` の結果に、頼らない。
+//! - 同じコードで、同じファイルの診断どうしの並びは、ここでは見分けられない（見分ける手がかりは、メッセージだけ）。その並びを
+//!   決める葉（`repeated`、`distinct`）の結果の並びは、`tests/testkit.rs` が確かめる。
 
 use hozo_common::generated::{Diagnostic, Severity, SourceFile};
 use hozo_config::generated::rust_design::{run_requirements, Requirements};
@@ -113,11 +115,13 @@ fn vocabulary(loaded: &Loaded, manifests: &[SourceFile]) -> Selected {
     }
 }
 
-/// 語彙のファイル: プラグイン `plugin`（ディレクトリは `plugins/<plugin>`）の、マニフェストからの相対パス `relative`。
+/// 語彙のファイル: プラグイン `plugin`（ディレクトリは `plugins/<plugin>`）の、マニフェストからの相対パス `relative`。挙げた
+/// マニフェストは、`plugins/<plugin>/hozo-plugin.toml`。
 fn file(plugin: &str, relative: &str) -> VocabularyFile {
     VocabularyFile {
         location: format!("plugins/{plugin}/{relative}"),
         path: format!("hozo:plugin/{plugin}/{relative}"),
+        manifest: format!("plugins/{plugin}/hozo-plugin.toml"),
     }
 }
 
@@ -155,6 +159,21 @@ fn assert_selected(loaded: &Loaded, manifests: &[SourceFile], want: &[Vocabulary
     let got = vocabulary(loaded, manifests);
     assert_eq!(got.files, want, "loaded: {loaded:?}");
     assert_eq!(got.diagnostics, vec![], "loaded: {loaded:?}");
+}
+
+/// 読めたファイル: パス `path`（`VocabularyFile.path`）。
+fn read(path: &str) -> SourceFile {
+    SourceFile {
+        path: path.to_string(),
+        content: String::new(),
+    }
+}
+
+fn missing(chosen: &[VocabularyFile], files: &[SourceFile]) -> Vec<Diagnostic> {
+    match hozo_config::ops().missing(&chosen.to_vec(), &files.to_vec()) {
+        Ok(diagnostics) => diagnostics,
+        Err(err) => panic!("want no error, got {err}"),
+    }
 }
 
 /// 断った結果であることを確かめる: 診断は、ちょうど一つで、`sources` は、既定の値。
@@ -209,7 +228,17 @@ impl Requirements for Config {
             "ファイルがあれば、file は、受け取ったファイルのパス",
             || {
                 assert_eq!(load("").file, Some(PATH.to_string()));
+            },
+        );
+        t.case(
+            "中身に誤りがあっても、file は、受け取ったファイルのパス",
+            || {
                 assert_eq!(load("[hozo]\nsources = 1\n").file, Some(PATH.to_string()));
+                assert_eq!(load("[hozo\n").file, Some(PATH.to_string()));
+                assert_eq!(
+                    load("[hozo]\nplugin_dirs = 5\n").file,
+                    Some(PATH.to_string())
+                );
             },
         );
     }
@@ -421,6 +450,36 @@ impl Requirements for Config {
             },
         );
         t.case(
+            "設定のファイルがないときと、TOML として読めないときは、空",
+            || {
+                let none = load_file(None);
+                assert_eq!(
+                    (none.plugin_dirs, none.vocabularies),
+                    (strings(&[]), strings(&[]))
+                );
+                let broken =
+                    load("[hozo]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"http\"]\n[hozo\n");
+                assert_diagnostics(&broken.diagnostics, &[("CFG_REQ3", PATH)]);
+                assert_eq!(
+                    (broken.plugin_dirs, broken.vocabularies),
+                    (strings(&[]), strings(&[]))
+                );
+            },
+        );
+        t.case(
+            "三つの鍵が、どれも違えば、診断は、鍵ごとに一つで、三つ",
+            || {
+                let got = load("[hozo]\nvocabularies = 1\nplugin_dirs = 2\nsources = 3\n");
+                assert_diagnostics(
+                    &got.diagnostics,
+                    &[("CFG_REQ3", PATH), ("CFG_REQ3", PATH), ("CFG_REQ3", PATH)],
+                );
+                assert_eq!(got.sources, default_sources());
+                assert_eq!(got.plugin_dirs, strings(&[]));
+                assert_eq!(got.vocabularies, strings(&[]));
+            },
+        );
+        t.case(
             "sources と plugin_dirs が、どちらも違えば、診断は、鍵ごとに一つ",
             || {
                 let got = load("[hozo]\nsources = 1\nplugin_dirs = 5\nvocabularies = [\"http\"]\n");
@@ -486,6 +545,32 @@ impl Requirements for Config {
             },
         );
         t.case(
+            "文字列でない要素のある単位からは、名前を一つも取らない。ほかの単位は、読む。診断は、返さない",
+            || {
+                assert_keys(
+                    "[[emit]]\ntranspilers = [\"a\", 1]\n[[emit]]\ntranspilers = [\"rust\"]\n[[emit]]\ntranspilers = [[\"b\"], \"c\"]\n",
+                    (&[], &[], &["rust"]),
+                );
+            },
+        );
+        t.case(
+            "設定のファイルがないときと、TOML として読めないときは、空",
+            || {
+                assert_eq!(load_file(None).transpilers, strings(&[]));
+                let broken = load("[[emit]]\ntranspilers = [\"go\"]\n[hozo\n");
+                assert_diagnostics(&broken.diagnostics, &[("CFG_REQ3", PATH)]);
+                assert_eq!(broken.transpilers, strings(&[]));
+            },
+        );
+        t.case(
+            "sources の誤りがあっても、transpilers は、読む",
+            || {
+                let got = load("[hozo]\nsources = 1\n[[emit]]\ntranspilers = [\"go\"]\n");
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH)]);
+                assert_eq!(got.transpilers, strings(&["go"]));
+            },
+        );
+        t.case(
             "単位の、ほかの鍵は、読まず、確かめない",
             || {
                 assert_keys(
@@ -521,20 +606,13 @@ impl Requirements for Config {
                     &loaded(&[], &[]),
                     &[manifest("a", "name = \n"), manifest("b", "[[transpiler\n")],
                 );
-                let mut files: Vec<Option<String>> =
-                    got.diagnostics.iter().map(|d| d.file.clone()).collect();
-                files.sort();
-                assert_eq!(
-                    files,
-                    vec![
-                        Some("plugins/a/hozo-plugin.toml".to_string()),
-                        Some("plugins/b/hozo-plugin.toml".to_string()),
-                    ]
+                assert_diagnostics(
+                    &got.diagnostics,
+                    &[
+                        ("MAN_REQ3", "plugins/a/hozo-plugin.toml"),
+                        ("MAN_REQ3", "plugins/b/hozo-plugin.toml"),
+                    ],
                 );
-                for d in &got.diagnostics {
-                    let path = d.file.clone().unwrap_or_default();
-                    assert_diagnostic(d, "MAN_REQ3", &path);
-                }
                 assert_eq!(got.files, vec![]);
             },
         );
@@ -572,6 +650,76 @@ impl Requirements for Config {
                 assert_eq!(got.files, vec![]);
             },
         );
+        t.case(
+            "診断の並びは、渡したマニフェストの順: プラグインの名前の順でも、plugin_dirs の順でも、ない",
+            || {
+                let dirs = Loaded {
+                    plugin_dirs: strings(&["near", "far"]),
+                    ..loaded(&[], &[])
+                };
+                let got = vocabulary(
+                    &dirs,
+                    &[
+                        manifest_in("far/z", "vocabulary = [\n"),
+                        manifest_in("near/m", "vocabulary = [\n"),
+                        manifest_in("far/a", "vocabulary = [\n"),
+                    ],
+                );
+                assert_diagnostics(
+                    &got.diagnostics,
+                    &[
+                        ("MAN_REQ3", "far/z/hozo-plugin.toml"),
+                        ("MAN_REQ3", "near/m/hozo-plugin.toml"),
+                        ("MAN_REQ3", "far/a/hozo-plugin.toml"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "読む鍵の値の型が違うマニフェストも、読めない: MAN_REQ3 で、プラグインは、入っていないものとして扱う",
+            || {
+                let got = vocabulary(
+                    &loaded(&["typed", "http"], &["go"]),
+                    &[
+                        manifest("typed", "vocabulary = \"spec/x.hozo\"\n"),
+                        manifest(
+                            "go",
+                            "vocabulary = [\"spec/go.hozo\"]\n[[transpiler]]\nname = \"go\"\nrequires = \"http\"\n",
+                        ),
+                        manifest("nameless", "[[transpiler]]\nlanguage = \"go\"\n"),
+                        manifest("http", "vocabulary = [\"spec/http.hozo\"]\n"),
+                    ],
+                );
+                assert_diagnostics(
+                    &got.diagnostics,
+                    &[
+                        ("MAN_REQ3", "plugins/typed/hozo-plugin.toml"),
+                        ("MAN_REQ3", "plugins/go/hozo-plugin.toml"),
+                        ("MAN_REQ3", "plugins/nameless/hozo-plugin.toml"),
+                        ("CFG_REQ20", PATH),
+                    ],
+                );
+                assert_eq!(got.files, vec![file("http", "spec/http.hozo")]);
+            },
+        );
+        t.case(
+            "読む鍵のないマニフェストと、ほかの鍵の型が違うマニフェストは、読める",
+            || {
+                let got = vocabulary(
+                    &loaded(&["http"], &["go"]),
+                    &[
+                        manifest("empty", ""),
+                        manifest("go", "[[transpiler]]\nname = \"go\"\n"),
+                        manifest(
+                            "http",
+                            "name = 5\nprotocol = [1]\nvocabulary = [\"spec/http.hozo\"]\n",
+                        ),
+                    ],
+                );
+                assert_eq!(got.diagnostics, vec![]);
+                assert_eq!(got.files, vec![file("http", "spec/http.hozo")]);
+            },
+        );
         let two_dirs = Loaded {
             plugin_dirs: strings(&["near", "far"]),
             ..loaded(&["http"], &[])
@@ -591,6 +739,7 @@ impl Requirements for Config {
                     vec![VocabularyFile {
                         location: "near/http/spec/near.hozo".to_string(),
                         path: "hozo:plugin/http/spec/near.hozo".to_string(),
+                        manifest: "near/http/hozo-plugin.toml".to_string(),
                     }]
                 );
                 assert_eq!(got.diagnostics, vec![]);
@@ -775,6 +924,7 @@ impl Requirements for Config {
                     &[VocabularyFile {
                         location: "vendor/hozo/browser/spec/page/browser.hozo".to_string(),
                         path: "hozo:plugin/browser/spec/page/browser.hozo".to_string(),
+                        manifest: "vendor/hozo/browser/hozo-plugin.toml".to_string(),
                     }],
                 );
             },
@@ -866,12 +1016,35 @@ impl Requirements for Config {
             },
         );
         t.case(
-            "読めない名前を、二度書けば、CFG_REQ20 が二つと、CFG_REQ3 が一つ。並びは、読めない名前、二度書いた名前",
+            "同じ名前を、三度書けば、CFG_REQ3 は、二つ。語彙は、一度",
+            || {
+                let got = vocabulary(&loaded(&["http", "http", "http"], &[]), &plugins());
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ3", PATH), ("CFG_REQ3", PATH)]);
+                assert_eq!(got.files, vec![file("http", "spec/http.hozo")]);
+            },
+        );
+        t.case(
+            "読めない名前を、二度書いても、CFG_REQ20 は、一つ。CFG_REQ3 も、一つ。並びは、読めない名前、二度書いた名前",
             || {
                 let got = vocabulary(&loaded(&["nope", "nope"], &[]), &plugins());
+                assert_diagnostics(&got.diagnostics, &[("CFG_REQ20", PATH), ("CFG_REQ3", PATH)]);
+            },
+        );
+        t.case(
+            "読めない名前を、三度書いても、CFG_REQ20 は、一つ。CFG_REQ3 は、二つ",
+            || {
+                let got = vocabulary(
+                    &loaded(&["go-http", "nope", "go-http", "go-http"], &[]),
+                    &plugins(),
+                );
                 assert_diagnostics(
                     &got.diagnostics,
-                    &[("CFG_REQ20", PATH), ("CFG_REQ20", PATH), ("CFG_REQ3", PATH)],
+                    &[
+                        ("CFG_REQ20", PATH),
+                        ("CFG_REQ20", PATH),
+                        ("CFG_REQ3", PATH),
+                        ("CFG_REQ3", PATH),
+                    ],
                 );
             },
         );
@@ -890,6 +1063,114 @@ impl Requirements for Config {
                     ],
                 );
                 assert_eq!(got.files, vec![file("http", "spec/http.hozo")]);
+            },
+        );
+    }
+
+    fn config_req10(&self, t: &mut Suite) {
+        let chosen = || {
+            vec![
+                file("design", "spec/adr.hozo"),
+                file("design", "spec/prd.hozo"),
+                file("http", "spec/http.hozo"),
+            ]
+        };
+        t.case(
+            "選んだファイルが、すべて読めていれば、診断はない",
+            || {
+                let files = [
+                    read("hozo:plugin/design/spec/adr.hozo"),
+                    read("hozo:plugin/design/spec/prd.hozo"),
+                    read("hozo:plugin/http/spec/http.hozo"),
+                ];
+                assert_eq!(missing(&chosen(), &files), vec![]);
+            },
+        );
+        t.case(
+            "選んだファイルがなければ、診断はない",
+            || {
+                assert_eq!(missing(&[], &[]), vec![]);
+            },
+        );
+        t.case(
+            "読めなかったファイルは、MAN_REQ3 一つ。ファイルは、そのファイルを挙げたマニフェスト",
+            || {
+                let files = [
+                    read("hozo:plugin/design/spec/adr.hozo"),
+                    read("hozo:plugin/design/spec/prd.hozo"),
+                ];
+                assert_diagnostics(
+                    &missing(&chosen(), &files),
+                    &[("MAN_REQ3", "plugins/http/hozo-plugin.toml")],
+                );
+            },
+        );
+        t.case(
+            "診断のファイルは、VocabularyFile.manifest: 場所からも、パスからも、作らない",
+            || {
+                let lost = VocabularyFile {
+                    location: "vendor/hozo/http/spec/http.hozo".to_string(),
+                    path: "hozo:plugin/http/spec/http.hozo".to_string(),
+                    manifest: "elsewhere/manifest.toml".to_string(),
+                };
+                assert_diagnostics(
+                    &missing(&[lost], &[]),
+                    &[("MAN_REQ3", "elsewhere/manifest.toml")],
+                );
+            },
+        );
+        t.case(
+            "同じマニフェストのファイルが、二つ読めなければ、診断は、ファイルごとに一つで、二つ",
+            || {
+                let files = [read("hozo:plugin/http/spec/http.hozo")];
+                assert_diagnostics(
+                    &missing(&chosen(), &files),
+                    &[
+                        ("MAN_REQ3", "plugins/design/hozo-plugin.toml"),
+                        ("MAN_REQ3", "plugins/design/hozo-plugin.toml"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "一つも読めなければ、選んだファイルごとに一つ。並びは、選んだ順",
+            || {
+                let chosen = [
+                    file("valid", "spec/valid.hozo"),
+                    file("db", "spec/db.hozo"),
+                    file("http", "spec/http.hozo"),
+                ];
+                assert_diagnostics(
+                    &missing(&chosen, &[]),
+                    &[
+                        ("MAN_REQ3", "plugins/valid/hozo-plugin.toml"),
+                        ("MAN_REQ3", "plugins/db/hozo-plugin.toml"),
+                        ("MAN_REQ3", "plugins/http/hozo-plugin.toml"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "読めたファイルの並びの順は、関わらない",
+            || {
+                let files = [
+                    read("hozo:plugin/http/spec/http.hozo"),
+                    read("hozo:plugin/design/spec/adr.hozo"),
+                ];
+                assert_diagnostics(
+                    &missing(&chosen(), &files),
+                    &[("MAN_REQ3", "plugins/design/hozo-plugin.toml")],
+                );
+            },
+        );
+        t.case(
+            "比べるのは、パス（VocabularyFile.path）: 場所のパスのファイルは、読めたことにならない",
+            || {
+                let files = [read("plugins/http/spec/http.hozo")];
+                assert_diagnostics(
+                    &missing(&[file("http", "spec/http.hozo")], &files),
+                    &[("MAN_REQ3", "plugins/http/hozo-plugin.toml")],
+                );
             },
         );
     }

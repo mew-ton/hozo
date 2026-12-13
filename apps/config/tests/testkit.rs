@@ -3,7 +3,6 @@
 //! 生成した口（`hozo_config::generated::testkit`）の、葉ごとのケース（`LeafCases`）と、分類の例（`NamedExamples`）を実装する。
 //! 期待する値は、葉と型の説明から、手で書く。口の例のほかの入力は、葉ごとのテストに置く。
 //!
-//! - 並びの順を、説明が決めていない葉（`nearest`、`used`、`required`）は、並べ替えてから比べる。
 //! - メッセージの文面は、実装が決めるので、空でないことだけを確かめる。
 
 use hozo_common::generated::SourceFile;
@@ -89,25 +88,32 @@ fn installed() -> Vec<Manifest> {
     vec![http(), valid(), go(), go_http(), go_valid()]
 }
 
-/// プラグインの名前。並べ替えたもの。
+/// プラグインの名前。返った順。
 fn names(plugins: &[Manifest]) -> Vec<&str> {
-    let mut names: Vec<&str> = plugins.iter().map(|p| p.plugin.as_str()).collect();
-    names.sort_unstable();
-    names
+    plugins.iter().map(|p| p.plugin.as_str()).collect()
 }
 
-/// ファイルのパス。並べ替えたもの。
+/// ファイルのパス。返った順。
 fn paths(files: &[SourceFile]) -> Vec<&str> {
-    let mut paths: Vec<&str> = files.iter().map(|f| f.path.as_str()).collect();
-    paths.sort_unstable();
-    paths
+    files.iter().map(|f| f.path.as_str()).collect()
 }
 
-fn vocabulary_file(location: &str, path: &str) -> VocabularyFile {
+/// 語彙のファイル: 場所、パス、挙げたマニフェストのパス。
+fn vocabulary_file(location: &str, path: &str, manifest: &str) -> VocabularyFile {
     VocabularyFile {
         location: location.to_string(),
         path: path.to_string(),
+        manifest: manifest.to_string(),
     }
+}
+
+/// プラグイン `plugins/<plugin>` が配る、語彙のファイル `spec/<plugin>.hozo`。
+fn supplied(plugin: &str) -> VocabularyFile {
+    vocabulary_file(
+        &format!("plugins/{plugin}/spec/{plugin}.hozo"),
+        &format!("hozo:plugin/{plugin}/spec/{plugin}.hozo"),
+        &format!("plugins/{plugin}/hozo-plugin.toml"),
+    )
 }
 
 fn not_empty() -> Then<String> {
@@ -150,7 +156,7 @@ impl NearestCases for Cases {
             then: then(|got: &Got<Vec<SourceFile>>| {
                 assert_eq!(
                     paths(value(got)),
-                    vec!["far/db/hozo-plugin.toml", "near/http/hozo-plugin.toml"]
+                    vec!["near/http/hozo-plugin.toml", "far/db/hozo-plugin.toml"]
                 );
             }),
         }
@@ -207,7 +213,7 @@ impl RequiredCases for Cases {
             transpilers: strings(&["go-http"]),
             plugins: installed(),
             then: then(|got: &Got<Vec<Manifest>>| {
-                assert_eq!(names(value(got)), vec!["go", "go-valid", "http"]);
+                assert_eq!(names(value(got)), vec!["http", "go", "go-valid"]);
             }),
         }
     }
@@ -252,6 +258,41 @@ impl RepeatedCases for Cases {
     }
 }
 
+impl DistinctCases for Cases {
+    fn ok(&self) -> DistinctCase {
+        DistinctCase {
+            names: strings(&["http", "design", "http", "valid", "design", "http"]),
+            then: then(|got: &Got<Vec<String>>| {
+                assert_eq!(*value(got), strings(&["http", "design", "valid"]));
+            }),
+        }
+    }
+}
+
+impl UnreadCases for Cases {
+    fn ok(&self) -> UnreadCase {
+        UnreadCase {
+            chosen: vec![supplied("db"), supplied("http"), supplied("valid")],
+            files: vec![source(
+                "hozo:plugin/http/spec/http.hozo",
+                "namespace http {}\n",
+            )],
+            then: then(|got: &Got<Vec<VocabularyFile>>| {
+                assert_eq!(*value(got), vec![supplied("db"), supplied("valid")]);
+            }),
+        }
+    }
+}
+
+impl UnreadMessageCases for Cases {
+    fn ok(&self) -> UnreadMessageCase {
+        UnreadMessageCase {
+            file: supplied("http"),
+            then: not_empty(),
+        }
+    }
+}
+
 impl OnceCases for Cases {
     fn ok(&self) -> OnceCase {
         OnceCase {
@@ -278,11 +319,13 @@ impl FilesOfCases for Cases {
                     vec![
                         vocabulary_file(
                             "vendor/hozo/design/spec/prd.hozo",
-                            "hozo:plugin/design/spec/prd.hozo"
+                            "hozo:plugin/design/spec/prd.hozo",
+                            "vendor/hozo/design/hozo-plugin.toml"
                         ),
                         vocabulary_file(
                             "vendor/hozo/design/spec/adr.hozo",
-                            "hozo:plugin/design/spec/adr.hozo"
+                            "hozo:plugin/design/spec/adr.hozo",
+                            "vendor/hozo/design/hozo-plugin.toml"
                         ),
                     ]
                 );
@@ -295,9 +338,21 @@ impl InPathOrderCases for Cases {
     fn ok(&self) -> InPathOrderCase {
         // 場所の順と、パスの順が、逆になる並び。
         let files = vec![
-            vocabulary_file("a/http/spec/http.hozo", "hozo:plugin/http/spec/http.hozo"),
-            vocabulary_file("b/design/spec/prd.hozo", "hozo:plugin/design/spec/prd.hozo"),
-            vocabulary_file("b/design/spec/adr.hozo", "hozo:plugin/design/spec/adr.hozo"),
+            vocabulary_file(
+                "a/http/spec/http.hozo",
+                "hozo:plugin/http/spec/http.hozo",
+                "a/http/hozo-plugin.toml",
+            ),
+            vocabulary_file(
+                "b/design/spec/prd.hozo",
+                "hozo:plugin/design/spec/prd.hozo",
+                "b/design/hozo-plugin.toml",
+            ),
+            vocabulary_file(
+                "b/design/spec/adr.hozo",
+                "hozo:plugin/design/spec/adr.hozo",
+                "b/design/hozo-plugin.toml",
+            ),
         ];
         let want = vec![files[2].clone(), files[1].clone(), files[0].clone()];
         InPathOrderCase {
@@ -338,6 +393,15 @@ impl LeafCases for Cases {
     fn repeated(&self) -> &dyn RepeatedCases {
         self
     }
+    fn distinct(&self) -> &dyn DistinctCases {
+        self
+    }
+    fn unread(&self) -> &dyn UnreadCases {
+        self
+    }
+    fn unread_message(&self) -> &dyn UnreadMessageCases {
+        self
+    }
     fn once(&self) -> &dyn OnceCases {
         self
     }
@@ -368,7 +432,7 @@ fn named() {
     run_named(&Config, &Cases);
 }
 
-/// 葉 `nearest`: プラグインごとに、`dirs` の順で、最初のディレクトリのマニフェスト。
+/// 葉 `nearest`: プラグインごとに、`dirs` の順で、最初のディレクトリのマニフェスト。並びは、`manifests` の順。
 #[test]
 fn nearest_manifests() {
     let mut s = Suite::new();
@@ -387,8 +451,8 @@ fn nearest_manifests() {
             assert_eq!(
                 paths(value(&got)),
                 vec![
-                    "plugins/db/hozo-plugin.toml",
-                    "plugins/http/hozo-plugin.toml"
+                    "plugins/http/hozo-plugin.toml",
+                    "plugins/db/hozo-plugin.toml"
                 ]
             );
         },
@@ -406,6 +470,26 @@ fn nearest_manifests() {
         },
     );
     s.case(
+        "並びは、dirs の順でなく、manifests の順",
+        || {
+            let manifests = vec![
+                source("far/db/hozo-plugin.toml", ""),
+                source("near/http/hozo-plugin.toml", ""),
+                source("far/http/hozo-plugin.toml", ""),
+                source("near/valid/hozo-plugin.toml", ""),
+            ];
+            let got = Config.nearest(&strings(&["near", "far"]), &manifests);
+            assert_eq!(
+                paths(value(&got)),
+                vec![
+                    "far/db/hozo-plugin.toml",
+                    "near/http/hozo-plugin.toml",
+                    "near/valid/hozo-plugin.toml"
+                ]
+            );
+        },
+    );
+    s.case(
         "深いディレクトリでも、プラグインの名前は、マニフェストのあるディレクトリの名前",
         || {
             let manifests = vec![
@@ -417,8 +501,8 @@ fn nearest_manifests() {
             assert_eq!(
                 paths(value(&got)),
                 vec![
-                    "vendor/y/db/hozo-plugin.toml",
-                    "vendor/y/http/hozo-plugin.toml"
+                    "vendor/y/http/hozo-plugin.toml",
+                    "vendor/y/db/hozo-plugin.toml"
                 ]
             );
         },
@@ -441,6 +525,54 @@ fn manifests() {
             assert_eq!(*value(&got), None, "content: {content:?}");
         }
     });
+    s.case("読む鍵の値の型が違えば、ない", || {
+        for content in [
+            "vocabulary = \"spec/x.hozo\"\n",
+            "vocabulary = [\"spec/x.hozo\", 1]\n",
+            "vocabulary = 5\n",
+            "transpiler = \"go\"\n",
+            "transpiler = [\"go\"]\n",
+            "[transpiler]\nname = \"go\"\n",
+            "[[transpiler]]\nname = 5\n",
+            "[[transpiler]]\nname = \"go\"\nrequires = \"http\"\n",
+            "[[transpiler]]\nname = \"go\"\nrequires = [\"http\", 1]\n",
+            "[[transpiler]]\nname = \"go\"\n[[transpiler]]\nname = 5\n",
+        ] {
+            let got = Config.manifest(&source("plugins/x/hozo-plugin.toml", content));
+            assert_eq!(*value(&got), None, "content: {content:?}");
+        }
+    });
+    s.case("[[transpiler]] に name がなければ、ない", || {
+        for content in [
+            "[[transpiler]]\nlanguage = \"go\"\n",
+            "[[transpiler]]\nname = \"go\"\n[[transpiler]]\nrequires = []\n",
+        ] {
+            let got = Config.manifest(&source("plugins/x/hozo-plugin.toml", content));
+            assert_eq!(*value(&got), None, "content: {content:?}");
+        }
+    });
+    s.case(
+        "ほかの鍵は、読まず、確かめない: 型が違っても、知らない鍵があっても、読める",
+        || {
+            let got = Config.manifest(&source(
+                "plugins/http/hozo-plugin.toml",
+                "name = 5\nprotocol = [1]\nunknown = { a = 1 }\nvocabulary = [\"spec/http.hozo\"]\n",
+            ));
+            assert_eq!(*value(&got), Some(http()));
+            let got = Config.manifest(&source(
+                "plugins/go/hozo-plugin.toml",
+                "[[transpiler]]\nname = \"go\"\nlanguage = 5\ninterprets = \"x\"\n",
+            ));
+            assert_eq!(*value(&got), Some(go()));
+        },
+    );
+    s.case(
+        "空のマニフェストは、読めて、どれも空",
+        || {
+            let got = Config.manifest(&source("plugins/x/hozo-plugin.toml", ""));
+            assert_eq!(*value(&got), Some(plugin("x", &[], vec![])));
+        },
+    );
     s.case(
         "語彙を配らず、トランスパイラも提供しないマニフェスト",
         || {
@@ -514,6 +646,27 @@ fn chosen_plugins() {
         },
     );
     s.case(
+        "used: 並びは、transpilers の順でなく、plugins の順。二つのトランスパイラを書いたプラグインも、一度",
+        || {
+            let bundle = plugin(
+                "bundle",
+                &[],
+                vec![transpiler("ts", &[]), transpiler("ts-http", &[])],
+            );
+            let plugins = vec![go_valid(), bundle, go()];
+            let got = Config.used(&strings(&["go", "ts-http", "ts", "go-valid"]), &plugins);
+            assert_eq!(names(value(&got)), vec!["go-valid", "bundle", "go"]);
+        },
+    );
+    s.case(
+        "required: 並びは、requires の順でなく、plugins の順",
+        || {
+            let plugins = vec![valid(), go_http(), http(), go_valid(), go()];
+            let got = Config.required(&strings(&["go-http"]), &plugins);
+            assert_eq!(names(value(&got)), vec!["http", "go-valid", "go"]);
+        },
+    );
+    s.case(
         "used: トランスパイラを提供しないプラグインは、入らない",
         || {
             let got = Config.used(&strings(&["http", "valid"]), &installed());
@@ -539,7 +692,7 @@ fn chosen_plugins() {
         "required: どのプラグインも提供しない名前は、飛ばす",
         || {
             let got = Config.required(&strings(&["nope", "go-valid"]), &installed());
-            assert_eq!(names(value(&got)), vec!["go", "valid"]);
+            assert_eq!(names(value(&got)), vec!["valid", "go"]);
         },
     );
     s.case("plugin: 入っていなければ、ない", || {
@@ -559,7 +712,7 @@ fn chosen_plugins() {
     s.finish();
 }
 
-/// 葉 `repeated`、`once`、`filesOf`、`inPathOrder`。
+/// 葉 `repeated`、`distinct`、`once`、`filesOf`、`inPathOrder`、`unread`。
 #[test]
 fn sequences() {
     let mut s = Suite::new();
@@ -580,6 +733,58 @@ fn sequences() {
         },
     );
     s.case(
+        "repeated: 三度あれば、二つ。並びは、書いた順",
+        || {
+            assert_eq!(
+                *value(&Config.repeated(&strings(&["a", "b", "a", "b", "a"]))),
+                strings(&["a", "b", "a"])
+            );
+        },
+    );
+    s.case(
+        "distinct: 同じ名前がなければ、そのまま。空は、空",
+        || {
+            assert_eq!(
+                *value(&Config.distinct(&strings(&["c", "a", "b"]))),
+                strings(&["c", "a", "b"])
+            );
+            assert_eq!(*value(&Config.distinct(&vec![])), strings(&[]));
+        },
+    );
+    s.case(
+        "distinct: 大文字と小文字の違う名前は、別の名前",
+        || {
+            assert_eq!(
+                *value(&Config.distinct(&strings(&["http", "HTTP", "http"]))),
+                strings(&["http", "HTTP"])
+            );
+        },
+    );
+    s.case("unread: すべて読めていれば、空", || {
+        let chosen = vec![supplied("db"), supplied("http")];
+        let files = vec![
+            source("hozo:plugin/http/spec/http.hozo", ""),
+            source("hozo:plugin/db/spec/db.hozo", ""),
+        ];
+        assert_eq!(*value(&Config.unread(&chosen, &files)), vec![]);
+        assert_eq!(*value(&Config.unread(&vec![], &vec![])), vec![]);
+    });
+    s.case(
+        "unread: 一つも読めていなければ、選んだ並びのまま",
+        || {
+            let chosen = vec![supplied("valid"), supplied("db")];
+            assert_eq!(*value(&Config.unread(&chosen, &vec![])), chosen);
+        },
+    );
+    s.case(
+        "unread: 比べるのは、パスで、場所では、ない",
+        || {
+            let chosen = vec![supplied("http")];
+            let files = vec![source("plugins/http/spec/http.hozo", "")];
+            assert_eq!(*value(&Config.unread(&chosen, &files)), chosen);
+        },
+    );
+    s.case(
         "once: 同じプラグインがなければ、そのまま",
         || {
             let plugins = vec![valid(), go(), http()];
@@ -597,8 +802,16 @@ fn sequences() {
         "inPathOrder: 比べるのは、パスで、場所では、ない",
         || {
             let files = vec![
-                vocabulary_file("a/z/spec/z.hozo", "hozo:plugin/z/spec/z.hozo"),
-                vocabulary_file("z/a/spec/a.hozo", "hozo:plugin/a/spec/a.hozo"),
+                vocabulary_file(
+                    "a/z/spec/z.hozo",
+                    "hozo:plugin/z/spec/z.hozo",
+                    "a/z/hozo-plugin.toml",
+                ),
+                vocabulary_file(
+                    "z/a/spec/a.hozo",
+                    "hozo:plugin/a/spec/a.hozo",
+                    "z/a/hozo-plugin.toml",
+                ),
             ];
             let want = vec![files[1].clone(), files[0].clone()];
             assert_eq!(*value(&Config.in_path_order(&files)), want);

@@ -54,6 +54,14 @@ impl generated::HozoConfigOps for hozo_config::generated::Impl {
         hozo_config::generated::Impl::load(self, file)
     }
 
+    fn missing(
+        &self,
+        chosen: &Vec<hozo_config::generated::VocabularyFile>,
+        files: &Vec<SourceFile>,
+    ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
+        hozo_config::generated::Impl::missing(self, chosen, files)
+    }
+
     fn vocabulary(
         &self,
         loaded: &hozo_config::generated::Loaded,
