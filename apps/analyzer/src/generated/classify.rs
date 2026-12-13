@@ -236,6 +236,58 @@ pub fn classify_word(c: &dyn WordCases, v: &Token) -> Result<Word, hozo_runtime:
     )
 }
 
+/// Fault は違反の種類。来た字句（`Violation.found`）で決まる
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fault {
+    /// 読めない字句: 来た字句が、字句として読めない文字の並び（葉 `step` が、例外 `Unreadable` にする字句）
+    Lexical,
+    /// 範囲を超えるリテラル: 来た字句が、型の範囲を超えるリテラル（葉 `step` が、例外 `OutOfRange` にする字句）
+    Range,
+    /// 順序の違反: ほかの字句
+    Order,
+}
+
+impl Fault {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Fault::Lexical => "Lexical",
+            Fault::Range => "Range",
+            Fault::Order => "Order",
+        }
+    }
+}
+
+/// FaultCases は分類 hozo.analyzer.Fault のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
+pub trait FaultCases {
+    /// lexical はケース Lexical の述語。
+    fn lexical(&self, v: &Violation) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Fault.Lexical"))
+    }
+    /// range はケース Range の述語。
+    fn range(&self, v: &Violation) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Fault.Range"))
+    }
+    /// order はケース Order の述語。
+    fn order(&self, v: &Violation) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Fault.Order"))
+    }
+}
+
+/// classify_fault は v を hozo.analyzer.Fault で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_fault(c: &dyn FaultCases, v: &Violation) -> Result<Fault, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "hozo.analyzer.Fault",
+        [
+            ("Lexical", Fault::Lexical, c.lexical(v)),
+            ("Range", Fault::Range, c.range(v)),
+            ("Order", Fault::Order, c.order(v)),
+        ],
+    )
+}
+
 /// Boundary は読んでいる位置が、境目か。葉 `scopes` と `chunks` が、字句の並びを分けるのに使う
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Boundary {
@@ -472,66 +524,6 @@ pub fn classify_model_member(c: &dyn ModelMemberCases, v: &Chunk) -> Result<Mode
             ("Override", ModelMember::Override, c.override_(v)),
             ("Index", ModelMember::Index, c.index(v)),
             ("Field", ModelMember::Field, c.field(v)),
-        ],
-    )
-}
-
-/// Block は配線のブロックの種類: 中の要素の、並びの決まり。ブロックを持つ範囲の、先端で決まる。生成規則は `main/docs/grammar.md`「配線」
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Block {
-    /// `Block`: 文の並び。op、exception、decorator の本体、`for` と `try` のブロック、`disjoint` のブロックのアーム
-    Statements,
-    /// `ArmBlock` と `CatchBlock`: 文の並びで、最後にだけ、`throw` の文を書ける
-    Closing,
-    /// `match` の本体と `CatchArms`: `MatchArm` を一つ以上、その後ろに、`ElseArm` を一つまで
-    Arms,
-    /// `disjoint` の本体: アーム（`Arm`）を二つ以上
-    Disjoint,
-}
-
-impl Block {
-    /// name は、ケースの、仕様での名前。
-    pub fn name(self) -> &'static str {
-        match self {
-            Block::Statements => "Statements",
-            Block::Closing => "Closing",
-            Block::Arms => "Arms",
-            Block::Disjoint => "Disjoint",
-        }
-    }
-}
-
-/// BlockCases は分類 hozo.analyzer.Block のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
-/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
-#[allow(unused_variables)]
-pub trait BlockCases {
-    /// statements はケース Statements の述語。
-    fn statements(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Block.Statements"))
-    }
-    /// closing はケース Closing の述語。
-    fn closing(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Block.Closing"))
-    }
-    /// arms はケース Arms の述語。
-    fn arms(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Block.Arms"))
-    }
-    /// disjoint はケース Disjoint の述語。
-    fn disjoint(&self, v: &Chunk) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Block.Disjoint"))
-    }
-}
-
-/// classify_block は v を hozo.analyzer.Block で分類する。すべての述語を呼び、真になった数を数える。
-pub fn classify_block(c: &dyn BlockCases, v: &Chunk) -> Result<Block, hozo_runtime::Error> {
-    hozo_runtime::classify(
-        "hozo.analyzer.Block",
-        [
-            ("Statements", Block::Statements, c.statements(v)),
-            ("Closing", Block::Closing, c.closing(v)),
-            ("Arms", Block::Arms, c.arms(v)),
-            ("Disjoint", Block::Disjoint, c.disjoint(v)),
         ],
     )
 }
