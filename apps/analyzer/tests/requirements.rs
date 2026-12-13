@@ -5942,6 +5942,12 @@ impl Requirements for Analyzer {
                 );
             },
         );
+        t.case("先頭の要素一つだけが、名前空間の名前でも、ファイルの直下の宣言でもあれば、名前空間として読む: 診断はない", || {
+            assert_diagnostics("decorator error(code: string) for model;\nnamespace error {\n  classify Severity of boolean { Fatal: boolean as true; Light: boolean as false; }\n}\ndecorator fn guard(level: any case of error.Severity?);\n", &[]);
+        });
+        t.case("先頭の要素を、名前空間として読んで、その名前空間に宣言がなければ、RES_REQ2 でなく、RES_REQ1", || {
+            assert_diagnostics("decorator error(code: string) for model;\nnamespace error {\n  model Info { id: string; }\n}\nmodel M { n: error.Nope; }\n", &[on_line(MISSING, 5)]);
+        });
         t.case("診断は、重さが error で、ファイルは、名前を書いたファイル", || {
             let got = parse_with(
                 &[(
@@ -6277,6 +6283,9 @@ impl Requirements for Analyzer {
                 );
             },
         );
+        t.case("先頭の要素が、名前空間の名前でも、ファイルの直下の宣言でもある名前は、その名前空間の宣言を指す", || {
+            assert_references(&[(PATH, "decorator error(code: string) for model;\nnamespace error {\n  classify Severity of boolean { Fatal: boolean as true; Light: boolean as false; }\n}\ndecorator fn guard(level: any case of error.Severity?);\n")], &[], &[reference((PATH, "error.Severity", 5, 39), (PATH, "error", "Severity", 3, 12))]);
+        });
     }
 }
 

@@ -2604,6 +2604,19 @@ fn lookup_of_names() {
         },
     );
     s.case(
+        "修飾した名前: 先頭の要素一つだけが、名前空間の名前でも、ファイルの直下の宣言でもあれば、名前空間として読む",
+        || {
+            let target = model_entry("a.hozo", "x", "Y");
+            let spec = read_of(
+                vec![op_entry("a.hozo", "", "x"), target.clone()],
+                vec![space("a.hozo", "x", "", 2)],
+            );
+            assert_eq!(looked_up("x.Y", "", &spec, &none), Lookup::Found(target.clone()));
+            assert_eq!(looked_up("x.Y", "b", &spec, &none), Lookup::Found(target));
+            assert_eq!(looked_up("x.Nope", "", &spec, &none), Lookup::Missing);
+        },
+    );
+    s.case(
         "修飾した名前: 名前空間が、語彙にあり、同じ名前の宣言が、仕様にあっても、Ambiguous",
         || {
             let spec = read_of(
