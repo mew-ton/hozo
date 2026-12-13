@@ -1475,6 +1475,33 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "fn は、デコレータの宣言の名前にならない: 名前までの誤りで、位置は、二つ目の fn。表に入らない",
+            || {
+                assert_diagnostics(
+                    "decorator fn fn();\ndecorator fn fn();\n",
+                    &[spans(SYN, 1, 14, 2), spans(SYN, 2, 14, 2)],
+                );
+            },
+        );
+        t.case(
+            "decorator の直後の fn は、頭の語: decorator fn for model; の名前は for で、表に入る",
+            || {
+                assert_diagnostics(
+                    "decorator fn for model;\ndecorator for for model;\n",
+                    &[on_line(SYN, 1), spans(DUP, 2, 11, 3)],
+                );
+            },
+        );
+        t.case(
+            "decorator fn の後ろの名前付きの形は、decorator fn の形として読む: 診断は「=」で、表に入る",
+            || {
+                assert_diagnostics(
+                    "decorator fn m = @x;\nstate m: int;\n",
+                    &[spans(SYN, 1, 16, 1), spans(DUP, 2, 7, 1)],
+                );
+            },
+        );
+        t.case(
             "名前の後ろに誤りのある bind も、表に入らない",
             || {
                 assert_diagnostics("bind X other.*;\nstate X: int;\n", &[spans(SYN, 1, 8, 5)]);

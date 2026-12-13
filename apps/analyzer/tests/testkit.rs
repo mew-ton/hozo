@@ -2442,7 +2442,7 @@ fn decorator_heads() {
             "DecoratorFor: marks=[] mark() for model",
         );
     });
-    let violations: [(&str, Chunk); 13] = [
+    let violations: [(&str, Chunk); 12] = [
         (
             "CaseKind の型の絞り込みの後ろの「?」",
             chunk("", "decorator fn d ( x : any case of M on K.A ? )", ";"),
@@ -2491,10 +2491,6 @@ fn decorator_heads() {
         (
             "for の形の、付ける先の後ろの本体",
             chunk_with_body("", "decorator m for model {", vec![call()], "}"),
-        ),
-        (
-            "fn という名前のデコレータの宣言",
-            chunk("", "decorator fn fn ( )", ";"),
         ),
     ];
     for (name, head) in violations {
