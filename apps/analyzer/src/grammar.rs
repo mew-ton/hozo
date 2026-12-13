@@ -1019,10 +1019,6 @@ pub(crate) fn decorator_head(
         DecoratorForm::Targets
     };
     let (modifiers, marks) = decorator_modifiers(chunk, form)?;
-    // `fn` という名前のデコレータは、宣言できない（`main/docs/grammar.md`「decorator の宣言」）
-    if named.token.text == "fn" {
-        return Err(out_of_order("デコレータの名前", &named.token));
-    }
     let name = named.token.clone();
     let tree = match form {
         DecoratorForm::Function => {
