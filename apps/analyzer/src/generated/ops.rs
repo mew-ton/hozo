@@ -313,7 +313,7 @@ pub trait Leaves {
 
     /// uses は宣言の木に書いた、宣言を指す名前。並びは、書いた順。返すのは、型の式の名前（`TypePrefix.Named`。その場で書く model の中も）、
     /// `extends` の後ろの名前（`ModelDecl.base`）、union の名前だけのメンバー（`UnionMember.name` のうち、`type` のないもの）。
-    /// 核の型の名前は、返さない。分類（`classify`）の対象とケースの型、デコレータを付ける先の `any case of` の後ろの型も、返さない。
+    /// 核の型の名前は、返さない。分類（`classify`）の対象とケースの型、デコレータの `case of` の後ろの型（引数の種類 `any case of M` と、付ける先 `for case of M`）も、返さない。
     fn uses(&self, tree: &Tree) -> Result<Vec<Token>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.uses"))
     }
@@ -676,7 +676,7 @@ impl Impl {
 
     /// uses は宣言の木に書いた、宣言を指す名前。並びは、書いた順。返すのは、型の式の名前（`TypePrefix.Named`。その場で書く model の中も）、
     /// `extends` の後ろの名前（`ModelDecl.base`）、union の名前だけのメンバー（`UnionMember.name` のうち、`type` のないもの）。
-    /// 核の型の名前は、返さない。分類（`classify`）の対象とケースの型、デコレータを付ける先の `any case of` の後ろの型も、返さない。
+    /// 核の型の名前は、返さない。分類（`classify`）の対象とケースの型、デコレータの `case of` の後ろの型（引数の種類 `any case of M` と、付ける先 `for case of M`）も、返さない。
     pub(crate) fn uses(&self, tree: &Tree) -> Result<Vec<Token>, hozo_runtime::Error> {
         self.leaves.uses(tree)
     }
