@@ -352,7 +352,7 @@ impl ScopesCases for Cases {
     }
 }
 
-/// 葉 `chunks` の例: 修飾と本体を持つ宣言、本体のない宣言、名前が読めない宣言、`try` の文とレコードリテラルを持つ op。
+/// 葉 `chunks` の例: 修飾と本体を持つ宣言、本体のない宣言、名前の位置が予約語の宣言（`model else`）、`try` の文とレコードリテラルを持つ op。
 const CHUNKS_SOURCE: &str =
     "/** d */ @ m.k export model M extends B { x : string ; } fn f ( ) ; model else { } \
      fn g ( ) { try { h ( ) ; } catch ( e ) { k ( { a : 1 } ) ; } ; }";

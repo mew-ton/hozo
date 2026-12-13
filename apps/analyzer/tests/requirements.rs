@@ -834,6 +834,15 @@ impl Requirements for Analyzer {
             assert_diagnostics("effect fn $(): effects users.post;", &[starts(SYN, "$")]);
         });
         t.case(
+            "デコレータの宣言の名前の位置の、読めない文字: 表に入らない",
+            || {
+                assert_diagnostics(
+                    "decorator $ for model;\ndecorator $ for model;\n",
+                    &[spans(SYN, 1, 11, 1), spans(SYN, 2, 11, 1)],
+                );
+            },
+        );
+        t.case(
             "classify の名前の位置の、読めない文字",
             || {
                 assert_diagnostics("classify $ of carts { }", &[starts(SYN, "$")]);
