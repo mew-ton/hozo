@@ -120,6 +120,10 @@ impl generated::Leaves for Analyzer {
         Ok(table::folded(&name.text))
     }
 
+    fn rivals(&self, _tree: &generated::Tree) -> Result<Vec<generated::Rival>, Error> {
+        Ok(Vec::new())
+    }
+
     fn similar(&self, table: &Vec<Entry>, known: &Vec<Entry>) -> Result<Vec<Entry>, Error> {
         Ok(table::similar(table, known))
     }
@@ -415,10 +419,13 @@ impl generated::FaultCases for Analyzer {
     }
 }
 
+impl generated::RivalryCases for Analyzer {}
+
 /// 名前空間 `hozo.analyzer` の op の実装を組み立てる。
 pub fn ops() -> generated::Impl {
     let analyzer = Rc::new(Analyzer);
     generated::Impl::new(
+        analyzer.clone(),
         analyzer.clone(),
         analyzer.clone(),
         analyzer.clone(),

@@ -14,11 +14,11 @@ use common::{no_range, shown, unranged, Shown};
 use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
     classify_boundary, classify_fault, classify_group, classify_kind, classify_model_member,
-    classify_role, classify_word, Block, Boundary, CaseTyping, Chunk, ClassifySubject, Cursor,
-    Declaration, DecoratorDecl, DecoratorsRead, EffectType, Enclosed, Entry, Fault, FnTypeRead,
-    Group, Heading, Kind, Leaves, ModelMember, OutOfOrder, OutOfRange, Role, Scope, Scoping,
-    ShapedType, Space, Step, Token, TypeExpr, TypePrefix, TypeRead, Unreadable, Violation,
-    WiringRead, Word,
+    classify_rivalry, classify_role, classify_word, Block, Boundary, CaseTyping, Chunk,
+    ClassifySubject, Cursor, Declaration, DecoratorDecl, DecoratorsRead, EffectType, Enclosed,
+    Entry, Fault, FnTypeRead, Group, Heading, Kind, Leaves, ModelMember, OutOfOrder, OutOfRange,
+    Rival, Rivalry, Role, Scope, Scoping, ShapedType, Space, Step, Token, Tree, TypeExpr,
+    TypePrefix, TypeRead, Unreadable, Violation, WiringRead, Word,
 };
 use hozo_analyzer::Analyzer;
 use hozo_common::generated::{Position, Range, SourceFile};
@@ -1283,7 +1283,75 @@ impl CoreNameMessageCases for Cases {
     }
 }
 
+/// 名前 `name` の字句。位置は、一行めの、列 `col` から。
+fn word_at(name: &str, col: i64) -> Token {
+    Token {
+        text: name.to_string(),
+        range: Range {
+            start: Position { line: 1, col },
+            end: Position {
+                line: 1,
+                col: col + i64::try_from(name.chars().count()).unwrap(),
+            },
+        },
+    }
+}
+
+/// 宣言の中の名前 `name` と、相手 `peers`、`guarded`。字句の位置は、一行めに、書いた順に、一文字ずつ空けて並べる。
+fn rival(name: &str, peers: &[&str], guarded: &[&str]) -> Rival {
+    let mut col = 1;
+    let mut place = |text: &&str| {
+        let token = word_at(text, col);
+        col = token.range.end.col + 1;
+        token
+    };
+    let guarded = guarded.iter().map(&mut place).collect();
+    let peers = peers.iter().map(&mut place).collect();
+    Rival {
+        name: place(&name),
+        peers,
+        guarded,
+    }
+}
+
+impl RivalsCases for Cases {
+    fn ok(&self) -> RivalsCase {
+        let source = "model M { id: string; label: string; }";
+        let want = vec![
+            Rival {
+                name: nth_token(source, "id", 0),
+                peers: vec![],
+                guarded: vec![],
+            },
+            Rival {
+                name: nth_token(source, "label", 0),
+                peers: vec![nth_token(source, "id", 0)],
+                guarded: vec![],
+            },
+        ];
+        RivalsCase {
+            tree: trees_of(source).remove(0),
+            then: then(move |got: &Got<Vec<Rival>>| assert_eq!(*value(got), want)),
+        }
+    }
+}
+
+impl RivalMessageCases for Cases {
+    fn ok(&self) -> RivalMessageCase {
+        RivalMessageCase {
+            rival: rival("user_id", &["userId"], &[]),
+            then: not_empty(),
+        }
+    }
+}
+
 impl LeafCases for Cases {
+    fn rivals(&self) -> &dyn RivalsCases {
+        self
+    }
+    fn rival_message(&self) -> &dyn RivalMessageCases {
+        self
+    }
     fn folded(&self) -> &dyn FoldedCases {
         self
     }
@@ -1396,6 +1464,358 @@ fn assert_duplicates(table: &Vec<Entry>, want: &[usize]) {
 fn assert_duplicates_after(table: &Vec<Entry>, known: &Vec<Entry>, want: &[usize]) {
     let want: Vec<Entry> = want.iter().map(|at| table[*at].clone()).collect();
     assert_eq!(*value(&Analyzer.duplicates(table, known)), want);
+}
+
+/// `source` の宣言の木（op `trees`）。
+fn trees_of(source: &str) -> Vec<Tree> {
+    let file = SourceFile {
+        path: "a.hozo".to_string(),
+        content: source.to_string(),
+    };
+    match hozo_analyzer::ops().trees(&file) {
+        Ok(trees) => trees,
+        Err(err) => panic!("{source}: want the trees, got {err}"),
+    }
+}
+
+/// 字句を、`文字#番号` で書いたもの: `source` を、葉 `tokens` で分けた字句のうち、その文字の、番号（0 から）のもの。
+fn numbered(source: &str, written: &str) -> Token {
+    let (text, nth) = written
+        .split_once('#')
+        .unwrap_or_else(|| panic!("{written:?} has no #"));
+    nth_token(source, text, nth.parse().unwrap())
+}
+
+/// 葉 `rivals` が、`source` の木ごとに返すものを、木の順に、つないだものが、`want`（名前、`peers`、`guarded`。字句は
+/// `文字#番号`）であることを確かめる。
+fn assert_rivals(source: &str, want: &[(&str, &[&str], &[&str])]) {
+    let want: Vec<Rival> = want
+        .iter()
+        .map(|(name, peers, guarded)| Rival {
+            name: numbered(source, name),
+            peers: peers.iter().map(|peer| numbered(source, peer)).collect(),
+            guarded: guarded.iter().map(|one| numbered(source, one)).collect(),
+        })
+        .collect();
+    let trees = trees_of(source);
+    assert!(!trees.is_empty(), "{source}: no trees");
+    let mut got = Vec::new();
+    for tree in &trees {
+        got.extend(value(&Analyzer.rivals(tree)).clone());
+    }
+    assert_eq!(got, want, "source: {source:?}");
+}
+
+/// 葉 `rivals`: 宣言の木から、宣言の中で宣言する名前と、比べる相手を、書いた順に取り出す（`Requirement.ANALYZER_REQ20`）。
+#[test]
+fn rivals_of_trees() {
+    let mut s = Suite::new();
+    s.case(
+        "model: フィールドごとに、前のフィールドが peers",
+        || {
+            assert_rivals(
+                "model M { id: string; label: string; Id: int; }",
+                &[
+                    ("id#0", &[], &[]),
+                    ("label#0", &["id#0"], &[]),
+                    ("Id#0", &["id#0", "label#0"], &[]),
+                ],
+            );
+        },
+    );
+    s.case(
+        "model: 同じ名前のフィールドも、返し、相手にする",
+        || {
+            assert_rivals(
+                "model M { id: string; id: int; }",
+                &[("id#0", &[], &[]), ("id#1", &["id#0"], &[])],
+            );
+        },
+    );
+    s.case("model: フィールドのない本体は、空", || {
+        assert_rivals("model M { }", &[]);
+    });
+    s.case("model: override の名前は、返さず、相手にもしない", || {
+        assert_rivals(
+            "model B extends A { first: int; override second; override third: never; fourth: int; }",
+            &[("first#0", &[], &[]), ("fourth#0", &["first#0"], &[])],
+        );
+    });
+    s.case(
+        "model: インデックスのキーの名前は、返さない",
+        || {
+            assert_rivals("model A { [key: string]: int; }", &[]);
+        },
+    );
+    s.case(
+        "union: 型のあるアームごとに、前のアームが guarded",
+        || {
+            assert_rivals(
+                "union U { A: int; B: string; a: Other; }",
+                &[
+                    ("A#0", &[], &[]),
+                    ("B#0", &[], &["A#0"]),
+                    ("a#0", &[], &["A#0", "B#0"]),
+                ],
+            );
+        },
+    );
+    s.case(
+        "union: 名前だけのメンバーは、返さず、相手にもしない",
+        || {
+            assert_rivals(
+                "union U { Ready; A: int; shop.Offline; B: int; }",
+                &[("A#0", &[], &[]), ("B#0", &[], &["A#0"])],
+            );
+        },
+    );
+    s.case(
+        "union: 名前だけのメンバーだけなら、空",
+        || {
+            assert_rivals("union U { Ready; Ready; }", &[]);
+        },
+    );
+    s.case(
+        "union: その場で書いた model のフィールドは、その本体の、前のフィールドが peers。アームと、ほかの本体のフィールドは、相手にしない",
+        || {
+            assert_rivals(
+                "union U { A: { x: int; y: int; }; B: { x: int; a: int; }; }",
+                &[
+                    ("A#0", &[], &[]),
+                    ("x#0", &[], &[]),
+                    ("y#0", &["x#0"], &[]),
+                    ("B#0", &[], &["A#0"]),
+                    ("x#1", &[], &[]),
+                    ("a#0", &["x#1"], &[]),
+                ],
+            );
+        },
+    );
+    s.case(
+        "classify: ケースごとに、前のケースが guarded",
+        || {
+            assert_rivals(
+                "classify Size of Order { Small; Large; small; }",
+                &[
+                    ("Small#0", &[], &[]),
+                    ("Large#0", &[], &["Small#0"]),
+                    ("small#0", &[], &["Small#0", "Large#0"]),
+                ],
+            );
+        },
+    );
+    s.case("op: 引数ごとに、前の引数が peers", || {
+        assert_rivals(
+            "fn f(a: int, b: int, c: int): void;",
+            &[
+                ("a#0", &[], &[]),
+                ("b#0", &["a#0"], &[]),
+                ("c#0", &["a#0", "b#0"], &[]),
+            ],
+        );
+    });
+    s.case("op: 引数がなければ、空", || {
+        assert_rivals("fn f();", &[]);
+    });
+    s.case("op: 配線の本体の中の名前は、返さず、相手にもしない", || {
+        assert_rivals(
+            "fn f(a: int, xs: X) { val b = g(); for (val x of xs) { h(); } try { g(); } catch (e) { h(); } }",
+            &[("a#0", &[], &[]), ("xs#0", &["a#0"], &[])],
+        );
+    });
+    s.case("read: 引数ごとに、前の引数が peers", || {
+        assert_rivals(
+            "read fn all(a: int, b: int): Order[] reads orders;",
+            &[("a#0", &[], &[]), ("b#0", &["a#0"], &[])],
+        );
+    });
+    s.case("効果: 引数ごとに、前の引数が peers", || {
+        assert_rivals(
+            "effect fn add(a: Order, b: Order): effects orders.post;",
+            &[("a#0", &[], &[]), ("b#0", &["a#0"], &[])],
+        );
+    });
+    s.case("例外: 引数ごとに、前の引数が peers", || {
+        assert_rivals(
+            "exception Broken(reason: string, code: int);",
+            &[("reason#0", &[], &[]), ("code#0", &["reason#0"], &[])],
+        );
+    });
+    s.case("例外: 引数がなければ、空", || {
+        assert_rivals("exception Gone;", &[]);
+    });
+    s.case(
+        "対象に付けるデコレータ: 引数と、残りの引数。guarded は、ない",
+        || {
+            assert_rivals(
+                "decorator tags(first: string, second: int, ...more: string | int) for state;",
+                &[
+                    ("first#0", &[], &[]),
+                    ("second#0", &["first#0"], &[]),
+                    ("more#0", &["first#0", "second#0"], &[]),
+                ],
+            );
+        },
+    );
+    s.case(
+        "対象に付けるデコレータ: 残りの引数だけ",
+        || {
+            assert_rivals(
+                "decorator tags(...more: string) for state;",
+                &[("more#0", &[], &[])],
+            );
+        },
+    );
+    s.case(
+        "decorator fn: 包んだ関数の引数は、返さず、どの引数にも guarded",
+        || {
+            assert_rivals(
+                "decorator fn twice(next: fn, count: int, ...more: int) { next(); }",
+                &[
+                    ("count#0", &[], &["next#0"]),
+                    ("more#0", &["count#0"], &["next#0"]),
+                ],
+            );
+        },
+    );
+    s.case(
+        "decorator fn: 包んだ関数の引数がなければ、guarded は、ない",
+        || {
+            assert_rivals(
+                "decorator fn limited(a: int, b: int);",
+                &[("a#0", &[], &[]), ("b#0", &["a#0"], &[])],
+            );
+        },
+    );
+    s.case(
+        "decorator fn: 包んだ関数の引数だけなら、空",
+        || {
+            assert_rivals("decorator fn audited(next: fn) { next(); }", &[]);
+        },
+    );
+    s.case("中に名前を宣言しない宣言は、空", || {
+        for source in [
+            "scalar Email extends string;",
+            "state s: list<string>;",
+            "ambient label: string;",
+            "decorator alias = plain(1, name: \"x\");",
+            "bind orders to store.*;",
+        ] {
+            assert_rivals(source, &[]);
+        }
+    });
+    s.case("別の宣言の名前は、相手にしない", || {
+        assert_rivals(
+            "model A { id: int; } model B { id: int; } fn f(id: int); fn g(id: int);",
+            &[
+                ("id#0", &[], &[]),
+                ("id#1", &[], &[]),
+                ("id#2", &[], &[]),
+                ("id#3", &[], &[]),
+            ],
+        );
+    });
+    s.finish();
+}
+
+struct Rivalries;
+
+impl RivalryExamples for Rivalries {
+    fn clashing(&self) -> Rival {
+        rival("user_id", &["userId"], &[])
+    }
+    fn clear(&self) -> Rival {
+        rival("user_id", &["user", "id"], &["next"])
+    }
+}
+
+#[test]
+fn rivalry() {
+    run_rivalry(&Analyzer, &Rivalries);
+}
+
+/// `rival` の、分類 `Rivalry` のケース。
+fn rivalry_of(rival: &Rival) -> Rivalry {
+    match classify_rivalry(&Analyzer, rival) {
+        Ok(kind) => kind,
+        Err(err) => panic!("{rival:?}: want a case, got {err}"),
+    }
+}
+
+/// 分類 `Rivalry`: `peers` に、畳んだ名前の同じものがあるか、`guarded` に、畳んだ名前が同じで、名前の違うものがあれば、
+/// `Clashing`。
+#[test]
+fn rivalry_of_rivals() {
+    let mut s = Suite::new();
+    let cases: &[(&str, Rival, Rivalry)] = &[
+        ("相手がない", rival("id", &[], &[]), Rivalry::Clear),
+        (
+            "peers に、同じ名前",
+            rival("id", &["id"], &[]),
+            Rivalry::Clashing,
+        ),
+        (
+            "peers に、大文字と小文字だけが違う名前",
+            rival("ID", &["id"], &[]),
+            Rivalry::Clashing,
+        ),
+        (
+            "peers に、_ だけが違う名前",
+            rival("userid", &["user_id"], &[]),
+            Rivalry::Clashing,
+        ),
+        (
+            "peers の、最初でない相手と重なる",
+            rival("user_Id", &["name", "userId", "age"], &[]),
+            Rivalry::Clashing,
+        ),
+        (
+            "peers に、畳んだ名前の違うものだけ",
+            rival("userId", &["user", "id", "userIds"], &[]),
+            Rivalry::Clear,
+        ),
+        (
+            "guarded に、同じ名前だけ",
+            rival("next", &[], &["next"]),
+            Rivalry::Clear,
+        ),
+        (
+            "guarded に、大文字と小文字だけが違う名前",
+            rival("Next", &[], &["next"]),
+            Rivalry::Clashing,
+        ),
+        (
+            "guarded に、_ だけが違う名前",
+            rival("big_one", &[], &["bigOne"]),
+            Rivalry::Clashing,
+        ),
+        (
+            "guarded に、同じ名前と、畳んだ名前が同じで、名前の違うもの",
+            rival("A", &[], &["A", "a"]),
+            Rivalry::Clashing,
+        ),
+        (
+            "guarded に、畳んだ名前の違うものだけ",
+            rival("Small", &[], &["Large", "Smaller"]),
+            Rivalry::Clear,
+        ),
+        (
+            "guarded と同じ名前でも、peers に、同じ名前があれば、重なる",
+            rival("next", &["next"], &["next"]),
+            Rivalry::Clashing,
+        ),
+        (
+            "guarded と同じ名前で、peers が、畳んだ名前の違うものだけ",
+            rival("next", &["count"], &["next"]),
+            Rivalry::Clear,
+        ),
+    ];
+    for (name, rival, want) in cases {
+        s.case(name, || {
+            assert_eq!(rivalry_of(rival), *want, "{rival:?}");
+        });
+    }
+    s.finish();
 }
 
 /// 葉 `similar` が、`table` と、先にある表 `known` から、`table` の、番号 `want` の行を、その順に返すことを確かめる。
