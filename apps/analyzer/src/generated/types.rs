@@ -402,6 +402,8 @@ pub struct Chunk {
     pub body: Vec<Chunk>,
     /// 終端: 本体を閉じる `}` と、文の終わりの `;`
     pub tail: Cursor,
+    /// 範囲の、最初の字句の始まりから、最後の字句の終わりまで: 修飾があれば、修飾の最初の字句から。終端の、最後の字句まで
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for Chunk {
@@ -411,6 +413,7 @@ impl hozo_runtime::Json for Chunk {
         hozo_runtime::json::write_field(&mut m, "head", &self.head)?;
         hozo_runtime::json::write_field(&mut m, "body", &self.body)?;
         hozo_runtime::json::write_field(&mut m, "tail", &self.tail)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -427,12 +430,14 @@ impl hozo_runtime::json::Object for Chunk {
         let mut f1 = None;
         let mut f2 = None;
         let mut f3 = None;
+        let mut f4 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "head" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "body" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "tail" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -441,6 +446,7 @@ impl hozo_runtime::json::Object for Chunk {
             head: hozo_runtime::json::required(f1, "head")?,
             body: hozo_runtime::json::required(f2, "body")?,
             tail: hozo_runtime::json::required(f3, "tail")?,
+            range: hozo_runtime::json::required(f4, "range")?,
         })
     }
 }
@@ -453,6 +459,7 @@ pub struct ChunkDraft {
     pub head: Cursor,
     pub body: Vec<Chunk>,
     pub tail: Cursor,
+    pub range: hozo_common::generated::Range,
 }
 
 impl Chunk {
@@ -463,6 +470,7 @@ impl Chunk {
             head: draft.head,
             body: draft.body,
             tail: draft.tail,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -755,6 +763,8 @@ pub struct TypeExpr {
     pub suffixes: Vec<Token>,
     /// 絞り込み（`OnType`）のケースの名前（`CaseRef`）。書いた順。`on` を書いていなければ、空
     pub cases: Vec<Token>,
+    /// 型の式の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for TypeExpr {
@@ -763,6 +773,7 @@ impl hozo_runtime::Json for TypeExpr {
         hozo_runtime::json::write_field(&mut m, "prefix", &self.prefix)?;
         hozo_runtime::json::write_field(&mut m, "suffixes", &self.suffixes)?;
         hozo_runtime::json::write_field(&mut m, "cases", &self.cases)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -778,11 +789,13 @@ impl hozo_runtime::json::Object for TypeExpr {
         let mut f0 = None;
         let mut f1 = None;
         let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "prefix" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "suffixes" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "cases" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -790,6 +803,7 @@ impl hozo_runtime::json::Object for TypeExpr {
             prefix: hozo_runtime::json::required(f0, "prefix")?,
             suffixes: hozo_runtime::json::required(f1, "suffixes")?,
             cases: hozo_runtime::json::required(f2, "cases")?,
+            range: hozo_runtime::json::required(f3, "range")?,
         })
     }
 }
@@ -801,6 +815,7 @@ pub struct TypeExprDraft {
     pub prefix: TypePrefix,
     pub suffixes: Vec<Token>,
     pub cases: Vec<Token>,
+    pub range: hozo_common::generated::Range,
 }
 
 impl TypeExpr {
@@ -810,6 +825,7 @@ impl TypeExpr {
             prefix: draft.prefix,
             suffixes: draft.suffixes,
             cases: draft.cases,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -988,7 +1004,7 @@ impl hozo_runtime::Json for TypeOrKeyword {
     fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = hozo_runtime::json::buffer(d)?;
         let arm = v.arm("hozo.analyzer.TypeOrKeyword", &[
-            hozo_runtime::json::Arm::Keys(&["text", "range"]),
+            hozo_runtime::json::Arm::Keys(&["text"]),
             hozo_runtime::json::Arm::Keys(&["prefix", "suffixes", "cases"]),
         ])?;
         match arm {
@@ -1094,6 +1110,8 @@ pub struct Decorator {
     pub name: Token,
     /// 引数（`Args`）。書いた順。括弧を書いていなければ、空
     pub args: Vec<Arg>,
+    /// 適用の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for Decorator {
@@ -1101,6 +1119,7 @@ impl hozo_runtime::Json for Decorator {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_field(&mut m, "args", &self.args)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -1115,16 +1134,19 @@ impl hozo_runtime::json::Object for Decorator {
     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
         let mut f0 = None;
         let mut f1 = None;
+        let mut f2 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "args" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             name: hozo_runtime::json::required(f0, "name")?,
             args: hozo_runtime::json::required(f1, "args")?,
+            range: hozo_runtime::json::required(f2, "range")?,
         })
     }
 }
@@ -1135,6 +1157,7 @@ impl hozo_runtime::Validate for Decorator {}
 pub struct DecoratorDraft {
     pub name: Token,
     pub args: Vec<Arg>,
+    pub range: hozo_common::generated::Range,
 }
 
 impl Decorator {
@@ -1143,6 +1166,7 @@ impl Decorator {
         let value = Decorator {
             name: draft.name,
             args: draft.args,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -1421,6 +1445,8 @@ pub struct Field {
     pub name: Token,
     /// 型
     pub type_: TypeExpr,
+    /// 要素の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for Field {
@@ -1429,6 +1455,7 @@ impl hozo_runtime::Json for Field {
         hozo_runtime::json::write_field(&mut m, "modifiers", &self.modifiers)?;
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_field(&mut m, "type", &self.type_)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -1444,11 +1471,13 @@ impl hozo_runtime::json::Object for Field {
         let mut f0 = None;
         let mut f1 = None;
         let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "type" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -1456,6 +1485,7 @@ impl hozo_runtime::json::Object for Field {
             modifiers: hozo_runtime::json::required(f0, "modifiers")?,
             name: hozo_runtime::json::required(f1, "name")?,
             type_: hozo_runtime::json::required(f2, "type")?,
+            range: hozo_runtime::json::required(f3, "range")?,
         })
     }
 }
@@ -1467,6 +1497,7 @@ pub struct FieldDraft {
     pub modifiers: Modifiers,
     pub name: Token,
     pub type_: TypeExpr,
+    pub range: hozo_common::generated::Range,
 }
 
 impl Field {
@@ -1476,6 +1507,7 @@ impl Field {
             modifiers: draft.modifiers,
             name: draft.name,
             type_: draft.type_,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -1490,6 +1522,8 @@ pub struct Override {
     pub name: Token,
     /// `:` の後ろ: 型の式か、`never`。書いていなければ、ない
     pub type_: Option<TypeOrKeyword>,
+    /// 要素の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for Override {
@@ -1498,6 +1532,7 @@ impl hozo_runtime::Json for Override {
         hozo_runtime::json::write_field(&mut m, "modifiers", &self.modifiers)?;
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_optional(&mut m, "type", &self.type_)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -1513,11 +1548,13 @@ impl hozo_runtime::json::Object for Override {
         let mut f0 = None;
         let mut f1 = None;
         let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "type" => f2 = hozo_runtime::json::read_field(&mut a)?,
+                "range" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -1525,6 +1562,7 @@ impl hozo_runtime::json::Object for Override {
             modifiers: hozo_runtime::json::required(f0, "modifiers")?,
             name: hozo_runtime::json::required(f1, "name")?,
             type_: f2,
+            range: hozo_runtime::json::required(f3, "range")?,
         })
     }
 }
@@ -1536,6 +1574,7 @@ pub struct OverrideDraft {
     pub modifiers: Modifiers,
     pub name: Token,
     pub type_: Option<TypeOrKeyword>,
+    pub range: hozo_common::generated::Range,
 }
 
 impl Override {
@@ -1545,6 +1584,7 @@ impl Override {
             modifiers: draft.modifiers,
             name: draft.name,
             type_: draft.type_,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -1560,6 +1600,8 @@ pub struct Index {
     pub key: TypeExpr,
     /// 値の型
     pub value: TypeExpr,
+    /// 要素の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for Index {
@@ -1568,6 +1610,7 @@ impl hozo_runtime::Json for Index {
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_field(&mut m, "key", &self.key)?;
         hozo_runtime::json::write_field(&mut m, "value", &self.value)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -1583,11 +1626,13 @@ impl hozo_runtime::json::Object for Index {
         let mut f0 = None;
         let mut f1 = None;
         let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "key" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "value" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -1595,6 +1640,7 @@ impl hozo_runtime::json::Object for Index {
             name: hozo_runtime::json::required(f0, "name")?,
             key: hozo_runtime::json::required(f1, "key")?,
             value: hozo_runtime::json::required(f2, "value")?,
+            range: hozo_runtime::json::required(f3, "range")?,
         })
     }
 }
@@ -1606,6 +1652,7 @@ pub struct IndexDraft {
     pub name: Token,
     pub key: TypeExpr,
     pub value: TypeExpr,
+    pub range: hozo_common::generated::Range,
 }
 
 impl Index {
@@ -1615,6 +1662,7 @@ impl Index {
             name: draft.name,
             key: draft.key,
             value: draft.value,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -1655,6 +1703,8 @@ pub struct ModelDecl {
     pub base: Option<Token>,
     /// 本体の要素のうち、誤りのなかったもの。書いた順
     pub members: Vec<Member>,
+    /// 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for ModelDecl {
@@ -1664,6 +1714,7 @@ impl hozo_runtime::Json for ModelDecl {
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_optional(&mut m, "base", &self.base)?;
         hozo_runtime::json::write_field(&mut m, "members", &self.members)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -1680,12 +1731,14 @@ impl hozo_runtime::json::Object for ModelDecl {
         let mut f1 = None;
         let mut f2 = None;
         let mut f3 = None;
+        let mut f4 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "base" => f2 = hozo_runtime::json::read_field(&mut a)?,
                 "members" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -1694,6 +1747,7 @@ impl hozo_runtime::json::Object for ModelDecl {
             name: hozo_runtime::json::required(f1, "name")?,
             base: f2,
             members: hozo_runtime::json::required(f3, "members")?,
+            range: hozo_runtime::json::required(f4, "range")?,
         })
     }
 }
@@ -1706,6 +1760,7 @@ pub struct ModelDeclDraft {
     pub name: Token,
     pub base: Option<Token>,
     pub members: Vec<Member>,
+    pub range: hozo_common::generated::Range,
 }
 
 impl ModelDecl {
@@ -1716,6 +1771,7 @@ impl ModelDecl {
             name: draft.name,
             base: draft.base,
             members: draft.members,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -1792,6 +1848,8 @@ pub struct ScalarDecl {
     pub name: Token,
     /// `extends` の後ろの型
     pub base: TypeExpr,
+    /// 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for ScalarDecl {
@@ -1800,6 +1858,7 @@ impl hozo_runtime::Json for ScalarDecl {
         hozo_runtime::json::write_field(&mut m, "modifiers", &self.modifiers)?;
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_field(&mut m, "base", &self.base)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -1815,11 +1874,13 @@ impl hozo_runtime::json::Object for ScalarDecl {
         let mut f0 = None;
         let mut f1 = None;
         let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "base" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -1827,6 +1888,7 @@ impl hozo_runtime::json::Object for ScalarDecl {
             modifiers: hozo_runtime::json::required(f0, "modifiers")?,
             name: hozo_runtime::json::required(f1, "name")?,
             base: hozo_runtime::json::required(f2, "base")?,
+            range: hozo_runtime::json::required(f3, "range")?,
         })
     }
 }
@@ -1838,6 +1900,7 @@ pub struct ScalarDeclDraft {
     pub modifiers: Modifiers,
     pub name: Token,
     pub base: TypeExpr,
+    pub range: hozo_common::generated::Range,
 }
 
 impl ScalarDecl {
@@ -1847,6 +1910,7 @@ impl ScalarDecl {
             modifiers: draft.modifiers,
             name: draft.name,
             base: draft.base,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -1886,6 +1950,8 @@ pub struct UnionMember {
     pub name: Token,
     /// `:` の後ろ。名前だけのメンバーは、ない
     pub type_: Option<ArmType>,
+    /// 要素の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for UnionMember {
@@ -1894,6 +1960,7 @@ impl hozo_runtime::Json for UnionMember {
         hozo_runtime::json::write_field(&mut m, "modifiers", &self.modifiers)?;
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_optional(&mut m, "type", &self.type_)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -1909,11 +1976,13 @@ impl hozo_runtime::json::Object for UnionMember {
         let mut f0 = None;
         let mut f1 = None;
         let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "type" => f2 = hozo_runtime::json::read_field(&mut a)?,
+                "range" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -1921,6 +1990,7 @@ impl hozo_runtime::json::Object for UnionMember {
             modifiers: hozo_runtime::json::required(f0, "modifiers")?,
             name: hozo_runtime::json::required(f1, "name")?,
             type_: f2,
+            range: hozo_runtime::json::required(f3, "range")?,
         })
     }
 }
@@ -1932,6 +2002,7 @@ pub struct UnionMemberDraft {
     pub modifiers: Modifiers,
     pub name: Token,
     pub type_: Option<ArmType>,
+    pub range: hozo_common::generated::Range,
 }
 
 impl UnionMember {
@@ -1941,6 +2012,7 @@ impl UnionMember {
             modifiers: draft.modifiers,
             name: draft.name,
             type_: draft.type_,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -1955,6 +2027,8 @@ pub struct UnionDecl {
     pub name: Token,
     /// メンバーのうち、誤りのなかったもの。書いた順
     pub members: Vec<UnionMember>,
+    /// 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for UnionDecl {
@@ -1963,6 +2037,7 @@ impl hozo_runtime::Json for UnionDecl {
         hozo_runtime::json::write_field(&mut m, "modifiers", &self.modifiers)?;
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_field(&mut m, "members", &self.members)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -1978,11 +2053,13 @@ impl hozo_runtime::json::Object for UnionDecl {
         let mut f0 = None;
         let mut f1 = None;
         let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "members" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -1990,6 +2067,7 @@ impl hozo_runtime::json::Object for UnionDecl {
             modifiers: hozo_runtime::json::required(f0, "modifiers")?,
             name: hozo_runtime::json::required(f1, "name")?,
             members: hozo_runtime::json::required(f2, "members")?,
+            range: hozo_runtime::json::required(f3, "range")?,
         })
     }
 }
@@ -2001,6 +2079,7 @@ pub struct UnionDeclDraft {
     pub modifiers: Modifiers,
     pub name: Token,
     pub members: Vec<UnionMember>,
+    pub range: hozo_common::generated::Range,
 }
 
 impl UnionDecl {
@@ -2010,6 +2089,7 @@ impl UnionDecl {
             modifiers: draft.modifiers,
             name: draft.name,
             members: draft.members,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -2086,6 +2166,8 @@ pub struct StateDecl {
     pub name: Token,
     /// 型
     pub type_: TypeExpr,
+    /// 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for StateDecl {
@@ -2094,6 +2176,7 @@ impl hozo_runtime::Json for StateDecl {
         hozo_runtime::json::write_field(&mut m, "modifiers", &self.modifiers)?;
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_field(&mut m, "type", &self.type_)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -2109,11 +2192,13 @@ impl hozo_runtime::json::Object for StateDecl {
         let mut f0 = None;
         let mut f1 = None;
         let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "type" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -2121,6 +2206,7 @@ impl hozo_runtime::json::Object for StateDecl {
             modifiers: hozo_runtime::json::required(f0, "modifiers")?,
             name: hozo_runtime::json::required(f1, "name")?,
             type_: hozo_runtime::json::required(f2, "type")?,
+            range: hozo_runtime::json::required(f3, "range")?,
         })
     }
 }
@@ -2132,6 +2218,7 @@ pub struct StateDeclDraft {
     pub modifiers: Modifiers,
     pub name: Token,
     pub type_: TypeExpr,
+    pub range: hozo_common::generated::Range,
 }
 
 impl StateDecl {
@@ -2141,6 +2228,7 @@ impl StateDecl {
             modifiers: draft.modifiers,
             name: draft.name,
             type_: draft.type_,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -2155,6 +2243,8 @@ pub struct AmbientDecl {
     pub name: Token,
     /// 型
     pub type_: TypeExpr,
+    /// 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for AmbientDecl {
@@ -2163,6 +2253,7 @@ impl hozo_runtime::Json for AmbientDecl {
         hozo_runtime::json::write_field(&mut m, "modifiers", &self.modifiers)?;
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_field(&mut m, "type", &self.type_)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -2178,11 +2269,13 @@ impl hozo_runtime::json::Object for AmbientDecl {
         let mut f0 = None;
         let mut f1 = None;
         let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "type" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -2190,6 +2283,7 @@ impl hozo_runtime::json::Object for AmbientDecl {
             modifiers: hozo_runtime::json::required(f0, "modifiers")?,
             name: hozo_runtime::json::required(f1, "name")?,
             type_: hozo_runtime::json::required(f2, "type")?,
+            range: hozo_runtime::json::required(f3, "range")?,
         })
     }
 }
@@ -2201,6 +2295,7 @@ pub struct AmbientDeclDraft {
     pub modifiers: Modifiers,
     pub name: Token,
     pub type_: TypeExpr,
+    pub range: hozo_common::generated::Range,
 }
 
 impl AmbientDecl {
@@ -2210,6 +2305,7 @@ impl AmbientDecl {
             modifiers: draft.modifiers,
             name: draft.name,
             type_: draft.type_,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -2223,6 +2319,8 @@ pub struct Param {
     pub name: Token,
     /// 型
     pub type_: TypeExpr,
+    /// 引数の範囲: 名前から、型の最後の字句まで（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for Param {
@@ -2230,6 +2328,7 @@ impl hozo_runtime::Json for Param {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_field(&mut m, "type", &self.type_)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -2244,16 +2343,19 @@ impl hozo_runtime::json::Object for Param {
     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
         let mut f0 = None;
         let mut f1 = None;
+        let mut f2 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "type" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             name: hozo_runtime::json::required(f0, "name")?,
             type_: hozo_runtime::json::required(f1, "type")?,
+            range: hozo_runtime::json::required(f2, "range")?,
         })
     }
 }
@@ -2264,6 +2366,7 @@ impl hozo_runtime::Validate for Param {}
 pub struct ParamDraft {
     pub name: Token,
     pub type_: TypeExpr,
+    pub range: hozo_common::generated::Range,
 }
 
 impl Param {
@@ -2272,6 +2375,7 @@ impl Param {
         let value = Param {
             name: draft.name,
             type_: draft.type_,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -2776,6 +2880,8 @@ pub struct OpDecl {
     pub type_: Option<FnType>,
     /// 本体（`Block`）。`;` で終わる宣言では、ない
     pub body: Option<Block>,
+    /// 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for OpDecl {
@@ -2786,6 +2892,7 @@ impl hozo_runtime::Json for OpDecl {
         hozo_runtime::json::write_field(&mut m, "params", &self.params)?;
         hozo_runtime::json::write_optional(&mut m, "type", &self.type_)?;
         hozo_runtime::json::write_optional(&mut m, "body", &self.body)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -2803,6 +2910,7 @@ impl hozo_runtime::json::Object for OpDecl {
         let mut f2 = None;
         let mut f3 = None;
         let mut f4 = None;
+        let mut f5 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
@@ -2810,6 +2918,7 @@ impl hozo_runtime::json::Object for OpDecl {
                 "params" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "type" => f3 = hozo_runtime::json::read_field(&mut a)?,
                 "body" => f4 = hozo_runtime::json::read_field(&mut a)?,
+                "range" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -2819,6 +2928,7 @@ impl hozo_runtime::json::Object for OpDecl {
             params: hozo_runtime::json::required(f2, "params")?,
             type_: f3,
             body: f4,
+            range: hozo_runtime::json::required(f5, "range")?,
         })
     }
 }
@@ -2832,6 +2942,7 @@ pub struct OpDeclDraft {
     pub params: Vec<Param>,
     pub type_: Option<FnType>,
     pub body: Option<Block>,
+    pub range: hozo_common::generated::Range,
 }
 
 impl OpDecl {
@@ -2843,6 +2954,7 @@ impl OpDecl {
             params: draft.params,
             type_: draft.type_,
             body: draft.body,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -2921,6 +3033,8 @@ pub struct ReadDecl {
     pub params: Vec<Param>,
     /// `:` の後ろ
     pub type_: ReadType,
+    /// 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for ReadDecl {
@@ -2930,6 +3044,7 @@ impl hozo_runtime::Json for ReadDecl {
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_field(&mut m, "params", &self.params)?;
         hozo_runtime::json::write_field(&mut m, "type", &self.type_)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -2946,12 +3061,14 @@ impl hozo_runtime::json::Object for ReadDecl {
         let mut f1 = None;
         let mut f2 = None;
         let mut f3 = None;
+        let mut f4 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "params" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "type" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -2960,6 +3077,7 @@ impl hozo_runtime::json::Object for ReadDecl {
             name: hozo_runtime::json::required(f1, "name")?,
             params: hozo_runtime::json::required(f2, "params")?,
             type_: hozo_runtime::json::required(f3, "type")?,
+            range: hozo_runtime::json::required(f4, "range")?,
         })
     }
 }
@@ -2972,6 +3090,7 @@ pub struct ReadDeclDraft {
     pub name: Token,
     pub params: Vec<Param>,
     pub type_: ReadType,
+    pub range: hozo_common::generated::Range,
 }
 
 impl ReadDecl {
@@ -2982,6 +3101,7 @@ impl ReadDecl {
             name: draft.name,
             params: draft.params,
             type_: draft.type_,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -3231,6 +3351,8 @@ pub struct EffectDecl {
     pub params: Vec<Param>,
     /// `:` の後ろ
     pub type_: EffectType,
+    /// 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for EffectDecl {
@@ -3240,6 +3362,7 @@ impl hozo_runtime::Json for EffectDecl {
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_field(&mut m, "params", &self.params)?;
         hozo_runtime::json::write_field(&mut m, "type", &self.type_)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -3256,12 +3379,14 @@ impl hozo_runtime::json::Object for EffectDecl {
         let mut f1 = None;
         let mut f2 = None;
         let mut f3 = None;
+        let mut f4 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "params" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "type" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -3270,6 +3395,7 @@ impl hozo_runtime::json::Object for EffectDecl {
             name: hozo_runtime::json::required(f1, "name")?,
             params: hozo_runtime::json::required(f2, "params")?,
             type_: hozo_runtime::json::required(f3, "type")?,
+            range: hozo_runtime::json::required(f4, "range")?,
         })
     }
 }
@@ -3282,6 +3408,7 @@ pub struct EffectDeclDraft {
     pub name: Token,
     pub params: Vec<Param>,
     pub type_: EffectType,
+    pub range: hozo_common::generated::Range,
 }
 
 impl EffectDecl {
@@ -3292,6 +3419,7 @@ impl EffectDecl {
             name: draft.name,
             params: draft.params,
             type_: draft.type_,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -3310,6 +3438,8 @@ pub struct ExceptionDecl {
     pub shape: Option<TypeExpr>,
     /// 形の値を作る本体（`Block`）。形を書いていなければ、ない。形を書いていれば、ある
     pub body: Option<Block>,
+    /// 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for ExceptionDecl {
@@ -3320,6 +3450,7 @@ impl hozo_runtime::Json for ExceptionDecl {
         hozo_runtime::json::write_field(&mut m, "params", &self.params)?;
         hozo_runtime::json::write_optional(&mut m, "shape", &self.shape)?;
         hozo_runtime::json::write_optional(&mut m, "body", &self.body)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -3337,6 +3468,7 @@ impl hozo_runtime::json::Object for ExceptionDecl {
         let mut f2 = None;
         let mut f3 = None;
         let mut f4 = None;
+        let mut f5 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
@@ -3344,6 +3476,7 @@ impl hozo_runtime::json::Object for ExceptionDecl {
                 "params" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "shape" => f3 = hozo_runtime::json::read_field(&mut a)?,
                 "body" => f4 = hozo_runtime::json::read_field(&mut a)?,
+                "range" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -3353,6 +3486,7 @@ impl hozo_runtime::json::Object for ExceptionDecl {
             params: hozo_runtime::json::required(f2, "params")?,
             shape: f3,
             body: f4,
+            range: hozo_runtime::json::required(f5, "range")?,
         })
     }
 }
@@ -3366,6 +3500,7 @@ pub struct ExceptionDeclDraft {
     pub params: Vec<Param>,
     pub shape: Option<TypeExpr>,
     pub body: Option<Block>,
+    pub range: hozo_common::generated::Range,
 }
 
 impl ExceptionDecl {
@@ -3377,6 +3512,7 @@ impl ExceptionDecl {
             params: draft.params,
             shape: draft.shape,
             body: draft.body,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -3417,6 +3553,8 @@ pub struct ValueTyping {
     pub subject: TypeExpr,
     /// `as` の後ろ: 型の式か、`else` か、`none`
     pub type_: TypeOrKeyword,
+    /// `CaseTyping` の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for ValueTyping {
@@ -3424,6 +3562,7 @@ impl hozo_runtime::Json for ValueTyping {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "subject", &self.subject)?;
         hozo_runtime::json::write_field(&mut m, "type", &self.type_)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -3438,16 +3577,19 @@ impl hozo_runtime::json::Object for ValueTyping {
     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
         let mut f0 = None;
         let mut f1 = None;
+        let mut f2 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "subject" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "type" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             subject: hozo_runtime::json::required(f0, "subject")?,
             type_: hozo_runtime::json::required(f1, "type")?,
+            range: hozo_runtime::json::required(f2, "range")?,
         })
     }
 }
@@ -3458,6 +3600,7 @@ impl hozo_runtime::Validate for ValueTyping {}
 pub struct ValueTypingDraft {
     pub subject: TypeExpr,
     pub type_: TypeOrKeyword,
+    pub range: hozo_common::generated::Range,
 }
 
 impl ValueTyping {
@@ -3466,6 +3609,7 @@ impl ValueTyping {
         let value = ValueTyping {
             subject: draft.subject,
             type_: draft.type_,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -3479,6 +3623,8 @@ pub struct ExceptionTyping {
     pub exceptions: Vec<Token>,
     /// `else`。例外の名前を書いたケースは、ない
     pub rest: Option<Token>,
+    /// `CaseTyping` の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for ExceptionTyping {
@@ -3486,6 +3632,7 @@ impl hozo_runtime::Json for ExceptionTyping {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "exceptions", &self.exceptions)?;
         hozo_runtime::json::write_optional(&mut m, "rest", &self.rest)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -3500,16 +3647,19 @@ impl hozo_runtime::json::Object for ExceptionTyping {
     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
         let mut f0 = None;
         let mut f1 = None;
+        let mut f2 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "exceptions" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "rest" => f1 = hozo_runtime::json::read_field(&mut a)?,
+                "range" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             exceptions: hozo_runtime::json::required(f0, "exceptions")?,
             rest: f1,
+            range: hozo_runtime::json::required(f2, "range")?,
         })
     }
 }
@@ -3520,6 +3670,7 @@ impl hozo_runtime::Validate for ExceptionTyping {}
 pub struct ExceptionTypingDraft {
     pub exceptions: Vec<Token>,
     pub rest: Option<Token>,
+    pub range: hozo_common::generated::Range,
 }
 
 impl ExceptionTyping {
@@ -3528,6 +3679,7 @@ impl ExceptionTyping {
         let value = ExceptionTyping {
             exceptions: draft.exceptions,
             rest: draft.rest,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -3573,6 +3725,8 @@ pub struct ClassifyCase {
     pub name: Token,
     /// `:` の後ろの `CaseTyping`。書いた順。書いていなければ、空
     pub typings: Vec<CaseTyping>,
+    /// 要素の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for ClassifyCase {
@@ -3581,6 +3735,7 @@ impl hozo_runtime::Json for ClassifyCase {
         hozo_runtime::json::write_field(&mut m, "modifiers", &self.modifiers)?;
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_field(&mut m, "typings", &self.typings)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -3596,11 +3751,13 @@ impl hozo_runtime::json::Object for ClassifyCase {
         let mut f0 = None;
         let mut f1 = None;
         let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "typings" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -3608,6 +3765,7 @@ impl hozo_runtime::json::Object for ClassifyCase {
             modifiers: hozo_runtime::json::required(f0, "modifiers")?,
             name: hozo_runtime::json::required(f1, "name")?,
             typings: hozo_runtime::json::required(f2, "typings")?,
+            range: hozo_runtime::json::required(f3, "range")?,
         })
     }
 }
@@ -3619,6 +3777,7 @@ pub struct ClassifyCaseDraft {
     pub modifiers: Modifiers,
     pub name: Token,
     pub typings: Vec<CaseTyping>,
+    pub range: hozo_common::generated::Range,
 }
 
 impl ClassifyCase {
@@ -3628,6 +3787,7 @@ impl ClassifyCase {
             modifiers: draft.modifiers,
             name: draft.name,
             typings: draft.typings,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -3644,6 +3804,8 @@ pub struct ClassifyDecl {
     pub subject: ClassifySubject,
     /// ケースのうち、誤りのなかったもの。書いた順
     pub cases: Vec<ClassifyCase>,
+    /// 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for ClassifyDecl {
@@ -3653,6 +3815,7 @@ impl hozo_runtime::Json for ClassifyDecl {
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_field(&mut m, "subject", &self.subject)?;
         hozo_runtime::json::write_field(&mut m, "cases", &self.cases)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -3669,12 +3832,14 @@ impl hozo_runtime::json::Object for ClassifyDecl {
         let mut f1 = None;
         let mut f2 = None;
         let mut f3 = None;
+        let mut f4 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "subject" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "cases" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -3683,6 +3848,7 @@ impl hozo_runtime::json::Object for ClassifyDecl {
             name: hozo_runtime::json::required(f1, "name")?,
             subject: hozo_runtime::json::required(f2, "subject")?,
             cases: hozo_runtime::json::required(f3, "cases")?,
+            range: hozo_runtime::json::required(f4, "range")?,
         })
     }
 }
@@ -3695,6 +3861,7 @@ pub struct ClassifyDeclDraft {
     pub name: Token,
     pub subject: ClassifySubject,
     pub cases: Vec<ClassifyCase>,
+    pub range: hozo_common::generated::Range,
 }
 
 impl ClassifyDecl {
@@ -3705,6 +3872,7 @@ impl ClassifyDecl {
             name: draft.name,
             subject: draft.subject,
             cases: draft.cases,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -4031,6 +4199,8 @@ pub struct FnDecorator {
     pub clauses: Vec<Clause>,
     /// 本体（`Block`）。`;` で終わる宣言では、ない
     pub body: Option<Block>,
+    /// 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for FnDecorator {
@@ -4044,6 +4214,7 @@ impl hozo_runtime::Json for FnDecorator {
         hozo_runtime::json::write_optional(&mut m, "rest", &self.rest)?;
         hozo_runtime::json::write_field(&mut m, "clauses", &self.clauses)?;
         hozo_runtime::json::write_optional(&mut m, "body", &self.body)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -4064,6 +4235,7 @@ impl hozo_runtime::json::Object for FnDecorator {
         let mut f5 = None;
         let mut f6 = None;
         let mut f7 = None;
+        let mut f8 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
@@ -4074,6 +4246,7 @@ impl hozo_runtime::json::Object for FnDecorator {
                 "rest" => f5 = hozo_runtime::json::read_field(&mut a)?,
                 "clauses" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "body" => f7 = hozo_runtime::json::read_field(&mut a)?,
+                "range" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -4086,6 +4259,7 @@ impl hozo_runtime::json::Object for FnDecorator {
             rest: f5,
             clauses: hozo_runtime::json::required(f6, "clauses")?,
             body: f7,
+            range: hozo_runtime::json::required(f8, "range")?,
         })
     }
 }
@@ -4102,6 +4276,7 @@ pub struct FnDecoratorDraft {
     pub rest: Option<DecoratorParam>,
     pub clauses: Vec<Clause>,
     pub body: Option<Block>,
+    pub range: hozo_common::generated::Range,
 }
 
 impl FnDecorator {
@@ -4116,6 +4291,7 @@ impl FnDecorator {
             rest: draft.rest,
             clauses: draft.clauses,
             body: draft.body,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -4136,6 +4312,8 @@ pub struct ForDecorator {
     pub rest: Option<DecoratorParam>,
     /// 付ける先（`Target`）。書いた順
     pub targets: Vec<KindRef>,
+    /// 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for ForDecorator {
@@ -4147,6 +4325,7 @@ impl hozo_runtime::Json for ForDecorator {
         hozo_runtime::json::write_field(&mut m, "params", &self.params)?;
         hozo_runtime::json::write_optional(&mut m, "rest", &self.rest)?;
         hozo_runtime::json::write_field(&mut m, "targets", &self.targets)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -4165,6 +4344,7 @@ impl hozo_runtime::json::Object for ForDecorator {
         let mut f3 = None;
         let mut f4 = None;
         let mut f5 = None;
+        let mut f6 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
@@ -4173,6 +4353,7 @@ impl hozo_runtime::json::Object for ForDecorator {
                 "params" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "rest" => f4 = hozo_runtime::json::read_field(&mut a)?,
                 "targets" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -4183,6 +4364,7 @@ impl hozo_runtime::json::Object for ForDecorator {
             params: hozo_runtime::json::required(f3, "params")?,
             rest: f4,
             targets: hozo_runtime::json::required(f5, "targets")?,
+            range: hozo_runtime::json::required(f6, "range")?,
         })
     }
 }
@@ -4197,6 +4379,7 @@ pub struct ForDecoratorDraft {
     pub params: Vec<DecoratorParam>,
     pub rest: Option<DecoratorParam>,
     pub targets: Vec<KindRef>,
+    pub range: hozo_common::generated::Range,
 }
 
 impl ForDecorator {
@@ -4209,6 +4392,7 @@ impl ForDecorator {
             params: draft.params,
             rest: draft.rest,
             targets: draft.targets,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -4223,6 +4407,8 @@ pub struct AliasDecorator {
     pub name: Token,
     /// `=` の後ろの適用（`DecoratorRef Args`）
     pub target: Decorator,
+    /// 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for AliasDecorator {
@@ -4231,6 +4417,7 @@ impl hozo_runtime::Json for AliasDecorator {
         hozo_runtime::json::write_field(&mut m, "modifiers", &self.modifiers)?;
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_field(&mut m, "target", &self.target)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -4246,11 +4433,13 @@ impl hozo_runtime::json::Object for AliasDecorator {
         let mut f0 = None;
         let mut f1 = None;
         let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "target" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -4258,6 +4447,7 @@ impl hozo_runtime::json::Object for AliasDecorator {
             modifiers: hozo_runtime::json::required(f0, "modifiers")?,
             name: hozo_runtime::json::required(f1, "name")?,
             target: hozo_runtime::json::required(f2, "target")?,
+            range: hozo_runtime::json::required(f3, "range")?,
         })
     }
 }
@@ -4269,6 +4459,7 @@ pub struct AliasDecoratorDraft {
     pub modifiers: Modifiers,
     pub name: Token,
     pub target: Decorator,
+    pub range: hozo_common::generated::Range,
 }
 
 impl AliasDecorator {
@@ -4278,6 +4469,7 @@ impl AliasDecorator {
             modifiers: draft.modifiers,
             name: draft.name,
             target: draft.target,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)
@@ -4328,6 +4520,8 @@ pub struct BindDecl {
     pub target: Token,
     /// `*` か `**`
     pub wildcard: Token,
+    /// 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
+    pub range: hozo_common::generated::Range,
 }
 
 impl hozo_runtime::Json for BindDecl {
@@ -4336,6 +4530,7 @@ impl hozo_runtime::Json for BindDecl {
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
         hozo_runtime::json::write_field(&mut m, "target", &self.target)?;
         hozo_runtime::json::write_field(&mut m, "wildcard", &self.wildcard)?;
+        hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -4351,11 +4546,13 @@ impl hozo_runtime::json::Object for BindDecl {
         let mut f0 = None;
         let mut f1 = None;
         let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "target" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "wildcard" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "range" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
@@ -4363,6 +4560,7 @@ impl hozo_runtime::json::Object for BindDecl {
             name: hozo_runtime::json::required(f0, "name")?,
             target: hozo_runtime::json::required(f1, "target")?,
             wildcard: hozo_runtime::json::required(f2, "wildcard")?,
+            range: hozo_runtime::json::required(f3, "range")?,
         })
     }
 }
@@ -4374,6 +4572,7 @@ pub struct BindDeclDraft {
     pub name: Token,
     pub target: Token,
     pub wildcard: Token,
+    pub range: hozo_common::generated::Range,
 }
 
 impl BindDecl {
@@ -4383,6 +4582,7 @@ impl BindDecl {
             name: draft.name,
             target: draft.target,
             wildcard: draft.wildcard,
+            range: draft.range,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)

@@ -111,6 +111,24 @@ pub trait Requirements {
     ///   （`ValueTyping`）の `as` の後ろの `else` と `none`、`CaseKind` の `of` の後ろの `any` と `never`）は、`TypeExpr` に入れず、
     ///   union `TypeOrKeyword` のアーム `Keyword`。`CaseTyping` の `"any" "exception" "as" …` の形の `else` は、`TypeOrKeyword` では
     ///   なく、`ExceptionTyping.rest`（`Requirement.ANALYZER_REQ12`）。
+    ///
+    /// 範囲: 木の `range` は、その生成規則の、最初の字句の始まりから、最後の字句の終わりまで（配線の本体の木と、同じ決まり。
+    /// `Requirement.ANALYZER_REQ13`）。`plugins/language/docs/ir.md` が位置（`span`）を持たせるものに当たる型が、持つ。
+    ///
+    /// | `range` を持つ型 | 生成規則と、最初と最後の字句 | 入れる所 |
+    /// |---|---|---|
+    /// | `Tree` のアームの型（`BindDecl` を除く） | `Decl`: 修飾（説明のコメント、デコレータの適用、核の印、`export`）の最初の字句から、終わりの `;` か、本体を閉じる `}` まで | 範囲の `Chunk.range`（宣言の配線。`DecoratorDecl` は、葉 `decoratorHead`） |
+    /// | `BindDecl` | `BindDecl`: `bind` から、`;` まで | `Chunk.range`（配線 `bindDecl`） |
+    /// | `Field`、`Override`、`UnionMember`、`ClassifyCase` | その生成規則: 修飾の最初の字句から、`;` まで | 要素の範囲の `Chunk.range`（要素の配線） |
+    /// | `Index` | `Index`: `[` から、`;` まで | 要素の範囲の `Chunk.range`（配線 `indexDecl`） |
+    /// | `Decorator` | `Decorator`: `@` から、名前か、`)` まで。`AliasDecorator.target` は、名前から、`)` まで | 葉 `decorators`、葉 `decoratorHead` |
+    /// | `ValueTyping`、`ExceptionTyping` | `CaseTyping`: 最初の字句から、`as` の後ろの、最後の字句まで | 葉 `caseTypings` |
+    /// | `Param` | `OpParam`: 名前から、型の最後の字句まで | 配線 `parameter`（名前の字句と、`TypeExpr.range` から） |
+    /// | `TypeExpr` | `Type`: 頭の最初の字句から、後ろに付く `[]`、`?`、絞り込みの、最後の字句まで | 葉 `typeExpr` |
+    ///
+    /// - 範囲（`Chunk`）一つから作る木の `range` は、どれも、`Chunk.range`（葉 `chunks` が入れる）: 修飾の最初の字句から、
+    ///   終端の最後の字句まで。
+    /// - ほかの型は、`range` を持たない。位置は、その型が持つ字句（`Token.range`）から読む。
     /// 指している設計: hozo.analyzer.trees
     fn analyzer_req8(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req9 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ9: op `trees` が返す木の、修飾と、デコレータの適用は、`main/docs/grammar.md`「ファイルと宣言」「デコレータの適用」の
