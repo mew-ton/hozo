@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR10）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR11）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR10 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR11 */
   classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -539,7 +539,7 @@ namespace hozo.decisions {
      * @adr.consequence 語彙のファイルを渡さない呼び方（`parse(files, [])`）の結果は、引数が一つだったときと同じ。葉 `duplicates`
      *   の引数は、二つ。同じプラグインの、語彙の宣言どうしの名前の重なりも、`NS_REQ3` になる。語彙の宣言と名前の重なる仕様の
      *   宣言が、二つあれば、どちらも `RES_REQ6` になる。語彙の宣言を使う所の解決（`RES_REQ1`）、語彙が配る名前空間に、仕様が
-     *   宣言を足すこと（`RES_REQ8`）、語彙どうしで、型の中身が違うこと（`RES_REQ11`）は、確かめない。
+     *   宣言を足すこと（`RES_REQ8`）、大文字・小文字と `_` だけが違う名前（`RES_REQ11`）は、確かめない。
      * @adr.alternative 仕様のファイルと、語彙のファイルを、一つの並びで受け取り、パスの頭（`hozo:plugin/`）で見分ける: 語彙か
      *   どうかが、パスの書き方の約束に入り、型に出ない
      * @adr.alternative 表を一つにして、行に、語彙の宣言かどうかの印を持たせる: 重なりを見つける葉が、印の組み合わせ（仕様と
@@ -552,5 +552,53 @@ namespace hozo.decisions {
     @adr.amends(Decision000.ANALYZER_ADR1, Decision000.ANALYZER_ADR4)
     @adr.proposed
     ANALYZER_ADR10;
+
+    /**
+     * op `hozo.analyzer.parse` は、語彙の名前空間に、仕様が書いたブロック（`RES_REQ8`）と、似た名前の宣言（`RES_REQ11`）を、
+     * 診断にする。
+     *
+     * - **名前空間のブロック**は、葉 `scopes` が、頭（`Heading`）で返す: 名前空間の名前、外側のブロックの名前、ブロックに書いた
+     *   名前の位置。頭に違反のあるブロックは、返さない。ファイルのパスを添えたもの（`Space`）を、仕様のファイルと、語彙の
+     *   ファイルで、別の並びに集める。
+     * - **語彙の名前空間**は、語彙のファイルのブロックの名前の、すべて。入れ子のブロックと、中身が空のブロックの名前も、入る。
+     *   `namespace acme.auth { }` が入れるのは `acme.auth` で、`acme` は、入らない。
+     * - **`RES_REQ8`** は、仕様のブロックのうち、名前が、語彙の名前空間と同じか、その下で（葉 `claimed`）、外側のブロックが、
+     *   そうでないもの（葉 `outermost`）。ブロックごとに、一つ。位置は、ブロックに書いた名前。中の宣言は、宣言の表に入り、
+     *   `RES_REQ6` と `RES_REQ11` も、ほかの宣言と同じに出る。
+     * - **`RES_REQ11`** は、宣言の表の行のうち、同じスコープの、同じ組に、畳んだ名前が同じで、名前の違う、前の行があるもの
+     *   （葉 `similar`）。位置は、その宣言の名前。
+     *   - 組（分類 `Group`）は、二つ: 型の位置に書く名前（model、scalar、union、exception、classify）と、呼ぶ、付ける、読む
+     *     名前（state、ambient、op、read、effect、decorator）。組の違う宣言は、比べない。
+     *   - 畳んだ名前（葉 `folded`）は、大文字を小文字にし、`_` を除いた名前。
+     *   - 仕様の宣言は、前の仕様の宣言と、語彙の宣言と比べ、位置は、仕様の側（`similar(仕様の表, 語彙の表)`）。語彙の宣言は、
+     *     前の語彙の宣言と比べ、位置は、後の語彙の側（`similar(語彙の表, [])`）。
+     *   - 同じ名前の、前の宣言がある宣言（葉 `duplicates` が返す行。`RES_REQ6` か `NS_REQ3` になる）には、重ねない。
+     *
+     * @adr.context op `hozo.analyzer.parse` は、仕様のファイルと、語彙のファイルを読み、宣言の表を、二つ作る
+     *   （決定 ANALYZER_ADR10）。名前の診断は、同じ名前の宣言（`RES_REQ6`、`NS_REQ3`）と、核の型と形の名前（`RES_REQ7`）の、
+     *   三つだった。葉 `scopes` は、名前空間ごとに、名前と、直下のコード（`Scope`）を返し、ブロックに書いた名前の位置と、
+     *   ブロックの入れ子は、返さなかった: 語彙のファイルが、どの名前空間を宣言したかは、宣言のある名前空間からしか分からず、
+     *   中身が空のブロックは、どこにも残らなかった。
+     * @adr.consequence `Scoping` は、ブロックの頭の並び（`headings`）を、`FileRead` は、ブロックの並び（`spaces`）を持つ。今の実装
+     *   `hozoc-old` と、次の中身で、診断が違う。
+     *
+     *   - `RES_REQ11`: 同じ名前の宣言（`RES_REQ6` になる宣言）とも、比べる。`model Order`、`fn Order`、`fn ORDER` の順に書けば、
+     *     `fn ORDER` は、`fn Order` と比べて、診断になる（今の実装は、`RES_REQ6` になった宣言を、比べる相手にしない）。
+     *   - `RES_REQ11`: 語彙の宣言 `decorator gMark` と似た名前の、仕様の宣言 `decorator g_mark` は、同じ仕様に、語彙の宣言と
+     *     同じ名前の宣言（`model gMark`）があっても、診断になる（今の実装は、そのとき、診断にしない）。
+     *
+     *   op `trees` は、変わらない。
+     * @adr.alternative 語彙の名前空間を、語彙の宣言の表（`Entry` の `Declaration.namespace`）から集める: 中身が空のブロックと、
+     *   中に名前空間だけを持つブロックの名前が、落ちる
+     * @adr.alternative ブロックに、囲むブロックへの参照を持たせ、いちばん外側かを、参照をたどって決める: 入れ子の形の型が要る。
+     *   語彙の名前空間かどうかは、名前だけで決まるので、外側のブロックの名前で、足りる
+     * @adr.alternative 似た名前を、葉 `duplicates` に、比べ方の引数を足して見つける: 同じ名前は、組を見ず、似た名前は、組を見る
+     *   ので、一つの葉の中に、二つの比べ方が入る
+     * @adr.alternative `RES_REQ6` になった宣言を、似た名前の比べる相手から外す: 比べる相手が、宣言の順と、別の診断の結果で
+     *   変わり、同じ二つの宣言の診断が、間に書いた宣言で変わる
+     */
+    @adr.amends(Decision000.ANALYZER_ADR10)
+    @adr.proposed
+    ANALYZER_ADR11;
   }
 }
