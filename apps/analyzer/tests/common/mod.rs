@@ -44,7 +44,12 @@
 //! | `Primary.Record` | `rec{名前: 値, 名前}` |
 //! | `Primary.List` | `[値, 値]` |
 //!
-//! `range` は、文字列に書かない。[`Shown::ranges`] が、木を書いた順に、`種類: ソースの、その範囲の文字` の並びで返す。種類は、
+//! 宣言の木の `range`（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）も、文字列に書かない。[`Shown::spans`] が、
+//! 木を書いた順に、`種類: ソースの、その範囲の文字` の並びで返す。種類は、`Tree` のアームの名前（デコレータの宣言は
+//! `DecoratorFn`、`DecoratorFor`、`DecoratorAlias`）、`Field`、`Override`、`Index`、`UnionMember`、`ClassifyCase`、`Decorator`、
+//! `ValueTyping`、`ExceptionTyping`、`Param`、`Type`（`TypeExpr`）。
+//!
+//! 配線の本体の `range` は、文字列に書かない。[`Shown::ranges`] が、木を書いた順に、`種類: ソースの、その範囲の文字` の並びで返す。種類は、
 //! `Block`、`Stmt`、`Call`、`Throw`、`Match`、`MatchArm`、`ElseArm`、`Record`、`List`、`Catching`（`Try.catching`）。
 
 // テストのクレートごとに、使う書き方が違う。
@@ -54,7 +59,8 @@ use hozo_analyzer::generated::{
     AnyType, Arg, ArgValue, Arm, ArmBody, ArmType, Atom, Block, Call, CaseTyping, ClassifyCase,
     ClassifySubject, Clause, Decorator, DecoratorDecl, DecoratorParam, EffectTarget, EffectType,
     Expr, FnType, Handler, KindRef, Match, MatchArms, Member, Modifiers, Param, ParamType, Primary,
-    Stmt, StmtForm, Throw, Token, Tree, TypeExpr, TypeOrKeyword, TypePrefix, UnionMember,
+    ShapedType, Stmt, StmtForm, Throw, Token, Tree, TypeExpr, TypeOrKeyword, TypePrefix,
+    UnionMember,
 };
 use hozo_common::generated::{Position, Range};
 
@@ -77,6 +83,8 @@ pub struct Shown {
     unread: Vec<Token>,
     /// 木が持つ `range`（木を書いた順）。
     ranges: Vec<Ranged>,
+    /// 宣言の木が持つ `range`（木を書いた順）: 種類と、範囲。
+    spans: Vec<(&'static str, Range)>,
 }
 
 /// 位置 `at` の、`source` の中の、バイトのオフセット。列は、コードポイントで数える。
@@ -162,6 +170,29 @@ impl Shown {
                 format!("{}: {text}", ranged.kind)
             })
             .collect()
+    }
+
+    /// 宣言の木が持つ `range` を、木を書いた順に、`種類: ソースの、その範囲の文字` で返す。
+    pub fn spans(&self, source: &str) -> Vec<String> {
+        self.spans
+            .iter()
+            .map(|(kind, range)| {
+                let inside = |at: &Position| at.line >= 1 && at.col >= 1;
+                let text = if inside(&range.start) && inside(&range.end) {
+                    let start = offset_of(source, &range.start);
+                    let end = offset_of(source, &range.end);
+                    source.get(start..end).filter(|_| start < end)
+                } else {
+                    None
+                };
+                format!("{kind}: {}", text.unwrap_or("<outside the source>"))
+            })
+            .collect()
+    }
+
+    /// 宣言の木が持つ `range` を、覚える。
+    fn span(&mut self, kind: &'static str, range: &Range) {
+        self.spans.push((kind, range.clone()));
     }
 
     /// `range` を持つ木を書く: `show` が書いた字句を、その `range` の中の字句として覚える。
@@ -426,6 +457,7 @@ impl Shown {
     }
 
     pub fn type_expr(&mut self, expr: &TypeExpr) {
+        self.span("Type", &expr.range);
         match &expr.prefix {
             TypePrefix::Named(name) => self.token(name),
             TypePrefix::Literal(value) => {
@@ -483,6 +515,7 @@ impl Shown {
     }
 
     pub fn decorator(&mut self, decorator: &Decorator) {
+        self.span("Decorator", &decorator.range);
         self.put("@");
         self.token(&decorator.name);
         if !decorator.args.is_empty() {
@@ -517,12 +550,14 @@ impl Shown {
     fn member(&mut self, member: &Member) {
         match member {
             Member::Field(field) => {
+                self.span("Field", &field.range);
                 self.modifiers(&field.modifiers);
                 self.token(&field.name);
                 self.put(": ");
                 self.type_expr(&field.type_);
             }
             Member::Override(overridden) => {
+                self.span("Override", &overridden.range);
                 self.modifiers(&overridden.modifiers);
                 self.put("override ");
                 self.token(&overridden.name);
@@ -532,6 +567,7 @@ impl Shown {
                 }
             }
             Member::Index(index) => {
+                self.span("Index", &index.range);
                 self.put("[");
                 self.token(&index.name);
                 self.put(": ");
@@ -554,6 +590,7 @@ impl Shown {
     }
 
     fn union_member(&mut self, member: &UnionMember) {
+        self.span("UnionMember", &member.range);
         self.modifiers(&member.modifiers);
         self.token(&member.name);
         match &member.type_ {
@@ -571,6 +608,7 @@ impl Shown {
     }
 
     fn param(&mut self, param: &Param) {
+        self.span("Param", &param.range);
         self.token(&param.name);
         self.put(": ");
         self.type_expr(&param.type_);
@@ -682,11 +720,13 @@ impl Shown {
     fn case_typing(&mut self, typing: &CaseTyping) {
         match typing {
             CaseTyping::Value(value) => {
+                self.span("ValueTyping", &value.range);
                 self.type_expr(&value.subject);
                 self.put(" as ");
                 self.type_or_keyword(&value.type_);
             }
             CaseTyping::Exception(exception) => {
+                self.span("ExceptionTyping", &exception.range);
                 self.put("any exception as ");
                 self.tokens(&exception.exceptions, " | ");
                 if let Some(rest) = &exception.rest {
@@ -703,6 +743,7 @@ impl Shown {
     }
 
     fn classify_case(&mut self, case: &ClassifyCase) {
+        self.span("ClassifyCase", &case.range);
         self.modifiers(&case.modifiers);
         self.token(&case.name);
         if !case.typings.is_empty() {
@@ -782,6 +823,7 @@ impl Shown {
     pub fn decorator_decl(&mut self, decl: &DecoratorDecl) {
         match decl {
             DecoratorDecl::Fn(decl) => {
+                self.span("DecoratorFn", &decl.range);
                 self.put("DecoratorFn: ");
                 self.marks(&decl.marks);
                 self.modifiers(&decl.modifiers);
@@ -794,6 +836,7 @@ impl Shown {
                 self.decl_body(decl.body.as_ref());
             }
             DecoratorDecl::For(decl) => {
+                self.span("DecoratorFor", &decl.range);
                 self.put("DecoratorFor: ");
                 self.marks(&decl.marks);
                 self.modifiers(&decl.modifiers);
@@ -803,6 +846,7 @@ impl Shown {
                 self.each(&decl.targets, ", ", Shown::kind_ref);
             }
             DecoratorDecl::Alias(decl) => {
+                self.span("DecoratorAlias", &decl.range);
                 self.put("DecoratorAlias: ");
                 self.modifiers(&decl.modifiers);
                 self.token(&decl.name);
@@ -815,6 +859,7 @@ impl Shown {
     pub fn tree(&mut self, tree: &Tree) {
         match tree {
             Tree::Model(decl) => {
+                self.span("Model", &decl.range);
                 self.put("Model: ");
                 self.modifiers(&decl.modifiers);
                 self.token(&decl.name);
@@ -826,6 +871,7 @@ impl Shown {
                 self.block(&decl.members, Shown::member);
             }
             Tree::Scalar(decl) => {
+                self.span("Scalar", &decl.range);
                 self.put("Scalar: ");
                 self.modifiers(&decl.modifiers);
                 self.token(&decl.name);
@@ -833,6 +879,7 @@ impl Shown {
                 self.type_expr(&decl.base);
             }
             Tree::Union(decl) => {
+                self.span("Union", &decl.range);
                 self.put("Union: ");
                 self.modifiers(&decl.modifiers);
                 self.token(&decl.name);
@@ -840,6 +887,7 @@ impl Shown {
                 self.block(&decl.members, Shown::union_member);
             }
             Tree::State(decl) => {
+                self.span("State", &decl.range);
                 self.put("State: ");
                 self.modifiers(&decl.modifiers);
                 self.token(&decl.name);
@@ -847,6 +895,7 @@ impl Shown {
                 self.type_expr(&decl.type_);
             }
             Tree::Ambient(decl) => {
+                self.span("Ambient", &decl.range);
                 self.put("Ambient: ");
                 self.modifiers(&decl.modifiers);
                 self.token(&decl.name);
@@ -854,6 +903,7 @@ impl Shown {
                 self.type_expr(&decl.type_);
             }
             Tree::Op(decl) => {
+                self.span("Op", &decl.range);
                 self.put("Op: ");
                 self.modifiers(&decl.modifiers);
                 self.token(&decl.name);
@@ -865,6 +915,7 @@ impl Shown {
                 self.decl_body(decl.body.as_ref());
             }
             Tree::Read(decl) => {
+                self.span("Read", &decl.range);
                 self.put("Read: ");
                 self.modifiers(&decl.modifiers);
                 self.token(&decl.name);
@@ -878,6 +929,7 @@ impl Shown {
                 self.token(&decl.type_.target);
             }
             Tree::Effect(decl) => {
+                self.span("Effect", &decl.range);
                 self.put("Effect: ");
                 self.modifiers(&decl.modifiers);
                 self.token(&decl.name);
@@ -886,6 +938,7 @@ impl Shown {
                 self.effect_type(&decl.type_);
             }
             Tree::Exception(decl) => {
+                self.span("Exception", &decl.range);
                 self.put("Exception: ");
                 self.modifiers(&decl.modifiers);
                 self.token(&decl.name);
@@ -897,6 +950,7 @@ impl Shown {
                 self.decl_body(decl.body.as_ref());
             }
             Tree::Classify(decl) => {
+                self.span("Classify", &decl.range);
                 self.put("Classify: ");
                 self.modifiers(&decl.modifiers);
                 self.token(&decl.name);
@@ -907,6 +961,7 @@ impl Shown {
             }
             Tree::Decorator(decl) => self.decorator_decl(decl),
             Tree::Bind(decl) => {
+                self.span("Bind", &decl.range);
                 self.put("Bind: ");
                 self.token(&decl.name);
                 self.put(" to ");
@@ -923,4 +978,29 @@ pub fn shown(show: impl FnOnce(&mut Shown)) -> Shown {
     let mut shown = Shown::default();
     show(&mut shown);
     shown
+}
+
+/// 行も列も 0 の範囲: `range` を比べない木の、`range` に入れる。
+pub fn no_range() -> Range {
+    Range {
+        start: Position { line: 0, col: 0 },
+        end: Position { line: 0, col: 0 },
+    }
+}
+
+/// 型の式 `expr` の、`range`（中の型の式のものも）を、[`no_range`] に替えたもの。
+pub fn unranged(expr: &TypeExpr) -> TypeExpr {
+    let prefix = match &expr.prefix {
+        TypePrefix::Shaped(shaped) => TypePrefix::Shaped(Box::new(ShapedType {
+            shape: shaped.shape.clone(),
+            inner: unranged(&shaped.inner),
+        })),
+        prefix => prefix.clone(),
+    };
+    TypeExpr {
+        prefix,
+        suffixes: expr.suffixes.clone(),
+        cases: expr.cases.clone(),
+        range: no_range(),
+    }
 }

@@ -514,6 +514,7 @@ impl Impl {
             modifiers: <Modifiers>::clone(&modifiers),
             name: <Token>::clone(&typed.name),
             type_: <TypeExpr>::clone(&typed.type_),
+            range: <hozo_common::generated::Range>::clone(&chunk.range),
         });
     }
 
@@ -551,6 +552,7 @@ impl Impl {
             modifiers: <Modifiers>::clone(&modifiers),
             name: <Token>::clone(&named.token),
             type_: <Option<TypeOrKeyword>>::clone(&changed),
+            range: <hozo_common::generated::Range>::clone(&chunk.range),
         });
     }
 
@@ -570,6 +572,7 @@ impl Impl {
             name: <Token>::clone(&key.name),
             key: <TypeExpr>::clone(&key.type_),
             value: <TypeExpr>::clone(&value.expr),
+            range: <hozo_common::generated::Range>::clone(&chunk.range),
         });
     }
 
@@ -688,6 +691,7 @@ impl Impl {
                 name: <Token>::clone(&named.token),
                 base: <Option<Token>>::clone(&base),
                 members: <Vec<Member>>::clone(&body.members),
+                range: <hozo_common::generated::Range>::clone(&chunk.range),
             })],
         });
     }
@@ -706,6 +710,7 @@ impl Impl {
             modifiers: <Modifiers>::clone(&modifiers),
             name: <Token>::clone(&named.token),
             base: <TypeExpr>::clone(&after.expr),
+            range: <hozo_common::generated::Range>::clone(&chunk.range),
         });
     }
 
@@ -723,6 +728,7 @@ impl Impl {
             modifiers: <Modifiers>::clone(&modifiers),
             name: <Token>::clone(&named.token),
             type_: <TypeExpr>::clone(&after.expr),
+            range: <hozo_common::generated::Range>::clone(&chunk.range),
         });
     }
 
@@ -740,6 +746,7 @@ impl Impl {
             modifiers: <Modifiers>::clone(&modifiers),
             name: <Token>::clone(&named.token),
             type_: <TypeExpr>::clone(&after.expr),
+            range: <hozo_common::generated::Range>::clone(&chunk.range),
         });
     }
 
@@ -826,6 +833,7 @@ impl Impl {
                 modifiers: <Modifiers>::clone(&modifiers),
                 name: <Token>::clone(&s.token),
                 type_: <Option<ArmType>>::clone(&typed),
+                range: <hozo_common::generated::Range>::clone(&chunk.range),
             }],
         });
     }
@@ -923,6 +931,7 @@ impl Impl {
                 modifiers: <Modifiers>::clone(&modifiers),
                 name: <Token>::clone(&named.token),
                 members: <Vec<UnionMember>>::clone(&body.members),
+                range: <hozo_common::generated::Range>::clone(&chunk.range),
             })],
         });
     }
@@ -938,6 +947,10 @@ impl Impl {
         return Ok(Param {
             name: <Token>::clone(&named.token),
             type_: <TypeExpr>::clone(&after.expr),
+            range: hozo_common::generated::Range {
+                start: <hozo_common::generated::Position>::clone(&named.token.range.start),
+                end: <hozo_common::generated::Position>::clone(&after.expr.range.end),
+            },
         });
     }
 
@@ -1054,6 +1067,7 @@ impl Impl {
                 params: <Vec<Param>>::clone(&head.params),
                 type_: <Option<FnType>>::clone(&typed),
                 body: <Option<Block>>::clone(&body.block),
+                range: <hozo_common::generated::Range>::clone(&chunk.range),
             })],
         });
     }
@@ -1122,6 +1136,7 @@ impl Impl {
             name: <Token>::clone(&head.name),
             params: <Vec<Param>>::clone(&head.params),
             type_: <ReadType>::clone(&signature),
+            range: <hozo_common::generated::Range>::clone(&chunk.range),
         });
     }
 
@@ -1140,6 +1155,7 @@ impl Impl {
             name: <Token>::clone(&head.name),
             params: <Vec<Param>>::clone(&head.params),
             type_: <EffectType>::clone(&signature),
+            range: <hozo_common::generated::Range>::clone(&chunk.range),
         });
     }
 
@@ -1237,6 +1253,7 @@ impl Impl {
                 params: <Vec<Param>>::clone(&head.params),
                 shape: <Option<TypeExpr>>::clone(&shape),
                 body: <Option<Block>>::clone(&body.block),
+                range: <hozo_common::generated::Range>::clone(&chunk.range),
             })],
         });
     }
@@ -1257,6 +1274,7 @@ impl Impl {
             name: <Token>::clone(&named.token),
             target: <Token>::clone(&space.token),
             wildcard: <Token>::clone(&all.token),
+            range: <hozo_common::generated::Range>::clone(&chunk.range),
         });
     }
 
@@ -1272,6 +1290,7 @@ impl Impl {
             modifiers: <Modifiers>::clone(&modifiers),
             name: <Token>::clone(&named.token),
             typings: <Vec<CaseTyping>>::clone(&typings),
+            range: <hozo_common::generated::Range>::clone(&chunk.range),
         });
     }
 
@@ -1372,6 +1391,7 @@ impl Impl {
                 name: <Token>::clone(&named.token),
                 subject: <ClassifySubject>::clone(&subject),
                 cases: <Vec<ClassifyCase>>::clone(&body.cases),
+                range: <hozo_common::generated::Range>::clone(&chunk.range),
             })],
         });
     }

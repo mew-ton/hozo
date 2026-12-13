@@ -11,7 +11,7 @@
 
 mod common;
 
-use common::shown;
+use common::{no_range, shown, unranged};
 use hozo_analyzer::generated::rust_design::{run_requirements, Requirements};
 use hozo_analyzer::generated::{
     Cursor, Leaves, OutOfOrder, ShapedType, Token, TypeExpr, TypePrefix, TypeRead,
@@ -241,10 +241,10 @@ fn read_type(source: &str) -> Result<TypeRead, Error> {
     hozo_analyzer::Analyzer.type_expr(&at)
 }
 
-/// 一行の `source` の頭から読んだ型の式。
+/// 一行の `source` の頭から読んだ型の式。`range` は、[`no_range`] に替える（`range` は、`Requirement.ANALYZER_REQ8` のケースで比べる）。
 fn type_of(source: &str) -> TypeExpr {
     match read_type(source) {
-        Ok(read) => read.expr,
+        Ok(read) => unranged(&read.expr),
         Err(err) => panic!("{source}: want the type, got {err}"),
     }
 }
@@ -270,6 +270,7 @@ fn type_expr(prefix: TypePrefix, suffixes: Vec<Token>, cases: Vec<Token>) -> Typ
         prefix,
         suffixes,
         cases,
+        range: no_range(),
     }
 }
 
@@ -329,6 +330,35 @@ fn assert_ranges(source: &str, want: &[&str]) {
         .flat_map(|tree| shown(|s| s.tree(tree)).ranges(source))
         .collect();
     assert_eq!(got, want, "source: {source:?}");
+}
+
+/// op `trees` が、`source` から返す宣言の木の `range` が、木を書いた順に、`want`（`種類: ソースの、その範囲の文字`。種類は
+/// `common`）であることを確かめる。
+fn assert_spans(source: &str, want: &[&str]) {
+    for span in want {
+        let text = span.split_once(": ").map_or("", |(_, text)| text);
+        assert!(source.contains(text), "{span:?} is not in {source:?}");
+    }
+    let file = SourceFile {
+        path: PATH.to_string(),
+        content: source.to_string(),
+    };
+    let trees = match hozo_analyzer::ops().trees(&file) {
+        Ok(trees) => trees,
+        Err(err) => panic!("{source}: want the trees, got {err}"),
+    };
+    let got: Vec<String> = trees
+        .iter()
+        .flat_map(|tree| shown(|s| s.tree(tree)).spans(source))
+        .collect();
+    assert_eq!(got, want, "source: {source:?}");
+}
+
+/// `cases`（ケースの名前、ソース、期待する宣言の木の `range`）を、ケース「範囲: 名前」にして走らせる。
+fn span_cases(t: &mut Suite, cases: &[(&str, &str, &[&str])]) {
+    for (name, source, want) in cases {
+        t.case(&format!("範囲: {name}"), || assert_spans(source, want));
+    }
 }
 
 /// 本体が `inner` の op `f` の、一行のソース。
@@ -1642,6 +1672,362 @@ impl Requirements for Analyzer {
                     "型の式は、Typed",
                     "fn f(): Order;\n",
                     &["Op: f() : Order"],
+                ),
+            ],
+        );
+        span_cases(
+            t,
+            &[
+                (
+                    "修飾のない宣言は、最初の語から、終わりの ; まで",
+                    "state users: list<User>;\n",
+                    &[
+                        "State: state users: list<User>;",
+                        "Type: list<User>",
+                        "Type: User",
+                    ],
+                ),
+                (
+                    "前後の空白、改行、隣の宣言は、入らない",
+                    "\n  fn f();   fn g();\n\n",
+                    &[
+                        "Op: fn f();",
+                        "Op: fn g();",
+                    ],
+                ),
+                (
+                    "説明のコメント、デコレータの適用、export を持つ宣言は、説明のコメントから、本体を閉じる } まで",
+                    "/** d */\n@m(1)\n@k\nexport model A extends B {\n  x: int;\n}\nmodel Z { y: int; }\n",
+                    &[
+                        "Model: /** d */\n@m(1)\n@k\nexport model A extends B {\n  x: int;\n}",
+                        "Decorator: @m(1)",
+                        "Decorator: @k",
+                        "Field: x: int;",
+                        "Type: int",
+                        "Model: model Z { y: int; }",
+                        "Field: y: int;",
+                        "Type: int",
+                    ],
+                ),
+                (
+                    "デコレータの適用で始まる宣言は、@ から",
+                    "@k\nambient fallback: string;\n",
+                    &[
+                        "Ambient: @k\nambient fallback: string;",
+                        "Decorator: @k",
+                        "Type: string",
+                    ],
+                ),
+                (
+                    "export で始まる宣言は、export から",
+                    "export scalar Email extends string;\n",
+                    &[
+                        "Scalar: export scalar Email extends string;",
+                        "Type: string",
+                    ],
+                ),
+                (
+                    "核の印で始まる宣言は、核の印の @ から",
+                    "@repeatable\ndecorator filter(column: string) for read;\n",
+                    &[
+                        "DecoratorFor: @repeatable\ndecorator filter(column: string) for read;",
+                        "Type: string",
+                    ],
+                ),
+                (
+                    "説明のコメントの中の、ASCII でない文字は、一文字で一列",
+                    "/** 説明 */ state s: int;\n",
+                    &[
+                        "State: /** 説明 */ state s: int;",
+                        "Type: int",
+                    ],
+                ),
+                (
+                    "名前空間の中の宣言に、名前空間の字句は、入らない",
+                    "namespace a {\n  model First { x: int; }\n  fn f();\n}\n",
+                    &[
+                        "Model: model First { x: int; }",
+                        "Field: x: int;",
+                        "Type: int",
+                        "Op: fn f();",
+                    ],
+                ),
+                (
+                    "Field と Override は、修飾の最初の字句から、; まで",
+                    "model A extends B {\n  /** f */\n  @k id: string?;\n  tags: list<string>[];\n  override hash: never;\n  @k override name: Text;\n}\n",
+                    &[
+                        "Model: model A extends B {\n  /** f */\n  @k id: string?;\n  tags: list<string>[];\n  override hash: never;\n  @k override name: Text;\n}",
+                        "Field: /** f */\n  @k id: string?;",
+                        "Decorator: @k",
+                        "Type: string?",
+                        "Field: tags: list<string>[];",
+                        "Type: list<string>[]",
+                        "Type: string",
+                        "Override: override hash: never;",
+                        "Override: @k override name: Text;",
+                        "Decorator: @k",
+                        "Type: Text",
+                    ],
+                ),
+                (
+                    "Index は、[ から、; まで",
+                    "model A {\n  [key: string]: int;\n}\n",
+                    &[
+                        "Model: model A {\n  [key: string]: int;\n}",
+                        "Index: [key: string]: int;",
+                        "Type: string",
+                        "Type: int",
+                    ],
+                ),
+                (
+                    "UnionMember は、説明のコメントか、名前から、; まで。その場で書く model の要素も、同じ",
+                    "union U {\n  A: M;\n  /** b */ B;\n  C: { x: int; @k y: Text?; };\n}\n",
+                    &[
+                        "Union: union U {\n  A: M;\n  /** b */ B;\n  C: { x: int; @k y: Text?; };\n}",
+                        "UnionMember: A: M;",
+                        "Type: M",
+                        "UnionMember: /** b */ B;",
+                        "UnionMember: C: { x: int; @k y: Text?; };",
+                        "Field: x: int;",
+                        "Type: int",
+                        "Field: @k y: Text?;",
+                        "Decorator: @k",
+                        "Type: Text?",
+                    ],
+                ),
+                (
+                    "ClassifyCase は、修飾の最初の字句から、; まで。ValueTyping は、最初の字句から、as の後ろの最後の字句まで",
+                    "classify K of users, guests {\n  /** a */ @k A: users as Active, guests as none;\n  B: users as else;\n  C;\n}\n",
+                    &[
+                        "Classify: classify K of users, guests {\n  /** a */ @k A: users as Active, guests as none;\n  B: users as else;\n  C;\n}",
+                        "Type: users",
+                        "Type: guests",
+                        "ClassifyCase: /** a */ @k A: users as Active, guests as none;",
+                        "Decorator: @k",
+                        "ValueTyping: users as Active",
+                        "Type: users",
+                        "Type: Active",
+                        "ValueTyping: guests as none",
+                        "Type: guests",
+                        "ClassifyCase: B: users as else;",
+                        "ValueTyping: users as else",
+                        "Type: users",
+                        "ClassifyCase: C;",
+                    ],
+                ),
+                (
+                    "ExceptionTyping は、any から、as の後ろの最後の字句まで",
+                    "classify Failure of any exception {\n  Order: any exception as OutOfOrder | a.Unreadable;\n  Rest: any exception as else;\n}\n",
+                    &[
+                        "Classify: classify Failure of any exception {\n  Order: any exception as OutOfOrder | a.Unreadable;\n  Rest: any exception as else;\n}",
+                        "ClassifyCase: Order: any exception as OutOfOrder | a.Unreadable;",
+                        "ExceptionTyping: any exception as OutOfOrder | a.Unreadable",
+                        "ClassifyCase: Rest: any exception as else;",
+                        "ExceptionTyping: any exception as else",
+                    ],
+                ),
+                (
+                    "BindDecl は、範囲に入る字句のすべて",
+                    "bind orders to store.*;\n",
+                    &[
+                        "Bind: bind orders to store.*;",
+                    ],
+                ),
+                (
+                    "複数行の op: 説明のコメントから、本体を閉じる } まで。Param は、名前から、型の最後の字句まで",
+                    "/** d */\nexport fn find(\n  id: string,\n  stages: list<Stage>,\n  first: Order on Stage.Open,\n  rest: Order[]?\n): Order? throws NotFound {\n  return g(id);\n}\n",
+                    &[
+                        "Op: /** d */\nexport fn find(\n  id: string,\n  stages: list<Stage>,\n  first: Order on Stage.Open,\n  rest: Order[]?\n): Order? throws NotFound {\n  return g(id);\n}",
+                        "Param: id: string",
+                        "Type: string",
+                        "Param: stages: list<Stage>",
+                        "Type: list<Stage>",
+                        "Type: Stage",
+                        "Param: first: Order on Stage.Open",
+                        "Type: Order on Stage.Open",
+                        "Param: rest: Order[]?",
+                        "Type: Order[]?",
+                        "Type: Order?",
+                    ],
+                ),
+                (
+                    "本体のない op は、; まで",
+                    "fn f(): void;\n",
+                    &[
+                        "Op: fn f(): void;",
+                    ],
+                ),
+                (
+                    "ReadDecl",
+                    "read fn all(limit: int): Order[] reads orders;\n",
+                    &[
+                        "Read: read fn all(limit: int): Order[] reads orders;",
+                        "Param: limit: int",
+                        "Type: int",
+                        "Type: Order[]",
+                    ],
+                ),
+                (
+                    "EffectDecl",
+                    "effect fn add(order: Order): Receipt throws Full effects orders.post;\n",
+                    &[
+                        "Effect: effect fn add(order: Order): Receipt throws Full effects orders.post;",
+                        "Param: order: Order",
+                        "Type: Order",
+                        "Type: Receipt",
+                    ],
+                ),
+                (
+                    "ExceptionDecl: 本体がなければ ; まで、あれば } まで",
+                    "exception Gone;\nexception NotFound(message: string?): HttpError {\n  return { status: Status.NotFound, message: message };\n}\n",
+                    &[
+                        "Exception: exception Gone;",
+                        "Exception: exception NotFound(message: string?): HttpError {\n  return { status: Status.NotFound, message: message };\n}",
+                        "Param: message: string?",
+                        "Type: string?",
+                        "Type: HttpError",
+                    ],
+                ),
+                (
+                    "Decorator は、@ から、引数がなければ名前まで、あれば ) まで",
+                    "@m\n@a.b(1, name: \"x\")\n@c(\n  [1, 2],\n  A | B\n)\nmodel M { @k() id: string; }\n",
+                    &[
+                        "Model: @m\n@a.b(1, name: \"x\")\n@c(\n  [1, 2],\n  A | B\n)\nmodel M { @k() id: string; }",
+                        "Decorator: @m",
+                        "Decorator: @a.b(1, name: \"x\")",
+                        "Decorator: @c(\n  [1, 2],\n  A | B\n)",
+                        "Field: @k() id: string;",
+                        "Decorator: @k()",
+                        "Type: string",
+                    ],
+                ),
+                (
+                    "decorator fn: 本体があれば } まで、なければ ; まで",
+                    "@repeatable\nexport decorator fn audited(next: fn, label: string?, ...more: string | int): outer throws Offline catches Gone halts Stop reads counter effects step {\n  next();\n}\ndecorator fn limited(): throws LimitExceeded prevents effects;\n",
+                    &[
+                        "DecoratorFn: @repeatable\nexport decorator fn audited(next: fn, label: string?, ...more: string | int): outer throws Offline catches Gone halts Stop reads counter effects step {\n  next();\n}",
+                        "Type: string?",
+                        "Type: string",
+                        "Type: int",
+                        "DecoratorFn: decorator fn limited(): throws LimitExceeded prevents effects;",
+                    ],
+                ),
+                (
+                    "decorator for",
+                    "decorator known() for case of Known, case, field;\n/** d */\nexport decorator tags(first: string, ...more: string | int) for op, effect;\n",
+                    &[
+                        "DecoratorFor: decorator known() for case of Known, case, field;",
+                        "Type: Known",
+                        "DecoratorFor: /** d */\nexport decorator tags(first: string, ...more: string | int) for op, effect;",
+                        "Type: string",
+                        "Type: string",
+                        "Type: int",
+                    ],
+                ),
+                (
+                    "名前付きのデコレータ。AliasDecorator.target は、名前から、) まで",
+                    "decorator alias = plain(1, name: \"x\");\n/** d */\nexport decorator short = a.b();\n",
+                    &[
+                        "DecoratorAlias: decorator alias = plain(1, name: \"x\");",
+                        "Decorator: plain(1, name: \"x\")",
+                        "DecoratorAlias: /** d */\nexport decorator short = a.b();",
+                        "Decorator: a.b()",
+                    ],
+                ),
+                (
+                    "TypeExpr は、頭の最初の字句から、後ろに付く []、?、絞り込みの、最後の字句まで。形の語は、> まで",
+                    "model M {\n  a: Order;\n  b: \"open\";\n  c: Order?;\n  d: Order??;\n  e: Order[];\n  f: list<Order>;\n  g: list<Order on Stage.Open>[]?;\n  h: Order on Stage.Accepted | Stage.Shipped;\n  i: nullable<list<Order>?>;\n}\n",
+                    &[
+                        "Model: model M {\n  a: Order;\n  b: \"open\";\n  c: Order?;\n  d: Order??;\n  e: Order[];\n  f: list<Order>;\n  g: list<Order on Stage.Open>[]?;\n  h: Order on Stage.Accepted | Stage.Shipped;\n  i: nullable<list<Order>?>;\n}",
+                        "Field: a: Order;",
+                        "Type: Order",
+                        "Field: b: \"open\";",
+                        "Type: \"open\"",
+                        "Field: c: Order?;",
+                        "Type: Order?",
+                        "Field: d: Order??;",
+                        "Type: Order??",
+                        "Field: e: Order[];",
+                        "Type: Order[]",
+                        "Field: f: list<Order>;",
+                        "Type: list<Order>",
+                        "Type: Order",
+                        "Field: g: list<Order on Stage.Open>[]?;",
+                        "Type: list<Order on Stage.Open>[]?",
+                        "Type: Order on Stage.Open",
+                        "Field: h: Order on Stage.Accepted | Stage.Shipped;",
+                        "Type: Order on Stage.Accepted | Stage.Shipped",
+                        "Field: i: nullable<list<Order>?>;",
+                        "Type: nullable<list<Order>?>",
+                        "Type: list<Order>?",
+                        "Type: Order",
+                    ],
+                ),
+                (
+                    "複数行の型の式",
+                    "state orders:\n  list<\n    Order on Stage.Open\n  >[];\n",
+                    &[
+                        "State: state orders:\n  list<\n    Order on Stage.Open\n  >[];",
+                        "Type: list<\n    Order on Stage.Open\n  >[]",
+                        "Type: Order on Stage.Open",
+                    ],
+                ),
+                (
+                    "行の終わりのコメント（//）は、宣言の範囲にも、要素の範囲にも、入らない",
+                    "// 前\n/** d */\n@m export model M { a: T; } // c\nmodel N { // 中\n  b: T; // 後ろ\n} // 終わり\n",
+                    &[
+                        "Model: /** d */\n@m export model M { a: T; }",
+                        "Decorator: @m",
+                        "Field: a: T;",
+                        "Type: T",
+                        "Model: model N { // 中\n  b: T; // 後ろ\n}",
+                        "Field: b: T;",
+                        "Type: T",
+                    ],
+                ),
+                (
+                    "木から欠けた要素を持つ宣言の範囲は、欠けた要素の字句を含む",
+                    "model A { first second: int; ok: string; third: ; }\nunion U { A: M; B C: M; }\n",
+                    &[
+                        "Model: model A { first second: int; ok: string; third: ; }",
+                        "Field: ok: string;",
+                        "Type: string",
+                        "Union: union U { A: M; B C: M; }",
+                        "UnionMember: A: M;",
+                        "Type: M",
+                    ],
+                ),
+                (
+                    "any case of M? の M の範囲に、? は入らない",
+                    "decorator fn opt(x: any case of M?);\n",
+                    &[
+                        "DecoratorFn: decorator fn opt(x: any case of M?);",
+                        "Type: M",
+                    ],
+                ),
+                (
+                    "any case of と case of の後ろの型の式は、絞り込みの、最後のケースまで",
+                    "decorator fn d(x: any case of M on K.A);\ndecorator e for case of a.M on K.A | K.B;\n",
+                    &[
+                        "DecoratorFn: decorator fn d(x: any case of M on K.A);",
+                        "Type: M on K.A",
+                        "DecoratorFor: decorator e for case of a.M on K.A | K.B;",
+                        "Type: a.M on K.A | K.B",
+                    ],
+                ),
+                (
+                    "残りの引数の型の式は、形の語の > まで",
+                    "decorator d(...more: list<A>) for model;\n",
+                    &[
+                        "DecoratorFor: decorator d(...more: list<A>) for model;",
+                        "Type: list<A>",
+                        "Type: A",
+                    ],
+                ),
+                (
+                    "any case of M[]? の型の式に、[] は入り、? は入らない",
+                    "decorator fn d(x: any case of M[]?);\n",
+                    &["DecoratorFn: decorator fn d(x: any case of M[]?);", "Type: M[]"],
                 ),
             ],
         );

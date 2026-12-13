@@ -1,6 +1,8 @@
 //! 字句の並びを分ける: 名前空間ごとの直下のコード（葉 `scopes`）、宣言と要素の範囲（葉 `chunks`）と、範囲の種類を
 //! 言う分類（`Boundary`、`Kind`、`ModelMember`）の条件。設計は `spec/analyzer.hozo`、進め方は決定 ANALYZER_ADR2。
 
+use hozo_common::generated::Range;
+
 use crate::generated::{
     Boundary, Chunk, Cursor, Declaration, Kind, ModelMember, Scope, Scoping, Token, Violation,
 };
@@ -276,7 +278,8 @@ impl Splitter<'_> {
         }
     }
 
-    /// `from` から始まる範囲一つ。戻り値は、範囲と、その後ろの位置。
+    /// `from` の字句 `first` から始まる範囲一つ。戻り値は、範囲と、その後ろの位置。`first` は、本体を閉じる `}` ではなく、
+    /// 範囲は、`first` を持つ（どの範囲も、字句を一つ以上持つ）。
     ///
     /// - 先端は、`;` の前か、本体を開く `{` まで。丸括弧と角括弧の中の `{` と、[`Splitter::opens_record`] の `{` は、
     ///   レコードリテラルで、対の `}` までが、先端（間の `;` も）。
@@ -284,7 +287,7 @@ impl Splitter<'_> {
     ///   その `}` で終わる（レコードリテラルで終わる文は、`;` を省ける）。
     /// - 宣言（`declaration` が真）の先端では、丸括弧と角括弧の外の `{` は、いつも、本体の始まり（`Chunk` の決まり）。
     /// - 終端は、本体を閉じる `}` と、続く `;`。
-    fn chunk(&self, from: usize, declaration: bool) -> (Chunk, usize) {
+    fn chunk(&self, from: usize, first: &Token, declaration: bool) -> (Chunk, usize) {
         let head = skip_modifiers(self.tokens, from);
         let mut at = head;
         let (mut brackets, mut records) = (0usize, 0usize);
@@ -327,7 +330,13 @@ impl Splitter<'_> {
         while text_at(self.tokens, next) == ";" {
             next += 1;
         }
+        // 範囲は、`first` と、その後ろの、`next` の前までの字句
+        let last = self.tokens[..next].iter().skip(from + 1).next_back();
         let chunk = Chunk {
+            range: Range {
+                start: first.range.start.clone(),
+                end: last.unwrap_or(first).range.end.clone(),
+            },
             modifiers: self.cursor(from, head),
             head: self.cursor(head, at),
             body,
@@ -340,8 +349,8 @@ impl Splitter<'_> {
     fn body(&self, from: usize) -> (Vec<Chunk>, usize) {
         let mut elements = Vec::new();
         let mut at = from;
-        while at < self.tokens.len() && !is(&self.tokens[at], "}") {
-            let (element, next) = self.chunk(at, false);
+        while let Some(first) = self.tokens.get(at).filter(|token| !is(token, "}")) {
+            let (element, next) = self.chunk(at, first, false);
             elements.push(element);
             at = next;
         }
@@ -353,16 +362,18 @@ impl Splitter<'_> {
     fn all(&self) -> Vec<Chunk> {
         let mut chunks: Vec<Chunk> = Vec::new();
         let mut at = 0;
-        while at < self.tokens.len() {
+        while let Some(token) = self.tokens.get(at) {
             let inside = boundary(&self.tokens[at..]) == Boundary::Inside;
             match chunks.last_mut() {
                 Some(last) if inside => {
-                    last.tail.rest.push(self.tokens[at].clone());
+                    last.tail.rest.push(token.clone());
+                    last.range.end = token.range.end.clone();
                     at += 1;
                     last.tail.end = self.end_at(at);
                 }
-                _ if is(&self.tokens[at], "}") => {
+                _ if is(token, "}") => {
                     chunks.push(Chunk {
+                        range: token.range.clone(),
                         modifiers: self.cursor(at, at),
                         head: self.cursor(at, at + 1),
                         body: Vec::new(),
@@ -371,7 +382,7 @@ impl Splitter<'_> {
                     at += 1;
                 }
                 _ => {
-                    let (chunk, next) = self.chunk(at, true);
+                    let (chunk, next) = self.chunk(at, token, true);
                     chunks.push(chunk);
                     at = next;
                 }

@@ -5,6 +5,7 @@
 //! どの葉も、字句を [`Reader`] で一つずつ読む。順序を外した字句は、例外 `OutOfOrder`。読んだ字句そのものの誤りは、葉 `step` と
 //! 同じ例外（`Unreadable`、`OutOfRange`）で、順序の違反より先に投げる。
 
+use hozo_common::generated::Range;
 use hozo_runtime::Error;
 
 use crate::generated::{
@@ -15,6 +16,14 @@ use crate::generated::{
     Transition, TypeExpr, TypeOrKeyword, TypePrefix, Unreadable, ValueTyping,
 };
 use crate::lexeme::{elements, is_qualified_name, is_reserved, lexeme, out_of_range, Lexeme};
+
+/// 字句 `first` の始まりから、字句 `last` の終わりまで（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8`「範囲」）。
+pub(crate) fn span(first: &Token, last: &Token) -> Range {
+    Range {
+        start: first.range.start.clone(),
+        end: last.range.end.clone(),
+    }
+}
 
 pub(crate) type Checked<T = ()> = Result<T, Error>;
 
@@ -46,8 +55,17 @@ pub(crate) fn out_of_order(expected: &str, found: &Token) -> Error {
     })
 }
 
+/// 木一つを読み始めた位置: その木の、最初の字句。木の範囲（`range`）は、この字句から、最後に読んだ字句まで。
+struct Mark<'a> {
+    first: &'a Token,
+    /// 最初の字句の、並びの中の位置
+    at: usize,
+}
+
 /// 読んでいる位置。字句が残っていなければ、並びの終わりを表す字句（`Cursor.end`）を読む。
 pub(crate) struct Reader<'a> {
+    /// 読む並びの全部
+    all: &'a [Token],
     rest: &'a [Token],
     end: &'a Token,
 }
@@ -55,9 +73,32 @@ pub(crate) struct Reader<'a> {
 impl<'a> Reader<'a> {
     pub(crate) fn new(at: &'a Cursor) -> Reader<'a> {
         Reader {
+            all: &at.rest,
             rest: &at.rest,
             end: &at.end,
         }
+    }
+
+    /// 木一つを読み始める位置。
+    fn mark(&self) -> Mark<'a> {
+        Mark {
+            first: self.peek(),
+            at: self.all.len() - self.rest.len(),
+        }
+    }
+
+    /// 印 `mark` の最初の字句の後ろで、読んだ字句。
+    fn after(&self, mark: &Mark<'a>) -> impl DoubleEndedIterator<Item = &'a Token> {
+        let read = self.all.len() - self.rest.len();
+        self.all[..read].iter().skip(mark.at + 1)
+    }
+
+    /// 印 `mark` の最初の字句から、最後に読んだ字句まで。
+    fn since(&self, mark: &Mark<'a>) -> Range {
+        span(
+            mark.first,
+            self.after(mark).next_back().unwrap_or(mark.first),
+        )
     }
 
     /// 先頭から `n` 個後ろの字句。
@@ -294,10 +335,12 @@ fn on_cases(r: &mut Reader<'_>) -> Checked<Vec<Token>> {
 
 /// `Type`。戻り値は、解決の前の木（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ7`）。
 pub(crate) fn type_expr(r: &mut Reader<'_>) -> Checked<TypeExpr> {
+    let mark = r.mark();
     let prefix = type_prefix(r)?;
     let suffixes = type_suffixes(r)?.into_iter().cloned().collect();
     let cases = on_cases(r)?;
     Ok(TypeExpr {
+        range: r.since(&mark),
         prefix,
         suffixes,
         cases,
@@ -415,13 +458,18 @@ fn args(r: &mut Reader<'_>) -> Checked<Vec<Arg>> {
 
 /// `Decorator` 一つ。核の印は、デコレータの宣言の前にだけ書けるので、ここでは、順序の違反。
 fn decorator(r: &mut Reader<'_>) -> Checked<Decorator> {
+    let mark = r.mark();
     r.expect("@")?;
     if CORE_MARKS.contains(&r.peek().text.as_str()) {
         return Err(r.fail("デコレータの名前（核の印は、デコレータの宣言の前にだけ書ける）"));
     }
     let name = decorator_ref(r)?.clone();
     let args = if r.is("(") { args(r)? } else { Vec::new() };
-    Ok(Decorator { name, args })
+    Ok(Decorator {
+        name,
+        args,
+        range: r.since(&mark),
+    })
 }
 
 /// 葉 `decorators`。戻り値は、読んだ適用と、その後ろの位置。
@@ -636,13 +684,16 @@ pub(crate) fn classify_subject_at(at: &Cursor) -> Checked<ClassifySubject> {
 
 /// `CaseTyping`。
 fn case_typing(r: &mut Reader<'_>) -> Checked<CaseTyping> {
+    let mark = r.mark();
     if r.eat("any")? {
         r.expect("exception")?;
         r.expect("as")?;
         if r.is("else") {
+            let rest = Some(r.bump()?.clone());
             return Ok(CaseTyping::Exception(ExceptionTyping {
+                range: r.since(&mark),
                 exceptions: Vec::new(),
-                rest: Some(r.bump()?.clone()),
+                rest,
             }));
         }
         let mut exceptions = vec![r.qualified()?.clone()];
@@ -650,6 +701,7 @@ fn case_typing(r: &mut Reader<'_>) -> Checked<CaseTyping> {
             exceptions.push(r.qualified()?.clone());
         }
         return Ok(CaseTyping::Exception(ExceptionTyping {
+            range: r.since(&mark),
             exceptions,
             rest: None,
         }));
@@ -661,7 +713,11 @@ fn case_typing(r: &mut Reader<'_>) -> Checked<CaseTyping> {
     } else {
         TypeOrKeyword::Typed(type_expr(r)?)
     };
-    Ok(CaseTyping::Value(ValueTyping { subject, type_ }))
+    Ok(CaseTyping::Value(ValueTyping {
+        subject,
+        type_,
+        range: r.since(&mark),
+    }))
 }
 
 /// 葉 `caseTypings`。
@@ -720,7 +776,8 @@ fn case_kind(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<(CaseKind, Option<To
         let subject = Some(TypeOrKeyword::Keyword(r.bump()?.clone()));
         return Ok((CaseKind { subject }, optional_mark(r, at)?));
     }
-    let first = r.peek();
+    let mark = r.mark();
+    let first = mark.first;
     let nullable = first.text == "nullable";
     let prefix = type_prefix(r)?;
     let mut suffixes = type_suffixes(r)?;
@@ -738,10 +795,23 @@ fn case_kind(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<(CaseKind, Option<To
         None if nullable => return Err(out_of_order(expected, first)),
         _ => {}
     }
+    // 引数を省ける印は、型の式に入らない: 型の式の最後の字句は、その印の前の字句
+    let mut typed = r.after(&mark);
+    if optional.is_some() {
+        typed.next_back();
+    }
+    let last = typed.next_back().unwrap_or(first);
+    let cases = on_cases(r)?;
+    let range = if cases.is_empty() {
+        span(first, last)
+    } else {
+        r.since(&mark)
+    };
     let subject = TypeExpr {
+        range,
         prefix,
         suffixes: suffixes.into_iter().cloned().collect(),
-        cases: on_cases(r)?,
+        cases,
     };
     let kind = CaseKind {
         subject: Some(TypeOrKeyword::Typed(subject)),
@@ -796,8 +866,11 @@ fn param_type(r: &mut Reader<'_>, rest: bool) -> Checked<ParamType> {
     }
     let one = |r: &mut Reader<'_>| -> Checked<TypeExpr> {
         if rest {
+            let mark = r.mark();
+            let prefix = type_prefix(r)?;
             Ok(TypeExpr {
-                prefix: type_prefix(r)?,
+                range: r.since(&mark),
+                prefix,
                 suffixes: Vec::new(),
                 cases: Vec::new(),
             })
@@ -960,6 +1033,7 @@ pub(crate) fn decorator_head(chunk: &Chunk, body: Option<Block>) -> Checked<Deco
                 Vec::new()
             };
             let tree = DecoratorDecl::Fn(FnDecorator {
+                range: chunk.range.clone(),
                 modifiers,
                 marks,
                 name,
@@ -1002,6 +1076,7 @@ pub(crate) fn decorator_head(chunk: &Chunk, body: Option<Block>) -> Checked<Deco
                 ));
             }
             DecoratorDecl::For(ForDecorator {
+                range: chunk.range.clone(),
                 modifiers,
                 marks,
                 name,
@@ -1013,11 +1088,14 @@ pub(crate) fn decorator_head(chunk: &Chunk, body: Option<Block>) -> Checked<Deco
         DecoratorForm::Alias => {
             let name = decorator_name(&mut r)?.clone();
             r.expect("=")?;
+            let mark = r.mark();
             let target = Decorator {
                 name: decorator_ref(&mut r)?.clone(),
                 args: args(&mut r)?,
+                range: r.since(&mark),
             };
             DecoratorDecl::Alias(AliasDecorator {
+                range: chunk.range.clone(),
                 modifiers,
                 name,
                 target,

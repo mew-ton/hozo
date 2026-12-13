@@ -10,7 +10,7 @@
 
 mod common;
 
-use common::{shown, Shown};
+use common::{no_range, shown, unranged, Shown};
 use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
     classify_boundary, classify_fault, classify_kind, classify_model_member, classify_role,
@@ -125,6 +125,8 @@ fn chunk(modifiers: &str, head: &str, tail: &str) -> Chunk {
 /// 範囲。修飾、先端、終端を、この順に、空白で区切って書いた一行を、ファイルの全部とする。本体 `body` の字句の位置は、
 /// その一行と、そろえない。
 ///
+/// 範囲の `range` は、その一行の、最初の字句の始まりから、最後の字句の終わりまで。
+///
 /// 並びの終わりの字句（`Cursor.end`）の位置は、すぐ後ろにある字句の位置: 修飾と先端は、後ろの部分の最初の字句（本体が
 /// あれば、先端の後ろは、本体の最初の字句）。終端は、ファイルの終わり。
 fn chunk_with_body(modifiers: &str, head: &str, body: Vec<Chunk>, tail: &str) -> Chunk {
@@ -137,7 +139,14 @@ fn chunk_with_body(modifiers: &str, head: &str, body: Vec<Chunk>, tail: &str) ->
     let tail_start = tail.first().map_or(file_end.clone(), |t| t.range.clone());
     let body_start = body.iter().flat_map(flatten).next().map(|t| t.range);
     let head_start = head.first().map_or(tail_start.clone(), |t| t.range.clone());
+    let first = modifiers.first().or(head.first()).or(tail.first());
+    let last = tail.last().or(head.last()).or(modifiers.last());
+    let range = Range {
+        start: first.map_or(file_end.start.clone(), |t| t.range.start.clone()),
+        end: last.map_or(file_end.end.clone(), |t| t.range.end.clone()),
+    };
     Chunk {
+        range,
         modifiers: Cursor {
             rest: modifiers,
             end: end_token(head_start),
@@ -503,6 +512,7 @@ fn expr(prefix: TypePrefix, suffixes: &[&Token], cases: &[&Token]) -> TypeExpr {
         prefix,
         suffixes: suffixes.iter().map(|token| (*token).clone()).collect(),
         cases: cases.iter().map(|token| (*token).clone()).collect(),
+        range: no_range(),
     }
 }
 
@@ -538,7 +548,7 @@ impl TypeExprCases for Cases {
             at,
             then: then(move |got: &Got<TypeRead>| {
                 let got = value(got);
-                assert_eq!(got.expr, want);
+                assert_eq!(unranged(&got.expr), want);
                 assert_eq!(texts(&got.next.rest), vec!["="]);
             }),
         }
@@ -2104,7 +2114,7 @@ fn assert_type(source: &str, want: impl Fn(&[Token]) -> TypeExpr, rest: &[&str])
     let at = cursor(source);
     let got = Analyzer.type_expr(&at);
     let got = value(&got);
-    assert_eq!(got.expr, want(&at.rest), "{source}");
+    assert_eq!(unranged(&got.expr), want(&at.rest), "{source}");
     assert_eq!(texts(&got.next.rest), rest, "{source}");
     assert_eq!(got.next.end, at.end, "{source}");
 }
@@ -3191,5 +3201,340 @@ fn model_member_named_override() {
         let member = chunk("@ db.key", "override id", ";");
         assert_eq!(model_member_of(&member), ModelMember::Override);
     });
+    s.finish();
+}
+
+// ---- 木の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） ----
+
+/// 字句の並び `tokens` の、`first` 番目の字句の始まりから、`last` 番目の字句の終わりまで（0 から数える）。
+fn between(tokens: &[Token], first: usize, last: usize) -> Range {
+    Range {
+        start: tokens[first].range.start.clone(),
+        end: tokens[last].range.end.clone(),
+    }
+}
+
+/// 範囲のケース: 名前、空白で区切って書いたソース、期待する `range` ごとの、最初の字句と最後の字句の番号（0 から）。
+type RangeCase = (&'static str, &'static str, &'static [(usize, usize)]);
+
+/// 型の式 `expr` と、その中の型の式の `range` を、外から内の順に並べる。
+fn type_ranges(expr: &TypeExpr) -> Vec<Range> {
+    let mut ranges = vec![expr.range.clone()];
+    if let TypePrefix::Shaped(shaped) = &expr.prefix {
+        ranges.extend(type_ranges(&shaped.inner));
+    }
+    ranges
+}
+
+/// 葉 `typeExpr`: `TypeExpr.range` は、頭の最初の字句から、後ろに付く `[]`、`?`、絞り込みの、最後の字句まで。
+#[test]
+fn type_expr_ranges() {
+    // 空白で区切って書いたソースと、型の式（外から内の順）ごとの、最初の字句と最後の字句の番号。
+    let cases: [RangeCase; 12] = [
+        ("名前だけ", "Order ;", &[(0, 0)]),
+        ("修飾した名前", "a.b.Order ;", &[(0, 0)]),
+        ("リテラル", "\"open\" ;", &[(0, 0)]),
+        ("? で終わる", "Order ? ;", &[(0, 1)]),
+        ("?? で終わる", "Order ?? ;", &[(0, 1)]),
+        ("[] で終わる: 最後の字句は ]", "Order [ ] ;", &[(0, 2)]),
+        ("[] と ? が続く", "Order [ ] ? [ ] ;", &[(0, 5)]),
+        (
+            "形の語で終わる: 最後の字句は >",
+            "list < Order > ;",
+            &[(0, 3), (2, 2)],
+        ),
+        (
+            "形の語の後ろに接尾辞",
+            "list < a.B > [ ] ? =",
+            &[(0, 6), (2, 2)],
+        ),
+        (
+            "絞り込みで終わる: 最後の字句は、最後のケース",
+            "Order on Stage.Accepted | Stage.Shipped ;",
+            &[(0, 4)],
+        ),
+        (
+            "接尾辞の後ろに絞り込み",
+            "Order [ ] ? on Stage.Open ;",
+            &[(0, 5)],
+        ),
+        (
+            "形の語の中の絞り込み",
+            "list < nullable < Order on Stage.Open > ? > [ ] ;",
+            &[(0, 11), (2, 8), (4, 6)],
+        ),
+    ];
+    let mut s = Suite::new();
+    for (name, source, want) in cases {
+        s.case(name, || {
+            let at = cursor(source);
+            let got = Analyzer.type_expr(&at);
+            let want: Vec<Range> = want
+                .iter()
+                .map(|(first, last)| between(&at.rest, *first, *last))
+                .collect();
+            assert_eq!(type_ranges(&value(&got).expr), want, "{source}");
+        });
+    }
+    s.finish();
+}
+
+/// 葉 `decorators`: `Decorator.range` は、`@` から、名前か、`)` まで。
+#[test]
+fn decorator_ranges() {
+    let cases: [RangeCase; 5] = [
+        ("引数がない: 名前まで", "@ m model", &[(0, 1)]),
+        ("修飾した名前", "@ a.b model", &[(0, 1)]),
+        ("空の丸括弧: ) まで", "@ m ( ) model", &[(0, 3)]),
+        (
+            "引数の中に、角括弧と丸括弧の対",
+            "@ m ( keys : [ A | B , [ \"x\" ] ] ) fn",
+            &[(0, 14)],
+        ),
+        (
+            "続く適用は、一つずつ",
+            "@ a.b ( 1 , name : \"x\" ) @ c export model",
+            &[(0, 8), (9, 10)],
+        ),
+    ];
+    let mut s = Suite::new();
+    for (name, source, want) in cases {
+        s.case(name, || {
+            let at = cursor(source);
+            let got = Analyzer.decorators(&at);
+            let got: Vec<Range> = value(&got)
+                .decorators
+                .iter()
+                .map(|decorator| decorator.range.clone())
+                .collect();
+            let want: Vec<Range> = want
+                .iter()
+                .map(|(first, last)| between(&at.rest, *first, *last))
+                .collect();
+            assert_eq!(got, want, "{source}");
+        });
+    }
+    s.finish();
+}
+
+/// 葉 `caseTypings`: `ValueTyping.range` と `ExceptionTyping.range` は、型付けの最初の字句から、`as` の後ろの、最後の
+/// 字句まで。区切りの `:` と `,` は、入らない。
+#[test]
+fn case_typing_ranges() {
+    let cases: [RangeCase; 7] = [
+        ("値の型付け", ": find as M", &[(1, 3)]),
+        ("as の後ろが else", ": User as else", &[(1, 3)]),
+        ("as の前が ? で終わる", ": User ? as none", &[(1, 4)]),
+        (
+            "二つの型付けは、一つずつ",
+            ": A as B , C as else",
+            &[(1, 3), (5, 7)],
+        ),
+        (
+            "形の語で始まり、[] で終わる",
+            ": list < A > as B [ ]",
+            &[(1, 8)],
+        ),
+        (
+            "例外の型付け: any から、最後の例外まで",
+            ": any exception as Gone | a.Taken",
+            &[(1, 6)],
+        ),
+        (
+            "例外の型付け: any から、else まで",
+            ": any exception as else",
+            &[(1, 4)],
+        ),
+    ];
+    let mut s = Suite::new();
+    for (name, source, want) in cases {
+        s.case(name, || {
+            let at = cursor(source);
+            let got = Analyzer.case_typings(&at);
+            let got: Vec<Range> = value(&got)
+                .iter()
+                .map(|typing| match typing {
+                    CaseTyping::Value(value) => value.range.clone(),
+                    CaseTyping::Exception(exception) => exception.range.clone(),
+                })
+                .collect();
+            let want: Vec<Range> = want
+                .iter()
+                .map(|(first, last)| between(&at.rest, *first, *last))
+                .collect();
+            assert_eq!(got, want, "{source}");
+        });
+    }
+    s.finish();
+}
+
+/// 葉 `decoratorHead`: デコレータの宣言の `range` は、範囲の `Chunk.range`。`AliasDecorator.target` の `range` は、
+/// 名前から、`)` まで。
+#[test]
+fn decorator_head_ranges() {
+    let mut s = Suite::new();
+    // 修飾、先端、本体を持つか。終端は、本体を持てば `}`、持たなければ `;`。
+    let cases: [(&str, &str, &str, bool); 6] = [
+        (
+            "decorator fn",
+            "",
+            "decorator fn limited ( ) : throws Gone prevents effects",
+            false,
+        ),
+        (
+            "decorator fn: 修飾と本体",
+            "/** d */ @ repeatable export",
+            "decorator fn audited ( next : fn ) {",
+            true,
+        ),
+        ("decorator for", "", "decorator mark for model", false),
+        (
+            "decorator for: 核の印と export",
+            "@ repeatable export",
+            "decorator mark ( name : string ) for model , state",
+            false,
+        ),
+        (
+            "名前付きのデコレータ",
+            "",
+            "decorator alias = plain ( 1 )",
+            false,
+        ),
+        (
+            "名前付きのデコレータ: 修飾",
+            "/** d */ export",
+            "decorator short = a.b ( )",
+            false,
+        ),
+    ];
+    for (name, modifiers, head, has_body) in cases {
+        s.case(name, || {
+            let chunk = if has_body {
+                chunk_with_body(modifiers, head, vec![call()], "}")
+            } else {
+                chunk(modifiers, head, ";")
+            };
+            let got = Analyzer.decorator_head(&chunk, &None);
+            let range = match value(&got) {
+                DecoratorDecl::Fn(decl) => &decl.range,
+                DecoratorDecl::For(decl) => &decl.range,
+                DecoratorDecl::Alias(decl) => &decl.range,
+            };
+            assert_eq!(range, &chunk.range, "{modifiers} {head}");
+        });
+    }
+    // 先端と、適用する先（`AliasDecorator.target`）の、最初の字句と最後の字句の、先端の中の番号。
+    let targets: [(&str, usize, usize); 3] = [
+        ("decorator alias = plain ( )", 3, 5),
+        ("decorator alias = a.b ( 1 , name : \"x\" )", 3, 10),
+        ("decorator alias = plain ( [ 1 , 2 ] )", 3, 10),
+    ];
+    for (head, first, last) in targets {
+        s.case(&format!("適用する先: {head}"), || {
+            let chunk = chunk("/** d */ export", head, ";");
+            let got = Analyzer.decorator_head(&chunk, &None);
+            let DecoratorDecl::Alias(decl) = value(&got) else {
+                panic!("{head}: want an alias, got {:?}", value(&got));
+            };
+            assert_eq!(decl.target.range, between(&chunk.head.rest, first, last));
+        });
+    }
+    s.finish();
+}
+
+/// `source` の、範囲 `range` の文字。
+fn slice<'a>(source: &'a str, range: &Range) -> &'a str {
+    let offset = |at: &Position| {
+        let line = usize::try_from(at.line).expect("line");
+        let before: usize = source
+            .split('\n')
+            .take(line.saturating_sub(1))
+            .map(|l| l.len() + 1)
+            .sum();
+        let col = usize::try_from(at.col).expect("col").saturating_sub(1);
+        let rest = source.get(before..).unwrap_or("");
+        before + rest.char_indices().nth(col).map_or(rest.len(), |(i, _)| i)
+    };
+    source
+        .get(offset(&range.start)..offset(&range.end))
+        .unwrap_or("<outside the source>")
+}
+
+/// 葉 `chunks`: `Chunk.range` は、修飾の最初の字句の始まりから、終端の最後の字句の終わりまで。
+#[test]
+fn chunk_ranges() {
+    // ソース（宣言一つ）と、宣言の範囲の文字、本体の範囲の文字（書いた順）。
+    let cases: [(&str, &str, &str, &[&str]); 11] = [
+        ("修飾も本体もない", "fn f();\n", "fn f();", &[]),
+        (
+            "前後の空白と改行は、入らない",
+            "\n\n  state s: int;  \n",
+            "state s: int;",
+            &[],
+        ),
+        (
+            "説明のコメントから",
+            "/** d */\nmodel A { x: int; }\n",
+            "/** d */\nmodel A { x: int; }",
+            &["x: int;"],
+        ),
+        (
+            "デコレータの適用の @ から",
+            "@m(1)\nexport model A { x: int; }\n",
+            "@m(1)\nexport model A { x: int; }",
+            &["x: int;"],
+        ),
+        (
+            "export から",
+            "export scalar Email extends string;\n",
+            "export scalar Email extends string;",
+            &[],
+        ),
+        (
+            "本体の要素は、要素の修飾から、; まで",
+            "model A {\n  /** f */\n  @k id: string;\n  override hash: never;\n  [key: string]: int;\n}\n",
+            "model A {\n  /** f */\n  @k id: string;\n  override hash: never;\n  [key: string]: int;\n}",
+            &["/** f */\n  @k id: string;", "override hash: never;", "[key: string]: int;"],
+        ),
+        (
+            "配線の本体の文は、; まで",
+            "fn f() {\n  val x = g();\n  return x;\n}\n",
+            "fn f() {\n  val x = g();\n  return x;\n}",
+            &["val x = g();", "return x;"],
+        ),
+        (
+            "終端の字句がない範囲は、最後の字句まで",
+            "state s: T",
+            "state s: T",
+            &[],
+        ),
+        (
+            "行の終わりのコメント（//）は、入らない",
+            "// 前\n/** d */\n@m export model M { a: T; // 中\n} // c\n",
+            "/** d */\n@m export model M { a: T; // 中\n}",
+            &["a: T;"],
+        ),
+        (
+            "誤りのある要素の字句も、入る",
+            "model A { first second: int; third: ; }\n",
+            "model A { first second: int; third: ; }",
+            &["first second: int;", "third: ;"],
+        ),
+        (
+            "字句一つだけの範囲は、その字句の始まりから、終わりまで",
+            "\n  model  \n",
+            "model",
+            &[],
+        ),
+    ];
+    let mut s = Suite::new();
+    for (name, source, want, body) in cases {
+        s.case(name, || {
+            let chunk = owner_of(source);
+            assert_eq!(slice(source, &chunk.range), want, "{source}");
+            let got: Vec<&str> = chunk.body.iter().map(|c| slice(source, &c.range)).collect();
+            assert_eq!(got, body, "{source}");
+        });
+    }
     s.finish();
 }

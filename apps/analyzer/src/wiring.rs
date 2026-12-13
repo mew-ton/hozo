@@ -17,7 +17,7 @@ use crate::generated::{
     RecordField, RecordLit, Stmt, StmtForm, Throw, Token, Try, Unreadable, ValDecl, ValName,
     Violation, WiringRead,
 };
-use crate::grammar::{lexical, out_of_order, out_of_sequence, type_expr, Checked, Reader};
+use crate::grammar::{lexical, out_of_order, out_of_sequence, span, type_expr, Checked, Reader};
 use crate::lexeme::{lexeme, out_of_range, Lexeme};
 use crate::ranges::first_token;
 
@@ -36,14 +36,6 @@ pub(crate) fn fault(violation: &Violation) -> Fault {
 }
 
 // ---- 位置 ----
-
-/// 字句 `first` の始まりから、字句 `last` の終わりまで。
-fn span(first: &Token, last: &Token) -> Range {
-    Range {
-        start: first.range.start.clone(),
-        end: last.range.end.clone(),
-    }
-}
 
 /// 範囲の本体を閉じる `}`。閉じていなければ、終端の、並びの終わりを表す字句。
 fn closing(chunk: &Chunk) -> &Token {

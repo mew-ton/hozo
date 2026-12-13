@@ -141,6 +141,28 @@ namespace hozo.analyzer {
      *   （`ValueTyping`）の `as` の後ろの `else` と `none`、`CaseKind` の `of` の後ろの `any` と `never`）は、`TypeExpr` に入れず、
      *   union `TypeOrKeyword` のアーム `Keyword`。`CaseTyping` の `"any" "exception" "as" …` の形の `else` は、`TypeOrKeyword` では
      *   なく、`ExceptionTyping.rest`（`Requirement.ANALYZER_REQ12`）。
+     *
+     * 範囲: 木の `range` は、その木に読んだ字句のうち、最初の字句の始まりから、最後の字句の終わりまで（配線の本体の木の
+     * `range` も、この決まり。`Requirement.ANALYZER_REQ13`）。空白と、説明のコメントでないコメント（`//` で始まる、行の終わりのコメントなど）は、
+     * 字句でないので、`range` の始まりにも、終わりにも、ならない。`plugins/language/docs/ir.md` が位置（`span`）を持たせるものに
+     * 当たる型が、持つ。
+     *
+     * | `range` を持つ型 | その木に読んだ字句 | 入れる所 |
+     * |---|---|---|
+     * | 宣言の型（`Tree` のアームの型。アーム `Decorator` は、`FnDecorator`、`ForDecorator`、`AliasDecorator`）、`Field`、`Override`、`Index`、`UnionMember`、`ClassifyCase` | 範囲（`Chunk`）一つに入る字句のすべて: `Chunk.range` | 葉 `chunks` が `Chunk.range` に入れ、配線が写す（`DecoratorDecl` は、葉 `decoratorHead`） |
+     * | `Decorator` | `Decorator`: `@` から、名前か、`)` まで。`AliasDecorator.target` は、`@` がなく、名前から、`)` まで | 葉 `decorators`、葉 `decoratorHead` |
+     * | `ValueTyping`、`ExceptionTyping` | `CaseTyping`: 最初の字句から、`as` の後ろの、最後の字句まで | 葉 `caseTypings` |
+     * | `Param` | `OpParam`: 名前から、型の最後の字句まで | 配線 `parameter`（名前の字句と、`TypeExpr.range` から） |
+     * | `TypeExpr` | `Type`: `TypeExpr` に入る字句（頭、`suffixes`、`cases`）と、その間の字句（`<`、`>`、`]`、`on` など） | 葉 `typeExpr` |
+     *
+     * - `Chunk.range` は、その範囲に入る字句（修飾、先端、本体の中の要素、終端）のうち、最初の字句の始まりから、最後の字句の
+     *   終わりまで。修飾の並びが、文法の順と違っても、範囲に誤りがあっても、同じ。
+     *   - 説明のコメントに続く `@m export model M { a: T; } // c` は、説明のコメントの始まりから、`}` の終わりまで。
+     *   - 終端の字句がない範囲（ファイルの終わりの `state s: T`）は、最後の字句（`T`）の終わりまで。
+     *   - 誤りがあって、木から欠けた要素を持つ宣言の `range` も、`Chunk.range`: 欠けた要素の字句を、含む。
+     * - `TypeExpr` に入らない字句は、`TypeExpr.range` に入らない: `any case of M?` の `?` は、`AnyType.optional` の字句で、`M` の
+     *   `range` は、`M` だけ。
+     * - ほかの型は、`range` を持たない。位置は、その型が持つ字句（`Token.range`）から読む。
      */
     ANALYZER_REQ8;
 
@@ -261,7 +283,7 @@ namespace hozo.analyzer {
      * | `main/docs/check.md`「op の宣言と本体」（「throw」から「例外を受ける」まで）と「計算」「分類」の「アームが受けるケース」 | 文の種類（`StmtForm`）と順、`Block.closing`、`For.disjoint`、`Disjoint.arms`、`Arm` がブロックか、`Try`、`Handler`、`MatchArms.arms` と `MatchArms.rest`、欠けた所（`unread`） |
      * | `plugins/language/docs/ir.md`「配線」の `span` | `range`（`Stmt`、`Block`、`Call`、`Throw`、`Match`、`MatchArm`、`ElseArm`、`RecordLit`、`ListLit`、`Try.catching`）と、字句の位置（`Token.range`） |
      *
-     * - `range` は、その生成規則の、最初の字句の始まりから、最後の字句の終わりまで。
+     * - `range` の決まりは、`Requirement.ANALYZER_REQ8` の「範囲」。
      * - リテラルの種類と値、名前の要素（`.` で分けたもの）は、字句の文字（`Token.text`）から、読む側が作る。
      *
      * 誤りは、要求 `Requirement.ANALYZER_REQ4` の単位ごとに、木から欠ける。ブロックは、文の並び（`Block`）、`match` と `CatchArms` の
@@ -523,6 +545,8 @@ namespace hozo.analyzer {
     body: Chunk[];
     /** 終端: 本体を閉じる `}` と、文の終わりの `;` */
     tail: Cursor;
+    /** 範囲の位置（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /**
@@ -638,6 +662,8 @@ namespace hozo.analyzer {
     suffixes: Token[];
     /** 絞り込み（`OnType`）のケースの名前（`CaseRef`）。書いた順。`on` を書いていなければ、空 */
     cases: Token[];
+    /** 型の式の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** 型の式の頭（`TypePrefix`） */
@@ -699,6 +725,8 @@ namespace hozo.analyzer {
     name: Token;
     /** 引数（`Args`）。書いた順。括弧を書いていなければ、空 */
     args: Arg[];
+    /** 適用の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** デコレータの適用の並びを読んだ結果 */
@@ -744,6 +772,8 @@ namespace hozo.analyzer {
     name: Token;
     /** 型 */
     type: TypeExpr;
+    /** 要素の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** `Override` */
@@ -753,6 +783,8 @@ namespace hozo.analyzer {
     name: Token;
     /** `:` の後ろ: 型の式か、`never`。書いていなければ、ない */
     type: TypeOrKeyword?;
+    /** 要素の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** `Index` */
@@ -763,6 +795,8 @@ namespace hozo.analyzer {
     key: TypeExpr;
     /** 値の型 */
     value: TypeExpr;
+    /** 要素の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** model の本体（`ModelBody`）の中の要素。`Index` が、ほかの要素と並ばないことは、葉 `memberSequence` が確かめる */
@@ -781,6 +815,8 @@ namespace hozo.analyzer {
     base: Token?;
     /** 本体の要素のうち、誤りのなかったもの。書いた順 */
     members: Member[];
+    /** 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** model の本体を読んだ結果 */
@@ -798,6 +834,8 @@ namespace hozo.analyzer {
     name: Token;
     /** `extends` の後ろの型 */
     base: TypeExpr;
+    /** 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** アームの型（`ArmType`） */
@@ -816,6 +854,8 @@ namespace hozo.analyzer {
     name: Token;
     /** `:` の後ろ。名前だけのメンバーは、ない */
     type: ArmType?;
+    /** 要素の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** `UnionDecl` */
@@ -825,6 +865,8 @@ namespace hozo.analyzer {
     name: Token;
     /** メンバーのうち、誤りのなかったもの。書いた順 */
     members: UnionMember[];
+    /** 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** union の本体を読んだ結果 */
@@ -842,6 +884,8 @@ namespace hozo.analyzer {
     name: Token;
     /** 型 */
     type: TypeExpr;
+    /** 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** `AmbientDecl` */
@@ -851,6 +895,8 @@ namespace hozo.analyzer {
     name: Token;
     /** 型 */
     type: TypeExpr;
+    /** 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** 引数一つ（`OpParam`） */
@@ -859,6 +905,8 @@ namespace hozo.analyzer {
     name: Token;
     /** 型 */
     type: TypeExpr;
+    /** 引数の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** 引数の並びを読んだ結果 */
@@ -944,6 +992,8 @@ namespace hozo.analyzer {
     type: FnType?;
     /** 本体（`Block`）。`;` で終わる宣言では、ない */
     body: Block?;
+    /** 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** read の関数の型: `ReadDecl` の、`:` の後ろ */
@@ -963,6 +1013,8 @@ namespace hozo.analyzer {
     params: Param[];
     /** `:` の後ろ */
     type: ReadType;
+    /** 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** `BuiltinEffect` と、その後ろの `RowClause` */
@@ -1008,6 +1060,8 @@ namespace hozo.analyzer {
     params: Param[];
     /** `:` の後ろ */
     type: EffectType;
+    /** 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** `ExceptionDecl` */
@@ -1021,6 +1075,8 @@ namespace hozo.analyzer {
     shape: TypeExpr?;
     /** 形の値を作る本体（`Block`）。形を書いていなければ、ない。形を書いていれば、ある */
     body: Block?;
+    /** 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** 分類の対象（`ClassifySubject`） */
@@ -1039,6 +1095,8 @@ namespace hozo.analyzer {
     subject: TypeExpr;
     /** `as` の後ろ: 型の式か、`else` か、`none` */
     type: TypeOrKeyword;
+    /** `CaseTyping` の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** `CaseTyping` の二つ目の形: `"any" "exception" "as" ( ExcRef { "|" ExcRef } | "else" )` */
@@ -1047,6 +1105,8 @@ namespace hozo.analyzer {
     exceptions: Token[];
     /** `else`。例外の名前を書いたケースは、ない */
     rest: Token?;
+    /** `CaseTyping` の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** `CaseTyping` */
@@ -1062,6 +1122,8 @@ namespace hozo.analyzer {
     name: Token;
     /** `:` の後ろの `CaseTyping`。書いた順。書いていなければ、空 */
     typings: CaseTyping[];
+    /** 要素の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** `ClassifyDecl` */
@@ -1073,6 +1135,8 @@ namespace hozo.analyzer {
     subject: ClassifySubject;
     /** ケースのうち、誤りのなかったもの。書いた順 */
     cases: ClassifyCase[];
+    /** 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** classify の本体を読んだ結果 */
@@ -1152,6 +1216,8 @@ namespace hozo.analyzer {
     clauses: Clause[];
     /** 本体（`Block`）。`;` で終わる宣言では、ない */
     body: Block?;
+    /** 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** `DecoratorDecl` の二つ目の形: `for` の形 */
@@ -1167,6 +1233,8 @@ namespace hozo.analyzer {
     rest: DecoratorParam?;
     /** 付ける先（`Target`）。書いた順 */
     targets: KindRef[];
+    /** 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** `DecoratorDecl` の三つ目の形: 名前付きのデコレータ */
@@ -1176,6 +1244,8 @@ namespace hozo.analyzer {
     name: Token;
     /** `=` の後ろの適用（`DecoratorRef Args`） */
     target: Decorator;
+    /** 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** `DecoratorDecl` */
@@ -1193,6 +1263,8 @@ namespace hozo.analyzer {
     target: Token;
     /** `*` か `**` */
     wildcard: Token;
+    /** 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
+    range: hozo.common.Range;
   }
 
   /** `Call`: 呼び出し */
@@ -1533,7 +1605,7 @@ namespace hozo.analyzer {
    * 誤りは、見つけない。
    *
    * 本体の中の要素は、本体を持つ範囲の `Chunk.body` に入る。範囲の始まりは、分類 `Boundary` が決める。どの字句も、ちょうど一つの
-   * 範囲の、修飾、先端、終端のどれかに入る。
+   * 範囲の、修飾、先端、終端のどれかに入り、どの範囲も、字句を一つ以上持つ。`Chunk.range` の決まりは、`Requirement.ANALYZER_REQ8` の「範囲」。
    */
   fn chunks(scope: Scope): Declaration[];
 
@@ -1950,7 +2022,7 @@ namespace hozo.analyzer {
     val typed = fieldTyping(chunk.head);
     ended(typed.next);
     terminated(chunk.tail);
-    return { modifiers: modifiers, name: typed.name, type: typed.type };
+    return { modifiers: modifiers, name: typed.name, type: typed.type, range: chunk.range };
   }
 
   /** override の名前の後ろ: `:` と型が、あれば、来る */
@@ -1976,7 +2048,7 @@ namespace hozo.analyzer {
     val named = fieldName(word.next);
     val changed = overrideType(named.next);
     terminated(chunk.tail);
-    return { modifiers: modifiers, name: named.token, type: changed };
+    return { modifiers: modifiers, name: named.token, type: changed, range: chunk.range };
   }
 
   /** `Index`: `[`、フィールドの名前、`:`、型、`]`、`:`、型。修飾は、持たない。終端は `;` */
@@ -1989,7 +2061,7 @@ namespace hozo.analyzer {
     val value = typeExpr(typed);
     ended(value.next);
     terminated(chunk.tail);
-    return { name: key.name, key: key.type, value: value.expr };
+    return { name: key.name, key: key.type, value: value.expr, range: chunk.range };
   }
 
   /** model の本体の中の要素一つの順序を、要素の種類（`ModelMember`）ごとの op で確かめ、読んだ要素を返す */
@@ -2077,7 +2149,7 @@ namespace hozo.analyzer {
     val body = modelBody(path, chunk.body);
     return {
       diagnostics: body.diagnostics,
-      trees: [{ modifiers: modifiers, name: named.token, base: base, members: body.members }]
+      trees: [{ modifiers: modifiers, name: named.token, base: base, members: body.members, range: chunk.range }]
     };
   }
 
@@ -2089,7 +2161,7 @@ namespace hozo.analyzer {
     val after = typeExpr(base);
     ended(after.next);
     terminated(chunk.tail);
-    return { modifiers: modifiers, name: named.token, base: after.expr };
+    return { modifiers: modifiers, name: named.token, base: after.expr, range: chunk.range };
   }
 
   /** `StateDecl`: `state`、命名、`:`、型。終端は `;` */
@@ -2100,7 +2172,7 @@ namespace hozo.analyzer {
     val after = typeExpr(typed);
     ended(after.next);
     terminated(chunk.tail);
-    return { modifiers: modifiers, name: named.token, type: after.expr };
+    return { modifiers: modifiers, name: named.token, type: after.expr, range: chunk.range };
   }
 
   /** `AmbientDecl`: `ambient`、命名、`:`、型。終端は `;` */
@@ -2111,7 +2183,7 @@ namespace hozo.analyzer {
     val after = typeExpr(typed);
     ended(after.next);
     terminated(chunk.tail);
-    return { modifiers: modifiers, name: named.token, type: after.expr };
+    return { modifiers: modifiers, name: named.token, type: after.expr, range: chunk.range };
   }
 
   /**
@@ -2179,7 +2251,7 @@ namespace hozo.analyzer {
     }
     memberTail(chunk.tail);
     memberSequence(chunk);
-    return { diagnostics: body.diagnostics, members: [{ modifiers: modifiers, name: s.token, type: typed }] };
+    return { diagnostics: body.diagnostics, members: [{ modifiers: modifiers, name: s.token, type: typed, range: chunk.range }] };
   }
 
   /**
@@ -2238,7 +2310,7 @@ namespace hozo.analyzer {
     ended(open);
     closed(chunk.tail);
     val body = unionBody(path, chunk.body);
-    return { diagnostics: body.diagnostics, trees: [{ modifiers: modifiers, name: named.token, members: body.members }] };
+    return { diagnostics: body.diagnostics, trees: [{ modifiers: modifiers, name: named.token, members: body.members, range: chunk.range }] };
   }
 
   /** 引数一つ（`OpParam`）: 命名、`:`、型 */
@@ -2247,7 +2319,7 @@ namespace hozo.analyzer {
     val typed = colon(named.next);
     val after = typeExpr(typed);
     ended(after.next);
-    return { name: named.token, type: after.expr };
+    return { name: named.token, type: after.expr, range: { start: named.token.range.start, end: after.expr.range.end } };
   }
 
   /** 引数の並び（`OpParams`）: `(`、`,` で区切った引数、`)` */
@@ -2364,7 +2436,7 @@ namespace hozo.analyzer {
     val mistakes = wiringMistakes(path, body.violations);
     return {
       diagnostics: mistakes,
-      trees: [{ modifiers: modifiers, name: head.name, params: head.params, type: typed, body: body.block }]
+      trees: [{ modifiers: modifiers, name: head.name, params: head.params, type: typed, body: body.block, range: chunk.range }]
     };
   }
 
@@ -2409,7 +2481,7 @@ namespace hozo.analyzer {
     val typed = colon(head.next);
     val signature = readType(typed);
     terminated(chunk.tail);
-    return { modifiers: modifiers, name: head.name, params: head.params, type: signature };
+    return { modifiers: modifiers, name: head.name, params: head.params, type: signature, range: chunk.range };
   }
 
   /**
@@ -2430,7 +2502,7 @@ namespace hozo.analyzer {
     val typed = colon(head.next);
     val signature = effectType(typed);
     terminated(chunk.tail);
-    return { modifiers: modifiers, name: head.name, params: head.params, type: signature };
+    return { modifiers: modifiers, name: head.name, params: head.params, type: signature, range: chunk.range };
   }
 
   /** 例外の引数の並び: 引数の並びで、引数を、一つ以上、持つ */
@@ -2497,7 +2569,7 @@ namespace hozo.analyzer {
     val mistakes = wiringMistakes(path, body.violations);
     return {
       diagnostics: mistakes,
-      trees: [{ modifiers: modifiers, name: head.name, params: head.params, shape: shape, body: body.block }]
+      trees: [{ modifiers: modifiers, name: head.name, params: head.params, shape: shape, body: body.block, range: chunk.range }]
     };
   }
 
@@ -2511,7 +2583,7 @@ namespace hozo.analyzer {
     val all = wildcard(member);
     ended(all.next);
     terminated(chunk.tail);
-    return { name: named.token, target: space.token, wildcard: all.token };
+    return { name: named.token, target: space.token, wildcard: all.token, range: chunk.range };
   }
 
   /**
@@ -2540,7 +2612,7 @@ namespace hozo.analyzer {
     val named = naming(chunk.head);
     val typings = caseTypings(named.next);
     terminated(chunk.tail);
-    return { modifiers: modifiers, name: named.token, typings: typings };
+    return { modifiers: modifiers, name: named.token, typings: typings, range: chunk.range };
   }
 
   /**
@@ -2601,7 +2673,7 @@ namespace hozo.analyzer {
     val body = classifyBody(path, chunk.body);
     return {
       diagnostics: body.diagnostics,
-      trees: [{ modifiers: modifiers, name: named.token, subject: subject, cases: body.cases }]
+      trees: [{ modifiers: modifiers, name: named.token, subject: subject, cases: body.cases, range: chunk.range }]
     };
   }
 
