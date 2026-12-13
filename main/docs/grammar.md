@@ -569,7 +569,7 @@ CoreType    = "string" | "boolean" | "int" | "float" | "datetime" | "date" | "ti
 - その場で書く model（`ModelBody`）は `Type` ではなく、`ArmType`（ユニオンのアーム）にだけ置ける。
 - `void` は `ReturnType` にだけ書ける。
 - `never` は、値が一つもない型。書ける所は、四つ: `ReturnType`、`Override` の型（「model」）、`classify` の対象（「classify」）、`CaseKind` の `of` の後ろ（「decorator の宣言」）。どれも、同じ意味から読む（`main/docs/types.md`「型の種類」の「never」）。
-- `match` の `by` の後ろの `list` / `nullable` は型ではなく、標準の分類の名前（「配線」）。要素が一つの `list` / `nullable` は、この位置でも、いつも、標準の分類（その名前の分類は、宣言できない）。`single` は、書けない（SYN_REQ3）。
+- `match` の `by` の後ろの `list` / `nullable` は型ではなく、標準の分類の名前（「配線」）。要素が一つの `list` / `nullable` は、この位置でも、いつも、標準の分類（その名前の分類は、宣言できない）。`match` と `catch` の `by` の後ろは、構文では、修飾できる名前一つで、どの語かでは、構文エラーにしない（決定 LANG_ADR500）: `single` のように、分類でない名前を書いたときの診断は、名前の解決が出す（`main/docs/resolve.md`「位置ごとに受け付ける種類」。`single` のコードは、未決: #646）。
 
 この節の細部は、決定 LANG_ADR366、LANG_ADR373 が決めた。
 
