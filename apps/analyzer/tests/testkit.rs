@@ -3289,7 +3289,7 @@ fn decorator_ranges() {
         (
             "引数の中に、角括弧と丸括弧の対",
             "@ m ( keys : [ A | B , [ \"x\" ] ] ) fn",
-            &[(0, 15)],
+            &[(0, 14)],
         ),
         (
             "続く適用は、一つずつ",
@@ -3464,7 +3464,7 @@ fn slice<'a>(source: &'a str, range: &Range) -> &'a str {
 #[test]
 fn chunk_ranges() {
     // ソース（宣言一つ）と、宣言の範囲の文字、本体の範囲の文字（書いた順）。
-    let cases: [(&str, &str, &str, &[&str]); 10] = [
+    let cases: [(&str, &str, &str, &[&str]); 11] = [
         ("修飾も本体もない", "fn f();\n", "fn f();", &[]),
         (
             "前後の空白と改行は、入らない",
@@ -3519,6 +3519,12 @@ fn chunk_ranges() {
             "model A { first second: int; third: ; }\n",
             "model A { first second: int; third: ; }",
             &["first second: int;", "third: ;"],
+        ),
+        (
+            "字句一つだけの範囲は、その字句の始まりから、終わりまで",
+            "\n  model  \n",
+            "model",
+            &[],
         ),
     ];
     let mut s = Suite::new();

@@ -2005,6 +2005,16 @@ impl Requirements for Analyzer {
                         "Type: M",
                     ],
                 ),
+                (
+                    "any case of と case of の後ろの型の式は、絞り込みの、最後のケースまで",
+                    "decorator fn d(x: any case of M on K.A);\ndecorator e for case of a.M on K.A | K.B;\n",
+                    &[
+                        "DecoratorFn: decorator fn d(x: any case of M on K.A);",
+                        "Type: M on K.A",
+                        "DecoratorFor: decorator e for case of a.M on K.A | K.B;",
+                        "Type: a.M on K.A | K.B",
+                    ],
+                ),
             ],
         );
     }
