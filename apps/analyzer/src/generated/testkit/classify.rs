@@ -224,6 +224,45 @@ pub fn run_word(cases: &dyn crate::generated::WordCases, x: &dyn WordExamples) {
     s.finish();
 }
 
+/// FaultExamples は、分類 hozo.analyzer.Fault の判定の、ケースごとの例: そのケースに当たる値。
+/// メソッドが一つでも足りない impl は、コンパイルできない。
+pub trait FaultExamples {
+    /// lexical は、ケース Lexical に当たる値。
+    fn lexical(&self) -> crate::generated::Violation;
+    /// range は、ケース Range に当たる値。
+    fn range(&self) -> crate::generated::Violation;
+    /// order は、ケース Order に当たる値。
+    fn order(&self) -> crate::generated::Violation;
+}
+
+/// run_fault は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_fault に渡し、そのケースになることを確かめる。
+pub fn run_fault(cases: &dyn crate::generated::FaultCases, x: &dyn FaultExamples) {
+    let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.analyzer.Fault/Lexical", || {
+        match crate::generated::classify_fault(cases, &x.lexical()) {
+            Ok(crate::generated::Fault::Lexical) => {}
+            Ok(kind) => panic!("want case Lexical, got {}", kind.name()),
+            Err(err) => panic!("want case Lexical, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Fault/Range", || {
+        match crate::generated::classify_fault(cases, &x.range()) {
+            Ok(crate::generated::Fault::Range) => {}
+            Ok(kind) => panic!("want case Range, got {}", kind.name()),
+            Err(err) => panic!("want case Range, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Fault/Order", || {
+        match crate::generated::classify_fault(cases, &x.order()) {
+            Ok(crate::generated::Fault::Order) => {}
+            Ok(kind) => panic!("want case Order, got {}", kind.name()),
+            Err(err) => panic!("want case Order, got error {}", err),
+        }
+    });
+    s.finish();
+}
+
 /// BoundaryExamples は、分類 hozo.analyzer.Boundary の判定の、ケースごとの例: そのケースに当たる値。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait BoundaryExamples {
@@ -426,54 +465,6 @@ pub fn run_model_member(cases: &dyn crate::generated::ModelMemberCases, x: &dyn 
             Ok(crate::generated::ModelMember::Field) => {}
             Ok(kind) => panic!("want case Field, got {}", kind.name()),
             Err(err) => panic!("want case Field, got error {}", err),
-        }
-    });
-    s.finish();
-}
-
-/// BlockExamples は、分類 hozo.analyzer.Block の判定の、ケースごとの例: そのケースに当たる値。
-/// メソッドが一つでも足りない impl は、コンパイルできない。
-pub trait BlockExamples {
-    /// statements は、ケース Statements に当たる値。
-    fn statements(&self) -> crate::generated::Chunk;
-    /// closing は、ケース Closing に当たる値。
-    fn closing(&self) -> crate::generated::Chunk;
-    /// arms は、ケース Arms に当たる値。
-    fn arms(&self) -> crate::generated::Chunk;
-    /// disjoint は、ケース Disjoint に当たる値。
-    fn disjoint(&self) -> crate::generated::Chunk;
-}
-
-/// run_block は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
-/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_block に渡し、そのケースになることを確かめる。
-pub fn run_block(cases: &dyn crate::generated::BlockCases, x: &dyn BlockExamples) {
-    let mut s = hozo_runtime::testing::Suite::new();
-    s.case("hozo.analyzer.Block/Statements", || {
-        match crate::generated::classify_block(cases, &x.statements()) {
-            Ok(crate::generated::Block::Statements) => {}
-            Ok(kind) => panic!("want case Statements, got {}", kind.name()),
-            Err(err) => panic!("want case Statements, got error {}", err),
-        }
-    });
-    s.case("hozo.analyzer.Block/Closing", || {
-        match crate::generated::classify_block(cases, &x.closing()) {
-            Ok(crate::generated::Block::Closing) => {}
-            Ok(kind) => panic!("want case Closing, got {}", kind.name()),
-            Err(err) => panic!("want case Closing, got error {}", err),
-        }
-    });
-    s.case("hozo.analyzer.Block/Arms", || {
-        match crate::generated::classify_block(cases, &x.arms()) {
-            Ok(crate::generated::Block::Arms) => {}
-            Ok(kind) => panic!("want case Arms, got {}", kind.name()),
-            Err(err) => panic!("want case Arms, got error {}", err),
-        }
-    });
-    s.case("hozo.analyzer.Block/Disjoint", || {
-        match crate::generated::classify_block(cases, &x.disjoint()) {
-            Ok(crate::generated::Block::Disjoint) => {}
-            Ok(kind) => panic!("want case Disjoint, got {}", kind.name()),
-            Err(err) => panic!("want case Disjoint, got error {}", err),
         }
     });
     s.finish();

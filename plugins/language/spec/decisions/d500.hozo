@@ -1,0 +1,39 @@
+// language（言語と、本体とプラグインの間の約束）の決定の記録（LANG_ADR500 から）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions {
+  /** language（言語と、本体とプラグインの間の約束）の決定。LANG_ADR500 から */
+  classify Decision500 of never {
+    /**
+     * `match` と `catch` の `by` の後ろは、構文では、修飾できる名前一つ。どの語かでは、構文エラーにしない
+     *
+     * `match (x by 名前)`、`match (by 名前)`、`catch (e by 名前)` の `by` の後ろに、構文が求めるのは、修飾できる名前
+     * （`main/docs/grammar.md`「識別子」の `QualifiedName`）が一つあること、だけ。`single`、`list`、`nullable` も、ここでは、
+     * 名前の字句で、構文は、どの語かを見ない。
+     *
+     * その名前が、その位置に書ける分類かは、名前の解決と、検査が決める。
+     *
+     * - `match` の `by` の後ろの、要素が一つの `list` と `nullable` は、標準の分類（`main/docs/resolve.md`「位置ごとに受け付ける
+     *   種類」、`main/docs/check.md`「分類」の「標準の分類」）。
+     * - `catch (e by list)`、`catch (e by nullable)` は、MATCH_REQ7: 受けた例外の `match` に書ける分類は、例外の分類だけ
+     *   （`main/docs/check.md`「分類」の「例外の分類」）。
+     * - `single` は、分類の名前にならない（同じ名前の型と分類は、宣言できない: RES_REQ7）ので、`match (x by single)` と
+     *   `catch (e by single)` は、名前の解決の診断になる。どのコードかは、未決: #646。
+     *
+     * @adr.context `main/docs/grammar.md`「型」は、`match` の `by` の後ろの `single` を、構文エラー（SYN_REQ3）と決めていた。
+     *   `single` は、予約語ではなく、はじめから宣言されている型の名前で、字句としては、ふつうの名前（決定 LANG_ADR285）。`by` の
+     *   後ろの名前が、分類を指すか、その `match` に書ける種類の分類かは、名前の解決（`main/docs/resolve.md`「位置ごとに受け付ける
+     *   種類」の `match (x by C)` の行）と、検査（MATCH_REQ7）が、決めている。`catch (e by 分類)` の `by` の後ろについては、
+     *   どの語を構文で落とすかを、どの文書も、言っていなかった。
+     * @adr.consequence `main/docs/grammar.md`「型」の「`single` は、書けない（SYN_REQ3）」は、当たらない。`match (x by single)` は、
+     *   構文の木になり、SYN_REQ3 は、出ない。`by` の後ろに、名前でない字句（リテラル、予約語）を書けば、これまでと同じに、
+     *   SYN_REQ3。
+     * @adr.alternative 構文が、`by` の後ろの語を見て、書けない語（`single`。`catch` の後ろの `list` と `nullable`）を、構文エラーに
+     *   する: 名前が、その位置に合うかを決める所が、構文と、名前の解決の、二つになる。分類でない名前のうち、はじめから宣言されて
+     *   いる型の名前だけが、構文エラーで、利用者が宣言した型の名前は、名前の解決の診断になり、同じ誤りに、二つのコードが出る
+     */
+    @adr.proposed
+    LANG_ADR500;
+  }
+}

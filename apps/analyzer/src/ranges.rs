@@ -1,9 +1,8 @@
-//! 字句の並びを分ける: 名前空間ごとの直下のコード（葉 `scopes`）、宣言と要素の範囲（葉 `chunks`、`blocks`）と、範囲の種類を
-//! 言う分類（`Boundary`、`Kind`、`ModelMember`、`Block`）の条件。設計は `spec/analyzer.hozo`、進め方は決定 ANALYZER_ADR2。
+//! 字句の並びを分ける: 名前空間ごとの直下のコード（葉 `scopes`）、宣言と要素の範囲（葉 `chunks`）と、範囲の種類を
+//! 言う分類（`Boundary`、`Kind`、`ModelMember`）の条件。設計は `spec/analyzer.hozo`、進め方は決定 ANALYZER_ADR2。
 
 use crate::generated::{
-    Block, Boundary, Chunk, Cursor, Declaration, Kind, ModelMember, Scope, Scoping, Token,
-    Violation,
+    Boundary, Chunk, Cursor, Declaration, Kind, ModelMember, Scope, Scoping, Token, Violation,
 };
 use crate::lexeme::{end_before, is_qualified_name, lexeme, Lexeme};
 use crate::tags;
@@ -280,7 +279,9 @@ impl Splitter<'_> {
     /// `from` から始まる範囲一つ。戻り値は、範囲と、その後ろの位置。
     ///
     /// - 先端は、`;` の前か、本体を開く `{` まで。丸括弧と角括弧の中の `{` と、[`Splitter::opens_record`] の `{` は、
-    ///   レコードリテラルで、対の `}` までが、先端。
+    ///   レコードリテラルで、対の `}` までが、先端（間の `;` も）。
+    /// - 丸括弧と角括弧の外で、いちばん外のレコードリテラルを閉じた `}` の、次の字句が、`;` でも `??` でもなければ、範囲は、
+    ///   その `}` で終わる（レコードリテラルで終わる文は、`;` を省ける）。
     /// - 宣言（`declaration` が真）の先端では、丸括弧と角括弧の外の `{` は、いつも、本体の始まり（`Chunk` の決まり）。
     /// - 終端は、本体を閉じる `}` と、続く `;`。
     fn chunk(&self, from: usize, declaration: bool) -> (Chunk, usize) {
@@ -290,7 +291,7 @@ impl Splitter<'_> {
         let mut opened = false;
         while let Some(token) = self.tokens.get(at) {
             match token.text.as_str() {
-                ";" => break,
+                ";" if records == 0 => break,
                 "{" if brackets > 0
                     || records > 0
                     || (!declaration && self.opens_record(at, head)) =>
@@ -302,7 +303,14 @@ impl Splitter<'_> {
                     at += 1;
                     break;
                 }
-                "}" if records > 0 => records -= 1,
+                "}" if records > 0 => {
+                    records -= 1;
+                    let goes_on = matches!(text_at(self.tokens, at + 1), ";" | "??");
+                    if records == 0 && brackets == 0 && !goes_on {
+                        at += 1;
+                        break;
+                    }
+                }
                 "}" => break,
                 "(" | "[" => brackets += 1,
                 ")" | "]" => brackets = brackets.saturating_sub(1),
@@ -412,28 +420,7 @@ pub(crate) fn chunks(scope: &Scope) -> Vec<Declaration> {
         .collect()
 }
 
-// ---- 葉 blocks と、範囲の分類 ----
-
-/// 範囲が、本体を持つか: 先端が `{` で終わる（`Chunk.body` の決まり）。
-pub(crate) fn has_body(chunk: &Chunk) -> bool {
-    chunk.head.rest.last().is_some_and(|token| is(token, "{"))
-}
-
-/// 葉 `blocks`。
-pub(crate) fn blocks(owner: &Chunk) -> Vec<Chunk> {
-    let mut found = Vec::new();
-    collect_blocks(owner, &mut found);
-    found
-}
-
-fn collect_blocks(chunk: &Chunk, found: &mut Vec<Chunk>) {
-    if has_body(chunk) {
-        found.push(chunk.clone());
-    }
-    for element in &chunk.body {
-        collect_blocks(element, found);
-    }
-}
+// ---- 範囲の分類 ----
 
 /// 分類 `Kind` の条件: 先端の頭の語。
 pub(crate) fn kind(declaration: &Declaration) -> Kind {
@@ -464,27 +451,6 @@ pub(crate) fn model_member(chunk: &Chunk) -> ModelMember {
     }
 }
 
-/// 分類 `Block` の条件。上から順に、最初に当たるもの。
-///
-/// - `Arms`: 頭が `catch` で、先端に `by` がある。または、頭が `catch` でなく、先端に `match` がある。
-/// - `Disjoint`: 先端が、`disjoint` と、すぐ後ろの `{`。
-/// - `Closing`: 頭が `catch` か、先端に `=>` がある。
-/// - `Statements`: ほか。
-pub(crate) fn block(chunk: &Chunk) -> Block {
-    let head = &chunk.head.rest;
-    let has = |text: &str| head.iter().any(|token| is(token, text));
-    let catching = text_at(head, 0) == "catch";
-    if has(if catching { "by" } else { "match" }) {
-        Block::Arms
-    } else if text_at(head, 0) == "disjoint" && text_at(head, 1) == "{" {
-        Block::Disjoint
-    } else if catching || has("=>") {
-        Block::Closing
-    } else {
-        Block::Statements
-    }
-}
-
 /// 範囲の、最初の字句: 修飾、先端、終端の順に探す。字句を持たない範囲では、先端の、並びの終わりを表す字句。
 pub(crate) fn first_token(chunk: &Chunk) -> &Token {
     chunk
@@ -494,9 +460,4 @@ pub(crate) fn first_token(chunk: &Chunk) -> &Token {
         .or(chunk.head.rest.first())
         .or(chunk.tail.rest.first())
         .unwrap_or(&chunk.head.end)
-}
-
-/// 範囲の先端の、頭の語。先端が空なら、空。
-pub(crate) fn head_word(chunk: &Chunk) -> &str {
-    text_at(&chunk.head.rest, 0)
 }

@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR7）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR8）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR7 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR8 */
   classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -391,5 +391,76 @@ namespace hozo.decisions {
     @adr.amends(Decision000.ANALYZER_ADR5)
     @adr.proposed
     ANALYZER_ADR7;
+
+    /**
+     * 配線の本体（op、例外、`decorator fn` の `Block`）は、葉 `wiringBody` 一つが、入れ子の中のブロックまで、一度読み、解決の前の
+     * 木と、誤りを、一緒に返す。
+     *
+     * - **読む段が返すのは、書いたままの字句を持つ木と、誤りと、欠けた所の印。** 名前が指すもの、型、例外と効果、IR は、後ろの
+     *   段が、木を読んで作る。後ろの段の文書ごとに、木のどこが応えるかは、要求 `Requirement.ANALYZER_REQ13` の表。
+     * - **本体を持てる宣言の木は、本体の木を、フィールド `body` に持つ**（`OpDecl.body`、`ExceptionDecl.body`、
+     *   `FnDecorator.body`。型は `Block?`）。本体を書いていない宣言では、ない。
+     * - **本体の木の型は、`main/docs/grammar.md`「配線」の生成規則の写し**（要求 `Requirement.ANALYZER_REQ13`〜
+     *   `Requirement.ANALYZER_REQ15`）。名前は、字句一つ（`Token`）。字句を持たない所の位置は、`range` で持つ（文 `Stmt`、ブロック
+     *   `Block`、`Call`、`Throw`、`Match`、アーム、レコードリテラル、並びのリテラル、`catch` の部分）。
+     * - **写しと違う形は、四つ。** 文の並びは、型 `Block` 一つ（生成規則 `Block`、`ArmBlock`、`CatchBlock`。最後の `throw` の文は
+     *   `Block.closing`）。アームの並びは、型 `MatchArms` 一つ（`match` と `CatchArms`）。`Atom` は、`??` で区切った `Primary` の
+     *   並び（`Atom.terms`）。文は、形（union `StmtForm`）と `range` を持つ型 `Stmt`。
+     * - **葉は、誤りを、投げずに、違反（`Violation`）の並びで返す。** 違反は、来た字句と、順序の違反なら、来るはずだったもの。
+     *   違反の種類（順序の違反、読めない字句、範囲を超えるリテラル）は、分類 `Fault` が、来た字句から決める。配線
+     *   `wiringMistakes` が、違反を、種類ごとの診断にする（葉は、ファイルのパスを、受け取らない）。
+     * - **閉じ込めの単位は、文一つとアーム一つの頭と、ブロック一つの要素の並び**（要求 `Requirement.ANALYZER_REQ4`）。単位
+     *   一つの違反は、一つまで。ある単位の誤りは、ほかの単位の読み取りを、止めない。
+     * - **誤りのある単位は、木から欠け、欠けた所に、印が付く。** 頭に誤りのある要素と、並びを外した要素は、木に入らず、その
+     *   最初の字句が、ブロックの木（`Block`、`MatchArms`、`Disjoint`）の `unread` に入る。並びを外した要素のあるブロックでも、
+     *   ほかの要素は、木に入る。要素の数が足りないブロック（アームのない `match`、アームが二つより少ない `disjoint`）を持つ
+     *   文は、木に入らない。
+     * - **要素の区切りは、葉 `chunks` が作った範囲（`Chunk.body`）のとおり。** 葉 `wiringBody` は、宣言の範囲を受け取る。
+     *
+     * @adr.context 決定 ANALYZER_ADR6 は、配線の本体を、木にせず、`OpDecl`、`ExceptionDecl`、`FnDecorator` は、本体を書いたかも
+     *   持たない、としていた。本体は、決定 ANALYZER_ADR2 と ANALYZER_ADR3 の形で、順序だけを確かめていた: 葉 `blocks` が、
+     *   入れ子のブロックを、ほどいた並びにし、配線 `wiringBody` が、ブロックごとに、要素の並び（分類 `Block` と、葉
+     *   `statementSequence`、`closingSequence`、`armSequence`、`disjointSequence`。配線 `confinedSequence`）と、要素一つずつ
+     *   （葉 `statement`、`matchArm`、`disjointArm`。配線 `confinedBlockElement`）を確かめて、例外を、診断にした。名前の解決
+     *   （`main/docs/resolve.md`）、式の型（`main/docs/types.md`）、配線の検査と、例外と効果の計算（`main/docs/check.md`）、IR
+     *   （`plugins/language/docs/ir.md`「配線」）は、本体の中の、名前と、式と、文の入れ子と、それぞれの位置が要る。配線の op は、
+     *   呼び出しが循環すると WIRE_REQ7 になる（`main/docs/check.md`「計算」）ので、ブロックの中の文が、ブロックを持つ、という
+     *   入れ子を、配線は、たどれない。決定 LANG_ADR499 は、構文の誤りで読めなかったアームのある `match` に、足りないケースの
+     *   診断を出さない、と決めていて、後ろの段は、アームが欠けたことを、知る必要がある。
+     * @adr.consequence 決定 ANALYZER_ADR6 の「配線の本体は、木にしない」と、「`OpDecl`、`ExceptionDecl`、`FnDecorator` は、本体を
+     *   書いたかも、持たない」は、当たらない。決定 ANALYZER_ADR2 の「配線の本体」の箇条と、並びの決まりの表の、分類 `Block` の
+     *   四行、決定 ANALYZER_ADR3 の、入れ子をほどいて並びにする形の例の、配線のブロックと、「範囲ごと、葉にする」の表の、配線の文と、
+     *   二つのアームの行は、当たらない: 葉 `blocks`、`statementSequence`、`closingSequence`、`armSequence`、`disjointSequence`、
+     *   `statement`、`matchArm`、`disjointArm`、配線 `sequenced`、`confinedSequence`、`blockElement`、`confinedBlockElement`、分類
+     *   `Block` は、ない。`wiringBody` は、配線ではなく、葉の名前。葉 `decoratorHead` の引数は、範囲と、本体の木の、二つ。配線の本体の中の、文法の知識（文の種類、式、並びの
+     *   決まり）は、葉 `wiringBody` の実装が持ち、仕様が持つのは、葉が返すもの（木の型、要求の表、違反、`unread`）。一つの
+     *   `throw` の文を、op の本体に直に書いても、ほかの文は、木に入り、後ろの段の検査を受ける。`unread` を持つのは、配線の
+     *   ブロックだけ: 宣言、model の本体の要素、union のメンバー、classify のケースが欠けたことは、木からは、分からない。
+     *   本体の診断は、四つの所で、変わる。本体一つの診断は、位置の順に並ぶ（ブロックごとに、並びの診断、要素の診断の順では
+     *   ない）。なくした書き方 `const 名前 = 式;` の診断の位置は、`const` の字句（`const` の次の字句では、ない）。葉 `chunks` は、
+     *   レコードリテラルの中の `;` で、範囲を切らない。葉 `chunks` は、レコードリテラルで終わる文を、`;` がなくても、そこで終える
+     *   （`val x = { a } k();` は、文二つで、順序の違反に、ならない）。
+     * @adr.alternative 誤りを確かめる葉（文一つ、アーム一つ、並び）と、木を作る葉を、分ける: 同じ範囲を、二度読み、文の並びの
+     *   決まりと、要素が木に入る条件を、二つの葉が、それぞれ持つ
+     * @adr.alternative 文ごとの葉が、中のブロックを除いた木のかけらを返し、別の葉が、入れ子に組む: かけらの型が、文、アーム、
+     *   式の種類ごとに、木の型と別に要り、型が、倍になる
+     * @adr.alternative 本体の解析を、配線で書く: 配線の op は、自分を呼べない（WIRE_REQ7）ので、ブロックを読む op が、中の
+     *   ブロックを読めず、入れ子の木を、組めない。`try` の文は、範囲が二つ（`try` とそのブロック、`catch` とそのブロック）で、
+     *   範囲ごとの op は、文一つの木を、返せない
+     * @adr.alternative 葉が、誤りを、例外で投げる: 例外は、一度に一つで、最初の誤りの後ろを、読めない
+     * @adr.alternative 葉が、診断を作って返す: 葉が、ファイルのパスと、診断のコードと重さを、持つことになる。配線の、ほかの
+     *   違反（名前空間の頭、説明のコメントのタグ）は、違反の値から、配線が、診断にしている
+     * @adr.alternative 並びに誤りのあるブロックは、要素を、一つも、木に入れない: 後ろの段は、読めた文の、名前や型の誤りを、
+     *   並びの誤りを直すまで、出せない。欠けた所は、`unread` で分かるので、続きの診断は、止められる
+     * @adr.alternative 並びを外した要素も、木に入れる: 木が、文法にない並び（途中の `throw` の文、`else` のアームの後ろの
+     *   アーム）を持ち、木を読む側が、並びを、確かめ直す
+     * @adr.alternative 欠けたことを、木に持たない: 木を読む側は、アームが、書かれなかったのか、読めなかったのかを、分けられず、
+     *   足りないケースの診断を、止められない
+     * @adr.alternative `Atom` を、生成規則のとおり、自分を持つ型にする（`Primary` と、`??` の後ろの `Atom`）: 同じ項の並びを、
+     *   入れ子で持つことになり、木を読む側が、ほどく
+     */
+    @adr.amends(Decision000.ANALYZER_ADR2, Decision000.ANALYZER_ADR3, Decision000.ANALYZER_ADR6)
+    @adr.proposed
+    ANALYZER_ADR8;
   }
 }

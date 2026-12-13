@@ -60,15 +60,6 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.chunks"))
     }
 
-    /// blocks は範囲の中の、配線のブロックを持つ範囲を、入れ子をほどいて並べる: `owner` が本体を持てば `owner`、その後ろに、本体の中の、
-    /// 本体を持つ要素を、深さを問わず、コードの順。誤りは、見つけない。
-    ///
-    /// 引数:
-    ///   - owner: 配線の本体を持つ宣言の範囲（op、exception、decorator）
-    fn blocks(&self, owner: &Chunk) -> Result<Vec<Chunk>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.blocks"))
-    }
-
     /// tag_violations は説明のコメントの中の、タグの違反を返す（`main/docs/grammar.md`「ドキュメンテーションコメント」）。違反は、説明のコメント一つに
     /// つき、一つまで。説明のコメントがなければ、空。
     ///
@@ -175,69 +166,19 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.opType"))
     }
 
-    /// statement_sequence は文の並びを確かめる（分類 `Block` の `Statements`）: `throw` の文がない。`try` の範囲のすぐ後ろは、`catch` の範囲で、`catch` の
-    /// 範囲のすぐ前は、`try` の範囲。
+    /// wiring_body は配線の本体（`main/docs/grammar.md`「配線」の `Block`）を、入れ子の中のブロックまで、一度読み、木と、誤りを返す。
+    ///
+    /// - 木と、生成規則の対応、文と式の読み分けは、要求 `Requirement.ANALYZER_REQ13`、`Requirement.ANALYZER_REQ14`、
+    ///   `Requirement.ANALYZER_REQ15`。
+    /// - 誤りは、投げずに、違反（`Violation`）で返す: 単位（要求 `Requirement.ANALYZER_REQ4` の、配線の本体の中の単位）ごとに、
+    ///   一つまで。順序の違反の位置は、要求 `Requirement.ANALYZER_REQ1`。違反の種類は、分類 `Fault`。
+    /// - 誤りのある単位は、木から欠け、欠けた所は、`unread` に入る（要求 `Requirement.ANALYZER_REQ13`）。
+    /// - 要素の区切りは、範囲（`Chunk.body`）のとおり: 文一つ、アーム一つが、範囲一つ。`try` の文は、範囲二つ。
     ///
     /// 引数:
-    ///   - block: ブロックを持つ範囲
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder
-    fn statement_sequence(&self, block: &Chunk) -> Result<(), hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.statementSequence"))
-    }
-
-    /// closing_sequence は最後にだけ `throw` の文を書ける、文の並びを確かめる（分類 `Block` の `Closing`）: 葉 `statementSequence` の並びで、ただし、
-    /// 最後の要素は、`throw` の文でもよい。
-    ///
-    /// 引数:
-    ///   - block: ブロックを持つ範囲
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder
-    fn closing_sequence(&self, block: &Chunk) -> Result<(), hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.closingSequence"))
-    }
-
-    /// arm_sequence はアームの並びを確かめる（分類 `Block` の `Arms`）: `else` でないアームが、一つ以上。`else` のアームは、その後ろに、最後に
-    /// 一つだけ。
-    ///
-    /// 引数:
-    ///   - block: アームの並びを持つ範囲
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder
-    fn arm_sequence(&self, block: &Chunk) -> Result<(), hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.armSequence"))
-    }
-
-    /// disjoint_sequence は `disjoint` のアームの並びを確かめる（分類 `Block` の `Disjoint`）: アームが、二つ以上。
-    ///
-    /// 引数:
-    ///   - block: アームの並びを持つ範囲
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder
-    fn disjoint_sequence(&self, block: &Chunk) -> Result<(), hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.disjointSequence"))
-    }
-
-    /// statement は文一つ（`Stmt`。`try` の範囲と、`catch` の範囲と、`throw` の文も含む）の、修飾、先端、終端の順序を確かめる（`main/docs/grammar.md`
-    /// 「配線」）。文は、修飾（説明のコメントと、デコレータの適用）を持てない。文の位置（`throw` の文を書ける所か）は、確かめない。
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn statement(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.statement"))
-    }
-
-    /// match_arm は `match` と `CatchArms` のアーム一つ（`MatchArm` か `ElseArm`）の、先端、終端の順序を確かめる（`main/docs/grammar.md`「配線」）。
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn match_arm(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.matchArm"))
-    }
-
-    /// disjoint_arm は `disjoint` のアーム一つ（`Arm`: ブロックか、`ArmStmt`）の、先端、終端の順序を確かめる（`main/docs/grammar.md`「配線」）。
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn disjoint_arm(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.disjointArm"))
+    ///   - owner: 配線の本体を持てる宣言の範囲（op、exception、decorator） @return 本体の木と、違反。範囲が本体を持たなければ（先端が `{` で終わらない）、木は、なく、違反は、空
+    fn wiring_body(&self, owner: &Chunk) -> Result<WiringRead, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.wiringBody"))
     }
 
     /// effect_type は効果の関数の型が来て、並びが終わる（`main/docs/grammar.md`「exception / effect / read」の `EffectDecl` の、`:` の後ろ）:
@@ -278,8 +219,11 @@ pub trait Leaves {
     ///
     /// 修飾のうち、核の印（`CoreMark`）は、`marks` に、ほかのデコレータの適用は、`modifiers.decorators` に入る。
     ///
+    /// 引数:
+    ///   - body: 範囲の本体の木（葉 `wiringBody` が返したもの）。`decorator fn` の形の木の、`FnDecorator.body` に入る
+    ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn decorator_head(&self, chunk: &Chunk) -> Result<DecoratorDecl, hozo_runtime::Error> {
+    fn decorator_head(&self, chunk: &Chunk, body: &Option<Block>) -> Result<DecoratorDecl, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.decoratorHead"))
     }
 
@@ -311,7 +255,7 @@ pub trait Leaves {
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
 pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
-    pub(super) block: std::rc::Rc<dyn BlockCases>,
+    pub(super) fault: std::rc::Rc<dyn FaultCases>,
     pub(super) kind: std::rc::Rc<dyn KindCases>,
     pub(super) model_member: std::rc::Rc<dyn ModelMemberCases>,
     pub(super) role: std::rc::Rc<dyn RoleCases>,
@@ -322,7 +266,7 @@ impl Impl {
     /// new は Impl を組み立てる。引数の並びは、leaves、分類の述語（FQN の辞書順）。
     pub fn new(
         leaves: std::rc::Rc<dyn Leaves>,
-        block: std::rc::Rc<dyn BlockCases>,
+        fault: std::rc::Rc<dyn FaultCases>,
         kind: std::rc::Rc<dyn KindCases>,
         model_member: std::rc::Rc<dyn ModelMemberCases>,
         role: std::rc::Rc<dyn RoleCases>,
@@ -330,7 +274,7 @@ impl Impl {
     ) -> Impl {
         Impl {
             leaves,
-            block,
+            fault,
             kind,
             model_member,
             role,
@@ -372,15 +316,6 @@ impl Impl {
     /// 範囲の、修飾、先端、終端のどれかに入る。
     pub(crate) fn chunks(&self, scope: &Scope) -> Result<Vec<Declaration>, hozo_runtime::Error> {
         self.leaves.chunks(scope)
-    }
-
-    /// blocks は範囲の中の、配線のブロックを持つ範囲を、入れ子をほどいて並べる: `owner` が本体を持てば `owner`、その後ろに、本体の中の、
-    /// 本体を持つ要素を、深さを問わず、コードの順。誤りは、見つけない。
-    ///
-    /// 引数:
-    ///   - owner: 配線の本体を持つ宣言の範囲（op、exception、decorator）
-    pub(crate) fn blocks(&self, owner: &Chunk) -> Result<Vec<Chunk>, hozo_runtime::Error> {
-        self.leaves.blocks(owner)
     }
 
     /// tag_violations は説明のコメントの中の、タグの違反を返す（`main/docs/grammar.md`「ドキュメンテーションコメント」）。違反は、説明のコメント一つに
@@ -489,69 +424,19 @@ impl Impl {
         self.leaves.op_type(at)
     }
 
-    /// statement_sequence は文の並びを確かめる（分類 `Block` の `Statements`）: `throw` の文がない。`try` の範囲のすぐ後ろは、`catch` の範囲で、`catch` の
-    /// 範囲のすぐ前は、`try` の範囲。
+    /// wiring_body は配線の本体（`main/docs/grammar.md`「配線」の `Block`）を、入れ子の中のブロックまで、一度読み、木と、誤りを返す。
+    ///
+    /// - 木と、生成規則の対応、文と式の読み分けは、要求 `Requirement.ANALYZER_REQ13`、`Requirement.ANALYZER_REQ14`、
+    ///   `Requirement.ANALYZER_REQ15`。
+    /// - 誤りは、投げずに、違反（`Violation`）で返す: 単位（要求 `Requirement.ANALYZER_REQ4` の、配線の本体の中の単位）ごとに、
+    ///   一つまで。順序の違反の位置は、要求 `Requirement.ANALYZER_REQ1`。違反の種類は、分類 `Fault`。
+    /// - 誤りのある単位は、木から欠け、欠けた所は、`unread` に入る（要求 `Requirement.ANALYZER_REQ13`）。
+    /// - 要素の区切りは、範囲（`Chunk.body`）のとおり: 文一つ、アーム一つが、範囲一つ。`try` の文は、範囲二つ。
     ///
     /// 引数:
-    ///   - block: ブロックを持つ範囲
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder
-    pub(crate) fn statement_sequence(&self, block: &Chunk) -> Result<(), hozo_runtime::Error> {
-        self.leaves.statement_sequence(block)
-    }
-
-    /// closing_sequence は最後にだけ `throw` の文を書ける、文の並びを確かめる（分類 `Block` の `Closing`）: 葉 `statementSequence` の並びで、ただし、
-    /// 最後の要素は、`throw` の文でもよい。
-    ///
-    /// 引数:
-    ///   - block: ブロックを持つ範囲
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder
-    pub(crate) fn closing_sequence(&self, block: &Chunk) -> Result<(), hozo_runtime::Error> {
-        self.leaves.closing_sequence(block)
-    }
-
-    /// arm_sequence はアームの並びを確かめる（分類 `Block` の `Arms`）: `else` でないアームが、一つ以上。`else` のアームは、その後ろに、最後に
-    /// 一つだけ。
-    ///
-    /// 引数:
-    ///   - block: アームの並びを持つ範囲
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder
-    pub(crate) fn arm_sequence(&self, block: &Chunk) -> Result<(), hozo_runtime::Error> {
-        self.leaves.arm_sequence(block)
-    }
-
-    /// disjoint_sequence は `disjoint` のアームの並びを確かめる（分類 `Block` の `Disjoint`）: アームが、二つ以上。
-    ///
-    /// 引数:
-    ///   - block: アームの並びを持つ範囲
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder
-    pub(crate) fn disjoint_sequence(&self, block: &Chunk) -> Result<(), hozo_runtime::Error> {
-        self.leaves.disjoint_sequence(block)
-    }
-
-    /// statement は文一つ（`Stmt`。`try` の範囲と、`catch` の範囲と、`throw` の文も含む）の、修飾、先端、終端の順序を確かめる（`main/docs/grammar.md`
-    /// 「配線」）。文は、修飾（説明のコメントと、デコレータの適用）を持てない。文の位置（`throw` の文を書ける所か）は、確かめない。
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn statement(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        self.leaves.statement(chunk)
-    }
-
-    /// match_arm は `match` と `CatchArms` のアーム一つ（`MatchArm` か `ElseArm`）の、先端、終端の順序を確かめる（`main/docs/grammar.md`「配線」）。
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn match_arm(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        self.leaves.match_arm(chunk)
-    }
-
-    /// disjoint_arm は `disjoint` のアーム一つ（`Arm`: ブロックか、`ArmStmt`）の、先端、終端の順序を確かめる（`main/docs/grammar.md`「配線」）。
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn disjoint_arm(&self, chunk: &Chunk) -> Result<(), hozo_runtime::Error> {
-        self.leaves.disjoint_arm(chunk)
+    ///   - owner: 配線の本体を持てる宣言の範囲（op、exception、decorator） @return 本体の木と、違反。範囲が本体を持たなければ（先端が `{` で終わらない）、木は、なく、違反は、空
+    pub(crate) fn wiring_body(&self, owner: &Chunk) -> Result<WiringRead, hozo_runtime::Error> {
+        self.leaves.wiring_body(owner)
     }
 
     /// effect_type は効果の関数の型が来て、並びが終わる（`main/docs/grammar.md`「exception / effect / read」の `EffectDecl` の、`:` の後ろ）:
@@ -592,9 +477,12 @@ impl Impl {
     ///
     /// 修飾のうち、核の印（`CoreMark`）は、`marks` に、ほかのデコレータの適用は、`modifiers.decorators` に入る。
     ///
+    /// 引数:
+    ///   - body: 範囲の本体の木（葉 `wiringBody` が返したもの）。`decorator fn` の形の木の、`FnDecorator.body` に入る
+    ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn decorator_head(&self, chunk: &Chunk) -> Result<DecoratorDecl, hozo_runtime::Error> {
-        self.leaves.decorator_head(chunk)
+    pub(crate) fn decorator_head(&self, chunk: &Chunk, body: &Option<Block>) -> Result<DecoratorDecl, hozo_runtime::Error> {
+        self.leaves.decorator_head(chunk, body)
     }
 
     /// duplicates は宣言の表の行のうち、同じスコープ（`Declaration.namespace`）に、同じ名前の、前の行があるものを返す。並びは、表の順。
