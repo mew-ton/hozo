@@ -5,15 +5,21 @@
 //! 設定: `hozo.toml` の中身を読み、設定の値にする。
 //!
 //! - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。
-//! - `hozo.toml` の書き方の持ち主は、`main/docs/config.md`「形」。そのうち、読むのは `[hozo].sources` だけ。ほかの鍵は、読まず、確かめない:
-//!   知らない鍵があっても、ほかの鍵の値の型が違っても、診断を返さない（決定 CONFIG_ADR2）。
-//! - 返す診断は、どれも、重さが error、コードが `CFG_REQ3`、ファイルが、受け取ったファイルのパスで、位置を持たない。
+//! - `hozo.toml` から読む鍵は、`Loaded` のフィールドに当たるものだけ。ほかの鍵は、読まず、確かめない（決定 CONFIG_ADR2、CONFIG_ADR3）。
+//! - 読む語彙のファイルは、op `vocabulary` が選ぶ: 入っているプラグイン（`installed`）のうち、語彙を読むプラグイン（`readers`）の、
+//!   マニフェストの `vocabulary`（決定 CONFIG_ADR3）。
+//! - 返す診断は、どれも、重さが error で、位置を持たない。
 
+#[rustfmt::skip]
+mod classify;
 #[rustfmt::skip]
 mod ops;
 #[rustfmt::skip]
 mod types;
+#[rustfmt::skip]
+mod wiring;
 
+pub use classify::*;
 pub use ops::*;
 pub use types::*;
 

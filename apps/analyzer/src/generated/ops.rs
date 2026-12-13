@@ -6,12 +6,13 @@ use super::*;
 
 /// Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。Impl が実装する。
 pub trait Ops {
-    /// parse は仕様のファイルを解析し、見つけた誤りを、診断にして返す: ファイルごとの、字句と構文の誤りと、すべてのファイルの宣言の表の、
-    /// 名前の誤り。
+    /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、仕様のファイルの、字句と構文の誤り、
+    /// 語彙のファイルの、字句と構文の誤り、宣言の表の、名前の誤り（配線 `tableMistakes`）。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
-    fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+    ///   - vocabulary: 語彙のファイル。`SourceFile.path` は、診断に書くパス（`hozo:plugin/…`）
+    fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 
     /// trees は仕様のファイル一つの宣言を、解決の前の木にして返す。誤りの診断は、返さない（op `parse` が返す）。
     ///
@@ -226,11 +227,13 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.decoratorHead"))
     }
 
-    /// duplicates は宣言の表の行のうち、同じスコープ（`Declaration.namespace`）に、同じ名前の、前の行があるものを返す。並びは、表の順。
+    /// duplicates は宣言の表の行のうち、同じスコープ（`Declaration.namespace`）に、同じ名前の、`table` の前の行か、`known` の行があるものを返す。
+    /// 並びは、表の順。
     ///
     /// 引数:
-    ///   - table: 宣言の表。すべてのファイルの行を、ファイルの順、その中で、書いた順に並べたもの
-    fn duplicates(&self, table: &Vec<Entry>) -> Result<Vec<Entry>, hozo_runtime::Error> {
+    ///   - table: 宣言の表。ファイルの行を、ファイルの順、その中で、書いた順に並べたもの
+    ///   - known: 先にある宣言の表。どの行も、`table` のすべての行より、前にあるものとして比べる
+    fn duplicates(&self, table: &Vec<Entry>, known: &Vec<Entry>) -> Result<Vec<Entry>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.duplicates"))
     }
 
@@ -243,6 +246,11 @@ pub trait Leaves {
     /// duplicate_message は同じ名前の宣言のメッセージ。文は、この op の実装が決める
     fn duplicate_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.duplicateMessage"))
+    }
+
+    /// vocabulary_duplicate_message は語彙どうしの、同じ名前の宣言のメッセージ。文は、この op の実装が決める
+    fn vocabulary_duplicate_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.vocabularyDuplicateMessage"))
     }
 
     /// core_name_message は核の型と形の名前の宣言のメッセージ。文は、この op の実装が決める
@@ -483,12 +491,14 @@ impl Impl {
         self.leaves.decorator_head(chunk, named, body)
     }
 
-    /// duplicates は宣言の表の行のうち、同じスコープ（`Declaration.namespace`）に、同じ名前の、前の行があるものを返す。並びは、表の順。
+    /// duplicates は宣言の表の行のうち、同じスコープ（`Declaration.namespace`）に、同じ名前の、`table` の前の行か、`known` の行があるものを返す。
+    /// 並びは、表の順。
     ///
     /// 引数:
-    ///   - table: 宣言の表。すべてのファイルの行を、ファイルの順、その中で、書いた順に並べたもの
-    pub(crate) fn duplicates(&self, table: &Vec<Entry>) -> Result<Vec<Entry>, hozo_runtime::Error> {
-        self.leaves.duplicates(table)
+    ///   - table: 宣言の表。ファイルの行を、ファイルの順、その中で、書いた順に並べたもの
+    ///   - known: 先にある宣言の表。どの行も、`table` のすべての行より、前にあるものとして比べる
+    pub(crate) fn duplicates(&self, table: &Vec<Entry>, known: &Vec<Entry>) -> Result<Vec<Entry>, hozo_runtime::Error> {
+        self.leaves.duplicates(table, known)
     }
 
     /// core_named は宣言の表の行のうち、型と分類の宣言（分類 `Kind` の `Model`、`Scalar`、`Union`、`Exception`、`Classify`）で、名前が、核の型と
@@ -502,6 +512,11 @@ impl Impl {
         self.leaves.duplicate_message(name)
     }
 
+    /// vocabulary_duplicate_message は語彙どうしの、同じ名前の宣言のメッセージ。文は、この op の実装が決める
+    pub(crate) fn vocabulary_duplicate_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
+        self.leaves.vocabulary_duplicate_message(name)
+    }
+
     /// core_name_message は核の型と形の名前の宣言のメッセージ。文は、この op の実装が決める
     pub(crate) fn core_name_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
         self.leaves.core_name_message(name)
@@ -509,8 +524,8 @@ impl Impl {
 }
 
 impl Ops for Impl {
-    fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        Impl::parse(self, files)
+    fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        Impl::parse(self, files, vocabulary)
     }
 
     fn trees(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Tree>, hozo_runtime::Error> {

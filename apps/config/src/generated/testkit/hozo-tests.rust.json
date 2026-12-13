@@ -1,5 +1,20 @@
 {
   "tests": [
-    {"name": "hozo.config.load/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 29, "end": 36}}
+    {"name": "hozo.config.load/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 201, "end": 208}},
+    {"name": "hozo.config.nearest/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 211, "end": 218}},
+    {"name": "hozo.config.manifest/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 221, "end": 228}},
+    {"name": "hozo.config.unreadableMessage/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 231, "end": 238}},
+    {"name": "hozo.config.used/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 241, "end": 248}},
+    {"name": "hozo.config.required/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 251, "end": 258}},
+    {"name": "hozo.config.plugin/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 261, "end": 268}},
+    {"name": "hozo.config.namedMessage/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 271, "end": 278}},
+    {"name": "hozo.config.repeatedMessage/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 281, "end": 288}},
+    {"name": "hozo.config.repeated/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 291, "end": 298}},
+    {"name": "hozo.config.once/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 301, "end": 308}},
+    {"name": "hozo.config.filesOf/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 311, "end": 318}},
+    {"name": "hozo.config.inPathOrder/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 321, "end": 328}},
+    {"name": "hozo.config.Named/Absent", "file": "src/generated/testkit/classify.rs", "lines": {"start": 19, "end": 23}},
+    {"name": "hozo.config.Named/Silent", "file": "src/generated/testkit/classify.rs", "lines": {"start": 26, "end": 30}},
+    {"name": "hozo.config.Named/Supplying", "file": "src/generated/testkit/classify.rs", "lines": {"start": 33, "end": 37}}
   ]
 }

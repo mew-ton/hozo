@@ -11,6 +11,13 @@ pub trait Ops {
     /// 引数:
     ///   - file: 設定のファイル。なければ、ない
     fn load(&self, file: &Option<hozo_common::generated::SourceFile>) -> Result<Loaded, hozo_runtime::Error>;
+
+    /// vocabulary は読む語彙のファイルを選ぶ。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（`<ディレクトリ>/<名前>/hozo-plugin.toml`。ディレクトリは、 `pluginDirs` に書いたとおり）
+    fn vocabulary(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Selected, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
@@ -24,30 +31,167 @@ pub trait Leaves {
     fn load(&self, file: &Option<hozo_common::generated::SourceFile>) -> Result<Loaded, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.load"))
     }
+
+    /// nearest はプラグインごとに、使うマニフェストのファイルを選ぶ: `<ディレクトリ>/<名前>/hozo-plugin.toml`。同じ名前が、二つ以上の
+    /// ディレクトリにあれば、`dirs` の順で、最初のもの。
+    ///
+    /// 引数:
+    ///   - dirs: プラグインを探すディレクトリ
+    ///   - manifests: そのディレクトリの下の、マニフェストのファイル
+    fn nearest(&self, dirs: &Vec<String>, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.nearest"))
+    }
+
+    /// manifest はマニフェストを読む。読めなければ、ない
+    fn manifest(&self, file: &hozo_common::generated::SourceFile) -> Result<Option<Manifest>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.manifest"))
+    }
+
+    /// unreadable_message は読めないマニフェストのメッセージ。文は、この op の実装が決める
+    fn unreadable_message(&self, file: &hozo_common::generated::SourceFile) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.unreadableMessage"))
+    }
+
+    /// used は使うプラグイン: `transpilers` のどれかを提供するプラグイン。どのプラグインも提供しない名前は、飛ばす
+    fn used(&self, transpilers: &Vec<String>, plugins: &Vec<Manifest>) -> Result<Vec<Manifest>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.used"))
+    }
+
+    /// required は使うトランスパイラ（`transpilers` の名前のトランスパイラ）が、`requires` に、名前を書いたプラグイン
+    fn required(&self, transpilers: &Vec<String>, plugins: &Vec<Manifest>) -> Result<Vec<Manifest>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.required"))
+    }
+
+    /// plugin はその名前のプラグイン。入っていなければ、ない
+    fn plugin(&self, name: &String, plugins: &Vec<Manifest>) -> Result<Option<Manifest>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.plugin"))
+    }
+
+    /// named_message は語彙を読めない名前のメッセージ。文は、この op の実装が決める
+    fn named_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.namedMessage"))
+    }
+
+    /// repeated_message は二度書いた名前のメッセージ。文は、この op の実装が決める
+    fn repeated_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.repeatedMessage"))
+    }
+
+    /// repeated は並びの中で、前に同じものがある名前。並びの順
+    fn repeated(&self, names: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.repeated"))
+    }
+
+    /// once は同じプラグインを、一度だけにする。残すのは、最初のもの
+    fn once(&self, plugins: &Vec<Manifest>) -> Result<Vec<Manifest>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.once"))
+    }
+
+    /// files_of はプラグイン一つが配る語彙のファイル。書いた順
+    fn files_of(&self, plugin: &Manifest) -> Result<Vec<VocabularyFile>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.filesOf"))
+    }
+
+    /// in_path_order は語彙のファイルを、パス（`VocabularyFile.path`）の辞書順に並べる
+    fn in_path_order(&self, files: &Vec<VocabularyFile>) -> Result<Vec<VocabularyFile>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.inPathOrder"))
+    }
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
 pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
+    pub(super) named: std::rc::Rc<dyn NamedCases>,
 }
 
 impl Impl {
-    /// new は Impl を組み立てる。引数の並びは、leaves。
+    /// new は Impl を組み立てる。引数の並びは、leaves、分類の述語（FQN の辞書順）。
     pub fn new(
         leaves: std::rc::Rc<dyn Leaves>,
+        named: std::rc::Rc<dyn NamedCases>,
     ) -> Impl {
         Impl {
             leaves,
+            named,
         }
     }
 
     pub fn load(&self, file: &Option<hozo_common::generated::SourceFile>) -> Result<Loaded, hozo_runtime::Error> {
         self.leaves.load(file)
     }
+
+    /// nearest はプラグインごとに、使うマニフェストのファイルを選ぶ: `<ディレクトリ>/<名前>/hozo-plugin.toml`。同じ名前が、二つ以上の
+    /// ディレクトリにあれば、`dirs` の順で、最初のもの。
+    ///
+    /// 引数:
+    ///   - dirs: プラグインを探すディレクトリ
+    ///   - manifests: そのディレクトリの下の、マニフェストのファイル
+    pub(crate) fn nearest(&self, dirs: &Vec<String>, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
+        self.leaves.nearest(dirs, manifests)
+    }
+
+    /// manifest はマニフェストを読む。読めなければ、ない
+    pub(crate) fn manifest(&self, file: &hozo_common::generated::SourceFile) -> Result<Option<Manifest>, hozo_runtime::Error> {
+        self.leaves.manifest(file)
+    }
+
+    /// unreadable_message は読めないマニフェストのメッセージ。文は、この op の実装が決める
+    pub(crate) fn unreadable_message(&self, file: &hozo_common::generated::SourceFile) -> Result<String, hozo_runtime::Error> {
+        self.leaves.unreadable_message(file)
+    }
+
+    /// used は使うプラグイン: `transpilers` のどれかを提供するプラグイン。どのプラグインも提供しない名前は、飛ばす
+    pub(crate) fn used(&self, transpilers: &Vec<String>, plugins: &Vec<Manifest>) -> Result<Vec<Manifest>, hozo_runtime::Error> {
+        self.leaves.used(transpilers, plugins)
+    }
+
+    /// required は使うトランスパイラ（`transpilers` の名前のトランスパイラ）が、`requires` に、名前を書いたプラグイン
+    pub(crate) fn required(&self, transpilers: &Vec<String>, plugins: &Vec<Manifest>) -> Result<Vec<Manifest>, hozo_runtime::Error> {
+        self.leaves.required(transpilers, plugins)
+    }
+
+    /// plugin はその名前のプラグイン。入っていなければ、ない
+    pub(crate) fn plugin(&self, name: &String, plugins: &Vec<Manifest>) -> Result<Option<Manifest>, hozo_runtime::Error> {
+        self.leaves.plugin(name, plugins)
+    }
+
+    /// named_message は語彙を読めない名前のメッセージ。文は、この op の実装が決める
+    pub(crate) fn named_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.named_message(name)
+    }
+
+    /// repeated_message は二度書いた名前のメッセージ。文は、この op の実装が決める
+    pub(crate) fn repeated_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.leaves.repeated_message(name)
+    }
+
+    /// repeated は並びの中で、前に同じものがある名前。並びの順
+    pub(crate) fn repeated(&self, names: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.leaves.repeated(names)
+    }
+
+    /// once は同じプラグインを、一度だけにする。残すのは、最初のもの
+    pub(crate) fn once(&self, plugins: &Vec<Manifest>) -> Result<Vec<Manifest>, hozo_runtime::Error> {
+        self.leaves.once(plugins)
+    }
+
+    /// files_of はプラグイン一つが配る語彙のファイル。書いた順
+    pub(crate) fn files_of(&self, plugin: &Manifest) -> Result<Vec<VocabularyFile>, hozo_runtime::Error> {
+        self.leaves.files_of(plugin)
+    }
+
+    /// in_path_order は語彙のファイルを、パス（`VocabularyFile.path`）の辞書順に並べる
+    pub(crate) fn in_path_order(&self, files: &Vec<VocabularyFile>) -> Result<Vec<VocabularyFile>, hozo_runtime::Error> {
+        self.leaves.in_path_order(files)
+    }
 }
 
 impl Ops for Impl {
     fn load(&self, file: &Option<hozo_common::generated::SourceFile>) -> Result<Loaded, hozo_runtime::Error> {
         Impl::load(self, file)
+    }
+
+    fn vocabulary(&self, loaded: &Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Selected, hozo_runtime::Error> {
+        Impl::vocabulary(self, loaded, manifests)
     }
 }

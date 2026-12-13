@@ -11,6 +11,7 @@ pub trait InOrderCases {
 /// InOrderCase は、葉 hozo.cli.inOrder の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct InOrderCase {
     pub config: Vec<hozo_common::generated::Diagnostic>,
+    pub plugins: Vec<hozo_common::generated::Diagnostic>,
     pub spec: Vec<hozo_common::generated::Diagnostic>,
     /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>)>>,
@@ -28,7 +29,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("hozo.cli.inOrder/OK", || {
         let k = c.in_order().ok();
-        let got = leaves.in_order(&k.config, &k.spec);
+        let got = leaves.in_order(&k.config, &k.plugins, &k.spec);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

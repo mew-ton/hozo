@@ -324,6 +324,7 @@ pub trait DuplicatesCases {
 /// DuplicatesCase は、葉 hozo.analyzer.duplicates の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct DuplicatesCase {
     pub table: Vec<crate::generated::Entry>,
+    pub known: Vec<crate::generated::Entry>,
     /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Entry>, hozo_runtime::Error>)>>,
 }
@@ -349,6 +350,19 @@ pub trait DuplicateMessageCases {
 
 /// DuplicateMessageCase は、葉 hozo.analyzer.duplicateMessage の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct DuplicateMessageCase {
+    pub name: crate::generated::Token,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// VocabularyDuplicateMessageCases は、葉 hozo.analyzer.vocabularyDuplicateMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait VocabularyDuplicateMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> VocabularyDuplicateMessageCase;
+}
+
+/// VocabularyDuplicateMessageCase は、葉 hozo.analyzer.vocabularyDuplicateMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct VocabularyDuplicateMessageCase {
     pub name: crate::generated::Token,
     /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
@@ -393,6 +407,7 @@ pub trait LeafCases {
     fn duplicates(&self) -> &dyn DuplicatesCases;
     fn core_named(&self) -> &dyn CoreNamedCases;
     fn duplicate_message(&self) -> &dyn DuplicateMessageCases;
+    fn vocabulary_duplicate_message(&self) -> &dyn VocabularyDuplicateMessageCases;
     fn core_name_message(&self) -> &dyn CoreNameMessageCases;
 }
 
@@ -902,7 +917,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.analyzer.duplicates/OK", || {
         let k = c.duplicates().ok();
-        let got = leaves.duplicates(&k.table);
+        let got = leaves.duplicates(&k.table, &k.known);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -923,6 +938,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.duplicateMessage/OK", || {
         let k = c.duplicate_message().ok();
         let got = leaves.duplicate_message(&k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.vocabularyDuplicateMessage/OK", || {
+        let k = c.vocabulary_duplicate_message().ok();
+        let got = leaves.vocabulary_duplicate_message(&k.name);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

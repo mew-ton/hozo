@@ -26,9 +26,10 @@ pub struct LeavesFake {
     pub classify_subject: hozo_runtime::testing::Fake<(crate::generated::Cursor,), crate::generated::ClassifySubject>,
     pub case_typings: hozo_runtime::testing::Fake<(crate::generated::Cursor,), Vec<crate::generated::CaseTyping>>,
     pub decorator_head: hozo_runtime::testing::Fake<(crate::generated::Chunk, crate::generated::Step, Option<crate::generated::Block>), crate::generated::DecoratorDecl>,
-    pub duplicates: hozo_runtime::testing::Fake<(Vec<crate::generated::Entry>,), Vec<crate::generated::Entry>>,
+    pub duplicates: hozo_runtime::testing::Fake<(Vec<crate::generated::Entry>, Vec<crate::generated::Entry>), Vec<crate::generated::Entry>>,
     pub core_named: hozo_runtime::testing::Fake<(Vec<crate::generated::Entry>,), Vec<crate::generated::Entry>>,
     pub duplicate_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
+    pub vocabulary_duplicate_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
     pub core_name_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
 }
 
@@ -119,8 +120,8 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.decorator_head.call("LeavesFake.decorator_head", (<crate::generated::Chunk>::clone(chunk), <crate::generated::Step>::clone(named), <Option<crate::generated::Block>>::clone(body)), Some(&|| self.real.decorator_head(chunk, named, body)))
     }
 
-    fn duplicates(&self, table: &Vec<crate::generated::Entry>) -> Result<Vec<crate::generated::Entry>, hozo_runtime::Error> {
-        self.fake.duplicates.call("LeavesFake.duplicates", (<Vec<crate::generated::Entry>>::clone(table),), Some(&|| self.real.duplicates(table)))
+    fn duplicates(&self, table: &Vec<crate::generated::Entry>, known: &Vec<crate::generated::Entry>) -> Result<Vec<crate::generated::Entry>, hozo_runtime::Error> {
+        self.fake.duplicates.call("LeavesFake.duplicates", (<Vec<crate::generated::Entry>>::clone(table), <Vec<crate::generated::Entry>>::clone(known)), Some(&|| self.real.duplicates(table, known)))
     }
 
     fn core_named(&self, table: &Vec<crate::generated::Entry>) -> Result<Vec<crate::generated::Entry>, hozo_runtime::Error> {
@@ -129,6 +130,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn duplicate_message(&self, name: &crate::generated::Token) -> Result<String, hozo_runtime::Error> {
         self.fake.duplicate_message.call("LeavesFake.duplicate_message", (<crate::generated::Token>::clone(name),), Some(&|| self.real.duplicate_message(name)))
+    }
+
+    fn vocabulary_duplicate_message(&self, name: &crate::generated::Token) -> Result<String, hozo_runtime::Error> {
+        self.fake.vocabulary_duplicate_message.call("LeavesFake.vocabulary_duplicate_message", (<crate::generated::Token>::clone(name),), Some(&|| self.real.vocabulary_duplicate_message(name)))
     }
 
     fn core_name_message(&self, name: &crate::generated::Token) -> Result<String, hozo_runtime::Error> {
