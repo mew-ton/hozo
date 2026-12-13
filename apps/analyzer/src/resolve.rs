@@ -250,15 +250,15 @@ pub(crate) fn lookup(
             None => Lookup::Missing,
         };
     };
-    // 途中までか、全体が、名前空間の名前でもあり、宣言でもある
+    // 二つ目の要素から先の、途中までか、全体が、名前空間の名前でもあり、宣言でもある。先頭の要素一つは、名前空間として読む
     let ends = text
         .match_indices('.')
         .map(|(at, _)| at)
+        .skip(1)
         .chain([text.len()]);
     for end in ends {
         let path = &text[..end];
-        let (outer, inner) = path.rsplit_once('.').unwrap_or(("", path));
-        if is_namespace(path) && declared(outer, inner).is_some() {
+        if is_namespace(path) && target(path).is_some() {
             return Lookup::Ambiguous;
         }
     }
