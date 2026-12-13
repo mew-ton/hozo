@@ -402,7 +402,7 @@ pub struct Chunk {
     pub body: Vec<Chunk>,
     /// 終端: 本体を閉じる `}` と、文の終わりの `;`
     pub tail: Cursor,
-    /// 範囲の、最初の字句の始まりから、最後の字句の終わりまで: 修飾があれば、修飾の最初の字句から。終端の、最後の字句まで
+    /// 範囲に入る字句の、最初の字句の始まりから、最後の字句の終わりまで（`Requirement.ANALYZER_REQ8` の「範囲」）
     pub range: hozo_common::generated::Range,
 }
 

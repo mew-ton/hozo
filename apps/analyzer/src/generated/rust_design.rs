@@ -112,22 +112,26 @@ pub trait Requirements {
     ///   union `TypeOrKeyword` のアーム `Keyword`。`CaseTyping` の `"any" "exception" "as" …` の形の `else` は、`TypeOrKeyword` では
     ///   なく、`ExceptionTyping.rest`（`Requirement.ANALYZER_REQ12`）。
     ///
-    /// 範囲: 木の `range` は、その生成規則の、最初の字句の始まりから、最後の字句の終わりまで（配線の本体の木と、同じ決まり。
-    /// `Requirement.ANALYZER_REQ13`）。`plugins/language/docs/ir.md` が位置（`span`）を持たせるものに当たる型が、持つ。
+    /// 範囲: 木の `range` は、その木に読んだ字句のうち、最初の字句の始まりから、最後の字句の終わりまで（配線の本体の木と、同じ
+    /// 決まり。`Requirement.ANALYZER_REQ13`）。空白と、説明のコメントでないコメント（`//` で始まる、行の終わりのコメントなど）は、
+    /// 字句でないので、`range` の始まりにも、終わりにも、ならない。`plugins/language/docs/ir.md` が位置（`span`）を持たせるものに
+    /// 当たる型が、持つ。
     ///
-    /// | `range` を持つ型 | 生成規則と、最初と最後の字句 | 入れる所 |
+    /// | `range` を持つ型 | その木に読んだ字句 | 入れる所 |
     /// |---|---|---|
-    /// | `Tree` のアームの型（`BindDecl` を除く） | `Decl`: 修飾（説明のコメント、デコレータの適用、核の印、`export`）の最初の字句から、終わりの `;` か、本体を閉じる `}` まで | 範囲の `Chunk.range`（宣言の配線。`DecoratorDecl` は、葉 `decoratorHead`） |
-    /// | `BindDecl` | `BindDecl`: `bind` から、`;` まで | `Chunk.range`（配線 `bindDecl`） |
-    /// | `Field`、`Override`、`UnionMember`、`ClassifyCase` | その生成規則: 修飾の最初の字句から、`;` まで | 要素の範囲の `Chunk.range`（要素の配線） |
-    /// | `Index` | `Index`: `[` から、`;` まで | 要素の範囲の `Chunk.range`（配線 `indexDecl`） |
-    /// | `Decorator` | `Decorator`: `@` から、名前か、`)` まで。`AliasDecorator.target` は、名前から、`)` まで | 葉 `decorators`、葉 `decoratorHead` |
+    /// | `Tree` のアームの型、`Field`、`Override`、`Index`、`UnionMember`、`ClassifyCase` | 範囲（`Chunk`）一つに入る字句のすべて: `Chunk.range` | 葉 `chunks` が `Chunk.range` に入れ、配線が写す（`DecoratorDecl` は、葉 `decoratorHead`） |
+    /// | `Decorator` | `Decorator`: `@` から、名前か、`)` まで。`AliasDecorator.target` は、`@` がなく、名前から、`)` まで | 葉 `decorators`、葉 `decoratorHead` |
     /// | `ValueTyping`、`ExceptionTyping` | `CaseTyping`: 最初の字句から、`as` の後ろの、最後の字句まで | 葉 `caseTypings` |
     /// | `Param` | `OpParam`: 名前から、型の最後の字句まで | 配線 `parameter`（名前の字句と、`TypeExpr.range` から） |
-    /// | `TypeExpr` | `Type`: 頭の最初の字句から、後ろに付く `[]`、`?`、絞り込みの、最後の字句まで | 葉 `typeExpr` |
+    /// | `TypeExpr` | `Type`: `TypeExpr` に入る字句（頭、`suffixes`、`cases`）と、その間の字句（`<`、`>`、`]`、`on` など） | 葉 `typeExpr` |
     ///
-    /// - 範囲（`Chunk`）一つから作る木の `range` は、どれも、`Chunk.range`（葉 `chunks` が入れる）: 修飾の最初の字句から、
-    ///   終端の最後の字句まで。
+    /// - `Chunk.range` は、その範囲に入る字句（修飾、先端、本体の中の要素、終端）のうち、最初の字句の始まりから、最後の字句の
+    ///   終わりまで。字句の順にも、誤りの有無にも、よらない。
+    ///   - 説明のコメントに続く `@m export model M { a: T; } // c` は、説明のコメントの始まりから、`}` の終わりまで。
+    ///   - 終端の字句がない範囲（ファイルの終わりの `state s: T`）は、最後の字句（`T`）の終わりまで。
+    ///   - 誤りがあって、木から欠けた要素を持つ宣言の `range` も、`Chunk.range`: 欠けた要素の字句を、含む。
+    /// - `TypeExpr` に入らない字句は、`TypeExpr.range` に入らない: `any case of M?` の `?` は、`AnyType.optional` の字句で、`M` の
+    ///   `range` は、`M` だけ。
     /// - ほかの型は、`range` を持たない。位置は、その型が持つ字句（`Token.range`）から読む。
     /// 指している設計: hozo.analyzer.trees
     fn analyzer_req8(&self, t: &mut hozo_runtime::testing::Suite);

@@ -55,7 +55,7 @@ pub trait Leaves {
     /// 誤りは、見つけない。
     ///
     /// 本体の中の要素は、本体を持つ範囲の `Chunk.body` に入る。範囲の始まりは、分類 `Boundary` が決める。どの字句も、ちょうど一つの
-    /// 範囲の、修飾、先端、終端のどれかに入る。`Chunk.range` は、その範囲の、最初の字句の始まりから、最後の字句の終わりまで。
+    /// 範囲の、修飾、先端、終端のどれかに入る。`Chunk.range` の決まりは、`Requirement.ANALYZER_REQ8` の「範囲」。
     fn chunks(&self, scope: &Scope) -> Result<Vec<Declaration>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.chunks"))
     }
@@ -313,7 +313,7 @@ impl Impl {
     /// 誤りは、見つけない。
     ///
     /// 本体の中の要素は、本体を持つ範囲の `Chunk.body` に入る。範囲の始まりは、分類 `Boundary` が決める。どの字句も、ちょうど一つの
-    /// 範囲の、修飾、先端、終端のどれかに入る。`Chunk.range` は、その範囲の、最初の字句の始まりから、最後の字句の終わりまで。
+    /// 範囲の、修飾、先端、終端のどれかに入る。`Chunk.range` の決まりは、`Requirement.ANALYZER_REQ8` の「範囲」。
     pub(crate) fn chunks(&self, scope: &Scope) -> Result<Vec<Declaration>, hozo_runtime::Error> {
         self.leaves.chunks(scope)
     }
