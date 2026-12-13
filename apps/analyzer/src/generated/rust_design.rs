@@ -112,21 +112,21 @@ pub trait Requirements {
     ///   union `TypeOrKeyword` のアーム `Keyword`。`CaseTyping` の `"any" "exception" "as" …` の形の `else` は、`TypeOrKeyword` では
     ///   なく、`ExceptionTyping.rest`（`Requirement.ANALYZER_REQ12`）。
     ///
-    /// 範囲: 木の `range` は、その木に読んだ字句のうち、最初の字句の始まりから、最後の字句の終わりまで（配線の本体の木と、同じ
-    /// 決まり。`Requirement.ANALYZER_REQ13`）。空白と、説明のコメントでないコメント（`//` で始まる、行の終わりのコメントなど）は、
+    /// 範囲: 木の `range` は、その木に読んだ字句のうち、最初の字句の始まりから、最後の字句の終わりまで（配線の本体の木の
+    /// `range` も、この決まり。`Requirement.ANALYZER_REQ13`）。空白と、説明のコメントでないコメント（`//` で始まる、行の終わりのコメントなど）は、
     /// 字句でないので、`range` の始まりにも、終わりにも、ならない。`plugins/language/docs/ir.md` が位置（`span`）を持たせるものに
     /// 当たる型が、持つ。
     ///
     /// | `range` を持つ型 | その木に読んだ字句 | 入れる所 |
     /// |---|---|---|
-    /// | `Tree` のアームの型、`Field`、`Override`、`Index`、`UnionMember`、`ClassifyCase` | 範囲（`Chunk`）一つに入る字句のすべて: `Chunk.range` | 葉 `chunks` が `Chunk.range` に入れ、配線が写す（`DecoratorDecl` は、葉 `decoratorHead`） |
+    /// | 宣言の型（`Tree` のアームの型。アーム `Decorator` は、`FnDecorator`、`ForDecorator`、`AliasDecorator`）、`Field`、`Override`、`Index`、`UnionMember`、`ClassifyCase` | 範囲（`Chunk`）一つに入る字句のすべて: `Chunk.range` | 葉 `chunks` が `Chunk.range` に入れ、配線が写す（`DecoratorDecl` は、葉 `decoratorHead`） |
     /// | `Decorator` | `Decorator`: `@` から、名前か、`)` まで。`AliasDecorator.target` は、`@` がなく、名前から、`)` まで | 葉 `decorators`、葉 `decoratorHead` |
     /// | `ValueTyping`、`ExceptionTyping` | `CaseTyping`: 最初の字句から、`as` の後ろの、最後の字句まで | 葉 `caseTypings` |
     /// | `Param` | `OpParam`: 名前から、型の最後の字句まで | 配線 `parameter`（名前の字句と、`TypeExpr.range` から） |
     /// | `TypeExpr` | `Type`: `TypeExpr` に入る字句（頭、`suffixes`、`cases`）と、その間の字句（`<`、`>`、`]`、`on` など） | 葉 `typeExpr` |
     ///
     /// - `Chunk.range` は、その範囲に入る字句（修飾、先端、本体の中の要素、終端）のうち、最初の字句の始まりから、最後の字句の
-    ///   終わりまで。字句の順にも、誤りの有無にも、よらない。
+    ///   終わりまで。修飾の並びが、文法の順と違っても、範囲に誤りがあっても、同じ。
     ///   - 説明のコメントに続く `@m export model M { a: T; } // c` は、説明のコメントの始まりから、`}` の終わりまで。
     ///   - 終端の字句がない範囲（ファイルの終わりの `state s: T`）は、最後の字句（`T`）の終わりまで。
     ///   - 誤りがあって、木から欠けた要素を持つ宣言の `range` も、`Chunk.range`: 欠けた要素の字句を、含む。
@@ -243,7 +243,7 @@ pub trait Requirements {
     /// | `main/docs/check.md`「op の宣言と本体」（「throw」から「例外を受ける」まで）と「計算」「分類」の「アームが受けるケース」 | 文の種類（`StmtForm`）と順、`Block.closing`、`For.disjoint`、`Disjoint.arms`、`Arm` がブロックか、`Try`、`Handler`、`MatchArms.arms` と `MatchArms.rest`、欠けた所（`unread`） |
     /// | `plugins/language/docs/ir.md`「配線」の `span` | `range`（`Stmt`、`Block`、`Call`、`Throw`、`Match`、`MatchArm`、`ElseArm`、`RecordLit`、`ListLit`、`Try.catching`）と、字句の位置（`Token.range`） |
     ///
-    /// - `range` は、その生成規則の、最初の字句の始まりから、最後の字句の終わりまで。
+    /// - `range` の決まりは、`Requirement.ANALYZER_REQ8` の「範囲」。
     /// - リテラルの種類と値、名前の要素（`.` で分けたもの）は、字句の文字（`Token.text`）から、読む側が作る。
     ///
     /// 誤りは、要求 `Requirement.ANALYZER_REQ4` の単位ごとに、木から欠ける。ブロックは、文の並び（`Block`）、`match` と `CatchArms` の

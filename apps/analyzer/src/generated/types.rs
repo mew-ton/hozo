@@ -402,7 +402,7 @@ pub struct Chunk {
     pub body: Vec<Chunk>,
     /// 終端: 本体を閉じる `}` と、文の終わりの `;`
     pub tail: Cursor,
-    /// 範囲に入る字句の、最初の字句の始まりから、最後の字句の終わりまで（`Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 範囲の位置（`Requirement.ANALYZER_REQ8` の「範囲」）
     pub range: hozo_common::generated::Range,
 }
 
@@ -2319,7 +2319,7 @@ pub struct Param {
     pub name: Token,
     /// 型
     pub type_: TypeExpr,
-    /// 引数の範囲: 名前から、型の最後の字句まで（`Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 引数の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
     pub range: hozo_common::generated::Range,
 }
 
