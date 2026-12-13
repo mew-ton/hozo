@@ -7,7 +7,7 @@ use crate::generated::{Entry, Group, Kind, Space};
 use crate::ranges::kind;
 
 /// 核の型と形の名前（`main/docs/grammar.md`「予約語」の 14 語）。
-const CORE_NAMES: &[&str] = &[
+pub(crate) const CORE_NAMES: &[&str] = &[
     "string", "boolean", "int", "float", "datetime", "date", "time", "duration", "unknown", "void",
     "never", "list", "nullable", "single",
 ];
