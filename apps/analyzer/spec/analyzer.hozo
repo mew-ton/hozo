@@ -1,7 +1,7 @@
 /**
- * IR 生成: 仕様のファイルを読み、解析する。
+ * IR 生成: 仕様のファイルと、語彙のファイルを読み、解析する。
  *
- * - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。
+ * - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。語彙のファイルは、仕様のファイルと別の引数（決定 ANALYZER_ADR10）。
  * - 字句と構文の決まりの持ち主は、`main/docs/grammar.md`。この名前空間は、その決まりを、字句の順序として確かめる。
  * - 解析の進め方（決定 ANALYZER_ADR2）: ファイルを字句に分け（`tokens`）、字句の並びから、名前空間ごとに、直下のコードを切り出し
  *   （`scopes`）、直下のコードを、宣言ごとの範囲に分け（`chunks`）、宣言の種類（`Kind`）ごとに、字句の順序を確かめる（`confined`）。
@@ -15,8 +15,8 @@
  * - 配線の本体（決定 ANALYZER_ADR8）: op、exception、`decorator fn` の本体（`Block`）は、葉 `wiringBody` が、入れ子の中の
  *   ブロックまで、一度読み、木と、誤り（`Violation`）を、一緒に返す。配線は、誤りを、診断にする。
  * - 木を返す op（決定 ANALYZER_ADR7）: `trees` は、ファイル一つの宣言の木を返す。op `parse` は、木を返さない。
- * - 宣言の表（決定 ANALYZER_ADR4、ANALYZER_ADR9）: すべてのファイルの、名前の読めた宣言を、一つの並び（`Entry`）に集め、名前の重なり
- *   （`duplicates`）と、核の型と形の名前（`coreNamed`）を、診断にする。
+ * - 宣言の表（決定 ANALYZER_ADR4、ANALYZER_ADR9、ANALYZER_ADR10）: 名前の読めた宣言を、仕様のファイルと、語彙のファイルで、
+ *   別の並び（`Entry`）に集め、名前の重なり（`duplicates`）と、核の型と形の名前（`coreNamed`）を、診断にする（`tableMistakes`）。
  */
 namespace hozo.analyzer {
   /** 要求: IR 生成のツールが、満たし続けること */
@@ -72,12 +72,12 @@ namespace hozo.analyzer {
     ANALYZER_REQ4;
 
     /**
-     * 同じスコープに、同じ名前の宣言が二つ以上あれば、後の宣言ごとに、診断にする（`main/docs/resolve.md`「名前空間の併合と重複」）:
-     * 重さは error、コードは `RES_REQ6`、位置は、後の宣言の名前。
+     * 仕様の宣言のうち、同じスコープに、同じ名前の、前の仕様の宣言か、語彙の宣言があるもの（`duplicates(仕様の表, 語彙の表)`）は、
+     * 診断にする: 重さは error、コードは `RES_REQ6`、位置は、その宣言の名前。
      *
      * - スコープは、名前空間か、グローバル（ファイルの直下）。同じ名前の名前空間は、ファイルが分かれていても、一つのスコープ。
      * - 宣言の種類が違っても、名前が同じなら、当たる（`model X` と `fn X`）。
-     * - 宣言の順は、op `parse` に渡したファイルの順で、同じファイルの中では、書いた順。
+     * - 宣言の順は、op `parse` に渡した、仕様のファイルの順で、同じファイルの中では、書いた順。
      * - 比べるのは、宣言の表に入る宣言（`Entry`）。頭に違反のある名前空間の中の宣言は、入らない（葉 `scopes` が、その名前空間を、
      *   `Scope` にしない）。`export` の有無は、比べない。
      */
@@ -86,7 +86,7 @@ namespace hozo.analyzer {
     /**
      * 型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前が、核の型と形の名前（`main/docs/grammar.md`
      * 「予約語」の 14 語）なら、診断にする（`main/docs/resolve.md`「名前空間の併合と重複」）: 重さは error、コードは `RES_REQ7`、
-     * 位置は、その宣言の名前。どのスコープでも、同じ。
+     * 位置は、その宣言の名前。どのスコープでも、同じ。語彙の宣言も、同じ。
      */
     ANALYZER_REQ6;
 
@@ -399,6 +399,16 @@ namespace hozo.analyzer {
      * - `throw` の後ろの丸括弧は、引数を一つ以上持つ（`throw X()` は、順序の違反）。`Call` の丸括弧は、空でもよい。
      */
     ANALYZER_REQ15;
+
+    /**
+     * 語彙の宣言のうち、同じスコープに、同じ名前の、前の語彙の宣言があるもの（`duplicates(語彙の表, [])`）は、診断にする:
+     * 重さは error、コードは `NS_REQ3`、位置は、その宣言の名前。スコープと、比べる宣言は、`ANALYZER_REQ5` と同じ。
+     * 宣言の順は、op `parse` に渡した、語彙のファイルの順。
+     */
+    ANALYZER_REQ16;
+
+    /** 語彙のファイルも、仕様のファイルと同じに読む（配線 `filesRead`）: 字句と構文の誤りは、同じコードの診断になる */
+    ANALYZER_REQ17;
   }
 
   /** 字句一つ */
@@ -2913,12 +2923,14 @@ namespace hozo.analyzer {
   // ---- 宣言の表 ----
 
   /**
-   * 宣言の表の行のうち、同じスコープ（`Declaration.namespace`）に、同じ名前の、前の行があるものを返す。並びは、表の順。
+   * 宣言の表の行のうち、同じスコープ（`Declaration.namespace`）に、同じ名前の、`table` の前の行か、`known` の行があるものを返す。
+   * 並びは、表の順。
    *
-   * @param table 宣言の表。すべてのファイルの行を、ファイルの順、その中で、書いた順に並べたもの
+   * @param table 宣言の表。ファイルの行を、ファイルの順、その中で、書いた順に並べたもの
+   * @param known 先にある宣言の表。どの行も、`table` のすべての行より、前にあるものとして比べる
    */
-  @prd.ref(Requirement.ANALYZER_REQ5)
-  fn duplicates(table: Entry[]): Entry[];
+  @prd.ref(Requirement.ANALYZER_REQ5, Requirement.ANALYZER_REQ16)
+  fn duplicates(table: Entry[], known: Entry[]): Entry[];
 
   /**
    * 宣言の表の行のうち、型と分類の宣言（分類 `Kind` の `Model`、`Scalar`、`Union`、`Exception`、`Classify`）で、名前が、核の型と
@@ -2930,17 +2942,32 @@ namespace hozo.analyzer {
   /** 同じ名前の宣言のメッセージ。文は、この op の実装が決める */
   fn duplicateMessage(name: Token): string;
 
+  /** 語彙どうしの、同じ名前の宣言のメッセージ。文は、この op の実装が決める */
+  fn vocabularyDuplicateMessage(name: Token): string;
+
   /** 核の型と形の名前の宣言のメッセージ。文は、この op の実装が決める */
   fn coreNameMessage(name: Token): string;
 
-  /** 同じスコープの、同じ名前の宣言を、診断にする。位置は、後の宣言の名前 */
+  /** 仕様の宣言のうち、前の仕様の宣言か、語彙の宣言と、名前の重なるものを、診断にする */
   @prd.ref(Requirement.ANALYZER_REQ5)
-  fn duplicateMistakes(table: Entry[]): hozo.common.Diagnostic[] {
+  fn duplicateMistakes(spec: Entry[], vocabulary: Entry[]): hozo.common.Diagnostic[] {
     val found: hozo.common.Diagnostic[];
-    val twice = duplicates(table);
+    val twice = duplicates(spec, vocabulary);
     for (val entry of twice) {
       val text = duplicateMessage(entry.name);
       found collect { severity: hozo.common.Severity.Error, code: "RES_REQ6", message: text, file: entry.file, range: entry.name.range };
+    }
+    return found;
+  }
+
+  /** 語彙の宣言のうち、前の語彙の宣言と、名前の重なるものを、診断にする */
+  @prd.ref(Requirement.ANALYZER_REQ16)
+  fn vocabularyDuplicateMistakes(vocabulary: Entry[]): hozo.common.Diagnostic[] {
+    val found: hozo.common.Diagnostic[];
+    val twice = duplicates(vocabulary, []);
+    for (val entry of twice) {
+      val text = vocabularyDuplicateMessage(entry.name);
+      found collect { severity: hozo.common.Severity.Error, code: "NS_REQ3", message: text, file: entry.file, range: entry.name.range };
     }
     return found;
   }
@@ -2953,6 +2980,22 @@ namespace hozo.analyzer {
     for (val entry of reserved) {
       val text = coreNameMessage(entry.name);
       found collect { severity: hozo.common.Severity.Error, code: "RES_REQ7", message: text, file: entry.file, range: entry.name.range };
+    }
+    return found;
+  }
+
+  /** 宣言の表の、名前の誤りを、診断にする。並びは、仕様の宣言の誤り、語彙の宣言の誤り */
+  @prd.ref(Requirement.ANALYZER_REQ5, Requirement.ANALYZER_REQ6, Requirement.ANALYZER_REQ16)
+  fn tableMistakes(spec: Entry[], vocabulary: Entry[]): hozo.common.Diagnostic[] {
+    val twice = duplicateMistakes(spec, vocabulary);
+    val reserved = coreNameMistakes(spec);
+    val clashing = vocabularyDuplicateMistakes(vocabulary);
+    val supplied = coreNameMistakes(vocabulary);
+    val found: hozo.common.Diagnostic[];
+    for (val part of [twice, reserved, clashing, supplied]) {
+      for (val mistake of part) {
+        found collect mistake;
+      }
     }
     return found;
   }
@@ -2990,19 +3033,19 @@ namespace hozo.analyzer {
   }
 
   /**
-   * 仕様のファイルを解析し、見つけた誤りを、診断にして返す: ファイルごとの、字句と構文の誤りと、すべてのファイルの宣言の表の、
-   * 名前の誤り。
+   * 仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、仕様のファイルの、字句と構文の誤り、
+   * 語彙のファイルの、字句と構文の誤り、宣言の表の、名前の誤り（配線 `tableMistakes`）。
    *
    * @param files 仕様のファイル
+   * @param vocabulary 語彙のファイル。`SourceFile.path` は、診断に書くパス（`hozo:plugin/…`）
    */
-  @prd.ref(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4, Requirement.ANALYZER_REQ5, Requirement.ANALYZER_REQ6)
-  export fn parse(files: hozo.common.SourceFile[]): hozo.common.Diagnostic[] {
-    val all = filesRead(files);
-    val syntax = all.diagnostics;
-    val twice = duplicateMistakes(all.entries);
-    val reserved = coreNameMistakes(all.entries);
+  @prd.ref(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4, Requirement.ANALYZER_REQ5, Requirement.ANALYZER_REQ6, Requirement.ANALYZER_REQ16, Requirement.ANALYZER_REQ17)
+  export fn parse(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): hozo.common.Diagnostic[] {
+    val spec = filesRead(files);
+    val supplied = filesRead(vocabulary);
+    val names = tableMistakes(spec.entries, supplied.entries);
     val found: hozo.common.Diagnostic[];
-    for (val part of [syntax, twice, reserved]) {
+    for (val part of [spec.diagnostics, supplied.diagnostics, names]) {
       for (val mistake of part) {
         found collect mistake;
       }

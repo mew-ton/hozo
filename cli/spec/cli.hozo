@@ -11,12 +11,13 @@ namespace hozo.cli {
   /** 要求: コマンドラインが、満たし続けること */
   classify Requirement of never {
     /**
-     * `hozoc build --no-emit` は、設定を読み（`hozo.config.load`）、設定の `sources` に合うファイルを読んで、解析し
-     * （`hozo.analyzer.parse`）、設定の診断と、解析の診断を合わせて、`main/docs/diagnostics.md`「順序」の順に並べたものを、結果にする。
+     * `hozoc build --no-emit` は、配線 `build` の流れ: 設定を読み（`hozo.config.load`）、語彙のファイルを選び（配線 `selection`）、
+     * 仕様のファイルと、語彙のファイルを読んで、解析し（配線 `analyzed`）、設定の診断、語彙を選ぶときの診断、解析の診断を、
+     * `main/docs/diagnostics.md`「順序」の順に並べたものを、結果にする。
      *
      * - `--no-emit` を付けない `hozoc build` は、使い方の誤り。
-     * - `sources` に合うのは、作業ディレクトリの下の、普通のファイルだけ（`main/docs/config.md`「形」の `sources`）。同じ所が言う、
-     *   いつも除くディレクトリ（単位の `out` の下と、`plugin_dirs` の下）は、除かない: 設定の、その鍵を、読まない（決定 CLI_ADR10）。
+     * - 仕様のファイルから、設定の `plugin_dirs` の下は、除く。単位の `out` の下は、除かない（決定 CLI_ADR10、CLI_ADR11）。
+     * - プラグインを探すのは、設定の `plugin_dirs` だけ（決定 CLI_ADR11）。
      */
     CLI_REQ11;
 
@@ -79,20 +80,55 @@ namespace hozo.cli {
   read fn configFile(): hozo.common.SourceFile? reads files;
 
   /**
-   * glob のどれかに合うファイル。パスの辞書順
+   * glob のどれかに合うファイルのうち、`excluded` のディレクトリの下にないもの。パスの辞書順
    *
    * @param patterns 作業ディレクトリからの glob の並び
+   * @param excluded 除くディレクトリ（作業ディレクトリからの相対パス）
    */
-  read fn sourceFiles(patterns: string[]): hozo.common.SourceFile[] reads files;
+  read fn sourceFiles(patterns: string[], excluded: string[]): hozo.common.SourceFile[] reads files;
 
   /**
-   * 二つの診断の並びを合わせて、表示する順（`main/docs/diagnostics.md`「順序」）に並べる。
+   * プラグインのマニフェスト: ディレクトリ `d` ごとに、`<d>/<名前>/hozo-plugin.toml` のファイル。返すファイルのパスの `<d>` は、
+   * `dirs` に書いたとおり
+   *
+   * @param dirs プラグインを探すディレクトリ（作業ディレクトリからの相対パス）
+   */
+  read fn manifestFiles(dirs: string[]): hozo.common.SourceFile[] reads files;
+
+  /**
+   * 選んだ語彙のファイル。返すファイルのパスは、`VocabularyFile.path`。並びは、`chosen` の順。場所（`VocabularyFile.location`）に
+   * ファイルのないものは、返さない
+   */
+  read fn vocabularyFiles(chosen: hozo.config.VocabularyFile[]): hozo.common.SourceFile[] reads files;
+
+  /**
+   * 三つの診断の並びを合わせて、表示する順（`main/docs/diagnostics.md`「順序」）に並べる。
    *
    * @param config 設定の診断
+   * @param plugins 語彙を選ぶときの診断
    * @param spec 仕様の診断
    */
   @prd.ref(Requirement.CLI_REQ11)
-  fn inOrder(config: hozo.common.Diagnostic[], spec: hozo.common.Diagnostic[]): hozo.common.Diagnostic[];
+  fn inOrder(
+    config: hozo.common.Diagnostic[],
+    plugins: hozo.common.Diagnostic[],
+    spec: hozo.common.Diagnostic[]
+  ): hozo.common.Diagnostic[];
+
+  /** 読む語彙のファイルを選ぶ: プラグインのマニフェストを読んで、設定のツールに渡す */
+  @prd.ref(Requirement.CLI_REQ11)
+  fn selection(loaded: hozo.config.Loaded): hozo.config.Selected {
+    val manifests = manifestFiles(loaded.pluginDirs);
+    return hozo.config.vocabulary(loaded, manifests);
+  }
+
+  /** 仕様のファイルと、語彙のファイルを読んで、解析する */
+  @prd.ref(Requirement.CLI_REQ11)
+  fn analyzed(loaded: hozo.config.Loaded, selected: hozo.config.Selected): hozo.common.Diagnostic[] {
+    val sources = sourceFiles(loaded.sources, loaded.pluginDirs);
+    val vocabulary = vocabularyFiles(selected.files);
+    return hozo.analyzer.parse(sources, vocabulary);
+  }
 
   /** 仕様を検査する */
   @cli.command("build")
@@ -102,9 +138,9 @@ namespace hozo.cli {
   {
     val file = configFile();
     val loaded = hozo.config.load(file);
-    val sources = sourceFiles(loaded.sources);
-    val parsed = hozo.analyzer.parse(sources);
-    val diagnostics = inOrder(loaded.diagnostics, parsed);
+    val selected = selection(loaded);
+    val parsed = analyzed(loaded, selected);
+    val diagnostics = inOrder(loaded.diagnostics, selected.diagnostics, parsed);
     return match (diagnostics by Verdict) {
       Misconfigured => throw ConfigInvalid(diagnostics);
       Failed => throw CheckFailed(diagnostics);
