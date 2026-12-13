@@ -543,11 +543,16 @@ struct Analyzer;
 impl Requirements for Analyzer {
     fn analyzer_req1(&self, t: &mut Suite) {
         t.case(
-            "生成規則のとおりの並びに、字句と構文の診断はない: 診断は、宣言のない名前 Base と shop.Offline だけ",
+            "生成規則のとおりの並びに、字句と構文の診断はない: 診断は、宣言のない名前 db.table、Base、db.key、shop.Offline だけ",
             || {
                 assert_diagnostics(
                     WELL_FORMED,
-                    &[spans(MISSING, 5, 30, 4), on_line(MISSING, 20)],
+                    &[
+                        on_line(MISSING, 4),
+                        spans(MISSING, 5, 30, 4),
+                        on_line(MISSING, 8),
+                        on_line(MISSING, 20),
+                    ],
                 );
             },
         );
@@ -655,16 +660,6 @@ impl Requirements for Analyzer {
                 "carts",
             ),
             (
-                "classify: ケースの型の後ろは、as",
-                "classify K of M {\n  Found: find Other;\n}\n",
-                "Other",
-            ),
-            (
-                "classify: ケースの名前に、予約語は書けない",
-                "classify K of M {\n  A;\n  default;\n}\n",
-                "default",
-            ),
-            (
                 "decorator: 付ける先に、namespace は書けない",
                 "decorator bad for namespace;",
                 "namespace",
@@ -761,6 +756,21 @@ impl Requirements for Analyzer {
                 );
             },
         );
+        t.case("classify: ケースの型の後ろは、as", || {
+            assert_diagnostics(
+                "classify K of M {\n  Found: find Other;\n}\n",
+                &[spans(MISSING, 1, 15, 1), at(SYN, "Other")],
+            );
+        });
+        t.case(
+            "classify: ケースの名前に、予約語は書けない",
+            || {
+                assert_diagnostics(
+                    "classify K of M {\n  A;\n  default;\n}\n",
+                    &[spans(MISSING, 1, 15, 1), at(SYN, "default")],
+                );
+            },
+        );
         t.case("列は、コードポイントで数える", || {
             let got = parse_files(&[(PATH, "/** 説明 */ model else { }")]);
             assert_eq!(got.len(), 1, "diagnostics: {got:#?}");
@@ -808,7 +818,7 @@ impl Requirements for Analyzer {
         t.case(
             "デコレータの適用の名前の、最後の要素は、予約語でよい",
             || {
-                assert_diagnostics("@fn\nfn f();\n", &[]);
+                assert_diagnostics("@fn\nfn f();\n", &[spans(MISSING, 1, 2, 2)]);
             },
         );
         t.case(
@@ -876,11 +886,11 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "タグ: 宣言の説明のコメントの、文章のあるデコレータのタグに、診断はない",
+            "タグ: 宣言の説明のコメントの、文章のあるデコレータのタグに、字句と構文の診断はない",
             || {
                 assert_diagnostics(
                     "/**\n * 説明\n * @note.context 文章\n */\nmodel M { id: string; }\n",
-                    &[],
+                    &[on_line(MISSING, 3)],
                 );
             },
         );
@@ -946,7 +956,10 @@ impl Requirements for Analyzer {
         t.case(
             "classify のケースの名前の位置の、読めない文字",
             || {
-                assert_diagnostics("classify K of M {\n  $;\n}\n", &[starts(SYN, "$")]);
+                assert_diagnostics(
+                    "classify K of M {\n  $;\n}\n",
+                    &[spans(MISSING, 1, 15, 1), starts(SYN, "$")],
+                );
             },
         );
         t.case("配線の文の中の、読めない文字", || {
@@ -955,10 +968,10 @@ impl Requirements for Analyzer {
     }
 
     fn analyzer_req3(&self, t: &mut Suite) {
-        t.case("64 ビット符号付きの範囲の端と、ナノ秒で収まる duration に、診断はない", || {
+        t.case("64 ビット符号付きの範囲の端と、ナノ秒で収まる duration に、リテラルの診断はない", || {
             assert_diagnostics(
                 "@m.between(-9223372036854775808, 9223372036854775807)\n@m.wait(9223372036s)\n@m.wait(106751d)\nfn f();\n",
-                &[],
+                &[on_line(MISSING, 1), on_line(MISSING, 2), on_line(MISSING, 3)],
             );
         });
         let cases: &[(&str, &str, &'static str)] = &[
@@ -970,11 +983,6 @@ impl Requirements for Analyzer {
             (
                 "classify の対象の、範囲を超える整数",
                 "classify Stage of 9223372036854775808 { }\n",
-                "9223372036854775808",
-            ),
-            (
-                "classify のケースの、範囲を超える整数",
-                "classify K of M {\n  Big: 9223372036854775808 as M;\n}\n",
                 "9223372036854775808",
             ),
             (
@@ -1011,6 +1019,15 @@ impl Requirements for Analyzer {
         for (name, content, literal) in cases {
             t.case(name, || assert_diagnostics(content, &[at(LIT, literal)]));
         }
+        t.case(
+            "classify のケースの、範囲を超える整数",
+            || {
+                assert_diagnostics(
+                    "classify K of M {\n  Big: 9223372036854775808 as M;\n}\n",
+                    &[spans(MISSING, 1, 15, 1), at(LIT, "9223372036854775808")],
+                );
+            },
+        );
         // 決定 ANALYZER_ADR2 の帰結: 名前空間の頭にある、型の範囲を超えるリテラルは、順序の違反になる。
         t.case("名前空間の頭にあれば、順序の違反", || {
             assert_diagnostics(
@@ -1083,7 +1100,11 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "classify K of M {\n  A;\n  default;\n  B;\n  else;\n}\n",
-                    &[at(SYN, "default"), at(SYN, "else")],
+                    &[
+                        spans(MISSING, 1, 15, 1),
+                        at(SYN, "default"),
+                        at(SYN, "else"),
+                    ],
                 );
             },
         );
@@ -1478,10 +1499,22 @@ impl Requirements for Analyzer {
             ("state", "state X: int;", &[]),
             ("ambient", "ambient X: string;", &[]),
             ("op", "fn X();", &[]),
-            ("read fn", "read fn X(): int reads s;", &[]),
-            ("effect fn", "effect fn X(): effects rows.post;", &[]),
+            (
+                "read fn",
+                "read fn X(): int reads s;",
+                &[spans(MISSING, 1, 24, 1)],
+            ),
+            (
+                "effect fn",
+                "effect fn X(): effects rows.post;",
+                &[on_line(MISSING, 1)],
+            ),
             ("exception", "exception X;", &[]),
-            ("classify", "classify X of M { A; }", &[]),
+            (
+                "classify",
+                "classify X of M { A; }",
+                &[spans(MISSING, 1, 15, 1)],
+            ),
             ("decorator", "decorator X for model;", &[]),
             ("decorator fn", "decorator fn X();", &[]),
         ];
@@ -1507,7 +1540,11 @@ impl Requirements for Analyzer {
         // 三つ目は、宣言に書いた、宣言のない名前の診断（`RES_REQ1`）。位置は、本体の誤りより前。
         let broken_body: [(&str, &str, &[Want]); 5] = [
             ("union", "union X { B C: M; }", &[]),
-            ("classify", "classify X of M { default; }", &[]),
+            (
+                "classify",
+                "classify X of M { default; }",
+                &[spans(MISSING, 1, 15, 1)],
+            ),
             ("op", "fn X() { val = g(); }", &[]),
             (
                 "exception",
@@ -1840,6 +1877,9 @@ impl Requirements for Analyzer {
                     spans(MISSING, 4, 29, 1),
                     spans(CORE, 5, 13, 4),
                     spans(CORE, 6, 12, 8),
+                    spans(MISSING, 6, 24, 1),
+                    spans(MISSING, 7, 10, 1),
+                    spans(MISSING, 7, 15, 1),
                 ],
             );
         });
@@ -4968,7 +5008,11 @@ impl Requirements for Analyzer {
         t.case("read の引数", || {
             assert_diagnostics(
                 "read fn all(a: int, A: int): Order[] reads orders;\n",
-                &[spans(RIVAL, 1, 21, 1), spans(MISSING, 1, 30, 5)],
+                &[
+                    spans(RIVAL, 1, 21, 1),
+                    spans(MISSING, 1, 30, 5),
+                    spans(MISSING, 1, 44, 6),
+                ],
             );
         });
         t.case("効果の引数", || {
@@ -4978,6 +5022,7 @@ impl Requirements for Analyzer {
                     spans(MISSING, 1, 22, 5),
                     spans(RIVAL, 1, 29, 5),
                     spans(MISSING, 1, 36, 5),
+                    on_line(MISSING, 1),
                 ],
             );
         });
@@ -5105,7 +5150,10 @@ impl Requirements for Analyzer {
         t.case(
             "分類の、同じ名前のケースに、RES_REQ12 はない",
             || {
-                assert_diagnostics("classify Size of Order {\n  Big;\n  Big;\n}\n", &[]);
+                assert_diagnostics(
+                    "classify Size of Order {\n  Big;\n  Big;\n}\n",
+                    &[spans(MISSING, 1, 18, 5)],
+                );
             },
         );
         t.case(
@@ -5113,14 +5161,14 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "classify Size of Order {\n  Big;\n  big;\n}\n",
-                    &[spans(RIVAL, 3, 3, 3)],
+                    &[spans(MISSING, 1, 18, 5), spans(RIVAL, 3, 3, 3)],
                 );
             },
         );
         t.case("分類の、_ だけが違うケース", || {
             assert_diagnostics(
                 "classify Size of Order {\n  TooBig;\n  Small;\n  Too_Big;\n}\n",
-                &[spans(RIVAL, 4, 3, 7)],
+                &[spans(MISSING, 1, 18, 5), spans(RIVAL, 4, 3, 7)],
             );
         });
         t.case("別の宣言の名前どうしは、比べない", || {
@@ -5345,7 +5393,11 @@ impl Requirements for Analyzer {
         t.case("効果の引数の型と、戻り値の型", || {
             assert_diagnostics(
                 "effect fn e(a: Nope): Gone effects rows.post;\n",
-                &[spans(MISSING, 1, 16, 4), spans(MISSING, 1, 23, 4)],
+                &[
+                    spans(MISSING, 1, 16, 4),
+                    spans(MISSING, 1, 23, 4),
+                    on_line(MISSING, 1),
+                ],
             );
         });
         t.case("例外の引数の型", || {
@@ -5399,9 +5451,22 @@ impl Requirements for Analyzer {
                 );
             },
         );
-        t.case("節、宛先、デコレータの適用、bind の相手、配線の本体の中の名前は、解決しない", || {
-            assert_diagnostics("fn f(): void throws Nope reads gone effects lost {\n  val x = g();\n  h(y);\n}\n@nope.mark\nstate s: int;\nbind s to store.*;\nread fn r(): int reads nowhere;\neffect fn e(): effects nothing.post;\n", &[]);
-        });
+        t.case(
+            "節、宛先、デコレータの適用に書いた、宣言のない名前。配線の本体の中の名前は、解決しない",
+            || {
+                assert_diagnostics(
+                    "fn f(): void throws Nope reads gone effects lost {\n  val x = g();\n  h(y);\n}\n@nope.mark\nstate s: int;\nbind s to store.*;\nread fn r(): int reads nowhere;\neffect fn e(): effects nothing.post;\n",
+                    &[
+                        spans(MISSING, 1, 21, 4),
+                        spans(MISSING, 1, 32, 4),
+                        spans(MISSING, 1, 45, 4),
+                        on_line(MISSING, 5),
+                        spans(MISSING, 8, 24, 7),
+                        on_line(MISSING, 9),
+                    ],
+                );
+            },
+        );
         t.case(
             "フィールド、引数、アーム、宣言の名前は、解決しない",
             || {
@@ -5412,11 +5477,17 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "分類の対象とケースの型、any case of と case of の後ろの型は、解決しない",
+            "分類の対象とケースの型、any case of と case of の後ろの型",
             || {
                 assert_diagnostics(
                     "classify K of Nope {\n  A: Nope as Gone;\n  B;\n}\ndecorator fn d(x: any case of Lost);\ndecorator e for case of Other;\n",
-                    &[],
+                    &[
+                        spans(MISSING, 1, 15, 4),
+                        spans(MISSING, 2, 6, 4),
+                        spans(MISSING, 2, 14, 4),
+                        spans(MISSING, 5, 31, 4),
+                        spans(MISSING, 6, 25, 5),
+                    ],
                 );
             },
         );
@@ -5441,6 +5512,137 @@ impl Requirements for Analyzer {
                 assert_diagnostics(
                     "namespace a.b {\n  model X { id: string; }\n}\nmodel M { v: a; }\n",
                     &[spans(MISSING, 4, 14, 1)],
+                );
+            },
+        );
+        t.case("節と宛先に書いた、宣言のある名前に、診断はない: 状態の名前と操作は、状態があれば、診断にならない", || {
+            assert_diagnostics("exception Broken;\nstate rows: int;\nread fn all(): int reads rows;\neffect fn add(): throws Broken effects rows.post;\nfn f(): void throws Broken reads all, rows effects add, rows.put;\n", &[]);
+        });
+        t.case("ほかの名前空間の状態を、宛先に書いた効果と read に、診断はない", || {
+            assert_diagnostics("namespace a {\n  state rows: int;\n}\nread fn all(): int reads a.rows;\neffect fn add(): effects a.rows.put;\n", &[]);
+        });
+        t.case("効果の throws の、宣言のない名前", || {
+            assert_diagnostics(
+                "state rows: int;\neffect fn add(): throws Nope effects rows.post;\n",
+                &[spans(MISSING, 2, 25, 4)],
+            );
+        });
+        t.case(
+            "op の節の要素は、一つずつ、診断になる",
+            || {
+                assert_diagnostics(
+                    "fn f(): void throws Nope, Gone reads lost, other;\n",
+                    &[
+                        spans(MISSING, 1, 21, 4),
+                        spans(MISSING, 1, 27, 4),
+                        spans(MISSING, 1, 38, 4),
+                        spans(MISSING, 1, 44, 5),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "遷移の、状態か分類の名前。遷移のケースの名前は、解決しない",
+            || {
+                assert_diagnostics(
+                    "effect fn close(): effects orders as Open -> Closed;\n",
+                    &[spans(MISSING, 1, 28, 6)],
+                );
+            },
+        );
+        t.case("decorator fn の節の、例外の名前、halts の後ろの名前、reads と effects の要素", || {
+            assert_diagnostics("exception Broken;\ndecorator fn guarded(): throws Broken, Nope;\ndecorator fn g(): catches Gone halts Lost reads rows effects add;\n", &[spans(MISSING, 2, 40, 4), spans(MISSING, 3, 27, 4), spans(MISSING, 3, 38, 4), spans(MISSING, 3, 49, 4), spans(MISSING, 3, 62, 3)]);
+        });
+        t.case("分類の、any exception のケースの、例外の名前", || {
+            assert_diagnostics("exception Broken;\nclassify F of any exception {\n  Known: any exception as Broken | Nope;\n  Rest: any exception as else;\n}\n", &[spans(MISSING, 3, 36, 4)]);
+        });
+        t.case(
+            "分類の対象とケースの型の、核の型の名前に、診断はない",
+            || {
+                assert_diagnostics(
+                    "classify K of string {\n  A: string as int;\n  B: string as else;\n}\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "デコレータの適用の、宣言のない名前: 宣言の前",
+            || {
+                assert_diagnostics(
+                    "decorator mark for model;\n@mark\n@nope\nmodel M { id: string; }\n",
+                    &[spans(MISSING, 3, 2, 4)],
+                );
+            },
+        );
+        t.case("デコレータの適用の、宣言のない名前: フィールド、override、分類のケースの前", || {
+            assert_diagnostics("decorator key for field;\nmodel A { f: int; }\nmodel M extends A {\n  @key a: int;\n  @nope b: int;\n  @gone override f;\n}\nclassify K of M {\n  @lost Big;\n}\n", &[spans(MISSING, 5, 4, 4), spans(MISSING, 6, 4, 4), spans(MISSING, 9, 4, 4)]);
+        });
+        t.case("名前付きのデコレータの宣言の、「=」の後ろの、宣言のない名前", || {
+            assert_diagnostics("decorator plain(n: int) for model;\ndecorator a = plain(1);\ndecorator b = nope(1);\n", &[spans(MISSING, 3, 15, 4)]);
+        });
+        t.case(
+            "デコレータの適用に書いた、核の型と形の名前は、解決する",
+            || {
+                assert_diagnostics(
+                    "@string\n@list\nmodel M { id: string; }\n",
+                    &[spans(MISSING, 1, 2, 6), spans(MISSING, 2, 2, 4)],
+                );
+            },
+        );
+        t.case("書いた所の名前空間のデコレータの適用に、診断はない", || {
+            assert_diagnostics("namespace a {\n  decorator mark for model;\n  @mark\n  model M { id: string; }\n}\n@a.mark\nmodel N { id: string; }\n", &[]);
+        });
+        t.case("説明のコメントの、文章のあるデコレータのタグが、宣言のあるデコレータを指せば、診断はない", || {
+            assert_diagnostics("namespace note {\n  decorator context(text: string) for model;\n}\n/**\n * 説明\n * @note.context 文章\n */\nmodel M { id: string; }\n", &[]);
+        });
+        t.case(
+            "説明のコメントの、言語のタグの名前は、解決しない",
+            || {
+                assert_diagnostics(
+                    "/**\n * 説明\n * @param a 引数\n * @throws Gone 説明\n */\nfn f(a: int);\n",
+                    &[],
+                );
+            },
+        );
+        t.case("bind の、宣言のない状態の名前", || {
+            assert_diagnostics(
+                "namespace store {\n}\nbind nope to store.*;\n",
+                &[spans(MISSING, 3, 6, 4)],
+            );
+        });
+        t.case(
+            "bind の、宣言のある状態の名前に、診断はない",
+            || {
+                assert_diagnostics(
+                    "namespace store {\n}\nstate orders: int;\nbind orders to store.*;\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "decorator fn の節に書いた、その宣言の引数の名前は、解決しない: 残りの引数も。同じ名前の宣言があっても",
+            || {
+                assert_diagnostics(
+                    "model error { id: string; }\ndecorator fn four(error: any exception, ...more: any effect): catches error recovers effects more;\ndecorator fn list(table: any state): reads table;\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "decorator fn の節に書いた、引数でない名前は、解決する",
+            || {
+                assert_diagnostics(
+                    "decorator fn four(error: any exception): catches error, Nope recovers;\n",
+                    &[spans(MISSING, 1, 57, 4)],
+                );
+            },
+        );
+        t.case(
+            "op の節に書いた、引数と同じ名前は、解決する",
+            || {
+                assert_diagnostics(
+                    "fn f(error: string): void throws error;\n",
+                    &[spans(MISSING, 1, 34, 5)],
                 );
             },
         );
@@ -5501,6 +5703,39 @@ impl Requirements for Analyzer {
                 &[spans(MISSING, 2, 3, 12)],
             ),
             (
+                "修飾した名前: デコレータの適用",
+                "@db.table(\"orders\")\nmodel M {\n  @db.key id: string;\n}\n",
+                &[spans(MISSING, 1, 2, 8), spans(MISSING, 3, 4, 6)],
+            ),
+            (
+                "修飾した名前: 名前付きのデコレータの宣言の、「=」の後ろ",
+                "decorator short = a.b();\n",
+                &[spans(MISSING, 1, 19, 3)],
+            ),
+            (
+                "修飾した名前: 説明のコメントの、文章のあるデコレータのタグ。位置は、コメントの中の、名前の部分",
+                "/**\n * 説明\n * @note.context 文章\n */\nmodel M {\n  /** @db.note 文章 */\n  id: string;\n}\n",
+                &[spans(MISSING, 3, 5, 12), spans(MISSING, 6, 8, 7)],
+            ),
+            (
+                "修飾した名前: 節の要素",
+                "fn f(): void throws shop.Gone reads shop.all effects shop.add;\n",
+                &[
+                    spans(MISSING, 1, 21, 9),
+                    spans(MISSING, 1, 37, 8),
+                    spans(MISSING, 1, 54, 8),
+                ],
+            ),
+            (
+                "状態の名前と操作: 状態も、名前空間も、ない",
+                "effect fn e(): effects nothing.post;\nfn f(): void effects nothing.put;\ndecorator d(x: any effect on nothing.put) for state;\n",
+                &[
+                    spans(MISSING, 1, 24, 12),
+                    spans(MISSING, 2, 22, 11),
+                    spans(MISSING, 3, 30, 11),
+                ],
+            ),
+            (
                 "修飾した名前: 形の語の中",
                 "state s: list<shop.Order>;\n",
                 &[spans(MISSING, 1, 15, 10)],
@@ -5509,6 +5744,29 @@ impl Requirements for Analyzer {
         for (name, content, wants) in qualified {
             t.case(name, || assert_diagnostics(content, wants));
         }
+        t.case("語彙のファイルの、節とデコレータの適用に書いた、宣言のない名前", || {
+            assert_with(
+                &[],
+                &[(
+                    HTTP,
+                    "namespace http {\n  decorator fn get(): throws Nope;\n  @gone\n  model Page { id: string; }\n}\n",
+                )],
+                &[
+                    in_file(spans(MISSING, 2, 30, 4), HTTP),
+                    in_file(spans(MISSING, 3, 4, 4), HTTP),
+                ],
+            );
+        });
+        t.case(
+            "仕様に書いたデコレータの適用は、語彙のデコレータも指す",
+            || {
+                assert_with(
+                    &[(PATH, "@http.get\nfn f();\n")],
+                    &[(HTTP, "namespace http {\n  decorator fn get();\n}\n")],
+                    &[],
+                );
+            },
+        );
         t.case(
             "語彙のファイルに書いた、宣言のない名前",
             || {
@@ -5652,6 +5910,12 @@ impl Requirements for Analyzer {
                 );
             },
         );
+        t.case("節と、デコレータの適用に書いた名前でも、同じ", || {
+            assert_diagnostics(
+                "namespace a {\n  fn x(): void;\n  namespace x {\n    exception Y;\n    decorator fn mark();\n  }\n}\n@a.x.mark\nfn f(): void throws a.x.Y;\n",
+                &[spans(AMBIGUOUS, 8, 2, 8), spans(AMBIGUOUS, 9, 21, 5)],
+            );
+        });
         t.case("語彙の、名前空間と宣言でも、同じ", || {
             assert_with(
                 &[(PATH, "model M { o: http.get.Options; }\n")],
@@ -5903,6 +6167,83 @@ impl Requirements for Analyzer {
                 &[reference((PATH, "M", 2, 23), (PATH, "", "M", 1, 7))],
             );
         });
+        t.case(
+            "節、宛先、デコレータの適用、bind の状態の名前も、参照になる。状態の名前と操作は、参照にならない",
+            || {
+                assert_references(
+                    &[(
+                        PATH,
+                        "exception Broken;\nstate rows: int;\ndecorator fn mark();\n@mark\nfn f(): void throws Broken reads rows effects rows.put;\nread fn all(): int reads rows;\neffect fn add(): throws Broken effects rows.post;\nnamespace store {\n}\nbind rows to store.*;\n",
+                    )],
+                    &[],
+                    &[
+                        reference((PATH, "mark", 4, 2), (PATH, "", "mark", 3, 14)),
+                        reference((PATH, "Broken", 5, 21), (PATH, "", "Broken", 1, 11)),
+                        reference((PATH, "rows", 5, 34), (PATH, "", "rows", 2, 7)),
+                        reference((PATH, "rows", 6, 26), (PATH, "", "rows", 2, 7)),
+                        reference((PATH, "Broken", 7, 25), (PATH, "", "Broken", 1, 11)),
+                        reference((PATH, "rows", 10, 6), (PATH, "", "rows", 2, 7)),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "分類の対象とケースの型、デコレータの case of の後ろの型も、参照になる",
+            || {
+                assert_references(
+                    &[(
+                        PATH,
+                        "model M { id: string; }\nmodel N { id: string; }\nclassify K of M {\n  A: M as N;\n}\ndecorator e for case of M;\n",
+                    )],
+                    &[],
+                    &[
+                        reference((PATH, "M", 3, 15), (PATH, "", "M", 1, 7)),
+                        reference((PATH, "M", 4, 6), (PATH, "", "M", 1, 7)),
+                        reference((PATH, "N", 4, 11), (PATH, "", "N", 2, 7)),
+                        reference((PATH, "M", 6, 25), (PATH, "", "M", 1, 7)),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "説明のコメントの、デコレータのタグも、参照になる: 書いた名前は、コメントの中の、名前の部分",
+            || {
+                assert_references(
+                    &[(
+                        PATH,
+                        "namespace note {\n  decorator context(text: string) for model;\n}\n/** @note.context 文章 */\nmodel M { id: string; }\n",
+                    )],
+                    &[],
+                    &[reference(
+                        (PATH, "note.context", 4, 6),
+                        (PATH, "note", "context", 2, 13),
+                    )],
+                );
+            },
+        );
+        t.case(
+            "位置ごとに受け付ける種類は、確かめない: throws に書いた model も、参照になる",
+            || {
+                assert_references(
+                    &[(PATH, "model M { id: string; }\nfn f(): void throws M;\n")],
+                    &[],
+                    &[reference((PATH, "M", 2, 21), (PATH, "", "M", 1, 7))],
+                );
+            },
+        );
+        t.case(
+            "decorator fn の節に書いた、引数の名前は、同じ名前の宣言があっても、参照にならない",
+            || {
+                assert_references(
+                    &[(
+                        PATH,
+                        "model error { id: string; }\ndecorator fn four(error: any exception): catches error recovers;\n",
+                    )],
+                    &[],
+                    &[],
+                );
+            },
+        );
         t.case(
             "仕様のファイルの名前は、渡したファイルの順",
             || {
