@@ -5,30 +5,72 @@
 use super::*;
 
 impl Impl {
-    /// installed は入っているプラグイン。読めないマニフェストは、診断にして、プラグインに数えない
+    /// rejected はマニフェスト一つを、断る: プラグインに数えず、診断（`MAN_REQ3`。ファイルは、そのマニフェスト）にする
+    pub(crate) fn rejected(&self, file: &hozo_common::generated::SourceFile, text: &String) -> Result<Installed, hozo_runtime::Error> {
+        return Ok(Installed {
+            plugins: Vec::new(),
+            diagnostics: vec![hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("MAN_REQ3"),
+                message: <String>::clone(&text),
+                file: Some(<String>::clone(&file.path)),
+                range: None,
+            }],
+        });
+    }
+
+    /// confined は読めたマニフェスト一つ: 語彙のパスが、ディレクトリの下を指すなら、プラグインに数え、指さなければ、断る
+    pub(crate) fn confined(&self, file: &hozo_common::generated::SourceFile, plugin: &Manifest) -> Result<Installed, hozo_runtime::Error> {
+        let one: Installed;
+        // match (plugin by hozo.config.Paths)
+        match super::classify_paths(&*self.paths, &plugin)? {
+            // Confined
+            Paths::Confined => {
+                one = Installed {
+                    plugins: vec![<Manifest>::clone(&plugin)],
+                    diagnostics: Vec::new(),
+                };
+            }
+            // Straying
+            Paths::Straying => {
+                let text: String = self.straying_message(&plugin)?;
+                one = self.rejected(&file, &text)?;
+            }
+        }
+        return Ok(<Installed>::clone(&one));
+    }
+
+    /// installed_one はマニフェスト一つ: 読めなければ、断る
+    pub(crate) fn installed_one(&self, file: &hozo_common::generated::SourceFile) -> Result<Installed, hozo_runtime::Error> {
+        let parsed: Option<Manifest> = self.manifest(&file)?;
+        let one: Installed;
+        // match (parsed by nullable)
+        match &parsed {
+            // Some: parsed は hozo.config.Manifest
+            Some(v0) => {
+                one = self.confined(&file, &v0)?;
+            }
+            // None
+            None => {
+                let text: String = self.unreadable_message(&file)?;
+                one = self.rejected(&file, &text)?;
+            }
+        }
+        return Ok(<Installed>::clone(&one));
+    }
+
+    /// installed は入っているプラグインと、マニフェストの誤り。並びは、葉 `nearest` が返すファイルの順
     pub(crate) fn installed(&self, dirs: &Vec<String>, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Installed, hozo_runtime::Error> {
         let files: Vec<hozo_common::generated::SourceFile> = self.nearest(&dirs, &manifests)?;
         let mut plugins: Vec<Manifest> = Vec::new();
         let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         for file in files.iter() {
-            let parsed: Option<Manifest> = self.manifest(&file)?;
-            // match (parsed by nullable)
-            match &parsed {
-                // Some: parsed は hozo.config.Manifest
-                Some(v0) => {
-                    plugins.push(<Manifest>::clone(&v0));
-                }
-                // None
-                None => {
-                    let text: String = self.unreadable_message(&file)?;
-                    mistakes.push(hozo_common::generated::Diagnostic {
-                        severity: hozo_common::generated::Severity::Error,
-                        code: String::from("MAN_REQ3"),
-                        message: <String>::clone(&text),
-                        file: Some(<String>::clone(&file.path)),
-                        range: None,
-                    });
-                }
+            let one: Installed = self.installed_one(&file)?;
+            for each in one.plugins.iter() {
+                plugins.push(<Manifest>::clone(&each));
+            }
+            for mistake in one.diagnostics.iter() {
+                mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }
         }
         return Ok(Installed {

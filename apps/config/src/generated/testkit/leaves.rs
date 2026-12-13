@@ -55,6 +55,19 @@ pub struct UnreadableMessageCase {
     pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
 }
 
+/// StrayingMessageCases は、葉 hozo.config.strayingMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait StrayingMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> StrayingMessageCase;
+}
+
+/// StrayingMessageCase は、葉 hozo.config.strayingMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct StrayingMessageCase {
+    pub plugin: crate::generated::Manifest,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
 /// UsedCases は、葉 hozo.config.used の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait UsedCases {
     /// ok は、正常に終わるケース。
@@ -222,6 +235,7 @@ pub trait LeafCases {
     fn nearest(&self) -> &dyn NearestCases;
     fn manifest(&self) -> &dyn ManifestCases;
     fn unreadable_message(&self) -> &dyn UnreadableMessageCases;
+    fn straying_message(&self) -> &dyn StrayingMessageCases;
     fn used(&self) -> &dyn UsedCases;
     fn required(&self) -> &dyn RequiredCases;
     fn plugin(&self) -> &dyn PluginCases;
@@ -273,6 +287,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.config.unreadableMessage/OK", || {
         let k = c.unreadable_message().ok();
         let got = leaves.unreadable_message(&k.file);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.strayingMessage/OK", || {
+        let k = c.straying_message().ok();
+        let got = leaves.straying_message(&k.plugin);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

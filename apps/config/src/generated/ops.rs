@@ -64,6 +64,11 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.config.unreadableMessage"))
     }
 
+    /// straying_message は語彙のパスが、ディレクトリの下を指さないマニフェストのメッセージ。文は、この op の実装が決める
+    fn straying_message(&self, plugin: &Manifest) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.strayingMessage"))
+    }
+
     /// used は使うプラグイン: `transpilers` のどれかを提供するプラグイン。どのプラグインも提供しない名前は、飛ばす。並びは、`plugins` の順
     fn used(&self, transpilers: &Vec<String>, plugins: &Vec<Manifest>) -> Result<Vec<Manifest>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.config.used"))
@@ -130,6 +135,7 @@ pub trait Leaves {
 pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
     pub(super) named: std::rc::Rc<dyn NamedCases>,
+    pub(super) paths: std::rc::Rc<dyn PathsCases>,
 }
 
 impl Impl {
@@ -137,10 +143,12 @@ impl Impl {
     pub fn new(
         leaves: std::rc::Rc<dyn Leaves>,
         named: std::rc::Rc<dyn NamedCases>,
+        paths: std::rc::Rc<dyn PathsCases>,
     ) -> Impl {
         Impl {
             leaves,
             named,
+            paths,
         }
     }
 
@@ -171,6 +179,11 @@ impl Impl {
     /// unreadable_message は読めないマニフェストのメッセージ。文は、この op の実装が決める
     pub(crate) fn unreadable_message(&self, file: &hozo_common::generated::SourceFile) -> Result<String, hozo_runtime::Error> {
         self.leaves.unreadable_message(file)
+    }
+
+    /// straying_message は語彙のパスが、ディレクトリの下を指さないマニフェストのメッセージ。文は、この op の実装が決める
+    pub(crate) fn straying_message(&self, plugin: &Manifest) -> Result<String, hozo_runtime::Error> {
+        self.leaves.straying_message(plugin)
     }
 
     /// used は使うプラグイン: `transpilers` のどれかを提供するプラグイン。どのプラグインも提供しない名前は、飛ばす。並びは、`plugins` の順

@@ -10,6 +10,7 @@ pub struct LeavesFake {
     pub nearest: hozo_runtime::testing::Fake<(Vec<String>, Vec<hozo_common::generated::SourceFile>), Vec<hozo_common::generated::SourceFile>>,
     pub manifest: hozo_runtime::testing::Fake<(hozo_common::generated::SourceFile,), Option<crate::generated::Manifest>>,
     pub unreadable_message: hozo_runtime::testing::Fake<(hozo_common::generated::SourceFile,), String>,
+    pub straying_message: hozo_runtime::testing::Fake<(crate::generated::Manifest,), String>,
     pub used: hozo_runtime::testing::Fake<(Vec<String>, Vec<crate::generated::Manifest>), Vec<crate::generated::Manifest>>,
     pub required: hozo_runtime::testing::Fake<(Vec<String>, Vec<crate::generated::Manifest>), Vec<crate::generated::Manifest>>,
     pub plugin: hozo_runtime::testing::Fake<(String, Vec<crate::generated::Manifest>), Option<crate::generated::Manifest>>,
@@ -45,6 +46,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn unreadable_message(&self, file: &hozo_common::generated::SourceFile) -> Result<String, hozo_runtime::Error> {
         self.fake.unreadable_message.call("LeavesFake.unreadable_message", (<hozo_common::generated::SourceFile>::clone(file),), Some(&|| self.real.unreadable_message(file)))
+    }
+
+    fn straying_message(&self, plugin: &crate::generated::Manifest) -> Result<String, hozo_runtime::Error> {
+        self.fake.straying_message.call("LeavesFake.straying_message", (<crate::generated::Manifest>::clone(plugin),), Some(&|| self.real.straying_message(plugin)))
     }
 
     fn used(&self, transpilers: &Vec<String>, plugins: &Vec<crate::generated::Manifest>) -> Result<Vec<crate::generated::Manifest>, hozo_runtime::Error> {
@@ -132,6 +137,42 @@ impl crate::generated::NamedCases for WithNamedCasesFake {
     }
 }
 
+/// PathsCasesFake は、分類 hozo.config.Paths の述語（crate::generated::PathsCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct PathsCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Paths>>,
+}
+
+impl PathsCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Paths) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithPathsCasesFake は、PathsCasesFake と本物を、crate::generated::PathsCases にする。
+struct WithPathsCasesFake {
+    fake: std::rc::Rc<PathsCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::PathsCases>,
+}
+
+impl crate::generated::PathsCases for WithPathsCasesFake {
+    fn confined(&self, v: &crate::generated::Manifest) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Paths::Confined),
+            None => self.real.confined(v),
+        }
+    }
+
+    fn straying(&self, v: &crate::generated::Manifest) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Paths::Straying),
+            None => self.real.straying(v),
+        }
+    }
+}
+
 /// Fakes は、名前空間 hozo.config の、テストの中の組み立て（new_ops）に使う、にせもの。フィールドは、Impl::new の引数の順。Default で作る。
 #[derive(Default)]
 pub struct Fakes {
@@ -139,14 +180,17 @@ pub struct Fakes {
     pub leaves: std::rc::Rc<LeavesFake>,
     /// named は、分類 hozo.config.Named の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
     pub named: std::rc::Rc<NamedCasesFake>,
+    /// paths は、分類 hozo.config.Paths の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub paths: std::rc::Rc<PathsCasesFake>,
 }
 
 /// new_ops は、にせもの f の上に、名前空間 hozo.config の Impl を組み立てる: 配線は、本物。
-/// 人が書いたもの（leaves、named）は、引数で受け取り、にせものが包む。
+/// 人が書いたもの（leaves、named、paths）は、引数で受け取り、にせものが包む。
 pub fn new_ops(
     f: &Fakes,
     leaves: std::rc::Rc<dyn crate::generated::Leaves>,
     named: std::rc::Rc<dyn crate::generated::NamedCases>,
+    paths: std::rc::Rc<dyn crate::generated::PathsCases>,
 ) -> crate::generated::Impl {
     crate::generated::Impl::new(
         std::rc::Rc::new(WithLeavesFake {
@@ -156,6 +200,10 @@ pub fn new_ops(
         std::rc::Rc::new(WithNamedCasesFake {
             fake: f.named.clone(),
             real: named,
+        }),
+        std::rc::Rc::new(WithPathsCasesFake {
+            fake: f.paths.clone(),
+            real: paths,
         }),
     )
 }

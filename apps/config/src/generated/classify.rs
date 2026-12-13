@@ -4,6 +4,51 @@
 
 use super::*;
 
+/// Paths はマニフェストの `vocabulary` のパスが、プラグインのディレクトリの下のファイルを指すか
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Paths {
+    /// どのパスも、マニフェストのディレクトリの下を指す
+    Confined,
+    /// どれかのパスが、下のファイルを指さない: 空の文字列か、`/` で始まるか、`/` で区切った要素を、前からたどる（`.` は、そのまま、
+    /// `..` は、一つ上）と、途中で、マニフェストのディレクトリより上に出る（`../p/v.hozo` は、出る。`sub/../v.hozo` は、出ない）
+    Straying,
+}
+
+impl Paths {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Paths::Confined => "Confined",
+            Paths::Straying => "Straying",
+        }
+    }
+}
+
+/// PathsCases は分類 hozo.config.Paths のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
+pub trait PathsCases {
+    /// confined はケース Confined の述語。
+    fn confined(&self, v: &Manifest) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Paths.Confined"))
+    }
+    /// straying はケース Straying の述語。
+    fn straying(&self, v: &Manifest) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.config.Paths.Straying"))
+    }
+}
+
+/// classify_paths は v を hozo.config.Paths で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_paths(c: &dyn PathsCases, v: &Manifest) -> Result<Paths, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "hozo.config.Paths",
+        [
+            ("Confined", Paths::Confined, c.confined(v)),
+            ("Straying", Paths::Straying, c.straying(v)),
+        ],
+    )
+}
+
 /// Named は `vocabularies` に書いた名前一つが、語彙を読めるか
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Named {

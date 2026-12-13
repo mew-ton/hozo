@@ -27,7 +27,6 @@ pub trait Requirements {
     ///
     /// - 文字列でない要素が、一つでもあれば、文字列の配列でない（`["p", 1]`）。
     /// - 設定のファイルがないときと、TOML として読めないときも、空。
-    /// - op `load` が返す診断の並びは、`Loaded` のフィールドの順（`sources`、`pluginDirs`、`vocabularies`）。
     /// 指している設計: hozo.config.load
     fn config_req5(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req6 は、要求 hozo.config.Requirement.CONFIG_REQ6: `Loaded.transpilers` は、すべての単位（`[[emit]]`）の `transpilers` の名前を、書いた順に並べたもの。単位として読めない
@@ -38,9 +37,10 @@ pub trait Requirements {
     /// - 設定のファイルがないときと、TOML として読めないときは、空。
     /// 指している設計: hozo.config.load
     fn config_req6(&self, t: &mut hozo_runtime::testing::Suite);
-    /// config_req7 は、要求 hozo.config.Requirement.CONFIG_REQ7: 入っているプラグインは、配線 `installed` が返すもの。読めないマニフェスト（葉 `manifest` が、ないと返す）は、一つごとに、
-    /// 診断（`MAN_REQ3`）にする。診断の並びは、葉 `nearest` が返すファイルの順。
-    /// 指している設計: hozo.config.installed、hozo.config.vocabulary
+    /// config_req7 は、要求 hozo.config.Requirement.CONFIG_REQ7: 入っているプラグインは、配線 `installed` が返すもの。読めないマニフェスト（葉 `manifest` が、ないと返す）と、語彙の
+    /// パスが、プラグインのディレクトリの下のファイルを指さないマニフェスト（分類 `Paths` の `Straying`）は、一つごとに、診断
+    /// （`MAN_REQ3`）にして、プラグインに数えない。
+    /// 指している設計: hozo.config.rejected、hozo.config.confined、hozo.config.installedOne、hozo.config.installed、hozo.config.vocabulary
     fn config_req7(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req8 は、要求 hozo.config.Requirement.CONFIG_REQ8: 読む語彙のファイルは、語彙を読むプラグイン（配線 `readers`）が配るファイル（葉 `filesOf`）を、葉 `inPathOrder` の順に並べたもの
     /// 指している設計: hozo.config.supplied、hozo.config.selected、hozo.config.vocabulary
@@ -48,9 +48,8 @@ pub trait Requirements {
     /// config_req9 は、要求 hozo.config.Requirement.CONFIG_REQ9: `vocabularies` の名前のうち、語彙を読めないもの（分類 `Named` の `Absent` と `Silent`）は、名前ごとに、診断（`CFG_REQ20`）に
     /// する。二度書いた名前（葉 `repeated`）は、名前ごとに、診断（`CFG_REQ3`）にする。
     ///
-    /// - `CFG_REQ20` は、同じ名前を何度書いても、一つ（葉 `distinct`）。並びは、名前を最初に書いた順。
-    /// - `CFG_REQ3` は、二度目から後の、書いた一つごと: 三度書けば、二つ。並びは、書いた順。
-    /// - op `vocabulary` が返す診断の並びは、配線 `gathered` の順。
+    /// - `CFG_REQ20` は、同じ名前を何度書いても、一つ（葉 `distinct`）。
+    /// - `CFG_REQ3` は、二度目から後の、書いた一つごと: 三度書けば、二つ。
     /// 指している設計: hozo.config.named、hozo.config.listed、hozo.config.repeatedMistakes、hozo.config.vocabulary
     fn config_req9(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req10 は、要求 hozo.config.Requirement.CONFIG_REQ10: 選んだ語彙のファイルのうち、呼ぶ側が読めなかったもの（葉 `unread`）は、ファイルごとに、診断（`MAN_REQ3`）にする。診断の

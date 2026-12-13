@@ -2,6 +2,36 @@
 
 #![allow(dead_code)]
 
+/// PathsExamples は、分類 hozo.config.Paths の判定の、ケースごとの例: そのケースに当たる値。
+/// メソッドが一つでも足りない impl は、コンパイルできない。
+pub trait PathsExamples {
+    /// confined は、ケース Confined に当たる値。
+    fn confined(&self) -> crate::generated::Manifest;
+    /// straying は、ケース Straying に当たる値。
+    fn straying(&self) -> crate::generated::Manifest;
+}
+
+/// run_paths は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_paths に渡し、そのケースになることを確かめる。
+pub fn run_paths(cases: &dyn crate::generated::PathsCases, x: &dyn PathsExamples) {
+    let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.config.Paths/Confined", || {
+        match crate::generated::classify_paths(cases, &x.confined()) {
+            Ok(crate::generated::Paths::Confined) => {}
+            Ok(kind) => panic!("want case Confined, got {}", kind.name()),
+            Err(err) => panic!("want case Confined, got error {}", err),
+        }
+    });
+    s.case("hozo.config.Paths/Straying", || {
+        match crate::generated::classify_paths(cases, &x.straying()) {
+            Ok(crate::generated::Paths::Straying) => {}
+            Ok(kind) => panic!("want case Straying, got {}", kind.name()),
+            Err(err) => panic!("want case Straying, got error {}", err),
+        }
+    });
+    s.finish();
+}
+
 /// NamedExamples は、分類 hozo.config.Named の判定の、ケースごとの例: そのケースに当たる値。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait NamedExamples {
