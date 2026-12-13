@@ -1,10 +1,12 @@
 //! 字句の並びを分ける: 名前空間ごとの直下のコード（葉 `scopes`）、宣言と要素の範囲（葉 `chunks`）と、範囲の種類を
 //! 言う分類（`Boundary`、`Kind`、`ModelMember`）の条件。設計は `spec/analyzer.hozo`、進め方は決定 ANALYZER_ADR2。
 
+use hozo_common::generated::Range;
+
 use crate::generated::{
     Boundary, Chunk, Cursor, Declaration, Kind, ModelMember, Scope, Scoping, Token, Violation,
 };
-use crate::lexeme::{end_before, is_qualified_name, lexeme, unset_range, Lexeme};
+use crate::lexeme::{end_before, is_qualified_name, lexeme, Lexeme};
 use crate::tags;
 
 fn is(token: &Token, text: &str) -> bool {
@@ -250,6 +252,18 @@ impl Splitter<'_> {
             .map_or_else(|| self.end.clone(), end_before)
     }
 
+    /// `from` から `to` の前までの字句の、最初の字句の始まりから、最後の字句の終わりまで。字句がなければ、`from` の位置。
+    fn range(&self, from: usize, to: usize) -> Range {
+        match self.tokens.get(from..to) {
+            Some([first, .., last]) => Range {
+                start: first.range.start.clone(),
+                end: last.range.end.clone(),
+            },
+            Some([only]) => only.range.clone(),
+            _ => self.end_at(from).range,
+        }
+    }
+
     fn cursor(&self, from: usize, to: usize) -> Cursor {
         Cursor {
             rest: self.tokens[from..to].to_vec(),
@@ -328,7 +342,7 @@ impl Splitter<'_> {
             next += 1;
         }
         let chunk = Chunk {
-            range: unset_range(),
+            range: self.range(from, next),
             modifiers: self.cursor(from, head),
             head: self.cursor(head, at),
             body,
@@ -359,12 +373,13 @@ impl Splitter<'_> {
             match chunks.last_mut() {
                 Some(last) if inside => {
                     last.tail.rest.push(self.tokens[at].clone());
+                    last.range.end = self.tokens[at].range.end.clone();
                     at += 1;
                     last.tail.end = self.end_at(at);
                 }
                 _ if is(&self.tokens[at], "}") => {
                     chunks.push(Chunk {
-                        range: unset_range(),
+                        range: self.range(at, at + 1),
                         modifiers: self.cursor(at, at),
                         head: self.cursor(at, at + 1),
                         body: Vec::new(),

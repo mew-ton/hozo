@@ -349,14 +349,6 @@ pub(crate) fn advance(from: &Position, text: &str) -> Position {
     position
 }
 
-/// まだ作っていない範囲の、仮の値: 行も列も 0。
-pub(crate) fn unset_range() -> Range {
-    Range {
-        start: Position { line: 0, col: 0 },
-        end: Position { line: 0, col: 0 },
-    }
-}
-
 /// 長さのない位置 `position` にある、文字を持たない字句。
 pub(crate) fn empty_token(position: Position) -> Token {
     Token {
