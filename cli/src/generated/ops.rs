@@ -32,7 +32,7 @@ pub trait Leaves {
 pub trait HozoAnalyzerOps {
     /// parse は op hozo.analyzer.parse: 仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、仕様のファイルの診断（配線 `fileMistakes`）、
     /// 語彙のファイルの診断、宣言の表の、名前の誤り（配線 `tableMistakes`）、語彙の名前空間に書いたブロック
-    /// （配線 `claimedMistakes`）。
+    /// （配線 `claimedMistakes`）、名前の解決の誤り（配線 `resolved`）。
     ///
     /// 引数:
     ///   - files: 仕様のファイル

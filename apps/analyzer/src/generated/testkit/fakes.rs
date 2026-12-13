@@ -36,6 +36,10 @@ pub struct LeavesFake {
     pub core_name_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
     pub rivals: hozo_runtime::testing::Fake<(crate::generated::Tree,), Vec<crate::generated::Rival>>,
     pub rival_message: hozo_runtime::testing::Fake<(crate::generated::Rival,), String>,
+    pub uses: hozo_runtime::testing::Fake<(crate::generated::Tree,), Vec<crate::generated::Token>>,
+    pub lookup: hozo_runtime::testing::Fake<(crate::generated::Token, crate::generated::Placed, crate::generated::FileRead, crate::generated::FileRead), crate::generated::Lookup>,
+    pub missing_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
+    pub ambiguous_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
     pub claimed: hozo_runtime::testing::Fake<(Vec<crate::generated::Space>, Vec<crate::generated::Space>), Vec<crate::generated::Space>>,
     pub outermost: hozo_runtime::testing::Fake<(Vec<crate::generated::Space>,), Vec<crate::generated::Space>>,
     pub claimed_message: hozo_runtime::testing::Fake<(crate::generated::Space,), String>,
@@ -166,6 +170,22 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn rival_message(&self, rival: &crate::generated::Rival) -> Result<String, hozo_runtime::Error> {
         self.fake.rival_message.call("LeavesFake.rival_message", (<crate::generated::Rival>::clone(rival),), Some(&|| self.real.rival_message(rival)))
+    }
+
+    fn uses(&self, tree: &crate::generated::Tree) -> Result<Vec<crate::generated::Token>, hozo_runtime::Error> {
+        self.fake.uses.call("LeavesFake.uses", (<crate::generated::Tree>::clone(tree),), Some(&|| self.real.uses(tree)))
+    }
+
+    fn lookup(&self, name: &crate::generated::Token, placed: &crate::generated::Placed, spec: &crate::generated::FileRead, vocabulary: &crate::generated::FileRead) -> Result<crate::generated::Lookup, hozo_runtime::Error> {
+        self.fake.lookup.call("LeavesFake.lookup", (<crate::generated::Token>::clone(name), <crate::generated::Placed>::clone(placed), <crate::generated::FileRead>::clone(spec), <crate::generated::FileRead>::clone(vocabulary)), Some(&|| self.real.lookup(name, placed, spec, vocabulary)))
+    }
+
+    fn missing_message(&self, name: &crate::generated::Token) -> Result<String, hozo_runtime::Error> {
+        self.fake.missing_message.call("LeavesFake.missing_message", (<crate::generated::Token>::clone(name),), Some(&|| self.real.missing_message(name)))
+    }
+
+    fn ambiguous_message(&self, name: &crate::generated::Token) -> Result<String, hozo_runtime::Error> {
+        self.fake.ambiguous_message.call("LeavesFake.ambiguous_message", (<crate::generated::Token>::clone(name),), Some(&|| self.real.ambiguous_message(name)))
     }
 
     fn claimed(&self, spaces: &Vec<crate::generated::Space>, vocabulary: &Vec<crate::generated::Space>) -> Result<Vec<crate::generated::Space>, hozo_runtime::Error> {

@@ -8,12 +8,19 @@ use super::*;
 pub trait Ops {
     /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、仕様のファイルの診断（配線 `fileMistakes`）、
     /// 語彙のファイルの診断、宣言の表の、名前の誤り（配線 `tableMistakes`）、語彙の名前空間に書いたブロック
-    /// （配線 `claimedMistakes`）。
+    /// （配線 `claimedMistakes`）、名前の解決の誤り（配線 `resolved`）。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
     ///   - vocabulary: 語彙のファイル。`SourceFile.path` は、診断に書くパス（`hozo:plugin/…`）
     fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// references は仕様のファイルと、語彙のファイルの、木に書いた名前が指す宣言を返す。誤りの診断は、返さない（op `parse` が返す）。
+    ///
+    /// 引数:
+    ///   - files: 仕様のファイル
+    ///   - vocabulary: 語彙のファイル
+    fn references(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<Reference>, hozo_runtime::Error>;
 
     /// trees は仕様のファイル一つの宣言を、解決の前の木にして返す。誤りの診断は、返さない（op `parse` が返す）。
     ///
@@ -302,6 +309,36 @@ pub trait Leaves {
     /// rival_message は相手と重なる名前のメッセージ。文は、この op の実装が決める
     fn rival_message(&self, rival: &Rival) -> Result<String, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.rivalMessage"))
+    }
+
+    /// uses は宣言の木に書いた、宣言を指す名前。並びは、書いた順。返すのは、型の式の名前（`TypePrefix.Named`。その場で書く model の中も）、
+    /// `extends` の後ろの名前（`ModelDecl.base`）、union の名前だけのメンバー（`UnionMember.name` のうち、`type` のないもの）。
+    /// 核の型の名前は、返さない。
+    fn uses(&self, tree: &Tree) -> Result<Vec<Token>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.uses"))
+    }
+
+    /// lookup は名前一つを、仕様と語彙の、宣言と名前空間から探す。仕様の宣言と、語彙の宣言は、分けず、`export` は、見ない。
+    ///
+    /// - 修飾しない名前は、書いた所の名前空間の宣言。なければ、ファイルの直下の宣言。外側の名前空間の宣言は、探さない。
+    /// - 修飾した名前は、最後の要素の前までが、名前空間の名前で、最後の要素が、その名前空間の宣言。名前空間の名前は、
+    ///   書いた所によらず、いちばん外側から読む。
+    ///
+    /// 引数:
+    ///   - name: 葉 `uses` が返した名前
+    ///   - placed: その名前のある宣言
+    fn lookup(&self, name: &Token, placed: &Placed, spec: &FileRead, vocabulary: &FileRead) -> Result<Lookup, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.lookup"))
+    }
+
+    /// missing_message は見つからない名前のメッセージ。文は、この op の実装が決める
+    fn missing_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.missingMessage"))
+    }
+
+    /// ambiguous_message は曖昧な名前のメッセージ。文は、この op の実装が決める
+    fn ambiguous_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.ambiguousMessage"))
     }
 
     /// claimed はブロックのうち、名前が、語彙のブロックの名前と同じか、その下のもの。下は、`.` で区切った要素の並びの、前が同じこと
@@ -636,6 +673,36 @@ impl Impl {
         self.leaves.rival_message(rival)
     }
 
+    /// uses は宣言の木に書いた、宣言を指す名前。並びは、書いた順。返すのは、型の式の名前（`TypePrefix.Named`。その場で書く model の中も）、
+    /// `extends` の後ろの名前（`ModelDecl.base`）、union の名前だけのメンバー（`UnionMember.name` のうち、`type` のないもの）。
+    /// 核の型の名前は、返さない。
+    pub(crate) fn uses(&self, tree: &Tree) -> Result<Vec<Token>, hozo_runtime::Error> {
+        self.leaves.uses(tree)
+    }
+
+    /// lookup は名前一つを、仕様と語彙の、宣言と名前空間から探す。仕様の宣言と、語彙の宣言は、分けず、`export` は、見ない。
+    ///
+    /// - 修飾しない名前は、書いた所の名前空間の宣言。なければ、ファイルの直下の宣言。外側の名前空間の宣言は、探さない。
+    /// - 修飾した名前は、最後の要素の前までが、名前空間の名前で、最後の要素が、その名前空間の宣言。名前空間の名前は、
+    ///   書いた所によらず、いちばん外側から読む。
+    ///
+    /// 引数:
+    ///   - name: 葉 `uses` が返した名前
+    ///   - placed: その名前のある宣言
+    pub(crate) fn lookup(&self, name: &Token, placed: &Placed, spec: &FileRead, vocabulary: &FileRead) -> Result<Lookup, hozo_runtime::Error> {
+        self.leaves.lookup(name, placed, spec, vocabulary)
+    }
+
+    /// missing_message は見つからない名前のメッセージ。文は、この op の実装が決める
+    pub(crate) fn missing_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
+        self.leaves.missing_message(name)
+    }
+
+    /// ambiguous_message は曖昧な名前のメッセージ。文は、この op の実装が決める
+    pub(crate) fn ambiguous_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
+        self.leaves.ambiguous_message(name)
+    }
+
     /// claimed はブロックのうち、名前が、語彙のブロックの名前と同じか、その下のもの。下は、`.` で区切った要素の並びの、前が同じこと
     /// （`acme.auth.x` は、`acme.auth` の下。`acme` と `acme.authx` は、下でない）。並びは、`spaces` の順。
     ///
@@ -660,6 +727,10 @@ impl Impl {
 impl Ops for Impl {
     fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Impl::parse(self, files, vocabulary)
+    }
+
+    fn references(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<Reference>, hozo_runtime::Error> {
+        Impl::references(self, files, vocabulary)
     }
 
     fn trees(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Tree>, hozo_runtime::Error> {
