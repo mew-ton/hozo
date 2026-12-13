@@ -37,6 +37,8 @@ const VOC: &str = "NS_REQ3";
 const CLAIM: &str = "RES_REQ8";
 /// 似た名前の宣言の診断のコード（`Requirement.ANALYZER_REQ19`）。
 const ALIKE: &str = "RES_REQ11";
+/// 宣言の中の、相手と重なる名前の診断のコード（`Requirement.ANALYZER_REQ20`）。
+const RIVAL: &str = "RES_REQ12";
 const HTTP: &str = "hozo:plugin/http/spec/http.hozo";
 const WEB: &str = "hozo:plugin/web/spec/web.hozo";
 
@@ -4809,6 +4811,325 @@ impl Requirements for Analyzer {
                         (CORE, Some(HTTP)),
                     ]
                 );
+            },
+        );
+    }
+
+    fn analyzer_req20(&self, t: &mut Suite) {
+        t.case(
+            "同じ名前のフィールドは、後のフィールドの名前に、診断一つ",
+            || {
+                assert_diagnostics(
+                    "model M {\n  id: string;\n  id: int;\n}\n",
+                    &[spans(RIVAL, 3, 3, 2)],
+                );
+            },
+        );
+        t.case(
+            "大文字と小文字だけが違うフィールド",
+            || {
+                assert_diagnostics(
+                    "model M {\n  id: string;\n  Id: int;\n}\n",
+                    &[spans(RIVAL, 3, 3, 2)],
+                );
+            },
+        );
+        t.case("_ だけが違うフィールド", || {
+            assert_diagnostics(
+                "model M {\n  userId: string;\n  user_id: int;\n}\n",
+                &[spans(RIVAL, 3, 3, 7)],
+            );
+        });
+        t.case(
+            "前のフィールドのどれかと重なれば、診断になる: id、id、id、ID の、後の三つ",
+            || {
+                assert_diagnostics(
+                    "model M {\n  id: int;\n  id: int;\n  id: int;\n  ID: int;\n}\n",
+                    &[
+                        spans(RIVAL, 3, 3, 2),
+                        spans(RIVAL, 4, 3, 2),
+                        spans(RIVAL, 5, 3, 2),
+                    ],
+                );
+            },
+        );
+        t.case("重なる名前ごとに、診断一つ", || {
+            assert_diagnostics(
+                "fn f(a: int, A: int, b: int, B: int);\n",
+                &[spans(RIVAL, 1, 14, 1), spans(RIVAL, 1, 30, 1)],
+            );
+        });
+        t.case(
+            "畳んだ名前の違うフィールドに、診断はない",
+            || {
+                assert_diagnostics(
+                    "model M {\n  id: int;\n  ids: int;\n  userId: string;\n  user: string;\n}\n",
+                    &[],
+                );
+            },
+        );
+        t.case("op の、同じ名前の引数", || {
+            assert_diagnostics("fn f(a: int, a: int);\n", &[spans(RIVAL, 1, 14, 1)]);
+        });
+        t.case("op の、_ だけが違う引数", || {
+            assert_diagnostics(
+                "fn f(userId: int, user_id: int): void;\n",
+                &[spans(RIVAL, 1, 19, 7)],
+            );
+        });
+        t.case("名前空間の中の op の引数", || {
+            assert_diagnostics(
+                "namespace a {\n  fn f(a: int, A: int);\n}\n",
+                &[spans(RIVAL, 2, 16, 1)],
+            );
+        });
+        t.case("read の引数", || {
+            assert_diagnostics(
+                "read fn all(a: int, A: int): Order[] reads orders;\n",
+                &[spans(RIVAL, 1, 21, 1)],
+            );
+        });
+        t.case("効果の引数", || {
+            assert_diagnostics(
+                "effect fn add(order: Order, Order: Order): effects orders.post;\n",
+                &[spans(RIVAL, 1, 29, 5)],
+            );
+        });
+        t.case("例外の引数", || {
+            assert_diagnostics(
+                "exception Broken(reason: string, Reason: int);\n",
+                &[spans(RIVAL, 1, 34, 6)],
+            );
+        });
+        t.case(
+            "対象に付けるデコレータの、残りの引数も、前の引数と比べる",
+            || {
+                assert_diagnostics(
+                    "decorator tags(first: string, ...first: string) for state;\n",
+                    &[spans(RIVAL, 1, 34, 5)],
+                );
+            },
+        );
+        t.case("decorator fn の引数どうし", || {
+            assert_diagnostics(
+                "decorator fn limited(count: int, count: int);\n",
+                &[spans(RIVAL, 1, 34, 5)],
+            );
+        });
+        t.case(
+            "decorator fn の、包んだ関数の引数と、同じ名前の引数に、RES_REQ12 はない",
+            || {
+                assert_diagnostics(
+                    "decorator fn twice(next: fn, next: int) {\n  next();\n}\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "decorator fn の、包んだ関数の引数と、大文字と小文字だけが違う引数",
+            || {
+                assert_diagnostics(
+                    "decorator fn twice(next: fn, Next: int) {\n  next();\n}\n",
+                    &[spans(RIVAL, 1, 30, 4)],
+                );
+            },
+        );
+        t.case(
+            "decorator fn の、包んだ関数の引数と、_ だけが違う、残りの引数",
+            || {
+                assert_diagnostics(
+                    "decorator fn twice(next: fn, ...ne_xt: int) {\n  next();\n}\n",
+                    &[spans(RIVAL, 1, 33, 5)],
+                );
+            },
+        );
+        t.case(
+            "union の、同じ名前のアームに、RES_REQ12 はない",
+            || {
+                assert_diagnostics("union U {\n  A: 1;\n  A: 2;\n}\n", &[]);
+            },
+        );
+        t.case(
+            "union の、大文字と小文字だけが違うアーム",
+            || {
+                assert_diagnostics(
+                    "union U {\n  Ready: int;\n  ready: string;\n}\n",
+                    &[spans(RIVAL, 3, 3, 5)],
+                );
+            },
+        );
+        t.case("union の、_ だけが違うアーム", || {
+            assert_diagnostics(
+                "union U {\n  NotFound: int;\n  Not_Found: string;\n}\n",
+                &[spans(RIVAL, 3, 3, 9)],
+            );
+        });
+        t.case("union のアームは、前に、同じ名前のアームがあっても、名前の違う、似たアームがあれば、診断になる", || {
+            assert_diagnostics("union U {\n  A: 1;\n  a: 2;\n  A: 3;\n}\n", &[spans(RIVAL, 3, 3, 1), spans(RIVAL, 4, 3, 1)]);
+        });
+        t.case(
+            "union の、名前だけのメンバーどうしは、比べない",
+            || {
+                assert_diagnostics("union U {\n  Ready;\n  Ready;\n  ready;\n}\n", &[]);
+            },
+        );
+        t.case(
+            "union の、名前だけのメンバーは、アームの相手にしない",
+            || {
+                assert_diagnostics("union U {\n  Ready;\n  ready: int;\n}\n", &[]);
+            },
+        );
+        t.case(
+            "union のアームに、その場で書いた model の、フィールドどうし",
+            || {
+                assert_diagnostics(
+                    "union U {\n  A: { id: int; };\n  B: { id: int; ID: int; };\n}\n",
+                    &[spans(RIVAL, 3, 17, 2)],
+                );
+            },
+        );
+        t.case(
+            "union の、別のアームに、その場で書いた model のフィールドどうしは、比べない",
+            || {
+                assert_diagnostics(
+                    "union U {\n  A: { id: int; };\n  B: { id: int; };\n  C: { Id: int; };\n}\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "union のアームの名前と、そのアームに書いた model のフィールドは、比べない",
+            || {
+                assert_diagnostics(
+                    "union U {\n  Ready: { ready: int; Ready: string; };\n}\n",
+                    &[spans(RIVAL, 2, 24, 5)],
+                );
+            },
+        );
+        t.case(
+            "分類の、同じ名前のケースに、RES_REQ12 はない",
+            || {
+                assert_diagnostics("classify Size of Order {\n  Big;\n  Big;\n}\n", &[]);
+            },
+        );
+        t.case(
+            "分類の、大文字と小文字だけが違うケース",
+            || {
+                assert_diagnostics(
+                    "classify Size of Order {\n  Big;\n  big;\n}\n",
+                    &[spans(RIVAL, 3, 3, 3)],
+                );
+            },
+        );
+        t.case("分類の、_ だけが違うケース", || {
+            assert_diagnostics(
+                "classify Size of Order {\n  TooBig;\n  Small;\n  Too_Big;\n}\n",
+                &[spans(RIVAL, 4, 3, 7)],
+            );
+        });
+        t.case("別の宣言の名前どうしは、比べない", || {
+            assert_diagnostics("model A { id: int; }\nmodel B { ID: int; }\nfn f(id: int);\nfn g(Id: int);\nexception E(i_d: int);\n", &[]);
+        });
+        t.case(
+            "種類の違う名前どうしは、比べない: 宣言の名前と、その中の名前",
+            || {
+                assert_diagnostics("model order { Order: int; }\nfn place(Place: int);\n", &[]);
+            },
+        );
+        t.case("override の名前は、比べない", || {
+            assert_diagnostics("model A { first: int; }\nmodel B extends A {\n  second: int;\n  override Second;\n  override first;\n  override First: never;\n}\n", &[]);
+        });
+        t.case("extends で継いだフィールドとは、比べない", || {
+            assert_diagnostics("model Base { createdAt: string; }\nmodel Child extends Base {\n  created_at: string;\n}\nmodel Other extends Base {\n  createdAt: string;\n}\n", &[]);
+        });
+        t.case("配線の本体の中の名前は、引数とも、互いにも、比べない", || {
+            assert_diagnostics("fn f(userId: int, xs: X) {\n  val user_id = g();\n  val User_Id = g();\n  for (val XS of xs) {\n    h();\n  }\n  try {\n    g();\n  } catch (UserId) {\n    h();\n  }\n}\n", &[]);
+        });
+        t.case(
+            "誤りのあるフィールドの名前は、比べない",
+            || {
+                assert_diagnostics(
+                    "model M {\n  id: int;\n  ID int;\n  name: string;\n}\n",
+                    &[on_line(SYN, 3)],
+                );
+            },
+        );
+        t.case(
+            "誤りのあるフィールドの後ろのフィールドは、前の、誤りのないフィールドと比べる",
+            || {
+                assert_diagnostics(
+                    "model M {\n  id: int;\n  first second: int;\n  Id: int;\n}\n",
+                    &[on_line(SYN, 3), spans(RIVAL, 4, 3, 2)],
+                );
+            },
+        );
+        t.case("語彙のファイルの宣言の中の名前も、診断になる", || {
+            assert_with(
+                &[],
+                &[(
+                    HTTP,
+                    "namespace http {\n  model Page {\n    id: int;\n    Id: int;\n  }\n  decorator fn get(path: string, Path: string);\n}\n",
+                )],
+                &[
+                    in_file(spans(RIVAL, 4, 5, 2), HTTP),
+                    in_file(spans(RIVAL, 6, 34, 4), HTTP),
+                ],
+            );
+        });
+        t.case(
+            "仕様の宣言の中の名前と、語彙の宣言の中の名前は、比べない",
+            || {
+                assert_with(
+                    &[(PATH, "model Page { ID: int; }\n")],
+                    &[(HTTP, "model Page { id: int; }\n")],
+                    &[spans(DUP, 1, 7, 4)],
+                );
+            },
+        );
+        t.case(
+            "返す並びは、ファイルごとに、字句と構文の誤り、宣言の中の名前の誤り。仕様、語彙の順で、宣言の表の誤りは、その後ろ",
+            || {
+                let got = parse_with(
+                    &[
+                        (
+                            PATH,
+                            "model M { id: int; ID: int; }\nbind s other.*;\nmodel M { x: int; }\n",
+                        ),
+                        ("spec/b.hozo", "fn f(a: int, a: int);\nbind s other.*;\n"),
+                    ],
+                    &[(
+                        HTTP,
+                        "namespace http {\n  fn get(a: int, A: int);\n  bind s other.*;\n  fn get();\n}\n",
+                    )],
+                );
+                let got: Vec<(&str, Option<&str>)> = got
+                    .iter()
+                    .map(|d| (d.code.as_str(), d.file.as_deref()))
+                    .collect();
+                assert_eq!(
+                    got,
+                    vec![
+                        (SYN, Some(PATH)),
+                        (RIVAL, Some(PATH)),
+                        (SYN, Some("spec/b.hozo")),
+                        (RIVAL, Some("spec/b.hozo")),
+                        (SYN, Some(HTTP)),
+                        (RIVAL, Some(HTTP)),
+                        (DUP, Some(PATH)),
+                        (VOC, Some(HTTP)),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "診断は、重さが error で、ファイルは、渡したパス",
+            || {
+                let got = parse_with(&[(PATH, "fn f(a: int, a: int);\n")], &[]);
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert_eq!(got[0].severity, Severity::Error);
+                assert_eq!(got[0].code, RIVAL);
+                assert_eq!(got[0].file.as_deref(), Some(PATH));
+                assert!(!got[0].message.is_empty());
             },
         );
     }

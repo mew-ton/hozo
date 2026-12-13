@@ -288,6 +288,51 @@ pub fn classify_fault(c: &dyn FaultCases, v: &Violation) -> Result<Fault, hozo_r
     )
 }
 
+/// Rivalry は名前が、比べる相手と重なるか
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Rivalry {
+    /// 重なる: `peers` に、畳んだ名前（葉 `folded`）の同じものがあるか、`guarded` に、畳んだ名前が同じで、名前の違うものが
+    /// ある
+    Clashing,
+    /// 重ならない
+    Clear,
+}
+
+impl Rivalry {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Rivalry::Clashing => "Clashing",
+            Rivalry::Clear => "Clear",
+        }
+    }
+}
+
+/// RivalryCases は分類 hozo.analyzer.Rivalry のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
+pub trait RivalryCases {
+    /// clashing はケース Clashing の述語。
+    fn clashing(&self, v: &Rival) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rivalry.Clashing"))
+    }
+    /// clear はケース Clear の述語。
+    fn clear(&self, v: &Rival) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rivalry.Clear"))
+    }
+}
+
+/// classify_rivalry は v を hozo.analyzer.Rivalry で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_rivalry(c: &dyn RivalryCases, v: &Rival) -> Result<Rivalry, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "hozo.analyzer.Rivalry",
+        [
+            ("Clashing", Rivalry::Clashing, c.clashing(v)),
+            ("Clear", Rivalry::Clear, c.clear(v)),
+        ],
+    )
+}
+
 /// Group は宣言の名前の組。同じ組の宣言どうしを、似た名前（葉 `similar`）で比べる
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Group {

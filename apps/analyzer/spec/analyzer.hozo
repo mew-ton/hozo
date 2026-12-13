@@ -18,6 +18,8 @@
  * - 宣言の表（決定 ANALYZER_ADR4、ANALYZER_ADR9、ANALYZER_ADR10）: 名前の読めた宣言を、仕様のファイルと、語彙のファイルで、
  *   別の並び（`Entry`）に集め、名前の重なり（`duplicates`）と、似た名前（`similar`）と、核の型と形の名前（`coreNamed`）を、
  *   診断にする（`tableMistakes`）。
+ * - 宣言の中の名前（決定 ANALYZER_ADR12）: 宣言の木から、宣言の中で宣言する名前と、比べる相手（`Rival`）を取り出し、名前の
+ *   重なり（分類 `Rivalry`）を、診断にする（`rivalMistakes`）。
  * - 語彙の名前空間（決定 ANALYZER_ADR11）: 名前空間のブロック（`Space`）も、仕様のファイルと、語彙のファイルで、別の並びに集め、
  *   語彙の名前空間と、その下に、仕様が書いたブロックを、診断にする（`claimedMistakes`）。
  */
@@ -429,6 +431,12 @@ namespace hozo.analyzer {
      * - 同じ名前の宣言（葉 `duplicates` が返す宣言）には、重ねない。
      */
     ANALYZER_REQ19;
+
+    /**
+     * 宣言の中で宣言する名前（葉 `rivals` が返す `Rival`）のうち、比べる相手と重なるもの（分類 `Rivalry` の `Clashing`）は、
+     * 診断にする: 重さは error、コードは `RES_REQ12`、位置は、その名前。語彙のファイルの宣言も、同じ。
+     */
+    ANALYZER_REQ20;
   }
 
   /** 字句一つ */
@@ -634,7 +642,7 @@ namespace hozo.analyzer {
    * ファイルの順に並べたもの（配線 `filesRead`）
    */
   model FileRead {
-    /** 字句と構文の誤りの診断 */
+    /** 診断: 字句と構文の誤りと、宣言の中の名前の誤り（配線 `rivalMistakes`） */
     diagnostics: hozo.common.Diagnostic[];
     /** 頭に誤りのなかった宣言の木。書いた順 */
     trees: Tree[];
@@ -642,6 +650,27 @@ namespace hozo.analyzer {
     entries: Entry[];
     /** 名前空間のブロック。始まりの順。宣言一つの分では、空 */
     spaces: Space[];
+  }
+
+  /** 宣言の中で宣言する名前一つと、比べる相手。相手は、同じ宣言の中の、前に書いた名前 */
+  model Rival {
+    /** 名前 */
+    name: Token;
+    /** 相手のうち、同じ名前も、重なりに数えるもの */
+    peers: Token[];
+    /** 相手のうち、同じ名前を、重なりに数えないもの: まったく同じ名前は、別の要求が断る */
+    guarded: Token[];
+  }
+
+  /** 名前が、比べる相手と重なるか */
+  classify Rivalry of Rival {
+    /**
+     * 重なる: `peers` に、畳んだ名前（葉 `folded`）の同じものがあるか、`guarded` に、畳んだ名前が同じで、名前の違うものが
+     * ある
+     */
+    Clashing;
+    /** 重ならない */
+    Clear;
   }
 
   /** 宣言の名前の組。同じ組の宣言どうしを、似た名前（葉 `similar`）で比べる */
@@ -3109,6 +3138,60 @@ namespace hozo.analyzer {
     return found;
   }
 
+  // ---- 宣言の中の名前 ----
+
+  /**
+   * 宣言の木から、宣言の中で宣言する名前と、比べる相手を取り出す。並びは、書いた順。
+   *
+   * | 名前 | `peers` | `guarded` |
+   * |---|---|---|
+   * | フィールド（`Field.name`） | 同じ本体（`ModelDecl.members` か、`ArmType.Inline` 一つ）の、前のフィールド | なし |
+   * | 引数（`Param.name`、`DecoratorParam.name`。残りの引数も） | 同じ宣言の、前の引数 | `FnDecorator.wrapped` |
+   * | union のアーム（`UnionMember.name` のうち、`type` のあるもの） | なし | 同じ union の、前のアーム |
+   * | 分類のケース（`ClassifyCase.name`） | なし | 同じ分類の、前のケース |
+   *
+   * ほかの名前（`Override.name`、`Index.name`、名前だけの `UnionMember`、配線の本体の中の名前）は、返さず、相手にもしない。
+   *
+   * 未決: #660
+   */
+  @prd.ref(Requirement.ANALYZER_REQ20)
+  fn rivals(tree: Tree): Rival[];
+
+  /** 相手と重なる名前のメッセージ。文は、この op の実装が決める */
+  fn rivalMessage(rival: Rival): string;
+
+  /** 名前一つ: 相手と重なれば、診断一つ。重ならなければ、空 */
+  @prd.ref(Requirement.ANALYZER_REQ20)
+  fn rivalMistake(path: string, rival: Rival): hozo.common.Diagnostic[] {
+    val found: hozo.common.Diagnostic[];
+    match (rival by Rivalry) {
+      Clashing => {
+        val text = rivalMessage(rival);
+        found = [{ severity: hozo.common.Severity.Error, code: "RES_REQ12", message: text, file: path, range: rival.name.range }];
+      };
+      Clear => {
+        found = [];
+      };
+    }
+    return found;
+  }
+
+  /** 宣言の木ごとに、宣言の中の名前のうち、相手と重なるものを、診断にする */
+  @prd.ref(Requirement.ANALYZER_REQ20)
+  fn rivalMistakes(path: string, trees: Tree[]): hozo.common.Diagnostic[] {
+    val found: hozo.common.Diagnostic[];
+    for (val tree of trees) {
+      val named = rivals(tree);
+      for (val rival of named) {
+        val one = rivalMistake(path, rival);
+        for (val mistake of one) {
+          found collect mistake;
+        }
+      }
+    }
+    return found;
+  }
+
   // ---- 語彙の名前空間 ----
 
   /**
@@ -3152,11 +3235,24 @@ namespace hozo.analyzer {
     return found;
   }
 
+  /** ファイル一つの診断: 字句と構文の誤り、宣言の中の名前の誤り */
+  fn fileMistakes(path: string, cut: Scoping, inner: FileRead): hozo.common.Diagnostic[] {
+    val syntax = syntaxMistakes(path, cut, inner.diagnostics);
+    val named = rivalMistakes(path, inner.trees);
+    val found: hozo.common.Diagnostic[];
+    for (val part of [syntax, named]) {
+      for (val mistake of part) {
+        found collect mistake;
+      }
+    }
+    return found;
+  }
+
   /** 字句から切り出した名前空間（`Scoping`）を読む: 宣言と、名前空間の頭の誤りと、名前空間のブロック */
   fn scopingRead(path: string, cut: Scoping): FileRead {
     val declarations = declarationsOf(cut);
     val inner = declarationsRead(path, declarations);
-    val mistakes = syntaxMistakes(path, cut, inner.diagnostics);
+    val mistakes = fileMistakes(path, cut, inner);
     val spaces = spacesOf(path, cut);
     return { diagnostics: mistakes, trees: inner.trees, entries: inner.entries, spaces: spaces };
   }
@@ -3195,14 +3291,14 @@ namespace hozo.analyzer {
   }
 
   /**
-   * 仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、仕様のファイルの、字句と構文の誤り、
-   * 語彙のファイルの、字句と構文の誤り、宣言の表の、名前の誤り（配線 `tableMistakes`）、語彙の名前空間に書いたブロック
+   * 仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、仕様のファイルの診断（配線 `fileMistakes`）、
+   * 語彙のファイルの診断、宣言の表の、名前の誤り（配線 `tableMistakes`）、語彙の名前空間に書いたブロック
    * （配線 `claimedMistakes`）。
    *
    * @param files 仕様のファイル
    * @param vocabulary 語彙のファイル。`SourceFile.path` は、診断に書くパス（`hozo:plugin/…`）
    */
-  @prd.ref(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4, Requirement.ANALYZER_REQ5, Requirement.ANALYZER_REQ6, Requirement.ANALYZER_REQ16, Requirement.ANALYZER_REQ17, Requirement.ANALYZER_REQ18, Requirement.ANALYZER_REQ19)
+  @prd.ref(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4, Requirement.ANALYZER_REQ5, Requirement.ANALYZER_REQ6, Requirement.ANALYZER_REQ16, Requirement.ANALYZER_REQ17, Requirement.ANALYZER_REQ18, Requirement.ANALYZER_REQ19, Requirement.ANALYZER_REQ20)
   export fn parse(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): hozo.common.Diagnostic[] {
     val spec = filesRead(files);
     val supplied = filesRead(vocabulary);

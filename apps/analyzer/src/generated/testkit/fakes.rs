@@ -34,6 +34,8 @@ pub struct LeavesFake {
     pub similar_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
     pub vocabulary_duplicate_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
     pub core_name_message: hozo_runtime::testing::Fake<(crate::generated::Token,), String>,
+    pub rivals: hozo_runtime::testing::Fake<(crate::generated::Tree,), Vec<crate::generated::Rival>>,
+    pub rival_message: hozo_runtime::testing::Fake<(crate::generated::Rival,), String>,
     pub claimed: hozo_runtime::testing::Fake<(Vec<crate::generated::Space>, Vec<crate::generated::Space>), Vec<crate::generated::Space>>,
     pub outermost: hozo_runtime::testing::Fake<(Vec<crate::generated::Space>,), Vec<crate::generated::Space>>,
     pub claimed_message: hozo_runtime::testing::Fake<(crate::generated::Space,), String>,
@@ -156,6 +158,14 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn core_name_message(&self, name: &crate::generated::Token) -> Result<String, hozo_runtime::Error> {
         self.fake.core_name_message.call("LeavesFake.core_name_message", (<crate::generated::Token>::clone(name),), Some(&|| self.real.core_name_message(name)))
+    }
+
+    fn rivals(&self, tree: &crate::generated::Tree) -> Result<Vec<crate::generated::Rival>, hozo_runtime::Error> {
+        self.fake.rivals.call("LeavesFake.rivals", (<crate::generated::Tree>::clone(tree),), Some(&|| self.real.rivals(tree)))
+    }
+
+    fn rival_message(&self, rival: &crate::generated::Rival) -> Result<String, hozo_runtime::Error> {
+        self.fake.rival_message.call("LeavesFake.rival_message", (<crate::generated::Rival>::clone(rival),), Some(&|| self.real.rival_message(rival)))
     }
 
     fn claimed(&self, spaces: &Vec<crate::generated::Space>, vocabulary: &Vec<crate::generated::Space>) -> Result<Vec<crate::generated::Space>, hozo_runtime::Error> {
@@ -370,6 +380,42 @@ impl crate::generated::ModelMemberCases for WithModelMemberCasesFake {
     }
 }
 
+/// RivalryCasesFake は、分類 hozo.analyzer.Rivalry の述語（crate::generated::RivalryCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct RivalryCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Rivalry>>,
+}
+
+impl RivalryCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Rivalry) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithRivalryCasesFake は、RivalryCasesFake と本物を、crate::generated::RivalryCases にする。
+struct WithRivalryCasesFake {
+    fake: std::rc::Rc<RivalryCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::RivalryCases>,
+}
+
+impl crate::generated::RivalryCases for WithRivalryCasesFake {
+    fn clashing(&self, v: &crate::generated::Rival) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Rivalry::Clashing),
+            None => self.real.clashing(v),
+        }
+    }
+
+    fn clear(&self, v: &crate::generated::Rival) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Rivalry::Clear),
+            None => self.real.clear(v),
+        }
+    }
+}
+
 /// RoleCasesFake は、分類 hozo.analyzer.Role の述語（crate::generated::RoleCases）のにせもの。メソッド is で、判定のケースを決める。
 /// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
 #[derive(Default)]
@@ -579,6 +625,8 @@ pub struct Fakes {
     pub kind: std::rc::Rc<KindCasesFake>,
     /// model_member は、分類 hozo.analyzer.ModelMember の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
     pub model_member: std::rc::Rc<ModelMemberCasesFake>,
+    /// rivalry は、分類 hozo.analyzer.Rivalry の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub rivalry: std::rc::Rc<RivalryCasesFake>,
     /// role は、分類 hozo.analyzer.Role の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
     pub role: std::rc::Rc<RoleCasesFake>,
     /// word は、分類 hozo.analyzer.Word の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
@@ -586,13 +634,14 @@ pub struct Fakes {
 }
 
 /// new_ops は、にせもの f の上に、名前空間 hozo.analyzer の Impl を組み立てる: 配線は、本物。
-/// 人が書いたもの（leaves、fault、kind、model_member、role、word）は、引数で受け取り、にせものが包む。
+/// 人が書いたもの（leaves、fault、kind、model_member、rivalry、role、word）は、引数で受け取り、にせものが包む。
 pub fn new_ops(
     f: &Fakes,
     leaves: std::rc::Rc<dyn crate::generated::Leaves>,
     fault: std::rc::Rc<dyn crate::generated::FaultCases>,
     kind: std::rc::Rc<dyn crate::generated::KindCases>,
     model_member: std::rc::Rc<dyn crate::generated::ModelMemberCases>,
+    rivalry: std::rc::Rc<dyn crate::generated::RivalryCases>,
     role: std::rc::Rc<dyn crate::generated::RoleCases>,
     word: std::rc::Rc<dyn crate::generated::WordCases>,
 ) -> crate::generated::Impl {
@@ -612,6 +661,10 @@ pub fn new_ops(
         std::rc::Rc::new(WithModelMemberCasesFake {
             fake: f.model_member.clone(),
             real: model_member,
+        }),
+        std::rc::Rc::new(WithRivalryCasesFake {
+            fake: f.rivalry.clone(),
+            real: rivalry,
         }),
         std::rc::Rc::new(WithRoleCasesFake {
             fake: f.role.clone(),

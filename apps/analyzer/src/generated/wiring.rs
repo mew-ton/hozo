@@ -1839,6 +1839,45 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
+    /// rival_mistake は名前一つ: 相手と重なれば、診断一つ。重ならなければ、空
+    pub(crate) fn rival_mistake(&self, path: &String, rival: &Rival) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let found: Vec<hozo_common::generated::Diagnostic>;
+        // match (rival by hozo.analyzer.Rivalry)
+        match super::classify_rivalry(&*self.rivalry, &rival)? {
+            // Clashing
+            Rivalry::Clashing => {
+                let text: String = self.rival_message(&rival)?;
+                found = vec![hozo_common::generated::Diagnostic {
+                    severity: hozo_common::generated::Severity::Error,
+                    code: String::from("RES_REQ12"),
+                    message: <String>::clone(&text),
+                    file: Some(<String>::clone(&path)),
+                    range: Some(<hozo_common::generated::Range>::clone(&rival.name.range)),
+                }];
+            }
+            // Clear
+            Rivalry::Clear => {
+                found = Vec::new();
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// rival_mistakes は宣言の木ごとに、宣言の中の名前のうち、相手と重なるものを、診断にする
+    pub(crate) fn rival_mistakes(&self, path: &String, trees: &Vec<Tree>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for tree in trees.iter() {
+            let named: Vec<Rival> = self.rivals(&tree)?;
+            for rival in named.iter() {
+                let one: Vec<hozo_common::generated::Diagnostic> = self.rival_mistake(&path, &rival)?;
+                for mistake in one.iter() {
+                    found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+                }
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
     /// claimed_mistakes は語彙の名前空間と、その下に、仕様が書いたブロックを、診断にする
     pub(crate) fn claimed_mistakes(&self, spec: &Vec<Space>, vocabulary: &Vec<Space>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let inside: Vec<Space> = self.claimed(&spec, &vocabulary)?;
@@ -1869,11 +1908,24 @@ impl Impl {
         return Ok(<Vec<Space>>::clone(&found));
     }
 
+    /// file_mistakes はファイル一つの診断: 字句と構文の誤り、宣言の中の名前の誤り
+    pub(crate) fn file_mistakes(&self, path: &String, cut: &Scoping, inner: &FileRead) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let syntax: Vec<hozo_common::generated::Diagnostic> = self.syntax_mistakes(&path, &cut, &inner.diagnostics)?;
+        let named: Vec<hozo_common::generated::Diagnostic> = self.rival_mistakes(&path, &inner.trees)?;
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&syntax), <Vec<hozo_common::generated::Diagnostic>>::clone(&named)].iter() {
+            for mistake in part.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
     /// scoping_read は字句から切り出した名前空間（`Scoping`）を読む: 宣言と、名前空間の頭の誤りと、名前空間のブロック
     pub(crate) fn scoping_read(&self, path: &String, cut: &Scoping) -> Result<FileRead, hozo_runtime::Error> {
         let declarations: Vec<Declaration> = self.declarations_of(&cut)?;
         let inner: FileRead = self.declarations_read(&path, &declarations)?;
-        let mistakes: Vec<hozo_common::generated::Diagnostic> = self.syntax_mistakes(&path, &cut, &inner.diagnostics)?;
+        let mistakes: Vec<hozo_common::generated::Diagnostic> = self.file_mistakes(&path, &cut, &inner)?;
         let spaces: Vec<Space> = self.spaces_of(&path, &cut)?;
         return Ok(FileRead {
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes),
@@ -1919,8 +1971,8 @@ impl Impl {
         });
     }
 
-    /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、仕様のファイルの、字句と構文の誤り、
-    /// 語彙のファイルの、字句と構文の誤り、宣言の表の、名前の誤り（配線 `tableMistakes`）、語彙の名前空間に書いたブロック
+    /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、仕様のファイルの診断（配線 `fileMistakes`）、
+    /// 語彙のファイルの診断、宣言の表の、名前の誤り（配線 `tableMistakes`）、語彙の名前空間に書いたブロック
     /// （配線 `claimedMistakes`）。
     ///
     /// 引数:

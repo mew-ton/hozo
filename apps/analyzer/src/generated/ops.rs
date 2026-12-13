@@ -6,8 +6,8 @@ use super::*;
 
 /// Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。Impl が実装する。
 pub trait Ops {
-    /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、仕様のファイルの、字句と構文の誤り、
-    /// 語彙のファイルの、字句と構文の誤り、宣言の表の、名前の誤り（配線 `tableMistakes`）、語彙の名前空間に書いたブロック
+    /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、仕様のファイルの診断（配線 `fileMistakes`）、
+    /// 語彙のファイルの診断、宣言の表の、名前の誤り（配線 `tableMistakes`）、語彙の名前空間に書いたブロック
     /// （配線 `claimedMistakes`）。
     ///
     /// 引数:
@@ -283,6 +283,27 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.coreNameMessage"))
     }
 
+    /// rivals は宣言の木から、宣言の中で宣言する名前と、比べる相手を取り出す。並びは、書いた順。
+    ///
+    /// | 名前 | `peers` | `guarded` |
+    /// |---|---|---|
+    /// | フィールド（`Field.name`） | 同じ本体（`ModelDecl.members` か、`ArmType.Inline` 一つ）の、前のフィールド | なし |
+    /// | 引数（`Param.name`、`DecoratorParam.name`。残りの引数も） | 同じ宣言の、前の引数 | `FnDecorator.wrapped` |
+    /// | union のアーム（`UnionMember.name` のうち、`type` のあるもの） | なし | 同じ union の、前のアーム |
+    /// | 分類のケース（`ClassifyCase.name`） | なし | 同じ分類の、前のケース |
+    ///
+    /// ほかの名前（`Override.name`、`Index.name`、名前だけの `UnionMember`、配線の本体の中の名前）は、返さず、相手にもしない。
+    ///
+    /// 未決: #660
+    fn rivals(&self, tree: &Tree) -> Result<Vec<Rival>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.rivals"))
+    }
+
+    /// rival_message は相手と重なる名前のメッセージ。文は、この op の実装が決める
+    fn rival_message(&self, rival: &Rival) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.rivalMessage"))
+    }
+
     /// claimed はブロックのうち、名前が、語彙のブロックの名前と同じか、その下のもの。下は、`.` で区切った要素の並びの、前が同じこと
     /// （`acme.auth.x` は、`acme.auth` の下。`acme` と `acme.authx` は、下でない）。並びは、`spaces` の順。
     ///
@@ -310,6 +331,7 @@ pub struct Impl {
     pub(super) fault: std::rc::Rc<dyn FaultCases>,
     pub(super) kind: std::rc::Rc<dyn KindCases>,
     pub(super) model_member: std::rc::Rc<dyn ModelMemberCases>,
+    pub(super) rivalry: std::rc::Rc<dyn RivalryCases>,
     pub(super) role: std::rc::Rc<dyn RoleCases>,
     pub(super) word: std::rc::Rc<dyn WordCases>,
 }
@@ -321,6 +343,7 @@ impl Impl {
         fault: std::rc::Rc<dyn FaultCases>,
         kind: std::rc::Rc<dyn KindCases>,
         model_member: std::rc::Rc<dyn ModelMemberCases>,
+        rivalry: std::rc::Rc<dyn RivalryCases>,
         role: std::rc::Rc<dyn RoleCases>,
         word: std::rc::Rc<dyn WordCases>,
     ) -> Impl {
@@ -329,6 +352,7 @@ impl Impl {
             fault,
             kind,
             model_member,
+            rivalry,
             role,
             word,
         }
@@ -589,6 +613,27 @@ impl Impl {
     /// core_name_message は核の型と形の名前の宣言のメッセージ。文は、この op の実装が決める
     pub(crate) fn core_name_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
         self.leaves.core_name_message(name)
+    }
+
+    /// rivals は宣言の木から、宣言の中で宣言する名前と、比べる相手を取り出す。並びは、書いた順。
+    ///
+    /// | 名前 | `peers` | `guarded` |
+    /// |---|---|---|
+    /// | フィールド（`Field.name`） | 同じ本体（`ModelDecl.members` か、`ArmType.Inline` 一つ）の、前のフィールド | なし |
+    /// | 引数（`Param.name`、`DecoratorParam.name`。残りの引数も） | 同じ宣言の、前の引数 | `FnDecorator.wrapped` |
+    /// | union のアーム（`UnionMember.name` のうち、`type` のあるもの） | なし | 同じ union の、前のアーム |
+    /// | 分類のケース（`ClassifyCase.name`） | なし | 同じ分類の、前のケース |
+    ///
+    /// ほかの名前（`Override.name`、`Index.name`、名前だけの `UnionMember`、配線の本体の中の名前）は、返さず、相手にもしない。
+    ///
+    /// 未決: #660
+    pub(crate) fn rivals(&self, tree: &Tree) -> Result<Vec<Rival>, hozo_runtime::Error> {
+        self.leaves.rivals(tree)
+    }
+
+    /// rival_message は相手と重なる名前のメッセージ。文は、この op の実装が決める
+    pub(crate) fn rival_message(&self, rival: &Rival) -> Result<String, hozo_runtime::Error> {
+        self.leaves.rival_message(rival)
     }
 
     /// claimed はブロックのうち、名前が、語彙のブロックの名前と同じか、その下のもの。下は、`.` で区切った要素の並びの、前が同じこと
