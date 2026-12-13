@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR12）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR13）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR12 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR13 */
   classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -653,5 +653,43 @@ namespace hozo.decisions {
     @adr.amends(Decision000.ANALYZER_ADR11)
     @adr.proposed
     ANALYZER_ADR12;
+
+    /**
+     * 名前の解決は、宣言の木（`Tree`）を変えず、木に書いた名前ごとに、指す宣言を、参照の並び（`Reference`）に持つ。
+     *
+     * - **参照**（`Reference`）は、名前を書いたファイル、書いた名前の字句、指す宣言（`Declared`: ファイル、名前空間、名前の
+     *   字句）。木の中の名前とは、ファイルと、字句の位置で、対になる。op `hozo.analyzer.references` が返す。
+     * - **解決する名前**は、葉 `uses` が、木一つから取り出す: 型の式の名前、`extends` の後ろの名前、union の名前だけの
+     *   メンバー。核の型の名前は、入らない。
+     * - **探し方**は、葉 `lookup` が持ち、結果は、分類 `Outcome` の四つ: 宣言を指す（`Found`）、見つからない（`Missing`）、
+     *   名前空間でも宣言でもある所を通る（`Ambiguous`）、名前空間を指す（`Namespace`）。
+     *   - 修飾しない名前は、書いた所の名前空間の宣言。なければ、ファイルの直下の宣言。外側の名前空間の宣言は、探さない。
+     *   - 修飾した名前は、最後の要素の前までが、名前空間の名前で、いちばん外側から読む。書いた所の名前空間からの、相対の
+     *     名前は、ない。
+     *   - 仕様の宣言と、語彙の宣言は、分けない。語彙のファイルに書いた名前も、同じに探す。`export` は、見ない。
+     * - **診断**は、`Missing` が `RES_REQ1`、`Ambiguous` が `RES_REQ2`。位置は、書いた名前の字句。`Namespace` は、診断にも、
+     *   参照にも、ならない。
+     * - **木と名前空間**: 配線は、宣言の木に、ファイルと名前空間を添えて運ぶ（`Placed`）。op `hozo.analyzer.trees` が返すのは、
+     *   木だけ。
+     *
+     * @adr.context 宣言の木は、名前を、書いたままの字句で持ち、どの宣言を指すかは、決めていなかった（決定 ANALYZER_ADR6）。
+     *   木は、宣言のある名前空間を持たず（決定 ANALYZER_ADR7）、宣言の表（`Entry`）と、名前空間のブロック（`Space`）は、名前の
+     *   重なりの診断にだけ使っていた（決定 ANALYZER_ADR10、ANALYZER_ADR11）。名前が指す宣言は、後の段（型、IR）が使う。
+     * @adr.consequence `FileRead.trees` は、`Placed` の並び。指す宣言が、型の位置に書けない種類（op、例外など）でも、参照に
+     *   なる: 位置ごとに受け付ける種類（`RES_REQ4`）は、確かめない。葉 `uses` が返さない名前（節、効果と `read` の宛先、分類の
+     *   対象とケース、デコレータの適用、説明のコメントのタグ、`bind` の相手、配線の本体の中の名前）は、解決せず、診断にも、
+     *   参照にも、ならない。宣言の先を辿る名前（`T on C.Case` のケース）も、同じ。木のない宣言（頭に誤りのある宣言）に書いた
+     *   名前は、解決しない。頭に誤りがあって、名前の読めた宣言を指す名前は、`Found` になる（宣言の表に入る。決定
+     *   ANALYZER_ADR9）。
+     * @adr.alternative 解決した後の木の型を、もう一組持ち、指す宣言を、木に埋める: 名前を持つ木の型と、それを含む型が、
+     *   二組になる。見つからない名前のある木の形を、決める必要も生じる
+     * @adr.alternative 指す宣言を、完全修飾名の文字列で持つ: 同じ名前の宣言が二つあるとき（`RES_REQ6`）に、どちらを指すかが、
+     *   落ちる
+     * @adr.alternative 名前を書いた所の種類（型、`extends`、節など）を、参照に持たせる: 種類を使うのは、位置ごとに受け付ける
+     *   種類を確かめる所で、参照を読む側は、木の中の位置から、種類が分かる
+     */
+    @adr.amends(Decision000.ANALYZER_ADR6, Decision000.ANALYZER_ADR7)
+    @adr.proposed
+    ANALYZER_ADR13;
   }
 }

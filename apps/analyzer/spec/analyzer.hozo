@@ -20,6 +20,8 @@
  *   診断にする（`tableMistakes`）。
  * - 宣言の中の名前（決定 ANALYZER_ADR12）: 宣言の木から、宣言の中で宣言する名前と、比べる相手（`Rival`）を取り出し、名前の
  *   重なり（分類 `Rivalry`）を、診断にする（`rivalMistakes`）。
+ * - 名前の解決（決定 ANALYZER_ADR13）: 宣言の木は、変えない。木に書いた名前（葉 `uses`）ごとに、指す宣言を探し（葉 `lookup`、
+ *   分類 `Outcome`）、見つかったものを、参照の並び（`Reference`）に、見つからないものと、曖昧なものを、診断にする（`resolved`）。
  * - 語彙の名前空間（決定 ANALYZER_ADR11）: 名前空間のブロック（`Space`）も、仕様のファイルと、語彙のファイルで、別の並びに集め、
  *   語彙の名前空間と、その下に、仕様が書いたブロックを、診断にする（`claimedMistakes`）。
  */
@@ -437,6 +439,24 @@ namespace hozo.analyzer {
      * 診断にする: 重さは error、コードは `RES_REQ12`、位置は、その名前。語彙のファイルの宣言も、同じ。
      */
     ANALYZER_REQ20;
+
+    /**
+     * 型の式、`extends`、union の名前だけのメンバーに書いた名前（葉 `uses`）のうち、指す宣言が見つからないもの（分類 `Outcome` の
+     * `Missing`）は、診断にする: 重さは error、コードは `RES_REQ1`、位置は、その名前（未決: #663）。語彙のファイルに書いた名前も、同じ。
+     */
+    ANALYZER_REQ21;
+
+    /**
+     * 同じ所に書いた名前（葉 `uses`）のうち、名前空間でも、宣言でもある所を通るもの（分類 `Outcome` の `Ambiguous`）は、
+     * 診断にする: 重さは error、コードは `RES_REQ2`、位置は、その名前。
+     */
+    ANALYZER_REQ22;
+
+    /**
+     * 指す宣言が見つかった名前（分類 `Outcome` の `Found`）は、名前ごとに、参照（`Reference`）一つになる。op `references` が、
+     * 仕様のファイルの名前、語彙のファイルの名前の順に、書いた順で返す。
+     */
+    ANALYZER_REQ23;
   }
 
   /** 字句一つ */
@@ -637,6 +657,56 @@ namespace hozo.analyzer {
     declaration: Declaration;
   }
 
+  /** 宣言の木一つと、その宣言のあるファイルと、名前空間 */
+  model Placed {
+    file: string;
+    /** 名前空間の名前（`Declaration.namespace`） */
+    namespace: string;
+    tree: Tree;
+  }
+
+  /** 名前が指す宣言: 宣言の表の行（`Entry`）の、ファイル、名前空間、名前 */
+  export model Declared {
+    file: string;
+    namespace: string;
+    name: Token;
+  }
+
+  /** 参照一つ: 木に書いた名前と、それが指す宣言。木の中の名前とは、ファイルと、字句の位置で、対になる */
+  export model Reference {
+    /** 名前を書いたファイル */
+    file: string;
+    /** 書いた名前の字句 */
+    name: Token;
+    target: Declared;
+  }
+
+  /** 名前一つを探した結果 */
+  union Lookup {
+    Found: Entry;
+    Missing: "missing";
+    Ambiguous: "ambiguous";
+    Namespace: "namespace";
+  }
+
+  /** 名前一つを探した結果の、場合分け */
+  classify Outcome of Lookup {
+    /** 宣言を指す */
+    Found: Lookup as Entry;
+    /** 指す宣言も、名前空間も、ない */
+    Missing: Lookup as "missing";
+    /** 修飾した名前の、途中までか、全体が、名前空間の名前でもあり、宣言でもある。未決: #662 */
+    Ambiguous: Lookup as "ambiguous";
+    /** 宣言でなく、名前空間を指す。未決: #664 */
+    Namespace: Lookup as "namespace";
+  }
+
+  /** 名前を解決した結果 */
+  model Resolved {
+    references: Reference[];
+    diagnostics: hozo.common.Diagnostic[];
+  }
+
   /**
    * ファイルを読んだ結果: 宣言一つの分（配線 `confined`）か、ファイル一つの分（配線 `fileRead`）か、すべてのファイルの分を、
    * ファイルの順に並べたもの（配線 `filesRead`）
@@ -645,7 +715,7 @@ namespace hozo.analyzer {
     /** 診断: 字句と構文の誤りと、宣言の中の名前の誤り（配線 `rivalMistakes`） */
     diagnostics: hozo.common.Diagnostic[];
     /** 頭に誤りのなかった宣言の木。書いた順 */
-    trees: Tree[];
+    trees: Placed[];
     /** 宣言のうち、宣言の表に入るもの。書いた順 */
     entries: Entry[];
     /** 名前空間のブロック。始まりの順。宣言一つの分では、空 */
@@ -2906,7 +2976,17 @@ namespace hozo.analyzer {
     val named = declaredName(declaration);
     val rest = confinedRest(path, declaration, named);
     val rows = entryOf(path, declaration, named.token);
-    return { diagnostics: rest.diagnostics, trees: rest.trees, entries: rows, spaces: [] };
+    val trees = placedOf(path, declaration, rest.trees);
+    return { diagnostics: rest.diagnostics, trees: trees, entries: rows, spaces: [] };
+  }
+
+  /** 宣言の木に、ファイルと、名前空間を添える */
+  fn placedOf(path: string, declaration: Declaration, trees: Tree[]): Placed[] {
+    val found: Placed[];
+    for (val tree of trees) {
+      found collect { file: path, namespace: declaration.namespace, tree: tree };
+    }
+    return found;
   }
 
   /**
@@ -2967,7 +3047,7 @@ namespace hozo.analyzer {
   /** 宣言ごとに、説明のコメントの中のタグと、宣言の順序を確かめ、診断と、頭に誤りのなかった宣言の木と、宣言の表の行を並べる */
   fn declarationsRead(path: string, declarations: Declaration[]): FileRead {
     val found: hozo.common.Diagnostic[];
-    val trees: Tree[];
+    val trees: Placed[];
     val rows: Entry[];
     for (val declaration of declarations) {
       val tagged = tagMistakes(path, declaration.chunk.modifiers);
@@ -3178,18 +3258,108 @@ namespace hozo.analyzer {
 
   /** 宣言の木ごとに、宣言の中の名前のうち、相手と重なるものを、診断にする */
   @prd.ref(Requirement.ANALYZER_REQ20)
-  fn rivalMistakes(path: string, trees: Tree[]): hozo.common.Diagnostic[] {
+  fn rivalMistakes(trees: Placed[]): hozo.common.Diagnostic[] {
     val found: hozo.common.Diagnostic[];
-    for (val tree of trees) {
-      val named = rivals(tree);
+    for (val placed of trees) {
+      val named = rivals(placed.tree);
       for (val rival of named) {
-        val one = rivalMistake(path, rival);
+        val one = rivalMistake(placed.file, rival);
         for (val mistake of one) {
           found collect mistake;
         }
       }
     }
     return found;
+  }
+
+  // ---- 名前の解決 ----
+
+  /**
+   * 宣言の木に書いた、宣言を指す名前。並びは、書いた順。返すのは、型の式の名前（`TypePrefix.Named`。その場で書く model の中も）、
+   * `extends` の後ろの名前（`ModelDecl.base`）、union の名前だけのメンバー（`UnionMember.name` のうち、`type` のないもの）。
+   * 核の型の名前は、返さない。
+   */
+  @prd.ref(Requirement.ANALYZER_REQ21)
+  fn uses(tree: Tree): Token[];
+
+  /**
+   * 名前一つを、仕様と語彙の、宣言と名前空間から探す。仕様の宣言と、語彙の宣言は、分けず、`export` は、見ない。
+   *
+   * - 修飾しない名前は、書いた所の名前空間の宣言。なければ、ファイルの直下の宣言。外側の名前空間の宣言は、探さない。
+   * - 修飾した名前は、最後の要素の前までが、名前空間の名前で、最後の要素が、その名前空間の宣言。名前空間の名前は、
+   *   書いた所によらず、いちばん外側から読む。
+   *
+   * @param name 葉 `uses` が返した名前
+   * @param placed その名前のある宣言
+   */
+  @prd.ref(Requirement.ANALYZER_REQ21, Requirement.ANALYZER_REQ22)
+  fn lookup(name: Token, placed: Placed, spec: FileRead, vocabulary: FileRead): Lookup;
+
+  /** 見つからない名前のメッセージ。文は、この op の実装が決める */
+  fn missingMessage(name: Token): string;
+
+  /** 曖昧な名前のメッセージ。文は、この op の実装が決める */
+  fn ambiguousMessage(name: Token): string;
+
+  /** 名前一つを解決する: 見つかれば、参照一つ。見つからないか、曖昧なら、診断一つ。名前空間を指すなら、どちらも、ない */
+  @prd.ref(Requirement.ANALYZER_REQ21, Requirement.ANALYZER_REQ22, Requirement.ANALYZER_REQ23)
+  fn resolvedName(name: Token, placed: Placed, spec: FileRead, vocabulary: FileRead): Resolved {
+    val result = lookup(name, placed, spec, vocabulary);
+    val found: Resolved;
+    match (result by Outcome) {
+      Found => {
+        val target: Declared = { file: result.file, namespace: result.declaration.namespace, name: result.name };
+        found = { references: [{ file: placed.file, name: name, target: target }], diagnostics: [] };
+      };
+      Missing => {
+        val text = missingMessage(name);
+        found = { references: [], diagnostics: [{ severity: hozo.common.Severity.Error, code: "RES_REQ1", message: text, file: placed.file, range: name.range }] };
+      };
+      Ambiguous => {
+        val text = ambiguousMessage(name);
+        found = { references: [], diagnostics: [{ severity: hozo.common.Severity.Error, code: "RES_REQ2", message: text, file: placed.file, range: name.range }] };
+      };
+      Namespace => {
+        found = { references: [], diagnostics: [] };
+      };
+    }
+    return found;
+  }
+
+  /** 宣言の木の並びに書いた名前を、書いた順に解決する */
+  fn resolvedIn(trees: Placed[], spec: FileRead, vocabulary: FileRead): Resolved {
+    val references: Reference[];
+    val mistakes: hozo.common.Diagnostic[];
+    for (val placed of trees) {
+      val names = uses(placed.tree);
+      for (val name of names) {
+        val one = resolvedName(name, placed, spec, vocabulary);
+        for (val reference of one.references) {
+          references collect reference;
+        }
+        for (val mistake of one.diagnostics) {
+          mistakes collect mistake;
+        }
+      }
+    }
+    return { references: references, diagnostics: mistakes };
+  }
+
+  /** 仕様のファイルの名前、語彙のファイルの名前の順に、解決する */
+  fn resolved(spec: FileRead, vocabulary: FileRead): Resolved {
+    val own = resolvedIn(spec.trees, spec, vocabulary);
+    val supplied = resolvedIn(vocabulary.trees, spec, vocabulary);
+    val references: Reference[];
+    val mistakes: hozo.common.Diagnostic[];
+    for (val part of [own, supplied]) {
+      for (val reference of part.references) {
+        references collect reference;
+      }
+      for (val mistake of part.diagnostics) {
+        mistakes collect mistake;
+      }
+    }
+    return { references: references, diagnostics: mistakes };
   }
 
   // ---- 語彙の名前空間 ----
@@ -3238,7 +3408,7 @@ namespace hozo.analyzer {
   /** ファイル一つの診断: 字句と構文の誤り、宣言の中の名前の誤り */
   fn fileMistakes(path: string, cut: Scoping, inner: FileRead): hozo.common.Diagnostic[] {
     val syntax = syntaxMistakes(path, cut, inner.diagnostics);
-    val named = rivalMistakes(path, inner.trees);
+    val named = rivalMistakes(inner.trees);
     val found: hozo.common.Diagnostic[];
     for (val part of [syntax, named]) {
       for (val mistake of part) {
@@ -3269,7 +3439,7 @@ namespace hozo.analyzer {
   /** すべてのファイルを読んだ結果を、一つにする: 診断と、木と、宣言の表の行と、名前空間のブロックを、ファイルの順に並べる */
   fn filesRead(files: hozo.common.SourceFile[]): FileRead {
     val mistakes: hozo.common.Diagnostic[];
-    val trees: Tree[];
+    val trees: Placed[];
     val rows: Entry[];
     val spaces: Space[];
     for (val file of files) {
@@ -3293,24 +3463,50 @@ namespace hozo.analyzer {
   /**
    * 仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、仕様のファイルの診断（配線 `fileMistakes`）、
    * 語彙のファイルの診断、宣言の表の、名前の誤り（配線 `tableMistakes`）、語彙の名前空間に書いたブロック
-   * （配線 `claimedMistakes`）。
+   * （配線 `claimedMistakes`）、名前の解決の誤り（配線 `resolved`）。
    *
    * @param files 仕様のファイル
    * @param vocabulary 語彙のファイル。`SourceFile.path` は、診断に書くパス（`hozo:plugin/…`）
    */
-  @prd.ref(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4, Requirement.ANALYZER_REQ5, Requirement.ANALYZER_REQ6, Requirement.ANALYZER_REQ16, Requirement.ANALYZER_REQ17, Requirement.ANALYZER_REQ18, Requirement.ANALYZER_REQ19, Requirement.ANALYZER_REQ20)
+  @prd.ref(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4, Requirement.ANALYZER_REQ5, Requirement.ANALYZER_REQ6, Requirement.ANALYZER_REQ16, Requirement.ANALYZER_REQ17, Requirement.ANALYZER_REQ18, Requirement.ANALYZER_REQ19, Requirement.ANALYZER_REQ20, Requirement.ANALYZER_REQ21, Requirement.ANALYZER_REQ22)
   export fn parse(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): hozo.common.Diagnostic[] {
     val spec = filesRead(files);
     val supplied = filesRead(vocabulary);
     val names = tableMistakes(spec.entries, supplied.entries);
     val claims = claimedMistakes(spec.spaces, supplied.spaces);
+    val linked = resolved(spec, supplied);
+    return gathered(spec.diagnostics, supplied.diagnostics, names, claims, linked.diagnostics);
+  }
+
+  /** 診断の並びを、渡した順に、一つにする */
+  fn gathered(
+    spec: hozo.common.Diagnostic[],
+    vocabulary: hozo.common.Diagnostic[],
+    names: hozo.common.Diagnostic[],
+    claims: hozo.common.Diagnostic[],
+    linked: hozo.common.Diagnostic[]
+  ): hozo.common.Diagnostic[] {
     val found: hozo.common.Diagnostic[];
-    for (val part of [spec.diagnostics, supplied.diagnostics, names, claims]) {
+    for (val part of [spec, vocabulary, names, claims, linked]) {
       for (val mistake of part) {
         found collect mistake;
       }
     }
     return found;
+  }
+
+  /**
+   * 仕様のファイルと、語彙のファイルの、木に書いた名前が指す宣言を返す。誤りの診断は、返さない（op `parse` が返す）。
+   *
+   * @param files 仕様のファイル
+   * @param vocabulary 語彙のファイル
+   */
+  @prd.ref(Requirement.ANALYZER_REQ23)
+  export fn references(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): Reference[] {
+    val spec = filesRead(files);
+    val supplied = filesRead(vocabulary);
+    val linked = resolved(spec, supplied);
+    return linked.references;
   }
 
   /**
@@ -3332,6 +3528,10 @@ namespace hozo.analyzer {
   )
   export fn trees(file: hozo.common.SourceFile): Tree[] {
     val found = fileRead(file);
-    return found.trees;
+    val all: Tree[];
+    for (val placed of found.trees) {
+      all collect placed.tree;
+    }
+    return all;
   }
 }
