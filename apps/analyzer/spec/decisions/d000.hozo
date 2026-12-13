@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR11）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR12）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR11 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR12 */
   classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -605,5 +605,47 @@ namespace hozo.decisions {
     @adr.amends(Decision000.ANALYZER_ADR10)
     @adr.proposed
     ANALYZER_ADR11;
+
+    /**
+     * op `hozo.analyzer.parse` は、一つの宣言の中で宣言する名前どうしの重なり（`RES_REQ12`）を、診断にする。
+     *
+     * - **名前と、比べる相手**は、葉 `rivals` が、宣言の木（`Tree`）一つから取り出す（`Rival`）: 名前の字句と、同じ宣言の中の、
+     *   前に書いた名前。相手は、二つに分かれる: 同じ名前も、重なりに数える相手（`peers`）と、同じ名前を、重なりに数えない
+     *   相手（`guarded`）。
+     *   - フィールド: 相手は、同じ本体（model の本体か、union のアームに、その場で書いた model 一つ）の、前のフィールド。
+     *     `peers`。
+     *   - 引数（op、`read`、効果、例外、デコレータ。残りの引数も）: 相手は、同じ宣言の、前の引数。`peers`。`decorator fn` の、
+     *     包んだ関数の引数（`next: fn` の `next`）は、`guarded`。
+     *   - union のアーム（`:` と型のあるメンバー）: 相手は、同じ union の、前のアーム。`guarded`。
+     *   - 分類のケース: 相手は、同じ分類の、前のケース。`guarded`。
+     * - **重なる**（分類 `Rivalry` の `Clashing`）のは、`peers` に、畳んだ名前（葉 `folded`: 大文字を小文字にし、`_` を除く）の
+     *   同じものがあるか、`guarded` に、畳んだ名前が同じで、名前の違うものがあるとき。
+     * - **`RES_REQ12`** は、重なる名前ごとに、一つ。位置は、その名前（後に書いた方）。仕様のファイルの宣言にも、語彙の
+     *   ファイルの宣言にも、出す。
+     * - 種類の違う名前どうし（アームの名前と、そのアームに書いた model のフィールド）と、別の宣言の名前どうしは、比べない。
+     *
+     * @adr.context op `hozo.analyzer.parse` は、宣言の名前どうしの、同じ名前（`RES_REQ6`、`NS_REQ3`）と、似た名前
+     *   （`RES_REQ11`）を、宣言の表（`Entry`）から診断にし、宣言の中の名前（フィールド、引数、アーム、ケース）どうしは、
+     *   比べなかった（決定 ANALYZER_ADR11）。まったく同じ名前のアーム（`UNION_REQ1`）、ケース（`CLS_REQ1`）、包んだ関数の
+     *   引数と同じ名前の引数（`DEC_REQ24`）は、それぞれの要求が断る。同じ名前のフィールドどうしと、引数どうしを断る要求は、
+     *   `RES_REQ12` のほかに、ない。
+     * @adr.consequence `model M { id: string; id: int; }` の二つ目の `id` と、`fn f(a: int, a: int)` の二つ目の `a` は、
+     *   `RES_REQ12` になる。`union U { A: 1; A: 2; }` の二つ目の `A` は、`RES_REQ12` にならない。宣言の木に入らない要素
+     *   （誤りのあるフィールド、アーム、ケース）の名前は、比べない。今の実装 `hozoc-old` と、次の中身で、診断が違う。
+     *
+     *   - `RES_REQ12`: `extends` で継いだフィールドとは、比べない。`model Base { createdAt: string; }` を継ぐ model の
+     *     `created_at` は、診断にならない（今の実装は、診断にする）。
+     *   - `RES_REQ12`: 配線の本体の中で宣言する名前（`val`、`for` の変数、`catch` が受ける名前）は、比べない。引数 `userId` の
+     *     ある op の本体の `val user_id` は、診断にならない（今の実装は、そこで見えている引数と `val` と比べて、診断にする）。
+     * @adr.alternative フィールド、引数、アーム、ケースの並びを、種類ごとの型で返し、種類ごとに、比べ方の配線を持つ: 同じ
+     *   比べ方（畳んだ名前が同じ）が、種類の数だけ並び、包んだ関数の引数のための形が、もう一つ要る
+     * @adr.alternative まったく同じ名前のアームとケースも、`RES_REQ12` にする: 同じ所に、`UNION_REQ1` か `CLS_REQ1` と、
+     *   二つの診断が重なる
+     * @adr.alternative 宣言の表（`Entry`）に、フィールドや引数の行を足し、葉 `similar` で比べる: 表のスコープ（名前空間）と、
+     *   宣言の中の名前の範囲（宣言一つ）が、一つの表に混ざる
+     */
+    @adr.amends(Decision000.ANALYZER_ADR11)
+    @adr.proposed
+    ANALYZER_ADR12;
   }
 }
