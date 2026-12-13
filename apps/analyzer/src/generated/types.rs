@@ -760,7 +760,7 @@ impl Entry {
 /// ファイルの順に並べたもの（配線 `filesRead`）
 #[derive(Debug, Clone, PartialEq)]
 pub struct FileRead {
-    /// 字句と構文の誤りの診断。ファイル一つの分と、すべてのファイルの分では、宣言の中の名前の誤り（配線 `rivalMistakes`）も
+    /// 診断: 字句と構文の誤りと、宣言の中の名前の誤り（配線 `rivalMistakes`）
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
     /// 頭に誤りのなかった宣言の木。書いた順
     pub trees: Vec<Tree>,
@@ -842,7 +842,7 @@ pub struct Rival {
     pub name: Token,
     /// 相手のうち、同じ名前も、重なりに数えるもの
     pub peers: Vec<Token>,
-    /// 相手のうち、同じ名前を、重なりに数えないもの
+    /// 相手のうち、同じ名前を、重なりに数えないもの: まったく同じ名前は、別の要求が断る
     pub guarded: Vec<Token>,
 }
 

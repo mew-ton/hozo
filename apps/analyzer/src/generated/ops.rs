@@ -293,6 +293,8 @@ pub trait Leaves {
     /// | 分類のケース（`ClassifyCase.name`） | なし | 同じ分類の、前のケース |
     ///
     /// ほかの名前（`Override.name`、`Index.name`、名前だけの `UnionMember`、配線の本体の中の名前）は、返さず、相手にもしない。
+    ///
+    /// 未決: #660
     fn rivals(&self, tree: &Tree) -> Result<Vec<Rival>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.rivals"))
     }
@@ -623,6 +625,8 @@ impl Impl {
     /// | 分類のケース（`ClassifyCase.name`） | なし | 同じ分類の、前のケース |
     ///
     /// ほかの名前（`Override.name`、`Index.name`、名前だけの `UnionMember`、配線の本体の中の名前）は、返さず、相手にもしない。
+    ///
+    /// 未決: #660
     pub(crate) fn rivals(&self, tree: &Tree) -> Result<Vec<Rival>, hozo_runtime::Error> {
         self.leaves.rivals(tree)
     }
