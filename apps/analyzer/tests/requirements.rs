@@ -1827,7 +1827,7 @@ impl Requirements for Analyzer {
                     ],
                 ),
                 (
-                    "BindDecl は、bind から、; まで",
+                    "BindDecl は、範囲に入る字句のすべて",
                     "bind orders to store.*;\n",
                     &[
                         "Bind: bind orders to store.*;",
@@ -2014,6 +2014,20 @@ impl Requirements for Analyzer {
                         "DecoratorFor: decorator e for case of a.M on K.A | K.B;",
                         "Type: a.M on K.A | K.B",
                     ],
+                ),
+                (
+                    "残りの引数の型の式は、形の語の > まで",
+                    "decorator d(...more: list<A>) for model;\n",
+                    &[
+                        "DecoratorFor: decorator d(...more: list<A>) for model;",
+                        "Type: list<A>",
+                        "Type: A",
+                    ],
+                ),
+                (
+                    "any case of M[]? の型の式に、[] は入り、? は入らない",
+                    "decorator fn d(x: any case of M[]?);\n",
+                    &["DecoratorFn: decorator fn d(x: any case of M[]?);", "Type: M[]"],
                 ),
             ],
         );
