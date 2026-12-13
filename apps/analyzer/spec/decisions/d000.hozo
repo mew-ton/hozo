@@ -713,7 +713,9 @@ namespace hozo.decisions {
      * - **核の型と形の名前**を、解決する名前から外すのは、型の式の名前だけ。節やデコレータの適用に書いた `string` は、解決し、
      *   指す宣言がないので、`Missing`。
      * - **`decorator fn` の節**に書いた名前のうち、その宣言の引数の名前（`decorator fn d(error: any exception): catches error
-     *   recovers;` の `error`）は、宣言を指さないので、解決しない。同じ名前の宣言があっても、引数。
+     *   recovers;` の `error`）は、宣言を指さないので、解決しない。同じ名前の宣言があっても、引数。引数の名前で始まる名前
+     *   （引数 `table` に対する `effects table.put`）も、解決しない。包む相手を受ける引数（`next: fn` の `next`）は、ここで言う
+     *   引数に数えず、節に書いた `next` は、解決する。
      * - **修飾した名前の、先頭の要素**一つだけが、名前空間の名前でもあり、宣言の名前でもあるとき（ファイルの直下の
      *   `decorator error` と、`namespace error` があるときの `error.Severity`）は、`Ambiguous` にせず、名前空間として読む
      *   （未決: #662）。二つ目の要素から先は、決定 ANALYZER_ADR13 のとおり、`Ambiguous`。
@@ -722,15 +724,17 @@ namespace hozo.decisions {
      *   デコレータを付けられない所（union のアーム）のコメントのタグは、解決しない。
      * - **状態の名前と操作**を、字句一つで書いた名前（`orders.put`: `BuiltinEffect.target`、`effects` の節の要素、`AnyType.on`）
      *   は、字句のまま探す。状態があれば、`Member`（宣言の先を辿る名前）で、診断にも、参照にも、ならない。状態も、
-     *   名前空間も、なければ、`Missing`。
+     *   名前空間も、なければ、`Missing`。操作の名前（`put`）は、確かめない。
      *
      * @adr.context 葉 `uses` が返すのは、型の式の名前、`extends` の後ろの名前、union の名前だけのメンバーで、分類の対象と
      *   ケースの型、デコレータの `case of` の後ろの型、節、宛先、デコレータの適用とタグ、`bind` に書いた名前は、解決して
      *   いなかった（決定 ANALYZER_ADR13）。そこに書いた、宣言のない名前は、診断にならず、後の段（型、IR）が使う参照も、
      *   なかった。
      * @adr.consequence 表の位置に書いた名前は、指す宣言がなければ `RES_REQ1`、名前空間でも宣言でもある所を通れば `RES_REQ2`、
-     *   見つかれば、参照一つ。位置ごとに受け付ける種類は、確かめない: `throws` に書いた model も、`bind` に書いた、ファイルの
-     *   直下の状態も、参照になる（今の実装は、`RES_REQ4`）。ほかの名前空間の状態を宛先にした効果と `read` も、参照になる
+     *   見つかれば、参照一つ。位置ごとに受け付ける種類は、確かめない: `throws` に書いた model も、`bind` に書いた、書いた所の
+     *   名前空間のものでない状態（名前空間の中の `bind` に書いた、ファイルの直下の状態）も、参照になる（今の実装は、
+     *   `RES_REQ4`）。状態にない操作の名前（`rows.zap`）と、`decorator fn` の引数から辿れない名前（`table.zap`）は、診断に
+     *   ならない（今の実装は、`RES_REQ3`）。ほかの名前空間の状態を宛先にした効果と `read` も、参照になる
      *   （今の実装は、`RES_REQ5`）。タグが指すデコレータを、説明のコメントに書けるか（`DEC_REQ25`）も、確かめない。
      *   解決しない名前は、五つ: `bind` の `to` の後ろの、名前空間の名前（`BindDecl.target`。未決: #666）、デコレータの適用の引数に書いた
      *   名前（`ArgValue.Terms`。未決: #667）、遷移と行のケースの名前（`Transition.before`、`Transition.after`、`BuiltinEffect.row`）、

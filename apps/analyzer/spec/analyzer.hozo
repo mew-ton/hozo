@@ -3270,20 +3270,15 @@ namespace hozo.analyzer {
   /**
    * 宣言の木に書いた、宣言を指す名前。並びは、書いた順。探し方（葉 `lookup`）は、どの位置の名前も、同じ。
    *
-   * - 型: 型の式の名前（`TypePrefix.Named`。その場で書く model の中、分類（`classify`）の対象とケースの型、デコレータの
-   *   `case of` の後ろの型も）、`extends` の後ろの名前（`ModelDecl.base`）、union の名前だけのメンバー（`UnionMember.name` の
-   *   うち、`type` のないもの）。型の式の名前のうち、核の型と形の名前（葉 `coreNamed` と同じ）は、返さない。
-   * - 節（`Clause`）と、効果の `throws`（`EffectType.throws`）: 例外の名前、`halts` の後ろの名前、`reads` と `effects` の要素。
-   *   `decorator fn` の節に書いた、その宣言の引数の名前（`catches error` の `error`）は、返さない。
-   * - 宛先: `read` の状態の名前（`ReadType.target`）、効果の、状態の名前と操作（`BuiltinEffect.target`）、遷移の、状態か分類の
-   *   名前（`Transition.subject`）、デコレータの引数の種類の、`on` の後ろ（`AnyType.on`）。
-   * - デコレータ: 適用の名前（`Decorator.name`。名前付きのデコレータの宣言の、`=` の後ろも）と、修飾の説明のコメント
-   *   （`Modifiers.doc`）の中の、文章のあるデコレータのタグ（`main/docs/grammar.md`「ドキュメンテーションコメント」）の名前。
-   *   タグの名前は、コメントの字句の中の、名前の部分を、字句一つにする。デコレータを付けられない所（union のアーム）の
-   *   コメントのタグは、返さない。
-   * - `bind` の状態の名前（`BindDecl.name`）。
+   * 返すのは、宣言の名前を書く位置の字句: 型、節と効果の `throws`、宛先、デコレータの適用と、説明のコメントの、文章のある
+   * デコレータのタグ、`bind` の状態。木のどの所かは、決定 ANALYZER_ADR13、ANALYZER_ADR14。状態の名前と操作（`orders.put`）は、
+   * 字句一つのまま返す。
    *
-   * 状態の名前と操作を、字句一つで書いた名前（`orders.put`）は、そのまま返す。
+   * 返さないのは:
+   * - 型の式の、核の型と形の名前（葉 `coreNamed` と同じ）。
+   * - `decorator fn` の節の、その宣言の引数の名前（`catches error` の `error`）と、引数の名前で始まる名前（`table.put`）。包む
+   *   相手を受ける引数（`next`）は、ここで言う引数に、数えない。
+   * - デコレータを付けられない所（union のアーム）の、コメントのタグ。
    */
   @prd.ref(Requirement.ANALYZER_REQ21)
   fn uses(tree: Tree): Token[];
