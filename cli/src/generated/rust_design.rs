@@ -12,6 +12,7 @@ pub trait Requirements {
     /// - `--no-emit` を付けない `hozoc build` は、使い方の誤り。
     /// - 仕様のファイルから、設定の `plugin_dirs` の下は、除く。単位の `out` の下は、除かない（決定 CLI_ADR10、CLI_ADR11）。
     /// - プラグインを探すのは、設定の `plugin_dirs` だけ（決定 CLI_ADR11）。
+    /// - 選んだ語彙のファイルのうち、読めなかったものは、`hozo.config.missing` が、診断にする（配線 `analyzed`）。
     /// 指している設計: hozo.cli.inOrder、hozo.cli.selection、hozo.cli.analyzed、hozo.cli.build
     fn cli_req11(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req12 は、要求 hozo.cli.Requirement.CLI_REQ12: 終わり方は、診断で決まる。`main/docs/diagnostics.md`「終了コード」の表のうち、コードが 0、1、2 の行を持つ。

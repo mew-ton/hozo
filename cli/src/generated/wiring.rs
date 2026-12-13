@@ -13,13 +13,21 @@ impl Impl {
         return self.hozo_config.vocabulary(&loaded, &manifests);
     }
 
-    /// analyzed は仕様のファイルと、語彙のファイルを読んで、解析する
+    /// analyzed は仕様のファイルと、語彙のファイルを読んで、解析する。返すのは、読めなかった語彙のファイルの診断と、解析の診断
     ///
     /// Reads: hozo.cli.files
     pub(crate) fn analyzed(&self, loaded: &hozo_config::generated::Loaded, selected: &hozo_config::generated::Selected) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let sources: Vec<hozo_common::generated::SourceFile> = self.files.source_files(&loaded.sources, &loaded.plugin_dirs)?;
         let vocabulary: Vec<hozo_common::generated::SourceFile> = self.files.vocabulary_files(&selected.files)?;
-        return self.hozo_analyzer.parse(&sources, &vocabulary);
+        let lost: Vec<hozo_common::generated::Diagnostic> = self.hozo_config.missing(&selected.files, &vocabulary)?;
+        let parsed: Vec<hozo_common::generated::Diagnostic> = self.hozo_analyzer.parse(&sources, &vocabulary)?;
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&lost), <Vec<hozo_common::generated::Diagnostic>>::clone(&parsed)].iter() {
+            for mistake in part.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
     /// build は仕様を検査する

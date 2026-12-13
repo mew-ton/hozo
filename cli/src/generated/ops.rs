@@ -47,6 +47,13 @@ pub trait HozoConfigOps {
     ///   - file: 設定のファイル。なければ、ない
     fn load(&self, file: &Option<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Loaded, hozo_runtime::Error>;
 
+    /// missing は op hozo.config.missing: 選んだ語彙のファイルのうち、読めなかったものを、診断にする。
+    ///
+    /// 引数:
+    ///   - chosen: op `vocabulary` が選んだファイル
+    ///   - files: そのうち、呼ぶ側が読めたファイル。パスは、`VocabularyFile.path`
+    fn missing(&self, chosen: &Vec<hozo_config::generated::VocabularyFile>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
     /// vocabulary は op hozo.config.vocabulary: 読む語彙のファイルを選ぶ。
     ///
     /// 引数:

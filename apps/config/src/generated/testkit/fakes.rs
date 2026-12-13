@@ -16,9 +16,12 @@ pub struct LeavesFake {
     pub named_message: hozo_runtime::testing::Fake<(String,), String>,
     pub repeated_message: hozo_runtime::testing::Fake<(String,), String>,
     pub repeated: hozo_runtime::testing::Fake<(Vec<String>,), Vec<String>>,
+    pub distinct: hozo_runtime::testing::Fake<(Vec<String>,), Vec<String>>,
     pub once: hozo_runtime::testing::Fake<(Vec<crate::generated::Manifest>,), Vec<crate::generated::Manifest>>,
     pub files_of: hozo_runtime::testing::Fake<(crate::generated::Manifest,), Vec<crate::generated::VocabularyFile>>,
     pub in_path_order: hozo_runtime::testing::Fake<(Vec<crate::generated::VocabularyFile>,), Vec<crate::generated::VocabularyFile>>,
+    pub unread: hozo_runtime::testing::Fake<(Vec<crate::generated::VocabularyFile>, Vec<hozo_common::generated::SourceFile>), Vec<crate::generated::VocabularyFile>>,
+    pub unread_message: hozo_runtime::testing::Fake<(crate::generated::VocabularyFile,), String>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -68,6 +71,10 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.repeated.call("LeavesFake.repeated", (<Vec<String>>::clone(names),), Some(&|| self.real.repeated(names)))
     }
 
+    fn distinct(&self, names: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.fake.distinct.call("LeavesFake.distinct", (<Vec<String>>::clone(names),), Some(&|| self.real.distinct(names)))
+    }
+
     fn once(&self, plugins: &Vec<crate::generated::Manifest>) -> Result<Vec<crate::generated::Manifest>, hozo_runtime::Error> {
         self.fake.once.call("LeavesFake.once", (<Vec<crate::generated::Manifest>>::clone(plugins),), Some(&|| self.real.once(plugins)))
     }
@@ -78,6 +85,14 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn in_path_order(&self, files: &Vec<crate::generated::VocabularyFile>) -> Result<Vec<crate::generated::VocabularyFile>, hozo_runtime::Error> {
         self.fake.in_path_order.call("LeavesFake.in_path_order", (<Vec<crate::generated::VocabularyFile>>::clone(files),), Some(&|| self.real.in_path_order(files)))
+    }
+
+    fn unread(&self, chosen: &Vec<crate::generated::VocabularyFile>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<crate::generated::VocabularyFile>, hozo_runtime::Error> {
+        self.fake.unread.call("LeavesFake.unread", (<Vec<crate::generated::VocabularyFile>>::clone(chosen), <Vec<hozo_common::generated::SourceFile>>::clone(files)), Some(&|| self.real.unread(chosen, files)))
+    }
+
+    fn unread_message(&self, file: &crate::generated::VocabularyFile) -> Result<String, hozo_runtime::Error> {
+        self.fake.unread_message.call("LeavesFake.unread_message", (<crate::generated::VocabularyFile>::clone(file),), Some(&|| self.real.unread_message(file)))
     }
 }
 

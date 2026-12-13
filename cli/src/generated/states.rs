@@ -16,6 +16,8 @@ pub trait FilesState {
     fn source_files(&self, patterns: &Vec<String>, excluded: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
     /// manifest_files は問い合わせ（read hozo.cli.manifestFiles）: プラグインのマニフェスト: ディレクトリ `d` ごとに、`<d>/<名前>/hozo-plugin.toml` のファイル。返すファイルのパスの `<d>` は、
     /// `dirs` に書いたとおり
+    ///
+    /// 未決: #655
     fn manifest_files(&self, dirs: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
     /// vocabulary_files は問い合わせ（read hozo.cli.vocabularyFiles）: 選んだ語彙のファイル。返すファイルのパスは、`VocabularyFile.path`。並びは、`chosen` の順。場所（`VocabularyFile.location`）に
     /// ファイルのないものは、返さない

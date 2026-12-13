@@ -1,13 +1,14 @@
 {
   "tests": [
-    {"name": "hozo.config.Requirement.CONFIG_REQ1", "file": "src/generated/rust_design.rs", "lines": {"start": 50, "end": 52}},
-    {"name": "hozo.config.Requirement.CONFIG_REQ2", "file": "src/generated/rust_design.rs", "lines": {"start": 55, "end": 57}},
-    {"name": "hozo.config.Requirement.CONFIG_REQ3", "file": "src/generated/rust_design.rs", "lines": {"start": 60, "end": 62}},
-    {"name": "hozo.config.Requirement.CONFIG_REQ4", "file": "src/generated/rust_design.rs", "lines": {"start": 65, "end": 67}},
-    {"name": "hozo.config.Requirement.CONFIG_REQ5", "file": "src/generated/rust_design.rs", "lines": {"start": 70, "end": 72}},
-    {"name": "hozo.config.Requirement.CONFIG_REQ6", "file": "src/generated/rust_design.rs", "lines": {"start": 75, "end": 77}},
-    {"name": "hozo.config.Requirement.CONFIG_REQ7", "file": "src/generated/rust_design.rs", "lines": {"start": 80, "end": 82}},
-    {"name": "hozo.config.Requirement.CONFIG_REQ8", "file": "src/generated/rust_design.rs", "lines": {"start": 85, "end": 87}},
-    {"name": "hozo.config.Requirement.CONFIG_REQ9", "file": "src/generated/rust_design.rs", "lines": {"start": 90, "end": 92}}
+    {"name": "hozo.config.Requirement.CONFIG_REQ1", "file": "src/generated/rust_design.rs", "lines": {"start": 67, "end": 69}},
+    {"name": "hozo.config.Requirement.CONFIG_REQ2", "file": "src/generated/rust_design.rs", "lines": {"start": 72, "end": 74}},
+    {"name": "hozo.config.Requirement.CONFIG_REQ3", "file": "src/generated/rust_design.rs", "lines": {"start": 77, "end": 79}},
+    {"name": "hozo.config.Requirement.CONFIG_REQ4", "file": "src/generated/rust_design.rs", "lines": {"start": 82, "end": 84}},
+    {"name": "hozo.config.Requirement.CONFIG_REQ5", "file": "src/generated/rust_design.rs", "lines": {"start": 87, "end": 89}},
+    {"name": "hozo.config.Requirement.CONFIG_REQ6", "file": "src/generated/rust_design.rs", "lines": {"start": 92, "end": 94}},
+    {"name": "hozo.config.Requirement.CONFIG_REQ7", "file": "src/generated/rust_design.rs", "lines": {"start": 97, "end": 99}},
+    {"name": "hozo.config.Requirement.CONFIG_REQ8", "file": "src/generated/rust_design.rs", "lines": {"start": 102, "end": 104}},
+    {"name": "hozo.config.Requirement.CONFIG_REQ9", "file": "src/generated/rust_design.rs", "lines": {"start": 107, "end": 109}},
+    {"name": "hozo.config.Requirement.CONFIG_REQ10", "file": "src/generated/rust_design.rs", "lines": {"start": 112, "end": 114}}
   ]
 }

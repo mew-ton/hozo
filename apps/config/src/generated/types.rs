@@ -7,7 +7,7 @@ use super::*;
 /// Loaded は読んだ設定
 #[derive(Debug, Clone, PartialEq)]
 pub struct Loaded {
-    /// 設定のファイルのパス。ファイルがなければ、ない
+    /// 設定のファイルのパス。中身に誤りがあっても、同じ。ファイルがなければ、ない
     pub file: Option<String>,
     /// 仕様のファイルを選ぶ glob の並び（プロジェクトのルートからの相対）
     pub sources: Vec<String>,
@@ -365,6 +365,8 @@ pub struct VocabularyFile {
     pub location: String,
     /// 診断と IR に出すパス: `hozo:plugin/<プラグインの名前>/<マニフェストからの相対パス>`
     pub path: String,
+    /// このファイルを挙げたマニフェストのパス（`SourceFile.path`）
+    pub manifest: String,
 }
 
 impl hozo_runtime::Json for VocabularyFile {
@@ -372,6 +374,7 @@ impl hozo_runtime::Json for VocabularyFile {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "location", &self.location)?;
         hozo_runtime::json::write_field(&mut m, "path", &self.path)?;
+        hozo_runtime::json::write_field(&mut m, "manifest", &self.manifest)?;
         hozo_runtime::json::end_object(m)
     }
 
@@ -386,16 +389,19 @@ impl hozo_runtime::json::Object for VocabularyFile {
     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
         let mut f0 = None;
         let mut f1 = None;
+        let mut f2 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "location" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
                 "path" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "manifest" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             location: hozo_runtime::json::required(f0, "location")?,
             path: hozo_runtime::json::required(f1, "path")?,
+            manifest: hozo_runtime::json::required(f2, "manifest")?,
         })
     }
 }
@@ -406,6 +412,7 @@ impl hozo_runtime::Validate for VocabularyFile {}
 pub struct VocabularyFileDraft {
     pub location: String,
     pub path: String,
+    pub manifest: String,
 }
 
 impl VocabularyFile {
@@ -414,6 +421,7 @@ impl VocabularyFile {
         let value = VocabularyFile {
             location: draft.location,
             path: draft.path,
+            manifest: draft.manifest,
         };
         hozo_runtime::Validate::validate(&value)?;
         Ok(value)

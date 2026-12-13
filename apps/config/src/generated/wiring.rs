@@ -75,7 +75,8 @@ impl Impl {
     pub(crate) fn listed(&self, loaded: &Loaded, plugins: &Vec<Manifest>) -> Result<Chosen, hozo_runtime::Error> {
         let mut chosen: Vec<Manifest> = Vec::new();
         let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for name in loaded.vocabularies.iter() {
+        let names: Vec<String> = self.distinct(&loaded.vocabularies)?;
+        for name in names.iter() {
             let one: Chosen = self.named(&loaded.file, &name, &plugins)?;
             for each in one.plugins.iter() {
                 chosen.push(<Manifest>::clone(&each));
@@ -140,6 +141,27 @@ impl Impl {
     pub(crate) fn selected(&self, transpilers: &Vec<String>, plugins: &Vec<Manifest>, listed: &Vec<Manifest>) -> Result<Vec<VocabularyFile>, hozo_runtime::Error> {
         let reading: Vec<Manifest> = self.readers(&transpilers, &plugins, &listed)?;
         return self.supplied(&reading);
+    }
+
+    /// missing は選んだ語彙のファイルのうち、読めなかったものを、診断にする。
+    ///
+    /// 引数:
+    ///   - chosen: op `vocabulary` が選んだファイル
+    ///   - files: そのうち、呼ぶ側が読めたファイル。パスは、`VocabularyFile.path`
+    pub fn missing(&self, chosen: &Vec<VocabularyFile>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let lost: Vec<VocabularyFile> = self.unread(&chosen, &files)?;
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for file in lost.iter() {
+            let text: String = self.unread_message(&file)?;
+            mistakes.push(hozo_common::generated::Diagnostic {
+                severity: hozo_common::generated::Severity::Error,
+                code: String::from("MAN_REQ3"),
+                message: <String>::clone(&text),
+                file: Some(<String>::clone(&file.manifest)),
+                range: None,
+            });
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes));
     }
 
     /// gathered は診断を、マニフェスト、読めない名前、二度書いた名前の順に、並べる

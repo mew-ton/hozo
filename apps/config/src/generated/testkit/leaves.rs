@@ -136,6 +136,19 @@ pub struct RepeatedCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
 }
 
+/// DistinctCases は、葉 hozo.config.distinct の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait DistinctCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> DistinctCase;
+}
+
+/// DistinctCase は、葉 hozo.config.distinct の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct DistinctCase {
+    pub names: Vec<String>,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
+}
+
 /// OnceCases は、葉 hozo.config.once の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait OnceCases {
     /// ok は、正常に終わるケース。
@@ -175,6 +188,33 @@ pub struct InPathOrderCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::VocabularyFile>, hozo_runtime::Error>)>>,
 }
 
+/// UnreadCases は、葉 hozo.config.unread の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait UnreadCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> UnreadCase;
+}
+
+/// UnreadCase は、葉 hozo.config.unread の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct UnreadCase {
+    pub chosen: Vec<crate::generated::VocabularyFile>,
+    pub files: Vec<hozo_common::generated::SourceFile>,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::VocabularyFile>, hozo_runtime::Error>)>>,
+}
+
+/// UnreadMessageCases は、葉 hozo.config.unreadMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait UnreadMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> UnreadMessageCase;
+}
+
+/// UnreadMessageCase は、葉 hozo.config.unreadMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct UnreadMessageCase {
+    pub file: crate::generated::VocabularyFile,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -188,9 +228,12 @@ pub trait LeafCases {
     fn named_message(&self) -> &dyn NamedMessageCases;
     fn repeated_message(&self) -> &dyn RepeatedMessageCases;
     fn repeated(&self) -> &dyn RepeatedCases;
+    fn distinct(&self) -> &dyn DistinctCases;
     fn once(&self) -> &dyn OnceCases;
     fn files_of(&self) -> &dyn FilesOfCases;
     fn in_path_order(&self) -> &dyn InPathOrderCases;
+    fn unread(&self) -> &dyn UnreadCases;
+    fn unread_message(&self) -> &dyn UnreadMessageCases;
 }
 
 /// run_leaves は、葉ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -297,6 +340,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
             then(&got);
         }
     });
+    s.case("hozo.config.distinct/OK", || {
+        let k = c.distinct().ok();
+        let got = leaves.distinct(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
     s.case("hozo.config.once/OK", || {
         let k = c.once().ok();
         let got = leaves.once(&k.plugins);
@@ -320,6 +373,26 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.config.inPathOrder/OK", || {
         let k = c.in_path_order().ok();
         let got = leaves.in_path_order(&k.files);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.unread/OK", || {
+        let k = c.unread().ok();
+        let got = leaves.unread(&k.chosen, &k.files);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.unreadMessage/OK", || {
+        let k = c.unread_message().ok();
+        let got = leaves.unread_message(&k.file);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
