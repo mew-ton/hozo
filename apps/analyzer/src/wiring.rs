@@ -6,7 +6,7 @@
 //!   誤りを、その要素の違反にする（[`Wiring::unit`]、[`Wiring::end`]）。
 //! - 要素の並びは、ブロックを読みながら確かめる（[`Wiring::block`]、[`Wiring::arms`]、[`Wiring::disjoint`]）。
 //! - 違反は、読んだ順に足す: 並びを外した要素の違反、その要素の先端の違反、中のブロックの違反、終端の違反、要素の数が
-//!   足りない違反（ブロックを閉じる `}`）の順。
+//!   足りない違反（ブロックを閉じる `}`）の順。 `catch` のない `try` の違反は、`try` のブロックを読んだ後ろ。
 
 use hozo_common::generated::Range;
 use hozo_runtime::Error;
@@ -17,7 +17,7 @@ use crate::generated::{
     RecordField, RecordLit, Stmt, StmtForm, Throw, Token, Try, Unreadable, ValDecl, ValName,
     Violation, WiringRead,
 };
-use crate::grammar::{out_of_order, out_of_sequence, type_expr, Checked, Reader};
+use crate::grammar::{lexical, out_of_order, out_of_sequence, type_expr, Checked, Reader};
 use crate::lexeme::{lexeme, out_of_range, Lexeme};
 use crate::ranges::first_token;
 
@@ -226,9 +226,6 @@ fn match_head(r: &mut Reader<'_>) -> Checked<MatchHead> {
     }
     let subject = if r.is("by") { None } else { Some(atom(r)?) };
     r.expect("by")?;
-    if r.is("single") {
-        return Err(r.fail("分類の名前（by の後ろに、single は、書けない）"));
-    }
     let classifier = r.qualified()?.clone();
     r.expect(")")?;
     r.expect("{")?;
@@ -560,11 +557,14 @@ impl Wiring {
         self.caught(read)
     }
 
-    /// 並びを外した要素 `element`。ブロック一つにつき、最初の一つだけが、違反になる。
-    fn misplaced(&mut self, reported: &mut bool, expected: &str, element: &Chunk) {
+    /// 並びの誤り。ブロック一つにつき、最初の一つだけが、違反になる。来た字句 `found` が、読めない字句か、範囲を超える
+    /// リテラルなら、違反にしない: その字句を持つ要素の、頭の誤りが、その字句を言う。
+    fn misplaced(&mut self, reported: &mut bool, expected: &str, found: &Token) {
         if !*reported {
             *reported = true;
-            self.violate(out_of_sequence(expected, first_token(element)));
+            if lexical(found).is_ok() {
+                self.violate(out_of_sequence(expected, found));
+            }
         }
     }
 
@@ -586,8 +586,8 @@ impl Wiring {
         }
     }
 
-    /// 文の並び（`Block`、`ArmBlock`、`CatchBlock`）。`closing` は、最後の文に、`throw` の文を書けるブロック。
-    fn block(&mut self, owner: &Chunk, closing: bool) -> Block {
+    /// 文の並び（`Block`、`ArmBlock`、`CatchBlock`）。`throwable` は、最後の文に、`throw` の文を書けるブロック。
+    fn block(&mut self, owner: &Chunk, throwable: bool) -> Block {
         let mut block = Block {
             statements: Vec::new(),
             closing: None,
@@ -601,8 +601,16 @@ impl Wiring {
                 "try" => match elements.next_if(|next| head_word(next) == "catch") {
                     Some(catch) => self.try_statement(element, catch),
                     None => {
-                        self.misplaced(&mut reported, "すぐ後ろに catch を持つ try", element);
                         self.try_part(element);
+                        // `catch` が足りない所: `try` のブロックを閉じる `}` の、すぐ後ろの字句
+                        let after = elements
+                            .peek()
+                            .map_or(closing(owner), |next| first_token(next));
+                        self.misplaced(
+                            &mut reported,
+                            "catch（try の後ろには、catch が要る）",
+                            after,
+                        );
                         None
                     }
                 },
@@ -610,20 +618,20 @@ impl Wiring {
                     self.misplaced(
                         &mut reported,
                         "文（catch は、try のすぐ後ろに書く）",
-                        element,
+                        first_token(element),
                     );
                     self.catch_part(element);
                     None
                 }
                 "throw" => {
-                    let last = closing && elements.peek().is_none();
+                    let last = throwable && elements.peek().is_none();
                     if !last {
-                        let expected = if closing {
+                        let expected = if throwable {
                             "文（throw の文は、ブロックの最後にだけ書ける）"
                         } else {
                             "文（throw の文を書けるのは、アームのブロックと、catch のブロックの、最後だけ）"
                         };
-                        self.misplaced(&mut reported, expected, element);
+                        self.misplaced(&mut reported, expected, first_token(element));
                     }
                     let thrown = self.throw_statement(element);
                     if last && thrown.is_some() {
@@ -780,14 +788,14 @@ impl Wiring {
                 self.misplaced(
                     &mut reported,
                     "アームの並びの終わり（else のアームは、最後に一つだけ）",
-                    element,
+                    first_token(element),
                 );
                 false
             } else if is_else && !cased {
                 self.misplaced(
                     &mut reported,
                     "ケースの名前（else のアームは、ほかのアームを一つ以上書いた後ろに書く）",
-                    element,
+                    first_token(element),
                 );
                 false
             } else {

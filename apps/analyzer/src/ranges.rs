@@ -280,6 +280,8 @@ impl Splitter<'_> {
     ///
     /// - 先端は、`;` の前か、本体を開く `{` まで。丸括弧と角括弧の中の `{` と、[`Splitter::opens_record`] の `{` は、
     ///   レコードリテラルで、対の `}` までが、先端（間の `;` も）。
+    /// - 丸括弧と角括弧の外で、いちばん外のレコードリテラルを閉じた `}` の、次の字句が、`;` でも `??` でもなければ、範囲は、
+    ///   その `}` で終わる（レコードリテラルで終わる文は、`;` を省ける）。
     /// - 宣言（`declaration` が真）の先端では、丸括弧と角括弧の外の `{` は、いつも、本体の始まり（`Chunk` の決まり）。
     /// - 終端は、本体を閉じる `}` と、続く `;`。
     fn chunk(&self, from: usize, declaration: bool) -> (Chunk, usize) {
@@ -301,7 +303,14 @@ impl Splitter<'_> {
                     at += 1;
                     break;
                 }
-                "}" if records > 0 => records -= 1,
+                "}" if records > 0 => {
+                    records -= 1;
+                    let goes_on = matches!(text_at(self.tokens, at + 1), ";" | "??");
+                    if records == 0 && brackets == 0 && !goes_on {
+                        at += 1;
+                        break;
+                    }
+                }
                 "}" => break,
                 "(" | "[" => brackets += 1,
                 ")" | "]" => brackets = brackets.saturating_sub(1),
