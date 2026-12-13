@@ -494,8 +494,9 @@ namespace hozo.decisions {
      *   （決定 ANALYZER_ADR4）は、`Declaration.name` から作り、ファイルを読んだ結果は、診断と表の行（`FileRead`）と、診断と木
      *   （`TreesRead`）の、二つの配線の流れに分かれていた。
      * @adr.consequence `Declaration.name` と `Declaration.exported` は、ない。葉 `chunks` が返すのは、範囲の並び（`Chunk[]`）。
-     *   配線 `headName`、`fnHead`（`fn`、命名、引数の並び）、`exceptionHead`（`exception`、命名、引数の並び）、`namedEntry`、
-     *   `entries` と、型 `FnHeadRead` は、ない。葉 `decoratorHead` の引数は、範囲、名前を読んだ結果、本体の木の、三つで、
+     *   配線 `headName`、`fnHead`（`fn`、命名、引数の並び）、`exceptionHead`（`exception`、命名、引数の並び）、`namedEntry`
+     *   （`Declaration.name` のある宣言を、表の行にする）、`entries`（ファイル一つの宣言から、表の行を集める）と、型 `FnHeadRead`
+     *   （配線 `fnHead` と `exceptionHead` が返す、名前、引数、後ろの位置の組）は、ない。葉 `decoratorHead` の引数は、範囲、名前を読んだ結果、本体の木の、三つで、
      *   `decorator fn` の形かは、葉が、名前の前の字句で分ける。頭に誤りのある宣言の、`export` の有無は、どこからも、得られない。
      *   修飾と、名前の、両方に誤りのある宣言（`export export model 1 { }`）の診断の位置は、名前の位置の字句（`1`。未決: #651）。op `trees` の
      *   戻り値から、宣言の名前空間を、得られないことは、変わらない（決定 ANALYZER_ADR7）。

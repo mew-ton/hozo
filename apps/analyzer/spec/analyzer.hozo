@@ -2197,33 +2197,36 @@ namespace hozo.analyzer {
   }
 
   /** `ScalarDecl` の、名前の後ろ: `extends`、型。終端は `;` */
-  fn scalarDecl(chunk: Chunk, named: Step): ScalarDecl {
+  fn scalarDecl(chunk: Chunk, named: Step): TreesRead {
     val modifiers = exportable(chunk.modifiers);
     val base = extendsWord(named.next);
     val after = typeExpr(base);
     ended(after.next);
     terminated(chunk.tail);
-    return { modifiers: modifiers, name: named.token, base: after.expr, range: chunk.range };
+    val tree: ScalarDecl = { modifiers: modifiers, name: named.token, base: after.expr, range: chunk.range };
+    return { diagnostics: [], trees: [tree] };
   }
 
   /** `StateDecl` の、名前の後ろ: `:`、型。終端は `;` */
-  fn stateDecl(chunk: Chunk, named: Step): StateDecl {
+  fn stateDecl(chunk: Chunk, named: Step): TreesRead {
     val modifiers = decorated(chunk.modifiers);
     val typed = colon(named.next);
     val after = typeExpr(typed);
     ended(after.next);
     terminated(chunk.tail);
-    return { modifiers: modifiers, name: named.token, type: after.expr, range: chunk.range };
+    val tree: StateDecl = { modifiers: modifiers, name: named.token, type: after.expr, range: chunk.range };
+    return { diagnostics: [], trees: [tree] };
   }
 
   /** `AmbientDecl` の、名前の後ろ: `:`、型。終端は `;` */
-  fn ambientDecl(chunk: Chunk, named: Step): AmbientDecl {
+  fn ambientDecl(chunk: Chunk, named: Step): TreesRead {
     val modifiers = decorated(chunk.modifiers);
     val typed = colon(named.next);
     val after = typeExpr(typed);
     ended(after.next);
     terminated(chunk.tail);
-    return { modifiers: modifiers, name: named.token, type: after.expr, range: chunk.range };
+    val tree: AmbientDecl = { modifiers: modifiers, name: named.token, type: after.expr, range: chunk.range };
+    return { diagnostics: [], trees: [tree] };
   }
 
   /**
@@ -2505,13 +2508,14 @@ namespace hozo.analyzer {
   }
 
   /** `ReadDecl` の、名前の後ろ: 引数の並び、`:`、read の関数の型。終端は `;` */
-  fn readDecl(chunk: Chunk, named: Step): ReadDecl {
+  fn readDecl(chunk: Chunk, named: Step): TreesRead {
     val modifiers = decorated(chunk.modifiers);
     val head = parameters(named.next);
     val typed = colon(head.next);
     val signature = readType(typed);
     terminated(chunk.tail);
-    return { modifiers: modifiers, name: named.token, params: head.params, type: signature, range: chunk.range };
+    val tree: ReadDecl = { modifiers: modifiers, name: named.token, params: head.params, type: signature, range: chunk.range };
+    return { diagnostics: [], trees: [tree] };
   }
 
   /**
@@ -2525,13 +2529,14 @@ namespace hozo.analyzer {
   fn effectType(at: Cursor): EffectType throws Mistake;
 
   /** `EffectDecl` の、名前の後ろ: 引数の並び、`:`、効果の関数の型。終端は `;` */
-  fn effectDecl(chunk: Chunk, named: Step): EffectDecl {
+  fn effectDecl(chunk: Chunk, named: Step): TreesRead {
     val modifiers = decorated(chunk.modifiers);
     val head = parameters(named.next);
     val typed = colon(head.next);
     val signature = effectType(typed);
     terminated(chunk.tail);
-    return { modifiers: modifiers, name: named.token, params: head.params, type: signature, range: chunk.range };
+    val tree: EffectDecl = { modifiers: modifiers, name: named.token, params: head.params, type: signature, range: chunk.range };
+    return { diagnostics: [], trees: [tree] };
   }
 
   /** 例外の引数の並び: 引数の並びで、引数を、一つ以上、持つ */
@@ -2596,7 +2601,7 @@ namespace hozo.analyzer {
   }
 
   /** `BindDecl` の、名前の後ろ: `to`、名前、`.`、`*` か `**`。修飾は、持たない。終端は `;` */
-  fn bindDecl(chunk: Chunk, named: Step): BindDecl {
+  fn bindDecl(chunk: Chunk, named: Step): TreesRead {
     ended(chunk.modifiers);
     val after = toWord(named.next);
     val space = qualified(after);
@@ -2604,7 +2609,8 @@ namespace hozo.analyzer {
     val all = wildcard(member);
     ended(all.next);
     terminated(chunk.tail);
-    return { name: named.token, target: space.token, wildcard: all.token, range: chunk.range };
+    val tree: BindDecl = { name: named.token, target: space.token, wildcard: all.token, range: chunk.range };
+    return { diagnostics: [], trees: [tree] };
   }
 
   /**
@@ -2731,55 +2737,30 @@ namespace hozo.analyzer {
   // ---- 宣言、名前空間、ファイル ----
 
   /**
-   * 本体を持たない宣言一つの、名前の後ろを、宣言の種類（`Kind`）ごとの op で確かめ、宣言の木にする。ほかの種類の宣言は、
-   * 順序の違反。
-   */
-  fn plainDecl(declaration: Declaration, named: Step): Tree {
-    val chunk = declaration.chunk;
-    return match (declaration by Kind) {
-      Scalar => scalarDecl(chunk, named);
-      State => stateDecl(chunk, named);
-      Ambient => ambientDecl(chunk, named);
-      Read => readDecl(chunk, named);
-      Effect => effectDecl(chunk, named);
-      Bind => bindDecl(chunk, named);
-      else => throw OutOfOrder("宣言", named.token);
-    };
-  }
-
-  /**
    * 宣言一つの、名前の後ろを、宣言の種類（`Kind`）ごとの op で確かめ、宣言の木にする。
+   *
+   * どの種類でもない宣言（`Kind.Unknown`）は、配線 `declaredName` が、名前までで、順序の違反にするので、ここには、来ない:
+   * 木は、ない。
    *
    * @return 本体の中の要素の誤りの診断と、宣言の木一つ。頭の誤りは、例外で、木は、返らない
    */
   fn declared(path: string, declaration: Declaration, named: Step): TreesRead {
     val chunk = declaration.chunk;
-    val found: TreesRead;
-    match (declaration by Kind) {
-      Model => {
-        found = modelDecl(path, chunk, named);
-      };
-      Union => {
-        found = unionDecl(path, chunk, named);
-      };
-      Op => {
-        found = opDecl(path, chunk, named);
-      };
-      Exception => {
-        found = exceptionDecl(path, chunk, named);
-      };
-      Classify => {
-        found = classifyDecl(path, chunk, named);
-      };
-      Decorator => {
-        found = decoratorDecl(path, chunk, named);
-      };
-      else => {
-        val tree = plainDecl(declaration, named);
-        found = { diagnostics: [], trees: [tree] };
-      };
-    }
-    return found;
+    return match (declaration by Kind) {
+      Model => modelDecl(path, chunk, named);
+      Scalar => scalarDecl(chunk, named);
+      Union => unionDecl(path, chunk, named);
+      State => stateDecl(chunk, named);
+      Ambient => ambientDecl(chunk, named);
+      Op => opDecl(path, chunk, named);
+      Read => readDecl(chunk, named);
+      Effect => effectDecl(chunk, named);
+      Exception => exceptionDecl(path, chunk, named);
+      Classify => classifyDecl(path, chunk, named);
+      Decorator => decoratorDecl(path, chunk, named);
+      Bind => bindDecl(chunk, named);
+      Unknown => { diagnostics: [], trees: [] };
+    };
   }
 
   /**
@@ -2842,7 +2823,7 @@ namespace hozo.analyzer {
    * 宣言一つを読む。名前までの誤りは、ここで受けて、診断にする: 診断一つで、木も、宣言の表の行も、ない。
    *
    * 宣言の頭が出す診断は、一つまで（`Requirement.ANALYZER_REQ4`）。名前までの誤りと、修飾の誤りの、両方があれば、診断に
-   * なるのは、名前までの誤り。
+   * なるのは、名前までの誤り（未決: #651）。
    *
    * @param path 宣言のあるファイルのパス
    */
