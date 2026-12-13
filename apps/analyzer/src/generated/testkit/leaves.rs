@@ -447,6 +447,61 @@ pub struct RivalMessageCase {
     pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
 }
 
+/// UsesCases は、葉 hozo.analyzer.uses の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait UsesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> UsesCase;
+}
+
+/// UsesCase は、葉 hozo.analyzer.uses の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct UsesCase {
+    pub tree: crate::generated::Tree,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Token>, hozo_runtime::Error>)>>,
+}
+
+/// LookupCases は、葉 hozo.analyzer.lookup の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait LookupCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> LookupCase;
+}
+
+/// LookupCase は、葉 hozo.analyzer.lookup の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct LookupCase {
+    pub name: crate::generated::Token,
+    pub placed: crate::generated::Placed,
+    pub spec: crate::generated::FileRead,
+    pub vocabulary: crate::generated::FileRead,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<crate::generated::Lookup, hozo_runtime::Error>)>>,
+}
+
+/// MissingMessageCases は、葉 hozo.analyzer.missingMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait MissingMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> MissingMessageCase;
+}
+
+/// MissingMessageCase は、葉 hozo.analyzer.missingMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct MissingMessageCase {
+    pub name: crate::generated::Token,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// AmbiguousMessageCases は、葉 hozo.analyzer.ambiguousMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait AmbiguousMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> AmbiguousMessageCase;
+}
+
+/// AmbiguousMessageCase は、葉 hozo.analyzer.ambiguousMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct AmbiguousMessageCase {
+    pub name: crate::generated::Token,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
 /// ClaimedCases は、葉 hozo.analyzer.claimed の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ClaimedCases {
     /// ok は、正常に終わるケース。
@@ -520,6 +575,10 @@ pub trait LeafCases {
     fn core_name_message(&self) -> &dyn CoreNameMessageCases;
     fn rivals(&self) -> &dyn RivalsCases;
     fn rival_message(&self) -> &dyn RivalMessageCases;
+    fn uses(&self) -> &dyn UsesCases;
+    fn lookup(&self) -> &dyn LookupCases;
+    fn missing_message(&self) -> &dyn MissingMessageCases;
+    fn ambiguous_message(&self) -> &dyn AmbiguousMessageCases;
     fn claimed(&self) -> &dyn ClaimedCases;
     fn outermost(&self) -> &dyn OutermostCases;
     fn claimed_message(&self) -> &dyn ClaimedMessageCases;
@@ -1122,6 +1181,46 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.rivalMessage/OK", || {
         let k = c.rival_message().ok();
         let got = leaves.rival_message(&k.rival);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.uses/OK", || {
+        let k = c.uses().ok();
+        let got = leaves.uses(&k.tree);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.lookup/OK", || {
+        let k = c.lookup().ok();
+        let got = leaves.lookup(&k.name, &k.placed, &k.spec, &k.vocabulary);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.missingMessage/OK", || {
+        let k = c.missing_message().ok();
+        let got = leaves.missing_message(&k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.ambiguousMessage/OK", || {
+        let k = c.ambiguous_message().ok();
+        let got = leaves.ambiguous_message(&k.name);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

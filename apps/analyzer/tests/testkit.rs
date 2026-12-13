@@ -16,9 +16,9 @@ use hozo_analyzer::generated::{
     classify_boundary, classify_fault, classify_group, classify_kind, classify_model_member,
     classify_rivalry, classify_role, classify_word, Block, Boundary, CaseTyping, Chunk,
     ClassifySubject, Cursor, Declaration, DecoratorDecl, DecoratorsRead, EffectType, Enclosed,
-    Entry, Fault, FnTypeRead, Group, Heading, Kind, Leaves, ModelMember, OutOfOrder, OutOfRange,
-    Rival, Rivalry, Role, Scope, Scoping, ShapedType, Space, Step, Token, Tree, TypeExpr,
-    TypePrefix, TypeRead, Unreadable, Violation, WiringRead, Word,
+    Entry, Fault, FileRead, FnTypeRead, Group, Heading, Kind, Leaves, Lookup, ModelMember,
+    OutOfOrder, OutOfRange, Placed, Rival, Rivalry, Role, Scope, Scoping, ShapedType, Space, Step,
+    Token, Tree, TypeExpr, TypePrefix, TypeRead, Unreadable, Violation, WiringRead, Word,
 };
 use hozo_analyzer::Analyzer;
 use hozo_common::generated::{Position, Range, SourceFile};
@@ -1345,7 +1345,86 @@ impl RivalMessageCases for Cases {
     }
 }
 
+impl UsesCases for Cases {
+    fn ok(&self) -> UsesCase {
+        let source = "model M extends Base { a: Order; b: string; }";
+        let want = vec![nth_token(source, "Base", 0), nth_token(source, "Order", 0)];
+        UsesCase {
+            tree: trees_of(source).remove(0),
+            then: then(move |got: &Got<Vec<Token>>| assert_eq!(*value(got), want)),
+        }
+    }
+}
+
+/// ファイルを読んだ結果: 宣言の表の行 `entries` と、名前空間のブロック `spaces`。木と診断は、ない。
+fn read_of(entries: Vec<Entry>, spaces: Vec<Space>) -> FileRead {
+    FileRead {
+        diagnostics: vec![],
+        trees: vec![],
+        entries,
+        spaces,
+    }
+}
+
+/// 名前 `name` を型に書いた model の木。宣言は、ファイル `a.hozo` の、名前空間 `namespace` にある。返すのは、その名前の字句と、
+/// 木。
+fn written(name: &str, namespace: &str) -> (Token, Placed) {
+    let source = format!("model Writer {{ x: {name}; }}");
+    let token = nth_token(&source, name, 0);
+    let placed = Placed {
+        file: "a.hozo".to_string(),
+        namespace: namespace.to_string(),
+        tree: trees_of(&source).remove(0),
+    };
+    (token, placed)
+}
+
+impl LookupCases for Cases {
+    fn ok(&self) -> LookupCase {
+        let (name, placed) = written("Order", "a");
+        let target = model_entry("a.hozo", "a", "Order");
+        let want = Lookup::Found(target.clone());
+        LookupCase {
+            name,
+            placed,
+            spec: read_of(vec![target], vec![space("a.hozo", "a", "", 1)]),
+            vocabulary: read_of(vec![], vec![]),
+            then: then(move |got: &Got<Lookup>| assert_eq!(*value(got), want)),
+        }
+    }
+}
+
+impl MissingMessageCases for Cases {
+    fn ok(&self) -> MissingMessageCase {
+        MissingMessageCase {
+            name: word("shop.Order"),
+            then: not_empty(),
+        }
+    }
+}
+
+impl AmbiguousMessageCases for Cases {
+    fn ok(&self) -> AmbiguousMessageCase {
+        AmbiguousMessageCase {
+            name: word("a.x.Y"),
+            then: not_empty(),
+        }
+    }
+}
+
 impl LeafCases for Cases {
+    fn uses(&self) -> &dyn UsesCases {
+        self
+    }
+    fn lookup(&self) -> &dyn LookupCases {
+        self
+    }
+    fn missing_message(&self) -> &dyn MissingMessageCases {
+        self
+    }
+    fn ambiguous_message(&self) -> &dyn AmbiguousMessageCases {
+        self
+    }
     fn rivals(&self) -> &dyn RivalsCases {
         self
     }
@@ -1815,6 +1894,567 @@ fn rivalry_of_rivals() {
             assert_eq!(rivalry_of(rival), *want, "{rival:?}");
         });
     }
+    s.finish();
+}
+
+/// 葉 `uses` が、`source` の木ごとに返すものを、木の順に、つないだものが、`want`（字句は `文字#番号`）であることを確かめる。
+fn assert_uses(source: &str, want: &[&str]) {
+    let want: Vec<Token> = want.iter().map(|one| numbered(source, one)).collect();
+    let trees = trees_of(source);
+    assert!(!trees.is_empty(), "{source}: no trees");
+    let mut got = Vec::new();
+    for tree in &trees {
+        got.extend(value(&Analyzer.uses(tree)).clone());
+    }
+    assert_eq!(got, want, "source: {source:?}");
+}
+
+/// 葉 `uses`: 宣言の木に書いた、宣言を指す名前を、書いた順に取り出す（`Requirement.ANALYZER_REQ21`）。
+#[test]
+fn uses_of_trees() {
+    let mut s = Suite::new();
+    s.case(
+        "model: extends の後ろの名前と、フィールドの型の名前。書いた順",
+        || {
+            assert_uses(
+                "model M extends Base { a: Order; b: Item; }",
+                &["Base#0", "Order#0", "Item#0"],
+            );
+        },
+    );
+    s.case("修飾した名前は、字句一つ", || {
+        assert_uses(
+            "model M extends shop.Base { a: shop.orders.Order; }",
+            &["shop.Base#0", "shop.orders.Order#0"],
+        );
+    });
+    s.case("同じ名前を、二度書けば、二つ", || {
+        assert_uses("model M { a: Order; b: Order; }", &["Order#0", "Order#1"]);
+    });
+    s.case("核の型の名前は、返さない", || {
+        assert_uses(
+            "model M { a: string; b: boolean; c: int; d: float; e: datetime; f: date; g: time; h: duration; i: unknown; }",
+            &[],
+        );
+    });
+    s.case("リテラルの型は、返さない", || {
+        assert_uses("model M { a: \"open\"; b: 1; }", &[]);
+    });
+    s.case(
+        "形の語は、返さず、その中の型の名前を返す",
+        || {
+            assert_uses(
+                "model M { a: list<Order>; b: nullable<Item>; c: single<Page>; d: list<string>; }",
+                &["Order#0", "Item#0", "Page#0"],
+            );
+        },
+    );
+    s.case("「[]」と「?」を付けた型の名前", || {
+        assert_uses(
+            "model M { a: Order[]; b: Item?; c: Page[]?; }",
+            &["Order#0", "Item#0", "Page#0"],
+        );
+    });
+    s.case(
+        "model: フィールドの名前と、宣言の名前は、返さない",
+        || {
+            assert_uses("model M { other: int; }", &[]);
+        },
+    );
+    s.case(
+        "model: override の型と、インデックスの値の型",
+        || {
+            assert_uses(
+                "model B extends A { override f: Order; override g; override h: never; }",
+                &["A#0", "Order#0"],
+            );
+            assert_uses("model A { [key: string]: Order; }", &["Order#0"]);
+        },
+    );
+    s.case("scalar: 元の型", || {
+        assert_uses("scalar Email extends string;", &[]);
+        assert_uses("scalar Code extends Other;", &["Other#0"]);
+    });
+    s.case(
+        "union: 名前だけのメンバーの名前と、アームの型の名前。アームの名前は、返さない",
+        || {
+            assert_uses(
+                "union U { Ready; A: Order; shop.Offline; B: int; }",
+                &["Ready#0", "Order#0", "shop.Offline#0"],
+            );
+        },
+    );
+    s.case(
+        "union: その場で書いた model の、フィールドの型の名前",
+        || {
+            assert_uses(
+                "union U { A: { x: Order; y: int; }; Gone; B: { z: Item[]; }; }",
+                &["Order#0", "Gone#0", "Item#0"],
+            );
+        },
+    );
+    s.case("状態と ambient: 型の名前", || {
+        assert_uses("state orders: list<Order>;", &["Order#0"]);
+        assert_uses("ambient label: Label;", &["Label#0"]);
+        assert_uses("state count: int;", &[]);
+    });
+    s.case(
+        "op: 引数の型と、戻り値の型。節の名前は、返さない",
+        || {
+            assert_uses(
+                "fn place(order: Order, count: int): Receipt throws Broken reads all effects add;",
+                &["Order#0", "Receipt#0"],
+            );
+            assert_uses("fn ping();", &[]);
+            assert_uses("fn f(): void;", &[]);
+        },
+    );
+    s.case(
+        "op: 配線の本体の中の名前は、返さない",
+        || {
+            assert_uses(
+                "fn f(a: Order) { val b = g(); for (val x of xs) { h(x); } return b; }",
+                &["Order#0"],
+            );
+        },
+    );
+    s.case(
+        "read: 引数の型と、戻り値の型。宛先は、返さない",
+        || {
+            assert_uses(
+                "read fn all(filter: Filter): Order[] reads orders;",
+                &["Filter#0", "Order#0"],
+            );
+        },
+    );
+    s.case(
+        "効果: 引数の型と、戻り値の型。宛先は、返さない",
+        || {
+            assert_uses(
+                "effect fn add(order: Order): Receipt effects orders.post;",
+                &["Order#0", "Receipt#0"],
+            );
+        },
+    );
+    s.case("例外: 引数の型", || {
+        assert_uses(
+            "exception Broken(reason: Reason, code: int);",
+            &["Reason#0"],
+        );
+        assert_uses("exception Gone;", &[]);
+    });
+    s.case(
+        "デコレータ: 引数と、残りの引数の、型の名前。付ける先は、返さない",
+        || {
+            assert_uses(
+                "decorator mark(a: Order, ...more: string | Item) for model, state;",
+                &["Order#0", "Item#0"],
+            );
+            assert_uses(
+                "decorator fn limited(next: fn, a: Order) { next(); }",
+                &["Order#0"],
+            );
+        },
+    );
+    s.case("デコレータの別名と、bind は、空", || {
+        assert_uses("decorator alias = plain(1, name: \"x\");", &[]);
+        assert_uses("bind orders to store.*;", &[]);
+    });
+    s.case(
+        "classify: 対象と、ケースの型は、返さない",
+        || {
+            assert_uses("classify K of Order { A: Order as Item; B; }", &[]);
+            assert_uses("classify K of Order, Item { A; }", &[]);
+        },
+    );
+    s.case(
+        "デコレータ: any case of と case of の後ろの型は、返さない",
+        || {
+            assert_uses(
+                "decorator fn d(x: any case of Order, y: Item);",
+                &["Item#0"],
+            );
+            assert_uses("decorator e(x: any case of Order) for case of Item;", &[]);
+        },
+    );
+    s.case(
+        "model: インデックスの鍵の型と、値の型。並びは、鍵、値",
+        || {
+            assert_uses("model A { [key: Key]: Order; }", &["Key#0", "Order#0"]);
+        },
+    );
+    s.case(
+        "decorator fn: 引数と、残りの引数の、型の名前",
+        || {
+            assert_uses(
+                "decorator fn limited(next: fn, a: Order, ...more: Item | string) { next(); }",
+                &["Order#0", "Item#0"],
+            );
+            assert_uses("decorator fn d(...more: Item);", &["Item#0"]);
+        },
+    );
+    s.case(
+        "デコレータの適用の名前は、返さない",
+        || {
+            assert_uses(
+                "@db.table(\"orders\") model M { @db.key id: Order; }",
+                &["Order#0"],
+            );
+        },
+    );
+    s.finish();
+}
+
+/// 葉 `lookup` が、名前空間 `namespace` の宣言に書いた名前 `name` から返すもの。
+fn looked_up(name: &str, namespace: &str, spec: &FileRead, vocabulary: &FileRead) -> Lookup {
+    let (token, placed) = written(name, namespace);
+    value(&Analyzer.lookup(&token, &placed, spec, vocabulary)).clone()
+}
+
+/// 葉 `lookup`: 名前一つを、仕様と語彙の、宣言と名前空間から探す（`Requirement.ANALYZER_REQ21`、`Requirement.ANALYZER_REQ22`）。
+#[test]
+fn lookup_of_names() {
+    let mut s = Suite::new();
+    let none = read_of(vec![], vec![]);
+    s.case(
+        "修飾しない名前: 書いた所の名前空間の宣言",
+        || {
+            let target = model_entry("b.hozo", "a", "Order");
+            let spec = read_of(
+                vec![model_entry("b.hozo", "", "Other"), target.clone()],
+                vec![space("b.hozo", "a", "", 1)],
+            );
+            assert_eq!(looked_up("Order", "a", &spec, &none), Lookup::Found(target));
+        },
+    );
+    s.case(
+        "修飾しない名前: ファイルの直下に書いた名前は、ファイルの直下の宣言",
+        || {
+            let target = model_entry("b.hozo", "", "Order");
+            let spec = read_of(vec![target.clone()], vec![]);
+            assert_eq!(looked_up("Order", "", &spec, &none), Lookup::Found(target));
+        },
+    );
+    s.case(
+        "修飾しない名前: 書いた所の名前空間になければ、ファイルの直下の宣言",
+        || {
+            let target = model_entry("b.hozo", "", "Order");
+            let spec = read_of(
+                vec![target.clone(), model_entry("a.hozo", "a", "Other")],
+                vec![space("a.hozo", "a", "", 1)],
+            );
+            assert_eq!(looked_up("Order", "a", &spec, &none), Lookup::Found(target));
+        },
+    );
+    s.case(
+        "修飾しない名前: 書いた所の名前空間にも、ファイルの直下にもあれば、書いた所の名前空間の宣言",
+        || {
+            let target = model_entry("a.hozo", "a", "Order");
+            let spec = read_of(
+                vec![model_entry("a.hozo", "", "Order"), target.clone()],
+                vec![space("a.hozo", "a", "", 2)],
+            );
+            assert_eq!(looked_up("Order", "a", &spec, &none), Lookup::Found(target));
+        },
+    );
+    s.case(
+        "修飾しない名前: 外側の名前空間の宣言は、探さない",
+        || {
+            let spec = read_of(
+                vec![model_entry("a.hozo", "a", "Order")],
+                vec![space("a.hozo", "a", "", 1), space("a.hozo", "a.b", "a", 2)],
+            );
+            assert_eq!(looked_up("Order", "a.b", &spec, &none), Lookup::Missing);
+        },
+    );
+    s.case(
+        "修飾しない名前: 内側と、ほかの名前空間の宣言は、探さない",
+        || {
+            let spec = read_of(
+                vec![
+                    model_entry("a.hozo", "a.b", "Order"),
+                    model_entry("a.hozo", "c", "Order"),
+                ],
+                vec![
+                    space("a.hozo", "a", "", 1),
+                    space("a.hozo", "a.b", "a", 2),
+                    space("a.hozo", "c", "", 3),
+                ],
+            );
+            assert_eq!(looked_up("Order", "a", &spec, &none), Lookup::Missing);
+            assert_eq!(looked_up("Order", "", &spec, &none), Lookup::Missing);
+        },
+    );
+    s.case("宣言が一つもなければ、Missing", || {
+        assert_eq!(looked_up("Order", "", &none, &none), Lookup::Missing);
+        assert_eq!(looked_up("a.Order", "", &none, &none), Lookup::Missing);
+    });
+    s.case(
+        "修飾しない名前: 宣言の種類は、問わない",
+        || {
+            let target = op_entry("a.hozo", "a", "place");
+            let spec = read_of(vec![target.clone()], vec![space("a.hozo", "a", "", 1)]);
+            assert_eq!(looked_up("place", "a", &spec, &none), Lookup::Found(target));
+        },
+    );
+    s.case(
+        "修飾しない名前: 語彙の宣言も、同じに探す",
+        || {
+            let inside = model_entry("hozo:plugin/v/v.hozo", "a", "Order");
+            let top = model_entry("hozo:plugin/v/v.hozo", "", "Shared");
+            let vocabulary = read_of(vec![inside.clone(), top.clone()], vec![supplied("a", "")]);
+            assert_eq!(
+                looked_up("Order", "a", &none, &vocabulary),
+                Lookup::Found(inside)
+            );
+            assert_eq!(
+                looked_up("Shared", "b", &none, &vocabulary),
+                Lookup::Found(top)
+            );
+        },
+    );
+    s.case(
+        "同じ名前空間に、同じ名前の宣言が二つあれば、宣言の表で、先にある宣言",
+        || {
+            let first = op_entry("a.hozo", "a", "Order");
+            let spec = read_of(
+                vec![
+                    model_entry("a.hozo", "", "Order"),
+                    first.clone(),
+                    model_entry("a.hozo", "a", "Order"),
+                    model_entry("b.hozo", "a", "Order"),
+                ],
+                vec![space("a.hozo", "a", "", 1), space("b.hozo", "a", "", 1)],
+            );
+            assert_eq!(
+                looked_up("Order", "a", &spec, &none),
+                Lookup::Found(first.clone())
+            );
+            assert_eq!(looked_up("a.Order", "", &spec, &none), Lookup::Found(first));
+        },
+    );
+    s.case(
+        "同じ名前の宣言が、仕様と語彙にあれば、仕様の宣言。語彙に二つあれば、先にある宣言",
+        || {
+            let own = model_entry("a.hozo", "a", "Order");
+            let first = model_entry("hozo:plugin/v/v.hozo", "a", "Order");
+            let vocabulary = read_of(
+                vec![
+                    first.clone(),
+                    model_entry("hozo:plugin/w/w.hozo", "a", "Order"),
+                ],
+                vec![supplied("a", "")],
+            );
+            let spec = read_of(vec![own.clone()], vec![space("a.hozo", "a", "", 1)]);
+            assert_eq!(
+                looked_up("Order", "a", &spec, &vocabulary),
+                Lookup::Found(own.clone())
+            );
+            assert_eq!(
+                looked_up("a.Order", "b", &spec, &vocabulary),
+                Lookup::Found(own)
+            );
+            assert_eq!(
+                looked_up("a.Order", "", &none, &vocabulary),
+                Lookup::Found(first)
+            );
+        },
+    );
+    s.case(
+        "修飾した名前: 最後の要素の前までが、ファイルの直下の宣言を指せば、Member",
+        || {
+            let spec = read_of(vec![model_entry("b.hozo", "", "Order")], vec![]);
+            assert_eq!(looked_up("Order.id", "", &spec, &none), Lookup::Member);
+            assert_eq!(looked_up("Order.id", "a", &spec, &none), Lookup::Member);
+        },
+    );
+    s.case(
+        "修飾した名前: 最後の要素の前までが、書いた所の名前空間の宣言を指せば、Member",
+        || {
+            let spec = read_of(
+                vec![model_entry("a.hozo", "a", "Order")],
+                vec![space("a.hozo", "a", "", 1)],
+            );
+            assert_eq!(looked_up("Order.id", "a", &spec, &none), Lookup::Member);
+        },
+    );
+    s.case(
+        "修飾した名前: 最後の要素の前までが、修飾した名前で、宣言を指せば、Member",
+        || {
+            let spec = read_of(
+                vec![model_entry("a.hozo", "a", "Order")],
+                vec![space("a.hozo", "a", "", 1)],
+            );
+            assert_eq!(looked_up("a.Order.id", "", &spec, &none), Lookup::Member);
+            assert_eq!(looked_up("a.Order.id", "a", &spec, &none), Lookup::Member);
+            assert_eq!(looked_up("a.Order.id", "b", &spec, &none), Lookup::Member);
+        },
+    );
+    s.case(
+        "修飾した名前: 最後の要素の前までが、語彙の宣言を指しても、Member",
+        || {
+            let vocabulary = read_of(
+                vec![model_entry("hozo:plugin/v/v.hozo", "http", "Page")],
+                vec![supplied("http", "")],
+            );
+            assert_eq!(
+                looked_up("http.Page.id", "", &none, &vocabulary),
+                Lookup::Member
+            );
+        },
+    );
+    s.case(
+        "修飾した名前: 最後の要素の前までが、宣言でも、名前空間でもなければ、Missing",
+        || {
+            let spec = read_of(
+                vec![
+                    model_entry("a.hozo", "", "Order"),
+                    model_entry("a.hozo", "a", "Item"),
+                ],
+                vec![space("a.hozo", "a", "", 1)],
+            );
+            assert_eq!(looked_up("Nope.id", "", &spec, &none), Lookup::Missing);
+            assert_eq!(looked_up("Nope.id", "a", &spec, &none), Lookup::Missing);
+            assert_eq!(looked_up("a.Nope.id", "", &spec, &none), Lookup::Missing);
+        },
+    );
+    s.case(
+        "名前空間の名前は、名前空間のブロックの名前だけ: ブロックの名前の、前の要素だけの名前は、名前空間の名前でない",
+        || {
+            let target = model_entry("a.hozo", "a.b.c", "T");
+            let spec = read_of(
+                vec![model_entry("a.hozo", "a", "b"), target.clone()],
+                vec![space("a.hozo", "a", "", 1), space("a.hozo", "a.b.c", "", 2)],
+            );
+            assert_eq!(
+                looked_up("a.b.c.T", "", &spec, &none),
+                Lookup::Found(target)
+            );
+            let deep = read_of(
+                vec![model_entry("a.hozo", "a.b", "X")],
+                vec![space("a.hozo", "a.b", "", 1)],
+            );
+            assert_eq!(looked_up("a", "", &deep, &none), Lookup::Missing);
+        },
+    );
+    s.case(
+        "修飾した名前: 最後の要素の前までの、名前空間の宣言。export は、見ない",
+        || {
+            let target = model_entry("b.hozo", "shop.orders", "Order");
+            let spec = read_of(
+                vec![model_entry("b.hozo", "shop", "Order"), target.clone()],
+                vec![
+                    space("b.hozo", "shop", "", 1),
+                    space("b.hozo", "shop.orders", "shop", 2),
+                ],
+            );
+            assert_eq!(
+                looked_up("shop.orders.Order", "", &spec, &none),
+                Lookup::Found(target.clone())
+            );
+            assert_eq!(
+                looked_up("shop.orders.Order", "other", &spec, &none),
+                Lookup::Found(target)
+            );
+        },
+    );
+    s.case(
+        "修飾した名前: 書いた所の名前空間の宣言でも、修飾して指せる",
+        || {
+            let target = model_entry("a.hozo", "a", "Order");
+            let spec = read_of(vec![target.clone()], vec![space("a.hozo", "a", "", 1)]);
+            assert_eq!(
+                looked_up("a.Order", "a", &spec, &none),
+                Lookup::Found(target)
+            );
+        },
+    );
+    s.case(
+        "修飾した名前: 名前空間は、書いた所からの相対では、読まない",
+        || {
+            let spec = read_of(
+                vec![model_entry("a.hozo", "a.b", "Order")],
+                vec![space("a.hozo", "a", "", 1), space("a.hozo", "a.b", "a", 2)],
+            );
+            assert_eq!(looked_up("b.Order", "a", &spec, &none), Lookup::Missing);
+            assert_eq!(looked_up("b.Order", "a.b", &spec, &none), Lookup::Missing);
+        },
+    );
+    s.case(
+        "修飾した名前: 名前空間に、その宣言がなければ、Missing",
+        || {
+            let spec = read_of(
+                vec![
+                    model_entry("a.hozo", "a", "Order"),
+                    model_entry("a.hozo", "", "Item"),
+                ],
+                vec![space("a.hozo", "a", "", 1)],
+            );
+            assert_eq!(looked_up("a.Item", "", &spec, &none), Lookup::Missing);
+            assert_eq!(looked_up("a.Item", "a", &spec, &none), Lookup::Missing);
+        },
+    );
+    s.case(
+        "修飾した名前: その名前空間がなければ、Missing",
+        || {
+            let spec = read_of(
+                vec![model_entry("a.hozo", "a", "Order")],
+                vec![space("a.hozo", "a", "", 1)],
+            );
+            assert_eq!(looked_up("b.Order", "", &spec, &none), Lookup::Missing);
+            assert_eq!(looked_up("a.b.Order", "", &spec, &none), Lookup::Missing);
+        },
+    );
+    s.case("修飾した名前: 語彙の名前空間の宣言", || {
+        let target = model_entry("hozo:plugin/v/v.hozo", "http", "Page");
+        let vocabulary = read_of(vec![target.clone()], vec![supplied("http", "")]);
+        assert_eq!(
+            looked_up("http.Page", "a", &none, &vocabulary),
+            Lookup::Found(target)
+        );
+    });
+    s.case(
+        "修飾した名前: 途中までが、名前空間の名前でも、宣言でもあれば、Ambiguous",
+        || {
+            let spec = read_of(
+                vec![
+                    op_entry("a.hozo", "a", "x"),
+                    model_entry("a.hozo", "a.x", "Y"),
+                ],
+                vec![space("a.hozo", "a", "", 1), space("a.hozo", "a.x", "a", 2)],
+            );
+            assert_eq!(looked_up("a.x.Y", "b", &spec, &none), Lookup::Ambiguous);
+            assert_eq!(looked_up("a.x.Y", "a", &spec, &none), Lookup::Ambiguous);
+        },
+    );
+    s.case(
+        "修飾した名前: 名前空間が、語彙にあり、同じ名前の宣言が、仕様にあっても、Ambiguous",
+        || {
+            let spec = read_of(
+                vec![op_entry("a.hozo", "a", "x")],
+                vec![space("a.hozo", "a", "", 1)],
+            );
+            let vocabulary = read_of(
+                vec![model_entry("hozo:plugin/v/v.hozo", "a.x", "Y")],
+                vec![supplied("a.x", "")],
+            );
+            assert_eq!(
+                looked_up("a.x.Y", "", &spec, &vocabulary),
+                Lookup::Ambiguous
+            );
+        },
+    );
+    s.case(
+        "修飾した名前: 子の名前空間と、名前の違う宣言なら、その名前空間の宣言",
+        || {
+            let target = model_entry("a.hozo", "a.x", "Y");
+            let spec = read_of(
+                vec![op_entry("a.hozo", "a", "y"), target.clone()],
+                vec![space("a.hozo", "a", "", 1), space("a.hozo", "a.x", "a", 2)],
+            );
+            assert_eq!(looked_up("a.x.Y", "b", &spec, &none), Lookup::Found(target));
+        },
+    );
     s.finish();
 }
 

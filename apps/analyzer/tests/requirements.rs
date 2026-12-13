@@ -14,7 +14,8 @@ mod common;
 use common::{no_range, shown, unranged};
 use hozo_analyzer::generated::rust_design::{run_requirements, Requirements};
 use hozo_analyzer::generated::{
-    Cursor, Leaves, OutOfOrder, ShapedType, Token, TypeExpr, TypePrefix, TypeRead,
+    Cursor, Declared, Leaves, OutOfOrder, Reference, ShapedType, Token, TypeExpr, TypePrefix,
+    TypeRead,
 };
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
 use hozo_runtime::testing::Suite;
@@ -37,6 +38,10 @@ const VOC: &str = "NS_REQ3";
 const CLAIM: &str = "RES_REQ8";
 /// 似た名前の宣言の診断のコード（`Requirement.ANALYZER_REQ19`）。
 const ALIKE: &str = "RES_REQ11";
+/// 指す宣言が見つからない名前の診断のコード（`Requirement.ANALYZER_REQ21`）。
+const MISSING: &str = "RES_REQ1";
+/// 名前空間でも、宣言でもある所を通る名前の診断のコード（`Requirement.ANALYZER_REQ22`）。
+const AMBIGUOUS: &str = "RES_REQ2";
 /// 宣言の中の、相手と重なる名前の診断のコード（`Requirement.ANALYZER_REQ20`）。
 const RIVAL: &str = "RES_REQ12";
 const HTTP: &str = "hozo:plugin/http/spec/http.hozo";
@@ -160,6 +165,44 @@ fn source_files(files: &[(&str, &str)]) -> Vec<SourceFile> {
             content: (*content).to_string(),
         })
         .collect()
+}
+
+/// 参照一つ: 書いた名前（ファイル、文字、行、列）と、指す宣言（ファイル、名前空間、名前、名前の行、列）。
+fn reference(name: (&str, &str, i64, i64), target: (&str, &str, &str, i64, i64)) -> Reference {
+    Reference {
+        file: name.0.to_string(),
+        name: token_at(name.1, name.2, name.3),
+        target: Declared {
+            file: target.0.to_string(),
+            namespace: target.1.to_string(),
+            name: token_at(target.2, target.3, target.4),
+        },
+    }
+}
+
+/// 文字 `text` の字句。位置は、行 `line` の、列 `col` から。
+fn token_at(text: &str, line: i64, col: i64) -> Token {
+    Token {
+        text: text.to_string(),
+        range: Range {
+            start: Position { line, col },
+            end: Position {
+                line,
+                col: col + i64::try_from(text.chars().count()).unwrap(),
+            },
+        },
+    }
+}
+
+/// 仕様のファイル `files` と、語彙のファイル `vocabulary` から、op `references` が返すものが、`want`（返した順のまま）で
+/// あることを確かめる。
+fn assert_references(files: &[(&str, &str)], vocabulary: &[(&str, &str)], want: &[Reference]) {
+    let got = match hozo_analyzer::ops().references(&source_files(files), &source_files(vocabulary))
+    {
+        Ok(references) => references,
+        Err(err) => panic!("want the references, got {err}"),
+    };
+    assert_eq!(got, want, "files: {files:?}, vocabulary: {vocabulary:?}");
 }
 
 /// 仕様のファイル `files` と、語彙のファイル `vocabulary` を、一度に解析した診断。op `parse` が返した順のまま。
@@ -500,9 +543,12 @@ struct Analyzer;
 impl Requirements for Analyzer {
     fn analyzer_req1(&self, t: &mut Suite) {
         t.case(
-            "生成規則のとおりの並びに、診断はない",
+            "生成規則のとおりの並びに、字句と構文の診断はない: 診断は、宣言のない名前 Base と shop.Offline だけ",
             || {
-                assert_diagnostics(WELL_FORMED, &[]);
+                assert_diagnostics(
+                    WELL_FORMED,
+                    &[spans(MISSING, 5, 30, 4), on_line(MISSING, 20)],
+                );
             },
         );
         t.case("空のファイルに、診断はない", || {
@@ -550,11 +596,6 @@ impl Requirements for Analyzer {
                 "void",
             ),
             (
-                "model: override の型に、void は書けない",
-                "model B extends A { override f: void; }",
-                "void",
-            ),
-            (
                 "model: 宣言の名前に、予約語は書けない",
                 "model else { }",
                 "else",
@@ -563,11 +604,6 @@ impl Requirements for Analyzer {
                 "model: インデックスのキーの名前の後ろは、「:」",
                 "model A { [key string]: int; }",
                 "string",
-            ),
-            (
-                "model: override の名前の後ろは、「:」か、文の終わり",
-                "model B extends A { override first second; }",
-                "second",
             ),
             ("scalar: 名前の後ろは、extends", "scalar S int;", "int"),
             (
@@ -674,16 +710,6 @@ impl Requirements for Analyzer {
                 "x",
             ),
             (
-                "並び: else のアームの後ろに、アームは書けない",
-                "fn f(m: M) {\n  match (m by K) {\n    A => g();\n    else => none;\n    B => h();\n  };\n}\n",
-                "B",
-            ),
-            (
-                "並び: else のアームだけの match は書けない",
-                "fn f(m: M) {\n  match (m by K) {\n    else => g();\n  };\n}\n",
-                "else",
-            ),
-            (
                 "並び: op の本体に、throw の文は書けない",
                 "fn f() {\n  g();\n  throw E;\n}\n",
                 "throw",
@@ -708,6 +734,33 @@ impl Requirements for Analyzer {
             t.case(name, || assert_diagnostics(content, &[at(SYN, token)]));
         }
 
+        t.case("model: override の型に、void は書けない", || {
+            assert_diagnostics(
+                "model B extends A { override f: void; }",
+                &[spans(MISSING, 1, 17, 1), at(SYN, "void")],
+            );
+        });
+        t.case(
+            "model: override の名前の後ろは、「:」か、文の終わり",
+            || {
+                assert_diagnostics(
+                    "model B extends A { override first second; }",
+                    &[spans(MISSING, 1, 17, 1), at(SYN, "second")],
+                );
+            },
+        );
+        t.case("並び: else のアームの後ろに、アームは書けない", || {
+            assert_diagnostics("fn f(m: M) {\n  match (m by K) {\n    A => g();\n    else => none;\n    B => h();\n  };\n}\n", &[spans(MISSING, 1, 9, 1), at(SYN, "B")]);
+        });
+        t.case(
+            "並び: else のアームだけの match は書けない",
+            || {
+                assert_diagnostics(
+                    "fn f(m: M) {\n  match (m by K) {\n    else => g();\n  };\n}\n",
+                    &[spans(MISSING, 1, 9, 1), at(SYN, "else")],
+                );
+            },
+        );
         t.case("列は、コードポイントで数える", || {
             let got = parse_files(&[(PATH, "/** 説明 */ model else { }")]);
             assert_eq!(got.len(), 1, "diagnostics: {got:#?}");
@@ -746,7 +799,7 @@ impl Requirements for Analyzer {
         t.case(
             "戻り値の型の「??」の後ろの「{」は、本体の始まり",
             || {
-                assert_diagnostics("fn f(): M?? {\n  g();\n}\n", &[]);
+                assert_diagnostics("fn f(): M?? {\n  g();\n}\n", &[spans(MISSING, 1, 9, 1)]);
             },
         );
         t.case("op の戻り値の型に、void を書ける", || {
@@ -805,11 +858,6 @@ impl Requirements for Analyzer {
                 "@param",
             ),
             (
-                "タグ: union のアームの説明のコメントに、デコレータのタグは書けない",
-                "union U {\n  /**\n   * アーム\n   * @note.context 文章\n   */\n  X: M;\n}\n",
-                "@note.context",
-            ),
-            (
                 "タグ: 名前空間の説明のコメントに、デコレータのタグは書けない",
                 "/**\n * 説明\n * @note.context 文章\n */\nnamespace a {\n}\n",
                 "@note.context",
@@ -818,6 +866,15 @@ impl Requirements for Analyzer {
         for (name, content, tag) in tags {
             t.case(name, || assert_diagnostics(content, &[starts(SYN, tag)]));
         }
+        t.case(
+            "タグ: union のアームの説明のコメントに、デコレータのタグは書けない",
+            || {
+                assert_diagnostics(
+                    "union U {\n  /**\n   * アーム\n   * @note.context 文章\n   */\n  X: M;\n}\n",
+                    &[starts(SYN, "@note.context"), spans(MISSING, 6, 6, 1)],
+                );
+            },
+        );
         t.case(
             "タグ: 宣言の説明のコメントの、文章のあるデコレータのタグに、診断はない",
             || {
@@ -1033,7 +1090,7 @@ impl Requirements for Analyzer {
         t.case("アームの頭に誤りがあっても、アームのブロックの中の文は解析する", || {
             assert_diagnostics(
                 "fn f(m: M) {\n  match (m by K) {\n    A | B => {\n      val = g();\n    };\n    else => none;\n  };\n}\n",
-                &[at(SYN, "|"), spans(SYN, 4, 11, 1)],
+                &[spans(MISSING, 1, 9, 1), at(SYN, "|"), spans(SYN, 4, 11, 1)],
             );
         });
         t.case(
@@ -1048,7 +1105,7 @@ impl Requirements for Analyzer {
         t.case("並びを外した要素の頭の誤りは、並びの誤りと別に出る", || {
             assert_diagnostics(
                 "fn f(m: M) {\n  match (m by K) {\n    A => g();\n    else => none;\n    B | C => h();\n  };\n}\n",
-                &[at(SYN, "B"), at(SYN, "|")],
+                &[spans(MISSING, 1, 9, 1), at(SYN, "B"), at(SYN, "|")],
             );
         });
         t.case(
@@ -1080,7 +1137,7 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "fn f(xs: X) {\n  for (val of xs) {\n    val = g();\n  }\n}\n",
-                    &[at(SYN, "of"), at(SYN, "=")],
+                    &[spans(MISSING, 1, 10, 1), at(SYN, "of"), at(SYN, "=")],
                 );
             },
         );
@@ -1098,14 +1155,23 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "fn f(xs: X) {\n  throw A;\n  for (val x of xs) {\n    throw B;\n  }\n}\n",
-                    &[spans(SYN, 2, 3, 5), spans(SYN, 4, 5, 5)],
+                    &[
+                        spans(MISSING, 1, 10, 1),
+                        spans(SYN, 2, 3, 5),
+                        spans(SYN, 4, 5, 5),
+                    ],
                 );
             },
         );
         t.case("exception と decorator fn の本体も、文ごとに解析する", || {
             assert_diagnostics(
                 "exception Gone: HttpError {\n  val = g();\n  first second;\n}\ndecorator fn audited(next: fn) {\n  third fourth;\n  next();\n}\n",
-                &[at(SYN, "="), at(SYN, "second"), at(SYN, "fourth")],
+                &[
+                    spans(MISSING, 1, 17, 9),
+                    at(SYN, "="),
+                    at(SYN, "second"),
+                    at(SYN, "fourth"),
+                ],
             );
         });
         t.case(
@@ -1404,25 +1470,28 @@ impl Requirements for Analyzer {
                 },
             );
         }
-        let valid: [(&str, &str); 12] = [
-            ("model", "model X { id: string; }"),
-            ("scalar", "scalar X extends string;"),
-            ("union", "union X { A: M; }"),
-            ("state", "state X: int;"),
-            ("ambient", "ambient X: string;"),
-            ("op", "fn X();"),
-            ("read fn", "read fn X(): int reads s;"),
-            ("effect fn", "effect fn X(): effects rows.post;"),
-            ("exception", "exception X;"),
-            ("classify", "classify X of M { A; }"),
-            ("decorator", "decorator X for model;"),
-            ("decorator fn", "decorator fn X();"),
+        // 三つ目は、宣言に書いた、宣言のない名前の診断（`RES_REQ1`）。
+        let valid: [(&str, &str, &[Want]); 12] = [
+            ("model", "model X { id: string; }", &[]),
+            ("scalar", "scalar X extends string;", &[]),
+            ("union", "union X { A: M; }", &[spans(MISSING, 1, 14, 1)]),
+            ("state", "state X: int;", &[]),
+            ("ambient", "ambient X: string;", &[]),
+            ("op", "fn X();", &[]),
+            ("read fn", "read fn X(): int reads s;", &[]),
+            ("effect fn", "effect fn X(): effects rows.post;", &[]),
+            ("exception", "exception X;", &[]),
+            ("classify", "classify X of M { A; }", &[]),
+            ("decorator", "decorator X for model;", &[]),
+            ("decorator fn", "decorator fn X();", &[]),
         ];
-        for (kind, declaration) in valid {
+        for (kind, declaration, missing) in valid {
             t.case(
                 &format!("誤りのない宣言は、表に入る: {kind}"),
                 || {
-                    assert_diagnostics(&format!("{declaration}\nstate X: int;\n"), &[clash]);
+                    let mut wants = missing.to_vec();
+                    wants.push(clash);
+                    assert_diagnostics(&format!("{declaration}\nstate X: int;\n"), &wants);
                 },
             );
             t.case(
@@ -1435,21 +1504,29 @@ impl Requirements for Analyzer {
                 },
             );
         }
-        let broken_body: [(&str, &str); 5] = [
-            ("union", "union X { B C: M; }"),
-            ("classify", "classify X of M { default; }"),
-            ("op", "fn X() { val = g(); }"),
-            ("exception", "exception X: E { val = g(); }"),
-            ("decorator fn", "decorator fn X(next: fn) { val = g(); }"),
+        // 三つ目は、宣言に書いた、宣言のない名前の診断（`RES_REQ1`）。位置は、本体の誤りより前。
+        let broken_body: [(&str, &str, &[Want]); 5] = [
+            ("union", "union X { B C: M; }", &[]),
+            ("classify", "classify X of M { default; }", &[]),
+            ("op", "fn X() { val = g(); }", &[]),
+            (
+                "exception",
+                "exception X: E { val = g(); }",
+                &[spans(MISSING, 1, 14, 1)],
+            ),
+            (
+                "decorator fn",
+                "decorator fn X(next: fn) { val = g(); }",
+                &[],
+            ),
         ];
-        for (kind, declaration) in broken_body {
+        for (kind, declaration, missing) in broken_body {
             t.case(
                 &format!("本体に誤りのある宣言は、表に入る: {kind}"),
                 || {
-                    assert_diagnostics(
-                        &format!("{declaration}\nstate X: int;\n"),
-                        &[on_line(SYN, 1), clash],
-                    );
+                    let mut wants = missing.to_vec();
+                    wants.extend([on_line(SYN, 1), clash]);
+                    assert_diagnostics(&format!("{declaration}\nstate X: int;\n"), &wants);
                 },
             );
         }
@@ -1759,6 +1836,8 @@ impl Requirements for Analyzer {
                     spans(CORE, 2, 9, 4),
                     spans(CORE, 3, 10, 4),
                     spans(CORE, 4, 9, 4),
+                    spans(MISSING, 4, 21, 1),
+                    spans(MISSING, 4, 29, 1),
                     spans(CORE, 5, 13, 4),
                     spans(CORE, 6, 12, 8),
                 ],
@@ -2606,7 +2685,10 @@ impl Requirements for Analyzer {
         t.case(
             "UnionMember の前のデコレータの適用は、SYN_REQ3",
             || {
-                assert_diagnostics("union U { @m C: M; D: M; }\n", &[on_line(SYN, 1)]);
+                assert_diagnostics(
+                    "union U { @m C: M; D: M; }\n",
+                    &[on_line(SYN, 1), spans(MISSING, 1, 23, 1)],
+                );
             },
         );
     }
@@ -4886,13 +4968,17 @@ impl Requirements for Analyzer {
         t.case("read の引数", || {
             assert_diagnostics(
                 "read fn all(a: int, A: int): Order[] reads orders;\n",
-                &[spans(RIVAL, 1, 21, 1)],
+                &[spans(RIVAL, 1, 21, 1), spans(MISSING, 1, 30, 5)],
             );
         });
         t.case("効果の引数", || {
             assert_diagnostics(
                 "effect fn add(order: Order, Order: Order): effects orders.post;\n",
-                &[spans(RIVAL, 1, 29, 5)],
+                &[
+                    spans(MISSING, 1, 22, 5),
+                    spans(RIVAL, 1, 29, 5),
+                    spans(MISSING, 1, 36, 5),
+                ],
             );
         });
         t.case("例外の引数", || {
@@ -4970,13 +5056,23 @@ impl Requirements for Analyzer {
         t.case(
             "union の、名前だけのメンバーどうしは、比べない",
             || {
-                assert_diagnostics("union U {\n  Ready;\n  Ready;\n  ready;\n}\n", &[]);
+                assert_diagnostics(
+                    "union U {\n  Ready;\n  Ready;\n  ready;\n}\n",
+                    &[
+                        spans(MISSING, 2, 3, 5),
+                        spans(MISSING, 3, 3, 5),
+                        spans(MISSING, 4, 3, 5),
+                    ],
+                );
             },
         );
         t.case(
             "union の、名前だけのメンバーは、アームの相手にしない",
             || {
-                assert_diagnostics("union U {\n  Ready;\n  ready: int;\n}\n", &[]);
+                assert_diagnostics(
+                    "union U {\n  Ready;\n  ready: int;\n}\n",
+                    &[spans(MISSING, 2, 3, 5)],
+                );
             },
         );
         t.case(
@@ -5043,7 +5139,7 @@ impl Requirements for Analyzer {
             assert_diagnostics("model Base { createdAt: string; }\nmodel Child extends Base {\n  created_at: string;\n}\nmodel Other extends Base {\n  createdAt: string;\n}\n", &[]);
         });
         t.case("配線の本体の中の名前は、引数とも、互いにも、比べない", || {
-            assert_diagnostics("fn f(userId: int, xs: X) {\n  val user_id = g();\n  val User_Id = g();\n  for (val XS of xs) {\n    h();\n  }\n  try {\n    g();\n  } catch (UserId) {\n    h();\n  }\n}\n", &[]);
+            assert_diagnostics("fn f(userId: int, xs: X) {\n  val user_id = g();\n  val User_Id = g();\n  for (val XS of xs) {\n    h();\n  }\n  try {\n    g();\n  } catch (UserId) {\n    h();\n  }\n}\n", &[spans(MISSING, 1, 23, 1)]);
         });
         t.case(
             "誤りのあるフィールドの名前は、比べない",
@@ -5130,6 +5226,714 @@ impl Requirements for Analyzer {
                 assert_eq!(got[0].code, RIVAL);
                 assert_eq!(got[0].file.as_deref(), Some(PATH));
                 assert!(!got[0].message.is_empty());
+            },
+        );
+    }
+
+    fn analyzer_req21(&self, t: &mut Suite) {
+        t.case(
+            "宣言のない名前を書いたフィールドの型",
+            || {
+                assert_diagnostics("model M {\n  x: Nope;\n}\n", &[spans(MISSING, 2, 6, 4)]);
+            },
+        );
+        t.case(
+            "書いた所の名前空間の宣言を指す名前に、診断はない",
+            || {
+                assert_diagnostics(
+                    "namespace a {\n  model A { id: string; }\n  model B { a: A; }\n}\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "後ろに書いた宣言を指す名前に、診断はない",
+            || {
+                assert_diagnostics("model B { a: A; }\nmodel A { id: string; }\n", &[]);
+            },
+        );
+        t.case(
+            "自分の宣言を指す名前に、診断はない",
+            || {
+                assert_diagnostics("model Node { next: Node?; }\n", &[]);
+            },
+        );
+        t.case(
+            "書いた所の名前空間になければ、ファイルの直下の宣言",
+            || {
+                assert_diagnostics(
+                    "model Top { id: string; }\nnamespace a {\n  model B { t: Top; }\n}\n",
+                    &[],
+                );
+            },
+        );
+        t.case("外側の名前空間の宣言は、探さない: 入れ子に書いたブロック", || {
+            assert_diagnostics("namespace a {\n  model InA { id: string; }\n  namespace b {\n    model B { x: InA; }\n  }\n}\n", &[spans(MISSING, 4, 18, 3)]);
+        });
+        t.case("外側の名前空間の宣言は、探さない: 修飾した名前で書いたブロック", || {
+            assert_diagnostics("namespace a {\n  model InA { id: string; }\n}\nnamespace a.b {\n  model B { x: InA; }\n}\n", &[spans(MISSING, 5, 16, 3)]);
+        });
+        t.case("内側の名前空間の宣言は、探さない", || {
+            assert_diagnostics("namespace a {\n  model B { x: Inner; }\n  namespace b {\n    model Inner { id: string; }\n  }\n}\n", &[spans(MISSING, 2, 16, 5)]);
+        });
+        t.case("ほかの名前空間の宣言は、修飾しない名前では、指せない", || {
+            assert_diagnostics("namespace a {\n  model A { id: string; }\n}\nnamespace b {\n  model B { a: A; }\n}\nmodel C { a: A; }\n", &[spans(MISSING, 5, 16, 1), spans(MISSING, 7, 14, 1)]);
+        });
+        t.case("修飾した名前は、その名前空間の宣言を指す: export は、見ない", || {
+            assert_diagnostics("namespace a {\n  model Hidden { id: string; }\n}\nnamespace b {\n  model B { x: a.Hidden; }\n}\nmodel C { x: a.Hidden; }\n", &[]);
+        });
+        t.case("修飾した名前の名前空間は、書いた所によらず、いちばん外側から読む", || {
+            assert_diagnostics("namespace a.b {\n  model Deep { id: string; }\n}\nnamespace a {\n  model M { x: a.b.Deep; }\n}\nnamespace a.b {\n  model N { x: a.b.Deep; }\n}\n", &[]);
+        });
+        t.case("同じ名前空間の、別のブロックの宣言", || {
+            assert_diagnostics("namespace a {\n  model A { id: string; }\n}\nnamespace a {\n  model B { a: A; }\n}\n", &[]);
+        });
+        t.case("extends の後ろの、宣言のない名前", || {
+            assert_diagnostics(
+                "model M extends Nope { id: string; }\n",
+                &[spans(MISSING, 1, 17, 4)],
+            );
+        });
+        t.case(
+            "extends の後ろの、宣言のある名前に、診断はない",
+            || {
+                assert_diagnostics(
+                    "model Base { id: string; }\nmodel M extends Base { x: int; }\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "union の、名前だけのメンバーの、宣言のない名前",
+            || {
+                assert_diagnostics(
+                    "exception Gone;\nunion U {\n  Gone;\n  Lost;\n}\n",
+                    &[spans(MISSING, 4, 3, 4)],
+                );
+            },
+        );
+        t.case("核の型の名前に、診断はない", || {
+            assert_diagnostics("model M {\n  a: string;\n  b: boolean;\n  c: int;\n  d: float;\n  e: datetime;\n  f: date;\n  g: time;\n  h: duration;\n  i: unknown;\n}\nfn f(): void;\nfn g(): never;\n", &[]);
+        });
+        t.case("リテラルの型に、診断はない", || {
+            assert_diagnostics("model M {\n  a: \"open\";\n  b: 1;\n}\n", &[]);
+        });
+        t.case("形の語の中の型と、「[]」「?」を付けた型の名前", || {
+            assert_diagnostics("model M {\n  a: list<Nope>;\n  b: Gone[]?;\n  c: nullable<Lost>[];\n  d: list<string>;\n}\n", &[spans(MISSING, 2, 11, 4), spans(MISSING, 3, 6, 4), spans(MISSING, 4, 15, 4)]);
+        });
+        t.case(
+            "同じ名前を、二度書けば、診断は、二つ",
+            || {
+                assert_diagnostics(
+                    "model M {\n  a: Nope;\n  b: Nope;\n}\n",
+                    &[spans(MISSING, 2, 6, 4), spans(MISSING, 3, 6, 4)],
+                );
+            },
+        );
+        t.case("op の引数の型と、戻り値の型", || {
+            assert_diagnostics(
+                "fn f(a: Nope): Gone;\n",
+                &[spans(MISSING, 1, 9, 4), spans(MISSING, 1, 16, 4)],
+            );
+        });
+        t.case("read の引数の型と、戻り値の型", || {
+            assert_diagnostics(
+                "state s: int;\nread fn r(a: Nope): Gone reads s;\n",
+                &[spans(MISSING, 2, 14, 4), spans(MISSING, 2, 21, 4)],
+            );
+        });
+        t.case("効果の引数の型と、戻り値の型", || {
+            assert_diagnostics(
+                "effect fn e(a: Nope): Gone effects rows.post;\n",
+                &[spans(MISSING, 1, 16, 4), spans(MISSING, 1, 23, 4)],
+            );
+        });
+        t.case("例外の引数の型", || {
+            assert_diagnostics("exception E(a: Nope);\n", &[spans(MISSING, 1, 16, 4)]);
+        });
+        t.case("状態の型", || {
+            assert_diagnostics("state s: list<Nope>;\n", &[spans(MISSING, 1, 15, 4)]);
+        });
+        t.case("ambient の型", || {
+            assert_diagnostics("ambient a: Nope;\n", &[spans(MISSING, 1, 12, 4)]);
+        });
+        t.case("scalar の元の型", || {
+            assert_diagnostics("scalar S extends Nope;\n", &[spans(MISSING, 1, 18, 4)]);
+        });
+        t.case(
+            "union のアームの型と、その場で書いた model のフィールドの型",
+            || {
+                assert_diagnostics(
+                    "union U {\n  A: Nope;\n  B: { x: Gone; };\n}\n",
+                    &[spans(MISSING, 2, 6, 4), spans(MISSING, 3, 11, 4)],
+                );
+            },
+        );
+        t.case("デコレータの引数の型", || {
+            assert_diagnostics(
+                "decorator mark(a: Nope, ...more: string | Gone) for model;\n",
+                &[spans(MISSING, 1, 19, 4), spans(MISSING, 1, 43, 4)],
+            );
+        });
+        t.case("override の型", || {
+            assert_diagnostics(
+                "model A { f: int; }\nmodel B extends A {\n  override f: Nope;\n}\n",
+                &[spans(MISSING, 3, 15, 4)],
+            );
+        });
+        t.case("インデックスの値の型", || {
+            assert_diagnostics(
+                "model A { [key: string]: Nope; }\n",
+                &[spans(MISSING, 1, 26, 4)],
+            );
+        });
+        t.case("型の位置に書けない種類の宣言を指す名前に、RES_REQ1 はない", || {
+            assert_diagnostics("fn op1();\nexception Gone;\nstate rows: int;\nmodel M {\n  a: op1;\n  b: Gone;\n  c: rows;\n}\n", &[]);
+        });
+        t.case(
+            "同じ名前の宣言が二つあっても、その名前に、RES_REQ1 はない",
+            || {
+                assert_diagnostics(
+                    "model A { id: string; }\nmodel A { id: string; }\nmodel M { a: A; }\n",
+                    &[spans(DUP, 2, 7, 1)],
+                );
+            },
+        );
+        t.case("節、宛先、デコレータの適用、bind の相手、配線の本体の中の名前は、解決しない", || {
+            assert_diagnostics("fn f(): void throws Nope reads gone effects lost {\n  val x = g();\n  h(y);\n}\n@nope.mark\nstate s: int;\nbind s to store.*;\nread fn r(): int reads nowhere;\neffect fn e(): effects nothing.post;\n", &[]);
+        });
+        t.case(
+            "フィールド、引数、アーム、宣言の名前は、解決しない",
+            || {
+                assert_diagnostics(
+                    "model M { other: int; }\nfn f(unknownName: int);\nunion U { Arm: int; }\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "分類の対象とケースの型、any case of と case of の後ろの型は、解決しない",
+            || {
+                assert_diagnostics(
+                    "classify K of Nope {\n  A: Nope as Gone;\n  B;\n}\ndecorator fn d(x: any case of Lost);\ndecorator e for case of Other;\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "最後の要素の前までが、宣言を指す名前に、RES_REQ1 はない: ファイルの直下の宣言、書いた所の名前空間の宣言、修飾した宣言",
+            || {
+                assert_diagnostics(
+                    "model M { id: string; }\nmodel T { p: M.id; }\nnamespace a {\n  model V { x: int; }\n  model W { p: M.id; q: V.x; r: a.V.x; }\n}\nnamespace b {\n  model U { r: a.V.x; }\n}\n",
+                    &[],
+                );
+            },
+        );
+        t.case("decorator fn の、残りの引数の型", || {
+            assert_diagnostics(
+                "decorator fn d(...more: Nope);\n",
+                &[spans(MISSING, 1, 25, 4)],
+            );
+        });
+        t.case(
+            "名前空間のブロックの名前の、前の要素だけの名前は、名前空間の名前でない",
+            || {
+                assert_diagnostics(
+                    "namespace a.b {\n  model X { id: string; }\n}\nmodel M { v: a; }\n",
+                    &[spans(MISSING, 4, 14, 1)],
+                );
+            },
+        );
+        t.case(
+            "頭に誤りのある宣言に書いた名前は、解決しない",
+            || {
+                assert_diagnostics("union U extends X {\n  A: Nope;\n}\n", &[on_line(SYN, 1)]);
+            },
+        );
+        t.case(
+            "誤りのあるフィールドに書いた名前は、解決しない",
+            || {
+                assert_diagnostics(
+                    "model M {\n  first second: Nope;\n  x: int;\n}\n",
+                    &[on_line(SYN, 2)],
+                );
+            },
+        );
+        t.case(
+            "頭に誤りがあって、名前の読めた宣言を指す名前に、RES_REQ1 はない",
+            || {
+                assert_diagnostics(
+                    "union Target extends X { }\nmodel M { t: Target; }\n",
+                    &[on_line(SYN, 1)],
+                );
+            },
+        );
+        // 修飾した名前の診断の位置は、書いた名前の字句の全体。修飾した名前の、位置を比べる入力は、ここに集める。
+        let qualified: &[(&str, &str, &[Want])] = &[
+            (
+                "修飾した名前: 名前空間に、その宣言がない",
+                "namespace a {\n  model A { id: string; }\n}\nmodel M {\n  x: a.Nope;\n}\n",
+                &[spans(MISSING, 5, 6, 6)],
+            ),
+            (
+                "修飾した名前: その名前空間がない",
+                "model A { id: string; }\nmodel M {\n  x: nope.A;\n  y: a.b.A;\n}\n",
+                &[spans(MISSING, 3, 6, 6), spans(MISSING, 4, 6, 5)],
+            ),
+            (
+                "修飾した名前: 書いた所の名前空間からの、相対の名前は、ない",
+                "namespace a {\n  namespace b {\n    model Inner { id: string; }\n  }\n  model M { x: b.Inner; }\n}\n",
+                &[spans(MISSING, 5, 16, 7)],
+            ),
+            (
+                "修飾した名前: 名前空間の名前の、後ろの要素だけでは、指せない",
+                "namespace a.b {\n  model Inner { id: string; }\n  model M { x: b.Inner; }\n}\n",
+                &[spans(MISSING, 3, 16, 7)],
+            ),
+            (
+                "修飾した名前: extends の後ろ",
+                "model M extends shop.Base { id: string; }\n",
+                &[spans(MISSING, 1, 17, 9)],
+            ),
+            (
+                "修飾した名前: union の、名前だけのメンバー",
+                "union U {\n  shop.Offline;\n}\n",
+                &[spans(MISSING, 2, 3, 12)],
+            ),
+            (
+                "修飾した名前: 形の語の中",
+                "state s: list<shop.Order>;\n",
+                &[spans(MISSING, 1, 15, 10)],
+            ),
+        ];
+        for (name, content, wants) in qualified {
+            t.case(name, || assert_diagnostics(content, wants));
+        }
+        t.case(
+            "語彙のファイルに書いた、宣言のない名前",
+            || {
+                assert_with(
+                    &[],
+                    &[(HTTP, "namespace http {\n  model Page { x: Nope; }\n}\n")],
+                    &[in_file(spans(MISSING, 2, 19, 4), HTTP)],
+                );
+            },
+        );
+        t.case(
+            "仕様に書いた名前は、語彙の宣言も指す: 修飾した名前",
+            || {
+                assert_with(
+                    &[(PATH, "model M { p: http.Page; }\n")],
+                    &[(HTTP, "namespace http {\n  model Page { id: string; }\n}\n")],
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "仕様に書いた名前は、語彙の宣言も指す: 語彙のファイルの直下の宣言",
+            || {
+                assert_with(
+                    &[(PATH, "namespace a {\n  model M { s: Shared; }\n}\n")],
+                    &[(WEB, "model Shared { id: string; }\n")],
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "語彙に書いた名前は、仕様の宣言も指す",
+            || {
+                assert_with(
+                    &[(PATH, "model Order { id: string; }\n")],
+                    &[(HTTP, "namespace http {\n  model Page { o: Order; }\n}\n")],
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "語彙に書いた名前は、ほかの語彙のファイルの宣言も指す",
+            || {
+                assert_with(
+                    &[],
+                    &[
+                        (
+                            HTTP,
+                            "namespace http {\n  model Page { o: web.Frame; }\n}\n",
+                        ),
+                        (WEB, "namespace web {\n  model Frame { id: string; }\n}\n"),
+                    ],
+                    &[],
+                );
+            },
+        );
+        t.case("ほかの仕様のファイルの宣言を指す名前に、診断はない", || {
+            assert_files(
+                &[
+                    (PATH, "namespace a {\n  model A { id: string; }\n}\nmodel Top { id: string; }\n"),
+                    (
+                        "spec/b.hozo",
+                        "namespace a {\n  model B { a: A; t: Top; }\n}\nmodel C { a: a.A; t: Top; }\n",
+                    ),
+                ],
+                &[],
+            );
+        });
+        t.case(
+            "返す並びは、名前空間のブロックの診断の後ろに、仕様に書いた名前、語彙に書いた名前",
+            || {
+                let got = parse_with(
+                    &[(
+                        PATH,
+                        "namespace http {\n}\nmodel M { x: Nope; }\nmodel M { y: int; }\n",
+                    )],
+                    &[(HTTP, "namespace http {\n  model Page { z: Gone; }\n}\n")],
+                );
+                let got: Vec<(&str, Option<&str>)> = got
+                    .iter()
+                    .map(|d| (d.code.as_str(), d.file.as_deref()))
+                    .collect();
+                assert_eq!(
+                    got,
+                    vec![
+                        (DUP, Some(PATH)),
+                        (CLAIM, Some(PATH)),
+                        (MISSING, Some(PATH)),
+                        (MISSING, Some(HTTP)),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "診断は、重さが error で、ファイルは、名前を書いたファイル",
+            || {
+                let got = parse_with(&[(PATH, "model M { x: Nope; }\n")], &[]);
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert_eq!(got[0].severity, Severity::Error);
+                assert_eq!(got[0].code, MISSING);
+                assert_eq!(got[0].file.as_deref(), Some(PATH));
+                assert!(!got[0].message.is_empty());
+            },
+        );
+    }
+
+    fn analyzer_req22(&self, t: &mut Suite) {
+        t.case("修飾した名前の、途中までが、名前空間の名前でも、宣言でもある", || {
+            assert_diagnostics("namespace a {\n  fn x(): void;\n  namespace x { model Y { id: string; } }\n}\nnamespace b {\n  fn f(): a.x.Y;\n}\n", &[spans(AMBIGUOUS, 6, 11, 5)]);
+        });
+        t.case("子の名前空間と、宣言の名前が違えば、診断はない", || {
+            assert_diagnostics("namespace a {\n  fn y(): void;\n  namespace x { model Y { id: string; } }\n}\nnamespace b {\n  fn f(): a.x.Y;\n}\n", &[]);
+        });
+        t.case("名前空間のブロックを、修飾した名前で、宣言より前に書いても、同じ", || {
+            assert_diagnostics("namespace a.x {\n  model Y { id: string; }\n}\nnamespace a {\n  state x: int;\n}\nmodel M { y: a.x.Y; }\n", &[spans(AMBIGUOUS, 7, 14, 5)]);
+        });
+        t.case("extends の後ろと、union の、名前だけのメンバー", || {
+            assert_diagnostics("namespace a {\n  fn x(): void;\n  namespace x { exception Y; }\n}\nunion U {\n  a.x.Y;\n}\nmodel M extends a.x.Y { id: string; }\n", &[spans(AMBIGUOUS, 6, 3, 5), spans(AMBIGUOUS, 8, 17, 5)]);
+        });
+        t.case("途中の、二つ目より後ろの要素でも、同じ", || {
+            assert_diagnostics("namespace a.b {\n  state c: int;\n  namespace c { model Y { id: string; } }\n}\nmodel M { y: a.b.c.Y; }\n", &[spans(AMBIGUOUS, 5, 14, 7)]);
+        });
+        t.case("名前の全体が、名前空間の名前でも、宣言でもある", || {
+            assert_diagnostics("namespace a {\n  model X { id: string; }\n  namespace X { model Y { id: string; } }\n}\nmodel M { v: a.X; }\n", &[spans(AMBIGUOUS, 5, 14, 3)]);
+        });
+        t.case("途中までが、名前空間の名前でも、宣言でもあれば、最後の要素の宣言がなくても、RES_REQ2", || {
+            assert_diagnostics("namespace a {\n  fn x(): void;\n  namespace x { model Y { id: string; } }\n}\nmodel M { v: a.x.Nope; }\n", &[spans(AMBIGUOUS, 5, 14, 8)]);
+        });
+        t.case("同じ名前を、二度書けば、診断は、二つ", || {
+            assert_diagnostics("namespace a {\n  fn x(): void;\n  namespace x { model Y { id: string; } }\n}\nmodel M {\n  v: a.x.Y;\n  w: a.x.Y;\n}\n", &[spans(AMBIGUOUS, 6, 6, 5), spans(AMBIGUOUS, 7, 6, 5)]);
+        });
+        t.case("ほかの名前空間の、同じ名前の宣言では、曖昧にならない", || {
+            assert_diagnostics("namespace a {\n  namespace x { model Y { id: string; } }\n}\nnamespace b {\n  fn x(): void;\n  fn f(): a.x.Y;\n}\nnamespace a.x {\n  fn x(): void;\n}\n", &[]);
+        });
+        t.case(
+            "名前空間のブロックの名前の、前の要素だけの名前は、名前空間の名前でない: 同じ名前の宣言があっても、診断はない",
+            || {
+                assert_diagnostics(
+                    "namespace a {\n  model b { id: string; }\n}\nnamespace a.b.c {\n  model T { id: string; }\n}\nmodel M { t: a.b.c.T; }\n",
+                    &[],
+                );
+            },
+        );
+        t.case("語彙の、名前空間と宣言でも、同じ", || {
+            assert_with(
+                &[(PATH, "model M { o: http.get.Options; }\n")],
+                &[(
+                    HTTP,
+                    "namespace http {\n  fn get();\n  namespace get { model Options { id: string; } }\n  model Page { o: http.get.Options; }\n}\n",
+                )],
+                &[
+                    in_file(spans(AMBIGUOUS, 4, 19, 16), HTTP),
+                    spans(AMBIGUOUS, 1, 14, 16),
+                ],
+            );
+        });
+        t.case(
+            "仕様の宣言と、語彙の名前空間でも、同じ",
+            || {
+                assert_with(
+                    &[(
+                        PATH,
+                        "namespace a {\n  fn x(): void;\n}\nmodel M { y: a.x.Y; }\n",
+                    )],
+                    &[(HTTP, "namespace a.x {\n  model Y { id: string; }\n}\n")],
+                    &[spans(AMBIGUOUS, 4, 14, 5)],
+                );
+            },
+        );
+        t.case("診断は、重さが error で、ファイルは、名前を書いたファイル", || {
+            let got = parse_with(
+                &[(
+                    PATH,
+                    "namespace a {\n  fn x(): void;\n  namespace x { model Y { id: string; } }\n}\nmodel M { y: a.x.Y; }\n",
+                )],
+                &[],
+            );
+            assert_eq!(got.len(), 1, "{got:?}");
+            assert_eq!(got[0].severity, Severity::Error);
+            assert_eq!(got[0].code, AMBIGUOUS);
+            assert_eq!(got[0].file.as_deref(), Some(PATH));
+            assert!(!got[0].message.is_empty());
+        });
+    }
+
+    fn analyzer_req23(&self, t: &mut Suite) {
+        t.case(
+            "名前ごとに、参照一つ: 書いたファイル、書いた名前の字句、指す宣言",
+            || {
+                assert_references(
+                    &[(PATH, "model A { id: string; }\nmodel B { a: A; }\n")],
+                    &[],
+                    &[reference((PATH, "A", 2, 14), (PATH, "", "A", 1, 7))],
+                );
+            },
+        );
+        t.case("書いた名前のないファイルは、空", || {
+            assert_references(
+                &[(PATH, "model A { id: string; }\nfn f(a: int): void;\n")],
+                &[],
+                &[],
+            );
+            assert_references(&[], &[], &[]);
+        });
+        t.case(
+            "指す宣言は、宣言のある名前空間と、宣言の名前の字句: 書いた所の名前空間、ファイルの直下、修飾した名前",
+            || {
+                assert_references(
+                    &[(
+                        PATH,
+                        "model Top { id: string; }\nnamespace a {\n  model A { t: Top; }\n  model B extends A { x: a.A; }\n}\n",
+                    )],
+                    &[],
+                    &[
+                        reference((PATH, "Top", 3, 16), (PATH, "", "Top", 1, 7)),
+                        reference((PATH, "A", 4, 19), (PATH, "a", "A", 3, 9)),
+                        reference((PATH, "a.A", 4, 26), (PATH, "a", "A", 3, 9)),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "修飾した名前のブロックの宣言の、名前空間は、その名前の全体",
+            || {
+                assert_references(
+                    &[(
+                        PATH,
+                        "namespace a.b {\n  model X { id: string; }\n  model Y { x: X; }\n}\n",
+                    )],
+                    &[],
+                    &[reference((PATH, "X", 3, 16), (PATH, "a.b", "X", 2, 9))],
+                );
+            },
+        );
+        t.case(
+            "同じ宣言を指す名前を、二度書けば、参照は、二つ",
+            || {
+                assert_references(
+                    &[(
+                        PATH,
+                        "model A { id: string; }\nmodel B { a: list<A>; b: A[]?; }\n",
+                    )],
+                    &[],
+                    &[
+                        reference((PATH, "A", 2, 19), (PATH, "", "A", 1, 7)),
+                        reference((PATH, "A", 2, 26), (PATH, "", "A", 1, 7)),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "union の、名前だけのメンバーと、アームの型",
+            || {
+                assert_references(
+                    &[(PATH, "exception Gone;\nunion U {\n  Gone;\n  A: Gone;\n}\n")],
+                    &[],
+                    &[
+                        reference((PATH, "Gone", 3, 3), (PATH, "", "Gone", 1, 11)),
+                        reference((PATH, "Gone", 4, 6), (PATH, "", "Gone", 1, 11)),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "核の型の名前、見つからない名前、曖昧な名前は、参照にならない",
+            || {
+                assert_references(
+                    &[(
+                        PATH,
+                        "namespace a {\n  fn x(): void;\n  namespace x { model Y { id: string; } }\n}\nmodel M {\n  a: string;\n  b: Nope;\n  c: a.x.Y;\n  d: M?;\n}\n",
+                    )],
+                    &[],
+                    &[reference((PATH, "M", 9, 6), (PATH, "", "M", 5, 7))],
+                );
+            },
+        );
+        t.case(
+            "型の位置に書けない種類の宣言を指す名前も、参照になる",
+            || {
+                assert_references(
+                    &[(
+                        PATH,
+                        "fn op1();\nexception Gone;\nmodel M {\n  a: op1;\n  b: Gone;\n}\n",
+                    )],
+                    &[],
+                    &[
+                        reference((PATH, "op1", 4, 6), (PATH, "", "op1", 1, 4)),
+                        reference((PATH, "Gone", 5, 6), (PATH, "", "Gone", 2, 11)),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "頭に誤りがあって、名前の読めた宣言を指す名前も、参照になる",
+            || {
+                assert_references(
+                    &[(PATH, "union Target extends X { }\nmodel M { t: Target; }\n")],
+                    &[],
+                    &[reference(
+                        (PATH, "Target", 2, 14),
+                        (PATH, "", "Target", 1, 7),
+                    )],
+                );
+            },
+        );
+        t.case(
+            "同じ名前空間に、同じ名前の宣言が二つあれば、先にある宣言を指す: 同じファイル",
+            || {
+                assert_references(
+                    &[(
+                        PATH,
+                        "model M { a: A; }\nmodel A { id: string; }\nmodel A { x: int; }\nnamespace n {\n  fn B();\n  model B { id: string; }\n  model N { b: B; }\n}\n",
+                    )],
+                    &[],
+                    &[
+                        reference((PATH, "A", 1, 14), (PATH, "", "A", 2, 7)),
+                        reference((PATH, "B", 7, 16), (PATH, "n", "B", 5, 6)),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "同じ名前の宣言が、仕様のファイル二つにあれば、先に渡したファイルの宣言を指す",
+            || {
+                assert_references(
+                    &[
+                        (PATH, "model A { id: string; }\n"),
+                        ("spec/b.hozo", "model A { x: int; }\nmodel M { a: A; }\n"),
+                    ],
+                    &[],
+                    &[reference(
+                        ("spec/b.hozo", "A", 2, 14),
+                        (PATH, "", "A", 1, 7),
+                    )],
+                );
+            },
+        );
+        t.case(
+            "同じ名前の宣言が、仕様と語彙にあれば、仕様の宣言を指す: 語彙に書いた名前も",
+            || {
+                assert_references(
+                    &[(PATH, "model M { a: A; }\nmodel A { id: string; }\n")],
+                    &[(WEB, "model A { x: int; }\nmodel N { a: A; }\n")],
+                    &[
+                        reference((PATH, "A", 1, 14), (PATH, "", "A", 2, 7)),
+                        reference((WEB, "A", 2, 14), (PATH, "", "A", 2, 7)),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "同じ名前の宣言が、語彙のファイル二つにあれば、先に渡したファイルの宣言を指す",
+            || {
+                assert_references(
+                    &[(PATH, "model M { p: http.Page; }\n")],
+                    &[
+                        (HTTP, "namespace http {\n  model Page { id: string; }\n}\n"),
+                        (WEB, "namespace http {\n  model Page { x: int; }\n}\n"),
+                    ],
+                    &[reference(
+                        (PATH, "http.Page", 1, 14),
+                        (HTTP, "http", "Page", 2, 9),
+                    )],
+                );
+            },
+        );
+        t.case(
+            "一つのファイルの中の並びは、木の並び: ファイルの直下の宣言に書いた名前が先、名前空間の中の宣言に書いた名前が後ろ",
+            || {
+                assert_references(
+                    &[(
+                        PATH,
+                        "namespace a {\n  model A { t: Top; }\n}\nmodel Top { a: a.A; }\nnamespace b {\n  model B { a: a.A; }\n}\nmodel Last { b: b.B; }\n",
+                    )],
+                    &[],
+                    &[
+                        reference((PATH, "a.A", 4, 16), (PATH, "a", "A", 2, 9)),
+                        reference((PATH, "b.B", 8, 17), (PATH, "b", "B", 6, 9)),
+                        reference((PATH, "Top", 2, 16), (PATH, "", "Top", 4, 7)),
+                        reference((PATH, "a.A", 6, 16), (PATH, "a", "A", 2, 9)),
+                    ],
+                );
+            },
+        );
+        t.case("最後の要素の前までが、宣言を指す名前は、参照にならない", || {
+            assert_references(
+                &[(
+                    PATH,
+                    "model M { id: string; }\nmodel W { p: M.id; q: M; }\nnamespace a {\n  model V { x: int; }\n  model X { q: V.x; r: a.V.x; }\n}\n",
+                )],
+                &[],
+                &[reference((PATH, "M", 2, 23), (PATH, "", "M", 1, 7))],
+            );
+        });
+        t.case(
+            "仕様のファイルの名前は、渡したファイルの順",
+            || {
+                assert_references(
+                    &[
+                        (PATH, "model A { b: B; }\n"),
+                        ("spec/b.hozo", "model B { a: A; }\n"),
+                    ],
+                    &[],
+                    &[
+                        reference((PATH, "B", 1, 14), ("spec/b.hozo", "", "B", 1, 7)),
+                        reference(("spec/b.hozo", "A", 1, 14), (PATH, "", "A", 1, 7)),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "仕様のファイルの名前、語彙のファイルの名前の順。指す宣言のファイルは、宣言のあるファイル",
+            || {
+                assert_references(
+                    &[(PATH, "model M { p: http.Page; }\n")],
+                    &[(
+                        HTTP,
+                        "namespace http {\n  model Page { o: Other; m: M; }\n  model Other { id: string; }\n}\n",
+                    )],
+                    &[
+                        reference((PATH, "http.Page", 1, 14), (HTTP, "http", "Page", 2, 9)),
+                        reference((HTTP, "Other", 2, 19), (HTTP, "http", "Other", 3, 9)),
+                        reference((HTTP, "M", 2, 29), (PATH, "", "M", 1, 7)),
+                    ],
+                );
             },
         );
     }

@@ -1592,12 +1592,26 @@ impl Impl {
         let named: Step = self.declared_name(&declaration)?;
         let rest: TreesRead = self.confined_rest(&path, &declaration, &named)?;
         let rows: Vec<Entry> = self.entry_of(&path, &declaration, &named.token)?;
+        let trees: Vec<Placed> = self.placed_of(&path, &declaration, &rest.trees)?;
         return Ok(FileRead {
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&rest.diagnostics),
-            trees: <Vec<Tree>>::clone(&rest.trees),
+            trees: <Vec<Placed>>::clone(&trees),
             entries: <Vec<Entry>>::clone(&rows),
             spaces: Vec::new(),
         });
+    }
+
+    /// placed_of は宣言の木に、ファイルと、名前空間を添える
+    pub(crate) fn placed_of(&self, path: &String, declaration: &Declaration, trees: &Vec<Tree>) -> Result<Vec<Placed>, hozo_runtime::Error> {
+        let mut found: Vec<Placed> = Vec::new();
+        for tree in trees.iter() {
+            found.push(Placed {
+                file: <String>::clone(&path),
+                namespace: <String>::clone(&declaration.namespace),
+                tree: <Tree>::clone(&tree),
+            });
+        }
+        return Ok(<Vec<Placed>>::clone(&found));
     }
 
     /// confined は宣言一つを読む。名前までの誤りは、ここで受けて、診断にする: 診断一つで、木も、宣言の表の行も、ない。
@@ -1692,7 +1706,7 @@ impl Impl {
     /// declarations_read は宣言ごとに、説明のコメントの中のタグと、宣言の順序を確かめ、診断と、頭に誤りのなかった宣言の木と、宣言の表の行を並べる
     pub(crate) fn declarations_read(&self, path: &String, declarations: &Vec<Declaration>) -> Result<FileRead, hozo_runtime::Error> {
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        let mut trees: Vec<Tree> = Vec::new();
+        let mut trees: Vec<Placed> = Vec::new();
         let mut rows: Vec<Entry> = Vec::new();
         for declaration in declarations.iter() {
             let tagged: Vec<hozo_common::generated::Diagnostic> = self.tag_mistakes(&path, &declaration.chunk.modifiers)?;
@@ -1704,7 +1718,7 @@ impl Impl {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }
             for tree in one.trees.iter() {
-                trees.push(<Tree>::clone(&tree));
+                trees.push(<Placed>::clone(&tree));
             }
             for row in one.entries.iter() {
                 rows.push(<Entry>::clone(&row));
@@ -1712,7 +1726,7 @@ impl Impl {
         }
         return Ok(FileRead {
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&found),
-            trees: <Vec<Tree>>::clone(&trees),
+            trees: <Vec<Placed>>::clone(&trees),
             entries: <Vec<Entry>>::clone(&rows),
             spaces: Vec::new(),
         });
@@ -1826,19 +1840,6 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// table_mistakes は宣言の表の、名前の誤りを、診断にする
-    pub(crate) fn table_mistakes(&self, spec: &Vec<Entry>, vocabulary: &Vec<Entry>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        let own: Vec<hozo_common::generated::Diagnostic> = self.spec_mistakes(&spec, &vocabulary)?;
-        let supplied: Vec<hozo_common::generated::Diagnostic> = self.vocabulary_mistakes(&vocabulary)?;
-        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&own), <Vec<hozo_common::generated::Diagnostic>>::clone(&supplied)].iter() {
-            for mistake in part.iter() {
-                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
-            }
-        }
-        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
-    }
-
     /// rival_mistake は名前一つ: 相手と重なれば、診断一つ。重ならなければ、空
     pub(crate) fn rival_mistake(&self, path: &String, rival: &Rival) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let found: Vec<hozo_common::generated::Diagnostic>;
@@ -1864,18 +1865,114 @@ impl Impl {
     }
 
     /// rival_mistakes は宣言の木ごとに、宣言の中の名前のうち、相手と重なるものを、診断にする
-    pub(crate) fn rival_mistakes(&self, path: &String, trees: &Vec<Tree>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+    pub(crate) fn rival_mistakes(&self, trees: &Vec<Placed>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for tree in trees.iter() {
-            let named: Vec<Rival> = self.rivals(&tree)?;
+        for placed in trees.iter() {
+            let named: Vec<Rival> = self.rivals(&placed.tree)?;
             for rival in named.iter() {
-                let one: Vec<hozo_common::generated::Diagnostic> = self.rival_mistake(&path, &rival)?;
+                let one: Vec<hozo_common::generated::Diagnostic> = self.rival_mistake(&placed.file, &rival)?;
                 for mistake in one.iter() {
                     found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
                 }
             }
         }
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// resolved_name は名前一つを解決する: 見つかれば、参照一つ。見つからないか、曖昧なら、診断一つ。名前空間を指すか、宣言の先を辿るなら、どちらも、ない
+    pub(crate) fn resolved_name(&self, name: &Token, placed: &Placed, spec: &FileRead, vocabulary: &FileRead) -> Result<Resolved, hozo_runtime::Error> {
+        let result: Lookup = self.lookup(&name, &placed, &spec, &vocabulary)?;
+        let found: Resolved;
+        // match (result by hozo.analyzer.Outcome)
+        match &result {
+            // Found: result は hozo.analyzer.Entry
+            Lookup::Found(v0) => {
+                let target: Declared = Declared {
+                    file: <String>::clone(&v0.file),
+                    namespace: <String>::clone(&v0.declaration.namespace),
+                    name: <Token>::clone(&v0.name),
+                };
+                found = Resolved {
+                    references: vec![Reference {
+                        file: <String>::clone(&placed.file),
+                        name: <Token>::clone(&name),
+                        target: <Declared>::clone(&target),
+                    }],
+                    diagnostics: Vec::new(),
+                };
+            }
+            // Missing: result は "missing"
+            Lookup::Missing => {
+                let text: String = self.missing_message(&name)?;
+                found = Resolved {
+                    references: Vec::new(),
+                    diagnostics: vec![hozo_common::generated::Diagnostic {
+                        severity: hozo_common::generated::Severity::Error,
+                        code: String::from("RES_REQ1"),
+                        message: <String>::clone(&text),
+                        file: Some(<String>::clone(&placed.file)),
+                        range: Some(<hozo_common::generated::Range>::clone(&name.range)),
+                    }],
+                };
+            }
+            // Ambiguous: result は "ambiguous"
+            Lookup::Ambiguous => {
+                let text: String = self.ambiguous_message(&name)?;
+                found = Resolved {
+                    references: Vec::new(),
+                    diagnostics: vec![hozo_common::generated::Diagnostic {
+                        severity: hozo_common::generated::Severity::Error,
+                        code: String::from("RES_REQ2"),
+                        message: <String>::clone(&text),
+                        file: Some(<String>::clone(&placed.file)),
+                        range: Some(<hozo_common::generated::Range>::clone(&name.range)),
+                    }],
+                };
+            }
+            // Namespace: result は "namespace"
+            Lookup::Namespace => {
+                found = Resolved {
+                    references: Vec::new(),
+                    diagnostics: Vec::new(),
+                };
+            }
+            // Member: result は "member"
+            Lookup::Member => {
+                found = Resolved {
+                    references: Vec::new(),
+                    diagnostics: Vec::new(),
+                };
+            }
+        }
+        return Ok(<Resolved>::clone(&found));
+    }
+
+    /// resolved は木に書いた名前を、仕様のファイルの木、語彙のファイルの木の順に、書いた順で解決する
+    pub(crate) fn resolved(&self, spec: &FileRead, vocabulary: &FileRead) -> Result<Resolved, hozo_runtime::Error> {
+        let mut trees: Vec<Placed> = Vec::new();
+        for part in vec![<Vec<Placed>>::clone(&spec.trees), <Vec<Placed>>::clone(&vocabulary.trees)].iter() {
+            for placed in part.iter() {
+                trees.push(<Placed>::clone(&placed));
+            }
+        }
+        let mut references: Vec<Reference> = Vec::new();
+        let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for placed in trees.iter() {
+            let names: Vec<Token> = self.uses(&placed.tree)?;
+            for name in names.iter() {
+                let one: Resolved = self.resolved_name(&name, &placed, &spec, &vocabulary)?;
+                for reference in one.references.iter() {
+                    references.push(<Reference>::clone(&reference));
+                }
+                for mistake in one.diagnostics.iter() {
+                    mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+                }
+            }
+        }
+        return Ok(Resolved {
+            references: <Vec<Reference>>::clone(&references),
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes),
+        });
     }
 
     /// claimed_mistakes は語彙の名前空間と、その下に、仕様が書いたブロックを、診断にする
@@ -1896,6 +1993,20 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
+    /// name_mistakes は宣言の表と、名前空間のブロックの、名前の誤りを、診断にする: 仕様の宣言、語彙の宣言、語彙の名前空間に書いたブロックの順
+    pub(crate) fn name_mistakes(&self, spec: &FileRead, vocabulary: &FileRead) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let own: Vec<hozo_common::generated::Diagnostic> = self.spec_mistakes(&spec.entries, &vocabulary.entries)?;
+        let supplied: Vec<hozo_common::generated::Diagnostic> = self.vocabulary_mistakes(&vocabulary.entries)?;
+        let claims: Vec<hozo_common::generated::Diagnostic> = self.claimed_mistakes(&spec.spaces, &vocabulary.spaces)?;
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&own), <Vec<hozo_common::generated::Diagnostic>>::clone(&supplied), <Vec<hozo_common::generated::Diagnostic>>::clone(&claims)].iter() {
+            for mistake in part.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
     /// spaces_of はファイル一つの、名前空間のブロック: ブロックの頭（`Scoping.headings`）に、ファイルのパスを添える
     pub(crate) fn spaces_of(&self, path: &String, cut: &Scoping) -> Result<Vec<Space>, hozo_runtime::Error> {
         let mut found: Vec<Space> = Vec::new();
@@ -1911,7 +2022,7 @@ impl Impl {
     /// file_mistakes はファイル一つの診断: 字句と構文の誤り、宣言の中の名前の誤り
     pub(crate) fn file_mistakes(&self, path: &String, cut: &Scoping, inner: &FileRead) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let syntax: Vec<hozo_common::generated::Diagnostic> = self.syntax_mistakes(&path, &cut, &inner.diagnostics)?;
-        let named: Vec<hozo_common::generated::Diagnostic> = self.rival_mistakes(&path, &inner.trees)?;
+        let named: Vec<hozo_common::generated::Diagnostic> = self.rival_mistakes(&inner.trees)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&syntax), <Vec<hozo_common::generated::Diagnostic>>::clone(&named)].iter() {
             for mistake in part.iter() {
@@ -1929,7 +2040,7 @@ impl Impl {
         let spaces: Vec<Space> = self.spaces_of(&path, &cut)?;
         return Ok(FileRead {
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes),
-            trees: <Vec<Tree>>::clone(&inner.trees),
+            trees: <Vec<Placed>>::clone(&inner.trees),
             entries: <Vec<Entry>>::clone(&inner.entries),
             spaces: <Vec<Space>>::clone(&spaces),
         });
@@ -1945,7 +2056,7 @@ impl Impl {
     /// files_read はすべてのファイルを読んだ結果を、一つにする: 診断と、木と、宣言の表の行と、名前空間のブロックを、ファイルの順に並べる
     pub(crate) fn files_read(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<FileRead, hozo_runtime::Error> {
         let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        let mut trees: Vec<Tree> = Vec::new();
+        let mut trees: Vec<Placed> = Vec::new();
         let mut rows: Vec<Entry> = Vec::new();
         let mut spaces: Vec<Space> = Vec::new();
         for file in files.iter() {
@@ -1954,7 +2065,7 @@ impl Impl {
                 mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }
             for tree in one.trees.iter() {
-                trees.push(<Tree>::clone(&tree));
+                trees.push(<Placed>::clone(&tree));
             }
             for row in one.entries.iter() {
                 rows.push(<Entry>::clone(&row));
@@ -1965,15 +2076,15 @@ impl Impl {
         }
         return Ok(FileRead {
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes),
-            trees: <Vec<Tree>>::clone(&trees),
+            trees: <Vec<Placed>>::clone(&trees),
             entries: <Vec<Entry>>::clone(&rows),
             spaces: <Vec<Space>>::clone(&spaces),
         });
     }
 
     /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、仕様のファイルの診断（配線 `fileMistakes`）、
-    /// 語彙のファイルの診断、宣言の表の、名前の誤り（配線 `tableMistakes`）、語彙の名前空間に書いたブロック
-    /// （配線 `claimedMistakes`）。
+    /// 語彙のファイルの診断、宣言の表と、名前空間のブロックの、名前の誤り
+    /// （配線 `nameMistakes`）、名前の解決の誤り（配線 `resolved`）。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
@@ -1981,15 +2092,27 @@ impl Impl {
     pub fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let spec: FileRead = self.files_read(&files)?;
         let supplied: FileRead = self.files_read(&vocabulary)?;
-        let names: Vec<hozo_common::generated::Diagnostic> = self.table_mistakes(&spec.entries, &supplied.entries)?;
-        let claims: Vec<hozo_common::generated::Diagnostic> = self.claimed_mistakes(&spec.spaces, &supplied.spaces)?;
+        let names: Vec<hozo_common::generated::Diagnostic> = self.name_mistakes(&spec, &supplied)?;
+        let linked: Resolved = self.resolved(&spec, &supplied)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&spec.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&supplied.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&names), <Vec<hozo_common::generated::Diagnostic>>::clone(&claims)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&spec.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&supplied.diagnostics), <Vec<hozo_common::generated::Diagnostic>>::clone(&names), <Vec<hozo_common::generated::Diagnostic>>::clone(&linked.diagnostics)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }
         }
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// references は仕様のファイルと、語彙のファイルの、木に書いた名前が指す宣言を返す。誤りの診断は、返さない（op `parse` が返す）。
+    ///
+    /// 引数:
+    ///   - files: 仕様のファイル
+    ///   - vocabulary: 語彙のファイル
+    pub fn references(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<Reference>, hozo_runtime::Error> {
+        let spec: FileRead = self.files_read(&files)?;
+        let supplied: FileRead = self.files_read(&vocabulary)?;
+        let linked: Resolved = self.resolved(&spec, &supplied)?;
+        return Ok(<Vec<Reference>>::clone(&linked.references));
     }
 
     /// trees は仕様のファイル一つの宣言を、解決の前の木にして返す。誤りの診断は、返さない（op `parse` が返す）。
@@ -1998,6 +2121,10 @@ impl Impl {
     ///   - file: 仕様のファイル @return 頭に誤りのなかった宣言の木。ファイルの直下の宣言が先で、その後ろに、名前空間ごとの宣言が、名前空間の始まりの順。 その中では、書いた順
     pub fn trees(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Tree>, hozo_runtime::Error> {
         let found: FileRead = self.file_read(&file)?;
-        return Ok(<Vec<Tree>>::clone(&found.trees));
+        let mut all: Vec<Tree> = Vec::new();
+        for placed in found.trees.iter() {
+            all.push(<Tree>::clone(&placed.tree));
+        }
+        return Ok(<Vec<Tree>>::clone(&all));
     }
 }
