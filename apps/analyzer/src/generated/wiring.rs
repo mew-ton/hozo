@@ -763,51 +763,63 @@ impl Impl {
     /// scalar_decl は `ScalarDecl` の、名前の後ろ: `extends`、型。終端は `;`
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn scalar_decl(&self, chunk: &Chunk, named: &Step) -> Result<ScalarDecl, hozo_runtime::Error> {
+    pub(crate) fn scalar_decl(&self, chunk: &Chunk, named: &Step) -> Result<TreesRead, hozo_runtime::Error> {
         let modifiers: Modifiers = self.exportable(&chunk.modifiers)?;
         let base: Cursor = self.extends_word(&named.next)?;
         let after: TypeRead = self.type_expr(&base)?;
         self.ended(&after.next)?;
         self.terminated(&chunk.tail)?;
-        return Ok(ScalarDecl {
+        let tree: ScalarDecl = ScalarDecl {
             modifiers: <Modifiers>::clone(&modifiers),
             name: <Token>::clone(&named.token),
             base: <TypeExpr>::clone(&after.expr),
             range: <hozo_common::generated::Range>::clone(&chunk.range),
+        };
+        return Ok(TreesRead {
+            diagnostics: Vec::new(),
+            trees: vec![Tree::Scalar(<ScalarDecl>::clone(&tree))],
         });
     }
 
     /// state_decl は `StateDecl` の、名前の後ろ: `:`、型。終端は `;`
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn state_decl(&self, chunk: &Chunk, named: &Step) -> Result<StateDecl, hozo_runtime::Error> {
+    pub(crate) fn state_decl(&self, chunk: &Chunk, named: &Step) -> Result<TreesRead, hozo_runtime::Error> {
         let modifiers: Modifiers = self.decorated(&chunk.modifiers)?;
         let typed: Cursor = self.colon(&named.next)?;
         let after: TypeRead = self.type_expr(&typed)?;
         self.ended(&after.next)?;
         self.terminated(&chunk.tail)?;
-        return Ok(StateDecl {
+        let tree: StateDecl = StateDecl {
             modifiers: <Modifiers>::clone(&modifiers),
             name: <Token>::clone(&named.token),
             type_: <TypeExpr>::clone(&after.expr),
             range: <hozo_common::generated::Range>::clone(&chunk.range),
+        };
+        return Ok(TreesRead {
+            diagnostics: Vec::new(),
+            trees: vec![Tree::State(<StateDecl>::clone(&tree))],
         });
     }
 
     /// ambient_decl は `AmbientDecl` の、名前の後ろ: `:`、型。終端は `;`
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn ambient_decl(&self, chunk: &Chunk, named: &Step) -> Result<AmbientDecl, hozo_runtime::Error> {
+    pub(crate) fn ambient_decl(&self, chunk: &Chunk, named: &Step) -> Result<TreesRead, hozo_runtime::Error> {
         let modifiers: Modifiers = self.decorated(&chunk.modifiers)?;
         let typed: Cursor = self.colon(&named.next)?;
         let after: TypeRead = self.type_expr(&typed)?;
         self.ended(&after.next)?;
         self.terminated(&chunk.tail)?;
-        return Ok(AmbientDecl {
+        let tree: AmbientDecl = AmbientDecl {
             modifiers: <Modifiers>::clone(&modifiers),
             name: <Token>::clone(&named.token),
             type_: <TypeExpr>::clone(&after.expr),
             range: <hozo_common::generated::Range>::clone(&chunk.range),
+        };
+        return Ok(TreesRead {
+            diagnostics: Vec::new(),
+            trees: vec![Tree::Ambient(<AmbientDecl>::clone(&tree))],
         });
     }
 
@@ -1170,36 +1182,44 @@ impl Impl {
     /// read_decl は `ReadDecl` の、名前の後ろ: 引数の並び、`:`、read の関数の型。終端は `;`
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn read_decl(&self, chunk: &Chunk, named: &Step) -> Result<ReadDecl, hozo_runtime::Error> {
+    pub(crate) fn read_decl(&self, chunk: &Chunk, named: &Step) -> Result<TreesRead, hozo_runtime::Error> {
         let modifiers: Modifiers = self.decorated(&chunk.modifiers)?;
         let head: ParamsRead = self.parameters(&named.next)?;
         let typed: Cursor = self.colon(&head.next)?;
         let signature: ReadType = self.read_type(&typed)?;
         self.terminated(&chunk.tail)?;
-        return Ok(ReadDecl {
+        let tree: ReadDecl = ReadDecl {
             modifiers: <Modifiers>::clone(&modifiers),
             name: <Token>::clone(&named.token),
             params: <Vec<Param>>::clone(&head.params),
             type_: <ReadType>::clone(&signature),
             range: <hozo_common::generated::Range>::clone(&chunk.range),
+        };
+        return Ok(TreesRead {
+            diagnostics: Vec::new(),
+            trees: vec![Tree::Read(<ReadDecl>::clone(&tree))],
         });
     }
 
     /// effect_decl は `EffectDecl` の、名前の後ろ: 引数の並び、`:`、効果の関数の型。終端は `;`
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn effect_decl(&self, chunk: &Chunk, named: &Step) -> Result<EffectDecl, hozo_runtime::Error> {
+    pub(crate) fn effect_decl(&self, chunk: &Chunk, named: &Step) -> Result<TreesRead, hozo_runtime::Error> {
         let modifiers: Modifiers = self.decorated(&chunk.modifiers)?;
         let head: ParamsRead = self.parameters(&named.next)?;
         let typed: Cursor = self.colon(&head.next)?;
         let signature: EffectType = self.effect_type(&typed)?;
         self.terminated(&chunk.tail)?;
-        return Ok(EffectDecl {
+        let tree: EffectDecl = EffectDecl {
             modifiers: <Modifiers>::clone(&modifiers),
             name: <Token>::clone(&named.token),
             params: <Vec<Param>>::clone(&head.params),
             type_: <EffectType>::clone(&signature),
             range: <hozo_common::generated::Range>::clone(&chunk.range),
+        };
+        return Ok(TreesRead {
+            diagnostics: Vec::new(),
+            trees: vec![Tree::Effect(<EffectDecl>::clone(&tree))],
         });
     }
 
@@ -1292,7 +1312,7 @@ impl Impl {
     /// bind_decl は `BindDecl` の、名前の後ろ: `to`、名前、`.`、`*` か `**`。修飾は、持たない。終端は `;`
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn bind_decl(&self, chunk: &Chunk, named: &Step) -> Result<BindDecl, hozo_runtime::Error> {
+    pub(crate) fn bind_decl(&self, chunk: &Chunk, named: &Step) -> Result<TreesRead, hozo_runtime::Error> {
         self.ended(&chunk.modifiers)?;
         let after: Cursor = self.to_word(&named.next)?;
         let space: Step = self.qualified(&after)?;
@@ -1300,11 +1320,15 @@ impl Impl {
         let all: Step = self.wildcard(&member)?;
         self.ended(&all.next)?;
         self.terminated(&chunk.tail)?;
-        return Ok(BindDecl {
+        let tree: BindDecl = BindDecl {
             name: <Token>::clone(&named.token),
             target: <Token>::clone(&space.token),
             wildcard: <Token>::clone(&all.token),
             range: <hozo_common::generated::Range>::clone(&chunk.range),
+        };
+        return Ok(TreesRead {
+            diagnostics: Vec::new(),
+            trees: vec![Tree::Bind(<BindDecl>::clone(&tree))],
         });
     }
 
@@ -1438,75 +1462,48 @@ impl Impl {
         });
     }
 
-    /// plain_decl は本体を持たない宣言一つの、名前の後ろを、宣言の種類（`Kind`）ごとの op で確かめ、宣言の木にする。ほかの種類の宣言は、
-    /// 順序の違反。
-    ///
-    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn plain_decl(&self, declaration: &Declaration, named: &Step) -> Result<Tree, hozo_runtime::Error> {
-        let chunk: Chunk = <Chunk>::clone(&declaration.chunk);
-        // match (declaration by hozo.analyzer.Kind)
-        return Ok(match super::classify_kind(&*self.kind, &declaration)? {
-            // Model, Union, Op, Exception, Classify, Decorator, Unknown
-            Kind::Model | Kind::Union | Kind::Op | Kind::Exception | Kind::Classify | Kind::Decorator | Kind::Unknown => return Err(OutOfOrder { expected: String::from("宣言"), found: <Token>::clone(&named.token) }.into()),
-            // Scalar
-            Kind::Scalar => Tree::Scalar(self.scalar_decl(&chunk, &named)?),
-            // State
-            Kind::State => Tree::State(self.state_decl(&chunk, &named)?),
-            // Ambient
-            Kind::Ambient => Tree::Ambient(self.ambient_decl(&chunk, &named)?),
-            // Read
-            Kind::Read => Tree::Read(self.read_decl(&chunk, &named)?),
-            // Effect
-            Kind::Effect => Tree::Effect(self.effect_decl(&chunk, &named)?),
-            // Bind
-            Kind::Bind => Tree::Bind(self.bind_decl(&chunk, &named)?),
-        });
-    }
-
     /// declared は宣言一つの、名前の後ろを、宣言の種類（`Kind`）ごとの op で確かめ、宣言の木にする。
+    ///
+    /// どの種類でもない宣言（`Kind.Unknown`）は、配線 `declaredName` が、名前までで、順序の違反にするので、ここには、来ない:
+    /// 木は、ない。
     ///
     /// @return 本体の中の要素の誤りの診断と、宣言の木一つ。頭の誤りは、例外で、木は、返らない
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
     pub(crate) fn declared(&self, path: &String, declaration: &Declaration, named: &Step) -> Result<TreesRead, hozo_runtime::Error> {
         let chunk: Chunk = <Chunk>::clone(&declaration.chunk);
-        let found: TreesRead;
         // match (declaration by hozo.analyzer.Kind)
-        match super::classify_kind(&*self.kind, &declaration)? {
+        return Ok(match super::classify_kind(&*self.kind, &declaration)? {
             // Model
-            Kind::Model => {
-                found = self.model_decl(&path, &chunk, &named)?;
-            }
-            // Scalar, State, Ambient, Read, Effect, Bind, Unknown
-            Kind::Scalar | Kind::State | Kind::Ambient | Kind::Read | Kind::Effect | Kind::Bind | Kind::Unknown => {
-                let tree: Tree = self.plain_decl(&declaration, &named)?;
-                found = TreesRead {
-                    diagnostics: Vec::new(),
-                    trees: vec![<Tree>::clone(&tree)],
-                };
-            }
+            Kind::Model => self.model_decl(&path, &chunk, &named)?,
+            // Scalar
+            Kind::Scalar => self.scalar_decl(&chunk, &named)?,
             // Union
-            Kind::Union => {
-                found = self.union_decl(&path, &chunk, &named)?;
-            }
+            Kind::Union => self.union_decl(&path, &chunk, &named)?,
+            // State
+            Kind::State => self.state_decl(&chunk, &named)?,
+            // Ambient
+            Kind::Ambient => self.ambient_decl(&chunk, &named)?,
             // Op
-            Kind::Op => {
-                found = self.op_decl(&path, &chunk, &named)?;
-            }
+            Kind::Op => self.op_decl(&path, &chunk, &named)?,
+            // Read
+            Kind::Read => self.read_decl(&chunk, &named)?,
+            // Effect
+            Kind::Effect => self.effect_decl(&chunk, &named)?,
             // Exception
-            Kind::Exception => {
-                found = self.exception_decl(&path, &chunk, &named)?;
-            }
+            Kind::Exception => self.exception_decl(&path, &chunk, &named)?,
             // Classify
-            Kind::Classify => {
-                found = self.classify_decl(&path, &chunk, &named)?;
-            }
+            Kind::Classify => self.classify_decl(&path, &chunk, &named)?,
             // Decorator
-            Kind::Decorator => {
-                found = self.decorator_decl(&path, &chunk, &named)?;
-            }
-        }
-        return Ok(<TreesRead>::clone(&found));
+            Kind::Decorator => self.decorator_decl(&path, &chunk, &named)?,
+            // Bind
+            Kind::Bind => self.bind_decl(&chunk, &named)?,
+            // Unknown
+            Kind::Unknown => TreesRead {
+                diagnostics: Vec::new(),
+                trees: Vec::new(),
+            },
+        });
     }
 
     /// confined_rest は宣言一つの、名前の後ろを確かめる。その宣言の、修飾、先端の、名前の後ろ、終端の誤りは、ここで受けて、診断にする。
@@ -1605,7 +1602,7 @@ impl Impl {
     /// confined は宣言一つを読む。名前までの誤りは、ここで受けて、診断にする: 診断一つで、木も、宣言の表の行も、ない。
     ///
     /// 宣言の頭が出す診断は、一つまで（`Requirement.ANALYZER_REQ4`）。名前までの誤りと、修飾の誤りの、両方があれば、診断に
-    /// なるのは、名前までの誤り。
+    /// なるのは、名前までの誤り（未決: #651）。
     ///
     /// 引数:
     ///   - path: 宣言のあるファイルのパス
