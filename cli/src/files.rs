@@ -96,7 +96,7 @@ impl FilesState for Files {
 
     /// glob のどれかに合うファイルのうち、`excluded` のディレクトリの下にないものを、中身と一緒に返す。パスの辞書順で、
     /// 二つの glob に合うファイルも、一度だけ（`main/docs/config.md`「形」の glob の決まり）。
-    /// `excluded` のディレクトリは、書いたとおりに、作業ディレクトリからの相対パスとして読む（揃え方は、未決: #655）。
+    /// `excluded` のディレクトリは、書いたとおりに、作業ディレクトリからの相対パスとして読む。
     fn source_files(
         &self,
         patterns: &Vec<String>,
@@ -117,7 +117,7 @@ impl FilesState for Files {
 
     /// `dirs` の順に、ディレクトリ `d` の直下のディレクトリ `<名前>`（名前の辞書順）にある、普通のファイル
     /// `<d>/<名前>/hozo-plugin.toml`。`d` は、書いたとおりに、作業ディレクトリからの相対パスとして読み、
-    /// 場所にディレクトリがなければ、何も返さない（未決: #655）。
+    /// 場所にディレクトリがなければ、何も返さない。
     fn manifest_files(&self, dirs: &Vec<String>) -> Result<Vec<SourceFile>, Error> {
         let mut files = Vec::new();
         for dir in dirs {

@@ -213,6 +213,13 @@ impl generated::Leaves for Config {
             .collect())
     }
 
+    fn straying_message(&self, plugin: &Manifest) -> Result<String, Error> {
+        Ok(format!(
+            "マニフェストの `vocabulary` に、プラグインのディレクトリ（{}）の下のファイルを指さないパスがある",
+            plugin.dir
+        ))
+    }
+
     fn unread_message(&self, file: &VocabularyFile) -> Result<String, Error> {
         Ok(format!(
             "マニフェストの `vocabulary` に書いた、語彙のファイルを読めない: {}",
@@ -233,12 +240,32 @@ impl generated::NamedCases for Config {
 }
 
 impl generated::PathsCases for Config {
-    fn confined(&self, _v: &Manifest) -> Result<bool, Error> {
-        Ok(true)
+    fn confined(&self, v: &Manifest) -> Result<bool, Error> {
+        Ok(!v.vocabulary.iter().any(|path| strays(path)))
     }
-    fn straying(&self, _v: &Manifest) -> Result<bool, Error> {
-        Ok(false)
+    fn straying(&self, v: &Manifest) -> Result<bool, Error> {
+        Ok(v.vocabulary.iter().any(|path| strays(path)))
     }
+}
+
+/// 語彙のパス `path` が、マニフェストのディレクトリの下のファイルを指さない（分類 `Paths` のケース `Straying` の説明）。
+fn strays(path: &str) -> bool {
+    if path.is_empty() || path.starts_with('/') {
+        return true;
+    }
+    // マニフェストのディレクトリからの深さ
+    let mut depth = 0usize;
+    for part in path.split('/') {
+        match part {
+            "." => {}
+            ".." => match depth.checked_sub(1) {
+                Some(up) => depth = up,
+                None => return true,
+            },
+            _ => depth += 1,
+        }
+    }
+    false
 }
 
 /// 名前空間 `hozo.config` の op の実装を組み立てる。
