@@ -132,6 +132,20 @@ impl generated::Leaves for Analyzer {
         ))
     }
 
+    fn uses(&self, _tree: &generated::Tree) -> Result<Vec<Token>, Error> {
+        Ok(Vec::new())
+    }
+
+    fn lookup(
+        &self,
+        _name: &Token,
+        _placed: &generated::Placed,
+        _spec: &generated::FileRead,
+        _vocabulary: &generated::FileRead,
+    ) -> Result<generated::Lookup, Error> {
+        Ok(generated::Lookup::Missing)
+    }
+
     fn similar(&self, table: &Vec<Entry>, known: &Vec<Entry>) -> Result<Vec<Entry>, Error> {
         Ok(table::similar(table, known))
     }
