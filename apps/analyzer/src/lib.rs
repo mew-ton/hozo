@@ -1,7 +1,7 @@
 //! IR 生成。設計は `spec/analyzer.hozo`。
 //!
 //! 葉と、分類の述語の中身は、役目ごとのモジュールが持つ: 字句（`lexeme`）、字句の並びを分ける（`ranges`）、説明のコメントの
-//! 中のタグ（`tags`）、字句の順序（`grammar`）、宣言の表（`table`）。[`Analyzer`] は、生成した口（`generated` の trait）を、それらにつなぐ。
+//! 中のタグ（`tags`）、字句の順序（`grammar`）、配線の本体（`wiring`）、宣言の表（`table`）。[`Analyzer`] は、生成した口（`generated` の trait）を、それらにつなぐ。
 
 use std::rc::Rc;
 
@@ -10,8 +10,8 @@ use hozo_runtime::Error;
 
 use generated::{
     Block, Boundary, CaseTyping, Chunk, ClassifySubject, Cursor, Declaration, DecoratorDecl,
-    DecoratorsRead, EffectType, Enclosed, Entry, FnTypeRead, Kind, ModelMember, Role, Scope,
-    Scoping, Step, Token, TypeRead, Violation, Word,
+    DecoratorsRead, EffectType, Enclosed, Entry, Fault, FnTypeRead, Kind, ModelMember, Role, Scope,
+    Scoping, Step, Token, TypeRead, Violation, WiringRead, Word,
 };
 use lexeme::Lexeme;
 
@@ -22,6 +22,7 @@ mod lexeme;
 mod ranges;
 mod table;
 mod tags;
+mod wiring;
 
 /// 葉と、分類の述語の実装。
 pub struct Analyzer;
@@ -152,6 +153,10 @@ impl generated::Leaves for Analyzer {
 
     fn decorator_head(&self, chunk: &Chunk, body: &Option<Block>) -> Result<DecoratorDecl, Error> {
         grammar::decorator_head(chunk, body.clone())
+    }
+
+    fn wiring_body(&self, owner: &Chunk) -> Result<WiringRead, Error> {
+        wiring::wiring_body(owner)
     }
 }
 
@@ -343,7 +348,17 @@ impl generated::ModelMemberCases for Analyzer {
     }
 }
 
-impl generated::FaultCases for Analyzer {}
+impl generated::FaultCases for Analyzer {
+    fn lexical(&self, v: &Violation) -> Result<bool, Error> {
+        Ok(wiring::fault(v) == Fault::Lexical)
+    }
+    fn range(&self, v: &Violation) -> Result<bool, Error> {
+        Ok(wiring::fault(v) == Fault::Range)
+    }
+    fn order(&self, v: &Violation) -> Result<bool, Error> {
+        Ok(wiring::fault(v) == Fault::Order)
+    }
+}
 
 /// 名前空間 `hozo.analyzer` の op の実装を組み立てる。
 pub fn ops() -> generated::Impl {

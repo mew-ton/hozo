@@ -1,5 +1,5 @@
-//! 字句の並びを分ける: 名前空間ごとの直下のコード（葉 `scopes`）、宣言と要素の範囲（葉 `chunks`、`blocks`）と、範囲の種類を
-//! 言う分類（`Boundary`、`Kind`、`ModelMember`、`Block`）の条件。設計は `spec/analyzer.hozo`、進め方は決定 ANALYZER_ADR2。
+//! 字句の並びを分ける: 名前空間ごとの直下のコード（葉 `scopes`）、宣言と要素の範囲（葉 `chunks`）と、範囲の種類を
+//! 言う分類（`Boundary`、`Kind`、`ModelMember`）の条件。設計は `spec/analyzer.hozo`、進め方は決定 ANALYZER_ADR2。
 
 use crate::generated::{
     Boundary, Chunk, Cursor, Declaration, Kind, ModelMember, Scope, Scoping, Token, Violation,
@@ -279,7 +279,7 @@ impl Splitter<'_> {
     /// `from` から始まる範囲一つ。戻り値は、範囲と、その後ろの位置。
     ///
     /// - 先端は、`;` の前か、本体を開く `{` まで。丸括弧と角括弧の中の `{` と、[`Splitter::opens_record`] の `{` は、
-    ///   レコードリテラルで、対の `}` までが、先端。
+    ///   レコードリテラルで、対の `}` までが、先端（間の `;` も）。
     /// - 宣言（`declaration` が真）の先端では、丸括弧と角括弧の外の `{` は、いつも、本体の始まり（`Chunk` の決まり）。
     /// - 終端は、本体を閉じる `}` と、続く `;`。
     fn chunk(&self, from: usize, declaration: bool) -> (Chunk, usize) {
@@ -289,7 +289,7 @@ impl Splitter<'_> {
         let mut opened = false;
         while let Some(token) = self.tokens.get(at) {
             match token.text.as_str() {
-                ";" => break,
+                ";" if records == 0 => break,
                 "{" if brackets > 0
                     || records > 0
                     || (!declaration && self.opens_record(at, head)) =>
@@ -411,7 +411,7 @@ pub(crate) fn chunks(scope: &Scope) -> Vec<Declaration> {
         .collect()
 }
 
-// ---- 葉 blocks と、範囲の分類 ----
+// ---- 範囲の分類 ----
 
 /// 分類 `Kind` の条件: 先端の頭の語。
 pub(crate) fn kind(declaration: &Declaration) -> Kind {

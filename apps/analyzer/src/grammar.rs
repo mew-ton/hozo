@@ -16,7 +16,7 @@ use crate::generated::{
 };
 use crate::lexeme::{elements, is_qualified_name, is_reserved, lexeme, out_of_range, Lexeme};
 
-type Checked<T = ()> = Result<T, Error>;
+pub(crate) type Checked<T = ()> = Result<T, Error>;
 
 /// 字句そのものの誤り（葉 `step` が投げる例外）。
 pub(crate) fn lexical(token: &Token) -> Checked {
@@ -36,7 +36,7 @@ pub(crate) fn lexical(token: &Token) -> Checked {
 }
 
 /// 順序の違反。来た字句 `found` そのものに誤りがあれば、その例外。
-fn out_of_order(expected: &str, found: &Token) -> Error {
+pub(crate) fn out_of_order(expected: &str, found: &Token) -> Error {
     lexical(found).err().unwrap_or_else(|| {
         OutOfOrder {
             expected: expected.to_string(),
@@ -47,13 +47,13 @@ fn out_of_order(expected: &str, found: &Token) -> Error {
 }
 
 /// 読んでいる位置。字句が残っていなければ、並びの終わりを表す字句（`Cursor.end`）を読む。
-struct Reader<'a> {
+pub(crate) struct Reader<'a> {
     rest: &'a [Token],
     end: &'a Token,
 }
 
 impl<'a> Reader<'a> {
-    fn new(at: &'a Cursor) -> Reader<'a> {
+    pub(crate) fn new(at: &'a Cursor) -> Reader<'a> {
         Reader {
             rest: &at.rest,
             end: &at.end,
@@ -61,24 +61,24 @@ impl<'a> Reader<'a> {
     }
 
     /// 先頭から `n` 個後ろの字句。
-    fn ahead(&self, n: usize) -> &'a Token {
+    pub(crate) fn ahead(&self, n: usize) -> &'a Token {
         self.rest.get(n).unwrap_or(self.end)
     }
 
-    fn peek(&self) -> &'a Token {
+    pub(crate) fn peek(&self) -> &'a Token {
         self.ahead(0)
     }
 
-    fn is(&self, text: &str) -> bool {
+    pub(crate) fn is(&self, text: &str) -> bool {
         self.peek().text == text
     }
 
-    fn kind(&self) -> Lexeme {
+    pub(crate) fn kind(&self) -> Lexeme {
         lexeme(&self.peek().text)
     }
 
     /// 先頭の字句を読んで、進む。
-    fn bump(&mut self) -> Checked<&'a Token> {
+    pub(crate) fn bump(&mut self) -> Checked<&'a Token> {
         let token = self.peek();
         lexical(token)?;
         if !self.rest.is_empty() {
@@ -88,12 +88,12 @@ impl<'a> Reader<'a> {
     }
 
     /// 先頭の字句が、`expected` の来る位置にあるという違反。
-    fn fail(&self, expected: &str) -> Error {
+    pub(crate) fn fail(&self, expected: &str) -> Error {
         out_of_order(expected, self.peek())
     }
 
     /// 先頭が `text` なら、読んで進む。
-    fn eat(&mut self, text: &str) -> Checked<bool> {
+    pub(crate) fn eat(&mut self, text: &str) -> Checked<bool> {
         let found = self.is(text);
         if found {
             self.bump()?;
@@ -102,7 +102,7 @@ impl<'a> Reader<'a> {
     }
 
     /// 先頭に `text` が来る。
-    fn expect(&mut self, text: &str) -> Checked {
+    pub(crate) fn expect(&mut self, text: &str) -> Checked {
         if self.eat(text)? {
             Ok(())
         } else {
@@ -111,7 +111,7 @@ impl<'a> Reader<'a> {
     }
 
     /// 先頭に、種類 `kinds` の字句が来る。
-    fn expect_kind(&mut self, kinds: &[Lexeme], expected: &str) -> Checked<&'a Token> {
+    pub(crate) fn expect_kind(&mut self, kinds: &[Lexeme], expected: &str) -> Checked<&'a Token> {
         if kinds.contains(&self.kind()) {
             self.bump()
         } else {
@@ -120,12 +120,12 @@ impl<'a> Reader<'a> {
     }
 
     /// 命名（`Ident`）が来る。
-    fn ident(&mut self) -> Checked<&'a Token> {
+    pub(crate) fn ident(&mut self) -> Checked<&'a Token> {
         self.expect_kind(&[Lexeme::Ident], "名前")
     }
 
     /// 名前（`QualifiedName`）が来る。
-    fn qualified(&mut self) -> Checked<&'a Token> {
+    pub(crate) fn qualified(&mut self) -> Checked<&'a Token> {
         if is_qualified_name(&self.peek().text) {
             self.bump()
         } else {
@@ -134,7 +134,7 @@ impl<'a> Reader<'a> {
     }
 
     /// 並びが、ここで終わる。
-    fn done(&self) -> Checked {
+    pub(crate) fn done(&self) -> Checked {
         if self.rest.is_empty() {
             Ok(())
         } else {
@@ -142,7 +142,7 @@ impl<'a> Reader<'a> {
         }
     }
 
-    fn cursor(&self) -> Cursor {
+    pub(crate) fn cursor(&self) -> Cursor {
         Cursor {
             rest: self.rest.to_vec(),
             end: self.end.clone(),
@@ -150,7 +150,7 @@ impl<'a> Reader<'a> {
     }
 
     /// `,` で区切った、一つ以上の要素。
-    fn list(&mut self, mut element: impl FnMut(&mut Reader<'a>) -> Checked) -> Checked {
+    pub(crate) fn list(&mut self, mut element: impl FnMut(&mut Reader<'a>) -> Checked) -> Checked {
         element(self)?;
         while self.eat(",")? {
             element(self)?;
@@ -293,7 +293,7 @@ fn on_cases(r: &mut Reader<'_>) -> Checked<Vec<Token>> {
 }
 
 /// `Type`。戻り値は、解決の前の木（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ7`）。
-fn type_expr(r: &mut Reader<'_>) -> Checked<TypeExpr> {
+pub(crate) fn type_expr(r: &mut Reader<'_>) -> Checked<TypeExpr> {
     let prefix = type_prefix(r)?;
     let suffixes = type_suffixes(r)?.into_iter().cloned().collect();
     let cases = on_cases(r)?;
@@ -1029,8 +1029,6 @@ pub(crate) fn decorator_head(chunk: &Chunk, body: Option<Block>) -> Checked<Deco
     Ok(tree)
 }
 
-// ---- 配線（`main/docs/grammar.md`「配線」） ----
-
 // ---- 本体の中の、要素の並び ----
 
 /// 並びを外した要素 `element` の違反。来た字句は、その要素の、最初の字句。
@@ -1038,7 +1036,7 @@ fn misplaced(expected: &str, element: &Chunk) -> Error {
     out_of_sequence(expected, crate::ranges::first_token(element))
 }
 
-fn out_of_sequence(expected: &str, found: &Token) -> Error {
+pub(crate) fn out_of_sequence(expected: &str, found: &Token) -> Error {
     OutOfOrder {
         expected: expected.to_string(),
         found: found.clone(),
