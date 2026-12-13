@@ -188,12 +188,65 @@ impl Impl {
         Ok(())
     }
 
-    /// head_name は宣言の頭の語と、命名が来る。読んだ命名と、その後ろの位置を返す
+    /// fn_name は `fn` と、命名が来る。読んだ命名と、その後ろの位置を返す
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn head_name(&self, at: &Cursor) -> Result<Step, hozo_runtime::Error> {
-        let word: Step = self.step(&at)?;
-        return self.naming(&word.next);
+    pub(crate) fn fn_name(&self, at: &Cursor) -> Result<Step, hozo_runtime::Error> {
+        let word: Cursor = self.fn_word(&at)?;
+        return self.naming(&word);
+    }
+
+    /// decorator_naming はデコレータの宣言の名前（`main/docs/grammar.md`「識別子」の `DecoratorName`）が来る: 命名か、予約語
+    ///
+    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
+    pub(crate) fn decorator_naming(&self, at: &Cursor) -> Result<Step, hozo_runtime::Error> {
+        let s: Step = self.step(&at)?;
+        // match (s.token by hozo.analyzer.Role)
+        return Ok(match super::classify_role(&*self.role, &s.token)? {
+            // Naming, Word
+            Role::Word | Role::Naming => <Step>::clone(&s),
+            // Qualified, DocComment, Colon, ScopeOpen, ScopeClose, Terminator, BracketOpen, BracketClose, Dot, Wildcard, Nothing, Other
+            Role::Qualified | Role::DocComment | Role::Colon | Role::ScopeOpen | Role::ScopeClose | Role::Terminator | Role::BracketOpen | Role::BracketClose | Role::Dot | Role::Wildcard | Role::Nothing | Role::Other => return Err(OutOfOrder { expected: String::from("名前"), found: <Token>::clone(&s.token) }.into()),
+        });
+    }
+
+    /// decorator_name は `decorator` の後ろ: `fn` が、あれば、来て、デコレータの宣言の名前が来る。読んだ名前と、その後ろの位置を返す
+    ///
+    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
+    pub(crate) fn decorator_name(&self, at: &Cursor) -> Result<Step, hozo_runtime::Error> {
+        let s: Step = self.step(&at)?;
+        // match (s.token by hozo.analyzer.Word)
+        return Ok(match super::classify_word(&*self.word, &s.token)? {
+            // Export, Extends, Reads, To, Void, Never, Other
+            Word::Export | Word::Extends | Word::Reads | Word::To | Word::Void | Word::Never | Word::Other => self.decorator_naming(&at)?,
+            // Fn
+            Word::Fn => self.decorator_naming(&s.next)?,
+        });
+    }
+
+    /// declared_name は宣言の名前が来る: 宣言の種類ごとの、頭の語と、名前。先端の、名前までを読み、読んだ名前と、その後ろの位置を返す。
+    ///
+    /// | 宣言の種類 | 名前まで |
+    /// |---|---|
+    /// | `Read`、`Effect` | 頭の語、`fn`、命名 |
+    /// | `Decorator` | `decorator`、`fn`（省ける）、デコレータの宣言の名前 |
+    /// | `Unknown` | 順序の違反。位置は、先端の、最初の字句 |
+    /// | ほか（`Op` も: 頭の語が `fn`） | 頭の語、命名 |
+    ///
+    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
+    pub(crate) fn declared_name(&self, declaration: &Declaration) -> Result<Step, hozo_runtime::Error> {
+        let word: Step = self.step(&declaration.chunk.head)?;
+        // match (declaration by hozo.analyzer.Kind)
+        return Ok(match super::classify_kind(&*self.kind, &declaration)? {
+            // Model, Scalar, Union, State, Ambient, Op, Exception, Classify, Bind
+            Kind::Model | Kind::Scalar | Kind::Union | Kind::State | Kind::Ambient | Kind::Op | Kind::Exception | Kind::Classify | Kind::Bind => self.naming(&word.next)?,
+            // Read, Effect
+            Kind::Read | Kind::Effect => self.fn_name(&word.next)?,
+            // Decorator
+            Kind::Decorator => self.decorator_name(&word.next)?,
+            // Unknown
+            Kind::Unknown => return Err(OutOfOrder { expected: String::from("宣言"), found: <Token>::clone(&word.token) }.into()),
+        });
     }
 
     /// return_type は戻り値の型が来る（`main/docs/grammar.md`「関数の宣言」の `ReturnType`）: `void` か、`never` か、型の式
@@ -672,14 +725,14 @@ impl Impl {
         });
     }
 
-    /// model_decl は `ModelDecl`: `model`、命名、`extends` と名前（省ける）、`{`。終端は `}`。本体は、model の本体。
+    /// model_decl は `ModelDecl` の、名前の後ろ: `extends` と名前（省ける）、`{`。終端は `}`。本体は、model の本体。
     ///
-    /// @return 本体の中の要素の誤りの診断と、宣言の木。頭の誤りは、例外で、木は、返らない
+    /// 引数:
+    ///   - named: 宣言の名前を読んだ結果（配線 `declaredName`）。先端の残りは、`named.next` から読む @return 本体の中の要素の誤りの診断と、宣言の木。頭の誤りは、例外で、木は、返らない
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn model_decl(&self, path: &String, chunk: &Chunk) -> Result<TreesRead, hozo_runtime::Error> {
+    pub(crate) fn model_decl(&self, path: &String, chunk: &Chunk, named: &Step) -> Result<TreesRead, hozo_runtime::Error> {
         let modifiers: Modifiers = self.exportable(&chunk.modifiers)?;
-        let named: Step = self.head_name(&chunk.head)?;
         let base: Option<Token> = self.model_base(&named.next)?;
         self.closed(&chunk.tail)?;
         self.member_sequence(&chunk)?;
@@ -696,12 +749,11 @@ impl Impl {
         });
     }
 
-    /// scalar_decl は `ScalarDecl`: `scalar`、命名、`extends`、型。終端は `;`
+    /// scalar_decl は `ScalarDecl` の、名前の後ろ: `extends`、型。終端は `;`
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn scalar_decl(&self, chunk: &Chunk) -> Result<ScalarDecl, hozo_runtime::Error> {
+    pub(crate) fn scalar_decl(&self, chunk: &Chunk, named: &Step) -> Result<ScalarDecl, hozo_runtime::Error> {
         let modifiers: Modifiers = self.exportable(&chunk.modifiers)?;
-        let named: Step = self.head_name(&chunk.head)?;
         let base: Cursor = self.extends_word(&named.next)?;
         let after: TypeRead = self.type_expr(&base)?;
         self.ended(&after.next)?;
@@ -714,12 +766,11 @@ impl Impl {
         });
     }
 
-    /// state_decl は `StateDecl`: `state`、命名、`:`、型。終端は `;`
+    /// state_decl は `StateDecl` の、名前の後ろ: `:`、型。終端は `;`
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn state_decl(&self, chunk: &Chunk) -> Result<StateDecl, hozo_runtime::Error> {
+    pub(crate) fn state_decl(&self, chunk: &Chunk, named: &Step) -> Result<StateDecl, hozo_runtime::Error> {
         let modifiers: Modifiers = self.decorated(&chunk.modifiers)?;
-        let named: Step = self.head_name(&chunk.head)?;
         let typed: Cursor = self.colon(&named.next)?;
         let after: TypeRead = self.type_expr(&typed)?;
         self.ended(&after.next)?;
@@ -732,12 +783,11 @@ impl Impl {
         });
     }
 
-    /// ambient_decl は `AmbientDecl`: `ambient`、命名、`:`、型。終端は `;`
+    /// ambient_decl は `AmbientDecl` の、名前の後ろ: `:`、型。終端は `;`
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn ambient_decl(&self, chunk: &Chunk) -> Result<AmbientDecl, hozo_runtime::Error> {
+    pub(crate) fn ambient_decl(&self, chunk: &Chunk, named: &Step) -> Result<AmbientDecl, hozo_runtime::Error> {
         let modifiers: Modifiers = self.decorated(&chunk.modifiers)?;
-        let named: Step = self.head_name(&chunk.head)?;
         let typed: Cursor = self.colon(&named.next)?;
         let after: TypeRead = self.type_expr(&typed)?;
         self.ended(&after.next)?;
@@ -915,12 +965,11 @@ impl Impl {
         });
     }
 
-    /// union_decl は `UnionDecl`: `union`、命名、`{`。終端は `}`。本体は、union の本体
+    /// union_decl は `UnionDecl` の、名前の後ろ: `{`。終端は `}`。本体は、union の本体
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn union_decl(&self, path: &String, chunk: &Chunk) -> Result<TreesRead, hozo_runtime::Error> {
+    pub(crate) fn union_decl(&self, path: &String, chunk: &Chunk, named: &Step) -> Result<TreesRead, hozo_runtime::Error> {
         let modifiers: Modifiers = self.exportable(&chunk.modifiers)?;
-        let named: Step = self.head_name(&chunk.head)?;
         let open: Cursor = self.scope_open(&named.next)?;
         self.ended(&open)?;
         self.closed(&chunk.tail)?;
@@ -967,20 +1016,6 @@ impl Impl {
         return Ok(ParamsRead {
             params: <Vec<Param>>::clone(&params),
             next: <Cursor>::clone(&group.next),
-        });
-    }
-
-    /// fn_head は関数の頭（`FnHead`）: `fn`、命名、引数の並び
-    ///
-    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn fn_head(&self, at: &Cursor) -> Result<FnHeadRead, hozo_runtime::Error> {
-        let word: Cursor = self.fn_word(&at)?;
-        let named: Step = self.naming(&word)?;
-        let params: ParamsRead = self.parameters(&named.next)?;
-        return Ok(FnHeadRead {
-            name: <Token>::clone(&named.token),
-            params: <Vec<Param>>::clone(&params.params),
-            next: <Cursor>::clone(&params.next),
         });
     }
 
@@ -1049,12 +1084,12 @@ impl Impl {
         return Ok(<Option<FnType>>::clone(&found));
     }
 
-    /// op_decl は `OpDecl`: `fn`、命名、引数の並び、`:` と関数の型（省ける）、本体の `{`（省ける）。終端は、`;` か `}`。本体は、配線の本体
+    /// op_decl は `OpDecl` の、名前の後ろ: 引数の並び、`:` と関数の型（省ける）、本体の `{`（省ける）。終端は、`;` か `}`。本体は、配線の本体
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn op_decl(&self, path: &String, chunk: &Chunk) -> Result<TreesRead, hozo_runtime::Error> {
+    pub(crate) fn op_decl(&self, path: &String, chunk: &Chunk, named: &Step) -> Result<TreesRead, hozo_runtime::Error> {
         let modifiers: Modifiers = self.exportable(&chunk.modifiers)?;
-        let head: FnHeadRead = self.fn_head(&chunk.head)?;
+        let head: ParamsRead = self.parameters(&named.next)?;
         let typed: Option<FnType> = self.op_rest(&head.next)?;
         self.finished(&chunk.tail)?;
         let body: WiringRead = self.wiring_body(&chunk)?;
@@ -1063,7 +1098,7 @@ impl Impl {
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes),
             trees: vec![Tree::Op(OpDecl {
                 modifiers: <Modifiers>::clone(&modifiers),
-                name: <Token>::clone(&head.name),
+                name: <Token>::clone(&named.token),
                 params: <Vec<Param>>::clone(&head.params),
                 type_: <Option<FnType>>::clone(&typed),
                 body: <Option<Block>>::clone(&body.block),
@@ -1121,38 +1156,36 @@ impl Impl {
         return Ok(<ReadType>::clone(&found));
     }
 
-    /// read_decl は `ReadDecl`: `read`、関数の頭、`:`、read の関数の型。終端は `;`
+    /// read_decl は `ReadDecl` の、名前の後ろ: 引数の並び、`:`、read の関数の型。終端は `;`
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn read_decl(&self, chunk: &Chunk) -> Result<ReadDecl, hozo_runtime::Error> {
+    pub(crate) fn read_decl(&self, chunk: &Chunk, named: &Step) -> Result<ReadDecl, hozo_runtime::Error> {
         let modifiers: Modifiers = self.decorated(&chunk.modifiers)?;
-        let kind: Step = self.step(&chunk.head)?;
-        let head: FnHeadRead = self.fn_head(&kind.next)?;
+        let head: ParamsRead = self.parameters(&named.next)?;
         let typed: Cursor = self.colon(&head.next)?;
         let signature: ReadType = self.read_type(&typed)?;
         self.terminated(&chunk.tail)?;
         return Ok(ReadDecl {
             modifiers: <Modifiers>::clone(&modifiers),
-            name: <Token>::clone(&head.name),
+            name: <Token>::clone(&named.token),
             params: <Vec<Param>>::clone(&head.params),
             type_: <ReadType>::clone(&signature),
             range: <hozo_common::generated::Range>::clone(&chunk.range),
         });
     }
 
-    /// effect_decl は `EffectDecl`: `effect`、関数の頭、`:`、効果の関数の型。終端は `;`
+    /// effect_decl は `EffectDecl` の、名前の後ろ: 引数の並び、`:`、効果の関数の型。終端は `;`
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn effect_decl(&self, chunk: &Chunk) -> Result<EffectDecl, hozo_runtime::Error> {
+    pub(crate) fn effect_decl(&self, chunk: &Chunk, named: &Step) -> Result<EffectDecl, hozo_runtime::Error> {
         let modifiers: Modifiers = self.decorated(&chunk.modifiers)?;
-        let kind: Step = self.step(&chunk.head)?;
-        let head: FnHeadRead = self.fn_head(&kind.next)?;
+        let head: ParamsRead = self.parameters(&named.next)?;
         let typed: Cursor = self.colon(&head.next)?;
         let signature: EffectType = self.effect_type(&typed)?;
         self.terminated(&chunk.tail)?;
         return Ok(EffectDecl {
             modifiers: <Modifiers>::clone(&modifiers),
-            name: <Token>::clone(&head.name),
+            name: <Token>::clone(&named.token),
             params: <Vec<Param>>::clone(&head.params),
             type_: <EffectType>::clone(&signature),
             range: <hozo_common::generated::Range>::clone(&chunk.range),
@@ -1221,26 +1254,13 @@ impl Impl {
         return Ok(<Option<TypeExpr>>::clone(&found));
     }
 
-    /// exception_head は例外の宣言の頭: `exception`、命名、引数の並び（省ける）
-    ///
-    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn exception_head(&self, at: &Cursor) -> Result<FnHeadRead, hozo_runtime::Error> {
-        let named: Step = self.head_name(&at)?;
-        let params: ParamsRead = self.exception_params(&named.next)?;
-        return Ok(FnHeadRead {
-            name: <Token>::clone(&named.token),
-            params: <Vec<Param>>::clone(&params.params),
-            next: <Cursor>::clone(&params.next),
-        });
-    }
-
-    /// exception_decl は `ExceptionDecl`: `exception`、命名、引数の並び（省ける）、`:` と型と本体の `{`（省ける）。終端は、`;` か `}`。本体は、
+    /// exception_decl は `ExceptionDecl` の、名前の後ろ: 引数の並び（省ける）、`:` と型と本体の `{`（省ける）。終端は、`;` か `}`。本体は、
     /// 配線の本体
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn exception_decl(&self, path: &String, chunk: &Chunk) -> Result<TreesRead, hozo_runtime::Error> {
+    pub(crate) fn exception_decl(&self, path: &String, chunk: &Chunk, named: &Step) -> Result<TreesRead, hozo_runtime::Error> {
         let modifiers: Modifiers = self.exportable(&chunk.modifiers)?;
-        let head: FnHeadRead = self.exception_head(&chunk.head)?;
+        let head: ParamsRead = self.exception_params(&named.next)?;
         let shape: Option<TypeExpr> = self.exception_shape(&head.next)?;
         self.finished(&chunk.tail)?;
         let body: WiringRead = self.wiring_body(&chunk)?;
@@ -1249,7 +1269,7 @@ impl Impl {
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes),
             trees: vec![Tree::Exception(ExceptionDecl {
                 modifiers: <Modifiers>::clone(&modifiers),
-                name: <Token>::clone(&head.name),
+                name: <Token>::clone(&named.token),
                 params: <Vec<Param>>::clone(&head.params),
                 shape: <Option<TypeExpr>>::clone(&shape),
                 body: <Option<Block>>::clone(&body.block),
@@ -1258,12 +1278,11 @@ impl Impl {
         });
     }
 
-    /// bind_decl は `BindDecl`: `bind`、命名、`to`、名前、`.`、`*` か `**`。修飾は、持たない。終端は `;`
+    /// bind_decl は `BindDecl` の、名前の後ろ: `to`、名前、`.`、`*` か `**`。修飾は、持たない。終端は `;`
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn bind_decl(&self, chunk: &Chunk) -> Result<BindDecl, hozo_runtime::Error> {
+    pub(crate) fn bind_decl(&self, chunk: &Chunk, named: &Step) -> Result<BindDecl, hozo_runtime::Error> {
         self.ended(&chunk.modifiers)?;
-        let named: Step = self.head_name(&chunk.head)?;
         let after: Cursor = self.to_word(&named.next)?;
         let space: Step = self.qualified(&after)?;
         let member: Cursor = self.dot(&space.next)?;
@@ -1375,12 +1394,11 @@ impl Impl {
         });
     }
 
-    /// classify_decl は `ClassifyDecl`: `classify`、命名、`of`、対象、`{`。終端は `}`。本体は、classify の本体
+    /// classify_decl は `ClassifyDecl` の、名前の後ろ: `of`、対象、`{`。終端は `}`。本体は、classify の本体
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn classify_decl(&self, path: &String, chunk: &Chunk) -> Result<TreesRead, hozo_runtime::Error> {
+    pub(crate) fn classify_decl(&self, path: &String, chunk: &Chunk, named: &Step) -> Result<TreesRead, hozo_runtime::Error> {
         let modifiers: Modifiers = self.exportable(&chunk.modifiers)?;
-        let named: Step = self.head_name(&chunk.head)?;
         let subject: ClassifySubject = self.classify_subject(&named.next)?;
         self.closed(&chunk.tail)?;
         let body: CasesRead = self.classify_body(&path, &chunk.body)?;
@@ -1396,12 +1414,12 @@ impl Impl {
         });
     }
 
-    /// decorator_decl は `DecoratorDecl`: 修飾、先端、終端は、葉 `decoratorHead`。本体は、配線の本体
+    /// decorator_decl は `DecoratorDecl` の、名前の後ろ: 修飾、先端の残り、終端は、葉 `decoratorHead`。本体は、配線の本体
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn decorator_decl(&self, path: &String, chunk: &Chunk) -> Result<TreesRead, hozo_runtime::Error> {
+    pub(crate) fn decorator_decl(&self, path: &String, chunk: &Chunk, named: &Step) -> Result<TreesRead, hozo_runtime::Error> {
         let body: WiringRead = self.wiring_body(&chunk)?;
-        let tree: DecoratorDecl = self.decorator_head(&chunk, &body.block)?;
+        let tree: DecoratorDecl = self.decorator_head(&chunk, &named, &body.block)?;
         let mistakes: Vec<hozo_common::generated::Diagnostic> = self.wiring_mistakes(&path, &body.violations)?;
         return Ok(TreesRead {
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes),
@@ -1409,48 +1427,48 @@ impl Impl {
         });
     }
 
-    /// plain_decl は本体を持たない宣言一つを、宣言の種類（`Kind`）ごとの op で確かめ、宣言の木にする。ほかの種類の宣言は、順序の違反。
+    /// plain_decl は本体を持たない宣言一つの、名前の後ろを、宣言の種類（`Kind`）ごとの op で確かめ、宣言の木にする。ほかの種類の宣言は、
+    /// 順序の違反。
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn plain_decl(&self, declaration: &Declaration) -> Result<Tree, hozo_runtime::Error> {
+    pub(crate) fn plain_decl(&self, declaration: &Declaration, named: &Step) -> Result<Tree, hozo_runtime::Error> {
         let chunk: Chunk = <Chunk>::clone(&declaration.chunk);
-        let first: Step = self.step(&chunk.head)?;
         // match (declaration by hozo.analyzer.Kind)
         return Ok(match super::classify_kind(&*self.kind, &declaration)? {
             // Model, Union, Op, Exception, Classify, Decorator, Unknown
-            Kind::Model | Kind::Union | Kind::Op | Kind::Exception | Kind::Classify | Kind::Decorator | Kind::Unknown => return Err(OutOfOrder { expected: String::from("宣言"), found: <Token>::clone(&first.token) }.into()),
+            Kind::Model | Kind::Union | Kind::Op | Kind::Exception | Kind::Classify | Kind::Decorator | Kind::Unknown => return Err(OutOfOrder { expected: String::from("宣言"), found: <Token>::clone(&named.token) }.into()),
             // Scalar
-            Kind::Scalar => Tree::Scalar(self.scalar_decl(&chunk)?),
+            Kind::Scalar => Tree::Scalar(self.scalar_decl(&chunk, &named)?),
             // State
-            Kind::State => Tree::State(self.state_decl(&chunk)?),
+            Kind::State => Tree::State(self.state_decl(&chunk, &named)?),
             // Ambient
-            Kind::Ambient => Tree::Ambient(self.ambient_decl(&chunk)?),
+            Kind::Ambient => Tree::Ambient(self.ambient_decl(&chunk, &named)?),
             // Read
-            Kind::Read => Tree::Read(self.read_decl(&chunk)?),
+            Kind::Read => Tree::Read(self.read_decl(&chunk, &named)?),
             // Effect
-            Kind::Effect => Tree::Effect(self.effect_decl(&chunk)?),
+            Kind::Effect => Tree::Effect(self.effect_decl(&chunk, &named)?),
             // Bind
-            Kind::Bind => Tree::Bind(self.bind_decl(&chunk)?),
+            Kind::Bind => Tree::Bind(self.bind_decl(&chunk, &named)?),
         });
     }
 
-    /// declared は宣言一つを、宣言の種類（`Kind`）ごとの op で確かめ、宣言の木にする。
+    /// declared は宣言一つの、名前の後ろを、宣言の種類（`Kind`）ごとの op で確かめ、宣言の木にする。
     ///
     /// @return 本体の中の要素の誤りの診断と、宣言の木一つ。頭の誤りは、例外で、木は、返らない
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
-    pub(crate) fn declared(&self, path: &String, declaration: &Declaration) -> Result<TreesRead, hozo_runtime::Error> {
+    pub(crate) fn declared(&self, path: &String, declaration: &Declaration, named: &Step) -> Result<TreesRead, hozo_runtime::Error> {
         let chunk: Chunk = <Chunk>::clone(&declaration.chunk);
         let found: TreesRead;
         // match (declaration by hozo.analyzer.Kind)
         match super::classify_kind(&*self.kind, &declaration)? {
             // Model
             Kind::Model => {
-                found = self.model_decl(&path, &chunk)?;
+                found = self.model_decl(&path, &chunk, &named)?;
             }
             // Scalar, State, Ambient, Read, Effect, Bind, Unknown
             Kind::Scalar | Kind::State | Kind::Ambient | Kind::Read | Kind::Effect | Kind::Bind | Kind::Unknown => {
-                let tree: Tree = self.plain_decl(&declaration)?;
+                let tree: Tree = self.plain_decl(&declaration, &named)?;
                 found = TreesRead {
                     diagnostics: Vec::new(),
                     trees: vec![<Tree>::clone(&tree)],
@@ -1458,38 +1476,39 @@ impl Impl {
             }
             // Union
             Kind::Union => {
-                found = self.union_decl(&path, &chunk)?;
+                found = self.union_decl(&path, &chunk, &named)?;
             }
             // Op
             Kind::Op => {
-                found = self.op_decl(&path, &chunk)?;
+                found = self.op_decl(&path, &chunk, &named)?;
             }
             // Exception
             Kind::Exception => {
-                found = self.exception_decl(&path, &chunk)?;
+                found = self.exception_decl(&path, &chunk, &named)?;
             }
             // Classify
             Kind::Classify => {
-                found = self.classify_decl(&path, &chunk)?;
+                found = self.classify_decl(&path, &chunk, &named)?;
             }
             // Decorator
             Kind::Decorator => {
-                found = self.decorator_decl(&path, &chunk)?;
+                found = self.decorator_decl(&path, &chunk, &named)?;
             }
         }
         return Ok(<TreesRead>::clone(&found));
     }
 
-    /// confined は宣言一つを確かめる。その宣言の、修飾、先端、終端の誤りは、ここで受けて、診断にする。
+    /// confined_rest は宣言一つの、名前の後ろを確かめる。その宣言の、修飾、先端の、名前の後ろ、終端の誤りは、ここで受けて、診断にする。
     ///
     /// 引数:
-    ///   - path: 宣言のあるファイルのパス @return 頭に誤りがなければ、本体の中の要素の誤りの診断と、宣言の木一つ。誤りがあれば、診断一つで、木は、ない
-    pub(crate) fn confined(&self, path: &String, declaration: &Declaration) -> Result<TreesRead, hozo_runtime::Error> {
+    ///   - path: 宣言のあるファイルのパス
+    ///   - named: 宣言の名前を読んだ結果（配線 `declaredName`） @return 誤りがなければ、本体の中の要素の誤りの診断と、宣言の木一つ。誤りがあれば、診断一つで、木は、ない
+    pub(crate) fn confined_rest(&self, path: &String, declaration: &Declaration, named: &Step) -> Result<TreesRead, hozo_runtime::Error> {
         let found: TreesRead;
         // try
         match (|| -> Result<TreesRead, hozo_runtime::Error> {
             let found: TreesRead;
-            found = self.declared(&path, &declaration)?;
+            found = self.declared(&path, &declaration, &named)?;
             Ok(found)
         })() {
             Ok(v0) => {
@@ -1534,13 +1553,115 @@ impl Impl {
         return Ok(<TreesRead>::clone(&found));
     }
 
-    /// declarations_of はファイル一つの宣言: 名前空間ごとに、直下のコードを、宣言に分けて、並べる。並びは、名前空間の始まりの順、その中で、書いた順
+    /// entry_of は名前の読めた宣言一つの、宣言の表の行: `bind` は、行にならない
+    pub(crate) fn entry_of(&self, path: &String, declaration: &Declaration, name: &Token) -> Result<Vec<Entry>, hozo_runtime::Error> {
+        let found: Vec<Entry>;
+        // match (declaration by hozo.analyzer.Kind)
+        match super::classify_kind(&*self.kind, &declaration)? {
+            // Model, Scalar, Union, State, Ambient, Op, Read, Effect, Exception, Classify, Decorator, Unknown
+            Kind::Model | Kind::Scalar | Kind::Union | Kind::State | Kind::Ambient | Kind::Op | Kind::Read | Kind::Effect | Kind::Exception | Kind::Classify | Kind::Decorator | Kind::Unknown => {
+                found = vec![Entry {
+                    file: <String>::clone(&path),
+                    name: <Token>::clone(&name),
+                    declaration: <Declaration>::clone(&declaration),
+                }];
+            }
+            // Bind
+            Kind::Bind => {
+                found = Vec::new();
+            }
+        }
+        return Ok(<Vec<Entry>>::clone(&found));
+    }
+
+    /// headed は宣言一つを読む: 頭を、名前まで（配線 `declaredName`）、その後ろ（配線 `confinedRest`）の順に、一度ずつ読む。
+    ///
+    /// - 名前が読めれば、宣言の表の行は、ある（`bind` を除く）。名前の後ろ（修飾、先端の残り、終端）に誤りがあれば、木は、ない。
+    /// - 名前までの誤りは、例外で、名前の後ろは、読まない。
+    ///
+    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
+    pub(crate) fn headed(&self, path: &String, declaration: &Declaration) -> Result<FileRead, hozo_runtime::Error> {
+        let named: Step = self.declared_name(&declaration)?;
+        let rest: TreesRead = self.confined_rest(&path, &declaration, &named)?;
+        let rows: Vec<Entry> = self.entry_of(&path, &declaration, &named.token)?;
+        return Ok(FileRead {
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&rest.diagnostics),
+            trees: <Vec<Tree>>::clone(&rest.trees),
+            entries: <Vec<Entry>>::clone(&rows),
+        });
+    }
+
+    /// confined は宣言一つを読む。名前までの誤りは、ここで受けて、診断にする: 診断一つで、木も、宣言の表の行も、ない。
+    ///
+    /// 宣言の頭が出す診断は、一つまで（`Requirement.ANALYZER_REQ4`）。名前までの誤りと、修飾の誤りの、両方があれば、診断に
+    /// なるのは、名前までの誤り。
+    ///
+    /// 引数:
+    ///   - path: 宣言のあるファイルのパス
+    pub(crate) fn confined(&self, path: &String, declaration: &Declaration) -> Result<FileRead, hozo_runtime::Error> {
+        let found: FileRead;
+        // try
+        match (|| -> Result<FileRead, hozo_runtime::Error> {
+            let found: FileRead;
+            found = self.headed(&path, &declaration)?;
+            Ok(found)
+        })() {
+            Ok(v0) => {
+                found = v0;
+            }
+            // catch (e)
+            Err(e) => {
+                if e.fqn().is_none() {
+                    return Err(e);
+                }
+                // match (e by hozo.analyzer.Failure)
+                if e.downcast_ref::<OutOfOrder>().is_some() {
+                    // Order
+                    let v1: String = if let Some(v2) = e.downcast_ref::<OutOfOrder>() { <String>::clone(&v2.expected) } else { return Err(e) };
+                    let v3: Token = if let Some(v4) = e.downcast_ref::<OutOfOrder>() { <Token>::clone(&v4.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.order_diagnostic(&path, &v1, &v3)?;
+                    found = FileRead {
+                        diagnostics: vec![<hozo_common::generated::Diagnostic>::clone(&mistake)],
+                        trees: Vec::new(),
+                        entries: Vec::new(),
+                    };
+                } else if e.downcast_ref::<Unreadable>().is_some() {
+                    // Lexical
+                    let v5: Token = if let Some(v6) = e.downcast_ref::<Unreadable>() { <Token>::clone(&v6.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.unreadable_diagnostic(&path, &v5)?;
+                    found = FileRead {
+                        diagnostics: vec![<hozo_common::generated::Diagnostic>::clone(&mistake)],
+                        trees: Vec::new(),
+                        entries: Vec::new(),
+                    };
+                } else if e.downcast_ref::<OutOfRange>().is_some() {
+                    // Range
+                    let v7: Token = if let Some(v8) = e.downcast_ref::<OutOfRange>() { <Token>::clone(&v8.found) } else { return Err(e) };
+                    let mistake: hozo_common::generated::Diagnostic = self.range_diagnostic(&path, &v7)?;
+                    found = FileRead {
+                        diagnostics: vec![<hozo_common::generated::Diagnostic>::clone(&mistake)],
+                        trees: Vec::new(),
+                        entries: Vec::new(),
+                    };
+                } else {
+                    return Err(e);
+                }
+            }
+        }
+        return Ok(<FileRead>::clone(&found));
+    }
+
+    /// declarations_of はファイル一つの宣言: 名前空間ごとに、直下のコードを、範囲に分け、名前空間の名前（`Scope.name`）を添えて、並べる。並びは、
+    /// 名前空間の始まりの順、その中で、書いた順
     pub(crate) fn declarations_of(&self, cut: &Scoping) -> Result<Vec<Declaration>, hozo_runtime::Error> {
         let mut found: Vec<Declaration> = Vec::new();
         for scope in cut.scopes.iter() {
-            let declarations: Vec<Declaration> = self.chunks(&scope)?;
-            for declaration in declarations.iter() {
-                found.push(<Declaration>::clone(&declaration));
+            let parts: Vec<Chunk> = self.chunks(&scope)?;
+            for chunk in parts.iter() {
+                found.push(Declaration {
+                    namespace: <String>::clone(&scope.name),
+                    chunk: <Chunk>::clone(&chunk),
+                });
             }
         }
         return Ok(<Vec<Declaration>>::clone(&found));
@@ -1556,91 +1677,44 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// declarations_read は宣言ごとに、説明のコメントの中のタグと、宣言の順序を確かめ、頭に誤りのなかった宣言の木を並べる
-    pub(crate) fn declarations_read(&self, path: &String, declarations: &Vec<Declaration>) -> Result<TreesRead, hozo_runtime::Error> {
+    /// declarations_read は宣言ごとに、説明のコメントの中のタグと、宣言の順序を確かめ、診断と、頭に誤りのなかった宣言の木と、宣言の表の行を並べる
+    pub(crate) fn declarations_read(&self, path: &String, declarations: &Vec<Declaration>) -> Result<FileRead, hozo_runtime::Error> {
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         let mut trees: Vec<Tree> = Vec::new();
+        let mut rows: Vec<Entry> = Vec::new();
         for declaration in declarations.iter() {
             let tagged: Vec<hozo_common::generated::Diagnostic> = self.tag_mistakes(&path, &declaration.chunk.modifiers)?;
             for mistake in tagged.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }
-            let one: TreesRead = self.confined(&path, &declaration)?;
+            let one: FileRead = self.confined(&path, &declaration)?;
             for mistake in one.diagnostics.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }
             for tree in one.trees.iter() {
                 trees.push(<Tree>::clone(&tree));
             }
+            for row in one.entries.iter() {
+                rows.push(<Entry>::clone(&row));
+            }
         }
-        return Ok(TreesRead {
+        return Ok(FileRead {
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&found),
             trees: <Vec<Tree>>::clone(&trees),
+            entries: <Vec<Entry>>::clone(&rows),
         });
     }
 
-    /// syntax_mistakes はファイル一つの、字句と構文の誤りの診断: 名前空間の頭と、宣言
-    pub(crate) fn syntax_mistakes(&self, path: &String, cut: &Scoping, declarations: &Vec<Declaration>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+    /// syntax_mistakes はファイル一つの、字句と構文の誤りの診断: 名前空間の頭、宣言の順
+    pub(crate) fn syntax_mistakes(&self, path: &String, cut: &Scoping, inner: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let heads: Vec<hozo_common::generated::Diagnostic> = self.scope_mistakes(&path, &cut)?;
-        let inner: TreesRead = self.declarations_read(&path, &declarations)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&heads), <Vec<hozo_common::generated::Diagnostic>>::clone(&inner.diagnostics)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&heads), <Vec<hozo_common::generated::Diagnostic>>::clone(&inner)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }
         }
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
-    }
-
-    /// named_entry は名前の読めた宣言を、宣言の表の一行にする。名前がなければ、空
-    pub(crate) fn named_entry(&self, path: &String, declaration: &Declaration) -> Result<Vec<Entry>, hozo_runtime::Error> {
-        let name: Option<Token> = <Option<Token>>::clone(&declaration.name);
-        let found: Vec<Entry>;
-        // match (name by nullable)
-        match &name {
-            // Some: name は hozo.analyzer.Token
-            Some(v0) => {
-                found = vec![Entry {
-                    file: <String>::clone(&path),
-                    name: <Token>::clone(&v0),
-                    declaration: <Declaration>::clone(&declaration),
-                }];
-            }
-            // None
-            None => {
-                found = Vec::new();
-            }
-        }
-        return Ok(<Vec<Entry>>::clone(&found));
-    }
-
-    /// entry_of は宣言一つの、宣言の表の行: `bind` と、どの種類でもない宣言は、行にならない
-    pub(crate) fn entry_of(&self, path: &String, declaration: &Declaration) -> Result<Vec<Entry>, hozo_runtime::Error> {
-        let found: Vec<Entry>;
-        // match (declaration by hozo.analyzer.Kind)
-        match super::classify_kind(&*self.kind, &declaration)? {
-            // Model, Scalar, Union, State, Ambient, Op, Read, Effect, Exception, Classify, Decorator
-            Kind::Model | Kind::Scalar | Kind::Union | Kind::State | Kind::Ambient | Kind::Op | Kind::Read | Kind::Effect | Kind::Exception | Kind::Classify | Kind::Decorator => {
-                found = self.named_entry(&path, &declaration)?;
-            }
-            // Bind, Unknown
-            Kind::Bind | Kind::Unknown => {
-                found = Vec::new();
-            }
-        }
-        return Ok(<Vec<Entry>>::clone(&found));
-    }
-
-    /// entries はファイル一つの宣言のうち、宣言の表に入るもの
-    pub(crate) fn entries(&self, path: &String, declarations: &Vec<Declaration>) -> Result<Vec<Entry>, hozo_runtime::Error> {
-        let mut found: Vec<Entry> = Vec::new();
-        for declaration in declarations.iter() {
-            let rows: Vec<Entry> = self.entry_of(&path, &declaration)?;
-            for row in rows.iter() {
-                found.push(<Entry>::clone(&row));
-            }
-        }
-        return Ok(<Vec<Entry>>::clone(&found));
     }
 
     /// duplicate_mistakes は同じスコープの、同じ名前の宣言を、診断にする。位置は、後の宣言の名前
@@ -1677,27 +1751,32 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// file_read はファイル一つを読む: 字句と構文の誤りの診断と、宣言の表に入る宣言
+    /// file_read はファイル一つを読む: 字句と構文の誤りの診断と、頭に誤りのなかった宣言の木と、宣言の表に入る宣言
     pub(crate) fn file_read(&self, file: &hozo_common::generated::SourceFile) -> Result<FileRead, hozo_runtime::Error> {
         let all: Cursor = self.tokens(&file)?;
         let cut: Scoping = self.scopes(&all)?;
         let declarations: Vec<Declaration> = self.declarations_of(&cut)?;
-        let mistakes: Vec<hozo_common::generated::Diagnostic> = self.syntax_mistakes(&file.path, &cut, &declarations)?;
-        let rows: Vec<Entry> = self.entries(&file.path, &declarations)?;
+        let inner: FileRead = self.declarations_read(&file.path, &declarations)?;
+        let mistakes: Vec<hozo_common::generated::Diagnostic> = self.syntax_mistakes(&file.path, &cut, &inner.diagnostics)?;
         return Ok(FileRead {
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes),
-            entries: <Vec<Entry>>::clone(&rows),
+            trees: <Vec<Tree>>::clone(&inner.trees),
+            entries: <Vec<Entry>>::clone(&inner.entries),
         });
     }
 
-    /// files_read はすべてのファイルを読んだ結果を、一つにする: 診断と、宣言の表の行を、ファイルの順に並べる
+    /// files_read はすべてのファイルを読んだ結果を、一つにする: 診断と、木と、宣言の表の行を、ファイルの順に並べる
     pub(crate) fn files_read(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<FileRead, hozo_runtime::Error> {
         let mut mistakes: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        let mut trees: Vec<Tree> = Vec::new();
         let mut rows: Vec<Entry> = Vec::new();
         for file in files.iter() {
             let one: FileRead = self.file_read(&file)?;
             for mistake in one.diagnostics.iter() {
                 mistakes.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+            for tree in one.trees.iter() {
+                trees.push(<Tree>::clone(&tree));
             }
             for row in one.entries.iter() {
                 rows.push(<Entry>::clone(&row));
@@ -1705,6 +1784,7 @@ impl Impl {
         }
         return Ok(FileRead {
             diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&mistakes),
+            trees: <Vec<Tree>>::clone(&trees),
             entries: <Vec<Entry>>::clone(&rows),
         });
     }
@@ -1733,10 +1813,7 @@ impl Impl {
     /// 引数:
     ///   - file: 仕様のファイル @return 頭に誤りのなかった宣言の木。ファイルの直下の宣言が先で、その後ろに、名前空間ごとの宣言が、名前空間の始まりの順。 その中では、書いた順
     pub fn trees(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Tree>, hozo_runtime::Error> {
-        let all: Cursor = self.tokens(&file)?;
-        let cut: Scoping = self.scopes(&all)?;
-        let declarations: Vec<Declaration> = self.declarations_of(&cut)?;
-        let found: TreesRead = self.declarations_read(&file.path, &declarations)?;
+        let found: FileRead = self.file_read(&file)?;
         return Ok(<Vec<Tree>>::clone(&found.trees));
     }
 }

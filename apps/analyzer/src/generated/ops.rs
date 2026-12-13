@@ -51,12 +51,11 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.scopes"))
     }
 
-    /// chunks は名前空間の直下のコードを、宣言ごとの範囲に分け、宣言ごとに、名前空間、名前、`export` の有無の組を作る。並びは、コードの順。
-    /// 誤りは、見つけない。
+    /// chunks は名前空間の直下のコードを、宣言ごとの範囲に分ける。並びは、コードの順。誤りは、見つけない。宣言の種類も、名前も、読まない。
     ///
     /// 本体の中の要素は、本体を持つ範囲の `Chunk.body` に入る。範囲の始まりは、分類 `Boundary` が決める。どの字句も、ちょうど一つの
     /// 範囲の、修飾、先端、終端のどれかに入り、どの範囲も、字句を一つ以上持つ。`Chunk.range` の決まりは、`Requirement.ANALYZER_REQ8` の「範囲」。
-    fn chunks(&self, scope: &Scope) -> Result<Vec<Declaration>, hozo_runtime::Error> {
+    fn chunks(&self, scope: &Scope) -> Result<Vec<Chunk>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.chunks"))
     }
 
@@ -205,7 +204,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.caseTypings"))
     }
 
-    /// decorator_head は `DecoratorDecl` の、修飾、先端、終端の順序を確かめ、宣言の木を返す（`main/docs/grammar.md`「decorator の宣言」）。
+    /// decorator_head は `DecoratorDecl` の、修飾、先端の、名前の後ろ、終端の順序を確かめ、宣言の木を返す（`main/docs/grammar.md`「decorator の宣言」）。
     ///
     /// 形は、三つ: `decorator fn`、`for` の形、`=` の形。次も、順序の違反:
     ///
@@ -220,10 +219,11 @@ pub trait Leaves {
     /// 修飾のうち、核の印（`CoreMark`）は、`marks` に、ほかのデコレータの適用は、`modifiers.decorators` に入る。
     ///
     /// 引数:
+    ///   - named: 宣言の名前を読んだ結果（配線 `declaredName`）。木の `name` は、`named.token`。先端の残りは、`named.next` から 読む。`decorator fn` の形かは、先端の、名前の前の字句が、`fn` かで分ける
     ///   - body: 範囲の本体の木（葉 `wiringBody` が返したもの）。`decorator fn` の形の木の、`FnDecorator.body` に入る
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn decorator_head(&self, chunk: &Chunk, body: &Option<Block>) -> Result<DecoratorDecl, hozo_runtime::Error> {
+    fn decorator_head(&self, chunk: &Chunk, named: &Step, body: &Option<Block>) -> Result<DecoratorDecl, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.decoratorHead"))
     }
 
@@ -309,12 +309,11 @@ impl Impl {
         self.leaves.scopes(tokens)
     }
 
-    /// chunks は名前空間の直下のコードを、宣言ごとの範囲に分け、宣言ごとに、名前空間、名前、`export` の有無の組を作る。並びは、コードの順。
-    /// 誤りは、見つけない。
+    /// chunks は名前空間の直下のコードを、宣言ごとの範囲に分ける。並びは、コードの順。誤りは、見つけない。宣言の種類も、名前も、読まない。
     ///
     /// 本体の中の要素は、本体を持つ範囲の `Chunk.body` に入る。範囲の始まりは、分類 `Boundary` が決める。どの字句も、ちょうど一つの
     /// 範囲の、修飾、先端、終端のどれかに入り、どの範囲も、字句を一つ以上持つ。`Chunk.range` の決まりは、`Requirement.ANALYZER_REQ8` の「範囲」。
-    pub(crate) fn chunks(&self, scope: &Scope) -> Result<Vec<Declaration>, hozo_runtime::Error> {
+    pub(crate) fn chunks(&self, scope: &Scope) -> Result<Vec<Chunk>, hozo_runtime::Error> {
         self.leaves.chunks(scope)
     }
 
@@ -463,7 +462,7 @@ impl Impl {
         self.leaves.case_typings(at)
     }
 
-    /// decorator_head は `DecoratorDecl` の、修飾、先端、終端の順序を確かめ、宣言の木を返す（`main/docs/grammar.md`「decorator の宣言」）。
+    /// decorator_head は `DecoratorDecl` の、修飾、先端の、名前の後ろ、終端の順序を確かめ、宣言の木を返す（`main/docs/grammar.md`「decorator の宣言」）。
     ///
     /// 形は、三つ: `decorator fn`、`for` の形、`=` の形。次も、順序の違反:
     ///
@@ -478,11 +477,12 @@ impl Impl {
     /// 修飾のうち、核の印（`CoreMark`）は、`marks` に、ほかのデコレータの適用は、`modifiers.decorators` に入る。
     ///
     /// 引数:
+    ///   - named: 宣言の名前を読んだ結果（配線 `declaredName`）。木の `name` は、`named.token`。先端の残りは、`named.next` から 読む。`decorator fn` の形かは、先端の、名前の前の字句が、`fn` かで分ける
     ///   - body: 範囲の本体の木（葉 `wiringBody` が返したもの）。`decorator fn` の形の木の、`FnDecorator.body` に入る
     ///
     /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn decorator_head(&self, chunk: &Chunk, body: &Option<Block>) -> Result<DecoratorDecl, hozo_runtime::Error> {
-        self.leaves.decorator_head(chunk, body)
+    pub(crate) fn decorator_head(&self, chunk: &Chunk, named: &Step, body: &Option<Block>) -> Result<DecoratorDecl, hozo_runtime::Error> {
+        self.leaves.decorator_head(chunk, named, body)
     }
 
     /// duplicates は宣言の表の行のうち、同じスコープ（`Declaration.namespace`）に、同じ名前の、前の行があるものを返す。並びは、表の順。

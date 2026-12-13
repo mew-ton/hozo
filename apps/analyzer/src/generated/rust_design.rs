@@ -45,7 +45,7 @@ pub trait Requirements {
     ///
     /// 配線の本体の中では、囲む文とアームの頭に誤りがあっても、並びに誤りがあっても、中のブロックと、ほかの要素を、読む。誤りの
     /// ある単位が、木から欠ける決まりは、`Requirement.ANALYZER_REQ13`。
-    /// 指している設計: hozo.analyzer.scopes、hozo.analyzer.tagViolations、hozo.analyzer.plainTagViolations、hozo.analyzer.confinedModelMember、hozo.analyzer.confinedUnionMember、hozo.analyzer.wiringBody、hozo.analyzer.confinedCase、hozo.analyzer.confined、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.scopes、hozo.analyzer.tagViolations、hozo.analyzer.plainTagViolations、hozo.analyzer.confinedModelMember、hozo.analyzer.confinedUnionMember、hozo.analyzer.wiringBody、hozo.analyzer.confinedCase、hozo.analyzer.confinedRest、hozo.analyzer.confined、hozo.analyzer.parse
     fn analyzer_req4(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req5 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ5: 同じスコープに、同じ名前の宣言が二つ以上あれば、後の宣言ごとに、診断にする（`main/docs/resolve.md`「名前空間の併合と重複」）:
     /// 重さは error、コードは `RES_REQ6`、位置は、後の宣言の名前。

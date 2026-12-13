@@ -477,17 +477,14 @@ impl Chunk {
     }
 }
 
-/// Declaration は宣言一つ: 範囲と、依存関係を調べるのに要る組（どの名前空間の、どの名前の宣言で、ほかの名前空間から見えるか）。
+/// Declaration は宣言一つ: 名前空間の直下の範囲と、その名前空間。
 ///
-/// 宣言の種類は、分類 `Kind` が言う。
+/// 宣言の種類は、分類 `Kind` が言う。宣言の名前と、`export` の有無は、持たない: 名前は、配線 `declaredName` が読み、`export` は、
+/// 宣言の木の修飾（`Modifiers.exported`）が持つ。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Declaration {
     /// 宣言のある名前空間の名前（`Scope.name`）
     pub namespace: String,
-    /// 宣言の名前。頭の語の後ろの、名前の位置の字句が、名前として読めなければ、ない
-    pub name: Option<Token>,
-    /// 修飾に `export` があるか
-    pub exported: bool,
     /// 宣言の範囲
     pub chunk: Chunk,
 }
@@ -496,8 +493,6 @@ impl hozo_runtime::Json for Declaration {
     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "namespace", &self.namespace)?;
-        hozo_runtime::json::write_optional(&mut m, "name", &self.name)?;
-        hozo_runtime::json::write_field(&mut m, "exported", &self.exported)?;
         hozo_runtime::json::write_field(&mut m, "chunk", &self.chunk)?;
         hozo_runtime::json::end_object(m)
     }
@@ -513,22 +508,16 @@ impl hozo_runtime::json::Object for Declaration {
     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
         let mut f0 = None;
         let mut f1 = None;
-        let mut f2 = None;
-        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "namespace" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "name" => f1 = hozo_runtime::json::read_field(&mut a)?,
-                "exported" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "chunk" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "chunk" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             namespace: hozo_runtime::json::required(f0, "namespace")?,
-            name: f1,
-            exported: hozo_runtime::json::required(f2, "exported")?,
-            chunk: hozo_runtime::json::required(f3, "chunk")?,
+            chunk: hozo_runtime::json::required(f1, "chunk")?,
         })
     }
 }
@@ -538,8 +527,6 @@ impl hozo_runtime::Validate for Declaration {}
 /// Declaration の下書き。値を入れてから、Declaration::build で仕上げる。
 pub struct DeclarationDraft {
     pub namespace: String,
-    pub name: Option<Token>,
-    pub exported: bool,
     pub chunk: Chunk,
 }
 
@@ -548,8 +535,6 @@ impl Declaration {
     pub fn build(draft: DeclarationDraft) -> Result<Declaration, hozo_runtime::ValidationError> {
         let value = Declaration {
             namespace: draft.namespace,
-            name: draft.name,
-            exported: draft.exported,
             chunk: draft.chunk,
         };
         hozo_runtime::Validate::validate(&value)?;
@@ -559,8 +544,9 @@ impl Declaration {
 
 /// Entry は宣言の表の一行: 名前を宣言する宣言一つと、そのファイル。
 ///
-/// 表に入るのは、名前の読めた宣言（`Declaration.name` がある）。頭や本体に、構文の誤りがあっても、入る。`bind`（名前を宣言
-/// しない）と、どの種類でもない宣言（`Kind.Unknown`）は、入らない。スコープは、`Declaration.namespace`。
+/// 表に入るのは、名前の読めた宣言: 配線 `declaredName` が、誤りなく、名前を返した宣言。名前の後ろの頭や、修飾や、本体に、
+/// 構文の誤りがあっても、入る。`bind`（名前を宣言しない）と、どの種類でもない宣言（`Kind.Unknown`）は、入らない。スコープは、
+/// `Declaration.namespace`。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entry {
     /// 宣言のあるファイルのパス
@@ -630,11 +616,14 @@ impl Entry {
     }
 }
 
-/// FileRead はファイルを読んだ結果: ファイル一つの分（配線 `fileRead`）か、すべてのファイルの分を、ファイルの順に並べたもの（配線 `filesRead`）
+/// FileRead はファイルを読んだ結果: 宣言一つの分（配線 `confined`）か、ファイル一つの分（配線 `fileRead`）か、すべてのファイルの分を、
+/// ファイルの順に並べたもの（配線 `filesRead`）
 #[derive(Debug, Clone, PartialEq)]
 pub struct FileRead {
     /// 字句と構文の誤りの診断
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    /// 頭に誤りのなかった宣言の木。書いた順
+    pub trees: Vec<Tree>,
     /// 宣言のうち、宣言の表に入るもの。書いた順
     pub entries: Vec<Entry>,
 }
@@ -643,6 +632,7 @@ impl hozo_runtime::Json for FileRead {
     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::write_field(&mut m, "trees", &self.trees)?;
         hozo_runtime::json::write_field(&mut m, "entries", &self.entries)?;
         hozo_runtime::json::end_object(m)
     }
@@ -658,16 +648,19 @@ impl hozo_runtime::json::Object for FileRead {
     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
         let mut f0 = None;
         let mut f1 = None;
+        let mut f2 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "diagnostics" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "entries" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "trees" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "entries" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             diagnostics: hozo_runtime::json::required(f0, "diagnostics")?,
-            entries: hozo_runtime::json::required(f1, "entries")?,
+            trees: hozo_runtime::json::required(f1, "trees")?,
+            entries: hozo_runtime::json::required(f2, "entries")?,
         })
     }
 }
@@ -677,6 +670,7 @@ impl hozo_runtime::Validate for FileRead {}
 /// FileRead の下書き。値を入れてから、FileRead::build で仕上げる。
 pub struct FileReadDraft {
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+    pub trees: Vec<Tree>,
     pub entries: Vec<Entry>,
 }
 
@@ -685,6 +679,7 @@ impl FileRead {
     pub fn build(draft: FileReadDraft) -> Result<FileRead, hozo_runtime::ValidationError> {
         let value = FileRead {
             diagnostics: draft.diagnostics,
+            trees: draft.trees,
             entries: draft.entries,
         };
         hozo_runtime::Validate::validate(&value)?;
@@ -2436,76 +2431,6 @@ impl ParamsRead {
     /// 下書きから ParamsRead を仕上げる。
     pub fn build(draft: ParamsReadDraft) -> Result<ParamsRead, hozo_runtime::ValidationError> {
         let value = ParamsRead {
-            params: draft.params,
-            next: draft.next,
-        };
-        hozo_runtime::Validate::validate(&value)?;
-        Ok(value)
-    }
-}
-
-/// FnHeadRead は名前と、引数の並びを読んだ結果: 関数の頭（`FnHead`）と、例外の宣言の頭
-#[derive(Debug, Clone, PartialEq)]
-pub struct FnHeadRead {
-    /// 関数か、例外の名前
-    pub name: Token,
-    /// 引数。書いた順。例外の宣言で、括弧を書いていなければ、空
-    pub params: Vec<Param>,
-    /// 引数の並びの後ろの位置。例外の宣言で、括弧を書いていなければ、名前の後ろの位置
-    pub next: Cursor,
-}
-
-impl hozo_runtime::Json for FnHeadRead {
-    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        let mut m = hozo_runtime::json::begin_object(s)?;
-        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
-        hozo_runtime::json::write_field(&mut m, "params", &self.params)?;
-        hozo_runtime::json::write_field(&mut m, "next", &self.next)?;
-        hozo_runtime::json::end_object(m)
-    }
-
-    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        hozo_runtime::json::read_object(d)
-    }
-}
-
-impl hozo_runtime::json::Object for FnHeadRead {
-    const NAME: &'static str = "hozo.analyzer.FnHeadRead";
-
-    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
-        let mut f0 = None;
-        let mut f1 = None;
-        let mut f2 = None;
-        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
-            match key.as_str() {
-                "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "params" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "next" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
-                _ => hozo_runtime::json::skip(&mut a)?,
-            }
-        }
-        Ok(Self {
-            name: hozo_runtime::json::required(f0, "name")?,
-            params: hozo_runtime::json::required(f1, "params")?,
-            next: hozo_runtime::json::required(f2, "next")?,
-        })
-    }
-}
-
-impl hozo_runtime::Validate for FnHeadRead {}
-
-/// FnHeadRead の下書き。値を入れてから、FnHeadRead::build で仕上げる。
-pub struct FnHeadReadDraft {
-    pub name: Token,
-    pub params: Vec<Param>,
-    pub next: Cursor,
-}
-
-impl FnHeadRead {
-    /// 下書きから FnHeadRead を仕上げる。
-    pub fn build(draft: FnHeadReadDraft) -> Result<FnHeadRead, hozo_runtime::ValidationError> {
-        let value = FnHeadRead {
-            name: draft.name,
             params: draft.params,
             next: draft.next,
         };
@@ -6223,12 +6148,12 @@ impl hozo_runtime::Json for Tree {
 
 impl hozo_runtime::Validate for Tree {}
 
-/// TreesRead は宣言を読んだ結果: 宣言一つの分か、いくつかの宣言の分を、書いた順に並べたもの
+/// TreesRead は宣言一つの、名前の後ろを読んだ結果（配線 `confinedRest`）
 #[derive(Debug, Clone, PartialEq)]
 pub struct TreesRead {
     /// 誤りの診断
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
-    /// 頭に誤りのなかった宣言の木。書いた順
+    /// 宣言の木一つ。頭に誤りがあれば、空
     pub trees: Vec<Tree>,
 }
 
