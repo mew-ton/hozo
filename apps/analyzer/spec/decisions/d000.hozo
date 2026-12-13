@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR8）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR9）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR8 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR9 */
   classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -462,5 +462,56 @@ namespace hozo.decisions {
     @adr.amends(Decision000.ANALYZER_ADR2, Decision000.ANALYZER_ADR3, Decision000.ANALYZER_ADR6)
     @adr.proposed
     ANALYZER_ADR8;
+
+    /**
+     * 宣言の頭は、名前までと、その後ろの、二つに分けて、一度ずつ読む。宣言の表（行 `Entry` の並び）の行は、名前までを読んだ
+     * 結果から作る。
+     *
+     * | 段 | op | すること |
+     * |---|---|---|
+     * | 範囲に分ける | 葉 `chunks` | 名前空間の直下のコード（`Scope`）を、範囲（`Chunk`）の並びにする。宣言の種類、名前、`export` は、読まない |
+     * | 名前空間を添える | 配線 `declarationsOf` | 範囲に、名前空間の名前（`Scope.name`）を添えて、宣言（`Declaration`: `namespace`、`chunk`）にする |
+     * | 名前まで | 配線 `declaredName` | 宣言の種類（分類 `Kind`）ごとに、先端の、頭の語と名前を読み、名前の字句と、その後ろの位置（`Step`）を返す |
+     * | 名前の後ろ | 配線 `confinedRest` と、宣言の種類ごとの配線 | 修飾、先端の残り（`Step.next` から）、終端、本体を読み、宣言の木（`Tree`）を返す |
+     *
+     * - **名前の位置**は、配線 `declaredName` だけが持つ: `read` と `effect` は、頭の語、`fn`、命名。`decorator` は、
+     *   `decorator`、`fn`（省ける）、名前（命名か、予約語）。ほかの種類は、頭の語、命名。どの種類でもない宣言（`Kind.Unknown`）は、
+     *   順序の違反。
+     * - **宣言の種類ごとの配線**（`modelDecl`、`opDecl` など）と、葉 `decoratorHead` は、名前を読んだ結果（`Step`）を受け取り、
+     *   名前の字句を、木の `name` に入れ、先端を、名前の後ろから読む。
+     * - **表に入る宣言**は、配線 `declaredName` が、誤りなく、名前を返した宣言（`bind` を除く）。修飾、先端の残り、終端、本体に、
+     *   構文の誤りがあっても、入る。行のスコープは、`Declaration.namespace`。
+     * - **`export` の有無**を持つのは、宣言の木の修飾（`Modifiers.exported`）だけ。宣言（`Declaration`）と、表の行は、持たない。
+     * - **宣言の頭の診断**は、一つまで。名前までに誤りがあれば、名前の後ろは、読まない: 名前までの誤りと、修飾の誤りの、
+     *   両方がある宣言の診断は、名前までの誤り。
+     * - **ファイル一つを読んだ結果**（配線 `fileRead` が返す `FileRead`）は、診断、頭に誤りのなかった宣言の木、表の行の、三つ。
+     *   op `parse` も、op `trees` も、配線 `fileRead` を読む。
+     *
+     * @adr.context 葉 `chunks` は、宣言ごとに、範囲と、名前空間の名前、宣言の名前（`Declaration.name`）、`export` の有無
+     *   （`Declaration.exported`）の組を作っていた（決定 ANALYZER_ADR2）。名前の位置は、宣言の種類で違う（`read fn 名前`）ので、
+     *   葉 `chunks` は、宣言の種類を、分類 `Kind` と別に、見分けていた。宣言を読む配線は、葉 `chunks` が読んだ名前と `export` の
+     *   字句を、もう一度読んで、順序を確かめていた（配線 `headName`: 頭の語と、命名。配線 `exportable`: 修飾）。宣言の表
+     *   （決定 ANALYZER_ADR4）は、`Declaration.name` から作り、ファイルを読んだ結果は、診断と表の行（`FileRead`）と、診断と木
+     *   （`TreesRead`）の、二つの配線の流れに分かれていた。
+     * @adr.consequence `Declaration.name` と `Declaration.exported` は、ない。葉 `chunks` が返すのは、範囲の並び（`Chunk[]`）。
+     *   配線 `headName`、`fnHead`（`fn`、命名、引数の並び）、`exceptionHead`（`exception`、命名、引数の並び）、`namedEntry`、
+     *   `entries` と、型 `FnHeadRead` は、ない。葉 `decoratorHead` の引数は、範囲、名前を読んだ結果、本体の木の、三つで、
+     *   `decorator fn` の形かは、葉が、名前の前の字句で分ける。頭に誤りのある宣言の、`export` の有無は、どこからも、得られない。
+     *   修飾と、名前の、両方に誤りのある宣言（`export export model 1 { }`）の診断の位置は、名前の位置の字句（`1`。未決: #651）。op `trees` の
+     *   戻り値から、宣言の名前空間を、得られないことは、変わらない（決定 ANALYZER_ADR7）。
+     * @adr.alternative 宣言の表を、宣言の木（名前の字句と、`Modifiers.exported`）から作る: 頭に誤りのある宣言は、木に
+     *   ならないので、名前が読めていても、表から落ち、その宣言を使う所に、後の解析が、「見つからない」の診断を重ねる
+     * @adr.alternative 葉 `chunks` が、宣言の種類と、名前と、`export` を、値で返し、配線は、それを見るだけにする: 種類ごとの、
+     *   名前の位置（頭の字句の順序）が、葉の中に入り、仕様から読めない。名前の前後の順序を確かめる配線と、葉の、二つが、
+     *   同じ頭を読むことは、変わらない
+     * @adr.alternative 修飾、名前、名前の後ろの順に読み、修飾に誤りがあっても、名前を読む: 修飾の誤りを、名前を読み終える
+     *   まで、値で持っておく型が要る。修飾の読み方（`export` を書けるか、デコレータの適用を書けるか）は、宣言の種類で違うので、
+     *   種類で分ける配線が、名前の前と、後ろの、二つになる
+     * @adr.alternative 表の行に、`export` の有無を持たせる: 修飾を、名前の後ろと別の段で読むことになり、宣言の木の
+     *   `Modifiers.exported` と、同じ字句を、二つの所が持つ
+     */
+    @adr.amends(Decision000.ANALYZER_ADR2, Decision000.ANALYZER_ADR4, Decision000.ANALYZER_ADR6, Decision000.ANALYZER_ADR8)
+    @adr.proposed
+    ANALYZER_ADR9;
   }
 }
