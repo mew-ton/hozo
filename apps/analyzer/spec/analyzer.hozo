@@ -687,6 +687,7 @@ namespace hozo.analyzer {
     Missing: "missing";
     Ambiguous: "ambiguous";
     Namespace: "namespace";
+    Member: "member";
   }
 
   /** 名前一つを探した結果の、場合分け */
@@ -699,6 +700,8 @@ namespace hozo.analyzer {
     Ambiguous: Lookup as "ambiguous";
     /** 宣言でなく、名前空間を指す。未決: #664 */
     Namespace: Lookup as "namespace";
+    /** 修飾した名前の、最後の要素の前までが、名前空間でなく、宣言を指す: 宣言の先を辿る名前（`M.field`、`V.Case`） */
+    Member: Lookup as "member";
   }
 
   /** 名前を解決した結果 */
@@ -3302,7 +3305,7 @@ namespace hozo.analyzer {
   /** 曖昧な名前のメッセージ。文は、この op の実装が決める */
   fn ambiguousMessage(name: Token): string;
 
-  /** 名前一つを解決する: 見つかれば、参照一つ。見つからないか、曖昧なら、診断一つ。名前空間を指すなら、どちらも、ない */
+  /** 名前一つを解決する: 見つかれば、参照一つ。見つからないか、曖昧なら、診断一つ。名前空間を指すか、宣言の先を辿るなら、どちらも、ない */
   @prd.ref(Requirement.ANALYZER_REQ21, Requirement.ANALYZER_REQ22, Requirement.ANALYZER_REQ23)
   fn resolvedName(name: Token, placed: Placed, spec: FileRead, vocabulary: FileRead): Resolved {
     val result = lookup(name, placed, spec, vocabulary);
@@ -3321,6 +3324,9 @@ namespace hozo.analyzer {
         found = { references: [], diagnostics: [{ severity: hozo.common.Severity.Error, code: "RES_REQ2", message: text, file: placed.file, range: name.range }] };
       };
       Namespace => {
+        found = { references: [], diagnostics: [] };
+      };
+      Member => {
         found = { references: [], diagnostics: [] };
       };
     }
