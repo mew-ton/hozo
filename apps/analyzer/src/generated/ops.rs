@@ -317,6 +317,7 @@ pub trait Leaves {
     ///   `case of` の後ろの型も）、`extends` の後ろの名前（`ModelDecl.base`）、union の名前だけのメンバー（`UnionMember.name` の
     ///   うち、`type` のないもの）。型の式の名前のうち、核の型と形の名前（葉 `coreNamed` と同じ）は、返さない。
     /// - 節（`Clause`）と、効果の `throws`（`EffectType.throws`）: 例外の名前、`halts` の後ろの名前、`reads` と `effects` の要素。
+    ///   `decorator fn` の節に書いた、その宣言の引数の名前（`catches error` の `error`）は、返さない。
     /// - 宛先: `read` の状態の名前（`ReadType.target`）、効果の、状態の名前と操作（`BuiltinEffect.target`）、遷移の、状態か分類の
     ///   名前（`Transition.subject`）、デコレータの引数の種類の、`on` の後ろ（`AnyType.on`）。
     /// - デコレータ: 適用の名前（`Decorator.name`。名前付きのデコレータの宣言の、`=` の後ろも）と、修飾の説明のコメント
@@ -696,6 +697,7 @@ impl Impl {
     ///   `case of` の後ろの型も）、`extends` の後ろの名前（`ModelDecl.base`）、union の名前だけのメンバー（`UnionMember.name` の
     ///   うち、`type` のないもの）。型の式の名前のうち、核の型と形の名前（葉 `coreNamed` と同じ）は、返さない。
     /// - 節（`Clause`）と、効果の `throws`（`EffectType.throws`）: 例外の名前、`halts` の後ろの名前、`reads` と `effects` の要素。
+    ///   `decorator fn` の節に書いた、その宣言の引数の名前（`catches error` の `error`）は、返さない。
     /// - 宛先: `read` の状態の名前（`ReadType.target`）、効果の、状態の名前と操作（`BuiltinEffect.target`）、遷移の、状態か分類の
     ///   名前（`Transition.subject`）、デコレータの引数の種類の、`on` の後ろ（`AnyType.on`）。
     /// - デコレータ: 適用の名前（`Decorator.name`。名前付きのデコレータの宣言の、`=` の後ろも）と、修飾の説明のコメント
