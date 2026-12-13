@@ -967,6 +967,7 @@ pub enum Lookup {
     Missing,
     Ambiguous,
     Namespace,
+    Member,
 }
 
 impl hozo_runtime::Json for Lookup {
@@ -976,6 +977,7 @@ impl hozo_runtime::Json for Lookup {
             Self::Missing => hozo_runtime::json::write_literal_value(s, "\"missing\""),
             Self::Ambiguous => hozo_runtime::json::write_literal_value(s, "\"ambiguous\""),
             Self::Namespace => hozo_runtime::json::write_literal_value(s, "\"namespace\""),
+            Self::Member => hozo_runtime::json::write_literal_value(s, "\"member\""),
         }
     }
 
@@ -986,12 +988,14 @@ impl hozo_runtime::Json for Lookup {
             hozo_runtime::json::Arm::Literal("\"missing\""),
             hozo_runtime::json::Arm::Literal("\"ambiguous\""),
             hozo_runtime::json::Arm::Literal("\"namespace\""),
+            hozo_runtime::json::Arm::Literal("\"member\""),
         ])?;
         match arm {
             0 => Ok(Self::Found(v.read()?)),
             1 => Ok(Self::Missing),
             2 => Ok(Self::Ambiguous),
             3 => Ok(Self::Namespace),
+            4 => Ok(Self::Member),
             _ => Err(v.unreadable("hozo.analyzer.Lookup")),
         }
     }

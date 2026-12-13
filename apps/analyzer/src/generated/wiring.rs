@@ -1892,7 +1892,7 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// resolved_name は名前一つを解決する: 見つかれば、参照一つ。見つからないか、曖昧なら、診断一つ。名前空間を指すなら、どちらも、ない
+    /// resolved_name は名前一つを解決する: 見つかれば、参照一つ。見つからないか、曖昧なら、診断一つ。名前空間を指すか、宣言の先を辿るなら、どちらも、ない
     pub(crate) fn resolved_name(&self, name: &Token, placed: &Placed, spec: &FileRead, vocabulary: &FileRead) -> Result<Resolved, hozo_runtime::Error> {
         let result: Lookup = self.lookup(&name, &placed, &spec, &vocabulary)?;
         let found: Resolved;
@@ -1944,6 +1944,13 @@ impl Impl {
             }
             // Namespace: result は "namespace"
             Lookup::Namespace => {
+                found = Resolved {
+                    references: Vec::new(),
+                    diagnostics: Vec::new(),
+                };
+            }
+            // Member: result は "member"
+            Lookup::Member => {
                 found = Resolved {
                     references: Vec::new(),
                     diagnostics: Vec::new(),
