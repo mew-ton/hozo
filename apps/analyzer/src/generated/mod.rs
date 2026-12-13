@@ -20,7 +20,7 @@
 //! - 木を返す op（決定 ANALYZER_ADR7）: `trees` は、ファイル一つの宣言の木を返す。op `parse` は、木を返さない。
 //! - 宣言の表（決定 ANALYZER_ADR4、ANALYZER_ADR9、ANALYZER_ADR10）: 名前の読めた宣言を、仕様のファイルと、語彙のファイルで、
 //!   別の並び（`Entry`）に集め、名前の重なり（`duplicates`）と、似た名前（`similar`）と、核の型と形の名前（`coreNamed`）を、
-//!   診断にする（`tableMistakes`）。
+//!   診断にする（`nameMistakes`）。
 //! - 宣言の中の名前（決定 ANALYZER_ADR12）: 宣言の木から、宣言の中で宣言する名前と、比べる相手（`Rival`）を取り出し、名前の
 //!   重なり（分類 `Rivalry`）を、診断にする（`rivalMistakes`）。
 //! - 名前の解決（決定 ANALYZER_ADR13）: 宣言の木は、変えない。木に書いた名前（葉 `uses`）ごとに、指す宣言を探し（葉 `lookup`、

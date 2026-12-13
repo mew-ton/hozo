@@ -7,8 +7,8 @@ use super::*;
 /// Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。Impl が実装する。
 pub trait Ops {
     /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、仕様のファイルの診断（配線 `fileMistakes`）、
-    /// 語彙のファイルの診断、宣言の表の、名前の誤り（配線 `tableMistakes`）、語彙の名前空間に書いたブロック
-    /// （配線 `claimedMistakes`）、名前の解決の誤り（配線 `resolved`）。
+    /// 語彙のファイルの診断、宣言の表と、名前空間のブロックの、名前の誤り
+    /// （配線 `nameMistakes`）、名前の解決の誤り（配線 `resolved`）。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
@@ -313,7 +313,7 @@ pub trait Leaves {
 
     /// uses は宣言の木に書いた、宣言を指す名前。並びは、書いた順。返すのは、型の式の名前（`TypePrefix.Named`。その場で書く model の中も）、
     /// `extends` の後ろの名前（`ModelDecl.base`）、union の名前だけのメンバー（`UnionMember.name` のうち、`type` のないもの）。
-    /// 核の型の名前は、返さない。分類（`classify`）の対象とケースの型、デコレータの `case of` の後ろの型（引数の種類 `any case of M` と、付ける先 `for case of M`）も、返さない。
+    /// 核の型と形の名前（葉 `coreNamed` と同じ）は、返さない。分類（`classify`）の対象とケースの型、デコレータの `case of` の後ろの型（引数の種類 `any case of M` と、付ける先 `for case of M`）も、返さない。
     fn uses(&self, tree: &Tree) -> Result<Vec<Token>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.uses"))
     }
@@ -324,6 +324,10 @@ pub trait Leaves {
     /// - 修飾しない名前は、書いた所の名前空間の宣言。なければ、ファイルの直下の宣言。外側の名前空間の宣言は、探さない。
     /// - 修飾した名前は、最後の要素の前までが、名前空間の名前で、最後の要素が、その名前空間の宣言。名前空間の名前は、
     ///   書いた所によらず、いちばん外側から読む。
+    /// - 名前空間の名前は、名前空間のブロックの名前（`Space` の `Heading.name`）。`namespace a.b { }` だけがあるとき、`a` は、
+    ///   名前空間の名前でない。
+    /// - `Outcome.Member` の、最後の要素の前までが指す宣言は、名前そのものと同じに探す。
+    /// - 二つ以上のケースに当たる名前は、`Ambiguous`、`Found`、`Namespace`、`Member`、`Missing` の順で、最初に当たるもの。
     ///
     /// 引数:
     ///   - name: 葉 `uses` が返した名前
@@ -676,7 +680,7 @@ impl Impl {
 
     /// uses は宣言の木に書いた、宣言を指す名前。並びは、書いた順。返すのは、型の式の名前（`TypePrefix.Named`。その場で書く model の中も）、
     /// `extends` の後ろの名前（`ModelDecl.base`）、union の名前だけのメンバー（`UnionMember.name` のうち、`type` のないもの）。
-    /// 核の型の名前は、返さない。分類（`classify`）の対象とケースの型、デコレータの `case of` の後ろの型（引数の種類 `any case of M` と、付ける先 `for case of M`）も、返さない。
+    /// 核の型と形の名前（葉 `coreNamed` と同じ）は、返さない。分類（`classify`）の対象とケースの型、デコレータの `case of` の後ろの型（引数の種類 `any case of M` と、付ける先 `for case of M`）も、返さない。
     pub(crate) fn uses(&self, tree: &Tree) -> Result<Vec<Token>, hozo_runtime::Error> {
         self.leaves.uses(tree)
     }
@@ -687,6 +691,10 @@ impl Impl {
     /// - 修飾しない名前は、書いた所の名前空間の宣言。なければ、ファイルの直下の宣言。外側の名前空間の宣言は、探さない。
     /// - 修飾した名前は、最後の要素の前までが、名前空間の名前で、最後の要素が、その名前空間の宣言。名前空間の名前は、
     ///   書いた所によらず、いちばん外側から読む。
+    /// - 名前空間の名前は、名前空間のブロックの名前（`Space` の `Heading.name`）。`namespace a.b { }` だけがあるとき、`a` は、
+    ///   名前空間の名前でない。
+    /// - `Outcome.Member` の、最後の要素の前までが指す宣言は、名前そのものと同じに探す。
+    /// - 二つ以上のケースに当たる名前は、`Ambiguous`、`Found`、`Namespace`、`Member`、`Missing` の順で、最初に当たるもの。
     ///
     /// 引数:
     ///   - name: 葉 `uses` が返した名前

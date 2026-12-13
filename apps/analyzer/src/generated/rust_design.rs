@@ -384,7 +384,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.uses、hozo.analyzer.lookup、hozo.analyzer.resolvedName、hozo.analyzer.parse
     fn analyzer_req21(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req22 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ22: 同じ所に書いた名前（葉 `uses`）のうち、名前空間でも、宣言でもある所を通るもの（分類 `Outcome` の `Ambiguous`）は、
-    /// 診断にする: 重さは error、コードは `RES_REQ2`、位置は、その名前。
+    /// 診断にする: 重さは error、コードは `RES_REQ2`、位置は、その名前（未決: #663）。
     /// 指している設計: hozo.analyzer.lookup、hozo.analyzer.resolvedName、hozo.analyzer.parse
     fn analyzer_req22(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req23 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ23: 指す宣言が見つかった名前（分類 `Outcome` の `Found`）は、名前ごとに、参照（`Reference`）一つになる。op `references` が、
