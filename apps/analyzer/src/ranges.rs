@@ -4,7 +4,7 @@
 use crate::generated::{
     Boundary, Chunk, Cursor, Declaration, Kind, ModelMember, Scope, Scoping, Token, Violation,
 };
-use crate::lexeme::{end_before, is_qualified_name, lexeme, Lexeme};
+use crate::lexeme::{end_before, is_qualified_name, lexeme, unset_range, Lexeme};
 use crate::tags;
 
 fn is(token: &Token, text: &str) -> bool {
@@ -328,6 +328,7 @@ impl Splitter<'_> {
             next += 1;
         }
         let chunk = Chunk {
+            range: unset_range(),
             modifiers: self.cursor(from, head),
             head: self.cursor(head, at),
             body,
@@ -363,6 +364,7 @@ impl Splitter<'_> {
                 }
                 _ if is(&self.tokens[at], "}") => {
                     chunks.push(Chunk {
+                        range: unset_range(),
                         modifiers: self.cursor(at, at),
                         head: self.cursor(at, at + 1),
                         body: Vec::new(),

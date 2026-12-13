@@ -14,7 +14,9 @@ use crate::generated::{
     KindRef, Modifiers, OutOfOrder, OutOfRange, ParamType, ShapedType, ThrowsClause, Token,
     Transition, TypeExpr, TypeOrKeyword, TypePrefix, Unreadable, ValueTyping,
 };
-use crate::lexeme::{elements, is_qualified_name, is_reserved, lexeme, out_of_range, Lexeme};
+use crate::lexeme::{
+    elements, is_qualified_name, is_reserved, lexeme, out_of_range, unset_range, Lexeme,
+};
 
 pub(crate) type Checked<T = ()> = Result<T, Error>;
 
@@ -298,6 +300,7 @@ pub(crate) fn type_expr(r: &mut Reader<'_>) -> Checked<TypeExpr> {
     let suffixes = type_suffixes(r)?.into_iter().cloned().collect();
     let cases = on_cases(r)?;
     Ok(TypeExpr {
+        range: unset_range(),
         prefix,
         suffixes,
         cases,
@@ -421,7 +424,11 @@ fn decorator(r: &mut Reader<'_>) -> Checked<Decorator> {
     }
     let name = decorator_ref(r)?.clone();
     let args = if r.is("(") { args(r)? } else { Vec::new() };
-    Ok(Decorator { name, args })
+    Ok(Decorator {
+        name,
+        args,
+        range: unset_range(),
+    })
 }
 
 /// 葉 `decorators`。戻り値は、読んだ適用と、その後ろの位置。
@@ -641,6 +648,7 @@ fn case_typing(r: &mut Reader<'_>) -> Checked<CaseTyping> {
         r.expect("as")?;
         if r.is("else") {
             return Ok(CaseTyping::Exception(ExceptionTyping {
+                range: unset_range(),
                 exceptions: Vec::new(),
                 rest: Some(r.bump()?.clone()),
             }));
@@ -650,6 +658,7 @@ fn case_typing(r: &mut Reader<'_>) -> Checked<CaseTyping> {
             exceptions.push(r.qualified()?.clone());
         }
         return Ok(CaseTyping::Exception(ExceptionTyping {
+            range: unset_range(),
             exceptions,
             rest: None,
         }));
@@ -661,7 +670,11 @@ fn case_typing(r: &mut Reader<'_>) -> Checked<CaseTyping> {
     } else {
         TypeOrKeyword::Typed(type_expr(r)?)
     };
-    Ok(CaseTyping::Value(ValueTyping { subject, type_ }))
+    Ok(CaseTyping::Value(ValueTyping {
+        subject,
+        type_,
+        range: unset_range(),
+    }))
 }
 
 /// 葉 `caseTypings`。
@@ -739,6 +752,7 @@ fn case_kind(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<(CaseKind, Option<To
         _ => {}
     }
     let subject = TypeExpr {
+        range: unset_range(),
         prefix,
         suffixes: suffixes.into_iter().cloned().collect(),
         cases: on_cases(r)?,
@@ -797,6 +811,7 @@ fn param_type(r: &mut Reader<'_>, rest: bool) -> Checked<ParamType> {
     let one = |r: &mut Reader<'_>| -> Checked<TypeExpr> {
         if rest {
             Ok(TypeExpr {
+                range: unset_range(),
                 prefix: type_prefix(r)?,
                 suffixes: Vec::new(),
                 cases: Vec::new(),
@@ -960,6 +975,7 @@ pub(crate) fn decorator_head(chunk: &Chunk, body: Option<Block>) -> Checked<Deco
                 Vec::new()
             };
             let tree = DecoratorDecl::Fn(FnDecorator {
+                range: unset_range(),
                 modifiers,
                 marks,
                 name,
@@ -1002,6 +1018,7 @@ pub(crate) fn decorator_head(chunk: &Chunk, body: Option<Block>) -> Checked<Deco
                 ));
             }
             DecoratorDecl::For(ForDecorator {
+                range: unset_range(),
                 modifiers,
                 marks,
                 name,
@@ -1014,10 +1031,12 @@ pub(crate) fn decorator_head(chunk: &Chunk, body: Option<Block>) -> Checked<Deco
             let name = decorator_name(&mut r)?.clone();
             r.expect("=")?;
             let target = Decorator {
+                range: unset_range(),
                 name: decorator_ref(&mut r)?.clone(),
                 args: args(&mut r)?,
             };
             DecoratorDecl::Alias(AliasDecorator {
+                range: unset_range(),
                 modifiers,
                 name,
                 target,
