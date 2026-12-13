@@ -5638,6 +5638,30 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "decorator fn の、包む相手を受ける引数の名前は、節に書けば、解決する",
+            || {
+                assert_diagnostics(
+                    "decorator fn wrap(next: fn): throws next;\n",
+                    &[spans(MISSING, 1, 37, 4)],
+                );
+            },
+        );
+        t.case(
+            "decorator fn の節に書いた、引数の名前で始まる名前は、解決しない",
+            || {
+                assert_diagnostics(
+                    "decorator fn keep(table: any state): reads table.rows effects table.put;\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "節に書いた、核の型の名前は、解決する",
+            || {
+                assert_diagnostics("fn f(): void throws string;\n", &[spans(MISSING, 1, 21, 6)]);
+            },
+        );
+        t.case(
             "op の節に書いた、引数と同じ名前は、解決する",
             || {
                 assert_diagnostics(

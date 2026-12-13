@@ -2229,6 +2229,71 @@ fn uses_of_trees() {
         },
     );
     s.case(
+        "decorator fn: 包む相手を受ける引数は、引数に数えない。節に書いた、その名前は、返す",
+        || {
+            assert_uses("decorator fn wrap(next: fn): throws next;", &["next#1"]);
+            assert_uses(
+                "decorator fn wrap(next: fn, error: any exception): catches error, next recovers;",
+                &["next#1"],
+            );
+        },
+    );
+    s.case(
+        "decorator fn: 節に書いた、引数の名前で始まる名前は、返さない。残りの引数でも",
+        || {
+            assert_uses(
+                "decorator fn keep(table: any state, ...more: any effect): reads table.rows effects table.put, more.post;",
+                &[],
+            );
+        },
+    );
+    s.case(
+        "decorator fn: 引数の名前で始まるのは、先頭の要素が、引数の名前のとき。綴りが、引数の名前で始まるだけの名前は、返す",
+        || {
+            assert_uses(
+                "decorator fn keep(table: any state): reads tables, tables.rows effects other.table, table.put;",
+                &["tables#0", "tables.rows#0", "other.table#0"],
+            );
+        },
+    );
+    s.case(
+        "op: 節に書いた、核の型の名前は、返す",
+        || {
+            assert_uses("fn f(): void throws string;", &["string#0"]);
+        },
+    );
+    s.case(
+        "宣言の前のデコレータの適用の名前: 宣言の種類ごと",
+        || {
+            for declaration in [
+                "model M { id: int; }",
+                "scalar Email extends string;",
+                "union U { A: int; }",
+                "exception Gone;",
+                "classify K of boolean { A: boolean as true; B: boolean as false; }",
+                "state s: int;",
+                "fn f();",
+                "read fn all(): int reads rows;",
+                "effect fn add(): effects rows.post;",
+                "decorator d(x: int) for state;",
+                "decorator fn wrap();",
+                "decorator alias = plain(1);",
+            ] {
+                let source = format!("@nope {declaration}");
+                let name = if declaration.starts_with("decorator alias") {
+                    vec!["nope#0", "plain#0"]
+                } else if declaration.starts_with("read fn") {
+                    vec!["nope#0", "rows#0"]
+                } else if declaration.starts_with("effect fn") {
+                    vec!["nope#0", "rows.post#0"]
+                } else {
+                    vec!["nope#0"]
+                };
+                assert_uses(&source, &name);
+            }
+        },
+    );
+    s.case(
         "デコレータの引数の種類の、on の後ろ",
         || {
             assert_uses(
