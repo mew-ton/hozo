@@ -22,6 +22,40 @@ pub trait Requirements {
     /// （`Requirement.CONFIG_REQ1`）。
     /// 指している設計: hozo.config.load
     fn config_req4(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req5 は、要求 hozo.config.Requirement.CONFIG_REQ5: `[hozo].plugin_dirs` と `[hozo].vocabularies` は、文字列の配列で、書いた並びが、そのまま、`Loaded.pluginDirs` と
+    /// `Loaded.vocabularies` になる。鍵がなければ、空。文字列の配列でなければ、断る: 鍵ごとに、診断を一つ返し、値は、空。
+    ///
+    /// - 文字列でない要素が、一つでもあれば、文字列の配列でない（`["p", 1]`）。
+    /// - 設定のファイルがないときと、TOML として読めないときも、空。
+    /// 指している設計: hozo.config.load
+    fn config_req5(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req6 は、要求 hozo.config.Requirement.CONFIG_REQ6: `Loaded.transpilers` は、すべての単位（`[[emit]]`）の `transpilers` の名前を、書いた順に並べたもの。単位として読めない
+    /// 所は、飛ばし、診断は、返さない。
+    ///
+    /// - 飛ばすのは、単位ごと: `transpilers` が、文字列の配列でない単位（`["a", 1]`）からは、名前を一つも取らない。
+    /// - 同じ名前が、二つの単位にあれば、二度並ぶ。
+    /// - 設定のファイルがないときと、TOML として読めないときは、空。
+    /// 指している設計: hozo.config.load
+    fn config_req6(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req7 は、要求 hozo.config.Requirement.CONFIG_REQ7: 入っているプラグインは、配線 `installed` が返すもの。読めないマニフェスト（葉 `manifest` が、ないと返す）と、語彙の
+    /// パスが、プラグインのディレクトリの上に出るマニフェスト（分類 `Paths` の `Straying`）は、一つごとに、診断
+    /// （`MAN_REQ3`）にして、プラグインに数えない。
+    /// 指している設計: hozo.config.rejected、hozo.config.confined、hozo.config.installedOne、hozo.config.installed、hozo.config.vocabulary
+    fn config_req7(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req8 は、要求 hozo.config.Requirement.CONFIG_REQ8: 読む語彙のファイルは、語彙を読むプラグイン（配線 `readers`）が配るファイル（葉 `filesOf`）を、葉 `inPathOrder` の順に並べたもの
+    /// 指している設計: hozo.config.supplied、hozo.config.selected、hozo.config.vocabulary
+    fn config_req8(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req9 は、要求 hozo.config.Requirement.CONFIG_REQ9: `vocabularies` の名前のうち、語彙を読めないもの（分類 `Named` の `Absent` と `Silent`）は、名前ごとに、診断（`CFG_REQ20`）に
+    /// する。二度書いた名前（葉 `repeated`）は、名前ごとに、診断（`CFG_REQ3`）にする。
+    ///
+    /// - `CFG_REQ20` は、同じ名前を何度書いても、一つ（葉 `distinct`）。
+    /// - `CFG_REQ3` は、二度目から後の、書いた一つごと: 三度書けば、二つ。
+    /// 指している設計: hozo.config.named、hozo.config.listed、hozo.config.repeatedMistakes、hozo.config.vocabulary
+    fn config_req9(&self, t: &mut hozo_runtime::testing::Suite);
+    /// config_req10 は、要求 hozo.config.Requirement.CONFIG_REQ10: 選んだ語彙のファイルのうち、呼ぶ側が読めなかったもの（葉 `unread`）は、ファイルごとに、診断（`MAN_REQ3`）にする。診断の
+    /// ファイルは、そのファイルを挙げたマニフェスト（`VocabularyFile.manifest`）。
+    /// 指している設計: hozo.config.missing
+    fn config_req10(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -46,6 +80,36 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.config.Requirement.CONFIG_REQ4", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.config_req4(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ5", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req5(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ6", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req6(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ7", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req7(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ8", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req8(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ9", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req9(&mut t);
+        t.finish();
+    });
+    s.case("hozo.config.Requirement.CONFIG_REQ10", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.config_req10(&mut t);
         t.finish();
     });
     s.finish();

@@ -8,14 +8,15 @@ use crate::generated;
 pub(crate) struct InOrder;
 
 impl generated::Leaves for InOrder {
-    /// 設定の診断の後ろに、仕様の診断を並べてから、`main/docs/diagnostics.md`「順序」の鍵で、安定に並べる:
+    /// 設定の診断、語彙を選ぶときの診断、仕様の診断を、この順に並べてから、`main/docs/diagnostics.md`「順序」の鍵で、安定に並べる:
     /// 鍵がすべて同じ診断は、並べる前の順のまま。
     fn in_order(
         &self,
         config: &Vec<Diagnostic>,
+        plugins: &Vec<Diagnostic>,
         spec: &Vec<Diagnostic>,
     ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
-        let mut all: Vec<Diagnostic> = config.iter().chain(spec).cloned().collect();
+        let mut all: Vec<Diagnostic> = config.iter().chain(plugins).chain(spec).cloned().collect();
         all.sort_by(|a, b| key(a).cmp(&key(b)));
         Ok(all)
     }

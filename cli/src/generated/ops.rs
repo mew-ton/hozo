@@ -17,24 +17,26 @@ pub trait Ops {
 /// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
 #[allow(unused_variables)]
 pub trait Leaves {
-    /// in_order は二つの診断の並びを合わせて、表示する順（`main/docs/diagnostics.md`「順序」）に並べる。
+    /// in_order は三つの診断の並びを合わせて、表示する順（`main/docs/diagnostics.md`「順序」）に並べる。
     ///
     /// 引数:
     ///   - config: 設定の診断
+    ///   - plugins: 語彙を選ぶときの診断
     ///   - spec: 仕様の診断
-    fn in_order(&self, config: &Vec<hozo_common::generated::Diagnostic>, spec: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+    fn in_order(&self, config: &Vec<hozo_common::generated::Diagnostic>, plugins: &Vec<hozo_common::generated::Diagnostic>, spec: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.cli.inOrder"))
     }
 }
 
 /// HozoAnalyzerOps は名前空間 hozo.analyzer の op のうち、この名前空間の配線が呼ぶもの。実装は Impl::new の引数 hozo_analyzer に渡す。
 pub trait HozoAnalyzerOps {
-    /// parse は op hozo.analyzer.parse: 仕様のファイルを解析し、見つけた誤りを、診断にして返す: ファイルごとの、字句と構文の誤りと、すべてのファイルの宣言の表の、
-    /// 名前の誤り。
+    /// parse は op hozo.analyzer.parse: 仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、仕様のファイルの、字句と構文の誤り、
+    /// 語彙のファイルの、字句と構文の誤り、宣言の表の、名前の誤り（配線 `tableMistakes`）。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
-    fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+    ///   - vocabulary: 語彙のファイル。`SourceFile.path` は、診断に書くパス（`hozo:plugin/…`）
+    fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }
 
 /// HozoConfigOps は名前空間 hozo.config の op のうち、この名前空間の配線が呼ぶもの。実装は Impl::new の引数 hozo_config に渡す。
@@ -44,6 +46,20 @@ pub trait HozoConfigOps {
     /// 引数:
     ///   - file: 設定のファイル。なければ、ない
     fn load(&self, file: &Option<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Loaded, hozo_runtime::Error>;
+
+    /// missing は op hozo.config.missing: 選んだ語彙のファイルのうち、読めなかったものを、診断にする。
+    ///
+    /// 引数:
+    ///   - chosen: op `vocabulary` が選んだファイル
+    ///   - files: そのうち、呼ぶ側が読めたファイル。パスは、`VocabularyFile.path`
+    fn missing(&self, chosen: &Vec<hozo_config::generated::VocabularyFile>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// vocabulary は op hozo.config.vocabulary: 読む語彙のファイルを選ぶ。
+    ///
+    /// 引数:
+    ///   - loaded: 読んだ設定
+    ///   - manifests: `loaded.pluginDirs` の下の、マニフェストのファイル（`<ディレクトリ>/<名前>/hozo-plugin.toml`。ディレクトリは、 `pluginDirs` に書いたとおり）
+    fn vocabulary(&self, loaded: &hozo_config::generated::Loaded, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<hozo_config::generated::Selected, hozo_runtime::Error>;
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
@@ -73,13 +89,14 @@ impl Impl {
         }
     }
 
-    /// in_order は二つの診断の並びを合わせて、表示する順（`main/docs/diagnostics.md`「順序」）に並べる。
+    /// in_order は三つの診断の並びを合わせて、表示する順（`main/docs/diagnostics.md`「順序」）に並べる。
     ///
     /// 引数:
     ///   - config: 設定の診断
+    ///   - plugins: 語彙を選ぶときの診断
     ///   - spec: 仕様の診断
-    pub(crate) fn in_order(&self, config: &Vec<hozo_common::generated::Diagnostic>, spec: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        self.leaves.in_order(config, spec)
+    pub(crate) fn in_order(&self, config: &Vec<hozo_common::generated::Diagnostic>, plugins: &Vec<hozo_common::generated::Diagnostic>, spec: &Vec<hozo_common::generated::Diagnostic>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        self.leaves.in_order(config, plugins, spec)
     }
 }
 

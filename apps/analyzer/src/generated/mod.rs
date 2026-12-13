@@ -2,9 +2,9 @@
 
 #![allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]
 
-//! IR 生成: 仕様のファイルを読み、解析する。
+//! IR 生成: 仕様のファイルと、語彙のファイルを読み、解析する。
 //!
-//! - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。
+//! - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。語彙のファイルは、仕様のファイルと別の引数（決定 ANALYZER_ADR10）。
 //! - 字句と構文の決まりの持ち主は、`main/docs/grammar.md`。この名前空間は、その決まりを、字句の順序として確かめる。
 //! - 解析の進め方（決定 ANALYZER_ADR2）: ファイルを字句に分け（`tokens`）、字句の並びから、名前空間ごとに、直下のコードを切り出し
 //!   （`scopes`）、直下のコードを、宣言ごとの範囲に分け（`chunks`）、宣言の種類（`Kind`）ごとに、字句の順序を確かめる（`confined`）。
@@ -18,8 +18,8 @@
 //! - 配線の本体（決定 ANALYZER_ADR8）: op、exception、`decorator fn` の本体（`Block`）は、葉 `wiringBody` が、入れ子の中の
 //!   ブロックまで、一度読み、木と、誤り（`Violation`）を、一緒に返す。配線は、誤りを、診断にする。
 //! - 木を返す op（決定 ANALYZER_ADR7）: `trees` は、ファイル一つの宣言の木を返す。op `parse` は、木を返さない。
-//! - 宣言の表（決定 ANALYZER_ADR4、ANALYZER_ADR9）: すべてのファイルの、名前の読めた宣言を、一つの並び（`Entry`）に集め、名前の重なり
-//!   （`duplicates`）と、核の型と形の名前（`coreNamed`）を、診断にする。
+//! - 宣言の表（決定 ANALYZER_ADR4、ANALYZER_ADR9、ANALYZER_ADR10）: 名前の読めた宣言を、仕様のファイルと、語彙のファイルで、
+//!   別の並び（`Entry`）に集め、名前の重なり（`duplicates`）と、核の型と形の名前（`coreNamed`）を、診断にする（`tableMistakes`）。
 
 #[rustfmt::skip]
 mod classify;

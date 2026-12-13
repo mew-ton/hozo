@@ -5,11 +5,17 @@
 //! - 例は、ファイル一つ（`ng_1.hozo`）か、ディレクトリ一つ（`ng_1/`）。規則のディレクトリの `plugins/` は、例ではない。
 //! - ファイルの例は、そのファイル一つを、ディレクトリの例は、直下の `.hozo` のすべてを、名前の順に、一度の op
 //!   `hozo.analyzer.parse` に渡す。渡すパスは、ファイルの名前（`a.hozo`）。
+//! - 語彙のファイルは、設定のツールが選ぶ: 例の設定を op `hozo.config.load` に、設定の `plugin_dirs` の下のマニフェストを
+//!   op `hozo.config.vocabulary` に渡し、選ばれたファイルのうち、読めたものを、選ばれた順に、`parse` の二つ目の引数に渡す
+//!   （渡すパスは、`VocabularyFile.path`）。
+//! - 例の設定は、ディレクトリの例の中の `hozo.toml`、例の隣の `<名前>.toml`、規則のディレクトリの `hozo.toml`、
+//!   `main/tests/rules/hozo.toml` のうち、この順で、最初にあるもの。
+//! - 例のプロジェクトの `plugins/` は、三つの置き場を重ねたもの（`plugin_roots`）。
 //! - 返った診断を、例の注釈と、「ファイル、行、重さ、エラーコード」の組の集合で比べる。一覧にないコードの組は、どちらからも
 //!   外す。
 //! - 例の注釈の書き方の持ち主は、`docs/testing.md`「規則ごとのテスト」。
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -38,6 +44,7 @@ passing! {
     lit_req1 => "LIT_REQ1",
     res_req6 => "RES_REQ6",
     res_req7 => "RES_REQ7",
+    ns_req3 => "NS_REQ3",
 }
 
 /// 比べる組: ファイル、行、重さ、エラーコード。ファイルか位置を持たない診断は、その所が `None`。
@@ -48,10 +55,102 @@ fn rules_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../main/tests/rules")
 }
 
-/// 例一つ: 名前と、渡すファイル（名前と中身。名前の順）。
+/// リポジトリのルート。
+fn repository() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// 設定のファイルの名前。
+const CONFIG: &str = "hozo.toml";
+
+/// 例のプロジェクトで、プラグインの fixture を置くディレクトリ。プロジェクトのルートからの相対パス。
+const PLUGINS: &str = "plugins";
+
+/// 語彙を配るだけのプラグイン: リポジトリの `plugins/<名前>/` を、例のプロジェクトの `plugins/<名前>/` として読む。
+const VOCABULARY_PLUGINS: &[&str] = &["browser", "db", "design", "fs", "http", "valid"];
+
+/// 例一つ: 名前と、渡すファイル（名前と中身。名前の順）と、設定の中身。
 struct Example {
     name: String,
     files: Vec<(String, String)>,
+    config: Option<String>,
+}
+
+/// 例の設定の中身: `candidates` のうち、最初にあるファイル。
+fn config_of(candidates: &[PathBuf]) -> Option<String> {
+    candidates
+        .iter()
+        .find_map(|path| fs::read_to_string(path).ok())
+}
+
+/// エラーコード `code` の例のプロジェクトの `plugins/<名前>/` になるディレクトリ（名前と場所。名前の順）。
+///
+/// 重ねる順は、既定の fixture（`main/tests/rules/plugins/`）、語彙を配るだけのプラグイン（`VOCABULARY_PLUGINS`）、
+/// 規則のディレクトリの `plugins/`。同じ名前は、後のものが勝つ。
+fn plugin_roots(code: &str) -> Vec<(String, PathBuf)> {
+    let mut roots = BTreeMap::new();
+    roots.extend(directories_in(&rules_dir().join(PLUGINS)));
+    for name in VOCABULARY_PLUGINS {
+        roots.insert(name.to_string(), repository().join("plugins").join(name));
+    }
+    roots.extend(directories_in(&rules_dir().join(code).join(PLUGINS)));
+    roots.into_iter().collect()
+}
+
+/// ディレクトリ `dir` の直下の、ディレクトリ（名前と場所）。`dir` がなければ、空。
+fn directories_in(dir: &Path) -> Vec<(String, PathBuf)> {
+    if !dir.is_dir() {
+        return Vec::new();
+    }
+    names_in(dir)
+        .into_iter()
+        .map(|name| (name.clone(), dir.join(name)))
+        .filter(|(_, path)| path.is_dir())
+        .collect()
+}
+
+/// 例の、語彙のファイル: 設定のツールが選んだもののうち、読めたもの。選ばれた順。
+fn vocabulary_of(code: &str, example: &Example) -> Vec<SourceFile> {
+    let config = example.config.clone().map(|content| SourceFile {
+        path: CONFIG.to_string(),
+        content,
+    });
+    let label = format!("{code}/{}", example.name);
+    let loaded = hozo_config::ops()
+        .load(&config)
+        .unwrap_or_else(|err| panic!("{label}: load: want no error, got {err}"));
+    let roots = plugin_roots(code);
+    let manifests: Vec<SourceFile> = if loaded.plugin_dirs.iter().any(|dir| dir == PLUGINS) {
+        roots
+            .iter()
+            .filter_map(|(name, root)| {
+                let content = fs::read_to_string(root.join("hozo-plugin.toml")).ok()?;
+                Some(SourceFile {
+                    path: format!("{PLUGINS}/{name}/hozo-plugin.toml"),
+                    content,
+                })
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let selected = hozo_config::ops()
+        .vocabulary(&loaded, &manifests)
+        .unwrap_or_else(|err| panic!("{label}: vocabulary: want no error, got {err}"));
+    selected
+        .files
+        .iter()
+        .filter_map(|file| {
+            let rest = file.location.strip_prefix(&format!("{PLUGINS}/"))?;
+            let (name, relative) = rest.split_once('/')?;
+            let (_, root) = roots.iter().find(|(known, _)| known == name)?;
+            let content = fs::read_to_string(root.join(relative)).ok()?;
+            Some(SourceFile {
+                path: file.path.clone(),
+                content,
+            })
+        })
+        .collect()
 }
 
 /// ディレクトリ `dir` の直下の、名前（名前の順）。
@@ -79,18 +178,27 @@ fn hozo_files(dir: &Path) -> Vec<(String, String)> {
 /// エラーコード `code` のディレクトリの例: 直下の `.hozo` のファイルと、`plugins` のほかのディレクトリ。
 fn examples(code: &str) -> Vec<Example> {
     let dir = rules_dir().join(code);
+    let shared = [dir.join(CONFIG), rules_dir().join(CONFIG)];
     let mut examples = Vec::new();
     for name in names_in(&dir) {
         let path = dir.join(&name);
         if path.is_dir() && name != "plugins" {
             let files = hozo_files(&path);
             assert!(!files.is_empty(), "{}: no .hozo files", path.display());
-            examples.push(Example { name, files });
+            let config = config_of(&[path.join(CONFIG), shared[0].clone(), shared[1].clone()]);
+            examples.push(Example {
+                name,
+                files,
+                config,
+            });
         } else if path.is_file() && name.ends_with(".hozo") {
             let content = fs::read_to_string(&path).unwrap();
+            let own = dir.join(format!("{}.toml", name.trim_end_matches(".hozo")));
+            let config = config_of(&[own, shared[0].clone(), shared[1].clone()]);
             examples.push(Example {
                 name: name.clone(),
                 files: vec![(name, content)],
+                config,
             });
         }
     }
@@ -126,7 +234,8 @@ fn check_example(code: &str, example: &Example) {
             content: content.clone(),
         })
         .collect();
-    let got: BTreeSet<Found> = match hozo_analyzer::ops().parse(&files) {
+    let vocabulary = vocabulary_of(code, example);
+    let got: BTreeSet<Found> = match hozo_analyzer::ops().parse(&files, &vocabulary) {
         Ok(diagnostics) => diagnostics
             .iter()
             .map(found)

@@ -37,8 +37,12 @@ pub fn run(
 }
 
 impl generated::HozoAnalyzerOps for hozo_analyzer::generated::Impl {
-    fn parse(&self, files: &Vec<SourceFile>) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
-        hozo_analyzer::generated::Impl::parse(self, files)
+    fn parse(
+        &self,
+        files: &Vec<SourceFile>,
+        vocabulary: &Vec<SourceFile>,
+    ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
+        hozo_analyzer::generated::Impl::parse(self, files, vocabulary)
     }
 }
 
@@ -48,5 +52,21 @@ impl generated::HozoConfigOps for hozo_config::generated::Impl {
         file: &Option<SourceFile>,
     ) -> Result<hozo_config::generated::Loaded, hozo_runtime::Error> {
         hozo_config::generated::Impl::load(self, file)
+    }
+
+    fn missing(
+        &self,
+        chosen: &Vec<hozo_config::generated::VocabularyFile>,
+        files: &Vec<SourceFile>,
+    ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
+        hozo_config::generated::Impl::missing(self, chosen, files)
+    }
+
+    fn vocabulary(
+        &self,
+        loaded: &hozo_config::generated::Loaded,
+        manifests: &Vec<SourceFile>,
+    ) -> Result<hozo_config::generated::Selected, hozo_runtime::Error> {
+        hozo_config::generated::Impl::vocabulary(self, loaded, manifests)
     }
 }

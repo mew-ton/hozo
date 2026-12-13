@@ -1,9 +1,9 @@
-// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR10。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR173）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR11。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR173）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR10。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR173 */
+  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR11。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR173 */
   classify Decision000 of never {
     /**
      * コマンドライン（`cli/`）の要求のコード（`CLI_REQ` と番号）は、語彙のプラグイン `cli`（`plugins/cli/spec/requirements.hozo`）の
@@ -111,5 +111,40 @@ namespace hozo.decisions {
      */
     @adr.proposed
     CLI_ADR10;
+
+    /**
+     * コマンドラインは、プラグインのマニフェストと、語彙のファイルを、`read` で読み、仕様のファイルから、`plugin_dirs` の下を除く。
+     *
+     * - **プラグインを探す所**は、設定の `[hozo].plugin_dirs` に書いたディレクトリだけ: `read` の `manifestFiles` が、
+     *   ディレクトリ `d` ごとに、`<d>/<名前>/hozo-plugin.toml` を返す。環境変数 `HOZO_PLUGIN_PATH` と、ホームのディレクトリの
+     *   下（`~/.hozo/plugins`）は、探さない（未決: #657）。
+     * - **語彙のファイル**は、設定のツール `hozo.config.vocabulary` が選んだもの（`hozo.config.VocabularyFile`）を、`read` の
+     *   `vocabularyFiles` が読む。返すファイルのパスは、診断に書くパス（`hozo:plugin/…`）。選んだ場所にファイルがなければ、
+     *   そのファイルは、返さない。返らなかったファイルは、設定のツールの op `hozo.config.missing` に、選んだ並びと、読めた
+     *   並びを渡して、診断（`MAN_REQ3`。ファイルは、そのプラグインのマニフェスト）にする。
+     * - **仕様のファイル**（`read` の `sourceFiles`）は、設定の `sources` の glob に合うファイルのうち、`plugin_dirs` の
+     *   ディレクトリの下にないもの。単位（`[[emit]]`）の `out` の下は、除かない。
+     * - 仕様のファイルと、語彙のファイルは、IR 生成の op `hozo.analyzer.parse` に、別の引数で渡す。
+     *
+     * @adr.context コマンドラインが読むファイルは、設定のファイル（`hozo.toml`）と、設定の `sources` に合う仕様のファイルの、
+     *   二つだった。`read` の `sourceFiles` は、`plugin_dirs` の下も、単位の `out` の下も、除かなかった: 設定のツールが、
+     *   その鍵を読まなかったため（決定 CLI_ADR10）。設定のツールは、`plugin_dirs` を読み、マニフェストから、語彙のファイルを
+     *   選ぶ（決定 CONFIG_ADR3）が、ファイルには、触れない（決定 REPO_ADR166）ので、マニフェストと、語彙の
+     *   ファイルを読む所が要る。コマンドラインには、環境変数を読む口が、ない。
+     * @adr.consequence プロジェクトの外に入れたプラグイン（環境変数 `HOZO_PLUGIN_PATH` のディレクトリと、ホームの下）を、作り直す
+     *   hozoc は、見つけない: その語彙を使う仕様は、`vocabularies` の名前が `CFG_REQ20` になる。プラグインの置き場の下の `.hozo`（語彙のファイル）は、`sources` の glob に合っても、
+     *   仕様のファイルとして読まない。出力先に、glob に合う `.hozo` があるプロジェクトでは、読むファイルが、今の実装
+     *   `hozoc-old` より多い。マニフェストが挙げた語彙のファイルが、場所にないとき、終わり方は、設定の誤り（終了コード 2）で、
+     *   ほかの語彙と、仕様の解析は、続ける。
+     * @adr.alternative 環境変数とホームの下も探す: コマンドラインの `read` に、環境を読む口と、ホームのディレクトリの
+     *   決め方が要り、探す順（`plugin_dirs`、環境変数、ホーム）を、設定のツールに渡す形も要る
+     * @adr.alternative 設定のツールが、マニフェストと、語彙のファイルを、自分で読む: ツールが、ファイルに触れることになり、
+     *   WASM にビルドするツールを、ファイルシステムなしで呼べなくなる（決定 REPO_ADR166）
+     * @adr.alternative `plugin_dirs` の下を、仕様のファイルから除かない: 語彙のファイルが、仕様のファイルとしても読まれ、
+     *   同じ宣言が、二度、宣言の表に入って、名前の重なりの診断になる
+     */
+    @adr.amends(Decision000.CLI_ADR10)
+    @adr.proposed
+    CLI_ADR11;
   }
 }

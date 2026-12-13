@@ -7,8 +7,16 @@ use super::*;
 /// Loaded は読んだ設定
 #[derive(Debug, Clone, PartialEq)]
 pub struct Loaded {
+    /// 設定のファイルのパス。中身に誤りがあっても、同じ。ファイルがなければ、ない
+    pub file: Option<String>,
     /// 仕様のファイルを選ぶ glob の並び（プロジェクトのルートからの相対）
     pub sources: Vec<String>,
+    /// プラグインを探すディレクトリ（`[hozo].plugin_dirs`。プロジェクトのルートからの相対パス）
+    pub plugin_dirs: Vec<String>,
+    /// 語彙を読むプラグインの名前（`[hozo].vocabularies`）
+    pub vocabularies: Vec<String>,
+    /// 単位に書いたトランスパイラの名前
+    pub transpilers: Vec<String>,
     /// 設定を読んで見つけた誤り
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
 }
@@ -16,7 +24,11 @@ pub struct Loaded {
 impl hozo_runtime::Json for Loaded {
     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_optional(&mut m, "file", &self.file)?;
         hozo_runtime::json::write_field(&mut m, "sources", &self.sources)?;
+        hozo_runtime::json::write_field(&mut m, "pluginDirs", &self.plugin_dirs)?;
+        hozo_runtime::json::write_field(&mut m, "vocabularies", &self.vocabularies)?;
+        hozo_runtime::json::write_field(&mut m, "transpilers", &self.transpilers)?;
         hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
         hozo_runtime::json::end_object(m)
     }
@@ -32,16 +44,28 @@ impl hozo_runtime::json::Object for Loaded {
     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
         let mut f0 = None;
         let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        let mut f4 = None;
+        let mut f5 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
-                "sources" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "diagnostics" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "file" => f0 = hozo_runtime::json::read_field(&mut a)?,
+                "sources" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "pluginDirs" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "vocabularies" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "transpilers" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "diagnostics" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
-            sources: hozo_runtime::json::required(f0, "sources")?,
-            diagnostics: hozo_runtime::json::required(f1, "diagnostics")?,
+            file: f0,
+            sources: hozo_runtime::json::required(f1, "sources")?,
+            plugin_dirs: hozo_runtime::json::required(f2, "pluginDirs")?,
+            vocabularies: hozo_runtime::json::required(f3, "vocabularies")?,
+            transpilers: hozo_runtime::json::required(f4, "transpilers")?,
+            diagnostics: hozo_runtime::json::required(f5, "diagnostics")?,
         })
     }
 }
@@ -50,7 +74,11 @@ impl hozo_runtime::Validate for Loaded {}
 
 /// Loaded の下書き。値を入れてから、Loaded::build で仕上げる。
 pub struct LoadedDraft {
+    pub file: Option<String>,
     pub sources: Vec<String>,
+    pub plugin_dirs: Vec<String>,
+    pub vocabularies: Vec<String>,
+    pub transpilers: Vec<String>,
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
 }
 
@@ -58,7 +86,403 @@ impl Loaded {
     /// 下書きから Loaded を仕上げる。
     pub fn build(draft: LoadedDraft) -> Result<Loaded, hozo_runtime::ValidationError> {
         let value = Loaded {
+            file: draft.file,
             sources: draft.sources,
+            plugin_dirs: draft.plugin_dirs,
+            vocabularies: draft.vocabularies,
+            transpilers: draft.transpilers,
+            diagnostics: draft.diagnostics,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Transpiler はマニフェストの `[[transpiler]]` 一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct Transpiler {
+    /// トランスパイラの名前（`name`）
+    pub name: String,
+    /// 依存する、トランスパイラとプラグインの名前（`requires`）
+    pub requires: Vec<String>,
+}
+
+impl hozo_runtime::Json for Transpiler {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::write_field(&mut m, "requires", &self.requires)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Transpiler {
+    const NAME: &'static str = "hozo.config.Transpiler";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "name" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "requires" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            name: hozo_runtime::json::required(f0, "name")?,
+            requires: hozo_runtime::json::required(f1, "requires")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Transpiler {}
+
+/// Transpiler の下書き。値を入れてから、Transpiler::build で仕上げる。
+pub struct TranspilerDraft {
+    pub name: String,
+    pub requires: Vec<String>,
+}
+
+impl Transpiler {
+    /// 下書きから Transpiler を仕上げる。
+    pub fn build(draft: TranspilerDraft) -> Result<Transpiler, hozo_runtime::ValidationError> {
+        let value = Transpiler {
+            name: draft.name,
+            requires: draft.requires,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Manifest は入っているプラグイン一つ: マニフェスト `hozo-plugin.toml` から、語彙を選ぶのに読む所
+#[derive(Debug, Clone, PartialEq)]
+pub struct Manifest {
+    /// プラグインの名前: マニフェストのあるディレクトリの名前
+    pub plugin: String,
+    /// マニフェストのあるディレクトリ。プロジェクトのルートからの相対パス
+    pub dir: String,
+    /// 配る語彙のファイル（`vocabulary`）。マニフェストのディレクトリからの相対パス。書いた順
+    pub vocabulary: Vec<String>,
+    /// 提供するトランスパイラ（`[[transpiler]]`）。書いた順
+    pub transpilers: Vec<Transpiler>,
+}
+
+impl hozo_runtime::Json for Manifest {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "plugin", &self.plugin)?;
+        hozo_runtime::json::write_field(&mut m, "dir", &self.dir)?;
+        hozo_runtime::json::write_field(&mut m, "vocabulary", &self.vocabulary)?;
+        hozo_runtime::json::write_field(&mut m, "transpilers", &self.transpilers)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Manifest {
+    const NAME: &'static str = "hozo.config.Manifest";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        let mut f3 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "plugin" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "dir" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "vocabulary" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "transpilers" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            plugin: hozo_runtime::json::required(f0, "plugin")?,
+            dir: hozo_runtime::json::required(f1, "dir")?,
+            vocabulary: hozo_runtime::json::required(f2, "vocabulary")?,
+            transpilers: hozo_runtime::json::required(f3, "transpilers")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Manifest {}
+
+/// Manifest の下書き。値を入れてから、Manifest::build で仕上げる。
+pub struct ManifestDraft {
+    pub plugin: String,
+    pub dir: String,
+    pub vocabulary: Vec<String>,
+    pub transpilers: Vec<Transpiler>,
+}
+
+impl Manifest {
+    /// 下書きから Manifest を仕上げる。
+    pub fn build(draft: ManifestDraft) -> Result<Manifest, hozo_runtime::ValidationError> {
+        let value = Manifest {
+            plugin: draft.plugin,
+            dir: draft.dir,
+            vocabulary: draft.vocabulary,
+            transpilers: draft.transpilers,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Installed は入っているプラグインと、マニフェストの誤り
+#[derive(Debug, Clone, PartialEq)]
+pub struct Installed {
+    pub plugins: Vec<Manifest>,
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+}
+
+impl hozo_runtime::Json for Installed {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "plugins", &self.plugins)?;
+        hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Installed {
+    const NAME: &'static str = "hozo.config.Installed";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "plugins" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "diagnostics" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            plugins: hozo_runtime::json::required(f0, "plugins")?,
+            diagnostics: hozo_runtime::json::required(f1, "diagnostics")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Installed {}
+
+/// Installed の下書き。値を入れてから、Installed::build で仕上げる。
+pub struct InstalledDraft {
+    pub plugins: Vec<Manifest>,
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+}
+
+impl Installed {
+    /// 下書きから Installed を仕上げる。
+    pub fn build(draft: InstalledDraft) -> Result<Installed, hozo_runtime::ValidationError> {
+        let value = Installed {
+            plugins: draft.plugins,
+            diagnostics: draft.diagnostics,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Chosen は `vocabularies` の名前から選んだプラグインと、名前の誤り
+#[derive(Debug, Clone, PartialEq)]
+pub struct Chosen {
+    pub plugins: Vec<Manifest>,
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+}
+
+impl hozo_runtime::Json for Chosen {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "plugins", &self.plugins)?;
+        hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Chosen {
+    const NAME: &'static str = "hozo.config.Chosen";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "plugins" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "diagnostics" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            plugins: hozo_runtime::json::required(f0, "plugins")?,
+            diagnostics: hozo_runtime::json::required(f1, "diagnostics")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Chosen {}
+
+/// Chosen の下書き。値を入れてから、Chosen::build で仕上げる。
+pub struct ChosenDraft {
+    pub plugins: Vec<Manifest>,
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+}
+
+impl Chosen {
+    /// 下書きから Chosen を仕上げる。
+    pub fn build(draft: ChosenDraft) -> Result<Chosen, hozo_runtime::ValidationError> {
+        let value = Chosen {
+            plugins: draft.plugins,
+            diagnostics: draft.diagnostics,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// VocabularyFile は読む語彙のファイル一つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct VocabularyFile {
+    /// ファイルの場所。プロジェクトのルートからの相対パス
+    pub location: String,
+    /// 診断と IR に出すパス: `hozo:plugin/<プラグインの名前>/<マニフェストからの相対パス>`
+    pub path: String,
+    /// このファイルを挙げたマニフェストのパス（`SourceFile.path`）
+    pub manifest: String,
+}
+
+impl hozo_runtime::Json for VocabularyFile {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "location", &self.location)?;
+        hozo_runtime::json::write_field(&mut m, "path", &self.path)?;
+        hozo_runtime::json::write_field(&mut m, "manifest", &self.manifest)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for VocabularyFile {
+    const NAME: &'static str = "hozo.config.VocabularyFile";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        let mut f2 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "location" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "path" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "manifest" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            location: hozo_runtime::json::required(f0, "location")?,
+            path: hozo_runtime::json::required(f1, "path")?,
+            manifest: hozo_runtime::json::required(f2, "manifest")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for VocabularyFile {}
+
+/// VocabularyFile の下書き。値を入れてから、VocabularyFile::build で仕上げる。
+pub struct VocabularyFileDraft {
+    pub location: String,
+    pub path: String,
+    pub manifest: String,
+}
+
+impl VocabularyFile {
+    /// 下書きから VocabularyFile を仕上げる。
+    pub fn build(draft: VocabularyFileDraft) -> Result<VocabularyFile, hozo_runtime::ValidationError> {
+        let value = VocabularyFile {
+            location: draft.location,
+            path: draft.path,
+            manifest: draft.manifest,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
+/// Selected は読む語彙のファイルを選んだ結果
+#[derive(Debug, Clone, PartialEq)]
+pub struct Selected {
+    /// 読むファイル
+    pub files: Vec<VocabularyFile>,
+    /// マニフェストと、`vocabularies` の誤り
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+}
+
+impl hozo_runtime::Json for Selected {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "files", &self.files)?;
+        hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Selected {
+    const NAME: &'static str = "hozo.config.Selected";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "files" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "diagnostics" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            files: hozo_runtime::json::required(f0, "files")?,
+            diagnostics: hozo_runtime::json::required(f1, "diagnostics")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Selected {}
+
+/// Selected の下書き。値を入れてから、Selected::build で仕上げる。
+pub struct SelectedDraft {
+    pub files: Vec<VocabularyFile>,
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+}
+
+impl Selected {
+    /// 下書きから Selected を仕上げる。
+    pub fn build(draft: SelectedDraft) -> Result<Selected, hozo_runtime::ValidationError> {
+        let value = Selected {
+            files: draft.files,
             diagnostics: draft.diagnostics,
         };
         hozo_runtime::Validate::validate(&value)?;

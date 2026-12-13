@@ -15,10 +15,239 @@ pub struct LoadCase {
     pub then: Option<Box<dyn Fn(&Result<crate::generated::Loaded, hozo_runtime::Error>)>>,
 }
 
+/// NearestCases は、葉 hozo.config.nearest の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait NearestCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> NearestCase;
+}
+
+/// NearestCase は、葉 hozo.config.nearest の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct NearestCase {
+    pub dirs: Vec<String>,
+    pub manifests: Vec<hozo_common::generated::SourceFile>,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>)>>,
+}
+
+/// ManifestCases は、葉 hozo.config.manifest の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ManifestCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ManifestCase;
+}
+
+/// ManifestCase は、葉 hozo.config.manifest の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ManifestCase {
+    pub file: hozo_common::generated::SourceFile,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Option<crate::generated::Manifest>, hozo_runtime::Error>)>>,
+}
+
+/// UnreadableMessageCases は、葉 hozo.config.unreadableMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait UnreadableMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> UnreadableMessageCase;
+}
+
+/// UnreadableMessageCase は、葉 hozo.config.unreadableMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct UnreadableMessageCase {
+    pub file: hozo_common::generated::SourceFile,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// StrayingMessageCases は、葉 hozo.config.strayingMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait StrayingMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> StrayingMessageCase;
+}
+
+/// StrayingMessageCase は、葉 hozo.config.strayingMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct StrayingMessageCase {
+    pub plugin: crate::generated::Manifest,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// UsedCases は、葉 hozo.config.used の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait UsedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> UsedCase;
+}
+
+/// UsedCase は、葉 hozo.config.used の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct UsedCase {
+    pub transpilers: Vec<String>,
+    pub plugins: Vec<crate::generated::Manifest>,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Manifest>, hozo_runtime::Error>)>>,
+}
+
+/// RequiredCases は、葉 hozo.config.required の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait RequiredCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> RequiredCase;
+}
+
+/// RequiredCase は、葉 hozo.config.required の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct RequiredCase {
+    pub transpilers: Vec<String>,
+    pub plugins: Vec<crate::generated::Manifest>,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Manifest>, hozo_runtime::Error>)>>,
+}
+
+/// PluginCases は、葉 hozo.config.plugin の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait PluginCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> PluginCase;
+}
+
+/// PluginCase は、葉 hozo.config.plugin の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct PluginCase {
+    pub name: String,
+    pub plugins: Vec<crate::generated::Manifest>,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Option<crate::generated::Manifest>, hozo_runtime::Error>)>>,
+}
+
+/// NamedMessageCases は、葉 hozo.config.namedMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait NamedMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> NamedMessageCase;
+}
+
+/// NamedMessageCase は、葉 hozo.config.namedMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct NamedMessageCase {
+    pub name: String,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// RepeatedMessageCases は、葉 hozo.config.repeatedMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait RepeatedMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> RepeatedMessageCase;
+}
+
+/// RepeatedMessageCase は、葉 hozo.config.repeatedMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct RepeatedMessageCase {
+    pub name: String,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
+/// RepeatedCases は、葉 hozo.config.repeated の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait RepeatedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> RepeatedCase;
+}
+
+/// RepeatedCase は、葉 hozo.config.repeated の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct RepeatedCase {
+    pub names: Vec<String>,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
+}
+
+/// DistinctCases は、葉 hozo.config.distinct の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait DistinctCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> DistinctCase;
+}
+
+/// DistinctCase は、葉 hozo.config.distinct の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct DistinctCase {
+    pub names: Vec<String>,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<String>, hozo_runtime::Error>)>>,
+}
+
+/// OnceCases は、葉 hozo.config.once の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait OnceCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> OnceCase;
+}
+
+/// OnceCase は、葉 hozo.config.once の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct OnceCase {
+    pub plugins: Vec<crate::generated::Manifest>,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Manifest>, hozo_runtime::Error>)>>,
+}
+
+/// FilesOfCases は、葉 hozo.config.filesOf の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait FilesOfCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> FilesOfCase;
+}
+
+/// FilesOfCase は、葉 hozo.config.filesOf の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct FilesOfCase {
+    pub plugin: crate::generated::Manifest,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::VocabularyFile>, hozo_runtime::Error>)>>,
+}
+
+/// InPathOrderCases は、葉 hozo.config.inPathOrder の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait InPathOrderCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> InPathOrderCase;
+}
+
+/// InPathOrderCase は、葉 hozo.config.inPathOrder の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct InPathOrderCase {
+    pub files: Vec<crate::generated::VocabularyFile>,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::VocabularyFile>, hozo_runtime::Error>)>>,
+}
+
+/// UnreadCases は、葉 hozo.config.unread の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait UnreadCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> UnreadCase;
+}
+
+/// UnreadCase は、葉 hozo.config.unread の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct UnreadCase {
+    pub chosen: Vec<crate::generated::VocabularyFile>,
+    pub files: Vec<hozo_common::generated::SourceFile>,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::VocabularyFile>, hozo_runtime::Error>)>>,
+}
+
+/// UnreadMessageCases は、葉 hozo.config.unreadMessage の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait UnreadMessageCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> UnreadMessageCase;
+}
+
+/// UnreadMessageCase は、葉 hozo.config.unreadMessage の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct UnreadMessageCase {
+    pub file: crate::generated::VocabularyFile,
+    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
     fn load(&self) -> &dyn LoadCases;
+    fn nearest(&self) -> &dyn NearestCases;
+    fn manifest(&self) -> &dyn ManifestCases;
+    fn unreadable_message(&self) -> &dyn UnreadableMessageCases;
+    fn straying_message(&self) -> &dyn StrayingMessageCases;
+    fn used(&self) -> &dyn UsedCases;
+    fn required(&self) -> &dyn RequiredCases;
+    fn plugin(&self) -> &dyn PluginCases;
+    fn named_message(&self) -> &dyn NamedMessageCases;
+    fn repeated_message(&self) -> &dyn RepeatedMessageCases;
+    fn repeated(&self) -> &dyn RepeatedCases;
+    fn distinct(&self) -> &dyn DistinctCases;
+    fn once(&self) -> &dyn OnceCases;
+    fn files_of(&self) -> &dyn FilesOfCases;
+    fn in_path_order(&self) -> &dyn InPathOrderCases;
+    fn unread(&self) -> &dyn UnreadCases;
+    fn unread_message(&self) -> &dyn UnreadMessageCases;
 }
 
 /// run_leaves は、葉ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -28,6 +257,166 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.config.load/OK", || {
         let k = c.load().ok();
         let got = leaves.load(&k.file);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.nearest/OK", || {
+        let k = c.nearest().ok();
+        let got = leaves.nearest(&k.dirs, &k.manifests);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.manifest/OK", || {
+        let k = c.manifest().ok();
+        let got = leaves.manifest(&k.file);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.unreadableMessage/OK", || {
+        let k = c.unreadable_message().ok();
+        let got = leaves.unreadable_message(&k.file);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.strayingMessage/OK", || {
+        let k = c.straying_message().ok();
+        let got = leaves.straying_message(&k.plugin);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.used/OK", || {
+        let k = c.used().ok();
+        let got = leaves.used(&k.transpilers, &k.plugins);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.required/OK", || {
+        let k = c.required().ok();
+        let got = leaves.required(&k.transpilers, &k.plugins);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.plugin/OK", || {
+        let k = c.plugin().ok();
+        let got = leaves.plugin(&k.name, &k.plugins);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.namedMessage/OK", || {
+        let k = c.named_message().ok();
+        let got = leaves.named_message(&k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.repeatedMessage/OK", || {
+        let k = c.repeated_message().ok();
+        let got = leaves.repeated_message(&k.name);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.repeated/OK", || {
+        let k = c.repeated().ok();
+        let got = leaves.repeated(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.distinct/OK", || {
+        let k = c.distinct().ok();
+        let got = leaves.distinct(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.once/OK", || {
+        let k = c.once().ok();
+        let got = leaves.once(&k.plugins);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.filesOf/OK", || {
+        let k = c.files_of().ok();
+        let got = leaves.files_of(&k.plugin);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.inPathOrder/OK", || {
+        let k = c.in_path_order().ok();
+        let got = leaves.in_path_order(&k.files);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.unread/OK", || {
+        let k = c.unread().ok();
+        let got = leaves.unread(&k.chosen, &k.files);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.config.unreadMessage/OK", || {
+        let k = c.unread_message().ok();
+        let got = leaves.unread_message(&k.file);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

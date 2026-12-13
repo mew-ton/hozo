@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR9）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR10）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR9 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR10 */
   classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -514,5 +514,43 @@ namespace hozo.decisions {
     @adr.amends(Decision000.ANALYZER_ADR2, Decision000.ANALYZER_ADR4, Decision000.ANALYZER_ADR6, Decision000.ANALYZER_ADR8)
     @adr.proposed
     ANALYZER_ADR9;
+
+    /**
+     * op `hozo.analyzer.parse` は、仕様のファイルと、語彙のファイルを、別の引数（どちらも `hozo.common.SourceFile` の並び）で
+     * 受け取り、語彙のファイルも、仕様のファイルと同じに読む。
+     *
+     * - **構文**: 語彙のファイルの、字句と構文の誤りは、仕様のファイルと同じコードの診断になる。診断のファイルは、渡された
+     *   `SourceFile.path`（`hozo:plugin/…`）。
+     * - **宣言の表**は、二つ: 仕様のファイルの宣言の並びと、語彙のファイルの宣言の並び。表の行（`Entry`）は、どちらの表の行かを、
+     *   持たない。
+     * - **名前の重なり**は、葉 `duplicates(table, known)` 一つが見つける: `table` の行のうち、同じスコープに、同じ名前の、
+     *   `table` の前の行か、`known` の行があるもの。
+     *   - 仕様の宣言: `duplicates(仕様の表, 語彙の表)` を、`RES_REQ6` にする。位置は、仕様の宣言の名前。
+     *   - 語彙の宣言: `duplicates(語彙の表, [])` を、`NS_REQ3` にする。位置は、後の語彙の宣言の名前。
+     * - **核の型と形の名前**（`RES_REQ7`）は、二つの表の、どちらにも当てる。
+     * - **ファイルの順**は、渡された順。語彙のファイルを、どの順に並べるかは、呼ぶ側が決める。
+     * - op `trees` は、変わらない: ファイル一つの宣言の木を返す。
+     *
+     * @adr.context op `hozo.analyzer.parse` が受け取るのは、仕様のファイルの並び一つで（決定 ANALYZER_ADR1）、宣言の表は、
+     *   すべてのファイルの宣言を、一つの並びに集めたものだった（決定 ANALYZER_ADR4）。語彙（プラグインが配る `.hozo`）は、
+     *   読まなかった。名前の重なりの診断は、相手で、コードと位置が違う: 仕様の宣言どうしと、仕様の宣言と語彙の宣言は
+     *   `RES_REQ6` で、位置は、仕様の側。語彙の宣言どうしは `NS_REQ3` で、位置は、後の語彙の側。読む語彙のファイルは、
+     *   設定のツールが選ぶ（決定 CONFIG_ADR3）。
+     * @adr.consequence 語彙のファイルを渡さない呼び方（`parse(files, [])`）の結果は、引数が一つだったときと同じ。葉 `duplicates`
+     *   の引数は、二つ。同じプラグインの、語彙の宣言どうしの名前の重なりも、`NS_REQ3` になる。語彙の宣言と名前の重なる仕様の
+     *   宣言が、二つあれば、どちらも `RES_REQ6` になる。語彙の宣言を使う所の解決（`RES_REQ1`）、語彙が配る名前空間に、仕様が
+     *   宣言を足すこと（`RES_REQ8`）、語彙どうしで、型の中身が違うこと（`RES_REQ11`）は、確かめない。
+     * @adr.alternative 仕様のファイルと、語彙のファイルを、一つの並びで受け取り、パスの頭（`hozo:plugin/`）で見分ける: 語彙か
+     *   どうかが、パスの書き方の約束に入り、型に出ない
+     * @adr.alternative 表を一つにして、行に、語彙の宣言かどうかの印を持たせる: 重なりを見つける葉が、印の組み合わせ（仕様と
+     *   仕様、仕様と語彙、語彙と語彙）ごとに、どちらの行を返すかを、中で決めることになり、仕様から読めない
+     * @adr.alternative 語彙のファイルを、構文を確かめずに、宣言の表にだけ入れる: 語彙の書き違いが、診断にならず、その宣言が、
+     *   表から、黙って落ちる
+     * @adr.alternative 語彙のファイルを、解析した宣言の並びで受け取る（別の op が、語彙を解析する）: 語彙を解析する op と、
+     *   その結果の型を、ツールの外に見せることになる
+     */
+    @adr.amends(Decision000.ANALYZER_ADR1, Decision000.ANALYZER_ADR4)
+    @adr.proposed
+    ANALYZER_ADR10;
   }
 }

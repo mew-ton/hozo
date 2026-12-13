@@ -5,6 +5,31 @@
 use super::*;
 
 impl Impl {
+    /// selection は読む語彙のファイルを選ぶ: プラグインのマニフェストを読んで、設定のツールに渡す
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn selection(&self, loaded: &hozo_config::generated::Loaded) -> Result<hozo_config::generated::Selected, hozo_runtime::Error> {
+        let manifests: Vec<hozo_common::generated::SourceFile> = self.files.manifest_files(&loaded.plugin_dirs)?;
+        return self.hozo_config.vocabulary(&loaded, &manifests);
+    }
+
+    /// analyzed は仕様のファイルと、語彙のファイルを読んで、解析する。返すのは、読めなかった語彙のファイルの診断と、解析の診断
+    ///
+    /// Reads: hozo.cli.files
+    pub(crate) fn analyzed(&self, loaded: &hozo_config::generated::Loaded, selected: &hozo_config::generated::Selected) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let sources: Vec<hozo_common::generated::SourceFile> = self.files.source_files(&loaded.sources, &loaded.plugin_dirs)?;
+        let vocabulary: Vec<hozo_common::generated::SourceFile> = self.files.vocabulary_files(&selected.files)?;
+        let lost: Vec<hozo_common::generated::Diagnostic> = self.hozo_config.missing(&selected.files, &vocabulary)?;
+        let parsed: Vec<hozo_common::generated::Diagnostic> = self.hozo_analyzer.parse(&sources, &vocabulary)?;
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&lost), <Vec<hozo_common::generated::Diagnostic>>::clone(&parsed)].iter() {
+            for mistake in part.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
     /// build は仕様を検査する
     ///
     /// Throws: hozo.cli.ConfigInvalid, hozo.cli.CheckFailed
@@ -13,9 +38,9 @@ impl Impl {
         let _ = &input;
         let file: Option<hozo_common::generated::SourceFile> = self.files.config_file()?;
         let loaded: hozo_config::generated::Loaded = self.hozo_config.load(&file)?;
-        let sources: Vec<hozo_common::generated::SourceFile> = self.files.source_files(&loaded.sources)?;
-        let parsed: Vec<hozo_common::generated::Diagnostic> = self.hozo_analyzer.parse(&sources)?;
-        let diagnostics: Vec<hozo_common::generated::Diagnostic> = self.in_order(&loaded.diagnostics, &parsed)?;
+        let selected: hozo_config::generated::Selected = self.selection(&loaded)?;
+        let parsed: Vec<hozo_common::generated::Diagnostic> = self.analyzed(&loaded, &selected)?;
+        let diagnostics: Vec<hozo_common::generated::Diagnostic> = self.in_order(&loaded.diagnostics, &selected.diagnostics, &parsed)?;
         // match (diagnostics by hozo.cli.Verdict)
         return Ok(match super::classify_verdict(&*self.verdict, &diagnostics)? {
             // Misconfigured

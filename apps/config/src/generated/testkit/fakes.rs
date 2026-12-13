@@ -7,6 +7,22 @@
 #[derive(Default)]
 pub struct LeavesFake {
     pub load: hozo_runtime::testing::Fake<(Option<hozo_common::generated::SourceFile>,), crate::generated::Loaded>,
+    pub nearest: hozo_runtime::testing::Fake<(Vec<String>, Vec<hozo_common::generated::SourceFile>), Vec<hozo_common::generated::SourceFile>>,
+    pub manifest: hozo_runtime::testing::Fake<(hozo_common::generated::SourceFile,), Option<crate::generated::Manifest>>,
+    pub unreadable_message: hozo_runtime::testing::Fake<(hozo_common::generated::SourceFile,), String>,
+    pub straying_message: hozo_runtime::testing::Fake<(crate::generated::Manifest,), String>,
+    pub used: hozo_runtime::testing::Fake<(Vec<String>, Vec<crate::generated::Manifest>), Vec<crate::generated::Manifest>>,
+    pub required: hozo_runtime::testing::Fake<(Vec<String>, Vec<crate::generated::Manifest>), Vec<crate::generated::Manifest>>,
+    pub plugin: hozo_runtime::testing::Fake<(String, Vec<crate::generated::Manifest>), Option<crate::generated::Manifest>>,
+    pub named_message: hozo_runtime::testing::Fake<(String,), String>,
+    pub repeated_message: hozo_runtime::testing::Fake<(String,), String>,
+    pub repeated: hozo_runtime::testing::Fake<(Vec<String>,), Vec<String>>,
+    pub distinct: hozo_runtime::testing::Fake<(Vec<String>,), Vec<String>>,
+    pub once: hozo_runtime::testing::Fake<(Vec<crate::generated::Manifest>,), Vec<crate::generated::Manifest>>,
+    pub files_of: hozo_runtime::testing::Fake<(crate::generated::Manifest,), Vec<crate::generated::VocabularyFile>>,
+    pub in_path_order: hozo_runtime::testing::Fake<(Vec<crate::generated::VocabularyFile>,), Vec<crate::generated::VocabularyFile>>,
+    pub unread: hozo_runtime::testing::Fake<(Vec<crate::generated::VocabularyFile>, Vec<hozo_common::generated::SourceFile>), Vec<crate::generated::VocabularyFile>>,
+    pub unread_message: hozo_runtime::testing::Fake<(crate::generated::VocabularyFile,), String>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -19,6 +35,142 @@ impl crate::generated::Leaves for WithLeavesFake {
     fn load(&self, file: &Option<hozo_common::generated::SourceFile>) -> Result<crate::generated::Loaded, hozo_runtime::Error> {
         self.fake.load.call("LeavesFake.load", (<Option<hozo_common::generated::SourceFile>>::clone(file),), Some(&|| self.real.load(file)))
     }
+
+    fn nearest(&self, dirs: &Vec<String>, manifests: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error> {
+        self.fake.nearest.call("LeavesFake.nearest", (<Vec<String>>::clone(dirs), <Vec<hozo_common::generated::SourceFile>>::clone(manifests)), Some(&|| self.real.nearest(dirs, manifests)))
+    }
+
+    fn manifest(&self, file: &hozo_common::generated::SourceFile) -> Result<Option<crate::generated::Manifest>, hozo_runtime::Error> {
+        self.fake.manifest.call("LeavesFake.manifest", (<hozo_common::generated::SourceFile>::clone(file),), Some(&|| self.real.manifest(file)))
+    }
+
+    fn unreadable_message(&self, file: &hozo_common::generated::SourceFile) -> Result<String, hozo_runtime::Error> {
+        self.fake.unreadable_message.call("LeavesFake.unreadable_message", (<hozo_common::generated::SourceFile>::clone(file),), Some(&|| self.real.unreadable_message(file)))
+    }
+
+    fn straying_message(&self, plugin: &crate::generated::Manifest) -> Result<String, hozo_runtime::Error> {
+        self.fake.straying_message.call("LeavesFake.straying_message", (<crate::generated::Manifest>::clone(plugin),), Some(&|| self.real.straying_message(plugin)))
+    }
+
+    fn used(&self, transpilers: &Vec<String>, plugins: &Vec<crate::generated::Manifest>) -> Result<Vec<crate::generated::Manifest>, hozo_runtime::Error> {
+        self.fake.used.call("LeavesFake.used", (<Vec<String>>::clone(transpilers), <Vec<crate::generated::Manifest>>::clone(plugins)), Some(&|| self.real.used(transpilers, plugins)))
+    }
+
+    fn required(&self, transpilers: &Vec<String>, plugins: &Vec<crate::generated::Manifest>) -> Result<Vec<crate::generated::Manifest>, hozo_runtime::Error> {
+        self.fake.required.call("LeavesFake.required", (<Vec<String>>::clone(transpilers), <Vec<crate::generated::Manifest>>::clone(plugins)), Some(&|| self.real.required(transpilers, plugins)))
+    }
+
+    fn plugin(&self, name: &String, plugins: &Vec<crate::generated::Manifest>) -> Result<Option<crate::generated::Manifest>, hozo_runtime::Error> {
+        self.fake.plugin.call("LeavesFake.plugin", (<String>::clone(name), <Vec<crate::generated::Manifest>>::clone(plugins)), Some(&|| self.real.plugin(name, plugins)))
+    }
+
+    fn named_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.fake.named_message.call("LeavesFake.named_message", (<String>::clone(name),), Some(&|| self.real.named_message(name)))
+    }
+
+    fn repeated_message(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+        self.fake.repeated_message.call("LeavesFake.repeated_message", (<String>::clone(name),), Some(&|| self.real.repeated_message(name)))
+    }
+
+    fn repeated(&self, names: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.fake.repeated.call("LeavesFake.repeated", (<Vec<String>>::clone(names),), Some(&|| self.real.repeated(names)))
+    }
+
+    fn distinct(&self, names: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        self.fake.distinct.call("LeavesFake.distinct", (<Vec<String>>::clone(names),), Some(&|| self.real.distinct(names)))
+    }
+
+    fn once(&self, plugins: &Vec<crate::generated::Manifest>) -> Result<Vec<crate::generated::Manifest>, hozo_runtime::Error> {
+        self.fake.once.call("LeavesFake.once", (<Vec<crate::generated::Manifest>>::clone(plugins),), Some(&|| self.real.once(plugins)))
+    }
+
+    fn files_of(&self, plugin: &crate::generated::Manifest) -> Result<Vec<crate::generated::VocabularyFile>, hozo_runtime::Error> {
+        self.fake.files_of.call("LeavesFake.files_of", (<crate::generated::Manifest>::clone(plugin),), Some(&|| self.real.files_of(plugin)))
+    }
+
+    fn in_path_order(&self, files: &Vec<crate::generated::VocabularyFile>) -> Result<Vec<crate::generated::VocabularyFile>, hozo_runtime::Error> {
+        self.fake.in_path_order.call("LeavesFake.in_path_order", (<Vec<crate::generated::VocabularyFile>>::clone(files),), Some(&|| self.real.in_path_order(files)))
+    }
+
+    fn unread(&self, chosen: &Vec<crate::generated::VocabularyFile>, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<crate::generated::VocabularyFile>, hozo_runtime::Error> {
+        self.fake.unread.call("LeavesFake.unread", (<Vec<crate::generated::VocabularyFile>>::clone(chosen), <Vec<hozo_common::generated::SourceFile>>::clone(files)), Some(&|| self.real.unread(chosen, files)))
+    }
+
+    fn unread_message(&self, file: &crate::generated::VocabularyFile) -> Result<String, hozo_runtime::Error> {
+        self.fake.unread_message.call("LeavesFake.unread_message", (<crate::generated::VocabularyFile>::clone(file),), Some(&|| self.real.unread_message(file)))
+    }
+}
+
+/// NamedCasesFake は、分類 hozo.config.Named の述語（crate::generated::NamedCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct NamedCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Named>>,
+}
+
+impl NamedCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Named) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithNamedCasesFake は、NamedCasesFake と本物を、crate::generated::NamedCases にする。
+struct WithNamedCasesFake {
+    fake: std::rc::Rc<NamedCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::NamedCases>,
+}
+
+impl crate::generated::NamedCases for WithNamedCasesFake {
+    fn silent(&self, v: &Option<crate::generated::Manifest>) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Named::Silent),
+            None => self.real.silent(v),
+        }
+    }
+
+    fn supplying(&self, v: &Option<crate::generated::Manifest>) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Named::Supplying),
+            None => self.real.supplying(v),
+        }
+    }
+}
+
+/// PathsCasesFake は、分類 hozo.config.Paths の述語（crate::generated::PathsCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct PathsCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Paths>>,
+}
+
+impl PathsCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Paths) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithPathsCasesFake は、PathsCasesFake と本物を、crate::generated::PathsCases にする。
+struct WithPathsCasesFake {
+    fake: std::rc::Rc<PathsCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::PathsCases>,
+}
+
+impl crate::generated::PathsCases for WithPathsCasesFake {
+    fn confined(&self, v: &crate::generated::Manifest) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Paths::Confined),
+            None => self.real.confined(v),
+        }
+    }
+
+    fn straying(&self, v: &crate::generated::Manifest) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Paths::Straying),
+            None => self.real.straying(v),
+        }
+    }
 }
 
 /// Fakes は、名前空間 hozo.config の、テストの中の組み立て（new_ops）に使う、にせもの。フィールドは、Impl::new の引数の順。Default で作る。
@@ -26,18 +178,32 @@ impl crate::generated::Leaves for WithLeavesFake {
 pub struct Fakes {
     /// leaves は、葉のにせもの。言われていない葉は、本物を呼ぶ。
     pub leaves: std::rc::Rc<LeavesFake>,
+    /// named は、分類 hozo.config.Named の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub named: std::rc::Rc<NamedCasesFake>,
+    /// paths は、分類 hozo.config.Paths の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub paths: std::rc::Rc<PathsCasesFake>,
 }
 
 /// new_ops は、にせもの f の上に、名前空間 hozo.config の Impl を組み立てる: 配線は、本物。
-/// 人が書いたもの（leaves）は、引数で受け取り、にせものが包む。
+/// 人が書いたもの（leaves、named、paths）は、引数で受け取り、にせものが包む。
 pub fn new_ops(
     f: &Fakes,
     leaves: std::rc::Rc<dyn crate::generated::Leaves>,
+    named: std::rc::Rc<dyn crate::generated::NamedCases>,
+    paths: std::rc::Rc<dyn crate::generated::PathsCases>,
 ) -> crate::generated::Impl {
     crate::generated::Impl::new(
         std::rc::Rc::new(WithLeavesFake {
             fake: f.leaves.clone(),
             real: leaves,
+        }),
+        std::rc::Rc::new(WithNamedCasesFake {
+            fake: f.named.clone(),
+            real: named,
+        }),
+        std::rc::Rc::new(WithPathsCasesFake {
+            fake: f.paths.clone(),
+            real: paths,
         }),
     )
 }
