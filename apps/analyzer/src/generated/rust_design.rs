@@ -379,7 +379,7 @@ pub trait Requirements {
     /// 診断にする: 重さは error、コードは `RES_REQ12`、位置は、その名前。語彙のファイルの宣言も、同じ。
     /// 指している設計: hozo.analyzer.rivals、hozo.analyzer.rivalMistake、hozo.analyzer.rivalMistakes、hozo.analyzer.parse
     fn analyzer_req20(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req21 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ21: 型の式、`extends`、union の名前だけのメンバーに書いた名前（葉 `uses`）のうち、指す宣言が見つからないもの（分類 `Outcome` の
+    /// analyzer_req21 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ21: 宣言の木に書いた、宣言を指す名前（葉 `uses`）のうち、指す宣言が見つからないもの（分類 `Outcome` の
     /// `Missing`）は、診断にする: 重さは error、コードは `RES_REQ1`、位置は、その名前（未決: #663）。語彙のファイルに書いた名前も、同じ。
     /// 指している設計: hozo.analyzer.uses、hozo.analyzer.lookup、hozo.analyzer.resolvedName、hozo.analyzer.parse
     fn analyzer_req21(&self, t: &mut hozo_runtime::testing::Suite);

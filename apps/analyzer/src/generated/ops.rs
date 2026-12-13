@@ -311,9 +311,21 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.rivalMessage"))
     }
 
-    /// uses は宣言の木に書いた、宣言を指す名前。並びは、書いた順。返すのは、型の式の名前（`TypePrefix.Named`。その場で書く model の中も）、
-    /// `extends` の後ろの名前（`ModelDecl.base`）、union の名前だけのメンバー（`UnionMember.name` のうち、`type` のないもの）。
-    /// 核の型と形の名前（葉 `coreNamed` と同じ）は、返さない。分類（`classify`）の対象とケースの型、デコレータの `case of` の後ろの型（引数の種類 `any case of M` と、付ける先 `for case of M`）も、返さない。
+    /// uses は宣言の木に書いた、宣言を指す名前。並びは、書いた順。探し方（葉 `lookup`）は、どの位置の名前も、同じ。
+    ///
+    /// - 型: 型の式の名前（`TypePrefix.Named`。その場で書く model の中、分類（`classify`）の対象とケースの型、デコレータの
+    ///   `case of` の後ろの型も）、`extends` の後ろの名前（`ModelDecl.base`）、union の名前だけのメンバー（`UnionMember.name` の
+    ///   うち、`type` のないもの）。型の式の名前のうち、核の型と形の名前（葉 `coreNamed` と同じ）は、返さない。
+    /// - 節（`Clause`）と、効果の `throws`（`EffectType.throws`）: 例外の名前、`halts` の後ろの名前、`reads` と `effects` の要素。
+    /// - 宛先: `read` の状態の名前（`ReadType.target`）、効果の、状態の名前と操作（`BuiltinEffect.target`）、遷移の、状態か分類の
+    ///   名前（`Transition.subject`）、デコレータの引数の種類の、`on` の後ろ（`AnyType.on`）。
+    /// - デコレータ: 適用の名前（`Decorator.name`。名前付きのデコレータの宣言の、`=` の後ろも）と、修飾の説明のコメント
+    ///   （`Modifiers.doc`）の中の、文章のあるデコレータのタグ（`main/docs/grammar.md`「ドキュメンテーションコメント」）の名前。
+    ///   タグの名前は、コメントの字句の中の、名前の部分を、字句一つにする。デコレータを付けられない所（union のアーム）の
+    ///   コメントのタグは、返さない。
+    /// - `bind` の状態の名前（`BindDecl.name`）。
+    ///
+    /// 状態の名前と操作を、字句一つで書いた名前（`orders.put`）は、そのまま返す。
     fn uses(&self, tree: &Tree) -> Result<Vec<Token>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.uses"))
     }
@@ -678,9 +690,21 @@ impl Impl {
         self.leaves.rival_message(rival)
     }
 
-    /// uses は宣言の木に書いた、宣言を指す名前。並びは、書いた順。返すのは、型の式の名前（`TypePrefix.Named`。その場で書く model の中も）、
-    /// `extends` の後ろの名前（`ModelDecl.base`）、union の名前だけのメンバー（`UnionMember.name` のうち、`type` のないもの）。
-    /// 核の型と形の名前（葉 `coreNamed` と同じ）は、返さない。分類（`classify`）の対象とケースの型、デコレータの `case of` の後ろの型（引数の種類 `any case of M` と、付ける先 `for case of M`）も、返さない。
+    /// uses は宣言の木に書いた、宣言を指す名前。並びは、書いた順。探し方（葉 `lookup`）は、どの位置の名前も、同じ。
+    ///
+    /// - 型: 型の式の名前（`TypePrefix.Named`。その場で書く model の中、分類（`classify`）の対象とケースの型、デコレータの
+    ///   `case of` の後ろの型も）、`extends` の後ろの名前（`ModelDecl.base`）、union の名前だけのメンバー（`UnionMember.name` の
+    ///   うち、`type` のないもの）。型の式の名前のうち、核の型と形の名前（葉 `coreNamed` と同じ）は、返さない。
+    /// - 節（`Clause`）と、効果の `throws`（`EffectType.throws`）: 例外の名前、`halts` の後ろの名前、`reads` と `effects` の要素。
+    /// - 宛先: `read` の状態の名前（`ReadType.target`）、効果の、状態の名前と操作（`BuiltinEffect.target`）、遷移の、状態か分類の
+    ///   名前（`Transition.subject`）、デコレータの引数の種類の、`on` の後ろ（`AnyType.on`）。
+    /// - デコレータ: 適用の名前（`Decorator.name`。名前付きのデコレータの宣言の、`=` の後ろも）と、修飾の説明のコメント
+    ///   （`Modifiers.doc`）の中の、文章のあるデコレータのタグ（`main/docs/grammar.md`「ドキュメンテーションコメント」）の名前。
+    ///   タグの名前は、コメントの字句の中の、名前の部分を、字句一つにする。デコレータを付けられない所（union のアーム）の
+    ///   コメントのタグは、返さない。
+    /// - `bind` の状態の名前（`BindDecl.name`）。
+    ///
+    /// 状態の名前と操作を、字句一つで書いた名前（`orders.put`）は、そのまま返す。
     pub(crate) fn uses(&self, tree: &Tree) -> Result<Vec<Token>, hozo_runtime::Error> {
         self.leaves.uses(tree)
     }
