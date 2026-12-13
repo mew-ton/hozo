@@ -4,7 +4,8 @@
 use hozo_common::generated::Range;
 
 use crate::generated::{
-    Boundary, Chunk, Cursor, Declaration, Kind, ModelMember, Scope, Scoping, Token, Violation,
+    Boundary, Chunk, Cursor, Declaration, Heading, Kind, ModelMember, Scope, Scoping, Token,
+    Violation,
 };
 use crate::lexeme::{end_before, is_qualified_name, lexeme, Lexeme};
 use crate::tags;
@@ -90,6 +91,8 @@ struct Scoper<'a> {
     /// ファイルの終わりを表す字句
     file_end: Token,
     scopes: Vec<Scope>,
+    /// 名前空間のブロックの頭。`scopes[n + 1]` の頭が、`headings[n]`
+    headings: Vec<Heading>,
     violations: Vec<Violation>,
 }
 
@@ -177,9 +180,15 @@ impl Scoper<'_> {
                 end: self.file_end.clone(),
             },
         });
+        self.headings.push(Heading {
+            name: full.clone(),
+            outer: outer.to_string(),
+            label: self.tokens[name].range.clone(),
+        });
         let close = self.level(open + 1, &full, slot);
         if close == self.tokens.len() {
             self.scopes.truncate(slot);
+            self.headings.truncate(slot - 1);
             self.violations.truncate(violations);
             self.violate("}", close);
             return close;
@@ -226,12 +235,13 @@ pub(crate) fn scopes(file: &Cursor) -> Scoping {
             },
         }],
         file_end,
+        headings: Vec::new(),
         violations: Vec::new(),
     };
     scoper.level(0, "", 0);
     Scoping {
         scopes: scoper.scopes,
-        headings: Vec::new(),
+        headings: scoper.headings,
         violations: scoper.violations,
     }
 }
