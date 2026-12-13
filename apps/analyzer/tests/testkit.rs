@@ -2078,6 +2078,12 @@ fn uses_of_trees() {
         },
     );
     s.case(
+        "model: インデックスの鍵の型と、値の型。並びは、鍵、値",
+        || {
+            assert_uses("model A { [key: Key]: Order; }", &["Key#0", "Order#0"]);
+        },
+    );
+    s.case(
         "デコレータの適用の名前は、返さない",
         || {
             assert_uses(
@@ -2242,6 +2248,64 @@ fn lookup_of_names() {
                 looked_up("a.Order", "", &none, &vocabulary),
                 Lookup::Found(first)
             );
+        },
+    );
+    s.case(
+        "修飾した名前: 最後の要素の前までが、ファイルの直下の宣言を指せば、Member",
+        || {
+            let spec = read_of(vec![model_entry("b.hozo", "", "Order")], vec![]);
+            assert_eq!(looked_up("Order.id", "", &spec, &none), Lookup::Member);
+            assert_eq!(looked_up("Order.id", "a", &spec, &none), Lookup::Member);
+        },
+    );
+    s.case(
+        "修飾した名前: 最後の要素の前までが、書いた所の名前空間の宣言を指せば、Member",
+        || {
+            let spec = read_of(
+                vec![model_entry("a.hozo", "a", "Order")],
+                vec![space("a.hozo", "a", "", 1)],
+            );
+            assert_eq!(looked_up("Order.id", "a", &spec, &none), Lookup::Member);
+        },
+    );
+    s.case(
+        "修飾した名前: 最後の要素の前までが、修飾した名前で、宣言を指せば、Member",
+        || {
+            let spec = read_of(
+                vec![model_entry("a.hozo", "a", "Order")],
+                vec![space("a.hozo", "a", "", 1)],
+            );
+            assert_eq!(looked_up("a.Order.id", "", &spec, &none), Lookup::Member);
+            assert_eq!(looked_up("a.Order.id", "a", &spec, &none), Lookup::Member);
+            assert_eq!(looked_up("a.Order.id", "b", &spec, &none), Lookup::Member);
+        },
+    );
+    s.case(
+        "修飾した名前: 最後の要素の前までが、語彙の宣言を指しても、Member",
+        || {
+            let vocabulary = read_of(
+                vec![model_entry("hozo:plugin/v/v.hozo", "http", "Page")],
+                vec![supplied("http", "")],
+            );
+            assert_eq!(
+                looked_up("http.Page.id", "", &none, &vocabulary),
+                Lookup::Member
+            );
+        },
+    );
+    s.case(
+        "修飾した名前: 最後の要素の前までが、宣言でも、名前空間でもなければ、Missing",
+        || {
+            let spec = read_of(
+                vec![
+                    model_entry("a.hozo", "", "Order"),
+                    model_entry("a.hozo", "a", "Item"),
+                ],
+                vec![space("a.hozo", "a", "", 1)],
+            );
+            assert_eq!(looked_up("Nope.id", "", &spec, &none), Lookup::Missing);
+            assert_eq!(looked_up("Nope.id", "a", &spec, &none), Lookup::Missing);
+            assert_eq!(looked_up("a.Nope.id", "", &spec, &none), Lookup::Missing);
         },
     );
     s.case(

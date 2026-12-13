@@ -5421,6 +5421,15 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "最後の要素の前までが、宣言を指す名前に、RES_REQ1 はない: ファイルの直下の宣言、書いた所の名前空間の宣言、修飾した宣言",
+            || {
+                assert_diagnostics(
+                    "model M { id: string; }\nmodel T { p: M.id; }\nnamespace a {\n  model V { x: int; }\n  model W { p: M.id; q: V.x; r: a.V.x; }\n}\nnamespace b {\n  model U { r: a.V.x; }\n}\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
             "頭に誤りのある宣言に書いた名前は、解決しない",
             || {
                 assert_diagnostics("union U extends X {\n  A: Nope;\n}\n", &[on_line(SYN, 1)]);
@@ -5860,6 +5869,16 @@ impl Requirements for Analyzer {
                 );
             },
         );
+        t.case("最後の要素の前までが、宣言を指す名前は、参照にならない", || {
+            assert_references(
+                &[(
+                    PATH,
+                    "model M { id: string; }\nmodel W { p: M.id; q: M; }\nnamespace a {\n  model V { x: int; }\n  model X { q: V.x; r: a.V.x; }\n}\n",
+                )],
+                &[],
+                &[reference((PATH, "M", 2, 23), (PATH, "", "M", 1, 7))],
+            );
+        });
         t.case(
             "仕様のファイルの名前は、渡したファイルの順",
             || {
