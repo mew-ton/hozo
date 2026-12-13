@@ -430,13 +430,16 @@ namespace hozo.decisions {
      * @adr.consequence 決定 ANALYZER_ADR6 の「配線の本体は、木にしない」と、「`OpDecl`、`ExceptionDecl`、`FnDecorator` は、本体を
      *   書いたかも、持たない」は、当たらない。決定 ANALYZER_ADR2 の「配線の本体」の箇条と、並びの決まりの表の、分類 `Block` の
      *   四行、決定 ANALYZER_ADR3 の、入れ子をほどいて並びにする形の例の、配線のブロックと、「範囲ごと、葉にする」の表の、配線の文と、
-     *   二つのアームの行は、当たらない: 葉 `blocks`、
-     *   `statementSequence`、`closingSequence`、`armSequence`、`disjointSequence`、`statement`、`matchArm`、`disjointArm`、配線
-     *   `sequenced`、`confinedSequence`、`blockElement`、`confinedBlockElement`、分類 `Block` は、ない。`wiringBody` は、配線では
-     *   なく、葉の名前。葉 `decoratorHead` の引数は、範囲と、本体の木の、二つ。配線の本体の中の、文法の知識（文の種類、式、並びの
+     *   二つのアームの行は、当たらない: 葉 `blocks`、`statementSequence`、`closingSequence`、`armSequence`、`disjointSequence`、
+     *   `statement`、`matchArm`、`disjointArm`、配線 `sequenced`、`confinedSequence`、`blockElement`、`confinedBlockElement`、分類
+     *   `Block` は、ない。`wiringBody` は、配線ではなく、葉の名前。葉 `decoratorHead` の引数は、範囲と、本体の木の、二つ。配線の本体の中の、文法の知識（文の種類、式、並びの
      *   決まり）は、葉 `wiringBody` の実装が持ち、仕様が持つのは、葉が返すもの（木の型、要求の表、違反、`unread`）。一つの
      *   `throw` の文を、op の本体に直に書いても、ほかの文は、木に入り、後ろの段の検査を受ける。`unread` を持つのは、配線の
      *   ブロックだけ: 宣言、model の本体の要素、union のメンバー、classify のケースが欠けたことは、木からは、分からない。
+     *   本体の診断は、四つの所で、変わる。本体一つの診断は、位置の順に並ぶ（ブロックごとに、並びの診断、要素の診断の順では
+     *   ない）。なくした書き方 `const 名前 = 式;` の診断の位置は、`const` の字句（`const` の次の字句では、ない）。葉 `chunks` は、
+     *   レコードリテラルの中の `;` で、範囲を切らない。葉 `chunks` は、レコードリテラルで終わる文を、`;` がなくても、そこで終える
+     *   （`val x = { a } k();` は、文二つで、順序の違反に、ならない）。
      * @adr.alternative 誤りを確かめる葉（文一つ、アーム一つ、並び）と、木を作る葉を、分ける: 同じ範囲を、二度読み、文の並びの
      *   決まりと、要素が木に入る条件を、二つの葉が、それぞれ持つ
      * @adr.alternative 文ごとの葉が、中のブロックを除いた木のかけらを返し、別の葉が、入れ子に組む: かけらの型が、文、アーム、
