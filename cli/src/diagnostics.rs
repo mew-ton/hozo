@@ -13,6 +13,7 @@ impl generated::Leaves for InOrder {
     fn in_order(
         &self,
         config: &Vec<Diagnostic>,
+        _plugins: &Vec<Diagnostic>,
         spec: &Vec<Diagnostic>,
     ) -> Result<Vec<Diagnostic>, hozo_runtime::Error> {
         let mut all: Vec<Diagnostic> = config.iter().chain(spec).cloned().collect();

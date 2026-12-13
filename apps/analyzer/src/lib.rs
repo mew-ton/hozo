@@ -108,7 +108,7 @@ impl generated::Leaves for Analyzer {
         ))
     }
 
-    fn duplicates(&self, table: &Vec<Entry>) -> Result<Vec<Entry>, Error> {
+    fn duplicates(&self, table: &Vec<Entry>, _known: &Vec<Entry>) -> Result<Vec<Entry>, Error> {
         Ok(table::duplicates(table))
     }
 

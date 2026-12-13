@@ -34,6 +34,7 @@ name = "hozo-analyzer"
 version = "0.0.0"
 dependencies = [
  "hozo-common",
+ "hozo-config",
  "hozo-runtime",
  "serde",
 ]

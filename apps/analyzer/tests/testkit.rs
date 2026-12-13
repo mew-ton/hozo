@@ -1078,6 +1078,7 @@ impl DuplicatesCases for Cases {
         let want = vec![table[2].clone(), table[3].clone()];
         DuplicatesCase {
             table,
+            known: vec![],
             then: then(move |got: &Got<Vec<Entry>>| {
                 assert_eq!(*value(got), want);
             }),
@@ -1114,6 +1115,15 @@ impl DuplicateMessageCases for Cases {
     fn ok(&self) -> DuplicateMessageCase {
         DuplicateMessageCase {
             name: word("Order"),
+            then: not_empty(),
+        }
+    }
+}
+
+impl VocabularyDuplicateMessageCases for Cases {
+    fn ok(&self) -> VocabularyDuplicateMessageCase {
+        VocabularyDuplicateMessageCase {
+            name: word("get"),
             then: not_empty(),
         }
     }
@@ -1198,6 +1208,9 @@ impl LeafCases for Cases {
     fn duplicate_message(&self) -> &dyn DuplicateMessageCases {
         self
     }
+    fn vocabulary_duplicate_message(&self) -> &dyn VocabularyDuplicateMessageCases {
+        self
+    }
     fn core_name_message(&self) -> &dyn CoreNameMessageCases {
         self
     }
@@ -1213,7 +1226,99 @@ fn leaves() {
 /// 葉 `duplicates` が、`table` から、番号 `want` の行を、その順に返すことを確かめる。
 fn assert_duplicates(table: &Vec<Entry>, want: &[usize]) {
     let want: Vec<Entry> = want.iter().map(|at| table[*at].clone()).collect();
-    assert_eq!(*value(&Analyzer.duplicates(table)), want);
+    assert_eq!(*value(&Analyzer.duplicates(table, &vec![])), want);
+}
+
+/// 葉 `duplicates` が、`table` と、先にある表 `known` から、`table` の、番号 `want` の行を、その順に返すことを確かめる。
+fn assert_duplicates_after(table: &Vec<Entry>, known: &Vec<Entry>, want: &[usize]) {
+    let want: Vec<Entry> = want.iter().map(|at| table[*at].clone()).collect();
+    assert_eq!(*value(&Analyzer.duplicates(table, known)), want);
+}
+
+/// 葉 `duplicates`: 同じスコープに、同じ名前の、先にある表（`known`）の行がある行（`Requirement.ANALYZER_REQ5`、
+/// 決定 ANALYZER_ADR10）。
+#[test]
+fn duplicate_entries_after_known() {
+    let known = vec![
+        entry(
+            "hozo:plugin/http/spec/http.hozo",
+            "http",
+            "decorator get for op",
+            ";",
+            "get",
+        ),
+        model_entry("hozo:plugin/http/spec/http.hozo", "http", "Request"),
+        model_entry("hozo:plugin/http/spec/http.hozo", "", "Global"),
+    ];
+    let mut s = Suite::new();
+    s.case(
+        "先にある表の行と、同じスコープの、同じ名前の行",
+        || {
+            let table = vec![
+                model_entry("a.hozo", "http", "Mine"),
+                model_entry("a.hozo", "http", "Request"),
+            ];
+            assert_duplicates_after(&table, &known, &[1]);
+        },
+    );
+    s.case("宣言の種類が違っても、当たる", || {
+        let table = vec![op_entry("a.hozo", "http", "get")];
+        assert_duplicates_after(&table, &known, &[0]);
+    });
+    s.case(
+        "別のスコープの、同じ名前は、当たらない",
+        || {
+            let table = vec![
+                model_entry("a.hozo", "", "Request"),
+                model_entry("a.hozo", "http.sub", "Request"),
+                model_entry("a.hozo", "http", "Global"),
+            ];
+            assert_duplicates_after(&table, &known, &[]);
+        },
+    );
+    s.case("グローバルの、同じ名前", || {
+        let table = vec![model_entry("a.hozo", "", "Global")];
+        assert_duplicates_after(&table, &known, &[0]);
+    });
+    s.case(
+        "先にある表の行と当たる行が、二つあれば、どちらも返す。返す行は、一つの行につき、一度",
+        || {
+            let table = vec![
+                model_entry("a.hozo", "http", "Request"),
+                op_entry("b.hozo", "http", "Request"),
+            ];
+            assert_duplicates_after(&table, &known, &[0, 1]);
+        },
+    );
+    s.case(
+        "表の中の重なりと、先にある表との重なりを、表の順に返す",
+        || {
+            let table = vec![
+                model_entry("a.hozo", "a", "X"),
+                op_entry("a.hozo", "http", "get"),
+                model_entry("a.hozo", "a", "X"),
+            ];
+            assert_duplicates_after(&table, &known, &[1, 2]);
+        },
+    );
+    s.case(
+        "先にある表の行は、返さない: 先にある表の中の重なりも",
+        || {
+            let twice = vec![
+                model_entry("hozo:plugin/x/x.hozo", "x", "Same"),
+                model_entry("hozo:plugin/y/y.hozo", "x", "Same"),
+            ];
+            let table = vec![model_entry("a.hozo", "a", "Other")];
+            assert_duplicates_after(&table, &twice, &[]);
+        },
+    );
+    s.case(
+        "空の表は、先にある表があっても、空",
+        || {
+            assert_duplicates_after(&vec![], &known, &[]);
+        },
+    );
+    s.finish();
 }
 
 /// 葉 `duplicates`: 同じスコープに、同じ名前の、前の行がある行（`Requirement.ANALYZER_REQ5`）。

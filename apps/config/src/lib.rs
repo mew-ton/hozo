@@ -25,9 +25,11 @@ impl generated::Leaves for Config {
     }
 }
 
+impl generated::NamedCases for Config {}
+
 /// 名前空間 `hozo.config` の op の実装を組み立てる。
 pub fn ops() -> generated::Impl {
-    generated::Impl::new(Rc::new(Config))
+    generated::Impl::new(Rc::new(Config), Rc::new(Config))
 }
 
 /// `sources` の既定の値（`main/docs/config.md`「形」の鍵 `sources`）。
@@ -37,7 +39,11 @@ fn default_sources() -> Vec<String> {
 
 fn loaded(sources: Vec<String>, diagnostics: Vec<Diagnostic>) -> Loaded {
     Loaded {
+        file: None,
         sources,
+        plugin_dirs: vec![],
+        vocabularies: vec![],
+        transpilers: vec![],
         diagnostics,
     }
 }

@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use glob::{MatchOptions, Pattern};
 use hozo_common::generated::SourceFile;
+use hozo_config::generated::VocabularyFile;
 use hozo_runtime::Error;
 
 use crate::generated::FilesState;
@@ -92,7 +93,11 @@ impl FilesState for Files {
 
     /// glob のどれかに合うファイルを、中身と一緒に返す。パスの辞書順で、二つの glob に合うファイルも、一度だけ
     /// （`main/docs/config.md`「形」の glob の決まり）。
-    fn source_files(&self, patterns: &Vec<String>) -> Result<Vec<SourceFile>, Error> {
+    fn source_files(
+        &self,
+        patterns: &Vec<String>,
+        _excluded: &Vec<String>,
+    ) -> Result<Vec<SourceFile>, Error> {
         let patterns = patterns
             .iter()
             .filter_map(|p| folded(p))
@@ -101,6 +106,14 @@ impl FilesState for Files {
         let mut paths = self.paths().map_err(Error::other)?;
         paths.retain(|path| patterns.iter().any(|p| p.matches_with(path, OPTIONS)));
         self.read_all(paths)
+    }
+
+    fn manifest_files(&self, _dirs: &Vec<String>) -> Result<Vec<SourceFile>, Error> {
+        Ok(Vec::new())
+    }
+
+    fn vocabulary_files(&self, _chosen: &Vec<VocabularyFile>) -> Result<Vec<SourceFile>, Error> {
+        Ok(Vec::new())
     }
 }
 

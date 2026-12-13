@@ -2,7 +2,8 @@
 //!
 //! 相乗り `rust-design` が出す口 `Requirements` を実装し、`run_requirements` で走らせる。コマンドを一つ走らせる関数 `hozoc::run` を、
 //! 一時のディレクトリを作業ディレクトリにして、プロセスの中で呼び、名前空間 `hozo.analyzer` の op を、基底が出したにせもの
-//! （`HozoAnalyzerOpsFake`）に替える（決定 CLI_ADR7）。設定を読むのは、本物（`hozo.config.load`）。
+//! （`HozoAnalyzerOpsFake`）に替える（決定 CLI_ADR7）。設定を読むのと、語彙のファイルを選ぶのは、本物（`hozo.config.load`、
+//! `hozo.config.vocabulary`）。
 //!
 //! 期待する値は、仕様と、仕様が名指しする文書（`main/docs/diagnostics.md`「順序」「表示」の「text」「終了コード」、
 //! `main/docs/config.md`「形」）から、手で書く。設定の診断のメッセージの文面は、仕様が決めていないので、その行は、
@@ -69,15 +70,15 @@ impl Project {
             &mut stdout,
             &mut stderr,
         );
+        let calls = analyzer.parse.calls();
         Outcome {
             code,
             stdout: String::from_utf8(stdout).unwrap(),
             stderr: String::from_utf8(stderr).unwrap(),
-            parsed: analyzer
-                .parse
-                .calls()
+            parsed: calls.iter().map(|(files, _)| files.clone()).collect(),
+            vocabulary: calls
                 .into_iter()
-                .map(|(files,)| files)
+                .map(|(_, vocabulary)| vocabulary)
                 .collect(),
         }
     }
@@ -89,13 +90,15 @@ impl Drop for Project {
     }
 }
 
-/// 一度の実行の結果: 終了コード、標準出力、標準エラー、解析が呼ばれるたびに受け取ったファイルの並び。
+/// 一度の実行の結果: 終了コード、標準出力、標準エラー、解析が呼ばれるたびに受け取った、仕様のファイルの並び（`parsed`）と、
+/// 語彙のファイルの並び（`vocabulary`）。
 #[derive(Debug)]
 struct Outcome {
     code: i32,
     stdout: String,
     stderr: String,
     parsed: Vec<Vec<SourceFile>>,
+    vocabulary: Vec<Vec<SourceFile>>,
 }
 
 impl Outcome {
@@ -104,6 +107,36 @@ impl Outcome {
         assert_eq!(self.parsed.len(), 1, "parse must be called once: {self:?}");
         let got: Vec<&str> = self.parsed[0].iter().map(|f| f.path.as_str()).collect();
         assert_eq!(got, want, "{self:?}");
+    }
+
+    /// 解析が、ちょうど一度、語彙のファイルの並び `want`（パスと中身）で呼ばれたことを確かめる。
+    fn assert_vocabulary(&self, want: &[(&str, &str)]) {
+        assert_eq!(
+            self.vocabulary.len(),
+            1,
+            "parse must be called once: {self:?}"
+        );
+        let want: Vec<SourceFile> = want
+            .iter()
+            .map(|(path, content)| source(path, content))
+            .collect();
+        assert_eq!(self.vocabulary[0], want, "{self:?}");
+    }
+
+    /// 例外 `ConfigInvalid`（終了コード 2）で、標準エラーの行が、順に、`starts` のそれぞれで始まり（メッセージは、空でない）、
+    /// 最後が、件数の行 `count`。標準出力は、空。
+    fn assert_misconfigured(&self, starts: &[&str], count: &str) {
+        assert_eq!((self.code, self.stdout.as_str()), (2, ""), "{self:?}");
+        let lines: Vec<&str> = self.stderr.split('\n').collect();
+        assert_eq!(lines.len(), starts.len() + 2, "{self:?}");
+        for (line, start) in lines.iter().zip(starts) {
+            assert!(
+                line.starts_with(start) && line.len() > start.len(),
+                "want a line starting with {start:?}: {self:?}"
+            );
+        }
+        assert_eq!(lines[starts.len()], count, "{self:?}");
+        assert_eq!(lines[starts.len() + 1], "", "{self:?}");
     }
 
     /// 成功: 終了コード 0 で、標準出力が `stdout`、標準エラーは、空。
@@ -179,6 +212,21 @@ fn coded(severity: Severity, code: &str) -> Diagnostic {
 
 /// TOML として読めない設定（`hozo.config.Requirement.CONFIG_REQ3`: 診断を一つ返し、設定は、既定の値）。
 const BROKEN_TOML: &str = "[hozo\n";
+
+/// 語彙のファイルを一つ配る、プラグインのマニフェスト（`hozo.config.Manifest`: 鍵 `vocabulary`）。
+const SUPPLYING: &str = "vocabulary = [\"spec/v.hozo\"]\n";
+
+/// 語彙のファイルを一つ配り、トランスパイラ `go` を提供する、プラグインのマニフェスト（鍵 `vocabulary` と `[[transpiler]]`）。
+const GO: &str = "vocabulary = [\"spec/v.hozo\"]\n\n[[transpiler]]\nname = \"go\"\n";
+
+/// 設定: プラグインを `plugins` で探し、語彙 `names` を読む。
+fn reading(names: &[&str]) -> String {
+    let names: Vec<String> = names.iter().map(|name| format!("\"{name}\"")).collect();
+    format!(
+        "[hozo]\nplugin_dirs = [\"plugins\"]\nvocabularies = [{}]\n",
+        names.join(", ")
+    )
+}
 
 /// 設定の診断の行の、メッセージの前まで: ファイルは、作業ディレクトリの `hozo.toml` で、位置を持たない（`spec/config.hozo` の頭のコメント）。
 const CONFIG_LINE: &str = "hozo.toml: error[CFG_REQ3]: ";
@@ -357,16 +405,257 @@ impl Requirements for Cli {
             },
         );
 
-        t.case("単位の out の下と、plugin_dirs の下を、除かない", || {
+        t.case("単位の out の下は、除かず、plugin_dirs の下は、除く", || {
             let p = Project::new();
             p.file("hozo.toml", "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"rust\"]\nout = \"gen\"\n")
                 .file("a.hozo", "")
                 .file("gen/g.hozo", "")
-                .file("plugins/p/spec/p.hozo", "");
+                .file("plugins/p/spec/p.hozo", "")
+                .file("plugins/top.hozo", "");
             let got = p.build(vec![]);
-            got.assert_parsed_paths(&["a.hozo", "gen/g.hozo", "plugins/p/spec/p.hozo"]);
+            got.assert_parsed_paths(&["a.hozo", "gen/g.hozo"]);
             got.assert_passed("0 errors, 0 warnings\n");
         });
+
+        t.case(
+            "plugin_dirs を書かなければ、何も除かない",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nsources = [\"**/*.hozo\"]\n")
+                    .file("a.hozo", "")
+                    .file("plugins/p/spec/p.hozo", "");
+                p.build(vec![])
+                    .assert_parsed_paths(&["a.hozo", "plugins/p/spec/p.hozo"]);
+            },
+        );
+
+        t.case(
+            "除くのは、plugin_dirs のディレクトリの下だけ: 名前が、そのディレクトリの名前で始まるだけのものと、別の所の、同じ名前のディレクトリは、除かない",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nplugin_dirs = [\"plugins\"]\n")
+                    .file("plugins/p/spec/p.hozo", "")
+                    .file("plugins-more/q.hozo", "")
+                    .file("plugins.hozo", "")
+                    .file("sub/plugins/r.hozo", "");
+                p.build(vec![]).assert_parsed_paths(&[
+                    "plugins-more/q.hozo",
+                    "plugins.hozo",
+                    "sub/plugins/r.hozo",
+                ]);
+            },
+        );
+
+        t.case(
+            "plugin_dirs が二つあれば、どちらの下も除く。深いディレクトリも、書いたとおりに除く",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nplugin_dirs = [\"plugins\", \"vendor/hozo\"]\n",
+                )
+                .file("a.hozo", "")
+                .file("plugins/p/spec/p.hozo", "")
+                .file("vendor/hozo/q/spec/q.hozo", "")
+                .file("vendor/other/r.hozo", "");
+                p.build(vec![])
+                    .assert_parsed_paths(&["a.hozo", "vendor/other/r.hozo"]);
+            },
+        );
+
+        t.case(
+            "vocabularies に書いたプラグインの語彙のファイルを、hozo:plugin/ のパスと、中身で、解析の、語彙の引数に渡す",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &reading(&["http"]))
+                    .file("a.hozo", "namespace a {}\n")
+                    .file("plugins/http/hozo-plugin.toml", SUPPLYING)
+                    .file("plugins/http/spec/v.hozo", "namespace http {}\n");
+                let got = p.build(vec![]);
+                assert_eq!(
+                    got.parsed,
+                    vec![vec![source("a.hozo", "namespace a {}\n")]],
+                    "{got:?}"
+                );
+                got.assert_vocabulary(&[("hozo:plugin/http/spec/v.hozo", "namespace http {}\n")]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "単位の transpilers に書いたトランスパイラを提供するプラグインの語彙のファイルも、渡す",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nplugin_dirs = [\"plugins\"]\n\n[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen\"\n")
+                    .file("plugins/golang/hozo-plugin.toml", GO)
+                    .file("plugins/golang/spec/v.hozo", "namespace go {}\n");
+                let got = p.build(vec![]);
+                got.assert_vocabulary(&[("hozo:plugin/golang/spec/v.hozo", "namespace go {}\n")]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "入っているだけのプラグインの語彙のファイルは、渡さない",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &reading(&["http"]))
+                    .file("plugins/http/hozo-plugin.toml", SUPPLYING)
+                    .file("plugins/http/spec/v.hozo", "h")
+                    .file("plugins/db/hozo-plugin.toml", SUPPLYING)
+                    .file("plugins/db/spec/v.hozo", "d");
+                let got = p.build(vec![]);
+                got.assert_vocabulary(&[("hozo:plugin/http/spec/v.hozo", "h")]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "語彙を読まない設定でも、解析は、空の語彙の並びで呼ぶ",
+            || {
+                let p = Project::new();
+                p.file("a.hozo", "")
+                    .file("plugins/http/hozo-plugin.toml", SUPPLYING)
+                    .file("plugins/http/spec/v.hozo", "h");
+                let got = p.build(vec![]);
+                got.assert_vocabulary(&[]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "語彙のファイルの並びは、設定のツールが選んだ順（パスの辞書順）: vocabularies に書いた順ではない",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &reading(&["web", "db"]))
+                    .file(
+                        "plugins/web/hozo-plugin.toml",
+                        "vocabulary = [\"spec/z.hozo\", \"spec/a.hozo\"]\n",
+                    )
+                    .file("plugins/web/spec/z.hozo", "wz")
+                    .file("plugins/web/spec/a.hozo", "wa")
+                    .file("plugins/db/hozo-plugin.toml", SUPPLYING)
+                    .file("plugins/db/spec/v.hozo", "d");
+                p.build(vec![]).assert_vocabulary(&[
+                    ("hozo:plugin/db/spec/v.hozo", "d"),
+                    ("hozo:plugin/web/spec/a.hozo", "wa"),
+                    ("hozo:plugin/web/spec/z.hozo", "wz"),
+                ]);
+            },
+        );
+
+        t.case(
+            "場所にない語彙のファイルは、渡さず、ほかの語彙のファイルは、渡す",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &reading(&["web"]))
+                    .file(
+                        "plugins/web/hozo-plugin.toml",
+                        "vocabulary = [\"spec/gone.hozo\", \"spec/here.hozo\"]\n",
+                    )
+                    .file("plugins/web/spec/here.hozo", "w");
+                p.build(vec![])
+                    .assert_vocabulary(&[("hozo:plugin/web/spec/here.hozo", "w")]);
+            },
+        );
+
+        t.case(
+            "プラグインを探すのは、plugin_dirs だけ: 書いていなければ、作業ディレクトリの plugins/ のプラグインは、入っていない",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nvocabularies = [\"http\"]\n")
+                    .file("plugins/http/hozo-plugin.toml", SUPPLYING)
+                    .file("plugins/http/spec/v.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_vocabulary(&[]);
+                got.assert_parsed_paths(&["plugins/http/spec/v.hozo"]);
+                got.assert_misconfigured(&["hozo.toml: error[CFG_REQ20]: "], "1 error, 0 warnings");
+            },
+        );
+
+        t.case(
+            "プラグインは、plugin_dirs のディレクトリの、直下のディレクトリ: もっと深い所のマニフェストは、プラグインにならない",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &reading(&["http"]))
+                    .file("plugins/group/http/hozo-plugin.toml", SUPPLYING)
+                    .file("plugins/group/http/spec/v.hozo", "");
+                let got = p.build(vec![]);
+                got.assert_vocabulary(&[]);
+                got.assert_misconfigured(&["hozo.toml: error[CFG_REQ20]: "], "1 error, 0 warnings");
+            },
+        );
+
+        t.case(
+            "同じ名前のプラグインが、二つのディレクトリにあれば、plugin_dirs の順で、最初のもの",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nplugin_dirs = [\"near\", \"far\"]\nvocabularies = [\"http\"]\n",
+                )
+                .file("far/http/hozo-plugin.toml", SUPPLYING)
+                .file("far/http/spec/v.hozo", "far")
+                .file("near/http/hozo-plugin.toml", SUPPLYING)
+                .file("near/http/spec/v.hozo", "near");
+                let got = p.build(vec![]);
+                got.assert_vocabulary(&[("hozo:plugin/http/spec/v.hozo", "near")]);
+                got.assert_passed("0 errors, 0 warnings\n");
+            },
+        );
+
+        t.case(
+            "読めないマニフェストは、そのマニフェストのパス（plugin_dirs に書いたとおりのディレクトリから）の MAN_REQ3 で、終わり方は、設定の誤り",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", &reading(&[]))
+                    .file("a.hozo", "")
+                    .file("plugins/bad/hozo-plugin.toml", "vocabulary = [\n");
+                let got = p.build(vec![]);
+                got.assert_parsed_paths(&["a.hozo"]);
+                got.assert_misconfigured(
+                    &["plugins/bad/hozo-plugin.toml: error[MAN_REQ3]: "],
+                    "1 error, 0 warnings",
+                );
+            },
+        );
+
+        t.case(
+            "設定の診断、語彙を選ぶときの診断、解析の診断を合わせて、順序の鍵で並べる",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nsources = 5\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"none\"]\n",
+                )
+                .file("a.hozo", "")
+                .file("z.hozo", "")
+                .file("plugins/bad/hozo-plugin.toml", "vocabulary = [\n");
+                let got = p.build(vec![
+                    error("SYN_REQ3", "z の誤り", Some("z.hozo"), at(1, 1)),
+                    error(
+                        "SYN_REQ3",
+                        "語彙の誤り",
+                        Some("hozo:plugin/http/spec/v.hozo"),
+                        at(1, 1),
+                    ),
+                    error("SYN_REQ3", "a の誤り", Some("a.hozo"), at(1, 1)),
+                ]);
+                // ファイルの順: a.hozo、hozo.toml、plugins/bad/hozo-plugin.toml、z.hozo、語彙のファイル。
+                // hozo.toml の中は、コードの、バイトごとの順: CFG_REQ20、CFG_REQ3
+                got.assert_misconfigured(
+                    &[
+                        "a.hozo:1:1: error[SYN_REQ3]: a の誤",
+                        "hozo.toml: error[CFG_REQ20]: ",
+                        CONFIG_LINE,
+                        "plugins/bad/hozo-plugin.toml: error[MAN_REQ3]: ",
+                        "z.hozo:1:1: error[SYN_REQ3]: z の誤",
+                        "hozo:plugin/http/spec/v.hozo:1:1: error[SYN_REQ3]: 語彙の誤",
+                    ],
+                    "6 errors, 0 warnings",
+                );
+            },
+        );
 
         t.case(
             "合うファイルがなくても、解析を呼ぶ",
