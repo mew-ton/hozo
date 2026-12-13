@@ -56,7 +56,7 @@ namespace hozo.config {
 
     /**
      * 入っているプラグインは、配線 `installed` が返すもの。読めないマニフェスト（葉 `manifest` が、ないと返す）と、語彙の
-     * パスが、プラグインのディレクトリの下のファイルを指さないマニフェスト（分類 `Paths` の `Straying`）は、一つごとに、診断
+     * パスが、プラグインのディレクトリの上に出るマニフェスト（分類 `Paths` の `Straying`）は、一つごとに、診断
      * （`MAN_REQ3`）にして、プラグインに数えない。
      */
     CONFIG_REQ7;
@@ -161,18 +161,18 @@ namespace hozo.config {
   /** 読めないマニフェストのメッセージ。文は、この op の実装が決める */
   fn unreadableMessage(file: hozo.common.SourceFile): string;
 
-  /** マニフェストの `vocabulary` のパスが、プラグインのディレクトリの下のファイルを指すか */
+  /** マニフェストの `vocabulary` のパスが、マニフェストのディレクトリの上に出ないか。指す先が、読めるファイルかは、見ない */
   classify Paths of Manifest {
-    /** どのパスも、マニフェストのディレクトリの下を指す */
+    /** どのパスも、上に出ない。ディレクトリそのもの（`.`）や、その下のディレクトリを指すパスも、ここ */
     Confined;
     /**
-     * どれかのパスが、下のファイルを指さない: 空の文字列か、`/` で始まるか、`/` で区切った要素を、前からたどる（`.` は、そのまま、
+     * どれかのパスが、空の文字列か、`/` で始まるか、`/` で区切った要素を、前からたどる（`.` は、そのまま、
      * `..` は、一つ上）と、途中で、マニフェストのディレクトリより上に出る（`../p/v.hozo` は、出る。`sub/../v.hozo` は、出ない）
      */
     Straying;
   }
 
-  /** 語彙のパスが、ディレクトリの下を指さないマニフェストのメッセージ。文は、この op の実装が決める */
+  /** 語彙のパスが、ディレクトリの上に出るマニフェストのメッセージ。文は、この op の実装が決める */
   fn strayingMessage(plugin: Manifest): string;
 
   /** マニフェスト一つを、断る: プラグインに数えず、診断（`MAN_REQ3`。ファイルは、そのマニフェスト）にする */
@@ -181,7 +181,7 @@ namespace hozo.config {
     return { plugins: [], diagnostics: [{ severity: hozo.common.Severity.Error, code: "MAN_REQ3", message: text, file: file.path }] };
   }
 
-  /** 読めたマニフェスト一つ: 語彙のパスが、ディレクトリの下を指すなら、プラグインに数え、指さなければ、断る */
+  /** 読めたマニフェスト一つ: 語彙のパスが、ディレクトリの上に出なければ、プラグインに数え、出れば、断る */
   @prd.ref(Requirement.CONFIG_REQ7)
   fn confined(file: hozo.common.SourceFile, plugin: Manifest): Installed {
     val one: Installed;
@@ -214,7 +214,7 @@ namespace hozo.config {
     return one;
   }
 
-  /** 入っているプラグインと、マニフェストの誤り。並びは、葉 `nearest` が返すファイルの順 */
+  /** 入っているプラグインと、マニフェストの誤り */
   @prd.ref(Requirement.CONFIG_REQ7)
   fn installed(dirs: string[], manifests: hozo.common.SourceFile[]): Installed {
     val files = nearest(dirs, manifests);
@@ -411,7 +411,7 @@ namespace hozo.config {
     return mistakes;
   }
 
-  /** 診断を、マニフェスト、読めない名前、二度書いた名前の順に、並べる */
+  /** マニフェストの診断、読めない名前の診断、二度書いた名前の診断を、一つの並びにする */
   fn gathered(
     manifests: hozo.common.Diagnostic[],
     names: hozo.common.Diagnostic[],
