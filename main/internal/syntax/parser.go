@@ -605,6 +605,10 @@ func (p *parser) parseExternMark(start source.Offset, marks *coreMarks) {
 	if marks.extern != nil {
 		p.fail(m.Span, "@extern を二度書いている（main/docs/grammar.md「op」）")
 	}
+	if p.at(token.At) && !p.atCoreMark() {
+		// 置く順（デコレータの適用、@extern、export、fn）を外した最初の字句: 後ろに書いたデコレータの適用
+		p.fail(p.tok().Span, "デコレータの適用は、@extern の前に書く（main/docs/grammar.md「op」）")
+	}
 	if !p.at(token.Fn) && !(p.at(token.Export) && p.peek(1).Kind == token.Fn) {
 		p.fail(m.Span, "@extern は op の宣言（fn か export fn）の直前にだけ書ける（デコレータの適用は、その前に書く。main/docs/grammar.md「op」）")
 	}
