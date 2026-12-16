@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR14）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR15）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR14 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR15 */
   classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -751,5 +751,31 @@ namespace hozo.decisions {
     @adr.amends(Decision000.ANALYZER_ADR13)
     @adr.proposed
     ANALYZER_ADR14;
+
+    /**
+     * `ambient` の型の宣言（`ambient scalar Tree;`、`ambient scalar AnchorElement extends Element;`。決定 LANG_ADR456）は、宣言の木では、
+     * ほかの scalar と同じ型 `ScalarDecl`（`Tree` のアーム `Scalar`）で、`ScalarDecl.ambient` に、`ambient` の字句を持つ。`extends` を
+     * 書いていなければ、`ScalarDecl.base` は、ない。宣言の種類（分類 `Kind`）は、`ambient` の形だけの、ケース `AmbientScalar`: 頭の語
+     * `ambient` の次の字句が、`scalar` のもの。ほかの `ambient` で始まる宣言は、`Kind.Ambient`（値の宣言）。
+     *
+     * - 宣言の表では、`ambient` の型も、型の位置に書く名前（分類 `Group` の `Typed`）で、核の型と形の名前（葉 `coreNamed`）も、
+     *   ほかの scalar と同じに見る。
+     * - 名前の解決（決定 ANALYZER_ADR13）は、`ambient` の型も、ほかの宣言と同じに探す。`ScalarDecl.base` があれば、その中の名前を
+     *   解決する。`extends` に書けるのが、別の `ambient` の型だけであること（TYPE_REQ9）は、宣言の木と、名前の解決では、確かめない。
+     *
+     * @adr.context 宣言の木の `ScalarDecl` は、いつも `extends` の後ろの型を持ち、宣言の種類は、先端の頭の語一つで決まっていた。
+     *   `ambient` で始まる宣言は、値の宣言（`ambient 名前: 型;`）だけだった。決定 LANG_ADR456 で、`ambient` の型が加わり、`main/docs/grammar.md`
+     *   の `ScalarDecl` に、`ambient` で始まり、`extends` を省ける形が加わった。
+     * @adr.consequence `ScalarDecl.base` を読む葉（`uses`、`rivals` など）は、`base` のない木を扱う。分類 `Kind` の述語は、`ambient` の次の
+     *   字句も見る。IR の scalar の `ambient` と、省ける `base`（決定 LANG_ADR133）は、`ScalarDecl.ambient` と `ScalarDecl.base` から、
+     *   そのまま決まる。
+     * @adr.alternative `ambient` の型に、別の木の型（例: `AmbientScalarDecl`）と、`Tree` の別のアームを持たせる: IR では、同じ scalar で、
+     *   `ambient` の印だけが違う。宣言の表と名前の解決が、同じものを、二つの型で扱うことになる
+     * @adr.alternative 宣言の種類は `Kind.Scalar` 一つにし、名前までの読み方を、字句の分類 `Word` に `ambient` のケースを足して分ける:
+     *   宣言の種類で分かれている読み方が、種類の中で、もう一度、分かれる
+     */
+    @adr.amends(Decision000.ANALYZER_ADR6)
+    @adr.proposed
+    ANALYZER_ADR15;
   }
 }

@@ -133,7 +133,7 @@ NamespaceDecl = "namespace" QualifiedName "{" { Decl } "}" ;
 - `namespace server.admin { }` と `namespace server { namespace admin { } }` はどちらも書ける（§3.2）。同じ名前の `namespace` は何度でも書ける。
 - デコレータはどの `Declaration` の前にも書けるが、付けられる対象はデコレータの宣言の `for` で決まる（検査 DEC_REQ1）。宣言のほかに、フィールド（「model」）と、分類のケース（「classify」）の前にも書ける。`namespace` と `bind` には付けられない（文法で閉じる。`namespace` の理由は「決めたこと」）。名前空間に付けられるようにする向きと、守る条件は、決定 LANG_ADR314。名前空間の定義の一か所の書き方、二つのブロックに説明のコメントを書いたときの扱い、error の条件は、決定 LANG_ADR465（作業: #265）。
 - `DocComment` → デコレータ → 宣言の順（§3.4）。デコレータの後ろに `DocComment` は置けない。
-- **`export` を書ける宣言は、三つ**: op（種類を書かない `fn`）、型の宣言（`model`、`scalar`、`union`、`exception`、`classify`）、デコレータの宣言（三つの形の、どれも。「decorator の宣言」）。`DocComment` とデコレータ（デコレータの宣言なら、核の印）の後ろ、宣言の頭の語（`fn`、`model`、`decorator` など）の直前に、一度だけ書く（`export model User { … }`、`@repeatable export decorator fn traced();`、`export decorator required for model;`）。ほかの宣言（`state`、`read fn`、`effect fn`、`ambient`、`namespace`、`bind`）の前に書いたら、構文エラー（SYN_REQ3）。意味は `main/docs/check.md`「export」。
+- **`export` を書ける宣言は、三つ**: op（種類を書かない `fn`）、型の宣言（`model`、`scalar`（`ambient scalar` も）、`union`、`exception`、`classify`）、デコレータの宣言（三つの形の、どれも。「decorator の宣言」）。`DocComment` とデコレータ（デコレータの宣言なら、核の印）の後ろ、宣言の頭の語（`fn`、`model`、`decorator` など）の直前に、一度だけ書く（`export model User { … }`、`@repeatable export decorator fn traced();`、`export decorator required for model;`、`export ambient scalar Element;`。`ambient scalar` は、決定 LANG_ADR501）。ほかの宣言（`state`、`read fn`、`effect fn`、`ambient` の値（`AmbientDecl`）、`namespace`、`bind`）の前に書いたら、構文エラー（SYN_REQ3）。意味は `main/docs/check.md`「export」。
 
 ### デコレータの適用
 
@@ -185,7 +185,19 @@ Override    = [ DocComment ] { Decorator } "override" FieldName [ ":" ( Type | "
 ### scalar
 
 ```
-ScalarDecl = [ "export" ] "scalar" Ident "extends" Type ";" ;
+ScalarDecl = [ "export" ] "scalar" Ident "extends" Type ";"
+           | [ "export" ] "ambient" "scalar" Ident [ "extends" Type ] ";" ;
+```
+
+- 頭に `ambient` を書いた scalar は、`ambient` の型（決定 LANG_ADR456）: 設計で表せない、固有の型で、設計は、その中を知らない。`extends` を省ける。意味と、書ける所と、`extends` に書ける型は `main/docs/types.md`「型の種類」の「ambient の型」。
+- `ambient` を書かない scalar の `extends` は、省けない（SYN_REQ3。決定 LANG_ADR501）。
+- `ambient` の次の字句が `scalar` なら、この宣言。ほかは、値の宣言（「ambient」の `AmbientDecl`）。
+
+```
+namespace html {
+  ambient scalar Element;
+  ambient scalar AnchorElement extends Element;
+}
 ```
 
 ### union
@@ -349,6 +361,7 @@ ambient defaultMessage: string;
 ```
 
 - 書けるのは、名前空間の中（ほかの宣言と同じ）。ドキュメンテーションコメントを付けられる。デコレータは、付けられない（付けられる対象に `ambient` がない: DEC_REQ1）。
+- 型の水準の `ambient`（`ambient scalar`）は、「scalar」。
 - 読めるのは、同じ名前空間の、配線と、例外の本体（「配線」の `Path`）。意味は `main/docs/check.md`「ambient」。
 
 ### classify

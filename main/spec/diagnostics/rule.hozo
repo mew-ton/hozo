@@ -1286,9 +1286,12 @@ namespace hozo.diagnostics {
     TYPE_REQ8;
 
     /**
-     * `scalar X extends B` の `B` は、核の型か `scalar` で、`scalar` の継承は、循環しない。
+     * `scalar X extends B` の `B` は、核の型か `scalar` で、`scalar` の継承は、循環しない。`ambient` の scalar の `B` は、`ambient` の
+     * scalar で、`ambient` でない scalar の `B` は、`ambient` の scalar でない。
      *
-     * `B` が核の型でも `scalar` でもない仕様は、断る（リテラルの型も、書けない）。`scalar` の継承が循環している仕様も、断る。
+     * `B` が核の型でも `scalar` でもない仕様は、断る（リテラルの型も、書けない）。`scalar` の継承が循環している仕様も、断る。`ambient` の
+     * scalar の `B` が `ambient` の scalar でない仕様と、`ambient` でない scalar の `B` が `ambient` の scalar である仕様も、断る
+     * （`main/docs/types.md`「型の種類」の「ambient の型」。決定 LANG_ADR456）。
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ9;
@@ -1447,6 +1450,23 @@ namespace hozo.diagnostics {
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ23;
+
+    /**
+     * `ambient` の型は、値を書き出す位置と、値を中身で分ける位置に書かない。
+     *
+     * `ambient` の型を、次の位置に書いた仕様は、断る（`main/docs/types.md`「型の種類」の「ambient の型」）。`T?` と `T[]` の中に書いても、
+     * 同じ。
+     *
+     * - model のフィールドの型（`override` の型も）と、インデックスの model の値の型。
+     * - 状態の型。
+     * - union（`arms`）のアームの型。
+     * - 例外の引数の型。
+     * - 値の分類の対象。
+     *
+     * 決めた所: 決定 LANG_ADR456
+     */
+    @checkedBy(hozo.compiler.verify)
+    TYPE_REQ24;
 
     /**
      * 整数リテラルは、64 ビット符号付きの範囲に収まり、`duration` のリテラルは、ナノ秒で同じ範囲に収まる。
@@ -2364,6 +2384,11 @@ namespace hozo.diagnostics {
   @prd.ref(Rule.TYPE_REQ23)
   @error(Rule.TYPE_REQ23)
   exception BindingTypeUndetermined;
+
+  /** 位置ごとに、一件。位置は、その位置に書いた型 */
+  @prd.ref(Rule.TYPE_REQ24)
+  @error(Rule.TYPE_REQ24)
+  exception AmbientTypeAtDataPosition;
 
   /** 位置は、そのリテラル */
   @prd.ref(Rule.LIT_REQ1)
