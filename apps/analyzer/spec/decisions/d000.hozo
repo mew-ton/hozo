@@ -862,5 +862,70 @@ namespace hozo.decisions {
     )
     @adr.proposed
     ANALYZER_ADR16;
+
+    /**
+     * IR 生成のツールの仕様（`apps/analyzer/spec/analyzer.hozo`）は、構文の段ごとに、構文の誤りを判定する葉を一つ置き、段の葉は、
+     * その判定の葉への依存を、`calls` で宣言する（`calls` の op。決定 LANG_ADR502）。決定 ANALYZER_ADR16 の配線と葉の線は、この点だけを
+     * 直し、ほかは変わらない。
+     *
+     * | 段 | 段の葉 | 判定の葉 | 判定の結果の分類（union と classify） | ケース |
+     * |---|---|---|---|---|
+     * | 1 | `scoped` | `validScope` | `ScopeError`、`ScopeErrorKind` | `NoError`、`OrderError` |
+     * | 2 | `headed` | `validHead` | `CodeError`、`CodeErrorKind` | `NoError`、`OrderError`、`LexicalError`、`RangeError` |
+     * | 3 | `wired` | `validBody` | `CodeError`、`CodeErrorKind` | `NoError`、`OrderError`、`LexicalError`、`RangeError` |
+     *
+     * - **判定の葉は、誤りを閉じ込める単位（要求 ANALYZER_REQ4）一つを受け取り、その単位の結果を、段の分類で返す。** 受け取る単位は、
+     *   `ambient` の型 `Code`（単位の字句と、ファイルのパスと、単位の種類）で、作るのは、段の葉。名前は、どれも `valid` で始める。
+     * - **判定の結果の分類は、誤りがないこと（ケース `NoError`。リテラルの型 `"noError"` のアーム）と、その段が返しうる誤りの種類を、
+     *   ケースに持つ。** ケース `OrderError`、`LexicalError`、`RangeError` のアームの型は、model `Misplaced`、`Unreadable`、`OutOfRange`。
+     *   段が返しうる誤りの種類は、判定の葉の戻り値の型から読める。返しうる誤りの種類が同じ段（段 2 と段 3）は、分類を一つにする（`CodeError`）。
+     * - **判定の葉は、読んだもの（宣言の木など）を返さない。** union のアームに `ambient` の型は書けない（TYPE_REQ24）ので、木を作るのは、
+     *   段の葉のまま。
+     * - **判定の葉は、構文の誤りの判定だけ。** 字句に分ける、宣言の木を作る、宣言の表を作る、名前を探す、のような、判定でない手続きは、
+     *   葉の中身で、仕様に宣言しない。名前の段の葉 `linked` は、判定の葉を呼ばない。
+     * - **段の葉は、誤りのあった判定の結果を、段ごとの並び（model `Mistakes`）に集める。** `Mistakes.scopes` は `Misplaced[]`、
+     *   `Mistakes.heads` と `Mistakes.bodies` は、誤りのある結果だけのケースを持つ union `SyntaxError`（分類 `SyntaxErrorKind`。ケースは
+     *   `OrderError`、`LexicalError`、`RangeError`）の並び。診断にするのは、配線 `orderDiagnostic` と `syntaxDiagnostic`。
+     *
+     * ```hozo
+     * namespace hozo.analyzer {
+     *   ambient scalar Code;
+     *   ambient scalar Scoped;
+     *   union ScopeError {
+     *     NoError: "noError";
+     *     OrderError: Misplaced;
+     *   }
+     *   fn validScope(code: Code): ScopeError;
+     *   fn scoped(files: hozo.common.SourceFile[]): Scoped calls validScope;
+     * }
+     * ```
+     *
+     * @adr.context 決定 ANALYZER_ADR16 は、段の葉（`scoped`、`headed`、`wired`）を、本体のない葉にし、どの段がどの種類の誤りを返すかを、
+     *   model `Mistakes` のフィールドの型（`Misplaced[]` と、union `Mistake` の並び）で言っていた。union `Mistake` は、ケース `Order`、
+     *   `Lexical`、`Range` を持ち、分類 `Fault` で分けていた。どの判定が、どの単位で、どの誤りを見つけるかは、葉の実装の中にあり、仕様から
+     *   読めなかった。決定 LANG_ADR502 で、人が中身を書く op が、中で呼ぶ相手だけを、`calls` で宣言できるようになった。
+     * @adr.consequence 仕様に、判定の葉が三つ、判定の結果の分類が二組（`ScopeError`、`CodeError`）、`ambient` の型 `Code` が加わる。union `Mistake` と分類 `Fault` は、
+     *   union `SyntaxError` と分類 `SyntaxErrorKind` に置き換わる。言語の基底は、段の葉に、`calls` に書いた判定の葉だけを渡す口を作り、
+     *   段の葉の中身が、ほかの op を呼ぶコードは、コンパイルできない。判定の葉は、ふつうの葉なので、単体テストの口（約束
+     *   `language.contracts.Base.UnitTests`）の対象になる。判定の葉の結果は、`ambient` の型を含まないので、値として書き出せる。
+     * @adr.alternative 判定の葉が、誤りを例外で投げる（例: `fn validHead(code: Code): void throws OutOfOrder, Unreadable, OutOfRange;`）:
+     *   `calls` の op の例外は、呼ぶ先の例外の和で、中で受けた例外も入る（決定 LANG_ADR453）ので、段の葉と、それを呼ぶ op `parse` などの
+     *   例外に、外へ出ない誤りが並ぶ。誤りを、段の結果に集めることと、例外とで、同じ誤りを二度言うことにもなる
+     * @adr.alternative 判定の葉が、誤りのあるときだけ値を返す（例: `fn validHead(code: Code): Mistake?;`）: 判定の結果を、値の有無で分ける
+     *   ことになり、誤りがないことが、分類のケースとして読めない
+     * @adr.alternative 誤りを閉じ込める単位の種類ごとに、判定の葉を置く（例: `validNamespaceHead`、`validDocTags`、`validStatementHead`）:
+     *   どの段が、どの種類の誤りを返すかは、段ごとの葉でも同じに読め、仕様の宣言が増える
+     * @adr.alternative 段の葉が中で呼ぶ手続きを、すべて宣言する（例: 字句に分ける `tokens`、宣言の表を作る `table`）: 仕様が、実装の
+     *   手順を写すことになり、決定 ANALYZER_ADR16 が葉に置いた、字句の読み方と、表の作り方が、仕様に戻る
+     * @adr.alternative 段ごとに、判定の結果の分類を置く（例: 段 2 の `HeadError`、段 3 の `BodyError`）: 段 2 と段 3 の分類が、同じケースを
+     *   持ち、型を見比べないと、同じ誤りを返すことが読めない
+     * @adr.alternative 段 1 の判定も、段 2 と段 3 の分類（`CodeError`）で返す: 段 1 が、読めない字句と範囲を超えるリテラルを返さないことが、
+     *   型から読めない
+     * @adr.alternative `Mistakes` のフィールドに、判定の結果の分類（`CodeError`）を、そのまま並べる: 配線で診断にするとき、
+     *   `match` に、ケース `NoError` のアームが要るが、何もしないアームは書けない（`{}` はレコードリテラルとして読む）
+     */
+    @adr.amends(Decision000.ANALYZER_ADR16)
+    @adr.proposed
+    ANALYZER_ADR17;
   }
 }
