@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR101〜REPO_ADR179）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR101〜REPO_ADR180）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR101〜REPO_ADR179 */
+  /** リポジトリ全体の決定。REPO_ADR101〜REPO_ADR180 */
   classify Decision100 of never {
     /**
      * 決定 HTTP_ADR5 で直した仕様の、直し方: サンプル `order-app` の、外の仕組みの、依頼の model の 20 のフィールドは、すべて `@http.body`（どれも `@http.post` の経路）。コーパス `tests/corpus/design` の `requestPasswordReset` の入力の model は、`PasswordResetInput`（フィールドは `@http.body email: Email` 一つ）
@@ -1806,5 +1806,29 @@ namespace hozo.decisions {
     @adr.amends(Decision100.REPO_ADR176)
     @adr.proposed
     REPO_ADR179;
+
+    /**
+     * IR 生成のクレートのテスト（`apps/analyzer/tests/`）は、規則ごとのテストの、通る例（`main/tests/rules/<コード>/` の `ok_*`）の
+     * すべてで、IR 生成が、診断を一つも返さないことを確かめる。通すエラーコードの一覧に、診断のコードがあるかに依らず、重さにも
+     * 依らない。
+     *
+     * - 対象は、規則のディレクトリ（`plugins/` のほか）のすべての `ok_*` の例。例の読み方と、渡す語彙は、一覧のコードの例と同じ。
+     * - 例の設定（`hozo.toml`）が、鍵 `projects` か `imports` を書く例は、外す。テストは、別の場所の定義（ほかのプロジェクト、
+     *   取り込むファイル）を、op `hozo.analyzer.parse` に渡さないので、そこにある宣言を指す名前が、解決できない（#251）。
+     *
+     * @adr.context 決定 REPO_ADR179 は、規則ごとのテストの例を確かめるとき、通すエラーコードの一覧にないコードの診断を、期待からも、
+     *   IR 生成が返した診断からも、外すと決めていた。一覧にないコードの診断を、IR 生成が誤って返しても、テストは落ちなかった。
+     *   `ok_*` の例 266 ファイルには、`ERROR` の注釈も `WARN` の注釈もなく、今の実装 `hozoc-old` に当てるテスト `TestRules` は、
+     *   通る例でも、診断の組の集合を、注釈の組の集合（空）と比べている。
+     * @adr.consequence 一覧にないコードの診断を、IR 生成が、通る例に誤って返せば、テストが落ちる。落ちる例（`ng_*`）での、一覧に
+     *   ないコードの誤った診断は、見えないまま。外した例（`CFG_REQ22/ok_1`、`CFG_REQ23/ok_1`、`CFG_REQ24/ok_1`）は、この確かめを
+     *   受けない。
+     * @adr.alternative 落ちる例でも、一覧にないコードの診断を比べる: IR 生成が出せないコードの期待を持つ例が、落ち続ける
+     * @adr.alternative 通る例で、error の重さの診断だけを確かめる: 通る例は、`TestRules` で、warning も返さないことを確かめて
+     *   いる。warning だけを見逃す理由がない
+     */
+    @adr.amends(Decision100.REPO_ADR179)
+    @adr.proposed
+    REPO_ADR180;
   }
 }
