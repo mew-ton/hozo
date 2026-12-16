@@ -124,6 +124,15 @@
 - `throws` は書ける。葉の op の中身を、検査器は見ないので、書いた例外が、その op の例外のすべて（「計算」の「Sig(O, v)」の手順 0）。
 - 葉の op が状態に触れるのは、付いたデコレータが運ぶ分だけ（「計算」の「デコレータが運ぶ reads と effects」と「デコレータが運ぶ implicit calls」）: デコレータの処理が状態に触れるのであって、葉の中身ではない。運ぶ節を持つデコレータは、配線や `calls` の op にも付けられ、葉の op が節を書けないことは、それによらない。
 
+### 核の印 `@extern` の付いた op
+
+核の印 `@extern` の付いた op（`main/docs/grammar.md`「op」の `OpMark`。決定 LANG_ADR444）は、既存のコードにある入口を、仕様に書き起こした op。中身は、既存のコードにあり、Hozo は作らない。
+
+- 本体（配線）は持てない（WIRE_REQ21）。`calls` の節は書ける（`calls` を持つ op。下の節）。
+- 葉ではない: `reads` と `effects` の節を書ける（STATE_REQ5 に当たらない）。節に書いたものが、その op の読む状態、効果、例外の、自分で足す分（「節に書く要素」）。`calls` を持てば、呼ぶ先から決まるものに、足される。
+- `@extern` のない op は、`@extern` の付いた op を、本体からも `calls` からも呼べない（WIRE_REQ20）。`@extern` の付いた op どうしは、`calls` に書ける。
+- 言語の基底は、受け取る口も、実装を受け取る口も、中身の枠も作らない（約束 `language.contracts.Base.Targets`）。
+
 ### `calls` を持つ op
 
 `calls` を持つ op（決定 LANG_ADR445、LANG_ADR453、LANG_ADR502）は、呼ぶ先の集合だけを宣言する op で、葉ではない（STATE_REQ5 に当たらない）。本体（配線）とは両立しない（両方書けば WIRE_REQ19）。

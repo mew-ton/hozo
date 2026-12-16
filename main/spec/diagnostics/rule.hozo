@@ -820,6 +820,16 @@ namespace hozo.diagnostics {
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ20;
 
+    /**
+     * 核の印 `extern` の付いた op は、本体を持たない。
+     *
+     * 核の印 `extern` の付いた op が、本体（配線）を持つ仕様は、断る（`main/docs/check.md`「核の印 `@extern` の付いた op」。中身は、既存のコードにある）。
+     *
+     * 決めた所: 決定 LANG_ADR444
+     */
+    @checkedBy(hozo.compiler.verify)
+    WIRE_REQ21;
+
     // main/docs/check.md「disjoint」が説明する規則
 
     /**
@@ -2148,6 +2158,11 @@ namespace hozo.diagnostics {
   @prd.ref(Rule.WIRE_REQ20)
   @error(Rule.WIRE_REQ20)
   exception ExternCalledFromNonExtern;
+
+  /** 位置は、その op の核の印 `@extern`。`Related` に、本体の始まりの `{` */
+  @prd.ref(Rule.WIRE_REQ21)
+  @error(Rule.WIRE_REQ21)
+  exception ExternWithBody;
 
   // main/docs/check.md「disjoint」が説明する規則
 

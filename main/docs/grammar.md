@@ -66,7 +66,7 @@ DecoratorRef  = [ QualifiedName "." ] DecoratorName ;
 | `field` `variant` `param` | デコレータの `for` の対象（`field`、`param`。決定 LANG_ADR431）と `any` の種類（`variant`）。`for` の対象の `effect` と `read` は予約語（宣言の頭）で、その位置でも同じ字句 |
 | `post` `put` `delete` | `effect ... on 状態.操作`、`any effect on 状態.操作`、`effects` の要素に直に書く `状態.操作`（「op」）、配線で直に呼ぶ `状態.操作(…)`（「配線」）、`calls` の要素に直に書く `状態.操作`（「op」）の操作 |
 
-`@repeatable`、`@entry`、`@hint` は予約語でもデコレータの宣言でもなく、核の印。デコレータの宣言の上にだけ書ける（「decorator の宣言」）。
+`@repeatable`、`@entry`、`@hint` は予約語でもデコレータの宣言でもなく、核の印。デコレータの宣言の上にだけ書ける（「decorator の宣言」）。`@extern` も核の印で、op の宣言の上にだけ書ける（「op」。決定 LANG_ADR444）。
 
 `reads` `read` `as` `never` `throw` `override` `export` の七つは仮の綴りで、後で別の語に変えうる（「決めたこと」）。`is` と `omit` は予約語ではない（`model A is B omit …` をなくしたときに外した。「model」）。`const` も予約語ではない（配線の束縛を `val` に替えたときに外した。「配線」）。
 
@@ -535,7 +535,7 @@ export fn post(in: PostInput): PostOk { … }
 ### op
 
 ```
-OpDecl     = [ "export" ] FnHead [ ":" ( ReturnType { OpClause } | OpClause { OpClause } ) ] ( ";" | Block )
+OpDecl     = [ OpMark ] [ "export" ] FnHead [ ":" ( ReturnType { OpClause } | OpClause { OpClause } ) ] ( ";" | Block )
            | "implicit" FnHead [ ":" ( ReturnType { ThrowsClause } | ThrowsClause { ThrowsClause } ) ] ";" ;   (* FnHead と ReturnType は「関数の宣言」。implicit fn は決定 LANG_ADR503 *)
 OpClause   = "effects" EffectElem { "," EffectElem }
            | "reads" ReadElem { "," ReadElem }
@@ -544,9 +544,18 @@ OpClause   = "effects" EffectElem { "," EffectElem }
 EffectElem = QualifiedName ;      (* 効果の名前か、直に書く「状態.操作」。どちらかは名前の解決が決める *)
 ReadElem   = QualifiedName ;      (* read の名前か、直に書く状態の名前。同上 *)
 CallTarget = QualifiedName ;      (* 関数（op / read / effect / ambient fn）の名前か、直に書く「状態.操作」。同上 *)
+OpMark     = "@extern" "(" Quoted ")" ;   (* 核の印。引数は、既存のコードの場所。決定 LANG_ADR444 *)
 ```
 
 - `;` で終わり `calls` 節を持たなければ葉（核の印 `@extern` の付いた op を除く: 決定 LANG_ADR444）、`calls` 節を持てば `calls` の op、`Block` を持てば配線（§7.1、決定 LANG_ADR445）。`calls` 節と `Block` は両立しない（両方書けば WIRE_REQ19。`main/docs/check.md`「`calls` を持つ op」）。葉は、人が中身を書く op で、状態に触れない: `reads` と `effects` の節を書けない（STATE_REQ5。`main/docs/check.md`「状態に触れるもの」）。`throws` は書ける。
+- **核の印 `@extern("<既存のコードの場所>")`**（`OpMark`。決定 LANG_ADR444）は、既存のコードにある入口を、仕様に書き起こした op の印。宣言の頭（`export` があれば `export`、なければ `fn`）の直前に置き、デコレータの適用は、その前に書く（デコレータの宣言の核の印と同じ置き方）。引数は、一行の文字列一つ（中身の形は、言語が決めない）。`@extern` は、どの位置でも核の印として読み、op の宣言の上のほか（`implicit fn`、ほかの種類の宣言、引数）に書けば SYN_REQ3。同じ op に二度書いても SYN_REQ3。本体は持てない（WIRE_REQ21。`main/docs/check.md`「核の印 `@extern` の付いた op」）。`calls` の節と `reads`、`effects`、`throws` の節は書ける。意味は `main/docs/check.md`「核の印 `@extern` の付いた op」。
+
+  ```
+  @http.post("/pay")
+  @extern("legacy/handlers/payment.go:PlaceOrder")
+  export fn pay(orderId: OrderId): Payment throws Declined reads payments effects payments.put;
+  ```
+
 - `implicit fn`（決定 LANG_ADR503）は、プラグインのランタイムが本物を持ち、デコレータの `implicit calls` からだけ呼べる関数。`export`、`reads`、`effects`、`calls`、本体は書けない。`throws` は書ける。
 - `never` は、決して値を返さない op（`fn unauthorized(): never throws Unauthorized;`）。宣言の規則は `main/docs/check.md`「never を返す op」。
 - `export` は、別の名前空間から呼べる op の印（`export fn login(in: LoginInput): LoginOk`）。書く位置と、op のほかに `export` を書ける宣言は、「ファイルと宣言」。意味は `main/docs/check.md`「export」。

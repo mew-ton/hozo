@@ -327,6 +327,8 @@ interface Op extends DeclBase {
   kind: "op";
   exported: boolean;              // `export` が付いているか（main/docs/check.md「export」）
   implicit: boolean;              // `implicit fn` か（決定 LANG_ADR503、LANG_ADR504。真なら body を持たず、calls / reads / effects は []）
+  extern?: string;                // 核の印 `@extern` の引数（既存のコードの場所。書いたまま）。付いていなければ持たない。
+                                  // 持てば body を持たない（WIRE_REQ21。main/docs/check.md「核の印 `@extern` の付いた op」。決定 LANG_ADR444）
   params: OpParam[];
   returns?: Type;                 // ないのは void。決して返さない op は { kind: "never" }
   effects: EffectRef[];           // 節に書かれた effects（書かれた順。ユニオンは展開済み）。書いていなければ []。
@@ -341,7 +343,7 @@ interface Op extends DeclBase {
     calls: CarriedCall[];         // 宣言と引数のデコレータの `implicit calls` が運ぶ呼び出し（適用順、重複を保つ。なければ []。決定 LANG_ADR504）
   };                              // 葉の op が状態に触れるのは、この分だけ（main/docs/check.md「葉の op」）。配線と calls の op にも運ばれ、どれも signature に入る
   throws: ThrowsClause[];         // 書かれた throws
-  body?: Wiring;                  // ないのは葉または calls の op
+  body?: Wiring;                  // ないのは葉、calls の op、extern を持つ op
   signature: Signature;           // 計算結果。自分の名前空間から見た関数の型（main/docs/check.md「計算」）
 }
 
@@ -755,7 +757,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 | 版 | 変わったこと |
 |---|---|
-| 0.38 | `Op` に `implicit`、`calls`、`carried.calls` を、`Read` と `Effect` に `implicit` と `carried`（`calls`）を、`OpParam` に `decorators` を、`Decorator` に `implicitCalls` を、`Decorator.targets` に `"param"` を足し、同じ FQN の `Decorator` が、付け先ごとに並びうるようにし（「デコレータの適用」）、型 `CarriedCall` を足した（`calls` の op、`implicit` の関数、デコレータの `implicit calls`、引数のデコレータ。決定 LANG_ADR430、LANG_ADR431、LANG_ADR502〜LANG_ADR504）。`implicit` が真の `Read` は `state` を、`Effect` は `target` と `writes` を持たない（ほかの構造と、やり取りの形は、0.37 と同じ） |
+| 0.38 | `Op` に `implicit`、`calls`、`carried.calls` を、`Read` と `Effect` に `implicit` と `carried`（`calls`）を、`OpParam` に `decorators` を、`Decorator` に `implicitCalls` を、`Decorator.targets` に `"param"` を足し、同じ FQN の `Decorator` が、付け先ごとに並びうるようにし（「デコレータの適用」）、`Op` に `extern`（核の印 `@extern`。決定 LANG_ADR444）を足し、型 `CarriedCall` を足した（`calls` の op、`implicit` の関数、デコレータの `implicit calls`、引数のデコレータ。決定 LANG_ADR430、LANG_ADR431、LANG_ADR502〜LANG_ADR504）。`implicit` が真の `Read` は `state` を、`Effect` は `target` と `writes` を持たない（ほかの構造と、やり取りの形は、0.37 と同じ） |
 | 0.37 | `Scalar` に、省ける `ambient` を足し、`base` を省けるようにした（`ambient` の型。決定 LANG_ADR133、LANG_ADR456）。`base` を必ず読む側は、`ambient` の型で `base` がないことを扱う（ほかの構造と、やり取りの形は、0.36 と同じ） |
 | 0.36 | `Program.projects` と、宣言の `project`（設定の `projects` で読んだ、別のプロジェクトの宣言。決定 LANG_ADR496） |
 | 0.35 | `Model`、`Scalar`、`Union`、`Exception`、`Classify`、`Decorator` に `exported`（宣言の前の `export`。決定 LANG_ADR493）を足した。足すだけの変更（ほかの構造と、やり取りの形は、0.34 と同じ） |
