@@ -17,10 +17,11 @@ namespace a {
   fn pass(url: string): unknown {
     val element = elementOf(url);
     val link = linkOf(url);
+    val elements = elementsOf(url);
     keep(element);                     // ERROR: TYPE_REQ4
     keep(link);                        // ERROR: TYPE_REQ4
     keepAll([element]);                // ERROR: TYPE_REQ4
-    keep(elementsOf(url));             // ERROR: TYPE_REQ4
+    keep(elements);                    // ERROR: TYPE_REQ4
     takeLink(element);                 // ERROR: TYPE_REQ4
     takeImage(link);                   // ERROR: TYPE_REQ4
     takeText(link);                    // ERROR: TYPE_REQ4
