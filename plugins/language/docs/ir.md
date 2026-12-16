@@ -722,7 +722,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 | 版 | 変わったこと |
 |---|---|
-| 0.37 | `Scalar` に、省ける `ambient` を足し、`base` を省けるようにした（`ambient` の型。決定 LANG_ADR133、LANG_ADR456）。足すだけの変更（ほかの構造と、やり取りの形は、0.36 と同じ） |
+| 0.37 | `Scalar` に、省ける `ambient` を足し、`base` を省けるようにした（`ambient` の型。決定 LANG_ADR133、LANG_ADR456）。`base` を必ず読む側は、`ambient` の型で `base` がないことを扱う（ほかの構造と、やり取りの形は、0.36 と同じ） |
 | 0.36 | `Program.projects` と、宣言の `project`（設定の `projects` で読んだ、別のプロジェクトの宣言。決定 LANG_ADR496） |
 | 0.35 | `Model`、`Scalar`、`Union`、`Exception`、`Classify`、`Decorator` に `exported`（宣言の前の `export`。決定 LANG_ADR493）を足した。足すだけの変更（ほかの構造と、やり取りの形は、0.34 と同じ） |
 | 0.34 | `NamespaceConfig` に `languageOptions`（単位のトランスパイラの、マニフェストの `language_options`。決定 LANG_ADR164）を足した。マニフェストの `[[transpiler]]` に、表 `language_options` を足した（`plugins/language/docs/plugin-protocol.md`「マニフェスト」）。足すだけの変更（ほかの構造と、やり取りの形は、0.33 と同じ） |

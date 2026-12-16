@@ -40,7 +40,7 @@ namespace hozo.decisions {
      * `ambient` の型（`ambient scalar 名前;`。決定 LANG_ADR456）の、書き方と、書ける所の細部は、次のとおり。
      *
      * - **`export`**: `ambient` の型は、型の宣言で、`export` を書ける。`export` は、`ambient` の前に書く（`export ambient scalar Element;`）。
-     *   `ambient` の値の宣言（`ambient 名前: 型;`）には、書けない。
+     *   `ambient` の値の宣言（`main/docs/grammar.md`「ambient」の `AmbientDecl`）には、書けない。
      * - **`extends`**: `ambient` を書かない scalar は、`extends` を省けない（`scalar X;` は、構文エラー SYN_REQ3）。`ambient` でない
      *   scalar は、`ambient` の型を元にできない（TYPE_REQ9）。
      * - **`unknown`**: `ambient` の型の値と、その並び（`Element[]`）の値は、`unknown` の位置に渡せない（`main/docs/types.md`「互換」の

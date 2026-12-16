@@ -191,7 +191,7 @@ ScalarDecl = [ "export" ] "scalar" Ident "extends" Type ";"
 
 - 頭に `ambient` を書いた scalar は、`ambient` の型（決定 LANG_ADR456）: 設計で表せない、固有の型で、設計は、その中を知らない。`extends` を省ける。意味と、書ける所と、`extends` に書ける型は `main/docs/types.md`「型の種類」の「ambient の型」。
 - `ambient` を書かない scalar の `extends` は、省けない（SYN_REQ3。決定 LANG_ADR501）。
-- `ambient` の次の字句が `scalar` なら、この宣言。ほかは、値の宣言（「ambient」の `AmbientDecl`）。
+- `ambient` の次の字句が `scalar` なら、この宣言。値の宣言は、「ambient」の `AmbientDecl`。
 
 ```
 namespace html {

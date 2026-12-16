@@ -1463,7 +1463,7 @@ namespace hozo.diagnostics {
      * - 例外の引数の型。
      * - 値の分類の対象。
      *
-     * 決めた所: 決定 LANG_ADR456
+     * 決めた所: 決定 LANG_ADR456、LANG_ADR501
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ24;

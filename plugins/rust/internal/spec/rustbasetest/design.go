@@ -275,7 +275,7 @@ type Requirements interface {
 	// ```
 	//
 	//   - **置き場**は、`crate::ambient::<N のパス>::<型の名前>`。`<N のパス>` は、N の FQN のセグメントを、それぞれ関数の形（Requirement.RUST_REQ3（名前）。
-	//     予約語の `_` も）にして、`::` でつないだもの（`hozo.analyzer` なら `hozo::analyzer`）。`crate` は、N の出力のあるクレート（`source_dir`。
+	//     予約語なら、末尾に `_`）にして、`::` でつないだもの（`hozo.analyzer` なら `hozo::analyzer`）。`crate` は、N の出力のあるクレート（`source_dir`。
 	//     Requirement.RUST_REQ2（配置）の「モジュールとパス」）: 人は、そのクレートのルートのファイルに、モジュール `ambient` と、その下のモジュールを書く。
 	//     置き場に型がなければ、`pub use` が、コンパイルの誤りになる。
 	//   - **出し直し**: `types.rs` の、宣言の位置に、`pub use <置き場>;`。説明のコメントは、ほかの型と同じ（Requirement.RUST_REQ14（コメント））。
@@ -2029,7 +2029,7 @@ type Requirements interface {
 	//
 	// - 本体のあるデコレータを、単位の対象の op に付けている（Requirement.RUST_REQ11（本体のあるデコレータ））。
 	// - 形と本体を持つ例外（`Exception.shape`。`main/docs/check.md`「例外の形と本体」）。
-	// - `ambient` の値の宣言（`ambient 名前: 型;`）。`ambient` の型は、断らない（Requirement.RUST_REQ4（型）の「ambient の型」）。
+	// - `ambient` の値の宣言（`main/docs/grammar.md`「ambient」の `AmbientDecl`）。`ambient` の型は、断らない（Requirement.RUST_REQ4（型）の「ambient の型」）。
 	// - `bind` の宣言。
 	// - 配線の本体の `try { … } catch (e) { … }` のうち、Requirement.RUST_REQ8（配線の本体）の「例外を受ける文」の「形を持たない `try`」の二つ: `try` のブロックが、その外の `val` に値を入れるが、ブロックの終わりで、その `val` の代入が済んでいないもの。`try` のブロックの中で、その `try` を囲む `catch` が受けた例外の名前を使うもの。診断は、op ごとに、当たる条件ごとに、一つ。
 	// - 配線の本体の中で、型を `unknown` にそろえる式（`T[]` → `unknown[]`、`T?` → `unknown?` を含む）。
