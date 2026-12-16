@@ -1416,7 +1416,7 @@ impl Requirements for Analyzer {
                 );
             },
         );
-        // 決定 ANALYZER_ADR2 の帰結: 名前空間の頭にある、型の範囲を超えるリテラルは、順序の違反になる。
+        // 名前空間の頭にある、型の範囲を超えるリテラルは、順序の違反になる（決定 ANALYZER_ADR16 の段の表、`Mistakes.scopes`）。
         t.case("名前空間の頭にあれば、順序の違反", || {
             assert_diagnostics(
                 "namespace 9223372036854775808 { }",
@@ -1673,7 +1673,7 @@ impl Requirements for Analyzer {
                 );
             },
         );
-        // 宣言の頭の診断は、一つまで（決定 ANALYZER_ADR9）。
+        // 宣言の頭の診断は、一つまで（`Requirement.ANALYZER_REQ4`）。
         let both: [(&str, &str, i64); 4] = [
             ("model", "export export model 1 { }\n", 21),
             ("op", "export export fn 1();\n", 18),
@@ -1880,7 +1880,7 @@ impl Requirements for Analyzer {
                 &[spans(SYN, 1, 11, 11)],
             );
         });
-        // 表に入る宣言（決定 ANALYZER_ADR9）: 一行目の宣言 `X` と、二行目の `state X: int;` が、同じ名前の宣言になるかで、確かめる。
+        // 表に入る宣言（`Requirement.ANALYZER_REQ5`、決定 ANALYZER_ADR16）: 一行目の宣言 `X` と、二行目の `state X: int;` が、同じ名前の宣言になるかで、確かめる。
         let clash = spans(DUP, 2, 7, 1);
         let after_name: [(&str, &str, Want); 13] = [
             ("model", "model X extends { }", spans(SYN, 1, 17, 1)),
@@ -5676,6 +5676,36 @@ impl Requirements for Analyzer {
                         (RIVAL, Some(PATH)),
                         (RIVAL, Some("spec/b.hozo")),
                         (RIVAL, Some(HTTP)),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "構文の誤りは、ファイルをまたいで、段の順に並ぶ: 名前空間の頭、宣言の頭、配線の本体",
+            || {
+                let got = parse_with(
+                    &[
+                        (PATH, "fn f(): void {\n  val = 1;\n}\nmodel 1 { }\n"),
+                        ("spec/b.hozo", "namespace 1 { }\n"),
+                    ],
+                    &[],
+                );
+                let got: Vec<(&str, Option<&str>, Option<i64>)> = got
+                    .iter()
+                    .map(|d| {
+                        (
+                            d.code.as_str(),
+                            d.file.as_deref(),
+                            d.range.as_ref().map(|range| range.start.line),
+                        )
+                    })
+                    .collect();
+                assert_eq!(
+                    got,
+                    vec![
+                        (SYN, Some("spec/b.hozo"), Some(1)),
+                        (SYN, Some(PATH), Some(4)),
+                        (SYN, Some(PATH), Some(2)),
                     ]
                 );
             },
