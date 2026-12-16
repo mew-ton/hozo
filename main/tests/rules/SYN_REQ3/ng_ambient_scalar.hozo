@@ -1,0 +1,10 @@
+// SYN_REQ3（main/docs/grammar.md「scalar」）: ambient を書かない scalar は、extends を省けない。ambient の scalar の名前の後ろは、
+// extends か「;」。export は、ambient の前に書く
+namespace a {
+  ambient scalar Element;
+  scalar Bare;                                      // ERROR: SYN_REQ3
+  ambient scalar Typed: string;                     // ERROR: SYN_REQ3
+  ambient scalar;                                   // ERROR: SYN_REQ3
+  ambient export scalar Late;                       // ERROR: SYN_REQ3
+  fn elementOf(url: string): Element;
+}

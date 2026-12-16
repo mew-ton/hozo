@@ -1,0 +1,10 @@
+/** 文書の型 */
+namespace html {
+  /** 文書の要素 */
+  export ambient scalar Element;
+  export ambient scalar AnchorElement extends Element;
+}
+
+namespace page {
+  ambient scalar Link extends html.AnchorElement;
+}

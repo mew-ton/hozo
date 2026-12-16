@@ -1,0 +1,15 @@
+# plugins/go の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「scalar」のうち、
+# ambient の型（決定 GO_ADR78）。元のない型、ambient の型を元にした型、別の名前空間の ambient の型を元にした型。
+
+[options.go]
+module = "example.com/app"
+
+[[emit]]
+namespace   = "html"
+transpilers = ["go"]
+out         = "gen/html"
+
+[[emit]]
+namespace   = "page"
+transpilers = ["go"]
+out         = "gen/page"

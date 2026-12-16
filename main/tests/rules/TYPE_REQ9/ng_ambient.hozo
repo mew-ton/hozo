@@ -1,0 +1,11 @@
+// TYPE_REQ9（main/docs/types.md「型の種類」の「ambient の型」）: ambient の scalar の元は、別の ambient の scalar だけ。ambient でない
+// scalar の元に、ambient の scalar は書けない。ambient の scalar の継承も、循環しない
+namespace a {
+  ambient scalar Element;
+  scalar Email extends string;
+  ambient scalar Text extends string;                  // ERROR: TYPE_REQ9
+  ambient scalar Address extends Email;                // ERROR: TYPE_REQ9
+  scalar Link extends Element;                         // ERROR: TYPE_REQ9
+  ambient scalar Head extends Tail;
+  ambient scalar Tail extends Head;                    // ERROR: TYPE_REQ9
+}

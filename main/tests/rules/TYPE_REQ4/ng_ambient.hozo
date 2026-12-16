@@ -1,0 +1,27 @@
+// TYPE_REQ4 / TYPE_REQ3（main/docs/types.md「互換」の 11 と 15、「渡せないもの」）: ambient の型の値は、unknown の位置に渡せない。
+// extends で書いた型の値は、元の型の位置にだけ渡せ、元の型の値は、extends で書いた型の位置に渡せない。別の ambient の型にも、
+// 核の型にも、渡せない
+namespace a {
+  ambient scalar Element;
+  ambient scalar Anchor extends Element;
+  ambient scalar Image extends Element;
+  fn elementOf(url: string): Element;
+  fn linkOf(url: string): Anchor;
+  fn keep(value: unknown): void;
+  fn keepAll(values: unknown[]): void;
+  fn takeLink(link: Anchor): void;
+  fn takeImage(image: Image): void;
+  fn takeText(text: string): void;
+
+  fn pass(url: string): unknown {
+    val element = elementOf(url);
+    val link = linkOf(url);
+    keep(element);                     // ERROR: TYPE_REQ4
+    keep(link);                        // ERROR: TYPE_REQ4
+    keepAll([element]);                // ERROR: TYPE_REQ4
+    takeLink(element);                 // ERROR: TYPE_REQ4
+    takeImage(link);                   // ERROR: TYPE_REQ4
+    takeText(link);                    // ERROR: TYPE_REQ4
+    return element;                    // ERROR: TYPE_REQ3
+  }
+}

@@ -1,0 +1,27 @@
+// TYPE_REQ24（main/docs/types.md「型の種類」の「ambient の型」）: ambient の型は、op・read・効果・デコレータの引数と戻り値、val、
+// ambient の値の型に書ける。その中の T? と T[] も
+namespace a {
+  ambient scalar Element;
+  ambient root: Element;
+  ambient spares: Element[];
+  model Page { url: string; }
+  state visits: list<string>;
+  read fn lastVisit(element: Element): Element? reads visits;
+  effect fn visit(element: Element, others: Element[]): effects visits.post;
+  decorator fn traced(element: Element);
+  fn elementsOf(page: Page): Element[];
+  fn firstOf(page: Page): Element?;
+  fn show(element: Element): string;
+  fn shown(page: Page): string {
+    val first: Element? = firstOf(page);
+    val all = elementsOf(page);
+    visit(root, all);
+    return match (first by nullable) {
+      Some => show(first);
+      None => show(root);
+    };
+  }
+  fn fallback(): Element[] {
+    return spares;
+  }
+}
