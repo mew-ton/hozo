@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-語彙のプラグイン `db`（`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/db/`）が持つ、`db` の語彙の、**言語にも、保存先の製品にも依らない決まり**: どの状態が表で、どのフィールドが列か（「対象」「表」「キーと参照」）、`read` と効果のデコレータが、宣言の何と合っていなければならないか（「read」「効果」「列と引数の型」）、診断の補足と、前の ID との対応（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/db/dbvocab`（`plugins/db/docs/packages.md`「`plugins/db/dbvocab`（外へ出す）」）で、このプラグインと、`db` の語彙を SQLite と Go に出す `go-sqlite` が、同じものを使う。
+語彙のプラグイン `db`（`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/db/`）が持つ、`db` の語彙の、**言語にも、保存先の製品にも依らない決まり**: どの状態が表で、どのフィールドが列か（「対象」「表」「キーと参照」）、`read` と効果のデコレータが、宣言の何と合っていなければならないか（「read」「効果」「列と引数の型」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/db/dbvocab`（`plugins/db/docs/packages.md`「`plugins/db/dbvocab`（外へ出す）」）で、このプラグインと、`db` の語彙を SQLite と Go に出す `go-sqlite` が、同じものを使う。
 
 ほかのことの持ち主（決定 DB_ADR21）:
 
@@ -115,27 +115,3 @@
 - 仕様が、検査の前提を欠くとき（頼みごとに `spec` がない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 
 この節の細部は、決定 DB_ADR17 が決めた。
-
-### 前の ID
-
-エラーコードは、前は、診断の ID（`DB-3` の形）だった。前の ID は、コミットの記録や、認めた決定の本文に出てくる。
-
-| 前の ID | 今 | 前の ID | 今 | 前の ID | 今 | 前の ID | 今 |
-|---|---|---|---|---|---|---|---|
-| DB-1 | `DB_REQ11` | DB-2 | `DB_REQ12` | DB-3 | `DB_REQ13` | DB-4 | `DB_REQ14` |
-| DB-5 | `DB_REQ15` | DB-6 | `DB_REQ16` | DB-7 | `DB_REQ17` | DB-8 | `DB_REQ18` |
-| DB-9 | `DB_REQ19` | DB-10 | `DB_REQ20` | DB-11 | `DB_REQ21` | DB-12 | `DB_REQ22` |
-| DB-13 | `DB_REQ23` | DB-14 | `DB_REQ24` | DB-15 | `DB_REQ25` | DB-16 | `DB_REQ26` |
-| DB-17 | `DB_REQ27` | DB-18 | `DB_REQ28` | DB-19 | `DB_REQ29` |  |  |
-
-語彙の約束の分類 `db.contracts.Storage`（`plugins/db/spec/db.hozo`）のケースの名前も、前は、中身を言う名前だった:
-
-| 前の名前 | 今 | 前の名前 | 今 |
-|---|---|---|---|
-| `Storage.Find` | `DB_REQ1` | `Storage.Update` | `DB_REQ6` |
-| `Storage.List` | `DB_REQ2` | `Storage.Delete` | `DB_REQ7` |
-| `Storage.Where` | `DB_REQ3` | `Storage.Conflict` | `DB_REQ8` |
-| `Storage.Latest` | `DB_REQ4` | `Storage.Match` | `DB_REQ9` |
-| `Storage.Insert` | `DB_REQ5` | `Storage.Atomic` | `DB_REQ10` |
-
-DB-1〜DB-19 は、`go-sqlite` の診断（GOSQL-n）のうち、言語にも保存先にも依らないものを、移したものだった。番号の対応は `plugins/go-sqlite/docs/plugin-go-sqlite.md`「診断」の「前の ID」。

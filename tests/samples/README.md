@@ -137,40 +137,14 @@ tests/samples/<名前>/
 
 ## 移行の間
 
-この文書と `tests/samples_test.go` は、トランスパイラを作る段階（`docs/requirements.md`「作り直しの段階」の R2）の後の形で書いてある。その段階の実装は済んでいる。
-
-**次の段階（同 R3: デコレータで言う読み書きと、型に依らない出力）は、文書とサンプルを、実装より先に書いた。** その間（設計文書の版が 0.5、hozoc の版が 0.4 だった間）は、`TestSamples` が、`check` と `transpilers/*` を、二つの版を名指しして飛ばしていた（「飛ばす条件」の一行目）。
-
-その段階の実装も済み、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）が版 0.5 になって、サンプル `shop-server` の `TestSamples` は、テストもサンプルも変えずに、すべてのサブテストが、飛ばしも、代役もなく通った。
-
-**その次の段階（同 R4: 例外、効果、`read` を同じ書き方にし、状態に触れるのを `read` と効果だけにする）も、文書とサンプルを、実装より先に書いた。** サンプル `shop-server` は、文書の版（`plugins/language/docs/ir.md`「版」）の言語で書いてあり、版 0.5 の hozoc は、その仕様を読めなかった（節の `,`、引数を持つ `read` と効果の宣言、それを呼ぶ配線）。実装が入るまでの `TestSamples` は、テストもサンプルも変えずに、次のとおりだった（その間の記録）。
-
-| サブテスト | hozoc の版が、文書の版より前の間 | hozoc の版が、文書の版になった後 |
-|---|---|---|
-| `files`、`go` | 通る（hozoc を使わない。手で書いた期待する出力が、人が書いたコードと合わせて動く）。ただし `go` のうち、サンプルの中のプラグイン `go-ratelimit` の単体テストは、リポジトリの `ir` と `plugins/go/golang` で `views.json` を読むので、その二つだけが先に新しい版になっている間は、前の版の `views.json` を読めずに落ちる（下の箇条） | 通る |
-| `check` | 飛ぶ（「飛ばす条件」の表の一行目。二つの版を名指しする） | 走る。プラグインのマニフェストの `protocol` が前の版のままなら、それを名指しして、言語の検査に落ちるか、代役が置かれる（同じ表の、マニフェストとトランスパイラの行） |
-| `transpilers/*`（`go`、`go-valid`、`go-sqlite`、`go-http`、`go-ratelimit`、`all`） | 飛ぶ（同じ） | マニフェストの `protocol` が前の版のトランスパイラの分は、それを名指しして飛ぶ。上げた後は走り、基底 `go`（`read` と効果のメソッド、配線）、`go-sqlite`（宣言から作る中身と、`@db.transaction` の継ぎ目）、`go-http`（`httpThrown`）が文書の形を出すようになるまで、その `transpilers/<名前>` と `transpilers/all` は**落ちる**（飛ばない） |
-
-- サンプルの中のプラグイン `go-ratelimit` の単体テストの入力（`shop-server/plugins/go-ratelimit/testdata/`）は、仕様（`.hozo`）だけを先に直してあり、`views.json` は前の版のままだった（`shop-server/README.md`「R4 で、まだないもの」）。hozoc が R4 の言語を読めるようになってから、`cd main && go test ./tests -run TestPluginViewFixtures -update` で置き直した。その後、`go-ratelimit` の、生成したコードを動かすテスト（`testdata/seams/behavior_test.go`）は、状態の単位の見立てが前の版のメソッドの名前のままで落ちていて、それを、基底 `go` の R4 の形（`read` と効果のメソッド）に直した。
-
-**その段階の実装も、サンプルが使う分は入り**（hozoc と、すべてのプラグインのマニフェストが版 0.6。基底 `go`、`go-valid`、`go-sqlite`、`go-http`、サンプルの中の `go-ratelimit`）、サンプル `shop-server` の `TestSamples` は、すべてのサブテストが、飛ばしも、代役もなく通る。R4 の段階の全体（サンプルの外の条件を含む）が済んだかどうかの持ち主は、`docs/requirements.md`「作り直しの段階」の R4 の行。ここから、サブテストが飛ぶか、代役が置かれるなら、それは後戻り。
-
-**その次の段階（同 R5: 基底は op の中身に立ち入らず、どの関数も `ctx` を取り、`error` を返す）も、文書とサンプルを、実装より先に書いた。** 言語も、文書の版も、変わらないので、飛ばすサブテストはない: 実装が入るまでの間は、`files` と `go`（手で書いた期待する出力と、人が書いたコード）が通り、`transpilers/go` と `transpilers/all` が、`gen/go/server/inner/ops.go`、`gen/go/server/inner/wiring.go`、`gen/go/server/ops.go` の違いで落ちる。実装が入った後は、すべてのサブテストが通る（`shop-server/README.md`「R5 で変えたこと」）。
-
-**残りのケース（決定 LANG_ADR189、REPO_ADR20）は、文書とサンプルと実装を、一緒に入れた。** 版は 0.7 になり（`CaseTyping.by` に `else`）、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）を、一緒に上げた。サンプル `shop-server` の期待する出力は、生成器より先に手で直し（`shop-server/README.md`「残りのケースで変えたこと」）、`TestSamples` は、すべてのサブテストが、飛ばしも、代役もなく通る。
-
-**分類を閉じる決定（同 LANG_ADR190〜LANG_ADR194、LANG_ADR26、GO_ADR24、REPO_ADR21、REPO_ADR22）は、文書と仕様を先に直し、実装を後に入れた。** 版は 0.8 になり（`Classify.hasDefault` などをなくし、`MatchArm` に `else`）、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）を、一緒に上げた。サンプル `shop-server` は、仕様も、期待する出力も、変わらない（`shop-server/README.md`「分類を閉じたときに変えたこと」）。サンプル `order-app` は、仕様を直した（`order-app/README.md` の F44〜F49）。`TestSamples` は、すべてのサブテストが、飛ばしも、代役もなく通る。
-
-**行の遷移（同 LANG_ADR195〜LANG_ADR199、LANG_ADR27、GO_ADR25、GOSQL_ADR12、REPO_ADR23、LANG_ADR200、REPO_ADR24）は、文書と、仕様だけのサンプル `order-app` を先に直し、実装を後に入れた。** 版は 0.9 になり（`Effect.row`、`Classify.absent`、`CaseTyping.by` の `none`）、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）を、一緒に上げた。サンプル `order-app` は、実装が入るまでの間、`check` が落ちた（行の遷移の `as` と、ケースの `as none` が SYN_REQ3。そこから、効果が見つからない RES_REQ1 と、ケースが合わない MATCH_REQ2 が続いて、60 の error）。実装が入った後は、`0 errors, 0 warnings`。サンプル `shop-server` は、仕様も、期待する出力も、変わらない（`shop-server/README.md`「行の遷移で変えたこと」）。
-
-**R6 の、言語の部分（同。`docs/requirements.md`「R6 の、言語の部分」）も、文書とサンプルを、実装より先に書いた。** 文書の版は 0.10（配線の `val`、`=`、`collect`、`disjoint`、`for`。対象のない分類。分類のケースのデコレータ）。サンプル `shop-server` は、仕様を新しい書き方にし、新しい文を使う op を二つ足して、期待する出力を、手で書いた（`shop-server/README.md`「R6 で変えたこと」）。仕様だけのサンプル `order-app` も、新しい書き方にした（`order-app/README.md`）。実装は、その後に入った: hozoc の版は、文書の版（`plugins/language/docs/ir.md`「版」の「今の版」）と同じで、飛ぶサブテストは、ない。
+言語・IR・プラグインの仕様を先に変え、実装を後から追わせる移行中は、`TestSamples` が版の違いや未対応トランスパイラを検出して対象サブテストをスキップする（「飛ばす条件」）。現行の `hozoc` と各プラグインの版は一致しており、すべてのサブテストがスキップなしで通る。過去の段階（R2〜R6）ごとの移行履歴は git の履歴に残す。
 
 ## サンプルの一覧
 
 | サンプル | 中身 |
 |---|---|
 | [`order-app`](order-app/README.md) | **仕様だけのサンプル。** 注文を受けて、作って、そろえて、送る店のアプリ（サーバーの概念、HTTP の入口、外部の仕組み、客の画面、担当者の画面）を、27 の名前空間で書いたもの。三つの種類の商品（ダウンロード、受注製作、在庫）が一つの注文に混ざり、箱と送料が、品目がそろうまで決まらない。「仕様は、どこまで書くか」の事例と、言語と語彙で書けなかったものを、`README.md` に持つ |
-| [`shop-server`](shop-server/README.md) | 共有の型 `type` と保存 `store` は、基底 `rust`（`plugins/rust/spec/rust.hozo`）も、Rust に出力する（`gen/rust/`。相乗りは、ない）。共有の型 `type`、保存 `store`、サーバー `server`、外部の配送 `mailer` の四つの名前空間を、基底 `go`（`plugins/go/spec/go.hozo`）と、それに相乗りする `go-valid`（`plugins/go-valid/spec/go-valid.hozo`）、`go-sqlite`（`plugins/go-sqlite/spec/go-sqlite.hozo`。`database/sql` の上の表と、`db` の語彙のデコレータを付けた `store` の `read` と効果の中身と、二つの効果を呼ぶ op を一つのトランザクションにする継ぎ目）、`go-http`（`plugins/go-http/spec/go-http.hozo`。`net/http` のハンドラ）が Go に出力する。同じ `server` を、SQLite の上とメモリの上に組み立てる。サンプルの中のプラグイン `go-ratelimit` が、語彙 `rate` と、デコレータ `@rate.limited` の継ぎ目（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ10`）の中身を出す |
+| [`shop-server`](shop-server/README.md) | 共有の型 `type` と保存 `store` は、基底 `rust`（`plugins/rust/spec/rust.hozo`）も、Rust に出力する（`gen/rust/`。相乗りは、ない）。共有の型 `type`、保存 `store`、サーバー `server`、外部の配送 `mailer`、操作 `client`、フロー `flows` などを、基底 `go`（`plugins/go/spec/go.hozo`）と、それに相乗りする `go-valid`（`plugins/go-valid/spec/go-valid.hozo`）、`go-sqlite`（`plugins/go-sqlite/spec/go-sqlite.hozo`。`database/sql` の上の表と、`db` の語彙のデコレータを付けた `store` の `read` と効果の中身と、二つの効果を呼ぶ op を一つのトランザクションにする継ぎ目）、`go-http`（`plugins/go-http/spec/go-http.hozo`。`net/http` のハンドラ）、`go-design`（`plugins/go-design/spec/go-design.hozo`）が Go に出力する。サンプルの中のプラグイン `go-ratelimit` が、語彙 `rate` と、デコレータ `@rate.limited` の継ぎ目（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ10`）の中身を出す |
 
 ## P の番号との対応
 

@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-語彙のプラグイン `valid`（`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/valid/`）が持つ、`valid` の語彙の、**言語に依らない決まり**のうち、制約の読み方: 何を見るか（「対象」）、制約を付けられる先を決める、元の型（「制約」）、値一つを制約で確かめる方法（「値一つを確かめる」）、診断の補足と、前の ID との対応（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/valid/validvocab`（`plugins/valid/docs/packages.md`「`plugins/valid/validvocab`（外へ出す）」）で、このプラグインと、`valid` の制約を読むプラグイン（`go-valid`、`go-cli`、語彙のプラグイン `http`）が、同じものを使う。
+語彙のプラグイン `valid`（`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/valid/`）が持つ、`valid` の語彙の、**言語に依らない決まり**のうち、制約の読み方: 何を見るか（「対象」）、制約を付けられる先を決める、元の型（「制約」）、値一つを制約で確かめる方法（「値一つを確かめる」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/valid/validvocab`（`plugins/valid/docs/packages.md`「`plugins/valid/validvocab`（外へ出す）」）で、このプラグインと、`valid` の制約を読むプラグイン（`go-valid`、`go-cli`、語彙のプラグイン `http`）が、同じものを使う。
 
 ほかのことの持ち主（決定 VALID_ADR5）:
 
@@ -60,22 +60,3 @@
 
 この節の細部は、決定 VALID_ADR4 が決めた。
 
-### 前の ID
-
-エラーコードは、前は、診断の ID（`VALID-3` の形）だった。前の ID は、コミットの記録や、認めた決定の本文に出てくる。
-
-| 前の ID | 今 |
-|---|---|
-| VALID-1 | `VALID_REQ3` |
-| VALID-2 | `VALID_REQ4` |
-| VALID-3 | `VALID_REQ5` |
-| VALID-4 | `VALID_REQ6` |
-
-語彙の約束の分類 `valid.contracts.Constraint`（`plugins/valid/spec/valid.hozo`）のケースの名前も、前は、中身を言う名前だった:
-
-| 前の名前 | 今 |
-|---|---|
-| `Constraint.Passes` | `VALID_REQ1` |
-| `Constraint.Formats` | `VALID_REQ2` |
-
-VALID-1〜VALID-4 は、`go-valid` の GOVALID-1 を、四つに分けて移したものだった。分け方の表は `plugins/go-valid/docs/plugin-go-valid.md`「前の ID」。

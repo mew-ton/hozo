@@ -436,7 +436,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 ## 診断
 
-この見出しの診断の、エラーコードと条件と重さの持ち主は、`main/spec/diagnostics/hozoc.hozo` の分類 `hozo.diagnostics.Hozoc` の、要求のケースと、断り方の例外。なくした規則は、前の ID（`MAN-1` の形）で書く: 今のエラーコードを、持たない（前の ID と、今のコードの対応は `main/docs/diagnostics.md`「前の ID」）。
+この見出しの診断の、エラーコードと条件と重さの持ち主は、`main/spec/diagnostics/hozoc.hozo` の分類 `hozo.diagnostics.Hozoc` の、要求のケースと、断り方の例外。なくした規則は、前の ID（`MAN-1` の形）で書く: 今のエラーコードを、持たない。
 
 - 前の ID の MAN-1 は、なくなった。マニフェストの `[emit]` の `entry` も `decorate` も空であることを報告していた規則で、`[emit]` を `[[transpiler]]` に替えたときになくなった。
 - 前の ID の PLG-3 は、なくなった。応答の `select` が、対象の名前空間にない宣言、種類の違う宣言、単位の対象でない宣言、付いていないデコレータを指していることを報告していた規則で、`select` をなくした（「選択をなくしたこと」）ときになくなった。

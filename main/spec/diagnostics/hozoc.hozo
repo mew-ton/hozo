@@ -162,7 +162,7 @@ namespace hozo.diagnostics {
     @checkedBy(hozo.compiler.serve)
     LSP_REQ2;
 
-    // 構文と、ファイルの読み込みの規則（前は、番号のないコード SYNTAX と IO: main/docs/diagnostics.md「前の ID」）
+    // 構文と、ファイルの読み込みの規則
 
     /**
      * ソースは、`main/docs/grammar.md` の文法に合う。

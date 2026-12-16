@@ -645,7 +645,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ## R6 で変えたこと
 
-R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」）を、実装より先に、このサンプルに入れた。実装は、その後に入り、新しい書き方の仕様は、`check` を通る（「確かめ方」）。
+R6 の、言語の部分（`docs/requirements.md`「作り直しの段階」）を、実装より先に、このサンプルに入れた。実装は、その後に入り、新しい書き方の仕様は、`check` を通る（「確かめ方」）。
 
 | 変えたもの | 変えたこと |
 |---|---|
@@ -656,7 +656,7 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 | `payment.prepayExpiring` | 期限の近い支払いを、一回の動きで、すべて扱う: read `nextExpiringHold(…): Payment?` を、並びを返す `holdsExpiringBefore(…): Payment[]` に替え、`for` で、一つずつ、`prepayHeld` を呼ぶ。`prepay` は、想定した失敗を、受けて、支払いに残す（`try` / `catch (e by PrepayFailure)`、効果 `notePrepayFailure`、項目 `prepayFailedAt`、`prepayFailure`）。`prepayExpiring`、`prepayHeld`、`prepay` の `throws` は、なくなった |
 | `shopApi.statusOf` | 四つの読みを、`disjoint` に並べる。名前を並べた、空の `val` |
 
-- **`payment.prepayExpiring` は、失敗を、状態に残す形にしてから、繰り返しにした**（決定 REPO_ADR44）。そのまま繰り返しにすると、一つの支払いで、外の仕組みが失敗したとき、残りの支払いが、その回では、扱われない（`docs/wiring-trial.md` の W5）。`prepay` は、本体で、想定した失敗を受けて、支払いに残す: `try { … } catch (e by PrepayFailure) { Expected => notePrepayFailure(payment, now); Unexpected => throw e; }`（決定 LANG_ADR280、LANG_ADR282）。前は、デコレータ `payment.noteFailure`（`catches … halts …`）を、例外ごとに三度付けていた: そこでは、効果は、引数を受け取れず、どの行に書くかを、デコレータの中身（継ぎ目）が決めていた。受ける文にして、効果 `notePrepayFailure` に、行（`payment`）と時刻（`now`）を、配線が渡すので、どの支払いに残すかが、仕様に書かれる。`noteFailure` は、なくした。例外の分類 `PrepayFailure` が、想定した失敗（`Expected`）と、そうでないもの（`Unexpected`）を分ける。繰り返しの中身は、想定した失敗を出さなくなり、一つが失敗しても、残りは、続く。残した失敗は、次に時計が動いたときに、もう一度、試される。想定していない失敗は、ここまで届き、繰り返しを、止める。
+- **`payment.prepayExpiring` は、失敗を、状態に残す形にしてから、繰り返しにした**（決定 REPO_ADR44）。そのまま繰り返しにすると、一つの支払いで、外の仕組みが失敗したとき、残りの支払いが、その回では、扱われない。`prepay` は、本体で、想定した失敗を受けて、支払いに残す: `try { … } catch (e by PrepayFailure) { Expected => notePrepayFailure(payment, now); Unexpected => throw e; }`（決定 LANG_ADR280、LANG_ADR282）。前は、デコレータ `payment.noteFailure`（`catches … halts …`）を、例外ごとに三度付けていた: そこでは、効果は、引数を受け取れず、どの行に書くかを、デコレータの中身（継ぎ目）が決めていた。受ける文にして、効果 `notePrepayFailure` に、行（`payment`）と時刻（`now`）を、配線が渡すので、どの支払いに残すかが、仕様に書かれる。`noteFailure` は、なくした。例外の分類 `PrepayFailure` が、想定した失敗（`Expected`）と、そうでないもの（`Unexpected`）を分ける。繰り返しの中身は、想定した失敗を出さなくなり、一つが失敗しても、残りは、続く。残した失敗は、次に時計が動いたときに、もう一度、試される。想定していない失敗は、ここまで届き、繰り返しを、止める。
 - **`notice.bestEffort` に、本体を書いた**（同 LANG_ADR280、LANG_ADR282）: `catches mailer.Undelivered ignores` の節を、`try { next(); } catch (e by Delivery) { Undelivered => none; Other => throw e; }` にした。受ける例外は、例外の分類 `notice.Delivery` が言う。
 - `ordering.expireUnpaid` は、外の仕組みを呼ばず、`@db.transaction` を持つ: 途中で失敗したら、それまでの分も、戻る。
 - **`Record<K, V>` をなくした**（決定 LANG_ADR264）のに合わせて、二つの画面（`storefront`、`backoffice`）の、URL のクエリの状態を、`state query: single<browser.page.Query>;` にした。`browser.page.Query` は、標準の語彙 `browser.page` が宣言する、インデックスの model（`main/docs/vocab.md`）。
@@ -675,7 +675,7 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 
 - **節を残した配線の op は、`payment.capture` の一つ。** 例外と効果の関係（`throws psp.HoldExpired prevents effects`）を、書いて言っている op で、残した節は、その一つだけ。はじめは、関係を付けない節（`throws http.NetworkError, http.ServerError`）も、一緒に残していた（節を書いた配線の op は、計算した例外を、節が覆わなければ、エラーだった）。節を、その関数が足すものにした決定（決定 LANG_ADR272）で、その節を消した: 二つの例外は、`psp.capture` の呼び出しから伝わってくるもので、書かなくても、`capture` の例外に入る（`main/docs/check.md`「状態に触れるもの」の「節に書く要素」）。
 - **ほかに `throws` を書いているのは、定義する所だけ**: 葉の op（12）と、デコレータの宣言（`outside.failsAs`、`webhook.signed`）。
-- 「分かったこと」の F34（書く量をいちばん増やしたのは THROWS-1）は、消す前の記録。THROWS-1 は、前の ID で、その後、なくなった（同 LANG_ADR272。`main/docs/diagnostics.md`「前の ID」）。
+- 「分かったこと」の F34（書く量をいちばん増やしたのは THROWS-1）は、消す前の記録。THROWS-1 は、前の ID で、その後、なくなった（同 LANG_ADR272）。
 
 この節の細部は、決定 REPO_ADR88、REPO_ADR91 が決めた。
 
