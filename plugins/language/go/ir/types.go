@@ -351,7 +351,7 @@ type EntryTargetKindClassify struct{}
 
 // Program は IR 全体（plugins/language/docs/ir.md「Program」）。namespaces の先頭はグローバル（name が ""）の Namespace。並びは plugins/language/docs/ir.md「原則」の「宣言の順序は出現順」に従う
 type Program struct {
-	// この文書の版（今は "0.36"）
+	// この文書の版（今は "0.37"）
 	Version string `json:"version"`
 	// 名前空間の列。グローバルは name "" として先頭
 	Namespaces []Namespace `json:"namespaces"`
@@ -578,8 +578,10 @@ type Scalar struct {
 	Project *int64 `json:"project,omitempty"`
 	// `export` が付いているか（main/docs/check.md「export」）
 	Exported bool `json:"exported"`
-	// core か、別の scalar への ref
-	Base Type `json:"base"`
+	// `ambient` の型（`ambient scalar`。main/docs/types.md「型の種類」の「ambient の型」）なら true。ほかの scalar は、持たない
+	Ambient *bool `json:"ambient,omitempty"`
+	// core か、別の scalar への ref。元のない `ambient` の型は、持たない（決定 LANG_ADR133）
+	Base Type `json:"base,omitempty"`
 }
 
 // Union は union 宣言（plugins/language/docs/ir.md「model / scalar / union」の Union）。arms と members はどちらも常に JSON に出し、使わない方は []

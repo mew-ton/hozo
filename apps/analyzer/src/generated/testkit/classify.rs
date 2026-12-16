@@ -369,6 +369,8 @@ pub trait KindExamples {
     fn model(&self) -> crate::generated::Declaration;
     /// scalar は、ケース Scalar に当たる値。
     fn scalar(&self) -> crate::generated::Declaration;
+    /// ambient_scalar は、ケース AmbientScalar に当たる値。
+    fn ambient_scalar(&self) -> crate::generated::Declaration;
     /// union は、ケース Union に当たる値。
     fn union(&self) -> crate::generated::Declaration;
     /// state は、ケース State に当たる値。
@@ -409,6 +411,13 @@ pub fn run_kind(cases: &dyn crate::generated::KindCases, x: &dyn KindExamples) {
             Ok(crate::generated::Kind::Scalar) => {}
             Ok(kind) => panic!("want case Scalar, got {}", kind.name()),
             Err(err) => panic!("want case Scalar, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Kind/AmbientScalar", || {
+        match crate::generated::classify_kind(cases, &x.ambient_scalar()) {
+            Ok(crate::generated::Kind::AmbientScalar) => {}
+            Ok(kind) => panic!("want case AmbientScalar, got {}", kind.name()),
+            Err(err) => panic!("want case AmbientScalar, got error {}", err),
         }
     });
     s.case("hozo.analyzer.Kind/Union", || {

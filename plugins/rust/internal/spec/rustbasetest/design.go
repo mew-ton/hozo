@@ -25,7 +25,7 @@ type Requirements interface {
 	// | 継ぎ目 | Requirement.RUST_REQ10（継ぎ目） |
 	// | 継ぎ目のない、本体のないデコレータの適用 | 何も出さない（Requirement.RUST_REQ9（デコレータ）） |
 	//
-	// まだ Rust の形を持たないもの（本体のあるデコレータの適用、形と本体を持つ例外、`ambient`、`bind`）は、出さずに、
+	// まだ Rust の形を持たないもの（本体のあるデコレータの適用、形と本体を持つ例外、`ambient` の値、`bind`）は、出さずに、
 	// `Requirement.RUST_REQ22`（基底が、まだ Rust の形を持たない宣言は、出力しない）が断る。リテラルの型の使い方は、`Requirement.RUST_REQ21`。
 	// 指している設計: なし
 	RUST_REQ1(t *testing.T)
@@ -53,7 +53,7 @@ type Requirements interface {
 	// | ファイル | 中身（この順） |
 	// |---|---|
 	// | `mod.rs` | 「mod.rs」 |
-	// | `types.rs` | model、scalar、union、exception、effect を、宣言の順に一つずつ（Requirement.RUST_REQ4（型））。model、scalar、union は、すぐ後ろに、JSON の読み書きの `impl`（Requirement.RUST_REQ5（JSON の読み書き））と、確かめる口の `impl`（Requirement.RUST_REQ4（型）の「確かめる口」）。model は、その後ろに、下書きと、仕上げる関数（同「下書きと仕上げ」） |
+	// | `types.rs` | model、scalar、union、exception、effect を、宣言の順に一つずつ（Requirement.RUST_REQ4（型））。model、scalar（`ambient` の型を除く）、union は、すぐ後ろに、JSON の読み書きの `impl`（Requirement.RUST_REQ5（JSON の読み書き））と、確かめる口の `impl`（Requirement.RUST_REQ4（型）の「確かめる口」）。model は、その後ろに、下書きと、仕上げる関数（同「下書きと仕上げ」） |
 	// | `ops.rs` | `Ops`、`Leaves`、`<M>Ops`（名前空間の FQN の辞書順）、`Seams`、構造体 `Impl`、`impl Impl`（`new` と、`Impl` のメソッドのうち配線の本体でないもの。op の宣言順）、`impl Ops for Impl`（Requirement.RUST_REQ7（実装を受け取る口））。N の op が一つもなければ作らない |
 	// | `states.rs` | 状態の単位（基底の状態と、述語で決まる状態の分類を、宣言順に）。入口の確かめを持つ単位は、trait のすぐ後ろに、包む型 `Checked<状態>State` と、その `impl`（同「効果の入口の確かめ」） |
 	// | `classify.rs` | 述語で決まる分類の、enum、述語の trait、判定の関数（宣言順。同「分類」） |
@@ -218,7 +218,7 @@ type Requirements interface {
 	// | `optional(T)` | `Option<T>`。型の輪の中なら `Option<Box<T>>`（「型の輪」） |
 	// | `array(T)` | `Vec<T>` |
 	// | model への `ref` | 構造体の型。インデックスの model なら、表を包む型（「model」） |
-	// | scalar への `ref` | 元の型を包む構造体の型 |
+	// | scalar への `ref` | 元の型を包む構造体の型。`ambient` の型なら、人が書く型（「ambient の型」） |
 	// | union（`arms`）への `ref` | enum の型 |
 	// | `case(C, cases, of)` | `of` の型（絞り込みは Rust の型にしない） |
 	// | リテラルの型（`literal`。`main/docs/types.md`「リテラルの型」） | 取りうる値が、一つしかない型。**合わない値を、Rust の型で、作れなくする**。model のフィールドの型そのものなら、構造体に、フィールドを持たない（「model」）。union のアームの型そのものなら、値を持たないヴァリアント（「union」）。ほかの位置に使う仕様は、`Requirement.RUST_REQ21`（リテラルの型を使うのは、基底が Rust の形を持つ位置だけ）が断る |
@@ -256,6 +256,36 @@ type Requirements interface {
 	// ```
 	//
 	// 元の型（`Scalar.base`）を一つ包む構造体（元が scalar なら、その scalar の型を包む）。メソッドは出さない。`derive` は、`Debug`、`Clone`、`PartialEq`。`extends` を、核の型までたどった先が、`float` でも `unknown` でもなければ、`Eq`、`PartialOrd`、`Ord`、`Hash` も。
+	//
+	// ### ambient の型
+	//
+	// `ambient` の型（`Scalar.ambient`。`main/docs/types.md`「型の種類」の「ambient の型」）は、基底は、定義しない。人が、N の出力のあるクレートの、
+	// 決まった置き場のモジュールに、型の名前（Requirement.RUST_REQ3（名前）の型の形）で書く。基底は、それを、N のモジュールに出し直し、
+	// 型が満たすことを、コンパイルの時に確かめる。決定 RUST_ADR87。
+	//
+	// ```rust
+	// /// Tree は宣言の木
+	// pub use crate::ambient::hozo::analyzer::Tree;
+	//
+	//	const _: fn() = || {
+	//	    fn ambient<T: Clone>() {}
+	//	    ambient::<Tree>();
+	//	};
+	//
+	// ```
+	//
+	//   - **置き場**は、`crate::ambient::<N のパス>::<型の名前>`。`<N のパス>` は、N の FQN のセグメントを、それぞれ関数の形（Requirement.RUST_REQ3（名前）。
+	//     予約語の `_` も）にして、`::` でつないだもの（`hozo.analyzer` なら `hozo::analyzer`）。`crate` は、N の出力のあるクレート（`source_dir`。
+	//     Requirement.RUST_REQ2（配置）の「モジュールとパス」）: 人は、そのクレートのルートのファイルに、モジュール `ambient` と、その下のモジュールを書く。
+	//     置き場に型がなければ、`pub use` が、コンパイルの誤りになる。
+	//   - **出し直し**: `types.rs` の、宣言の位置に、`pub use <置き場>;`。説明のコメントは、ほかの型と同じ（Requirement.RUST_REQ14（コメント））。
+	//     N の外から、この型を指すパスは、ほかの型と同じ（「モジュールとパス」の、型の置き場の出力のパス）。
+	//   - **型が満たすこと**: `Clone`（配線と、テストのにせものが、値を写す: Requirement.RUST_REQ8（配線の本体）の「値」、Requirement.RUST_REQ13（テストのにせもの）の
+	//     「にせものの型」）。`extends` で元を書いた型は、元の型への `From` も（`impl From<AnchorElement> for Element`。配線が、元の型の位置に
+	//     渡すときに使う）。確かめるのは、`pub use` のすぐ後ろの `const _: fn() = || { … };` 一つ: 中に、`fn ambient<T: Clone>() {}` と、元を書いた
+	//     型なら `fn extends<B: From<T>, T>() {}` を置き、`ambient::<型>();`、`extends::<元の型, 型>();` を呼ぶ（元の型は、当てはめる型の書き方で、
+	//     別の名前空間なら、完全なパス）。
+	//   - JSON の読み書き、確かめる口、下書きと仕上げは、出さない: `ambient` の型は、値を書き出す位置に書けない（TYPE_REQ24）。
 	//
 	// ### union
 	//
@@ -297,7 +327,7 @@ type Requirements interface {
 	// - 引数ごとに、フィールド一つの構造体。並びは `Exception.params` の順で、名前と型は、model のフィールドと同じ。引数のない例外は `pub struct <名前> {}`。
 	// - `fqn` が返すのは、例外の FQN。`hozo_runtime::Exception` を実装した型は、`.into()` で `hozo_runtime::Error` になる（決定 RUST_ADR2）。`hozo_runtime::Error` の `Display` が、約束 `language.contracts.Base.ExceptionDisplay` の言う、標準の表示。デバッグ用の表示 `Debug` も、例外の FQN だけを出し、引数の値を入れない（Rust は、`unwrap` と `{:?}` の失敗の文が、`Debug` で、ログに出る。決定 RUST_ADR12）。引数は、例外の型を取り出して（`downcast_ref::<E>()`）読む。
 	// - 人が書く葉も、例外を、`Err(<例外> { … }.into())` で返す。
-	// - **形と本体を持つ例外**（`Exception.shape`）と、**ambient** は、まだ、形を持たない（`Requirement.RUST_REQ22`（基底が、まだ Rust の形を持たない宣言は、出力しない）が断る）。
+	// - **形と本体を持つ例外**（`Exception.shape`）と、**ambient** の値は、まだ、形を持たない（`Requirement.RUST_REQ22`（基底が、まだ Rust の形を持たない宣言は、出力しない）が断る）。
 	//
 	// ### effect
 	//
@@ -1032,6 +1062,7 @@ type Requirements interface {
 	// |---|---|
 	// | S → `optional(T)`（S は、省略可能でない） | `Some(<S を T にそろえた値>)`。型の輪の中の位置（Requirement.RUST_REQ4（型）の「型の輪」）なら `Some(Box::new(<…>))` |
 	// | `optional(S)` → `optional(T)` で、中身をそろえる必要があるか、片方だけが、型の輪の中の位置 | `<式>.as_ref().map(\|v<n>\| <v<n> を T にそろえた値>)`（`Box` から出す側は `<式>.as_ref().map(\|v<n>\| <T>::clone(&v<n>))`）。当てはめる側が、型の輪の中の位置なら、クロージャの本体を `Box::new(<…>)` で包む |
+	// | `ambient` の型 → その元の型（規則 11） | `<<元の型>>::from(<値>)`。`<値>` は、写した値（`<Tree>::clone(&tree)`）。呼び出しの引数でも、写す（`&<Element>::from(<AnchorElement>::clone(&link))`）。元の型を、さらにそろえるなら、この式を、その式にして、この表を、もう一度当てる |
 	// | scalar → その元の型（規則 11） | `<式>.0` を、元の型の値として写す（`<String>::clone(&email.0)`）。`<式>` が、名前かパスなら、`<式>.0` も、パスとして扱う: 呼び出しの引数では、写さない（`&email.0`）。元の型を、さらにそろえるなら、`<式>.0` を、その式にして、この表を、もう一度当てる |
 	// | `array` で、要素の型をそろえる必要があるもの | `<式>.iter().map(\|v<n>\| <v<n> を、要素の型にそろえた値>).collect::<<当てはめる型>>()`（`emails.iter().map(\|v0\| <String>::clone(&v0.0)).collect::<Vec<String>>()`）。集める先の型を、いつも書く: 引数でも `val` でも、同じ式になる |
 	// | 整数のリテラルの型（`3`）の値 → `float`（`main/docs/types.md`「互換」の規則 10） | 写した値に `as f64` を付ける（`<i64>::clone(&k) as f64`）。リテラルの型のフィールドを読む式は、この行に来ない: 小数の形のリテラルで書く（下の「リテラルの型のフィールド」） |
@@ -1826,7 +1857,7 @@ type Requirements interface {
 	// | 宣言 | コメント |
 	// |---|---|
 	// | 名前空間（`mod.rs`） | `//! <名前空間の説明>`。説明がなければ `//! 名前空間 <FQN>。` |
-	// | model、scalar、union | `/// <型名> は<説明>`。説明がなければ `/// <型名> は <種類> <FQN>。`（種類は `model` / `scalar` / `union`） |
+	// | model、scalar、union | `/// <型名> は<説明>`。説明がなければ `/// <型名> は <種類> <FQN>。`（種類は `model` / `scalar` / `union`。`ambient` の型は `ambient scalar`）。`ambient` の型の、確かめる `const _` には、書かない |
 	// | 継承した model | 上の後ろに、`/// <元の FQN> を継承し（extends）、<句>もの。<元の FQN> とは別の型で、暗黙には渡せない。`。句は、当たるものをこの順に「、」でつなぐ: なくしたフィールドがあれば `<名前の並び> をなくした`、変えたフィールドがあれば `<名前の並び> を変えた`、足したフィールドがあれば `<名前の並び> を足した`（名前は、仕様の名前。並びは「、」でつなぐ）。どれもなければ `何も変えていない` |
 	// | exception | `/// <型名>: <説明>`。説明がなければ `/// <型名> は exception <FQN>。` |
 	// | model のフィールド、union のアーム（ヴァリアント）、述語で決まる分類のケース（enum のヴァリアント） | 説明があれば、行ごとに `/// ` を付けて写す（`<名前> は` を付けない）。説明がなければ、書かない |
@@ -1952,6 +1983,7 @@ type Requirements interface {
 	// - ASCII の小文字か `_` で始まり、ASCII の小文字と数字と `_` が続く名前、でない（`_` だけの名前も、断る）。大文字を含む名前（`shopAdmin`）は、Rust のコンパイラが、モジュールの名前に warning を出し、型の名前と当たりうる。
 	// - Rust の予約語（Requirement.RUST_REQ3（名前）の「予約語」の一覧）。
 	// - 基底のファイルが、完全なパスの頭に書くクレートの名前: `std`、`hozo_runtime`、`serde`、`serde_json`（その名前のモジュールが、基底のファイルから見えると、クレートを隠す）。
+	// - `source_dir` のすぐ下のディレクトリの、`ambient`（クレートのルートのモジュール `ambient` は、人が `ambient` の型を書く置き場: Requirement.RUST_REQ4（型）の「ambient の型」）。
 	// 指している設計: hozo.rustbase.InvalidModuleName
 	RUST_REQ17(t *testing.T)
 	// RUST_REQ18 は、要求 hozo.rustbase.Requirement.RUST_REQ18: 基底のファイルと相乗りのモジュールは、同じ単位が出力する子の名前空間の出力先と、重ならない。
@@ -1997,7 +2029,7 @@ type Requirements interface {
 	//
 	// - 本体のあるデコレータを、単位の対象の op に付けている（Requirement.RUST_REQ11（本体のあるデコレータ））。
 	// - 形と本体を持つ例外（`Exception.shape`。`main/docs/check.md`「例外の形と本体」）。
-	// - `ambient` の宣言。
+	// - `ambient` の値の宣言（`ambient 名前: 型;`）。`ambient` の型は、断らない（Requirement.RUST_REQ4（型）の「ambient の型」）。
 	// - `bind` の宣言。
 	// - 配線の本体の `try { … } catch (e) { … }` のうち、Requirement.RUST_REQ8（配線の本体）の「例外を受ける文」の「形を持たない `try`」の二つ: `try` のブロックが、その外の `val` に値を入れるが、ブロックの終わりで、その `val` の代入が済んでいないもの。`try` のブロックの中で、その `try` を囲む `catch` が受けた例外の名前を使うもの。診断は、op ごとに、当たる条件ごとに、一つ。
 	// - 配線の本体の中で、型を `unknown` にそろえる式（`T[]` → `unknown[]`、`T?` → `unknown?` を含む）。

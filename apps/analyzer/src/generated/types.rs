@@ -2364,10 +2364,12 @@ impl BodyRead {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScalarDecl {
     pub modifiers: Modifiers,
+    /// `ambient`。書いていなければ、ない
+    pub ambient: Option<Token>,
     /// scalar の名前
     pub name: Token,
-    /// `extends` の後ろの型
-    pub base: TypeExpr,
+    /// `extends` の後ろの型。`ambient` の形で、`extends` を書いていなければ、ない
+    pub base: Option<TypeExpr>,
     /// 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」）
     pub range: hozo_common::generated::Range,
 }
@@ -2376,8 +2378,9 @@ impl hozo_runtime::Json for ScalarDecl {
     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = hozo_runtime::json::begin_object(s)?;
         hozo_runtime::json::write_field(&mut m, "modifiers", &self.modifiers)?;
+        hozo_runtime::json::write_optional(&mut m, "ambient", &self.ambient)?;
         hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
-        hozo_runtime::json::write_field(&mut m, "base", &self.base)?;
+        hozo_runtime::json::write_optional(&mut m, "base", &self.base)?;
         hozo_runtime::json::write_field(&mut m, "range", &self.range)?;
         hozo_runtime::json::end_object(m)
     }
@@ -2395,20 +2398,23 @@ impl hozo_runtime::json::Object for ScalarDecl {
         let mut f1 = None;
         let mut f2 = None;
         let mut f3 = None;
+        let mut f4 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
                 "modifiers" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "base" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "range" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "ambient" => f1 = hozo_runtime::json::read_field(&mut a)?,
+                "name" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "base" => f3 = hozo_runtime::json::read_field(&mut a)?,
+                "range" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
             modifiers: hozo_runtime::json::required(f0, "modifiers")?,
-            name: hozo_runtime::json::required(f1, "name")?,
-            base: hozo_runtime::json::required(f2, "base")?,
-            range: hozo_runtime::json::required(f3, "range")?,
+            ambient: f1,
+            name: hozo_runtime::json::required(f2, "name")?,
+            base: f3,
+            range: hozo_runtime::json::required(f4, "range")?,
         })
     }
 }
@@ -2418,8 +2424,9 @@ impl hozo_runtime::Validate for ScalarDecl {}
 /// ScalarDecl の下書き。値を入れてから、ScalarDecl::build で仕上げる。
 pub struct ScalarDeclDraft {
     pub modifiers: Modifiers,
+    pub ambient: Option<Token>,
     pub name: Token,
-    pub base: TypeExpr,
+    pub base: Option<TypeExpr>,
     pub range: hozo_common::generated::Range,
 }
 
@@ -2428,6 +2435,7 @@ impl ScalarDecl {
     pub fn build(draft: ScalarDeclDraft) -> Result<ScalarDecl, hozo_runtime::ValidationError> {
         let value = ScalarDecl {
             modifiers: draft.modifiers,
+            ambient: draft.ambient,
             name: draft.name,
             base: draft.base,
             range: draft.range,

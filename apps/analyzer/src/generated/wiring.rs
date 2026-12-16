@@ -240,6 +240,7 @@ impl Impl {
     /// | 宣言の種類 | 名前まで |
     /// |---|---|
     /// | `Read`、`Effect` | 頭の語、`fn`、命名 |
+    /// | `AmbientScalar` | `ambient`、`scalar`、命名 |
     /// | `Decorator` | `decorator`、`fn`（省ける）、デコレータの宣言の名前（命名か、`fn` でない予約語） |
     /// | `Unknown` | 順序の違反。位置は、先端の、最初の字句 |
     /// | ほか（`Op` も: 頭の語が `fn`） | 頭の語、命名 |
@@ -251,6 +252,8 @@ impl Impl {
         return Ok(match super::classify_kind(&*self.kind, &declaration)? {
             // Model, Scalar, Union, State, Ambient, Op, Exception, Classify, Bind
             Kind::Model | Kind::Scalar | Kind::Union | Kind::State | Kind::Ambient | Kind::Op | Kind::Exception | Kind::Classify | Kind::Bind => self.naming(&word.next)?,
+            // AmbientScalar
+            Kind::AmbientScalar => self.scalar_word_name(&word.next)?,
             // Read, Effect
             Kind::Read | Kind::Effect => self.fn_name(&word.next)?,
             // Decorator
@@ -760,7 +763,15 @@ impl Impl {
         });
     }
 
-    /// scalar_decl は `ScalarDecl` の、名前の後ろ: `extends`、型。終端は `;`
+    /// scalar_word_name は `ambient` の後ろの、`scalar` と、命名が来る。`scalar` は、分類 `Kind` の `AmbientScalar` が、確かめてある
+    ///
+    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
+    pub(crate) fn scalar_word_name(&self, at: &Cursor) -> Result<Step, hozo_runtime::Error> {
+        let word: Step = self.step(&at)?;
+        return self.naming(&word.next);
+    }
+
+    /// scalar_decl は `ScalarDecl` の、`ambient` を書かない形の、名前の後ろ: `extends`、型。終端は `;`
     ///
     /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
     pub(crate) fn scalar_decl(&self, chunk: &Chunk, named: &Step) -> Result<TreesRead, hozo_runtime::Error> {
@@ -771,14 +782,61 @@ impl Impl {
         self.terminated(&chunk.tail)?;
         let tree: ScalarDecl = ScalarDecl {
             modifiers: <Modifiers>::clone(&modifiers),
+            ambient: None,
             name: <Token>::clone(&named.token),
-            base: <TypeExpr>::clone(&after.expr),
+            base: Some(<TypeExpr>::clone(&after.expr)),
             range: <hozo_common::generated::Range>::clone(&chunk.range),
         };
         return Ok(TreesRead {
             diagnostics: Vec::new(),
             trees: vec![Tree::Scalar(<ScalarDecl>::clone(&tree))],
         });
+    }
+
+    /// ambient_scalar_decl は `ScalarDecl` の、`ambient` で始まる形の、名前の後ろ: `extends` と型（省ける）。終端は `;`
+    ///
+    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
+    pub(crate) fn ambient_scalar_decl(&self, chunk: &Chunk, named: &Step) -> Result<TreesRead, hozo_runtime::Error> {
+        let modifiers: Modifiers = self.exportable(&chunk.modifiers)?;
+        let head: Step = self.step(&chunk.head)?;
+        let base: Option<TypeExpr> = self.ambient_base(&named.next)?;
+        self.terminated(&chunk.tail)?;
+        let tree: ScalarDecl = ScalarDecl {
+            modifiers: <Modifiers>::clone(&modifiers),
+            ambient: Some(<Token>::clone(&head.token)),
+            name: <Token>::clone(&named.token),
+            base: <Option<TypeExpr>>::clone(&base),
+            range: <hozo_common::generated::Range>::clone(&chunk.range),
+        };
+        return Ok(TreesRead {
+            diagnostics: Vec::new(),
+            trees: vec![Tree::Scalar(<ScalarDecl>::clone(&tree))],
+        });
+    }
+
+    /// ambient_base は `ambient` の scalar の名前の後ろ: `extends` と型が、あれば、来て、先端が終わる。
+    ///
+    /// @return `extends` の後ろの型。書いていなければ、ない
+    ///
+    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange, hozo.analyzer.OutOfOrder
+    pub(crate) fn ambient_base(&self, at: &Cursor) -> Result<Option<TypeExpr>, hozo_runtime::Error> {
+        let s: Step = self.step(&at)?;
+        let found: Option<TypeExpr>;
+        // match (s.token by hozo.analyzer.Word)
+        match super::classify_word(&*self.word, &s.token)? {
+            // Export, Fn, Reads, To, Void, Never, Other
+            Word::Export | Word::Fn | Word::Reads | Word::To | Word::Void | Word::Never | Word::Other => {
+                self.ended(&at)?;
+                found = None;
+            }
+            // Extends
+            Word::Extends => {
+                let after: TypeRead = self.type_expr(&s.next)?;
+                self.ended(&after.next)?;
+                found = Some(<TypeExpr>::clone(&after.expr));
+            }
+        }
+        return Ok(<Option<TypeExpr>>::clone(&found));
     }
 
     /// state_decl は `StateDecl` の、名前の後ろ: `:`、型。終端は `;`
@@ -1478,6 +1536,8 @@ impl Impl {
             Kind::Model => self.model_decl(&path, &chunk, &named)?,
             // Scalar
             Kind::Scalar => self.scalar_decl(&chunk, &named)?,
+            // AmbientScalar
+            Kind::AmbientScalar => self.ambient_scalar_decl(&chunk, &named)?,
             // Union
             Kind::Union => self.union_decl(&path, &chunk, &named)?,
             // State
@@ -1566,8 +1626,8 @@ impl Impl {
         let found: Vec<Entry>;
         // match (declaration by hozo.analyzer.Kind)
         match super::classify_kind(&*self.kind, &declaration)? {
-            // Model, Scalar, Union, State, Ambient, Op, Read, Effect, Exception, Classify, Decorator, Unknown
-            Kind::Model | Kind::Scalar | Kind::Union | Kind::State | Kind::Ambient | Kind::Op | Kind::Read | Kind::Effect | Kind::Exception | Kind::Classify | Kind::Decorator | Kind::Unknown => {
+            // Model, Scalar, AmbientScalar, Union, State, Ambient, Op, Read, Effect, Exception, Classify, Decorator, Unknown
+            Kind::Model | Kind::Scalar | Kind::AmbientScalar | Kind::Union | Kind::State | Kind::Ambient | Kind::Op | Kind::Read | Kind::Effect | Kind::Exception | Kind::Classify | Kind::Decorator | Kind::Unknown => {
                 found = vec![Entry {
                     file: <String>::clone(&path),
                     name: <Token>::clone(&name),

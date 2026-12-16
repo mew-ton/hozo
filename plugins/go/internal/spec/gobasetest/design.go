@@ -221,6 +221,9 @@ type Requirements interface {
 	//
 	// 元の型（`Scalar.base`）をそのまま書いた、名前付きの型（元が scalar なら `type A B`）。メソッドは出さない。
 	//
+	// `ambient` の型（`Scalar.ambient`。`main/docs/types.md`「型の種類」の「ambient の型」）は、元のない型なら `type <名前> any`、`extends` で元を
+	// 書いた型なら、ほかの scalar と同じ `type <名前> <元の型>`（決定 GO_ADR78）。
+	//
 	// ### union
 	//
 	// ```go
