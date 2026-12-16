@@ -58,6 +58,21 @@ func (leaves) Retry(ctx context.Context, calls app.RetryCalls, times int64) erro
 	return nil
 }
 
+// Batch は、口から、Calls 回、請求する（名前が Calls の引数は、口 calls と別のもの）。
+func (leaves) Batch(ctx context.Context, calls app.BatchCalls, Calls int64) error {
+	for i := int64(0); i < Calls; i++ {
+		if _, err := calls.Charge(ctx, i); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Settle は、単位の対象でない calls の op: 口を取らない、ふつうの葉。
+func (leaves) Settle(_ context.Context, order app.Order) (string, error) {
+	return "settled-" + order.Id, nil
+}
+
 // TestCallsThroughOps は、Ops の calls の op が、葉の中身に口を渡し、口のメソッドが、calls に書いた相手を呼ぶこと:
 // 同じ名前空間の op は Ops を通って葉に、read と効果と組み込みの効果は状態の単位に、別の名前空間の op は BillingOps に行く。
 func TestCallsThroughOps(t *testing.T) {
@@ -120,6 +135,22 @@ func TestRetryPassesItsOwnPort(t *testing.T) {
 	}
 }
 
+// TestOutsideCallsOpIsLeaf は、単位の対象でない calls の op が、配線から、口なしの葉として呼ばれること。
+func TestOutsideCallsOpIsLeaf(t *testing.T) {
+	var f apptest.Fakes
+	ops := apptest.NewOps(&f, leaves{})
+	got, err := ops.CloseOrder(context.Background(), app.Order{Id: "o-1"})
+	if err != nil {
+		t.Fatalf("CloseOrder: %v", err)
+	}
+	if got != "settled-o-1" {
+		t.Errorf("CloseOrder = %q, want settled-o-1", got)
+	}
+	if want := []struct{ Order app.Order }{{app.Order{Id: "o-1"}}}; !reflect.DeepEqual(f.Leaves.Settle.Calls, want) {
+		t.Errorf("葉 Settle が覚える引数 = %v, want %v", f.Leaves.Settle.Calls, want)
+	}
+}
+
 // checkoutCalls は、ケースごとに書く、app.CheckoutCalls の実装: 同じ番号の注文があるかを、ケースが決める。
 type checkoutCalls struct{ existing bool }
 
@@ -145,11 +176,13 @@ func (r retryCalls) Charge(context.Context, int64) (string, error) {
 }
 
 // leafCases は、apptest.LeafCases の実装。
-type leafCases struct{ retried *int }
+type leafCases struct{ retried, batched *int }
 
 func (leafCases) PriceOf() apptest.PriceOfCases   { return priceOfCases{} }
 func (leafCases) Checkout() apptest.CheckoutCases { return checkoutCases{} }
 func (c leafCases) Retry() apptest.RetryCases     { return retryCases{c.retried} }
+func (c leafCases) Batch() apptest.BatchCases     { return batchCases{c.batched} }
+func (leafCases) Settle() apptest.SettleCases     { return settleCases{} }
 
 type priceOfCases struct{}
 
@@ -185,9 +218,30 @@ func (r retryCases) OK() apptest.RetryCase {
 	}}
 }
 
+type batchCases struct{ n *int }
+
+// OK は、口のフィールド Calls と、引数のフィールド Calls_ を、別々に渡す。
+func (b batchCases) OK() apptest.BatchCase {
+	return apptest.BatchCase{Calls: retryCalls{b.n}, Calls_: 3, Then: func(t *testing.T, _ error) {
+		if *b.n != 3 {
+			t.Errorf("Charge の回数 = %d, want 3", *b.n)
+		}
+	}}
+}
+
+type settleCases struct{}
+
+func (settleCases) OK() apptest.SettleCase {
+	return apptest.SettleCase{Order: app.Order{Id: "o-2"}, Then: func(t *testing.T, got string, _ error) {
+		if got != "settled-o-2" {
+			t.Errorf("Settle = %q, want settled-o-2", got)
+		}
+	}}
+}
+
 // TestLeafCases は、RunLeaves が、calls の op のケースの口を、中身に、そのまま渡すこと: ケースが決めた相手の結果で、正常と例外の
 // どちらのケースも通る。
 func TestLeafCases(t *testing.T) {
-	var n int
-	apptest.RunLeaves(t, leaves{}, leafCases{retried: &n})
+	var retried, batched int
+	apptest.RunLeaves(t, leaves{}, leafCases{retried: &retried, batched: &batched})
 }

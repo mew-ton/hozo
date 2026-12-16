@@ -67,7 +67,7 @@ var goldenFixtures = []struct {
 	{name: "seams", req: "RUST_REQ10", also: []string{"RUST_REQ2", "RUST_REQ3", "RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
 		covers: "「継ぎ目」（Seams、外側と中身の二層: 配線、never を返す op、葉。二つの継ぎ目の入れ子、body と当たる引数の名前、内部の op の外側のコメント、継ぎ目を宣言したトランスパイラを並べない単位）、「Impl」の引数 seams と、状態 seams と当たるときの seams_、mod.rs の相乗りのモジュール", behavior: true},
 	{name: "calls", req: "RUST_REQ7", also: []string{"RUST_REQ6", "RUST_REQ12", "RUST_REQ13", "UnitTests", "Targets"}, sourceDir: "src",
-		covers: "「calls の op」（Leaves のメソッドの口 calls: &dyn <Op>Calls、trait <Op>Calls と impl <Op>Calls for Impl、Impl のメソッド、口のメソッドの形と名前とコメント、別の名前空間の op と組み込みの効果を、配線と同じに数えること）、implicit fn と、デコレータが運ぶ呼び出し（何も出さない）、「単体テストの口」の、calls の op の <Op>Case（calls: Box<dyn …>）、にせものの葉（口を覚えない）", behavior: true},
+		covers: "「calls の op」（Leaves のメソッドの口 calls: &dyn <Op>Calls、trait <Op>Calls と impl <Op>Calls for Impl、Impl のメソッド、口のメソッドの形と名前とコメント、別の名前空間の op と組み込みの効果を、配線と同じに数えること）、implicit fn と、デコレータが運ぶ呼び出し（何も出さない）、「単体テストの口」の、calls の op の <Op>Case（calls: Box<dyn …>）、にせものの葉（口を覚えない）、RUST_REQ1 の、核の印 extern の付いた op（本体と calls の有無によらず、何も出さない）と、単位の対象でない calls の op（口を取らない葉）", behavior: true},
 	{name: "testkit", req: "RUST_REQ12", also: []string{"RUST_REQ2", "RUST_REQ13", "UnitTests", "DecoratorTests"}, sourceDir: "src",
 		covers: "「テストのモジュール」（mod.rs の段、完全なパス）、「葉の op」（結果、名前の当たる例外、引数 then、戻り値を絞り込んだ葉と、対象が optional の分類）、「分類の判定」（値の分類、ない側のケース、op の分類）、「継ぎ目のテストの口」（prevents と keeps、受けるケースの recovers と ignores、<Op>Call を持たない op、引数を持つ例外の値、never を返す op の継ぎ目）、「テストの対応表」、「にせもの」（葉、状態の単位、分類の述語、別の名前空間、継ぎ目）と Fakes と new_ops、相乗りのモジュールから testkit を引く", behavior: true},
 	{name: "validate", req: "RUST_REQ4", also: []string{"RUST_REQ2"}, sourceDir: "src",

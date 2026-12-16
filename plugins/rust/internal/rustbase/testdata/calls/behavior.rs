@@ -7,7 +7,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use hozo_runtime::Error;
-use rusttest_crate::app::testkit::{self, CheckoutCase, CheckoutCases, LeafCases, PriceOfCase, PriceOfCases, RetryCase, RetryCases};
+use rusttest_crate::app::testkit::{self, CheckoutCase, CheckoutCases, LeafCases, PriceOfCase, PriceOfCases, RetryCase, RetryCases, SettleCase, SettleCases};
 use rusttest_crate::app::{CheckoutCalls, Invalid, Leaves, Ops, Order, RetryCalls};
 
 fn order(id: &str, total: i64) -> Order {
@@ -42,6 +42,11 @@ impl Leaves for MyLeaves {
             calls.charge(&i)?;
         }
         Ok(())
+    }
+
+    /// 単位の対象でない calls の op: 口を取らない、ふつうの葉。
+    fn settle(&self, order: &Order) -> Result<String, Error> {
+        Ok(format!("settled-{}", order.id))
     }
 }
 
@@ -86,6 +91,14 @@ fn retry_passes_its_own_port() {
     Ops::retry(&ops, &3).unwrap();
     assert_eq!(f.billing.charge.calls(), vec![(0,), (1,), (2,)]);
     assert_eq!(f.leaves.retry.calls(), vec![(3,)]);
+}
+
+#[test]
+fn an_outside_calls_op_is_a_leaf_without_a_port() {
+    let f = testkit::Fakes::default();
+    let ops = testkit::new_ops(&f, Rc::new(MyLeaves));
+    assert_eq!(Ops::close_order(&ops, &order("o-1", 0)).unwrap(), "settled-o-1");
+    assert_eq!(f.leaves.settle.calls(), vec![(order("o-1", 0),)]);
 }
 
 // ---- 単体テストの口: ケースが、口のにせものを持つ
@@ -148,6 +161,9 @@ impl LeafCases for Cases {
     fn retry(&self) -> &dyn RetryCases {
         self
     }
+    fn settle(&self) -> &dyn SettleCases {
+        self
+    }
 }
 
 impl PriceOfCases for Cases {
@@ -180,6 +196,15 @@ impl CheckoutCases for Cases {
 impl RetryCases for Cases {
     fn ok(&self) -> RetryCase {
         RetryCase { calls: Box::new(FakeRetryCalls { log: self.log.clone() }), times: 2, then: None }
+    }
+}
+
+impl SettleCases for Cases {
+    fn ok(&self) -> SettleCase {
+        SettleCase {
+            order: order("o-2", 0),
+            then: Some(Box::new(|got| assert_eq!(got.as_ref().ok(), Some(&"settled-o-2".to_string())))),
+        }
     }
 }
 
