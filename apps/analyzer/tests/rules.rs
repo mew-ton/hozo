@@ -13,6 +13,8 @@
 //! - 例のプロジェクトの `plugins/` は、三つの置き場を重ねたもの（`plugin_roots`）。
 //! - 返った診断を、例の注釈と、「ファイル、行、重さ、エラーコード」の組の集合で比べる。一覧にないコードの組は、どちらからも
 //!   外す。
+//! - 通る例（`ok_*`）は、一覧に依らず、規則のディレクトリのすべてのものを、`ok_examples_have_no_diagnostics` が、診断を一つも
+//!   返さないことで確かめる（決定 REPO_ADR181）。例の設定が表 `[hozo]` に鍵 `projects` か `imports` を書く例は、外す。
 //! - 例の注釈の書き方の持ち主は、`docs/testing.md`「規則ごとのテスト」。
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -218,6 +220,138 @@ fn run_examples(code: &str) {
         });
     }
     suite.finish();
+}
+
+/// 通る例の、外す鍵: 表 `[hozo]` の、別の場所の定義を読む鍵。テストは、その定義を `parse` に渡さない（#251）。
+const ELSEWHERE: &[&str] = &["projects", "imports"];
+
+/// 例の設定が、表 `[hozo]` に、`ELSEWHERE` の鍵のどれかを書く。鍵は、表 `[hozo]` の中の鍵（`projects = …`）か、表の外の、
+/// 点でつないだ鍵（`hozo.projects = …`）。鍵と表の名前は、引用符（`"projects"`、`'projects'`）で囲んでもよい。
+fn reads_elsewhere(example: &Example) -> bool {
+    let Some(config) = example.config.as_deref() else {
+        return false;
+    };
+    let unquoted = |part: &str| part.trim().trim_matches(['"', '\'']).to_string();
+    let dotted = |text: &str| text.split('.').map(unquoted).collect::<Vec<String>>();
+    let mut table: Vec<String> = Vec::new();
+    for line in config.lines() {
+        let line = line.trim();
+        if let Some(header) = line.strip_prefix('[') {
+            let name = header
+                .trim_start_matches('[')
+                .split(']')
+                .next()
+                .unwrap_or_default();
+            table = if line.starts_with("[[") {
+                vec!["[[array]]".to_string()]
+            } else {
+                dotted(name)
+            };
+            continue;
+        }
+        let Some((key, _)) = line.split_once('=') else {
+            continue;
+        };
+        let mut path = table.clone();
+        path.extend(dotted(key));
+        if path.len() == 2 && path[0] == "hozo" && ELSEWHERE.contains(&path[1].as_str()) {
+            return true;
+        }
+    }
+    false
+}
+
+/// 規則のディレクトリ（`plugins/` のほか）の、通る例（`ok_*`）のすべてで、`parse` が、診断を一つも返さない（決定 REPO_ADR181）。
+/// 例の設定が `ELSEWHERE` の鍵を書く例は、外す。
+#[test]
+fn ok_examples_have_no_diagnostics() {
+    let mut suite = Suite::new();
+    for code in names_in(&rules_dir()) {
+        if code == PLUGINS || !rules_dir().join(&code).is_dir() {
+            continue;
+        }
+        for example in examples(&code) {
+            if !example.name.starts_with("ok_") || reads_elsewhere(&example) {
+                continue;
+            }
+            suite.case(&format!("{code}/{}", example.name), || {
+                let files: Vec<SourceFile> = example
+                    .files
+                    .iter()
+                    .map(|(file, content)| SourceFile {
+                        path: file.clone(),
+                        content: content.clone(),
+                    })
+                    .collect();
+                let vocabulary = vocabulary_of(&code, &example);
+                let got: Vec<Found> = match hozo_analyzer::ops().parse(&files, &vocabulary) {
+                    Ok(diagnostics) => diagnostics.iter().map(found).collect(),
+                    Err(err) => panic!("{code}/{}: want no error, got {err}", example.name),
+                };
+                assert!(
+                    got.is_empty(),
+                    "{code}/{}: want no diagnostics, got {got:?}",
+                    example.name
+                );
+            });
+        }
+    }
+    suite.finish();
+}
+
+/// 外す例の見分け方: 表 `[hozo]` の鍵 `projects` と `imports`（引用符の鍵、点でつないだ鍵、見出しの空白とコメントを含む）を書く
+/// 例だけを外し、値の中の綴り、ほかの鍵、ほかの表の同じ名前の鍵では、外さない。外す例は、規則のディレクトリのすべてで、`CFG_REQ22/ok_1`、`CFG_REQ23/ok_1`、`CFG_REQ24/ok_1` だけ。
+#[test]
+fn elsewhere_examples_are_skipped() {
+    let example = |config: Option<&str>| Example {
+        name: "ok_1".to_string(),
+        files: Vec::new(),
+        config: config.map(str::to_string),
+    };
+    assert!(reads_elsewhere(&example(Some(
+        "[hozo]\nprojects    = [\"other\"]\n"
+    ))));
+    assert!(reads_elsewhere(&example(Some(
+        "[hozo]\n  imports=[\"shared/*.hozo\"]\n"
+    ))));
+    assert!(reads_elsewhere(&example(Some(
+        "[hozo]\n\"projects\" = [\"other\"]\n"
+    ))));
+    assert!(reads_elsewhere(&example(Some(
+        "[hozo]\n'imports' = [\"x\"]\n"
+    ))));
+    assert!(reads_elsewhere(&example(Some(
+        "[ hozo ] # 設定\nprojects = [\"other\"]\n"
+    ))));
+    assert!(reads_elsewhere(&example(Some(
+        "hozo.projects = [\"other\"]\n"
+    ))));
+    assert!(!reads_elsewhere(&example(Some(
+        "[hozo]\nsources = [\"projects.hozo\"]\n"
+    ))));
+    assert!(!reads_elsewhere(&example(Some(
+        "[hozo]\nprojects_dir = \"x\"\n"
+    ))));
+    assert!(!reads_elsewhere(&example(Some(
+        "[hozo]\nsources = [\"a.hozo\"]\n\n[[emit]]\nimports = [\"x\"]\n"
+    ))));
+    assert!(!reads_elsewhere(&example(None)));
+
+    let mut skipped = Vec::new();
+    for code in names_in(&rules_dir()) {
+        if code == PLUGINS || !rules_dir().join(&code).is_dir() {
+            continue;
+        }
+        for example in examples(&code) {
+            if example.name.starts_with("ok_") && reads_elsewhere(&example) {
+                skipped.push(format!("{code}/{}", example.name));
+            }
+        }
+    }
+    assert_eq!(
+        skipped,
+        vec!["CFG_REQ22/ok_1", "CFG_REQ23/ok_1", "CFG_REQ24/ok_1"]
+    );
 }
 
 /// 例一つを確かめる: 返った診断の組の集合が、注釈の組の集合と同じ。
