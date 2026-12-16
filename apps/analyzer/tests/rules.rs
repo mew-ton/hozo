@@ -225,24 +225,36 @@ fn run_examples(code: &str) {
 /// 通る例の、外す鍵: 表 `[hozo]` の、別の場所の定義を読む鍵。テストは、その定義を `parse` に渡さない（#251）。
 const ELSEWHERE: &[&str] = &["projects", "imports"];
 
-/// 例の設定が、表 `[hozo]` に、`ELSEWHERE` の鍵のどれかを書く。鍵は、裸の鍵（`projects = …`）か、引用符で囲んだ鍵
-/// （`"projects" = …`）。
+/// 例の設定が、表 `[hozo]` に、`ELSEWHERE` の鍵のどれかを書く。鍵は、表 `[hozo]` の中の鍵（`projects = …`）か、表の外の、
+/// 点でつないだ鍵（`hozo.projects = …`）。鍵と表の名前は、引用符（`"projects"`、`'projects'`）で囲んでもよい。
 fn reads_elsewhere(example: &Example) -> bool {
     let Some(config) = example.config.as_deref() else {
         return false;
     };
-    let mut table = "";
+    let unquoted = |part: &str| part.trim().trim_matches(['"', '\'']).to_string();
+    let dotted = |text: &str| text.split('.').map(unquoted).collect::<Vec<String>>();
+    let mut table: Vec<String> = Vec::new();
     for line in config.lines() {
         let line = line.trim();
-        if line.starts_with('[') {
-            table = line;
+        if let Some(header) = line.strip_prefix('[') {
+            let name = header
+                .trim_start_matches('[')
+                .split(']')
+                .next()
+                .unwrap_or_default();
+            table = if line.starts_with("[[") {
+                vec!["[[array]]".to_string()]
+            } else {
+                dotted(name)
+            };
             continue;
         }
         let Some((key, _)) = line.split_once('=') else {
             continue;
         };
-        let key = key.trim().trim_matches('"');
-        if table == "[hozo]" && ELSEWHERE.contains(&key) {
+        let mut path = table.clone();
+        path.extend(dotted(key));
+        if path.len() == 2 && path[0] == "hozo" && ELSEWHERE.contains(&path[1].as_str()) {
             return true;
         }
     }
@@ -287,8 +299,8 @@ fn ok_examples_have_no_diagnostics() {
     suite.finish();
 }
 
-/// 外す例の見分け方: 表 `[hozo]` の鍵 `projects` と `imports` を書く例だけを外し、値の中の綴り、ほかの鍵、ほかの表の同じ名前の
-/// 鍵では、外さない。外す例は、規則のディレクトリのすべてで、`CFG_REQ22/ok_1`、`CFG_REQ23/ok_1`、`CFG_REQ24/ok_1` だけ。
+/// 外す例の見分け方: 表 `[hozo]` の鍵 `projects` と `imports`（引用符の鍵、点でつないだ鍵、見出しの空白とコメントを含む）を書く
+/// 例だけを外し、値の中の綴り、ほかの鍵、ほかの表の同じ名前の鍵では、外さない。外す例は、規則のディレクトリのすべてで、`CFG_REQ22/ok_1`、`CFG_REQ23/ok_1`、`CFG_REQ24/ok_1` だけ。
 #[test]
 fn elsewhere_examples_are_skipped() {
     let example = |config: Option<&str>| Example {
@@ -304,6 +316,15 @@ fn elsewhere_examples_are_skipped() {
     ))));
     assert!(reads_elsewhere(&example(Some(
         "[hozo]\n\"projects\" = [\"other\"]\n"
+    ))));
+    assert!(reads_elsewhere(&example(Some(
+        "[hozo]\n'imports' = [\"x\"]\n"
+    ))));
+    assert!(reads_elsewhere(&example(Some(
+        "[ hozo ] # 設定\nprojects = [\"other\"]\n"
+    ))));
+    assert!(reads_elsewhere(&example(Some(
+        "hozo.projects = [\"other\"]\n"
     ))));
     assert!(!reads_elsewhere(&example(Some(
         "[hozo]\nsources = [\"projects.hozo\"]\n"
