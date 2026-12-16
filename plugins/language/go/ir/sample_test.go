@@ -230,7 +230,7 @@ func sampleProgram() *Program {
 						Span:    span(f, 25, 1, 25, 90),
 						Params:  []OpParam{{Name: "id", Type: String(), Span: span(f, 25, 15, 25, 25)}},
 						Returns: Optional(Ref("server.User")),
-						State:   "db",
+						State:   strp("db"),
 					},
 					Union{
 						Name: "server.ApiError", Span: span(f, 26, 1, 28, 2),

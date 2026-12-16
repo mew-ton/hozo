@@ -356,12 +356,12 @@ func (e *emitter) prepare() {
 	for _, d := range e.ns.Decls {
 		switch x := d.(type) {
 		case ir.Read:
-			if u := byOwner[x.State]; u != nil && u.state != nil {
+			if u := byOwner[ir.Val(x.State)]; u != nil && u.state != nil {
 				r := x
 				u.reads = append(u.reads, &r)
 				e.unitOf[x.Name] = u
 			} else {
-				e.errorf(codeInternal, x.Name, "read %s の読む状態 %s の単位が、名前空間 %s にない（検査を通った IR には来ないはずの形）", x.Name, x.State, e.view.Viewer)
+				e.errorf(codeInternal, x.Name, "read %s の読む状態 %s の単位が、名前空間 %s にない（検査を通った IR には来ないはずの形）", x.Name, ir.Val(x.State), e.view.Viewer)
 			}
 		case ir.Effect:
 			owner := e.effectUnitOwner(&x)

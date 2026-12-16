@@ -1322,7 +1322,7 @@ func (c *computer) stmtReads(stmts []ir.Statement) []string {
 			}
 		case ir.ReadCallee:
 			if rd, ok := ir.As[ir.Read](c.ix.decls[callee.Read]); ok {
-				add(rd.State)
+				add(ir.Val(rd.State))
 			}
 		}
 	}

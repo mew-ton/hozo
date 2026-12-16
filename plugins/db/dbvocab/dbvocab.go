@@ -514,7 +514,7 @@ func (r *Reading) reads(ns *ir.Namespace) {
 		r.Reads[fqn] = x
 		before := len(r.Errors)
 		what := "read " + fqn
-		x.Table = r.tableOf(decl.State, what+" の reads の状態", fqn)
+		x.Table = r.tableOf(ir.Val(decl.State), what+" の reads の状態", fqn)
 		if x.Table == nil {
 			continue
 		}

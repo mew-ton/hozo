@@ -316,7 +316,7 @@ func (ix *index) readStates(refs []ir.ReadRef) []string {
 			state = x.State
 		case ir.NamedRead:
 			if d, ok := ir.As[ir.Read](ix.decls[x.Read]); ok {
-				state = d.State
+				state = ir.Val(d.State)
 			}
 		}
 		if state != "" {

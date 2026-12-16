@@ -768,7 +768,7 @@ func (a *analyzer) lowerRead(s *symbol, d *ast.ReadDecl, sc *scope) building {
 		a.errorf("RES_REQ5", d.On.Span, "read %s の on は別の名前空間の状態 %s を指している（read は状態の持ち主の名前空間に宣言する）", s.fqn, r.sym.fqn)
 		return rd
 	}
-	rd.State = r.sym.fqn
+	rd.State = &r.sym.fqn
 	return rd
 }
 

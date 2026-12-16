@@ -684,7 +684,7 @@ func TestEmptySlicesAndOptionals(t *testing.T) {
 	if !strings.Contains(string(b), `"params":[]`) {
 		t.Errorf("effect without params: %s", b)
 	}
-	b, _ = Marshal(&Read{Name: "r", Span: sp(), Returns: Optional(Ref("s.User")), State: "s.users"})
+	b, _ = Marshal(&Read{Name: "r", Span: sp(), Returns: Optional(Ref("s.User")), State: strp("s.users")})
 	if !strings.Contains(string(b), `"kind":"read"`) || !strings.Contains(string(b), `"params":[]`) ||
 		!strings.Contains(string(b), `"returns":{"kind":"optional","of":{"kind":"ref","target":"s.User"}}`) || !strings.Contains(string(b), `"state":"s.users"`) {
 		t.Errorf("read: %s", b)
@@ -1048,7 +1048,7 @@ func TestVersion06Refs(t *testing.T) {
 	}
 	p := &Program{Namespaces: []Namespace{{Name: "s", Decls: []Decl{
 		State{Name: "s.users"},
-		Read{Name: "s.userByEmail", State: "s.users"},
+		Read{Name: "s.userByEmail", State: strp("s.users")},
 		Effect{Name: "s.addUser", Writes: []string{"s.users", "s.log"}},
 	}}}}
 	if got := p.ReadState(NamedRead{Read: "s.userByEmail"}); got != "s.users" {
@@ -1096,3 +1096,6 @@ func TestAmbientScalarJSON(t *testing.T) {
 		t.Errorf("元のない ambient の型を読んだ: %#v", back)
 	}
 }
+
+// strp は、文字列 s を指すポインタ（省ける文字列のフィールドに書く値）。
+func strp(s string) *string { return &s }

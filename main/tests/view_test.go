@@ -346,7 +346,7 @@ func TestViewFromEntry(t *testing.T) {
 		expect(t, "web.goLogin の params は []", len(ir.Must[ir.Effect](declOf(t, prog, "web.goLogin")).Params), 0)
 		// read: 引数、結果の型、宛先の状態。付けたデコレータ（対象 read）と、何度も付けた @repeatable の適用（書かれた順）
 		read := ir.Must[ir.Read](declOf(t, prog, "api.userById"))
-		expect(t, "api.userById の params / returns / state", []string{strings.Join(renderOpParams(read.Params), ", "), typeStr(read.Returns), read.State},
+		expect(t, "api.userById の params / returns / state", []string{strings.Join(renderOpParams(read.Params), ", "), typeStr(read.Returns), ir.Val(read.State)},
 			[]string{"id: api.UserId", "api.User?", "api.users"})
 		expect(t, "api.userById の decorators", renderApplications(read.Decorators), []string{"@db.find"})
 		expect(t, "api.sessionsOf の decorators", renderApplications(ir.Base(declOf(t, prog, "api.sessionsOf")).Decorators), []string{

@@ -259,7 +259,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 	for _, d := range ns.Decls {
 		switch x := d.(type) {
 		case ir.Read:
-			if i, ok := units[x.State]; ok {
+			if i, ok := units[ir.Val(x.State)]; ok {
 				s.States[i].Reads = append(s.States[i].Reads, x.Name)
 			}
 		case ir.Effect:
