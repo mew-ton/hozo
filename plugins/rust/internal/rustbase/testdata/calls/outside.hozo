@@ -1,0 +1,6 @@
+// 単位の対象でない（hozo.toml の in の外の）calls の op（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「calls の op」）: 単位の対象の
+// 配線 closeOrder が呼ぶので、本体のない op として出す。口を取らない、ふつうの葉で、calls の相手（billing.refund）は、別の名前空間の口に現れない
+namespace app {
+  /** 締めて、返金の番号を返す */
+  export fn settle(order: Order): string calls billing.refund;
+}

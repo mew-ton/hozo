@@ -1,8 +1,9 @@
 {
   "tests": [
-    {"name": "app.priceOf/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 61, "end": 68}},
-    {"name": "app.checkout/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 71, "end": 78}},
-    {"name": "app.checkout/Invalid", "file": "src/app/testkit/leaves.rs", "lines": {"start": 81, "end": 90}},
-    {"name": "app.retry/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 93, "end": 100}}
+    {"name": "app.priceOf/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 75, "end": 82}},
+    {"name": "app.checkout/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 85, "end": 92}},
+    {"name": "app.checkout/Invalid", "file": "src/app/testkit/leaves.rs", "lines": {"start": 95, "end": 104}},
+    {"name": "app.retry/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 107, "end": 114}},
+    {"name": "app.settle/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 117, "end": 124}}
   ]
 }

@@ -17,6 +17,7 @@ import (
 type LeavesFake struct {
 	Pick runtime.Fake[struct{ Job ops2.Job }, ptr2.Ref]
 	Keep runtime.FakeVoid[struct{ Target *ptr2.Target }]
+	Redo runtime.Fake[struct{ Job ops2.Job }, ops2.Job]
 }
 
 // leavesFake は、LeavesFake を、split.Leaves にする。
@@ -33,6 +34,10 @@ func (o leavesFake) Pick(ctx context.Context, job ops2.Job) (ptr2.Ref, error) {
 
 func (o leavesFake) Keep(ctx context.Context, target *ptr2.Target) error {
 	return o.f.Keep.Call(struct{ Target *ptr2.Target }{target}, func() error { return o.impl.Keep(ctx, target) })
+}
+
+func (o leavesFake) Redo(ctx context.Context, calls split.RedoCalls, job ops2.Job) (ops2.Job, error) {
+	return o.f.Redo.Call(struct{ Job ops2.Job }{job}, func() (ops2.Job, error) { return o.impl.Redo(ctx, calls, job) })
 }
 
 // TargetStateFake は、状態 split.target の単位（split.TargetState）のにせもの。メソッドごとに、フィールド一つ。

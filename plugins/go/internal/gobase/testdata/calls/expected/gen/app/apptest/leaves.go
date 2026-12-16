@@ -53,12 +53,41 @@ type RetryCase struct {
 	Then func(t *testing.T, err error)
 }
 
+// BatchCases は、op app.batch の、結果ごとのケース。結果の数だけ、メソッドがある。
+type BatchCases interface {
+	// OK は、正常に終わるケース。
+	OK() BatchCase
+}
+
+// BatchCase は、op app.batch の、ケース一つ: 渡す引数と、足りない確かめ。
+type BatchCase struct {
+	Calls  app.BatchCalls
+	Calls_ int64
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
+	Then func(t *testing.T, err error)
+}
+
+// SettleCases は、op app.settle の、結果ごとのケース。結果の数だけ、メソッドがある。
+type SettleCases interface {
+	// OK は、正常に終わるケース。
+	OK() SettleCase
+}
+
+// SettleCase は、op app.settle の、ケース一つ: 渡す引数と、足りない確かめ。
+type SettleCase struct {
+	Order app.Order
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
+	Then func(t *testing.T, got string, err error)
+}
+
 // LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 // メソッドが一つでも足りない値は、RunLeaves に渡すところでコンパイルできない。
 type LeafCases interface {
 	PriceOf() PriceOfCases
 	Checkout() CheckoutCases
 	Retry() RetryCases
+	Batch() BatchCases
+	Settle() SettleCases
 }
 
 // RunLeaves は、op ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
@@ -111,6 +140,32 @@ func RunLeaves(t *testing.T, leaves app.Leaves, c LeafCases) {
 			}
 			if k.Then != nil {
 				k.Then(t, err)
+			}
+		})
+	})
+	t.Run("app.batch", func(t *testing.T) {
+		cases := c.Batch()
+		t.Run("OK", func(t *testing.T) {
+			k := cases.OK()
+			err := leaves.Batch(context.Background(), k.Calls, k.Calls_)
+			if err != nil {
+				t.Fatalf("want no error, got %v", err)
+			}
+			if k.Then != nil {
+				k.Then(t, err)
+			}
+		})
+	})
+	t.Run("app.settle", func(t *testing.T) {
+		cases := c.Settle()
+		t.Run("OK", func(t *testing.T) {
+			k := cases.OK()
+			got, err := leaves.Settle(context.Background(), k.Order)
+			if err != nil {
+				t.Fatalf("want no error, got %v", err)
+			}
+			if k.Then != nil {
+				k.Then(t, got, err)
 			}
 		})
 	})

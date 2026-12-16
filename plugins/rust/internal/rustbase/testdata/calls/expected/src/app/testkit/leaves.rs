@@ -45,12 +45,26 @@ pub struct RetryCase {
     pub then: Option<Box<dyn Fn(&Result<(), hozo_runtime::Error>)>>,
 }
 
+/// SettleCases は、op app.settle の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait SettleCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> SettleCase;
+}
+
+/// SettleCase は、op app.settle の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct SettleCase {
+    pub order: crate::app::Order,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
     fn price_of(&self) -> &dyn PriceOfCases;
     fn checkout(&self) -> &dyn CheckoutCases;
     fn retry(&self) -> &dyn RetryCases;
+    fn settle(&self) -> &dyn SettleCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -92,6 +106,16 @@ pub fn run_leaves(leaves: &dyn crate::app::Leaves, c: &dyn LeafCases) {
     s.case("app.retry/OK", || {
         let k = c.retry().ok();
         let got = leaves.retry(&*k.calls, &k.times);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("app.settle/OK", || {
+        let k = c.settle().ok();
+        let got = leaves.settle(&k.order);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

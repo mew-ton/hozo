@@ -9,6 +9,7 @@ pub struct LeavesFake {
     pub price_of: hozo_runtime::testing::Fake<(crate::app::Order,), i64>,
     pub checkout: hozo_runtime::testing::Fake<(crate::app::Order,), crate::app::Order>,
     pub retry: hozo_runtime::testing::FakeVoid<(i64,)>,
+    pub settle: hozo_runtime::testing::Fake<(crate::app::Order,), String>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::app::Leaves にする。
@@ -28,6 +29,10 @@ impl crate::app::Leaves for WithLeavesFake {
 
     fn retry(&self, calls: &dyn crate::app::RetryCalls, times: &i64) -> Result<(), hozo_runtime::Error> {
         self.fake.retry.call("LeavesFake.retry", (<i64>::clone(times),), Some(&|| self.real.retry(calls, times)))
+    }
+
+    fn settle(&self, order: &crate::app::Order) -> Result<String, hozo_runtime::Error> {
+        self.fake.settle.call("LeavesFake.settle", (<crate::app::Order>::clone(order),), Some(&|| self.real.settle(order)))
     }
 }
 

@@ -19,12 +19,21 @@ type Ops interface {
 	// Retry は請求を、何度かやり直す
 	Retry(ctx context.Context, times int64) error
 
+	// Batch はまとめて請求する
+	Batch(ctx context.Context, Calls int64) error
+
+	// CloseOrder は注文を締める
+	CloseOrder(ctx context.Context, order Order) (string, error)
+
 	// CheckoutAndPrice は確定して、値段を返す
 	//
 	// Throws: app.Invalid
 	// Reads: app.orders
 	// Effects: app.addOrder, app.orders.post
 	CheckoutAndPrice(ctx context.Context, order Order) (int64, error)
+
+	// Settle は締めて、返金の番号を返す
+	Settle(ctx context.Context, order Order) (string, error)
 }
 
 // Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -42,6 +51,12 @@ type Leaves interface {
 
 	// Retry は請求を、何度かやり直す
 	Retry(ctx context.Context, calls RetryCalls, times int64) error
+
+	// Batch はまとめて請求する
+	Batch(ctx context.Context, calls BatchCalls, Calls int64) error
+
+	// Settle は締めて、返金の番号を返す
+	Settle(ctx context.Context, order Order) (string, error)
 }
 
 // CheckoutCalls は、op app.checkout の calls に書いた相手。Leaves.Checkout の中身が呼べるのは、これだけ。New が組み立てた Ops が実装を渡す。
@@ -94,6 +109,19 @@ func (c retryCalls) Charge(ctx context.Context, amount int64) (string, error) {
 	return c.o.billing.Charge(ctx, amount)
 }
 
+// BatchCalls は、op app.batch の calls に書いた相手。Leaves.Batch の中身が呼べるのは、これだけ。New が組み立てた Ops が実装を渡す。
+type BatchCalls interface {
+	// Charge は op billing.charge を呼ぶ。
+	Charge(ctx context.Context, amount int64) (string, error)
+}
+
+// batchCalls は、BatchCalls の実装: calls に書いた相手を、配線と同じに呼ぶ。
+type batchCalls struct{ o *ops }
+
+func (c batchCalls) Charge(ctx context.Context, amount int64) (string, error) {
+	return c.o.billing.Charge(ctx, amount)
+}
+
 // BillingOps は名前空間 billing の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は New の引数 billing に渡す。
 // メソッドの形は相手の op の宣言だけで決まる（どの名前空間から見ても同じ）ので、billing の出力の Ops は、そのまま渡せる。
 type BillingOps interface {
@@ -124,4 +152,12 @@ func (o *ops) Checkout(ctx context.Context, order Order) (Order, error) {
 
 func (o *ops) Retry(ctx context.Context, times int64) error {
 	return o.leaves.Retry(ctx, retryCalls{o}, times)
+}
+
+func (o *ops) Batch(ctx context.Context, Calls int64) error {
+	return o.leaves.Batch(ctx, batchCalls{o}, Calls)
+}
+
+func (o *ops) Settle(ctx context.Context, order Order) (string, error) {
+	return o.leaves.Settle(ctx, order)
 }

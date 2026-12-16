@@ -19,12 +19,18 @@ pub trait Ops {
     /// retry は請求を、何度かやり直す
     fn retry(&self, times: &i64) -> Result<(), hozo_runtime::Error>;
 
+    /// close_order は注文を締める
+    fn close_order(&self, order: &Order) -> Result<String, hozo_runtime::Error>;
+
     /// checkout_and_price は確定して、値段を返す
     ///
     /// Throws: app.Invalid
     /// Reads: app.orders
     /// Effects: app.addOrder, app.orders.post
     fn checkout_and_price(&self, order: &Order) -> Result<i64, hozo_runtime::Error>;
+
+    /// settle は締めて、返金の番号を返す
+    fn settle(&self, order: &Order) -> Result<String, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -48,6 +54,11 @@ pub trait Leaves {
     /// retry は請求を、何度かやり直す
     fn retry(&self, calls: &dyn RetryCalls, times: &i64) -> Result<(), hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("app.retry"))
+    }
+
+    /// settle は締めて、返金の番号を返す
+    fn settle(&self, order: &Order) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.settle"))
     }
 }
 
@@ -109,6 +120,10 @@ impl Impl {
     pub fn retry(&self, times: &i64) -> Result<(), hozo_runtime::Error> {
         self.leaves.retry(self, times)
     }
+
+    pub fn settle(&self, order: &Order) -> Result<String, hozo_runtime::Error> {
+        self.leaves.settle(order)
+    }
 }
 
 impl Ops for Impl {
@@ -124,8 +139,16 @@ impl Ops for Impl {
         Impl::retry(self, times)
     }
 
+    fn close_order(&self, order: &Order) -> Result<String, hozo_runtime::Error> {
+        Impl::close_order(self, order)
+    }
+
     fn checkout_and_price(&self, order: &Order) -> Result<i64, hozo_runtime::Error> {
         Impl::checkout_and_price(self, order)
+    }
+
+    fn settle(&self, order: &Order) -> Result<String, hozo_runtime::Error> {
+        Impl::settle(self, order)
     }
 }
 

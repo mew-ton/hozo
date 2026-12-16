@@ -5,6 +5,11 @@
 use super::*;
 
 impl Impl {
+    /// close_order は注文を締める
+    pub fn close_order(&self, order: &Order) -> Result<String, hozo_runtime::Error> {
+        return self.settle(&order);
+    }
+
     /// checkout_and_price は確定して、値段を返す
     ///
     /// Throws: app.Invalid

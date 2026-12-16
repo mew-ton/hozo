@@ -4,6 +4,11 @@ package app
 
 import "context"
 
+// CloseOrder は注文を締める
+func (o *ops) CloseOrder(ctx context.Context, order Order) (string, error) {
+	return o.Settle(ctx, order)
+}
+
 // CheckoutAndPrice は確定して、値段を返す
 //
 // Throws: app.Invalid

@@ -1,6 +1,7 @@
 {
   "tests": [
-    {"name": "split.pick/OK", "file": "gen/split/splittest/leaves.go", "lines": {"start": 53, "end": 60}},
-    {"name": "split.keep/OK", "file": "gen/split/splittest/leaves.go", "lines": {"start": 66, "end": 73}}
+    {"name": "split.pick/OK", "file": "gen/split/splittest/leaves.go", "lines": {"start": 68, "end": 75}},
+    {"name": "split.keep/OK", "file": "gen/split/splittest/leaves.go", "lines": {"start": 81, "end": 88}},
+    {"name": "split.redo/OK", "file": "gen/split/splittest/leaves.go", "lines": {"start": 94, "end": 101}}
   ]
 }

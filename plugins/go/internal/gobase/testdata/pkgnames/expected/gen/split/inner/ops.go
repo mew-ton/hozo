@@ -19,6 +19,9 @@ type Ops interface {
 
 	// Go は op split.go。
 	Go(ctx context.Context, job ops2.Job, target ptr2.Target) (ops2.Job, error)
+
+	// Redo は op split.redo。
+	Redo(ctx context.Context, job ops2.Job) (ops2.Job, error)
 }
 
 // Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
@@ -29,6 +32,22 @@ type Leaves interface {
 
 	// Keep は op split.keep。
 	Keep(ctx context.Context, target *ptr2.Target) error
+
+	// Redo は op split.redo。
+	Redo(ctx context.Context, calls RedoCalls, job ops2.Job) (ops2.Job, error)
+}
+
+// RedoCalls は、op split.redo の calls に書いた相手。Leaves.Redo の中身が呼べるのは、これだけ。New が組み立てた Ops が実装を渡す。
+type RedoCalls interface {
+	// Run は op ops.run を呼ぶ。
+	Run(ctx context.Context, job ops2.Job) (ops2.Job, error)
+}
+
+// redoCalls は、RedoCalls の実装: calls に書いた相手を、配線と同じに呼ぶ。
+type redoCalls struct{ o *ops }
+
+func (c redoCalls) Run(ctx context.Context, job ops2.Job) (ops2.Job, error) {
+	return c.o.ops_.Run(ctx, job)
 }
 
 // OpsOps は名前空間 ops の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は New の引数 ops_ に渡す。
@@ -57,4 +76,8 @@ func (o *ops) Pick(ctx context.Context, job ops2.Job) (ptr2.Ref, error) {
 
 func (o *ops) Keep(ctx context.Context, target *ptr2.Target) error {
 	return o.leaves.Keep(ctx, target)
+}
+
+func (o *ops) Redo(ctx context.Context, job ops2.Job) (ops2.Job, error) {
+	return o.leaves.Redo(ctx, redoCalls{o}, job)
 }

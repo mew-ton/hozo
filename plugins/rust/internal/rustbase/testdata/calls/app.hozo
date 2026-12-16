@@ -1,10 +1,13 @@
 // plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「calls の op」と、Requirement.RUST_REQ12 の「葉の op」の、calls の op の <Op>Case を、
-// 一か所ずつ使う。各宣言の上のコメントが、その宣言が確かめる行。
+// 一か所ずつ使う。Requirement.RUST_REQ1 の、核の印 extern の付いた op と、単位の対象でない calls の op（outside.hozo）も。
+// 各宣言の上のコメントが、その宣言が確かめる行。
 
 /** 別の名前空間: app の calls の op が呼ぶ op。どの単位の対象でもない */
 namespace billing {
   /** 請求して、受け取りの番号を返す */
   export fn charge(amount: int): string;
+  /** 返金する */
+  export fn refund(receipt: string): string;
 }
 
 /** calls の op */
@@ -39,6 +42,26 @@ namespace app {
   // calls の op: 戻り値がない。口のメソッドが一つ
   /** 請求を、何度かやり直す */
   export fn retry(times: int): calls billing.charge;
+
+  // 核の印 extern の付いた op: 本体と calls の有無によらず、基底は、何も出さない（Ops、Leaves、口、ケースのどこにも現れない）。
+  // extern の op だけが呼ぶ相手（billing.refund）は、別の名前空間の口に現れない
+  /** 既存の支払いの入口 */
+  @extern("legacy/pay.rs:pay")
+  export fn legacyPay(order: Order): Order;
+  /** 既存の同期の入口 */
+  @extern("legacy/sync.rs:sync")
+  export fn legacySync(order: Order): string calls legacyPay, priceOf, billing.refund;
+  /** 既存の表示の入口 */
+  @extern("legacy/show.rs:show")
+  export fn legacyShow(order: Order): Order {
+    return legacyPay(order);
+  }
+
+  // 配線: 単位の対象でない calls の op（outside.hozo の settle）を呼ぶ
+  /** 注文を締める */
+  export fn closeOrder(order: Order): string {
+    return settle(order);
+  }
 
   // 配線: calls の op を呼ぶ（Impl のメソッドを通る）
   /** 確定して、値段を返す */

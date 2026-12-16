@@ -2,8 +2,9 @@
 module = "example.com/app"
 
 # plugins/go の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」と、
-# Requirement.GO_REQ12 の、calls の op の単体テストの口。
+# Requirement.GO_REQ12 の、calls の op の単体テストの口。in は、outside.hozo（単位の対象でない calls の op）を外す。
 [[emit]]
 namespace   = "app"
+in          = ["app.hozo"]
 transpilers = ["go"]
 out         = "gen/app"

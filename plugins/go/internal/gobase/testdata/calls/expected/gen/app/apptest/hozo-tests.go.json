@@ -1,8 +1,10 @@
 {
   "tests": [
-    {"name": "app.priceOf/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 70, "end": 77}},
-    {"name": "app.checkout/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 83, "end": 90}},
-    {"name": "app.checkout/Invalid", "file": "gen/app/apptest/leaves.go", "lines": {"start": 93, "end": 101}},
-    {"name": "app.retry/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 107, "end": 114}}
+    {"name": "app.priceOf/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 99, "end": 106}},
+    {"name": "app.checkout/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 112, "end": 119}},
+    {"name": "app.checkout/Invalid", "file": "gen/app/apptest/leaves.go", "lines": {"start": 122, "end": 130}},
+    {"name": "app.retry/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 136, "end": 143}},
+    {"name": "app.batch/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 149, "end": 156}},
+    {"name": "app.settle/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 162, "end": 169}}
   ]
 }
