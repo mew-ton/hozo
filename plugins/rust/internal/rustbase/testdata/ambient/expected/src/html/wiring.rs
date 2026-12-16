@@ -19,4 +19,24 @@ impl Impl {
     pub fn pass(&self, link: &AnchorElement) -> Result<Element, hozo_runtime::Error> {
         return self.keep(&<Element>::from(<AnchorElement>::clone(&link)));
     }
+
+    /// widen_all は op html.widenAll。
+    pub fn widen_all(&self, links: &Vec<AnchorElement>) -> Result<Vec<Element>, hozo_runtime::Error> {
+        return Ok(links.iter().map(|v0| <Element>::from(<AnchorElement>::clone(&v0))).collect::<Vec<Element>>());
+    }
+
+    /// keep_all は op html.keepAll。
+    pub fn keep_all(&self, elements: &Vec<Element>) -> Result<Vec<Element>, hozo_runtime::Error> {
+        return Ok(<Vec<Element>>::clone(&elements));
+    }
+
+    /// pass_all は op html.passAll。
+    pub fn pass_all(&self, links: &Vec<AnchorElement>) -> Result<Vec<Element>, hozo_runtime::Error> {
+        return self.keep_all(&links.iter().map(|v0| <Element>::from(<AnchorElement>::clone(&v0))).collect::<Vec<Element>>());
+    }
+
+    /// widen_maybe は op html.widenMaybe。
+    pub fn widen_maybe(&self, link: &Option<AnchorElement>) -> Result<Option<Element>, hozo_runtime::Error> {
+        return Ok(link.as_ref().map(|v0| <Element>::from(<AnchorElement>::clone(&v0))));
+    }
 }

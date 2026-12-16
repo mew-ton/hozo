@@ -39,3 +39,31 @@ fn pass_wraps_the_argument_with_from() {
         Element(String::from("a href=/top"))
     );
 }
+
+#[test]
+fn widen_all_wraps_each_element_with_from() {
+    let ops = Impl::new();
+    let links = vec![AnchorElement(String::from("/a")), AnchorElement(String::from("/b"))];
+    assert_eq!(
+        ops.widen_all(&links).unwrap(),
+        vec![Element(String::from("a href=/a")), Element(String::from("a href=/b"))]
+    );
+}
+
+#[test]
+fn pass_all_wraps_each_argument_element_with_from() {
+    let ops: &dyn Ops = &Impl::new();
+    let links = vec![AnchorElement(String::from("/a"))];
+    assert_eq!(ops.pass_all(&links).unwrap(), vec![Element(String::from("a href=/a"))]);
+    assert_eq!(ops.pass_all(&Vec::new()).unwrap(), Vec::<Element>::new());
+}
+
+#[test]
+fn widen_maybe_wraps_the_present_value_and_keeps_none() {
+    let ops = Impl::new();
+    assert_eq!(
+        ops.widen_maybe(&Some(AnchorElement(String::from("/top")))).unwrap(),
+        Some(Element(String::from("a href=/top")))
+    );
+    assert_eq!(ops.widen_maybe(&None).unwrap(), None);
+}

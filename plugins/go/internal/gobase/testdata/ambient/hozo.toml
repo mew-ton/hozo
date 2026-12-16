@@ -1,5 +1,6 @@
 # plugins/go の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「scalar」のうち、
-# ambient の型（決定 GO_ADR78）。元のない型、ambient の型を元にした型、別の名前空間の ambient の型を元にした型。
+# ambient の型（決定 GO_ADR78）。元のない型、ambient の型を元にした型、別の名前空間の ambient の型を元にした型。名前空間 view は、
+# Requirement.GO_REQ8 の、ambient の型を返す op と受け取る op、元の型の位置に渡す「型をそろえる」、失敗の扱いの零値。
 
 [options.go]
 module = "example.com/app"
@@ -13,3 +14,8 @@ out         = "gen/html"
 namespace   = "page"
 transpilers = ["go"]
 out         = "gen/page"
+
+[[emit]]
+namespace   = "view"
+transpilers = ["go"]
+out         = "gen/view"

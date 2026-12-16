@@ -18,6 +18,26 @@ namespace html {
   export fn pass(link: AnchorElement): Element {
     return keep(link);
   }
+
+  // 元の型の並びの位置に返す
+  export fn widenAll(links: AnchorElement[]): Element[] {
+    return links;
+  }
+
+  // 並びを、同じ型の位置に写す
+  export fn keepAll(elements: Element[]): Element[] {
+    return elements;
+  }
+
+  // 元の型の並びの引数に渡す
+  export fn passAll(links: AnchorElement[]): Element[] {
+    return keepAll(links);
+  }
+
+  // 元の型の省略可能の位置に返す
+  export fn widenMaybe(link: AnchorElement?): Element? {
+    return link;
+  }
 }
 
 // 別の名前空間の ambient の型を元にする

@@ -14,6 +14,18 @@ pub trait Ops {
 
     /// pass は op html.pass。
     fn pass(&self, link: &AnchorElement) -> Result<Element, hozo_runtime::Error>;
+
+    /// widen_all は op html.widenAll。
+    fn widen_all(&self, links: &Vec<AnchorElement>) -> Result<Vec<Element>, hozo_runtime::Error>;
+
+    /// keep_all は op html.keepAll。
+    fn keep_all(&self, elements: &Vec<Element>) -> Result<Vec<Element>, hozo_runtime::Error>;
+
+    /// pass_all は op html.passAll。
+    fn pass_all(&self, links: &Vec<AnchorElement>) -> Result<Vec<Element>, hozo_runtime::Error>;
+
+    /// widen_maybe は op html.widenMaybe。
+    fn widen_maybe(&self, link: &Option<AnchorElement>) -> Result<Option<Element>, hozo_runtime::Error>;
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
@@ -37,5 +49,21 @@ impl Ops for Impl {
 
     fn pass(&self, link: &AnchorElement) -> Result<Element, hozo_runtime::Error> {
         Impl::pass(self, link)
+    }
+
+    fn widen_all(&self, links: &Vec<AnchorElement>) -> Result<Vec<Element>, hozo_runtime::Error> {
+        Impl::widen_all(self, links)
+    }
+
+    fn keep_all(&self, elements: &Vec<Element>) -> Result<Vec<Element>, hozo_runtime::Error> {
+        Impl::keep_all(self, elements)
+    }
+
+    fn pass_all(&self, links: &Vec<AnchorElement>) -> Result<Vec<Element>, hozo_runtime::Error> {
+        Impl::pass_all(self, links)
+    }
+
+    fn widen_maybe(&self, link: &Option<AnchorElement>) -> Result<Option<Element>, hozo_runtime::Error> {
+        Impl::widen_maybe(self, link)
     }
 }
