@@ -14,12 +14,10 @@ mod common;
 use common::{no_range, shown, unranged};
 use hozo_analyzer::generated::rust_design::{run_requirements, Requirements};
 use hozo_analyzer::generated::{
-    Cursor, Declared, Leaves, OutOfOrder, Reference, ShapedType, Token, TypeExpr, TypePrefix,
-    TypeRead,
+    Declared, Reference, ShapedType, Token, Tree, TypeExpr, TypePrefix,
 };
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
 use hozo_runtime::testing::Suite;
-use hozo_runtime::Error;
 
 /// 渡すファイルのパス。
 const PATH: &str = "spec/a.hozo";
@@ -311,24 +309,20 @@ fn assert_files(files: &[(&str, &str)], wants: &[Want]) {
     assert_matches("", parse_files(files), wants);
 }
 
-/// 一行の `source` を、葉 `tokens` で字句に分け、その頭から、葉 `typeExpr` で、型の式を読む。
-fn read_type(source: &str) -> Result<TypeRead, Error> {
+/// 状態の宣言一つの、一行の `source`（`state s: 型;`）から、op `trees` が返す、状態の型。`range` は、[`no_range`] に替える
+/// （`range` は、`Requirement.ANALYZER_REQ8` のケースで比べる）。
+fn type_of(source: &str) -> TypeExpr {
     let file = SourceFile {
         path: PATH.to_string(),
         content: source.to_string(),
     };
-    let at: Cursor = match hozo_analyzer::Analyzer.tokens(&file) {
-        Ok(at) => at,
-        Err(err) => panic!("{source}: want the tokens, got {err}"),
+    let trees = match hozo_analyzer::ops().trees(&file) {
+        Ok(trees) => trees,
+        Err(err) => panic!("{source}: want the trees, got {err}"),
     };
-    hozo_analyzer::Analyzer.type_expr(&at)
-}
-
-/// 一行の `source` の頭から読んだ型の式。`range` は、[`no_range`] に替える（`range` は、`Requirement.ANALYZER_REQ8` のケースで比べる）。
-fn type_of(source: &str) -> TypeExpr {
-    match read_type(source) {
-        Ok(read) => unranged(&read.expr),
-        Err(err) => panic!("{source}: want the type, got {err}"),
+    match trees.as_slice() {
+        [Tree::State(decl)] => unranged(&decl.type_),
+        _ => panic!("{source}: want one state, got {trees:?}"),
     }
 }
 
@@ -907,6 +901,285 @@ impl Requirements for Analyzer {
                 assert_eq!(files, vec![Some("spec/a.hozo"), Some("spec/b.hozo")]);
             },
         );
+        let more: &[(&str, &str, &'static str)] = &[
+            (
+                "型: 頭が予約語の名前は、「.」で続けない",
+                "state s: model.x;",
+                "model",
+            ),
+            (
+                "型: 要素に予約語のある名前は、型の名前にならない",
+                "state s: res.op;",
+                "res.op",
+            ),
+            ("型: on の後ろは、ケースの名前", "state s: Order on;", ";"),
+            (
+                "型: 絞り込みの「|」の後ろは、ケースの名前",
+                "state s: Order on Stage.Accepted |;",
+                ";",
+            ),
+            (
+                "デコレータの適用: @ の後ろは、名前",
+                "@(1)\nmodel M { id: string; }\n",
+                "(",
+            ),
+            (
+                "op: throws の後ろは、例外の名前: 本体の「{」",
+                "fn f(): User throws {\n  g();\n}\n",
+                "{",
+            ),
+            (
+                "effect: 状態.操作 の後ろに、字句は続かない",
+                "effect fn add(): effects users.post extra;",
+                "extra",
+            ),
+            (
+                "effect: 戻り値の型の後ろは、throws か effects",
+                "effect fn add(): User users.post;",
+                "users.post",
+            ),
+            (
+                "effect: effects の後ろは、状態.操作 か、遷移",
+                "effect fn add(): effects;",
+                ";",
+            ),
+            (
+                "effect: 遷移の、as の後ろのケースの後ろは、->",
+                "effect fn move(): effects Checkout as Shopping;",
+                ";",
+            ),
+            (
+                "effect: 遷移の、-> の後ろは、ケースの名前か、any",
+                "effect fn move(): effects Checkout as Shopping -> ;",
+                ";",
+            ),
+            ("classify: of の後ろは、型", "classify K of { }", "{"),
+            ("classify: 対象の後ろは、「{」", "classify K of carts;", ";"),
+            (
+                "classify: of の後ろの any の後ろは、exception",
+                "classify K of any { }",
+                "{",
+            ),
+            (
+                "classify: 対象の「,」の後ろは、型",
+                "classify K of carts, { }",
+                "{",
+            ),
+            (
+                "並び: フィールドの後ろに、インデックスは書けない",
+                "model A {\n  x: int;\n  [key: string]: string;\n}\n",
+                "[",
+            ),
+            (
+                "並び: フィールドの後ろの、修飾を持つインデックスの診断は、修飾の最初の字句",
+                "model A {\n  x: int;\n  /** d */ [key: string]: string;\n}\n",
+                "/** d */",
+            ),
+            (
+                "並び: extends を持つ model の、修飾を持つインデックスの診断は、修飾の最初の字句",
+                "model A extends B {\n  /** d */ [key: string]: string;\n}\n",
+                "/** d */",
+            ),
+        ];
+        for (name, content, token) in more {
+            t.case(name, || assert_diagnostics(content, &[at(SYN, token)]));
+        }
+        t.case(
+            "並び: 二つ目のインデックスは、書けない",
+            || {
+                assert_diagnostics(
+                    "model A {\n  [a: string]: int;\n  [b: string]: int;\n}\n",
+                    &[spans(SYN, 3, 3, 1)],
+                );
+            },
+        );
+        // ケースの名前の後ろの型付け。分類の対象の M は、宣言がないので、RES_REQ1 も出る。
+        let typings: &[(&str, &str, Want)] = &[
+            (
+                "classify: ケースの型付けの前は、「:」",
+                "classify K of M {\n  A find as M;\n}\n",
+                at(SYN, "find"),
+            ),
+            (
+                "classify: 「:」の後ろは、型",
+                "classify K of M {\n  A: ;\n}\n",
+                at(SYN, ";"),
+            ),
+            (
+                "classify: as の後ろは、型",
+                "classify K of M {\n  A: find as;\n}\n",
+                at(SYN, ";"),
+            ),
+            (
+                "classify: 型付けの any の後ろは、exception",
+                "classify K of M {\n  A: any as M;\n}\n",
+                spans(SYN, 2, 10, 2),
+            ),
+            (
+                "classify: 型付けの「,」の後ろは、型",
+                "classify K of M {\n  A: find as M,;\n}\n",
+                at(SYN, ";"),
+            ),
+        ];
+        for (name, content, want) in typings {
+            t.case(name, || {
+                assert_diagnostics(content, &[spans(MISSING, 1, 15, 1), *want]);
+            });
+        }
+        t.case(
+            "decorator: for の形の、付ける先の後ろに、節は書けない",
+            || {
+                assert_diagnostics("decorator m for model: throws E;\n", &[on_line(SYN, 1)]);
+            },
+        );
+        t.case(
+            "decorator: for の形の、付ける先の後ろに、本体は書けない",
+            || {
+                assert_diagnostics("decorator m for model {\n  g();\n}\n", &[on_line(SYN, 1)]);
+            },
+        );
+        t.case("対の「)」のない引数の並び", || {
+            assert_diagnostics("fn f(a: int;\n", &[on_line(SYN, 1)]);
+            assert_trees("fn f(a: int;\n", &[]);
+        });
+        t.case(
+            "デコレータの適用で終わるファイルの診断は、ファイルの終わり",
+            || {
+                assert_diagnostics("@m(1)", &[at_end(SYN)]);
+            },
+        );
+        t.case(
+            "ファイルの終わりは、最後の字句の後ろの、改行で終わらないコメントの後ろ",
+            || {
+                assert_diagnostics("state s: int /* 捨てる */", &[at_end(SYN)]);
+            },
+        );
+        // `main/docs/grammar.md`「予約語」の表の語は、名前の位置に書けない。
+        for word in [
+            "namespace",
+            "model",
+            "scalar",
+            "union",
+            "state",
+            "fn",
+            "op",
+            "exception",
+            "effect",
+            "read",
+            "classify",
+            "decorator",
+            "bind",
+            "ambient",
+            "export",
+            "override",
+            "extends",
+            "of",
+            "on",
+            "to",
+            "by",
+            "for",
+            "as",
+            "effects",
+            "reads",
+            "throws",
+            "prevents",
+            "keeps",
+            "catches",
+            "recovers",
+            "halts",
+            "ignores",
+            "any",
+            "case",
+            "val",
+            "return",
+            "match",
+            "disjoint",
+            "collect",
+            "default",
+            "else",
+            "none",
+            "throw",
+            "try",
+            "catch",
+            "true",
+            "false",
+        ] {
+            t.case(
+                &format!("宣言の名前に、予約語は書けない: {word}"),
+                || {
+                    let len = i64::try_from(word.chars().count()).unwrap();
+                    assert_diagnostics(&format!("state {word}: int;\n"), &[spans(SYN, 1, 7, len)]);
+                },
+            );
+        }
+        // 核の型と形の名前、文脈キーワード、予約語から外した語は、予約語でない。
+        for word in [
+            "string", "list", "never", "post", "outer", "field", "is", "const", "_x1",
+        ] {
+            t.case(
+                &format!("予約語でない語は、宣言の名前に書ける: {word}"),
+                || {
+                    assert_diagnostics(&format!("state {word}: int;\n"), &[]);
+                },
+            );
+        }
+        // 名前でない字句（記号とリテラル）は、名前の位置に書けない。
+        for text in [
+            ")", ",", "@", "=", "<", ">", "?", "|", "=>", "->", "...", "1", "1.5", "\"x\"", "5m",
+        ] {
+            t.case(
+                &format!("宣言の名前に、名前でない字句は書けない: {text}"),
+                || {
+                    let len = i64::try_from(text.chars().count()).unwrap();
+                    assert_diagnostics(&format!("fn {text}();\n"), &[spans(SYN, 1, 4, len)]);
+                },
+            );
+        }
+        // 説明のコメントの中の、タグ（`main/docs/grammar.md`「ドキュメンテーションコメント」）。
+        let more_tags: &[(&str, &str, &'static str)] = &[
+            (
+                "タグ: 名前のない @param",
+                "/**\n * 説明\n * @param\n */\nfn f(x: int);\n",
+                "@param",
+            ),
+            (
+                "タグ: 説明のある @see",
+                "/**\n * @see a.b 説明\n */\nfn f();\n",
+                "@see",
+            ),
+            (
+                "タグ: 名前空間の説明のコメントの、文章のないデコレータのタグ",
+                "/**\n * 文章のないタグ\n * @note.mark\n */\nnamespace a {\n}\n",
+                "@note.mark",
+            ),
+        ];
+        for (name, content, tag) in more_tags {
+            t.case(name, || assert_diagnostics(content, &[starts(SYN, tag)]));
+        }
+        t.case(
+            "タグ: 説明のコメント一つが出す診断は、一つまで",
+            || {
+                assert_diagnostics(
+                    "/**\n * @note.mark\n * @param\n */\nfn f();\n",
+                    &[anywhere(SYN)],
+                );
+            },
+        );
+        t.case(
+            "タグ: 形の正しいタグに、字句と構文の診断はない: @param、@throws、@see、文章のあるデコレータのタグ",
+            || {
+                assert_diagnostics(
+                    "/**\n * 説明\n * @param id 番号\n * @throws a.Gone なくなった\n * @see a.b\n * @note.context 文章\n */\nfn f(id: string);\n",
+                    &[on_line(MISSING, 6)],
+                );
+            },
+        );
+        t.case(
+            "タグ: 名前空間の説明のコメントにも、言語のタグは書ける",
+            || {
+                assert_diagnostics("/**\n * 説明\n * @see a.b\n */\nnamespace a {\n}\n", &[]);
+            },
+        );
     }
 
     fn analyzer_req2(&self, t: &mut Suite) {
@@ -965,6 +1238,47 @@ impl Requirements for Analyzer {
         t.case("配線の文の中の、読めない文字", || {
             assert_diagnostics("fn f() {\n  g($);\n}\n", &[starts(SYN, "$")]);
         });
+        let more: &[(&str, &str)] = &[
+            ("型の、形の語の中の、読めない文字", "state s: list<$>;"),
+            (
+                "デコレータの適用の引数の、読めない文字",
+                "@a.b($)\nmodel M { id: string; }\n",
+            ),
+            ("op の節の、読めない文字", "fn f(): User throws $;"),
+            ("効果の宛先の、読めない文字", "effect fn add(): effects $;"),
+            ("classify の対象の、読めない文字", "classify K of $ { }"),
+            (
+                "名前付きのデコレータの宣言の、読めない文字",
+                "decorator alias = plain($);",
+            ),
+        ];
+        for (name, content) in more {
+            t.case(name, || assert_diagnostics(content, &[starts(SYN, "$")]));
+        }
+        t.case(
+            "classify のケースの型付けの、読めない文字",
+            || {
+                assert_diagnostics(
+                    "classify K of M {\n  A: $ as M;\n}\n",
+                    &[spans(MISSING, 1, 15, 1), starts(SYN, "$")],
+                );
+            },
+        );
+        t.case(
+            "配線の、アームの本体の、読めない文字",
+            || {
+                assert_diagnostics(
+                    &op_source("match (x by K) { A => $; C => g(); }"),
+                    &[at(SYN, "$")],
+                );
+            },
+        );
+        t.case(
+            "配線の、disjoint のアームの、読めない文字",
+            || {
+                assert_diagnostics(&op_source("disjoint { f($); g(); }"), &[at(SYN, "$")]);
+            },
+        );
     }
 
     fn analyzer_req3(&self, t: &mut Suite) {
@@ -1035,6 +1349,42 @@ impl Requirements for Analyzer {
                 &[at(SYN, "9223372036854775808")],
             );
         });
+        let more: &[(&str, &str)] = &[
+            (
+                "op の戻り値の型の、範囲を超える整数",
+                "fn f(): 9223372036854775808 throws Taken;\n",
+            ),
+            (
+                "効果の戻り値の型の、範囲を超える整数",
+                "effect fn add(): 9223372036854775808 effects users.post;\n",
+            ),
+            (
+                "名前付きのデコレータの宣言の、範囲を超える整数",
+                "decorator alias = plain(9223372036854775808);\n",
+            ),
+            (
+                "配線の、アームの本体の、範囲を超える整数",
+                "fn f() {\n  match (x by K) {\n    A => 9223372036854775808;\n    C => g();\n  };\n}\n",
+            ),
+            (
+                "配線の、disjoint のアームの、範囲を超える整数",
+                "fn f() {\n  disjoint {\n    f(9223372036854775808);\n    g();\n  }\n}\n",
+            ),
+        ];
+        for (name, content) in more {
+            t.case(name, || {
+                assert_diagnostics(content, &[at(LIT, "9223372036854775808")]);
+            });
+        }
+        t.case(
+            "範囲に収まる整数は、名前の位置にあれば、順序の違反",
+            || {
+                assert_diagnostics(
+                    "fn 9223372036854775807();\n",
+                    &[at(SYN, "9223372036854775807")],
+                );
+            },
+        );
     }
 
     fn analyzer_req4(&self, t: &mut Suite) {
@@ -1856,6 +2206,82 @@ impl Requirements for Analyzer {
                 );
             },
         );
+        t.case(
+            "返す並びは、宣言の表の順: 渡したファイルの順、その中で、書いた順",
+            || {
+                let got = parse_with(
+                    &[
+                        (
+                            "spec/z.hozo",
+                            "namespace b {\n  model Y { id: string; }\n  model Y { id: string; }\n}\n",
+                        ),
+                        (
+                            PATH,
+                            "namespace b {\n  model Y { id: string; }\n}\nnamespace a {\n  model X { id: string; }\n}\n",
+                        ),
+                        (
+                            "spec/b.hozo",
+                            "namespace a {\n  model X { id: string; }\n}\n",
+                        ),
+                    ],
+                    &[],
+                );
+                let got: Vec<(&str, Option<&str>, i64)> = got
+                    .iter()
+                    .map(|d| {
+                        let line = d.range.as_ref().map_or(0, |range| range.start.line);
+                        (d.code.as_str(), d.file.as_deref(), line)
+                    })
+                    .collect();
+                assert_eq!(
+                    got,
+                    vec![
+                        (DUP, Some("spec/z.hozo"), 3),
+                        (DUP, Some(PATH), 2),
+                        (DUP, Some("spec/b.hozo"), 2),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "語彙の宣言と重なる宣言と、仕様の宣言どうしで重なる宣言を、宣言の表の順に返す",
+            || {
+                let got = parse_with(
+                    &[
+                        (
+                            "spec/z.hozo",
+                            "namespace a {\n  model X { id: string; }\n}\n",
+                        ),
+                        ("spec/y.hozo", "namespace http {\n  fn get();\n}\n"),
+                        (
+                            "spec/x.hozo",
+                            "namespace a {\n  model X { id: string; }\n}\n",
+                        ),
+                    ],
+                    &[(HTTP, "namespace http {\n  decorator get for state;\n}\n")],
+                );
+                let got: Vec<(&str, Option<&str>)> = got
+                    .iter()
+                    .filter(|d| d.code == DUP)
+                    .map(|d| (d.code.as_str(), d.file.as_deref()))
+                    .collect();
+                assert_eq!(
+                    got,
+                    vec![(DUP, Some("spec/y.hozo")), (DUP, Some("spec/x.hozo"))]
+                );
+            },
+        );
+        t.case(
+            "診断は、重さが error で、ファイルは、後の宣言のファイル",
+            || {
+                let got = parse_with(&[(PATH, "model X { id: string; }\nfn X();\n")], &[]);
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert_eq!(got[0].severity, Severity::Error);
+                assert_eq!(got[0].code, DUP);
+                assert_eq!(got[0].file.as_deref(), Some(PATH));
+                assert!(!got[0].message.is_empty());
+            },
+        );
     }
 
     fn analyzer_req6(&self, t: &mut Suite) {
@@ -1982,13 +2408,33 @@ impl Requirements for Analyzer {
                 );
             },
         );
+        t.case(
+            "ほかの種類の宣言に、診断はない: effect",
+            || {
+                assert_diagnostics(
+                    "state items: int;\neffect fn time(): effects items.post;\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "診断は、重さが error で、ファイルは、宣言のファイル",
+            || {
+                let got = parse_with(&[(PATH, "model time { at: string; }\n")], &[]);
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert_eq!(got[0].severity, Severity::Error);
+                assert_eq!(got[0].code, CORE);
+                assert_eq!(got[0].file.as_deref(), Some(PATH));
+                assert!(!got[0].message.is_empty());
+            },
+        );
     }
 
     fn analyzer_req7(&self, t: &mut Suite) {
         t.case(
             "Type: 頭、後ろの印、絞り込みを持つ、型 TypeExpr",
             || {
-                let source = "Order[]? on Stage.Open;";
+                let source = "state s: Order[]? on Stage.Open;";
                 let want = type_expr(
                     TypePrefix::Named(token(source, "Order", 0)),
                     vec![token(source, "[", 0), token(source, "?", 0)],
@@ -2001,20 +2447,20 @@ impl Requirements for Analyzer {
             "string", "boolean", "int", "float", "datetime", "date", "time", "duration", "unknown",
         ] {
             t.case(&format!("CoreType は、アーム Named: {core}"), || {
-                let source = format!("{core};");
+                let source = format!("state s: {core};");
                 let want = plain(TypePrefix::Named(token(&source, core, 0)));
                 assert_eq!(type_of(&source), want);
             });
         }
         t.case("QualifiedName は、アーム Named", || {
-            let source = "Order;";
+            let source = "state s: Order;";
             let want = plain(TypePrefix::Named(token(source, "Order", 0)));
             assert_eq!(type_of(source), want);
         });
         t.case(
             "修飾した名前は、字句一つで、要素に分けない",
             || {
-                let source = "shop.orders.Order;";
+                let source = "state s: shop.orders.Order;";
                 let want = plain(TypePrefix::Named(token(source, "shop.orders.Order", 0)));
                 assert_eq!(type_of(source), want);
             },
@@ -2023,7 +2469,7 @@ impl Requirements for Analyzer {
             t.case(
                 &format!("LiteralType は、アーム Literal: {value}"),
                 || {
-                    let source = format!("{value};");
+                    let source = format!("state s: {value};");
                     let want = plain(TypePrefix::Literal(token(&source, value, 0)));
                     assert_eq!(type_of(&source), want);
                 },
@@ -2031,14 +2477,14 @@ impl Requirements for Analyzer {
         }
         for shape in ["list", "nullable", "single"] {
             t.case(&format!("形の語は、アーム Shaped: {shape}"), || {
-                let source = format!("{shape}<Order>;");
+                let source = format!("state s: {shape}<Order>;");
                 let inner = plain(TypePrefix::Named(token(&source, "Order", 0)));
                 let want = plain(shaped(token(&source, shape, 0), inner));
                 assert_eq!(type_of(&source), want);
             });
         }
         t.case("形の語の中の型も、TypeExpr", || {
-            let source = "list<nullable<Order>[]>?;";
+            let source = "state s: list<nullable<Order>[]>?;";
             let innermost = plain(TypePrefix::Named(token(source, "Order", 0)));
             let inner = type_expr(
                 shaped(token(source, "nullable", 0), innermost),
@@ -2052,8 +2498,17 @@ impl Requirements for Analyzer {
             );
             assert_eq!(type_of(source), want);
         });
+        t.case(
+            "形の語の中の型も、TypeExpr: リテラルの型",
+            || {
+                let source = "state s: list<\"a\">;";
+                let inner = plain(TypePrefix::Literal(token(source, "\"a\"", 0)));
+                let want = plain(shaped(token(source, "list", 0), inner));
+                assert_eq!(type_of(source), want);
+            },
+        );
         t.case("後ろの印は、書いた順: []?", || {
-            let source = "string[]?;";
+            let source = "state s: string[]?;";
             let want = type_expr(
                 TypePrefix::Named(token(source, "string", 0)),
                 vec![token(source, "[", 0), token(source, "?", 0)],
@@ -2062,7 +2517,7 @@ impl Requirements for Analyzer {
             assert_eq!(type_of(source), want);
         });
         t.case("後ろの印は、書いた順: ?[]", || {
-            let source = "string?[];";
+            let source = "state s: string?[];";
             let want = type_expr(
                 TypePrefix::Named(token(source, "string", 0)),
                 vec![token(source, "?", 0), token(source, "[", 0)],
@@ -2073,7 +2528,7 @@ impl Requirements for Analyzer {
         t.case(
             "間を空けない二つの ? は、字句一つ: ??",
             || {
-                let source = "string??;";
+                let source = "state s: string??;";
                 let want = type_expr(
                     TypePrefix::Named(token(source, "string", 0)),
                     vec![token(source, "??", 0)],
@@ -2085,7 +2540,7 @@ impl Requirements for Analyzer {
         t.case(
             "形の語の中の型の絞り込みは、中の型の cases",
             || {
-                let source = "list<Order on Stage.Open>;";
+                let source = "state s: list<Order on Stage.Open>;";
                 let inner = type_expr(
                     TypePrefix::Named(token(source, "Order", 0)),
                     vec![],
@@ -2096,7 +2551,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case("[] 一つにつき、「[」の字句", || {
-            let source = "string[][];";
+            let source = "state s: string[][];";
             let want = type_expr(
                 TypePrefix::Named(token(source, "string", 0)),
                 vec![token(source, "[", 0), token(source, "[", 1)],
@@ -2105,13 +2560,14 @@ impl Requirements for Analyzer {
             assert_eq!(type_of(source), want);
         });
         t.case("絞り込みのケースは、書いた順", || {
-            let source = "Order on Stage.Accepted | Stage.Shipped;";
+            let source = "state s: Order on Stage.Accepted | Stage.Shipped | Stage.Done;";
             let want = type_expr(
                 TypePrefix::Named(token(source, "Order", 0)),
                 vec![],
                 vec![
                     token(source, "Stage.Accepted", 0),
                     token(source, "Stage.Shipped", 0),
+                    token(source, "Stage.Done", 0),
                 ],
             );
             assert_eq!(type_of(source), want);
@@ -2119,20 +2575,14 @@ impl Requirements for Analyzer {
         t.case(
             "on を書いていなければ、ケースは、空",
             || {
-                assert!(type_of("Order[];").cases.is_empty());
+                assert!(type_of("state s: Order[];").cases.is_empty());
             },
         );
         for word in ["void", "never"] {
             t.case(&format!("{word} は、TypeExpr にならない"), || {
-                let source = format!("{word};");
-                match read_type(&source) {
-                    Err(err) => {
-                        let thrown = err.downcast_ref::<OutOfOrder>();
-                        let thrown = thrown.unwrap_or_else(|| panic!("want OutOfOrder, got {err}"));
-                        assert_eq!(thrown.found, token(&source, word, 0));
-                    }
-                    Ok(read) => panic!("want OutOfOrder, got {:?}", read.expr),
-                }
+                let source = format!("state s: {word};");
+                assert_diagnostics(&source, &[at(SYN, word)]);
+                assert_trees(&source, &[]);
             });
         }
     }
@@ -2646,6 +3096,113 @@ impl Requirements for Analyzer {
                 ),
             ],
         );
+        tree_cases(
+            t,
+            &[
+                (
+                    "捨てるコメント（// と /* */）は、木に入らない。説明のコメントは、宣言の修飾",
+                    "// 行のコメント\nnamespace a.b {\n  /* 捨てる */\n  /** 説明 */\n  model M { x: string[]; }\n}\n",
+                    &["Model: /** 説明 */ M { x: string[]; }"],
+                ),
+                (
+                    "捨てるコメントは、宣言と宣言の間でも、木に入らない",
+                    "state a: int; // b\n/* c */ state d: int; /** e */ state e: int;\n",
+                    &["State: a: int", "State: d: int", "State: /** e */ e: int"],
+                ),
+                (
+                    "対の「}」のない名前空間の中の宣言は、並びに入らない",
+                    "model Top { x: int; }\nnamespace a {\n  fn f();\n  namespace inner { }\n",
+                    &["Model: Top { x: int; }"],
+                ),
+            ],
+        );
+        t.case(
+            "名前空間の中の宣言ごとに、木一つ: 修飾と本体を持つ宣言、本体のない宣言、名前の位置が予約語の宣言、try の文とレコードリテラルを持つ op",
+            || {
+                let source = "namespace a {\n  /** d */ @m.k export model M extends B { x: string; }\n  fn f();\n  model else { }\n  fn g() { try { h(); } catch (e) { k({ a: 1 }); }; }\n}\n";
+                assert_trees(
+                    source,
+                    &[
+                        "Model: /** d */ @m.k export M extends B { x: string; }",
+                        "Op: f()",
+                        "Op: g() { try { h(); } catch (e) { k(rec{a: lit(1)}); }; }",
+                    ],
+                );
+                assert_diagnostics(
+                    source,
+                    &[
+                        spans(MISSING, 2, 13, 3),
+                        spans(MISSING, 2, 40, 1),
+                        at(SYN, "else"),
+                    ],
+                );
+            },
+        );
+        span_cases(
+            t,
+            &[
+                (
+                    "ValueTyping は、as の前の型の「?」と、as の後ろの型の「[]」も含む",
+                    "classify K of User?, list<A> {\n  A: User? as none, list<A> as B[];\n}\n",
+                    &[
+                        "Classify: classify K of User?, list<A> {\n  A: User? as none, list<A> as B[];\n}",
+                        "Type: User?",
+                        "Type: list<A>",
+                        "Type: A",
+                        "ClassifyCase: A: User? as none, list<A> as B[];",
+                        "ValueTyping: User? as none",
+                        "Type: User?",
+                        "ValueTyping: list<A> as B[]",
+                        "Type: list<A>",
+                        "Type: A",
+                        "Type: B[]",
+                    ],
+                ),
+                (
+                    "「[]」と「?」が続く型の式は、最後の「]」まで",
+                    "state s: Order[]?[];\n",
+                    &["State: state s: Order[]?[];", "Type: Order[]?[]"],
+                ),
+                (
+                    "後ろの印の後ろに、絞り込みのある型の式は、最後のケースまで",
+                    "state s: Order[]? on Stage.Open;\n",
+                    &[
+                        "State: state s: Order[]? on Stage.Open;",
+                        "Type: Order[]? on Stage.Open",
+                    ],
+                ),
+                (
+                    "形の語の中の絞り込み: 型の式ごとに、範囲一つ",
+                    "state s: list<nullable<Order on Stage.Open>?>[];\n",
+                    &[
+                        "State: state s: list<nullable<Order on Stage.Open>?>[];",
+                        "Type: list<nullable<Order on Stage.Open>?>[]",
+                        "Type: nullable<Order on Stage.Open>?",
+                        "Type: Order on Stage.Open",
+                    ],
+                ),
+                (
+                    "引数のない、修飾した名前のデコレータの適用は、名前まで",
+                    "@a.b\nmodel M { id: string; }\n",
+                    &[
+                        "Model: @a.b\nmodel M { id: string; }",
+                        "Decorator: @a.b",
+                        "Field: id: string;",
+                        "Type: string",
+                    ],
+                ),
+                (
+                    "AliasDecorator.target: 空の丸括弧と、角括弧を持つ引数も、名前から、) まで",
+                    "decorator empty = plain();\ndecorator listed = plain([1, 2]);\n",
+                    &[
+                        "DecoratorAlias: decorator empty = plain();",
+                        "Decorator: plain()",
+                        "DecoratorAlias: decorator listed = plain([1, 2]);",
+                        "Decorator: plain([1, 2])",
+                    ],
+                ),
+            ],
+        );
     }
 
     fn analyzer_req9(&self, t: &mut Suite) {
@@ -2730,6 +3287,21 @@ impl Requirements for Analyzer {
                     &[on_line(SYN, 1), spans(MISSING, 1, 23, 1)],
                 );
             },
+        );
+        tree_cases(
+            t,
+            &[
+                (
+                    "ArgValue.Terms: 空白を含む文字列、0、true、修飾した名前も、字句一つ",
+                    "@m(\"a b\", \"s\", 0, -1, 1.5, true, 5m, a.b.C)\nfn f();\n",
+                    &["Op: @m(\"a b\", \"s\", 0, -1, 1.5, true, 5m, a.b.C) f()"],
+                ),
+                (
+                    "ArgValue.Terms: 複数行の文字列も、字句一つ",
+                    "@m(\"\"\"\n  a\n  \"\"\")\nfn f();\n",
+                    &["Op: @m(\"\"\"\n  a\n  \"\"\") f()"],
+                ),
+            ],
         );
     }
 
@@ -2906,6 +3478,24 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics("fn f(): User outer throws E;\n", &[on_line(SYN, 1)]);
             },
+        );
+        tree_cases(
+            t,
+            &[
+                (
+                    "OpDecl: 形の語と「[]」の戻り値の型の後ろの、本体",
+                    "fn f(): list<User>[] {\n  g();\n}\n",
+                    &["Op: f() : list<User>[] { g(); }"],
+                ),
+                (
+                    "EffectDecl: 戻り値の型の後ろの effects と、never の後ろの throws",
+                    "effect fn put(): User effects users.put;\neffect fn stop(): never throws Gone effects users.put;\n",
+                    &[
+                        "Effect: put() : User effects users.put",
+                        "Effect: stop() : kw(never) throws Gone effects users.put",
+                    ],
+                ),
+            ],
         );
     }
 
@@ -3091,6 +3681,41 @@ impl Requirements for Analyzer {
                     &[on_line(SYN, 1)],
                 );
             },
+        );
+        tree_cases(
+            t,
+            &[
+                (
+                    "ClassifySubject: 後ろの印、形の語、リテラルの型",
+                    "classify K of Order?, list<Order>, \"x\" { }\n",
+                    &["Classify: K of Order?, list<Order>, lit(\"x\") { }"],
+                ),
+                (
+                    "ValueTyping: 後ろの印と、形の語の型",
+                    "classify K of User?, list<A> {\n  A: User? as none, list<A> as B[];\n}\n",
+                    &["Classify: K of User?, list<A> { A: User? as kw(none), list<A> as B[]; }"],
+                ),
+                (
+                    "decorator fn: 説明のコメント、核の印、export",
+                    "/** d */\n@repeatable\nexport decorator fn audited(next: fn) {\n  next();\n}\n",
+                    &["DecoratorFn: marks=[repeatable] /** d */ export audited(next: fn) { next(); }"],
+                ),
+                (
+                    "decorator fn: 核の印でないデコレータの適用は、decorators",
+                    "@note(\"x\")\ndecorator fn tagged();\n",
+                    &["DecoratorFn: marks=[] @note(\"x\") tagged()"],
+                ),
+                (
+                    "decorator fn: any state と any effect の引数と、それを書いた節",
+                    "decorator fn limit(counter: any state, step: any effect): reads counter effects step;\n",
+                    &["DecoratorFn: marks=[] limit(counter: any state, step: any effect): reads counter effects step"],
+                ),
+                (
+                    "for の形: 付ける先に、op と、ほかの先",
+                    "decorator m for op, model;\n",
+                    &["DecoratorFor: marks=[] m() for op, model"],
+                ),
+            ],
         );
     }
 
@@ -3524,6 +4149,149 @@ impl Requirements for Analyzer {
                 &[at(LIT, "9223372036854775808")],
             );
         });
+        tree_cases(
+            t,
+            &[
+                (
+                    "exception の本体も、文の並び: throw の文は、並びを外した要素",
+                    "exception Gone: HttpError { throw E; }\n",
+                    &["Exception: Gone(): HttpError { unread[throw] }"],
+                ),
+                (
+                    "decorator fn の本体も、文の並び: 最後の throw の文も、並びを外した要素",
+                    "decorator fn audited(next: fn) { next(); throw E; }\n",
+                    &["DecoratorFn: marks=[] audited(next: fn) { next(); unread[throw] }"],
+                ),
+            ],
+        );
+        t.case(
+            "exception と decorator fn の本体の、並びを外した throw の文は、SYN_REQ3",
+            || {
+                assert_diagnostics(
+                    "exception Gone: HttpError {\n  throw E;\n}\ndecorator fn audited(next: fn) {\n  next();\n  throw E;\n}\n",
+                    &[
+                        spans(MISSING, 1, 17, 9),
+                        spans(SYN, 2, 3, 5),
+                        spans(SYN, 6, 3, 5),
+                    ],
+                );
+            },
+        );
+        body_cases(
+            t,
+            &[
+                (
+                    "並びを外した要素: throw の文だけの Block",
+                    "throw E;",
+                    "{ unread[throw] }",
+                ),
+                (
+                    "並びを外した要素: for のブロックの throw の文",
+                    "for (val i of xs) { throw E; }",
+                    "{ for (i of xs) { unread[throw] }; }",
+                ),
+                (
+                    "並びを外した要素: try のブロックの throw の文",
+                    "try { throw E; } catch (e) { g(); }",
+                    "{ try { unread[throw] } catch (e) { g(); }; }",
+                ),
+                (
+                    "並びを外した要素: disjoint の、ブロックのアームの throw の文",
+                    "disjoint { { throw E; } g(); }",
+                    "{ disjoint { { unread[throw] }; g(); }; }",
+                ),
+                (
+                    "並びを外した要素: catch のない try だけのブロック",
+                    "try { g(); }",
+                    "{ unread[try] }",
+                ),
+                (
+                    "読めない字句のある文は、木に入らない",
+                    "val x = g($);",
+                    "{ unread[val] }",
+                ),
+                (
+                    "範囲を超えるリテラルのある文は、木に入らない",
+                    "val x = g(9223372036854775808);",
+                    "{ unread[val] }",
+                ),
+                (
+                    "読めない字句のあるアームは、木に入らない",
+                    "match (x by K) { A => $; C => g(); }",
+                    "{ match (x by K) { C => g(); unread[A] }; }",
+                ),
+                (
+                    "範囲を超えるリテラルのあるアームは、木に入らない",
+                    "match (x by K) { A => 9223372036854775808; C => g(); }",
+                    "{ match (x by K) { C => g(); unread[A] }; }",
+                ),
+                (
+                    "読めない字句のある、disjoint のアームは、木に入らない",
+                    "disjoint { f($); g(); }",
+                    "{ disjoint { g(); unread[f] }; }",
+                ),
+                (
+                    "範囲を超えるリテラルのある、disjoint のアームは、木に入らない",
+                    "disjoint { f(9223372036854775808); g(); }",
+                    "{ disjoint { g(); unread[f] }; }",
+                ),
+                (
+                    "catch のない try の次の、範囲を超えるリテラルも、unread に入る",
+                    "try { g(); } 9223372036854775808 h();",
+                    "{ unread[try, 9223372036854775808] }",
+                ),
+                (
+                    "外のブロックと、中のブロックの、頭に誤りのある文は、それぞれのブロックの unread",
+                    "val = g(); for (val i of xs) { val = h(); k(i); }",
+                    "{ for (i of xs) { k(i); unread[val] }; unread[val] }",
+                ),
+            ],
+        );
+        fault_cases(
+            t,
+            &[
+                (
+                    "throw の文だけの Block の診断は、その throw",
+                    "throw E;",
+                    &[("throw", 0)],
+                ),
+                (
+                    "すぐ前が try でない catch の診断は、その catch",
+                    "g(); catch (e) { h(); }",
+                    &[("catch", 0)],
+                ),
+                (
+                    "try のブロックの throw の文の診断",
+                    "try { throw E; } catch (e) { g(); }",
+                    &[("throw", 0)],
+                ),
+                (
+                    "disjoint の、ブロックのアームの throw の文の診断",
+                    "disjoint { { throw E; } g(); }",
+                    &[("throw", 0)],
+                ),
+                (
+                    "ArmBlock の、最後でない throw の文の診断",
+                    "match (m by K) { A => { throw E; g(); }; }",
+                    &[("throw", 0)],
+                ),
+                (
+                    "二つ目の else のアームの診断は、その else",
+                    "match (m by K) { A => g(); else => h(); else => k(); }",
+                    &[("else", 1)],
+                ),
+                (
+                    "アームのない disjoint の診断は、ブロックを閉じる「}」",
+                    "disjoint { }",
+                    &[("}", 0)],
+                ),
+                (
+                    "外のブロックと、中のブロックの、頭に誤りのある文の診断は、それぞれ",
+                    "val = g(); for (val i of xs) { val = h(); k(i); }",
+                    &[("=", 0), ("=", 1)],
+                ),
+            ],
+        );
     }
 
     fn analyzer_req14(&self, t: &mut Suite) {
@@ -4366,6 +5134,17 @@ impl Requirements for Analyzer {
                 );
             },
         );
+        t.case(
+            "診断は、重さが error で、ファイルは、後の宣言の語彙のファイル",
+            || {
+                let got = parse_with(&[], &[first, second]);
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert_eq!(got[0].severity, Severity::Error);
+                assert_eq!(got[0].code, VOC);
+                assert_eq!(got[0].file.as_deref(), Some(WEB));
+                assert!(!got[0].message.is_empty());
+            },
+        );
     }
 
     fn analyzer_req17(&self, t: &mut Suite) {
@@ -4707,6 +5486,55 @@ impl Requirements for Analyzer {
                 );
             },
         );
+        t.case(
+            "返す並びは、渡した仕様のファイルの順、ファイルの中は、ブロックの始まりの順",
+            || {
+                let got = parse_with(
+                    &[
+                        ("spec/z.hozo", "namespace http.z {\n  namespace in { }\n}\n"),
+                        (PATH, "namespace app { }\nnamespace acme.auth { }\n"),
+                        ("spec/b.hozo", "namespace http.z { }\nnamespace http { }\n"),
+                    ],
+                    &[
+                        (HTTP, "namespace http {\n  fn get();\n}\n"),
+                        (WEB, "namespace acme.auth {\n  fn login();\n}\n"),
+                    ],
+                );
+                let got: Vec<(&str, Option<&str>, i64)> = got
+                    .iter()
+                    .map(|d| {
+                        (
+                            d.code.as_str(),
+                            d.file.as_deref(),
+                            d.range.as_ref().map_or(0, |range| range.start.line),
+                        )
+                    })
+                    .collect();
+                assert_eq!(
+                    got,
+                    vec![
+                        (CLAIM, Some("spec/z.hozo"), 1),
+                        (CLAIM, Some(PATH), 2),
+                        (CLAIM, Some("spec/b.hozo"), 1),
+                        (CLAIM, Some("spec/b.hozo"), 2),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "診断は、重さが error で、ファイルは、ブロックのファイル",
+            || {
+                let got = parse_with(
+                    &[(PATH, "namespace http { }\n")],
+                    &[(HTTP, "namespace http {\n  fn get();\n}\n")],
+                );
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert_eq!(got[0].severity, Severity::Error);
+                assert_eq!(got[0].code, CLAIM);
+                assert_eq!(got[0].file.as_deref(), Some(PATH));
+                assert!(!got[0].message.is_empty());
+            },
+        );
     }
 
     fn analyzer_req19(&self, t: &mut Suite) {
@@ -4933,6 +5761,87 @@ impl Requirements for Analyzer {
                         (CORE, Some(HTTP)),
                     ]
                 );
+            },
+        );
+        t.case(
+            "畳んで比べる: 大文字を小文字にし、すべての _ を除く",
+            || {
+                assert_diagnostics(
+                    "namespace a {\n  fn __a__B_();\n  fn ab();\n  fn a_1B2();\n  fn a1b2();\n  fn _();\n  fn __();\n}\n",
+                    &[
+                        spans(ALIKE, 3, 6, 2),
+                        spans(ALIKE, 5, 6, 4),
+                        spans(ALIKE, 7, 6, 2),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "前後と間の _ だけが違う、三つ目の名前",
+            || {
+                assert_diagnostics(
+                    "namespace a {\n  fn get_user();\n  fn getUser();\n  fn _get__user_();\n}\n",
+                    &[spans(ALIKE, 3, 6, 7), spans(ALIKE, 4, 6, 11)],
+                );
+            },
+        );
+        t.case(
+            "型の位置に書く名前の組: model、scalar、union、exception、classify",
+            || {
+                assert_diagnostics(
+                    "namespace a {\n  model Order { x: int; }\n  scalar Email extends string;\n  union Result { Failed: Order; }\n  exception Gone;\n  classify Size of Order { Small; }\n  exception ORDER;\n  model e_mail { x: int; }\n  model result_ { x: int; }\n  scalar gone extends string;\n  exception SIZE;\n}\n",
+                    &[
+                        spans(ALIKE, 7, 13, 5),
+                        spans(ALIKE, 8, 9, 6),
+                        spans(ALIKE, 9, 9, 7),
+                        spans(ALIKE, 10, 10, 4),
+                        spans(ALIKE, 11, 13, 4),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "呼ぶ、付ける、読む名前の組: state、ambient、fn、read fn、effect fn、decorator",
+            || {
+                assert_diagnostics(
+                    "namespace a {\n  model User { x: int; }\n  state users: list<User>;\n  ambient label: string;\n  fn ping();\n  read fn all(): User[] reads users;\n  effect fn add(user: User): effects users.post;\n  decorator mark for model;\n  decorator Users for state;\n  fn LABEL();\n  state p_ing: int;\n  ambient A_LL: int;\n  decorator a_d_d for state;\n  fn MARK();\n}\n",
+                    &[
+                        spans(ALIKE, 9, 13, 5),
+                        spans(ALIKE, 10, 6, 5),
+                        spans(ALIKE, 11, 9, 5),
+                        spans(ALIKE, 12, 11, 4),
+                        spans(ALIKE, 13, 13, 5),
+                        spans(ALIKE, 14, 6, 4),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "語彙に、同じ名前の宣言と、似た名前の宣言があれば、仕様の宣言は、RES_REQ6 だけ",
+            || {
+                assert_with(
+                    &[(PATH, "namespace a {\n  model X { y: int; }\n}\n")],
+                    &[(
+                        HTTP,
+                        "namespace a {\n  model X { x: int; }\n  model x { x: int; }\n}\n",
+                    )],
+                    &[
+                        in_file(spans(ALIKE, 3, 9, 1), HTTP),
+                        spans(CLAIM, 1, 11, 1),
+                        spans(DUP, 2, 9, 1),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "診断は、重さが error で、ファイルは、宣言のファイル",
+            || {
+                let got = parse_with(&[(PATH, "fn gMark();\nfn g_mark();\n")], &[]);
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert_eq!(got[0].severity, Severity::Error);
+                assert_eq!(got[0].code, ALIKE);
+                assert_eq!(got[0].file.as_deref(), Some(PATH));
+                assert!(!got[0].message.is_empty());
             },
         );
     }
@@ -5274,6 +6183,51 @@ impl Requirements for Analyzer {
                 assert_eq!(got[0].code, RIVAL);
                 assert_eq!(got[0].file.as_deref(), Some(PATH));
                 assert!(!got[0].message.is_empty());
+            },
+        );
+        t.case(
+            "前の引数の、最初でない引数と重なる引数",
+            || {
+                assert_diagnostics(
+                    "fn f(name: int, userId: int, age: int, user_Id: int);\n",
+                    &[at(RIVAL, "user_Id")],
+                );
+            },
+        );
+        t.case(
+            "畳んだ名前が、前の引数のどれとも違う引数に、RES_REQ12 はない",
+            || {
+                assert_diagnostics(
+                    "fn f(user: int, id: int, userIds: int, userId: int);\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "分類の、畳んだ名前が、前のケースのどれとも違うケースに、RES_REQ12 はない",
+            || {
+                assert_diagnostics(
+                    "classify Size of Order {\n  Large;\n  Smaller;\n  Small;\n}\n",
+                    &[spans(MISSING, 1, 18, 5)],
+                );
+            },
+        );
+        t.case(
+            "decorator fn の、包んだ関数の引数と同じ名前でも、前の引数に、同じ名前があれば、診断になる",
+            || {
+                assert_diagnostics(
+                    "decorator fn twice(next: fn, next: int, next: int) {\n  next();\n}\n",
+                    &[spans(RIVAL, 1, 41, 4)],
+                );
+            },
+        );
+        t.case(
+            "decorator fn の、包んだ関数の引数と同じ名前で、前の引数が、畳んだ名前の違うものだけなら、RES_REQ12 はない",
+            || {
+                assert_diagnostics(
+                    "decorator fn twice(next: fn, count: int, next: int) {\n  next();\n}\n",
+                    &[],
+                );
             },
         );
     }
@@ -5913,6 +6867,63 @@ impl Requirements for Analyzer {
                 assert!(!got[0].message.is_empty());
             },
         );
+        t.case(
+            "宣言の前のデコレータの適用の名前: どの種類の宣言の前でも、探す",
+            || {
+                assert_diagnostics(
+                    "@nope model M { id: int; }\n@nope scalar Email extends string;\n@nope union U { A: int; }\n@nope exception Gone;\n@nope classify K of boolean { A: boolean as true; B: boolean as false; }\n@nope state s: int;\n@nope fn f();\n@nope read fn all(): int reads rows;\n@nope effect fn add(): effects rows.post;\n@nope decorator d(x: int) for state;\n@nope decorator fn wrap();\n@nope decorator alias = plain(1);\n",
+                    &[
+                        spans(MISSING, 1, 2, 4),
+                        spans(MISSING, 2, 2, 4),
+                        spans(MISSING, 3, 2, 4),
+                        spans(MISSING, 4, 2, 4),
+                        spans(MISSING, 5, 2, 4),
+                        spans(MISSING, 6, 2, 4),
+                        spans(MISSING, 7, 2, 4),
+                        spans(MISSING, 8, 2, 4),
+                        spans(MISSING, 8, 32, 4),
+                        spans(MISSING, 9, 2, 4),
+                        spans(MISSING, 9, 32, 9),
+                        spans(MISSING, 10, 2, 4),
+                        spans(MISSING, 11, 2, 4),
+                        spans(MISSING, 12, 2, 4),
+                        spans(MISSING, 12, 25, 5),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "decorator fn の節に書いた、引数でない名前は、探す: 引数の名前と、残りの引数の名前は、探さない",
+            || {
+                assert_diagnostics(
+                    "decorator fn both(extra: any state?, ...more: any effect): reads logs, extra throws Busy effects more, add;\n",
+                    &[at(MISSING, "logs"), at(MISSING, "Busy"), at(MISSING, "add")],
+                );
+            },
+        );
+        t.case(
+            "decorator fn の節の、綴りが、引数の名前で始まるだけの名前は、探す",
+            || {
+                assert_diagnostics(
+                    "decorator fn keep(table: any state): reads tables, tables.rows effects other.table, table.put;\n",
+                    &[
+                        spans(MISSING, 1, 44, 6),
+                        spans(MISSING, 1, 52, 11),
+                        spans(MISSING, 1, 72, 11),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "修飾した名前の、最後の要素の前までが、語彙の宣言を指せば、メンバーの名前: 診断はない",
+            || {
+                assert_with(
+                    &[(PATH, "model T { p: http.Page.id; }\n")],
+                    &[(HTTP, "namespace http {\n  model Page { id: string; }\n}\n")],
+                    &[],
+                );
+            },
+        );
     }
 
     fn analyzer_req22(&self, t: &mut Suite) {
@@ -6328,6 +7339,63 @@ impl Requirements for Analyzer {
         t.case("先頭の要素が、名前空間の名前でも、ファイルの直下の宣言でもある名前は、その名前空間の宣言を指す", || {
             assert_references(&[(PATH, "decorator error(code: string) for model;\nnamespace error {\n  classify Severity of boolean { Fatal: boolean as true; Light: boolean as false; }\n}\ndecorator fn guard(level: any case of error.Severity?);\n")], &[], &[reference((PATH, "error.Severity", 5, 39), (PATH, "error", "Severity", 3, 12))]);
         });
+        t.case(
+            "修飾しない名前は、書いた所の名前空間にも、ファイルの直下にもあれば、書いた所の名前空間の宣言を指す",
+            || {
+                assert_references(
+                    &[(
+                        PATH,
+                        "model A { id: string; }\nnamespace a {\n  model A { id: string; }\n  model B { x: A; }\n}\n",
+                    )],
+                    &[],
+                    &[reference((PATH, "A", 4, 16), (PATH, "a", "A", 3, 9))],
+                );
+            },
+        );
+        t.case(
+            "インデックスの参照は、鍵の型、値の型の順",
+            || {
+                assert_references(
+                &[(
+                    PATH,
+                    "model K { id: string; }\nmodel V { id: string; }\nmodel M { [key: K]: V; }\n",
+                )],
+                &[],
+                &[
+                    reference((PATH, "K", 3, 17), (PATH, "", "K", 1, 7)),
+                    reference((PATH, "V", 3, 21), (PATH, "", "V", 2, 7)),
+                ],
+            );
+            },
+        );
+        t.case(
+            "デコレータの適用の名前も、参照: 宣言の前と、本体の要素の前。書いた順",
+            || {
+                let base = (PATH, "", "Base", 1, 7);
+                let table = (PATH, "", "table", 2, 11);
+                let key = (PATH, "", "key", 3, 11);
+                let mark = (PATH, "", "mark", 4, 11);
+                assert_references(
+                    &[(
+                        PATH,
+                        "model Base { id: string; }\ndecorator table(name: string) for model;\ndecorator key for model;\ndecorator mark for model;\n@table(\"orders\") model M extends Base { @key code: Base; @mark override id; }\nunion U { A: { @mark x: int; }; }\nclassify K of Base { @mark A; B; }\n@mark @key state s: int;\n",
+                    )],
+                    &[],
+                    &[
+                        reference((PATH, "table", 5, 2), table),
+                        reference((PATH, "Base", 5, 34), base),
+                        reference((PATH, "key", 5, 42), key),
+                        reference((PATH, "Base", 5, 52), base),
+                        reference((PATH, "mark", 5, 59), mark),
+                        reference((PATH, "mark", 6, 17), mark),
+                        reference((PATH, "Base", 7, 15), base),
+                        reference((PATH, "mark", 7, 23), mark),
+                        reference((PATH, "mark", 8, 2), mark),
+                        reference((PATH, "key", 8, 8), key),
+                    ],
+                );
+            },
+        );
     }
 }
 
