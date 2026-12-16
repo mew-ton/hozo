@@ -311,9 +311,17 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.rivalMessage"))
     }
 
-    /// uses は宣言の木に書いた、宣言を指す名前。並びは、書いた順。返すのは、型の式の名前（`TypePrefix.Named`。その場で書く model の中も）、
-    /// `extends` の後ろの名前（`ModelDecl.base`）、union の名前だけのメンバー（`UnionMember.name` のうち、`type` のないもの）。
-    /// 核の型と形の名前（葉 `coreNamed` と同じ）は、返さない。分類（`classify`）の対象とケースの型、デコレータの `case of` の後ろの型（引数の種類 `any case of M` と、付ける先 `for case of M`）も、返さない。
+    /// uses は宣言の木に書いた、宣言を指す名前。並びは、書いた順。探し方（葉 `lookup`）は、どの位置の名前も、同じ。
+    ///
+    /// 返すのは、宣言の名前を書く位置の字句: 型、節と効果の `throws`、宛先、デコレータの適用と、説明のコメントの、文章のある
+    /// デコレータのタグ、`bind` の状態。木のどの所かは、決定 ANALYZER_ADR13、ANALYZER_ADR14。状態の名前と操作（`orders.put`）は、
+    /// 字句一つのまま返す。
+    ///
+    /// 返さないのは:
+    /// - 型の式の、核の型と形の名前（葉 `coreNamed` と同じ）。
+    /// - `decorator fn` の節の、その宣言の引数の名前（`catches error` の `error`）と、引数の名前で始まる名前（`table.put`）。包む
+    ///   相手を受ける引数（`next`）は、ここで言う引数に、数えない。
+    /// - デコレータを付けられない所（union のアーム）の、コメントのタグ。
     fn uses(&self, tree: &Tree) -> Result<Vec<Token>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.uses"))
     }
@@ -678,9 +686,17 @@ impl Impl {
         self.leaves.rival_message(rival)
     }
 
-    /// uses は宣言の木に書いた、宣言を指す名前。並びは、書いた順。返すのは、型の式の名前（`TypePrefix.Named`。その場で書く model の中も）、
-    /// `extends` の後ろの名前（`ModelDecl.base`）、union の名前だけのメンバー（`UnionMember.name` のうち、`type` のないもの）。
-    /// 核の型と形の名前（葉 `coreNamed` と同じ）は、返さない。分類（`classify`）の対象とケースの型、デコレータの `case of` の後ろの型（引数の種類 `any case of M` と、付ける先 `for case of M`）も、返さない。
+    /// uses は宣言の木に書いた、宣言を指す名前。並びは、書いた順。探し方（葉 `lookup`）は、どの位置の名前も、同じ。
+    ///
+    /// 返すのは、宣言の名前を書く位置の字句: 型、節と効果の `throws`、宛先、デコレータの適用と、説明のコメントの、文章のある
+    /// デコレータのタグ、`bind` の状態。木のどの所かは、決定 ANALYZER_ADR13、ANALYZER_ADR14。状態の名前と操作（`orders.put`）は、
+    /// 字句一つのまま返す。
+    ///
+    /// 返さないのは:
+    /// - 型の式の、核の型と形の名前（葉 `coreNamed` と同じ）。
+    /// - `decorator fn` の節の、その宣言の引数の名前（`catches error` の `error`）と、引数の名前で始まる名前（`table.put`）。包む
+    ///   相手を受ける引数（`next`）は、ここで言う引数に、数えない。
+    /// - デコレータを付けられない所（union のアーム）の、コメントのタグ。
     pub(crate) fn uses(&self, tree: &Tree) -> Result<Vec<Token>, hozo_runtime::Error> {
         self.leaves.uses(tree)
     }

@@ -1897,6 +1897,20 @@ fn rivalry_of_rivals() {
     s.finish();
 }
 
+/// 文字 `text` の字句。位置は、行 `line` の、列 `col` から。
+fn word_on(text: &str, line: i64, col: i64) -> Token {
+    Token {
+        text: text.to_string(),
+        range: Range {
+            start: Position { line, col },
+            end: Position {
+                line,
+                col: col + i64::try_from(text.chars().count()).unwrap(),
+            },
+        },
+    }
+}
+
 /// 葉 `uses` が、`source` の木ごとに返すものを、木の順に、つないだものが、`want`（字句は `文字#番号`）であることを確かめる。
 fn assert_uses(source: &str, want: &[&str]) {
     let want: Vec<Token> = want.iter().map(|one| numbered(source, one)).collect();
@@ -1999,11 +2013,11 @@ fn uses_of_trees() {
         assert_uses("state count: int;", &[]);
     });
     s.case(
-        "op: 引数の型と、戻り値の型。節の名前は、返さない",
+        "op: 引数の型、戻り値の型、節の名前。書いた順",
         || {
             assert_uses(
                 "fn place(order: Order, count: int): Receipt throws Broken reads all effects add;",
-                &["Order#0", "Receipt#0"],
+                &["Order#0", "Receipt#0", "Broken#0", "all#0", "add#0"],
             );
             assert_uses("fn ping();", &[]);
             assert_uses("fn f(): void;", &[]);
@@ -2019,20 +2033,20 @@ fn uses_of_trees() {
         },
     );
     s.case(
-        "read: 引数の型と、戻り値の型。宛先は、返さない",
+        "read: 引数の型、戻り値の型、宛先の状態の名前",
         || {
             assert_uses(
                 "read fn all(filter: Filter): Order[] reads orders;",
-                &["Filter#0", "Order#0"],
+                &["Filter#0", "Order#0", "orders#0"],
             );
         },
     );
     s.case(
-        "効果: 引数の型と、戻り値の型。宛先は、返さない",
+        "効果: 引数の型、戻り値の型、宛先。状態の名前と操作は、字句一つのまま",
         || {
             assert_uses(
                 "effect fn add(order: Order): Receipt effects orders.post;",
-                &["Order#0", "Receipt#0"],
+                &["Order#0", "Receipt#0", "orders.post#0"],
             );
         },
     );
@@ -2056,25 +2070,39 @@ fn uses_of_trees() {
             );
         },
     );
-    s.case("デコレータの別名と、bind は、空", || {
-        assert_uses("decorator alias = plain(1, name: \"x\");", &[]);
-        assert_uses("bind orders to store.*;", &[]);
+    s.case(
+        "デコレータの別名: 「=」の後ろの名前",
+        || {
+            assert_uses("decorator alias = plain(1, name: \"x\");", &["plain#0"]);
+            assert_uses("decorator short = a.b();", &["a.b#0"]);
+        },
+    );
+    s.case("bind: 状態の名前", || {
+        assert_uses("bind orders to store.*;", &["orders#0"]);
     });
     s.case(
-        "classify: 対象と、ケースの型は、返さない",
+        "classify: 対象の型と、ケースの型。書いた順",
         || {
-            assert_uses("classify K of Order { A: Order as Item; B; }", &[]);
-            assert_uses("classify K of Order, Item { A; }", &[]);
+            assert_uses(
+                "classify K of Order { A: Order as Item; B; C: Order as else; }",
+                &["Order#0", "Order#1", "Item#0", "Order#2"],
+            );
+            assert_uses("classify K of Order, Item { A; }", &["Order#0", "Item#0"]);
+            assert_uses("classify K of string { A: string as int; }", &[]);
         },
     );
     s.case(
-        "デコレータ: any case of と case of の後ろの型は、返さない",
+        "デコレータ: any case of と case of の後ろの型",
         || {
             assert_uses(
                 "decorator fn d(x: any case of Order, y: Item);",
-                &["Item#0"],
+                &["Order#0", "Item#0"],
             );
-            assert_uses("decorator e(x: any case of Order) for case of Item;", &[]);
+            assert_uses(
+                "decorator e(x: any case of Order) for case of Item;",
+                &["Order#0", "Item#0"],
+            );
+            assert_uses("decorator e(x: any case) for case, case of any;", &[]);
         },
     );
     s.case(
@@ -2094,12 +2122,225 @@ fn uses_of_trees() {
         },
     );
     s.case(
-        "デコレータの適用の名前は、返さない",
+        "デコレータの適用の名前: 宣言の前と、本体の要素の前。書いた順",
         || {
             assert_uses(
-                "@db.table(\"orders\") model M { @db.key id: Order; }",
-                &["Order#0"],
+                "@db.table(\"orders\") model M extends Base { @db.key id: Order; @mark override name; }",
+                &["db.table#0", "Base#0", "db.key#0", "Order#0", "mark#0"],
             );
+            assert_uses("@mark @other state s: int;", &["mark#0", "other#0"]);
+            assert_uses("@mark fn f();", &["mark#0"]);
+            assert_uses(
+                "classify K of Order { @mark A; B; }",
+                &["Order#0", "mark#0"],
+            );
+            assert_uses(
+                "union U { A: { @mark x: int; }; }",
+                &["mark#0"],
+            );
+        },
+    );
+    s.case(
+        "デコレータの適用の名前は、核の型と形の名前でも、返す",
+        || {
+            let source = "@string @list model M { a: string; }";
+            let got: Vec<Token> = trees_of(source)
+                .iter()
+                .flat_map(|tree| value(&Analyzer.uses(tree)).clone())
+                .collect();
+            assert_eq!(got, vec![word_on("string", 1, 2), word_on("list", 1, 10)]);
+        },
+    );
+    s.case("効果: throws の例外の名前", || {
+        assert_uses(
+            "effect fn add(o: Order): Receipt throws Broken, shop.Gone effects orders.post;",
+            &[
+                "Order#0",
+                "Receipt#0",
+                "Broken#0",
+                "shop.Gone#0",
+                "orders.post#0",
+            ],
+        );
+    });
+    s.case(
+        "効果: 遷移は、状態か分類の名前だけ。遷移のケースの名前は、返さない",
+        || {
+            assert_uses(
+                "effect fn close(): effects orders as Open -> Closed;",
+                &["orders#0"],
+            );
+        },
+    );
+    s.case("op: 節の要素は、書いた数だけ", || {
+        assert_uses(
+            "fn f(): void throws Broken, Gone reads all, rows effects add, rows.put;",
+            &[
+                "Broken#0",
+                "Gone#0",
+                "all#0",
+                "rows#0",
+                "add#0",
+                "rows.put#0",
+            ],
+        );
+        assert_uses("fn f(): throws Broken;", &["Broken#0"]);
+    });
+    s.case(
+        "decorator fn: 節の、例外の名前、halts の後ろの名前、reads と effects の要素",
+        || {
+            assert_uses(
+                "decorator fn guarded(): throws Broken catches Gone, Lost halts Stopped reads all effects add;",
+                &["Broken#0", "Gone#0", "Lost#0", "Stopped#0", "all#0", "add#0"],
+            );
+            assert_uses("decorator fn quiet(): catches Gone ignores;", &["Gone#0"]);
+        },
+    );
+    s.case(
+        "decorator fn: 節に書いた、その宣言の引数の名前は、返さない。残りの引数も",
+        || {
+            assert_uses(
+                "decorator fn fallback(error: any exception, view: any model): catches error recovers;",
+                &[],
+            );
+            assert_uses(
+                "decorator fn list(table: any state, column: string?): reads table;",
+                &[],
+            );
+            assert_uses(
+                "decorator fn effects(...targets: any effect): effects targets;",
+                &[],
+            );
+        },
+    );
+    s.case(
+        "decorator fn: 節に書いた、引数でない名前は、返す",
+        || {
+            assert_uses(
+                "decorator fn both(extra: any state?, ...more: any effect): reads logs, extra throws Busy effects more, add;",
+                &["logs#0", "Busy#0", "add#0"],
+            );
+        },
+    );
+    s.case(
+        "op: 節に書いた、引数と同じ名前は、返す",
+        || {
+            assert_uses("fn f(error: string): void throws error;", &["error#1"]);
+        },
+    );
+    s.case(
+        "decorator fn: 包む相手を受ける引数は、引数に数えない。節に書いた、その名前は、返す",
+        || {
+            assert_uses("decorator fn wrap(next: fn): throws next;", &["next#1"]);
+            assert_uses(
+                "decorator fn wrap(next: fn, error: any exception): catches error, next recovers;",
+                &["next#1"],
+            );
+        },
+    );
+    s.case(
+        "decorator fn: 節に書いた、引数の名前で始まる名前は、返さない。残りの引数でも",
+        || {
+            assert_uses(
+                "decorator fn keep(table: any state, ...more: any effect): reads table.rows effects table.put, more.post;",
+                &[],
+            );
+        },
+    );
+    s.case(
+        "decorator fn: 引数の名前で始まるのは、先頭の要素が、引数の名前のとき。綴りが、引数の名前で始まるだけの名前は、返す",
+        || {
+            assert_uses(
+                "decorator fn keep(table: any state): reads tables, tables.rows effects other.table, table.put;",
+                &["tables#0", "tables.rows#0", "other.table#0"],
+            );
+        },
+    );
+    s.case(
+        "op: 節に書いた、核の型の名前は、返す",
+        || {
+            assert_uses("fn f(): void throws string;", &["string#0"]);
+        },
+    );
+    s.case(
+        "宣言の前のデコレータの適用の名前: 宣言の種類ごと",
+        || {
+            for declaration in [
+                "model M { id: int; }",
+                "scalar Email extends string;",
+                "union U { A: int; }",
+                "exception Gone;",
+                "classify K of boolean { A: boolean as true; B: boolean as false; }",
+                "state s: int;",
+                "fn f();",
+                "read fn all(): int reads rows;",
+                "effect fn add(): effects rows.post;",
+                "decorator d(x: int) for state;",
+                "decorator fn wrap();",
+                "decorator alias = plain(1);",
+            ] {
+                let source = format!("@nope {declaration}");
+                let name = if declaration.starts_with("decorator alias") {
+                    vec!["nope#0", "plain#0"]
+                } else if declaration.starts_with("read fn") {
+                    vec!["nope#0", "rows#0"]
+                } else if declaration.starts_with("effect fn") {
+                    vec!["nope#0", "rows.post#0"]
+                } else {
+                    vec!["nope#0"]
+                };
+                assert_uses(&source, &name);
+            }
+        },
+    );
+    s.case(
+        "デコレータの引数の種類の、on の後ろ",
+        || {
+            assert_uses(
+                "decorator d(x: any effect on orders.put, y: Item) for state;",
+                &["orders.put#0", "Item#0"],
+            );
+        },
+    );
+    s.case("classify: any exception のケースの、例外の名前", || {
+        assert_uses(
+            "classify Failure of any exception { Known: any exception as Broken | shop.Gone; Rest: any exception as else; }",
+            &["Broken#0", "shop.Gone#0"],
+        );
+    });
+    s.case(
+        "説明のコメントの、文章のあるデコレータのタグの名前: コメントの中の、名前の部分",
+        || {
+            let source = "/**\n * 説明\n * @note.context 文章\n * @adr.said 言葉\n */\n@mark\nmodel M {\n  /** @db.note 文章 */\n  id: Order;\n}";
+            let got: Vec<Token> = trees_of(source)
+                .iter()
+                .flat_map(|tree| value(&Analyzer.uses(tree)).clone())
+                .collect();
+            assert_eq!(
+                got,
+                vec![
+                    word_on("note.context", 3, 5),
+                    word_on("adr.said", 4, 5),
+                    nth_token(source, "mark", 0),
+                    word_on("db.note", 8, 8),
+                    nth_token(source, "Order", 0),
+                ]
+            );
+        },
+    );
+    s.case(
+        "説明のコメントの、言語のタグの名前は、返さない",
+        || {
+            assert_uses(
+                "/**\n * 説明\n * @param a 引数\n * @throws Gone 説明\n */\nfn f(a: int);",
+                &[],
+            );
+        },
+    );
+    s.case(
+        "デコレータの適用の引数に書いた文字列と数は、返さない",
+        || {
+            assert_uses("@db.table(\"orders\", 1) state s: int;", &["db.table#0"]);
         },
     );
     s.finish();
@@ -2425,6 +2666,19 @@ fn lookup_of_names() {
             );
             assert_eq!(looked_up("a.x.Y", "b", &spec, &none), Lookup::Ambiguous);
             assert_eq!(looked_up("a.x.Y", "a", &spec, &none), Lookup::Ambiguous);
+        },
+    );
+    s.case(
+        "修飾した名前: 先頭の要素一つだけが、名前空間の名前でも、ファイルの直下の宣言でもあれば、名前空間として読む",
+        || {
+            let target = model_entry("a.hozo", "x", "Y");
+            let spec = read_of(
+                vec![op_entry("a.hozo", "", "x"), target.clone()],
+                vec![space("a.hozo", "x", "", 2)],
+            );
+            assert_eq!(looked_up("x.Y", "", &spec, &none), Lookup::Found(target.clone()));
+            assert_eq!(looked_up("x.Y", "b", &spec, &none), Lookup::Found(target));
+            assert_eq!(looked_up("x.Nope", "", &spec, &none), Lookup::Missing);
         },
     );
     s.case(

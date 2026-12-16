@@ -20,7 +20,7 @@
  *   診断にする（`nameMistakes`）。
  * - 宣言の中の名前（決定 ANALYZER_ADR12）: 宣言の木から、宣言の中で宣言する名前と、比べる相手（`Rival`）を取り出し、名前の
  *   重なり（分類 `Rivalry`）を、診断にする（`rivalMistakes`）。
- * - 名前の解決（決定 ANALYZER_ADR13）: 宣言の木は、変えない。木に書いた名前（葉 `uses`）ごとに、指す宣言を探し（葉 `lookup`、
+ * - 名前の解決（決定 ANALYZER_ADR13、ANALYZER_ADR14）: 宣言の木は、変えない。木に書いた名前（葉 `uses`）ごとに、指す宣言を探し（葉 `lookup`、
  *   分類 `Outcome`）、見つかったものを、参照の並び（`Reference`）に、見つからないものと、曖昧なものを、診断にする（`resolved`）。
  * - 語彙の名前空間（決定 ANALYZER_ADR11）: 名前空間のブロック（`Space`）も、仕様のファイルと、語彙のファイルで、別の並びに集め、
  *   語彙の名前空間と、その下に、仕様が書いたブロックを、診断にする（`claimedMistakes`）。
@@ -441,7 +441,7 @@ namespace hozo.analyzer {
     ANALYZER_REQ20;
 
     /**
-     * 型の式、`extends`、union の名前だけのメンバーに書いた名前（葉 `uses`）のうち、指す宣言が見つからないもの（分類 `Outcome` の
+     * 宣言の木に書いた、宣言を指す名前（葉 `uses`）のうち、指す宣言が見つからないもの（分類 `Outcome` の
      * `Missing`）は、診断にする: 重さは error、コードは `RES_REQ1`、位置は、その名前（未決: #663）。語彙のファイルに書いた名前も、同じ。
      */
     ANALYZER_REQ21;
@@ -696,11 +696,14 @@ namespace hozo.analyzer {
     Found: Lookup as Entry;
     /** ほかの、どれでもない */
     Missing: Lookup as "missing";
-    /** 修飾した名前の、途中までか、全体が、名前空間の名前でもあり、宣言でもある。未決: #662 */
+    /**
+     * 修飾した名前の、途中までか、全体が、名前空間の名前でもあり、宣言でもある。先頭の要素一つだけが、そうであるとき
+     * （`error.Severity` の `error`）は、当たらない: 先頭の要素は、名前空間として読む。未決: #662
+     */
     Ambiguous: Lookup as "ambiguous";
     /** 宣言でなく、名前空間を指す。未決: #664 */
     Namespace: Lookup as "namespace";
-    /** 修飾した名前の、最後の要素の前までが、名前空間でなく、宣言を指す: 宣言の先を辿る名前（`M.field`、`V.Case`） */
+    /** 修飾した名前の、最後の要素の前までが、名前空間でなく、宣言を指す: 宣言の先を辿る名前（`M.field`、`V.Case`、`orders.put`） */
     Member: Lookup as "member";
   }
 
@@ -3265,9 +3268,17 @@ namespace hozo.analyzer {
   // ---- 名前の解決 ----
 
   /**
-   * 宣言の木に書いた、宣言を指す名前。並びは、書いた順。返すのは、型の式の名前（`TypePrefix.Named`。その場で書く model の中も）、
-   * `extends` の後ろの名前（`ModelDecl.base`）、union の名前だけのメンバー（`UnionMember.name` のうち、`type` のないもの）。
-   * 核の型と形の名前（葉 `coreNamed` と同じ）は、返さない。分類（`classify`）の対象とケースの型、デコレータの `case of` の後ろの型（引数の種類 `any case of M` と、付ける先 `for case of M`）も、返さない。
+   * 宣言の木に書いた、宣言を指す名前。並びは、書いた順。探し方（葉 `lookup`）は、どの位置の名前も、同じ。
+   *
+   * 返すのは、宣言の名前を書く位置の字句: 型、節と効果の `throws`、宛先、デコレータの適用と、説明のコメントの、文章のある
+   * デコレータのタグ、`bind` の状態。木のどの所かは、決定 ANALYZER_ADR13、ANALYZER_ADR14。状態の名前と操作（`orders.put`）は、
+   * 字句一つのまま返す。
+   *
+   * 返さないのは:
+   * - 型の式の、核の型と形の名前（葉 `coreNamed` と同じ）。
+   * - `decorator fn` の節の、その宣言の引数の名前（`catches error` の `error`）と、引数の名前で始まる名前（`table.put`）。包む
+   *   相手を受ける引数（`next`）は、ここで言う引数に、数えない。
+   * - デコレータを付けられない所（union のアーム）の、コメントのタグ。
    */
   @prd.ref(Requirement.ANALYZER_REQ21)
   fn uses(tree: Tree): Token[];

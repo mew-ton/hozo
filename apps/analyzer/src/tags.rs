@@ -1,5 +1,5 @@
 //! 説明のコメントの中の、タグの違反（`main/docs/grammar.md`「ドキュメンテーションコメント」）: 葉 `tagViolations`、
-//! `plainTagViolations` と、葉 `scopes` が確かめる、名前空間の説明のコメント。
+//! `plainTagViolations` と、葉 `scopes` が確かめる、名前空間の説明のコメント。葉 `uses` が返す、デコレータのタグの名前も。
 
 use hozo_common::generated::Range;
 
@@ -93,6 +93,24 @@ pub(crate) fn violation(token: &Token, plain: bool) -> Option<Violation> {
             },
         })
     })
+}
+
+/// 説明のコメントの字句 `token` の中の、文章のあるデコレータのタグの名前（`@` の後ろ）。書いた順。名前ごとに、字句一つ。
+pub(crate) fn decorator_names(token: &Token) -> Vec<Token> {
+    let comment = token.text.as_str();
+    tags(comment)
+        .iter()
+        .filter(|tag| is_decorator_tag(tag.word) && !tag.rest.trim().is_empty())
+        .map(|tag| {
+            let name = &tag.word[1..];
+            let start = advance(&token.range.start, &comment[..tag.offset + 1]);
+            let end = advance(&start, name);
+            Token {
+                text: name.to_string(),
+                range: Range { start, end },
+            }
+        })
+        .collect()
 }
 
 /// 葉 `tagViolations`（`plain` が偽）と `plainTagViolations`（真）: 修飾の中の、説明のコメントごとに、違反を一つまで。

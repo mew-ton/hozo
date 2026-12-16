@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR13）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR14）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR13 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR14 */
   classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -697,5 +697,59 @@ namespace hozo.decisions {
     @adr.amends(Decision000.ANALYZER_ADR6, Decision000.ANALYZER_ADR7)
     @adr.proposed
     ANALYZER_ADR13;
+
+    /**
+     * 名前の解決（決定 ANALYZER_ADR13）が解決する名前（葉 `uses`）は、宣言の木の、型のほかの位置に書いた名前も含む。探し方
+     * （葉 `lookup`）と、結果の分け方（分類 `Outcome`）は、どの位置の名前も、同じ。
+     *
+     * | 位置 | 木の中の所 |
+     * |---|---|
+     * | 節と、効果の `throws` | `Clause` の、例外の名前、`halts` の後ろの名前、`reads` と `effects` の要素。`EffectType.throws` |
+     * | 宛先 | `ReadType.target`、`BuiltinEffect.target`、`Transition.subject`、`AnyType.on` |
+     * | 分類と、デコレータの `case of` | `ClassifySubject.Types`、`ValueTyping`、`ExceptionTyping.exceptions`、`CaseKind.subject` の、型の式の名前と、例外の名前 |
+     * | デコレータ | `Decorator.name`（宣言と、本体の要素の前の適用。名前付きのデコレータの宣言の、`=` の後ろ）と、修飾の説明のコメント（`Modifiers.doc`）の中の、文章のあるデコレータのタグの名前 |
+     * | `bind` | `BindDecl.name`（状態の名前） |
+     *
+     * - **核の型と形の名前**を、解決する名前から外すのは、型の式の名前だけ。節やデコレータの適用に書いた `string` は、解決し、
+     *   指す宣言がないので、`Missing`。
+     * - **`decorator fn` の節**に書いた名前のうち、その宣言の引数の名前（`decorator fn d(error: any exception): catches error
+     *   recovers;` の `error`）は、宣言を指さないので、解決しない。同じ名前の宣言があっても、引数。引数の名前で始まる名前
+     *   （引数 `table` に対する `effects table.put`）も、解決しない。包む相手を受ける引数（`next: fn` の `next`）は、ここで言う
+     *   引数に数えず、節に書いた `next` は、解決する。
+     * - **修飾した名前の、先頭の要素**一つだけが、名前空間の名前でもあり、宣言の名前でもあるとき（ファイルの直下の
+     *   `decorator error` と、`namespace error` があるときの `error.Severity`）は、`Ambiguous` にせず、名前空間として読む
+     *   （未決: #662）。二つ目の要素から先は、決定 ANALYZER_ADR13 のとおり、`Ambiguous`。
+     * - **デコレータのタグ**（`.` を含む名前のタグ。`@adr.context 文章`）の名前は、説明のコメントの字句の中の、名前の部分を、
+     *   字句一つ（`Token`: 文字の並びと、位置）にする。診断と参照の位置は、その名前。文章のないタグ（構文の誤り）と、
+     *   デコレータを付けられない所（union のアーム）のコメントのタグは、解決しない。
+     * - **状態の名前と操作**を、字句一つで書いた名前（`orders.put`: `BuiltinEffect.target`、`effects` の節の要素、`AnyType.on`）
+     *   は、字句のまま探す。状態があれば、`Member`（宣言の先を辿る名前）で、診断にも、参照にも、ならない。状態も、
+     *   名前空間も、なければ、`Missing`。操作の名前（`put`）は、確かめない。
+     *
+     * @adr.context 葉 `uses` が返すのは、型の式の名前、`extends` の後ろの名前、union の名前だけのメンバーで、分類の対象と
+     *   ケースの型、デコレータの `case of` の後ろの型、節、宛先、デコレータの適用とタグ、`bind` に書いた名前は、解決して
+     *   いなかった（決定 ANALYZER_ADR13）。そこに書いた、宣言のない名前は、診断にならず、後の段（型、IR）が使う参照も、
+     *   なかった。
+     * @adr.consequence 表の位置に書いた名前は、指す宣言がなければ `RES_REQ1`、名前空間でも宣言でもある所を通れば `RES_REQ2`、
+     *   見つかれば、参照一つ。位置ごとに受け付ける種類は、確かめない: `throws` に書いた model も、`bind` に書いた、書いた所の
+     *   名前空間のものでない状態（名前空間の中の `bind` に書いた、ファイルの直下の状態）も、参照になる（今の実装は、
+     *   `RES_REQ4`）。節に書いた、状態にない操作の名前（`reads rows.zap`）と、`decorator fn` の引数から辿れない名前
+     *   （`table.zap`）は、診断にならない（今の実装は、`RES_REQ3`）。効果の宛先の操作は、文法が `post`、`put`、`delete` に
+     *   限る（`SYN_REQ3`。今の実装も同じ）。ほかの名前空間の状態を宛先にした効果と `read` も、参照になる
+     *   （今の実装は、`RES_REQ5`）。タグが指すデコレータを、説明のコメントに書けるか（`DEC_REQ25`）も、確かめない。
+     *   解決しない名前は、五つ: `bind` の `to` の後ろの、名前空間の名前（`BindDecl.target`。未決: #666）、デコレータの適用の引数に書いた
+     *   名前（`ArgValue.Terms`。未決: #667）、遷移と行のケースの名前（`Transition.before`、`Transition.after`、`BuiltinEffect.row`）、
+     *   絞り込みのケースの名前（`TypeExpr.cases`）、配線の本体の中の名前。説明のコメントの、言語のタグ（`@throws`、`@see`）の
+     *   名前も、解決しない（今の実装は、`DOC_REQ1`）。
+     * @adr.alternative 位置の種類ごとに、名前を取り出す葉と、探す葉を持つ（例: 節の名前の葉、デコレータの名前の葉）: 探し方は、
+     *   位置で変わらないので、同じ決まりを言う葉が、位置の数だけ並ぶ
+     * @adr.alternative デコレータのタグの名前を、字句でなく、コメントの字句と、その中の位置の組で持つ: 参照（`Reference.name`）と
+     *   診断が、名前の形を、二つ扱うことになる
+     * @adr.alternative 状態の名前と操作を書いた名前を、状態の名前だけの字句にして探し、状態への参照にする: 参照の名前が、木の
+     *   中の字句（`BuiltinEffect.target`）と、位置で対にならない。宣言の先を辿る、ほかの名前（`M.field`）と、扱いが分かれる
+     */
+    @adr.amends(Decision000.ANALYZER_ADR13)
+    @adr.proposed
+    ANALYZER_ADR14;
   }
 }
