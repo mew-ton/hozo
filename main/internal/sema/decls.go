@@ -114,6 +114,7 @@ func (a *analyzer) lowerIndex(idx *ast.Index, sc *scope) *ir.ModelIndex {
 	}
 	if value, ok := a.lowerType(idx.Value, sc); ok {
 		out.Value = value
+		a.rejectAmbient(value, idx.Value, "インデックスの model の値の型")
 	}
 	return out
 }
@@ -131,6 +132,7 @@ func (a *analyzer) lowerFields(fields []*ast.Field, owner string, sc *scope) []i
 		}
 		if t, ok := a.lowerType(f.Type, sc); ok {
 			fld.Type = t
+			a.rejectAmbient(t, f.Type, "model のフィールド "+owner+"."+f.Name.Name+" の型")
 		}
 		a.fields[owner][f.Name.Name] = f.Name.Span
 		out = append(out, fld)
@@ -165,21 +167,36 @@ func (a *analyzer) checkLiteralRange(l *ast.Literal) {
 // --- scalar ---
 
 // lowerScalar は scalar。TYPE_REQ9（main/docs/types.md「診断」）: extends の先が核の型でも scalar でもない、または継承が循環している。
+// ambient の型（main/docs/types.md「型の種類」の「ambient の型」）は、extends を省け、元は ambient の型だけ。ambient でない scalar の元は、
+// ambient の型でない（同じく TYPE_REQ9）。
 func (a *analyzer) lowerScalar(s *symbol, d *ast.ScalarDecl, sc *scope) building {
 	b := a.base(s, d.Doc, d.Span, docContext{})
 	sl := &ir.Scalar{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span, Exported: d.Export}
+	if d.Ambient {
+		yes := true
+		sl.Ambient = &yes
+	}
 	a.addSite(d.Decorators, siteScalar, sc, &sl.Decorators)
 	switch t := d.Base.(type) {
 	case *ast.CoreType:
+		if d.Ambient {
+			a.errorf("TYPE_REQ9", t.Span, "ambient の型 %s の元に、核の型 %s は書けない。元は、別の ambient の型（main/docs/types.md「ambient の型」）", s.fqn, t.Name)
+			break
+		}
 		sl.Base = ir.CoreType{Name: ir.MustParse[ir.CoreName](t.Name)}
 		if isUnknown(sl.Base) {
 			a.errorf("TYPE_REQ20", t.Span, "scalar %s の元に、unknown は書けない（形を知らない値は、値の型にできない）", s.fqn)
 		}
 	case *ast.NamedType:
 		if r, ok := a.resolve(t.Name, sc, acScalar); ok {
-			if a.lower(r.sym) == nil && r.sym.state == lowering {
+			switch baseAmbient := isAmbientScalar(r.sym); {
+			case d.Ambient && !baseAmbient:
+				a.errorf("TYPE_REQ9", t.Span, "ambient の型 %s の元に、ambient でない scalar %s は書けない。元は、別の ambient の型（main/docs/types.md「ambient の型」）", s.fqn, r.sym.fqn)
+			case !d.Ambient && baseAmbient:
+				a.errorf("TYPE_REQ9", t.Span, "scalar %s の元に、ambient の型 %s は書けない（main/docs/types.md「ambient の型」）", s.fqn, r.sym.fqn)
+			case a.lower(r.sym) == nil && r.sym.state == lowering:
 				a.errorf("TYPE_REQ9", t.Span, "scalar %s の継承が循環している（%s）", s.fqn, r.sym.fqn)
-			} else {
+			default:
 				sl.Base = ir.Ref(r.sym.fqn)
 			}
 		}
@@ -188,6 +205,20 @@ func (a *analyzer) lowerScalar(s *symbol, d *ast.ScalarDecl, sc *scope) building
 		a.errorf("TYPE_REQ9", d.Base.NodeSpan(), "scalar %s の extends の先は核の型か scalar でなければならない", s.fqn)
 	}
 	return sl
+}
+
+// rejectAmbient は TYPE_REQ24（main/docs/types.md「型の種類」の「ambient の型」）: 値を書き出す位置と、値を中身で分ける位置 where に書いた
+// 型 t が、ambient の型（その T? と T[] も）なら、書いた型 at の位置に報告する。
+func (a *analyzer) rejectAmbient(t ir.Type, at ast.Type, where string) {
+	if at != nil && a.holdsAmbient(t) {
+		a.errorf("TYPE_REQ24", at.NodeSpan(), "%s に、ambient の型 %s は書けない（中を知らない型の値は、書き出せず、中身で分けられない）", where, typeName(t))
+	}
+}
+
+// isAmbientScalar は s が ambient の型（main/docs/types.md「型の種類」の「ambient の型」）の scalar か。宣言の構文から決まる。
+func isAmbientScalar(s *symbol) bool {
+	d, ok := s.node.(*ast.ScalarDecl)
+	return ok && d.Ambient
 }
 
 // --- union ---
@@ -241,6 +272,7 @@ func (a *analyzer) lowerArms(s *symbol, d *ast.UnionDecl, sc *scope) []ir.UnionA
 			arm.Type = ir.Ref(a.synthesize(s, m.Arm.Name, m.Type.Body, sc))
 		} else if t, ok := a.lowerType(m.Type.Type, sc); ok {
 			arm.Type = t
+			a.rejectAmbient(t, m.Type.Type, "union "+s.fqn+" のアーム "+m.Arm.Name+" の型")
 			if isUnknown(stripOptional(t)) {
 				a.errorf("TYPE_REQ20", m.Type.Type.NodeSpan(), "union %s のアーム %s の型に、unknown は書けない（形を知らない値は、どのアームかを、決められない）", s.fqn, m.Arm.Name)
 			}
@@ -354,6 +386,7 @@ func (a *analyzer) lowerState(s *symbol, d *ast.StateDecl, sc *scope) building {
 	a.addSite(d.Decorators, siteState, sc, &st.Decorators)
 	st.Shape = ir.StateSingle
 	if t, ok := a.lowerType(d.Type, sc); ok {
+		a.rejectAmbient(t, d.Type, "状態 "+s.fqn+" の型")
 		st.Type = a.checkSTATE3(s, d, t)
 		st.Shape, st.Element = ir.ShapeOf(st.Type)
 	}
@@ -401,6 +434,17 @@ func (a *analyzer) lowerException(s *symbol, d *ast.ExceptionDecl, sc *scope) bu
 	e := &ir.Exception{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span, Exported: d.Export}
 	a.addSite(d.Decorators, siteException, sc, &e.Decorators)
 	e.Params = a.lowerDeclParams(d.Params, sc)
+	for _, p := range d.Params {
+		if p == nil {
+			continue
+		}
+		for _, prm := range e.Params {
+			if prm.Name == p.Name.Name && prm.Type != nil {
+				a.rejectAmbient(prm.Type, p.Type, "例外 "+s.fqn+" の引数 "+prm.Name+" の型")
+				break
+			}
+		}
+	}
 	if d.Shape == nil || d.Body == nil {
 		return e
 	}
@@ -1477,6 +1521,7 @@ func (a *analyzer) lowerClassifySubject(s *symbol, of []ast.Type, sc *scope) ir.
 				if isUnknown(stripOptional(t)) {
 					a.errorf("TYPE_REQ20", of[0].NodeSpan(), "分類 %s の対象に、unknown は書けない（形を知らない値は、分類できない）", s.fqn)
 				}
+				a.rejectAmbient(t, of[0], "分類 "+s.fqn+" の対象")
 				return ir.TypeSubject{Type: t}
 			}
 			return nil

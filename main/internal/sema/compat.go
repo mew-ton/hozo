@@ -176,10 +176,10 @@ func (a *analyzer) assignType(s, t ir.Type) bool {
 	if ir.TypeEqual(s, t) {
 		return true
 	}
-	// 15. T が unknown で、S が optional でない型（unknown に入れる）
+	// 15. T が unknown で、S が optional でも ambient の型でもない型（unknown に入れる）
 	if isUnknown(t) {
 		_, optional := s.(ir.OptionalType)
-		return !optional
+		return !optional && !a.holdsAmbient(s)
 	}
 	// 2. T が optional(T') で、S が T' に渡せる。渡せなければ、残りの規則（絞り込みを捨てた S が T と等しい、など）を見る
 	if o, ok := t.(ir.OptionalType); ok && a.assignType(s, o.Of) {
@@ -214,10 +214,11 @@ func (a *analyzer) assignType(s, t ir.Type) bool {
 	case ir.RefType:
 		// 11. scalar の値は元の型の位置に渡せる。元の型が scalar なら、規則を再帰的に使う（WorkEmail を Email に。
 		// 継承の鎖を、核の型まで一気に辿らない）。継承が循環か未解決（scalarBaseOf が nil）なら、渡せない。
+		// ambient の型は、核の型に辿り着かない: extends で書いた元の ambient の型にだけ渡せる（元がなければ、どこにも）。
 		// model の値は、別の model の位置には渡せない
 		// （フィールドが同じでも、一方がもう一方を継承していても。main/docs/types.md「互換」の「渡せないもの」）
-		if sc := a.scalarSym(sv.Target); sc != nil && a.scalarBaseOf(sc) != nil {
-			if decl, ok := a.lower(sc).(*ir.Scalar); ok {
+		if sc := a.scalarSym(sv.Target); sc != nil && (isAmbientScalar(sc) || a.scalarBaseOf(sc) != nil) {
+			if decl, ok := a.lower(sc).(*ir.Scalar); ok && decl.Base != nil {
 				return a.assignType(decl.Base, t)
 			}
 		}
@@ -392,6 +393,29 @@ func (a *analyzer) scalarSym(fqn string) *symbol {
 		return nil
 	}
 	return s
+}
+
+// isAmbientRef は t が ambient の型への ref か。
+func (a *analyzer) isAmbientRef(t ir.Type) bool {
+	r, ok := t.(ir.RefType)
+	if !ok {
+		return false
+	}
+	s := a.scalarSym(r.Target)
+	return s != nil && isAmbientScalar(s)
+}
+
+// holdsAmbient は t が ambient の型か、その T? か T[]（入れ子も）か。
+func (a *analyzer) holdsAmbient(t ir.Type) bool {
+	switch v := t.(type) {
+	case ir.OptionalType:
+		return a.holdsAmbient(v.Of)
+	case ir.ArrayType:
+		return a.holdsAmbient(v.Of)
+	case ir.CaseType:
+		return a.holdsAmbient(v.Of)
+	}
+	return a.isAmbientRef(t)
 }
 
 func (a *analyzer) isScalarRef(t ir.Type) bool {

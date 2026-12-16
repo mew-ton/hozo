@@ -1028,7 +1028,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.36"
+          "const": "0.37"
         }
       },
       "required": [
@@ -1605,7 +1605,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.36"
+          "const": "0.37"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -1995,7 +1995,7 @@
           "type": "string"
         },
         "protocol": {
-          "const": "0.36"
+          "const": "0.37"
         }
       },
       "required": [
@@ -2983,7 +2983,7 @@
           "type": "array"
         },
         "version": {
-          "const": "0.36"
+          "const": "0.37"
         }
       },
       "required": [
@@ -3101,7 +3101,7 @@
           "const": "read"
         },
         "protocol": {
-          "const": "0.36"
+          "const": "0.37"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -3317,6 +3317,9 @@
       "additionalProperties": false,
       "description": "scalar 宣言（plugins/language/docs/ir.md「model / scalar / union」）。",
       "properties": {
+        "ambient": {
+          "type": "boolean"
+        },
         "base": {
           "$ref": "#/$defs/Type"
         },
@@ -3350,8 +3353,7 @@
         "name",
         "decorators",
         "span",
-        "exported",
-        "base"
+        "exported"
       ],
       "type": "object"
     },
@@ -4094,7 +4096,7 @@
           "$ref": "#/$defs/Program"
         },
         "version": {
-          "const": "0.36"
+          "const": "0.37"
         },
         "viewer": {
           "type": "string"

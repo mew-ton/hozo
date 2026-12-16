@@ -355,7 +355,14 @@ func (r *renderer) plainHead(d ir.Decl) string {
 		}
 		return s
 	case ir.Scalar:
-		return "scalar " + name + " extends " + r.typ(d.Base)
+		s := "scalar " + name
+		if d.Ambient != nil && *d.Ambient {
+			s = "ambient " + s
+		}
+		if d.Base != nil {
+			s += " extends " + r.typ(d.Base)
+		}
+		return s
 	case ir.Union:
 		return "union " + name
 	case ir.State:

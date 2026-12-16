@@ -150,6 +150,9 @@ func (a *analyzer) finalizeModel(j *modelJob) {
 		changed, bad := false, false
 		if o.Type != nil {
 			t, ok := a.lowerType(o.Type, j.sc)
+			if ok {
+				a.rejectAmbient(t, o.Type, "model のフィールド "+j.model.Name+"."+o.Name.Name+" の override の型")
+			}
 			switch {
 			case !ok || bf.Type == nil:
 				bad = true

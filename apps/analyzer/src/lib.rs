@@ -394,6 +394,9 @@ impl generated::KindCases for Analyzer {
     fn scalar(&self, v: &Declaration) -> Result<bool, Error> {
         Ok(ranges::kind(v) == Kind::Scalar)
     }
+    fn ambient_scalar(&self, v: &Declaration) -> Result<bool, Error> {
+        Ok(ranges::kind(v) == Kind::AmbientScalar)
+    }
     fn union(&self, v: &Declaration) -> Result<bool, Error> {
         Ok(ranges::kind(v) == Kind::Union)
     }

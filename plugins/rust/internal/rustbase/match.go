@@ -788,7 +788,7 @@ func (w *wiringBody) predicateArm(m *ir.Match, a *ir.MatchArm, key *narrowing, a
 // scalarChain は、型 t と、t が scalar なら、その元の型を、元へ辿った並び（t が先）。
 func (w *wiringBody) scalarChain(t ir.Type) []ir.Type {
 	out := []ir.Type{stripCase(t)}
-	for sc := w.scalar(t); sc != nil && len(out) < 16; sc = w.scalar(sc.Base) {
+	for sc := w.scalar(t); sc != nil && sc.Base != nil && len(out) < 16; sc = w.scalar(sc.Base) {
 		out = append(out, stripCase(sc.Base))
 	}
 	return out

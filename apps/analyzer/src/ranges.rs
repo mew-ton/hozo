@@ -414,13 +414,15 @@ pub(crate) fn chunks(scope: &Scope) -> Vec<Chunk> {
 
 // ---- 範囲の分類 ----
 
-/// 分類 `Kind` の条件: 先端の頭の語。
+/// 分類 `Kind` の条件: 先端の頭の語（`ambient` は、次の字句も）。
 pub(crate) fn kind(declaration: &Declaration) -> Kind {
-    match text_at(&declaration.chunk.head.rest, 0) {
+    let head = &declaration.chunk.head.rest;
+    match text_at(head, 0) {
         "model" => Kind::Model,
         "scalar" => Kind::Scalar,
         "union" => Kind::Union,
         "state" => Kind::State,
+        "ambient" if text_at(head, 1) == "scalar" => Kind::AmbientScalar,
         "ambient" => Kind::Ambient,
         "fn" => Kind::Op,
         "read" => Kind::Read,

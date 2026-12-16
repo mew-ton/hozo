@@ -267,6 +267,12 @@ func (p *parser) parseExported(start source.Offset, doc *ast.DocComment, decorat
 		d := p.parseScalar(start, doc, decorators)
 		d.Export, d.ExportSpan = true, export
 		return d
+	case token.Ambient:
+		if p.peek(1).Kind == token.Scalar {
+			d := p.parseScalar(start, doc, decorators)
+			d.Export, d.ExportSpan = true, export
+			return d
+		}
 	case token.Union:
 		d := p.parseUnion(start, doc, decorators)
 		d.Export, d.ExportSpan = true, export
@@ -284,7 +290,7 @@ func (p *parser) parseExported(start source.Offset, doc *ast.DocComment, decorat
 		d.Export, d.ExportSpan = true, export
 		return d
 	}
-	p.fail(export, "export を書けるのは、op（種類を書かない fn）、型の宣言（model、scalar、union、exception、classify）、デコレータの宣言の前だけで、宣言の頭の語の直前に書く（main/docs/grammar.md「ファイルと宣言」）")
+	p.fail(export, "export を書けるのは、op（種類を書かない fn）、型の宣言（model、scalar（ambient scalar も）、union、exception、classify）、デコレータの宣言の前だけで、宣言の頭の語の直前に書く（main/docs/grammar.md「ファイルと宣言」）")
 	return nil
 }
 
@@ -348,6 +354,9 @@ func (p *parser) parseDecl() ast.Decl {
 	case token.Decorator:
 		return p.parseDecoratorDecl(start, doc, decorators, marks)
 	case token.Ambient:
+		if p.peek(1).Kind == token.Scalar {
+			return p.parseScalar(start, doc, decorators)
+		}
 		return p.parseAmbient(start, doc, decorators)
 	}
 	// `condition C of T;` はなくした書き方で、宣言の頭の識別子 condition は、今の書き方を示して誤りにする
@@ -753,10 +762,23 @@ func (p *parser) failFieldDefault(name ast.Ident) {
 	p.fail(p.tok().Span, fmt.Sprintf("フィールド %s に既定値は書けない。値がないときに何を入れるかは、境界のデコレータで言う（@http.default(値)、@cli.default(値)。main/docs/grammar.md「model」）", name.Name))
 }
 
-// parseScalar は ScalarDecl = [ "export" ] "scalar" Ident "extends" Type ";" を読む（main/docs/grammar.md「scalar」）。
+// parseScalar は ScalarDecl を読む（main/docs/grammar.md「scalar」）。
+//
+//	ScalarDecl = [ "export" ] "scalar" Ident "extends" Type ";"
+//	           | [ "export" ] "ambient" "scalar" Ident [ "extends" Type ] ";" ;
+//
+// extends を省けるのは、ambient の型だけ。
 func (p *parser) parseScalar(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.ScalarDecl {
+	ambient := p.got(token.Ambient)
 	p.expect(token.Scalar)
-	s := &ast.ScalarDecl{Doc: doc, Decorators: decorators, Name: p.parseIdent()}
+	s := &ast.ScalarDecl{Doc: doc, Decorators: decorators, Ambient: ambient, Name: p.parseIdent()}
+	if ambient && p.got(token.Semicolon) {
+		s.Span = p.spanFrom(start)
+		return s
+	}
+	if ambient && !p.at(token.Extends) {
+		p.failExpected("「extends」か「;」")
+	}
 	p.expect(token.Extends)
 	s.Base = p.parseType()
 	p.expect(token.Semicolon)

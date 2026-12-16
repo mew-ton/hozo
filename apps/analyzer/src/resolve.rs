@@ -19,7 +19,9 @@ pub(crate) fn uses(tree: &Tree) -> Vec<Token> {
         }
         Tree::Scalar(scalar) => {
             modifiers(&scalar.modifiers, &mut found);
-            typed(&scalar.base, &mut found);
+            if let Some(base) = &scalar.base {
+                typed(base, &mut found);
+            }
         }
         Tree::Union(union) => {
             modifiers(&union.modifiers, &mut found);

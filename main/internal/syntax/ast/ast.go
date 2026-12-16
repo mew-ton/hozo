@@ -318,8 +318,11 @@ type ScalarDecl struct {
 	Export bool
 	// ExportSpan は export の範囲。Export でなければゼロ値。
 	ExportSpan source.Span
-	Name       Ident
-	Base       Type
+	// Ambient は、頭の "ambient"（ambient の型。main/docs/types.md「型の種類」の「ambient の型」）。
+	Ambient bool
+	Name    Ident
+	// Base は extends の型。extends を省いた ambient の型では nil。
+	Base Type
 }
 
 // NodeSpan は Node の実装。

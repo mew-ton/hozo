@@ -48,6 +48,22 @@ func IsBaseOrTestModule(name string) bool {
 	return false
 }
 
+// AmbientModule は、クレートのルートのモジュールのうち、人が ambient の型を書く置き場の名前（Requirement.RUST_REQ4（型）の「ambient の型」）。
+// source_dir のすぐ下のディレクトリには、この名前を使えない（Requirement.RUST_REQ17）。
+const AmbientModule = "ambient"
+
+// AmbientPath は、名前空間 namespace の ambient の型 typeName の、人が書く置き場のパス（`crate::ambient::hozo::analyzer::Tree`）:
+// namespace の FQN のセグメントを、それぞれ関数の形（予約語なら末尾に _）にして、`::` でつなぐ。
+func AmbientPath(namespace, typeName string) string {
+	parts := []string{"crate", AmbientModule}
+	if namespace != "" {
+		for _, seg := range strings.Split(namespace, ".") {
+			parts = append(parts, Ident(seg))
+		}
+	}
+	return strings.Join(append(parts, typeName), "::")
+}
+
 // crateNames は、基底のファイルが、完全なパスの頭に書くクレートの名前（Requirement.RUST_REQ17）。
 var crateNames = map[string]bool{"std": true, "hozo_runtime": true, "serde": true, "serde_json": true}
 
@@ -218,11 +234,15 @@ func layoutOf(namespace string, cfg ir.NamespaceConfig, names bool) (*Layout, er
 		errs = append(errs, &Error{codeSourceDir, fmt.Sprintf("%d 番目の [[emit]] の、トランスパイラ rust へのオプション %s（%v）は、Rust のクレートの名前にできない（%s）。Cargo.toml の [lib] の name か、パッケージの名前の - を _ にしたものを書く",
 			int(cfg.Index), OptionCrate, raw, why)})
 	}
-	for _, name := range mods {
+	for i, name := range mods {
 		if !names {
 			break
 		}
-		if why := ModuleNameProblem(name); why != "" {
+		why := ModuleNameProblem(name)
+		if why == "" && i == 0 && name == AmbientModule {
+			why = "source_dir のすぐ下の ambient は、人が ambient の型を書くモジュール"
+		}
+		if why != "" {
 			errs = append(errs, &Error{codeModuleName, fmt.Sprintf("名前空間 %s の出力先 %s の、ディレクトリの名前 %s は、Rust のモジュールの名前にできない（%s）。単位の out か、名前空間の名前を直す",
 				namespace, l.Dir, name, why)})
 		}

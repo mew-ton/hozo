@@ -193,7 +193,7 @@ func (w *wiringBody) argument(a ir.Atom, to ir.Type, arm *ir.ArmRef) string {
 			return "&" + cur.code
 		}
 		sc := w.scalar(cur.typ)
-		if sc == nil {
+		if sc == nil || isAmbient(sc) {
 			break
 		}
 		cur = value{code: cur.code + ".0", typ: sc.Base, place: true}
@@ -291,7 +291,11 @@ func (w *wiringBody) align(v value, to ir.Type, boxed bool) string {
 		}
 		return v.receiver() + " as f64"
 	}
-	if sc := w.scalar(from); sc != nil {
+	if sc := w.scalar(from); sc != nil && isAmbient(sc) && sc.Base != nil {
+		// ambient の型を、その元の型に（規則 11）: 写した値を、人が書いた From で包む
+		return w.align(value{code: "<" + w.rtype(sc.Base) + ">::from(" + w.own(v) + ")", typ: sc.Base}, to, boxed)
+	}
+	if sc := w.scalar(from); sc != nil && !isAmbient(sc) {
 		// scalar を、その元の型に（規則 11）
 		return w.align(value{code: v.receiver() + ".0", typ: sc.Base, place: v.place}, to, boxed)
 	}
