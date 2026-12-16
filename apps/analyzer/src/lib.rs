@@ -4,21 +4,23 @@
 //!
 //! | 葉 | モジュール | 使うモジュール |
 //! |---|---|---|
-//! | `scoped`（段 1） | `scoped` | 字句（`lexeme`）、説明のコメントの中のタグ（`tags`） |
-//! | `headed`（段 2） | `headed` | 範囲（`ranges`）、字句の順序（`grammar`）、タグ |
+//! | `validScope`、`validHead`、`validBody`（判定） | `valid` | 段ごとのモジュールの読み方、説明のコメントの中のタグ（`tags`） |
+//! | `scoped`（段 1） | `scoped` | 字句（`lexeme`） |
+//! | `headed`（段 2） | `headed` | 範囲（`ranges`）、字句の順序（`grammar`） |
 //! | `wired`（段 3） | `wired` | 配線の本体（`wiring`） |
 //! | `mistakes`、`treesOf` | この中 | |
 //! | `linked`（名前の段） | `linked` | 宣言の表（`table`）、宣言の中の名前（`rivals`）、名前の解決（`resolve`） |
 //!
-//! 字句の並びと、その中を読む位置は `cursor`、誤りのメッセージの文は `message`。
+//! 段の葉は、判定を、生成した口（`ScopedCalls`、`HeadedCalls`、`WiredCalls`）を通して呼ぶ。字句の並びと、その中を読む位置は
+//! `cursor`、誤りのメッセージの文は `message`。
 
 use std::rc::Rc;
 
 use hozo_common::generated::SourceFile;
 use hozo_runtime::Error;
 
-use ambient::hozo::analyzer::{Headed, Scoped, Tree, Wired};
-use generated::{Linked, Mistakes};
+use ambient::hozo::analyzer::{Code, Headed, Scoped, Tree, Wired};
+use generated::{CodeError, HeadedCalls, Linked, Mistakes, ScopeError, ScopedCalls, WiredCalls};
 
 #[rustfmt::skip]
 pub mod generated;
@@ -43,6 +45,7 @@ mod rivals;
 mod scoped;
 mod table;
 mod tags;
+mod valid;
 mod wired;
 mod wiring;
 
@@ -50,16 +53,28 @@ mod wiring;
 pub struct Analyzer;
 
 impl generated::Leaves for Analyzer {
-    fn scoped(&self, files: &Vec<SourceFile>) -> Result<Scoped, Error> {
-        Ok(scoped::scoped(files))
+    fn valid_scope(&self, code: &Code) -> Result<ScopeError, Error> {
+        Ok(valid::valid_scope(code))
     }
 
-    fn headed(&self, scoped: &Scoped) -> Result<Headed, Error> {
-        Ok(headed::headed(scoped))
+    fn valid_head(&self, code: &Code) -> Result<CodeError, Error> {
+        Ok(valid::valid_head(code))
     }
 
-    fn wired(&self, headed: &Headed) -> Result<Wired, Error> {
-        Ok(wired::wired(headed))
+    fn valid_body(&self, code: &Code) -> Result<CodeError, Error> {
+        Ok(valid::valid_body(code))
+    }
+
+    fn scoped(&self, calls: &dyn ScopedCalls, files: &Vec<SourceFile>) -> Result<Scoped, Error> {
+        scoped::scoped(calls, files)
+    }
+
+    fn headed(&self, calls: &dyn HeadedCalls, scoped: &Scoped) -> Result<Headed, Error> {
+        headed::headed(calls, scoped)
+    }
+
+    fn wired(&self, calls: &dyn WiredCalls, headed: &Headed) -> Result<Wired, Error> {
+        wired::wired(calls, headed)
     }
 
     fn mistakes(&self, wired: &Wired) -> Result<Mistakes, Error> {

@@ -25,6 +25,13 @@
 //! | `AnyType` | `any 種類 on-state 状態.操作 ?`。`on-state` は `AnyType.on`。種類の中の型の絞り込み（`TypeExpr.cases`）は ` on A\|B` |
 //! | `ThrowsClause.outer` | `outer+throws 例外`。戻り値の型の名前 `outer` は、`outer throws 例外` |
 //! | 残りの引数 | `...名前: 型` |
+//! | `implicit`（`OpDecl`、`ReadDecl`、`EffectDecl`、`FnDecorator` の `implicit`） | 修飾の後ろ、名前の前に、`implicit`（`Op: implicit note(text: string)`） |
+//! | `OpDecl.location` | 修飾のデコレータの適用と `export` の間に、`@extern(リテラル)` |
+//! | `Param.decorators` | 引数の名前の前に、`@名前(引数)` を、空白で区切って |
+//! | `Clause.Calls`、`Clause.ImplicitCalls` | `calls 名前, 名前`、`implicit calls 名前, 名前` |
+//! | `KindRef.Function` | `read fn`、`effect fn` |
+//! | `ForDecorator.clauses` | 付ける先の後ろに、`:` と節 |
+//! | `ReadType.target`、`EffectType.target` の、ない所 | `reads`、`effects` から、書かない |
 //!
 //! 配線の本体（`Block` と、その中の型）は、宣言の後ろに、ソースに近い形で書く（`Op: f() { val x = g(a); return x; }`）。
 //!
@@ -535,6 +542,11 @@ impl Shown {
     }
 
     fn modifiers(&mut self, modifiers: &Modifiers) {
+        self.modifiers_with(modifiers, None);
+    }
+
+    /// 修飾。`location` は、op の核の印 `@extern` の引数で、デコレータの適用と `export` の間に書く。
+    fn modifiers_with(&mut self, modifiers: &Modifiers, location: Option<&Token>) {
         if let Some(doc) = &modifiers.doc {
             self.token(doc);
             self.put(" ");
@@ -542,6 +554,11 @@ impl Shown {
         for decorator in &modifiers.decorators {
             self.decorator(decorator);
             self.put(" ");
+        }
+        if let Some(location) = location {
+            self.put("@extern(");
+            self.token(location);
+            self.put(") ");
         }
         if let Some(exported) = &modifiers.exported {
             self.token(exported);
@@ -609,7 +626,19 @@ impl Shown {
         self.put(";");
     }
 
+    /// `implicit` を、あれば、後ろに空白を置いて書く。
+    fn implicit(&mut self, implicit: Option<&Token>) {
+        if let Some(implicit) = implicit {
+            self.token(implicit);
+            self.put(" ");
+        }
+    }
+
     fn param(&mut self, param: &Param) {
+        for decorator in &param.decorators {
+            self.decorator(decorator);
+            self.put(" ");
+        }
         self.span("Param", &param.range);
         self.token(&param.name);
         self.put(": ");
@@ -654,6 +683,14 @@ impl Shown {
                 self.put("effects ");
                 self.tokens(elements, ", ");
             }
+            Clause::Calls(elements) => {
+                self.put("calls ");
+                self.tokens(elements, ", ");
+            }
+            Clause::ImplicitCalls(elements) => {
+                self.put("implicit calls ");
+                self.tokens(elements, ", ");
+            }
         }
     }
 
@@ -684,8 +721,11 @@ impl Shown {
             self.put(" throws ");
             self.tokens(&type_.throws, ", ");
         }
+        let Some(target) = &type_.target else {
+            return;
+        };
         self.put(" effects ");
-        match &type_.target {
+        match target {
             EffectTarget::Builtin(builtin) => {
                 self.token(&builtin.target);
                 if let Some(row) = &builtin.row {
@@ -758,6 +798,11 @@ impl Shown {
     fn kind_ref(&mut self, kind: &KindRef) {
         match kind {
             KindRef::Word(word) => self.token(word),
+            KindRef::Function(word, fn_word) => {
+                self.token(word);
+                self.put(" ");
+                self.token(fn_word);
+            }
             KindRef::Case(case) => {
                 self.put("case");
                 if let Some(subject) = &case.subject {
@@ -829,6 +874,7 @@ impl Shown {
                 self.put("DecoratorFn: ");
                 self.marks(&decl.marks);
                 self.modifiers(&decl.modifiers);
+                self.implicit(decl.implicit.as_ref());
                 self.token(&decl.name);
                 self.decorator_params(decl.wrapped.as_ref(), &decl.params, decl.rest.as_ref());
                 if !decl.clauses.is_empty() {
@@ -846,6 +892,10 @@ impl Shown {
                 self.decorator_params(None, &decl.params, decl.rest.as_ref());
                 self.put(" for ");
                 self.each(&decl.targets, ", ", Shown::kind_ref);
+                if !decl.clauses.is_empty() {
+                    self.put(":");
+                    self.returns_and_clauses(None, &decl.clauses);
+                }
             }
             DecoratorDecl::Alias(decl) => {
                 self.span("DecoratorAlias", &decl.range);
@@ -913,7 +963,8 @@ impl Shown {
             Tree::Op(decl) => {
                 self.span("Op", &decl.range);
                 self.put("Op: ");
-                self.modifiers(&decl.modifiers);
+                self.modifiers_with(&decl.modifiers, decl.location.as_ref());
+                self.implicit(decl.implicit.as_ref());
                 self.token(&decl.name);
                 self.params(&decl.params);
                 if let Some(type_) = &decl.type_ {
@@ -926,6 +977,7 @@ impl Shown {
                 self.span("Read", &decl.range);
                 self.put("Read: ");
                 self.modifiers(&decl.modifiers);
+                self.implicit(decl.implicit.as_ref());
                 self.token(&decl.name);
                 self.params(&decl.params);
                 self.put(" :");
@@ -933,13 +985,16 @@ impl Shown {
                     self.put(" ");
                     self.type_or_keyword(returns);
                 }
-                self.put(" reads ");
-                self.token(&decl.type_.target);
+                if let Some(target) = &decl.type_.target {
+                    self.put(" reads ");
+                    self.token(target);
+                }
             }
             Tree::Effect(decl) => {
                 self.span("Effect", &decl.range);
                 self.put("Effect: ");
                 self.modifiers(&decl.modifiers);
+                self.implicit(decl.implicit.as_ref());
                 self.token(&decl.name);
                 self.params(&decl.params);
                 self.put(" ");

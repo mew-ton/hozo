@@ -1,0 +1,19 @@
+// DEC_REQ26（main/docs/grammar.md「decorator の宣言」）: implicit calls の節を持てるのは、本体のない decorator fn と、付け先がすべて
+// 関数か、その引数の、for の形の宣言だけ。位置は、implicit calls の節の頭の implicit（節が二つ以上なら、最初のもの）
+namespace a {
+  model M { id: string; }
+  implicit fn note(text: string);
+  implicit fn trace();
+  // 本体のある decorator fn
+  decorator fn wrapped(next: fn): implicit calls note {   // ERROR: DEC_REQ26
+    next();
+  }
+  // 付け先に、関数でないもの（model、state、field、exception、case）を並べた for の形
+  decorator onModel for model: implicit calls note;   // ERROR: DEC_REQ26
+  decorator mixed for op, state: implicit calls note;   // ERROR: DEC_REQ26
+  decorator onField for field: implicit calls note;   // ERROR: DEC_REQ26
+  decorator onException for exception: implicit calls note;   // ERROR: DEC_REQ26
+  decorator onCase for case:
+    implicit calls note                // ERROR: DEC_REQ26
+    implicit calls trace;
+}

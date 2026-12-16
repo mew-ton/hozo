@@ -66,7 +66,7 @@ DecoratorRef  = [ QualifiedName "." ] DecoratorName ;
 | `field` `variant` `param` | デコレータの `for` の対象（`field`、`param`。決定 LANG_ADR431）と `any` の種類（`variant`）。`for` の対象の `effect` と `read` は予約語（宣言の頭）で、その位置でも同じ字句 |
 | `post` `put` `delete` | `effect ... on 状態.操作`、`any effect on 状態.操作`、`effects` の要素に直に書く `状態.操作`（「op」）、配線で直に呼ぶ `状態.操作(…)`（「配線」）、`calls` の要素に直に書く `状態.操作`（「op」）の操作 |
 
-`@repeatable`、`@entry`、`@hint` は予約語でもデコレータの宣言でもなく、核の印。デコレータの宣言の上にだけ書ける（「decorator の宣言」）。
+`@repeatable`、`@entry`、`@hint` は予約語でもデコレータの宣言でもなく、核の印。デコレータの宣言の上にだけ書ける（「decorator の宣言」）。`@extern` も核の印で、op の宣言の上にだけ書ける（「op」。決定 LANG_ADR444）。
 
 `reads` `read` `as` `never` `throw` `override` `export` の七つは仮の綴りで、後で別の語に変えうる（「決めたこと」）。`is` と `omit` は予約語ではない（`model A is B omit …` をなくしたときに外した。「model」）。`const` も予約語ではない（配線の束縛を `val` に替えたときに外した。「配線」）。
 
@@ -447,8 +447,8 @@ ImplicitCallsClause = "implicit" "calls" CallTarget { "," CallTarget } ;   (* im
 - **本体のないものは、プラグインが解釈する**（同 LANG_ADR274、LANG_ADR433）。op を包む糖衣は `implicit decorator fn` と書く（本体と包んだ関数の引数は書けない）。
 - **本体のあるものは、包み方が、仕様にある。** 本体は、配線のブロック（「配線」の `Block`）で、包んだ関数を、最初の引数（`WrappedParam`）で受け取り、その中身が動く所に、その引数の呼び出し（`next();`）を書く（下の「デコレータの本体」）。
 - **op だけに付けるデコレータを、`for` の形で書くことは、なくした**: `decorator x for op …;` と、`for` を省いた `decorator x …;`（前は、op の意味）。パーサーは、新しい書き方（`decorator fn x(…)`）をメッセージで示して SYN_REQ3 にし、`decorator fn` として読み進める。op と、ほかの種類の、両方に付けるデコレータ（`for model, state, op`）は、`for` の形のまま。`read fn`・`effect fn` に付けるデコレータは、`for` の形で、付ける先を `for read fn`、`for effect fn` と書く決まりは、決定 LANG_ADR470（作業: #298）。
-- **`for` の形は、本体も、`throws` / `catches` / `reads` / `effects` の節も、持てない**（文法で閉じる。前は、検査の DEC_REQ2）。`for` の対象の後ろに、節の頭（`throws`、`catches`、`reads`、`effects`）か、`{` が来たら、SYN_REQ3: メッセージは、それらの節と本体を書けるのは `decorator fn` だけであることを示す。`for` の形が持てる節は `: implicit calls …` のみで、付け先がすべて関数またはその引数（`op`、`read fn`、`effect fn`、`param`）の宣言に限る（決定 LANG_ADR430、LANG_ADR470、LANG_ADR503）。
-- **`implicit calls` の節**（決定 LANG_ADR430、LANG_ADR502、LANG_ADR503）は、本体のない `decorator fn`（`implicit decorator fn` を含む）と、上の `for` の形の宣言に、何度でも書ける（要素は `,` 区切り、重複は初出寄せ）。本体のある `decorator fn`、`@hint` の付いた宣言（DEC_REQ22）、名前付きの別名には書けない。意味と相手の規則は `main/docs/resolve.md`「位置ごとに受け付ける種類」と `main/docs/check.md`「デコレータが運ぶ implicit calls」。
+- **`for` の形は、本体も、`throws` / `catches` / `reads` / `effects` の節も、持てない**（文法で閉じる。前は、検査の DEC_REQ2）。`for` の対象の後ろに、節の頭（`throws`、`catches`、`reads`、`effects`）か、`{` が来たら、SYN_REQ3: メッセージは、それらの節と本体を書けるのは `decorator fn` だけであることを示す。`for` の形が持てる節は `: implicit calls …` のみで、付け先がすべて関数またはその引数（`op`、`read fn`、`effect fn`、`param`）の宣言に限る（ほかの付け先を並べれば DEC_REQ26。決定 LANG_ADR430、LANG_ADR470、LANG_ADR503）。
+- **`implicit calls` の節**（決定 LANG_ADR430、LANG_ADR502、LANG_ADR503）は、本体のない `decorator fn`（`implicit decorator fn` を含む）と、上の `for` の形の宣言に、何度でも書ける（要素は `,` 区切り、重複は初出寄せ）。本体のある `decorator fn`（DEC_REQ26）、`@hint` の付いた宣言（DEC_REQ22）、名前付きの別名には書けない。意味と相手の規則は `main/docs/resolve.md`「位置ごとに受け付ける種類」と `main/docs/check.md`「デコレータが運ぶ implicit calls」。
 
 - `@repeatable`、`@entry`、`@hint` は核の印（`CoreMark`）で、デコレータの宣言にだけ付く。宣言の頭（`decorator`。`export` があれば、`export`）の直前に置き、引数を取らず、別名の形には付けられない。並べてよく、順は問わない。同じ印を二度書く、ほかの位置に書く、は構文エラー。
   - `@entry`: このデコレータの付いた fn は、境界の入口（決定 LANG_ADR278）。プラグインが、その境界を知るための印。付けられるのは、`decorator fn` だけ（`for` の形に付けたら、SYN_REQ3）。節や本体の有無は、問わない。画面の操作の入口（語彙 `html` の `onClick` など）も、`@entry` の付いた `decorator fn`（決定 BROWSER_ADR9。語彙の書き直しは #396）。
@@ -456,12 +456,21 @@ ImplicitCallsClause = "implicit" "calls" CallTarget { "," CallTarget } ;   (* im
   - **`@external` は、なくした**（同 LANG_ADR277）。パーサーは、`@external` を、新しい書き方（節 `outer throws`）をメッセージで示して SYN_REQ3 にし、その宣言の `throws` の節を、`outer throws` として読み進める。
 - **`throws E` と `outer throws E`**（同 LANG_ADR277）。`throws E` は、包むことで、その fn が、E を投げる。`outer throws E` は、その fn は、E を投げないが、fn の外（境界と、fn の間。行きも、帰りも）で、E が起きうる: 境界の外（別の名前空間）から呼んだときだけ、加わる（`main/docs/check.md`「計算」の手順 i。DEC_REQ10。境界を名前空間で決めているか: 未決: #388）。関係（`prevents effects` / `keeps effects`）は、どちらにも書け、書かなければ、「分からない」。一つの宣言が、両方を持てる（`decorator fn post(path: string): throws TooLarge outer throws ServerError, NetworkError;`）。`outer` は文脈キーワードで、節の頭の、直後が `throws` の位置でだけ、この意味になる。
   - `@repeatable`: そのデコレータを、一つの宣言に何度でも付けられる（`@repeatable decorator where(column: string, value: string | int | float | boolean) for read;`）。印のないデコレータは、一つの宣言に一度だけ（DEC_REQ13。`main/docs/check.md`「デコレータ」）。何度も付けた適用は、書いた順に IR に並ぶ（`plugins/language/docs/ir.md`「デコレータの適用」）。
-- 三つ目の形が名前付きのデコレータ（§8.1 `decorator redirectToLogin = redirectOn(server.Unauthorized, transitionToLogin);`）。`for` も節も持たない（汎用の側の宣言に従う）。
+- 三つ目の形が名前付きのデコレータ（§8.1 `decorator redirectToLogin = redirectOn(server.Unauthorized, transitionToLogin);`）。`for` も節も持たない（汎用の側の宣言に従う。汎用の側に、付け先ごとに重ねた宣言があるときは、未決: #679）。
 - `ExcRef` は例外、例外のユニオン、またはデコレータの引数の名前（`catches error recovers`。§4.2）。
 - `|` は、union を、その場で書く記号で、「A か B」を言う（決定 LANG_ADR262、LANG_ADR268）。宣言の中で書けるのは、デコレータの引数の型（`value: int | float`。§4.2 `valid.min`）と、絞り込んだ型の `on` の後ろのケース（「型」の `OnType`）。model のフィールドや、関数の引数の、型そのものには、書けない。適用の側の `|` は「デコレータの適用」の `ArgValue`。
 - `for` の後ろは、型ではなく、付ける先の種類の一覧で、区切りは `,`（`for scalar, field`）。節の並び（`throws`、`catches`、`reads`、`effects`。「op」）と、同じ決まり。パーサーは、`for` の対象の後ろに `|` が来たら、区切りは `,` であることをメッセージで示して SYN_REQ3 にし、`,` として読み進める（なくした書き方。「決めたこと」）。
 - `any` は、「どれでも」を言う語（決定 LANG_ADR261）。`for` の後ろに書くのは、種類（`for effect`）。`:` の後ろに書くのは、型。`any <種類>` は、種類から、型を作る: その種類の宣言なら、どれでも（`error: any exception`）。なので、付ける先には `any` を書かず、引数の種類には、書く。
 - `ThrowsClause` と `CatchesClause` の順序と回数は文法では縛らない（`catches X recovers throws Y`。§8.1）。差し引きは検査が計算する（DEC_REQ6）。
+- `Target` の `param` は、関数（op、`exception`、`effect`、`read`）の引数に付けるデコレータ（`OpParam` の `Decorator`。決定 LANG_ADR431）。付け先ごとに、同じ名前で、引数の並びの違う宣言を並べられる（付け先が重なれば RES_REQ6。付けた所で、どの宣言を選ぶかは `main/docs/resolve.md`「位置ごとに受け付ける種類」の、デコレータの適用の名前の行）:
+
+  ```
+  @repeatable decorator where(column: string, value: string | int | float | boolean) for read fn: implicit calls internal.where;
+  decorator where(column: string) for param: implicit calls internal.where;
+
+  @where("deleted", false) read fn sessionsOf(@where("user_id") userId: UserId): Session[] reads sessions;
+  ```
+
 - `Target` の `effect` は、効果の宣言に付けるデコレータ（`@db.insert effect fn createOrder(order: Order): effects orders.post;`）。`read` は、`read` の宣言に付けるデコレータ（`@db.find read fn userByEmail(email: Email): User? reads users;`）。`exception` は、例外の宣言に付けるデコレータ（`@http.status(401) exception Unauthorized;`）。
 - `CaseKind` は、分類のケースを言う（決定 LANG_ADR254）。`for` の後ろに書けば、ケースに付けるデコレータ（`decorator human for case of never;`）、`any` の後ろに書けば、ケースを受け取る引数（`decorator fn of(actor: any case of never);`）。もとの形は、`case of …` で、`of` の後ろが、絞り。
 
@@ -526,7 +535,7 @@ export fn post(in: PostInput): PostOk { … }
 ### op
 
 ```
-OpDecl     = [ "export" ] FnHead [ ":" ( ReturnType { OpClause } | OpClause { OpClause } ) ] ( ";" | Block )
+OpDecl     = [ OpMark ] [ "export" ] FnHead [ ":" ( ReturnType { OpClause } | OpClause { OpClause } ) ] ( ";" | Block )
            | "implicit" FnHead [ ":" ( ReturnType { ThrowsClause } | ThrowsClause { ThrowsClause } ) ] ";" ;   (* FnHead と ReturnType は「関数の宣言」。implicit fn は決定 LANG_ADR503 *)
 OpClause   = "effects" EffectElem { "," EffectElem }
            | "reads" ReadElem { "," ReadElem }
@@ -535,9 +544,18 @@ OpClause   = "effects" EffectElem { "," EffectElem }
 EffectElem = QualifiedName ;      (* 効果の名前か、直に書く「状態.操作」。どちらかは名前の解決が決める *)
 ReadElem   = QualifiedName ;      (* read の名前か、直に書く状態の名前。同上 *)
 CallTarget = QualifiedName ;      (* 関数（op / read / effect / ambient fn）の名前か、直に書く「状態.操作」。同上 *)
+OpMark     = "@extern" "(" Quoted ")" ;   (* 核の印。引数は、既存のコードの場所。決定 LANG_ADR444 *)
 ```
 
-- `;` で終わり `calls` 節を持たなければ葉（核の印 `@extern` の付いた op を除く: 決定 LANG_ADR444）、`calls` 節を持てば `calls` の op、`Block` を持てば配線（§7.1、決定 LANG_ADR445）。`calls` 節と `Block` は両立しない（両方書けば断る）。葉は、人が中身を書く op で、状態に触れない: `reads` と `effects` の節を書けない（STATE_REQ5。`main/docs/check.md`「状態に触れるもの」）。`throws` は書ける。
+- `;` で終わり `calls` 節を持たなければ葉（核の印 `@extern` の付いた op を除く: 決定 LANG_ADR444）、`calls` 節を持てば `calls` の op、`Block` を持てば配線（§7.1、決定 LANG_ADR445）。`calls` 節と `Block` は両立しない（両方書けば WIRE_REQ19。`main/docs/check.md`「`calls` を持つ op」）。葉は、人が中身を書く op で、状態に触れない: `reads` と `effects` の節を書けない（STATE_REQ5。`main/docs/check.md`「状態に触れるもの」）。`throws` は書ける。
+- **核の印 `@extern("<既存のコードの場所>")`**（`OpMark`。決定 LANG_ADR444）は、既存のコードにある入口を、仕様に書き起こした op の印。宣言の頭（`export` があれば `export`、なければ `fn`）の直前に置き、デコレータの適用は、その前に書く（デコレータの宣言の核の印と同じ置き方）。デコレータの適用を `@extern` の後ろに書けば、その適用に SYN_REQ3。引数は、一行の文字列一つ（中身の形は、言語が決めない）。`@extern` は、どの位置でも核の印として読み、op の宣言の上のほか（`implicit fn`、ほかの種類の宣言、引数）に書けば SYN_REQ3。同じ op に二度書いても SYN_REQ3。本体（決定 LANG_ADR452）、`calls` の節、`reads`、`effects`、`throws` の節は書ける。意味は `main/docs/check.md`「核の印 `@extern` の付いた op」。
+
+  ```
+  @http.post("/pay")
+  @extern("legacy/handlers/payment.go:PlaceOrder")
+  export fn pay(orderId: OrderId): Payment throws Declined reads payments effects payments.put;
+  ```
+
 - `implicit fn`（決定 LANG_ADR503）は、プラグインのランタイムが本物を持ち、デコレータの `implicit calls` からだけ呼べる関数。`export`、`reads`、`effects`、`calls`、本体は書けない。`throws` は書ける。
 - `never` は、決して値を返さない op（`fn unauthorized(): never throws Unauthorized;`）。宣言の規則は `main/docs/check.md`「never を返す op」。
 - `export` は、別の名前空間から呼べる op の印（`export fn login(in: LoginInput): LoginOk`）。書く位置と、op のほかに `export` を書ける宣言は、「ファイルと宣言」。意味は `main/docs/check.md`「export」。

@@ -13,7 +13,7 @@ pub trait Ops {
     fn build(&self, input: &BuildInput) -> Result<CheckResult, hozo_runtime::Error>;
 }
 
-/// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
+/// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
 /// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
 #[allow(unused_variables)]
 pub trait Leaves {
@@ -28,7 +28,7 @@ pub trait Leaves {
     }
 }
 
-/// HozoAnalyzerOps は名前空間 hozo.analyzer の op のうち、この名前空間の配線が呼ぶもの。実装は Impl::new の引数 hozo_analyzer に渡す。
+/// HozoAnalyzerOps は名前空間 hozo.analyzer の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_analyzer に渡す。
 pub trait HozoAnalyzerOps {
     /// parse は op hozo.analyzer.parse: 仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、構文の誤り（配線 `syntaxDiagnostics`）、
     /// 名前の誤り（配線 `nameDiagnostics`）。
@@ -39,7 +39,7 @@ pub trait HozoAnalyzerOps {
     fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }
 
-/// HozoConfigOps は名前空間 hozo.config の op のうち、この名前空間の配線が呼ぶもの。実装は Impl::new の引数 hozo_config に渡す。
+/// HozoConfigOps は名前空間 hozo.config の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 hozo_config に渡す。
 pub trait HozoConfigOps {
     /// load は op hozo.config.load: 設定のファイルを読む。
     ///

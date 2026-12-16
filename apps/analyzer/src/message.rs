@@ -1,6 +1,6 @@
-//! 誤りのメッセージの文と、誤り（`spec/analyzer.hozo` の `Misplaced`、`Mistake`、`Named`）の組み立て。
+//! 誤りのメッセージの文と、誤り（`spec/analyzer.hozo` の `Misplaced`、`SyntaxError`、`Named`）の組み立て。
 
-use crate::generated::{Misplaced, Mistake, Named, OutOfRange, Token, Unreadable};
+use crate::generated::{Misplaced, Named, OutOfRange, SyntaxError, Token, Unreadable};
 use crate::grammar::Failure;
 
 /// メッセージに出す、字句の文字: 最初の行の、頭の 40 文字まで。
@@ -34,15 +34,15 @@ pub(crate) fn misplaced(file: &str, expected: &str, found: Token) -> Misplaced {
 }
 
 /// 構文の誤り `failure` を、ファイル `file` の誤りにする。
-pub(crate) fn mistake(file: &str, failure: Failure) -> Mistake {
+pub(crate) fn mistake(file: &str, failure: Failure) -> SyntaxError {
     match failure {
-        Failure::Order { expected, found } => Mistake::Order(misplaced(file, &expected, found)),
-        Failure::Lexical(found) => Mistake::Lexical(Unreadable {
+        Failure::Order { expected, found } => SyntaxError::OrderError(misplaced(file, &expected, found)),
+        Failure::Lexical(found) => SyntaxError::LexicalError(Unreadable {
             file: file.to_string(),
             message: format!("字句として読めない文字の並び: {}", shown(&found)),
             found,
         }),
-        Failure::Range(found) => Mistake::Range(OutOfRange {
+        Failure::Range(found) => SyntaxError::RangeError(OutOfRange {
             file: file.to_string(),
             message: format!(
                 "型の範囲を超えるリテラル: {}（整数は、64 ビット符号付きの範囲。duration は、ナノ秒で同じ範囲）",

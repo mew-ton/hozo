@@ -98,7 +98,7 @@ func checkUninterpreted(ix *index, nsName string, files []string, interpreted ma
 				ways = append(ways, "デコレータの宣言に本体を書く")
 			}
 			ways = append(ways, "解釈するトランスパイラを、hozo.toml の単位の transpilers に並べる")
-			if !dec.Entry && len(dec.Throws)+len(dec.OuterThrows)+len(dec.Catches)+len(dec.Reads)+len(dec.Effects) == 0 {
+			if !dec.Entry && len(dec.Throws)+len(dec.OuterThrows)+len(dec.Catches)+len(dec.Reads)+len(dec.Effects)+len(dec.ImplicitCalls) == 0 {
 				ways = append(ways, "解釈されなくてよい印なら、デコレータの宣言に @hint を付ける")
 			}
 			r.warnAt("CFG_REQ19", app.Span, sprintf("@%s を解釈するトランスパイラが、hozo.toml のどの単位にもない（何も生成されない）。%s", name, strings.Join(ways, "。または、")))

@@ -1,5 +1,5 @@
 {
-  "version": "0.37",
+  "version": "0.38",
   "namespaces": [
     {
       "name": "",
@@ -256,7 +256,8 @@
           "outerThrows": [],
           "catches": [],
           "reads": [],
-          "effects": []
+          "effects": [],
+          "implicitCalls": []
         },
         {
           "kind": "model",
@@ -840,6 +841,7 @@
               "col": 46
             }
           },
+          "implicit": false,
           "params": [
             {
               "name": "u",
@@ -847,6 +849,7 @@
                 "kind": "ref",
                 "target": "a.User"
               },
+              "decorators": [],
               "span": {
                 "file": "a.hozo",
                 "start": {
@@ -868,7 +871,10 @@
           },
           "writes": [
             "a.users"
-          ]
+          ],
+          "carried": {
+            "calls": []
+          }
         },
         {
           "kind": "effect",
@@ -885,6 +891,7 @@
               "col": 47
             }
           },
+          "implicit": false,
           "params": [
             {
               "name": "t",
@@ -892,6 +899,7 @@
                 "kind": "core",
                 "name": "string"
               },
+              "decorators": [],
               "span": {
                 "file": "a.hozo",
                 "start": {
@@ -913,7 +921,10 @@
           },
           "writes": [
             "a.token"
-          ]
+          ],
+          "carried": {
+            "calls": []
+          }
         },
         {
           "kind": "exception",
@@ -956,6 +967,7 @@
                 "kind": "core",
                 "name": "string"
               },
+              "decorators": [],
               "span": {
                 "file": "a.hozo",
                 "start": {
@@ -993,6 +1005,7 @@
                 "kind": "ref",
                 "target": "a.User"
               },
+              "decorators": [],
               "span": {
                 "file": "a.hozo",
                 "start": {
@@ -1014,6 +1027,7 @@
                   "name": "datetime"
                 }
               },
+              "decorators": [],
               "span": {
                 "file": "a.hozo",
                 "start": {
@@ -1491,7 +1505,8 @@
           ],
           "catches": [],
           "reads": [],
-          "effects": []
+          "effects": [],
+          "implicitCalls": []
         },
         {
           "kind": "decorator",
@@ -1548,7 +1563,8 @@
             }
           ],
           "reads": [],
-          "effects": []
+          "effects": [],
+          "implicitCalls": []
         },
         {
           "kind": "decorator",
@@ -1578,6 +1594,7 @@
           "catches": [],
           "reads": [],
           "effects": [],
+          "implicitCalls": [],
           "alias": {
             "target": "a.fallback",
             "args": [
@@ -1663,7 +1680,8 @@
           "outerThrows": [],
           "catches": [],
           "reads": [],
-          "effects": []
+          "effects": [],
+          "implicitCalls": []
         },
         {
           "kind": "decorator",
@@ -1713,7 +1731,8 @@
           "outerThrows": [],
           "catches": [],
           "reads": [],
-          "effects": []
+          "effects": [],
+          "implicitCalls": []
         },
         {
           "kind": "op",
@@ -1777,6 +1796,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "id",
@@ -1784,6 +1804,7 @@
                 "kind": "core",
                 "name": "string"
               },
+              "decorators": [],
               "span": {
                 "file": "a.hozo",
                 "start": {
@@ -1803,9 +1824,11 @@
           },
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [
             {
@@ -1850,12 +1873,15 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [],
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "signature": {
@@ -1883,12 +1909,15 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [],
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "signature": {
@@ -1916,6 +1945,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "u",
@@ -1923,6 +1953,7 @@
                 "kind": "ref",
                 "target": "a.User"
               },
+              "decorators": [],
               "span": {
                 "file": "a.hozo",
                 "start": {
@@ -1942,9 +1973,11 @@
           },
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [
             {
@@ -1985,6 +2018,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "t",
@@ -1992,6 +2026,7 @@
                 "kind": "core",
                 "name": "string"
               },
+              "decorators": [],
               "span": {
                 "file": "a.hozo",
                 "start": {
@@ -2007,9 +2042,11 @@
           ],
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "body": {
@@ -2098,6 +2135,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "u",
@@ -2105,6 +2143,7 @@
                 "kind": "ref",
                 "target": "a.User"
               },
+              "decorators": [],
               "span": {
                 "file": "a.hozo",
                 "start": {
@@ -2133,9 +2172,11 @@
             }
           ],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [
             {
@@ -2345,6 +2386,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "in",
@@ -2352,6 +2394,7 @@
                 "kind": "ref",
                 "target": "a.User"
               },
+              "decorators": [],
               "span": {
                 "file": "a.hozo",
                 "start": {
@@ -2367,9 +2410,11 @@
           ],
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "signature": {
@@ -2397,6 +2442,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "in",
@@ -2404,6 +2450,7 @@
                 "kind": "ref",
                 "target": "a.User"
               },
+              "decorators": [],
               "span": {
                 "file": "a.hozo",
                 "start": {
@@ -2423,9 +2470,11 @@
           },
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "signature": {
@@ -2452,6 +2501,7 @@
               "col": 51
             }
           },
+          "implicit": false,
           "params": [
             {
               "name": "id",
@@ -2459,6 +2509,7 @@
                 "kind": "core",
                 "name": "string"
               },
+              "decorators": [],
               "span": {
                 "file": "a.hozo",
                 "start": {
@@ -2479,7 +2530,10 @@
               "target": "a.User"
             }
           },
-          "state": "a.users"
+          "state": "a.users",
+          "carried": {
+            "calls": []
+          }
         },
         {
           "kind": "op",
@@ -2497,6 +2551,7 @@
             }
           },
           "exported": true,
+          "implicit": false,
           "params": [
             {
               "name": "id",
@@ -2504,6 +2559,7 @@
                 "kind": "core",
                 "name": "string"
               },
+              "decorators": [],
               "span": {
                 "file": "a.hozo",
                 "start": {
@@ -2535,9 +2591,11 @@
               "state": "a.token"
             }
           ],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "body": {
@@ -2710,6 +2768,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "u",
@@ -2717,6 +2776,7 @@
                 "kind": "ref",
                 "target": "a.User"
               },
+              "decorators": [],
               "span": {
                 "file": "a.hozo",
                 "start": {
@@ -2736,9 +2796,11 @@
           },
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "signature": {
@@ -2766,15 +2828,18 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [],
           "returns": {
             "kind": "never"
           },
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [
             {
@@ -3016,6 +3081,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "id",
@@ -3023,6 +3089,7 @@
                 "kind": "core",
                 "name": "string"
               },
+              "decorators": [],
               "span": {
                 "file": "a.hozo",
                 "start": {
@@ -3042,9 +3109,11 @@
           },
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [
             {
@@ -3328,6 +3397,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [],
           "returns": {
             "kind": "optional",
@@ -3338,9 +3408,11 @@
           },
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "body": {
@@ -3489,6 +3561,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [],
           "returns": {
             "kind": "core",
@@ -3496,9 +3569,11 @@
           },
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "body": {
@@ -3563,6 +3638,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [],
           "returns": {
             "kind": "core",
@@ -3570,9 +3646,11 @@
           },
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "body": {
@@ -3806,6 +3884,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "id",
@@ -3813,6 +3892,7 @@
                 "kind": "core",
                 "name": "string"
               },
+              "decorators": [],
               "span": {
                 "file": "a.hozo",
                 "start": {
@@ -3832,9 +3912,11 @@
           },
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "body": {
@@ -4533,7 +4615,8 @@
           "outerThrows": [],
           "catches": [],
           "reads": [],
-          "effects": []
+          "effects": [],
+          "implicitCalls": []
         },
         {
           "kind": "decorator",
@@ -4564,7 +4647,8 @@
           "outerThrows": [],
           "catches": [],
           "reads": [],
-          "effects": []
+          "effects": [],
+          "implicitCalls": []
         },
         {
           "kind": "decorator",
@@ -4624,7 +4708,8 @@
               "state": "$param:table"
             }
           ],
-          "effects": []
+          "effects": [],
+          "implicitCalls": []
         },
         {
           "kind": "decorator",
@@ -4684,7 +4769,8 @@
               "state": "$param:table"
             }
           ],
-          "effects": []
+          "effects": [],
+          "implicitCalls": []
         },
         {
           "kind": "decorator",
@@ -4725,7 +4811,8 @@
           "outerThrows": [],
           "catches": [],
           "reads": [],
-          "effects": []
+          "effects": [],
+          "implicitCalls": []
         },
         {
           "kind": "decorator",
@@ -4771,7 +4858,8 @@
               "kind": "named",
               "effect": "$param:targets"
             }
-          ]
+          ],
+          "implicitCalls": []
         },
         {
           "kind": "decorator",
@@ -4838,7 +4926,8 @@
               "kind": "named",
               "effect": "store.log"
             }
-          ]
+          ],
+          "implicitCalls": []
         },
         {
           "kind": "decorator",
@@ -4903,7 +4992,8 @@
           "outerThrows": [],
           "catches": [],
           "reads": [],
-          "effects": []
+          "effects": [],
+          "implicitCalls": []
         },
         {
           "kind": "decorator",
@@ -4933,6 +5023,7 @@
           "catches": [],
           "reads": [],
           "effects": [],
+          "implicitCalls": [],
           "alias": {
             "target": "store.effects",
             "args": [
@@ -4997,6 +5088,7 @@
               "col": 61
             }
           },
+          "implicit": false,
           "params": [
             {
               "name": "r",
@@ -5004,6 +5096,7 @@
                 "kind": "ref",
                 "target": "store.Row"
               },
+              "decorators": [],
               "span": {
                 "file": "c.hozo",
                 "start": {
@@ -5025,7 +5118,10 @@
           },
           "writes": [
             "store.rows"
-          ]
+          ],
+          "carried": {
+            "calls": []
+          }
         },
         {
           "kind": "effect",
@@ -5099,6 +5195,7 @@
               "col": 69
             }
           },
+          "implicit": false,
           "params": [
             {
               "name": "l",
@@ -5106,6 +5203,7 @@
                 "kind": "ref",
                 "target": "store.Row"
               },
+              "decorators": [],
               "span": {
                 "file": "c.hozo",
                 "start": {
@@ -5127,7 +5225,10 @@
           },
           "writes": [
             "store.logs"
-          ]
+          ],
+          "carried": {
+            "calls": []
+          }
         },
         {
           "kind": "effect",
@@ -5144,6 +5245,7 @@
               "col": 39
             }
           },
+          "implicit": false,
           "params": [],
           "throws": [],
           "target": {
@@ -5153,7 +5255,10 @@
           },
           "writes": [
             "store.rows"
-          ]
+          ],
+          "carried": {
+            "calls": []
+          }
         },
         {
           "kind": "union",
@@ -5264,6 +5369,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "id",
@@ -5271,6 +5377,7 @@
                 "kind": "core",
                 "name": "string"
               },
+              "decorators": [],
               "span": {
                 "file": "c.hozo",
                 "start": {
@@ -5293,6 +5400,7 @@
           },
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [
               {
@@ -5300,7 +5408,8 @@
                 "state": "store.rows"
               }
             ],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "signature": {
@@ -5352,6 +5461,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [],
           "returns": {
             "kind": "array",
@@ -5362,6 +5472,7 @@
           },
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [
               {
@@ -5369,7 +5480,8 @@
                 "state": "store.rows"
               }
             ],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "signature": {
@@ -5440,6 +5552,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "r",
@@ -5447,6 +5560,7 @@
                 "kind": "ref",
                 "target": "store.Row"
               },
+              "decorators": [],
               "span": {
                 "file": "c.hozo",
                 "start": {
@@ -5465,6 +5579,7 @@
                 "kind": "ref",
                 "target": "store.Row"
               },
+              "decorators": [],
               "span": {
                 "file": "c.hozo",
                 "start": {
@@ -5480,6 +5595,7 @@
           ],
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
             "effects": [
@@ -5495,7 +5611,8 @@
                 "kind": "named",
                 "effect": "store.log"
               }
-            ]
+            ],
+            "calls": []
           },
           "throws": [],
           "signature": {
@@ -5547,12 +5664,15 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [],
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "signature": {
@@ -5604,12 +5724,15 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [],
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "signature": {
@@ -5674,6 +5797,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "r",
@@ -5681,6 +5805,7 @@
                 "kind": "ref",
                 "target": "store.Row"
               },
+              "decorators": [],
               "span": {
                 "file": "c.hozo",
                 "start": {
@@ -5696,6 +5821,7 @@
           ],
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
             "effects": [
@@ -5707,7 +5833,8 @@
                 "kind": "named",
                 "effect": "store.touch"
               }
-            ]
+            ],
+            "calls": []
           },
           "throws": [],
           "signature": {
@@ -5784,6 +5911,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "id",
@@ -5791,6 +5919,7 @@
                 "kind": "core",
                 "name": "string"
               },
+              "decorators": [],
               "span": {
                 "file": "c.hozo",
                 "start": {
@@ -5813,6 +5942,7 @@
           },
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [
               {
@@ -5837,7 +5967,8 @@
                 "kind": "named",
                 "effect": "store.log"
               }
-            ]
+            ],
+            "calls": []
           },
           "throws": [],
           "signature": {
@@ -5937,9 +6068,11 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [],
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [
               {
@@ -5964,7 +6097,8 @@
                 "kind": "named",
                 "effect": "store.log"
               }
-            ]
+            ],
+            "calls": []
           },
           "throws": [],
           "signature": {
@@ -6167,7 +6301,8 @@
           "outerThrows": [],
           "catches": [],
           "reads": [],
-          "effects": []
+          "effects": [],
+          "implicitCalls": []
         },
         {
           "kind": "decorator",
@@ -6231,7 +6366,8 @@
           "outerThrows": [],
           "catches": [],
           "reads": [],
-          "effects": []
+          "effects": [],
+          "implicitCalls": []
         },
         {
           "kind": "decorator",
@@ -6308,7 +6444,8 @@
               "kind": "named",
               "effect": "lib.touch"
             }
-          ]
+          ],
+          "implicitCalls": []
         },
         {
           "kind": "read",
@@ -6433,6 +6570,7 @@
               "col": 96
             }
           },
+          "implicit": false,
           "params": [
             {
               "name": "id",
@@ -6440,6 +6578,7 @@
                 "kind": "core",
                 "name": "string"
               },
+              "decorators": [],
               "span": {
                 "file": "d.hozo",
                 "start": {
@@ -6460,7 +6599,10 @@
               "target": "lib.Row"
             }
           },
-          "state": "lib.rows"
+          "state": "lib.rows",
+          "carried": {
+            "calls": []
+          }
         },
         {
           "kind": "read",
@@ -6477,6 +6619,7 @@
               "col": 39
             }
           },
+          "implicit": false,
           "params": [],
           "returns": {
             "kind": "array",
@@ -6485,7 +6628,10 @@
               "target": "lib.Row"
             }
           },
-          "state": "lib.logs"
+          "state": "lib.logs",
+          "carried": {
+            "calls": []
+          }
         },
         {
           "kind": "effect",
@@ -6514,6 +6660,7 @@
               "col": 45
             }
           },
+          "implicit": false,
           "params": [
             {
               "name": "r",
@@ -6521,6 +6668,7 @@
                 "kind": "ref",
                 "target": "lib.Row"
               },
+              "decorators": [],
               "span": {
                 "file": "d.hozo",
                 "start": {
@@ -6542,7 +6690,10 @@
           },
           "writes": [
             "lib.rows"
-          ]
+          ],
+          "carried": {
+            "calls": []
+          }
         },
         {
           "kind": "exception",
@@ -6579,6 +6730,7 @@
                 "kind": "core",
                 "name": "duration"
               },
+              "decorators": [],
               "span": {
                 "file": "d.hozo",
                 "start": {
@@ -6600,6 +6752,7 @@
                   "name": "string"
                 }
               },
+              "decorators": [],
               "span": {
                 "file": "d.hozo",
                 "start": {
@@ -6630,6 +6783,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "id",
@@ -6637,6 +6791,7 @@
                 "kind": "core",
                 "name": "string"
               },
+              "decorators": [],
               "span": {
                 "file": "d.hozo",
                 "start": {
@@ -6664,9 +6819,11 @@
               "read": "lib.rowById"
             }
           ],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "body": {
@@ -6755,6 +6912,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [],
           "returns": {
             "kind": "array",
@@ -6770,9 +6928,11 @@
               "state": "lib.rows"
             }
           ],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "body": {
@@ -6837,6 +6997,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "row",
@@ -6847,6 +7008,7 @@
                   "target": "lib.Row"
                 }
               },
+              "decorators": [],
               "span": {
                 "file": "d.hozo",
                 "start": {
@@ -6868,6 +7030,7 @@
                   "target": "lib.Row"
                 }
               },
+              "decorators": [],
               "span": {
                 "file": "d.hozo",
                 "start": {
@@ -6889,6 +7052,7 @@
                   "target": "lib.Row"
                 }
               },
+              "decorators": [],
               "span": {
                 "file": "d.hozo",
                 "start": {
@@ -6911,9 +7075,11 @@
           },
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "signature": {
@@ -6941,6 +7107,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "id",
@@ -6948,6 +7115,7 @@
                 "kind": "core",
                 "name": "string"
               },
+              "decorators": [],
               "span": {
                 "file": "d.hozo",
                 "start": {
@@ -6983,9 +7151,11 @@
               "read": "lib.allLogs"
             }
           ],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "body": {
@@ -7224,6 +7394,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "r",
@@ -7231,6 +7402,7 @@
                 "kind": "ref",
                 "target": "lib.Row"
               },
+              "decorators": [],
               "span": {
                 "file": "d.hozo",
                 "start": {
@@ -7252,9 +7424,11 @@
             }
           ],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "body": {
@@ -7344,6 +7518,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "t",
@@ -7351,6 +7526,7 @@
                 "kind": "core",
                 "name": "string"
               },
+              "decorators": [],
               "span": {
                 "file": "d.hozo",
                 "start": {
@@ -7372,9 +7548,11 @@
             }
           ],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "body": {
@@ -7464,12 +7642,15 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [],
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "body": {
@@ -7538,6 +7719,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "r",
@@ -7545,6 +7727,7 @@
                 "kind": "ref",
                 "target": "lib.Row"
               },
+              "decorators": [],
               "span": {
                 "file": "d.hozo",
                 "start": {
@@ -7560,9 +7743,11 @@
           ],
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "body": {
@@ -7710,6 +7895,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "r",
@@ -7717,6 +7903,7 @@
                 "kind": "ref",
                 "target": "lib.Row"
               },
+              "decorators": [],
               "span": {
                 "file": "d.hozo",
                 "start": {
@@ -7737,9 +7924,11 @@
             }
           ],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "body": {
@@ -7852,6 +8041,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [],
           "returns": {
             "kind": "array",
@@ -7862,6 +8052,7 @@
           },
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [
               {
@@ -7883,7 +8074,8 @@
                 "kind": "named",
                 "effect": "lib.touch"
               }
-            ]
+            ],
+            "calls": []
           },
           "throws": [],
           "signature": {
@@ -7942,6 +8134,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [],
           "returns": {
             "kind": "array",
@@ -7952,6 +8145,7 @@
           },
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [
               {
@@ -7977,7 +8171,8 @@
                 "kind": "named",
                 "effect": "lib.touch"
               }
-            ]
+            ],
+            "calls": []
           },
           "throws": [],
           "signature": {
@@ -8029,6 +8224,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [],
           "returns": {
             "kind": "array",
@@ -8039,6 +8235,7 @@
           },
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [
               {
@@ -8064,7 +8261,8 @@
                 "kind": "named",
                 "effect": "lib.touch"
               }
-            ]
+            ],
+            "calls": []
           },
           "throws": [],
           "body": {
@@ -8188,6 +8386,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "r",
@@ -8195,6 +8394,7 @@
                 "kind": "ref",
                 "target": "lib.Row"
               },
+              "decorators": [],
               "span": {
                 "file": "d.hozo",
                 "start": {
@@ -8237,9 +8437,11 @@
               "read": "lib.rowById"
             }
           ],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [
             {
@@ -8760,6 +8962,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [],
           "returns": {
             "kind": "optional",
@@ -8770,9 +8973,11 @@
           },
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "signature": {
@@ -8800,12 +9005,15 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [],
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "signature": {
@@ -9575,6 +9783,7 @@
               "col": 69
             }
           },
+          "implicit": false,
           "params": [
             {
               "name": "order",
@@ -9582,6 +9791,7 @@
                 "kind": "ref",
                 "target": "row.Order"
               },
+              "decorators": [],
               "span": {
                 "file": "row.hozo",
                 "start": {
@@ -9608,6 +9818,9 @@
             "param": "order",
             "classify": "row.Stage",
             "to": "Draft"
+          },
+          "carried": {
+            "calls": []
           }
         },
         {
@@ -9625,6 +9838,7 @@
               "col": 71
             }
           },
+          "implicit": false,
           "params": [
             {
               "name": "order",
@@ -9632,6 +9846,7 @@
                 "kind": "ref",
                 "target": "row.Order"
               },
+              "decorators": [],
               "span": {
                 "file": "row.hozo",
                 "start": {
@@ -9658,6 +9873,9 @@
             "param": "order",
             "classify": "row.Life",
             "to": "Open"
+          },
+          "carried": {
+            "calls": []
           }
         },
         {
@@ -9675,6 +9893,7 @@
               "col": 54
             }
           },
+          "implicit": false,
           "params": [
             {
               "name": "order",
@@ -9682,6 +9901,7 @@
                 "kind": "ref",
                 "target": "row.Order"
               },
+              "decorators": [],
               "span": {
                 "file": "row.hozo",
                 "start": {
@@ -9703,7 +9923,10 @@
           },
           "writes": [
             "row.orders"
-          ]
+          ],
+          "carried": {
+            "calls": []
+          }
         },
         {
           "kind": "effect",
@@ -9720,6 +9943,7 @@
               "col": 118
             }
           },
+          "implicit": false,
           "params": [
             {
               "name": "at",
@@ -9727,6 +9951,7 @@
                 "kind": "core",
                 "name": "datetime"
               },
+              "decorators": [],
               "span": {
                 "file": "row.hozo",
                 "start": {
@@ -9753,6 +9978,7 @@
                   "target": "row.Order"
                 }
               },
+              "decorators": [],
               "span": {
                 "file": "row.hozo",
                 "start": {
@@ -9779,6 +10005,9 @@
             "param": "order",
             "classify": "row.Stage",
             "to": "Shipped"
+          },
+          "carried": {
+            "calls": []
           }
         },
         {
@@ -9796,6 +10025,7 @@
               "col": 74
             }
           },
+          "implicit": false,
           "params": [
             {
               "name": "order",
@@ -9803,6 +10033,7 @@
                 "kind": "ref",
                 "target": "row.Order"
               },
+              "decorators": [],
               "span": {
                 "file": "row.hozo",
                 "start": {
@@ -9829,6 +10060,9 @@
             "param": "order",
             "classify": "row.Stage",
             "to": "Shipped"
+          },
+          "carried": {
+            "calls": []
           }
         },
         {
@@ -9846,6 +10080,7 @@
               "col": 80
             }
           },
+          "implicit": false,
           "params": [
             {
               "name": "order",
@@ -9860,6 +10095,7 @@
                   "target": "row.Order"
                 }
               },
+              "decorators": [],
               "span": {
                 "file": "row.hozo",
                 "start": {
@@ -9884,6 +10120,9 @@
           ],
           "row": {
             "param": "order"
+          },
+          "carried": {
+            "calls": []
           }
         },
         {
@@ -9901,6 +10140,7 @@
               "col": 61
             }
           },
+          "implicit": false,
           "params": [
             {
               "name": "order",
@@ -9908,6 +10148,7 @@
                 "kind": "ref",
                 "target": "row.Order"
               },
+              "decorators": [],
               "span": {
                 "file": "row.hozo",
                 "start": {
@@ -9932,6 +10173,9 @@
           ],
           "row": {
             "param": "order"
+          },
+          "carried": {
+            "calls": []
           }
         },
         {
@@ -9949,6 +10193,7 @@
               "col": 54
             }
           },
+          "implicit": false,
           "params": [
             {
               "name": "order",
@@ -9956,6 +10201,7 @@
                 "kind": "ref",
                 "target": "row.Order"
               },
+              "decorators": [],
               "span": {
                 "file": "row.hozo",
                 "start": {
@@ -9977,7 +10223,10 @@
           },
           "writes": [
             "row.orders"
-          ]
+          ],
+          "carried": {
+            "calls": []
+          }
         },
         {
           "kind": "effect",
@@ -9994,6 +10243,7 @@
               "col": 86
             }
           },
+          "implicit": false,
           "params": [
             {
               "name": "order",
@@ -10008,6 +10258,7 @@
                   "target": "row.Order"
                 }
               },
+              "decorators": [],
               "span": {
                 "file": "row.hozo",
                 "start": {
@@ -10034,6 +10285,9 @@
             "param": "order",
             "classify": "row.Life",
             "to": "Absent"
+          },
+          "carried": {
+            "calls": []
           }
         },
         {
@@ -10051,6 +10305,7 @@
               "col": 71
             }
           },
+          "implicit": false,
           "params": [
             {
               "name": "order",
@@ -10058,6 +10313,7 @@
                 "kind": "ref",
                 "target": "row.Order"
               },
+              "decorators": [],
               "span": {
                 "file": "row.hozo",
                 "start": {
@@ -10084,6 +10340,9 @@
             "param": "order",
             "classify": "row.Life",
             "to": "Absent"
+          },
+          "carried": {
+            "calls": []
           }
         },
         {
@@ -10101,6 +10360,7 @@
               "col": 67
             }
           },
+          "implicit": false,
           "params": [
             {
               "name": "order",
@@ -10115,6 +10375,7 @@
                   "target": "row.Order"
                 }
               },
+              "decorators": [],
               "span": {
                 "file": "row.hozo",
                 "start": {
@@ -10136,7 +10397,10 @@
           },
           "writes": [
             "row.orders"
-          ]
+          ],
+          "carried": {
+            "calls": []
+          }
         },
         {
           "kind": "op",
@@ -10154,6 +10418,7 @@
             }
           },
           "exported": false,
+          "implicit": false,
           "params": [
             {
               "name": "found",
@@ -10164,6 +10429,7 @@
                   "target": "row.Order"
                 }
               },
+              "decorators": [],
               "span": {
                 "file": "row.hozo",
                 "start": {
@@ -10179,9 +10445,11 @@
           ],
           "effects": [],
           "reads": [],
+          "calls": [],
           "carried": {
             "reads": [],
-            "effects": []
+            "effects": [],
+            "calls": []
           },
           "throws": [],
           "body": {

@@ -3,9 +3,7 @@
 
 use hozo_common::generated::Range;
 
-use crate::cursor::Cursor;
 use crate::generated::Token;
-use crate::grammar::Failure;
 use crate::lexeme::{advance, is_ident_shape, lexeme, Lexeme};
 
 /// タグの行一つ。
@@ -110,19 +108,6 @@ pub(crate) fn decorator_names(token: &Token) -> Vec<Token> {
                 text: name.to_string(),
                 range: Range { start, end },
             }
-        })
-        .collect()
-}
-
-/// 修飾の中の、説明のコメントごとに、違反を一つまで。`plain` は、デコレータを付けられない所（union のメンバー）の修飾か。
-pub(crate) fn violations(modifiers: &Cursor, plain: bool) -> Vec<Failure> {
-    modifiers
-        .rest()
-        .iter()
-        .filter_map(|token| violation(token, plain))
-        .map(|(expected, found)| Failure::Order {
-            expected: expected.to_string(),
-            found,
         })
         .collect()
 }

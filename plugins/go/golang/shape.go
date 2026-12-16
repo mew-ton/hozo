@@ -59,6 +59,9 @@ type OpShape struct {
 	Layers []Layer
 	// Body は、包むデコレータを持ち、基底が中身を出す op（Wiring と Never）の、中身のメソッドの名前（`loginBody`）。それ以外は ""。
 	Body string
+	// Calls は、Leaves のメソッドが、呼べる相手の口 `<Op>Calls` を受け取るか（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）:
+	// 単位の対象の、本体のない op で、Op.calls が空でないもの。単位の対象でない calls の op は、口を取らない、ふつうの葉。
+	Calls bool
 }
 
 // Layer は、op の中身を包むデコレータ一つ（plugins/go/spec/go.hozo の Requirement.GO_REQ10、Requirement.GO_REQ11）。
@@ -149,9 +152,35 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 	depOps := map[string]map[string]bool{}         // 別の名前空間 → 呼ぶ op
 	builtins := map[string]map[ir.Operation]bool{} // 基底の状態 → 直に呼ぶ操作
 	classifies := map[string]bool{}
+	// 単位の対象の calls の op が calls に書いた相手も、配線が呼ぶものと同じに数える（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）
 	for _, d := range ns.Decls {
 		o, ok := ir.As[ir.Op](d)
-		if !ok || o.Body == nil || !inUnit(o) {
+		if !ok || !HasCallsPort(o, inUnit(o)) {
+			continue
+		}
+		for _, callee := range o.Calls {
+			switch callee := callee.(type) {
+			case ir.OpCallee:
+				called[callee.Op] = true
+				if m, known := declNS[callee.Op]; known && m != viewer {
+					if depOps[m] == nil {
+						depOps[m] = map[string]bool{}
+					}
+					depOps[m][callee.Op] = true
+				}
+			case ir.EffectCallee:
+				if direct, ok := callee.Effect.(ir.DirectEffect); ok {
+					if builtins[direct.State] == nil {
+						builtins[direct.State] = map[ir.Operation]bool{}
+					}
+					builtins[direct.State][direct.Operation] = true
+				}
+			}
+		}
+	}
+	for _, d := range ns.Decls {
+		o, ok := ir.As[ir.Op](d)
+		if !ok || o.Body == nil || !inUnit(o) || !Emitted(o) {
 			continue
 		}
 		eachCall(o.Body, func(c *ir.Call) {
@@ -189,11 +218,11 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 	// 単位の対象の op に付いた、本体のあるデコレータの本体も、その op の配線として数える（main/docs/check.md「デコレータの本体」）
 	for _, d := range ns.Decls {
 		o, ok := ir.As[ir.Op](d)
-		if !ok || !inUnit(o) {
+		if !ok || !inUnit(o) || !Emitted(o) {
 			continue
 		}
 		for _, app := range o.Decorators {
-			dec, ok := ir.As[ir.Decorator](p.Lookup(app.Decorator))
+			dec, ok := OpDecorator(p, app.Decorator)
 			if !ok || dec.Body == nil {
 				continue
 			}
@@ -259,10 +288,16 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 	for _, d := range ns.Decls {
 		switch x := d.(type) {
 		case ir.Read:
-			if i, ok := units[x.State]; ok {
+			if x.Implicit {
+				continue // implicit read fn は、何も出さない（plugins/go/spec/go.hozo の Requirement.GO_REQ1）
+			}
+			if i, ok := units[ir.Val(x.State)]; ok {
 				s.States[i].Reads = append(s.States[i].Reads, x.Name)
 			}
 		case ir.Effect:
+			if x.Implicit {
+				continue // implicit effect fn は、何も出さない
+			}
 			if i, ok := units[effectUnit(p, &x)]; ok {
 				s.States[i].Effects = append(s.States[i].Effects, x.Name)
 			}
@@ -271,7 +306,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 
 	// N の効果の入口の確かめが使う分類も、New が述語を受け取る
 	for _, d := range ns.Decls {
-		if x, ok := ir.As[ir.Effect](d); ok {
+		if x, ok := ir.As[ir.Effect](d); ok && !x.Implicit {
 			for _, c := range CheckedParams(p, x) {
 				classifies[c.Classify] = true
 			}
@@ -281,19 +316,19 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 	// N の op と、その置き場
 	for _, d := range ns.Decls {
 		o, ok := ir.As[ir.Op](d)
-		if !ok {
+		if !ok || !Emitted(o) {
 			continue
 		}
 		target := inUnit(o)
 		if !target && !called[o.Name] {
 			continue
 		}
-		os := OpShape{FQN: o.Name, Method: MethodName(o.Name), Exported: o.Exported, Place: place(o, target)}
+		os := OpShape{FQN: o.Name, Method: MethodName(o.Name), Exported: o.Exported, Place: place(o, target), Calls: HasCallsPort(o, target)}
 		if target {
 			for _, app := range o.Decorators {
 				// 本体のあるデコレータは、基底が、本体から外側を作る。継ぎ目には、しない（単位のトランスパイラが、
 				// 継ぎ目を宣言していても。基底が GO_REQ21 で報告する）
-				if dec, ok := ir.As[ir.Decorator](p.Lookup(app.Decorator)); ok && dec.Body != nil {
+				if dec, ok := OpDecorator(p, app.Decorator); ok && dec.Body != nil {
 					if !hasLayer(os.Layers, app.Decorator) {
 						os.Layers = append(os.Layers, Layer{Decorator: app.Decorator, Bodied: true, Method: WrapMethod(o.Name, app.Decorator), Args: app.Args})
 					}
@@ -375,6 +410,74 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 		param("seams", "Seams")
 	}
 	return s
+}
+
+// OpDecorator は、op に付いた適用が指すデコレータの宣言: 同じ FQN の宣言が二つ以上あれば（付け先の重ならない、同じ名前の宣言。
+// plugins/language/docs/ir.md「decorator」）、付け先に op を持つもの。なければ、最初のもの。
+func OpDecorator(p *ir.Program, fqn string) (*ir.Decorator, bool) {
+	var first *ir.Decorator
+	if p == nil {
+		return nil, false
+	}
+	for i := range p.Namespaces {
+		for _, d := range p.Namespaces[i].Decls {
+			dec, ok := ir.As[ir.Decorator](d)
+			if !ok || dec.Name != fqn {
+				continue
+			}
+			if len(dec.Targets) == 0 {
+				return dec, true
+			}
+			for _, t := range dec.Targets {
+				if _, isOp := t.(ir.DecoratorTargetOp); isOp {
+					return dec, true
+				}
+			}
+			if first == nil {
+				first = dec
+			}
+		}
+	}
+	return first, first != nil
+}
+
+// Emitted は、op o を、基底が出すか（plugins/go/spec/go.hozo の Requirement.GO_REQ1 の「出力の対象」）: 核の印 extern の付いた op と、
+// implicit fn は、何も出さない（`Ops`、`Leaves`、`<M>Ops` のどこにも、メソッドを持たない）。
+func Emitted(o *ir.Op) bool { return o != nil && o.Extern == nil && !o.Implicit }
+
+// HasCallsPort は、op o の Leaves のメソッドが、呼べる相手の口 `<Op>Calls` を受け取るか（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）:
+// 単位の対象（target）の、核の印 extern のない、本体のない op で、Op.calls が空でないもの。
+func HasCallsPort(o *ir.Op, target bool) bool {
+	return target && Emitted(o) && o.Body == nil && len(o.Calls) > 0
+}
+
+// CallsTypeName は、calls の op の口の名前（`CheckoutCalls`）。CallsImplName は、その実装の、非公開の型の名前（`checkoutCalls`）。
+func CallsTypeName(opName string) string { return MethodName(opName) + "Calls" }
+
+// CallsImplName は、calls の op の口の実装の型の名前: op 名の先頭を小文字にして Calls を付けたもの。
+func CallsImplName(opName string) string { return lowerFirst(short(opName)) + "Calls" }
+
+// CallsParam は、Leaves のメソッドが口を受け取る引数の名前（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）。
+// op の引数の局所の名前は、calls にならない（calls は予約語。main/docs/grammar.md「予約語」）ので、当たらない。
+const CallsParam = "calls"
+
+// CallsMethod は、口 `<Op>Calls` の、呼ぶ先 c のメソッドの名前（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）: op、read、効果は、
+// 宣言の名前の先頭を大文字にしたもの（名前空間を付けない）。組み込みの効果は `<状態の名前><操作>`（`OrdersPost`）。
+func CallsMethod(c ir.Callee) string {
+	switch x := c.(type) {
+	case ir.OpCallee:
+		return MethodName(x.Op)
+	case ir.ReadCallee:
+		return MethodName(x.Read)
+	case ir.EffectCallee:
+		switch fx := x.Effect.(type) {
+		case ir.NamedEffect:
+			return MethodName(fx.Effect)
+		case ir.DirectEffect:
+			return MethodName(fx.State) + BuiltinMethod(ir.Text(fx.Operation))
+		}
+	}
+	return ""
 }
 
 // CheckedParam は、効果の入口の確かめ一つ（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「効果の入口の確かめ」）: 引数 Param の値が、分類 Classify の

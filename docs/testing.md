@@ -93,6 +93,7 @@
 | `units/` | 四つの単位とも `go` | 持つ（作り直す）。出力の単位（`main/docs/config.md`「単位」「単位の対象」「in」「型の置き場」）のサンプル: 同じ名前空間の二つの単位（どちらも自分の型を持つ）、`in` で絞った単位（`in` の外の op は、呼ばれていれば `Leaves` の口だけ、呼ばれていなければ出ない。型と状態はすべて出る）、子孫を名指しする単位、単位をまたぐ一方向の import（置き場は設定の順で最初の単位）。`main/tests/units_test.go` の `TestUnitsCorpus` が実物の `hozoc build` の出力を確かめる |
 | `view/` | `view-dump`（上） | 持つ（`view.json` だけ。作り直す） |
 | `model/` | `none`（テストのための基底。ファイルを返さない。中身は、にせもののプラグインの WASM: 「環境からの独立」）。出力したい `shop` のほかに、`shop` が使う例外の置き場として、`carrier` と `marks` にも `none` の単位を置く | 持たない。「モデルが先」（`docs/requirements.md`）のサンプルで、`main/tests/model_test.go` の `TestModelCorpus` が、IR と、前回の出力が消えることを確かめる |
+| `calls/` | `none`（`model/` と同じ）。出力したい `shop` のほかに、`shop` が使う例外と、`calls` が呼ぶ別の名前空間の op の置き場として、`sql` と `billing` にも `none` の単位を置く | 持たない。`calls` の op、`implicit` の付いた関数、デコレータの `implicit calls`、引数のデコレータ、付け先ごとに重ねたデコレータのサンプルで、`main/tests/calls_test.go` の `TestCallsCorpusIR` が、IR を、文書から手で書いた JSON と比べる（`-update` では置き直さない） |
 | `select/` | — | **コーパスごと消す。** 出力の対象をトランスパイラが選ぶ仕組み（`select`）のサンプルで、確かめる相手がなくなった。`tests/select_test.go` も消す。別の名前空間の op の口と、印のデコレータは `design/` が通る |
 
 テスト用のプラグイン `tests/plugins/pick`（選択だけを返す代役）は消す。コーパスの `plugins/pick/` も消す。

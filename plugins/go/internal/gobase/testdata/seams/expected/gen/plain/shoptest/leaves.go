@@ -9,110 +9,110 @@ import (
 	shop "example.com/app/gen/plain"
 )
 
-// AddCases は、葉 shop.add の、結果ごとのケース。結果の数だけ、メソッドがある。
+// AddCases は、op shop.add の、結果ごとのケース。結果の数だけ、メソッドがある。
 type AddCases interface {
 	// OK は、正常に終わるケース。
 	OK() AddCase
 }
 
-// AddCase は、葉 shop.add の、ケース一つ: 渡す引数と、足りない確かめ。
+// AddCase は、op shop.add の、ケース一つ: 渡す引数と、足りない確かめ。
 type AddCase struct {
 	Item shop.Item
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// CountCases は、葉 shop.count の、結果ごとのケース。結果の数だけ、メソッドがある。
+// CountCases は、op shop.count の、結果ごとのケース。結果の数だけ、メソッドがある。
 type CountCases interface {
 	// OK は、正常に終わるケース。
 	OK() CountCase
 }
 
-// CountCase は、葉 shop.count の、ケース一つ: 渡す引数と、足りない確かめ。
+// CountCase は、op shop.count の、ケース一つ: 渡す引数と、足りない確かめ。
 type CountCase struct {
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got int64, err error)
 }
 
-// SummaryCases は、葉 shop.summary の、結果ごとのケース。結果の数だけ、メソッドがある。
+// SummaryCases は、op shop.summary の、結果ごとのケース。結果の数だけ、メソッドがある。
 type SummaryCases interface {
 	// OK は、正常に終わるケース。
 	OK() SummaryCase
 }
 
-// SummaryCase は、葉 shop.summary の、ケース一つ: 渡す引数と、足りない確かめ。
+// SummaryCase は、op shop.summary の、ケース一つ: 渡す引数と、足りない確かめ。
 type SummaryCase struct {
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got string, err error)
 }
 
-// NotifyCases は、葉 shop.notify の、結果ごとのケース。結果の数だけ、メソッドがある。
+// NotifyCases は、op shop.notify の、結果ごとのケース。結果の数だけ、メソッドがある。
 type NotifyCases interface {
 	// OK は、正常に終わるケース。
 	OK() NotifyCase
 }
 
-// NotifyCase は、葉 shop.notify の、ケース一つ: 渡す引数と、足りない確かめ。
+// NotifyCase は、op shop.notify の、ケース一つ: 渡す引数と、足りない確かめ。
 type NotifyCase struct {
 	Item shop.Item
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// LookupCases は、葉 shop.lookup の、結果ごとのケース。結果の数だけ、メソッドがある。
+// LookupCases は、op shop.lookup の、結果ごとのケース。結果の数だけ、メソッドがある。
 type LookupCases interface {
 	// OK は、正常に終わるケース。
 	OK() LookupCase
 }
 
-// LookupCase は、葉 shop.lookup の、ケース一つ: 渡す引数と、足りない確かめ。
+// LookupCase は、op shop.lookup の、ケース一つ: 渡す引数と、足りない確かめ。
 type LookupCase struct {
 	Id string
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got shop.Item, err error)
 }
 
-// AuditCases は、葉 shop.audit の、結果ごとのケース。結果の数だけ、メソッドがある。
+// AuditCases は、op shop.audit の、結果ごとのケース。結果の数だけ、メソッドがある。
 type AuditCases interface {
 	// OK は、正常に終わるケース。
 	OK() AuditCase
 }
 
-// AuditCase は、葉 shop.audit の、ケース一つ: 渡す引数と、足りない確かめ。
+// AuditCase は、op shop.audit の、ケース一つ: 渡す引数と、足りない確かめ。
 type AuditCase struct {
 	Item shop.Item
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// PostCases は、葉 shop.post の、結果ごとのケース。結果の数だけ、メソッドがある。
+// PostCases は、op shop.post の、結果ごとのケース。結果の数だけ、メソッドがある。
 type PostCases interface {
 	// OK は、正常に終わるケース。
 	OK() PostCase
 }
 
-// PostCase は、葉 shop.post の、ケース一つ: 渡す引数と、足りない確かめ。
+// PostCase は、op shop.post の、ケース一つ: 渡す引数と、足りない確かめ。
 type PostCase struct {
 	Body  string
 	Extra string
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got string, err error)
 }
 
-// PlainCases は、葉 shop.plain の、結果ごとのケース。結果の数だけ、メソッドがある。
+// PlainCases は、op shop.plain の、結果ごとのケース。結果の数だけ、メソッドがある。
 type PlainCases interface {
 	// OK は、正常に終わるケース。
 	OK() PlainCase
 }
 
-// PlainCase は、葉 shop.plain の、ケース一つ: 渡す引数と、足りない確かめ。
+// PlainCase は、op shop.plain の、ケース一つ: 渡す引数と、足りない確かめ。
 type PlainCase struct {
 	Id string
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got shop.Item, err error)
 }
 
-// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 // メソッドが一つでも足りない値は、RunLeaves に渡すところでコンパイルできない。
 type LeafCases interface {
 	Add() AddCases
@@ -125,8 +125,8 @@ type LeafCases interface {
 	Plain() PlainCases
 }
 
-// RunLeaves は、葉ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
-// ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
+// RunLeaves は、op ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
+// ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
 func RunLeaves(t *testing.T, leaves shop.Leaves, c LeafCases) {
 	t.Run("shop.add", func(t *testing.T) {
 		cases := c.Add()

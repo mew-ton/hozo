@@ -295,9 +295,19 @@ pub(crate) fn chunks(code: &Cursor) -> Vec<Chunk> {
 
 // ---- 範囲の分類 ----
 
-/// 宣言 `declaration` の種類: 先端の頭の語（`ambient` は、次の字句も）。
+/// 宣言 `declaration` の種類: 先端の頭の語（`ambient` は、次の字句も）。頭の語が `implicit` なら、次の字句が `fn`、`read`、
+/// `effect`、`decorator` のときだけ、その種類。
 pub(crate) fn kind(declaration: &Chunk) -> Kind {
     let head = declaration.head.rest();
+    if text_at(head, 0) == "implicit" {
+        return match text_at(head, 1) {
+            "fn" => Kind::Op,
+            "read" => Kind::Read,
+            "effect" => Kind::Effect,
+            "decorator" => Kind::Decorator,
+            _ => Kind::Unknown,
+        };
+    }
     match text_at(head, 0) {
         "model" => Kind::Model,
         "scalar" => Kind::Scalar,

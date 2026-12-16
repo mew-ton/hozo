@@ -82,6 +82,11 @@ func (e *emitter) checkNames() {
 	if len(e.leaves()) > 0 {
 		types.add("Leaves", "基底の trait Leaves", "")
 	}
+	for _, o := range e.leaves() {
+		if e.hasCalls(o) {
+			types.add(callsTrait(o.Name), "op "+o.Name+" の calls の口", o.Name)
+		}
+	}
 	if e.seamsParam != "" {
 		types.add("Seams", "基底の trait Seams", "")
 	}
@@ -218,6 +223,21 @@ func (e *emitter) checkNames() {
 		methods := e.names("trait " + d.typeName + " のメソッド")
 		for _, o := range d.ops {
 			methods.add(rustlang.Ident(short(o.Name)), "op "+o.Name, o.Name)
+		}
+	}
+	// calls の op の口（Requirement.RUST_REQ7 の「calls の op」）: 口の中の、呼ぶ先どうしと、Leaves のメソッドの、口 calls と op の引数 calls
+	for _, o := range e.leaves() {
+		if !e.hasCalls(o) {
+			continue
+		}
+		methods := e.names("trait " + callsTrait(o.Name) + " のメソッド")
+		for _, x := range e.callsEntries(o) {
+			methods.add(x.name, x.kind, o.Name)
+		}
+		params := e.names("trait Leaves のメソッド " + rustlang.Ident(short(o.Name)) + " の引数")
+		params.add("calls", "calls の口", "")
+		for _, p := range o.Params {
+			params.add(rustlang.Ident(p.Name), "引数 "+p.Name, o.Name)
 		}
 	}
 }

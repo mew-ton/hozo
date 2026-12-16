@@ -78,7 +78,7 @@
 - **効果は、仕様の例外を投げられる。`read` は、投げない**（決定 LANG_ADR257）。効果の宣言の `throws`（`effect fn createUser(user: User): throws EmailTaken effects users.post;`）は、その効果が投げうる例外の並び（`Effect.throws`）。投げたとき、その効果は、起きていない: 状態は、変わっていない。同じ例外を二度書けば REL_REQ1。いつ投げるかは、中身（トランスパイラが出すか、人が書く）が決め、言語は決めない。
 - `read` と効果を使えるのは、宣言した名前空間（状態の持ち主）の配線と `calls` だけ。別の名前空間は、その名前空間の op を通す（「配線からの呼び出し」の NS_REQ5）。`read` と効果に、`export` は付けられない（「op の宣言と本体」の「export」）。
 - どの配線も呼んでいない `read` と効果は診断しない。
-- **`implicit` の付いた 3 種の関数**（決定 LANG_ADR430、LANG_ADR503）: `implicit fn`（葉の `fn` と同じ、`throws` 可）、`implicit read fn`（戻り値必須、`reads` / `throws` / `effects` 不可）、`implicit effect fn`（戻り値省略可、`throws` 可、`reads` / `effects` 不可）。どれも本体と `calls` を持てない。プラグインのランタイムが本物を持ち、**デコレータの `implicit calls` からだけ、名前空間をまたいで呼べる**（配線や op の `calls` から直に呼べばエラー）。`implicit read fn` / `implicit effect fn` は、付けた先の `read fn` / `effect fn` の `reads` / `effects` を引き継ぐ。
+- **`implicit` の付いた 3 種の関数**（決定 LANG_ADR430、LANG_ADR503）: `implicit fn`（葉の `fn` と同じ、`throws` 可）、`implicit read fn`（戻り値必須、`reads` / `throws` / `effects` 不可）、`implicit effect fn`（戻り値省略可、`throws` 可、`reads` / `effects` 不可）。どれも本体と `calls` を持てない。プラグインのランタイムが本物を持ち、**デコレータの `implicit calls` からだけ、名前空間をまたいで呼べる**（配線や op の `calls` から直に呼べば RES_REQ4）。`implicit read fn` / `implicit effect fn` は、付けた先の `read fn` / `effect fn` の `reads` / `effects` を引き継ぐ。
 
 この節の細部は、決定 LANG_ADR341 が決めた。
 
@@ -124,12 +124,22 @@
 - `throws` は書ける。葉の op の中身を、検査器は見ないので、書いた例外が、その op の例外のすべて（「計算」の「Sig(O, v)」の手順 0）。
 - 葉の op が状態に触れるのは、付いたデコレータが運ぶ分だけ（「計算」の「デコレータが運ぶ reads と effects」と「デコレータが運ぶ implicit calls」）: デコレータの処理が状態に触れるのであって、葉の中身ではない。運ぶ節を持つデコレータは、配線や `calls` の op にも付けられ、葉の op が節を書けないことは、それによらない。
 
+### 核の印 `@extern` の付いた op
+
+核の印 `@extern` の付いた op（`main/docs/grammar.md`「op」の `OpMark`。決定 LANG_ADR444）は、既存のコードにある入口を、仕様に書き起こした op。中身は、既存のコードにあり、Hozo は作らない。
+
+- 本体（配線）を持てる（決定 LANG_ADR452）。`calls` の節も書ける（`calls` を持つ op。下の節）。本体と `calls` の節は、`@extern` のない op と同じく、両立しない（WIRE_REQ19）。
+- 本体を持てば、読む状態、効果、例外は、配線の op と同じく、本体から計算し、節には書かなくてよい（「節に書く要素」の配線の op の行）。
+- 本体を持たなければ、葉ではない: `reads` と `effects` の節を書ける（STATE_REQ5 に当たらない）。節に書いたものが、その op の読む状態、効果、例外の、自分で足す分（「節に書く要素」）。`calls` を持てば、呼ぶ先から決まるものに、足される。
+- `@extern` のない op は、`@extern` の付いた op を、本体からも `calls` からも呼べない（WIRE_REQ20）。`@extern` の付いた op どうしは、`calls` に書ける。
+- 言語の基底は、本体の有無によらず、受け取る口も、実装を受け取る口も、中身の枠も作らない（約束 `language.contracts.Base.Targets`）。
+
 ### `calls` を持つ op
 
-`calls` を持つ op（決定 LANG_ADR445、LANG_ADR453、LANG_ADR502）は、呼ぶ先の集合だけを宣言する op で、葉ではない（STATE_REQ5 に当たらない）。本体（配線）とは両立しない。
+`calls` を持つ op（決定 LANG_ADR445、LANG_ADR453、LANG_ADR502）は、呼ぶ先の集合だけを宣言する op で、葉ではない（STATE_REQ5 に当たらない）。本体（配線）とは両立しない（両方書けば WIRE_REQ19）。
 
 - 核の印 `@extern` が付いていない `calls` の op は、人が中身を書く op として扱い、言語の基底は、`calls` に宣言した相手だけを渡す口と、中身の枠を作る（宣言外はコンパイルエラー）。核の印 `@extern` が付いているときは、決定 LANG_ADR444 のとおり受け取る口も中身の枠も作らない。
-- `calls` に書ける相手は、配線の呼び出しと完全に同じ（`main/docs/resolve.md`「位置ごとに受け付ける種類」）。`implicit` の付いた関数は書けず、`@extern` のない op から `@extern` の op も呼べない（決定 LANG_ADR453）。循環呼び出しは WIRE_REQ7。
+- `calls` に書ける相手は、配線の呼び出しと完全に同じ（`main/docs/resolve.md`「位置ごとに受け付ける種類」）。`implicit` の付いた関数は書けず、`@extern` のない op から `@extern` の op も呼べない（本体からも `calls` からも。WIRE_REQ20。決定 LANG_ADR453）。循環呼び出しは WIRE_REQ7。
 - 前の場合が限られた効果（決定 LANG_ADR449）を `calls` に書いても、その前提条件は `calls` の op の呼び出し元へ引き継がない（決定 LANG_ADR502）。
 
 ### 節に書く要素
@@ -138,8 +148,8 @@
 
 | 関数 | 節に書くもの |
 |---|---|
-| 中身のない関数（葉の op、`effect fn`、`read fn`、`@extern` のみの op） | 自分で足す分が、すべて。書いたものが、定義（「葉の op」、「read と効果」）。葉の op は、`reads` と `effects` を書けない（STATE_REQ5） |
-| 配線の op、`calls` を持つ op | 書かなくてよい（同 LANG_ADR271、LANG_ADR445、LANG_ADR502）。書いたものは、計算した分に、足される |
+| 中身のない関数（葉の op、`effect fn`、`read fn`、本体も `calls` も持たない `@extern` の op） | 自分で足す分が、すべて。書いたものが、定義（「葉の op」、「read と効果」）。葉の op は、`reads` と `effects` を書けない（STATE_REQ5） |
+| 配線の op（本体を持つ `@extern` の op を含む: 決定 LANG_ADR452）、`calls` を持つ op | 書かなくてよい（同 LANG_ADR271、LANG_ADR445、LANG_ADR502）。書いたものは、計算した分に、足される |
 
 配線と `calls` の op の節:
 
@@ -512,7 +522,7 @@ fn bad(order: Order) {
 | デコレータの `implicit calls` 節（通常の op を指すとき。決定 LANG_ADR503） | そのデコレータを宣言した名前空間 |
 | デコレータの引数に渡した op（`any op` の引数。名前付きのデコレータが固定した引数を含む） | デコレータを付けた宣言の名前空間（名前付きのデコレータの固定した引数なら、その別名の宣言の名前空間） |
 
-- `implicit` の付いた 3 種の関数（`implicit fn`、`implicit read fn`、`implicit effect fn`）は、名前空間をまたいで `implicit calls` からだけ呼べる（`export` は不要。配線と op の `calls` からは同じ名前空間でも直に呼べない。決定 LANG_ADR430、LANG_ADR503）。
+- `implicit` の付いた 3 種の関数（`implicit fn`、`implicit read fn`、`implicit effect fn`）は、名前空間をまたいで `implicit calls` からだけ呼べる（`export` は不要。配線と op の `calls` からは同じ名前空間でも直に呼べない: RES_REQ4。決定 LANG_ADR430、LANG_ADR503）。
 
 当たらないもの: 分類の対象にする（`classify C of ns.op`）、ドキュメンテーションコメントの `@see`、`bind` の対象の名前空間に含まれること。
 
@@ -857,8 +867,8 @@ val fee = match (order by Shipping) {
 - **運ばれる呼び出し**（`Op.carried.calls`、`Read.carried.calls`、`Effect.carried.calls`）: 宣言に付いたデコレータ（書いた順）と、各引数に付いたデコレータ（引数の順、デコレータを書いた順）の `implicit calls` の要素を、節の順・書いた順に並べる。同じ関数への複数回の適用を区別するため、重複は初出に寄せず保つ（決定 LANG_ADR504）。相手が `implicit read fn` なら付けた先の `Read.state` を、相手が `implicit effect fn` なら付けた先の `Effect.target` と `Effect.writes` を当てはめる。
 - **計算への伝わり方**（決定 LANG_ADR503）:
   - **`op` に付いたとき**（およびその `op` の引数に付いたとき）: 相手が持つ例外・効果・読む状態は、その `op` の `Sig(O, v)`（`E`、`F`、`R`）に加わる（順は分からないので、`rel` と `succ` は `unknown`）。
-  - **`effect fn` に付いたとき**（およびその引数に付いたとき）: 相手が `throws` を持てば、その例外は `Effect.throws` に加わる。相手が `reads` や別の `effects` を持つものは不可（エラー）。
-  - **`read fn` に付いたとき**（およびその引数に付いたとき）: `read fn` は例外も効果も持たないので、相手が `throws` や `effects` を持つものは不可（エラー）。
+  - **`effect fn` に付いたとき**（およびその引数に付いたとき）: 相手が `throws` を持てば、その例外は `Effect.throws` に加わる。相手が `reads` や別の `effects` を持つものは不可（DEC_REQ28）。
+  - **`read fn` に付いたとき**（およびその引数に付いたとき）: `read fn` は例外も効果も持たないので、相手が `throws` や `effects` を持つものは不可（DEC_REQ28）。
 
 ### コメントの中のタグ
 

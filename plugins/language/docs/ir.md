@@ -21,7 +21,7 @@ TypeScript 風の記法で書く。`?` は省略可（JSON での扱いは「JSO
 
 ```ts
 interface Program {
-  version: "0.37";                  // この文書の版。Program か View の構造が変わったら上げる（「版」）
+  version: "0.38";                  // この文書の版。Program か View の構造が変わったら上げる（「版」）
   namespaces: Namespace[];        // グローバルは name "" の Namespace として先頭に置く
   binds: Bind[];
   projects: Project[];            // 設定の projects で読んだ、別のプロジェクト（main/docs/config.md「別の場所の定義」。決定 LANG_ADR496）。
@@ -172,7 +172,7 @@ interface Ambient extends DeclBase {   // `ambient 名前: 型;`（main/docs/che
 
 interface Effect extends DeclBase {
   kind: "effect";
-  implicit?: boolean;             // `implicit effect fn` か（決定 LANG_ADR430、LANG_ADR503、LANG_ADR504。実装で版を上げるときに足す。真なら target と writes を持たない）
+  implicit: boolean;              // `implicit effect fn` か（決定 LANG_ADR430、LANG_ADR503、LANG_ADR504。真なら target と writes を持たない）
   params: OpParam[];              // 受け取る値（`effect fn e(order: Order): effects …;`）。なければ []
   throws: string[];               // この効果が投げうる例外の FQN（`: throws E effects …`。main/docs/check.md「read と効果」）。ユニオンは展開済み。
                                   // 付いたデコレータ（および引数のデコレータ）の `implicit calls` から伝わる例外も含む（決定 LANG_ADR503）。書いた順で、なければ []
@@ -180,8 +180,8 @@ interface Effect extends DeclBase {
   writes?: string[];              // この効果が書き込む基底の状態の FQN（main/docs/check.md「状態の形」の「効果が書き込む状態」。implicit が真のときは持たない）
   row?: RowTransition;            // 行の遷移（`as` の節。main/docs/check.md「行の遷移」）。書いていなければ持たない。
                                   // 持つのは、target が builtin の効果だけ
-  carried?: {                     // 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR504。実装で版を上げるときに足す）
-    calls: CarriedCall[];
+  carried: {                      // 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR504）
+    calls: CarriedCall[];         // なければ []
   };
 }
 
@@ -210,12 +210,12 @@ interface RowTransition {         // 効果の後、受け取った行が、ど�
 ```ts
 interface Read extends DeclBase {
   kind: "read";
-  implicit?: boolean;             // `implicit read fn` か（決定 LANG_ADR430、LANG_ADR503、LANG_ADR504。実装で版を上げるときに足す。真なら state を持たない）
+  implicit: boolean;              // `implicit read fn` か（決定 LANG_ADR430、LANG_ADR503、LANG_ADR504。真なら state を持たない）
   params: OpParam[];              // 読むときに受け取る値（`read fn r(email: Email): User? reads users;`）。なければ []
   returns: Type;                  // 結果の型。いつもあり、never にはならない
   state?: string;                 // 読む基底の状態の FQN。宛先は一つだけ（main/docs/check.md「read の宛先」。implicit が真のときは持たない）
-  carried?: {                     // 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR504。実装で版を上げるときに足す）
-    calls: CarriedCall[];
+  carried: {                      // 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR504）
+    calls: CarriedCall[];         // なければ []
   };
 }
 ```
@@ -261,8 +261,9 @@ interface Decorator extends DeclBase {
   params: Param[];
   fn: boolean;                    // 関数に付けるデコレータ（`decorator fn`）か。真なら targets は ["op"]。
                                   // 節（throws / catches / reads / effects）と body を持てるのは、fn が真の宣言だけ
-  targets: ("op" | "field" | "state" | "exception" | "scalar" | "model" | "union" | "effect" | "read" | "classify" | "decorator" | "case")[];
-                                  // `decorator fn` なら ["op"]。case は、分類のケース。classify は、分類の宣言そのもの
+  targets: ("op" | "field" | "state" | "exception" | "scalar" | "model" | "union" | "effect" | "read" | "param" | "classify" | "decorator" | "case")[];
+                                  // `decorator fn` なら ["op"]。case は、分類のケース。classify は、分類の宣言そのもの。
+                                  // param は、op、exception、effect、read の引数（OpParam.decorators。決定 LANG_ADR431）
   caseTargets: CaseKind[];        // targets の "case" ごとの、絞り（書かれた順）。なければ []
   entry: boolean;                 // @entry が付いているか（このデコレータの付いた fn は、境界の入口。main/docs/grammar.md「decorator の宣言」）
   hint: boolean;                  // @hint が付いているか（解釈されなくても、よい。DEC_REQ22）
@@ -275,8 +276,8 @@ interface Decorator extends DeclBase {
   effects: EffectRef[];           // `effects` の節の要素（同じ）。形は「op」の EffectRef（ユニオンは展開済み）で、any effect の引数は
                                   // named の effect に "$param:名前"。なければ []
                                   // 付いた op に何が運ばれるかは Op.carried（main/docs/check.md「デコレータが運ぶ reads と effects」）
-  implicitCalls?: Callee[];       // `implicit calls` の節の相手（書かれた順、重複は最初の出現に寄せる。proceed は入らない。なければ []）。
-                                  // 決定 LANG_ADR430、LANG_ADR503、LANG_ADR504。実装で版を上げるときに足す
+  implicitCalls: Callee[];        // `implicit calls` の節の相手（書かれた順、重複は最初の出現に寄せる。proceed は入らない。なければ []）。
+                                  // 決定 LANG_ADR430、LANG_ADR503、LANG_ADR504
   body?: Wiring;                  // 本体（main/docs/grammar.md「デコレータの本体」）。本体のない宣言には、ない。形は「配線」の Wiring で、
                                   // 包んだ op の中身を呼ぶ所は、Callee が proceed の呼び出し（包んだ関数の引数の名前は、IR に渡さない。params にも入らない）。値の型の引数（Param）は、
                                   // Atom の name の、path の頭の名前で読む。意味は main/docs/check.md「デコレータの本体」
@@ -325,33 +326,35 @@ interface CatchesClause {
 interface Op extends DeclBase {
   kind: "op";
   exported: boolean;              // `export` が付いているか（main/docs/check.md「export」）
-  implicit?: boolean;             // `implicit fn` か（決定 LANG_ADR503、LANG_ADR504。実装で版を上げるときに足す。真なら body / calls / reads / effects を持たない）
+  implicit: boolean;              // `implicit fn` か（決定 LANG_ADR503、LANG_ADR504。真なら body を持たず、calls / reads / effects は []）
+  extern?: string;                // 核の印 `@extern` の引数（既存のコードの場所。書いたまま）。付いていなければ持たない。
+                                  // body は、持つことも、持たないこともある（main/docs/check.md「核の印 `@extern` の付いた op」。決定 LANG_ADR444、LANG_ADR452）
   params: OpParam[];
   returns?: Type;                 // ないのは void。決して返さない op は { kind: "never" }
   effects: EffectRef[];           // 節に書かれた effects（書かれた順。ユニオンは展開済み）。書いていなければ []。
                                   // 書けるのは配線・`calls`・`@extern` の op（葉は STATE_REQ5）。本体または calls が行う効果は、body / calls と signature にある。
                                   // デコレータが運ぶものは含まない
   reads: ReadRef[];               // 節に書かれた reads（書かれた順、重複は最初の出現に寄せる）。書いていなければ []。同上
-  calls?: Callee[];               // 節に書かれた calls（書かれた順、重複は最初の出現に寄せる。proceed は入らない）。書いていなければ []。
-                                  // body とは両立しない（決定 LANG_ADR445、LANG_ADR502、LANG_ADR504。実装で版を上げるときに足す）
+  calls: Callee[];                // 節に書かれた calls（書かれた順、重複は最初の出現に寄せる。proceed は入らない）。書いていなければ []。
+                                  // body とは両立しない（決定 LANG_ADR445、LANG_ADR502、LANG_ADR504）
   carried: {                      // デコレータの reads / effects と implicit calls が、この op に運ぶもの（main/docs/check.md「デコレータが運ぶ reads と effects」「デコレータが運ぶ implicit calls」）。
     reads: ReadRef[];             // decorators の順、節の順、引数に書いた順。重複は最初の出現に寄せる。なければ []
     effects: EffectRef[];         // ユニオンは展開済み。同じ順。なければ []
-    calls?: CarriedCall[];        // 宣言と引数のデコレータの `implicit calls` が運ぶ呼び出し（適用順、重複を保つ。決定 LANG_ADR504。実装で版を上げるときに足す）
+    calls: CarriedCall[];         // 宣言と引数のデコレータの `implicit calls` が運ぶ呼び出し（適用順、重複を保つ。なければ []。決定 LANG_ADR504）
   };                              // 葉の op が状態に触れるのは、この分だけ（main/docs/check.md「葉の op」）。配線と calls の op にも運ばれ、どれも signature に入る
   throws: ThrowsClause[];         // 書かれた throws
-  body?: Wiring;                  // ないのは葉または calls の op
+  body?: Wiring;                  // ないのは葉、calls の op、extern を持つ op
   signature: Signature;           // 計算結果。自分の名前空間から見た関数の型（main/docs/check.md「計算」）
 }
 
 interface OpParam {
   name: string;
   type: Type;
-  decorators?: Application[];     // 引数に付けたデコレータ（書いた順。なければ []。決定 LANG_ADR431、LANG_ADR504。実装で版を上げるときに足す）
+  decorators: Application[];      // 引数に付けたデコレータ（書いた順。なければ []。決定 LANG_ADR431、LANG_ADR504）
   span: Span;
 }   // op、exception、effect、read の引数。説明は、その宣言の description.params から引く
 
-// デコレータの `implicit calls` が運ぶ呼び出し一つ（決定 LANG_ADR430、LANG_ADR503、LANG_ADR504。実装で版を上げるときに足す）。
+// デコレータの `implicit calls` が運ぶ呼び出し一つ（決定 LANG_ADR430、LANG_ADR503、LANG_ADR504）。
 // 同じ関数への複数回の適用を区別するため、重複は初出に寄せず、適用の順・節の順・書いた順に並べる。
 interface CarriedCall {
   callee: Callee;                 // 運ばれた呼び出し先（proceed は入らない）
@@ -550,6 +553,8 @@ type ArgValue =
   | { kind: "list"; items: ArgValue[] };
 ```
 
+**同じ FQN の `Decorator` が、いくつも並びうる**（付け先ごとに、同じ名前で宣言したもの。決定 LANG_ADR431）。どの二つも、`targets` が重ならない（重なれば RES_REQ6。`main/docs/resolve.md`「名前空間の併合と重複」）。`Application.decorator` は、FQN だけを持ち、どの宣言かは、`Application` の置き場の種類で決まる: `OpParam.decorators` なら `"param"`、`Classify.cases[].decorators` なら `"case"`、model のフィールドなら `"field"`、宣言の `decorators` なら、その宣言の `kind`（`"op"`、`"read"` など）を `targets` に持つ、ただ一つの宣言。
+
 `DeclBase.decorators` の並びは書かれた順（上から下）。`repeatable` なデコレータは、同じ `decorator` の `Application` が、付けた数だけ、書かれた順に並ぶ。入れ子の構造にはせず、この順序付きの列で表す（決定 LANG_ADR5）。動かしたときに、op を包むデコレータが重なる順の持ち主は、約束 `language.contracts.Base.DecoratorOrder`。
 
 ### bind
@@ -620,7 +625,7 @@ interface Bind {
 
 ```ts
 interface View {
-  version: "0.37"; 
+  version: "0.38"; 
   viewer: string;                 // 見る側の名前空間の FQN
   config: NamespaceConfig;        // この View の単位での viewer の設定
   files: string[];                // この View の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル
@@ -713,7 +718,7 @@ interface ViewedSignature extends Signature {   // Signature は Sig(O, viewer)
 
 ```ts
 interface Spec {                  // 出力に依らない部分。要求に、一度だけ
-  version: "0.37";                 // View.version
+  version: "0.38";                 // View.version
   namespaces: Record<string, NamespaceConfig[]>;   // View.namespaces
   program: Program;               // 全体そのまま。合成した model（ViewedSignature.params）は、含まない
 }
@@ -742,7 +747,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 ## 版
 
-`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.37"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 LANG_ADR188）は、0.6 の中にある。
+`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.38"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 LANG_ADR188）は、0.6 の中にある。
 
 **版が覆うもの**（決定 LANG_ADR67）: IR の構造と、やり取りの形のほかに、マニフェストの鍵（`plugins/language/docs/plugin-protocol.md`「マニフェスト」）と、語彙のプラグインが配る語彙の宣言（`main/docs/vocab.md`「語彙のプラグインが配る語彙」）。鍵や宣言を足せば、小さい版を、なくすか、意味を変えれば、大きい版を上げる。この決まりが効くのは、1.0 から（下の「今は、0.x」）。
 
@@ -752,6 +757,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 | 版 | 変わったこと |
 |---|---|
+| 0.38 | `Op` に `implicit`、`calls`、`carried.calls` を、`Read` と `Effect` に `implicit` と `carried`（`calls`）を、`OpParam` に `decorators` を、`Decorator` に `implicitCalls` を、`Decorator.targets` に `"param"` を足し、同じ FQN の `Decorator` が、付け先ごとに並びうるようにし（「デコレータの適用」）、`Op` に `extern`（核の印 `@extern`。決定 LANG_ADR444）を足し、型 `CarriedCall` を足した（`calls` の op、`implicit` の関数、デコレータの `implicit calls`、引数のデコレータ。決定 LANG_ADR430、LANG_ADR431、LANG_ADR502〜LANG_ADR504）。`implicit` が真の `Read` は `state` を、`Effect` は `target` と `writes` を持たない（ほかの構造と、やり取りの形は、0.37 と同じ） |
 | 0.37 | `Scalar` に、省ける `ambient` を足し、`base` を省けるようにした（`ambient` の型。決定 LANG_ADR133、LANG_ADR456）。`base` を必ず読む側は、`ambient` の型で `base` がないことを扱う（ほかの構造と、やり取りの形は、0.36 と同じ） |
 | 0.36 | `Program.projects` と、宣言の `project`（設定の `projects` で読んだ、別のプロジェクトの宣言。決定 LANG_ADR496） |
 | 0.35 | `Model`、`Scalar`、`Union`、`Exception`、`Classify`、`Decorator` に `exported`（宣言の前の `export`。決定 LANG_ADR493）を足した。足すだけの変更（ほかの構造と、やり取りの形は、0.34 と同じ） |

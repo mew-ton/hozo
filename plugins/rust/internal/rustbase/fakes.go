@@ -54,7 +54,8 @@ func (m fakeMethod) call(recv, typ string) string {
 	return "        self." + recv + m.name + ".call(" + rustlang.RustString(typ+"."+m.name) + ", " + tuple + ", " + real + ")\n"
 }
 
-// opFakeMethods は、op の並び ops の、口のメソッド（Leaves、<M>Ops）。real が真なら、本物 self.real.<メソッド> を呼ぶ。
+// opFakeMethods は、op の並び ops の、口のメソッド（Leaves、<M>Ops）。real が真なら（Leaves）、本物 self.real.<メソッド> を呼ぶ。
+// calls の op の口 calls は、覚えず、本物を呼ぶクロージャにだけ渡す（Requirement.RUST_REQ13）。
 func (e *emitter) opFakeMethods(ops []*ir.Op, real bool) []fakeMethod {
 	var out []fakeMethod
 	for _, o := range ops {
@@ -64,7 +65,12 @@ func (e *emitter) opFakeMethods(ops []*ir.Op, real bool) []fakeMethod {
 			m.types = append(m.types, e.rustType(p.Type, o.Name))
 		}
 		if real {
-			m.real = "self.real." + m.name + "(" + strings.Join(m.args, ", ") + ")"
+			args := m.args
+			if e.hasCalls(o) {
+				m.sig = e.leafSignature(o, e.homePath(e.view.Viewer, "")+"::")
+				args = append([]string{"calls"}, args...)
+			}
+			m.real = "self.real." + m.name + "(" + strings.Join(args, ", ") + ")"
 		}
 		out = append(out, m)
 	}
@@ -115,10 +121,10 @@ func (e *emitter) genTestFakes() string {
 
 	if leaves := e.leaves(); len(leaves) > 0 {
 		iface := home + "::Leaves"
-		blocks = append(blocks, fakeStruct(doc("LeavesFake は、人が実装する葉の op（"+iface+"）のにせもの。葉ごとに、フィールド一つ。\n言われていない葉は、本物（new_ops に渡したもの）を呼ぶ。", ""),
+		blocks = append(blocks, fakeStruct(doc("LeavesFake は、人が実装する op（"+iface+"）のにせもの。op ごとに、フィールド一つ。\n言われていない op は、本物（new_ops に渡したもの）を呼ぶ。", ""),
 			"LeavesFake", iface, "WithLeavesFake", "fake.", e.opFakeMethods(leaves, true))...)
 		blocks = append(blocks[:len(blocks)-1], withStruct("LeavesFake", iface), blocks[len(blocks)-1])
-		fields = append(fields, field{"leaves", "LeavesFake", "leaves は、葉のにせもの。言われていない葉は、本物を呼ぶ。"})
+		fields = append(fields, field{"leaves", "LeavesFake", "leaves は、人が実装する op のにせもの。言われていない op は、本物を呼ぶ。"})
 		param := human("leaves")
 		humans = append(humans, param+": std::rc::Rc<dyn "+iface+">")
 		args = append(args, "std::rc::Rc::new(WithLeavesFake {\n            fake: f.leaves.clone(),\n            real: "+param+",\n        })")

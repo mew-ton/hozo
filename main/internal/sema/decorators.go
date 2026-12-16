@@ -25,11 +25,12 @@ const (
 	siteClassify
 	siteDecorator
 	siteCase
+	siteParam
 )
 
 // String は設計書の語。
 func (k siteKind) String() string {
-	return [...]string{"op", "field", "state", "exception", "scalar", "model", "union", "effect", "read", "classify", "decorator", "分類のケース"}[k]
+	return [...]string{"op", "field", "state", "exception", "scalar", "model", "union", "effect", "read", "classify", "decorator", "分類のケース", "引数"}[k]
 }
 
 // target は対応する Decorator.targets の値。付けられない種類なら ok が false。
@@ -59,6 +60,8 @@ func (k siteKind) target() (ir.DecoratorTarget, bool) {
 		return ir.TargetDecorator, true
 	case siteCase:
 		return ir.TargetCase, true
+	case siteParam:
+		return ir.TargetParam, true
 	}
 	return nil, false
 }
@@ -73,6 +76,14 @@ type appSite struct {
 	op *opSite
 	// caseOf は付けた先が分類のケースのとき、その分類。
 	caseOf *ir.Classify
+	// lowered は、*out に並べた適用ごとの、書いた適用と、指す宣言（*out と同じ並び）。
+	lowered []loweredApp
+}
+
+// loweredApp は、下ろした適用一つの、書いた適用と、指す宣言（名前付きなら汎用の側）。
+type loweredApp struct {
+	decl    *ast.Decorator
+	generic *ir.Decorator
 }
 
 // opSite はデコレータを付けた先の op。
@@ -97,14 +108,15 @@ func (a *analyzer) lowerApplications() {
 	for _, site := range a.sites {
 		seen := map[string]source.Span{}
 		for _, d := range site.decos {
-			app, ok := a.lowerApplication(d, site)
+			app, generic, ok := a.lowerApplication(d, site)
 			if !ok {
 				continue
 			}
-			a.checkDEC13(app, d, seen)
+			a.checkDEC13(app, generic, d, seen)
 			*site.out = append(*site.out, app)
+			site.lowered = append(site.lowered, loweredApp{decl: d, generic: generic})
 			if site.op != nil {
-				a.carry(site.op, app, d)
+				a.carry(site.op, app, generic, d)
 			}
 		}
 	}
@@ -125,13 +137,8 @@ type carrier struct {
 // 要しない）。位置はその適用。
 //   - READS_REQ1: op に運ばれた状態（か、その read）が、別の名前空間のもの。
 //   - STATE_REQ2: op に運ばれた効果が、別の名前空間のもの。
-func (a *analyzer) carry(site *opSite, app ir.Application, d *ast.Decorator) {
-	sym := a.syms[app.Decorator]
-	if sym == nil {
-		return
-	}
-	dec, ok := a.lower(sym).(*ir.Decorator)
-	if !ok || (len(dec.Reads) == 0 && len(dec.Effects) == 0) {
+func (a *analyzer) carry(site *opSite, app ir.Application, dec *ir.Decorator, d *ast.Decorator) {
+	if dec == nil || (len(dec.Reads) == 0 && len(dec.Effects) == 0) {
 		return
 	}
 	op, name := site.op, site.sym.fqn
@@ -230,11 +237,9 @@ func argTargets(v ir.ArgValue) []string {
 
 // checkDEC13 は DEC_REQ13（main/docs/check.md「デコレータ」）: @repeatable の印のないデコレータが、同じ宣言に二度付いている
 // （引数が違っても）。名前付きデコレータは展開後の汎用デコレータで比べ、印も汎用デコレータのものを見る。
-func (a *analyzer) checkDEC13(app ir.Application, d *ast.Decorator, seen map[string]source.Span) {
-	if sym := a.syms[app.Decorator]; sym != nil {
-		if dec, ok := a.lower(sym).(*ir.Decorator); ok && dec.Repeatable {
-			return
-		}
+func (a *analyzer) checkDEC13(app ir.Application, dec *ir.Decorator, d *ast.Decorator, seen map[string]source.Span) {
+	if dec != nil && dec.Repeatable {
+		return
 	}
 	if first, dup := seen[app.Decorator]; dup {
 		a.errorf("DEC_REQ13", d.Name.Span, "デコレータ %s が同じ宣言に二度付いている（何度も付けられるのは、宣言に @repeatable を持つデコレータだけ）", app.Decorator).Related = append([]diag.Related{}, related(first, "最初の適用"))
@@ -244,29 +249,36 @@ func (a *analyzer) checkDEC13(app ir.Application, d *ast.Decorator, seen map[str
 }
 
 // lowerApplication は一つの適用。名前付きデコレータは汎用デコレータと固定した引数に展開する。
-func (a *analyzer) lowerApplication(d *ast.Decorator, site *appSite) (ir.Application, bool) {
+// 返す *ir.Decorator は、適用が指す宣言（名前付きなら汎用の側。付け先ごとに並べた宣言なら、選んだもの）。
+func (a *analyzer) lowerApplication(d *ast.Decorator, site *appSite) (ir.Application, *ir.Decorator, bool) {
 	r, ok := a.resolve(d.Name, site.sc, acDecorator)
 	if !ok {
-		return ir.Application{}, false
+		return ir.Application{}, nil, false
 	}
-	dec, ok := a.lower(r.sym).(*ir.Decorator)
+	sym := a.overloadFor(r.sym, site.kind, site.caseOf)
+	dec, ok := a.lower(sym).(*ir.Decorator)
 	if !ok {
-		return ir.Application{}, false
+		return ir.Application{}, nil, false
+	}
+	if len(r.sym.overloads) > 0 && !a.fits(dec, site.kind, site.caseOf) {
+		// 付け先ごとに並べた宣言の、どれにも合わない（DEC_REQ1）。引数を、どの宣言で対応付けるかが決まらないので、適用を下ろさない
+		a.errorf("DEC_REQ1", d.Name.Span, "デコレータ %s は %s に付けられない（同じ名前の宣言の for: %s）", dec.Name, site.kind, a.overloadTargets(r.sym))
+		return ir.Application{}, nil, false
 	}
 	if d.FromDoc && !dec.Hint {
 		a.errorf("DEC_REQ25", d.Name.Span, "説明のコメントの中に、タグとして書けるのは、@hint の付いたデコレータ（解釈されなくてよい、注記）だけ。%s は、宣言の前に @%s(…) と書く", dec.Name, d.Name.String())
-		return ir.Application{}, false
+		return ir.Application{}, nil, false
 	}
 	if d.FromDoc && !takesOneString(dec) {
 		a.errorf("DEC_REQ25", d.Name.Span, "説明のコメントの中に、タグとして書けるのは、文章を一つ取るデコレータ（引数が string の一つ）だけ。%s は、宣言の前に @%s(…) と書く", dec.Name, d.Name.String())
-		return ir.Application{}, false
+		return ir.Application{}, nil, false
 	}
 	app := ir.Application{Decorator: dec.Name, Span: a.irSpan(d.Span)}
 	generic := dec
 	if dec.Alias != nil {
 		generic, ok = a.aliasTarget(dec)
 		if !ok {
-			return ir.Application{}, false
+			return ir.Application{}, nil, false
 		}
 		app.Decorator, app.Via = generic.Name, ir.Opt(dec.Name)
 		app.Args = append([]ir.Arg{}, dec.Alias.Args...)
@@ -277,7 +289,62 @@ func (a *analyzer) lowerApplication(d *ast.Decorator, site *appSite) (ir.Applica
 		app.Args = a.lowerArgs(d.Args, dec, site.sc, d.Span, "DEC_REQ11")
 	}
 	a.checkDEC1(generic, site, d)
-	return app, true
+	return app, generic, true
+}
+
+// overloadFor は、名前の表に残ったデコレータの宣言 sym に、付け先ごとに並べた宣言があれば（決定 LANG_ADR431）、付けた所の種類 kind
+// （分類のケースなら、その分類 caseOf）を付け先に持つ宣言を選ぶ（main/docs/resolve.md「位置ごとに受け付ける種類」の、デコレータの適用の
+// 名前の行）。並べた宣言がないか、どれも合わなければ sym（合わないことは、呼び手が DEC_REQ1 にする）。
+func (a *analyzer) overloadFor(sym *symbol, kind siteKind, caseOf *ir.Classify) *symbol {
+	for _, o := range sym.overloads {
+		if dec, ok := a.lower(o).(*ir.Decorator); ok && a.fits(dec, kind, caseOf) {
+			return o
+		}
+	}
+	return sym
+}
+
+// decoratorFor は、FQN が fqn のデコレータの宣言のうち、付けた所の種類 kind に付けられるもの（overloadFor）を、下ろしたもの。
+func (a *analyzer) decoratorFor(fqn string, kind siteKind) *ir.Decorator {
+	sym := a.syms[fqn]
+	if sym == nil {
+		return nil
+	}
+	dec, _ := a.lower(a.overloadFor(sym, kind, nil)).(*ir.Decorator)
+	return dec
+}
+
+// fits は、デコレータ dec の targets に、付けた所の種類 kind（分類のケースなら、caseOf のケースを含む絞り）があるか（DEC_REQ1 の照合）。
+func (a *analyzer) fits(dec *ir.Decorator, kind siteKind, caseOf *ir.Classify) bool {
+	t, ok := kind.target()
+	if !ok {
+		return false
+	}
+	if kind == siteCase {
+		for _, k := range dec.CaseTargets {
+			if k.Matches(caseOf) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, want := range dec.Targets {
+		if want == t {
+			return true
+		}
+	}
+	return false
+}
+
+// overloadTargets は、付け先ごとに並べたデコレータの宣言の、付け先を、宣言の順につないだもの（DEC_REQ1 のメッセージ）。
+func (a *analyzer) overloadTargets(sym *symbol) string {
+	var parts []string
+	for _, o := range sym.overloads {
+		if dec, ok := a.lower(o).(*ir.Decorator); ok {
+			parts = append(parts, targetsString(dec))
+		}
+	}
+	return strings.Join(parts, " / ")
 }
 
 // takesOneString は、dec が、文字列を一つ取るデコレータか（main/docs/check.md「コメントの中のタグ」）: 名前付きデコレータでなく、
@@ -790,11 +857,12 @@ func (a *analyzer) lowerDecoratorDecl(s *symbol, d *ast.DecoratorDecl, sc *scope
 	}
 	a.checkREL1(s.fqn, dec.Throws, d.Span)
 	a.checkREL1(s.fqn, dec.OuterThrows, d.Span)
+	a.lowerImplicitCalls(s, d, dec, sc)
 	if d.Hint {
 		// DEC_REQ22: @hint を、付けられない宣言（main/docs/check.md「デコレータ」）
 		var why []string
 		if len(d.Clauses) > 0 {
-			why = append(why, "振る舞いを言う節（throws、outer throws、catches、reads、effects）を持つ")
+			why = append(why, "振る舞いを言う節（throws、outer throws、catches、reads、effects、implicit calls）を持つ")
 		}
 		if d.Body != nil {
 			why = append(why, "本体を持つ")

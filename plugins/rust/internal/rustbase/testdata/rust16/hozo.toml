@@ -73,3 +73,8 @@ out         = "src/c/wires"
 namespace   = "c.tests"
 transpilers = ["rust"]
 out         = "src/c/tests"
+
+[[emit]]
+namespace   = "c.ports"
+transpilers = ["rust"]
+out         = "src/c/ports"

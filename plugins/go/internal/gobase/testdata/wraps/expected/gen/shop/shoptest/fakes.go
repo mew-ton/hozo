@@ -11,8 +11,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
-// LeavesFake は、人が実装する葉の op（shop.Leaves）のにせもの。葉ごとに、フィールド一つ。
-// 言われていない葉は、本物（NewOps に渡したもの）を呼ぶ。
+// LeavesFake は、人が実装する op（shop.Leaves）のにせもの。op ごとに、フィールド一つ。
+// 言われていない op は、本物（NewOps に渡したもの）を呼ぶ。
 type LeavesFake struct {
 	Lookup runtime.Fake[struct{ Id string }, shop.Item]
 	Save   runtime.Fake[struct{ Item shop.Item }, shop.Item]
@@ -102,7 +102,7 @@ func (o seamsFake) CloseTraceTraced(ctx context.Context, body func(ctx context.C
 
 // Fakes は、名前空間 shop の、テストの中の組み立て（NewOps）に使う、にせもの。フィールドは、New の引数の順。零値のまま、使える。
 type Fakes struct {
-	// Leaves は、葉のにせもの。言われていない葉は、本物を呼ぶ。
+	// Leaves は、人が実装する op のにせもの。言われていない op は、本物を呼ぶ。
 	Leaves LeavesFake
 	// Gate は、分類 gate.Gate の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
 	Gate GateCasesFake

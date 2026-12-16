@@ -61,10 +61,16 @@ func (e *emitter) genOps() string {
 	if len(leaves) > 0 {
 		methods = nil
 		for _, o := range leaves {
-			methods = append(methods, doc(opComment(o), "    ")+"    "+e.opSignature(o)+unwrittenBody(o.Name))
+			methods = append(methods, doc(opComment(o), "    ")+"    "+e.leafSignature(o, "")+unwrittenBody(o.Name))
 		}
-		blocks = append(blocks, doc("Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。\n実装は Impl::new の引数 leaves に渡す。"+unwrittenNote, "")+
+		blocks = append(blocks, doc("Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。\n実装は Impl::new の引数 leaves に渡す。"+unwrittenNote, "")+
 			unwrittenAllow+block("pub trait Leaves", methods))
+		// calls の op の口（Leaves の並び）
+		for _, o := range leaves {
+			if e.hasCalls(o) {
+				blocks = append(blocks, e.callsTraitBlock(o))
+			}
+		}
 	}
 
 	// <M>Ops: 単位の対象の配線が呼ぶ、別の名前空間 M ごとに一つ（名前空間の FQN の辞書順）。メソッドは、M の op のうち、単位の対象の
@@ -74,7 +80,7 @@ func (e *emitter) genOps() string {
 		for _, o := range d.ops {
 			methods = append(methods, doc(e.depOpComment(o), "    ")+"    "+e.opSignature(o)+";\n")
 		}
-		blocks = append(blocks, doc(d.typeName+" は名前空間 "+d.namespace+" の op のうち、この名前空間の配線が呼ぶもの。実装は Impl::new の引数 "+d.param+" に渡す。", "")+
+		blocks = append(blocks, doc(d.typeName+" は名前空間 "+d.namespace+" の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 "+d.param+" に渡す。", "")+
 			block("pub trait "+d.typeName, methods))
 	}
 
@@ -168,6 +174,9 @@ func (e *emitter) genOps() string {
 				target = "self.leaves." + rustlang.Ident(short(o.Name))
 			}
 			call := target + "(" + args + ")"
+			if place == placeLeaf && e.hasCalls(o) {
+				call = target + "(" + joinArgs("self", args) + ")"
+			}
 			decorators := make([]string, len(seams))
 			for i := len(seams) - 1; i >= 0; i-- {
 				decorators[i] = "@" + seams[i].decorator
@@ -194,6 +203,10 @@ func (e *emitter) genOps() string {
 		switch place {
 		case placeLeaf:
 			inner = "self.leaves." + rustlang.Ident(short(o.Name)) + "(" + args + ")"
+			if e.hasCalls(o) {
+				// Impl が、口 <Op>Calls を満たす（Requirement.RUST_REQ7 の「calls の op」）
+				inner = "self.leaves." + rustlang.Ident(short(o.Name)) + "(" + joinArgs("self", args) + ")"
+			}
 		case placeNever:
 			inner = "Err(" + e.neverException(o) + " {}.into())"
 		default:
@@ -216,7 +229,129 @@ func (e *emitter) genOps() string {
 		}
 		calls = append(calls, "    "+e.opSignature(o)+" {\n        Impl::"+rustlang.Ident(short(o.Name))+"("+strings.Join(names, ", ")+")\n    }\n")
 	}
-	return strings.Join(append(blocks, block("impl Ops for Impl", calls)), "\n")
+	blocks = append(blocks, block("impl Ops for Impl", calls))
+	// impl <Op>Calls for Impl（<Op>Calls の並び）
+	for _, o := range leaves {
+		if e.hasCalls(o) {
+			blocks = append(blocks, e.callsImplBlock(o))
+		}
+	}
+	return strings.Join(blocks, "\n")
+}
+
+// joinArgs は、引数の並び rest の前に first を足す。
+func joinArgs(first, rest string) string {
+	if rest == "" {
+		return first
+	}
+	return first + ", " + rest
+}
+
+// leafSignature は、Leaves のメソッドの、`fn` から戻り値まで: calls の op は、`&self` の後ろに、口 `calls: &dyn <Op>Calls` を取る
+// （Requirement.RUST_REQ7 の「calls の op」）。qual は、口の trait の前に付ける道（ops.rs なら ""、テストのモジュールなら `crate::app::`）。
+func (e *emitter) leafSignature(o *ir.Op, qual string) string {
+	if !e.hasCalls(o) {
+		return e.opSignature(o)
+	}
+	params := strings.Replace(e.params(o.Params, o.Name), "&self", "&self, calls: &dyn "+qual+callsTrait(o.Name), 1)
+	return "fn " + rustlang.Ident(short(o.Name)) + "(" + params + ") -> " + result(e.opReturn(o))
+}
+
+// callsEntry は、口 <Op>Calls のメソッド一つ: 名前、`fn` から戻り値まで、呼ぶ先の種類と FQN、Impl の中身の式。
+type callsEntry struct {
+	name, sig, kind, call string
+}
+
+// callsEntries は、calls の op o の口のメソッド（Op.calls の順）。中身は、配線の本体の呼び出しと同じ式で、受け取った引数を、そのまま渡す。
+func (e *emitter) callsEntries(o *ir.Op) []callsEntry {
+	var out []callsEntry
+	pass := func(ps []ir.OpParam) string {
+		names := make([]string, len(ps))
+		for i, p := range ps {
+			names[i] = rustlang.Ident(p.Name)
+		}
+		return strings.Join(names, ", ")
+	}
+	for _, c := range o.Calls {
+		switch x := c.(type) {
+		case ir.OpCallee:
+			op, ok := ir.As[ir.Op](e.lookup(x.Op))
+			if !ok {
+				break
+			}
+			name := rustlang.Ident(short(op.Name))
+			recv := "self."
+			if m := e.declNS[op.Name]; m != e.view.Viewer {
+				if d := e.depOf[m]; d != nil {
+					recv = "self." + d.param + "."
+				}
+			}
+			out = append(out, callsEntry{name: name, sig: e.opSignature(op), kind: "op " + op.Name, call: recv + name + "(" + pass(op.Params) + ")"})
+			continue
+		case ir.ReadCallee:
+			r, ok := ir.As[ir.Read](e.lookup(x.Read))
+			u := e.unitOf[x.Read]
+			if !ok || u == nil {
+				break
+			}
+			name := rustlang.Ident(short(r.Name))
+			sig := "fn " + name + "(" + e.params(r.Params, r.Name) + ") -> " + result(e.rustType(r.Returns, r.Name))
+			out = append(out, callsEntry{name: name, sig: sig, kind: "read " + r.Name, call: "self." + u.param + "." + name + "(" + pass(r.Params) + ")"})
+			continue
+		case ir.EffectCallee:
+			switch fx := x.Effect.(type) {
+			case ir.NamedEffect:
+				ef, ok := ir.As[ir.Effect](e.lookup(fx.Effect))
+				u := e.unitOf[fx.Effect]
+				if !ok || u == nil {
+					break
+				}
+				name := rustlang.Ident(short(ef.Name))
+				sig := "fn " + name + "(" + e.params(ef.Params, ef.Name) + ") -> " + result("()")
+				out = append(out, callsEntry{name: name, sig: sig, kind: "効果 " + ef.Name, call: "self." + u.param + "." + name + "(" + pass(ef.Params) + ")"})
+				continue
+			case ir.DirectEffect:
+				u := e.stateUnit(fx.State)
+				if u == nil {
+					break
+				}
+				operation := ir.Text(fx.Operation)
+				name := rustlang.Ident(short(fx.State)) + "_" + operation
+				ps := directParams(u.state, fx.Operation)
+				sig := "fn " + name + "(" + e.params(ps, fx.State) + ") -> " + result("()")
+				out = append(out, callsEntry{name: name, sig: sig, kind: "組み込みの効果 " + fx.State + "." + operation, call: "self." + u.param + "." + operation + "(" + pass(ps) + ")"})
+				continue
+			}
+		}
+		e.errorf(codeInternal, o.Name, "op %s の calls の相手 %v が Program にないか、その状態の単位が名前空間 %s にない（検査を通った IR には来ないはずの形）", o.Name, c, e.view.Viewer)
+	}
+	return out
+}
+
+// callsTraitBlock は、calls の op o の口 trait `<Op>Calls`。
+func (e *emitter) callsTraitBlock(o *ir.Op) string {
+	trait := callsTrait(o.Name)
+	var b strings.Builder
+	b.WriteString(doc(trait+" は、op "+o.Name+" の calls に書いた相手。Leaves::"+rustlang.Ident(short(o.Name))+" の中身が呼べるのは、これだけ。Impl が実装する。", ""))
+	b.WriteString("pub trait " + trait + " {\n")
+	for _, x := range e.callsEntries(o) {
+		sep := ""
+		if strings.HasPrefix(x.kind, "op ") || strings.HasPrefix(x.kind, "read ") {
+			sep = " "
+		}
+		b.WriteString("    /// " + x.name + " は" + sep + x.kind + " を呼ぶ。\n    " + x.sig + ";\n")
+	}
+	b.WriteString("}\n")
+	return b.String()
+}
+
+// callsImplBlock は、`impl <Op>Calls for Impl`: メソッドごとに、呼ぶ先を、配線と同じに呼ぶ。
+func (e *emitter) callsImplBlock(o *ir.Op) string {
+	var methods []string
+	for _, x := range e.callsEntries(o) {
+		methods = append(methods, "    "+x.sig+" {\n        "+x.call+"\n    }\n")
+	}
+	return "impl " + callsTrait(o.Name) + " for Impl {\n" + strings.Join(methods, "\n") + "}\n"
 }
 
 // seamSignature は、op o の継ぎ目 sm の、Seams のメソッドの `fn` から戻り値まで（Requirement.RUST_REQ10 の「Seams」）と、op の中身を

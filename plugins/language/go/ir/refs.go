@@ -49,7 +49,7 @@ func (p *Program) ReadState(r ReadRef) string {
 		return x.State
 	case NamedRead:
 		if d, ok := p.Lookup(x.Read).(Read); ok {
-			return d.State
+			return Val(d.State)
 		}
 	}
 	return ""

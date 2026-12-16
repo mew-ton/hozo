@@ -9,59 +9,59 @@ import (
 	plugin "github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
-// ReadVocabularyCases は、葉 language.plugin.readVocabulary の、結果ごとのケース。結果の数だけ、メソッドがある。
+// ReadVocabularyCases は、op language.plugin.readVocabulary の、結果ごとのケース。結果の数だけ、メソッドがある。
 type ReadVocabularyCases interface {
 	// OK は、正常に終わるケース。
 	OK() ReadVocabularyCase
 }
 
-// ReadVocabularyCase は、葉 language.plugin.readVocabulary の、ケース一つ: 渡す引数と、足りない確かめ。
+// ReadVocabularyCase は、op language.plugin.readVocabulary の、ケース一つ: 渡す引数と、足りない確かめ。
 type ReadVocabularyCase struct {
 	Req plugin.ReadRequest
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got plugin.ReadResponse, err error)
 }
 
-// EmitCases は、葉 language.plugin.emit の、結果ごとのケース。結果の数だけ、メソッドがある。
+// EmitCases は、op language.plugin.emit の、結果ごとのケース。結果の数だけ、メソッドがある。
 type EmitCases interface {
 	// OK は、正常に終わるケース。
 	OK() EmitCase
 }
 
-// EmitCase は、葉 language.plugin.emit の、ケース一つ: 渡す引数と、足りない確かめ。
+// EmitCase は、op language.plugin.emit の、ケース一つ: 渡す引数と、足りない確かめ。
 type EmitCase struct {
 	Req plugin.EmitRequest
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got plugin.EmitResponse, err error)
 }
 
-// CoverageCases は、葉 language.plugin.coverage の、結果ごとのケース。結果の数だけ、メソッドがある。
+// CoverageCases は、op language.plugin.coverage の、結果ごとのケース。結果の数だけ、メソッドがある。
 type CoverageCases interface {
 	// OK は、正常に終わるケース。
 	OK() CoverageCase
 }
 
-// CoverageCase は、葉 language.plugin.coverage の、ケース一つ: 渡す引数と、足りない確かめ。
+// CoverageCase は、op language.plugin.coverage の、ケース一つ: 渡す引数と、足りない確かめ。
 type CoverageCase struct {
 	Req plugin.CoverageRequest
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got plugin.CoverageResponse, err error)
 }
 
-// ImportCases は、葉 language.plugin.import の、結果ごとのケース。結果の数だけ、メソッドがある。
+// ImportCases は、op language.plugin.import の、結果ごとのケース。結果の数だけ、メソッドがある。
 type ImportCases interface {
 	// OK は、正常に終わるケース。
 	OK() ImportCase
 }
 
-// ImportCase は、葉 language.plugin.import の、ケース一つ: 渡す引数と、足りない確かめ。
+// ImportCase は、op language.plugin.import の、ケース一つ: 渡す引数と、足りない確かめ。
 type ImportCase struct {
 	Req plugin.ImportRequest
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got plugin.ImportResponse, err error)
 }
 
-// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 // メソッドが一つでも足りない値は、RunLeaves に渡すところでコンパイルできない。
 type LeafCases interface {
 	ReadVocabulary() ReadVocabularyCases
@@ -70,8 +70,8 @@ type LeafCases interface {
 	Import() ImportCases
 }
 
-// RunLeaves は、葉ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
-// ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
+// RunLeaves は、op ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
+// ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
 func RunLeaves(t *testing.T, leaves plugin.Leaves, c LeafCases) {
 	t.Run("language.plugin.readVocabulary", func(t *testing.T) {
 		cases := c.ReadVocabulary()

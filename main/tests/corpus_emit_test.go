@@ -38,6 +38,9 @@ var corpora = []struct {
 	// モデルが先: 出力しない名前空間、宣言に付けた印のデコレータ。単位のトランスパイラ none（テストのための基底。中身は、にせもののプラグイン）は
 	// ファイルを返さないので、emit は何も書かない
 	{name: "model", noOutput: true},
+	// calls の op、implicit の付いた関数、デコレータの implicit calls、引数のデコレータ、付け先ごとに重ねたデコレータ。単位のトランスパイラは
+	// model と同じ none（emit は何も書かない）
+	{name: "calls", noOutput: true},
 }
 
 // repoPlugins は、リポジトリの plugins/ の絶対パス（HOZO_PLUGIN_PATH として渡す）。

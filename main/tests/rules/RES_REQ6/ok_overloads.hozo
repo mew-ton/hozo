@@ -1,0 +1,15 @@
+// RES_REQ6（決定 LANG_ADR431）: 同じ名前のデコレータの宣言は、付け先が一つも重ならなければ、並べられる（decorator fn の付け先は op）
+namespace a {
+  model M { id: string; }
+  state rows: list<M>;
+  decorator fn tagged();
+  decorator tagged(column: string) for param;
+  decorator tagged(name: string, column: string) for read fn, effect fn;
+  decorator tagged for model, field, state;
+  @tagged
+  fn f(@tagged("id") id: string): M?;
+  @tagged("x", "id")
+  read fn byId(@tagged("id") id: string): M? reads rows;
+  @tagged
+  model N { @tagged id: string; }
+}

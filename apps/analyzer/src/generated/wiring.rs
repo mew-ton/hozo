@@ -23,17 +23,17 @@ impl Impl {
         });
     }
 
-    /// mistake_diagnostic は構文の誤りの診断。位置は、来た字句
-    pub(crate) fn mistake_diagnostic(&self, mistake: &Mistake) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
+    /// syntax_diagnostic は構文の誤りの診断。位置は、来た字句
+    pub(crate) fn syntax_diagnostic(&self, mistake: &SyntaxError) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
         let found: hozo_common::generated::Diagnostic;
-        // match (mistake by hozo.analyzer.Fault)
+        // match (mistake by hozo.analyzer.SyntaxErrorKind)
         match &mistake {
-            // Order: mistake は hozo.analyzer.Misplaced
-            Mistake::Order(v0) => {
+            // OrderError: mistake は hozo.analyzer.Misplaced
+            SyntaxError::OrderError(v0) => {
                 found = self.order_diagnostic(&v0)?;
             }
-            // Lexical: mistake は hozo.analyzer.Unreadable
-            Mistake::Lexical(v1) => {
+            // LexicalError: mistake は hozo.analyzer.Unreadable
+            SyntaxError::LexicalError(v1) => {
                 found = hozo_common::generated::Diagnostic {
                     severity: hozo_common::generated::Severity::Error,
                     code: String::from("SYN_REQ3"),
@@ -42,8 +42,8 @@ impl Impl {
                     range: Some(<hozo_common::generated::Range>::clone(&v1.found.range)),
                 };
             }
-            // Range: mistake は hozo.analyzer.OutOfRange
-            Mistake::Range(v2) => {
+            // RangeError: mistake は hozo.analyzer.OutOfRange
+            SyntaxError::RangeError(v2) => {
                 found = hozo_common::generated::Diagnostic {
                     severity: hozo_common::generated::Severity::Error,
                     code: String::from("LIT_REQ1"),
@@ -66,10 +66,10 @@ impl Impl {
                 found.push(self.order_diagnostic(&mistake)?);
             }
             for mistake in part.heads.iter() {
-                found.push(self.mistake_diagnostic(&mistake)?);
+                found.push(self.syntax_diagnostic(&mistake)?);
             }
             for mistake in part.bodies.iter() {
-                found.push(self.mistake_diagnostic(&mistake)?);
+                found.push(self.syntax_diagnostic(&mistake)?);
             }
         }
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));

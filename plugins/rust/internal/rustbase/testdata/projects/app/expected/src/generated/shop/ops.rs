@@ -18,7 +18,7 @@ pub trait Ops {
     fn pick_big(&self, id: &String) -> Result<hozo_common::generated::common::Money, hozo_runtime::Error>;
 }
 
-/// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
+/// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
 /// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
 #[allow(unused_variables)]
 pub trait Leaves {
@@ -28,7 +28,7 @@ pub trait Leaves {
     }
 }
 
-/// CommonOps は名前空間 common の op のうち、この名前空間の配線が呼ぶもの。実装は Impl::new の引数 common に渡す。
+/// CommonOps は名前空間 common の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 common に渡す。
 pub trait CommonOps {
     /// convert は op common.convert: 両替する
     ///

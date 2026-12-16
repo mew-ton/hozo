@@ -11,41 +11,56 @@ import (
 	split "example.com/app/gen/split"
 )
 
-// PickCases は、葉 split.pick の、結果ごとのケース。結果の数だけ、メソッドがある。
+// PickCases は、op split.pick の、結果ごとのケース。結果の数だけ、メソッドがある。
 type PickCases interface {
 	// OK は、正常に終わるケース。
 	OK() PickCase
 }
 
-// PickCase は、葉 split.pick の、ケース一つ: 渡す引数と、足りない確かめ。
+// PickCase は、op split.pick の、ケース一つ: 渡す引数と、足りない確かめ。
 type PickCase struct {
 	Job ops2.Job
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got ptr2.Ref, err error)
 }
 
-// KeepCases は、葉 split.keep の、結果ごとのケース。結果の数だけ、メソッドがある。
+// KeepCases は、op split.keep の、結果ごとのケース。結果の数だけ、メソッドがある。
 type KeepCases interface {
 	// OK は、正常に終わるケース。
 	OK() KeepCase
 }
 
-// KeepCase は、葉 split.keep の、ケース一つ: 渡す引数と、足りない確かめ。
+// KeepCase は、op split.keep の、ケース一つ: 渡す引数と、足りない確かめ。
 type KeepCase struct {
 	Target *ptr2.Target
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+// RedoCases は、op split.redo の、結果ごとのケース。結果の数だけ、メソッドがある。
+type RedoCases interface {
+	// OK は、正常に終わるケース。
+	OK() RedoCase
+}
+
+// RedoCase は、op split.redo の、ケース一つ: 渡す引数と、足りない確かめ。
+type RedoCase struct {
+	Calls split.RedoCalls
+	Job   ops2.Job
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
+	Then func(t *testing.T, got ops2.Job, err error)
+}
+
+// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 // メソッドが一つでも足りない値は、RunLeaves に渡すところでコンパイルできない。
 type LeafCases interface {
 	Pick() PickCases
 	Keep() KeepCases
+	Redo() RedoCases
 }
 
-// RunLeaves は、葉ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
-// ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
+// RunLeaves は、op ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
+// ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
 func RunLeaves(t *testing.T, leaves split.Leaves, c LeafCases) {
 	t.Run("split.pick", func(t *testing.T) {
 		cases := c.Pick()
@@ -70,6 +85,19 @@ func RunLeaves(t *testing.T, leaves split.Leaves, c LeafCases) {
 			}
 			if k.Then != nil {
 				k.Then(t, err)
+			}
+		})
+	})
+	t.Run("split.redo", func(t *testing.T) {
+		cases := c.Redo()
+		t.Run("OK", func(t *testing.T) {
+			k := cases.OK()
+			got, err := leaves.Redo(context.Background(), k.Calls, k.Job)
+			if err != nil {
+				t.Fatalf("want no error, got %v", err)
+			}
+			if k.Then != nil {
+				k.Then(t, got, err)
 			}
 		})
 	})

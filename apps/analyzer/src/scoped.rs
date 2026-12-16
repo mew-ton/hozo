@@ -1,5 +1,6 @@
 //! 段 1（葉 `scoped`）: ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出す。名前空間の頭（`main/docs/grammar.md`
-//! 「ファイルと宣言」の `NamespaceDecl`）と、名前空間の説明のコメントの中のタグを確かめ、違反を、順序の違反（`Misplaced`）で返す。
+//! 「ファイルと宣言」の `NamespaceDecl`）と、名前空間の説明のコメントを、判定の葉 `validScope` で確かめ、違反（`Misplaced`）を
+//! 集める。
 //!
 //! - 名前空間の入れ子は、ほどく: 名前空間の中の名前空間は、別の [`Scope`] になる。ファイルの直下も、`Scope` 一つ。
 //! - 頭に違反のある名前空間は、中の名前空間も含めて、切り出さない。
@@ -9,13 +10,13 @@
 use std::rc::Rc;
 
 use hozo_common::generated::SourceFile;
+use hozo_runtime::Error;
 
-use crate::cursor::{Code, Cursor};
-use crate::generated::{Misplaced, Token};
-use crate::lexeme::{empty_token, end_before, is_qualified_name, lexeme, tokens, Lexeme};
-use crate::message::misplaced;
+use crate::cursor::{Cursor, Listing};
+use crate::generated::{Misplaced, ScopedCalls, Token};
+use crate::lexeme::{empty_token, end_before, lexeme, tokens, Lexeme};
 use crate::ranges::{boundary, skip_modifiers, Boundary};
-use crate::tags;
+use crate::valid::{scope_error, Code, Unit};
 
 /// 段 1 の結果（`spec/analyzer.hozo` の `ambient` の型 `Scoped`）: ファイルごとの、名前空間の直下のコードと、名前空間のブロック。
 #[derive(Debug, Clone)]
@@ -61,22 +62,23 @@ fn is(token: &Token, text: &str) -> bool {
     token.text == text
 }
 
-fn text_at(tokens: &[Token], at: usize) -> &str {
-    tokens.get(at).map_or("", |token| token.text.as_str())
-}
-
 /// ファイル一つの、読んでいる途中の状態。
 struct Scoper<'a> {
+    calls: &'a dyn ScopedCalls,
     tokens: &'a [Token],
+    /// ファイルの字句の全部
+    listing: Rc<Listing>,
     /// ファイルの終わりを表す字句
     file_end: Token,
     /// まだ直下のコードを読み終えていない名前空間のための、空の並び
-    empty: Rc<Code>,
+    empty: Rc<Listing>,
     scopes: Vec<Scope>,
     /// 名前空間のブロックの頭。`scopes[n + 1]` の頭が、`headings[n]`
     headings: Vec<Heading>,
     path: &'a str,
     violations: Vec<Misplaced>,
+    /// 判定の葉を呼ぶ口が返した誤り
+    error: Option<Error>,
 }
 
 impl Scoper<'_> {
@@ -116,42 +118,55 @@ impl Scoper<'_> {
             .tokens
             .get(at)
             .map_or_else(|| self.file_end.clone(), end_before);
-        self.scopes[slot].code = Cursor::all(&Code::new(code, end));
+        self.scopes[slot].code = Cursor::all(&Listing::new(code, end));
         at
+    }
+
+    /// 単位 `unit` を、判定の葉 `validScope` で確かめ、違反があれば、足す。戻り値は、違反があったか。
+    fn violated(&mut self, unit: Unit) -> bool {
+        if self.error.is_some() {
+            return false;
+        }
+        match self.calls.valid_scope(&Code::new(self.path, unit)) {
+            Ok(found) => match scope_error(found) {
+                Some(violation) => {
+                    self.violations.push(violation);
+                    true
+                }
+                None => false,
+            },
+            Err(error) => {
+                self.error = Some(error);
+                false
+            }
+        }
     }
 
     /// `from` から始まる名前空間一つを読む。戻り値は、その後ろの位置。
     ///
-    /// 頭の順序に違反があれば、違反一つを足し、その名前空間の中から作った `Scope` と違反を、捨てる。
+    /// 名前空間の説明のコメントと、頭を、確かめる。頭に違反があれば、その名前空間の中は、読まない。頭の単位の字句は、修飾から、
+    /// 読み飛ばす所（[`Scoper::skip_broken`]）か、`{` の来る位置の、後ろの方まで。
     fn namespace(&mut self, from: usize, outer: &str) -> usize {
         let word = skip_modifiers(self.tokens, from);
         for token in &self.tokens[from..word] {
-            if let Some((expected, found)) = tags::violation(token, true) {
-                self.violations.push(misplaced(self.path, expected, found));
+            if lexeme(&token.text) == Lexeme::DocComment {
+                self.violated(Unit::Comment {
+                    comment: token.clone(),
+                    plain: true,
+                });
             }
         }
-        let modifier = (from..word)
-            .find(|at| *at != from || lexeme(&self.tokens[*at].text) != Lexeme::DocComment);
+        let broken = self.skip_broken(word);
+        let to = broken.max(word + 3).min(self.tokens.len());
+        let head = Cursor::all(&self.listing).part(from, to);
+        if self.violated(Unit::NamespaceHead(head)) {
+            return broken;
+        }
         let name = word + 1;
         let open = word + 2;
-        let head = if let Some(at) = modifier {
-            Some(("namespace", at))
-        } else if !self
-            .tokens
-            .get(name)
-            .is_some_and(|t| is_qualified_name(&t.text))
-        {
-            Some(("名前空間の名前", name))
-        } else if text_at(self.tokens, open) != "{" {
-            Some(("{", open))
-        } else {
-            None
+        let Some(label) = self.tokens.get(name).cloned() else {
+            return broken;
         };
-        if let Some((expected, at)) = head {
-            self.violate(expected, at);
-            return self.skip_broken(word);
-        }
-        let label = self.tokens[name].clone();
         let full = if outer.is_empty() {
             label.text.clone()
         } else {
@@ -170,18 +185,13 @@ impl Scoper<'_> {
         });
         let close = self.level(open + 1, &full, slot);
         if close == self.tokens.len() {
+            // 判定が、閉じない頭を、違反にしなかった: 中は、読まなかったことにする
             self.scopes.truncate(slot);
             self.headings.truncate(slot - 1);
             self.violations.truncate(violations);
-            self.violate("}", close);
             return close;
         }
         close + 1
-    }
-
-    fn violate(&mut self, expected: &str, at: usize) {
-        let found = self.tokens.get(at).unwrap_or(&self.file_end).clone();
-        self.violations.push(misplaced(self.path, expected, found));
     }
 
     /// 頭に違反のある名前空間の、終わりの後ろの位置: `from` から後ろの、最初の `{` と対の `}` まで。`{` より前に `;` があれば、
@@ -203,12 +213,15 @@ impl Scoper<'_> {
 }
 
 /// ファイル一つを、段 1 で読む。
-fn scoped_file(file: &SourceFile) -> ScopedFile {
+fn scoped_file(calls: &dyn ScopedCalls, file: &SourceFile) -> Result<ScopedFile, Error> {
     let (all, end) = tokens(&file.content);
     let file_end = empty_token(end);
-    let empty = Code::new(Vec::new(), file_end.clone());
+    let empty = Listing::new(Vec::new(), file_end.clone());
+    let listing = Listing::new(all.clone(), file_end.clone());
     let mut scoper = Scoper {
+        calls,
         tokens: &all,
+        listing,
         scopes: vec![Scope {
             name: String::new(),
             code: Cursor::all(&empty),
@@ -218,19 +231,26 @@ fn scoped_file(file: &SourceFile) -> ScopedFile {
         headings: Vec::new(),
         path: &file.path,
         violations: Vec::new(),
+        error: None,
     };
     scoper.level(0, "", 0);
-    ScopedFile {
+    if let Some(error) = scoper.error {
+        return Err(error);
+    }
+    Ok(ScopedFile {
         path: file.path.clone(),
         scopes: scoper.scopes,
         headings: scoper.headings,
         misplaced: scoper.violations,
-    }
+    })
 }
 
 /// 葉 `scoped`。
-pub(crate) fn scoped(files: &[SourceFile]) -> Scoped {
-    Scoped {
-        files: files.iter().map(scoped_file).collect(),
-    }
+pub(crate) fn scoped(calls: &dyn ScopedCalls, files: &[SourceFile]) -> Result<Scoped, Error> {
+    Ok(Scoped {
+        files: files
+            .iter()
+            .map(|file| scoped_file(calls, file))
+            .collect::<Result<_, _>>()?,
+    })
 }

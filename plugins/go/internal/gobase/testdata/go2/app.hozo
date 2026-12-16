@@ -114,3 +114,15 @@ namespace c.given {
 namespace c.tests {
   fn leaf(): int;
 }
+
+// calls の op の口（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）: 一つの口の中のメソッドどうし（同じ名前空間の op
+// priceOf と、別の名前空間の op c.portsdep.priceOf。どちらも PriceOf）と、公開の名前どうし（calls の op checkout の口 CheckoutCalls と、
+// model CheckoutCalls）
+namespace c.ports {
+  model CheckoutCalls { x: int; }
+  export fn priceOf(): int;
+  export fn checkout(): int calls priceOf, c.portsdep.priceOf;
+}
+namespace c.portsdep {
+  export fn priceOf(): int;
+}

@@ -83,7 +83,7 @@ func checkExports(ix *index, comp *computer, r *reporter) {
 				addType(prm.Type, by, "read "+name+" の引数 "+prm.Name+" の型")
 			}
 			addType(rd.Returns, by, "read "+name+" の結果の型")
-			addState(rd.State, by, "read "+name+" が読む状態 "+rd.State+" の型")
+			addState(ir.Val(rd.State), by, "read "+name+" が読む状態 "+ir.Val(rd.State)+" の型")
 		}
 	}
 	// addBody は、本体が名指しする宣言を数える（決定 LANG_ADR498）

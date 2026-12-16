@@ -10,7 +10,7 @@ import (
 	stock "github.com/mew-ton/hozo/gen/stock"
 )
 
-// ReserveCases は、葉 stock.reserve の、結果ごとのケース。結果の数だけ、メソッドがある。
+// ReserveCases は、op stock.reserve の、結果ごとのケース。結果の数だけ、メソッドがある。
 type ReserveCases interface {
 	// OK は、正常に終わるケース。
 	OK() ReserveCase
@@ -18,21 +18,21 @@ type ReserveCases interface {
 	Short() ReserveCase
 }
 
-// ReserveCase は、葉 stock.reserve の、ケース一つ: 渡す引数と、足りない確かめ。
+// ReserveCase は、op stock.reserve の、ケース一つ: 渡す引数と、足りない確かめ。
 type ReserveCase struct {
 	Id stock.ItemId
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 // メソッドが一つでも足りない値は、RunLeaves に渡すところでコンパイルできない。
 type LeafCases interface {
 	Reserve() ReserveCases
 }
 
-// RunLeaves は、葉ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
-// ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
+// RunLeaves は、op ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
+// ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
 func RunLeaves(t *testing.T, leaves stock.Leaves, c LeafCases) {
 	t.Run("stock.reserve", func(t *testing.T) {
 		cases := c.Reserve()

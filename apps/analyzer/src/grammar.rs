@@ -18,7 +18,7 @@ use crate::generated::Token;
 use crate::lexeme::{elements, is_qualified_name, is_reserved, lexeme, out_of_range, Lexeme};
 use crate::ranges::{first_token, model_member, Chunk, ModelMember};
 
-/// 構文の誤り一つ（`spec/analyzer.hozo` の分類 `Fault` の三つの種類）。ファイルのパスと、メッセージは、まだ持たない。
+/// 構文の誤り一つ（`spec/analyzer.hozo` の分類 `SyntaxErrorKind` の三つの種類）。ファイルのパスと、メッセージは、まだ持たない。
 #[derive(Debug, Clone)]
 pub(crate) enum Failure {
     /// 順序の違反: `expected` の来る位置に、`found` が来た
@@ -447,12 +447,15 @@ fn args(r: &mut Reader<'_>) -> Checked<Vec<Arg>> {
     Ok(found)
 }
 
-/// `Decorator` 一つ。核の印は、デコレータの宣言の前にだけ書けるので、ここでは、順序の違反。
-fn decorator(r: &mut Reader<'_>) -> Checked<Decorator> {
+/// `Decorator` 一つ。核の印は、デコレータの宣言の前（`@extern` は、op の宣言の前）にだけ書けるので、ここでは、順序の違反。
+pub(crate) fn decorator(r: &mut Reader<'_>) -> Checked<Decorator> {
     let mark = r.mark();
     r.expect("@")?;
     if CORE_MARKS.contains(&r.peek().text.as_str()) {
         return Err(r.fail("デコレータの名前（核の印は、デコレータの宣言の前にだけ書ける）"));
+    }
+    if r.is("extern") {
+        return Err(r.fail("デコレータの名前（核の印 @extern は、op の宣言の前にだけ書ける）"));
     }
     let name = decorator_ref(r)?.clone();
     let args = if r.is("(") { args(r)? } else { Vec::new() };
@@ -510,9 +513,21 @@ fn throws_rest(r: &mut Reader<'_>, outer: Option<Token>) -> Checked<ThrowsClause
     })
 }
 
-/// 節一つ。節の頭でなければ、読まずに、`None` を返す。`decorator` は、デコレータの宣言の節（`DecoratorClause`）か:
-/// `outer throws` と `catches` は、そこにだけ書ける。
-fn clause(r: &mut Reader<'_>, decorator: bool) -> Checked<Option<Clause>> {
+/// 節を書く所。
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ClauseAt {
+    /// op の関数の型（`OpClause`）
+    Op,
+    /// `implicit fn` の関数の型: `throws` だけ
+    ImplicitFn,
+    /// デコレータの宣言の節（`DecoratorClause`）: `outer throws`、`catches`、`implicit calls` は、ここにだけ書ける
+    Decorator,
+}
+
+/// 節一つ。節の頭でなければ、読まずに、`None` を返す。書ける節は、書く所 `at` で決まる。
+fn clause(r: &mut Reader<'_>, at: ClauseAt) -> Checked<Option<Clause>> {
+    let decorator = at == ClauseAt::Decorator;
+    let full = at != ClauseAt::ImplicitFn;
     let outer = if decorator && r.is("outer") && r.ahead(1).text == "throws" {
         Some(r.bump()?.clone())
     } else {
@@ -520,10 +535,16 @@ fn clause(r: &mut Reader<'_>, decorator: bool) -> Checked<Option<Clause>> {
     };
     let found = if r.eat("throws")? {
         Clause::Throws(throws_rest(r, outer)?)
-    } else if r.eat("reads")? {
+    } else if full && r.eat("reads")? {
         Clause::Reads(names(r)?)
-    } else if r.eat("effects")? {
+    } else if full && r.eat("effects")? {
         Clause::Effects(names(r)?)
+    } else if at == ClauseAt::Op && r.eat("calls")? {
+        Clause::Calls(names(r)?)
+    } else if decorator && r.is("implicit") && r.ahead(1).text == "calls" {
+        r.bump()?;
+        r.bump()?;
+        Clause::ImplicitCalls(names(r)?)
     } else if decorator && r.eat("catches")? {
         let exceptions = names(r)?;
         let handling = r.peek();
@@ -546,22 +567,22 @@ fn clause(r: &mut Reader<'_>, decorator: bool) -> Checked<Option<Clause>> {
 }
 
 /// 節の並び。
-fn clauses(r: &mut Reader<'_>, decorator: bool) -> Checked<Vec<Clause>> {
+fn clauses(r: &mut Reader<'_>, at: ClauseAt) -> Checked<Vec<Clause>> {
     let mut found = Vec::new();
-    while let Some(one) = clause(r, decorator)? {
+    while let Some(one) = clause(r, at)? {
         found.push(one);
     }
     Ok(found)
 }
 
-/// op の関数の型（`OpDecl` の、`:` の後ろ）: 戻り値と節の、少なくとも一つ。
-pub(crate) fn op_type(r: &mut Reader<'_>) -> Checked<FnType> {
-    let (returns, first) = match clause(r, false)? {
+/// op の関数の型（`OpDecl` の、`:` の後ろ）: 戻り値と節の、少なくとも一つ。`at` は、`ClauseAt::Op` か `ClauseAt::ImplicitFn`。
+pub(crate) fn op_type(r: &mut Reader<'_>, at: ClauseAt) -> Checked<FnType> {
+    let (returns, first) = match clause(r, at)? {
         Some(first) => (None, Some(first)),
         None => (Some(return_type(r)?), None),
     };
     let mut found: Vec<Clause> = first.into_iter().collect();
-    found.extend(clauses(r, false)?);
+    found.extend(clauses(r, at)?);
     Ok(FnType {
         returns,
         clauses: found,
@@ -636,12 +657,34 @@ pub(crate) fn effect_type(at: &Cursor) -> Checked<EffectType> {
         Vec::new()
     };
     r.expect("effects")?;
-    let target = effect_target(&mut r)?;
+    let target = Some(effect_target(&mut r)?);
     r.done()?;
     Ok(EffectType {
         returns,
         throws,
         target,
+    })
+}
+
+/// `implicit effect fn` の、引数の並びの後ろ: `:` と、戻り値の型か `throws` の節（省ける）。宛先は、書かない。並びは、そこで
+/// 終わる。
+pub(crate) fn implicit_effect_type(at: &Cursor) -> Checked<EffectType> {
+    let mut r = Reader::new(at);
+    let mut returns = None;
+    let mut throws = Vec::new();
+    if r.eat(":")? {
+        if !r.is("throws") {
+            returns = Some(return_type(&mut r)?);
+        }
+        if r.eat("throws")? {
+            throws = names(&mut r)?;
+        }
+    }
+    r.done()?;
+    Ok(EffectType {
+        returns,
+        throws,
+        target: None,
     })
 }
 
@@ -926,11 +969,16 @@ fn target(r: &mut Reader<'_>) -> Checked<KindRef> {
         "read",
         "classify",
         "decorator",
+        "param",
     ];
     if !targets.contains(&r.peek().text.as_str()) {
         return Err(r.fail("付ける先の種類"));
     }
-    Ok(KindRef::Word(r.bump()?.clone()))
+    let word = r.bump()?.clone();
+    if matches!(word.text.as_str(), "read" | "effect") && r.is("fn") {
+        return Ok(KindRef::Function(word, r.bump()?.clone()));
+    }
+    Ok(KindRef::Word(word))
 }
 
 /// デコレータの宣言の修飾: 説明のコメント、デコレータの適用、核の印、`export` の順。戻り値は、修飾と、核の印の字句
@@ -1004,12 +1052,24 @@ pub(crate) fn decorator_head(chunk: &Chunk, named: &Step) -> Checked<DecoratorDe
         DecoratorForm::Targets
     };
     let (modifiers, marks) = decorator_modifiers(chunk, form)?;
+    let implicit = head
+        .first()
+        .filter(|token| token.text == "implicit")
+        .cloned();
+    if let Some(implicit) = &implicit {
+        if form != DecoratorForm::Function {
+            return Err(out_of_sequence(
+                "decorator（implicit を付けられるのは、decorator fn の形だけ）",
+                implicit,
+            ));
+        }
+    }
     let name = named.token.clone();
     let tree = match form {
         DecoratorForm::Function => {
             let params = decorator_params(&mut r, true)?;
             let found = if r.eat(":")? {
-                let found = clauses(&mut r, true)?;
+                let found = clauses(&mut r, ClauseAt::Decorator)?;
                 if found.is_empty() {
                     return Err(r.fail("節"));
                 }
@@ -1021,6 +1081,7 @@ pub(crate) fn decorator_head(chunk: &Chunk, named: &Step) -> Checked<DecoratorDe
                 range: chunk.range.clone(),
                 modifiers,
                 marks,
+                implicit,
                 name,
                 wrapped: params.wrapped,
                 params: params.params,
@@ -1059,6 +1120,18 @@ pub(crate) fn decorator_head(chunk: &Chunk, named: &Step) -> Checked<DecoratorDe
                     first,
                 ));
             }
+            // `for` の形が持てる節は、`implicit calls` だけ
+            let mut found = Vec::new();
+            if r.eat(":")? {
+                while r.is("implicit") && r.ahead(1).text == "calls" {
+                    found.extend(clause(&mut r, ClauseAt::Decorator)?);
+                }
+                if found.is_empty() {
+                    return Err(r.fail(
+                        "implicit calls（for の形が持てる節は、implicit calls だけ。throws、catches、reads、effects の節と、本体を書けるのは、decorator fn だけ）",
+                    ));
+                }
+            }
             DecoratorDecl::For(ForDecorator {
                 range: chunk.range.clone(),
                 modifiers,
@@ -1067,6 +1140,7 @@ pub(crate) fn decorator_head(chunk: &Chunk, named: &Step) -> Checked<DecoratorDe
                 params: params.params,
                 rest: params.rest,
                 targets,
+                clauses: found,
             })
         }
         DecoratorForm::Alias => {

@@ -192,7 +192,7 @@ namespace hozo.diagnostics {
     READS_REQ2;
 
     /**
-     * 葉の op（本体を持たない op）は、`reads` と `effects` の節を書かない（`main/docs/check.md`「状態に触れるもの」の「葉の op」）。
+     * 葉の op（本体も `calls` の節も持たない op。核の印 `extern` の付いた op を除く）は、`reads` と `effects` の節を書かない（`main/docs/check.md`「状態に触れるもの」の「葉の op」）。
      *
      * 書いた仕様は、断る。`Signature` を要しないので `main/internal/sema` が出す。
      */
@@ -288,7 +288,7 @@ namespace hozo.diagnostics {
     /**
      * デコレータは、宣言が決める対象にだけ付く: 関数に付けるデコレータ（`decorator fn`）なら `op`、そのほかは `for` で決まる。
      *
-     * `Application` が付いた先の種類が、D の `targets` にない仕様は、断る。
+     * `Application` が付いた先の種類が、D の `targets` にない仕様は、断る。D の名前に、付け先ごとの宣言がいくつもあれば（決定 LANG_ADR431）、そのどれの `targets` にもない仕様を、断る。
      *
      * - 分類のケースに付けたとき: D の `targets` に、そのケースを含む、分類のケース（`main/docs/grammar.md`「decorator の宣言」の `CaseKind`: 分類の名前か、対象の型で、絞る）がなければ、断る。
      * - `union` / `classify`（分類そのもの）/ `decorator` の宣言に付けたときも、同じ: D の `targets` に、その種類がなければ、断る（付けられるようにしたのは 決定 LANG_ADR294。関数に付けるデコレータ `decorator fn` の `targets` は `op` だけなので、この三つには、付かない）。
@@ -502,7 +502,7 @@ namespace hozo.diagnostics {
      *
      * `@hint` を、次のどれかに当たる宣言に付けた仕様は、断る（`main/docs/grammar.md`「decorator の宣言」）。
      *
-     * - 振る舞いを言う節（`throws`、`outer throws`、`catches`、`reads`、`effects`）を持つ。
+     * - 振る舞いを言う節（`throws`、`outer throws`、`catches`、`reads`、`effects`、`implicit calls`）を持つ（`implicit calls` は 決定 LANG_ADR503）。
      * - 本体を持つ。
      * - `@entry` を持つ。
      *
@@ -552,6 +552,46 @@ namespace hozo.diagnostics {
     @adr.decided(hozo.decisions.Decision100.MAIN_ADR166, hozo.decisions.Decision100.MAIN_ADR167, hozo.decisions.Decision100.MAIN_ADR168)
     @checkedBy(hozo.compiler.verify)
     DEC_REQ25;
+
+    /**
+     * `implicit calls` の節を持てるのは、本体のない `decorator fn` と、付け先がすべて関数か、その引数の、`for` の形の宣言だけ。
+     *
+     * 次のどれかの宣言に、`implicit calls` の節を書いた仕様は、断る（`main/docs/grammar.md`「decorator の宣言」）。
+     *
+     * - 本体のある `decorator fn`（本体で、相手を呼ぶ）。
+     * - `for` の形で、付け先に、`op`、`read fn`、`effect fn`、`param` でないもの（`model`、`state` など）を、一つでも並べた宣言。
+     *
+     * 決めた所: 決定 LANG_ADR503
+     */
+    @checkedBy(hozo.compiler.verify)
+    DEC_REQ26;
+
+    /**
+     * `implicit read fn` を `implicit calls` に書けるのは、付け先が `read fn` だけのデコレータ。`implicit effect fn` は、付け先が `effect fn` だけの
+     * デコレータ。
+     *
+     * `implicit calls` の要素が `implicit read fn` で、デコレータの付け先が `read fn` だけでない（`decorator fn`、`for param`、ほかの付け先を
+     * 並べた宣言）仕様は、断る。`implicit effect fn` と、付け先 `effect fn` も、同じ（`main/docs/check.md`「デコレータが運ぶ `implicit calls`」）。
+     *
+     * 付け先が `param` の宣言が、`implicit read fn` / `implicit effect fn` を運べるか: 未決: #680
+     *
+     * 決めた所: 決定 LANG_ADR503
+     */
+    @checkedBy(hozo.compiler.verify)
+    DEC_REQ27;
+
+    /**
+     * `read fn` と `effect fn` に運ばれる呼び出しの相手は、付けた先が持てない作用を持たない。
+     *
+     * 次の仕様は、断る（`main/docs/check.md`「デコレータが運ぶ `implicit calls`」の「計算への伝わり方」）。
+     *
+     * - `read fn`（か、その引数）に付けたデコレータの `implicit calls` の相手が、例外か効果を持つ（`throws` か、`effects` か、計算した例外か効果）。
+     * - `effect fn`（か、その引数）に付けたデコレータの `implicit calls` の相手が、読む状態か効果を持つ。
+     *
+     * 決めた所: 決定 LANG_ADR503
+     */
+    @checkedBy(hozo.compiler.verify)
+    DEC_REQ28;
 
     // main/docs/check.md「配線」が説明する規則
 
@@ -629,7 +669,7 @@ namespace hozo.diagnostics {
     /**
      * 配線の呼び出しは、循環しない。
      *
-     * 配線の呼び出しが循環している仕様は、断る。
+     * 配線の呼び出しが循環している仕様は、断る。`calls` の op の、`calls` の要素も、呼び出しとして数える（決定 LANG_ADR502）。
      */
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ7;
@@ -758,6 +798,27 @@ namespace hozo.diagnostics {
     @adr.decided(hozo.decisions.Decision300.MAIN_ADR337)
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ18;
+
+    /**
+     * op は、`calls` の節と、本体（配線）を、両方は持たない。
+     *
+     * `calls` の節と本体を、両方書いた op の仕様は、断る（`main/docs/check.md`「`calls` を持つ op」）。
+     *
+     * 決めた所: 決定 LANG_ADR445、LANG_ADR502
+     */
+    @checkedBy(hozo.compiler.verify)
+    WIRE_REQ19;
+
+    /**
+     * 核の印 `extern` のない op は、核の印 `extern` の付いた op を呼ばない。
+     *
+     * 核の印 `extern` のない op の、本体の呼び出しか、`calls` の要素が、核の印 `extern` の付いた op を指す仕様は、断る（`main/docs/check.md`
+     * 「`calls` を持つ op」。`extern` の op には、Hozo が実装を受け取る口を作らない: 決定 LANG_ADR444）。
+     *
+     * 決めた所: 決定 LANG_ADR453、LANG_ADR502
+     */
+    @checkedBy(hozo.compiler.verify)
+    WIRE_REQ20;
 
     // main/docs/check.md「disjoint」が説明する規則
 
@@ -1115,6 +1176,11 @@ namespace hozo.diagnostics {
      * 同じスコープの宣言の名前は、重ならない。
      *
      * 同じスコープに同じ名前の宣言が二つある仕様は、断る。
+     *
+     * - デコレータの宣言どうしは、付け先（`for` の後ろの種類。`decorator fn` は `op`）が一つも重ならなければ、同じ名前で並べられる（決定 LANG_ADR431）。付け先が一つでも重なる、同じ名前の二つのデコレータの宣言は、断る。
+     * - 付け先の重なりは、種類で比べる: `read` と `read fn`、`effect` と `effect fn` は、同じ種類。分類のケース（`CaseKind`）は、絞り（`case of Actor`、`case of never` など）によらず、一つの種類。
+     * - 名前付きのデコレータ（`decorator x = y(…);`）は、自分の付け先を持たないので、同じ名前の、ほかのデコレータの宣言と、並べられない。
+     * - デコレータの宣言と、ほかの種類の宣言が、同じ名前なら、付け先によらず、断る。
      */
     @checkedBy(hozo.compiler.verify)
     RES_REQ6;
@@ -1981,6 +2047,21 @@ namespace hozo.diagnostics {
   @error(Rule.DEC_REQ25)
   exception CommentTagNotHintString;
 
+  /** 位置は、`implicit calls` の節の頭の `implicit`（節が二つ以上なら、最初のもの） */
+  @prd.ref(Rule.DEC_REQ26)
+  @error(Rule.DEC_REQ26)
+  exception ImplicitCallsNotAllowed;
+
+  /** 要素ごとに、一件。位置は、その要素の名前。`Related` に、その関数の宣言 */
+  @prd.ref(Rule.DEC_REQ27)
+  @error(Rule.DEC_REQ27)
+  exception ImplicitCalleeTargetMismatch;
+
+  /** 運ばれた呼び出しごとに、一件。位置は、そのデコレータの適用。メッセージに、相手と、持てない作用を示す */
+  @prd.ref(Rule.DEC_REQ28)
+  @error(Rule.DEC_REQ28)
+  exception CarriedCallEffectNotAllowed;
+
   // main/docs/check.md「配線」が説明する規則
 
   /** 位置は、その式。`式;` の行なら、その呼び出しか `match` */
@@ -2057,6 +2138,16 @@ namespace hozo.diagnostics {
   @prd.ref(Rule.WIRE_REQ18)
   @error(Rule.WIRE_REQ18, error.Severity.Warning)
   exception NestingTooDeep;
+
+  /** 位置は、`calls` の節の頭の `calls`（節が二つ以上なら、最初のもの） */
+  @prd.ref(Rule.WIRE_REQ19)
+  @error(Rule.WIRE_REQ19)
+  exception CallsWithBody;
+
+  /** 呼び出しか、`calls` の要素ごとに、一件。位置は、その名前。`Related` に、`extern` の付いた op の宣言 */
+  @prd.ref(Rule.WIRE_REQ20)
+  @error(Rule.WIRE_REQ20)
+  exception ExternCalledFromNonExtern;
 
   // main/docs/check.md「disjoint」が説明する規則
 

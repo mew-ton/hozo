@@ -125,6 +125,7 @@ func analyzeWith(fs *source.FileSet, files []*ast.File, opts Options) *analyzer 
 	a.buildTable()
 	a.lowerAll()
 	a.lowerApplications()
+	a.lowerCarriedCalls()
 	a.finalizeModels()
 	a.checkFiniteTypes()
 	a.checkNeverOps()
@@ -157,6 +158,8 @@ type analyzer struct {
 	neverOps     []*neverOp
 	// carriers は、op ごとの、reads か effects を運んだデコレータの適用（書かれた順）。
 	carriers         map[*ir.Op][]carrier
+	// callCarriers は、デコレータの implicit calls が運ぶ呼び出し（carried.calls）を集める宣言（op、read、effect）。出現順。
+	callCarriers     []*callCarrier
 	pendingCaseTypes []pendingCaseType
 
 	// callArgs は、評価している呼び出しの引数の深さ。レコードリテラルの必須のフィールド（BIND_REQ4）は、呼び出しの引数の中なら、

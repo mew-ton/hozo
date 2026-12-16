@@ -1,10 +1,13 @@
 {
   "tests": [
-    {"name": "hozo.analyzer.scoped/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 100, "end": 107}},
-    {"name": "hozo.analyzer.headed/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 110, "end": 117}},
-    {"name": "hozo.analyzer.wired/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 120, "end": 127}},
-    {"name": "hozo.analyzer.mistakes/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 130, "end": 137}},
-    {"name": "hozo.analyzer.treesOf/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 140, "end": 147}},
-    {"name": "hozo.analyzer.linked/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 150, "end": 157}}
+    {"name": "hozo.analyzer.validScope/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 145, "end": 152}},
+    {"name": "hozo.analyzer.validHead/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 155, "end": 162}},
+    {"name": "hozo.analyzer.validBody/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 165, "end": 172}},
+    {"name": "hozo.analyzer.scoped/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 175, "end": 182}},
+    {"name": "hozo.analyzer.headed/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 185, "end": 192}},
+    {"name": "hozo.analyzer.wired/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 195, "end": 202}},
+    {"name": "hozo.analyzer.mistakes/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 205, "end": 212}},
+    {"name": "hozo.analyzer.treesOf/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 215, "end": 222}},
+    {"name": "hozo.analyzer.linked/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 225, "end": 232}}
   ]
 }

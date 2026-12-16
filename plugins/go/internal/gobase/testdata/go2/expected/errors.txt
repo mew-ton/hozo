@@ -6,6 +6,8 @@ GO_REQ16	c.kinds.ClassifySize	定義のパッケージ（gen/c/kinds）の名前
 GO_REQ16	c.ops.Ops	定義のパッケージ（gen/c/ops）の名前 Ops が当たる: model c.ops.Ops と インターフェース Ops（直すのは仕様の名前）
 GO_REQ16	c.ops.Leaves	定義のパッケージ（gen/c/ops）の名前 Leaves が当たる: model c.ops.Leaves と インターフェース Leaves（直すのは仕様の名前）
 GO_REQ16	c.ops.CDepOps	定義のパッケージ（gen/c/ops）の名前 CDepOps が当たる: model c.ops.CDepOps と 別の名前空間 c.dep の口（直すのは仕様の名前）
+GO_REQ16	c.ports.checkout	定義のパッケージ（gen/c/ports）の名前 CheckoutCalls が当たる: model c.ports.CheckoutCalls と op c.ports.checkout の calls の口 CheckoutCalls（直すのは仕様の名前）
+GO_REQ16	c.ports.checkout	インターフェース CheckoutCalls（op c.ports.checkout の calls）の名前 PriceOf が当たる: op c.ports.priceOf と op c.portsdep.priceOf（直すのは仕様の名前）
 GO_REQ16	c.seams.login	インターフェース Seams の名前 LoginRateXLimited が当たる: op c.seams.loginRate の @x.limited と op c.seams.login の @rate.x.limited（直すのは仕様の名前）
 GO_REQ16	c.seams.login	構造体 ops の名前 loginBody が当たる: New の 2 番目の引数 loginBody と op c.seams.login の中身のメソッド（直すのは仕様の名前）
 GO_REQ16	c.states.EffectAddRow	定義のパッケージ（gen/c/states）の名前 EffectAddRow が当たる: effect c.states.addRow と model c.states.EffectAddRow（直すのは仕様の名前）

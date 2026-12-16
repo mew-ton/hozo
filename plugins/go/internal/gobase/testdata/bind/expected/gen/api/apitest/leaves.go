@@ -9,85 +9,85 @@ import (
 	api "example.com/app/gen/api"
 )
 
-// LogoutCases は、葉 api.logout の、結果ごとのケース。結果の数だけ、メソッドがある。
+// LogoutCases は、op api.logout の、結果ごとのケース。結果の数だけ、メソッドがある。
 type LogoutCases interface {
 	// OK は、正常に終わるケース。
 	OK() LogoutCase
 }
 
-// LogoutCase は、葉 api.logout の、ケース一つ: 渡す引数と、足りない確かめ。
+// LogoutCase は、op api.logout の、ケース一つ: 渡す引数と、足りない確かめ。
 type LogoutCase struct {
 	Token *api.Token
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// GetCases は、葉 api.get の、結果ごとのケース。結果の数だけ、メソッドがある。
+// GetCases は、op api.get の、結果ごとのケース。結果の数だけ、メソッドがある。
 type GetCases interface {
 	// OK は、正常に終わるケース。
 	OK() GetCase
 }
 
-// GetCase は、葉 api.get の、ケース一つ: 渡す引数と、足りない確かめ。
+// GetCase は、op api.get の、ケース一つ: 渡す引数と、足りない確かめ。
 type GetCase struct {
 	In api.GetInput
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got string, err error)
 }
 
-// NestedCases は、葉 api.nested の、結果ごとのケース。結果の数だけ、メソッドがある。
+// NestedCases は、op api.nested の、結果ごとのケース。結果の数だけ、メソッドがある。
 type NestedCases interface {
 	// OK は、正常に終わるケース。
 	OK() NestedCase
 }
 
-// NestedCase は、葉 api.nested の、ケース一つ: 渡す引数と、足りない確かめ。
+// NestedCase は、op api.nested の、ケース一つ: 渡す引数と、足りない確かめ。
 type NestedCase struct {
 	In api.NestedInput
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got string, err error)
 }
 
-// PingCases は、葉 api.ping の、結果ごとのケース。結果の数だけ、メソッドがある。
+// PingCases は、op api.ping の、結果ごとのケース。結果の数だけ、メソッドがある。
 type PingCases interface {
 	// OK は、正常に終わるケース。
 	OK() PingCase
 }
 
-// PingCase は、葉 api.ping の、ケース一つ: 渡す引数と、足りない確かめ。
+// PingCase は、op api.ping の、ケース一つ: 渡す引数と、足りない確かめ。
 type PingCase struct {
 	Auth *api.Auth
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got string, err error)
 }
 
-// EnterCases は、葉 api.enter の、結果ごとのケース。結果の数だけ、メソッドがある。
+// EnterCases は、op api.enter の、結果ごとのケース。結果の数だけ、メソッドがある。
 type EnterCases interface {
 	// OK は、正常に終わるケース。
 	OK() EnterCase
 }
 
-// EnterCase は、葉 api.enter の、ケース一つ: 渡す引数と、足りない確かめ。
+// EnterCase は、op api.enter の、ケース一つ: 渡す引数と、足りない確かめ。
 type EnterCase struct {
 	Guest api.Guest
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got string, err error)
 }
 
-// PlainCases は、葉 api.plain の、結果ごとのケース。結果の数だけ、メソッドがある。
+// PlainCases は、op api.plain の、結果ごとのケース。結果の数だけ、メソッドがある。
 type PlainCases interface {
 	// OK は、正常に終わるケース。
 	OK() PlainCase
 }
 
-// PlainCase は、葉 api.plain の、ケース一つ: 渡す引数と、足りない確かめ。
+// PlainCase は、op api.plain の、ケース一つ: 渡す引数と、足りない確かめ。
 type PlainCase struct {
 	Id string
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got string, err error)
 }
 
-// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 // メソッドが一つでも足りない値は、RunLeaves に渡すところでコンパイルできない。
 type LeafCases interface {
 	Logout() LogoutCases
@@ -98,8 +98,8 @@ type LeafCases interface {
 	Plain() PlainCases
 }
 
-// RunLeaves は、葉ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
-// ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
+// RunLeaves は、op ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
+// ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
 func RunLeaves(t *testing.T, leaves api.Leaves, c LeafCases) {
 	t.Run("api.logout", func(t *testing.T) {
 		cases := c.Logout()

@@ -1,0 +1,18 @@
+// DEC_REQ26（main/docs/grammar.md「decorator の宣言」）: 本体のない decorator fn（implicit decorator fn を含む）と、付け先がすべて
+// op、read fn、effect fn、param の for の形は、implicit calls の節を、何度でも持てる
+namespace a {
+  model M { id: string; }
+  state rows: list<M>;
+  implicit fn note(text: string);
+  implicit fn trace();
+  decorator fn noted(): implicit calls note implicit calls trace;
+  implicit decorator fn traced(): implicit calls trace;
+  decorator onFns for op, read fn, effect fn: implicit calls note, trace;
+  decorator onParam for param: implicit calls note;
+  @noted @traced @onFns
+  fn f(@onParam id: string): M?;
+  @onFns
+  read fn byId(@onParam id: string): M? reads rows;
+  @onFns
+  effect fn add(@onParam m: M): effects rows.post;
+}

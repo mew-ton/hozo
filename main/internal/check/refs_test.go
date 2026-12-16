@@ -10,7 +10,7 @@ import (
 
 // readDecl は read の宣言。
 func readDecl(fqn, state string) *ir.Read {
-	return &ir.Read{Name: fqn, Span: sp(fqn), State: state}
+	return &ir.Read{Name: fqn, Span: sp(fqn), State: &state}
 }
 
 // refsProgram は、read の宣言と、直に書いた要素を持つ store。

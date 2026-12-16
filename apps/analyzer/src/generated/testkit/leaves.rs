@@ -2,88 +2,133 @@
 
 #![allow(dead_code)]
 
-/// ScopedCases は、葉 hozo.analyzer.scoped の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// ValidScopeCases は、op hozo.analyzer.validScope の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidScopeCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidScopeCase;
+}
+
+/// ValidScopeCase は、op hozo.analyzer.validScope の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidScopeCase {
+    pub code: crate::generated::Code,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<crate::generated::ScopeError, hozo_runtime::Error>)>>,
+}
+
+/// ValidHeadCases は、op hozo.analyzer.validHead の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidHeadCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidHeadCase;
+}
+
+/// ValidHeadCase は、op hozo.analyzer.validHead の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidHeadCase {
+    pub code: crate::generated::Code,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<crate::generated::CodeError, hozo_runtime::Error>)>>,
+}
+
+/// ValidBodyCases は、op hozo.analyzer.validBody の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidBodyCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidBodyCase;
+}
+
+/// ValidBodyCase は、op hozo.analyzer.validBody の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidBodyCase {
+    pub code: crate::generated::Code,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<crate::generated::CodeError, hozo_runtime::Error>)>>,
+}
+
+/// ScopedCases は、op hozo.analyzer.scoped の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ScopedCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> ScopedCase;
 }
 
-/// ScopedCase は、葉 hozo.analyzer.scoped の、ケース一つ: 渡す引数と、足りない確かめ。
+/// ScopedCase は、op hozo.analyzer.scoped の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ScopedCase {
+    pub calls: Box<dyn crate::generated::ScopedCalls>,
     pub files: Vec<hozo_common::generated::SourceFile>,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<crate::generated::Scoped, hozo_runtime::Error>)>>,
 }
 
-/// HeadedCases は、葉 hozo.analyzer.headed の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// HeadedCases は、op hozo.analyzer.headed の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait HeadedCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> HeadedCase;
 }
 
-/// HeadedCase は、葉 hozo.analyzer.headed の、ケース一つ: 渡す引数と、足りない確かめ。
+/// HeadedCase は、op hozo.analyzer.headed の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct HeadedCase {
+    pub calls: Box<dyn crate::generated::HeadedCalls>,
     pub scoped: crate::generated::Scoped,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<crate::generated::Headed, hozo_runtime::Error>)>>,
 }
 
-/// WiredCases は、葉 hozo.analyzer.wired の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// WiredCases は、op hozo.analyzer.wired の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait WiredCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> WiredCase;
 }
 
-/// WiredCase は、葉 hozo.analyzer.wired の、ケース一つ: 渡す引数と、足りない確かめ。
+/// WiredCase は、op hozo.analyzer.wired の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct WiredCase {
+    pub calls: Box<dyn crate::generated::WiredCalls>,
     pub headed: crate::generated::Headed,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<crate::generated::Wired, hozo_runtime::Error>)>>,
 }
 
-/// MistakesCases は、葉 hozo.analyzer.mistakes の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// MistakesCases は、op hozo.analyzer.mistakes の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait MistakesCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> MistakesCase;
 }
 
-/// MistakesCase は、葉 hozo.analyzer.mistakes の、ケース一つ: 渡す引数と、足りない確かめ。
+/// MistakesCase は、op hozo.analyzer.mistakes の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct MistakesCase {
     pub wired: crate::generated::Wired,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<crate::generated::Mistakes, hozo_runtime::Error>)>>,
 }
 
-/// TreesOfCases は、葉 hozo.analyzer.treesOf の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// TreesOfCases は、op hozo.analyzer.treesOf の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait TreesOfCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> TreesOfCase;
 }
 
-/// TreesOfCase は、葉 hozo.analyzer.treesOf の、ケース一つ: 渡す引数と、足りない確かめ。
+/// TreesOfCase は、op hozo.analyzer.treesOf の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct TreesOfCase {
     pub wired: crate::generated::Wired,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Tree>, hozo_runtime::Error>)>>,
 }
 
-/// LinkedCases は、葉 hozo.analyzer.linked の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// LinkedCases は、op hozo.analyzer.linked の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait LinkedCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> LinkedCase;
 }
 
-/// LinkedCase は、葉 hozo.analyzer.linked の、ケース一つ: 渡す引数と、足りない確かめ。
+/// LinkedCase は、op hozo.analyzer.linked の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct LinkedCase {
     pub spec: crate::generated::Wired,
     pub vocabulary: crate::generated::Wired,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<crate::generated::Linked, hozo_runtime::Error>)>>,
 }
 
-/// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+/// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
+    fn valid_scope(&self) -> &dyn ValidScopeCases;
+    fn valid_head(&self) -> &dyn ValidHeadCases;
+    fn valid_body(&self) -> &dyn ValidBodyCases;
     fn scoped(&self) -> &dyn ScopedCases;
     fn headed(&self) -> &dyn HeadedCases;
     fn wired(&self) -> &dyn WiredCases;
@@ -92,13 +137,43 @@ pub trait LeafCases {
     fn linked(&self) -> &dyn LinkedCases;
 }
 
-/// run_leaves は、葉ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
-/// ケースの名前は、<op の FQN>/<結果>。ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、then を呼ぶ。
+/// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<op の FQN>/<結果>。ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、then を呼ぶ。
 pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.analyzer.validScope/OK", || {
+        let k = c.valid_scope().ok();
+        let got = leaves.valid_scope(&k.code);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validHead/OK", || {
+        let k = c.valid_head().ok();
+        let got = leaves.valid_head(&k.code);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validBody/OK", || {
+        let k = c.valid_body().ok();
+        let got = leaves.valid_body(&k.code);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
     s.case("hozo.analyzer.scoped/OK", || {
         let k = c.scoped().ok();
-        let got = leaves.scoped(&k.files);
+        let got = leaves.scoped(&*k.calls, &k.files);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -108,7 +183,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.analyzer.headed/OK", || {
         let k = c.headed().ok();
-        let got = leaves.headed(&k.scoped);
+        let got = leaves.headed(&*k.calls, &k.scoped);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
@@ -118,7 +193,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.analyzer.wired/OK", || {
         let k = c.wired().ok();
-        let got = leaves.wired(&k.headed);
+        let got = leaves.wired(&*k.calls, &k.headed);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

@@ -95,6 +95,16 @@ func caseField(name string) string {
 	return "Then_"
 }
 
+// opCaseField は、op の <Op>Case の、引数 name のフィールドの名前。calls の op（calls が真）は、フィールド Calls を持つので、
+// フィールド名が Calls になる引数（Calls）は Calls_（plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「calls の op」）。
+func opCaseField(name string, calls bool) string {
+	f := caseField(name)
+	if calls && f == "Calls" {
+		return "Calls_"
+	}
+	return f
+}
+
 // hasValue は、op o が、値を返すか（戻り値のない op と、never を返す op は、返さない）。
 func hasValue(o *ir.Op) bool { return o.Returns != nil && !ir.IsNever(o.Returns) }
 
@@ -136,7 +146,8 @@ func (e *emitter) genTestLeaves() *fileGen {
 	for _, fqn := range s.Leaves {
 		o := e.op(fqn)
 		m := golang.MethodName(fqn)
-		f.print(comment(m + "Cases は、葉 " + fqn + " の、結果ごとのケース。結果の数だけ、メソッドがある。"))
+		calls := e.ops[fqn].Calls
+		f.print(comment(m + "Cases は、op " + fqn + " の、結果ごとのケース。結果の数だけ、メソッドがある。"))
 		f.printf("type %sCases interface {\n", m)
 		for _, r := range e.leafResults(o) {
 			if r.exception == "" {
@@ -146,23 +157,26 @@ func (e *emitter) genTestLeaves() *fileGen {
 			f.printf("\t// %s は、例外 %s を投げるケース。\n\t%s() %sCase\n", r.name, r.exception, r.name, m)
 		}
 		f.print("}\n\n")
-		f.print(comment(m + "Case は、葉 " + fqn + " の、ケース一つ: 渡す引数と、足りない確かめ。"))
+		f.print(comment(m + "Case は、op " + fqn + " の、ケース一つ: 渡す引数と、足りない確かめ。"))
 		f.printf("type %sCase struct {\n", m)
+		if calls {
+			f.printf("\tCalls %s%s\n", entry, golang.CallsTypeName(fqn))
+		}
 		for _, p := range o.Params {
-			f.printf("\t%s %s\n", caseField(p.Name), f.goType(p.Type))
+			f.printf("\t%s %s\n", opCaseField(p.Name, calls), f.goType(p.Type))
 		}
 		if hasValue(o) {
-			f.printf("\t// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。\n"+
+			f.printf("\t// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。\n"+
 				"\tThen func(t *%s.T, got %s, err error)\n", testing, f.goType(o.Returns))
 		} else {
-			f.printf("\t// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。\n"+
+			f.printf("\t// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。\n"+
 				"\tThen func(t *%s.T, err error)\n", testing)
 		}
 		f.print("}\n\n")
 	}
 
 	// LeafCases
-	f.print(comment("LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。\n" +
+	f.print(comment("LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。\n" +
 		"メソッドが一つでも足りない値は、RunLeaves に渡すところでコンパイルできない。"))
 	f.print("type LeafCases interface {\n")
 	for _, fqn := range s.Leaves {
@@ -191,16 +205,20 @@ func (e *emitter) genTestLeaves() *fileGen {
 		params = append(params, name+" "+f.im.Qualifier(e.declNS[fqn])+e.typeName(fqn)+"Cases")
 	}
 	params = append(params, "c LeafCases")
-	f.print(comment("RunLeaves は、葉ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。\n" +
-		"ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。"))
+	f.print(comment("RunLeaves は、op ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。\n" +
+		"ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。"))
 	f.printf("func RunLeaves(%s) {\n", strings.Join(params, ", "))
 	ctx := f.im.Add("context", "context") + ".Background()"
 	for _, fqn := range s.Leaves {
 		o := e.op(fqn)
 		m := golang.MethodName(fqn)
 		args := []string{ctx}
+		calls := e.ops[fqn].Calls
+		if calls {
+			args = append(args, "k.Calls")
+		}
 		for _, p := range o.Params {
-			args = append(args, "k."+caseField(p.Name))
+			args = append(args, "k."+opCaseField(p.Name, calls))
 		}
 		call, then := "err := leaves."+m+"("+strings.Join(args, ", ")+")", "k.Then(t, err)"
 		if hasValue(o) {
@@ -299,8 +317,12 @@ func (e *emitter) checkTestNames() {
 	for _, fqn := range e.shape.Leaves {
 		fields := e.names("op " + fqn + " のケースの構造体")
 		fields.add("Then", "足りない確かめ Then", "")
+		calls := e.ops[fqn].Calls
+		if calls {
+			fields.add("Calls", "calls に書いた相手 Calls", "")
+		}
 		for _, p := range e.op(fqn).Params {
-			fields.add(caseField(p.Name), "引数 "+p.Name, fqn)
+			fields.add(opCaseField(p.Name, calls), "引数 "+p.Name, fqn)
 		}
 	}
 }

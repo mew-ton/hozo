@@ -1,0 +1,52 @@
+/** 店（コードを生成する側） */
+namespace shop {
+  export model Order { id: string; total: int; }
+  state orders: list<Order>;
+
+  // ir.md「read」の Read.carried.calls（宣言のデコレータが先、引数のデコレータが後ろ）と、OpParam.decorators。
+  // sql.where は、read に付けた所では、付け先 read fn の宣言を、引数に付けた所では、付け先 param の宣言を選ぶ（main/docs/resolve.md）
+  /** 利用者の、開いた注文 */
+  @sql.list @sql.where("deleted", false)
+  read fn openOrders(@sql.where("user_id") userId: string): Order[] reads orders;
+
+  // ir.md「state / exception / effect」の Effect.carried.calls と、運ばれた例外が Effect.throws に加わること
+  /** 注文を足す */
+  @sql.insert @sql.guardedEffect
+  effect fn addOrder(order: Order): effects orders.post;
+
+  /** 値段を決める */
+  fn priceOf(order: Order): int;
+
+  // main/docs/check.md「`calls` を持つ op」と「計算」の Sig(O, v) の calls の op。ir.md「op」の Op.calls と Op.carried.calls
+  // （宣言のデコレータと、引数のデコレータ）。呼ぶ先: 同じ名前空間の op、read、効果、直に書いた組み込みの効果、別の名前空間の op
+  /** 注文を確定する */
+  @sql.guarded
+  export fn checkout(@sql.where("id") order: Order): Order
+    calls priceOf, openOrders, addOrder, orders.post, billing.charge;
+
+  // ir.md「op」の Op.extern と、main/docs/check.md「核の印 `@extern` の付いた op」: 本体も calls も持たない op は、葉ではなく、
+  // reads と effects を書ける。本体を持つ op は、読む状態と効果を本体から計算する（決定 LANG_ADR452）。@extern の op どうしは呼べる
+  /** 既存の支払いの入口 */
+  @extern("legacy/pay.go:Pay")
+  fn legacyPay(order: Order): Order reads orders effects orders.post;
+
+  /** 既存の注文の入口（本体を持つ） */
+  @extern("legacy/place.go:Place")
+  export fn legacyPlace(order: Order): Order {
+    addOrder(order);
+    return legacyPay(order);
+  }
+
+  /** 既存の同期の入口（calls を持つ） */
+  @sql.guarded
+  @extern("legacy/sync.go:Sync")
+  fn legacySync(order: Order): Order
+    calls legacyPay, priceOf;
+
+  // 配線: calls の op を呼ぶ
+  /** 確定して、値段を返す */
+  export fn checkoutAndPrice(order: Order): int {
+    val placed = checkout(order);
+    return priceOf(placed);
+  }
+}

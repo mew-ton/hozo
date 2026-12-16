@@ -137,7 +137,7 @@ func wrapStatements(stmts []ir.Statement, o *ir.Op) []ir.Statement {
 func (e *emitter) genWrap(f *fileGen, os golang.OpShape, i int) {
 	o := e.op(os.FQN)
 	l := os.Layers[i]
-	dec, ok := ir.As[ir.Decorator](e.lookup(l.Decorator))
+	dec, ok := golang.OpDecorator(e.p, l.Decorator)
 	if o == nil || !ok || dec.Body == nil {
 		e.errorf(codeInternal, os.FQN, "op %s に付いたデコレータ %s の本体が Program にない（生成器の不具合）", os.FQN, l.Decorator)
 		return
@@ -1301,23 +1301,29 @@ type target struct {
 
 // targetOf は、呼び出し c の先。Program にないもの、状態の単位が N にないもの（検査を通った IR には来ない）は、GO-INTERNAL で false。
 func (b *bodyGen) targetOf(c *ir.Call) (target, bool) {
-	e := b.e
-	unit := func(fqn string) (string, bool) {
-		u, ok := e.units[fqn]
-		if !ok {
-			e.errorf(codeInternal, b.op.Name, "op %s の配線が呼ぶ %s の宛先の状態 %s が、名前空間 %s の状態の単位でない（検査を通った IR には来ないはずの形）", b.op.Name, c.Callee, fqn, e.view.Viewer)
-			return "", false
-		}
-		return "o." + u.Param + ".", true
-	}
-	switch callee := c.Callee.(type) {
-	case ir.ProceedCallee:
+	if _, ok := c.Callee.(ir.ProceedCallee); ok {
 		// デコレータの本体の 包んだ関数の呼び出し: 内側の層。形は、op のまま（式は call が作る）
 		t := target{never: ir.IsNever(b.op.Returns)}
 		if b.op.Returns != nil && !t.never {
 			t.ret = b.op.Returns
 		}
 		return t, true
+	}
+	return b.e.calleeTarget(c.Callee, b.op.Name)
+}
+
+// calleeTarget は、呼ぶ先 callee（op か、read か、効果）を、配線の本体の呼び出しの先として見たもの。owner は、呼ぶ op の FQN
+// （診断に使う）。配線の本体と、calls の op の口の実装（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）が使う。
+func (e *emitter) calleeTarget(callee ir.Callee, owner string) (target, bool) {
+	unit := func(fqn string) (string, bool) {
+		u, ok := e.units[fqn]
+		if !ok {
+			e.errorf(codeInternal, owner, "op %s の配線が呼ぶ %s の宛先の状態 %s が、名前空間 %s の状態の単位でない（検査を通った IR には来ないはずの形）", owner, callee, fqn, e.view.Viewer)
+			return "", false
+		}
+		return "o." + u.Param + ".", true
+	}
+	switch callee := callee.(type) {
 	case ir.OpCallee:
 		o := e.op(callee.Op)
 		if o == nil {
@@ -1366,7 +1372,7 @@ func (b *bodyGen) targetOf(c *ir.Call) (target, bool) {
 			return t, true
 		}
 	}
-	e.errorf(codeInternal, b.op.Name, "op %s の配線が呼ぶ %v が Program にないか、その状態の単位が名前空間 %s にない（検査を通った IR には来ないはずの形）", b.op.Name, c.Callee, e.view.Viewer)
+	e.errorf(codeInternal, owner, "op %s の配線が呼ぶ %v が Program にないか、その状態の単位が名前空間 %s にない（検査を通った IR には来ないはずの形）", owner, callee, e.view.Viewer)
 	return target{}, false
 }
 

@@ -29,16 +29,31 @@ pub(crate) const CORE_NAMES: &[&str] = &[
     "never", "list", "nullable", "single",
 ];
 
-/// 宣言の表 `table` のうち、同じスコープに、同じ名前の、前の行があるもの。`known` の行は、`table` のどの行よりも、前にあるもの
-/// として比べる。
+/// 二つの行の、付け先が重なるか: どちらかが付け先を持たなければ、重なる（`Entry.targets`）。
+fn overlaps(one: &Entry, other: &Entry) -> bool {
+    match (&one.targets, &other.targets) {
+        (Some(one), Some(other)) => one.iter().any(|target| other.contains(target)),
+        _ => true,
+    }
+}
+
+/// 宣言の表 `table` のうち、同じスコープに、同じ名前の、前の行があるもの。付け先の重ならない、デコレータの宣言どうしは、比べない
+/// （`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ5`）。`known` の行は、`table` のどの行よりも、前にあるものとして比べる。
 pub(crate) fn duplicates<'a>(table: &[&'a Entry], known: &[&Entry]) -> Vec<&'a Entry> {
     let key = |entry: &Entry| (entry.namespace.clone(), entry.name.text.clone());
-    let mut seen: HashSet<(String, String)> = known.iter().map(|entry| key(entry)).collect();
-    table
-        .iter()
-        .filter(|entry| !seen.insert(key(entry)))
-        .copied()
-        .collect()
+    let mut seen: HashMap<(String, String), Vec<&Entry>> = HashMap::new();
+    for entry in known {
+        seen.entry(key(entry)).or_default().push(entry);
+    }
+    let mut found = Vec::new();
+    for entry in table {
+        let before = seen.entry(key(entry)).or_default();
+        if before.iter().any(|other| overlaps(entry, other)) {
+            found.push(*entry);
+        }
+        before.push(entry);
+    }
+    found
 }
 
 /// 宣言の名前の組。どの組でもない宣言は、`None`。

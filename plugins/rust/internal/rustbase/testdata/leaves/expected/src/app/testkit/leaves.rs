@@ -2,7 +2,7 @@
 
 #![allow(dead_code)]
 
-/// CheckPasswordCases は、葉 app.checkPassword の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// CheckPasswordCases は、op app.checkPassword の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait CheckPasswordCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> CheckPasswordCase;
@@ -10,78 +10,78 @@ pub trait CheckPasswordCases {
     fn invalid_credentials(&self) -> CheckPasswordCase;
 }
 
-/// CheckPasswordCase は、葉 app.checkPassword の、ケース一つ: 渡す引数と、足りない確かめ。
+/// CheckPasswordCase は、op app.checkPassword の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct CheckPasswordCase {
     pub user: crate::app::User,
     pub password: crate::app::Password,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<(), hozo_runtime::Error>)>>,
 }
 
-/// NormalizeCases は、葉 app.normalize の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// NormalizeCases は、op app.normalize の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait NormalizeCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> NormalizeCase;
 }
 
-/// NormalizeCase は、葉 app.normalize の、ケース一つ: 渡す引数と、足りない確かめ。
+/// NormalizeCase は、op app.normalize の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct NormalizeCase {
     pub name: String,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<String, hozo_runtime::Error>)>>,
 }
 
-/// HttpGetCases は、葉 app.HTTPGet の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// HttpGetCases は、op app.HTTPGet の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait HttpGetCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> HttpGetCase;
 }
 
-/// HttpGetCase は、葉 app.HTTPGet の、ケース一つ: 渡す引数と、足りない確かめ。
+/// HttpGetCase は、op app.HTTPGet の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct HttpGetCase {
     pub type_: Option<String>,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Option<String>, hozo_runtime::Error>)>>,
 }
 
-/// CountUsersCases は、葉 app.countUsers の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// CountUsersCases は、op app.countUsers の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait CountUsersCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> CountUsersCase;
 }
 
-/// CountUsersCase は、葉 app.countUsers の、ケース一つ: 渡す引数と、足りない確かめ。
+/// CountUsersCase は、op app.countUsers の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct CountUsersCase {
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<i64, hozo_runtime::Error>)>>,
 }
 
-/// HelperCases は、葉 app.helper の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// HelperCases は、op app.helper の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait HelperCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> HelperCase;
 }
 
-/// HelperCase は、葉 app.helper の、ケース一つ: 渡す引数と、足りない確かめ。
+/// HelperCase は、op app.helper の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct HelperCase {
     pub name: String,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<(), hozo_runtime::Error>)>>,
 }
 
-/// OuterCases は、葉 app.outer の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// OuterCases は、op app.outer の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait OuterCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> OuterCase;
 }
 
-/// OuterCase は、葉 app.outer の、ケース一つ: 渡す引数と、足りない確かめ。
+/// OuterCase は、op app.outer の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct OuterCase {
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<i64, hozo_runtime::Error>)>>,
 }
 
-/// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+/// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
     fn check_password(&self) -> &dyn CheckPasswordCases;
@@ -92,8 +92,8 @@ pub trait LeafCases {
     fn outer(&self) -> &dyn OuterCases;
 }
 
-/// run_leaves は、葉ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
-/// ケースの名前は、<op の FQN>/<結果>。ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、then を呼ぶ。
+/// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<op の FQN>/<結果>。ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、then を呼ぶ。
 pub fn run_leaves(leaves: &dyn crate::app::Leaves, c: &dyn LeafCases) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("app.checkPassword/OK", || {

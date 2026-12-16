@@ -31,7 +31,7 @@ type Ops interface {
 	Import(ctx context.Context, req ImportRequest) (ImportResponse, error)
 }
 
-// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
+// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
 // 実装は New の引数 leaves に渡す。メソッドが一つでも足りない値は、渡すところでコンパイルできない。
 type Leaves interface {
 	// ReadVocabulary は語彙の、言語に依らない決まりを確かめる（頼みごと read。穴 17: read は予約語で、op の名前に書けない）。

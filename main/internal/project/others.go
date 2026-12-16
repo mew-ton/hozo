@@ -238,7 +238,7 @@ func (p *Project) carried() map[string]bool {
 				state(r.State)
 			case ir.NamedRead:
 				if rd, ok := own[r.Read].(ir.Read); ok && hide(r.Read) {
-					state(rd.State)
+					state(ir.Val(rd.State))
 				}
 			}
 		}

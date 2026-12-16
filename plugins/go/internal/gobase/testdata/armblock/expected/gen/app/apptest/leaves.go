@@ -10,59 +10,59 @@ import (
 	app "example.com/app/gen/app"
 )
 
-// ZoneOfCases は、葉 app.zoneOf の、結果ごとのケース。結果の数だけ、メソッドがある。
+// ZoneOfCases は、op app.zoneOf の、結果ごとのケース。結果の数だけ、メソッドがある。
 type ZoneOfCases interface {
 	// OK は、正常に終わるケース。
 	OK() ZoneOfCase
 }
 
-// ZoneOfCase は、葉 app.zoneOf の、ケース一つ: 渡す引数と、足りない確かめ。
+// ZoneOfCase は、op app.zoneOf の、ケース一つ: 渡す引数と、足りない確かめ。
 type ZoneOfCase struct {
 	Order app.Order
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got string, err error)
 }
 
-// FeeForCases は、葉 app.feeFor の、結果ごとのケース。結果の数だけ、メソッドがある。
+// FeeForCases は、op app.feeFor の、結果ごとのケース。結果の数だけ、メソッドがある。
 type FeeForCases interface {
 	// OK は、正常に終わるケース。
 	OK() FeeForCase
 }
 
-// FeeForCase は、葉 app.feeFor の、ケース一つ: 渡す引数と、足りない確かめ。
+// FeeForCase は、op app.feeFor の、ケース一つ: 渡す引数と、足りない確かめ。
 type FeeForCase struct {
 	Zone string
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got int64, err error)
 }
 
-// SurchargeCases は、葉 app.surcharge の、結果ごとのケース。結果の数だけ、メソッドがある。
+// SurchargeCases は、op app.surcharge の、結果ごとのケース。結果の数だけ、メソッドがある。
 type SurchargeCases interface {
 	// OK は、正常に終わるケース。
 	OK() SurchargeCase
 }
 
-// SurchargeCase は、葉 app.surcharge の、ケース一つ: 渡す引数と、足りない確かめ。
+// SurchargeCase は、op app.surcharge の、ケース一つ: 渡す引数と、足りない確かめ。
 type SurchargeCase struct {
 	Zone string
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got int64, err error)
 }
 
-// NoteCases は、葉 app.note の、結果ごとのケース。結果の数だけ、メソッドがある。
+// NoteCases は、op app.note の、結果ごとのケース。結果の数だけ、メソッドがある。
 type NoteCases interface {
 	// OK は、正常に終わるケース。
 	OK() NoteCase
 }
 
-// NoteCase は、葉 app.note の、ケース一つ: 渡す引数と、足りない確かめ。
+// NoteCase は、op app.note の、ケース一つ: 渡す引数と、足りない確かめ。
 type NoteCase struct {
 	Text string
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// SendCases は、葉 app.send の、結果ごとのケース。結果の数だけ、メソッドがある。
+// SendCases は、op app.send の、結果ごとのケース。結果の数だけ、メソッドがある。
 type SendCases interface {
 	// OK は、正常に終わるケース。
 	OK() SendCase
@@ -70,14 +70,14 @@ type SendCases interface {
 	Failed() SendCase
 }
 
-// SendCase は、葉 app.send の、ケース一つ: 渡す引数と、足りない確かめ。
+// SendCase は、op app.send の、ケース一つ: 渡す引数と、足りない確かめ。
 type SendCase struct {
 	Order app.Order
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 // メソッドが一つでも足りない値は、RunLeaves に渡すところでコンパイルできない。
 type LeafCases interface {
 	ZoneOf() ZoneOfCases
@@ -87,8 +87,8 @@ type LeafCases interface {
 	Send() SendCases
 }
 
-// RunLeaves は、葉ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
-// ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
+// RunLeaves は、op ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
+// ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
 func RunLeaves(t *testing.T, leaves app.Leaves, c LeafCases) {
 	t.Run("app.zoneOf", func(t *testing.T) {
 		cases := c.ZoneOf()

@@ -459,7 +459,9 @@ type EffectDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	Name       Ident
+	// Implicit は implicit effect fn（決定 LANG_ADR430、LANG_ADR503）。On も Transition も nil。
+	Implicit bool
+	Name     Ident
 	// Params は効果が受け取る値。括弧は必ず書く（引数がなければ空）。
 	Params []*OpParam
 	// Return は書いた戻り値（main/docs/grammar.md「関数の宣言」）。省いていれば nil。効果が返せるのは void だけ（TYPE_REQ17）。
@@ -485,7 +487,9 @@ type ReadDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	Name       Ident
+	// Implicit は implicit read fn（決定 LANG_ADR430、LANG_ADR503）。On は空。
+	Implicit bool
+	Name     Ident
 	// Params は読むときに受け取る値。括弧は必ず書く（引数がなければ空）。
 	Params []*OpParam
 	// Return は書いた戻り値（main/docs/grammar.md「関数の宣言」）。省いていれば nil。read は値を返す（省いた形、void、never は TYPE_REQ17）。
@@ -630,6 +634,8 @@ type DecoratorDecl struct {
 	RepeatableSpan source.Span
 	// Name は DecoratorName（main/docs/grammar.md「識別子」）。予約語のこともある（decorator list(…)）。
 	Name Ident
+	// Implicit は implicit decorator fn（決定 LANG_ADR433）。
+	Implicit bool
 	// Fn は decorator fn（付ける先は op）。FnSpan は、その fn の範囲（なくした書き方から読み直したときは、ゼロ値）。
 	Fn     bool
 	FnSpan source.Span
@@ -640,7 +646,7 @@ type DecoratorDecl struct {
 	// For は付けられる対象。decorator fn と、名前付きのデコレータでは、空。
 	For []*Target
 	// Clauses は節。*ThrowsClause、*CatchesClause と、デコレータが op に運ぶ *ReadsClause、*EffectsClause
-	// （main/docs/grammar.md「decorator の宣言」の DecoReadsClause / DecoEffectsClause）。書かれた順。
+	// （main/docs/grammar.md「decorator の宣言」の DecoReadsClause / DecoEffectsClause）と、*ImplicitCallsClause。書かれた順。
 	Clauses []Clause
 	// Body は、decorator fn の本体（main/docs/grammar.md「デコレータの本体」）。なければ nil。
 	Body  *Block
@@ -800,6 +806,8 @@ const (
 	TargetClassify
 	// TargetDecorator は decorator の宣言。
 	TargetDecorator
+	// TargetParam は、関数（op、exception、effect、read）の引数（決定 LANG_ADR431）。
+	TargetParam
 )
 
 // String は対象の語。
@@ -829,6 +837,8 @@ func (k TargetKind) String() string {
 		return "classify"
 	case TargetDecorator:
 		return "decorator"
+	case TargetParam:
+		return "param"
 	}
 	return "?"
 }
@@ -839,6 +849,8 @@ type Target struct {
 	Kind TargetKind
 	// Case は、Kind が TargetCase のときの、分類のケースの絞り。ほかは nil。
 	Case *CaseKind
+	// Fn は、read fn / effect fn と、fn を付けて書いたか（意味は read / effect と同じ）。
+	Fn bool
 }
 
 // NodeSpan は Node の実装。
@@ -941,6 +953,29 @@ type EffectsClause struct {
 func (n *EffectsClause) NodeSpan() source.Span { return n.Span }
 func (n *EffectsClause) clauseNode()           {}
 
+// CallsClause は op の "calls a, s.post"（main/docs/grammar.md「op」。決定 LANG_ADR445、LANG_ADR502）。
+type CallsClause struct {
+	Span source.Span
+	// Calls は要素（CallTarget）: 関数の名前か、直に書いた「状態.操作」。どちらかは名前の解決が決める。
+	Calls []QualifiedName
+}
+
+// NodeSpan は Node の実装。
+func (n *CallsClause) NodeSpan() source.Span { return n.Span }
+func (n *CallsClause) clauseNode()           {}
+
+// ImplicitCallsClause はデコレータの宣言の "implicit calls a, b"（main/docs/grammar.md「decorator の宣言」。決定 LANG_ADR430、LANG_ADR503）。
+type ImplicitCallsClause struct {
+	// Span は implicit から、最後の要素まで。ImplicitSpan は implicit の語。
+	Span         source.Span
+	ImplicitSpan source.Span
+	Calls        []QualifiedName
+}
+
+// NodeSpan は Node の実装。
+func (n *ImplicitCallsClause) NodeSpan() source.Span { return n.Span }
+func (n *ImplicitCallsClause) clauseNode()           {}
+
 // ReadsClause は "reads a, b"（main/docs/grammar.md「op」）。op の節と、デコレータの宣言の節（DecoReadsClause）。
 type ReadsClause struct {
 	Span source.Span
@@ -961,12 +996,26 @@ type OpDecl struct {
 	Export bool
 	// ExportSpan は export の範囲。Export でなければゼロ値。
 	ExportSpan source.Span
-	Name       Ident
-	Params     []*OpParam
+	// Implicit は implicit fn（決定 LANG_ADR503）。ImplicitSpan は implicit の語。
+	Implicit     bool
+	ImplicitSpan source.Span
+	// Extern は核の印 @extern（決定 LANG_ADR444）。なければ nil。
+	Extern *ExternMark
+	Name   Ident
+	Params []*OpParam
 	// Return は戻り値の型。省略なら nil（void と同じ意味。設計書 §7.1）。
-	Return  *ReturnType
+	Return *ReturnType
+	// Clauses は節: *ThrowsClause、*EffectsClause、*ReadsClause、*CallsClause。書かれた順。
 	Clauses []Clause
 	Body    *Block
+}
+
+// ExternMark は op の核の印 @extern("…")（main/docs/grammar.md「op」の OpMark）。
+type ExternMark struct {
+	// Span は @ から ) まで。
+	Span source.Span
+	// Value は文字列の中身（エスケープを解いたもの）。
+	Value string
 }
 
 // NodeSpan は Node の実装。
@@ -976,8 +1025,10 @@ func (n *OpDecl) declNode()             {}
 // OpParam は op の引数。
 type OpParam struct {
 	Span source.Span
-	Name Ident
-	Type Type
+	// Decorators は引数に付けたデコレータ（決定 LANG_ADR431）。書いた順。
+	Decorators []*Decorator
+	Name       Ident
+	Type       Type
 }
 
 // NodeSpan は Node の実装。

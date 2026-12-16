@@ -1,0 +1,15 @@
+// WIRE_REQ20（main/docs/check.md「`calls` を持つ op」）: 核の印 extern の付いた op は、extern の付いた op を、本体からも calls からも呼べる
+// （決定 LANG_ADR451、LANG_ADR453）。extern のない op は、extern のない op を呼ぶ
+namespace a {
+  model M { id: string; }
+  @extern("legacy/orders.go:Find")
+  fn legacyFind(id: string): M?;
+  @extern("legacy/orders.go:Count")
+  fn legacyCount(): int calls legacyFind;
+  @extern("legacy/orders.go:Show")
+  fn legacyShow(id: string): M? {
+    return legacyFind(id);
+  }
+  fn find(id: string): M?;
+  fn summary(id: string): M? calls find;
+}

@@ -1,11 +1,12 @@
-//! 段 2（葉 `headed`）: 名前空間の直下のコードを、宣言ごとに分け、宣言の、説明のコメントの中のタグ、頭、model、union、classify の
-//! 本体の要素を読み、配線の本体のない宣言の木と、宣言の表にする。生成規則の持ち主は `main/docs/grammar.md`。
+//! 段 2（葉 `headed`）: 名前空間の直下のコードを、宣言ごとに分け、宣言の、説明のコメント、頭、model、union、classify の本体の
+//! 要素を、判定の葉 `validHead` で確かめて読み、配線の本体のない宣言の木と、宣言の表にする。生成規則の持ち主は
+//! `main/docs/grammar.md`。
 //!
 //! - 宣言の頭は、名前まで（[`declared_name`]）を読んでから、その後ろ（[`declared`]）を読む。名前まで読めた宣言は、`bind` を除き、
-//!   宣言の表に入る。名前までに誤りがあれば、その宣言の誤りは、その誤り一つ。
-//! - 誤りは、`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ4` の単位に閉じ込める: 宣言の頭の誤りは、宣言一つにつき一つまでで、
-//!   その宣言は、木にならない。model、union、classify の本体の要素の頭の誤りは、要素一つにつき一つまでで、その要素だけが、木から
-//!   欠ける。説明のコメントの中のタグの違反は、コメント一つにつき一つまでで、木には、出ない。
+//!   宣言の表に入る。
+//! - 誤りは、`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ4` の単位に閉じ込める: 判定が誤りを返した宣言は、木にならない。
+//!   誤りを返した、model、union、classify の本体の要素は、その要素だけが、木から欠ける。説明のコメントの誤りは、木には、出ない。
+//! - この中の読み方は、判定の葉も使う（`crate::valid`）: 判定は、単位の中の単位を、誤りを捨てる読み方（`Quiet`）で読む。
 //! - 配線の本体（op、例外、`decorator fn` の本体）は、読まずに、範囲のまま残す（段 3 が読む）。
 
 use std::rc::Rc;
@@ -13,22 +14,24 @@ use std::rc::Rc;
 use hozo_common::generated::Range;
 
 use crate::ambient::hozo::analyzer::{
-    AmbientDecl, ArmType, BindDecl, ClassifyCase, ClassifyDecl, EffectDecl, ExceptionDecl, Field,
-    Index, Member, ModelDecl, Modifiers, OpDecl, Override, Param, ReadDecl, ReadType, ScalarDecl,
-    StateDecl, Tree, TypeExpr, TypeOrKeyword, UnionDecl, UnionMember,
+    AmbientDecl, ArmType, BindDecl, ClassifyCase, ClassifyDecl, DecoratorDecl, EffectDecl,
+    ExceptionDecl, Field, Index, KindRef, Member, ModelDecl, Modifiers, OpDecl, Override, Param,
+    ReadDecl, ReadType, ScalarDecl, StateDecl, Tree, TypeExpr, TypeOrKeyword, UnionDecl,
+    UnionMember,
 };
+use hozo_runtime::Error;
+
 use crate::cursor::{Cursor, Step};
-use crate::generated::{Mistake, Token};
+use crate::generated::{HeadedCalls, SyntaxError, Token};
 use crate::grammar::{
-    case_typings, classify_subject, decorator_head, decorators, effect_type, enclosed,
-    member_sequence, op_type, out_of_sequence, return_type, separated, type_expr, Checked, Failure,
-    Reader,
+    case_typings, classify_subject, decorator, decorator_head, decorators, effect_type, enclosed,
+    implicit_effect_type, member_sequence, op_type, out_of_sequence, return_type, separated,
+    type_expr, Checked, ClauseAt, Failure, Reader,
 };
 use crate::lexeme::{is_qualified_name, lexeme, Lexeme};
-use crate::message::mistake;
 use crate::ranges::{chunks, kind, model_member, Chunk, Kind, ModelMember};
 use crate::scoped::Scoped;
-use crate::tags;
+use crate::valid::{judge_comments, Calling, Judge, MemberKind, Unit};
 
 /// 段 2 の結果（`spec/analyzer.hozo` の `ambient` の型 `Headed`）: 段 1 の結果と、ファイルごとの、宣言の木と、宣言の表と、誤り。
 #[derive(Debug, Clone)]
@@ -46,8 +49,8 @@ pub(crate) struct HeadedFile {
     pub(crate) declarations: Vec<Pending>,
     /// 宣言の表に入る宣言。並びは `declarations` と同じ決まり
     pub(crate) entries: Vec<Entry>,
-    /// 説明のコメントの中のタグの違反と、頭の誤り。書いた順
-    pub(crate) mistakes: Vec<Mistake>,
+    /// 判定が返した誤り: 説明のコメントの中のタグの違反と、頭の誤り。書いた順
+    pub(crate) mistakes: Vec<SyntaxError>,
 }
 
 /// 頭に誤りのなかった宣言一つ: 配線の本体のない木と、まだ読んでいない配線の本体。
@@ -70,6 +73,28 @@ pub(crate) struct Entry {
     /// 宣言の名前
     pub(crate) name: Token,
     pub(crate) kind: Kind,
+    /// デコレータの宣言の付け先の種類（[`targets`]）。デコレータの宣言でないか、付け先を持たないか、頭に誤りのある宣言では、ない:
+    /// どの宣言とも、付け先が重なるものとして比べる
+    pub(crate) targets: Option<Vec<String>>,
+}
+
+/// デコレータの宣言 `tree` の付け先の種類（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ6`）: `decorator fn` は `op`。`for` の形は、
+/// `for` の後ろの種類で、`read fn` は `read`、`effect fn` は `effect`、分類のケースは、絞りによらず `case`。名前付きのデコレータと、
+/// ほかの宣言は、ない。
+fn targets(tree: &Tree) -> Option<Vec<String>> {
+    match tree {
+        Tree::Decorator(DecoratorDecl::Fn(_)) => Some(vec!["op".to_string()]),
+        Tree::Decorator(DecoratorDecl::For(decl)) => Some(
+            decl.targets
+                .iter()
+                .map(|target| match target {
+                    KindRef::Word(word) | KindRef::Function(word, _) => word.text.clone(),
+                    KindRef::Case(_) => "case".to_string(),
+                })
+                .collect(),
+        ),
+        _ => None,
+    }
 }
 
 // ---- 字句一つずつ ----
@@ -156,14 +181,18 @@ fn closed(tail: &Cursor) -> Checked {
     r.done()
 }
 
-/// 終端は、`;` か `}`。
-fn finished(tail: &Cursor) -> Checked {
-    let mut r = Reader::new(tail);
-    if !matches!(r.look()?.text.as_str(), ";" | "}") {
-        return Err(r.fail("; か }"));
+/// 終端は、本体を持つ範囲 `chunk`（先端が `{` で終わる）では `}`、ほかは `;`。
+fn finished(chunk: &Chunk) -> Checked {
+    let bodied = chunk
+        .head
+        .rest()
+        .last()
+        .is_some_and(|token| token.text == "{");
+    if bodied {
+        closed(&chunk.tail)
+    } else {
+        terminated(&chunk.tail)
     }
-    r.bump()?;
-    r.done()
 }
 
 /// 終端は、`;` か、`}` `;` の順。
@@ -203,12 +232,16 @@ fn decorator_name<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {
 /// | 宣言の種類 | 名前まで |
 /// |---|---|
 /// | `Read`、`Effect` | 頭の語、`fn`、命名 |
+/// | `implicit` で始まる宣言（`Op`、`Read`、`Effect`、`Decorator`） | `implicit`、その後ろは、種類ごとの形 |
 /// | `AmbientScalar` | `ambient`、`scalar`、命名 |
 /// | `Decorator` | `decorator`、`fn`（省ける）、デコレータの宣言の名前 |
 /// | `Unknown` | 順序の違反。位置は、先端の、最初の字句 |
 /// | ほか（`Op` も: 頭の語が `fn`） | 頭の語、命名 |
-fn declared_name(declaration: &Chunk, of: Kind) -> Checked<Step> {
+pub(crate) fn declared_name(declaration: &Chunk, of: Kind) -> Checked<Step> {
     let mut r = Reader::new(&declaration.head);
+    if of != Kind::Unknown && r.is("implicit") {
+        r.bump()?;
+    }
     let word = r.bump()?;
     let name = match of {
         Kind::Model
@@ -239,21 +272,6 @@ fn declared_name(declaration: &Chunk, of: Kind) -> Checked<Step> {
 
 // ---- 宣言の、名前の後ろ ----
 
-/// 宣言一つの、名前の後ろを読んだ結果: 宣言の木と、本体の中の要素の誤り。
-struct Read {
-    tree: Tree,
-    inner: Vec<Failure>,
-}
-
-impl Read {
-    fn of(tree: Tree) -> Read {
-        Read {
-            tree,
-            inner: Vec::new(),
-        }
-    }
-}
-
 /// 型の式が来て、並びが終わる。
 fn last_type(r: &mut Reader<'_>) -> Checked<TypeExpr> {
     let found = type_expr(r)?;
@@ -269,7 +287,7 @@ fn typed_rest(at: &Cursor) -> Checked<TypeExpr> {
 }
 
 /// model の本体（`ModelBody`）の要素一つ。
-fn member(chunk: &Chunk) -> Checked<Member> {
+pub(crate) fn member(chunk: &Chunk) -> Checked<Member> {
     match model_member(chunk) {
         ModelMember::Override => {
             let modifiers = decorated(&chunk.modifiers)?;
@@ -331,32 +349,36 @@ fn member(chunk: &Chunk) -> Checked<Member> {
     }
 }
 
-/// 本体の要素ごとに、説明のコメントの中のタグと、要素の頭を読み、誤りのなかった要素を並べる。`plain` は、デコレータを付けられない
-/// 要素（union のメンバー）か。
+/// 本体の要素ごとに、説明のコメントと、要素の頭の判定を求め、誤りのなかった要素を読んで並べる。`plain` は、デコレータを付けられ
+/// ない要素（union のメンバー）か。
 fn elements<T>(
     body: &[Chunk],
-    plain: bool,
-    mut element: impl FnMut(&Chunk, &mut Vec<Failure>) -> Checked<T>,
-) -> (Vec<T>, Vec<Failure>) {
+    of: MemberKind,
+    judge: &mut dyn Judge,
+    mut element: impl FnMut(&Chunk, &mut dyn Judge) -> Checked<T>,
+) -> Vec<T> {
+    let plain = of == MemberKind::Union;
     let mut found = Vec::new();
-    let mut failures = Vec::new();
     for chunk in body {
-        failures.extend(tags::violations(&chunk.modifiers, plain));
-        match element(chunk, &mut failures) {
-            Ok(one) => found.push(one),
-            Err(failure) => failures.push(failure),
+        judge_comments(judge, &chunk.modifiers, plain);
+        if let Some(mistake) = judge.judge(Unit::Member(chunk.clone(), of)) {
+            judge.record(mistake);
+            continue;
+        }
+        if let Ok(one) = element(chunk, judge) {
+            found.push(one);
         }
     }
-    (found, failures)
+    found
 }
 
 /// model の本体（`ModelBody`）。
-fn model_body(body: &[Chunk]) -> (Vec<Member>, Vec<Failure>) {
-    elements(body, false, |chunk, _| member(chunk))
+fn model_body(body: &[Chunk], judge: &mut dyn Judge) -> Vec<Member> {
+    elements(body, MemberKind::Model, judge, |chunk, _| member(chunk))
 }
 
 /// `ModelDecl` の、名前の後ろ: `extends` と名前（省ける）、`{`。終端は `}`。本体は、model の本体。
-fn model_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
+fn model_decl(chunk: &Chunk, named: &Step, judge: &mut dyn Judge) -> Checked<Tree> {
     let modifiers = exportable(&chunk.modifiers)?;
     let mut r = Reader::new(&named.next);
     let base = if r.look()?.text == "extends" {
@@ -369,37 +391,34 @@ fn model_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
     r.done()?;
     closed(&chunk.tail)?;
     member_sequence(chunk)?;
-    let (members, inner) = model_body(&chunk.body);
-    Ok(Read {
-        tree: Tree::Model(ModelDecl {
-            modifiers,
-            name: named.token.clone(),
-            base,
-            members,
-            range: chunk.range.clone(),
-        }),
-        inner,
-    })
+    let members = model_body(&chunk.body, judge);
+    Ok(Tree::Model(ModelDecl {
+        modifiers,
+        name: named.token.clone(),
+        base,
+        members,
+        range: chunk.range.clone(),
+    }))
 }
 
 /// `ScalarDecl` の、`ambient` を書かない形の、名前の後ろ: `extends`、型。終端は `;`。
-fn scalar_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
+fn scalar_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     let modifiers = exportable(&chunk.modifiers)?;
     let mut r = Reader::new(&named.next);
     r.expect("extends")?;
     let base = last_type(&mut r)?;
     terminated(&chunk.tail)?;
-    Ok(Read::of(Tree::Scalar(ScalarDecl {
+    Ok(Tree::Scalar(ScalarDecl {
         modifiers,
         ambient: None,
         name: named.token.clone(),
         base: Some(base),
         range: chunk.range.clone(),
-    })))
+    }))
 }
 
 /// `ScalarDecl` の、`ambient` で始まる形の、名前の後ろ: `extends` と型（省ける）。終端は `;`。
-fn ambient_scalar_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
+fn ambient_scalar_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     let modifiers = exportable(&chunk.modifiers)?;
     let ambient = Reader::new(&chunk.head).bump()?.clone();
     let mut r = Reader::new(&named.next);
@@ -411,45 +430,44 @@ fn ambient_scalar_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
         None
     };
     terminated(&chunk.tail)?;
-    Ok(Read::of(Tree::Scalar(ScalarDecl {
+    Ok(Tree::Scalar(ScalarDecl {
         modifiers,
         ambient: Some(ambient),
         name: named.token.clone(),
         base,
         range: chunk.range.clone(),
-    })))
+    }))
 }
 
 /// `StateDecl` の、名前の後ろ: `:`、型。終端は `;`。
-fn state_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
+fn state_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     let modifiers = decorated(&chunk.modifiers)?;
     let type_ = typed_rest(&named.next)?;
     terminated(&chunk.tail)?;
-    Ok(Read::of(Tree::State(StateDecl {
+    Ok(Tree::State(StateDecl {
         modifiers,
         name: named.token.clone(),
         type_,
         range: chunk.range.clone(),
-    })))
+    }))
 }
 
 /// `AmbientDecl` の、名前の後ろ: `:`、型。終端は `;`。
-fn ambient_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
+fn ambient_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     let modifiers = decorated(&chunk.modifiers)?;
     let type_ = typed_rest(&named.next)?;
     terminated(&chunk.tail)?;
-    Ok(Read::of(Tree::Ambient(AmbientDecl {
+    Ok(Tree::Ambient(AmbientDecl {
         modifiers,
         name: named.token.clone(),
         type_,
         range: chunk.range.clone(),
-    })))
+    }))
 }
 
 /// `UnionMember`: 修飾した名前だけか、命名と、`:` とアームの型（省ける）。終端は、`;` か、`}` `;`。本体（その場で書く model）は、
-/// model の本体。修飾は、説明のコメントだけ。頭に誤りがあれば、本体の要素の誤りは、出さない。
-fn union_member(chunk: &Chunk, failures: &mut Vec<Failure>) -> Checked<UnionMember> {
-    let (inline, inner) = model_body(&chunk.body);
+/// model の本体。修飾は、説明のコメントだけ。本体の要素は、頭を読んだ後ろで、読む。
+pub(crate) fn union_member(chunk: &Chunk, judge: &mut dyn Judge) -> Checked<UnionMember> {
     let modifiers = described(&chunk.modifiers)?;
     let mut r = Reader::new(&chunk.head);
     let name = r.bump()?.clone();
@@ -462,7 +480,7 @@ fn union_member(chunk: &Chunk, failures: &mut Vec<Failure>) -> Checked<UnionMemb
                 Some(if r.look()?.text == "{" {
                     r.bump()?;
                     r.done()?;
-                    ArmType::Inline(inline)
+                    ArmType::Inline(Vec::new())
                 } else {
                     ArmType::Typed(last_type(&mut r)?)
                 })
@@ -476,7 +494,10 @@ fn union_member(chunk: &Chunk, failures: &mut Vec<Failure>) -> Checked<UnionMemb
     };
     member_tail(&chunk.tail)?;
     member_sequence(chunk)?;
-    failures.extend(inner);
+    let type_ = match type_ {
+        Some(ArmType::Inline(_)) => Some(ArmType::Inline(model_body(&chunk.body, judge))),
+        other => other,
+    };
     Ok(UnionMember {
         modifiers,
         name,
@@ -486,27 +507,25 @@ fn union_member(chunk: &Chunk, failures: &mut Vec<Failure>) -> Checked<UnionMemb
 }
 
 /// `UnionDecl` の、名前の後ろ: `{`。終端は `}`。本体は、union のメンバーの並び。
-fn union_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
+fn union_decl(chunk: &Chunk, named: &Step, judge: &mut dyn Judge) -> Checked<Tree> {
     let modifiers = exportable(&chunk.modifiers)?;
     let mut r = Reader::new(&named.next);
     r.expect("{")?;
     r.done()?;
     closed(&chunk.tail)?;
-    let (members, inner) = elements(&chunk.body, true, union_member);
-    Ok(Read {
-        tree: Tree::Union(UnionDecl {
-            modifiers,
-            name: named.token.clone(),
-            members,
-            range: chunk.range.clone(),
-        }),
-        inner,
-    })
+    let members = elements(&chunk.body, MemberKind::Union, judge, union_member);
+    Ok(Tree::Union(UnionDecl {
+        modifiers,
+        name: named.token.clone(),
+        members,
+        range: chunk.range.clone(),
+    }))
 }
 
-/// 引数一つ（`OpParam`）: 命名、`:`、型。
+/// 引数一つ（`OpParam`）: デコレータの適用の並び、命名、`:`、型。
 fn parameter(at: &Cursor) -> Checked<Param> {
     let mut r = Reader::new(at);
+    let decorators = decorators(&mut r)?;
     let name = r.ident()?.clone();
     r.expect(":")?;
     let type_ = last_type(&mut r)?;
@@ -515,6 +534,7 @@ fn parameter(at: &Cursor) -> Checked<Param> {
             start: name.range.start.clone(),
             end: type_.range.end.clone(),
         },
+        decorators,
         name,
         type_,
     })
@@ -530,41 +550,105 @@ fn parameters(at: &Cursor) -> Checked<(Vec<Param>, Cursor)> {
     Ok((params, next))
 }
 
-/// op の先端の終わり: 本体の `{` が、あれば、来る。
-fn op_end(r: &mut Reader<'_>) -> Checked {
+/// op の先端の終わり: 本体の `{` が、あれば、来る。`implicit fn` は、本体を持てない。
+fn op_end(r: &mut Reader<'_>, implicit: bool) -> Checked {
     match r.look()?.text.as_str() {
-        "{" => {
+        "{" if !implicit => {
             r.bump()?;
             r.done()
         }
         "" => Ok(()),
+        _ if implicit => Err(r.fail(";（implicit fn は、本体を持てない）")),
         _ => Err(r.fail("; か {")),
     }
 }
 
-/// `OpDecl` の、名前の後ろ: 引数の並び、`:` と関数の型（省ける）、本体の `{`（省ける）。終端は、`;` か `}`。
-fn op_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
-    let modifiers = exportable(&chunk.modifiers)?;
-    let (params, next) = parameters(&named.next)?;
-    let mut r = Reader::new(&next);
-    let type_ = if r.look()?.text == ":" {
-        r.bump()?;
-        let found = op_type(&mut r)?;
-        op_end(&mut r)?;
-        Some(found)
+/// 先端の頭の `implicit`。書いていなければ、ない。
+fn implicit_word(chunk: &Chunk) -> Option<Token> {
+    chunk
+        .head
+        .rest()
+        .first()
+        .filter(|token| token.text == "implicit")
+        .cloned()
+}
+
+/// op の修飾: 説明のコメント、デコレータの適用、核の印 `@extern`（引数は、文字列のリテラル一つ）、`export` の順。戻り値は、修飾と、
+/// `@extern` の引数。`implicit fn` は、`@extern` も `export` も持てない。
+fn op_modifiers(modifiers: &Cursor, implicit: bool) -> Checked<(Modifiers, Option<Token>)> {
+    let mut r = Reader::new(modifiers);
+    let doc = doc_comment(&mut r)?;
+    let mut decorators = Vec::new();
+    let mut location = None;
+    while r.is("@") {
+        if r.ahead(1).text == "extern" {
+            r.bump()?;
+            // 誤りの位置は、ほかの核の印と同じく、`@` の後ろの名前
+            if implicit || location.is_some() {
+                return Err(r.fail(
+                    "デコレータの名前（核の印 @extern は、implicit でない op に、一度だけ書ける）",
+                ));
+            }
+            r.bump()?;
+            r.expect("(")?;
+            let quoted = r.look()?;
+            if lexeme(&quoted.text) != Lexeme::Str || quoted.text.starts_with("\"\"\"") {
+                return Err(r.fail("既存のコードの場所（一行の文字列）"));
+            }
+            location = Some(r.bump()?.clone());
+            r.expect(")")?;
+        } else if location.is_some() {
+            return Err(r.fail("export か fn（デコレータの適用は、核の印 @extern の前に書く）"));
+        } else {
+            decorators.push(decorator(&mut r)?);
+        }
+    }
+    let exported = if !implicit && r.look()?.text == "export" {
+        Some(r.bump()?.clone())
     } else {
-        op_end(&mut r)?;
         None
     };
-    finished(&chunk.tail)?;
-    Ok(Read::of(Tree::Op(OpDecl {
+    r.done()?;
+    let modifiers = Modifiers {
+        doc,
+        decorators,
+        exported,
+    };
+    Ok((modifiers, location))
+}
+
+/// `OpDecl` の、名前の後ろ: 引数の並び、`:` と関数の型（省ける）、本体の `{`（省ける）。終端は、本体があれば `}`、なければ `;`。
+/// `implicit fn` は、関数の型の節が `throws` だけで、本体を持てない。
+fn op_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
+    let implicit = implicit_word(chunk);
+    let (modifiers, location) = op_modifiers(&chunk.modifiers, implicit.is_some())?;
+    let (params, next) = parameters(&named.next)?;
+    let mut r = Reader::new(&next);
+    let at = if implicit.is_some() {
+        ClauseAt::ImplicitFn
+    } else {
+        ClauseAt::Op
+    };
+    let type_ = if r.look()?.text == ":" {
+        r.bump()?;
+        let found = op_type(&mut r, at)?;
+        op_end(&mut r, implicit.is_some())?;
+        Some(found)
+    } else {
+        op_end(&mut r, implicit.is_some())?;
+        None
+    };
+    finished(chunk)?;
+    Ok(Tree::Op(OpDecl {
         modifiers,
+        location,
+        implicit,
         name: named.token.clone(),
         params,
         type_,
         body: None,
         range: chunk.range.clone(),
-    })))
+    }))
 }
 
 /// read の宛先: `reads`、状態の名前。並びは、そこで終わる。
@@ -578,43 +662,59 @@ fn read_target(r: &mut Reader<'_>) -> Checked<Token> {
     Ok(target)
 }
 
-/// `ReadDecl` の、名前の後ろ: 引数の並び、`:`、戻り値の型（省ける）、宛先。終端は `;`。
-fn read_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
+/// `ReadDecl` の、名前の後ろ: 引数の並び、`:`、戻り値の型（省ける）、宛先。終端は `;`。`implicit read fn` は、戻り値の型を
+/// 省けず、宛先を書かない。
+fn read_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
+    let implicit = implicit_word(chunk);
     let modifiers = decorated(&chunk.modifiers)?;
     let (params, next) = parameters(&named.next)?;
     let mut r = Reader::new(&next);
     r.expect(":")?;
-    let returns = if r.look()?.text == "reads" {
-        None
+    let (returns, target) = if implicit.is_some() {
+        let returns = return_type(&mut r)?;
+        r.done()?;
+        (Some(returns), None)
     } else {
-        Some(return_type(&mut r)?)
+        let returns = if r.look()?.text == "reads" {
+            None
+        } else {
+            Some(return_type(&mut r)?)
+        };
+        (returns, Some(read_target(&mut r)?))
     };
-    let target = read_target(&mut r)?;
     terminated(&chunk.tail)?;
-    Ok(Read::of(Tree::Read(ReadDecl {
+    Ok(Tree::Read(ReadDecl {
         modifiers,
+        implicit,
         name: named.token.clone(),
         params,
         type_: ReadType { returns, target },
         range: chunk.range.clone(),
-    })))
+    }))
 }
 
-/// `EffectDecl` の、名前の後ろ: 引数の並び、`:`、効果の関数の型。終端は `;`。
-fn effect_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
+/// `EffectDecl` の、名前の後ろ: 引数の並び、`:`、効果の関数の型。終端は `;`。`implicit effect fn` は、`:` と関数の型を省け、
+/// 宛先を書かない。
+fn effect_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
+    let implicit = implicit_word(chunk);
     let modifiers = decorated(&chunk.modifiers)?;
     let (params, next) = parameters(&named.next)?;
-    let mut r = Reader::new(&next);
-    r.expect(":")?;
-    let type_ = effect_type(&r.cursor())?;
+    let type_ = if implicit.is_some() {
+        implicit_effect_type(&next)?
+    } else {
+        let mut r = Reader::new(&next);
+        r.expect(":")?;
+        effect_type(&r.cursor())?
+    };
     terminated(&chunk.tail)?;
-    Ok(Read::of(Tree::Effect(EffectDecl {
+    Ok(Tree::Effect(EffectDecl {
         modifiers,
+        implicit,
         name: named.token.clone(),
         params,
         type_,
         range: chunk.range.clone(),
-    })))
+    }))
 }
 
 /// 例外の名前の後ろの、引数の並び（省ける）。書くなら、引数を、一つ以上、持つ。戻り値は、引数と、その後ろの位置。
@@ -631,8 +731,8 @@ fn exception_params(at: &Cursor) -> Checked<(Vec<Param>, Cursor)> {
     parameters(at)
 }
 
-/// `ExceptionDecl` の、名前の後ろ: 引数の並び（省ける）、`:` と型と本体の `{`（省ける）。終端は、`;` か `}`。
-fn exception_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
+/// `ExceptionDecl` の、名前の後ろ: 引数の並び（省ける）、`:` と型と本体の `{`（省ける）。終端は、本体があれば `}`、なければ `;`。
+fn exception_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     let modifiers = exportable(&chunk.modifiers)?;
     let (params, next) = exception_params(&named.next)?;
     let mut r = Reader::new(&next);
@@ -645,19 +745,19 @@ fn exception_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
         r.done()?;
         Some(shape)
     };
-    finished(&chunk.tail)?;
-    Ok(Read::of(Tree::Exception(ExceptionDecl {
+    finished(chunk)?;
+    Ok(Tree::Exception(ExceptionDecl {
         modifiers,
         name: named.token.clone(),
         params,
         shape,
         body: None,
         range: chunk.range.clone(),
-    })))
+    }))
 }
 
 /// `BindDecl` の、名前の後ろ: `to`、名前、`.`、`*` か `**`。修飾は、持たない。終端は `;`。
-fn bind_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
+fn bind_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     unmodified(&chunk.modifiers)?;
     let mut r = Reader::new(&named.next);
     r.expect("to")?;
@@ -669,16 +769,16 @@ fn bind_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
     let wildcard = r.bump()?.clone();
     r.done()?;
     terminated(&chunk.tail)?;
-    Ok(Read::of(Tree::Bind(BindDecl {
+    Ok(Tree::Bind(BindDecl {
         name: named.token.clone(),
         target,
         wildcard,
         range: chunk.range.clone(),
-    })))
+    }))
 }
 
 /// `ClassifyCase`: 命名、`:` と `CaseTyping` の並び（省ける）。終端は `;`。
-fn classify_case(chunk: &Chunk) -> Checked<ClassifyCase> {
+pub(crate) fn classify_case(chunk: &Chunk) -> Checked<ClassifyCase> {
     let modifiers = decorated(&chunk.modifiers)?;
     let mut r = Reader::new(&chunk.head);
     let name = r.ident()?.clone();
@@ -693,98 +793,139 @@ fn classify_case(chunk: &Chunk) -> Checked<ClassifyCase> {
 }
 
 /// `ClassifyDecl` の、名前の後ろ: `of`、対象、`{`。終端は `}`。本体は、分類のケースの並び。
-fn classify_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
+fn classify_decl(chunk: &Chunk, named: &Step, judge: &mut dyn Judge) -> Checked<Tree> {
     let modifiers = exportable(&chunk.modifiers)?;
     let subject = classify_subject(&named.next)?;
     closed(&chunk.tail)?;
-    let (cases, inner) = elements(&chunk.body, false, |chunk, _| classify_case(chunk));
-    Ok(Read {
-        tree: Tree::Classify(ClassifyDecl {
-            modifiers,
-            name: named.token.clone(),
-            subject,
-            cases,
-            range: chunk.range.clone(),
-        }),
-        inner,
-    })
+    let cases = elements(&chunk.body, MemberKind::Classify, judge, |chunk, _| {
+        classify_case(chunk)
+    });
+    Ok(Tree::Classify(ClassifyDecl {
+        modifiers,
+        name: named.token.clone(),
+        subject,
+        cases,
+        range: chunk.range.clone(),
+    }))
 }
 
-/// 宣言一つの、名前の後ろを、宣言の種類ごとに読む。どの種類でもない宣言は、[`declared_name`] が、名前までで、順序の違反に
-/// するので、ここには、来ない。
-fn declared(chunk: &Chunk, named: &Step, of: Kind) -> Checked<Read> {
+/// 宣言一つの、名前の後ろを、宣言の種類ごとに読む。本体の要素は、`judge` に判定を求めて読む。どの種類でもない宣言は、
+/// [`declared_name`] が、名前までで、順序の違反にするので、ここには、来ない。
+pub(crate) fn declared(
+    chunk: &Chunk,
+    named: &Step,
+    of: Kind,
+    judge: &mut dyn Judge,
+) -> Checked<Tree> {
     match of {
-        Kind::Model => model_decl(chunk, named),
+        Kind::Model => model_decl(chunk, named, judge),
         Kind::Scalar => scalar_decl(chunk, named),
         Kind::AmbientScalar => ambient_scalar_decl(chunk, named),
-        Kind::Union => union_decl(chunk, named),
+        Kind::Union => union_decl(chunk, named, judge),
         Kind::State => state_decl(chunk, named),
         Kind::Ambient => ambient_decl(chunk, named),
         Kind::Op => op_decl(chunk, named),
         Kind::Read => read_decl(chunk, named),
         Kind::Effect => effect_decl(chunk, named),
         Kind::Exception => exception_decl(chunk, named),
-        Kind::Classify => classify_decl(chunk, named),
-        Kind::Decorator => Ok(Read::of(Tree::Decorator(decorator_head(chunk, named)?))),
+        Kind::Classify => classify_decl(chunk, named, judge),
+        Kind::Decorator => Ok(Tree::Decorator(decorator_head(chunk, named)?)),
         Kind::Bind => bind_decl(chunk, named),
         Kind::Unknown => Err(out_of_sequence("宣言", chunk.head.end())),
     }
 }
 
-/// ファイル一つを、段 2 で読む。
-fn headed_file(file: &crate::scoped::ScopedFile) -> HeadedFile {
-    let mut found = HeadedFile {
-        path: file.path.clone(),
-        declarations: Vec::new(),
-        entries: Vec::new(),
-        mistakes: Vec::new(),
+/// 対の `)` のないデコレータの適用の誤り: 修飾が `@` か `@` と名前で終わり、先端が `(` で始まる範囲（[`crate::ranges::skip_modifiers`]
+/// は、対のない `(` の前で止まる）。範囲の字句の全部を、修飾として読み、順序を外した字句を返す。
+pub(crate) fn unclosed_application(chunk: &Chunk) -> Option<Failure> {
+    let modifiers = chunk.modifiers.rest();
+    let applied = match modifiers {
+        [.., last] if last.text == "@" => true,
+        [.., at, _] => at.text == "@",
+        _ => false,
     };
+    let head = chunk.head.rest();
+    if !applied || head.first().is_none_or(|token| token.text != "(") {
+        return None;
+    }
+    let all = chunk
+        .modifiers
+        .extended(head.len() + chunk.tail.rest().len());
+    let mut r = Reader::new(&all);
+    let read = (|| -> Checked {
+        doc_comment(&mut r)?;
+        decorators(&mut r)?;
+        r.done()
+    })();
+    read.err()
+}
+
+/// ファイル一つを、段 2 で読む。
+fn headed_file(
+    calls: &dyn HeadedCalls,
+    file: &crate::scoped::ScopedFile,
+) -> Result<HeadedFile, Error> {
     let path = file.path.as_str();
+    let ask = |code: &crate::valid::Code| calls.valid_head(code);
+    let mut judge = Calling::new(path, &ask);
+    let mut declarations = Vec::new();
+    let mut entries = Vec::new();
     for scope in &file.scopes {
         for chunk in chunks(&scope.code) {
-            for failure in tags::violations(&chunk.modifiers, false) {
-                found.mistakes.push(mistake(path, failure));
-            }
+            judge_comments(&mut judge, &chunk.modifiers, false);
             let of = kind(&chunk);
-            let named = match declared_name(&chunk, of) {
-                Ok(named) => named,
-                Err(failure) => {
-                    found.mistakes.push(mistake(path, failure));
-                    continue;
-                }
+            let named = if unclosed_application(&chunk).is_none() {
+                declared_name(&chunk, of).ok()
+            } else {
+                None
             };
-            let read = declared(&chunk, &named, of);
-            if of != Kind::Bind {
-                found.entries.push(Entry {
+            let verdict = judge.judge(Unit::Declaration(chunk.clone()));
+            if let Some(mistake) = verdict.clone() {
+                judge.record(mistake);
+            }
+            let tree = match (&named, verdict) {
+                (Some(named), None) => declared(&chunk, named, of, &mut judge).ok(),
+                _ => None,
+            };
+            if let Some(named) = named.as_ref().filter(|_| of != Kind::Bind) {
+                entries.push(Entry {
                     file: path.to_string(),
                     namespace: scope.name.clone(),
-                    name: named.token,
+                    name: named.token.clone(),
                     kind: of,
+                    targets: tree.as_ref().and_then(targets),
                 });
             }
-            match read {
-                Ok(read) => {
-                    found
-                        .mistakes
-                        .extend(read.inner.into_iter().map(|failure| mistake(path, failure)));
-                    let wired = matches!(of, Kind::Op | Kind::Exception | Kind::Decorator);
-                    found.declarations.push(Pending {
-                        namespace: scope.name.clone(),
-                        tree: read.tree,
-                        body: wired.then_some(chunk),
-                    });
-                }
-                Err(failure) => found.mistakes.push(mistake(path, failure)),
-            }
+            let Some(tree) = tree else {
+                continue;
+            };
+            let wired = matches!(of, Kind::Op | Kind::Exception | Kind::Decorator);
+            declarations.push(Pending {
+                namespace: scope.name.clone(),
+                tree,
+                body: wired.then_some(chunk),
+            });
         }
     }
-    found
+    if let Some(error) = judge.error {
+        return Err(error);
+    }
+    Ok(HeadedFile {
+        path: file.path.clone(),
+        declarations,
+        entries,
+        mistakes: judge.mistakes,
+    })
 }
 
 /// 葉 `headed`。
-pub(crate) fn headed(scoped: &Scoped) -> Headed {
-    Headed {
+pub(crate) fn headed(calls: &dyn HeadedCalls, scoped: &Scoped) -> Result<Headed, Error> {
+    Ok(Headed {
         scoped: scoped.clone(),
-        files: scoped.files.iter().map(headed_file).collect(),
-    }
+        files: scoped
+            .files
+            .iter()
+            .map(|file| headed_file(calls, file))
+            .collect::<Result<_, _>>()?,
+    })
 }

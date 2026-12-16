@@ -383,8 +383,8 @@ func (r *renderer) plainHead(d ir.Decl) string {
 		if d.Returns != nil {
 			parts = append(parts, r.typ(d.Returns))
 		}
-		if d.State != "" {
-			parts = append(parts, "reads "+r.rel(d.State))
+		if ir.Val(d.State) != "" {
+			parts = append(parts, "reads "+r.rel(ir.Val(d.State)))
 		}
 		if len(parts) > 0 {
 			s += ": " + strings.Join(parts, " ")

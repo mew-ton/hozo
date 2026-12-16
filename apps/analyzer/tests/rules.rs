@@ -542,9 +542,15 @@ fn examples_are_collected() {
         })
         .collect();
     let pair = || vec!["a.hozo".to_string(), "b.hozo".to_string()];
+    let one = |name: &str| (name.to_string(), vec![name.to_string()]);
     assert_eq!(
         found,
-        vec![("ng_1".to_string(), pair()), ("ok_1".to_string(), pair())]
+        vec![
+            ("ng_1".to_string(), pair()),
+            one("ng_overloads.hozo"),
+            ("ok_1".to_string(), pair()),
+            one("ok_overloads.hozo")
+        ]
     );
 
     let single: Vec<String> = examples("RES_REQ7")
