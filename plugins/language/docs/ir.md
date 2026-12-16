@@ -172,13 +172,17 @@ interface Ambient extends DeclBase {   // `ambient 名前: 型;`（main/docs/che
 
 interface Effect extends DeclBase {
   kind: "effect";
+  implicit?: boolean;             // `implicit effect fn` か（決定 LANG_ADR430、LANG_ADR503、LANG_ADR504。実装で版を上げるときに足す。真なら target と writes を持たない）
   params: OpParam[];              // 受け取る値（`effect fn e(order: Order): effects …;`）。なければ []
   throws: string[];               // この効果が投げうる例外の FQN（`: throws E effects …`。main/docs/check.md「read と効果」）。ユニオンは展開済み。
-                                  // 書いた順で、なければ []
-  target: EffectTarget;           // 宛先は一つだけ
-  writes: string[];               // この効果が書き込む基底の状態の FQN（main/docs/check.md「状態の形」の「効果が書き込む状態」）
+                                  // 付いたデコレータ（および引数のデコレータ）の `implicit calls` から伝わる例外も含む（決定 LANG_ADR503）。書いた順で、なければ []
+  target?: EffectTarget;          // 宛先は一つだけ（implicit が真のときは持たない）
+  writes?: string[];              // この効果が書き込む基底の状態の FQN（main/docs/check.md「状態の形」の「効果が書き込む状態」。implicit が真のときは持たない）
   row?: RowTransition;            // 行の遷移（`as` の節。main/docs/check.md「行の遷移」）。書いていなければ持たない。
                                   // 持つのは、target が builtin の効果だけ
+  carried?: {                     // 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR504。実装で版を上げるときに足す）
+    calls: CarriedCall[];
+  };
 }
 
 type EffectTarget =
@@ -206,9 +210,13 @@ interface RowTransition {         // 効果の後、受け取った行が、ど�
 ```ts
 interface Read extends DeclBase {
   kind: "read";
+  implicit?: boolean;             // `implicit read fn` か（決定 LANG_ADR430、LANG_ADR503、LANG_ADR504。実装で版を上げるときに足す。真なら state を持たない）
   params: OpParam[];              // 読むときに受け取る値（`read fn r(email: Email): User? reads users;`）。なければ []
   returns: Type;                  // 結果の型。いつもあり、never にはならない
-  state: string;                  // 読む基底の状態の FQN。宛先は一つだけ（main/docs/check.md「read の宛先」）
+  state?: string;                 // 読む基底の状態の FQN。宛先は一つだけ（main/docs/check.md「read の宛先」。implicit が真のときは持たない）
+  carried?: {                     // 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR504。実装で版を上げるときに足す）
+    calls: CarriedCall[];
+  };
 }
 ```
 
@@ -267,11 +275,13 @@ interface Decorator extends DeclBase {
   effects: EffectRef[];           // `effects` の節の要素（同じ）。形は「op」の EffectRef（ユニオンは展開済み）で、any effect の引数は
                                   // named の effect に "$param:名前"。なければ []
                                   // 付いた op に何が運ばれるかは Op.carried（main/docs/check.md「デコレータが運ぶ reads と effects」）
+  implicitCalls?: Callee[];       // `implicit calls` の節の相手（書かれた順、重複は最初の出現に寄せる。proceed は入らない。なければ []）。
+                                  // 決定 LANG_ADR430、LANG_ADR503、LANG_ADR504。実装で版を上げるときに足す
   body?: Wiring;                  // 本体（main/docs/grammar.md「デコレータの本体」）。本体のない宣言には、ない。形は「配線」の Wiring で、
                                   // 包んだ op の中身を呼ぶ所は、Callee が proceed の呼び出し（包んだ関数の引数の名前は、IR に渡さない。params にも入らない）。値の型の引数（Param）は、
                                   // Atom の name の、path の頭の名前で読む。意味は main/docs/check.md「デコレータの本体」
   alias?: { target: string; args: Arg[] };   // 名前付きデコレータ。target は汎用デコレータの FQN。
-                                             // alias を持つ宣言は params / targets / throws / outerThrows / catches / reads / effects を持たず、
+                                             // alias を持つ宣言は params / targets / throws / outerThrows / catches / reads / effects / implicitCalls を持たず、
                                              // entry と hint と repeatable は false で、どれも target のものを使う
 }
 
@@ -315,22 +325,42 @@ interface CatchesClause {
 interface Op extends DeclBase {
   kind: "op";
   exported: boolean;              // `export` が付いているか（main/docs/check.md「export」）
+  implicit?: boolean;             // `implicit fn` か（決定 LANG_ADR503、LANG_ADR504。実装で版を上げるときに足す。真なら body / calls / reads / effects を持たない）
   params: OpParam[];
   returns?: Type;                 // ないのは void。決して返さない op は { kind: "never" }
   effects: EffectRef[];           // 節に書かれた effects（書かれた順。ユニオンは展開済み）。書いていなければ []。
-                                  // 書けるのは配線の op だけ（葉は STATE_REQ5）。本体が行う効果は、body の呼び出しと signature にある。
+                                  // 書けるのは配線・`calls`・`@extern` の op（葉は STATE_REQ5）。本体または calls が行う効果は、body / calls と signature にある。
                                   // デコレータが運ぶものは含まない
   reads: ReadRef[];               // 節に書かれた reads（書かれた順、重複は最初の出現に寄せる）。書いていなければ []。同上
-  carried: {                      // デコレータの reads / effects の節が、この op に運ぶもの（main/docs/check.md「デコレータが運ぶ reads と effects」）。
+  calls?: Callee[];               // 節に書かれた calls（書かれた順、重複は最初の出現に寄せる。proceed は入らない）。書いていなければ []。
+                                  // body とは両立しない（決定 LANG_ADR445、LANG_ADR502、LANG_ADR504。実装で版を上げるときに足す）
+  carried: {                      // デコレータの reads / effects と implicit calls が、この op に運ぶもの（main/docs/check.md「デコレータが運ぶ reads と effects」「デコレータが運ぶ implicit calls」）。
     reads: ReadRef[];             // decorators の順、節の順、引数に書いた順。重複は最初の出現に寄せる。なければ []
     effects: EffectRef[];         // ユニオンは展開済み。同じ順。なければ []
-  };                              // 葉の op が状態に触れるのは、この分だけ（main/docs/check.md「葉の op」）。配線の op にも運ばれ、どちらも signature に入る
+    calls?: CarriedCall[];        // 宣言と引数のデコレータの `implicit calls` が運ぶ呼び出し（適用順、重複を保つ。決定 LANG_ADR504。実装で版を上げるときに足す）
+  };                              // 葉の op が状態に触れるのは、この分だけ（main/docs/check.md「葉の op」）。配線と calls の op にも運ばれ、どれも signature に入る
   throws: ThrowsClause[];         // 書かれた throws
-  body?: Wiring;                  // ないのは葉
+  body?: Wiring;                  // ないのは葉または calls の op
   signature: Signature;           // 計算結果。自分の名前空間から見た関数の型（main/docs/check.md「計算」）
 }
 
-interface OpParam { name: string; type: Type; span: Span; }   // op、exception、effect、read の引数。説明は、その宣言の description.params から引く
+interface OpParam {
+  name: string;
+  type: Type;
+  decorators?: Application[];     // 引数に付けたデコレータ（書いた順。なければ []。決定 LANG_ADR431、LANG_ADR504。実装で版を上げるときに足す）
+  span: Span;
+}   // op、exception、effect、read の引数。説明は、その宣言の description.params から引く
+
+// デコレータの `implicit calls` が運ぶ呼び出し一つ（決定 LANG_ADR430、LANG_ADR503、LANG_ADR504。実装で版を上げるときに足す）。
+// 同じ関数への複数回の適用を区別するため、重複は初出に寄せず、適用の順・節の順・書いた順に並べる。
+interface CarriedCall {
+  callee: Callee;                 // 運ばれた呼び出し先（proceed は入らない）
+  from: { kind: "decl"; index: number }                      // 宣言の decorators[index] から運ばれた
+      | { kind: "param"; param: string; index: number };     // 引数 param の decorators[index] から運ばれた
+  state?: string;                 // callee が `implicit read fn` のとき、付けた先の Read.state を当てはめた FQN
+  target?: EffectTarget;          // callee が `implicit effect fn` のとき、付けた先の Effect.target を当てはめた宛先
+  writes?: string[];              // callee が `implicit effect fn` のとき、付けた先の Effect.writes を当てはめた FQN の列
+}
 
 // reads と effects の要素。名前で書いたか、直に書いたかを要素ごとに持つ（main/docs/check.md「節に書く要素」）
 type ReadRef =
