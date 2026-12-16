@@ -149,6 +149,7 @@ func (DecoratorTargetModel) isDecoratorTarget()     {}
 func (DecoratorTargetUnion) isDecoratorTarget()     {}
 func (DecoratorTargetEffect) isDecoratorTarget()    {}
 func (DecoratorTargetRead) isDecoratorTarget()      {}
+func (DecoratorTargetParam) isDecoratorTarget()     {}
 func (DecoratorTargetClassify) isDecoratorTarget()  {}
 func (DecoratorTargetDecorator) isDecoratorTarget() {}
 func (DecoratorTargetCase) isDecoratorTarget()      {}
@@ -179,6 +180,9 @@ type DecoratorTargetEffect struct{}
 
 // DecoratorTargetRead は union language.ir.DecoratorTarget のアーム Read（"read"）を包む型。
 type DecoratorTargetRead struct{}
+
+// DecoratorTargetParam は union language.ir.DecoratorTarget のアーム Param（"param"）を包む型。
+type DecoratorTargetParam struct{}
 
 // DecoratorTargetClassify は union language.ir.DecoratorTarget のアーム Classify（"classify"）を包む型。
 type DecoratorTargetClassify struct{}
@@ -690,16 +694,21 @@ type Effect struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
+	// `implicit effect fn` か（決定 LANG_ADR430、LANG_ADR503、LANG_ADR504）。真なら target と writes を持たない
+	Implicit bool `json:"implicit"`
 	// 効果が受け取る値（`effect fn e(order: Order): effects …;`）。なければ空（JSON では []）
 	Params []OpParam `json:"params"`
-	// この効果が投げうる例外の FQN（`: throws E effects …`。main/docs/check.md「read と効果」）。ユニオンは展開済み。書いた順で、なければ空（JSON では []）。投げたとき、その効果は、起きていない
+	// この効果が投げうる例外の FQN（`: throws E effects …`。main/docs/check.md「read と効果」）。ユニオンは展開済み。付いたデコレータ（と引数のデコレータ）の
+	// `implicit calls` から伝わる例外も含む（決定 LANG_ADR503）。書いた順で、なければ空（JSON では []）。投げたとき、その効果は、起きていない
 	Throws []string `json:"throws"`
-	// 宛先。一つだけ（main/docs/check.md「状態の形」の「効果の宛先」）
-	Target EffectTarget `json:"target"`
-	// この効果が書き込む基底の状態の FQN（main/docs/check.md「状態の形」の「効果が書き込む状態」）
-	Writes []string `json:"writes"`
+	// 宛先。一つだけ（main/docs/check.md「状態の形」の「効果の宛先」）。implicit が真なら、ない
+	Target EffectTarget `json:"target,omitempty"`
+	// この効果が書き込む基底の状態の FQN（main/docs/check.md「状態の形」の「効果が書き込む状態」）。implicit が真なら、ない
+	Writes []string `json:"writes,omitempty"`
 	// 行の遷移（`as` の節。main/docs/check.md「行の遷移」）。書いていなければ、ない。持つのは、target が BuiltinTarget の効果だけ
 	Row *RowTransition `json:"row,omitempty"`
+	// 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR504）
+	Carried CarriedCalls `json:"carried"`
 }
 
 // EffectTarget は効果の宛先。JSON では、印 kind（"builtin"、"transition"）で見分ける
@@ -764,12 +773,16 @@ type Read struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
+	// `implicit read fn` か（決定 LANG_ADR430、LANG_ADR503、LANG_ADR504）。真なら state を持たない
+	Implicit bool `json:"implicit"`
 	// 読むときに受け取る値。なければ空（JSON では []）
 	Params []OpParam `json:"params"`
 	// 結果の型。NeverType には、ならない
 	Returns Type `json:"returns"`
-	// 読む基底の状態の FQN。宛先は一つだけ（main/docs/check.md「read の宛先」）
-	State string `json:"state"`
+	// 読む基底の状態の FQN。宛先は一つだけ（main/docs/check.md「read の宛先」）。implicit が真なら、ない
+	State *string `json:"state,omitempty"`
+	// 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR504）
+	Carried CarriedCalls `json:"carried"`
 }
 
 // Classify は classify 宣言（plugins/language/docs/ir.md「classify」）
@@ -857,7 +870,7 @@ type CaseTyping struct {
 }
 
 // Decorator は decorator 宣言（plugins/language/docs/ir.md「decorator」）。
-// alias を持つ宣言は params / targets / throws / outerThrows / catches / reads / effects を持たず（JSON では []）、alias の target（汎用デコレータ）のものを使う
+// alias を持つ宣言は params / targets / throws / outerThrows / catches / reads / effects / implicitCalls を持たず（JSON では []）、alias の target（汎用デコレータ）のものを使う
 type Decorator struct {
 	// kind は、いつも "decorator"（Go の項目は、ない）
 	Name string `json:"name"`
@@ -895,6 +908,8 @@ type Decorator struct {
 	Reads []ReadRef `json:"reads"`
 	// `effects` の節の要素（同じ。ユニオンは展開済み）。any effect の引数は NamedEffect の effect に "$param:名前"
 	Effects []EffectRef `json:"effects"`
+	// `implicit calls` の節の相手（書かれた順、重複は最初の出現に寄せる。ProceedCallee は入らない）。なければ空（JSON では []）。決定 LANG_ADR430、LANG_ADR503、LANG_ADR504
+	ImplicitCalls []Callee `json:"implicitCalls"`
 	// デコレータの本体（main/docs/grammar.md「デコレータの本体」）。本体のない宣言は、持たない。文は op の配線と同じ形で、包んだ op の中身を呼ぶ所は、callee が ProceedCallee の呼び出し。
 	// 値の型の引数（Param）は、NameAtom の path の頭の名前で読む
 	Body *Wiring `json:"body,omitempty"`
@@ -990,19 +1005,26 @@ type Op struct {
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
 	// `export` が付いているか（main/docs/check.md「export」）
-	Exported bool      `json:"exported"`
-	Params   []OpParam `json:"params"`
+	Exported bool `json:"exported"`
+	// `implicit fn` か（決定 LANG_ADR503、LANG_ADR504）。真なら body を持たず、calls / reads / effects は空
+	Implicit bool `json:"implicit"`
+	// 核の印 `@extern` の引数（既存のコードの場所。書いたまま）。付いていなければ、ない。持てば body を持たない（WIRE_REQ21。決定 LANG_ADR444）
+	Extern *string   `json:"extern,omitempty"`
+	Params []OpParam `json:"params"`
 	// ないのは void
 	Returns Type `json:"returns,omitempty"`
 	// 書かれた effects（書かれた順。ユニオンは展開済み）。配線で省略していれば空。デコレータが運ぶものは含まない
 	Effects []EffectRef `json:"effects"`
 	// 書かれた reads（書かれた順、重複は最初の出現に寄せる）。書いていなければ空。デコレータが運ぶものは含まない
 	Reads []ReadRef `json:"reads"`
-	// デコレータの reads / effects の節が、この op に運ぶもの（main/docs/check.md「デコレータが運ぶ reads と effects」）
+	// 節に書かれた calls（書かれた順、重複は最初の出現に寄せる。ProceedCallee は入らない）。書いていなければ空（JSON では []）。
+	// body とは両立しない（決定 LANG_ADR445、LANG_ADR502、LANG_ADR504）
+	Calls []Callee `json:"calls"`
+	// デコレータの reads / effects / implicit calls の節が、この op に運ぶもの（main/docs/check.md「デコレータが運ぶ reads と effects」「デコレータが運ぶ implicit calls」）
 	Carried Carried `json:"carried"`
 	// 書かれた throws
 	Throws []ThrowsClause `json:"throws"`
-	// ないのは葉
+	// ないのは葉、calls の op、extern を持つ op
 	Body *Wiring `json:"body,omitempty"`
 	// 計算結果。自分の名前空間から見た関数の型（main/docs/check.md「計算」）
 	Signature Signature `json:"signature"`
@@ -1012,7 +1034,9 @@ type Op struct {
 type OpParam struct {
 	Name string `json:"name"`
 	Type Type   `json:"type"`
-	Span Span   `json:"span"`
+	// 引数に付けたデコレータ（書いた順。なければ空（JSON では []）。決定 LANG_ADR431、LANG_ADR504）
+	Decorators []Application `json:"decorators"`
+	Span       Span          `json:"span"`
 }
 
 // Carried はデコレータが op に運ぶもの（plugins/language/docs/ir.md「op」の carried）。書いたもの（Op.reads / Op.effects）とは分けて持つ
@@ -1021,6 +1045,48 @@ type Carried struct {
 	Reads []ReadRef `json:"reads"`
 	// 運ばれた effects の要素（ユニオンは展開済み）。同じ順
 	Effects []EffectRef `json:"effects"`
+	// 宣言と引数のデコレータの `implicit calls` が運ぶ呼び出し（適用順、重複を保つ。なければ空（JSON では []）。決定 LANG_ADR504）
+	Calls []CarriedCall `json:"calls"`
+}
+
+// CarriedCalls は read と effect の宣言に、デコレータが運ぶもの（plugins/language/docs/ir.md「read」「state / exception / effect」の carried）
+type CarriedCalls struct {
+	// 宣言と引数のデコレータの `implicit calls` が運ぶ呼び出し（適用順、重複を保つ。なければ空（JSON では []））
+	Calls []CarriedCall `json:"calls"`
+}
+
+// CarriedCall はデコレータの `implicit calls` が運ぶ呼び出し一つ（plugins/language/docs/ir.md「op」の CarriedCall。決定 LANG_ADR430、LANG_ADR503、LANG_ADR504）。
+// 同じ関数への複数回の適用を区別するため、重複は最初の出現に寄せない
+type CarriedCall struct {
+	// 運ばれた呼び出し先（ProceedCallee は入らない）
+	Callee Callee `json:"callee"`
+	// どの適用から運ばれたか
+	From CarriedFrom `json:"from"`
+	// callee が `implicit read fn` のとき、付けた先の Read の state を当てはめた FQN
+	State *string `json:"state,omitempty"`
+	// callee が `implicit effect fn` のとき、付けた先の Effect の target を当てはめた宛先
+	Target EffectTarget `json:"target,omitempty"`
+	// callee が `implicit effect fn` のとき、付けた先の Effect の writes を当てはめた FQN の列
+	Writes []string `json:"writes,omitempty"`
+}
+
+// CarriedFrom は運ばれた呼び出しの出どころ。JSON では、印 kind（"decl"、"param"）で見分ける
+type CarriedFrom interface{ isCarriedFrom() }
+
+func (DeclOrigin) isCarriedFrom()  {}
+func (ParamOrigin) isCarriedFrom() {}
+
+// DeclOrigin は宣言の decorators[index] から運ばれた
+type DeclOrigin struct {
+	// kind は、いつも "decl"（Go の項目は、ない）
+	Index int64 `json:"index"`
+}
+
+// ParamOrigin は引数 param の decorators[index] から運ばれた
+type ParamOrigin struct {
+	// kind は、いつも "param"（Go の項目は、ない）
+	Param string `json:"param"`
+	Index int64  `json:"index"`
 }
 
 // ReadRef は JSON では、印 kind（"named"、"direct"）で見分ける
@@ -1863,6 +1929,7 @@ func init() {
 		{Type: reflect.TypeFor[DecoratorTargetUnion](), Value: `"union"`},
 		{Type: reflect.TypeFor[DecoratorTargetEffect](), Value: `"effect"`},
 		{Type: reflect.TypeFor[DecoratorTargetRead](), Value: `"read"`},
+		{Type: reflect.TypeFor[DecoratorTargetParam](), Value: `"param"`},
 		{Type: reflect.TypeFor[DecoratorTargetClassify](), Value: `"classify"`},
 		{Type: reflect.TypeFor[DecoratorTargetDecorator](), Value: `"decorator"`},
 		{Type: reflect.TypeFor[DecoratorTargetCase](), Value: `"case"`},
@@ -1953,6 +2020,10 @@ func init() {
 	runtime.RegisterJSONUnion(reflect.TypeFor[ParamType](), []runtime.JSONArm{
 		{Type: reflect.TypeFor[TypeParam](), Tag: "kind", Value: `"type"`},
 		{Type: reflect.TypeFor[AnyParam](), Tag: "kind", Value: `"any"`},
+	})
+	runtime.RegisterJSONUnion(reflect.TypeFor[CarriedFrom](), []runtime.JSONArm{
+		{Type: reflect.TypeFor[DeclOrigin](), Tag: "kind", Value: `"decl"`},
+		{Type: reflect.TypeFor[ParamOrigin](), Tag: "kind", Value: `"param"`},
 	})
 	runtime.RegisterJSONUnion(reflect.TypeFor[ReadRef](), []runtime.JSONArm{
 		{Type: reflect.TypeFor[NamedRead](), Tag: "kind", Value: `"named"`},
@@ -2106,6 +2177,12 @@ func init() {
 	})
 	runtime.RegisterJSONConsts(reflect.TypeFor[Op](), []runtime.JSONConst{
 		{At: 0, Key: "kind", Value: `"op"`},
+	})
+	runtime.RegisterJSONConsts(reflect.TypeFor[DeclOrigin](), []runtime.JSONConst{
+		{At: 0, Key: "kind", Value: `"decl"`},
+	})
+	runtime.RegisterJSONConsts(reflect.TypeFor[ParamOrigin](), []runtime.JSONConst{
+		{At: 0, Key: "kind", Value: `"param"`},
 	})
 	runtime.RegisterJSONConsts(reflect.TypeFor[NamedRead](), []runtime.JSONConst{
 		{At: 0, Key: "kind", Value: `"named"`},

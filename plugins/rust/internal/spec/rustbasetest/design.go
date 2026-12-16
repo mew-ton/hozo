@@ -21,6 +21,7 @@ type Requirements interface {
 	// | N の、述語で決まる分類 | Requirement.RUST_REQ7（実装を受け取る口）の「分類」 |
 	// | N の op | Requirement.RUST_REQ6（op の形）と、Requirement.RUST_REQ7（実装を受け取る口）の「op の置き場」 |
 	// | 本体のない op として出すもの | 人が実装する葉として、`Leaves` に置く（同「op の置き場」） |
+	// | 核の印 `extern` の付いた op、`implicit fn`、`implicit read fn`、`implicit effect fn` | 何も出さない（`language.contracts.Base.Targets`）。`Ops`、`Leaves`、状態の単位、`<M>Ops` のどこにも、メソッドを持たない |
 	// | N の、核の印 `extern` のない `calls` の op | `Leaves` のメソッドと、呼べる相手の口 `<Op>Calls`（同「calls の op」） |
 	// | 別の名前空間の op | 実装を受け取る口のメソッド（同「別の名前空間の op」） |
 	// | 継ぎ目 | Requirement.RUST_REQ10（継ぎ目） |
@@ -704,7 +705,7 @@ type Requirements interface {
 	// ### Leaves
 	//
 	// ```rust
-	// /// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
+	// /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
 	// /// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
 	// #[allow(unused_variables)]
 	//
@@ -787,7 +788,7 @@ type Requirements interface {
 	//   - **`Impl` のメソッド**の中身は、`self.leaves.<op>(self, <引数>)`（`Impl` が、口 `<Op>Calls` を満たす）。
 	//   - `calls` の op が呼ぶ別の名前空間と、直に呼ぶ組み込みの効果は、単位の対象の配線が呼ぶものと同じに数える（「別の名前空間の op」、「状態の単位」、「Impl」の 4）。
 	//   - 単位の対象でない `calls` の op（Requirement.RUST_REQ1（出力の対象）の、本体のない op として出すもの）は、口を取らない、ふつうの葉。
-	//   - 核の印 `extern` の付いた `calls` の op は、決定 LANG_ADR444 のとおり、口も、中身の枠も出さない。
+	//   - 核の印 `extern` の付いた op は、`calls` を持っていても、口も、中身の枠も出さない（Requirement.RUST_REQ1（出力の対象））。
 	//
 	// ### 作ったままの中身
 	//
@@ -974,7 +975,7 @@ type Requirements interface {
 	// ### 別の名前空間の op
 	//
 	// ```rust
-	// /// StoreOps は名前空間 store の op のうち、この名前空間の配線が呼ぶもの。実装は Impl::new の引数 store に渡す。
+	// /// StoreOps は名前空間 store の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 store に渡す。
 	//
 	//	pub trait StoreOps {
 	//	    /// find_user は op store.findUser: email からユーザーを引く
@@ -2440,13 +2441,14 @@ type Requirements interface {
 	// | N の、単位の対象の `calls` の op（核の印 `extern` のないもの。決定 LANG_ADR502） | 人が実装する中身と、`calls` に書いた相手だけを呼べる口。中身は、口からだけ、相手を呼べる |
 	// | N の op のうち、単位の対象でないもの | 単位の対象の配線と `calls` の op が呼んでいるものだけを、**本体のない op として**出す（配線でも `calls` の op でも、本体と口を出さず、人が実装する葉にする） |
 	// | 別の名前空間の op | 単位の対象の配線と `calls` の op が呼んでいるものを、実装を受け取る口のメソッドとして出す |
+	// | 核の印 `extern` の付いた op（`Op.extern`） | 何も出さない: 受け取る口も、実装を受け取る口も、中身の枠も作らない。中身は、既存のコードにある（決定 LANG_ADR444） |
 	// | `implicit fn`、`implicit read fn`、`implicit effect fn` | 何も出さない: 本物は、それを `implicit calls` に書いたデコレータを解釈するプラグインのランタイムが持つ（決定 LANG_ADR430、LANG_ADR503） |
 	// | decorator（宣言）、`set` の union、`bind` | 何も出さない |
 	// | デコレータの適用 | 単位の継ぎ目（`main/docs/config.md`「継ぎ目」）にあるデコレータが、単位の対象の op に付いているものだけ、継ぎ目を出す。本体のあるデコレータ（`main/docs/grammar.md`「デコレータの本体」）は、付いた op を、その本体で包む（重なる順は Base.DecoratorOrder）。それ以外の適用には、何も出さない |
 	//
 	//   - 型と、状態と、`read` と効果を `in` によらず出すのは、ほかの出力が、この出力の型を使え（`main/docs/config.md`「型の置き場」）、
 	//     状態の単位の形が、`in` で変わらないようにするため（状態の単位を実装する者は、単位の対象を知らない）。`in` が絞るのは、op だけ。
-	//   - 基底の仕様が「N の op」と言えば、上の表で出す op（単位の対象の op と、本体のない op として出すもの）。`implicit fn` は、入らない。
+	//   - 基底の仕様が「N の op」と言えば、上の表で出す op（単位の対象の op と、本体のない op として出すもの）。`implicit fn` と、核の印 `extern` の付いた op は、入らない。
 	//   - `View` が見る側のために合成した model（`<viewer>.<op 名>$<引数名>`。`synthesizedFrom` が op の FQN。`plugins/language/docs/ir.md`
 	//     「その名前空間から見た IR」）は、出さない。別の名前空間の op の引数は、相手の宣言のまま使う。
 	//   - コードにしたくない op は、単位を置かない名前空間に書くか、`in` で外す。

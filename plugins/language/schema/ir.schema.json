@@ -563,6 +563,12 @@
     "Carried": {
       "additionalProperties": false,
       "properties": {
+        "calls": {
+          "items": {
+            "$ref": "#/$defs/CarriedCall"
+          },
+          "type": "array"
+        },
         "effects": {
           "items": {
             "$ref": "#/$defs/EffectRef"
@@ -578,9 +584,63 @@
       },
       "required": [
         "reads",
-        "effects"
+        "effects",
+        "calls"
       ],
       "type": "object"
+    },
+    "CarriedCall": {
+      "additionalProperties": false,
+      "properties": {
+        "callee": {
+          "$ref": "#/$defs/Callee"
+        },
+        "from": {
+          "$ref": "#/$defs/CarriedFrom"
+        },
+        "state": {
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/$defs/EffectTarget"
+        },
+        "writes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "callee",
+        "from"
+      ],
+      "type": "object"
+    },
+    "CarriedCalls": {
+      "additionalProperties": false,
+      "properties": {
+        "calls": {
+          "items": {
+            "$ref": "#/$defs/CarriedCall"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "calls"
+      ],
+      "type": "object"
+    },
+    "CarriedFrom": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/DeclOrigin"
+        },
+        {
+          "$ref": "#/$defs/ParamOrigin"
+        }
+      ]
     },
     "CaseKind": {
       "additionalProperties": false,
@@ -1127,6 +1187,22 @@
         }
       ]
     },
+    "DeclOrigin": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "type": "integer"
+        },
+        "kind": {
+          "const": "decl"
+        }
+      },
+      "required": [
+        "kind",
+        "index"
+      ],
+      "type": "object"
+    },
     "Decorator": {
       "additionalProperties": false,
       "description": "decorator 宣言（plugins/language/docs/ir.md「decorator」）。alias を持つ宣言は params / targets / throws / catches が []。",
@@ -1175,6 +1251,12 @@
         },
         "hint": {
           "type": "boolean"
+        },
+        "implicitCalls": {
+          "items": {
+            "$ref": "#/$defs/Callee"
+          },
+          "type": "array"
         },
         "kind": {
           "const": "decorator"
@@ -1239,7 +1321,8 @@
         "outerThrows",
         "catches",
         "reads",
-        "effects"
+        "effects",
+        "implicitCalls"
       ],
       "type": "object"
     },
@@ -1274,6 +1357,7 @@
         "union",
         "effect",
         "read",
+        "param",
         "classify",
         "decorator",
         "case"
@@ -1451,6 +1535,9 @@
       "additionalProperties": false,
       "description": "effect 宣言（plugins/language/docs/ir.md「state / exception / effect」）。宛先（target）は一つだけ。writes は書き込む基底の状態の FQN。row は行の遷移（書いたときだけ持つ）。",
       "properties": {
+        "carried": {
+          "$ref": "#/$defs/CarriedCalls"
+        },
         "decorators": {
           "items": {
             "$ref": "#/$defs/Application"
@@ -1459,6 +1546,9 @@
         },
         "description": {
           "$ref": "#/$defs/Doc"
+        },
+        "implicit": {
+          "type": "boolean"
         },
         "kind": {
           "const": "effect"
@@ -1502,10 +1592,10 @@
         "name",
         "decorators",
         "span",
+        "implicit",
         "params",
         "throws",
-        "target",
-        "writes"
+        "carried"
       ],
       "type": "object"
     },
@@ -2648,6 +2738,12 @@
         "body": {
           "$ref": "#/$defs/Wiring"
         },
+        "calls": {
+          "items": {
+            "$ref": "#/$defs/Callee"
+          },
+          "type": "array"
+        },
         "carried": {
           "$ref": "#/$defs/Carried"
         },
@@ -2667,6 +2763,12 @@
           "type": "array"
         },
         "exported": {
+          "type": "boolean"
+        },
+        "extern": {
+          "type": "string"
+        },
+        "implicit": {
           "type": "boolean"
         },
         "kind": {
@@ -2712,9 +2814,11 @@
         "decorators",
         "span",
         "exported",
+        "implicit",
         "params",
         "effects",
         "reads",
+        "calls",
         "carried",
         "throws",
         "signature"
@@ -2741,6 +2845,12 @@
       "additionalProperties": false,
       "description": "op の引数（plugins/language/docs/ir.md「op」）。",
       "properties": {
+        "decorators": {
+          "items": {
+            "$ref": "#/$defs/Application"
+          },
+          "type": "array"
+        },
         "name": {
           "type": "string"
         },
@@ -2754,6 +2864,7 @@
       "required": [
         "name",
         "type",
+        "decorators",
         "span"
       ],
       "type": "object"
@@ -2890,6 +3001,26 @@
       ],
       "type": "object"
     },
+    "ParamOrigin": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "type": "integer"
+        },
+        "kind": {
+          "const": "param"
+        },
+        "param": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "param",
+        "index"
+      ],
+      "type": "object"
+    },
     "ParamType": {
       "description": "デコレータの引数の型（plugins/language/docs/ir.md「decorator」の ParamType）。",
       "oneOf": [
@@ -3023,6 +3154,9 @@
     "Read": {
       "additionalProperties": false,
       "properties": {
+        "carried": {
+          "$ref": "#/$defs/CarriedCalls"
+        },
         "decorators": {
           "items": {
             "$ref": "#/$defs/Application"
@@ -3031,6 +3165,9 @@
         },
         "description": {
           "$ref": "#/$defs/Doc"
+        },
+        "implicit": {
+          "type": "boolean"
         },
         "kind": {
           "const": "read"
@@ -3062,9 +3199,10 @@
         "name",
         "decorators",
         "span",
+        "implicit",
         "params",
         "returns",
-        "state"
+        "carried"
       ],
       "type": "object"
     },
