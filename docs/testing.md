@@ -28,7 +28,6 @@
 | サンプル | `tests/samples/` | 移さない（どのプロジェクトの設計にも属さない） | — |
 
 - **作り直す hozoc のプロジェクトの、要求ごとのテスト**は、そのクレートの `tests/requirements.rs`（決定 REPO_ADR175）: 相乗り `rust-design` が出す口 `Requirements`（`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ3`）を実装し、`run_requirements` で走らせる。`cargo test` が走らせる。
-- **IR 生成のクレートの、葉と、分類の述語の単体テスト**は、`apps/analyzer/tests/testkit.rs`: 基底 `rust` が出す口（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`）を実装し、`run_leaves` と、分類ごとの `run_<分類>` で走らせる。
 
 ## 走らせる hozoc
 

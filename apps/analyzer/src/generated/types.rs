@@ -612,7 +612,8 @@ impl Named {
     }
 }
 
-/// Linked は名前を確かめ、解決した結果。名前の誤りは、問いごとの並び
+/// Linked は名前を確かめ、解決した結果。名前の誤りは、問いごとの並び。どの並びも、仕様のファイル、語彙のファイルの順で、その中は、
+/// ファイルの順と、ファイルの中で書いた順
 #[derive(Debug, Clone, PartialEq)]
 pub struct Linked {
     /// 前の仕様の宣言か、語彙の宣言と、同じ名前の、仕様の宣言（`Requirement.ANALYZER_REQ5`）
