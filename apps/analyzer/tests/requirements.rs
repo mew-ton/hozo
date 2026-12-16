@@ -752,11 +752,85 @@ impl Requirements for Analyzer {
                 "namespace a.namespace { }",
                 "a.namespace",
             ),
+            (
+                "核の印 @extern: op のほかの宣言の上には、書けない",
+                "@extern(\"a\") model M { }",
+                "extern",
+            ),
+            (
+                "核の印 @extern: implicit fn の上には、書けない",
+                "@extern(\"a\") implicit fn f();",
+                "extern",
+            ),
+            (
+                "核の印 @extern: 引数は、一行の文字列",
+                "@extern(1) fn f();",
+                "1",
+            ),
+            (
+                "核の印 @extern: export の後ろには、書けない",
+                "export @extern(\"a\") fn f();",
+                "@",
+            ),
+            (
+                "implicit fn: reads の節は、書けない",
+                "implicit fn f(): reads s;",
+                "reads",
+            ),
+            (
+                "implicit fn: calls の節は、書けない",
+                "implicit fn f(): calls g;",
+                "calls",
+            ),
+            (
+                "implicit fn: 本体は、書けない",
+                "implicit fn f() {\n  g();\n}\n",
+                "{",
+            ),
+            (
+                "implicit read fn: reads の節は、書けない",
+                "implicit read fn r(): int reads s;",
+                "reads",
+            ),
+            (
+                "implicit effect fn: effects の節は、書けない",
+                "implicit effect fn e(): effects s.post;",
+                "effects",
+            ),
+            (
+                "implicit: 関数とデコレータのほかの宣言には、付けられない",
+                "implicit model M { }",
+                "implicit",
+            ),
+            (
+                "op: implicit calls の節は、書けない",
+                "fn f(): int implicit calls g;",
+                "implicit",
+            ),
+            (
+                "decorator fn: calls の節は、書けない",
+                "decorator fn d(): calls g;",
+                "calls",
+            ),
+            (
+                "decorator: implicit は、for の形には付けられない",
+                "implicit decorator x for op, model;",
+                "implicit",
+            ),
         ];
         for (name, content, token) in cases {
             t.case(name, || assert_diagnostics(content, &[at(SYN, token)]));
         }
 
+        t.case(
+            "核の印 @extern: 同じ op に、二度は書けない",
+            || {
+                assert_diagnostics(
+                    "@extern(\"a\")\n@extern(\"b\") fn f();\n",
+                    &[spans(SYN, 2, 2, 6)],
+                );
+            },
+        );
         t.case("model: override の型に、void は書けない", || {
             assert_diagnostics(
                 "model B extends A { override f: void; }",
@@ -1094,9 +1168,9 @@ impl Requirements for Analyzer {
             });
         }
         t.case(
-            "decorator: for の形の、付ける先の後ろに、節は書けない",
+            "decorator: for の形の、付ける先の後ろに、implicit calls のほかの節は書けない",
             || {
-                assert_diagnostics("decorator m for model: throws E;\n", &[at(SYN, ":")]);
+                assert_diagnostics("decorator m for model: throws E;\n", &[at(SYN, "throws")]);
             },
         );
         t.case(
@@ -2193,10 +2267,46 @@ impl Requirements for Analyzer {
             );
         }
         t.case(
+            "デコレータの宣言どうしは、付け先が一つも重ならなければ、当たらない",
+            || {
+                assert_diagnostics(
+                    "decorator where(column: string) for read fn;\ndecorator where(column: string) for param;\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "デコレータの宣言どうしは、付け先が一つでも重なれば、当たる",
+            || {
+                assert_diagnostics(
+                    "decorator d for model, read fn;\ndecorator d for read fn;\n",
+                    &[spans(DUP, 2, 11, 1)],
+                );
+            },
+        );
+        t.case(
+            "decorator fn の付け先は op。for op を含む宣言と、当たる",
+            || {
+                assert_diagnostics(
+                    "decorator d for model, op;\ndecorator fn d();\n",
+                    &[spans(DUP, 2, 14, 1)],
+                );
+            },
+        );
+        t.case(
+            "デコレータの宣言と、ほかの種類の宣言は、付け先によらず、当たる",
+            || {
+                assert_diagnostics(
+                    "decorator d for param;\nmodel d { }\n",
+                    &[spans(DUP, 2, 7, 1)],
+                );
+            },
+        );
+        t.case(
             "デコレータの宣言の名前は、予約語でも、表に入る",
             || {
                 assert_diagnostics(
-                    "decorator effects for model;\ndecorator fn effects();\n",
+                    "decorator effects for op, model;\ndecorator fn effects();\n",
                     &[spans(DUP, 2, 14, 7)],
                 );
             },
@@ -2872,6 +2982,40 @@ impl Requirements for Analyzer {
                     "型の式は、Typed",
                     "fn f(): Order;\n",
                     &["Op: f() : Order"],
+                ),
+                (
+                    "calls の節は、Clause.Calls",
+                    "fn f(): Order calls g, h;\n",
+                    &["Op: f() : Order calls g, h"],
+                ),
+                (
+                    "op の核の印 @extern の引数は、OpDecl.location",
+                    "@m @extern(\"legacy/a.go:F\") export fn f();\n",
+                    &["Op: @m @extern(\"legacy/a.go:F\") export f()"],
+                ),
+                (
+                    "implicit fn、implicit read fn、implicit effect fn の implicit は、宣言の implicit",
+                    "implicit fn note(text: string): throws Gone;\nimplicit read fn list(): Order[];\nimplicit effect fn put(row: unknown);\n",
+                    &[
+                        "Op: implicit note(text: string) : throws Gone",
+                        "Read: implicit list() : Order[]",
+                        "Effect: implicit put(row: unknown) :",
+                    ],
+                ),
+                (
+                    "引数に付けたデコレータは、Param.decorators",
+                    "fn f(@where(\"id\") id: string, @raw body: string);\n",
+                    &["Op: f(@where(\"id\") id: string, @raw body: string)"],
+                ),
+                (
+                    "for の形の implicit calls の節は、ForDecorator.clauses。read fn は、KindRef.Function",
+                    "decorator list for read fn, param: implicit calls internal.list, internal.page;\n",
+                    &["DecoratorFor: marks=[] list() for read fn, param: implicit calls internal.list, internal.page"],
+                ),
+                (
+                    "implicit decorator fn の implicit は、FnDecorator.implicit",
+                    "implicit decorator fn traced(): implicit calls internal.trace;\n",
+                    &["DecoratorFn: marks=[] implicit traced(): implicit calls internal.trace"],
                 ),
             ],
         );
@@ -6006,6 +6150,15 @@ impl Requirements for Analyzer {
     }
 
     fn analyzer_req21(&self, t: &mut Suite) {
+        t.case(
+            "引数に付けたデコレータの適用も、名前を解決する",
+            || {
+                assert_diagnostics(
+                    "decorator raw for param;\nfn f(@raw a: string, @nope b: string);\n",
+                    &[spans(MISSING, 2, 23, 4)],
+                );
+            },
+        );
         t.case(
             "宣言のない名前を書いたフィールドの型",
             || {
