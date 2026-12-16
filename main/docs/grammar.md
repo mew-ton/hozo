@@ -45,13 +45,13 @@ DecoratorRef  = [ QualifiedName "." ] DecoratorName ;
 |---|---|
 | 宣言の頭 | `namespace` `model` `scalar` `union` `state` `fn` `op` `exception` `effect` `read` `classify` `decorator` `bind` `ambient` |
 | 修飾 | `export` `override` |
-| 節の頭 | `extends` `of` `on` `to` `by` `for` `as` `effects` `reads` `throws` `prevents` `keeps` `catches` `recovers` `halts` `ignores` `any` `case` |
+| 節の頭 | `extends` `of` `on` `to` `by` `for` `as` `effects` `reads` `throws` `calls` `prevents` `keeps` `catches` `recovers` `halts` `ignores` `any` `case` |
 | 文の頭と値 | `val` `return` `match` `disjoint` `collect` `default` `else` `none` `throw` `try` `catch` |
 | リテラル | `true` `false` |
 
 `fn` は、関数の宣言の頭。型の位置に書けるのは、一か所だけ: 本体のある `decorator fn` の、最初の引数（包んだ関数の引数。「デコレータの本体」）。`read` と `effect` は、その前に書く、関数の種類の語（「関数の宣言」）。`op` は、種類の名前で、宣言の頭には書かない: 書くのは、デコレータの宣言の、付ける先の並び（`for model, state, op`）と `any op`（「decorator の宣言」）。関数に付けるデコレータの宣言の頭は、`decorator fn`（同）。
 
-`for` と `of` は、節の頭（デコレータの宣言の `for`、`classify` の `of`）のほかに、配線の繰り返し（「配線」の `For`）の頭にも書く、同じ字句。`case` は、デコレータの宣言で、分類のケースを言う語（「decorator の宣言」の `CaseKind`）。
+`for` と `of` は、節の頭（デコレータの宣言の `for`、`classify` の `of`）のほかに、配線の繰り返し（「配線」の `For`）の頭にも書く、同じ字句。`case` は、デコレータの宣言で、分類のケースを言う語（「decorator の宣言」の `CaseKind`）。`calls` は、op の `calls` 節（「op」）と、デコレータの宣言の `implicit calls` 節（「decorator の宣言」）の頭（決定 LANG_ADR430、LANG_ADR445、LANG_ADR502）。
 
 `default` は、どの生成規則も使わない予約語: 書けるのは `FieldName` と `DecoratorName` の位置（`@http.default(1)`）だけ。予約したままにする理由は「決めたこと」。
 
@@ -62,8 +62,9 @@ DecoratorRef  = [ QualifiedName "." ] DecoratorName ;
 | 語 | 位置 |
 |---|---|
 | `outer` | デコレータの宣言の節の頭（`outer throws …`。「decorator の宣言」）。直後が `throws` のときだけ、この意味 |
-| `field` `variant` | デコレータの `for` の対象（`field`）と `any` の種類（`variant`）。`for` の対象の `effect` と `read` は予約語（宣言の頭）で、その位置でも同じ字句 |
-| `post` `put` `delete` | `effect ... on 状態.操作`、`any effect on 状態.操作`、`effects` の要素に直に書く `状態.操作`（「op」）、配線で直に呼ぶ `状態.操作(…)`（「配線」）の操作 |
+| `implicit` | 宣言の頭で、直後が `fn`、`read`、`effect`、`decorator` のとき（`implicit fn`、`implicit read fn`、`implicit effect fn`、`implicit decorator fn`）と、デコレータの宣言の節の頭で、直後が `calls` のとき（`implicit calls …`）（決定 LANG_ADR430、LANG_ADR433、LANG_ADR503） |
+| `field` `variant` `param` | デコレータの `for` の対象（`field`、`param`。決定 LANG_ADR431）と `any` の種類（`variant`）。`for` の対象の `effect` と `read` は予約語（宣言の頭）で、その位置でも同じ字句 |
+| `post` `put` `delete` | `effect ... on 状態.操作`、`any effect on 状態.操作`、`effects` の要素に直に書く `状態.操作`（「op」）、配線で直に呼ぶ `状態.操作(…)`（「配線」）、`calls` の要素に直に書く `状態.操作`（「op」）の操作 |
 
 `@repeatable`、`@entry`、`@hint` は予約語でもデコレータの宣言でもなく、核の印。デコレータの宣言の上にだけ書ける（「decorator の宣言」）。
 
@@ -233,37 +234,41 @@ StateDecl = "state" Ident ":" Type ";" ;
 FnDecl     = OpDecl | ReadDecl | EffectDecl ;       (* OpDecl は「op」。ReadDecl と EffectDecl は「exception / effect / read」 *)
 FnHead     = "fn" Ident OpParams ;
 OpParams   = "(" [ OpParam { "," OpParam } ] ")" ;
-OpParam    = Ident ":" Type ;
+OpParam    = { Decorator } Ident ":" Type ;         (* 引数へのデコレータは決定 LANG_ADR431 *)
 ReturnType = Type | "void" | "never" ;
 ```
 
-op、`read`、効果は、どれも関数で、同じ形で宣言する（決定 LANG_ADR252、LANG_ADR253、LANG_ADR255、LANG_ADR256）: 種類の語、`fn`、名前、引数の並び（`FnHead`）と、その後ろの、関数の型。違うのは、`fn` の前に書く種類の語と、関数の型に書ける節。
+op、`read`、効果は、どれも関数で、同じ形で宣言する（決定 LANG_ADR252、LANG_ADR253、LANG_ADR255、LANG_ADR256）: 種類の語、`fn`、名前、引数の並び（`FnHead`）と、その後ろの、関数の型。違うのは、`fn` の前に書く種類の語と、関数の型に書ける節。プラグインがランタイムに本物を持ち、デコレータの `implicit calls` からだけ呼べる関数は、頭に文脈キーワード `implicit` を付ける（`implicit fn`、`implicit read fn`、`implicit effect fn`。決定 LANG_ADR430、LANG_ADR503）。
 
-**関数の型**は、`)` の後ろの、`:` から始まる部分: 戻り値と、節（投げるもの、読むもの、変えるもの）。
+**関数の型**は、`)` の後ろの、`:` から始まる部分: 戻り値と、節（投げるもの、読むもの、変えるもの、呼ぶ先）。
 
 - `)` の後ろに、戻り値か節を書くなら、`:` で始め、戻り値、節の順に書く（`fn register(in: Input): User throws Taken reads users`）。
-- 戻り値は省けて、省けば `void`（`fn save(item: Item): throws Broken { … }`）。`: void throws Broken` と書いても、同じ（IR で同じ。§7.1）。
+- 戻り値は省けて、省けば `void`（`fn save(item: Item): throws Broken { … }`、`fn pay(id: OrderId): calls loadOrder, capture;`）。`: void throws Broken` と書いても、同じ（IR で同じ。§7.1）。
 - 何も書かなければ、`:` も書かない（`fn ping();`、`fn clearAll() { … }`）。`:` の後ろに、戻り値も節もない形（`fn f():;`）は、構文エラー。
 
 | 種類 | 頭 | 戻り値 | 節と、その後ろ |
 |---|---|---|---|
-| op | `fn`。別の名前空間から呼べるものは `export fn` | 省ける。型、`void`、`never` | `throws`、`reads`、`effects` を、いくつでも。その後ろに、`;` か本体（「op」） |
-| `read` | `read fn` | 型。省けない（TYPE_REQ17） | `reads 状態` を、ちょうど一つ。その後ろに `;`（「exception / effect / read」） |
-| 効果 | `effect fn` | 省く。`void` と書いてもよい（TYPE_REQ17） | `throws` を、書くなら一つ。その後ろに、`effects 宛先` を、ちょうど一つ。その後ろに `;`（同上） |
+| op | `fn`（別の名前空間から呼べるものは `export fn`、暗黙に呼ばれるものは `implicit fn`） | 省ける。型、`void`、`never` | `throws`、`reads`、`effects`、`calls` を、いくつでも。その後ろに、`;` か本体（「op」）。`implicit fn` は `throws` のみで、後ろは `;` |
+| `read` | `read fn`（暗黙に呼ばれるものは `implicit read fn`） | 型。省けない（TYPE_REQ17） | `reads 状態` を、ちょうど一つ（`implicit read fn` は書かない）。その後ろに `;`（「exception / effect / read」） |
+| 効果 | `effect fn`（暗黙に呼ばれるものは `implicit effect fn`） | 省く。`void` と書いてもよい（TYPE_REQ17） | `throws` を、書くなら一つ。その後ろに、`effects 宛先` を、ちょうど一つ（`implicit effect fn` は `effects` を書かない）。その後ろに `;`（同上） |
 
 ```
 export fn login(in: LoginInput): Session throws InvalidCredentials { … }
+export fn pay(orderId: OrderId): Payment calls loadOrder, capture;
 fn findUser(email: Email): User?;
 fn ping();
 read fn userByEmail(email: Email): User? reads users;
 effect fn createUser(user: User): effects users.post;
 effect fn addUser(user: User): throws EmailTaken effects users.post;
+implicit fn where(column: string, value: string | int | float | boolean): Cond;
+implicit read fn list(conds: Cond[]): unknown[];
+implicit effect fn put(row: unknown);
 ```
 
 - 種類を書かない `fn` は、op。`op fn f()` とは書かない。
-- 種類ごとに書ける節は、文法で閉じる: `read fn` と `effect fn` に、本体は書けない。`read fn` に、`throws` の節は書けない。`read fn` の `reads` と、`effect fn` の `effects` は、状態に直に触れることの宣言で、要素は一つだけ。
+- 種類ごとに書ける節は、文法で閉じる: `read fn` と `effect fn` に、本体は書けない。`read fn` に、`throws` の節は書けない。`read fn` の `reads` と、`effect fn` の `effects` は、状態に直に触れることの宣言で、要素は一つだけ。`implicit read fn` は `reads`、`throws`、`effects` を、`implicit effect fn` は `reads`、`effects` を、`implicit fn` は `reads`、`effects`、`calls`、本体を書けない（決定 LANG_ADR430、LANG_ADR503）。
 - `effect fn` の `throws` は、その効果が投げる、仕様の例外（決定 LANG_ADR257。意味は `main/docs/check.md`「状態に触れるもの」の「read と効果」）。`effects` の前に、一つだけ書ける。要素は op の `throws` と同じ（「decorator の宣言」の `ExcRef`）で、関係の節（`prevents effects`、`keeps effects`）は書けない: 投げたとき、その効果は、いつも、起きていない。
-- `reads` と `effects` は、どの種類でも、同じ関係を言う: その関数が、状態を読むこと、変えること（`main/docs/check.md`「状態に触れるもの」）。`read fn` と `effect fn` では、その関数が直に触れる先。op では、本体が呼ぶものの合わせたもので、葉（本体のない op）には書けない（STATE_REQ5。「op」）。
+- `reads` と `effects` は、どの種類でも、同じ関係を言う: その関数が、状態を読むこと、変えること（`main/docs/check.md`「状態に触れるもの」）。`read fn` と `effect fn` では、その関数が直に触れる先。op では、本体または `calls` が呼ぶものの合わせたもので、葉（本体のない op。`@extern` を除く）には書けない（STATE_REQ5。「op」）。
 - 引数がなくても、`()` を書く（配線から `名前()` と呼ぶものだから）。
 - 効果が返せるのは `void` だけで、`read` は `void` と `never` を返せない（TYPE_REQ17。`main/docs/types.md`「診断」）。
 - なくした書き方は、新しい書き方をメッセージで示して SYN_REQ3 にする:
@@ -281,9 +286,11 @@ effect fn addUser(user: User): throws EmailTaken effects users.post;
 
 ```
 ExceptionDecl = [ "export" ] "exception" Ident [ "(" OpParam { "," OpParam } ")" ] ( ";" | ":" Type Block ) ;   (* 形と本体は、両方を書くか、どちらも書かない *)
-EffectDecl    = "effect" FnHead ":" [ ReturnType ] [ EffectThrows ] "effects" ( BuiltinEffect [ RowClause ] | Transition ) ";" ;   (* FnHead と ReturnType は「関数の宣言」 *)
+EffectDecl    = "effect" FnHead ":" [ ReturnType ] [ EffectThrows ] "effects" ( BuiltinEffect [ RowClause ] | Transition ) ";"
+              | "implicit" "effect" FnHead [ ":" ( ReturnType [ EffectThrows ] | EffectThrows ) ] ";" ;        (* FnHead と ReturnType は「関数の宣言」。implicit は決定 LANG_ADR430、LANG_ADR503 *)
 EffectThrows  = "throws" ExcRef { "," ExcRef } ;        (* ExcRef は「decorator の宣言」。関係の節（Relation）は書けない *)
-ReadDecl      = "read" FnHead ":" [ ReturnType ] "reads" QualifiedName ";" ;
+ReadDecl      = "read" FnHead ":" [ ReturnType ] "reads" QualifiedName ";"
+              | "implicit" "read" FnHead ":" ReturnType ";" ;
 BuiltinEffect = QualifiedName "." StateOp ;
 StateOp       = "post" | "put" | "delete" ;                 (* 文脈キーワード *)
 Transition    = QualifiedName "as" CaseSet "->" CaseSet ;
@@ -399,10 +406,10 @@ ClassifySubject = "never" | "any" "exception" | Type { "," Type } ;
 ### decorator の宣言
 
 ```
-DecoratorDecl = { CoreMark } [ "export" ] "decorator" "fn" DecoratorName FnParams [ ":" DecoratorClause { DecoratorClause } ] ( ";" | Block )
-              | { CoreMark } [ "export" ] "decorator" DecoratorName [ Params ] "for" Target { "," Target } ";"
+DecoratorDecl = { CoreMark } [ "export" ] [ "implicit" ] "decorator" "fn" DecoratorName FnParams [ ":" DecoratorClause { DecoratorClause } ] ( ";" | Block )
+              | { CoreMark } [ "export" ] "decorator" DecoratorName [ Params ] "for" Target { "," Target } [ ":" ImplicitCallsClause { ImplicitCallsClause } ] ";"
               | [ "export" ] "decorator" DecoratorName "=" DecoratorRef Args ";" ;
-CoreMark      = "@repeatable" | "@entry" | "@hint" ;   (* 核の印。それぞれ一度まで。@entry は、一つ目の形（decorator fn）にだけ *)
+CoreMark      = "@repeatable" | "@entry" | "@hint" | "@fakeable" ;   (* 核の印。それぞれ一度まで。@entry は、一つ目の形（decorator fn）にだけ。@fakeable は決定 LANG_ADR432 *)
 
 Params    = "(" [ Param { "," Param } [ "," RestParam ] | RestParam ] ")" ;
 FnParams  = "(" [ WrappedParam [ "," ParamList ] | ParamList ] ")" ;   (* decorator fn の引数。ParamList は、Params の括弧の中 *)
@@ -413,33 +420,35 @@ ParamType = AnyType [ "?" ] | Type { "|" Type } ;      (* 省略可能は型の 
 RestType  = AnyType | Type { "|" Type } ;              (* 渡す値一つの型。? も [] も付けない *)
 AnyType   = "any" AnyKind [ "on" QualifiedName "." StateOp ] ;
 AnyKind   = "exception" | "effect" | "state" | "op" | "model" | "variant" | CaseKind ;   (* variant は文脈キーワード *)
-Target    = "op" | "field" | "state" | "exception" | "scalar" | "model" | "union" | "effect" | "read"
-          | "classify" | "decorator" | CaseKind ;   (* field は文脈キーワード *)
+Target    = "op" | "field" | "state" | "exception" | "scalar" | "model" | "union" | "effect" [ "fn" ] | "read" [ "fn" ]
+          | "param" | "classify" | "decorator" | CaseKind ;   (* field と param は文脈キーワード。for read fn / for effect fn は決定 LANG_ADR470（作業: #298） *)
 CaseKind  = "case" [ "of" ( "any" | "never" | Type ) ] ;   (* 分類のケース。Type は、型か、分類の名前 *)
 
-DecoratorClause = ThrowsClause | CatchesClause | DecoReadsClause | DecoEffectsClause ;
-ThrowsClause    = [ "outer" ] "throws" ExcRef { "," ExcRef } { Relation } ;   (* outer は文脈キーワード *)
-Relation        = ( "prevents" | "keeps" ) "effects" ;
-CatchesClause   = "catches" ExcRef { "," ExcRef } ( "recovers" | "halts" QualifiedName | "ignores" ) ;
-ExcRef          = QualifiedName ;
-DecoReadsClause   = "reads" ReadElem { "," ReadElem } ;       (* ReadElem と EffectElem は「op」 *)
-DecoEffectsClause = "effects" EffectElem { "," EffectElem } ;
+DecoratorClause     = ThrowsClause | CatchesClause | DecoReadsClause | DecoEffectsClause | ImplicitCallsClause ;
+ThrowsClause        = [ "outer" ] "throws" ExcRef { "," ExcRef } { Relation } ;   (* outer は文脈キーワード *)
+Relation            = ( "prevents" | "keeps" ) "effects" ;
+CatchesClause       = "catches" ExcRef { "," ExcRef } ( "recovers" | "halts" QualifiedName | "ignores" ) ;
+ExcRef              = QualifiedName ;
+DecoReadsClause     = "reads" ReadElem { "," ReadElem } ;       (* ReadElem と EffectElem は「op」 *)
+DecoEffectsClause   = "effects" EffectElem { "," EffectElem } ;
+ImplicitCallsClause = "implicit" "calls" CallTarget { "," CallTarget } ;   (* implicit は文脈キーワード。CallTarget は「op」。決定 LANG_ADR430、LANG_ADR503 *)
 ```
 
 宣言の形は、三つ（決定 LANG_ADR273〜LANG_ADR275）。
 
 | 形 | 書き方 | 付ける先 | 節 | 本体 |
 |---|---|---|---|---|
-| 関数に付けるデコレータ | `decorator fn limited(): throws LimitExceeded prevents effects;` | op（種類を書かない `fn`）だけ | 書ける | 書ける |
-| そのほかのデコレータ | `decorator table for state;`、`decorator context(name: string) for model, state, op;` | `for` の後ろに並べた種類 | 書けない | 書けない |
+| 関数に付けるデコレータ | `decorator fn limited(): throws LimitExceeded prevents effects;` | op（種類を書かない `fn`）だけ | 書ける（`implicit calls` は本体なしのみ） | 書ける（`implicit decorator fn` は不可） |
+| そのほかのデコレータ | `decorator table for state;`、`decorator list for read fn: implicit calls internal.list;` | `for` の後ろに並べた種類 | `implicit calls` のみ（付け先がすべて `op` / `read fn` / `effect fn` / `param` のとき） | 書けない |
 | 名前付きのデコレータ | `decorator redirectToLogin = redirectOn(server.Unauthorized, transitionToLogin);` | 汎用の側の宣言に従う | 書けない | 書けない |
 
 - **関数に付けるデコレータは、`decorator fn` と書く。** `fn` が、付ける先（op）を言うので、`for` は書かない。後ろの形は、関数の宣言（「関数の宣言」の `FnType`）と、同じ決まり: `()` は、引数がなくても書く。`)` の後ろに節を書くなら、`:` で始める。節がなければ、`:` も書かない（`decorator fn post(path: string);`、`decorator fn audited(next: fn) { … }`）。戻り値は、書かない（包んだ op の結果が、そのまま返る）。`:` のない節（`decorator fn f() throws E;`）と、`:` の後ろに節のない形は、SYN_REQ3。
 - **`decorator` の直後の `fn` は、いつも、この頭**: `fn` という名前のデコレータは、宣言できない（`DecoratorName` に書ける予約語の、ただ一つの例外）。
-- **本体のないものは、プラグインが解釈する**（同 LANG_ADR274）。op の中身を包む（継ぎ目。`main/docs/config.md`「継ぎ目」）か、語彙として読むだけかは、そのプラグインが決める。宣言では、言い分けない。
+- **本体のないものは、プラグインが解釈する**（同 LANG_ADR274、LANG_ADR433）。op を包む糖衣は `implicit decorator fn` と書く（本体と包んだ関数の引数は書けない）。
 - **本体のあるものは、包み方が、仕様にある。** 本体は、配線のブロック（「配線」の `Block`）で、包んだ関数を、最初の引数（`WrappedParam`）で受け取り、その中身が動く所に、その引数の呼び出し（`next();`）を書く（下の「デコレータの本体」）。
 - **op だけに付けるデコレータを、`for` の形で書くことは、なくした**: `decorator x for op …;` と、`for` を省いた `decorator x …;`（前は、op の意味）。パーサーは、新しい書き方（`decorator fn x(…)`）をメッセージで示して SYN_REQ3 にし、`decorator fn` として読み進める。op と、ほかの種類の、両方に付けるデコレータ（`for model, state, op`）は、`for` の形のまま。`read fn`・`effect fn` に付けるデコレータは、`for` の形で、付ける先を `for read fn`、`for effect fn` と書く決まりは、決定 LANG_ADR470（作業: #298）。
-- **`for` の形は、節も、本体も、持てない**（文法で閉じる。前は、検査の DEC_REQ2）。`for` の対象の後ろに、節の頭（`throws`、`catches`、`reads`、`effects`）か、`{` が来たら、SYN_REQ3: メッセージは、節と本体を書けるのは `decorator fn` だけであることを示す。
+- **`for` の形は、本体も、`throws` / `catches` / `reads` / `effects` の節も、持てない**（文法で閉じる。前は、検査の DEC_REQ2）。`for` の対象の後ろに、節の頭（`throws`、`catches`、`reads`、`effects`）か、`{` が来たら、SYN_REQ3: メッセージは、それらの節と本体を書けるのは `decorator fn` だけであることを示す。`for` の形が持てる節は `: implicit calls …` のみで、付け先がすべて関数またはその引数（`op`、`read fn`、`effect fn`、`param`）の宣言に限る（決定 LANG_ADR430、LANG_ADR470、LANG_ADR503）。
+- **`implicit calls` の節**（決定 LANG_ADR430、LANG_ADR502、LANG_ADR503）は、本体のない `decorator fn`（`implicit decorator fn` を含む）と、上の `for` の形の宣言に、何度でも書ける（要素は `,` 区切り、重複は初出寄せ）。本体のある `decorator fn`、`@hint` の付いた宣言（DEC_REQ22）、名前付きの別名には書けない。意味と相手の規則は `main/docs/resolve.md`「位置ごとに受け付ける種類」と `main/docs/check.md`「デコレータが運ぶ implicit calls」。
 
 - `@repeatable`、`@entry`、`@hint` は核の印（`CoreMark`）で、デコレータの宣言にだけ付く。宣言の頭（`decorator`。`export` があれば、`export`）の直前に置き、引数を取らず、別名の形には付けられない。並べてよく、順は問わない。同じ印を二度書く、ほかの位置に書く、は構文エラー。
   - `@entry`: このデコレータの付いた fn は、境界の入口（決定 LANG_ADR278）。プラグインが、その境界を知るための印。付けられるのは、`decorator fn` だけ（`for` の形に付けたら、SYN_REQ3）。節や本体の有無は、問わない。画面の操作の入口（語彙 `html` の `onClick` など）も、`@entry` の付いた `decorator fn`（決定 BROWSER_ADR9。語彙の書き直しは #396）。
@@ -517,23 +526,28 @@ export fn post(in: PostInput): PostOk { … }
 ### op
 
 ```
-OpDecl     = [ "export" ] FnHead [ ":" ( ReturnType { OpClause } | OpClause { OpClause } ) ] ( ";" | Block ) ;   (* FnHead と ReturnType は「関数の宣言」 *)
+OpDecl     = [ "export" ] FnHead [ ":" ( ReturnType { OpClause } | OpClause { OpClause } ) ] ( ";" | Block )
+           | "implicit" FnHead [ ":" ( ReturnType { ThrowsClause } | ThrowsClause { ThrowsClause } ) ] ";" ;   (* FnHead と ReturnType は「関数の宣言」。implicit fn は決定 LANG_ADR503 *)
 OpClause   = "effects" EffectElem { "," EffectElem }
            | "reads" ReadElem { "," ReadElem }
+           | "calls" CallTarget { "," CallTarget }       (* 決定 LANG_ADR445、LANG_ADR502 *)
            | ThrowsClause ;
 EffectElem = QualifiedName ;      (* 効果の名前か、直に書く「状態.操作」。どちらかは名前の解決が決める *)
 ReadElem   = QualifiedName ;      (* read の名前か、直に書く状態の名前。同上 *)
+CallTarget = QualifiedName ;      (* 関数（op / read / effect / ambient fn）の名前か、直に書く「状態.操作」。同上 *)
 ```
 
-- `;` で終われば葉、`Block` を持てば配線（§7.1）。葉は、人が中身を書く op で、状態に触れない: `reads` と `effects` の節を書けない（STATE_REQ5。`main/docs/check.md`「状態に触れるもの」）。`throws` は書ける。
+- `;` で終わり `calls` 節を持たなければ葉（核の印 `@extern` の付いた op を除く: 決定 LANG_ADR444）、`calls` 節を持てば `calls` の op、`Block` を持てば配線（§7.1、決定 LANG_ADR445）。`calls` 節と `Block` は両立しない（両方書けば断る）。葉は、人が中身を書く op で、状態に触れない: `reads` と `effects` の節を書けない（STATE_REQ5。`main/docs/check.md`「状態に触れるもの」）。`throws` は書ける。
+- `implicit fn`（決定 LANG_ADR503）は、プラグインのランタイムが本物を持ち、デコレータの `implicit calls` からだけ呼べる関数。`export`、`reads`、`effects`、`calls`、本体は書けない。`throws` は書ける。
 - `never` は、決して値を返さない op（`fn unauthorized(): never throws Unauthorized;`）。宣言の規則は `main/docs/check.md`「never を返す op」。
 - `export` は、別の名前空間から呼べる op の印（`export fn login(in: LoginInput): LoginOk`）。書く位置と、op のほかに `export` を書ける宣言は、「ファイルと宣言」。意味は `main/docs/check.md`「export」。
-- `throws`、`effects`、`reads` の三つは、その op を呼んだときに起きうることの並びで、区切りはどれも `,`（`throws Unauthorized, NotFound`、`effects createOrder, notifyUser`、`reads users, sessions`）。どの節も何度でも書け、同じ要素の重複は一つと数える。
-- 配線の op の `throws`、`effects`、`reads` は、書かなくてよい: 本体が投げる例外、行う効果、読む状態は、本体の呼び出しと、デコレータから決まる。節に書いたものは、それに、足される（照合は、しない。決まりの持ち主は `main/docs/check.md`「状態に触れるもの」の「節に書く要素」）。葉の op は、`throws` を書く（そこが、定義）。
+- `throws`、`effects`、`reads`、`calls` の四つは、その op を呼んだときに起きうること・呼ぶ先の並びで、区切りはどれも `,`（`throws Unauthorized, NotFound`、`effects createOrder, notifyUser`、`reads users, sessions`、`calls loadOrder, capture`）。どの節も何度でも書け、同じ要素の重複は一つと数える（初出寄せ）。
+- 配線と `calls` の op の `throws`、`effects`、`reads` は、書かなくてよい: 本体の呼び出し、`calls` の呼ぶ先、およびデコレータから決まる。節に書いたものは、それに、足される（照合は、しない。決まりの持ち主は `main/docs/check.md`「状態に触れるもの」の「節に書く要素」）。葉の op は、`throws` を書く（そこが、定義）。
 - `effects` の要素（`EffectElem`）は、`effect` の宣言の名前（効果のユニオンの名前でもよい）か、基底の状態の組み込みの効果を直に書いた `状態.操作`（`effects users.post`）。分類の遷移は、直には書けない（名前の付いた `effect` の宣言にだけ書ける）。
 - `reads` の要素（`ReadElem`）は、`read` の宣言の名前か、直に書いた状態の名前（`reads users`）。
-- 要素が名前か、直に書いたものかは、名前の解決が決める（`main/docs/resolve.md`「位置ごとに受け付ける種類」）。節の要素と、配線の本体が行ったものとの対応は `main/docs/check.md`「節に書く要素」、`reads` の意味は同「reads」。
-- パーサーは、`throws` / `catches` / `effects` / `reads` の並びの要素の後ろに `|` が来たら、区切りは `,` であることをメッセージで示して SYN_REQ3 にし、`,` として読み進める（なくした書き方。「決めたこと」）。
+- `calls` の要素（`CallTarget`）は、配線の呼び出しと同じく、op、`ambient fn`、`read` の宣言、`effect` の宣言、または同じ名前空間の基底の状態の組み込みの効果 `状態.操作`（決定 LANG_ADR502）。
+- 要素が名前か、直に書いたものかは、名前の解決が決める（`main/docs/resolve.md`「位置ごとに受け付ける種類」）。節の要素と、配線の本体・`calls` が行ったものとの対応は `main/docs/check.md`「節に書く要素」、`reads` の意味は同「reads」。
+- パーサーは、`throws` / `catches` / `effects` / `reads` / `calls` の並びの要素の後ろに `|` が来たら、区切りは `,` であることをメッセージで示して SYN_REQ3 にし、`,` として読み進める（なくした書き方。「決めたこと」）。
 - `ThrowsClause` は何度でも書ける（§7.3「状態の違う例外は `throws` を複数行に分けて書く」）。`Relation` は、その節に並べた例外すべてに掛かる。
 
 ### bind

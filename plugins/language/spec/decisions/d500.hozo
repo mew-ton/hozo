@@ -85,5 +85,154 @@ namespace hozo.decisions {
     @adr.amends(Decision400.LANG_ADR456)
     @adr.proposed
     LANG_ADR501;
+
+    /**
+     * `calls` を予約語（「節の頭」）とし、op の `calls` 節の位置づけ、併用できる節、書ける相手、計算（`Sig(O, v)` と前提条件）を定める。
+     *
+     * 1. **キーワードと書き方**: `calls` は予約語（「節の頭」。`throws`、`reads`、`effects`、`catches` と同じ）。`implicit` は文脈キーワードのまま。
+     *    `calls` 節と `implicit calls` 節は、どちらも要素を `,` で区切って並べ、一つの宣言に何度でも書ける（重複は最初の出現に寄せる）。決定 LANG_ADR430 が
+     *    「修飾語のない `calls` の節はない」としていた部分は、op の `calls` 節を足した決定 LANG_ADR445 で改まっている。
+     * 2. **核の印 `extern` のない op での `calls`**: op の `calls` 節は、核の印 `extern` が付いていない op にも書ける。
+     *    - 核の印 `extern` のない `calls` の op は、人が中身を書く op として扱い、言語の基底は、`calls` に宣言した相手だけを渡す口と、中身の枠を作る
+     *      （宣言していない相手を呼ぶコードは、コンパイルエラーになる）。流れのテストは作らず、中身の強度の段（決定 LANG_ADR443）は、形だけの段にとどまる。
+     *    - 核の印 `extern` が付いているときは、決定 LANG_ADR444 のとおり、受け取る口も、実装を受け取る口も、中身の枠も作らない。
+     *    - `calls` と本体（配線）は両立しない（決定 LANG_ADR445）。
+     * 3. **ほかの節との併用**: `calls` を持つ op の `throws`、`reads`、`effects` 節の扱いは、配線の op（`main/docs/check.md`「節に書く要素」）と同じ。
+     *    書かなくてよいが、書けば、呼ぶ先から計算した分に足される。計算した分にない `reads` と `effects` を書けば、warning（READS_REQ2、EFF_REQ2）。
+     * 4. **`calls` に書ける相手**: 配線の呼び出し（`main/docs/resolve.md`「位置ごとに受け付ける種類」の「配線の呼び出しの名前」）と完全に同じ:
+     *    op（別の名前空間は `export fn` のみ。非公開なら NS_REQ4）、`ambient fn`、同じ名前空間の `read fn` と `effect fn`（別の名前空間なら NS_REQ5）、
+     *    同じ名前空間の基底の状態の組み込みの効果 `状態.post` / `put` / `delete`（別の名前空間なら RES_REQ5）。`implicit` の付いた関数は書けない
+     *    （決定 LANG_ADR430、LANG_ADR503）。核の印 `extern` のない op の `calls` には、核の印 `extern` の付いた op を書けない（決定 LANG_ADR453）。
+     *    呼び出しの循環は、配線と同じく WIRE_REQ7 で断る。
+     * 5. **計算（`Sig(O, v)`、読む状態、純粋、前提条件）**:
+     *    - `E`（例外）、`F`（効果）、`R`（読む状態）は、各呼ぶ先の計算結果の和に、自分の節とデコレータの分を足したもの。`pure` は、配線の op と同じ四つの条件。
+     *    - `calls` は呼ぶ順、回数、分岐を言わないため、計算した `rel(X, e)` と `succ(e)` は、どちらもすべて `unknown`。配線の op と同じく REL_REQ3 を当てるため、
+     *      効果を持つ `calls` の op に `throws X prevents effects` や `throws X keeps effects` を書けば REL_REQ3 で断る（デコレータの `throws` 節は、
+     *      手順 i のとおりデコレータ自身の約束として効く）。
+     *    - 前の場合が限られた効果（決定 LANG_ADR449。`nullable` の `put` / `delete`、`some` の `delete`、前のケース付きの `effect fn`）を `calls` に書いても、
+     *      その前提条件は `calls` の op の呼び出し元へ引き継がない（中で人が分岐して守る扱いとし、前提条件まで静的に守る段階では本体を書く）。
+     *
+     * ```hozo
+     * export fn pay(orderId: OrderId): Payment
+     *   throws Declined
+     *   calls loadOrder, capture, payments.put;
+     * ```
+     *
+     * @adr.context 決定 LANG_ADR445 と LANG_ADR453 は、op が呼ぶ先の集合だけを言う `calls` 節を持てると定めたが、`calls` を予約語にするか文脈キーワードにするか、
+     *   核の印 `extern` のない op に書いたときの基底の出力、`throws` / `reads` / `effects` 節との併用可否、`calls` に書ける宣言の種類（`read fn`、`effect fn`、
+     *   組み込みの効果を含むか）、`Sig(O, v)` の `rel` と `succ` と REL_REQ3、前の場合が限られた効果（決定 LANG_ADR449）の前提条件の扱い、が未決だった（#392）。
+     * @adr.consequence `calls` は `main/docs/grammar.md`「予約語」の「節の頭」に加わり、`fn calls(...)` のように `Ident` の位置に `calls` と書いた既存テストは
+     *   別の名前に改める（フィールド名とデコレータ名には、予約語のまま書ける）。既存の実装から仕様へ書き起こす途中状態（`calls` と未抽出の `reads` / `effects` の併用、
+     *   中で分岐する `post` と `put` の併用）も、新規設計で依存境界だけを先に固定する使い方も、矛盾なく書ける。`calls` と本体を両方書いた誤りと、核の印 `extern` のない op
+     *   から核の印 `extern` の op を呼ぶ誤りの診断コードは、実装の作業で `main/spec/diagnostics/rule.hozo` に足す。
+     * @adr.alternative `calls` を文脈キーワードにする: 戻り値を省く宣言（`fn f(): calls a, b;`）と型名 `calls` を返す宣言（`fn f(): calls;`）を先読みで読み分ける必要が生じ、
+     *   ほかの節の頭（`throws`、`reads`、`effects`、`catches`）がすべて予約語であることと不揃いになる
+     * @adr.alternative 核の印 `extern` の付いた op にだけ `calls` を許す、またはコード生成をエラーにする: 段階的な設計や、複雑な配線の逃げ道として依存境界だけを型で守る
+     *   使い方ができなくなる
+     * @adr.alternative `calls` の op で `reads` と `effects` 節をエラーにする: 既存の実装から仕様を段階的に書き起こす途中の状態（一部の状態操作がまだ `calls` に
+     *   切り出せていない状態）を仕様に書けなくなる
+     * @adr.alternative `calls` に書ける相手を op だけ（または名前のある関数だけ）に絞る: 配線で呼べる相手と `calls` で宣言できる相手が食い違い、`calls` から配線へ
+     *   移すときに組み込み効果や `read fn` / `effect fn` の扱いが増える
+     * @adr.alternative `calls` の op に書いた `prevents effects` / `keeps effects` を REL_REQ3 で照合せず、そのまま採用する: 検査器が確かめられない約束が仕様に残り、
+     *   呼び出し元の計算を誤らせる
+     * @adr.alternative 前の場合が限られた効果の前提条件を `calls` の op の呼び出し元へ引き継ぐ: 中で `None` と `Some` を分岐して `post` と `put` を呼び分ける op を
+     *   `calls` の段階で書くと、呼び出し元が `Some` のアームでしか呼べなくなる
+     */
+    @adr.amends(Decision400.LANG_ADR430, Decision400.LANG_ADR445, Decision400.LANG_ADR453)
+    @adr.accepted
+    LANG_ADR502;
+
+    /**
+     * `implicit fn` を足し、デコレータの `implicit calls` 節を書ける宣言の範囲、呼べる相手の名前空間と付け先の整合、計算への伝わり方を定める。
+     *
+     * 1. **`implicit` の付いた 3 種の関数**: `implicit read fn` と `implicit effect fn`（決定 LANG_ADR430）に加え、`implicit fn` を足す。
+     *    `implicit` は文脈キーワードで、宣言の頭で直後が `fn`、`read`、`effect`、`decorator` のときと、デコレータの節の頭で直後が `calls` のときに、この意味を持つ。
+     *    - `implicit fn`: 葉の `fn` と同じ形（`throws` は書ける。`reads`、`effects`、`calls`、本体は書けない）。テストでは、ただの `fn` と同じく本物を通す。
+     *    - `implicit read fn`: `read fn` から `reads` 節を除いた形（戻り値は必須。`reads`、`throws`、`effects`、本体は書けない）。テストではにせものになる。
+     *    - `implicit effect fn`: `effect fn` から `effects` 節を除いた形（戻り値は省けて `void`。`throws` は書ける。`reads`、`effects`、本体は書けない）。
+     *      テストではにせものになる。
+     *    - 3 種とも、プラグインのランタイムが本物を持ち、**`implicit calls` からだけ、名前空間をまたいで呼べる**（配線や op の `calls` から直に呼べばエラー）。
+     * 2. **`implicit calls` を書けるデコレータの宣言**: 本体のない、関数に効くデコレータすべてに書ける。
+     *    - 本体のない `decorator fn`（`implicit decorator fn` を含む）。本体のある `decorator fn` は配線で呼ぶので書けない。
+     *    - `for` の形のうち、付ける先がすべて関数またはその引数（`op`、`read fn`、`effect fn`、`param`）の宣言。`model` や `state` など関数以外が
+     *      一つでも混ざれば書けない。
+     *    - 核の印 `hint` が付いた宣言（DEC_REQ22）と、名前付きの別名（`decorator A = B(…);`）には書けない。
+     *    - `for param` のデコレータに書いた `implicit calls` は、その引数を持つ関数（`op`、`read fn`、`effect fn`）の運ばれた呼び出しに入る。
+     * 3. **相手の解決と整合**:
+     *    - 名前は、デコレータを宣言した名前空間で解決する（決定 LANG_ADR430）。
+     *    - `implicit fn`、`implicit read fn`、`implicit effect fn` は、別の名前空間からも `export` なしで `implicit calls` に書ける。通常の `fn`、`ambient fn`、
+     *      `read fn`、`effect fn` を `implicit calls` に書くときは、従来の名前空間・`export` の規則（別名前空間の非公開 `fn` は NS_REQ4、別名前空間の
+     *      `read fn` / `effect fn` は NS_REQ5）を例外なく適用する。
+     *    - 付け先との整合は宣言だけで静的に閉じる: `implicit read fn` を `implicit calls` に書けるのは付け先が `read fn` だけのデコレータ、
+     *      `implicit effect fn` を書けるのは付け先が `effect fn` だけのデコレータだけ。`for param` や `decorator fn`、複数の付け先が混ざる宣言からは、
+     *      `implicit fn` や通常の関数だけ呼べる。
+     * 4. **計算への伝わり方**: `implicit calls` の相手が持つ `throws`、`reads`、`effects` は、付けた先の関数の計算に自動で伝わる。
+     *    - `op` に付いたデコレータ（およびその `op` の引数）の `implicit calls` の相手が持つ `throws`、`reads`、`effects` は、その `op` の `Sig(O, v)` に加わる
+     *      （順は分からないので `rel` と `succ` は `unknown`）。
+     *    - `effect fn` に付いたデコレータ（およびその引数）の `implicit calls` の相手が `throws` を持てば、その `effect fn` の例外に加わる（相手が `reads` や
+     *      別の `effects` を持つものは不可）。
+     *    - `read fn` は例外も効果も持たないので、`read fn`（およびその引数）に付くデコレータの `implicit calls` の相手が `throws` や `effects` を持てばエラーにする。
+     *
+     * ```hozo
+     * namespace db.internal {
+     *   implicit fn where(column: string, value: string | int | float | boolean): Cond;
+     *   implicit read fn list(conds: Cond[]): unknown[];
+     *   implicit effect fn put(row: unknown);
+     * }
+     * namespace db {
+     *   decorator list for read fn: implicit calls internal.list;
+     *   decorator where(column: string) for param: implicit calls internal.where;
+     *   decorator update for effect fn: implicit calls internal.put;
+     * }
+     * ```
+     *
+     * @adr.context 決定 LANG_ADR430、LANG_ADR431、LANG_ADR470 は、デコレータの `implicit calls` 節と `implicit read fn` / `implicit effect fn` を定めたが、
+     *   `decorator fn`（`implicit decorator fn` を含む）や関数以外の対象を含む `for` 宣言に `implicit calls` を書けるか、`db` から子名前空間 `db.internal` の
+     *   `fn where` を呼ぶときの名前空間・`export` 規則（`main/docs/check.md`「export」は親子も別名前空間とする）、`implicit read fn` / `implicit effect fn` を
+     *   呼べるデコレータの付け先の制限、`implicit calls` の相手の `throws` / `reads` / `effects` が付けた先の計算に伝わるか、が未決だった（#298、#374）。
+     * @adr.consequence `implicit` の付いた四つの宣言（`implicit fn`、`implicit read fn`、`implicit effect fn`、`implicit decorator fn`）で、
+     *   「プラグインが実装を受け持ち、仕様から直には使えない」という意味が揃う。親と子も別名前空間という原則を崩さずに、語彙の内部ヘルパ（`db.internal.where` など）
+     *   を利用者の配線から隠せる。付け先と作用の整合が宣言時点で閉じ、呼び出し先の例外・読む状態・効果の二重書きも不要になる。新しい誤りの診断コードは、
+     *   実装の作業で `main/spec/diagnostics/rule.hozo` に足す。
+     * @adr.alternative `implicit fn` を足さず、`implicit calls` だけ子孫名前空間の非公開 `fn` を呼べる例外を置く: 親と子も別の名前空間という `main/docs/check.md`
+     *   「export」の原則に例外が増える
+     * @adr.alternative `db.internal.where` に `export` を付けて通常の `fn` にする: 利用者の配線から語彙の内部ヘルパを直接呼べてしまう
+     * @adr.alternative `implicit calls` を `for read fn` / `for effect fn` / `for param` だけに限り、`decorator fn` には書けないようにする: `implicit decorator fn`
+     *   などのプラグイン展開デコレータが内部で呼ぶ op を同じ仕組みで明かせない
+     * @adr.alternative `for param` デコレータにも `implicit read fn` / `implicit effect fn` を許し、適用時の親関数の種類で検査する: `for param` の宣言を見ただけでは
+     *   どの種類の関数の引数にしか付けられないかが分からない
+     * @adr.alternative `implicit calls` の相手の `throws` / `reads` / `effects` を付けた先の計算に伝えない: 同じ例外や作用をデコレータの節に二重書きすることになり、
+     *   `for effect fn` のように `throws` 節を持てないデコレータでは表現できない
+     */
+    @adr.amends(Decision400.LANG_ADR430, Decision400.LANG_ADR431, Decision400.LANG_ADR470)
+    @adr.accepted
+    LANG_ADR503;
+
+    /**
+     * op の `calls` 節、デコレータの `implicit calls` 節、`implicit` 関数、引数デコレータの IR の形を定める。
+     *
+     * - `Op`: `implicit: boolean`（`implicit fn` か）、`calls: Callee[]`（`calls` 節に書いた相手。書いた順・初出寄せ。`proceed` は入らない。`body` とは両立しない。
+     *   書いていなければ `[]`）、`carried.calls: CarriedCall[]`（デコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し）。
+     * - `Read`: `implicit: boolean`（`implicit read fn` か。真なら `state` は持たない）、`carried: { calls: CarriedCall[] }`。
+     * - `Effect`: `implicit: boolean`（`implicit effect fn` か。真なら `target` と `writes` は持たない）、`carried: { calls: CarriedCall[] }`。
+     * - `OpParam`: `decorators: Application[]`（引数に付けたデコレータ。書いた順。なければ `[]`。決定 LANG_ADR431）。
+     * - `Decorator`: `implicitCalls: Callee[]`（`implicit calls` 節の相手。書いた順・初出寄せ。`proceed` は入らない。なければ `[]`）。
+     * - `CarriedCall`: デコレータの適用ごと、節の順、書いた順に並べる（同じ関数への複数回の適用を区別するため、重複は保ち、初出に寄せない）。
+     *   要素は `callee: Callee`、どのデコレータ適用から運ばれたか（宣言の `decorators` か引数の `decorators` かの位置）、相手が `implicit read fn` なら
+     *   当てはめた `state: string`、相手が `implicit effect fn` なら当てはめた `target: EffectTarget` と `writes: string[]` を持つ。
+     *
+     * IR の版番号（`plugins/language/docs/ir.md`「版」）の更新は、`hozoc` の実装とスキーマ生成（`plugins/language/schema`）を入れる作業と同時に行う。
+     *
+     * @adr.context 決定 LANG_ADR430、LANG_ADR431、LANG_ADR445、LANG_ADR502、LANG_ADR503 は、`calls`、`implicit calls`、`implicit` 関数、引数デコレータの意味を
+     *   定めたが、`plugins/language/docs/ir.md` の構造（`Op`、`Read`、`Effect`、`OpParam`、`Decorator`）にどう載せるかは「作るときに決める」として未決だった（#298、#392）。
+     * @adr.consequence 言語の基底とプラグインは、配線の呼び出しと同じ `Callee` 型で `Op.calls`、`Decorator.implicitCalls`、`carried.calls` を扱える。
+     *   `carried.calls` が重複を保つため、一つの `read fn` に複数回付けた `@db.where` などの運ばれた呼び出しをそのまま追える。
+     * @adr.alternative `Op.calls` と `Decorator.implicitCalls` を FQN の文字列の列（`string[]`）にする: 組み込みの効果（`状態.post` 等）と宣言の呼び出しを
+     *   区別できず、配線の `Callee` と型が割れる
+     * @adr.alternative `carried.calls` の重複を初出に寄せる: 同じデコレータを複数回（あるいは宣言と引数の両方に）付けたときの呼び出しの対応が失われる
+     */
+    @adr.amends(Decision400.LANG_ADR430, Decision400.LANG_ADR445)
+    @adr.accepted
+    LANG_ADR504;
   }
 }
