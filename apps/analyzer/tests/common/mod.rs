@@ -1,4 +1,5 @@
-//! 解決の前の木（`spec/analyzer.hozo` の `Tree` と、その中の型）を、テストで比べるための、一行の書き方。
+//! 解決の前の木（`spec/analyzer.hozo` の `ambient` の型 `Tree` を実装する、クレートの型 `hozo_analyzer::ambient::hozo::analyzer::Tree`
+//! と、その中の型）を、テストで比べるための、一行の書き方。
 //!
 //! 木を、ソースに近い一行の文字列にする（[`Shown`]）。期待は、その文字列を、入力のソースと `main/docs/grammar.md` から、手で書く。
 //! 文字列は、字句の文字だけを持つので、字句の位置は、[`Shown::assert_in`] が、ソースに照らして確かめる。
@@ -56,13 +57,13 @@
 // テストのクレートごとに、使う書き方が違う。
 #![allow(dead_code)]
 
-use hozo_analyzer::generated::{
+use hozo_analyzer::ambient::hozo::analyzer::{
     AnyType, Arg, ArgValue, Arm, ArmBody, ArmType, Atom, Block, Call, CaseTyping, ClassifyCase,
     ClassifySubject, Clause, Decorator, DecoratorDecl, DecoratorParam, EffectTarget, EffectType,
     Expr, FnType, Handler, KindRef, Match, MatchArms, Member, Modifiers, Param, ParamType, Primary,
-    ShapedType, Stmt, StmtForm, Throw, Token, Tree, TypeExpr, TypeOrKeyword, TypePrefix,
-    UnionMember,
+    ShapedType, Stmt, StmtForm, Throw, Tree, TypeExpr, TypeOrKeyword, TypePrefix, UnionMember,
 };
+use hozo_analyzer::generated::Token;
 use hozo_common::generated::{Position, Range};
 
 /// 木が持つ `range` 一つ: 種類、範囲、その木の中に書いた字句（`Shown.tokens` の、どこからどこまでか）。
