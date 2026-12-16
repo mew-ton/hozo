@@ -12,11 +12,11 @@ pub trait Requirements {
     ///   後ろ（最後の字句の後ろに、空白やコメントがあれば、その後ろ）。
     /// - 本体の中の、要素の並びの違反（`else` のアームの後ろのアームなど）の位置は、並びを外した要素の、最初の字句。
     /// - 説明のコメントの中の、タグの違反の位置は、そのタグ。
-    /// 指している設計: hozo.analyzer.scoped、hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.orderDiagnostic、hozo.analyzer.mistakeDiagnostic、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validScope、hozo.analyzer.validHead、hozo.analyzer.validBody、hozo.analyzer.scoped、hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.orderDiagnostic、hozo.analyzer.syntaxDiagnostic、hozo.analyzer.parse
     fn analyzer_req1(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req2 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ2: 字句として読めない文字の並び（`main/docs/grammar.md`「字句」）は、診断にする: 重さは error、コードは `SYN_REQ3`、
     /// 位置は、その文字の並び。
-    /// 指している設計: hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.mistakeDiagnostic、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validHead、hozo.analyzer.validBody、hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.syntaxDiagnostic、hozo.analyzer.parse
     fn analyzer_req2(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req3 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ3: 型の範囲を超えるリテラルは、診断にする: 重さは error、コードは `LIT_REQ1`、位置は、そのリテラル。名前空間の頭にあるものは、
     /// 順序の違反（`SYN_REQ3`。`Mistakes.scopes`）。
@@ -24,7 +24,7 @@ pub trait Requirements {
     /// - 整数のリテラル（`main/docs/grammar.md`「リテラル」の `Int`）の範囲は、64 ビット符号付きの整数: -9223372036854775808 から
     ///   9223372036854775807 まで。
     /// - `duration` のリテラル（同 `Duration`）の範囲は、ナノ秒に直した値が、同じ範囲に収まること。
-    /// 指している設計: hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.mistakeDiagnostic、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validScope、hozo.analyzer.validHead、hozo.analyzer.validBody、hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.syntaxDiagnostic、hozo.analyzer.parse
     fn analyzer_req3(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req4 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ4: 誤りは、次の単位のうち、それを含む、いちばん内側のものに閉じ込める: 一つの単位が出す診断は、一つまでで、ほかの単位の解析は、
     /// 誤りがないときと同じに進む。
@@ -39,7 +39,7 @@ pub trait Requirements {
     ///
     /// - 宣言の頭の、頭の語と名前（名前まで）に誤りがあれば、その宣言の診断は、その誤り。修飾にも誤りがあっても、同じ（未決: #651）。
     /// - 誤りのある単位が、木から欠ける決まりは、`Requirement.ANALYZER_REQ8`（宣言と、本体の要素）と、`Requirement.ANALYZER_REQ13`（配線の本体）。
-    /// 指している設計: hozo.analyzer.scoped、hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validScope、hozo.analyzer.validHead、hozo.analyzer.validBody、hozo.analyzer.scoped、hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.parse
     fn analyzer_req4(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req5 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ5: 仕様の宣言のうち、同じスコープに、同じ名前の、前の仕様の宣言か、語彙の宣言があるものは、診断にする: 重さは error、
     /// コードは `RES_REQ6`、位置は、その宣言の名前。
@@ -124,7 +124,7 @@ pub trait Requirements {
     /// - 文の終わりの `;`（`End`）と、アームの終わりの `;` は、木に持たない。文とアームの位置には、入る。入らない所は、二つ: `ArmBlock`
     ///   と `CatchBlock` の最後の `throw` の文の `;`（`throw` の位置は、名前か `)` まで）と、`disjoint` のブロックのアームの後ろの
     ///   `;`（ブロックの位置は、`}` まで）。
-    /// 指している設計: hozo.analyzer.wired、hozo.analyzer.trees
+    /// 指している設計: hozo.analyzer.validBody、hozo.analyzer.wired、hozo.analyzer.trees
     fn analyzer_req13(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req14 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ14: op `trees` が返す木の、配線の文は、`main/docs/grammar.md`「配線」の `Stmt` を写す。文の位置は、文の終わりの `;` まで。
     /// `;` を省いていれば、最後の `}` まで。
@@ -146,7 +146,7 @@ pub trait Requirements {
     /// - `throw` の文は、`ArmBlock` と `CatchBlock` の最後の文としてだけ、木に入る（`Requirement.ANALYZER_REQ13`）。
     /// - 文と、アームは、修飾（説明のコメントと、デコレータの適用）を持てない: 書いてあれば、その要素の頭の誤り。
     /// - 文の終わりの `;` を省けるのは、すぐ前の字句が `}` のときだけ。`try` のブロックの `}` と `catch` の間に、`;` は、書けない。
-    /// 指している設計: hozo.analyzer.wired、hozo.analyzer.trees
+    /// 指している設計: hozo.analyzer.validBody、hozo.analyzer.wired、hozo.analyzer.trees
     fn analyzer_req14(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req15 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ15: op `trees` が返す木の、配線の式と、`match` と、アームは、`main/docs/grammar.md`「配線」の `Expr`、`Match`、`Throw` を写す。
     ///
@@ -172,7 +172,7 @@ pub trait Requirements {
     /// - 位置: 呼び出しは、名前から `)` まで（引数を書いていなければ、名前）。レコードリテラルは `{` から `}` まで。並びのリテラルは
     ///   `[` から `]` まで。`match` は、`match` から、波括弧を閉じる `}` まで。アームは、最初のケースの名前（`else` のアームは、
     ///   `else`）から、アームの終わりの `;` まで。`throw` は、`throw` から、名前か `)` まで。
-    /// 指している設計: hozo.analyzer.wired、hozo.analyzer.trees
+    /// 指している設計: hozo.analyzer.validBody、hozo.analyzer.wired、hozo.analyzer.trees
     fn analyzer_req15(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req16 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ16: 語彙の宣言のうち、同じスコープに、同じ名前の、前の語彙の宣言があるものは、診断にする: 重さは error、コードは `NS_REQ3`、
     /// 位置は、その宣言の名前。スコープと、比べる宣言は、`Requirement.ANALYZER_REQ5` と同じ。宣言の順は、op `parse` に渡した、

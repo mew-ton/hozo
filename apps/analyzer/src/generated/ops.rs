@@ -32,26 +32,53 @@ pub trait Ops {
 /// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
 #[allow(unused_variables)]
 pub trait Leaves {
-    /// scoped は段 1: ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出し、名前空間の頭（`main/docs/grammar.md`「ファイルと宣言」の
-    /// `NamespaceDecl`）と、名前空間の説明のコメントの中のタグを確かめる。頭に違反のある名前空間は、中の名前空間も含めて、切り出さない。
+    /// valid_scope は段 1 の単位一つ（名前空間の頭（`main/docs/grammar.md`「ファイルと宣言」の `NamespaceDecl`）か、名前空間の説明のコメント一つ）を
+    /// 確かめる。
+    ///
+    /// 引数:
+    ///   - code: 段 1 の単位一つ
+    fn valid_scope(&self, code: &Code) -> Result<ScopeError, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validScope"))
+    }
+
+    /// valid_head は段 2 の単位一つ（宣言の頭、model、union、classify の本体の要素一つの頭、説明のコメント一つ）を確かめる。宣言の頭の、頭の語と名前
+    /// （名前まで）に誤りがあれば、結果は、その誤り。model の本体の、要素の並びの誤りは、その本体を持つ宣言か要素の、頭の誤り。
+    ///
+    /// 引数:
+    ///   - code: 段 2 の単位一つ
+    fn valid_head(&self, code: &Code) -> Result<CodeError, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validHead"))
+    }
+
+    /// valid_body は段 3 の単位一つ（配線の本体の、文一つかアーム一つの頭、ブロック一つの要素の並び）を確かめる。ブロックの要素の並びの結果は、
+    /// 最初の、並びを外した要素（`Requirement.ANALYZER_REQ13`）。
+    ///
+    /// 引数:
+    ///   - code: 段 3 の単位一つ
+    fn valid_body(&self, code: &Code) -> Result<CodeError, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validBody"))
+    }
+
+    /// scoped は段 1: ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出す。名前空間の頭と、名前空間の説明のコメントを、
+    /// `validScope` で確かめる。頭に違反のある名前空間は、中の名前空間も含めて、切り出さない。
     ///
     /// 引数:
     ///   - files: 読むファイル。並びは、渡された順
-    fn scoped(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Scoped, hozo_runtime::Error> {
+    fn scoped(&self, calls: &dyn ScopedCalls, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Scoped, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.scoped"))
     }
 
-    /// headed は段 2: 名前空間の直下のコードを、宣言ごとに分け、宣言の、説明のコメントの中のタグ、頭、model、union、classify の本体の要素を
-    /// 読む。宣言の頭は、名前までを読んでから、その後ろを読む: 名前まで読めた宣言は、宣言の表に入る（`Requirement.ANALYZER_REQ5`）。
+    /// headed は段 2: 名前空間の直下のコードを、宣言ごとに分け、宣言の、説明のコメント、頭、model、union、classify の本体の要素を、`validHead`
+    /// で確かめて読む。宣言の頭は、名前までを読んでから、その後ろを読む: 名前まで読めた宣言は、宣言の表に入る（`Requirement.ANALYZER_REQ5`）。
     ///
     /// 読み方の未決: op の節の `outer`（`fn f(): outer throws E;` の `outer` は、戻り値の型の名前。未決: #641）、`any case …` の後ろの
     /// `on 状態.操作`（未決: #642）、`any case of M? on K.A` の `?`（未決: #643）。
-    fn headed(&self, scoped: &Scoped) -> Result<Headed, hozo_runtime::Error> {
+    fn headed(&self, calls: &dyn HeadedCalls, scoped: &Scoped) -> Result<Headed, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.headed"))
     }
 
-    /// wired は段 3: 段 2 が木にした宣言の、配線の本体を、入れ子の中のブロックまで、一度読み、宣言の木に入れる
-    fn wired(&self, headed: &Headed) -> Result<Wired, hozo_runtime::Error> {
+    /// wired は段 3: 段 2 が木にした宣言の、配線の本体を、入れ子の中のブロックまで、`validBody` で確かめて一度読み、宣言の木に入れる
+    fn wired(&self, calls: &dyn WiredCalls, headed: &Headed) -> Result<Wired, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.wired"))
     }
 
@@ -76,6 +103,24 @@ pub trait Leaves {
     }
 }
 
+/// ScopedCalls は、op hozo.analyzer.scoped の calls に書いた相手。Leaves::scoped の中身が呼べるのは、これだけ。Impl が実装する。
+pub trait ScopedCalls {
+    /// valid_scope は op hozo.analyzer.validScope を呼ぶ。
+    fn valid_scope(&self, code: &Code) -> Result<ScopeError, hozo_runtime::Error>;
+}
+
+/// HeadedCalls は、op hozo.analyzer.headed の calls に書いた相手。Leaves::headed の中身が呼べるのは、これだけ。Impl が実装する。
+pub trait HeadedCalls {
+    /// valid_head は op hozo.analyzer.validHead を呼ぶ。
+    fn valid_head(&self, code: &Code) -> Result<CodeError, hozo_runtime::Error>;
+}
+
+/// WiredCalls は、op hozo.analyzer.wired の calls に書いた相手。Leaves::wired の中身が呼べるのは、これだけ。Impl が実装する。
+pub trait WiredCalls {
+    /// valid_body は op hozo.analyzer.validBody を呼ぶ。
+    fn valid_body(&self, code: &Code) -> Result<CodeError, hozo_runtime::Error>;
+}
+
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
 pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
@@ -91,27 +136,54 @@ impl Impl {
         }
     }
 
-    /// scoped は段 1: ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出し、名前空間の頭（`main/docs/grammar.md`「ファイルと宣言」の
-    /// `NamespaceDecl`）と、名前空間の説明のコメントの中のタグを確かめる。頭に違反のある名前空間は、中の名前空間も含めて、切り出さない。
+    /// valid_scope は段 1 の単位一つ（名前空間の頭（`main/docs/grammar.md`「ファイルと宣言」の `NamespaceDecl`）か、名前空間の説明のコメント一つ）を
+    /// 確かめる。
+    ///
+    /// 引数:
+    ///   - code: 段 1 の単位一つ
+    pub(crate) fn valid_scope(&self, code: &Code) -> Result<ScopeError, hozo_runtime::Error> {
+        self.leaves.valid_scope(code)
+    }
+
+    /// valid_head は段 2 の単位一つ（宣言の頭、model、union、classify の本体の要素一つの頭、説明のコメント一つ）を確かめる。宣言の頭の、頭の語と名前
+    /// （名前まで）に誤りがあれば、結果は、その誤り。model の本体の、要素の並びの誤りは、その本体を持つ宣言か要素の、頭の誤り。
+    ///
+    /// 引数:
+    ///   - code: 段 2 の単位一つ
+    pub(crate) fn valid_head(&self, code: &Code) -> Result<CodeError, hozo_runtime::Error> {
+        self.leaves.valid_head(code)
+    }
+
+    /// valid_body は段 3 の単位一つ（配線の本体の、文一つかアーム一つの頭、ブロック一つの要素の並び）を確かめる。ブロックの要素の並びの結果は、
+    /// 最初の、並びを外した要素（`Requirement.ANALYZER_REQ13`）。
+    ///
+    /// 引数:
+    ///   - code: 段 3 の単位一つ
+    pub(crate) fn valid_body(&self, code: &Code) -> Result<CodeError, hozo_runtime::Error> {
+        self.leaves.valid_body(code)
+    }
+
+    /// scoped は段 1: ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出す。名前空間の頭と、名前空間の説明のコメントを、
+    /// `validScope` で確かめる。頭に違反のある名前空間は、中の名前空間も含めて、切り出さない。
     ///
     /// 引数:
     ///   - files: 読むファイル。並びは、渡された順
     pub(crate) fn scoped(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Scoped, hozo_runtime::Error> {
-        self.leaves.scoped(files)
+        self.leaves.scoped(self, files)
     }
 
-    /// headed は段 2: 名前空間の直下のコードを、宣言ごとに分け、宣言の、説明のコメントの中のタグ、頭、model、union、classify の本体の要素を
-    /// 読む。宣言の頭は、名前までを読んでから、その後ろを読む: 名前まで読めた宣言は、宣言の表に入る（`Requirement.ANALYZER_REQ5`）。
+    /// headed は段 2: 名前空間の直下のコードを、宣言ごとに分け、宣言の、説明のコメント、頭、model、union、classify の本体の要素を、`validHead`
+    /// で確かめて読む。宣言の頭は、名前までを読んでから、その後ろを読む: 名前まで読めた宣言は、宣言の表に入る（`Requirement.ANALYZER_REQ5`）。
     ///
     /// 読み方の未決: op の節の `outer`（`fn f(): outer throws E;` の `outer` は、戻り値の型の名前。未決: #641）、`any case …` の後ろの
     /// `on 状態.操作`（未決: #642）、`any case of M? on K.A` の `?`（未決: #643）。
     pub(crate) fn headed(&self, scoped: &Scoped) -> Result<Headed, hozo_runtime::Error> {
-        self.leaves.headed(scoped)
+        self.leaves.headed(self, scoped)
     }
 
-    /// wired は段 3: 段 2 が木にした宣言の、配線の本体を、入れ子の中のブロックまで、一度読み、宣言の木に入れる
+    /// wired は段 3: 段 2 が木にした宣言の、配線の本体を、入れ子の中のブロックまで、`validBody` で確かめて一度読み、宣言の木に入れる
     pub(crate) fn wired(&self, headed: &Headed) -> Result<Wired, hozo_runtime::Error> {
-        self.leaves.wired(headed)
+        self.leaves.wired(self, headed)
     }
 
     /// mistakes は三つの段が見つけた、構文の誤り
@@ -146,5 +218,23 @@ impl Ops for Impl {
 
     fn trees(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Tree>, hozo_runtime::Error> {
         Impl::trees(self, file)
+    }
+}
+
+impl ScopedCalls for Impl {
+    fn valid_scope(&self, code: &Code) -> Result<ScopeError, hozo_runtime::Error> {
+        self.valid_scope(code)
+    }
+}
+
+impl HeadedCalls for Impl {
+    fn valid_head(&self, code: &Code) -> Result<CodeError, hozo_runtime::Error> {
+        self.valid_head(code)
+    }
+}
+
+impl WiredCalls for Impl {
+    fn valid_body(&self, code: &Code) -> Result<CodeError, hozo_runtime::Error> {
+        self.valid_body(code)
     }
 }

@@ -422,41 +422,98 @@ impl OutOfRange {
     }
 }
 
-/// Mistake は構文の誤り一つ。単位（`Requirement.ANALYZER_REQ4`）一つにつき、一つまで
+/// ScopeError は段 1 の判定（`validScope`）の結果: 単位一つの、構文の誤り。名前空間の頭の、読めない字句と、範囲を超えるリテラルも、順序の違反にする
 #[derive(Debug, Clone, PartialEq)]
-pub enum Mistake {
-    Order(Misplaced),
-    Lexical(Unreadable),
-    Range(OutOfRange),
+pub enum ScopeError {
+    NoError,
+    OrderError(Misplaced),
 }
 
-impl hozo_runtime::Json for Mistake {
+impl hozo_runtime::Json for ScopeError {
     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         match self {
-            Self::Order(v) => hozo_runtime::Json::write(v, s),
-            Self::Lexical(v) => hozo_runtime::Json::write(v, s),
-            Self::Range(v) => hozo_runtime::Json::write(v, s),
+            Self::NoError => hozo_runtime::json::write_literal_value(s, "\"noError\""),
+            Self::OrderError(v) => hozo_runtime::Json::write(v, s),
         }
     }
 
     fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        hozo_runtime::json::unreadable(d, "hozo.analyzer.Mistake")
+        let v = hozo_runtime::json::buffer(d)?;
+        let arm = v.arm("hozo.analyzer.ScopeError", &[
+            hozo_runtime::json::Arm::Literal("\"noError\""),
+            hozo_runtime::json::Arm::Keys(&["file", "found", "message"]),
+        ])?;
+        match arm {
+            0 => Ok(Self::NoError),
+            1 => Ok(Self::OrderError(v.read()?)),
+            _ => Err(v.unreadable("hozo.analyzer.ScopeError")),
+        }
     }
 }
 
-impl hozo_runtime::Validate for Mistake {}
+impl hozo_runtime::Validate for ScopeError {}
 
-/// Mistakes はファイルの並びの、構文の誤り: 見つけた段ごと。どの並びも、ファイルの順で、その中は、`Requirement.ANALYZER_REQ8` の宣言の
-/// 並びと同じ順（ファイルの直下が先、その後ろに名前空間の始まりの順）
+/// CodeError は段 2 と段 3 の判定（`validHead`、`validBody`）の結果: 単位一つの、構文の誤り。二つの段は、同じ種類の誤りを返すので、分類を分けない
+#[derive(Debug, Clone, PartialEq)]
+pub enum CodeError {
+    NoError,
+    OrderError(Misplaced),
+    LexicalError(Unreadable),
+    RangeError(OutOfRange),
+}
+
+impl hozo_runtime::Json for CodeError {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::NoError => hozo_runtime::json::write_literal_value(s, "\"noError\""),
+            Self::OrderError(v) => hozo_runtime::Json::write(v, s),
+            Self::LexicalError(v) => hozo_runtime::Json::write(v, s),
+            Self::RangeError(v) => hozo_runtime::Json::write(v, s),
+        }
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::unreadable(d, "hozo.analyzer.CodeError")
+    }
+}
+
+impl hozo_runtime::Validate for CodeError {}
+
+/// SyntaxError は構文の誤り一つ: 判定の結果（`CodeError`）のうち、誤りのあったもの。単位（`Requirement.ANALYZER_REQ4`）一つにつき、
+/// 一つまで
+#[derive(Debug, Clone, PartialEq)]
+pub enum SyntaxError {
+    OrderError(Misplaced),
+    LexicalError(Unreadable),
+    RangeError(OutOfRange),
+}
+
+impl hozo_runtime::Json for SyntaxError {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::OrderError(v) => hozo_runtime::Json::write(v, s),
+            Self::LexicalError(v) => hozo_runtime::Json::write(v, s),
+            Self::RangeError(v) => hozo_runtime::Json::write(v, s),
+        }
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::unreadable(d, "hozo.analyzer.SyntaxError")
+    }
+}
+
+impl hozo_runtime::Validate for SyntaxError {}
+
+/// Mistakes はファイルの並びの、構文の誤り: 見つけた段ごとの、誤りのあった判定の結果。どの並びも、ファイルの順で、その中は、
+/// `Requirement.ANALYZER_REQ8` の宣言の並びと同じ順（ファイルの直下が先、その後ろに名前空間の始まりの順）
 #[derive(Debug, Clone, PartialEq)]
 pub struct Mistakes {
-    /// 段 1（葉 `scoped`）: 名前空間の頭の違反（名前空間一つにつき、一つまで）と、名前空間の説明のコメントの中のタグの違反
-    /// （コメント一つにつき、一つまで）。どれも、順序の違反: 名前空間の頭の、読めない字句と、範囲を超えるリテラルも、順序の違反にする
+    /// 段 1（葉 `scoped`。判定 `validScope`）: 名前空間の頭（名前空間一つにつき、一つまで）と、名前空間の説明のコメントの中のタグ（コメント一つにつき、一つまで）
     pub scopes: Vec<Misplaced>,
-    /// 段 2（葉 `headed`）: 宣言と、本体の要素の、説明のコメントの中のタグの違反（順序の違反）と、頭の誤り
-    pub heads: Vec<Mistake>,
-    /// 段 3（葉 `wired`）: 配線の本体の中の、単位ごとの誤り
-    pub bodies: Vec<Mistake>,
+    /// 段 2（葉 `headed`。判定 `validHead`）: 宣言と、本体の要素の、説明のコメントの中のタグと、頭
+    pub heads: Vec<SyntaxError>,
+    /// 段 3（葉 `wired`。判定 `validBody`）: 配線の本体の中の、単位ごとの誤り
+    pub bodies: Vec<SyntaxError>,
 }
 
 impl hozo_runtime::Json for Mistakes {
@@ -501,8 +558,8 @@ impl hozo_runtime::Validate for Mistakes {}
 /// Mistakes の下書き。値を入れてから、Mistakes::build で仕上げる。
 pub struct MistakesDraft {
     pub scopes: Vec<Misplaced>,
-    pub heads: Vec<Mistake>,
-    pub bodies: Vec<Mistake>,
+    pub heads: Vec<SyntaxError>,
+    pub bodies: Vec<SyntaxError>,
 }
 
 impl Mistakes {
@@ -517,6 +574,15 @@ impl Mistakes {
         Ok(value)
     }
 }
+
+/// Code は誤りを閉じ込める単位（`Requirement.ANALYZER_REQ4` の表の一行）一つ: その単位の字句と、単位を含むファイルのパスと、単位の種類。
+/// 作るのは、段の葉
+pub use crate::ambient::hozo::analyzer::Code;
+
+const _: fn() = || {
+    fn ambient<T: Clone>() {}
+    ambient::<Code>();
+};
 
 /// Scoped は段 1 の結果: ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出したもの。ファイルの直下（どの名前空間の中でもない
 /// 所）も、一つの名前空間と同じに切り出す。名前空間のブロック（名前と、ブロックに書いた名前の位置）も持つ

@@ -6,6 +6,9 @@
 /// 言われていない op は、本物（new_ops に渡したもの）を呼ぶ。
 #[derive(Default)]
 pub struct LeavesFake {
+    pub valid_scope: hozo_runtime::testing::Fake<(crate::generated::Code,), crate::generated::ScopeError>,
+    pub valid_head: hozo_runtime::testing::Fake<(crate::generated::Code,), crate::generated::CodeError>,
+    pub valid_body: hozo_runtime::testing::Fake<(crate::generated::Code,), crate::generated::CodeError>,
     pub scoped: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>,), crate::generated::Scoped>,
     pub headed: hozo_runtime::testing::Fake<(crate::generated::Scoped,), crate::generated::Headed>,
     pub wired: hozo_runtime::testing::Fake<(crate::generated::Headed,), crate::generated::Wired>,
@@ -21,16 +24,28 @@ struct WithLeavesFake {
 }
 
 impl crate::generated::Leaves for WithLeavesFake {
-    fn scoped(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<crate::generated::Scoped, hozo_runtime::Error> {
-        self.fake.scoped.call("LeavesFake.scoped", (<Vec<hozo_common::generated::SourceFile>>::clone(files),), Some(&|| self.real.scoped(files)))
+    fn valid_scope(&self, code: &crate::generated::Code) -> Result<crate::generated::ScopeError, hozo_runtime::Error> {
+        self.fake.valid_scope.call("LeavesFake.valid_scope", (<crate::generated::Code>::clone(code),), Some(&|| self.real.valid_scope(code)))
     }
 
-    fn headed(&self, scoped: &crate::generated::Scoped) -> Result<crate::generated::Headed, hozo_runtime::Error> {
-        self.fake.headed.call("LeavesFake.headed", (<crate::generated::Scoped>::clone(scoped),), Some(&|| self.real.headed(scoped)))
+    fn valid_head(&self, code: &crate::generated::Code) -> Result<crate::generated::CodeError, hozo_runtime::Error> {
+        self.fake.valid_head.call("LeavesFake.valid_head", (<crate::generated::Code>::clone(code),), Some(&|| self.real.valid_head(code)))
     }
 
-    fn wired(&self, headed: &crate::generated::Headed) -> Result<crate::generated::Wired, hozo_runtime::Error> {
-        self.fake.wired.call("LeavesFake.wired", (<crate::generated::Headed>::clone(headed),), Some(&|| self.real.wired(headed)))
+    fn valid_body(&self, code: &crate::generated::Code) -> Result<crate::generated::CodeError, hozo_runtime::Error> {
+        self.fake.valid_body.call("LeavesFake.valid_body", (<crate::generated::Code>::clone(code),), Some(&|| self.real.valid_body(code)))
+    }
+
+    fn scoped(&self, calls: &dyn crate::generated::ScopedCalls, files: &Vec<hozo_common::generated::SourceFile>) -> Result<crate::generated::Scoped, hozo_runtime::Error> {
+        self.fake.scoped.call("LeavesFake.scoped", (<Vec<hozo_common::generated::SourceFile>>::clone(files),), Some(&|| self.real.scoped(calls, files)))
+    }
+
+    fn headed(&self, calls: &dyn crate::generated::HeadedCalls, scoped: &crate::generated::Scoped) -> Result<crate::generated::Headed, hozo_runtime::Error> {
+        self.fake.headed.call("LeavesFake.headed", (<crate::generated::Scoped>::clone(scoped),), Some(&|| self.real.headed(calls, scoped)))
+    }
+
+    fn wired(&self, calls: &dyn crate::generated::WiredCalls, headed: &crate::generated::Headed) -> Result<crate::generated::Wired, hozo_runtime::Error> {
+        self.fake.wired.call("LeavesFake.wired", (<crate::generated::Headed>::clone(headed),), Some(&|| self.real.wired(calls, headed)))
     }
 
     fn mistakes(&self, wired: &crate::generated::Wired) -> Result<crate::generated::Mistakes, hozo_runtime::Error> {
