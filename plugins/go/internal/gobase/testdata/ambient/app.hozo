@@ -1,0 +1,31 @@
+/** 文書の型 */
+namespace html {
+  /** 文書の要素 */
+  export ambient scalar Element;
+  export ambient scalar AnchorElement extends Element;
+}
+
+namespace page {
+  export ambient scalar Link extends html.AnchorElement;
+}
+
+/** 文書の要素を扱う op */
+namespace view {
+  export fn find(selector: string): html.Element;
+  export fn findLink(selector: string): page.Link;
+  export fn focus(element: html.Element): void;
+
+  /** extends で書いた型の値を、二段上の元の型の位置に渡す。失敗のときの戻り値は、元のない ambient の型の零値 */
+  export fn focusLink(selector: string): html.Element {
+    val link = findLink(selector);
+    focus(link);
+    return link;
+  }
+
+  /** 失敗のときの戻り値は、ambient の型を元にした型の零値 */
+  export fn refocus(selector: string): page.Link {
+    val element = find(selector);
+    focus(element);
+    return findLink(selector);
+  }
+}

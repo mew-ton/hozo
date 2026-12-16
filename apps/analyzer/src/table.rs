@@ -27,9 +27,12 @@ pub(crate) fn duplicates(table: &[Entry], known: &[Entry]) -> Vec<Entry> {
 /// 分類 `Group` の条件。どの組でもない宣言は、`None`。
 pub(crate) fn group(entry: &Entry) -> Option<Group> {
     match kind(&entry.declaration) {
-        Kind::Model | Kind::Scalar | Kind::Union | Kind::Exception | Kind::Classify => {
-            Some(Group::Typed)
-        }
+        Kind::Model
+        | Kind::Scalar
+        | Kind::AmbientScalar
+        | Kind::Union
+        | Kind::Exception
+        | Kind::Classify => Some(Group::Typed),
         Kind::State | Kind::Ambient | Kind::Op | Kind::Read | Kind::Effect | Kind::Decorator => {
             Some(Group::Applied)
         }

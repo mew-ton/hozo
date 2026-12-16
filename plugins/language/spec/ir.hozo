@@ -121,7 +121,7 @@ namespace language.ir {
 
   /** IR 全体（plugins/language/docs/ir.md「Program」）。namespaces の先頭はグローバル（name が ""）の Namespace。並びは plugins/language/docs/ir.md「原則」の「宣言の順序は出現順」に従う */
   export model Program {
-    /** この文書の版（今は "0.36"） */
+    /** この文書の版（今は "0.37"） */
     version: string;
     /** 名前空間の列。グローバルは name "" として先頭 */
     namespaces: Namespace[];
@@ -320,8 +320,10 @@ namespace language.ir {
     project: int?;
     /** `export` が付いているか（main/docs/check.md「export」） */
     exported: boolean;
-    /** core か、別の scalar への ref */
-    base: Type;
+    /** `ambient` の型（`ambient scalar`。main/docs/types.md「型の種類」の「ambient の型」）なら true。ほかの scalar は、持たない */
+    ambient: boolean?;
+    /** core か、別の scalar への ref。元のない `ambient` の型は、持たない（決定 LANG_ADR133） */
+    base: Type?;
   }
 
   /** union 宣言（plugins/language/docs/ir.md「model / scalar / union」の Union）。arms と members はどちらも常に JSON に出し、使わない方は [] */

@@ -139,6 +139,9 @@ func Zero(t ir.Type, imports *Imports) string {
 			if core, ok := base.(ir.CoreType); ok {
 				return coreZero(core, GoType(x, imports))
 			}
+			if base == nil {
+				return "nil" // 元のない ambient の型を辿った先: インターフェース（type <名前> any）
+			}
 		}
 		return GoType(x, imports) + "{}"
 	}

@@ -3,3 +3,4 @@ RUST_REQ17		名前空間 a の出力先 src/type/2nd の、ディレクトリの
 RUST_REQ17		名前空間 a の出力先 src/type/2nd の、ディレクトリの名前 2nd は、Rust のモジュールの名前にできない（ASCII の小文字か _ で始まり、ASCII の小文字と数字と _ が続く名前でない）。単位の out か、名前空間の名前を直す
 RUST_REQ17		名前空間 a の出力先 src/serde/_ の、ディレクトリの名前 serde は、Rust のモジュールの名前にできない（基底のファイルが、完全なパスの頭に書くクレートの名前）。単位の out か、名前空間の名前を直す
 RUST_REQ17		名前空間 a の出力先 src/serde/_ の、ディレクトリの名前 _ は、Rust のモジュールの名前にできない（ASCII の小文字か _ で始まり、ASCII の小文字と数字と _ が続く名前でない）。単位の out か、名前空間の名前を直す
+RUST_REQ17		名前空間 a の出力先 src/ambient の、ディレクトリの名前 ambient は、Rust のモジュールの名前にできない（source_dir のすぐ下の ambient は、人が ambient の型を書くモジュール）。単位の out か、名前空間の名前を直す

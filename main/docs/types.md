@@ -34,7 +34,7 @@
 
 `unknown` は、形を、仕様が知らない値の型（決定 LANG_ADR316）。核の型の一つ（`main/docs/grammar.md`「型」）。
 
-- **どの型の値でも、入る**（「互換」の 15）。`unknown` の値を渡せるのは、`unknown` の位置だけ。
+- **`ambient` の型とその並びのほか、どの型の値でも、入る**（「互換」の 15）。`unknown` の値を渡せるのは、`unknown` の位置だけ。
 - **仕様は、受け取って、渡すことだけができる。** フィールドを読めない（RES_REQ3）。`for` で回せない（TYPE_REQ16）。分類できない（下の、書けない位置）。
 - **通信の上では、どんな JSON の値でもよい**（オブジェクト、配列、文字列、数、真偽）。値がないことは、ほかの型と同じに、`unknown?` で言う。
 - **書ける所**: model のフィールド、引数、戻り値、状態の型、`T?` と `T[]` の中、インデックスの model の値（`model Options { [key: string]: unknown; }`）。
@@ -60,6 +60,30 @@
 - `unknown` を、ハーネスの段でどう見せるか。ふつうのアプリの仕様で書いたら warning にするか（未決: #149）。
 
 この節の細部は、決定 LANG_ADR386 が決めた（決定 LANG_ADR462 が一部を直した）。
+
+### ambient の型
+
+`ambient` の型（`ambient scalar 名前;`、`ambient scalar 名前 extends 元;`。決定 LANG_ADR456。構文は `main/docs/grammar.md`「scalar」）は、設計で表せない、固有の型。設計は、その型の中を知らない。IR では、`ambient: true` の scalar（`plugins/language/docs/ir.md`「model / scalar / union」）。
+
+- **できるのは、受け取って、渡すことだけ。** 書ける所は、op・`read`・効果・デコレータの引数と戻り値、`val`、`ambient` の値の型。その中の `T?` と `T[]` も。
+- **値が来る道**は、`ambient` の値、人が実装する葉の op の戻り値、外から呼ばれる入口の op の引数（入口の語彙が許すとき）だけ。リテラルは、渡せない（「互換」の「渡せないもの」の、リテラルの型の値を `scalar` の位置に渡すこと。TYPE_REQ1）。
+- **中を見る式は、書けない**: フィールドを読めない（RES_REQ3）。`for` で回せない（TYPE_REQ16）。分類できない（下の、書けない位置）。ほかの型の位置に渡せるのは、`extends` の元の型の位置だけ（「互換」の 11。`unknown` の位置には、その並びも、渡せない: 同 15）。
+- **`extends`**: 省ける。書くなら、元は、別の `ambient` の型。設計で表せる型（核の型、`ambient` でない scalar）を元にできず、`ambient` でない scalar の元にも、なれない（TYPE_REQ9）。`extends` で書いた型の値は、元の型の位置に渡せ、逆は、渡せない。
+- **書けない位置**（TYPE_REQ24）。中を知らないので、値を書き出せず、中身で分けられない。`T?` と `T[]` の中に書いても、同じ。
+
+  | 位置 | 例 |
+  |---|---|
+  | model のフィールドの型（`override` の型も）と、インデックスの model の値の型 | `model Placed { tree: Tree; }` |
+  | 状態の型 | `state trees: Tree[];` |
+  | union（`arms`）のアームの型 | `union Read { Tree: Tree; }` |
+  | 例外の引数の型 | `exception Broken(tree: Tree);` |
+  | 値の分類の対象 | `classify Size of Tree { Big; }` |
+
+- 境界の語彙（HTTP の本文と場所、DB、CLI の入力）は、model のフィールドから値を読み書きするので、`ambient` の型の値は、上の書けない位置の決まりで、届かない。
+- 標準の分類（`nullable`、`list`）で、`Tree?` と `Tree[]` を分けることは、書ける: 分けるのは、値があるか、並びが空かで、`ambient` の型の値の中ではない。
+- その言語の型に写すのは、基底（Rust は `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4`、Go は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`）。
+
+この節の細部は、決定 LANG_ADR456、LANG_ADR501 が決めた。
 
 ### 絞り込んだ型
 
@@ -128,7 +152,7 @@ S の値を T の位置に渡せるのは、次のどれかを満たすとき。
 13. S が整数のリテラルの型で、T が、同じ値の、小数のリテラルの型（`1` を `1.0` の位置に。10 の `int`→`float` と同じ向き）。種類も値も同じリテラルの型は、等しい（1）ので、リテラルの式 `"error"` は、型 `"error"` の位置に渡せる。
 14. **union に入れる**（決定 LANG_ADR299）: T（か、`optional(T)` の中の型）が、アームを持つ union（`arms`）への `ref` で、S が、そのアームの**ちょうど一つ**の型に、規則 1〜13 で渡せる（`union Severity { Error: "error"; Warning: "warning"; }` の位置に、リテラルの式 `"error"`。`union Pet { D: Dog; C: Cat; }` の位置に、`Dog` の値と、`Dog` に当てはまるレコードリテラル）。どのアームに入るかは、値の型から決まる（下の「union に入れる」）。
 
-15. **unknown に入れる**（決定 LANG_ADR316）: T が `unknown` で、S が、`optional` でない型（「型の種類」の「unknown」）。`string` も、model も、`string[]` も、union の値も、絞り込んだ型の値も、リテラルの式も、`unknown` の位置に渡せる。`T?` の値は、`unknown?` の位置に（12）、`T[]` の値は、`unknown[]` の位置にも（6）渡せる。レコードリテラルは、渡せない（照合する model がないので、型が決まらない）。
+15. **unknown に入れる**（決定 LANG_ADR316）: T が `unknown` で、S が、`optional` でなく、`ambient` の型（「型の種類」の「ambient の型」。決定 LANG_ADR501）でも、それを要素に持つ並び（`Element[]`、`Element[][]`）でもない型（「型の種類」の「unknown」）。`string` も、model も、`string[]` も、union の値も、絞り込んだ型の値も、リテラルの式も、`unknown` の位置に渡せる。`T?` の値は、`unknown?` の位置に（12）、`T[]` の値は、`unknown[]` の位置にも（6）渡せる。レコードリテラルは、渡せない（照合する model がないので、型が決まらない）。
 16. **並びのリテラルを当てはめる**（決定 LANG_ADR304、LANG_ADR418）: S が並びのリテラルで、T が `array(T')`（または `array(T')` の `optional`）で、要素の一つずつが、T' の位置に渡せる（要素ごとに、規則 1〜15 を使う。レコードリテラルの要素は T' に当てはめ、union の T' には、要素ごとに入れる: 「union に入れる」）。下の「並びのリテラル」。
 
 規則の番号は使い回さない（ほかの文書とコードが番号で引くため）。
@@ -143,6 +167,7 @@ S の値を T の位置に渡せるのは、次のどれかを満たすとき。
 - `union`（`arms`）の位置に、アームの**二つ以上**の型に渡せる値を渡す（TYPE_REQ19。下の「union に入れる」）。アームの、どの型にも渡せない値は、ほかの型と同じ（引数なら TYPE_REQ4、`return` なら TYPE_REQ3）。前は、アームの型の値を、union の位置に、直接は渡せなかった（配線に、union の値を作る手段がなかった）: 決定 LANG_ADR299 が、置き換えた。
 - `unknown` の値を、`unknown` でない型の位置に渡す（`unknown` の値を `string` の位置に）。形を知らない値を、形の決まった位置に入れる手段は、配線にはない: 中身を確かめて、形の決まった値を返す、葉の op を呼ぶ。
 - `T?` の値を、`unknown` の位置に渡す（値がないことがあるなら、`unknown?` の位置に）。
+- `ambient` の型の値と、その並び（`Element[]`）の値を、`unknown` の位置に渡す（「型の種類」の「ambient の型」）。`unknown` の値は、通信の上で、JSON の値になるが、`ambient` の型の値は、書き出せない。
 - `union`（`set`）は値の型ではない。型の位置に書いたら RES_REQ4。
 
 この節の細部は、決定 LANG_ADR375 が決めた。

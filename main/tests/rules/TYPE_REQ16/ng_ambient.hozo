@@ -1,0 +1,12 @@
+// TYPE_REQ16（main/docs/types.md「型の種類」の「ambient の型」）: ambient の型の値は、for で回せない
+namespace a {
+  ambient scalar Element;
+  fn elementOf(url: string): Element;
+  fn take(element: Element): void;
+  fn f(url: string): void {
+    val element = elementOf(url);
+    for (val child of element) {       // ERROR: TYPE_REQ16
+      take(child);
+    }
+  }
+}

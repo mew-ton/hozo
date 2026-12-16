@@ -13,6 +13,7 @@
 //! | `TypeExpr.cases` | ` on A\|B` |
 //! | `TypeOrKeyword.Keyword` | `kw(語)` |
 //! | `Modifiers` | 説明のコメント、`@名前(引数)`、`export` を、空白で区切って、宣言や要素の前に |
+//! | `ScalarDecl.ambient` | 修飾の後ろ、名前の前に、`ambient`（`Scalar: export ambient Element extends Node`） |
 //! | `Arg` | `名前: 値` か、値。`ArgValue.Terms` は ` \| ` で、`ArgValue.List` は `[値, 値]` |
 //! | `Tree` | アームの名前と `: ` の後ろに、宣言（`Model: A extends B { x: int; }`）。本体を持つ宣言は、その後ろに、配線の本体 |
 //! | `Override.type`、`OpDecl.type`、`UnionMember.type` などの、ない所 | 書かない |
@@ -874,9 +875,15 @@ impl Shown {
                 self.span("Scalar", &decl.range);
                 self.put("Scalar: ");
                 self.modifiers(&decl.modifiers);
+                if let Some(ambient) = &decl.ambient {
+                    self.token(ambient);
+                    self.put(" ");
+                }
                 self.token(&decl.name);
-                self.put(" extends ");
-                self.type_expr(&decl.base);
+                if let Some(base) = &decl.base {
+                    self.put(" extends ");
+                    self.type_expr(base);
+                }
             }
             Tree::Union(decl) => {
                 self.span("Union", &decl.range);

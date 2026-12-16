@@ -279,6 +279,13 @@ impl crate::generated::KindCases for WithKindCasesFake {
         }
     }
 
+    fn ambient_scalar(&self, v: &crate::generated::Declaration) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Kind::AmbientScalar),
+            None => self.real.ambient_scalar(v),
+        }
+    }
+
     fn union(&self, v: &crate::generated::Declaration) -> Result<bool, hozo_runtime::Error> {
         match self.fake.kind.get() {
             Some(k) => Ok(k == crate::generated::Kind::Union),

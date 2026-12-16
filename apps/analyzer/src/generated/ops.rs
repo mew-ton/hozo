@@ -246,7 +246,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.duplicates"))
     }
 
-    /// core_named は宣言の表の行のうち、型と分類の宣言（分類 `Kind` の `Model`、`Scalar`、`Union`、`Exception`、`Classify`）で、名前が、核の型と
+    /// core_named は宣言の表の行のうち、型と分類の宣言（分類 `Kind` の `Model`、`Scalar`、`AmbientScalar`、`Union`、`Exception`、`Classify`）で、名前が、核の型と
     /// 形の名前（`main/docs/grammar.md`「予約語」の 14 語）のものを返す。並びは、表の順。
     fn core_named(&self, table: &Vec<Entry>) -> Result<Vec<Entry>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.coreNamed"))
@@ -621,7 +621,7 @@ impl Impl {
         self.leaves.duplicates(table, known)
     }
 
-    /// core_named は宣言の表の行のうち、型と分類の宣言（分類 `Kind` の `Model`、`Scalar`、`Union`、`Exception`、`Classify`）で、名前が、核の型と
+    /// core_named は宣言の表の行のうち、型と分類の宣言（分類 `Kind` の `Model`、`Scalar`、`AmbientScalar`、`Union`、`Exception`、`Classify`）で、名前が、核の型と
     /// 形の名前（`main/docs/grammar.md`「予約語」の 14 語）のものを返す。並びは、表の順。
     pub(crate) fn core_named(&self, table: &Vec<Entry>) -> Result<Vec<Entry>, hozo_runtime::Error> {
         self.leaves.core_named(table)

@@ -199,6 +199,11 @@ func (e *emitter) genTypes() string {
 			blocks = append(blocks, validateImpl(e.typeName(x.Name), e.fillers))
 			blocks = append(blocks, e.genDraft(&x)...)
 		case ir.Scalar:
+			if isAmbient(&x) {
+				// ambient の型は、JSON の読み書きも、確かめる口も、持たない（Requirement.RUST_REQ4 の「ambient の型」）
+				blocks = append(blocks, e.genAmbient(&x)...)
+				continue
+			}
 			blocks = append(blocks, e.genScalar(&x)...)
 			blocks = append(blocks, validateImpl(e.typeName(x.Name), e.fillers))
 		case ir.Union:
@@ -476,6 +481,28 @@ func (e *emitter) genScalar(s *ir.Scalar) []string {
 	def := doc(describe(name, s.Description, "scalar "+s.Name+"。"), "") +
 		"#[derive(" + derive + ")]\npub struct " + name + "(pub " + e.rustType(s.Base, s.Name) + ");\n"
 	return []string{def, wrapperJSON(name)}
+}
+
+// isAmbient は、s が ambient の型か（plugins/language/docs/ir.md「model / scalar / union」の Scalar.ambient）。
+func isAmbient(s *ir.Scalar) bool { return s.Ambient != nil && *s.Ambient }
+
+// genAmbient は、ambient の型の出し直し（人が書く置き場の型を pub use する）と、その型が満たすことを、コンパイルの時に確かめる
+// const _（Requirement.RUST_REQ4 の「ambient の型」）: Clone と、extends で元を書いた型なら、元の型への From。
+func (e *emitter) genAmbient(s *ir.Scalar) []string {
+	name := e.typeName(s.Name)
+	def := doc(describe(name, s.Description, "ambient scalar "+s.Name+"。"), "") +
+		"pub use " + rustlang.AmbientPath(e.declNS[s.Name], name) + ";\n"
+	var check strings.Builder
+	check.WriteString("const _: fn() = || {\n    fn ambient<T: Clone>() {}\n")
+	if s.Base != nil {
+		check.WriteString("    fn extends<B: From<T>, T>() {}\n")
+	}
+	check.WriteString("    ambient::<" + name + ">();\n")
+	if s.Base != nil {
+		check.WriteString("    extends::<" + e.rustType(s.Base, s.Name) + ", " + name + ">();\n")
+	}
+	check.WriteString("};\n")
+	return []string{def, check.String()}
 }
 
 // genException は、例外の構造体（引数ごとに、フィールド一つ）と、impl hozo_runtime::Exception（fqn が、例外の FQN を返す）。

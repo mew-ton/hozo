@@ -336,7 +336,7 @@ pub fn classify_rivalry(c: &dyn RivalryCases, v: &Rival) -> Result<Rivalry, hozo
 /// Group は宣言の名前の組。同じ組の宣言どうしを、似た名前（葉 `similar`）で比べる
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Group {
-    /// 型の位置に書く名前: 分類 `Kind` の `Model`、`Scalar`、`Union`、`Exception`、`Classify`
+    /// 型の位置に書く名前: 分類 `Kind` の `Model`、`Scalar`、`AmbientScalar`、`Union`、`Exception`、`Classify`
     Typed,
     /// 呼ぶ、付ける、読む名前: 分類 `Kind` の `State`、`Ambient`、`Op`、`Read`、`Effect`、`Decorator`
     Applied,
@@ -433,18 +433,20 @@ pub fn classify_boundary(c: &dyn BoundaryCases, v: &Cursor) -> Result<Boundary, 
     )
 }
 
-/// Kind は宣言の種類。先端の頭の語で決まる。生成規則は `main/docs/grammar.md`
+/// Kind は宣言の種類。先端の頭の語（`ambient` は、次の字句も）で決まる。生成規則は `main/docs/grammar.md`
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     /// `ModelDecl`
     Model,
-    /// `ScalarDecl`
+    /// `ScalarDecl` の、`ambient` を書かない形
     Scalar,
+    /// `ScalarDecl` の、`ambient` で始まる形: 頭の語 `ambient` の次の字句が、`scalar`
+    AmbientScalar,
     /// `UnionDecl`
     Union,
     /// `StateDecl`
     State,
-    /// `AmbientDecl`
+    /// `AmbientDecl`: 頭の語 `ambient` の次の字句が、`scalar` でない
     Ambient,
     /// `OpDecl`
     Op,
@@ -470,6 +472,7 @@ impl Kind {
         match self {
             Kind::Model => "Model",
             Kind::Scalar => "Scalar",
+            Kind::AmbientScalar => "AmbientScalar",
             Kind::Union => "Union",
             Kind::State => "State",
             Kind::Ambient => "Ambient",
@@ -496,6 +499,10 @@ pub trait KindCases {
     /// scalar はケース Scalar の述語。
     fn scalar(&self, v: &Declaration) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.Scalar"))
+    }
+    /// ambient_scalar はケース AmbientScalar の述語。
+    fn ambient_scalar(&self, v: &Declaration) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Kind.AmbientScalar"))
     }
     /// union はケース Union の述語。
     fn union(&self, v: &Declaration) -> Result<bool, hozo_runtime::Error> {
@@ -550,6 +557,7 @@ pub fn classify_kind(c: &dyn KindCases, v: &Declaration) -> Result<Kind, hozo_ru
         [
             ("Model", Kind::Model, c.model(v)),
             ("Scalar", Kind::Scalar, c.scalar(v)),
+            ("AmbientScalar", Kind::AmbientScalar, c.ambient_scalar(v)),
             ("Union", Kind::Union, c.union(v)),
             ("State", Kind::State, c.state(v)),
             ("Ambient", Kind::Ambient, c.ambient(v)),

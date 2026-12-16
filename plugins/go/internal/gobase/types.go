@@ -141,7 +141,11 @@ func (e *emitter) genTypes() *fileGen {
 			e.genModel(f, &x)
 		case ir.Scalar:
 			f.print(e.scalarComment(&x))
-			f.printf("type %s %s\n\n", e.typeName(x.Name), f.goType(x.Base))
+			base := "any" // 元のない ambient の型（plugins/go/spec/go.hozo の Requirement.GO_REQ4）
+			if x.Base != nil {
+				base = f.goType(x.Base)
+			}
+			f.printf("type %s %s\n\n", e.typeName(x.Name), base)
 		case ir.Union:
 			e.genUnion(f, &x)
 		case ir.Exception:

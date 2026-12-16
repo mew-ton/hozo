@@ -35,5 +35,55 @@ namespace hozo.decisions {
      */
     @adr.proposed
     LANG_ADR500;
+
+    /**
+     * `ambient` の型（`ambient scalar 名前;`。決定 LANG_ADR456）の、書き方と、書ける所の細部は、次のとおり。
+     *
+     * - **`export`**: `ambient` の型は、型の宣言で、`export` を書ける。`export` は、`ambient` の前に書く（`export ambient scalar Element;`）。
+     *   `ambient` の値の宣言（`main/docs/grammar.md`「ambient」の `AmbientDecl`）には、書けない。
+     * - **`extends`**: `ambient` を書かない scalar は、`extends` を省けない（`scalar X;` は、構文エラー SYN_REQ3）。`ambient` でない
+     *   scalar は、`ambient` の型を元にできない（TYPE_REQ9）。
+     * - **`unknown`**: `ambient` の型の値と、その並び（`Element[]`）の値は、`unknown` の位置に渡せない（`main/docs/types.md`「互換」の
+     *   規則 15）。
+     * - **書けない位置**（TYPE_REQ24）: 決定 LANG_ADR456 の、model のフィールド、状態、union のアーム、例外の運ぶ値（例外の引数）に
+     *   加えて、`override` の型、インデックスの model の値の型、値の分類の対象。`T?` と `T[]` の中に書いても、同じ。
+     * - **標準の分類**: `Tree?` を `nullable` で、`Tree[]` を `list` で分けることは、書ける。
+     * - **デコレータの引数**: デコレータの宣言の引数の型に、`ambient` の型を書くことは、断らない。
+     * - **境界の語彙**（HTTP の本文と場所、DB、CLI の入力）: 語彙は、model のフィールドから値を読み書きするので、`ambient` の型は、
+     *   TYPE_REQ24 で届かない。語彙ごとの、`ambient` の型を断る規則は、置かない。
+     *
+     * ```
+     * namespace html {
+     *   export ambient scalar Element;
+     *   ambient scalar AnchorElement extends Element;
+     *   fn linkOf(page: string): AnchorElement;
+     *   fn elementOf(page: string): Element;
+     * }
+     * ```
+     *
+     * @adr.context 決定 LANG_ADR456 は、`ambient` の型の、できること（受け取る、渡す）、できないこと（リテラル、比較、`match`、変換）、
+     *   置けない所（model のフィールド、状態、union のアーム、例外の運ぶ値、境界の語彙）と、`extends` に書けるのが別の `ambient` の
+     *   型だけであることを決めていた。`export` を書けるか、`ambient` でない scalar の元にできるか、`unknown` の位置に渡せるか、
+     *   `override` の型、インデックスの model の値、値の分類の対象、デコレータの引数に書けるか、標準の分類で分けられるか、境界の
+     *   語彙が、どの規則で断るかは、決めていなかった。
+     * @adr.consequence `main/docs/grammar.md` の `ScalarDecl` が、`[ "export" ] "ambient" "scalar" Ident [ "extends" Type ] ";"` の形を持つ。
+     *   検査の要求 TYPE_REQ9 が、`ambient` でない scalar の元を見る。要求 TYPE_REQ24 が、書けない位置を断る。`main/docs/types.md`「互換」の
+     *   規則 15 は、`ambient` の型を除く。HTTP、DB、CLI の語彙は、`ambient` の型のための規則を持たない。
+     * @adr.alternative `ambient` の型に、`export` を書かせない: 別のプロジェクトが、同じ外のもの（ブラウザの要素など）を、それぞれ別の型として
+     *   宣言することになり、プロジェクトの間で、値を渡せない
+     * @adr.alternative `ambient` でない scalar の元に、`ambient` の型を許す（例: `scalar Link extends AnchorElement;`）: 設計の外の型で
+     *   あることが、`ambient` を書かない宣言にも及び、書かないことで言うことになる
+     * @adr.alternative `ambient` の型の値を、`unknown` の位置に渡せる: `unknown` の値は、通信の上で JSON の値で、`ambient` の型の値は、
+     *   書き出せない
+     * @adr.alternative 標準の分類 `nullable`、`list` でも、`ambient` の型の値を分けさせない: 分けるのは、値があるか、並びが空かで、
+     *   `ambient` の型の中を見ない。省略可能な値を受けた配線が、値のないときの道を書けなくなる
+     * @adr.alternative デコレータの引数の型に、`ambient` の型を書かせない: デコレータの宣言は、関数の宣言と同じ形で、関数の引数には
+     *   書ける。断る理由になる、書き出しも、中身で分けることもない
+     * @adr.alternative 境界の語彙ごとに、`ambient` の型を断る規則を置く: 語彙は、model のフィールドから読むので、言語の規則と同じ
+     *   ことを、語彙の数だけ言うことになる
+     */
+    @adr.amends(Decision400.LANG_ADR456)
+    @adr.proposed
+    LANG_ADR501;
   }
 }

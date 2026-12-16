@@ -207,7 +207,7 @@ namespace hozo.analyzer {
      * | `Field` の `FieldName ":" Type` | `Field.name`、`Field.type` |
      * | `Override` の `FieldName`、`[ ":" ( Type \| "never" ) ]` | `Override.name`、`Override.type`（`TypeOrKeyword`） |
      * | `Index` の `"[" FieldName ":" Type "]" ":" Type` | `Index.name`、`Index.key`、`Index.value` |
-     * | `ScalarDecl` の `Ident`、`"extends" Type` | `ScalarDecl.name`、`ScalarDecl.base` |
+     * | `ScalarDecl` の `"ambient"`、`Ident`、`"extends" Type` | `ScalarDecl.ambient`、`ScalarDecl.name`、`ScalarDecl.base`。`ambient` を書いていなければ、`ScalarDecl.ambient` は、ない。`ambient` の形で、`extends` を書いていなければ、`ScalarDecl.base` は、ない |
      * | `UnionDecl` の `Ident`、`{ UnionMember }` | `UnionDecl.name`、`UnionDecl.members` |
      * | `UnionMember` の `Ident ":" ArmType` | `UnionMember.name`、`UnionMember.type` |
      * | `UnionMember` の `QualifiedName`（名前だけのメンバー） | `UnionMember.name`。`UnionMember.type` は、ない |
@@ -751,7 +751,7 @@ namespace hozo.analyzer {
 
   /** 宣言の名前の組。同じ組の宣言どうしを、似た名前（葉 `similar`）で比べる */
   classify Group of Entry {
-    /** 型の位置に書く名前: 分類 `Kind` の `Model`、`Scalar`、`Union`、`Exception`、`Classify` */
+    /** 型の位置に書く名前: 分類 `Kind` の `Model`、`Scalar`、`AmbientScalar`、`Union`、`Exception`、`Classify` */
     Typed;
     /** 呼ぶ、付ける、読む名前: 分類 `Kind` の `State`、`Ambient`、`Op`、`Read`、`Effect`、`Decorator` */
     Applied;
@@ -773,17 +773,19 @@ namespace hozo.analyzer {
     Inside;
   }
 
-  /** 宣言の種類。先端の頭の語で決まる。生成規則は `main/docs/grammar.md` */
+  /** 宣言の種類。先端の頭の語（`ambient` は、次の字句も）で決まる。生成規則は `main/docs/grammar.md` */
   classify Kind of Declaration {
     /** `ModelDecl` */
     Model;
-    /** `ScalarDecl` */
+    /** `ScalarDecl` の、`ambient` を書かない形 */
     Scalar;
+    /** `ScalarDecl` の、`ambient` で始まる形: 頭の語 `ambient` の次の字句が、`scalar` */
+    AmbientScalar;
     /** `UnionDecl` */
     Union;
     /** `StateDecl` */
     State;
-    /** `AmbientDecl` */
+    /** `AmbientDecl`: 頭の語 `ambient` の次の字句が、`scalar` でない */
     Ambient;
     /** `OpDecl` */
     Op;
@@ -999,10 +1001,12 @@ namespace hozo.analyzer {
   /** `ScalarDecl` */
   export model ScalarDecl {
     modifiers: Modifiers;
+    /** `ambient`。書いていなければ、ない */
+    ambient: Token?;
     /** scalar の名前 */
     name: Token;
-    /** `extends` の後ろの型 */
-    base: TypeExpr;
+    /** `extends` の後ろの型。`ambient` の形で、`extends` を書いていなければ、ない */
+    base: TypeExpr?;
     /** 宣言の範囲（`Requirement.ANALYZER_REQ8` の「範囲」） */
     range: hozo.common.Range;
   }
@@ -1968,6 +1972,7 @@ namespace hozo.analyzer {
    * | 宣言の種類 | 名前まで |
    * |---|---|
    * | `Read`、`Effect` | 頭の語、`fn`、命名 |
+   * | `AmbientScalar` | `ambient`、`scalar`、命名 |
    * | `Decorator` | `decorator`、`fn`（省ける）、デコレータの宣言の名前（命名か、`fn` でない予約語） |
    * | `Unknown` | 順序の違反。位置は、先端の、最初の字句 |
    * | ほか（`Op` も: 頭の語が `fn`） | 頭の語、命名 |
@@ -1976,6 +1981,7 @@ namespace hozo.analyzer {
     val word = step(declaration.chunk.head);
     return match (declaration by Kind) {
       Read, Effect => fnName(word.next);
+      AmbientScalar => scalarWordName(word.next);
       Decorator => decoratorName(word.next);
       Unknown => throw OutOfOrder("宣言", word.token);
       else => naming(word.next);
@@ -2362,7 +2368,13 @@ namespace hozo.analyzer {
     };
   }
 
-  /** `ScalarDecl` の、名前の後ろ: `extends`、型。終端は `;` */
+  /** `ambient` の後ろの、`scalar` と、命名が来る。`scalar` は、分類 `Kind` の `AmbientScalar` が、確かめてある */
+  fn scalarWordName(at: Cursor): Step {
+    val word = step(at);
+    return naming(word.next);
+  }
+
+  /** `ScalarDecl` の、`ambient` を書かない形の、名前の後ろ: `extends`、型。終端は `;` */
   fn scalarDecl(chunk: Chunk, named: Step): TreesRead {
     val modifiers = exportable(chunk.modifiers);
     val base = extendsWord(named.next);
@@ -2371,6 +2383,38 @@ namespace hozo.analyzer {
     terminated(chunk.tail);
     val tree: ScalarDecl = { modifiers: modifiers, name: named.token, base: after.expr, range: chunk.range };
     return { diagnostics: [], trees: [tree] };
+  }
+
+  /** `ScalarDecl` の、`ambient` で始まる形の、名前の後ろ: `extends` と型（省ける）。終端は `;` */
+  fn ambientScalarDecl(chunk: Chunk, named: Step): TreesRead {
+    val modifiers = exportable(chunk.modifiers);
+    val head = step(chunk.head);
+    val base = ambientBase(named.next);
+    terminated(chunk.tail);
+    val tree: ScalarDecl = { modifiers: modifiers, ambient: head.token, name: named.token, base: base, range: chunk.range };
+    return { diagnostics: [], trees: [tree] };
+  }
+
+  /**
+   * `ambient` の scalar の名前の後ろ: `extends` と型が、あれば、来て、先端が終わる。
+   *
+   * @return `extends` の後ろの型。書いていなければ、ない
+   */
+  fn ambientBase(at: Cursor): TypeExpr? {
+    val s = step(at);
+    val found: TypeExpr?;
+    match (s.token by Word) {
+      Extends => {
+        val after = typeExpr(s.next);
+        ended(after.next);
+        found = after.expr;
+      };
+      else => {
+        ended(at);
+        found = none;
+      };
+    }
+    return found;
   }
 
   /** `StateDecl` の、名前の後ろ: `:`、型。終端は `;` */
@@ -2915,6 +2959,7 @@ namespace hozo.analyzer {
     return match (declaration by Kind) {
       Model => modelDecl(path, chunk, named);
       Scalar => scalarDecl(chunk, named);
+      AmbientScalar => ambientScalarDecl(chunk, named);
       Union => unionDecl(path, chunk, named);
       State => stateDecl(chunk, named);
       Ambient => ambientDecl(chunk, named);
@@ -3099,7 +3144,7 @@ namespace hozo.analyzer {
   fn duplicates(table: Entry[], known: Entry[]): Entry[];
 
   /**
-   * 宣言の表の行のうち、型と分類の宣言（分類 `Kind` の `Model`、`Scalar`、`Union`、`Exception`、`Classify`）で、名前が、核の型と
+   * 宣言の表の行のうち、型と分類の宣言（分類 `Kind` の `Model`、`Scalar`、`AmbientScalar`、`Union`、`Exception`、`Classify`）で、名前が、核の型と
    * 形の名前（`main/docs/grammar.md`「予約語」の 14 語）のものを返す。並びは、表の順。
    */
   @prd.ref(Requirement.ANALYZER_REQ6)

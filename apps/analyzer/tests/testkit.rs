@@ -1116,9 +1116,10 @@ impl CoreNamedCases for Cases {
 }
 
 /// 宣言の種類ごとの、宣言の表の行: 先端、終端、名前。名前空間は `a`。分類 `Group` の、組ごと。
-const TYPED: [(&str, &str, &str); 5] = [
+const TYPED: [(&str, &str, &str); 6] = [
     ("model Order {", "}", "Order"),
     ("scalar Email extends string", ";", "Email"),
+    ("ambient scalar Tree", ";", "Tree"),
     ("union Result {", "}", "Result"),
     ("exception Gone", ";", "Gone"),
     ("classify Size of User {", "}", "Size"),
@@ -2771,7 +2772,7 @@ fn similar_entries() {
                     .map(|(head, tail, name)| entry("a.hozo", "a", head, tail, name))
                     .collect()
             };
-            // Typed: Order、Email、Result、Gone、Size の後ろに、種類の違う、似た名前。
+            // Typed: Order、Email、Tree、Result、Gone、Size の後ろに、種類の違う、似た名前。
             let mut typed = rows(&TYPED);
             typed.push(entry("a.hozo", "a", "exception ORDER", ";", "ORDER"));
             typed.push(model_entry("a.hozo", "a", "e_mail"));
@@ -2782,7 +2783,8 @@ fn similar_entries() {
                 ";",
                 "gone",
             ));
-            assert_similar(&typed, &vec![], &[5, 6, 7]);
+            typed.push(model_entry("a.hozo", "a", "TREE"));
+            assert_similar(&typed, &vec![], &[6, 7, 8, 9]);
             // Applied: users、label、ping、all、add、mark の後ろに、種類の違う、似た名前。
             let mut applied = rows(&APPLIED);
             applied.push(decorator_entry("a.hozo", "a", "Users"));
@@ -3417,10 +3419,11 @@ fn core_named_entries() {
             assert_eq!(*value(&Analyzer.core_named(&table)), table);
         });
     }
-    s.case("型と分類の宣言の、五つの種類", || {
+    s.case("型と分類の宣言の、六つの種類", || {
         let table = vec![
             entry("a.hozo", "a", "model time {", "}", "time"),
             entry("a.hozo", "a", "scalar date extends string", ";", "date"),
+            entry("a.hozo", "a", "ambient scalar duration", ";", "duration"),
             entry("a.hozo", "a", "union list {", "}", "list"),
             entry("a.hozo", "a", "exception void", ";", "void"),
             entry("a.hozo", "a", "classify nullable of U {", "}", "nullable"),
@@ -3440,6 +3443,7 @@ fn core_named_entries() {
             ),
             entry("a.hozo", "a", "state single : int", ";", "single"),
             entry("a.hozo", "a", "decorator date for model", ";", "date"),
+            entry("a.hozo", "a", "ambient unknown : int", ";", "unknown"),
         ];
         assert!(value(&Analyzer.core_named(&table)).is_empty());
     });
@@ -5001,6 +5005,9 @@ impl KindExamples for Examples {
     }
     fn scalar(&self) -> Declaration {
         declaration("", "scalar Email extends string", ";")
+    }
+    fn ambient_scalar(&self) -> Declaration {
+        declaration("", "ambient scalar Tree", ";")
     }
     fn union(&self) -> Declaration {
         declaration("", "union Result {", "}")

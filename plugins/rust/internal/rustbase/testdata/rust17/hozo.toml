@@ -23,3 +23,15 @@ out         = "src/serde/_"
 namespace   = "a"
 transpilers = ["rust"]
 out         = "src/type_/v2_x"
+
+# 5: source_dir のすぐ下の ambient（人が ambient の型を書く、クレートのルートのモジュールの名前）
+[[emit]]
+namespace   = "a"
+transpilers = ["rust"]
+out         = "src/ambient"
+
+# 6: 断らない（source_dir のすぐ下でない ambient）
+[[emit]]
+namespace   = "a"
+transpilers = ["rust"]
+out         = "src/kit/ambient"

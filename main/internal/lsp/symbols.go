@@ -92,7 +92,11 @@ func (b *symbolBuilder) decls(decls []ast.Decl) []protocol.DocumentSymbol {
 			}
 			out = append(out, sym)
 		case *ast.ScalarDecl:
-			out = append(out, b.sym(d.Name.Name, protocol.SymbolTypeParameter, d.Span, d.Name.Span, "extends "+b.text(d.Base)))
+			detail := ""
+			if d.Base != nil {
+				detail = "extends " + b.text(d.Base)
+			}
+			out = append(out, b.sym(d.Name.Name, protocol.SymbolTypeParameter, d.Span, d.Name.Span, detail))
 		case *ast.UnionDecl:
 			sym := b.sym(d.Name.Name, protocol.SymbolEnum, d.Span, d.Name.Span, "")
 			for _, m := range d.Members {

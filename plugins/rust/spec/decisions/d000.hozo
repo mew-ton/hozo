@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR2〜RUST_ADR86）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR2〜RUST_ADR87）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR2〜RUST_ADR86 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR2〜RUST_ADR87 */
   classify Decision000 of never {
     /**
      * `rust` が、仕様の宣言を写して出す関数は、どれも、`Result<T, hozo_runtime::Error>` を返す。純粋か、`throws` があるか、`export` かで、
@@ -2363,5 +2363,45 @@ namespace hozo.decisions {
     @adr.proposed
     @adr.amends(Decision000.RUST_ADR8)
     RUST_ADR86;
+
+    /**
+     * 基底 `rust` は、`ambient` の型（決定 LANG_ADR456。`ambient scalar Tree;`）を、定義しない。人が、名前空間 N の出力のあるクレートの
+     * モジュール `crate::ambient::<N のパス>` に、その名前の型を書き、基底は、N のモジュールに、`pub use` で出し直す。`<N のパス>` は、
+     * N の FQN のセグメントを、それぞれ関数の形にして、`::` でつないだもの。
+     *
+     * ```rust
+     * /// Tree は宣言の木
+     * pub use crate::ambient::hozo::analyzer::Tree;
+     *
+     * const _: fn() = || {
+     *     fn ambient<T: Clone>() {}
+     *     ambient::<Tree>();
+     * };
+     * ```
+     *
+     * - 人の型が満たすのは、`Clone`。`extends` で元の `ambient` の型を書いた型は、元の型への `From` も。基底は、`pub use` のすぐ後ろの
+     *   `const _: fn() = || { … };` で、どちらも、コンパイルの時に確かめる。
+     * - 配線が、`extends` で書いた型の値を、元の型の位置に渡すときは、`<<元の型>>::from(<写した値>)` で包む。
+     * - JSON の読み書き、確かめる口（`hozo_runtime::Validate`）、下書きと仕上げは、出さない。
+     *
+     * @adr.context 基底 `rust` は、`ambient` の宣言を、Rust の形を持たないものとして、`Requirement.RUST_REQ22` で断っていた。
+     *   設計の外が中身を決める型（`ambient` の型）は、元の型を
+     *   持たないことがあり、ほかの scalar の形（元の型を一つ包む構造体）にならない。中身は、設計の外が決める。
+     * @adr.consequence `ambient` の型の中身は、人が書く Rust の型で、置き場に型がなければ、`pub use` が、コンパイルの誤りになる。
+     *   `Clone` か `From` が欠けても、コンパイルの誤りになる: 使う配線がなくても、出力の時点で分かる。`ambient` の値の宣言
+     *   （`main/docs/grammar.md`「ambient」の `AmbientDecl`）は、`Requirement.RUST_REQ22` が断る。人は、N の出力のあるクレートのルートのファイルに、
+     *   モジュール `ambient` と、N の FQN のセグメントの数だけ、入れ子のモジュールを書く。出力先の、`source_dir` のすぐ下の
+     *   ディレクトリの名前 `ambient` は、`Requirement.RUST_REQ17` が断る（生成したモジュールが、人の置き場と当たる）。
+     * @adr.alternative 基底が、中の見えない型を定義する（例: `pub struct Tree(pub std::rc::Rc<dyn std::any::Any>);`）: 葉の実装が、外の値を
+     *   包み直し、取り出すたびに型を確かめることになる。型の食い違いが、コンパイルではなく、実行の時に分かる
+     * @adr.alternative 人の型を、N の出力のディレクトリの中の、人が書くファイル（例: `<出力先>/ambient.rs`）に置き、生成した `mod.rs` が
+     *   `mod ambient;` で引く: 生成物の置き場に、人のファイルが混じり、生成した `mod.rs` が付ける lint の許し（`clippy::all` など）が、
+     *   人のコードにも掛かる
+     * @adr.alternative 置き場を、名前空間によらない一つのモジュール（例: `crate::ambient::Tree`）にする: 二つの名前空間が、同じ名前の
+     *   `ambient` の型を持つと、同じクレートの中で、当たる
+     * @adr.alternative 人の型の置き場を、単位のオプションで言わせる（例: `ambient_module`）: 書く設定が増え、置き場が、出力ごとに違いうる
+     */
+    @adr.proposed
+    RUST_ADR87;
   }
 }

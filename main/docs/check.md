@@ -577,6 +577,7 @@ fn bad(order: Order) {
 - 読めるのは、同じ名前空間の、配線（op とデコレータの本体）と、例外の本体。値の位置に、名前で書く（`defaultMessage`、`limits.max`）。別の名前空間の `ambient` を書けば RES_REQ10（宣言した名前空間の中だけで読む: 決定 LANG_ADR469。作業: #281）。
 - 型は、値の型。`never` は書けない（`never` を書ける所は `main/docs/grammar.md`「型」が決めていて、`ambient` の型は、その中にない: 文法で閉じる）。
 - 状態ではない: 読む状態（「計算」の「reads」）にも、純粋さ（「計算」の「純粋」）にも、数えない。値は、プログラムが動く間、変わらない。
+- 型は、`ambient` の型（`ambient scalar`）でもよい。型の水準の `ambient` の決まりは `main/docs/types.md`「型の種類」の「ambient の型」。
 
 ### 状態の参照
 

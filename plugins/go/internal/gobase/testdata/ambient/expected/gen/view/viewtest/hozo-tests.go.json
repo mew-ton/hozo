@@ -1,0 +1,7 @@
+{
+  "tests": [
+    {"name": "view.find/OK", "file": "gen/view/viewtest/leaves.go", "lines": {"start": 67, "end": 74}},
+    {"name": "view.findLink/OK", "file": "gen/view/viewtest/leaves.go", "lines": {"start": 80, "end": 87}},
+    {"name": "view.focus/OK", "file": "gen/view/viewtest/leaves.go", "lines": {"start": 93, "end": 100}}
+  ]
+}

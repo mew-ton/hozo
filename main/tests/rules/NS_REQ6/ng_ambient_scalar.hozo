@@ -1,0 +1,9 @@
+// NS_REQ6（main/docs/check.md「export」）: export の op の引数と戻り値の型と、export の scalar の元の型が、ambient の scalar なら、
+// その ambient の scalar も、export を持つ
+namespace a {
+  ambient scalar Element;                              // ERROR: NS_REQ6
+  ambient scalar Image;                                // ERROR: NS_REQ6
+  export ambient scalar Anchor extends Element;
+  export fn linkOf(url: string): Anchor;
+  export fn show(image: Image): string;
+}

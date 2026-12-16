@@ -165,7 +165,7 @@ pub trait Requirements {
     /// | `Field` の `FieldName ":" Type` | `Field.name`、`Field.type` |
     /// | `Override` の `FieldName`、`[ ":" ( Type \| "never" ) ]` | `Override.name`、`Override.type`（`TypeOrKeyword`） |
     /// | `Index` の `"[" FieldName ":" Type "]" ":" Type` | `Index.name`、`Index.key`、`Index.value` |
-    /// | `ScalarDecl` の `Ident`、`"extends" Type` | `ScalarDecl.name`、`ScalarDecl.base` |
+    /// | `ScalarDecl` の `"ambient"`、`Ident`、`"extends" Type` | `ScalarDecl.ambient`、`ScalarDecl.name`、`ScalarDecl.base`。`ambient` を書いていなければ、`ScalarDecl.ambient` は、ない。`ambient` の形で、`extends` を書いていなければ、`ScalarDecl.base` は、ない |
     /// | `UnionDecl` の `Ident`、`{ UnionMember }` | `UnionDecl.name`、`UnionDecl.members` |
     /// | `UnionMember` の `Ident ":" ArmType` | `UnionMember.name`、`UnionMember.type` |
     /// | `UnionMember` の `QualifiedName`（名前だけのメンバー） | `UnionMember.name`。`UnionMember.type` は、ない |
