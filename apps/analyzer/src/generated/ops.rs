@@ -6,9 +6,8 @@ use super::*;
 
 /// Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。Impl が実装する。
 pub trait Ops {
-    /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、仕様のファイルの診断（配線 `fileMistakes`）、
-    /// 語彙のファイルの診断、宣言の表と、名前空間のブロックの、名前の誤り
-    /// （配線 `nameMistakes`）、名前の解決の誤り（配線 `resolved`）。
+    /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、構文の誤り（配線 `syntaxDiagnostics`）、
+    /// 名前の誤り（配線 `nameDiagnostics`）。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
@@ -25,7 +24,7 @@ pub trait Ops {
     /// trees は仕様のファイル一つの宣言を、解決の前の木にして返す。誤りの診断は、返さない（op `parse` が返す）。
     ///
     /// 引数:
-    ///   - file: 仕様のファイル @return 頭に誤りのなかった宣言の木。ファイルの直下の宣言が先で、その後ろに、名前空間ごとの宣言が、名前空間の始まりの順。 その中では、書いた順
+    ///   - file: 仕様のファイル
     fn trees(&self, file: &hozo_common::generated::SourceFile) -> Result<Vec<Tree>, hozo_runtime::Error>;
 }
 
@@ -33,720 +32,106 @@ pub trait Ops {
 /// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
 #[allow(unused_variables)]
 pub trait Leaves {
-    /// tokens はファイルの中身を、字句に分ける（`main/docs/grammar.md`「字句」）。誤りは、見つけない。
-    ///
-    /// - 返す `Cursor` の `rest` は、ファイルの字句のすべて。`end` の位置は、ファイルの終わり: 中身の、最後の文字の後ろの、長さの
-    ///   ない位置（最後の字句の後ろに、空白やコメントがあれば、その後ろ）。
-    /// - 空白として読み飛ばす文字は、四つ: スペース（U+0020）、タブ（U+0009）、LF（U+000A）、CR（U+000D）。ほかの、字句を
-    ///   作らない文字（全角の空白 U+3000、フォームフィード U+000C など）は、字句として読めない文字の並び。
-    /// - 字句として読めない文字の並びと、型の範囲を超えるリテラルも、一つの字句にする。
-    fn tokens(&self, file: &hozo_common::generated::SourceFile) -> Result<Cursor, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.tokens"))
-    }
-
-    /// scopes は字句の並びから、名前空間ごとに、直下のコードを切り出し、名前空間の頭の順序（`main/docs/grammar.md`「ファイルと宣言」の `Decl` と
-    /// `NamespaceDecl`: 説明のコメント、`namespace`、名前、`{`、対の `}`。デコレータの適用と `export` は、前に書けない）と、名前空間の説明の
-    /// コメントの中のタグを確かめる。
-    ///
-    /// - 名前空間の入れ子は、ここでほどく。名前空間の始まりは、分類 `Boundary` が決める。
-    /// - 頭の順序に違反のある名前空間は、違反一つ（`Scoping.violations`）にし、中の名前空間も含めて、`Scoping.scopes` に入れない。
-    /// - 名前空間の説明のコメントの中の、タグの違反（葉 `plainTagViolations` と同じ決まり）も、`Scoping.violations` に入れる。
-    ///   その名前空間は、`Scoping.scopes` に入れる。
-    /// - 並び `Scoping.scopes` は、ファイルの直下の `Scope`、その後ろに、名前空間の `Scope` を、始まりの順。
-    /// - 並び `Scoping.headings` は、`Scoping.scopes` に入れた名前空間のブロックごとに、一つ。同じ名前のブロックが二つあれば、二つ。
+    /// scoped は段 1: ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出し、名前空間の頭（`main/docs/grammar.md`「ファイルと宣言」の
+    /// `NamespaceDecl`）と、名前空間の説明のコメントの中のタグを確かめる。頭に違反のある名前空間は、中の名前空間も含めて、切り出さない。
     ///
     /// 引数:
-    ///   - tokens: ファイルの字句（葉 `tokens` が返した `Cursor`）
-    fn scopes(&self, tokens: &Cursor) -> Result<Scoping, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.scopes"))
+    ///   - files: 読むファイル。並びは、渡された順
+    fn scoped(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Scoped, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.scoped"))
     }
 
-    /// chunks は名前空間の直下のコードを、宣言ごとの範囲に分ける。並びは、コードの順。誤りは、見つけない。宣言の種類も、名前も、読まない。
+    /// headed は段 2: 名前空間の直下のコードを、宣言ごとに分け、宣言の、説明のコメントの中のタグ、頭、model、union、classify の本体の要素を
+    /// 読む。宣言の頭は、名前までを読んでから、その後ろを読む: 名前まで読めた宣言は、宣言の表に入る（`Requirement.ANALYZER_REQ5`）。
     ///
-    /// 本体の中の要素は、本体を持つ範囲の `Chunk.body` に入る。範囲の始まりは、分類 `Boundary` が決める。どの字句も、ちょうど一つの
-    /// 範囲の、修飾、先端、終端のどれかに入り、どの範囲も、字句を一つ以上持つ。`Chunk.range` の決まりは、`Requirement.ANALYZER_REQ8` の「範囲」。
-    fn chunks(&self, scope: &Scope) -> Result<Vec<Chunk>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.chunks"))
+    /// 読み方の未決: op の節の `outer`（`fn f(): outer throws E;` の `outer` は、戻り値の型の名前。未決: #641）、`any case …` の後ろの
+    /// `on 状態.操作`（未決: #642）、`any case of M? on K.A` の `?`（未決: #643）。
+    fn headed(&self, scoped: &Scoped) -> Result<Headed, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.headed"))
     }
 
-    /// tag_violations は説明のコメントの中の、タグの違反を返す（`main/docs/grammar.md`「ドキュメンテーションコメント」）。違反は、説明のコメント一つに
-    /// つき、一つまで。説明のコメントがなければ、空。
-    ///
-    /// 違反になるのは、文章のないデコレータのタグと、形の崩れたタグ（名前がない、`@param` の名前が修飾されている、`@see` に説明が
-    /// ある）。タグが指すデコレータを、そこに書けるかは、確かめない。
+    /// wired は段 3: 段 2 が木にした宣言の、配線の本体を、入れ子の中のブロックまで、一度読み、宣言の木に入れる
+    fn wired(&self, headed: &Headed) -> Result<Wired, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.wired"))
+    }
+
+    /// mistakes は三つの段が見つけた、構文の誤り
+    fn mistakes(&self, wired: &Wired) -> Result<Mistakes, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.mistakes"))
+    }
+
+    /// trees_of は宣言の木の並び: ファイルの順、その中は `Requirement.ANALYZER_REQ8` の並び
+    fn trees_of(&self, wired: &Wired) -> Result<Vec<Tree>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.treesOf"))
+    }
+
+    /// linked は名前の段: 仕様のファイルと、語彙のファイルの、宣言の頭の木と、宣言の表と、名前空間のブロックから、名前を確かめ、木に書いた
+    /// 名前を解決する。配線の本体の中の名前は、読まない。
     ///
     /// 引数:
-    ///   - modifiers: 範囲の修飾（`Chunk.modifiers`）
-    fn tag_violations(&self, modifiers: &Cursor) -> Result<Vec<Violation>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.tagViolations"))
-    }
-
-    /// plain_tag_violations はデコレータを付けられない所（union のアーム）の、説明のコメントの中の、タグの違反を返す。葉 `tagViolations` の違反に加えて、
-    /// デコレータのタグも、違反。
-    ///
-    /// 引数:
-    ///   - modifiers: 範囲の修飾（`Chunk.modifiers`）
-    fn plain_tag_violations(&self, modifiers: &Cursor) -> Result<Vec<Violation>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.plainTagViolations"))
-    }
-
-    /// enclosed は位置の先頭が `(` なら、対の `)` までを取り出す。
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder
-    fn enclosed(&self, at: &Cursor) -> Result<Enclosed, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.enclosed"))
-    }
-
-    /// separated は字句の並びを、丸括弧（`(` と `)`）の外の `,` で分ける。空の並びは、要素を持たない
-    fn separated(&self, at: &Cursor) -> Result<Vec<Cursor>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.separated"))
-    }
-
-    /// step は字句を一つ読む。字句が残っていなければ、並びの終わりを表す字句（`Cursor.end`）を読み、位置は進まない。
-    ///
-    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn step(&self, at: &Cursor) -> Result<Step, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.step"))
-    }
-
-    /// type_expr は型の式が来る（`main/docs/grammar.md`「型」の `Type`）。`void` と `never` は、型の式でない。
-    ///
-    /// @return 読んだ型の式と、その後ろの位置
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn type_expr(&self, at: &Cursor) -> Result<TypeRead, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.typeExpr"))
-    }
-
-    /// decorators はデコレータの適用が、0 個以上、来る（`main/docs/grammar.md`「デコレータの適用」の `Decorator`）。
-    ///
-    /// 適用の名前は、`main/docs/grammar.md`「識別子」の `DecoratorRef`: 最後の要素だけ、予約語でよい（`@http.default`、`@effects`、
-    /// `@fn`）。最後でない要素が予約語の名前（`@a.op.x`）は、順序の違反。
-    ///
-    /// @return 読んだ適用と、その後ろの位置
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn decorators(&self, at: &Cursor) -> Result<DecoratorsRead, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.decorators"))
-    }
-
-    /// order_message は順序の違反のメッセージ。文は、この op の実装が決める。
-    ///
-    /// 引数:
-    ///   - expected: その位置に来るはずだったもの
-    ///   - found: 来た字句
-    fn order_message(&self, expected: &String, found: &Token) -> Result<String, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.orderMessage"))
-    }
-
-    /// unreadable_message は読めない字句のメッセージ
-    fn unreadable_message(&self, found: &Token) -> Result<String, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.unreadableMessage"))
-    }
-
-    /// range_message は範囲を超えるリテラルのメッセージ
-    fn range_message(&self, found: &Token) -> Result<String, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.rangeMessage"))
-    }
-
-    /// member_sequence は model の本体（`ModelBody`）の、要素の並びを確かめる: `Field` と `Override` の並びか、`Index` 一つだけ。
-    ///
-    /// `Index` を書けるのは、先端に `extends` のない `ModelDecl` の本体だけ。`extends` を持つ model の本体と、その場で書く model
-    /// （union のメンバーの本体）の `Index` は、並びの違反（`main/docs/grammar.md`「model」）。
-    ///
-    /// 引数:
-    ///   - owner: model の本体を持つ範囲: `ModelDecl` か、その場で書く model を持つ `UnionMember`。先端が、どちらかを決める
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder
-    fn member_sequence(&self, owner: &Chunk) -> Result<(), hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.memberSequence"))
-    }
-
-    /// op_type は op の関数の型が来る: 戻り値（省ける）と、節 `throws`、`reads`、`effects` の並び（`main/docs/grammar.md`「op」の `OpDecl` の、
-    /// `:` の後ろから、`;` か本体の前まで）。
-    ///
-    /// op の節では、`outer` を、節の頭と読まない（未決: #641）: `fn f(): outer throws E;` の `outer` は、戻り値の型の名前で、
-    /// `fn f(): User outer throws E;` は、順序の違反。この葉が返す `ThrowsClause.outer` は、いつも、ない。
-    ///
-    /// @return 読んだ関数の型と、その後ろの位置
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn op_type(&self, at: &Cursor) -> Result<FnTypeRead, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.opType"))
-    }
-
-    /// wiring_body は配線の本体（`main/docs/grammar.md`「配線」の `Block`）を、入れ子の中のブロックまで、一度読み、木と、誤りを返す。
-    ///
-    /// - 木と、生成規則の対応、文と式の読み分けは、要求 `Requirement.ANALYZER_REQ13`、`Requirement.ANALYZER_REQ14`、
-    ///   `Requirement.ANALYZER_REQ15`。
-    /// - 誤りは、投げずに、違反（`Violation`）で返す: 単位（要求 `Requirement.ANALYZER_REQ4` の、配線の本体の中の単位）ごとに、
-    ///   一つまで。順序の違反の位置は、要求 `Requirement.ANALYZER_REQ1`。違反の種類は、分類 `Fault`。
-    /// - 誤りのある単位は、木から欠け、欠けた所は、`unread` に入る（要求 `Requirement.ANALYZER_REQ13`）。
-    /// - 要素の区切りは、範囲（`Chunk.body`）のとおり: 文一つ、アーム一つが、範囲一つ。`try` の文は、範囲二つ。
-    ///
-    /// 引数:
-    ///   - owner: 配線の本体を持てる宣言の範囲（op、exception、decorator） @return 本体の木と、違反。範囲が本体を持たなければ（先端が `{` で終わらない）、木は、なく、違反は、空
-    fn wiring_body(&self, owner: &Chunk) -> Result<WiringRead, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.wiringBody"))
-    }
-
-    /// effect_type は効果の関数の型が来て、並びが終わる（`main/docs/grammar.md`「exception / effect / read」の `EffectDecl` の、`:` の後ろ）:
-    /// 戻り値の型（省ける）、`throws` と例外の並び（省ける）、`effects`、宛先。
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn effect_type(&self, at: &Cursor) -> Result<EffectType, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.effectType"))
-    }
-
-    /// classify_subject は分類の対象が来て、並びが終わる（`main/docs/grammar.md`「classify」の `ClassifyDecl` の、名前の後ろ）: `of`、対象
-    /// （`ClassifySubject`）、`{`。
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn classify_subject(&self, at: &Cursor) -> Result<ClassifySubject, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.classifySubject"))
-    }
-
-    /// case_typings はケースの名前の後ろが来て、並びが終わる（`main/docs/grammar.md`「classify」の `ClassifyCase` の、名前の後ろ）: `:` と、`,` で
-    /// 区切った `CaseTyping`。何も書いていなければ、空。
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn case_typings(&self, at: &Cursor) -> Result<Vec<CaseTyping>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.caseTypings"))
-    }
-
-    /// decorator_head は `DecoratorDecl` の、修飾、先端の、名前の後ろ、終端の順序を確かめ、宣言の木を返す（`main/docs/grammar.md`「decorator の宣言」）。
-    ///
-    /// 形は、三つ: `decorator fn`、`for` の形、`=` の形。次も、順序の違反:
-    ///
-    /// - 付ける先が `op` だけの `for` の形（`decorator m for op;`）と、`fn` も `for` も `=` もない形（`decorator m;`）。
-    /// - `for` の形の、付ける先の後ろの、節か、本体。
-    /// - `CaseKind` の `of` の後ろの、省略可能な型（いちばん外が `?` か、`nullable<…>`）: `for case of M?`、`any case of M??`。
-    ///   引数の型（`ParamType`）の、いちばん後ろの `?` 一つは、引数を省ける印（`AnyType.optional`）で、型には、数えない。
-    /// - `any case …` の後ろの `on 状態.操作`（`any case on orders.put`、`any case of never on orders.put`。未決: #642）。`of` の
-    ///   後ろの型に続く `on` は、型の絞り込み（`OnType`）として読む（`any case of M on K.A`）。
-    ///
-    /// 修飾のうち、核の印（`CoreMark`）は、`marks` に、ほかのデコレータの適用は、`modifiers.decorators` に入る。
-    ///
-    /// 引数:
-    ///   - named: 宣言の名前を読んだ結果（配線 `declaredName`）。木の `name` は、`named.token`。先端の残りは、`named.next` から 読む。`decorator fn` の形かは、先端の、名前の前の字句が、`fn` かで分ける
-    ///   - body: 範囲の本体の木（葉 `wiringBody` が返したもの）。`decorator fn` の形の木の、`FnDecorator.body` に入る
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    fn decorator_head(&self, chunk: &Chunk, named: &Step, body: &Option<Block>) -> Result<DecoratorDecl, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.decoratorHead"))
-    }
-
-    /// duplicates は宣言の表の行のうち、同じスコープ（`Declaration.namespace`）に、同じ名前の、`table` の前の行か、`known` の行があるものを返す。
-    /// 並びは、表の順。
-    ///
-    /// 引数:
-    ///   - table: 宣言の表。ファイルの行を、ファイルの順、その中で、書いた順に並べたもの
-    ///   - known: 先にある宣言の表。どの行も、`table` のすべての行より、前にあるものとして比べる
-    fn duplicates(&self, table: &Vec<Entry>, known: &Vec<Entry>) -> Result<Vec<Entry>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.duplicates"))
-    }
-
-    /// core_named は宣言の表の行のうち、型と分類の宣言（分類 `Kind` の `Model`、`Scalar`、`AmbientScalar`、`Union`、`Exception`、`Classify`）で、名前が、核の型と
-    /// 形の名前（`main/docs/grammar.md`「予約語」の 14 語）のものを返す。並びは、表の順。
-    fn core_named(&self, table: &Vec<Entry>) -> Result<Vec<Entry>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.coreNamed"))
-    }
-
-    /// folded は畳んだ名前: 名前の、大文字を小文字にし、`_` を除いたもの
-    fn folded(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.folded"))
-    }
-
-    /// similar は宣言の表の行のうち、同じスコープ（`Declaration.namespace`）の、同じ組（分類 `Group`）に、畳んだ名前（葉 `folded`）が同じで、
-    /// 名前の違う、`table` の前の行か、`known` の行があるものを返す。葉 `duplicates(table, known)` が返す行は、返さない。
-    /// 並びは、表の順。
-    ///
-    /// 未決: #658
-    ///
-    /// 引数:
-    ///   - table: 宣言の表。ファイルの行を、ファイルの順、その中で、書いた順に並べたもの
-    ///   - known: 先にある宣言の表。どの行も、`table` のすべての行より、前にあるものとして比べる
-    fn similar(&self, table: &Vec<Entry>, known: &Vec<Entry>) -> Result<Vec<Entry>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.similar"))
-    }
-
-    /// duplicate_message は同じ名前の宣言のメッセージ。文は、この op の実装が決める
-    fn duplicate_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.duplicateMessage"))
-    }
-
-    /// similar_message は似た名前の宣言のメッセージ。文は、この op の実装が決める
-    fn similar_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.similarMessage"))
-    }
-
-    /// vocabulary_duplicate_message は語彙どうしの、同じ名前の宣言のメッセージ。文は、この op の実装が決める
-    fn vocabulary_duplicate_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.vocabularyDuplicateMessage"))
-    }
-
-    /// core_name_message は核の型と形の名前の宣言のメッセージ。文は、この op の実装が決める
-    fn core_name_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.coreNameMessage"))
-    }
-
-    /// rivals は宣言の木から、宣言の中で宣言する名前と、比べる相手を取り出す。並びは、書いた順。
-    ///
-    /// | 名前 | `peers` | `guarded` |
-    /// |---|---|---|
-    /// | フィールド（`Field.name`） | 同じ本体（`ModelDecl.members` か、`ArmType.Inline` 一つ）の、前のフィールド | なし |
-    /// | 引数（`Param.name`、`DecoratorParam.name`。残りの引数も） | 同じ宣言の、前の引数 | `FnDecorator.wrapped` |
-    /// | union のアーム（`UnionMember.name` のうち、`type` のあるもの） | なし | 同じ union の、前のアーム |
-    /// | 分類のケース（`ClassifyCase.name`） | なし | 同じ分類の、前のケース |
-    ///
-    /// ほかの名前（`Override.name`、`Index.name`、名前だけの `UnionMember`、配線の本体の中の名前）は、返さず、相手にもしない。
-    ///
-    /// 未決: #660
-    fn rivals(&self, tree: &Tree) -> Result<Vec<Rival>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.rivals"))
-    }
-
-    /// rival_message は相手と重なる名前のメッセージ。文は、この op の実装が決める
-    fn rival_message(&self, rival: &Rival) -> Result<String, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.rivalMessage"))
-    }
-
-    /// uses は宣言の木に書いた、宣言を指す名前。並びは、書いた順。探し方（葉 `lookup`）は、どの位置の名前も、同じ。
-    ///
-    /// 返すのは、宣言の名前を書く位置の字句: 型、節と効果の `throws`、宛先、デコレータの適用と、説明のコメントの、文章のある
-    /// デコレータのタグ、`bind` の状態。木のどの所かは、決定 ANALYZER_ADR13、ANALYZER_ADR14。状態の名前と操作（`orders.put`）は、
-    /// 字句一つのまま返す。
-    ///
-    /// 返さないのは:
-    /// - 型の式の、核の型と形の名前（葉 `coreNamed` と同じ）。
-    /// - `decorator fn` の節の、その宣言の引数の名前（`catches error` の `error`）と、引数の名前で始まる名前（`table.put`）。包む
-    ///   相手を受ける引数（`next`）は、ここで言う引数に、数えない。
-    /// - デコレータを付けられない所（union のアーム）の、コメントのタグ。
-    fn uses(&self, tree: &Tree) -> Result<Vec<Token>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.uses"))
-    }
-
-    /// lookup は名前一つを、仕様と語彙の、宣言と名前空間から探す。仕様の宣言と、語彙の宣言は、分けず、`export` は、見ない。
-    /// 同じ名前空間に、同じ名前の宣言が二つあれば、宣言の表（仕様、語彙の順）で、先にある宣言を指す。
-    ///
-    /// - 修飾しない名前は、書いた所の名前空間の宣言。なければ、ファイルの直下の宣言。外側の名前空間の宣言は、探さない。
-    /// - 修飾した名前は、最後の要素の前までが、名前空間の名前で、最後の要素が、その名前空間の宣言。名前空間の名前は、
-    ///   書いた所によらず、いちばん外側から読む。
-    /// - 名前空間の名前は、名前空間のブロックの名前（`Space` の `Heading.name`）。`namespace a.b { }` だけがあるとき、`a` は、
-    ///   名前空間の名前でない。
-    /// - `Outcome.Member` の、最後の要素の前までが指す宣言は、名前そのものと同じに探す。
-    /// - 二つ以上のケースに当たる名前は、`Ambiguous`、`Found`、`Namespace`、`Member`、`Missing` の順で、最初に当たるもの。
-    ///
-    /// 引数:
-    ///   - name: 葉 `uses` が返した名前
-    ///   - placed: その名前のある宣言
-    fn lookup(&self, name: &Token, placed: &Placed, spec: &FileRead, vocabulary: &FileRead) -> Result<Lookup, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.lookup"))
-    }
-
-    /// missing_message は見つからない名前のメッセージ。文は、この op の実装が決める
-    fn missing_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.missingMessage"))
-    }
-
-    /// ambiguous_message は曖昧な名前のメッセージ。文は、この op の実装が決める
-    fn ambiguous_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.ambiguousMessage"))
-    }
-
-    /// claimed はブロックのうち、名前が、語彙のブロックの名前と同じか、その下のもの。下は、`.` で区切った要素の並びの、前が同じこと
-    /// （`acme.auth.x` は、`acme.auth` の下。`acme` と `acme.authx` は、下でない）。並びは、`spaces` の順。
-    ///
-    /// 引数:
-    ///   - spaces: 仕様のファイルのブロック
-    ///   - vocabulary: 語彙のファイルのブロック
-    fn claimed(&self, spaces: &Vec<Space>, vocabulary: &Vec<Space>) -> Result<Vec<Space>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.claimed"))
-    }
-
-    /// outermost はブロックのうち、外側の名前（`Heading.outer`）が、並びのどのブロックの名前でもないもの。並びは、`spaces` の順
-    fn outermost(&self, spaces: &Vec<Space>) -> Result<Vec<Space>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.outermost"))
-    }
-
-    /// claimed_message は語彙の名前空間に書いたブロックのメッセージ。文は、この op の実装が決める
-    fn claimed_message(&self, space: &Space) -> Result<String, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.claimedMessage"))
+    ///   - spec: 仕様のファイルを読んだもの
+    ///   - vocabulary: 語彙のファイルを読んだもの
+    fn linked(&self, spec: &Wired, vocabulary: &Wired) -> Result<Linked, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.linked"))
     }
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
 pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
-    pub(super) fault: std::rc::Rc<dyn FaultCases>,
-    pub(super) kind: std::rc::Rc<dyn KindCases>,
-    pub(super) model_member: std::rc::Rc<dyn ModelMemberCases>,
-    pub(super) rivalry: std::rc::Rc<dyn RivalryCases>,
-    pub(super) role: std::rc::Rc<dyn RoleCases>,
-    pub(super) word: std::rc::Rc<dyn WordCases>,
 }
 
 impl Impl {
-    /// new は Impl を組み立てる。引数の並びは、leaves、分類の述語（FQN の辞書順）。
+    /// new は Impl を組み立てる。引数の並びは、leaves。
     pub fn new(
         leaves: std::rc::Rc<dyn Leaves>,
-        fault: std::rc::Rc<dyn FaultCases>,
-        kind: std::rc::Rc<dyn KindCases>,
-        model_member: std::rc::Rc<dyn ModelMemberCases>,
-        rivalry: std::rc::Rc<dyn RivalryCases>,
-        role: std::rc::Rc<dyn RoleCases>,
-        word: std::rc::Rc<dyn WordCases>,
     ) -> Impl {
         Impl {
             leaves,
-            fault,
-            kind,
-            model_member,
-            rivalry,
-            role,
-            word,
         }
     }
 
-    /// tokens はファイルの中身を、字句に分ける（`main/docs/grammar.md`「字句」）。誤りは、見つけない。
-    ///
-    /// - 返す `Cursor` の `rest` は、ファイルの字句のすべて。`end` の位置は、ファイルの終わり: 中身の、最後の文字の後ろの、長さの
-    ///   ない位置（最後の字句の後ろに、空白やコメントがあれば、その後ろ）。
-    /// - 空白として読み飛ばす文字は、四つ: スペース（U+0020）、タブ（U+0009）、LF（U+000A）、CR（U+000D）。ほかの、字句を
-    ///   作らない文字（全角の空白 U+3000、フォームフィード U+000C など）は、字句として読めない文字の並び。
-    /// - 字句として読めない文字の並びと、型の範囲を超えるリテラルも、一つの字句にする。
-    pub(crate) fn tokens(&self, file: &hozo_common::generated::SourceFile) -> Result<Cursor, hozo_runtime::Error> {
-        self.leaves.tokens(file)
-    }
-
-    /// scopes は字句の並びから、名前空間ごとに、直下のコードを切り出し、名前空間の頭の順序（`main/docs/grammar.md`「ファイルと宣言」の `Decl` と
-    /// `NamespaceDecl`: 説明のコメント、`namespace`、名前、`{`、対の `}`。デコレータの適用と `export` は、前に書けない）と、名前空間の説明の
-    /// コメントの中のタグを確かめる。
-    ///
-    /// - 名前空間の入れ子は、ここでほどく。名前空間の始まりは、分類 `Boundary` が決める。
-    /// - 頭の順序に違反のある名前空間は、違反一つ（`Scoping.violations`）にし、中の名前空間も含めて、`Scoping.scopes` に入れない。
-    /// - 名前空間の説明のコメントの中の、タグの違反（葉 `plainTagViolations` と同じ決まり）も、`Scoping.violations` に入れる。
-    ///   その名前空間は、`Scoping.scopes` に入れる。
-    /// - 並び `Scoping.scopes` は、ファイルの直下の `Scope`、その後ろに、名前空間の `Scope` を、始まりの順。
-    /// - 並び `Scoping.headings` は、`Scoping.scopes` に入れた名前空間のブロックごとに、一つ。同じ名前のブロックが二つあれば、二つ。
+    /// scoped は段 1: ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出し、名前空間の頭（`main/docs/grammar.md`「ファイルと宣言」の
+    /// `NamespaceDecl`）と、名前空間の説明のコメントの中のタグを確かめる。頭に違反のある名前空間は、中の名前空間も含めて、切り出さない。
     ///
     /// 引数:
-    ///   - tokens: ファイルの字句（葉 `tokens` が返した `Cursor`）
-    pub(crate) fn scopes(&self, tokens: &Cursor) -> Result<Scoping, hozo_runtime::Error> {
-        self.leaves.scopes(tokens)
+    ///   - files: 読むファイル。並びは、渡された順
+    pub(crate) fn scoped(&self, files: &Vec<hozo_common::generated::SourceFile>) -> Result<Scoped, hozo_runtime::Error> {
+        self.leaves.scoped(files)
     }
 
-    /// chunks は名前空間の直下のコードを、宣言ごとの範囲に分ける。並びは、コードの順。誤りは、見つけない。宣言の種類も、名前も、読まない。
+    /// headed は段 2: 名前空間の直下のコードを、宣言ごとに分け、宣言の、説明のコメントの中のタグ、頭、model、union、classify の本体の要素を
+    /// 読む。宣言の頭は、名前までを読んでから、その後ろを読む: 名前まで読めた宣言は、宣言の表に入る（`Requirement.ANALYZER_REQ5`）。
     ///
-    /// 本体の中の要素は、本体を持つ範囲の `Chunk.body` に入る。範囲の始まりは、分類 `Boundary` が決める。どの字句も、ちょうど一つの
-    /// 範囲の、修飾、先端、終端のどれかに入り、どの範囲も、字句を一つ以上持つ。`Chunk.range` の決まりは、`Requirement.ANALYZER_REQ8` の「範囲」。
-    pub(crate) fn chunks(&self, scope: &Scope) -> Result<Vec<Chunk>, hozo_runtime::Error> {
-        self.leaves.chunks(scope)
+    /// 読み方の未決: op の節の `outer`（`fn f(): outer throws E;` の `outer` は、戻り値の型の名前。未決: #641）、`any case …` の後ろの
+    /// `on 状態.操作`（未決: #642）、`any case of M? on K.A` の `?`（未決: #643）。
+    pub(crate) fn headed(&self, scoped: &Scoped) -> Result<Headed, hozo_runtime::Error> {
+        self.leaves.headed(scoped)
     }
 
-    /// tag_violations は説明のコメントの中の、タグの違反を返す（`main/docs/grammar.md`「ドキュメンテーションコメント」）。違反は、説明のコメント一つに
-    /// つき、一つまで。説明のコメントがなければ、空。
-    ///
-    /// 違反になるのは、文章のないデコレータのタグと、形の崩れたタグ（名前がない、`@param` の名前が修飾されている、`@see` に説明が
-    /// ある）。タグが指すデコレータを、そこに書けるかは、確かめない。
+    /// wired は段 3: 段 2 が木にした宣言の、配線の本体を、入れ子の中のブロックまで、一度読み、宣言の木に入れる
+    pub(crate) fn wired(&self, headed: &Headed) -> Result<Wired, hozo_runtime::Error> {
+        self.leaves.wired(headed)
+    }
+
+    /// mistakes は三つの段が見つけた、構文の誤り
+    pub(crate) fn mistakes(&self, wired: &Wired) -> Result<Mistakes, hozo_runtime::Error> {
+        self.leaves.mistakes(wired)
+    }
+
+    /// trees_of は宣言の木の並び: ファイルの順、その中は `Requirement.ANALYZER_REQ8` の並び
+    pub(crate) fn trees_of(&self, wired: &Wired) -> Result<Vec<Tree>, hozo_runtime::Error> {
+        self.leaves.trees_of(wired)
+    }
+
+    /// linked は名前の段: 仕様のファイルと、語彙のファイルの、宣言の頭の木と、宣言の表と、名前空間のブロックから、名前を確かめ、木に書いた
+    /// 名前を解決する。配線の本体の中の名前は、読まない。
     ///
     /// 引数:
-    ///   - modifiers: 範囲の修飾（`Chunk.modifiers`）
-    pub(crate) fn tag_violations(&self, modifiers: &Cursor) -> Result<Vec<Violation>, hozo_runtime::Error> {
-        self.leaves.tag_violations(modifiers)
-    }
-
-    /// plain_tag_violations はデコレータを付けられない所（union のアーム）の、説明のコメントの中の、タグの違反を返す。葉 `tagViolations` の違反に加えて、
-    /// デコレータのタグも、違反。
-    ///
-    /// 引数:
-    ///   - modifiers: 範囲の修飾（`Chunk.modifiers`）
-    pub(crate) fn plain_tag_violations(&self, modifiers: &Cursor) -> Result<Vec<Violation>, hozo_runtime::Error> {
-        self.leaves.plain_tag_violations(modifiers)
-    }
-
-    /// enclosed は位置の先頭が `(` なら、対の `)` までを取り出す。
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder
-    pub(crate) fn enclosed(&self, at: &Cursor) -> Result<Enclosed, hozo_runtime::Error> {
-        self.leaves.enclosed(at)
-    }
-
-    /// separated は字句の並びを、丸括弧（`(` と `)`）の外の `,` で分ける。空の並びは、要素を持たない
-    pub(crate) fn separated(&self, at: &Cursor) -> Result<Vec<Cursor>, hozo_runtime::Error> {
-        self.leaves.separated(at)
-    }
-
-    /// step は字句を一つ読む。字句が残っていなければ、並びの終わりを表す字句（`Cursor.end`）を読み、位置は進まない。
-    ///
-    /// Throws: hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn step(&self, at: &Cursor) -> Result<Step, hozo_runtime::Error> {
-        self.leaves.step(at)
-    }
-
-    /// type_expr は型の式が来る（`main/docs/grammar.md`「型」の `Type`）。`void` と `never` は、型の式でない。
-    ///
-    /// @return 読んだ型の式と、その後ろの位置
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn type_expr(&self, at: &Cursor) -> Result<TypeRead, hozo_runtime::Error> {
-        self.leaves.type_expr(at)
-    }
-
-    /// decorators はデコレータの適用が、0 個以上、来る（`main/docs/grammar.md`「デコレータの適用」の `Decorator`）。
-    ///
-    /// 適用の名前は、`main/docs/grammar.md`「識別子」の `DecoratorRef`: 最後の要素だけ、予約語でよい（`@http.default`、`@effects`、
-    /// `@fn`）。最後でない要素が予約語の名前（`@a.op.x`）は、順序の違反。
-    ///
-    /// @return 読んだ適用と、その後ろの位置
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn decorators(&self, at: &Cursor) -> Result<DecoratorsRead, hozo_runtime::Error> {
-        self.leaves.decorators(at)
-    }
-
-    /// order_message は順序の違反のメッセージ。文は、この op の実装が決める。
-    ///
-    /// 引数:
-    ///   - expected: その位置に来るはずだったもの
-    ///   - found: 来た字句
-    pub(crate) fn order_message(&self, expected: &String, found: &Token) -> Result<String, hozo_runtime::Error> {
-        self.leaves.order_message(expected, found)
-    }
-
-    /// unreadable_message は読めない字句のメッセージ
-    pub(crate) fn unreadable_message(&self, found: &Token) -> Result<String, hozo_runtime::Error> {
-        self.leaves.unreadable_message(found)
-    }
-
-    /// range_message は範囲を超えるリテラルのメッセージ
-    pub(crate) fn range_message(&self, found: &Token) -> Result<String, hozo_runtime::Error> {
-        self.leaves.range_message(found)
-    }
-
-    /// member_sequence は model の本体（`ModelBody`）の、要素の並びを確かめる: `Field` と `Override` の並びか、`Index` 一つだけ。
-    ///
-    /// `Index` を書けるのは、先端に `extends` のない `ModelDecl` の本体だけ。`extends` を持つ model の本体と、その場で書く model
-    /// （union のメンバーの本体）の `Index` は、並びの違反（`main/docs/grammar.md`「model」）。
-    ///
-    /// 引数:
-    ///   - owner: model の本体を持つ範囲: `ModelDecl` か、その場で書く model を持つ `UnionMember`。先端が、どちらかを決める
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder
-    pub(crate) fn member_sequence(&self, owner: &Chunk) -> Result<(), hozo_runtime::Error> {
-        self.leaves.member_sequence(owner)
-    }
-
-    /// op_type は op の関数の型が来る: 戻り値（省ける）と、節 `throws`、`reads`、`effects` の並び（`main/docs/grammar.md`「op」の `OpDecl` の、
-    /// `:` の後ろから、`;` か本体の前まで）。
-    ///
-    /// op の節では、`outer` を、節の頭と読まない（未決: #641）: `fn f(): outer throws E;` の `outer` は、戻り値の型の名前で、
-    /// `fn f(): User outer throws E;` は、順序の違反。この葉が返す `ThrowsClause.outer` は、いつも、ない。
-    ///
-    /// @return 読んだ関数の型と、その後ろの位置
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn op_type(&self, at: &Cursor) -> Result<FnTypeRead, hozo_runtime::Error> {
-        self.leaves.op_type(at)
-    }
-
-    /// wiring_body は配線の本体（`main/docs/grammar.md`「配線」の `Block`）を、入れ子の中のブロックまで、一度読み、木と、誤りを返す。
-    ///
-    /// - 木と、生成規則の対応、文と式の読み分けは、要求 `Requirement.ANALYZER_REQ13`、`Requirement.ANALYZER_REQ14`、
-    ///   `Requirement.ANALYZER_REQ15`。
-    /// - 誤りは、投げずに、違反（`Violation`）で返す: 単位（要求 `Requirement.ANALYZER_REQ4` の、配線の本体の中の単位）ごとに、
-    ///   一つまで。順序の違反の位置は、要求 `Requirement.ANALYZER_REQ1`。違反の種類は、分類 `Fault`。
-    /// - 誤りのある単位は、木から欠け、欠けた所は、`unread` に入る（要求 `Requirement.ANALYZER_REQ13`）。
-    /// - 要素の区切りは、範囲（`Chunk.body`）のとおり: 文一つ、アーム一つが、範囲一つ。`try` の文は、範囲二つ。
-    ///
-    /// 引数:
-    ///   - owner: 配線の本体を持てる宣言の範囲（op、exception、decorator） @return 本体の木と、違反。範囲が本体を持たなければ（先端が `{` で終わらない）、木は、なく、違反は、空
-    pub(crate) fn wiring_body(&self, owner: &Chunk) -> Result<WiringRead, hozo_runtime::Error> {
-        self.leaves.wiring_body(owner)
-    }
-
-    /// effect_type は効果の関数の型が来て、並びが終わる（`main/docs/grammar.md`「exception / effect / read」の `EffectDecl` の、`:` の後ろ）:
-    /// 戻り値の型（省ける）、`throws` と例外の並び（省ける）、`effects`、宛先。
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn effect_type(&self, at: &Cursor) -> Result<EffectType, hozo_runtime::Error> {
-        self.leaves.effect_type(at)
-    }
-
-    /// classify_subject は分類の対象が来て、並びが終わる（`main/docs/grammar.md`「classify」の `ClassifyDecl` の、名前の後ろ）: `of`、対象
-    /// （`ClassifySubject`）、`{`。
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn classify_subject(&self, at: &Cursor) -> Result<ClassifySubject, hozo_runtime::Error> {
-        self.leaves.classify_subject(at)
-    }
-
-    /// case_typings はケースの名前の後ろが来て、並びが終わる（`main/docs/grammar.md`「classify」の `ClassifyCase` の、名前の後ろ）: `:` と、`,` で
-    /// 区切った `CaseTyping`。何も書いていなければ、空。
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn case_typings(&self, at: &Cursor) -> Result<Vec<CaseTyping>, hozo_runtime::Error> {
-        self.leaves.case_typings(at)
-    }
-
-    /// decorator_head は `DecoratorDecl` の、修飾、先端の、名前の後ろ、終端の順序を確かめ、宣言の木を返す（`main/docs/grammar.md`「decorator の宣言」）。
-    ///
-    /// 形は、三つ: `decorator fn`、`for` の形、`=` の形。次も、順序の違反:
-    ///
-    /// - 付ける先が `op` だけの `for` の形（`decorator m for op;`）と、`fn` も `for` も `=` もない形（`decorator m;`）。
-    /// - `for` の形の、付ける先の後ろの、節か、本体。
-    /// - `CaseKind` の `of` の後ろの、省略可能な型（いちばん外が `?` か、`nullable<…>`）: `for case of M?`、`any case of M??`。
-    ///   引数の型（`ParamType`）の、いちばん後ろの `?` 一つは、引数を省ける印（`AnyType.optional`）で、型には、数えない。
-    /// - `any case …` の後ろの `on 状態.操作`（`any case on orders.put`、`any case of never on orders.put`。未決: #642）。`of` の
-    ///   後ろの型に続く `on` は、型の絞り込み（`OnType`）として読む（`any case of M on K.A`）。
-    ///
-    /// 修飾のうち、核の印（`CoreMark`）は、`marks` に、ほかのデコレータの適用は、`modifiers.decorators` に入る。
-    ///
-    /// 引数:
-    ///   - named: 宣言の名前を読んだ結果（配線 `declaredName`）。木の `name` は、`named.token`。先端の残りは、`named.next` から 読む。`decorator fn` の形かは、先端の、名前の前の字句が、`fn` かで分ける
-    ///   - body: 範囲の本体の木（葉 `wiringBody` が返したもの）。`decorator fn` の形の木の、`FnDecorator.body` に入る
-    ///
-    /// Throws: hozo.analyzer.OutOfOrder, hozo.analyzer.Unreadable, hozo.analyzer.OutOfRange
-    pub(crate) fn decorator_head(&self, chunk: &Chunk, named: &Step, body: &Option<Block>) -> Result<DecoratorDecl, hozo_runtime::Error> {
-        self.leaves.decorator_head(chunk, named, body)
-    }
-
-    /// duplicates は宣言の表の行のうち、同じスコープ（`Declaration.namespace`）に、同じ名前の、`table` の前の行か、`known` の行があるものを返す。
-    /// 並びは、表の順。
-    ///
-    /// 引数:
-    ///   - table: 宣言の表。ファイルの行を、ファイルの順、その中で、書いた順に並べたもの
-    ///   - known: 先にある宣言の表。どの行も、`table` のすべての行より、前にあるものとして比べる
-    pub(crate) fn duplicates(&self, table: &Vec<Entry>, known: &Vec<Entry>) -> Result<Vec<Entry>, hozo_runtime::Error> {
-        self.leaves.duplicates(table, known)
-    }
-
-    /// core_named は宣言の表の行のうち、型と分類の宣言（分類 `Kind` の `Model`、`Scalar`、`AmbientScalar`、`Union`、`Exception`、`Classify`）で、名前が、核の型と
-    /// 形の名前（`main/docs/grammar.md`「予約語」の 14 語）のものを返す。並びは、表の順。
-    pub(crate) fn core_named(&self, table: &Vec<Entry>) -> Result<Vec<Entry>, hozo_runtime::Error> {
-        self.leaves.core_named(table)
-    }
-
-    /// folded は畳んだ名前: 名前の、大文字を小文字にし、`_` を除いたもの
-    pub(crate) fn folded(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
-        self.leaves.folded(name)
-    }
-
-    /// similar は宣言の表の行のうち、同じスコープ（`Declaration.namespace`）の、同じ組（分類 `Group`）に、畳んだ名前（葉 `folded`）が同じで、
-    /// 名前の違う、`table` の前の行か、`known` の行があるものを返す。葉 `duplicates(table, known)` が返す行は、返さない。
-    /// 並びは、表の順。
-    ///
-    /// 未決: #658
-    ///
-    /// 引数:
-    ///   - table: 宣言の表。ファイルの行を、ファイルの順、その中で、書いた順に並べたもの
-    ///   - known: 先にある宣言の表。どの行も、`table` のすべての行より、前にあるものとして比べる
-    pub(crate) fn similar(&self, table: &Vec<Entry>, known: &Vec<Entry>) -> Result<Vec<Entry>, hozo_runtime::Error> {
-        self.leaves.similar(table, known)
-    }
-
-    /// duplicate_message は同じ名前の宣言のメッセージ。文は、この op の実装が決める
-    pub(crate) fn duplicate_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
-        self.leaves.duplicate_message(name)
-    }
-
-    /// similar_message は似た名前の宣言のメッセージ。文は、この op の実装が決める
-    pub(crate) fn similar_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
-        self.leaves.similar_message(name)
-    }
-
-    /// vocabulary_duplicate_message は語彙どうしの、同じ名前の宣言のメッセージ。文は、この op の実装が決める
-    pub(crate) fn vocabulary_duplicate_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
-        self.leaves.vocabulary_duplicate_message(name)
-    }
-
-    /// core_name_message は核の型と形の名前の宣言のメッセージ。文は、この op の実装が決める
-    pub(crate) fn core_name_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
-        self.leaves.core_name_message(name)
-    }
-
-    /// rivals は宣言の木から、宣言の中で宣言する名前と、比べる相手を取り出す。並びは、書いた順。
-    ///
-    /// | 名前 | `peers` | `guarded` |
-    /// |---|---|---|
-    /// | フィールド（`Field.name`） | 同じ本体（`ModelDecl.members` か、`ArmType.Inline` 一つ）の、前のフィールド | なし |
-    /// | 引数（`Param.name`、`DecoratorParam.name`。残りの引数も） | 同じ宣言の、前の引数 | `FnDecorator.wrapped` |
-    /// | union のアーム（`UnionMember.name` のうち、`type` のあるもの） | なし | 同じ union の、前のアーム |
-    /// | 分類のケース（`ClassifyCase.name`） | なし | 同じ分類の、前のケース |
-    ///
-    /// ほかの名前（`Override.name`、`Index.name`、名前だけの `UnionMember`、配線の本体の中の名前）は、返さず、相手にもしない。
-    ///
-    /// 未決: #660
-    pub(crate) fn rivals(&self, tree: &Tree) -> Result<Vec<Rival>, hozo_runtime::Error> {
-        self.leaves.rivals(tree)
-    }
-
-    /// rival_message は相手と重なる名前のメッセージ。文は、この op の実装が決める
-    pub(crate) fn rival_message(&self, rival: &Rival) -> Result<String, hozo_runtime::Error> {
-        self.leaves.rival_message(rival)
-    }
-
-    /// uses は宣言の木に書いた、宣言を指す名前。並びは、書いた順。探し方（葉 `lookup`）は、どの位置の名前も、同じ。
-    ///
-    /// 返すのは、宣言の名前を書く位置の字句: 型、節と効果の `throws`、宛先、デコレータの適用と、説明のコメントの、文章のある
-    /// デコレータのタグ、`bind` の状態。木のどの所かは、決定 ANALYZER_ADR13、ANALYZER_ADR14。状態の名前と操作（`orders.put`）は、
-    /// 字句一つのまま返す。
-    ///
-    /// 返さないのは:
-    /// - 型の式の、核の型と形の名前（葉 `coreNamed` と同じ）。
-    /// - `decorator fn` の節の、その宣言の引数の名前（`catches error` の `error`）と、引数の名前で始まる名前（`table.put`）。包む
-    ///   相手を受ける引数（`next`）は、ここで言う引数に、数えない。
-    /// - デコレータを付けられない所（union のアーム）の、コメントのタグ。
-    pub(crate) fn uses(&self, tree: &Tree) -> Result<Vec<Token>, hozo_runtime::Error> {
-        self.leaves.uses(tree)
-    }
-
-    /// lookup は名前一つを、仕様と語彙の、宣言と名前空間から探す。仕様の宣言と、語彙の宣言は、分けず、`export` は、見ない。
-    /// 同じ名前空間に、同じ名前の宣言が二つあれば、宣言の表（仕様、語彙の順）で、先にある宣言を指す。
-    ///
-    /// - 修飾しない名前は、書いた所の名前空間の宣言。なければ、ファイルの直下の宣言。外側の名前空間の宣言は、探さない。
-    /// - 修飾した名前は、最後の要素の前までが、名前空間の名前で、最後の要素が、その名前空間の宣言。名前空間の名前は、
-    ///   書いた所によらず、いちばん外側から読む。
-    /// - 名前空間の名前は、名前空間のブロックの名前（`Space` の `Heading.name`）。`namespace a.b { }` だけがあるとき、`a` は、
-    ///   名前空間の名前でない。
-    /// - `Outcome.Member` の、最後の要素の前までが指す宣言は、名前そのものと同じに探す。
-    /// - 二つ以上のケースに当たる名前は、`Ambiguous`、`Found`、`Namespace`、`Member`、`Missing` の順で、最初に当たるもの。
-    ///
-    /// 引数:
-    ///   - name: 葉 `uses` が返した名前
-    ///   - placed: その名前のある宣言
-    pub(crate) fn lookup(&self, name: &Token, placed: &Placed, spec: &FileRead, vocabulary: &FileRead) -> Result<Lookup, hozo_runtime::Error> {
-        self.leaves.lookup(name, placed, spec, vocabulary)
-    }
-
-    /// missing_message は見つからない名前のメッセージ。文は、この op の実装が決める
-    pub(crate) fn missing_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
-        self.leaves.missing_message(name)
-    }
-
-    /// ambiguous_message は曖昧な名前のメッセージ。文は、この op の実装が決める
-    pub(crate) fn ambiguous_message(&self, name: &Token) -> Result<String, hozo_runtime::Error> {
-        self.leaves.ambiguous_message(name)
-    }
-
-    /// claimed はブロックのうち、名前が、語彙のブロックの名前と同じか、その下のもの。下は、`.` で区切った要素の並びの、前が同じこと
-    /// （`acme.auth.x` は、`acme.auth` の下。`acme` と `acme.authx` は、下でない）。並びは、`spaces` の順。
-    ///
-    /// 引数:
-    ///   - spaces: 仕様のファイルのブロック
-    ///   - vocabulary: 語彙のファイルのブロック
-    pub(crate) fn claimed(&self, spaces: &Vec<Space>, vocabulary: &Vec<Space>) -> Result<Vec<Space>, hozo_runtime::Error> {
-        self.leaves.claimed(spaces, vocabulary)
-    }
-
-    /// outermost はブロックのうち、外側の名前（`Heading.outer`）が、並びのどのブロックの名前でもないもの。並びは、`spaces` の順
-    pub(crate) fn outermost(&self, spaces: &Vec<Space>) -> Result<Vec<Space>, hozo_runtime::Error> {
-        self.leaves.outermost(spaces)
-    }
-
-    /// claimed_message は語彙の名前空間に書いたブロックのメッセージ。文は、この op の実装が決める
-    pub(crate) fn claimed_message(&self, space: &Space) -> Result<String, hozo_runtime::Error> {
-        self.leaves.claimed_message(space)
+    ///   - spec: 仕様のファイルを読んだもの
+    ///   - vocabulary: 語彙のファイルを読んだもの
+    pub(crate) fn linked(&self, spec: &Wired, vocabulary: &Wired) -> Result<Linked, hozo_runtime::Error> {
+        self.leaves.linked(spec, vocabulary)
     }
 }
 
