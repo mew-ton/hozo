@@ -826,7 +826,7 @@ namespace hozo.decisions {
      *
      * @adr.context 仕様は、字句の役目（分類 `Role`、`Word`、`Boundary`、`Kind`）、読んでいる位置（型 `Cursor`、`Step`、`Chunk`）、
      *   字句一つを確かめる配線（`colon`、`bracketOpen` など）、宣言の木の約 70 の型まで書いていて、3,500 行を超え、配線と葉が約 140、
-     *   型が約 90 あった。字句の順序の違反は、例外（`OutOfOrder`、`Unreadable`、`OutOfRange`）で、名前が `confined` で始まる配線が
+     *   型が約 90 あった。字句の順序の違反は、仕様の例外（`OutOfOrder`、`Unreadable`、`OutOfRange`。仕様の model `Unreadable`、`OutOfRange` とは別の宣言）で、名前が `confined` で始まる配線が
      *   受けて、診断にしていた（決定 ANALYZER_ADR2、ANALYZER_ADR3、ANALYZER_ADR5、ANALYZER_ADR6、ANALYZER_ADR8、ANALYZER_ADR9）。
      *   仕様が、プログラムの細部まで写すと、仕様が、実装と同じ量になり、設計として読む価値がなくなる。決定 LANG_ADR456 で、仕様が中を
      *   知らない型（`ambient` の型）を、op の引数と戻り値に書けるようになった。

@@ -18,7 +18,8 @@ pub trait Requirements {
     /// 位置は、その文字の並び。
     /// 指している設計: hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.mistakeDiagnostic、hozo.analyzer.parse
     fn analyzer_req2(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req3 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ3: 型の範囲を超えるリテラルは、診断にする: 重さは error、コードは `LIT_REQ1`、位置は、そのリテラル。
+    /// analyzer_req3 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ3: 型の範囲を超えるリテラルは、診断にする: 重さは error、コードは `LIT_REQ1`、位置は、そのリテラル。名前空間の頭にあるものは、
+    /// 順序の違反（`SYN_REQ3`。`Mistakes.scopes`）。
     ///
     /// - 整数のリテラル（`main/docs/grammar.md`「リテラル」の `Int`）の範囲は、64 ビット符号付きの整数: -9223372036854775808 から
     ///   9223372036854775807 まで。
@@ -225,7 +226,7 @@ pub trait Requirements {
     /// 位置は、その名前（未決: #663）。語彙のファイルに書いた名前も、同じ。
     ///
     /// - 解決する名前は、宣言の名前を書く位置の字句: 型、節と効果の `throws`、宛先、デコレータの適用と、説明のコメントの、文章の
-    ///   あるデコレータのタグ、`bind` の状態。木のどの所かと、解決しない名前は、決定 ANALYZER_ADR13、ANALYZER_ADR14。配線の本体の
+    ///   あるデコレータのタグ、`bind` の状態。配線の本体の
     ///   中の名前は、解決しない。型の式の、核の型と形の名前は、解決しない。
     /// - `decorator fn` の節の、その宣言の引数の名前（`catches error` の `error`）と、引数の名前で始まる名前（`table.put`）は、解決
     ///   しない。包む相手を受ける引数（`next`）は、ここで言う引数に、数えない。
@@ -247,7 +248,8 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
     fn analyzer_req22(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req23 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ23: 指す宣言が見つかった名前（`Requirement.ANALYZER_REQ21`）は、名前ごとに、参照（`Reference`）一つになる。op `references` が、
-    /// 仕様のファイルの名前、語彙のファイルの名前の順に、書いた順で返す。
+    /// 仕様のファイルの名前、語彙のファイルの名前の順に、ファイルの中では
+    /// `Requirement.ANALYZER_REQ8` の宣言の並びと同じ順で返す。
     /// 指している設計: hozo.analyzer.linked、hozo.analyzer.references
     fn analyzer_req23(&self, t: &mut hozo_runtime::testing::Suite);
 }
