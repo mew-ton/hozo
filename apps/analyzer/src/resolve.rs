@@ -96,13 +96,8 @@ pub(crate) fn uses(tree: &Tree) -> Vec<Token> {
             modifiers(&decorator.modifiers, &mut found);
             let all = || decorator.params.iter().chain(&decorator.rest);
             decorator_params(all(), &mut found);
-            // その宣言の引数の名前: 包む相手を受ける引数、引数、残りの引数
-            let own: Vec<&str> = decorator
-                .wrapped
-                .iter()
-                .chain(all().map(|param| &param.name))
-                .map(|name| name.text.as_str())
-                .collect();
+            // その宣言の引数の名前: 引数、残りの引数
+            let own: Vec<&str> = all().map(|param| param.name.text.as_str()).collect();
             clauses(&decorator.clauses, &own, &mut found);
         }
         Tree::Decorator(DecoratorDecl::For(decorator)) => {
@@ -130,7 +125,7 @@ fn modifiers(modifiers: &Modifiers, found: &mut Vec<Token>) {
     found.extend(applied.map(|decorator| decorator.name.clone()));
 }
 
-/// 節に書いた名前: 例外の名前、`halts` の後ろの名前、`reads` と `effects` の要素。`own`（その宣言の引数の名前）は、足さない。
+/// 節に書いた名前: 例外の名前、`halts` の後ろの名前、`reads` と `effects` の要素。先頭の要素が、`own`（その宣言の引数の名前）のどれかである名前は、足さない。
 fn clauses(clauses: &[Clause], own: &[&str], found: &mut Vec<Token>) {
     let mut names: Vec<&Token> = Vec::new();
     for clause in clauses {
@@ -146,9 +141,14 @@ fn clauses(clauses: &[Clause], own: &[&str], found: &mut Vec<Token>) {
     found.extend(
         names
             .into_iter()
-            .filter(|name| !own.contains(&name.text.as_str()))
+            .filter(|name| !own.contains(&first(&name.text)))
             .cloned(),
     );
+}
+
+/// 名前の、先頭の要素。
+fn first(name: &str) -> &str {
+    name.split_once('.').map_or(name, |(head, _)| head)
 }
 
 /// 型の式一つに書いた名前。形の語と、リテラルと、核の型の名前は、足さない。
