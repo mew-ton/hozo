@@ -1203,7 +1203,7 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 
 ## 診断
 
-この文書の規則の、エラーコードと条件と重さの持ち主は、`main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` の、要求のケースと、断り方の例外（決定 LANG_ADR384、LANG_ADR412）。この節の見出しは、規則の背景と、なくした規則の経緯だけを持つ。なくした規則は、前の ID（`NS-4` の形）で書く: 今のエラーコードを、持たない（前の ID と、今のコードの対応は `main/docs/diagnostics.md`「前の ID」）。計算の結果（`Signature`、`Call.bound`）を要する規則は `main/internal/check` が、要しない規則は IR を作るときに `main/internal/sema` が出す（LANG_ADR396〜LANG_ADR404 で足した規則は、どれも後者）。位置は、ケースの説明に書いてなければ、規則の対象（宣言、フィールド、呼び出し、アーム）の `Span`。`hozo.toml` がないとき（`main/docs/config.md`「置き場と探し方」）は、呼び出す側（`main/internal/project`）が CFG_REQ* を除く。
+この文書の規則の、エラーコードと条件と重さの持ち主は、`main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` の、要求のケースと、断り方の例外（決定 LANG_ADR384、LANG_ADR412）。この節の見出しは、規則の背景と、なくした規則の経緯だけを持つ。なくした規則は、前の ID（`NS-4` の形）で書く: 今のエラーコードを、持たない。計算の結果（`Signature`、`Call.bound`）を要する規則は `main/internal/check` が、要しない規則は IR を作るときに `main/internal/sema` が出す（LANG_ADR396〜LANG_ADR404 で足した規則は、どれも後者）。位置は、ケースの説明に書いてなければ、規則の対象（宣言、フィールド、呼び出し、アーム）の `Span`。`hozo.toml` がないとき（`main/docs/config.md`「置き場と探し方」）は、呼び出す側（`main/internal/project`）が CFG_REQ* を除く。
 
 この節の細部は、決定 LANG_ADR341、LANG_ADR351、LANG_ADR376 が決めた。
 

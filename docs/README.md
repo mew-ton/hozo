@@ -20,7 +20,7 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | `plugins/language/docs/` | 本体とプラグインの間の約束（IR、プラグインとのやり取り）、プラグインの要件と、プラグインを書く側が守る原則（`requirements.md`） |
 | `plugins/<名前>/docs/` | そのプラグインの文書。外へ出すパッケージがあれば、その責務と API（`packages.md`） |
 | `editors/vscode/docs/` | VS Code 拡張の文書 |
-| `docs/`（ここ） | どれか一つの持ち物でないもの: この入口、価値と要件、リポジトリの構成、テスト、未決の点。言語とサンプルの、確かめの記録 |
+| `docs/`（ここ） | どれか一つの持ち物でないもの: この入口、価値と要件、リポジトリの構成、テスト |
 
 決定の置き場は、文書と同じ分け方で、持ち主ごとの `spec/decisions/`（`spec/decisions/README.md`「持ち主と置き場」）。
 
@@ -60,8 +60,6 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | [`testing.md`](testing.md) | テストの置き場と書き方、CI | `tests/`、`.github/workflows` |
 | [`test-conventions.md`](test-conventions.md) | テストの規約: Hozo が仕様から求めるテストの、言語によらない決まり（何を担保し、どこで確かめるか。段ごとに、誰が何を作り、誰が何を書くか） | — |
 | [`editors/vscode/docs/editors.md`](../editors/vscode/docs/editors.md) | VS Code 拡張と、シンタックスハイライト（色を付けるものと、その理由）、TextMate の文法 | `editors/vscode` |
-| [`test-weight-trial.md`](test-weight-trial.md) | 求めるテストの重さを、サンプル `order-app` と `shop-server` で数えた記録: 入口ごとのケースの数、人か AI が書くものと Hozo が作るもの、道の上に、人か AI が書いた中身がないケース、例外の広がり（記録） | — |
-| [`wiring-trial.md`](wiring-trial.md) | R6 の、配線の綴りの確かめ: 文法の全体の案と、サンプル `order-app` の op の書き直しと、分かったこと（記録） | — |
 
 ## 言葉
 

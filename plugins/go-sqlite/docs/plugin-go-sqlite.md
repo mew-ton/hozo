@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-トランスパイラ `go-sqlite`（プラグインは `plugins/go-sqlite/`）の、診断の補足（「診断」）と、前の診断の ID との対応（「前の ID」）。`go-sqlite` は、`db` の語彙の付いた状態を、SQLite の表と、その上の読み書きにし、Go の基底 `go`（`plugins/go/spec/go.hozo`）に相乗りする。
+トランスパイラ `go-sqlite`（プラグインは `plugins/go-sqlite/`）の、診断の補足（「診断」）。`go-sqlite` は、`db` の語彙の付いた状態を、SQLite の表と、その上の読み書きにし、Go の基底 `go`（`plugins/go/spec/go.hozo`）に相乗りする。
 
 ほかのことの持ち主（決定 DB_ADR21）:
 
@@ -19,7 +19,7 @@
 この見出しの診断の、エラーコードと条件と重さの持ち主は、`plugins/go-sqlite/spec/go-sqlite.hozo` の、断る要求のケース（`Requirement.GOSQL_REQ13`〜`GOSQL_REQ21`）、warning で知らせる要求のケース（`GOSQL_REQ22`）と、それを指す例外（書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。エラーコードは、要求のケースの名前。同じフィールドに、どの診断を重ねて出さないかも、要求の説明が言う。
 
 - **`go-sqlite` は、`db` の語彙の検査（DB_REQ*。`plugins/db/docs/plugin-db.md`「診断」）を通っていない仕様を受け取ったら、診断にせず、異常終了する**（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。hozoc からは、起きない: 語彙のプラグイン `db` が error を返せば、`emit` は頼まれず、入っていなければ CFG_REQ18（`plugins/go-sqlite/hozo-plugin.toml`）。見るのは、N の検査だけ（ほかの名前空間の DB_REQ* は、見ない）。
-- **断る要求は、このトランスパイラが、出すときに要るもの**（語彙のプラグイン `db` に移さなかったもの。「前の ID」）:
+- **断る要求は、このトランスパイラが、出すときに要るもの**（語彙のプラグイン `db` に移さなかったもの）:
 
   | 要るわけ | 要求 |
   |---|---|
@@ -33,59 +33,3 @@
 
 この節の細部は、決定 DB_ADR17、GOSQL_ADR21 が決めた。
 
-### 前の ID
-
-エラーコードは、前は、診断の ID（`GOSQL-3` の形）だった。前の ID は、コミットの記録や、認めた決定の本文に出てくる。
-
-| 前の ID | 今 |
-|---|---|
-| GOSQL-1、GOSQL-2 | なくなった。語彙のプラグイン `db` の診断に移した（下の表） |
-| GOSQL-3 | `GOSQL_REQ13` |
-| GOSQL-4 | `GOSQL_REQ14` |
-| GOSQL-5 | なくなった。「状態の単位のメソッドの名前が、`db.go` の型のフィールド `db` と当たる（op `db`）」という規則で、起きない: メソッドの名前は先頭を大文字にしたもの（`Db`。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ3`）で、フィールド `db` とは別の名前 |
-| GOSQL-6 | `GOSQL_REQ15` |
-| GOSQL-7〜GOSQL-13 | なくなった。語彙のプラグイン `db` の診断に移した（下の表） |
-| GOSQL-14 | なくなった。「op が、`db` の op のデコレータ（`@db.reads`、`@db.effects`）の言う以外のものを読み書きする」という規則で、op の中身を言うデコレータを、なくした（op は、`read` と効果を呼ぶ配線。決定 DB_ADR9〜DB_ADR12） |
-| GOSQL-15 | なくなった。語彙のプラグイン `db` の診断に移した（下の表） |
-| GOSQL-16 | `GOSQL_REQ16` |
-| GOSQL-17 | `GOSQL_REQ17` |
-| GOSQL-18、GOSQL-19 | なくなった。「`@db.nullable` と、フィールドの型（省略可能かどうか）が食い違う」という規則で、`@db.nullable` をなくした（値がなくてよいかは、フィールドの型の `?`） |
-| GOSQL-20 | なくなった。語彙のプラグイン `db` の診断に移した（下の表） |
-| GOSQL-21 | なくなった。「`read` のデコレータの表が、`read` の読む状態でない」という規則で、デコレータは、表を引数に取らなくなった（表は、`reads` の状態） |
-| GOSQL-22 | なくなった。語彙のプラグイン `db` の診断に移した（下の表） |
-| GOSQL-23 | なくなった。「`@db.reads` に、`read` を二つ以上並べている」という規則（決まるまでの間だけのもの）で、`@db.reads` をなくした |
-| GOSQL-24〜GOSQL-26 | なくなった。語彙のプラグイン `db` の診断に移した（下の表） |
-| GOSQL-27 | `GOSQL_REQ18` |
-| GOSQL-28 | なくなった。語彙のプラグイン `db` の診断に移した（下の表） |
-| GOSQL-29 | `GOSQL_REQ19` |
-| GOSQL-30〜GOSQL-32 | なくなった。語彙のプラグイン `db` の診断に移した（下の表） |
-| GOSQL-33 | `GOSQL_REQ20` |
-| GOSQL-34 | `GOSQL_REQ21` |
-| （ID なし。表の状態が一つもないことの warning） | `GOSQL_REQ22` |
-
-要求の分類 `hozo.gosqlite.Requirement` の、形と振る舞いのケースの名前も、前は、中身を言う名前だった:
-
-| 前の名前 | 今 |
-|---|---|
-| `Requirement.Output` | `GOSQL_REQ1` |
-| `Requirement.Tables` | `GOSQL_REQ2` |
-| `Requirement.Storing` | `GOSQL_REQ3` |
-| `Requirement.StateTypes` | `GOSQL_REQ4` |
-| `Requirement.Reads` | `GOSQL_REQ5` |
-| `Requirement.Effects` | `GOSQL_REQ6` |
-| `Requirement.Conditions` | `GOSQL_REQ7` |
-| `Requirement.Transaction` | `GOSQL_REQ8` |
-| `Requirement.Helpers` | `GOSQL_REQ9` |
-| `Requirement.Comments` | `GOSQL_REQ10` |
-| `Requirement.ForeignKeysOn` | `GOSQL_REQ11` |
-| `Requirement.NestedRollback` | `GOSQL_REQ12` |
-
-**語彙のプラグイン `db` の診断に移した 19 個**（`plugins/db/docs/plugin-db.md`「診断」。決定 LANG_ADR57）: `db` の語彙の、デコレータと宣言の整合の検査で、言語にも、保存先にも依らない。規則は、同じ。メッセージも同じで、変えたのは、型の書き方（言語の綴り）と、DB_REQ29 の「引数を持つ」の言い方だけ。
-
-| 前の ID | 移した先 | 前の ID | 移した先 | 前の ID | 移した先 | 前の ID | 移した先 |
-|---|---|---|---|---|---|---|---|
-| GOSQL-1 | DB_REQ11 | GOSQL-2 | DB_REQ12 | GOSQL-7 | DB_REQ13 | GOSQL-8 | DB_REQ14 |
-| GOSQL-9 | DB_REQ15 | GOSQL-10 | DB_REQ16 | GOSQL-11 | DB_REQ17 | GOSQL-12 | DB_REQ18 |
-| GOSQL-13 | DB_REQ19 | GOSQL-15 | DB_REQ20 | GOSQL-20 | DB_REQ21 | GOSQL-22 | DB_REQ22 |
-| GOSQL-24 | DB_REQ23 | GOSQL-25 | DB_REQ24 | GOSQL-26 | DB_REQ25 | GOSQL-28 | DB_REQ26 |
-| GOSQL-30 | DB_REQ27 | GOSQL-31 | DB_REQ28 | GOSQL-32 | DB_REQ29 |  |  |

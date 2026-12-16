@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-語彙のプラグイン `http`（`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/http/`）が読む、`http` の語彙の使い方: どの op が経路かと、使い方の決まりを言う言葉（「対象」）、補う値と制約（「補う値と制約」）、診断の補足と、前の ID との対応（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/http/httpvocab`（`plugins/http/docs/packages.md`「`plugins/http/httpvocab`（外へ出す）」）。
+語彙のプラグイン `http`（`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/http/`）が読む、`http` の語彙の使い方: どの op が経路かと、使い方の決まりを言う言葉（「対象」）、補う値と制約（「補う値と制約」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/http/httpvocab`（`plugins/http/docs/packages.md`「`plugins/http/httpvocab`（外へ出す）」）。
 
 ほかのことの持ち主（決定 HTTP_ADR18）:
 
@@ -56,27 +56,3 @@
 
 この節の細部は、決定 HTTP_ADR11 が決めた。
 
-### 前の ID
-
-エラーコードは、前は、診断の ID（`HTTP-3` の形）だった。前の ID は、コミットの記録や、認めた決定の本文に出てくる。
-
-| 前の ID | 今 | 前の ID | 今 | 前の ID | 今 | 前の ID | 今 |
-|---|---|---|---|---|---|---|---|
-| HTTP-1 | `HTTP_REQ7` | HTTP-2 | `HTTP_REQ8` | HTTP-3 | `HTTP_REQ9` | HTTP-4 | `HTTP_REQ10` |
-| HTTP-5 | `HTTP_REQ11` | HTTP-6 | `HTTP_REQ12` | HTTP-7 | `HTTP_REQ13` | HTTP-8 | `HTTP_REQ14` |
-| HTTP-9 | `HTTP_REQ15` | HTTP-10 | `HTTP_REQ16` | HTTP-11 | `HTTP_REQ17` | HTTP-12 | `HTTP_REQ18` |
-| HTTP-13 | `HTTP_REQ19` | HTTP-14 | `HTTP_REQ20` | HTTP-15 | `HTTP_REQ21` | HTTP-16 | `HTTP_REQ22` |
-| HTTP-17 | `HTTP_REQ23` | HTTP-18 | `HTTP_REQ24` | HTTP-19 | `HTTP_REQ25` |  |  |
-
-語彙の約束の分類 `http.contracts.Wire`（`plugins/http/spec/http.hozo`）のケースの名前も、前は、中身を言う名前だった:
-
-| 前の名前 | 今 |
-|---|---|
-| `Wire.Request` | `HTTP_REQ1` |
-| `Wire.ValueJSON` | `HTTP_REQ2` |
-| `Wire.Union` | `HTTP_REQ3` |
-| `Wire.Success` | `HTTP_REQ4` |
-| `Wire.Failure` | `HTTP_REQ5` |
-| `Wire.BeforeOp` | `HTTP_REQ6` |
-
-HTTP-1〜HTTP-15 は、`go-http` の診断（GOHTTP-n）から移したものだった。どの GOHTTP-n が、どれになったかの表は `plugins/go-http/docs/plugin-go-http.md`「診断」の「前の ID」。

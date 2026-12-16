@@ -496,6 +496,6 @@ S を T に絞り込むとき、当たっているかを値の型だけで判定
 
 この見出しの診断の、エラーコードと条件と重さの持ち主は、`main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` の、要求のケースと、断り方の例外。
 
-前の ID の TYPE-13（今のコードは、ない: `main/docs/diagnostics.md`「前の ID」）は、なくなった。「既定値のリテラルがフィールドの型（`scalar` なら元の型）に渡せない」という規則で、フィールドの既定値を言語からなくした（`main/docs/grammar.md`「決めたこと」）ときになくなった。
+前の ID の TYPE-13（今のコードは、ない）は、なくなった。「既定値のリテラルがフィールドの型（`scalar` なら元の型）に渡せない」という規則で、フィールドの既定値を言語からなくした（`main/docs/grammar.md`「決めたこと」）ときになくなった。
 
 この節の細部は、決定 LANG_ADR339、LANG_ADR346、LANG_ADR376、LANG_ADR381 が決めた。
