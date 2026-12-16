@@ -2,46 +2,77 @@
 
 English | [日本語](README.ja.md)
 
-## The name
+**Hozo** is a specification language designed to serve as the single source of truth (SSOT) for an application's design.
 
-**Hozo** (枘, pronounced *HOH-zoh*, /hozo/) is the Japanese word for a tenon: the tongue cut on the end of a piece of wood, which fits into a hole in another piece. A joiner who builds with tenons does not match the insides of the wood. Only the shapes where two pieces meet have to match, and the pieces hold together.
+## The Name
 
-Hozo does the same to the design of software. You do not write the insides. You decide only the shapes where the parts meet: what each part takes and returns, what it reads and writes, and what it calls in which order. Those shapes are the design.
+**Hozo** (枘, pronounced *HOH-zoh*, /hozo/) is the Japanese word for a tenon: the projecting tongue cut on the end of a piece of wood so it fits into a mortise in another piece. Traditional mortise-and-tenon joinery does not match the insides of the timber—only the shapes where two pieces meet need to fit, and the structure holds together.
 
-## The value
+Hozo applies the same principle to software design. You do not write implementation bodies. Instead, you define only the shapes where parts meet.
 
-**Hozo is the single source of truth for an application's design.**
+## Philosophy: Four Primitives of Software Structure
 
-This is what Hozo provides by its v1 release. Hozo is unreleased, and what exists today is under "Status".
+Hozo starts from a core hypothesis: **at an extreme level of abstraction, any program can be expressed through four primitives—functions and their wiring, state reads and writes, and exception propagation.**
 
-1. **People can review and correct the design, even when an AI wrote it.** The design is shown as diagrams, the views in the next section, and people review and correct it there.
-2. **The reviewed design becomes the skeleton of the code and its test harness, as it is.** The order of the calls is generated as code. What a person or an AI has to write is a slot, and a missing implementation does not compile. The tests that the design requires are determined from it, generated where they can be, and checked to have run.
-3. **It is clear what people are responsible for.** People are responsible for the specification. The bodies can be left to an AI, and the harness holds them to the specification.
-4. **You can see how much each design method buys.** A part of a design gives a harness of some strength: generated code, required tests, a type, or nothing but an annotation. The strength is shown for each diagram, so that you can see what a design leaves unguarded.
+- **Functions (`fn`)**: Component boundaries defining inputs and outputs.
+- **Wiring**: Control flow connecting functions—call order, classification branching (`classify` / `match`), concurrency (`disjoint`), and iteration (`for`).
+- **State reads and writes (`state` / `read fn` / `effect fn`)**: State owned by a namespace and the leaf operations that read or mutate it (including row-level state transitions).
+- **Exception propagation (`exception` / `throws` / `try`–`catch`)**: Where exceptions originate, how they propagate along call paths, and how entry points respond to them.
 
-## From design methods to Hozo
+By writing these four aspects rigorously in a single `.hozo` specification, Hozo can statically verify the entire design and generate both the code skeleton and its test harness without needing implementation internals.
 
-What you draw with a design method is one view of those shapes. In Hozo, every view is written in one language, in one specification. Open a method to see a diagram, and the Hozo that says what the diagram says. Each piece shows only what the diagram shows: the declarations it leans on are left out.
+## The Value
 
-You design with the methods that suit your work, and the same specification is shown as the other views too: a design made with one method can be previewed in another. Most UML diagrams (sequence, class, component) are such previews, drawn from the specification. The ones a manager designs with, such as the use case diagram, can be edited.
+This is what Hozo aims to provide by its v1 release (Hozo is currently unreleased at version 0.x; see [Status](#status) for what exists today).
 
-**Requirements, domain and architecture**
+1. **People can review and refine designs, even when an AI writes them.**
+   AI and engineers author the `.hozo` text; people review and adjust the design through diagrams tailored to their work.
+2. **The reviewed design directly becomes the code skeleton and test harness.**
+   Call order and branching are generated as code, while functions implemented by humans or AI become interface slots. Missing implementations or required tests fail to compile.
+3. **Human responsibility is clearly bounded.**
+   People own the specification. Implementation bodies can be delegated to AI, while the generated harness keeps them within the specification.
+4. **You can see how much each design method actually guards.**
+   Every design element maps to an explicit harness level—from generated code and tests down to pure annotations—making it visible what the design enforces and what it leaves unguarded.
+
+### Harness Levels
+
+Hozo classifies harness strength into five levels based on where human responsibility remains:
+
+| Level | Name | What Hozo Guarantees | What Remains Human Responsibility |
+|---:|---|---|---|
+| 4 | Generated | Either the implementation body or the tests verifying it are completely generated from the spec | The design only |
+| 3 | Test contract | Required test cases are determined, supplied without omission, and verified to have run | The design and the assertions inside human/AI-written tests |
+| 2 | Skeleton | Code shape (types and interfaces; missing pieces fail to compile) | All correctness of implementation bodies |
+| 1 | Annotation only | No mechanical constraint (retained as design documentation) | Everything |
+| 0 | Unexpressible | No place in the specification to express it | Everything (design lives outside the spec) |
+
+Independently of these levels, **internal consistency checks**—exception and effect propagation, namespace state ownership boundaries, closed classification exhaustiveness, and row transitions—apply uniformly across the specification.
+
+## From Design Methods to Hozo
+
+Diagrams drawn with conventional design methods are simply different views of the same boundary shapes. In Hozo, all of them live in one language and one specification.
+
+You can design using the method that best fits your task and preview the exact same specification as other diagrams. Most UML views (sequence, class, component) are read-only previews generated from the specification, while methods used during planning (such as use case diagrams) are intended to be editable.
+
+Open any item below to see the diagram alongside the corresponding Hozo snippet (supporting declarations are omitted for brevity).
+
+### Requirements, Domain, and Architecture
 
 <details>
-<summary>User stories, requirements traceability</summary>
+<summary>User stories and requirements traceability</summary>
 
-A requirement is a named case, and its text is the comment. The design points at the requirements it serves, so a requirement that nothing points at is a hole.
+A requirement is a named case whose description lives in its doc comment. Design elements reference the requirements they fulfill, exposing unreferenced requirements as gaps.
 
 | Requirement | `authenticate` | `placeOrder` |
 |---|---|---|
-| `PRD_001` A person who is not signed in cannot place an order | ✓ | ✓ |
-| `PRD_002` After an order is placed, it appears in the list of my orders | | ✓ |
+| `PRD_001` A user who is not signed in cannot place an order | ✓ | ✓ |
+| `PRD_002` Placed orders appear in the user's order list | | ✓ |
 
 ```
 classify Requirement of never {
-  /** A person who is not signed in cannot place an order */
+  /** A user who is not signed in cannot place an order */
   PRD_001;
-  /** After an order is placed, it appears in the list of my orders */
+  /** Placed orders appear in the user's order list */
   PRD_002;
 }
 
@@ -52,14 +83,14 @@ fn authenticate();
 export fn placeOrder();
 ```
 
-**You get**: Each requirement gets a slot for its tests, and `hozoc` checks that the required tests ran. The matrix above is drawn from the specification, and shows the requirements that nothing points at.
+**What you get**: A test slot is generated for each requirement, and `hozoc tests` verifies that required tests actually ran. The traceability matrix can be derived directly from the spec, warning on unreferenced requirements.
 
 </details>
 
 <details>
 <summary>Event Storming</summary>
 
-A command is a function. An event is an effect: the function is named for what it does, and the decorator names what has happened. A read model is a `read`. An aggregate is the namespace that owns the state.
+Commands are functions (`fn`), domain events are effects (`effect fn`) named for the action with a decorator naming what happened, read models are `read fn`, and aggregates are namespaces owning state.
 
 ```mermaid
 flowchart LR
@@ -86,16 +117,16 @@ namespace ordering {
 }
 ```
 
-**You get**: The command is generated from its wiring. The event and the read model are slots to fill, or generated when they carry `@db.*`. The state can be read and written only inside its namespace: anything else is an error.
+**What you get**: Command wiring is generated as code. Effects and read models become implementation slots—or generated SQL queries when annotated with `@db.*`. State can only be read or written inside its owning namespace; cross-namespace state access is an error.
 
-Not shown: policies. In the specification, they are the order of the calls.
+*Note: Policies not shown in the diagram are expressed as call order in the wiring.*
 
 </details>
 
 <details>
-<summary>C4 model, component diagram</summary>
+<summary>C4 model and component diagram</summary>
 
-A component is a namespace. Its interface is what it exports, and a dependency is a call across namespaces. This is the same specification as in the sequence diagram: another view of it.
+Components are namespaces, public interfaces are `export` functions, and dependencies are cross-namespace calls. This is another view of the exact same specification shown in the sequence diagram.
 
 ```mermaid
 flowchart LR
@@ -127,14 +158,14 @@ namespace mailer {
 }
 ```
 
-**You get**: The calls across namespaces are generated. Calling what a namespace does not export, or reaching into its state, is an error.
+**What you get**: Cross-namespace calls are generated as code. Calling non-exported functions or touching another namespace's state is a compile-time spec error.
 
 </details>
 
 <details>
-<summary>Business flow, service blueprint</summary>
+<summary>Business flow and service blueprint</summary>
 
-A flow is a function that calls the use cases in order. A lane is the actor of those use cases.
+A business flow is a function calling use cases in sequence; swimlanes correspond to the actors of those use cases.
 
 ```mermaid
 flowchart LR
@@ -152,30 +183,27 @@ export fn signInAndOrder() {
 }
 ```
 
-**You get**: An end-to-end test is required for the flow. The part that calls the steps is generated, and you supply the cases.
+**What you get**: An E2E test harness slot is generated for each flow. The step-invocation structure is generated while humans or AI supply the test cases.
 
 </details>
 
 <details>
-<summary>Architecture decision records (ADR)</summary>
+<summary>Architecture Decision Records (ADR)</summary>
 
-A decision is a named case. Its context and its rejected options are tags in the comment, and its status and its relation to another decision are decorators.
+Decisions are written as named cases in Hozo itself. Context and rejected alternatives live in comment tags, while status and relationships to other decisions are decorators.
 
-> **LANG_ADR296. Only an annotation can be written as a tag inside a comment**
+> **LANG_ADR296. Only annotations can be written as tags inside a comment**
 >
-> Status: Accepted
->
-> Amends: LANG_ADR295
->
-> Context: Otherwise a decorator that decides behaviour would take effect from inside a comment.
->
-> Rejected: Leave it as it is.
+> - Status: Accepted
+> - Amends: `LANG_ADR295`
+> - Context: Otherwise, a decorator that changes behavior would take effect from inside a comment.
+> - Rejected alternative: Leave it as it is.
 
 ```
 /**
- * Only an annotation can be written as a tag inside a comment.
+ * Only annotations can be written as tags inside a comment.
  *
- * @adr.context Otherwise a decorator that decides behaviour would take effect from inside a comment.
+ * @adr.context Otherwise, a decorator that changes behavior would take effect from inside a comment.
  * @adr.alternative Leave it as it is.
  */
 @adr.accepted
@@ -183,16 +211,16 @@ A decision is a named case. Its context and its rejected options are tags in the
 LANG_ADR296;
 ```
 
-**You get**: An annotation: it constrains nothing. The decisions behind a declaration are shown with it.
+**What you get**: Level-1 annotations that do not constrain runtime code, while keeping rationale linked to declarations and statically checking references and numbering.
 
 </details>
 
-**Data and API**
+### Data and API
 
 <details>
-<summary>ER diagram, table definition</summary>
+<summary>ER diagram and table definitions</summary>
 
-A table is a `state`. Its columns, keys and references are decorators on the fields of the `model`.
+Tables are `state` declarations; column types, primary keys, unique constraints, and foreign keys are decorators on `model` fields.
 
 ```mermaid
 erDiagram
@@ -231,14 +259,14 @@ state users: list<User>;
 state orders: list<Order>;
 ```
 
-**You get**: The table definitions are generated (SQLite). With `@db.*` on a `read` or an effect, the code that reads and writes the table is generated as well.
+**What you get**: SQLite schema definitions (DDL) are generated. Adding `@db.*` to `read fn` and `effect fn` generates the SQL read/write code as well.
 
 </details>
 
 <details>
 <summary>API design</summary>
 
-A route is a decorator on a function. Where each input is read from is a decorator on a field.
+Routes are decorators on functions; where each input is parsed from is declared with field decorators on the input model.
 
 | Method | Path | Header | Body | Response |
 |---|---|---|---|---|
@@ -254,16 +282,16 @@ model PlaceOrderInput {
 export fn placeOrder(in: PlaceOrderInput): Order;
 ```
 
-**You get**: The HTTP handler is generated.
+**What you get**: HTTP handlers and request parsing are generated. Annotating exceptions with `@http.status(...)` also generates error responses and per-exception integration tests.
 
 </details>
 
-**UML**
+### UML
 
 <details>
 <summary>Use case diagram</summary>
 
-An actor is a case of a classification. A use case is a function that names its actor.
+Actors are classification cases, and use cases are functions referencing those actors via decorators.
 
 ```mermaid
 flowchart LR
@@ -288,14 +316,14 @@ export fn order();
 export fn viewOrders();
 ```
 
-**You get**: Each use case becomes a function in the code. The actor is an annotation: it constrains nothing.
+**What you get**: Each use case compiles to a function in code; actor tags remain non-constraining annotations.
 
 </details>
 
 <details>
-<summary>Activity diagram, decision table</summary>
+<summary>Activity diagram and decision table</summary>
 
-A branch is a `match` over a classification: in which case, what happens.
+Branching is expressed via `match` over a `classify` declaration—stating *what to do in each case* without embedding conditional expressions in the specification.
 
 ```mermaid
 flowchart TD
@@ -313,16 +341,14 @@ fn authenticate(token: Token?): Session {
 }
 ```
 
-**You get**: The branch is generated as code. A case that no arm takes is an error in the specification.
-
-Also written as wiring: parallel steps (`disjoint`) and loops (`for`).
+**What you get**: Branching is generated as code, and any unhandled case is a spec error. Wiring also supports concurrency (`disjoint`), iteration (`for`), and exception handling (`try`–`catch`).
 
 </details>
 
 <details>
 <summary>Sequence diagram</summary>
 
-A lifeline is a namespace. A message is a call, in the order written.
+Lifelines correspond to namespaces and messages correspond to calls in order, while exception propagation across calls is statically computed from the specification.
 
 ```mermaid
 sequenceDiagram
@@ -358,14 +384,14 @@ namespace mailer {
 }
 ```
 
-**You get**: The calls are generated as code, in this order. A function that is not exported cannot be called from another namespace.
+**What you get**: Calls are generated in the declared order, and non-exported functions cannot be invoked across namespaces.
 
 </details>
 
 <details>
-<summary>State machine diagram, state transition table</summary>
+<summary>State machine diagram and transition table</summary>
 
-A state is a case of a classification. A transition is declared by the effect that makes it: from which case (`on`), to which case (`as`).
+States are classification cases. Transitions are declared on effects (`effect fn`) using `on` (pre-state) and `as` (post-state).
 
 ```mermaid
 stateDiagram-v2
@@ -386,14 +412,14 @@ effect fn acceptOrder(order: Order on Standing.AwaitingPayment): effects orders.
 effect fn expireOrder(order: Order on Standing.AwaitingPayment): effects orders.put as Standing.Expired;
 ```
 
-**You get**: An effect can be called only on a row that is known to be in its `on` case: anything else is an error in the specification. When the code runs, the effect checks at its entry that its arguments are in the cases their types name (which arguments, and how, is owned by the contract `language.contracts.Base.EntryCheck` in `plugins/language/spec/language.hozo`).
+**What you get**: Calling an effect on a row not statically proven to be in the `on` state is a spec error. At runtime, the effect entry also verifies that the argument satisfies its declared state (`language.contracts.Base.EntryCheck` in `plugins/language/spec/language.hozo`).
 
 </details>
 
 <details>
 <summary>Class diagram</summary>
 
-A class is a `model`. An attribute is a field, and an association is the type of a field.
+Classes are `model` declarations, attributes are fields, and associations are field types.
 
 ```mermaid
 classDiagram
@@ -424,22 +450,22 @@ model OrderLine {
 }
 ```
 
-**You get**: The models become types in the code.
+**What you get**: Models compile directly into target-language data types.
 
 </details>
 
-The diagrams are drawn by hand for this page. In Hozo, they are drawn from the specification.
+*The diagrams above are hand-drawn for this README; in Hozo's IDE they will be rendered directly from the specification.*
 
-## From Hozo to code
+## From Hozo to Code and Test Harness
 
-Open a piece to see the Hozo, and the code that is generated from it. The code is Go, the first target language, abridged.
+Open any item below to see Hozo input alongside generated output (shown in Go, the initial target language, with boilerplate omitted).
 
-**Flow**
+### Flow and Implementation Slots
 
 <details>
-<summary>Wiring → a function</summary>
+<summary>Wiring → function body</summary>
 
-The order of the calls and the branches are generated as they are written. How a case is told comes from the classification: here, by the type.
+Call order and branching are generated verbatim, using the classification definition (here, type-based) to determine branches.
 
 ```
 classify Credential of Token? {
@@ -467,9 +493,9 @@ func (o *ops) Authenticate(ctx context.Context, token *Token) (Session, error) {
 </details>
 
 <details>
-<summary>A function without a body → a slot to fill</summary>
+<summary>Bodyless function (leaf) → interface slot</summary>
 
-What a person or an AI writes is one method of an interface. A value that lacks a method does not compile where it is passed to `New`.
+Each function whose body is written by a human or AI becomes an interface method. Passing an incomplete implementation to `New` fails to compile.
 
 ```
 fn sessionOf(token: Token): Session;
@@ -485,12 +511,12 @@ func New(leaves Leaves) Ops
 
 </details>
 
-**Data**
+### Data and Validation
 
 <details>
-<summary>A model and its constraints → a type and its validation</summary>
+<summary>Model and constraints → type and Validate method</summary>
 
-A `model` becomes a type. A constraint becomes a check, with the path of the field that broke it.
+Models generate data types, while `@valid.*` decorators generate validation logic reporting each violated field path.
 
 ```
 model OrderLine {
@@ -519,12 +545,12 @@ func (m OrderLine) Validate() error {
 
 </details>
 
-**Edges of the system**
+### External Boundaries
 
 <details>
-<summary>`@http.*` → an HTTP handler</summary>
+<summary>@http.* → HTTP handler</summary>
 
-The route, where each input is read from, and what is required come from the decorators. The function itself stays free of HTTP.
+Routing, request decoding, and required checks are derived from decorators—leaving the underlying function completely unaware of HTTP.
 
 ```
 model PlaceOrderInput {
@@ -557,9 +583,9 @@ mux.HandleFunc("POST /orders", func(w http.ResponseWriter, r *http.Request) {
 </details>
 
 <details>
-<summary>`@db.*` → a table, and the statements that read and write it</summary>
+<summary>@db.* → table schema and SQL queries</summary>
 
-The state is a table. The effect is a statement on it. Nothing else in the specification mentions SQL.
+State becomes a table and effects become SQL statements, keeping the rest of the specification completely SQL-free.
 
 ```
 model User {
@@ -595,12 +621,18 @@ func (t UsersTable) CreateUser(ctx context.Context, user User) error {
 
 </details>
 
-**Tests**
+### Test Harness (Three-Stage Guarantee)
+
+Hozo verifies required test coverage across three distinct stages:
+
+1. **Compilation**: Missing test cases fail to compile against generated interfaces/traits.
+2. **Coverage verification (`hozoc tests`)**: Cross-checks generated test maps against runtime coverage profiles to ensure every required test actually executed.
+3. **Execution**: Verifies that every executed test passes.
 
 <details>
-<summary>A function without a body → the test cases it needs</summary>
+<summary>Bodyless function → required unit test interface</summary>
 
-Each function that a person or an AI writes needs its cases. A value that lacks a case does not compile where it is passed to `RunLeaves`.
+Every leaf function requires corresponding unit test cases; omitting any case causes a compile error at `RunLeaves`.
 
 ```
 fn sessionOf(token: Token): Session;
@@ -626,9 +658,9 @@ func RunLeaves(t *testing.T, leaves auth.Leaves, c LeafCases)
 </details>
 
 <details>
-<summary>An entry → an integration test for each place an exception comes from</summary>
+<summary>Entry point → auto-generated integration tests per exception source</summary>
 
-You supply the cases of the interface. The tests for the exceptions are generated: each one makes the place the exception comes from throw it, and checks what the entry answers.
+You supply only the base interface cases (such as `OK` and `BadRequest`). For every exception reachable from the entry point, Hozo generates an integration test that injects the exception at its exact origin and asserts the HTTP status and response shape.
 
 ```
 @http.status(401)
@@ -678,13 +710,30 @@ t.Run("OutOfStock", func(t *testing.T) {
 
 </details>
 
+## Architectural Highlights
+
+- **Language- and vocabulary-agnostic core**: `hozoc` knows neither target languages nor domain vocabularies. Code generation is delegated through a language-neutral IR to **WASM-sandboxed plugins** split into language bases and vocabulary add-ons.
+- **Two plugin principles**: *Do not infer output* (decorators wrap behavior rather than guessing intent from types) and *do not inspect function internals* (every function gets a uniform, idiomatic signature for its target language).
+- **Model-first**: Namespaces without code-generation targets and non-generating annotation decorators are first-class citizens, allowing human actions and external systems to be modeled and checked in the same specification.
+
 ## Status
 
-Hozo is unreleased and at version 0.x. Nothing is compatible from one version to the next yet.
+Hozo is unreleased at version 0.x, with no compatibility guarantees between versions yet.
 
-- **Exists**: the compiler `hozoc`, the language server, the VS Code extension, and the plugins for Go.
-- **Does not exist yet**: the UI for drawing, reviewing and correcting a design. Target languages other than Go. A license.
+- **Exists**:
+  - Current compiler `hozoc` (Go implementation in `main/cmd/hozoc-old`), coverage verification (`hozoc tests`), language server (`hozoc lsp`), and VS Code extension (syntax highlighting + LSP client).
+  - WASM plugin ecosystem:
+    - **Go**: base `go`, plus `go-valid`, `go-sqlite`, `go-http`, `go-cli`, and `go-design`.
+    - **Rust**: base `rust`, plus `rust-valid`, `rust-cli`, `rust-design`, and the `hozo-runtime` crate.
+    - **Vocabularies**: `language`, `valid`, `db`, `http`, `cli`, `design`, `browser`, and `fs`.
+  - **In progress**: Rewriting `hozoc` in Rust (`cli/` plus `apps/common`, `apps/config`, and `apps/analyzer`—each `apps/*` crate compiles standalone to `wasm32-unknown-unknown`).
+- **Does not exist yet**:
+  - Web IDE for drawing, reviewing, and writing edits back to `.hozo` (being designed under `web/ide/`).
+  - MCP server for AI agents (`apps/mcp/` planned).
+  - Target language plugins beyond Go and Rust (such as TypeScript).
+  - Auto-generated tests for row-level state transitions.
+  - A license.
 
 ## Documentation
 
-The documentation will be published as pages by the v1 release. Until then, there is none to point to.
+Public-facing documentation pages will be prepared by the v1 release. Internal design documents in this repository start at [docs/README.md](docs/README.md) (in Japanese).
