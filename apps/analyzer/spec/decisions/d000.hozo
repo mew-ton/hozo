@@ -733,8 +733,9 @@ namespace hozo.decisions {
      * @adr.consequence 表の位置に書いた名前は、指す宣言がなければ `RES_REQ1`、名前空間でも宣言でもある所を通れば `RES_REQ2`、
      *   見つかれば、参照一つ。位置ごとに受け付ける種類は、確かめない: `throws` に書いた model も、`bind` に書いた、書いた所の
      *   名前空間のものでない状態（名前空間の中の `bind` に書いた、ファイルの直下の状態）も、参照になる（今の実装は、
-     *   `RES_REQ4`）。状態にない操作の名前（`rows.zap`）と、`decorator fn` の引数から辿れない名前（`table.zap`）は、診断に
-     *   ならない（今の実装は、`RES_REQ3`）。ほかの名前空間の状態を宛先にした効果と `read` も、参照になる
+     *   `RES_REQ4`）。節に書いた、状態にない操作の名前（`reads rows.zap`）と、`decorator fn` の引数から辿れない名前
+     *   （`table.zap`）は、診断にならない（今の実装は、`RES_REQ3`）。効果の宛先の操作は、文法が `post`、`put`、`delete` に
+     *   限る（`SYN_REQ3`。今の実装も同じ）。ほかの名前空間の状態を宛先にした効果と `read` も、参照になる
      *   （今の実装は、`RES_REQ5`）。タグが指すデコレータを、説明のコメントに書けるか（`DEC_REQ25`）も、確かめない。
      *   解決しない名前は、五つ: `bind` の `to` の後ろの、名前空間の名前（`BindDecl.target`。未決: #666）、デコレータの適用の引数に書いた
      *   名前（`ArgValue.Terms`。未決: #667）、遷移と行のケースの名前（`Transition.before`、`Transition.after`、`BuiltinEffect.row`）、
