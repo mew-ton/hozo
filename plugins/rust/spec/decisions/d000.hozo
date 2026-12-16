@@ -2439,7 +2439,7 @@ namespace hozo.decisions {
      *   状態の単位の、形で決まる命令に数える。
      * - 単体テストの口の `<Op>Case` は、フィールド `calls: Box<dyn <Op>Calls>` を持ち、走らせる関数は、それを葉に渡す。テストのにせもの
      *   （`LeavesFake`）は、口を、覚える引数に入れず、本物を呼ぶクロージャにだけ渡す。
-     * - 口のメソッドの名前どうしが当たる仕様と、`calls` の op の引数の名前が `calls` の仕様は、断る（`Requirement.RUST_REQ16`）。
+     * - 口のメソッドの名前どうしが当たる仕様と、`calls` の op の引数の名前の関数の形が `calls` になる仕様（引数 `Calls`）は、断る（`Requirement.RUST_REQ16`）。
      * - 単位の対象でない `calls` の op は、口を取らない、ふつうの葉。
      *
      * @adr.context 決定 LANG_ADR502 は、核の印 `extern` のない `calls` の op について、言語の基底が、`calls` に宣言した相手だけを渡す口と、

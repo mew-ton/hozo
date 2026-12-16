@@ -128,10 +128,11 @@
 
 核の印 `@extern` の付いた op（`main/docs/grammar.md`「op」の `OpMark`。決定 LANG_ADR444）は、既存のコードにある入口を、仕様に書き起こした op。中身は、既存のコードにあり、Hozo は作らない。
 
-- 本体（配線）は持てない（WIRE_REQ21）。`calls` の節は書ける（`calls` を持つ op。下の節）。
-- 葉ではない: `reads` と `effects` の節を書ける（STATE_REQ5 に当たらない）。節に書いたものが、その op の読む状態、効果、例外の、自分で足す分（「節に書く要素」）。`calls` を持てば、呼ぶ先から決まるものに、足される。
+- 本体（配線）を持てる（決定 LANG_ADR452）。`calls` の節も書ける（`calls` を持つ op。下の節）。本体と `calls` の節は、`@extern` のない op と同じく、両立しない（WIRE_REQ19）。
+- 本体を持てば、読む状態、効果、例外は、配線の op と同じく、本体から計算し、節には書かなくてよい（「節に書く要素」の配線の op の行）。
+- 本体を持たなければ、葉ではない: `reads` と `effects` の節を書ける（STATE_REQ5 に当たらない）。節に書いたものが、その op の読む状態、効果、例外の、自分で足す分（「節に書く要素」）。`calls` を持てば、呼ぶ先から決まるものに、足される。
 - `@extern` のない op は、`@extern` の付いた op を、本体からも `calls` からも呼べない（WIRE_REQ20）。`@extern` の付いた op どうしは、`calls` に書ける。
-- 言語の基底は、受け取る口も、実装を受け取る口も、中身の枠も作らない（約束 `language.contracts.Base.Targets`）。
+- 言語の基底は、本体の有無によらず、受け取る口も、実装を受け取る口も、中身の枠も作らない（約束 `language.contracts.Base.Targets`）。
 
 ### `calls` を持つ op
 
@@ -147,8 +148,8 @@
 
 | 関数 | 節に書くもの |
 |---|---|
-| 中身のない関数（葉の op、`effect fn`、`read fn`、`@extern` のみの op） | 自分で足す分が、すべて。書いたものが、定義（「葉の op」、「read と効果」）。葉の op は、`reads` と `effects` を書けない（STATE_REQ5） |
-| 配線の op、`calls` を持つ op | 書かなくてよい（同 LANG_ADR271、LANG_ADR445、LANG_ADR502）。書いたものは、計算した分に、足される |
+| 中身のない関数（葉の op、`effect fn`、`read fn`、本体も `calls` も持たない `@extern` の op） | 自分で足す分が、すべて。書いたものが、定義（「葉の op」、「read と効果」）。葉の op は、`reads` と `effects` を書けない（STATE_REQ5） |
+| 配線の op（本体を持つ `@extern` の op を含む: 決定 LANG_ADR452）、`calls` を持つ op | 書かなくてよい（同 LANG_ADR271、LANG_ADR445、LANG_ADR502）。書いたものは、計算した分に、足される |
 
 配線と `calls` の op の節:
 

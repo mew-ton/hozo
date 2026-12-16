@@ -180,9 +180,9 @@ namespace hozo.decisions {
      *   implicit effect fn put(row: unknown);
      * }
      * namespace db {
-     *   decorator list for read fn: implicit calls internal.list;
-     *   decorator where(column: string) for param: implicit calls internal.where;
-     *   decorator update for effect fn: implicit calls internal.put;
+     *   decorator list for read fn: implicit calls db.internal.list;
+     *   decorator where(column: string) for param: implicit calls db.internal.where;
+     *   decorator update for effect fn: implicit calls db.internal.put;
      * }
      * ```
      *

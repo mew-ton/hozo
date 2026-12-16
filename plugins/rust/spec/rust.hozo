@@ -2012,7 +2012,7 @@ namespace hozo.rustbase {
      * - **Rust が、初めから見せている名前と同じ、N の型の名前**: `Option`、`Some`、`None`、`Result`、`Ok`、`Err`、`Vec`、`String`、`Box`、`Fn`（基底のファイルが、修飾なしで書く名前。Requirement.RUST_REQ2（配置）の「ファイル」）。
      * - **予約語 `Self` になる、型の名前と、enum のヴァリアント**（union のアーム、分類のケース）。
      * - 一つの trait のメソッドどうし: 状態の単位の、形で決まるメソッド `is_empty` / `get` / `post` / `put` / `delete` と、ケースの述語と、その単位の read と効果（形で決まるメソッドは、その単位に出すものだけを数える）。`Seams` の中の、op `loginRate` の `@limited` と op `login` の `@rate.limited`、`@repeatable` のデコレータを一つの op に二度付けたもの。分類の enum のメソッド `name` は、ヴァリアントと当たらない（Rust では、別の名前）。`<Op>Calls` の中の、呼ぶ先どうし（op `load` と、別の名前空間の op `store.load`、状態 `orders` の組み込みの効果 `post` と、op `ordersPost`）。
-     * - `calls` の op の `Leaves` のメソッドの、口 `calls` と、op の引数 `calls`（決定 RUST_ADR88）。
+     * - `calls` の op の `Leaves` のメソッドの、口 `calls` と、名前の関数の形が `calls` になる op の引数（`Calls`。決定 RUST_ADR88）。
      * - `Impl` のメソッドどうし: op の名前と、`new`、中身のメソッド `<op>_body`（op `login_body` と、継ぎ目を持つ op `login`）。
      * - テストのモジュール（Requirement.RUST_REQ12（単体テストの口）の「テストのモジュール」）の名前どうし（op `leaf` の `LeafCases` と、まとめの `LeafCases`、分類 `leaves` の `run_leaves` と、`Leaves` の `run_leaves`）。一つの trait のメソッドどうし（`<Op>Cases` の結果、`<D>Cases` の結果、`SeamCases` の、デコレータと、呼ぶ値と、受けさせる例外の値）。
      *

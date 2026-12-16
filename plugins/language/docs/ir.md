@@ -328,7 +328,7 @@ interface Op extends DeclBase {
   exported: boolean;              // `export` が付いているか（main/docs/check.md「export」）
   implicit: boolean;              // `implicit fn` か（決定 LANG_ADR503、LANG_ADR504。真なら body を持たず、calls / reads / effects は []）
   extern?: string;                // 核の印 `@extern` の引数（既存のコードの場所。書いたまま）。付いていなければ持たない。
-                                  // 持てば body を持たない（WIRE_REQ21。main/docs/check.md「核の印 `@extern` の付いた op」。決定 LANG_ADR444）
+                                  // body は、持つことも、持たないこともある（main/docs/check.md「核の印 `@extern` の付いた op」。決定 LANG_ADR444、LANG_ADR452）
   params: OpParam[];
   returns?: Type;                 // ないのは void。決して返さない op は { kind: "never" }
   effects: EffectRef[];           // 節に書かれた effects（書かれた順。ユニオンは展開済み）。書いていなければ []。

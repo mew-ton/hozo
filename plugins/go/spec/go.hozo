@@ -564,7 +564,7 @@ namespace hozo.gobase {
      * }
      * ```
      *
-     * - **`Leaves` のメソッド**は、`ctx` の後ろに、口 `calls <Op>Calls` を取り、その後ろに、op の引数（Requirement.GO_REQ6（op の形））。`<Op>` は、op 名の先頭を大文字にしたもの。op の引数の局所の名前が `calls` なら、口の方の末尾に `_` を足す（`calls_`。Requirement.GO_REQ3（名前）の、生成したコードが作る名前の規則）。
+     * - **`Leaves` のメソッド**は、`ctx` の後ろに、口 `calls <Op>Calls` を取り、その後ろに、op の引数（Requirement.GO_REQ6（op の形））。`<Op>` は、op 名の先頭を大文字にしたもの。
      * - **インターフェース `<Op>Calls`** は、`calls` の op ごとに一つ、`ops.go` の `Leaves` の後ろに、`Leaves` の並びで出す。メソッドは、`Op.calls` の要素ごとに一つ、書いた順。形は、呼ぶ先の形（op は Requirement.GO_REQ6（op の形）、`read` と効果は「状態の単位」の、そのメソッドの形、組み込みの効果は「状態の単位」の、形で決まる命令の形）。
      * - **メソッドの名前**は、呼ぶ先の名前の先頭を大文字にしたもの: op、`read`、効果は、宣言の名前（別の名前空間の op も、名前空間を付けない）。組み込みの効果は `<状態の名前><操作>`（`OrdersPost`）。一つの口の中で名前が当たる仕様（`priceOf` と `store.priceOf` を、どちらも書く）は、`Requirement.GO_REQ16`（生成する名前は、当たらない）が断る。
      * - **実装の型 `<op>Calls`**（op 名の先頭を小文字にして `Calls` を付けた、非公開の名前）は、`ops.go` の、`<Op>Calls` のすぐ後ろに出す。フィールドは、構造体 `ops` へのポインタ `o` だけ。メソッドの中身は、呼ぶ先を、配線の本体の呼び出しと同じ式（Requirement.GO_REQ8（配線の本体）の「呼び出し」の表。`o` を `c.o` に読み替える）で、受け取った引数を、そのまま渡して、返すだけ。同じ名前空間の op は、`ops` のメソッドを呼ぶので、継ぎ目を持つ op なら、継ぎ目を通る。レシーバは `c`。メソッドの間は一行空ける。
@@ -1434,7 +1434,7 @@ namespace hozo.gobase {
      * - **走らせる側の確かめ**（確かめることの持ち主は、`language.contracts.Base.UnitTests` の「葉の op」）: 失敗が返らないことは `err == nil`。返った失敗が、その例外であることは `errors.As`（Requirement.GO_REQ4（型）の「exception」）。絞り込んだ戻り値の判定は、判定関数 `Classify<C>`。
      * - **`RunLeaves` の引数**は、`t`、`leaves`（`<入口>.Leaves`）、戻り値の確かめに使う分類の述語（`<C>Cases`。分類の FQN の辞書順。名前は、分類の名前の先頭を小文字にしたもの。Go の予約語か事前宣言の識別子、本体が決まった名前で使う識別子、このファイルの import の名前、先に並んだ述語の名前と当たれば、当たらなくなるまで末尾に `_`）、`c`（`LeafCases`）。述語を使う op がなければ、`t`、`leaves`、`c` の三つ。
      * - 走らせる側は、`leaves` のメソッドを、直に呼ぶ（`Ops` を通さない）。`ctx` は `context.Background()`。
-     * - **`calls` の op**（Requirement.GO_REQ7（実装を受け取る口）の「calls の op」。対象と、結果の持ち主は、`language.contracts.Base.UnitTests` の「calls の op」。決定 LANG_ADR505）の `<Op>Case` は、op の引数の前に、フィールド `Calls <入口>.<Op>Calls` を持つ: op に渡す、呼べる相手の実装で、人が書く（呼ぶ先の結果を、ケースごとに決める）。走らせる側は、op を `leaves.<Op>(context.Background(), k.Calls, <引数>)` で呼ぶ。ほかの op、状態の単位、別の名前空間は、通らない。`Calls` と当たる引数（`calls`）は、`Calls_`。
+     * - **`calls` の op**（Requirement.GO_REQ7（実装を受け取る口）の「calls の op」。対象と、結果の持ち主は、`language.contracts.Base.UnitTests` の「calls の op」。決定 LANG_ADR505）の `<Op>Case` は、op の引数の前に、フィールド `Calls <入口>.<Op>Calls` を持つ: op に渡す、呼べる相手の実装で、人が書く（呼ぶ先の結果を、ケースごとに決める）。走らせる側は、op を `leaves.<Op>(context.Background(), k.Calls, <引数>)` で呼ぶ。ほかの op、状態の単位、別の名前空間は、通らない。フィールド名が `Calls` になる引数（`Calls`）は、`Calls_`。
      *
      * この節の細部は、決定 GO_ADR38 が決めた。
      *
