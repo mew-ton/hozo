@@ -636,7 +636,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"version":"0.36","namespaces":[],"binds":[],"projects":[]}`
+	want := `{"version":"0.37","namespaces":[],"binds":[],"projects":[]}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
@@ -644,7 +644,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want = `{"version":"0.36","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{},"languageOptions":{}},"files":[],"namespaces":{},"program":{"version":"0.36","namespaces":[],"binds":[],"projects":[]},"entries":[],"ops":{}}`
+	want = `{"version":"0.37","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{},"languageOptions":{}},"files":[],"namespaces":{},"program":{"version":"0.37","namespaces":[],"binds":[],"projects":[]},"entries":[],"ops":{}}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
@@ -1069,5 +1069,30 @@ func TestVersion06Refs(t *testing.T) {
 	}
 	if got := p.EffectWrites(DirectEffect{State: "s.users", Operation: OpDelete}); !reflect.DeepEqual(got, []string{"s.users"}) {
 		t.Errorf("EffectWrites(direct) = %v", got)
+	}
+}
+
+// TestAmbientScalarJSON は版 0.37 の Scalar（plugins/language/docs/ir.md「model / scalar / union」）: ambient の型は ambient: true を
+// 持ち、元のない ambient の型は、キー base を持たない。ほかの scalar は、キー ambient を持たない。どれも、往復で変わらない。
+func TestAmbientScalarJSON(t *testing.T) {
+	yes := true
+	b := roundTrip(t, Scalar{Name: "html.Element", Span: sp(), Exported: true, Ambient: &yes})
+	if want := `{"kind":"scalar","name":"html.Element","decorators":[],` + spJSON + `,"exported":true,"ambient":true}`; string(b) != want {
+		t.Errorf("元のない ambient の型\nwant %s\ngot  %s", want, b)
+	}
+	b = roundTrip(t, Scalar{Name: "html.Anchor", Span: sp(), Ambient: &yes, Base: Ref("html.Element")})
+	if want := `{"kind":"scalar","name":"html.Anchor","decorators":[],` + spJSON + `,"exported":false,"ambient":true,"base":{"kind":"ref","target":"html.Element"}}`; string(b) != want {
+		t.Errorf("extends を書いた ambient の型\nwant %s\ngot  %s", want, b)
+	}
+	b = roundTrip(t, Scalar{Name: "html.Url", Span: sp(), Base: String()})
+	if want := `{"kind":"scalar","name":"html.Url","decorators":[],` + spJSON + `,"exported":false,"base":{"kind":"core","name":"string"}}`; string(b) != want {
+		t.Errorf("ambient でない scalar\nwant %s\ngot  %s", want, b)
+	}
+	var back Scalar
+	if err := Unmarshal([]byte(`{"kind":"scalar","name":"html.Element","decorators":[],`+spJSON+`,"exported":true,"ambient":true}`), &back); err != nil {
+		t.Fatal(err)
+	}
+	if back.Base != nil || back.Ambient == nil || !*back.Ambient {
+		t.Errorf("元のない ambient の型を読んだ: %#v", back)
 	}
 }

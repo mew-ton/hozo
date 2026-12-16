@@ -32,6 +32,7 @@ var goldenFixtures = []struct {
 	{name: "unknown", req: "GO_REQ4", covers: "「型」の、unknown の行（any）と、「値」の「型をそろえる」の、unknown に入れる行（そのまま、リテラル、並び、T? から unknown?）", behavior: true},
 	{name: "json", req: "GO_REQ5", covers: "「JSON の表」: union（決め手、印、リテラルの型のアーム、包む型、JSON から読めないもの）、リテラルの型のフィールドを持つ model、元が日時の核の型の scalar の登録。別の名前空間の型は、その名前空間の出力が登録する"},
 	{name: "types", req: "GO_REQ4", also: []string{"GO_REQ1", "GO_REQ14", "Targets"}, covers: "「型」（model、scalar、union、exception、effect）と「コメント」、予約語の名前空間のパッケージ名、op のない名前空間の状態の単位、「分類」の、対象のない分類（何も出さない）"},
+	{name: "ambient", req: "GO_REQ4", covers: "「型」の「scalar」のうち、ambient の型（元のない型の any、ambient の型を元にした型、別の名前空間の ambient の型を元にした型）"},
 	{name: "names", req: "GO_REQ3", also: []string{"GO_REQ13"}, covers: "「名前」の局所の名前、「パッケージと import パス」の import の名前、「New」の引数の名前、「別の名前空間の op」"},
 	{name: "pkgnames", req: "GO_REQ2", also: []string{"GO_REQ13"}, covers: "「パッケージと import パス」の import の名前のうち、名前空間のパッケージ名が、基底が決まった名前で使う識別子（ops、ptr、o、ctx、err）や、途中の値（v0、k0）と同じとき。「New」の引数の名前 ops"},
 	{name: "statements", req: "GO_REQ8", covers: "「呼び出し」「文」の表の各行（空の val、値を入れる文、集める文、for、disjoint を含む）、「match」の x = match と xs collect match、失敗の扱いの零値"},

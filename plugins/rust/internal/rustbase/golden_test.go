@@ -27,8 +27,9 @@ var goldenFixtures = []struct {
 	// sourceDir は、入力の hozo.toml の、オプション source_dir（書いていなければ、既定の src）。
 	sourceDir string
 	covers    string
-	// behavior は、生成したコードを動かすテスト testdata/<名前>/behavior.rs を持つもの。入力が、相乗りのモジュールの代わりのファイル
-	// （人が書く。testdata/<名前>/piggyback/ の下に、クレートのルートからのパスで）を持てば、それも、クレートに足す。
+	// behavior は、生成したコードを動かすテスト testdata/<名前>/behavior.rs を持つもの。入力が、人が書くファイル（相乗りのモジュールの
+	// 代わりのファイルと、ambient の型を書く、クレートのルートのファイル lib.rs。testdata/<名前>/piggyback/ の下に、クレートのルートからの
+	// パスで）を持てば、それも、クレートに足す。
 	behavior bool
 	// crates は、出力を、二つ以上のクレートのワークスペースに組む入力の、クレート（sourceDir の代わり）。Cargo.lock は、
 	// testdata/<名前>/Cargo.lock（人が書く）。
@@ -41,6 +42,8 @@ var goldenFixtures = []struct {
 }{
 	{name: "types", req: "RUST_REQ4", also: []string{"RUST_REQ1", "RUST_REQ2", "RUST_REQ3", "RUST_REQ5", "RUST_REQ14", "Targets"}, sourceDir: "src",
 		covers: "「型」（model、scalar、exception、effect）と「JSON の読み書き」の impl、「名前」（型の形、関数の形、定数の形、予約語）、「コメント」、「モジュールとパス」（別の名前空間の型の完全なパス、既定の source_dir）、op のない名前空間の状態の単位", behavior: true},
+	{name: "ambient", req: "RUST_REQ4", also: []string{"RUST_REQ8", "RUST_REQ14"}, sourceDir: "src",
+		covers: "「型」の「ambient の型」（人の型の置き場 crate::ambient::<N のパス> の出し直しと、Clone と From を確かめる const _。元のない型、ambient の型を元にした型、別の名前空間の ambient の型を元にした型。JSON の読み書き、確かめる口、下書きは、出さない）、「配線の本体」の「型をそろえる」の、ambient の型を元の型に渡す行（return と、呼び出しの引数）、「コメント」の、ambient の型の種類", behavior: true},
 	{name: "unions", req: "RUST_REQ5", also: []string{"RUST_REQ4"}, sourceDir: "src",
 		covers: "「型」の「union」（決め手、印、リテラルの型のアーム、JSON から読めない union、別の名前空間とその場で書いた model のアーム）、「model」のインデックスの model とリテラルの型のフィールドとフィールドのない model、「型の輪」（Option<Box<…>> と、ヴァリアントの Box<…>）と、それらの「JSON の読み書き」の impl", behavior: true},
 	{name: "states", req: "RUST_REQ7", also: []string{"RUST_REQ1", "RUST_REQ6", "RUST_REQ8", "RUST_REQ9", "RUST_REQ14", "Targets"}, sourceDir: ".",

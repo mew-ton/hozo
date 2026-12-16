@@ -508,6 +508,8 @@ namespace shop.orders {
   }
   state orders: list<Order>;
   ambient label: string;
+  export ambient scalar Element;
+  ambient scalar Anchor extends Element;
   export exception Broken(reason: string);
   exception Gone;
   read fn all(): Order[] reads orders;
@@ -605,6 +607,36 @@ impl Requirements for Analyzer {
                 "string",
             ),
             ("scalar: 名前の後ろは、extends", "scalar S int;", "int"),
+            (
+                "scalar: ambient を書かなければ、extends は省けない",
+                "scalar S;",
+                ";",
+            ),
+            (
+                "ambient の scalar: 名前の後ろは、extends か、文の終わり",
+                "ambient scalar S: string;",
+                ":",
+            ),
+            (
+                "ambient の scalar: extends の後ろは、型",
+                "ambient scalar S extends;",
+                ";",
+            ),
+            (
+                "ambient の scalar: scalar の後ろは、名前",
+                "ambient scalar;",
+                ";",
+            ),
+            (
+                "ambient の scalar: export は、ambient の前にだけ書ける",
+                "ambient export scalar S;",
+                "export",
+            ),
+            (
+                "ambient: 値の宣言に、export は書けない",
+                "export ambient a: string;",
+                "export",
+            ),
             (
                 "union: 名前の後ろは、「{」",
                 "union U extends X { }",
@@ -1848,9 +1880,14 @@ impl Requirements for Analyzer {
         });
         // 表に入る宣言（決定 ANALYZER_ADR9）: 一行目の宣言 `X` と、二行目の `state X: int;` が、同じ名前の宣言になるかで、確かめる。
         let clash = spans(DUP, 2, 7, 1);
-        let after_name: [(&str, &str, Want); 12] = [
+        let after_name: [(&str, &str, Want); 13] = [
             ("model", "model X extends { }", spans(SYN, 1, 17, 1)),
             ("scalar", "scalar X int;", spans(SYN, 1, 10, 3)),
+            (
+                "ambient scalar",
+                "ambient scalar X int;",
+                spans(SYN, 1, 18, 3),
+            ),
             ("union", "union X extends Y { }", spans(SYN, 1, 9, 7)),
             ("state", "state X int;", spans(SYN, 1, 9, 3)),
             ("ambient", "ambient X string;", spans(SYN, 1, 11, 6)),
@@ -1882,9 +1919,10 @@ impl Requirements for Analyzer {
             );
         }
         // 三つ目は、宣言に書いた、宣言のない名前の診断（`RES_REQ1`）。
-        let valid: [(&str, &str, &[Want]); 12] = [
+        let valid: [(&str, &str, &[Want]); 13] = [
             ("model", "model X { id: string; }", &[]),
             ("scalar", "scalar X extends string;", &[]),
+            ("ambient scalar", "ambient scalar X;", &[]),
             ("union", "union X { A: M; }", &[spans(MISSING, 1, 14, 1)]),
             ("state", "state X: int;", &[]),
             ("ambient", "ambient X: string;", &[]),
@@ -1976,9 +2014,10 @@ impl Requirements for Analyzer {
             },
         );
         // 名前までに誤りのある宣言: 同じ宣言を、二行に書いても、同じ名前の宣言にならない。位置は、名前の位置の字句。
-        let before_name: [(&str, &str, i64); 12] = [
+        let before_name: [(&str, &str, i64); 13] = [
             ("model", "model 1 { }", 7),
             ("scalar", "scalar 1 extends string;", 8),
+            ("ambient scalar", "ambient scalar 1;", 16),
             ("union", "union 1 { }", 7),
             ("state", "state 1: int;", 7),
             ("ambient", "ambient 1: string;", 9),
@@ -2349,6 +2388,12 @@ impl Requirements for Analyzer {
                 ],
             );
         });
+        t.case("ambient の scalar も、型の宣言", || {
+            assert_diagnostics(
+                "namespace a {\n  ambient scalar duration;\n  ambient unknown: int;\n}\n",
+                &[spans(CORE, 2, 18, 8)],
+            );
+        });
         t.case("ほかの種類の宣言と、名前空間の名前に、診断はない", || {
             assert_diagnostics(
                 "namespace a {\n  state items: int;\n  state single: int;\n  fn string(int: int): string;\n  fn void(): void;\n  read fn list(): int reads items;\n  decorator date for model;\n}\nnamespace a.time {\n}\n",
@@ -2648,6 +2693,11 @@ impl Requirements for Analyzer {
                     "ambient fallback: string;",
                     &["Ambient: fallback: string"],
                 ),
+                (
+                    "ambient で始まる ScalarDecl も、アーム Scalar",
+                    "ambient scalar Tree;",
+                    &["Scalar: ambient Tree"],
+                ),
                 ("OpDecl は、アーム Op", "fn f();", &["Op: f()"]),
                 (
                     "ReadDecl は、アーム Read",
@@ -2834,6 +2884,15 @@ impl Requirements for Analyzer {
                     &[
                         "Scalar: export scalar Email extends string;",
                         "Type: string",
+                    ],
+                ),
+                (
+                    "ambient の scalar は、export か ambient から、終わりの ; まで",
+                    "export ambient scalar Anchor extends Element;\nambient scalar Element;\n",
+                    &[
+                        "Scalar: export ambient scalar Anchor extends Element;",
+                        "Type: Element",
+                        "Scalar: ambient scalar Element;",
                     ],
                 ),
                 (
@@ -3388,6 +3447,20 @@ impl Requirements for Analyzer {
                     "ScalarDecl: 名前と、extends の後ろの型",
                     "scalar Count extends int;\nexport scalar Email extends string;\n",
                     &["Scalar: Count extends int", "Scalar: export Email extends string"],
+                ),
+                (
+                    "ScalarDecl: ambient の字句。ambient の形で extends を書いていなければ、base は、ない",
+                    "ambient scalar Tree;\nexport ambient scalar B extends A;\n/** 木の葉 */\nambient scalar Leaf extends Tree;\n",
+                    &[
+                        "Scalar: ambient Tree",
+                        "Scalar: export ambient B extends A",
+                        "Scalar: /** 木の葉 */ ambient Leaf extends Tree",
+                    ],
+                ),
+                (
+                    "ambient の次の字句が scalar でなければ、AmbientDecl",
+                    "ambient tree: Tree;\nambient scalar Tree;\nambient scalars: int;\n",
+                    &["Ambient: tree: Tree", "Scalar: ambient Tree", "Ambient: scalars: int"],
                 ),
                 (
                     "UnionMember: 型、その場で書く model、名前だけ",
@@ -6482,6 +6555,18 @@ impl Requirements for Analyzer {
         t.case("scalar の元の型", || {
             assert_diagnostics("scalar S extends Nope;\n", &[spans(MISSING, 1, 18, 4)]);
         });
+        t.case("ambient の scalar の元の型", || {
+            assert_diagnostics(
+                "ambient scalar S extends Nope;\n",
+                &[spans(MISSING, 1, 26, 4)],
+            );
+        });
+        t.case("ambient の scalar を指す名前に、診断はない", || {
+            assert_diagnostics(
+                "ambient scalar Tree;\nambient scalar Leaf extends Tree;\nfn f(t: Tree): Leaf?;\nambient root: Tree[];\n",
+                &[],
+            );
+        });
         t.case(
             "union のアームの型と、その場で書いた model のフィールドの型",
             || {
@@ -7233,6 +7318,22 @@ impl Requirements for Analyzer {
                     &[
                         reference((PATH, "A", 2, 19), (PATH, "", "A", 1, 7)),
                         reference((PATH, "A", 2, 26), (PATH, "", "A", 1, 7)),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "ambient の scalar の、extends の後ろの名前と、ambient の scalar を指す名前",
+            || {
+                assert_references(
+                    &[(
+                        PATH,
+                        "ambient scalar Element;\nambient scalar Anchor extends Element;\nfn linkOf(url: string): Anchor;\n",
+                    )],
+                    &[],
+                    &[
+                        reference((PATH, "Element", 2, 31), (PATH, "", "Element", 1, 16)),
+                        reference((PATH, "Anchor", 3, 25), (PATH, "", "Anchor", 2, 16)),
                     ],
                 );
             },

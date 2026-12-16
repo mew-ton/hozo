@@ -651,3 +651,51 @@ func declAfter(p *ir.Program, fqn string) string {
 	}
 	return ""
 }
+
+// TestNormalizeAmbientScalar は ambient の型（plugins/language/docs/ir.md「model / scalar / union」の Scalar の ambient と base）: ambient の
+// 型は、ambient が true の scalar で、extends を書かなければ base を持たない。ambient でない scalar は、ambient を持たない。
+func TestNormalizeAmbientScalar(t *testing.T) {
+	res, fs := analyzeProject(t, project{"a.hozo": `
+namespace html {
+  /** 文書の要素 */
+  export ambient scalar Element;
+  ambient scalar Anchor extends Element;
+  scalar Url extends string;
+  fn linkOf(url: Url): Anchor;
+}
+`}, false)
+	noErrors(t, res, fs)
+	p := res.Program
+	eq := func(name string, got, want any) {
+		t.Helper()
+		g, _ := ir.Marshal(got)
+		w, _ := ir.Marshal(want)
+		if !bytes.Equal(g, w) {
+			t.Errorf("%s:\n got  %s\n want %s", name, g, w)
+		}
+	}
+	yes := true
+	element := ir.Must[ir.Scalar](p.Lookup("html.Element"))
+	eq("元のない ambient の型", []any{element.Ambient, element.Base, element.Exported, element.Description.Summary}, []any{&yes, nil, true, "文書の要素"})
+	anchor := ir.Must[ir.Scalar](p.Lookup("html.Anchor"))
+	eq("extends を書いた ambient の型", []any{anchor.Ambient, anchor.Base, anchor.Exported}, []any{&yes, ir.Ref("html.Element"), false})
+	url := ir.Must[ir.Scalar](p.Lookup("html.Url"))
+	eq("ambient でない scalar", []any{url.Ambient, url.Base}, []any{(*bool)(nil), ir.String()})
+	eq("ambient の型を戻り値にした op", ir.Must[ir.Op](p.Lookup("html.linkOf")).Returns, ir.Ref("html.Anchor"))
+	// JSON: ambient でない scalar は、キー ambient を持たず、元のない ambient の型は、キー base を持たない（plugins/language/docs/ir.md「JSON」）
+	b, err := ir.Marshal(element)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(b, []byte(`"exported":true,"ambient":true}`)) || bytes.Contains(b, []byte(`"base"`)) {
+		t.Errorf("元のない ambient の型の JSON: %s", b)
+	}
+	b, _ = ir.Marshal(anchor)
+	if !bytes.Contains(b, []byte(`"exported":false,"ambient":true,"base":{"kind":"ref","target":"html.Element"}}`)) {
+		t.Errorf("extends を書いた ambient の型の JSON: %s", b)
+	}
+	b, _ = ir.Marshal(url)
+	if bytes.Contains(b, []byte(`"ambient"`)) {
+		t.Errorf("ambient でない scalar の JSON が、キー ambient を持つ: %s", b)
+	}
+}
