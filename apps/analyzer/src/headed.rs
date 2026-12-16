@@ -156,14 +156,18 @@ fn closed(tail: &Cursor) -> Checked {
     r.done()
 }
 
-/// 終端は、`;` か `}`。
-fn finished(tail: &Cursor) -> Checked {
-    let mut r = Reader::new(tail);
-    if !matches!(r.look()?.text.as_str(), ";" | "}") {
-        return Err(r.fail("; か }"));
+/// 終端は、本体を持つ範囲 `chunk`（先端が `{` で終わる）では `}`、ほかは `;`。
+fn finished(chunk: &Chunk) -> Checked {
+    let bodied = chunk
+        .head
+        .rest()
+        .last()
+        .is_some_and(|token| token.text == "{");
+    if bodied {
+        closed(&chunk.tail)
+    } else {
+        terminated(&chunk.tail)
     }
-    r.bump()?;
-    r.done()
 }
 
 /// 終端は、`;` か、`}` `;` の順。
@@ -542,7 +546,7 @@ fn op_end(r: &mut Reader<'_>) -> Checked {
     }
 }
 
-/// `OpDecl` の、名前の後ろ: 引数の並び、`:` と関数の型（省ける）、本体の `{`（省ける）。終端は、`;` か `}`。
+/// `OpDecl` の、名前の後ろ: 引数の並び、`:` と関数の型（省ける）、本体の `{`（省ける）。終端は、本体があれば `}`、なければ `;`。
 fn op_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
     let modifiers = exportable(&chunk.modifiers)?;
     let (params, next) = parameters(&named.next)?;
@@ -556,7 +560,7 @@ fn op_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
         op_end(&mut r)?;
         None
     };
-    finished(&chunk.tail)?;
+    finished(chunk)?;
     Ok(Read::of(Tree::Op(OpDecl {
         modifiers,
         name: named.token.clone(),
@@ -631,7 +635,7 @@ fn exception_params(at: &Cursor) -> Checked<(Vec<Param>, Cursor)> {
     parameters(at)
 }
 
-/// `ExceptionDecl` の、名前の後ろ: 引数の並び（省ける）、`:` と型と本体の `{`（省ける）。終端は、`;` か `}`。
+/// `ExceptionDecl` の、名前の後ろ: 引数の並び（省ける）、`:` と型と本体の `{`（省ける）。終端は、本体があれば `}`、なければ `;`。
 fn exception_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
     let modifiers = exportable(&chunk.modifiers)?;
     let (params, next) = exception_params(&named.next)?;
@@ -645,7 +649,7 @@ fn exception_decl(chunk: &Chunk, named: &Step) -> Checked<Read> {
         r.done()?;
         Some(shape)
     };
-    finished(&chunk.tail)?;
+    finished(chunk)?;
     Ok(Read::of(Tree::Exception(ExceptionDecl {
         modifiers,
         name: named.token.clone(),
@@ -731,6 +735,31 @@ fn declared(chunk: &Chunk, named: &Step, of: Kind) -> Checked<Read> {
     }
 }
 
+/// 対の `)` のないデコレータの適用の誤り: 修飾が `@` か `@` と名前で終わり、先端が `(` で始まる範囲（[`crate::ranges::skip_modifiers`]
+/// は、対のない `(` の前で止まる）。範囲の字句の全部を、修飾として読み、順序を外した字句を返す。
+fn unclosed_application(chunk: &Chunk) -> Option<Failure> {
+    let modifiers = chunk.modifiers.rest();
+    let applied = match modifiers {
+        [.., last] if last.text == "@" => true,
+        [.., at, _] => at.text == "@",
+        _ => false,
+    };
+    let head = chunk.head.rest();
+    if !applied || head.first().is_none_or(|token| token.text != "(") {
+        return None;
+    }
+    let all = chunk
+        .modifiers
+        .extended(head.len() + chunk.tail.rest().len());
+    let mut r = Reader::new(&all);
+    let read = (|| -> Checked {
+        doc_comment(&mut r)?;
+        decorators(&mut r)?;
+        r.done()
+    })();
+    read.err()
+}
+
 /// ファイル一つを、段 2 で読む。
 fn headed_file(file: &crate::scoped::ScopedFile) -> HeadedFile {
     let mut found = HeadedFile {
@@ -744,6 +773,10 @@ fn headed_file(file: &crate::scoped::ScopedFile) -> HeadedFile {
         for chunk in chunks(&scope.code) {
             for failure in tags::violations(&chunk.modifiers, false) {
                 found.mistakes.push(mistake(path, failure));
+            }
+            if let Some(failure) = unclosed_application(&chunk) {
+                found.mistakes.push(mistake(path, failure));
+                continue;
             }
             let of = kind(&chunk);
             let named = match declared_name(&chunk, of) {
