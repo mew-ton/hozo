@@ -865,8 +865,7 @@ namespace hozo.decisions {
 
     /**
      * IR 生成のツールの仕様（`apps/analyzer/spec/analyzer.hozo`）は、構文の段ごとに、構文の誤りを判定する葉を一つ置き、段の葉は、
-     * その判定の葉への依存を、`calls` で宣言する（`calls` の op。決定 LANG_ADR502）。決定 ANALYZER_ADR16 の配線と葉の線は、この点だけを
-     * 直し、ほかは変わらない。
+     * その判定の葉への依存を、`calls` で宣言する（`calls` の op。決定 LANG_ADR502）。
      *
      * | 段 | 段の葉 | 判定の葉 | 判定の結果の分類（union と classify） | ケース |
      * |---|---|---|---|---|
