@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR101〜REPO_ADR180）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR101〜REPO_ADR181）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR101〜REPO_ADR180 */
+  /** リポジトリ全体の決定。REPO_ADR101〜REPO_ADR181 */
   classify Decision100 of never {
     /**
      * 決定 HTTP_ADR5 で直した仕様の、直し方: サンプル `order-app` の、外の仕組みの、依頼の model の 20 のフィールドは、すべて `@http.body`（どれも `@http.post` の経路）。コーパス `tests/corpus/design` の `requestPasswordReset` の入力の model は、`PasswordResetInput`（フィールドは `@http.body email: Email` 一つ）
@@ -1808,6 +1808,23 @@ namespace hozo.decisions {
     REPO_ADR179;
 
     /**
+     * Hozo のもとの考え（仮説）を「極度に抽象化すれば、あらゆるシステムは関数と配線、状態への読み書き、そして例外の伝播で表現できる」
+     * という整理にする（決定 REPO_ADR36 の仮説の部分を一部直す）。
+     *
+     * @adr.context 決定 REPO_ADR36 は、もとの考え（仮説）を「世の中のシステムは、極端に抽象化すれば、関数の組み合わせで、末端に
+     *   状態への読み書きを持つ」と整理していた。しかし実際の Hozo の言語設計・静的検査・テストハーネス生成では、関数の組み合わせ（配線）と
+     *   状態への読み書き（`read` / `effect`）に加えて、どの操作がどの例外を投げ、呼び出し経路に沿ってどう伝播するか（`throws`、`try`/`catch`、
+     *   入口でのエラー応答と例外の出どころごとの結合テスト）が設計の中核を成している。例外の伝播を基本要素として明示する必要があった。
+     * @adr.consequence `docs/requirements.md`「もとの考えと、Hozo が守るもの」および `README.ja.md` / `README.md` の思想の説明が、
+     *   関数と配線、状態への読み書き、例外の伝播の四つを軸にした整理になる。既存の言語仕様や検査の規則そのものは変わらない。
+     * @adr.alternative 例外を関数の戻り値の一部として暗黙に扱い、仮説の基本要素に挙げない: Hozo が設計段階で重視している異常系の伝播解析や、
+     *   例外の出どころごとの結合テスト自動生成の位置づけが思想の説明から見えにくくなる
+     */
+    @adr.amends(Decision000.REPO_ADR36)
+    @adr.proposed
+    REPO_ADR180;
+
+    /**
      * IR 生成のクレートのテスト（`apps/analyzer/tests/`）は、規則ごとのテストの、通る例（`main/tests/rules/<コード>/` の `ok_*`）の
      * すべてで、IR 生成が、診断を一つも返さないことを確かめる。通すエラーコードの一覧に、診断のコードがあるかに依らず、重さにも
      * 依らない。
@@ -1829,6 +1846,6 @@ namespace hozo.decisions {
      */
     @adr.amends(Decision100.REPO_ADR179)
     @adr.proposed
-    REPO_ADR180;
+    REPO_ADR181;
   }
 }

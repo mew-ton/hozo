@@ -14,7 +14,7 @@
 //! - 返った診断を、例の注釈と、「ファイル、行、重さ、エラーコード」の組の集合で比べる。一覧にないコードの組は、どちらからも
 //!   外す。
 //! - 通る例（`ok_*`）は、一覧に依らず、規則のディレクトリのすべてのものを、`ok_examples_have_no_diagnostics` が、診断を一つも
-//!   返さないことで確かめる（決定 REPO_ADR180）。例の設定が表 `[hozo]` に鍵 `projects` か `imports` を書く例は、外す。
+//!   返さないことで確かめる（決定 REPO_ADR181）。例の設定が表 `[hozo]` に鍵 `projects` か `imports` を書く例は、外す。
 //! - 例の注釈の書き方の持ち主は、`docs/testing.md`「規則ごとのテスト」。
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -261,7 +261,7 @@ fn reads_elsewhere(example: &Example) -> bool {
     false
 }
 
-/// 規則のディレクトリ（`plugins/` のほか）の、通る例（`ok_*`）のすべてで、`parse` が、診断を一つも返さない（決定 REPO_ADR180）。
+/// 規則のディレクトリ（`plugins/` のほか）の、通る例（`ok_*`）のすべてで、`parse` が、診断を一つも返さない（決定 REPO_ADR181）。
 /// 例の設定が `ELSEWHERE` の鍵を書く例は、外す。
 #[test]
 fn ok_examples_have_no_diagnostics() {
