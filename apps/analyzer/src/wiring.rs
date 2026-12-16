@@ -1,6 +1,6 @@
-//! 葉 `wiringBody`: 配線の本体（`main/docs/grammar.md`「配線」の `Block`）を、入れ子の中のブロックまで、一度読み、木と、違反を、
-//! 一緒に作る。設計は `spec/analyzer.hozo` の `Requirement.ANALYZER_REQ4`、`Requirement.ANALYZER_REQ13`、
-//! `Requirement.ANALYZER_REQ14`、`Requirement.ANALYZER_REQ15` と、決定 ANALYZER_ADR8。分類 `Fault` の条件も、ここが持つ。
+//! 配線の本体（`main/docs/grammar.md`「配線」の `Block`）を、入れ子の中のブロックまで、一度読み、木と、誤りを、一緒に作る。
+//! 設計は `spec/analyzer.hozo` の `Requirement.ANALYZER_REQ4`、`Requirement.ANALYZER_REQ13`、`Requirement.ANALYZER_REQ14`、
+//! `Requirement.ANALYZER_REQ15`。
 //!
 //! - 要素（文とアーム）の区切りは、範囲（`Chunk.body`）のとおり。要素の頭（修飾、先端、終端）は、[`Reader`] で読み、最初の
 //!   誤りを、その要素の違反にする（[`Wiring::unit`]、[`Wiring::end`]）。
@@ -9,67 +9,54 @@
 //!   足りない違反（ブロックを閉じる `}`）の順。 `catch` のない `try` の違反は、`try` のブロックを読んだ後ろ。
 
 use hozo_common::generated::Range;
-use hozo_runtime::Error;
 
-use crate::generated::{
-    Arm, ArmBody, Assign, Atom, Block, Call, CatchArms, Chunk, Collect, Disjoint, ElseArm, Expr,
-    Fault, For, Handler, ListLit, Match, MatchArm, MatchArms, OutOfOrder, OutOfRange, Primary,
-    RecordField, RecordLit, Stmt, StmtForm, Throw, Token, Try, Unreadable, ValDecl, ValName,
-    Violation, WiringRead,
+use crate::ambient::hozo::analyzer::{
+    Arm, ArmBody, Assign, Atom, Block, Call, CatchArms, Collect, Disjoint, ElseArm, Expr, For,
+    Handler, ListLit, Match, MatchArm, MatchArms, Primary, RecordField, RecordLit, Stmt, StmtForm,
+    Throw, Try, ValDecl, ValName,
 };
-use crate::grammar::{lexical, out_of_order, out_of_sequence, span, type_expr, Checked, Reader};
-use crate::lexeme::{lexeme, out_of_range, Lexeme};
-use crate::ranges::first_token;
-
-// ---- 分類 Fault ----
-
-/// 分類 `Fault` の条件: 来た字句で決まる。
-pub(crate) fn fault(violation: &Violation) -> Fault {
-    let found = &violation.found.text;
-    if lexeme(found) == Lexeme::Unreadable {
-        Fault::Lexical
-    } else if out_of_range(found) {
-        Fault::Range
-    } else {
-        Fault::Order
-    }
-}
+use crate::generated::Token;
+use crate::grammar::{
+    lexical, out_of_order, out_of_sequence, span, type_expr, Checked, Failure, Reader,
+};
+use crate::lexeme::{lexeme, Lexeme};
+use crate::ranges::{first_token, Chunk};
 
 // ---- 位置 ----
 
 /// 範囲の本体を閉じる `}`。閉じていなければ、終端の、並びの終わりを表す字句。
 fn closing(chunk: &Chunk) -> &Token {
-    chunk.tail.rest.first().unwrap_or(&chunk.tail.end)
+    chunk.tail.rest().first().unwrap_or(chunk.tail.end())
 }
 
 /// 範囲の、最後の字句: 終端の最後。終端に字句がなければ、先端の最後。
 fn last_token(chunk: &Chunk) -> &Token {
     chunk
         .tail
-        .rest
+        .rest()
         .last()
-        .or(chunk.head.rest.last())
-        .unwrap_or(&chunk.tail.end)
+        .or(chunk.head.rest().last())
+        .unwrap_or(chunk.tail.end())
 }
 
 /// 範囲の本体の `range`: 先端の最後の `{` から、本体を閉じる `}` まで。
 fn braces(chunk: &Chunk) -> Range {
     span(
-        chunk.head.rest.last().unwrap_or(&chunk.head.end),
+        chunk.head.rest().last().unwrap_or(chunk.head.end()),
         closing(chunk),
     )
 }
 
 /// 先端の頭の語。先端に字句がなければ、空。
 fn head_word(chunk: &Chunk) -> &str {
-    chunk.head.rest.first().map_or("", |token| &token.text)
+    chunk.head.rest().first().map_or("", |token| &token.text)
 }
 
 /// 先端が、本体を開く `{` で終わるか。
 fn opens(chunk: &Chunk) -> bool {
     chunk
         .head
-        .rest
+        .rest()
         .last()
         .is_some_and(|token| token.text == "{")
 }
@@ -445,7 +432,7 @@ enum Inner {
 
 /// 頭に誤りのある要素の、本体の種類を、先端の字句から決める。
 fn inner_of(chunk: &Chunk) -> Inner {
-    let head = &chunk.head.rest;
+    let head = chunk.head.rest();
     let has = |text: &str| head.iter().any(|token| token.text == text);
     let second = head.get(1).map_or("", |token| token.text.as_str());
     match head_word(chunk) {
@@ -464,36 +451,14 @@ enum ArmRead {
     Else(ElseArm),
 }
 
-/// 本体一つを読んでいる間の、違反の並び。
+/// 本体一つを読んでいる間の、誤りの並び。
 struct Wiring {
-    violations: Vec<Violation>,
-    /// 違反にならない誤り（葉 `step` の例外でも、順序の違反でもないもの）の、最初のもの
-    failure: Option<Error>,
+    failures: Vec<Failure>,
 }
 
 impl Wiring {
-    /// 誤りを、違反にして、足す。
-    fn violate(&mut self, error: Error) {
-        let violation = if let Some(order) = error.downcast_ref::<OutOfOrder>() {
-            Violation {
-                expected: order.expected.clone(),
-                found: order.found.clone(),
-            }
-        } else if let Some(unreadable) = error.downcast_ref::<Unreadable>() {
-            Violation {
-                expected: String::new(),
-                found: unreadable.found.clone(),
-            }
-        } else if let Some(range) = error.downcast_ref::<OutOfRange>() {
-            Violation {
-                expected: String::new(),
-                found: range.found.clone(),
-            }
-        } else {
-            self.failure.get_or_insert(error);
-            return;
-        };
-        self.violations.push(violation);
+    fn violate(&mut self, failure: Failure) {
+        self.failures.push(failure);
     }
 
     fn caught<T>(&mut self, read: Checked<T>) -> Option<T> {
@@ -512,7 +477,7 @@ impl Wiring {
         chunk: &'a Chunk,
         parse: impl FnOnce(&mut Reader<'a>) -> Checked<T>,
     ) -> Option<T> {
-        let read = match chunk.modifiers.rest.first() {
+        let read = match chunk.modifiers.rest().first() {
             Some(modifier) => Err(out_of_order(
                 "文かアーム（説明のコメントも、デコレータの適用も、付けられない）",
                 modifier,
@@ -698,7 +663,7 @@ impl Wiring {
         let braced = closes
             || chunk
                 .head
-                .rest
+                .rest()
                 .last()
                 .is_some_and(|token| token.text == "}");
         let end = if braced { End::Optional } else { End::Required };
@@ -871,24 +836,15 @@ impl Wiring {
     }
 }
 
-/// 葉 `wiringBody`。
-pub(crate) fn wiring_body(owner: &Chunk) -> Checked<WiringRead> {
+/// 範囲 `owner`（op、例外、`decorator fn` の宣言）の、配線の本体: 本体の木と、本体の中の誤り（単位ごとに一つまで。書いた順）。
+/// 範囲が本体を持たなければ、木は、ない。
+pub(crate) fn wiring_body(owner: &Chunk) -> (Option<Block>, Vec<Failure>) {
     if !opens(owner) {
-        return Ok(WiringRead {
-            block: None,
-            violations: Vec::new(),
-        });
+        return (None, Vec::new());
     }
     let mut wiring = Wiring {
-        violations: Vec::new(),
-        failure: None,
+        failures: Vec::new(),
     };
     let block = wiring.block(owner, false);
-    match wiring.failure {
-        Some(error) => Err(error),
-        None => Ok(WiringRead {
-            block: Some(block),
-            violations: wiring.violations,
-        }),
-    }
+    (Some(block), wiring.failures)
 }

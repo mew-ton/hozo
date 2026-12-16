@@ -1,7 +1,7 @@
 //! 字句: 文字の並びから、字句一つを読む（`main/docs/grammar.md`「字句」）。
 //!
-//! 字句（`Token`）は、文字と位置だけを持ち、種類を持たない。種類は、文字から、[`lexeme`] で読み直す: 葉 `tokens` の切り方と、
-//! 葉 `step` と分類 `Role` の読み方は、同じ [`scan`] を使う。
+//! 字句（`Token`）は、文字と位置だけを持ち、種類を持たない。種類は、文字から、[`lexeme`] で読み直す: [`tokens`] の切り方と、
+//! 字句の種類の読み方は、同じ [`scan`] を使う。
 
 use hozo_common::generated::{Position, Range};
 
@@ -10,7 +10,7 @@ use crate::generated::Token;
 /// 字句の種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Lexeme {
-    /// 並びの終わりを表す字句（`Cursor.end`）: 文字を持たない
+    /// 並びの終わりを表す字句（`Cursor::end`）: 文字を持たない
     End,
     /// 説明のコメント（`DocComment`）
     DocComment,
@@ -360,7 +360,7 @@ pub(crate) fn empty_token(position: Position) -> Token {
     }
 }
 
-/// 字句 `token` の位置にある、文字を持たない字句: 並びの終わりを表す字句（`Cursor.end`）。
+/// 字句 `token` の位置にある、文字を持たない字句: 並びの終わりを表す字句（`Cursor::end`）。
 pub(crate) fn end_before(token: &Token) -> Token {
     Token {
         text: String::new(),
@@ -371,7 +371,7 @@ pub(crate) fn end_before(token: &Token) -> Token {
 /// 空白として読み飛ばす文字。ほかの、字句を作らない文字は、読めない字句になる。
 const BLANKS: &[char] = &[' ', '\t', '\n', '\r'];
 
-/// 葉 `tokens`: ファイルの中身を、字句に分ける。空白（[`BLANKS`]）と、`LineComment` と、`BlockComment` は、捨てる。
+/// ファイルの中身を、字句に分ける。空白（[`BLANKS`]）と、`LineComment` と、`BlockComment` は、捨てる。
 ///
 /// 戻り値は、字句の並びと、ファイルの終わり（中身の、最後の文字の後ろ）の位置。
 pub(crate) fn tokens(content: &str) -> (Vec<Token>, Position) {

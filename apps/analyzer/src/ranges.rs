@@ -1,14 +1,70 @@
-//! 字句の並びを分ける: 名前空間ごとの直下のコード（葉 `scopes`）、宣言と要素の範囲（葉 `chunks`）と、範囲の種類を
-//! 言う分類（`Boundary`、`Kind`、`ModelMember`）の条件。設計は `spec/analyzer.hozo`、進め方は決定 ANALYZER_ADR2。
+//! 名前空間の直下のコードを、範囲（[`Chunk`]）に分ける。範囲の種類（[`Boundary`]、[`Kind`]、[`ModelMember`]）も、ここが言う。
 
 use hozo_common::generated::Range;
 
-use crate::generated::{
-    Boundary, Chunk, Cursor, Declaration, Heading, Kind, ModelMember, Scope, Scoping, Token,
-    Violation,
-};
-use crate::lexeme::{end_before, is_qualified_name, lexeme, Lexeme};
-use crate::tags;
+use crate::cursor::Cursor;
+use crate::generated::Token;
+use crate::lexeme::{lexeme, Lexeme};
+
+/// 範囲一つ: 宣言か、本体（`{` と、対の `}` の間）の中の要素（フィールド、ケース、文、アームなど）。
+///
+/// - 本体になるのは、宣言の本体、その場で書く model（`ModelBody`）、配線のブロック（`Block`、`ArmBlock`、`CatchBlock`）、
+///   `match`、`CatchArms`、`disjoint` のアームの並び。
+/// - レコードリテラルの `{` と `}` は、先端の字句。レコードリテラルがあるのは、配線の文とアームの、値の位置だけ。宣言の先端の
+///   `{` は、いつも、本体の始まり（`fn f(): M?? { … }` の `??` の後ろの `{` も）。
+/// - `try` の文は、二つの範囲になる: `try` とそのブロック、`catch` と丸括弧とそのブロック。文の終わりの `;` は、後ろの範囲の終端。
+#[derive(Debug, Clone)]
+pub(crate) struct Chunk {
+    /// 修飾: 先端の前の、説明のコメント、デコレータの適用、`export`
+    pub(crate) modifiers: Cursor,
+    /// 先端: 頭の語から、本体の `{` まで。本体がなければ、終端の前まで
+    pub(crate) head: Cursor,
+    /// 本体: `{` と、対の `}` の間の要素。要素ごとに、範囲一つ。本体がなければ、空。本体を持つ範囲の先端は、`{` で終わる
+    pub(crate) body: Vec<Chunk>,
+    /// 終端: 本体を閉じる `}` と、文の終わりの `;`
+    pub(crate) tail: Cursor,
+    /// 範囲の位置（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    pub(crate) range: Range,
+}
+
+/// 字句の並びの頭が、どんな境目か。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Boundary {
+    /// 名前空間の始まり
+    Namespace,
+    /// 範囲の始まり
+    Start,
+    /// 範囲の続き: 対のない `}` と、`;`
+    Inside,
+}
+
+/// 宣言の種類。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Kind {
+    Model,
+    Scalar,
+    AmbientScalar,
+    Union,
+    State,
+    Ambient,
+    Op,
+    Read,
+    Effect,
+    Exception,
+    Classify,
+    Decorator,
+    Bind,
+    /// どの種類の頭の語でもない
+    Unknown,
+}
+
+/// model の本体の、要素の種類。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ModelMember {
+    Override,
+    Index,
+    Field,
+}
 
 fn is(token: &Token, text: &str) -> bool {
     token.text == text
@@ -67,7 +123,7 @@ pub(crate) fn skip_modifiers(tokens: &[Token], from: usize) -> usize {
     at
 }
 
-/// 分類 `Boundary` の条件。
+/// 字句の並び `tokens` の頭の、境目。
 ///
 /// - `Namespace`: 修飾（[`skip_modifiers`]）の後ろが `namespace`。位置が、宣言の始まる位置かは、見ない: 字句の並びの頭が、
 ///   宣言の始まる位置であることを、前提にする。
@@ -83,191 +139,17 @@ pub(crate) fn boundary(tokens: &[Token]) -> Boundary {
     }
 }
 
-// ---- 葉 scopes ----
-
-/// 葉 `scopes` の、読んでいる途中の状態。
-struct Scoper<'a> {
-    tokens: &'a [Token],
-    /// ファイルの終わりを表す字句
-    file_end: Token,
-    scopes: Vec<Scope>,
-    /// 名前空間のブロックの頭。`scopes[n + 1]` の頭が、`headings[n]`
-    headings: Vec<Heading>,
-    violations: Vec<Violation>,
-}
-
-impl Scoper<'_> {
-    /// `from` から、名前空間一つの直下（`name` が空なら、ファイルの直下）を読み、`Scope` を、`scopes[slot]` に置く。
-    ///
-    /// 戻り値は、名前空間を閉じる `}` の位置。閉じないまま字句が終われば、字句の数。
-    fn level(&mut self, from: usize, name: &str, slot: usize) -> usize {
-        let top = name.is_empty();
-        let mut code = Vec::new();
-        // 宣言の本体とレコードリテラルの、波括弧の深さ
-        let mut depth = 0usize;
-        // 宣言の始まる位置か: 直下の頭、`;` の後ろ、本体を閉じる `}` の後ろ
-        let mut declaration_start = true;
-        let mut at = from;
-        while at < self.tokens.len() {
-            if depth == 0
-                && declaration_start
-                && boundary(&self.tokens[at..]) == Boundary::Namespace
-            {
-                at = self.namespace(at, name);
-                continue;
-            }
-            let token = &self.tokens[at];
-            if depth == 0 && is(token, "}") && !top {
-                break;
-            }
-            match token.text.as_str() {
-                "{" => depth += 1,
-                "}" => depth = depth.saturating_sub(1),
-                _ => {}
-            }
-            declaration_start = depth == 0 && (is(token, ";") || is(token, "}"));
-            code.push(token.clone());
-            at += 1;
-        }
-        let end = self
-            .tokens
-            .get(at)
-            .map_or_else(|| self.file_end.clone(), end_before);
-        self.scopes[slot].code = Cursor { rest: code, end };
-        at
-    }
-
-    /// `from` から始まる名前空間一つを読む。戻り値は、その後ろの位置。
-    ///
-    /// 頭の順序に違反があれば、違反一つを足し、その名前空間の中から作った `Scope` と違反を、捨てる。
-    fn namespace(&mut self, from: usize, outer: &str) -> usize {
-        let word = skip_modifiers(self.tokens, from);
-        for token in &self.tokens[from..word] {
-            self.violations.extend(tags::violation(token, true));
-        }
-        let modifier = (from..word)
-            .find(|at| *at != from || lexeme(&self.tokens[*at].text) != Lexeme::DocComment);
-        let name = word + 1;
-        let open = word + 2;
-        let head = if let Some(at) = modifier {
-            Some(("namespace", at))
-        } else if !self
-            .tokens
-            .get(name)
-            .is_some_and(|t| is_qualified_name(&t.text))
-        {
-            Some(("名前空間の名前", name))
-        } else if text_at(self.tokens, open) != "{" {
-            Some(("{", open))
-        } else {
-            None
-        };
-        if let Some((expected, at)) = head {
-            self.violate(expected, at);
-            return self.skip_broken(word);
-        }
-        let full = if outer.is_empty() {
-            self.tokens[name].text.clone()
-        } else {
-            format!("{outer}.{}", self.tokens[name].text)
-        };
-        let slot = self.scopes.len();
-        let violations = self.violations.len();
-        self.scopes.push(Scope {
-            name: full.clone(),
-            code: Cursor {
-                rest: Vec::new(),
-                end: self.file_end.clone(),
-            },
-        });
-        self.headings.push(Heading {
-            name: full.clone(),
-            outer: outer.to_string(),
-            label: self.tokens[name].range.clone(),
-        });
-        let close = self.level(open + 1, &full, slot);
-        if close == self.tokens.len() {
-            self.scopes.truncate(slot);
-            self.headings.truncate(slot - 1);
-            self.violations.truncate(violations);
-            self.violate("}", close);
-            return close;
-        }
-        close + 1
-    }
-
-    fn violate(&mut self, expected: &str, at: usize) {
-        let found = self.tokens.get(at).unwrap_or(&self.file_end).clone();
-        self.violations.push(Violation {
-            expected: expected.to_string(),
-            found,
-        });
-    }
-
-    /// 頭に違反のある名前空間の、終わりの後ろの位置: `from` から後ろの、最初の `{` と対の `}` まで。`{` より前に `;` があれば、
-    /// そこまで。`{` より前の `}` は、囲む名前空間のものなので、その前まで。どれもなければ、字句の終わり。
-    fn skip_broken(&self, from: usize) -> usize {
-        let mut depth = 0usize;
-        for (at, token) in self.tokens.iter().enumerate().skip(from) {
-            match token.text.as_str() {
-                "{" => depth += 1,
-                "}" if depth == 0 => return at,
-                "}" if depth == 1 => return at + 1,
-                "}" => depth -= 1,
-                ";" if depth == 0 => return at + 1,
-                _ => {}
-            }
-        }
-        self.tokens.len()
-    }
-}
-
-/// 葉 `scopes`。ファイルの終わりは、受け取った `Cursor.end`。
-pub(crate) fn scopes(file: &Cursor) -> Scoping {
-    let file_end = file.end.clone();
-    let mut scoper = Scoper {
-        tokens: &file.rest,
-        scopes: vec![Scope {
-            name: String::new(),
-            code: Cursor {
-                rest: Vec::new(),
-                end: file_end.clone(),
-            },
-        }],
-        file_end,
-        headings: Vec::new(),
-        violations: Vec::new(),
-    };
-    scoper.level(0, "", 0);
-    Scoping {
-        scopes: scoper.scopes,
-        headings: scoper.headings,
-        violations: scoper.violations,
-    }
-}
-
-// ---- 葉 chunks ----
+// ---- 範囲 ----
 
 /// 字句の並び一つ（名前空間の直下のコード）を、範囲に分ける。
 struct Splitter<'a> {
+    code: &'a Cursor,
     tokens: &'a [Token],
-    /// 並びの終わりを表す字句
-    end: &'a Token,
 }
 
 impl Splitter<'_> {
-    /// `at` の字句の位置にある、並びの終わりを表す字句。
-    fn end_at(&self, at: usize) -> Token {
-        self.tokens
-            .get(at)
-            .map_or_else(|| self.end.clone(), end_before)
-    }
-
     fn cursor(&self, from: usize, to: usize) -> Cursor {
-        Cursor {
-            rest: self.tokens[from..to].to_vec(),
-            end: self.end_at(to),
-        }
+        self.code.part(from, to)
     }
 
     /// `tokens[at]` の `{` が、レコードリテラルの始まりか。`head` は、先端の頭の位置。
@@ -368,7 +250,7 @@ impl Splitter<'_> {
         (elements, at)
     }
 
-    /// 並びの全部を、範囲に分ける。範囲の続きの字句（分類 `Boundary` の `Inside`: 対のない `}` と、その後ろの `;`）は、
+    /// 並びの全部を、範囲に分ける。範囲の続きの字句（[`Boundary::Inside`]: 対のない `}` と、その後ろの `;`）は、
     /// 前の範囲の終端に入れる。前に範囲がなければ、その字句から、範囲を始める。
     fn all(&self) -> Vec<Chunk> {
         let mut chunks: Vec<Chunk> = Vec::new();
@@ -377,10 +259,9 @@ impl Splitter<'_> {
             let inside = boundary(&self.tokens[at..]) == Boundary::Inside;
             match chunks.last_mut() {
                 Some(last) if inside => {
-                    last.tail.rest.push(token.clone());
+                    last.tail = last.tail.extended(1);
                     last.range.end = token.range.end.clone();
                     at += 1;
-                    last.tail.end = self.end_at(at);
                 }
                 _ if is(token, "}") => {
                     chunks.push(Chunk {
@@ -403,20 +284,20 @@ impl Splitter<'_> {
     }
 }
 
-/// 葉 `chunks`。
-pub(crate) fn chunks(scope: &Scope) -> Vec<Chunk> {
+/// 名前空間の直下のコード `code` を、範囲に分ける。
+pub(crate) fn chunks(code: &Cursor) -> Vec<Chunk> {
     let splitter = Splitter {
-        tokens: &scope.code.rest,
-        end: &scope.code.end,
+        code,
+        tokens: code.rest(),
     };
     splitter.all()
 }
 
 // ---- 範囲の分類 ----
 
-/// 分類 `Kind` の条件: 先端の頭の語（`ambient` は、次の字句も）。
-pub(crate) fn kind(declaration: &Declaration) -> Kind {
-    let head = &declaration.chunk.head.rest;
+/// 宣言 `declaration` の種類: 先端の頭の語（`ambient` は、次の字句も）。
+pub(crate) fn kind(declaration: &Chunk) -> Kind {
+    let head = declaration.head.rest();
     match text_at(head, 0) {
         "model" => Kind::Model,
         "scalar" => Kind::Scalar,
@@ -435,9 +316,9 @@ pub(crate) fn kind(declaration: &Declaration) -> Kind {
     }
 }
 
-/// 分類 `ModelMember` の条件。
+/// model の本体の要素 `chunk` の種類。
 pub(crate) fn model_member(chunk: &Chunk) -> ModelMember {
-    let head = &chunk.head.rest;
+    let head = chunk.head.rest();
     match text_at(head, 0) {
         "override" if text_at(head, 1) != ":" => ModelMember::Override,
         "[" => ModelMember::Index,
@@ -449,9 +330,9 @@ pub(crate) fn model_member(chunk: &Chunk) -> ModelMember {
 pub(crate) fn first_token(chunk: &Chunk) -> &Token {
     chunk
         .modifiers
-        .rest
+        .rest()
         .first()
-        .or(chunk.head.rest.first())
-        .or(chunk.tail.rest.first())
-        .unwrap_or(&chunk.head.end)
+        .or(chunk.head.rest().first())
+        .or(chunk.tail.rest().first())
+        .unwrap_or(chunk.head.end())
 }
