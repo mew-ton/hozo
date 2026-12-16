@@ -10,45 +10,45 @@ import (
 	pkgtype "example.com/app/gen/type"
 )
 
-// BothCases は、葉 app.both の、結果ごとのケース。結果の数だけ、メソッドがある。
+// BothCases は、op app.both の、結果ごとのケース。結果の数だけ、メソッドがある。
 type BothCases interface {
 	// OK は、正常に終わるケース。
 	OK() BothCase
 }
 
-// BothCase は、葉 app.both の、ケース一つ: 渡す引数と、足りない確かめ。
+// BothCase は、op app.both の、ケース一つ: 渡す引数と、足りない確かめ。
 type BothCase struct {
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got string, err error)
 }
 
-// ShowCases は、葉 app.show の、結果ごとのケース。結果の数だけ、メソッドがある。
+// ShowCases は、op app.show の、結果ごとのケース。結果の数だけ、メソッドがある。
 type ShowCases interface {
 	// OK は、正常に終わるケース。
 	OK() ShowCase
 }
 
-// ShowCase は、葉 app.show の、ケース一つ: 渡す引数と、足りない確かめ。
+// ShowCase は、op app.show の、ケース一つ: 渡す引数と、足りない確かめ。
 type ShowCase struct {
 	Text string
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// ShowTokenCases は、葉 app.showToken の、結果ごとのケース。結果の数だけ、メソッドがある。
+// ShowTokenCases は、op app.showToken の、結果ごとのケース。結果の数だけ、メソッドがある。
 type ShowTokenCases interface {
 	// OK は、正常に終わるケース。
 	OK() ShowTokenCase
 }
 
-// ShowTokenCase は、葉 app.showToken の、ケース一つ: 渡す引数と、足りない確かめ。
+// ShowTokenCase は、op app.showToken の、ケース一つ: 渡す引数と、足りない確かめ。
 type ShowTokenCase struct {
 	Token pkgtype.Token
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 // メソッドが一つでも足りない値は、RunLeaves に渡すところでコンパイルできない。
 type LeafCases interface {
 	Both() BothCases
@@ -56,8 +56,8 @@ type LeafCases interface {
 	ShowToken() ShowTokenCases
 }
 
-// RunLeaves は、葉ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
-// ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
+// RunLeaves は、op ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
+// ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
 func RunLeaves(t *testing.T, leaves app.Leaves, c LeafCases) {
 	t.Run("app.both", func(t *testing.T) {
 		cases := c.Both()

@@ -9,26 +9,26 @@ import (
 	util "example.com/app/gen/b/util"
 )
 
-// MakeCases は、葉 b.util.make の、結果ごとのケース。結果の数だけ、メソッドがある。
+// MakeCases は、op b.util.make の、結果ごとのケース。結果の数だけ、メソッドがある。
 type MakeCases interface {
 	// OK は、正常に終わるケース。
 	OK() MakeCase
 }
 
-// MakeCase は、葉 b.util.make の、ケース一つ: 渡す引数と、足りない確かめ。
+// MakeCase は、op b.util.make の、ケース一つ: 渡す引数と、足りない確かめ。
 type MakeCase struct {
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got util.Box, err error)
 }
 
-// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 // メソッドが一つでも足りない値は、RunLeaves に渡すところでコンパイルできない。
 type LeafCases interface {
 	Make() MakeCases
 }
 
-// RunLeaves は、葉ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
-// ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
+// RunLeaves は、op ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
+// ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
 func RunLeaves(t *testing.T, leaves util.Leaves, c LeafCases) {
 	t.Run("b.util.make", func(t *testing.T) {
 		cases := c.Make()

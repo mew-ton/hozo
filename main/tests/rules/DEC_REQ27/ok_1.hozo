@@ -1,0 +1,18 @@
+// DEC_REQ27（main/docs/check.md「デコレータが運ぶ `implicit calls`」）: 付け先が read fn だけのデコレータは implicit read fn を、
+// effect fn だけのデコレータは implicit effect fn を、implicit calls に書ける。implicit fn は、どの付け先のデコレータにも書ける
+namespace a {
+  model M { id: string; }
+  state rows: list<M>;
+  implicit read fn pick(): M[];
+  implicit effect fn put(row: M);
+  implicit fn where(column: string): string;
+  decorator listed for read fn: implicit calls pick, where;
+  decorator stored for effect: implicit calls put;
+  decorator fn filtered(column: string): implicit calls where;
+  @listed
+  read fn all(): M[] reads rows;
+  @stored
+  effect fn add(m: M): effects rows.post;
+  @filtered("id")
+  fn f();
+}

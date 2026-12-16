@@ -1,0 +1,11 @@
+// STATE_REQ5（main/docs/check.md「葉の op」「`calls` を持つ op」）: calls の節を持つ op と、核の印 extern の付いた op は、葉ではない:
+// reads と effects の節を書ける
+namespace a {
+  model M { id: string; }
+  state rows: list<M>;
+  read fn byId(id: string): M? reads rows;
+  effect fn add(m: M): effects rows.post;
+  fn save(m: M): reads rows effects add calls add, byId;
+  @extern("legacy/orders.go:Save")
+  fn legacySave(m: M): reads rows effects add;
+}

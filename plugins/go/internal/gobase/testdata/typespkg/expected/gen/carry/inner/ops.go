@@ -20,7 +20,7 @@ type Ops interface {
 	Quote(ctx context.Context, parcel ship.Parcel) (Quote, error)
 }
 
-// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
+// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
 // 実装は New の引数 leaves に渡す。メソッドが一つでも足りない値は、渡すところでコンパイルできない。
 type Leaves interface {
 	// Issue は送り状を作る（人が書く）

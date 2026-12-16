@@ -1,0 +1,14 @@
+// WIRE_REQ19（main/docs/check.md「`calls` を持つ op」）: calls の節だけを持つ op（本体を持たない）と、本体だけを持つ配線は、通る。
+// calls の節は、何度でも書ける
+namespace a {
+  model M { id: string; }
+  state rows: list<M>;
+  read fn byId(id: string): M? reads rows;
+  effect fn add(m: M): effects rows.post;
+  fn price(n: int): int;
+  fn total(n: int): int calls price;
+  fn save(m: M): calls byId, add calls rows.post, price;
+  fn wired(n: int): int {
+    return total(n);
+  }
+}

@@ -11,7 +11,7 @@ import (
 	"example.com/app/gen/stock"
 )
 
-// SubmitCases は、葉 app.submit の、結果ごとのケース。結果の数だけ、メソッドがある。
+// SubmitCases は、op app.submit の、結果ごとのケース。結果の数だけ、メソッドがある。
 type SubmitCases interface {
 	// OK は、正常に終わるケース。
 	OK() SubmitCase
@@ -23,80 +23,80 @@ type SubmitCases interface {
 	StockBusy() SubmitCase
 }
 
-// SubmitCase は、葉 app.submit の、ケース一つ: 渡す引数と、足りない確かめ。
+// SubmitCase は、op app.submit の、ケース一つ: 渡す引数と、足りない確かめ。
 type SubmitCase struct {
 	Order app.Order
 	Then_ string
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got app.Order, err error)
 }
 
-// LogCases は、葉 app.log の、結果ごとのケース。結果の数だけ、メソッドがある。
+// LogCases は、op app.log の、結果ごとのケース。結果の数だけ、メソッドがある。
 type LogCases interface {
 	// OK は、正常に終わるケース。
 	OK() LogCase
 }
 
-// LogCase は、葉 app.log の、ケース一つ: 渡す引数と、足りない確かめ。
+// LogCase は、op app.log の、ケース一つ: 渡す引数と、足りない確かめ。
 type LogCase struct {
 	Text string
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// SendCases は、葉 app.send の、結果ごとのケース。結果の数だけ、メソッドがある。
+// SendCases は、op app.send の、結果ごとのケース。結果の数だけ、メソッドがある。
 type SendCases interface {
 	// OK は、正常に終わるケース。
 	OK() SendCase
 }
 
-// SendCase は、葉 app.send の、ケース一つ: 渡す引数と、足りない確かめ。
+// SendCase は、op app.send の、ケース一つ: 渡す引数と、足りない確かめ。
 type SendCase struct {
 	Order app.Order
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got app.Order, err error)
 }
 
-// RefillCases は、葉 app.refill の、結果ごとのケース。結果の数だけ、メソッドがある。
+// RefillCases は、op app.refill の、結果ごとのケース。結果の数だけ、メソッドがある。
 type RefillCases interface {
 	// OK は、正常に終わるケース。
 	OK() RefillCase
 }
 
-// RefillCase は、葉 app.refill の、ケース一つ: 渡す引数と、足りない確かめ。
+// RefillCase は、op app.refill の、ケース一つ: 渡す引数と、足りない確かめ。
 type RefillCase struct {
 	Item stock.Item
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got stock.Item, err error)
 }
 
-// ReopenCases は、葉 app.reopen の、結果ごとのケース。結果の数だけ、メソッドがある。
+// ReopenCases は、op app.reopen の、結果ごとのケース。結果の数だけ、メソッドがある。
 type ReopenCases interface {
 	// OK は、正常に終わるケース。
 	OK() ReopenCase
 }
 
-// ReopenCase は、葉 app.reopen の、ケース一つ: 渡す引数と、足りない確かめ。
+// ReopenCase は、op app.reopen の、ケース一つ: 渡す引数と、足りない確かめ。
 type ReopenCase struct {
 	Order app.Order
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got app.Order, err error)
 }
 
-// FindCases は、葉 app.find の、結果ごとのケース。結果の数だけ、メソッドがある。
+// FindCases は、op app.find の、結果ごとのケース。結果の数だけ、メソッドがある。
 type FindCases interface {
 	// OK は、正常に終わるケース。
 	OK() FindCase
 }
 
-// FindCase は、葉 app.find の、ケース一つ: 渡す引数と、足りない確かめ。
+// FindCase は、op app.find の、ケース一つ: 渡す引数と、足りない確かめ。
 type FindCase struct {
 	Id string
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got *app.Order, err error)
 }
 
-// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 // メソッドが一つでも足りない値は、RunLeaves に渡すところでコンパイルできない。
 type LeafCases interface {
 	Submit() SubmitCases
@@ -107,8 +107,8 @@ type LeafCases interface {
 	Find() FindCases
 }
 
-// RunLeaves は、葉ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
-// ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
+// RunLeaves は、op ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
+// ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
 func RunLeaves(t *testing.T, leaves app.Leaves, life app.LifeCases, stage app.StageCases, level stock.LevelCases, c LeafCases) {
 	t.Run("app.submit", func(t *testing.T) {
 		cases := c.Submit()

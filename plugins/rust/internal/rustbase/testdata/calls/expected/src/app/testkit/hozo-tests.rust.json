@@ -1,0 +1,8 @@
+{
+  "tests": [
+    {"name": "app.priceOf/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 61, "end": 68}},
+    {"name": "app.checkout/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 71, "end": 78}},
+    {"name": "app.checkout/Invalid", "file": "src/app/testkit/leaves.rs", "lines": {"start": 81, "end": 90}},
+    {"name": "app.retry/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 93, "end": 100}}
+  ]
+}

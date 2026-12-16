@@ -1,0 +1,49 @@
+// plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」と、Requirement.GO_REQ12 の「calls の op」の <Op>Case を、一か所ずつ使う。
+// 各宣言の上のコメントが、その宣言が確かめる行。op はどれも export（出力は一つのパッケージ）。
+
+/** 別の名前空間: app の calls の op が呼ぶ op。どの単位の対象でもない */
+namespace billing {
+  /** 請求して、受け取りの番号を返す */
+  export fn charge(amount: int): string;
+}
+
+/** calls の op */
+namespace app {
+  export model Order { id: string; total: int; }
+  export exception Invalid;
+
+  state orders: list<Order>;
+
+  /** 注文を探す */
+  read fn orderById(id: string): Order? reads orders;
+  /** 注文を足す */
+  effect fn addOrder(order: Order): effects orders.post;
+
+  // implicit fn と、それを implicit calls に書くデコレータ: 基底は、何も出さない（デコレータが運ぶ呼び出しも、置き場を変えない）
+  /** 記録する */
+  implicit fn audit(text: string);
+  /** 記録する印 */
+  decorator fn audited(): implicit calls audit;
+
+  // 葉: calls の op が呼ぶ、同じ名前空間の op。デコレータが運ぶ呼び出しを持つ
+  /** 値段を決める */
+  @audited
+  export fn priceOf(order: Order): int;
+
+  // calls の op: 同じ名前空間の op、read、効果、直に書いた組み込みの効果、別の名前空間の op を呼ぶ。口のメソッドは、書いた順
+  /** 注文を確定する */
+  export fn checkout(order: Order): Order
+    throws Invalid
+    calls priceOf, orderById, addOrder, orders.post, billing.charge;
+
+  // calls の op: 引数の局所の名前が calls（口の方は calls_、Case のフィールドは Calls_）。戻り値がない
+  /** 請求を、何度かやり直す */
+  export fn retry(calls: int): calls billing.charge;
+
+  // 配線: calls の op を呼ぶ（Ops のメソッドを通る）
+  /** 確定して、値段を返す */
+  export fn checkoutAndPrice(order: Order): int {
+    val placed = checkout(order);
+    return priceOf(placed);
+  }
+}

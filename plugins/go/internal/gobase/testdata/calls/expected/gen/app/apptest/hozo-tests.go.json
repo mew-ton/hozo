@@ -1,0 +1,8 @@
+{
+  "tests": [
+    {"name": "app.priceOf/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 70, "end": 77}},
+    {"name": "app.checkout/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 83, "end": 90}},
+    {"name": "app.checkout/Invalid", "file": "gen/app/apptest/leaves.go", "lines": {"start": 93, "end": 101}},
+    {"name": "app.retry/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 107, "end": 114}}
+  ]
+}

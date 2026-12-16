@@ -11,7 +11,7 @@ import (
 	pkgtype "example.com/shop-server/gen/go/type"
 )
 
-// CheckPasswordCases は、葉 server.checkPassword の、結果ごとのケース。結果の数だけ、メソッドがある。
+// CheckPasswordCases は、op server.checkPassword の、結果ごとのケース。結果の数だけ、メソッドがある。
 type CheckPasswordCases interface {
 	// OK は、正常に終わるケース。
 	OK() CheckPasswordCase
@@ -19,41 +19,41 @@ type CheckPasswordCases interface {
 	InvalidCredentials() CheckPasswordCase
 }
 
-// CheckPasswordCase は、葉 server.checkPassword の、ケース一つ: 渡す引数と、足りない確かめ。
+// CheckPasswordCase は、op server.checkPassword の、ケース一つ: 渡す引数と、足りない確かめ。
 type CheckPasswordCase struct {
 	User     pkgtype.User
 	Password pkgtype.Password
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// NewSessionCases は、葉 server.newSession の、結果ごとのケース。結果の数だけ、メソッドがある。
+// NewSessionCases は、op server.newSession の、結果ごとのケース。結果の数だけ、メソッドがある。
 type NewSessionCases interface {
 	// OK は、正常に終わるケース。
 	OK() NewSessionCase
 }
 
-// NewSessionCase は、葉 server.newSession の、ケース一つ: 渡す引数と、足りない確かめ。
+// NewSessionCase は、op server.newSession の、ケース一つ: 渡す引数と、足りない確かめ。
 type NewSessionCase struct {
 	User pkgtype.User
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got pkgtype.Session, err error)
 }
 
-// ToPublicUserCases は、葉 server.toPublicUser の、結果ごとのケース。結果の数だけ、メソッドがある。
+// ToPublicUserCases は、op server.toPublicUser の、結果ごとのケース。結果の数だけ、メソッドがある。
 type ToPublicUserCases interface {
 	// OK は、正常に終わるケース。
 	OK() ToPublicUserCase
 }
 
-// ToPublicUserCase は、葉 server.toPublicUser の、ケース一つ: 渡す引数と、足りない確かめ。
+// ToPublicUserCase は、op server.toPublicUser の、ケース一つ: 渡す引数と、足りない確かめ。
 type ToPublicUserCase struct {
 	User pkgtype.User
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got pkgtype.PublicUser, err error)
 }
 
-// RequireFreshCases は、葉 server.requireFresh の、結果ごとのケース。結果の数だけ、メソッドがある。
+// RequireFreshCases は、op server.requireFresh の、結果ごとのケース。結果の数だけ、メソッドがある。
 type RequireFreshCases interface {
 	// OK は、正常に終わるケース。
 	OK() RequireFreshCase
@@ -61,95 +61,95 @@ type RequireFreshCases interface {
 	Unauthorized() RequireFreshCase
 }
 
-// RequireFreshCase は、葉 server.requireFresh の、ケース一つ: 渡す引数と、足りない確かめ。
+// RequireFreshCase は、op server.requireFresh の、ケース一つ: 渡す引数と、足りない確かめ。
 type RequireFreshCase struct {
 	Session pkgtype.Session
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got pkgtype.Session, err error)
 }
 
-// PageOfCases は、葉 server.pageOf の、結果ごとのケース。結果の数だけ、メソッドがある。
+// PageOfCases は、op server.pageOf の、結果ごとのケース。結果の数だけ、メソッドがある。
 type PageOfCases interface {
 	// OK は、正常に終わるケース。
 	OK() PageOfCase
 }
 
-// PageOfCase は、葉 server.pageOf の、ケース一つ: 渡す引数と、足りない確かめ。
+// PageOfCase は、op server.pageOf の、ケース一つ: 渡す引数と、足りない確かめ。
 type PageOfCase struct {
 	Orders []pkgtype.Order
 	Page   int64
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got []pkgtype.Order, err error)
 }
 
-// SummarizeCases は、葉 server.summarize の、結果ごとのケース。結果の数だけ、メソッドがある。
+// SummarizeCases は、op server.summarize の、結果ごとのケース。結果の数だけ、メソッドがある。
 type SummarizeCases interface {
 	// OK は、正常に終わるケース。
 	OK() SummarizeCase
 }
 
-// SummarizeCase は、葉 server.summarize の、ケース一つ: 渡す引数と、足りない確かめ。
+// SummarizeCase は、op server.summarize の、ケース一つ: 渡す引数と、足りない確かめ。
 type SummarizeCase struct {
 	Order pkgtype.Order
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got server.OrderSummary, err error)
 }
 
-// MyPageCases は、葉 server.myPage の、結果ごとのケース。結果の数だけ、メソッドがある。
+// MyPageCases は、op server.myPage の、結果ごとのケース。結果の数だけ、メソッドがある。
 type MyPageCases interface {
 	// OK は、正常に終わるケース。
 	OK() MyPageCase
 }
 
-// MyPageCase は、葉 server.myPage の、ケース一つ: 渡す引数と、足りない確かめ。
+// MyPageCase は、op server.myPage の、ケース一つ: 渡す引数と、足りない確かめ。
 type MyPageCase struct {
 	User      pkgtype.PublicUser
 	Latest    *pkgtype.Order
 	Summaries []server.OrderSummary
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got server.MyPage, err error)
 }
 
-// NewOrderCases は、葉 server.newOrder の、結果ごとのケース。結果の数だけ、メソッドがある。
+// NewOrderCases は、op server.newOrder の、結果ごとのケース。結果の数だけ、メソッドがある。
 type NewOrderCases interface {
 	// OK は、正常に終わるケース。
 	OK() NewOrderCase
 }
 
-// NewOrderCase は、葉 server.newOrder の、ケース一つ: 渡す引数と、足りない確かめ。
+// NewOrderCase は、op server.newOrder の、ケース一つ: 渡す引数と、足りない確かめ。
 type NewOrderCase struct {
 	Session pkgtype.Session
 	Lines   []pkgtype.OrderLine
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got pkgtype.Order, err error)
 }
 
-// ComposeNoticeCases は、葉 server.composeNotice の、結果ごとのケース。結果の数だけ、メソッドがある。
+// ComposeNoticeCases は、op server.composeNotice の、結果ごとのケース。結果の数だけ、メソッドがある。
 type ComposeNoticeCases interface {
 	// OK は、正常に終わるケース。
 	OK() ComposeNoticeCase
 }
 
-// ComposeNoticeCase は、葉 server.composeNotice の、ケース一つ: 渡す引数と、足りない確かめ。
+// ComposeNoticeCase は、op server.composeNotice の、ケース一つ: 渡す引数と、足りない確かめ。
 type ComposeNoticeCase struct {
 	Order pkgtype.Order
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got pkgtype.Notification, err error)
 }
 
-// RecordAuditCases は、葉 server.recordAudit の、結果ごとのケース。結果の数だけ、メソッドがある。
+// RecordAuditCases は、op server.recordAudit の、結果ごとのケース。結果の数だけ、メソッドがある。
 type RecordAuditCases interface {
 	// OK は、正常に終わるケース。
 	OK() RecordAuditCase
 }
 
-// RecordAuditCase は、葉 server.recordAudit の、ケース一つ: 渡す引数と、足りない確かめ。
+// RecordAuditCase は、op server.recordAudit の、ケース一つ: 渡す引数と、足りない確かめ。
 type RecordAuditCase struct {
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 // メソッドが一つでも足りない値は、RunLeaves に渡すところでコンパイルできない。
 type LeafCases interface {
 	CheckPassword() CheckPasswordCases
@@ -164,8 +164,8 @@ type LeafCases interface {
 	RecordAudit() RecordAuditCases
 }
 
-// RunLeaves は、葉ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
-// ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
+// RunLeaves は、op ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
+// ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
 func RunLeaves(t *testing.T, leaves server.Leaves, c LeafCases) {
 	t.Run("server.checkPassword", func(t *testing.T) {
 		cases := c.CheckPassword()

@@ -22,7 +22,7 @@ type Ops interface {
 	Go(ctx context.Context, job ops3.Job, target ptr2.Target) (ops3.Job, error)
 }
 
-// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
+// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
 // 実装は New の引数 leaves に渡す。メソッドが一つでも足りない値は、渡すところでコンパイルできない。
 type Leaves interface {
 	// Pick は op flat.pick。
@@ -32,7 +32,7 @@ type Leaves interface {
 	Keep(ctx context.Context, target *ptr2.Target, step ops2.Step) error
 }
 
-// OpsOps は名前空間 ops の op のうち、この名前空間の配線が呼ぶもの。実装は New の引数 ops_ に渡す。
+// OpsOps は名前空間 ops の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は New の引数 ops_ に渡す。
 // メソッドの形は相手の op の宣言だけで決まる（どの名前空間から見ても同じ）ので、ops の出力の Ops は、そのまま渡せる。
 type OpsOps interface {
 	// Run は op ops.run。

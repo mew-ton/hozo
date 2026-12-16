@@ -1,0 +1,9 @@
+// WIRE_REQ7（決定 LANG_ADR502）: calls の op の、calls の要素も、呼び出しとして数える。位置は循環上で最初に現れる op
+namespace a {
+  fn f(): calls g;                     // ERROR: WIRE_REQ7
+  fn g() {
+    h();
+  }
+  fn h(): calls f;
+  fn self(): calls self;               // ERROR: WIRE_REQ7
+}

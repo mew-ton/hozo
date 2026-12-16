@@ -115,7 +115,7 @@ pub trait Ops {
     fn clash(&self, id: &Id) -> Result<Vec<Row>, hozo_runtime::Error>;
 }
 
-/// DepOps は名前空間 dep の op のうち、この名前空間の配線が呼ぶもの。実装は Impl::new の引数 dep に渡す。
+/// DepOps は名前空間 dep の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 dep に渡す。
 pub trait DepOps {
     /// fetch は op dep.fetch: 外から行を取ってくる
     fn fetch(&self, id: &Id) -> Result<Row, hozo_runtime::Error>;

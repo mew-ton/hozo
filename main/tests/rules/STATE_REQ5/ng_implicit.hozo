@@ -1,0 +1,13 @@
+// STATE_REQ5（main/docs/check.md「葉の op」）: implicit fn を持つ名前空間でも、葉の op は reads と effects の節を書けない。
+// デコレータの implicit calls が運ぶ分は、葉の節ではない
+namespace a {
+  model M { id: string; }
+  state rows: list<M>;
+  effect fn add(m: M): effects rows.post;
+  implicit fn note(text: string);
+  decorator fn noting(): implicit calls note, add;
+  @noting
+  fn f(m: M);
+  @noting
+  fn g(m: M): effects add;             // ERROR: STATE_REQ5
+}

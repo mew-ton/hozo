@@ -1,0 +1,14 @@
+// DEC_REQ27（main/docs/check.md「デコレータが運ぶ `implicit calls`」）: implicit read fn を implicit calls に書けるのは、付け先が read fn
+// だけのデコレータ。implicit effect fn は、付け先が effect fn だけのデコレータ。要素ごとに、一件。位置は、その要素の名前
+namespace a {
+  model M { id: string; }
+  implicit read fn pick(): M[];
+  implicit effect fn put(row: M);
+  decorator fn onOp(): implicit calls pick;              // ERROR: DEC_REQ27
+  decorator onReadAndEffect for read fn, effect fn:
+    implicit calls pick,               // ERROR: DEC_REQ27
+      put;                             // ERROR: DEC_REQ27
+  decorator onOpEffect for op: implicit calls put;       // ERROR: DEC_REQ27
+  decorator onEffect for effect fn: implicit calls pick; // ERROR: DEC_REQ27
+  decorator onRead for read fn: implicit calls put;      // ERROR: DEC_REQ27
+}

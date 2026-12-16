@@ -1,0 +1,49 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「calls の op」と、Requirement.RUST_REQ12 の「葉の op」の、calls の op の <Op>Case を、
+// 一か所ずつ使う。各宣言の上のコメントが、その宣言が確かめる行。
+
+/** 別の名前空間: app の calls の op が呼ぶ op。どの単位の対象でもない */
+namespace billing {
+  /** 請求して、受け取りの番号を返す */
+  export fn charge(amount: int): string;
+}
+
+/** calls の op */
+namespace app {
+  export model Order { id: string; total: int; }
+  export exception Invalid;
+
+  state orders: list<Order>;
+
+  /** 注文を探す */
+  read fn orderById(id: string): Order? reads orders;
+  /** 注文を足す */
+  effect fn addOrder(order: Order): effects orders.post;
+
+  // implicit fn と、それを implicit calls に書くデコレータ: 基底は、何も出さない（デコレータが運ぶ呼び出しも、置き場を変えない）
+  /** 記録する */
+  implicit fn audit(text: string);
+  /** 記録する印 */
+  decorator fn audited(): implicit calls audit;
+
+  // 葉: calls の op が呼ぶ、同じ名前空間の op。デコレータが運ぶ呼び出しを持つ
+  /** 値段を決める */
+  @audited
+  export fn priceOf(order: Order): int;
+
+  // calls の op: 同じ名前空間の op、read、効果、直に書いた組み込みの効果、別の名前空間の op を呼ぶ。口のメソッドは、書いた順
+  /** 注文を確定する */
+  export fn checkout(order: Order): Order
+    throws Invalid
+    calls priceOf, orderById, addOrder, orders.post, billing.charge;
+
+  // calls の op: 戻り値がない。口のメソッドが一つ
+  /** 請求を、何度かやり直す */
+  export fn retry(times: int): calls billing.charge;
+
+  // 配線: calls の op を呼ぶ（Impl のメソッドを通る）
+  /** 確定して、値段を返す */
+  export fn checkoutAndPrice(order: Order): int {
+    val placed = checkout(order);
+    return priceOf(placed);
+  }
+}

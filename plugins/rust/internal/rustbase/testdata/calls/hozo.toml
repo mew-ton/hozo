@@ -1,0 +1,6 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「calls の op」と、
+# Requirement.RUST_REQ12 の、calls の op の <Op>Case。名前空間 billing は、出力しない（app が、その op の口 BillingOps を持つ）。
+[[emit]]
+namespace   = "app"
+transpilers = ["rust"]
+out         = "src/app"

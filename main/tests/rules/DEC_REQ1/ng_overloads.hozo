@@ -1,0 +1,14 @@
+// DEC_REQ1（決定 LANG_ADR431）: 名前に、付け先ごとの宣言がいくつもあれば、付けた先が、そのどれの targets にもないとき、断る
+namespace a {
+  model M { id: string; deleted: boolean; }
+  state rows: list<M>;
+  @repeatable decorator matching(column: string, value: string | boolean) for read fn;
+  decorator matching(column: string) for param;
+  @matching("deleted", false)          // ERROR: DEC_REQ1
+  fn f(id: string): M?;
+  @matching("deleted", false)          // ERROR: DEC_REQ1
+  effect fn add(m: M): effects rows.post;
+  model N { @matching("id") id: string; }   // ERROR: DEC_REQ1
+  @matching("deleted", false)
+  read fn byId(@matching("id") id: string): M? reads rows;
+}

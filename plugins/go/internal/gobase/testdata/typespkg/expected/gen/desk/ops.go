@@ -14,14 +14,14 @@ type Ops interface {
 	Rush(ctx context.Context, weight int64) (ship.Label, error)
 }
 
-// CarryOps は名前空間 carry の op のうち、この名前空間の配線が呼ぶもの。実装は New の引数 carry に渡す。
+// CarryOps は名前空間 carry の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は New の引数 carry に渡す。
 // メソッドの形は相手の op の宣言だけで決まる（どの名前空間から見ても同じ）ので、carry の出力の Ops は、そのまま渡せる。
 type CarryOps interface {
 	// Book は op carry.book: 送り状を買う。引数と戻り値が、ship の型
 	Book(ctx context.Context, parcel ship.Parcel) (ship.Label, error)
 }
 
-// ShipOps は名前空間 ship の op のうち、この名前空間の配線が呼ぶもの。実装は New の引数 ship に渡す。
+// ShipOps は名前空間 ship の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は New の引数 ship に渡す。
 // メソッドの形は相手の op の宣言だけで決まる（どの名前空間から見ても同じ）ので、ship の出力の Ops は、そのまま渡せる。
 type ShipOps interface {
 	// Pack は op ship.pack: 荷物を作る（人が書く）

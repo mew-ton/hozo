@@ -10,8 +10,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
-// LeavesFake は、人が実装する葉の op（app.Leaves）のにせもの。葉ごとに、フィールド一つ。
-// 言われていない葉は、本物（NewOps に渡したもの）を呼ぶ。
+// LeavesFake は、人が実装する op（app.Leaves）のにせもの。op ごとに、フィールド一つ。
+// 言われていない op は、本物（NewOps に渡したもの）を呼ぶ。
 type LeavesFake struct {
 	Submit runtime.Fake[struct {
 		Order app.Order
@@ -261,7 +261,7 @@ func (o levelCasesFake) Out(ctx context.Context, v stock.Item) (bool, error) {
 
 // Fakes は、名前空間 app の、テストの中の組み立て（NewOps）に使う、にせもの。フィールドは、New の引数の順。零値のまま、使える。
 type Fakes struct {
-	// Leaves は、葉のにせもの。言われていない葉は、本物を呼ぶ。
+	// Leaves は、人が実装する op のにせもの。言われていない op は、本物を呼ぶ。
 	Leaves LeavesFake
 	// Orders は、状態 app.orders の単位のにせもの。
 	Orders OrdersStateFake

@@ -18,7 +18,7 @@ type Ops interface {
 	SignInAndOrder(ctx context.Context, email pkgtype.Email, password pkgtype.Password, lines []pkgtype.OrderLine) (Ordered, error)
 }
 
-// ClientOps は名前空間 client の op のうち、この名前空間の配線が呼ぶもの。実装は New の引数 client に渡す。
+// ClientOps は名前空間 client の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は New の引数 client に渡す。
 // メソッドの形は相手の op の宣言だけで決まる（どの名前空間から見ても同じ）ので、client の出力の Ops は、そのまま渡せる。
 type ClientOps interface {
 	// SignIn は op client.signIn: 客が、ログインする

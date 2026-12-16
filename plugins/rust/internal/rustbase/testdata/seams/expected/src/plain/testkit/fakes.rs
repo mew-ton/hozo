@@ -2,8 +2,8 @@
 
 #![allow(dead_code)]
 
-/// LeavesFake は、人が実装する葉の op（crate::plain::Leaves）のにせもの。葉ごとに、フィールド一つ。
-/// 言われていない葉は、本物（new_ops に渡したもの）を呼ぶ。
+/// LeavesFake は、人が実装する op（crate::plain::Leaves）のにせもの。op ごとに、フィールド一つ。
+/// 言われていない op は、本物（new_ops に渡したもの）を呼ぶ。
 #[derive(Default)]
 pub struct LeavesFake {
     pub notify: hozo_runtime::testing::FakeVoid<(crate::plain::Item,)>,
@@ -67,7 +67,7 @@ impl crate::plain::ItemsState for ItemsStateFake {
 /// Fakes は、名前空間 shop の、テストの中の組み立て（new_ops）に使う、にせもの。フィールドは、Impl::new の引数の順。Default で作る。
 #[derive(Default)]
 pub struct Fakes {
-    /// leaves は、葉のにせもの。言われていない葉は、本物を呼ぶ。
+    /// leaves は、人が実装する op のにせもの。言われていない op は、本物を呼ぶ。
     pub leaves: std::rc::Rc<LeavesFake>,
     /// items は、状態 shop.items の単位のにせもの。
     pub items: std::rc::Rc<ItemsStateFake>,
