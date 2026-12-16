@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR15）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR16）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR15 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR16 */
   classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -131,7 +131,7 @@ namespace hozo.decisions {
      * @adr.alternative 順序の違反を、例外にせず、順序を確かめる op の戻り値（診断の並び）にする: 順序を確かめる配線の、
      *   呼び出しごとに、戻り値を分ける `match` が要り、「次に、これが来る」という並びが、配線から読めなくなる
      */
-    @adr.proposed
+    @adr.superseded(Decision000.ANALYZER_ADR16)
     ANALYZER_ADR2;
 
     /**
@@ -179,7 +179,7 @@ namespace hozo.decisions {
      * @adr.alternative 区切りのない繰り返しごとに、分ける葉を足す（節の頭の語で分ける葉、節の中を `,` で分ける葉）: `throws` の節の
      *   後ろの `prevents effects` の `effects` と、節の頭の `effects` が、同じ字句で、頭の語だけでは、分けられない
      */
-    @adr.proposed
+    @adr.superseded(Decision000.ANALYZER_ADR16)
     ANALYZER_ADR3;
 
     /**
@@ -288,7 +288,7 @@ namespace hozo.decisions {
      *   すべて、名前の見つからない誤りになる
      */
     @adr.amends(Decision000.ANALYZER_ADR2, Decision000.ANALYZER_ADR3)
-    @adr.proposed
+    @adr.superseded(Decision000.ANALYZER_ADR16)
     ANALYZER_ADR5;
 
     /**
@@ -355,7 +355,7 @@ namespace hozo.decisions {
      *   印を付けない、という決まりは、修飾と先端を合わせないと決まらず、修飾だけを読む配線からは、言えない
      */
     @adr.amends(Decision000.ANALYZER_ADR3, Decision000.ANALYZER_ADR5)
-    @adr.proposed
+    @adr.superseded(Decision000.ANALYZER_ADR16)
     ANALYZER_ADR6;
 
     /**
@@ -460,7 +460,7 @@ namespace hozo.decisions {
      *   入れ子で持つことになり、木を読む側が、ほどく
      */
     @adr.amends(Decision000.ANALYZER_ADR2, Decision000.ANALYZER_ADR3, Decision000.ANALYZER_ADR6)
-    @adr.proposed
+    @adr.superseded(Decision000.ANALYZER_ADR16)
     ANALYZER_ADR8;
 
     /**
@@ -512,7 +512,7 @@ namespace hozo.decisions {
      *   `Modifiers.exported` と、同じ字句を、二つの所が持つ
      */
     @adr.amends(Decision000.ANALYZER_ADR2, Decision000.ANALYZER_ADR4, Decision000.ANALYZER_ADR6, Decision000.ANALYZER_ADR8)
-    @adr.proposed
+    @adr.superseded(Decision000.ANALYZER_ADR16)
     ANALYZER_ADR9;
 
     /**
@@ -777,5 +777,90 @@ namespace hozo.decisions {
     @adr.amends(Decision000.ANALYZER_ADR6)
     @adr.proposed
     ANALYZER_ADR15;
+
+    /**
+     * IR 生成のツールの仕様（`apps/analyzer/spec/analyzer.hozo`）は、配線と葉を、次の線で分ける。この線は、ツールに後から足す段
+     * （型の検査、IR を作る段）にも使う。
+     *
+     * | 置き場 | 置くもの |
+     * |---|---|
+     * | 配線と、仕様の型 | 段の境と、段の間を流れる値の型。外に見せる値（op `parse`、`references`、`trees` の引数と戻り値）。構文の誤りの分類（union `Mistake` と、分類 `Fault`）と、どの段の葉が、どの種類の誤りを返すか。誤りを、診断（重さ、コード、位置）にすること。診断を並べる順。段の結果の場合分け |
+     * | 葉（Rust の実装） | 字句を一つずつ読む位置の操作と、先読み。再帰と繰り返しのある読み（型の式、デコレータの適用、配線の本体の入れ子）。字句の役目の問い（予約語か、名前か、範囲の境目か、宣言の種類）。宣言の表と、名前空間の索引。名前の探し方。性能の工夫。メッセージの文 |
+     *
+     * - **段は、三つと、名前の段。** 仕様のファイルと、語彙のファイルを、それぞれ、三つの段で読み、二つを合わせて、名前の段で読む。
+     *
+     *   | 段 | 葉 | 結果（`ambient` の型） | 読むもの | 返す誤り |
+     *   |---|---|---|---|---|
+     *   | 1 | `scoped` | `Scoped` | ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出す。名前空間の頭と、名前空間の説明のコメントの中のタグを確かめる | 順序の違反（`Misplaced`）だけ |
+     *   | 2 | `headed` | `Headed` | 宣言ごとに、説明のコメントの中のタグ、宣言の頭、model、union、classify の本体の要素を読み、配線の本体のない木と、宣言の表にする | `Mistake`（順序の違反、読めない字句、範囲を超えるリテラル） |
+     *   | 3 | `wired` | `Wired` | 段 2 が木にした宣言の、配線の本体（op、例外、`decorator fn` の本体）を読み、木に入れる | `Mistake` |
+     *   | 名前 | `linked` | model `Linked` | 宣言の頭の木と、宣言の表と、名前空間のブロックから、名前の重なりを確かめ、木に書いた名前を解決する。配線の本体の中の名前は、読まない | 名前の誤りの、問いごとの並び（型 `Named`）と、参照 |
+     *
+     * - **段の間を流れる値と、宣言の木は、`ambient` の型**（`main/docs/types.md`「ambient の型」）: `Scoped`、`Headed`、`Wired`、
+     *   `export` の `Tree`。中の形（字句の並び、範囲、宣言の木の型）は、葉の実装が持つ。`ambient` の型は、model のフィールドに
+     *   書けない（TYPE_REQ24）ので、段の結果から値を取り出すのは、葉（`mistakes`、`treesOf`）。
+     * - **構文の誤りは、例外にせず、段の結果に入れる。** 段 3 の結果は、前の段の結果を含み、葉 `mistakes` が、三つの段の誤りを、
+     *   段ごとのフィールドを持つ model `Mistakes`（`scopes`、`heads`、`bodies`）で返す。フィールドの型が、その段の返す種類:
+     *   `scopes` は `Misplaced[]`、ほかは `Mistake[]`。誤りは、ファイルのパス、来た字句、メッセージを持つ。
+     * - **名前の誤りの問い**（同じ名前、核の型と形の名前、語彙の名前空間、似た名前、宣言の中の名前の重なり、見つからない名前、
+     *   曖昧な名前）は、葉 `linked` が、model `Linked` の、問いごとのフィールドで返す。どのフィールドを、どのコードの診断にするかは、
+     *   配線 `nameDiagnostics` が持つ。
+     * - **宣言の木の形**（`main/docs/grammar.md` の生成規則の写し方）の持ち主は、`ambient` の型 `Tree` を実装する Rust の型。仕様は、
+     *   op `trees` の振る舞い（並び、範囲、誤りのある単位が木から欠けること、文と式の読み方）を、要求 ANALYZER_REQ8、
+     *   ANALYZER_REQ13〜ANALYZER_REQ15 で言う。
+     * - **宣言の表に入る宣言**は、宣言の頭の、名前までが読めた宣言（`bind` を除く）。名前の後ろの頭や、修飾や、本体に誤りがあっても、
+     *   入る（要求 ANALYZER_REQ5）。宣言の頭は、名前までを読んでから、その後ろを読み、名前までに誤りがあれば、その宣言の診断は、
+     *   その誤り（要求 ANALYZER_REQ4）。
+     *
+     * 次の決定が名指しする葉、配線、型は、仕様にない。それらの決定が決めた振る舞い（診断のコード、比べる相手、探し方、宣言の木が
+     * 持つもの）は、変わらない。
+     *
+     * | 決定 | 名指ししているもの | この決定での置き場 |
+     * |---|---|---|
+     * | ANALYZER_ADR4、ANALYZER_ADR10 | 葉 `duplicates`、`coreNamed`、`chunks`、配線 `duplicateMistakes`、`coreNameMistakes`、`fileRead`、`filesRead`、`declarationsOf`、型 `Entry`、`Declaration` | 問いは、葉 `linked` の中身で、結果は `Linked.duplicates`、`Linked.vocabularyDuplicates`、`Linked.coreNamed`。宣言の表は、段 2 の結果 `Headed` の中。ファイルを読む配線は `readFiles` |
+     * | ANALYZER_ADR7 | 木の型のすべてに `export` が付くこと、配線 `declarationsRead`、`Declaration.namespace` | `export` は、`ambient` の型 `Tree` と、model `Token`、`Declared`、`Reference`。op `parse` と op `trees` は、同じ配線 `readFiles` で読む |
+     * | ANALYZER_ADR11 | 葉 `scopes` が返す `Heading`、型 `Space`、`FileRead.spaces`、葉 `claimed`、`outermost`、`similar`、`folded`、分類 `Group` | 名前空間のブロックは、段 1 の結果 `Scoped` の中。問いは、葉 `linked` の中身で、結果は `Linked.claimed`、`Linked.similar` |
+     * | ANALYZER_ADR12 | 葉 `rivals`、`folded`、型 `Rival`、分類 `Rivalry` | 葉 `linked` の中身で、結果は `Linked.clashing` |
+     * | ANALYZER_ADR13、ANALYZER_ADR14 | 葉 `uses`、`lookup`、分類 `Outcome`、型 `Placed`、`FileRead.trees`、宣言の木の型と、そのフィールド | 葉 `linked` の中身で、結果は `Linked.missing`、`Linked.ambiguous`、`Linked.references`。木の型は、`Tree` を実装する Rust の型 |
+     * | ANALYZER_ADR15 | 宣言の木の型 `ScalarDecl`、分類 `Kind` のケース `AmbientScalar`、`Group` | `ScalarDecl` は、`Tree` を実装する Rust の型。宣言の種類は、葉 `headed` の中身 |
+     *
+     * @adr.context 仕様は、字句の役目（分類 `Role`、`Word`、`Boundary`、`Kind`）、読んでいる位置（型 `Cursor`、`Step`、`Chunk`）、
+     *   字句一つを確かめる配線（`colon`、`bracketOpen` など）、宣言の木の約 70 の型まで書いていて、3,500 行を超え、配線と葉が約 140、
+     *   型が約 90 あった。字句の順序の違反は、仕様の例外（`OutOfOrder`、`Unreadable`、`OutOfRange`。仕様の model `Unreadable`、`OutOfRange` とは別の宣言）で、名前が `confined` で始まる配線が
+     *   受けて、診断にしていた（決定 ANALYZER_ADR2、ANALYZER_ADR3、ANALYZER_ADR5、ANALYZER_ADR6、ANALYZER_ADR8、ANALYZER_ADR9）。
+     *   仕様が、プログラムの細部まで写すと、仕様が、実装と同じ量になり、設計として読む価値がなくなる。決定 LANG_ADR456 で、仕様が中を
+     *   知らない型（`ambient` の型）を、op の引数と戻り値に書けるようになった。
+     * @adr.consequence 決定 ANALYZER_ADR2、ANALYZER_ADR3、ANALYZER_ADR5、ANALYZER_ADR6、ANALYZER_ADR8、ANALYZER_ADR9 は、この決定に置き換わる。
+     *   字句の順序が、生成規則のとおりかは、仕様からは読めず、葉の実装と、要求ごとのテスト（`apps/analyzer/tests/requirements.rs`）が
+     *   持つ。要求 ANALYZER_REQ7、ANALYZER_REQ9〜ANALYZER_REQ12（宣言の木の型と、生成規則の対応の表）は、欠番。宣言の木の型を、
+     *   ほかのクレートが使うときは、クレート `hozo_analyzer` の、人が書いた型を使う。op `parse` の診断の並びは、仕様のファイルの、段 1、
+     *   段 2、段 3 の誤り（どれも、ファイルの順）、語彙のファイルの同じもの、名前の誤り（問いごと）の順で、宣言の中の名前の重なり
+     *   （`RES_REQ12`）は、ファイルごとでなく、名前の誤りの中に出る。op `references` も、配線の本体まで読む。
+     * @adr.alternative 構文の誤りを、例外のまま、段の配線が受ける: 一つの例外は、一つの誤りで、段の葉一つが、すべての単位の誤りを
+     *   返せない。受ける配線が、閉じ込める単位の数だけ要る
+     * @adr.alternative 段の間を流れる値を、フィールドのない model にする: model は、JSON に書き出せる値で、基底が、読み書きと、
+     *   確かめる口を出す。中身を持つ値を、中身のない型で言うことになる
+     * @adr.alternative 宣言の木の型を、仕様に残す: 木の型は、生成規則の写しで、約 70 の型と、それを説明する要求の表が、
+     *   `main/docs/grammar.md` と同じことを、もう一度言う
+     * @adr.alternative 段ごとに、誤りを取り出す葉を置く（例: 段 1 の結果を受け取る `scopedMistakes`）: 配線は、`ambient` の値と、
+     *   診断の並びを、一緒に返せない（`ambient` の型は、model のフィールドに書けない）ので、op `parse` が、二つのファイルの並びの、
+     *   三つの段の結果を、すべて持つことになる
+     * @adr.alternative ファイルを受け取り、木と診断を返す葉一つにする: どの段が、どの誤りを返すかと、名前の段が、どの値を読むかが、
+     *   仕様から読めない
+     * @adr.alternative 名前の誤りの問いごとに、葉を置く（例: `duplicates`、`similar`、`claimed`）: どの問いも、同じ宣言の表と、
+     *   名前空間の索引を読むので、葉ごとに、表を作り直すか、表を、もう一つの `ambient` の型と、作る葉にすることになる
+     */
+    @adr.amends(
+      Decision000.ANALYZER_ADR4,
+      Decision000.ANALYZER_ADR7,
+      Decision000.ANALYZER_ADR10,
+      Decision000.ANALYZER_ADR11,
+      Decision000.ANALYZER_ADR12,
+      Decision000.ANALYZER_ADR13,
+      Decision000.ANALYZER_ADR14,
+      Decision000.ANALYZER_ADR15
+    )
+    @adr.proposed
+    ANALYZER_ADR16;
   }
 }

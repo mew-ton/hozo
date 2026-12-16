@@ -1,9 +1,11 @@
-//! 説明のコメントの中の、タグの違反（`main/docs/grammar.md`「ドキュメンテーションコメント」）: 葉 `tagViolations`、
-//! `plainTagViolations` と、葉 `scopes` が確かめる、名前空間の説明のコメント。葉 `uses` が返す、デコレータのタグの名前も。
+//! 説明のコメントの中の、タグの違反（`main/docs/grammar.md`「ドキュメンテーションコメント」）と、名前の段が解決する、
+//! デコレータのタグの名前。
 
 use hozo_common::generated::Range;
 
-use crate::generated::{Cursor, Token, Violation};
+use crate::cursor::Cursor;
+use crate::generated::Token;
+use crate::grammar::Failure;
 use crate::lexeme::{advance, is_ident_shape, lexeme, Lexeme};
 
 /// タグの行一つ。
@@ -75,8 +77,9 @@ fn mistake(tag: &Tag<'_>, plain: bool) -> Option<&'static str> {
     }
 }
 
-/// 字句 `token` が、説明のコメントなら、その中の、最初のタグの違反。来た字句は、そのタグ（`@` から、空白の前まで）。
-pub(crate) fn violation(token: &Token, plain: bool) -> Option<Violation> {
+/// 字句 `token` が、説明のコメントなら、その中の、最初のタグの違反: 来るはずだったものと、来た字句。来た字句は、そのタグ
+/// （`@` から、空白の前まで）。
+pub(crate) fn violation(token: &Token, plain: bool) -> Option<(&'static str, Token)> {
     if lexeme(&token.text) != Lexeme::DocComment {
         return None;
     }
@@ -85,13 +88,11 @@ pub(crate) fn violation(token: &Token, plain: bool) -> Option<Violation> {
         let expected = mistake(tag, plain)?;
         let start = advance(&token.range.start, &comment[..tag.offset]);
         let end = advance(&start, tag.word);
-        Some(Violation {
-            expected: expected.to_string(),
-            found: Token {
-                text: tag.word.to_string(),
-                range: Range { start, end },
-            },
-        })
+        let found = Token {
+            text: tag.word.to_string(),
+            range: Range { start, end },
+        };
+        Some((expected, found))
     })
 }
 
@@ -113,11 +114,15 @@ pub(crate) fn decorator_names(token: &Token) -> Vec<Token> {
         .collect()
 }
 
-/// 葉 `tagViolations`（`plain` が偽）と `plainTagViolations`（真）: 修飾の中の、説明のコメントごとに、違反を一つまで。
-pub(crate) fn violations(modifiers: &Cursor, plain: bool) -> Vec<Violation> {
+/// 修飾の中の、説明のコメントごとに、違反を一つまで。`plain` は、デコレータを付けられない所（union のメンバー）の修飾か。
+pub(crate) fn violations(modifiers: &Cursor, plain: bool) -> Vec<Failure> {
     modifiers
-        .rest
+        .rest()
         .iter()
         .filter_map(|token| violation(token, plain))
+        .map(|(expected, found)| Failure::Order {
+            expected: expected.to_string(),
+            found,
+        })
         .collect()
 }

@@ -12,242 +12,90 @@ pub trait Requirements {
     ///   後ろ（最後の字句の後ろに、空白やコメントがあれば、その後ろ）。
     /// - 本体の中の、要素の並びの違反（`else` のアームの後ろのアームなど）の位置は、並びを外した要素の、最初の字句。
     /// - 説明のコメントの中の、タグの違反の位置は、そのタグ。
-    /// 指している設計: hozo.analyzer.scopes、hozo.analyzer.tagViolations、hozo.analyzer.plainTagViolations、hozo.analyzer.orderDiagnostic、hozo.analyzer.wiringBody、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.scoped、hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.orderDiagnostic、hozo.analyzer.mistakeDiagnostic、hozo.analyzer.parse
     fn analyzer_req1(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req2 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ2: 字句として読めない文字の並び（`main/docs/grammar.md`「字句」）は、診断にする: 重さは error、コードは `SYN_REQ3`、
     /// 位置は、その文字の並び。
-    /// 指している設計: hozo.analyzer.unreadableDiagnostic、hozo.analyzer.wiringBody、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.mistakeDiagnostic、hozo.analyzer.parse
     fn analyzer_req2(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req3 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ3: 型の範囲を超えるリテラルは、診断にする: 重さは error、コードは `LIT_REQ1`、位置は、そのリテラル。
+    /// analyzer_req3 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ3: 型の範囲を超えるリテラルは、診断にする: 重さは error、コードは `LIT_REQ1`、位置は、そのリテラル。名前空間の頭にあるものは、
+    /// 順序の違反（`SYN_REQ3`。`Mistakes.scopes`）。
     ///
     /// - 整数のリテラル（`main/docs/grammar.md`「リテラル」の `Int`）の範囲は、64 ビット符号付きの整数: -9223372036854775808 から
     ///   9223372036854775807 まで。
     /// - `duration` のリテラル（同 `Duration`）の範囲は、ナノ秒に直した値が、同じ範囲に収まること。
-    /// 指している設計: hozo.analyzer.rangeDiagnostic、hozo.analyzer.wiringBody、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.mistakeDiagnostic、hozo.analyzer.parse
     fn analyzer_req3(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req4 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ4: 誤りは、次の単位のうち、それを含む、いちばん内側のものに閉じ込める: 一つの単位が出す診断は、一つまでで、ほかの単位の解析は、
     /// 誤りがないときと同じに進む。
     ///
-    /// 配線が閉じ込める単位（例外を受けて、診断にする。名前が `confined` で始まる op）と、葉が違反で返す単位:
+    /// | 単位 | 読む段 | 誤りがあれば |
+    /// |---|---|---|
+    /// | 名前空間の頭（デコレータの適用が前にないこと、`namespace`、名前、`{`、対の `}`） | 段 1（葉 `scoped`） | その名前空間の中は、中の名前空間も含めて、解析しない |
+    /// | 説明のコメント一つ（中のタグ） | 名前空間のコメントは段 1。宣言と、本体の要素のコメントは段 2（葉 `headed`） | そのコメントの付いた名前空間、宣言、要素は、解析する |
+    /// | 宣言と、model、union、classify の本体の中の要素の、頭（修飾、先端、終端） | 段 2 | その宣言、要素の本体は、解析しない。model の本体（`ModelBody`）の、要素の並びの誤りは、その本体を持つ宣言か要素の、頭の誤りに数える |
+    /// | 配線の本体（op、例外、`decorator fn` の `Block`）の中の、文一つと、アーム一つの頭（その文、アームの、修飾、先端、終端。中のブロックは、含まない）。`try` の文は、`try` とそのブロックの頭、`catch` とそのブロックの頭の、二つの単位 | 段 3（葉 `wired`） | 中のブロックと、ほかの要素は、読む |
+    /// | 配線のブロック一つの、要素の並び（文の並び、`match` と `CatchArms` のアームの並び、`disjoint` のアームの並び） | 段 3 | 要素は、読む |
     ///
-    /// - 名前空間の頭（デコレータの適用が前にないこと、`namespace`、名前、`{`、対の `}`）。誤りがあれば、その名前空間の中は、
-    ///   中の名前空間も含めて、解析しない。
-    /// - 説明のコメント一つ（中のタグ）。誤りがあっても、そのコメントの付いた名前空間、宣言、要素は、解析する。
-    /// - 範囲の頭（`Chunk` の修飾、先端、終端）。範囲は、宣言と、model、union、classify の本体の中の要素。誤りがあれば、その
-    ///   範囲の本体は、解析しない。model の本体（`ModelBody`）の、要素の並びの誤りは、その本体を持つ範囲の頭の誤りに数える。
-    ///
-    /// 配線の本体（op、例外、`decorator fn` の `Block`）の中の単位。葉 `wiringBody` が、本体を、入れ子の中まで、一度読み、単位
-    /// ごとの誤りを、違反（`Violation`）で返す:
-    ///
-    /// - 文一つと、アーム一つの頭（その文、アームの、修飾、先端、終端。中のブロックは、含まない）。`try` の文は、`try` とその
-    ///   ブロックの頭、`catch` とそのブロックの頭の、二つの単位。
-    /// - ブロック一つの、要素の並び（文の並び、`match` と `CatchArms` のアームの並び、`disjoint` のアームの並び）。
-    ///
-    /// 配線の本体の中では、囲む文とアームの頭に誤りがあっても、並びに誤りがあっても、中のブロックと、ほかの要素を、読む。誤りの
-    /// ある単位が、木から欠ける決まりは、`Requirement.ANALYZER_REQ13`。
-    /// 指している設計: hozo.analyzer.scopes、hozo.analyzer.tagViolations、hozo.analyzer.plainTagViolations、hozo.analyzer.confinedModelMember、hozo.analyzer.confinedUnionMember、hozo.analyzer.wiringBody、hozo.analyzer.confinedCase、hozo.analyzer.confinedRest、hozo.analyzer.confined、hozo.analyzer.parse
+    /// - 宣言の頭の、頭の語と名前（名前まで）に誤りがあれば、その宣言の診断は、その誤り。修飾にも誤りがあっても、同じ（未決: #651）。
+    /// - 誤りのある単位が、木から欠ける決まりは、`Requirement.ANALYZER_REQ8`（宣言と、本体の要素）と、`Requirement.ANALYZER_REQ13`（配線の本体）。
+    /// 指している設計: hozo.analyzer.scoped、hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.parse
     fn analyzer_req4(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req5 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ5: 仕様の宣言のうち、同じスコープに、同じ名前の、前の仕様の宣言か、語彙の宣言があるもの（`duplicates(仕様の表, 語彙の表)`）は、
-    /// 診断にする: 重さは error、コードは `RES_REQ6`、位置は、その宣言の名前。
+    /// analyzer_req5 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ5: 仕様の宣言のうち、同じスコープに、同じ名前の、前の仕様の宣言か、語彙の宣言があるものは、診断にする: 重さは error、
+    /// コードは `RES_REQ6`、位置は、その宣言の名前。
     ///
     /// - スコープは、名前空間か、グローバル（ファイルの直下）。同じ名前の名前空間は、ファイルが分かれていても、一つのスコープ。
     /// - 宣言の種類が違っても、名前が同じなら、当たる（`model X` と `fn X`）。
     /// - 宣言の順は、op `parse` に渡した、仕様のファイルの順で、同じファイルの中では、書いた順。
-    /// - 比べるのは、宣言の表に入る宣言（`Entry`）。頭に違反のある名前空間の中の宣言は、入らない（葉 `scopes` が、その名前空間を、
-    ///   `Scope` にしない）。`export` の有無は、比べない。
-    /// 指している設計: hozo.analyzer.duplicates、hozo.analyzer.duplicateMistakes、hozo.analyzer.specMistakes、hozo.analyzer.parse
+    /// - 比べるのは、名前の読めた宣言: 宣言の頭の、名前までに誤りのない宣言。名前の後ろの頭や、修飾や、本体に誤りがあっても、
+    ///   比べる。`bind`（名前を宣言しない）と、頭に違反のある名前空間の中の宣言は、比べない。`export` の有無は、比べない。
+    /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
     fn analyzer_req5(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req6 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ6: 型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前が、核の型と形の名前（`main/docs/grammar.md`
     /// 「予約語」の 14 語）なら、診断にする（`main/docs/resolve.md`「名前空間の併合と重複」）: 重さは error、コードは `RES_REQ7`、
     /// 位置は、その宣言の名前。どのスコープでも、同じ。語彙の宣言も、同じ。
-    /// 指している設計: hozo.analyzer.coreNamed、hozo.analyzer.coreNameMistakes、hozo.analyzer.specMistakes、hozo.analyzer.vocabularyMistakes、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
     fn analyzer_req6(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req7 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ7: 型の式を読む葉 `typeExpr` は、読んだ字句を、解決の前の木（`TypeExpr`）にして返す。木の型は、`main/docs/grammar.md`「型」の
-    /// 生成規則を写す。
-    ///
-    /// | 生成規則 | 木 |
-    /// |---|---|
-    /// | `Type` | 型 `TypeExpr` |
-    /// | `TypePrefix` | union `TypePrefix`（`TypeExpr.prefix`） |
-    /// | `TypePrefix` の `CoreType` と `QualifiedName` | アーム `TypePrefix.Named`: 名前の字句 |
-    /// | `LiteralType` | アーム `TypePrefix.Literal`: リテラルの字句 |
-    /// | `( "list" \| "nullable" \| "single" ) "<" Type ">"` | アーム `TypePrefix.Shaped`: 型 `ShapedType`（形の語の字句と、中の `TypeExpr`） |
-    /// | `{ "[" "]" \| "?" }` | `TypeExpr.suffixes`: `[]` 一つにつき、`[` の字句。`?` 一つにつき、その字句。書いた順 |
-    /// | `OnType` と `CaseRef` | `TypeExpr.cases`: ケースの名前の字句。書いた順。`on` を書いていなければ、空 |
-    ///
-    /// - 名前（`QualifiedName`、`CaseRef`）は、字句一つ（`Token`）。修飾した名前も、字句一つ（`Role.Qualified`）で、要素には、
-    ///   分けない。
-    /// - `void` と `never` は、`TypeExpr` にならない。
-    /// 指している設計: hozo.analyzer.typeExpr
-    fn analyzer_req7(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req8 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ8: op `trees` は、ファイル一つの宣言を、宣言ごとの、解決の前の木（`Tree`）にして返す。並びは、ファイルの直下の宣言が先
     /// （名前空間の後ろに書いたものも）で、その後ろに、名前空間ごとの宣言が、名前空間の始まりの順。その中では、書いた順。名前空間は、
     /// 木にならない: 中の宣言が、並ぶ。
     ///
-    /// | 宣言（`main/docs/grammar.md`「ファイルと宣言」の `Declaration` と `BindDecl`） | `Tree` のアーム | 型 |
-    /// |---|---|---|
-    /// | `ModelDecl` | `Model` | `ModelDecl` |
-    /// | `ScalarDecl` | `Scalar` | `ScalarDecl` |
-    /// | `UnionDecl` | `Union` | `UnionDecl` |
-    /// | `StateDecl` | `State` | `StateDecl` |
-    /// | `AmbientDecl` | `Ambient` | `AmbientDecl` |
-    /// | `OpDecl` | `Op` | `OpDecl` |
-    /// | `ReadDecl` | `Read` | `ReadDecl` |
-    /// | `EffectDecl` | `Effect` | `EffectDecl` |
-    /// | `ExceptionDecl` | `Exception` | `ExceptionDecl` |
-    /// | `ClassifyDecl` | `Classify` | `ClassifyDecl` |
-    /// | `DecoratorDecl` | `Decorator` | union `DecoratorDecl` |
-    /// | `BindDecl` | `Bind` | `BindDecl` |
-    ///
-    /// - 木になるのは、誤りのなかった範囲だけ（`Requirement.ANALYZER_REQ4` の、範囲の頭）。頭に誤りのある宣言と、頭に誤りのある
-    ///   名前空間の中の宣言は、並びに入らない。本体の要素（model の本体の要素、union のメンバー、classify のケース）は、頭に誤りの
-    ///   ある要素だけが、欠ける。
-    /// - 配線の本体（`OpDecl`、`ExceptionDecl`、`decorator fn` の `Block`）の木と、本体の中の誤りが、木から欠ける決まりは、
-    ///   `Requirement.ANALYZER_REQ13`。
+    /// - 木は、`main/docs/grammar.md` の、宣言の生成規則（「ファイルと宣言」の `Declaration` と `BindDecl`）を写し、書いたままの
+    ///   字句（文字と位置）を持つ。名前は、修飾した名前も、字句一つ。名前が指すもの、型、例外と効果は、決めない: 後ろの段が、
+    ///   木から読む。
+    /// - 木になるのは、誤りのなかった単位だけ（`Requirement.ANALYZER_REQ4`）。頭に誤りのある宣言と、頭に誤りのある名前空間の中の
+    ///   宣言は、並びに入らない。本体の要素（model の本体の要素、union のメンバー、classify のケース）は、頭に誤りのある要素だけが、
+    ///   欠ける。配線の本体は、`Requirement.ANALYZER_REQ13`。
     /// - 説明のコメントの中のタグの誤りは、木には、出ない。
-    /// - 名前（`Ident`、`FieldName`、`QualifiedName`、`DecoratorRef`、`ExcRef` など）は、字句一つ（`Token`）。型は、`TypeExpr`
-    ///   （`Requirement.ANALYZER_REQ7`）。
-    /// - その位置でだけ意味を持つ語（戻り値の型の `void` と `never`、`Override` の型の `never`、`CaseTyping` の `Type "as" …` の形
-    ///   （`ValueTyping`）の `as` の後ろの `else` と `none`、`CaseKind` の `of` の後ろの `any` と `never`）は、`TypeExpr` に入れず、
-    ///   union `TypeOrKeyword` のアーム `Keyword`。`CaseTyping` の `"any" "exception" "as" …` の形の `else` は、`TypeOrKeyword` では
-    ///   なく、`ExceptionTyping.rest`（`Requirement.ANALYZER_REQ12`）。
     ///
-    /// 範囲: 木の `range` は、その木に読んだ字句のうち、最初の字句の始まりから、最後の字句の終わりまで（配線の本体の木の
-    /// `range` も、この決まり。`Requirement.ANALYZER_REQ13`）。空白と、説明のコメントでないコメント（`//` で始まる、行の終わりのコメントなど）は、
-    /// 字句でないので、`range` の始まりにも、終わりにも、ならない。`plugins/language/docs/ir.md` が位置（`span`）を持たせるものに
-    /// 当たる型が、持つ。
+    /// 範囲: 木の中の、位置を持つ所（`plugins/language/docs/ir.md` が位置（`span`）を持たせるものに当たる所）の位置は、その所に
+    /// 読んだ字句のうち、最初の字句の始まりから、最後の字句の終わりまで。空白と、説明のコメントでないコメント（`//` で始まる、
+    /// 行の終わりのコメントなど）は、字句でないので、始まりにも、終わりにも、ならない。
     ///
-    /// | `range` を持つ型 | その木に読んだ字句 | 入れる所 |
-    /// |---|---|---|
-    /// | 宣言の型（`Tree` のアームの型。アーム `Decorator` は、`FnDecorator`、`ForDecorator`、`AliasDecorator`）、`Field`、`Override`、`Index`、`UnionMember`、`ClassifyCase` | 範囲（`Chunk`）一つに入る字句のすべて: `Chunk.range` | 葉 `chunks` が `Chunk.range` に入れ、配線が写す（`DecoratorDecl` は、葉 `decoratorHead`） |
-    /// | `Decorator` | `Decorator`: `@` から、名前か、`)` まで。`AliasDecorator.target` は、`@` がなく、名前から、`)` まで | 葉 `decorators`、葉 `decoratorHead` |
-    /// | `ValueTyping`、`ExceptionTyping` | `CaseTyping`: 最初の字句から、`as` の後ろの、最後の字句まで | 葉 `caseTypings` |
-    /// | `Param` | `OpParam`: 名前から、型の最後の字句まで | 配線 `parameter`（名前の字句と、`TypeExpr.range` から） |
-    /// | `TypeExpr` | `Type`: `TypeExpr` に入る字句（頭、`suffixes`、`cases`）と、その間の字句（`<`、`>`、`]`、`on` など） | 葉 `typeExpr` |
-    ///
-    /// - `Chunk.range` は、その範囲に入る字句（修飾、先端、本体の中の要素、終端）のうち、最初の字句の始まりから、最後の字句の
-    ///   終わりまで。修飾の並びが、文法の順と違っても、範囲に誤りがあっても、同じ。
+    /// - 宣言と、本体の要素（フィールド、`override`、インデックス、union のメンバー、分類のケース）の位置は、その宣言か要素の、
+    ///   修飾、先端、本体、終端の、すべての字句にわたる。修飾の並びが、文法の順と違っても、誤りがあっても、同じ。
     ///   - 説明のコメントに続く `@m export model M { a: T; } // c` は、説明のコメントの始まりから、`}` の終わりまで。
-    ///   - 終端の字句がない範囲（ファイルの終わりの `state s: T`）は、最後の字句（`T`）の終わりまで。
-    ///   - 誤りがあって、木から欠けた要素を持つ宣言の `range` も、`Chunk.range`: 欠けた要素の字句を、含む。
-    /// - `TypeExpr` に入らない字句は、`TypeExpr.range` に入らない: `any case of M?` の `?` は、`AnyType.optional` の字句で、`M` の
-    ///   `range` は、`M` だけ。
-    /// - ほかの型は、`range` を持たない。位置は、その型が持つ字句（`Token.range`）から読む。
-    /// 指している設計: hozo.analyzer.trees
+    ///   - 終端の字句がない宣言（ファイルの終わりの `state s: T`）は、最後の字句（`T`）の終わりまで。
+    ///   - 誤りがあって、木から欠けた要素を持つ宣言の位置も、欠けた要素の字句を、含む。
+    /// - デコレータの適用は、`@` から、名前か `)` まで。名前付きのデコレータの宣言の、`=` の後ろの適用は、`@` がなく、名前から。
+    /// - 引数（`OpParam`）は、名前から、型の最後の字句まで。分類のケースの型付け（`CaseTyping`）は、最初の字句から、`as` の後ろの、
+    ///   最後の字句まで。
+    /// - 型の式は、型の式に入る字句（頭、後ろに付く `[]` と `?`、絞り込みのケース）と、その間の字句（`<`、`>`、`]`、`on` など）。
+    ///   型の式に入らない字句は、入らない: `any case of M?` の `?` は、引数を省ける印で、`M` の位置は、`M` だけ。
+    /// 指している設計: hozo.analyzer.headed、hozo.analyzer.trees
     fn analyzer_req8(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req9 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ9: op `trees` が返す木の、修飾と、デコレータの適用は、`main/docs/grammar.md`「ファイルと宣言」「デコレータの適用」の
-    /// 生成規則を写す。
+    /// analyzer_req13 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ13: op `trees` が返す木の、配線の本体（`main/docs/grammar.md`「配線」の `Block`）は、文、アーム、式を、生成規則のとおりに
+    /// 入れ子にした木で、本体を書いた宣言（op、例外、`decorator fn`）の木が持つ。`;` で終わる宣言は、持たない。例外は、型と本体の、
+    /// 二つとも持つか、二つとも持たない。
     ///
-    /// | 生成規則 | 木 |
-    /// |---|---|
-    /// | `Decl`、`Field`、`Override`、`UnionMember`、`ClassifyCase` の頭の `[ DocComment ]` | `Modifiers.doc`: 説明のコメントの字句 |
-    /// | `Decl`、`Field`、`Override`、`ClassifyCase` の頭の `{ Decorator }` | `Modifiers.decorators` |
-    /// | 宣言の `[ "export" ]` | `Modifiers.exported`: その字句 |
-    /// | `Decorator` | 型 `Decorator`（`name` は、`DecoratorRef` の字句） |
-    /// | `Args` と `Arg` | `Decorator.args`: 型 `Arg` の並び。`Arg` の `[ Ident ":" ]` は、`Arg.name` |
-    /// | `ArgValue` の `ArgTerm { "\|" ArgTerm }` | アーム `ArgValue.Terms`: リテラルか、名前の字句の並び |
-    /// | `ArgValue` の `"[" [ ArgValue { "," ArgValue } ] "]"` | アーム `ArgValue.List`: `ArgValue` の並び |
+    /// - 木が持つのは、書いたままの字句と、位置。後ろの段（`main/docs/resolve.md`、`main/docs/types.md`、`main/docs/check.md`、
+    ///   `plugins/language/docs/ir.md`「配線」）は、木から、名前を書いた所と作る所、式、文の種類と順、ブロックの入れ子、欠けた所、
+    ///   位置を読む。リテラルの種類と値、名前の要素（`.` で分けたもの）は、字句の文字から、読む側が作る。
+    /// - 位置を持つのは、文、ブロック、呼び出し、`throw`、`match`、アーム、レコードリテラル、並びのリテラル、`catch` の部分。位置の
+    ///   決まりは、`Requirement.ANALYZER_REQ8` の「範囲」。
     ///
-    /// - `BindDecl` と `Index` は、修飾を持たない。
-    /// - `UnionMember` の修飾は、説明のコメントだけ: メンバーの前のデコレータの適用は、順序の違反で、そのメンバーは、木に
-    ///   入らない（`union U { @m C: M; }`）。`UnionMember.modifiers.decorators` は、いつも、空。
-    /// - デコレータの宣言の、核の印（`CoreMark`）は、`Modifiers.decorators` に入らない（`Requirement.ANALYZER_REQ12`）。
-    /// 指している設計: hozo.analyzer.trees
-    fn analyzer_req9(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req10 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ10: op `trees` が返す木の、`model`、`scalar`、`union`、`state`、`ambient` の宣言は、`main/docs/grammar.md`「model」「scalar」
-    /// 「union」「state」「ambient」の生成規則を写す。
-    ///
-    /// | 生成規則 | 木 |
-    /// |---|---|
-    /// | `ModelDecl` の `Ident`、`[ "extends" QualifiedName ]` | `ModelDecl.name`、`ModelDecl.base` |
-    /// | `ModelBody` | `Member` の並び（`ModelDecl.members`。その場で書く model は、`ArmType.Inline`） |
-    /// | `Member`（`Field`、`Override`）と `Index` | union `Member` のアーム。型 `Field`、`Override`、`Index` |
-    /// | `Field` の `FieldName ":" Type` | `Field.name`、`Field.type` |
-    /// | `Override` の `FieldName`、`[ ":" ( Type \| "never" ) ]` | `Override.name`、`Override.type`（`TypeOrKeyword`） |
-    /// | `Index` の `"[" FieldName ":" Type "]" ":" Type` | `Index.name`、`Index.key`、`Index.value` |
-    /// | `ScalarDecl` の `"ambient"`、`Ident`、`"extends" Type` | `ScalarDecl.ambient`、`ScalarDecl.name`、`ScalarDecl.base`。`ambient` を書いていなければ、`ScalarDecl.ambient` は、ない。`ambient` の形で、`extends` を書いていなければ、`ScalarDecl.base` は、ない |
-    /// | `UnionDecl` の `Ident`、`{ UnionMember }` | `UnionDecl.name`、`UnionDecl.members` |
-    /// | `UnionMember` の `Ident ":" ArmType` | `UnionMember.name`、`UnionMember.type` |
-    /// | `UnionMember` の `QualifiedName`（名前だけのメンバー） | `UnionMember.name`。`UnionMember.type` は、ない |
-    /// | `ArmType` | union `ArmType`: `Typed`（`Type`）か、`Inline`（`ModelBody` の要素の並び） |
-    /// | `StateDecl` の `Ident ":" Type` | `StateDecl.name`、`StateDecl.type` |
-    /// | `AmbientDecl` の `Ident ":" Type` | `AmbientDecl.name`、`AmbientDecl.type` |
-    /// 指している設計: hozo.analyzer.trees
-    fn analyzer_req10(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req11 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ11: op `trees` が返す木の、関数の宣言と、例外の宣言は、`main/docs/grammar.md`「関数の宣言」「op」「exception / effect / read」の
-    /// 生成規則を写す。
-    ///
-    /// | 生成規則 | 木 |
-    /// |---|---|
-    /// | `FnHead` の `Ident`、`OpParams` | 宣言の `name`、`params`（`OpDecl`、`ReadDecl`、`EffectDecl`） |
-    /// | `OpParam` | 型 `Param` |
-    /// | `ReturnType` | `TypeOrKeyword`（`FnType.returns`、`ReadType.returns`、`EffectType.returns`）。書いていなければ、ない |
-    /// | `OpDecl` の `[ ":" … ]` | `OpDecl.type`: 型 `FnType`。`:` を書いていなければ、ない |
-    /// | `OpDecl` の `( ";" \| Block )` | `OpDecl.body`（`Requirement.ANALYZER_REQ13`） |
-    /// | `OpClause` | union `Clause` のアーム `Throws`、`Reads`、`Effects`（`FnType.clauses`。書いた順） |
-    /// | `ThrowsClause` の `[ "outer" ]`、`ExcRef { "," ExcRef }`、`{ Relation }` | `ThrowsClause.outer`、`ThrowsClause.exceptions`、`ThrowsClause.relations`（`prevents` か `keeps` の字句） |
-    /// | `ReadElem`、`EffectElem` の並び | アーム `Clause.Reads`、`Clause.Effects`: 名前の字句の並び |
-    /// | `ReadDecl` の `":" [ ReturnType ] "reads" QualifiedName` | `ReadDecl.type`: 型 `ReadType`（`returns`、`target`） |
-    /// | `EffectDecl` の `":" [ ReturnType ] [ EffectThrows ] "effects" …` | `EffectDecl.type`: 型 `EffectType`（`returns`、`throws`、`target`） |
-    /// | `EffectThrows` | `EffectType.throws`: 例外の名前の字句の並び |
-    /// | `BuiltinEffect [ RowClause ]` | アーム `EffectTarget.Builtin`: 型 `BuiltinEffect`。`target` は、`QualifiedName "." StateOp` の字句一つ。`row` は、`RowCase` の字句か、`else` |
-    /// | `Transition` | アーム `EffectTarget.Transition`: 型 `Transition`（`subject`、`before`、`after`） |
-    /// | `CaseSet` | 字句の並び: ケースの名前か、`any` 一つ |
-    /// | `ExceptionDecl` の `Ident`、`[ "(" OpParam { "," OpParam } ")" ]`、`":" Type Block` | `ExceptionDecl.name`、`ExceptionDecl.params`、`ExceptionDecl.shape`、`ExceptionDecl.body` |
-    /// 指している設計: hozo.analyzer.trees
-    fn analyzer_req11(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req12 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ12: op `trees` が返す木の、`classify`、`decorator`、`bind` の宣言は、`main/docs/grammar.md`「classify」「decorator の宣言」
-    /// 「bind」の生成規則を写す。
-    ///
-    /// | 生成規則 | 木 |
-    /// |---|---|
-    /// | `ClassifyDecl` の `Ident`、`ClassifySubject`、`{ ClassifyCase }` | `ClassifyDecl.name`、`ClassifyDecl.subject`、`ClassifyDecl.cases` |
-    /// | `ClassifySubject` | union `ClassifySubject`: `Never`、`AnyException`（`any` の字句）、`Types`（`Type` の並び） |
-    /// | `ClassifyCase` の `Ident`、`[ ":" CaseTyping { "," CaseTyping } ]` | `ClassifyCase.name`、`ClassifyCase.typings` |
-    /// | `CaseTyping` の `Type "as" ( Type \| "else" \| "none" )` | アーム `CaseTyping.Value`: 型 `ValueTyping`（`subject`、`type`） |
-    /// | `CaseTyping` の `"any" "exception" "as" ( ExcRef { "\|" ExcRef } \| "else" )` | アーム `CaseTyping.Exception`: 型 `ExceptionTyping`（`exceptions` か、`rest`） |
-    /// | `DecoratorDecl` の三つの形 | union `DecoratorDecl` のアーム `Fn`、`For`、`Alias` |
-    /// | `{ CoreMark }` | `FnDecorator.marks`、`ForDecorator.marks`: `@` の後ろの、印の名前の字句の並び |
-    /// | `DecoratorName` | `name` |
-    /// | `FnParams` の `WrappedParam` | `FnDecorator.wrapped`: 引数の名前の字句 |
-    /// | `Param`、`RestParam` | 型 `DecoratorParam`（`params` の要素と、`rest`） |
-    /// | `ParamType`、`RestType` | union `ParamType`: `Any`（`AnyType`）か、`Types`（`Type { "\|" Type }`） |
-    /// | `AnyType [ "?" ]` | 型 `AnyType`（`kind`、`on`、`optional`） |
-    /// | `AnyKind`、`Target` | union `KindRef`: `Word`（種類の語の字句）か、`Case`（`CaseKind`） |
-    /// | `CaseKind` の `[ "of" ( "any" \| "never" \| Type ) ]` | `CaseKind.subject`（`TypeOrKeyword`） |
-    /// | `DecoratorClause` | union `Clause` のアーム（`FnDecorator.clauses`。書いた順） |
-    /// | 一つ目の形の `( ";" \| Block )` | `FnDecorator.body`（`Requirement.ANALYZER_REQ13`） |
-    /// | `CatchesClause` | 型 `CatchesClause`（`exceptions`、`handling`、`target`） |
-    /// | `"for" Target { "," Target }` | `ForDecorator.targets` |
-    /// | 三つ目の形の `"=" DecoratorRef Args` | `AliasDecorator.target`: 型 `Decorator` |
-    /// | `BindDecl` の `Ident`、`QualifiedName`、`( "*" \| "**" )` | `BindDecl.name`、`BindDecl.target`、`BindDecl.wildcard` |
-    /// 指している設計: hozo.analyzer.trees
-    fn analyzer_req12(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req13 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ13: op `trees` が返す木の、配線の本体は、`main/docs/grammar.md`「配線」の `Block` を写す。本体を持つ宣言は、三つ。
-    ///
-    /// | 生成規則 | 木 |
-    /// |---|---|
-    /// | `OpDecl` の `( ";" \| Block )` | `OpDecl.body`。`;` で終われば、ない |
-    /// | `ExceptionDecl` の `( ";" \| ":" Type Block )` | `ExceptionDecl.shape` と `ExceptionDecl.body`。二つとも、あるか、二つとも、ない |
-    /// | `DecoratorDecl` の一つ目の形の `( ";" \| Block )` | `FnDecorator.body`。`;` で終われば、ない |
-    /// | `Block` の `{ Stmt }` | `Block.statements`。`Block.closing` は、ない |
-    /// | `ArmBlock`、`CatchBlock` の `{ Stmt } [ Throw ";" ]` | `Block.statements`、`Block.closing` |
-    ///
-    /// 木が持つのは、書いたままの字句と、位置。名前が指すもの、型、例外と効果は、決めない。後ろの段が、木から読むもの:
-    ///
-    /// | 後ろの段の文書 | 木が応える所 |
-    /// |---|---|
-    /// | `main/docs/resolve.md`「スコープ」「手続き」「位置ごとに受け付ける種類」「呼び出しの読み分け」 | 名前の字句（`Call.name`、`Primary.Path`、`Throw.exception`、`Match.classifier`、`MatchArm.cases`、`Assign.name`、`Collect.name`、`CatchArms.classifier`、値を省いた `RecordField.name`: `{ item }` の `item` は、`Path` と同じに解決する）と、名前を作る所（`ValName.name`、`For.variable`、`Try.caught`）。見える範囲は、`Block` の入れ子と、文の順 |
-    /// | `main/docs/types.md`「式の型」「並びのリテラル」「??」「val の型」「match の型」「呼び出しの引数」 | `Expr`、`Atom.terms`、`Primary`、`ValName.type`、`ValDecl.value`、`Call.args`、`Throw.args`、`MatchArms` |
-    /// | `main/docs/types.md`「絞り込み」 | 絞り込む対象（`Match.subject`）と、アームが受けるケース（`MatchArm.cases`、`MatchArms.rest`） |
-    /// | `main/docs/check.md`「op の宣言と本体」（「throw」から「例外を受ける」まで）と「計算」「分類」の「アームが受けるケース」 | 文の種類（`StmtForm`）と順、`Block.closing`、`For.disjoint`、`Disjoint.arms`、`Arm` がブロックか、`Try`、`Handler`、`MatchArms.arms` と `MatchArms.rest`、欠けた所（`unread`） |
-    /// | `plugins/language/docs/ir.md`「配線」の `span` | `range`（`Stmt`、`Block`、`Call`、`Throw`、`Match`、`MatchArm`、`ElseArm`、`RecordLit`、`ListLit`、`Try.catching`）と、字句の位置（`Token.range`） |
-    ///
-    /// - `range` の決まりは、`Requirement.ANALYZER_REQ8` の「範囲」。
-    /// - リテラルの種類と値、名前の要素（`.` で分けたもの）は、字句の文字（`Token.text`）から、読む側が作る。
-    ///
-    /// 誤りは、要求 `Requirement.ANALYZER_REQ4` の単位ごとに、木から欠ける。ブロックは、文の並び（`Block`）、`match` と `CatchArms` の
-    /// アームの並び（`MatchArms`）、`disjoint` のアームの並び（`Disjoint`）。要素は、文と、アーム。
+    /// 誤りは、要求 `Requirement.ANALYZER_REQ4` の単位ごとに、木から欠ける。ブロックは、文の並び（`Block`、`ArmBlock`、`CatchBlock`）、
+    /// `match` と `CatchArms` のアームの並び、`disjoint` のアームの並び。要素は、文と、アーム。
     ///
     /// - **頭に誤りのある要素**は、木に入らない。その要素の中のブロックも、木にならない（中の誤りは、診断になる）。`try` の文は、
     ///   二つの単位のどちらかに誤りがあれば、木に入らない。
@@ -262,134 +110,147 @@ pub trait Requirements {
     /// - **要素の数が足りないブロックを持つ文**は、木に入らない: アームを一つも書いていない `match`（それを値に持つ `val`、
     ///   値を入れる文、集める文、`return` も）と `CatchArms`（その `try` の文）、アームが二つより少ない `disjoint`。数えるのは、
     ///   書いたアームで、頭に誤りのあるアームも、数える。
-    /// - **欠けた所の印**: 木に入らなかった要素の、最初の字句は、その要素のあるブロックの `unread` に、書いた順に入る。最初の
-    ///   字句は、修飾（説明のコメント、デコレータの適用）があれば、修飾の最初の字句。なければ、先端の最初の字句。`try` の文は、
-    ///   `try` の範囲の、最初の字句（修飾がなければ、`try` の字句）一つ。誤りのないブロックでは、`unread` は、空。
+    /// - **欠けた所の印**: 木に入らなかった要素の、最初の字句は、その要素のあるブロックの木が、書いた順に持つ。最初の字句は、
+    ///   修飾（説明のコメント、デコレータの適用）があれば、修飾の最初の字句。なければ、先端の最初の字句。`try` の文は、`try` の
+    ///   範囲の、最初の字句（修飾がなければ、`try` の字句）一つ。誤りのないブロックの印は、空。
     /// - 修飾のある文とアームの、頭の誤りの位置は、修飾の最初の字句。
-    /// - ほかの要素は、木に入る: 中のブロックに誤りのある要素も（アームの一つに誤りのある `match` の文は、ほかのアームと、
-    ///   `MatchArms.unread` を持って、木に入る）、並びを外した要素のあるブロックの、ほかの要素も。
+    /// - ほかの要素は、木に入る: 中のブロックに誤りのある要素も（アームの一つに誤りのある `match` の文は、ほかのアームと、欠けた
+    ///   所の印を持って、木に入る）、並びを外した要素のあるブロックの、ほかの要素も。
     /// - 並びの誤りの診断は、ブロック一つにつき、一つ: 最初の、並びを外した要素のもの。位置は、その要素の、最初の字句。ただし、
     ///   すぐ後ろが `catch` でない `try` では、`catch` が足りない所: `try` のブロックを閉じる `}` の、すぐ後ろの字句（次の要素の、
     ///   最初の字句。次の要素がなければ、囲むブロックを閉じる `}`）。要素の数が足りないときは、ブロックを閉じる `}`。
     /// - 並びの誤りの診断の位置になる字句が、読めない字句か、範囲を超えるリテラルなら、並びの誤りの診断は、出さない: その字句を
-    ///   持つ要素の、頭の誤りが、その字句を言う。その要素が、木に入らず、`unread` に入ることは、同じ。
-    /// - 文の終わりの `;`（`End`）と、アームの終わりの `;` は、木に持たない。`range` には、入る（`Stmt.range`、`MatchArm.range`、
-    ///   `ElseArm.range`）。入らない所は、二つ: `Block.closing` の `throw` の文の `;`（`Throw.range` は、名前か `)` まで）と、
-    ///   `disjoint` のブロックのアーム（`Arm.Block`）の後ろの `;`（`Block.range` は、`}` まで）。
-    /// 指している設計: hozo.analyzer.wiringBody、hozo.analyzer.trees
+    ///   持つ要素の、頭の誤りが、その字句を言う。その要素が、木に入らず、欠けた所の印になることは、同じ。
+    /// - 文の終わりの `;`（`End`）と、アームの終わりの `;` は、木に持たない。文とアームの位置には、入る。入らない所は、二つ: `ArmBlock`
+    ///   と `CatchBlock` の最後の `throw` の文の `;`（`throw` の位置は、名前か `)` まで）と、`disjoint` のブロックのアームの後ろの
+    ///   `;`（ブロックの位置は、`}` まで）。
+    /// 指している設計: hozo.analyzer.wired、hozo.analyzer.trees
     fn analyzer_req13(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req14 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ14: op `trees` が返す木の、配線の文は、`main/docs/grammar.md`「配線」の `Stmt` を写す。
-    ///
-    /// | 生成規則 | 木 |
-    /// |---|---|
-    /// | `Stmt` | 型 `Stmt`: 文の形（union `StmtForm`: `Val`、`Assign`、`Collect`、`Return`、`Call`、`Match`、`Disjoint`、`For`、`Try`）と、`range`（文の終わりの `;` まで。省いていれば、最後の `}` まで） |
-    /// | `ValDecl` の一つ目の形（`"val" ValName { "," ValName }`） | `ValDecl.names`。`ValDecl.value` は、ない |
-    /// | `ValDecl` の二つ目の形（`"val" Ident [ ":" Type ] "=" Expr`） | `ValDecl.names`（一つ）、`ValDecl.value` |
-    /// | `ValName` | 型 `ValName`（`name`、`type`） |
-    /// | `Assign` の `Ident "=" Expr` | `Assign.name`、`Assign.value` |
-    /// | `Collect` の `Ident "collect" Expr` | `Collect.name`、`Collect.value` |
-    /// | `"return" Expr` | アーム `StmtForm.Return`: `Expr` |
-    /// | `Disjoint` の `Arm Arm { Arm }` | `Disjoint.arms`、`Disjoint.unread` |
-    /// | `Arm` の `Block End`、`ArmStmt` | union `Arm`: `Block` か、`Single`（`Stmt`。形は、`Assign`、`Collect`、`Call`、`Match`、`Disjoint`、`For` のどれか） |
-    /// | `[ "disjoint" ] For` | `For.disjoint`（その字句）、`For.variable`、`For.source`、`For.body` |
-    /// | `Try` の `"try" Block "catch" "(" Ident … ")"` | `Try.body`、`Try.caught`、`Try.handler`、`Try.catching`（`catch` の字句から、その波括弧を閉じる `}` まで） |
-    /// | `CatchBlock` | アーム `Handler.Block` |
-    /// | `[ "by" QualifiedName ]` と `CatchArms` | アーム `Handler.Arms`: 型 `CatchArms`（`classifier`、`body`） |
+    /// analyzer_req14 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ14: op `trees` が返す木の、配線の文は、`main/docs/grammar.md`「配線」の `Stmt` を写す。文の位置は、文の終わりの `;` まで。
+    /// `;` を省いていれば、最後の `}` まで。
     ///
     /// 文の種類は、先端の頭の字句で決まる。
     ///
     /// - `val`、`return`、`match`、`for`、`try` は、その文。
-    /// - `disjoint` は、次の字句が `for` なら `For`（`For.disjoint` を持つ）、ほかは `Disjoint`。
+    /// - `disjoint` は、次の字句が `for` なら、前に `disjoint` を書いた `For`、ほかは `Disjoint`。
     /// - 修飾しない名前（`Ident`）で、次の字句が `=` なら `Assign`、`collect` なら `Collect`。
     /// - ほかの名前は `Call`。
     /// - 頭の字句が `const` で、次の字句が名前（なくした書き方 `const 名前 = 式;`）なら、その文の頭の誤りで、来た字句は、`const`
     ///   の字句。
-    /// - `disjoint` のアームは、頭の字句が `{` なら `Arm.Block`、ほかは `Arm.Single`。`Arm.Single` に書けない文（`val`、`return`、
-    ///   `try`、`catch`、`throw`）は、そのアームの頭の誤りで、来た字句は、その頭の語。
-    /// - `catch` の丸括弧の中に `by` を書いていれば、波括弧の中は、アーム（`Handler.Arms`）。書いていなければ、文
-    ///   （`Handler.Block`）。
-    /// - `val` の文で、最初の `ValName` の後ろが `=` なら、二つ目の形。`,` で名前を並べた後ろの `=` は、順序の違反。
-    /// - `throw` の文は、`StmtForm` のアームに、ない: `ArmBlock` と `CatchBlock` の最後の文として、`Block.closing` に入る
-    ///   （`Requirement.ANALYZER_REQ13`）。
+    /// - `disjoint` のアームは、頭の字句が `{` なら、ブロックのアーム（`Block End`）、ほかは、文のアーム（`ArmStmt`）。文のアームに
+    ///   書けない文（`val`、`return`、`try`、`catch`、`throw`）は、そのアームの頭の誤りで、来た字句は、その頭の語。
+    /// - `catch` の丸括弧の中に `by` を書いていれば、波括弧の中は、アーム（`CatchArms`）。書いていなければ、文（`CatchBlock`）。
+    ///   `catch` の部分の位置は、`catch` の字句から、その波括弧を閉じる `}` まで。
+    /// - `val` の文で、最初の `ValName` の後ろが `=` なら、二つ目の形（`"val" Ident [ ":" Type ] "=" Expr`）。`,` で名前を並べた
+    ///   後ろの `=` は、順序の違反。
+    /// - `throw` の文は、`ArmBlock` と `CatchBlock` の最後の文としてだけ、木に入る（`Requirement.ANALYZER_REQ13`）。
     /// - 文と、アームは、修飾（説明のコメントと、デコレータの適用）を持てない: 書いてあれば、その要素の頭の誤り。
     /// - 文の終わりの `;` を省けるのは、すぐ前の字句が `}` のときだけ。`try` のブロックの `}` と `catch` の間に、`;` は、書けない。
-    /// 指している設計: hozo.analyzer.wiringBody、hozo.analyzer.trees
+    /// 指している設計: hozo.analyzer.wired、hozo.analyzer.trees
     fn analyzer_req14(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req15 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ15: op `trees` が返す木の、配線の式と、`match` と、アームは、`main/docs/grammar.md`「配線」の `Expr`、`Match`、`Throw` を写す。
     ///
-    /// | 生成規則 | 木 |
-    /// |---|---|
-    /// | `Expr` | union `Expr`: `Call`、`Match`、`Atom` |
-    /// | `Call` | `Call.name`（`QualifiedName` の字句）、`Call.args`（引数を書いていなければ、空）、`Call.range`（名前から `)` まで） |
-    /// | `Atom` の `Primary [ "??" Atom ]` | `Atom.terms`: `??` で区切った `Primary` の並び。書いた順。`??` を書いていなければ、一つ |
-    /// | `Primary` | union `Primary`: `Path`、`Literal`、`None`（どれも、字句一つ）、`Record`、`List` |
-    /// | `RecordLit` | 型 `RecordLit`: `fields`（`{ }` は、空）、`range`（`{` から `}` まで） |
-    /// | `RecordField` の `FieldName ":" Atom`、`Ident` | `RecordField.name`、`RecordField.value`。値を省いた形では、`value` は、ない |
-    /// | `ListLit` | 型 `ListLit`: `items`（`[]` は、空）、`range`（`[` から `]` まで） |
-    /// | `Match` の `[ Atom ]`、`"by" ( QualifiedName \| "list" \| "nullable" )` | `Match.subject`、`Match.classifier`。`Match.range` は、`match` から、波括弧を閉じる `}` まで |
-    /// | `Match` と `CatchArms` の `MatchArm { MatchArm } [ ElseArm ]` | 型 `MatchArms`（`arms`、`rest`、`unread`） |
-    /// | `MatchArm` の `Ident { "," Ident }`、`ArmBody` | `MatchArm.cases`、`MatchArm.body`。`MatchArm.range` は、最初のケースの名前から、アームの終わりの `;` まで |
-    /// | `ElseArm` | `MatchArms.rest`: 型 `ElseArm`（`body`、`range`: `else` から、アームの終わりの `;` まで） |
-    /// | `ArmBody` | union `ArmBody`: `Call`、`Atom`、`Throw`、`Block`（`ArmBlock`） |
-    /// | `Throw` | `Throw.exception`、`Throw.args`（丸括弧を書いていなければ、空）、`Throw.range`（`throw` から、名前か `)` まで） |
-    ///
-    /// - `Atom.terms` は、右へ結ぶ: 後ろの項は、その前の項に値がないときの値（`a ?? b ?? c` は、`a ?? (b ?? c)`）。`??` は、字句
-    ///   一つ。
-    /// - 名前の字句のすぐ後ろが `(` なら `Call`、そうでなければ、`Primary.Path`。`Path` も、`QualifiedName` も、字句一つ。`Call` の
-    ///   名前と、`Throw` の名前の、二つ目から後ろの要素に、予約語は、書けない。`Path` の、二つ目から後ろの要素（`FieldName`）には、
+    /// - `Atom` は、`??` で区切った `Primary` の並び（書いた順）で、右へ結ぶ: 後ろの項は、その前の項に値がないときの値（`a ?? b ?? c` は、
+    ///   `a ?? (b ?? c)`）。`??` は、字句一つ。
+    /// - 名前の字句のすぐ後ろが `(` なら `Call`、そうでなければ、名前の値（`Primary` の `QualifiedName`）。どちらの名前も、字句一つ。`Call` の
+    ///   名前と、`Throw` の名前の、二つ目から後ろの要素に、予約語は、書けない。名前の値の、二つ目から後ろの要素（`FieldName`）には、
     ///   書ける（`res.op`）。
-    /// - `Primary.Literal` は、リテラルの字句（`true` と `false` も）。`none` は、`Primary.None`。
+    /// - リテラルの字句（`true` と `false` も）は、リテラルの値。`none` は、値のないこと。
     /// - `RecordField` は、名前のすぐ後ろが `:` なら、名前（予約語も書ける）と値。ほかは、値を省いた形で、名前は、修飾しない名前
-    ///   （`Ident`）。
+    ///   （`Ident`）。値を省いた `{ item }` の `item` は、名前の値と同じに解決する。
     /// - `RecordLit` と `ListLit` の、最後の要素の後ろの `,` は、木に持たない。
-    /// - `Match.classifier` と `CatchArms.classifier` は、修飾できる名前（`QualifiedName`）の字句一つ。どの語かでは、順序の違反に
+    /// - `match` と `CatchArms` の分類（`by` の後ろ）は、修飾できる名前（`QualifiedName`）の字句一つ。どの語かでは、順序の違反に
     ///   しない（決定 LANG_ADR500）: `list`、`nullable`、`single` も、その字句で、木に入る。その位置に書ける分類かは、ここでは、
     ///   決めない。
-    /// - `match` の丸括弧のすぐ後ろが `by` なら、`Match.subject` は、ない。
-    /// - `Expr.Match` を書けるのは、`ValDecl`、`Assign`、`Collect`、`return` の、値の位置。`Call` の引数と、アームの本体
+    /// - `match` の丸括弧のすぐ後ろが `by` なら、`match` は、対象を持たない。
+    /// - `match` を式に書けるのは、`ValDecl`、`Assign`、`Collect`、`return` の、値の位置。`Call` の引数と、アームの本体
     ///   （`ArmBody`）には、`match` を、書けない。
-    /// - アームの `=>` の次が `{` のとき: その次の字句が `}` か、名前（予約語も）とその後ろの `:`、`,`、`}` なら、レコードリテラル
-    ///   （`ArmBody.Atom`）。ほかは、`ArmBlock`（`ArmBody.Block`）。
-    /// - `else` のアームは、`MatchArms.arms` に入らず、`MatchArms.rest`。
+    /// - アームの `=>` の次が `{` のとき: その次の字句が `}` か、名前（予約語も）とその後ろの `:`、`,`、`}` なら、レコードリテラル。
+    ///   ほかは、`ArmBlock`。
+    /// - `else` のアームは、`else` でないアームの並びと別に、アームの並びの最後のアームとして持つ。
     /// - `throw` の後ろの丸括弧は、引数を一つ以上持つ（`throw X()` は、順序の違反）。`Call` の丸括弧は、空でもよい。
-    /// 指している設計: hozo.analyzer.wiringBody、hozo.analyzer.trees
+    /// - 位置: 呼び出しは、名前から `)` まで（引数を書いていなければ、名前）。レコードリテラルは `{` から `}` まで。並びのリテラルは
+    ///   `[` から `]` まで。`match` は、`match` から、波括弧を閉じる `}` まで。アームは、最初のケースの名前（`else` のアームは、
+    ///   `else`）から、アームの終わりの `;` まで。`throw` は、`throw` から、名前か `)` まで。
+    /// 指している設計: hozo.analyzer.wired、hozo.analyzer.trees
     fn analyzer_req15(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req16 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ16: 語彙の宣言のうち、同じスコープに、同じ名前の、前の語彙の宣言があるもの（`duplicates(語彙の表, [])`）は、診断にする:
-    /// 重さは error、コードは `NS_REQ3`、位置は、その宣言の名前。スコープと、比べる宣言は、`ANALYZER_REQ5` と同じ。
-    /// 宣言の順は、op `parse` に渡した、語彙のファイルの順。
-    /// 指している設計: hozo.analyzer.duplicates、hozo.analyzer.vocabularyDuplicateMistakes、hozo.analyzer.vocabularyMistakes、hozo.analyzer.parse
+    /// analyzer_req16 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ16: 語彙の宣言のうち、同じスコープに、同じ名前の、前の語彙の宣言があるものは、診断にする: 重さは error、コードは `NS_REQ3`、
+    /// 位置は、その宣言の名前。スコープと、比べる宣言は、`Requirement.ANALYZER_REQ5` と同じ。宣言の順は、op `parse` に渡した、
+    /// 語彙のファイルの順。
+    /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
     fn analyzer_req16(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req17 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ17: 語彙のファイルも、仕様のファイルと同じに読む（配線 `filesRead`）: 字句と構文の誤りは、同じコードの診断になる
+    /// analyzer_req17 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ17: 語彙のファイルも、仕様のファイルと同じに読む: 字句と構文の誤りは、同じコードの診断になる
     /// 指している設計: hozo.analyzer.parse
     fn analyzer_req17(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req18 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ18: 仕様の名前空間のブロックのうち、語彙の名前空間か、その下にあり（葉 `claimed`）、外側のブロックが、そうでないもの
-    /// （葉 `outermost`）は、ブロックごとに、診断にする: 重さは error、コードは `RES_REQ8`、位置は、ブロックの名前
-    /// （`Heading.label`）。中の宣言の数に、よらない。中の宣言は、宣言の表に入る。
-    /// 指している設計: hozo.analyzer.claimed、hozo.analyzer.outermost、hozo.analyzer.claimedMistakes、hozo.analyzer.parse
-    fn analyzer_req18(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req19 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ19: 宣言のうち、同じスコープの、同じ組（分類 `Group`）に、畳んだ名前（葉 `folded`）が同じで、名前の違う、前の宣言があるもの
-    /// （葉 `similar`）は、診断にする: 重さは error、コードは `RES_REQ11`、位置は、その宣言の名前。
+    /// analyzer_req18 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ18: 仕様の名前空間のブロックのうち、名前が、語彙の名前空間と同じか、その下にあり、外側のブロックが、そうでないものは、
+    /// ブロックごとに、診断にする: 重さは error、コードは `RES_REQ8`、位置は、ブロックに書いた名前（`namespace a.b { }` の `a.b`）。
     ///
-    /// - 仕様の宣言は、前の仕様の宣言と、語彙の宣言と比べる（`similar(仕様の表, 語彙の表)`）。語彙の宣言は、前の語彙の宣言と
-    ///   比べる（`similar(語彙の表, [])`）。
-    /// - 同じ名前の宣言（葉 `duplicates` が返す宣言）には、重ねない。
-    /// 指している設計: hozo.analyzer.similar、hozo.analyzer.similarMistakes、hozo.analyzer.specMistakes、hozo.analyzer.vocabularyMistakes、hozo.analyzer.parse
+    /// - 語彙の名前空間は、語彙のファイルのブロックに書いた名前の、すべて。入れ子のブロックと、中身が空のブロックの名前も、入る。
+    ///   `namespace acme.auth { }` が入れるのは `acme.auth` で、`acme` は、入らない。
+    /// - 下は、`.` で区切った要素の並びの、前が同じこと（`acme.auth.x` は、`acme.auth` の下。`acme` と `acme.authx` は、下でない）。
+    /// - 頭に違反のあるブロック（`Requirement.ANALYZER_REQ4`）は、仕様のものも、語彙のものも、数えない。
+    /// - 中の宣言の数に、よらない。中の宣言は、ほかの宣言と同じに、比べる（`Requirement.ANALYZER_REQ5`、`Requirement.ANALYZER_REQ19`）。
+    /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
+    fn analyzer_req18(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req19 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ19: 宣言のうち、同じスコープの、同じ組に、畳んだ名前が同じで、名前の違う、前の宣言があるものは、診断にする: 重さは error、
+    /// コードは `RES_REQ11`、位置は、その宣言の名前。
+    ///
+    /// - 組は、二つ: 型の位置に書く名前（`model`、`scalar`（`ambient` の型も）、`union`、`exception`、`classify`）と、呼ぶ、付ける、
+    ///   読む名前（`state`、`ambient` の値、op、`read`、効果、`decorator`）。組の違う宣言は、比べない。
+    /// - 畳んだ名前は、名前の、大文字を小文字にし、`_` を除いたもの。
+    /// - 仕様の宣言は、前の仕様の宣言と、語彙の宣言と比べる。語彙の宣言は、前の語彙の宣言と比べる。比べる宣言は、
+    ///   `Requirement.ANALYZER_REQ5` と同じ。
+    /// - 同じ名前の、前の宣言がある宣言（`Requirement.ANALYZER_REQ5`、`Requirement.ANALYZER_REQ16` の診断になる宣言）には、重ねない。
+    ///   比べる相手には、なる。
+    ///
+    /// 未決: #658
+    /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
     fn analyzer_req19(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req20 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ20: 宣言の中で宣言する名前（葉 `rivals` が返す `Rival`）のうち、比べる相手と重なるもの（分類 `Rivalry` の `Clashing`）は、
-    /// 診断にする: 重さは error、コードは `RES_REQ12`、位置は、その名前。語彙のファイルの宣言も、同じ。
-    /// 指している設計: hozo.analyzer.rivals、hozo.analyzer.rivalMistake、hozo.analyzer.rivalMistakes、hozo.analyzer.parse
+    /// analyzer_req20 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ20: 宣言の中で宣言する名前のうち、比べる相手と重なるものは、診断にする: 重さは error、コードは `RES_REQ12`、位置は、その名前。
+    /// 語彙のファイルの宣言も、同じ。
+    ///
+    /// | 名前 | 畳んだ名前（`Requirement.ANALYZER_REQ19`）が同じなら、重なる相手 | 畳んだ名前が同じで、名前が違えば、重なる相手 |
+    /// |---|---|---|
+    /// | フィールド | 同じ本体（model の本体か、union のアームに、その場で書いた model 一つ）の、前のフィールド | なし |
+    /// | 引数（op、`read`、効果、例外、デコレータ。残りの引数も） | 同じ宣言の、前の引数 | `decorator fn` の、包んだ関数の引数（`next: fn` の `next`） |
+    /// | union のアーム（`:` と型のあるメンバー） | なし | 同じ union の、前のアーム |
+    /// | 分類のケース | なし | 同じ分類の、前のケース |
+    ///
+    /// - ほかの名前（`override` と、インデックスの名前、名前だけの union のメンバー、配線の本体の中の名前）は、比べず、相手にもしない。
+    /// - 木から欠けた宣言と要素（`Requirement.ANALYZER_REQ8`）の名前は、比べない。
+    ///
+    /// 未決: #660
+    /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
     fn analyzer_req20(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req21 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ21: 宣言の木に書いた、宣言を指す名前（葉 `uses`）のうち、指す宣言が見つからないもの（分類 `Outcome` の
-    /// `Missing`）は、診断にする: 重さは error、コードは `RES_REQ1`、位置は、その名前（未決: #663）。語彙のファイルに書いた名前も、同じ。
-    /// 指している設計: hozo.analyzer.uses、hozo.analyzer.lookup、hozo.analyzer.resolvedName、hozo.analyzer.parse
+    /// analyzer_req21 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ21: 宣言の木に書いた、宣言を指す名前のうち、指す宣言が見つからないものは、診断にする: 重さは error、コードは `RES_REQ1`、
+    /// 位置は、その名前（未決: #663）。語彙のファイルに書いた名前も、同じ。
+    ///
+    /// - 解決する名前は、宣言の名前を書く位置の字句: 型、節と効果の `throws`、宛先、デコレータの適用と、説明のコメントの、文章の
+    ///   あるデコレータのタグ、`bind` の状態。配線の本体の
+    ///   中の名前は、解決しない。型の式の、核の型と形の名前は、解決しない。
+    /// - `decorator fn` の節の、その宣言の引数の名前（`catches error` の `error`）と、引数の名前で始まる名前（`table.put`）は、解決
+    ///   しない。包む相手を受ける引数（`next`）は、ここで言う引数に、数えない。
+    /// - 仕様の宣言と、語彙の宣言は、分けず、`export` は、見ない。同じ名前空間に、同じ名前の宣言が二つあれば、仕様、語彙の順で、
+    ///   先にある宣言を指す。
+    /// - 修飾しない名前は、書いた所の名前空間の宣言。なければ、ファイルの直下の宣言。外側の名前空間の宣言は、探さない。
+    /// - 修飾した名前は、最後の要素の前までが、名前空間の名前で、最後の要素が、その名前空間の宣言。名前空間の名前は、書いた所に
+    ///   よらず、いちばん外側から読む。名前空間の名前は、名前空間のブロックに書いた名前: `namespace a.b { }` だけがあるとき、`a` は、
+    ///   名前空間の名前でない。
+    /// - 名前空間を指す名前（未決: #664）と、宣言の先を辿る名前（最後の要素の前までが、宣言を指す: `M.field`、`V.Case`、
+    ///   `orders.put`）は、診断にも、参照にも、ならない。最後の要素の前までが指す宣言は、名前そのものと同じに探す。
+    /// - 二つ以上に当たる名前は、`Requirement.ANALYZER_REQ22`、見つかった名前（`Requirement.ANALYZER_REQ23`）、名前空間を指す名前、
+    ///   宣言の先を辿る名前、見つからない名前の順で、最初に当たるもの。
+    /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
     fn analyzer_req21(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req22 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ22: 同じ所に書いた名前（葉 `uses`）のうち、名前空間でも、宣言でもある所を通るもの（分類 `Outcome` の `Ambiguous`）は、
-    /// 診断にする: 重さは error、コードは `RES_REQ2`、位置は、その名前（未決: #663）。
-    /// 指している設計: hozo.analyzer.lookup、hozo.analyzer.resolvedName、hozo.analyzer.parse
+    /// analyzer_req22 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ22: 宣言の木に書いた名前（`Requirement.ANALYZER_REQ21`）のうち、修飾した名前の、途中までか、全体が、名前空間の名前でもあり、
+    /// 宣言の名前でもある所を通るものは、診断にする: 重さは error、コードは `RES_REQ2`、位置は、その名前（未決: #663）。先頭の要素
+    /// 一つだけが、そうであるとき（`error.Severity` の `error`）は、当たらない: 先頭の要素は、名前空間として読む（未決: #662）。
+    /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
     fn analyzer_req22(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req23 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ23: 指す宣言が見つかった名前（分類 `Outcome` の `Found`）は、名前ごとに、参照（`Reference`）一つになる。op `references` が、
-    /// 仕様のファイルの名前、語彙のファイルの名前の順に、書いた順で返す。
-    /// 指している設計: hozo.analyzer.resolvedName、hozo.analyzer.references
+    /// analyzer_req23 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ23: 指す宣言が見つかった名前（`Requirement.ANALYZER_REQ21`）は、名前ごとに、参照（`Reference`）一つになる。op `references` が、
+    /// 仕様のファイルの名前、語彙のファイルの名前の順に、ファイルの中では
+    /// `Requirement.ANALYZER_REQ8` の宣言の並びと同じ順で返す。
+    /// 指している設計: hozo.analyzer.linked、hozo.analyzer.references
     fn analyzer_req23(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
@@ -427,34 +288,9 @@ pub fn run_requirements(c: &dyn Requirements) {
         c.analyzer_req6(&mut t);
         t.finish();
     });
-    s.case("hozo.analyzer.Requirement.ANALYZER_REQ7", || {
-        let mut t = hozo_runtime::testing::Suite::new();
-        c.analyzer_req7(&mut t);
-        t.finish();
-    });
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ8", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req8(&mut t);
-        t.finish();
-    });
-    s.case("hozo.analyzer.Requirement.ANALYZER_REQ9", || {
-        let mut t = hozo_runtime::testing::Suite::new();
-        c.analyzer_req9(&mut t);
-        t.finish();
-    });
-    s.case("hozo.analyzer.Requirement.ANALYZER_REQ10", || {
-        let mut t = hozo_runtime::testing::Suite::new();
-        c.analyzer_req10(&mut t);
-        t.finish();
-    });
-    s.case("hozo.analyzer.Requirement.ANALYZER_REQ11", || {
-        let mut t = hozo_runtime::testing::Suite::new();
-        c.analyzer_req11(&mut t);
-        t.finish();
-    });
-    s.case("hozo.analyzer.Requirement.ANALYZER_REQ12", || {
-        let mut t = hozo_runtime::testing::Suite::new();
-        c.analyzer_req12(&mut t);
         t.finish();
     });
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ13", || {
