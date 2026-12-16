@@ -58,17 +58,17 @@ pub(crate) fn uses(tree: &Tree) -> Vec<Token> {
             modifiers(&read.modifiers, &mut found);
             params(&read.params, &mut found);
             returned(read.type_.returns.as_ref(), &mut found);
-            found.push(read.type_.target.clone());
+            found.extend(read.type_.target.clone());
         }
         Tree::Effect(effect) => {
             modifiers(&effect.modifiers, &mut found);
             params(&effect.params, &mut found);
             returned(effect.type_.returns.as_ref(), &mut found);
             found.extend(effect.type_.throws.iter().cloned());
-            found.push(match &effect.type_.target {
+            found.extend(effect.type_.target.as_ref().map(|target| match target {
                 EffectTarget::Builtin(builtin) => builtin.target.clone(),
                 EffectTarget::Transition(transition) => transition.subject.clone(),
-            });
+            }));
         }
         Tree::Exception(exception) => {
             modifiers(&exception.modifiers, &mut found);
@@ -133,6 +133,7 @@ fn modifiers(modifiers: &Modifiers, found: &mut Vec<Token>) {
 }
 
 /// 節に書いた名前: 例外の名前、`halts` の後ろの名前、`reads` と `effects` の要素。先頭の要素が、`own`（その宣言の引数の名前）のどれかである名前は、足さない。
+/// `calls` と `implicit calls` の要素は、`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ21` が、解決する名前に挙げていないので、足さない。
 fn clauses(clauses: &[Clause], own: &[&str], found: &mut Vec<Token>) {
     let mut names: Vec<&Token> = Vec::new();
     for clause in clauses {
@@ -143,6 +144,7 @@ fn clauses(clauses: &[Clause], own: &[&str], found: &mut Vec<Token>) {
                 names.extend(&catches.target);
             }
             Clause::Reads(elements) | Clause::Effects(elements) => names.extend(elements),
+            Clause::Calls(_) | Clause::ImplicitCalls(_) => {}
         }
     }
     found.extend(
@@ -198,6 +200,12 @@ fn members(members: &[Member], found: &mut Vec<Token>) {
 
 fn params(params: &[Param], found: &mut Vec<Token>) {
     for param in params {
+        found.extend(
+            param
+                .decorators
+                .iter()
+                .map(|decorator| decorator.name.clone()),
+        );
         typed(&param.type_, found);
     }
 }

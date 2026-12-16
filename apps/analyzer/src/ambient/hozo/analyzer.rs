@@ -4,6 +4,7 @@
 //! - `Tree` と、その中の型: 宣言一つの、解決の前の木。形は、`main/docs/grammar.md` の、宣言の生成規則の写し（決定 ANALYZER_ADR16）。
 //!   名前は、書いたままの字句で、どの宣言を指すかは、決めていない。
 //! - `Scoped`、`Headed`、`Wired`: 段の結果。中身は、段ごとのモジュールが持つ。
+//! - `Code`: 誤りを閉じ込める単位一つ。単位の種類と、読み方は、`valid` が持つ。
 //!
 //! 和の型は、選択肢の型を、箱に入れずに持つ（`grammar.md` の生成規則の選択肢を、そのまま写す）。木は、読んだときに一度作って
 //! 動かすだけなので、選択肢の大きさの差は、問わない。
@@ -14,6 +15,7 @@ use crate::generated::Token;
 
 pub use crate::headed::Headed;
 pub use crate::scoped::Scoped;
+pub use crate::valid::Code;
 pub use crate::wired::Wired;
 
 /// TypeExpr は型の式（`main/docs/grammar.md`「型」の `Type`）。名前は、書いたままで、どの宣言を指すかは、決めていない
@@ -233,6 +235,8 @@ pub struct AmbientDecl {
 /// Param は引数一つ（`OpParam`）
 #[derive(Debug, Clone, PartialEq)]
 pub struct Param {
+    /// 引数へのデコレータの適用。書いた順
+    pub decorators: Vec<Decorator>,
     /// 引数の名前
     pub name: Token,
     /// 型
@@ -263,7 +267,8 @@ pub struct CatchesClause {
     pub target: Option<Token>,
 }
 
-/// Clause は節（`OpClause` と `DecoratorClause`）。op の関数の型に、`Catches` は、ない
+/// Clause は節（`OpClause` と `DecoratorClause`）。op の関数の型に、`Catches` と `ImplicitCalls` は、ない。デコレータの宣言に、
+/// `Calls` は、ない
 #[derive(Debug, Clone, PartialEq)]
 pub enum Clause {
     Throws(ThrowsClause),
@@ -272,6 +277,10 @@ pub enum Clause {
     Reads(Vec<Token>),
     /// `effects` の節の要素（`EffectElem`）。書いた順
     Effects(Vec<Token>),
+    /// op の `calls` の節の要素（`CallTarget`）。書いた順
+    Calls(Vec<Token>),
+    /// デコレータの宣言の `implicit calls` の節（`ImplicitCallsClause`）の要素（`CallTarget`）。書いた順
+    ImplicitCalls(Vec<Token>),
 }
 
 /// FnType は op の関数の型: `OpDecl` の、`:` の後ろから、`;` か本体の前まで
@@ -287,6 +296,10 @@ pub struct FnType {
 #[derive(Debug, Clone, PartialEq)]
 pub struct OpDecl {
     pub modifiers: Modifiers,
+    /// 核の印 `@extern`（`OpMark`）の引数の文字列のリテラル。書いていなければ、ない
+    pub location: Option<Token>,
+    /// `implicit`。書いていなければ、ない
+    pub implicit: Option<Token>,
     /// op の名前
     pub name: Token,
     /// 引数。書いた順
@@ -304,14 +317,16 @@ pub struct OpDecl {
 pub struct ReadType {
     /// 戻り値の型。書いていなければ、ない
     pub returns: Option<TypeOrKeyword>,
-    /// `reads` の後ろの、状態の名前
-    pub target: Token,
+    /// `reads` の後ろの、状態の名前。`implicit read fn` では、ない
+    pub target: Option<Token>,
 }
 
 /// ReadDecl は `ReadDecl`
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReadDecl {
     pub modifiers: Modifiers,
+    /// `implicit`。書いていなければ、ない
+    pub implicit: Option<Token>,
     /// read の名前
     pub name: Token,
     /// 引数。書いた順
@@ -356,19 +371,21 @@ pub struct EffectType {
     pub returns: Option<TypeOrKeyword>,
     /// `throws` の後ろの、例外の名前（`EffectThrows`）。書いた順。書いていなければ、空
     pub throws: Vec<Token>,
-    /// 宛先
-    pub target: EffectTarget,
+    /// 宛先。`implicit effect fn` では、ない
+    pub target: Option<EffectTarget>,
 }
 
 /// EffectDecl は `EffectDecl`
 #[derive(Debug, Clone, PartialEq)]
 pub struct EffectDecl {
     pub modifiers: Modifiers,
+    /// `implicit`。書いていなければ、ない
+    pub implicit: Option<Token>,
     /// 効果の名前
     pub name: Token,
     /// 引数。書いた順
     pub params: Vec<Param>,
-    /// `:` の後ろ
+    /// `:` の後ろ。`:` を書かない `implicit effect fn` では、戻り値も、例外も、宛先も、ない
     pub type_: EffectType,
     /// 宣言の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
     pub range: hozo_common::generated::Range,
@@ -469,6 +486,8 @@ pub struct CaseKind {
 pub enum KindRef {
     /// 種類の語（`op`、`model`、`field` など）
     Word(Token),
+    /// 付ける先の `read fn` と `effect fn`: 種類の語と、`fn`
+    Function(Token, Token),
     /// 分類のケース
     Case(CaseKind),
 }
@@ -513,6 +532,8 @@ pub struct FnDecorator {
     pub modifiers: Modifiers,
     /// 核の印（`CoreMark`）: `@` の後ろの、印の名前の字句。書いた順
     pub marks: Vec<Token>,
+    /// `implicit`。書いていなければ、ない
+    pub implicit: Option<Token>,
     /// デコレータの名前
     pub name: Token,
     /// 包んだ関数の引数（`WrappedParam`）の名前。書いていなければ、ない
@@ -543,6 +564,8 @@ pub struct ForDecorator {
     pub rest: Option<DecoratorParam>,
     /// 付ける先（`Target`）。書いた順
     pub targets: Vec<KindRef>,
+    /// 節（`ImplicitCallsClause`）。書いた順。`Clause.ImplicitCalls` だけ
+    pub clauses: Vec<Clause>,
     /// 宣言の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
     pub range: hozo_common::generated::Range,
 }

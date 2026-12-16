@@ -62,6 +62,7 @@ const RESERVED: &[&str] = &[
     "effects",
     "reads",
     "throws",
+    "calls",
     "prevents",
     "keeps",
     "catches",

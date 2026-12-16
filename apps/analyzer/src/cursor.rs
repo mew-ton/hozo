@@ -1,6 +1,6 @@
 //! 字句の並びと、その中を読む位置。
 //!
-//! 字句は、ファイルごとに一度だけ分け（[`crate::lexeme::tokens`]）、名前空間ごとの直下のコード（[`Code`]）に置く。その後は、
+//! 字句は、ファイルごとに一度だけ分け（[`crate::lexeme::tokens`]）、名前空間ごとの直下のコード（[`Listing`]）に置く。その後は、
 //! どの葉も、[`Cursor`]（並びへの共有の参照と、添字の範囲）で読み、字句の並びを写さない。
 
 use std::rc::Rc;
@@ -10,19 +10,19 @@ use crate::lexeme::end_before;
 
 /// 名前空間一つの直下の字句の並び。
 #[derive(Debug)]
-pub(crate) struct Code {
+pub(crate) struct Listing {
     tokens: Vec<Token>,
     /// 添字ごとの、並びの終わりを表す字句（文字を持たない）: `ends[i]` は、`tokens[i]` の位置にある。`ends[tokens.len()]` は、
     /// 並びの後ろの位置（名前空間を閉じる `}` か、ファイルの終わり）にある
     ends: Vec<Token>,
 }
 
-impl Code {
+impl Listing {
     /// 字句の並び `tokens` と、その後ろの位置にある、文字を持たない字句 `end`。
-    pub(crate) fn new(tokens: Vec<Token>, end: Token) -> Rc<Code> {
+    pub(crate) fn new(tokens: Vec<Token>, end: Token) -> Rc<Listing> {
         let mut ends: Vec<Token> = tokens.iter().map(end_before).collect();
         ends.push(end);
-        Rc::new(Code { tokens, ends })
+        Rc::new(Listing { tokens, ends })
     }
 }
 
@@ -32,14 +32,14 @@ impl Code {
 /// （`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ1`）。
 #[derive(Debug, Clone)]
 pub(crate) struct Cursor {
-    code: Rc<Code>,
+    code: Rc<Listing>,
     from: usize,
     to: usize,
 }
 
 impl Cursor {
     /// 並び `code` の全部。
-    pub(crate) fn all(code: &Rc<Code>) -> Cursor {
+    pub(crate) fn all(code: &Rc<Listing>) -> Cursor {
         Cursor {
             code: Rc::clone(code),
             from: 0,
