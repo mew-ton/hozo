@@ -43,7 +43,8 @@ namespace hozo.decisions {
      *   `ambient` の値の宣言（`ambient 名前: 型;`）には、書けない。
      * - **`extends`**: `ambient` を書かない scalar は、`extends` を省けない（`scalar X;` は、構文エラー SYN_REQ3）。`ambient` でない
      *   scalar は、`ambient` の型を元にできない（TYPE_REQ9）。
-     * - **`unknown`**: `ambient` の型の値は、`unknown` の位置に渡せない（`main/docs/types.md`「互換」の規則 15）。
+     * - **`unknown`**: `ambient` の型の値と、その並び（`Element[]`）の値は、`unknown` の位置に渡せない（`main/docs/types.md`「互換」の
+     *   規則 15）。
      * - **書けない位置**（TYPE_REQ24）: 決定 LANG_ADR456 の、model のフィールド、状態、union のアーム、例外の運ぶ値（例外の引数）に
      *   加えて、`override` の型、インデックスの model の値の型、値の分類の対象。`T?` と `T[]` の中に書いても、同じ。
      * - **標準の分類**: `Tree?` を `nullable` で、`Tree[]` を `list` で分けることは、書ける。
