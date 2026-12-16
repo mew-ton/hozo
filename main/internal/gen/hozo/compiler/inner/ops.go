@@ -209,7 +209,7 @@ type Ops interface {
 	RunEmit(ctx context.Context, plugin Plugin, req EmitRequest) (EmitResponse, error)
 }
 
-// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
+// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
 // 実装は New の引数 leaves に渡す。メソッドが一つでも足りない値は、渡すところでコンパイルできない。
 type Leaves interface {
 	// Check は仕様を検査する。使うプラグインに、展開を頼み、その診断も集める。ファイルは書き出さない。

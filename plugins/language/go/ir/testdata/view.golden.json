@@ -1,5 +1,5 @@
 {
-  "version": "0.37",
+  "version": "0.38",
   "viewer": "browser",
   "config": {
     "index": 1,
@@ -133,7 +133,7 @@
     ]
   },
   "program": {
-    "version": "0.37",
+    "version": "0.38",
     "namespaces": [
       {
         "name": "",
@@ -335,6 +335,7 @@
                 "col": 50
               }
             },
+            "implicit": false,
             "params": [],
             "throws": [],
             "target": {
@@ -356,7 +357,10 @@
             "writes": [
               "db",
               "session"
-            ]
+            ],
+            "carried": {
+              "calls": []
+            }
           },
           {
             "kind": "effect",
@@ -373,6 +377,7 @@
                 "col": 50
               }
             },
+            "implicit": false,
             "params": [],
             "throws": [],
             "target": {
@@ -390,7 +395,10 @@
             },
             "writes": [
               "session"
-            ]
+            ],
+            "carried": {
+              "calls": []
+            }
           }
         ]
       },
@@ -932,6 +940,7 @@
                     "name": "string"
                   }
                 },
+                "decorators": [],
                 "span": {
                   "file": "server.hozo",
                   "start": {
@@ -1061,6 +1070,7 @@
                   "kind": "core",
                   "name": "string"
                 },
+                "decorators": [],
                 "span": {
                   "file": "server.hozo",
                   "start": {
@@ -1082,6 +1092,7 @@
                     "name": "duration"
                   }
                 },
+                "decorators": [],
                 "span": {
                   "file": "server.hozo",
                   "start": {
@@ -1135,6 +1146,7 @@
                 "col": 40
               }
             },
+            "implicit": false,
             "params": [
               {
                 "name": "user",
@@ -1142,6 +1154,7 @@
                   "kind": "ref",
                   "target": "server.User"
                 },
+                "decorators": [],
                 "span": {
                   "file": "server.hozo",
                   "start": {
@@ -1163,7 +1176,10 @@
             },
             "writes": [
               "db"
-            ]
+            ],
+            "carried": {
+              "calls": []
+            }
           },
           {
             "kind": "effect",
@@ -1180,6 +1196,7 @@
                 "col": 90
               }
             },
+            "implicit": false,
             "params": [
               {
                 "name": "user",
@@ -1194,6 +1211,7 @@
                     "target": "server.User"
                   }
                 },
+                "decorators": [],
                 "span": {
                   "file": "server.hozo",
                   "start": {
@@ -1220,6 +1238,9 @@
               "param": "user",
               "classify": "server.IsAdmin",
               "to": "IsAdmin"
+            },
+            "carried": {
+              "calls": []
             }
           },
           {
@@ -1237,6 +1258,7 @@
                 "col": 60
               }
             },
+            "implicit": false,
             "params": [
               {
                 "name": "user",
@@ -1244,6 +1266,7 @@
                   "kind": "ref",
                   "target": "server.User"
                 },
+                "decorators": [],
                 "span": {
                   "file": "server.hozo",
                   "start": {
@@ -1268,6 +1291,9 @@
             ],
             "row": {
               "param": "user"
+            },
+            "carried": {
+              "calls": []
             }
           },
           {
@@ -1338,6 +1364,7 @@
                 "col": 90
               }
             },
+            "implicit": false,
             "params": [
               {
                 "name": "id",
@@ -1345,6 +1372,34 @@
                   "kind": "core",
                   "name": "string"
                 },
+                "decorators": [
+                  {
+                    "decorator": "server.only",
+                    "args": [
+                      {
+                        "param": "column",
+                        "value": {
+                          "kind": "literal",
+                          "literal": {
+                            "kind": "string",
+                            "value": "id"
+                          }
+                        }
+                      }
+                    ],
+                    "span": {
+                      "file": "server.hozo",
+                      "start": {
+                        "line": 25,
+                        "col": 15
+                      },
+                      "end": {
+                        "line": 25,
+                        "col": 25
+                      }
+                    }
+                  }
+                ],
                 "span": {
                   "file": "server.hozo",
                   "start": {
@@ -1365,7 +1420,42 @@
                 "target": "server.User"
               }
             },
-            "state": "db"
+            "state": "db",
+            "carried": {
+              "calls": [
+                {
+                  "callee": {
+                    "kind": "op",
+                    "op": "server.mark"
+                  },
+                  "from": {
+                    "kind": "decl",
+                    "index": 0
+                  }
+                },
+                {
+                  "callee": {
+                    "kind": "op",
+                    "op": "server.mark"
+                  },
+                  "from": {
+                    "kind": "decl",
+                    "index": 1
+                  }
+                },
+                {
+                  "callee": {
+                    "kind": "op",
+                    "op": "server.mark"
+                  },
+                  "from": {
+                    "kind": "param",
+                    "param": "id",
+                    "index": 0
+                  }
+                }
+              ]
+            }
           },
           {
             "kind": "union",
@@ -1955,7 +2045,8 @@
               }
             ],
             "reads": [],
-            "effects": []
+            "effects": [],
+            "implicitCalls": []
           },
           {
             "kind": "decorator",
@@ -1985,6 +2076,7 @@
             "catches": [],
             "reads": [],
             "effects": [],
+            "implicitCalls": [],
             "alias": {
               "target": "server.retry",
               "args": [
@@ -2050,7 +2142,8 @@
             "outerThrows": [],
             "catches": [],
             "reads": [],
-            "effects": []
+            "effects": [],
+            "implicitCalls": []
           },
           {
             "kind": "decorator",
@@ -2096,7 +2189,65 @@
             "outerThrows": [],
             "catches": [],
             "reads": [],
-            "effects": []
+            "effects": [],
+            "implicitCalls": [
+              {
+                "kind": "op",
+                "op": "server.mark"
+              }
+            ]
+          },
+          {
+            "kind": "decorator",
+            "name": "server.only",
+            "decorators": [],
+            "span": {
+              "file": "server.hozo",
+              "start": {
+                "line": 44,
+                "col": 51
+              },
+              "end": {
+                "line": 44,
+                "col": 51
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "column",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "param"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": [
+              {
+                "kind": "op",
+                "op": "server.mark"
+              }
+            ]
           },
           {
             "kind": "decorator",
@@ -2161,6 +2312,7 @@
                 "effect": "$param:targets"
               }
             ],
+            "implicitCalls": [],
             "body": {
               "statements": [
                 {
@@ -2322,6 +2474,7 @@
               }
             },
             "exported": true,
+            "implicit": false,
             "params": [
               {
                 "name": "id",
@@ -2329,6 +2482,7 @@
                   "kind": "core",
                   "name": "int"
                 },
+                "decorators": [],
                 "span": {
                   "file": "server.hozo",
                   "start": {
@@ -2370,9 +2524,11 @@
                 "state": "session"
               }
             ],
+            "calls": [],
             "carried": {
               "reads": [],
-              "effects": []
+              "effects": [],
+              "calls": []
             },
             "throws": [
               {
@@ -2474,15 +2630,18 @@
               }
             },
             "exported": false,
+            "implicit": false,
             "params": [],
             "returns": {
               "kind": "never"
             },
             "effects": [],
             "reads": [],
+            "calls": [],
             "carried": {
               "reads": [],
-              "effects": []
+              "effects": [],
+              "calls": []
             },
             "throws": [
               {
@@ -2562,6 +2721,7 @@
               }
             },
             "exported": false,
+            "implicit": false,
             "params": [
               {
                 "name": "in",
@@ -2569,6 +2729,7 @@
                   "kind": "ref",
                   "target": "server.User"
                 },
+                "decorators": [],
                 "span": {
                   "file": "server.hozo",
                   "start": {
@@ -2584,6 +2745,7 @@
             ],
             "effects": [],
             "reads": [],
+            "calls": [],
             "carried": {
               "reads": [
                 {
@@ -2608,7 +2770,8 @@
                   "kind": "named",
                   "effect": "logout"
                 }
-              ]
+              ],
+              "calls": []
             },
             "throws": [],
             "signature": {
@@ -2674,6 +2837,7 @@
               }
             },
             "exported": false,
+            "implicit": false,
             "params": [
               {
                 "name": "in",
@@ -2681,6 +2845,7 @@
                   "kind": "ref",
                   "target": "server.User"
                 },
+                "decorators": [],
                 "span": {
                   "file": "server.hozo",
                   "start": {
@@ -2696,9 +2861,113 @@
             ],
             "effects": [],
             "reads": [],
+            "calls": [],
             "carried": {
               "reads": [],
-              "effects": []
+              "effects": [],
+              "calls": []
+            },
+            "throws": [],
+            "signature": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": false
+            }
+          },
+          {
+            "kind": "op",
+            "name": "server.mark",
+            "decorators": [],
+            "span": {
+              "file": "server.hozo",
+              "start": {
+                "line": 49,
+                "col": 31
+              },
+              "end": {
+                "line": 49,
+                "col": 60
+              }
+            },
+            "exported": false,
+            "implicit": true,
+            "params": [
+              {
+                "name": "column",
+                "type": {
+                  "kind": "core",
+                  "name": "string"
+                },
+                "decorators": [],
+                "span": {
+                  "file": "server.hozo",
+                  "start": {
+                    "line": 49,
+                    "col": 45
+                  },
+                  "end": {
+                    "line": 49,
+                    "col": 59
+                  }
+                }
+              }
+            ],
+            "effects": [],
+            "reads": [],
+            "calls": [],
+            "carried": {
+              "reads": [],
+              "effects": [],
+              "calls": []
+            },
+            "throws": [],
+            "signature": {
+              "exceptions": [],
+              "effects": [],
+              "relations": [],
+              "successEffects": [],
+              "reads": [],
+              "pure": false
+            }
+          },
+          {
+            "kind": "op",
+            "name": "server.sync",
+            "decorators": [],
+            "span": {
+              "file": "server.hozo",
+              "start": {
+                "line": 50,
+                "col": 1
+              },
+              "end": {
+                "line": 50,
+                "col": 60
+              }
+            },
+            "exported": false,
+            "implicit": false,
+            "extern": "legacy/sync.go:Sync",
+            "params": [],
+            "effects": [],
+            "reads": [],
+            "calls": [
+              {
+                "kind": "op",
+                "op": "server.notify"
+              },
+              {
+                "kind": "read",
+                "read": "server.userById"
+              }
+            ],
+            "carried": {
+              "reads": [],
+              "effects": [],
+              "calls": []
             },
             "throws": [],
             "signature": {
@@ -2726,6 +2995,7 @@
               }
             },
             "exported": false,
+            "implicit": false,
             "params": [
               {
                 "name": "id",
@@ -2733,6 +3003,7 @@
                   "kind": "core",
                   "name": "int"
                 },
+                "decorators": [],
                 "span": {
                   "file": "server.hozo",
                   "start": {
@@ -2758,6 +3029,7 @@
                     "target": "server.User"
                   }
                 },
+                "decorators": [],
                 "span": {
                   "file": "server.hozo",
                   "start": {
@@ -2777,9 +3049,11 @@
             },
             "effects": [],
             "reads": [],
+            "calls": [],
             "carried": {
               "reads": [],
-              "effects": []
+              "effects": [],
+              "calls": []
             },
             "throws": [],
             "body": {
@@ -4415,6 +4689,7 @@
             "kind": "ref",
             "target": "browser.findUser$in"
           },
+          "decorators": [],
           "span": {
             "file": "server.hozo",
             "start": {
@@ -4464,6 +4739,7 @@
             "kind": "core",
             "name": "int"
           },
+          "decorators": [],
           "span": {
             "file": "server.hozo",
             "start": {
@@ -4531,6 +4807,7 @@
             "kind": "ref",
             "target": "server.User"
           },
+          "decorators": [],
           "span": {
             "file": "server.hozo",
             "start": {

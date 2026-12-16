@@ -239,8 +239,10 @@ func newIndex(p *ir.Program) *index {
 				continue
 			}
 			name := ir.NameOf(d)
-			_, dup := ix.decls[name]
-			if !dup {
+			prev, dup := ix.decls[name]
+			if !dup || opDecorator(d) && !opDecorator(prev) {
+				// 同じ FQN の Decorator が、付け先ごとに並ぶ（plugins/language/docs/ir.md「デコレータの適用」）: 計算が引くのは op に付けた
+				// 適用なので、付け先に op を持つものを残す
 				ix.decls[name] = d
 				ix.nsOf[name] = ns.Name
 			}
@@ -255,6 +257,12 @@ func newIndex(p *ir.Program) *index {
 		}
 	}
 	return ix
+}
+
+// opDecorator は、d が、付け先に op を持つデコレータの宣言か。
+func opDecorator(d ir.Decl) bool {
+	dec, ok := ir.As[ir.Decorator](d)
+	return ok && contains(dec.Targets, ir.DecoratorTarget(ir.TargetOp))
 }
 
 // op は FQN の op。op でなければ nil。

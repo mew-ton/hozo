@@ -1298,9 +1298,12 @@ func (a *analyzer) evalCall(w *wiring, c *ast.Call, arm *armContext) (exprType, 
 	}
 	var target callTarget
 	var result exprType
+	if r.kind != rStateOp && a.rejectImplicitCall(r.sym, c.Callee.Span, "配線") {
+		return unknownType(), call, false
+	}
 	switch {
 	case r.kind == rStateOp:
-		direct, ok := a.directEffect(w, r, c.Callee)
+		direct, ok := a.directEffect(w.sc.ns, r, c.Callee)
 		if !ok {
 			return unknownType(), call, false
 		}
@@ -1316,6 +1319,9 @@ func (a *analyzer) evalCall(w *wiring, c *ast.Call, arm *armContext) (exprType, 
 			return unknownType(), call, false
 		}
 		a.checkNS5(r.sym, w.sc.ns, c.Callee.Span)
+		if w.job.decl != nil && w.job.exc == nil {
+			a.checkWIRE20(w.job.sym, w.job.decl, r.sym, c.Callee.Span)
+		}
 		call.Callee = ir.OpCallee{Op: op.Name}
 		target, result = callTarget{what: "op " + op.Name, params: op.Params}, callType(op.Returns)
 	case r.sym.kind == kindRead:
@@ -1371,8 +1377,8 @@ type directCall struct {
 // directEffect は配線で直に呼んだ「状態.操作(…)」。状態は今の名前空間の基底の状態（別の名前空間のものなら RES_REQ5）。
 // 操作がその状態の形になければ STATE_REQ1、list の put / delete なら STATE_REQ6（どの列かを引数から決める規則がない）。
 // 引数は、値を取る操作なら状態の要素の型の値一つ（名前は ir.DirectEffectParam）、nullable の delete はなし。
-func (a *analyzer) directEffect(w *wiring, r resolved, callee ast.QualifiedName) (directCall, bool) {
-	if r.sym.ns != w.sc.ns {
+func (a *analyzer) directEffect(ns *namespace, r resolved, callee ast.QualifiedName) (directCall, bool) {
+	if r.sym.ns != ns {
 		a.errorf("RES_REQ5", callee.Span, "状態 %s は別の名前空間のもので、その操作は直には呼べない（状態を書けるのは持ち主の名前空間 %s の配線だけ。その名前空間の op を通す）", r.sym.fqn, nsName(r.sym.ns))
 		return directCall{}, false
 	}

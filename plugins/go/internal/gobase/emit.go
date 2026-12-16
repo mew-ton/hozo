@@ -181,8 +181,14 @@ func (e *emitter) prepare() {
 	// N の read と効果は、どれも、N の状態の単位のメソッド（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「状態の単位」）。単位が決まらないものは、検査を通った
 	// IR には来ない（read の宛先も、効果の宛先も、宣言した名前空間の状態）
 	for _, d := range e.ns.Decls {
-		switch d.(type) {
+		switch x := d.(type) {
 		case ir.Read, ir.Effect:
+			if r, ok := x.(ir.Read); ok && r.Implicit {
+				continue // implicit read fn と implicit effect fn は、何も出さない（plugins/go/spec/go.hozo の Requirement.GO_REQ1）
+			}
+			if fx, ok := x.(ir.Effect); ok && fx.Implicit {
+				continue
+			}
 			if _, placed := e.unitOf[ir.Base(d).Name]; !placed {
 				e.errorf(codeInternal, ir.Base(d).Name, "%s %s の宛先の状態の単位が、名前空間 %s にない（検査を通った IR には来ないはずの形）", ir.KindOf(d), ir.Base(d).Name, e.view.Viewer)
 			}
@@ -214,7 +220,7 @@ func (e *emitter) prepare() {
 	}
 	sort.Strings(seamed)
 	for _, fqn := range seamed {
-		if d, ok := ir.As[ir.Decorator](e.lookup(fqn)); ok && d.Body != nil {
+		if d, ok := golang.OpDecorator(e.p, fqn); ok && d.Body != nil {
 			e.errorf(codeSeamOnBody, fqn, "デコレータ %s は、本体を持つ（包み方が、仕様にある）のに、トランスパイラ %s が、継ぎ目を宣言している。本体をなくすか、継ぎ目の宣言をやめる", fqn, e.view.Config.Seams[fqn])
 		}
 	}

@@ -53,7 +53,7 @@ var goldenFixtures = []struct {
 	{name: "seams", req: "GO_REQ10", also: []string{"GO_REQ2", "GO_REQ9"}, covers: "「継ぎ目」の各行、「内側のフォルダと入口」", behavior: true},
 	{name: "wraps", req: "GO_REQ11", also: []string{"GO_REQ9", "GO_REQ12", "DecoratorTests"}, covers: "「本体のあるデコレータ」の各行（外側のメソッド、包んだ関数の呼び出しの式、値を返す op の result、値の引数、別の名前空間の op と分類の述語、継ぎ目との入れ子、包んだ関数の呼び出しのアームを持つ match の後ろの文、never を返す op）と、「デコレータのテストの口」の、関係ごとの確かめと、「受けるケース」（名前空間 desk: ignores、recovers、halts、引数で渡した例外、残りの引数、ユニオン、同じデコレータを二度、当たる名前、受けた例外が throws にもあるもの、op の例外にない例外）", behavior: true},
 	{name: "typespkg", req: "GO_REQ2", also: []string{"GO_REQ13"}, covers: "「型のパッケージ」（関数を持つ名前空間の型を、types/ に置く。定義のパッケージの再公開。別の名前空間は、型のパッケージを import する。型だけの名前空間は、分けない）と、「パッケージと import パス」（互いの型を使う二つの名前空間が、輪にならない）", behavior: true},
-	{name: "calls", req: "GO_REQ7", also: []string{"GO_REQ12", "UnitTests"}, covers: "「calls の op」（Leaves のメソッドの口、<Op>Calls と実装の型、ops のメソッド、口のメソッドの形と名前とコメント、口と当たる引数の名前 calls_、別の名前空間の op と組み込みの効果を、配線と同じに数えること）、implicit fn と、デコレータが運ぶ呼び出し（何も出さない）、「単体テストの口」の、calls の op の <Op>Case（Calls、Calls_）と、にせものの葉（口を覚えない）", behavior: true},
+	{name: "calls", req: "GO_REQ7", also: []string{"GO_REQ12", "UnitTests"}, covers: "「calls の op」（Leaves のメソッドの口、<Op>Calls と実装の型、ops のメソッド、口のメソッドの形と名前とコメント、別の名前空間の op と組み込みの効果を、配線と同じに数えること）、implicit fn と、デコレータが運ぶ呼び出し（何も出さない）、「単体テストの口」の、calls の op の <Op>Case（Calls）と、にせものの葉（口を覚えない）", behavior: true},
 	{name: "unittest", req: "GO_REQ12", also: []string{"GO_REQ7", "UnitTests"}, covers: "「単体テストの口」（葉の op の結果ごとのケース、当たる結果の名前、Then_、絞り込んだ戻り値の確かめ、分類の判定の例、口を持たないもの）と、「効果の入口の確かめ」（包む型、New が包むこと、別の名前空間の分類の述語）", behavior: true},
 }
 

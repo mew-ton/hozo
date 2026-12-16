@@ -43,7 +43,7 @@ func effect(fqn string, target ir.EffectTarget, params ...ir.OpParam) *ir.Effect
 
 // read は read の宣言: 基底の状態 stateFQN を読んで、returns を得る。
 func read(fqn, stateFQN string, returns ir.Type, params ...ir.OpParam) *ir.Read {
-	return &ir.Read{Name: fqn, Span: span(fileOf(fqn)), Params: params, Returns: returns, State: stateFQN}
+	return &ir.Read{Name: fqn, Span: span(fileOf(fqn)), Params: params, Returns: returns, State: &stateFQN}
 }
 
 // classify は分類。subject は ir.TypeSubject / ir.OpSubject / ir.StatesSubject。

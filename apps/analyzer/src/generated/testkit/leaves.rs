@@ -2,86 +2,86 @@
 
 #![allow(dead_code)]
 
-/// ScopedCases は、葉 hozo.analyzer.scoped の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// ScopedCases は、op hozo.analyzer.scoped の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ScopedCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> ScopedCase;
 }
 
-/// ScopedCase は、葉 hozo.analyzer.scoped の、ケース一つ: 渡す引数と、足りない確かめ。
+/// ScopedCase は、op hozo.analyzer.scoped の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct ScopedCase {
     pub files: Vec<hozo_common::generated::SourceFile>,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<crate::generated::Scoped, hozo_runtime::Error>)>>,
 }
 
-/// HeadedCases は、葉 hozo.analyzer.headed の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// HeadedCases は、op hozo.analyzer.headed の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait HeadedCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> HeadedCase;
 }
 
-/// HeadedCase は、葉 hozo.analyzer.headed の、ケース一つ: 渡す引数と、足りない確かめ。
+/// HeadedCase は、op hozo.analyzer.headed の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct HeadedCase {
     pub scoped: crate::generated::Scoped,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<crate::generated::Headed, hozo_runtime::Error>)>>,
 }
 
-/// WiredCases は、葉 hozo.analyzer.wired の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// WiredCases は、op hozo.analyzer.wired の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait WiredCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> WiredCase;
 }
 
-/// WiredCase は、葉 hozo.analyzer.wired の、ケース一つ: 渡す引数と、足りない確かめ。
+/// WiredCase は、op hozo.analyzer.wired の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct WiredCase {
     pub headed: crate::generated::Headed,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<crate::generated::Wired, hozo_runtime::Error>)>>,
 }
 
-/// MistakesCases は、葉 hozo.analyzer.mistakes の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// MistakesCases は、op hozo.analyzer.mistakes の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait MistakesCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> MistakesCase;
 }
 
-/// MistakesCase は、葉 hozo.analyzer.mistakes の、ケース一つ: 渡す引数と、足りない確かめ。
+/// MistakesCase は、op hozo.analyzer.mistakes の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct MistakesCase {
     pub wired: crate::generated::Wired,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<crate::generated::Mistakes, hozo_runtime::Error>)>>,
 }
 
-/// TreesOfCases は、葉 hozo.analyzer.treesOf の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// TreesOfCases は、op hozo.analyzer.treesOf の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait TreesOfCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> TreesOfCase;
 }
 
-/// TreesOfCase は、葉 hozo.analyzer.treesOf の、ケース一つ: 渡す引数と、足りない確かめ。
+/// TreesOfCase は、op hozo.analyzer.treesOf の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct TreesOfCase {
     pub wired: crate::generated::Wired,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Tree>, hozo_runtime::Error>)>>,
 }
 
-/// LinkedCases は、葉 hozo.analyzer.linked の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// LinkedCases は、op hozo.analyzer.linked の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait LinkedCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> LinkedCase;
 }
 
-/// LinkedCase は、葉 hozo.analyzer.linked の、ケース一つ: 渡す引数と、足りない確かめ。
+/// LinkedCase は、op hozo.analyzer.linked の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct LinkedCase {
     pub spec: crate::generated::Wired,
     pub vocabulary: crate::generated::Wired,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<crate::generated::Linked, hozo_runtime::Error>)>>,
 }
 
-/// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+/// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
     fn scoped(&self) -> &dyn ScopedCases;
@@ -92,8 +92,8 @@ pub trait LeafCases {
     fn linked(&self) -> &dyn LinkedCases;
 }
 
-/// run_leaves は、葉ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
-/// ケースの名前は、<op の FQN>/<結果>。ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、then を呼ぶ。
+/// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<op の FQN>/<結果>。ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、then を呼ぶ。
 pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("hozo.analyzer.scoped/OK", || {

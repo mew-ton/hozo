@@ -146,6 +146,8 @@ var (
 	TargetUnion  DecoratorTarget = DecoratorTargetUnion{}
 	TargetEffect DecoratorTarget = DecoratorTargetEffect{}
 	TargetRead   DecoratorTarget = DecoratorTargetRead{}
+	// TargetParam は、 op、exception、effect、read の引数（OpParam.decorators。決定 LANG_ADR431）。
+	TargetParam DecoratorTarget = DecoratorTargetParam{}
 	// TargetClassify は、 classify の宣言（分類そのもの。ケースは TargetCase）。
 	TargetClassify DecoratorTarget = DecoratorTargetClassify{}
 	// TargetDecorator は、 decorator の宣言。
@@ -180,6 +182,9 @@ func (DecoratorTargetEffect) String() string { return "effect" }
 
 // String は "read"。
 func (DecoratorTargetRead) String() string { return "read" }
+
+// String は "param"。
+func (DecoratorTargetParam) String() string { return "param" }
 
 // String は "classify"。
 func (DecoratorTargetClassify) String() string { return "classify" }
@@ -370,4 +375,4 @@ func (EntryTargetKindDecorator) String() string { return "decorator" }
 func (EntryTargetKindClassify) String() string { return "classify" }
 
 // values は、このファイルの、すべての値（values_test.go が、仕様のアームと、漏れなく合うことを確かめる）。
-var values = []any{CoreString, CoreBoolean, CoreInt, CoreFloat, CoreDatetime, CoreDate, CoreTime, CoreDuration, CoreUnknown, UnionArms, UnionSet, StateList, StateNullable, StateSingle, OpPost, OpPut, OpDelete, DecidedType, DecidedPredicate, DecidedNone, NarrowPresence, NarrowVariant, NarrowLiteral, NarrowPredicate, NarrowElse, NarrowNone, TargetOp, TargetField, TargetState, TargetException, TargetScalar, TargetModel, TargetUnion, TargetEffect, TargetRead, TargetClassify, TargetDecorator, TargetCase, AnyException, AnyEffect, AnyState, AnyOp, AnyModel, AnyVariant, AnyClassifyCase, Prevents, Keeps, Recovers, Halts, Ignores, Prevented, Kept, Unknown, SourceLeaf, SourceEffect, SourceExternal, SourceBoundary, SourceDecorator, SourceArm, SourceNever, SourceUnknown, StepThrows, StepNone, StepIs, StepLeaf, StepEffect, StepRead, StepState, StepOp, StepDecorator, StepClassify}
+var values = []any{CoreString, CoreBoolean, CoreInt, CoreFloat, CoreDatetime, CoreDate, CoreTime, CoreDuration, CoreUnknown, UnionArms, UnionSet, StateList, StateNullable, StateSingle, OpPost, OpPut, OpDelete, DecidedType, DecidedPredicate, DecidedNone, NarrowPresence, NarrowVariant, NarrowLiteral, NarrowPredicate, NarrowElse, NarrowNone, TargetOp, TargetField, TargetState, TargetException, TargetScalar, TargetModel, TargetUnion, TargetEffect, TargetRead, TargetParam, TargetClassify, TargetDecorator, TargetCase, AnyException, AnyEffect, AnyState, AnyOp, AnyModel, AnyVariant, AnyClassifyCase, Prevents, Keeps, Recovers, Halts, Ignores, Prevented, Kept, Unknown, SourceLeaf, SourceEffect, SourceExternal, SourceBoundary, SourceDecorator, SourceArm, SourceNever, SourceUnknown, StepThrows, StepNone, StepIs, StepLeaf, StepEffect, StepRead, StepState, StepOp, StepDecorator, StepClassify}

@@ -80,6 +80,9 @@ type symbol struct {
 	synthesized []building
 	// derivedDone は `is X omit` の展開が済んだか（finalizeDerived）。
 	derivedDone bool
+	// overloads は、表に残ったデコレータの宣言（名前の表の側）が持つ、同じ名前で付け先ごとに並べた宣言の列（自分を先頭に含む。
+	// 決定 LANG_ADR431、main/docs/resolve.md「名前空間の併合と重複」）。並べた宣言がなければ nil。
+	overloads []*symbol
 }
 
 // buildTable はすべてのファイルから名前空間の表を作る（main/docs/resolve.md「名前空間の併合と重複」）。
@@ -212,6 +215,17 @@ func (a *analyzer) declare(ns *namespace, d ast.Decl, file source.FileID) {
 		s.unionVariant = unionVariantOf(u)
 	}
 	if prev, dup := ns.syms[s.name]; dup {
+		if a.overloadable(prev, s) {
+			if prev.overloads == nil {
+				prev.overloads = []*symbol{prev}
+			}
+			prev.overloads = append(prev.overloads, s)
+			ns.order = append(ns.order, s)
+			if !s.external {
+				a.checkName(s)
+			}
+			return
+		}
 		a.reportDuplicate(prev, s)
 		return
 	}
@@ -222,6 +236,54 @@ func (a *analyzer) declare(ns *namespace, d ast.Decl, file source.FileID) {
 	if !s.external {
 		a.checkName(s)
 	}
+}
+
+// overloadable は、同じ名前の宣言 s を、表に残った prev（と、それに並べた宣言）に並べられるか（Rule.RES_REQ6。決定 LANG_ADR431）:
+// どちらもデコレータの宣言で、名前付きのデコレータでなく、付け先が、並べたどの宣言とも、一つも重ならない。
+func (a *analyzer) overloadable(prev, s *symbol) bool {
+	if prev.kind != kindDecorator || s.kind != kindDecorator || prev.external != s.external || prev.vocab != s.vocab {
+		return false
+	}
+	mine, ok := astTargets(s.node)
+	if !ok {
+		return false
+	}
+	others := prev.overloads
+	if others == nil {
+		others = []*symbol{prev}
+	}
+	for _, o := range others {
+		theirs, ok := astTargets(o.node)
+		if !ok {
+			return false
+		}
+		for t := range mine {
+			if theirs[t] {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// astTargets は、デコレータの宣言の付け先の種類の集合（Rule.RES_REQ6 の比べ方: read と read fn、effect と effect fn は同じ種類。
+// 分類のケースは、絞りによらず一つの種類）。decorator fn と、for のない宣言は op。名前付きのデコレータは、付け先を持たない（ok が false）。
+func astTargets(node ast.Decl) (map[string]bool, bool) {
+	d, ok := node.(*ast.DecoratorDecl)
+	if !ok || d.Alias != nil {
+		return nil, false
+	}
+	out := map[string]bool{}
+	if d.Fn || len(d.For) == 0 {
+		out[ast.TargetOp.String()] = true
+		return out, true
+	}
+	for _, t := range d.For {
+		if t != nil {
+			out[t.Kind.String()] = true
+		}
+	}
+	return out, true
 }
 
 // rank は、同じ名前の宣言が二つあるときに、表に残す側を決める順: 語彙、別のプロジェクトから読んだ宣言、読む側の宣言の順に、残す。

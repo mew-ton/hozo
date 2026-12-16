@@ -3,6 +3,7 @@ package gobase
 import (
 	"strings"
 
+	"github.com/mew-ton/hozo/plugins/go/golang"
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
@@ -94,7 +95,7 @@ func (e *emitter) checkGoNames() {
 				public(d, what, dec)
 			}
 			for _, app := range x.Decorators {
-				dec, ok := ir.As[ir.Decorator](e.lookup(app.Decorator))
+				dec, ok := golang.OpDecorator(e.p, app.Decorator)
 				if !ok || dec.Body == nil || bodied[dec.Name] {
 					continue
 				}

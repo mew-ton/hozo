@@ -2,29 +2,29 @@
 
 #![allow(dead_code)]
 
-/// InOrderCases は、葉 hozo.cli.inOrder の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// InOrderCases は、op hozo.cli.inOrder の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait InOrderCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> InOrderCase;
 }
 
-/// InOrderCase は、葉 hozo.cli.inOrder の、ケース一つ: 渡す引数と、足りない確かめ。
+/// InOrderCase は、op hozo.cli.inOrder の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct InOrderCase {
     pub config: Vec<hozo_common::generated::Diagnostic>,
     pub plugins: Vec<hozo_common::generated::Diagnostic>,
     pub spec: Vec<hozo_common::generated::Diagnostic>,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>)>>,
 }
 
-/// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+/// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
     fn in_order(&self) -> &dyn InOrderCases;
 }
 
-/// run_leaves は、葉ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
-/// ケースの名前は、<op の FQN>/<結果>。ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、then を呼ぶ。
+/// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<op の FQN>/<結果>。ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、then を呼ぶ。
 pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("hozo.cli.inOrder/OK", || {

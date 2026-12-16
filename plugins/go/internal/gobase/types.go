@@ -21,8 +21,10 @@ func (e *emitter) typeDecl(d ir.Decl) bool {
 		return x.SynthesizedFrom == nil || e.op(ir.Val(x.SynthesizedFrom)) == nil
 	case ir.Union:
 		return x.Variant == ir.UnionArms
-	case ir.Scalar, ir.Exception, ir.Effect:
+	case ir.Scalar, ir.Exception:
 		return true
+	case ir.Effect:
+		return !x.Implicit // implicit effect fn は、何も出さない（plugins/go/spec/go.hozo の Requirement.GO_REQ1）
 	}
 	return false
 }

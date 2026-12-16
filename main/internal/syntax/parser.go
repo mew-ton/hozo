@@ -258,6 +258,7 @@ func (p *parser) parseExported(start source.Offset, doc *ast.DocComment, decorat
 	case token.Fn:
 		d := p.parseOp(start, doc, decorators)
 		d.Export, d.ExportSpan = true, export
+		d.Extern = p.opMarks(marks)
 		return d
 	case token.Model:
 		d := p.parseModel(start, doc, decorators)
@@ -288,6 +289,13 @@ func (p *parser) parseExported(start source.Offset, doc *ast.DocComment, decorat
 	case token.Decorator:
 		d := p.parseDecoratorDecl(start, doc, decorators, marks)
 		d.Export, d.ExportSpan = true, export
+		return d
+	}
+	if p.atContextual("implicit") && p.peek(1).Kind == token.Decorator {
+		implicit := p.advance().Span
+		d := p.parseDecoratorDecl(start, doc, decorators, marks)
+		d.Export, d.ExportSpan = true, export
+		p.checkImplicitDecorator(d, implicit)
 		return d
 	}
 	p.fail(export, "export を書けるのは、op（種類を書かない fn）、型の宣言（model、scalar（ambient scalar も）、union、exception、classify）、デコレータの宣言の前だけで、宣言の頭の語の直前に書く（main/docs/grammar.md「ファイルと宣言」）")
@@ -339,7 +347,9 @@ func (p *parser) parseDecl() ast.Decl {
 	case token.State:
 		return p.parseState(start, doc, decorators)
 	case token.Fn:
-		return p.parseOp(start, doc, decorators)
+		d := p.parseOp(start, doc, decorators)
+		d.Extern = p.opMarks(marks)
+		return d
 	case token.Op:
 		// なくした書き方: op f()、op fn f()（main/docs/grammar.md「関数の宣言」）
 		p.failOldFnHead()
@@ -359,6 +369,12 @@ func (p *parser) parseDecl() ast.Decl {
 		}
 		return p.parseAmbient(start, doc, decorators)
 	}
+	if p.atContextual("implicit") {
+		switch p.peek(1).Kind {
+		case token.Fn, token.Read, token.Effect, token.Decorator:
+			return p.parseImplicit(start, doc, decorators, marks)
+		}
+	}
 	// `condition C of T;` はなくした書き方で、宣言の頭の識別子 condition は、今の書き方を示して誤りにする
 	// （condition は予約語ではない。main/docs/grammar.md「classify」「決めたこと」）。
 	if p.atContextual("condition") {
@@ -369,6 +385,86 @@ func (p *parser) parseDecl() ast.Decl {
 	}
 	p.failExpected("宣言")
 	return nil
+}
+
+// parseImplicit は、頭に implicit を付けた宣言を読む（main/docs/grammar.md「関数の宣言」「op」「exception / effect / read」
+// 「decorator の宣言」。決定 LANG_ADR430、LANG_ADR433、LANG_ADR503）: implicit fn、implicit read fn、implicit effect fn、implicit decorator fn。
+func (p *parser) parseImplicit(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator, marks coreMarks) ast.Decl {
+	implicit := p.advance().Span
+	switch p.tok().Kind {
+	case token.Decorator:
+		d := p.parseDecoratorDecl(start, doc, decorators, marks)
+		p.checkImplicitDecorator(d, implicit)
+		return d
+	case token.Read:
+		return p.parseImplicitRead(start, doc, decorators)
+	case token.Effect:
+		return p.parseImplicitEffect(start, doc, decorators)
+	}
+	o := p.parseOp(start, doc, decorators)
+	o.Implicit, o.ImplicitSpan = true, implicit
+	for _, c := range o.Clauses {
+		if _, ok := c.(*ast.ThrowsClause); !ok {
+			p.errorAt(c.NodeSpan(), fmt.Sprintf("implicit fn %s に書ける節は throws だけ（reads、effects、calls は書けない。main/docs/grammar.md「op」）", o.Name.Name))
+		}
+	}
+	if o.Body != nil {
+		p.errorAt(o.Body.Span, fmt.Sprintf("implicit fn %s は本体を持てない（本物は、プラグインのランタイムが持つ。main/docs/grammar.md「op」）", o.Name.Name))
+		o.Body = nil
+	}
+	return o
+}
+
+// checkImplicitDecorator は implicit decorator fn の決まり（main/docs/grammar.md「decorator の宣言」）: decorator fn であり、
+// 本体と包んだ関数の引数を持たない。破れば SYN_REQ3。
+func (p *parser) checkImplicitDecorator(d *ast.DecoratorDecl, implicit source.Span) {
+	d.Implicit = true
+	switch {
+	case !d.Fn || d.Alias != nil:
+		p.errorAt(implicit, "implicit を付けられるデコレータの宣言は decorator fn だけ（implicit decorator fn 名前(…); と書く。main/docs/grammar.md「decorator の宣言」）")
+	case d.Body != nil:
+		p.errorAt(d.Body.Span, "implicit decorator fn は本体を持てない（main/docs/grammar.md「decorator の宣言」）")
+	case d.Wrapped != nil:
+		p.errorAt(d.Wrapped.Span, "implicit decorator fn は包んだ関数の引数を持てない（main/docs/grammar.md「decorator の宣言」）")
+	}
+}
+
+// parseImplicitRead は "implicit" "read" FnHead ":" ReturnType ";" の read 以降を読む。
+func (p *parser) parseImplicitRead(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.ReadDecl {
+	p.expect(token.Read)
+	p.expectFn("read")
+	r := &ast.ReadDecl{Doc: doc, Decorators: decorators, Implicit: true, Name: p.parseIdent()}
+	r.Params = p.parseOpParams()
+	if ret := p.parseFnType("implicit read fn " + r.Name.Name); ret != nil {
+		r.Return = ret
+		r.Result = ret.Type
+	}
+	switch p.tok().Kind {
+	case token.Reads, token.Throws, token.Effects, token.Catches, token.Calls:
+		p.fail(p.tok().Span, fmt.Sprintf("implicit read fn %s に %s の節は書けない（読む状態は、付けた先の read fn から引き継ぐ。main/docs/grammar.md「関数の宣言」）", r.Name.Name, p.tok().Text))
+	}
+	p.expect(token.Semicolon)
+	r.Span = p.spanFrom(start)
+	return r
+}
+
+// parseImplicitEffect は "implicit" "effect" FnHead [ ":" ( ReturnType [ EffectThrows ] | EffectThrows ) ] ";" の effect 以降を読む。
+func (p *parser) parseImplicitEffect(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.EffectDecl {
+	p.expect(token.Effect)
+	p.expectFn("effect")
+	e := &ast.EffectDecl{Doc: doc, Decorators: decorators, Implicit: true, Name: p.parseIdent()}
+	e.Params = p.parseOpParams()
+	e.Return = p.parseFnType("implicit effect fn " + e.Name.Name)
+	if p.at(token.Throws) {
+		e.Throws = p.parseEffectThrows(e.Name.Name)
+	}
+	switch p.tok().Kind {
+	case token.Reads, token.Effects, token.Catches, token.Calls:
+		p.fail(p.tok().Span, fmt.Sprintf("implicit effect fn %s に %s の節は書けない（宛先は、付けた先の effect fn から引き継ぐ。main/docs/grammar.md「関数の宣言」）", e.Name.Name, p.tok().Text))
+	}
+	p.expect(token.Semicolon)
+	e.Span = p.spanFrom(start)
+	return e
 }
 
 // expectFn は、関数の種類の語（read、effect）の後ろの fn を読む。なくした書き方（read r()、effect e(): 種類の語の直後に名前）は、
@@ -418,6 +514,8 @@ type coreMarks struct {
 	hint       *source.Span
 	// external は、なくした印 @external（SYN_REQ3 にして、読み進める。その宣言の throws は、outer throws として読む）。
 	external *source.Span
+	// extern は op の核の印 @extern（main/docs/grammar.md「op」の OpMark。決定 LANG_ADR444）。
+	extern *ast.ExternMark
 }
 
 // coreMarkNames は、核の印の名前（"external" は、なくした印）。
@@ -454,6 +552,10 @@ func (p *parser) parseDecorators() ([]*ast.Decorator, coreMarks) {
 	for p.at(token.At) {
 		start := p.advance().Span.Start
 		name := p.parseDecoratorRef()
+		if name.String() == "extern" {
+			p.parseExternMark(start, &marks)
+			continue
+		}
 		if mark := name.String(); coreMarkNames[mark] {
 			if p.at(token.LParen) {
 				p.fail(p.tok().Span, "@"+mark+" は引数を取らない")
@@ -479,13 +581,43 @@ func (p *parser) parseDecorators() ([]*ast.Decorator, coreMarks) {
 	return decorators, marks
 }
 
+// opMarks は op の宣言の上の核の印: @extern だけを返す。デコレータの宣言の印（@repeatable など）は SYN_REQ3。
+func (p *parser) opMarks(marks coreMarks) *ast.ExternMark {
+	marks.each(func(mark string, span source.Span) {
+		p.errorAt(span, "@"+mark+" はデコレータの宣言の直前にだけ書ける（main/docs/grammar.md「decorator の宣言」）")
+	})
+	return marks.extern
+}
+
+// parseExternMark は op の核の印 @extern の「(」から「)」までを読む（main/docs/grammar.md「op」の OpMark）。引数は文字列一つ。
+// 印の後ろは op の宣言の頭（export fn か fn）でなければ、同じ印を二度書けば、SYN_REQ3。
+func (p *parser) parseExternMark(start source.Offset, marks *coreMarks) {
+	if !p.at(token.LParen) {
+		p.fail(p.tok().Span, "@extern は、既存のコードの場所を、文字列一つで取る（@extern(\"legacy/orders.go:Save\") と書く。main/docs/grammar.md「op」）")
+	}
+	p.advance()
+	if !p.at(token.String) {
+		p.failExpected("@extern の引数の文字列")
+	}
+	lit := p.parseLiteral()
+	p.expect(token.RParen)
+	m := &ast.ExternMark{Span: p.spanFrom(start), Value: lit.Str}
+	if marks.extern != nil {
+		p.fail(m.Span, "@extern を二度書いている（main/docs/grammar.md「op」）")
+	}
+	if !p.at(token.Fn) && !(p.at(token.Export) && p.peek(1).Kind == token.Fn) {
+		p.fail(m.Span, "@extern は op の宣言（fn か export fn）の直前にだけ書ける（デコレータの適用は、その前に書く。main/docs/grammar.md「op」）")
+	}
+	marks.extern = m
+}
+
 // atCoreMark は今の位置が核の印（"@repeatable"、"@entry"、"@hint" と、なくした "@external"）の頭か。
 func (p *parser) atCoreMark() bool {
 	if !p.at(token.At) {
 		return false
 	}
 	next := p.peek(1)
-	return next.Kind == token.Ident && coreMarkNames[next.Text]
+	return next.Kind == token.Ident && (coreMarkNames[next.Text] || next.Text == "extern")
 }
 
 // parseArgs は "( Arg, ... )" を読む。名前で渡す引数の後ろに位置で渡す引数は書けない（main/docs/grammar.md「決めたこと」）。
@@ -906,7 +1038,7 @@ func (p *parser) parseAmbient(start source.Offset, doc *ast.DocComment, decorato
 func (p *parser) parseFnType(head string) *ast.ReturnType {
 	if !p.at(token.Colon) {
 		switch p.tok().Kind {
-		case token.Throws, token.Reads, token.Effects:
+		case token.Throws, token.Reads, token.Effects, token.Calls:
 			clause := p.tok().Text
 			p.fail(p.tok().Span, fmt.Sprintf("「)」の後ろに、戻り値か節を書くなら、「:」で始める（%s(…): %s … と書く。main/docs/grammar.md「関数の宣言」）", head, clause))
 		}
@@ -914,7 +1046,7 @@ func (p *parser) parseFnType(head string) *ast.ReturnType {
 	}
 	colon := p.advance().Span
 	switch p.tok().Kind {
-	case token.Throws, token.Reads, token.Effects, token.Catches, token.On:
+	case token.Throws, token.Reads, token.Effects, token.Calls, token.Catches, token.On:
 		return nil
 	case token.Semicolon, token.LBrace:
 		p.fail(colon, fmt.Sprintf("「:」の後ろに、戻り値か節が要る。何も書かないなら、「:」も書かない（%s(…); か %s(…) { … } と書く。main/docs/grammar.md「関数の宣言」）", head, head))
@@ -1383,6 +1515,9 @@ func (p *parser) parseDecoratorDecl(start source.Offset, doc *ast.DocComment, de
 		// なくした書き方: op だけに付ける for の形。decorator fn として読み進める
 		p.errorAt(p.spanFrom(forSpan.Start), fmt.Sprintf("decorator %s for op … という書き方はなくなった。関数に付けるデコレータは decorator fn %s(…) と書く（節は「:」の後ろ。main/docs/grammar.md「decorator の宣言」）", name, name))
 		d.Fn, d.For = true, nil
+		if p.at(token.Colon) && p.peek(1).Kind == token.Ident && p.peek(1).Text == "implicit" && p.peek(2).Kind == token.Calls {
+			p.advance()
+		}
 		p.parseOldDecoratorClauses(d)
 		outerOld()
 		p.expect(token.Semicolon)
@@ -1392,9 +1527,15 @@ func (p *parser) parseDecoratorDecl(start source.Offset, doc *ast.DocComment, de
 	if p.atOuterThrows() {
 		p.fail(p.tok().Span, fmt.Sprintf("for で付ける先を書いたデコレータは、節も本体も持てない。節と本体を書けるのは、関数に付けるデコレータ（decorator fn %s(…): 節 { … }）だけ（main/docs/grammar.md「decorator の宣言」）", name))
 	}
+	if p.at(token.Colon) && p.peek(1).Kind == token.Ident && p.peek(1).Text == "implicit" && p.peek(2).Kind == token.Calls {
+		p.advance()
+		for p.atImplicitCalls() {
+			d.Clauses = append(d.Clauses, p.parseImplicitCallsClause())
+		}
+	}
 	switch p.tok().Kind {
 	case token.Throws, token.Catches, token.Reads, token.Effects, token.Colon, token.LBrace:
-		p.fail(p.tok().Span, fmt.Sprintf("for で付ける先を書いたデコレータは、節も本体も持てない。節と本体を書けるのは、関数に付けるデコレータ（decorator fn %s(…): 節 { … }）だけ（main/docs/grammar.md「decorator の宣言」）", name))
+		p.fail(p.tok().Span, fmt.Sprintf("for で付ける先を書いたデコレータは、節も本体も持てない（書ける節は : implicit calls … だけ）。節と本体を書けるのは、関数に付けるデコレータ（decorator fn %s(…): 節 { … }）だけ（main/docs/grammar.md「decorator の宣言」）", name))
 	}
 	p.expect(token.Semicolon)
 	d.Span = p.spanFrom(start)
@@ -1413,7 +1554,7 @@ func (p *parser) parseDecoratorFnTail(d *ast.DecoratorDecl) {
 		case token.Throws, token.Catches, token.Reads, token.Effects:
 			return true
 		}
-		return p.atOuterThrows()
+		return p.atOuterThrows() || p.atImplicitCalls()
 	}
 	switch {
 	case p.at(token.Colon):
@@ -1457,6 +1598,10 @@ func (p *parser) parseOldDecoratorClauses(d *ast.DecoratorDecl) {
 			c.Outer = true
 			c.Span.Start = start
 			d.Clauses = append(d.Clauses, c)
+			continue
+		}
+		if p.atImplicitCalls() {
+			d.Clauses = append(d.Clauses, p.parseImplicitCallsClause())
 			continue
 		}
 		switch p.tok().Kind {
@@ -1633,8 +1778,18 @@ func (p *parser) parseTarget() *ast.Target {
 		t.Kind = ast.TargetModel
 	case p.at(token.Effect):
 		t.Kind = ast.TargetEffect
+		if p.peek(1).Kind == token.Fn {
+			p.advance()
+			t.Fn = true
+		}
 	case p.at(token.Read):
 		t.Kind = ast.TargetRead
+		if p.peek(1).Kind == token.Fn {
+			p.advance()
+			t.Fn = true
+		}
+	case p.atContextual("param"):
+		t.Kind = ast.TargetParam
 	case p.at(token.Union):
 		t.Kind = ast.TargetUnion
 	case p.at(token.Decorator):
@@ -1646,9 +1801,10 @@ func (p *parser) parseTarget() *ast.Target {
 		}
 		t.Kind = ast.TargetClassify
 	default:
-		p.failExpected("for の対象（op / field / state / exception / scalar / model / union / effect / read / classify / decorator / case）")
+		p.failExpected("for の対象（op / field / state / exception / scalar / model / union / effect / read / param / classify / decorator / case）")
 	}
 	p.advance()
+	t.Span = p.spanFrom(t.Span.Start)
 	return t
 }
 
@@ -1801,6 +1957,9 @@ func (p *parser) parseOp(start source.Offset, doc *ast.DocComment, decorators []
 		case token.Throws:
 			o.Clauses = append(o.Clauses, p.parseThrowsClause())
 			continue
+		case token.Calls:
+			o.Clauses = append(o.Clauses, p.parseCallsClause())
+			continue
 		case token.Catches:
 			p.fail(p.tok().Span, "catches はデコレータの宣言にだけ書ける（main/docs/grammar.md「op」）")
 		case token.On:
@@ -1829,6 +1988,28 @@ func (p *parser) parseEffectsClause() *ast.EffectsClause {
 	return c
 }
 
+// parseCallsClause は "calls" CallTarget { "," CallTarget } を読む（main/docs/grammar.md「op」の OpClause。決定 LANG_ADR445、LANG_ADR502）。
+func (p *parser) parseCallsClause() *ast.CallsClause {
+	start := p.expect(token.Calls).Span.Start
+	c := &ast.CallsClause{Calls: p.parseNameList("calls")}
+	c.Span = p.spanFrom(start)
+	return c
+}
+
+// atImplicitCalls は、今の位置が、節 implicit calls の頭か（implicit は文脈キーワード）。
+func (p *parser) atImplicitCalls() bool {
+	return p.atContextual("implicit") && p.peek(1).Kind == token.Calls
+}
+
+// parseImplicitCallsClause は "implicit" "calls" CallTarget { "," CallTarget } を読む（main/docs/grammar.md「decorator の宣言」）。
+func (p *parser) parseImplicitCallsClause() *ast.ImplicitCallsClause {
+	implicit := p.advance().Span
+	p.expect(token.Calls)
+	c := &ast.ImplicitCallsClause{ImplicitSpan: implicit, Calls: p.parseNameList("implicit calls")}
+	c.Span = p.spanFrom(implicit.Start)
+	return c
+}
+
 // parseReadsClause は "reads" ReadElem { "," ReadElem } を読む（main/docs/grammar.md「op」の OpClause と、
 // 「decorator の宣言」の DecoReadsClause）。要素が read の名前か、直に書いた状態の名前かは、名前の解決が決める。
 func (p *parser) parseReadsClause() *ast.ReadsClause {
@@ -1844,7 +2025,11 @@ func (p *parser) parseOpParams() []*ast.OpParam {
 	params := []*ast.OpParam{}
 	for !p.at(token.RParen) {
 		start := p.tok().Span.Start
-		param := &ast.OpParam{Name: p.parseIdent()}
+		decorators, marks := p.parseDecorators()
+		marks.each(func(mark string, span source.Span) {
+			p.errorAt(span, "@"+mark+" は引数には書けない（main/docs/grammar.md「decorator の宣言」）")
+		})
+		param := &ast.OpParam{Decorators: decorators, Name: p.parseIdent()}
 		p.expect(token.Colon)
 		param.Type = p.parseType()
 		param.Span = p.spanFrom(start)

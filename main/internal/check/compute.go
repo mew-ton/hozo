@@ -374,6 +374,7 @@ func newComputer(ix *index, r *reporter, outer map[string]ir.Signature) *compute
 func (c *computer) computeAll() {
 	c.detectCycles()
 	c.fillBound()
+	c.carryToDecls()
 	for i, o := range c.ix.ops {
 		o.Signature = c.signature(o, c.ix.opsNS[i])
 		c.ix.store(i)
@@ -418,6 +419,12 @@ func (c *computer) detectCycles() {
 						out = appendUnique(out, name)
 					}
 				}
+			}
+		}
+		// calls の op の、calls の要素も、呼び出しとして数える（決定 LANG_ADR502）
+		for _, callee := range o.Calls {
+			if oc, ok := callee.(ir.OpCallee); ok && ix.op(oc.Op) != nil {
+				out = appendUnique(out, oc.Op)
 			}
 		}
 		return out
@@ -491,9 +498,12 @@ func (c *computer) sig(o *ir.Op, viewer string) *sigState {
 	emit := viewer == ns
 	s := newSigState()
 	c.memo[key] = s // 循環の保険。detectCycles が循環を葉にしているので、ここには戻らない
-	if o.Body == nil || c.cyclic[o.Name] {
+	switch {
+	case c.cyclic[o.Name] || o.Body == nil && len(o.Calls) == 0:
 		c.leafStep0(o, s)
-	} else {
+	case o.Body == nil:
+		c.callsStep0(o, ns, s, emit)
+	default:
 		c.wiringStep0(o, ns, s, emit)
 	}
 	c.decoratorSteps(o, ns, viewer, s, emit)
@@ -550,6 +560,7 @@ func (c *computer) leafStep0(o *ir.Op, s *sigState) {
 		s.succ[e] = ir.Kept
 	}
 	c.addCarriedThrows(o, s)
+	c.addCarriedCalls(o, s)
 }
 
 // wiringStep0 は手順 0（配線の op）。本体の行を順に見て E / F / rel / succ を計算し、その後ろに、運ばれた効果を足す
@@ -881,6 +892,11 @@ func (c *computer) effectsWithoutClause(o *ir.Op, ns string) []ir.EffectRef {
 	bare.Effects = nil
 	saved, had := c.bodies[o.Name]
 	s := newSigState()
+	if o.Body == nil {
+		c.callsStep0(&bare, ns, s, false)
+		c.decoratorSteps(&bare, ns, ns, s, false)
+		return s.F
+	}
 	c.wiringStep0(&bare, ns, s, false)
 	if had {
 		c.bodies[o.Name] = saved
@@ -930,6 +946,7 @@ func (c *computer) addCarried(o *ir.Op, s *sigState) {
 		}
 	}
 	c.addCarriedThrows(o, s)
+	c.addCarriedCalls(o, s)
 }
 
 // effectThrows は、効果 e が投げうる例外（Effect.throws）。直に書いた効果（状態.操作）と、引けない効果には、ない。
@@ -1261,8 +1278,20 @@ func (c *computer) readsOf(o *ir.Op) []string {
 			}
 		}
 	}
-	if o.Body == nil || c.cyclic[o.Name] {
+	switch {
+	case c.cyclic[o.Name] || o.Body == nil && len(o.Calls) == 0:
 		add(c.ix.readStates(o.DirectReads())...)
+		add(c.carriedCallReads(o)...)
+		c.reads[o.Name] = out
+		return out
+	case o.Body == nil:
+		// calls の op: 各要素の読む状態、節に書いた状態、運ばれた状態（main/docs/check.md「reads」）
+		for _, callee := range o.Calls {
+			add(c.calleeReads(callee, nil)...)
+		}
+		add(c.ix.readStates(o.Reads)...)
+		add(c.ix.readStates(o.Carried.Reads)...)
+		add(c.carriedCallReads(o)...)
 		c.reads[o.Name] = out
 		return out
 	}
@@ -1272,6 +1301,7 @@ func (c *computer) readsOf(o *ir.Op) []string {
 	}
 	add(c.ix.readStates(o.Reads)...) // 節に書いた状態は、計算した分に足す（main/docs/check.md「reads」）
 	add(c.ix.readStates(o.Carried.Reads)...)
+	add(c.carriedCallReads(o)...)
 	c.reads[o.Name] = out
 	return out
 }
@@ -1287,11 +1317,18 @@ func (c *computer) readsWithoutClause(o *ir.Op) []string {
 			}
 		}
 	}
-	add(c.stmtReads(o.Body.Statements)...)
-	for _, d := range c.ix.bodiedDecorators(o) {
-		add(c.stmtReads(d.Body.Statements)...)
+	if o.Body == nil {
+		for _, callee := range o.Calls {
+			add(c.calleeReads(callee, nil)...)
+		}
+	} else {
+		add(c.stmtReads(o.Body.Statements)...)
+		for _, d := range c.ix.bodiedDecorators(o) {
+			add(c.stmtReads(d.Body.Statements)...)
+		}
 	}
 	add(c.ix.readStates(o.Carried.Reads)...)
+	add(c.carriedCallReads(o)...)
 	return out
 }
 
@@ -1408,6 +1445,16 @@ func (c *computer) pureOf(o *ir.Op) bool {
 		for _, r := range rowsOf(o.Body) {
 			for _, cr := range r.calls {
 				if callee := c.ix.op(cr.call.CalledOp()); callee != nil && !c.pureOf(callee) {
+					pure = false
+				}
+			}
+		}
+	}
+	if pure && !c.cyclic[o.Name] {
+		// calls の op は、呼ぶ op がすべて純粋（main/docs/check.md「純粋」の 4）
+		for _, callee := range o.Calls {
+			if oc, ok := callee.(ir.OpCallee); ok {
+				if op := c.ix.op(oc.Op); op != nil && !c.pureOf(op) {
 					pure = false
 				}
 			}

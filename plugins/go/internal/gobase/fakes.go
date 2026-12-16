@@ -55,7 +55,7 @@ func (f *fileGen) fakeField(m fakeMethod, reserved map[string]bool) string {
 	return rt + ".Fake[" + a + ", " + m.returns + "]"
 }
 
-// opMethod は、op o のメソッド（葉、別の名前空間の op）を、にせものにするメソッドにする。
+// opMethod は、op o のメソッド（人が実装する op、別の名前空間の op）を、にせものにするメソッドにする。
 func (e *emitter) opMethod(f *fileGen, o *ir.Op, reserved map[string]bool) fakeMethod {
 	params, results := golang.Signature(o, f.im, reserved)
 	m := fakeMethod{name: golang.MethodName(o.Name), params: o.Params, sig: method(golang.MethodName(o.Name), params, results)}
@@ -175,9 +175,27 @@ func (e *emitter) genTestFakes() *fileGen {
 		case golang.KitLeaves:
 			var ms []fakeMethod
 			for _, fqn := range s.Leaves {
-				ms = append(ms, e.opMethod(f, e.op(fqn), reserved))
+				o := e.op(fqn)
+				m := e.opMethod(f, o, reserved)
+				if e.ops[fqn].Calls {
+					// calls の op の口は、覚えず、本物の op を呼ぶ関数にだけ渡す（plugins/go/spec/go.hozo の Requirement.GO_REQ13）
+					params, results := golang.Signature(o, f.im, reserved)
+					ctx, rest, _ := strings.Cut(params, ", ")
+					port := golang.CallsParam
+					params = ctx + ", " + port + " " + entry + golang.CallsTypeName(fqn)
+					if rest != "" {
+						params += ", " + rest
+					}
+					m.sig = method(m.name, params, results)
+					a, r, _ := strings.Cut(m.args, ", ")
+					m.args = a + ", " + port
+					if r != "" {
+						m.args += ", " + r
+					}
+				}
+				ms = append(ms, m)
 			}
-			e.genFakeType(f, p.Fake, "人が実装する葉の op", entry+"Leaves", "葉ごとに、フィールド一つ", "言われていない葉は、本物（NewOps に渡したもの）を呼ぶ。", true, ms, reserved,
+			e.genFakeType(f, p.Fake, "人が実装する op", entry+"Leaves", "op ごとに、フィールド一つ", "言われていない op は、本物（NewOps に渡したもの）を呼ぶ。", true, ms, reserved,
 				func(m fakeMethod) string { return "o.impl." + m.name + "(" + m.args + ")" })
 		case golang.KitState:
 			u := units[p.FQN]
@@ -221,7 +239,7 @@ func (e *emitter) genTestFakes() *fileGen {
 		}
 		switch p.Kind {
 		case golang.KitLeaves:
-			f.printf("\t// %s は、葉のにせもの。言われていない葉は、本物を呼ぶ。\n\t%s %s\n", p.Field, p.Field, p.Fake)
+			f.printf("\t// %s は、人が実装する op のにせもの。言われていない op は、本物を呼ぶ。\n\t%s %s\n", p.Field, p.Field, p.Fake)
 		case golang.KitState:
 			f.printf("\t// %s は、状態 %s の単位のにせもの。\n\t%s %s\n", p.Field, p.FQN, p.Field, p.Fake)
 		case golang.KitClassify:

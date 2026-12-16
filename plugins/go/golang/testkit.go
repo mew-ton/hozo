@@ -244,7 +244,7 @@ func allEntries(p *ir.Program, ops []string) bool {
 		}
 		entry := false
 		for i := range o.Decorators {
-			if dec, ok := ir.As[ir.Decorator](p.Lookup(o.Decorators[i].Decorator)); ok && dec.Entry {
+			if dec, ok := OpDecorator(p, o.Decorators[i].Decorator); ok && dec.Entry {
 				entry = true
 			}
 		}

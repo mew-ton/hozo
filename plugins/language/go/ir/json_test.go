@@ -345,9 +345,10 @@ func TestRoundTripEffectTargets(t *testing.T) {
 	unionRoundTrip(t, EffectTarget(TransitionTarget{Of: "shop.carts", From: Cases("HasItems"), To: AnyCase()}),
 		`{"kind":"transition","of":"shop.carts","from":{"kind":"cases","cases":["HasItems"]},"to":{"kind":"any"}}`)
 
-	// params と throws と writes は空でも [] で出す。target は kind で分かれる。
+	// params と throws と carried.calls は空でも [] で出す。writes は、値がなければキーごと省く（implicit effect fn は持たない。版 0.38）。
+	// implicit は、偽でも出す。target は kind で分かれる。
 	b := roundTrip(t, Effect{Name: "e", Span: sp(), Target: BuiltinTarget{State: "s", Operation: OpPut}})
-	if want := `{"kind":"effect","name":"e","decorators":[],` + spJSON + `,"params":[],"throws":[],"target":{"kind":"builtin","state":"s","operation":"put"},"writes":[]}`; string(b) != want {
+	if want := `{"kind":"effect","name":"e","decorators":[],` + spJSON + `,"implicit":false,"params":[],"throws":[],"target":{"kind":"builtin","state":"s","operation":"put"},"carried":{"calls":[]}}`; string(b) != want {
 		t.Errorf("effect\nwant %s\ngot  %s", want, b)
 	}
 	// throws（版 0.12）: 効果が投げうる例外の FQN の並び
@@ -357,7 +358,7 @@ func TestRoundTripEffectTargets(t *testing.T) {
 		Target: TransitionTarget{Of: "C", From: Cases("A"), To: AnyCase()},
 		Writes: []string{"s1", "s2"},
 	})
-	if want := `{"kind":"effect","name":"e","decorators":[],` + spJSON + `,"params":[],"throws":["s.Taken","t.Full"],"target":{"kind":"transition","of":"C","from":{"kind":"cases","cases":["A"]},"to":{"kind":"any"}},"writes":["s1","s2"]}`; string(b) != want {
+	if want := `{"kind":"effect","name":"e","decorators":[],` + spJSON + `,"implicit":false,"params":[],"throws":["s.Taken","t.Full"],"target":{"kind":"transition","of":"C","from":{"kind":"cases","cases":["A"]},"to":{"kind":"any"}},"writes":["s1","s2"],"carried":{"calls":[]}}`; string(b) != want {
 		t.Errorf("effect\nwant %s\ngot  %s", want, b)
 	}
 	// 行の遷移（版 0.9。plugins/language/docs/ir.md「state / exception / effect」の RowTransition）: 書いていなければ row のキーごと省く（上の二つ）。
@@ -369,8 +370,8 @@ func TestRoundTripEffectTargets(t *testing.T) {
 		Writes: []string{"s"},
 		Row:    &RowTransition{Param: "order", Classify: Opt("s.Stage"), To: Opt("Shipped")},
 	})
-	if want := `{"kind":"effect","name":"e","decorators":[],` + spJSON + `,"params":[{"name":"order","type":{"kind":"ref","target":"s.Order"},` + spJSON +
-		`}],"throws":[],"target":{"kind":"builtin","state":"s","operation":"put"},"writes":["s"],"row":{"param":"order","classify":"s.Stage","to":"Shipped"}}`; string(b) != want {
+	if want := `{"kind":"effect","name":"e","decorators":[],` + spJSON + `,"implicit":false,"params":[{"name":"order","type":{"kind":"ref","target":"s.Order"},"decorators":[],` + spJSON +
+		`}],"throws":[],"target":{"kind":"builtin","state":"s","operation":"put"},"writes":["s"],"row":{"param":"order","classify":"s.Stage","to":"Shipped"},"carried":{"calls":[]}}`; string(b) != want {
 		t.Errorf("effect with row\nwant %s\ngot  %s", want, b)
 	}
 	if b := roundTrip(t, RowTransition{Param: "order"}); string(b) != `{"param":"order"}` {
@@ -636,7 +637,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"version":"0.37","namespaces":[],"binds":[],"projects":[]}`
+	want := `{"version":"0.38","namespaces":[],"binds":[],"projects":[]}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
@@ -644,7 +645,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want = `{"version":"0.37","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{},"languageOptions":{}},"files":[],"namespaces":{},"program":{"version":"0.37","namespaces":[],"binds":[],"projects":[]},"entries":[],"ops":{}}`
+	want = `{"version":"0.38","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{},"languageOptions":{}},"files":[],"namespaces":{},"program":{"version":"0.38","namespaces":[],"binds":[],"projects":[]},"entries":[],"ops":{}}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
@@ -655,7 +656,7 @@ func TestEmptySlicesAndOptionals(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"kind":"op","name":"f","decorators":[],` + spJSON + `,"exported":false,"params":[],"effects":[],"reads":[],"carried":{"reads":[],"effects":[]},"throws":[],` +
+	want := `{"kind":"op","name":"f","decorators":[],` + spJSON + `,"exported":false,"implicit":false,"params":[],"effects":[],"reads":[],"calls":[],"carried":{"reads":[],"effects":[],"calls":[]},"throws":[],` +
 		`"signature":{"exceptions":[],"effects":[],"relations":[],"successEffects":[],"reads":[],"pure":false}}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
@@ -1010,9 +1011,9 @@ func TestVersion05Fields(t *testing.T) {
 		Carried: Carried{Reads: StateReads("store.orders", "store.users"), Effects: NamedEffects("store.e1", "store.e2")},
 	}
 	b = roundTrip(t, *op)
-	if want := `"effects":[{"kind":"named","effect":"store.e1"}],"reads":[{"kind":"direct","state":"store.users"}],` +
+	if want := `"effects":[{"kind":"named","effect":"store.e1"}],"reads":[{"kind":"direct","state":"store.users"}],"calls":[],` +
 		`"carried":{"reads":[{"kind":"direct","state":"store.orders"},{"kind":"direct","state":"store.users"}],` +
-		`"effects":[{"kind":"named","effect":"store.e1"},{"kind":"named","effect":"store.e2"}]}`; !strings.Contains(string(b), want) {
+		`"effects":[{"kind":"named","effect":"store.e1"},{"kind":"named","effect":"store.e2"}],"calls":[]}`; !strings.Contains(string(b), want) {
 		t.Errorf("op の JSON に %s がない: %s", want, b)
 	}
 	// 直に読むものと直に持つ効果は、書いたものの後ろに運ばれたものを並べ、重複を最初の出現に寄せる。
@@ -1027,7 +1028,7 @@ func TestVersion05Fields(t *testing.T) {
 	}
 	// carried は単独でも、空の列を [] で出す。
 	b, _ = Marshal(Carried{})
-	if string(b) != `{"reads":[],"effects":[]}` {
+	if string(b) != `{"reads":[],"effects":[],"calls":[]}` {
 		t.Errorf("carried: %s", b)
 	}
 }
@@ -1072,7 +1073,7 @@ func TestVersion06Refs(t *testing.T) {
 	}
 }
 
-// TestAmbientScalarJSON は版 0.37 の Scalar（plugins/language/docs/ir.md「model / scalar / union」）: ambient の型は ambient: true を
+// TestAmbientScalarJSON は版 0.38 の Scalar（plugins/language/docs/ir.md「model / scalar / union」）: ambient の型は ambient: true を
 // 持ち、元のない ambient の型は、キー base を持たない。ほかの scalar は、キー ambient を持たない。どれも、往復で変わらない。
 func TestAmbientScalarJSON(t *testing.T) {
 	yes := true

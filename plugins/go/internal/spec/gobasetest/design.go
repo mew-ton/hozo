@@ -115,7 +115,7 @@ type Requirements interface {
 	//
 	// 分けた出力の入口のファイルは、内側の同じ名前のファイルの再公開: `doc.go`（N のパッケージのコメント）、`types.go`、`ops.go`（入口の `Ops`、`Leaves` と `<Ns>Ops` と `Seams` の別名、`New`）、`states.go`、`classify.go`。`wiring.go` はない。内側のファイルに再公開するものがなければ、入口のファイルも作らない。
 	//
-	// テストのパッケージ（Requirement.GO_REQ12（単体テストの口）の「テストのパッケージ」）のファイルは、`doc.go`（パッケージのコメント）、`leaves.go`（葉の op の口）、`classify.go`（分類の判定の口）、`fakes.go`（にせものと、テストの中の組み立て。Requirement.GO_REQ13（テストのにせもの））、`hozo-tests.go.json`（テストの対応表。Go のファイルではないので、先頭の行も、整形もない。Requirement.GO_REQ12（単体テストの口）の「テストの対応表」）。中身がなければ作らず、`leaves.go` も `classify.go` も `fakes.go` もなければ、パッケージそのものを作らない。
+	// テストのパッケージ（Requirement.GO_REQ12（単体テストの口）の「テストのパッケージ」）のファイルは、`doc.go`（パッケージのコメント）、`leaves.go`（人が実装する op の口）、`classify.go`（分類の判定の口）、`fakes.go`（にせものと、テストの中の組み立て。Requirement.GO_REQ13（テストのにせもの））、`hozo-tests.go.json`（テストの対応表。Go のファイルではないので、先頭の行も、整形もない。Requirement.GO_REQ12（単体テストの口）の「テストの対応表」）。中身がなければ作らず、`leaves.go` も `classify.go` も `fakes.go` もなければ、パッケージそのものを作らない。
 	//
 	// ### 相乗りのファイル
 	//
@@ -270,7 +270,7 @@ type Requirements interface {
 	// ```
 	//
 	// - 二つのメソッドが返すのは例外の FQN。`Error()` の文言が、約束 `language.contracts.Base.ExceptionDisplay` の言う、標準の表示（決定 GO_ADR62）。デバッグ用の表示（`%#v`）は、Go の既定のままで、引数の値を出す。引数は、値を `errors.As` で取り出して読む。`var _ runtime.Exception = <型>{}` は、引数があっても、零値のリテラルで書く。
-	// - 例外は**値で**返し、値の型で見分ける（`errors.As(err, &e)` の `e` は `InvalidCredentials`）。生成したコードはポインタで返さない。人が書く葉も、値で返す。
+	// - 例外は**値で**返し、値の型で見分ける（`errors.As(err, &e)` の `e` は `InvalidCredentials`）。生成したコードはポインタで返さない。人が実装する op も、値で返す。
 	// - 配線の `throw E(<値>, …)` は、この構造体のリテラルを作る（Requirement.GO_REQ8（配線の本体）の「match」の「アームの本体」）。
 	// - **形と本体を持つ例外**（`exception NotFound(message: string?): HttpError { … }`。`Exception.shape`。決定 GO_ADR70）は、形の model の Go の型を元にした、定義した型（`type NotFound HttpError`）。型は、形の model のフィールドを、そのまま持つ。二つのメソッドと `var _` の行は、ほかの例外と同じ。その後ろに、本体を訳した、作る関数を出す。
 	//
@@ -524,7 +524,7 @@ type Requirements interface {
 	//		…
 	//	}
 	//
-	// // CheckoutCalls は、op app.checkout の calls に書いた相手。葉 Checkout の中身が呼べるのは、これだけ。New が組み立てた Ops が実装を渡す。
+	// // CheckoutCalls は、op app.checkout の calls に書いた相手。Leaves.Checkout の中身が呼べるのは、これだけ。New が組み立てた Ops が実装を渡す。
 	//
 	//	type CheckoutCalls interface {
 	//		// PriceOf は op app.priceOf を呼ぶ。
@@ -552,7 +552,7 @@ type Requirements interface {
 	//
 	// ```
 	//
-	// - **`Leaves` のメソッド**は、`ctx` の後ろに、口 `calls <Op>Calls` を取り、その後ろに、op の引数（Requirement.GO_REQ6（op の形））。`<Op>` は、op 名の先頭を大文字にしたもの。op の引数の局所の名前が `calls` なら、口の方の末尾に `_` を足す（`calls_`。Requirement.GO_REQ3（名前）の、生成したコードが作る名前の規則）。
+	// - **`Leaves` のメソッド**は、`ctx` の後ろに、口 `calls <Op>Calls` を取り、その後ろに、op の引数（Requirement.GO_REQ6（op の形））。`<Op>` は、op 名の先頭を大文字にしたもの。
 	// - **インターフェース `<Op>Calls`** は、`calls` の op ごとに一つ、`ops.go` の `Leaves` の後ろに、`Leaves` の並びで出す。メソッドは、`Op.calls` の要素ごとに一つ、書いた順。形は、呼ぶ先の形（op は Requirement.GO_REQ6（op の形）、`read` と効果は「状態の単位」の、そのメソッドの形、組み込みの効果は「状態の単位」の、形で決まる命令の形）。
 	// - **メソッドの名前**は、呼ぶ先の名前の先頭を大文字にしたもの: op、`read`、効果は、宣言の名前（別の名前空間の op も、名前空間を付けない）。組み込みの効果は `<状態の名前><操作>`（`OrdersPost`）。一つの口の中で名前が当たる仕様（`priceOf` と `store.priceOf` を、どちらも書く）は、`Requirement.GO_REQ16`（生成する名前は、当たらない）が断る。
 	// - **実装の型 `<op>Calls`**（op 名の先頭を小文字にして `Calls` を付けた、非公開の名前）は、`ops.go` の、`<Op>Calls` のすぐ後ろに出す。フィールドは、構造体 `ops` へのポインタ `o` だけ。メソッドの中身は、呼ぶ先を、配線の本体の呼び出しと同じ式（Requirement.GO_REQ8（配線の本体）の「呼び出し」の表。`o` を `c.o` に読み替える）で、受け取った引数を、そのまま渡して、返すだけ。同じ名前空間の op は、`ops` のメソッドを呼ぶので、継ぎ目を持つ op なら、継ぎ目を通る。レシーバは `c`。メソッドの間は一行空ける。
@@ -561,7 +561,7 @@ type Requirements interface {
 	// - `calls` の op が呼ぶ別の名前空間と、直に呼ぶ組み込みの効果は、単位の対象の配線が呼ぶものと同じに数える（「別の名前空間の op」、「状態の単位」の、形で決まる命令、「New」の 4）。
 	// - 単位の対象でない `calls` の op（Requirement.GO_REQ1（出力の対象）の、本体のない op として出すもの）は、口を取らない、ふつうの葉。
 	// - 核の印 `extern` の付いた op は、`calls` を持っていても、口も、中身の枠も出さない（Requirement.GO_REQ1（出力の対象））。
-	// - コメント: `<Op>Calls` は、例の一行（`<op の FQN>` と、葉のメソッドの名前が入る）。そのメソッドは `// <メソッド名> は <op か read か効果か組み込みの効果> <FQN> を呼ぶ。`。実装の型は、例の一行。実装の型のメソッドには、書かない。
+	// - コメント: `<Op>Calls` は、例の一行（`<op の FQN>` と、`Leaves` のメソッドの名前が入る）。そのメソッドは `// <メソッド名> は <op か read か効果か組み込みの効果> <FQN> を呼ぶ。`。実装の型は、例の一行。実装の型のメソッドには、書かない。
 	//
 	// ### 状態の単位
 	//
@@ -704,7 +704,7 @@ type Requirements interface {
 	//
 	// | # | 引数 | 名前 | 型 |
 	// |---|---|---|---|
-	// | 1 | 人が実装する葉（`Leaves` があるとき） | `leaves` | `Leaves` |
+	// | 1 | 人が実装する op（`Leaves` があるとき） | `leaves` | `Leaves` |
 	// | 2 | 状態の単位。基底の状態と、述語で決まる状態の分類を、宣言順に | 状態（分類）の名前 | `<状態>State` |
 	// | 3 | 単位の対象の配線が `match` に使う、述語で決まる値の分類と op の分類と、N の効果の入口の確かめ（「効果の入口の確かめ」）が使う分類（どちらも、別の名前空間のものを含む）。分類の FQN の辞書順 | 分類の名前 | `<C>Cases`（別の名前空間のものは修飾する） |
 	// | 4 | 単位の対象の配線と `calls` の op（「calls の op」）が呼ぶ別の名前空間。FQN の辞書順 | 名前空間の FQN のセグメントをつないだもの（`store`、`shopAdmin`） | `<M>Ops` |
@@ -1137,7 +1137,7 @@ type Requirements interface {
 	//
 	// | 付ける先 | デコレータのすること | 基底が出すもの |
 	// |---|---|---|
-	// | op | op の中身の前後に処理を足す（包む）。**op の中身は決めない** | 関数の枠（op の形）と、継ぎ目の口。中身は、配線の本体か、人が書く葉 |
+	// | op | op の中身の前後に処理を足す（包む）。**op の中身は決めない** | 関数の枠（op の形）と、継ぎ目の口。中身は、配線の本体か、人が実装する op |
 	// | op 以外（`read`、効果、例外、状態、model のフィールド） | その宣言から作るものを、読むトランスパイラが、宣言の全体（型と引数を含む）から決める材料になる | 口だけ（状態の単位のメソッド、型）。中身は、読むトランスパイラが出すか、人が書く |
 	//
 	// 読むトランスパイラが、デコレータを形にする仕方は四つ。上の三つは、相乗りが自分のファイルの中だけで行い、基底は関わらない。
@@ -1204,10 +1204,10 @@ type Requirements interface {
 	// |---|---|---|
 	// | 1（配線） | `wiring.go` の、`ops` のメソッド `<op>Body`。本体はRequirement.GO_REQ8（配線の本体）の規則のまま | `o.<op>Body` |
 	// | 2（`never` を返す op） | `ops.go` の、外側のすぐ後ろの、`ops` のメソッド `<op>Body`: `return <例外の型>{}` | `o.<op>Body` |
-	// | 3（葉） | `Leaves` のメソッド。**名前は op 名のまま** | `o.leaves.<Op>`（メソッドの値） |
+	// | 3（人が実装する op） | `Leaves` のメソッド。**名前は op 名のまま** | `o.leaves.<Op>`（メソッドの値） |
 	//
 	// - **中身の名前**（`<op>Body`: op 名の先頭を小文字にして `Body` を付けた、非公開の名前）を持つのは、基底が中身を出す op（配線と、`never` を返す op）だけ。形（引数と戻り値）は op の形のまま。どのインターフェースにも現れない。名前が当たる仕様は、`Requirement.GO_REQ16`（生成する名前は、当たらない）が断る。
-	// - **葉の実装のメソッドに、中身の名前を付けない**のは、口（`Leaves`）の形を、継ぎ目の有無で変えないため。継ぎ目は、単位にどのトランスパイラを並べたかで決まり、同じ名前空間でも単位ごとに違いうる。口の名前がそれで変われば、人の実装が、関係のないトランスパイラの宣言で壊れる。口のメソッドを直に呼べば継ぎ目を通らないが、それは実装を呼ぶことで、op を呼ぶことではない。op を呼ぶのは、`Ops` のメソッド（外側）。
+	// - **`Leaves` のメソッドに、中身の名前を付けない**のは、口（`Leaves`）の形を、継ぎ目の有無で変えないため。継ぎ目は、単位にどのトランスパイラを並べたかで決まり、同じ名前空間でも単位ごとに違いうる。口の名前がそれで変われば、人の実装が、関係のないトランスパイラの宣言で壊れる。口のメソッドを直に呼べば継ぎ目を通らないが、それは実装を呼ぶことで、op を呼ぶことではない。op を呼ぶのは、`Ops` のメソッド（外側）。
 	// - 継ぎ目が掛かるのは op だけで、`read` と効果には掛からない（「継ぎ目を持つ op」は op）。配線の中身が呼ぶ `read` と効果は、状態の単位のメソッドを、そのまま呼ぶ。
 	// - 継ぎ目を持つ配線の中から、別の op を呼ぶ書き方は変わらない（Requirement.GO_REQ8（配線の本体）の「呼び出し」）。継ぎ目を持つ op を、同じ名前空間の配線から呼ぶ式（`o.<Op>(…)`）は、外側のメソッドを呼ぶ（約束 `language.contracts.Base.DecoratorOrder`）。
 	//
@@ -1320,7 +1320,7 @@ type Requirements interface {
 	//
 	// - **外側のメソッド**は、適用ごとに一つ。名前は、継ぎ目のメソッドの名前（Requirement.GO_REQ10（継ぎ目）の「Seams」）の、先頭を小文字にしたもの（op `getMe` と `server.audited` → `getMeServerAudited`）。非公開で、形（引数と戻り値）は、op の形のまま。置き場は `wiring.go`: 配線の op なら、その op の中身のメソッドの、すぐ後ろ。そのほかの op（葉、`never` を返す op）なら、op の宣言順の、その位置。名前が当たる仕様は、`Requirement.GO_REQ16`（生成する名前は、当たらない）が断る。
 	// - **本体は、Requirement.GO_REQ8（配線の本体）の規則で書く。** 本体の中の名前は、op の配線が書いたのと、同じ式になる: 同じ名前空間の op は `o.<Op>(…)`、別の名前空間の op は `o.<名前空間の引数名>.<Op>(…)`（Requirement.GO_REQ7（実装を受け取る口）の「別の名前空間の op」の口に、その op が並ぶ）、`read` と効果は、状態の単位のメソッド。
-	// - **包んだ関数の呼び出し（仕様の `next()`。`main/docs/grammar.md`「デコレータの本体」）は、内側を、op の引数のまま呼ぶ式**になる: 内側が、op の中身なら `o.<op>Body(ctx, …)`（葉なら `o.leaves.<Op>(ctx, …)`）、本体のある別のデコレータなら、その外側のメソッド、継ぎ目なら `o.seams.<継ぎ目>(ctx, …, <その内側>)`。
+	// - **包んだ関数の呼び出し（仕様の `next()`。`main/docs/grammar.md`「デコレータの本体」）は、内側を、op の引数のまま呼ぶ式**になる: 内側が、op の中身なら `o.<op>Body(ctx, …)`（人が実装する op なら `o.leaves.<Op>(ctx, …)`）、本体のある別のデコレータなら、その外側のメソッド、継ぎ目なら `o.seams.<継ぎ目>(ctx, …, <その内側>)`。
 	// - **op が値を返すとき**、包んだ関数の呼び出し の結果を、そのまま返す: 包んだ関数の呼び出し が、本体の最後の文（か、最後の文の `match` のアーム）なら `return <内側の呼び出し>`。後ろに文が続くなら、結果を `result` に受けて、最後に `return result, nil`。値を返さない op では、包んだ関数の呼び出し は、ふつうの、値のない呼び出しと同じ。
 	// - **包んだ関数の呼び出しのアームを持つ `match` の後ろに、文が続くとき**も、同じ: 値を返す op では、`var result <型>` を置き、包んだ関数の呼び出し のアームが `result` に入れ（内側が失敗すれば、その場で、失敗を返す）、`throw` のアームは、その場で、失敗を返し、最後に `return result, nil`。
 	// - **`never` を返す op** では、包んだ関数の呼び出し は、「返らない」呼び出しと同じ（Requirement.GO_REQ8（配線の本体）の「文」）: `return <内側の呼び出し>`（op の形は、`error` だけを返す）。後ろに文を持つデコレータは、付けられない（`main/docs/check.md`「デコレータ」の DEC_REQ21）。
@@ -1336,7 +1336,7 @@ type Requirements interface {
 	GO_REQ11(t *testing.T)
 	// GO_REQ12 は、要求 hozo.gobase.Requirement.GO_REQ12: 単体テストの口。
 	//
-	// 人か AI が中身を書く関数（葉の op は `Leaves` のメソッド、述語で決まる値の分類・op の分類の判定は `<C>Cases` の述語）と、継ぎ目の実装に、基底は、結果ごとのテストを受け取る口と、それを走らせる関数を出す（決定 REPO_ADR45、LANG_ADR39、LANG_ADR40）。どの関数とデコレータに、どのケースを求め、走らせて何を確かめるか（対象、必要なケース、結果の名前、ラベル、確かめること）の持ち主は、約束 `language.contracts.Base.UnitTests` と `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）。Hozo が担保することと、その確かめ方（ケースの漏れは、コンパイルエラー。走ったかは、「テストの対応表」と、カバレッジの突き合わせ。通ったかは、テストの実行の結果）の持ち主は、`docs/test-conventions.md`「担保すること」。この節が決めるのは、Go での形。
+	// 人か AI が中身を書く関数（人が実装する op は `Leaves` のメソッド、述語で決まる値の分類・op の分類の判定は `<C>Cases` の述語）と、継ぎ目の実装に、基底は、結果ごとのテストを受け取る口と、それを走らせる関数を出す（決定 REPO_ADR45、LANG_ADR39、LANG_ADR40）。どの関数とデコレータに、どのケースを求め、走らせて何を確かめるか（対象、必要なケース、結果の名前、ラベル、確かめること）の持ち主は、約束 `language.contracts.Base.UnitTests` と `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）。Hozo が担保することと、その確かめ方（ケースの漏れは、コンパイルエラー。走ったかは、「テストの対応表」と、カバレッジの突き合わせ。通ったかは、テストの実行の結果）の持ち主は、`docs/test-conventions.md`「担保すること」。この節が決めるのは、Go での形。
 	//
 	// 人が書くのは、口を満たす型と、それを走らせる関数に渡す、一行のテスト:
 	//
@@ -1351,7 +1351,7 @@ type Requirements interface {
 	// - 口は、**テストのパッケージ**に置く: ディレクトリは `<Dir(U, N)>/<N のパッケージ名>test/`、パッケージ名は `<N のパッケージ名>test`（`gen/server/servertest`、パッケージ `servertest`）。`testing` を import するので、アプリのコード（入口と、定義のパッケージ）とは、分ける。人のテスト（`out` の外に置く）が、import する。
 	// - テストのパッケージは、N の**入口のパッケージ**を import する（N の型、`Leaves`、`<C>Cases`、`Classify<C>` は、どれも、入口にある）。内側のパッケージは、import しない。
 	// - **別の名前空間 M の型**も、テストのパッケージのファイルは、M の型の置き場の、**入口のパッケージ**から書く（型のパッケージからでは、ない: Requirement.GO_REQ2（配置）の「パッケージと import パス」の、別の名前空間の型の決まりの、ただ一つの例外）。入口は、型のすべての別名を持ち、通す出力の `Leaves` と `Ops` も、同じ import で書ける。
-	// - ファイルは、`doc.go`、`leaves.go`（葉の op が、一つでもあるとき）、`classify.go`（述語で決まる値の分類か op の分類が、N に、一つでもあるとき）、`seams.go`（「デコレータのテストの口」の対象が、一つでもあるとき）、`fakes.go`（Requirement.GO_REQ13（テストのにせもの）の「出すとき」）。四つとも、なければ、パッケージを作らない。`doc.go` のコメントは、`// Package <名前> は、名前空間 <N> の、テストのためのもの: 単体テストの口と、にせもの（plugins/go/spec/go.hozo の Requirement.GO_REQ12、Requirement.GO_REQ13）。`
+	// - ファイルは、`doc.go`、`leaves.go`（人が実装する op が、一つでもあるとき）、`classify.go`（述語で決まる値の分類か op の分類が、N に、一つでもあるとき）、`seams.go`（「デコレータのテストの口」の対象が、一つでもあるとき）、`fakes.go`（Requirement.GO_REQ13（テストのにせもの）の「出すとき」）。四つとも、なければ、パッケージを作らない。`doc.go` のコメントは、`// Package <名前> は、名前空間 <N> の、テストのためのもの: 単体テストの口と、にせもの（plugins/go/spec/go.hozo の Requirement.GO_REQ12、Requirement.GO_REQ13）。`
 	// - import の名前の決まり（Requirement.GO_REQ2（配置）の「パッケージと import パス」の「import の名前」）は、同じ。違うのは二つ。（1）N の入口のパッケージは、名前が、import パスの最後の要素と同じでも、**いつも、名前を書いて** import する（`server "example.com/shop-server/gen/server"`）: 出力先のディレクトリの名前で、ファイルの中身が変わらないようにする（Requirement.GO_REQ15（決定性）の、同じ名前空間の二つの単位）。（2）import の名前に使わないのは、テストのパッケージの関数の本体が、決まった名前で使う識別子: `t`、`c`、`x`、`k`、`cases`、`leaves`、`got`、`err`、`want`、`kind`、`none`（と、どのファイルでも使わない `ops`、`ptr`）。`fakes.go` では、`f`、`o`、`ctx`、`k`（Requirement.GO_REQ13（テストのにせもの））。
 	// - テストのパッケージの、公開の名前どうしが当たる仕様（op `leaf` の `LeafCases` と、まとめの `LeafCases` など）は、`Requirement.GO_REQ16`（生成する名前は、当たらない）が断る。同じ単位が、子の名前空間 `N.<N のパッケージ名>test` を出力する仕様は、`Requirement.GO_REQ18`（基底のディレクトリは、子の名前空間の出力先と重ならない）が断る。基底の公開の名前の一覧は、`golang.PublicTestNames`（`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）。相乗りが、このパッケージに足すファイルの決まりは、Requirement.GO_REQ2（配置）の「相乗りのファイル」。
 	// - 失敗の文面（`t.Fatalf`）は、`runtime` の誤りと同じに、英語で書く。
@@ -1360,7 +1360,7 @@ type Requirements interface {
 	//
 	// ### 葉の op
 	//
-	// 葉（`Shape.Leaves`。Requirement.GO_REQ7（実装を受け取る口）の「Leaves」）ごとに、結果ごとのケースを受け取るインターフェース `<Op>Cases` と、ケース一つの構造体 `<Op>Case` を出す。その後ろに、葉をまとめる `LeafCases` と、走らせる `RunLeaves` を出す。
+	// 人が実装する op（`Shape.Leaves`。Requirement.GO_REQ7（実装を受け取る口）の「Leaves」）ごとに、結果ごとのケースを受け取るインターフェース `<Op>Cases` と、ケース一つの構造体 `<Op>Case` を出す。その後ろに、それらをまとめる `LeafCases` と、走らせる `RunLeaves` を出す。
 	//
 	// ```ts
 	// // 説明のコメント: パスワードが合わなければ InvalidCredentials（人が書く）
@@ -1370,7 +1370,7 @@ type Requirements interface {
 	// ```
 	//
 	// ```go
-	// // CheckPasswordCases は、葉 server.checkPassword の、結果ごとのケース。結果の数だけ、メソッドがある。
+	// // CheckPasswordCases は、op server.checkPassword の、結果ごとのケース。結果の数だけ、メソッドがある。
 	//
 	//	type CheckPasswordCases interface {
 	//		// OK は、正常に終わるケース。
@@ -1379,31 +1379,31 @@ type Requirements interface {
 	//		InvalidCredentials() CheckPasswordCase
 	//	}
 	//
-	// // CheckPasswordCase は、葉 server.checkPassword の、ケース一つ: 渡す引数と、足りない確かめ。
+	// // CheckPasswordCase は、op server.checkPassword の、ケース一つ: 渡す引数と、足りない確かめ。
 	//
 	//	type CheckPasswordCase struct {
 	//		User     pkgtype.User
 	//		Password pkgtype.Password
-	//		// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	//		// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	//		Then func(t *testing.T, err error)
 	//	}
 	//
-	// // NewSessionCases は、葉 server.newSession の、結果ごとのケース。結果の数だけ、メソッドがある。
+	// // NewSessionCases は、op server.newSession の、結果ごとのケース。結果の数だけ、メソッドがある。
 	//
 	//	type NewSessionCases interface {
 	//		// OK は、正常に終わるケース。
 	//		OK() NewSessionCase
 	//	}
 	//
-	// // NewSessionCase は、葉 server.newSession の、ケース一つ: 渡す引数と、足りない確かめ。
+	// // NewSessionCase は、op server.newSession の、ケース一つ: 渡す引数と、足りない確かめ。
 	//
 	//	type NewSessionCase struct {
 	//		User pkgtype.User
-	//		// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	//		// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	//		Then func(t *testing.T, got pkgtype.Session, err error)
 	//	}
 	//
-	// // LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+	// // LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 	// // メソッドが一つでも足りない値は、RunLeaves に渡すところでコンパイルできない。
 	//
 	//	type LeafCases interface {
@@ -1411,8 +1411,8 @@ type Requirements interface {
 	//		NewSession() NewSessionCases
 	//	}
 	//
-	// // RunLeaves は、葉ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
-	// // ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
+	// // RunLeaves は、op ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
+	// // ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
 	//
 	//	func RunLeaves(t *testing.T, leaves server.Leaves, c LeafCases) {
 	//		t.Run("server.checkPassword", func(t *testing.T) {
@@ -1459,11 +1459,11 @@ type Requirements interface {
 	// - **`<Op>Cases` のメソッド**は、結果（必要なケースと、結果の名前の持ち主は、`language.contracts.Base.UnitTests` の「葉の op」）ごとに一つで、名前は、結果の名前のまま（`OK`、`InvalidCredentials`）。
 	// - **テストの名前**（ラベル `<op の FQN>/<結果>`。`language.contracts.Base.UnitTests`）は、`t.Run` を、op と結果の、二段に重ねて作る。
 	// - **`<Op>Case` のフィールド**は、op の引数（`Op.params` の順）。名前は、フィールド名と同じ決まり（先頭を大文字に。Requirement.GO_REQ3（名前））。`Then` と当たる引数（`then`）は、`Then_`。型は、引数の Go の型。その後ろに `Then`。
-	// - **`Then`** は、戻り値を持つ op なら `func(t *testing.T, got <戻り値の型>, err error)`、持たない op なら `func(t *testing.T, err error)`。走らせる側が、結果の見分けを済ませた後に、呼ぶ。例外のケースでは、`err` から、例外が運ぶ値を確かめられる（`errors.As`）。`got` は、例外のケースでは、葉が返した値のまま（ふつうは、零値）。
+	// - **`Then`** は、戻り値を持つ op なら `func(t *testing.T, got <戻り値の型>, err error)`、持たない op なら `func(t *testing.T, err error)`。走らせる側が、結果の見分けを済ませた後に、呼ぶ。例外のケースでは、`err` から、例外が運ぶ値を確かめられる（`errors.As`）。`got` は、例外のケースでは、op が返した値のまま（ふつうは、零値）。
 	// - **走らせる側の確かめ**（確かめることの持ち主は、`language.contracts.Base.UnitTests` の「葉の op」）: 失敗が返らないことは `err == nil`。返った失敗が、その例外であることは `errors.As`（Requirement.GO_REQ4（型）の「exception」）。絞り込んだ戻り値の判定は、判定関数 `Classify<C>`。
-	// - **`RunLeaves` の引数**は、`t`、`leaves`（`<入口>.Leaves`）、戻り値の確かめに使う分類の述語（`<C>Cases`。分類の FQN の辞書順。名前は、分類の名前の先頭を小文字にしたもの。Go の予約語か事前宣言の識別子、本体が決まった名前で使う識別子、このファイルの import の名前、先に並んだ述語の名前と当たれば、当たらなくなるまで末尾に `_`）、`c`（`LeafCases`）。述語を使う葉がなければ、`t`、`leaves`、`c` の三つ。
-	// - 葉は、`leaves` のメソッドを、直に呼ぶ（`Ops` を通さない）。`ctx` は `context.Background()`。
-	// - **`calls` の op**（Requirement.GO_REQ7（実装を受け取る口）の「calls の op」。対象と、結果の持ち主は、`language.contracts.Base.UnitTests` の「calls の op」。決定 LANG_ADR505）の `<Op>Case` は、op の引数の前に、フィールド `Calls <入口>.<Op>Calls` を持つ: 葉に渡す、呼べる相手の実装で、人が書く（呼ぶ先の結果を、ケースごとに決める）。走らせる側は、葉を `leaves.<Op>(context.Background(), k.Calls, <引数>)` で呼ぶ。ほかの op、状態の単位、別の名前空間は、通らない。`Calls` と当たる引数（`calls`）は、`Calls_`。
+	// - **`RunLeaves` の引数**は、`t`、`leaves`（`<入口>.Leaves`）、戻り値の確かめに使う分類の述語（`<C>Cases`。分類の FQN の辞書順。名前は、分類の名前の先頭を小文字にしたもの。Go の予約語か事前宣言の識別子、本体が決まった名前で使う識別子、このファイルの import の名前、先に並んだ述語の名前と当たれば、当たらなくなるまで末尾に `_`）、`c`（`LeafCases`）。述語を使う op がなければ、`t`、`leaves`、`c` の三つ。
+	// - 走らせる側は、`leaves` のメソッドを、直に呼ぶ（`Ops` を通さない）。`ctx` は `context.Background()`。
+	// - **`calls` の op**（Requirement.GO_REQ7（実装を受け取る口）の「calls の op」。対象と、結果の持ち主は、`language.contracts.Base.UnitTests` の「calls の op」。決定 LANG_ADR505）の `<Op>Case` は、op の引数の前に、フィールド `Calls <入口>.<Op>Calls` を持つ: op に渡す、呼べる相手の実装で、人が書く（呼ぶ先の結果を、ケースごとに決める）。走らせる側は、op を `leaves.<Op>(context.Background(), k.Calls, <引数>)` で呼ぶ。ほかの op、状態の単位、別の名前空間は、通らない。フィールド名が `Calls` になる引数（`Calls`）は、`Calls_`。
 	//
 	// この節の細部は、決定 GO_ADR38 が決めた。
 	//
@@ -1699,7 +1699,7 @@ type Requirements interface {
 	// f := new(servertest.Fakes)                           // 零値のまま、使える
 	// f.Store.Sessions.SessionByToken.Returns(&session)    // 端（read fn）が返す値を言う
 	// f.Mailer.Send.Throws(pkgtype.NotificationFailed{})   // 外の仕組みの op が、例外を投げる
-	// ops := servertest.NewOps(f, leaves)                  // 配線と、葉（leaves）は、本物
+	// ops := servertest.NewOps(f, leaves)                  // 配線と、人が実装する op（leaves）は、本物
 	// _, err := ops.PlaceOrder(ctx, in)
 	// n := len(f.Store.Orders.CreateOrder.Calls)           // どの効果が、何の値で、呼ばれたか
 	// ```
@@ -1720,7 +1720,7 @@ type Requirements interface {
 	//
 	// | `New` の引数 | にせものの型 | 言われていないとき |
 	// |---|---|---|
-	// | `leaves` | `LeavesFake`。フィールドは、葉ごとに一つ（`Leaves` の並び） | 本物の葉（`NewOps` に渡したもの）を呼ぶ |
+	// | `leaves` | `LeavesFake`。フィールドは、op ごとに一つ（`Leaves` の並び） | 本物（`NewOps` に渡したもの）を呼ぶ |
 	// | 状態の単位 | `<状態>StateFake`。フィールドは、単位のメソッドごとに一つ（Requirement.GO_REQ7（実装を受け取る口）の「状態の単位」の並び: 形で決まる問い合わせ、形で決まる命令、`read`、効果。状態の分類は、述語、効果） | 零値を返す。失敗は、ない |
 	// | 分類の述語 | `<C>CasesFake`。メソッド `Is(k <C>)` | 本物の述語（`NewOps` に渡したもの）を呼ぶ |
 	// | 別の名前空間 | 下の「別の名前空間」 | — |
@@ -1750,8 +1750,8 @@ type Requirements interface {
 	// ```
 	//
 	// - **フィールドの型**は、メソッドが値を返すなら `runtime.Fake[A, R]`、返さないなら `runtime.FakeVoid[A]`（パッケージ runtime の説明（plugins/go/runtime/doc.go））。`R` は、メソッドの戻り値の型（`error` の前のもの）。フィールドの名前は、メソッドの名前。コメントは、書かない（何のメソッドかは、口のインターフェースのコメントが言う）。
-	// - **`A` は、呼ばれた引数を覚える、名前のない構造体**: フィールドは、メソッドの引数（`ctx` と、継ぎ目の `body` と、`calls` の op の口 `calls` を除く。宣言の順）。`calls` の op の口は、本物の葉を呼ぶ関数にだけ渡す。名前は、フィールド名と同じ決まり（Requirement.GO_REQ3（名前））、型は、引数の Go の型。引数がなければ `struct{}`。形で決まる命令の引数は、`Value`。
-	// - **口を満たすのは、非公開の型**（にせものの型の名前の、先頭を小文字にしたもの: `sessionsStateFake`）。フィールドは、にせもの `f` と、本物を包むもの（`leaves` と、分類の述語）は、本物 `impl`。メソッドは、口のメソッドのすべてで、どれも、`o.f.<メソッド>.Call(<覚える引数>, <本物>)` を返す。`<本物>` は、葉は、本物の葉を呼ぶ関数、継ぎ目は、`body` を呼ぶ関数、状態の単位と、別の名前空間は `nil`。型のすぐ後ろに、口を満たすことの確かめ（`var _ <口> = <型>{}`）を置く。レシーバは `o`。
+	// - **`A` は、呼ばれた引数を覚える、名前のない構造体**: フィールドは、メソッドの引数（`ctx` と、継ぎ目の `body` と、`calls` の op の口 `calls` を除く。宣言の順）。`calls` の op の口は、本物の op を呼ぶ関数にだけ渡す。名前は、フィールド名と同じ決まり（Requirement.GO_REQ3（名前））、型は、引数の Go の型。引数がなければ `struct{}`。形で決まる命令の引数は、`Value`。
+	// - **口を満たすのは、非公開の型**（にせものの型の名前の、先頭を小文字にしたもの: `sessionsStateFake`）。フィールドは、にせもの `f` と、本物を包むもの（`leaves` と、分類の述語）は、本物 `impl`。メソッドは、口のメソッドのすべてで、どれも、`o.f.<メソッド>.Call(<覚える引数>, <本物>)` を返す。`<本物>` は、人が実装する op は、本物の op を呼ぶ関数、継ぎ目は、`body` を呼ぶ関数、状態の単位と、別の名前空間は `nil`。型のすぐ後ろに、口を満たすことの確かめ（`var _ <口> = <型>{}`）を置く。レシーバは `o`。
 	// - **にせものの型と、口を満たす型を、分ける**のは、Go では、フィールドとメソッドが、同じ名前を持てないため。口を満たす型は、公開しない: にせものを、口に渡すのは、`NewOps` だけ。
 	// - **`<C>CasesFake`** は、フィールドを公開せず、メソッド `Is` だけを持つ。`Is(k)` の後は、値によらず、ケース `k` の述語が真、ほかの述語が偽を返す（本物の述語は、呼ばない）。ない側のケース（述語を持たない。Requirement.GO_REQ8（配線の本体）の「分類」）は、`Is` では、入らせられない（値がないことで、決まる）。
 	//
@@ -1767,7 +1767,7 @@ type Requirements interface {
 	// func (f *StandingCasesFake) Is(k pay.Standing) { f.set, f.kind = true, k }
 	// ```
 	//
-	// - コメント: にせものの型は、`// <型> は、<もの>（<口>）のにせもの。<フィールドの言い方>。` と、二行目に、言われていないときの振る舞い。`<もの>` は、`人が実装する葉の op`、`状態 <FQN> の単位`、`名前空間 <M> の op`、`継ぎ目`。口を満たす型は、`// <型> は、<にせものの型> を、<口> にする。`
+	// - コメント: にせものの型は、`// <型> は、<もの>（<口>）のにせもの。<フィールドの言い方>。` と、二行目に、言われていないときの振る舞い。`<もの>` は、`人が実装する op`、`状態 <FQN> の単位`、`名前空間 <M> の op`、`継ぎ目`。口を満たす型は、`// <型> は、<にせものの型> を、<口> にする。`
 	//
 	// ### 別の名前空間
 	//
@@ -1793,7 +1793,7 @@ type Requirements interface {
 	// // Fakes は、名前空間 server の、テストの中の組み立て（NewOps）に使う、にせもの。フィールドは、New の引数の順。零値のまま、使える。
 	//
 	//	type Fakes struct {
-	//		// Leaves は、葉のにせもの。言われていない葉は、本物を呼ぶ。
+	//		// Leaves は、人が実装する op のにせもの。言われていない op は、本物を呼ぶ。
 	//		Leaves LeavesFake
 	//		// Mailer は、名前空間 mailer（単位がない）の op のにせもの。
 	//		Mailer MailerOpsFake
@@ -1812,7 +1812,7 @@ type Requirements interface {
 	//
 	// ```
 	//
-	// - **`Fakes`** のフィールドは、`New` の引数ごとに一つ（引数を取らない出力を通す、別の名前空間には、ない）。名前は、`New` の引数の名前を、フィールド名にしたもの（先頭を大文字に）。コメントは、種類ごとに決まった一行: 葉は、例のとおり。状態の単位は `// <名前> は、状態 <FQN> の単位のにせもの。`、分類の述語は `// <名前> は、分類 <FQN> の述語のにせもの。言われていなければ、本物の述語を呼ぶ。`、別の名前空間と、継ぎ目は、例のとおり（出力の場所は、その出力の `Dir`）。相手の入口の op のにせものは `// <名前> は、名前空間 <FQN> の、入口の op のにせもの（相手の入口は、流れの端: その先は、通さない）。`
+	// - **`Fakes`** のフィールドは、`New` の引数ごとに一つ（引数を取らない出力を通す、別の名前空間には、ない）。名前は、`New` の引数の名前を、フィールド名にしたもの（先頭を大文字に）。コメントは、種類ごとに決まった一行: `Leaves` は、例のとおり。状態の単位は `// <名前> は、状態 <FQN> の単位のにせもの。`、分類の述語は `// <名前> は、分類 <FQN> の述語のにせもの。言われていなければ、本物の述語を呼ぶ。`、別の名前空間と、継ぎ目は、例のとおり（出力の場所は、その出力の `Dir`）。相手の入口の op のにせものは `// <名前> は、名前空間 <FQN> の、入口の op のにせもの（相手の入口は、流れの端: その先は、通さない）。`
 	// - **`NewOps` の引数**は、`f *Fakes` の後ろに、人が書いたもの: この出力の `leaves`（`<入口>.Leaves`）、分類の述語（`New` と同じ名前、同じ順。型は `<C>Cases`）、その後ろに、本物を通す別の名前空間の出力の `NewOps` が取る、人が書いたものを、別の名前空間の順に（名前は、`<別の名前空間の引数の名前><その引数の名前の先頭を大文字にしたもの>`: `storeLeaves`）。先に並んだ名前、`f`、このファイルの import の名前と当たれば、当たらなくなるまで、末尾に `_`。人が書いたものを、名前のある構造体ではなく、位置引数で受け取るのは、渡し忘れを、コンパイルエラーにするため（`CLAUDE.md`「実装の漏れは、コンパイルエラーにする」）。
 	// - **`NewOps` の本体**は、入口の `New` を、一度、呼ぶ。引数は、`New` の引数の順に、口を満たす型の値（`<型>{&f.<フィールド>[, <本物>]}`）か、本物を通す出力の `NewOps(…)` / `New()`。効果の入口の確かめ（Requirement.GO_REQ7（実装を受け取る口）の「効果の入口の確かめ」）は、`New` が包むので、にせものの単位にも、掛かる。
 	// - **`NewOps` のコメント**は、例の二行。二行目の括弧の中は、人が書いたものの引数の名前を、「、」でつないだもの。人が書いたものを取らなければ、一行目だけ。
@@ -1926,7 +1926,7 @@ type Requirements interface {
 	//
 	// 同じ名前空間の、同じ組（型の位置の名前か、実行・適用されるものの名前か）の二つの宣言の名前が、大文字化で同じになる仕様（`scalar id` と `scalar Id`、op `foo` と op `Foo`、同じ状態の read `findUser` と効果 `FindUser`）は、ここに届く前に、言語の検査が断る（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ11`: 大文字・小文字と `_` だけが違う名前）。
 	//
-	// 一つの構造体のフィールドどうし（model のフィールド、例外の引数、葉の op のケースの構造体 `<Op>Case` の、引数ごとのフィールド）が、大文字化で同じになる仕様（フィールド `id` と `Id`、例外の引数 `code` と `Code`）も、ここに届く前に、言語の検査が断る（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と `_` だけが違う名前）。`<Op>Case` の `Then` と同じになる引数のフィールドは、`Then_` にする（Requirement.GO_REQ12（単体テストの口））ので、当たらない。
+	// 一つの構造体のフィールドどうし（model のフィールド、例外の引数、人が実装する op のケースの構造体 `<Op>Case` の、引数ごとのフィールド）が、大文字化で同じになる仕様（フィールド `id` と `Id`、例外の引数 `code` と `Code`）も、ここに届く前に、言語の検査が断る（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と `_` だけが違う名前）。`<Op>Case` の `Then` と同じになる引数のフィールドは、`Then_` にする（Requirement.GO_REQ12（単体テストの口））ので、当たらない。
 	//
 	// 名前の作り方の持ち主は Requirement.GO_REQ3（名前）。
 	// 指している設計: hozo.gobase.NameCollision

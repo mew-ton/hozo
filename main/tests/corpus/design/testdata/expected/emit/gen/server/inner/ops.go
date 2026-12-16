@@ -98,7 +98,7 @@ type Ops interface {
 	AttachWarranty(ctx context.Context, in AttachWarrantyInput) (WarrantyLine, error)
 }
 
-// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
+// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
 // 実装は New の引数 leaves に渡す。メソッドが一つでも足りない値は、渡すところでコンパイルできない。
 type Leaves interface {
 	// Authenticate は op server.authenticate。

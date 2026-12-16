@@ -410,7 +410,8 @@ func (a *analyzer) checkSTATE3(s *symbol, d *ast.StateDecl, t ir.Type) ir.Type {
 }
 
 // lowerDeclParams は exception / effect / read の引数の並び（plugins/language/docs/ir.md の OpParam）。型は「型」の位置と同じに解決する
-// （op の引数と同じ扱い）。
+// （op の引数と同じ扱い）。引数に付けたデコレータ（OpParam.decorators。決定 LANG_ADR431）は、付け先 param の適用として、
+// lowerApplications が下ろす（addParamSites）。
 func (a *analyzer) lowerDeclParams(params []*ast.OpParam, sc *scope) []ir.OpParam {
 	var out []ir.OpParam
 	for _, p := range params {
@@ -426,6 +427,32 @@ func (a *analyzer) lowerDeclParams(params []*ast.OpParam, sc *scope) []ir.OpPara
 	return out
 }
 
+// paramSite は、引数一つに付けたデコレータの適用を下ろす場所。
+type paramSite struct {
+	name string
+	site *appSite
+}
+
+// addParamSites は、引数に付けたデコレータ（main/docs/grammar.md「decorator の宣言」の Target の param）を、付け先 param の適用として
+// 登録する。out は params から lowerDeclParams（か lowerOp）が作った並び（nil の引数を除いた、同じ順）で、並びを作り終えてから呼ぶ。
+func (a *analyzer) addParamSites(params []*ast.OpParam, out []ir.OpParam, sc *scope) []paramSite {
+	var sites []paramSite
+	i := 0
+	for _, p := range params {
+		if p == nil {
+			continue
+		}
+		if i >= len(out) {
+			break
+		}
+		if site := a.addSite(p.Decorators, siteParam, sc, &out[i].Decorators); site != nil {
+			sites = append(sites, paramSite{name: out[i].Name, site: site})
+		}
+		i++
+	}
+	return sites
+}
+
 // lowerException は exception（plugins/language/docs/ir.md「state / exception / effect」）。引数は例外の作り方。
 // 形と本体（main/docs/check.md「例外の形と本体」）があれば、形は model への参照で（でなければ TYPE_REQ21）、本体は、
 // 引数を受け取り、形を返す op の配線と同じに下ろす（lowerWirings。書けない文は WIRE_REQ17）。
@@ -434,6 +461,7 @@ func (a *analyzer) lowerException(s *symbol, d *ast.ExceptionDecl, sc *scope) bu
 	e := &ir.Exception{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span, Exported: d.Export}
 	a.addSite(d.Decorators, siteException, sc, &e.Decorators)
 	e.Params = a.lowerDeclParams(d.Params, sc)
+	a.addParamSites(d.Params, e.Params, sc)
 	for _, p := range d.Params {
 		if p == nil {
 			continue
@@ -485,9 +513,10 @@ func (a *analyzer) lowerAmbient(s *symbol, d *ast.AmbientDecl, sc *scope) buildi
 // 照らさない（main/docs/check.md「read と効果」）。
 func (a *analyzer) lowerEffect(s *symbol, d *ast.EffectDecl, sc *scope) building {
 	b := a.base(s, d.Doc, d.Span, docContext{params: paramNames(d.Params), hasParams: true})
-	e := &ir.Effect{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span}
-	a.addSite(d.Decorators, siteEffect, sc, &e.Decorators)
+	e := &ir.Effect{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span, Implicit: d.Implicit}
+	site := a.addSite(d.Decorators, siteEffect, sc, &e.Decorators)
 	e.Params = a.lowerDeclParams(d.Params, sc)
+	a.callCarriers = append(a.callCarriers, &callCarrier{kind: siteEffect, sym: s, decl: site, params: a.addParamSites(d.Params, e.Params, sc), out: &e.Carried.Calls, effect: e})
 	// TYPE_REQ17: 効果が返せるのは void だけ。戻り値は、省くか、void と書く（main/docs/grammar.md「関数の宣言」）
 	if d.Return != nil && !d.Return.Void {
 		a.errorf("TYPE_REQ17", d.Return.Span, "effect fn %s は、値を返せない（効果の戻り値は、省くか、void と書く）", s.fqn)
@@ -741,9 +770,10 @@ func (a *analyzer) checkSTATE8(s *symbol, op ir.Operation, r *ast.RowClause, aft
 // 引数と結果の型は、書かれたままの約束で、宛先の状態の型とは照らさない（同「read と効果」）。
 func (a *analyzer) lowerRead(s *symbol, d *ast.ReadDecl, sc *scope) building {
 	b := a.base(s, d.Doc, d.Span, docContext{params: paramNames(d.Params), hasParams: true})
-	rd := &ir.Read{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span}
-	a.addSite(d.Decorators, siteRead, sc, &rd.Decorators)
+	rd := &ir.Read{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span, Implicit: d.Implicit}
+	site := a.addSite(d.Decorators, siteRead, sc, &rd.Decorators)
 	rd.Params = a.lowerDeclParams(d.Params, sc)
+	a.callCarriers = append(a.callCarriers, &callCarrier{kind: siteRead, sym: s, decl: site, params: a.addParamSites(d.Params, rd.Params, sc), out: &rd.Carried.Calls, read: rd})
 	// TYPE_REQ17: read は値を返す。省いた形、void、never は書けない（main/docs/grammar.md「関数の宣言」）
 	switch {
 	case d.Return == nil:
@@ -759,6 +789,10 @@ func (a *analyzer) lowerRead(s *symbol, d *ast.ReadDecl, sc *scope) building {
 		if t, ok := a.lowerType(d.Result, sc); ok {
 			rd.Returns = t
 		}
+	}
+	if d.Implicit {
+		// implicit read fn は、宛先を持たない（付けた先の read fn から引き継ぐ。plugins/language/docs/ir.md「read」）
+		return rd
 	}
 	r, ok := a.resolve(d.On, sc, acState)
 	if !ok {
@@ -1654,7 +1688,10 @@ func (a *analyzer) subjectKindOf(t ast.Type, sc *scope) (subjectKind, *symbol) {
 // lowerOp は op。配線の本体は lowerWirings で下ろす。Signature は零値のまま（main/internal/check が埋める）。
 func (a *analyzer) lowerOp(s *symbol, d *ast.OpDecl, sc *scope) building {
 	params := map[string]*opParamInfo{}
-	op := &ir.Op{Name: s.fqn, Span: a.irSpan(d.Span)}
+	op := &ir.Op{Name: s.fqn, Span: a.irSpan(d.Span), Implicit: d.Implicit, Calls: []ir.Callee{}}
+	if d.Extern != nil {
+		op.Extern = ir.Opt(d.Extern.Value)
+	}
 	for _, p := range d.Params {
 		if p == nil {
 			continue
@@ -1680,13 +1717,19 @@ func (a *analyzer) lowerOp(s *symbol, d *ast.OpDecl, sc *scope) building {
 			op.Returns = t
 		}
 	}
+	var firstCalls *ast.CallsClause
+	for _, c := range d.Clauses {
+		if cc, ok := c.(*ast.CallsClause); ok && firstCalls == nil {
+			firstCalls = cc
+		}
+	}
 	for _, c := range d.Clauses {
 		switch c := c.(type) {
 		case *ast.EffectsClause:
-			a.checkSTATE5(s, d, c.Span, "effects")
+			a.checkSTATE5(s, d, firstCalls, c.Span, "effects")
 			op.Effects = append(op.Effects, a.lowerOpEffects(c, sc)...)
 		case *ast.ReadsClause:
-			a.checkSTATE5(s, d, c.Span, "reads")
+			a.checkSTATE5(s, d, firstCalls, c.Span, "reads")
 			for _, r := range a.lowerReads(c, sc) {
 				if !containsRef(op.Reads, r) {
 					op.Reads = append(op.Reads, r)
@@ -1694,22 +1737,45 @@ func (a *analyzer) lowerOp(s *symbol, d *ast.OpDecl, sc *scope) building {
 			}
 		case *ast.ThrowsClause:
 			op.Throws = append(op.Throws, a.lowerThrows(c, sc))
+		case *ast.CallsClause:
+			for _, callee := range a.lowerOpCalls(s, d, c, sc) {
+				if !containsRef(op.Calls, callee) {
+					op.Calls = append(op.Calls, callee)
+				}
+			}
 		}
 	}
 	a.checkREL1(s.fqn, op.Throws, d.Span)
-	if site := a.addSite(d.Decorators, siteOp, &scope{ns: s.ns, opParams: &opParamScope{decl: s.fqn, params: params}}, &op.Decorators); site != nil {
-		site.op = &opSite{sym: s, decl: d, op: op}
+	// WIRE_REQ19: calls の節と本体を、両方書いた（main/docs/check.md「`calls` を持つ op」）。位置は、最初の calls の節の頭の calls
+	if firstCalls != nil && d.Body != nil {
+		a.errorf("WIRE_REQ19", keywordSpan(firstCalls.Span, "calls"), "op %s は、calls の節と本体を、両方は持てない（calls の op は、呼ぶ先だけを宣言し、中身は人が書く。本体を書くなら、calls の節を外す）", s.fqn).
+			Related = []diag.Related{related(d.Body.Span, "本体")}
 	}
+	opScope := &scope{ns: s.ns, opParams: &opParamScope{decl: s.fqn, params: params}}
+	declSite := a.addSite(d.Decorators, siteOp, opScope, &op.Decorators)
+	if declSite != nil {
+		declSite.op = &opSite{sym: s, decl: d, op: op}
+	}
+	a.callCarriers = append(a.callCarriers, &callCarrier{kind: siteOp, sym: s, decl: declSite, params: a.addParamSites(d.Params, op.Params, opScope), out: &op.Carried.Calls})
 	if d.Body != nil {
 		a.wirings = append(a.wirings, &wiringJob{sym: s, decl: d, op: op})
 	}
 	return op
 }
 
-// checkSTATE5 は STATE_REQ5（main/docs/check.md「状態と効果」）: 葉の op（本体を持たない op）が reads か effects の節を書いた。
-// 葉は人が中身を書く op で、状態に触れない（同「葉の op」）。節ごとに一つ。位置はその節。
-func (a *analyzer) checkSTATE5(s *symbol, d *ast.OpDecl, span source.Span, clause string) {
-	if d.Body != nil {
+// keywordSpan は、span の頭の語 word の範囲（節の頭の語を、診断の位置にするため）。
+func keywordSpan(span source.Span, word string) source.Span {
+	end := span.Start + source.Offset(len(word))
+	if end > span.End {
+		end = span.End
+	}
+	return source.Span{File: span.File, Start: span.Start, End: end}
+}
+
+// checkSTATE5 は STATE_REQ5（main/docs/check.md「状態と効果」）: 葉の op（本体も calls の節も持たず、核の印 @extern も付いていない op）が
+// reads か effects の節を書いた。葉は人が中身を書く op で、状態に触れない（同「葉の op」）。節ごとに一つ。位置はその節。
+func (a *analyzer) checkSTATE5(s *symbol, d *ast.OpDecl, calls *ast.CallsClause, span source.Span, clause string) {
+	if d.Body != nil || calls != nil || d.Extern != nil {
 		return
 	}
 	what := "read を"
@@ -1717,6 +1783,79 @@ func (a *analyzer) checkSTATE5(s *symbol, d *ast.OpDecl, span source.Span, claus
 		what = "効果（effect）を"
 	}
 	a.errorf("STATE_REQ5", span, "葉の op %s は %s の節を書けない（葉は状態に触れない。%s宣言して、配線で呼ぶ。main/docs/check.md「葉の op」）", s.fqn, clause, what)
+}
+
+// lowerOpCalls は op の calls の一節（plugins/language/docs/ir.md「op」の calls。main/docs/resolve.md「位置ごとに受け付ける種類」の op の calls の
+// 要素）。受け付けるものは、配線の呼び出しの名前と同じ: op、read、effect、現在の名前空間の状態から辿った「状態.操作」。
+//   - RES_REQ4: implicit の付いた関数（デコレータの implicit calls からだけ呼べる）。
+//   - NS_REQ4: 別の名前空間の、export のない op。NS_REQ5: 別の名前空間の read か effect。RES_REQ5: 別の名前空間の状態の操作。
+//   - STATE_REQ1 / STATE_REQ6: 直に書いた状態の操作が、呼べない操作（配線で直に呼ぶときと同じ）。
+//   - WIRE_REQ20: 核の印 extern のない op の calls に、extern の付いた op。
+func (a *analyzer) lowerOpCalls(s *symbol, d *ast.OpDecl, c *ast.CallsClause, sc *scope) []ir.Callee {
+	var out []ir.Callee
+	for _, n := range c.Calls {
+		r, ok := a.resolve(n, sc, acCallPos)
+		if !ok {
+			continue
+		}
+		if r.kind == rStateOp {
+			if direct, ok := a.directEffect(sc.ns, r, n); ok {
+				out = append(out, ir.EffectCallee{Effect: direct.effect})
+			}
+			continue
+		}
+		if a.rejectImplicitCall(r.sym, n.Span, "op "+s.fqn+" の calls") {
+			continue
+		}
+		switch r.sym.kind {
+		case kindOp:
+			a.checkNS5(r.sym, sc.ns, n.Span)
+			a.checkWIRE20(s, d, r.sym, n.Span)
+			out = append(out, ir.OpCallee{Op: r.sym.fqn})
+		case kindRead:
+			a.checkNS6(r.sym, sc.ns, n.Span)
+			out = append(out, ir.ReadCallee{Read: r.sym.fqn})
+		case kindEffect:
+			a.checkNS6(r.sym, sc.ns, n.Span)
+			out = append(out, ir.EffectCallee{Effect: ir.NamedEffect{Effect: r.sym.fqn}})
+		}
+	}
+	return out
+}
+
+// isImplicit は、宣言 sym が implicit の付いた関数（implicit fn / implicit read fn / implicit effect fn。決定 LANG_ADR503）か。
+func isImplicit(sym *symbol) bool {
+	switch d := sym.node.(type) {
+	case *ast.OpDecl:
+		return d.Implicit
+	case *ast.ReadDecl:
+		return d.Implicit
+	case *ast.EffectDecl:
+		return d.Implicit
+	}
+	return false
+}
+
+// rejectImplicitCall は RES_REQ4（main/docs/resolve.md「位置ごとに受け付ける種類」）: implicit の付いた関数を、配線か op の calls から
+// 直に呼んだ（デコレータの implicit calls からだけ呼べる）。位置は、その名前。where は呼んだ所。報告したら true。
+func (a *analyzer) rejectImplicitCall(sym *symbol, span source.Span, where string) bool {
+	if !isImplicit(sym) {
+		return false
+	}
+	a.errorf("RES_REQ4", span, "%s %s は implicit の付いた関数で、%s からは呼べない（呼べるのは、デコレータの implicit calls だけ）", sym.kind, sym.fqn, where).
+		Related = []diag.Related{related(sym.nameSpan, "%s %s の宣言", sym.kind, sym.fqn)}
+	return true
+}
+
+// checkWIRE20 は WIRE_REQ20（main/docs/check.md「`calls` を持つ op」）: 核の印 extern のない op caller（d）が、extern の付いた op callee を、
+// 本体か calls から呼んだ。位置は、呼んだ名前。Related に、callee の宣言。
+func (a *analyzer) checkWIRE20(caller *symbol, d *ast.OpDecl, callee *symbol, span source.Span) {
+	cd, ok := callee.node.(*ast.OpDecl)
+	if !ok || cd.Extern == nil || d.Extern != nil {
+		return
+	}
+	a.errorf("WIRE_REQ20", span, "op %s は、核の印 @extern の付いた op %s を呼べない（extern の op の中身は既存のコードにあり、Hozo は、それを渡す口を作らない。呼べるのは、extern の付いた op だけ）", caller.fqn, callee.fqn).
+		Related = []diag.Related{related(callee.nameSpan, "op %s の宣言", callee.fqn)}
 }
 
 // lowerOpEffects は op の effects の一節（plugins/language/docs/ir.md「op」の effects）。要素は、名前で書いた効果（effect か、効果の union。
@@ -1867,12 +2006,8 @@ func (a *analyzer) checkTHROWS3(n *neverOp) {
 	}
 	// 6. catches を持つデコレータが付いていない
 	for _, app := range op.Decorators {
-		sym := a.syms[app.Decorator]
-		if sym == nil {
-			continue
-		}
-		dec, ok := a.lower(sym).(*ir.Decorator)
-		if !ok || len(dec.Catches) == 0 {
+		dec := a.decoratorFor(app.Decorator, siteOp)
+		if dec == nil || len(dec.Catches) == 0 {
 			continue
 		}
 		span := n.sym.nameSpan

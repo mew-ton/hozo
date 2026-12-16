@@ -28,7 +28,7 @@ type Ops interface {
 	Nightly(ctx context.Context, item Item) error
 }
 
-// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
+// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
 // 実装は New の引数 leaves に渡す。メソッドが一つでも足りない値は、渡すところでコンパイルできない。
 type Leaves interface {
 	// Issue は領収書を出す
@@ -38,7 +38,7 @@ type Leaves interface {
 	Nightly(ctx context.Context, item Item) error
 }
 
-// StockOps は名前空間 stock の op のうち、この名前空間の配線が呼ぶもの。実装は New の引数 stock に渡す。
+// StockOps は名前空間 stock の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は New の引数 stock に渡す。
 // メソッドの形は相手の op の宣言だけで決まる（どの名前空間から見ても同じ）ので、stock の出力の Ops は、そのまま渡せる。
 type StockOps interface {
 	// Reserve は op stock.reserve: 在庫を引き当てる

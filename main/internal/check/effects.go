@@ -14,12 +14,12 @@ func checkStates(ix *index, c *computer, r *reporter) {
 	}
 }
 
-// checkUnperformed は EFF_REQ2 と READS_REQ2（main/docs/check.md「状態と効果」。warning）: 配線の op が、effects（reads）の節に書いた
+// checkUnperformed は EFF_REQ2 と READS_REQ2（main/docs/check.md「状態と効果」。warning）: 配線か calls の op が、effects（reads）の節に書いた
 // 効果（状態）が、計算した分にない。「計算した分」は、その節を書かなかったものとして計算した、Sig(O, ns(O)) の F（R）:
-// 本体が行き着くもの、運ばれたもの、付いたデコレータの本体と halts が足すもの。作られる本体は、節に書いただけのものを
+// 本体（calls の op なら calls）が行き着くもの、運ばれたもの、付いたデコレータの本体と halts が足すもの。作られる本体は、節に書いただけのものを
 // 行わないので、呼び出しの書き忘れの恐れを、知らせる。葉の op（STATE_REQ5）と、呼び出しが循環している op（WIRE_REQ7）は、対象外。
 func checkUnperformed(ix *index, c *computer, o *ir.Op, ns string, r *reporter) {
-	if o.Body == nil || c.cyclic[o.Name] {
+	if o.Body == nil && len(o.Calls) == 0 || c.cyclic[o.Name] {
 		return
 	}
 	if len(o.Effects) > 0 {

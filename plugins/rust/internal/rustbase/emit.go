@@ -356,6 +356,9 @@ func (e *emitter) prepare() {
 	for _, d := range e.ns.Decls {
 		switch x := d.(type) {
 		case ir.Read:
+			if x.Implicit {
+				continue // implicit read fn は、何も出さない（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ1）
+			}
 			if u := byOwner[ir.Val(x.State)]; u != nil && u.state != nil {
 				r := x
 				u.reads = append(u.reads, &r)
@@ -364,6 +367,9 @@ func (e *emitter) prepare() {
 				e.errorf(codeInternal, x.Name, "read %s の読む状態 %s の単位が、名前空間 %s にない（検査を通った IR には来ないはずの形）", x.Name, ir.Val(x.State), e.view.Viewer)
 			}
 		case ir.Effect:
+			if x.Implicit {
+				continue // implicit effect fn は、何も出さない
+			}
 			owner := e.effectUnitOwner(&x)
 			if u := byOwner[owner]; u != nil {
 				x := x
@@ -381,8 +387,24 @@ func (e *emitter) prepare() {
 	called := map[string]bool{}
 	matched := map[string]bool{} // 単位の対象の配線が match に使う分類
 	for _, d := range e.ns.Decls {
-		if o, ok := ir.As[ir.Op](d); ok && files[o.Span.File] {
+		if o, ok := ir.As[ir.Op](d); ok && files[o.Span.File] && opEmitted(o) {
 			e.inUnit[o.Name] = true
+			if o.Body == nil {
+				// calls の op が calls に書いた相手も、配線が呼ぶものと同じに数える（Requirement.RUST_REQ7 の「calls の op」）
+				for _, c := range o.Calls {
+					switch callee := c.(type) {
+					case ir.OpCallee:
+						called[callee.Op] = true
+					case ir.EffectCallee:
+						if x, isDirect := callee.Effect.(ir.DirectEffect); isDirect {
+							if e.direct[x.State] == nil {
+								e.direct[x.State] = map[string]bool{}
+							}
+							e.direct[x.State][ir.Text(x.Operation)] = true
+						}
+					}
+				}
+			}
 			if o.Body != nil {
 				ir.WalkStatements(o.Body.Statements, func(st ir.Statement) {
 					if x, hasExpr := ir.StatementExpr(st); hasExpr {
@@ -408,7 +430,7 @@ func (e *emitter) prepare() {
 		}
 	}
 	for _, d := range e.ns.Decls {
-		if o, ok := ir.As[ir.Op](d); ok && (e.inUnit[o.Name] || called[o.Name]) {
+		if o, ok := ir.As[ir.Op](d); ok && opEmitted(o) && (e.inUnit[o.Name] || called[o.Name]) {
 			e.ops = append(e.ops, o)
 		}
 	}
@@ -661,10 +683,50 @@ func (e *emitter) typeDecl(d ir.Decl) bool {
 		return !fromOp
 	case ir.Union:
 		return x.Variant == ir.UnionArms
-	case ir.Scalar, ir.Exception, ir.Effect:
+	case ir.Scalar, ir.Exception:
 		return true
+	case ir.Effect:
+		return !x.Implicit // implicit effect fn は、何も出さない（Requirement.RUST_REQ1）
 	}
 	return false
+}
+
+// opEmitted は、op o を、基底が出すか（Requirement.RUST_REQ1 の「出力の対象」）: 核の印 extern の付いた op と、implicit fn は、何も出さない。
+func opEmitted(o *ir.Op) bool { return o != nil && o.Extern == nil && !o.Implicit }
+
+// hasCalls は、N の op o の Leaves のメソッドが、呼べる相手の口 `<Op>Calls` を受け取るか（Requirement.RUST_REQ7 の「calls の op」）:
+// 単位の対象の、本体のない op で、Op.calls が空でないもの。
+func (e *emitter) hasCalls(o *ir.Op) bool {
+	return e.inUnit[o.Name] && opEmitted(o) && o.Body == nil && len(o.Calls) > 0
+}
+
+// callsTrait は、calls の op の口の trait の名前（`CheckoutCalls`）。
+func callsTrait(opName string) string { return rustlang.TypeForm(short(opName)) + "Calls" }
+
+// opDecorator は、op に付いた適用が指すデコレータの宣言: 同じ FQN の宣言が二つ以上あれば（付け先の重ならない、同じ名前の宣言）、
+// 付け先に op を持つもの。なければ、最初のもの。
+func (e *emitter) opDecorator(fqn string) (*ir.Decorator, bool) {
+	var first *ir.Decorator
+	for i := range e.p.Namespaces {
+		for _, d := range e.p.Namespaces[i].Decls {
+			dec, ok := ir.As[ir.Decorator](d)
+			if !ok || dec.Name != fqn {
+				continue
+			}
+			if len(dec.Targets) == 0 {
+				return dec, true
+			}
+			for _, t := range dec.Targets {
+				if _, isOp := t.(ir.DecoratorTargetOp); isOp {
+					return dec, true
+				}
+			}
+			if first == nil {
+				first = dec
+			}
+		}
+	}
+	return first, first != nil
 }
 
 // generate は、すべてのファイルを作る。

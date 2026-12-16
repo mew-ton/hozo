@@ -131,6 +131,17 @@ func (e *emitter) checkNames() {
 			methods.add(golang.MethodName(fqn), "op "+fqn, fqn)
 		}
 	}
+	// calls の op の口（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）: priceOf と store.priceOf を、どちらも書く
+	for _, os := range s.Ops {
+		if !os.Calls {
+			continue
+		}
+		o := e.op(os.FQN)
+		methods := e.names("インターフェース " + golang.CallsTypeName(os.FQN) + "（op " + os.FQN + " の calls）")
+		for _, c := range o.Calls {
+			methods.add(golang.CallsMethod(c), calleeKind(c), os.FQN)
+		}
+	}
 	// 構造体 ops のフィールドと、中身のメソッド（状態 loginBody と、継ぎ目を持つ op login）
 	members := e.names("構造体 ops")
 	for i, p := range s.New {

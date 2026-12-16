@@ -196,7 +196,7 @@ func (e *emitter) seamTests() *seamTestSet {
 			continue
 		}
 		for _, sm := range e.seamsOf(o) {
-			d, ok := ir.As[ir.Decorator](e.lookup(sm.decorator))
+			d, ok := e.opDecorator(sm.decorator)
 			if !ok {
 				e.errorf(codeInternal, sm.decorator, "継ぎ目のデコレータ %s が Program にない（生成器の不具合）", sm.decorator)
 				continue
@@ -456,7 +456,7 @@ func (e *emitter) genTestLeaves() string {
 	for _, lt := range tests {
 		o := lt.op
 		var b strings.Builder
-		b.WriteString(doc(lt.typ+"Cases は、葉 "+o.Name+" の、結果ごとのケース。結果の数だけ、メソッドがある。", ""))
+		b.WriteString(doc(lt.typ+"Cases は、op "+o.Name+" の、結果ごとのケース。結果の数だけ、メソッドがある。", ""))
 		b.WriteString("pub trait " + lt.typ + "Cases {\n")
 		for _, r := range lt.results {
 			if r.exception == "" {
@@ -469,17 +469,20 @@ func (e *emitter) genTestLeaves() string {
 		b.WriteString("}\n")
 		blocks = append(blocks, b.String())
 		b.Reset()
-		b.WriteString(doc(lt.typ+"Case は、葉 "+o.Name+" の、ケース一つ: 渡す引数と、足りない確かめ。", ""))
+		b.WriteString(doc(lt.typ+"Case は、op "+o.Name+" の、ケース一つ: 渡す引数と、足りない確かめ。", ""))
 		b.WriteString("pub struct " + lt.typ + "Case {\n")
+		if e.hasCalls(o) {
+			b.WriteString("    pub calls: Box<dyn " + e.homePath(e.view.Viewer, "") + "::" + callsTrait(o.Name) + ">,\n")
+		}
 		for i, p := range o.Params {
 			b.WriteString("    pub " + lt.fields[i] + ": " + e.rustType(p.Type, o.Name) + ",\n")
 		}
-		b.WriteString("    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。\n")
+		b.WriteString("    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。\n")
 		b.WriteString("    pub then: " + e.thenType(o) + ",\n}\n")
 		blocks = append(blocks, b.String())
 	}
 	var b strings.Builder
-	b.WriteString(doc("LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。\nメソッドが一つでも足りない impl は、コンパイルできない。", ""))
+	b.WriteString(doc("LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。\nメソッドが一つでも足りない impl は、コンパイルできない。", ""))
 	b.WriteString("pub trait LeafCases {\n")
 	for _, lt := range tests {
 		b.WriteString("    fn " + lt.method + "(&self) -> &dyn " + lt.typ + "Cases;\n")
@@ -496,13 +499,16 @@ func (e *emitter) genTestLeaves() string {
 	}
 	params = append(params, "c: &dyn LeafCases")
 	b.Reset()
-	b.WriteString(doc("run_leaves は、葉ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。\nケースの名前は、<op の FQN>/<結果>。ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、then を呼ぶ。", ""))
+	b.WriteString(doc("run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。\nケースの名前は、<op の FQN>/<結果>。ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、then を呼ぶ。", ""))
 	b.WriteString("pub fn run_leaves(" + strings.Join(params, ", ") + ") {\n    let mut s = hozo_runtime::testing::Suite::new();\n")
 	for _, lt := range tests {
 		o := lt.op
-		args := make([]string, len(lt.fields))
-		for i, f := range lt.fields {
-			args[i] = "&k." + f
+		args := make([]string, 0, len(lt.fields)+1)
+		if e.hasCalls(o) {
+			args = append(args, "&*k.calls")
+		}
+		for _, f := range lt.fields {
+			args = append(args, "&k."+f)
 		}
 		for _, r := range lt.results {
 			b.WriteString("    s.case(" + strconv.Quote(o.Name+"/"+r.name) + ", || {\n")

@@ -59,6 +59,7 @@ const (
 	Effects
 	Reads
 	Throws
+	Calls
 	Prevents
 	Keeps
 	Catches
@@ -140,6 +141,7 @@ var Keywords = map[string]Kind{
 	"effects":  Effects,
 	"reads":    Reads,
 	"throws":   Throws,
+	"calls":    Calls,
 	"prevents": Prevents,
 	"keeps":    Keeps,
 	"catches":  Catches,
@@ -209,7 +211,7 @@ func contains(words []string, s string) bool {
 
 // Contextual は文脈キーワード（main/docs/grammar.md「予約語」の二つ目の表）。
 // 決まった位置でだけ意味を持ち、字句としては Ident。
-var Contextual = []string{"outer", "field", "variant", "post", "put", "delete"}
+var Contextual = []string{"outer", "implicit", "field", "variant", "param", "post", "put", "delete"}
 
 // IsContextual は s が文脈キーワードかを返す。
 func IsContextual(s string) bool { return contains(Contextual, s) }

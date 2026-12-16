@@ -227,10 +227,23 @@ func sampleProgram() *Program {
 								Span:      span(f, 25, 18, 25, 35),
 							},
 						},
-						Span:    span(f, 25, 1, 25, 90),
-						Params:  []OpParam{{Name: "id", Type: String(), Span: span(f, 25, 15, 25, 25)}},
+						Span: span(f, 25, 1, 25, 90),
+						// 引数に付けたデコレータ（OpParam.decorators。付け先 param の宣言を選ぶ。版 0.38）
+						Params: []OpParam{{Name: "id", Type: String(), Span: span(f, 25, 15, 25, 25), Decorators: []Application{
+							{
+								Decorator: "server.only",
+								Args:      []Arg{{Param: "column", Value: LiteralValue{Literal: StringLiteral{Value: "id"}}}},
+								Span:      span(f, 25, 15, 25, 25),
+							},
+						}}},
 						Returns: Optional(Ref("server.User")),
 						State:   strp("db"),
+						// デコレータの implicit calls が運ぶ呼び出し（plugins/language/docs/ir.md「op」の CarriedCall。宣言のデコレータが先、引数のデコレータが後ろ）
+						Carried: CarriedCalls{Calls: []CarriedCall{
+							{Callee: OpCallee{Op: "server.mark"}, From: DeclOrigin{Index: 0}},
+							{Callee: OpCallee{Op: "server.mark"}, From: DeclOrigin{Index: 1}},
+							{Callee: OpCallee{Op: "server.mark"}, From: ParamOrigin{Param: "id", Index: 0}},
+						}},
 					},
 					Union{
 						Name: "server.ApiError", Span: span(f, 26, 1, 28, 2),
@@ -342,9 +355,17 @@ func sampleProgram() *Program {
 					// 何度でも書けるデコレータ（plugins/language/docs/ir.md「decorator」の repeatable）
 					Decorator{
 						Name: "server.only", Span: span(f, 44, 51, 44, 51),
-						Params:     []Param{{Name: "column", Type: TypeParam{Types: []Type{String()}}}},
-						Targets:    []DecoratorTarget{TargetRead},
-						Repeatable: true,
+						Params:        []Param{{Name: "column", Type: TypeParam{Types: []Type{String()}}}},
+						Targets:       []DecoratorTarget{TargetRead},
+						Repeatable:    true,
+						ImplicitCalls: []Callee{OpCallee{Op: "server.mark"}},
+					},
+					// 同じ FQN の、付け先の違う宣言（plugins/language/docs/ir.md「デコレータの適用」。決定 LANG_ADR431）
+					Decorator{
+						Name: "server.only", Span: span(f, 44, 51, 44, 51),
+						Params:        []Param{{Name: "column", Type: TypeParam{Types: []Type{String()}}}},
+						Targets:       []DecoratorTarget{TargetParam},
+						ImplicitCalls: []Callee{OpCallee{Op: "server.mark"}},
 					},
 					// reads / effects の節と、残りの引数を持つデコレータ
 					Decorator{
@@ -460,6 +481,18 @@ func sampleProgram() *Program {
 						Name: "server.notify", Span: span(f, 49, 1, 49, 30),
 						Params:  []OpParam{{Name: "in", Type: Ref("server.User"), Span: span(f, 49, 12, 49, 25)}},
 						Returns: nil,
+					},
+					// implicit fn（plugins/language/docs/ir.md「op」の implicit。版 0.38）
+					Op{
+						Name: "server.mark", Span: span(f, 49, 31, 49, 60),
+						Implicit: true,
+						Params:   []OpParam{{Name: "column", Type: String(), Span: span(f, 49, 45, 49, 59)}},
+					},
+					// calls の op と、核の印 @extern（plugins/language/docs/ir.md「op」の calls と extern。版 0.38）
+					Op{
+						Name: "server.sync", Span: span(f, 50, 1, 50, 60),
+						Extern: Opt("legacy/sync.go:Sync"),
+						Calls:  []Callee{OpCallee{Op: "server.notify"}, ReadCallee{Read: "server.userById"}},
 					},
 					Op{
 						Name: "server.page", Span: span(f, 51, 1, 60, 2),

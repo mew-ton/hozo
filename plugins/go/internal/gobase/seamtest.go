@@ -147,7 +147,7 @@ func (e *emitter) genTestSeams() *fileGen {
 	names, catching := append([]string{}, seamBodyNames...), false
 	for _, sm := range e.shape.Seams {
 		o, _ := ir.As[ir.Op](e.lookup(sm.Op))
-		d, _ := ir.As[ir.Decorator](e.lookup(sm.Decorator))
+		d, _ := golang.OpDecorator(e.p, sm.Decorator)
 		if o == nil || d == nil {
 			continue
 		}
@@ -162,7 +162,7 @@ func (e *emitter) genTestSeams() *fileGen {
 	entry := f.im.Qualifier(e.view.Viewer)
 	decs := map[string]*ir.Decorator{}
 	for _, fqn := range decorators {
-		d, _ := ir.As[ir.Decorator](e.lookup(fqn))
+		d, _ := golang.OpDecorator(e.p, fqn)
 		if d == nil {
 			e.errorf(codeInternal, fqn, "継ぎ目のデコレータ %s が Program にない（生成器の不具合）", fqn)
 			return nil

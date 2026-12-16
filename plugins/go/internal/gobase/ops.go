@@ -14,7 +14,7 @@ import (
 const (
 	commentOpsEntry = "Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。New が返す。"
 	commentOpsInner = "Ops は、この名前空間のすべての op（export の有無によらない）。宣言順。New が返す。テストは、内部の op をここから呼ぶ。"
-	commentLeaves   = "Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。\n" +
+	commentLeaves   = "Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。\n" +
 		"実装は New の引数 %s に渡す。メソッドが一つでも足りない値は、渡すところでコンパイルできない。"
 	commentMissing = "メソッドが一つでも足りない値は、渡すところでコンパイルできない。"
 	commentSeams   = "Seams は、継ぎ目: 単位のトランスパイラが継ぎ目を宣言したデコレータの、op への適用ごとに、メソッド一つ。実装は New の引数 %s に渡す。\n" + commentMissing
@@ -33,7 +33,7 @@ func (e *emitter) seamsComment() string {
 
 // depTypeComment は、別の名前空間の口 `<M>Ops` のコメント。
 func depTypeComment(d golang.Dep) string {
-	return comment(d.TypeName + " は名前空間 " + d.Namespace + " の op のうち、この名前空間の配線が呼ぶもの。実装は New の引数 " + d.Param + " に渡す。\n" +
+	return comment(d.TypeName + " は名前空間 " + d.Namespace + " の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は New の引数 " + d.Param + " に渡す。\n" +
 		"メソッドの形は相手の op の宣言だけで決まる（どの名前空間から見ても同じ）ので、" + d.Namespace + " の出力の Ops は、そのまま渡せる。")
 }
 
@@ -152,9 +152,15 @@ func (e *emitter) genOps() *fileGen {
 			}
 			o := e.op(fqn)
 			f.print(indent(opComment(o)))
-			f.printf("\t%s\n", f.signature(o))
+			f.printf("\t%s\n", e.leafSignature(f, o, ""))
 		}
 		f.print("}\n\n")
+		// calls の op の口と、その実装（Leaves の並び）
+		for _, fqn := range s.Leaves {
+			if e.ops[fqn].Calls {
+				e.genCalls(f, e.op(fqn))
+			}
+		}
 	}
 
 	// <Ns>Ops（名前空間の FQN の辞書順）
@@ -248,7 +254,7 @@ func (e *emitter) genOps() *fileGen {
 			f.printf("func (o *ops) %s {\n\treturn %s\n}\n\n", f.signature(o), e.neverValue(f, o))
 		default:
 			// 葉: 実装を呼んで、そのまま返す（どの op も error を返すので、いつも return）
-			f.printf("func (o *ops) %s {\n\treturn %s(%s)\n}\n\n", f.signature(o), e.implExpr(os), e.args(o))
+			f.printf("func (o *ops) %s {\n\treturn %s\n}\n\n", f.signature(o), e.implCall(os, o))
 		}
 	}
 	return f
@@ -265,6 +271,19 @@ func (e *emitter) implExpr(os golang.OpShape) string {
 	}
 	e.errorf(codeInternal, os.FQN, "op %s の置き場（%d）を知らない（生成器の不具合）", os.FQN, os.Place)
 	return "nil"
+}
+
+// implCall は、op の実装（中身）を、op の引数のまま呼ぶ式。calls の op は、口の実装を、ctx の後ろに渡す
+// （plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「New」の表: `o.leaves.<Op>(ctx, <op>Calls{o}, <引数>)`）。
+func (e *emitter) implCall(os golang.OpShape, o *ir.Op) string {
+	if os.Calls {
+		as := []string{"ctx", golang.CallsImplName(o.Name) + "{o}"}
+		for _, p := range o.Params {
+			as = append(as, golang.LocalName(p.Name, e.reserved))
+		}
+		return e.implExpr(os) + "(" + strings.Join(as, ", ") + ")"
+	}
+	return e.implExpr(os) + "(" + e.args(o) + ")"
 }
 
 // neverException は、never を返す op が投げる例外の FQN（throws の例外は、ちょうど一つ。THROWS_REQ1）。
@@ -305,7 +324,7 @@ func (e *emitter) genOuter(f *fileGen, os golang.OpShape, o *ir.Op) {
 func (e *emitter) layerCall(f *fileGen, os golang.OpShape, o *ir.Op, i int) string {
 	args := e.args(o)
 	if i >= len(os.Layers) {
-		return e.implExpr(os) + "(" + args + ")"
+		return e.implCall(os, o)
 	}
 	l := os.Layers[i]
 	if l.Bodied {
@@ -317,6 +336,11 @@ func (e *emitter) layerCall(f *fileGen, os golang.OpShape, o *ir.Op, i int) stri
 // layerFunc は、op の層 i を、関数の値として指す式（継ぎ目に、中身として渡す）。
 func (e *emitter) layerFunc(f *fileGen, os golang.OpShape, o *ir.Op, i int) string {
 	if i >= len(os.Layers) {
+		if os.Calls {
+			// calls の op の中身は、口を渡して呼ぶ関数にする（Leaves のメソッドの値は、op の形でない）
+			params, results := golang.Signature(o, f.im, e.reserved)
+			return "func(" + params + ") " + results + " {\nreturn " + e.implCall(os, o) + "\n}"
+		}
 		return e.implExpr(os)
 	}
 	l := os.Layers[i]
@@ -351,6 +375,11 @@ func (e *emitter) genEntryOps() *fileGen {
 	}
 	if len(s.Leaves) > 0 {
 		alias(e.leavesComment(), "Leaves")
+		for _, fqn := range s.Leaves {
+			if e.ops[fqn].Calls {
+				alias(callsComment(fqn), golang.CallsTypeName(fqn))
+			}
+		}
 	}
 	for _, d := range s.Deps {
 		alias(depTypeComment(d), d.TypeName)

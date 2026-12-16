@@ -42,6 +42,8 @@ const (
 	PublicExceptionNew
 	// PublicAmbient は ambient の名前（人が ambient.go に書く。plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」）。
 	PublicAmbient
+	// PublicCalls は、calls の op の口 `<Op>Calls`（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）。Decl は、その op の FQN。
+	PublicCalls
 )
 
 // PublicName は、定義のパッケージの公開の名前一つ。
@@ -61,7 +63,7 @@ type PublicName struct {
 
 // PublicNames は、view の出力 (U, N) の定義のパッケージの公開の名前のすべて（plugins/go/spec/go.hozo の Requirement.GO_REQ16）。
 // 並びは、N の宣言順（宣言ごとに、型、アームを包む型。分類は、列挙の型、ケースの定数、判定関数、述語の
-// インターフェース）、状態の単位（宣言順）、`Ops`、`New`、`Leaves`、`Seams`、別の名前空間の口（FQN の辞書順）。
+// インターフェース）、状態の単位（宣言順）、`Ops`、`New`、`Leaves`、calls の op の口 `<Op>Calls`（op の宣言順）、`Seams`、別の名前空間の口（FQN の辞書順）。
 // 当たる名前も、そのまま二つ返す（当たっているかを見るのは呼ぶ側）。View が見る側のために合成した model、`set` の union、
 // 型で決まる分類は、Go の名前にならないので、入らない。
 func PublicNames(view *ir.View) []PublicName {
@@ -127,6 +129,9 @@ func PublicNames(view *ir.View) []PublicName {
 				add(typeName(name)+Capitalize(a.Name), PublicArm, name, a.Name, "union "+name+" のアーム "+a.Name+" を包む型")
 			}
 		case ir.Effect:
+			if x.Implicit {
+				continue // implicit effect fn は、何も出さない（plugins/go/spec/go.hozo の Requirement.GO_REQ1）
+			}
 			add(EffectConst(name), PublicEffect, name, "", "effect "+name)
 		case ir.Classify:
 			if x.DecidedBy != ir.DecidedPredicate {
@@ -154,6 +159,11 @@ func PublicNames(view *ir.View) []PublicName {
 	}
 	if len(s.Leaves) > 0 {
 		add("Leaves", PublicLeaves, "", "", "インターフェース Leaves")
+	}
+	for _, o := range s.Ops {
+		if o.Calls {
+			add(CallsTypeName(o.FQN), PublicCalls, o.FQN, "", "op "+o.FQN+" の calls の口 "+CallsTypeName(o.FQN))
+		}
 	}
 	if len(s.Seams) > 0 {
 		add("Seams", PublicSeams, "", "", "インターフェース Seams")

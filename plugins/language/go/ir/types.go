@@ -1008,7 +1008,7 @@ type Op struct {
 	Exported bool `json:"exported"`
 	// `implicit fn` か（決定 LANG_ADR503、LANG_ADR504）。真なら body を持たず、calls / reads / effects は空
 	Implicit bool `json:"implicit"`
-	// 核の印 `@extern` の引数（既存のコードの場所。書いたまま）。付いていなければ、ない。持てば body を持たない（WIRE_REQ21。決定 LANG_ADR444）
+	// 核の印 `@extern` の引数（既存のコードの場所。書いたまま）。付いていなければ、ない。body は、持つことも、持たないこともある（決定 LANG_ADR444、LANG_ADR452）
 	Extern *string   `json:"extern,omitempty"`
 	Params []OpParam `json:"params"`
 	// ないのは void
