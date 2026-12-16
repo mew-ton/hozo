@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR2〜RUST_ADR87）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR2〜RUST_ADR88）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR2〜RUST_ADR87 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR2〜RUST_ADR88 */
   classify Decision000 of never {
     /**
      * `rust` が、仕様の宣言を写して出す関数は、どれも、`Result<T, hozo_runtime::Error>` を返す。純粋か、`throws` があるか、`export` かで、
@@ -2403,5 +2403,62 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR87;
+
+    /**
+     * 基底 `rust` は、核の印 `extern` のない `calls` の op（決定 LANG_ADR502）を、人が中身を書く葉として、trait `Leaves` に置き、
+     * そのメソッドに、`calls` に書いた相手だけを呼べる口を、引数で渡す。
+     *
+     * ```rust
+     * pub trait Leaves {
+     *     fn checkout(&self, calls: &dyn CheckoutCalls, cart: &Cart) -> Result<Order, hozo_runtime::Error> {
+     *         Err(hozo_runtime::Error::unwritten("app.checkout"))
+     *     }
+     * }
+     *
+     * pub trait CheckoutCalls {
+     *     fn price_of(&self, item: &Item) -> Result<Yen, hozo_runtime::Error>;
+     *     fn orders_post(&self, value: &Order) -> Result<(), hozo_runtime::Error>;
+     * }
+     *
+     * impl CheckoutCalls for Impl {
+     *     fn price_of(&self, item: &Item) -> Result<Yen, hozo_runtime::Error> {
+     *         self.price_of(item)
+     *     }
+     *
+     *     fn orders_post(&self, value: &Order) -> Result<(), hozo_runtime::Error> {
+     *         self.orders.post(value)
+     *     }
+     * }
+     * ```
+     *
+     * - 口は、`calls` の op ごとの trait `<Op>Calls`。メソッドは、`Op.calls` の要素ごとに一つ（書いた順）で、形は、呼ぶ先の形。名前は、呼ぶ先の
+     *   宣言の名前の関数の形で、組み込みの効果は `<状態の名前>_<操作>`。
+     * - `Impl` が、口を満たす。メソッドの中身は、配線の本体の呼び出しと同じ式で、同じ名前空間の op は、`Impl` のメソッドを通る（継ぎ目も通る）。
+     *   `Impl` のメソッドは、`self.leaves.<op>(self, <引数>)`。
+     * - `calls` の op が呼ぶ別の名前空間と組み込みの効果は、単位の対象の配線が呼ぶものと同じに、`<M>Ops` のメソッド、`Impl::new` の引数、
+     *   状態の単位の、形で決まる命令に数える。
+     * - 単体テストの口の `<Op>Case` は、フィールド `calls: Box<dyn <Op>Calls>` を持ち、走らせる関数は、それを葉に渡す。テストのにせもの
+     *   （`LeavesFake`）は、口を、覚える引数に入れず、本物を呼ぶクロージャにだけ渡す。
+     * - 口のメソッドの名前どうしが当たる仕様と、`calls` の op の引数の名前が `calls` の仕様は、断る（`Requirement.RUST_REQ16`）。
+     * - 単位の対象でない `calls` の op は、口を取らない、ふつうの葉。
+     *
+     * @adr.context 決定 LANG_ADR502 は、核の印 `extern` のない `calls` の op について、言語の基底が、`calls` に宣言した相手だけを渡す口と、
+     *   中身の枠を作り、宣言していない相手を呼ぶコードがコンパイルの誤りになる、と決めた。基底 `rust` は、本体のない op を、すべて、
+     *   `Impl::new` の引数 `leaves` に渡す trait `Leaves` のメソッドにしていて、そのメソッドは、引数のほかに、何も受け取らなかった。
+     *   人の中身が、ほかの op を呼ぶには、`Impl` を、自分で持つしかなかった。
+     * @adr.consequence `calls` の op の中身は、受け取った口のメソッドだけを呼べ、`calls` を書き換えれば、口のメソッドが増減して、
+     *   中身がコンパイルできなくなる。`Leaves` は、`calls` の op の分だけ、メソッドの形が、ほかの葉と違う。口を満たすのは `Impl` なので、
+     *   同じ名前空間の op を呼べば、継ぎ目を通り、別の名前空間と状態は、`Impl::new` に渡した実装を呼ぶ。
+     * @adr.alternative 口を `Impl` そのもの（`&Impl`）にする: 中身が、`calls` に書いていない op も呼べ、宣言していない相手を呼ぶコードが、
+     *   コンパイルできてしまう
+     * @adr.alternative 呼ぶ先ごとの関数（クロージャ）を、引数に並べる（例: `price_of: &dyn Fn(&Item) -> Result<Yen, hozo_runtime::Error>`）:
+     *   `calls` の要素の数だけ、引数が増え、人の中身の形が、`calls` の並びで変わる。テストでは、呼ぶ先ごとに、関数を作って渡すことになる
+     * @adr.alternative 口を、`Leaves` とは別の trait にし、人が、`Impl::new` に渡す（例: 引数 `checkout_calls`）: 口を満たすのは、生成した
+     *   `Impl` で、人が書くものではない。人が渡す引数が増える
+     * @adr.alternative 口を、`calls` の op ごとの構造体（例: `pub struct CheckoutCalls<'a>(&'a Impl)`）にする: 中身から、`.0` で `Impl` に届き、
+     *   宣言していない相手を呼べる。テストで、にせものに差し替えられない
+     */
+    @adr.proposed
+    RUST_ADR88;
   }
 }

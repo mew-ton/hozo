@@ -42,6 +42,7 @@ namespace hozo.gobase {
      * | N の、述語で決まる分類 | Requirement.GO_REQ8（配線の本体）の「分類」 |
      * | N の op | Requirement.GO_REQ6（op の形）と、Requirement.GO_REQ7（実装を受け取る口）の「op の置き場」 |
      * | 本体のない op として出すもの | 人が実装する葉として、`Leaves` に置く（Requirement.GO_REQ7（実装を受け取る口）の「op の置き場」） |
+     * | N の、核の印 `extern` のない `calls` の op | `Leaves` のメソッドと、呼べる相手の口 `<Op>Calls`（Requirement.GO_REQ7（実装を受け取る口）の「calls の op」） |
      * | 別の名前空間の op | 実装を受け取る口のメソッド（Requirement.GO_REQ7（実装を受け取る口）の「別の名前空間の op」） |
      * | 継ぎ目 | Requirement.GO_REQ10（継ぎ目） |
      * | 本体のあるデコレータの適用 | Requirement.GO_REQ11（本体のあるデコレータ） |
@@ -92,7 +93,7 @@ namespace hozo.gobase {
      * |---|---|
      * | model、scalar、union、exception の型（union のアームを包む型を含む） | `type <名前> = inner.<名前>`（型の別名。メソッドもそのまま付いてくる） |
      * | effect の定数、分類の列挙の定数 | `const <名前> = inner.<名前>` |
-     * | `Leaves`、状態の単位（`<状態>State`）、`<Ns>Ops`、`Seams`、分類の型と述語（`<C>`、`<C>Cases`） | `type <名前> = inner.<名前>` |
+     * | `Leaves`、`calls` の op の口（`<Op>Calls`）、状態の単位（`<状態>State`）、`<Ns>Ops`、`Seams`、分類の型と述語（`<C>`、`<C>Cases`） | `type <名前> = inner.<名前>` |
      * | 分類の判定関数 `Classify<C>` | 同じ引数と戻り値で、`inner.Classify<C>(…)` を呼んで返す関数 |
      * | `Ops` | **別名にしない。** `export` の op だけを、宣言順に並べたインターフェースを、入口で宣言する |
      * | `New` | 同じ引数で、`return inner.New(…)`。戻り値は入口の `Ops`（内側の `Ops` の値は、メソッドが多いだけなので、そのまま返せる） |
@@ -475,10 +476,10 @@ namespace hozo.gobase {
      * |---|---|---|
      * | 1 | 単位の対象の配線（本体を持つ op） | 生成した本体（`wiring.go`。Requirement.GO_REQ8（配線の本体）） |
      * | 2 | `never` を返す op | 生成した本体（`ops.go`）: `return <例外の型>{}` |
-     * | 3 | 葉（本体を持たない op）と、単位の対象でない配線（Requirement.GO_REQ1（出力の対象）） | `Leaves`。人が書く |
+     * | 3 | 葉（本体を持たない op）、単位の対象の `calls` の op（核の印 `extern` のないもの。「calls の op」）、単位の対象でない配線と `calls` の op（Requirement.GO_REQ1（出力の対象）） | `Leaves`。人が書く |
      *
      * - 葉は、状態に触れない（`reads` と `effects` の節を書けない。`main/docs/check.md`「葉の op」）ので、状態の単位には置かない。葉に付いたデコレータが `reads` / `effects` を運んでいても（`Op.carried`。同「デコレータが運ぶ reads と effects」）、置き場は `Leaves` のまま: 状態に触れるのは、デコレータの処理で、葉の中身ではない。
-     * - op のデコレータは、置き場を変えない。op の中身の前後に処理を足すデコレータは、継ぎ目になる（Requirement.GO_REQ10（継ぎ目））。
+     * - op のデコレータは、置き場を変えない。op の中身の前後に処理を足すデコレータは、継ぎ目になる（Requirement.GO_REQ10（継ぎ目））。デコレータが運ぶ呼び出し（`Op.carried.calls`。`main/docs/check.md`「デコレータが運ぶ implicit calls」）も、置き場を変えず、基底は、何も出さない: 運ばれた `implicit fn` を呼ぶのは、デコレータの処理（そのデコレータを読む相乗りのランタイム）で、葉の中身ではない。`read` と効果が運ぶ呼び出し（`Read.carried.calls`、`Effect.carried.calls`）も、同じ。`implicit fn`、`implicit read fn`、`implicit effect fn` そのものも、何も出さない（約束 `language.contracts.Base.Targets`）。
      * - **`read` と効果は op ではなく、置き場は、いつも状態の単位**（「状態の単位」）。配線は、それを op と同じ形で呼ぶ（Requirement.GO_REQ8（配線の本体）の「呼び出し」）。
      *
      * ### Ops
@@ -518,6 +519,61 @@ namespace hozo.gobase {
      *
      * 「op の置き場」の 3 の op を、宣言順に。一つもなければ出さない。その op の語彙を読む相乗りが、一部のメソッドを実装した型を出してもよい（人は、それを自分の型に埋め込んで、残りを書く）。
      *
+     * ### calls の op
+     *
+     * 単位の対象の op のうち、`calls` の節を持ち、核の印 `extern` のないもの（`Op.calls` が空でない op。`main/docs/check.md`「`calls` を持つ op」）は、`Leaves` のメソッドに、`calls` に書いた相手だけを呼べる口を、引数で受け取る。人の中身が、ほかの op、`read`、効果を呼ぶコードは、口に、そのメソッドがないので、コンパイルできない（決定 GO_ADR99）。
+     *
+     * ```hozo
+     * namespace app {
+     *   fn priceOf(item: Item): Yen;
+     *   fn checkout(cart: Cart): Order calls priceOf, store.saveOrder, orders.post;
+     * }
+     * ```
+     *
+     * ```go
+     * type Leaves interface {
+     * 	// Checkout はカートを注文にする
+     * 	Checkout(ctx context.Context, calls CheckoutCalls, cart Cart) (Order, error)
+     * 	…
+     * }
+     *
+     * // CheckoutCalls は、op app.checkout の calls に書いた相手。葉 Checkout の中身が呼べるのは、これだけ。New が組み立てた Ops が実装を渡す。
+     * type CheckoutCalls interface {
+     * 	// PriceOf は op app.priceOf を呼ぶ。
+     * 	PriceOf(ctx context.Context, item Item) (Yen, error)
+     * 	// SaveOrder は op store.saveOrder を呼ぶ。
+     * 	SaveOrder(ctx context.Context, order pkgstore.Order) error
+     * 	// OrdersPost は組み込みの効果 app.orders.post を呼ぶ。
+     * 	OrdersPost(ctx context.Context, value Order) error
+     * }
+     *
+     * // checkoutCalls は、CheckoutCalls の実装: calls に書いた相手を、配線と同じに呼ぶ。
+     * type checkoutCalls struct{ o *ops }
+     *
+     * func (c checkoutCalls) PriceOf(ctx context.Context, item Item) (Yen, error) {
+     * 	return c.o.PriceOf(ctx, item)
+     * }
+     *
+     * func (c checkoutCalls) SaveOrder(ctx context.Context, order pkgstore.Order) error {
+     * 	return c.o.store.SaveOrder(ctx, order)
+     * }
+     *
+     * func (c checkoutCalls) OrdersPost(ctx context.Context, value Order) error {
+     * 	return c.o.orders.Post(ctx, value)
+     * }
+     * ```
+     *
+     * - **`Leaves` のメソッド**は、`ctx` の後ろに、口 `calls <Op>Calls` を取り、その後ろに、op の引数（Requirement.GO_REQ6（op の形））。`<Op>` は、op 名の先頭を大文字にしたもの。op の引数の局所の名前が `calls` なら、口の方の末尾に `_` を足す（`calls_`。Requirement.GO_REQ3（名前）の、生成したコードが作る名前の規則）。
+     * - **インターフェース `<Op>Calls`** は、`calls` の op ごとに一つ、`ops.go` の `Leaves` の後ろに、`Leaves` の並びで出す。メソッドは、`Op.calls` の要素ごとに一つ、書いた順。形は、呼ぶ先の形（op は Requirement.GO_REQ6（op の形）、`read` と効果は「状態の単位」の、そのメソッドの形、組み込みの効果は「状態の単位」の、形で決まる命令の形）。
+     * - **メソッドの名前**は、呼ぶ先の名前の先頭を大文字にしたもの: op、`read`、効果は、宣言の名前（別の名前空間の op も、名前空間を付けない）。組み込みの効果は `<状態の名前><操作>`（`OrdersPost`）。一つの口の中で名前が当たる仕様（`priceOf` と `store.priceOf` を、どちらも書く）は、`Requirement.GO_REQ16`（生成する名前は、当たらない）が断る。
+     * - **実装の型 `<op>Calls`**（op 名の先頭を小文字にして `Calls` を付けた、非公開の名前）は、`ops.go` の、`<Op>Calls` のすぐ後ろに出す。フィールドは、構造体 `ops` へのポインタ `o` だけ。メソッドの中身は、呼ぶ先を、配線の本体の呼び出しと同じ式（Requirement.GO_REQ8（配線の本体）の「呼び出し」の表。`o` を `c.o` に読み替える）で、受け取った引数を、そのまま渡して、返すだけ。同じ名前空間の op は、`ops` のメソッドを呼ぶので、継ぎ目を持つ op なら、継ぎ目を通る。レシーバは `c`。メソッドの間は一行空ける。
+     * - **構造体 `ops` のメソッド**の中身は、`return o.leaves.<Op>(ctx, <op>Calls{o}, <引数>)`（「New」の表）。
+     * - **`ops` が口を満たさず、別の型を置く**のは、口のメソッドの名前（別の名前空間の op、`read`、効果の名前）が、`ops` の、N の op のメソッドの名前と当たりうるため。
+     * - `calls` の op が呼ぶ別の名前空間と、直に呼ぶ組み込みの効果は、単位の対象の配線が呼ぶものと同じに数える（「別の名前空間の op」、「状態の単位」の、形で決まる命令、「New」の 4）。
+     * - 単位の対象でない `calls` の op（Requirement.GO_REQ1（出力の対象）の、本体のない op として出すもの）は、口を取らない、ふつうの葉。
+     * - 核の印 `extern` の付いた `calls` の op は、決定 LANG_ADR444 のとおり、口も、中身の枠も出さない。
+     * - コメント: `<Op>Calls` は、例の一行（`<op の FQN>` と、葉のメソッドの名前が入る）。そのメソッドは `// <メソッド名> は <op か read か効果か組み込みの効果> <FQN> を呼ぶ。`。実装の型は、例の一行。実装の型のメソッドには、書かない。
+     *
      * ### 状態の単位
      *
      * 基底の状態ごとに一つ、インターフェース `<状態>State` を出す。その状態に触れるもののすべて: 形で決まるメソッドと、その状態の `read` と、その状態を宛先にする効果。状態そのもの（保存場所）は出さない。保存場所は、実装する者（保存先の相乗りか、人）が決める。
@@ -542,7 +598,7 @@ namespace hozo.gobase {
      * | メソッド | 出すとき | 形 |
      * |---|---|---|
      * | 形で決まる問い合わせ（下の表） | いつも | 下の表 |
-     * | 形で決まる命令 `Post` / `Put` / `Delete` | 単位の対象の配線が、その状態の組み込みの効果を直に呼んでいる（`users.post(user);`）操作だけ。`Post`、`Put`、`Delete` の順 | `<操作>(ctx context.Context[, value <T>]) error`。引数は、`main/docs/check.md`「直に呼ぶ組み込みの効果」の表のとおり: 値を取る操作は、状態の要素の型 T の `value` 一つ、`nullable` の `delete` は、なし |
+     * | 形で決まる命令 `Post` / `Put` / `Delete` | 単位の対象の配線が、その状態の組み込みの効果を直に呼んでいる（`users.post(user);`）か、`calls` の op が `calls` に書いている（`calls users.post`。「calls の op」）操作だけ。`Post`、`Put`、`Delete` の順 | `<操作>(ctx context.Context[, value <T>]) error`。引数は、`main/docs/check.md`「直に呼ぶ組み込みの効果」の表のとおり: 値を取る操作は、状態の要素の型 T の `value` 一つ、`nullable` の `delete` は、なし |
      * | `read`（`Read.state` が、その状態） | N の `read` のすべて。配線が呼んでいるかによらない | `<Read>(ctx context.Context, <引数>) (<結果の型>, error)`。引数は `Read.params` の並びのまま |
      * | 効果（宛先の単位が、その状態の単位） | N の効果のすべて。同上 | `<Effect>(ctx context.Context, <引数>) error`。引数は `Effect.params` の並びのまま |
      *
@@ -622,7 +678,7 @@ namespace hozo.gobase {
      * }
      * ```
      *
-     * - 単位の対象の配線が呼ぶ別の名前空間 M ごとに一つ、インターフェース `<M>Ops`。メソッドは、M の op のうち、**単位の対象の配線が呼ぶものだけ**。並びは M の宣言順。
+     * - 単位の対象の配線と `calls` の op（「calls の op」）が呼ぶ別の名前空間 M ごとに一つ、インターフェース `<M>Ops`。メソッドは、M の op のうち、**それらが呼ぶものだけ**。並びは M の宣言順。
      * - メソッドの形は、相手の op の宣言からRequirement.GO_REQ6（op の形） で決める（引数は相手の `Op.params` のまま）。相手の出力の `Ops`（`export` の op をすべて持つ。呼べるのは `export` の op だけ。NS_REQ4）が、型を共有していれば、そのまま満たす: `store.New(…)` の戻り値を、`server.New` の引数 `store` に渡せる。足りない op はコンパイルエラーになる。
      * - 相手が出力を持たない名前空間（単位を置かない、人の操作や外部の仕組み）でも同じで、人かテストが、このインターフェースを満たす型を書く。
      * - 相手の op そのものは import しない。import するのは、引数と戻り値の型だけ。
@@ -652,7 +708,7 @@ namespace hozo.gobase {
      * | 1 | 人が実装する葉（`Leaves` があるとき） | `leaves` | `Leaves` |
      * | 2 | 状態の単位。基底の状態と、述語で決まる状態の分類を、宣言順に | 状態（分類）の名前 | `<状態>State` |
      * | 3 | 単位の対象の配線が `match` に使う、述語で決まる値の分類と op の分類と、N の効果の入口の確かめ（「効果の入口の確かめ」）が使う分類（どちらも、別の名前空間のものを含む）。分類の FQN の辞書順 | 分類の名前 | `<C>Cases`（別の名前空間のものは修飾する） |
-     * | 4 | 単位の対象の配線が呼ぶ別の名前空間。FQN の辞書順 | 名前空間の FQN のセグメントをつないだもの（`store`、`shopAdmin`） | `<M>Ops` |
+     * | 4 | 単位の対象の配線と `calls` の op（「calls の op」）が呼ぶ別の名前空間。FQN の辞書順 | 名前空間の FQN のセグメントをつないだもの（`store`、`shopAdmin`） | `<M>Ops` |
      * | 5 | 継ぎ目（`Seams` があるとき。Requirement.GO_REQ10（継ぎ目）） | `seams` | `Seams` |
      *
      * - 引数の名前は、先頭を小文字にする（名前空間のセグメントは、二つ目から先頭大文字にしてつなぐ）。Go の予約語か事前宣言の識別子なら末尾に `_`（名前空間 `type` は `type_`）。`ops` も末尾に `_`（`New` の本体が、構造体 `ops` のリテラルを書く。状態 `ops` や、別の名前空間 `ops` の引数は `ops_`）。分けた出力（Requirement.GO_REQ2（配置）の「内側のフォルダと入口」）では、`inner` も末尾に `_`（入口の `New` が、内側のパッケージを `inner` の名前で呼ぶ）。先に並んだ引数の名前と当たれば、当たらなくなるまで末尾に `_` を足す。構造体 `ops` のフィールドは、引数と同じ名前、同じ順。
@@ -667,7 +723,7 @@ namespace hozo.gobase {
      *
      * | 置き場 | メソッドの中身 |
      * |---|---|
-     * | `Leaves` | `return o.leaves.<Op>(ctx, <引数>)` |
+     * | `Leaves` | `return o.leaves.<Op>(ctx, <引数>)`。`calls` の op は `return o.leaves.<Op>(ctx, <op>Calls{o}, <引数>)`（「calls の op」） |
      * | `never` を返す op | `return <例外の型>{}` |
      *
      * `ops` の、配線でないメソッドには、コメントを書かない（継ぎ目を持つ op の外側と中身は、一行のコメントを持つ。Requirement.GO_REQ14（コメント））。
@@ -1377,6 +1433,7 @@ namespace hozo.gobase {
      * - **走らせる側の確かめ**（確かめることの持ち主は、`language.contracts.Base.UnitTests` の「葉の op」）: 失敗が返らないことは `err == nil`。返った失敗が、その例外であることは `errors.As`（Requirement.GO_REQ4（型）の「exception」）。絞り込んだ戻り値の判定は、判定関数 `Classify<C>`。
      * - **`RunLeaves` の引数**は、`t`、`leaves`（`<入口>.Leaves`）、戻り値の確かめに使う分類の述語（`<C>Cases`。分類の FQN の辞書順。名前は、分類の名前の先頭を小文字にしたもの。Go の予約語か事前宣言の識別子、本体が決まった名前で使う識別子、このファイルの import の名前、先に並んだ述語の名前と当たれば、当たらなくなるまで末尾に `_`）、`c`（`LeafCases`）。述語を使う葉がなければ、`t`、`leaves`、`c` の三つ。
      * - 葉は、`leaves` のメソッドを、直に呼ぶ（`Ops` を通さない）。`ctx` は `context.Background()`。
+     * - **`calls` の op**（Requirement.GO_REQ7（実装を受け取る口）の「calls の op」。対象と、結果の持ち主は、`language.contracts.Base.UnitTests` の「calls の op」。決定 LANG_ADR505）の `<Op>Case` は、op の引数の前に、フィールド `Calls <入口>.<Op>Calls` を持つ: 葉に渡す、呼べる相手の実装で、人が書く（呼ぶ先の結果を、ケースごとに決める）。走らせる側は、葉を `leaves.<Op>(context.Background(), k.Calls, <引数>)` で呼ぶ。ほかの op、状態の単位、別の名前空間は、通らない。`Calls` と当たる引数（`calls`）は、`Calls_`。
      *
      * この節の細部は、決定 GO_ADR38 が決めた。
      *
@@ -1651,7 +1708,7 @@ namespace hozo.gobase {
      * ```
      *
      * - **フィールドの型**は、メソッドが値を返すなら `runtime.Fake[A, R]`、返さないなら `runtime.FakeVoid[A]`（パッケージ runtime の説明（plugins/go/runtime/doc.go））。`R` は、メソッドの戻り値の型（`error` の前のもの）。フィールドの名前は、メソッドの名前。コメントは、書かない（何のメソッドかは、口のインターフェースのコメントが言う）。
-     * - **`A` は、呼ばれた引数を覚える、名前のない構造体**: フィールドは、メソッドの引数（`ctx` と、継ぎ目の `body` を除く。宣言の順）。名前は、フィールド名と同じ決まり（Requirement.GO_REQ3（名前））、型は、引数の Go の型。引数がなければ `struct{}`。形で決まる命令の引数は、`Value`。
+     * - **`A` は、呼ばれた引数を覚える、名前のない構造体**: フィールドは、メソッドの引数（`ctx` と、継ぎ目の `body` と、`calls` の op の口 `calls` を除く。宣言の順）。`calls` の op の口は、本物の葉を呼ぶ関数にだけ渡す。名前は、フィールド名と同じ決まり（Requirement.GO_REQ3（名前））、型は、引数の Go の型。引数がなければ `struct{}`。形で決まる命令の引数は、`Value`。
      * - **口を満たすのは、非公開の型**（にせものの型の名前の、先頭を小文字にしたもの: `sessionsStateFake`）。フィールドは、にせもの `f` と、本物を包むもの（`leaves` と、分類の述語）は、本物 `impl`。メソッドは、口のメソッドのすべてで、どれも、`o.f.<メソッド>.Call(<覚える引数>, <本物>)` を返す。`<本物>` は、葉は、本物の葉を呼ぶ関数、継ぎ目は、`body` を呼ぶ関数、状態の単位と、別の名前空間は `nil`。型のすぐ後ろに、口を満たすことの確かめ（`var _ <口> = <型>{}`）を置く。レシーバは `o`。
      * - **にせものの型と、口を満たす型を、分ける**のは、Go では、フィールドとメソッドが、同じ名前を持てないため。口を満たす型は、公開しない: にせものを、口に渡すのは、`NewOps` だけ。
      * - **`<C>CasesFake`** は、フィールドを公開せず、メソッド `Is` だけを持つ。`Is(k)` の後は、値によらず、ケース `k` の述語が真、ほかの述語が偽を返す（本物の述語は、呼ばない）。ない側のケース（述語を持たない。Requirement.GO_REQ8（配線の本体）の「分類」）は、`Is` では、入らせられない（値がないことで、決まる）。

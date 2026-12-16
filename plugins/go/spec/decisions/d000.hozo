@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR98）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR99）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR98 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR99 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -1563,5 +1563,60 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GO_ADR98;
+
+    /**
+     * 核の印 `extern` のない `calls` の op（`calls` の節を持つ op）の、基底 `go` の形: 人が実装する `Leaves` のメソッドが、`calls` に書いた相手だけを
+     * 呼べる口を、引数で受け取る。
+     *
+     * ```go
+     * type Leaves interface {
+     * 	Checkout(ctx context.Context, calls CheckoutCalls, cart Cart) (Order, error)
+     * }
+     *
+     * type CheckoutCalls interface {
+     * 	PriceOf(ctx context.Context, item Item) (Yen, error)
+     * 	OrdersPost(ctx context.Context, value Order) error
+     * }
+     *
+     * type checkoutCalls struct{ o *ops }
+     *
+     * func (c checkoutCalls) PriceOf(ctx context.Context, item Item) (Yen, error) {
+     * 	return c.o.PriceOf(ctx, item)
+     * }
+     *
+     * func (c checkoutCalls) OrdersPost(ctx context.Context, value Order) error {
+     * 	return c.o.orders.Post(ctx, value)
+     * }
+     * ```
+     *
+     * - 口は、`calls` の op ごとのインターフェース `<Op>Calls`。メソッドは、`Op.calls` の要素ごとに一つ（書いた順）で、形は、呼ぶ先の形。名前は、
+     *   呼ぶ先の宣言の名前の先頭を大文字にしたもので、組み込みの効果は `<状態の名前><操作>`（`OrdersPost`）。
+     * - 口を満たすのは、`calls` の op ごとの非公開の型 `<op>Calls`（フィールドは、構造体 `ops` へのポインタだけ）。メソッドの中身は、配線の本体の
+     *   呼び出しと同じ式で、同じ名前空間の op は、`ops` のメソッドを通る（継ぎ目も通る）。`ops` のメソッドは、`o.leaves.<Op>(ctx, <op>Calls{o}, <引数>)`。
+     * - `calls` の op が呼ぶ別の名前空間と組み込みの効果は、単位の対象の配線が呼ぶものと同じに、`<M>Ops` のメソッド、`New` の引数、状態の単位の、
+     *   形で決まる命令に数える。
+     * - 単体テストの口の `<Op>Case` は、op の引数の前に、フィールド `Calls <Op>Calls` を持ち、走らせる関数は、それを葉に渡す。テストのにせもの
+     *   （`LeavesFake`）は、口を、覚える引数に入れず、本物の葉を呼ぶ関数にだけ渡す。
+     * - 一つの口の中で、メソッドの名前が当たる仕様は、断る（`Requirement.GO_REQ16`）。
+     * - 単位の対象でない `calls` の op は、口を取らない、ふつうの葉。
+     *
+     * @adr.context 決定 LANG_ADR502 は、核の印 `extern` のない `calls` の op について、言語の基底が、`calls` に宣言した相手だけを渡す口と、
+     *   中身の枠を作り、宣言していない相手を呼ぶコードがコンパイルの誤りになる、と決めた。基底 `go` は、本体のない op を、すべて、`New` の
+     *   引数 `leaves` に渡すインターフェース `Leaves` のメソッドにしていて、そのメソッドは、`ctx` と引数のほかに、何も受け取らなかった。
+     *   人の中身が、ほかの op を呼ぶには、`New` が返す `Ops` を、自分で持つしかなかった。
+     * @adr.consequence `calls` の op の中身は、受け取った口のメソッドだけを呼べ、`calls` を書き換えれば、口のメソッドが増減して、中身が
+     *   コンパイルできなくなる。`Leaves` は、`calls` の op の分だけ、メソッドの形が、ほかの葉と違う。基底 `rust` の口（決定 RUST_ADR88:
+     *   `calls` の op ごとの trait `<Op>Calls` を、`Leaves` のメソッドが受け取る）と、同じ骨組み。
+     * @adr.alternative 口を、構造体 `ops` そのもの（`Ops`）にする: 中身が、`calls` に書いていない op も呼べ、宣言していない相手を呼ぶコードが、
+     *   コンパイルできてしまう
+     * @adr.alternative 構造体 `ops` に、口のメソッドを持たせる（実装の型を置かない）: 口のメソッドの名前（別の名前空間の op、`read`、効果の名前）が、
+     *   `ops` の、N の op のメソッドの名前と当たりうる
+     * @adr.alternative 呼ぶ先ごとの関数を、引数に並べる（例: `priceOf func(context.Context, Item) (Yen, error)`）: `calls` の要素の数だけ、引数が
+     *   増え、人の中身の形が、`calls` の並びで変わる。テストでは、呼ぶ先ごとに、関数を作って渡すことになる
+     * @adr.alternative 口を、人が `New` に渡す（例: 引数 `checkoutCalls`）: 口を満たすのは、生成したコードで、人が書くものではない。人が渡す
+     *   引数が増える
+     */
+    @adr.proposed
+    GO_ADR99;
   }
 }

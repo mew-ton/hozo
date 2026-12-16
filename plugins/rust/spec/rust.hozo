@@ -53,6 +53,7 @@ namespace hozo.rustbase {
      * | N の、述語で決まる分類 | Requirement.RUST_REQ7（実装を受け取る口）の「分類」 |
      * | N の op | Requirement.RUST_REQ6（op の形）と、Requirement.RUST_REQ7（実装を受け取る口）の「op の置き場」 |
      * | 本体のない op として出すもの | 人が実装する葉として、`Leaves` に置く（同「op の置き場」） |
+     * | N の、核の印 `extern` のない `calls` の op | `Leaves` のメソッドと、呼べる相手の口 `<Op>Calls`（同「calls の op」） |
      * | 別の名前空間の op | 実装を受け取る口のメソッド（同「別の名前空間の op」） |
      * | 継ぎ目 | Requirement.RUST_REQ10（継ぎ目） |
      * | 継ぎ目のない、本体のないデコレータの適用 | 何も出さない（Requirement.RUST_REQ9（デコレータ）） |
@@ -688,10 +689,14 @@ namespace hozo.rustbase {
      * |---|---|---|
      * | 1 | 単位の対象の配線（本体を持つ op） | 生成した本体（`wiring.rs`。Requirement.RUST_REQ8（配線の本体）） |
      * | 2 | `never` を返す op | 生成した本体（`ops.rs`）: `Err(<例外の型> {}.into())` |
-     * | 3 | 葉（本体を持たない op）と、単位の対象でない配線（Requirement.RUST_REQ1（出力の対象）） | `Leaves`。人が書く |
+     * | 3 | 葉（本体を持たない op）、単位の対象の `calls` の op（核の印 `extern` のないもの。「calls の op」）、単位の対象でない配線と `calls` の op（Requirement.RUST_REQ1（出力の対象）） | `Leaves`。人が書く |
      *
      * - 葉は、状態に触れない（`main/docs/check.md`「葉の op」）ので、状態の単位には置かない。葉に付いたデコレータが `reads` / `effects` を運んでいても、置き場は `Leaves` のまま。
      * - op のデコレータは、置き場を変えない。op の中身の前後に処理を足すデコレータは、継ぎ目になる（Requirement.RUST_REQ10（継ぎ目））。
+     *   デコレータが運ぶ呼び出し（`Op.carried.calls`。`main/docs/check.md`「デコレータが運ぶ implicit calls」）も、置き場を変えず、基底は、何も出さない:
+     *   運ばれた `implicit fn` を呼ぶのは、デコレータの処理（そのデコレータを読む相乗りのランタイム）で、葉の中身ではない。`read` と効果が運ぶ呼び出し
+     *   （`Read.carried.calls`、`Effect.carried.calls`）も、同じ。`implicit fn`、`implicit read fn`、`implicit effect fn` そのものも、何も出さない
+     *   （約束 `language.contracts.Base.Targets`）。
      * - **`read` と効果は op ではなく、置き場は、いつも状態の単位**（「状態の単位」）。
      *
      * ### Ops
@@ -732,6 +737,68 @@ namespace hozo.rustbase {
      *
      * 「op の置き場」の 3 の op を、宣言順に。一つもなければ出さない。
      *
+     * ### calls の op
+     *
+     * 単位の対象の op のうち、`calls` の節を持ち、核の印 `extern` のないもの（`Op.calls` が空でない op。`main/docs/check.md`「`calls` を持つ op」）は、
+     * `Leaves` のメソッドに、`calls` に書いた相手だけを呼べる口を、引数で受け取る。人の中身が、ほかの op、`read`、効果を呼ぶコードは、
+     * 口に、そのメソッドがないので、コンパイルできない。骨組みは、決定 RUST_ADR88 が決めた。
+     *
+     * ```hozo
+     * namespace app {
+     *   fn priceOf(item: Item): Yen;
+     *   fn checkout(cart: Cart): Order calls priceOf, store.saveOrder, orders.post;
+     * }
+     * ```
+     *
+     * ```rust
+     * pub trait Leaves {
+     *     /// checkout はカートを注文にする
+     *     fn checkout(&self, calls: &dyn CheckoutCalls, cart: &Cart) -> Result<Order, hozo_runtime::Error> {
+     *         Err(hozo_runtime::Error::unwritten("app.checkout"))
+     *     }
+     *     …
+     * }
+     *
+     * /// CheckoutCalls は、op app.checkout の calls に書いた相手。葉 checkout の中身が呼べるのは、これだけ。Impl が実装する。
+     * pub trait CheckoutCalls {
+     *     /// price_of は op app.priceOf を呼ぶ。
+     *     fn price_of(&self, item: &Item) -> Result<Yen, hozo_runtime::Error>;
+     *     /// save_order は op store.saveOrder を呼ぶ。
+     *     fn save_order(&self, order: &crate::generated::store::Order) -> Result<(), hozo_runtime::Error>;
+     *     /// orders_post は組み込みの効果 app.orders.post を呼ぶ。
+     *     fn orders_post(&self, value: &Order) -> Result<(), hozo_runtime::Error>;
+     * }
+     *
+     * impl CheckoutCalls for Impl {
+     *     fn price_of(&self, item: &Item) -> Result<Yen, hozo_runtime::Error> {
+     *         self.price_of(item)
+     *     }
+     *
+     *     fn save_order(&self, order: &crate::generated::store::Order) -> Result<(), hozo_runtime::Error> {
+     *         self.store.save_order(order)
+     *     }
+     *
+     *     fn orders_post(&self, value: &Order) -> Result<(), hozo_runtime::Error> {
+     *         self.orders.post(value)
+     *     }
+     * }
+     * ```
+     *
+     * - **`Leaves` のメソッド**は、`&self` の後ろに、口 `calls: &dyn <Op>Calls` を取り、その後ろに、op の引数（Requirement.RUST_REQ6（op の形））。
+     *   `<Op>` は、op 名の型の形（Requirement.RUST_REQ3（名前））。既定の中身は、ほかの葉と同じ（「作ったままの中身」）。
+     * - **trait `<Op>Calls`** は、`calls` の op ごとに一つ、`ops.rs` の `Leaves` の後ろに、`Leaves` の並びで出す。メソッドは、`Op.calls` の要素ごとに一つ、
+     *   書いた順。形は、呼ぶ先の形（op は Requirement.RUST_REQ6（op の形）、`read` と効果は「状態の単位」の、そのメソッドの形、組み込みの効果は
+     *   「状態の単位」の、形で決まる命令の形）。
+     * - **メソッドの名前**は、呼ぶ先の名前の関数の形（Requirement.RUST_REQ3（名前））: op、`read`、効果は、宣言の名前（別の名前空間の op も、
+     *   名前空間を付けない）。組み込みの効果は `<状態の名前>_<操作>`（`orders_post`）。
+     * - **`impl <Op>Calls for Impl`** は、`ops.rs` の `impl Ops for Impl` の後ろに、`<Op>Calls` の並びで出す。メソッドの中身は、呼ぶ先を、配線の本体の
+     *   呼び出しと同じ式（Requirement.RUST_REQ8（配線の本体）の「呼び出し」の表）で、受け取った引数を、そのまま渡して呼ぶだけ。同じ名前空間の op は、
+     *   `Impl` のメソッドを呼ぶので、継ぎ目を持つ op なら、継ぎ目を通る。メソッドの間は一行空ける。
+     * - **`Impl` のメソッド**の中身は、`self.leaves.<op>(self, <引数>)`（`Impl` が、口 `<Op>Calls` を満たす）。
+     * - `calls` の op が呼ぶ別の名前空間と、直に呼ぶ組み込みの効果は、単位の対象の配線が呼ぶものと同じに数える（「別の名前空間の op」、「状態の単位」、「Impl」の 4）。
+     * - 単位の対象でない `calls` の op（Requirement.RUST_REQ1（出力の対象）の、本体のない op として出すもの）は、口を取らない、ふつうの葉。
+     * - 核の印 `extern` の付いた `calls` の op は、決定 LANG_ADR444 のとおり、口も、中身の枠も出さない。
+     *
      * ### 作ったままの中身
      *
      * 人だけが実装する trait（`Leaves` と、分類の述語の `<C>Cases`）は、メソッドごとに、既定の中身を持つ（決定 LANG_ADR166、RUST_ADR83）。
@@ -767,7 +834,7 @@ namespace hozo.rustbase {
      * | メソッド | 出すとき | 形 |
      * |---|---|---|
      * | 形で決まる問い合わせ（下の表） | いつも | 下の表 |
-     * | 形で決まる命令 `post` / `put` / `delete` | 単位の対象の配線が、その状態の組み込みの効果を直に呼んでいる（`users.post(user);`）操作だけ。`post`、`put`、`delete` の順 | `fn <操作>(&self[, value: &<T>]) -> Result<(), hozo_runtime::Error>`。引数は、`main/docs/check.md`「直に呼ぶ組み込みの効果」の表のとおり: 値を取る操作は、状態の要素の型 T の `value` 一つ、`nullable` の `delete` は、なし |
+     * | 形で決まる命令 `post` / `put` / `delete` | 単位の対象の配線が、その状態の組み込みの効果を直に呼んでいる（`users.post(user);`）か、`calls` の op が `calls` に書いている（`calls users.post`。「calls の op」）操作だけ。`post`、`put`、`delete` の順 | `fn <操作>(&self[, value: &<T>]) -> Result<(), hozo_runtime::Error>`。引数は、`main/docs/check.md`「直に呼ぶ組み込みの効果」の表のとおり: 値を取る操作は、状態の要素の型 T の `value` 一つ、`nullable` の `delete` は、なし |
      * | `read`（`Read.state` が、その状態） | N の `read` のすべて。配線が呼んでいるかによらない | `fn <read>(&self, <引数>) -> Result<<結果の型>, hozo_runtime::Error>`。引数は `Read.params` の並びのまま |
      * | 効果（宛先の単位が、その状態の単位） | N の効果のすべて。同上 | `fn <効果>(&self, <引数>) -> Result<(), hozo_runtime::Error>`。引数は `Effect.params` の並びのまま |
      *
@@ -919,7 +986,7 @@ namespace hozo.rustbase {
      * }
      * ```
      *
-     * - 単位の対象の配線が呼ぶ別の名前空間 M ごとに一つ、trait `<M>Ops`。メソッドは、M の op のうち、**単位の対象の配線が呼ぶものだけ**。並びは M の宣言順。
+     * - 単位の対象の配線と `calls` の op（「calls の op」）が呼ぶ別の名前空間 M ごとに一つ、trait `<M>Ops`。メソッドは、M の op のうち、**それらが呼ぶものだけ**。並びは M の宣言順。
      * - メソッドの形は、相手の op の宣言から Requirement.RUST_REQ6（op の形）で決める（引数は相手の `Op.params` のまま）。
      * - **M の `Impl` は、ひとりでには、`<M>Ops` を満たさない**（Rust の trait は、`impl` を書いた型だけが、満たす）。M の出力の `Impl` を渡すための `impl <M>Ops for <M の Impl>`（M の同じ名前のメソッドを呼ぶだけ）は、基底は出さず、アプリを組み立てる人が書く: その op を誰が実装するかは、仕様が言わず、組み立てる人が選ぶ（決定 RUST_ADR4）。
      * - 相手が出力を持たない名前空間（単位を置かない、人の操作や外部の仕組み）でも同じ形で、人かテストが、この trait を実装した型を書く。
@@ -975,7 +1042,7 @@ namespace hozo.rustbase {
      * | 1 | 人が実装する葉（`Leaves` があるとき） | `leaves` | `std::rc::Rc<dyn Leaves>` |
      * | 2 | 状態の単位。基底の状態と、述語で決まる状態の分類を、宣言順に | 状態（分類）の名前の、関数の形 | `std::rc::Rc<dyn <状態>State>` |
      * | 3 | 単位の対象の配線が `match` に使う、述語で決まる値の分類と op の分類と、N の効果の入口の確かめが使う分類（どちらも、別の名前空間のものを含む）。分類の FQN の辞書順 | 分類の名前の、関数の形 | `std::rc::Rc<dyn <C>Cases>`（別の名前空間のものは、完全なパス） |
-     * | 4 | 単位の対象の配線が呼ぶ別の名前空間。FQN の辞書順 | 名前空間の FQN のセグメントそれぞれの関数の形を、`_` でつないだもの（`store`、`shop_admin`） | `std::rc::Rc<dyn <M>Ops>` |
+     * | 4 | 単位の対象の配線と `calls` の op（「calls の op」）が呼ぶ別の名前空間。FQN の辞書順 | 名前空間の FQN のセグメントそれぞれの関数の形を、`_` でつないだもの（`store`、`shop_admin`） | `std::rc::Rc<dyn <M>Ops>` |
      * | 5 | 継ぎ目（`Seams` があるとき。Requirement.RUST_REQ10（継ぎ目）） | `seams` | `std::rc::Rc<dyn Seams>` |
      *
      * - **引数の名前**は、Rust の予約語なら末尾に `_`（名前空間 `type` は `type_`）。先に並んだ引数の名前と当たれば、当たらなくなるまで末尾に `_` を足す（状態 `store` と、別の名前空間 `store` は、`store` と `store_`）。構造体 `Impl` のフィールドは、引数と同じ名前、同じ順で、どれも `pub(super)`: N のモジュールと、その下のモジュール（基底のファイル、相乗りのファイル、同じ単位が出力する子の名前空間）から見える。
@@ -988,7 +1055,7 @@ namespace hozo.rustbase {
      *
      * | 置き場 | メソッドの中身 |
      * |---|---|
-     * | `Leaves` | `self.leaves.<op>(<引数>)` |
+     * | `Leaves` | `self.leaves.<op>(<引数>)`。`calls` の op は `self.leaves.<op>(self, <引数>)`（「calls の op」） |
      * | `never` を返す op | `Err(<例外の型> {}.into())` |
      *
      * `Impl` のメソッドのコメントは、Requirement.RUST_REQ14（コメント）の「Impl のメソッド」。
@@ -1576,6 +1643,7 @@ namespace hozo.rustbase {
      * ```
      *
      * - **結果**と、ラベルの `<結果>` の持ち主は、`language.contracts.Base.UnitTests` の「葉の op」。`<Op>Cases` のメソッドは、結果ごとに一つで、名前は、`<結果>` の関数の形（`OK` は `ok`。予約語なら末尾に `_`）。
+     * - **`calls` の op**（Requirement.RUST_REQ7（実装を受け取る口）の「calls の op」）の `<Op>Case` は、op の引数の前に、フィールド `calls: Box<dyn <N>::<Op>Calls>`（完全なパス）を持つ: 葉に渡す、呼べる相手の口で、人が書く（にせものの実装など）。ケースの本体は、葉に、`&*k.calls` を、引数の前に渡す。決定 RUST_ADR88。
      * - **`<Op>Case` のフィールド**は、op の引数（`Op.params` の順。名前と型は、op の引数と同じで、型は、値: `&` を付けない）と、その後ろに `then`。`then` と当たる引数は、末尾に `_` を足す（`then_`）。`then` の型は `Option<Box<dyn Fn(&Result<<戻り値>, hozo_runtime::Error>)>>`（`<戻り値>` は、op の形の `Result` の中身: 値を返さない op は `()`）。人は、構造体のリテラルで書く（`then: None`）。
      * - **`LeafCases`** のメソッドは、葉ごとに一つで、名前は、葉の `Leaves` のメソッドの名前。返すのは `&dyn <Op>Cases`（人は、自分自身を返してよい）。
      * - **`run_leaves` の引数**は、`leaves`（`&dyn <N>::Leaves`）、戻り値の確かめに使う分類の述語（`&dyn <C>Cases`。分類の FQN の辞書順。名前は、`Impl::new` の、その分類の引数と同じ決まり）、`c`（`&dyn LeafCases`）。述語の名前が、`leaves`、`c`、`s`、`k`、`got`、`v`、先に並んだ述語の名前と当たれば、当たらなくなるまで末尾に `_`。
@@ -1771,7 +1839,7 @@ namespace hozo.rustbase {
      * ```
      *
      * - **フィールドの型**は、メソッドが値を返すなら `hozo_runtime::testing::Fake<A, R>`、返さない（`()`）なら `hozo_runtime::testing::FakeVoid<A>`（形の持ち主は、クレート `hozo-runtime` のモジュール `testing` の説明）。`R` は、メソッドの形の `Result` の中身。フィールドの名前は、メソッドの名前（Rust では、フィールドとメソッドが、同じ名前を持てる）。コメントは、書かない。
-     * - **`A` は、呼ばれた引数を覚える、タプル**（決定 RUST_ADR76）: 要素は、メソッドの引数（継ぎ目の `body` を除く。宣言の順）の型の値。引数が一つなら `(T,)`、なければ `()`。
+     * - **`A` は、呼ばれた引数を覚える、タプル**（決定 RUST_ADR76）: 要素は、メソッドの引数（継ぎ目の `body` と、`calls` の op の口 `calls` を除く。宣言の順）の型の値。`calls` の op の口は、本物を呼ぶクロージャにだけ渡す（決定 RUST_ADR88）。引数が一つなら `(T,)`、なければ `()`。
      * - **メソッドの本体**は、`self.<フィールド>.call("<にせものの型>.<フィールド>", (<<型>>::clone(<引数>), …), <本物>)`。`<本物>` は、本物を呼ぶクロージャ `Some(&|| <呼ぶ式>)`（葉と、継ぎ目の `body`）か、`None`（状態の単位と、別の名前空間）。
      * - **にせものの型が、そのまま、口を満たす**（`impl <口> for <にせものの型>`）。本物を包むもの（葉と、分類の述語）だけは、ファイルの中だけの型 `With<にせものの型>`（フィールドは、にせもの `fake` と、本物 `real`）が、口を満たす。
      * - **`<C>CasesFake`** は、フィールドを公開せず、メソッド `is` だけを持つ（コメントの `<フィールドの言い方>` は、`メソッド is で、判定のケースを決める`）。`is(k)` の後は、値によらず、ケース `k` の述語が真、ほかの述語が偽を返す（本物の述語は、呼ばない）。ない側のケースは、`is` では、入らせられない。
@@ -1839,6 +1907,7 @@ namespace hozo.rustbase {
      * | effect | `/// <定数名> は<説明>`。説明がなければ `/// <定数名> は effect <FQN>。`。宛先が分類の遷移（`Effect.target` が `transition`）の効果は、末尾に一行足す: `/// effects <宛先の FQN> as <前> -> <後>`（ケースの集合は `any` か `A, B`）。行の遷移を持つ効果（`Effect.row`）は、末尾に一行足す: `/// [<絞り込んだ引数の表示>、]effects <状態の FQN>.<post / put / delete> <行の遷移の表示>` |
      * | 述語で決まる分類の enum | `/// <型名> は<説明>`。説明がなければ `/// <型名> は classify <FQN>。` |
      * | 述語の trait、述語、判定の関数、`name` | Requirement.RUST_REQ7（実装を受け取る口）の「分類」の例の文（`<FQN>`、ケース名、名前が入る）。状態の分類の判定の関数は `/// classify_<c> は状態を <FQN> で分類する。すべての述語を呼び、真になった数を数える。` |
+     * | `<Op>Calls` と、そのメソッド | Requirement.RUST_REQ7（実装を受け取る口）の「calls の op」の例の文。メソッドは `/// <メソッド名> は <op か read か効果か組み込みの効果> <FQN> を呼ぶ。`。`impl <Op>Calls for Impl` のメソッドには、書かない |
      * | `Ops`、`Leaves`、`<M>Ops`、`Impl`、`new`、`Seams`、包む型 `Checked<状態>State` | Requirement.RUST_REQ7（実装を受け取る口）と Requirement.RUST_REQ10（継ぎ目）の、それぞれの例の文。`Seams` の文の `引数 seams` は、`Impl::new` の、継ぎ目の引数の名前（先に並んだ引数と当たって `_` が付けば、付いた名前） |
      * | op（`Ops`、`Leaves` のメソッド、配線の本体） | 下の「op のコメント」 |
      * | `Seams` のメソッド | `/// <メソッド名> は op <FQN> に付いた @<デコレータの FQN> の継ぎ目（<宣言したトランスパイラの名前>）。<body> が op の中身で、その前後に置くものを、実装が決める。`。`<body>` は、そのメソッドの、中身を受ける引数の名前（`body`。op の引数と当たって `_` が付けば、付いた名前） |
@@ -1938,10 +2007,11 @@ namespace hozo.rustbase {
      *
      * 次のどれかで、生成する名前が当たる仕様は、断る。直すのは、仕様の名前。基底は、名前を、付け替えない（決定 RUST_ADR6）。
      *
-     * - **N のモジュールの直下の、型の名前どうし**（型、口の trait、`Impl`、分類の enum）。合成した名前と宣言の名前、宣言の名前と基底の名前（model `Ops`、`Leaves`、`Seams`、`Impl`、状態 `users` があるときの model `UsersState`、model `User` があるときの model `UserDraft`）を含む。
+     * - **N のモジュールの直下の、型の名前どうし**（型、口の trait、`Impl`、分類の enum）。合成した名前と宣言の名前、宣言の名前と基底の名前（model `Ops`、`Leaves`、`Seams`、`Impl`、状態 `users` があるときの model `UsersState`、model `User` があるときの model `UserDraft`、`calls` の op `checkout` があるときの model `CheckoutCalls`）を含む。
      * - **Rust が、初めから見せている名前と同じ、N の型の名前**: `Option`、`Some`、`None`、`Result`、`Ok`、`Err`、`Vec`、`String`、`Box`、`Fn`（基底のファイルが、修飾なしで書く名前。Requirement.RUST_REQ2（配置）の「ファイル」）。
      * - **予約語 `Self` になる、型の名前と、enum のヴァリアント**（union のアーム、分類のケース）。
-     * - 一つの trait のメソッドどうし: 状態の単位の、形で決まるメソッド `is_empty` / `get` / `post` / `put` / `delete` と、ケースの述語と、その単位の read と効果（形で決まるメソッドは、その単位に出すものだけを数える）。`Seams` の中の、op `loginRate` の `@limited` と op `login` の `@rate.limited`、`@repeatable` のデコレータを一つの op に二度付けたもの。分類の enum のメソッド `name` は、ヴァリアントと当たらない（Rust では、別の名前）。
+     * - 一つの trait のメソッドどうし: 状態の単位の、形で決まるメソッド `is_empty` / `get` / `post` / `put` / `delete` と、ケースの述語と、その単位の read と効果（形で決まるメソッドは、その単位に出すものだけを数える）。`Seams` の中の、op `loginRate` の `@limited` と op `login` の `@rate.limited`、`@repeatable` のデコレータを一つの op に二度付けたもの。分類の enum のメソッド `name` は、ヴァリアントと当たらない（Rust では、別の名前）。`<Op>Calls` の中の、呼ぶ先どうし（op `load` と、別の名前空間の op `store.load`、状態 `orders` の組み込みの効果 `post` と、op `ordersPost`）。
+     * - `calls` の op の `Leaves` のメソッドの、口 `calls` と、op の引数 `calls`（決定 RUST_ADR88）。
      * - `Impl` のメソッドどうし: op の名前と、`new`、中身のメソッド `<op>_body`（op `login_body` と、継ぎ目を持つ op `login`）。
      * - テストのモジュール（Requirement.RUST_REQ12（単体テストの口）の「テストのモジュール」）の名前どうし（op `leaf` の `LeafCases` と、まとめの `LeafCases`、分類 `leaves` の `run_leaves` と、葉の `run_leaves`）。一つの trait のメソッドどうし（`<Op>Cases` の結果、`<D>Cases` の結果、`SeamCases` の、デコレータと、呼ぶ値と、受けさせる例外の値）。
      *
