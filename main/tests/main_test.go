@@ -33,7 +33,7 @@ var hozocCommands = []*hozocCommand{hozocOld}
 // TestMain は、テストの初めに、hozocCommands のコマンドを実行ファイルに、このリポジトリのプラグインを、WASM に
 // ビルドする（docs/testing.md「プラグインの WASM」）。hozoc が起動するのは WASM だけで、WASM はリポジトリに入れないので、コーパスの
 // テストは、これが置いたものを使う。
-// コーパス model の、何も出さないプラグイン none の中身は、にせもののプラグイン（main/internal/fakeplugin）。
+// コーパス model と calls の、何も出さないプラグイン none の中身は、にせもののプラグイン（main/internal/fakeplugin）。
 func TestMain(m *testing.M) {
 	os.Exit(run(m))
 }
@@ -64,6 +64,9 @@ func run(m *testing.M) int {
 		return fail("プラグインの WASM を用意できない", err)
 	}
 	if err := fakeplugin.PlaceAt(filepath.Join(modelCorpus, "plugins", "none", fakeplugin.WasmFile)); err != nil {
+		return fail("プラグインの WASM を用意できない", err)
+	}
+	if err := fakeplugin.PlaceAt(filepath.Join(callsCorpus, "plugins", "none", fakeplugin.WasmFile)); err != nil {
 		return fail("プラグインの WASM を用意できない", err)
 	}
 	return m.Run()
