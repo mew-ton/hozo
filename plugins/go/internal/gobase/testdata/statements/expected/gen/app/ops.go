@@ -115,10 +115,10 @@ type Ops interface {
 	// Apart は op app.apart。
 	Apart(ctx context.Context, id Id, other Id, ids []Id) ([]Item, error)
 
-	// Calls は op app.calls。
+	// Invoke は op app.invoke。
 	//
 	// Throws: app.Broken
-	Calls(ctx context.Context, text string) (*Item, error)
+	Invoke(ctx context.Context, text string) (*Item, error)
 
 	// AsTime は op app.asTime。
 	AsTime(ctx context.Context) (time.Time, error)

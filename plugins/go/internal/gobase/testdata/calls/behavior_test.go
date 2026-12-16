@@ -48,10 +48,10 @@ func (leaves) Checkout(ctx context.Context, calls app.CheckoutCalls, order app.O
 	return order, nil
 }
 
-// Retry は、請求を calls 回やり直す。
-func (leaves) Retry(ctx context.Context, calls_ app.RetryCalls, calls int64) error {
-	for i := int64(0); i < calls; i++ {
-		if _, err := calls_.Charge(ctx, i); err != nil {
+// Retry は、請求を times 回やり直す。
+func (leaves) Retry(ctx context.Context, calls app.RetryCalls, times int64) error {
+	for i := int64(0); i < times; i++ {
+		if _, err := calls.Charge(ctx, i); err != nil {
 			return err
 		}
 	}
@@ -105,8 +105,8 @@ func TestCallsExceptionPassesThrough(t *testing.T) {
 	}
 }
 
-// TestCallsParamNamedCalls は、引数の名前が calls の op（口の方は calls_）が、Ops から、引数と口を取り違えずに呼ばれること。
-func TestCallsParamNamedCalls(t *testing.T) {
+// TestRetryPassesItsOwnPort は、戻り値のない calls の op が、Ops から、自分の口と引数を渡されて呼ばれること。
+func TestRetryPassesItsOwnPort(t *testing.T) {
 	var f apptest.Fakes
 	ops := apptest.NewOps(&f, leaves{})
 	if err := ops.Retry(context.Background(), 3); err != nil {
@@ -115,7 +115,7 @@ func TestCallsParamNamedCalls(t *testing.T) {
 	if want := []struct{ Amount int64 }{{0}, {1}, {2}}; !reflect.DeepEqual(f.Billing.Charge.Calls, want) {
 		t.Errorf("Charge の呼び出し = %v, want %v", f.Billing.Charge.Calls, want)
 	}
-	if want := []struct{ Calls int64 }{{3}}; !reflect.DeepEqual(f.Leaves.Retry.Calls, want) {
+	if want := []struct{ Times int64 }{{3}}; !reflect.DeepEqual(f.Leaves.Retry.Calls, want) {
 		t.Errorf("葉 Retry が覚える引数 = %v, want %v", f.Leaves.Retry.Calls, want)
 	}
 }
@@ -178,7 +178,7 @@ func (checkoutCases) Invalid() apptest.CheckoutCase {
 type retryCases struct{ n *int }
 
 func (r retryCases) OK() apptest.RetryCase {
-	return apptest.RetryCase{Calls: retryCalls{r.n}, Calls_: 2, Then: func(t *testing.T, _ error) {
+	return apptest.RetryCase{Calls: retryCalls{r.n}, Times: 2, Then: func(t *testing.T, _ error) {
 		if *r.n != 2 {
 			t.Errorf("Charge の回数 = %d, want 2", *r.n)
 		}

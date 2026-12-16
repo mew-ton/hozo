@@ -9,25 +9,25 @@ namespace sql {
   // main/docs/grammar.md「decorator の宣言」の Target の param、plugins/language/docs/ir.md「デコレータの適用」（同じ FQN の Decorator が、
   // 付け先ごとに並ぶ）、ir.md「decorator」の implicitCalls
   /** 条件を足す（read に付ける形） */
-  @repeatable decorator where(column: string, value: string | boolean) for read fn: implicit calls internal.where;
+  @repeatable decorator where(column: string, value: string | boolean) for read fn: implicit calls sql.internal.where;
   /** 条件を足す（引数に付ける形） */
-  decorator where(column: string) for param: implicit calls internal.where;
+  decorator where(column: string) for param: implicit calls sql.internal.where;
 
   // ir.md「op」の CarriedCall の state（implicit read fn に、付けた先の Read.state を当てはめる）
   /** 行を並べる */
-  decorator list for read fn: implicit calls internal.list;
+  decorator list for read fn: implicit calls sql.internal.list;
 
   // CarriedCall の target と writes（implicit effect fn に、付けた先の Effect.target と Effect.writes を当てはめる）
   /** 行を足す */
-  decorator insert for effect fn: implicit calls internal.insert;
+  decorator insert for effect fn: implicit calls sql.internal.insert;
 
   // main/docs/check.md「デコレータが運ぶ `implicit calls`」: op に付いたときは、相手の例外が Sig に加わる
   /** 権限を確かめる */
-  decorator fn guarded(): implicit calls internal.guard;
+  decorator fn guarded(): implicit calls sql.internal.guard;
 
   // 同: effect fn に付いたときは、相手の例外が Effect.throws に加わる
   /** 権限を確かめる（効果に付ける形） */
-  decorator guardedEffect for effect fn: implicit calls internal.guard;
+  decorator guardedEffect for effect fn: implicit calls sql.internal.guard;
 }
 
 /** ランタイムが本物を持つ関数 */

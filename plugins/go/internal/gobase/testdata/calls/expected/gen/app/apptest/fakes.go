@@ -14,7 +14,7 @@ import (
 type LeavesFake struct {
 	PriceOf  runtime.Fake[struct{ Order app.Order }, int64]
 	Checkout runtime.Fake[struct{ Order app.Order }, app.Order]
-	Retry    runtime.FakeVoid[struct{ Calls int64 }]
+	Retry    runtime.FakeVoid[struct{ Times int64 }]
 }
 
 // leavesFake は、LeavesFake を、app.Leaves にする。
@@ -33,8 +33,8 @@ func (o leavesFake) Checkout(ctx context.Context, calls app.CheckoutCalls, order
 	return o.f.Checkout.Call(struct{ Order app.Order }{order}, func() (app.Order, error) { return o.impl.Checkout(ctx, calls, order) })
 }
 
-func (o leavesFake) Retry(ctx context.Context, calls_ app.RetryCalls, calls int64) error {
-	return o.f.Retry.Call(struct{ Calls int64 }{calls}, func() error { return o.impl.Retry(ctx, calls_, calls) })
+func (o leavesFake) Retry(ctx context.Context, calls app.RetryCalls, times int64) error {
+	return o.f.Retry.Call(struct{ Times int64 }{times}, func() error { return o.impl.Retry(ctx, calls, times) })
 }
 
 // OrdersStateFake は、状態 app.orders の単位（app.OrdersState）のにせもの。メソッドごとに、フィールド一つ。

@@ -47,8 +47,8 @@ type RetryCases interface {
 
 // RetryCase は、op app.retry の、ケース一つ: 渡す引数と、足りない確かめ。
 type RetryCase struct {
-	Calls  app.RetryCalls
-	Calls_ int64
+	Calls app.RetryCalls
+	Times int64
 	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
@@ -105,7 +105,7 @@ func RunLeaves(t *testing.T, leaves app.Leaves, c LeafCases) {
 		cases := c.Retry()
 		t.Run("OK", func(t *testing.T) {
 			k := cases.OK()
-			err := leaves.Retry(context.Background(), k.Calls, k.Calls_)
+			err := leaves.Retry(context.Background(), k.Calls, k.Times)
 			if err != nil {
 				t.Fatalf("want no error, got %v", err)
 			}

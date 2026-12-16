@@ -311,10 +311,10 @@ func (o *ops) Apart(ctx context.Context, id Id, other Id, ids []Id) ([]Item, err
 	return items, nil
 }
 
-// Calls は op app.calls。
+// Invoke は op app.invoke。
 //
 // Throws: app.Broken
-func (o *ops) Calls(ctx context.Context, text string) (*Item, error) {
+func (o *ops) Invoke(ctx context.Context, text string) (*Item, error) {
 	id, err := o.Parse(ctx, text)
 	if err != nil {
 		return nil, err

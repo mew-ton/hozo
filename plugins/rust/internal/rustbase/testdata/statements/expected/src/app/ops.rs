@@ -58,11 +58,11 @@ pub trait Ops {
     /// Effects: app.touch, app.save
     fn apart(&self, id: &Id, other: &Id, ids: &Vec<Id>) -> Result<Vec<Row>, hozo_runtime::Error>;
 
-    /// calls は op app.calls。
+    /// invoke は op app.invoke。
     ///
     /// Reads: app.rows
     /// Effects: app.save
-    fn calls(&self, id: &Id) -> Result<Option<Row>, hozo_runtime::Error>;
+    fn invoke(&self, id: &Id) -> Result<Option<Row>, hozo_runtime::Error>;
 
     /// direct は op app.direct。
     ///
@@ -199,8 +199,8 @@ impl Ops for Impl {
         Impl::apart(self, id, other, ids)
     }
 
-    fn calls(&self, id: &Id) -> Result<Option<Row>, hozo_runtime::Error> {
-        Impl::calls(self, id)
+    fn invoke(&self, id: &Id) -> Result<Option<Row>, hozo_runtime::Error> {
+        Impl::invoke(self, id)
     }
 
     fn direct(&self, row: &Row, name: &String) -> Result<(), hozo_runtime::Error> {

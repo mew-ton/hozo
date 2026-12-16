@@ -17,7 +17,7 @@ type Ops interface {
 	Checkout(ctx context.Context, order Order) (Order, error)
 
 	// Retry は請求を、何度かやり直す
-	Retry(ctx context.Context, calls int64) error
+	Retry(ctx context.Context, times int64) error
 
 	// CheckoutAndPrice は確定して、値段を返す
 	//
@@ -41,7 +41,7 @@ type Leaves interface {
 	Checkout(ctx context.Context, calls CheckoutCalls, order Order) (Order, error)
 
 	// Retry は請求を、何度かやり直す
-	Retry(ctx context.Context, calls_ RetryCalls, calls int64) error
+	Retry(ctx context.Context, calls RetryCalls, times int64) error
 }
 
 // CheckoutCalls は、op app.checkout の calls に書いた相手。Leaves.Checkout の中身が呼べるのは、これだけ。New が組み立てた Ops が実装を渡す。
@@ -122,6 +122,6 @@ func (o *ops) Checkout(ctx context.Context, order Order) (Order, error) {
 	return o.leaves.Checkout(ctx, checkoutCalls{o}, order)
 }
 
-func (o *ops) Retry(ctx context.Context, calls int64) error {
-	return o.leaves.Retry(ctx, retryCalls{o}, calls)
+func (o *ops) Retry(ctx context.Context, times int64) error {
+	return o.leaves.Retry(ctx, retryCalls{o}, times)
 }

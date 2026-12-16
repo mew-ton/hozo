@@ -129,7 +129,7 @@ namespace app {
   }
 
   // 「呼び出し」別の名前空間の op（self.dep.<op>）、渡されていない省略可能な引数は &None
-  export fn calls(id: Id): Row? {
+  export fn invoke(id: Id): Row? {
     val fetched = dep.fetch(id);
     dep.ping();
     save(fetched);

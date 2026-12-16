@@ -130,11 +130,11 @@ impl Impl {
         return Ok(<Vec<Row>>::clone(&items));
     }
 
-    /// calls は op app.calls。
+    /// invoke は op app.invoke。
     ///
     /// Reads: app.rows
     /// Effects: app.save
-    pub fn calls(&self, id: &Id) -> Result<Option<Row>, hozo_runtime::Error> {
+    pub fn invoke(&self, id: &Id) -> Result<Option<Row>, hozo_runtime::Error> {
         let fetched: Row = self.dep.fetch(&id)?;
         self.dep.ping()?;
         self.rows.save(&fetched)?;

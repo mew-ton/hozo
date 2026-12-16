@@ -8,7 +8,7 @@ namespace a {
   decorator onReadAndEffect for read fn, effect fn:
     implicit calls pick,               // ERROR: DEC_REQ27
       put;                             // ERROR: DEC_REQ27
-  decorator onOpEffect for op: implicit calls put;       // ERROR: DEC_REQ27
+  decorator fn onOpEffect(): implicit calls put;         // ERROR: DEC_REQ27
   decorator onEffect for effect fn: implicit calls pick; // ERROR: DEC_REQ27
   decorator onRead for read fn: implicit calls put;      // ERROR: DEC_REQ27
 }

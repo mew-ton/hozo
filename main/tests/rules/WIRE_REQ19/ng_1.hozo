@@ -10,7 +10,7 @@ namespace a {
   {
     return price(n);
   }
-  fn save(m: M)
+  fn save(m: M):
     calls add                          // ERROR: WIRE_REQ19
     calls rows.post
   {

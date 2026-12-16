@@ -36,9 +36,9 @@ namespace app {
     throws Invalid
     calls priceOf, orderById, addOrder, orders.post, billing.charge;
 
-  // calls の op: 引数の局所の名前が calls（口の方は calls_、Case のフィールドは Calls_）。戻り値がない
+  // calls の op: 戻り値がない。口のメソッドが一つ
   /** 請求を、何度かやり直す */
-  export fn retry(calls: int): calls billing.charge;
+  export fn retry(times: int): calls billing.charge;
 
   // 配線: calls の op を呼ぶ（Ops のメソッドを通る）
   /** 確定して、値段を返す */

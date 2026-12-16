@@ -40,7 +40,7 @@ namespace a {
     }
   }
   // 配線が op を呼ぶ、別の名前空間の名前
-  export fn calls(text: string): string {
+  export fn invoke(text: string): string {
     val first = _.go(text);
     return far._.go(first);
   }

@@ -228,7 +228,7 @@ namespace app {
   }
 
   // 「呼び出し」純粋で throws がある op（ctx を渡し、失敗の扱いを置く）、渡されていない省略可能な引数は nil、別の名前空間の op
-  @mark export fn calls(text: string): Item?
+  @mark export fn invoke(text: string): Item?
     throws Broken
   {
     val id = parse(text);
