@@ -5656,6 +5656,24 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "節に書いた、状態の名前の後ろの、状態にない操作の名前は、診断にならない",
+            || {
+                assert_diagnostics(
+                    "state rows: int;\nfn f(): void reads rows.zap effects rows.zap;\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "名前空間の中の bind に書いた、ファイルの直下の状態は、診断にならない",
+            || {
+                assert_diagnostics(
+                    "state orders: int;\nnamespace a {\n  bind orders to store.*;\n}\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
             "節に書いた、核の型の名前は、解決する",
             || {
                 assert_diagnostics("fn f(): void throws string;\n", &[spans(MISSING, 1, 21, 6)]);
