@@ -548,7 +548,7 @@ OpMark     = "@extern" "(" Quoted ")" ;   (* 核の印。引数は、既存の�
 ```
 
 - `;` で終わり `calls` 節を持たなければ葉（核の印 `@extern` の付いた op を除く: 決定 LANG_ADR444）、`calls` 節を持てば `calls` の op、`Block` を持てば配線（§7.1、決定 LANG_ADR445）。`calls` 節と `Block` は両立しない（両方書けば WIRE_REQ19。`main/docs/check.md`「`calls` を持つ op」）。葉は、人が中身を書く op で、状態に触れない: `reads` と `effects` の節を書けない（STATE_REQ5。`main/docs/check.md`「状態に触れるもの」）。`throws` は書ける。
-- **核の印 `@extern("<既存のコードの場所>")`**（`OpMark`。決定 LANG_ADR444）は、既存のコードにある入口を、仕様に書き起こした op の印。宣言の頭（`export` があれば `export`、なければ `fn`）の直前に置き、デコレータの適用は、その前に書く（デコレータの宣言の核の印と同じ置き方）。引数は、一行の文字列一つ（中身の形は、言語が決めない）。`@extern` は、どの位置でも核の印として読み、op の宣言の上のほか（`implicit fn`、ほかの種類の宣言、引数）に書けば SYN_REQ3。同じ op に二度書いても SYN_REQ3。本体（決定 LANG_ADR452）、`calls` の節、`reads`、`effects`、`throws` の節は書ける。意味は `main/docs/check.md`「核の印 `@extern` の付いた op」。
+- **核の印 `@extern("<既存のコードの場所>")`**（`OpMark`。決定 LANG_ADR444）は、既存のコードにある入口を、仕様に書き起こした op の印。宣言の頭（`export` があれば `export`、なければ `fn`）の直前に置き、デコレータの適用は、その前に書く（デコレータの宣言の核の印と同じ置き方）。デコレータの適用を `@extern` の後ろに書けば、その適用に SYN_REQ3。引数は、一行の文字列一つ（中身の形は、言語が決めない）。`@extern` は、どの位置でも核の印として読み、op の宣言の上のほか（`implicit fn`、ほかの種類の宣言、引数）に書けば SYN_REQ3。同じ op に二度書いても SYN_REQ3。本体（決定 LANG_ADR452）、`calls` の節、`reads`、`effects`、`throws` の節は書ける。意味は `main/docs/check.md`「核の印 `@extern` の付いた op」。
 
   ```
   @http.post("/pay")
