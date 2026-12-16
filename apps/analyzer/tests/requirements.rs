@@ -1254,6 +1254,84 @@ impl Requirements for Analyzer {
                 assert_diagnostics("/**\n * 説明\n * @see a.b\n */\nnamespace a {\n}\n", &[]);
             },
         );
+        // 字句の読み（`main/docs/grammar.md`「リテラル」「識別子」）と、本体の要素と宣言の、終わりの字句。
+        t.case(
+            "小数のリテラルは、「.」の後ろに数字が要る: 「1.」は、整数と「.」",
+            || {
+                assert_diagnostics("model M { n: 1.; }\n", &[at(SYN, ".")]);
+            },
+        );
+        t.case(
+            "model: フィールドの名前に、export を書ける",
+            || {
+                assert_diagnostics("model M { export: int; }\n", &[]);
+            },
+        );
+        t.case(
+            "union: 名前だけのメンバーの、二つ目から後ろの要素に、予約語は書けない",
+            || {
+                assert_diagnostics("union U { a.else; }\n", &[at(SYN, "a.else")]);
+            },
+        );
+        t.case("op: 引数の型に、丸括弧は書けない", || {
+            assert_diagnostics("fn f(a: (int));\n", &[spans(SYN, 1, 9, 1)]);
+        });
+        t.case(
+            "model: フィールドの終わりの「;」が足りなければ、本体を閉じる「}」",
+            || {
+                assert_diagnostics("model M { x: int }\n", &[at(SYN, "}")]);
+            },
+        );
+        t.case(
+            "model: 本体を閉じないまま、ファイルが終わる",
+            || {
+                assert_diagnostics("model M {\n", &[at_end(SYN)]);
+            },
+        );
+        t.case(
+            "model: 本体の、最後のフィールドの後ろで、ファイルが終わる",
+            || {
+                assert_diagnostics("model M { x: int;\n", &[at_end(SYN)]);
+            },
+        );
+        t.case("ファイルの頭の、対のない「}」", || {
+            assert_diagnostics("}\nfn g();\n", &[spans(SYN, 1, 1, 1)]);
+        });
+        t.case("名前空間の後ろの、対のない「}」", || {
+            assert_diagnostics("namespace a {\n}\n}\nfn g();\n", &[spans(SYN, 3, 1, 1)]);
+        });
+        t.case("宣言の後ろの、対のない「}」", || {
+            assert_diagnostics("fn f();\n}\nfn g();\n", &[spans(SYN, 2, 1, 1)]);
+        });
+        // 本体のない宣言の終端は `;`（`main/docs/grammar.md`「関数の宣言」「exception / effect / read」）。
+        let unclosed_ends: &[(&str, &str, i64)] = &[
+            ("op: 本体のない宣言の後ろの「}」", "fn f() }\n", 8),
+            (
+                "exception: 本体のない宣言の後ろの「}」",
+                "exception E }\n",
+                13,
+            ),
+        ];
+        for (name, content, col) in unclosed_ends {
+            t.case(name, || {
+                assert_diagnostics(content, &[spans(SYN, 1, *col, 1)]);
+            });
+        }
+        t.case(
+            "デコレータの適用: 閉じない引数の並びの後ろの「;」",
+            || {
+                assert_diagnostics("@a.b(1;\nfn f();\n", &[spans(SYN, 1, 7, 1)]);
+            },
+        );
+        t.case(
+            "デコレータの適用: 閉じない引数の並びの後ろの、宣言の頭",
+            || {
+                assert_diagnostics("@a.b(1\nfn f(x: int);\n", &[spans(SYN, 2, 1, 2)]);
+            },
+        );
+        t.case("タグ: 名前のない @throws", || {
+            assert_diagnostics("/**\n * @throws\n */\nfn f();\n", &[starts(SYN, "@throws")]);
+        });
     }
 
     fn analyzer_req2(&self, t: &mut Suite) {
@@ -1353,6 +1431,123 @@ impl Requirements for Analyzer {
                 assert_diagnostics(&op_source("disjoint { f($); g(); }"), &[at(SYN, "$")]);
             },
         );
+
+        // 数のリテラル（`main/docs/grammar.md`「リテラル」の `Int` と `Duration`）。数字に続く英字が、単位でないとき、
+        // `-` の付いた `Duration` は、字句として読めない。どこを指すかは、仕様が決めていないので、比べない。
+        let numbers: &[(&str, &str)] = &[
+            (
+                "数字に、単位でない英字が続く並び",
+                "@a.b(5x)\nmodel M { id: string; }\n",
+            ),
+            (
+                "duration のリテラルに、「-」は付けられない",
+                "@a.b(-5s)\nmodel M { id: string; }\n",
+            ),
+        ];
+        for (name, content) in numbers {
+            t.case(name, || assert_diagnostics(content, &[anywhere(SYN)]));
+        }
+
+        // 文字列のリテラルの、エスケープ（`main/docs/grammar.md`「リテラル」の `Escape`）。読めない文字列のどこを指すかは、
+        // 仕様が決めていないので、比べない。
+        t.case(
+            "エスケープ: \\\"、\\\\、\\n、\\t、\\r は、文字列の中に書ける",
+            || {
+                assert_diagnostics("model M { s: \"a\\\"b\\\\c\\nd\\te\\rf\"; }\n", &[]);
+            },
+        );
+        t.case(
+            "エスケープ: \\u{16進数} は、文字列の中に書ける",
+            || {
+                assert_diagnostics("model M { s: \"ab\\u{1F600}c\\u{41}\"; }\n", &[]);
+            },
+        );
+        let escapes: &[(&str, &str)] = &[
+            (
+                "エスケープ: \\ の後ろに、エスケープの文字でない文字",
+                "model M { s: \"a\\xb\"; }\n",
+            ),
+            (
+                "エスケープ: \\u{ } の中に、16進数がない",
+                "model M { s: \"a\\u{}b\"; }\n",
+            ),
+            (
+                "エスケープ: \\u の後ろに、「{」がない",
+                "model M { s: \"a\\ux1}\"; }\n",
+            ),
+            (
+                "エスケープ: \\u{ } の中に、16進数でない文字",
+                "model M { s: \"a\\u{41x}\"; }\n",
+            ),
+        ];
+        for (name, content) in escapes {
+            t.case(name, || assert_diagnostics(content, &[anywhere(SYN)]));
+        }
+
+        // 複数行の文字列（`main/docs/grammar.md`「リテラル」の `TextBlock`）。読めない並びのどこを指すかは、仕様が決めて
+        // いないので、比べない。
+        let blocks: &[(&str, &str)] = &[
+            (
+                "TextBlock: 中身の行は、字下げで始まる。空白だけの行は、字下げより短くてよい",
+                "model M {\n  s: \"\"\"\n    a\n      b\n  \n    \"\"\";\n}\n",
+            ),
+            (
+                "TextBlock: 開きの後ろの空白と、タブの字下げと、空白だけの行のタブ",
+                "model M {\n  s: \"\"\"  \n\t\ta\n\t\n\t\t\"\"\";\n}\n",
+            ),
+            (
+                "TextBlock: 改行の \\r\\n と、空の行",
+                "model M {\r\n  s: \"\"\"\r\n    a\r\n\r\n    \"\"\";\r\n}\r\n",
+            ),
+            (
+                "TextBlock: 中身の行のない TextBlock",
+                "model M {\n  s: \"\"\"\n    \"\"\";\n}\n",
+            ),
+            (
+                "TextBlock: 中身の行の頭の、エスケープ",
+                "model M {\n  s: \"\"\"\n  \\n\n  \"\"\";\n}\n",
+            ),
+            (
+                "TextBlock: 中身の、エスケープと、\\\"\"\"",
+                "model M {\n  s: \"\"\"\n    a\\n\\\"\"\"\n    \"\"\";\n}\n",
+            ),
+        ];
+        for (name, content) in blocks {
+            t.case(name, || assert_diagnostics(content, &[]));
+        }
+        let broken_blocks: &[(&str, &str)] = &[
+            (
+                "TextBlock: 開きの後ろに、空白のほかの文字",
+                "model M {\n  s: \"\"\"x\n    a\n    \"\"\";\n}\n",
+            ),
+            (
+                "TextBlock: 字下げで始まらない、空白だけでない行",
+                "model M {\n  s: \"\"\"\n    a\n  b\n    \"\"\";\n}\n",
+            ),
+            (
+                "TextBlock: 閉じの前に、空白のほかの文字",
+                "model M {\n  s: \"\"\"\n    a\n    x\"\"\";\n}\n",
+            ),
+            (
+                "TextBlock: 閉じの前に、空白のほかの文字（中身の行がない）",
+                "model M {\n  s: \"\"\"\n    x\"\"\";\n}\n",
+            ),
+            (
+                "TextBlock: 開きと同じ行の閉じ",
+                "model M { s: \"\"\"a\"\"\"; }\n",
+            ),
+            (
+                "TextBlock: エスケープでない \\",
+                "model M {\n  s: \"\"\"\n    a\\x\n    \"\"\";\n}\n",
+            ),
+            (
+                "TextBlock: 閉じないまま、ファイルが終わる",
+                "state s: \"\"\"\n  a\n",
+            ),
+        ];
+        for (name, content) in broken_blocks {
+            t.case(name, || assert_diagnostics(content, &[anywhere(SYN)]));
+        }
     }
 
     fn analyzer_req3(&self, t: &mut Suite) {
@@ -3727,6 +3922,24 @@ impl Requirements for Analyzer {
                 ),
             ],
         );
+        t.case(
+            "並び: 並びを外した throw の後ろの、try のない catch は、同じブロックの、二つ目の並びの誤り",
+            || {
+                assert_diagnostics(
+                    "fn f() {\n  throw E;\n  catch (e) { h(); }\n}\n",
+                    &[at(SYN, "throw")],
+                );
+            },
+        );
+        t.case(
+            "頭に誤りのある、disjoint for の文: 中のブロックは、文の並び",
+            || {
+                assert_diagnostics(
+                    "fn f() {\n  disjoint for (x xs) { val y = x; g(); }\n}\n",
+                    &[spans(SYN, 2, 17, 1)],
+                );
+            },
+        );
     }
 
     fn analyzer_req14(&self, t: &mut Suite) {
@@ -4130,6 +4343,18 @@ impl Requirements for Analyzer {
                 ],
             );
         });
+        t.case(
+            "文の終わりの「;」が足りなければ、ブロックを閉じる「}」",
+            || {
+                assert_diagnostics("fn f() {\n  g()\n}\n", &[spans(SYN, 3, 1, 1)]);
+            },
+        );
+        t.case(
+            "文の終わりの「;」の後ろの「;」は、文でない",
+            || {
+                assert_diagnostics("fn f() {\n  g();;\n}\n", &[spans(SYN, 2, 7, 1)]);
+            },
+        );
     }
 
     fn analyzer_req15(&self, t: &mut Suite) {
@@ -4426,6 +4651,18 @@ impl Requirements for Analyzer {
                 ),
             ],
         );
+        t.case(
+            "アームの終わりの「;」が足りなければ、アームの並びを閉じる「}」",
+            || {
+                assert_diagnostics(
+                    "fn f() {\n  match (x by K) { A => g() }\n}\n",
+                    &[spans(SYN, 2, 29, 1)],
+                );
+            },
+        );
+        t.case("リテラルの後ろに、「(」は書けない", || {
+            assert_diagnostics("fn f() {\n  val x = 1(2);\n}\n", &[spans(SYN, 2, 12, 1)]);
+        });
     }
     fn analyzer_req16(&self, t: &mut Suite) {
         let first = (
