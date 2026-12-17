@@ -119,7 +119,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: LANG_ADR387: `main/docs/check.md`「状態の形」。`effects` に直に書いた `状態.操作` と、配線で直に呼んだ `状態.操作(…)` にも掛かる: 同「状態に触れるもの」
      */
-    @adr.decided(hozo.decisions.Decision200.MAIN_ADR297)
     @checkedBy(hozo.compiler.verify)
     STATE_REQ1;
 
@@ -176,7 +175,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: 決定 LANG_ADR288: `main/docs/check.md`「状態に触れるもの」の「節に書く要素」
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR151)
     @checkedBy(hozo.compiler.verify)
     EFF_REQ2;
 
@@ -187,7 +185,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: 決定 LANG_ADR288: `main/docs/check.md`「状態に触れるもの」の「節に書く要素」
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR151)
     @checkedBy(hozo.compiler.verify)
     READS_REQ2;
 
@@ -243,8 +240,9 @@ namespace hozo.diagnostics {
      * 計算（Sig の E）で行う。診断なし（`main/docs/check.md`「状態に触れるもの」の「節に書く要素」）。
      *
      * 決めた所と、説明のある所: 決定 LANG_ADR272: `main/docs/check.md`「状態に触れるもの」の「節に書く要素」
+     *
+     * 形を決めた、ほかの持ち主の決定: LANG_ADR293
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR129, hozo.decisions.Decision100.MAIN_ADR159)
     @checkedBy(hozo.compiler.verify)
     THROWS_REQ2;
 
@@ -271,7 +269,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: LANG_ADR394: `main/docs/check.md`「計算」「throws」
      */
-    @adr.decided(hozo.decisions.Decision300.MAIN_ADR304)
     @checkedBy(hozo.compiler.verify)
     REL_REQ3;
 
@@ -296,7 +293,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: 対象 `effect` と `read`: `main/docs/grammar.md`「decorator の宣言」（理由は同「決めたこと」）
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR165)
     @checkedBy(hozo.compiler.verify)
     DEC_REQ1;
 
@@ -307,7 +303,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: `reads` / `effects` の節は 決定 LANG_ADR183。`decorator fn`: 同 LANG_ADR275、`main/docs/grammar.md`「decorator の宣言」
      */
-    @adr.decided(hozo.decisions.Decision000.MAIN_ADR39, hozo.decisions.Decision100.MAIN_ADR132)
     @checkedBy(hozo.compiler.verify)
     DEC_REQ2;
 
@@ -376,7 +371,6 @@ namespace hozo.diagnostics {
      *
      * 計算で行う（手順 i の `outer throws`）。
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR135)
     @checkedBy(hozo.compiler.verify)
     DEC_REQ10;
 
@@ -427,7 +421,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: 決定 LANG_ADR273、LANG_ADR284: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR130, hozo.decisions.Decision100.MAIN_ADR147)
     @checkedBy(hozo.compiler.verify)
     DEC_REQ15;
 
@@ -438,7 +431,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: 決定 LANG_ADR273、LANG_ADR284: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR130, hozo.decisions.Decision100.MAIN_ADR147)
     @checkedBy(hozo.compiler.verify)
     DEC_REQ16;
 
@@ -449,7 +441,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: 決定 LANG_ADR273、LANG_ADR284: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR130, hozo.decisions.Decision100.MAIN_ADR147)
     @checkedBy(hozo.compiler.verify)
     DEC_REQ17;
 
@@ -460,7 +451,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: 決定 LANG_ADR273、LANG_ADR284: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR130, hozo.decisions.Decision100.MAIN_ADR147)
     @checkedBy(hozo.compiler.verify)
     DEC_REQ18;
 
@@ -471,7 +461,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: 決定 LANG_ADR273、LANG_ADR284: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR130, hozo.decisions.Decision100.MAIN_ADR147)
     @checkedBy(hozo.compiler.verify)
     DEC_REQ19;
 
@@ -482,7 +471,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: 決定 LANG_ADR273、LANG_ADR284: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR130, hozo.decisions.Decision100.MAIN_ADR147)
     @checkedBy(hozo.compiler.verify)
     DEC_REQ21;
 
@@ -493,7 +481,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: 決定 LANG_ADR273、LANG_ADR284: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR130, hozo.decisions.Decision100.MAIN_ADR147)
     @checkedBy(hozo.compiler.verify)
     DEC_REQ20;
 
@@ -510,7 +497,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/docs/grammar.md`「decorator の宣言」
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR141)
     @checkedBy(hozo.compiler.verify)
     DEC_REQ22;
 
@@ -521,7 +507,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: 決定 LANG_ADR280: `main/docs/check.md`「デコレータの本体」
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR140)
     @checkedBy(hozo.compiler.verify)
     DEC_REQ23;
 
@@ -538,7 +523,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: 決定 LANG_ADR284: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR147)
     @checkedBy(hozo.compiler.verify)
     DEC_REQ24;
 
@@ -549,7 +533,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: 決定 DESIGN_ADR45、LANG_ADR295、LANG_ADR296: `main/docs/check.md`「コメントの中のタグ」
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR166, hozo.decisions.Decision100.MAIN_ADR167, hozo.decisions.Decision100.MAIN_ADR168)
     @checkedBy(hozo.compiler.verify)
     DEC_REQ25;
 
@@ -616,7 +599,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: LANG_ADR400: `main/docs/types.md`「式の型」
      */
-    @adr.decided(hozo.decisions.Decision300.MAIN_ADR312)
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ2;
 
@@ -632,7 +614,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: アームのブロック: LANG_ADR421: `main/docs/check.md`「値を返すアーム」
      */
-    @adr.decided(hozo.decisions.Decision300.MAIN_ADR336)
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ3;
 
@@ -732,7 +713,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: アームのブロック: LANG_ADR421: `main/docs/check.md`「値を返すアーム」
      */
-    @adr.decided(hozo.decisions.Decision300.MAIN_ADR336)
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ13;
 
@@ -754,7 +734,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: なくした: LANG_ADR421: `main/docs/check.md`「例外を受ける」
      */
-    @adr.decided(hozo.decisions.Decision300.MAIN_ADR336)
     @prd.retired
     WIRE_REQ15;
 
@@ -866,8 +845,9 @@ namespace hozo.diagnostics {
      * - `as none`（同「ない側のケース」）が二つ以上ある。
      *
      * 決めた所と、説明のある所: 残りのケース: `main/docs/check.md`「残りのケース」
+     *
+     * 形を決めた、ほかの持ち主の決定: LANG_ADR410
      */
-    @adr.decided(hozo.decisions.Decision300.MAIN_ADR322)
     @checkedBy(hozo.compiler.verify)
     CLS_REQ1;
 
@@ -984,7 +964,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: LANG_ADR391、LANG_ADR397、LANG_ADR402: `main/docs/grammar.md`「配線」
      */
-    @adr.decided(hozo.decisions.Decision300.MAIN_ADR301, hozo.decisions.Decision300.MAIN_ADR309, hozo.decisions.Decision300.MAIN_ADR314)
     @checkedBy(hozo.compiler.verify)
     MATCH_REQ1;
 
@@ -998,7 +977,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: LANG_ADR410: `main/docs/check.md`「アームが受けるケース」
      */
-    @adr.decided(hozo.decisions.Decision300.MAIN_ADR322)
     @checkedBy(hozo.compiler.verify)
     MATCH_REQ2;
 
@@ -1009,7 +987,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: LANG_ADR401、LANG_ADR421: `main/docs/grammar.md`「配線」
      */
-    @adr.decided(hozo.decisions.Decision300.MAIN_ADR313, hozo.decisions.Decision300.MAIN_ADR336)
     @checkedBy(hozo.compiler.verify)
     MATCH_REQ3;
 
@@ -1022,7 +999,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: LANG_ADR397、LANG_ADR402: `main/docs/types.md`「アームの中の対象の型」
      */
-    @adr.decided(hozo.decisions.Decision300.MAIN_ADR309, hozo.decisions.Decision300.MAIN_ADR314)
     @checkedBy(hozo.compiler.verify)
     MATCH_REQ4;
 
@@ -1091,7 +1067,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: LANG_ADR388: `main/docs/check.md`「bind」
      */
-    @adr.decided(hozo.decisions.Decision200.MAIN_ADR298)
     @checkedBy(hozo.compiler.verify)
     BIND_REQ2;
 
@@ -1110,7 +1085,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: 決定 LANG_ADR322: `main/docs/check.md`「必須の入力」
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR196)
     @checkedBy(hozo.compiler.verify)
     BIND_REQ4;
 
@@ -1192,7 +1166,6 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: 決定 LANG_ADR285: `main/docs/resolve.md`「名前空間の併合と重複」、`main/docs/grammar.md`「予約語」「型」
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR148)
     @checkedBy(hozo.compiler.verify)
     RES_REQ7;
 
@@ -1205,7 +1178,6 @@ namespace hozo.diagnostics {
      *
      * 形を決めた、ほかの持ち主の決定: VALID_ADR2
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR155)
     @checkedBy(hozo.compiler.verify)
     RES_REQ8;
 
@@ -1773,7 +1745,7 @@ namespace hozo.diagnostics {
      *
      * 決めた所と、説明のある所: 決定 LANG_ADR281、MAIN_ADR143: `main/docs/config.md`「解釈するトランスパイラ」
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR141, hozo.decisions.Decision100.MAIN_ADR143)
+    @adr.decided(hozo.decisions.Decision100.MAIN_ADR143)
     @checkedBy(hozo.compiler.verify)
     CFG_REQ19;
 
