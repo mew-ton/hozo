@@ -22,11 +22,11 @@ import (
 const (
 	// ConfigFile は、設定のファイルの名前（main/docs/config.md）。
 	ConfigFile = config.FileName
-	// ManifestFile は、プラグインのマニフェストのファイルの名前（plugins/language/docs/plugin-protocol.md「マニフェスト」）。
+	// ManifestFile は、プラグインのマニフェストのファイルの名前（plugins/language/spec/plugin-protocol.hozo「マニフェスト」）。
 	ManifestFile = hostplugin.ManifestFileName
 	// OutputsFile は、出力先ごとの記録のファイルの名前（main/spec/cli.hozo の write）。
 	OutputsFile = app.OutputsFile
-	// PluginPathEnv は、プラグインを探すディレクトリを渡す環境変数の名前（plugins/language/docs/plugin-protocol.md「探索」の 2）。
+	// PluginPathEnv は、プラグインを探すディレクトリを渡す環境変数の名前（plugins/language/spec/plugin-protocol.hozo「探索」の 2）。
 	PluginPathEnv = hostplugin.PluginPathEnv
 	// Protocol は、今の hozoc の版（plugins/language/docs/ir.md「版」）。
 	Protocol = hostplugin.Protocol

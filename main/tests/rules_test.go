@@ -173,7 +173,7 @@ func actual(diags []diagnostic) map[expectation]bool {
 	return out
 }
 
-// wasmRE は、マニフェストの wasm（plugins/language/docs/plugin-protocol.md「マニフェスト」）の行。
+// wasmRE は、マニフェストの wasm（plugins/language/spec/plugin-protocol.hozo「マニフェスト」）の行。
 var wasmRE = regexp.MustCompile(`(?m)^wasm\s*=\s*"([^"]+)"`)
 
 // placeFakes は、root の下の、プラグインのマニフェスト（hozo-plugin.toml）ごとに、その wasm の場所に、にせもののプラグイン

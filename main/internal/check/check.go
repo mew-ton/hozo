@@ -79,7 +79,7 @@ func Check(p *ir.Program, cfg *config.Config) []diag.Diagnostic {
 // CheckUnsupported は CFG_REQ2（main/docs/config.md「診断」）。名前空間 ns の宣言（フィールドを含む）のうち単位の対象のもの
 // （Span.File が files にある。files が nil ならすべて）に付いたデコレータのうち、FQN が unsupported にあるものを
 // warning にする。files は単位の in に合ったファイル、unsupported は単位のトランスパイラのマニフェストの
-// unsupported を、呼ぶ側が集めて渡す（plugins/language/docs/plugin-protocol.md「マニフェスト」）。
+// unsupported を、呼ぶ側が集めて渡す（plugins/language/spec/plugin-protocol.hozo「マニフェスト」）。
 func CheckUnsupported(p *ir.Program, ns string, files []string, unsupported []string) []diag.Diagnostic {
 	return Checker{}.CheckUnsupported(p, ns, files, unsupported)
 }
@@ -87,7 +87,7 @@ func CheckUnsupported(p *ir.Program, ns string, files []string, unsupported []st
 // CheckUninterpreted は CFG_REQ19（main/docs/config.md「解釈するトランスパイラ」）。名前空間 ns の宣言（フィールドと、分類のケースを含む）の
 // うち単位の対象のもの（Span.File が files にある。files が nil ならすべて）に付いた、本体のない、@hint でないデコレータのうち、
 // FQN が interpreted（設定が解釈するデコレータ）にないものを warning にする。interpreted は、hozo.toml のすべての単位の
-// トランスパイラのマニフェストの interprets と seams を、呼ぶ側が集めて渡す（plugins/language/docs/plugin-protocol.md「マニフェスト」）。
+// トランスパイラのマニフェストの interprets と seams を、呼ぶ側が集めて渡す（plugins/language/spec/plugin-protocol.hozo「マニフェスト」）。
 func (c Checker) CheckUninterpreted(p *ir.Program, ns string, files []string, interpreted map[string]bool) []diag.Diagnostic {
 	if p == nil {
 		return nil

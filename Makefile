@@ -20,7 +20,7 @@ build: plugins
 	cargo build --locked
 	for c in apps/*/Cargo.toml; do cargo build --locked --manifest-path $$c --target wasm32-unknown-unknown || exit 1; done
 # plugins/ のプラグインを、WASM にビルドして、それぞれのディレクトリの plugin.wasm（マニフェストの wasm）に置く
-# （plugins/language/docs/plugin-protocol.md「マニフェスト」、CONTRIBUTING.md「プラグインの WASM」。テストと make generate は、自分でビルドする）
+# （plugins/language/spec/plugin-protocol.hozo「マニフェスト」、CONTRIBUTING.md「プラグインの WASM」。テストと make generate は、自分でビルドする）
 plugins:
 	for p in $(WASM_PLUGINS); do (cd plugins/$$p && GOOS=wasip1 GOARCH=wasm go build -o plugin.wasm .) || exit 1; done
 # 生成物を生成し直す。go generate: IR の JSON スキーマ（plugins/language/schema）。

@@ -63,7 +63,7 @@ func loadViews(t *testing.T, name string) []*ir.View {
 	return hozotest.Views(t, filepath.Join("testdata", name), hozotest.Options{PluginDirs: []string{filepath.Join(repoRoot(t), "plugins")}})
 }
 
-// request は、hozoc がトランスパイラ transpiler に送る emit の要求（plugins/language/docs/plugin-protocol.md「emit」）。
+// request は、hozoc がトランスパイラ transpiler に送る emit の要求（plugins/language/spec/plugin-protocol.hozo「emit」）。
 func request(view *ir.View, transpiler string) *sdk.TranspileRequest {
 	return &sdk.TranspileRequest{Protocol: ir.Version, Transpiler: transpiler, View: view}
 }

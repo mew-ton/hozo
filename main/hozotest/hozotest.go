@@ -20,7 +20,7 @@ import (
 // Options は、解析の入力のうち、プロジェクトのディレクトリの外から決めるもの。
 type Options struct {
 	// PluginDirs は、プロジェクトの hozo.toml の plugin_dirs のほかに、プラグインを探すディレクトリ（環境変数 HOZO_PLUGIN_PATH と同じ。
-	// plugins/language/docs/plugin-protocol.md「探索」の 2）。ホームのプラグインは、探さない。プラグインは、マニフェストと語彙を読むだけで、起動しない。
+	// plugins/language/spec/plugin-protocol.hozo「探索」の 2）。ホームのプラグインは、探さない。プラグインは、マニフェストと語彙を読むだけで、起動しない。
 	PluginDirs []string
 	// Vocabularies は、Spec が足す設定の [hozo].vocabularies（main/docs/vocab.md「読み込み」）: 仕様が使う語彙を配るプラグインの名前。
 	// Views は、使わない（プロジェクトの hozo.toml が、言う）。
@@ -55,7 +55,7 @@ func Views(t testing.TB, dir string, opts Options) []*ir.View {
 }
 
 // Spec は、ディレクトリ dir の直下の .hozo（opts.Sources があれば、その名前のファイルだけ）を、単位のないプロジェクトとして解析して、hozoc が語彙のプラグインに渡すのと同じ仕様を返す
-// （plugins/language/docs/plugin-protocol.md「read」の spec）。dir の hozo.toml は、読まない: 語彙の決まりは、単位に依らないので、設定は、語彙を読むこと
+// （plugins/language/spec/plugin-protocol.hozo「read」の spec）。dir の hozo.toml は、読まない: 語彙の決まりは、単位に依らないので、設定は、語彙を読むこと
 // （opts.Vocabularies）だけを言う。仕様が検査を通らなければ、t を落とす。
 func Spec(t testing.TB, dir string, opts Options) *ir.Spec {
 	t.Helper()

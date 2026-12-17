@@ -591,7 +591,7 @@ func TestBadLanguageOptions(t *testing.T) {
 }
 
 // TestHandler は、プラグインの入口（Handler）: 要求の View から出力し、診断は応答の errors で返す
-// （plugins/language/docs/plugin-protocol.md「emit」）。ほかの名前のトランスパイラは、持たない。
+// （plugins/language/spec/plugin-protocol.hozo「emit」）。ほかの名前のトランスパイラは、持たない。
 func TestHandler(t *testing.T) {
 	view := loadViews(t, "states")[0]
 	resp, err := Handler{}.Emit(request(view))

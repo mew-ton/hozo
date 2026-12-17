@@ -679,7 +679,7 @@ func TestBrokenView(t *testing.T) {
 }
 
 // TestHandler は、プラグインの入口（Handler）: 要求の View から出力し、診断は応答の errors で返す
-// （plugins/language/docs/plugin-protocol.md「emit」）。import は持たない。
+// （plugins/language/spec/plugin-protocol.hozo「emit」）。import は持たない。
 func TestHandler(t *testing.T) {
 	view := loadViews(t, "routes")[1]
 	root := newRoot(t)

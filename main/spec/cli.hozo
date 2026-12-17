@@ -147,13 +147,13 @@ namespace hozo.compiler {
   export exception UnknownNamespace;
 
   /**
-   * プラグインが異常終了した（WASM の実行環境で、0 と 2 のほかの終了コードで終わった、途中で止まった、起動できなかった。plugins/language/docs/plugin-protocol.md「起動」）。
+   * プラグインが異常終了した（WASM の実行環境で、0 と 2 のほかの終了コードで終わった、途中で止まった、起動できなかった。plugins/language/spec/plugin-protocol.hozo「起動」）。
    * 外部プロセスを起動する語彙 proc は、なくしたので、この名前空間の例外として宣言する（MalformedOutput も同じ）
    */
   @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   export exception Crashed;
 
-  /** プラグインの出力が、約束した形（JSON）でなかった（plugins/language/docs/plugin-protocol.md「応答の形」） */
+  /** プラグインの出力が、約束した形（JSON）でなかった（plugins/language/spec/plugin-protocol.hozo「応答の形」） */
   @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   export exception MalformedOutput;
 
@@ -269,15 +269,15 @@ namespace hozo.compiler {
    * 手順:
    *
    * 1. hozo.toml を読み、入っているプラグインのマニフェストを探して読み、各単位の transpilers の名前をトランスパイラに解決する
-   *    （main/docs/config.md「置き場と探し方」「単位」、plugins/language/docs/plugin-protocol.md「探索」）。探索が見るプロジェクトの外の場所は、入力の
+   *    （main/docs/config.md「置き場と探し方」「単位」、plugins/language/spec/plugin-protocol.hozo「探索」）。探索が見るプロジェクトの外の場所は、入力の
    *    pluginPath（HOZO_PLUGIN_PATH）と、ホームディレクトリ（入力にはない。実装が、プロセスから受け取って渡す）。hozo.toml がなければ、設定なしで進む（作業ディレクトリを
    *    ルートにし、sources は既定。プラグインは探さない）。設定とマニフェストの error は、CFG_REQ9 なら LanguageMismatch、それ以外は
-   *    ConfigInvalid（main/docs/config.md「診断」、plugins/language/docs/plugin-protocol.md「診断」）。
+   *    ConfigInvalid（main/docs/config.md「診断」、plugins/language/spec/plugin-protocol.hozo「診断」）。
    * 2. プラグインの語彙（main/docs/vocab.md「読み込み」）、sources のファイルの順に読み、解析する（main/docs/grammar.md）。
    *    in は、読むファイルを変えない（main/docs/config.md「in」）。
    * 3. 解決（main/docs/resolve.md）、正規化（plugins/language/docs/ir.md）、計算と検査（main/docs/check.md）を行う。
    * 4. 1〜3 に error が一つもなければ、プラグインに頼む。はじめに、語彙のプラグインごとに一回、direction "read" を送る（相手は
-   *    plugins/language/docs/plugin-protocol.md「語彙のプラグイン」: 仕様が使っている語彙のもの。単位がなくても、頼む）。その応答に error がなければ、
+   *    plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」: 仕様が使っている語彙のもの。単位がなくても、頼む）。その応答に error がなければ、
    *    使うプラグインごとに一回、direction "emit" を送る（相手と、受け持つ出力は、同「起動」）。どちらの応答も、返った errors を error の
    *    診断として、warnings を warning の診断（コードは、要素の code。なければ PLG_REQ4）として、足す（同じ診断は、一度だけ。同「emit」）。語彙の使い方の誤り（HTTP_REQ11 など）と、
    *    トランスパイラが返す誤り（GOHTTP_REQ13 など）は、ここで出る（決定 LANG_ADR57、LANG_ADR58）。返ったファイルは、書かない: 同じ実行の、
@@ -379,7 +379,7 @@ namespace hozo.compiler {
    * 予定を見る）は、1〜3 の後、4 で終わる（plannedChanges）。出力（単位 U と、U が出力する名前空間 N の組）と、その置き場 Dir(U, N) は
    * main/docs/config.md「単位の対象」「in」。一度の build が書き出す出力の集まりを、**書き出しの対象**と呼ぶ。書き出すファイルは、どれも
    * トランスパイラが返したもので、hozoc が自分で作るファイルは、出力先ごとの記録だけ。プラグインは、check の 4 で、一度、起動してあり、
-   * collectOutputs は、起動しない（plugins/language/docs/plugin-protocol.md「起動」: 一度の実行で、同じプラグインに、同じことを、二度、頼まない）。
+   * collectOutputs は、起動しない（plugins/language/spec/plugin-protocol.hozo「起動」: 一度の実行で、同じプラグインに、同じことを、二度、頼まない）。
    *
    * 0. hozo.toml がなければ（設定なし）、verify は、集めるものがないので、検査の warning だけを返す（verifyOutputs）。preview と write は、
    *    CFG_REQ3 で ConfigInvalid（collectOutputs）。
@@ -391,7 +391,7 @@ namespace hozo.compiler {
    *    単位の対象ではあるが、in のせいで出力でない名前空間だけを選ぶ引数は、UnknownNamespace ではなく、何も書かずに、5 の後始末だけを行う。
    * 2. 書き出しの対象の各出力 (U, N) について、U の transpilers の各トランスパイラの答え（check の 4 で受け取ったもの）から、files を集める
    *    （順序は、単位の設定の順、名前空間の IR の順、transpilers に書いた順）。files の path の誤り（PLG_REQ1 / PLG_REQ2）と、テストの対応表の
-   *    誤り（PLG_REQ3）は、MalformedOutput（plugins/language/docs/plugin-protocol.md「応答の形」「診断」）。errors は、ここには、ない（一つでもあれば、check が
+   *    誤り（PLG_REQ3）は、MalformedOutput（plugins/language/spec/plugin-protocol.hozo「応答の形」「診断」）。errors は、ここには、ない（一つでもあれば、check が
    *    CheckFailed で終わっている）。
    * 3. すべての出力のファイルを集めてから、パスの重複を確かめる（CFG_REQ1 → OutputConflict）。
    * 4. verify は、ここで終わり: written も removed も空で返す（置き場は、読まない）。preview も、ここで終わり: 書く予定のパスを written に
@@ -412,7 +412,7 @@ namespace hozo.compiler {
    *    あれば消す。
    *
    * - 書き出しの対象を絞っても、書き出す出力の内容は、すべてを対象にしたときと同じになる。どのトランスパイラも、一つの出力の答えを、
-   *   その出力の View だけから作り（plugins/language/docs/plugin-protocol.md「起動」）、ほかの出力の答えを要らないため。
+   *   その出力の View だけから作り（plugins/language/spec/plugin-protocol.hozo「起動」）、ほかの出力の答えを要らないため。
    * - 書き出しの対象を絞っても、プラグインには、すべての出力を頼む（check の 4 が、すべての出力の診断を要る）。絞るのは、集めて、書き出す
    *   ファイルだけ。対象でない出力の、path の誤り（PLG_REQ1 / PLG_REQ2 / PLG_REQ3）と、衝突（CFG_REQ1）は、見ない。
    * - BuildResult.warnings は、check の warning（トランスパイラの warning を含む）。
@@ -459,7 +459,7 @@ namespace hozo.compiler {
   /**
    * 仕様を検査し、求めるテストが走ったかを、カバレッジと突き合わせて確かめる。テストは走らせない。
    *
-   * 求めるテストは、テストを受け取る口が、ケースを受け取って走らせるテスト（plugins/language/docs/plugin-protocol.md「テストの対応表」）。hozoc は、
+   * 求めるテストは、テストを受け取る口が、ケースを受け取って走らせるテスト（plugins/language/spec/plugin-protocol.hozo「テストの対応表」）。hozoc は、
    * テストを走らせない: 利用者（か CI）が、プロジェクトのやり方で、カバレッジを取りながらテストを走らせ、そのファイルの場所を渡す。
    * 分かるのは「走ったか」までで、「通ったか」は、テストの実行の終了コードが言う（docs/test-conventions.md「担保すること」）。
    *
@@ -472,7 +472,7 @@ namespace hozo.compiler {
    * 3. 対応表と、対応表が指すファイルが、置き場にあり、集めたものと同じ内容であることを確かめる。ないか、違えば、ファイルごとに TESTS_REQ2
    *    （置き場の出力が、今の仕様からのものでない。行が、合わない）。一つでもあれば、CoverageUnusable。
    * 4. coverage のファイルを読み（相対パスの基準は、作業ディレクトリ）、対応表を持つ単位の基底のプラグインごとに、direction "coverage" を
-   *    送る（相手と、渡すものは、plugins/language/docs/plugin-protocol.md「coverage」）。次のどれかなら、TESTS_REQ3 で、一つでもあれば、CoverageUnusable:
+   *    送る（相手と、渡すものは、plugins/language/spec/plugin-protocol.hozo「coverage」）。次のどれかなら、TESTS_REQ3 で、一つでもあれば、CoverageUnusable:
    *    ファイルを読めない（一つ）。単位の基底のプラグインが [coverage] enabled でない（プラグインごとに一つ）。プラグインの応答が
    *    recognized: false（プラグインごとに一つ）。
    * 5. 求めるテストごとに、応答の、そのファイルの lines のどれかが、テストの lines の範囲と、一行でも重なれば、**走った**。重ならなければ、
@@ -512,7 +512,7 @@ namespace hozo.compiler {
   export fn serve(in: ServeInput);
 
   /**
-   * プラグインの起動のしかた（plugins/language/docs/plugin-protocol.md「起動」）。wasm は、プラグインの本体（WASM）のファイル。
+   * プラグインの起動のしかた（plugins/language/spec/plugin-protocol.hozo「起動」）。wasm は、プラグインの本体（WASM）のファイル。
    * プラグインは、hozoc の中のサンドボックスで動き、作業ディレクトリも、引数も、渡さないので、名前と WASM の場所だけを持つ
    */
   @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
@@ -524,7 +524,7 @@ namespace hozo.compiler {
   /** IR の、出力ごとの部分（同 OutputView）。中身はこの仕様では書かない */
   model OutputView {}
 
-  /** プラグインが受け持つ出力一つ（plugins/language/docs/plugin-protocol.md「emit」の要求の outputs の要素）。transpilers は、その出力で頼むトランスパイラの名前。単位のオプションは view の中にある */
+  /** プラグインが受け持つ出力一つ（plugins/language/spec/plugin-protocol.hozo「emit」の要求の outputs の要素）。transpilers は、その出力で頼むトランスパイラの名前。単位のオプションは view の中にある */
   model EmitOutput { transpilers: string[]; view: OutputView; }
 
   /** 展開のときのプラグインへの入力（同「emit」の要求）。仕様を一度と、プラグインが受け持つ出力の並び。形を決めた、ほかの持ち主の決定: LANG_ADR58 */
@@ -547,7 +547,7 @@ namespace hozo.compiler {
 
   /**
    * プラグインを一つ、hozoc の中の WASM の実行環境で動かして、受け持つ出力のすべてを、まとめて展開させる
-   * （plugins/language/docs/plugin-protocol.md「起動」）。入力は、標準入力に JSON で渡し、標準出力の JSON を、出力として受け取る。
+   * （plugins/language/spec/plugin-protocol.hozo「起動」）。入力は、標準入力に JSON で渡し、標準出力の JSON を、出力として受け取る。
    * どの配線からも呼ばれないが、プラグインとの境界の記述として残す。動かすプラグインは、引数 plugin で
    * 渡す: デコレータの引数に、実行時の値は書けない。
    *

@@ -51,7 +51,7 @@ var plugins struct {
 }
 
 // pluginFiles は、views のそれぞれについて、リポジトリの plugins/<name> のプラグイン（トランスパイラ name）を、hozoc と同じに起動し
-// （要求を標準入力に、応答を標準出力から。plugins/language/docs/plugin-protocol.md「起動」）、返ったファイルを集める（パス → 内容）。
+// （要求を標準入力に、応答を標準出力から。plugins/language/spec/plugin-protocol.hozo「起動」）、返ったファイルを集める（パス → 内容）。
 // 形は、plugins/rust/rusttest の BaseFiles と同じ。診断を返せば、t を落とす。
 func pluginFiles(t *testing.T, name string, views []*ir.View) map[string]string {
 	t.Helper()
@@ -137,7 +137,7 @@ func loadViews(t *testing.T, name string) []*ir.View {
 	return hozotest.Views(t, filepath.Join("testdata", name), hozotest.Options{PluginDirs: []string{filepath.Join(repoRoot(t), "plugins")}})
 }
 
-// request は、hozoc がトランスパイラ transpiler に送る emit の要求（plugins/language/docs/plugin-protocol.md「emit」）。
+// request は、hozoc がトランスパイラ transpiler に送る emit の要求（plugins/language/spec/plugin-protocol.hozo「emit」）。
 func request(view *ir.View, transpiler string) *sdk.TranspileRequest {
 	return &sdk.TranspileRequest{Protocol: ir.Version, Transpiler: transpiler, View: view}
 }

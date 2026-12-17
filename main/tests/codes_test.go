@@ -23,7 +23,7 @@ import (
 //   - 引数 code を持つ補助関数（errorf、warnf、errorAt、warnAt、report、codedError、その場の errorf := func(code, ...)）の
 //     呼び出しの、その位置の引数。重さは、引数 sev があればその値、なければ関数の名前（error / warn）から。
 //   - それ以外の場所に書かれた、要求のケースの名前の形（`CFG_REQ9`）の文字列リテラル（比較、代入など）。重さは分からない。
-//   - 文字列の頭の `PLG_REQ1: ` の形。診断ではなく例外のメッセージに書くエラーコード（plugins/language/docs/plugin-protocol.md「診断」）。
+//   - 文字列の頭の `PLG_REQ1: ` の形。診断ではなく例外のメッセージに書くエラーコード（plugins/language/spec/plugin-protocol.hozo「診断」）。
 //
 // プラグイン（plugins/）のコードは、ここでは見ない: そのプラグインの統合テスト（TestErrorCodes）が、自分の仕様の例外と突き合わせる
 // （plugins/language/docs/requirements.md「誤りは、要求に反した例外」）。
@@ -278,13 +278,13 @@ type docCode struct {
 	doc string
 }
 
-// docTables は、文書（docs/、main/docs/、plugins/<名前>/docs/、editors/<名前>/docs/ の *.md）の、先頭の列が ID の表のうち、診断の表（「重さ」の列を持つもの withSeverity と、「意味」か「手続き」の列を
+// docTables は、文書（CONTRIBUTING.md、main/docs/ の *.md）の、先頭の列が ID の表のうち、診断の表（「重さ」の列を持つもの withSeverity と、「意味」か「手続き」の列を
 // 持つのに「重さ」の列を持たないもの noSeverity）の場所（<文書>:<行>）を集める。ほかの ID の表（対応の表など）は数えない。
 func docTables(t *testing.T) (all, noSeverity, withSeverity []string) {
 	t.Helper()
-	// 文書の置き場（CONTRIBUTING.md「置き場と読む順」）: 運用規約、本体、プラグインごと
+	// 文書の置き場（CONTRIBUTING.md「置き場と読む順」）: 運用規約、本体
 	var paths []string
-	for _, pattern := range []string{"CONTRIBUTING.md", "main/docs/*.md", "plugins/*/docs/*.md"} {
+	for _, pattern := range []string{"CONTRIBUTING.md", "main/docs/*.md"} {
 		found, err := filepath.Glob(filepath.Join(repoRoot, filepath.FromSlash(pattern)))
 		if err != nil || len(found) == 0 {
 			t.Fatalf("%s を読めない: %v", pattern, err)

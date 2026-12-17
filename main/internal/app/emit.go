@@ -149,7 +149,7 @@ type outputPlan struct {
 	outputs []output
 	// warnings は check の warning に、トランスパイラの warning を足したもの（並べ替え済み）。
 	warnings []diag.Diagnostic
-	// tests は求めるテスト: 集めたファイルのうち、テストの対応表（plugins/language/docs/plugin-protocol.md「テストの対応表」）のテスト
+	// tests は求めるテスト: 集めたファイルのうち、テストの対応表（plugins/language/spec/plugin-protocol.hozo「テストの対応表」）のテスト
 	// （出力の順、トランスパイラの順、対応表の中の順）。
 	tests []plannedTest
 }
@@ -162,7 +162,7 @@ type plannedTest struct {
 	// unit は、その対応表を出した単位（Project.Units の添字）。カバレッジを読む相手（単位の基底のプラグイン）を決める。
 	unit int
 	// config は、その対応表を出した出力の設定（View の config）。カバレッジの要求の outputs に載せる
-	// （plugins/language/docs/plugin-protocol.md「coverage」）。
+	// （plugins/language/spec/plugin-protocol.hozo「coverage」）。
 	config ir.NamespaceConfig
 }
 
@@ -190,12 +190,12 @@ func (pl *outputPlan) record(dir string) []byte {
 // 集め、パスの重複を確かめる。ファイルには触れない。誤りは main/spec/cli.hozo の例外で返す（UnknownNamespace、compiler.MalformedOutput、
 // OutputConflict）。
 //
-// hozoc 本体はコードを出力しない（plugins/language/docs/plugin-protocol.md「この文書が決めること」）。どのトランスパイラも、一つの出力の答えを、
+// hozoc 本体はコードを出力しない（plugins/language/spec/plugin-protocol.hozo「この文書が決めること」）。どのトランスパイラも、一つの出力の答えを、
 // その出力の View だけから作る（同「起動」）ので、対象を絞っても、書き出す内容は同じになる。プラグインは、ここでは起動しない:
 // 答えは、Check が受け取ったもの（p.Answers）で、対象でない出力の答えは、使わないだけ。
 //
 // トランスパイラの files の path はルートからの相対パスで、その出力の Dir(U, N) の下でなければならない
-// （plugins/language/docs/plugin-protocol.md「emit」）。そうでないもの（`..`、絶対パス、別のディレクトリ、別の出力の Dir、Dir(U, N) そのもの）は
+// （plugins/language/spec/plugin-protocol.hozo「emit」）。そうでないもの（`..`、絶対パス、別のディレクトリ、別の出力の Dir、Dir(U, N) そのもの）は
 // PLG_REQ1、同じ応答の中の重複は PLG_REQ2 で、どちらも compiler.MalformedOutput。
 func (a *App) collect(ctx context.Context, p *project.Project, namespaces []string) (*outputPlan, error) {
 	views := p.Views()
@@ -248,7 +248,7 @@ func (a *App) collect(ctx context.Context, p *project.Project, namespaces []stri
 	var outputs []output
 
 	// 2. トランスパイラの答え。Check が、プラグインから受け取ったもの（p.Answers）を使い、ここでは、起動しない
-	// （plugins/language/docs/plugin-protocol.md「起動」: 一度の実行で、同じプラグインに、同じことを、二度、頼まない）。順序は、単位の設定の順、
+	// （plugins/language/spec/plugin-protocol.hozo「起動」: 一度の実行で、同じプラグインに、同じことを、二度、頼まない）。順序は、単位の設定の順、
 	// 名前空間の IR の順、transpilers に書いた順。errors は、ここには、ない（一つでもあれば、Check が CheckFailed で終わっている）。
 	for _, k := range targets {
 		view := views[k.unit][k.ns]
@@ -281,7 +281,7 @@ func (a *App) collect(ctx context.Context, p *project.Project, namespaces []stri
 				seen[rel] = true
 				outputs = append(outputs, output{path: rel, content: []byte(f.Content), source: "トランスパイラ " + t.Name, where: where(k), dir: dir})
 			}
-			// テストの対応表（plugins/language/docs/plugin-protocol.md「テストの対応表」）: 形を確かめて、求めるテストに足す。違えば PLG_REQ3
+			// テストの対応表（plugins/language/spec/plugin-protocol.hozo「テストの対応表」）: 形を確かめて、求めるテストに足す。違えば PLG_REQ3
 			for _, f := range resp.Files {
 				rel, _ := pluginPath(f.Path, dir)
 				if !testmap.IsMap(rel) {
@@ -319,7 +319,7 @@ func (a *App) collect(ctx context.Context, p *project.Project, namespaces []stri
 }
 
 // RunEmit は main/spec/cli.hozo の op runEmit: プラグインを一つ起動して、受け持つ出力のすべてを、まとめて展開させる
-// （plugins/language/docs/plugin-protocol.md「起動」）。compiler.Leaves のメソッド。どの配線からも呼ばれない内部の op で、プラグインとの境界の記述と
+// （plugins/language/spec/plugin-protocol.hozo「起動」）。compiler.Leaves のメソッド。どの配線からも呼ばれない内部の op で、プラグインとの境界の記述と
 // してある（パッケージの説明）: plugin を起動し（WASM のファイルは plugin.wasm。サンドボックスの中で動かす）、
 // req を JSON にして送り、応答を compiler.EmitResponse に読んで返す。compiler.Spec と compiler.OutputView は中身のない
 // model なので、この入口から送る要求の spec と、出力の view は空のオブジェクトになる。hozoc 自身の検査（[App.Check]）は、
@@ -370,7 +370,7 @@ func underAny(ns string, names []string, matched map[string]bool) bool {
 }
 
 // pluginPath はトランスパイラの files の path をルートからの相対パスに正規化する。その起動の Dir(U, N)（dir）の下に
-// なければ false（PLG_REQ1。plugins/language/docs/plugin-protocol.md「emit」）: 空、絶対パス、`..` で外へ出るもの、別のディレクトリ、dir そのもの。
+// なければ false（PLG_REQ1。plugins/language/spec/plugin-protocol.hozo「emit」）: 空、絶対パス、`..` で外へ出るもの、別のディレクトリ、dir そのもの。
 func pluginPath(p, dir string) (string, bool) {
 	if p == "" || filepath.IsAbs(p) || strings.HasPrefix(p, "/") || strings.HasPrefix(p, "\\") || filepath.VolumeName(p) != "" {
 		return "", false

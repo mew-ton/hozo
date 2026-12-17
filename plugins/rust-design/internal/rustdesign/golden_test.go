@@ -417,7 +417,7 @@ func TestBrokenView(t *testing.T) {
 }
 
 // TestHandler は、プラグインの入口（Handler）: 要求の View から出力し、診断は応答の errors で、warning は応答の warnings で返す
-// （plugins/language/docs/plugin-protocol.md「emit」）。ほかのトランスパイラの名前の要求と、import、coverage は、unsupported。
+// （plugins/language/spec/plugin-protocol.hozo「emit」）。ほかのトランスパイラの名前の要求と、import、coverage は、unsupported。
 func TestHandler(t *testing.T) {
 	h := Handler{}
 	var app *ir.View

@@ -182,14 +182,14 @@ namespace hozo.rustbase {
      * - 相乗りのファイルは、自分のモジュールなので、その中の名前は、基底の名前とも、ほかの相乗りの名前とも、当たらない。N の名前は、`super::` で引く。`Impl` のフィールドは、相乗りのモジュールから見える（Requirement.RUST_REQ7（実装を受け取る口）の「Impl」）。
      * - 型にメソッドを足す相乗りも、自分のファイルに書く（Rust は、同じクレートの中なら、型を定義したモジュールの外にも、`impl` を書かせる）。
      * - 関数の引数の並び（Requirement.RUST_REQ6（op の形））を決めるのは基底だけで、相乗りは変えられない。相乗りが基底の出力に足せるのは、自分のファイルと、宣言した継ぎ目（Requirement.RUST_REQ10（継ぎ目））と、マニフェストの `language_options` で申告した確かめる口の中身（Requirement.RUST_REQ4（型）の「確かめる口」）だけ。
-     * - 相乗りが、基底の名前と置き場を求める方法の持ち主は `plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」。`rust` が、そのために外へ出す Go のパッケージは、二つ（決定 RUST_ADR5）。公開の関数の一覧の持ち主は、それぞれのパッケージの説明（`doc.go`）。
+     * - 相乗りが、基底の名前と置き場を求める方法の持ち主は `plugins/language/spec/plugin-protocol.hozo`「相乗りが基底の形を知る方法」。`rust` が、そのために外へ出す Go のパッケージは、二つ（決定 RUST_ADR5）。公開の関数の一覧の持ち主は、それぞれのパッケージの説明（`doc.go`）。
      *
      *   | パッケージ | 中身 | import してよいもの |
      *   |---|---|---|
      *   | `plugins/rust/rustlang` | この仕様の、名前と置き場の規則の写し: 名前の写し方（Requirement.RUST_REQ3（名前））、出力のパスと型の置き場（「モジュールとパス」）、相乗りのモジュールの名前（この節）、型の書き方（Requirement.RUST_REQ4（型）の表）、テストのモジュールの名前と、テストの対応表の作り方（Requirement.RUST_REQ12（単体テストの口））。基底も、同じ関数を呼ぶ | マニフェストの `requires` に `rust` を書いたプラグイン |
      *   | `plugins/rust/rusttest` | 相乗りの統合テストの道具: 出力のファイルを Rust のクレートに組み、`rustfmt --check`、`cargo clippy`、`cargo` の指図（`check`、`test`）を走らせる。基底の出力は、基底のプラグインを、その場でビルドして起動し、得る（`docs/testing.md`「プラグインの統合テスト」） | テストのファイルだけ |
      *
-     * - **相乗りの、テストのコード**（テストを受け取る口と、それを走らせる関数）は、自分のファイル（相乗りのモジュール）に置く（決定 RUST_ADR73）。テストの対応表（`plugins/language/docs/plugin-protocol.md`「テストの対応表」）は、`<Dir(U, N)>/hozo-tests.<トランスパイラの名前>.json`。対応表の行の取り方の持ち主は、Requirement.RUST_REQ12（単体テストの口）の「テストの対応表」（`rustlang.TestMap` で作る）。基底のテストのモジュールの名前（にせもの `Fakes`、`new_ops` など）は、`super::testkit::…` で引く。
+     * - **相乗りの、テストのコード**（テストを受け取る口と、それを走らせる関数）は、自分のファイル（相乗りのモジュール）に置く（決定 RUST_ADR73）。テストの対応表（`plugins/language/spec/plugin-protocol.hozo`「テストの対応表」）は、`<Dir(U, N)>/hozo-tests.<トランスパイラの名前>.json`。対応表の行の取り方の持ち主は、Requirement.RUST_REQ12（単体テストの口）の「テストの対応表」（`rustlang.TestMap` で作る）。基底のテストのモジュールの名前（にせもの `Fakes`、`new_ops` など）は、`super::testkit::…` で引く。
      * - 相乗りは、自分のファイルから、さらにモジュールを宣言してよい（`pub mod x;` のファイルは `<Dir(U, N)>/<モジュールの名前>/x.rs`）。
      */
     RUST_REQ2;
@@ -394,7 +394,7 @@ namespace hozo.rustbase {
      *
      * N の model、scalar、union のどれにも、トレイト `hozo_runtime::Validate`（値の制約を確かめる口。形は、下）の `impl` を、JSON の読み書きの
      * `impl` の後ろに一つ出す。中身は、単位の**確かめる口を埋める相乗り**（マニフェストの
-     * `[transpiler.language_options]` の `fills` に `"validate"` を書いたトランスパイラ。`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」の
+     * `[transpiler.language_options]` の `fills` に `"validate"` を書いたトランスパイラ。`plugins/language/spec/plugin-protocol.hozo`「マニフェスト `hozo-plugin.toml`」の
      * `language_options`）の数で決まる。決定 RUST_ADR7。
      *
      * | 埋める相乗り | `impl` |
@@ -435,7 +435,7 @@ namespace hozo.rustbase {
      *   呼ぶ `impl` になる。二つ以上の相乗りが埋めても、食い違いではなく、上の表の「二つ以上」の行で、
      *   違反をつなぐ。
      * - 基底が `language_options` で読む鍵は `fills` だけで、値は文字列の配列、要素は `"validate"` だけ。それ以外の鍵か値を持つマニフェストのトランスパイラが
-     *   単位にあれば、マニフェストの誤りで、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
+     *   単位にあれば、マニフェストの誤りで、診断にせず、異常終了する（`Crashed`。`plugins/language/spec/plugin-protocol.hozo`「起動」）。
      *
      * ### 下書きと仕上げ
      *
@@ -1765,7 +1765,7 @@ namespace hozo.rustbase {
      *
      * ### テストの対応表
      *
-     * 走らせる関数を一つでも出せば、テストのモジュールのディレクトリに、テストの対応表 `hozo-tests.rust.json` を出す（形の持ち主は `plugins/language/docs/plugin-protocol.md`「テストの対応表」。ファイルの書き方も、同じ所。`sdk.TestMapFile` が書く）。
+     * 走らせる関数を一つでも出せば、テストのモジュールのディレクトリに、テストの対応表 `hozo-tests.rust.json` を出す（形の持ち主は `plugins/language/spec/plugin-protocol.hozo`「テストの対応表」。ファイルの書き方も、同じ所。`sdk.TestMapFile` が書く）。
      *
      * - **テスト一つ**は、走らせる関数の中の `s.case("<名前>", || {` の行から、`});` の行まで。**`lines`** は、クロージャの本体: `{` の次の行から、`});` の前の行まで（決定 RUST_ADR73）。
      * - 並びは、ファイルの順（`leaves.rs`、`classify.rs`、`seams.rs`）、その中は、行の順。
@@ -1773,7 +1773,7 @@ namespace hozo.rustbase {
      *
      * ### カバレッジを読む
      *
-     * 基底 `rust` は、direction `coverage`（`plugins/language/docs/plugin-protocol.md`「coverage」）を実装する。読むのは、LCOV の形（決定 RUST_ADR73）。テストは、手で書いた LCOV のほかに、`cargo llvm-cov` が実際に出した LCOV も読む（決定 REPO_ADR160）。
+     * 基底 `rust` は、direction `coverage`（`plugins/language/spec/plugin-protocol.hozo`「coverage」）を実装する。読むのは、LCOV の形（決定 RUST_ADR73）。テストは、手で書いた LCOV のほかに、`cargo llvm-cov` が実際に出した LCOV も読む（決定 REPO_ADR160）。
      *
      * ```bash
      * cargo llvm-cov --workspace --lcov --output-path lcov.info
@@ -1996,7 +1996,7 @@ namespace hozo.rustbase {
     /**
      * 決定性。
      *
-     * - 同じ `View` から、同じバイト列を返す（`plugins/language/docs/plugin-protocol.md`「emit」）。読むのは `View` だけ（ファイルも、環境変数も、読まない）。時刻、乱数、環境、作業ディレクトリ、マップの走査の順に依らない。
+     * - 同じ `View` から、同じバイト列を返す（`plugins/language/spec/plugin-protocol.hozo`「emit」）。読むのは `View` だけ（ファイルも、環境変数も、読まない）。時刻、乱数、環境、作業ディレクトリ、マップの走査の順に依らない。
      * - 並びは、この仕様のケースの説明に書いた順（宣言順、FQN の辞書順）だけで決まる。
      * - 応答の `files` は、パスの辞書順。
      * - 同じ名前空間の二つの単位の基底のファイルは、`in` と、単位の継ぎ目と、単位の `transpilers` と、出力する子孫の名前空間が同じなら、別の名前空間の型の、完全なパス（Requirement.RUST_REQ2（配置）の「モジュールとパス」）を除いて、バイト単位で同じ（基底のファイルは、自分の出力のパスを、書かない）。テストのモジュールのファイル（Requirement.RUST_REQ12（単体テストの口）の「テストのモジュール」）は、N の名前も完全なパスで書くので、自分の出力のパスと、対応表の `file` も、違う。単位に並べたほかのトランスパイラが基底の出力を変えるのは、マニフェストで宣言した継ぎ目（`View.config.seams`）と、`mod.rs` の相乗りのモジュールの宣言を通してだけ。

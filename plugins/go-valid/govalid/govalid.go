@@ -1,6 +1,6 @@
 // Package govalid は、検証のトランスパイラ go-valid（plugins/go-valid/spec/go-valid.hozo）の形の規則の写し。go-valid と、Validate を呼ぶ相乗り
 // （go-http、go-cli）が共有する: 呼ぶ側は、go-valid の出力を見ずに、ここの関数で、どの型が Validate を持つかを求める
-// （plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
+// （plugins/language/spec/plugin-protocol.hozo「相乗りが基底の形を知る方法」）。
 //
 // 規則の持ち主は plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1 。
 package govalid

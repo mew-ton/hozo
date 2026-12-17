@@ -20,7 +20,7 @@
  * 型で仕様を断るのは、語彙のプラグイン cli（plugins/cli/spec/requirements.hozo）。
  *
  * N のパッケージと、その型とメソッドの名前と形は、plugins/go/golangで求める。基底の規則は、
- * ここに書き写さない（plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
+ * ここに書き写さない（plugins/language/spec/plugin-protocol.hozo「相乗りが基底の形を知る方法」）。
  */
 namespace hozo.gocli {
   /**

@@ -51,9 +51,9 @@ import (
 type App struct {
 	// Dir は作業ディレクトリ。hozo.toml を探し始める場所で、--config の相対パスの基準。空なら os の作業ディレクトリ。
 	Dir string
-	// Stderr はプラグインの標準エラーを流す先（plugins/language/docs/plugin-protocol.md「起動」）。nil なら os.Stderr。
+	// Stderr はプラグインの標準エラーを流す先（plugins/language/spec/plugin-protocol.hozo「起動」）。nil なら os.Stderr。
 	Stderr io.Writer
-	// Home はホームディレクトリ。プラグインの探索が <ホーム>/.hozo/plugins を見るのに使う（plugins/language/docs/plugin-protocol.md「探索」の 3）。
+	// Home はホームディレクトリ。プラグインの探索が <ホーム>/.hozo/plugins を見るのに使う（plugins/language/spec/plugin-protocol.hozo「探索」の 3）。
 	// 空なら探さない。App はプロセスの環境から読まない: main/cmd/hozoc-old/main.go が os.UserHomeDir() を入れる。
 	// 探索のもう一つの外の場所 HOZO_PLUGIN_PATH は、main/spec/cli.hozo の入力の pluginPath で届く（cli.Main に渡した env から）。
 	Home string
@@ -64,7 +64,7 @@ type App struct {
 	// pluginPath は直前の Check か Lsp の入力の pluginPath（HOZO_PLUGIN_PATH）。入力を取らない問い合わせ（UpToDate と、
 	// 状態の単位の IsEmpty / Get）が、自分で解析するときに使う。
 	pluginPath string
-	// cacheDir は、同じく、直前の Check か Lsp の入力の cacheDir（HOZO_CACHE_DIR。plugins/language/docs/plugin-protocol.md「起動」）。
+	// cacheDir は、同じく、直前の Check か Lsp の入力の cacheDir（HOZO_CACHE_DIR。plugins/language/spec/plugin-protocol.hozo「起動」）。
 	cacheDir string
 
 	// checked は直前の Check が解析した Project。CollectOutputs の引数 checked（compiler.CheckResult）はその warning だけ

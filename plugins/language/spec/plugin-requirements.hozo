@@ -1,5 +1,5 @@
 // プラグイン（語彙プラグイン・言語基底・相乗り）の要件・原則・要求例外方式（旧 plugins/language/docs/requirements.md の正本を移行）。
-// やり取りのプロトコル詳細は plugins/language/docs/plugin-protocol.md、IR 詳細は plugins/language/spec/ir-spec.hozo を参照。
+// やり取りのプロトコル詳細は plugins/language/spec/plugin-protocol.hozo、IR 詳細は plugins/language/spec/ir-spec.hozo を参照。
 // 語彙ファイル（plugins/language/hozo-plugin.toml の vocabulary）には含めず、plugins/language/hozo.toml のプロジェクト仕様として検査する。
 // 語彙 spec の書き方は plugins/design/spec/spec.hozo。
 

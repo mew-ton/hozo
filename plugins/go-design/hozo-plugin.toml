@@ -1,4 +1,4 @@
-# go-design のマニフェスト（決定 GODESIGN_ADR1、GODESIGN_ADR5、LANG_ADR57、GODESIGN_ADR1。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
+# go-design のマニフェスト（決定 GODESIGN_ADR1、GODESIGN_ADR5、LANG_ADR57、GODESIGN_ADR1。持ち主は、このファイル。形は plugins/language/spec/plugin-protocol.hozo「マニフェスト `hozo-plugin.toml`」）
 name     = "go-design"
 wasm     = "plugin.wasm"
 protocol = "0.38"
@@ -7,7 +7,7 @@ protocol = "0.38"
 [[transpiler]]
 name     = "go-design"
 language = "go"
-# design は、語彙のプラグイン（plugins/language/docs/plugin-protocol.md「語彙のプラグイン」）: 語彙 prd の宣言を読む。入っていなければ CFG_REQ18
+# design は、語彙のプラグイン（plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」）: 語彙 prd の宣言を読む。入っていなければ CFG_REQ18
 requires = ["go", "design"]
 # 読むのは、標準の語彙の四つ: op の prd.business.flow と prd.usecase.of、宣言の prd.ref、要求のケースの prd.retired（決定 GODESIGN_ADR5）。
 # prd.actor（担い手の種類）は、読まない（印のまま）。

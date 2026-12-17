@@ -35,7 +35,7 @@ func PluginPath(plugin, rel string) string {
 // IsVocab は p が語彙のファイル（標準かプラグイン）のパスかどうか。
 func IsVocab(p string) bool { return strings.HasPrefix(p, Prefix) }
 
-// PluginFiles はプラグインのマニフェストの vocabulary（plugins/language/docs/plugin-protocol.md「マニフェスト」）の .hozo を読む。
+// PluginFiles はプラグインのマニフェストの vocabulary（plugins/language/spec/plugin-protocol.hozo「マニフェスト」）の .hozo を読む。
 // plugin はプラグインの名前、dir はマニフェストのディレクトリ、rels はマニフェストからの相対パス。
 // パスは "hozo:plugin/<プラグイン名>/<相対パス>"。ディレクトリの外に出る相対パスはエラー。
 func PluginFiles(plugin, dir string, rels []string) ([]File, error) {

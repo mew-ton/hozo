@@ -18,7 +18,7 @@ import (
 // 作業ディレクトリがルート、sources は既定で、CFG_REQ* は出ない（main/internal/project が除く）。例外になるかどうかは
 // 残りの診断だけで決まる。指定されたファイルが読めないときは設定なしではなく CFG_REQ3（ConfigInvalid）。
 //
-// プラグインを探す場所のうちプロジェクトの外のもの（plugins/language/docs/plugin-protocol.md「探索」の 2 と 3）は、入力の pluginPath
+// プラグインを探す場所のうちプロジェクトの外のもの（plugins/language/spec/plugin-protocol.hozo「探索」の 2 と 3）は、入力の pluginPath
 // （HOZO_PLUGIN_PATH）と a.Home。プロセスの環境は読まない。
 //
 // 例外の選び方（main/spec/cli.hozo の check の手順の 5、main/docs/config.md「診断」の最後の段落、main/docs/diagnostics.md「終了コード」）:

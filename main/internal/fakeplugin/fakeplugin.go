@@ -47,7 +47,7 @@ func Build() (string, error) {
 }
 
 // WasmFile は、Install が置く、にせものの WASM の、ファイルの名前。マニフェストの wasm には、これを書く
-// （マニフェストのディレクトリからの相対パス。plugins/language/docs/plugin-protocol.md「マニフェスト」）。
+// （マニフェストのディレクトリからの相対パス。plugins/language/spec/plugin-protocol.hozo「マニフェスト」）。
 const WasmFile = "plugin.wasm"
 
 // WasmTOML は、マニフェストの wasm に書く TOML の値。
@@ -118,7 +118,7 @@ var DesignDecorators = []string{
 	"valid.format", "valid.length", "valid.min", "valid.pattern",
 }
 
-// Interprets は、マニフェストの [[transpiler]] に足す一行: interprets = [fqns...]（plugins/language/docs/plugin-protocol.md「マニフェスト」）。
+// Interprets は、マニフェストの [[transpiler]] に足す一行: interprets = [fqns...]（plugins/language/spec/plugin-protocol.hozo「マニフェスト」）。
 func Interprets(fqns ...string) string {
 	quoted := make([]string, len(fqns))
 	for i, f := range fqns {

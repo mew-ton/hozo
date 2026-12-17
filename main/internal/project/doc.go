@@ -4,7 +4,7 @@
 //  1. hozo.toml を読む（main/docs/config.md「置き場と探し方」）。なければ既定の設定で動き（Project.NoConfig）、
 //     CFG_REQ* の診断を除く（言語サーバーの「設定なしで動く」のため。CLI 側で CFG_REQ3 にするのは main/internal/app）。
 //     入っているプラグインのマニフェストを探して読み、各単位の transpilers の名前をトランスパイラに解決する
-//     （plugins/language/docs/plugin-protocol.md「探索」、main/docs/config.md「単位」。CFG_REQ7〜CFG_REQ9、MAN_REQ*）。
+//     （plugins/language/spec/plugin-protocol.hozo「探索」、main/docs/config.md「単位」。CFG_REQ7〜CFG_REQ9、MAN_REQ*）。
 //  2. プラグインの語彙、[hozo].sources のファイル（main/docs/vocab.md「読み込み」）を読み、解析する。
 //     sources はルートからの glob で、各単位の out の下と plugin_dirs の下は常に除く（main/docs/config.md「形」）。
 //     読んだファイルに各単位の in を照らす（main/docs/config.md「in」。CFG_REQ11）。

@@ -1,4 +1,4 @@
-# 語彙のプラグイン language のマニフェスト（決定 LANG_ADR102。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
+# 語彙のプラグイン language のマニフェスト（決定 LANG_ADR102。持ち主は、このファイル。形は plugins/language/spec/plugin-protocol.hozo「マニフェスト `hozo-plugin.toml`」）:
 # プラグインを呼ぶ側（hozoc）と、プラグインが、どちらも知らなければならない、口の形を配る: IR（名前空間 language.ir）、プラグインとの
 # やり取り（language.plugin）、言語の基底のトランスパイラが満たす約束（language.contracts）。デコレータも、確かめる決まり（診断）も、
 # トランスパイラも、持たないので、本体（wasm）を持たず、起動されない。

@@ -14,14 +14,14 @@
  *
  * rust-valid は、語彙 valid（plugins/valid/spec/valid.hozo）の制約を確かめる Rust のコードを出す、標準の検証のトランスパイラ。Rust の基底 rust
  * （plugins/rust/spec/rust.hozo）に相乗りする。名前と置き場は、基底の規則の写し plugins/rust/rustlang で求める（基底の出力は見ない。
- * plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
+ * plugins/language/spec/plugin-protocol.hozo「相乗りが基底の形を知る方法」）。
  *
  * rust-valid が出すのは、**確かめるコード**だけ。**いつ確かめるか**（HTTP の request を受けたとき、コマンドの引数を読んだとき）は、境界を持つ相乗りが
  * 決め、失敗を、その語彙の形で伝える。rust-valid の出したメソッドは、基底の確かめる口（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 の
  * 「確かめる口」）から呼ばれる。
  *
  * - 語彙のプラグイン valid の検査（VALID_REQ*）を通っていない仕様を受け取ったら、診断にせず、異常終了する（`Crashed`。
- *   plugins/language/docs/plugin-protocol.md「起動」）。hozoc からは、起きない: 語彙のプラグイン valid が error を返せば、emit は頼まれない。
+ *   plugins/language/spec/plugin-protocol.hozo「起動」）。hozoc からは、起きない: 語彙のプラグイン valid が error を返せば、emit は頼まれない。
  * - 基底の置き場の決まり（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ17、RUST_REQ20）に反した設定で、出力 (U, N) の置き場を求められないときは、
  *   ファイルを返さず、基底の診断を、重ねて返さない。置き場を求められないので、Requirement.RUSTVALID_REQ7 は、確かめない。ほかの診断は、そのときも返す。
  * - 生成器の不具合（View が欠けている）は、診断にせず、異常終了する。
@@ -93,7 +93,7 @@ namespace hozo.rustvalid {
      *       }
      *   }
      *   ```
-     * - **正規表現を作れることのテスト**: `pattern` の変数を一つでも出すファイルは、終わりに、空行を挟んで、テストのモジュールを一つ持つ（決定 RUSTVALID_ADR4）。テストは、変数を、出した順に、一行ずつ、空の文字列に当てる。`Pattern` は、初めて使うときに、正規表現を作るので、クレート `regex` が作れない正規表現（`Requirement.RUSTVALID_REQ5`（制約の条件の、Rust の式）の「pattern」の「正規表現を、何で作るか」の上限を超えるもの）があれば、利用者の `cargo test` で、このテストが、正規表現を名指しして落ちる。人は、このテストを、呼ばなくてよい。テストの対応表（`plugins/language/docs/plugin-protocol.md`「テストの対応表」）には、載せない: 人が書く中身を、持たない。
+     * - **正規表現を作れることのテスト**: `pattern` の変数を一つでも出すファイルは、終わりに、空行を挟んで、テストのモジュールを一つ持つ（決定 RUSTVALID_ADR4）。テストは、変数を、出した順に、一行ずつ、空の文字列に当てる。`Pattern` は、初めて使うときに、正規表現を作るので、クレート `regex` が作れない正規表現（`Requirement.RUSTVALID_REQ5`（制約の条件の、Rust の式）の「pattern」の「正規表現を、何で作るか」の上限を超えるもの）があれば、利用者の `cargo test` で、このテストが、正規表現を名指しして落ちる。人は、このテストを、呼ばなくてよい。テストの対応表（`plugins/language/spec/plugin-protocol.hozo`「テストの対応表」）には、載せない: 人が書く中身を、持たない。
      *
      *   ```rust
      *   #[cfg(test)]

@@ -24,7 +24,7 @@ import (
 const viewCorpus = "corpus/view"
 
 // entryDecorator はテスト用の印のデコレータ（main/tests/corpus/view/t.hozo）。SDK の plugin.OpsWith が、このデコレータの付いた、
-// 単位の対象の op を返すことを確かめるのに使う（相乗りが自分の対象を探す道具。plugins/language/docs/plugin-protocol.md「選択をなくしたこと」）。
+// 単位の対象の op を返すことを確かめるのに使う（相乗りが自分の対象を探す道具。plugins/language/spec/plugin-protocol.hozo「選択をなくしたこと」）。
 const entryDecorator = "t.entry"
 
 // loadViewCorpus はコーパスを main/internal/project で解析し、web から見た View を返す。error があれば失敗。
@@ -1120,7 +1120,7 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 	expect(t, "view.namespaces のキー", keysOf(got.Namespaces), []string{"api", "browser.page", "web"})
 	expect(t, "@t.entry の付いた op", entryOps(&got), []string{"web.openUser", "web.signOut"})
 
-	// plugins/language/docs/plugin-protocol.md「emit」: 応答は files と warnings だけ（select はない）。hozoc 本体はコードを出力しないので、
+	// plugins/language/spec/plugin-protocol.hozo「emit」: 応答は files と warnings だけ（select はない）。hozoc 本体はコードを出力しないので、
 	// 書き出されるのは、トランスパイラが返した view.json と、出力先ごとの記録だけ。api と page の単位も、同じ基底で出力を持つ
 	t.Run("plugin-protocol.md emit/応答", func(t *testing.T) {
 		name, wasm := viewDumpBuilt(t, root)
@@ -1145,7 +1145,7 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 		expect(t, "hozoc build が書いたファイル", written, []string{"gen/api/view.json", "gen/page/view.json", "gen/web/view.json"})
 	})
 
-	// plugins/language/docs/plugin-protocol.md「要求と応答」: protocol が合わなければ code "protocol"（MAN_REQ1）、direction か、頼まれたトランスパイラを
+	// plugins/language/spec/plugin-protocol.hozo「要求と応答」: protocol が合わなければ code "protocol"（MAN_REQ1）、direction か、頼まれたトランスパイラを
 	// 実装していなければ code "unsupported"（MAN_REQ4）で、どちらも終了コード 2。同じプラグインを main/internal/plugin.Runner で直接起動して確かめる。
 	// 動かすのは、マニフェストの wasm（hozoc が起動するものと同じ）。
 	t.Run("plugin-protocol.md 要求と応答/protocol", func(t *testing.T) {
