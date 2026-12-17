@@ -226,7 +226,7 @@ namespace hozo.rustdesign {
     /**
      * rust-design が、まだ Rust の形を持たないフローは、出力しない（欠番。フローの E2E テストの口は、`Requirement.RUSTDESIGN_REQ10` が出す。決定 RUSTDESIGN_ADR7）。
      *
-     * フローを持つ単位を、断っていた: フローの E2E テストの口の Rust の形を、決めていなかった（決定 RUSTDESIGN_ADR4）。
+     * フローを持つ単位を、断っていた: フローの E2E テストの口の Rust の形を、決めていなかった（決定 RUSTDESIGN_ADR7）。
      */
     @prd.retired(Requirement.RUSTDESIGN_REQ10)
     RUSTDESIGN_REQ7;

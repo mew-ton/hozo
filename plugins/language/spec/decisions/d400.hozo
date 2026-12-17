@@ -9,7 +9,7 @@ namespace hozo.decisions {
      * 決して値を返さない op を宣言できる（`op unauthorized(): never throws Unauthorized;`）。例外を一つ投げる葉で、どの型のアームにも、どの型の `return` にも書ける
      *
      * 元の節: §7.1、§9、§10.2
-     * 持ち主: `docs/check.md`「never を返す op」、`docs/types.md`「式の型」
+     * 持ち主: `main/docs/check.md`「never を返す op」、`main/docs/types.md`「式の型」
      */
     @adr.accepted
     LANG_ADR400;
@@ -18,7 +18,7 @@ namespace hozo.decisions {
      * `match` のアームの本体に、例外（`throw E`。値を運ばない例外だけ）と、値（`Atom`）を書ける
      *
      * 元の節: §10.2（「各アームの本体は呼び出し一つか `none`」）
-     * 持ち主: `docs/grammar.md`「配線」、`docs/check.md`「throw」、`docs/types.md`「match の型」
+     * 持ち主: `main/docs/grammar.md`「配線」、`main/docs/check.md`「throw」、`main/docs/types.md`「match の型」
      */
     @adr.accepted
     LANG_ADR401;
@@ -27,7 +27,7 @@ namespace hozo.decisions {
      * 形と型を揃える: `list<T>` は `T[]`、`nullable<T>` は `T?`、`single<T>` は `T` の別の書き方で、状態の形は型から決まる。`nullable` と `list` の組み込みの分類は、形の型についての標準の分類で、状態に限らず値に使える（`T?` の値をその場で絞り込める）。LANG_ADR388 の「`single<T?>` は書けない」と、LANG_ADR391 の「対象は基底の状態」を置き換える
      *
      * 元の節: §5.2、§9、§10.1、§10.2
-     * 持ち主: `docs/types.md`「形の書き方」、`docs/check.md`「状態の形」「標準の分類」
+     * 持ち主: `main/docs/types.md`「形の書き方」、`main/docs/check.md`「状態の形」「標準の分類」
      */
     @adr.accepted
     @adr.amends(Decision300.LANG_ADR388, Decision300.LANG_ADR391)
@@ -37,7 +37,7 @@ namespace hozo.decisions {
      * `model A is B omit …` をやめ、`model A extends B { … }` で継承する。継承した型でできるのは、デコレータを足す、フィールドを足す、元のフィールドをなくす、元のフィールドの型を「元の型をアームに持つ union」に広げる、「元の型を継承した型」に差し替えることだけ。元のフィールドに触れるときは `override` を書く。継承した型は元とは別の型で、model から model への暗黙の射影はなくす。写すのは、人が書く葉の op
      *
      * 元の節: §5.2（`model PublicUser is User omit hash;`）、§7.1（「出力は宣言した型に自動で射影される」）
-     * 持ち主: `docs/types.md`「継承した model」「互換」、`docs/grammar.md`「model」
+     * 持ち主: `main/docs/types.md`「継承した model」「互換」、`main/docs/grammar.md`「model」
      */
     @adr.accepted
     LANG_ADR403;
@@ -46,7 +46,7 @@ namespace hozo.decisions {
      * 別の名前空間から呼べる op には `export` を付ける。付けていない op は内部で、別の名前空間から呼べばエラー。対象は op だけで、型・例外・分類・効果・デコレータは今までどおり、修飾すればどこからでも参照できる
      *
      * 元の節: §3.2、§7.1
-     * 持ち主: `docs/check.md`「export」
+     * 持ち主: `main/docs/check.md`「export」
      */
     @adr.accepted
     LANG_ADR404;
@@ -55,7 +55,7 @@ namespace hozo.decisions {
      * フィールドの既定値（`page: PosInt = 1`）を、言語からなくす。共有の型に書いた既定値は、その型を使うすべての名前空間（ブラウザも、サーバーも）が入れることになる。値がないときに誰が何を入れるかは振る舞いなので、型ではなく、境界のデコレータ（`@http.default(<リテラル>)`、`@cli.default(<リテラル>)`）と、それを読むプラグインが言う（「決めたこと」HTTP_ADR4）。フィールドに `=` を書けば構文エラーで、TYPE-13 と GOVALID-2 は欠番
      *
      * 元の節: §11.2（`page: PosInt = 1`）と、「既定値は型の側に持たせる」という記述
-     * 持ち主: `docs/grammar.md`「model」「決めたこと」、`docs/vocab.md`「`http` の語彙」、`docs/plugin-go-cli.md`「語彙」
+     * 持ち主: `main/docs/grammar.md`「model」「決めたこと」、`main/docs/vocab.md`「`http` の語彙」、`plugins/go-cli/docs/plugin-go-cli.md`「語彙」
      */
     @adr.accepted
     LANG_ADR405;
@@ -64,7 +64,7 @@ namespace hozo.decisions {
      * op の節と、デコレータの宣言の節（`throws`、`catches`、`effects`、`reads`）に並べるものの区切りは、`,` 一つ。`throws A \| B`、`effects a \| b` は、書かない。節は「起こりうるものの集まり」で、書き方は「どれか」と「どれも」を分けない（「決めたこと」LANG_ADR184）
      *
      * 元の節: §7.1〜§7.3、§8.1、§8.2 の `throws A \| B` と `catches A \| B`、§4.2 の語彙の宣言、`examples/hozoc.hozo`
-     * 持ち主: `docs/grammar.md`「op」「decorator の宣言」「決めたこと」
+     * 持ち主: `main/docs/grammar.md`「op」「decorator の宣言」「決めたこと」
      */
     @adr.accepted
     LANG_ADR406;
@@ -73,7 +73,7 @@ namespace hozo.decisions {
      * `read`、`effect`、`exception` を、同じ形で、引数を付けて宣言し（`read r(email: Email): User? on users;`、`effect e(order: Order) on orders.post;`、`exception X(wait: Duration);`）、配線から、op と同じ形で使う（`r(email)`、`e(order);`、`throw X(wait)`）。`exception X: T;`（運ぶ値を `:` の後ろに書く形）は、なくす。LANG_ADR401 の「`throw E` は、値を運ばない例外だけ」を置き換える。LANG_ADR396 の「状態を読むための別の宣言は足さない」を置き換える: `read` の宣言がある（「決めたこと」LANG_ADR187）
      *
      * 元の節: §5.1、§6.1（例外の宣言）、§6.2（効果の宣言）、§7.1、§9、§10.2
-     * 持ち主: `docs/grammar.md`「exception / effect / read」「配線」、`docs/check.md`「状態に触れるもの」「throw」
+     * 持ち主: `main/docs/grammar.md`「exception / effect / read」「配線」、`main/docs/check.md`「状態に触れるもの」「throw」
      */
     @adr.accepted
     @adr.amends(Decision400.LANG_ADR401, Decision300.LANG_ADR396)
@@ -83,7 +83,7 @@ namespace hozo.decisions {
      * 状態に触れるのは、`read` と効果だけ。op は、それを呼ぶ配線か、状態に触れない葉で、葉の op は `reads` / `effects` の節を書けない。`read` と効果を呼べるのは、宣言した名前空間の配線だけ。名前を付けない形は、配線の中の、状態を名前で読むことと、組み込みの効果を直に呼ぶこと（`users.post(user);`）。LANG_ADR393 の「葉の op が直に持つ効果は高々一つ」は、なくなる（葉は効果を持たない。EFF-3 は欠番）。LANG_ADR396 の「葉の op が、読む状態を `reads` で宣言する」を置き換える（「決めたこと」LANG_ADR187）
      *
      * 元の節: §5.1、§5.2、§7.1〜§7.3（葉の op の `effects` の例）
-     * 持ち主: `docs/check.md`「状態に触れるもの」、`docs/grammar.md`「op」
+     * 持ち主: `main/docs/check.md`「状態に触れるもの」、`main/docs/grammar.md`「op」
      */
     @adr.accepted
     @adr.amends(Decision300.LANG_ADR396, Decision300.LANG_ADR393)
@@ -93,7 +93,7 @@ namespace hozo.decisions {
      * デコレータの宣言に、核の印 `@repeatable` を足す: 付けたデコレータは、一つの宣言に何度でも付けられる（「決めたこと」LANG_ADR187）
      *
      * 元の節: §8.2
-     * 持ち主: `docs/grammar.md`「decorator の宣言」
+     * 持ち主: `main/docs/grammar.md`「decorator の宣言」
      */
     @adr.accepted
     LANG_ADR409;
@@ -102,7 +102,7 @@ namespace hozo.decisions {
      * 分類を閉じる: `classify` の `default;`、`condition` の宣言、`match` の `default =>` のアーム、アームのケースを `\|` で並べる書き方を、なくす。ケースは、どれも名前を持ち、宣言したケースの外の値は、分類の誤り。`match` には、並べなかったケースのすべてを受ける `else` のアームを足し、ケースの並びの区切りは `,`（「決めたこと」LANG_ADR190〜LANG_ADR194）
      *
      * 元の節: §10.1（`default;`、`condition`）、§10.2（`default =>`、`A \| B =>`）、§10.3
-     * 持ち主: `docs/check.md`「閉じた分類」「ケースの判定」「アームが受けるケース」、`docs/grammar.md`「classify」「配線」
+     * 持ち主: `main/docs/check.md`「閉じた分類」「ケースの判定」「アームが受けるケース」、`main/docs/grammar.md`「classify」「配線」
      */
     @adr.accepted
     LANG_ADR410;
@@ -111,7 +111,7 @@ namespace hozo.decisions {
      * 効果は、宛先（どこに、何の操作で書くか）とは別に、受け取った行の状態をどう変えるかを言える（行の遷移: `effect e(o: T) on s.put as C.A -> C.B`）。値の分類は、表の一行の状態を言う。`put` は、`as` がなければ行のケースを変えない。LANG_ADR390 の「一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移」は、そのまま: 行の遷移は、組み込みの効果の宛先に足すもので、宛先を増やさない。LANG_ADR392 の「検査器は遷移を行をまたいで追わない」も、そのまま: 呼ぶ側の検査は、渡した値について確かめる（「決めたこと」LANG_ADR195〜LANG_ADR199）
      *
      * 元の節: §6.2（効果は、状態への操作だけを言う）、§10.1（値の分類は、`match` で読むためのもの）
-     * 持ち主: `docs/check.md`「行の遷移」、`docs/grammar.md`「exception / effect / read」
+     * 持ち主: `main/docs/check.md`「行の遷移」、`main/docs/grammar.md`「exception / effect / read」
      */
     @adr.accepted
     LANG_ADR411;
@@ -175,7 +175,7 @@ namespace hozo.decisions {
      *   `for`、`disjoint`、集める文は、書けない。本体は、`return` で終わる。
      * - 形と本体を省いた宣言（`exception Busy(wait: duration, note: string?);`）は、引数を、同じ名前と型のフィールドにした形を持ち、引数を、
      *   同じ名前のフィールドに入れて作る。値を運ばない例外（`exception Unauthorized;`）は、形を持たない。
-     * - 受けた側が読むのも（LANG_ADR417）、通信に載る値も、形。
+     * - 受けた側が読むのも（LANG_ADR467）、通信に載る値も、形。
      *
      * @adr.context 例外は、引数だけを宣言していた（LANG_ADR407: `exception Busy(wait: duration);`、`throw Busy(wait)`）。その引数が、そのまま、例外が運ぶ
      *   値の形として使われていた: Go の基底は、引数ごとにフィールドを持つ構造体を出し、go-http の失敗の応答の `value` は、引数の名前をキーにした
@@ -258,26 +258,6 @@ namespace hozo.decisions {
     LANG_ADR416;
 
     /**
-     * 受けた例外の値を読めるのは、`match (e by 分類)` と `catch (e by 分類)` の、アームの中だけ。そのアームが受けるケースに、残りのケース
-     * （`as else`）を含まないとき。
-     *
-     * - `e` でありうる例外は、そのアームが受けるケースに書いた例外（例外のユニオンは、要素に展開する）。
-     * - `e.f` は、そのどれもが、形（LANG_ADR413）に、フィールド `f` を、等しい型で持つときに、読める。`e.f.g` と、続けて読める。
-     * - `by` のない `catch` のブロックと、残りのケースを受けるアームでは、読めない（WIRE_REQ16）。
-     *
-     * @adr.context LANG_ADR310 は、`by` のない `catch` でも、`try` のブロックが投げうる例外のすべてを、`e` でありうる例外として、値を読めるとして
-     *   いた。その集まりは、op の関数の型を、呼び出しの依存の順に計算する検査の段（`main/docs/check.md`「計算」）で決まり、式の型を決める段では、
-     *   分からない（`val s = e.status;` の `s` の型を、決められない）。
-     * @adr.consequence 読める範囲が、書いた分類だけで決まり、呼ぶ先の配線を変えても、変わらない。`by` のない `catch` に広げるかは、決めていない
-     *   （`docs/open.md`「言語」）。
-     * @adr.alternative LANG_ADR310 のとおり、`by` のない `catch` でも読む: 投げうる例外の計算を、式の型を決める段の前へ移す作り直しが要り、呼ぶ先の
-     *   配線を変えると、受ける側が、通らなくなることがある
-     */
-    @adr.amends(Decision300.LANG_ADR310)
-    @adr.superseded(Decision400.LANG_ADR467)
-    LANG_ADR417;
-
-    /**
      * 並びのリテラル（LANG_ADR304）の型は、当てはめる先があれば、その型。なければ、要素の型から決める。
      *
      * - 当てはめる先は、レコードリテラルと同じ位置（呼び出しの引数、`return`、型を書いた `val` に入れる式、レコードリテラルのフィールドの値、
@@ -351,7 +331,7 @@ namespace hozo.decisions {
      *   途中で終わらせるのは、例外だけ。値は、外で空で宣言した `val` に、アームの中で入れて渡す。
      * - アームの本体に、ブロックで囲まずに、`match`、`for`、`disjoint`、`try` は、書けない。
      *
-     * @adr.context `match` のアームの本体は、呼び出し一つ、値一つ、`throw` 一つのどれかで、ブロックを書けなかった。決定 LANG_ADR307 が、
+     * @adr.context `match` のアームの本体は、呼び出し一つ、値一つ、`throw` 一つのどれかで、ブロックを書けなかった。以前の決定 が、
      *   アームの本体に `match` を足さず、いくつかの条件で分かれるなら、条件を持つ一つのオブジェクトの分類にまとめる、と勧めていた。
      *   `try` は、`disjoint` のアームの中に書けなかった（WIRE_REQ15）: アームが例外を出しうるかの検査（DISJ_REQ1）を、例外を受ける道と
      *   合わせて決めるまで、閉じていた。アームの中で、二つ以上の呼び出しをするには、内部の op に分けるほかなく、サンプル `order-app` の
@@ -434,9 +414,9 @@ namespace hozo.decisions {
      *
      * @adr.context DEC_REQ21（決定 LANG_ADR273、LANG_ADR284）は、包んだ関数の呼び出しの後ろに文を持つデコレータを、`never` を返す op には
      *   付けられない、と断っていた（包んだ op は、いつも例外を投げるので、後ろの文が評価されない、という理由）。その「後ろの文」の範囲を、
-     *   決定 LANG_ADR324 が、`try` の文の下まで広げていた。`never` を返す op は、デコレータが運ぶ reads と effects を持てない（THROWS_REQ1 の 5）が、
+     *   以前の提案 が、`try` の文の下まで広げていた。`never` を返す op は、デコレータが運ぶ reads と effects を持てない（THROWS_REQ1 の 5）が、
      *   付けたデコレータの本体が状態に触れることは、見ていなかった。どちらも、付けた先の型から、デコレータの本体の振る舞いを導く向きだった。
-     * @adr.consequence DEC_REQ21 は、欠番にする（要求のケースは消さず、印 prd.retired を付ける）。決定 LANG_ADR324 の「後ろの文」の範囲は、
+     * @adr.consequence DEC_REQ21 は、欠番にする（要求のケースは消さず、印 prd.retired を付ける）。以前の提案 の「後ろの文」の範囲は、
      *   DEC_REQ21 とともに要らなくなる。THROWS_REQ1 の 5 が断るのは、デコレータの節（`reads`、`effects`）が運ぶものだけ。DEC_REQ23 の、
      *   受けた後に返す値がない、という別の理由の断りは、変わらない。
      * @adr.alternative `never` を返す op に付けた本体が、状態に触れれば、THROWS_REQ1 の 5 と同じに断る: 付けた先の型（`never`）から、
@@ -444,7 +424,6 @@ namespace hozo.decisions {
      * @adr.alternative DEC_REQ21 を warning に下げる: 断らないが、付けた先の型からデコレータの振る舞いを導いて知らせることは、残る
      */
     @adr.accepted
-    @adr.amends(Decision300.LANG_ADR324)
     LANG_ADR424;
 
     /**
@@ -790,13 +769,13 @@ namespace hozo.decisions {
      * など）は、糖衣ではなく、op を二層にしない。`implicit` は、`decorator fn` の形にだけ付き、核の印 `@entry` と `@hint` とは並べられない。どの op を二層にするかは、デコレータの宣言だけで決まり、プラグインのマニフェストにも、トランスパイラの答えにもよらない。
      * マニフェストが申告するのは、どのデコレータを解釈するか（`interprets`）だけ。
      *
-     * @adr.context 決定 LANG_ADR274 は、本体のないデコレータを、op を包むものとして読むか、印として読むだけかを、解釈するプラグインが
+     * @adr.context 以前の決定 は、本体のないデコレータを、op を包むものとして読むか、印として読むだけかを、解釈するプラグインが
      *   決めるとし、包むものは、プラグインのマニフェストの `seams`（継ぎ目が要るデコレータの FQN の一覧）で申告していた（`main/docs/config.md`
      *   「継ぎ目」）。宣言の上では、`@db.transaction`（`decorator fn transaction();`）が糖衣かどうかが分からず、基底は、単位に並べたトランス
      *   パイラのマニフェストを合わせて、どの op を二層にするかを決めていた。マニフェストには、解釈するデコレータの `interprets` と、`seams`
      *   の二つの申告があった。
      * @adr.consequence マニフェストの `seams` は、なくなり、`interprets` だけが残る。`db` の語彙の `transaction` は、`implicit decorator fn
-     *   transaction();` になる。決定 LANG_ADR274 は、この決定で置き換わる。同じ単位の二つのトランスパイラが、同じ `implicit decorator fn` を
+     *   transaction();` になる。以前の決定 は、この決定で置き換わる。同じ単位の二つのトランスパイラが、同じ `implicit decorator fn` を
      *   `interprets` に書いていれば誤り（CFG_REQ16: 同じデコレータを `seams` に書いた二つのトランスパイラの誤りを、`interprets` で言い直す。
      *   包む処理を出す者を一人に決めるため）。単位に、`implicit decorator fn` を解釈するトランスパイラがなければ、CFG_REQ19（warning）が出て、
      *   基底が出した口を埋める者がないので、Go では、`New` に渡す所でコンパイルできない。`implicit` と `@entry`、`@hint` を並べた宣言の誤りは、
@@ -1069,10 +1048,10 @@ namespace hozo.decisions {
      * 状態や `ambient`）を、例と `by` でどう扱うか（#366）。
      *
      * @adr.context 分類のケースの判定は、人か AI が書いていた（order-app では、分類 36 のうち 15）。判定をどう作るかを言う語彙（判定の
-     *   語彙）を、要件にだけ残していた（決定 LANG_ADR206〜LANG_ADR208）。案として、ケースに、一つのフィールドが一つの値に等しいことを付ける
+     *   語彙）を、要件にだけ残していた（以前の決定群）。案として、ケースに、一つのフィールドが一つの値に等しいことを付ける
      *   形（`ide/docs/ide-chain.md`「ステートマシン図」）があった（#366）。決定 LANG_ADR122 は、ケースごとの判定の単体テストを、人が入力を
      *   書いて作るとし、決定 LANG_ADR439 は、排他のテストの入力を、`by` のフィールドの型から作るとしていた。
-     * @adr.consequence 判定の語彙（条件の式）は作らず、決定 LANG_ADR206〜LANG_ADR208 の要件は、ケースごとの例に置き換わる。ケースの例が、
+     * @adr.consequence 判定の語彙（条件の式）は作らず、以前の決定群 の要件は、ケースごとの例に置き換わる。ケースの例が、
      *   ケースごとの単体テストと、排他のテストの入力になる。`by` の外のフィールドに依存しないことの確かめ（決定 LANG_ADR439）は、読んだら
      *   落とす形になる。
      * @adr.alternative 判定の条件を、語彙のデコレータ（例: 一つのフィールドが一つの値に等しい）や、and、or、not の式で、仕様に書き、
@@ -1823,8 +1802,8 @@ namespace hozo.decisions {
      * - 本体を持たない。言語の基底は、中身の枠を作らない（葉の fn の中身の枠を、生成のたびに作る決まり、決定 LANG_ADR124 は当たらない）。
      * - 配線から呼べる。`export` の決まりは、ほかの関数と同じ。
      * - `reads` と `effects` は書けない（状態は、設計の中のもので、外の関数は触れない）。`throws` は書ける。
-     * - 何に結ぶか（外の HTTP の入口、ライブラリの関数）は、付けた語彙のデコレータが言う（HTTP は決定 HTTP_ADR29、言語の語彙は決定
-     *   LANG_ADR134）。結ぶデコレータがなければ、実装が、動き始めるときに、関数を与える（`ambient val` の値を与えるのと同じ）。
+     * - 何に結ぶか（外の HTTP の入口、ライブラリの関数）は、付けた語彙のデコレータが言う（HTTP は決定 HTTP_ADR30、言語の語彙は決定
+     *   LANG_ADR135）。結ぶデコレータがなければ、実装が、動き始めるときに、関数を与える（`ambient val` の値を与えるのと同じ）。
      * - 流れのテスト（決定 LANG_ADR117〜LANG_ADR119）では、葉と同じく、にせものに置き換える。失敗を注入するテストは、`throws` の例外と、
      *   名前のない失敗を注入する。
      * - 外の定義から、使う入口だけを選んで、`ambient fn` と、引数と返り値の model を書く。TypeScript の `.d.ts` から書くのは、hozoc の
@@ -2150,7 +2129,7 @@ namespace hozo.decisions {
      *   分けるケースを、分類に書く。
      * - 一種類でも、その形に `f` がなければ、読めない（WIRE_REQ16）。
      *
-     * @adr.context 受けた例外の値を読めるのは、分類で分けたアームの中で、残りのケースを含まないときだけだった（決定 LANG_ADR417）。アームが
+     * @adr.context 受けた例外の値を読めるのは、分類で分けたアームの中で、残りのケースを含まないときだけだった（以前の決定）。アームが
      *   受ける例外が二つ以上でも、そのどれもが `f` を等しい型で持てば、読めた。`by` のない `catch` のブロックでは、読めなかった。`try` の
      *   ブロックが投げうる例外の集まりは、op の関数の型を、呼び出しの依存の順に計算する検査の段（`main/docs/check.md`「計算」）で決まり、
      *   式の型を決める段では、分からなかったため。

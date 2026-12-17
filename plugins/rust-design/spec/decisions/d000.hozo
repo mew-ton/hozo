@@ -29,23 +29,6 @@ namespace hozo.decisions {
     RUSTDESIGN_ADR2;
 
     /**
-     * `rust-design` は、フロー（印 `prd.business.flow` の付いた、単位の対象の op）の、E2E テストの口を出さず、フローを持つ単位を、
-     * `RUSTDESIGN_REQ7` で断る。
-     *
-     * @adr.context 作り直す hozoc（Rust）の仕様は、フローを持たず、先に要るのは、要求の入れ物だけ。Rust のフローのケースの形（`Given` と `Then` を、クロージャで持つか、
-     *   トレイトのメソッドにするか）は、決めていない。形が決まっていないので、決定 LANG_ADR163 の決まり 1（出力は、設計（仕様）のとおりに作る）を
-     *   満たす出力を作れず、口を省いて出すと、決まり 1 に反する。断るのは、そのためで、Rust の言語の仕様の制約（決まり 2）ではない。
-     * @adr.consequence フローを書いた仕様を、`rust-design` を並べた単位で出力すると、診断で止まる。E2E テストの口を足すときは、新しい要求を足し、
-     *   `RUSTDESIGN_REQ7` を欠番にする。
-     * @adr.alternative フローを読み飛ばす: フローを足しても、E2E テストのケースが要らないことになり、黙って、ハーネスが欠ける
-     * @adr.alternative フローの口も、今、出す: 使う仕様がなく、形を、使う側から確かめられない
-     * @adr.alternative 番号のない内部の診断（基底 `rust` が、決めたがまだ実装していない形を断る `RUST-INTERNAL`。決定 RUST_ADR18）で断る: フローの形は、
-     *   決めていない仕様の範囲で、生成器の不具合ではない。仕様を書く人が、要求の名前から、なぜ断られたかを辿れない
-     */
-    @adr.superseded(Decision000.RUSTDESIGN_ADR7)
-    RUSTDESIGN_ADR4;
-
-    /**
      * `Requirements` のメソッドの名前は、要求のケースの名前の、関数の形（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ3`）。関数の形にすると
      * 語を持たない名前（`_`、`__`）の要求は、`RUSTDESIGN_REQ6` で断る。ほかの `_` で始まる名前（`_R`）は、それだけでは断らず、関数の形にする（`r`）。
      *
@@ -110,7 +93,7 @@ namespace hozo.decisions {
      *   フローがなく、`requirements` が空の単位は、warning（`RUSTDESIGN_REQ8`）で知らせるだけで、コンパイルできる。フローを持つ単位は、`requirements` が
      *   空でも、warning `RUSTDESIGN_REQ8` を返さない（約束 `prd.contracts.RequirementTests.Empty`）。並べた分類のケースが、どれも印 prd.retired の
      *   付いた単位も、要求が一つもない出力で、フローがなければ、テストの対応表は、出さない。
-     *   フローを持つ単位を断る誤り `RUSTDESIGN_REQ7`（決定 RUSTDESIGN_ADR4）は、欠番（印 prd.retired）。
+     *   フローを持つ単位を断る誤り `RUSTDESIGN_REQ7`（以前の決定）は、欠番（印 prd.retired）。
      * @adr.alternative 一つのトランスパイラが、言語ごとに、出す形を切り替えて、要求の入れ物の口を出す: 一つのトランスパイラは、一つの言語の基底に
      *   相乗りする（マニフェストの `language`）。口の置き場も、名前の規則の写し（Rust では `plugins/rust/rustlang`）も、言語ごとに違う
      * @adr.alternative 要求の入れ物の口を、基底 `rust` が出す: 基底は、語彙を知らないで決まるものだけを出す（`plugins/rust/spec/rust.hozo` の頭の説明）。
@@ -121,7 +104,7 @@ namespace hozo.decisions {
      *   走らせる関数を一つでも出したときだけ対応表を出し（`Requirement.RUST_REQ12` の「テストの対応表」）、走らせる関数のない出力に対応表を
      *   出すと、同じ言語の基底と相乗りで、対応表を出す条件が分かれる
      * @adr.alternative 口を、基底のテストのモジュール `testkit` の下に置く: `testkit` のファイルと名前は、基底のもので、相乗りが足すと、当たりうる
-     * @adr.alternative フローの E2E テストの口を出さず、フローを持つ単位を、誤り `RUSTDESIGN_REQ7` で断る（決定 RUSTDESIGN_ADR4。読む語彙は、
+     * @adr.alternative フローの E2E テストの口を出さず、フローを持つ単位を、誤り `RUSTDESIGN_REQ7` で断る（以前の決定。読む語彙は、
      *   `prd.ref`、`prd.retired` と、フローを断るためだけの `prd.business.flow`）: 作り直す hozoc（Rust）の仕様が、業務フローを書くようになり、その仕様を、
      *   `rust-design` を並べた単位で出力すると、診断で止まる
      * @adr.alternative `given` と `then` を、フローごとの trait のメソッドにする（`fn <フロー>_given(&self)`）: 要らない手順も、メソッドを

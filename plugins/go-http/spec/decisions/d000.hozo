@@ -6,19 +6,15 @@ namespace hozo.decisions {
   /** トランスパイラ go-http の決定。GOHTTP_ADR1〜GOHTTP_ADR30 */
   classify Decision000 of never {
     /**
-     * HTTP の成功の応答は、一つの共通の関数が、実行時に、返す値で決める: 返す値がなければ 204 で本文なし、あれば 200 と JSON。「返す値がない」は、戻り値のない op と、省略可能な戻り値で値がないとき（これまでは 200 と `null`）。空の配列は値で、200 と `[]`（`nil` の配列も `[]`）。ハンドラは、ステータスを書かない。`@http.status` を持たない例外が 500 であることは、変えない。HTTP_ADR1 が持ち主にした「通信の形」の、成功の応答を変える
+     * HTTP の成功の応答は、一つの共通の関数が、実行時に、返す値で決める: 返す値がなければ 204 で本文なし、あれば 200 と JSON。「返す値がない」は、戻り値のない op と、省略可能な戻り値で値がないとき（これまでは 200 と `null`）。空の配列は値で、200 と `[]`（`nil` の配列も `[]`）。ハンドラは、ステータスを書かない。`@http.status` を持たない例外が 500 であることは、変えない。HTTP_ADR23 が持ち主にした「通信の形」の、成功の応答を変える
      *
-     * 持ち主: `docs/plugin-go-http.md`「通信の形」「補助」
-     *
-     * この決定が一部を直す、ほかの持ち主の決定: HTTP_ADR1
+     * この決定が一部を直す、ほかの持ち主の決定: HTTP_ADR23
      */
     @adr.accepted
     GOHTTP_ADR1;
 
     /**
      * デコレータを読む三つのプラグイン（`go-http`、`go-cli`、`go-sqlite`）の、フィールドごと・op ごとのコードは、型によらず同じ形（LANG_ADR22 の当てはめ）。値がないことが誤りかどうか、文字列の読み方、値の書き方は、共通の補助の中で決める。`Validate` は、値がそれを持つかを実行時に見る共通の補助を通して呼ぶ。GOHTTP-11 と CLI-9 は、整合の検査として残す（コンパイルできない出力を防ぐためではなく、確かめると書いた入力が、確かめられないまま通るのを防ぐため。GO_ADR18 の（c）の理由を変える）
-     *
-     * 持ち主: `docs/plugin-go-http.md`「出力」「制約の検査」、`docs/plugin-go-cli.md`「コマンドごとの関数」、`docs/plugin-go-valid.md`「ほかの相乗りとの約束」
      *
      * この決定が一部を直す、ほかの持ち主の決定: GO_ADR18
      */
@@ -27,16 +23,12 @@ namespace hozo.decisions {
 
     /**
      * LANG_ADR22 を当てはめると、今の振る舞いが変わるか、デコレータの引数のほかの宣言を見ないと決められないところは、決めずに、それぞれのプラグインの文書の「未決」に置く: 要る項目（ヘッダ、クエリ、フラグ、位置引数）がないことの見分け方、入力の初めの値、省略可能な配列と record の戻り値、op を呼ぶ行の形、省略可能な列（`NOT NULL`）、先の決まらない `@db.ref`。決めるまで、文書とサンプルは、今の振る舞いのまま
-     *
-     * 持ち主: `docs/plugin-go-http.md`「未決」、`docs/plugin-go-cli.md`「未決」、`docs/plugin-go-sqlite.md`「未決」
      */
     @adr.accepted
     GOHTTP_ADR3;
 
     /**
      * 経路の op の結果が、省略可能な配列か、省略可能な record（`T[]?`、`Record<K, V>?`）なら、`go-http` の error。Go では、どちらも `nil` が「値がない」を表し、実行時に、値がない（204）ことと、空である（200）ことを見分けられない。GOHTTP_ADR3 が未決に置いた「省略可能な配列と record の戻り値」を閉じる
-     *
-     * 持ち主: `docs/plugin-go-http.md`「対象」「通信の形」
      */
     @adr.accepted
     @adr.amends(Decision000.GOHTTP_ADR3)
@@ -44,43 +36,33 @@ namespace hozo.decisions {
 
     /**
      * ハンドラの、op を呼ぶ行は、二つの形のまま（`out, err := …` と `if err := …`）。呼ぶ相手の、基底のメソッドの形（引数と戻り値を持つか）を写したもので、行の形は、振る舞いを運ばない: 何を返すかは、GOHTTP_ADR1 の補助が、実行時に決める。GOHTTP_ADR3 が未決に置いた「op を呼ぶ行の形」を閉じる
-     *
-     * 持ち主: `docs/plugin-go-http.md`「出力」
      */
     @adr.accepted
     @adr.amends(Decision000.GOHTTP_ADR3)
     GOHTTP_ADR5;
 
     /**
-     * デコレータが言ったことは、生成するコードに、引数（か、行）として現れる。型で変わるものは、足さない（LANG_ADR22、GOHTTP_ADR2 の当てはめ）: `req.body("lines", &in.Lines, httpRequired)`、`req.query("page", &in.Page, httpDefault(1))`、`line.required(&in.<F>)`、`line.orDefault(&in.<F>, <リテラル>)`、`dbText(row.<F>, dbNullable)`。HTTP_ADR3、HTTP_ADR4、GO_ADR20、GOHTTP_ADR4、GOHTTP_ADR5、DB_ADR7、GOSQL_ADR5 のための規則の ID: 新しいものは GOHTTP-14〜GOHTTP-18、CLI-11〜CLI-13、GOSQL-18〜GOSQL-20。CLI-2 は、同じ規則を「値の出どころ（`@cli.arg` / `@cli.flag` / `@cli.env`）が一つもない」と書き直した（`@cli.required` か `@cli.default` だけのフィールドを含むので、CLI には、GOHTTP-14 に当たる ID がない）。欠番が増える: TYPE-13 と GOVALID-2（LANG_ADR405）
-     *
-     * 持ち主: `docs/plugin-go-http.md`「入力の読み方」「診断」、`docs/plugin-go-cli.md`「コマンドごとの関数」「診断」、`docs/plugin-go-sqlite.md`「補助」「診断」、`docs/requirements.md`「検査の規則の一覧」
+     * デコレータが言ったことは、生成するコードに、引数（か、行）として現れる。型で変わるものは、足さない（LANG_ADR22、GOHTTP_ADR2 の当てはめ）: `req.body("lines", &in.Lines, httpRequired)`、`req.query("page", &in.Page, httpDefault(1))`、`line.required(&in.<F>)`、`line.orDefault(&in.<F>, <リテラル>)`、`dbText(row.<F>, dbNullable)`。HTTP_ADR3、HTTP_ADR4、GO_ADR20、GOHTTP_ADR4、GOHTTP_ADR5、DB_ADR9、GOSQL_ADR5 のための規則の ID: 新しいものは GOHTTP-14〜GOHTTP-18、CLI-11〜CLI-13、GOSQL-18〜GOSQL-20。CLI-2 は、同じ規則を「値の出どころ（`@cli.arg` / `@cli.flag` / `@cli.env`）が一つもない」と書き直した（`@cli.required` か `@cli.default` だけのフィールドを含むので、CLI には、GOHTTP-14 に当たる ID がない）。欠番が増える: TYPE-13 と GOVALID-2（LANG_ADR405）
      */
     @adr.accepted
     GOHTTP_ADR6;
 
     /**
      * REPO_ADR14 の後に残っていた、GOHTTP_ADR3 の続きの二点を決めた。（a）`@http.default` / `@cli.default` の値は、生成するときにフィールドの制約（`@valid.*`）で確かめ、合わなければトランスパイラの error（GOHTTP-19、CLI-14）。書いたものどうしの矛盾の検査なので、実行時には任せない。（b）値のない record の結果は、配列を `[]` にするのと同じに、`{}` を返す
-     *
-     * 持ち主: `docs/plugin-go-http.md`「補う値と制約」「補助」、`docs/plugin-go-cli.md`「補う値と制約」
      */
     @adr.accepted
     GOHTTP_ADR7;
 
     /**
-     * 例外が運ぶ値の、通信の上の形: `value` は、例外の引数の名前をキーにしたオブジェクト（引数が一つでも包む。引数のない例外には、ない）。`go-http` の失敗の応答と、`go-cli` の `JSONPresenter` が同じ形。`http.BadRequest` は、`exception BadRequest(message: string, violations: Violation[]);` と書き直し、通信の上の形（`{"message":…,"violations":[…]}`）は変わらない（HTTP_ADR1 の、運ぶ値の model を、引数に置き換える）
+     * 例外が運ぶ値の、通信の上の形: `value` は、例外の引数の名前をキーにしたオブジェクト（引数が一つでも包む。引数のない例外には、ない）。`go-http` の失敗の応答と、`go-cli` の `JSONPresenter` が同じ形。`http.BadRequest` は、`exception BadRequest(message: string, violations: Violation[]);` と書き直し、通信の上の形（`{"message":…,"violations":[…]}`）は変わらない（HTTP_ADR23 の、運ぶ値の model を、引数に置き換える）
      *
-     * 持ち主: `docs/plugin-go-http.md`「失敗の応答」、`docs/plugin-go-cli.md`「実行と表示」、`docs/vocab.md`「同梱する語彙」
-     *
-     * この決定が一部を直す、ほかの持ち主の決定: HTTP_ADR1
+     * この決定が一部を直す、ほかの持ち主の決定: HTTP_ADR23
      */
     @adr.accepted
     GOHTTP_ADR8;
 
     /**
-     * HTTP の本文（`go-http` の、通信の上の形）で、union は、印を書かず、アームの値を、そのまま書く。どのアームかは、読む側が、構造から決める。理由: union を分ける分類は、アームの名前ではなく、型で、ケースを決める（`docs/check.md`「ケースの判定」の、型で決まる分類）。見分ける必要があるかは、受け取った側が判断し、要るときに、`classify` を定義して、そこで見分ける。送る側が、仕様にないキーを、通信の上に足すことは、しない。通信に出せる union の条件: アームが、どれも model で、アームごとに、そのアームだけが持つ、必須のフィールドが、一つ以上あること（「そのアームだけ」は、ほかのアームの、どのフィールドとも、名前が違うこと。省略できるフィールドも含めて比べる）。満たさない union が、本文、結果、例外の引数に出ていれば、仕様を検査する段（`hozoc check`）で、error（GOHTTP-5 を、この条件に狭める）。言語の規則には、しない: 通信に出るかを知っているのは、`http` の語彙を読むプラグイン。通信に出ない union（画面の状態の union など）は、同じ構造のアームを、名前で分けてよい（プロセスの中の値は、自分のアームを持っている）。アームが model でない union は、まだ、出せない。採らなかった案: アームの名前を、JSON に書く（`{"kind": …, "value": …}`、`{"<アームの名前>": …}`、model の中に `kind`）。条件を、ゆるくする（片方にだけ、必須のフィールドがあればよい）。利用者の言葉: 「区別する必要性があるのは classify / match したときです。このとき、model の構造からどのタイプになるかが判明するはず」「見分ける必要があるかどうかは、利用側が判断します。そのとき classify を定義して、そこで見分けます」「その条件ならコンパイルレベルでエラーにできそう」
-     *
-     * 持ち主: `docs/plugin-go-http.md`「通信の形」
+     * HTTP の本文（`go-http` の、通信の上の形）で、union は、印を書かず、アームの値を、そのまま書く。どのアームかは、読む側が、構造から決める。理由: union を分ける分類は、アームの名前ではなく、型で、ケースを決める（`main/docs/check.md`「ケースの判定」の、型で決まる分類）。見分ける必要があるかは、受け取った側が判断し、要るときに、`classify` を定義して、そこで見分ける。送る側が、仕様にないキーを、通信の上に足すことは、しない。通信に出せる union の条件: アームが、どれも model で、アームごとに、そのアームだけが持つ、必須のフィールドが、一つ以上あること（「そのアームだけ」は、ほかのアームの、どのフィールドとも、名前が違うこと。省略できるフィールドも含めて比べる）。満たさない union が、本文、結果、例外の引数に出ていれば、仕様を検査する段（`hozoc check`）で、error（GOHTTP-5 を、この条件に狭める）。言語の規則には、しない: 通信に出るかを知っているのは、`http` の語彙を読むプラグイン。通信に出ない union（画面の状態の union など）は、同じ構造のアームを、名前で分けてよい（プロセスの中の値は、自分のアームを持っている）。アームが model でない union は、まだ、出せない。採らなかった案: アームの名前を、JSON に書く（`{"kind": …, "value": …}`、`{"<アームの名前>": …}`、model の中に `kind`）。条件を、ゆるくする（片方にだけ、必須のフィールドがあればよい）。利用者の言葉: 「区別する必要性があるのは classify / match したときです。このとき、model の構造からどのタイプになるかが判明するはず」「見分ける必要があるかどうかは、利用側が判断します。そのとき classify を定義して、そこで見分けます」「その条件ならコンパイルレベルでエラーにできそう」
      */
     @adr.accepted
     GOHTTP_ADR9;
@@ -150,19 +132,11 @@ namespace hozo.decisions {
     GOHTTP_ADR20;
 
     /**
-     * `go-http` の、リテラルの型の読み書き: 基底の構造体が持たない、リテラルの型のフィールドのキーと値は、新しい表 `httpConsts` が持ち、今の、union の読み書きの補助（`reflect`）が、書く位置（仕様のフィールドの順）に足し、読むときに確かめる。リテラルの型のアームと、印は、表 `httpUnions` の `value` と `tag`。補助を出す条件は、union か、リテラルの型のフィールドを持つ model が、通信に出ること（二つの表は、片方が空でも、両方出す）
-     *
-     * 別の案: model ごとに、`MarshalJSON` / `UnmarshalJSON` を出す（基底の型のパッケージに、相乗りが、メソッドを足すことになる）
-     */
-    @adr.rejected
-    GOHTTP_ADR22;
-
-    /**
      * go-http の出力の振る舞いのうち、テストで確かめ続けるものは、要求として、仕様 `plugins/go-http/go-http.hozo`（名前空間
      * `hozo.gohttp`）に書く。`plugins/go-http` は、自分の `hozo.toml` を持つ、一つの Hozo のプロジェクトにする（`plugin_dirs` は
      * `..`、`[options.go]` の `module` は `github.com/mew-ton/hozo/plugins/go-http`）。要求ごとの、テストの入れ物の口は、その仕様から
      * go-design が作り（出力先 `plugins/go-http/internal/spec`、`make generate` で作り直す）、go-http の単体テストが満たす。
-     * go-http を使う人は、これらのテストを書かない。仕様は、`docs/plugin-go-http.md` の写しで、振る舞いの持ち主は、文書の見出し。
+     * go-http を使う人は、これらのテストを書かない。仕様は、`plugins/go-http/docs/plugin-go-http.md` の写しで、振る舞いの持ち主は、文書の見出し。
      *
      * @adr.context 生成するコードの振る舞いを決めても、それを確かめるテストが、決まりと結ばれていなければ、決まりが守られ続けることを、
      * 誰も確かめない。決まりは Hozo の仕様に書き、テストは仕様から作るのが、Hozo の考えに合う。go-http を使う人のテスト（サンプルの
@@ -200,24 +174,6 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GOHTTP_ADR24;
-
-    /**
-     * go-http は、元が日時の核の型（datetime、date、time。何段の scalar を経ても）の scalar の値を、通信の形のとおり、元の型の JSON で
-     * 読み書きする。基底 go の scalar の形（type Stamp time.Time）は、変えない。読み書きの補助に、表 httpScalars（scalar の Go の型から、
-     * 元の型の Go の型へ）を足し、union とリテラルの型と同じ補助（httpMarshal、httpUnmarshal）で読み書きする。go-http 自身の要求
-     * hozo.gohttp.Requirement.GOHTTP_REQ9 に書き、そこから作るテストで確かめる。
-     *
-     * @adr.context 基底 go の名前付きの型は、元の型の JSON の読み書き（MarshalJSON など）を引き継がないので、encoding/json に任せると、
-     * 日時の scalar の値が、文字列にならなかった（#164 の 7）。JSON の形は、型ではなく、http の語彙の通信の形が持つ（LANG_ADR382）ので、
-     * 合わせるのは go-http。
-     * @adr.alternative 基底 go が、日時の scalar に、元の型へ委ねる JSON のメソッドを出す: 型の仕組みが、JSON という出力先の形を持つ
-     * @adr.alternative scalar を、構造体に埋め込む形（type Stamp struct{ time.Time }）にする: 変換の書き方が変わり、基底と相乗りの出力の
-     * 広い範囲が変わる
-     * @adr.alternative scalar を、別名（type Stamp = time.Time）にする: time.Time と区別できなくなり、制約のある scalar に Validate を
-     * 付けられない
-     */
-    @adr.rejected
-    GOHTTP_ADR25;
 
     /**
      * go-http が生成するファイルに写している補助を、Hozo で設計した Go のパッケージ runtime/gohttp に移す。設計は、go-http の

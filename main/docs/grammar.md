@@ -444,7 +444,7 @@ ImplicitCallsClause = "implicit" "calls" CallTarget { "," CallTarget } ;   (* im
 
 - **関数に付けるデコレータは、`decorator fn` と書く。** `fn` が、付ける先（op）を言うので、`for` は書かない。後ろの形は、関数の宣言（「関数の宣言」の `FnType`）と、同じ決まり: `()` は、引数がなくても書く。`)` の後ろに節を書くなら、`:` で始める。節がなければ、`:` も書かない（`decorator fn post(path: string);`、`decorator fn audited(next: fn) { … }`）。戻り値は、書かない（包んだ op の結果が、そのまま返る）。`:` のない節（`decorator fn f() throws E;`）と、`:` の後ろに節のない形は、SYN_REQ3。
 - **`decorator` の直後の `fn` は、いつも、この頭**: `fn` という名前のデコレータは、宣言できない（`DecoratorName` に書ける予約語の、ただ一つの例外）。
-- **本体のないものは、プラグインが解釈する**（同 LANG_ADR274、LANG_ADR433）。op を包む糖衣は `implicit decorator fn` と書く（本体と包んだ関数の引数は書けない）。
+- **本体のないものは、プラグインが解釈する**（同 LANG_ADR433）。op を包む糖衣は `implicit decorator fn` と書く（本体と包んだ関数の引数は書けない）。
 - **本体のあるものは、包み方が、仕様にある。** 本体は、配線のブロック（「配線」の `Block`）で、包んだ関数を、最初の引数（`WrappedParam`）で受け取り、その中身が動く所に、その引数の呼び出し（`next();`）を書く（下の「デコレータの本体」）。
 - **op だけに付けるデコレータを、`for` の形で書くことは、なくした**: `decorator x for op …;` と、`for` を省いた `decorator x …;`（前は、op の意味）。パーサーは、新しい書き方（`decorator fn x(…)`）をメッセージで示して SYN_REQ3 にし、`decorator fn` として読み進める。op と、ほかの種類の、両方に付けるデコレータ（`for model, state, op`）は、`for` の形のまま。`read fn`・`effect fn` に付けるデコレータは、`for` の形で、付ける先を `for read fn`、`for effect fn` と書く決まりは、決定 LANG_ADR470（作業: #298）。
 - **`for` の形は、本体も、`throws` / `catches` / `reads` / `effects` の節も、持てない**（文法で閉じる。前は、検査の DEC_REQ2）。`for` の対象の後ろに、節の頭（`throws`、`catches`、`reads`、`effects`）か、`{` が来たら、SYN_REQ3: メッセージは、それらの節と本体を書けるのは `decorator fn` だけであることを示す。`for` の形が持てる節は `: implicit calls …` のみで、付け先がすべて関数またはその引数（`op`、`read fn`、`effect fn`、`param`）の宣言に限る（ほかの付け先を並べれば DEC_REQ26。決定 LANG_ADR430、LANG_ADR470、LANG_ADR503）。
@@ -616,7 +616,7 @@ CoreType    = "string" | "boolean" | "int" | "float" | "datetime" | "date" | "ti
 - `never` は、値が一つもない型。書ける所は、四つ: `ReturnType`、`Override` の型（「model」）、`classify` の対象（「classify」）、`CaseKind` の `of` の後ろ（「decorator の宣言」）。どれも、同じ意味から読む（`main/docs/types.md`「型の種類」の「never」）。
 - `match` の `by` の後ろの `list` / `nullable` は型ではなく、標準の分類の名前（「配線」）。要素が一つの `list` / `nullable` は、この位置でも、いつも、標準の分類（その名前の分類は、宣言できない）。`match` と `catch` の `by` の後ろは、構文では、修飾できる名前一つで、どの語かでは、構文エラーにしない（決定 LANG_ADR500）: `single` のように、分類でない名前を書いたときの診断は、名前の解決が出す（`main/docs/resolve.md`「位置ごとに受け付ける種類」。`single` のコードは、未決: #646）。
 
-この節の細部は、決定 LANG_ADR366、LANG_ADR373 が決めた。
+この節の細部は、決定 LANG_ADR366 が決めた。
 
 ## 配線
 
@@ -679,7 +679,7 @@ CatchArms  = "{" MatchArm { MatchArm } [ ElseArm ] "}" ;      (* by を書いた
 - **`;` は、文の終わりを、明示する印**（`End`）。文の最後の字句が `}` なら、省ける（書いても、同じ意味）。そうでなければ、要る。`}` で終わるのは、`match`、`disjoint`、`for`、レコードリテラルで終わる文（`return { id, name }`）。`;` は、前の文の一部で、「何もしない文」は、ない（`;;` は、構文エラー）。改行に、意味はない。`MatchArm` と `ElseArm` の `;` は、文の終わりではなく、アームの終わりで、省けない。
 - **`disjoint` は、互いに触れないアームを、二つ以上、並べる。** アームは、ブロック（`{ … }`）か、文の一つ（`ArmStmt`: 値を入れる、集める、呼び出し、`match`、`disjoint`、`for`）。文の一つのアームに、`val` の宣言と、`return` は、書けない（宣言は、ブロックのアームの中に書く）。アームが一つだけの `disjoint` は、構文エラー。`disjoint` は、式ではない（`val x = disjoint { … }` は、書けない）: 値は、外で宣言した `val` に、アームの中で入れて、渡す。
 - **`for` は、並びの要素の一つずつに、ブロックを行う。** 頭は、`(val 名前 of 並び)` の形だけ。並びは `Atom`（呼び出しは、先に `val` に受ける）。数を増やしながら回す形（`for (初め; 条件; 増やし方)`）は、ない。前に `disjoint` を書くと、回どうしが、互いに触れない繰り返し（`disjoint for (…) { … }`）。
-- **`try { … } catch (e) { … }` は、例外を受ける文**（決定 LANG_ADR280、LANG_ADR282。動かしたときの動きの持ち主は、約束 `language.contracts.Base.Failure`）。`e` は、受けた例外の名前で、書けるのは、`match (e by 分類)` の対象と、`throw e` と、分類で分けたアームの中の、例外の値（`e.status`。決定 LANG_ADR310、LANG_ADR417。読める所は `main/docs/check.md`「例外を受ける」）だけ。`catch` のブロックは、ふつうのブロックで、最後の文にだけ、`throw` の文（`throw e;`、`throw 例外;`、`throw 例外(値, …);`）を書ける。空のブロック（`catch (e) { }`）は、受けて、何もしない。
+- **`try { … } catch (e) { … }` は、例外を受ける文**（決定 LANG_ADR280、LANG_ADR282。動かしたときの動きの持ち主は、約束 `language.contracts.Base.Failure`）。`e` は、受けた例外の名前で、書けるのは、`match (e by 分類)` の対象と、`throw e` と、分類で分けたアームの中の、例外の値（`e.status`。決定 LANG_ADR310、LANG_ADR467。読める所は `main/docs/check.md`「例外を受ける」）だけ。`catch` のブロックは、ふつうのブロックで、最後の文にだけ、`throw` の文（`throw e;`、`throw 例外;`、`throw 例外(値, …);`）を書ける。空のブロック（`catch (e) { }`）は、受けて、何もしない。
 - **`catch (e by 分類) { ケース => 本体; … }` は、`catch (e) { match (e by 分類) { ケース => 本体; … } }` の、短い書き方。** 意味は、同じ。`by` の後ろは、例外の分類（「classify」）。波括弧の中は、`match` のアーム（`MatchArm`、`ElseArm`）で、文は書けない。
 - **どの文も、どのブロックの中にも、書ける**（決定 LANG_ADR421）: op の本体、`for` のブロック、`disjoint` のアーム、`try` と `catch` のブロック、`match` のアームのブロック（`ArmBlock`）。`disjoint` の、文の一つのアーム（`ArmStmt`）にだけは、`try` と `val` と `return` が、ない（文法で閉じる: ブロックのアームに書く）。`finally` に当たる節は、ない。深すぎる入れ子は、warning（`main/docs/check.md`「入れ子の深さ」の WIRE_REQ18）。
 - `return` は、`Block` のどこにでも、構文としては書けるが、書いてよいのは、二か所だけ: op の本体の、いちばん外（op から返る）と、値を返す `match` のアームのブロックの、いちばん外の、最後の文（下の「アームの本体」）。ほかの所の `return` は WIRE_REQ13（`main/docs/check.md`「値を返すアーム」）。
@@ -833,4 +833,4 @@ DocComment の中身 = { 本文の行 } { タグの行 } ;
 | 関数に付けるデコレータは、`decorator fn` と書き、後ろの形を、関数の宣言にそろえる。本体を書ける。包んだ関数は、最初の引数（型の位置に `fn`。名前は自由）で受け取り、その呼び出しが、包んだ op の中身を呼ぶ（同 LANG_ADR284。前の、決まった書き方 `proceed()` は、なくした）。op だけに付けるデコレータの、`for` の形と、`for` を省いた形は、なくした（同 LANG_ADR273〜LANG_ADR275） | デコレータも、op を受け取って、同じ結果を返す、関数。中身が仕様にあるか、ないかで、葉の op と配線の op と同じに、分かれる。`for op` と、`fn` で、同じことを、二通りに言わない |
 | 例外を受ける文は `try { … } catch (e) { … }`。分類して受けるなら `catch (e by 分類) { ケース => 本体; }`。例外の分類は `classify C of any exception { K: any exception as E1 \| E2; }`。`try` と `catch` は、予約語（同 LANG_ADR280、LANG_ADR282） | 文の頭の語は、どれも予約語（`val`、`match`、`for`）。`catch` のブロックの最後にだけ `throw` の文を書けるのは、「受けて、記録して、投げ直す」を、`match` なしで書くため。途中の `throw` は、下の文が評価されないので、文法で閉じる |
 
-この節の細部は、決定 LANG_ADR350、LANG_ADR373 が決めた。
+この節の細部は、決定 LANG_ADR350 が決めた。

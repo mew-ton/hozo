@@ -66,9 +66,9 @@ namespace hozo.decisions {
     MAIN_ADR237;
 
     /**
-     * 決定 MAIN_ADR134 の、裏の check の重なり: 一度に一つ。走っている間に、中身が変わったら、やめさせて（動いているプラグインも、その場で止める: `docs/lsp.md`「プラグインの診断」）、答えは、使わない。待たせるのは、最後に求めた一つ。終わるときは、やめさせて、止まるのを、5 秒まで待つ。`internal/project` の `Options.Context` を足した（やめさせる口）
+     * 決定 MAIN_ADR134 の、裏の check の重なり: 一度に一つ。走っている間に、中身が変わったら、やめさせて（動いているプラグインも、その場で止める: `main/docs/lsp.md`「プラグインの診断」）、答えは、使わない。待たせるのは、最後に求めた一つ。終わるときは、やめさせて、止まるのを、5 秒まで待つ。`internal/project` の `Options.Context` を足した（やめさせる口）
      *
-     * 別の案: 求められるたびに、並べて走らせる（プラグインは、`docs/plugin-protocol.md`「起動」で、並列に起動しないので、結局、順に走る）。終わるときに、待たない（一時のディレクトリで動くプラグインが、残る）
+     * 別の案: 求められるたびに、並べて走らせる（プラグインは、`plugins/language/docs/plugin-protocol.md`「起動」で、並列に起動しないので、結局、順に走る）。終わるときに、待たない（一時のディレクトリで動くプラグインが、残る）
      */
     @adr.accepted
     MAIN_ADR238;
@@ -82,15 +82,7 @@ namespace hozo.decisions {
     MAIN_ADR239;
 
     /**
-     * 言語サーバーが、プラグインを起動してよいかを、受け取る口（決定 MAIN_ADR138）: 起動のときは、`initialize` の `initializationOptions` の `{ "pluginChecks": true }`。動いている間は、通知 `workspace/didChangeConfiguration` の `settings` の `{ "hozo": { "pluginChecks": true } }`（サーバーは、起動し直さない）。真偽値として読めないものは、起動のときは、許していない、と読み、動いている間は、何も変えない（どちらも、誤りにしない）。許しが、なくなったら、覚えている答えも、捨てる（また許されたら、走り直す）
-     *
-     * 別の案: 動いている間の変更は、サーバーの起動し直しに任せる（口は、`initializationOptions` だけ）。クライアントが、設定を、サーバーに引かせる（`workspace/configuration`）。許しを、`hozoc lsp` のフラグで渡す
-     */
-    @adr.superseded(Decision300.MAIN_ADR354)
-    MAIN_ADR240;
-
-    /**
-     * 検査の op `check` は、コマンドではない、内部の葉の op として残した（`build` と `tests` の配線が呼ぶ）。その入力 `CheckInput` から、`@cli.flag` と `@cli.env` を外した。コマンドの入力と結果は `BuildInput` / `BuildResult`（前の `EmitInput` / `EmitResult`）。書き出す予定の model の名前は、`EmitPlan` のまま（`noEmit` を足した）。`docs/cli.md` の見出し「check」「emit」は、「build」の下の「検査」「書き出し」にして、ほかの文書の参照を、直した
+     * 検査の op `check` は、コマンドではない、内部の葉の op として残した（`build` と `tests` の配線が呼ぶ）。その入力 `CheckInput` から、`@cli.flag` と `@cli.env` を外した。コマンドの入力と結果は `BuildInput` / `BuildResult`（前の `EmitInput` / `EmitResult`）。書き出す予定の model の名前は、`EmitPlan` のまま（`noEmit` を足した）。`main/docs/cli.md` の見出し「check」「emit」は、「build」の下の「検査」「書き出し」にして、ほかの文書の参照を、直した
      *
      * 別の案: `check` を、`build` の配線に溶かす（`tests` と、同じ検査を、二か所に書く）。見出しを、そのまま残す
      */
@@ -154,11 +146,9 @@ namespace hozo.decisions {
     MAIN_ADR263;
 
     /**
-     * hozoc の担い手は、四つ: `Agent`（AI。`@prd.actor.ai`）、`Engineer`（人）、`Ci`（ボット）、`Designer`（人。設計する人。IDE を、Hozo に写したときに、足した: `ide.hozo`）。担い手の分け方（していることで分ける。エディタは、入口で、担い手ではない。設計する人は、IDE を書くときに足す）は、利用者が、確かめた（決定 MAIN_ADR163）。ユースケースへの結び方（決定 MAIN_ADR161、MAIN_ADR162 の後）: `verify`（検査する）と `confirmTests`（求めるテストが走ったかを確かめる）は、`Agent`、`Engineer`、`Ci`。`preview`（書き出す予定を見る）と `write`（書き出す）は、`Agent`、`Engineer`。`serve` は `Engineer`（決定 MAIN_ADR163）。`Ci` を `verify` に入れた根拠は、`docs/testing.md`「CI」（このリポジトリの CI が、`hozoc build --no-emit` を走らせる）、`confirmTests` は `docs/cli.md`「tests」（利用者か CI）。`write` に `Ci` を入れなかったのは、こちらが、決定 MAIN_ADR161 の理由に、例として書いた言い方（「CI は、検査する」「人と AI は、書き出す」）を、写したため（利用者の言葉では、ない。文書に、根拠は、ない）: このリポジトリの CI は、生成物の一致を確かめるために、書き出しも走らせている（`docs/testing.md`「生成物の一致」）。UI で読み、手直しする人（エンジニアでない人）は、入れていない
+     * hozoc の担い手は、四つ: `Agent`（AI。`@prd.actor.ai`）、`Engineer`（人）、`Ci`（ボット）、`Designer`（人。設計する人。IDE を、Hozo に写したときに、足した: `ide.hozo`）。担い手の分け方（していることで分ける。エディタは、入口で、担い手ではない。設計する人は、IDE を書くときに足す）は、利用者が、確かめた（決定 MAIN_ADR163）。ユースケースへの結び方（決定 MAIN_ADR161、MAIN_ADR162 の後）: `verify`（検査する）と `confirmTests`（求めるテストが走ったかを確かめる）は、`Agent`、`Engineer`、`Ci`。`preview`（書き出す予定を見る）と `write`（書き出す）は、`Agent`、`Engineer`。`serve` は `Engineer`（決定 MAIN_ADR163）。`Ci` を `verify` に入れた根拠は、`docs/testing.md`「CI」（このリポジトリの CI が、`hozoc build --no-emit` を走らせる）、`confirmTests` は `main/docs/cli.md`「tests」（利用者か CI）。`write` に `Ci` を入れなかったのは、こちらが、決定 MAIN_ADR161 の理由に、例として書いた言い方（「CI は、検査する」「人と AI は、書き出す」）を、写したため（利用者の言葉では、ない。文書に、根拠は、ない）: このリポジトリの CI は、生成物の一致を確かめるために、書き出しも走らせている（`docs/testing.md`「生成物の一致」）。UI で読み、手直しする人（エンジニアでない人）は、入れていない
      *
      * 別の案: 担い手を、「利用者」の一つにまとめる。UI で読む人も入れる。`Ci` を `write` にも入れる。`Ci` は `confirmTests` だけ
-     *
-     * 持ち主: `cli.hozo` の `Actor`
      */
     @adr.accepted
     MAIN_ADR264;
@@ -175,8 +165,6 @@ namespace hozo.decisions {
      * 診断を、要求として写す一切れ（`diagnostics.hozo`。決定 MAIN_ADR146、REPO_ADR51、MAIN_ADR160）の書き方: 名前空間は `hozo.diagnostics`（こちらが付けた名前）。自前の印は、六つ（`severity`、`origin`、`owner`、`retired`、`carries`、`checkedBy`）。重さは、対象のない分類 `Severity` のケース（`Error`、`Warning`、`Silent`: 診断を出さない規則と、診断にならず、例外になる誤り）。分類は、hozoc 自身の診断が `Rule` 一つ、プラグインの診断は、プラグインごと。写したのは、代表の 24 個（RES-1、TYPE-4、WIRE-2、WIRE-8、EFF-4、THROWS-4、欠番の THROWS-1 と THROWS-2、CFG-7、CFG-24、CFG-26、MAN-2、MAN-4、TESTS-1、TESTS-2、PLG-1、PLG-4、HTTP-1、VALID-1、DB-1、GO-8、GOHTTP-16、GOVALID-5、欠番の GOSQL-1）。出どころの決定の番号は、文書か、決定の行から、確かに言えるものにだけ、付けた。欠番も、ケースとして残した。診断の文言と、位置は、写していない。`cli.hozo` には、手を入れていない（内部の op に結ぶと、自己生成が止まる: 「サンプルと、hozoc 自身の仕様」の 32）
      *
      * 別の案: 診断を、`cli.hozo` の `hozo.compiler` に置く。分類を、ID の系列（RES、TYPE、…）ごとに分ける。重さを、印三つ（`@error` など）で言う。欠番は、ケースにせず、説明にだけ書く。222 個を、すべて写す
-     *
-     * 持ち主: `diagnostics.hozo`
      */
     @adr.accepted
     MAIN_ADR266;
@@ -185,8 +173,6 @@ namespace hozo.decisions {
      * 言語サーバーを、Hozo で写した一切れ（決定 REPO_ADR51）の書き方: ファイルは `lsp.hozo`。名前空間は三つで、どれも、こちらが付けた名前: 入口の `hozo.lsp`、入口から入る操作の `hozo.operation`（`docs/tools.md`「操作」の言葉）、相手（文面のエディタ）の `hozo.editor`（`hozo.toolchain` と同じ形の、外の仕組み）。入口の印は、`hozo.lsp` の中の、自前の `@entry` のデコレータ（`request`、`notification`）。操作は、五つの op（`diagnose`、`diagnoseWithPlugins`、`locate`、`describe`、`outline`）と `vocabularyText` で、どれも、担い手 `Engineer` に結んだ。`docs/tools.md` のユースケース（文面を書く、文面の中を移る、設定する）は、op にせず、操作の説明に、どのユースケースのものかを書いた。許し（プラグインを起動してよいか）は、状態 `pluginChecks` と、状態の分類 `Permission`。LSP の形は、`internal/lsp/protocol` が使う分を、項目の名前まで写し、項目の説明は、ほとんど、写していない。`flows.hozo` の `writeSpec` は、`hozo.compiler.serve` を呼ぶ形から、操作（`diagnose`、`locate`、`describe`）を呼ぶ形に、直した（引数と、結果の model が、変わった）
      *
      * 別の案: 操作を、`hozo.compiler` に足す（生成物が変わる）。入口と操作を、`hozo.lsp` 一つに置く。ユースケース（文面を書く、など）を、操作を呼ぶ op として書く。入口の印を、語彙にする
-     *
-     * 持ち主: `lsp.hozo`、`flows.hozo`
      */
     @adr.accepted
     MAIN_ADR267;
@@ -195,8 +181,6 @@ namespace hozo.decisions {
      * hozoc の要求は、六つで、名前は、言葉: `SingleSource`、`SharedDiagnostics`、`Deterministic`、`NamedOmission`、`SingleBinary`、`RequiredTestsRan`（文書は、要求に、番号を振っていない）。結んだ先（ユースケースの op。決定 MAIN_ADR161 の後）: `verify` に `SharedDiagnostics`。`write` に `SingleSource`、`Deterministic`。`confirmTests` に `RequiredTestsRan`。`serve` に `SharedDiagnostics`。`preview` には、結んでいない。`SingleBinary` は、どこにも結ばない（全体についての要求。決定 DESIGN_ADR19）。内部の op `check` に `SharedDiagnostics`、`NamedOmission`
      *
      * 別の案: 番号の名前（`PRD_001`。サンプル `shop-server` の流儀）。`docs/requirements.md` のほかの見出し（「検査が求める完全さ」「レビューで見せる形」「ハーネス」）も、要求にする。`Deterministic` を、効果 `syncOutputs` にも結ぶ
-     *
-     * 持ち主: `cli.hozo` の `Requirement`
      */
     @adr.accepted
     MAIN_ADR268;
@@ -205,8 +189,6 @@ namespace hozo.decisions {
      * 入口とユースケースの分け方（決定 MAIN_ADR161、MAIN_ADR162）の細部。ユースケースは五つ: `verify`（検査する）、`preview`（書き出す予定を見る）、`write`（書き出す）、`confirmTests`（求めるテストが走ったかを確かめる）、`serve`（言語サーバーとして動く。葉）。入力は `EmitInput`（前の三つ）、`CoverageInput`、`ServeInput` で、フラグに当たる項目（`noEmit`、`dryRun`、`format`）を持たない: 表示の形式 `format` と、scalar `OutputFormat` も、`hozo.cli` に移した（葉の op は、`format` を使っていなかった）。書き出す予定 `EmitPlan` からも、`dryRun` と `noEmit` を外した。前の、内部の配線 `writeOutputs` は、なくし、`write` の本体にした。`build` の分類の名前は `Request`、ケースは `CheckOnly` / `Preview` / `Write`（今は、ない: 真偽の値の分類 `Flag` に直した。決定 MAIN_ADR283）
      *
      * 別の案: ユースケースを、検査と、書き出しの、二つにして、`--dry-run` は、入口の側の、表示の違いにする。分類の名前を `Mode` にする
-     *
-     * 持ち主: `cli.hozo`
      */
     @adr.accepted
     MAIN_ADR269;
@@ -223,8 +205,6 @@ namespace hozo.decisions {
      * 仕様のファイルは、ルートの `cli.hozo` 一つのまま（二つの名前空間を、一つのファイルに書く）。`hozo.toml` の単位は二つ: `hozo.compiler` に `go`、`go-valid`。`hozo.cli` に `go`、`go-valid`、`go-cli`。生成物の置き場は `internal/gen/hozo/compiler` と `internal/gen/hozo/cli`。`go-cli` の出力のパッケージ（`internal/gen/hozo/cli/cli`）と、名前空間 `hozo.cli` のパッケージ（`internal/gen/hozo/cli`）が、どちらも `cli` という名前になるので、手書きのコードは、名前空間の方を `hozocli` という名前で import する。`hozo.compiler` の単位は、制約を持つ型がなくなったが、`go-valid` を並べたままにした
      *
      * 別の案: 仕様のファイルを、名前空間ごとに分ける（`hozo/cli.hozo`、`hozo/compiler.hozo`）。`hozo.compiler` の単位から `go-valid` を外す
-     *
-     * 持ち主: `hozo.toml`
      */
     @adr.accepted
     MAIN_ADR271;
@@ -236,21 +216,17 @@ namespace hozo.decisions {
     MAIN_ADR272;
 
     /**
-     * Hozo 自身の仕様を、リテラルの型で書き直したとき（決定 LANG_ADR297）の書き方: 列挙のアームの名前は、値の頭を大文字にしたもの（`"utf-8"` は `Utf8`）。印 `kind` は、宣言の種類ごとの model が持ち、共通の `DeclBase` には、置かない。LSP のシンボルの種類の数（3、5、7、…）は、文書（`docs/lsp.md`）にないので、Go の定数（`internal/lsp/protocol`）から写した。重さは、文書の言う二つ（1、2）だけ（Go の定数には、3 と 4 もある）。`diagnostics.hozo` の重さは、対象のない分類のまま。決定 LANG_ADR297 は、`hozo.ir.Type` と `hozo.ir.CoreName` に結んだ（代表の二つ）
+     * Hozo 自身の仕様を、リテラルの型で書き直したとき（決定 LANG_ADR297）の書き方: 列挙のアームの名前は、値の頭を大文字にしたもの（`"utf-8"` は `Utf8`）。印 `kind` は、宣言の種類ごとの model が持ち、共通の `DeclBase` には、置かない。LSP のシンボルの種類の数（3、5、7、…）は、文書（`main/docs/lsp.md`）にないので、Go の定数（`internal/lsp/protocol`）から写した。重さは、文書の言う二つ（1、2）だけ（Go の定数には、3 と 4 もある）。`diagnostics.hozo` の重さは、対象のない分類のまま。決定 LANG_ADR297 は、`hozo.ir.Type` と `hozo.ir.CoreName` に結んだ（代表の二つ）
      *
      * 別の案: アームの名前を、値と同じ綴りにする（小文字。予約語と当たるものがある）。`diagnostics.hozo` の重さを、行の中の、リテラルの型の union にする。決定 LANG_ADR297 を、書き直した、すべての宣言に結ぶ
-     *
-     * 持ち主: `ir.hozo`、`plugin.hozo`、`lsp.hozo`、`ide.hozo`、`decisions/`
      */
     @adr.accepted
     MAIN_ADR282;
 
     /**
-     * `hozo.cli.build` を、真偽の値の分類で書き直したとき（決定 LANG_ADR298）の書き方: 分類の名前は `Flag`、ケースは `On` / `Off`（LANG_ADR298 の例のまま）。フラグの項目 `noEmit`、`dryRun` は、`boolean?` から、省略可能でない `boolean` にした（`boolean?` は、分類の対象にできない。付いていなければ、偽: `docs/plugin-go-cli.md`「語彙」。コマンドの行の振る舞いは、変わらない。Go の入力の型は、`*bool` から `bool` になる）。二つ目の分かれ道は、内部の op `writeOrPreview`（アームの本体に、`match` を書けない: 「サンプルと、hozoc 自身の仕様」の穴 40）。`@adr.decided` は、`Flag` に MAIN_ADR161 と LANG_ADR298、`writeOrPreview` に MAIN_ADR161 と MAIN_ADR162。人が書く述語 `internal/app/request.go` と、そのテスト `internal/app/request_test.go`（`TestRequest`）は、なくした。代わりに、`internal/app/buildflags_test.go` の `TestBuildFlags` が、生成した本体に、ユースケースの代わりを渡して、フラグの四つの組が、表のとおりのユースケースに入ることを確かめる。`format` の `OutputFormat` は、scalar と `@valid.pattern` のまま（単位の出力先になる仕様では、基底 `go` が、リテラルの型をアームに持つ union を断る: GO-9）。`decisions/` の MAIN_ADR161 の写しは、決定の行のまま（「述語で決まる分類で書く」）で、今の形は、その下の `//` のコメントで言う
+     * `hozo.cli.build` を、真偽の値の分類で書き直したとき（決定 LANG_ADR298）の書き方: 分類の名前は `Flag`、ケースは `On` / `Off`（LANG_ADR298 の例のまま）。フラグの項目 `noEmit`、`dryRun` は、`boolean?` から、省略可能でない `boolean` にした（`boolean?` は、分類の対象にできない。付いていなければ、偽: `plugins/go-cli/docs/plugin-go-cli.md`「語彙」。コマンドの行の振る舞いは、変わらない。Go の入力の型は、`*bool` から `bool` になる）。二つ目の分かれ道は、内部の op `writeOrPreview`（アームの本体に、`match` を書けない: 「サンプルと、hozoc 自身の仕様」の穴 40）。`@adr.decided` は、`Flag` に MAIN_ADR161 と LANG_ADR298、`writeOrPreview` に MAIN_ADR161 と MAIN_ADR162。人が書く述語 `internal/app/request.go` と、そのテスト `internal/app/request_test.go`（`TestRequest`）は、なくした。代わりに、`internal/app/buildflags_test.go` の `TestBuildFlags` が、生成した本体に、ユースケースの代わりを渡して、フラグの四つの組が、表のとおりのユースケースに入ることを確かめる。`format` の `OutputFormat` は、scalar と `@valid.pattern` のまま（単位の出力先になる仕様では、基底 `go` が、リテラルの型をアームに持つ union を断る: GO-9）。`decisions/` の MAIN_ADR161 の写しは、決定の行のまま（「述語で決まる分類で書く」）で、今の形は、その下の `//` のコメントで言う
      *
      * 別の案: フラグを `boolean?` のままにして、述語で決まる分類を残す。二つ目の分かれ道も、`build` に書けるように、先に、言語を直す（穴 40）。テストを足さない（生成した配線は、仕様の写しなので）
-     *
-     * 持ち主: `cli.hozo`
      */
     @adr.accepted
     MAIN_ADR283;

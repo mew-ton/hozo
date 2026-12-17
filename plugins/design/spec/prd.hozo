@@ -15,7 +15,7 @@
 // | 名前空間 | 図 | 言うこと | 決定 |
 // |---|---|---|---|
 // | `prd.actor` | ユースケース図 | 担い手の種類（人、ボット、AI） | 決定 DESIGN_ADR6、DESIGN_ADR9、DESIGN_ADR14 |
-// | `prd.usecase` | ユースケース図 | その op が、ユースケース（担い手の、一つの操作）であることと、行う担い手 | 同 DESIGN_ADR14、DESIGN_ADR15 |
+// | `prd.usecase` | ユースケース図 | その op が、ユースケース（担い手の、一つの操作）であることと、行う担い手 | 同 DESIGN_ADR14、DESIGN_ADR38 |
 // | `prd.business` | 業務フロー図 | その op が、業務フロー（操作の op を、順に行う）であること | 同 DESIGN_ADR16 |
 // | `prd` | 要求の文書、要求トレーサビリティマトリクス | その宣言が、どの要求のためのものか | 同 DESIGN_ADR7、LANG_ADR202、DESIGN_ADR17、DESIGN_ADR29 |
 // | `prd.contracts` | （図ではない） | 要求のテストの入れ物の口と、フローの E2E テストの口を出すトランスパイラが、言語に依らず守ること（約束 `prd.contracts.RequirementTests`、`prd.contracts.FlowTests`） | 同 DESIGN_ADR42、DESIGN_ADR43 |

@@ -235,7 +235,7 @@ func (a *analyzer) enumValue(r resolved, span source.Span) (exprType, ir.Atom) {
 	return unknownType(), nil
 }
 
-// caughtField は受けた例外の値 `e.f`（main/docs/check.md「例外を受ける」。決定 LANG_ADR417）。読めるのは、受けた例外の match の、
+// caughtField は受けた例外の値 `e.f`（main/docs/check.md「例外を受ける」。決定 LANG_ADR467）。読めるのは、受けた例外の match の、
 // 残りのケースを含まないアームの中だけ（w.scope.caughtArms）。e でありうる例外のどれもが、形に f を、等しい型で持つ。
 func (a *analyzer) caughtField(w *wiring, at *ast.NameAtom, e *binding) (exprType, ir.Atom, string) {
 	span := a.irSpan(at.Span)

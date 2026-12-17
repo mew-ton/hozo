@@ -17,7 +17,7 @@
 //
 // ## 入力のフィールドのデコレータ
 //
-// 入力の model のフィールドを、request のどこから読むかと、その項目が request にないときの扱いを言うデコレータ（決定 HTTP_ADR2、HTTP_ADR3、HTTP_ADR4）。場所は三つ（ヘッダ、クエリ、本文）で、どれも同じ二つの形を持つ。
+// 入力の model のフィールドを、request のどこから読むかと、その項目が request にないときの扱いを言うデコレータ（決定 HTTP_ADR22、HTTP_ADR3、HTTP_ADR4）。場所は三つ（ヘッダ、クエリ、本文）で、どれも同じ二つの形を持つ。
 //
 // | 場所 | 項目一つ | 場所の全体を、一つの model で |
 // |---|---|---|
@@ -102,7 +102,7 @@ namespace http {
        *
        * **request に項目がないときに、サーバーがどう読むかは、フィールドのデコレータで決まる。**
        *
-       * `@http.body` の項目の値が `null`（`{"lines": null}`）なら、その項目を送らなかったものと読む（決定 HTTP_ADR15）。`@http.required` の項目なら 400、`@http.default(v)` の項目なら v。項目の中の値（model のフィールド、配列の要素）の `null` は、Wire.HTTP_REQ2（値の JSON） のとおり。
+       * `@http.body` の項目の値が `null`（`{"lines": null}`）なら、その項目を送らなかったものと読む。`@http.required` の項目なら 400、`@http.default(v)` の項目なら v。項目の中の値（model のフィールド、配列の要素）の `null` は、Wire.HTTP_REQ2（値の JSON） のとおり。
        *
        * | フィールド | 項目を送らないと |
        * |---|---|
@@ -156,7 +156,7 @@ namespace http {
        * { "error": "<例外の FQN>", "value": { "<引数の名前>": <その値の JSON>, … } }
        * ```
        *
-       * - `value` は、**例外の形（`main/docs/check.md`「例外の形と本体」）の JSON**（決定 HTTP_ADR19）。形と本体を省いた例外の形は、引数を、同じ名前と型のフィールドにしたものなので、引数の名前をキーにしたオブジェクト（`exception LimitExceeded(retryAfter: duration);` なら `{"error":"rate.LimitExceeded","value":{"retryAfter":30000000000}}`）。キーの並びは、形のフィールドの順（引数だけの例外なら、宣言の引数の順）。値の形はWire.HTTP_REQ2（値の JSON）で、省略可能なフィールドで値がなければ、キーを省く。フィールドが一つでも、オブジェクトで包む。
+       * - `value` は、**例外の形（`main/docs/check.md`「例外の形と本体」）の JSON**（決定 HTTP_ADR23）。形と本体を省いた例外の形は、引数を、同じ名前と型のフィールドにしたものなので、引数の名前をキーにしたオブジェクト（`exception LimitExceeded(retryAfter: duration);` なら `{"error":"rate.LimitExceeded","value":{"retryAfter":30000000000}}`）。キーの並びは、形のフィールドの順（引数だけの例外なら、宣言の引数の順）。値の形はWire.HTTP_REQ2（値の JSON）で、省略可能なフィールドで値がなければ、キーを省く。フィールドが一つでも、オブジェクトで包む。
        * - `value` は、形を持たない例外（引数も本体もない例外）にはない。
        *
        * | 場合 | ステータス | 本文 |
@@ -166,7 +166,7 @@ namespace http {
        * | op を呼ぶ前の失敗（Wire.HTTP_REQ6） | 400（request body が上限を超えたときだけ 413） | `{"error":"http.BadRequest","value":{"message":…,"violations":[…]}}` |
        * | それ以外（`@http.status` も `@http.badRequest` も持たない例外、保存先のエラー、中断を含むほかのエラー） | 500 | `{"error":"internal"}`（中身を出さない。`internal` は例外の FQN ではない） |
        *
-       * - **`@http.badRequest(n, m)` は、op を呼ぶ前の失敗と同じ形で返す例外の印**（決定 HTTP_ADR17）。 例外を、通信の上では `http.BadRequest` として返す。`error` は例外の FQN ではないので、例外の名前空間を動かしても、通信の上の名前は変わらない。`violations` は、いつも `[]`。サーバーの補助が、op を呼ぶ前の失敗を、仕様の例外として投げるときに使う（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「補助の設計」）。書いたものの整合（`@http.status` と一緒に書かないこと、n の範囲、m の中の名前）は、語彙のプラグイン http が確かめる（plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ23〜HTTP_REQ25）。
+       * - **`@http.badRequest(n, m)` は、op を呼ぶ前の失敗と同じ形で返す例外の印**（決定 HTTP_ADR23）。 例外を、通信の上では `http.BadRequest` として返す。`error` は例外の FQN ではないので、例外の名前空間を動かしても、通信の上の名前は変わらない。`violations` は、いつも `[]`。サーバーの補助が、op を呼ぶ前の失敗を、仕様の例外として投げるときに使う（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「補助の設計」）。書いたものの整合（`@http.status` と一緒に書かないこと、n の範囲、m の中の名前）は、語彙のプラグイン http が確かめる（plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ23〜HTTP_REQ25）。
        * - ステータスは、例外ごとに一つで、`@http.status` の引数は、列挙 `http.Status`（決定 HTTP_ADR31、LANG_ADR466。作業: #303）。
        * - 例外の FQN は、その例外を宣言した名前空間の名前を含む（`type.Unauthorized`）。例外を別の名前空間に移すと、通信の上の名前が変わる。
        * - 経路にない request と、メソッドの合わない request への応答の本文は、決めない（ステータスは 404 と 405。本文は、サーバーの実装のもの: `go-http` は plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2）。

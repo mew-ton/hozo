@@ -749,7 +749,7 @@ namespace hozo.diagnostics {
      * - `e.f` の `f` を、形に持たない例外（形を持たない例外を含む）が、`e` でありうる例外にある。持つ例外どうしで、`f` の型が等しくない。
      * - `throw e` に、引数を書いた。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR310、LANG_ADR417。`main/docs/check.md`「例外を受ける」
+     * 決めた所と、説明のある所: 決定 LANG_ADR310、LANG_ADR467。`main/docs/check.md`「例外を受ける」
      */
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ16;

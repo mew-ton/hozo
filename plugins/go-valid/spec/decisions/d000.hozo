@@ -7,16 +7,12 @@ namespace hozo.decisions {
   classify Decision000 of never {
     /**
      * 制約（`@valid.*`）は型に一度だけ書き、それ自体は何も起こさない。確かめる関数を出すのは標準の検証のトランスパイラ `go-valid` で、いつ確かめるかは、境界を持つ相乗り（`go-http` は `validate = true` のとき、`go-cli` はいつも）が決め、失敗をその語彙の形で伝える（P15）
-     *
-     * 持ち主: `docs/plugin-go-valid.md`「この文書が決めること」、`docs/plugin-go-http.md`「制約の検査」「op を呼ぶ前の失敗」
      */
     @adr.accepted
     GOVALID_ADR1;
 
     /**
      * 配列のフィールドに付けた `@valid.length` は、配列そのもの（要素の数）に掛かる。配列に付けられる制約は、`length` だけ。要素に制約を掛けるときは、要素の型（scalar）に付ける（今のまま）。違反のメッセージは、文字列の長さと、配列の要素の数とで、言い分ける。プラグインの設計なので、デコレータの書き心地・直感と、エラーの妥当さから、決めた（Hozo そのものが、どうあるべきか、ではなく）。GOVALID-1 の「配列そのものに、制約が付いている」は、`length` のほかの制約に、狭める。インデックスの model そのものに付けた制約は、今のまま、error。採らなかった案: 今のまま、書けない。利用者の言葉: 「プラグインの設計の話なので、hozo そのものがどうあるべきかというよりは、プラグインによるデコレータの描き心地・直感性とエラーの妥当性から判断するのが妥当」「valid.length を文字列・配列につけたときのそれぞれのエラーの方針自体は違和感はないが、エラー文言だけはちゃんと文字列か配列で分けたほうが良い」
-     *
-     * 持ち主: `docs/plugin-go-valid.md`「制約」
      */
     @adr.accepted
     GOVALID_ADR2;
@@ -36,14 +32,6 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GOVALID_ADR4;
-
-    /**
-     * `requires_vocabulary = ["valid"]` を書くのは、`go-valid` だけ。`@valid.*` を読む、ほかのプラグインのトランスパイラは、`requires` に `go-valid` を持ち、単位に `go-valid` が並ぶなら、書かない
-     *
-     * 別の案: `valid` を読むトランスパイラの、すべてに書く
-     */
-    @adr.rejected
-    GOVALID_ADR5;
 
     /**
      * `@valid.formatBy(op)`（決定 VALID_ADR6）の op の実装は、`Validate` の引数で受け取る。
