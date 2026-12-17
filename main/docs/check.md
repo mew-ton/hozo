@@ -12,7 +12,7 @@
 
 ## 状態の形
 
-設計書 §5.2 の状態の形を、状態を分類で表す決定と、形と型を揃える決定（決定 LANG_ADR195、GO_ADR67、LANG_ADR195、LANG_ADR187、LANG_ADR272、LANG_ADR259）に合わせて定める。
+設計書 §5.2 の状態の形を、状態を分類で表す決定と、形と型を揃える決定（決定 LANG_ADR195、GO_ADR23、LANG_ADR195、LANG_ADR187、LANG_ADR272、LANG_ADR259）に合わせて定める。
 
 ### 基底の状態
 
@@ -385,7 +385,7 @@ classify Life of Order? {
 
 ## 行の遷移
 
-値の分類は、値一つの状態を言う。表（`list` の状態）なら、一行の状態（注文、支払い、仕事、出荷の、いまの段階）。**行の遷移**は、効果が、受け取った行の状態をどう変えるかを、その分類のケースで言うもの。前のケースは、行の引数の型（`main/docs/grammar.md`「型」の `OnType`）で言い、後のケースは、宛先の後ろの `as`（同「exception / effect / read」の `RowClause`）で言う。決定 LANG_ADR195、LANG_ADR76、GO_ADR25、GOSQL_ADR12、LANG_ADR195、「設計書から離れた決定」LANG_ADR195。
+値の分類は、値一つの状態を言う。表（`list` の状態）なら、一行の状態（注文、支払い、仕事、出荷の、いまの段階）。**行の遷移**は、効果が、受け取った行の状態をどう変えるかを、その分類のケースで言うもの。前のケースは、行の引数の型（`main/docs/grammar.md`「型」の `OnType`）で言い、後のケースは、宛先の後ろの `as`（同「exception / effect / read」の `RowClause`）で言う。決定 LANG_ADR195、LANG_ADR76、GO_ADR23、GOSQL_ADR12、LANG_ADR195、「設計書から離れた決定」LANG_ADR195。
 
 ```ts
 classify Stage of Order { Draft; Accepted; InProduction; Shipped; Cancelled; }
@@ -789,7 +789,7 @@ val fee = match (order by Shipping) {
 
 ### 入れ子の深さ
 
-配線の本体の入れ子を、点数で測り、上限を超えたら、warning にする（WIRE_REQ18。決定 MAIN_ADR337）。入れ子は、どれも書ける（`main/docs/grammar.md`「配線」）が、深い入れ子は、設計の見直しの合図（`docs/requirements.md`「書き方の指針」）。
+配線の本体の入れ子を、点数で測り、上限を超えたら、warning にする（WIRE_REQ18。決定 MAIN_ADR391）。入れ子は、どれも書ける（`main/docs/grammar.md`「配線」）が、深い入れ子は、設計の見直しの合図（`docs/requirements.md`「書き方の指針」）。
 
 | 文 | 点 |
 |---|---|

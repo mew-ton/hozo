@@ -6,19 +6,19 @@
 //
 // 実装は plugins/rust/internal/rustbase/（Go。WASM にする）と、相乗りにも出す、名前と置き場の規則の写し plugins/rust/rustlang/
 // （Requirement.RUST_REQ2 の「相乗りのファイル」）。要求のうち、まだ実装していない形は、仕様を、コード RUST-INTERNAL の診断
-// （「まだ実装していない: …」）で断る（決定 RUST_ADR18）: 一覧の持ち主は plugins/rust/internal/rustbase/unimplemented.go の頭のコメント。
+// （「まだ実装していない: …」）で断る（決定 RUST_ADR8）: 一覧の持ち主は plugins/rust/internal/rustbase/unimplemented.go の頭のコメント。
 // 要求ごとの、テストの入れ物の口（plugins/rust/internal/spec/rustbasetest）は、plugins/rust/hozo.toml の単位が、このファイルから作る。
 
 /**
  * Rust の基底のトランスパイラ rust（main/docs/config.md「基底と相乗り」）が、出したコードについて、満たし続けること。
  *
  * 入力は plugins/language/docs/ir.md の View（出力ごとに一つ。見る側は出力する名前空間）、出力は View.config.dir の下のファイル
- * （パスは、ルートからの相対）。生成したコードが使うクレートは hozo-runtime（plugins/rust/runtime/。決定 RUST_ADR72）。
+ * （パスは、ルートからの相対）。生成したコードが使うクレートは hozo-runtime（plugins/rust/runtime/。決定 RUST_ADR7）。
  * 生成したコードが書く、そのクレートの名前（hozo_runtime::…）の形の持ち主は、ここのケースの説明の例。人のコードだけが使う
- * 名前（日時の型を作る関数など）の持ち主は、クレートの説明（決定 RUST_ADR72）。確かめる口の名前（hozo_runtime::Validate など）の形の持ち主は、
+ * 名前（日時の型を作る関数など）の持ち主は、クレートの説明（決定 RUST_ADR7）。確かめる口の名前（hozo_runtime::Validate など）の形の持ち主は、
  * Requirement.RUST_REQ4 の「確かめる口」で、相乗り rust-valid の出力だけが使う名前（hozo_runtime::valid::check_format など）の形の持ち主は、
- * plugins/rust-valid/spec/rust-valid.hozo の Requirement.RUSTVALID_REQ6（決定 RUST_ADR72）。相乗り rust-cli の出力が使う名前
- * （hozo_runtime::cli など）の形の持ち主は、plugins/rust-cli/spec/rust-cli.hozo の Requirement.RUSTCLI_REQ6（決定 RUST_ADR72）。
+ * plugins/rust-valid/spec/rust-valid.hozo の Requirement.RUSTVALID_REQ6（決定 RUST_ADR7）。相乗り rust-cli の出力が使う名前
+ * （hozo_runtime::cli など）の形の持ち主は、plugins/rust-cli/spec/rust-cli.hozo の Requirement.RUSTCLI_REQ6（決定 RUST_ADR7）。
  *
  * 基底が出すのは、語彙を知らなくても、仕様と設定だけから一通りに決まるもの: 型、op の関数の形、実装を受け取る口（trait。
  * read と効果は、状態の単位のメソッド）、配線の本体、単位のトランスパイラが宣言した継ぎ目（Requirement.RUST_REQ10（継ぎ目））、
@@ -74,11 +74,11 @@ namespace hozo.rustbase {
      * - 出力 (U, N) のファイルは `<ルート>/<Dir(U, N)>/` の下に置く（`View.config.dir`）。名前空間一つが、Rust のモジュール一つ: そのディレクトリと、`mod.rs`。
      * - **モジュールの名前**は、ディレクトリの名前、そのまま（Requirement.RUST_REQ3（名前）の写し方に、従わない）。モジュールの名前にできないディレクトリは、`Requirement.RUST_REQ17`（出力先のディレクトリの名前は、Rust のモジュールの名前になる）が断る。
      * - **出力のパス**は、`crate` に、`<Dir(U, N)>` から、オプション `source_dir`（クレートのルートのファイル `main.rs` か `lib.rs` があるディレクトリ。プロジェクトのルートからの相対パス。既定は `src`）を除いた残りのディレクトリを、`::` でつないだもの（`source_dir` が `src`、`Dir` が `src/generated/shop/admin` なら `crate::generated::shop::admin`）。`source_dir` の下にない出力先は、`Requirement.RUST_REQ20`（出力先は、`source_dir` の下）が断る。プラグインは、`Cargo.toml` も、ほかのファイルも、環境変数も、読まない。
-     * - **クレート**は、`source_dir` ごとに一つ: `source_dir` が同じ出力は、同じクレートの中にあり、違う出力は、別のクレートの中にある（決定 RUST_ADR71）。オプション `crate` は、その出力があるクレートを、Rust のパスに書くときの名前。値は、そのクレートの名前: `Cargo.toml` の `[lib]` の `name`、それがなければ、パッケージの名前の `-` を `_` にしたもの（`hozo-common` なら `hozo_common`）。書かなくてよい: 使うのは、別のクレートから、その出力の型を指すときだけ。値が、クレートの名前にできないものは、`Requirement.RUST_REQ20` が断る。`crate` の値と `Cargo.toml` のクレートの名前の食い違いは、基底は確かめない（決定 RUST_ADR71）: `cargo` のコンパイルの誤りになる。
+     * - **クレート**は、`source_dir` ごとに一つ: `source_dir` が同じ出力は、同じクレートの中にあり、違う出力は、別のクレートの中にある（決定 RUST_ADR5）。オプション `crate` は、その出力があるクレートを、Rust のパスに書くときの名前。値は、そのクレートの名前: `Cargo.toml` の `[lib]` の `name`、それがなければ、パッケージの名前の `-` を `_` にしたもの（`hozo-common` なら `hozo_common`）。書かなくてよい: 使うのは、別のクレートから、その出力の型を指すときだけ。値が、クレートの名前にできないものは、`Requirement.RUST_REQ20` が断る。`crate` の値と `Cargo.toml` のクレートの名前の食い違いは、基底は確かめない（決定 RUST_ADR5）: `cargo` のコンパイルの誤りになる。
      * - **別の名前空間 M の型**（と、述語で決まる、値の分類・op の分類）は、M の型の置き場（`main/docs/config.md`「型の置き場」: U 自身が M を出力するならその出力、そうでなければ基底が `rust` で M を出力する最初の単位の出力）の出力のパスで、いつも、完全なパスを書く（`crate::generated::shop::admin::Note`）。`use` は、書かない。複製はしない。置き場があることは hozoc が確かめている（CFG_REQ15）。
      * - **別のクレートの型**: M の型の置き場が、U と違う `source_dir` の出力なら、そのパスは、`crate` の代わりに、置き場の単位のオプション `crate`（`View.namespaces` の、その出力の `options`）で始める（`hozo_common::generated::common::Money`）。頭に `::` を付けない（`hozo_runtime::Error` と同じ。2015 エディションでは、`::` は、自分のクレートのルートを指す）。置き場の単位が `crate` を書いていない設定と、U と置き場の単位の `crate` が、クレートの区切り（`source_dir`）と食い違う設定と、U の `mod.rs` が、その名前のモジュールを宣言する（クレートを隠す）設定は、`Requirement.RUST_REQ20` が断る。
      * - **別のプロジェクトから読んだ宣言**（設定の `projects` で読んだ、`project` を持つ宣言。`main/docs/config.md`「別の場所の定義」）は、基底は、出力しない: 相手のプロジェクトが出す。その型（と、述語で決まる分類）の置き場は、相手の単位（`Program.projects[i].namespaces[M]` の、基底が `rust` の、最初の単位の出力。同「型の置き場」）。置き場の単位の `source_dir` は、相手のルートからの相対パスなので、`Program.projects[i].dir` とつないで、読む側のルートからのパスにし、上の決まり（出力のパス、クレート、別のクレートの型）を、そのまま当てる: U の `source_dir` と同じ場所なら、同じクレートで、`crate::…`。違えば、置き場の単位の `crate` で始める（決定 RUST_ADR84）。相手の op は、別の名前空間の op と同じに、`<M>Ops` で呼ぶ（Requirement.RUST_REQ7（実装を受け取る口））。N 自身が、別のプロジェクトから読んだ宣言を持つ出力は、`Requirement.RUST_REQ22` が断る（決定 RUST_ADR85）。
-     * - 別のクレートの型を使うために、人が書くもの: 使う側のクレートの `Cargo.toml` の、型のクレートへの依存と、型のクレートのルートのファイルから、置き場の出力までの `pub mod` の宣言（基底が出す `mod.rs` は、子孫の名前空間を、`pub mod` で宣言する）。基底は、どれも、確かめない。クレートの依存が輪になる設定は、`cargo` が断る（プラグインは、断らない。決定 RUST_ADR71）。
+     * - 別のクレートの型を使うために、人が書くもの: 使う側のクレートの `Cargo.toml` の、型のクレートへの依存と、型のクレートのルートのファイルから、置き場の出力までの `pub mod` の宣言（基底が出す `mod.rs` は、子孫の名前空間を、`pub mod` で宣言する）。基底は、どれも、確かめない。クレートの依存が輪になる設定は、`cargo` が断る（プラグインは、断らない。決定 RUST_ADR5）。
      * - 同じ名前空間 N を出力する別の単位のモジュールは、使わない。
      * - 型と関数を、別のモジュールに分けない。名前空間をまたぐ型の輪も、同じクレートの中なら、そのままコンパイルできる（同じクレートの中のモジュールは、互いに使ってよい）。クレートをまたぐ型の輪は、クレートの依存の輪になり、`cargo` が断る。
      *
@@ -112,7 +112,7 @@ namespace hozo.rustbase {
      * - **N の外の名前は、完全なパスで書く**: 別の名前空間の型（「モジュールとパス」）、`hozo_runtime::…`、標準ライブラリのうち、Rust が、初めから見せている名前（`Option`、`Some`、`None`、`Result`、`Ok`、`Err`、`Vec`、`String`、`Box`、`Fn`）でないもの（`std::rc::Rc`、`std::collections::BTreeMap`、`std::convert::Infallible`）。
      * - `#![allow(dead_code, unused_imports)]` は、使われていない生成物（呼ばれていない内部の op、読まれていない定数、使う名前のないファイルの `use super::*;`）に、Rust のコンパイラが warning を出さないようにする。
      * - clippy の lint は、`mod.rs` が、名前空間のモジュール全体に、許す（「mod.rs」の「lint」の段）。
-     * - **整形**: 基底は、自分の決まり（字下げは空白四つ。宣言の間は一行空ける）で書き、`rustfmt` は、呼ばない。メソッドの間は、`impl` の中と、op を並べる trait（`Ops`、`Leaves`、`<M>Ops`、`Seams`）の中では、一行空け、状態の単位の trait と、分類の述語の trait の中では、空けない（決定 RUST_ADR16）。`mod.rs` は、`rustfmt` を通しても変わらない形で書き、ファイルを指す `mod` の宣言（`mod <名前>;`、`pub mod <名前>;`）のすべてに `#[rustfmt::skip]` を付ける: 人が `cargo fmt` を走らせても、基底のファイルは、変わらない。
+     * - **整形**: 基底は、自分の決まり（字下げは空白四つ。宣言の間は一行空ける）で書き、`rustfmt` は、呼ばない。メソッドの間は、`impl` の中と、op を並べる trait（`Ops`、`Leaves`、`<M>Ops`、`Seams`）の中では、一行空け、状態の単位の trait と、分類の述語の trait の中では、空けない（決定 RUST_ADR8）。`mod.rs` は、`rustfmt` を通しても変わらない形で書き、ファイルを指す `mod` の宣言（`mod <名前>;`、`pub mod <名前>;`）のすべてに `#[rustfmt::skip]` を付ける: 人が `cargo fmt` を走らせても、基底のファイルは、変わらない。
      *
      * ### mod.rs
      *
@@ -153,7 +153,7 @@ namespace hozo.rustbase {
      *
      * | 段 | 中身 |
      * |---|---|
-     * | lint | `#![allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]`: clippy の lint の群れを、すべて許す。内側の属性なので、名前空間のモジュールと、その下のすべて（基底のファイル、子孫の名前空間、相乗りのモジュール）に効く。どれも生成したコードで、人のクレートが、clippy の warning を誤りにしても（`cargo clippy -- -D warnings`。群れ `clippy::pedantic` を足しても）、誤りを出さない。clippy の版が上がって lint が増えても、同じ（決定 RUST_ADR70） |
+     * | lint | `#![allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]`: clippy の lint の群れを、すべて許す。内側の属性なので、名前空間のモジュールと、その下のすべて（基底のファイル、子孫の名前空間、相乗りのモジュール）に効く。どれも生成したコードで、人のクレートが、clippy の warning を誤りにしても（`cargo clippy -- -D warnings`。群れ `clippy::pedantic` を足しても）、誤りを出さない。clippy の版が上がって lint が増えても、同じ（決定 RUST_ADR5） |
      * | 説明 | 名前空間のコメント（Requirement.RUST_REQ14（コメント）） |
      * | 自分のファイル | 作ったファイルごとに `mod <名前>;`（非公開）。名前の辞書順（`classify`、`ops`、`states`、`types`、`wiring`） |
      * | 出し直し | `classify`、`ops`、`states`、`types` のうち、作ったファイルごとに `pub use <名前>::*;`。名前の辞書順（`rustfmt` が、この順に並べ替える）。`wiring` は、出し直す名前を持たない |
@@ -182,7 +182,7 @@ namespace hozo.rustbase {
      * - 相乗りのファイルは、自分のモジュールなので、その中の名前は、基底の名前とも、ほかの相乗りの名前とも、当たらない。N の名前は、`super::` で引く。`Impl` のフィールドは、相乗りのモジュールから見える（Requirement.RUST_REQ7（実装を受け取る口）の「Impl」）。
      * - 型にメソッドを足す相乗りも、自分のファイルに書く（Rust は、同じクレートの中なら、型を定義したモジュールの外にも、`impl` を書かせる）。
      * - 関数の引数の並び（Requirement.RUST_REQ6（op の形））を決めるのは基底だけで、相乗りは変えられない。相乗りが基底の出力に足せるのは、自分のファイルと、宣言した継ぎ目（Requirement.RUST_REQ10（継ぎ目））と、マニフェストの `language_options` で申告した確かめる口の中身（Requirement.RUST_REQ4（型）の「確かめる口」）だけ。
-     * - 相乗りが、基底の名前と置き場を求める方法の持ち主は `plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」。`rust` が、そのために外へ出す Go のパッケージは、二つ（決定 RUST_ADR69）。公開の関数の一覧の持ち主は、それぞれのパッケージの説明（`doc.go`）。
+     * - 相乗りが、基底の名前と置き場を求める方法の持ち主は `plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」。`rust` が、そのために外へ出す Go のパッケージは、二つ（決定 RUST_ADR5）。公開の関数の一覧の持ち主は、それぞれのパッケージの説明（`doc.go`）。
      *
      *   | パッケージ | 中身 | import してよいもの |
      *   |---|---|---|
@@ -224,7 +224,7 @@ namespace hozo.rustbase {
      *
      * - **予約語**: フィールド、引数、メソッドの名前が、Rust の予約語なら、末尾に `_` を付ける（`type` → `type_`、`in` → `in_`）。生の識別子（`r#type`）は、使わない。予約語は、Rust のエディション 2024 までの、どれかのエディションで、識別子に使えない語（生成したコードが、どのエディションのクレートでも、コンパイルできるように、広い方を取る）: `abstract`、`as`、`async`、`await`、`become`、`box`、`break`、`const`、`continue`、`crate`、`do`、`dyn`、`else`、`enum`、`extern`、`false`、`final`、`fn`、`for`、`gen`、`if`、`impl`、`in`、`let`、`loop`、`macro`、`match`、`mod`、`move`、`mut`、`override`、`priv`、`pub`、`ref`、`return`、`self`、`Self`、`static`、`struct`、`super`、`trait`、`true`、`try`、`type`、`typeof`、`unsafe`、`unsized`、`use`、`virtual`、`where`、`while`、`yield`。
      * - **局所の名前**: 引数の名前が、継ぎ目のメソッドの `body`（Requirement.RUST_REQ10（継ぎ目）の「Seams」）と同じなら、`body` の方の末尾に、当たらなくなるまで `_` を足す。配線の本体の中の名前（`val` と `for` の変数、途中の値）の決まりは、Requirement.RUST_REQ8（配線の本体）。
-     * - **数字で始まる識別子**: 語に切ると、名前の頭の `_` は、なくなる（`_1` の語は `1`）。作った識別子（前後に付ける `EFFECT_`、`classify_`、`State`、`_body` などを含めた、全体）が、数字で始まるなら、頭に `_` を一つ付ける。数字で始まらなければ、付けない。決定 RUST_ADR63。
+     * - **数字で始まる識別子**: 語に切ると、名前の頭の `_` は、なくなる（`_1` の語は `1`）。作った識別子（前後に付ける `EFFECT_`、`classify_`、`State`、`_body` などを含めた、全体）が、数字で始まるなら、頭に `_` を一つ付ける。数字で始まらなければ、付けない。決定 RUST_ADR6。
      *
      *   | 仕様の名前 | Rust の名前 |
      *   |---|---|
@@ -246,7 +246,7 @@ namespace hozo.rustbase {
     /**
      * 型。
      *
-     * 骨組みは、決定 RUST_ADR7、RUST_ADR12、RUST_ADR72 が決めた。
+     * 骨組みは、決定 RUST_ADR7 が決めた。
      *
      * | IR | Rust |
      * |---|---|
@@ -356,7 +356,7 @@ namespace hozo.rustbase {
      * ```
      *
      * - 引数ごとに、フィールド一つの構造体。並びは `Exception.params` の順で、名前と型は、model のフィールドと同じ。引数のない例外は `pub struct <名前> {}`。
-     * - `fqn` が返すのは、例外の FQN。`hozo_runtime::Exception` を実装した型は、`.into()` で `hozo_runtime::Error` になる（決定 RUST_ADR2）。`hozo_runtime::Error` の `Display` が、約束 `language.contracts.Base.ExceptionDisplay` の言う、標準の表示。デバッグ用の表示 `Debug` も、例外の FQN だけを出し、引数の値を入れない（Rust は、`unwrap` と `{:?}` の失敗の文が、`Debug` で、ログに出る。決定 RUST_ADR12）。引数は、例外の型を取り出して（`downcast_ref::<E>()`）読む。
+     * - `fqn` が返すのは、例外の FQN。`hozo_runtime::Exception` を実装した型は、`.into()` で `hozo_runtime::Error` になる（決定 RUST_ADR2）。`hozo_runtime::Error` の `Display` が、約束 `language.contracts.Base.ExceptionDisplay` の言う、標準の表示。デバッグ用の表示 `Debug` も、例外の FQN だけを出し、引数の値を入れない（Rust は、`unwrap` と `{:?}` の失敗の文が、`Debug` で、ログに出る。決定 RUST_ADR7）。引数は、例外の型を取り出して（`downcast_ref::<E>()`）読む。
      * - 人が実装する op も、例外を、`Err(<例外> { … }.into())` で返す。
      * - **形と本体を持つ例外**（`Exception.shape`）と、**ambient** の値は、まだ、形を持たない（`Requirement.RUST_REQ22`（基底が、まだ Rust の形を持たない宣言は、出力しない）が断る）。
      *
@@ -395,7 +395,7 @@ namespace hozo.rustbase {
      * N の model、scalar、union のどれにも、トレイト `hozo_runtime::Validate`（値の制約を確かめる口。形は、下）の `impl` を、JSON の読み書きの
      * `impl` の後ろに一つ出す。中身は、単位の**確かめる口を埋める相乗り**（マニフェストの
      * `[transpiler.language_options]` の `fills` に `"validate"` を書いたトランスパイラ。`plugins/language/docs/plugin-protocol.md`「マニフェスト」の
-     * `language_options`）の数で決まる。決定 RUST_ADR78。
+     * `language_options`）の数で決まる。決定 RUST_ADR7。
      *
      * | 埋める相乗り | `impl` |
      * |---|---|
@@ -412,7 +412,7 @@ namespace hozo.rustbase {
      * ```
      *
      * - 相乗りのモジュールの名前は、Requirement.RUST_REQ2（配置）の「相乗りのファイル」。メソッドは、埋める相乗りが、自分のモジュールに出す（基底は、出さない）。
-     * - 確かめる口の名前の形（`hozo-runtime`。決定 RUST_ADR72）:
+     * - 確かめる口の名前の形（`hozo-runtime`。決定 RUST_ADR7）:
      *
      *   ```rust
      *   pub struct Violation { pub path: String, pub constraint: String }  // Display は "<path>: <constraint>"（path が空なら constraint だけ）
@@ -440,7 +440,7 @@ namespace hozo.rustbase {
      * ### 下書きと仕上げ
      *
      * N の model（インデックスの model を除く）ごとに、確かめる口の `impl` の後ろに、**下書き**の構造体
-     * `<型>Draft` と、下書きから値を**仕上げる**関連関数 `<型>::build` を出す（決定 RUST_ADR78。言語の基底が値を作る所の余地を持つことは、決定 LANG_ADR17）。
+     * `<型>Draft` と、下書きから値を**仕上げる**関連関数 `<型>::build` を出す（決定 RUST_ADR7。言語の基底が値を作る所の余地を持つことは、決定 LANG_ADR17）。
      * 境界の相乗り（`rust-cli` など）は、読み取った値を下書きに入れ、`build` を呼んで値を作る。確かめる口を名指しで呼ばない。
      *
      * ```rust
@@ -480,7 +480,7 @@ namespace hozo.rustbase {
      * 基底が出した型の値は、基底が出したものだけで、JSON に書け、JSON から読める（形の約束は plugins/language/spec/language.hozo の `language.contracts.Base`）。基底は、model、scalar、union ごとに、trait `hozo_runtime::Json` の `impl` を出す。serde の `derive` は、付けない（決定 RUST_ADR14）。
      *
      * ```rust
-     * // hozo-runtime が持つ（この節が、形の持ち主。決定 RUST_ADR72）
+     * // hozo-runtime が持つ（この節が、形の持ち主。決定 RUST_ADR7）
      * pub trait Json: Sized {
      *     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error>;
      *     fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error>;
@@ -489,11 +489,11 @@ namespace hozo.rustbase {
      *
      * - **置き場**: `types.rs` の、その型の定義のすぐ後ろ（空の行を一つ挟む）。コメントは、書かない。例外と、分類の enum には、出さない。
      * - **基底が出さない型の `impl`** は、`hozo-runtime` が持つ: `String`、`i64`、`f64`、`bool`、`serde_json::Value`、日時の四つの型（`hozo_runtime::DateTime`、`Duration`、`Date`、`TimeOfDay`）、`Option<T>`、`Vec<T>`、`Box<T>`、`std::collections::BTreeMap<K, V>`。`Base.JSON` の表のうち、型の位置によらない行（`null` の配列を、空と読む。`null` の `unknown` は、読めない値。日時の形。インデックスの model のキーを、文字列にする）は、この `impl` が持つので、配列の中の配列でも、union のアームの中でも、同じに読める。フィールドでない位置の `None`（配列の要素、インデックスの model の値）は、`null` と書く。
-     * - **`unknown` の数**: `hozo-runtime` は、`serde_json` の feature `arbitrary_precision` を、自分の依存に書いて、いつも有効にする。`serde_json::Value` の数は、`serde_json::Number` が、読んだ字の並びで持つ（決定 RUST_ADR68）。
+     * - **`unknown` の数**: `hozo-runtime` は、`serde_json` の feature `arbitrary_precision` を、自分の依存に書いて、いつも有効にする。`serde_json::Value` の数は、`serde_json::Number` が、読んだ字の並びで持つ（決定 RUST_ADR14）。
      * - **書くときには、値を確かめない**: 省略可能でない `unknown` に入った `serde_json::Value::Null` は、`null` と書かれ、読む側で、読めない値になる。
      * - **数でない `f64`**: 書くときの扱いは、約束 `language.contracts.Base.JSON` の `float` の行。
      * - **読み書きの入口**は、`hozo_runtime::json::to_string(&<値>)`、`to_vec`、`from_str::<型>(…)`、`from_slice`。どれも、`Result<…, serde_json::Error>` を返す。serde の `Serialize`、`Deserialize` が要る所（人のコードが、自分の serde の型の中に、基底の型を置く）には、包む型 `hozo_runtime::json::Of<T>`（`pub struct Of<T>(pub T);`。`Of(<値>)` で包み、`.0` で取り出す）。
-     * - **何で読むか**（約束 `Base.JSON` の「読み手に任せる点」。決定 LANG_ADR80、RUST_ADR14）: JSON の読み手は、`serde_json`（Rust の標準ライブラリは、JSON の読み手を持たない。`serde_json` は、事実上標準の読み手）。字にならない並びと、入れ子の深さは、`serde_json` の扱い。同じキーが二度あるオブジェクトは、後の値を読む: model、インデックスの model（`BTreeMap`）、`unknown`、union のアームを決める印のキーと決め手のキーの、どれも。model とインデックスの model は、キーが出るたびに、値を、その位置の型で読むので、前の値も、型に合わなければ（リテラルの型のフィールドなら、値が違えば）、読めない値。`unknown` は、`serde_json::Value` と同じく、前の値を捨てる。キー `$serde_json::private::Number` で始まるオブジェクトは、`serde_json` が、数を渡すのに使う形なので、数として読む（下の「`unknown` の数」の feature `arbitrary_precision` の読み方。決定 RUST_ADR68）: `unknown` の位置では、値が数の字の文字列で、キーがそれ一つなら、その数、そうでなければ、読めない値。`int` の位置では、値が整数の字なら、その整数。これは、「読み手に任せる点」ではなく、約束 `Base.JSON` の `unknown` の行（どんな JSON の値でも読む）が、基底 `rust` で当たらない、ただ一つの形。位置ごとの読み方の全体の持ち主は、決定 RUST_ADR68。この読み方は、`hozo-runtime` のモジュール `json` の説明にも書く。
+     * - **何で読むか**（約束 `Base.JSON` の「読み手に任せる点」。決定 LANG_ADR80、RUST_ADR14）: JSON の読み手は、`serde_json`（Rust の標準ライブラリは、JSON の読み手を持たない。`serde_json` は、事実上標準の読み手）。字にならない並びと、入れ子の深さは、`serde_json` の扱い。同じキーが二度あるオブジェクトは、後の値を読む: model、インデックスの model（`BTreeMap`）、`unknown`、union のアームを決める印のキーと決め手のキーの、どれも。model とインデックスの model は、キーが出るたびに、値を、その位置の型で読むので、前の値も、型に合わなければ（リテラルの型のフィールドなら、値が違えば）、読めない値。`unknown` は、`serde_json::Value` と同じく、前の値を捨てる。キー `$serde_json::private::Number` で始まるオブジェクトは、`serde_json` が、数を渡すのに使う形なので、数として読む（下の「`unknown` の数」の feature `arbitrary_precision` の読み方。決定 RUST_ADR14）: `unknown` の位置では、値が数の字の文字列で、キーがそれ一つなら、その数、そうでなければ、読めない値。`int` の位置では、値が整数の字なら、その整数。これは、「読み手に任せる点」ではなく、約束 `Base.JSON` の `unknown` の行（どんな JSON の値でも読む）が、基底 `rust` で当たらない、ただ一つの形。位置ごとの読み方の全体の持ち主は、決定 RUST_ADR14。この読み方は、`hozo-runtime` のモジュール `json` の説明にも書く。
      * - **リテラルの JSON** は、JSON の文字を、Rust の文字列リテラルで書く（`"core"` は `"\"core\""`、`2` は `"2"`、`true` は `"true"`）。文字列のリテラルは、先に、JSON の文字列にし（`"`、`\\`、制御文字を、JSON の逃がし方で）、その文字の並びを、Rust の文字列リテラルの逃がし方（Requirement.RUST_REQ8（配線の本体）の「値」の `literal`）で書く。数と真偽値のリテラルの、JSON の文字は、`plugins/language/go/languagevocab` の `LiteralJSON` が返す文字（`plugins/language/spec/language.hozo` の `Base.JSON` の表の、リテラルの型の行）。比べ方（約束 `Base.JSON` の、リテラルの型の行）は、`hozo-runtime` が持つ。
      * - **名前**（下の例の `shop.Order`）は、型の FQN。読めない値の誤りの文に、出る。
      * - **自分の型は、`Self` と書く**（`Ok(Self { … })`、`Self::Core(v)`）。`impl` の関数は、型の引数 `S`、`D`、`A` を持つ: 型の名前で書くと、`A` という名前の model が、型の引数に隠される。同じ理由で、読むときの変数に、型を書かない。
@@ -572,7 +572,7 @@ namespace hozo.rustbase {
      *
      * - 表の関数は、どれも `hozo_runtime::json::` から書く。知らないキーは、`_` のアームで、読み飛ばす。同じキーが二度あるオブジェクトは、後の値を読む（`read_fields` が、キーが出るたびに、値を、フィールドの型で読み、前の値を置き換える。前の値も、型に合わなければ、読めない値。上の「何で読むか」）。
      * - 構造体が、Rust のフィールドを一つも持たない model（フィールドが、リテラルの型のものだけ）は、最後を `Ok(Self {})` と書く。
-     * - **フィールドのない model**（`model Empty {}`）は、`write` の `m` に `mut` を付けず、`read_fields` は、変数も `match` も持たない: キーがある間、値を読み飛ばし、`Ok(Self {})` を返す。決定 RUST_ADR65。
+     * - **フィールドのない model**（`model Empty {}`）は、`write` の `m` に `mut` を付けず、`read_fields` は、変数も `match` も持たない: キーがある間、値を読み飛ばし、`Ok(Self {})` を返す。決定 RUST_ADR14。
      *
      *   ```rust
      *   impl hozo_runtime::Json for Empty {
@@ -649,7 +649,7 @@ namespace hozo.rustbase {
     /**
      * op の形。
      *
-     * op のメソッドの形は、その op の宣言だけで決まり、どの trait に現れても、どの名前空間から見ても同じ。`export` の有無にも、純粋かどうか（`Op.signature.pure`）にも、`throws` の有無にもよらない。骨組みは、決定 RUST_ADR2、RUST_ADR3、RUST_ADR4 が決めた。
+     * op のメソッドの形は、その op の宣言だけで決まり、どの trait に現れても、どの名前空間から見ても同じ。`export` の有無にも、純粋かどうか（`Op.signature.pure`）にも、`throws` の有無にもよらない。骨組みは、決定 RUST_ADR2、RUST_ADR4 が決めた。
      *
      * | 部分 | 規則 |
      * |---|---|
@@ -666,7 +666,7 @@ namespace hozo.rustbase {
      *
      * - **基底は、どの関数が失敗しうるかを判定しない**（原則の持ち主は `plugins/language/docs/requirements.md`「op の中身に立ち入らない」）。基底が出す関数のうち、仕様の宣言を写したものは、どれも同じ形: op（配線でも葉でも）のほかに、`read` と効果のメソッド（Requirement.RUST_REQ7（実装を受け取る口）の「状態の単位」）、分類の述語と判定の関数（同「分類」）、継ぎ目のメソッドとその `body`（Requirement.RUST_REQ10（継ぎ目）の「Seams」）。
      * - 仕様の宣言を写したものでない関数は、この形にしない: `Impl::new`（Requirement.RUST_REQ7（実装を受け取る口）の「Impl」）、例外の `fqn`（Requirement.RUST_REQ4（型）の「exception」）、分類の enum の `name`（Requirement.RUST_REQ7（実装を受け取る口）の「分類」）。
-     * - **同期の関数**（`async` でない）で、呼び出しの取り消しや期限を運ぶ引数は、取らない。口の trait に、`Send`、`Sync` の制約は、付けない（決定 RUST_ADR3）。
+     * - **同期の関数**（`async` でない）で、呼び出しの取り消しや期限を運ぶ引数は、取らない。口の trait に、`Send`、`Sync` の制約は、付けない（決定 RUST_ADR2）。
      * - 純粋さ（`main/docs/check.md`「純粋」）は、言語が仕様から割り出す事実として IR に残る。基底は、それを読まない。
      * - `throws` を持たない op の実装も、`Err` を返せる。仕様の例外でない失敗（入出力の失敗など）は、人が書く中身が `hozo_runtime::Error::other(<もとの誤り>)` で包み、配線が、そのまま呼び出し元へ返す。
      * - **`never` を返す op** の中身は、基底が出す（Requirement.RUST_REQ7（実装を受け取る口）の「op の置き場」）。
@@ -676,7 +676,7 @@ namespace hozo.rustbase {
     /**
      * 実装を受け取る口。
      *
-     * 人やプラグインが実装するものは、どれも **trait** で、実装は `Impl::new` の**位置引数**で、`std::rc::Rc<dyn …>` として渡す。口の渡し忘れは、コンパイルエラーになる。人だけが実装する trait（`Leaves`、分類の述語の `<C>Cases`）は、メソッドごとに、作ったままの中身（既定の中身）を持ち、人の `impl` は、書いたメソッドだけで、それを置き換える（「作ったままの中身」）。ほかの trait のメソッドの書き忘れは、コンパイルエラーになる。骨組みは、決定 RUST_ADR4、RUST_ADR11、RUST_ADR83 が決めた。
+     * 人やプラグインが実装するものは、どれも **trait** で、実装は `Impl::new` の**位置引数**で、`std::rc::Rc<dyn …>` として渡す。口の渡し忘れは、コンパイルエラーになる。人だけが実装する trait（`Leaves`、分類の述語の `<C>Cases`）は、メソッドごとに、作ったままの中身（既定の中身）を持ち、人の `impl` は、書いたメソッドだけで、それを置き換える（「作ったままの中身」）。ほかの trait のメソッドの書き忘れは、コンパイルエラーになる。骨組みは、決定 RUST_ADR4、RUST_ADR2 が決めた。
      *
      * - trait のメソッドは、どれも `&self` を取る。状態を書き換える実装は、内側で、書き換えられる入れ物（`std::cell::RefCell` など）を持つ。
      * - 一つの値を、二つ以上の引数に渡せる（`std::rc::Rc::clone` で写して渡す）: 一つの値が、二つの口を実装していてよい。
@@ -802,7 +802,7 @@ namespace hozo.rustbase {
      *
      * ### 作ったままの中身
      *
-     * 人だけが実装する trait（`Leaves` と、分類の述語の `<C>Cases`）は、メソッドごとに、既定の中身を持つ（決定 LANG_ADR39、RUST_ADR83）。
+     * 人だけが実装する trait（`Leaves` と、分類の述語の `<C>Cases`）は、メソッドごとに、既定の中身を持つ（決定 LANG_ADR39、RUST_ADR4）。
      *
      * - 既定の中身は、一行: `Err(hozo_runtime::Error::unwritten("<FQN>"))`。`<FQN>` は、`Leaves` では op の FQN、`<C>Cases` では
      *   `<分類の FQN>.<ケース>`（`shop.WarrantyKind.Standard`）。
@@ -1068,7 +1068,7 @@ namespace hozo.rustbase {
     /**
      * 配線の本体。
      *
-     * 単位の対象の配線ごとに、`wiring.rs` の `impl Impl` に、メソッドを一つ出す。コメントは Requirement.RUST_REQ14（コメント）の「Impl のメソッド」。実行の順序の持ち主は、約束 `language.contracts.Base.Order`（`disjoint` は、直列に出す。「文」）。継ぎ目を持つ配線は、このメソッドの名前が中身の名前（`login_body`）になる。本体の規則は変わらない（Requirement.RUST_REQ10（継ぎ目））。骨組みは、決定 RUST_ADR8 が決めた。細部は、決定 RUST_ADR23〜RUST_ADR32 が決めた。「match」の細部は、決定 RUST_ADR34〜RUST_ADR59 が決めた。「例外を受ける文」は、決定 RUST_ADR86 が決めた。
+     * 単位の対象の配線ごとに、`wiring.rs` の `impl Impl` に、メソッドを一つ出す。コメントは Requirement.RUST_REQ14（コメント）の「Impl のメソッド」。実行の順序の持ち主は、約束 `language.contracts.Base.Order`（`disjoint` は、直列に出す。「文」）。継ぎ目を持つ配線は、このメソッドの名前が中身の名前（`login_body`）になる。本体の規則は変わらない（Requirement.RUST_REQ10（継ぎ目））。骨組みは、決定 RUST_ADR8 が決めた。細部は、決定 RUST_ADR8 が決めた。「match」の細部は、決定 RUST_ADR8 が決めた。「例外を受ける文」は、決定 RUST_ADR86 が決めた。
      *
      * ```rust
      * pub fn authenticate(&self, token: &Option<Token>) -> Result<Session, hozo_runtime::Error> {
@@ -1256,8 +1256,8 @@ namespace hozo.rustbase {
      *   - **`Some(…)` の中で、ヴァリアントを取り出すパターン**（`Some(<Union>::<アーム>(v<n>))`）で、対象が、型の輪の中の省略可能な位置（`Option<Box<Union>>` のフィールドと、それを受けた `v<n>`）のとき、`=` の右は `<対象>.as_deref()`（`Option<&Union>`。頭に `&` を付けない: `let Some(Chain::End(v0)) = link.rest.as_deref() else { … };`）。Rust のパターンは、`Box` を越えて、ヴァリアントに当たらない。`Some(v<n>)` だけのパターンは、`&<対象>` のまま（束ねた名前は `&Box<T>`）。
      *   - 当たらない場合のないパターン（`optional` を外さず、union の、どのアームも、絞り込んだ型。アームが一つだけの union と、同じ型のアームだけを持つ union）は、`else` を付けず、一行（`let <Union>::<アーム>(v<n>) = &<対象>;`、`let (<Union>::A(v<n>) \| <Union>::B(v<n>)) = &<対象>;`）: `else` があると、Rust のコンパイラが warning を出す。
      *   - **scalar に絞り込む**（`string` を `Email` に）ときは、束ねずに、`<scalar>(<値>)` で包んだ式に置き換える（`Email(<String>::clone(&addr))`）。パターンで取り出した値を、さらに scalar に絞り込むとき（`string?` を `Email` に）は、束ねた名前を包む（`Email(<String>::clone(&v<n>))`）。絞り込んだ scalar の元の型が、また scalar なら（`scalar Work extends Email`）、元の型から順に、内から包む（`Work(Email(<String>::clone(&addr)))`）。
-     *   - **省略可能な scalar に絞り込む**（省略可能を外さずに、中の型を scalar に替える。`string?` を `Email?` に）ときも、束ねずに、対象の値の後ろに `.map(<scalar>)` を付けた式に置き換える（`<Option<String>>::clone(&addr).map(Email)`）。絞り込んだ scalar の元の型が、また scalar なら、元の型から順に、`.map(…)` を続ける（`<Option<String>>::clone(&addr).map(Email).map(Work)`）。決定 RUST_ADR62。
-     *   - **並びを、scalar の並びに絞り込む**（`string[]` を `Email[]` に）ときも、束ねずに、対象の値の後ろに `.into_iter()`、要素を変える `.map(…)`、`.collect::<絞り込んだ型>()` を付けた式に置き換える（`<Vec<String>>::clone(&addrs).into_iter().map(Email).collect::<Vec<Email>>()`）。`.map(…)` に渡すのは、要素を scalar に替えるなら、その scalar（元が scalar の scalar は、元の型から順に `.map(…)` を続ける）、要素が、省略可能か、並びなら、要素に、この規則の式を付けるクロージャ（`string?[]` は `.map(|v<n>| v<n>.map(Email))`、`string[][]` は `.map(|v<n>| v<n>.into_iter().map(Email).collect::<Vec<Email>>())`）。省略可能な並び（`string[]?` を `Email[]?` に）は、省略可能な scalar と同じ `.map(…)` に、並びを変えるクロージャを渡す（`<Option<Vec<String>>>::clone(&addrs).map(|v<n>| v<n>.into_iter().map(Email).collect::<Vec<Email>>())`）。省略可能を外す絞り込み（`string[]?` を `Email[]` に）は、`let … else` で取り出した値に、同じ式を付ける。決定 RUST_ADR62。
+     *   - **省略可能な scalar に絞り込む**（省略可能を外さずに、中の型を scalar に替える。`string?` を `Email?` に）ときも、束ねずに、対象の値の後ろに `.map(<scalar>)` を付けた式に置き換える（`<Option<String>>::clone(&addr).map(Email)`）。絞り込んだ scalar の元の型が、また scalar なら、元の型から順に、`.map(…)` を続ける（`<Option<String>>::clone(&addr).map(Email).map(Work)`）。決定 RUST_ADR8。
+     *   - **並びを、scalar の並びに絞り込む**（`string[]` を `Email[]` に）ときも、束ねずに、対象の値の後ろに `.into_iter()`、要素を変える `.map(…)`、`.collect::<絞り込んだ型>()` を付けた式に置き換える（`<Vec<String>>::clone(&addrs).into_iter().map(Email).collect::<Vec<Email>>()`）。`.map(…)` に渡すのは、要素を scalar に替えるなら、その scalar（元が scalar の scalar は、元の型から順に `.map(…)` を続ける）、要素が、省略可能か、並びなら、要素に、この規則の式を付けるクロージャ（`string?[]` は `.map(|v<n>| v<n>.map(Email))`、`string[][]` は `.map(|v<n>| v<n>.into_iter().map(Email).collect::<Vec<Email>>())`）。省略可能な並び（`string[]?` を `Email[]?` に）は、省略可能な scalar と同じ `.map(…)` に、並びを変えるクロージャを渡す（`<Option<Vec<String>>>::clone(&addrs).map(|v<n>| v<n>.into_iter().map(Email).collect::<Vec<Email>>())`）。省略可能を外す絞り込み（`string[]?` を `Email[]` に）は、`let … else` で取り出した値に、同じ式を付ける。決定 RUST_ADR8。
      *   - リテラルの型に絞り込んだ対象は、そのリテラルの式で、`let` を置かない。
      *   - **アームの本体が、絞り込んだ対象を使わなければ、`let` を置かない**（使わない名前に、Rust のコンパイラが warning を出す）。
      *   - **述語で決まる状態の分類での `match`**（`match (by C)`）は、`match` の前に、状態を読まない。アームが、絞り込んだ状態を使うなら、そのアームのブロックの頭で、その状態を読み（「状態の参照」の `let`）、続けて、上の `let … else` を置く。アームの中の、その状態の参照は、その値を使う。絞り込んだ状態を、二つ以上使うアームは、`MatchArm.narrowed` の順に、状態ごとに、読む `let` と、その状態の `let … else` を、続けて置く（一つ目の状態の二つの `let`、二つ目の状態の二つの `let`、…）。
@@ -1277,7 +1277,7 @@ namespace hozo.rustbase {
      * | `throw e`（受けた例外を、投げ直す。「例外を受ける文」） | `<パターン> => return Err(e),` | 同じ |
      * | ブロック（`MatchArm.body` の `block`。決定 LANG_ADR224） | `<パターン> => { <文> … <value の式> }`。ブロックの文（`statements`）を「文」の表のまま書き、最後に、`value` を、式として書く（後ろに `;` を付けない）。`value` がなければ（文で終わるブロック）、文だけ | `<パターン> => { <文> … }` |
      *
-     * - ブロックの `value` が「返らない」式（`return fail();` で終わるアームのブロック。IR は、`value` に、その式を持ち、`BlockBody.never` は真。決定 LANG_ADR76）なら、ブロックの最後に、「返らない」呼び出しは `match <呼び出し>? {}`、どのアームも「返らない」`match` は、その `match` を、「分け方」のとおりに書く（どちらも、後ろに `;` を付けない）。決定 RUST_ADR61。
+     * - ブロックの `value` が「返らない」式（`return fail();` で終わるアームのブロック。IR は、`value` に、その式を持ち、`BlockBody.never` は真。決定 LANG_ADR76）なら、ブロックの最後に、「返らない」呼び出しは `match <呼び出し>? {}`、どのアームも「返らない」`match` は、その `match` を、「分け方」のとおりに書く（どちらも、後ろに `;` を付けない）。決定 RUST_ADR8。
      * - アームの値は、`match` の型（`main/docs/types.md`「match の型」。型を書いた `val` なら、その型）にそろえる。受ける側の型が union の `match`（`MatchArm.arm` を持つアーム）は、アームの値を、そのアームの `arm` で、「値」の「union に入れる」の規則で包む。
      * - **式のアーム**（`<パターン> => <式>,`）は、一行で、後ろに `,` を付ける（`return Err(…),` と `match <呼び出し>? {},` も）。式が、行を分けるもの（レコード）なら、続きの行は、アームの字下げから。**ブロックのアーム**は、`<パターン> => {` の後ろで行を分け、文ごとに行を置き、`}` で閉じる。`}` の後ろに `,` を付けない。文のないブロックは `{}`。
      * - **アームの本体だけが使う状態を読むアーム**（「状態の参照」）は、本体がブロックでなくても、ブロックで書く。頭に、状態を読む `let`、続けて、本体を、次の一行にする: 値は、その式（後ろに `;` を付けない）。文の `match` の呼び出しは `<呼び出し>?;`。`throw` は `return Err(…);`（「文」の `throw` と同じ）。「返らない」呼び出しは `match <呼び出し>? {}`。
@@ -1548,7 +1548,7 @@ namespace hozo.rustbase {
     /**
      * 単体テストの口。
      *
-     * 人か AI が中身を書く関数（人が実装する op、述語で決まる値の分類・op の分類の述語）と、継ぎ目の実装に、基底は、結果ごとのケースを受け取る口と、それを走らせる関数を出す。どの関数とデコレータに、どのケースを求め、走らせて何を確かめるか（対象、必要なケース、結果の名前、ラベル、確かめること）の持ち主は、約束 `language.contracts.Base.UnitTests` と `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）。何を担保し、どこで確かめるかの持ち主は、`docs/test-conventions.md`。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR73、RUST_ADR74 が決めた。期待する出力の実物は、単体テストの入力 `testkit`（`plugins/rust/internal/rustbase/testdata/testkit/expected/src/app/testkit/`）。
+     * 人か AI が中身を書く関数（人が実装する op、述語で決まる値の分類・op の分類の述語）と、継ぎ目の実装に、基底は、結果ごとのケースを受け取る口と、それを走らせる関数を出す。どの関数とデコレータに、どのケースを求め、走らせて何を確かめるか（対象、必要なケース、結果の名前、ラベル、確かめること）の持ち主は、約束 `language.contracts.Base.UnitTests` と `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）。何を担保し、どこで確かめるかの持ち主は、`docs/test-conventions.md`。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR73 が決めた。期待する出力の実物は、単体テストの入力 `testkit`（`plugins/rust/internal/rustbase/testdata/testkit/expected/src/app/testkit/`）。
      *
      * 人が書くのは、口を満たす型と、それを走らせる関数を呼ぶ、テスト一つ:
      *
@@ -1570,7 +1570,7 @@ namespace hozo.rustbase {
      *
      * ### 走らせる関数
      *
-     * 走らせる関数は、呼んだテスト（`#[test]`）一つの中で、ケースを、`hozo_runtime::testing::Suite` で一つずつ走らせる（決定 RUST_ADR74）。
+     * 走らせる関数は、呼んだテスト（`#[test]`）一つの中で、ケースを、`hozo_runtime::testing::Suite` で一つずつ走らせる（決定 RUST_ADR73）。
      *
      * ```rust
      * pub fn run_leaves(leaves: &dyn crate::app::Leaves, band: &dyn crate::app::BandCases, shelf: &dyn crate::app::ShelfCases, c: &dyn LeafCases) {
@@ -1699,7 +1699,7 @@ namespace hozo.rustbase {
      *
      * ### 継ぎ目のテストの口
      *
-     * **対象**の持ち主は、`language.contracts.Base.DecoratorTests`（`Seams` にメソッドを持つデコレータ）。`never` を返す op の継ぎ目は、テストを作らない（決定 RUST_ADR74）。対象の継ぎ目が一つもなければ、`seams.rs` を出さない。
+     * **対象**の持ち主は、`language.contracts.Base.DecoratorTests`（`Seams` にメソッドを持つデコレータ）。`never` を返す op の継ぎ目は、テストを作らない（決定 RUST_ADR73）。対象の継ぎ目が一つもなければ、`seams.rs` を出さない。
      *
      * ```rust
      * /// TTracedCases は、デコレータ t.traced の、結果ごとのケース。結果の数だけ、メソッドがある。
@@ -1753,7 +1753,7 @@ namespace hozo.rustbase {
      * ```
      *
      * - **`<D>Cases` と `<D>Case`**: `<D>` は、デコレータの FQN のセグメントを、それぞれ型の形にして連結したもの（`t.traced` → `TTraced`）。並びは、`Seams` のメソッドの並び（`never` を返す op のものを除く）で、そのデコレータが、最初に出てくる順。結果と、結果の名前の持ち主は、`language.contracts.Base.DecoratorTests`。メソッドは、結果ごとに一つで、名前は、結果の関数の形。`<D>Case` のフィールドは `seams` 一つで、型は `std::rc::Rc<dyn <N>::Seams>`。
-     * - **値が一つに決まらないもの**は、人が書く（決定 RUST_ADR74）: 継ぎ目を持つ op ごとの、呼ぶ値の構造体 `<Op>Call`（フィールドは、op の引数と、値を返す op の、にせものの中身が返す値 `returns`。`returns` と当たる引数は、末尾に `_`）と、受けさせる例外のうち、引数を持つもの（`caught_<例外の FQN のセグメントを関数の形にして _ でつないだもの>`）。`<Op>Call` のフィールドがない op（引数がなく、値を返さない）は、構造体もメソッドもなく、引数のない例外は、`<例外の型> {}` を、基底が書く。
+     * - **値が一つに決まらないもの**は、人が書く（決定 RUST_ADR73）: 継ぎ目を持つ op ごとの、呼ぶ値の構造体 `<Op>Call`（フィールドは、op の引数と、値を返す op の、にせものの中身が返す値 `returns`。`returns` と当たる引数は、末尾に `_`）と、受けさせる例外のうち、引数を持つもの（`caught_<例外の FQN のセグメントを関数の形にして _ でつないだもの>`）。`<Op>Call` のフィールドがない op（引数がなく、値を返さない）は、構造体もメソッドもなく、引数のない例外は、`<例外の型> {}` を、基底が書く。
      * - **`SeamCases`** のメソッドは、この順: デコレータごと（名前は、`<D>` の関数の形の `t_traced`。`<D>Cases` の並び）、`<Op>Call` ごと（`<op の関数の形>_call`。op の宣言順）、受けさせる例外の値（例外が、最初に出てくる継ぎ目の順）。**`run_seams`** の引数は、`c`（`&dyn SeamCases`）だけ。
      * - **ケースの本体**は、`let k = c.<D>().<結果>();`、`let v = c.<op>_call();`（`<Op>Call` があるとき）、`let calls = std::cell::Cell::new(0);`、継ぎ目の呼び出し、確かめ。継ぎ目に渡すのは、`v` の、op の引数ごとのフィールドへの参照と、にせものの中身のクロージャ（引数は、どれも `_`。`calls` に一を足し、`Ok(<<型>>::clone(&v.returns))` を返す。値を返さない op は `Ok(())`）。
      * - **確かめること**（中身の呼ばれた回数と、返った失敗）の持ち主は、`language.contracts.Base.DecoratorTests` の表。呼ばれた回数は、`calls` で数える。回数を見ない結果は、`calls` の確かめを書かない。文面は、`want the body called once, got {}`、`want the body not called (prevents effects), got {}`、`want the body called once (keeps effects), got {}`。
@@ -1767,13 +1767,13 @@ namespace hozo.rustbase {
      *
      * 走らせる関数を一つでも出せば、テストのモジュールのディレクトリに、テストの対応表 `hozo-tests.rust.json` を出す（形の持ち主は `plugins/language/docs/plugin-protocol.md`「テストの対応表」。ファイルの書き方も、同じ所。`sdk.TestMapFile` が書く）。
      *
-     * - **テスト一つ**は、走らせる関数の中の `s.case("<名前>", || {` の行から、`});` の行まで。**`lines`** は、クロージャの本体: `{` の次の行から、`});` の前の行まで（決定 RUST_ADR75）。
+     * - **テスト一つ**は、走らせる関数の中の `s.case("<名前>", || {` の行から、`});` の行まで。**`lines`** は、クロージャの本体: `{` の次の行から、`});` の前の行まで（決定 RUST_ADR73）。
      * - 並びは、ファイルの順（`leaves.rs`、`classify.rs`、`seams.rs`）、その中は、行の順。
      * - 対応表は、出したファイルのテキストから作る（`rustlang.TestMap`。相乗りも、同じ関数で作る）。ケースの名前が、文字列のリテラルでない、閉じる行がない、本体が空、は、生成器の不具合（RUST-INTERNAL。相乗りは、`emit` の誤り）。
      *
      * ### カバレッジを読む
      *
-     * 基底 `rust` は、direction `coverage`（`plugins/language/docs/plugin-protocol.md`「coverage」）を実装する。読むのは、LCOV の形（決定 RUST_ADR75）。テストは、手で書いた LCOV のほかに、`cargo llvm-cov` が実際に出した LCOV も読む（決定 REPO_ADR160）。
+     * 基底 `rust` は、direction `coverage`（`plugins/language/docs/plugin-protocol.md`「coverage」）を実装する。読むのは、LCOV の形（決定 RUST_ADR73）。テストは、手で書いた LCOV のほかに、`cargo llvm-cov` が実際に出した LCOV も読む（決定 REPO_ADR160）。
      *
      * ```bash
      * cargo llvm-cov --workspace --lcov --output-path lcov.info
@@ -1793,7 +1793,7 @@ namespace hozo.rustbase {
     /**
      * テストのにせもの。
      *
-     * 基底は、出力ごとに、実装を受け取る口（Requirement.RUST_REQ7（実装を受け取る口））のにせものと、にせものの上に、その名前空間の `Impl` を組み立てる関数 `new_ops` を、テストのモジュールの `fakes.rs` に出す。何を、にせものにするかの持ち主は、`docs/test-conventions.md`「インテグレーションテストの作り直し」。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR76 が決めた。
+     * 基底は、出力ごとに、実装を受け取る口（Requirement.RUST_REQ7（実装を受け取る口））のにせものと、にせものの上に、その名前空間の `Impl` を組み立てる関数 `new_ops` を、テストのモジュールの `fakes.rs` に出す。何を、にせものにするかの持ち主は、`docs/test-conventions.md`「インテグレーションテストの作り直し」。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR73 が決めた。
      *
      * ```rust
      * let f = testkit::Fakes::default();                          // 言われていないにせものは、下の表のとおり
@@ -1840,11 +1840,11 @@ namespace hozo.rustbase {
      * ```
      *
      * - **フィールドの型**は、メソッドが値を返すなら `hozo_runtime::testing::Fake<A, R>`、返さない（`()`）なら `hozo_runtime::testing::FakeVoid<A>`（形の持ち主は、クレート `hozo-runtime` のモジュール `testing` の説明）。`R` は、メソッドの形の `Result` の中身。フィールドの名前は、メソッドの名前（Rust では、フィールドとメソッドが、同じ名前を持てる）。コメントは、書かない。
-     * - **`A` は、呼ばれた引数を覚える、タプル**（決定 RUST_ADR76）: 要素は、メソッドの引数（継ぎ目の `body` と、`calls` の op の口 `calls` を除く。宣言の順）の型の値。`calls` の op の口は、本物を呼ぶクロージャにだけ渡す（決定 RUST_ADR88）。引数が一つなら `(T,)`、なければ `()`。
+     * - **`A` は、呼ばれた引数を覚える、タプル**（決定 RUST_ADR73）: 要素は、メソッドの引数（継ぎ目の `body` と、`calls` の op の口 `calls` を除く。宣言の順）の型の値。`calls` の op の口は、本物を呼ぶクロージャにだけ渡す（決定 RUST_ADR88）。引数が一つなら `(T,)`、なければ `()`。
      * - **メソッドの本体**は、`self.<フィールド>.call("<にせものの型>.<フィールド>", (<<型>>::clone(<引数>), …), <本物>)`。`<本物>` は、本物を呼ぶクロージャ `Some(&|| <呼ぶ式>)`（人が実装する op と、継ぎ目の `body`）か、`None`（状態の単位と、別の名前空間）。
      * - **にせものの型が、そのまま、口を満たす**（`impl <口> for <にせものの型>`）。本物を包むもの（人が実装する op と、分類の述語）だけは、ファイルの中だけの型 `With<にせものの型>`（フィールドは、にせもの `fake` と、本物 `real`）が、口を満たす。
      * - **`<C>CasesFake`** は、フィールドを公開せず、メソッド `is` だけを持つ（コメントの `<フィールドの言い方>` は、`メソッド is で、判定のケースを決める`）。`is(k)` の後は、値によらず、ケース `k` の述語が真、ほかの述語が偽を返す（本物の述語は、呼ばない）。ない側のケースは、`is` では、入らせられない。
-     * - **別の名前空間 M は、いつも、にせもの**（決定 RUST_ADR76）。
+     * - **別の名前空間 M は、いつも、にせもの**（決定 RUST_ADR73）。
      * - コメント: にせものの型は、`/// <型> は、<もの>（<口の完全なパス>）のにせもの。<フィールドの言い方>。` と、二行目に、言われていないときの振る舞い。`<もの>` は、`人が実装する op`、`状態 <FQN> の単位`、`状態の分類 <FQN> の単位`、`分類 <FQN> の述語`、`名前空間 <M> の op`、`継ぎ目`。`With<…>` は、`/// With<…> は、<にせものの型> と本物を、<口の完全なパス> にする。`
      * - `With<にせものの型>` は、前に字が付くので、にせものの型の名前が、数字で始まる語の `_` で始まれば、それを除く（分類 `6` の `_6CasesFake` は `With6CasesFake`。Requirement.RUST_REQ3（名前）の `Checked<状態>State` と同じ）。`<D>` も、二つ目からのセグメントの `_` を除く。
      *
@@ -1891,7 +1891,7 @@ namespace hozo.rustbase {
     /**
      * コメント。
      *
-     * 宣言（型、trait、メソッド、関数、定数、フィールド、ヴァリアント）のコメントは、Rust の文書のコメント `///`。`mod.rs` の名前空間のコメントは `//!`。関数の本体の中のコメントと、フィールドの代わりのコメント（Requirement.RUST_REQ4（型）の「model」）は `//`。文の持ち主は、この節の表と、表が名指す、ほかのケースの例と箇条（決定 RUST_ADR11）。
+     * 宣言（型、trait、メソッド、関数、定数、フィールド、ヴァリアント）のコメントは、Rust の文書のコメント `///`。`mod.rs` の名前空間のコメントは `//!`。関数の本体の中のコメントと、フィールドの代わりのコメント（Requirement.RUST_REQ4（型）の「model」）は `//`。文の持ち主は、この節の表と、表が名指す、ほかのケースの例と箇条（決定 RUST_ADR2）。
      *
      * 説明（`description.body`）は、行ごとに `/// ` を付けて写す（空の行は `///`）。説明がなければ、下の表の、「説明がなければ」の文を使う。説明の中のコードブロックと、`<` や `[` を含む字面を、rustdoc が、コードやリンクとして読むこと（ライブラリのクレートでは、`cargo test` が、説明の中のコードを動かす）への備えは、まだ、決めていない（未決: #427）。`<名前> は<説明>` の形で、説明が ASCII の文字で始まるときは、「は」の後ろに空白を一つ置く（`/// find_user は email からユーザーを引く`）。
      *
@@ -2099,13 +2099,13 @@ namespace hozo.rustbase {
     /**
      * Rust の名前を出す位置の名前は、語を持つ。
      *
-     * 語が一つもない名前（`_` だけでできた名前: `_`、`__`。語の切り方は Requirement.RUST_REQ3（名前））を、次の位置に持つ仕様は、断る。直すのは、仕様の名前。基底は、名前を、付け替えない（決定 RUST_ADR6、RUST_ADR64）。
+     * 語が一つもない名前（`_` だけでできた名前: `_`、`__`。語の切り方は Requirement.RUST_REQ3（名前））を、次の位置に持つ仕様は、断る。直すのは、仕様の名前。基底は、名前を、付け替えない（決定 RUST_ADR6）。
      *
      * - 名前空間 N の宣言の名前（model、scalar、union、exception、状態、`read`、効果、述語で決まる分類、op）。宣言した名前空間より後ろの、セグメントごと。
      * - model のフィールド（リテラルの型のフィールドを除く: Rust の名前を出さない）、例外の引数、`read`・効果・op の引数。
      * - union のアーム、述語で決まる分類のケース。
      * - 単位の対象の配線の `val` と `for` の変数と、受けた例外の名前（`catch (_)`）。
-     * - 単位の対象の配線が、op を呼ぶ、別の名前空間の名前。セグメントごと（その名前から、口の trait `<M>Ops` と、`Impl::new` の引数の名前を作る。決定 RUST_ADR66）。
+     * - 単位の対象の配線が、op を呼ぶ、別の名前空間の名前。セグメントごと（その名前から、口の trait `<M>Ops` と、`Impl::new` の引数の名前を作る。決定 RUST_ADR6）。
      *
      * その場で書いた model の名前（`union U { A: { x: int; }; }` の `U.A`）は、持ち主の位置（union の名前とアーム、model の名前とフィールド）の名前をつないだもので、その位置で見る。型で決まる分類と、対象のない分類は、何も出さないので、その名前とケースは、見ない。数字で始まる語になる名前（`_1`）は、断らない（Requirement.RUST_REQ3（名前）の「数字で始まる識別子」）。
      */

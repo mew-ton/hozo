@@ -72,7 +72,7 @@ tests/samples/<名前>/
 
 - `transpilers` のキーは、`hozo.toml` の単位に書いたトランスパイラの名前（リポジトリのプラグインのものも、サンプルの中のプラグインのものも）。単位に書いた名前はすべてここに要り、ここに書いた名前はどれかの単位が使っていなければならない。`all` という名前は使えない（サブテスト `transpilers/all` と当たる）。
 - `files` は、期待する出力のうち、そのトランスパイラが出すファイル（サンプルのルートからの相対パス）。単位の `out` の下のファイルは、出力先ごとの記録と、`handwritten` のファイルを除いて、どれかのトランスパイラの `files` になければならない。
-- `handwritten` は、`gen/` の下に、人が書いて置くファイル（サンプルのルートからの相対パス。`"handwritten": ["gen/go/client/types/ambient.go", "gen/rust/lib.rs"]`）。トランスパイラの出力ではなく、出力のコードがコンパイルされるために、人が足すもの: 単位の `out` の下に置く、基底 `go` の `ambient` の値（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の「exception」。決定 GO_ADR69）と、単位の `out` の外に置く、Rust のクレートのルートのファイル（「置き方」の「Rust のクレート」。決定 REPO_ADR160）。どのトランスパイラの `files` にも書かず、出力先の記録にも載らない。書いたファイルは、どれもなければならない。なければ、書かない（決定 REPO_ADR160）。
+- `handwritten` は、`gen/` の下に、人が書いて置くファイル（サンプルのルートからの相対パス。`"handwritten": ["gen/go/client/types/ambient.go", "gen/rust/lib.rs"]`）。トランスパイラの出力ではなく、出力のコードがコンパイルされるために、人が足すもの: 単位の `out` の下に置く、基底 `go` の `ambient` の値（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の「exception」。決定 GO_ADR20）と、単位の `out` の外に置く、Rust のクレートのルートのファイル（「置き方」の「Rust のクレート」。決定 REPO_ADR160）。どのトランスパイラの `files` にも書かず、出力先の記録にも載らない。書いたファイルは、どれもなければならない。なければ、書かない（決定 REPO_ADR160）。
 - **仕様だけのサンプル**（「仕様だけのサンプル」）の `sample.json` は、`{ "specOnly": true }` だけを書く。`transpilers` は書けない（書けば失敗）。`specOnly` を書かないか `false` のサンプルは、今までどおり `transpilers` が要る。
 - `tests` は、サブテスト `tests` の `missing` の入力（「テスト」）: `skip` は、除いて走らせる Go のテストのパターン（`go test -skip` に渡す）。`missing` は、そのとき、走っていないと名指しされるはずのテスト（`<トランスパイラの名前>: <テストの名前>`）で、ちょうど、この集まりが名指しされる。期待する出力に、テストの対応表があるサンプルは、書く（なければ失敗）。対応表がないサンプルは、書けない。
 - ほかのキーはない（書けば、読むところで失敗する）。選ぶ宣言を代役に伝える `select` と、保留にするサブテストを書く `pending` は、なくした（`docs/testing.md`「サンプル」）。まだ通せないサブテストは、サンプルが申告するのではなく、テストが、足りないものを自分で調べて飛ばす（下の「飛ばす条件」）。
@@ -159,24 +159,24 @@ tests/samples/<名前>/
 | P5、P23 | `docs/requirements.md`「書き方の指針」 |
 | P6 | LANG_ADR190 |
 | P7、P8 | MAIN_ADR32（P8 の「op は選ばれたものだけ」は、P11 が置き換えた: GO_ADR10） |
-| P9 | MAIN_ADR33 |
-| P10、P11 | GO_ADR10（GO_ADR68 を置き換えた） |
+| P9 | MAIN_ADR32 |
+| P10、P11 | GO_ADR10（GO_ADR10 を置き換えた） |
 | P12 | LANG_ADR187（基底が中身を出すことは GO_ADR10） |
 | P13、P14 | LANG_ADR224 |
 | P15 | GOVALID_ADR1 |
-| P16 | MAIN_ADR34 |
-| P17、P18 | MAIN_ADR33 |
+| P16 | MAIN_ADR32 |
+| P17、P18 | MAIN_ADR32 |
 | P20、P21、P22 | LANG_ADR259（P21 の「業務の名前を付けた分類が望ましい」は `docs/requirements.md`「書き方の指針」） |
 | P24、P25、P26、P27 | LANG_ADR259（基底が写す op の中身を出さないことは GO_ADR10） |
 | P29 | GO_ADR11 |
 | P30 | LANG_ADR179（Go の関数の形は GO_ADR11。外部の入出力をする op の書き方は `docs/requirements.md`「書き方の指針」） |
 | P31、P32 | GO_ADR12（P32 の「純粋で `throws` のない op は `error` を返さない」は GO_ADR11） |
-| P33 | LANG_ADR404（基底の `Ops` の形は GO_ADR13） |
-| P34 | GO_ADR14 |
-| P35 | GO_ADR13 |
+| P33 | LANG_ADR404（基底の `Ops` の形は GO_ADR10） |
+| P34 | GO_ADR10 |
+| P35 | GO_ADR10 |
 | P36 | REPO_ADR7（テストが先であることは REPO_ADR7） |
 | P37 | LANG_ADR17（途中の案「基底が op の先頭か終端で人の書いた処理を呼ぶ」「生成で担保するかテストで担保するかを選ぶ」は採らなかった） |
-| P38 | LANG_ADR17（Go での形は GO_ADR17） |
+| P38 | LANG_ADR17（Go での形は GO_ADR12） |
 | P39 | `docs/requirements.md`「書き方の指針」 |
 
-P8 と P18 は「仮の決定」として決めたもので、MAIN_ADR32 と MAIN_ADR33 に入れた後も、使ってみて見直す対象。
+P8 と P18 は「仮の決定」として決めたもので、MAIN_ADR32 に入れた後も、使ってみて見直す対象。

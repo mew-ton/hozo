@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-この文書の細部は、決定 MAIN_ADR256、VSCODE_ADR3 が決めた。
+この文書の細部は、決定 MAIN_ADR134、VSCODE_ADR3 が決めた。
 
 VS Code 拡張（`editors/vscode/`）の中身と、TextMate の文法。色を付けるものと、その理由（「シンタックスハイライト」）。この文書の「§n」は、出発点のアイデア集の節番号（`docs/README.md`「設計書という呼び名」）。考えの出どころを指すだけで、仕様の持ち主ではない。言語サーバーの機能の持ち主は `main/docs/lsp.md`「機能と、本体への前提条件」。
 
@@ -22,7 +22,7 @@ editors/vscode/
 - クライアントは `vscode-languageclient` で `hozoc lsp` を起動する。`hozoc` の場所は設定 `hozo.hozocPath`（既定は `PATH` の `hozoc`）。見つからなければ、エラーの通知と、設定を開くボタン。バイナリの同梱と取得は段階 4 の後。
 - `hozo:` スキーム（`plugins/language/docs/ir.md`「Program」の `Span.file`）の `TextDocumentContentProvider` を登録し、要求 `hozo/vocabulary` で内容を取る（`main/spec/lsp.hozo` の `Requirement.Project`）。
 - 設定 `hozo.trace.server`（LSP の通信のログ）。
-- **プラグインを起動してよいと、言語サーバーに言うのは、ワークスペースが信頼されていて、設定 `hozo.pluginChecks` が入のときだけ**（決定 MAIN_ADR354。口は `main/spec/lsp.hozo` の `Requirement.Permission`）。
+- **プラグインを起動してよいと、言語サーバーに言うのは、ワークスペースが信頼されていて、設定 `hozo.pluginChecks` が入のときだけ**（決定 MAIN_ADR134。口は `main/spec/lsp.hozo` の `Requirement.Permission`）。
   - 設定 `hozo.pluginChecks`（既定は、入）: 信頼したワークスペースでも、エディタからの、プラグインの check を、切れる。
   - 起動のとき、`vscode.workspace.isTrusted` と、設定から決めて、`initializationOptions` に渡す。
   - 動いている間に、ワークスペースが信頼されたとき（`onDidGrantWorkspaceTrust`）と、設定 `hozo.pluginChecks` が変わったときは、`workspace/didChangeConfiguration` で、渡し直す（サーバーは、起動し直さない）。
@@ -73,7 +73,7 @@ TextMate の文法（`editors/vscode/syntaxes/hozo.tmLanguage.json`）で色を�
 - 文法のテストは `editors/vscode/test/`。`vscode-textmate` + `vscode-oniguruma` で、コーパス・語彙のプラグインの語彙・`main/spec/cli.hozo` を字句に分け、選んだ字句の scope がこの表の通りであることを `npm test` で確かめる。
 - 型の位置と値の位置の区別は TextMate では位置の規則でしか付けられない。残りは命名規則（§3.3）に頼り、正確な区別は、semantic tokens に任せる（「シンタックスハイライト」、`main/docs/lsp.md`「段階 4 の後」）。
 
-この節の細部は、決定 MAIN_ADR217、VSCODE_ADR2 が決めた。
+この節の細部は、決定 MAIN_ADR134、VSCODE_ADR2 が決めた。
 
 ## ほかのエディタ
 

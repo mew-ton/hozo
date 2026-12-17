@@ -4,7 +4,7 @@
 
 Go の基底のトランスパイラ `go`（`main/docs/config.md`「基底と相乗り」。プラグインは `plugins/go/`）の、診断の補足（「診断」）。
 
-ほかのことの持ち主（決定 GO_ADR63）:
+ほかのことの持ち主（決定 GO_ADR10）:
 
 - どんな仕様に対しても、何を出すか（置き場、名前、型、op の形、実装を受け取る口、配線の本体、継ぎ目、テストの口、コメント）: `plugins/go/spec/go.hozo` の要求 `hozo.gobase.Requirement`。
 - マニフェストと、オプション `module`: `plugins/go/hozo-plugin.toml`。
@@ -20,4 +20,4 @@ Go の基底のトランスパイラ `go`（`main/docs/config.md`「基底と相
 - **`GO-INTERNAL` は、生成器の不具合**（利用者の仕様の誤りではない）: 生成したコードを `go/format` で整形できない、検査を通った IR には来ないはずの形、`View` が欠けている、型の置き場がない（CFG_REQ15 が通したはずのもの）。仕様の誤りではないので、要求も、例外も、持たない。コードは、この綴りのまま。重さは、失敗。
 - warning は返さない。`catches` を持つデコレータが配線の op に付いているときの warning は、やめた（基底はデコレータの節を見ない。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ9`（デコレータ））。
 
-この節の細部は、決定 GO_ADR42、GO_ADR50、GO_ADR57 が決めた。
+この節の細部は、決定 GO_ADR31、GO_ADR23、GO_ADR20 が決めた。

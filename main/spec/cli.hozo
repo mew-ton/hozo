@@ -1,10 +1,10 @@
 /**
  * hozo の仕様を検査し、各言語のコードに展開するコンパイラの、ユースケース。
  * コマンドの行（入口）は、名前空間 hozo.cli で、フラグを知っているのは、そちらだけ: ユースケースの入力は、フラグに当たる項目を
- * 持たない（決定 MAIN_ADR161、MAIN_ADR162）。
+ * 持たない（決定 MAIN_ADR1）。
  * 例外は、投げるユースケースの側（この名前空間）に宣言し、終了コード（@cli.exitCode）も、その宣言に付ける。go-cli は、コマンドの op が
  * 投げうる例外を、どの名前空間のものでも見分ける（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ3）。例外の名前の表示（--format json の
- * "error"）は、hozo.compiler.CheckFailed のように、名前空間から書く（決定 MAIN_ADR263）。
+ * "error"）は、hozo.compiler.CheckFailed のように、名前空間から書く（決定 MAIN_ADR1）。
  */
 namespace hozo.compiler {
   /**
@@ -13,7 +13,7 @@ namespace hozo.compiler {
    * 担い手は、していることで分ける。道具（エディタ、CLI、MCP サーバー、IDE）は、入口で、担い手ではない。
    * 設計する人が使う操作と、画面は、main/spec/ide.hozo
    */
-  @adr.decided(hozo.decisions.Decision100.MAIN_ADR163)
+  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   classify Actor of never {
     /** 仕様（.hozo）の文面を書く AI。文面を書くのは、主に AI */
     @prd.actor.ai Agent;
@@ -147,11 +147,11 @@ namespace hozo.compiler {
    * プラグインが異常終了した（WASM の実行環境で、0 と 2 のほかの終了コードで終わった、途中で止まった、起動できなかった。plugins/language/docs/plugin-protocol.md「起動」）。
    * 外部プロセスを起動する語彙 proc は、なくしたので、この名前空間の例外として宣言する（MalformedOutput も同じ）
    */
-  @adr.decided(hozo.decisions.Decision100.MAIN_ADR144)
+  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   export exception Crashed;
 
   /** プラグインの出力が、約束した形（JSON）でなかった（plugins/language/docs/plugin-protocol.md「応答の形」） */
-  @adr.decided(hozo.decisions.Decision100.MAIN_ADR144)
+  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   export exception MalformedOutput;
 
   /** 検査の結果（誤りではない指摘） */
@@ -181,7 +181,7 @@ namespace hozo.compiler {
    * 環境変数（HOZO_PLUGIN_PATH、HOZO_CACHE_DIR）も、コマンドの入力のフィールドとして受け取り、ここまで配線で渡す。葉の op の実装は、
    * プロセスの環境を自分で読まない（docs/testing.md「環境からの独立」）
    */
-  @adr.decided(hozo.decisions.Decision200.MAIN_ADR248)
+  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   model CheckInput {
     /** 設定ファイルの場所 */
     config: Path?;
@@ -291,7 +291,7 @@ namespace hozo.compiler {
    * @see verify
    */
   @prd.ref(Requirement.SharedDiagnostics, Requirement.NamedOmission)
-  @adr.decided(hozo.decisions.Decision100.MAIN_ADR139, hozo.decisions.Decision200.MAIN_ADR248, hozo.decisions.Decision200.MAIN_ADR290)
+  @adr.decided(hozo.decisions.Decision100.MAIN_ADR139, hozo.decisions.Decision000.MAIN_ADR1)
   fn check(in: CheckInput): CheckResult
     throws CheckFailed, ConfigInvalid, LanguageMismatch
     throws Crashed, MalformedOutput;
@@ -335,7 +335,7 @@ namespace hozo.compiler {
    */
   @prd.usecase.of(Actor.Agent, Actor.Engineer, Actor.Ci)
   @prd.ref(Requirement.SharedDiagnostics)
-  @adr.decided(hozo.decisions.Decision100.MAIN_ADR161, hozo.decisions.Decision100.MAIN_ADR162, hozo.decisions.Decision200.MAIN_ADR269)
+  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   export fn verify(in: EmitInput): BuildResult {
     val checked = check({ config: in.config, pluginPath: in.pluginPath, cacheDir: in.cacheDir });
     return verifyOutputs(in, checked);
@@ -358,7 +358,7 @@ namespace hozo.compiler {
    * @see write
    */
   @prd.usecase.of(Actor.Agent, Actor.Engineer)
-  @adr.decided(hozo.decisions.Decision100.MAIN_ADR161, hozo.decisions.Decision100.MAIN_ADR162, hozo.decisions.Decision200.MAIN_ADR269)
+  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   export fn preview(in: EmitInput): BuildResult {
     val checked = check({ config: in.config, pluginPath: in.pluginPath, cacheDir: in.cacheDir });
     val plan = collectOutputs(in, checked);
@@ -422,7 +422,7 @@ namespace hozo.compiler {
    */
   @prd.usecase.of(Actor.Agent, Actor.Engineer)
   @prd.ref(Requirement.SingleSource, Requirement.Deterministic)
-  @adr.decided(hozo.decisions.Decision100.MAIN_ADR161, hozo.decisions.Decision100.MAIN_ADR162, hozo.decisions.Decision200.MAIN_ADR264, hozo.decisions.Decision200.MAIN_ADR269, hozo.decisions.Decision200.MAIN_ADR270, hozo.decisions.Decision200.MAIN_ADR290)
+  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1, hozo.decisions.Decision000.MAIN_ADR17)
   export fn write(in: EmitInput): BuildResult
     effects syncOutputs
     throws CheckFailed, ConfigInvalid, LanguageMismatch, OutputConflict, UnknownNamespace prevents effects
@@ -448,7 +448,7 @@ namespace hozo.compiler {
    * @throws CoverageUnusable 置き場の出力が今の仕様からのものと違う、または、カバレッジを読めない
    * @throws Crashed カバレッジを読むプラグインが異常終了した
    */
-  @adr.decided(hozo.decisions.Decision200.MAIN_ADR231)
+  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   fn matchTests(in: CoverageInput, checked: CheckResult): TestsResult
     throws ConfigInvalid, OutputConflict, TestsNotRun, CoverageUnusable
     throws Crashed, MalformedOutput;
@@ -481,8 +481,8 @@ namespace hozo.compiler {
    * - 確かめられないこと: カバレッジを取った後に、hozoc build をやり直して、同じ内容でない出力を書いた場合、3 は、今の置き場を見るので、
    *   通る。カバレッジは、前の出力の行を言っているので、突き合わせは、当てにならない。カバレッジと出力の、新しさは、比べない（ファイルの
    *   時刻は、チェックアウトで変わる）。CI では、書き出しの後の一致（docs/testing.md「生成物の一致」）、テスト、hozoc tests を、この順に、
-   *   同じ作業ツリーで走らせる。見つける道は、作らない（決定 MAIN_ADR389。順を約束として書く作業: #313）。
-   * - カバレッジのファイルは、`--coverage` を繰り返して、一つ以上渡せる（決定 MAIN_ADR388。作業: #310）。
+   *   同じ作業ツリーで走らせる。見つける道は、作らない（決定 MAIN_ADR139。順を約束として書く作業: #313）。
+   * - カバレッジのファイルは、`--coverage` を繰り返して、一つ以上渡せる（決定 MAIN_ADR139。作業: #310）。
    *
    * @param in ユースケースの入力
    * @see write
@@ -491,7 +491,7 @@ namespace hozo.compiler {
    */
   @prd.usecase.of(Actor.Agent, Actor.Engineer, Actor.Ci)
   @prd.ref(Requirement.RequiredTestsRan)
-  @adr.decided(hozo.decisions.Decision100.MAIN_ADR161, hozo.decisions.Decision100.MAIN_ADR162, hozo.decisions.Decision200.MAIN_ADR231, hozo.decisions.Decision200.MAIN_ADR269, hozo.decisions.Decision200.MAIN_ADR290)
+  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   export fn confirmTests(in: CoverageInput): TestsResult {
     val checked = check({ config: in.config, pluginPath: in.pluginPath, cacheDir: in.cacheDir });
     return matchTests(in, checked);
@@ -505,14 +505,14 @@ namespace hozo.compiler {
    */
   @prd.usecase.of(Actor.Engineer)
   @prd.ref(Requirement.SharedDiagnostics, Requirement.SingleBinary)
-  @adr.decided(hozo.decisions.Decision100.MAIN_ADR161, hozo.decisions.Decision100.MAIN_ADR162, hozo.decisions.Decision100.MAIN_ADR163, hozo.decisions.Decision200.MAIN_ADR269, hozo.decisions.Decision200.MAIN_ADR290)
+  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   export fn serve(in: ServeInput);
 
   /**
    * プラグインの起動のしかた（plugins/language/docs/plugin-protocol.md「起動」）。wasm は、プラグインの本体（WASM）のファイル。
    * プラグインは、hozoc の中のサンドボックスで動き、作業ディレクトリも、引数も、渡さないので、名前と WASM の場所だけを持つ
    */
-  @adr.decided(hozo.decisions.Decision200.MAIN_ADR250)
+  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   model Plugin { name: string; wasm: Path; }
 
   /** 仕様: IR の、出力に依らない部分（plugins/language/docs/ir.md「まとめた形」の Spec）。中身はこの仕様では書かない */
@@ -560,7 +560,7 @@ namespace hozo.compiler {
 /**
  * hozoc のコマンドの行（入口）。引数とフラグを読んで、名前空間 hozo.compiler のユースケースに入る。
  * フラグ（--no-emit、--dry-run、--format）を知っているのは、ここだけ: コマンドの op が、入力から、レコードリテラルで、ユースケースの
- * 入力を組んで渡す（決定 MAIN_ADR161、MAIN_ADR162）。
+ * 入力を組んで渡す（決定 MAIN_ADR1）。
  * コマンドの op は export（plugins/cli/spec/requirements.hozo の Requirement.CLI_REQ6）。
  */
 namespace hozo.cli {
@@ -593,7 +593,7 @@ namespace hozo.cli {
    * build は、これで、--no-emit と --dry-run を見て、入るユースケースを分ける: フラグの値から、ユースケースへの対応は、
    * 人が書く述語ではなく、下の二つの op の配線が、言う。
    */
-  @adr.decided(hozo.decisions.Decision100.MAIN_ADR161, hozo.decisions.Decision200.MAIN_ADR283)
+  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   classify Flag of boolean {
     /** 付いている */
     On: boolean as true;
@@ -621,7 +621,7 @@ namespace hozo.cli {
    * @see tests
    */
   @cli.command("build")
-  @adr.decided(hozo.decisions.Decision100.MAIN_ADR139, hozo.decisions.Decision100.MAIN_ADR161, hozo.decisions.Decision100.MAIN_ADR162, hozo.decisions.Decision200.MAIN_ADR269, hozo.decisions.Decision200.MAIN_ADR283, hozo.decisions.Decision200.MAIN_ADR290)
+  @adr.decided(hozo.decisions.Decision100.MAIN_ADR139, hozo.decisions.Decision000.MAIN_ADR1)
   export fn build(in: BuildInput): hozo.compiler.BuildResult {
     return match (in.noEmit by Flag) {
       On => hozo.compiler.verify({ config: in.config, namespaces: in.namespaces, pluginPath: in.pluginPath, cacheDir: in.cacheDir });
@@ -635,7 +635,7 @@ namespace hozo.cli {
    *
    * @param in コマンドの入力
    */
-  @adr.decided(hozo.decisions.Decision100.MAIN_ADR161, hozo.decisions.Decision100.MAIN_ADR162)
+  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   fn writeOrPreview(in: BuildInput): hozo.compiler.BuildResult {
     return match (in.dryRun by Flag) {
       On => hozo.compiler.preview({ config: in.config, namespaces: in.namespaces, pluginPath: in.pluginPath, cacheDir: in.cacheDir });

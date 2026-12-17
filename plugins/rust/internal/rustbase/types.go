@@ -377,7 +377,7 @@ func (e *emitter) genModel(m *ir.Model) []string {
 		"    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {\n" +
 		"        " + rt + "read_object(d)\n" +
 		"    }\n}\n"
-	// フィールドのない model は、変数も match も持たない: キーがある間、値を読み飛ばす（決定 RUST_ADR65）
+	// フィールドのない model は、変数も match も持たない: キーがある間、値を読み飛ばす（決定 RUST_ADR14）
 	loop := "        while " + rt + "next_key(&mut a)?.is_some() {\n" +
 		"            " + rt + "skip(&mut a)?;\n" +
 		"        }\n"

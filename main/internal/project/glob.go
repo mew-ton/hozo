@@ -98,7 +98,7 @@ func collectSources(root string, patterns []string, ex excluder) ([]string, erro
 			walk = append(walk, clean)
 			continue
 		}
-		// 普通のファイルだけ。シンボリックリンクは、glob と同じく、道の途中のディレクトリでも、合わない（main/docs/config.md「in」。決定 MAIN_ADR340）
+		// 普通のファイルだけ。シンボリックリンクは、glob と同じく、道の途中のディレクトリでも、合わない（main/docs/config.md「in」。決定 MAIN_ADR307）
 		if !regularNoLinks(root, clean) || ex.excluded(clean) {
 			continue
 		}

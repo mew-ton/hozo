@@ -4,7 +4,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、要求（plugins/rust/spec/rust.hozo）にあるが、まだ実装していない形を、断る所（決定 RUST_ADR18）。形を当て推量して、
+// このファイルは、要求（plugins/rust/spec/rust.hozo）にあるが、まだ実装していない形を、断る所（決定 RUST_ADR8）。形を当て推量して、
 // 間違ったコードを黙って出さない: コード RUST-INTERNAL の診断（メッセージは「まだ実装していない: <何>」と、宣言の FQN。位置は、
 // その宣言）を返す。要求が、もともと断ると決めている形（RUST_REQ21、RUST_REQ22）は、noform.go。
 //

@@ -182,7 +182,7 @@ func (e *emitter) genTypes() *fileGen {
 	return f
 }
 
-// genShapedException は、形と本体を持つ例外（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」。決定 GO_ADR70）: 形の model の
+// genShapedException は、形と本体を持つ例外（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」。決定 GO_ADR20）: 形の model の
 // Go の型を元にした、定義した型と、二つのメソッドと、本体を訳した作る関数 New<例外>（外側）と new<例外>（内側。戻り値の型が形の op の、
 // 配線の訳）。コメントは、呼ぶ側が書いている。
 func (e *emitter) genShapedException(f *fileGen, x *ir.Exception) {

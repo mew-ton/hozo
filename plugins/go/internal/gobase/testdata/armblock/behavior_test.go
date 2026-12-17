@@ -196,7 +196,7 @@ func TestNeverMatchValue(t *testing.T) {
 }
 
 // 「返らない」match を値に持つブロックの、内側のアームがブロック: 内側のブロックの文を行い、その「返らない」式で終わる
-// （val x = match、x = match、xs collect match。決定 GO_ADR81）。零値のまま、先へ進まない
+// （val x = match、x = match、xs collect match。決定 GO_ADR23）。零値のまま、先へ進まない
 func TestNeverMatchWithBlockArms(t *testing.T) {
 	ctx := context.Background()
 	for name, run := range map[string]func(app.Ops, app.Order) (int64, error){

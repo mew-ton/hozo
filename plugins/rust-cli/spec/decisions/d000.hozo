@@ -17,9 +17,9 @@ namespace hozo.decisions {
      *   基底 `rust` の op のメソッドが、持たない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ6`）。
      *
      * @adr.context 解釈と使い方と表示の補助を、どこに置くかを、決める必要があった。Rust の出力は、どれも、クレート `hozo-runtime` に依存し、
-     *   `hozo-runtime` は、相乗り `rust-valid` の出力が使う名前も持つ（決定 RUST_ADR72）。
+     *   `hozo-runtime` は、相乗り `rust-valid` の出力が使う名前も持つ（決定 RUST_ADR7）。
      * @adr.consequence 解釈の手順を直すとき、生成したコードは変わらず、`hozo-runtime` だけが変わる。手順の単体テストは、`hozo-runtime` の中に書ける。
-     *   `rust_cli.rs` の行は、デコレータの引数と、宣言の名前だけから決まる。`hozo-runtime` に、モジュール `cli` が加わる（決定 RUST_ADR72）。
+     *   `rust_cli.rs` の行は、デコレータの引数と、宣言の名前だけから決まる。`hozo-runtime` に、モジュール `cli` が加わる（決定 RUST_ADR7）。
      * @adr.alternative 補助を、`rust_cli.rs` の中に、名前空間ごとに出す: 同じ補助が、名前空間の数だけ、クレートの中に重なり、
      *   補助を直すたびに、生成物が変わる
      * @adr.alternative 表示の口 `Presenter` を、名前空間ごとに、`rust_cli.rs` に出す: 二つの名前空間のコマンドラインを持つプログラムは、同じ表示を、
@@ -46,7 +46,7 @@ namespace hozo.decisions {
      *   読み方が変われば、コマンドラインの読み方も、同じに変わる。
      * @adr.alternative フィールドの行に、値の型の種類を書く（`line.flag_bool(…)`、`line.rest(…)`）: 出力が、フィールドの型で変わる
      * @adr.alternative コマンドラインの値を読むための、別のトレイトを、基底か `hozo-runtime` に置き、scalar の型ごとに `impl` を出す: 基底が、語彙 `cli`
-     *   のための `impl` を出すことになる。基底が出さなければ、`rust-cli` は、別のクレートにある scalar（決定 RUST_ADR71: 型の置き場の単位は、
+     *   のための `impl` を出すことになる。基底が出さなければ、`rust-cli` は、別のクレートにある scalar（決定 RUST_ADR5: 型の置き場の単位は、
      *   別のクレートにありうる）に、`hozo-runtime` のトレイトの `impl` を書けない（Rust の orphan rule: 型もトレイトも、自分のクレートの外）
      * @adr.alternative 生成したコードに、行ごとに、値を読む閉包（`|in_| &in_.a`）を書いて、型を決める: 入力の構造体を作る式（`read.take`）が、すでに型を
      *   決めるので、同じことを二度書く
@@ -95,7 +95,7 @@ namespace hozo.decisions {
     RUSTCLI_ADR8;
 
     /**
-     * 解釈した入力は、どのコマンドでも、基底 `rust` が出す下書き `<入力の model>Draft` に入れ、`<入力の model>::build` で仕上げて作る（決定 RUST_ADR78）。
+     * 解釈した入力は、どのコマンドでも、基底 `rust` が出す下書き `<入力の model>Draft` に入れ、`<入力の model>::build` で仕上げて作る（決定 RUST_ADR7）。
      * `build` が返す `Result` を、`hozo_runtime::cli::Io::validate` に渡し、誤りなら、その終了コードで終わる。`rust-cli` は、確かめを呼ばず、値を作る所に
      * 何が差し込まれているかを、知らない。
      *
@@ -111,7 +111,7 @@ namespace hozo.decisions {
      * @adr.context 約束 `cli.contracts.Run.Arguments` は、解釈した入力を、op を呼ぶ前に、制約で確かめると言う。決定 LANG_ADR17 は、境界の
      *   トランスパイラが、読み取った値を下書きに入れて仕上げるだけで、検証を名指しで呼ばない、とした。`rust-cli` の出力は、入力の構造体を、構造体の
      *   式で作り、`hozo_runtime::Validate::validate(&in_)` を呼んでいた。基底 `rust` は、model ごとに、下書きと、仕上げる関数 `build` を出す
-     *   （決定 RUST_ADR78）
+     *   （決定 RUST_ADR7）
      * @adr.consequence `rust-cli` の出力に、確かめの呼び出しはない。入力の型の置き場の単位が、確かめる口を埋める相乗り（`rust-valid`）を並べていれば、
      *   `build` が確かめ、並べていなければ、確かめずに値を作る。`hozo_runtime::cli::Io::validate` は、`build` の結果（`Result<T, ValidationError>`）を
      *   受け取り、値か終了コードを返す

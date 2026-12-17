@@ -111,7 +111,7 @@ namespace hozo.decisions {
      * と応答の形）は、語彙のプラグイン http が配る仕様 plugins/http/spec/http.hozo の分類 Wire のケース（マニフェストの vocabulary に書く。
      * 分類の名前空間は、LANG_ADR57 が http.contracts と決める）。go-http が出す Go のコードの形と振る舞い（オプション、出力、制約の検査、
      * インテグレーションテストの口）は、go-http 自身の仕様 plugins/go-http/spec/go-http.hozo の要求 hozo.gohttp.Requirement のケース。go-http
-     * のプロジェクトは、設定の vocabularies に http と書いて（MAIN_ADR292）、約束を読み、go-design が、二つの分類のケースごとに、テストの口を作る。
+     * のプロジェクトは、設定の vocabularies に http と書いて（MAIN_ADR307）、約束を読み、go-design が、二つの分類のケースごとに、テストの口を作る。
      * 満たすのは、go-http のテスト。マニフェストの持ち主は、それぞれの hozo-plugin.toml。二つの文書（plugins/http/docs/plugin-http.md、
      * plugins/go-http/docs/plugin-go-http.md）が持つのは、対象（どの op が経路か、何を受け付けないか）と、診断の補足だけ。
      *

@@ -241,7 +241,7 @@ type bodyGen struct {
 	taken     map[string]bool
 	overrides []override
 	// pinned は、今のアームの中で、読み直さない状態（FQN）: match が読んだ値を使う状態（対象の状態）と、枝の頭で読んだ、絞り込んだ状態
-	// （plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「状態の参照」。決定 GO_ADR88）。
+	// （plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「状態の参照」。決定 GO_ADR23）。
 	pinned map[string]bool
 	vn, kn int
 
@@ -481,7 +481,7 @@ func (b *bodyGen) fits(s, t ir.Type) bool { return b.sameGo(s, t) && b.e.present
 
 // present は、型 from の値を、型 to の位置に置くとき、空の値を「なし」にしないために包む、パッケージ runtime の関数の名前
 // （plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の「型をそろえる」の、T → optional(T) で、T が array かインデックスの
-// model の行。決定 GO_ADR95）: to が optional(array) か、省略可能なインデックスの model で、from が省略可能でないとき。ほかは ""。
+// model の行。決定 GO_ADR20）: to が optional(array) か、省略可能なインデックスの model で、from が省略可能でないとき。ほかは ""。
 func (e *emitter) present(from, to ir.Type) string {
 	if from == nil || to == nil {
 		return ""
@@ -723,7 +723,7 @@ func (b *bodyGen) optionalPath(x string, inner ir.Type, rest []string, emit bool
 		b.depth++
 	}
 	if fn := b.e.presentOf(typ); fn != "" {
-		// 省略可能でない array かインデックスの model: 途中の値があれば、空の値を「なし」にしない（決定 GO_ADR95）
+		// 省略可能でない array かインデックスの model: 途中の値があれば、空の値を「なし」にしない（決定 GO_ADR20）
 		b.line(v + " = " + b.wrapPresent(fn, expr, typ))
 	} else if b.e.nilable(typ) {
 		b.line(v + " = " + expr)
@@ -906,7 +906,7 @@ func (b *bodyGen) coalesce(x *ir.CoalesceAtom) string {
 	return v
 }
 
-// ambient は ambient の参照（同「値」の ambient の行。決定 GO_ADR69）: 型のパッケージの、人が書いた名前と、パス。
+// ambient は ambient の参照（同「値」の ambient の行。決定 GO_ADR20）: 型のパッケージの、人が書いた名前と、パス。
 func (b *bodyGen) ambient(x *ir.AmbientAtom, _ ir.Type) string {
 	name := golang.FieldName(short(x.Ambient))
 	if b.e.layout.HasTypes && !b.f.inTypes {
@@ -1062,7 +1062,7 @@ func (b *bodyGen) convert(expr string, from, to ir.Type) string {
 				// 中の Go の型が、そのまま「なし」を持つ（スライスなど）: 中の型どうしで、そろえる（array は、nil を nil のまま写す）
 				return b.convert(expr, fopt.Of, topt.Of)
 			}
-			// 省略可能な scalar → 省略可能な元の型: ポインタの型のまま変える（決定 GO_ADR84）
+			// 省略可能な scalar → 省略可能な元の型: ポインタの型のまま変える（決定 GO_ADR23）
 			return "(" + b.f.goType(to) + ")(" + expr + ")"
 		}
 		inner := b.convert(expr, from, topt.Of)
@@ -1466,7 +1466,7 @@ func (b *bodyGen) throwValue(t *ir.ThrowBody) string {
 		args = append(args, value)
 	}
 	if x.Shape != nil && x.Body != nil {
-		// 形と本体を持つ例外は、作る関数で作る（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」。決定 GO_ADR70）
+		// 形と本体を持つ例外は、作る関数で作る（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」。決定 GO_ADR20）
 		ctor := "New" + typ
 		if i := strings.LastIndex(typ, "."); i >= 0 {
 			ctor = typ[:i+1] + "New" + typ[i+1:]
@@ -2144,7 +2144,7 @@ func (b *bodyGen) narrow(p *matchPlan, a *ir.MatchArm) string {
 			ov.check, ov.used = b.narrowCheck(p, a, subject, from, narrowedType, by), new(bool)
 		}
 		if read && b.narrowLoops(from, narrowedType, by) {
-			// 並びを、scalar の並びに絞り込む: 式一つでは変えられないので、対象を使う所ごとに、その文の前に、ループを置く（決定 GO_ADR85）
+			// 並びを、scalar の並びに絞り込む: 式一つでは変えられないので、対象を使う所ごとに、その文の前に、ループを置く（決定 GO_ADR23）
 			ov.value, ov.base, ov.subject, ov.late = subject, subject, subject, late
 		} else if read {
 			ov.value, ov.base, ov.lit = late(subject)
@@ -2159,7 +2159,7 @@ func (b *bodyGen) narrow(p *matchPlan, a *ir.MatchArm) string {
 }
 
 // narrowCheck は、アーム a の頭に置く、述語の食い違いを止める文（同「絞り込んだ値」の「述語が、宣言と食い違うケースを返した
-// とき」。決定 GO_ADR92）: 型 from の対象（式 subject）を、型 to に絞り込むアームで、値の形で判る食い違い（省略可能を外すのに、
+// とき」。決定 GO_ADR23）: 型 from の対象（式 subject）を、型 to に絞り込むアームで、値の形で判る食い違い（省略可能を外すのに、
 // 値がない。union を、アームの型に絞り込むのに、別のアーム）を、パッケージ runtime の関数で確かめる。戻り値は、その関数の
 // 呼び出し（パッケージの名前を除く: import は、文を置くときに足す）。置かないなら ""。
 // 置くのは、食い違いが届くアームだけ: 述語で決まる状態の分類と、絞り込みの種類が predicate の、値の分類・op の分類（型で決まる
@@ -2195,7 +2195,7 @@ func (b *bodyGen) narrowedValue(p *matchPlan, subject string, from, to ir.Type, 
 	if b.sameGo(from, to) {
 		return value, base, nil
 	}
-	// predicate の絞り込みが、省略可能な union を、アームの型に絞り込む（Page? を Title に）ときも、式は variant と同じ（決定 GO_ADR94）
+	// predicate の絞り込みが、省略可能な union を、アームの型に絞り込む（Page? を Title に）ときも、式は variant と同じ（決定 GO_ADR23）
 	unionArm := false
 	if by == ir.NarrowPredicate {
 		if o, ok := strip(from).(ir.OptionalType); ok && b.e.unionOf(from) != nil {
@@ -2237,7 +2237,7 @@ func (b *bodyGen) narrowedValue(p *matchPlan, subject string, from, to ir.Type, 
 			base = value
 		} else if !b.sameGo(inner, to) {
 			// Go の型が違えば `<絞り込んだ型>(<…>)`（string を Email に）
-			// 省略可能を外さない絞り込み（string? を Email? に）は、ポインタの型のまま変える: `(*Email)(<対象>)`（決定 GO_ADR82）
+			// 省略可能を外さない絞り込み（string? を Email? に）は、ポインタの型のまま変える: `(*Email)(<対象>)`（決定 GO_ADR23）
 			goTo := b.f.goType(to)
 			if strings.HasPrefix(goTo, "*") {
 				goTo = "(" + goTo + ")"
@@ -2250,7 +2250,7 @@ func (b *bodyGen) narrowedValue(p *matchPlan, subject string, from, to ir.Type, 
 }
 
 // narrowLoops は、型 from の対象を、型 to に絞り込んだ値を作るのに、ループが要るか: presence か predicate の絞り込みで、Go の型が違い、
-// 絞り込んだ型が（省略可能を外して）並び（同「絞り込んだ値」の predicate の行。決定 GO_ADR85）。
+// 絞り込んだ型が（省略可能を外して）並び（同「絞り込んだ値」の predicate の行。決定 GO_ADR23）。
 func (b *bodyGen) narrowLoops(from, to ir.Type, by ir.NarrowBy) bool {
 	if by == ir.NarrowVariant || by == ir.NarrowElse || b.sameGo(from, to) {
 		return false
@@ -2264,7 +2264,7 @@ func (b *bodyGen) narrowLoops(from, to ir.Type, by ir.NarrowBy) bool {
 }
 
 // narrowConvert は、型 from の式 expr を、絞り込んだ型 to の値にする: scalar は `<型>(<式>)`、省略可能な scalar は `(*<型>)(<式>)`、
-// 並びは、文の前に、要素ごとに変えるループを置く（nil は nil のまま。同「絞り込んだ値」の predicate の行。決定 GO_ADR85）。
+// 並びは、文の前に、要素ごとに変えるループを置く（nil は nil のまま。同「絞り込んだ値」の predicate の行。決定 GO_ADR23）。
 // convert の逆の向き（元の型から、それを元にする scalar へ）。
 func (b *bodyGen) narrowConvert(expr string, from, to ir.Type) string {
 	if b.sameGo(from, to) {
@@ -2445,7 +2445,7 @@ func (b *bodyGen) armBody(p *matchPlan, a *ir.MatchArm, mode matchMode, x string
 				b.match(&v.Match, modeReturn, "", nil, nil)
 			case modeConst:
 				if b.matchNever(&v.Match) {
-					// どのアームも「返らない」match は、値を持たない: x に入れずに、return match と同じに書く（決定 GO_ADR81。
+					// どのアームも「返らない」match は、値を持たない: x に入れずに、return match と同じに書く（決定 GO_ADR23。
 					// 文の match として書くと、内側のアームのブロックの value が、落ちる）
 					b.match(&v.Match, modeReturn, "", nil, nil)
 					return
@@ -2579,7 +2579,7 @@ func (b *bodyGen) branch(p *matchPlan, a *ir.MatchArm, mode matchMode, x string,
 	b.terminated = false
 	b.armBody(p, a, mode, x, t)
 	terminated = b.terminated
-	// 本体が、絞り込んだ対象を使ったアームは、頭に、述語の食い違いを止める文を置く（決定 GO_ADR92）: 対象が状態なら、その Get の
+	// 本体が、絞り込んだ対象を使ったアームは、頭に、述語の食い違いを止める文を置く（決定 GO_ADR23）: 対象が状態なら、その Get の
 	// 後ろ。そのほか（引数や val の値と、match の前に読んだ状態）は、枝の、最初の文。後ろから差し込む（前の位置が、ずれない）
 	arm := b.overrides[len(savedOverrides):]
 	for i := len(arm) - 1; i >= 0; i-- {
@@ -3035,7 +3035,7 @@ func (b *bodyGen) matchSwitch(p *matchPlan, mode matchMode, x string, t ir.Type)
 		b.line("switch " + p.subject + ".(type) {")
 	case "value":
 		k := b.kind()
-		// 判定関数に渡す対象は、分類の対象の型にそろえる（絞り込んだ対象を、絞り込む前の型の分類で分けるとき。決定 GO_ADR89）
+		// 判定関数に渡す対象は、分類の対象の型にそろえる（絞り込んだ対象を、絞り込む前の型の分類で分けるとき。決定 GO_ADR23）
 		subject := b.convert(p.subject, p.subjectType, c.SubjectType())
 		b.line(k + ", err := " + qualifier + "Classify" + name + "(ctx, o." + e.fields.classify[c.Name] + ", " + subject + ")")
 		b.fail()

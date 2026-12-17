@@ -173,7 +173,7 @@ func Under(a, dir string) bool                              // 相対パス a �
 
 ## `main/internal/vocab`
 
-`main/docs/vocab.md`「読み込み」。プラグインの語彙を、`PluginFiles(plugin, dir, rels)` / `AddPluginTo` で読む。パスは `hozo:plugin/<プラグイン名>/<相対パス>`。hozoc が同梱する語彙は、ない（決定 MAIN_ADR294）。テストの補助は `main/internal/vocab/vocabtest`。
+`main/docs/vocab.md`「読み込み」。プラグインの語彙を、`PluginFiles(plugin, dir, rels)` / `AddPluginTo` で読む。パスは `hozo:plugin/<プラグイン名>/<相対パス>`。hozoc が同梱する語彙は、ない（決定 MAIN_ADR1）。テストの補助は `main/internal/vocab/vocabtest`。
 
 ## `main/internal/plugin`
 

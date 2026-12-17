@@ -40,9 +40,9 @@ namespace hozo.decisions {
     GOSQL_ADR8;
 
     /**
-     * `go-sqlite` の型: `<状態>Table` は、その状態の単位のうち、形で決まるメソッド（`IsEmpty`、`Get`、単位にあれば `Post`）と、`db` のデコレータを付けた `read` と効果を持つ。付けていないものは持たず、人が埋め込んで書き足す（足りなければコンパイルエラー。warning は出さない）。`SharedTable` と `<C>Table` は、なくす（GO_ADR19 の後半を置き換える）。文を実行するところは、公開の `Conn(ctx, db)` を通る（人が書き足すメソッドも、それを通せば、トランザクションに入る）。列ごとの補助（GOSQL_ADR3）は、形を変えない: 省略可能なフィールドの印 `dbNullable` を、`@db.nullable` ではなく、フィールドの型の `?` から足す。GOSQL_ADR1（列と引数の型）は、`read` と `@db.delete` の効果の、引数の条件に掛かる規則として、そのまま
+     * `go-sqlite` の型: `<状態>Table` は、その状態の単位のうち、形で決まるメソッド（`IsEmpty`、`Get`、単位にあれば `Post`）と、`db` のデコレータを付けた `read` と効果を持つ。付けていないものは持たず、人が埋め込んで書き足す（足りなければコンパイルエラー。warning は出さない）。`SharedTable` と `<C>Table` は、なくす（GO_ADR12 の後半を置き換える）。文を実行するところは、公開の `Conn(ctx, db)` を通る（人が書き足すメソッドも、それを通せば、トランザクションに入る）。列ごとの補助（GOSQL_ADR3）は、形を変えない: 省略可能なフィールドの印 `dbNullable` を、`@db.nullable` ではなく、フィールドの型の `?` から足す。GOSQL_ADR1（列と引数の型）は、`read` と `@db.delete` の効果の、引数の条件に掛かる規則として、そのまま
      *
-     * この決定が一部を直す、ほかの持ち主の決定: GO_ADR19
+     * この決定が一部を直す、ほかの持ち主の決定: GO_ADR12
      */
     @adr.accepted
     GOSQL_ADR9;
@@ -107,7 +107,7 @@ namespace hozo.decisions {
     GOSQL_ADR15;
 
     /**
-     * `@db.json` の列は、パッケージ `runtime` の `MarshalJSON` と `UnmarshalJSON`（ほかの持ち主の決定 GO_ADR65）で、書き、読む。形は、
+     * `@db.json` の列は、パッケージ `runtime` の `MarshalJSON` と `UnmarshalJSON`（ほかの持ち主の決定 GO_ADR64）で、書き、読む。形は、
      * `language.contracts.Base.JSON`（ほかの持ち主の決定 LANG_ADR102、DB_ADR24）。リテラルの型のフィールドを持つ model を、中に持つ型の
      * フィールドも、`@db.json` の列にできる。
      *
@@ -154,7 +154,7 @@ namespace hozo.decisions {
     GOSQL_ADR18;
 
     /**
-     * `go-sqlite` は、しまい方 `@db.bytes`（決定 DB_ADR29）の列を、SQLite の `BLOB` にする。Go の値は `[]byte` で（決定 GO_ADR76）、
+     * `go-sqlite` は、しまい方 `@db.bytes`（決定 DB_ADR29）の列を、SQLite の `BLOB` にする。Go の値は `[]byte` で（決定 GO_ADR20）、
      * そのまま書き、そのまま読む。`optional(bytes)` の、値がないこと（`nil`）は、`NULL` にしまう。長さ 0 のバイト列は、長さ 0 の
      * `BLOB` にしまい、`NULL` とは区別する。
      *

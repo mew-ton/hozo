@@ -44,7 +44,7 @@ namespace hozo.decisions {
      *   失敗する。その失敗は、生成の時にも、コンパイルの時にも現れず、出したコードが、その正規表現を初めて使う所で、パニックする。`rust-valid` は、Go で書いたプラグインで、出力の時に、`regex` で正規表現を作ってみることは、
      *   できない。
      * @adr.consequence 当てるのに掛かる時間が、値の長さに比例する（`regex` も RE2 と同じく、後読みと後方参照を持たない）。Unicode の文字のクラスを
-     *   使った正規表現は、生成したコードの中で、長い範囲の並びになる。`hozo-runtime` の依存に、`regex` が加わる（決定 RUST_ADR72）。
+     *   使った正規表現は、生成したコードの中で、長い範囲の並びになる。`hozo-runtime` の依存に、`regex` が加わる（決定 RUST_ADR7）。
      *   上限を超える正規表現を持つ仕様は、生成は通り、利用者の `cargo test` で分かる。利用者が、テストを
      *   走らせなければ、その正規表現を初めて使う所で、パニックする。RE2 の文法を読む、ほかの実装（Go の `regexp` など）で作れる正規表現が、`rust-valid` の出力では、作れないことがある。
      * @adr.alternative 仕様の正規表現を、そのまま `regex` に渡す: `\d` などの意味が、約束が決めた RE2 の文法と違う
@@ -99,7 +99,7 @@ namespace hozo.decisions {
      * を書き、N の model、scalar、union（`arms`）のどれにも、固有のメソッド `rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError>` を、
      * 相乗りのファイル `rust_valid.rs` に、可視性 `pub(super)` で出す。確かめる関数は、クレート `hozo-runtime` のトレイト `hozo_runtime::Validate` の
      * メソッド `fn validate(&self) -> Result<(), hozo_runtime::ValidationError>` で、その `impl` は、基底が出し、`rust_valid_validate` を呼ぶ
-     * （決定 RUST_ADR78）。
+     * （決定 RUST_ADR7）。
      *
      * - 確かめる型（`plugins/valid/spec/valid.hozo` の `valid.contracts.Check.Targets`）のメソッドの中身は、型の制約を確かめるコード。確かめる型でない型の
      *   メソッドは、`Ok(())` を返す。
@@ -126,7 +126,7 @@ namespace hozo.decisions {
      * @adr.context Rust では、型を定義したモジュールの外（相乗りのファイル）にも、同じクレートの中なら、`impl` を書ける。確かめるコードを、どこに、
      *   どの形で書くかは、決まっていなかった。Rust の union は enum で、`impl` を持てる。基底 `rust` が、どの値を `Box` に入れるか（型の輪。輪の中の
      *   省略可能な union は `Option<Box<Union>>`）は、基底の中で決まり、相乗りが使う規則の写し `plugins/rust/rustlang` は、それを出さないので、相乗りは
-     *   知らない。決定 RUST_ADR78 は、基底 `rust` が、型ごとの `Validate` の `impl` を出し、中身を、`language_options` で確かめる口を埋めると
+     *   知らない。決定 RUST_ADR7 は、基底 `rust` が、型ごとの `Validate` の `impl` を出し、中身を、`language_options` で確かめる口を埋めると
      *   申告した相乗りのメソッドに任せる、とした
      * @adr.consequence どの型も `Validate` を持ち、`rust-valid` の出力は、確かめる型かどうかによらず、どの型にも、メソッドを一つ持つ。確かめる関数の形が、
      *   scalar、model、union で一つになる。確かめる値を受け取る呼び出し側（境界を持つ相乗り）は、`T: hozo_runtime::Validate` を、型の制約に書ける。
@@ -136,7 +136,7 @@ namespace hozo.decisions {
      *   アームに確かめる形のないものがあれば、断られる
      * @adr.alternative `rust-valid` が、確かめる型ごとに、`impl hozo_runtime::Validate for super::<型>` を、相乗りのファイルに出す: 確かめる口を埋める
      *   相乗りが二つあって、同じ型を確かめれば、`impl` が二つになり、コンパイルできない。確かめる型でない型は `Validate` を持たず、境界は、入力の型が
-     *   `Validate` を持つかを知らずには、呼べない（決定 RUST_ADR78）
+     *   `Validate` を持つかを知らずには、呼べない（決定 RUST_ADR7）
      * @adr.alternative 確かめる型にだけ、メソッド `rust_valid_validate` を出す: 基底は、どの型にメソッドがあるかを知らずに呼ぶので、確かめる型でない型で、
      *   コンパイルできない
      * @adr.alternative 確かめる関数を、トレイトのメソッドでなく、型ごとの固有のメソッド `validate` にする（`impl Password { pub fn validate(&self) … }`）:

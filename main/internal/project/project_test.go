@@ -306,7 +306,7 @@ func TestExcludesOutAndPluginDirs(t *testing.T) {
 	}
 }
 
-// TestSymlinksNotRead は、sources が、シンボリックリンクに、glob でも決まったパスでも合わないこと（main/docs/config.md「in」。決定 MAIN_ADR340）。
+// TestSymlinksNotRead は、sources が、シンボリックリンクに、glob でも決まったパスでも合わないこと（main/docs/config.md「in」。決定 MAIN_ADR307）。
 func TestSymlinksNotRead(t *testing.T) {
 	dir := t.TempDir()
 	outside := t.TempDir()
@@ -1682,7 +1682,7 @@ func TestProjectsNamespacesOpen(t *testing.T) {
 	}
 }
 
-// TestProjectsUnreadable は CFG_REQ22（決定 MAIN_ADR418）: 相手のディレクトリに hozo.toml がない、相手の解析に error がある、
+// TestProjectsUnreadable は CFG_REQ22（決定 MAIN_ADR387）: 相手のディレクトリに hozo.toml がない、相手の解析に error がある、
 // 相手の export の宣言が使う語彙を、読む側が読んでいない。相手ごとに一つで、相手の診断は、読む側には出ない。
 func TestProjectsUnreadable(t *testing.T) {
 	dir := twoProjects(t, "namespace a {\n  fn f();\n}\n", "")
@@ -1723,7 +1723,7 @@ func TestProjectsUnreadable(t *testing.T) {
 	}
 }
 
-// TestProjectsCycle は CFG_REQ23（決定 MAIN_ADR418）: projects が輪になる（自分を読む、互いに読む）。
+// TestProjectsCycle は CFG_REQ23（決定 MAIN_ADR387）: projects が輪になる（自分を読む、互いに読む）。
 func TestProjectsCycle(t *testing.T) {
 	dir := twoProjects(t, "namespace a {\n  fn f();\n}\n", "")
 	top := filepath.Dir(dir)

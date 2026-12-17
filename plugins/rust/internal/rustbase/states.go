@@ -237,7 +237,7 @@ func (e *emitter) caseCheck(u *unit, x *ir.Effect, p ir.OpParam, ct ir.CaseType,
 			field = c.field
 		}
 	}
-	// 判定の関数に渡す値は、引数そのもの。分類の対象の型が optional(T) で、引数の型が &T なら、&Some(<<T>>::clone(<引数>))（決定 RUST_ADR21）
+	// 判定の関数に渡す値は、引数そのもの。分類の対象の型が optional(T) で、引数の型が &T なら、&Some(<<T>>::clone(<引数>))（決定 RUST_ADR20）
 	value := rustlang.Ident(p.Name)
 	if _, optional := cl.SubjectType().(ir.OptionalType); optional {
 		if _, same := stripCase(p.Type).(ir.OptionalType); !same {

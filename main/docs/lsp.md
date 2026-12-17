@@ -6,7 +6,7 @@
 
 この文書の「§n」は、出発点のアイデア集の節番号（`docs/README.md`「設計書という呼び名」）。考えの出どころを指すだけで、仕様の持ち主ではない。
 
-ほかのことの持ち主は、仕様のファイル（決定 REPO_ADR118、MAIN_ADR296）:
+ほかのことの持ち主は、仕様のファイル（決定 REPO_ADR118、MAIN_ADR1）:
 
 - 話す範囲と、各機能の中身（通信、ライフサイクル、プロジェクト、診断、プラグインの診断と許し、定義へジャンプ、ホバー、ドキュメントのシンボル）: `main/spec/lsp.hozo` の要求 `hozo.lsp.server.Requirement`。満たすのは `main/internal/lsp` のテスト（`docs/testing.md`「単体テスト」）。
 - 入口の op と、やり取りの形: `main/spec/lsp.hozo` の名前空間 `hozo.lsp`（形は、Go の型 `main/internal/lsp/protocol` の写し。持ち主を移す条件は、そのファイルの頭）。
