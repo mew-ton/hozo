@@ -64,13 +64,9 @@ IR の構造（どの型がどのフィールドを持つか、JSON の項目名
 
 正本: `ir.hozo` の `Classify`、`ClassifySubject`（`TypeSubject`、`OpSubject`、`StatesSubject`、`ExceptionSubject`）、`DecidedBy`、`ClassifyCase`、`CaseTyping`、`NarrowBy`。
 
-この節の細部は、決定 LANG_ADR297 が決めた。
-
 ### decorator
 
 正本: `ir.hozo` の `Decorator`、`DecoratorAlias`、`DecoratorTarget`、`CaseKind`、`Param`、`ParamType`（`TypeParam`、`AnyParam`）、`AnyOf`、`EffectOn`、`ThrowsClause`、`Relation`、`RelationKind`、`CatchesClause`、`CatchMode`。
-
-この節の細部は、決定 LANG_ADR281 が決めた。
 
 ### op
 
@@ -78,17 +74,19 @@ IR の構造（どの型がどのフィールドを持つか、JSON の項目名
 
 ### 配線
 
-正本: `ir.hozo` の `Wiring`、`Statement`（`ValStmt`、`AssignStmt`、`CollectStmt`、`ReturnStmt`、`CallStmt`、`MatchStmt`、`DisjointStmt`、`ForStmt`、`TryStmt`、`ThrowStmt`）、`Catch`、`ThrowBody`、`Arm`、`Expr`（`CallExpr`、`MatchExpr`、`AtomExpr`）、`Call`、`CallArg`、`ArmRef`、`BoundPosition`、`Callee`（`OpCallee`、`ReadCallee`、`EffectCallee`、`ProceedCallee`）、`Atom`（`NameAtom`、`StateAtom`、`LiteralAtom`、`NoneAtom`、`RecordAtom`、`ListAtom`、`ListItem`、`CoalesceAtom`、`AmbientAtom`、`CaughtAtom`）、`RecordField`、`Match`、`MatchSubject`（`ValueSubject`、`ClassifyOwnedSubject`、`CaughtSubject`）、`MatchArm`、`ArmBody`（`NoneBody`、`BlockBody`）、`Narrowing`、`Literal`（`StringLiteral`、`IntLiteral`、`FloatLiteral`、`BooleanLiteral`、`DurationLiteral`）。
-
-この節の細部は、決定 LANG_ADR76 が決めた。
+正本（`ir.hozo`）:
+- ブロック・文: `Wiring`、`Statement`（`ValStmt`、`AssignStmt`、`CollectStmt`、`ReturnStmt`、`CallStmt`、`MatchStmt`、`DisjointStmt`、`ForStmt`、`TryStmt`、`ThrowStmt`）、`Catch`、`ThrowBody`、`Arm`
+- 式・呼び出し: `Expr`（`CallExpr`、`MatchExpr`、`AtomExpr`）、`Call`、`CallArg`、`ArmRef`、`BoundPosition`、`Callee`（`OpCallee`、`ReadCallee`、`EffectCallee`、`ProceedCallee`）
+- 値・リテラル: `Atom`（`NameAtom`、`StateAtom`、`LiteralAtom`、`NoneAtom`、`RecordAtom`、`ListAtom`、`ListItem`、`CoalesceAtom`、`AmbientAtom`、`CaughtAtom`）、`RecordField`、`Literal`（`StringLiteral`、`IntLiteral`、`FloatLiteral`、`BooleanLiteral`、`DurationLiteral`）
+- match・絞り込み: `Match`、`MatchSubject`（`ValueSubject`、`ClassifyOwnedSubject`、`CaughtSubject`）、`MatchArm`、`ArmBody`（`NoneBody`、`BlockBody`）、`Narrowing`
 
 ### デコレータの適用
 
 正本: `ir.hozo` の `Application`、`Arg`、`ArgValue`（`LiteralValue`、`RefValue`、`RefsValue`、`VariantValue`、`CaseValue`、`ListValue`）。
 
-**同じ FQN の `Decorator` が、いくつも並びうる**（付け先ごとに、同じ名前で宣言したもの。決定 LANG_ADR281）。どの二つも、`targets` が重ならない（重なれば RES_REQ6。`main/docs/resolve.md`「名前空間の併合と重複」）。`Application.decorator` は、FQN だけを持ち、どの宣言かは、`Application` の置き場の種類で決まる: `OpParam.decorators` なら `"param"`、`Classify.cases[].decorators` なら `"case"`、model のフィールドなら `"field"`、宣言の `decorators` なら、その宣言の `kind`（`"op"`、`"read"` など）を `targets` に持つ、ただ一つの宣言。
-
-`DeclBase.decorators` の並びは書かれた順（上から下）。`repeatable` なデコレータは、同じ `decorator` の `Application` が、付けた数だけ、書かれた順に並ぶ。入れ子の構造にはせず、この順序付きの列で表す（決定 LANG_ADR281）。動かしたときに、op を包むデコレータが重なる順の持ち主は、約束 `language.contracts.Base.DecoratorOrder`。
+- **同じ FQN の `Decorator` が複数並びうる**（付け先ごとに同名で宣言したもの。決定 LANG_ADR281）。ただし `targets` は互いに重複しない（重複時は RES_REQ6。`main/docs/resolve.md`「名前空間の併合と重複」）。
+- `Application.decorator` は FQN だけを持ち、どの宣言を指すかは `Application` の置き場で一意に決まる: `OpParam.decorators` は `"param"`、`Classify.cases[].decorators` は `"case"`、model のフィールドは `"field"`、宣言の `decorators` はその宣言の `kind`（`"op"`、`"read"` など）を `targets` に持つただ一つの宣言。
+- `DeclBase.decorators` は書かれた順（上から下）に並ぶ。`repeatable` なデコレータは付けた数だけ同じ `decorator` の `Application` を入れ子にせず順序付きの列で表す。実行時に op を包む順の持ち主は、約束 `language.contracts.Base.DecoratorOrder`。
 
 ### bind
 
@@ -154,42 +152,43 @@ IR の構造（どの型がどのフィールドを持つか、JSON の項目名
 - `Program` 全体を渡すのは、トランスパイラが参照先（別の名前空間の型、語彙の宣言、`in` の外の宣言）を自分で探さなくて済むようにするため。何を出力するかは、基底が `View` だけから決める（言語の約束 `language.contracts.Base.Targets`（`plugins/language/spec/language.hozo`））。`View` のうち、相乗りが基底の形を知るのに使う項目は `plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」。
 - `config.seams` と `config.languageOptions` は、仕様（`Program`）からではなく、単位のトランスパイラのマニフェストから作る。同じ名前空間でも、単位ごとに違いうる（`namespaces[N]` の要素ごとに、その単位のものを持つ）。
 - `files` は、トランスパイラが単位の対象の宣言を見分けるための最小の情報。宣言ごとの印を `Program` に足さないのは、`Program` を単位によらず同じにするため。合成した model（`<viewer>.<op 名>$<引数名>`）の `span` は元の引数のもので、op と同じファイルになる。
-- `namespaces` に入るのは、どれかの単位が出力する名前空間（`main/docs/config.md`「単位の対象」「in」）。同じ名前空間を複数の単位が出力していれば、値は複数の要素を持つ。`namespaces[viewer]` のうち `index` が `config.index` と同じ要素が、この View の単位のもの。別の名前空間の型の置き場（`main/docs/config.md`「型の置き場」）は、`namespaces[M]` の要素のうち、`index` が `config.index` と同じもの、なければ `base` が `config.base` と同じ最初のもの。
+- `namespaces` に入るのは、どれかの単位が出力する名前空間（`main/docs/config.md`「単位の対象」「in」）。同じ名前空間を複数の単位が出力していれば、値は複数の要素を持つ。
+  - `namespaces[viewer]` のうち `index` が `config.index` と一致する要素がこの View の単位のもの。
+  - 別の名前空間の型の置き場（`main/docs/config.md`「型の置き場」）は、`namespaces[M]` のうち `index` が `config.index` と一致するもの、なければ `base` が `config.base` と一致する最初のもの。
 - `ViewedSignature.params` と、それが合成する model（`<viewer>.<op 名>$<引数名>`）は、`bind` で埋まる位置を呼ぶ側の引数から消した形が要るトランスパイラ（別のプロセスの op を呼ぶ口を作るもの）のためのもの。Go の基底は使わない（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ1`）。
 - `ops` の `Signature` は `main/docs/check.md`「計算」の Sig(O, viewer)。viewer が op の名前空間と同じなら `Program` の `signature` と一致する。`reads` と `pure` は viewer によらず、`Program` の `signature` と同じ値。
 - `ops` は、`export` の有無によらずすべての op を持つ。viewer が呼べる op かどうかは `Op.exported` と名前空間から分かる（`main/docs/check.md`「export」）。
 - `params` に反映する `bind` は `viewer` の名前空間の `Bind` だけ（`bind` は呼び出す側の宣言。§5.3）。
 - `viewer` が同じなら、`config`・`files`・`entries` 以外は単位によらず同じ。
-- `entries` は、単位ごとに違いうる: 単位の対象の op と、通す出力が、単位で決まる（`main/docs/check.md`「入口ごとの、求めるケース」の「入口」「流れ」）。`Entry`・`EntrySource`・`EntryStep` のフィールドは、どれも、省かない（値がなければ、`""` か `[]`）。
-
-この節の細部は、決定 LANG_ADR113 が決めた。
+- `entries` は単位ごとに違いうる。単位の対象の op と通す出力が単位で決まるため（`main/docs/check.md`「入口ごとの、求めるケース」の「入口」「流れ」）。`Entry`・`EntrySource`・`EntryStep` のフィールドはどれも省略しない（値がなければ `""` か `[]`）。
 
 ### まとめた形
 
-プラグインへの要求（`plugins/language/docs/plugin-protocol.md`「emit」）は、一つの要求に、いくつもの出力を並べる（決定 LANG_ADR58）ので、`View` を、そのまま並べず、**出力に依らない部分**（`Spec`）と、**出力ごとの部分**（`OutputView`）に分けて送る。`View` は、この二つを合わせたもので、中身は、変わらない: トランスパイラが受け取るのは、今までどおり `View`（SDK が、合わせる）。正本は `ir.hozo` の `Spec`、`OutputView`。
+プラグインへの要求（`plugins/language/docs/plugin-protocol.md`「emit」）は一つの要求に複数の出力を並べる（決定 LANG_ADR58）ため、`View` をそのまま並べず、**出力に依らない部分**（`Spec`）と**出力ごとの部分**（`OutputView`）に分けて送る。`View` はこの二つを合わせたもので中身は変わらず、トランスパイラには SDK が合成した `View` を渡す。正本は `ir.hozo` の `Spec`、`OutputView`。
 
-- **合わせ方**: `View` の `version` と `namespaces` は、`Spec` のもの。`viewer`、`config`、`files`、`entries`、`ops` は、`OutputView` のもの。`View.program` は、`Spec.program` の、`viewer` の `Namespace.decls` の末尾に、`synthesized` を、その順に足したもの（ほかの名前空間と、ほかの項目は、`Spec.program` のまま）。
-- 分け方の理由: `program`（仕様の全体）と `namespaces` は、どの出力でも同じで、要求の大きさの、ほとんどを占める。`ops` と `synthesized` は、見る側（`viewer`）で決まり、`config`、`files`、`entries` は、単位でも変わる。
-- `Spec` と `OutputView` のフィールドは、どれも、省かない（値がなければ `[]` か `{}`）。JSON での並びは `ir.hozo` のフィールド順で、`ops` のキーは FQN の辞書順。
+- **合わせ方**: `View` の `version` と `namespaces` は `Spec` から、`viewer`・`config`・`files`・`entries`・`ops` は `OutputView` から取る。`View.program` は `Spec.program` の `viewer` 名前空間の `Namespace.decls` 末尾に `synthesized` をそのまま足したもの（他の名前空間・項目は `Spec.program` のまま）。
+- 分け方の理由: `program`（仕様全体）と `namespaces` はどの出力でも同一で要求サイズの大半を占める。一方 `ops` と `synthesized` は `viewer` で決まり、`config`・`files`・`entries` は単位ごとに変わる。
+- `Spec` と `OutputView` のフィールドはどれも省略しない（値がなければ `[]` か `{}`）。JSON での並びは `ir.hozo` のフィールド順、`ops` のキーは FQN の辞書順。
 
 ## JSON
 
-- フィールド名は `plugins/language/spec/ir.hozo` の通り（lowerCamelCase）。`kind` が判別子。読み書きの決まりは、言語の基底への約束（`plugins/language/spec/language.hozo` の `language.contracts.Base` の `JSON` と `UnionJSON`）で、IR は、そのうち、書く側を、次のとおりに絞る。
-- 省略可能（`?`）のフィールドは、値がなければキーごと省く。空の列は `[]` で出す（省かない）。`null` は、出さない（決定 LANG_ADR80: `Op.returns` は void なら、`Op.body` は葉なら、ほかの省略可能な項目と同じに、キーごと省く）。読む側は、`null` を、キーがないことと同じに読む。
-- 数値は JSON の number。`duration` は整数（ナノ秒）。`int` は 64 ビットの範囲に収まることを検査 LIT_REQ1（`main/docs/types.md`「診断」）で保証する。
-- 列の順序はこの文書の「原則」の通りで、同じ入力から同じバイト列になる。`ops` のキーの順序は FQN の辞書順。
+- フィールド名は `plugins/language/spec/ir.hozo` の通り（lowerCamelCase）、`kind` が判別子。読み書きの規則は言語の基底への約束（`plugins/language/spec/language.hozo` の `language.contracts.Base` の `JSON` と `UnionJSON`）に従い、IR では書き出し側を以下のように絞る。
+- 省略可能（`?`）フィールドは値がなければキーごと省略し、空の列は `[]` で出す。`null` は出さない（決定 LANG_ADR80: `Op.returns` が void、または `Op.body` が葉の場合も同様にキーごと省略）。読み取り側は `null` をキーなしと同等に扱う。
+- 数値は JSON の number。`duration` は整数（ナノ秒）。`int` は 64 ビット範囲に収まることを検査 LIT_REQ1（`main/docs/types.md`「診断」）で保証する。
+- 列の順序はこの文書の「原則」の通りで、同じ入力から同じバイト列になる。`ops` のキーは FQN の辞書順。
 - 版の照合は `plugins/language/docs/plugin-protocol.md`「要求と応答」。
 
 ## 版
 
-`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.38"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 LANG_ADR281）は、0.6 の中にある。
+`Program.version` と `View.version` は同じ値で、現行版は `"0.38"`（決定 LANG_ADR63）。次のいずれかが変わったときに版を上げる。
 
-**版が覆うもの**（決定 LANG_ADR63）: IR の構造と、やり取りの形のほかに、マニフェストの鍵（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）と、語彙のプラグインが配る語彙の宣言（`main/docs/vocab.md`「語彙のプラグインが配る語彙」）。鍵や宣言を足せば、小さい版を、なくすか、意味を変えれば、大きい版を上げる。この決まりが効くのは、1.0 から（下の「今は、0.x」）。
+- `Program` / `View` の構造、またはプラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）
+- IR が決める名前のうち、プラグインがその値で出力を分岐するもの（核の型名、標準の分類のケース名）
 
-**今は、0.x**（決定 LANG_ADR63）: 1.0 は、最初に、外へ出す版が名乗る。それまでは、どの変更でも、版を上げ、hozoc とプラグインは、版を、ぴったり合わせる（`plugins/language/docs/plugin-protocol.md`「版の合わせ方」）。版が覆うものと、下の上げ方は、1.0 から効く。一度、作り直しが済んだ版を、未公開のまま 1.0 と名乗り、0.24 に戻した。
+構造もやり取りの形も変わらず値の意味だけが変わる変更では版を上げない（例: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含む変更は 0.6 の中で行った）。
 
-**上げ方**（決定 LANG_ADR63。1.0 から効く）: 版は「大きい版.小さい版」。足すだけの変更（項目を足す。新しい種類の値を足す。頼みごとを足す）は、小さい版を上げる。壊す変更（項目をなくす。意味を変える。プラグインが値で出力を分ける名前を変える）のときだけ、大きい版を上げ、小さい版を 0 に戻す。古いプラグインが、新しい小さい版の hozoc で動く決まり（合わせ方と、知らない項目の扱い）の持ち主は `plugins/language/docs/plugin-protocol.md`「版の合わせ方」。0.x の間は、どの変更でも、すべてのプラグインを、同じ版に合わせ直していた。
+- **版が覆う範囲**: IR の構造とやり取りの形に加え、マニフェストのキー（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）と、語彙プラグインが配る語彙宣言（`main/docs/vocab.md`「語彙のプラグインが配る語彙」）。キーや宣言の追加はマイナー版を、削除や意味変更はメジャー版を上げる（1.0 以降で有効）。
+- **0.x の運用**: `1.0` は最初の外部公開版が名乗る。それまでの 0.x ではあらゆる変更で版を上げ、hozoc とプラグインの版を完全一致させる（`plugins/language/docs/plugin-protocol.md`「版の合わせ方」）。
+- **1.0 以降の上げ方**: `<major>.<minor>` 形式。追加のみの変更（フィールド・値の種別・direction の追加）はマイナー版を上げ、破壊的変更（削除・意味変更・分岐に使う名前の変更）のみメジャー版を上げてマイナー版を 0 に戻す。互換性の照合と未知フィールドの扱いは `plugins/language/docs/plugin-protocol.md`「版の合わせ方」。
 
 過去の版ごとの変更履歴は git の履歴に残す。
-
-この節の細部は、決定 LANG_ADR281、LANG_ADR187、LANG_ADR76 が決めた。

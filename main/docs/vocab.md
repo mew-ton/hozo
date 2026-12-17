@@ -33,38 +33,43 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 
 語彙の名前空間も、単位の `namespace` に書ける（`main/docs/config.md`「単位の対象」）。語彙の型（`http` の例外、`browser.page.Route` など）を使う出力は、その語彙の名前空間に、同じ基底の単位を要る（`main/docs/config.md`「型の置き場」）。語彙のファイルの宣言は、単位の `in` によらず、いつも単位の対象の宣言（`main/docs/config.md`「in」）。デコレータだけの語彙（`valid`、`db`、`cli` など）は、型を持たないので、単位は要らない。
 
-この節の細部は、決定 LANG_ADR291 が決めた。
-
 ## 語彙のプラグインが配る語彙
 
-語彙の宣言と、その意味の解説と、出典から変えたところの持ち主は、語彙のプラグインが、マニフェストの `vocabulary` で配るファイル（決定 LANG_ADR57、MAIN_ADR1）。読み込みは「読み込み」。
+語彙の宣言と意味解説、および出典からの変更点の正本は、各語彙プラグインがマニフェストの `vocabulary` で配るファイル（決定 LANG_ADR57、MAIN_ADR1）。読み込み規則は「読み込み」。
 
 | プラグイン | ファイル | 名前空間 | 本体（確かめる決まり） |
 |---|---|---|---|
 | `http` | `plugins/http/spec/http.hozo` | `http`（宣言と解説）、`http.contracts`（実装するトランスパイラが満たす約束） | 持つ（使い方の決まり: `plugins/http/spec/requirements.hozo` の要求 `hozo.http.Requirement`。HTTP_REQ7〜） |
 | `db` | `plugins/db/spec/db.hozo` | `db`、`db.contracts` | 持つ（使い方の決まり: `plugins/db/spec/requirements.hozo` の要求 `hozo.db.Requirement`。DB_REQ11〜） |
 | `valid` | `plugins/valid/spec/valid.hozo` | `valid`、`valid.contracts` | 持つ（使い方の決まり: `plugins/valid/spec/requirements.hozo` の要求 `hozo.valid.Requirement`。VALID_REQ3〜） |
-| `cli` | `plugins/cli/spec/cli.hozo` | `cli`、`cli.contracts`（決定 CLI_ADR1） | 持つ（使い方の決まり: `plugins/cli/spec/requirements.hozo` の要求 `hozo.cli.Requirement`。CLI_REQ1〜。決定 CLI_ADR1） |
-| `design` | `plugins/design/spec/prd.hozo`、`plugins/design/spec/adr.hozo` | `prd` と、その下の `prd.actor`、`prd.usecase`、`prd.business`（設計の図の語彙）、`prd.contracts`（要求のテストの入れ物の口を出すトランスパイラが満たす約束。決定 DESIGN_ADR7）。`adr`（決定の記録の語彙。決定 DESIGN_ADR20） | 持たない |
+| `cli` | `plugins/cli/spec/cli.hozo` | `cli`、`cli.contracts`（決定 CLI_ADR1） | 持つ（使い方の決まり: `plugins/cli/spec/requirements.hozo` の要求 `hozo.cli.Requirement`。CLI_REQ1〜） |
+| `design` | `plugins/design/spec/prd.hozo`、`plugins/design/spec/adr.hozo` | `prd` と配下の `prd.actor`・`prd.usecase`・`prd.business`（設計図の語彙）、`prd.contracts`（要求テストの口の約束。決定 DESIGN_ADR7）、`adr`（決定記録の語彙。決定 DESIGN_ADR20） | 持たない |
 | `browser` | `plugins/browser/spec/browser.hozo` | `browser` と、その下の `browser.page` | 持たない |
 | `fs` | `plugins/fs/spec/fs.hozo` | `fs` | 持たない |
-| `language` | `plugins/language/spec/language.hozo`、`ir.hozo`、`plugin.hozo`、`error.hozo` | `language.contracts`（言語の基底のトランスパイラが満たす約束。決定 LANG_ADR102）、`language.ir`（IR）、`language.plugin`（プラグインとのやり取り）。プラグインを呼ぶ側と、プラグインが、どちらも知る、口の形（決定 LANG_ADR76）。デコレータは、`error` 一つ（仕様を断るときの例外に付ける。重さは `error.Severity`。決定 LANG_ADR109。書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」） | 持たない |
+| `language` | `plugins/language/spec/language.hozo`、`ir.hozo`、`plugin.hozo`、`error.hozo` | `language.contracts`（基底の約束。決定 LANG_ADR102）、`language.ir`（IR）、`language.plugin`（プロトコル。決定 LANG_ADR76）、デコレータ `error` と `error.Severity`（決定 LANG_ADR109。書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」） | 持たない |
 
-- **語彙のプラグインが、語彙を持つ**: 宣言（デコレータ、例外、model）と、実装に依らない範囲の意味を、語彙のプラグインが言う。語彙を実装するプラグイン（`go-http`、`go-sqlite`、`go-valid`、`go-cli`、`go-design`）の仕様は、その上に、その言語と保存先での具体の意味を重ねる。実装するプラグインを使う人は、そのプラグインの仕様を読む。
-- **確かめる決まりを持たない語彙のプラグインは、本体を持たない**: マニフェストは、`vocabulary` だけを書き、`wasm` を省く（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。起動されない。
-- **ファイルは、いちばん外側の名前空間ごとに、一つ**（`browser.hozo` が `browser` と `browser.page`、`prd.hozo` が `prd` と、その下の三つ）。下の名前空間は、入れ子の `namespace` で書く。大きい語彙は、下の名前空間ごとに、ファイルを分けてよい（`language` は、`language.hozo`、`ir.hozo`、`plugin.hozo` の三つ。`error.hozo` は、別: 名前空間のないデコレータ `error` と、名前空間 `error`。前の三つは、どれも、いちばん外側は `language`）。
-- **約束は、語彙の名前空間の下の `<語彙>.contracts` に置く**: 語彙のプラグインが配るものは、自分の名前空間の下にある。例外は、デコレータ `error` だけ: 名前空間の下に置かず、`@error` と書く（重さの値は、名前空間 `error` の下。決定 LANG_ADR109）。語彙を使うだけの仕様は、`<語彙>.contracts` を使わない。
-- どの語彙を、標準のプラグインとして配るかは、プラグインを作りながら決める。今の並びは、出発点の例から来たもの。プラグインの配り方は、未決: #147。
-- やり取りの運び方（標準入出力の JSON、JSON-RPC など）を言う語彙と、ファイルの形（TOML）と鍵を省いたときの値を言う語彙は、ない（未決: #337、#340）。
-- **約束の名前空間は、どの単位の対象にもならない**: 語彙のプラグインが、マニフェストの `contracts` に書く（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。単位の `namespace = "http"` は、下の名前空間も対象にするが（`main/docs/config.md`「単位の対象」）、`http.contracts` は、出力されない: `http` の型の置き場の単位を持つプロジェクトに、約束の出力が出ない。名前で指すこと（実装するプラグインのプロジェクトの、`go-design` のオプション `requirements`）は、できる。
+- **語彙のプラグインが語彙を持つ**: 宣言（デコレータ・例外・model）と実装非依存の意味は語彙プラグインが定義し、言語実装側プラグイン（`go-http`、`go-sqlite`、`go-valid`、`go-cli`、`go-design`）がその上に言語・保存先固有の意味を重ねる。
+- **検証ロジックを持たない語彙プラグインは本体を持たない**: マニフェストには `vocabulary` だけを書き `wasm` を省略する（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。起動されない。
+- **ファイル分割**: 原則として最外の名前空間ごとに 1 ファイルとし（`browser.hozo`、`prd.hozo`）、子名前空間は入れ子の `namespace` で書く。
+  - 大きい語彙は子名前空間ごとに分割してよい（`language` は `language.hozo`・`ir.hozo`・`plugin.hozo` に分割。`error.hozo` はグローバルなデコレータ `error` と名前空間 `error` を持つ例外）。
+- **約束の置き場**: `<語彙>.contracts` 配下に置く（唯一の例外はグローバルな `@error`。重さのみ名前空間 `error` 配下）。語彙を使うだけの仕様は `<語彙>.contracts` を使わない。
+- 標準プラグインのラインナップは実装を進めながら決める。配布方法は未決: #147。
+- 通信の運び方（標準入出力 JSON・JSON-RPC 等）や設定ファイル形式（TOML 等）を記述する語彙はまだない（未決: #337、#340）。
+- **約束の名前空間はどの単位の対象にもならない**: 語彙プラグインがマニフェストの `contracts` に明記する（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。
+  - 単位の `namespace = "http"` は子名前空間も対象とするが、`http.contracts` は出力されない。名前で参照すること（`go-design` のオプション `requirements` 等）は可能。
 
 ### 解釈されなくてよいデコレータ
 
-語彙のプラグインが配る語彙で、核の印 `@hint`（`main/docs/grammar.md`「decorator の宣言」）を持つのは、語彙のプラグイン design が配る二つの語彙: 設計の図の語彙の七つ（`prd.ref`、`prd.retired`、`prd.actor.human`、`prd.actor.bot`、`prd.actor.ai`、`prd.usecase.of`、`prd.business.flow`。決定 DESIGN_ADR18、DESIGN_ADR7）と、決定の記録の語彙 `adr` の、すべて。読むトランスパイラ（`go-design`、`rust-design`）を並べていない設定で書いても、warning（CFG_REQ19。`main/docs/config.md`「解釈するトランスパイラ」）は、出ない。
+核の印 `@hint`（`main/docs/grammar.md`「decorator の宣言」）を持つ標準語彙デコレータは、語彙プラグイン `design` が配る次の 2 系統（決定 DESIGN_ADR18、DESIGN_ADR7）。
 
-- 理由: どれも、振る舞いにも、出力の中身にも効かず、設計を説明するだけ。読まれなくても、落ちるものがない。
-- 語彙のプラグイン language が配るデコレータ `error` も、`@hint` を持つ。理由は、別: 読むのは、プラグインのテスト（`main/hozotest` の `ErrorCodes`）で、トランスパイラではない。
-- ほかの語彙のデコレータ（`db`、`http`、`valid`、`cli`、`browser`、`browser.page`、`fs`）は、持たない。状態の置き場（`fs.files`、`browser.localStorage`）も、振る舞いに効くので、持たない: 解釈するトランスパイラのいない設定で、単位の対象に書けば、CFG_REQ19 が出る（人が中身を書いている、という事実の提示）。
+- 設計図の語彙の 7 つ: `prd.ref`、`prd.retired`、`prd.actor.human`、`prd.actor.bot`、`prd.actor.ai`、`prd.usecase.of`、`prd.business.flow`
+- 決定記録の語彙 `adr` のすべてのデコレータ
+
+これらを読むトランスパイラ（`go-design`、`rust-design`）を並べていない設定で使っても warning（CFG_REQ19。`main/docs/config.md`「解釈するトランスパイラ」）は出ない。
+
+- 理由: どれも振る舞いや出力の中身に影響せず設計を説明するだけのため。
+- 語彙プラグイン `language` の `@error` も `@hint` を持つ。これはトランスパイラではなくプラグインのテスト（`main/hozotest` の `ErrorCodes`）が読むため。
+- その他の語彙のデコレータ（`db`、`http`、`valid`、`cli`、`browser`、`browser.page`、`fs`）は `@hint` を持たない。状態の置き場（`fs.files`、`browser.localStorage`）も振る舞いに効くため、解釈するトランスパイラがない設定で単位の対象に書けば CFG_REQ19 が出る（人が中身を書いている事実の提示）。
 
 ## 語彙のプラグインが配らない語彙
 
