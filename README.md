@@ -736,4 +736,4 @@ Hozo is unreleased at version 0.x, with no compatibility guarantees between vers
 
 ## Documentation
 
-Public-facing documentation pages will be prepared by the v1 release. Internal design documents in this repository start at [docs/README.md](docs/README.md) (in Japanese).
+Public-facing documentation pages will be prepared by the v1 release. Repository conventions and the map of internal specifications start at [CONTRIBUTING.md](CONTRIBUTING.md) (in Japanese).

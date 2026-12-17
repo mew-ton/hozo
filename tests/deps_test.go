@@ -14,7 +14,7 @@ import (
 )
 
 // repoPath は、このリポジトリの Go のモジュールの、パスの頭（リポジトリのルートは、モジュールではない。モジュールは、main/ と、
-// プラグインごとと、ほか。docs/packages.md「モジュール」）。import パスから、これを除くと、リポジトリのルートからの相対パスになる。
+// プラグインごとと、ほか。CONTRIBUTING.md「Go モジュール」）。import パスから、これを除くと、リポジトリのルートからの相対パスになる。
 const repoPath = "github.com/mew-ton/hozo/"
 
 // modules は、リポジトリの Go のモジュール: ルートからの相対パス（go.mod の置き場）→ go.mod の中身。module が repoPath で始まらない
@@ -137,54 +137,18 @@ func moduleImports(t *testing.T, tests bool) map[string][]string {
 	return out
 }
 
-var codeSpanRE = regexp.MustCompile("`([^`]+)`")
+var _ = expectedImports
 
-// documentedImports は docs/packages.md「依存の向き」の表（パッケージ → import するパッケージ）を読む。
-func documentedImports(t *testing.T) map[string][]string {
-	t.Helper()
-	data, err := os.ReadFile(filepath.Join("..", "docs", "packages.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	out := map[string][]string{}
-	section := ""
-	for _, line := range strings.Split(string(data), "\n") {
-		if strings.HasPrefix(line, "## ") {
-			section = strings.TrimPrefix(line, "## ")
-			continue
-		}
-		if section != "依存の向き" || !strings.HasPrefix(line, "| `") {
-			continue
-		}
-		cells := strings.Split(strings.Trim(line, "|"), "|")
-		if len(cells) < 2 {
-			t.Fatalf("表の行を読めない: %s", line)
-		}
-		pkg := codeSpanRE.FindStringSubmatch(cells[0])
-		if pkg == nil {
-			t.Fatalf("表の行を読めない: %s", line)
-		}
-		deps := []string{}
-		for _, m := range codeSpanRE.FindAllStringSubmatch(cells[1], -1) {
-			deps = append(deps, m[1])
-		}
-		sort.Strings(deps)
-		if _, dup := out[pkg[1]]; dup {
-			t.Errorf("docs/packages.md「依存の向き」に %s が二度ある", pkg[1])
-		}
-		out[pkg[1]] = deps
-	}
-	if len(out) == 0 {
-		t.Fatal("docs/packages.md「依存の向き」の表を読めなかった")
-	}
-	return out
-}
-
-// TestDocumentedDependencies は docs/packages.md「依存の向き」の表が、Go のパッケージの実際の import（テストでないファイル）と
+// TestDocumentedDependencies は expectedImports（tests/deps_expected_test.go）が、Go のパッケージの実際の import（テストでないファイル）と
 // 同じであることを確かめる: あるパッケージはすべて表にあり、表のパッケージはすべてあり、import するパッケージの集合が等しい。
-// 表が持ち主なので、import を足したら表にも足す（足してよい向きかを、そのときに考える）。
+// 表が持ち主なので、import を足したら表にも足す（足してよい向きかは CONTRIBUTING.md「依存境界」で確認する）。
 func TestDocumentedDependencies(t *testing.T) {
-	want := documentedImports(t)
+	want := make(map[string][]string, len(expectedImports))
+	for p, deps := range expectedImports {
+		cp := append([]string(nil), deps...)
+		sort.Strings(cp)
+		want[p] = cp
+	}
 	got := moduleImports(t, false)
 	var pkgs []string
 	for p := range want {
@@ -201,16 +165,16 @@ func TestDocumentedDependencies(t *testing.T) {
 		g, exists := got[p]
 		switch {
 		case !documented:
-			t.Errorf("パッケージ %s が docs/packages.md「依存の向き」の表にない（import: %s）", p, strings.Join(g, "、"))
+			t.Errorf("パッケージ %s が tests/deps_expected_test.go の expectedImports にない（import: %s）", p, strings.Join(g, "、"))
 		case !exists:
-			t.Errorf("docs/packages.md「依存の向き」の %s というパッケージはない", p)
+			t.Errorf("tests/deps_expected_test.go の expectedImports の %s というパッケージはない", p)
 		case strings.Join(w, " ") != strings.Join(g, " "):
-			t.Errorf("%s の import が docs/packages.md「依存の向き」と違う:\n  文書: %s\n  実際: %s", p, strings.Join(w, "、"), strings.Join(g, "、"))
+			t.Errorf("%s の import が tests/deps_expected_test.go の expectedImports と違う:\n  表: %s\n  実際: %s", p, strings.Join(w, "、"), strings.Join(g, "、"))
 		}
 	}
 }
 
-// TestDependencyRules は docs/packages.md「依存の向き」の箇条書きの規則のうち、Go のモジュールが確かめないものを、テストのファイルの
+// TestDependencyRules は CONTRIBUTING.md「依存境界」の規則のうち、Go のモジュールが確かめないものを、テストのファイルの
 // import も含めて確かめる。本体の中（main/internal）を、外から見ないことは、Go が確かめる（internal の仕組み。モジュールが別なので、
 // 例外は、ない）。
 func TestDependencyRules(t *testing.T) {
@@ -243,7 +207,7 @@ func TestDependencyRules(t *testing.T) {
 	}
 }
 
-// TestModuleRequires は、Go のモジュールの go.mod が、決まりのとおりであること（docs/packages.md「モジュール」）: このリポジトリの
+// TestModuleRequires は、Go のモジュールの go.mod が、決まりのとおりであること（CONTRIBUTING.md「Go モジュール」）: このリポジトリの
 // モジュールを require したら、同じ go.mod の replace が、リポジトリの中の、その置き場を、相対パスで指す。プラグインのモジュールが
 // require してよいのは、マニフェストの requires に書いたプラグインと、language と、plugins/go/runtime（TestDependencyRules と同じ線引き）と、
 // テストの補助のための、本体（main）。

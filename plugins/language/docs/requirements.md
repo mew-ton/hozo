@@ -84,7 +84,7 @@
 
 プラグインは WASM サンドボックス内で動き、標準入出力の JSON で IR をやり取りする。Go で書くプラグインは `plugins/language/go/` 配下のパッケージ（IR 型 `ir`、やり取りの型と口 `plugin`、ハンドラ SDK `sdk`）を import して実装する。
 
-IR の構造の正本は仕様 `plugins/language/spec/ir.hozo`、正規化・JSON・版の正本は `plugins/language/docs/ir.md`。Go の `ir` パッケージの型は `ir.hozo` から生成し、JSON スキーマ `plugins/language/schema/ir.schema.json` は `ir` パッケージから生成する（`docs/packages.md`「生成するもの」）。生成物の一致は `docs/testing.md`「生成物の一致」で検証する。
+IR の構造の正本は仕様 `plugins/language/spec/ir.hozo`、正規化・JSON・版の正本は `plugins/language/docs/ir.md`。Go の `ir` パッケージの型は `ir.hozo` から生成し、JSON スキーマ `plugins/language/schema/ir.schema.json` は `ir` パッケージから生成する（`CONTRIBUTING.md`「生成物と自己生成（`make generate`）」）。生成物の一致は `CONTRIBUTING.md`「生成物の一致」で検証する。
 
 ### 出力を推論しない
 
@@ -149,7 +149,7 @@ IR の構造の正本は仕様 `plugins/language/spec/ir.hozo`、正規化・JSO
 
 | 書くもの | 書き方 | 例 |
 |---|---|---|
-| 要求 | 持ち主の仕様にある要求分類（`classify Requirement of never`）のケース。名前は `<接頭語>_REQ<番号>`（接頭語は `spec/decisions/README.md`「番号とファイル」の表。本体規則のみ分野名 `RES`/`CFG`/`TYPE` 等。番号は追加順で使い回さない）。形・振る舞いの要求と断る要求を同じ分類に並べる（語彙プラグインのみ二分類: 下述） | `GOVALID_REQ8` |
+| 要求 | 持ち主の仕様にある要求分類（`classify Requirement of never`）のケース。名前は `<接頭語>_REQ<番号>`（接頭語は `CONTRIBUTING.md`「番号とファイル」の表。本体規則のみ分野名 `RES`/`CFG`/`TYPE` 等。番号は追加順で使い回さない）。形・振る舞いの要求と断る要求を同じ分類に並べる（語彙プラグインのみ二分類: 下述） | `GOVALID_REQ8` |
 | 断り方・知らせ方 | `exception` の宣言。名前で中身を表す。説明には位置（診断が指す宣言）とメッセージに示す内容だけを書き、条件自体は書かない（条件の持ち主は指した要求） | `exception UncheckableArm;` |
 | 例外と要求の結び付け | 例外に二つのデコレータを付ける。`@prd.ref(要求)` は設計上のつながり、`@error(要求, 重さ)` は表示するエラーコードと重さ | 下の例 |
 

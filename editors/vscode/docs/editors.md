@@ -37,7 +37,7 @@ TextMate の文法（`editors/vscode/syntaxes/hozo.tmLanguage.json`）で色を�
 
 色を分けるもの: 予約語と文脈キーワード（`main/docs/grammar.md`「予約語」）、デコレータ（`@` から名前まで。名前空間の修飾を含む）、型の位置の名前と値・実行の位置の名前（§3.3 の命名規則に沿う）、リテラル（`main/docs/grammar.md`「リテラル」）、コメントとドキュメンテーションコメント（中の `@param` / `@throws` / `@see` も分ける）。文脈キーワードは、決まった位置でだけ色を付ける（位置は「TextMate の文法」の表）。
 
-予約語と文脈キーワードの一覧は `main/docs/grammar.md`「予約語」が持ち主。文法の予約語の部分を、そこから作る道は「TextMate の文法」。一覧の一致は `docs/testing.md`「予約語の一致」で確かめる。
+予約語と文脈キーワードの一覧は `main/docs/grammar.md`「予約語」が持ち主。文法の予約語の部分を、そこから作る道は「TextMate の文法」。一覧の一致は `CONTRIBUTING.md`「予約語の一致」で確かめる。
 
 ## TextMate の文法
 
@@ -68,7 +68,7 @@ TextMate の文法（`editors/vscode/syntaxes/hozo.tmLanguage.json`）で色を�
 | コメント | `comment.line.double-slash.hozo`、`comment.block.hozo` | |
 | ドキュメンテーションコメント | `comment.block.documentation.hozo` | 中の `@param` / `@throws` / `@see` は `storage.type.class.jsdoc`、続く名前は `variable.other.jsdoc`。行の頭の、デコレータのタグ（`@adr.context`。`main/docs/grammar.md`「ドキュメンテーションコメント」）は、`@` と名前を、宣言の前のデコレータと同じ scope（`entity.name.function.decorator.hozo`） |
 
-- 予約語の部分は `main/internal/tools/tmgrammar` が `token.Keywords` から生成する（`docs/packages.md`「生成するもの」）。それ以外のパターンも同じ道具の中（`grammar.go`）に手で書き、ファイル全体を `cd main && go generate ./internal/tools/tmgrammar`（道具の `main.go` の `go:generate`）で決定的に生成する。生成物とのずれは `main/internal/tools/tmgrammar` のテストと CI が見る（`docs/testing.md`「生成物の一致」）。
+- 予約語の部分は `main/internal/tools/tmgrammar` が `token.Keywords` から生成する（`CONTRIBUTING.md`「生成物と自己生成（`make generate`）」）。それ以外のパターンも同じ道具の中（`grammar.go`）に手で書き、ファイル全体を `cd main && go generate ./internal/tools/tmgrammar`（道具の `main.go` の `go:generate`）で決定的に生成する。生成物とのずれは `main/internal/tools/tmgrammar` のテストと CI が見る（`CONTRIBUTING.md`「生成物の一致」）。
 - `is`、`omit`、`condition` は予約語ではない（`main/docs/grammar.md`「予約語」）ので、どのパターンにも現れない。
 - 文法のテストは `editors/vscode/test/`。`vscode-textmate` + `vscode-oniguruma` で、コーパス・語彙のプラグインの語彙・`main/spec/cli.hozo` を字句に分け、選んだ字句の scope がこの表の通りであることを `npm test` で確かめる。
 - 型の位置と値の位置の区別は TextMate では位置の規則でしか付けられない。残りは命名規則（§3.3）に頼り、正確な区別は、semantic tokens に任せる（「シンタックスハイライト」、`main/docs/lsp.md`「段階 4 の後」）。

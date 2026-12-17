@@ -7,7 +7,7 @@
 
 ほかのことの持ち主は、仕様のファイル（決定 REPO_ADR118、MAIN_ADR1）:
 
-- 話す範囲と、各機能の中身（通信、ライフサイクル、プロジェクト、診断、プラグインの診断と許し、定義へジャンプ、ホバー、ドキュメントのシンボル）: `main/spec/lsp.hozo` の要求 `hozo.lsp.server.Requirement`。満たすのは `main/internal/lsp` のテスト（`docs/testing.md`「単体テスト」）。
+- 話す範囲と、各機能の中身（通信、ライフサイクル、プロジェクト、診断、プラグインの診断と許し、定義へジャンプ、ホバー、ドキュメントのシンボル）: `main/spec/lsp.hozo` の要求 `hozo.lsp.server.Requirement`。満たすのは `main/internal/lsp` のテスト（`CONTRIBUTING.md`「単体テスト」）。
 - 入口の op と、やり取りの形: `main/spec/lsp.hozo` の名前空間 `hozo.lsp`（形は、Go の型 `main/internal/lsp/protocol` の写し。持ち主を移す条件は、そのファイルの頭）。
 - 言語サーバーだけが出す診断（LSP_REQ*）の、エラーコードと条件と重さ: `main/spec/diagnostics/hozoc.hozo` の分類 `hozo.diagnostics.Hozoc` の、要求のケースと、断り方の例外。
 
