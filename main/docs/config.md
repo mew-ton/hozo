@@ -4,7 +4,7 @@
 
 プロジェクトの設定ファイル `hozo.toml` の形と読み方、設定に関わる検査（CFG_REQ*）。出力の単位の一覧として設定する（決定 MAIN_ADR307）。読むのは `main/internal/config`。
 
-hozoc 本体は、特定の言語を知らない。どの言語のコードも、単位に書いたトランスパイラが出す（`plugins/language/docs/plugin-protocol.md`「この文書が決めること」）。この文書が決めるのは、どのトランスパイラを、どの名前空間に、どのオプションで起動するかと、その組み合わせが成り立つための規則（基底と相乗り、継ぎ目、型の置き場）。
+hozoc 本体は、特定の言語を知らない。どの言語のコードも、単位に書いたトランスパイラが出す（`plugins/language/spec/plugin-protocol.hozo`「この文書が決めること」）。この文書が決めるのは、どのトランスパイラを、どの名前空間に、どのオプションで起動するかと、その組み合わせが成り立つための規則（基底と相乗り、継ぎ目、型の置き場）。
 
 ## 置き場と探し方
 
@@ -18,7 +18,7 @@ hozoc 本体は、特定の言語を知らない。どの言語のコードも�
 ```toml
 [hozo]                              # 全体の設定。省略できる
 sources      = ["**/*.hozo"]        # ルートからの glob。既定はこの一つ。各単位の out の下と、plugin_dirs の下は常に除く（隠しディレクトリは除かない）
-plugin_dirs  = ["plugins"]          # プラグインを探すディレクトリ（plugins/language/docs/plugin-protocol.md「探索」）。ルートからの相対パス。既定は []
+plugin_dirs  = ["plugins"]          # プラグインを探すディレクトリ（plugins/language/spec/plugin-protocol.hozo「探索」）。ルートからの相対パス。既定は []
 vocabularies = ["acme"]             # 語彙を読むプラグインの名前（`main/docs/vocab.md`「読み込み」）。既定は []
 projects     = ["../apps/analyzer"] # 別のプロジェクトのディレクトリ（「別の場所の定義」）。ルートからの相対パス。既定は []
 imports      = ["../shared/*.hozo"] # このプロジェクトの定義として読む、別の場所の .hozo（同上）。ルートからの glob。既定は []
@@ -30,7 +30,7 @@ module = "example.com/shop-server"
 
 [[emit]]                            # 出力の単位。いくつでも書ける。書いた順が「設定の順」
 namespace   = "type"                # 必須。視点の名前空間（FQN）
-transpilers = ["go", "go-valid"]    # 必須。一つ以上。トランスパイラの名前（plugins/language/docs/plugin-protocol.md「探索」）。基底を一つと、それに相乗りするもの（「基底と相乗り」）
+transpilers = ["go", "go-valid"]    # 必須。一つ以上。トランスパイラの名前（plugins/language/spec/plugin-protocol.hozo「探索」）。基底を一つと、それに相乗りするもの（「基底と相乗り」）
 out         = "gen/type"            # 必須。ルートの下のディレクトリを、ルートからの相対パスで
 
 [[emit]]
@@ -86,14 +86,14 @@ out         = "cmd/gen"
 
 `[[emit]]` の一つが**単位**。一つの単位は、どのファイルを（`in`）、どの名前空間から見て（`namespace`）、どのトランスパイラで（`transpilers`）、どのオプションで（`options`）、どこへ書き出すか（`out`）の組。
 
-- 設定が選ぶのはトランスパイラで、プラグインではない（二つの言葉の定義は `plugins/language/docs/plugin-protocol.md`「この文書が決めること」）。プラグインを入れるとトランスパイラが増え、設定はその中から使うものを名前で選ぶ。
+- 設定が選ぶのはトランスパイラで、プラグインではない（二つの言葉の定義は `plugins/language/spec/plugin-protocol.hozo`「この文書が決めること」）。プラグインを入れるとトランスパイラが増え、設定はその中から使うものを名前で選ぶ。
 - 名前空間ごとのテーブルに `language` と `plugins` を書き、子の名前空間が継ぐ形（§4.5）をやめた理由: 「プラグインが処理を決める」形は、どの設定がどの出力を作るのかが読み取りにくい。単位にすれば、入力・視点・変換・出力先が一か所に並ぶ（Vite の「プラグインを入れる」と「設定で使う」の分け方と同じ）。同じ名前空間から、トランスパイラごとに別の出力先へ書き出すこともできる。
-- `transpilers` の名前からトランスパイラを探す手続き（どのプラグインのものか、見つからないとき、二つ以上あるとき）は `plugins/language/docs/plugin-protocol.md`「探索」。
-- `transpilers` に書く順は、起動の順（`plugins/language/docs/plugin-protocol.md`「起動」）と診断の並びにだけ効く。書いた順を入れ替えても、書き出すファイルは変わらない（依存しているものを先に書く必要はない）。
+- `transpilers` の名前からトランスパイラを探す手続き（どのプラグインのものか、見つからないとき、二つ以上あるとき）は `plugins/language/spec/plugin-protocol.hozo`「探索」。
+- `transpilers` に書く順は、起動の順（`plugins/language/spec/plugin-protocol.hozo`「起動」）と診断の並びにだけ効く。書いた順を入れ替えても、書き出すファイルは変わらない（依存しているものを先に書く必要はない）。
 
 ## 基底と相乗り
 
-トランスパイラは、マニフェストの `requires`（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）に、依存する相手の名前を書く。相手は、トランスパイラか、プラグイン（決定 LANG_ADR57）。
+トランスパイラは、マニフェストの `requires`（`plugins/language/spec/plugin-protocol.hozo`「マニフェスト `hozo-plugin.toml`」）に、依存する相手の名前を書く。相手は、トランスパイラか、プラグイン（決定 LANG_ADR57）。
 
 **名前が、どちらを指すかは、相手のマニフェストが提供するもので決まる**（名前の形でも、探す順でも、決めない）。
 
@@ -159,7 +159,7 @@ module = "example.com/shop-server"
 | 言葉 | 定義 |
 |---|---|
 | **継ぎ目** | op の中身の前と後に、何でも置ける口。基底が、そのデコレータの付いた op を二層で出す: op の**中身**（生成した配線の本体か、葉の実装）と、継ぎ目に制御を渡す**外側**。継ぎ目の中身（前後に置くもの）は、その継ぎ目を宣言したトランスパイラが出す |
-| **単位の継ぎ目** | 単位のトランスパイラの、マニフェストの `seams`（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）を合わせたもの: デコレータの FQN と、それを宣言したトランスパイラの組の集まり |
+| **単位の継ぎ目** | 単位のトランスパイラの、マニフェストの `seams`（`plugins/language/spec/plugin-protocol.hozo`「マニフェスト `hozo-plugin.toml`」）を合わせたもの: デコレータの FQN と、それを宣言したトランスパイラの組の集まり |
 
 - **継ぎ目を持つのは本体のないデコレータ。** 本体のないデコレータを op を包む処理として解釈するなら継ぎ目を宣言し、語彙として読むだけなら宣言しない（どちらかはプラグインが決め、仕様では言い分けない。決定 LANG_ADR281）。
   - 本体のあるデコレータ（`main/docs/grammar.md`「デコレータの本体」）は包み方が仕様にあるため基底が本体から外側を作り、継ぎ目を持たない（Go なら `plugins/go/spec/go.hozo` の `Requirement.GO_REQ11`。継ぎ目を宣言していれば GO_REQ21）。
@@ -169,7 +169,7 @@ module = "example.com/shop-server"
 - デコレータは FQN で書く。照らす相手は、適用の `Application.decorator`（名前付きデコレータは、汎用のデコレータに展開済み。`plugins/language/spec/ir-spec.hozo`「デコレータの適用」）なので、書くのは汎用のデコレータの FQN。op 以外の宣言への適用は、継ぎ目を持たない。
 - **同じ単位の二つのトランスパイラが、同じデコレータの継ぎ目を宣言していれば CFG_REQ16。** 継ぎ目の中身を出す者を、一人に決めるため（同じファイルを二人が出す CFG_REQ1 と同じ向き）。単位に並べただけで出る（そのデコレータが付いているかは見ない）。別の単位でなら、同じデコレータを別のトランスパイラが宣言していてよい。
 - **継ぎ目を宣言する者がなければ、継ぎ目は出ない。** 単位の継ぎ目にないデコレータの適用に、基底は継ぎ目を出さない。設定のどのトランスパイラも解釈しないデコレータを、知らせる決まりは「解釈するトランスパイラ」（CFG_REQ19）。逆に、単位の継ぎ目にあるデコレータが、単位の対象のどの op にも付いていなくても、何も出ず、診断もない。`seams` に書いた FQN のデコレータが宣言されているかも、確かめない（その語彙を読み込まないプロジェクトで、そのプラグインのほかのトランスパイラが使えなくならないように）。
-- **プロジェクトの中のプラグイン。** プロジェクトが自分で宣言したデコレータに継ぎ目が要るなら、それを宣言するプラグインをプロジェクトの `plugin_dirs`（`plugins/language/docs/plugin-protocol.md`「探索」の 1）に置き、単位の `transpilers` に、そのトランスパイラを書く。設定だけで継ぎ目を足す方法（`hozo.toml` に書く、など）はない: 継ぎ目には、中身を出す者が要る。プラグインを置かないなら、そのデコレータは印で、処理は配線の中の op の呼び出しとして書く。
+- **プロジェクトの中のプラグイン。** プロジェクトが自分で宣言したデコレータに継ぎ目が要るなら、それを宣言するプラグインをプロジェクトの `plugin_dirs`（`plugins/language/spec/plugin-protocol.hozo`「探索」の 1）に置き、単位の `transpilers` に、そのトランスパイラを書く。設定だけで継ぎ目を足す方法（`hozo.toml` に書く、など）はない: 継ぎ目には、中身を出す者が要る。プラグインを置かないなら、そのデコレータは印で、処理は配線の中の op の呼び出しとして書く。
 - **継ぎ目が掛かるのは、op を持つ名前空間の出力。** 継ぎ目は単位ごとのもので、同じ名前空間の二つの単位でも、宣言したトランスパイラを並べた単位の出力にだけある。単位を置かない名前空間の op には、基底の出力がないので、継ぎ目もない。別の名前空間の op を呼ぶ側の出力は、相手の op の継ぎ目について何も持たない（Go なら `plugins/go/spec/go.hozo` の `Requirement.GO_REQ10` の「内側のフォルダと、別の名前空間」）。
 - 基底が自分の `seams` を宣言してもよい（口も中身も、自分で出す）。継ぎ目を宣言する相乗りは、継ぎ目を支える基底を `requires` に書く（継ぎ目を知らない基底の単位では、宣言しても口が出ない）。
 
@@ -179,7 +179,7 @@ module = "example.com/shop-server"
 
 | 言葉 | 定義 |
 |---|---|
-| **解釈する** | トランスパイラが、マニフェストの `interprets` か `seams`（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）に、そのデコレータの FQN を書いていること。語彙のプラグイン（同「語彙のプラグイン」）は、数えない: 検査するだけで、出力を作らない |
+| **解釈する** | トランスパイラが、マニフェストの `interprets` か `seams`（`plugins/language/spec/plugin-protocol.hozo`「マニフェスト `hozo-plugin.toml`」）に、そのデコレータの FQN を書いていること。語彙のプラグイン（同「語彙のプラグイン」）は、数えない: 検査するだけで、出力を作らない |
 | **設定が解釈するデコレータ** | `hozo.toml` の、すべての単位の、すべてのトランスパイラが解釈するデコレータを、合わせたもの |
 
 CFG_REQ19 を出すのは、デコレータの適用が、次のすべてに当たるとき。
@@ -210,7 +210,7 @@ CFG_REQ19 を出すのは、デコレータの適用が、次のすべてに当�
 - **約束の名前空間は、どの単位の対象にもならない**（決定 LANG_ADR57）: 語彙を読むプラグイン（`main/docs/vocab.md`「読み込み」）が、マニフェストの `contracts` に書いた名前空間と、その下は、上の手続きによらず、対象にする単位がない（`namespace = "http"` の単位は、`http.contracts` を出力しない。`namespace = "http.contracts"` と書いた単位も、何も出力しない）。
 - どの単位の対象にもならない名前空間は出力せず、エラーにもしない（人の操作や外部のシステムのように、コードを生成しない部分をモデルに含められる。`spec/requirements.hozo`「モデルが先」）。検査は出力しない名前空間にも同じに掛かる。
 - **単位の `namespace` には、宣言を持つどの名前空間も書ける。** `state` も `op` も持たない、型だけの名前空間（共有の型）も、語彙の名前空間（`main/docs/vocab.md`「語彙の名前空間」）も書ける。型だけの名前空間の単位は、基底がその型を出すだけの単位になる（`transpilers = ["go"]`）。書けない名前空間を定めていた規則（前の ID の CFG-8）は、なくなった（「診断」）。
-- 単位 U での名前空間 N の出力先 Dir(U, N) は、`U.out` に、`U.namespace` から N までのセグメントをパスにして足したもの（N が `U.namespace` 自身なら `U.out`、`namespace = "server"` の単位での `server.admin` なら `<out>/admin`）。トランスパイラは、U での N のファイルを Dir(U, N) の下に置く（そこでないパスを返せば PLG_REQ1。`plugins/language/docs/plugin-protocol.md`「emit」）。
+- 単位 U での名前空間 N の出力先 Dir(U, N) は、`U.out` に、`U.namespace` から N までのセグメントをパスにして足したもの（N が `U.namespace` 自身なら `U.out`、`namespace = "server"` の単位での `server.admin` なら `<out>/admin`）。トランスパイラは、U での N のファイルを Dir(U, N) の下に置く（そこでないパスを返せば PLG_REQ1。`plugins/language/spec/plugin-protocol.hozo`「emit」）。
 - 単位の出力先は `out` とその下のすべて。二つの単位の `out` が同じか、一方が他方の下にあれば CFG_REQ10（比べるのは、`./` や余分な `/` を取り除いたパス。「形」の CFG_REQ3 で使えなかった単位は比べない）。出力先ごとの記録（`main/spec/cli.hozo` の `write`の `.hozoc-outputs.json`）と、Dir(U, N) の持ち主を一つに決めるため。
 - 同じ名前空間を対象にする複数の単位は、互いに独立。それぞれが自分の `out` に、自分のトランスパイラの出力をすべて持つ。
 
@@ -219,7 +219,7 @@ CFG_REQ19 を出すのは、デコレータの適用が、次のすべてに当�
 - `in` は、単位が出力する範囲をファイルで絞る。glob の書き方は `sources` と同じで、照らす相手は読み込んだユーザーのファイル（`sources` に合い、除かれなかったもの）。`in` はファイルを読み足さない。省略すれば、読み込んだすべてのファイル。
 - 語彙のファイル（`Span.file` が `hozo:` で始まるもの。`plugins/language/spec/ir-spec.hozo`「Program」）は、`in` によらず、いつも合ったものとして扱う。語彙の名前空間の単位が、`in` を書かなくても、書いても、その宣言を出力できるようにするため。
 - **単位の対象の宣言**は、単位の対象の名前空間の宣言のうち、`in` に合うファイル（と語彙のファイル）に書かれたもの。対象の名前空間が、そういう宣言を一つも持たなければ、その単位はその名前空間を出力しない（トランスパイラも起動しない）。
-- 単位 `U` と、`U` が出力する名前空間 `N`（単位の対象の宣言を一つでも持つ対象名前空間）の組 `(U, N)` を**出力**と呼ぶ。出力ごとにトランスパイラを起動し（`plugins/language/docs/plugin-protocol.md`「起動」）、`Dir(U, N)` に書き出す（`main/spec/cli.hozo` の `write`）。
+- 単位 `U` と、`U` が出力する名前空間 `N`（単位の対象の宣言を一つでも持つ対象名前空間）の組 `(U, N)` を**出力**と呼ぶ。出力ごとにトランスパイラを起動し（`plugins/language/spec/plugin-protocol.hozo`「起動」）、`Dir(U, N)` に書き出す（`main/spec/cli.hozo` の `write`）。
   - 類似用語の区別: 基底が一つの出力に何の宣言を出すかが**出力の対象**（Go なら `plugins/go/spec/go.hozo` の `Requirement.GO_REQ1`）、1 回の `hozoc build` がどの出力を書き出すかが**書き出しの対象**（`main/spec/cli.hozo` の `write`）。
 - 検査は変わらない。`sources` の全体を一つのプログラムとして読み、検査する。`in` が絞るのは出力だけ。
 - `in` の外の宣言が出力にどう現れるかは、言語の約束 `language.contracts.Base.Targets`（`plugins/language/spec/language.hozo`）が決める（型と状態は `in` によらずすべて出し、op は `in` に合うものだけを出す）。その言語での形は、基底の文書が決める（Go なら `plugins/go/spec/go.hozo` の `Requirement.GO_REQ1`）。

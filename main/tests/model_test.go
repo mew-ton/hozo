@@ -202,7 +202,7 @@ func TestModelCorpus(t *testing.T) {
 
 	t.Run("cli.md emit/どのトランスパイラもファイルを返さなければ、何も書かない", func(t *testing.T) {
 		// shop は単位の対象（出力する名前空間）だが、その単位のトランスパイラ none はファイルを返さない。hozoc 本体は
-		// コードを出力しない（plugins/language/docs/plugin-protocol.md「この文書が決めること」）ので、emit は何も書かない。印のデコレータ
+		// コードを出力しない（plugins/language/spec/plugin-protocol.hozo「この文書が決めること」）ので、emit は何も書かない。印のデコレータ
 		// （@marks.*）も何も生成しない。前回の出力（.hozoc-outputs.json にあるもの）は古いファイルとして消え、記録も残らない
 		// （main/spec/cli.hozo の write の手順の 5 と 7）。
 		dir := t.TempDir()

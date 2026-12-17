@@ -492,7 +492,7 @@ func TestBrokenView(t *testing.T) {
 }
 
 // TestHandler は、プラグインの入口（Handler）: 要求の View から出力し、診断は応答の errors で返す
-// （plugins/language/docs/plugin-protocol.md「emit」）。提供するトランスパイラは go-cli の一つ。import は持たない。
+// （plugins/language/spec/plugin-protocol.hozo「emit」）。提供するトランスパイラは go-cli の一つ。import は持たない。
 func TestHandler(t *testing.T) {
 	view := loadViews(t, "commands")[0]
 	root := newRoot(t)
@@ -530,7 +530,7 @@ func TestHandler(t *testing.T) {
 	}
 }
 
-// TestProtocol は、JSON の要求を sdk.Run に通したときの応答の形（plugins/language/docs/plugin-protocol.md「emit」「要求と応答」）。
+// TestProtocol は、JSON の要求を sdk.Run に通したときの応答の形（plugins/language/spec/plugin-protocol.hozo「emit」「要求と応答」）。
 func TestProtocol(t *testing.T) {
 	h := Handler{}
 	run := func(view *ir.View) string {
@@ -562,7 +562,7 @@ func TestProtocol(t *testing.T) {
 	if want := `{"outputs":[{"results":[{"files":[],"warnings":[],"errors":[{"code":"GOCLI_REQ14","at":"app.a","message":`; !strings.HasPrefix(out, want) {
 		t.Errorf("応答 = %s\nwant 先頭が %s", out, want)
 	}
-	// 実装しない direction。check は、なくした direction（plugins/language/docs/plugin-protocol.md「検査のための頼みごとを、なくしたこと」）
+	// 実装しない direction。check は、なくした direction（plugins/language/spec/plugin-protocol.hozo「検査のための頼みごとを、なくしたこと」）
 	// （import の要求は、省略可能でない項目 format と files を持つ。欠けた要求は、読めない要求で、終了コード 1）
 	for dir, rest := range map[string]string{"import": `,"format":"openapi","files":[]`, "check": ``} {
 		var o, e bytes.Buffer
@@ -574,7 +574,7 @@ func TestProtocol(t *testing.T) {
 }
 
 // TestPluginBinary は、プラグインの main を、ふつうの Go のプログラムとして（go run で）動かし、標準入出力で一往復する
-// （plugins/language/docs/plugin-protocol.md「要求と応答」）。hozoc が起動する形（WASM）は、tests のサンプルと、生成物の一致が確かめる。
+// （plugins/language/spec/plugin-protocol.hozo「要求と応答」）。hozoc が起動する形（WASM）は、tests のサンプルと、生成物の一致が確かめる。
 func TestPluginBinary(t *testing.T) {
 	goBin := goTool(t)
 	root := newRoot(t)

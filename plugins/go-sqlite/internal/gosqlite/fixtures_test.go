@@ -118,7 +118,7 @@ func ours(t *testing.T, views []*ir.View) []*ir.View {
 	return out
 }
 
-// request は、hozoc が go-sqlite に送る emit の要求（plugins/language/docs/plugin-protocol.md「emit」）。
+// request は、hozoc が go-sqlite に送る emit の要求（plugins/language/spec/plugin-protocol.hozo「emit」）。
 func request(view *ir.View) *sdk.TranspileRequest {
 	return &sdk.TranspileRequest{Protocol: ir.Version, Transpiler: TranspilerName, View: view}
 }
@@ -373,7 +373,7 @@ func basePlugin(t *testing.T) string {
 }
 
 // baseFiles は、views のすべての出力の、基底 go のファイル（パス → 内容）。基底のプラグインを、hozoc と同じ約束
-// （標準入力に要求、標準出力に応答。plugins/language/docs/plugin-protocol.md「起動」）で、View ごとに起動する。
+// （標準入力に要求、標準出力に応答。plugins/language/spec/plugin-protocol.hozo「起動」）で、View ごとに起動する。
 func baseFiles(t *testing.T, root string, views []*ir.View) map[string]string {
 	t.Helper()
 	bin := basePlugin(t)

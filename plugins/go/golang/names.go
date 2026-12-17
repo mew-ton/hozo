@@ -1,6 +1,6 @@
 // Package golang は、Go の基底 go（plugins/go/spec/go.hozo）の形の規則の写し。基底のプラグイン（plugins/go）と、それに相乗りする
 // Go のトランスパイラが共有する: 相乗りは、基底の出力を見ずに、ここの関数で基底の置き場と名前を求める
-// （plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
+// （plugins/language/spec/plugin-protocol.hozo「相乗りが基底の形を知る方法」）。
 //
 // 規則の持ち主は plugins/go/spec/go.hozo 。それぞれの関数のコメントに、
 // 写した見出しを書く。当たる名前（GO_REQ16）と import の循環（GO_REQ17）を見つけるのは基底のプラグインで、このパッケージは、

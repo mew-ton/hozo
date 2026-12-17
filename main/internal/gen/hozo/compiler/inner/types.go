@@ -46,11 +46,11 @@ type CoverageUnusable = types.CoverageUnusable
 // UnknownNamespace: 書き出す名前空間として指定されたものも、その子孫も、どの単位の対象でもない。build の引数の書き間違いを、何も書かずに成功したことにしない
 type UnknownNamespace = types.UnknownNamespace
 
-// Crashed: プラグインが異常終了した（WASM の実行環境で、0 と 2 のほかの終了コードで終わった、途中で止まった、起動できなかった。plugins/language/docs/plugin-protocol.md「起動」）。
+// Crashed: プラグインが異常終了した（WASM の実行環境で、0 と 2 のほかの終了コードで終わった、途中で止まった、起動できなかった。plugins/language/spec/plugin-protocol.hozo「起動」）。
 // 外部プロセスを起動する語彙 proc は、なくしたので、この名前空間の例外として宣言する（MalformedOutput も同じ）
 type Crashed = types.Crashed
 
-// MalformedOutput: プラグインの出力が、約束した形（JSON）でなかった（plugins/language/docs/plugin-protocol.md「応答の形」）
+// MalformedOutput: プラグインの出力が、約束した形（JSON）でなかった（plugins/language/spec/plugin-protocol.hozo「応答の形」）
 type MalformedOutput = types.MalformedOutput
 
 // CheckResult は検査の結果（誤りではない指摘）
@@ -84,7 +84,7 @@ type EmitPlan = types.EmitPlan
 // effects hozo.compiler.OutputsSync as any -> UpToDate
 const EffectSyncOutputs = types.EffectSyncOutputs
 
-// Plugin はプラグインの起動のしかた（plugins/language/docs/plugin-protocol.md「起動」）。wasm は、プラグインの本体（WASM）のファイル。
+// Plugin はプラグインの起動のしかた（plugins/language/spec/plugin-protocol.hozo「起動」）。wasm は、プラグインの本体（WASM）のファイル。
 // プラグインは、hozoc の中のサンドボックスで動き、作業ディレクトリも、引数も、渡さないので、名前と WASM の場所だけを持つ
 type Plugin = types.Plugin
 
@@ -94,7 +94,7 @@ type Spec = types.Spec
 // OutputView は IR の、出力ごとの部分（同 OutputView）。中身はこの仕様では書かない
 type OutputView = types.OutputView
 
-// EmitOutput はプラグインが受け持つ出力一つ（plugins/language/docs/plugin-protocol.md「emit」の要求の outputs の要素）。transpilers は、その出力で頼むトランスパイラの名前。単位のオプションは view の中にある
+// EmitOutput はプラグインが受け持つ出力一つ（plugins/language/spec/plugin-protocol.hozo「emit」の要求の outputs の要素）。transpilers は、その出力で頼むトランスパイラの名前。単位のオプションは view の中にある
 type EmitOutput = types.EmitOutput
 
 // EmitRequest は展開のときのプラグインへの入力（同「emit」の要求）。仕様を一度と、プラグインが受け持つ出力の並び。形を決めた、ほかの持ち主の決定: LANG_ADR58

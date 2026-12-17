@@ -1,4 +1,4 @@
-# 語彙のプラグイン valid のマニフェスト（決定 VALID_ADR5。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
+# 語彙のプラグイン valid のマニフェスト（決定 VALID_ADR5。持ち主は、このファイル。形は plugins/language/spec/plugin-protocol.hozo「マニフェスト `hozo-plugin.toml`」）:
 # 語彙 valid の、言語に依らない決まり（plugins/valid/spec/requirements.hozo）を確かめる。トランスパイラは、提供しない: ファイルを出さず、
 # 単位の transpilers に書く名前を持たない。
 name     = "valid"
@@ -14,7 +14,7 @@ vocabulary = ["spec/valid.hozo"]
 # main/docs/config.md「単位の対象」）
 contracts  = ["valid.contracts"]
 
-# 読み解くのは、語彙 valid。頼まれるのは、仕様のどこかに valid のデコレータが付いているとき（plugins/language/docs/plugin-protocol.md
+# 読み解くのは、語彙 valid。頼まれるのは、仕様のどこかに valid のデコレータが付いているとき（plugins/language/spec/plugin-protocol.hozo
 # 「語彙のプラグイン」）。出力の単位は、要らない
 [read]
 namespaces = ["valid"]

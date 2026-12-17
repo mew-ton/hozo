@@ -35,7 +35,7 @@ var goldenFixtures = []struct {
 }
 
 // golden は、要求のケース req の入力（goldenFixtures の req と also）ごとに、出力（db.go と warning）がゴールデン testdata/<名前>/expected/ と
-// バイト単位で同じこと、go/format を通した形であること、同じ View から同じバイト列を返すこと（plugins/language/docs/plugin-protocol.md「emit」の決定性）、
+// バイト単位で同じこと、go/format を通した形であること、同じ View から同じバイト列を返すこと（plugins/language/spec/plugin-protocol.hozo「emit」の決定性）、
 // 生成したコードが、基底の出力と合わせてコンパイルできる（一時のモジュールで go vet を通る）ことを確かめる。
 func golden(t *testing.T, req string) {
 	t.Helper()
@@ -374,7 +374,7 @@ func TestNoModule(t *testing.T) {
 }
 
 // TestMalformedView は、View が欠けている（Program がない、viewer の名前空間が Program にない）とき: 利用者の仕様の誤りではないので、
-// 診断ではなく誤りを返す（プラグインは終了コード 1 で終わる。plugins/language/docs/plugin-protocol.md「起動」）。
+// 診断ではなく誤りを返す（プラグインは終了コード 1 で終わる。plugins/language/spec/plugin-protocol.hozo「起動」）。
 func TestMalformedView(t *testing.T) {
 	view := ours(t, loadViews(t, "reads"))[0]
 	for name, v := range map[string]*ir.View{
@@ -388,7 +388,7 @@ func TestMalformedView(t *testing.T) {
 }
 
 // TestHandler は、プラグインの入口（Handler）: 要求の View から出力し、診断は応答の errors で、warning は
-// warnings で返す（plugins/language/docs/plugin-protocol.md「emit」）。import は持たない。
+// warnings で返す（plugins/language/spec/plugin-protocol.hozo「emit」）。import は持たない。
 func TestHandler(t *testing.T) {
 	root := newRoot(t)
 	h := Handler{}

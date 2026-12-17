@@ -119,7 +119,7 @@ func (UnknownNamespace) HozoException() string { return "hozo.compiler.UnknownNa
 
 var _ runtime.Exception = UnknownNamespace{}
 
-// Crashed: プラグインが異常終了した（WASM の実行環境で、0 と 2 のほかの終了コードで終わった、途中で止まった、起動できなかった。plugins/language/docs/plugin-protocol.md「起動」）。
+// Crashed: プラグインが異常終了した（WASM の実行環境で、0 と 2 のほかの終了コードで終わった、途中で止まった、起動できなかった。plugins/language/spec/plugin-protocol.hozo「起動」）。
 // 外部プロセスを起動する語彙 proc は、なくしたので、この名前空間の例外として宣言する（MalformedOutput も同じ）
 type Crashed struct{}
 
@@ -128,7 +128,7 @@ func (Crashed) HozoException() string { return "hozo.compiler.Crashed" }
 
 var _ runtime.Exception = Crashed{}
 
-// MalformedOutput: プラグインの出力が、約束した形（JSON）でなかった（plugins/language/docs/plugin-protocol.md「応答の形」）
+// MalformedOutput: プラグインの出力が、約束した形（JSON）でなかった（plugins/language/spec/plugin-protocol.hozo「応答の形」）
 type MalformedOutput struct{}
 
 func (MalformedOutput) Error() string         { return "hozo.compiler.MalformedOutput" }
@@ -216,7 +216,7 @@ type EmitPlan struct {
 // effects hozo.compiler.OutputsSync as any -> UpToDate
 const EffectSyncOutputs runtime.Effect = "hozo.compiler.syncOutputs"
 
-// Plugin はプラグインの起動のしかた（plugins/language/docs/plugin-protocol.md「起動」）。wasm は、プラグインの本体（WASM）のファイル。
+// Plugin はプラグインの起動のしかた（plugins/language/spec/plugin-protocol.hozo「起動」）。wasm は、プラグインの本体（WASM）のファイル。
 // プラグインは、hozoc の中のサンドボックスで動き、作業ディレクトリも、引数も、渡さないので、名前と WASM の場所だけを持つ
 type Plugin struct {
 	Name string `json:"name"`
@@ -229,7 +229,7 @@ type Spec struct{}
 // OutputView は IR の、出力ごとの部分（同 OutputView）。中身はこの仕様では書かない
 type OutputView struct{}
 
-// EmitOutput はプラグインが受け持つ出力一つ（plugins/language/docs/plugin-protocol.md「emit」の要求の outputs の要素）。transpilers は、その出力で頼むトランスパイラの名前。単位のオプションは view の中にある
+// EmitOutput はプラグインが受け持つ出力一つ（plugins/language/spec/plugin-protocol.hozo「emit」の要求の outputs の要素）。transpilers は、その出力で頼むトランスパイラの名前。単位のオプションは view の中にある
 type EmitOutput struct {
 	Transpilers []string   `json:"transpilers"`
 	View        OutputView `json:"view"`

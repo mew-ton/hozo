@@ -8,11 +8,11 @@
 
 ## 読み込み
 
-hozoc が読む語彙のファイルは、プラグインのマニフェストの `vocabulary` の `.hozo`（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」。決定 MAIN_ADR307、LANG_ADR57、MAIN_ADR1）。プロジェクトのファイルの一部として読む（順序は `plugins/language/spec/ir-spec.hozo`「原則」。`Span.file` の形は `plugins/language/spec/ir-spec.hozo`「Program」）。
+hozoc が読む語彙のファイルは、プラグインのマニフェストの `vocabulary` の `.hozo`（`plugins/language/spec/plugin-protocol.hozo`「マニフェスト `hozo-plugin.toml`」。決定 MAIN_ADR307、LANG_ADR57、MAIN_ADR1）。プロジェクトのファイルの一部として読む（順序は `plugins/language/spec/ir-spec.hozo`「原則」。`Span.file` の形は `plugins/language/spec/ir-spec.hozo`「Program」）。
 
 読むのは、次の三つのプラグインのものだけ。同じプラグインの語彙は、一度だけ読む。
 
-1. 使うプラグイン（そのプラグインのトランスパイラが、どれかの単位の `transpilers` に書かれている。`plugins/language/docs/plugin-protocol.md`「探索」）。
+1. 使うプラグイン（そのプラグインのトランスパイラが、どれかの単位の `transpilers` に書かれている。`plugins/language/spec/plugin-protocol.hozo`「探索」）。
 2. 使うトランスパイラが、マニフェストの `requires` に、名前を書いたプラグイン（プラグインへの依存。`main/docs/config.md`「基底と相乗り」）。`go-http` を並べれば、`go-http` が `requires` に書いた、語彙のプラグイン `http` の語彙を読む。
 3. 設定の `[hozo].vocabularies` に、名前を書いたプラグイン。語彙を使うのに、それを実装するトランスパイラを並べていないプロジェクト（設計だけの段階の仕様など）が、語彙を読むための道。名前は、入っているプラグインの名前で、そのマニフェストが `vocabulary` を一つ以上持つこと（そうでなければ CFG_REQ20）。同じ名前を二度書けば CFG_REQ3。
 
@@ -49,13 +49,13 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 | `language` | `plugins/language/spec/language.hozo`、`ir.hozo`、`plugin.hozo`、`error.hozo` | `language.contracts`（基底の約束。決定 LANG_ADR102）、`language.ir`（IR）、`language.plugin`（プロトコル。決定 LANG_ADR76）、デコレータ `error` と `error.Severity`（決定 LANG_ADR109。書き方は `plugins/language/spec/plugin-requirements.hozo`「誤りは、要求に反した例外」） | 持たない |
 
 - **語彙のプラグインが語彙を持つ**: 宣言（デコレータ・例外・model）と実装非依存の意味は語彙プラグインが定義し、言語実装側プラグイン（`go-http`、`go-sqlite`、`go-valid`、`go-cli`、`go-design`）がその上に言語・保存先固有の意味を重ねる。
-- **検証ロジックを持たない語彙プラグインは本体を持たない**: マニフェストには `vocabulary` だけを書き `wasm` を省略する（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。起動されない。
+- **検証ロジックを持たない語彙プラグインは本体を持たない**: マニフェストには `vocabulary` だけを書き `wasm` を省略する（`plugins/language/spec/plugin-protocol.hozo`「マニフェスト `hozo-plugin.toml`」）。起動されない。
 - **ファイル分割**: 原則として最外の名前空間ごとに 1 ファイルとし（`browser.hozo`、`prd.hozo`）、子名前空間は入れ子の `namespace` で書く。
   - 大きい語彙は子名前空間ごとに分割してよい（`language` は `language.hozo`・`ir.hozo`・`plugin.hozo` に分割。`error.hozo` はグローバルなデコレータ `error` と名前空間 `error` を持つ例外）。
 - **約束の置き場**: `<語彙>.contracts` 配下に置く（唯一の例外はグローバルな `@error`。重さのみ名前空間 `error` 配下）。語彙を使うだけの仕様は `<語彙>.contracts` を使わない。
 - 標準プラグインのラインナップは実装を進めながら決める。配布方法は未決: #147。
 - 通信の運び方（標準入出力 JSON・JSON-RPC 等）や設定ファイル形式（TOML 等）を記述する語彙はまだない（未決: #337、#340）。
-- **約束の名前空間はどの単位の対象にもならない**: 語彙プラグインがマニフェストの `contracts` に明記する（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。
+- **約束の名前空間はどの単位の対象にもならない**: 語彙プラグインがマニフェストの `contracts` に明記する（`plugins/language/spec/plugin-protocol.hozo`「マニフェスト `hozo-plugin.toml`」）。
   - 単位の `namespace = "http"` は子名前空間も対象とするが、`http.contracts` は出力されない。名前で参照すること（`go-design` のオプション `requirements` 等）は可能。
 
 ### 解釈されなくてよいデコレータ

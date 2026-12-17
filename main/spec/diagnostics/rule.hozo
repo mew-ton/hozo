@@ -1582,7 +1582,7 @@ namespace hozo.diagnostics {
     /**
      * `transpilers` の名前のトランスパイラは、入っているプラグインのどれかが提供する。
      *
-     * 入っているどのプラグインも提供していない設定は、断る（探し方は `plugins/language/docs/plugin-protocol.md`「探索」）。
+     * 入っているどのプラグインも提供していない設定は、断る（探し方は `plugins/language/spec/plugin-protocol.hozo`「探索」）。
      */
     @checkedBy(hozo.compiler.verify)
     CFG_REQ7;
@@ -1590,7 +1590,7 @@ namespace hozo.diagnostics {
     /**
      * `transpilers` の名前のトランスパイラを提供するプラグインは、一つだけ。
      *
-     * 二つ以上のプラグインが提供している設定は、断る（探し方は `plugins/language/docs/plugin-protocol.md`「探索」）。
+     * 二つ以上のプラグインが提供している設定は、断る（探し方は `plugins/language/spec/plugin-protocol.hozo`「探索」）。
      */
     @checkedBy(hozo.compiler.verify)
     CFG_REQ8;
@@ -1679,7 +1679,7 @@ namespace hozo.diagnostics {
     CFG_REQ17;
 
     /**
-     * 単位のトランスパイラが、マニフェストの `requires` に書いた名前の、トランスパイラかプラグインは、入っている（`main/docs/config.md`「基底と相乗り」、`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」）。
+     * 単位のトランスパイラが、マニフェストの `requires` に書いた名前の、トランスパイラかプラグインは、入っている（`main/docs/config.md`「基底と相乗り」、`plugins/language/spec/plugin-protocol.hozo`「語彙のプラグイン」）。
      *
      * その名前の、トランスパイラも、プラグインも、入っていない設定は、断る。単位と名前の組ごとに一つ。
      *
@@ -1770,14 +1770,14 @@ namespace hozo.diagnostics {
     /**
      * `@browser.page.fallback` の `view` は、付けた op の出力のアームの型。
      *
-     * 語彙に固有。プラグインの `check` が検査する（`plugins/language/docs/plugin-protocol.md`「read」）。
+     * 語彙に固有。プラグインの `check` が検査する（`plugins/language/spec/plugin-protocol.hozo`「read」）。
      */
     PAGE_REQ1;
 
     /**
      * ルートのキャッチオールの有無と、パターンの重複は、語彙のプラグインが見る。
      *
-     * 語彙に固有（`plugins/language/docs/plugin-protocol.md`「read」）。
+     * 語彙に固有（`plugins/language/spec/plugin-protocol.hozo`「read」）。
      */
     PAGE_REQ2;
   }

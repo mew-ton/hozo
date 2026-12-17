@@ -1,4 +1,4 @@
-# rust-valid のマニフェスト（持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
+# rust-valid のマニフェスト（持ち主は、このファイル。形は plugins/language/spec/plugin-protocol.hozo「マニフェスト `hozo-plugin.toml`」）
 name     = "rust-valid"
 # このディレクトリの main パッケージを、WASM（GOOS=wasip1 GOARCH=wasm）にビルドしたもの。リポジトリには、入れない（docs/testing.md「プラグインの WASM」）
 wasm     = "plugin.wasm"
@@ -8,7 +8,7 @@ protocol = "0.38"
 [[transpiler]]
 name     = "rust-valid"
 language = "rust"
-# valid は、語彙のプラグイン（plugins/language/docs/plugin-protocol.md「語彙のプラグイン」）: 語彙 valid の宣言を読み、このトランスパイラは、制約の使い方の検査
+# valid は、語彙のプラグイン（plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」）: 語彙 valid の宣言を読み、このトランスパイラは、制約の使い方の検査
 # （plugins/valid/spec/requirements.hozo の Requirement.VALID_REQ3〜VALID_REQ6）を通った仕様だけを、受け取る。入っていなければ CFG_REQ18
 requires = ["rust", "valid"]
 # 読むのは、語彙 valid の五つの制約

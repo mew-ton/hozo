@@ -1232,4 +1232,4 @@ EFF_REQ2 と READS_REQ2（決定 LANG_ADR272）の「計算した分」は、O �
 
 ### 語彙に固有の規則
 
-PAGE_REQ1 / PAGE_REQ2 は hozoc では検査しない。プラグインの `check`（`plugins/language/docs/plugin-protocol.md`「read」）が返す。
+PAGE_REQ1 / PAGE_REQ2 は hozoc では検査しない。プラグインの `check`（`plugins/language/spec/plugin-protocol.hozo`「read」）が返す。

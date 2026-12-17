@@ -27,7 +27,7 @@ import (
 // 期待する出力は testdata/<名前>/expected/（プロジェクトのルートからの相対パスの木）。置き直すのは
 // `cd plugins/go-valid && go test ./... -update`。
 //
-// go-valid の出力は、View だけから作る（基底の応答を受け取らない。plugins/language/docs/plugin-protocol.md「起動」）。出力がコンパイルできることと、
+// go-valid の出力は、View だけから作る（基底の応答を受け取らない。plugins/language/spec/plugin-protocol.hozo「起動」）。出力がコンパイルできることと、
 // 振る舞いを確かめるときだけ、基底 go の実行ファイルを、hozoc と同じに（標準入出力の JSON で）起動し、その出力と合わせる:
 // 相乗りが、基底と同じ置き場と名前を、自分で求められていることの確かめになる。
 
@@ -72,7 +72,7 @@ func loadViews(t *testing.T, name string) []*ir.View {
 	return hozotest.Views(t, filepath.Join("testdata", name), hozotest.Options{PluginDirs: []string{filepath.Join(repoRoot(t), "plugins")}})
 }
 
-// request は、hozoc がトランスパイラ transpiler に送る emit の要求（plugins/language/docs/plugin-protocol.md「emit」）。
+// request は、hozoc がトランスパイラ transpiler に送る emit の要求（plugins/language/spec/plugin-protocol.hozo「emit」）。
 func request(view *ir.View, transpiler string) *sdk.TranspileRequest {
 	return &sdk.TranspileRequest{Protocol: ir.Version, Transpiler: transpiler, View: view}
 }
@@ -288,7 +288,7 @@ func TestMain(m *testing.M) {
 }
 
 // baseFiles は、views のそれぞれについて、基底 go の実行ファイルを hozoc と同じに起動し（要求を標準入力に、応答を標準出力から。
-// plugins/language/docs/plugin-protocol.md「起動」）、返ったファイルを集める。go-valid の出力と合わせて、コンパイルできることを確かめるためのもの。
+// plugins/language/spec/plugin-protocol.hozo「起動」）、返ったファイルを集める。go-valid の出力と合わせて、コンパイルできることを確かめるためのもの。
 func baseFiles(t *testing.T, root string, views []*ir.View) map[string]string {
 	t.Helper()
 	goBin := goTool(t)

@@ -161,7 +161,7 @@ namespace hozo.gobase {
      *
      * - テストのコードを置く相乗り（表の、置くパッケージが「テスト」の行）は、同じディレクトリに、自分の、テストの対応表 `hozo-tests.<トランスパイラの名前>.json` も置く（`hozo-tests.go-http.json`、`hozo-tests.go-design.json`。Requirement.GO_REQ12（単体テストの口）の「テストの対応表」）。
      * - 相乗りどうしの、テストのパッケージの公開の名前の当たりは、誰も見ない（当たれば、Go のコンパイルエラー）。未決: #353
-     * - 相乗りは、置き場と名前を `plugins/go/golang`（`plugins/go/golang`）で求める。この仕様の規則を自分で書き写さない（`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。
+     * - 相乗りは、置き場と名前を `plugins/go/golang`（`plugins/go/golang`）で求める。この仕様の規則を自分で書き写さない（`plugins/language/spec/plugin-protocol.hozo`「相乗りが基底の形を知る方法」）。
      * - 表にないトランスパイラ（プロジェクトの中のプラグインのものなど）も、同じ決まりに従う: 表のファイル名、前置き、公開の名前を避け、自分のものを自分の文書に書く。
      * - 関数の引数の並び（最初の `ctx` を含む。Requirement.GO_REQ6（op の形））を決めるのは基底だけで、相乗りは変えられない。相乗りが基底の出力に足せるのは、自分のファイルと、宣言した継ぎ目（Requirement.GO_REQ10（継ぎ目））だけ。
      * - 基底の名前と、相乗りの公開の名前、利用者の宣言の名前が当たること（model `Schema` と `go-sqlite` の `Schema` など）は、当たった名前を足すトランスパイラが、自分の診断で報告する（基底は `Requirement.GO_REQ16`（生成する名前は、当たらない））。当たる相手（定義のパッケージの公開の名前）の一覧は、`golang.PublicNames`（`plugins/go/golang`）で求める。
@@ -1238,7 +1238,7 @@ namespace hozo.gobase {
      *
      * ### 継ぎ目の実装
      *
-     * - `Seams` のメソッドの実装は、**その継ぎ目を宣言したトランスパイラが出す**: 自分が宣言したデコレータの分のメソッドを持つ具体的な型を、自分のファイル（Requirement.GO_REQ2（配置）の「相乗りのファイル」。入口のパッケージ）に、op ごとに、型の付いたコードで出す。型の名前、作り方、実行のときに要るもの（数え方、保存先）をどう受け取るかは、そのトランスパイラが決め、自分の文書に書く。メソッドの名前と形は、`plugins/go/golang` で求める（`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。
+     * - `Seams` のメソッドの実装は、**その継ぎ目を宣言したトランスパイラが出す**: 自分が宣言したデコレータの分のメソッドを持つ具体的な型を、自分のファイル（Requirement.GO_REQ2（配置）の「相乗りのファイル」。入口のパッケージ）に、op ごとに、型の付いたコードで出す。型の名前、作り方、実行のときに要るもの（数え方、保存先）をどう受け取るかは、そのトランスパイラが決め、自分の文書に書く。メソッドの名前と形は、`plugins/go/golang` で求める（`plugins/language/spec/plugin-protocol.hozo`「相乗りが基底の形を知る方法」）。
      * - 単位で継ぎ目を宣言したトランスパイラが一つなら、その型が `Seams` を満たし、そのまま `New` に渡せる。二つ以上なら、`Seams` のメソッドがそれぞれの型に分かれるので、人が、それらを埋め込んだ構造体を一つ書いて渡す（`struct{ server.RateSeams; server.TraceSeams }`）。どれかが足りなければ、渡すところでコンパイルできない。
      * - 宣言したトランスパイラがメソッドを出さなくても、hozoc は確かめない（起動は互いに独立）。`New` に渡すところでコンパイルできなくなる。
      * - 人が書いた型を渡してもよい（テストで継ぎ目を素通しにする、一つのメソッドだけを埋め込みで差し替える）。
@@ -1611,7 +1611,7 @@ namespace hozo.gobase {
      *
      * ### テストの対応表
      *
-     * 走らせる関数（`RunLeaves`、`Run<C>`。相乗りの `RunHTTP`、`RunFlows`、`RunRequirements`）を出すトランスパイラは、テストのパッケージのディレクトリに、テストの対応表 `hozo-tests.<トランスパイラの名前>.json` を出す（形と、hozoc の読み方の持ち主は `plugins/language/docs/plugin-protocol.md`「テストの対応表」）。走らせる関数を呼ぶ一行を、人が書き忘れても、`hozoc tests` が、走っていないテストを名指せるようにする（`main/spec/cli.hozo` の `confirmTests`）。
+     * 走らせる関数（`RunLeaves`、`Run<C>`。相乗りの `RunHTTP`、`RunFlows`、`RunRequirements`）を出すトランスパイラは、テストのパッケージのディレクトリに、テストの対応表 `hozo-tests.<トランスパイラの名前>.json` を出す（形と、hozoc の読み方の持ち主は `plugins/language/spec/plugin-protocol.hozo`「テストの対応表」）。走らせる関数を呼ぶ一行を、人が書き忘れても、`hozoc tests` が、走っていないテストを名指せるようにする（`main/spec/cli.hozo` の `confirmTests`）。
      *
      * ```json
      * {
@@ -1625,13 +1625,13 @@ namespace hozo.gobase {
      * - **テスト一つ**は、走らせる関数の中の、いちばん内側の `t.Run(<名前>, func(t *testing.T) { … })`。その場の関数の中に、さらに `t.Run` を持つ段（op ごとの段、分類ごとの段）は、テストに数えない。
      * - **`name`** は、外の段から、その `t.Run` までの、名前の文字列を、`/` でつないだもの（`server.checkPassword/OK`）。口の文書が「テストの名前」と呼ぶものと、同じ。
      * - **`lines`** は、その場の関数の本体の、`{` の次の行から、`}` の前の行まで。`{` の行と `}` の行を入れないのは、Go のカバレッジが、外の段の文（`t.Run(` の行。その場の関数の `{` まで）を、別の区切りとして数え、その区切りは、絞って走らせて、中の関数が呼ばれなかったときにも、実行済みになるため。本体の中の区切りは、どれも、`{` の次の行より後ろに届く（本体は、空でなく、`{` の後ろで改行する）。
-     * - 並びは、ファイルの順（基底は `leaves.go`、`classify.go`）、その中は、行の順。ファイルの書き方は、`plugins/language/docs/plugin-protocol.md`「テストの対応表」（`sdk.TestMapFile` が書く）。
+     * - 並びは、ファイルの順（基底は `leaves.go`、`classify.go`）、その中は、行の順。ファイルの書き方は、`plugins/language/spec/plugin-protocol.hozo`「テストの対応表」（`sdk.TestMapFile` が書く）。
      * - 対応表は、出したファイルのテキストから作る: 整形した後の Go のソースを読み、上の形の `t.Run` を探す（`golang.TestMap`、`plugins/go/golang`）。仕様からは、作らない（行は、整形した結果で決まる）。走らせる関数の `t.Run` の、名前が文字列のリテラルでない、中身がその場の関数でない、本体が空、は、生成器の不具合（GO-INTERNAL。相乗りは、`emit` の誤り）。
      * - 走らせる関数を一つも出さなければ（テストのパッケージを作らないとき）、対応表も出さない。
      *
      * ### カバレッジを読む
      *
-     * 基底 `go` は、direction `coverage`（`plugins/language/docs/plugin-protocol.md`「coverage」）を実装する。読むのは、`go test -coverprofile=<パス>` が書く形。
+     * 基底 `go` は、direction `coverage`（`plugins/language/spec/plugin-protocol.hozo`「coverage」）を実装する。読むのは、`go test -coverprofile=<パス>` が書く形。
      *
      * ```bash
      * go test -coverprofile=cover.out -coverpkg=./... ./...
@@ -1644,7 +1644,7 @@ namespace hozo.gobase {
      * - **`-coverpkg` が要る。** 走らせる関数は、テストのパッケージ（`gen/server/servertest`）にあり、それを呼ぶ人のテストは、別のパッケージにある。`go test` は、既定では、テストしているパッケージだけを測るので、`-coverpkg` に、テストのパッケージが入るパターン（`./...` など）を渡さなければ、走らせる関数の行は、実行済みにならない: テストのパッケージが、カバレッジに載らない（`go test ./app/...` のように、パッケージを絞ったとき。`hozoc tests` は、そのファイルを測っていない、と報告する）か、載っても、回数が、すべて 0（`go test ./...` は、テストのないパッケージも、0 回として載せる。`hozoc tests` は、走っていない、と報告する）。どちらも TESTS_REQ1。
      * - **読める形**（`recognized`）: 最初の行が `mode: set`、`mode: count`、`mode: atomic` のどれか。そうでなければ `recognized: false`。
      * - 二行目からは、空行を除いて、`<import パス>/<ファイル名>:<始まりの行>.<列>,<終わりの行>.<列> <文の数> <回数>`。この形でない行があれば、誤り（終了コード 1。標準エラーに、行の番号）。
-     * - 要求の `files` のファイルごとに、`<そのディレクトリの import パス>/<ファイル名>` を名前に持つ行を探す。import パスは、`<module>/<そのファイルのディレクトリ>`。`module` は、要求の `outputs`（`plugins/language/docs/plugin-protocol.md`「coverage」）のうち、`dir` が、そのファイルのディレクトリか、その上のディレクトリであるもの（いちばん深いもの）の、`options.go.module`。一行もなければ、そのファイルは、測られていない（応答の `files` に出さない）。`module` が決まらないファイル（当たる出力がない。`module` がない）も、同じ。
+     * - 要求の `files` のファイルごとに、`<そのディレクトリの import パス>/<ファイル名>` を名前に持つ行を探す。import パスは、`<module>/<そのファイルのディレクトリ>`。`module` は、要求の `outputs`（`plugins/language/spec/plugin-protocol.hozo`「coverage」）のうち、`dir` が、そのファイルのディレクトリか、その上のディレクトリであるもの（いちばん深いもの）の、`options.go.module`。一行もなければ、そのファイルは、測られていない（応答の `files` に出さない）。`module` が決まらないファイル（当たる出力がない。`module` がない）も、同じ。
      * - 応答の `lines` は、回数が 1 以上の行の、`{"start": <始まりの行>, "end": <終わりの行>}`。重複を除き、始まりの行、終わりの行の順に並べる。同じ区切りが、二度出てくる（パッケージごとのテストの実行を、一つのファイルにまとめたもの）ときは、どれかの回数が 1 以上なら、実行済み。
      * - 列は、使わない（対応表の `lines` が、行だけで分けられるように取ってある: 「テストの対応表」）。
      *
@@ -1869,7 +1869,7 @@ namespace hozo.gobase {
     /**
      * 決定性。
      *
-     * - 同じ `View` から、同じバイト列を返す（`plugins/language/docs/plugin-protocol.md`「emit」）。読むのは `View` だけ（ファイルも、環境変数も、読まない）。時刻、乱数、環境、作業ディレクトリ、マップの走査の順に依らない。
+     * - 同じ `View` から、同じバイト列を返す（`plugins/language/spec/plugin-protocol.hozo`「emit」）。読むのは `View` だけ（ファイルも、環境変数も、読まない）。時刻、乱数、環境、作業ディレクトリ、マップの走査の順に依らない。
      * - 並びは、この仕様のケースの説明に書いた順（宣言順、FQN の辞書順）だけで決まる。
      * - 応答の `files` は、パスの辞書順。
      * - 同じ名前空間の二つの単位の基底のファイルは、`in` と単位の継ぎ目が同じなら、import パスに現れる自分のディレクトリ（テストの対応表では、`file` のパスの頭の、出力先のディレクトリ）を除いて、バイト単位で同じ。単位に並べたほかのトランスパイラが基底の出力を変えるのは、マニフェストで宣言した継ぎ目（`View.config.seams`）を通してだけで、そのオプションは変えない。

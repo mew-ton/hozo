@@ -67,7 +67,7 @@ func Schema() (map[string]any, error) {
 		"$id":     "https://github.com/mew-ton/hozo/schema/ir.schema.json",
 		"title":   "Hozo IR",
 		"description": "Hozo の IR（plugins/language/docs/ir.md）の JSON の形。Program（hozoc の出力）か View（トランスパイラに渡すもの）。" +
-			"$defs にはプラグインのプロトコル（plugins/language/docs/plugin-protocol.md「要求と応答」）の要求と応答も含む。" +
+			"$defs にはプラグインのプロトコル（plugins/language/spec/plugin-protocol.hozo「要求と応答」）の要求と応答も含む。" +
 			"Go の ir / plugin パッケージから plugins/language/internal/tools/irschema が生成する。手で編集しない。",
 		"oneOf": []any{ref("Program"), ref("View")},
 		"$defs": g.defs,
@@ -81,7 +81,7 @@ var overrides = map[string]any{
 	// plugins/language/docs/ir.md「Program」「その名前空間から見た IR」: version はこの文書の版。
 	"Program.version": map[string]any{"const": ir.Version},
 	"View.version":    map[string]any{"const": ir.Version},
-	// plugins/language/docs/plugin-protocol.md「要求と応答」: protocol は plugins/language/docs/ir.md の version と同じ値（direction の値は、仕様の、決まった値の項目から出る）。
+	// plugins/language/spec/plugin-protocol.hozo「要求と応答」: protocol は plugins/language/docs/ir.md の version と同じ値（direction の値は、仕様の、決まった値の項目から出る）。
 	"EmitRequest.protocol":     map[string]any{"const": ir.Version},
 	"ReadRequest.protocol":     map[string]any{"const": ir.Version},
 	"ImportRequest.protocol":   map[string]any{"const": ir.Version},
@@ -190,22 +190,22 @@ var descriptions = map[string]string{
 	"ViewedSignature":      "viewer から見た op の関数の型（plugins/language/docs/ir.md「その名前空間から見た IR」）。",
 	"Spec":                 "View の、出力に依らない部分（plugins/language/docs/ir.md「まとめた形」の Spec）。emit の要求に、一度だけ入る。",
 	"OutputView":           "View の、出力（単位と名前空間の組）ごとの部分（plugins/language/docs/ir.md「まとめた形」の OutputView）。",
-	"EmitRequest":          "direction \"emit\" の要求（plugins/language/docs/plugin-protocol.md「emit」）。spec は仕様（一度だけ）、outputs はプラグインが受け持つ出力。",
-	"EmitOutput":           "emit の要求の outputs の要素（plugins/language/docs/plugin-protocol.md「emit」）。transpilers は、その出力で頼むトランスパイラの名前。",
-	"EmitResponse":         "\"emit\" の応答（plugins/language/docs/plugin-protocol.md「emit」）。outputs は、要求の outputs と、同じ数、同じ順。",
-	"OutputResult":         "emit の応答の outputs の要素（plugins/language/docs/plugin-protocol.md「emit」）。results は、その出力の transpilers と、同じ数、同じ順。",
-	"TranspilerResult":     "トランスパイラ一つの、出力一つへの答え（plugins/language/docs/plugin-protocol.md「emit」の応答の results の要素）。errors が一つでもあれば書き出さない。",
-	"ImportRequest":        "direction \"import\" の要求（plugins/language/docs/plugin-protocol.md「import」）。",
-	"ImportResponse":       "\"import\" の応答（plugins/language/docs/plugin-protocol.md「import」）。",
-	"CoverageRequest":      "direction \"coverage\" の要求（plugins/language/docs/plugin-protocol.md「coverage」）。coverage はカバレッジのファイル、files は実行された行を知りたいファイル、outputs は files を出した出力の設定。",
-	"CoverageResponse":     "\"coverage\" の応答（plugins/language/docs/plugin-protocol.md「coverage」）。recognized が false なら、読める形のファイルではなかった。",
-	"CoveredFile":          "カバレッジが測っていたファイル一つの、実行された所の行の範囲（plugins/language/docs/plugin-protocol.md「coverage」）。lines の要素は、始まりの行と終わりの行。",
-	"TestMap":              "テストの対応表（plugins/language/docs/plugin-protocol.md「テストの対応表」）。emit の応答の files に足すファイル hozo-tests.<トランスパイラの名前>.json の中身。",
-	"RequiredTest":         "対応表のテスト一つ（plugins/language/docs/plugin-protocol.md「テストの対応表」）。lines は、始まりの行と終わりの行。",
-	"File":                 "書き出す（取り込む）ファイル（plugins/language/docs/plugin-protocol.md「emit」）。path はルートからの相対パス（emit の応答では、その出力の view.config.dir の下。そうでなければ PLG_REQ1）、content は UTF-8 の文字列。",
-	"Warning":              "warning の診断（plugins/language/docs/plugin-protocol.md「emit」）。at は FQN か \"file:line:col\"。",
-	"Diagnostic":           "emit の errors の要素（plugins/language/docs/plugin-protocol.md「emit」）。severity は省ける（常に error）。",
-	"PluginError":          "終了コード 2 のときの標準出力（plugins/language/docs/plugin-protocol.md「起動」）。",
+	"EmitRequest":          "direction \"emit\" の要求（plugins/language/spec/plugin-protocol.hozo「emit」）。spec は仕様（一度だけ）、outputs はプラグインが受け持つ出力。",
+	"EmitOutput":           "emit の要求の outputs の要素（plugins/language/spec/plugin-protocol.hozo「emit」）。transpilers は、その出力で頼むトランスパイラの名前。",
+	"EmitResponse":         "\"emit\" の応答（plugins/language/spec/plugin-protocol.hozo「emit」）。outputs は、要求の outputs と、同じ数、同じ順。",
+	"OutputResult":         "emit の応答の outputs の要素（plugins/language/spec/plugin-protocol.hozo「emit」）。results は、その出力の transpilers と、同じ数、同じ順。",
+	"TranspilerResult":     "トランスパイラ一つの、出力一つへの答え（plugins/language/spec/plugin-protocol.hozo「emit」の応答の results の要素）。errors が一つでもあれば書き出さない。",
+	"ImportRequest":        "direction \"import\" の要求（plugins/language/spec/plugin-protocol.hozo「import」）。",
+	"ImportResponse":       "\"import\" の応答（plugins/language/spec/plugin-protocol.hozo「import」）。",
+	"CoverageRequest":      "direction \"coverage\" の要求（plugins/language/spec/plugin-protocol.hozo「coverage」）。coverage はカバレッジのファイル、files は実行された行を知りたいファイル、outputs は files を出した出力の設定。",
+	"CoverageResponse":     "\"coverage\" の応答（plugins/language/spec/plugin-protocol.hozo「coverage」）。recognized が false なら、読める形のファイルではなかった。",
+	"CoveredFile":          "カバレッジが測っていたファイル一つの、実行された所の行の範囲（plugins/language/spec/plugin-protocol.hozo「coverage」）。lines の要素は、始まりの行と終わりの行。",
+	"TestMap":              "テストの対応表（plugins/language/spec/plugin-protocol.hozo「テストの対応表」）。emit の応答の files に足すファイル hozo-tests.<トランスパイラの名前>.json の中身。",
+	"RequiredTest":         "対応表のテスト一つ（plugins/language/spec/plugin-protocol.hozo「テストの対応表」）。lines は、始まりの行と終わりの行。",
+	"File":                 "書き出す（取り込む）ファイル（plugins/language/spec/plugin-protocol.hozo「emit」）。path はルートからの相対パス（emit の応答では、その出力の view.config.dir の下。そうでなければ PLG_REQ1）、content は UTF-8 の文字列。",
+	"Warning":              "warning の診断（plugins/language/spec/plugin-protocol.hozo「emit」）。at は FQN か \"file:line:col\"。",
+	"Diagnostic":           "emit の errors の要素（plugins/language/spec/plugin-protocol.hozo「emit」）。severity は省ける（常に error）。",
+	"PluginError":          "終了コード 2 のときの標準出力（plugins/language/spec/plugin-protocol.hozo「起動」）。",
 }
 
 // roots は $defs に置く起点。到達できる型をすべて写す。

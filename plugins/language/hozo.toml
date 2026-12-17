@@ -2,7 +2,7 @@
 # 仕様のファイルは、語彙として読む（[hozo].vocabularies）ので、sources が読むのは、決定の記録（spec/decisions/）だけ。
 # 決定を書く語彙 adr は、プラグイン design が配る。
 [hozo]
-sources      = ["spec/test-conventions.hozo", "spec/ir-spec.hozo", "spec/plugin-requirements.hozo", "spec/decisions/**/*.hozo"]
+sources      = ["spec/test-conventions.hozo", "spec/ir-spec.hozo", "spec/plugin-requirements.hozo", "spec/plugin-protocol.hozo", "spec/decisions/**/*.hozo"]
 plugin_dirs  = [".."]
 vocabularies = ["design", "language"]
 

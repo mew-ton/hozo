@@ -36,7 +36,7 @@ type Ops interface {
 	// 予定を見る）は、1〜3 の後、4 で終わる（plannedChanges）。出力（単位 U と、U が出力する名前空間 N の組）と、その置き場 Dir(U, N) は
 	// main/docs/config.md「単位の対象」「in」。一度の build が書き出す出力の集まりを、**書き出しの対象**と呼ぶ。書き出すファイルは、どれも
 	// トランスパイラが返したもので、hozoc が自分で作るファイルは、出力先ごとの記録だけ。プラグインは、check の 4 で、一度、起動してあり、
-	// collectOutputs は、起動しない（plugins/language/docs/plugin-protocol.md「起動」: 一度の実行で、同じプラグインに、同じことを、二度、頼まない）。
+	// collectOutputs は、起動しない（plugins/language/spec/plugin-protocol.hozo「起動」: 一度の実行で、同じプラグインに、同じことを、二度、頼まない）。
 	//
 	// 0. hozo.toml がなければ（設定なし）、verify は、集めるものがないので、検査の warning だけを返す（verifyOutputs）。preview と write は、
 	//    CFG_REQ3 で ConfigInvalid（collectOutputs）。
@@ -48,7 +48,7 @@ type Ops interface {
 	//    単位の対象ではあるが、in のせいで出力でない名前空間だけを選ぶ引数は、UnknownNamespace ではなく、何も書かずに、5 の後始末だけを行う。
 	// 2. 書き出しの対象の各出力 (U, N) について、U の transpilers の各トランスパイラの答え（check の 4 で受け取ったもの）から、files を集める
 	//    （順序は、単位の設定の順、名前空間の IR の順、transpilers に書いた順）。files の path の誤り（PLG_REQ1 / PLG_REQ2）と、テストの対応表の
-	//    誤り（PLG_REQ3）は、MalformedOutput（plugins/language/docs/plugin-protocol.md「応答の形」「診断」）。errors は、ここには、ない（一つでもあれば、check が
+	//    誤り（PLG_REQ3）は、MalformedOutput（plugins/language/spec/plugin-protocol.hozo「応答の形」「診断」）。errors は、ここには、ない（一つでもあれば、check が
 	//    CheckFailed で終わっている）。
 	// 3. すべての出力のファイルを集めてから、パスの重複を確かめる（CFG_REQ1 → OutputConflict）。
 	// 4. verify は、ここで終わり: written も removed も空で返す（置き場は、読まない）。preview も、ここで終わり: 書く予定のパスを written に
@@ -69,7 +69,7 @@ type Ops interface {
 	//    あれば消す。
 	//
 	// - 書き出しの対象を絞っても、書き出す出力の内容は、すべてを対象にしたときと同じになる。どのトランスパイラも、一つの出力の答えを、
-	//   その出力の View だけから作り（plugins/language/docs/plugin-protocol.md「起動」）、ほかの出力の答えを要らないため。
+	//   その出力の View だけから作り（plugins/language/spec/plugin-protocol.hozo「起動」）、ほかの出力の答えを要らないため。
 	// - 書き出しの対象を絞っても、プラグインには、すべての出力を頼む（check の 4 が、すべての出力の診断を要る）。絞るのは、集めて、書き出す
 	//   ファイルだけ。対象でない出力の、path の誤り（PLG_REQ1 / PLG_REQ2 / PLG_REQ3）と、衝突（CFG_REQ1）は、見ない。
 	// - BuildResult.warnings は、check の warning（トランスパイラの warning を含む）。
@@ -86,7 +86,7 @@ type Ops interface {
 
 	// ConfirmTests は仕様を検査し、求めるテストが走ったかを、カバレッジと突き合わせて確かめる。テストは走らせない。
 	//
-	// 求めるテストは、テストを受け取る口が、ケースを受け取って走らせるテスト（plugins/language/docs/plugin-protocol.md「テストの対応表」）。hozoc は、
+	// 求めるテストは、テストを受け取る口が、ケースを受け取って走らせるテスト（plugins/language/spec/plugin-protocol.hozo「テストの対応表」）。hozoc は、
 	// テストを走らせない: 利用者（か CI）が、プロジェクトのやり方で、カバレッジを取りながらテストを走らせ、そのファイルの場所を渡す。
 	// 分かるのは「走ったか」までで、「通ったか」は、テストの実行の終了コードが言う（docs/test-conventions.md「担保すること」）。
 	//
@@ -99,7 +99,7 @@ type Ops interface {
 	// 3. 対応表と、対応表が指すファイルが、置き場にあり、集めたものと同じ内容であることを確かめる。ないか、違えば、ファイルごとに TESTS_REQ2
 	//    （置き場の出力が、今の仕様からのものでない。行が、合わない）。一つでもあれば、CoverageUnusable。
 	// 4. coverage のファイルを読み（相対パスの基準は、作業ディレクトリ）、対応表を持つ単位の基底のプラグインごとに、direction "coverage" を
-	//    送る（相手と、渡すものは、plugins/language/docs/plugin-protocol.md「coverage」）。次のどれかなら、TESTS_REQ3 で、一つでもあれば、CoverageUnusable:
+	//    送る（相手と、渡すものは、plugins/language/spec/plugin-protocol.hozo「coverage」）。次のどれかなら、TESTS_REQ3 で、一つでもあれば、CoverageUnusable:
 	//    ファイルを読めない（一つ）。単位の基底のプラグインが [coverage] enabled でない（プラグインごとに一つ）。プラグインの応答が
 	//    recognized: false（プラグインごとに一つ）。
 	// 5. 求めるテストごとに、応答の、そのファイルの lines のどれかが、テストの lines の範囲と、一行でも重なれば、**走った**。重ならなければ、

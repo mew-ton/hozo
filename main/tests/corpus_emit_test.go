@@ -19,7 +19,7 @@ var update = flag.Bool("update", false, "update golden files (docs/testing.md「
 // noOutput は、emit が何も書かないもの（emit のゴールデンは持たない）。noGoOutput は、書き出すものに Go のファイルがないもの
 // （書き出した Go の go vet をしない）。
 //
-// 書き出すファイルは、どれもトランスパイラが返したもの（plugins/language/docs/plugin-protocol.md「この文書が決めること」）。design / state / units の
+// 書き出すファイルは、どれもトランスパイラが返したもの（plugins/language/spec/plugin-protocol.hozo「この文書が決めること」）。design / state / units の
 // 単位のトランスパイラは、リポジトリの plugins/ の本物の基底 go で、テストが HOZO_PLUGIN_PATH として渡す（hozocCorpus）。
 // view は、コーパスの plugins/view-dump。emit のゴールデンは、実装が書いたものを -update で置き、差分をレビューで見る、
 // 後戻りの検出のためのもの（サンプルの期待する出力とは役目が違う）。

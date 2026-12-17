@@ -15,7 +15,7 @@ import (
 
 // このファイルは go-ratelimit の中身。規則の持ち主は ../../README.md「サンプルの中のプラグイン」の「出力の規則」。
 // 基底の形（置き場、Seams のメソッドの名前と形、零値、型の置き場）は、公開の SDK plugins/go/golang で求める。基底の応答は見ない
-// （plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
+// （plugins/language/spec/plugin-protocol.hozo「相乗りが基底の形を知る方法」）。
 
 // TranspilerName は、このプラグインが提供するただ一つのトランスパイラの名前（マニフェストの [[transpiler]] の name）。
 const TranspilerName = "go-ratelimit"

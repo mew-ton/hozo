@@ -8,7 +8,7 @@
 // 骨組みを変えるときは main/spec/cli.hozo を変えて `make generate`。
 //
 // プロセスの環境を読むのはここだけ: 環境変数は os.Getenv を app.Main（から cli.Main）に渡し（main/spec/cli.hozo の @cli.env のフィールドに入る）、
-// ホームディレクトリ（プラグインの探索の <ホーム>/.hozo/plugins。plugins/language/docs/plugin-protocol.md「探索」）は app.App に渡す。
+// ホームディレクトリ（プラグインの探索の <ホーム>/.hozo/plugins。plugins/language/spec/plugin-protocol.hozo「探索」）は app.App に渡す。
 package main
 
 import (

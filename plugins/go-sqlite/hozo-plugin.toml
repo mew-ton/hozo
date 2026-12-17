@@ -1,4 +1,4 @@
-# go-sqlite のマニフェスト（決定 LANG_ADR57、DB_ADR5。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
+# go-sqlite のマニフェスト（決定 LANG_ADR57、DB_ADR5。持ち主は、このファイル。形は plugins/language/spec/plugin-protocol.hozo「マニフェスト `hozo-plugin.toml`」）
 name     = "go-sqlite"
 wasm     = "plugin.wasm"
 protocol = "0.38"
@@ -7,7 +7,7 @@ protocol = "0.38"
 [[transpiler]]
 name     = "go-sqlite"
 language = "go"
-# db は、語彙のプラグイン（plugins/language/docs/plugin-protocol.md「語彙のプラグイン」）: 語彙 db の宣言を読み、このトランスパイラは、db の語彙の検査（DB_REQ*。
+# db は、語彙のプラグイン（plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」）: 語彙 db の宣言を読み、このトランスパイラは、db の語彙の検査（DB_REQ*。
 # plugins/db/spec/requirements.hozo）を通った仕様だけを、受け取る。入っていなければ CFG_REQ18
 requires = ["go", "db"]
 # @db.transaction は継ぎ目（main/docs/config.md「継ぎ目」）: このトランスパイラを並べた単位では、基底が、付いた op を二層で出し、継ぎ目の口

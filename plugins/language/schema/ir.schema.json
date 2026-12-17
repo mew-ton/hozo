@@ -1067,7 +1067,7 @@
     },
     "CoverageRequest": {
       "additionalProperties": false,
-      "description": "direction \"coverage\" の要求（plugins/language/docs/plugin-protocol.md「coverage」）。coverage はカバレッジのファイル、files は実行された行を知りたいファイル、outputs は files を出した出力の設定。",
+      "description": "direction \"coverage\" の要求（plugins/language/spec/plugin-protocol.hozo「coverage」）。coverage はカバレッジのファイル、files は実行された行を知りたいファイル、outputs は files を出した出力の設定。",
       "properties": {
         "coverage": {
           "$ref": "#/$defs/File"
@@ -1102,7 +1102,7 @@
     },
     "CoverageResponse": {
       "additionalProperties": false,
-      "description": "\"coverage\" の応答（plugins/language/docs/plugin-protocol.md「coverage」）。recognized が false なら、読める形のファイルではなかった。",
+      "description": "\"coverage\" の応答（plugins/language/spec/plugin-protocol.hozo「coverage」）。recognized が false なら、読める形のファイルではなかった。",
       "properties": {
         "files": {
           "items": {
@@ -1122,7 +1122,7 @@
     },
     "CoveredFile": {
       "additionalProperties": false,
-      "description": "カバレッジが測っていたファイル一つの、実行された所の行の範囲（plugins/language/docs/plugin-protocol.md「coverage」）。lines の要素は、始まりの行と終わりの行。",
+      "description": "カバレッジが測っていたファイル一つの、実行された所の行の範囲（plugins/language/spec/plugin-protocol.hozo「coverage」）。lines の要素は、始まりの行と終わりの行。",
       "properties": {
         "lines": {
           "items": {
@@ -1366,7 +1366,7 @@
     },
     "Diagnostic": {
       "additionalProperties": false,
-      "description": "emit の errors の要素（plugins/language/docs/plugin-protocol.md「emit」）。severity は省ける（常に error）。",
+      "description": "emit の errors の要素（plugins/language/spec/plugin-protocol.hozo「emit」）。severity は省ける（常に error）。",
       "properties": {
         "at": {
           "type": "string"
@@ -1663,7 +1663,7 @@
     },
     "EmitOutput": {
       "additionalProperties": false,
-      "description": "emit の要求の outputs の要素（plugins/language/docs/plugin-protocol.md「emit」）。transpilers は、その出力で頼むトランスパイラの名前。",
+      "description": "emit の要求の outputs の要素（plugins/language/spec/plugin-protocol.hozo「emit」）。transpilers は、その出力で頼むトランスパイラの名前。",
       "properties": {
         "transpilers": {
           "items": {
@@ -1683,7 +1683,7 @@
     },
     "EmitRequest": {
       "additionalProperties": false,
-      "description": "direction \"emit\" の要求（plugins/language/docs/plugin-protocol.md「emit」）。spec は仕様（一度だけ）、outputs はプラグインが受け持つ出力。",
+      "description": "direction \"emit\" の要求（plugins/language/spec/plugin-protocol.hozo「emit」）。spec は仕様（一度だけ）、outputs はプラグインが受け持つ出力。",
       "properties": {
         "direction": {
           "const": "emit"
@@ -1711,7 +1711,7 @@
     },
     "EmitResponse": {
       "additionalProperties": false,
-      "description": "\"emit\" の応答（plugins/language/docs/plugin-protocol.md「emit」）。outputs は、要求の outputs と、同じ数、同じ順。",
+      "description": "\"emit\" の応答（plugins/language/spec/plugin-protocol.hozo「emit」）。outputs は、要求の outputs と、同じ数、同じ順。",
       "properties": {
         "outputs": {
           "items": {
@@ -1998,7 +1998,7 @@
     },
     "File": {
       "additionalProperties": false,
-      "description": "書き出す（取り込む）ファイル（plugins/language/docs/plugin-protocol.md「emit」）。path はルートからの相対パス（emit の応答では、その出力の view.config.dir の下。そうでなければ PLG_REQ1）、content は UTF-8 の文字列。",
+      "description": "書き出す（取り込む）ファイル（plugins/language/spec/plugin-protocol.hozo「emit」）。path はルートからの相対パス（emit の応答では、その出力の view.config.dir の下。そうでなければ PLG_REQ1）、content は UTF-8 の文字列。",
       "properties": {
         "content": {
           "type": "string"
@@ -2070,7 +2070,7 @@
     },
     "ImportRequest": {
       "additionalProperties": false,
-      "description": "direction \"import\" の要求（plugins/language/docs/plugin-protocol.md「import」）。",
+      "description": "direction \"import\" の要求（plugins/language/spec/plugin-protocol.hozo「import」）。",
       "properties": {
         "direction": {
           "const": "import"
@@ -2098,7 +2098,7 @@
     },
     "ImportResponse": {
       "additionalProperties": false,
-      "description": "\"import\" の応答（plugins/language/docs/plugin-protocol.md「import」）。",
+      "description": "\"import\" の応答（plugins/language/spec/plugin-protocol.hozo「import」）。",
       "properties": {
         "ir": {
           "$ref": "#/$defs/Program"
@@ -2917,7 +2917,7 @@
     },
     "OutputResult": {
       "additionalProperties": false,
-      "description": "emit の応答の outputs の要素（plugins/language/docs/plugin-protocol.md「emit」）。results は、その出力の transpilers と、同じ数、同じ順。",
+      "description": "emit の応答の outputs の要素（plugins/language/spec/plugin-protocol.hozo「emit」）。results は、その出力の transpilers と、同じ数、同じ順。",
       "properties": {
         "results": {
           "items": {
@@ -3034,7 +3034,7 @@
     },
     "PluginError": {
       "additionalProperties": false,
-      "description": "終了コード 2 のときの標準出力（plugins/language/docs/plugin-protocol.md「起動」）。",
+      "description": "終了コード 2 のときの標準出力（plugins/language/spec/plugin-protocol.hozo「起動」）。",
       "properties": {
         "error": {
           "additionalProperties": false,
@@ -3390,7 +3390,7 @@
     },
     "RequiredTest": {
       "additionalProperties": false,
-      "description": "対応表のテスト一つ（plugins/language/docs/plugin-protocol.md「テストの対応表」）。lines は、始まりの行と終わりの行。",
+      "description": "対応表のテスト一つ（plugins/language/spec/plugin-protocol.hozo「テストの対応表」）。lines は、始まりの行と終わりの行。",
       "properties": {
         "file": {
           "type": "string"
@@ -3785,7 +3785,7 @@
     },
     "TestMap": {
       "additionalProperties": false,
-      "description": "テストの対応表（plugins/language/docs/plugin-protocol.md「テストの対応表」）。emit の応答の files に足すファイル hozo-tests.\u003cトランスパイラの名前\u003e.json の中身。",
+      "description": "テストの対応表（plugins/language/spec/plugin-protocol.hozo「テストの対応表」）。emit の応答の files に足すファイル hozo-tests.\u003cトランスパイラの名前\u003e.json の中身。",
       "properties": {
         "tests": {
           "items": {
@@ -3901,7 +3901,7 @@
     },
     "TranspilerResult": {
       "additionalProperties": false,
-      "description": "トランスパイラ一つの、出力一つへの答え（plugins/language/docs/plugin-protocol.md「emit」の応答の results の要素）。errors が一つでもあれば書き出さない。",
+      "description": "トランスパイラ一つの、出力一つへの答え（plugins/language/spec/plugin-protocol.hozo「emit」の応答の results の要素）。errors が一つでもあれば書き出さない。",
       "properties": {
         "errors": {
           "items": {
@@ -4316,7 +4316,7 @@
     },
     "Warning": {
       "additionalProperties": false,
-      "description": "warning の診断（plugins/language/docs/plugin-protocol.md「emit」）。at は FQN か \"file:line:col\"。",
+      "description": "warning の診断（plugins/language/spec/plugin-protocol.hozo「emit」）。at は FQN か \"file:line:col\"。",
       "properties": {
         "at": {
           "type": "string"
@@ -4352,7 +4352,7 @@
   },
   "$id": "https://github.com/mew-ton/hozo/schema/ir.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Hozo の IR（plugins/language/docs/ir.md）の JSON の形。Program（hozoc の出力）か View（トランスパイラに渡すもの）。$defs にはプラグインのプロトコル（plugins/language/docs/plugin-protocol.md「要求と応答」）の要求と応答も含む。Go の ir / plugin パッケージから plugins/language/internal/tools/irschema が生成する。手で編集しない。",
+  "description": "Hozo の IR（plugins/language/docs/ir.md）の JSON の形。Program（hozoc の出力）か View（トランスパイラに渡すもの）。$defs にはプラグインのプロトコル（plugins/language/spec/plugin-protocol.hozo「要求と応答」）の要求と応答も含む。Go の ir / plugin パッケージから plugins/language/internal/tools/irschema が生成する。手で編集しない。",
   "oneOf": [
     {
       "$ref": "#/$defs/Program"

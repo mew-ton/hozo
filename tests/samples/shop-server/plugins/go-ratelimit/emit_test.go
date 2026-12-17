@@ -117,7 +117,7 @@ func ours(t *testing.T, views []*ir.View) []*ir.View {
 	return out
 }
 
-// request は、hozoc が go-ratelimit に送る emit の要求（plugins/language/docs/plugin-protocol.md「emit」）。
+// request は、hozoc が go-ratelimit に送る emit の要求（plugins/language/spec/plugin-protocol.hozo「emit」）。
 func request(view *ir.View) *sdk.TranspileRequest {
 	return &sdk.TranspileRequest{Protocol: ir.Version, Transpiler: TranspilerName, View: view}
 }
@@ -289,7 +289,7 @@ func basePlugin(t *testing.T) string {
 }
 
 // writeProject は、入力 name のすべての出力（基底のファイルと、go-ratelimit のファイル files）を root に書く。基底のプラグインは、
-// hozoc と同じ約束（標準入力に要求、標準出力に応答。plugins/language/docs/plugin-protocol.md「起動」）で、View ごとに起動する。
+// hozoc と同じ約束（標準入力に要求、標準出力に応答。plugins/language/spec/plugin-protocol.hozo「起動」）で、View ごとに起動する。
 func writeProject(t *testing.T, root, name string, files map[string]string) {
 	t.Helper()
 	bin := basePlugin(t)

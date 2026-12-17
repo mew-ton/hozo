@@ -356,7 +356,7 @@ const okResult = `{"files":[],"warnings":[]}`
 
 // fakePlugin は、にせもののプラグイン（main/internal/fakeplugin）を plugins/<name> に置く。result は、トランスパイラ一つの、出力一つへの
 // 答えの JSON（@DIR@ と @NS@ は、その出力の Dir(U, N) と名前空間に置き換わる。にせものは、要求の出力とトランスパイラの組ごとに、
-// これを並べて、応答にする: plugins/language/docs/plugin-protocol.md「emit」）、exit は終了コード。
+// これを並べて、応答にする: plugins/language/spec/plugin-protocol.hozo「emit」）、exit は終了コード。
 // transpilers は提供するトランスパイラの名前（どれも言語は lang）。省けばプラグインと同じ名前の一つ。
 // extra はマニフェストに足す行（トップレベルのキーと、テーブル）。
 func fakePlugin(t *testing.T, dir, name, lang, extra, result string, exit int, transpilers ...string) {
@@ -414,7 +414,7 @@ func asked(t *testing.T, dir, name string) string {
 }
 
 // TestPluginAnswers はプラグインの探索、使うプラグインの語彙の読み込み、プラグインへの頼みごと（direction "emit"）と、その答えと
-// 診断（main/spec/cli.hozo の check の手順の 4、plugins/language/docs/plugin-protocol.md「起動」「emit」）: errors は error の診断、warnings は warning の診断
+// 診断（main/spec/cli.hozo の check の手順の 4、plugins/language/spec/plugin-protocol.hozo「起動」「emit」）: errors は error の診断、warnings は warning の診断
 // （コードは、warning の code。code がなければ、PLG_REQ4 で、メッセージの先頭に、トランスパイラの名前）。
 // 答え（files を含む）は、Project.Answers に残る。
 func TestPluginAnswers(t *testing.T) {
@@ -482,7 +482,7 @@ func TestPluginAnswers(t *testing.T) {
 		t.Errorf("Units[1].Files = %v", files)
 	}
 
-	// 同じ名前空間の単位が二つあって、同じ診断が、出力ごとに返っても、報告は一度だけ（plugins/language/docs/plugin-protocol.md「emit」）。
+	// 同じ名前空間の単位が二つあって、同じ診断が、出力ごとに返っても、報告は一度だけ（plugins/language/spec/plugin-protocol.hozo「emit」）。
 	// 起動は、一回（TestPluginAnswersPerOutput）で、答えは、出力ごとに、残る
 	write(t, filepath.Join(dir, "hozo.toml"), config("chk")+unit("server", "gen/server2", "chk"))
 	p = LoadWith(Options{Root: dir})
@@ -522,7 +522,7 @@ func TestPluginAnswers(t *testing.T) {
 	if !errors.Is(p.RunErr, hostplugin.ErrCrashed) {
 		t.Fatalf("RunErr = %v, want hozo.compiler.Crashed", p.RunErr)
 	}
-	// 応答の数が、要求と合わないのは、形の誤り（hozo.compiler.MalformedOutput。plugins/language/docs/plugin-protocol.md「応答の形」）
+	// 応答の数が、要求と合わないのは、形の誤り（hozo.compiler.MalformedOutput。plugins/language/spec/plugin-protocol.hozo「応答の形」）
 	fakePlugin(t, dir, "chk", "go", "", okResult, 0)
 	for raw, want := range map[string]string{
 		`{"outputs":[]}`:               "応答の outputs が 0 個（要求の outputs は 1 個）",
@@ -546,7 +546,7 @@ func TestPluginAnswers(t *testing.T) {
 	}
 }
 
-// TestPluginAnswersPerOutput は、プラグインへの頼みごとの、相手と回数（plugins/language/docs/plugin-protocol.md「起動」）: プラグインごとに一回で、
+// TestPluginAnswersPerOutput は、プラグインへの頼みごとの、相手と回数（plugins/language/spec/plugin-protocol.hozo「起動」）: プラグインごとに一回で、
 // 一つの要求に、そのプラグインが受け持つ出力（単位と名前空間の組）を、単位の設定の順に並べ、出力ごとに、頼むトランスパイラ
 // （その単位の transpilers のうち、そのプラグインのもの）を並べる。仕様の検査に error があれば、起動しない。
 // Options.NoPlugins でも、起動しない。
@@ -665,7 +665,7 @@ func manifest(t *testing.T, dir, name string, transpilers ...[2]string) {
 	write(t, filepath.Join(dir, "plugins", name, "hozo-plugin.toml"), m)
 }
 
-// TestResolveTranspilers は main/docs/config.md「単位」「基底と相乗り」と plugins/language/docs/plugin-protocol.md「探索」: 単位の transpilers の名前を、
+// TestResolveTranspilers は main/docs/config.md「単位」「基底と相乗り」と plugins/language/spec/plugin-protocol.hozo「探索」: 単位の transpilers の名前を、
 // 入っているすべてのプラグインのトランスパイラから探す。CFG_REQ7（どのプラグインも提供していない）、CFG_REQ8（二つ以上の
 // プラグインが提供している）、CFG_REQ9（一つの単位の言語がそろっていない）、CFG_REQ12（requires の名前が transpilers にない）、
 // CFG_REQ13（基底がちょうど一つでない）。
@@ -802,7 +802,7 @@ func TestSeams(t *testing.T) {
 	}
 }
 
-// TestLanguageOptions は plugins/language/docs/plugin-protocol.md「マニフェスト」の language_options（決定 LANG_ADR17）: 単位の
+// TestLanguageOptions は plugins/language/spec/plugin-protocol.hozo「マニフェスト」の language_options（決定 LANG_ADR17）: 単位の
 // 言語固有のオプションは、単位のトランスパイラのうち、マニフェストに表 language_options を書いたものの表を、トランスパイラの
 // 名前ごとに集めたもの。中身は確かめず、そのまま渡す。書いていないトランスパイラの鍵はない。解決できなかったトランスパイラの表は見ない。
 // View の config と、namespaces[N] の要素ごとに、その単位のものが載る。
@@ -905,7 +905,7 @@ func TestHomes(t *testing.T) {
 	}
 }
 
-// TestDiscoveryEnvironmentComesFromCaller は plugins/language/docs/plugin-protocol.md「探索」の 2 と 3: プロジェクトの外でプラグインを探す場所
+// TestDiscoveryEnvironmentComesFromCaller は plugins/language/spec/plugin-protocol.hozo「探索」の 2 と 3: プロジェクトの外でプラグインを探す場所
 // （HOZO_PLUGIN_PATH とホーム）は、呼ぶ側が Options で渡したものだけ。プロセスの環境変数とホームディレクトリは読まない
 // （読めば、テストや検査の結果が実行する人の環境に入っているプラグインに左右される）。
 func TestDiscoveryEnvironmentComesFromCaller(t *testing.T) {
@@ -961,7 +961,7 @@ func TestDiscoveryEnvironmentComesFromCaller(t *testing.T) {
 	}
 }
 
-// TestManifestDiagnosticsOfInstalledPlugins は plugins/language/docs/plugin-protocol.md「探索」: 読めないマニフェスト（MAN_REQ3）と name の違う
+// TestManifestDiagnosticsOfInstalledPlugins は plugins/language/spec/plugin-protocol.hozo「探索」: 読めないマニフェスト（MAN_REQ3）と name の違う
 // マニフェスト（MAN_REQ2）は使っていなくても報告し、protocol の不一致（MAN_REQ1）は使うプラグインにだけ報告する。
 func TestManifestDiagnosticsOfInstalledPlugins(t *testing.T) {
 	dir := t.TempDir()
@@ -1163,7 +1163,7 @@ func readerPlugin(t *testing.T, dir, name, protocol, response string, namespaces
 		"name = \""+name+"\"\nwasm = "+fakeplugin.WasmTOML+"\nprotocol = \""+protocol+"\"\n\n[read]\nnamespaces = [\""+strings.Join(namespaces, "\", \"")+"\"]\n")
 }
 
-// TestVocabularyPlugins は plugins/language/docs/plugin-protocol.md「語彙のプラグイン」「read」: 頼むのは、仕様が、その語彙のデコレータを使っている
+// TestVocabularyPlugins は plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」「read」: 頼むのは、仕様が、その語彙のデコレータを使っている
 // ときだけで、単位がなくても頼む。一度の実行で、一回。errors は error の診断、warnings は warning の診断（code がなければ PLG_REQ4、あれば、そのコード）。語彙のプラグインが
 // error を返したら、emit は、頼まない。protocol の合わない語彙のプラグイン（MAN_REQ1）は、頼むときにだけ、報告する。
 func TestVocabularyPlugins(t *testing.T) {

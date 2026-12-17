@@ -4,14 +4,14 @@
 //
 // rust-valid は、語彙 valid（plugins/valid/spec/valid.hozo）の制約を確かめる Rust のコードを出す、標準の検証のトランスパイラ。Rust の基底 rust
 // （plugins/rust/spec/rust.hozo）に相乗りする。名前と置き場は、基底の規則の写し plugins/rust/rustlang で求める（基底の出力は見ない。
-// plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
+// plugins/language/spec/plugin-protocol.hozo「相乗りが基底の形を知る方法」）。
 //
 // rust-valid が出すのは、**確かめるコード**だけ。**いつ確かめるか**（HTTP の request を受けたとき、コマンドの引数を読んだとき）は、境界を持つ相乗りが
 // 決め、失敗を、その語彙の形で伝える。rust-valid の出したメソッドは、基底の確かめる口（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 の
 // 「確かめる口」）から呼ばれる。
 //
 //   - 語彙のプラグイン valid の検査（VALID_REQ*）を通っていない仕様を受け取ったら、診断にせず、異常終了する（`Crashed`。
-//     plugins/language/docs/plugin-protocol.md「起動」）。hozoc からは、起きない: 語彙のプラグイン valid が error を返せば、emit は頼まれない。
+//     plugins/language/spec/plugin-protocol.hozo「起動」）。hozoc からは、起きない: 語彙のプラグイン valid が error を返せば、emit は頼まれない。
 //   - 基底の置き場の決まり（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ17、RUST_REQ20）に反した設定で、出力 (U, N) の置き場を求められないときは、
 //     ファイルを返さず、基底の診断を、重ねて返さない。置き場を求められないので、Requirement.RUSTVALID_REQ7 は、確かめない。ほかの診断は、そのときも返す。
 //   - 生成器の不具合（View が欠けている）は、診断にせず、異常終了する。

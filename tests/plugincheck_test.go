@@ -11,7 +11,7 @@ import (
 )
 
 // このファイルは、プラグインの診断が、hozoc build --no-emit で出ることを、本物のプラグインで確かめる（main/spec/cli.hozo の check の手順の 4、
-// plugins/language/docs/plugin-protocol.md「語彙のプラグイン」「起動」「read」「emit」、決定 LANG_ADR57、LANG_ADR58）。
+// plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」「起動」「read」「emit」、決定 LANG_ADR57、LANG_ADR58）。
 //
 // 検査は、プラグインに emit を頼み、その答えの診断を使う。SDK が、要求の並びを回すことは、plugin の TestRunEmitBatch、hozoc が、
 // プラグインごとに一回、受け持つ出力を並べて頼むことは、main/internal/project の TestPluginAnswersPerOutput。ここは、その二つが、
@@ -155,7 +155,7 @@ func wantVocabularyDiagnostics(t *testing.T, out, code string, lines []string) {
 	}
 }
 
-// TestVocabularyDiagnosticsWithoutUnits は、語彙のプラグインが、出力の単位がなくても、働くこと（plugins/language/docs/plugin-protocol.md
+// TestVocabularyDiagnosticsWithoutUnits は、語彙のプラグインが、出力の単位がなくても、働くこと（plugins/language/spec/plugin-protocol.hozo
 // 「語彙のプラグイン」、決定 LANG_ADR57）: 単位を一つも持たない設定の仕様が、通信に出せない union を、経路に
 // 使っていれば（HTTP_REQ11。plugins/http/spec/http.hozo の Wire.HTTP_REQ3（union））、hozoc build --no-emit が、本物の語彙のプラグイン http の診断を、
 // 位置と一緒に出して、0 でない終了コードで終わる。
@@ -185,7 +185,7 @@ func TestVocabularyDiagnosticsWithoutUnits(t *testing.T) {
 }
 
 // TestVocabularyDiagnosticsBeforeEmit は、同じ仕様に、go-http の単位を足しても、語彙の使い方の診断（HTTP_REQ11）が、一度だけ出ること
-// （plugins/language/docs/plugin-protocol.md「語彙のプラグイン」: 語彙のプラグインが error を返したら、emit は、頼まない。go-http は、同じ診断を、
+// （plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」: 語彙のプラグインが error を返したら、emit は、頼まない。go-http は、同じ診断を、
 // 自分では返さない）。hozoc build も、同じ診断で止まり、何も書き出さない。
 func TestVocabularyDiagnosticsBeforeEmit(t *testing.T) {
 	config := "[options.go]\nmodule = \"example.com/app\"\n\n[[emit]]\nnamespace = \"app\"\ntranspilers = [\"go\", \"go-valid\", \"go-http\"]\nout = \"gen/app\"\n"

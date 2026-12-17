@@ -271,7 +271,7 @@ func TestNegative(t *testing.T) {
 		{"namespace config with plugins", "NamespaceConfig", `{"index":1,"language":"go","base":"go","out":"gen","dir":"gen","transpilers":["go"],"options":{},"seams":{},"languageOptions":{},"plugins":[]}`, false},
 		{"bind", "Bind", `{"namespace":"browser","state":"db","target":{"namespace":"server","deep":true},"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, true},
 		{"bind deep string", "Bind", `{"namespace":"browser","state":"db","target":{"namespace":"server","deep":"true"},"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, false},
-		// プラグインのプロトコル（plugins/language/docs/plugin-protocol.md「要求と応答」「起動」）。
+		// プラグインのプロトコル（plugins/language/spec/plugin-protocol.hozo「要求と応答」「起動」）。
 		{"plugin error protocol", "PluginError", `{"error":{"code":"protocol","message":"m"}}`, true},
 		{"plugin error unsupported", "PluginError", `{"error":{"code":"unsupported","message":"m"}}`, true},
 		{"plugin error other code", "PluginError", `{"error":{"code":"crash","message":"m"}}`, false},
@@ -279,7 +279,7 @@ func TestNegative(t *testing.T) {
 		{"emit response", "TranspilerResult", `{"files":[{"path":"a/b.go","content":"x"}],"warnings":[{"at":"a.b","message":"m"}]}`, true},
 		{"emit response with errors", "TranspilerResult", `{"files":[],"warnings":[],"errors":[{"code":"GOCLI_REQ13","at":"a.b","message":"m"}]}`, true},
 		{"emit response missing warnings", "TranspilerResult", `{"files":[]}`, false},
-		// emit の要求と応答は、出力ごと、トランスパイラごとの並び（plugins/language/docs/plugin-protocol.md「emit」）
+		// emit の要求と応答は、出力ごと、トランスパイラごとの並び（plugins/language/spec/plugin-protocol.hozo「emit」）
 		{"emit batch response", "EmitResponse", `{"outputs":[{"results":[{"files":[],"warnings":[]},{"files":[],"warnings":[],"errors":[{"code":"X-1","at":"a.b","message":"m"}]}]},{"results":[]}]}`, true},
 		{"emit batch response empty", "EmitResponse", `{"outputs":[]}`, true},
 		{"emit batch response old shape", "EmitResponse", `{"files":[],"warnings":[]}`, false},
