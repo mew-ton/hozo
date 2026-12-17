@@ -73,5 +73,18 @@ namespace hozo.decisions {
      */
     @adr.accepted
     DESIGN_ADR31;
+
+    /**
+     * 仕様・契約・推奨指針・段階を `.hozo` 内で識別可能に記述するための語彙 `spec` を、`plugins/design/spec/spec.hozo` に `prd`・`adr` と並列に追加する。
+     *
+     * - 分類（`classify ... of never`）自体に種別の印（`@spec.contract` / `@spec.guideline` / `@spec.roadmap`）を付け、項目ケースにはコメントタグ（`@spec.rule` / `@spec.rationale` / `@spec.scope` / `@spec.example`）で構造を与える。すべて `@hint` とする。
+     *
+     * @adr.context 無印の `classify ... of never` へ仕様文書を移すだけでは他の分類と区別できず、仕様・推奨指針・段階の別や規則構造が IR に残らない。手法ごとに名前空間を分ける方針（決定 DESIGN_ADR18）と文章項目をコメントタグにする方針（決定 DESIGN_ADR20）に合わせ、`prd`・`adr` と並列の語彙を置く。
+     * @adr.consequence `prd`（要求・図）・`adr`（決定の履歴）・`spec`（現行仕様・契約・指針）の 3 役割が IR 上で明確に分離され、既存の `design` 語彙を読み込む全プロジェクトで追加設定なしに利用できる。
+     * @adr.alternative `adr` 名前空間の下に仕様用デコレータを足す: 意思決定の履歴（ADR）と現行仕様・契約が同一名前空間に混ざる
+     * @adr.alternative デコレータなしで `classify ... of never` の説明コメントだけで書く: 仕様・指針・段階の区別や規則構造が機械可読にならない
+     */
+    @adr.proposed
+    DESIGN_ADR32;
   }
 }

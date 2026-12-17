@@ -89,6 +89,7 @@ Go パッケージ間の実際の import 一覧と以下の境界ルールは、
 
 ### 書き方の規約
 
+- **仕様は `.hozo` で構造化する**: 仕様・契約・推奨指針・段階を `.hozo` に書くときは、`plugins/design/spec/spec.hozo` の語彙 `spec`（分類に `@spec.contract` / `@spec.guideline` / `@spec.roadmap`、項目に `@spec.rule` / `@spec.rationale` / `@spec.scope` / `@spec.example`）を使って構造化します。
 - **1 事実 = 1 持ち主**: 他の文書・`.hozo`・コードが正本を持つ事実は書き写さず、パスと見出し（または宣言名）で参照します。
 - **簡潔な散文**: 1 段落に 1 つの主張を簡潔に書き、決定の背景（Why）は持ち主の `spec/decisions/` に置きます。
 - **未決事項は GitHub Issue**: 未決事項の議論を文書に書かず、持ち主の箇所に `未決: #N` だけを置いて Issue で管理します（決定 REPO_ADR131）。
