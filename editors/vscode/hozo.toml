@@ -1,7 +1,7 @@
-# VS Code 拡張の決定の記録（spec/decisions/）を読むためのプロジェクト。決定の置き場と番号の決まりは、リポジトリのルートの spec/decisions/README.md。
+# VS Code 拡張の仕様（spec/vscode.hozo）と決定の記録（spec/decisions/）を読むためのプロジェクト。決定の運用規約は CONTRIBUTING.md。
 # 単位（[[emit]]）は、ない: コードには、ならない。
 [hozo]
-sources      = ["spec/decisions/**/*.hozo"]
+sources      = ["spec/**/*.hozo"]
 plugin_dirs  = ["../../plugins"]
-# 決定を書く語彙 adr（プラグイン design。plugins/design/spec/adr.hozo）
+# 決定を書く語彙 adr と仕様の語彙 spec（プラグイン design）
 vocabularies = ["design"]

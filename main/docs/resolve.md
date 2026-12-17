@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-表面の構文に書かれた名前（`QualifiedName`、値の位置の `Path`、`Ident`。`main/docs/grammar.md`「識別子」）が、どの宣言・引数・束縛・状態を指すかを決める規則と、その手続き。結果は `plugins/language/docs/ir.md` の FQN になる。解決できなければこの文書の「診断」の `RES_REQ*`。
+表面の構文に書かれた名前（`QualifiedName`、値の位置の `Path`、`Ident`。`main/docs/grammar.md`「識別子」）が、どの宣言・引数・束縛・状態を指すかを決める規則と、その手続き。結果は `plugins/language/spec/ir-spec.hozo` の FQN になる。解決できなければこの文書の「診断」の `RES_REQ*`。
 
 ## スコープ
 
@@ -82,7 +82,7 @@
 | `match (x by list)` / `(x by nullable)` の `list` / `nullable` | 解決しない（標準の分類の名前。要素が一つの `list` / `nullable` は、この位置で、いつも、標準の分類: `main/docs/grammar.md`「型」） |
 | `match` のアームのケース名 | その分類のケース。標準の分類なら、`main/docs/check.md`「分類」の「標準の分類」の表のケース |
 | 配線の呼び出しの名前（`Call` の `QualifiedName`） | `op`、`ambient fn`、`read`、`effect`、現在の名前空間の `state`（基底の状態）から辿った `post` / `put` / `delete`（下の「呼び出しの読み分け」）。別の名前空間の、`export` のない op なら NS_REQ4、別の名前空間の `read` か `effect` なら NS_REQ5（`main/docs/check.md`「名前空間」）、別の名前空間の状態の操作なら RES_REQ5。`implicit` の付いた関数（`implicit fn` / `implicit read fn` / `implicit effect fn`）は直に呼べない（RES_REQ4。決定 LANG_ADR430）。効果の `union`、操作を付けない `state`、`classify` は RES_REQ4 |
-| 配線の値の位置の `Path`（呼び出しの引数、レコードリテラルの値、並びのリテラルの要素、`??` の両辺、`val`・`=`・`collect`・`return` の値、`match` の対象、アームの本体の値、`for` の頭の並び。例外の本体の値の位置も） | `val`、`for` の変数、引数、受けた例外の値（`e.f`）、現在の名前空間の `state`（基底の状態。修飾して書いても同じ）と `ambient`（同じ）と、そのフィールドのパス、列挙のアームの値（`union` とアーム名。どの名前空間の union でもよい）。`val`、`for` の変数、引数は `Atom.name`、状態は `Atom.state`、`ambient` は `Atom.ambient`、受けた例外の値は `Atom.caught`、列挙のアームの値は `Atom.literal` になる（`plugins/language/docs/ir.md`「配線」）。別の名前空間（かグローバル）の `state` に解決できたら `RES_REQ5`、`ambient` なら `RES_REQ10`。それ以外の宣言なら RES_REQ4 |
+| 配線の値の位置の `Path`（呼び出しの引数、レコードリテラルの値、並びのリテラルの要素、`??` の両辺、`val`・`=`・`collect`・`return` の値、`match` の対象、アームの本体の値、`for` の頭の並び。例外の本体の値の位置も） | `val`、`for` の変数、引数、受けた例外の値（`e.f`）、現在の名前空間の `state`（基底の状態。修飾して書いても同じ）と `ambient`（同じ）と、そのフィールドのパス、列挙のアームの値（`union` とアーム名。どの名前空間の union でもよい）。`val`、`for` の変数、引数は `Atom.name`、状態は `Atom.state`、`ambient` は `Atom.ambient`、受けた例外の値は `Atom.caught`、列挙のアームの値は `Atom.literal` になる（`plugins/language/spec/ir-spec.hozo`「配線」）。別の名前空間（かグローバル）の `state` に解決できたら `RES_REQ5`、`ambient` なら `RES_REQ10`。それ以外の宣言なら RES_REQ4 |
 | 値を入れる文の左（`x = 式`）、集める文の左（`xs collect 式`） | そこで見えている `val`（「スコープ」の「配線」）。見えている名前でなければ `RES_REQ1`。引数や、`for` の変数を指していれば、WIRE_REQ11（値を入れる文）か WIRE_REQ14（集める文）（`main/docs/check.md`「値の入れ物」「繰り返し」） |
 | アームの本体と、`catch` のブロックの最後の `throw E`、`throw E(…)` の `E` | 要素が一つの名前で、見えている、受けた例外の名前（`catch (e)` の `e`）なら、それ（`throw e`）。そうでなければ `exception`（どの名前空間のものでも）。ユニオン（`set`）とデコレータの引数は RES_REQ4 |
 | `bind s to ns.*` の `s` | 現在の名前空間の `state`。`ns` は名前空間 |
@@ -126,7 +126,7 @@
 ## 名前空間の併合と重複
 
 - 同じ FQN の名前空間は一つにする（§3.2）。
-- 同じ名前空間に同じ名前の宣言が二つあれば `RES_REQ6`。種類が違っても重複（`model X` と `op X` は共存できない）。正規化で合成する model（`plugins/language/docs/ir.md`「正規化」）は親の名前の下に置くので衝突しない。
+- 同じ名前空間に同じ名前の宣言が二つあれば `RES_REQ6`。種類が違っても重複（`model X` と `op X` は共存できない）。正規化で合成する model（`plugins/language/spec/ir-spec.hozo`「正規化」）は親の名前の下に置くので衝突しない。
 - デコレータの宣言は、付け先が重ならなければ、同じ名前で並べられる（決定 LANG_ADR281）。付け先の比べ方と、断るものの持ち主は `main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ6`。
 - グローバルに同じ名前の宣言が二つあれば `RES_REQ6`。語彙どうし、または語彙とユーザーの宣言の衝突も同じ。両方が語彙なら NS_REQ3（`main/docs/check.md`）として報告する。
 - 同じスコープ（同じ名前空間か、グローバル）の、同じ組（型の位置の名前か、実行・適用されるものの名前か）の二つの宣言の名前が、大文字・小文字と `_` だけ違えば `RES_REQ11`（`model HTTPError` と `model HttpError`）。組の違う宣言は、比べない（`model Hover` と `fn hover` は、共存できる）。組と、比べ方の持ち主は `main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ11`。
