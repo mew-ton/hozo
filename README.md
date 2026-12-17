@@ -721,7 +721,7 @@ t.Run("OutOfStock", func(t *testing.T) {
 Hozo is unreleased at version 0.x, with no compatibility guarantees between versions yet.
 
 - **Exists**:
-  - Current compiler `hozoc` (Go implementation in `main/cmd/hozoc-old`), coverage verification (`hozoc tests`), language server (`hozoc lsp`), and VS Code extension (syntax highlighting + LSP client).
+  - Current compiler `hozoc` (Go implementation in `main/cmd/hozoc-old`), coverage verification (`hozoc tests`), and language server (`hozoc lsp`).
   - WASM plugin ecosystem:
     - **Go**: base `go`, plus `go-valid`, `go-sqlite`, `go-http`, `go-cli`, and `go-design`.
     - **Rust**: base `rust`, plus `rust-valid`, `rust-cli`, `rust-design`, and the `hozo-runtime` crate.
