@@ -9,7 +9,7 @@
 
 動かしたときの振る舞い（生成したコードが、どう動くか: 動く順、値が当たるケース、失敗の伝わり方）は、この文書は持たない。持ち主は、言語の基底への約束 `language.contracts.Base`（`plugins/language/spec/language.hozo`。決定 LANG_ADR102）で、この文書は、ケースを名指しして引く。
 
-検査は IR が作れた後に行う。IR を作る途中（解析、解決、正規化）の誤りがあるファイルでも、作れた部分には検査を行う（`main/docs/lsp.md`「機能と、本体への前提条件」）。一つの検査で見つかる誤りはすべて報告する。
+検査は IR が作れた後に行う。IR を作る途中（解析、解決、正規化）の誤りがあるファイルでも、作れた部分には検査を行う（`main/spec/lsp.hozo`「機能と、本体への前提条件」）。一つの検査で見つかる誤りはすべて報告する。
 
 ## 状態の形
 
@@ -64,7 +64,7 @@
 
 ## 状態に触れるもの
 
-状態を読み書きするのは、`read` と効果だけ。op は、それを組み合わせる。例外、効果、`read` を同じ書き方にする決定（決定 LANG_ADR187 ほか。段階 R4: `docs/requirements.md`「作り直しの段階」）を、検査の手続きにしたもの。構文は `main/docs/grammar.md`「exception / effect / read」「配線」。
+状態を読み書きするのは、`read` と効果だけ。op は、それを組み合わせる。例外、効果、`read` を同じ書き方にする決定（決定 LANG_ADR187 ほか。段階 R4: `spec/requirements.hozo`「作り直しの段階」）を、検査の手続きにしたもの。構文は `main/docs/grammar.md`「exception / effect / read」「配線」。
 
 ### read と効果
 
@@ -77,7 +77,7 @@
 
 - **宣言の `reads` と `effects` は、その関数が、直に触れる先を言う。** `read fn` は、`reads` の状態を、ちょうど一つ読む。`effect fn` は、`effects` の宛先を、ちょうど一つ変える（`main/docs/grammar.md`「関数の宣言」）。op の節の `reads` と `effects` は、同じ関係を、本体が呼ぶものの合わせたものとして言う（「節に書く要素」）。
 - `read` と `effect` の宣言は本体を持たない。中身は、デコレータを読むトランスパイラが出すか（`@db.find` など）、人が書く。どちらになるかは、言語は決めない。
-- 宣言の引数と、`read` の結果の型は、書かれたままの約束で、検査器は宛先の状態の型と照らさない（`read fn count(): int reads orders;` も書ける）。照らすのは、デコレータを読むトランスパイラ（`plugins/language/docs/requirements.md`「出力を推論しない」）。
+- 宣言の引数と、`read` の結果の型は、書かれたままの約束で、検査器は宛先の状態の型と照らさない（`read fn count(): int reads orders;` も書ける）。照らすのは、デコレータを読むトランスパイラ（`plugins/language/spec/requirements.hozo`「出力を推論しない」）。
 - **効果は、仕様の例外を投げられる。`read` は、投げない**（決定 LANG_ADR187）。効果の宣言の `throws`（`effect fn createUser(user: User): throws EmailTaken effects users.post;`）は、その効果が投げうる例外の並び（`Effect.throws`）。投げたとき、その効果は、起きていない: 状態は、変わっていない。同じ例外を二度書けば REL_REQ1。いつ投げるかは、中身（トランスパイラが出すか、人が書く）が決め、言語は決めない。
 - `read` と効果を使えるのは、宣言した名前空間（状態の持ち主）の配線と `calls` だけ。別の名前空間は、その名前空間の op を通す（「配線からの呼び出し」の NS_REQ5）。`read` と効果に、`export` は付けられない（「op の宣言と本体」の「export」）。
 - どの配線も呼んでいない `read` と効果は診断しない。
@@ -156,7 +156,7 @@
 配線と `calls` の op の節:
 
 - **書いた節と、計算した分を、過不足で照合して、エラーにすることは、しない。** 計算した分を、節に書いていなくてよく、計算した分にないものを、節に書いても、通る。「一つ書いたら、ぜんぶ書く」という決まりは、ない。
-- **計算した分にあるもの**（本体、`calls`、呼ぶ先、またはデコレータから、もう決まっている例外、状態、効果）を、節に書いても、何も変わらない。エラーではないが、勧めない（`docs/requirements.md`「書き方の指針」）。
+- **計算した分にあるもの**（本体、`calls`、呼ぶ先、またはデコレータから、もう決まっている例外、状態、効果）を、節に書いても、何も変わらない。エラーではないが、勧めない（`spec/requirements.hozo`「書き方の指針」）。
 - **計算した分にないもの**を、節に書けば、その op のものに、加わる: 例外は、出どころのない例外（「計算」の「Sig(O, v)」の手順 0 の `Declared(O)`）。効果と、読む状態は、葉の op に、デコレータが運んだときと、同じに数える（同「節に書いた効果」、「reads」）。
 - **計算した分にない効果と状態を節に書けば warning**（決定 LANG_ADR272、LANG_ADR444）: 効果は EFF_REQ2、読む状態は READS_REQ2（書き忘れか移行途中かを知らせる）。
   - ここでの「計算した分」はその節を書かなかったときの効果（`F`）と読む状態（`R`）。`throws` には出さない（多めの例外は外への約束の幅: THROWS_REQ2）。
@@ -215,7 +215,7 @@
   | 効果の遷移の宛先（`effect fn …: effects C as A -> B`） | RES_REQ4 |
   | 行の遷移のケース（`as C.K`） | STATE_REQ7（対象の型が、状態の要素の型でない。「行の遷移」の「結びつき」） |
 
-- **何を出すかは、プラグインが決める。** 検査器も、基底も、対象のない分類から、何も導かない（`plugins/language/docs/requirements.md`「出力を推論しない」。Go の基底は、何も出さない: `plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「分類」）。
+- **何を出すかは、プラグインが決める。** 検査器も、基底も、対象のない分類から、何も導かない（`plugins/language/spec/requirements.hozo`「出力を推論しない」。Go の基底は、何も出さない: `plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「分類」）。
 
 ### 例外の分類
 
@@ -248,7 +248,7 @@
 
 分類は閉じている: 宣言したケースが、その分類のすべて。どのケースも名前を持ち、「ほかのどれでもない」を言う名前のないケースはない。
 
-- **仕様が使わない場合は、宣言しない。** 相手が送ってくるほかの種類の通知のように、仕様がそこで何もしない場合に、ケースを足さない（勧めは `docs/requirements.md`「書き方の指針」）。
+- **仕様が使わない場合は、宣言しない。** 相手が送ってくるほかの種類の通知のように、仕様がそこで何もしない場合に、ケースを足さない（勧めは `spec/requirements.hozo`「書き方の指針」）。
 - **どのケースにも当たらない値**を、動いているときに、どう扱うか（分類の誤り）の持ち主は、約束 `language.contracts.Base.ClassificationError`。
 - **分類の誤りは、`Signature` に入らず、検査器は追わない。**
 - **二つに分かれる判定も、両側に名前を付ける**（`classify Role of Member { Admin; Regular; }`）。成り立つ側だけを宣言する書き方はない。
@@ -372,7 +372,7 @@ classify Life of Order? {
 - `else` のアームが受けるケースが一つもなければ（ほかのアームが、すべてのケースを並べている）MATCH_REQ8。
 - 構文の誤り（SYN_REQ3）で読めなかったアームのある `match` には、足りないケースの MATCH_REQ2 を出さない（読めなかったアームが受けるはずのケースは、分からない。決定 LANG_ADR499）。読めたアームの、知らないケースと、二度並んだケースは、MATCH_REQ2。
 - 標準の分類の `match` にも、同じに書ける（ケースは「標準の分類」の表）。
-- `else` のアームの中の対象の型は `main/docs/types.md`「アームの中の対象の型」。`else` を使う場面の勧めは `docs/requirements.md`「書き方の指針」。
+- `else` のアームの中の対象の型は `main/docs/types.md`「アームの中の対象の型」。`else` を使う場面の勧めは `spec/requirements.hozo`「書き方の指針」。
 
 ## 行の遷移
 
@@ -456,7 +456,7 @@ effect fn place(order: Order on Life.Draft):        effects orders.put    as Lif
 effect fn discardDraft(order: Order on Life.Draft): effects orders.delete as Life.Absent;    // 消せるのは、下書きだけ
 ```
 
-消すものと、消さずにケースで言うものの分け方の勧めは `docs/requirements.md`「書き方の指針」。
+消すものと、消さずにケースで言うものの分け方の勧めは `spec/requirements.hozo`「書き方の指針」。
 
 ### 呼ぶ側
 
@@ -494,7 +494,7 @@ fn bad(order: Order) {
 
 `export`、`never` を返す op、アームの `throw`、状態の参照、値の入れ物（`val`）、繰り返し（`for`）、`disjoint` の規則を定める（構文は `main/docs/grammar.md`「op」「配線」、例外引数は同「exception / effect / read」）。
 
-`val`・`for`・`disjoint` は IDE 設計から出た決定（段階 R6: `docs/requirements.md`「作り直しの段階」）に基づく。
+`val`・`for`・`disjoint` は IDE 設計から出た決定（段階 R6: `spec/requirements.hozo`「作り直しの段階」）に基づく。
 
 ### export
 
@@ -652,7 +652,7 @@ fn bad(order: Order) {
 `for (val v of 並び) { … }` は、並びの要素の一つずつに、ブロックを行う文。回の順と数の持ち主は、約束 `language.contracts.Base.Order`。
 
 - **並びは、型が `list<T>` の値。** `v` の型は `T`。並びでない（値がないかもしれない並び `T[]?` を含む）なら TYPE_REQ16（`main/docs/types.md`「式の型」）。値がないかもしれない並びは、値があるときだけ、並びを受け取る op を、`match (… by nullable)` のアームから呼ぶ。
-- **一つの回が失敗したときの動き**の持ち主は、約束 `language.contracts.Base.Failure`。回ごとに、例外を受けて、次へ進む書き方は、配線には、ない: 止めては困る失敗は、繰り返しの中で呼ぶ op が、デコレータで受ける（勧めは `docs/requirements.md`「書き方の指針」）。
+- **一つの回が失敗したときの動き**の持ち主は、約束 `language.contracts.Base.Failure`。回ごとに、例外を受けて、次へ進む書き方は、配線には、ない: 止めては困る失敗は、繰り返しの中で呼ぶ op が、デコレータで受ける（勧めは `spec/requirements.hozo`「書き方の指針」）。
 - **`return` は、書けない**（WIRE_REQ13）。途中で終わらせるのは、例外だけ。「見つかるまで、探す」は、葉の op の中身に書く。
 - **「返らない」文は、書けない**（WIRE_REQ9）。
 - 例外と効果の組の答えは「計算」の「Sig(O, v)」。前に `disjoint` を書いた形は「disjoint」。
@@ -770,7 +770,7 @@ val fee = match (order by Shipping) {
 
 ### 入れ子の深さ
 
-配線の本体の入れ子を、点数で測り、上限を超えたら、warning にする（WIRE_REQ18。決定 MAIN_ADR391）。入れ子は、どれも書ける（`main/docs/grammar.md`「配線」）が、深い入れ子は、設計の見直しの合図（`docs/requirements.md`「書き方の指針」）。
+配線の本体の入れ子を、点数で測り、上限を超えたら、warning にする（WIRE_REQ18。決定 MAIN_ADR391）。入れ子は、どれも書ける（`main/docs/grammar.md`「配線」）が、深い入れ子は、設計の見直しの合図（`spec/requirements.hozo`「書き方の指針」）。
 
 | 文 | 点 |
 |---|---|
@@ -1008,7 +1008,7 @@ pure(O) が真なのは、次のすべてを満たすとき。
 - `throws`、アームの `throw`、値の分類や op の分類での `match` は、純粋さを変えない。
 - 呼び出しが循環している op（WIRE_REQ7）は、葉として 1〜3 だけで決める。
 - デコレータのない葉の op は、いつも純粋: 葉は自分では状態に触れない（「状態に触れるもの」の「葉の op」）。
-- 外部の入出力をする op が純粋にならないことは、規則ではなく書き方から来る（`docs/requirements.md`「書き方の指針」）。
+- 外部の入出力をする op が純粋にならないことは、規則ではなく書き方から来る（`spec/requirements.hozo`「書き方の指針」）。
 
 ### bind
 
@@ -1038,7 +1038,7 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 
 ### 入口ごとの、求めるケース
 
-本体は、View を作るときに、見る側の出力ごとに、入口の op 一つずつについて、インテグレーションテスト（`docs/test-conventions.md`「インテグレーションテストの作り直し」）が要るケースのうち、言語に依らない分を求め、`View.entries`（`plugins/language/docs/ir.md`「その名前空間から見た IR」）に置く（決定 LANG_ADR113）。求めるのは、例外の出どころと、そこへ、差し替えで入らせる方法と、受ける道。プラグインは、これを読み、同じ計算を、しない。
+本体は、View を作るときに、見る側の出力ごとに、入口の op 一つずつについて、インテグレーションテスト（`plugins/language/spec/language.hozo`（`language.contracts.TestConventions`）「インテグレーションテストの作り直し」）が要るケースのうち、言語に依らない分を求め、`View.entries`（`plugins/language/docs/ir.md`「その名前空間から見た IR」）に置く（決定 LANG_ADR113）。求めるのは、例外の出どころと、そこへ、差し替えで入らせる方法と、受ける道。プラグインは、これを読み、同じ計算を、しない。
 
 - **差し替え**は、流れの一部を、テストが、言ったとおりに振る舞うものに、置き換えること（Go では、にせもの: `plugins/go/spec/go.hozo` の `Requirement.GO_REQ13`）。
 - **本体が決めないこと**は、二つ: 差し替えを、その言語で、できるか。入口を、どう呼ぶか。プラグインが決める（Go は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ13` の「求めるケースを、にせものに当てる」）。

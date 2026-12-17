@@ -30,3 +30,82 @@ namespace hozo.diagnostics {
   @hint
   decorator checkedBy(...ops: any op) for case of never;
 }
+
+/** 診断の構造・位置・表示形式・順序・終了コード（旧 `main/docs/diagnostics.md` の正本を移行） */
+namespace hozo.diagnostics.format {
+  /**
+   * 診断の構造・位置・表示形式・順序・終了コード。
+   * Go の実装型は `main/internal/diag`、Rust 再構築側の共有型は `apps/common/spec/common.hozo` の `hozo.common.Diagnostic`。
+   */
+  classify Format of never {
+    /**
+     * 診断の構造（`Severity` / `Code` / `Message` / `Span` / `File` / `Related` / `Data`）。
+     *
+     * - `Code`: 破られた要求のケース名（`<接頭語>_REQ<番号>`）。本体は `hozo.diagnostics.Rule`（`main/spec/diagnostics/rule.hozo`）と `hozo.diagnostics.Hozoc`（`main/spec/diagnostics/hozoc.hozo`）、プラグインは各プラグイン仕様の要求ケース（`emit` / `read` の `errors` と `warnings` の `code` をそのまま採用）。
+     * - `Severity`: `error` または `warning`。断り方の例外の `@error` 第 2 引数で決まる（省略時は `error`）。例外を持たない要求は診断を出さない。本体コードが出す全 `Code` と重さの一致は `main/tests/codes_test.go` が検証する。
+     * - `Message`: 一文で「何が・どこで・どう違うか」を名前は FQN にして示す。外部ドラフト（`mew-ton/drafts` / 「設計書」/ `§n`、決定 REPO_ADR18）は参照しない。
+     * - `Related`: 関連する位置（重複相手、例外の出どころ等）の `Span` と `Message`。
+     * - `Data`: 機械が読む補足マップ（断り方の例外の引数に対応。引数なし例外では省く）。JSON に出力しコードアクション等で利用する。
+     */
+    Structure;
+
+    /**
+     * 要求のケース名でないコード。
+     *
+     * 本体とこのリポジトリのプラグインが出すコードのうち要求ケース名でないのは、Go 基底の内部不具合 `GO-INTERNAL`（`plugins/go/spec/go.hozo`）と Rust 基底の `RUST-INTERNAL`（決定 RUST_ADR8）のみ。
+     */
+    NonRequirementCodes;
+
+    /**
+     * 位置の数え方。
+     *
+     * `Span` は内部ではバイトオフセットで保持し、表示時に `source.FileSet.Position`（`main/internal/source`）で 1 始まりの行と Unicode コードポイント数の 1 始まりの列へ変換する（`language.ir.Pos` と同じ）。`End` は含まず、テキスト表示は `Start` のみ使う。
+     */
+    Position;
+
+    /**
+     * テキスト表示（`text`、既定）。
+     *
+     * - 1 行目: `ファイル:行:列: 重さ[コード]: メッセージ`。位置がなければ `ファイル: `、ファイルもなければ `hozoc: `。
+     * - `Related`: 半角スペース 2 つで字下げし `note:` を付ける。
+     * - 末尾の件数行: `<error 数> errors, <warning 数> warnings`（1 のときのみ単数 `1 error` / `1 warning`、0 でも出力）。
+     * - 色は付けない（段階 4 の後に端末出力時のみ検討）。
+     */
+    TextFormat;
+
+    /**
+     * JSON 表示（`json`）。
+     *
+     * - 診断 1 件: `{ "severity", "code", "message", "file"?, "start"?: { "line", "col" }, "end"?: { "line", "col" }, "related"?, "data"? }`（位置がなければ `start`/`end` を省き、ファイルもなければ `file` も省く）。
+     * - 外側の包み方の正本は `plugins/cli/spec/cli.hozo` の `cli.contracts.Run.Outcome`（Go は `GOCLI_REQ4` の `JSONPresenter`）、中身の型の正本は `main/spec/cli.hozo` の `CheckResult` と各例外。
+     * - 終了コード 0（error なし）: 標準出力に `{ "warnings": [...] }`。
+     * - 終了コード 1 / 2（error あり）: 標準エラーに `{ "error": "hozo.compiler.CheckFailed", "value": { "diagnostics": [...], "errors": N, "warnings": M } }`（`diagnostics` は warning も含む）。
+     */
+    JsonFormat;
+
+    /**
+     * 診断の並び順（決定性のため全順序を固定）。
+     *
+     * 1. ファイルの順（ファイルなしを先頭、以降はユーザーファイルと設定ファイル `hozo.toml` をパスのバイト辞書順、次に `hozo:` 語彙ファイルを辞書順）
+     * 2. 同一ファイル内では位置なしを先頭、次に `Start` の昇順
+     * 3. `Code` のバイト辞書順（`SYN_REQ10` は `SYN_REQ2` より先）
+     * 4. `Message` のバイト辞書順
+     * 5. ここまで同一なら元の順を保持（重さと `End` は順に関わらない）
+     */
+    Ordering;
+
+    /**
+     * 終了コード（`main/spec/cli.hozo` の `@cli.exitCode` と `cli.contracts.Run.Outcome` で決まる。64/70 は `sysexits` 慣習）。
+     *
+     * - `0`: 成功（warning のみ可。`hozoc build --no-emit` は warning の error 格上げフラグを持たない）
+     * - `1` (`CheckFailed`): 設定・マニフェスト以外の error 診断が 1 件以上（トランスパイラ・語彙プラグインの `errors` を含む）
+     * - `2` (`ConfigInvalid` / `LanguageMismatch`): `CFG_REQ*`（`CFG_REQ1` を除く）または `MAN_REQ*` の error が 1 件以上（すべて `CFG_REQ9` なら `LanguageMismatch`、それ以外は `ConfigInvalid`）
+     * - `3` (`OutputConflict`): `CFG_REQ1`
+     * - `4` (`TestsNotRun`): `TESTS_REQ1`（未実行テストあり）
+     * - `5` (`CoverageUnusable`): `TESTS_REQ2` / `TESTS_REQ3`（カバレッジ照合不能）
+     * - `64` (`UnknownNamespace`・引数/フラグ誤り): 使い方の誤りおよび `@cli.exitCode(64)` の例外
+     * - `70` (`Crashed` / `MalformedOutput`・未宣言例外): プラグイン異常終了、不正応答（JSON 不正・`PLG_REQ1` / `PLG_REQ2`）、`@cli.exitCode` なし例外
+     */
+    ExitCodes;
+  }
+}

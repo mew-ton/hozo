@@ -288,7 +288,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 - **`spec` は、`emit` の要求の `spec` と、同じもの**（同じ実行の中で、同じ中身）。出力ごとの部分（`outputs`）は、ない: 語彙のプラグインは、単位に依らない決まりだけを、確かめる。
 - `errors` と `warnings` の要素は、`emit` の応答のものと、同じ形で、同じに扱う（「emit」: `at` の読み方、`errors` は error の診断で `CheckFailed`、同じ診断は、一度だけ）。`code` は、語彙のプラグインが決め、言語の名前を付けない（HTTP_REQ*: 語彙のプラグインの、要求のケースの名前。`plugins/http/spec/requirements.hozo`）。
-- `warnings` の要素は、省ける `code` を持てる（「emit」の表）。省いた要素は、コードが `PLG_REQ4` の warning の診断になり、メッセージの先頭に、プラグインの名前が付く。今の語彙のプラグイン（http、db、valid、cli）は、warning を返さない（返すことになれば、`code` を付ける: `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」の「warning も、コードを運ぶ」）。
+- `warnings` の要素は、省ける `code` を持てる（「emit」の表）。省いた要素は、コードが `PLG_REQ4` の warning の診断になり、メッセージの先頭に、プラグインの名前が付く。今の語彙のプラグイン（http、db、valid、cli）は、warning を返さない（返すことになれば、`code` を付ける: `plugins/language/spec/requirements.hozo`「誤りは、要求に反した例外」の「warning も、コードを運ぶ」）。
 - ファイルは、返せない（`files` を書いても、読まれない）。
 - 応答は、同じ要求から同じバイト列でなければならない（「emit」と同じ）。
 
@@ -329,14 +329,14 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
   | 要素の `code` | 診断のコード | メッセージ | 表示の例 |
   |---|---|---|---|
-  | ある（空でない文字列） | その `code`。プラグインが決める（要求と例外の形のプラグインでは、重さが warning の例外が指す、要求のケースの名前: `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」） | 要素の `message` そのまま（`errors` と同じく、名前を付けない） | `warning[GOSQL_REQ22]: 名前空間 app に …` |
+  | ある（空でない文字列） | その `code`。プラグインが決める（要求と例外の形のプラグインでは、重さが warning の例外が指す、要求のケースの名前: `plugins/language/spec/requirements.hozo`「誤りは、要求に反した例外」） | 要素の `message` そのまま（`errors` と同じく、名前を付けない） | `warning[GOSQL_REQ22]: 名前空間 app に …` |
   | ない（省いた、`null`、空の文字列） | `PLG_REQ4` | 先頭に、トランスパイラの名前と `: ` を付ける | `warning[PLG_REQ4]: go-x: …` |
 - `errors` はトランスパイラが入力を変換できない理由（語彙の使い方・オプションの誤り、言語で表現できない宣言など。`GO_REQ*`、`GOCLI_REQ*` 等）。
   - `code` はプラグインが決める。メッセージにはプラグイン名を付けない（`code` が規則を示す）。
-  - error の診断として報告して `CheckFailed` となり（`main/docs/diagnostics.md`「終了コード」）、いずれかのトランスパイラが `errors` を返せば何も書き出さない（`main/spec/cli.hozo` の `check` 手順 4・5）。
+  - error の診断として報告して `CheckFailed` となり（`main/spec/diagnostics.hozo`「終了コード」）、いずれかのトランスパイラが `errors` を返せば何も書き出さない（`main/spec/cli.hozo` の `check` 手順 4・5）。
 - `at` は FQN（その宣言の位置に付ける）か `"file:line:col"`。どちらでもなければ（省いたときも）位置なしで報告する。
 - **同じ診断は、一度だけ報告する。** 同じ名前空間を、二つの単位が出力していれば、同じトランスパイラが、出力ごとに、同じ診断を返しうる。重さ、`code`、位置、メッセージが、すべて同じ診断は、hozoc が、最初の一つだけを残す。
-- 応答は、同じ要求から同じバイト列でなければならない（`docs/requirements.md`「品質の要件」の決定性）。時刻、乱数、環境変数、実行する人の環境に入っているものに依らない。
+- 応答は、同じ要求から同じバイト列でなければならない（`spec/requirements.hozo`「品質の要件」の決定性）。時刻、乱数、環境変数、実行する人の環境に入っているものに依らない。
 - 要求の大きさに、上限は置いていない（WASM のメモリが天井）。測った値と、小さくする道: 未決: #131
 
 ### coverage
@@ -373,7 +373,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 { "ir": { /* plugins/language/docs/ir.md の Program */ }, "warnings": [ /* 同上 */ ] }
 ```
 
-`hozoc import` の詳細は段階 6（`docs/requirements.md`「段階」）で決める。形だけをここに置く。
+`hozoc import` の詳細は段階 6（`spec/requirements.hozo`「段階」）で決める。形だけをここに置く。
 
 ## テストの対応表
 
@@ -455,7 +455,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 - PLG_REQ1〜PLG_REQ3 は診断にはならず（断り方の例外を持たない要求）、応答自体が信用できないため `hozoc` は例外 `MalformedOutput` で即時終了する。
   - エラーコードは例外メッセージ先頭に付く（例: `プラグイン fake の出力が約束した形でない: PLG_REQ1: …`）。`--format json` でも `diagnostics` には現れず `{"error": "MalformedOutput"}` になる（`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ4` の `JSONPresenter`）。
   - 「応答の形」の誤りも同じ例外でエラーコードは持たない。PLG_REQ4（`warnings` 要素に `code` がない）だけは warning 診断になる。
-- 終了コードは `main/docs/diagnostics.md`「終了コード」。
+- 終了コードは `main/spec/diagnostics.hozo`「終了コード」。
 
 ## SDK
 

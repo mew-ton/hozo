@@ -46,7 +46,7 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 | `design` | `plugins/design/spec/prd.hozo`、`plugins/design/spec/adr.hozo` | `prd` と配下の `prd.actor`・`prd.usecase`・`prd.business`（設計図の語彙）、`prd.contracts`（要求テストの口の約束。決定 DESIGN_ADR7）、`adr`（決定記録の語彙。決定 DESIGN_ADR20） | 持たない |
 | `browser` | `plugins/browser/spec/browser.hozo` | `browser` と、その下の `browser.page` | 持たない |
 | `fs` | `plugins/fs/spec/fs.hozo` | `fs` | 持たない |
-| `language` | `plugins/language/spec/language.hozo`、`ir.hozo`、`plugin.hozo`、`error.hozo` | `language.contracts`（基底の約束。決定 LANG_ADR102）、`language.ir`（IR）、`language.plugin`（プロトコル。決定 LANG_ADR76）、デコレータ `error` と `error.Severity`（決定 LANG_ADR109。書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」） | 持たない |
+| `language` | `plugins/language/spec/language.hozo`、`ir.hozo`、`plugin.hozo`、`error.hozo` | `language.contracts`（基底の約束。決定 LANG_ADR102）、`language.ir`（IR）、`language.plugin`（プロトコル。決定 LANG_ADR76）、デコレータ `error` と `error.Severity`（決定 LANG_ADR109。書き方は `plugins/language/spec/requirements.hozo`「誤りは、要求に反した例外」） | 持たない |
 
 - **語彙のプラグインが語彙を持つ**: 宣言（デコレータ・例外・model）と実装非依存の意味は語彙プラグインが定義し、言語実装側プラグイン（`go-http`、`go-sqlite`、`go-valid`、`go-cli`、`go-design`）がその上に言語・保存先固有の意味を重ねる。
 - **検証ロジックを持たない語彙プラグインは本体を持たない**: マニフェストには `vocabulary` だけを書き `wasm` を省略する（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。起動されない。

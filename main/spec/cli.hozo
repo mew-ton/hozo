@@ -1,3 +1,6 @@
+// 現行 Go 版 hozoc-old のコマンドとユースケース仕様の正本（決定 REPO_ADR118、MAIN_ADR1。旧 main/docs/cli.md を統合）。
+// 生成単位の設定は main/hozo.toml、葉の op と状態の単位の手書き実装は main/internal/app（doc.go）と main/cmd/hozoc-old/main.go が持つ。
+// hozoc tests の診断規則（TESTS_REQ*）は main/spec/diagnostics/hozoc.hozo。
 /**
  * hozo の仕様を検査し、各言語のコードに展開するコンパイラの、ユースケース。
  * コマンドの行（入口）は、名前空間 hozo.cli で、フラグを知っているのは、そちらだけ: ユースケースの入力は、フラグに当たる項目を
