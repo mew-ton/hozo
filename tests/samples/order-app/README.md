@@ -2,7 +2,6 @@
 
 注文を受けて、作って、そろえて、送る店のアプリ（サーバーと、客の画面と、担当者の画面）を、**仕様だけ**で書いたもの。生成するコードも、期待する出力も、人が書くコードも持たない。サンプルとは何か、置き方、テストの使い方は [`../README.md`](../README.md)（仕様だけのサンプルは、同「仕様だけのサンプル」）。
 
-この文書の細部は、決定 REPO_ADR84、REPO_ADR95 が決めた。
 
 このサンプルが答えようとしている問いは一つ: **仕様は、どこまで書くのか**。「PRD の概念と、その境界だけを最低限で決めて、必要になったら足す」という立場の、「必要」の線を、本物の大きさのアプリを書いて探す。この文書が持つのは、作るもの（PRD）、名前空間の地図、難しい問題のモデル、書いて分かったこと、粒度についての事例と規則の候補、利用者への問い。**規則は、どれも決めていない**（決めるのは利用者。「利用者への問い」）。
 
@@ -151,7 +150,6 @@ psp, carriergw ─▶ hooks ┘     │                 ├─▶ payment  ─�
 
 画面の名前空間は、それぞれ、失敗を画面の状態にするデコレータ `recover(error, then)`（`catches error halts then`）を持つ。
 
-この節の細部は、決定 REPO_ADR107 が決めた。
 
 ## 難しい問題
 
@@ -443,7 +441,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 指針は `docs/requirements.md`「書き方の指針」。
 
-- **F38 「DB の状態は、使う名前空間とは別の名前空間に」には、従わなかった。** 概念の名前空間が、状態と規則の両方を持つ。`store` に切り出すと、八つの概念の表が一つの名前空間に集まり、`read` と効果を呼ぶだけの op が、その数だけ要る（`shop-server/README.md` の N119）。引き換えに、概念の中の配線は、同じ概念の状態に、どこからでも触れられる。 → 指針から、この勧めを消した（決定 REPO_ADR148。状態の置き場は、書く人が決める）。
+- **F38 「DB の状態は、使う名前空間とは別の名前空間に」には、従わなかった。** 概念の名前空間が、状態と規則の両方を持つ。`store` に切り出すと、八つの概念の表が一つの名前空間に集まり、`read` と効果を呼ぶだけの op が、その数だけ要る（`shop-server/README.md` の N119）。引き換えに、概念の中の配線は、同じ概念の状態に、どこからでも触れられる。 → 指針から、この勧めを消した（状態の置き場は、書く人が決める）。
 - **F39 「共有の型は、中立の名前空間に」は、値の型にだけ当てた。** `type` に置いたのは、識別子、金額、住所、寸法。行の model は、状態の持ち主に置いた。すると、`ordering.MadeLine` を、`production`、`shipping`、`inventory` が引く。画面まで入れると、ほとんどの model が「共有」になるので、「共有なら `type`」では、`type` が全部を持つ。
 - **F40 「分類には、業務の名前を」と、同じ意味の分類が増えること**（F12）。
 - **F41 「外部の仕組みの op には、その仕組みの語彙のデコレータ」。** `@http.post` を付けると、相手の口の宣言になり、通信の形（パス、本文）まで仕様に入る（`psp`、`carriergw`、`assets`）。印だけにすると（`mailer.send` の `@smtp.sendMail`）、入らない。どちらにするかの基準は、指針にない。
@@ -526,7 +524,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ### 規則の候補
 
-四つは、線を引く規則ではなく、どこまで書くかを説明するための指標（決定 REPO_ADR144。線を規則で引かないことは、決定 REPO_ADR136）。守りたい強さに応じて、どこまで書くかを考えるときと、動いているコードに後から入れるとき、どこまで書けるかを考えるときに使う。それぞれ、説明できる事例と、外れる事例。
+四つは、線を引く規則ではなく、どこまで書くかを説明するための指標（決定 REPO_ADR136。線を規則で引かないことは、決定 REPO_ADR136）。守りたい強さに応じて、どこまで書くかを考えるときと、動いているコードに後から入れるとき、どこまで書けるかを考えるときに使う。それぞれ、説明できる事例と、外れる事例。
 
 **R1 境界だけ。** 名前空間の外から見えるもの（`export` の op と、その引数、戻り値、例外、効果）だけを書き、中は葉一つにする。
 - 説明できる: G1、G6、H1〜H5 が、仕様から消える。地図が、PRD の概念の一覧と同じ大きさになる。
@@ -552,7 +550,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ### Q1 表の一行の進み具合を、遷移として書けるようにするか
 
-**決まった: 書ける。** 効果が、宛先（`effects 状態.操作`）の後ろの `as` で、受け取った行のケースをどう変えるかを言う（行の遷移。`main/docs/check.md`「行の遷移」、決定 LANG_ADR195〜LANG_ADR199、LANG_ADR27、GO_ADR25、GOSQL_ADR12、REPO_ADR23、LANG_ADR200、REPO_ADR24）。このサンプルの書き直しは「難しい問題」の「行の遷移で書いた進み具合」、分かったことは F1 と F50〜F58。事実ごとの表で持つ書き方（`parcels`、`labels`）は、そのまま使っている。
+**決まった: 書ける。** 効果が、宛先（`effects 状態.操作`）の後ろの `as` で、受け取った行のケースをどう変えるかを言う（行の遷移。`main/docs/check.md`「行の遷移」、決定 LANG_ADR195〜LANG_ADR199、LANG_ADR27、GO_ADR25、GOSQL_ADR12、LANG_ADR200）。このサンプルの書き直しは「難しい問題」の「行の遷移で書いた進み具合」、分かったことは F1 と F50〜F58。事実ごとの表で持つ書き方（`parcels`、`labels`）は、そのまま使っている。
 
 残っている問い（どれも、決めていない）:
 
@@ -561,7 +559,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ### Q2 仕様に書く深さの規則を、どれにするか
 
-**決まった: 規則は持たない。** 「規則の候補」の四つは、どこまで書くかを説明する指標（決定 REPO_ADR136、REPO_ADR144）。
+**決まった: 規則は持たない。** 「規則の候補」の四つは、どこまで書くかを説明する指標（決定 REPO_ADR136）。
 
 ### Q3 分けて送ることを、作るものに入れるか
 
@@ -608,7 +606,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ### Q7 概念の名前空間が、状態を持ってよいか
 
-**決まった: 持ってよい**（決定 REPO_ADR148）。状態の置き場は書く人が決め、`docs/requirements.md`「書き方の指針」は、勧めも、縛りもしない。このサンプルの書き方（状態を、概念の名前空間に置く。F38）は、指針に反しない。
+**決まった: 持ってよい**。状態の置き場は書く人が決め、`docs/requirements.md`「書き方の指針」は、勧めも、縛りもしない。このサンプルの書き方（状態を、概念の名前空間に置く。F38）は、指針に反しない。
 
 ### Q8 上限を超えた送料を、店が持つ、でよいか
 
@@ -656,7 +654,7 @@ R6 の、言語の部分（`docs/requirements.md`「作り直しの段階」）�
 | `payment.prepayExpiring` | 期限の近い支払いを、一回の動きで、すべて扱う: read `nextExpiringHold(…): Payment?` を、並びを返す `holdsExpiringBefore(…): Payment[]` に替え、`for` で、一つずつ、`prepayHeld` を呼ぶ。`prepay` は、想定した失敗を、受けて、支払いに残す（`try` / `catch (e by PrepayFailure)`、効果 `notePrepayFailure`、項目 `prepayFailedAt`、`prepayFailure`）。`prepayExpiring`、`prepayHeld`、`prepay` の `throws` は、なくなった |
 | `shopApi.statusOf` | 四つの読みを、`disjoint` に並べる。名前を並べた、空の `val` |
 
-- **`payment.prepayExpiring` は、失敗を、状態に残す形にしてから、繰り返しにした**（決定 REPO_ADR44）。そのまま繰り返しにすると、一つの支払いで、外の仕組みが失敗したとき、残りの支払いが、その回では、扱われない。`prepay` は、本体で、想定した失敗を受けて、支払いに残す: `try { … } catch (e by PrepayFailure) { Expected => notePrepayFailure(payment, now); Unexpected => throw e; }`（決定 LANG_ADR280、LANG_ADR282）。前は、デコレータ `payment.noteFailure`（`catches … halts …`）を、例外ごとに三度付けていた: そこでは、効果は、引数を受け取れず、どの行に書くかを、デコレータの中身（継ぎ目）が決めていた。受ける文にして、効果 `notePrepayFailure` に、行（`payment`）と時刻（`now`）を、配線が渡すので、どの支払いに残すかが、仕様に書かれる。`noteFailure` は、なくした。例外の分類 `PrepayFailure` が、想定した失敗（`Expected`）と、そうでないもの（`Unexpected`）を分ける。繰り返しの中身は、想定した失敗を出さなくなり、一つが失敗しても、残りは、続く。残した失敗は、次に時計が動いたときに、もう一度、試される。想定していない失敗は、ここまで届き、繰り返しを、止める。
+- **`payment.prepayExpiring` は、失敗を、状態に残す形にしてから、繰り返しにした**。そのまま繰り返しにすると、一つの支払いで、外の仕組みが失敗したとき、残りの支払いが、その回では、扱われない。`prepay` は、本体で、想定した失敗を受けて、支払いに残す: `try { … } catch (e by PrepayFailure) { Expected => notePrepayFailure(payment, now); Unexpected => throw e; }`（決定 LANG_ADR280、LANG_ADR282）。前は、デコレータ `payment.noteFailure`（`catches … halts …`）を、例外ごとに三度付けていた: そこでは、効果は、引数を受け取れず、どの行に書くかを、デコレータの中身（継ぎ目）が決めていた。受ける文にして、効果 `notePrepayFailure` に、行（`payment`）と時刻（`now`）を、配線が渡すので、どの支払いに残すかが、仕様に書かれる。`noteFailure` は、なくした。例外の分類 `PrepayFailure` が、想定した失敗（`Expected`）と、そうでないもの（`Unexpected`）を分ける。繰り返しの中身は、想定した失敗を出さなくなり、一つが失敗しても、残りは、続く。残した失敗は、次に時計が動いたときに、もう一度、試される。想定していない失敗は、ここまで届き、繰り返しを、止める。
 - **`notice.bestEffort` に、本体を書いた**（同 LANG_ADR280、LANG_ADR282）: `catches mailer.Undelivered ignores` の節を、`try { next(); } catch (e by Delivery) { Undelivered => none; Other => throw e; }` にした。受ける例外は、例外の分類 `notice.Delivery` が言う。
 - `ordering.expireUnpaid` は、外の仕組みを呼ばず、`@db.transaction` を持つ: 途中で失敗したら、それまでの分も、戻る。
 - **`Record<K, V>` をなくした**（決定 LANG_ADR264）のに合わせて、二つの画面（`storefront`、`backoffice`）の、URL のクエリの状態を、`state query: single<browser.page.Query>;` にした。`browser.page.Query` は、標準の語彙 `browser.page` が宣言する、インデックスの model（`main/docs/vocab.md`）。
@@ -677,7 +675,6 @@ R6 の、言語の部分（`docs/requirements.md`「作り直しの段階」）�
 - **ほかに `throws` を書いているのは、定義する所だけ**: 葉の op（12）と、デコレータの宣言（`outside.failsAs`、`webhook.signed`）。
 - 「分かったこと」の F34（書く量をいちばん増やしたのは THROWS-1）は、消す前の記録。THROWS-1 は、前の ID で、その後、なくなった（同 LANG_ADR272）。
 
-この節の細部は、決定 REPO_ADR88、REPO_ADR91 が決めた。
 
 ## 確かめ方
 

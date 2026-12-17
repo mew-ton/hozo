@@ -6,7 +6,7 @@
 
 ## `main/hozotest`（外へ出す）
 
-プラグインの統合テストの補助（決定 REPO_ADR122。使い方は `docs/testing.md`「プラグインの統合テスト」）。小さなプロジェクトを、hozoc と同じに解析して、hozoc がプラグインに渡すのと同じ入力を返す。プラグインは、起動しない。本体が外へ出す、ただ一つのパッケージで、import してよいのは、テストのファイルだけ（`docs/packages.md`「依存の向き」）。
+プラグインの統合テストの補助（決定 REPO_ADR121。使い方は `docs/testing.md`「プラグインの統合テスト」）。小さなプロジェクトを、hozoc と同じに解析して、hozoc がプラグインに渡すのと同じ入力を返す。プラグインは、起動しない。本体が外へ出す、ただ一つのパッケージで、import してよいのは、テストのファイルだけ（`docs/packages.md`「依存の向き」）。
 
 ```go
 type Options struct {
@@ -28,7 +28,7 @@ func ErrorCodes(spec *ir.Spec, namespace string) []ErrorCode
 - プラグインを探すのは、プロジェクトの `plugin_dirs` と、`PluginDirs` だけ。ホームと、環境変数は、見ない（`docs/testing.md`「環境からの独立」）。
 - 形は、約束しない（`docs/packages.md`「パッケージ」の、外へ出すパッケージの決まりと同じ。決定 LANG_ADR76）。
 
-リポジトリのルートの `tests/`（本体と、全部のプラグインを通すテスト。`docs/testing.md`「テストの置き場」）のための、段取りの口も持つ（決定 REPO_ADR123）。どれも、読むだけか、置くだけ。`hozoc` を走らせる口は、置かない（そのテストは、実行ファイルで走らせる）。
+リポジトリのルートの `tests/`（本体と、全部のプラグインを通すテスト。`docs/testing.md`「テストの置き場」）のための、段取りの口も持つ（決定 REPO_ADR121）。どれも、読むだけか、置くだけ。`hozoc` を走らせる口は、置かない（そのテストは、実行ファイルで走らせる）。
 
 ```go
 // 設定（hozo.toml）を、今の hozoc と同じ読み方で読む。problems が空でなければ、今の hozoc は、まだ読めない

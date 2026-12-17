@@ -1,4 +1,4 @@
-# IDE のフロントエンド（画面。決定 REPO_ADR167）の設計と、その決定の記録（spec/decisions/）のプロジェクト。単位（[[emit]]）は、まだない:
+# IDE のフロントエンド（画面。決定 REPO_ADR140）の設計と、その決定の記録（spec/decisions/）のプロジェクト。単位（[[emit]]）は、まだない:
 # コードには、ならない。決定の置き場と番号の決まりは、リポジトリのルートの spec/decisions/README.md。
 [hozo]
 sources      = ["spec/**/*.hozo"]

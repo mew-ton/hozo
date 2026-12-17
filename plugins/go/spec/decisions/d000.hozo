@@ -318,7 +318,7 @@ namespace hozo.decisions {
      * （判定関数は、すべての述語を呼ぶので、その一つが、ほかのケースの述語が偽を返すことも確かめる）。
      *
      * @adr.context 文書は、「当たらない値も求めるかは、利用者が確かめていない」として、docs/open.md の、確かめていない決定の表を指していたが、
-     *   その表に、行はなかった。REPO_ADR78 で、その表をなくしたので、決定として足した。
+     *   その表に、行はなかった。REPO_ADR127 で、その表をなくしたので、決定として足した。
      * @adr.alternative 当たらない値も、ケースごとに求める
      */
     @adr.accepted
@@ -354,7 +354,7 @@ namespace hozo.decisions {
      *   入力とケースの対応を、作り直すことになる
      * @adr.alternative パッケージ runtime の説明も、go の要求のケースにする: runtime のテストは、別のパッケージにあり、go のテストからは、
      *   満たせない
-     * @adr.said １（「REPO_ADR118、MAIN_ADR289、MAIN_ADR290、REPO_ADR119、GOCLI_ADR4、LANG_ADR384、GODESIGN_ADR10、GO_ADR63、HTTP_ADR18、DB_ADR21、VALID_ADR5、MAIN_ADR296 と、REPO_ADR125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
+     * @adr.said １（「REPO_ADR118、MAIN_ADR289、MAIN_ADR290、REPO_ADR118、GOCLI_ADR4、LANG_ADR384、GODESIGN_ADR10、GO_ADR63、HTTP_ADR18、DB_ADR21、VALID_ADR5、MAIN_ADR296 と、REPO_ADR127 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
      */
     @adr.accepted
     GO_ADR63;
@@ -380,7 +380,7 @@ namespace hozo.decisions {
      *   のトランスパイラを並べることになる
      * @adr.alternative 基底 go が、model をアームに持つ union を、受け付けない: IR（union のかたまり）が書けず、すでにある仕様とサンプルの
      *   union も、通らなくなる。同じ仕様が、出す先の言語で、書けたり、書けなかったりする
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR120〜REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.accepted
     GO_ADR64;
@@ -394,13 +394,13 @@ namespace hozo.decisions {
      * @adr.context go-http は、読み書きの処理（約 330 行の Go）を、同じテキストのまま、名前空間ごとの入口のファイルと、テストのパッケージに、
      * 写していた。基底が出す（GO_ADR64）と、基底は、すべての名前空間の出力に関わるので、写す数が増える。
      * @adr.consequence 処理は、生成物に写されない。確かめるテストは、言語の基底への約束（language.contracts.Base）に結んだ、
-     * 基底のテスト（plugins/go の入力 json）。runtime は、型と小さな補助だけでなく、処理を持つ（runtime の置き場は、REPO_ADR120 が決める）。表は、
+     * 基底のテスト（plugins/go の入力 json）。runtime は、型と小さな補助だけでなく、処理を持つ（runtime の置き場は、REPO_ADR121 が決める）。表は、
      * 実行時に、型を調べて引く（reflect）。
      * @adr.alternative 処理のテキストを、基底が、名前空間ごとの出力に写す: 生成物のどのパッケージにも、同じ処理が入る。別の名前空間の union
      *   を読むには、相手の表を参照する仕組みが、別に要る
      * @adr.alternative 表も、共通の処理も持たず、型ごとに、専用の読み書きの関数を生成する: 実行時に型を調べないが、
      *   生成するコードがいちばん多く、union を入れ物（配列、省略可能、インデックスの model）の中に持つ形ごとに、出し方を決める必要がある
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR120〜REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision000.GO_ADR64)
     @adr.accepted
@@ -419,7 +419,7 @@ namespace hozo.decisions {
      *   作り直すことになる
      * @adr.alternative 言語の基底への約束（Base.JSON）を、「空の配列は [] だけ」に絞る: すべての言語の基底を縛る。要るのは、IR を書く、基底 go
      *   だけ
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR120〜REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision000.GO_ADR64)
     @adr.accepted

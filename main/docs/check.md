@@ -385,7 +385,7 @@ classify Life of Order? {
 
 ## 行の遷移
 
-値の分類は、値一つの状態を言う。表（`list` の状態）なら、一行の状態（注文、支払い、仕事、出荷の、いまの段階）。**行の遷移**は、効果が、受け取った行の状態をどう変えるかを、その分類のケースで言うもの。前のケースは、行の引数の型（`main/docs/grammar.md`「型」の `OnType`）で言い、後のケースは、宛先の後ろの `as`（同「exception / effect / read」の `RowClause`）で言う。決定 LANG_ADR195〜LANG_ADR199、LANG_ADR27、GO_ADR25、GOSQL_ADR12、REPO_ADR23、LANG_ADR200、REPO_ADR24、LANG_ADR269、「設計書から離れた決定」LANG_ADR411。
+値の分類は、値一つの状態を言う。表（`list` の状態）なら、一行の状態（注文、支払い、仕事、出荷の、いまの段階）。**行の遷移**は、効果が、受け取った行の状態をどう変えるかを、その分類のケースで言うもの。前のケースは、行の引数の型（`main/docs/grammar.md`「型」の `OnType`）で言い、後のケースは、宛先の後ろの `as`（同「exception / effect / read」の `RowClause`）で言う。決定 LANG_ADR195〜LANG_ADR199、LANG_ADR27、GO_ADR25、GOSQL_ADR12、LANG_ADR200、LANG_ADR269、「設計書から離れた決定」LANG_ADR411。
 
 ```ts
 classify Stage of Order { Draft; Accepted; InProduction; Shipped; Cancelled; }

@@ -618,7 +618,7 @@ func TestHandler(t *testing.T) {
 	}
 }
 
-// realCoverage は Requirement.RUST_REQ12 の「カバレッジを読む」を、道具が実際に出した LCOV で確かめる（決定 REPO_ADR164）: 入力 testkit の
+// realCoverage は Requirement.RUST_REQ12 の「カバレッジを読む」を、道具が実際に出した LCOV で確かめる（決定 REPO_ADR160）: 入力 testkit の
 // 出力のクレートで、葉のケースをすべて走らせる振る舞いのテスト一つを、cargo llvm-cov --lcov で測り、その LCOV を読むと、葉のケースが
 // すべて走ったと分かる。cargo-llvm-cov がなければ、落ちる（飛ばさない）。
 func realCoverage(t *testing.T) {

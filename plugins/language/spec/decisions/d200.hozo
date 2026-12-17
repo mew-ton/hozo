@@ -298,7 +298,7 @@ namespace hozo.decisions {
     LANG_ADR251;
 
     /**
-     * 関数の宣言の頭を、`fn` にそろえる。op、`read`、効果は、どれも、基底は関数で、同じ形で宣言する: 種類、`fn`、名前、引数、戻り値、種類ごとの節。種類は、今と同じ三つで、名前も変えない。種類は、`fn` の前に書く（`read fn userByEmail(email: Email): User? on users;`、`effect fn createUser(user: User) on users.post;`）。種類を書かない `fn` は、op（`fn findUser(email: Email): User?;`、`export fn login(…)`）。`export` は、種類を書かない `fn` にだけ付く。後ろの節は、変えない（op は `throws` / `reads` / `effects` と本体。`read` は `on 状態`。効果は `on 状態.操作` と `as`、`on 分類: 前 -> 後`）。種類ごとに書ける節は、文法で閉じたまま。LANG_ADR187 の、宣言の綴り（`op f()`、`read r()`、`effect e()`）を、置き換える。古い綴りと、`op fn f()` は、新しい綴りを示す構文エラー。理由: 共通の形があれば、新しい種類が生まれたときに、予約語を増やさず（種類の語を、`fn` の前の文脈キーワードにできる）、文法の規則も、一つで済む。状態に触れる末端だけに、印が付く（REPO_ADR35）。IR の形、版、Go の出力、プラグインは、変えない。採らなかった案: 節だけで言う（`op … reads users`、`op … effects users.post`: 葉の節が定義、配線の節が参照になり、`throws` と同じにならない。LANG_ADR24 の境目が、見えなくなる）。`read op` / `effect op`（`op` という語が、二つの意味を持つ）。語は今のままで、文法と文書だけでまとめる（新しい種類のたびに、予約語が増える）。種類を、いつも書く（`op fn`）
+     * 関数の宣言の頭を、`fn` にそろえる。op、`read`、効果は、どれも、基底は関数で、同じ形で宣言する: 種類、`fn`、名前、引数、戻り値、種類ごとの節。種類は、今と同じ三つで、名前も変えない。種類は、`fn` の前に書く（`read fn userByEmail(email: Email): User? on users;`、`effect fn createUser(user: User) on users.post;`）。種類を書かない `fn` は、op（`fn findUser(email: Email): User?;`、`export fn login(…)`）。`export` は、種類を書かない `fn` にだけ付く。後ろの節は、変えない（op は `throws` / `reads` / `effects` と本体。`read` は `on 状態`。効果は `on 状態.操作` と `as`、`on 分類: 前 -> 後`）。種類ごとに書ける節は、文法で閉じたまま。LANG_ADR187 の、宣言の綴り（`op f()`、`read r()`、`effect e()`）を、置き換える。古い綴りと、`op fn f()` は、新しい綴りを示す構文エラー。理由: 共通の形があれば、新しい種類が生まれたときに、予約語を増やさず（種類の語を、`fn` の前の文脈キーワードにできる）、文法の規則も、一つで済む。状態に触れる末端だけに、印が付く（REPO_ADR45）。IR の形、版、Go の出力、プラグインは、変えない。採らなかった案: 節だけで言う（`op … reads users`、`op … effects users.post`: 葉の節が定義、配線の節が参照になり、`throws` と同じにならない。LANG_ADR24 の境目が、見えなくなる）。`read op` / `effect op`（`op` という語が、二つの意味を持つ）。語は今のままで、文法と文書だけでまとめる（新しい種類のたびに、予約語が増える）。種類を、いつも書く（`op fn`）
      */
     @adr.accepted
     @adr.amends(Decision100.LANG_ADR187)
@@ -371,7 +371,7 @@ namespace hozo.decisions {
     LANG_ADR262;
 
     /**
-     * 日時は、素の型（核の型）。`datetime` は、ある瞬間（今までの `Time`）。`date` は、日付（暦の一日。時刻帯を持たない）。`time` は、一日の中の時刻（時刻帯を持たない）。`duration` は、時間の長さで、リテラル `5m`、`30s` の型（今までの `Duration`）。核の型は、`string`、`boolean`、`int`、`float`、`datetime`、`date`、`time`、`duration` の八つで、言語が持つ型は、どれも小文字。大文字で始まる型は、宣言された型（NAME-1 と、そろう）。`Time` と `Duration` は、なくす。LANG_ADR170 のうち、型の名前を、置き換える（単位と、`datetime`、`date`、`time` のリテラルがないことは、そのまま）。素の型を、その言語の型に写すのは、基底とプラグインの仕事で、決まった表で写す（推論ではない: LANG_ADR22）: 基底（その言語の型）、通信（HTTP の上の形）、保存（DB の列）が、素の型ごとに、写し方を持つ。理由: 仕様に書くのは、PRD の水準の概念（REPO_ADR19）で、表現（日時は、文字列で表す）は、仕様が言うことではない。利用者の言葉: 「time, date, duration, datetime を primitive type として許容し、5m, 30s のような世界標準の単位を primitive value として設定可能にするのは悪くない。primitive type -> language specific type 変換は言語基底がもち、それぞれでのプラグイン側での定義が必要」「デコレータにすると…細かい詳細設計をしたい場合に向く。ただ、hozo の要件的にはこっちのほうが合わない」。IR の `core` の名前が変わるので、版を 0.13 に上げる。採らなかった案: デコレータで言う（`@time.instant scalar Time extends string`）。標準の語彙が、スカラーを宣言する。核のまま、`Date` を足す。三つ（`time` を除く）。今の語の意味のまま、小文字にする
+     * 日時は、素の型（核の型）。`datetime` は、ある瞬間（今までの `Time`）。`date` は、日付（暦の一日。時刻帯を持たない）。`time` は、一日の中の時刻（時刻帯を持たない）。`duration` は、時間の長さで、リテラル `5m`、`30s` の型（今までの `Duration`）。核の型は、`string`、`boolean`、`int`、`float`、`datetime`、`date`、`time`、`duration` の八つで、言語が持つ型は、どれも小文字。大文字で始まる型は、宣言された型（NAME-1 と、そろう）。`Time` と `Duration` は、なくす。LANG_ADR170 のうち、型の名前を、置き換える（単位と、`datetime`、`date`、`time` のリテラルがないことは、そのまま）。素の型を、その言語の型に写すのは、基底とプラグインの仕事で、決まった表で写す（推論ではない: LANG_ADR22）: 基底（その言語の型）、通信（HTTP の上の形）、保存（DB の列）が、素の型ごとに、写し方を持つ。理由: 仕様に書くのは、PRD の水準の概念（REPO_ADR136）で、表現（日時は、文字列で表す）は、仕様が言うことではない。利用者の言葉: 「time, date, duration, datetime を primitive type として許容し、5m, 30s のような世界標準の単位を primitive value として設定可能にするのは悪くない。primitive type -> language specific type 変換は言語基底がもち、それぞれでのプラグイン側での定義が必要」「デコレータにすると…細かい詳細設計をしたい場合に向く。ただ、hozo の要件的にはこっちのほうが合わない」。IR の `core` の名前が変わるので、版を 0.13 に上げる。採らなかった案: デコレータで言う（`@time.instant scalar Time extends string`）。標準の語彙が、スカラーを宣言する。核のまま、`Date` を足す。三つ（`time` を除く）。今の語の意味のまま、小文字にする
      */
     @adr.accepted
     @adr.amends(Decision100.LANG_ADR170)
@@ -437,7 +437,7 @@ namespace hozo.decisions {
     LANG_ADR272;
 
     /**
-     * デコレータの本体から、包んだ op の中身を呼ぶ語は、`proceed()`。本体は、配線の書き方で書き、中身が動く所に、`proceed();` を置く（アームの本体にも、書ける: `Allowed => proceed();`）。引数は、書かない（デコレータは、どんな引数の op にも付くので、引数の型が、分からない。REPO_ADR10 の「デコレータは、op の入力と出力の値を変えない」とも、合う）。結果は、受け取れない（`val` に入れることも、`match` に掛けることも、できない）: op の結果は、そのまま、呼び元に返る。どの道も、`proceed()` を、ちょうど一度呼ぶか、例外を投げるか、のどちらか。本体に、`proceed()` の位置があるので、例外と効果の関係（`prevents effects` / `keeps effects`）は、計算できる。書けないもの（中身を、何度も呼ぶ。呼ばずに、値を返す。例外を受ける）は、中身のないデコレータのまま。採らなかった案: 宣言で、付ける先に名前を付けて、その名前で呼ぶ（`for target: op`）。前と後ろを、分けて書く（`before { … }` / `after { … }`）。語の、ほかの候補: `body()`（HTTP の本文のフィールド名 `body` と、並ぶ）、`next()`（重ねたとき、次が、op の中身とは限らない）、`target()`（外側ごと、もう一度呼ぶようにも読める）
+     * デコレータの本体から、包んだ op の中身を呼ぶ語は、`proceed()`。本体は、配線の書き方で書き、中身が動く所に、`proceed();` を置く（アームの本体にも、書ける: `Allowed => proceed();`）。引数は、書かない（デコレータは、どんな引数の op にも付くので、引数の型が、分からない。「デコレータは、op の入力と出力の値を変えない」という書き方の指針とも、合う）。結果は、受け取れない（`val` に入れることも、`match` に掛けることも、できない）: op の結果は、そのまま、呼び元に返る。どの道も、`proceed()` を、ちょうど一度呼ぶか、例外を投げるか、のどちらか。本体に、`proceed()` の位置があるので、例外と効果の関係（`prevents effects` / `keeps effects`）は、計算できる。書けないもの（中身を、何度も呼ぶ。呼ばずに、値を返す。例外を受ける）は、中身のないデコレータのまま。採らなかった案: 宣言で、付ける先に名前を付けて、その名前で呼ぶ（`for target: op`）。前と後ろを、分けて書く（`before { … }` / `after { … }`）。語の、ほかの候補: `body()`（HTTP の本文のフィールド名 `body` と、並ぶ）、`next()`（重ねたとき、次が、op の中身とは限らない）、`target()`（外側ごと、もう一度呼ぶようにも読める）
      */
     @adr.accepted
     LANG_ADR273;
@@ -564,7 +564,7 @@ namespace hozo.decisions {
     LANG_ADR293;
 
     /**
-     * Hozo 自身の要件と設計を、Hozo で、一巡、書いた（REPO_ADR51。`cli.hozo`、`flows.hozo`、`plugin.hozo`、`ir.hozo`、`lsp.hozo`、`ide.hozo`、`diagnostics.hozo`）。書き写せなかったものの一覧（`docs/open.md`「サンプルと、hozoc 自身の仕様」）ができたので、決定の記録（ADR）の検討に入る（REPO_ADR52）。その最初の決定: **`union`、`classify`、`decorator` の宣言に、印（デコレータ）を付けられるようにする**。デコレータの宣言の、付ける先（`for`）に、`union`、`classify`、`decorator` を足す。`namespace` は、今は、足さず、別に考える。理由: 決定は、構造そのもの（なぜ、この union か、なぜ、この分類か、なぜ、このデコレータの形か）についてのものが多いのに、今は、op、model、状態、効果、`read`、例外、scalar、フィールド、分類のケースにしか、印を付けられない。足す向きで、今の仕様は、壊れない。決定のほかに、要求を結ぶ先（`@prd.ref`）も、広げられる。`namespace` を分けるのは、名前空間が、何度でも、分けて書けるからで、どの書き方に付けた印が効くのか、の決まりが、別に要る。採らなかった案: `namespace` も、今、足す。広げずに、構造についての決定は、どこにも結ばない決定として置く。実装は、まだ
+     * Hozo 自身の要件と設計を、Hozo で、一巡、書いた（REPO_ADR51。`cli.hozo`、`flows.hozo`、`plugin.hozo`、`ir.hozo`、`lsp.hozo`、`ide.hozo`、`diagnostics.hozo`）。書き写せなかったものの一覧（`docs/open.md`「サンプルと、hozoc 自身の仕様」）ができたので、決定の記録（ADR）の検討に入る（REPO_ADR51）。その最初の決定: **`union`、`classify`、`decorator` の宣言に、印（デコレータ）を付けられるようにする**。デコレータの宣言の、付ける先（`for`）に、`union`、`classify`、`decorator` を足す。`namespace` は、今は、足さず、別に考える。理由: 決定は、構造そのもの（なぜ、この union か、なぜ、この分類か、なぜ、このデコレータの形か）についてのものが多いのに、今は、op、model、状態、効果、`read`、例外、scalar、フィールド、分類のケースにしか、印を付けられない。足す向きで、今の仕様は、壊れない。決定のほかに、要求を結ぶ先（`@prd.ref`）も、広げられる。`namespace` を分けるのは、名前空間が、何度でも、分けて書けるからで、どの書き方に付けた印が効くのか、の決まりが、別に要る。採らなかった案: `namespace` も、今、足す。広げずに、構造についての決定は、どこにも結ばない決定として置く。実装は、まだ
      */
     @adr.accepted
     LANG_ADR294;

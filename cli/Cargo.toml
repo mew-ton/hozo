@@ -1,4 +1,4 @@
-# 作り直す hozoc の、コマンドラインのクレート（決定 REPO_ADR143）。実行ファイル hozoc を作る
+# 作り直す hozoc の、コマンドラインのクレート（決定 REPO_ADR140）。実行ファイル hozoc を作る
 [package]
 name = "hozoc"
 version = "0.0.0"

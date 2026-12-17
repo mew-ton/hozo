@@ -1,6 +1,5 @@
 // Package onsqlite は、server を gen/go/store（SQLite。状態の単位の実装は go-sqlite の出力）の上に組み立てる
-// （../../README.md「人が書いたもの」）。このサンプルの組み立ては、ここの一つ: メモリの上の組み立て（onmem）は、
-// 決定 REPO_ADR47 で、なくした。
+// （../../README.md「人が書いたもの」）。このサンプルの組み立ては、ここの一つだけ。
 package onsqlite
 
 import (

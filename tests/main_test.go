@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// hozocCommand は、テストが走らせる hozoc のコマンド一つ（docs/testing.md「走らせる hozoc」の表の一行。決定 REPO_ADR154）。
+// hozocCommand は、テストが走らせる hozoc のコマンド一つ（docs/testing.md「走らせる hozoc」の表の一行。決定 REPO_ADR139）。
 type hozocCommand struct {
 	name    string // コマンドの名前。ハーネスのテストの、サブテストの名前の頭
 	module  string // main パッケージのある Go のモジュール（リポジトリのルートからの相対パス）

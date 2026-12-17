@@ -11,7 +11,7 @@ WASM_PLUGINS := go rust go-valid go-sqlite go-http go-cli go-design http valid d
 # go.work があっても、使わない: モジュールが、自分の go.mod だけでビルドできることを、確かめる（docs/packages.md「モジュール」）
 export GOWORK := off
 
-# hozoc-old（今の実装。決定 REPO_ADR154）を bin/ に作り、このリポジトリのプラグインを、WASM にビルドし、どのモジュールも、ビルドできることを確かめる。
+# hozoc-old（今の実装。決定 REPO_ADR139）を bin/ に作り、このリポジトリのプラグインを、WASM にビルドし、どのモジュールも、ビルドできることを確かめる。
 # 作り直す hozoc の workspace をビルドし（hozoc は target/debug/hozoc）、apps/ の下のクレートが、どれも、単体で、wasm32-unknown-unknown に
 # ビルドできることを確かめる（決定 REPO_ADR166）
 build: plugins

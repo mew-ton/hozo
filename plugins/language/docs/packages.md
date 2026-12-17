@@ -6,7 +6,7 @@
 
 ## `plugins/language/go/ir`（外へ出す）
 
-IR の型。**型（`types.go`）は、仕様 `plugins/language/spec/ir.hozo` から、基底 `go` が出したもの**（プロジェクト `plugins/language/hozo.toml` の単位。決定 LANG_ADR101、REPO_ADR120）で、手では書かない。形は、基底の出力の形（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`）:
+IR の型。**型（`types.go`）は、仕様 `plugins/language/spec/ir.hozo` から、基底 `go` が出したもの**（プロジェクト `plugins/language/hozo.toml` の単位。決定 LANG_ADR101、REPO_ADR121）で、手では書かない。形は、基底の出力の形（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`）:
 
 - union（`Type`、`Decl`、`Statement` など）は、インターフェースで、アームは、値（`CoreType`、`Op`。ポインタではない）。JSON の印（`kind`）は、Go の項目を持たない。
 - 決まった値の集まり（`CoreName`、`Operation` など）も、union: 値は、アームの型の値（`CoreNameString{}`）。

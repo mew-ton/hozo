@@ -17,7 +17,7 @@ jobs:
           cache-dependency-path: "**/go.sum"
       # Rust の道具（cargo、rustfmt、clippy）は、ランナーに入っているものを使う（docs/testing.md「CI」）。版を、ログに残す
       - run: cargo --version && cargo fmt --version && cargo clippy --version
-      # カバレッジの道具（docs/testing.md「CI」の「Rust のクレート」。決定 REPO_ADR164）: 基底 rust のテストが、cargo llvm-cov の LCOV を読む
+      # カバレッジの道具（docs/testing.md「CI」の「Rust のクレート」。決定 REPO_ADR160）: 基底 rust のテストが、cargo llvm-cov の LCOV を読む
       - run: rustup component add llvm-tools-preview && cargo install cargo-llvm-cov --version 0.9.4 --locked && cargo llvm-cov --version
       # make build が、apps/ の下のクレートを、このターゲットにビルドする（docs/testing.md「CI」の「Rust のクレート」。決定 REPO_ADR166）
       - run: rustup target add wasm32-unknown-unknown

@@ -57,7 +57,7 @@ var (
 // decisionNames は、ある決定の名前（REPO_ADR5 の形）の集まりと、接頭語ごとの、いちばん大きい番号を返す。途中で、番号とファイルの
 // 決まり（spec/decisions/README.md「番号とファイル」）を確かめる: ケースの名前は <接頭語>_ADR<番号> で、番号は、持ち主のファイルの
 // 並びで大きくなる（欠番は、通す）。ファイル d<百の位>.hozo が、分類 Decision<百の位> 一つに、その百の位の決定を持つ。同じ名前の
-// 決定は、二つの持ち主にない（接頭語を分け合う持ち主: 決定 REPO_ADR173）。
+// 決定は、二つの持ち主にない（接頭語を分け合う持ち主: 決定 REPO_ADR127）。
 func decisionNames(t *testing.T) (map[string]bool, map[string]int) {
 	t.Helper()
 	names := map[string]bool{}

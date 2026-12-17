@@ -91,7 +91,7 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | op の分類、標準の分類、型で決まる分類、述語で決まる分類 | `main/docs/check.md`「分類」 |
 | 読む op、内部の op、純粋 | `main/docs/check.md`「reads」「export」「純粋」 |
 | 直に読む状態、直に持つ効果、デコレータが運ぶもの（`Op.carried`） | `main/docs/check.md`「デコレータが運ぶ reads と effects」 |
-| IDE（エンジニアでない人が、プロジェクトを開いて設計する道具。VS Code などは「エディタ」と呼び、IDE とは呼ばない。決定 REPO_ADR1 の「IDE」は、エディタのこと）、記述の場、レビューの場 | `web/ide/spec/ide.hozo` の頭のコメント |
+| IDE（エンジニアでない人が、プロジェクトを開いて設計する道具。VS Code などは「エディタ」と呼び、IDE とは呼ばない）、記述の場、レビューの場 | `web/ide/spec/ide.hozo` の頭のコメント |
 | 入口（見る側の単位の対象の op のうち、入口のデコレータ（`@entry` の付いたデコレータ）を持つもの） | `main/docs/check.md`「入口ごとの、求めるケース」の「入口」 |
 | 担い手（処理を呼び出すもの。人間、ボット、AI） | `plugins/design/spec/prd.hozo`「担い手の種類と、フローの名前空間」 |
 | ただ一つの正（SSOT。Hozo の価値: 設計を言うものは、仕様だけ） | `requirements.md`「価値と位置づけ」「ただ一つの正」 |
