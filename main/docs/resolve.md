@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-表面の構文に書かれた名前（`QualifiedName`、値の位置の `Path`、`Ident`。`main/docs/grammar.md`「識別子」）が、どの宣言・引数・束縛・状態を指すかを決める規則と、その手続き（出どころは設計書 §3.2）。結果は `plugins/language/docs/ir.md` の FQN になる。解決できなければこの文書の「診断」の `RES_REQ*`。
+表面の構文に書かれた名前（`QualifiedName`、値の位置の `Path`、`Ident`。`main/docs/grammar.md`「識別子」）が、どの宣言・引数・束縛・状態を指すかを決める規則と、その手続き。結果は `plugins/language/docs/ir.md` の FQN になる。解決できなければこの文書の「診断」の `RES_REQ*`。
 
 ## スコープ
 

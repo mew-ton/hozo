@@ -12,7 +12,7 @@
 
 ## 状態の形
 
-設計書 §5.2 の状態の形を、状態を分類で表す決定と、形と型を揃える決定（決定 LANG_ADR195、GO_ADR23、LANG_ADR195、LANG_ADR187、LANG_ADR272、LANG_ADR259）に合わせて定める。
+状態の形と、分類・型との関係を定める（決定 LANG_ADR195、LANG_ADR187、LANG_ADR259）。
 
 ### 基底の状態
 
@@ -180,7 +180,7 @@
 
 ## 分類
 
-`classify` の対象、置き場、閉じていること、ケースの型、ケースの判定、残りのケース、ない側のケース、`match` のアームが受けるケースを定める。設計書 §10.1〜§10.3 に、決定 LANG_ADR195、LANG_ADR190、LANG_ADR259 を当てたもの。構文は `main/docs/grammar.md`「classify」「配線」、型の規則は `main/docs/types.md`「絞り込み」。
+`classify` の対象、置き場、閉じていること、ケースの型、ケースの判定、残りのケース、ない側のケース、`match` のアームが受けるケースを定める。（決定 LANG_ADR190、LANG_ADR195、LANG_ADR259）。構文は `main/docs/grammar.md`「classify」「配線」、型の規則は `main/docs/types.md`「絞り込み」。
 
 この節の細部は、決定 LANG_ADR190、LANG_ADR280 が決めた。
 
@@ -385,7 +385,7 @@ classify Life of Order? {
 
 ## 行の遷移
 
-値の分類は、値一つの状態を言う。表（`list` の状態）なら、一行の状態（注文、支払い、仕事、出荷の、いまの段階）。**行の遷移**は、効果が、受け取った行の状態をどう変えるかを、その分類のケースで言うもの。前のケースは、行の引数の型（`main/docs/grammar.md`「型」の `OnType`）で言い、後のケースは、宛先の後ろの `as`（同「exception / effect / read」の `RowClause`）で言う。決定 LANG_ADR195、LANG_ADR76、GO_ADR23、GOSQL_ADR1、LANG_ADR195、「設計書から離れた決定」LANG_ADR195。
+値の分類は、値一つの状態を言う。表（`list` の状態）なら、一行の状態（注文、支払い、仕事、出荷の、いまの段階）。**行の遷移**は、効果が、受け取った行の状態をどう変えるかを、その分類のケースで言うもの。前のケースは、行の引数の型（`main/docs/grammar.md`「型」の `OnType`）で言い、後のケースは、宛先の後ろの `as`（同「exception / effect / read」の `RowClause`）で言う。（決定 LANG_ADR195）。
 
 ```ts
 classify Stage of Order { Draft; Accepted; InProduction; Shipped; Cancelled; }
@@ -1046,9 +1046,9 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 各呼び出し c について、呼び出し先の各引数 p。呼び出し先は、op のほか、`read`、効果（`effect` の宣言と、直に呼ぶ組み込みの効果。引数は「状態に触れるもの」の「直に呼ぶ組み込みの効果」の表）、アームの本体の `throw`（引数は例外の `params`）。op でない呼び出し先では、`Call.bound` は空として読む。
 
 - p の型が `optional` でなく、c の `args` に p がなく、`Call.bound` に `[p]` もなければ BIND_REQ4。
-- c の `args` に p がレコードリテラルで渡されていれば、`main/docs/types.md`「当てはまる」の手続きで、必須のフィールドが `Call.bound` のパスも含めて埋まっているかを再帰的に確かめる。足りなければ BIND_REQ4（パスを示す）。レコードリテラルが、union のアームに入っていれば（`main/docs/types.md`「union に入れる」。IR の `arm`）、当てはめる先は、そのアームの型の model。
+- c の `args` に p がレコードリテラルで渡されていれば、`main/docs/types.md`「当てはまる（レコードリテラルを model T に）」の手続きで、必須のフィールドが `Call.bound` のパスも含めて埋まっているかを再帰的に確かめる。足りなければ BIND_REQ4（パスを示す）。レコードリテラルが、union のアームに入っていれば（`main/docs/types.md`「union に入れる」。IR の `arm`）、当てはめる先は、そのアームの型の model。
 
-呼び出しの引数の外の、レコードリテラル（決定 LANG_ADR224）: `main/docs/types.md`「当てはまる」は、リテラルを model に当てはめるどの位置でも、必須のフィールドが埋まっていることを求める。呼び出しの引数のほかに、当てはめる位置は、`return` の式、型を書いた `val` に入れる式（宣言の式と、値を入れる文）、型を書いた `val` に集める式、`match` のアームの本体（`main/docs/types.md`「match の型」の 6）。デコレータの引数には、レコードリテラルを書けない（`main/docs/grammar.md`「デコレータ」の `ArgTerm`）。
+呼び出しの引数の外の、レコードリテラル（決定 LANG_ADR224）: `main/docs/types.md`「当てはまる（レコードリテラルを model T に）」は、リテラルを model に当てはめるどの位置でも、必須のフィールドが埋まっていることを求める。呼び出しの引数のほかに、当てはめる位置は、`return` の式、型を書いた `val` に入れる式（宣言の式と、値を入れる文）、型を書いた `val` に集める式、`match` のアームの本体（`main/docs/types.md`「match の型」の 6）。デコレータの引数には、レコードリテラルを書けない（`main/docs/grammar.md`「デコレータの適用」の `ArgTerm`）。
 
 - その位置のレコードリテラル r と、当てはめる先の model T について、上と同じ手続きで、必須のフィールドを再帰的に確かめる。`bind` は効かない（`Call.bound` は空として読む: `bind` が埋めるのは、op の引数だけ）。足りなければ BIND_REQ4。パスは、r のフィールドの名前から始まる（`["user", "id"]`）。
 - 呼び出しの引数の中のレコードリテラル（フィールドの値の、中のものを含む）は、上の、呼び出しの手続きだけが確かめる。
@@ -1263,4 +1263,4 @@ EFF_REQ2 と READS_REQ2（決定 LANG_ADR272）の「計算した分」は、O �
 
 ### 語彙に固有の規則
 
-PAGE_REQ1 / PAGE_REQ2 は hozoc では検査しない。プラグインの `check`（`plugins/language/docs/plugin-protocol.md`「check」）が返す。
+PAGE_REQ1 / PAGE_REQ2 は hozoc では検査しない。プラグインの `check`（`plugins/language/docs/plugin-protocol.md`「read」）が返す。

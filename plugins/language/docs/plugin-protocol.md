@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-プラグインのマニフェスト、探し方、起動、標準入出力の JSON の形（出どころは設計書 §4.6）。hozoc 側は `main/internal/plugin`、プラグイン側の SDK は `plugins/language/go/` の下の `plugin` と `sdk`（Go）。この形にした決定（要求の `ir` を `view` にし、`protocol` を足したこと、マニフェストの追加項目、プラグインとトランスパイラを分けたこと、基底と相乗りに分けたこと）は `main/spec/decisions/` の決定。
+プラグインのマニフェスト、探し方、起動、標準入出力の JSON の形。hozoc 側は `main/internal/plugin`、プラグイン側の SDK は `plugins/language/go/` の下の `plugin` と `sdk`（Go）。この形にした決定（要求の `ir` を `view` にし、`protocol` を足したこと、マニフェストの追加項目、プラグインとトランスパイラを分けたこと、基底と相乗りに分けたこと）は `main/spec/decisions/` の決定。
 
 **プラグイン**は入れるもの。マニフェストと、本体（WASM のファイル）と、あれば語彙を一つのディレクトリに持つ。**トランスパイラ**は、プラグインが提供する名前の付いた変換で、`hozo.toml` の単位が `transpilers` に名前を書いて選ぶ（`main/docs/config.md`「単位」）。二つの言葉の定義の持ち主はこの段落で、ほかの文書も同じ意味で使う: 起動される実行ファイルと、マニフェスト、語彙、起動の話は「プラグイン」、設定が選ぶもの、ファイルを出すもの、実装を出すものの話は「トランスパイラ」。
 
@@ -74,7 +74,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 - **`language_options`** は、このトランスパイラの言語（`language`）の基底が読む申告の表（決定 LANG_ADR17）。基底が出す形のうち、単位にどのトランスパイラが並ぶかで変わるもの（基底 `rust` では、型ごとの確かめる口を、どの相乗りが埋めるか）を、基底が、ほかのトランスパイラの出力を見ずに知るためのもの。
   - 鍵と値の意味、申告どうしの食い違いの扱いの持ち主は、その言語の基底の仕様（基底 `rust` は `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」）。hozoc は、中身を読まない。
   - 表でない値は MAN_REQ3。表の中身は、確かめない。
-  - hozoc は、単位のトランスパイラのうち、これを書いたものの表を、`View.config.languageOptions` に入れて、単位のどのトランスパイラにも渡す（`plugins/language/docs/ir.md`「View」の `NamespaceConfig`）。
+  - hozoc は、単位のトランスパイラのうち、これを書いたものの表を、`View.config.languageOptions` に入れて、単位のどのトランスパイラにも渡す（`plugins/language/docs/ir.md`「その名前空間から見た IR」の `NamespaceConfig`）。
   - 基底（トランスパイラへの依存がない）も書ける。オプションによらない。
 - 言語を持つのはトランスパイラで、プラグインは持たない（一つのプラグインが言語の違うトランスパイラを提供してよい）。単位の言語の決め方は `main/docs/config.md`「基底と相乗り」。
 - トランスパイラが受け取るオプション（`main/docs/config.md`「オプション」）は、マニフェストには書かない。キーと値の型を確かめるのはトランスパイラ自身で、一覧はそのプラグインの文書が持つ。
@@ -432,7 +432,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 - デコレータに応じて包む関数を本体が生成する仕組み（`wraps`）もない。デコレータの意味は、それを読むトランスパイラが形にする（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ9`）。op の中身の前後に処理を置くデコレータは、マニフェストの `seams` で継ぎ目を宣言する（`main/docs/config.md`「継ぎ目」）。`wraps` と違うのは、宣言が応答ではなくマニフェストにあり（起動の前に決まる）、口を出すのが本体ではなく基底で、中身を出すのが宣言したトランスパイラであること。
 - SDK の `Select`、`Wrap` は持たない。「このデコレータが付いた、単位の対象の op」を集める関数（`OpsWith`）は、相乗りが自分の対象を探すための道具として残す。
 
-設計書 §4.6 のマニフェストの `decorate` / `entry` / `stop` も持たない。
+旧案のマニフェスト項目 `decorate` / `entry` / `stop` も持たない。
 
 ## 診断
 

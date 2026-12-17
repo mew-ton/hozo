@@ -368,7 +368,7 @@ type Requirements interface {
 	//
 	// N の model、scalar、union のどれにも、トレイト `hozo_runtime::Validate`（値の制約を確かめる口。形は、下）の `impl` を、JSON の読み書きの
 	// `impl` の後ろに一つ出す。中身は、単位の**確かめる口を埋める相乗り**（マニフェストの
-	// `[transpiler.language_options]` の `fills` に `"validate"` を書いたトランスパイラ。`plugins/language/docs/plugin-protocol.md`「マニフェスト」の
+	// `[transpiler.language_options]` の `fills` に `"validate"` を書いたトランスパイラ。`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」の
 	// `language_options`）の数で決まる。決定 RUST_ADR7。
 	//
 	// | 埋める相乗り | `impl` |

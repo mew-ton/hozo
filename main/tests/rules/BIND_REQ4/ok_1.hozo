@@ -1,4 +1,4 @@
-// BIND_REQ4（main/docs/check.md「必須の入力」）: 必須の入力 in.token は bind で埋まる（BIND_REQ3: 明示した値は bind より優先）
+// BIND_REQ4（main/docs/check.md「必須の入力（BIND_REQ4）」）: 必須の入力 in.token は bind で埋まる（BIND_REQ3: 明示した値は bind より優先）
 namespace a {
   export scalar Token extends string;
   state token: single<Token>;

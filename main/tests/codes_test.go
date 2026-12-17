@@ -406,8 +406,8 @@ func TestDiagnosticCodesAreDocumented(t *testing.T) {
 }
 
 // TestMessagesDoNotCiteDraft は、Go のコードの文字列リテラル（診断のメッセージを含む、利用者に見える文言）が「設計書」を
-// 引いていないことを確かめる。「設計書」は、出発点のアイデア集の呼び名で、仕様の持ち主ではない（docs/README.md
-// 「設計書という呼び名」）ので、利用者に見せる根拠にならない。コメントは、考えの出どころを指すために「§n」を書いてよい
+// 引いていないことを確かめる。「設計書」は、出発点のアイデア集の呼び名で、仕様の持ち主ではない（決定 REPO_ADR18）ので、
+// 利用者に見せる根拠にならない。コメントは、考えの出どころを指すために「§n」を書いてよい
 // （コメントは構文木の文字列リテラルではないので、ここでは見ない）。読むソースは collectCodeUses と同じ。
 func TestMessagesDoNotCiteDraft(t *testing.T) {
 	fset := token.NewFileSet()
@@ -437,7 +437,7 @@ func TestMessagesDoNotCiteDraft(t *testing.T) {
 					return true
 				}
 				if s, err := strconv.Unquote(lit.Value); err == nil && strings.Contains(s, "設計書") {
-					t.Errorf("%s: 文字列 %q が「設計書」を引いている（docs/README.md「設計書という呼び名」）", fset.Position(lit.Pos()), s)
+					t.Errorf("%s: 文字列 %q が「設計書」を引いている（決定 REPO_ADR18）", fset.Position(lit.Pos()), s)
 				}
 				return true
 			})

@@ -4,8 +4,6 @@
 
 Hozo の実装（`hozoc`、言語サーバー、エディタの対応、プラグイン）を作るための要件と、実装のために決めることを一覧にする。プラグインの要件と、プラグインを書く側が守る原則の持ち主は `plugins/language/docs/requirements.md`、言語サーバーの機能の持ち主は `main/docs/lsp.md`「機能と、本体への前提条件」、シンタックスハイライトの持ち主は `editors/vscode/docs/editors.md`「シンタックスハイライト」（決定 REPO_ADR124）。言語の意味（何が正しい Hozo か）はこの文書では決めない。持ち主は、`docs/README.md`「読む順」に並ぶ、それぞれの文書（文法は `main/docs/grammar.md`、検査は `main/docs/check.md` など）。
 
-この文書の「設計書」と「§n」は、出発点のアイデア集と、その節番号（`docs/README.md`「設計書という呼び名」）。考えの出どころを指すだけで、仕様の持ち主ではない。
-
 ## 価値と位置づけ
 
 **Hozo は、アプリの設計の、ただ一つの正（SSOT）になる言語。**
@@ -268,50 +266,50 @@ UI が変えるのは、文面と同じ IR（`plugins/language/docs/ir.md`「こ
 
 このリポジトリはモノレポで、Hozo の実装をすべて持つ。
 
-| 成果物 | 役割 | 出どころ（設計書の節）か、持ち主 |
+| 成果物 | 役割 | 持ち主 |
 |---|---|---|
-| 本体のライブラリ | パーサー、IR、検査器、設定の解決、プラグインの起動。特定の言語のコードは出力しない（`plugins/language/docs/plugin-protocol.md`「この文書が決めること」）。`hozoc` と言語サーバーが共有する | §2 |
-| `hozoc` | CLI。サブコマンドは `build`（検査して、書き出す。`--no-emit` で、検査だけ。前の `check` / `emit`。決定 MAIN_ADR139）/ `tests` / `import` / `extract` と、言語サーバーとして動く `lsp` | §17.1 |
+| 本体のライブラリ | パーサー、IR、検査器、設定の解決、プラグインの起動。特定の言語のコードは出力しない（`plugins/language/docs/plugin-protocol.md`「この文書が決めること」）。`hozoc` と言語サーバーが共有する | `main/internal/`（Rust 再構築は `apps/`） |
+| `hozoc` | CLI。サブコマンドは `build`（検査して書き出す。`--no-emit` で検査のみ。決定 MAIN_ADR139）/ `tests` / `import` / `extract` と、言語サーバーとして動く `lsp` | `main/docs/cli.md`、`main/spec/cli.hozo`（Rust 再構築は `cli/spec/cli.hozo`） |
 | 言語サーバー | `hozoc lsp`。文面のエディタに診断・定義へのジャンプ・ホバーなどを提供する（LSP） | `main/docs/lsp.md`「機能と、本体への前提条件」 |
 | エディタの対応 | シンタックスハイライトの文法と、`hozoc lsp` に接続する薄いクライアント。最初は VS Code | `editors/vscode/docs/editors.md`「シンタックスハイライト」「VS Code 拡張」 |
 | IDE | エンジニアでない人が、プロジェクトを開いて設計する道具。画面は、ブラウザで動く `web/ide/`（決定 REPO_ADR140）。**まだない** | `web/ide/spec/ide.hozo` |
 | MCP サーバー | AI が仕様を扱うための口。**まだない** | クレート `apps/mcp/`（決定 REPO_ADR166）。設計は、まだない |
-| プラグイン | 展開・取り込みのプログラム。「標準入出力で JSON をやり取りする実行ファイル」（§4.6）から、形を変えた: モノレポの中で、一つずつ、別の main パッケージとして作り、WASM にビルドしたものを、hozoc が、サンドボックスの中で動かす（`plugins/language/docs/plugin-protocol.md`「起動」）。プラグインはトランスパイラ（`hozo.toml` の単位が名前で選ぶ変換）を提供し、トランスパイラは自分のファイルを返す（`plugins/language/docs/plugin-protocol.md`）。トランスパイラは、言語ごとの基底と、それに相乗りするものに分かれる（`main/docs/config.md`「基底と相乗り」）。Go は、基底 `go`（`plugins/go/spec/go.hozo`）と、相乗りの `go-valid`（`plugins/go-valid/spec/go-valid.hozo`）、`go-sqlite`（`plugins/go-sqlite/spec/go-sqlite.hozo`）、`go-http`（`plugins/go-http/spec/go-http.hozo`）、`go-cli`（`plugins/go-cli/spec/go-cli.hozo`） | §4.3、§4.6 |
-| 標準の語彙 | `valid` などの語彙の `.hozo` | §4.2、§6.5 |
+| プラグイン | 展開・取り込みのプログラム。モノレポ内で一つずつ別の main パッケージとして作り、WASM にビルドしたものを `hozoc` がサンドボックス内で動かす（`plugins/language/docs/plugin-protocol.md`「起動」）。プラグインはトランスパイラ（`hozo.toml` の単位が名前で選ぶ変換）を提供し、トランスパイラは言語ごとの基底と相乗りに分かれる（`main/docs/config.md`「基底と相乗り」）。Go は基底 `go`（`plugins/go/spec/go.hozo`）と相乗り `go-valid` / `go-sqlite` / `go-http` / `go-cli` / `go-design`、Rust は基底 `rust`（`plugins/rust/spec/rust.hozo`）と相乗り `rust-valid` / `rust-cli` / `rust-design` | `plugins/language/docs/plugin-protocol.md`、`plugins/` |
+| 標準の語彙 | `valid` / `http` / `db` / `cli` / `design` / `browser` / `fs` などの語彙の `.hozo` | `main/docs/vocab.md`、`plugins/*/spec/` |
 | プラグイン SDK | プラグインが IR を受け取り、ファイルと warning と error を返すための型と読み書き。Go（`plugins/language/go/` の下の `ir`、`plugin`、`sdk`）。TS の SDK は、外した（決定 REPO_ADR48） | `plugins/language/docs/requirements.md`「プラグインの書き方」 |
 | 生成したコードと Go のプラグインが使う公開のパッケージ | `plugins/go/runtime`（生成した Go のコードが import する型）、`plugins/go/golang`（Go の基底の形の規則。基底と相乗りが共有する）、`plugins/go-valid/govalid`（`go-valid` の形の規則） | パッケージ `runtime` の説明（`plugins/go/runtime/doc.go`）、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「相乗りのファイル」、`plugins/go/golang` のパッケージコメント |
 
 ## 自己展開
 
-hozoc は自分自身の境界（コマンド、ファイル、プラグインとのやり取り）を `.hozo` で書き、そこから Go の CLI の骨組みを生成する。設計書の `examples/hozoc.hozo` がその叩き台で、§14「合わないものは境界（入力・出力・所有する状態）だけをこの型で書き、中身は別の仕様手段に任せる」の考えで、解析や検査の中身は書かない。
+hozoc は自分自身の境界（コマンド、ファイル、プラグインとのやり取り）を `.hozo` で書き、そこから CLI の骨組みを生成する。境界（入力・出力・所有する状態）だけを仕様で書き、解析や検査の中身は実装に任せる。
 
 進め方は三つ:
 
-1. **仮の CLI**: 手で書いた Go で、`.hozo` を解析・検査し、Go のコード（§4.3 の、言語ごとの既定の出力。今は基底のプラグイン `plugins/go/` が出す）を書き出せるところまで作る。`cli` の語彙（`examples/hozoc.hozo` の `cli.command` / `cli.arg` / `cli.flag` / `cli.env` / `cli.exitCode`）を Go の CLI の骨組み（サブコマンドの振り分け、フラグと環境変数の読み取り、終了コード）にするプラグイン `plugins/go-cli/` もここで作る。
-2. **hozoc を `.hozo` で書く**: `examples/hozoc.hozo` を元に、`main/spec/cli.hozo` と、`main/hozo.toml` を書く。`lsp` サブコマンドもここに op として入れる。仮の CLI の `check` を通す。
+1. **仮の CLI**: 手で書いた Go で、`.hozo` を解析・検査し、Go のコード（今は基底のプラグイン `plugins/go/` が出す）を書き出せるところまで作る。`cli` の語彙（`cli.command` / `cli.arg` / `cli.flag` / `cli.env` / `cli.exitCode`）を Go の CLI の骨組み（サブコマンドの振り分け、フラグと環境変数の読み取り、終了コード）にするプラグイン `plugins/go-cli/` もここで作る。
+2. **hozoc を `.hozo` で書く**: `main/spec/cli.hozo` と `main/hozo.toml` を書き、`lsp` サブコマンドも op として入れ、仮の CLI の `check` を通す。
 3. **置き換え**: 仮の CLI が `main/spec/cli.hozo` から Go を生成し、`main/cmd/hozoc-old` の手書きの骨組みをそれで置き換える。葉の op（解析、検査、展開、プラグインの呼び出し、言語サーバー）の中身は手で書いたものをつなぐ。以降、CLI の骨組みの変更は `main/spec/cli.hozo` を変えて生成し直す。
 
-この順番にする理由は、最初の利用者を hozoc 自身にして、基底の出力とプラグインのプロトコルを本物の入力で確かめるため。`examples/hozoc.hozo` が「書けなかったもの」として挙げた三つを、どう書いたかは、`main/spec/cli.hozo` の `outputs`、`check`、`runEmit` の説明。
+この順番にする理由は、最初の利用者を hozoc 自身にして、基底の出力とプラグインのプロトコルを本物の入力で確かめるため。
 
 ## リポジトリの構成
 
-本体（`main/`）と、プラグイン（`plugins/<名前>/`）ごとに、Go のモジュールを分け、それぞれに、役割ごとのパッケージを置く。リポジトリのルートは、モジュールではない。一覧と依存の向きは `docs/packages.md`「ディレクトリ」「モジュール」「依存の向き」。
+本体（`main/`）と、プラグイン（`plugins/<名前>/`）ごとに Go のモジュールを分け、作り直し中の Rust 版 `hozoc`（`cli/`・`apps/`）はルート `Cargo.toml` の workspace にまとめる。リポジトリのルートは Go モジュールではない。一覧と依存の向きは `docs/packages.md`「ディレクトリ」「モジュール」「Rust のクレート」「依存の向き」。
 
 ## 段階
 
 | 段階 | 入口 | 終わったと言える条件 |
 |---|---|---|
 | 0 | 詳細設計 | `docs/README.md` に並ぶ設計文書がそろい、実装の判断を残さない。決定は、持ち主ごとの `spec/decisions/` にある（`spec/decisions/README.md`「持ち主と置き場」） |
-| 1 | 仮の CLI（「自己展開」の 1） | `main/tests/corpus/` の設計書の例（`docs/testing.md`「コーパス」）がすべて `check` を通り、「検査の規則の一覧」のうち語彙に固有でない規則が `docs/testing.md`「規則ごとのテスト」の形で確かめられている。`hozo.toml`（`main/docs/config.md`）を読み、Go のコード（`plugins/go/spec/go.hozo`）を書き出せる。プラグインのプロトコル（`plugins/language/docs/plugin-protocol.md`）で `plugins/go-cli/` を呼べる |
+| 1 | 仮の CLI（「自己展開」の 1） | `main/tests/corpus/` のコーパス（`docs/testing.md`「コーパス」）がすべて `check` を通り、「検査の規則の一覧」のうち語彙に固有でない規則が `docs/testing.md`「規則ごとのテスト」の形で確かめられている。`hozo.toml`（`main/docs/config.md`）を読み、Go のコード（`plugins/go/spec/go.hozo`）を書き出せる。プラグインのプロトコル（`plugins/language/docs/plugin-protocol.md`）で `plugins/go-cli/` を呼べる |
 | 2 | hozoc を `.hozo` で書く（「自己展開」の 2） | `main/spec/cli.hozo` が仮の CLI の `check` を通る |
 | 3 | 置き換え（「自己展開」の 3） | `main/cmd/hozoc-old` の骨組みが `main/spec/cli.hozo` から生成したもので、`hozoc build --no-emit` と `hozoc build` が生成後も同じ結果を返す。生成物が `main/spec/cli.hozo` から遅れていないことをテストで確かめる |
 | 4 | `hozoc lsp`、シンタックスハイライト | `main/docs/lsp.md`「機能と、本体への前提条件」の段階 4 の機能が VS Code で動き、`.hozo` に色が付く |
-| 5 | TS の基底のプラグインと、TS 向けの一次プラグイン | 言語が `ts` の単位（設計書の例の `browser`）に対して、react-router などの最初のトランスパイラが一つ動く。TS の単位でも、出力の衝突（CFG_REQ1）・単位の言語の不一致（CFG_REQ9）・`unsupported` の warning（CFG_REQ2）が Go の単位と同じに働く（`main/docs/config.md`「診断」） |
-| 6 | `hozoc import` / `hozoc extract`、§12 のアサーションとカバレッジ | 段階 5 が終わってから要件を書く |
+| 5 | TS の基底のプラグインと、TS 向けの一次プラグイン | 言語が `ts` の単位（`browser` 等）に対して、react-router などの最初のトランスパイラが一つ動く。TS の単位でも、出力の衝突（CFG_REQ1）・単位の言語の不一致（CFG_REQ9）・`unsupported` の warning（CFG_REQ2）が Go の単位と同じに働く（`main/docs/config.md`「診断」） |
+| 6 | `hozoc import` / `hozoc extract`、アサーションとカバレッジ拡張 | 段階 5 が終わってから要件を書く |
 
 段階 5 と 6 の設計は、未決: #234。
 
-段階 0 が済むまで実装に入らない。段階 1 からの各パッケージは、その説明（置き場は `docs/packages.md`「パッケージ」の表）が指す設計文書を写す。
+段階 0 が済むまで実装に入らない。段階 1 からの各パッケージは、各パッケージの `doc.go` および対応する設計文書を写す。
 
 **行の遷移の保証は、まだ作っていない、次の段階。** 行の遷移（`main/docs/check.md`「行の遷移」）を宣言する目的は、宣言した遷移（`A -> B`、`B -> C`）のほかの向きに行のケースが変わらないことと、`as` のない `put` が行のケースを変えないことを、生成したテストで保証できるようにすること。今あるのは、宣言と、呼ぶ側の、型の検査（`main/docs/check.md`「行の遷移」の「呼ぶ側」）と、テストが要るもの（状態、操作、行の引数と、その型が言う前のケース、分類、後のケース）を IR に持つこと（`plugins/language/docs/ir.md`「state / exception / effect」の `RowTransition`）まで。テストの生成（何を、どの担い手に、どう出すか）は、設計していない（未決: #145）。段階の番号と要件は、作るときに書く（決定 LANG_ADR195）。
 
@@ -320,7 +318,7 @@ hozoc は自分自身の境界（コマンド、ファイル、プラグイン�
 - レビューと手直しの UI（IDE）。仕様をレビューのために見せる形と、文面への書き戻しを含む（「レビューで見せる形」「UI での手直し」）。次に作るのは、これ（決定 REPO_ADR25）。場の分け方は `web/ide/spec/ide.hozo`。
 - PRD の取り込みと、PRD の文と仕様の要素を結ぶ仕組み（「PRD の水準の記述」）。
 - 不完全な（AI が下書きした）仕様を受け付ける方法（「検査が求める完全さ」）。
-- テストの生成。行の遷移の保証は、この節の「行の遷移の保証は、まだ作っていない」の段落（決定 LANG_ADR195）で、段階を割り当てていない。§12 のアサーションは、段階 6（要件は、段階 5 が終わってから書く）。
+- テストの生成。行の遷移の保証は、この節の「行の遷移の保証は、まだ作っていない」の段落（決定 LANG_ADR195）で、段階を割り当てていない。アサーションは段階 6（要件は段階 5 が終わってから書く）。
 
 トランスパイラは、テストを先に書いて作る（`docs/testing.md`「トランスパイラのテスト」）。
 
@@ -339,35 +337,31 @@ hozoc は自分自身の境界（コマンド、ファイル、プラグイン�
 
 ### 実装言語
 
-決定（2026-11-09）: 本体と言語サーバーは **Go**。この節が言うのは、今の本体（`main/`）。作り直す hozoc は、Rust で実装する（決定 REPO_ADR149。作業: #410）。
+決定（2026-11-09）: 現行本体と言語サーバーは **Go**（`main/`）。作り直す `hozoc` は **Rust** で実装する（決定 REPO_ADR149。作業: #410）。
 
-§4.4「`hozoc` は特定の実行環境に依存しない」と、§16 で TypeSpec を廃案にした理由「Node.js の上で動き、特定の実行環境に依存しない方針と合わない」から、本体は実行環境を要求しない単一のバイナリにする。候補は Rust と Go で、どちらも満たす。
-
-Go にした理由は `plugins/language/docs/requirements.md`「プラグインの書き方」に依る。設計書の例は最初から `browser` が TS、`server` が Go（§4.5）で、Go 向けの一次プラグインを初期から持つ。本体が Go なら、Go のプラグインは IR の型を本体から直接 import でき、SDK の生成は TS 向けだけで済み、モノレポのツールチェーンは Go と Node の二つで済む。Rust なら SDK を TS と Go の両方に生成し、ツールチェーンは三つになる。Rust の利点（WASM / napi で Node のプロセス内に本体を載せやすい）は、今は必要になっていない。
-
-言語に関わるもの（解析、検査、展開、言語サーバー）はすべて Go の `hozoc` に集約する。エディタの対応は、そのエディタの拡張が要求する言語で書き、`hozoc lsp` を起動して接続する薄いクライアントにとどめて言語の知識を持たせない。初期は VS Code 拡張（TypeScript）だけ（`editors/vscode/docs/editors.md`「VS Code 拡張」）。
+`hozoc` は特定の実行環境（Node.js 等）に依存しない単一バイナリとして配布する方針のため、初期実装では Go プラグインと IR 型を直接共有できツールチェーンを少なく抑えられる Go を採用した。エディタ対応は `hozoc lsp` に接続する薄いクライアントにとどめ、言語の知識を持たせない（`editors/vscode/docs/editors.md`「VS Code 拡張」）。
 
 ## 実装に要るものと、決めた文書
 
-実装に要るものを、どの文書が決めたか。「設計書にあったもの」の列は、出発点のアイデア集（`docs/README.md`「設計書という呼び名」）にあった元の考えで、今の持ち主は「決めた文書」の列。決定は、持ち主ごとの `spec/decisions/`。
+実装に要るものを、どの文書・仕様が決めたか（決定は持ち主ごとの `spec/decisions/`）。
 
-| 要るもの | 設計書にあったもの | 決めた文書 |
-|---|---|---|
-| 文法 | 例だけ | `main/docs/grammar.md` |
-| IR の形と正規化、「その名前空間から見た IR」 | §2、§4.6 に方針だけ | `plugins/language/docs/ir.md` |
-| 名前の解決の手続き | §3.2 に規則 | `main/docs/resolve.md` |
-| 型の互換 | §6.5、§7.1 に方針 | `main/docs/types.md` |
-| 検査の手続きと、例外・効果・`bind` の計算 | 各節に規則 | `main/docs/check.md` |
-| `hozo.toml` の全体の設定と、出力の単位 | §4.5（名前空間ごとの設定と継承。単位の一覧に変えた。決定 MAIN_ADR307） | `main/docs/config.md` |
-| 語彙の宣言の読み込み元 | なし | `main/docs/vocab.md` |
-| プラグインの探索、マニフェストの追加項目（トランスパイラの一覧を含む）、語彙に固有の検査 | §4.6 に形だけ | `plugins/language/docs/plugin-protocol.md` |
-| 言語ごとの出力の担い手と形 | §4.3 に方針 | 担い手は、言語ごとの基底のトランスパイラ（`main/docs/config.md`「基底と相乗り」）。本体は言語を知らない。Go の形は `plugins/go/spec/go.hozo`。TS は段階 5 |
-| 語彙ごとの出力（検証、HTTP、DB） | §4.2、§4.3 に方針 | `plugins/go-valid/spec/go-valid.hozo`、`plugins/valid/spec/valid.hozo`（制約の意味）、`plugins/valid/spec/requirements.hozo`（制約を付けられる先）、`plugins/go-http/spec/go-http.hozo`、`plugins/http/spec/requirements.hozo`（HTTP の通信の形）、`plugins/go-sqlite/spec/go-sqlite.hozo`、`plugins/db/spec/requirements.hozo`（表と、`read` と効果の決まり） |
-| `cli` の語彙の意味 | `examples/hozoc.hozo` | `plugins/cli/spec/cli.hozo` |
-| 診断の形と終了コード | `examples/hozoc.hozo` に一部 | `main/docs/diagnostics.md` |
-| hozoc の振る舞いと `main/spec/cli.hozo` | `examples/hozoc.hozo` | `main/docs/cli.md` |
-| 言語サーバー | なし | `main/spec/lsp.hozo` の `hozo.lsp.server.Requirement` |
-| 命名規則の違反の強さ、束縛の数の閾値 | なし | `main/docs/check.md`（NAME_REQ1、WIRE_REQ6） |
+| 要るもの | 決めた文書・仕様 |
+|---|---|
+| 文法 | `main/docs/grammar.md` |
+| IR の形と正規化、「その名前空間から見た IR」 | `plugins/language/docs/ir.md`、`plugins/language/spec/ir.hozo` |
+| 名前の解決の手続き | `main/docs/resolve.md` |
+| 型の互換 | `main/docs/types.md` |
+| 検査の手続きと、例外・効果・`bind` の計算 | `main/docs/check.md` |
+| `hozo.toml` の全体の設定と、出力の単位 | `main/docs/config.md` |
+| 語彙の宣言の読み込み元 | `main/docs/vocab.md` |
+| プラグインの探索、マニフェスト、やり取り | `plugins/language/docs/plugin-protocol.md` |
+| 言語ごとの出力の担い手と形 | 担い手は言語ごとの基底トランスパイラ（`main/docs/config.md`「基底と相乗り」）。Go は `plugins/go/spec/go.hozo`、Rust は `plugins/rust/spec/rust.hozo`。TS は段階 5 |
+| 語彙ごとの出力（検証、HTTP、DB） | `plugins/go-valid/spec/go-valid.hozo`、`plugins/rust-valid/spec/rust-valid.hozo`、`plugins/valid/spec/valid.hozo`・`requirements.hozo`、`plugins/go-http/spec/go-http.hozo`、`plugins/http/spec/http.hozo`・`requirements.hozo`、`plugins/go-sqlite/spec/go-sqlite.hozo`、`plugins/db/spec/db.hozo`・`requirements.hozo` |
+| `cli` の語彙の意味と出力 | `plugins/cli/spec/cli.hozo`・`requirements.hozo`、`plugins/go-cli/spec/go-cli.hozo`、`plugins/rust-cli/spec/rust-cli.hozo` |
+| 診断の形と終了コード | `main/docs/diagnostics.md` |
+| hozoc の振る舞いと仕様 | `main/docs/cli.md`、`main/spec/cli.hozo`（Rust 再構築は `cli/spec/cli.hozo`） |
+| 言語サーバー | `main/spec/lsp.hozo` の `hozo.lsp.server.Requirement` |
+| 命名規則の違反の強さ、束縛の数の閾値 | `main/docs/check.md`（NAME_REQ1、WIRE_REQ6） |
 
 ### 検査の規則の一覧
 
@@ -379,12 +373,12 @@ Go にした理由は `plugins/language/docs/requirements.md`「プラグイン�
 
 次の四つは、hozoc の要求で、要求の文面の持ち主は、hozoc 自身の仕様 `main/spec/cli.hozo` の分類 `Requirement` のケース（決定 REPO_ADR51）。どの宣言が、その要求のためのものかは、同じ仕様の `@prd.ref` が言う。ここに書くのは、理由と、仕様に書いていない補足だけ。
 
-- 配布（`Requirement.SingleBinary`）: 出どころは §4.4。補足: VS Code 拡張は、対応する OS のバイナリを同梱するか、初回に取得する。
+- 配布（`Requirement.SingleBinary`）: 補足: VS Code 拡張は、対応する OS のバイナリを同梱するか、初回に取得する。
 - 共有（`Requirement.SharedDiagnostics`）: 理由は、同じ入力に対する診断が、二つの入口（`hozoc build --no-emit` と `hozoc lsp`）で食い違わないため。
 - 決定性（`Requirement.Deterministic`）: 理由は、生成物の差分がレビューできるため。
-- 診断（`Requirement.NamedOmission`）: 出どころは §7.2「どれが漏れているかまで示す」。
+- 診断（`Requirement.NamedOmission`）: どれが漏れているかまで診断で示す。
 
 次の二つは、作り方についての要求で、仕様（`main/spec/cli.hozo`）には、書いていない（結ぶ先の宣言がない。未決: #176）。
 
-- テスト: 規則ごとに通る例と落ちる例があり、設計書の例が `hozoc build --no-emit` を通り、言語サーバーの診断が `hozoc build --no-emit` と一致する。置き場と書き方は `docs/testing.md`。
+- テスト: 規則ごとに通る例と落ちる例があり、コーパスが `hozoc build --no-emit` を通り、言語サーバーの診断が `hozoc build --no-emit` と一致する。置き場と書き方は `docs/testing.md`。
 - 追跡: 規則を実装するコードとテストは ID を書く。規則が変わったとき、ID の表から変える場所を引けるようにするため。

@@ -32,7 +32,7 @@ type Related struct {
 - `Severity` は、断り方の例外に付けたデコレータ `error` の、二つめの引数（書かなければ error。warning は `error.Severity.Warning`）。例外を持たない要求は、診断を出さない（計算や正規化で守るもの、文法で閉じるもの、ほかの要求が断るもの）。
 - 本体のコードが出しうる `Code` が、どれも `hozo.diagnostics` のケースにあり、重さが、そのケースの例外と合っていることは `main/tests/codes_test.go` が確かめる（`GO-INTERNAL` は、除く。プラグインの分を確かめる所は `docs/testing.md`「文書とコードの一致」）。
 - `Message` は、`docs/` の文書の言葉で書く。例: BIND_REQ4 → `openOrders の呼び出しで必須の入力 token が明示でも bind でも埋まっていない`。
-- `Message` は、設計書（`docs/README.md`「設計書という呼び名」）と、その節番号（「§n」）を引かない。設計書は仕様の持ち主ではなく、利用者が読んで確かめる先にならない。文書を引くなら、`docs/` の文書と見出しを引く（`main/docs/check.md`「残りのケース」）。
+- `Message` は、外部の出発点メモ（`mew-ton/drafts` / 「設計書」「§n」、決定 REPO_ADR18）を引かない。利用者が読んで確かめる先にならないため、文書を引くならリポジトリ内の文書と見出しを引く（`main/docs/check.md`「残りのケース」）。
 - `Data` の項目は、断り方の例外の引数（`exception NameNotFound(candidates: string[]);` なら、`data` は `{ "candidates": [...] }`）。引数のない例外の診断は、`Data` を持たない。
 
 ### 要求のケースの名前でないコード
