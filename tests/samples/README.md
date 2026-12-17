@@ -156,7 +156,7 @@ tests/samples/<名前>/
 | P1、P19、P28 | LANG_ADR187 |
 | P2、P3 | LANG_ADR190 |
 | P4 | LANG_ADR195 |
-| P5、P23 | `docs/requirements.md`「書き方の指針」 |
+| P5、P23 | `spec/requirements.hozo`「書き方の指針」 |
 | P6 | LANG_ADR190 |
 | P7、P8 | MAIN_ADR32（P8 の「op は選ばれたものだけ」は、P11 が置き換えた: GO_ADR10） |
 | P9 | MAIN_ADR32 |
@@ -166,10 +166,10 @@ tests/samples/<名前>/
 | P15 | GOVALID_ADR1 |
 | P16 | MAIN_ADR32 |
 | P17、P18 | MAIN_ADR32 |
-| P20、P21、P22 | LANG_ADR259（P21 の「業務の名前を付けた分類が望ましい」は `docs/requirements.md`「書き方の指針」） |
+| P20、P21、P22 | LANG_ADR259（P21 の「業務の名前を付けた分類が望ましい」は `spec/requirements.hozo`「書き方の指針」） |
 | P24、P25、P26、P27 | LANG_ADR259（基底が写す op の中身を出さないことは GO_ADR10） |
 | P29 | GO_ADR11 |
-| P30 | LANG_ADR179（Go の関数の形は GO_ADR11。外部の入出力をする op の書き方は `docs/requirements.md`「書き方の指針」） |
+| P30 | LANG_ADR179（Go の関数の形は GO_ADR11。外部の入出力をする op の書き方は `spec/requirements.hozo`「書き方の指針」） |
 | P31、P32 | GO_ADR12（P32 の「純粋で `throws` のない op は `error` を返さない」は GO_ADR11） |
 | P33 | LANG_ADR404（基底の `Ops` の形は GO_ADR10） |
 | P34 | GO_ADR10 |
@@ -177,6 +177,6 @@ tests/samples/<名前>/
 | P36 | REPO_ADR7（テストが先であることは REPO_ADR7） |
 | P37 | LANG_ADR17（途中の案「基底が op の先頭か終端で人の書いた処理を呼ぶ」「生成で担保するかテストで担保するかを選ぶ」は採らなかった） |
 | P38 | LANG_ADR17（Go での形は GO_ADR12） |
-| P39 | `docs/requirements.md`「書き方の指針」 |
+| P39 | `spec/requirements.hozo`「書き方の指針」 |
 
 P8 と P18 は「仮の決定」として決めたもので、MAIN_ADR32 に入れた後も、使ってみて見直す対象。

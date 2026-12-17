@@ -6,7 +6,7 @@
 
 - プロトコルとやり取りの形: `plugins/language/docs/plugin-protocol.md`
 - IR の正規化・JSON・版: `plugins/language/docs/ir.md`
-- リポジトリ全体の価値・要件・段階: `docs/requirements.md`
+- リポジトリ全体の価値・要件・段階: `spec/requirements.hozo`
 
 ## プラグインの要件
 
@@ -47,7 +47,7 @@
 - **プラグインは仕様と設定だけから答えを作る。** プロジェクトのファイルは受け取らない（Go のモジュール名なども `hozo.toml` に書く）。例外はカバレッジの読み取りだけで、本体がカバレッジファイルの中身を読んで渡す。
 - **決定性**: 同じ頼みごとには常に同じ答えを返す。本体は将来的に結果をキャッシュできる。
 - **起動はプラグインごとに一度にまとめる。** 一つの要求に仕様を一度だけ載せ、そのプラグインが受け持つ出力を並べて送る（決定 LANG_ADR58）。
-- **TS で書くプラグインは当面対象外**（決定 REPO_ADR48）。出力先としての TS（`docs/requirements.md`「段階」の 5）は別問題として v1 の対象に残す。
+- **TS で書くプラグインは当面対象外**（決定 REPO_ADR48）。出力先としての TS（`spec/requirements.hozo`「段階」の 5）は別問題として v1 の対象に残す。
 - **言語サーバーはクライアントが許可したときだけプラグインを起動する**（`main/spec/lsp.hozo` の `Requirement.PluginDiagnostics`、決定 MAIN_ADR134）。サンドボックス導入後も維持しており、既定を変えるかは未決（未決: #367）。
 
 ### 宣言に書くこと
@@ -88,7 +88,7 @@ IR の構造の正本は仕様 `plugins/language/spec/ir.hozo`、正規化・JSO
 
 ### 出力を推論しない
 
-プラグインが従う原則（決定 LANG_ADR17、LANG_ADR22）。「出力は設計のとおりに作る」を具体化したプラグイン側の規則であり、仕様の書き方指針（`docs/requirements.md`「書き方の指針」）とは別。付け先が op かそれ以外かで分かれる。
+プラグインが従う原則（決定 LANG_ADR17、LANG_ADR22）。「出力は設計のとおりに作る」を具体化したプラグイン側の規則であり、仕様の書き方指針（`spec/requirements.hozo`「書き方の指針」）とは別。付け先が op かそれ以外かで分かれる。
 
 | | op | op 以外（`read`、効果、例外、状態、model とフィールド、scalar） |
 |---|---|---|
@@ -137,7 +137,7 @@ IR の構造の正本は仕様 `plugins/language/spec/ir.hozo`、正規化・JSO
 
 - 対象範囲は出力全体（人が書くコードだけでなく生成コードも含む）。
 - 現行出力で方針に合っていない箇所や代替名の検討は未決: #245。
-- TS の基底（`docs/requirements.md`「段階」の 5。未実装）では、TS のデコレータ構文（`@…`）は使わず、op の処理を別関数に写したうえで高階関数で包む式にする:
+- TS の基底（`spec/requirements.hozo`「段階」の 5。未実装）では、TS のデコレータ構文（`@…`）は使わず、op の処理を別関数に写したうえで高階関数で包む式にする:
 
   ```ts
   export const login = decorate(rateLimit, …)(loginBody);

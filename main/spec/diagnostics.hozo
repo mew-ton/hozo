@@ -30,3 +30,81 @@ namespace hozo.diagnostics {
   @hint
   decorator checkedBy(...ops: any op) for case of never;
 }
+
+/** 診断の構造・位置・表示形式・順序・終了コード（旧 `main/docs/diagnostics.md` の正本を移行） */
+namespace hozo.diagnostics.format {
+  /**
+   * 診断の構造・位置・表示形式・順序・終了コード。
+   * Go の実装型は `main/internal/diag`、Rust 再構築側の共有型は `apps/common/spec/common.hozo` の `hozo.common.Diagnostic`。
+   */
+  @spec.contract
+  classify Format of never {
+    /**
+     * 診断 1 件の構造（`Severity` / `Code` / `Message` / `Span` / `File` / `Related` / `Data`）。
+     *
+     * @spec.rule `Code` は破られた要求のケース名（`<接頭語>_REQ<番号>`）。本体は `hozo.diagnostics.Rule`・`Hozoc`、プラグインは各プラグイン仕様の要求ケースをそのまま採用する
+     * @spec.rule `Severity` は `error` または `warning` で、断り方の例外の `@error` 第 2 引数で決まる（省略時は `error`）。例外を持たない要求は診断を出さない
+     * @spec.rule `Message` は一文で「何が・どこで・どう違うか」を名前は FQN にして示し、外部ドラフト（`mew-ton/drafts` / 「設計書」/ `§n`、決定 REPO_ADR18）を参照しない
+     * @spec.rule `Related` は関連位置（重複相手、例外の出どころ等）の `Span` と `Message` を持ち、`Data` は断り方の例外の引数に対応する補足マップを持つ（引数なし例外では省く）
+     * @spec.scope 本体コードが出す全 `Code` と重さの一致は `main/tests/codes_test.go` が検証する
+     */
+    Structure;
+
+    /**
+     * 要求のケース名でない診断コードの例外範囲。
+     *
+     * @spec.rule 本体とリポジトリ内プラグインが出すコードのうち要求ケース名でないのは、Go 基底の内部不具合 `GO-INTERNAL`（`plugins/go/spec/go.hozo`）と Rust 基底の `RUST-INTERNAL`（決定 RUST_ADR8）のみ
+     */
+    NonRequirementCodes;
+
+    /**
+     * 位置（`Span`）の数え方。
+     *
+     * @spec.rule `Span` は内部ではバイトオフセットで保持し、表示時に `source.FileSet.Position`（`main/internal/source`）で 1 始まりの行と Unicode コードポイント数の 1 始まりの列へ変換する（`language.ir.Pos` と同じ）
+     * @spec.rule `End` は含まず、テキスト表示は `Start` のみ使う
+     */
+    Position;
+
+    /**
+     * テキスト表示（`text`、既定）。
+     *
+     * @spec.rule 1 行目は `ファイル:行:列: 重さ[コード]: メッセージ`。位置がなければ `ファイル: `、ファイルもなければ `hozoc: ` とする
+     * @spec.rule `Related` は半角スペース 2 つで字下げし `note:` を付ける
+     * @spec.rule 末尾に `<error 数> errors, <warning 数> warnings` の件数行を出す（1 のときのみ単数 `1 error` / `1 warning`、0 でも出力）
+     * @spec.rule 色は付けない（段階 4 の後に端末出力時のみ検討）
+     * @spec.example `hozo.toml: error[CFG_REQ5]: 2 番目の [[emit]]（namespace = "server"）に out がない`
+     */
+    TextFormat;
+
+    /**
+     * JSON 表示（`json`）。
+     *
+     * @spec.rule 診断 1 件は `{ "severity", "code", "message", "file"?, "start"?: { "line", "col" }, "end"?: { "line", "col" }, "related"?, "data"? }` とし、位置がなければ `start`/`end`、ファイルもなければ `file` を省く
+     * @spec.rule 終了コード 0（error なし）は標準出力に `{ "warnings": [...] }`、終了コード 1 / 2（error あり）は標準エラーに `{ "error": "<例外の FQN>", "value": { "diagnostics": [...], "errors": N, "warnings": M } }` を出す（`diagnostics` は warning も含む）
+     * @spec.scope 外側の包み方の正本は `plugins/cli/spec/cli.hozo` の `cli.contracts.Run.Outcome`、中身の型の正本は `main/spec/cli.hozo`
+     */
+    JsonFormat;
+
+    /**
+     * 診断の並び順を全順序で固定する。
+     *
+     * @spec.rule ファイル順: ファイルなしを先頭、以降はユーザーファイルと設定ファイル `hozo.toml` をパスのバイト辞書順、次に `hozo:` 語彙ファイルを辞書順
+     * @spec.rule 同一ファイル内: 位置なしを先頭、次に `Start` 昇順 → `Code` バイト辞書順（`SYN_REQ10` は `SYN_REQ2` より先）→ `Message` バイト辞書順
+     * @spec.rule ここまで同一なら元の順を保持する（重さと `End` は順に関わらない）
+     * @spec.rationale 同一入力から常に決定的な出力を得るため
+     */
+    Ordering;
+
+    /**
+     * 終了コードの割り当て（`main/spec/cli.hozo` の `@cli.exitCode` と `cli.contracts.Run.Outcome` で決まる）。
+     *
+     * @spec.rule `0`: 成功（warning のみ可。`hozoc build --no-emit` は warning の error 格上げフラグを持たない）
+     * @spec.rule `1` (`CheckFailed`): 設定・マニフェスト以外の error 診断が 1 件以上（トランスパイラ・語彙プラグインの `errors` を含む）
+     * @spec.rule `2` (`ConfigInvalid` / `LanguageMismatch`): `CFG_REQ*`（`CFG_REQ1` 除く）または `MAN_REQ*` の error が 1 件以上（すべて `CFG_REQ9` なら `LanguageMismatch`、それ以外は `ConfigInvalid`）
+     * @spec.rule `3` (`OutputConflict`): `CFG_REQ1`、`4` (`TestsNotRun`): `TESTS_REQ1`、`5` (`CoverageUnusable`): `TESTS_REQ2` / `TESTS_REQ3`
+     * @spec.rule `64` (`UnknownNamespace`・引数/フラグ誤り): 使い方の誤りと `@cli.exitCode(64)` の例外、`70` (`Crashed` / `MalformedOutput`・未宣言例外): プラグイン異常終了・不正応答（JSON 不正・`PLG_REQ1` / `PLG_REQ2`）・`@cli.exitCode` なし例外
+     * @spec.rationale 64 と 70 は `sysexits` 慣習（`EX_USAGE` / `EX_SOFTWARE`）に揃えるため
+     */
+    ExitCodes;
+  }
+}

@@ -325,7 +325,7 @@ export fn dispatch(id: shipping.ShipmentId, choice: carrier.Choice): shipping.La
 
 `as` を書かない `put`（`inventory.confirmReservations`、`inventory.saveLevels`）は、行のケースを変えない: 取り置きを「棚から出してよい」にしても、`Picking` は `OnShelf` のまま。
 
-**消すものと、消さないもの**（`docs/requirements.md`「書き方の指針」）。期限切れの注文は、消さずに、ケース `Expired` を持つ（客が、注文のいまを見る。後から届いた同意の枠を、手放す）。荷物と送り状は、作るだけで、消さない。消すのは、なくなることが意味であるもの: ログアウトしたセッション（`deleteSession`）と、戻した取り置き（`dropReservations`）。行がないことを、遷移の端になる、名前のある状態として扱うのは、三つ（`Packing.Unpacked`、`Labelling.Unlabelled`、`Login.LoggedOut`）で、どれも `as none` で書いた。「引いたものがあるか」の分類の、ない側（`Missing` など）は、`as else` のまま: 行がないことを、遷移の端として使っていない。
+**消すものと、消さないもの**（`spec/requirements.hozo`「書き方の指針」）。期限切れの注文は、消さずに、ケース `Expired` を持つ（客が、注文のいまを見る。後から届いた同意の枠を、手放す）。荷物と送り状は、作るだけで、消さない。消すのは、なくなることが意味であるもの: ログアウトしたセッション（`deleteSession`）と、戻した取り置き（`dropReservations`）。行がないことを、遷移の端になる、名前のある状態として扱うのは、三つ（`Packing.Unpacked`、`Labelling.Unlabelled`、`Login.LoggedOut`）で、どれも `as none` で書いた。「引いたものがあるか」の分類の、ない側（`Missing` など）は、`as else` のまま: 行がないことを、遷移の端として使っていない。
 
 製作の仕事の、前と後（`domain/production.hozo`。説明のコメントを省いた抜粋）:
 
@@ -439,7 +439,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ### 指針が引っ張り合ったところ
 
-指針は `docs/requirements.md`「書き方の指針」。
+指針は `spec/requirements.hozo`「書き方の指針」。
 
 - **F38 「DB の状態は、使う名前空間とは別の名前空間に」には、従わなかった。** 概念の名前空間が、状態と規則の両方を持つ。`store` に切り出すと、八つの概念の表が一つの名前空間に集まり、`read` と効果を呼ぶだけの op が、その数だけ要る（`shop-server/README.md` の N119）。引き換えに、概念の中の配線は、同じ概念の状態に、どこからでも触れられる。 → 指針から、この勧めを消した（状態の置き場は、書く人が決める）。
 - **F39 「共有の型は、中立の名前空間に」は、値の型にだけ当てた。** `type` に置いたのは、識別子、金額、住所、寸法。行の model は、状態の持ち主に置いた。すると、`ordering.MadeLine` を、`production`、`shipping`、`inventory` が引く。画面まで入れると、ほとんどの model が「共有」になるので、「共有なら `type`」では、`type` が全部を持つ。
@@ -453,12 +453,12 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 - **F47 使わない通知を宣言しないと、通知の入口が、その通知で失敗した。→ 受け取るだけの通知に、名前のあるケースを戻した。** 分類を閉じたとき、`psp.Meaning` のケースを `Secured` だけ、`fulfilment.Arrival` のケースを `Arrived` だけにした。すると、`payment.recordNew` と `fulfilment.tracked` は、ほかの通知で、分類の誤りになって失敗した。
   - `hooks.paymentEvent` は `@db.transaction` なので、失敗すれば、`payment.remember` も取り消される。通知を「扱った」と記録しないので、相手は同じ通知を送り直し、そのたびに同じ失敗になる。
   - `hooks.trackingEvent` は、運んでいる途中、不在、返送の通知のたびに失敗する。配送業者は、荷物一つにつき、そういう通知をいくつも送る。
-  - 分類の誤りは、仕様が扱わない、ありえないことが起きた誤りで、`throws` に書かず、受けることもできない。**当たらない値に対して何かをしたい（ここでは、受け取ったとだけ答える）なら、それは分類できるということなので、ケースとして宣言して、枝に書く**（`docs/requirements.md`「書き方の指針」）。二つの通知は、どちらも、これに当たった:
+  - 分類の誤りは、仕様が扱わない、ありえないことが起きた誤りで、`throws` に書かず、受けることもできない。**当たらない値に対して何かをしたい（ここでは、受け取ったとだけ答える）なら、それは分類できるということなので、ケースとして宣言して、枝に書く**（`spec/requirements.hozo`「書き方の指針」）。二つの通知は、どちらも、これに当たった:
     - `psp.Meaning`: `Echo;` を足した（こちらが頼んだことの結果の知らせ: 請求の確定、返金、枠の解放）。述語で決まる（`kind` は文字列）。`payment.recordNew` は、`Echo => none;` で、通知を「扱った」と記録して、何もしない。
     - `fulfilment.Arrival`: `Underway: datetime? as else;` を足した（届いた時刻のない通知: 運んでいる途中、不在、返送）。型で決まる。`fulfilment.tracked` は、`Underway => none;`。
   - 宣言しないままにしたものは、ない: この二つの入口のほかに、「来るはずのない値」を受けている分類は、このサンプルにない（ほかの分類の、ケースの外の値は、述語の実装の誤りで、仕様が何かをする場合ではない）。Q11 は、これで閉じた。
 - **F48 仕事の分類は、一つの `Role` にしなかった。** 担当者は、三つの仕事を、いくつでも持てる（`Member.maker`、`packer`、`admin` は、別々の真偽値）。`classify Role of Member { Maker; Packer; Admin; }` は、製作と梱包の両方をする担当者で、二つの述語が真になり、分類の誤りになる（ケースは排他）。仕事ごとに、「してよい / してはいけない」の分類を一つずつ持った。「してはいけない」側の名前（`NotMaker`）は、業務の言葉になかった。
-- **F49 `match` の `else` のアームが合ったのは、`payment.Standing` だけ。** 五つのケースから一つを取り出して、残りの四つを同じに扱う `match` が四つあり（`reopen`、`secureFound`、`prepayHeld`、`release`）、`else` にした（`docs/requirements.md`「書き方の指針」の「1 : 4」）。`payment.settle` は「1 : 1 : 1 : 2」なので、どのアームも名前で並べた。三つのケースの「1 : 2」（`production.start` と `finish`、`shipping.release` と `markDelivered`、`storefront.onAddToCart`）も、名前で並べた: 並べる名前が二つなら、`else` にしても短くならず、ケースを足したときに MATCH_REQ2 が尋ねる方がよい。
+- **F49 `match` の `else` のアームが合ったのは、`payment.Standing` だけ。** 五つのケースから一つを取り出して、残りの四つを同じに扱う `match` が四つあり（`reopen`、`secureFound`、`prepayHeld`、`release`）、`else` にした（`spec/requirements.hozo`「書き方の指針」の「1 : 4」）。`payment.settle` は「1 : 1 : 1 : 2」なので、どのアームも名前で並べた。三つのケースの「1 : 2」（`production.start` と `finish`、`shipping.release` と `markDelivered`、`storefront.onAddToCart`）も、名前で並べた: 並べる名前が二つなら、`else` にしても短くならず、ケースを足したときに MATCH_REQ2 が尋ねる方がよい。
 - **F50 行のケースを変える効果は、行を一つずつ受け取る。** 行の遷移を書く効果は、行の引数（型が、状態の要素の型の引数）を、ちょうど一つ持つ（STATE_REQ7）。行の並びを受け取る効果（`saveOrders(changed: Order[])`）には `as` を書けず、`as` を書かない `put` は「行のケースを変えない」という意味になる。→ 期限切れは、時計で一件ずつにした（`ordering.expireUnpaid` は、いちばん古い一つを `expireOrder` に渡す。間隔を 5 分から 1 分にした）。`inventory.release` は、注文一つの取り置きを戻す形になり、葉 `idsOf` と、集合で引く `read` が要らなくなった。まとめて足す `post`（`production.addJobs`、`inventory.addReservations`、`download.addGrants`）は、入るケースを書けないまま（どれも、はじめのケースで作ることは、葉のコメント）。 → **R6 で、効果を、繰り返しの中で、一つずつ呼べるようになった**: `ordering.expireUnpaid` は、期限切れの注文を、一回の動きで、すべて扱う。
 - **F51 `@db.update` は、行のケースを変える効果の、どれにも合わなかった。** 呼ぶ側の検査（行の引数の型。TYPE_REQ4、MATCH_REQ4）が求めるのは、前のケースにあると分かっている行、つまり、書き換える前の行。`@db.update` は、渡した行の全体を書く（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ6`）ので、前の行を渡せば、何も変わらない。→ ケースを変える効果は、前の行と、足す事実を受け取る形にして（`startJob(job, at)`、`recordSettled(payment, charge, at)`）、中身は、人が書く。`db` のデコレータを付けた効果は、15 から 9 に減った。引き換えに、変えた行を作るだけの葉が 11 なくなった（H2。人が書く葉は、90 から 78 に減った）: 「行をどう変えるか」を書く場所が、葉から、効果の中身に移った。足す事実が込み入っているところは、事実を数える葉と、それを運ぶ model が要る（`payment.Charge`、`shipping.Placement`。F18 が、二つ増えた）。「この列に、この値を入れる」と言う `db` の語彙があれば、中身も宣言から出せる。
 - **F52 一つの `as` が言うのは、一つの分類。** 出荷は、二つの分類を持つ（`Custody` と `Gathered`）。`createShipment` は `as Custody.InHouse` と書き、「まだ待っている（`Gathered.Awaiting`）で入る」は、書けなかった。`recordHandOver`（`Custody` を進める）が `Gathered` を変えないことは、「ほかの分類については、`as` を書かない効果と同じ」という決まりから来る。
@@ -467,7 +467,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 - **F55 変えた後の行を返す op は、読み直す。** 効果は値を返さず、渡した行は、前の行。→ `production.start`、`shipping.gather`、`carrier.setEnabled` は、効果の後で、もう一度引いて返す（`return require(id);`）。`ordering.accept` は、読み直しのために `throws NoOrder` が増え、`fulfilment.acceptAndBegin` に伝わった（いま書き換えた行なので、起きない例外）。
 - **F56 一つの op が、場合によって二つのケースへ進めていたところは、分類が一つ増えた。** 客の同意を記録する `payment.markSecured` は、箱で送るものがあれば `Held`、なければ `Settled` にしていた（葉 `securedBy` の中）。後のケースは一つなので、効果を二つにし（`holdSecured`、`chargeSecured`）、どちらを呼ぶかを分ける分類 `Billing { Deferred; Immediate; }` を足した。葉の中にあった分かれ道が、仕様に出た。`as else` で一つにまとめることもできたが、「決まっていない」のではなく、「二つのどちらかに、決まる」ので、そうしなかった（`recordPlacement` の `as else` は、残りの品目で決まり、宣言からは決まらないので、`else`）。
 - **F57 `post` の「前」は、書かない。** `createParcel` は、`post as Packing.Packed`。`post` の前は、いつも「行がない」で、操作が言っている（`main/docs/check.md`「行の遷移」の「操作ごとに書ける形」）。渡す行は、入る行で、「まだない」ことを示す値ではないので、「梱包は一度だけ」は、効果の宣言からは、守られない。一度だけであることは、今までどおり、`shipping.pack` の `match (existing by Packing) { Packed => throw AlreadyPacked; … }` が担う。
-- **F58 呼ぶ側の検査（行の引数の型: TYPE_REQ4、MATCH_REQ4）は、行の遷移への書き直しの間、error を一つも出さなかった。** 行を進める op は、もともと、`match` のアームの中で、絞り込んだ型（`Job on Progress.Queued`）の葉を呼ぶ形だった（F10）。その葉を効果に置き換えただけで、検査を通った。確かめたのは、逆の向き: アームの外に効果の呼び出しを出すと、絞り込んでいない行を渡すことになり、TYPE_REQ4（このサンプルの外の小さな仕様で確かめた）。検査が守るのは「どの行に対して呼べるか」までで、効果の中身が、宣言したとおりに行を変えることは、まだ誰も確かめない（`docs/requirements.md`「段階」の、行の遷移の保証）。
+- **F58 呼ぶ側の検査（行の引数の型: TYPE_REQ4、MATCH_REQ4）は、行の遷移への書き直しの間、error を一つも出さなかった。** 行を進める op は、もともと、`match` のアームの中で、絞り込んだ型（`Job on Progress.Queued`）の葉を呼ぶ形だった（F10）。その葉を効果に置き換えただけで、検査を通った。確かめたのは、逆の向き: アームの外に効果の呼び出しを出すと、絞り込んでいない行を渡すことになり、TYPE_REQ4（このサンプルの外の小さな仕様で確かめた）。検査が守るのは「どの行に対して呼べるか」までで、効果の中身が、宣言したとおりに行を変えることは、まだ誰も確かめない（`spec/requirements.hozo`「段階」の、行の遷移の保証）。
 - **F59 一つの値は、二つの分類の絞り込みを、同時には持てない。** `payment.markSecured(payment: Payment on Standing.Pending, …)` は、請求のしかた（`Billing`）で分けて、`Standing.Pending` の行を受け取る効果（`holdSecured`、`chargeSecured`）を呼ぶ。`match (payment by Billing)` のアームの中で、`payment` は `Payment on Billing.Deferred` になり、`Standing.Pending` の絞り込みを持たなくなる（`main/docs/types.md`「アームの中の対象の型」）ので、そのままでは、効果に渡せない（MATCH_REQ4）。→ 分ける対象を、別の名前に受けた（`val billed = payment; match (billed by Billing) { Deferred => holdSecured(payment, …); … }`）。絞り込みが掛かるのは、対象と同じ名前だけなので、`payment` は、アームの中でも、もとの型のまま。回り道で、読む人には、理由が要る（未決: #269）。
 
 ## 粒度: 仕様は、どこまで書くか
@@ -507,7 +507,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 - **G8 例外のユニオン**（F34 の並びに、名前を付ける）。
 - **G9 `effects` と `reads` の節**。一つも書いていない。`prevents effects` は、一か所だけ（`payment.capture`）。
 - **G10 通知の種類の値**（`psp.Event.kind`）と、荷物の動きの、届いた以外の通知。
-- **G11 受け付けた後のキャンセル。** 枠を手放す op（`payment.release`）は、期限切れの注文のためにだけある。作るものに入れるなら、取り消した注文は、消さずに、`ordering.Standing` のケース（`Cancelled`）と、そこへ進める効果（行の引数が `Order on Standing.Accepted` で、`as Standing.Cancelled`）を足す（期限切れの `Expired` と同じ形。`docs/requirements.md`「書き方の指針」）。
+- **G11 受け付けた後のキャンセル。** 枠を手放す op（`payment.release`）は、期限切れの注文のためにだけある。作るものに入れるなら、取り消した注文は、消さずに、`ordering.Standing` のケース（`Cancelled`）と、そこへ進める効果（行の引数が `Order on Standing.Accepted` で、`as Standing.Cancelled`）を足す（期限切れの `Expired` と同じ形。`spec/requirements.hozo`「書き方の指針」）。
 
 ### 実装に見えたが、書いたもの
 
@@ -600,13 +600,13 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
   ```
 - **(c) 出力のない単位を書ける**（`out` のない `[[emit]]`）。
 
-勧め: **(b)**。`docs/requirements.md`「モデルが先」の「設定なしの検査」と同じ向き。
+勧め: **(b)**。`spec/requirements.hozo`「モデルが先」の「設定なしの検査」と同じ向き。
 
 **決まった: (b)**（決定 MAIN_ADR307、LANG_ADR57）。設定の `[hozo].vocabularies` に、プラグインの名前を書けば、単位がなくても、その語彙を読む。このサンプルは、語彙 `db`、`http`、`valid` を、そう読んでいる（`hozo.toml`）。
 
 ### Q7 概念の名前空間が、状態を持ってよいか
 
-**決まった: 持ってよい**。状態の置き場は書く人が決め、`docs/requirements.md`「書き方の指針」は、勧めも、縛りもしない。このサンプルの書き方（状態を、概念の名前空間に置く。F38）は、指針に反しない。
+**決まった: 持ってよい**。状態の置き場は書く人が決め、`spec/requirements.hozo`「書き方の指針」は、勧めも、縛りもしない。このサンプルの書き方（状態を、概念の名前空間に置く。F38）は、指針に反しない。
 
 ### Q8 上限を超えた送料を、店が持つ、でよいか
 
@@ -622,7 +622,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ### Q11 宣言したケースの外の値を、仕様の上で受けられるようにするか
 
-**閉じた: 受けられるようには、しない。** 分類の誤りは、仕様が扱わない、ありえないことが起きた誤りで、受ける例外は、言語に足さない。当たらない値に対して何かをしたいなら、それは分類できるということなので、ケースとして宣言して、枝に書く（`docs/requirements.md`「書き方の指針」）。このサンプルの二つの通知の入口は、受け取るだけの通知に、名前のあるケースを足した（`psp.Meaning.Echo`、`fulfilment.Arrival.Underway`。F47）。
+**閉じた: 受けられるようには、しない。** 分類の誤りは、仕様が扱わない、ありえないことが起きた誤りで、受ける例外は、言語に足さない。当たらない値に対して何かをしたいなら、それは分類できるということなので、ケースとして宣言して、枝に書く（`spec/requirements.hozo`「書き方の指針」）。このサンプルの二つの通知の入口は、受け取るだけの通知に、名前のあるケースを足した（`psp.Meaning.Echo`、`fulfilment.Arrival.Underway`。F47）。
 
 ## 近づけたもの
 
@@ -643,7 +643,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ## R6 で変えたこと
 
-R6 の、言語の部分（`docs/requirements.md`「作り直しの段階」）を、実装より先に、このサンプルに入れた。実装は、その後に入り、新しい書き方の仕様は、`check` を通る（「確かめ方」）。
+R6 の、言語の部分（`spec/requirements.hozo`「作り直しの段階」）を、実装より先に、このサンプルに入れた。実装は、その後に入り、新しい書き方の仕様は、`check` を通る（「確かめ方」）。
 
 | 変えたもの | 変えたこと |
 |---|---|

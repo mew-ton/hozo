@@ -1,18 +1,18 @@
-// Hozo 自身の仕様（決定 REPO_ADR51）。言語サーバー: 入口の名前空間 hozo.lsp、その相手（文面のエディタ）の
-// 名前空間 hozo.editor、入口から入る操作の名前空間 hozo.operation。
-// この三つは、**写し。持ち主は、文書（editors/vscode/docs/editors.md、ide/docs/tools.md「ユースケース」「操作」）と、Go の型（main/internal/lsp/protocol）。
-// 生成に使うようになるまで。** 食い違えば、持ち主が正しい。どの単位の対象でもない: コードには、ならない。
-// ide/docs/ の文書は、消した（IDE の設計は、web/ide/spec/ で作り直している）。このファイルの ide/docs/ の名指しは、写した出どころの記録で、もう開けない。
-// 言語サーバーが、何を話し、何を返すか（振る舞い）の持ち主は、このファイルの末尾の、名前空間 hozo.lsp.server の要求（写しではない）。
+// 言語サーバー（hozoc lsp、LSP 3.17。旧 main/docs/lsp.md を統合）:
+//   - 別バイナリにせず hozoc lsp として標準入出力で動作させ、CLI と解析・検査の実装を共有する。エディタ非依存（VS Code 等はクライアントとして接続するだけ）。
+//   - 段階 4 で提供: 診断（hozoc build --no-emit と一致）、定義へジャンプ（語彙含む）、ホバー（IR の Doc と宣言形）、ドキュメントシンボル（構文木）。
+//   - 段階 4 の後（未実装）: 補完（位置ごとに受け付ける種類）、参照の検索、コードアクション（診断 Data から機械修正: MATCH_REQ2 / RES_REQ1 / NS_REQ4）、semantic tokens。
+//   - 本体ライブラリへの前提条件: 構文エラー回復、全構文木・IR 節の元位置（Span）保持、プロジェクト全体解析（体感遅延なし）、未保存 Overlay の優先。
+//   - 言語サーバー固有診断（LSP_REQ*）は main/spec/diagnostics/hozoc.hozo。
 //
-// 分け方（同 MAIN_ADR1 の線: 入口と、ユースケースを分ける。フラグや、やり取りの形を知っているのは、入口だけ）:
+// 構成の補足（決定 REPO_ADR51）:
 //   hozo.lsp        入口。LSP の要求と通知。位置の数え方、URI、Markdown など、LSP の形を知っているのは、ここだけ
-//   hozo.operation  入口から入る操作（ide/docs/tools.md「操作」: 道具は、同じ操作への、別々の口）。担い手は、ここに結ぶ
+//   hozo.operation  入口から入る操作。担い手は、ここに結ぶ
 //   hozo.editor     hozoc の外: 言語サーバーのクライアント（文面のエディタ）。サーバーから送る通知を、op として言う（main/spec/flows.hozo の
 //                   hozo.toolchain と同じ形）。担い手ではなく、入口の相手（同 MAIN_ADR1）
-// 操作は、本来は、ユースケースの名前空間 hozo.compiler に置くもの（同 MAIN_ADR1）。hozo.compiler は、単位の対象で、op を足すと、生成物が変わる
-// ので、この一切れでは、別の名前空間に書いた。main/spec/cli.hozo の hozo.compiler.serve（葉。「言語サーバーとして動く」）は、ここに書いた入口と操作の
-// 全体を、一つの op にしたもの: 重なっている（どちらに寄せるか。未決: #176）。
+//   この三つは Go の型（main/internal/lsp/protocol）の写しであり、生成に使うようになるまでは単位の対象外。
+//   言語サーバーの振る舞いの正本は、このファイル末尾の hozo.lsp.server.Requirement（写しではない）。
+//   main/spec/cli.hozo の hozo.compiler.serve（葉）との重なりの整理は未決: #176。
 //
 // 書けなかった所（下の「穴 21」などは、この一覧の番号。下のコメントが、番号で指す）:
 //   穴 6: 省略可能な真偽の値（initializationOptions?.pluginChecks?）で、道を分ける分類を、リテラルの型で書けない。述語で決まる分類に

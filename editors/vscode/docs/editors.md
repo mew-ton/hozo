@@ -4,7 +4,7 @@
 
 この文書の細部は、決定 MAIN_ADR134、VSCODE_ADR2 が決めた。
 
-VS Code 拡張（`editors/vscode/`）の中身と、TextMate の文法。色を付けるものと、その理由（「シンタックスハイライト」）。言語サーバーの機能の持ち主は `main/docs/lsp.md`「機能と、本体への前提条件」。
+VS Code 拡張（`editors/vscode/`）の中身と、TextMate の文法。色を付けるものと、その理由（「シンタックスハイライト」）。言語サーバーの機能の持ち主は `main/spec/lsp.hozo`「機能と、本体への前提条件」。
 
 ## VS Code 拡張
 
@@ -71,10 +71,10 @@ TextMate の文法（`editors/vscode/syntaxes/hozo.tmLanguage.json`）で色を�
 - 予約語の部分は `main/internal/tools/tmgrammar` が `token.Keywords` から生成する（`CONTRIBUTING.md`「生成物と自己生成（`make generate`）」）。それ以外のパターンも同じ道具の中（`grammar.go`）に手で書き、ファイル全体を `cd main && go generate ./internal/tools/tmgrammar`（道具の `main.go` の `go:generate`）で決定的に生成する。生成物とのずれは `main/internal/tools/tmgrammar` のテストと CI が見る（`CONTRIBUTING.md`「生成物の一致」）。
 - `is`、`omit`、`condition` は予約語ではない（`main/docs/grammar.md`「予約語」）ので、どのパターンにも現れない。
 - 文法のテストは `editors/vscode/test/`。`vscode-textmate` + `vscode-oniguruma` で、コーパス・語彙のプラグインの語彙・`main/spec/cli.hozo` を字句に分け、選んだ字句の scope がこの表の通りであることを `npm test` で確かめる。
-- 型の位置と値の位置の区別は TextMate では位置の規則でしか付けられない。残りは命名規則（§3.3）に頼り、正確な区別は、semantic tokens に任せる（「シンタックスハイライト」、`main/docs/lsp.md`「段階 4 の後」）。
+- 型の位置と値の位置の区別は TextMate では位置の規則でしか付けられない。残りは命名規則（§3.3）に頼り、正確な区別は、semantic tokens に任せる（「シンタックスハイライト」、`main/spec/lsp.hozo`「段階 4 の後」）。
 
 この節の細部は、決定 MAIN_ADR134、VSCODE_ADR2 が決めた。
 
 ## ほかのエディタ
 
-Neovim / Zed などは各エディタの設定で `hozoc lsp` を起動する（`main/docs/lsp.md`「機能と、本体への前提条件」）。linguist への登録は段階 4 の後に検討する。
+Neovim / Zed などは各エディタの設定で `hozoc lsp` を起動する（`main/spec/lsp.hozo`「機能と、本体への前提条件」）。linguist への登録は段階 4 の後に検討する。

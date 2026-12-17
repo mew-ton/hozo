@@ -22,6 +22,7 @@
     "hozo:plugin/db/spec/db.hozo",
     "hozo:plugin/design/spec/adr.hozo",
     "hozo:plugin/design/spec/prd.hozo",
+    "hozo:plugin/design/spec/spec.hozo",
     "hozo:plugin/fs/spec/fs.hozo",
     "hozo:plugin/http/spec/http.hozo"
   ],
@@ -17460,6 +17461,395 @@
               }
             ],
             "decidedBy": "none"
+          }
+        ]
+      },
+      {
+        "name": "spec",
+        "description": {
+          "summary": "仕様・契約・指針の語彙。`prd`（要求・図）・`adr`（決定の記録）と並列に、現在有効な仕様・契約・推奨指針を\n構造化して記述するための印とタグを提供する。いずれも解釈されなくてよい印（@hint）。",
+          "body": "仕様・契約・指針の語彙。`prd`（要求・図）・`adr`（決定の記録）と並列に、現在有効な仕様・契約・推奨指針を\n構造化して記述するための印とタグを提供する。いずれも解釈されなくてよい印（@hint）。",
+          "params": [],
+          "throws": [],
+          "see": []
+        },
+        "decls": [
+          {
+            "kind": "decorator",
+            "name": "spec.contract",
+            "description": {
+              "summary": "規範仕様・契約: 実装・プロトコル・出力形式など、守らなければならない仕様",
+              "body": "規範仕様・契約: 実装・プロトコル・出力形式など、守らなければならない仕様",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/spec.hozo",
+              "start": {
+                "line": 31,
+                "col": 3
+              },
+              "end": {
+                "line": 32,
+                "col": 35
+              }
+            },
+            "exported": false,
+            "params": [],
+            "fn": false,
+            "targets": [
+              "classify"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "spec.guideline",
+            "description": {
+              "summary": "推奨指針: 仕様の書き方や設計上の推奨（言語規則・静的検査の対象外）",
+              "body": "推奨指針: 仕様の書き方や設計上の推奨（言語規則・静的検査の対象外）",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/spec.hozo",
+              "start": {
+                "line": 35,
+                "col": 3
+              },
+              "end": {
+                "line": 36,
+                "col": 36
+              }
+            },
+            "exported": false,
+            "params": [],
+            "fn": false,
+            "targets": [
+              "classify"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "spec.roadmap",
+            "description": {
+              "summary": "段階・未実装要件: 開発段階・未実装の要件・残件の一覧",
+              "body": "段階・未実装要件: 開発段階・未実装の要件・残件の一覧",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/spec.hozo",
+              "start": {
+                "line": 39,
+                "col": 3
+              },
+              "end": {
+                "line": 40,
+                "col": 34
+              }
+            },
+            "exported": false,
+            "params": [],
+            "fn": false,
+            "targets": [
+              "classify"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "spec.rule",
+            "description": {
+              "summary": "守るべき規則・条件・要件（箇条ごとに一つ）",
+              "body": "守るべき規則・条件・要件（箇条ごとに一つ）",
+              "params": [
+                {
+                  "name": "text",
+                  "text": "規則・条件の文章"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/spec.hozo",
+              "start": {
+                "line": 49,
+                "col": 3
+              },
+              "end": {
+                "line": 51,
+                "col": 50
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "text",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
+            "entry": false,
+            "hint": true,
+            "repeatable": true,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "spec.rationale",
+            "description": {
+              "summary": "理由・背景: なぜその仕様・指針になっているか",
+              "body": "理由・背景: なぜその仕様・指針になっているか",
+              "params": [
+                {
+                  "name": "text",
+                  "text": "理由・背景の文章"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/spec.hozo",
+              "start": {
+                "line": 58,
+                "col": 3
+              },
+              "end": {
+                "line": 59,
+                "col": 55
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "text",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "spec.scope",
+            "description": {
+              "summary": "適用範囲・対象外・正本の参照先",
+              "body": "適用範囲・対象外・正本の参照先",
+              "params": [
+                {
+                  "name": "text",
+                  "text": "範囲・参照先の文章"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/spec.hozo",
+              "start": {
+                "line": 66,
+                "col": 3
+              },
+              "end": {
+                "line": 67,
+                "col": 51
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "text",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
+          },
+          {
+            "kind": "decorator",
+            "name": "spec.example",
+            "description": {
+              "summary": "具体例・入出力フォーマット例（例ごとに一つ）",
+              "body": "具体例・入出力フォーマット例（例ごとに一つ）",
+              "params": [
+                {
+                  "name": "text",
+                  "text": "例の文章"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/spec.hozo",
+              "start": {
+                "line": 74,
+                "col": 3
+              },
+              "end": {
+                "line": 76,
+                "col": 53
+              }
+            },
+            "exported": false,
+            "params": [
+              {
+                "name": "text",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
+            "entry": false,
+            "hint": true,
+            "repeatable": true,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": [],
+            "implicitCalls": []
           }
         ]
       },

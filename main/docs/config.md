@@ -9,8 +9,8 @@ hozoc 本体は、特定の言語を知らない。どの言語のコードも�
 ## 置き場と探し方
 
 - `hozoc` は `--config <path>`、環境変数 `HOZO_CONFIG`、作業ディレクトリから親へ向かって最初に見つかる `hozo.toml` の順に探す。
-  - 明示指定されたファイルが読めなければ CFG_REQ3（`ConfigInvalid`。`main/docs/diagnostics.md`「終了コード」）。
-  - 指定がなく見つからない場合は「設定なし」として扱い、設定検査（CFG_REQ*）やプラグイン探索を行わず何も出力しない。設計段階から検査できるよう `hozoc build --no-emit` と `hozoc lsp` は設定なしで動く（`docs/requirements.md`「モデルが先」）。`hozoc build` は書き出す対象がないため CFG_REQ3。
+  - 明示指定されたファイルが読めなければ CFG_REQ3（`ConfigInvalid`。`main/spec/diagnostics.hozo`「終了コード」）。
+  - 指定がなく見つからない場合は「設定なし」として扱い、設定検査（CFG_REQ*）やプラグイン探索を行わず何も出力しない。設計段階から検査できるよう `hozoc build --no-emit` と `hozoc lsp` は設定なしで動く（`spec/requirements.hozo`「モデルが先」）。`hozoc build` は書き出す対象がないため CFG_REQ3。
 - `hozo.toml` のあるディレクトリが**プロジェクトのルート**。`.hozo` の探索、`in`、`out`、プラグインの探索の起点。
 
 ## 形
@@ -208,7 +208,7 @@ CFG_REQ19 を出すのは、デコレータの適用が、次のすべてに当�
 つまり、単位はその `namespace` とすべての子孫を対象にする。ただし、別の単位が子孫の名前空間を `namespace` に書いていれば、その子孫と、その下のすべては、祖先の単位の対象から外れる。
 
 - **約束の名前空間は、どの単位の対象にもならない**（決定 LANG_ADR57）: 語彙を読むプラグイン（`main/docs/vocab.md`「読み込み」）が、マニフェストの `contracts` に書いた名前空間と、その下は、上の手続きによらず、対象にする単位がない（`namespace = "http"` の単位は、`http.contracts` を出力しない。`namespace = "http.contracts"` と書いた単位も、何も出力しない）。
-- どの単位の対象にもならない名前空間は出力せず、エラーにもしない（人の操作や外部のシステムのように、コードを生成しない部分をモデルに含められる。`docs/requirements.md`「モデルが先」）。検査は出力しない名前空間にも同じに掛かる。
+- どの単位の対象にもならない名前空間は出力せず、エラーにもしない（人の操作や外部のシステムのように、コードを生成しない部分をモデルに含められる。`spec/requirements.hozo`「モデルが先」）。検査は出力しない名前空間にも同じに掛かる。
 - **単位の `namespace` には、宣言を持つどの名前空間も書ける。** `state` も `op` も持たない、型だけの名前空間（共有の型）も、語彙の名前空間（`main/docs/vocab.md`「語彙の名前空間」）も書ける。型だけの名前空間の単位は、基底がその型を出すだけの単位になる（`transpilers = ["go"]`）。書けない名前空間を定めていた規則（前の ID の CFG-8）は、なくなった（「診断」）。
 - 単位 U での名前空間 N の出力先 Dir(U, N) は、`U.out` に、`U.namespace` から N までのセグメントをパスにして足したもの（N が `U.namespace` 自身なら `U.out`、`namespace = "server"` の単位での `server.admin` なら `<out>/admin`）。トランスパイラは、U での N のファイルを Dir(U, N) の下に置く（そこでないパスを返せば PLG_REQ1。`plugins/language/docs/plugin-protocol.md`「emit」）。
 - 単位の出力先は `out` とその下のすべて。二つの単位の `out` が同じか、一方が他方の下にあれば CFG_REQ10（比べるのは、`./` や余分な `/` を取り除いたパス。「形」の CFG_REQ3 で使えなかった単位は比べない）。出力先ごとの記録（`main/spec/cli.hozo` の `write`の `.hozoc-outputs.json`）と、Dir(U, N) の持ち主を一つに決めるため。
@@ -265,4 +265,4 @@ CFG_REQ19 を出すのは、デコレータの適用が、次のすべてに当�
 - 前の ID の CFG-8 は、なくなった。「単位の `namespace` が語彙の名前空間である、または、その名前空間と子孫のどれも `state` と `op` を持たない」という規則で、型を基底ごとに一度だけ出力して import する形（「型の置き場」）にしたときになくなった: 型だけの名前空間にも、語彙の名前空間にも、型の置き場として単位が要る。
 - 前の ID の CFG-11 は、なくなった。「単位の言語が `"ts"` だが、TS の既定の出力はまだない」という規則で、出力をすべてトランスパイラに任せたときになくなった（hozoc は言語を知らない。TS の基底がなければ、その名前は CFG_REQ7 になる）。
 - `hozo.toml` の診断は位置を持たない（ファイルだけ）。単位を指すときは、何番目の `[[emit]]` か（1 始まり）と、その `namespace` と `out` をメッセージに書く。
-- CFG_REQ9 と CFG_REQ1 以外の error は `ConfigInvalid`。終了コードは `main/docs/diagnostics.md`「終了コード」。
+- CFG_REQ9 と CFG_REQ1 以外の error は `ConfigInvalid`。終了コードは `main/spec/diagnostics.hozo`「終了コード」。

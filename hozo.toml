@@ -1,7 +1,7 @@
-# リポジトリ全体の決定の記録（spec/decisions/）を読むためのプロジェクト。決定の置き場と番号の決まりは、リポジトリのルートの spec/decisions/README.md。
+# リポジトリ全体の原則・段階（spec/requirements.hozo）と決定の記録（spec/decisions/）を読むためのプロジェクト。決定の運用規約は CONTRIBUTING.md。
 # 単位（[[emit]]）は、ない: コードには、ならない。
 [hozo]
-sources      = ["spec/decisions/**/*.hozo"]
+sources      = ["spec/**/*.hozo"]
 plugin_dirs  = ["plugins"]
 # 決定を書く語彙 adr（プラグイン design。plugins/design/spec/adr.hozo）
 vocabularies = ["design"]
