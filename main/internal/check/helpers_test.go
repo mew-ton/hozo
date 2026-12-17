@@ -279,7 +279,7 @@ func viewsOf(p *ir.Program, cfg *config.Config) map[string]*ir.View {
 	return out
 }
 
-// httpVocab は http の語彙の最小の写し（main/docs/vocab.md）。post と get は、入口（@entry）で、fn の外で ServerError と NetworkError が起きる（outer throws）。
+// httpVocab は http の語彙の最小の写し（main/spec/vocab.hozo）。post と get は、入口（@entry）で、fn の外で ServerError と NetworkError が起きる（outer throws）。
 func httpVocab() ir.Namespace {
 	post := decorator("http.post", ir.Param{Name: "path", Type: ir.TypeParam{Types: []ir.Type{ir.String()}}})
 	post.Entry = true

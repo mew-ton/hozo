@@ -25,7 +25,7 @@ const designCorpus = "corpus/design"
 func loadClean(t *testing.T, root string) *project.Project {
 	t.Helper()
 	p := project.LoadWith(project.Options{Root: root, Stderr: io.Discard, PluginPath: repoPlugins(t)})
-	// CFG_REQ19（解釈するトランスパイラがいないデコレータ。main/docs/config.md「解釈するトランスパイラ」）は、コーパスの想定のうち: 単位の
+	// CFG_REQ19（解釈するトランスパイラがいないデコレータ。main/spec/config.hozo「解釈するトランスパイラ」）は、コーパスの想定のうち: 単位の
 	// トランスパイラは、基底だけで、語彙のデコレータを解釈しない。その一覧は、ゴールデン testdata/expected/check.txt が持つ
 	var b strings.Builder
 	for _, d := range p.Diags {
@@ -132,7 +132,7 @@ func TestModelCorpus(t *testing.T) {
 
 	t.Run("config.md 単位の対象", func(t *testing.T) {
 		// View を持つ（出力する）のは、単位の対象の名前空間: shop と、shop が使う型の置き場の carrier と marks
-		// （main/docs/config.md「型の置き場」）。View.namespaces にも、どの単位の対象でもない名前空間（customer）は入らない
+		// （main/spec/config.hozo「型の置き場」）。View.namespaces にも、どの単位の対象でもない名前空間（customer）は入らない
 		views := viewsOf(p)
 		expect(t, "単位の数", len(p.Views()), 3)
 		expect(t, "View を持つ名前空間", keysOf(views), []string{"carrier", "marks", "shop"})

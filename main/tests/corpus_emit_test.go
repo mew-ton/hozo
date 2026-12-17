@@ -33,7 +33,7 @@ var corpora = []struct {
 	// plugins/view-dump（テストのための基底）が、受け取った View を view.json に書き出す
 	{name: "view", needsGo: true, noGoOutput: true},
 	{name: "state", needsGo: true}, // 状態の分類・遷移の効果・状態での match
-	// 単位: 同じ名前空間の二つの単位、in、子孫を名指しする単位、単位をまたぐ一方向の import（main/docs/config.md「単位」）
+	// 単位: 同じ名前空間の二つの単位、in、子孫を名指しする単位、単位をまたぐ一方向の import（main/spec/config.hozo「単位」）
 	{name: "units", needsGo: true},
 	// モデルが先: 出力しない名前空間、宣言に付けた印のデコレータ。単位のトランスパイラ none（テストのための基底。中身は、にせもののプラグイン）は
 	// ファイルを返さないので、emit は何も書かない

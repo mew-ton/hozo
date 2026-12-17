@@ -255,7 +255,7 @@ func TestDoc1Throws(t *testing.T) {
 	}
 }
 
-// TestCfg13 は main/docs/config.md「単位の対象」（CFG_REQ6。診断なし）: どの単位の対象でもない名前空間（グローバルを含む）は
+// TestCfg13 は main/spec/config.hozo「単位の対象」（CFG_REQ6。診断なし）: どの単位の対象でもない名前空間（グローバルを含む）は
 // 出力しないだけで、state や op を持っていても診断は出ない。語彙も対象外。
 func TestCfg13(t *testing.T) {
 	// 単位の対象でない名前空間は、state や op を持っていても診断なし（対象の名前空間と並んでいても、単位が一つもなくても）
@@ -269,7 +269,7 @@ func TestCfg13(t *testing.T) {
 }
 
 // TestCfg10 は CFG_REQ4（.hozo にも語彙のファイルにもない名前空間を単位の namespace に書いた）。語彙の名前空間と、
-// state も op も持たない型だけの名前空間は、単位の namespace に書ける（main/docs/config.md「単位の対象」）。
+// state も op も持たない型だけの名前空間は、単位の namespace に書ける（main/spec/config.hozo「単位の対象」）。
 func TestCfg10(t *testing.T) {
 	p := program(nil,
 		httpVocab(),
@@ -289,7 +289,7 @@ func TestCfg10(t *testing.T) {
 	wantCodes(t, Check(p, cfgFor("http", "server", "server.admin", "types")))
 }
 
-// TestCfg22 は CFG_REQ15（main/docs/config.md「型の置き場」）: 出力が使う宣言の名前空間が、その単位の基底の出力を持たない。
+// TestCfg22 は CFG_REQ15（main/spec/config.hozo「型の置き場」）: 出力が使う宣言の名前空間が、その単位の基底の出力を持たない。
 // 表の行（何を数えるか）ごとに一つ。
 func TestCfg22(t *testing.T) {
 	const T = "types.T"

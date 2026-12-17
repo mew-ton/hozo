@@ -51,7 +51,7 @@ type Requirements interface {
 	// | `Data` | `data`（コードアクションが使う） |
 	// | 位置のない診断（`hozo.toml` の誤り） | `hozo.toml` の 1 行 1 列。ファイルもないものは `hozo.toml` の URI に付ける |
 	//
-	// `hozoc build --no-emit` と同じ `main/internal/check` の呼び出しなので、同じ入力に同じ診断が出る（`CONTRIBUTING.md`「テストの種類とルール」）。設定とマニフェストだけで決まる診断（CFG_REQ2、CFG_REQ19 など。`main/docs/config.md`「診断」）も、プラグインを起動せずに、解析のたびに出る。違いは、二つ。
+	// `hozoc build --no-emit` と同じ `main/internal/check` の呼び出しなので、同じ入力に同じ診断が出る（`CONTRIBUTING.md`「テストの種類とルール」）。設定とマニフェストだけで決まる診断（CFG_REQ2、CFG_REQ19 など。`main/spec/config.hozo`「診断」）も、プラグインを起動せずに、解析のたびに出る。違いは、二つ。
 	//
 	// - プラグインの診断（`main/spec/cli.hozo` の `check` の手順の 4。HTTP_REQ11 など、語彙のプラグインが返す誤りと、GOHTTP_REQ13 など、トランスパイラが返す誤りと、warning）は、解析のたびには出さず、後から足す（Requirement.PluginDiagnostics）。
 	// - 言語サーバーだけが出す診断（LSP_REQ*）の、エラーコードと条件と重さの持ち主は、`main/spec/diagnostics/hozoc.hozo` の分類 `hozo.diagnostics.Hozoc` の、要求のケースと、断り方の例外。

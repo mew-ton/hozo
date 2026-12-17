@@ -4,7 +4,7 @@
 // 入口は三つ。
 //
 //   - Compute は main/docs/check.md「計算」を行い、Op.Signature（Sig(O, ns(O))）と Call.Bound を埋める。
-//   - Check は計算の上で main/docs/check.md「診断」の規則（と main/docs/config.md「診断」のうちプログラムが要るもの）を検査する。
+//   - Check は計算の上で main/docs/check.md「診断」の規則（と main/spec/config.hozo「診断」のうちプログラムが要るもの）を検査する。
 //     Check は計算を含むので、先に Compute を呼ばなくてよい。CFG_REQ2 はプラグインのマニフェストが要るので、
 //     CheckUnsupported に、単位の in に合ったファイルと unsupported の一覧を渡して別に呼ぶ。
 //   - Views は、単位と、その単位が出力する名前空間の組ごとの View（plugins/language/docs/ir.md「その名前空間から見た IR」）を作る。

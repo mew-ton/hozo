@@ -296,7 +296,7 @@ func (g *generator) validatedIn(t ir.Type, visited map[string]bool) (string, boo
 	return "", false
 }
 
-// checkHome は RUSTVALID_REQ7: 確かめる型 fqn が別の名前空間 M のものなら、M の型の置き場（main/docs/config.md「型の置き場」）の
+// checkHome は RUSTVALID_REQ7: 確かめる型 fqn が別の名前空間 M のものなら、M の型の置き場（main/spec/config.hozo「型の置き場」）の
 // 単位が、transpilers に rust-valid を並べていなければならない（その型の確かめるメソッドを出すのは、その単位）。at は診断の位置、what は、その型を
 // 使う場所（メッセージ用）。置き場を求められなければ（この出力か、M の型の置き場の設定が、基底の決まりに反する）、確かめない。
 func (g *generator) checkHome(fqn, at, what string) {

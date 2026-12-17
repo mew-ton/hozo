@@ -260,7 +260,7 @@ func (g *generator) checkDir() {
 }
 
 // checkValidateHome は GOCLI_REQ14: 入力の model m が Validate を持ち（govalid.HasValidate）、別の名前空間 M のものなら、M の型の置き場
-// （main/docs/config.md「型の置き場」）の単位が、transpilers に go-valid を並べていなければならない。並べていなければ、その入力は、
+// （main/spec/config.hozo「型の置き場」）の単位が、transpilers に go-valid を並べていなければならない。並べていなければ、その入力は、
 // 確かめられないまま op に渡る（cli.go は、どの入力にも同じ補助を呼び、補助は、入力が Validate を持つかを実行時に見るので、
 // コンパイルはできてしまう）。書いたものの整合の検査で、出力は変えない（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ2）。N の model は、
 // 自分の単位が go-valid を並べている（CFG_REQ12）。置き場は、View だけから求まる（govalid.Unlisted）。

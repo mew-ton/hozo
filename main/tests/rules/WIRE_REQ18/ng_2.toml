@@ -1,4 +1,4 @@
-# 入れ子の点数の上限を 1 にする（main/docs/config.md「形」の max_nesting）
+# 入れ子の点数の上限を 1 にする（main/spec/config.hozo「形」の max_nesting）
 
 [hozo]
 plugin_dirs = ["plugins"]

@@ -21,7 +21,7 @@ namespace marks {
 
   // main/docs/check.md「計算」手順 i の throws: 印でも、throws を宣言していれば付けた op の Signature に効く
   // （external ではないので、op の名前空間から見ても投げる）。節を持つので、@hint は付けられない（DEC_REQ22）: 解釈するトランスパイラが
-  // いないことを、付けた所の CFG_REQ19（warning）が知らせる（main/docs/config.md「解釈するトランスパイラ」）
+  // いないことを、付けた所の CFG_REQ19（warning）が知らせる（main/spec/config.hozo「解釈するトランスパイラ」）
   /** 要求（PRD）の項目に対応する op。承認されるまで始めない */
   decorator fn requirement(id: string): throws NotApproved prevents effects;
 }

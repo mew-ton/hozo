@@ -9,7 +9,7 @@ namespace   = "shop"
 transpilers = ["rust"]
 out         = "crates/app/src/generated/shop"
 
-# shop が使う型の置き場（main/docs/config.md「型の置き場」）: 別のクレート。パッケージの名前は hozo-common
+# shop が使う型の置き場（main/spec/config.hozo「型の置き場」）: 別のクレート。パッケージの名前は hozo-common
 [[emit]]
 namespace   = "common"
 transpilers = ["rust"]

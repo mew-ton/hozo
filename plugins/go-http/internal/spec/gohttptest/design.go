@@ -181,7 +181,7 @@ type Requirements interface {
 	//
 	// ### 補助の設計
 	//
-	// **設計の段**（決定 GOHTTP_ADR1。まだコードにならない）: 補助は、今は、生成するファイルごとに、同じテキストを写している（「補助」）。これを、Hozo で設計した、生成したコードが import する Go のパッケージ `runtime/gohttp` に移す。設計は、go-http のプラグインのプロジェクトの `plugins/go-http/spec/runtime.hozo`（名前空間 `hozo.gohttp.runtime`）。同じプロジェクトの単位の `in`（`main/docs/config.md`「in」）に入れないので、単位の対象にならず、コードにならない（「仕様と、口の置き場」）。今、書いてあるのは、request body の読み方だけ。
+	// **設計の段**（決定 GOHTTP_ADR1。まだコードにならない）: 補助は、今は、生成するファイルごとに、同じテキストを写している（「補助」）。これを、Hozo で設計した、生成したコードが import する Go のパッケージ `runtime/gohttp` に移す。設計は、go-http のプラグインのプロジェクトの `plugins/go-http/spec/runtime.hozo`（名前空間 `hozo.gohttp.runtime`）。同じプロジェクトの単位の `in`（`main/spec/config.hozo`「in」）に入れないので、単位の対象にならず、コードにならない（「仕様と、口の置き場」）。今、書いてあるのは、request body の読み方だけ。
 	//
 	// - **何が変わるか**: 補助の振る舞いは、op と分類と例外で、仕様に書かれる。基底 go が、その枠（`Ops`、`Leaves`、`New`）と、単体テストの口（葉ごと、例外ごとのケース。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`（単体テストの口））を作り、人が葉を実装する。例外を一つ足せば、テストのケースが要り、書くまでコンパイルできない。`plugins/go-http/spec/go-http.hozo` の要求は、これらの op に結べる。
 	// - **書いた op**: `readBody`（葉。request body を上限まで読み、JSON のオブジェクトにする。`TooLarge`、`InvalidJSON` を投げる）、`bodyItem`（葉。キーの値。キーがないか、値が `null` なら、ない）、分類 `Sent`（送られたか）、`readRequiredItem`（配線。`@http.required` の項目を読み、送られていなければ `Missing`）。
@@ -197,7 +197,7 @@ type Requirements interface {
 	// - 確かめるのは、単位のオプション `validate = true` のときだけ。確かめる相手は、入力。結果は確かめない。
 	// - **入力が `Validate` を持つかどうかで、出すコードを変えない。** 入力を持つどの経路にも、同じ `httpValidate(w, r, o, in, …)` を出し、補助が、実行時に、`in` が `Validate() error` を持つかを見る（持たなければ、確かめるものがない）。
 	// - 入力の model が**別の名前空間のもの**のときの、型の置き場の単位の決まりは、`Requirement.GOHTTP_REQ12`（別の名前空間の入力の model の、型の置き場の単位は、go-valid を並べている）。N の model は、自分の単位が `go-valid` を並べている（CFG_REQ12）。
-	// - 制約に合わない入力で投げる `http.BadRequest` は、設定で増える例外で、呼ぶ側の名前空間が仕様から計算する `throws` には現れない。読めない request の `http.BadRequest` も同じ（`@http.get` / `@http.post` の `throws` に、まだ入れていない。main/docs/vocab.md「語彙のプラグインが配る語彙」）。
+	// - 制約に合わない入力で投げる `http.BadRequest` は、設定で増える例外で、呼ぶ側の名前空間が仕様から計算する `throws` には現れない。読めない request の `http.BadRequest` も同じ（`@http.get` / `@http.post` の `throws` に、まだ入れていない。main/spec/vocab.hozo「語彙のプラグインが配る語彙」）。
 	// 指している設計: なし
 	GOHTTP_REQ3(t *testing.T)
 	// GOHTTP_REQ4 は、要求 hozo.gohttp.Requirement.GOHTTP_REQ4: インテグレーションテストの口。
@@ -462,7 +462,7 @@ type Requirements interface {
 	//
 	// `validate = true`（`Requirement.GOHTTP_REQ3`（制約の検査））で、経路の op の入力の model が、別の名前空間 M のもので、`Validate` を
 	// 持つ型（`govalid.HasValidate`。`plugins/go-valid/spec/go-valid.hozo` の `Requirement.GOVALID_REQ1`（Validate を持つ型））なのに、M の
-	// 型の置き場（`main/docs/config.md`「型の置き場」）の単位が、`transpilers` に `go-valid` を並べていない仕様は、断る: `Validate` は、
+	// 型の置き場（`main/spec/config.hozo`「型の置き場」）の単位が、`transpilers` に `go-valid` を並べていない仕様は、断る: `Validate` は、
 	// M の型の定義のパッケージのメソッドなので、その単位が出さなければ、ない。生成したコードはコンパイルできるが、`validate = true` と
 	// 書いたのに、その入力は、確かめられないまま op に渡る。書いたものの食い違いなので、出力を型に合わせて変えずに、error にする
 	// （`plugins/language/docs/requirements.md`「出力を推論しない」）。

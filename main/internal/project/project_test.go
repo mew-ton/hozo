@@ -184,7 +184,7 @@ func TestNoConfig(t *testing.T) {
 	if len(p.Sources) != 1 || p.Sources[0] != "a.hozo" {
 		t.Fatalf("Sources = %v", p.Sources)
 	}
-	// 設定なしでは何も出力しない（main/docs/config.md「置き場と探し方」）。入っているプラグインも探さない
+	// 設定なしでは何も出力しない（main/spec/config.hozo「置き場と探し方」）。入っているプラグインも探さない
 	if n := len(p.Views()); n != 0 || len(p.Units) != 0 || len(p.Plugins) != 0 {
 		t.Fatalf("Views = %d, Units = %d, Plugins = %d, want 0", n, len(p.Units), len(p.Plugins))
 	}
@@ -219,7 +219,7 @@ func unit(namespace, out string, transpilers ...string) string {
 // pluginDirs は [hozo] plugin_dirs = ["plugins"]。
 const pluginDirs = "[hozo]\nplugin_dirs = [\"plugins\"]\n\n"
 
-// TestUncoveredNamespace は main/docs/config.md「単位の対象」: どの単位の対象でもない名前空間は、state や op を
+// TestUncoveredNamespace は main/spec/config.hozo「単位の対象」: どの単位の対象でもない名前空間は、state や op を
 // 持っていても診断なしで、View を持たない。検査は同じに掛かり、単位の対象の名前空間の op を呼べる。
 func TestUncoveredNamespace(t *testing.T) {
 	dir := t.TempDir()
@@ -291,7 +291,7 @@ func TestExcludesOutAndPluginDirs(t *testing.T) {
 	if p.Errors() != 0 {
 		t.Fatalf("errors:\n%s", text(p))
 	}
-	// a.b は自分を namespace に書いた単位の対象で、a の単位の対象からは外れる（main/docs/config.md「単位の対象」）
+	// a.b は自分を namespace に書いた単位の対象で、a の単位の対象からは外れる（main/spec/config.hozo「単位の対象」）
 	views := p.Views()
 	if len(views[0]) != 1 || views[0]["a"] == nil || views[1]["a.b"] == nil || views[1]["a.b"].Config.Dir != "gen/b" {
 		t.Fatalf("Views = %v", views)
@@ -306,7 +306,7 @@ func TestExcludesOutAndPluginDirs(t *testing.T) {
 	}
 }
 
-// TestSymlinksNotRead は、sources が、シンボリックリンクに、glob でも決まったパスでも合わないこと（main/docs/config.md「in」。決定 MAIN_ADR307）。
+// TestSymlinksNotRead は、sources が、シンボリックリンクに、glob でも決まったパスでも合わないこと（main/spec/config.hozo「in」。決定 MAIN_ADR307）。
 func TestSymlinksNotRead(t *testing.T) {
 	dir := t.TempDir()
 	outside := t.TempDir()
@@ -477,7 +477,7 @@ func TestPluginAnswers(t *testing.T) {
 	if !hasFile(p, "hozo:plugin/chk/v.hozo") {
 		t.Error("使うプラグインの語彙 hozo:plugin/chk/v.hozo が読まれていない")
 	}
-	// 語彙のファイルは、どの単位の Files にも入る（in によらず、いつも合ったものとして扱う。main/docs/config.md「in」）
+	// 語彙のファイルは、どの単位の Files にも入る（in によらず、いつも合ったものとして扱う。main/spec/config.hozo「in」）
 	if files := strings.Join(p.Units[1].Files, ","); !strings.Contains(files, "hozo:plugin/chk/v.hozo") {
 		t.Errorf("Units[1].Files = %v", files)
 	}
@@ -665,7 +665,7 @@ func manifest(t *testing.T, dir, name string, transpilers ...[2]string) {
 	write(t, filepath.Join(dir, "plugins", name, "hozo-plugin.toml"), m)
 }
 
-// TestResolveTranspilers は main/docs/config.md「単位」「基底と相乗り」と plugins/language/spec/plugin-protocol.hozo「探索」: 単位の transpilers の名前を、
+// TestResolveTranspilers は main/spec/config.hozo「単位」「基底と相乗り」と plugins/language/spec/plugin-protocol.hozo「探索」: 単位の transpilers の名前を、
 // 入っているすべてのプラグインのトランスパイラから探す。CFG_REQ7（どのプラグインも提供していない）、CFG_REQ8（二つ以上の
 // プラグインが提供している）、CFG_REQ9（一つの単位の言語がそろっていない）、CFG_REQ12（requires の名前が transpilers にない）、
 // CFG_REQ13（基底がちょうど一つでない）。
@@ -715,7 +715,7 @@ func TestResolveTranspilers(t *testing.T) {
 	if !strings.Contains(text(p), `go は "go"、ts-on-go は "ts"`) {
 		t.Errorf("CFG_REQ9 のメッセージ:\n%s", text(p))
 	}
-	// 単位が違えば言語が違ってよい。言語の名前の一覧は持たない（main/docs/config.md「診断」の、前の ID の CFG-11）
+	// 単位が違えば言語が違ってよい。言語の名前の一覧は持たない（main/spec/config.hozo「診断」の、前の ID の CFG-11）
 	p = load(unit("a", "gen/a", "go") + unit("a", "gen/ts", "ts", "ts-x"))
 	want(p, "")
 	if p.Units[1].Language != "ts" || p.Units[1].Base != "ts" {
@@ -750,7 +750,7 @@ func TestResolveTranspilers(t *testing.T) {
 	}
 }
 
-// TestSeams は main/docs/config.md「継ぎ目」: 単位の継ぎ目は、単位のトランスパイラのマニフェストの seams を合わせたもの。
+// TestSeams は main/spec/config.hozo「継ぎ目」: 単位の継ぎ目は、単位のトランスパイラのマニフェストの seams を合わせたもの。
 // 同じ単位の二つのトランスパイラが同じデコレータを宣言していれば CFG_REQ16（単位とデコレータの組ごとに一つ）。別の単位なら
 // 重なってよい。解決できなかったトランスパイラの seams は見ない。View の config に、単位ごとの継ぎ目が載る。
 func TestSeams(t *testing.T) {
@@ -864,7 +864,7 @@ func TestViewConfig(t *testing.T) {
 	}
 }
 
-// TestHomes は CFG_REQ15（main/docs/config.md「型の置き場」）: 出力が使う宣言の名前空間が、その単位の基底の出力を持たない。
+// TestHomes は CFG_REQ15（main/spec/config.hozo「型の置き場」）: 出力が使う宣言の名前空間が、その単位の基底の出力を持たない。
 // 語彙の名前空間の型も同じ規則で、使うなら、その名前空間の単位を置く。表の各行は main/internal/check の TestCfg22。
 func TestHomes(t *testing.T) {
 	dir := t.TempDir()
@@ -872,7 +872,7 @@ func TestHomes(t *testing.T) {
 	write(t, filepath.Join(dir, "server.hozo"), "namespace server {\n  @http.status(404)\n  export exception Gone;\n  export fn get(): type.User throws Gone, http.BadRequest;\n}\n")
 	// go は @http.status を解釈する（解釈するトランスパイラがいなければ CFG_REQ19: このテストが見るものではない）
 	manifest(t, dir, "kit", [2]string{"go", "interprets = [\"http.status\"]\n"}, [2]string{"go-b", "interprets = [\"http.status\"]\n"})
-	// 語彙 http の宣言は、語彙を配るだけのプラグインから読む（main/docs/vocab.md「読み込み」）
+	// 語彙 http の宣言は、語彙を配るだけのプラグインから読む（main/spec/vocab.hozo「読み込み」）
 	vocabtest.Install(t, filepath.Join(dir, "plugins"), "http")
 	load := func(units string) *Project {
 		write(t, filepath.Join(dir, "hozo.toml"), "[hozo]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"http\"]\n\n"+units)
@@ -890,7 +890,7 @@ func TestHomes(t *testing.T) {
 			t.Errorf("want %q in:\n%s", want, text(p))
 		}
 	}
-	// 型だけの名前空間と、語彙の名前空間に単位を置けば通る（main/docs/config.md「単位の対象」）
+	// 型だけの名前空間と、語彙の名前空間に単位を置けば通る（main/spec/config.hozo「単位の対象」）
 	p = load(unit("server", "gen/server", "go") + unit("type", "gen/type", "go") + unit("http", "gen/http", "go"))
 	if len(p.Diags) != 0 {
 		t.Fatalf("diags:\n%s", text(p))
@@ -999,7 +999,7 @@ func TestManifestDiagnosticsOfInstalledPlugins(t *testing.T) {
 	}
 }
 
-// TestUnitIn は main/docs/config.md「in」: in は読むファイルを変えず、単位の対象の宣言（Unit.Files、View.files）だけを絞る。
+// TestUnitIn は main/spec/config.hozo「in」: in は読むファイルを変えず、単位の対象の宣言（Unit.Files、View.files）だけを絞る。
 // in に合うファイルに宣言を持たない名前空間は、その単位では出力しない。どのファイルにも合わなければ CFG_REQ11。
 func TestUnitIn(t *testing.T) {
 	dir := t.TempDir()
@@ -1071,7 +1071,7 @@ func userFiles(files []string) string {
 	return strings.Join(out, ",")
 }
 
-// TestUninterpreted は CFG_REQ19（main/docs/config.md「解釈するトランスパイラ」）: 本体のない、@hint でないデコレータが、単位の対象の宣言に
+// TestUninterpreted は CFG_REQ19（main/spec/config.hozo「解釈するトランスパイラ」）: 本体のない、@hint でないデコレータが、単位の対象の宣言に
 // 付いているが、設定のどの単位のトランスパイラも、解釈しない。見るのは、設定の全体（別の単位のトランスパイラが解釈していれば、
 // 出ない）。同じ宣言を二つの単位が対象にしていても一度だけ。in の外の宣言と、単位のない設定には、出ない。
 // 場合ごとの例は main/tests/rules/CFG_REQ19。
@@ -1113,7 +1113,7 @@ func TestUninterpreted(t *testing.T) {
 	}
 }
 
-// TestUnsupported は CFG_REQ2（main/docs/config.md「診断」）: 単位のトランスパイラの unsupported にあるデコレータが、その単位の
+// TestUnsupported は CFG_REQ2（main/spec/config.hozo「診断」）: 単位のトランスパイラの unsupported にあるデコレータが、その単位の
 // 対象の宣言に付いている。同じ宣言を二つの単位が対象にしていても一度だけ。in の外の宣言には出ない。
 func TestUnsupported(t *testing.T) {
 	dir := t.TempDir()
@@ -1328,7 +1328,7 @@ func TestVocabularyPlugins(t *testing.T) {
 	})
 }
 
-// TestRequiresPlugins は CFG_REQ18 と CFG_REQ21（main/docs/config.md「基底と相乗り」「診断」）: requires に書いた名前が、トランスパイラか、プラグインかは、
+// TestRequiresPlugins は CFG_REQ18 と CFG_REQ21（main/spec/config.hozo「基底と相乗り」「診断」）: requires に書いた名前が、トランスパイラか、プラグインかは、
 // 相手のマニフェストが提供するもので決まる。トランスパイラでない名前のプラグインが、入っていなければ CFG_REQ18（仕様が、その語彙を
 // 使っているかには、よらない）。トランスパイラの名前で、それを提供しない、別のプラグインの名前でもあれば CFG_REQ21。
 func TestRequiresPlugins(t *testing.T) {
@@ -1374,7 +1374,7 @@ func TestRequiresPlugins(t *testing.T) {
 	}
 }
 
-// TestContractsAreNotUnitTargets は main/docs/config.md「単位の対象」の、約束の名前空間: 語彙を読むプラグインが、マニフェストの contracts に
+// TestContractsAreNotUnitTargets は main/spec/config.hozo「単位の対象」の、約束の名前空間: 語彙を読むプラグインが、マニフェストの contracts に
 // 書いた名前空間は、どの単位の対象にもならない。namespace = "http" の単位は、http を出力し、その下の http.contracts を出力しない。
 // 宣言は、読み込まれている（名前で指せる）。
 func TestContractsAreNotUnitTargets(t *testing.T) {
@@ -1402,7 +1402,7 @@ func TestContractsAreNotUnitTargets(t *testing.T) {
 	}
 }
 
-// otherSpec は、相手のプロジェクトの仕様（main/docs/config.md「別の場所の定義」）: export の宣言（export の op、型、例外、分類、
+// otherSpec は、相手のプロジェクトの仕様（main/spec/config.hozo「別の場所の定義」）: export の宣言（export の op、型、例外、分類、
 // デコレータ）、署名の宣言（put の署名が名指しする、効果 save、状態 items）、読まれない宣言（Secret、Draft、Line、helper、check、
 // draft、read count、状態 log）。効果 save の引数の型 Draft と、read count の結果の型 Line は、export を持たない。
 const otherSpec = `namespace b {
@@ -1466,7 +1466,7 @@ func located(p *Project) []string {
 	return out
 }
 
-// TestImports は main/docs/config.md「別の場所の定義」の imports: ルートの外の .hozo を、このプロジェクトの定義として読む。
+// TestImports は main/spec/config.hozo「別の場所の定義」の imports: ルートの外の .hozo を、このプロジェクトの定義として読む。
 // パスは、ルートからの相対パス。どのファイルにも合わない glob は CFG_REQ24。sources にも合うファイルは、一度だけ読む。
 func TestImports(t *testing.T) {
 	top := t.TempDir()
@@ -1532,7 +1532,7 @@ func TestImports(t *testing.T) {
 	}
 }
 
-// TestProjectsShownDeclarations は main/docs/config.md「別の場所の定義」の projects（決定 LANG_ADR404）: 読む側の仕様から、
+// TestProjectsShownDeclarations は main/spec/config.hozo「別の場所の定義」の projects（決定 LANG_ADR404）: 読む側の仕様から、
 // 名前で書けるのは、相手の export の宣言（export の op、型、例外、分類、デコレータ）だけ。export のない op と型、署名の宣言
 // （効果、read、状態）は RES_REQ1。
 func TestProjectsShownDeclarations(t *testing.T) {
@@ -1797,7 +1797,7 @@ func TestProjectsTransitive(t *testing.T) {
 	}
 }
 
-// TestProjectsUnits は main/docs/config.md「別の場所の定義」「型の置き場」（決定 LANG_ADR76）: 相手から読んだ宣言は、読む側の、どの単位の
+// TestProjectsUnits は main/spec/config.hozo「別の場所の定義」「型の置き場」（決定 LANG_ADR76）: 相手から読んだ宣言は、読む側の、どの単位の
 // 対象にもならない。Program.projects の namespaces は、相手の単位の設定で、out と dir は、読む側のルートからの相対パス。読む側の
 // 単位が使う、相手の型の置き場は、相手の、同じ基底の単位から引く。なければ CFG_REQ15。
 func TestProjectsUnits(t *testing.T) {
@@ -1894,7 +1894,7 @@ func TestProjectsDecorators(t *testing.T) {
 	}
 }
 
-// TestProjectsOtherIsNotChecked は main/docs/config.md「別の場所の定義」: 相手の仕様の検査は、相手のプロジェクトがする。読む側は、
+// TestProjectsOtherIsNotChecked は main/spec/config.hozo「別の場所の定義」: 相手の仕様の検査は、相手のプロジェクトがする。読む側は、
 // 相手から読んだ宣言を、検査し直さない: 読んでいないもの（デコレータの適用、op の本体）がないと成り立たない宣言でも、診断は出ない。
 func TestProjectsOtherIsNotChecked(t *testing.T) {
 	top := t.TempDir()
@@ -1931,7 +1931,7 @@ func TestProjectsOtherIsNotChecked(t *testing.T) {
 	}
 }
 
-// TestProjectsRowTransition は main/docs/config.md「別の場所の定義」の「効果は、行の引数だけを持つ」: 相手の、行の遷移（as）を持つ
+// TestProjectsRowTransition は main/spec/config.hozo「別の場所の定義」の「効果は、行の引数だけを持つ」: 相手の、行の遷移（as）を持つ
 // 効果は、行の引数（Effect.Row.Param）だけを持って、読む側に来る。ほかの引数（型 b.Note は、export を持たない）は、持たない。
 // 読む側の op が、相手の op を呼べば、その効果が、読む側の op の署名に入る。
 func TestProjectsRowTransition(t *testing.T) {
@@ -1989,7 +1989,7 @@ func TestProjectsRowTransition(t *testing.T) {
 	}
 }
 
-// TestProjectsOuterSignature は main/docs/config.md「別の場所の定義」の「外から見た署名」: 相手の op を、その op の名前空間の外から
+// TestProjectsOuterSignature は main/spec/config.hozo「別の場所の定義」の「外から見た署名」: 相手の op を、その op の名前空間の外から
 // 呼ぶ所では、読む側の検査は、外から見た署名（outer throws を含む）を使う。同じ名前空間から呼ぶ所では、Op.signature
 // （outer throws を含まない）。IR の Op.signature は、どちらでも、内から見たもの。
 func TestProjectsOuterSignature(t *testing.T) {

@@ -12,5 +12,5 @@ language = "rust"
 # design は、語彙のプラグイン（plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」）: 語彙 prd の宣言を読む。入っていなければ CFG_REQ18
 requires = ["rust", "design"]
 # 読むのは、標準の語彙の四つ: op の prd.business.flow（フロー）と prd.usecase.of（フローが呼べる操作の op）、宣言の prd.ref、要求のケースの
-# prd.retired。四つとも @hint を持つので、このトランスパイラを並べなくても、CFG_REQ19 は出ない（main/docs/vocab.md「解釈されなくてよいデコレータ」）
+# prd.retired。四つとも @hint を持つので、このトランスパイラを並べなくても、CFG_REQ19 は出ない（main/spec/vocab.hozo「解釈されなくてよいデコレータ」）
 interprets = ["prd.business.flow", "prd.usecase.of", "prd.ref", "prd.retired"]

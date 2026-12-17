@@ -10,7 +10,7 @@ language = "go"
 # db は、語彙のプラグイン（plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」）: 語彙 db の宣言を読み、このトランスパイラは、db の語彙の検査（DB_REQ*。
 # plugins/db/spec/requirements.hozo）を通った仕様だけを、受け取る。入っていなければ CFG_REQ18
 requires = ["go", "db"]
-# @db.transaction は継ぎ目（main/docs/config.md「継ぎ目」）: このトランスパイラを並べた単位では、基底が、付いた op を二層で出し、継ぎ目の口
+# @db.transaction は継ぎ目（main/spec/config.hozo「継ぎ目」）: このトランスパイラを並べた単位では、基底が、付いた op を二層で出し、継ぎ目の口
 # （Seams のメソッド）を出す。中身（DbSeams）は、このトランスパイラが出す（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8（トランザクション））。
 # 並べていない単位では、@db.transaction は印で、何も起きない（同「継ぎ目」の「読む者がなければ、何も出ない」）
 seams    = ["db.transaction"]

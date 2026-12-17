@@ -15,7 +15,7 @@ namespace   = "demo"
 transpilers = ["rust", "rust-valid", "rust-cli"]
 out         = "src/demo"
 
-# 3: tool の op が投げる例外の型の置き場（main/docs/config.md「型の置き場」）。rust-cli を並べない（rust_cli.rs を出さない）
+# 3: tool の op が投げる例外の型の置き場（main/spec/config.hozo「型の置き場」）。rust-cli を並べない（rust_cli.rs を出さない）
 [[emit]]
 namespace   = "fail"
 transpilers = ["rust"]

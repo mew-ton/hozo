@@ -5,7 +5,7 @@ namespace   = "app"
 transpilers = ["rust"]
 out         = "src/generated/app"
 
-# app の union のアームになる model の置き場（main/docs/config.md「型の置き場」）
+# app の union のアームになる model の置き場（main/spec/config.hozo「型の置き場」）
 [[emit]]
 namespace   = "shape"
 transpilers = ["rust"]

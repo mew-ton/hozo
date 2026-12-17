@@ -1,0 +1,110 @@
+// プロジェクト設定ファイル hozo.toml の形・読み方・設定検査 CFG_REQ*（旧 main/docs/config.md の正本を移行）。
+// 実装は main/internal/config。語彙 spec の書き方は plugins/design/spec/spec.hozo。
+
+namespace hozo.config {
+  /**
+   * `hozo.toml` の探索・スキーマ・外部定義読込・出力単位・基底と相乗り・オプション・継ぎ目・解釈検査・型置き場の仕様（決定 MAIN_ADR307）。
+   * hozoc 本体は特定言語を知らず、すべての出力は単位に並べるトランスパイラが担う。
+   */
+  @spec.contract
+  classify ConfigSpec of never {
+    /**
+     * `hozo.toml` の探索順とプロジェクトルート。
+     *
+     * @spec.rule 探索は 1. `--config <path>` → 2. 環境変数 `HOZO_CONFIG` → 3. 作業ディレクトリから親へ向かって最初に見つかる `hozo.toml` の順とする
+     * @spec.rule 明示指定されたファイルが読めなければ `CFG_REQ3`（`ConfigInvalid`）。指定がなく見つからない場合は「設定なし」として扱い、設定検査（`CFG_REQ*`）とプラグイン探索を行わず何も出力しない（`hozoc build --no-emit` と `hozoc lsp` は設定なしで動作、`hozoc build` は `CFG_REQ3`）
+     * @spec.rule `hozo.toml` のあるディレクトリをプロジェクトルートとし、`sources`・`in`・`out`・`plugin_dirs`・`projects`・`imports` の起点とする
+     */
+    DiscoveryAndRoot;
+
+    /**
+     * `hozo.toml` のスキーマと glob 照合規則。
+     *
+     * @spec.rule TOML 読み込みは `github.com/BurntSushi/toml` を使う。トップレベル許可キーは `[hozo]`・`[options]`・`[[emit]]` のみとし、未知キー・型違い・テーブル配列でない `[emit]` は `CFG_REQ3`
+     * @spec.rule `[hozo]`（省略可）のキー: `sources`（ルート相対 glob 列、既定は配下全 `.hozo`、各単位の `out` 配下と `plugin_dirs` 配下は常に除外し隠しディレクトリは除外しない）、`plugin_dirs`（ルート相対ディレクトリ列、既定 `[]`）、`vocabularies`（語彙プラグイン名列、既定 `[]`）、`projects`（別プロジェクトディレクトリ列、既定 `[]`）、`imports`（外部 `.hozo` パス/glob 列、既定 `[]`）、`max_bindings`（`WIRE_REQ6` 閾値）、`max_nesting`（`WIRE_REQ18` 閾値）
+     * @spec.rule `[[emit]]` のキー: 必須は `namespace`（視点 FQN）・`transpilers`（1 つ以上のトランスパイラ名）・`out`（ルート配下の相対ディレクトリ。絶対パス・`..` でルート外に出るパス・ルート `.` 自身は `CFG_REQ3`）。省略可は `in`（読込済みユーザーファイルを絞る glob 列、既定は全ファイル）・`options`。`CFG_REQ3` / `CFG_REQ5` の単位は除外して他単位を読み続ける。`[[emit]]` が 0 個なら検査のみ行う
+     * @spec.rule glob は照合前に `./`・余分な `/`・`a/..` を正規化し `/` 区切り要素単位で照合する。単一要素のワイルドカード・文字クラスは `/` を越えず `.` 始まりにも一致、再帰ワイルドカードは 0 個以上のディレクトリに一致する。一致ファイルはバイト辞書順かつ重複排除で 1 回だけ読む
+     * @spec.rule `sources` と `in` が一致するのは通常ファイルのみとし、シンボリックリンクには一致せずリンクディレクトリにも入らない（決定 MAIN_ADR307）。`sources` はプロジェクトルート外を読まない
+     * @spec.scope glob の未決事項: `/` 始まり（未決: #628）、文字クラス否定・エスケープ（未決: #622）、末尾再帰の手前が通常ファイルの場合（未決: #623）、不正 glob（未決: #618）、読めないディレクトリ（未決: #624）
+     */
+    SchemaAndGlob;
+
+    /**
+     * 別の場所の定義（`[hozo].projects` と `[hozo].imports`、決定 MAIN_ADR387、LANG_ADR404）。
+     *
+     * @spec.rule `projects` と `imports` はどちらもルート相対パス（プロジェクトルート外も可）とする
+     * @spec.rule `projects` は別プロジェクトのディレクトリ列とし、相手の `hozo.toml` で独立解析した `export` 宣言（op・型・例外・分類・デコレータ）と署名の宣言（`export` op の効果・書込状態・読取状態、`export` 分類の対象状態、`export` デコレータの節/本体が指す効果/`read`/状態/ambient、`export` 例外本体の ambient）を読む。コードは相手が出し読む側の単位対象にならない
+     * @spec.rule 相手から読む効果は行の遷移引数のみ保持する（ただし `export` デコレータ本体から呼ぶ効果は全引数保持）。相手 op は本体を持たず計算済み署名（外部呼び出しは `outer throws` 含む）を使い、相手宣言へのデコレータ適用は読まない。相手が `projects` で読む宣言も推移読込するが名前で参照できるのは自 `projects` の `export` 宣言のみ
+     * @spec.rule 名前空間はプロジェクトをまたいで開いており、自宣言と相手宣言の同名衝突は `RES_REQ6`。相手の `hozo.toml` 不在・相手解析 error・語彙不足は `CFG_REQ22`、循環参照は `CFG_REQ23`
+     * @spec.rule `imports` は `.hozo` パス/glob 列の全定義を自プロジェクトの定義として読む（`sources` と重複しても 1 回、`Span.file` はルート相対パス）。どのファイルにも一致しなければ `CFG_REQ24`
+     */
+    ExternalDefinitions;
+
+    /**
+     * 出力単位（`[[emit]]`）および基底と相乗り（決定 MAIN_ADR307、LANG_ADR57）。
+     *
+     * @spec.rule 1 つの `[[emit]]` を単位とし、記述順を「設定の順」とする。`transpilers` の記述順は起動順と診断順のみに効き、出力ファイルを変えない
+     * @spec.rule マニフェスト `requires` の名前は相手のマニフェストが提供するもので解決する: トランスパイラ名に一致すればトランスパイラ依存（同一単位の `transpilers` に必須、不在は `CFG_REQ12`、オプションによらず必須で黙って補わない）、トランスパイラ不在かつプラグイン名一致ならプラグイン依存（導入必須で語彙を読む）、両方不在は `CFG_REQ18`、トランスパイラ名かつそれを提供しない別プラグイン名にも一致すれば `CFG_REQ21`
+     * @spec.rule トランスパイラ依存を持たないトランスパイラを基底、持つものを相乗りとする。1 単位は基底をちょうど 1 つ持つこと（0 個・2 個以上・循環依存は `CFG_REQ13`）
+     * @spec.rule 単位の言語は単位の基底の `language` とし、同一単位の全相乗りの `language` は基底と一致すること（違反 `CFG_REQ9`）。設定には `language` を書かない
+     */
+    UnitsBaseAndOverlay;
+
+    /**
+     * 単位オプションとプロジェクト全体オプション（決定 LANG_ADR60）。
+     *
+     * @spec.rule 単位オプション `[emit.options.<名前>]` の `<名前>` はその単位の `transpilers` に含まれること（違反 `CFG_REQ14`）。プロジェクト全体オプション `[options.<名前>]` の `<名前>` はいずれかの単位の `transpilers` に含まれること（単位なし設定での記述も含め違反 `CFG_REQ17`）
+     * @spec.rule オプション値は JSON へそのまま写せる型（文字列・整数・小数・真偽値・配列・テーブル）のみとし、日時やテーブルでない `options` / `options.<名前>` は `CFG_REQ3`
+     * @spec.rule `[options.<名前>]` はそのトランスパイラを含む全単位へ適用し、同一キーが `[emit.options.<名前>]` にある場合はキー単位で単位側を優先する（値がテーブルでも丸ごと置換）。統合結果を `View.config.options` へ渡し、キーと型の妥当性はトランスパイラ自身が `emit` の `errors` で検証する（未指定は空テーブル）
+     */
+    Options;
+
+    /**
+     * 継ぎ目（`seams`）の静的決定と責務分離（決定 LANG_ADR281）。
+     *
+     * @spec.rule 継ぎ目は op 本体の前後に処理を置く口とし、基底が対象 op を二層（中身と外側）で出し、継ぎ目を宣言したトランスパイラがその中身を出す。単位の継ぎ目は単位内トランスパイラのマニフェスト `seams` の和集合として静的に決まり、`View.config.seams` で単位の全トランスパイラへ渡す
+     * @spec.rule 継ぎ目を持てるのは本体のないデコレータの汎用 FQN のみとし（op 以外への適用は対象外、本体ありデコレータは基底が本体から外側を作るため継ぎ目を持たない）、基底はデコレータ宣言の `throws`/`catches` 節からコード生成しない
+     * @spec.rule 同一単位の 2 つのトランスパイラが同じデコレータの継ぎ目を宣言していれば適用有無によらず `CFG_REQ16`（別単位なら可）。宣言者がなければ継ぎ目は出ず、対象 op がなくても診断は出ない
+     * @spec.rule プロジェクト独自デコレータに継ぎ目が必要な場合は `plugin_dirs` にプラグインを置いて単位へ並べる（設定ファイルだけで継ぎ目を足す道はない）
+     */
+    Seams;
+
+    /**
+     * 解釈するトランスパイラの検査（`CFG_REQ19`、決定 LANG_ADR281、MAIN_ADR307）。
+     *
+     * @spec.rule 設定が解釈するデコレータは `hozo.toml` の全単位・全トランスパイラのマニフェスト `interprets` と `seams` の和集合とし、語彙プラグイン（`[read]`）は含めない
+     * @spec.rule いずれかの単位の対象（宣言・model フィールド・分類ケース）に付いた、本体なし・`@hint` なし・設定が解釈するデコレータに未登録（`Application.decorator` と `Application.via` のどちらも不在）のデコレータ適用ごとに warning `CFG_REQ19` を静的に報告する
+     * @spec.rule 単位のない設定およびどの単位の対象でもない名前空間には `CFG_REQ19` を出さない。解釈するトランスパイラが別単位にのみ存在する場合も設定全体で解釈済みとみなす
+     * @spec.scope 将来 Lint ルールへ移行し対象デコレータを設定調整可能にする方針（決定 MAIN_ADR391、作業: #326）
+     */
+    InterpretedDecorators;
+
+    /**
+     * 単位の対象名前空間（`CFG_REQ6`）・`out`・`in` と出力 `(U, N)`。
+     *
+     * @spec.rule 名前空間 `N` を対象にする単位は、`N` とその祖先のうちいずれかの単位 `namespace` に書かれた最も近い名前空間 `A(N)` を持つすべての単位（設定順）とする。子孫を明示した別単位があれば、その子孫以下は祖先単位の対象から外れる
+     * @spec.rule 語彙を読むプラグインのマニフェスト `contracts` に記載された約束の名前空間とその配下は、上記規則によらずどの単位の対象にもならない（決定 LANG_ADR57）。宣言を持つ任意の名前空間（型のみ・語彙名前空間含む）を単位に書け、非対象名前空間も検査対象だがエラーにしない
+     * @spec.rule 単位 `U` での名前空間 `N` の出力先 `Dir(U, N)` は `U.out` に `U.namespace` から `N` までのセグメントを連結したパスとする。2 単位の正規化済み `out` が一致または一方が他方の配下にあれば `CFG_REQ10`（同一名前空間を対象とする複数単位は別 `out` で独立）
+     * @spec.rule `in` は読込済みユーザーファイルを glob で絞る（ファイルの追加読込はせず、語彙ファイル `hozo:` は常に一致。0 件一致は `CFG_REQ11`）。対象名前空間に `in` 一致宣言（と語彙宣言）が 1 つもなければその名前空間を出力しない。対象宣言を 1 つ以上持つ `(U, N)` の組を「出力」と呼ぶ。検査は常に `sources` 全体に対して行う
+     */
+    UnitTargetsAndIn;
+
+    /**
+     * 型の置き場と他名前空間参照の一意性（`CFG_REQ15`、決定 MAIN_ADR32、LANG_ADR76）。
+     *
+     * @spec.rule 型（`model`/`scalar`/`union`/`exception`）は基底ごとに 1 度だけ出力し利用側は import する（複製禁止）。基底 `B` の単位 `U` から見た名前空間 `M` の型置き場は、`U` 自身が `M` を出力すれば `(U, M)`、そうでなければ基底 `B` で `M` を出力する設定順最初の単位とする（別プロジェクトの型は相手プロジェクトの最初の単位）
+     * @spec.rule 出力 `(U, N)` が別名前空間 `M` の宣言を参照しているのに `M` が基底 `B` の出力を持たなければ `CFG_REQ15`（グローバル名前空間は出力を持てないため参照すれば常に `CFG_REQ15`）。語彙の型を使う場合もその語彙名前空間の単位を要する
+     * @spec.rule 数える別名前空間参照（`array`/`optional` は辿り、参照先宣言の内部は辿らない）: 1. `N` の全 `model`/`scalar`/`union`/`exception` のフィールド・インデックス・元型・アーム・例外引数、2. `N` の全 `state`/分類/`read`/効果の型・ケース `as` 型・引数・戻り型・`Effect.throws`、3. 単位対象 op の引数・戻り型・`Op.signature.exceptions`、4. 単位対象配線が呼ぶ op の引数・戻り型、5. 単位対象配線の `match` が使う述語分類、6. `N` の効果引数の絞り込み型（`T on C.K`）の述語分類 `C`、7. 単位対象の葉 op 戻り値の絞り込み型の述語分類 `C`
+     * @spec.rule デコレータ適用/引数、別名前空間の効果/`read`/op 宣言そのもの、型決定分類は数えない。トランスパイラが別名前空間から import してよいのは上記 7 項目に数える参照のみとする
+     */
+    TypeOwnership;
+
+    /**
+     * 設定診断の報告規則（エラーコード・条件・重さの正本は `main/spec/diagnostics/rule.hozo` の `hozo.diagnostics.Rule`）。
+     *
+     * @spec.rule `hozo.toml` の診断は位置を持たずファイル単位とし、単位を指すときは 1 始まりの番目・`namespace`・`out` をメッセージに含める
+     * @spec.rule `CFG_REQ9` と `CFG_REQ1` 以外の error は `ConfigInvalid` で終了する（終了コードは `main/spec/diagnostics.hozo`）
+     */
+    Diagnostics;
+  }
+}

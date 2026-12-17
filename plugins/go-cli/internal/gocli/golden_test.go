@@ -270,7 +270,7 @@ func outputNoCommands(t *testing.T) {
 	}
 }
 
-// TestUnitTargets は「対象」: サブコマンドにするのは、単位の対象の op（View.files にあるファイルの op。main/docs/config.md「in」）だけ。
+// TestUnitTargets は「対象」: サブコマンドにするのは、単位の対象の op（View.files にあるファイルの op。main/spec/config.hozo「in」）だけ。
 // 単位の対象でない op は、@cli.command が付いていても、サブコマンドにならない。
 func TestUnitTargets(t *testing.T) {
 	var demo *ir.View

@@ -14,14 +14,14 @@ import (
 // error が一つでもあれば例外（値は error と warning のすべて）、なければ CheckResult（warning）。
 // 解析した Project は CollectOutputs のために a.checked に置く。
 //
-// hozo.toml が見つからず、--config / HOZO_CONFIG の指定もなければ「設定なし」で検査する（main/docs/config.md「置き場と探し方」）:
+// hozo.toml が見つからず、--config / HOZO_CONFIG の指定もなければ「設定なし」で検査する（main/spec/config.hozo「置き場と探し方」）:
 // 作業ディレクトリがルート、sources は既定で、CFG_REQ* は出ない（main/internal/project が除く）。例外になるかどうかは
 // 残りの診断だけで決まる。指定されたファイルが読めないときは設定なしではなく CFG_REQ3（ConfigInvalid）。
 //
 // プラグインを探す場所のうちプロジェクトの外のもの（plugins/language/spec/plugin-protocol.hozo「探索」の 2 と 3）は、入力の pluginPath
 // （HOZO_PLUGIN_PATH）と a.Home。プロセスの環境は読まない。
 //
-// 例外の選び方（main/spec/cli.hozo の check の手順の 5、main/docs/config.md「診断」の最後の段落、main/docs/diagnostics.md「終了コード」）:
+// 例外の選び方（main/spec/cli.hozo の check の手順の 5、main/spec/config.hozo「診断」の最後の段落、main/docs/diagnostics.md「終了コード」）:
 // error の中に CFG_REQ*（CFG_REQ1 以外）か MAN_REQ* があれば設定の誤りで、それらがすべて CFG_REQ9 なら LanguageMismatch、
 // そうでなければ ConfigInvalid。設定の誤りがなければ CheckFailed。
 // プラグインの check が異常終了すれば compiler.Crashed / compiler.MalformedOutput（asProc）。

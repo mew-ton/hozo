@@ -6,7 +6,7 @@ namespace   = "app"
 transpilers = ["rust"]
 out         = "src/app"
 
-# app の配線が match に使う、別の名前空間の分類の置き場（main/docs/config.md「型の置き場」）
+# app の配線が match に使う、別の名前空間の分類の置き場（main/spec/config.hozo「型の置き場」）
 [[emit]]
 namespace   = "kinds"
 transpilers = ["rust"]

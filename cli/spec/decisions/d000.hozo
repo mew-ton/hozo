@@ -101,7 +101,7 @@ namespace hozo.decisions {
      * コマンドラインの `read` の `sourceFiles`（設定の `sources` の glob に合うファイルを返す）は、単位の `out` の下と、
      * `plugin_dirs` の下を、除かない。
      *
-     * @adr.context `main/docs/config.md`「形」の `sources` は、単位（`[[emit]]`）の `out` の下と、`[hozo].plugin_dirs` の下を、
+     * @adr.context `main/spec/config.hozo`「形」の `sources` は、単位（`[[emit]]`）の `out` の下と、`[hozo].plugin_dirs` の下を、
      *   glob に合っても、いつも除くと決めている。設定のツール `hozo.config.load` は、`[hozo].sources` だけを読み、`[[emit]]` と
      *   `plugin_dirs` を、読まない（決定 CONFIG_ADR2）。
      * @adr.consequence 出力先か、プラグインの置き場に、`sources` の glob に合う `.hozo` があるプロジェクトでは、作り直す hozoc が

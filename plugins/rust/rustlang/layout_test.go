@@ -69,7 +69,7 @@ func TestLayout(t *testing.T) {
 	}
 }
 
-// TestHomeAndTypes は、別の名前空間の型の置き場（main/docs/config.md「型の置き場」）と、型の書き方（Requirement.RUST_REQ4 の表）。
+// TestHomeAndTypes は、別の名前空間の型の置き場（main/spec/config.hozo「型の置き場」）と、型の書き方（Requirement.RUST_REQ4 の表）。
 // 入力は、基底のテストの types（名前空間 app が、名前空間 type の型を使う）。
 func TestHomeAndTypes(t *testing.T) {
 	vs := views(t, "types")

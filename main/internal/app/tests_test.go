@@ -38,7 +38,7 @@ func testsProject(t *testing.T, manifestExtra, emitResponse, coverage string) st
 	t.Helper()
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "shop.hozo"), testsSpec)
-	// プロジェクト全体のオプション（main/docs/config.md「プロジェクト全体のオプション」）は、カバレッジの要求の outputs に届く
+	// プロジェクト全体のオプション（main/spec/config.hozo「プロジェクト全体のオプション」）は、カバレッジの要求の outputs に届く
 	write(t, filepath.Join(dir, "hozo.toml"), pluginDirs+"[options.base]\nmodule = \"example.com/shop\"\n\n"+unit("shop", "gen/shop", `"base"`))
 	fakePlugin(t, dir, "base", "go", manifestExtra, emitResponse, 0)
 	write(t, filepath.Join(dir, "plugins", "base", "coverage.json"), coverage)

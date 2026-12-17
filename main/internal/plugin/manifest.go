@@ -38,35 +38,35 @@ type Manifest struct {
 }
 
 // Transpiler は [[transpiler]] 一つ（plugins/language/spec/plugin-protocol.hozo「マニフェスト」）: プラグインが提供する、名前の付いた変換。
-// hozo.toml の単位が transpilers に Name を書いて選ぶ（main/docs/config.md「単位」）。
+// hozo.toml の単位が transpilers に Name を書いて選ぶ（main/spec/config.hozo「単位」）。
 type Transpiler struct {
 	Name     string // hozo.toml の transpilers に書く名前
 	Language string // 出力する言語。空でない文字列（名前は基底が決め、hozoc は中身を見ない）
-	// Requires は、依存するトランスパイラの名前（出力の形を前提にする相手）。空なら基底、空でなければ相乗り（main/docs/config.md「基底と相乗り」）。
+	// Requires は、依存するトランスパイラの名前（出力の形を前提にする相手）。空なら基底、空でなければ相乗り（main/spec/config.hozo「基底と相乗り」）。
 	// マニフェストを読んだ直後は、requires に書いた名前のすべて。入っているプラグインがそろってから、ResolveRequires が、プラグインへの
 	// 依存を RequiresPlugins に分ける（名前が、トランスパイラか、プラグインかは、相手のマニフェストが提供するもので決まる）
 	Requires    []string
 	Unsupported []string // 意味を保てない記法（デコレータの FQN）。使われていれば CFG_REQ2
-	Seams       []string // 継ぎ目を要るデコレータの FQN（main/docs/config.md「継ぎ目」）
-	// Interprets は、解釈するデコレータの FQN（main/docs/config.md「解釈するトランスパイラ」）。Seams のものは、入っていない
+	Seams       []string // 継ぎ目を要るデコレータの FQN（main/spec/config.hozo「継ぎ目」）
+	// Interprets は、解釈するデコレータの FQN（main/spec/config.hozo「解釈するトランスパイラ」）。Seams のものは、入っていない
 	// （解釈するものに数えるのは、Interprets と Seams の両方: [Transpiler.Interpreted]）
 	Interprets []string
-	// RequiresPlugins は、依存するプラグインの名前（requires に書いた名前のうち、トランスパイラでないもの。main/docs/config.md「基底と相乗り」）。
-	// 入っていなければ CFG_REQ18。入っていれば、その語彙を読む（main/docs/vocab.md「読み込み」）。ResolveRequires が埋める
+	// RequiresPlugins は、依存するプラグインの名前（requires に書いた名前のうち、トランスパイラでないもの。main/spec/config.hozo「基底と相乗り」）。
+	// 入っていなければ CFG_REQ18。入っていれば、その語彙を読む（main/spec/vocab.hozo「読み込み」）。ResolveRequires が埋める
 	RequiresPlugins []string
 	// LanguageOptions は、表 language_options（言語の基底への申告。plugins/language/spec/plugin-protocol.hozo「マニフェスト」、決定 LANG_ADR17）。
 	// hozoc は中身を見ず、そのまま View.config.languageOptions に渡す。書いていなければ nil（空の表なら、空の map）
 	LanguageOptions map[string]any
 }
 
-// Interpreted は、このトランスパイラが解釈するデコレータの FQN（Interprets と Seams。main/docs/config.md「解釈するトランスパイラ」）。
+// Interpreted は、このトランスパイラが解釈するデコレータの FQN（Interprets と Seams。main/spec/config.hozo「解釈するトランスパイラ」）。
 func (t *Transpiler) Interpreted() []string {
 	out := make([]string, 0, len(t.Interprets)+len(t.Seams))
 	out = append(out, t.Interprets...)
 	return append(out, t.Seams...)
 }
 
-// IsBase は、このトランスパイラが基底か（requires に、トランスパイラがない。main/docs/config.md「基底と相乗り」）。
+// IsBase は、このトランスパイラが基底か（requires に、トランスパイラがない。main/spec/config.hozo「基底と相乗り」）。
 func (t *Transpiler) IsBase() bool { return len(t.Requires) == 0 }
 
 // Read は [read] テーブル（plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」）。Namespaces は、読み解く語彙の名前空間の FQN。

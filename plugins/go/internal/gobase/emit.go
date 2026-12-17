@@ -252,7 +252,7 @@ func (e *emitter) effect(fqn string) *ir.Effect {
 	return x
 }
 
-// inUnit は、N の op o が単位の対象か（main/docs/config.md「in」）。
+// inUnit は、N の op o が単位の対象か（main/spec/config.hozo「in」）。
 func (e *emitter) inUnit(o *ir.Op) bool {
 	for _, f := range e.view.Files {
 		if f == o.Span.File {

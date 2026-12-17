@@ -18,7 +18,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、設定の projects（main/docs/config.md「別の場所の定義」。決定 LANG_ADR404、LANG_ADR76、MAIN_ADR387）: 別の
+// このファイルは、設定の projects（main/spec/config.hozo「別の場所の定義」。決定 LANG_ADR404、LANG_ADR76、MAIN_ADR387）: 別の
 // プロジェクトを、その hozo.toml で解析し、相手の export の宣言と、署名の宣言だけを、読む側の解析に足す。
 
 // other は、projects で読んだ相手のプロジェクト一つ。
@@ -396,7 +396,7 @@ func (p *Project) addOthers(add func(*ast.File)) sema.Options {
 
 // carrySignatures は、相手から読んだ op の Signature に、相手の解析が計算したものを置き（決定 LANG_ADR404）、その op の
 // 名前空間の外から見た署名を、p.outer に置く。検査の計算（main/internal/check）は、それを、そのまま使う: op の名前空間から
-// 呼ぶ所では Signature、外から呼ぶ所では、外から見た署名（main/docs/config.md「別の場所の定義」）。
+// 呼ぶ所では Signature、外から呼ぶ所では、外から見た署名（main/spec/config.hozo「別の場所の定義」）。
 func (p *Project) carrySignatures() {
 	prog := p.Sema.Program
 	p.outer = map[string]ir.Signature{}
@@ -476,7 +476,7 @@ func (p *Project) missingVocabularies(o *other) []string {
 
 // prune は、宣言の列 decls（名前空間 prefix の中）を、keep にある FQN の宣言だけに削る。残す宣言からは、デコレータの適用
 // （宣言、フィールド、ケースのもの）と、op の本体と、op の reads / effects の節（throws の節は、残す）と、効果の引数を除く
-// （main/docs/config.md「別の場所の定義」）。行の遷移を持つ効果（rows に FQN がある）は、行の引数（rows の値の名前）だけを残し、
+// （main/spec/config.hozo「別の場所の定義」）。行の遷移を持つ効果（rows に FQN がある）は、行の引数（rows の値の名前）だけを残し、
 // export のデコレータの本体が呼ぶ効果（full に FQN がある）は、引数を、すべて残す。
 // 説明は、残す。残す宣言のない namespace のブロックと、bind は、除く。
 func prune(prefix string, decls []ast.Decl, keep map[string]bool, rows map[string]string, full map[string]bool) []ast.Decl {

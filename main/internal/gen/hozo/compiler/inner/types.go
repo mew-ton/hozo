@@ -4,7 +4,7 @@ package inner
 
 import "github.com/mew-ton/hozo/main/internal/gen/hozo/compiler/types"
 
-// Path はファイルのパス。相対パスの基準は使う場所が決める（main/docs/config.md「置き場と探し方」など）
+// Path はファイルのパス。相対パスの基準は使う場所が決める（main/spec/config.hozo「置き場と探し方」など）
 type Path = types.Path
 
 // SourceFile は読み込むファイル
@@ -28,7 +28,7 @@ type RelatedInfo = types.RelatedInfo
 // CheckFailed: 仕様に構文か型の誤りがある
 type CheckFailed = types.CheckFailed
 
-// ConfigInvalid: hozo.toml がない、または設定が誤っている（main/docs/config.md の CFG_REQ*）
+// ConfigInvalid: hozo.toml がない、または設定が誤っている（main/spec/config.hozo の CFG_REQ*）
 type ConfigInvalid = types.ConfigInvalid
 
 // LanguageMismatch: 一つの単位のトランスパイラの language がそろっていない

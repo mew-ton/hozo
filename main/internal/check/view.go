@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// Unit は、設定の外で決まる単位の情報（main/docs/config.md「単位」「基底と相乗り」「継ぎ目」「in」）。cfg.Units と同じ順に並べて
+// Unit は、設定の外で決まる単位の情報（main/spec/config.hozo「単位」「基底と相乗り」「継ぎ目」「in」）。cfg.Units と同じ順に並べて
 // Views と CheckHomes に渡す。
 type Unit struct {
 	// Language は単位の言語（単位の基底の language。マニフェストから）。
@@ -24,7 +24,7 @@ type Unit struct {
 }
 
 // outputs は、単位ごと（cfg.Units と同じ順）の、その単位が出力する名前空間（Program の順）: 単位の対象の名前空間
-// （main/docs/config.md「単位の対象」）のうち、Files のファイルに宣言を一つでも持つもの（同「in」）。
+// （main/spec/config.hozo「単位の対象」）のうち、Files のファイルに宣言を一つでも持つもの（同「in」）。
 func outputs(p *ir.Program, cfg *config.Config, units []Unit) [][]string {
 	out := make([][]string, len(cfg.Units))
 	for ni := range p.Namespaces {
@@ -42,7 +42,7 @@ func outputs(p *ir.Program, cfg *config.Config, units []Unit) [][]string {
 }
 
 // Views は、単位ごと（cfg.Units と同じ順）の、その単位が出力する名前空間 → View
-// （plugins/language/docs/ir.md「その名前空間から見た IR」）。単位が出力する名前空間は、単位の対象の名前空間（main/docs/config.md「単位の対象」）の
+// （plugins/language/docs/ir.md「その名前空間から見た IR」）。単位が出力する名前空間は、単位の対象の名前空間（main/spec/config.hozo「単位の対象」）の
 // うち、Files のファイルに宣言を一つでも持つもの（同「in」）。
 // 計算（Compute）を行ってから作る。program は全体そのままに、params が合成する model を見る側の
 // Namespace.decls の末尾に足したもの。ops はすべての op について Sig(O, viewer) と、bind で埋まる位置を取り除いた引数。

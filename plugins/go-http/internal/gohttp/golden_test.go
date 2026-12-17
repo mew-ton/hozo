@@ -405,7 +405,7 @@ func noRoutes(t *testing.T) {
 	}
 }
 
-// unitTargets は「対象」: 経路の op は、単位の対象の op（View.files にあるファイルの op。main/docs/config.md「in」）だけ。
+// unitTargets は「対象」: 経路の op は、単位の対象の op（View.files にあるファイルの op。main/spec/config.hozo「in」）だけ。
 // 単位の対象でない op は、@http.get が付いていても、経路にならない。
 func unitTargets(t *testing.T) {
 	var bare *ir.View

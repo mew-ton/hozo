@@ -87,13 +87,13 @@ type Target struct {
 // Analyze は構文木の列から IR を作る。
 //
 // files の順は plugins/language/docs/ir.md「原則」に従って並べ直す（ユーザーのファイルをパスの辞書順、その後に "hozo:" のファイルを辞書順）。
-// 語彙のファイルもほかのファイルと同じ規則で扱う（main/docs/vocab.md「読み込み」）。設定は見ない
+// 語彙のファイルもほかのファイルと同じ規則で扱う（main/spec/vocab.hozo「読み込み」）。設定は見ない
 // （CFG_REQ* は main/internal/config、main/internal/check、main/internal/project）。
 func Analyze(fs *source.FileSet, files []*ast.File) *Result {
 	return analyze(fs, files).result()
 }
 
-// Options は、別のプロジェクトから読んだ宣言（main/docs/config.md「別の場所の定義」の projects）の扱い。零値なら、どのファイルも、
+// Options は、別のプロジェクトから読んだ宣言（main/spec/config.hozo「別の場所の定義」の projects）の扱い。零値なら、どのファイルも、
 // 読む側のもの。
 type Options struct {
 	// External は、別のプロジェクトから読んだ宣言だけを残したファイル → Projects の添字。ここにないファイルは、読む側のもの。
