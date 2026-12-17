@@ -160,7 +160,7 @@ namespace hozo.decisions {
      *   印がないことを確定と読むと、確定と、書き忘れを、見分けられない。
      *   置き換えを、古い側の状態として書けば、一つの事実の持ち主が、一つになり、状態の印は、どれも、その決定自身の状態で、揃う。
      *   MADR も、比べた案（Considered Options）を、状態と分けている。
-     * @adr.consequence 今あるケースのうち、印のなかった MAIN_ADR139、REPO_ADR51、MAIN_ADR160、DESIGN_ADR19、REPO_ADR52、MAIN_ADR161〜MAIN_ADR164、LANG_ADR294、DESIGN_ADR45、LANG_ADR295、DESIGN_ADR20、LANG_ADR296、DESIGN_ADR21、LANG_ADR297、LANG_ADR298 に、@adr.accepted を足した。@adr.rejected のタグは、@adr.alternative に書き換えた。
+     * @adr.consequence 今あるケースのうち、印のなかった MAIN_ADR139、REPO_ADR51、MAIN_ADR160、DESIGN_ADR19、REPO_ADR51、MAIN_ADR161〜MAIN_ADR164、LANG_ADR294、DESIGN_ADR45、LANG_ADR295、DESIGN_ADR20、LANG_ADR296、DESIGN_ADR21、LANG_ADR297、LANG_ADR298 に、@adr.accepted を足した。@adr.rejected のタグは、@adr.alternative に書き換えた。
      *   印 @adr.supersedes を使っていたケースは、なかった（MAIN_ADR161 と LANG_ADR296 は、DESIGN_ADR21 で @adr.amends に直してあった）。
      * @adr.alternative 却下を、状態として残さない（ケースを消して、欠番にする）
      * @adr.alternative 状態を、一つの印の値で持つ（@adr.status(…)）
@@ -235,7 +235,7 @@ namespace hozo.decisions {
      *   元がなくなり、決定を読む人の手がかりにならない。
      * @adr.consequence 語彙 adr の said の説明が、言葉から場所に変わる。この決定より前に認めた決定の adr.said は、言葉そのもののまま残る
      *   （認めた決定の本文とタグは、書き直さない）。いつ adr.said を足すか（印を替える手順）は、語彙ではなく、決定を書くプロジェクトの
-     *   進め方が決める（このリポジトリでは、ほかの持ち主の決定 REPO_ADR134）。
+     *   進め方が決める（このリポジトリでは、ほかの持ち主の決定 REPO_ADR127）。
      * @adr.alternative 言葉を写す: 元の会話が消えた後、写しは、確かめる元のない、増えるだけの文になる
      * @adr.alternative 決定を読む人が開けない所（ほかの組織の、閉じたチャンネルなど）の URL も書く: 読む人にとって、場所の役をしない
      */
@@ -245,7 +245,7 @@ namespace hozo.decisions {
 
     /**
      * イベントストーミングの部品（起きたこと、後で必ず行う反応、時間、待つところ）は、その手法の語彙 `eventstorming` で書く。語彙と、
-     * それを解釈する出力先の言語のトランスパイラは、対で作る（決定 REPO_ADR171）。
+     * それを解釈する出力先の言語のトランスパイラは、対で作る（決定 REPO_ADR51）。
      *
      * | イベントストーミングの部品 | Hozo の書き方 |
      * |---|---|
@@ -734,7 +734,7 @@ namespace hozo.decisions {
     DESIGN_ADR45;
 
     /**
-     * `@prd.business.flow` を付けた op が、操作の op のほかを呼んでいても、検査器は、何も出さない。出すのは、語彙を読む、テストのプラグイン（決定 REPO_ADR46）。プラグインを使っていない間は、誰も出さない
+     * `@prd.business.flow` を付けた op が、操作の op のほかを呼んでいても、検査器は、何も出さない。出すのは、語彙を読む、テストのプラグイン。プラグインを使っていない間は、誰も出さない
      *
      * 別の案: 語彙の意味のうち、検査に要るものを、検査器が持つ
      */

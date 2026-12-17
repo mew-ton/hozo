@@ -910,7 +910,7 @@ namespace hozo.diagnostics {
      * - 絞り込みが `variant` で、残りのアームがない。
      * - 同じ分類に `as none` がある（残りがない）。
      *
-     * 形を決めた、ほかの持ち主の決定: REPO_ADR1、LANG_ADR1
+     * 形を決めた、ほかの持ち主の決定: LANG_ADR1
      */
     @checkedBy(hozo.compiler.verify)
     CLS_REQ7;

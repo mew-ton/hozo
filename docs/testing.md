@@ -18,11 +18,11 @@
 - **`tests/` は、本体の中を import できない**（別のモジュール。Go の `internal` の仕組み）。本体を使うときは、利用者と同じく、実行ファイルを通す。
 - **本体のテストは、プラグインを、本体が起動するものとして使う**（`plugins/` の WASM を、置き場で指す）。プラグインのパッケージのうち、import するのは、`plugins/language/go/` の下だけ（`docs/packages.md`「依存の向き」）。
 - **`tests/` の段取り**（サンプルの設定とマニフェストを読む、まだ動かせないトランスパイラの代役を置く）は、本体の、テストの補助（`main/hozotest`）から得る: 読み方を、テストの側で、もう一度書かない。`hozoc` そのものは、実行ファイルで走らせる。今の実装を消した後に、`main/hozotest` に依るテスト（リポジトリの直下の `tests/` の段取りと、「プラグインの統合テスト」のプラグインのテスト）を、何で走らせるかは、未決: #421。
-- **この節の、頭の決まりと、上の表は、今の実装（`main/`）と、プラグインのもの。** 作り直す hozoc の、実行ファイルを走らせるテストの、入力と期待は、その期待を持つ設計の単位（プロジェクト）のルートの下の `tests/` に置く（決定 REPO_ADR156）。期待が、どのプロジェクトの設計にも属さないものだけが、リポジトリの直下の `tests/`。受け入れのハーネスは、次の表の段（決定 REPO_ADR152）で、そのプロジェクトの設計を置いた後に、移す。それまでは、次の表の「今の置き場」のまま。移した入力と期待を読むテストのコードは、そのプロジェクトのクレートの `tests/` に置く（決定 REPO_ADR157）。`cli/` のテストは `hozoc` を走らせ、`apps/lint/` のテストは、リンターのクレートを呼ぶ（決定 REPO_ADR158）。どのコマンドに、どのテストが当てるかは、「走らせる hozoc」。
+- **この節の、頭の決まりと、上の表は、今の実装（`main/`）と、プラグインのもの。** 作り直す hozoc の、実行ファイルを走らせるテストの、入力と期待は、その期待を持つ設計の単位（プロジェクト）のルートの下の `tests/` に置く（決定 REPO_ADR152）。期待が、どのプロジェクトの設計にも属さないものだけが、リポジトリの直下の `tests/`。受け入れのハーネスは、次の表の段（決定 REPO_ADR152）で、そのプロジェクトの設計を置いた後に、移す。それまでは、次の表の「今の置き場」のまま。移した入力と期待を読むテストのコードは、そのプロジェクトのクレートの `tests/` に置く（決定 REPO_ADR152）。`cli/` のテストは `hozoc` を走らせ、`apps/lint/` のテストは、リンターのクレートを呼ぶ（決定 REPO_ADR152）。どのコマンドに、どのテストが当てるかは、「走らせる hozoc」。
 
 | もの | 今の置き場 | 移す先 | 移す段 |
 |---|---|---|---|
-| 規則ごとのテストの例と、その既定の fixture | `main/tests/rules/` | `apps/lint/tests/rules/`（その規則の、要求のケースを持つプロジェクト。今は、すべてリンター: 決定 REPO_ADR143） | 段 1 |
+| 規則ごとのテストの例と、その既定の fixture | `main/tests/rules/` | `apps/lint/tests/rules/`（その規則の、要求のケースを持つプロジェクト。今は、すべてリンター: 決定 REPO_ADR140） | 段 1 |
 | コーパスと、そのゴールデン | `main/tests/corpus/` | `cli/tests/corpus/` | 段 1 |
 | にせもののプラグインのソース（「環境からの独立」） | `main/internal/fakeplugin/cmd/fakeplugin` | `apps/plugin-host/tests/plugins/fake/` | 段 2 |
 | サンプル | `tests/samples/` | 移さない（どのプロジェクトの設計にも属さない） | — |
@@ -31,22 +31,22 @@
 
 ## 走らせる hozoc
 
-受け入れのハーネス（規則ごとのテスト、コーパス、サンプル。決定 REPO_ADR139、REPO_ADR152）は、hozoc の実行ファイルを走らせる。ただし、作り直した hozoc の、規則ごとのテストは、実行ファイルを通さず、リンターのクレートに当てる（決定 REPO_ADR158）。作り直しの間、コマンドは二つあり、名前で分ける（決定 REPO_ADR154）。
+受け入れのハーネス（規則ごとのテスト、コーパス、サンプル。決定 REPO_ADR139、REPO_ADR152）は、hozoc の実行ファイルを走らせる。ただし、作り直した hozoc の、規則ごとのテストは、実行ファイルを通さず、リンターのクレートに当てる（決定 REPO_ADR152）。作り直しの間、コマンドは二つあり、名前で分ける（決定 REPO_ADR139）。
 
 | コマンド | 実装 | 今、当てるハーネス |
 |---|---|---|
 | `hozoc-old` | 今の実装（`main/cmd/hozoc-old`） | すべて |
-| `hozoc` | 作り直したもの（`cli/`） | なし（段 1 で、コーパスの `check.txt`、段 2 で、コーパスの `emit/`: `cli/` の Rust のテストが当てる。サンプルは、`TestSamples` のサブテストが当てる。規則ごとのテストは、`hozoc` を通さず、リンターのクレートに当てる。決定 REPO_ADR152、REPO_ADR157、REPO_ADR158） |
+| `hozoc` | 作り直したもの（`cli/`） | なし（段 1 で、コーパスの `check.txt`、段 2 で、コーパスの `emit/`: `cli/` の Rust のテストが当てる。サンプルは、`TestSamples` のサブテストが当てる。規則ごとのテストは、`hozoc` を通さず、リンターのクレートに当てる。決定 REPO_ADR152） |
 
 - **ハーネスのテストは、コマンドごとのサブテストを持つ**: `main/tests/` の `TestRules`、`TestCorpusCheckGolden`、`TestCorpusEmitGolden` と、`tests/` の `TestSamples`。サブテストの名前の頭が、コマンドの名前（`TestRules/hozoc-old/CLS_REQ1/ng_1`）。表の「今、当てるハーネス」にない組み合わせのサブテストは、作らない。`hozoc` のサブテストを足すのは、`TestSamples` だけ（次の項目）。
-- **作り直した hozoc に当てる、規則ごとのテストと、コーパスのテストは、Go のサブテストを足さず、プロジェクトの Rust のテストとして置く**（決定 REPO_ADR157）: 入力と期待を持つプロジェクト（「テストの置き場」の表の「移す先」）のクレートの `tests/` に置き、`cargo test` で走らせる。置くのは、その部分を通す段の中（段 1: 規則ごとのテストと、コーパスの `check.txt`。段 2: コーパスの `emit/`。決定 REPO_ADR152）。置いて、飛ばすことは、しない。`make test` と CI は、置いた段から、`cargo test` も走らせる。Rust のテストの名前と、選び方は、置く段で、ここに書く。
-- **IR 生成のクレートの Rust のテスト（規則ごとのテスト）は、`apps/analyzer/tests/rules.rs`**（決定 REPO_ADR176、REPO_ADR179、REPO_ADR181）: 通すエラーコードの一覧（`passing!`）のコードごとに、テストが一つ（名前は、コードの小文字: `syn_req3`）で、その中のケースが、例一つ。例は、ファイル一つ（`SYN_REQ3/ng_recovery.hozo`）か、ディレクトリ一つ（`RES_REQ6/ng_1/`。規則のディレクトリの `plugins/` は、例ではない）。ファイルの例は、そのファイル一つを、ディレクトリの例は、直下の `.hozo` のすべてを、名前の順に、一度の op `hozo.analyzer.parse` に渡す（渡すパスは、ファイルの名前: `a.hozo`）。語彙のファイルは、例の設定（`hozo.toml`）とプラグインのマニフェストから、設定のツール（op `hozo.config.load`、`hozo.config.vocabulary`）が選んだものを、`parse` の二つ目の引数に渡す（例の設定と `plugins/` の探し方は、`rules.rs` の頭のコメント）。コードで選ぶ。通る例（`ok_*`）は、一覧に依らず、規則のディレクトリのすべてのものを、IR 生成が診断を一つも返さないことで確かめる（決定 REPO_ADR181。テストは `ok_examples_have_no_diagnostics`。例の設定が表 `[hozo]` に鍵 `projects` か `imports` を書く例は、外す: #251）。
+- **作り直した hozoc に当てる、規則ごとのテストと、コーパスのテストは、Go のサブテストを足さず、プロジェクトの Rust のテストとして置く**（決定 REPO_ADR152）: 入力と期待を持つプロジェクト（「テストの置き場」の表の「移す先」）のクレートの `tests/` に置き、`cargo test` で走らせる。置くのは、その部分を通す段の中（段 1: 規則ごとのテストと、コーパスの `check.txt`。段 2: コーパスの `emit/`。決定 REPO_ADR152）。置いて、飛ばすことは、しない。`make test` と CI は、置いた段から、`cargo test` も走らせる。Rust のテストの名前と、選び方は、置く段で、ここに書く。
+- **IR 生成のクレートの Rust のテスト（規則ごとのテスト）は、`apps/analyzer/tests/rules.rs`**（決定 REPO_ADR176）: 通すエラーコードの一覧（`passing!`）のコードごとに、テストが一つ（名前は、コードの小文字: `syn_req3`）で、その中のケースが、例一つ。例は、ファイル一つ（`SYN_REQ3/ng_recovery.hozo`）か、ディレクトリ一つ（`RES_REQ6/ng_1/`。規則のディレクトリの `plugins/` は、例ではない）。ファイルの例は、そのファイル一つを、ディレクトリの例は、直下の `.hozo` のすべてを、名前の順に、一度の op `hozo.analyzer.parse` に渡す（渡すパスは、ファイルの名前: `a.hozo`）。語彙のファイルは、例の設定（`hozo.toml`）とプラグインのマニフェストから、設定のツール（op `hozo.config.load`、`hozo.config.vocabulary`）が選んだものを、`parse` の二つ目の引数に渡す（例の設定と `plugins/` の探し方は、`rules.rs` の頭のコメント）。コードで選ぶ。通る例（`ok_*`）は、一覧に依らず、規則のディレクトリのすべてのものを、IR 生成が診断を一つも返さないことで確かめる（決定 REPO_ADR176。テストは `ok_examples_have_no_diagnostics`。例の設定が表 `[hozo]` に鍵 `projects` か `imports` を書く例は、外す: #251）。
 
 ```bash
 (cd apps/analyzer && cargo test --locked --test rules syn_req3)
 ```
 
-- **リンターの Rust のテスト（規則ごとのテスト）は、実行ファイルを走らせない**（決定 REPO_ADR158）: リンターのクレートを、ライブラリとして呼び、返った診断の集合を、「ファイル、行、重さ、エラーコード」の組で、例の注釈と比べる（「規則ごとのテスト」。そこの、実行ファイルを走らせる所、json を読む所、終了コード、にせもののプラグインは、`hozoc-old` に当てる `TestRules` だけの決まり）。プラグインは起動せず、にせもののプラグインも置かない。リンターのクレートが、規則ごとのテストを通した所で、`cli/` を待たずに、`cargo test` と CI に載せる。`hozoc` を通した確かめ（コーパス、サンプル、json の診断の形、終了コード）は、`cli/` のテストと `TestSamples` が持つ。
+- **リンターの Rust のテスト（規則ごとのテスト）は、実行ファイルを走らせない**（決定 REPO_ADR152）: リンターのクレートを、ライブラリとして呼び、返った診断の集合を、「ファイル、行、重さ、エラーコード」の組で、例の注釈と比べる（「規則ごとのテスト」。そこの、実行ファイルを走らせる所、json を読む所、終了コード、にせもののプラグインは、`hozoc-old` に当てる `TestRules` だけの決まり）。プラグインは起動せず、にせもののプラグインも置かない。リンターのクレートが、規則ごとのテストを通した所で、`cli/` を待たずに、`cargo test` と CI に載せる。`hozoc` を通した確かめ（コーパス、サンプル、json の診断の形、終了コード）は、`cli/` のテストと `TestSamples` が持つ。
 - **`main/tests/` の `TestRules`、`TestCorpusCheckGolden`、`TestCorpusEmitGolden` は、`hozoc-old` のサブテストだけを持つ**: 切り替えまで、同じ入力と期待を、移した先から読んで、`hozoc-old` に当て、切り替えで、今の実装と一緒に消える。
 - **比べ方（何を走らせ、出力の何を、期待の何と比べるか）の持ち主は、「規則ごとのテスト」「コーパス」**。Rust のテストは、その決まりのとおりに書く（規則ごとのテストの、走らせ方は除く: 前の前の項目）。Go のテストと結果が食い違ったら、文書に照らして、誤っている方を直す。
 - **Go のテストで、どちらに当てるかは、`-run` で選ぶ**。書かなければ、表の「今、当てるハーネス」の組み合わせ、すべて（`make test` と CI）。
@@ -64,7 +64,7 @@
 `main/tests/rules/<エラーコード>/`（`main/tests/rules/RES_REQ1/`）に、その規則が通る例 `ok_*.hozo` と落ちる例 `ng_*.hozo` を少なくとも一つずつ置く。対象は `.hozo` と `hozo.toml` だけで出せる診断（`main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` のケース）。プラグイン・言語サーバーでしか出ないもの（GO_REQ*、GOVALID_REQ*、GOSQL_REQ*、GOHTTP_REQ*、GOCLI_REQ*、HTTP_REQ*、DB_REQ*、VALID_REQ*、MAN_REQ*、PLG_REQ*、LSP_REQ1）は、それぞれのパッケージの単体テスト（下）で確かめる。期待を例のそばに置くために、このコメントの形にする。
 
 - 落ちる例は、診断が出る行の末尾に `// ERROR: <エラーコード>` か `// WARN: <エラーコード>` のコメントを書く。同じ行に複数なら `// ERROR: A, B`。
-- `hozoc-old` に当てる `TestRules` は、例ごとに、一時ディレクトリにプロジェクトを組み（設定は、規則のディレクトリの `hozo.toml`。なければ `main/tests/rules/hozo.toml`）、そこで `hozoc build --no-emit --format json` を走らせ（「走らせる hozoc」）、その診断（`main/docs/diagnostics.md`「json」）の集合を「ファイル、行、重さ、エラーコード」の組で比べる。診断を持たない終わり方（終了コードが 0、1、2 のほか。`main/docs/diagnostics.md`「終了コード」）は、失敗（決定 REPO_ADR155）。期待にない診断、出なかった期待はどちらも失敗。
+- `hozoc-old` に当てる `TestRules` は、例ごとに、一時ディレクトリにプロジェクトを組み（設定は、規則のディレクトリの `hozo.toml`。なければ `main/tests/rules/hozo.toml`）、そこで `hozoc build --no-emit --format json` を走らせ（「走らせる hozoc」）、その診断（`main/docs/diagnostics.md`「json」）の集合を「ファイル、行、重さ、エラーコード」の組で比べる。診断を持たない終わり方（終了コードが 0、1、2 のほか。`main/docs/diagnostics.md`「終了コード」）は、失敗（決定 REPO_ADR152）。期待にない診断、出なかった期待はどちらも失敗。
 - `hozo.toml` の単位はトランスパイラを要る（`main/docs/config.md`「単位」）ので、マニフェストだけのプラグインの fixture を置く: 既定のもの `main/tests/rules/plugins/std`（基底 `go` / `go-b` / `ts` と、`go` に相乗りする `go-x`、`go` と `go-x` に相乗りする `go-y`）と、規則のディレクトリの `plugins/`（その規則のためのもの）。どちらも各例のプロジェクトの `plugins/` に写す。既定の `main/tests/rules/hozo.toml` は、名前空間 `a` をトランスパイラ `go` で出力する単位一つ。`hozoc build --no-emit` は、プラグインを起動するので、`TestRules` は、fixture のマニフェストの `wasm` の場所に、にせもののプラグイン（「環境からの独立」）を置く: 診断も、ファイルも、返さないので、出るのは、hozoc 自身の診断だけ。
 - **既定の fixture の `go` は、ほかの規則の例が付ける、本体のないデコレータを、`interprets` に並べる**（`main/tests/rules/plugins/std/hozo-plugin.toml`）。並べないと、単位の対象の宣言にデコレータを付けたどの例にも、CFG_REQ19（`main/docs/config.md`「解釈するトランスパイラ」）が出て、その例が確かめたい診断に、混ざる。例に、新しい名前の、本体のないデコレータを足したら、そこに足す（足し忘れは、期待にない CFG_REQ19 として、テストが落ちて分かる）。CFG_REQ19 そのものの例は、何も解釈しない基底を持つ、自分の fixture（`main/tests/rules/CFG_REQ19/plugins/interp`）を使う。
 - なくした規則（前の ID の CFG-8、THROWS-1 など）は、ディレクトリを持たない。配線の op の節が、照合されて、エラーにならないこと（`main/docs/check.md`「状態に触れるもの」の「節に書く要素」）は、REL_REQ3 の `ok_4`（`throws`）と、STATE_REQ5 の `ok_2`（`reads`、`effects`: 計算した分を、書いていない場合）が確かめ、計算した分にない効果と状態を書いたときに、warning だけが出ることは、EFF_REQ2 と READS_REQ2 の `ng_1` が確かめる。上書きは、REL_REQ3 の `ng_4`、`ng_5`、`ok_3` が確かめる。足した規則（CFG_REQ12〜CFG_REQ16、NS_REQ5、STATE_REQ5〜STATE_REQ8、MATCH_REQ8、CLS_REQ8）のディレクトリを足す（CFG_REQ16 は、同じデコレータを `seams` に書いた二つのトランスパイラを、規則のディレクトリの `plugins/` に置く）。
@@ -84,7 +84,7 @@
 - **コーパスのゴールデンは、サンプルの期待する出力（「トランスパイラのテスト」）とは役目が違う。** サンプルは人が書いた仕様で、実装より先にあり、`-update` で書き直さない。コーパスのゴールデンは、実装が書いたものを `-update` で置き、差分をレビューで見る、後戻りの検出のためのもの（サンプルが使わない書き方 — union、述語で決まる分類、状態の分類と遷移、`bind`、値のアーム、直に呼ぶ組み込みの効果、引数を持つ `throw`、`@repeatable` — を広く通す）。
 - ゴールデンの更新は、`main/` で `go test ./tests -update`。
 
-コーパスごとの、`emit` のゴールデンの扱い（出力をトランスパイラに任せ、選択をなくしたときに決めた。決定 REPO_ADR9）:
+コーパスごとの、`emit` のゴールデンの扱い（出力をトランスパイラに任せ、選択をなくしたときに決めた。決定 REPO_ADR160）:
 
 | コーパス | 単位のトランスパイラ | `emit` のゴールデン |
 |---|---|---|
@@ -132,7 +132,6 @@ CI で `make generate`（モジュールごとの `go generate ./...` と、自�
   - にせものは、振る舞いを決めるファイルと、記録を、読み書きする。サンドボックスは、プラグインに、ファイルを見せない（`plugins/language/docs/plugin-protocol.md`「起動」）ので、テストだけが呼べる口（`main/internal/plugin` の `MountForTest`）で、にせものの置き場のディレクトリ一つだけを、にせものに見せる。この口は、テストのプロセスでなければ、panic する。マニフェストからも、設定からも、コマンドからも、届かない。
   - 振る舞いを決めるファイルが、一つもなければ（見せるディレクトリがなくても）、にせものは、ファイルを返さない答えを返す。実装のないプラグインの代役（`tests/samples/README.md`「飛ばす条件」）と、コーパスの、何も出さないプラグインと、規則ごとのテストの fixture は、これを使う。
 
-この節の細部は、決定 REPO_ADR98 が決めた。
 
 ## 予約語の一致
 
@@ -173,7 +172,6 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 - `go run ./cmd/hozoc-old build --no-emit`（`main/` で。`CLAUDE.md`「確かめ方」の三つ目）は、WASM を作らない: 上のどれかが置いたものを使う。なければ、`Crashed` で、ファイルがないことを言う。テストを走らせずに、作るなら、`make plugins`（`Makefile` の `WASM_PLUGINS` に並べたプラグイン）。
 - 機械の言葉に直したもの（`plugins/language/docs/plugin-protocol.md`「起動」）は、テストも、実行する人の、ふだんの置き場を使う（答えは、変わらない。`make generate` も、ホームを空に向けるが、置き場は、もとの場所を渡す）。
 
-この節の細部は、決定 REPO_ADR99 が決めた。
 
 ## 単体テスト
 
@@ -197,7 +195,6 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 - `main/internal/lsp`: テスト（`test<名前>`）は、どれも、言語サーバー自身の要求（`main/spec/lsp.hozo` の `hozo.lsp.server.Requirement`）の下で走る（`requirements_test.go` の `TestRequirements` と `requirementTests`。結んでいないテストがあれば `TestEveryTestIsRequired` が落ちる）。`hozo.toml` のないワークスペースで LSP_REQ1 が出ること。プラグインの診断（`main/spec/lsp.hozo` の `Requirement.PluginDiagnostics`。`plugincheck_test.go`。プラグインは、にせもの（`main/internal/fakeplugin`）で、待たせる・進ませるを、テストが決める）: クライアントが、許していなければ（既定。許しとして読めない `initializationOptions` を含む）、開いても、保存しても、外でファイルが変わっても、起動しないこと。動いている間に、許しがなくなれば、プラグインの診断が消え（走っている check の答えも、出ない）、その後は、起動しないこと。与えられれば、走ること（同 「許し」）。以下は、許されているとき: 開いたときと、保存したときに、裏で走り、終わったら、足されて出ること。解析（`initialized`、`didChange`）では、起動しないこと。走っている間も、ホバーと解析が、待たされないこと。古い答えが、出ないこと。中身が変われば消え、戻れば、起動し直さずに、また出ること。error があれば、起動しないこと。ファイルの監視の知らせで、走ること（同じ中身なら、走らないこと）。異常終了で、LSP_REQ2 が出て、動き続けること。終わるときに、走っている check を、待つこと。ほかのテストのサーバーは、リポジトリの `plugins/` の代役（マニフェストと語彙は同じで、起動するのは、診断を返さない `sh`）を見る。
 
 
-この節の細部は、決定 REPO_ADR86 が決めた。
 
 ## プラグインの統合テスト
 
@@ -232,11 +229,11 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 - **型に依らない形の確かめ**（`plugins/language/docs/requirements.md`「出力を推論しない」の、op を包む側）: `go-http`、`go-cli` の単体テストと、`rust-cli` の統合テストは、フィールドの型だけを変えた二つの入力（核の型と scalar、省略可能とそうでないもの、引数を持つ例外と持たない例外、戻り値のある op と省略可能な戻り値の op）から、フィールドごと・op ごと・例外ごとの行が、名前のほかは同じテキストで出ることを確かめる。`go-sqlite` は、`@db.transaction` の継ぎ目のメソッドが、op の引数と戻り値の型のほかは同じテキストで出ること（本体の形は、戻り値の有無の二つだけ）。違いが実行時に出ること（値がなければ 204、読めない文字列の文言）は、Go の相乗りは `behavior_test.go`、`rust-cli` は `testdata/<名前>/behavior.rs` で確かめる。
 - `plugins/go-cli`: GOCLI_REQ* の各条件（欠番を除く）と、引数の解釈の各規則（`plugins/cli/spec/cli.hozo` の `cli.contracts.Run.Arguments` と、Go での書き方の `plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ2`）。
 
-この節の細部は、決定 REPO_ADR122 が決めた。
+この節の細部は、決定 REPO_ADR121 が決めた。
 
 ## テストが誤りを捕まえることの確かめ
 
-テストは、通るだけでは、誤りを捕まえるかが分からない。言語とパッケージによらず、次の二つで確かめる（決定 REPO_ADR163）。
+テストは、通るだけでは、誤りを捕まえるかが分からない。言語とパッケージによらず、次の二つで確かめる（決定 REPO_ADR7）。
 
 - **先に落ちるのを見る**: テストは、実装の前に書いて走らせ、落ちるのを見てから、実装を書く（順番の持ち主は `CLAUDE.md`「順番: 文書、期待する出力、テスト、実装」）。見る落ち方は、確かめる振る舞いがまだないことによるもので、構文の誤りやビルドの誤りではない。
 - **壊して落ちるのを見る**: 実装を書いた後、テストが確かめる振る舞いを、実装の中で一つずつ壊し、そのテストが落ちるのを見てから、元に戻す。壊し方は、誤りを返す所を読み飛ばす、出す値を変える、中身を `panic` や `unimplemented!()` にする、など。テストを足したときと、テストが確かめる実装を変えたときに行う。壊した変更は、コミットしない。
@@ -249,9 +246,9 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 
 `.github/workflows/ci.yml`: `make build`、`make vet`、`make test`（どれも、Go のモジュールごとに、`GOWORK=off` で走る。`docs/packages.md`「モジュール」）、生成物の一致、秘密の検出（下）。`make build` と `make vet` と `make test` は、リポジトリの Rust のクレート（`docs/packages.md`「Rust のクレート」）も見る（下）。プラグインの WASM は、テストと `make generate` が、自分で作る（「プラグインの WASM」）ので、CI に、そのための手順は、ない。`editors/vscode` は Node 22 で、`npm ci`、ビルド（`npm run build`）、`npm test`。`editors/vscode` のテストのうち、`test/trust.test.js` は、ビルドした `out/trust.js` を読む（`editors/vscode/docs/editors.md`「VS Code 拡張」）。
 
-- **Rust のクレート**（決定 REPO_ADR160）。`make vet` が、クレートの置き場（`Makefile` の `CRATES`: `plugins/rust/runtime` と、作り直す hozoc の workspace のルート）ごとに `cargo fmt --check` と `cargo clippy --locked --all-targets -- -D warnings`、`make test` が、warning を誤りにした `cargo test --locked`（`RUSTFLAGS="-D warnings"`）を走らせる。`make build` が、workspace を `cargo build --locked` でビルドし、`apps/` の下のクレートを、一つずつ、`cargo build --locked --manifest-path apps/<ツール>/Cargo.toml --target wasm32-unknown-unknown` でビルドする（決定 REPO_ADR166）。そのターゲットは、ジョブ `go` が、`rustup target add wasm32-unknown-unknown` で入れる。サンプルのクレートは、`make` が、じかには見ず、`tests` のモジュールの `TestSamples` のサブテスト `rust` が動かす（`tests/samples/README.md`「テスト」）。Rust の道具（`cargo`、`rustfmt`、`clippy`）は、ジョブ `go` が、ランナーに入っているものを使い、その版を、ログに残す。カバレッジの道具（rustup の部品 `llvm-tools-preview` と、`cargo-llvm-cov` の版 0.9.4）は、ジョブ `go` が、`make test` の前に、`rustup component add llvm-tools-preview` と `cargo install cargo-llvm-cov --version 0.9.4 --locked` で入れる（決定 REPO_ADR164）。基底 `rust` のテストが、カバレッジを読む口を、この道具が出した LCOV で確かめる（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`）。手元にも、同じ道具が要る（なければ、`plugins/rust/internal/rustbase` の `TestRequirements` の `RUST_REQ12/realCoverage` が落ちる）。
+- **Rust のクレート**（決定 REPO_ADR160）。`make vet` が、クレートの置き場（`Makefile` の `CRATES`: `plugins/rust/runtime` と、作り直す hozoc の workspace のルート）ごとに `cargo fmt --check` と `cargo clippy --locked --all-targets -- -D warnings`、`make test` が、warning を誤りにした `cargo test --locked`（`RUSTFLAGS="-D warnings"`）を走らせる。`make build` が、workspace を `cargo build --locked` でビルドし、`apps/` の下のクレートを、一つずつ、`cargo build --locked --manifest-path apps/<ツール>/Cargo.toml --target wasm32-unknown-unknown` でビルドする（決定 REPO_ADR166）。そのターゲットは、ジョブ `go` が、`rustup target add wasm32-unknown-unknown` で入れる。サンプルのクレートは、`make` が、じかには見ず、`tests` のモジュールの `TestSamples` のサブテスト `rust` が動かす（`tests/samples/README.md`「テスト」）。Rust の道具（`cargo`、`rustfmt`、`clippy`）は、ジョブ `go` が、ランナーに入っているものを使い、その版を、ログに残す。カバレッジの道具（rustup の部品 `llvm-tools-preview` と、`cargo-llvm-cov` の版 0.9.4）は、ジョブ `go` が、`make test` の前に、`rustup component add llvm-tools-preview` と `cargo install cargo-llvm-cov --version 0.9.4 --locked` で入れる（決定 REPO_ADR160）。基底 `rust` のテストが、カバレッジを読む口を、この道具が出した LCOV で確かめる（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`）。手元にも、同じ道具が要る（なければ、`plugins/rust/internal/rustbase` の `TestRequirements` の `RUST_REQ12/realCoverage` が落ちる）。
 - **秘密の検出。** ジョブ `secretlint` が、リポジトリのすべてのファイルを、SecretLint（推奨の規則の組 `@secretlint/secretlint-rule-preset-recommend`）で調べる。一つでも見つかれば、落ちる。道具の版と、規則の設定は `tools/secretlint/`（`package.json` と `package-lock.json` で版を固め、`npm ci` で入れる。設定は `.secretlintrc.json`）。手元では `(cd tools/secretlint && npm ci) && tools/secretlint/node_modules/.bin/secretlint --secretlintrc tools/secretlint/.secretlintrc.json "**/*"`。
-- `hozoc tests --coverage`（`main/spec/cli.hozo` の `confirmTests`）は、作り直した hozoc ができ次第、CI の確かめに入れる。今の実装には掛けない（決定 REPO_ADR147。作業: #260）。
+- `hozoc tests --coverage`（`main/spec/cli.hozo` の `confirmTests`）は、作り直した hozoc ができ次第、CI の確かめに入れる。今の実装には掛けない（決定 REPO_ADR152。作業: #260）。
 
 ## トランスパイラのテスト
 

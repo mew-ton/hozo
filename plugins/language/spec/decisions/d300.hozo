@@ -671,7 +671,7 @@ namespace hozo.decisions {
      * @adr.alternative 規則の索引（ID と、短い意味の表）を、文書にも置く: 規則の意味の持ち主が、仕様と文書の、二つになる
      * @adr.alternative 診断のケースに、説明のある文書と見出しを言う印（owner）を付ける: ケースの説明が、その見出しを、もう名指ししていて、
      *   同じ名指しが、二つになる
-     * @adr.said １（「REPO_ADR118、MAIN_ADR289、MAIN_ADR290、REPO_ADR119、GOCLI_ADR4、LANG_ADR384、GODESIGN_ADR10、GO_ADR63、HTTP_ADR18、DB_ADR21、VALID_ADR5、MAIN_ADR296 と、REPO_ADR125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
+     * @adr.said １（「REPO_ADR118、MAIN_ADR289、MAIN_ADR290、REPO_ADR118、GOCLI_ADR4、LANG_ADR384、GODESIGN_ADR10、GO_ADR63、HTTP_ADR18、DB_ADR21、VALID_ADR5、MAIN_ADR296 と、REPO_ADR127 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
      */
     @adr.accepted
     LANG_ADR384;
@@ -716,7 +716,7 @@ namespace hozo.decisions {
      *   どの語彙のものでもない名前空間 contracts ができ、語彙のプラグインが配るものが、自分の名前空間の下に収まらない
      * @adr.alternative 約束を、単位の対象から外すことを、語彙を実装するプラグイン（go-http など）のマニフェストに書く: 出力するのは基底で、
      *   実装するトランスパイラを並べていない単位（http の型の置き場の単位）には、効かない
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR120〜REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.accepted
     LANG_ADR385;
@@ -743,7 +743,7 @@ namespace hozo.decisions {
      *   載せられず、LANG_ADR316 の使い道が、書けない
      * @adr.alternative T? の値も、unknown の位置に渡せるようにする: 値がないことを、unknown の中に隠すことになり、? が言う「ないことがある」が、
      *   型から読めなくなる
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR120〜REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision300.LANG_ADR316)
     @adr.accepted

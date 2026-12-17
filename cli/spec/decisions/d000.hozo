@@ -1,9 +1,9 @@
-// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR11。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR173）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR11。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR11。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR173 */
+  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR11。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
   classify Decision000 of never {
     /**
      * コマンドライン（`cli/`）の要求のコード（`CLI_REQ` と番号）は、語彙のプラグイン `cli`（`plugins/cli/spec/requirements.hozo`）の
@@ -11,8 +11,8 @@ namespace hozo.decisions {
      * 番号の次。
      *
      * @adr.context 要求のコードは、エラーコードでもあり、リポジトリに、同じコードが二つあってはならない。コマンドラインの、決定の
-     *   持ち主の接頭語は `CLI` で、語彙のプラグイン `cli` と同じ（決定 REPO_ADR143）。決定の番号は、二つの持ち主が、一つの並びを
-     *   分け合う（決定 REPO_ADR173）が、要求のコードは、決めていなかった。語彙のプラグイン `cli` は、`CLI_REQ1`〜`CLI_REQ10` を持つ。
+     *   持ち主の接頭語は `CLI` で、語彙のプラグイン `cli` と同じ（決定 REPO_ADR140）。決定の番号は、二つの持ち主が、一つの並びを
+     *   分け合う（決定 REPO_ADR127）が、要求のコードは、決めていなかった。語彙のプラグイン `cli` は、`CLI_REQ1`〜`CLI_REQ10` を持つ。
      * @adr.consequence コマンドラインの要求は、`CLI_REQ11` から始まる。コードから、どちらの持ち主の要求かは、読めない。
      * @adr.alternative コマンドラインの要求に、別の接頭語を使う（例: `HOZOC_REQ1`）: 決定の接頭語（`CLI`）と、要求の接頭語が、
      *   そろわなくなる
@@ -55,7 +55,7 @@ namespace hozo.decisions {
      *   選べない。
      * @adr.consequence 要求ごとのテストは、解析の中身によらず、診断の並びを選んで、終了コードと、標準出力と標準エラーを、
      *   文字ごとに比べる。実行ファイルの入口（`main.rs` の、引数と作業ディレクトリの渡し方）は、このテストでは、通らない:
-     *   入口を通すのは、実行ファイルを走らせるテスト（コーパスのテスト。決定 REPO_ADR157）の持ち物。
+     *   入口を通すのは、実行ファイルを走らせるテスト（コーパスのテスト。決定 REPO_ADR152）の持ち物。
      * @adr.alternative 実行ファイルだけのクレートにして、人が書く `mod generated;` に、warning を許す属性を付ける: 要求ごとのテストを、
      *   クレートの `tests/` に置けない（要求ごとのテストの置き場は `tests/requirements.rs`: 決定 REPO_ADR175）
      * @adr.alternative 要求ごとのテストも、実行ファイルを走らせる: 解析の診断を選べず、表示と終わり方の組み合わせを、仕様の

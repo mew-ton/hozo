@@ -1,4 +1,4 @@
-# 作り直す hozoc の、IR 生成のツールのクレート（決定 REPO_ADR143）
+# 作り直す hozoc の、IR 生成のツールのクレート（決定 REPO_ADR140）
 [package]
 name = "hozo-analyzer"
 version = "0.0.0"

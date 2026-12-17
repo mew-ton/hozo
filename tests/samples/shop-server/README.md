@@ -44,7 +44,7 @@
 - **出力するのは `type`（`gen/rust/type_`）と `store`（`gen/rust/store`）の 2 単位**。`type` は Rust の予約語のため出力先ディレクトリを `type_` にしている（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ17`）。
 - `server` は基底 `rust` が未対応の本体のあるデコレータ（`@audited`）を使い、`client` は `ambient` を持つため Rust 単位には含めていない（同 `Requirement.RUST_REQ22`、未決: #427）。
 - Rust の単位には `db` 語彙を読むトランスパイラがないため、`read`・効果の中身は `app-rust/store.rs` の `Memory` が実装している（`@db.transaction` の継ぎ目も未出力）。
-- `store` の `export` の op（`addUser` など）は `@http.*` を持たないため HTTP のインテグレーションテストの口を持たない（未決: #345）。また、同一名前空間を複数単位で出力して一つの `server` の下で動かすサンプルは現在持たない（決定 REPO_ADR47、未決: #379）。
+- `store` の `export` の op（`addUser` など）は `@http.*` を持たないため HTTP のインテグレーションテストの口を持たない（未決: #345）。また、同一名前空間を複数単位で出力して一つの `server` の下で動かすサンプルは現在持たない（未決: #379）。
 
 ### `export` を付けた op
 
@@ -310,5 +310,4 @@ v1 の規則から変えたのは三つ: `r.Context()` を渡す（P29）、制�
   - `TestSeamOwnsBeforeAndAfter`: 継ぎ目は、中身の前と後の両方を持つ（中身に渡す値と、返す値を、継ぎ目の実装が決める。基底の外側は、何も足さない）。
 - **`app/ops_test.go`**: **入口の `Ops` に並ぶのは `export` を付けた op だけ**（`TestOpsHoldExportedOpsOnly`。インターフェースの型のリフレクションで確かめる）: `server.Ops` のメソッドはちょうど八つ、内側の `inner.Ops` は二十のすべて、`server.Seams` は `LoginRateLimited` の一つ、`store.Seams` は `PlaceOrderDbTransaction` の一つ。`store.Ops` は十とも持ち、`server.StoreOps`（そのうちの九つ）を満たす。`read` と効果は、どの `Ops` にもない。内部の op を持たない出力（`store`、`type`、`rate`）に、内側のフォルダはない。内部の op を、入口の `New` が返す値から取り出せないことは、確かめない（約束していない。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「内側のフォルダと入口」）。
 
-この節の細部は、決定 REPO_ADR86 が決めた。
 

@@ -48,7 +48,7 @@ namespace hozo.decisions {
     GOHTTP_ADR6;
 
     /**
-     * REPO_ADR14 の後に残っていた、GOHTTP_ADR3 の続きの二点を決めた。（a）`@http.default` / `@cli.default` の値は、生成するときにフィールドの制約（`@valid.*`）で確かめ、合わなければトランスパイラの error（GOHTTP-19、CLI-14）。書いたものどうしの矛盾の検査なので、実行時には任せない。（b）値のない record の結果は、配列を `[]` にするのと同じに、`{}` を返す
+     * GOHTTP_ADR3 の続きの二点を決めた。（a）`@http.default` / `@cli.default` の値は、生成するときにフィールドの制約（`@valid.*`）で確かめ、合わなければトランスパイラの error（GOHTTP-19、CLI-14）。書いたものどうしの矛盾の検査なので、実行時には任せない。（b）値のない record の結果は、配列を `[]` にするのと同じに、`{}` を返す
      */
     @adr.accepted
     GOHTTP_ADR7;

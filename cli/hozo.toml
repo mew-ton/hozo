@@ -1,4 +1,4 @@
-# 作り直す hozoc の、コマンドライン（決定 REPO_ADR143）。ディレクトリの形は、決定 REPO_ADR175
+# 作り直す hozoc の、コマンドライン（決定 REPO_ADR140）。ディレクトリの形は、決定 REPO_ADR175
 [hozo]
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = ["../plugins"]

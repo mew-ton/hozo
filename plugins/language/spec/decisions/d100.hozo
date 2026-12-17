@@ -13,11 +13,11 @@ namespace hozo.decisions {
      * 合っていれば、.hozo を持ち主にする、という形があった。直す所が少なく、先に入れられる。その代わり、同じ形を言う仕組みが、
      * 三つ並ぶ（手で書いた Go の型、Go の型から JSON Schema を作る道具、.hozo から JSON Schema を作る道具）うえに、二つの JSON Schema
      * が同じ形かを見る道具が、要る。食い違いを、作れなくするのではなく、見張る道具を、足すことになる。
-     * @adr.consequence 持ち主を移すのは、生成器ができてから。生成したパッケージの置き場は、LANG_ADR103 と REPO_ADR120 が決める。
+     * @adr.consequence 持ち主を移すのは、生成器ができてから。生成したパッケージの置き場は、LANG_ADR103 と REPO_ADR121 が決める。
      * @adr.alternative .hozo から JSON Schema を作り、手で書いた Go の型から作った JSON Schema と、CI で突き合わせて、合っていれば、.hozo
      *   を持ち主にする: プラグインを書く人に配る前から、仕組みが増える。生成に進むときに、突き合わせの道具と、Go の型から JSON Schema
      *   を作る道具を、捨てることになる
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR120〜REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision000.LANG_ADR78)
     @adr.accepted
@@ -31,7 +31,7 @@ namespace hozo.decisions {
      * 直す。
      *
      * この決定は、仕様（ir.hozo）と、生成したパッケージの置き場を、本体のプロジェクトとし、JSON の読み書きは、相乗りのトランスパイラが出す、
-     * とした。この二つは、後の決定が直す: 置き場は LANG_ADR103 と REPO_ADR120、JSON の読み書きを出す者は GO_ADR64 と GO_ADR65。
+     * とした。この二つは、後の決定が直す: 置き場は LANG_ADR103 と REPO_ADR121、JSON の読み書きを出す者は GO_ADR64 と GO_ADR65。
      *
      * @adr.context LANG_ADR78 と LANG_ADR100 は、IR の持ち主を .hozo にする道を、生成だけにした。生成する者を、決める必要があった。パッケージ ir は、
      * 手で書いた Go の型だった。
@@ -39,7 +39,7 @@ namespace hozo.decisions {
      * 要らなくなる。基底 go 自身が ir を使うので、生成物がないと、生成器がビルドできない: 本体の自己生成（make generate）と同じ形で、扱う。
      * @adr.alternative IR 専用の生成器を作り、手で書いていた ir と同じ形の Go を出す: 使う側は直さなくて済むが、同じ .hozo から Go
      *   を出す仕組みが二つになり、ほかの言語の SDK にも、言語ごとに、専用の道具が要る
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR120〜REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision000.LANG_ADR78)
     @adr.accepted
@@ -64,7 +64,7 @@ namespace hozo.decisions {
      *   ただし、IR の JSON を読み書きできることは、Go だけの決まりではない
      * @adr.alternative 語彙 json を作り、値の JSON の形だけを、そこに置く: JSON の一件のための置き場になり、基底が満たす、ほかの約束の行き先が、
      *   ない
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR120〜REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.accepted
     LANG_ADR102;
@@ -73,7 +73,7 @@ namespace hozo.decisions {
      * IR と、プラグインとのやり取りの形の、仕様の置き場は、語彙のプラグイン language（plugins/language/spec/ir.hozo の名前空間 language.ir、
      * plugin.hozo の名前空間 language.plugin）。本体（hozoc）は、language を引用して、自分を実装する。
      *
-     * この決定は、Go の型を出す者を、本体のプロジェクト（language を語彙として読む）とした。後に、REPO_ADR120 が、language
+     * この決定は、Go の型を出す者を、本体のプロジェクト（language を語彙として読む）とした。後に、REPO_ADR121 が、language
      * 自身のプロジェクトが出す形に直す。
      *
      * @adr.context IR と、やり取りの形の仕様は、本体の仕様（名前空間 hozo.ir、hozo.plugin）にあった（LANG_ADR101）。その仕様が言うのは、
@@ -86,7 +86,7 @@ namespace hozo.decisions {
      * @adr.alternative IR と、やり取りの形の仕様を、本体の仕様（main/spec/）に置き、プラグインのプロジェクトへ配る口を、後で作る:
      *   口の形の置き場が、呼ぶ側（本体）の中に残る
      * @adr.alternative IR を配るためだけの、別の語彙のプラグインを作る: 口の設計の置き場が、language と、二つに分かれる
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR120〜REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision100.LANG_ADR101)
     @adr.accepted
@@ -106,7 +106,7 @@ namespace hozo.decisions {
      *   すべての言語の基底が持つ決まりが、この一つの型のために増える
      * @adr.alternative CaseSet の JSON は、文字列か配列の形にし、ir が、この型だけ、手で書いた読み書きを持つ: ir は基底 go
      *   の出力そのもの（LANG_ADR101）、に、例外が一つ残る
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR120〜REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision100.LANG_ADR101)
     @adr.accepted
@@ -126,7 +126,7 @@ namespace hozo.decisions {
      * @adr.alternative 生成した型を使うが、Program の宣言の列には、ポインタを入れる: 直す所は少ないが、「宣言は、ポインタで入れる」が、
      *   仕様にもコンパイラにも現れない、手書きの約束として残り、JSON を読んだ後に、値をポインタへ直す処理が、ir に要る
      * @adr.alternative ir は、手で書いた型を使い続け、生成した型は、JSON の読み書きにだけ使う: 同じ形の型が、二組になり、間の変換を、手で持つ
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR120〜REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision100.LANG_ADR101)
     @adr.accepted
@@ -149,7 +149,7 @@ namespace hozo.decisions {
      *   読みにくくなる
      * @adr.alternative 基底 go が、値の名前と文字列も出す: 基底の出力の形（すべての利用者の、生成物）を変える。要るかどうかは、
      *   ほかの利用者を見てから、決める
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR120〜REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision100.LANG_ADR101)
     @adr.accepted
@@ -168,7 +168,7 @@ namespace hozo.decisions {
      * @adr.alternative 共通の項目を、継承（extends DeclBase）で書き、JSON の項目の順が変わるのを受け入れる: JSON の意味は同じだが、
      *   ゴールデンの差分が、形の変更と区別できない
      * @adr.alternative View を、仕様に書かず、手で書いた Go の型にする: View の JSON の読み書きを、ir が、手で持つことになる
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR120〜REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision100.LANG_ADR101)
     @adr.accepted
@@ -188,14 +188,14 @@ namespace hozo.decisions {
      * （plugins/language/docs/plugin-protocol.md「起動」）は、SDK の一か所に残る。SDK が、やり取りの形と食い違えば、コンパイルで分かる（Run が、
      * Leaves を満たす）。型は、基底の出力の形: 診断の at は、省略可能な項目なので、ポインタ（値どうしの == は、番地の比べになるので、
      * 同じ診断かは、DiagnosticKey で比べる）。空の at は、JSON に出ない（手で書いた型は "at": "" と書いていた。文書は、省けると言っていた）。
-     * 診断の severity は、項目にない（文書は「見ない」と言い、仕様には、なかった）。パッケージの置き場は、REPO_ADR120 が決める。
+     * 診断の severity は、項目にない（文書は「見ない」と言い、仕様には、なかった）。パッケージの置き場は、REPO_ADR121 が決める。
      * @adr.alternative プラグインが、生成した口 Leaves を、直に書く: 手書きの口は、要らないが、出力を回す処理と、Spec と OutputView
      *   を合わせる処理を、すべてのプラグインが持つ
      * @adr.alternative 仕様から、頼みごと（op）を外して、型だけを出す: 生成物は単純になるが、頼みごとが四つあることが、仕様から、なくなる
      * @adr.alternative 型の名前を、手で書いていた SDK の名前（要求の全体が EmitBatch、一回分の頼みが EmitRequest）に合わせて、仕様の model
      *   の名前の方を変える: プラグインのコードは変わらないが、仕様の名前が、文書（plugin-protocol.md）の言い方（emit の要求、emit の応答）から、
      *   ずれる
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR120〜REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision100.LANG_ADR103)
     @adr.accepted
@@ -852,7 +852,7 @@ namespace hozo.decisions {
      *
      * @adr.context インテグレーションテストの口は、`go-http` だけが出していた（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`）。
      *   CLI の入口（`go-cli`）に、同じ形を当てるかを、決めていなかった（#378）。入口を解釈するプラグインは、ほかにも足す予定がある
-     *   （`go-jsonrpc`。決定 REPO_ADR171）。
+     *   （`go-jsonrpc`。決定 REPO_ADR51）。
      * @adr.consequence `go-cli` が、入口の op ごとの、結果ごとのインテグレーションテストの口を出す。これから作る、入口を解釈する標準の
      *   プラグイン（`go-jsonrpc`、ブラウザに出すトランスパイラなど）も、同じく出す。
      * @adr.alternative CLI などは、インテグレーションテストの口を作らず、E2E テストに任せる: 入口の層が結果ごとに決まった形で返すことの

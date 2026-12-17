@@ -14,7 +14,7 @@ namespace hozo.decisions {
     GODESIGN_ADR1;
 
     /**
-     * テストのプラグインの名前を、`go-design` にした（決定 GODESIGN_ADR1、REPO_ADR46 の、仮の名前 `go-e2e` から、変えた）。フローの E2E テストの口だけでなく、要求の入れ物の口も出し、読むのが、設計の図の語彙だから。診断の ID の前置きは、英字だけ（`GODESIGN-n`。`tests/codes_test.go` の形）で、`go-e2e` からは、そのままでは作れない。ファイルは `design.go`、文書は `plugins/go-design/docs/plugin-go-design.md`
+     * テストのプラグインの名前を、`go-design` にした（決定 GODESIGN_ADR1。仮の名前 `go-e2e` から変えた）。フローの E2E テストの口だけでなく、要求の入れ物の口も出し、読むのが、設計の図の語彙だから。診断の ID の前置きは、英字だけ（`GODESIGN-n`。`tests/codes_test.go` の形）で、`go-e2e` からは、そのままでは作れない。ファイルは `design.go`、文書は `plugins/go-design/docs/plugin-go-design.md`
      *
      * 別の案: `go-e2e` のままにして、ID の前置きだけ、別に決める。フローと、要求で、プラグインを二つに分ける
      */
@@ -83,7 +83,7 @@ namespace hozo.decisions {
      * 生成した口を動かすテストは、要求のケースごとの関数に分け、要求の側から呼ぶ。
      * @adr.alternative 仕様と Go のコードの例を、要求のケースの説明に書く: 説明のコメントの中で、行の頭に来たデコレータの形（prd.business.flow
      *   など）が、タグとして読まれる。サンプルの期待する出力と、同じものを、二か所に持つことにもなる
-     * @adr.said １（「REPO_ADR118、MAIN_ADR289、MAIN_ADR290、REPO_ADR119、GOCLI_ADR4、LANG_ADR384、GODESIGN_ADR10、GO_ADR63、HTTP_ADR18、DB_ADR21、VALID_ADR5、MAIN_ADR296 と、REPO_ADR125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
+     * @adr.said １（「REPO_ADR118、MAIN_ADR289、MAIN_ADR290、REPO_ADR118、GOCLI_ADR4、LANG_ADR384、GODESIGN_ADR10、GO_ADR63、HTTP_ADR18、DB_ADR21、VALID_ADR5、MAIN_ADR296 と、REPO_ADR127 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
      */
     @adr.accepted
     GODESIGN_ADR10;
@@ -141,7 +141,7 @@ namespace hozo.decisions {
      * 対象にもならない。
      *
      * @adr.context 要求の分類を、オプション `requirements` で言うことは、文書が「利用者が確かめていない」として、docs/open.md の、
-     *   確かめていない決定の表を指していたが、その表に、行はなく、表は、決定 REPO_ADR78 でなくなったので、決定として持つ。
+     *   確かめていない決定の表を指していたが、その表に、行はなく、表は、決定 REPO_ADR127 でなくなったので、決定として持つ。
      *   要求をなくすときは、ケースを消さずに、印 `prd.retired` を付ける（決定 DESIGN_ADR29）。`go-design` は、オプション
      *   `requirements` に並べた分類の、すべてのケースに、口を作っていた。そのままでは、なくした要求の口が、埋める中身のないまま残り、
      *   なくした要求を指す例外も消えるので、`GODESIGN_REQ14` の warning が出ることになる。`go-cli` の使い方の決まりを語彙のプラグイン
