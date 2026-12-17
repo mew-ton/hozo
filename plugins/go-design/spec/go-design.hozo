@@ -1,4 +1,4 @@
-// go-design 自身の要求（決定 REPO_ADR118、GODESIGN_ADR10）。名前空間 hozo.godesign。**持ち主は、このファイル**: go-design が出す、テストを受け取る口の
+// go-design 自身の要求（決定 REPO_ADR118、GODESIGN_ADR1）。名前空間 hozo.godesign。**持ち主は、このファイル**: go-design が出す、テストを受け取る口の
 // 形と振る舞いは、ここのケースの説明が言う。go-design のほかのことの持ち主は、plugins/go-design/docs/plugin-go-design.md「この文書が決めること」が並べる。
 //
 // plugins/go-design/hozo.toml の単位が、go-design 自身で、要求ごとの、テストの入れ物の口（plugins/go-design/internal/spec/godesigntest の
@@ -13,8 +13,8 @@
  * 受け取る口を出す: フローごとの E2E テストを受け取る口（Requirement.GODESIGN_REQ3（E2E テストの口））と、要求ごとの、テストの入れ物を受け取る口
  * （Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。言語によらない決まり（何を担保するか、誰が何を書くか）の持ち主は docs/test-conventions.md
  * 「E2E テスト」「要求のテスト」で、口を出すトランスパイラが言語に依らず守ることの持ち主は、語彙 prd の約束（plugins/design/spec/prd.hozo）: 要求の
- * テストの入れ物（どのケースが要求か、指している設計、二つの warning）は prd.contracts.RequirementTests（決定 DESIGN_ADR42）、フローの E2E テスト
- * （どの op がフローか、口の振る舞い、フローを断る条件）は prd.contracts.FlowTests（決定 DESIGN_ADR43）。ここは、その Go の形。期待する出力の実物は、サンプル tests/samples/shop-server/ の
+ * テストの入れ物（どのケースが要求か、指している設計、二つの warning）は prd.contracts.RequirementTests（決定 DESIGN_ADR7）、フローの E2E テスト
+ * （どの op がフローか、口の振る舞い、フローを断る条件）は prd.contracts.FlowTests（決定 DESIGN_ADR7）。ここは、その Go の形。期待する出力の実物は、サンプル tests/samples/shop-server/ の
  * gen/flows/flowstest/design.go。
  *
  * 出すのは、口と、それを走らせる関数だけ。フローの配線のコードは、基底が作る（フローの op は、ふつうの配線の op）。テストの中身
@@ -41,7 +41,7 @@ namespace hozo.godesign {
      * - フローの名前空間は、テスト用の単位だけの対象にする（plugins/design/spec/prd.hozo「担い手の種類と、フローの名前空間」）。go-design を並べる単位が、その
      *   テスト用の単位。
      *
-     * 決めた決定: GODESIGN_ADR5、DESIGN_ADR43。
+     * 決めた決定: GODESIGN_ADR5、DESIGN_ADR7。
      */
     GODESIGN_REQ1;
     /**
@@ -67,7 +67,7 @@ namespace hozo.godesign {
      *   ケースの名前と説明、prd.ref の引数。型で、形を変えるのは、フローが値を返すかどうかだけ。
      * - 継ぎ目は宣言しない。基底の出力（配線、Ops、New）は、変えない。
      *
-     * 決めた決定: GODESIGN_ADR2。
+     * 決めた決定: GODESIGN_ADR1。
      */
     GODESIGN_REQ2;
     /**
@@ -94,7 +94,7 @@ namespace hozo.godesign {
      *   名前空間を、どうつなぐか）は、人が書く（HTTP の層を通して走らせる道: 未決: #351）。
      * - ケースを取り出すメソッド（c.SignInAndOrder()）は、そのテストの中で、呼ぶ。
      *
-     * 決めた決定: DESIGN_ADR16、GODESIGN_ADR1、GODESIGN_ADR3、GODESIGN_ADR4、GODESIGN_ADR6、GODESIGN_ADR8、DESIGN_ADR43。
+     * 決めた決定: DESIGN_ADR1、GODESIGN_ADR1、GODESIGN_ADR5、DESIGN_ADR7。
      */
     GODESIGN_REQ3;
     /**
@@ -125,7 +125,7 @@ namespace hozo.godesign {
      *   走らせる側は、アプリの口を、受け取らない。
      * - 要求を、それを確かめる内部の op と、規則の例に結ぶ形: 未決: #176
      *
-     * 決めた決定: DESIGN_ADR17、GODESIGN_ADR5、GODESIGN_ADR8、GODESIGN_ADR12、DESIGN_ADR42。
+     * 決めた決定: DESIGN_ADR7、GODESIGN_ADR5、DESIGN_ADR7。
      */
     GODESIGN_REQ4;
     /**
@@ -137,7 +137,7 @@ namespace hozo.godesign {
      * - どこからも指されていない要求は、コメントの一行が `// 指している設計: なし` になる（Requirement.GODESIGN_REQ14（要求は、どれかの設計から指される）が、warning で
      *   知らせる）。入れ物の口は、指されていなくても、出す。
      *
-     * 決めた決定: GODESIGN_ADR5、GODESIGN_ADR6、DESIGN_ADR42。
+     * 決めた決定: GODESIGN_ADR5、DESIGN_ADR7。
      */
     GODESIGN_REQ5;
 

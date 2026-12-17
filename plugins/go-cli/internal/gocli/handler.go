@@ -4,7 +4,7 @@
 // （パッケージ cli）を作る: `@cli.command` の付いた op ごとにサブコマンドを一つ持つ Main。N のパッケージの置き場と名前は公開の SDK
 // plugins/go/golang で、どの型が `Validate` を持つかは plugins/go-valid/govalid で求める（基底と go-valid の出力は見ない。
 // plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。go-cli にしかない誤りは、診断（GOCLI_REQ12〜GOCLI_REQ14、GOCLI_REQ19）で、
-// @cli.command の付いた op が一つもないことは、warning（GOCLI_REQ20）で返す。語彙 cli の使い方の誤り（CLI_REQ*）は、語彙のプラグイン cli が断る（決定 CLI_ADR2）。
+// @cli.command の付いた op が一つもないことは、warning（GOCLI_REQ20）で返す。語彙 cli の使い方の誤り（CLI_REQ*）は、語彙のプラグイン cli が断る（決定 CLI_ADR1）。
 package gocli
 
 import (

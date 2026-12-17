@@ -550,7 +550,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ### Q1 表の一行の進み具合を、遷移として書けるようにするか
 
-**決まった: 書ける。** 効果が、宛先（`effects 状態.操作`）の後ろの `as` で、受け取った行のケースをどう変えるかを言う（行の遷移。`main/docs/check.md`「行の遷移」、決定 LANG_ADR195、LANG_ADR76、GO_ADR23、GOSQL_ADR12、LANG_ADR195）。このサンプルの書き直しは「難しい問題」の「行の遷移で書いた進み具合」、分かったことは F1 と F50〜F58。事実ごとの表で持つ書き方（`parcels`、`labels`）は、そのまま使っている。
+**決まった: 書ける。** 効果が、宛先（`effects 状態.操作`）の後ろの `as` で、受け取った行のケースをどう変えるかを言う（行の遷移。`main/docs/check.md`「行の遷移」、決定 LANG_ADR195、LANG_ADR76、GO_ADR23、GOSQL_ADR1、LANG_ADR195）。このサンプルの書き直しは「難しい問題」の「行の遷移で書いた進み具合」、分かったことは F1 と F50〜F58。事実ごとの表で持つ書き方（`parcels`、`labels`）は、そのまま使っている。
 
 残っている問い（どれも、決めていない）:
 

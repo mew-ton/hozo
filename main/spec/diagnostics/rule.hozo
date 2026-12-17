@@ -531,7 +531,7 @@ namespace hozo.diagnostics {
      *
      * 説明のコメントの中の、デコレータのタグが指すデコレータが、`@hint` の付いたものでない、または、文字列を一つ取るものでない仕様は、断る（`main/docs/check.md`「コメントの中のタグ」）。
      *
-     * 決めた所と、説明のある所: 決定 DESIGN_ADR45、LANG_ADR295: `main/docs/check.md`「コメントの中のタグ」
+     * 決めた所と、説明のある所: 決定 DESIGN_ADR20、LANG_ADR295: `main/docs/check.md`「コメントの中のタグ」
      */
     @checkedBy(hozo.compiler.verify)
     DEC_REQ25;
@@ -1174,9 +1174,9 @@ namespace hozo.diagnostics {
      *
      * プロジェクトの仕様のファイルが、語彙の名前空間（語彙のファイルが宣言した名前空間）か、その下の名前空間を、`namespace` で書いた（宣言を足した、名前空間を足した）仕様は、断る。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR291、VALID_ADR2。`main/docs/resolve.md`「名前空間の併合と重複」、main/docs/vocab.md「語彙の名前空間」
+     * 決めた所と、説明のある所: 決定 LANG_ADR291、VALID_ADR1。`main/docs/resolve.md`「名前空間の併合と重複」、main/docs/vocab.md「語彙の名前空間」
      *
-     * 形を決めた、ほかの持ち主の決定: VALID_ADR2
+     * 形を決めた、ほかの持ち主の決定: VALID_ADR1
      */
     @checkedBy(hozo.compiler.verify)
     RES_REQ8;

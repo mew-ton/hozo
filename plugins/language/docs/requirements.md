@@ -178,7 +178,7 @@ exception UncheckableArm;
 - デコレータ `error` と、重さ `error.Severity` の宣言の持ち主は `plugins/language/spec/error.hozo`、`prd.ref` と `prd.retired` は `plugins/design/spec/prd.hozo`。
 - **テスト**: プラグインの統合テストが、自分の仕様を読み（`main/hozotest` の `Spec` と `ErrorCodes`）、返すエラーコードが、仕様の例外のコードと、ちょうど同じであることを確かめる。断る要求も、要求なので、要求ごとのテストの口（go-design が作る）を持つ: 口を埋めなければ、コンパイルできない。生成器の不具合のコード（基底 go の `GO-INTERNAL`）は、仕様の誤りではないので、要求も例外も持たず、この突き合わせに入らない（持ち主は `plugins/go/docs/plugin-go.md`「診断」）。
 - エラーコードと重さは、今、プラグインの Go のコードが、手で写す（`go-valid` の `codeValidHome` など）。仕様の例外から出すか: 未決: #373
-- **語彙のプラグイン（http、db、valid、cli）は、要求を、二つの分類に持つ**（決定 LANG_ADR109）。番号は、語彙ごとに一続きで、約束が先、使い方の決まりが後（`HTTP_REQ1`〜`HTTP_REQ6` と、`HTTP_REQ7`〜）。`cli` だけは、約束のケースが中身を言う名前（`Run.Arguments`）で、番号は、使い方の決まりにだけ付く（`CLI_REQ1`〜。決定 CLI_ADR1、CLI_ADR2）。
+- **語彙のプラグイン（http、db、valid、cli）は、要求を、二つの分類に持つ**（決定 LANG_ADR109）。番号は、語彙ごとに一続きで、約束が先、使い方の決まりが後（`HTTP_REQ1`〜`HTTP_REQ6` と、`HTTP_REQ7`〜）。`cli` だけは、約束のケースが中身を言う名前（`Run.Arguments`）で、番号は、使い方の決まりにだけ付く（`CLI_REQ1`〜。決定 CLI_ADR1）。
 
   | 分類 | 言うこと | 置き場 |
   |---|---|---|

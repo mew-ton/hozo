@@ -16,8 +16,8 @@
  *
  * 言語によらない決まり（何を担保するか、誰が何を書くか、ラベル）の持ち主は docs/test-conventions.md「E2E テスト」「要求のテスト」で、
  * 口を出すトランスパイラが言語に依らず守ることの持ち主は、語彙 prd の約束（plugins/design/spec/prd.hozo）: 要求のテストの入れ物（どのケースが要求か、
- * 指している設計、二つの warning）は prd.contracts.RequirementTests（決定 DESIGN_ADR42）、フローの E2E テスト（どの op がフローか、口の振る舞い、
- * フローを断る条件）は prd.contracts.FlowTests（決定 DESIGN_ADR43）。ここは、その Rust の形。
+ * 指している設計、二つの warning）は prd.contracts.RequirementTests（決定 DESIGN_ADR7）、フローの E2E テスト（どの op がフローか、口の振る舞い、
+ * フローを断る条件）は prd.contracts.FlowTests（決定 DESIGN_ADR7）。ここは、その Rust の形。
  *
  * 出すのは、口と、それを走らせる関数だけ。フローの配線のコードは、基底が作る（フローの op は、ふつうの配線の op）。テストの中身（given、then、
  * 要求の入れ物の中）は、人か AI が書く。人が書くのは、口を満たす型と、走らせる関数を呼ぶ、テスト
@@ -48,7 +48,7 @@ namespace hozo.rustdesign {
      * - フローも要求もない単位のファイルは `Requirement.RUSTDESIGN_REQ2`（出力）、warning の条件は `Requirement.RUSTDESIGN_REQ8`（rust-design を並べた単位は、
      *   フローか、要求を持つ）。
      *
-     * 決めた決定: RUSTDESIGN_ADR7、DESIGN_ADR42、DESIGN_ADR43。
+     * 決めた決定: RUSTDESIGN_ADR7。
      */
     RUSTDESIGN_REQ1;
 
@@ -97,7 +97,7 @@ namespace hozo.rustdesign {
      *   要求があれば、`Requirements`、`run_requirements`（形は `Requirement.RUSTDESIGN_REQ3`（要求の、テストの入れ物の口））。宣言の間は、一行空ける。
      * - 足す公開の名前は、`<Op>FlowCase`、`FlowCases`、`run_flows`、`Requirements`、`run_requirements`。相乗りのファイルは、自分のモジュールなので、基底の
      *   名前とも、ほかの相乗りの名前とも、当たらない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「相乗りのファイル」）。`<Op>FlowCase` どうしは、
-     *   当たらない（決定 RUSTDESIGN_ADR8）。人のコードは、`<N のパス>::rust_design::run_flows` の
+     *   当たらない（決定 RUSTDESIGN_ADR7）。人のコードは、`<N のパス>::rust_design::run_flows` の
      *   ように書く。
      * - 名前は、どれも、完全なパスで書く（`hozo_runtime::testing::Suite`、N の入口の口 `crate::flows::Ops`、型 `crate::shop::Order`）。`use` は、書かない。
      *   パスの作り方は、基底と同じ（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「モジュールとパス」）で、`rustlang.Types` で求める。
@@ -183,7 +183,7 @@ namespace hozo.rustdesign {
      *   決めていない（未決: #427）。
      * - `run_requirements` の中の名前（`c`、`s`、`t`）は、仕様の名前と当たらない: 仕様の名前は、`c.` の後ろと、文字列のリテラルの中にだけ書く。
      *
-     * 決めた決定: RUSTDESIGN_ADR2。
+     * 決めた決定: RUSTDESIGN_ADR7。
      */
     RUSTDESIGN_REQ3;
 
@@ -194,7 +194,7 @@ namespace hozo.rustdesign {
      * - コメントの一行は、`/// 指している設計: <宣言の FQN を「、」で>`。指している設計がなければ、`/// 指している設計: なし`
      *   （`Requirement.RUSTDESIGN_REQ9`（要求は、どれかの設計から指される）が、warning で知らせる）。入れ物の口は、指されていなくても、出す。
      *
-     * 決めた決定: DESIGN_ADR42。
+     * 決めた決定: DESIGN_ADR7。
      */
     RUSTDESIGN_REQ4;
 
@@ -219,7 +219,7 @@ namespace hozo.rustdesign {
      * ここで断る）。ほかの `_` で始まる名前は、それだけでは断らない: メソッドの名前は、関数の形にする（`_R` → `r`）。
      * `Requirements` と `run_requirements` が、ほかの名前と当たらないことは、`Requirement.RUSTDESIGN_REQ2`（出力）。
      *
-     * 決めた決定: RUSTDESIGN_ADR6。
+     * 決めた決定: RUSTDESIGN_ADR7。
      */
     RUSTDESIGN_REQ6;
 
@@ -327,7 +327,7 @@ namespace hozo.rustdesign {
      * - `run_flows` の中の名前（`ops`、`c`、`s`、`k`、`got`、`given`、`then`、`err`）は、仕様の名前と当たらない: 仕様の名前は、`c.`、`ops.`、`k.` の後ろと、
      *   文字列のリテラルの中にだけ書く。
      *
-     * 決めた決定: RUSTDESIGN_ADR7、DESIGN_ADR43。
+     * 決めた決定: RUSTDESIGN_ADR7。
      */
     RUSTDESIGN_REQ10;
 
@@ -361,7 +361,7 @@ namespace hozo.rustdesign {
     RUSTDESIGN_REQ14;
 
     /**
-     * フローのケースの型の名前は、当たらない（欠番。決定 RUSTDESIGN_ADR8）。
+     * フローのケースの型の名前は、当たらない（欠番。決定 RUSTDESIGN_ADR7）。
      *
      * 二つのフローの `<Op>FlowCase`（`Requirement.RUSTDESIGN_REQ10`（E2E テストの口））が、同じ名前になる仕様を、断っていた。
      */

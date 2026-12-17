@@ -304,10 +304,10 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 | `main/spec/lsp.hozo` の `hozo.lsp.server`（言語サーバー自身の要求。本体の `main/hozo.toml` の三つ目の単位。決定 MAIN_ADR1） | `main/internal/gen/hozo/lsp/server/**` | 同じ |
 | `plugins/go/spec/go.hozo`（go 自身の要求。`plugins/go/hozo.toml` のプロジェクト。決定 GO_ADR10） | `plugins/go/internal/spec/**` | 同じ |
 | `plugins/rust/spec/rust.hozo`（rust 自身の要求）と `plugins/language/spec/language.hozo`（言語の基底への約束。`plugins/rust/hozo.toml` のプロジェクトが、設定の `vocabularies` で読む。決定 LANG_ADR102） | `plugins/rust/internal/spec/**` | 同じ |
-| `plugins/go-cli/spec/go-cli.hozo`（go-cli 自身の要求。`plugins/go-cli/hozo.toml` のプロジェクト。決定 GOCLI_ADR4） | `plugins/go-cli/internal/spec/**` | 同じ |
-| `plugins/go-design/spec/go-design.hozo`（go-design 自身の要求。`plugins/go-design/hozo.toml` のプロジェクト。決定 GODESIGN_ADR10） | `plugins/go-design/internal/spec/**` | 同じ |
-| `plugins/go-http/spec/go-http.hozo`（go-http 自身の要求）と `plugins/http/spec/http.hozo`（語彙 http の約束。`plugins/go-http/hozo.toml` のプロジェクトが、設定の `vocabularies` で読む。決定 HTTP_ADR18） | `plugins/go-http/internal/spec/**` | 同じ |
-| `plugins/go-sqlite/spec/go-sqlite.hozo`（go-sqlite 自身の要求）と `plugins/db/spec/db.hozo`（語彙 db の約束。`plugins/go-sqlite/hozo.toml` のプロジェクトが、設定の `vocabularies` で読む。決定 DB_ADR21） | `plugins/go-sqlite/internal/spec/**` | 同じ |
+| `plugins/go-cli/spec/go-cli.hozo`（go-cli 自身の要求。`plugins/go-cli/hozo.toml` のプロジェクト。決定 GOCLI_ADR1） | `plugins/go-cli/internal/spec/**` | 同じ |
+| `plugins/go-design/spec/go-design.hozo`（go-design 自身の要求。`plugins/go-design/hozo.toml` のプロジェクト。決定 GODESIGN_ADR1） | `plugins/go-design/internal/spec/**` | 同じ |
+| `plugins/go-http/spec/go-http.hozo`（go-http 自身の要求）と `plugins/http/spec/http.hozo`（語彙 http の約束。`plugins/go-http/hozo.toml` のプロジェクトが、設定の `vocabularies` で読む。決定 HTTP_ADR5） | `plugins/go-http/internal/spec/**` | 同じ |
+| `plugins/go-sqlite/spec/go-sqlite.hozo`（go-sqlite 自身の要求）と `plugins/db/spec/db.hozo`（語彙 db の約束。`plugins/go-sqlite/hozo.toml` のプロジェクトが、設定の `vocabularies` で読む。決定 DB_ADR5） | `plugins/go-sqlite/internal/spec/**` | 同じ |
 | `plugins/go-valid/spec/go-valid.hozo`（go-valid 自身の要求）と `plugins/valid/spec/valid.hozo`（語彙 valid の約束。`plugins/go-valid/hozo.toml` のプロジェクトが、設定の `vocabularies` で読む。決定 VALID_ADR5） | `plugins/go-valid/internal/spec/**` | 同じ |
 | `plugins/rust-valid/spec/rust-valid.hozo`（rust-valid 自身の要求）と `plugins/valid/spec/valid.hozo`（語彙 valid の約束。`plugins/rust-valid/hozo.toml` のプロジェクトが、設定の `vocabularies` で読む） | `plugins/rust-valid/internal/spec/**` | 同じ |
 | `plugins/rust-design/spec/rust-design.hozo`（rust-design 自身の要求。`plugins/rust-design/hozo.toml` のプロジェクト） | `plugins/rust-design/internal/spec/**` | 同じ |
@@ -315,7 +315,7 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 | `plugins/http/spec/requirements.hozo`（語彙のプラグイン http 自身の要求: 語彙 http の、使い方の決まり。`plugins/http/hozo.toml` のプロジェクト。決定 LANG_ADR109） | `plugins/http/internal/spec/**` | 同じ |
 | `plugins/db/spec/requirements.hozo`（語彙のプラグイン db 自身の要求: 語彙 db の、使い方の決まり。`plugins/db/hozo.toml` のプロジェクト。決定 LANG_ADR109） | `plugins/db/internal/spec/**` | 同じ |
 | `plugins/valid/spec/requirements.hozo`（語彙のプラグイン valid 自身の要求: 語彙 valid の、使い方の決まり。`plugins/valid/hozo.toml` のプロジェクト。決定 LANG_ADR109） | `plugins/valid/internal/spec/**` | 同じ |
-| `plugins/cli/spec/requirements.hozo`（語彙のプラグイン cli 自身の要求: 語彙 cli の、使い方の決まり。`plugins/cli/hozo.toml` のプロジェクト。決定 CLI_ADR2） | `plugins/cli/internal/spec/**` | 同じ |
+| `plugins/cli/spec/requirements.hozo`（語彙のプラグイン cli 自身の要求: 語彙 cli の、使い方の決まり。`plugins/cli/hozo.toml` のプロジェクト。決定 CLI_ADR1） | `plugins/cli/internal/spec/**` | 同じ |
 | `apps/common/spec/common.hozo`、`apps/config/spec/config.hozo`、`apps/analyzer/spec/analyzer.hozo`、`cli/spec/cli.hozo`（作り直す hozoc のプロジェクトの設計。プロジェクトは、その `hozo.toml`。決定 REPO_ADR175） | プロジェクトごとに、`<ルート>/src/generated/**`（Rust） | 同じ |
 
 生成物はコミットする。CI で生成し直して差分がないことを確かめる（`docs/testing.md`「生成物の一致」）。
@@ -340,4 +340,4 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 - 生成物の形が変わる変更（`Leaves` や状態の単位のメソッドの形、IR の構造）は、`make generate` が、手順 3 で止まる。二つのビルドを順に行って一度で越える形に、`tools/selfgen` を直す（決定 REPO_ADR146。作業: #267）。
 - 置き場が壊れて 1 のビルドが通らないときは、`main/internal/gen/` を git で元に戻してからやり直す。`tools/selfgen` は、自分のモジュールで、ほかのモジュールを使わないので、そのときも動く。
 
-この節の細部は、決定 GOHTTP_ADR23、REPO_ADR121 が決めた。
+この節の細部は、決定 GOHTTP_ADR1、REPO_ADR121 が決めた。

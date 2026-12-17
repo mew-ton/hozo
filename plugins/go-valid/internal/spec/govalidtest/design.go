@@ -13,14 +13,14 @@ type Requirements interface {
 	// 規則の写しは `govalid.HasValidate`（`plugins/valid/validvocab` の `Checked` の、scalar と model）。
 	//
 	// - union は `Validate` を持たない: union のインターフェースには、メソッドを足せない。
-	// - **union のアームの検証**（`plugins/valid/spec/valid.hozo` の `Check.Order` の union）の Go の書き方（決定 GOHTTP_ADR9 に合わせて決めた。決定 GOVALID_ADR3、GOVALID_ADR4）: union をフィールドの型に持つ model の `Validate` が、実行時に、値が `Validate() error` を持つかを見て、呼ぶ（`Requirement.GOVALID_REQ4`（model の Validate） の表）。アームの値の Go の型（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の「union」）が `Validate` を持つのは、次の二つ:
+	// - **union のアームの検証**（`plugins/valid/spec/valid.hozo` の `Check.Order` の union）の Go の書き方（決定 GOHTTP_ADR1 に合わせて決めた。決定 GOVALID_ADR1）: union をフィールドの型に持つ model の `Validate` が、実行時に、値が `Validate() error` を持つかを見て、呼ぶ（`Requirement.GOVALID_REQ4`（model の Validate） の表）。アームの値の Go の型（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の「union」）が `Validate` を持つのは、次の二つ:
 	//   - アームの型が、union と同じ名前空間の model で、その model が `Validate` を持つ（その構造体が、アームの値）。
 	//   - アームの型が、`Validate` を持つ型への `ref` で、アームの値が、包む型（別の名前空間の model、scalar）。包む型に、`Validate` を出す（`Requirement.GOVALID_REQ2`（出力するファイル））。
 	//
 	// - そのほかの形のアームの中に、`Validate` を持つ型がある仕様は、`Requirement.GOVALID_REQ8` が断る。
 	// - `View` が見る側のために合成した model（基底が出さない: 言語の約束 `language.contracts.Base.Targets`。`plugins/language/spec/language.hozo`）は、確かめる型に数えない（`Check.Targets`）。Go の型にもならない。
 	//
-	// このケースの細部は、決定 GOVALID_ADR8 が決めた。
+	// このケースの細部は、決定 GOVALID_ADR1 が決めた。
 	// 指している設計: なし
 	GOVALID_REQ1(t *testing.T)
 	// GOVALID_REQ2 は、要求 hozo.govalid.Requirement.GOVALID_REQ2: 出力するファイル。
@@ -92,10 +92,10 @@ type Requirements interface {
 	// | union（`arms`）への `ref` | `if u0, ok := m.<F>.(interface{ Validate() error }); ok { violations = validAppend(violations, "<フィールド名>", u0.Validate()) }`。値が当たっているアームの値が、`Validate` を持てば、呼ぶ（値のない、省略可能な union は、インターフェースが `nil` で、当たらない）。配列やインデックスの model の中では、番号は、その深さ（`u1`、…） |
 	// | インデックスの model への `ref`（値の型が T） | `for _, k0 := range validKeys(m.<F>) { x0 := m.<F>[k0]; … }`（`validKeys` は、キーを、文字列の `<` の順に並べ替えて返す補助の関数）の中で、値 `x0` について 1。道は `"<フィールド名>["+string(k0)+"]"` |
 	//
-	// - 省略可能な array と、省略可能な、インデックスの model は、Go でポインタにならない（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`）ので、`nil` を確かめずに、`array(T)` の行と、インデックスの model の行のまま回す（`nil` の値は、回らない）。ただし、型が `T[]?` のフィールドに付いた `@valid.length`（2）は、`if m.<F> != nil { … }` の中に置く（確かめるかの決まりは、`plugins/valid/spec/valid.hozo` の `Check.Order` の `optional(T)` の行。決定 VALID_ADR9）。
+	// - 省略可能な array と、省略可能な、インデックスの model は、Go でポインタにならない（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`）ので、`nil` を確かめずに、`array(T)` の行と、インデックスの model の行のまま回す（`nil` の値は、回らない）。ただし、型が `T[]?` のフィールドに付いた `@valid.length`（2）は、`if m.<F> != nil { … }` の中に置く（確かめるかの決まりは、`plugins/valid/spec/valid.hozo` の `Check.Order` の `optional(T)` の行。決定 VALID_ADR5）。
 	// - 入れ子の番号は、配列とインデックスの model で通しに振る（`x0` の中の `k1`、`x1`）。
 	//
-	// このケースの細部は、決定 GOVALID_ADR4 が決めた。
+	// このケースの細部は、決定 GOVALID_ADR1 が決めた。
 	// 指している設計: なし
 	GOVALID_REQ4(t *testing.T)
 	// GOVALID_REQ5 は、要求 hozo.govalid.Requirement.GOVALID_REQ5: 制約の条件の、Go の式。
@@ -113,7 +113,7 @@ type Requirements interface {
 	//
 	// - 「元の型」は、`plugins/valid/docs/plugin-valid.md`「制約」の言うもの。
 	// - 違反は `violations = append(violations, runtime.Violation{Path: "<パス>", Constraint: "<違反の名前>"})`。違反の名前は、`plugins/valid/spec/valid.hozo` の `Constraint.VALID_REQ1`（通す値と、違反の名前） の表のもの。
-	// - **標準でない `valid` の制約**（名前空間 `valid` の、標準の五つのほかのデコレータ）は、中身を人が書くもので、`Validate()` に実装を渡す形がまだない（未決: #355）。使われた仕様は、`Requirement.GOVALID_REQ9` が断る。`valid` は、語彙の名前空間なので、仕様からは、足せない（main/docs/vocab.md「語彙の名前空間」。RES_REQ8）: 足せるのは、ほかのプラグインの語彙のファイルだけ（決定 VALID_ADR2）。設計書 §6.5 の、利用者の自前の制約は、利用者の名前空間のデコレータ（`@server.checkDigit`）で、go-valid は、読まない。
+	// - **標準でない `valid` の制約**（名前空間 `valid` の、標準の五つのほかのデコレータ）は、中身を人が書くもので、`Validate()` に実装を渡す形がまだない（未決: #355）。使われた仕様は、`Requirement.GOVALID_REQ9` が断る。`valid` は、語彙の名前空間なので、仕様からは、足せない（main/docs/vocab.md「語彙の名前空間」。RES_REQ8）: 足せるのは、ほかのプラグインの語彙のファイルだけ（決定 VALID_ADR1）。設計書 §6.5 の、利用者の自前の制約は、利用者の名前空間のデコレータ（`@server.checkDigit`）で、go-valid は、読まない。
 	// 指している設計: なし
 	GOVALID_REQ5(t *testing.T)
 	// GOVALID_REQ6 は、要求 hozo.govalid.Requirement.GOVALID_REQ6: 違反の形。
@@ -149,7 +149,7 @@ type Requirements interface {
 	// 標準でない `valid` の制約（ほかのプラグインの語彙のファイルが、名前空間 `valid` に足したデコレータ）が付いた仕様は、断る:
 	// 中身を人が書く制約に、実装を渡す形が、まだない（`Requirement.GOVALID_REQ5`（制約の条件の、Go の式））。
 	//
-	// 名前空間 `valid` に、デコレータを足せるのが、ほかのプラグインの語彙のファイルだけであることは、ほかの持ち主の決定 VALID_ADR2。
+	// 名前空間 `valid` に、デコレータを足せるのが、ほかのプラグインの語彙のファイルだけであることは、ほかの持ち主の決定 VALID_ADR1。
 	// 指している設計: hozo.govalid.CustomConstraint
 	GOVALID_REQ9(t *testing.T)
 	// GOVALID_REQ10 は、要求 hozo.govalid.Requirement.GOVALID_REQ10: `Validate` を持つ model は、`validate` という名前のフィールドを持たない。
@@ -178,10 +178,10 @@ type Requirements interface {
 	// - **違反の名前**は、違反を伝えるときに、どの制約に合わなかったかを言う名前（HTTP では、`http.BadRequest` の `violations` の `constraint`: `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`）。デコレータの名前と同じ。**例外は一つ**: 配列のフィールドに付けた `length` の違反は、`count`（文字列の長さの違反 `length` と、言い分ける）。
 	// - **配列のフィールドに付けた `length` が、要素に掛かることは、ない。** 要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`plugins/valid/docs/plugin-valid.md`「制約」）。
 	// - **数は、丸めずに比べる**: 元の型が `int` の値は、2^53 を超える整数も、そのまま `value` と比べる。
-	// - **正規表現の文法は、RE2**（<https://github.com/google/re2/wiki/Syntax>。後読み、後方参照は、ない）。RE2 に決める理由: 当たるかどうかが、言語の正規表現の実装の違いで変わらないように、文法を一つに決める。RE2 は、当てるのに掛かる時間が、値の長さに比例する。作れる正規表現の上限（作った後の大きさ、入れ子の深さ、繰り返しの数）は、語彙は決めない: 上限は、トランスパイラが選んだ、正規表現の実装に任せる（決定 VALID_ADR10、LANG_ADR80）。
+	// - **正規表現の文法は、RE2**（<https://github.com/google/re2/wiki/Syntax>。後読み、後方参照は、ない）。RE2 に決める理由: 当たるかどうかが、言語の正規表現の実装の違いで変わらないように、文法を一つに決める。RE2 は、当てるのに掛かる時間が、値の長さに比例する。作れる正規表現の上限（作った後の大きさ、入れ子の深さ、繰り返しの数）は、語彙は決めない: 上限は、トランスパイラが選んだ、正規表現の実装に任せる（決定 VALID_ADR5、LANG_ADR80）。
 	// - 一つの先に付けた制約は、値が、すべてを通らなければならない。
 	//
-	// このケースの細部は、決定 GOVALID_ADR2、VALID_ADR1、VALID_ADR3 が決めた。
+	// このケースの細部は、決定 GOVALID_ADR1 が決めた。
 	// 指している設計: なし
 	VALID_REQ1(t *testing.T)
 	// VALID_REQ2 は、要求 valid.contracts.Constraint.VALID_REQ2: 形式。`format(name)` の `name` は、次の四つ（ほかの名前の仕様は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ6`（`format` の `name` は、決まった四つの形式の名前のどれか）が断る。形式を足す道: 未決: #355）。
@@ -238,7 +238,7 @@ type Requirements interface {
 	//
 	// | フィールドの型 | 確かめ方 |
 	// |---|---|
-	// | `optional(T)` | 値があれば、その値について 1 と 2。値がなければ、確かめない。型が `T[]?` のフィールドに付いた `length`（要素の数）も、値がなければ確かめず、値が空の配列なら、要素の数 0 として確かめる（値がないことと、空の配列は、別の値: `plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`。決定 VALID_ADR9） |
+	// | `optional(T)` | 値があれば、その値について 1 と 2。値がなければ、確かめない。型が `T[]?` のフィールドに付いた `length`（要素の数）も、値がなければ確かめず、値が空の配列なら、要素の数 0 として確かめる（値がないことと、空の配列は、別の値: `plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`。決定 VALID_ADR5） |
 	// | `array(T)` | 要素を、添字の順に、要素ごとに 1。その後に、配列のフィールドに付いた `length`（要素の数に掛かる）を、2 として |
 	// | インデックスの model への `ref`（値の型が T） | 値を、キーの順（キーの文字列の、バイトの辞書順）に、値ごとに 1。キーは、確かめない |
 	//

@@ -15,7 +15,7 @@ type Requirements interface {
 	// `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」）の `impl` は、基底が出し、このメソッドを呼ぶ。
 	//
 	//   - **確かめる型**（`plugins/valid/spec/valid.hozo` の `Check.Targets`（確かめる型））のメソッドは、その型の制約を確かめる（`Requirement.RUSTVALID_REQ3`
-	//     （scalar の validate）、`Requirement.RUSTVALID_REQ4`（model と union の validate））。規則の写しは、`plugins/valid/validvocab` の `Checked`（決定 VALID_ADR8）。
+	//     （scalar の validate）、`Requirement.RUSTVALID_REQ4`（model と union の validate））。規則の写しは、`plugins/valid/validvocab` の `Checked`（決定 VALID_ADR5）。
 	//   - 確かめる型でない型のメソッドは、`Ok(())` を返す（`Requirement.RUSTVALID_REQ2`（出力するファイル））。
 	//   - union の形は、`Requirement.RUSTVALID_REQ4`（model と union の validate）の「union」。確かめる scalar か model への `ref` でないアームの
 	//     中に、確かめる型がある仕様は、`Requirement.RUSTVALID_REQ8` が断る（断る範囲は、未決: #522）。
@@ -140,7 +140,7 @@ type Requirements interface {
 	//
 	// | フィールドの型 | 形 |
 	// |---|---|
-	// | `optional(T)` | `if let Some(x<n>) = <参照> { … }` の中で、`x<n>` を確かめる値として、1 と 2（フィールドの型そのものが `optional` なら、2 も、この中。型が `T[]?` のフィールドに値がないとき、`length` も確かめない: 決定 VALID_ADR9） |
+	// | `optional(T)` | `if let Some(x<n>) = <参照> { … }` の中で、`x<n>` を確かめる値として、1 と 2（フィールドの型そのものが `optional` なら、2 も、この中。型が `T[]?` のフィールドに値がないとき、`length` も確かめない: 決定 VALID_ADR5） |
 	// | `array(T)` | `for (i<n>, x<n>) in <受け手>.iter().enumerate() { … }` の中で、要素 `x<n>` について 1。道は `&format!("<フィールド名>[{i<n>}]")`（入れ子の配列は `[{i0}][{i1}]`）。その後に、配列のフィールドに付いた `@valid.length` を、2 として |
 	// | インデックスの model への `ref`（値の型が T） | `for (k<n>, x<n>) in &<受け手>.0 { … }` の中で、値 `x<n>` について 1。道は `&format!("<フィールド名>[{k<n>}]")`。キーの型が scalar なら、`&format!("<フィールド名>[{}]", k<n>.0)`（元が scalar なら、核の型まで `.0` を重ねる）。基底の表（`std::collections::BTreeMap`）は、キーの順（キーの文字列の、バイトの辞書順）に回る |
 	//
@@ -246,7 +246,7 @@ type Requirements interface {
 	//
 	// - rust-valid の出力は、`append` の `path` に、`plugins/valid/spec/valid.hozo` の `Check.Path`（違反の道）の、その値への道（配列の添字とキーを含む）を書く。前置の決まりは、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」。
 	// - `Pattern` は、正規表現を、初めて `is_match` を呼んだときに、一度だけ作る。作れなければ、正規表現を名指しして、パニックする（rust-valid が書く正規表現は、クレート `regex` の文法に合う。作れないのは、`regex` の上限（作った後の大きさ、木の入れ子の深さ）を超えるとき。`Requirement.RUSTVALID_REQ5`（制約の条件の、Rust の式）の「pattern」の「正規表現を、何で作るか」）。
-	// - `check_format` の四つの形式は、`Constraint.VALID_REQ2`（形式）の表の文を、そのまま実装する（決定 RUSTVALID_ADR7。`uri` と `date-time` の表の文が決め切っていない所: 未決: #518）。
+	// - `check_format` の四つの形式は、`Constraint.VALID_REQ2`（形式）の表の文を、そのまま実装する（決定 RUSTVALID_ADR4。`uri` と `date-time` の表の文が決め切っていない所: 未決: #518）。
 	// 指している設計: なし
 	RUSTVALID_REQ6(t *testing.T)
 	// RUSTVALID_REQ7 は、要求 hozo.rustvalid.Requirement.RUSTVALID_REQ7: 別の名前空間の確かめる型を使うなら、その型の置き場の単位は、rust-valid を並べている。
@@ -269,7 +269,7 @@ type Requirements interface {
 	// 標準でない `valid` の制約（ほかのプラグインの語彙のファイルが、名前空間 `valid` に足したデコレータ）が付いた仕様は、断る: 中身を人が書く制約に、
 	// 実装を渡す形が、まだない（未決: #355）。
 	//
-	// 名前空間 `valid` に、デコレータを足せるのが、ほかのプラグインの語彙のファイルだけであることは、ほかの持ち主の決定 VALID_ADR2。
+	// 名前空間 `valid` に、デコレータを足せるのが、ほかのプラグインの語彙のファイルだけであることは、ほかの持ち主の決定 VALID_ADR1。
 	// 指している設計: hozo.rustvalid.CustomConstraint
 	RUSTVALID_REQ9(t *testing.T)
 	// RUSTVALID_REQ10 は、要求 hozo.rustvalid.Requirement.RUSTVALID_REQ10: 設定 `[emit.options.rust-valid]` は、キーを持たない。
@@ -293,10 +293,10 @@ type Requirements interface {
 	// - **違反の名前**は、違反を伝えるときに、どの制約に合わなかったかを言う名前（HTTP では、`http.BadRequest` の `violations` の `constraint`: `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`）。デコレータの名前と同じ。**例外は一つ**: 配列のフィールドに付けた `length` の違反は、`count`（文字列の長さの違反 `length` と、言い分ける）。
 	// - **配列のフィールドに付けた `length` が、要素に掛かることは、ない。** 要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`plugins/valid/docs/plugin-valid.md`「制約」）。
 	// - **数は、丸めずに比べる**: 元の型が `int` の値は、2^53 を超える整数も、そのまま `value` と比べる。
-	// - **正規表現の文法は、RE2**（<https://github.com/google/re2/wiki/Syntax>。後読み、後方参照は、ない）。RE2 に決める理由: 当たるかどうかが、言語の正規表現の実装の違いで変わらないように、文法を一つに決める。RE2 は、当てるのに掛かる時間が、値の長さに比例する。作れる正規表現の上限（作った後の大きさ、入れ子の深さ、繰り返しの数）は、語彙は決めない: 上限は、トランスパイラが選んだ、正規表現の実装に任せる（決定 VALID_ADR10、LANG_ADR80）。
+	// - **正規表現の文法は、RE2**（<https://github.com/google/re2/wiki/Syntax>。後読み、後方参照は、ない）。RE2 に決める理由: 当たるかどうかが、言語の正規表現の実装の違いで変わらないように、文法を一つに決める。RE2 は、当てるのに掛かる時間が、値の長さに比例する。作れる正規表現の上限（作った後の大きさ、入れ子の深さ、繰り返しの数）は、語彙は決めない: 上限は、トランスパイラが選んだ、正規表現の実装に任せる（決定 VALID_ADR5、LANG_ADR80）。
 	// - 一つの先に付けた制約は、値が、すべてを通らなければならない。
 	//
-	// このケースの細部は、決定 GOVALID_ADR2、VALID_ADR1、VALID_ADR3 が決めた。
+	// このケースの細部は、決定 GOVALID_ADR1 が決めた。
 	// 指している設計: なし
 	VALID_REQ1(t *testing.T)
 	// VALID_REQ2 は、要求 valid.contracts.Constraint.VALID_REQ2: 形式。`format(name)` の `name` は、次の四つ（ほかの名前の仕様は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ6`（`format` の `name` は、決まった四つの形式の名前のどれか）が断る。形式を足す道: 未決: #355）。
@@ -353,7 +353,7 @@ type Requirements interface {
 	//
 	// | フィールドの型 | 確かめ方 |
 	// |---|---|
-	// | `optional(T)` | 値があれば、その値について 1 と 2。値がなければ、確かめない。型が `T[]?` のフィールドに付いた `length`（要素の数）も、値がなければ確かめず、値が空の配列なら、要素の数 0 として確かめる（値がないことと、空の配列は、別の値: `plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`。決定 VALID_ADR9） |
+	// | `optional(T)` | 値があれば、その値について 1 と 2。値がなければ、確かめない。型が `T[]?` のフィールドに付いた `length`（要素の数）も、値がなければ確かめず、値が空の配列なら、要素の数 0 として確かめる（値がないことと、空の配列は、別の値: `plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`。決定 VALID_ADR5） |
 	// | `array(T)` | 要素を、添字の順に、要素ごとに 1。その後に、配列のフィールドに付いた `length`（要素の数に掛かる）を、2 として |
 	// | インデックスの model への `ref`（値の型が T） | 値を、キーの順（キーの文字列の、バイトの辞書順）に、値ごとに 1。キーは、確かめない |
 	//

@@ -4,7 +4,7 @@
 
 トランスパイラ `go-sqlite`（プラグインは `plugins/go-sqlite/`）の、診断の補足（「診断」）。`go-sqlite` は、`db` の語彙の付いた状態を、SQLite の表と、その上の読み書きにし、Go の基底 `go`（`plugins/go/spec/go.hozo`）に相乗りする。
 
-ほかのことの持ち主（決定 DB_ADR21）:
+ほかのことの持ち主（決定 DB_ADR5）:
 
 - 生成する Go のコード（表を作る SQL、状態の単位の実装、継ぎ目の実装、補助）と、しまい方の決まり: `plugins/go-sqlite/spec/go-sqlite.hozo` の要求 `hozo.gosqlite.Requirement`。
 - 保存先によらない約束（`read` と効果が、表に何をするか。条件に合う行、トランザクション）: `plugins/db/spec/db.hozo` の分類 `db.contracts.Storage`。go-sqlite の単体テストが、これも満たす。
@@ -31,5 +31,5 @@
 - 基底のオプション `module` がないことは、基底が報告する（GO_REQ22。`plugins/go/docs/plugin-go.md`「診断」）。このトランスパイラは、型のパッケージの import パスを求められないので、ファイルを返さず、GO_REQ22 も重ねて返さない。上の診断は、そのときも返す。
 - `@db.table` は、どの保存先かを言わない。同じ `@db.table` の状態を別の保存先にするのは、別のトランスパイラを並べた別の単位（か、人が書く実装）。`@db.key` / `@db.unique` / `@db.ref` の意味（重なれば失敗する、など）は、このトランスパイラの出力にしかなく、ほかの実装が同じ振る舞いをすることは、仕様からは言えない。`@db.transaction` の約束（`plugins/db/spec/db.hozo` の `Storage.DB_REQ10`（すべて起きるか、どれも起きない））は、語彙を出すトランスパイラが満たすもので、人が書く実装が同じ振る舞いをすることは、仕様からは言えない。
 
-この節の細部は、決定 DB_ADR17、GOSQL_ADR21 が決めた。
+この節の細部は、決定 DB_ADR5、GOSQL_ADR14 が決めた。
 

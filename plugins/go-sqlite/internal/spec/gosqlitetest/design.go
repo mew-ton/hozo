@@ -165,7 +165,7 @@ type Requirements interface {
 	// | `@db.delete` | `T.delete`。引数は条件 | `DELETE FROM "<表>" WHERE <条件>`。消す行は、`Storage.DB_REQ7`（`@db.delete` の効果） のとおり |
 	//
 	// - `@db.delete` の条件の値の渡し方は、`read` と同じ（`Requirement.GOSQL_REQ5`（read の中身））。
-	// - **`@db.conflict(E)`**（付けられる効果と、E の決まりは `plugins/db/docs/plugin-db.md`「効果」。決定 DB_ADR13）: 文が、表の一意の制約（`@db.key` の `PRIMARY KEY` と、`@db.unique` の `UNIQUE`。`Requirement.GOSQL_REQ2`（表））に当たったら、例外 E を返す。当たらなければ、SQL は、デコレータごとの SQL の表のまま。例（ユーザーを登録する。同じ email のユーザーが、もういれば、投げる）: `@db.insert @db.conflict(type.EmailTaken) effect fn createUser(user: type.User): throws type.EmailTaken effects users.post;`
+	// - **`@db.conflict(E)`**（付けられる効果と、E の決まりは `plugins/db/docs/plugin-db.md`「効果」。決定 DB_ADR10）: 文が、表の一意の制約（`@db.key` の `PRIMARY KEY` と、`@db.unique` の `UNIQUE`。`Requirement.GOSQL_REQ2`（表））に当たったら、例外 E を返す。当たらなければ、SQL は、デコレータごとの SQL の表のまま。例（ユーザーを登録する。同じ email のユーザーが、もういれば、投げる）: `@db.insert @db.conflict(type.EmailTaken) effect fn createUser(user: type.User): throws type.EmailTaken effects users.post;`
 	//   - **一意の違反の見分け方**: 文を実行したエラーの文（`err.Error()`）が、`UNIQUE constraint failed` を含むこと。SQLite そのものが出す文で、`PRIMARY KEY` の違反も、この文で出る。`database/sql` のドライバの型には、依らない（生成したコードは、ドライバを import しない）。ほかの失敗は、今までどおり、そのまま返す。
 	//   - 返すのは、例外の値（`<型>{}`。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の「exception」）。もとのエラーは、包まない。
 	//
@@ -322,7 +322,7 @@ type Requirements interface {
 	// | `db` を直に使う人のコード | `Conn` を通していない |
 	// | ほかの保存先の実装（人がメモリの上に書いた単位など） | DB ではない |
 	//
-	// - **入れ子**（トランザクションの中の op が、`@db.transaction` の付いた op を呼ぶ。同じ `db`。内側が、別の名前空間の op でも同じ）: 内側は、新しいトランザクションを始めずに、外側のものの中に SAVEPOINT を置く（決定 GOSQL_ADR20。意味の持ち主は plugins/db/spec/db.hozo「read と効果」の `transaction`）。確定するのは、いちばん外側。内側が失敗すれば、内側がしたことだけが取り消される（`ROLLBACK TO`）。その失敗がいちばん外側の op の失敗になれば、すべてが取り消される。内側の失敗を、途中のデコレータが吸収して（`catches … recovers`）、外側が成功したときは、内側がしたことは残らず、外側の残りだけが確定する。
+	// - **入れ子**（トランザクションの中の op が、`@db.transaction` の付いた op を呼ぶ。同じ `db`。内側が、別の名前空間の op でも同じ）: 内側は、新しいトランザクションを始めずに、外側のものの中に SAVEPOINT を置く（決定 GOSQL_ADR8。意味の持ち主は plugins/db/spec/db.hozo「read と効果」の `transaction`）。確定するのは、いちばん外側。内側が失敗すれば、内側がしたことだけが取り消される（`ROLLBACK TO`）。その失敗がいちばん外側の op の失敗になれば、すべてが取り消される。内側の失敗を、途中のデコレータが吸収して（`catches … recovers`）、外側が成功したときは、内側がしたことは残らず、外側の残りだけが確定する。
 	// - 別の `db` の `DbSeams` を入れ子にすれば、`db` ごとに別のトランザクションになる（二つを一緒に確定する仕組みは、ない）。
 	// - トランザクションの分離のしかたは、`BeginTx(ctx, nil)`（ドライバの既定）。
 	// - **継ぎ目が掛かるのは、op の持ち主の名前空間の出力**（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ10` の「内側のフォルダと、別の名前空間」）で、これは変わらない: 別の名前空間 M の op を呼ぶ側（N）は、M の op の継ぎ目を持たない。名前空間をまたぐのは、トランザクションそのもの（`ctx` が運ぶ `*sql.Tx`）だけ。N の `@db.transaction` の op が M の op を呼べば、M の表のメソッドは、N の継ぎ目が始めたトランザクションで文を実行し、M の op が自分の `@db.transaction` を持っていれば、M の継ぎ目は、その中に SAVEPOINT を置く（入れ子）。
@@ -490,7 +490,7 @@ type Requirements interface {
 	//
 	// 補助のコメントは、サンプルの通り。
 	//
-	// このケースの細部は、決定 GOSQL_ADR13 が決めた。
+	// このケースの細部は、決定 GOSQL_ADR1 が決めた。
 	// 指している設計: なし
 	GOSQL_REQ10(t *testing.T)
 	// GOSQL_REQ11 は、要求 hozo.gosqlite.Requirement.GOSQL_REQ11: 外部キーが効いていなければ、表を作らない: Schema が外部キー（REFERENCES）を持つとき、PRAGMA foreign_keys が効いていない db では、
@@ -591,7 +591,7 @@ type Requirements interface {
 	//
 	// column の値が同じ行は、後から足した行が先。column が値を持たない行（省略可能な列）は、最後。
 	//
-	// 前の段落の順は、決定 DB_ADR23 が決めた。
+	// 前の段落の順は、決定 DB_ADR5 が決めた。
 	// 指している設計: なし
 	DB_REQ4(t *testing.T)
 	// DB_REQ5 は、要求 db.contracts.Storage.DB_REQ5: `@db.insert` の効果。宛先の状態の表に、引数の行を足す。
@@ -599,17 +599,17 @@ type Requirements interface {
 	DB_REQ5(t *testing.T)
 	// DB_REQ6 は、要求 db.contracts.Storage.DB_REQ6: `@db.update` の効果。宛先の状態の表の、キー（`@db.key` の列のすべて）が引数の行と同じ行を、引数の行に書き換える。
 	//
-	// そういう行がなければ、何もしない（誤りにしない。決定 DB_ADR23）。
+	// そういう行がなければ、何もしない（誤りにしない。決定 DB_ADR5）。
 	// 指している設計: なし
 	DB_REQ6(t *testing.T)
 	// DB_REQ7 は、要求 db.contracts.Storage.DB_REQ7: `@db.delete` の効果。宛先の状態の表から、条件に合う行を、すべて消す。条件は、引数（引数の名前の列が、引数の値と同じ）で、二つ以上あれば、どれも満たす行。値と列の比べ方は、Storage.DB_REQ9（条件に合う行）。
 	//
-	// 条件に合う行がなければ、何もしない（誤りにしない。決定 DB_ADR23）。
+	// 条件に合う行がなければ、何もしない（誤りにしない。決定 DB_ADR5）。
 	// 指している設計: なし
 	DB_REQ7(t *testing.T)
 	// DB_REQ8 は、要求 db.contracts.Storage.DB_REQ8: `@db.conflict(error)`。付けた効果（`@db.insert` か `@db.update`）が、表の一意の制約（`@db.key` と `@db.unique`）に当たったら、例外 error を投げる。当たらなければ、付けていない効果と同じ。
 	//
-	// このケースの細部は、決定 DB_ADR13 が決めた。
+	// このケースの細部は、決定 DB_ADR10 が決めた。
 	// 指している設計: なし
 	DB_REQ8(t *testing.T)
 	// DB_REQ9 は、要求 db.contracts.Storage.DB_REQ9: 条件に合う行。値を、名前の同じ列と比べるところ（read と、`@db.delete` の効果の、引数の条件）のすべてに掛かる。

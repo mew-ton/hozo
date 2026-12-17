@@ -1,4 +1,4 @@
-// 語彙 http（決定 REPO_ADR118、MAIN_ADR307、HTTP_ADR18、LANG_ADR57）。**持ち主は、このファイル**: 語彙のプラグイン http が、マニフェストの vocabulary で配る
+// 語彙 http（決定 REPO_ADR118、MAIN_ADR307、HTTP_ADR5、LANG_ADR57）。**持ち主は、このファイル**: 語彙のプラグイン http が、マニフェストの vocabulary で配る
 // （読み込みの規則は main/docs/vocab.md「読み込み」）。名前空間は二つ。
 //   - http: 語彙の宣言（デコレータ、例外、model）と、その意味。語彙を使う仕様が読む。
 //   - http.contracts: 語彙 http を実装するトランスパイラが、振る舞いで満たす約束（通信の形）。実装するプラグイン（Go は go-http）の
@@ -17,7 +17,7 @@
 //
 // ## 入力のフィールドのデコレータ
 //
-// 入力の model のフィールドを、request のどこから読むかと、その項目が request にないときの扱いを言うデコレータ（決定 HTTP_ADR22、HTTP_ADR3、HTTP_ADR4）。場所は三つ（ヘッダ、クエリ、本文）で、どれも同じ二つの形を持つ。
+// 入力の model のフィールドを、request のどこから読むかと、その項目が request にないときの扱いを言うデコレータ（決定 HTTP_ADR22）。場所は三つ（ヘッダ、クエリ、本文）で、どれも同じ二つの形を持つ。
 //
 // | 場所 | 項目一つ | 場所の全体を、一つの model で |
 // |---|---|---|
@@ -83,7 +83,7 @@ namespace http {
     /**
      * 通信の形: `@http.get` / `@http.post` の付いた op を HTTP で呼ぶとき、request と応答は、この分類のケースが言う形をしていなければならない。サーバーを出すトランスパイラ（Go は go-http: plugins/go-http/spec/go-http.hozo）も、クライアントを出すトランスパイラも、これに合わせる。その言語のコードの都合では、変えない。
      *
-     * この分類の細部は、決定 HTTP_ADR7、HTTP_ADR12、HTTP_ADR13、HTTP_ADR14 が決めた。
+     * この分類の細部は、決定 HTTP_ADR22 が決めた。
      */
     classify Wire of never {
       /**
@@ -93,7 +93,7 @@ namespace http {
        * |---|---|
        * | メソッドとパス | `@http.get(path)` は `GET <path>`、`@http.post(path)` は `POST <path>` |
        * | `@http.header` のフィールド | ヘッダ `<名前>`。値は、フィールドの値の文字列そのまま（数は、クエリの行と同じ形）。値がない（省略可能で、ない）なら、ヘッダを送らない。空の文字列のヘッダは、ないものとして読まれる |
-       * | `@http.query` のフィールド | クエリの `<名前>=<値>`。`string` はそのまま（URL のエンコードだけ）、`int` は 10 進、`float` は 10 進の小数か指数（有限の値だけ。`NaN` と無限大は、送れない: 決定 HTTP_ADR16）、`boolean` は `true` / `false`。値がないなら、送らない |
+       * | `@http.query` のフィールド | クエリの `<名前>=<値>`。`string` はそのまま（URL のエンコードだけ）、`int` は 10 進、`float` は 10 進の小数か指数（有限の値だけ。`NaN` と無限大は、送れない: 決定 HTTP_ADR22）、`boolean` は `true` / `false`。値がないなら、送らない |
        * | `@http.body` のフィールド | 本文が、JSON のオブジェクトで、キー `<名前>` の値が、フィールドの値の JSON。`@http.body` のフィールドが一つでも、オブジェクトで包む。省略可能で値がないフィールドは、キーを省く。`Content-Type: application/json` |
        * | `@http.headerObj` / `@http.queryObj` のフィールド | その model のフィールドの一つずつが、フィールドの名前の、ヘッダ一つ、クエリの項目一つ（上の二行と同じ） |
        * | `@http.bodyObj` のフィールド | 本文が、その model の JSON（Wire.HTTP_REQ2（値の JSON））。フィールドの名前では包まない。`Content-Type: application/json` |
@@ -167,7 +167,7 @@ namespace http {
        * | それ以外（`@http.status` も `@http.badRequest` も持たない例外、保存先のエラー、中断を含むほかのエラー） | 500 | `{"error":"internal"}`（中身を出さない。`internal` は例外の FQN ではない） |
        *
        * - **`@http.badRequest(n, m)` は、op を呼ぶ前の失敗と同じ形で返す例外の印**（決定 HTTP_ADR23）。 例外を、通信の上では `http.BadRequest` として返す。`error` は例外の FQN ではないので、例外の名前空間を動かしても、通信の上の名前は変わらない。`violations` は、いつも `[]`。サーバーの補助が、op を呼ぶ前の失敗を、仕様の例外として投げるときに使う（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「補助の設計」）。書いたものの整合（`@http.status` と一緒に書かないこと、n の範囲、m の中の名前）は、語彙のプラグイン http が確かめる（plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ23〜HTTP_REQ25）。
-       * - ステータスは、例外ごとに一つで、`@http.status` の引数は、列挙 `http.Status`（決定 HTTP_ADR31、LANG_ADR297。作業: #303）。
+       * - ステータスは、例外ごとに一つで、`@http.status` の引数は、列挙 `http.Status`（決定 HTTP_ADR23、LANG_ADR297。作業: #303）。
        * - 例外の FQN は、その例外を宣言した名前空間の名前を含む（`type.Unauthorized`）。例外を別の名前空間に移すと、通信の上の名前が変わる。
        * - 経路にない request と、メソッドの合わない request への応答の本文は、決めない（ステータスは 404 と 405。本文は、サーバーの実装のもの: `go-http` は plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2）。
        */

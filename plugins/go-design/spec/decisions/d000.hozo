@@ -1,158 +1,36 @@
-// トランスパイラ go-design の決定の記録（GODESIGN_ADR1〜GODESIGN_ADR12）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 相乗りのプラグイン go-design の決定の記録（1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-design の決定。GODESIGN_ADR1〜GODESIGN_ADR12 */
+  /** 相乗りのプラグイン go-design の決定（1〜99 番台） */
   classify Decision000 of never {
     /**
-     * テスト用の単位が出す形。フローの op は、ふつうの配線の op なので、配線のコードは、基底が作る。テストのプラグイン（仮の名前 `go-e2e`。基底に相乗りする）が足すのは、テストを受け取る口だけ: フローごとの、ケースの型（フローの引数、今の状態を用意する `Given`、後の状態と返り値を確かめる `Then`）、フローごとにケースを返すメソッドを並べたインターフェース、フローごとにテストを一つ走らせる関数（テストの名前は、フローの名前）。フローを足して、ケースを書かなければ、コンパイルできない。呼ぶ所は、Hozo が作り、`Given` と `Then` は、人か AI が書く。テストのラベルは、テストの名前（フローの名前）。今は、Go だけ（フロントエンドが、TS の基底で出るようになったら、同じ形を、TS で出す）。DESIGN_ADR4・DESIGN_ADR5 の、Screenplay パターンのインターフェース（人が実装するタスク）を、置き換える: タスクに当たるのは、作られる、操作の op そのもの。DESIGN_ADR5 の「シナリオのコードは、Hozo が作る」は、残る。採らなかった案: ユースケースごとに、テストを受け取る口だけを出す（画面を操作する E2E。中身は、すべて、人か AI）。テストの関数の雛形を、ファイルとして出す
+     * `go-design` は設計語彙（フローと要求）のテスト受け取り口を生成する相乗りプラグインとし、フロー E2E テストの規約と名前空間自由度を定める（細部の正本は `plugins/go-design/spec/go-design.hozo`）。
      *
-     * この決定が一部を直す、ほかの持ち主の決定: DESIGN_ADR4、DESIGN_ADR5
+     * - **命名と責務分離**: 要求とフローの双方を扱う設計テストプラグインとして `go-design`（診断接頭語 `GODESIGN-`）と名付け、配線コード自体は基底 `go` に任せ、`go-design` はテスト受け取り口とランナー `RunFlows` だけを生成する。
+     * - **`RunFlows` とフロー規約**: `RunFlows` はフローの正常終了を検証してから `Then`（`func(t, got)` / `func(t)`）を呼ぶ。フローの `export`・非 `never`・呼び出し規則違反はエラーで断る一方、フローと同じ名前空間へユースケース紐付け op を置くことは制限せず、出力単位の配分は `hozo.toml` に委ねる。
+     *
+     * @adr.context `Then` に `err` を渡してランナーが成否を確かめないと、テストケース側が毎回同じエラー確認を書く羽目になり、書き忘れで失敗が素通りする。
+     * @adr.consequence フロー E2E テストの成否確認がランナーで統一され、設計名前空間の分け方を `go-design` が過度に縛らない。
+     * @adr.alternative `Then func(t, got, err error)` にして成否確認を各テスト実装へ委ねる: 毎回ボイラープレートが発生しエラー見落としが起きる
+     * @adr.alternative ユースケース紐付け op とフロー op の同居をプラグイン側で禁止する: 小規模プロジェクトの自然な名前空間分割を妨げる
      */
     @adr.accepted
     GODESIGN_ADR1;
 
     /**
-     * テストのプラグインの名前を、`go-design` にした（決定 GODESIGN_ADR1。仮の名前 `go-e2e` から変えた）。フローの E2E テストの口だけでなく、要求の入れ物の口も出し、読むのが、設計の図の語彙だから。診断の ID の前置きは、英字だけ（`GODESIGN-n`。`tests/codes_test.go` の形）で、`go-e2e` からは、そのままでは作れない。ファイルは `design.go`、文書は `plugins/go-design/docs/plugin-go-design.md`
+     * `go-design` の要求テスト（`Requirements` インターフェースと `RunRequirements`）の収集範囲・未参照警告・検査境界を定める。
      *
-     * 別の案: `go-e2e` のままにして、ID の前置きだけ、別に決める。フローと、要求で、プラグインを二つに分ける
-     */
-    @adr.accepted
-    GODESIGN_ADR2;
-
-    /**
-     * `RunFlows` は、フローが、正常に終わったことを確かめてから、`Then` を呼ぶ。`Then` は `func(t, got)`（値を返さないフローは `func(t)`）。`docs/ide-chain.md` にあった案は、`Then func(t, got, err error)` で、走らせる側は、何も確かめなかった。変えたのは、ケースが、フロー一つに、ハッピーパスの一本で、段 2・段 3 の口（走らせる側が、結果の見分けを済ませてから、`Then` を呼ぶ）と、揃えるため。`Given` と `Then` は、`nil` なら呼ばない。`RunFlows(t, ops, c)` は、`ops` 一つを、すべてのフローで使う
+     * - **対象要求と仕様全体からのトレース収集**: オプション `requirements` に並べた分類から `@prd.retired` を除いた各ケースごとに `Requirements` のメソッド（先頭大文字化、同名衝突はエラー）と `RunRequirements` 内の `t.Run(..., func(t *testing.T) { ... })` 行を生成する（カバレッジ追跡のため行単位で包む）。要求を指す設計は出力単位の有無によらず仕様全体から FQN 辞書順・宣言順で収集する。
+     * - **警告と検査境界**: どこからも指されていない要求や、フローも `requirements` も空の単位はエラーではなく warning に留め、要求先行で書き進められるようにする。担い手や `prd.actor` の詳細、`@prd.ref` が `requirements` 外を指すこと自体は `go-design` の検査対象外とする。
      *
-     * 別の案: 案のまま、`err` を `Then` に渡し、成功の確かめは、人が書く。フローごとに、`ops` を作る関数を受け取る
-     */
-    @adr.accepted
-    GODESIGN_ADR3;
-
-    /**
-     * フローの op の決まりを、error にした: `export` が要る（GODESIGN-1）。配線で、`never` を返さない（GODESIGN-2）。呼べるのは、`@prd.usecase.of` の付いた op だけ（GODESIGN-3。同じ名前空間の、`@prd.usecase.of` のない op も、別のフローも、`read` も、効果も、呼べない。状態を、名前で読むことは、見ない）。フローを持つ名前空間に、`@prd.usecase.of` の付いた op を置けない（GODESIGN-4。決定 DESIGN_ADR3、DESIGN_ADR16 の「操作の op とは、別の名前空間」）
-     *
-     * 別の案: warning にする。同じ名前空間の、補助の op は、呼べるようにする。GODESIGN-4 を、置かない（検査しない）
-     */
-    @adr.accepted
-    GODESIGN_ADR4;
-
-    /**
-     * どこからも指されていない要求は、warning（要求ごとに、一つ）。入れ物の口は、出し、コメントは「指している設計: なし」。フローがなく、オプション requirements が空の単位も、warning で、ファイルを出さない
-     *
-     * 別の案: error にする（要求を先に書いて、設計を後から足す順が、止まる）。指されていない要求には、口を出さない
+     * @adr.context 未参照の要求をエラーにすると「要求を先に書き設計を後から足す」自然な開発順序が止まってしまう。また、要求ごとに `RunRequirements` 内に独立行がないと `hozoc tests` のカバレッジ対応づけができない。
+     * @adr.consequence 要求駆動の段階的な記述を妨げずに未参照漏れを警告でき、仕様全体の設計トレースがテストコメントへ一貫して反映される。
+     * @adr.alternative 未参照の要求をコンパイルエラーにする: 要求定義フェーズでビルドが通らなくなる
+     * @adr.alternative 要求を指している設計を同一出力単位内からだけ集める: 複数単位に分かれたアプリの設計トレースが欠落する
      */
     @adr.accepted
     GODESIGN_ADR5;
-
-    /**
-     * 要求を指している設計は、仕様の全体から集める（単位の対象かどうかにも、名前空間が単位を持つかどうかにも、依らない）。並びは、名前空間の FQN の辞書順、その中は、宣言順。`Requirements` のメソッドの名前は、ケースの名前の、先頭を大文字にしたもの。二つの要求の分類が、同じ名前のケースを持てば、GODESIGN_REQ11（分類の名前を、前に付けない）
-     *
-     * 別の案: 単位の対象の宣言だけを集める。ファイルに書かれた順に並べる。当たる名前には、分類の名前を前に付ける
-     */
-    @adr.accepted
-    GODESIGN_ADR6;
-
-    /**
-     * `go-design` が、見ないもの: `@prd.usecase.of` の引数（担い手。引数のない `@prd.usecase.of()` も、操作の op の印として数える）。`prd.actor` の語彙（担い手のケースが、種類を、一つ持つこと）。`@prd.ref` の引数が、`requirements` に並べた分類のケースであること（並べていない分類を指す `@prd.ref` は、読み飛ばす）。フローの名前空間が、アプリの単位の対象にも、なっていること
-     *
-     * 別の案: それぞれ、診断にする
-     */
-    @adr.accepted
-    GODESIGN_ADR7;
-
-    /**
-     * 決定 LANG_ADR39 に合わせて、`go-design` の `RunRequirements` が、要求の入れ物を、その場の関数で包んで呼ぶ形にした（`t.Run(<名前>, func(t *testing.T) { c.<メソッド>(t) })`）。`RunRequirements` の中に、要求ごとの行を持つため。人が書く側（`Requirements` の実装）は、変わらない
-     *
-     * 別の案: メソッドを、そのまま渡す形のまま、要求のテストは、突き合わせの対象から外す
-     */
-    @adr.accepted
-    GODESIGN_ADR8;
-
-    /**
-     * プラグイン go-design の持ち主は、プラグインのファイル（形は、go-cli の GOCLI_ADR4 と同じ）。出す口の形と振る舞いと、オプション requirements
-     * の意味は、go-design 自身の仕様 plugins/go-design/spec/go-design.hozo の要求 hozo.godesign.Requirement のケース。マニフェストは
-     * plugins/go-design/hozo-plugin.toml。plugins/go-design は、一つの Hozo のプロジェクトで、要求ごとのテストの口
-     * （godesigntest.RunRequirements）を、go-design 自身が作り、go-design のテストが満たす。文書 plugins/go-design/docs/plugin-go-design.md
-     * が持つのは、受け付けない書き方（フローの op の決まり）と、診断の補足だけ。
-     *
-     * @adr.context 文書 plugin-go-design.md の節が、出す口の形を言い、テストのコメントが、その見出しを名指ししていた。文書のコードの例は、
-     * サンプル tests/samples/shop-server/ の期待する出力と、同じものを、もう一度書いていた。
-     * @adr.consequence 仕様と Go のコードの例は、要求の説明に持たない: 期待する出力の実物は、サンプルの gen/flows/flowstest/design.go。
-     * プラグインのプロジェクトの仕様からは、本体の仕様の印（adr.decided）が見えないので、要求を決めた決定は、ケースの説明の文で言う。
-     * 生成した口を動かすテストは、要求のケースごとの関数に分け、要求の側から呼ぶ。
-     * @adr.alternative 仕様と Go のコードの例を、要求のケースの説明に書く: 説明のコメントの中で、行の頭に来たデコレータの形（prd.business.flow
-     *   など）が、タグとして読まれる。サンプルの期待する出力と、同じものを、二か所に持つことにもなる
-     */
-    @adr.accepted
-    GODESIGN_ADR10;
-
-    /**
-     * フローを持つ名前空間に、ユースケースに結んだ op（決定 DESIGN_ADR37）を置いてよい。`go-design` は、op を置く名前空間を、ユースケースの
-     * 印で限らない。どの op を、どの名前空間に置き、どの単位でコードにするかは、ほかの op と同じく、`hozo.toml` の単位が、その名前空間を
-     * 対象にするかで決まる（決定 MAIN_ADR307）。要求 GODESIGN_REQ9（フローを持つ名前空間は、操作の op を持たない）は、欠番にする（印
-     * `prd.retired`。番号は使い回さない）。
-     *
-     * 例。デコレータの名前と引数は、決めていない（#400）:
-     *
-     * ```
-     * namespace flows {
-     *   @prd.usecase.realizes(design.Usecase.SignIn)
-     *   fn signIn(id: type.UserId, password: type.Password) {
-     *     storefront.topPageOpen();
-     *     storefront.clickSignIn();
-     *     storefront.submitSignIn({ id: id, password: password });
-     *   }
-     *
-     *   /** ログインして、カートを確かめ、注文する *／
-     *   @prd.business.flow()
-     *   fn signInAndOrder(id: type.UserId, password: type.Password, lines: type.OrderLine[]) {
-     *     signIn(id, password);
-     *     transitionToCartPage();
-     *     placeOrder(lines);
-     *   }
-     * }
-     * ```
-     *
-     * （例の中の、コメントを閉じる二字（* と /）は、この説明のコメントが、そこで終わるので、`*／` と書いた。引数のない印を、説明の
-     * コメントの中では、空の括弧を付けて書いた（括弧がないと、説明のタグとして読まれる）。）
-     *
-     * この決定が一部を直す、ほかの持ち主の決定: DESIGN_ADR16
-     *
-     * @adr.context 要求 GODESIGN_REQ9 は、フローを持つ名前空間に、操作の op（印 `prd.usecase.of` を付けた op）があれば、断っていた。フローの
-     *   名前空間は、テスト用の単位だけの対象にし、操作の op は、アプリのコードに出す（決定 DESIGN_ADR38）ので、二つを別の名前空間に分ける
-     *   必要があった。その後、ユースケースの印は、コードの出し方を決めないことになり（決定 DESIGN_ADR38。DESIGN_ADR38 を置き換えた）、
-     *   ユースケースに結ぶ op には、画面の入口を順に呼ぶテストの起点の op も、アプリの中の処理の op も、ある（決定 DESIGN_ADR37）。
-     * @adr.consequence テストの起点にしかならないシナリオの op を、フローと同じ、テスト用の単位だけの名前空間に置ける。アプリの中の処理の
-     *   op は、アプリの単位の対象の名前空間に置く（置き間違えは、単位の対象から、コードの有無で分かる）。`go-design` の例外
-     *   `UsecaseBesideFlow` と、その要求の検査は、なくなる。
-     * @adr.alternative フローを持つ名前空間には、ユースケースに結んだ op を置かない、と読み替える: 分ける理由（印を付けた op をアプリの
-     *   コードに出す）がなくなり、テストの起点にしかならない op まで、別の名前空間に分けることになる
-     */
-    @adr.accepted
-    GODESIGN_ADR11;
-
-    /**
-     * 要求の分類は、`go-design` のオプション `requirements`（分類の FQN の並び）で言う。並べた分類のケースの一つずつが、要求で、
-     * なくした要求を除いて、ケースごとに、`go-design` が作る、要求ごとのテストの入れ物の口（インターフェース `Requirements` のメソッドと、
-     * `RunRequirements` の中の、要求ごとの行）を持つ。なくした要求（印 `prd.retired` の付いた、要求の分類のケース。
-     * `plugins/design/spec/prd.hozo`）は、その口を持たず、要求 `GODESIGN_REQ14`（要求は、どれかの設計から指される）の warning の
-     * 対象にもならない。
-     *
-     * @adr.context 要求の分類を、オプション `requirements` で言うことは、文書が「利用者が確かめていない」として、docs/open.md の、
-     *   確かめていない決定の表を指していたが、その表に、行はなく、表は、決定 REPO_ADR127 でなくなったので、決定として持つ。
-     *   要求をなくすときは、ケースを消さずに、印 `prd.retired` を付ける（決定 DESIGN_ADR29）。`go-design` は、オプション
-     *   `requirements` に並べた分類の、すべてのケースに、口を作っていた。そのままでは、なくした要求の口が、埋める中身のないまま残り、
-     *   なくした要求を指す例外も消えるので、`GODESIGN_REQ14` の warning が出ることになる。`go-cli` の使い方の決まりを語彙のプラグイン
-     *   `cli` に移し、移した要求を欠番にするとき（決定 CLI_ADR2）に、初めて、`go-design` の口を持つ分類に、なくした要求が入った。
-     * @adr.consequence なくした要求の口は、生成されず、プラグインのテストは、その口のメソッドを書かない。なくした要求の番号は、仕様の
-     *   ケースとして残るので、使い回されない。規則ごとのテストのディレクトリを求める `main/tests/rules_test.go` の `TestRulesCoverDocs` が、
-     *   なくした要求を除くのと、同じ扱いになる。
-     * @adr.alternative なくした要求にも口を作り、テストは、移した先の要求を名指しするだけの中身で埋める: 確かめることのないテストが、
-     *   要求のテストとして数えられ、テストの対応表が、何も確かめない行を、要求の行として指す
-     * @adr.alternative なくした要求のケースを、仕様から消す: 番号が、別の意味に使い回されうる（決定 DESIGN_ADR29 が、それを防いでいる）
-     */
-    @adr.accepted
-    GODESIGN_ADR12;
   }
 }

@@ -1,80 +1,33 @@
-// トランスパイラ go-valid の決定の記録（GOVALID_ADR1〜GOVALID_ADR8）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 相乗りのプラグイン go-valid の決定の記録（1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-valid の決定。GOVALID_ADR1〜GOVALID_ADR8 */
+  /** 相乗りのプラグイン go-valid の決定（1〜99 番台） */
   classify Decision000 of never {
     /**
-     * 制約（`@valid.*`）は型に一度だけ書き、それ自体は何も起こさない。確かめる関数を出すのは標準の検証のトランスパイラ `go-valid` で、いつ確かめるかは、境界を持つ相乗り（`go-http` は `validate = true` のとき、`go-cli` はいつも）が決め、失敗をその語彙の形で伝える（P15）
+     * `go-valid` は型に付いた `@valid.*` 制約から `Validate` メソッドのみを生成し、呼び出し時期と失敗伝達は境界プラグインへ委ねる。配列・union・インデックス model・正規表現の Go 実装方針を定める。
+     *
+     * - **責務分離**: 制約は型に一度だけ書き、`go-valid` が `Validate` を生成する。いつ呼ぶかと失敗時の表現は境界側相乗り（`go-http` は `validate = true` 時、`go-cli` は常時）が決める。
+     * - **配列・union・インデックス model**: 配列フィールドの `@valid.length` は要素数に掛かり、違反文言は文字列長と言い分ける。union のアーム検証は実行時に値が `Validate() error` を持つかで呼び出し（他名前空間 `ref` ラッパにも委譲、検証不能アームは `GOVALID-4`）、インデックス model 自体は `Validate` を持たず親 model 側で要素を回す。
+     * - **正規表現**: `@valid.pattern` の解釈には Go 標準ライブラリの `regexp` を用いる（RE2 準拠）。
+     *
+     * @adr.context 検証の呼び出しとエラー変換まで `go-valid` に抱え込むと HTTP/CLI 等ごとのエラー形式と結合してしまう。また、標準 `regexp` を明示採用することで外部依存ゼロと RE2 保証を両立できる。
+     * @adr.consequence 型検証ロジックが境界に依存せず再利用でき、配列・union・マップ型でも一貫した検証が機能する。
+     * @adr.alternative 境界プラグインごとに独自の型検証コードを生成する: HTTP と CLI で同じ型の制約ロジックが二重実装になる
+     * @adr.alternative インデックス model 自身にも `Validate` メソッドを生やす: 従来の非固定キー構造 `Record<K, V>` と一貫せず親側との二重実装になる
      */
     @adr.accepted
     GOVALID_ADR1;
 
     /**
-     * 配列のフィールドに付けた `@valid.length` は、配列そのもの（要素の数）に掛かる。配列に付けられる制約は、`length` だけ。要素に制約を掛けるときは、要素の型（scalar）に付ける（今のまま）。違反のメッセージは、文字列の長さと、配列の要素の数とで、言い分ける。プラグインの設計なので、デコレータの書き心地・直感と、エラーの妥当さから、決めた（Hozo そのものが、どうあるべきか、ではなく）。GOVALID-1 の「配列そのものに、制約が付いている」は、`length` のほかの制約に、狭める。インデックスの model そのものに付けた制約は、今のまま、error。採らなかった案: 今のまま、書けない。利用者の言葉: 「プラグインの設計の話なので、hozo そのものがどうあるべきかというよりは、プラグインによるデコレータの描き心地・直感性とエラーの妥当性から判断するのが妥当」「valid.length を文字列・配列につけたときのそれぞれのエラーの方針自体は違和感はないが、エラー文言だけはちゃんと文字列か配列で分けたほうが良い」
-     */
-    @adr.accepted
-    GOVALID_ADR2;
-
-    /**
-     * union のアームに、制約を持つ型（`Validate` を持つ型）があるとき、`go-valid` は、値が当たっているアームの検証を呼ぶ（入った。前は、どのアームでも GOVALID-4 で、error だった。GOVALID-4 は、確かめる形のないアーム（`ref` でない、インデックスの model、別の union）にだけ、残る。決定 GOHTTP_ADR9 で、union が、通信に出せるようになるのに合わせて、決めた）
+     * `@valid.formatBy(op)` が参照するカスタム検証 op の実装は、型パッケージに生成するインターフェース `Formats` として `Validate(ctx, f Formats)` の引数で注入する。
      *
-     * 別の案: 今のまま、error（union のアームの制約は、葉の op の中で、人が確かめる）
-     */
-    @adr.accepted
-    GOVALID_ADR3;
-
-    /**
-     * union のアームの検証の、形（決定 HTTP_ADR7 の続き）: union をフィールドに持つ model の `Validate` が、実行時に、値が `Validate() error` を持つかを見て、呼ぶ。包む型のアーム（別の名前空間の model、scalar）で、アームの型が `Validate` を持つ型への `ref` のものに、`go-valid` が、`Validate` を出す。違反の `Path` に、アームの名前は、入れない（通信の上にも、アームの名前は、ない）。`Validate` を持つ型の決まりに、5（アームが `Validate` を持つ union を、フィールドに持つ model）を足した。GOVALID-4 は、欠番にせず、狭めた: アームの型が、`ref` でない（`optional`、配列）か、インデックスの model か、別の union で、その中に `Validate` を持つ型があるとき
-     *
-     * 別の案: アームごとに、型の `switch` を出す。`Path` に、アームの名前を入れる（`buyer(Named).name`）
-     */
-    @adr.accepted
-    GOVALID_ADR4;
-
-    /**
-     * `@valid.formatBy(op)`（決定 VALID_ADR6）の op の実装は、`Validate` の引数で受け取る。
-     *
-     * - 型のパッケージに、そのパッケージの型が使う `formatBy` の op を集めたインターフェース `Formats` を出す。メソッドの形は、葉の op
-     *   と同じ（`VerifyProductCode(ctx context.Context, raw string) (bool, error)`。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ6`）。
-     *   そのため、名前空間の `New` に渡す葉の実装（`Leaves`）の値を、そのまま渡せる。
-     * - `formatBy` を、自分か、入れ子の中に持つ型だけ、`Validate(ctx context.Context, f Formats) error` の形になる。持たない型は、
-     *   `Validate() error` のまま。
-     * - `check` の op が `error` を返したら、違反ではなく、仕様の例外でない失敗として返す。
-     *
-     * @adr.context `Validate()` は、値の型のメソッドで、引数を取らない。人が書く葉の op の実装は、名前空間の `New(leaves Leaves, …)` に
-     *   渡し、`Validate()` からは見えない。決定 VALID_ADR6 で、形式の中身を、人が書く op で言えるようになる。
-     * @adr.consequence 形が変わるかは、宣言（`formatBy` を書いたか）だけで決まり、`formatBy` を使わない仕様の出力は、変わらない。実装を
-     *   渡し忘れると、コンパイルできない。`Validate` の形を言う要求（`plugins/go-valid/spec/go-valid.hozo` の GOVALID_REQ2）が変わる。
-     *   `Validate` を呼ぶ側（`go-http`）が、実装をどう受け取って渡すかは、呼ぶ側の決定が決める。
-     * @adr.alternative どの型の `Validate` も、いつも `Validate(ctx, f Formats)` にそろえる: 形は一つになるが、`formatBy` を使わない仕様を
-     *   含めて、今の出力が、すべて変わる
-     * @adr.alternative パッケージの変数に、実装を入れておく（`pkgtype.SetFormats(impl)`）: 出力の形は変わらないが、入れ忘れが、
-     *   コンパイルエラーにならず、実行時まで分からない
+     * @adr.context グローバル登録やクロージャ引き回しにすると、`formatBy` を使う型のテスト差し替えや未実装の静的検出が弱くなる。
+     * @adr.consequence `formatBy` の検証 op も葉 op と同じインターフェース注入パターンで扱え、実装漏れが Go コンパイルエラーで確実に防げる。
+     * @adr.alternative パッケージ変数へ検証関数を `init()` で登録する: 差し替え忘れが実行時パニックになりテスト並列実行も阻害する
      */
     @adr.accepted
     GOVALID_ADR7;
-
-    /**
-     * `go-valid` の、インデックスの model の扱い: インデックスの model そのものは、`Validate` を持たず、それをフィールドの型に持つ model が、値を回す（出るコードは、インデックスの model の前にあった、キーが決まっていない構造の型 `Record<K, V>` のときと同じ）
-     *
-     * 別の案: インデックスの model が、自分の `Validate` を持つ
-     */
-    @adr.accepted
-    GOVALID_ADR8;
-
-    /**
-     * 正規表現（`@valid.pattern`）の解釈には、Go の標準ライブラリ `regexp` を用いる（決定 LANG_ADR80）。
-     *
-     * @adr.context `go-valid` は、`@valid.pattern` を、標準ライブラリの `regexp` で当てていて、要求の表
-     *   （`plugins/go-valid/spec/go-valid.hozo` の `Requirement.GOVALID_REQ5`）の行に、そう書いていたが、何で解釈するかを決めた決定は、
-     *   なかった。
-     * @adr.consequence 作れる正規表現の上限は、`regexp` のもの。生成したコードは、正規表現を、パッケージの変数の
-     *   `regexp.MustCompile` で作るので、`regexp` が作れない正規表現は、プログラムの起動時に、パニックする。
-     * @adr.alternative RE2 の C++ の実装を、cgo で包んで使う: 生成したコードを使うモジュールのビルドに、C++ のコンパイラが要る
-     */
-    @adr.accepted
-    GOVALID_ADR9;
   }
 }

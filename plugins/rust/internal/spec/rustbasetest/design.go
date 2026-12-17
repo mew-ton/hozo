@@ -2167,7 +2167,7 @@ type Requirements interface {
 	JSON(t *testing.T)
 	// UnionJSON は、要求 language.contracts.Base.UnionJSON: union の JSON。
 	//
-	// 決定 GOHTTP_ADR9。union（`arms`）の値は、**アームの値の JSON を、そのまま**書く。どのアームかを言うキーは、足さない（リテラルの型のフィールドは、model の、ふつうのフィールドとして、書く）。
+	// 決定 GOHTTP_ADR1。union（`arms`）の値は、**アームの値の JSON を、そのまま**書く。どのアームかを言うキーは、足さない（リテラルの型のフィールドは、model の、ふつうのフィールドとして、書く）。
 	//
 	// - **読む側は、JSON の値から、アームを決める**。決められなければ、読めない値。
 	//   - JSON が、オブジェクトでない（文字列、数、真偽）なら、**リテラルの型のアーム**のうち、そのリテラルの JSON が、同じ値のもの（比べ方は、Base.JSON の表の、リテラルの型の行）。なければ、読めない値（配列も）。
@@ -2187,7 +2187,7 @@ type Requirements interface {
 	// - 縛るのは、JSON から読む union だけ。JSON に出ない union（画面の状態の union など）は、同じ構造のアームを、名前で分けてよい: プロセスの中の値は、自分のアームを持っている。
 	// - 条件は、仕様だけから決まる。見分ける必要があるかは、受け取った側が判断し、要るときに、`classify` を定義して、型で分ける（`main/docs/check.md`「ケースの判定」の、型で決まる分類）。
 	//
-	// この節の細部は、決定 HTTP_ADR7、HTTP_ADR13 が決めた。
+	// この節の細部は、決定 HTTP_ADR22 が決めた。
 	// 指している設計: なし
 	UnionJSON(t *testing.T)
 	// PredicateMismatch は、要求 language.contracts.Base.PredicateMismatch: 述語が、宣言と食い違うケースを返したとき。
