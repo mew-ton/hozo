@@ -1,6 +1,6 @@
 # コーパス `view`
 
-プラグインが受け取る IR（`plugins/language/docs/ir.md`「その名前空間から見た IR」の `View`）が文書の要求どおりであることを、一つのサンプルから端から端まで確かめるためのプロジェクト（`docs/testing.md`「コーパス」、`main/tests/view_test.go`、`main/tests/corpus_emit_test.go`）。`plugins/language/docs/ir.md`「正規化」の各行と `main/docs/check.md`「計算」の各手順を、少なくとも一か所ずつ使う。
+プラグインが受け取る IR（`plugins/language/docs/ir.md`「その名前空間から見た IR」の `View`）が文書の要求どおりであることを、一つのサンプルから端から端まで確かめるためのプロジェクト（`CONTRIBUTING.md`「コーパス」、`main/tests/view_test.go`、`main/tests/corpus_emit_test.go`）。`plugins/language/docs/ir.md`「正規化」の各行と `main/docs/check.md`「計算」の各手順を、少なくとも一か所ずつ使う。
 
 | ファイル | 中身 |
 |---|---|

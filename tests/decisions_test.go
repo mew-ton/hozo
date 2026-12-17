@@ -17,7 +17,7 @@ import (
 // 相対パス）。
 type decisionOwner struct{ prefix, dir string }
 
-// decisionOwners は、持ち主の名前 → 接頭語と置き場。持ち主と接頭語の持ち主は spec/decisions/README.md「番号とファイル」の表:
+// decisionOwners は、持ち主の名前 → 接頭語と置き場。持ち主と接頭語の持ち主は CONTRIBUTING.md「番号とファイル」の表:
 // この表の持ち主と接頭語の組が、どれも、そこにあること（TestDecisionOwnersDocumented）。置き場は、決定のファイルがあることで確かめる
 // （decisionNames）。
 var decisionOwners = map[string]decisionOwner{
@@ -55,7 +55,7 @@ var (
 )
 
 // decisionNames は、ある決定の名前（REPO_ADR5 の形）の集まりと、接頭語ごとの、いちばん大きい番号を返す。途中で、番号とファイルの
-// 決まり（spec/decisions/README.md「番号とファイル」）を確かめる: ケースの名前は <接頭語>_ADR<番号> で、番号は、持ち主のファイルの
+// 決まり（CONTRIBUTING.md「番号とファイル」）を確かめる: ケースの名前は <接頭語>_ADR<番号> で、番号は、持ち主のファイルの
 // 並びで大きくなる（欠番は、通す）。ファイル d<百の位>.hozo が、分類 Decision<百の位> 一つに、その百の位の決定を持つ。同じ名前の
 // 決定は、二つの持ち主にない（接頭語を分け合う持ち主: 決定 REPO_ADR127）。
 func decisionNames(t *testing.T) (map[string]bool, map[string]int) {
@@ -117,15 +117,15 @@ func TestDecisionNumbers(t *testing.T) {
 	decisionNames(t)
 }
 
-// TestDecisionOwnersDocumented は、spec/decisions/README.md が、decisionOwners の持ち主と接頭語を、すべて名指ししていることを確かめる。
+// TestDecisionOwnersDocumented は、CONTRIBUTING.md が、decisionOwners の持ち主と接頭語を、すべて名指ししていることを確かめる。
 func TestDecisionOwnersDocumented(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "spec", "decisions", "README.md"))
+	data, err := os.ReadFile(filepath.Join("..", "CONTRIBUTING.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for owner, o := range decisionOwners {
 		if !bytes.Contains(data, []byte("| `"+owner+"` | `"+o.prefix+"` |")) {
-			t.Errorf("spec/decisions/README.md「番号とファイル」の表に、持ち主 %s と、その接頭語 %s の組がない", owner, o.prefix)
+			t.Errorf("CONTRIBUTING.md「番号とファイル」の表に、持ち主 %s と、その接頭語 %s の組がない", owner, o.prefix)
 		}
 	}
 }
@@ -143,7 +143,7 @@ func TestDecisionProjects(t *testing.T) {
 	}
 }
 
-// 文の中の、決定の名前（spec/decisions/README.md「指し方」）。Go の正規表現は、後ろを見られないので、前の一文字を一緒に取る。
+// 文の中の、決定の名前（CONTRIBUTING.md「指し方」）。Go の正規表現は、後ろを見られないので、前の一文字を一緒に取る。
 var (
 	// 決定の名前の形の語: 大文字、_ADR、数字（LANG_ADR187）。
 	namedDecision = regexp.MustCompile(`(^|[^A-Za-z0-9_])([A-Z]+)_ADR([0-9]+)\b`)
@@ -169,7 +169,7 @@ var bareAllowed = struct {
 	},
 }
 
-// TestDecisionReferences は、文書、コード、仕様の中の、決定の指し方を確かめる（spec/decisions/README.md「指し方」）: 決定の名前の
+// TestDecisionReferences は、文書、コード、仕様の中の、決定の指し方を確かめる（CONTRIBUTING.md「指し方」）: 決定の名前の
 // 形の語（大文字、_ADR、数字）は、どれも、実在する決定の名前。接頭語のない番号は、決められた所のほかには、ない（「旧 D479」と書いた、振り直す前の番号は、よい）。
 func TestDecisionReferences(t *testing.T) {
 	names, counts := decisionNames(t)
@@ -204,13 +204,13 @@ func TestDecisionReferences(t *testing.T) {
 			for _, m := range namedDecision.FindAllStringSubmatch(line, -1) {
 				n, known := counts[m[2]]
 				if !known {
-					t.Errorf("%s:%d: %s_ADR%s の %s は、決定の接頭語にない（spec/decisions/README.md「番号とファイル」）", rel, i+1, m[2], m[3], m[2])
+					t.Errorf("%s:%d: %s_ADR%s の %s は、決定の接頭語にない（CONTRIBUTING.md「番号とファイル」）", rel, i+1, m[2], m[3], m[2])
 					continue
 				}
 				if num, _ := strconv.Atoi(m[3]); num < 1 || num > n {
 					t.Errorf("%s:%d: 決定 %s_ADR%s は、ない（番号は、%s_ADR%d まで）", rel, i+1, m[2], m[3], m[2], n)
 				} else if !names[m[2]+"_ADR"+m[3]] {
-					t.Errorf("%s:%d: 決定 %s_ADR%s は、ない（消した決定を指す所は、なくす: spec/decisions/README.md「番号とファイル」）", rel, i+1, m[2], m[3])
+					t.Errorf("%s:%d: 決定 %s_ADR%s は、ない（消した決定を指す所は、なくす: CONTRIBUTING.md「番号とファイル」）", rel, i+1, m[2], m[3])
 				}
 			}
 			if skipBare {
@@ -227,7 +227,7 @@ func TestDecisionReferences(t *testing.T) {
 				if strings.HasSuffix(line[:loc[4]], "旧 ") {
 					continue
 				}
-				t.Errorf("%s:%d: 接頭語のない決定の番号 %s（決定の名前で書く: spec/decisions/README.md「指し方」）", rel, i+1, line[loc[4]:loc[5]])
+				t.Errorf("%s:%d: 接頭語のない決定の番号 %s（決定の名前で書く: CONTRIBUTING.md「指し方」）", rel, i+1, line[loc[4]:loc[5]])
 			}
 		}
 		return nil

@@ -1,6 +1,6 @@
 # コーパス `design`
 
-出発点のアイデア集（`mew-ton/drafts`、仕様の持ち主ではない。決定 REPO_ADR18。以下「§n」はその節）§3.4、§5〜§11 の例を、名前空間ごとに一つのファイルにまとめたプロジェクト（`docs/testing.md`「コーパス」）。
+出発点のアイデア集（`mew-ton/drafts`、仕様の持ち主ではない。決定 REPO_ADR18。以下「§n」はその節）§3.4、§5〜§11 の例を、名前空間ごとに一つのファイルにまとめたプロジェクト（`CONTRIBUTING.md`「コーパス」）。
 
 | ファイル | 中身 |
 |---|---|
@@ -10,9 +10,9 @@
 
 設計書の例を出発点に、今の文法と決まりで書いた（設計書との違いは、追わない。決定 REPO_ADR18）。設計書の言葉とドキュメンテーションコメントは、書ける限り、そのまま写した。各ブロックの上の `// §n.m` が出典、`// 追加:` が設計書にない宣言。語彙（`http` / `db` / `browser`（`browser.page` と `browser.localStorage`）/ `valid`。§4.2 の `page` と、グローバルの `localStorage` は、`browser` の下に置いた）は、語彙のプラグインが配る（`main/docs/vocab.md`「語彙のプラグインが配る語彙」。`hozo.toml` の `vocabularies`）ので、ここには写していない。
 
-`docs/testing.md`「コーパス」は一覧の置き場を `main/tests/corpus/README.md` としているが、コーパスごとに分けるためこのディレクトリに置いた。
+`CONTRIBUTING.md`「コーパス」は一覧の置き場を `main/tests/corpus/README.md` としているが、コーパスごとに分けるためこのディレクトリに置いた。
 
-ゴールデン（`docs/testing.md`「コーパス」、`main/tests/corpus_emit_test.go`）は `testdata/expected/` の下（Go のツールが `.go` を拾わないように `testdata`）: `check.txt` は `hozoc build --no-emit` の text 出力、`emit/` は `hozoc build` が書き出すファイルの木。更新は `cd main && go test ./tests -update`。
+ゴールデン（`CONTRIBUTING.md`「コーパス」、`main/tests/corpus_emit_test.go`）は `testdata/expected/` の下（Go のツールが `.go` を拾わないように `testdata`）: `check.txt` は `hozoc build --no-emit` の text 出力、`emit/` は `hozoc build` が書き出すファイルの木。更新は `cd main && go test ./tests -update`。
 
 ## 追加した宣言
 
@@ -37,7 +37,7 @@
 
 ## 出力
 
-`testdata/expected/emit/` は、基底 `go` が出したもの（`plugins/go/spec/go.hozo`）。実装が書いたものを `-update` で置いた、後戻りの検出のためのゴールデン（`docs/testing.md`「コーパス」）。
+`testdata/expected/emit/` は、基底 `go` が出したもの（`plugins/go/spec/go.hozo`）。実装が書いたものを `-update` で置いた、後戻りの検出のためのゴールデン（`CONTRIBUTING.md`「コーパス」）。
 
 | 出力 | 中身 |
 |---|---|

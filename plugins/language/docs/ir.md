@@ -4,7 +4,7 @@
 
 IR（中間表現）の原則、正規化、JSON での形、「その名前空間から見た IR」の組み立て規則、版の方針を決める。IR を正とし、表面の構文は糖衣を許すが、IR は一つの形に正規化する。
 
-IR の構造（どの型がどのフィールドを持つか、JSON の項目名と順序）のただ一つの正（SSOT）は仕様 `plugins/language/spec/ir.hozo`（名前空間 `language.ir`。決定 LANG_ADR76）であり、この文書には構造を書き写さない。Go の型（`plugins/language/go/ir/types.go`）は `ir.hozo` から生成し、JSON スキーマ（`plugins/language/schema/ir.schema.json`）はその型から生成する（`docs/packages.md`「生成するもの」）。
+IR の構造（どの型がどのフィールドを持つか、JSON の項目名と順序）のただ一つの正（SSOT）は仕様 `plugins/language/spec/ir.hozo`（名前空間 `language.ir`。決定 LANG_ADR76）であり、この文書には構造を書き写さない。Go の型（`plugins/language/go/ir/types.go`）は `ir.hozo` から生成し、JSON スキーマ（`plugins/language/schema/ir.schema.json`）はその型から生成する（`CONTRIBUTING.md`「生成物と自己生成（`make generate`）」）。
 
 構文の形は `main/docs/grammar.md`、名前の解決は `main/docs/resolve.md`、型の互換は `main/docs/types.md`、IR の上で計算する集合（例外・効果）は `main/docs/check.md`「計算」が持ち主。この文書はそれらの結果を IR のどこに置くかを決める。
 

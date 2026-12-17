@@ -15,20 +15,20 @@ jobs:
         with:
           go-version-file: main/go.mod
           cache-dependency-path: "**/go.sum"
-      # Rust の道具（cargo、rustfmt、clippy）は、ランナーに入っているものを使う（docs/testing.md「CI」）。版を、ログに残す
+      # Rust の道具（cargo、rustfmt、clippy）は、ランナーに入っているものを使う（CONTRIBUTING.md「CI（`.github/workflows/ci.yml`）」）。版を、ログに残す
       - run: cargo --version && cargo fmt --version && cargo clippy --version
-      # カバレッジの道具（docs/testing.md「CI」の「Rust のクレート」。決定 REPO_ADR160）: 基底 rust のテストが、cargo llvm-cov の LCOV を読む
+      # カバレッジの道具（CONTRIBUTING.md「CI（`.github/workflows/ci.yml`）」の「Rust のクレート」。決定 REPO_ADR160）: 基底 rust のテストが、cargo llvm-cov の LCOV を読む
       - run: rustup component add llvm-tools-preview && cargo install cargo-llvm-cov --version 0.9.4 --locked && cargo llvm-cov --version
-      # make build が、apps/ の下のクレートを、このターゲットにビルドする（docs/testing.md「CI」の「Rust のクレート」。決定 REPO_ADR166）
+      # make build が、apps/ の下のクレートを、このターゲットにビルドする（CONTRIBUTING.md「CI（`.github/workflows/ci.yml`）」の「Rust のクレート」。決定 REPO_ADR166）
       - run: rustup target add wasm32-unknown-unknown
-      # Go のモジュールごとに回す（Makefile の MODULES。docs/packages.md「モジュール」）。GOWORK=off: モジュールが、自分の go.mod だけで
+      # Go のモジュールごとに回す（Makefile の MODULES。CONTRIBUTING.md「Go モジュール」）。GOWORK=off: モジュールが、自分の go.mod だけで
       # ビルドできることを、確かめる。make build と make vet と make test は、Rust のクレート（Makefile の CRATES）も回す
       - run: make build
       - run: make vet
       - run: make test
-      # 生成物の一致（docs/testing.md「生成物の一致」）: docs/packages.md「生成するもの」の表を生成し直して差分がないこと。
+      # 生成物の一致（CONTRIBUTING.md「生成物の一致」）: CONTRIBUTING.md「生成物と自己生成（`make generate`）」の表を生成し直して差分がないこと。
       # make generate は、モジュールごとの go generate（IR の JSON スキーマ plugins/language/schema/ir.schema.json と、TextMate の文法
-      # editors/vscode/syntaxes）と、自己生成（docs/packages.md「自己生成の手順」）
+      # editors/vscode/syntaxes）と、自己生成（CONTRIBUTING.md「生成物と自己生成（`make generate`）」）
       - run: make generate
       - run: git diff --exit-code
   node:
@@ -47,7 +47,7 @@ jobs:
       - run: npm run build
       # TextMate の文法で実物の .hozo を字句に分け、scope を確かめる（editors/vscode/docs/editors.md「TextMate の文法」）
       - run: npm test
-  # 秘密の検出（docs/testing.md「CI」）: リポジトリのすべてのファイルを SecretLint で調べる。版は tools/secretlint の package-lock.json
+  # 秘密の検出（CONTRIBUTING.md「CI（`.github/workflows/ci.yml`）」）: リポジトリのすべてのファイルを SecretLint で調べる。版は tools/secretlint の package-lock.json
   secretlint:
     runs-on: ubuntu-latest
     steps:

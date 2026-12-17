@@ -48,7 +48,7 @@ transpilers = ["go", "go-valid", "go-cli"]
 out         = "cmd/gen"
 ```
 
-- TOML の読み込みは `github.com/BurntSushi/toml`（`docs/packages.md`「依存の向き」）。
+- TOML の読み込みは `github.com/BurntSushi/toml`（`CONTRIBUTING.md`「依存境界」（表は `tests/deps_expected_test.go`））。
 - トップレベルに書けるのは `[hozo]` と `[[emit]]` だけ。ほかのキーは CFG_REQ3。名前空間ごとのテーブル（`[server]`）はない。名前空間の名前に使えない名前もない。
 - 単位に書けるキーは `in` / `namespace` / `transpilers` / `out` / `options`。知らないキー、値の型違いは CFG_REQ3。`emit` はテーブルの配列（`[[emit]]`）で、テーブル一つ（`[emit]`）は CFG_REQ3。CFG_REQ3 か CFG_REQ5 のあった単位は使わない（ほかの単位はそのまま読む）。
 - `out` はプロジェクトのルートの下のディレクトリ。絶対パス、ルートの外へ出るパス（`../gen`。`./` や `..` を畳んだ後で見る）、ルートそのもの（`.`）は CFG_REQ3。ルートの外を許さないのは、hozoc が書いて消すファイルをプロジェクトの中に限るため（`main/spec/cli.hozo` の `write`）。ルートそのものを許さないのは、`out` の下が `sources` から常に除かれ、何も読めなくなるため。
