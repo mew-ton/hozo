@@ -116,7 +116,7 @@ namespace hozo.decisions {
     DESIGN_ADR19;
 
     /**
-     * 決定の記録（ADR）の語彙（名前空間 `adr`）に、持たせるもの。決定の一つ一つは、対象のない分類のケースで、**決めたこと**は、説明の本文に書く。コメントの中のタグ（文章。LANG_ADR295）: `@adr.context`（状況と、理由: なぜ、決める必要があったか、なぜ、こう決めたか）、`@adr.consequence`（結果: 決めたことで、何が起きるか、何を受け入れるか）、`@adr.rejected`（採らなかった案と、その理由。くり返し、書ける）、`@adr.said`（決めた人の言葉。くり返し、書ける）。印（名前を指す）: `@adr.supersedes(…)`（置き換える決定。ケースに付ける）、`@adr.decided(…)`（この宣言の形を、決めた決定。宣言の側に付ける）、`@adr.proposed`（状態: 提案。聞かずに決めて、確かめていない決定に付ける。付いていなければ、確定）。状態は、`@adr.proposed` の一つだけ: 「置き換え済み」は、置き換える印から分かり、「廃止」は、今の決定には、ない（なくすときは、置き換える決定を足す）。名前空間 `adr` は、まず、Hozo 自身の仕様の中に、自前のものとして宣言し、使ってから、同梱の語彙に移すかを決める（MAIN_ADR160 と、同じ進め方。書き方 `@adr.context` は、どちらに置いても、変わらない）。理由: よく使われる型（Nygard の型: 状況、決定、結果、状態。MADR: 検討した案）に、今の `docs/decisions.md` の一行が持つ項目（決めた人の言葉、持ち主）を、重ねた。`@adr.proposed` があれば、今の「聞かずに決めて、確かめていない決定」の表を、同じ並びで書け、確かめたら、印を外すだけで済む。採らなかった案: 小さく始める（状況、採らなかった案、置き換える、結ぶ先の四つだけ）。実装（語彙の宣言と、決定の書き写し）は、まだ
+     * 決定の記録（ADR）の語彙（名前空間 `adr`）に、持たせるもの。決定の一つ一つは、対象のない分類のケースで、**決めたこと**は、説明の本文に書く。コメントの中のタグ（文章。LANG_ADR295）: `@adr.context`（状況と、理由: なぜ、決める必要があったか、なぜ、こう決めたか）、`@adr.consequence`（結果: 決めたことで、何が起きるか、何を受け入れるか）、`@adr.rejected`（採らなかった案と、その理由。くり返し、書ける）。印（名前を指す）: `@adr.supersedes(…)`（置き換える決定。ケースに付ける）、`@adr.decided(…)`（この宣言の形を、決めた決定。宣言の側に付ける）、`@adr.proposed`（状態: 提案。聞かずに決めて、確かめていない決定に付ける。付いていなければ、確定）。状態は、`@adr.proposed` の一つだけ: 「置き換え済み」は、置き換える印から分かり、「廃止」は、今の決定には、ない（なくすときは、置き換える決定を足す）。名前空間 `adr` は、まず、Hozo 自身の仕様の中に、自前のものとして宣言し、使ってから、同梱の語彙に移すかを決める（MAIN_ADR160 と、同じ進め方。書き方 `@adr.context` は、どちらに置いても、変わらない）。理由: よく使われる型（Nygard の型: 状況、決定、結果、状態。MADR: 検討した案）に、今の `docs/decisions.md` の一行が持つ項目（持ち主）を、重ねた。`@adr.proposed` があれば、今の「聞かずに決めて、確かめていない決定」の表を、同じ並びで書け、確かめたら、印を外すだけで済む。採らなかった案: 小さく始める（状況、採らなかった案、置き換える、結ぶ先の四つだけ）。実装（語彙の宣言と、決定の書き写し）は、まだ
      */
     @adr.accepted
     DESIGN_ADR20;
@@ -168,10 +168,6 @@ namespace hozo.decisions {
      * @adr.alternative 新しい側だけに書き、@adr.superseded は、作らない
      * @adr.alternative @adr.accepted は作らず、印がなければ確定のまま
      * @adr.alternative 採らなかった案のタグの名前を、@adr.considered か @adr.notChosen にする
-     * @adr.said 残すというか5種類とも作るべきでは。ステータス引数ではなく、 adr.proposedの形式で5種
-     * @adr.said alternative で
-     * @adr.said 古い決定の側に superseded で
-     * @adr.said 明示して書く、で
      */
     @adr.accepted
     @adr.amends(Decision000.DESIGN_ADR20)
@@ -187,7 +183,7 @@ namespace hozo.decisions {
     DESIGN_ADR26;
 
     /**
-     * 決定の記録の語彙 adr（タグ adr.context、adr.consequence、adr.alternative、adr.said と、状態の印、決定を指す印）の持ち主は、
+     * 決定の記録の語彙 adr（タグ adr.context、adr.consequence、adr.alternative と、状態の印、決定を指す印）の持ち主は、
      * 語彙のプラグイン design が配るファイル plugins/design/spec/adr.hozo。決定を書くプロジェクトは、設定の [hozo].vocabularies に
      * design と書いて読む。決定の書き方（どのタグに、何を書くか）も、そのファイルの頭のコメントが持つ。
      *
@@ -226,22 +222,6 @@ namespace hozo.decisions {
      */
     @adr.accepted
     DESIGN_ADR29;
-
-    /**
-     * タグ adr.said に書くのは、決定を認めた、または却下した言葉がある場所（URL）。言葉そのものは、写さない。場所は、決定を読む人が開ける所
-     * （決定と同じリポジトリの issue や pull request のコメントなど）。
-     *
-     * @adr.context タグ adr.said は、決定 DESIGN_ADR20 で「決めた人の言葉（書かれたまま）」とした。言葉の写しは、元の会話が消えると、照らせる
-     *   元がなくなり、決定を読む人の手がかりにならない。
-     * @adr.consequence 語彙 adr の said の説明が、言葉から場所に変わる。この決定より前に認めた決定の adr.said は、言葉そのもののまま残る
-     *   （認めた決定の本文とタグは、書き直さない）。いつ adr.said を足すか（印を替える手順）は、語彙ではなく、決定を書くプロジェクトの
-     *   進め方が決める（このリポジトリでは、ほかの持ち主の決定 REPO_ADR127）。
-     * @adr.alternative 言葉を写す: 元の会話が消えた後、写しは、確かめる元のない、増えるだけの文になる
-     * @adr.alternative 決定を読む人が開けない所（ほかの組織の、閉じたチャンネルなど）の URL も書く: 読む人にとって、場所の役をしない
-     */
-    @adr.accepted
-    @adr.amends(Decision000.DESIGN_ADR20)
-    DESIGN_ADR30;
 
     /**
      * イベントストーミングの部品（起きたこと、後で必ず行う反応、時間、待つところ）は、その手法の語彙 `eventstorming` で書く。語彙と、

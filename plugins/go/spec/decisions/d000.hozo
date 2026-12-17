@@ -354,7 +354,6 @@ namespace hozo.decisions {
      *   入力とケースの対応を、作り直すことになる
      * @adr.alternative パッケージ runtime の説明も、go の要求のケースにする: runtime のテストは、別のパッケージにあり、go のテストからは、
      *   満たせない
-     * @adr.said １（「REPO_ADR118、MAIN_ADR289、MAIN_ADR290、REPO_ADR118、GOCLI_ADR4、LANG_ADR384、GODESIGN_ADR10、GO_ADR63、HTTP_ADR18、DB_ADR21、VALID_ADR5、MAIN_ADR296 と、REPO_ADR127 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
      */
     @adr.accepted
     GO_ADR63;
@@ -380,7 +379,6 @@ namespace hozo.decisions {
      *   のトランスパイラを並べることになる
      * @adr.alternative 基底 go が、model をアームに持つ union を、受け付けない: IR（union のかたまり）が書けず、すでにある仕様とサンプルの
      *   union も、通らなくなる。同じ仕様が、出す先の言語で、書けたり、書けなかったりする
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.accepted
     GO_ADR64;
@@ -400,7 +398,6 @@ namespace hozo.decisions {
      *   を読むには、相手の表を参照する仕組みが、別に要る
      * @adr.alternative 表も、共通の処理も持たず、型ごとに、専用の読み書きの関数を生成する: 実行時に型を調べないが、
      *   生成するコードがいちばん多く、union を入れ物（配列、省略可能、インデックスの model）の中に持つ形ごとに、出し方を決める必要がある
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision000.GO_ADR64)
     @adr.accepted
@@ -419,7 +416,6 @@ namespace hozo.decisions {
      *   作り直すことになる
      * @adr.alternative 言語の基底への約束（Base.JSON）を、「空の配列は [] だけ」に絞る: すべての言語の基底を縛る。要るのは、IR を書く、基底 go
      *   だけ
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision000.GO_ADR64)
     @adr.accepted

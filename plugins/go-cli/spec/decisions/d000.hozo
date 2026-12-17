@@ -40,7 +40,6 @@ namespace hozo.decisions {
      *   コードのコメントの名指しを、一つずつ選び直すことになる。テストの分け方とも合わない
      * @adr.alternative 要求のケースの説明を、文書の写しにし、持ち主は文書にする（go-http と go-sqlite の要求が、このとき、そうだった）:
      *   持ち主が仕様にならず、REPO_ADR118 に合わない
-     * @adr.said １（「REPO_ADR118、MAIN_ADR289、MAIN_ADR290、REPO_ADR118、GOCLI_ADR4、LANG_ADR384、GODESIGN_ADR10、GO_ADR63、HTTP_ADR18、DB_ADR21、VALID_ADR5、MAIN_ADR296 と、REPO_ADR127 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
      */
     @adr.accepted
     GOCLI_ADR4;

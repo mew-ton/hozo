@@ -129,7 +129,6 @@ namespace hozo.decisions {
      *   約束のケースにする: このときの持ち主は、語彙の解説の文書で、語彙の宣言と解説の持ち主を決める作業（LANG_ADR385）と重なる
      * @adr.alternative トランザクションの約束のケースを、go-sqlite の要求のケースと同じ名前（Transaction）にする:
      *   テストの口のメソッドの名前が当たる（GODESIGN-6）
-     * @adr.said １（「REPO_ADR118、MAIN_ADR289、MAIN_ADR290、REPO_ADR118、GOCLI_ADR4、LANG_ADR384、GODESIGN_ADR10、GO_ADR63、HTTP_ADR18、DB_ADR21、VALID_ADR5、MAIN_ADR296 と、REPO_ADR127 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
      */
     @adr.accepted
     DB_ADR21;
@@ -149,7 +148,6 @@ namespace hozo.decisions {
      * 値が同じ行の順と、値のない行の順。update と delete で、当たる行がないとき）は、この決定では、約束に入れない（後に、DB_ADR23 が入れる）。
      * @adr.alternative read と効果のデコレータの意味を、語彙のファイルの解説（散文）にだけ置く: 保存先によらない意味が、テストに結ばれない
      * @adr.alternative go-sqlite の仕様だけが言っている細部も、同時に、約束に入れる: 保存先によらない、と言い切る根拠が、このときは、まだない
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision000.DB_ADR21)
     @adr.accepted
@@ -167,7 +165,6 @@ namespace hozo.decisions {
      * @adr.alternative 「当たる行がなければ、何もしない」だけを約束にし、latest の行の順は、保存先ごとに決めてよいとする: 値のない行の順が、
      *   保存先ごとに違ってよいことになり、同じ仕様の結果が、保存先で変わる
      * @adr.alternative どちらも約束にせず、保存先のトランスパイラごとに決めてよいとする: 同じ仕様の振る舞いが、保存先で変わる
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision000.DB_ADR22)
     @adr.accepted
