@@ -427,7 +427,7 @@ func unitTargets(t *testing.T) {
 	}
 }
 
-// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-http/docs/plugin-go-http.md「前の ID」）。期待する診断は testdata/<名前>/expected/errors.txt
+// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-http/spec/go-http.hozo「前の ID」）。期待する診断は testdata/<名前>/expected/errors.txt
 // （一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 var diagnosticFixtures = []struct{ name, code string }{
 	{"gohttp9", codeHTTPOption},    // [emit.options.go-http] に、知らないキーか、型の違う値がある
@@ -637,7 +637,7 @@ func TestNoModule(t *testing.T) {
 	}
 }
 
-// TestUncheckedSpec は「診断」: http の語彙の使い方の誤り（HTTP_REQ*。plugins/http/docs/plugin-http.md「診断」）は、語彙のプラグインが、先に断る。
+// TestUncheckedSpec は「診断」: http の語彙の使い方の誤り（HTTP_REQ*。plugins/http/spec/requirements.hozo）は、語彙のプラグインが、先に断る。
 // その検査を通っていない仕様（ここでは、経路の op から export を外した View: HTTP_REQ7）を受け取ったら、go-http は、同じ診断を
 // 重ねて返さず、error で終わる（hozoc からは hozo.compiler.Crashed）。
 func TestUncheckedSpec(t *testing.T) {

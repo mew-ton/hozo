@@ -1,7 +1,7 @@
 // サンプル shop-server の仕様（README.md）。HTTP の入口と業務の流れを持つ名前空間 server。
 // 保存先には触れない: 読み書きは store の op を、外への配送は mailer の op を呼ぶ。
 // 人が書く op（本体のない op）は九つで、どれも状態に触れない。export を付けたのは HTTP の入口の八つだけで、ほかの十二は内部の op（P33）。
-// 入力の model のフィールドは、要求のどこから読むかを http の語彙のデコレータで言う（plugins/go-http/docs/plugin-go-http.md「対象」）: 一つの項目は @http.header / @http.query / @http.body（名前を省けば、フィールドの名前）、本文の全体を一つの model で受け取るなら @http.bodyObj。項目がないときの扱いも、デコレータで言う: @http.required なら 400（PlaceOrderInput の lines）、@http.default(v) なら v（GetOrdersInput の page は 1）、どちらもなければ、零値のまま（省略可能な token は、値がない）。
+// 入力の model のフィールドは、要求のどこから読むかを http の語彙のデコレータで言う（plugins/go-http/spec/go-http.hozo）: 一つの項目は @http.header / @http.query / @http.body（名前を省けば、フィールドの名前）、本文の全体を一つの model で受け取るなら @http.bodyObj。項目がないときの扱いも、デコレータで言う: @http.required なら 400（PlaceOrderInput の lines）、@http.default(v) なら v（GetOrdersInput の page は 1）、どちらもなければ、零値のまま（省略可能な token は、値がない）。
 // トークンのない要求は、store を呼ぶ前に、ここで断る（分類 Credential）: store.findSession は、列と同じ型のトークンだけを受け取る。login には、サンプルの中のプラグインの語彙のデコレータ @rate.limited を付けた（継ぎ目。P38）。
 
 /** サーバー。HTTP の入口と、業務の流れ */

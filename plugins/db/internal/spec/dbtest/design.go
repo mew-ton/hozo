@@ -34,7 +34,7 @@ type Requirements interface {
 	// DB_REQ15 は、要求 hozo.db.Requirement.DB_REQ15: `read` と効果の引数は、デコレータの言うものに合う。
 	//
 	// 条件の引数（`read` の引数と、`@db.delete` の効果の引数）の型は、名前の同じ列の型に合う（合うかどうかの決まりの持ち主は
-	// `plugins/db/docs/plugin-db.md`「列と引数の型」: 列の型と等しいか、列の型が union なら、その一部）。`@db.insert` と `@db.update` の
+	// `plugins/db/spec/requirements.hozo`: 列の型と等しいか、列の型が union なら、その一部）。`@db.insert` と `@db.update` の
 	// 効果の引数は、表の model の行一つ（引数は一つで、型は、表の model M そのものか、M を分類のケースで絞り込んだ型 `M on C.K`）。
 	// 合わない仕様は、断る: 条件に合う行、足す行、書き換える行が、宣言から決まらない。
 	// 指している設計: hozo.db.MismatchedParams
@@ -66,7 +66,7 @@ type Requirements interface {
 	// 2. 条件の列が、`@db.unique` のフィールドを、一つ以上含む。
 	// 3. `@db.latest` が付いている（条件に合う行のうち、いちばん新しい一行に決まる。条件がなくてもよい）。
 	//
-	// 条件は、引数と `@db.where`（`plugins/db/docs/plugin-db.md`「read」）。
+	// 条件は、引数と `@db.where`（`plugins/db/spec/requirements.hozo`）。
 	// 指している設計: hozo.db.FindNotSingle
 	DB_REQ19(t *testing.T)
 	// DB_REQ20 は、要求 hozo.db.Requirement.DB_REQ20: `@db.update` の表の model は、`@db.key` を一つ以上と、キーでない列を一つ以上持つ。

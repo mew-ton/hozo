@@ -203,7 +203,7 @@ namespace hozo.rustvalid {
     /**
      * 制約の条件の、Rust の式。
      *
-     * どの制約が、何に付けられるかの持ち主は `plugins/valid/docs/plugin-valid.md`「制約」、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類
+     * どの制約が、何に付けられるかの持ち主は `plugins/valid/spec/requirements.hozo`、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類
      * `valid.contracts.Constraint`。このケースは、その条件を、Rust の式にしたもの。「値」と「参照」は、`Requirement.RUSTVALID_REQ4`（model と union の validate）
      * の表の言うもの（scalar の自分の値は、値 `self.0`、参照 `&self.0`）。
      *

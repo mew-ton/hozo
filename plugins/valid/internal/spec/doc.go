@@ -2,7 +2,8 @@
 
 // Package valid は語彙 valid を使う仕様が、守ること。
 //
-// 語彙のプラグイン valid は、仕様の、すべての名前空間の scalar と、model のフィールドに付いた、標準の制約（`@valid.min`、`@valid.max`、
-// `@valid.length`、`@valid.pattern`、`@valid.format`）を読み、ここの要求に反した仕様を断る。何を見るかと、元の型の決め方の持ち主は
-// plugins/valid/docs/plugin-valid.md「対象」「制約」。
+// 語彙のプラグイン valid は、出力の単位の有無によらず全名前空間の scalar と model のフィールド（継承展開済み）に付いた標準制約を読み、
+// ここの要求（VALID_REQ3〜）に反した仕様を `read` の `errors` で断る（決定 VALID_ADR1、VALID_ADR5。warning は返さない）。
+// 元の型は scalar なら継承を辿った核の型、フィールドなら `?` を外した型。`@http.default` / `@cli.default` の値検証は `validvocab.CheckLiteral` が
+// 元 scalar → 自 scalar → フィールドの順で確かめる。診断順は IR の名前空間順→宣言順→フィールド順→制約順。`spec` を欠く要求は異常終了（Crashed）。
 package valid

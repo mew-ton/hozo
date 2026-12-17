@@ -271,12 +271,12 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 | `plugins/rust-cli` | `plugins/rust-cli/spec/rust-cli.hozo` | `internal/rustcli`: `rust_cli.rs`。引数の解釈と表示の手順は、`hozo-runtime` のモジュール `cli` が持つ。RUSTCLI_REQ* |
 | `plugins/go-sqlite` | `plugins/go-sqlite/spec/go-sqlite.hozo` | `internal/gosqlite`: `db.go`。表、列、`read` と効果は、`plugins/db/dbvocab` の `ReadNamespace` で読む。GOSQL_REQ* |
 | `plugins/go-http` | `plugins/go-http/spec/go-http.hozo` | `internal/gohttp`: 入口のパッケージの `http.go` と、テストのパッケージの `http.go`。GOHTTP_REQ* |
-| `plugins/http` | `plugins/http/docs/plugin-http.md`、`plugins/http/spec/http.hozo`（通信の上の形）、`plugins/http/spec/requirements.hozo`（使い方の決まり） | 語彙のプラグイン: `main` が `sdk.Main(sdk.ReadOnly(…))` を呼び、`plugins/http/httpvocab` の `Check` の診断を返す。HTTP_REQ* |
-| `plugins/valid` | `plugins/valid/docs/plugin-valid.md`、`plugins/valid/spec/valid.hozo`（制約の意味）、`plugins/valid/spec/requirements.hozo`（使い方の決まり） | 語彙のプラグイン: 同じ形で、`plugins/valid/validvocab` の `Check` の診断を返す。VALID_REQ* |
-| `plugins/db` | `plugins/db/docs/plugin-db.md`、`plugins/db/spec/db.hozo`（保存の上の約束）、`plugins/db/spec/requirements.hozo`（使い方の決まり） | 語彙のプラグイン: 同じ形で、`plugins/db/dbvocab` の `Check` の診断を返す。DB_REQ* |
+| `plugins/http` | `plugins/http/spec/http.hozo`（通信の上の形）、`plugins/http/spec/requirements.hozo`（使い方の決まり） | 語彙のプラグイン: `main` が `sdk.Main(sdk.ReadOnly(…))` を呼び、`plugins/http/httpvocab` の `Check` の診断を返す。HTTP_REQ* |
+| `plugins/valid` | `plugins/valid/spec/valid.hozo`（制約の意味）、`plugins/valid/spec/requirements.hozo`（使い方の決まり） | 語彙のプラグイン: 同じ形で、`plugins/valid/validvocab` の `Check` の診断を返す。VALID_REQ* |
+| `plugins/db` | `plugins/db/spec/db.hozo`（保存の上の約束）、`plugins/db/spec/requirements.hozo`（使い方の決まり） | 語彙のプラグイン: 同じ形で、`plugins/db/dbvocab` の `Check` の診断を返す。DB_REQ* |
 | `plugins/cli` | `plugins/cli/spec/cli.hozo`（語彙と、言語に依らない約束）、`plugins/cli/spec/requirements.hozo`（使い方の決まり） | 語彙のプラグイン: 同じ形で、`plugins/cli/clivocab` の `Check` の診断を返す。CLI_REQ* |
-| `plugins/go-cli` | `plugins/go-cli/spec/go-cli.hozo`、`plugins/go-cli/docs/plugin-go-cli.md`（受け付けない書き方と診断） | `internal/gocli`: `cli/cli.go`。GOCLI_REQ* |
-| `plugins/go-design` | `plugins/go-design/spec/go-design.hozo`、`plugins/go-design/docs/plugin-go-design.md`（受け付けない書き方） | `internal/godesign`: テストのパッケージの `design.go`。GODESIGN_REQ* |
+| `plugins/go-cli` | `plugins/go-cli/spec/go-cli.hozo` | `internal/gocli`: `cli/cli.go`。GOCLI_REQ* |
+| `plugins/go-design` | `plugins/go-design/spec/go-design.hozo` | `internal/godesign`: テストのパッケージの `design.go`。GODESIGN_REQ* |
 
 ## 生成するもの
 

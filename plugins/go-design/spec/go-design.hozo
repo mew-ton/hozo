@@ -1,5 +1,6 @@
-// go-design 自身の要求（決定 REPO_ADR118、GODESIGN_ADR1）。名前空間 hozo.godesign。**持ち主は、このファイル**: go-design が出す、テストを受け取る口の
-// 形と振る舞いは、ここのケースの説明が言う。go-design のほかのことの持ち主は、plugins/go-design/docs/plugin-go-design.md「この文書が決めること」が並べる。
+// go-design 自身の要求（決定 REPO_ADR118、GODESIGN_ADR1）。名前空間 hozo.godesign。**持ち主は、このファイル**: go-design が出すテスト受け取り口の
+// 形と振る舞い、仕様を断る決まり（GODESIGN_REQ6〜GODESIGN_REQ12）、warning（GODESIGN_REQ13、GODESIGN_REQ14）は、ここのケースの説明が言う（マニフェストは plugins/go-design/hozo-plugin.toml）。
+// 基底のオプション module がないときはファイルを返さず、GO_REQ22 も重ねて返さず、GODESIGN_REQ12 は確かめない（ほかの診断と warning は返す）。生成器の不具合（View 欠落、go/format 不能）は異常終了（Crashed）。
 //
 // plugins/go-design/hozo.toml の単位が、go-design 自身で、要求ごとの、テストの入れ物の口（plugins/go-design/internal/spec/godesigntest の
 // Requirements と RunRequirements）を作る。満たすのは、go-design の単体テスト（plugins/go-design/internal/godesign/requirements_test.go）。

@@ -100,7 +100,7 @@ type Requirements interface {
 	GOVALID_REQ4(t *testing.T)
 	// GOVALID_REQ5 は、要求 hozo.govalid.Requirement.GOVALID_REQ5: 制約の条件の、Go の式。
 	//
-	// どの制約が、何に付けられるかの持ち主は `plugins/valid/docs/plugin-valid.md`「制約」、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。このケースは、その条件を、Go の式にしたもの。
+	// どの制約が、何に付けられるかの持ち主は `plugins/valid/spec/requirements.hozo`、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。このケースは、その条件を、Go の式にしたもの。
 	//
 	// | `valid` | 条件（違反のとき真） | 元の型 |
 	// |---|---|---|
@@ -111,7 +111,7 @@ type Requirements interface {
 	// | `pattern(regex)` | `!validPattern….MatchString(string(<値>))`（標準ライブラリの `regexp`。文法は RE2） | `string` |
 	// | `format(name)` | `!runtime.CheckFormat("<name>", string(<値>))`（`Requirement.GOVALID_REQ6`（違反の形）） | `string` |
 	//
-	// - 「元の型」は、`plugins/valid/docs/plugin-valid.md`「制約」の言うもの。
+	// - 「元の型」は、`plugins/valid/spec/requirements.hozo`の言うもの。
 	// - 違反は `violations = append(violations, runtime.Violation{Path: "<パス>", Constraint: "<違反の名前>"})`。違反の名前は、`plugins/valid/spec/valid.hozo` の `Constraint.VALID_REQ1`（通す値と、違反の名前） の表のもの。
 	// - **標準でない `valid` の制約**（名前空間 `valid` の、標準の五つのほかのデコレータ）は、中身を人が書くもので、`Validate()` に実装を渡す形がまだない（未決: #355）。使われた仕様は、`Requirement.GOVALID_REQ9` が断る。`valid` は、語彙の名前空間なので、仕様からは、足せない（main/docs/vocab.md「語彙の名前空間」。RES_REQ8）: 足せるのは、ほかのプラグインの語彙のファイルだけ（決定 VALID_ADR1）。設計書 §6.5 の、利用者の自前の制約は、利用者の名前空間のデコレータ（`@server.checkDigit`）で、go-valid は、読まない。
 	// 指している設計: なし
@@ -173,10 +173,10 @@ type Requirements interface {
 	// | `pattern(regex)` | 元の型が `string` | 正規表現 `regex` が、値のどこかに当たる（値の全体に当てるなら、`^` と `$` を書く） | `pattern` |
 	// | `format(name)` | 元の型が `string` | 名前 `name` の形式（Constraint.VALID_REQ2）の文字列 | `format` |
 	//
-	// 「元の型」の決め方の持ち主は `plugins/valid/docs/plugin-valid.md`「制約」。制約の使い方の決まり（付けられる先、引数、正規表現、形式の名前）の持ち主は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ3`〜`VALID_REQ6`。
+	// 「元の型」の決め方の持ち主は `plugins/valid/spec/requirements.hozo`。制約の使い方の決まり（付けられる先、引数、正規表現、形式の名前）の持ち主は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ3`〜`VALID_REQ6`。
 	//
 	// - **違反の名前**は、違反を伝えるときに、どの制約に合わなかったかを言う名前（HTTP では、`http.BadRequest` の `violations` の `constraint`: `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`）。デコレータの名前と同じ。**例外は一つ**: 配列のフィールドに付けた `length` の違反は、`count`（文字列の長さの違反 `length` と、言い分ける）。
-	// - **配列のフィールドに付けた `length` が、要素に掛かることは、ない。** 要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`plugins/valid/docs/plugin-valid.md`「制約」）。
+	// - **配列のフィールドに付けた `length` が、要素に掛かることは、ない。** 要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`plugins/valid/spec/requirements.hozo`）。
 	// - **数は、丸めずに比べる**: 元の型が `int` の値は、2^53 を超える整数も、そのまま `value` と比べる。
 	// - **正規表現の文法は、RE2**（<https://github.com/google/re2/wiki/Syntax>。後読み、後方参照は、ない）。RE2 に決める理由: 当たるかどうかが、言語の正規表現の実装の違いで変わらないように、文法を一つに決める。RE2 は、当てるのに掛かる時間が、値の長さに比例する。作れる正規表現の上限（作った後の大きさ、入れ子の深さ、繰り返しの数）は、語彙は決めない: 上限は、トランスパイラが選んだ、正規表現の実装に任せる（決定 VALID_ADR5、LANG_ADR80）。
 	// - 一つの先に付けた制約は、値が、すべてを通らなければならない。

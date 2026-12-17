@@ -46,7 +46,7 @@ func pluginCheckProject(t *testing.T, plugin, pkg, name string) string {
 	return root
 }
 
-// TestPluginDiagnosticsAtCheck は、トランスパイラの診断（省略可能な配列を返す経路の GOHTTP_REQ13。plugins/go-http/docs/plugin-go-http.md「対象」）が、
+// TestPluginDiagnosticsAtCheck は、トランスパイラの診断（省略可能な配列を返す経路の GOHTTP_REQ13。plugins/go-http/spec/go-http.hozo）が、
 // hozoc build --no-emit で、位置と一緒に出て、0 でない終了コードで終わること。hozoc build も、同じ診断で止まり、何も書き出さない。
 // この入力は、http の語彙の検査（語彙のプラグイン http）を通る: 語彙のプラグインの後に、go-http が、頼まれている。
 func TestPluginDiagnosticsAtCheck(t *testing.T) {
@@ -208,10 +208,10 @@ func TestVocabularyDiagnosticsBeforeEmit(t *testing.T) {
 	}
 }
 
-// TestValidVocabularyDiagnostics は、語彙のプラグイン valid が、制約の使い方の誤り（VALID_REQ3。plugins/valid/docs/plugin-valid.md「診断」）を、
+// TestValidVocabularyDiagnostics は、語彙のプラグイン valid が、制約の使い方の誤り（VALID_REQ3。plugins/valid/spec/requirements.hozo）を、
 // 出力の単位がなくても、位置と一緒に出すこと（決定 HTTP_ADR5）。同じ仕様に、go-valid の単位を足しても、
 // 診断は、一度だけ出る: 語彙のプラグインが error を返したら、emit は、頼まない（go-valid は、同じ診断を、自分では返さない。
-// plugins/go-valid/docs/plugin-go-valid.md「診断」）。hozoc build も、同じ診断で止まり、何も書き出さない。
+// plugins/go-valid/spec/go-valid.hozo）。hozoc build も、同じ診断で止まり、何も書き出さない。
 func TestValidVocabularyDiagnostics(t *testing.T) {
 	root, lines := vocabularyProject(t, "validvocab", "valid1", "# 単位は、一つもない\n[hozo]\nsources = [\"*.hozo\"]\nvocabularies = [\"browser\", \"db\", \"design\", \"fs\", \"http\", \"valid\"]\n")
 	var stdout, stderr bytes.Buffer
@@ -261,7 +261,7 @@ func TestValidVocabularyDiagnostics(t *testing.T) {
 // TestCLIVocabularyDiagnostics は、語彙のプラグイン cli が、語彙 cli の使い方の誤り（CLI_REQ6。plugins/cli/spec/requirements.hozo の
 // Requirement.CLI_REQ6）を、出力の単位がなくても、位置と一緒に出すこと（決定 HTTP_ADR5、CLI_ADR1）。同じ仕様に、go-cli の単位を足しても、
 // 診断は、一度だけ出る: 語彙のプラグインが error を返したら、emit は、頼まない（go-cli は、同じ診断を、自分では返さない。
-// plugins/go-cli/docs/plugin-go-cli.md「この文書が決めること」）。hozoc build も、同じ診断で止まり、何も書き出さない。
+// plugins/go-cli/spec/go-cli.hozo）。hozoc build も、同じ診断で止まり、何も書き出さない。
 func TestCLIVocabularyDiagnostics(t *testing.T) {
 	root, lines := vocabularyProject(t, "clivocab", "cli6", "# 単位は、一つもない\n[hozo]\nsources = [\"*.hozo\"]\nvocabularies = [\"cli\"]\n")
 	var stdout, stderr bytes.Buffer
@@ -308,10 +308,10 @@ func TestCLIVocabularyDiagnostics(t *testing.T) {
 	}
 }
 
-// TestDBVocabularyDiagnostics は、語彙のプラグイン db が、db のデコレータと宣言の食い違い（DB_REQ16。plugins/db/docs/plugin-db.md「診断」）を、
+// TestDBVocabularyDiagnostics は、語彙のプラグイン db が、db のデコレータと宣言の食い違い（DB_REQ16。plugins/db/spec/requirements.hozo）を、
 // 出力の単位がなくても、位置と一緒に出すこと（決定 HTTP_ADR5）。同じ仕様に、go-sqlite の単位を足しても、
 // 診断は、一度だけ出る: 語彙のプラグインが error を返したら、emit は、頼まない（go-sqlite は、同じ診断を、自分では返さない。
-// plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」）。hozoc build も、同じ診断で止まり、何も書き出さない。
+// plugins/go-sqlite/spec/go-sqlite.hozo）。hozoc build も、同じ診断で止まり、何も書き出さない。
 func TestDBVocabularyDiagnostics(t *testing.T) {
 	root, lines := vocabularyProject(t, "dbvocab", "db6", "# 単位は、一つもない\n[hozo]\nsources = [\"*.hozo\"]\nvocabularies = [\"browser\", \"db\", \"design\", \"fs\", \"http\", \"valid\"]\n")
 	var stdout, stderr bytes.Buffer

@@ -37,7 +37,7 @@ func (requirements) CLI_REQ9(t *testing.T)  { rejects(t, CodeBoth) }
 func (requirements) CLI_REQ10(t *testing.T) { rejects(t, CodeDefaultType) }
 
 // diagnosticFixtures は、断られる入力（testdata/<名前>/。その要求だけに反した仕様）と、そのエラーコード。期待は、診断のゴールデン
-// testdata/<名前>/expected/errors.txt。入力の名前の数字は、前の ID の番号（plugins/go-cli/docs/plugin-go-cli.md「診断」の「前の ID」）。
+// testdata/<名前>/expected/errors.txt。入力の名前の数字は、前の ID の番号（plugins/go-cli/spec/go-cli.hozoの「前の ID」）。
 var diagnosticFixtures = []struct{ name, code string }{
 	{"cli1", CodeParams},       // @cli.command の op の引数が、0 個でも model 一つでもない
 	{"cli2", CodeSource},       // 入力の model のフィールドに値の出どころがない、または @cli.arg と @cli.flag の両方がある

@@ -1,4 +1,4 @@
-// Package gocli は、コマンドラインのトランスパイラ go-cli の中身（plugins/go-cli/docs/plugin-go-cli.md）。
+// Package gocli は、コマンドラインのトランスパイラ go-cli の中身（plugins/go-cli/spec/go-cli.hozo）。
 //
 // Handler が sdk.Handler を実装し、View（出力ごとに一つ。見る側は出力する名前空間 N）から、`<Dir(U, N)>/cli/cli.go`
 // （パッケージ cli）を作る: `@cli.command` の付いた op ごとにサブコマンドを一つ持つ Main。N のパッケージの置き場と名前は公開の SDK

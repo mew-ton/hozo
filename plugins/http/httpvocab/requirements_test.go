@@ -46,7 +46,7 @@ func (requirements) HTTP_REQ24(t *testing.T) { rejects(t, "HTTP_REQ24") }
 func (requirements) HTTP_REQ25(t *testing.T) { rejects(t, "HTTP_REQ25") }
 
 // diagnosticFixtures は、断られる入力（testdata/<名前>/。その要求だけに反した仕様）と、そのエラーコード。期待は、診断のゴールデン
-// testdata/<名前>/expected/errors.txt。入力の名前の数字は、前の ID の番号（plugins/http/docs/plugin-http.md「前の ID」）。
+// testdata/<名前>/expected/errors.txt。入力の名前の数字は、前の ID の番号（plugins/http/spec/requirements.hozo「前の ID」）。
 var diagnosticFixtures = []struct{ name, code string }{
 	{"http1", CodeExport},      // @http.get / @http.post の付いた op に export がない
 	{"http2", CodeParams},      // 経路の op の引数が、0 個でも、フィールドを持つ model 一つでもない

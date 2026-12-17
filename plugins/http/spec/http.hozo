@@ -4,7 +4,7 @@
 //   - http.contracts: 語彙 http を実装するトランスパイラが、振る舞いで満たす約束（通信の形）。実装するプラグイン（Go は go-http）の
 //     プロジェクトが、要求ごとの、テストの入れ物の口を作って、満たす。語彙を使うだけの仕様は、使わない。
 // 実装するプラグインの仕様（plugins/go-http/spec/go-http.hozo）は、ここの意味の上に、その言語での具体の意味を重ねる。
-// どの op が経路かは plugins/http/docs/plugin-http.md「対象」。語彙を使う仕様が守る、使い方の決まり（反した仕様は、語彙のプラグイン http が断る）の
+// どの op が経路かは plugins/http/spec/requirements.hozo。語彙を使う仕様が守る、使い方の決まり（反した仕様は、語彙のプラグイン http が断る）の
 // 持ち主は、配らない仕様のファイル plugins/http/spec/requirements.hozo の要求 hozo.http.Requirement（決定 LANG_ADR109）。
 // 約束のケースの名前は、番号（HTTP_REQ1〜HTTP_REQ6。宣言の順）で、使い方の決まりの番号（HTTP_REQ7〜）は、その続き。
 //
@@ -143,7 +143,7 @@ namespace http {
        * | ない（戻り値のない op。省略可能な戻り値で、値がない） | 204 | なし |
        *
        * - 一つの op が、呼び出しによって 200 も 204 も返す（省略可能な戻り値）。op の型では決まらず、返す値で決まる。`null` は返さない。
-       * - 空の配列は `[]`、空の、インデックスの model は `{}` を返す（値がある）。値がないことと、空であることを、分けて持てない言語のトランスパイラは、省略可能な配列と、省略可能な、インデックスの model（`T[]?`、`Attrs?`）を返す op を、自分の診断で断る（`go-http` は GOHTTP_REQ13: plugins/go-http/docs/plugin-go-http.md「対象」）。
+       * - 空の配列は `[]`、空の、インデックスの model は `{}` を返す（値がある）。値がないことと、空であることを、分けて持てない言語のトランスパイラは、省略可能な配列と、省略可能な、インデックスの model（`T[]?`、`Attrs?`）を返す op を、自分の診断で断る（`go-http` は GOHTTP_REQ13: plugins/go-http/spec/go-http.hozo）。
        */
       HTTP_REQ4;
 

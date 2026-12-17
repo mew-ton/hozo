@@ -178,7 +178,7 @@ type Requirements interface {
 	RUSTVALID_REQ4(t *testing.T)
 	// RUSTVALID_REQ5 は、要求 hozo.rustvalid.Requirement.RUSTVALID_REQ5: 制約の条件の、Rust の式。
 	//
-	// どの制約が、何に付けられるかの持ち主は `plugins/valid/docs/plugin-valid.md`「制約」、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類
+	// どの制約が、何に付けられるかの持ち主は `plugins/valid/spec/requirements.hozo`、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類
 	// `valid.contracts.Constraint`。このケースは、その条件を、Rust の式にしたもの。「値」と「参照」は、`Requirement.RUSTVALID_REQ4`（model と union の validate）
 	// の表の言うもの（scalar の自分の値は、値 `self.0`、参照 `&self.0`）。
 	//
@@ -288,10 +288,10 @@ type Requirements interface {
 	// | `pattern(regex)` | 元の型が `string` | 正規表現 `regex` が、値のどこかに当たる（値の全体に当てるなら、`^` と `$` を書く） | `pattern` |
 	// | `format(name)` | 元の型が `string` | 名前 `name` の形式（Constraint.VALID_REQ2）の文字列 | `format` |
 	//
-	// 「元の型」の決め方の持ち主は `plugins/valid/docs/plugin-valid.md`「制約」。制約の使い方の決まり（付けられる先、引数、正規表現、形式の名前）の持ち主は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ3`〜`VALID_REQ6`。
+	// 「元の型」の決め方の持ち主は `plugins/valid/spec/requirements.hozo`。制約の使い方の決まり（付けられる先、引数、正規表現、形式の名前）の持ち主は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ3`〜`VALID_REQ6`。
 	//
 	// - **違反の名前**は、違反を伝えるときに、どの制約に合わなかったかを言う名前（HTTP では、`http.BadRequest` の `violations` の `constraint`: `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`）。デコレータの名前と同じ。**例外は一つ**: 配列のフィールドに付けた `length` の違反は、`count`（文字列の長さの違反 `length` と、言い分ける）。
-	// - **配列のフィールドに付けた `length` が、要素に掛かることは、ない。** 要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`plugins/valid/docs/plugin-valid.md`「制約」）。
+	// - **配列のフィールドに付けた `length` が、要素に掛かることは、ない。** 要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`plugins/valid/spec/requirements.hozo`）。
 	// - **数は、丸めずに比べる**: 元の型が `int` の値は、2^53 を超える整数も、そのまま `value` と比べる。
 	// - **正規表現の文法は、RE2**（<https://github.com/google/re2/wiki/Syntax>。後読み、後方参照は、ない）。RE2 に決める理由: 当たるかどうかが、言語の正規表現の実装の違いで変わらないように、文法を一つに決める。RE2 は、当てるのに掛かる時間が、値の長さに比例する。作れる正規表現の上限（作った後の大きさ、入れ子の深さ、繰り返しの数）は、語彙は決めない: 上限は、トランスパイラが選んだ、正規表現の実装に任せる（決定 VALID_ADR5、LANG_ADR80）。
 	// - 一つの先に付けた制約は、値が、すべてを通らなければならない。

@@ -14,7 +14,7 @@ import (
 
 // エラーコード: 断る要求（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ13〜GOSQL_REQ21）と、warning で知らせる要求（GOSQL_REQ22）の
 // ケースの名前。
-// 前の ID（GOSQL-3 の形）との対応は、plugins/go-sqlite/docs/plugin-go-sqlite.md「前の ID」。
+// 前の ID（GOSQL-3 の形）との対応は、plugins/go-sqlite/spec/go-sqlite.hozo「前の ID」。
 // 重さが warning の例外のコード（GOSQL_REQ22）は、応答の warnings の要素の code で返す（plugins/language/docs/plugin-protocol.md「emit」）。
 const (
 	codeSQLColumn      = "GOSQL_REQ13" // どのしまい方でも列にできない型のフィールドがある
@@ -64,8 +64,8 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 		e.errorf(codeSQLOption, "", "%d 番目の [[emit]] の [emit.options.go-sqlite] に、知らないキー %s がある（go-sqlite にオプションはない）", int(view.Config.Index), key)
 	}
 
-	// db の語彙の、書いたものの整合の検査（DB_REQ*。plugins/db/docs/plugin-db.md「診断」）は、語彙のプラグイン db が、先に断る。その検査を
-	// 通っていない仕様を受け取ったら、診断にせず、誤りで終わる（plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」）
+	// db の語彙の、書いたものの整合の検査（DB_REQ*。plugins/db/spec/requirements.hozo）は、語彙のプラグイン db が、先に断る。その検査を
+	// 通っていない仕様を受け取ったら、診断にせず、誤りで終わる（plugins/go-sqlite/spec/go-sqlite.hozo）
 	e.vocab = dbvocab.ReadNamespace(e.p, view.Viewer)
 	if errs := e.vocab.Errors; len(errs) > 0 {
 		return nil, fmt.Errorf("emit: db の語彙の検査（%s）を通っていない仕様を受け取った: %s", errs[0].Code, errs[0].Message)
@@ -96,7 +96,7 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	layout, err := golang.LayoutOf(view)
 	if err != nil {
 		if errors.Is(err, golang.ErrNoModule) {
-			// 基底のオプション module がない。報告するのは基底（GO_REQ22。plugins/go/docs/plugin-go.md「診断」）で、ここは何も出さない
+			// 基底のオプション module がない。報告するのは基底（GO_REQ22。plugins/go/spec/go.hozo）で、ここは何も出さない
 			return &plugin.TranspilerResult{}, nil
 		}
 		return nil, fmt.Errorf("emit: 名前空間 %s の出力先 %q の import パスを求められない: %w", view.Viewer, view.Config.Dir, err)

@@ -132,7 +132,7 @@ type Requirements interface {
 	// | `go-sqlite` | `db.go` | 入口 | `db` | `plugins/go-sqlite/spec/go-sqlite.hozo` |
 	// | `go-http` | `http.go` | 入口 | `http` | plugins/go-http/spec/go-http.hozo |
 	// | `go-http` | `http.go` | テスト | `http` | plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4 |
-	// | `go-cli` | `cli/cli.go`（パッケージ `cli`） | 自分のパッケージ | — | `plugins/go-cli/docs/plugin-go-cli.md` |
+	// | `go-cli` | `cli/cli.go`（パッケージ `cli`） | 自分のパッケージ | — | `plugins/go-cli/spec/go-cli.hozo` |
 	// | `go-design` | `design.go` | テスト | `design` | `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ2` |
 	//
 	// - テストのコードを置く相乗り（表の、置くパッケージが「テスト」の行）は、同じディレクトリに、自分の、テストの対応表 `hozo-tests.<トランスパイラの名前>.json` も置く（`hozo-tests.go-http.json`、`hozo-tests.go-design.json`。Requirement.GO_REQ12（単体テストの口）の「テストの対応表」）。

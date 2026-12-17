@@ -106,7 +106,7 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	layout, err := golang.LayoutOf(view)
 	if err != nil {
 		if errors.Is(err, golang.ErrNoModule) {
-			// 基底のオプション module がない。報告するのは基底（GO_REQ22。plugins/go/docs/plugin-go.md「診断」）で、ここは何も出さない
+			// 基底のオプション module がない。報告するのは基底（GO_REQ22。plugins/go/spec/go.hozo）で、ここは何も出さない
 			return &plugin.TranspilerResult{}, nil
 		}
 		return nil, fmt.Errorf("emit: 名前空間 %s の出力先 %q の import パスを求められない: %w", view.Viewer, view.Config.Dir, err)

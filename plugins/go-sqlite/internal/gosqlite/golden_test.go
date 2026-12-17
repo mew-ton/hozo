@@ -194,7 +194,7 @@ func otherDir(t *testing.T) {
 	}
 }
 
-// diagnosticFixtures は、error を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-sqlite/docs/plugin-go-sqlite.md「前の ID」）。
+// diagnosticFixtures は、error を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-sqlite/spec/go-sqlite.hozo「前の ID」）。
 // 期待する診断は testdata/<名前>/expected/errors.txt（一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 // db の語彙の、言語にも保存先にも依らない検査（DB_REQ*。前の ID の、GOSQL の 19 個）の入力は、plugins/db/dbvocab/testdata にある。
 var diagnosticFixtures = []struct{ name, code string }{
@@ -326,7 +326,7 @@ func TestDiagnosedOutputsOnly(t *testing.T) {
 	}
 }
 
-// TestUncheckedSpec は plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」: db の語彙の、書いたものの整合の検査（DB_REQ*。plugins/db/docs/plugin-db.md「診断」）は、語彙のプラグイン db が、
+// TestUncheckedSpec は plugins/go-sqlite/spec/go-sqlite.hozo: db の語彙の、書いたものの整合の検査（DB_REQ*。plugins/db/spec/requirements.hozo）は、語彙のプラグイン db が、
 // 先に断る。その検査を通っていない仕様（ここでは、表の状態の形を single に変えた View: DB_REQ12。read の結果の型を変えた
 // View: DB_REQ16）を受け取ったら、go-sqlite は、診断にせず、error で終わる
 // （hozoc からは hozo.compiler.Crashed）。
@@ -364,7 +364,7 @@ func TestUncheckedSpec(t *testing.T) {
 	}
 }
 
-// TestNoModule は、基底のオプション module がないとき: 報告するのは基底（GO_REQ22。plugins/go/docs/plugin-go.md「診断」）で、go-sqlite は、
+// TestNoModule は、基底のオプション module がないとき: 報告するのは基底（GO_REQ22。plugins/go/spec/go.hozo）で、go-sqlite は、
 // ファイルも診断も返さない（型のパッケージの import パスを求められないので、何も出せない）。
 func TestNoModule(t *testing.T) {
 	res := emitViews(t, "", noModule(ours(t, loadViews(t, "reads"))))

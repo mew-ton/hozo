@@ -15,7 +15,7 @@ import (
 )
 
 // 診断のコード: 断る要求と、warning で知らせる要求のケースの名前（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ10〜GOHTTP_REQ17。
-// plugins/go-http/docs/plugin-go-http.md「診断」）。warning のコード（GOHTTP_REQ16、GOHTTP_REQ17）は、応答の warnings の要素の code で返す。
+// plugins/go-http/spec/go-http.hozo）。warning のコード（GOHTTP_REQ16、GOHTTP_REQ17）は、応答の warnings の要素の code で返す。
 const (
 	codeHTTPOption   = "GOHTTP_REQ10" // [emit.options.go-http] に、知らないキーか、型の違う値がある
 	codeHTTPName     = "GOHTTP_REQ11" // 入口のパッケージに足す公開の名前が、N の定義のパッケージの名前と当たる
@@ -237,15 +237,15 @@ type status struct {
 	code      int64
 }
 
-// check は、N の単位の対象の op の経路を返し、Go に固有の診断（GOHTTP_REQ11（入口のパッケージの名前の当たり）、GOHTTP_REQ12（入力の置き場の go-valid）、GOHTTP_REQ13（省略可能な配列の結果））を集める（plugins/go-http/docs/plugin-go-http.md「対象」）。
+// check は、N の単位の対象の op の経路を返し、Go に固有の診断（GOHTTP_REQ11（入口のパッケージの名前の当たり）、GOHTTP_REQ12（入力の置き場の go-valid）、GOHTTP_REQ13（省略可能な配列の結果））を集める（plugins/go-http/spec/go-http.hozo）。
 // 経路と、入力の読み方と、通信に出る union を読み解くのは、語彙のプラグインと同じライブラリ plugins/http/httpvocab。http の語彙の使い方の
-// 誤り（HTTP_REQ*。plugins/http/docs/plugin-http.md「診断」）は、語彙のプラグインが、先に断っている: ここで見つかれば、検査を通っていない仕様を
+// 誤り（HTTP_REQ*。plugins/http/spec/requirements.hozo）は、語彙のプラグインが、先に断っている: ここで見つかれば、検査を通っていない仕様を
 // 受け取ったことになるので、診断にせず、誤りを返す（異常終了）。テストのパッケージの診断（GOHTTP_REQ14（名前の当たり）、GOHTTP_REQ15（出力先の重なり））は、testfile.go。
 func (g *generator) check() ([]route, error) {
 	reader := httpvocab.NewReader(g.p)
 	read := reader.Routes(g.view.Viewer, func(op *ir.Op) bool { return g.files[op.Span.File] })
 	if errs := reader.Errors(); len(errs) > 0 {
-		return nil, fmt.Errorf("名前空間 %s の仕様が、http の語彙の検査を通っていない（語彙のプラグイン http が、先に断るもの。plugins/http/docs/plugin-http.md「診断」）: %s %s: %s",
+		return nil, fmt.Errorf("名前空間 %s の仕様が、http の語彙の検査を通っていない（語彙のプラグイン http が、先に断るもの。plugins/http/spec/requirements.hozo）: %s %s: %s",
 			g.view.Viewer, errs[0].Code, ir.Val(errs[0].At), errs[0].Message)
 	}
 	routes := make([]route, len(read))

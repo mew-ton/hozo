@@ -104,7 +104,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 決定 LANG_ADR57、LANG_ADR58、MAIN_ADR1。**語彙のプラグイン**は、ある語彙を持つプラグイン: 語彙の宣言と解説を配り（マニフェストの `vocabulary`）、その語彙の、言語に依らない決まりがあれば、確かめる（マニフェストの `[read]`）。今あるものの一覧は `main/docs/vocab.md`「語彙のプラグインが配る語彙」。
 
-- **決まりを確かめる語彙のプラグイン**（`http`: `plugins/http/docs/plugin-http.md`、`valid`: `plugins/valid/docs/plugin-valid.md`、`db`: `plugins/db/docs/plugin-db.md`、`cli`: `plugins/cli/spec/requirements.hozo`）は、マニフェストに `[read]` を持つ。頼みごとは一つで、`read`（「read」）: 仕様を受け取り、診断を返す。この節の、頼みごとについての決まり（表と、その後の箇条書き）は、`[read]` を持つプラグインのもの。
+- **決まりを確かめる語彙のプラグイン**（`http`: `plugins/http/spec/requirements.hozo`、`valid`: `plugins/valid/spec/requirements.hozo`、`db`: `plugins/db/spec/requirements.hozo`、`cli`: `plugins/cli/spec/requirements.hozo`）は、マニフェストに `[read]` を持つ。頼みごとは一つで、`read`（「read」）: 仕様を受け取り、診断を返す。この節の、頼みごとについての決まり（表と、その後の箇条書き）は、`[read]` を持つプラグインのもの。
 - **決まりを持たない語彙のプラグイン**（`design`、`browser`、`fs`）は、`[read]` も、本体（`wasm`）も持たない。語彙を配るだけで、起動されない。
 
 | | 語彙のプラグイン | トランスパイラを提供するプラグイン |
@@ -119,7 +119,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
   - デコレータの名前空間は、適用の、汎用のデコレータの FQN（名前付きデコレータを通した適用は、展開した先。`plugins/language/docs/ir.md`「デコレータの適用」の `decorator`）から、最後の名前を除いたもの。
 - **一度の実行で、プラグインごとに、多くて一回、起動する。** 順は、プラグインの名前の辞書順で、どの `emit` よりも先。
 - **起動するのは、仕様と設定の検査（`main/spec/cli.hozo` の `check` の手順の 1〜3）に、error がないときだけ。** `emit` と同じ理由（「起動」）: 語彙のプラグインも、検査を通った仕様を前提にする。
-- **語彙のプラグインが error を返したら、`emit` は、頼まない。** トランスパイラは、語彙の決まりを通った仕様を前提にし、その語彙の使い方の診断を、自分では返さない（`plugins/go-http/docs/plugin-go-http.md`「診断」）。
+- **語彙のプラグインが error を返したら、`emit` は、頼まない。** トランスパイラは、語彙の決まりを通った仕様を前提にし、その語彙の使い方の診断を、自分では返さない（`plugins/go-http/spec/go-http.hozo`）。
 - **`protocol` の合わない語彙のプラグイン（MAN_REQ1）は、頼むときと、その語彙を読むとき（`main/docs/vocab.md`「読み込み」）にだけ、報告する。** その語彙を使っていないプロジェクトを、止めない（「探索」の、使うプラグインと同じ理由）。
 - **トランスパイラは、要る語彙のプラグインを、マニフェストの `requires` に、プラグインの名前で書く**（`main/docs/config.md`「基底と相乗り」）。単位の `transpilers` に書いたトランスパイラが、そこに書いた名前のプラグインが、入っていなければ CFG_REQ18。確かめるのは、入っているかだけで、仕様が、その語彙を使っているかには、よらない。
 - **語彙のプラグインは、hozoc に組み込まず、ほかのプラグインと同じに、探索で見つける。** 語彙 `http`、`db`、`valid` の宣言は、語彙のプラグインが持つので、入っていなければ、その語彙を使っている所は RES_REQ1（読んでいない語彙。`main/docs/vocab.md`「読み込み」）。それを要るトランスパイラが単位にあれば、CFG_REQ18 も出る。
@@ -285,7 +285,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 ```
 
 - **`spec` は、`emit` の要求の `spec` と、同じもの**（同じ実行の中で、同じ中身）。出力ごとの部分（`outputs`）は、ない: 語彙のプラグインは、単位に依らない決まりだけを、確かめる。
-- `errors` と `warnings` の要素は、`emit` の応答のものと、同じ形で、同じに扱う（「emit」: `at` の読み方、`errors` は error の診断で `CheckFailed`、同じ診断は、一度だけ）。`code` は、語彙のプラグインが決め、言語の名前を付けない（HTTP_REQ*: 語彙のプラグインの、要求のケースの名前。`plugins/http/docs/plugin-http.md`「診断」）。
+- `errors` と `warnings` の要素は、`emit` の応答のものと、同じ形で、同じに扱う（「emit」: `at` の読み方、`errors` は error の診断で `CheckFailed`、同じ診断は、一度だけ）。`code` は、語彙のプラグインが決め、言語の名前を付けない（HTTP_REQ*: 語彙のプラグインの、要求のケースの名前。`plugins/http/spec/requirements.hozo`）。
 - `warnings` の要素は、省ける `code` を持てる（「emit」の表）。省いた要素は、コードが `PLG_REQ4` の warning の診断になり、メッセージの先頭に、プラグインの名前が付く。今の語彙のプラグイン（http、db、valid、cli）は、warning を返さない（返すことになれば、`code` を付ける: `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」の「warning も、コードを運ぶ」）。
 - ファイルは、返せない（`files` を書いても、読まれない）。
 - 応答は、同じ要求から同じバイト列でなければならない（「emit」と同じ）。
@@ -327,7 +327,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
   |---|---|---|---|
   | ある（空でない文字列） | その `code`。プラグインが決める（要求と例外の形のプラグインでは、重さが warning の例外が指す、要求のケースの名前: `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」） | 要素の `message` そのまま（`errors` と同じく、名前を付けない） | `warning[GOSQL_REQ22]: 名前空間 app に …` |
   | ない（省いた、`null`、空の文字列） | `PLG_REQ4` | 先頭に、トランスパイラの名前と `: ` を付ける | `warning[PLG_REQ4]: go-x: …` |
-- `errors` は、トランスパイラがその入力を変換できない理由（語彙の使い方の誤り、オプションの誤り、その言語で形にできない宣言。`plugins/go/docs/plugin-go.md`「診断」の GO_REQ*、`plugins/go-cli/docs/plugin-go-cli.md`「診断」の GOCLI_REQ* など）。`code` はプラグインが決める。error の診断として報告し、`CheckFailed` になる（`main/docs/diagnostics.md`「終了コード」）。メッセージには、名前を付けない（`code` が、プラグインの規則を示す）。どれかのトランスパイラが `errors` を返せば、検査は通らず、何も書き出さない（`main/spec/cli.hozo` の `check` の手順の 4 と 5）。
+- `errors` は、トランスパイラがその入力を変換できない理由（語彙の使い方の誤り、オプションの誤り、その言語で形にできない宣言。`plugins/go/spec/go.hozo`の GO_REQ*、`plugins/go-cli/spec/go-cli.hozo`の GOCLI_REQ* など）。`code` はプラグインが決める。error の診断として報告し、`CheckFailed` になる（`main/docs/diagnostics.md`「終了コード」）。メッセージには、名前を付けない（`code` が、プラグインの規則を示す）。どれかのトランスパイラが `errors` を返せば、検査は通らず、何も書き出さない（`main/spec/cli.hozo` の `check` の手順の 4 と 5）。
 - `at` は FQN（その宣言の位置に付ける）か `"file:line:col"`。どちらでもなければ（省いたときも）位置なしで報告する。
 - **同じ診断は、一度だけ報告する。** 同じ名前空間を、二つの単位が出力していれば、同じトランスパイラが、出力ごとに、同じ診断を返しうる。重さ、`code`、位置、メッセージが、すべて同じ診断は、hozoc が、最初の一つだけを残す。
 - 応答は、同じ要求から同じバイト列でなければならない（`docs/requirements.md`「品質の要件」の決定性）。時刻、乱数、環境変数、実行する人の環境に入っているものに依らない。

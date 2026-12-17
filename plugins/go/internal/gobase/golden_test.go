@@ -189,7 +189,7 @@ func sameNamespaceOtherDir(t *testing.T) {
 	}
 }
 
-// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go/docs/plugin-go.md「前の ID」）。期待する診断は
+// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go/spec/go.hozo「前の ID」）。期待する診断は
 // testdata/<名前>/expected/errors.txt（一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 // 走らせるのは、断る要求のテスト（requirements_test.go の GO_REQ16〜GO_REQ24 の rejects）。
 var diagnosticFixtures = []struct{ name, code string }{

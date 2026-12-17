@@ -1,5 +1,6 @@
 // Go の基底のトランスパイラ go 自身の要求（決定 REPO_ADR118、GO_ADR10）。名前空間 hozo.gobase。**持ち主は、このファイル**: go が、どんな仕様に
-// 対しても何を出すかは、ここのケースの説明が言う。go のほかのことの持ち主は、plugins/go/docs/plugin-go.md「この文書が決めること」が並べる。
+// 対しても何を出すかと、仕様を断る決まり（GO_REQ16〜GO_REQ24）は、ここのケースの説明が言う（マニフェストは plugins/go/hozo-plugin.toml、ランタイムは plugins/go/runtime/doc.go）。
+// 生成器の不具合（go/format 不能、不正 IR、View 欠落、型の置き場欠落）は要求・例外を持たずコード GO-INTERNAL のエラーで返す。warning は返さない。
 //
 // plugins/go/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（plugins/go/internal/spec/gobasetest の Requirements と
 // RunRequirements）を作る。満たすのは、go の単体テスト（plugins/go/internal/gobase/requirements_test.go）。振る舞いを足すか変えるときは、
@@ -155,7 +156,7 @@ namespace hozo.gobase {
      * | `go-sqlite` | `db.go` | 入口 | `db` | `plugins/go-sqlite/spec/go-sqlite.hozo` |
      * | `go-http` | `http.go` | 入口 | `http` | plugins/go-http/spec/go-http.hozo |
      * | `go-http` | `http.go` | テスト | `http` | plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4 |
-     * | `go-cli` | `cli/cli.go`（パッケージ `cli`） | 自分のパッケージ | — | `plugins/go-cli/docs/plugin-go-cli.md` |
+     * | `go-cli` | `cli/cli.go`（パッケージ `cli`） | 自分のパッケージ | — | `plugins/go-cli/spec/go-cli.hozo` |
      * | `go-design` | `design.go` | テスト | `design` | `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ2` |
      *
      * - テストのコードを置く相乗り（表の、置くパッケージが「テスト」の行）は、同じディレクトリに、自分の、テストの対応表 `hozo-tests.<トランスパイラの名前>.json` も置く（`hozo-tests.go-http.json`、`hozo-tests.go-design.json`。Requirement.GO_REQ12（単体テストの口）の「テストの対応表」）。
@@ -1980,7 +1981,7 @@ namespace hozo.gobase {
   }
 
   // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/docs/requirements.md「誤りは、要求に反した例外」。
-  // 生成器の不具合（コード GO-INTERNAL）は、仕様の誤りではないので、要求も例外も持たない（plugins/go/docs/plugin-go.md「診断」）。
+  // 生成器の不具合（コード GO-INTERNAL）は、仕様の誤りではないので、要求も例外も持たない（plugins/go/spec/go.hozo）。
 
   /** メッセージに、当たった二つの宣言を示す。位置は、後ろの宣言（後ろが宣言でなければ、前の宣言） */
   @prd.ref(Requirement.GO_REQ16)

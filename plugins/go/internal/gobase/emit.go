@@ -16,7 +16,7 @@ import (
 )
 
 // 仕様を断るエラーコード: plugins/go/spec/go.hozo の、断る要求のケースの名前（例外が、デコレータ error で指す。TestErrorCodes が、
-// 仕様と突き合わせる）。codeInternal だけは、要求ではない: 生成器の不具合（plugins/go/docs/plugin-go.md「診断」）。
+// 仕様と突き合わせる）。codeInternal だけは、要求ではない: 生成器の不具合（plugins/go/spec/go.hozo）。
 const (
 	codeCollision   = "GO_REQ16"    // 生成する名前が当たる
 	codeImportCycle = "GO_REQ17"    // 型のパッケージどうしの import が循環する
