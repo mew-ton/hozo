@@ -388,7 +388,7 @@ func (p *parser) parseDecl() ast.Decl {
 }
 
 // parseImplicit は、頭に implicit を付けた宣言を読む（main/docs/grammar.md「関数の宣言」「op」「exception / effect / read」
-// 「decorator の宣言」。決定 LANG_ADR430、LANG_ADR433、LANG_ADR503）: implicit fn、implicit read fn、implicit effect fn、implicit decorator fn。
+// 「decorator の宣言」。決定 LANG_ADR430、LANG_ADR281）: implicit fn、implicit read fn、implicit effect fn、implicit decorator fn。
 func (p *parser) parseImplicit(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator, marks coreMarks) ast.Decl {
 	implicit := p.advance().Span
 	switch p.tok().Kind {
@@ -1819,7 +1819,7 @@ func (p *parser) atCaseKind() bool { return p.at(token.Case) }
 // case は case of any の省略。of の後ろの型は、型として読む（分類の名前も、型の名前として読み、名前の解決が分ける。
 // main/docs/grammar.md「decorator の宣言」）。
 //
-// 型で絞る形の対象に、省略可能な型（いちばん外が ? か nullable<…>）は、書けない（決定 LANG_ADR258）。
+// 型で絞る形の対象に、省略可能な型（いちばん外が ? か nullable<…>）は、書けない（決定 LANG_ADR281）。
 // 引数の種類（param が true。any の後ろ）では、いちばん後ろの ? を、引数を省ける印として読み（CaseKind.Optional）、対象の型から外す。
 // 付ける先（for の後ろ）には、省ける印がないので、SYN_REQ3。
 func (p *parser) parseCaseKind(param bool) *ast.CaseKind {
@@ -1992,7 +1992,7 @@ func (p *parser) parseEffectsClause() *ast.EffectsClause {
 	return c
 }
 
-// parseCallsClause は "calls" CallTarget { "," CallTarget } を読む（main/docs/grammar.md「op」の OpClause。決定 LANG_ADR445、LANG_ADR502）。
+// parseCallsClause は "calls" CallTarget { "," CallTarget } を読む（main/docs/grammar.md「op」の OpClause。決定 LANG_ADR444）。
 func (p *parser) parseCallsClause() *ast.CallsClause {
 	start := p.expect(token.Calls).Span.Start
 	c := &ast.CallsClause{Calls: p.parseNameList("calls")}

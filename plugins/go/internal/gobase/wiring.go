@@ -2565,7 +2565,7 @@ func (b *bodyGen) branch(p *matchPlan, a *ir.MatchArm, mode matchMode, x string,
 	}
 	states := armStates(a)
 	// 絞り込んだ状態（述語で決まる状態の分類。アームが使うものだけ）は、枝の頭で、先に、一つずつ読む。checkAt は、その状態の
-	// 確かめの文を置く所（その Get の、すぐ後ろ。決定 LANG_ADR156: アームの本体だけが使う状態を読むより前）
+	// 確かめの文を置く所（その Get の、すぐ後ろ。決定 LANG_ADR102: アームの本体だけが使う状態を読むより前）
 	checkAt := map[string]int{}
 	for _, n := range a.Narrowed {
 		if s := ir.Val(n.State); s != "" && !b.pinned[s] && (slices.Contains(states, s) || usesState(reflect.ValueOf(a.Body), s)) {

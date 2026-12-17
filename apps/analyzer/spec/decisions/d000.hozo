@@ -354,7 +354,7 @@ namespace hozo.decisions {
      *   `ambient` で始まる宣言は、値の宣言（`main/docs/grammar.md`「ambient」の `AmbientDecl`）だけだった。決定 LANG_ADR456 で、`ambient` の型が加わり、`main/docs/grammar.md`
      *   の `ScalarDecl` に、`ambient` で始まり、`extends` を省ける形が加わった。
      * @adr.consequence `ScalarDecl.base` を読む葉 `uses` は、`base` のない木を扱う。分類 `Kind` の述語は、`ambient` の次の
-     *   字句も見る。IR の scalar の `ambient` と、省ける `base`（決定 LANG_ADR133）は、`ScalarDecl.ambient` と `ScalarDecl.base` から、
+     *   字句も見る。IR の scalar の `ambient` と、省ける `base`（決定 LANG_ADR76）は、`ScalarDecl.ambient` と `ScalarDecl.base` から、
      *   そのまま決まる。
      * @adr.alternative `ambient` の型に、別の木の型（例: `AmbientScalarDecl`）と、`Tree` の別のアームを持たせる: IR では、同じ scalar で、
      *   `ambient` の印だけが違う。宣言の表と名前の解決が、同じものを、二つの型で扱うことになる
@@ -443,7 +443,7 @@ namespace hozo.decisions {
 
     /**
      * IR 生成のツールの仕様（`apps/analyzer/spec/analyzer.hozo`）は、構文の段ごとに、構文の誤りを判定する葉を一つ置き、段の葉は、
-     * その判定の葉への依存を、`calls` で宣言する（`calls` の op。決定 LANG_ADR502）。
+     * その判定の葉への依存を、`calls` で宣言する（`calls` の op。決定 LANG_ADR444）。
      *
      * | 段 | 段の葉 | 判定の葉 | 判定の結果の分類（union と classify） | ケース |
      * |---|---|---|---|---|
@@ -480,13 +480,13 @@ namespace hozo.decisions {
      * @adr.context 決定 ANALYZER_ADR16 は、段の葉（`scoped`、`headed`、`wired`）を、本体のない葉にし、どの段がどの種類の誤りを返すかを、
      *   model `Mistakes` のフィールドの型（`Misplaced[]` と、union `Mistake` の並び）で言っていた。union `Mistake` は、ケース `Order`、
      *   `Lexical`、`Range` を持ち、分類 `Fault` で分けていた。どの判定が、どの単位で、どの誤りを見つけるかは、葉の実装の中にあり、仕様から
-     *   読めなかった。決定 LANG_ADR502 で、人が中身を書く op が、中で呼ぶ相手だけを、`calls` で宣言できるようになった。
+     *   読めなかった。決定 LANG_ADR444 で、人が中身を書く op が、中で呼ぶ相手だけを、`calls` で宣言できるようになった。
      * @adr.consequence 仕様に、判定の葉が三つ、判定の結果の分類が二組（`ScopeError`、`CodeError`）、`ambient` の型 `Code` が加わる。union `Mistake` と分類 `Fault` は、
      *   union `SyntaxError` と分類 `SyntaxErrorKind` に置き換わる。言語の基底は、段の葉に、`calls` に書いた判定の葉だけを渡す口を作り、
      *   段の葉の中身が、ほかの op を呼ぶコードは、コンパイルできない。判定の葉は、ふつうの葉なので、単体テストの口（約束
      *   `language.contracts.Base.UnitTests`）の対象になる。判定の葉の結果は、`ambient` の型を含まないので、値として書き出せる。
      * @adr.alternative 判定の葉が、誤りを例外で投げる（例: `fn validHead(code: Code): void throws OutOfOrder, Unreadable, OutOfRange;`）:
-     *   `calls` の op の例外は、呼ぶ先の例外の和で、中で受けた例外も入る（決定 LANG_ADR453）ので、段の葉と、それを呼ぶ op `parse` などの
+     *   `calls` の op の例外は、呼ぶ先の例外の和で、中で受けた例外も入る（決定 LANG_ADR444）ので、段の葉と、それを呼ぶ op `parse` などの
      *   例外に、外へ出ない誤りが並ぶ。誤りを、段の結果に集めることと、例外とで、同じ誤りを二度言うことにもなる
      * @adr.alternative 判定の葉が、誤りのあるときだけ値を返す（例: `fn validHead(code: Code): Mistake?;`）: 判定の結果を、値の有無で分ける
      *   ことになり、誤りがないことが、分類のケースとして読めない

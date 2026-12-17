@@ -146,7 +146,7 @@ var (
 	TargetUnion  DecoratorTarget = DecoratorTargetUnion{}
 	TargetEffect DecoratorTarget = DecoratorTargetEffect{}
 	TargetRead   DecoratorTarget = DecoratorTargetRead{}
-	// TargetParam は、 op、exception、effect、read の引数（OpParam.decorators。決定 LANG_ADR431）。
+	// TargetParam は、 op、exception、effect、read の引数（OpParam.decorators。決定 LANG_ADR281）。
 	TargetParam DecoratorTarget = DecoratorTargetParam{}
 	// TargetClassify は、 classify の宣言（分類そのもの。ケースは TargetCase）。
 	TargetClassify DecoratorTarget = DecoratorTargetClassify{}

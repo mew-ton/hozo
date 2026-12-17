@@ -6,17 +6,17 @@
 
 ## `plugins/language/go/ir`（外へ出す）
 
-IR の型。**型（`types.go`）は、仕様 `plugins/language/spec/ir.hozo` から、基底 `go` が出したもの**（プロジェクト `plugins/language/hozo.toml` の単位。決定 LANG_ADR101、REPO_ADR121）で、手では書かない。形は、基底の出力の形（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`）:
+IR の型。**型（`types.go`）は、仕様 `plugins/language/spec/ir.hozo` から、基底 `go` が出したもの**（プロジェクト `plugins/language/hozo.toml` の単位。決定 LANG_ADR76、REPO_ADR121）で、手では書かない。形は、基底の出力の形（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`）:
 
 - union（`Type`、`Decl`、`Statement` など）は、インターフェースで、アームは、値（`CoreType`、`Op`。ポインタではない）。JSON の印（`kind`）は、Go の項目を持たない。
 - 決まった値の集まり（`CoreName`、`Operation` など）も、union: 値は、アームの型の値（`CoreNameString{}`）。
 - 省略可能な項目は、ポインタ（`*string`、`*Doc`）。整数は `int64`。
 
-同じパッケージの、ほかのファイルは、手で書いた補助（決定 LANG_ADR106）: 下の関数と、決まった値の名前（`values.go`: `ir.CoreString`、`ir.OpPost` など。値の文字列 `String()` も）。
+同じパッケージの、ほかのファイルは、手で書いた補助（決定 LANG_ADR76）: 下の関数と、決まった値の名前（`values.go`: `ir.CoreString`、`ir.OpPost` など。値の文字列 `String()` も）。
 
 **JSON は、`ir.Marshal` と `ir.Unmarshal` で読み書きする**（`encoding/json` に、IR の型を、直に渡さない: 印 `kind` と、決まった値が、出ない）。中身は、パッケージ `runtime` の読み書き（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ5`）。
 
-**宣言は、値**（決定 LANG_ADR105）: `Lookup` や `Decls` から取り出した宣言は、写しで、書き換えても、`Program` には反映しない。反映するには、`Replace` で戻す。型で取り出すときは、`ir.As[ir.Op](d)`（写しへのポインタ）か、`d.(ir.Op)`。`d.(*ir.Op)` は、決して当たらない（コンパイルは通る）ので、書かない: `tests/irdecl_test.go` が、確かめる。
+**宣言は、値**（決定 LANG_ADR76）: `Lookup` や `Decls` から取り出した宣言は、写しで、書き換えても、`Program` には反映しない。反映するには、`Replace` で戻す。型で取り出すときは、`ir.As[ir.Op](d)`（写しへのポインタ）か、`d.(ir.Op)`。`d.(*ir.Op)` は、決して当たらない（コンパイルは通る）ので、書かない: `tests/irdecl_test.go` が、確かめる。
 
 ```go
 func Marshal(v any) ([]byte, error)                // IR の値を、plugins/language/docs/ir.md「JSON」の形の JSON にする
@@ -57,7 +57,7 @@ TS の SDK は、ない（決定 REPO_ADR48 で、外した）。
 
 ## `plugins/language/go/plugin` と `plugins/language/go/sdk`（外へ出す）
 
-プラグインの SDK。二つの層から成る（決定 LANG_ADR108）。
+プラグインの SDK。二つの層から成る（決定 LANG_ADR76）。
 
 - **やり取りの形**（生成物）: 要求と応答の型（`types/`。`plugin.EmitRequest` などの名前でも使える）と、頼みごとの口 `Leaves`（`ops.go`）、そのテストの入れ物（`plugintest/`）。仕様 `plugins/language/spec/plugin.hozo`（名前空間 `language.plugin`）から、基底 `go` が出す（プロジェクト `plugins/language/hozo.toml` の単位）。置き場は `go/plugin/`（パッケージ `plugin`）。JSON の形は `plugins/language/docs/plugin-protocol.md`「要求と応答」。頼みごと一つが、要求の全体を受けて、応答の全体を返す。
 - **プラグインが書く口**（手書き。`go/sdk/`、パッケージ `sdk`）: `Handler`、`Reader`、`Run`。`Run` が、やり取りの口（`Leaves`）を満たして、`emit` の要求を、出力ごと、トランスパイラごとにばらし、`Handler` を呼ぶ。

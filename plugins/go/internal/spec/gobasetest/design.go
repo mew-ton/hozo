@@ -38,7 +38,7 @@ type Requirements interface {
 	//
 	// - 出力 (U, N) のファイルは `<ルート>/<Dir(U, N)>/` の下に置く（`View.config.dir`）。
 	// - **パッケージ名**は、N の最後のセグメントを小文字にし、ASCII の英数字以外を落としたもの。それが空、数字で始まる、または Go の予約語なら `pkg` を前に付ける（名前空間 `type` は `pkgtype`）。パッケージ名は名前空間から決まり、`out` によらない（同じ名前空間の二つの単位は、同じ名前のパッケージを別のディレクトリに持つ）。
-	// - **import パス**は、オプション `module`（plugins/go/hozo-plugin.toml）に、`<Dir(U, N)>` を、`/` でつないだもの（`Dir` が `.` なら、`module` そのもの）。**モジュールのルートは、プロジェクトのルート**（`hozo.toml` のあるディレクトリ）: `go.mod` は、そこに置く。プラグインは、`go.mod` も、ほかのファイルも、環境変数も、読まない（決定 LANG_ADR64）。`module` が書かれていない設定は、`Requirement.GO_REQ22`（オプション `module` は、空でない文字列）が断る。別の出力（別の単位）の import パスは、その単位の `module` から（`View.namespaces` の、その出力の `options`）。
+	// - **import パス**は、オプション `module`（plugins/go/hozo-plugin.toml）に、`<Dir(U, N)>` を、`/` でつないだもの（`Dir` が `.` なら、`module` そのもの）。**モジュールのルートは、プロジェクトのルート**（`hozo.toml` のあるディレクトリ）: `go.mod` は、そこに置く。プラグインは、`go.mod` も、ほかのファイルも、環境変数も、読まない（決定 LANG_ADR60）。`module` が書かれていない設定は、`Requirement.GO_REQ22`（オプション `module` は、空でない文字列）が断る。別の出力（別の単位）の import パスは、その単位の `module` から（`View.namespaces` の、その出力の `options`）。
 	// - **別の名前空間 M の型**（と、述語で決まる、値の分類・op の分類）は、M の型の置き場（`main/docs/config.md`「型の置き場」: U 自身が M を出力するならその出力、そうでなければ基底が `go` で M を出力する最初の単位の出力）の**型のパッケージ**（「型のパッケージ」）を import する。複製はしない。置き場があることは hozoc が確かめている（CFG_REQ15）。テストのパッケージのファイルだけは、M の入口のパッケージを import する（入口は、型のすべての別名を持つ。テストのパッケージは、どの出力からも import されない）。
 	// - 同じ名前空間 N を出力する別の単位のパッケージは import しない。
 	// - **import の名前**: 名前空間のパッケージは、パッケージ名で import する。パッケージ名が import パスの最後の要素と違えば、名前を書く（`pkgtype "example.com/shop-server/gen/type"`）。一つのファイルの中で名前が当たるとき（標準ライブラリか `runtime` の import、内側のパッケージ `inner`、先に決めた別の名前空間のパッケージ）は、名前空間の FQN の辞書順に名前を決めていき、当たった方に `2`、`3`、… を付ける（`store2`）。標準ライブラリ、`runtime`、`inner` の名前は変えない。**基底が決まった名前で使う識別子**も、import の名前に使わない: パッケージ名がそれと同じ名前空間は、初めから `2`、`3`、… を付けて import する（名前空間 `ops` は `ops2`、名前空間 `ctx` は `ctx2`）。二種類ある。（1）基底が定義のパッケージに宣言する非公開の名前のうち、パッケージ名になりうるもの: `New` が返す構造体 `ops` と、補助 `ptr`。Go では、パッケージの宣言と、そのパッケージのどのファイルの import の名前も、同じ名前ならコンパイルできないので、**どのファイルでも**（入口のパッケージのファイルと、相乗りのファイルでも）使わない。（2）基底が、関数の本体の中で決まった名前で使う識別子のうち、その本体が名前空間のパッケージの型を書きうるもの: メソッドのレシーバ `o` と、`ctx`、`err`。その名前の局所の変数が、同じ名前のパッケージを隠す（`return ctx.Info{}, err` が書けない）ので、**基底のファイルでは**使わない。相乗りのファイルは、（2）に従わず、自分の局所の名前の方を変える（それぞれの文書）。import のブロックは、標準ライブラリ、空行、それ以外の順で、それぞれパスの辞書順。一つなら一行で書く。
@@ -210,7 +210,7 @@ type Requirements interface {
 	// - union のアームの合成 model には、union のマーカーメソッドを足す（「union」）。
 	// - **リテラルの型のフィールド**（`kind: "core"`。型が、リテラルの型そのもの）は、構造体に、項目を持たない。その値は、型で決まっていて、ほかの値を、持ちようがないので、Go の値として、持たせない（持たせると、人が書く葉が、合わない値を、入れられる）。構造体の中に、項目の代わりの、コメントの行を置く: `// kind は、いつも "core"（Go の項目は、ない）`（フィールドの説明があれば、その前の行）。フィールドが、リテラルの型のものだけなら、`type <名前> struct{}` の前の行に、同じコメントを置く。配線が、そのフィールドを読む式と、レコードリテラルに書いた値は、Requirement.GO_REQ8（配線の本体）の「値」。JSON に、その値を読み書きする処理は、パッケージ runtime が持ち、基底は、そのための表を登録する（Requirement.GO_REQ5（JSON の表）。決定 GO_ADR64、GO_ADR65）。
 	// - **インデックスの model**（`Model.index`。`main/docs/types.md`「インデックスの model」）は、構造体ではなく、名前付きのマップの型: `type Attrs map[string][]string`（キーと値の Go の型は、この表のとおり）。コメントは、ほかの model と同じ。省略可能でない位置では、`nil` のマップは、空の構造と同じに扱う（省略可能な位置では、`nil` が「なし」: 上の表の `optional(T)` の行）。
-	// - model から出すのは、構造体だけ。値を作る関数（初めの値を入れる関数）は出さない: フィールドの既定値は、言語にない（決定 LANG_ADR405）。使う側は、零値（`var in <Model>`、`<Model>{}`）から始め、決まった値を入れるのは、それを言うデコレータを読む相乗り（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「入力の読み方」、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ2`）。
+	// - model から出すのは、構造体だけ。値を作る関数（初めの値を入れる関数）は出さない: フィールドの既定値は、言語にない（決定 LANG_ADR259）。使う側は、零値（`var in <Model>`、`<Model>{}`）から始め、決まった値を入れるのは、それを言うデコレータを読む相乗り（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「入力の読み方」、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ2`）。
 	//
 	// この節の細部は、決定 GO_ADR57 が決めた。
 	//
@@ -299,7 +299,7 @@ type Requirements interface {
 	// - 作る関数の引数は、`Exception.params` の順で、型は、op の引数と同じ（Requirement.GO_REQ6（op の形））。`ctx` は、取らない（本体は、呼び出しを持たない）。内側の関数 `new<例外>`（名前は、作る関数の名前の頭を小文字にしたもの）は、戻り値の型が形の op の配線の訳を、そのまま使うための形で、`error` は、いつも `nil`。外側は、その値を、例外の型に変換して返す。
 	// - 配線の `throw E(<値>, …)` は、形と本体を持つ例外なら、`New<例外>(<値>, …)` を返す（値は、引数の型を当てはめる型にして「値」の規則で書く。渡されていない省略可能な引数は `nil`）。人が書く葉も、`New<例外>` で作る。
 	// - 形と本体を持つ例外の型と、作る関数は、例外の型と同じ置き場（型のパッケージ）。入口のパッケージは、型の別名と、作る関数を受ける変数（`var NewNotFound = inner.NewNotFound`）を、再公開する。
-	// - **ambient**（`ambient defaultMessage: string;`。決定 LANG_ADR416、GO_ADR69）は、基底は、何も出さない。人が、その名前空間の型のパッケージに、ファイル `ambient.go` を置き、Go の名前（Requirement.GO_REQ3（名前）。`DefaultMessage`）の定数か変数を、宣言の型の Go の型で書く。生成したコードは、その名前を直に使う（書き忘れれば、`undefined` のコンパイルエラー）。基底は、`ambient.go` という名前のファイルを、どの置き場にも出さない。
+	// - **ambient**（`ambient defaultMessage: string;`。決定 LANG_ADR456、GO_ADR69）は、基底は、何も出さない。人が、その名前空間の型のパッケージに、ファイル `ambient.go` を置き、Go の名前（Requirement.GO_REQ3（名前）。`DefaultMessage`）の定数か変数を、宣言の型の Go の型で書く。生成したコードは、その名前を直に使う（書き忘れれば、`undefined` のコンパイルエラー）。基底は、`ambient.go` という名前のファイルを、どの置き場にも出さない。
 	//
 	// ### effect
 	//
@@ -333,7 +333,7 @@ type Requirements interface {
 	// インデックスの model の中は、自分で辿り、`encoding/json` に渡すのは、文字列、数、真偽、日時の型の値と、`unknown`（`any`）の値の全体だけ。
 	// 読めない値は、`error`。
 	//
-	//   - **何で読むか**（約束 `Base.JSON` の「読み手に任せる点」。決定 LANG_ADR167、GO_ADR97）: JSON の読み手は、Go の標準ライブラリの
+	//   - **何で読むか**（約束 `Base.JSON` の「読み手に任せる点」。決定 LANG_ADR80、GO_ADR97）: JSON の読み手は、Go の標準ライブラリの
 	//     `encoding/json`。JSON の全体を、初めに `json.Valid` で確かめ、文字列（キーを含む）の字と、`unknown` の値の全体は、
 	//     `encoding/json` で読む。構造体、インデックスの model のマップ、union のアームのオブジェクトは、runtime が自分で、キーと値に
 	//     分ける。同じキーが二度あれば、後の値を読み、前の値は、型で読まずに捨てる（union のアームを決める、印のキーと決め手の
@@ -344,7 +344,7 @@ type Requirements interface {
 	//     （Requirement.GO_REQ3（名前））で決める。タグが `json:"<名前>"`（`,omitempty` がない）なら、省略可能でないフィールドで、
 	//     キーがなければ、読めない値。`json:"<名前>,omitempty"` なら、キーがなければ、値がない（零値のまま）。
 	//
-	//   - **`null`** の読み方の持ち主は、約束 `Base.JSON`（表の下の `null` の段落。決定 LANG_ADR141）。`runtime.UnmarshalJSON` は、
+	//   - **`null`** の読み方の持ち主は、約束 `Base.JSON`（表の下の `null` の段落。決定 LANG_ADR80）。`runtime.UnmarshalJSON` は、
 	//     位置（フィールドの値、配列の要素、インデックスの model の値、読む先そのもの）の、仕様の型ではなく、Go の型で、読み方を選ぶ:
 	//
 	//     | Go の型 | 約束の、どの位置か | `null` を読んだ Go の値 |
@@ -618,7 +618,7 @@ type Requirements interface {
 	//
 	// ### 効果の入口の確かめ
 	//
-	// 絞り込んだ引数を持つ効果は、入口で、引数が、言ったとおりのケースにあるかを確かめる。確かめる順、失敗したときに返るもの、効果が起きないことの持ち主は、約束 `language.contracts.Base.EntryCheck`（決定 LANG_ADR38、LANG_ADR148）で、この節が決めるのは、Go での形（決定 GO_ADR27）。葉の op が、絞り込んだ型で返した値や、読んでから時間が経った行を、状態を書く手前で、最後に確かめる所。
+	// 絞り込んだ引数を持つ効果は、入口で、引数が、言ったとおりのケースにあるかを確かめる。確かめる順、失敗したときに返るもの、効果が起きないことの持ち主は、約束 `language.contracts.Base.EntryCheck`（決定 LANG_ADR102）で、この節が決めるのは、Go での形（決定 GO_ADR27）。葉の op が、絞り込んだ型で返した値や、読んでから時間が経った行を、状態を書く手前で、最後に確かめる所。
 	//
 	// ```ts
 	// classify Standing of Payment { Pending; Held; Settled; }
@@ -647,7 +647,7 @@ type Requirements interface {
 	//
 	// ```
 	//
-	// - **確かめる引数**（どの引数を確かめるか）の持ち主は、約束 `language.contracts.Base.EntryCheck`（決定 LANG_ADR148、GO_ADR27）。
+	// - **確かめる引数**（どの引数を確かめるか）の持ち主は、約束 `language.contracts.Base.EntryCheck`（決定 LANG_ADR102、GO_ADR27）。
 	// - **包む型** `checked<状態>State` は、確かめる引数を持つ効果が、一つでもある状態の単位ごとに一つ。`states.go` の、その単位のインターフェースのすぐ後ろに出す。非公開の型で、入口には、再公開しない。フィールドは、埋め込んだ単位（`<状態>State`）と、使う分類ごとの述語（名前は、`New` の、その分類の引数と同じ）。メソッドは、確かめる引数を持つ効果だけ（宣言順）。ほかのメソッドは、埋め込んだ単位のものが、そのまま呼ばれる。
 	// - **コメント**: 包む型は、例の二行（`<状態の FQN>` と、`New` の引数の名前が入る）。メソッドは、`// <メソッド> は、効果 <効果の FQN> の入口の確かめ: <句>。違えば、*runtime.CaseError を返し、効果は、起きない。` で、句は、確かめる引数ごとの `<引数> が、<分類の FQN> の <ケース> にあること` を、宣言の順に「、」でつないだもの。ケースが二つ以上なら「か」でつなぐ（`Sent か Done`）。
 	// - **メソッドの中身**（手順は `language.contracts.Base.EntryCheck`）: レシーバは `o`。確かめる引数ごとに、判定関数 `Classify<C>` を呼び、返った `error` は、そのまま返す。ケースの誤りは `*runtime.CaseError`（パッケージ runtime の説明（plugins/go/runtime/doc.go））。すべて通れば、埋め込んだ単位の、同じ名前のメソッドを、同じ引数で呼んで返す。
@@ -765,7 +765,7 @@ type Requirements interface {
 	// - 最初の引数は、いつも、受け取った `ctx`（Requirement.GO_REQ6（op の形））。続く引数は、呼ぶ先の引数（`Op.params`、`Read.params`、`Effect.params`）の順に、`Call.args` の値（「値」）。渡されていない省略可能な引数は `nil`。`bind` で埋まる位置は「bind で埋まる位置」（op の呼び出しだけ）。
 	// - `read` と効果を呼べるのは、宣言した名前空間の配線だけ（NS_REQ5。`main/docs/check.md`「配線からの呼び出し」）なので、呼ぶ先は、いつも N の状態の単位。単位はRequirement.GO_REQ7（実装を受け取る口）の「状態の単位」の表のとおり。
 	// - 状態を名前で読むこと（名前を付けない `read`）は、呼び出しではなく、値（「状態の参照」）。
-	// - **失敗の扱い**（動きの持ち主は、約束 `language.contracts.Base.Failure`。決定 LANG_ADR150）: 呼び出しは、どれも `error` を返す（Requirement.GO_REQ6（op の形））。その結果を`val` か文で受ける呼び出しは、すぐ後に `if err != nil { return <零値>, err }` を置く（`<零値>` は、この配線の戻り値の型の零値。戻り値がなければ `return err`）。配線も、いつも `error` を返すので、返す先は、いつもある。受け取った `error` を、`fmt.Errorf` などで包むコードは、出さない。
+	// - **失敗の扱い**（動きの持ち主は、約束 `language.contracts.Base.Failure`。決定 LANG_ADR102）: 呼び出しは、どれも `error` を返す（Requirement.GO_REQ6（op の形））。その結果を`val` か文で受ける呼び出しは、すぐ後に `if err != nil { return <零値>, err }` を置く（`<零値>` は、この配線の戻り値の型の零値。戻り値がなければ `return err`）。配線も、いつも `error` を返すので、返す先は、いつもある。受け取った `error` を、`fmt.Errorf` などで包むコードは、出さない。
 	// - **零値**: ポインタ・インターフェース・スライス・マップ（インデックスの model を含む）は `nil`、構造体は `<型>{}`、`time.Time`、`runtime.Date`、`runtime.TimeOfDay` は `<型>{}`、文字列が元の型は `""`、数が元の型は `0`、真偽値は `false`。
 	//
 	// ### 値
@@ -866,7 +866,7 @@ type Requirements interface {
 	// | 本体の終わり（戻り値のない配線） | 最後に `return nil`。最後の文が「返らない」なら足さない |
 	//
 	// - `val` を二度目以降に作るときも `:=` を使う（`err` は同じ変数が使い回される）。
-	// - **`disjoint` は、直列に出す。** 直列か、並列かは、基底が選ぶ（約束 `language.contracts.Base.Disjoint`）。Go で、いちばん素直に読める形にする。並列に動かす形と、それを選ぶオプションは、持たない（決定 LANG_ADR37、GO_ADR26）。足すときの既定とオプション: 未決: #330
+	// - **`disjoint` は、直列に出す。** 直列か、並列かは、基底が選ぶ（約束 `language.contracts.Base.Disjoint`）。Go で、いちばん素直に読める形にする。並列に動かす形と、それを選ぶオプションは、持たない（決定 LANG_ADR250、GO_ADR26）。足すときの既定とオプション: 未決: #330
 	// - **失敗の扱いは、どのブロックの中でも、同じ形。** `for` のブロックと、`disjoint` のブロックの中の失敗も、メソッドから `return <零値>, err` で抜ける（`language.contracts.Base.Failure`）。
 	// - **`x, err = <呼び出し>` の `err`**: その位置で、`err` が、まだ、見えていなければ（そのメソッドの、囲んでいる Go のブロックの、上の行に、`err` を作る文 `…, err := …` が、ない）、その文の直前に `var err error` を置く。
 	// - **読まれていない `val`**（WIRE_REQ8）: Go は、使っていない変数を、コンパイルエラーにするので、`val x = …` の文と、空の宣言 `var x …` の直後に、`_ = x` を足す。
@@ -979,7 +979,7 @@ type Requirements interface {
 	//
 	// ```
 	//
-	// - **読む時点**の持ち主は、約束 `language.contracts.Base.StateRead`（決定 LANG_ADR149）。Go では、`Get` を呼ぶ行（上の形）を、約束の言う位置に置く。
+	// - **読む時点**の持ち主は、約束 `language.contracts.Base.StateRead`（決定 LANG_ADR102）。Go では、`Get` を呼ぶ行（上の形）を、約束の言う位置に置く。
 	// - **述語で決まる状態の分類での `match`**（同じ約束）: 絞り込んだ状態（`MatchArm.narrowed` の状態）を使うアームは、`Get` を呼ぶ行を、その枝の頭に置く（決定 GO_ADR88）。分ける所（「match」の「分け方」）と、絞り込んだ状態を使わないアームには、置かない。
 	// - 読んだ値の変数の名前は、状態の名前（先頭を小文字に。当たれば末尾に `_`。Requirement.GO_REQ3（名前））。同じ状態をもう一度読むときは、同じ変数に `=` で代入する。
 	//
@@ -1037,7 +1037,7 @@ type Requirements interface {
 	// | `literal` | 対象の型が `boolean` なら、Go の型（`bool`）が変わらないので、何も置き換えない。対象の型が `boolean?` なら、`as true` と `as false` のケースのアームで `*<対象>`。枝の頭のコメントは、ほかの絞り込みと同じ（`// Dry: o.dryRun は true`） |
 	//
 	// - アームの中の対象の型（`main/docs/types.md`「アームの中の対象の型」）が、外と、Go で同じ型のアームは、何も置き換えない: 標準の分類と状態の分類で、型が変わらないアーム。値の分類と op の分類で、ケースで絞り込んだだけで、もとの型が変わらないアーム（`case(C, Ks, B)` の Go の型は、B の Go の型）。
-	// - **述語が、宣言と食い違うケースを返したとき**の動きの持ち主は、約束 `language.contracts.Base.PredicateMismatch`（決定 LANG_ADR145）。Go で、実行時の例外に当たるものは、panic（「例外を受ける文」が受けるのは、`error` で返った、仕様の例外だけなので、panic は、`catch` を通らない）。基底は、約束が止まることを求めるアームの頭に、次の文を置く（決定 GO_ADR92）。
+	// - **述語が、宣言と食い違うケースを返したとき**の動きの持ち主は、約束 `language.contracts.Base.PredicateMismatch`（決定 LANG_ADR102）。Go で、実行時の例外に当たるものは、panic（「例外を受ける文」が受けるのは、`error` で返った、仕様の例外だけなので、panic は、`catch` を通らない）。基底は、約束が止まることを求めるアームの頭に、次の文を置く（決定 GO_ADR92）。
 	//
 	//	| アームの中の対象の型が、外の型から | アームの頭の文 |
 	//	|---|---|
@@ -1046,7 +1046,7 @@ type Requirements interface {
 	//
 	//	- `<対象>` は、対象の Go の式（状態なら、アームの頭で読んだ値の変数）。対象の Go の型（ポインタ、スライス、map、インターフェース）で、文の形は、変わらない。`<ケース>` は、アームが受けるケースの名前（二つ以上なら `, ` でつなぐ）。
 	//	- 二つの関数は、パッケージ runtime にあり、確かめが偽なら、`*runtime.PredicateMismatchError`（`Classify` と `Case`）で panic する。基底は、`panic` を呼ぶコードを、じかには出さない（決定 GO_ADR92）。
-	//	- **置く所**は、アームの頭で、アームの本体だけが使う状態の `Get`（「状態の参照」）より前（決定 LANG_ADR156）: 対象が、引数や `val` の値なら、アームの、最初の文。対象が状態なら、その状態を読む `Get`（絞り込んだ状態は、アームの頭で、一度読む）と、その失敗を返す `if` の、すぐ後ろ。絞り込んだ状態が二つ以上なら、状態ごとに、`Get` と、確かめの文を、続ける。
+	//	- **置く所**は、アームの頭で、アームの本体だけが使う状態の `Get`（「状態の参照」）より前（決定 LANG_ADR102）: 対象が、引数や `val` の値なら、アームの、最初の文。対象が状態なら、その状態を読む `Get`（絞り込んだ状態は、アームの頭で、一度読む）と、その失敗を返す `if` の、すぐ後ろ。絞り込んだ状態が二つ以上なら、状態ごとに、`Get` と、確かめの文を、続ける。
 	//	- **置くのは、本体が、絞り込んだ対象を使うアームだけ**（対象か、対象を先頭に持つパスを、値として使う、対象にして `match` する）。
 	//	- **置くのは、食い違いが届くアームだけ**: 絞り込みの種類が `predicate` の、値の分類と op の分類のケース（`string? as Email`、`string[]? as Email[]`）と、述語で決まる状態の分類のケース（判定関数が、値を見ない）。値の分類と op の分類の、型で決まる絞り込み（`presence` / `variant` / `literal`）の `as` を持つケースは、値が当たらなければ、判定関数が、述語を呼ばない（「分類」）ので、置かない。
 	//	- 値の形で判らない絞り込み（同じ Go の形の値を、別の型にする `string as Email`、`string[] as Email[]`、省略可能を外さない `string? as Email?`）のアームには、置かない。
@@ -1064,7 +1064,7 @@ type Requirements interface {
 	// | `none` | `return nil, nil` | 何も書かない（`x` は零値の `nil` のまま） | 何も書かない |
 	// | `throw E` | `return <零値>, <E の型>{}` | 同じ | 同じ |
 	// | `throw E(<値>, …)` | `return <零値>, <E の型>{<F>: <値>, …}`。`<F>` は例外の引数のフィールド名（Requirement.GO_REQ4（型）の「exception」）で、並びは `Exception.params` の順。値は、引数の型を当てはめる型にして「値」の規則で書く | 同じ | 同じ |
-	// | ブロック（`MatchArm.body` の `block`。決定 LANG_ADR421） | ブロックの文（`statements`）を「文」の表のまま書き、その後に、`value` を、この表の「呼び出し」か「値」の行と同じに書く（`value` が `none` のアトムなら「`none`」の行、「返らない」呼び出しなら「「返らない」呼び出し」の行。決定 LANG_ADR144）。`value` が `match` の式なら、その `match` を、`return match` と同じに書く。`value` がなければ（文で終わるブロック）、文だけ | 同じ（`value` は、`x` に入れる。`value` が `match` の式なら、`v<n>` に `val v<n> = match` と同じに受けてから、`x = v<n>`。どのアームも「返らない」`match` なら、`v<n>` に受けず、`return match` と同じに書く。決定 GO_ADR81） | ブロックの文だけ |
+	// | ブロック（`MatchArm.body` の `block`。決定 LANG_ADR224） | ブロックの文（`statements`）を「文」の表のまま書き、その後に、`value` を、この表の「呼び出し」か「値」の行と同じに書く（`value` が `none` のアトムなら「`none`」の行、「返らない」呼び出しなら「「返らない」呼び出し」の行。決定 LANG_ADR76）。`value` が `match` の式なら、その `match` を、`return match` と同じに書く。`value` がなければ（文で終わるブロック）、文だけ | 同じ（`value` は、`x` に入れる。`value` が `match` の式なら、`v<n>` に `val v<n> = match` と同じに受けてから、`x = v<n>`。どのアームも「返らない」`match` なら、`v<n>` に受けず、`return match` と同じに書く。決定 GO_ADR81） | ブロックの文だけ |
 	//
 	// - `val x = match` は、分ける前に `var x <match の型>`（`main/docs/types.md`「match の型」。型を書いた `val` なら、その型）を置く。アームの値は、その型にそろえる。`val` が、どこからも読まれていなければ、`match` の後ろに `_ = x`。
 	// - `x = match` は、`val x = match` と同じで、`var x` の行を置かない（空の宣言の所に、もう、ある）。`xs collect match` は、`v<n>` に、`val v<n> = match` と同じに受けてから、`xs = append(xs, v<n>)`。
@@ -1107,7 +1107,7 @@ type Requirements interface {
 	//
 	// - **述語は、ない側のケースを除く、ケースの数だけある。** 人が実装するのは、ない側のケース（`Classify.absent`。`main/docs/check.md`「ない側のケース」）を除く、宣言したケースのすべての述語で、基底は、「ほかのどれでもない」ケースを導かない（`main/docs/check.md`「ケースの判定」）。二つに分かれる分類（`classify Role of Member { Admin; Regular; }`）は、二つの述語を持ち、一方をもう一方の否定として書くのは、人。
 	// - 述語は、`ctx` と、分類の対象の値（値の分類は `subject` の型、op の分類はその op の `returns`）を取り、`(bool, error)` を返す。判定関数は、`ctx`、述語、対象の値を、この順に取る。どちらも、op と同じ形（Requirement.GO_REQ6（op の形））。
-	// - 判定関数の手順（述語を呼ぶ順と数、述語が失敗したとき、真の数）の持ち主は、約束 `language.contracts.Base.PredicateClassification`（決定 LANG_ADR147）。Go では、述語の失敗は、述語が返した `error`、分類の誤りは `*runtime.ClassificationError{Classify: "<FQN>", Hits: <真になったケース名>}`。
+	// - 判定関数の手順（述語を呼ぶ順と数、述語が失敗したとき、真の数）の持ち主は、約束 `language.contracts.Base.PredicateClassification`（決定 LANG_ADR102）。Go では、述語の失敗は、述語が返した `error`、分類の誤りは `*runtime.ClassificationError{Classify: "<FQN>", Hits: <真になったケース名>}`。
 	// - 型で決まる絞り込み（`presence` / `variant` / `literal`）の `as` を持つケースで、約束 `language.contracts.Base.PredicateClassification` の言う、値が型に当たるかの確かめは、Go では、述語の呼び出しを囲む `if`。`literal` の確かめは、`as true` なら `if v`、`as false` なら `if !v`。対象の型が `boolean?`（`v` は `*bool`）なら、`if v != nil && *v` と `if v != nil && !*v`。
 	// - **ない側のケース**（`Classify.absent` のケース。`Absent: Order? as none;` か、残りが「値がない」の `as else`）は、列挙の定数を持つが、述語を持たない: `<C>Cases` に、そのメソッドはない。約束 `language.contracts.Base.PredicateClassification` の言う、述語なしの判定は、Go では、判定関数の中の `v == nil`。ほかのケースは、どれも `T? as T`（`presence`）で、上の行の `if` を持つ。
 	//
@@ -1272,7 +1272,7 @@ type Requirements interface {
 	GO_REQ10(t *testing.T)
 	// GO_REQ11 は、要求 hozo.gobase.Requirement.GO_REQ11: 本体のあるデコレータ。
 	//
-	// 決定 LANG_ADR273〜LANG_ADR275、LANG_ADR52。本体のあるデコレータ（`main/docs/grammar.md`「デコレータの本体」）を付けた op は、継ぎ目を持つ op（Requirement.GO_REQ10（継ぎ目））と同じに、**二層**で出す。違いは、外側を、基底が、デコレータの本体から作ること: 人も、プラグインも、実装しない。`Seams` には、載らない。
+	// 決定 LANG_ADR281、LANG_ADR39。本体のあるデコレータ（`main/docs/grammar.md`「デコレータの本体」）を付けた op は、継ぎ目を持つ op（Requirement.GO_REQ10（継ぎ目））と同じに、**二層**で出す。違いは、外側を、基底が、デコレータの本体から作ること: 人も、プラグインも、実装しない。`Seams` には、載らない。
 	//
 	// 仕様:
 	//
@@ -1331,12 +1331,12 @@ type Requirements interface {
 	// - **単位のトランスパイラが、本体のあるデコレータに、継ぎ目を宣言している仕様**は、`Requirement.GO_REQ21`（本体のあるデコレータに、継ぎ目を宣言しない）が断る。基底は、本体から外側を作り、継ぎ目の口は、出さない。
 	// - **テストのにせもの**（Requirement.GO_REQ13（テストのにせもの））と、インテグレーションテスト（`docs/test-conventions.md`「インテグレーションテストの作り直し」の「継ぎ目に置くもの」）では、本体のあるデコレータは、本物を通す: 外側は、op の一部で、にせものにする口が、ない。
 	//
-	// この節の細部は、決定 GO_ADR50、LANG_ADR353 が決めた。
+	// この節の細部は、決定 GO_ADR50、LANG_ADR113 が決めた。
 	// 指している設計: なし
 	GO_REQ11(t *testing.T)
 	// GO_REQ12 は、要求 hozo.gobase.Requirement.GO_REQ12: 単体テストの口。
 	//
-	// 人か AI が中身を書く関数（人が実装する op は `Leaves` のメソッド、述語で決まる値の分類・op の分類の判定は `<C>Cases` の述語）と、継ぎ目の実装に、基底は、結果ごとのテストを受け取る口と、それを走らせる関数を出す（決定 REPO_ADR45、LANG_ADR39、LANG_ADR40）。どの関数とデコレータに、どのケースを求め、走らせて何を確かめるか（対象、必要なケース、結果の名前、ラベル、確かめること）の持ち主は、約束 `language.contracts.Base.UnitTests` と `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）。Hozo が担保することと、その確かめ方（ケースの漏れは、コンパイルエラー。走ったかは、「テストの対応表」と、カバレッジの突き合わせ。通ったかは、テストの実行の結果）の持ち主は、`docs/test-conventions.md`「担保すること」。この節が決めるのは、Go での形。
+	// 人か AI が中身を書く関数（人が実装する op は `Leaves` のメソッド、述語で決まる値の分類・op の分類の判定は `<C>Cases` の述語）と、継ぎ目の実装に、基底は、結果ごとのテストを受け取る口と、それを走らせる関数を出す（決定 REPO_ADR45、LANG_ADR39）。どの関数とデコレータに、どのケースを求め、走らせて何を確かめるか（対象、必要なケース、結果の名前、ラベル、確かめること）の持ち主は、約束 `language.contracts.Base.UnitTests` と `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）。Hozo が担保することと、その確かめ方（ケースの漏れは、コンパイルエラー。走ったかは、「テストの対応表」と、カバレッジの突き合わせ。通ったかは、テストの実行の結果）の持ち主は、`docs/test-conventions.md`「担保すること」。この節が決めるのは、Go での形。
 	//
 	// 人が書くのは、口を満たす型と、それを走らせる関数に渡す、一行のテスト:
 	//
@@ -1518,7 +1518,7 @@ type Requirements interface {
 	//
 	// ### デコレータのテストの口
 	//
-	// 決定 LANG_ADR43、LANG_ADR52、LANG_ADR54。対象、結果、確かめること、受けるケースの持ち主は、約束 `language.contracts.Base.DecoratorTests`。何を担保するかは、`docs/test-conventions.md`「デコレータのテスト」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/server/servertest/seams.go`。例外を受けるデコレータの分（「受けるケース」）の実物は、単体テストの入力 `wraps` の `gen/desk/desktest/seams.go`（`plugins/go/internal/gobase/testdata/wraps/expected/`）。
+	// 決定 LANG_ADR39。対象、結果、確かめること、受けるケースの持ち主は、約束 `language.contracts.Base.DecoratorTests`。何を担保するかは、`docs/test-conventions.md`「デコレータのテスト」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/server/servertest/seams.go`。例外を受けるデコレータの分（「受けるケース」）の実物は、単体テストの入力 `wraps` の `gen/desk/desktest/seams.go`（`plugins/go/internal/gobase/testdata/wraps/expected/`）。
 	//
 	// **対象**（`language.contracts.Base.DecoratorTests`）は、`Seams` にメソッドを持つデコレータ（Requirement.GO_REQ10（継ぎ目））。`never` を返す op の継ぎ目にも、テストを作る: 中身の関数は `error` だけを返すので、にせものの中身は `nil` を返せる（決定 GO_ADR96）。対象が一つもなければ、ファイルを出さない。
 	//
@@ -1603,7 +1603,7 @@ type Requirements interface {
 	//
 	// #### 受けるケース
 	//
-	// 決定 LANG_ADR54。`catches` の節を持つデコレータの継ぎ目には、`RunSeams` が、受ける例外ごとに、テストを一つ足す。受ける例外の決め方、ラベル、確かめることの持ち主は、`language.contracts.Base.DecoratorTests` の「受けるケース」。
+	// 決定 LANG_ADR39。`catches` の節を持つデコレータの継ぎ目には、`RunSeams` が、受ける例外ごとに、テストを一つ足す。受ける例外の決め方、ラベル、確かめることの持ち主は、`language.contracts.Base.DecoratorTests` の「受けるケース」。
 	//
 	// ```go
 	//
@@ -1693,7 +1693,7 @@ type Requirements interface {
 	GO_REQ12(t *testing.T)
 	// GO_REQ13 は、要求 hozo.gobase.Requirement.GO_REQ13: テストのにせもの。
 	//
-	// 基底は、出力ごとに、実装を受け取る口（Requirement.GO_REQ7（実装を受け取る口））のにせものと、にせものの上に、その名前空間の `Ops` を組み立てる関数を出す（決定 LANG_ADR45、LANG_ADR46、LANG_ADR50、LANG_ADR51）。使うのは、流れを通すテスト（入口のデコレータのプラグインが出す、インテグレーションテスト: plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4）と、人が書くテスト。何を、にせものにし、何を、本物で通すかの決まりの持ち主は、`docs/test-conventions.md`「インテグレーションテストの作り直し」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/store/storetest/fakes.go` と `gen/go/server/servertest/fakes.go`。
+	// 基底は、出力ごとに、実装を受け取る口（Requirement.GO_REQ7（実装を受け取る口））のにせものと、にせものの上に、その名前空間の `Ops` を組み立てる関数を出す（決定 LANG_ADR39）。使うのは、流れを通すテスト（入口のデコレータのプラグインが出す、インテグレーションテスト: plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4）と、人が書くテスト。何を、にせものにし、何を、本物で通すかの決まりの持ち主は、`docs/test-conventions.md`「インテグレーションテストの作り直し」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/store/storetest/fakes.go` と `gen/go/server/servertest/fakes.go`。
 	//
 	// ```go
 	// f := new(servertest.Fakes)                           // 零値のまま、使える
@@ -1771,17 +1771,17 @@ type Requirements interface {
 	//
 	// ### 別の名前空間
 	//
-	// 別の名前空間 M の口（`<M>Ops`。Requirement.GO_REQ7（実装を受け取る口）の「別の名前空間の op」）に、何を渡すかは、M を出力する、同じ基底の単位の数で決まる（`View.namespaces`。決定 LANG_ADR44、LANG_ADR48）。
+	// 別の名前空間 M の口（`<M>Ops`。Requirement.GO_REQ7（実装を受け取る口）の「別の名前空間の op」）に、何を渡すかは、M を出力する、同じ基底の単位の数で決まる（`View.namespaces`。決定 LANG_ADR39）。
 	//
 	// | M を出力する単位 | 渡すもの | `Fakes` のフィールド |
 	// |---|---|---|
 	// | この出力と同じ単位が、M も出力する。か、同じ基底の単位が、ちょうど一つ。この出力が呼ぶ M の op に、入口でないものがある | その出力の配線（本物）: その出力のテストのパッケージの `NewOps(&f.<M>, …)`。その出力が `fakes.go` を持たない（`New` が、引数を取らない）なら、その出力の `New()` | その出力の `Fakes`（`fakes.go` を持たなければ、ない） |
-	// | 上の行と同じ単位の数で、この出力が呼ぶ M の op が、どれも、入口（`@entry` の付いたデコレータを持つ op） | にせもの `<M>OpsFake`（下の行と同じ形）。相手の入口は、流れの端で、その先は、通さない（同 LANG_ADR44、LANG_ADR278。`main/docs/check.md`「入口ごとの、求めるケース」の「流れ」） | `<M>OpsFake` |
+	// | 上の行と同じ単位の数で、この出力が呼ぶ M の op が、どれも、入口（`@entry` の付いたデコレータを持つ op） | にせもの `<M>OpsFake`（下の行と同じ形）。相手の入口は、流れの端で、その先は、通さない（同 LANG_ADR39、LANG_ADR113。`main/docs/check.md`「入口ごとの、求めるケース」の「流れ」） | `<M>OpsFake` |
 	// | 同じ基底の単位が、ない（外の仕組み。単位を置かない名前空間） | にせもの `<M>OpsFake`。フィールドは、`<M>Ops` のメソッドごとに一つ。言われていないメソッドは、零値を返す | `<M>OpsFake` |
 	// | 同じ基底の単位が、二つ以上ある（同じ単位のものは、ない）。その出力の組み立てを、作れない。名前空間どうしが、輪になって呼び合う | — | 組み立てを作れない（「出すとき」） |
 	//
 	// - **入口と、入口でない op を、どちらも呼ぶ名前空間は、本物を通す。** 口（`<M>Ops`）は、名前空間ごとに一つで、op ごとには、分けられない。本体は、その入口の op を、流れの端と数える（`main/docs/check.md`「入口ごとの、求めるケース」の「流れ」）ので、その op の出どころは、にせものに言えず、Hozo は、作れない（「求めるケースを、にせものに当てる」）。口を op ごとに分けるか: 未決: #361
-	// - **本物を通す出力は、選ばない。** 同じ名前空間を、二つの単位に出したとき、どちらも、テストの対象で（LANG_ADR48）、二つを、どう組み合わせて通すかは、決めていない（未決: #378）。型の置き場（`main/docs/config.md`「型の置き場」）が、設定の順で最初の単位を選ぶのとは、違う。
+	// - **本物を通す出力は、選ばない。** 同じ名前空間を、二つの単位に出したとき、どちらも、テストの対象で（LANG_ADR39）、二つを、どう組み合わせて通すかは、決めていない（未決: #378）。型の置き場（`main/docs/config.md`「型の置き場」）が、設定の順で最初の単位を選ぶのとは、違う。
 	// - **別の単位の `in` は、見えない**（`View` にあるのは、この単位の `in` に合ったファイルだけ）。別の単位の出力の形（葉を持つか、など）は、`in` を省いた単位として、求める（`golang.HomeOf` と、同じ）。`in` で絞った単位の出力を、別の単位から通すと、`NewOps` の引数が合わず、コンパイルできないことがある。
 	// - テストのパッケージは、通す出力の、入口のパッケージと、テストのパッケージを import する（テストのコードに限った、単位をまたぐ import。テストでない出力は、今までどおり、別の名前空間の op を import しない）。
 	//
@@ -1968,7 +1968,7 @@ type Requirements interface {
 	GO_REQ21(t *testing.T)
 	// GO_REQ22 は、要求 hozo.gobase.Requirement.GO_REQ22: オプション `module` は、空でない文字列。
 	//
-	// 書かれていない、文字列でない、空の設定は、断る: 出力の import パスを作れない（Requirement.GO_REQ2（配置）の「パッケージと import パス」。オプションの持ち主は plugins/go/hozo-plugin.toml）。プラグインは、`go.mod` を読まない（ほかの持ち主の決定 LANG_ADR64）。
+	// 書かれていない、文字列でない、空の設定は、断る: 出力の import パスを作れない（Requirement.GO_REQ2（配置）の「パッケージと import パス」。オプションの持ち主は plugins/go/hozo-plugin.toml）。プラグインは、`go.mod` を読まない（ほかの持ち主の決定 LANG_ADR60）。
 	// 指している設計: hozo.gobase.MissingModule
 	GO_REQ22(t *testing.T)
 	// GO_REQ23 は、要求 hozo.gobase.Requirement.GO_REQ23: リテラルの型を使うのは、基底が Go の形を持つ位置だけ。
@@ -2005,16 +2005,16 @@ type Requirements interface {
 	// | 型 | JSON |
 	// |---|---|
 	// | `string` | 文字列 |
-	// | `int` | 数（整数）。64 ビットの範囲。2^53 を超える値は、数を倍精度で持つ言語では正確に読めない。読む側は、整数の形の数（小数点も指数も持たない）だけを読み、`-0` は 0 と読む。`1.0`、`1e2`、`-0.0` は、値が整数でも、読めない値（決定 LANG_ADR157） |
-	// | `float` | 数。数でない値（`NaN`、無限）は、JSON に書けない: 書くことが、失敗する。読む側は、倍精度の範囲を超える数（`1e400`）を、読めない値にする（決定 LANG_ADR159） |
+	// | `int` | 数（整数）。64 ビットの範囲。2^53 を超える値は、数を倍精度で持つ言語では正確に読めない。読む側は、整数の形の数（小数点も指数も持たない）だけを読み、`-0` は 0 と読む。`1.0`、`1e2`、`-0.0` は、値が整数でも、読めない値（決定 LANG_ADR80） |
+	// | `float` | 数。数でない値（`NaN`、無限）は、JSON に書けない: 書くことが、失敗する。読む側は、倍精度の範囲を超える数（`1e400`）を、読めない値にする（決定 LANG_ADR80） |
 	// | `boolean` | `true` / `false` |
-	// | `datetime` | RFC 3339 の文字列（小数部は 0〜9 桁、時刻帯は `Z` か `±hh:mm`）。読む側は、RFC 3339 が許す形のうち、`T` と `Z` の小文字（`t`、`z`）と、秒の `60`（閏秒）も、読めない値にする（決定 LANG_ADR161） |
+	// | `datetime` | RFC 3339 の文字列（小数部は 0〜9 桁、時刻帯は `Z` か `±hh:mm`）。読む側は、RFC 3339 が許す形のうち、`T` と `Z` の小文字（`t`、`z`）と、秒の `60`（閏秒）も、読めない値にする（決定 LANG_ADR80） |
 	// | `date` | `2026-11-21` の形の文字列 |
 	// | `time` | `09:30:00` の形の文字列。秒より細かい部分は、小数部（書くときは、末尾の 0 を除く。読むときは、0〜9 桁） |
 	// | `duration` | 数（整数のナノ秒）。読み方は、`int` と同じ |
-	// | `unknown`（`main/docs/types.md`「型の種類」の「unknown」） | どんな JSON の値でも（オブジェクト、配列、文字列、数、真偽）。書く側は、持っている値の JSON を、そのまま書く。中の数は、読んで書いても、字の並びが変わらない（`123456789012345678901234567890`、`1e400`、`0.10` も）。変わってよいのは、指数の書き方（`1E2` と `1e+2`）だけ（決定 LANG_ADR157）。`null` は、`unknown` の値ではない: ほかの型と同じに、値がないことで、読み方は、表の下の `null` の段落 |
+	// | `unknown`（`main/docs/types.md`「型の種類」の「unknown」） | どんな JSON の値でも（オブジェクト、配列、文字列、数、真偽）。書く側は、持っている値の JSON を、そのまま書く。中の数は、読んで書いても、字の並びが変わらない（`123456789012345678901234567890`、`1e400`、`0.10` も）。変わってよいのは、指数の書き方（`1E2` と `1e+2`）だけ（決定 LANG_ADR80）。`null` は、`unknown` の値ではない: ほかの型と同じに、値がないことで、読み方は、表の下の `null` の段落 |
 	// | scalar | 元の型の JSON |
-	// | リテラルの型（`main/docs/types.md`「リテラルの型」） | そのリテラルの JSON（文字列、数、`true` / `false`）。読む側は、値が、そのリテラルと違えば、読めない値（数は、数の値として、丸めずに比べる: 整数のリテラル `2` は、`2` とも `2.0` とも `2e0` とも同じで、`2.0000000000000001` とは違う。`9007199254740993` と `9007199254740992` も違う。指数が 64 ビットの整数に入らない数（`1e99999999999999999999`）は、0 のほか、どのリテラルとも違う値。決定 LANG_ADR160）。リテラルの型のフィールドは、キーがなくても、読めない値 |
+	// | リテラルの型（`main/docs/types.md`「リテラルの型」） | そのリテラルの JSON（文字列、数、`true` / `false`）。読む側は、値が、そのリテラルと違えば、読めない値（数は、数の値として、丸めずに比べる: 整数のリテラル `2` は、`2` とも `2.0` とも `2e0` とも同じで、`2.0000000000000001` とは違う。`9007199254740993` と `9007199254740992` も違う。指数が 64 ビットの整数に入らない数（`1e99999999999999999999`）は、0 のほか、どのリテラルとも違う値。決定 LANG_ADR80）。リテラルの型のフィールドは、キーがなくても、読めない値 |
 	// | model | オブジェクト。キーはフィールド名（仕様に書いたまま）。並びはフィールドの順 |
 	// | `optional(T)` のフィールド | 値がなければ、キーを省く。読む側は、キーがないことと `null` を、どちらも「ない」と読む。値があれば、空の値（空の配列、空のインデックスの model）も、キーと値（`[]`、`{}`）を書く: `null` では書かない |
 	// | `array(T)` | 配列。書く側は、空の配列を、`[]` か `null` で書く（`optional(array(T))` の位置では、値があれば、空の配列も `[]` で書き、`null` では書かない）。読む側は、`array(T)` の位置の `null` を、空の配列と読む |
@@ -2023,21 +2023,21 @@ type Requirements interface {
 	//
 	// 読む側は、知らないキーを無視する。
 	//
-	// 読み手に任せる点（決定 LANG_ADR167）: JSON の文字列の中の、字にならない並び（片方だけのサロゲート `"\ud800"`、UTF-8 として
+	// 読み手に任せる点（決定 LANG_ADR80）: JSON の文字列の中の、字にならない並び（片方だけのサロゲート `"\ud800"`、UTF-8 として
 	// 正しくないバイト）、入れ子の深さの上限、同じ名前のキーを二度持つオブジェクトの読み方は、この約束の外。基底は、JSON を何で
 	// 読むか（言語標準の JSON の読み手。言語標準になければ、事実上標準の読み手。オブジェクトを、基底のランタイムが自分で辿るなら、
 	// その辿り方も）を決め、読み手に任せる点の扱いを、その読み方に任せる。基底は、何で読むかを、基底の仕様に書き、利用者が閲覧
 	// 可能な媒体に、必ず明言する。この約束のほかの決まりは、読み手が字を読んだ後の値に掛かる。
 	//
 	// 省略可能でないフィールド（`optional(T)` でないフィールド。`array(T)` のフィールドを含む）のキーが、JSON のオブジェクトに
-	// なければ、読めない値（決定 LANG_ADR141）。キーがなくてよいのは、`optional(T)` のフィールドだけ。書く側は、省略可能でない
+	// なければ、読めない値（決定 LANG_ADR80）。キーがなくてよいのは、`optional(T)` のフィールドだけ。書く側は、省略可能でない
 	// フィールドのキーを、いつも書く（空の配列も、キーごと省かない）。
 	//
 	// `null` は、値がないこと。`optional(T)` でない位置（フィールドの値、配列の要素、インデックスの model の値、union のアームの値、
-	// JSON の全体）の `null` は、読めない値。`array(T)` の位置の `null` だけは、表のとおり、空の配列と読む（決定 LANG_ADR141）。
+	// JSON の全体）の `null` は、読めない値。`array(T)` の位置の `null` だけは、表のとおり、空の配列と読む（決定 LANG_ADR80）。
 	//
 	// 値がないことと、空の値: `optional(T)` の値がないことと、T の空の値（空の配列、空のインデックスの model）は、別の値で、書いて読んでも、
-	// 変わらない（書き方は、表の `optional(T)` のフィールドの行。決定 LANG_ADR162）。
+	// 変わらない（書き方は、表の `optional(T)` のフィールドの行。決定 LANG_ADR80）。
 	// 指している設計: なし
 	JSON(t *testing.T)
 	// UnionJSON は、要求 language.contracts.Base.UnionJSON: union の JSON。
@@ -2070,7 +2070,7 @@ type Requirements interface {
 	// 述語で決まる分類（`main/docs/check.md`「ケースの判定」）のケースが、対象を絞り込む（`classify MemoKind of memo { Mailable: memo as Email; Plain; }`。
 	// `memo` は `string?`）とき、アームの中の対象は、絞り込んだ型の値（`main/docs/types.md`「アームの中の対象の型」）。人の書いた
 	// 述語が、絞り込んだ型に、**値の形で**当たらない値（値のない `memo`）に、そのケースを返したら、基底が出したコードは、
-	// **そのアームの頭で、その言語で、実行時の例外に当たるもので、止まる**（決定 LANG_ADR145）。アームの本体の効果は、一つも
+	// **そのアームの頭で、その言語で、実行時の例外に当たるもので、止まる**（決定 LANG_ADR102）。アームの本体の効果は、一つも
 	// 動かない。
 	//
 	//   - **値の形で判る食い違い**は、次の二つ。対象の位置の型が、何であっても（scalar、model、並び、インデックスの model、union）、
@@ -2085,7 +2085,7 @@ type Requirements interface {
 	//     `Requirement.RUST_REQ8` の「述語で決まる分類のアームの絞り込み」）。
 	//   - **止まるのは、アームの本体だけが使う状態（Base.StateRead）を読む前。** アームに入って、絞り込んだ対象が状態なら、その状態を
 	//     読んだ後、ほかの何よりも先に、確かめる。食い違っていれば、ほかの状態は、読まれず、止まるのは、ほかの状態の
-	//     読みの失敗ではなく、食い違い（決定 LANG_ADR156）。絞り込んだ状態が二つ以上なら、状態ごとに、読んで、確かめる。
+	//     読みの失敗ではなく、食い違い（決定 LANG_ADR102）。絞り込んだ状態が二つ以上なら、状態ごとに、読んで、確かめる。
 	//     `match` の前に読んだ状態（`match` の対象に書いた状態と、その文より前の文が読んだ状態）は、この決まりの外。
 	//   - 本体が、絞り込んだ対象を使わないアームは、止まらなくてよい。
 	//
@@ -2094,7 +2094,7 @@ type Requirements interface {
 	// TypeClassification は、要求 language.contracts.Base.TypeClassification: 型で決まる分類の、当たるケース。
 	//
 	// 型で決まる分類（`Classify.decidedBy` が `type`。標準の分類を含む。型で決まる条件の持ち主は `main/docs/check.md`「ケースの判定」）で、
-	// 動いているときに、値が当たるケース（決定 LANG_ADR147）。述語は、ない。残りのケース（`as else`）と、ない側のケース（`as none`）を
+	// 動いているときに、値が当たるケース（決定 LANG_ADR102）。述語は、ない。残りのケース（`as else`）と、ない側のケース（`as none`）を
 	// 書ける条件の持ち主は、`main/docs/check.md`「残りのケース」「ない側のケース」。
 	//
 	//   - 当たるケースは、値が、`as` に書いた型に当たるケース。値がなければ、ない側のケース（あれば）。どれにも当たらなければ、
@@ -2115,7 +2115,7 @@ type Requirements interface {
 	// PredicateClassification は、要求 language.contracts.Base.PredicateClassification: 述語で決まる分類の、判定の手順。
 	//
 	// 述語で決まる分類（`Classify.decidedBy` が `predicate`。`main/docs/check.md`「ケースの判定」）で、動いているときに、値が当たる
-	// ケースと、基底が出したコードが、それを決める手順（決定 LANG_ADR147）。述語は、ケースごとに、人が実装する。
+	// ケースと、基底が出したコードが、それを決める手順（決定 LANG_ADR102）。述語は、ケースごとに、人が実装する。
 	//
 	//   - **値が当たるのは、述語が真になった、ただ一つのケース。** どの述語も真でない値と、二つ以上の述語が真になった値（述語の
 	//     実装の誤り）は、どのケースにも当たらない（扱いは Base.ClassificationError）。
@@ -2134,7 +2134,7 @@ type Requirements interface {
 	// ClassificationError は、要求 language.contracts.Base.ClassificationError: 分類の誤りの届き方。
 	//
 	// 値が、分類の、どのケースにも当たらない（どの値かは Base.TypeClassification、Base.PredicateClassification）とき、基底が出した
-	// コードは、**分類の誤り**で失敗する（決定 LANG_ADR147）。
+	// コードは、**分類の誤り**で失敗する（決定 LANG_ADR102）。
 	//
 	//   - **分類の誤りは、分類の FQN と、真になったケースの名前（宣言の順。型で決まる分類では、ない）を持つ失敗。**
 	//   - **`match` は、その値を、どのアームにも渡さない**: 名前で並べたアームも、`else` のアームも、動かない。
@@ -2147,7 +2147,7 @@ type Requirements interface {
 	// EntryCheck は、要求 language.contracts.Base.EntryCheck: 効果の入口の確かめ。
 	//
 	// 確かめる引数（下。`payment: Payment on Standing.Held`）を持つ効果は、配線から呼ばれたとき、入口で、その引数が、言ったとおりの
-	// ケースにあるかを、動いているときに確かめる（決定 LANG_ADR38、LANG_ADR148）。検査器は、渡した値の型が、そのケースであることを
+	// ケースにあるかを、動いているときに確かめる（決定 LANG_ADR102）。検査器は、渡した値の型が、そのケースであることを
 	// 確かめる（`main/docs/check.md`「行の遷移」の「呼ぶ側」）が、保存してある行が、動いているときに、そのケースにあるかは、追わない。
 	//
 	//   - **確かめる引数**は、効果の引数のうち、型そのものが、述語で決まる値の分類か op の分類で絞り込んだ型（`T on C.K`。
@@ -2169,7 +2169,7 @@ type Requirements interface {
 	// StateRead は、要求 language.contracts.Base.StateRead: 状態を読む時点。
 	//
 	// 配線が、自分の名前空間の状態を、名前で読む（`main/docs/check.md`「状態の参照」。`match` の対象に書いた状態を含む）とき、基底が
-	// 出したコードが、状態の単位から値を読む時点（決定 LANG_ADR149）。
+	// 出したコードが、状態の単位から値を読む時点（決定 LANG_ADR102）。
 	//
 	//   - **読むのは、その状態の値を使う文の、直前。** 一つの文の中に、同じ状態の参照がいくつあっても、読むのは、一度。
 	//   - **別の文は、もう一度読む**: 文の間に、効果が挟まりうる。前の文で読んだ値を、使い回さない。
@@ -2187,7 +2187,7 @@ type Requirements interface {
 	// Statements は、要求 language.contracts.Base.Statements: 配線の文がすること。
 	//
 	// 配線の本体の文（構文は `main/docs/grammar.md`「配線」）を、基底が出したコードが動かしたときに、文ごとに、すること（決定
-	// LANG_ADR155）。文の動く順は Base.Order、失敗したときは Base.Failure。どの文を、どこに書けるか、式の型、`val` の代入が
+	// LANG_ADR102）。文の動く順は Base.Order、失敗したときは Base.Failure。どの文を、どこに書けるか、式の型、`val` の代入が
 	// 済んでいるかの検査の持ち主は、`main/docs/check.md`「op の宣言と本体」と `main/docs/types.md`「式の型」。
 	//
 	// | 文 | 動かしたときに、すること |
@@ -2210,13 +2210,13 @@ type Requirements interface {
 	//   - **戻り値の型を持たない op の配線**は、最後の文まで動いたら、値なしで、成功で終わる。
 	//   - **空の値は、省略可能な位置でも、空の値**: 空の配列（一度も `collect` しなかった並びの `val` も）と、空のインデックスの model を、省略可能な位置
 	//     （`T[]?` か、省略可能なインデックスの model の、引数、フィールド、戻り値、`val`）に置くと、その値は、空の値で、値がないことにならない（Base.JSON の、表の下の
-	//     「値がないことと、空の値」の段落。決定 LANG_ADR162）。
+	//     「値がないことと、空の値」の段落。決定 LANG_ADR80）。
 	//
 	// 指している設計: なし
 	Statements(t *testing.T)
 	// Order は、要求 language.contracts.Base.Order: 配線の動く順。
 	//
-	// 配線の本体を、基底が出したコードが動かす順（決定 LANG_ADR152）。検査の計算が文を辿る順（`main/docs/check.md`「計算」の
+	// 配線の本体を、基底が出したコードが動かす順（決定 LANG_ADR102）。検査の計算が文を辿る順（`main/docs/check.md`「計算」の
 	// 「Sig(O, v)」の「辿る順」）と、同じ順。
 	//
 	//   - **文は、書いた順に、一つずつ動く。** ブロック（`for`、`match` のアーム、`try`、`catch`、`disjoint` のアーム）の中の文も、
@@ -2233,7 +2233,7 @@ type Requirements interface {
 	//
 	// `disjoint { アーム … }` と `disjoint for (…) { … }`（回の一つずつを、アームと見る）は、アームどうしが、互いに触れないことを
 	// 言う（検査と、検査が守ることの持ち主は `main/docs/check.md`「disjoint」）。基底が出したコードは、次のように動かす（決定
-	// LANG_ADR37、LANG_ADR153）。
+	// LANG_ADR250、LANG_ADR102）。
 	//
 	// どの基底にも当たること:
 	//
@@ -2256,7 +2256,7 @@ type Requirements interface {
 	// Failure は、要求 language.contracts.Base.Failure: 配線の失敗の伝わり方。
 	//
 	// 配線の本体の呼び出し（op、`read`、効果、状態を名前で読むこと）が失敗したとき、基底が出したコードは、次のように動く
-	// （決定 LANG_ADR150）。失敗は、仕様の例外（`throws`）と、仕様の例外でない失敗（分類の誤り、ケースの誤り、中断、期限切れ、
+	// （決定 LANG_ADR102）。失敗は、仕様の例外（`throws`）と、仕様の例外でない失敗（分類の誤り、ケースの誤り、中断、期限切れ、
 	// 入出力の失敗、実装の不具合）の、どちらでも、同じ。
 	//
 	//   - **配線は、そこで止まる。** 動く順（Base.Order）で、後ろにある文は、動かない。`for` の残りの回も、動かない。
@@ -2278,7 +2278,7 @@ type Requirements interface {
 	//
 	// 一つの op に、op を包むデコレータ（継ぎ目を持つデコレータと、本体のあるデコレータ。`main/docs/config.md`「継ぎ目」、
 	// `main/docs/grammar.md`「デコレータの本体」）が、二つ以上付いているとき、基底が出したコードは、次の順に動かす
-	// （決定 LANG_ADR154）。
+	// （決定 LANG_ADR102）。
 	//
 	//   - **先に書いたデコレータほど、外。** op に、いちばん近いデコレータ（`Op.decorators` の最後）が、いちばん内で、op の中身を
 	//     直に包む。op を包まないデコレータ（語彙として読むだけのもの）は、間にあっても、層にならない。
@@ -2292,7 +2292,7 @@ type Requirements interface {
 	// ExceptionDisplay は、要求 language.contracts.Base.ExceptionDisplay: 例外の表示。
 	//
 	// 基底が出した例外の値が、失敗として、その言語の、標準の、文字での表示（失敗を、そのまま文字にしたとき、ログに出る文）に
-	// なるとき、表示は、例外の FQN だけ（`shop.NotFound`）。例外の引数の値は、入れない（決定 LANG_ADR151）: 標準の表示は、ログに、
+	// なるとき、表示は、例外の FQN だけ（`shop.NotFound`）。例外の引数の値は、入れない（決定 LANG_ADR102）: 標準の表示は、ログに、
 	// そのまま出るので、引数の秘密（トークンなど）を、出さない。引数の値は、失敗から、例外の値を取り出して、読む。
 	//
 	// - その言語で、どれが、標準の表示に当たるかは、基底の仕様が言う。
@@ -2302,7 +2302,7 @@ type Requirements interface {
 	// Targets は、要求 language.contracts.Base.Targets: 出力の対象。
 	//
 	// 出力 (U, N)（U は、設定の単位: `main/docs/config.md`「単位」。N は、出力する名前空間: `View.viewer`）に、基底が出す宣言
-	// （決定 LANG_ADR165）。選ぶ者はいない。設定（`hozo.toml` と、単位のトランスパイラのマニフェスト。`View.config`）だけで決まる。
+	// （決定 LANG_ADR102）。選ぶ者はいない。設定（`hozo.toml` と、単位のトランスパイラのマニフェスト。`View.config`）だけで決まる。
 	// それぞれを、その言語の、どんな形で出すかは、基底の仕様が決める。
 	//
 	// | 宣言 | 出すもの |
@@ -2313,11 +2313,11 @@ type Requirements interface {
 	// | N の基底の状態 | すべて（状態の単位）。`in` によらない |
 	// | N の分類 | 述語で決まる分類（`Classify.decidedBy` が `predicate`）は、すべて。型で決まる分類（`type`）と、対象のない分類（`none`）は、何も出さない |
 	// | N の op | **単位の対象の op のすべて**（`View.InUnit`。`main/docs/config.md`「in」）。起点から辿れるものだけに絞らない。`export` の有無は、出すかどうかを変えない |
-	// | N の、単位の対象の `calls` の op（核の印 `extern` のないもの。決定 LANG_ADR502） | 人が実装する中身と、`calls` に書いた相手だけを呼べる口。中身は、口からだけ、相手を呼べる |
+	// | N の、単位の対象の `calls` の op（核の印 `extern` のないもの。決定 LANG_ADR444） | 人が実装する中身と、`calls` に書いた相手だけを呼べる口。中身は、口からだけ、相手を呼べる |
 	// | N の op のうち、単位の対象でないもの | 単位の対象の配線と `calls` の op が呼んでいるものだけを、**本体のない op として**出す（配線でも `calls` の op でも、本体と口を出さず、人が実装する葉にする） |
 	// | 別の名前空間の op | 単位の対象の配線と `calls` の op が呼んでいるものを、実装を受け取る口のメソッドとして出す |
 	// | 核の印 `extern` の付いた op（`Op.extern`） | 何も出さない: 受け取る口も、実装を受け取る口も、中身の枠も作らない。中身は、既存のコードにある（決定 LANG_ADR444） |
-	// | `implicit fn`、`implicit read fn`、`implicit effect fn` | 何も出さない: 本物は、それを `implicit calls` に書いたデコレータを解釈するプラグインのランタイムが持つ（決定 LANG_ADR430、LANG_ADR503） |
+	// | `implicit fn`、`implicit read fn`、`implicit effect fn` | 何も出さない: 本物は、それを `implicit calls` に書いたデコレータを解釈するプラグインのランタイムが持つ（決定 LANG_ADR430） |
 	// | decorator（宣言）、`set` の union、`bind` | 何も出さない |
 	// | デコレータの適用 | 単位の継ぎ目（`main/docs/config.md`「継ぎ目」）にあるデコレータが、単位の対象の op に付いているものだけ、継ぎ目を出す。本体のあるデコレータ（`main/docs/grammar.md`「デコレータの本体」）は、付いた op を、その本体で包む（重なる順は Base.DecoratorOrder）。それ以外の適用には、何も出さない |
 	//
@@ -2335,7 +2335,7 @@ type Requirements interface {
 	// UnitTests は、要求 language.contracts.Base.UnitTests: 単体テストの口。
 	//
 	// 人か AI が中身を書く関数に、基底は、結果ごとの単体テストのケースを受け取る口と、それを走らせる関数を出す。この約束は、どの関数に、
-	// どのケースを求め、走らせて、何を確かめるか（決定 LANG_ADR39、LANG_ADR40、LANG_ADR165）。何を担保し、どこで確かめるか、誰が何を
+	// どのケースを求め、走らせて、何を確かめるか（決定 LANG_ADR39、LANG_ADR102）。何を担保し、どこで確かめるか、誰が何を
 	// 書くかの持ち主は、`docs/test-conventions.md`「担保すること」「単体テスト」。その言語での書き方（口と、走らせる
 	// 関数の、名前、形、置き場。ラベルを、その言語のテストに載せる仕方）は、基底の仕様が決める。継ぎ目の実装のテストは、Base.DecoratorTests。
 	//
@@ -2350,7 +2350,7 @@ type Requirements interface {
 	//   - 配線の op（中身は、基底が作る）。`never` を返す op。型で決まる分類。
 	//   - 状態の単位の、人が書くメソッド（デコレータのない `read` と効果、形で決まるメソッド）と、述語で決まる状態の分類（状態を用意する
 	//     道が要る）。対象に入れるかは、未決: #374。
-	//   - 呼ぶ先の op を、にせものに差し替えて、配線の op 一つだけを試す口（LANG_ADR40 の、目標）。
+	//   - 呼ぶ先の op を、にせものに差し替えて、配線の op 一つだけを試す口（LANG_ADR39 の、目標）。
 	//
 	// ### 葉の op
 	//
@@ -2394,7 +2394,7 @@ type Requirements interface {
 	//
 	// 継ぎ目の実装（継ぎ目の中身。`main/docs/config.md`「継ぎ目」）に、基底は、デコレータの結果ごとのテストのケースを受け取る口と、
 	// それを走らせる関数を出す。この約束は、どのデコレータに、どのケースを求め、走らせて、何を確かめるか（決定
-	// LANG_ADR43、LANG_ADR52、LANG_ADR54、LANG_ADR165）。何を担保するか、誰が何を書くかの持ち主は、`docs/test-conventions.md`
+	// LANG_ADR39、LANG_ADR102）。何を担保するか、誰が何を書くかの持ち主は、`docs/test-conventions.md`
 	// 「デコレータのテスト」。その言語での書き方（口と、走らせる関数の、名前、形、置き場。継ぎ目に渡す値の作り方）は、基底の仕様が決める。
 	//
 	//   - **対象**は、単位の継ぎ目（`main/docs/config.md`「継ぎ目」）にあるデコレータのうち、単位の対象の op に、一つでも付いているもの
@@ -2421,7 +2421,7 @@ type Requirements interface {
 	//
 	// ### 受けるケース
 	//
-	// `catches` の節を持つデコレータの継ぎ目には、走らせる関数が、受ける例外ごとに、テストを一つ足す（決定 LANG_ADR54）。人か AI が書く
+	// `catches` の節を持つデコレータの継ぎ目には、走らせる関数が、受ける例外ごとに、テストを一つ足す（決定 LANG_ADR39）。人か AI が書く
 	// ケースは、増えない。
 	//
 	//   - **受ける例外**は、継ぎ目ごと（付けた op と、デコレータの組）に決める: その op への、そのデコレータの適用のすべて（`@repeatable` の

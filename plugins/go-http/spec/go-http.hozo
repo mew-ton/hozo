@@ -225,7 +225,7 @@ namespace hozo.gohttp {
     /**
      * インテグレーションテストの口。
      *
-     * 経路の op（plugins/go-http/docs/plugin-go-http.md「対象」）ごとに、インテグレーションテストを受け取る口と、それを、HTTP の層を通して走らせる関数を出す（決定 LANG_ADR39、LANG_ADR41、LANG_ADR43〜LANG_ADR51）。何を、本物で通し、何を、にせものにするか、どのケースを、Hozo が作るかの決まりの持ち主は、`docs/test-conventions.md`「インテグレーションテスト」「インテグレーションテストの作り直し」。Hozo が担保することと、確かめる所は、同「担保すること」。この節が決めるのは、HTTP の層と、Go での形。期待する出力の実物は、サンプル `tests/samples/shop-server/` の `gen/go/server/servertest/http.go`。
+     * 経路の op（plugins/go-http/docs/plugin-go-http.md「対象」）ごとに、インテグレーションテストを受け取る口と、それを、HTTP の層を通して走らせる関数を出す（決定 LANG_ADR39）。何を、本物で通し、何を、にせものにするか、どのケースを、Hozo が作るかの決まりの持ち主は、`docs/test-conventions.md`「インテグレーションテスト」「インテグレーションテストの作り直し」。Hozo が担保することと、確かめる所は、同「担保すること」。この節が決めるのは、HTTP の層と、Go での形。期待する出力の実物は、サンプル `tests/samples/shop-server/` の `gen/go/server/servertest/http.go`。
      *
      * 人が書くのは、口を満たす型と、それを走らせる関数に渡す、一行のテスト:
      *
@@ -233,7 +233,7 @@ namespace hozo.gohttp {
      * func TestHTTP(t *testing.T) { servertest.RunHTTP(t, leaves, httpCases{}) }
      * ```
      *
-     * この節の細部は、決定 GOHTTP_ADR13、GOHTTP_ADR20、LANG_ADR360 が決めた。
+     * この節の細部は、決定 GOHTTP_ADR13、GOHTTP_ADR20、LANG_ADR39 が決めた。
      *
      * ### 置き場と名前
      *
@@ -394,7 +394,7 @@ namespace hozo.gohttp {
      * - 人か AI が書く出どころが増えるか、`@http.required` を初めて付ければ、`<Op>HTTPCases` のメソッドが一つ増え、口を満たしていた型は、`RunHTTP` に渡すところで、コンパイルできなくなる。Hozo が作れる出どころが増えたときは、テストが、増えるだけ。
      * - `@http.*` の付かない `export` の op には、この口は、出ない（未決: #345）。
      *
-     * この節の細部は、決定 GOHTTP_ADR12、GOHTTP_ADR15、LANG_ADR360 が決めた。
+     * この節の細部は、決定 GOHTTP_ADR12、GOHTTP_ADR15、LANG_ADR39 が決めた。
      *
      * ### request の組み立て
      *

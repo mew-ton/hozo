@@ -42,7 +42,7 @@ namespace hozo.decisions {
     GOHTTP_ADR5;
 
     /**
-     * デコレータが言ったことは、生成するコードに、引数（か、行）として現れる。型で変わるものは、足さない（LANG_ADR22、GOHTTP_ADR2 の当てはめ）: `req.body("lines", &in.Lines, httpRequired)`、`req.query("page", &in.Page, httpDefault(1))`、`line.required(&in.<F>)`、`line.orDefault(&in.<F>, <リテラル>)`、`dbText(row.<F>, dbNullable)`。HTTP_ADR3、HTTP_ADR4、GO_ADR20、GOHTTP_ADR4、GOHTTP_ADR5、DB_ADR9、GOSQL_ADR5 のための規則の ID: 新しいものは GOHTTP-14〜GOHTTP-18、CLI-11〜CLI-13、GOSQL-18〜GOSQL-20。CLI-2 は、同じ規則を「値の出どころ（`@cli.arg` / `@cli.flag` / `@cli.env`）が一つもない」と書き直した（`@cli.required` か `@cli.default` だけのフィールドを含むので、CLI には、GOHTTP-14 に当たる ID がない）。欠番が増える: TYPE-13 と GOVALID-2（LANG_ADR405）
+     * デコレータが言ったことは、生成するコードに、引数（か、行）として現れる。型で変わるものは、足さない（LANG_ADR22、GOHTTP_ADR2 の当てはめ）: `req.body("lines", &in.Lines, httpRequired)`、`req.query("page", &in.Page, httpDefault(1))`、`line.required(&in.<F>)`、`line.orDefault(&in.<F>, <リテラル>)`、`dbText(row.<F>, dbNullable)`。HTTP_ADR3、HTTP_ADR4、GO_ADR20、GOHTTP_ADR4、GOHTTP_ADR5、DB_ADR9、GOSQL_ADR5 のための規則の ID: 新しいものは GOHTTP-14〜GOHTTP-18、CLI-11〜CLI-13、GOSQL-18〜GOSQL-20。CLI-2 は、同じ規則を「値の出どころ（`@cli.arg` / `@cli.flag` / `@cli.env`）が一つもない」と書き直した（`@cli.required` か `@cli.default` だけのフィールドを含むので、CLI には、GOHTTP-14 に当たる ID がない）。欠番が増える: TYPE-13 と GOVALID-2（LANG_ADR259）
      */
     @adr.accepted
     GOHTTP_ADR6;
@@ -76,7 +76,7 @@ namespace hozo.decisions {
     GOHTTP_ADR10;
 
     /**
-     * インテグレーションテストの、必要なケースの数え方（決定 LANG_ADR41 の「結果ごとに、一つ」の、当てはめ）: 正常 `OK`。op を呼ぶ前の失敗 `BadRequest`（入力の model が、本文のデコレータか、`@http.required` の付いたフィールドを持つ op だけ。型は見ない: クエリの値が読めないことと、制約の違反は、数える理由にしない）。op が投げうる例外の、出どころごと（決定 LANG_ADR49 が、決定 LANG_ADR41 の「例外ごとに、一つ」を、出どころごとに一つに置き換える。出どころの名前と、Hozo が作れるかの決め方は、決定 LANG_ADR283。数える例外の集合は `Op.signature.exceptions`。`@rate.limited` の `rate.LimitExceeded` のように、デコレータが運ぶ例外も数える。基底 `go` の、葉の op の単体テストの口 `<Op>Cases` は、デコレータが運ぶ例外を数えない: 言語の約束 `language.contracts.Base.UnitTests`）。`@http.status` を持たない例外も数え、走らせる側は、500 と `internal` までを確かめる（どの例外かは、応答では、見分けられない）
+     * インテグレーションテストの、必要なケースの数え方（決定 LANG_ADR39 の「結果ごとに、一つ」の、当てはめ）: 正常 `OK`。op を呼ぶ前の失敗 `BadRequest`（入力の model が、本文のデコレータか、`@http.required` の付いたフィールドを持つ op だけ。型は見ない: クエリの値が読めないことと、制約の違反は、数える理由にしない）。op が投げうる例外の、出どころごと（決定 LANG_ADR39 が、決定 LANG_ADR39 の「例外ごとに、一つ」を、出どころごとに一つに置き換える。出どころの名前と、Hozo が作れるかの決め方は、決定 LANG_ADR113。数える例外の集合は `Op.signature.exceptions`。`@rate.limited` の `rate.LimitExceeded` のように、デコレータが運ぶ例外も数える。基底 `go` の、葉の op の単体テストの口 `<Op>Cases` は、デコレータが運ぶ例外を数えない: 言語の約束 `language.contracts.Base.UnitTests`）。`@http.status` を持たない例外も数え、走らせる側は、500 と `internal` までを確かめる（どの例外かは、応答では、見分けられない）
      *
      * 別の案: `BadRequest` を、数えない。入力を持つ op のすべてに、数える（ヘッダだけの入力では、起こせない）。`validate = true` で、入力が制約を持つときにも、数える（型を見る）。`throws` に書いた例外だけを、数える。`@http.status` を持たない例外を、数えない
      */
@@ -84,7 +84,7 @@ namespace hozo.decisions {
     GOHTTP_ADR12;
 
     /**
-     * `<Op>HTTPCase` の形: 入力（op の引数の名前のフィールド）、`Given`、`Request`、`Then`。`Request`（組み立てた要求を、送る前に、手直しする）は、`docs/ide-chain.md` の案になかったもの: 入力は、型の付いた値なので、読めない本文や、項目のない要求（`BadRequest` のケース）は、値では作れない。`Then` は `func(t, res *httptest.ResponseRecorder, f *Fakes)` で、応答 `res` と、にせもの `f` の、両方を取る（`docs/ide-chain.md` の案は `func(t, got, err error)`。HTTP の層の向こうに、`err` はない。にせもの `f` を取るようにしたのは、決定 LANG_ADR51、GO_ADR31。決定 LANG_ADR51 の案は、`f` だけ）。例外が運ぶ値と、`http.BadRequest` の中身は、応答の本文にしか、ないので、`Then` が、`res` の本文から読む。`Given` と `Request` と `Then` は、`nil` なら呼ばない
+     * `<Op>HTTPCase` の形: 入力（op の引数の名前のフィールド）、`Given`、`Request`、`Then`。`Request`（組み立てた要求を、送る前に、手直しする）は、`docs/ide-chain.md` の案になかったもの: 入力は、型の付いた値なので、読めない本文や、項目のない要求（`BadRequest` のケース）は、値では作れない。`Then` は `func(t, res *httptest.ResponseRecorder, f *Fakes)` で、応答 `res` と、にせもの `f` の、両方を取る（`docs/ide-chain.md` の案は `func(t, got, err error)`。HTTP の層の向こうに、`err` はない。にせもの `f` を取るようにしたのは、決定 LANG_ADR39、GO_ADR31。決定 LANG_ADR39 の案は、`f` だけ）。例外が運ぶ値と、`http.BadRequest` の中身は、応答の本文にしか、ないので、`Then` が、`res` の本文から読む。`Given` と `Request` と `Then` は、`nil` なら呼ばない
      *
      * 別の案: `Request` を置かず、`BadRequest` のケースだけ、生の本文を受けるフィールドを持つ。`Then` に、例外の値を読んだものを渡す。`Then` を、正常のケースでだけ呼ぶ。`Then` が、`f` だけを取る
      */
@@ -108,17 +108,17 @@ namespace hozo.decisions {
     GOHTTP_ADR15;
 
     /**
-     * `RunHTTP`（インテグレーションテストを走らせる関数）は、にせもの `Fakes` を、ケースごとに、新しく作って、組み立てる（ケースどうしが、混ざらない。決定 LANG_ADR51）
+     * `RunHTTP`（インテグレーションテストを走らせる関数）は、にせもの `Fakes` を、ケースごとに、新しく作って、組み立てる（ケースどうしが、混ざらない。決定 LANG_ADR39）
      *
-     * 別の案: 一つの組み立てを、すべてのケースで使い回す（出来上がったハンドラを一つ受け取って、すべてのケースで使う、決定 LANG_ADR45 が言う、決定 LANG_ADR41 の口の形と同じ。速いが、ケースが、互いの呼び出しを見る）
+     * 別の案: 一つの組み立てを、すべてのケースで使い回す（出来上がったハンドラを一つ受け取って、すべてのケースで使う、決定 LANG_ADR39 が言う、決定 LANG_ADR39 の口の形と同じ。速いが、ケースが、互いの呼び出しを見る）
      */
     @adr.accepted
     GOHTTP_ADR16;
 
     /**
-     * 決定 LANG_ADR51: 「起きていない」と計算された効果が、呼ばれていないことの確かめは、作らない。配線も、にせものの継ぎ目も、Hozo が作るので、検査の計算と、同じことを言うだけになる
+     * 決定 LANG_ADR39: 「起きていない」と計算された効果が、呼ばれていないことの確かめは、作らない。配線も、にせものの継ぎ目も、Hozo が作るので、検査の計算と、同じことを言うだけになる
      *
-     * 別の案: 例外のケースごとに、作る（継ぎ目の本物を通すようになれば、意味が出る: 決定 LANG_ADR50）
+     * 別の案: 例外のケースごとに、作る（継ぎ目の本物を通すようになれば、意味が出る: 決定 LANG_ADR39）
      */
     @adr.accepted
     GOHTTP_ADR17;
@@ -178,7 +178,7 @@ namespace hozo.decisions {
     /**
      * go-http が生成するファイルに写している補助を、Hozo で設計した Go のパッケージ runtime/gohttp に移す。設計は、go-http の
      * プラグインのプロジェクトの plugins/go-http/spec/runtime.hozo（名前空間 hozo.gohttp.runtime）。補助の振る舞いは、op と分類と例外で書き、
-     * 基底 go が枠と単体テストの口を作り、人が葉を実装し、生成した http.go がそれを呼ぶ。型は、値の形で書く（LANG_ADR382）。まず、
+     * 基底 go が枠と単体テストの口を作り、人が葉を実装し、生成した http.go がそれを呼ぶ。型は、値の形で書く（LANG_ADR259）。まず、
      * request body の読み方だけを、設計の段（単位の対象にせず、コードにしない）で書き、形を確かめてから、生成と実装に進む。
      *
      * @adr.context プラグイン自身の振る舞いを要求に書き、テストの入れ物に結ぶだけでは、Hozo を、設計の正から枠とハーネスを作る
@@ -235,7 +235,7 @@ namespace hozo.decisions {
      *   `encoding/json` を、そのまま使っていた（`encoding/json` が、そのままでは読み書きできない形だけを、補うため）。
      *   `encoding/json` は、キーのないフィールドと、`null` の値を、零値のままにする。言語の基底への約束
      *   `language.contracts.Base.JSON`（`plugins/language/spec/language.hozo`）は、省略可能でないフィールドのキーがない JSON と、
-     *   省略可能でない位置の `null` を、読めない値と決めていて（決定 LANG_ADR141）、その読み方を持つのは、
+     *   省略可能でない位置の `null` を、読めない値と決めていて（決定 LANG_ADR80）、その読み方を持つのは、
      *   パッケージ runtime の `UnmarshalJSON`（決定 GO_ADR79）。
      * @adr.consequence request body の model の、省略可能でないフィールドのキーを欠いた request は、op を呼ぶ前に、400 と
      *   `body: invalid JSON` で断られる（零値で、op に渡っていた）。読む補助を出すファイルは、union などを持たない仕様でも、

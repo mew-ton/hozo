@@ -1,4 +1,4 @@
-// 語彙のプラグイン valid 自身の要求（決定 LANG_ADR111）。名前空間 hozo.valid。**持ち主は、このファイル**: 語彙 valid を使う仕様が守る、使い方の決まり
+// 語彙のプラグイン valid 自身の要求（決定 LANG_ADR109）。名前空間 hozo.valid。**持ち主は、このファイル**: 語彙 valid を使う仕様が守る、使い方の決まり
 // （要求の分類 hozo.valid.Requirement のケース）と、反した仕様の断り方（例外）。確かめるのは、語彙のプラグイン valid 自身（読み解きのコードは
 // plugins/valid/validvocab）。このファイルは、配らない: 語彙のファイル（plugins/valid/spec/valid.hozo）と違って、マニフェストの vocabulary に並べないので、
 // 語彙 valid を使うプロジェクトは、読まない。

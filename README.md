@@ -192,7 +192,7 @@ export fn signInAndOrder() {
 
 Decisions are written as named cases in Hozo itself. Context and rejected alternatives live in comment tags, while status and relationships to other decisions are decorators.
 
-> **LANG_ADR296. Only annotations can be written as tags inside a comment**
+> **LANG_ADR295. Only annotations can be written as tags inside a comment**
 >
 > - Status: Accepted
 > - Amends: `LANG_ADR295`
@@ -208,7 +208,7 @@ Decisions are written as named cases in Hozo itself. Context and rejected altern
  */
 @adr.accepted
 @adr.amends(Decision200.LANG_ADR295)
-LANG_ADR296;
+LANG_ADR295;
 ```
 
 **What you get**: Level-1 annotations that do not constrain runtime code, while keeping rationale linked to declarations and statically checking references and numbering.

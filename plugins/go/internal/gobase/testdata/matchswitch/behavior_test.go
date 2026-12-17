@@ -781,7 +781,7 @@ func (d *emptyDraft) ClearDraft(context.Context) error    { d.cleared = true; re
 
 // 述語が、絞り込んだ型に、値の形で当たらない値に、そのケースを返したら、アームの頭で、Go の実行時の例外（panic）で止まる。
 // error では返らず、アームの本体の効果（clearDraft）は、動かない（plugins/language/spec/language.hozo の約束
-// language.contracts.Base.PredicateMismatch。決定 LANG_ADR145、GO_ADR92）
+// language.contracts.Base.PredicateMismatch。決定 LANG_ADR102、GO_ADR92）
 func TestPredicateMismatchPanics(t *testing.T) {
 	draft := &emptyDraft{}
 	o := app.New(&leaves{}, stage{}, nil, nil, nil, draft, &box{}, nil, liar{}, &checkout{}, addresses{}, &contacts{}, counts{}, deeps{}, lengths{}, manys{}, maybeManys{}, optsCases{}, replies{}, sizes{}, stocks{})

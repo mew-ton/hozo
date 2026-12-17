@@ -38,7 +38,7 @@ namespace hozo.decisions {
     /**
      * 語彙 valid と、その制約を Go で確かめる相乗り go-valid の持ち主は、プラグインのファイル（形は、HTTP_ADR18、DB_ADR21 と同じ）。語彙 valid の、
      * 言語に依らない約束（制約の意味）は、語彙のプラグイン valid が配る仕様 plugins/valid/spec/valid.hozo の分類 Constraint
-     * のケース（マニフェストの vocabulary に書く。分類の名前空間は、LANG_ADR385 が valid.contracts と決める）。ケースは二つ: Passes（制約ごとの、
+     * のケース（マニフェストの vocabulary に書く。分類の名前空間は、LANG_ADR57 が valid.contracts と決める）。ケースは二つ: Passes（制約ごとの、
      * 通す値と、違反の名前）と、Formats（format の四つの形式）。go-valid は、自分の仕様を持つ、一つの Hozo
      * のプロジェクト（plugins/go-valid/hozo.toml）。go-valid が出す Go のコードの形と振る舞い（Validate を持つ型、出力するファイル、scalar と
      * model の Validate、制約の条件の Go の式、違反の形）は、仕様 plugins/go-valid/spec/go-valid.hozo の要求 hozo.govalid.Requirement のケース。
@@ -112,7 +112,7 @@ namespace hozo.decisions {
      *   どの値も通らない仕様は、検査を通り、生成したコードが、その型のどの値も違反として返した。誤りは、実行して初めて分かった。
      * @adr.consequence 要求 `VALID_REQ7` が増え、診断は、今ある VALID_REQ3〜VALID_REQ6 と同じく、書いたものの整合の検査になる。
      *   制約を確かめるコードを出すトランスパイラ（`go-valid`）は、通る値のない制約の組を、受け取らない。見るのは、`valid` の語彙の
-     *   中だけで、ほかの語彙の引数（`@http.default` の値など）との食い違いは、見ない（決定 LANG_ADR138: プラグインは、ほかの語彙の
+     *   中だけで、ほかの語彙の引数（`@http.default` の値など）との食い違いは、見ない（決定 LANG_ADR17: プラグインは、ほかの語彙の
      *   意味に立ち入らない）。
      * @adr.alternative 確かめず、生成したコードが違反を返すのに任せる: 書いた時に分かる誤りが、実行まで見えない。数の大小を比べる
      *   だけで分かり、検査は重くない
@@ -179,7 +179,7 @@ namespace hozo.decisions {
      *   `rust-valid` は、値がなければ（`None`）確かめなかった。
      * @adr.consequence `go-valid` は、`T[]?` のフィールドに付いた `@valid.length` を、`if m.<F> != nil { … }` の中に置く
      *   （`plugins/go-valid/spec/go-valid.hozo` の `Requirement.GOVALID_REQ4`）。`rust-valid` は、もともとこの振る舞いで、出力は変わらない。値のない `T[]?` と、
-     *   空の配列を、基底が言い分けること（決定 LANG_ADR162）に、この決まりは、乗る。
+     *   空の配列を、基底が言い分けること（決定 LANG_ADR80）に、この決まりは、乗る。
      * @adr.alternative 値のない `T[]?` を、要素の数 0 として確かめる: 省略可能なフィールドの、ほかの制約（`@valid.min`、`@valid.format`）は、
      *   値がなければ確かめないのに、配列の `length` だけが違う。`T[]?` に `@valid.length(min: 1)` を付けると、値がないことが違反 `count` になり、「ないか、1 個以上」を言えない
      */
@@ -189,7 +189,7 @@ namespace hozo.decisions {
     /**
      * 語彙 `valid` の約束（`plugins/valid/spec/valid.hozo` の `valid.contracts.Constraint.VALID_REQ1`）は、`@valid.pattern` の正規表現の
      * 文法（RE2）と、値のどこかに当たれば通ることを決める。作れる正規表現の上限（作った後の大きさ、入れ子の深さ、繰り返しの数）は、
-     * 決めない: 上限は、トランスパイラが選んだ、正規表現の実装に任せる（決定 LANG_ADR491）。
+     * 決めない: 上限は、トランスパイラが選んだ、正規表現の実装に任せる（決定 LANG_ADR80）。
      *
      * RE2 の文法に合っていても、あるトランスパイラの出力では作れない正規表現が、ありうる: 文字の種類を千回繰り返す `\pL{1000}` は、
      * Go の標準ライブラリ `regexp` では作れ、Rust のクレート `regex` では、既定の大きさの上限（10 MiB）を超えて、作れない。

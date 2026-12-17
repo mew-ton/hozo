@@ -62,7 +62,7 @@ namespace hozo.decisions {
     GODESIGN_ADR7;
 
     /**
-     * 決定 LANG_ADR42 に合わせて、`go-design` の `RunRequirements` が、要求の入れ物を、その場の関数で包んで呼ぶ形にした（`t.Run(<名前>, func(t *testing.T) { c.<メソッド>(t) })`）。`RunRequirements` の中に、要求ごとの行を持つため。人が書く側（`Requirements` の実装）は、変わらない
+     * 決定 LANG_ADR39 に合わせて、`go-design` の `RunRequirements` が、要求の入れ物を、その場の関数で包んで呼ぶ形にした（`t.Run(<名前>, func(t *testing.T) { c.<メソッド>(t) })`）。`RunRequirements` の中に、要求ごとの行を持つため。人が書く側（`Requirements` の実装）は、変わらない
      *
      * 別の案: メソッドを、そのまま渡す形のまま、要求のテストは、突き合わせの対象から外す
      */

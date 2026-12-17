@@ -54,7 +54,7 @@ type Transpiler struct {
 	// RequiresPlugins は、依存するプラグインの名前（requires に書いた名前のうち、トランスパイラでないもの。main/docs/config.md「基底と相乗り」）。
 	// 入っていなければ CFG_REQ18。入っていれば、その語彙を読む（main/docs/vocab.md「読み込み」）。ResolveRequires が埋める
 	RequiresPlugins []string
-	// LanguageOptions は、表 language_options（言語の基底への申告。plugins/language/docs/plugin-protocol.md「マニフェスト」、決定 LANG_ADR164）。
+	// LanguageOptions は、表 language_options（言語の基底への申告。plugins/language/docs/plugin-protocol.md「マニフェスト」、決定 LANG_ADR17）。
 	// hozoc は中身を見ず、そのまま View.config.languageOptions に渡す。書いていなければ nil（空の表なら、空の map）
 	LanguageOptions map[string]any
 }

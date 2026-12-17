@@ -86,7 +86,7 @@ func checkExports(ix *index, comp *computer, r *reporter) {
 			addState(ir.Val(rd.State), by, "read "+name+" が読む状態 "+ir.Val(rd.State)+" の型")
 		}
 	}
-	// addBody は、本体が名指しする宣言を数える（決定 LANG_ADR498）
+	// addBody は、本体が名指しする宣言を数える（決定 LANG_ADR404）
 	addBody := func(refs BodyRefs, by string) {
 		for _, o := range refs.Ops {
 			add(o, by, "本体が呼ぶ op")

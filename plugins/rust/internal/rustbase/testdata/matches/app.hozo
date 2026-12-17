@@ -363,7 +363,7 @@ namespace app {
     };
   }
 
-  // ブロックの value が「返らない」呼び出し（return fail();。IR は、value に持ち、never は真。決定 LANG_ADR144）: ブロックの最後に
+  // ブロックの value が「返らない」呼び出し（return fail();。IR は、value に持ち、never は真。決定 LANG_ADR76）: ブロックの最後に
   // match <呼び出し>? {}。val x = match のブロック（文の後）と、return match のブロック（文なし）
   export fn returnsNever(item: Item?, other: Item): string
     throws Missing

@@ -1,6 +1,6 @@
 # コーパス `calls`
 
-`calls` の op、`implicit` の付いた関数、デコレータの `implicit calls`、引数のデコレータ、付け先ごとに重ねたデコレータ、op の核の印 `@extern`（決定 LANG_ADR430、LANG_ADR431、LANG_ADR444、LANG_ADR452、LANG_ADR502〜LANG_ADR504）の構文を、小さな一つのプロジェクトで一か所ずつ使う（`docs/testing.md`「コーパス」）。`hozoc build --no-emit` が error も warning もなしで通ること、IR（`plugins/language/docs/ir.md` の版 0.38）に載る形、`calls` の op の計算（`main/docs/check.md`「計算」）を確かめる。
+`calls` の op、`implicit` の付いた関数、デコレータの `implicit calls`、引数のデコレータ、付け先ごとに重ねたデコレータ、op の核の印 `@extern`（決定 LANG_ADR430、LANG_ADR281、LANG_ADR444、LANG_ADR76）の構文を、小さな一つのプロジェクトで一か所ずつ使う（`docs/testing.md`「コーパス」）。`hozoc build --no-emit` が error も warning もなしで通ること、IR（`plugins/language/docs/ir.md` の版 0.38）に載る形、`calls` の op の計算（`main/docs/check.md`「計算」）を確かめる。
 
 | ファイル | 中身 |
 |---|---|

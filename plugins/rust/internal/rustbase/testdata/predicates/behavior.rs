@@ -981,7 +981,7 @@ fn let_else_stops_before_the_effects_of_the_arm() {
 }
 
 // 食い違いが届くケース（Mail）のアームが、ほかの状態（token）も読む: 述語が、ない値を Mail と言うと、アームの頭の let … else が、
-// 分類の誤りを返し、token は、読まれない（約束 language.contracts.Base.PredicateMismatch。決定 LANG_ADR156）
+// 分類の誤りを返し、token は、読まれない（約束 language.contracts.Base.PredicateMismatch。決定 LANG_ADR102）
 #[test]
 fn let_else_stops_before_reading_the_other_states_of_the_arm() {
     let (memory, app) = build();

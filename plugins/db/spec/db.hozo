@@ -1,11 +1,11 @@
-// 語彙 db（決定 REPO_ADR118、MAIN_ADR292、DB_ADR21、LANG_ADR385、DB_ADR22、DB_ADR23）。**持ち主は、このファイル**: 語彙のプラグイン db が、マニフェストの vocabulary で配る
+// 語彙 db（決定 REPO_ADR118、MAIN_ADR292、DB_ADR21、LANG_ADR57、DB_ADR22、DB_ADR23）。**持ち主は、このファイル**: 語彙のプラグイン db が、マニフェストの vocabulary で配る
 // （読み込みの規則は main/docs/vocab.md「読み込み」）。名前空間は二つ。
 //   - db: 語彙の宣言（デコレータ）と、その意味。語彙を使う仕様が読む。
 //   - db.contracts: 語彙 db を実装するトランスパイラが、振る舞いで満たす約束（保存の上の約束: read と効果が、表に何をするか）。実装するプラグイン（SQLite と Go は
 //     go-sqlite）のプロジェクトが、要求ごとの、テストの入れ物の口を作って、満たす。語彙を使うだけの仕様は、使わない。
 // 実装するプラグインの仕様（plugins/go-sqlite/spec/go-sqlite.hozo）は、ここの意味の上に、その保存先と言語での具体の意味を重ねる。
 // どの状態が表で、どのフィールドが列かは plugins/db/docs/plugin-db.md「対象」「表」。語彙を使う仕様が守る、使い方の決まり（反した仕様は、語彙のプラグイン db が断る）の
-// 持ち主は、配らない仕様のファイル plugins/db/spec/requirements.hozo の要求 hozo.db.Requirement（決定 LANG_ADR111）。
+// 持ち主は、配らない仕様のファイル plugins/db/spec/requirements.hozo の要求 hozo.db.Requirement（決定 LANG_ADR109）。
 // 約束のケースの名前は、番号（DB_REQ1〜DB_REQ10。宣言の順）で、使い方の決まりの番号（DB_REQ11〜）は、その続き。
 //
 // ## 出典からの変更

@@ -459,7 +459,7 @@ type EffectDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Implicit は implicit effect fn（決定 LANG_ADR430、LANG_ADR503）。On も Transition も nil。
+	// Implicit は implicit effect fn（決定 LANG_ADR430）。On も Transition も nil。
 	Implicit bool
 	Name     Ident
 	// Params は効果が受け取る値。括弧は必ず書く（引数がなければ空）。
@@ -487,7 +487,7 @@ type ReadDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Implicit は implicit read fn（決定 LANG_ADR430、LANG_ADR503）。On は空。
+	// Implicit は implicit read fn（決定 LANG_ADR430）。On は空。
 	Implicit bool
 	Name     Ident
 	// Params は読むときに受け取る値。括弧は必ず書く（引数がなければ空）。
@@ -634,7 +634,7 @@ type DecoratorDecl struct {
 	RepeatableSpan source.Span
 	// Name は DecoratorName（main/docs/grammar.md「識別子」）。予約語のこともある（decorator list(…)）。
 	Name Ident
-	// Implicit は implicit decorator fn（決定 LANG_ADR433）。
+	// Implicit は implicit decorator fn（決定 LANG_ADR281）。
 	Implicit bool
 	// Fn は decorator fn（付ける先は op）。FnSpan は、その fn の範囲（なくした書き方から読み直したときは、ゼロ値）。
 	Fn     bool
@@ -806,7 +806,7 @@ const (
 	TargetClassify
 	// TargetDecorator は decorator の宣言。
 	TargetDecorator
-	// TargetParam は、関数（op、exception、effect、read）の引数（決定 LANG_ADR431）。
+	// TargetParam は、関数（op、exception、effect、read）の引数（決定 LANG_ADR281）。
 	TargetParam
 )
 
@@ -953,7 +953,7 @@ type EffectsClause struct {
 func (n *EffectsClause) NodeSpan() source.Span { return n.Span }
 func (n *EffectsClause) clauseNode()           {}
 
-// CallsClause は op の "calls a, s.post"（main/docs/grammar.md「op」。決定 LANG_ADR445、LANG_ADR502）。
+// CallsClause は op の "calls a, s.post"（main/docs/grammar.md「op」。決定 LANG_ADR444）。
 type CallsClause struct {
 	Span source.Span
 	// Calls は要素（CallTarget）: 関数の名前か、直に書いた「状態.操作」。どちらかは名前の解決が決める。
@@ -964,7 +964,7 @@ type CallsClause struct {
 func (n *CallsClause) NodeSpan() source.Span { return n.Span }
 func (n *CallsClause) clauseNode()           {}
 
-// ImplicitCallsClause はデコレータの宣言の "implicit calls a, b"（main/docs/grammar.md「decorator の宣言」。決定 LANG_ADR430、LANG_ADR503）。
+// ImplicitCallsClause はデコレータの宣言の "implicit calls a, b"（main/docs/grammar.md「decorator の宣言」。決定 LANG_ADR430）。
 type ImplicitCallsClause struct {
 	// Span は implicit から、最後の要素まで。ImplicitSpan は implicit の語。
 	Span         source.Span
@@ -996,7 +996,7 @@ type OpDecl struct {
 	Export bool
 	// ExportSpan は export の範囲。Export でなければゼロ値。
 	ExportSpan source.Span
-	// Implicit は implicit fn（決定 LANG_ADR503）。ImplicitSpan は implicit の語。
+	// Implicit は implicit fn（決定 LANG_ADR430）。ImplicitSpan は implicit の語。
 	Implicit     bool
 	ImplicitSpan source.Span
 	// Extern は核の印 @extern（決定 LANG_ADR444）。なければ nil。
@@ -1025,7 +1025,7 @@ func (n *OpDecl) declNode()             {}
 // OpParam は op の引数。
 type OpParam struct {
 	Span source.Span
-	// Decorators は引数に付けたデコレータ（決定 LANG_ADR431）。書いた順。
+	// Decorators は引数に付けたデコレータ（決定 LANG_ADR281）。書いた順。
 	Decorators []*Decorator
 	Name       Ident
 	Type       Type

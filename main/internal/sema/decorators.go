@@ -292,7 +292,7 @@ func (a *analyzer) lowerApplication(d *ast.Decorator, site *appSite) (ir.Applica
 	return app, generic, true
 }
 
-// overloadFor は、名前の表に残ったデコレータの宣言 sym に、付け先ごとに並べた宣言があれば（決定 LANG_ADR431）、付けた所の種類 kind
+// overloadFor は、名前の表に残ったデコレータの宣言 sym に、付け先ごとに並べた宣言があれば（決定 LANG_ADR281）、付けた所の種類 kind
 // （分類のケースなら、その分類 caseOf）を付け先に持つ宣言を選ぶ（main/docs/resolve.md「位置ごとに受け付ける種類」の、デコレータの適用の
 // 名前の行）。並べた宣言がないか、どれも合わなければ sym（合わないことは、呼び手が DEC_REQ1 にする）。
 func (a *analyzer) overloadFor(sym *symbol, kind siteKind, caseOf *ir.Classify) *symbol {

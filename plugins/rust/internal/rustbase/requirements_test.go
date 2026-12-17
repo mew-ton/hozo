@@ -32,7 +32,7 @@ func (requirements) RUST_REQ4(t *testing.T) { runFixtures(t, "RUST_REQ4") }
 
 func (requirements) RUST_REQ5(t *testing.T) { runFixtures(t, "RUST_REQ5") }
 
-// ---- 言語の基底への約束（plugins/language/spec/language.hozo の language.contracts.Base。決定 LANG_ADR146）: それぞれの入力の
+// ---- 言語の基底への約束（plugins/language/spec/language.hozo の language.contracts.Base。決定 LANG_ADR102）: それぞれの入力の
 // 出力を、動かす（behaveOnly）。JSON の約束のうち、型の位置によらない読み方（null、同じキーが二度、日時の形、unknown）は、クレート
 // hozo-runtime の impl が持ち、そのクレートのテスト（plugins/rust/runtime。make test が走らせる）が確かめる
 
@@ -57,7 +57,7 @@ func (requirements) PredicateMismatch(t *testing.T) {
 	// 値の形で判る食い違い（値がない。union の、別のアーム）は、アームの頭で、失敗の値で止まり、アームの本体の効果は、動かない
 	behaveOnly(t, "predicates", "let_else_returns_a_classification_error_when_the_value_does_not_fit_the_case", "state_classify_let_else_returns_a_classification_error", "optional_union_is_bound_through_some_and_the_variant",
 		"let_else_stops_before_the_effects_of_the_arm",
-		// 確かめは、ほかの状態を読む前（決定 LANG_ADR156）: 一つ目の状態が食い違っていれば、二つ目の状態は、読まれない
+		// 確かめは、ほかの状態を読む前（決定 LANG_ADR102）: 一つ目の状態が食い違っていれば、二つ目の状態は、読まれない
 		"state_classify_of_two_states_checks_the_first_state_before_reading_the_second", "let_else_stops_before_reading_the_other_states_of_the_arm")
 }
 

@@ -197,7 +197,7 @@ namespace hozo.mcp {
     return hozo.operation.guide(topic);
   }
 
-  /** 仕様を読む: プロジェクトの宣言と、その関係を、文面を全部読まずに引く（宣言を引く）。op の名前を read にできない（read は予約語: 決定 LANG_ADR292） */
+  /** 仕様を読む: プロジェクトの宣言と、その関係を、文面を全部読まずに引く（宣言を引く）。op の名前を read にできない（read は予約語: 決定 LANG_ADR259） */
   @tool
   export fn readSpec(in: hozo.operation.Workspace, at: hozo.operation.Cursor): hozo.operation.Description? {
     return hozo.operation.describe(in, at);

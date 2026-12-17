@@ -1,4 +1,4 @@
-// DEC_REQ1（決定 LANG_ADR431）: 名前に、付け先ごとの宣言がいくつもあれば、付けた先が、そのどれの targets にもないとき、断る
+// DEC_REQ1（決定 LANG_ADR281）: 名前に、付け先ごとの宣言がいくつもあれば、付けた先が、そのどれの targets にもないとき、断る
 namespace a {
   model M { id: string; deleted: boolean; }
   state rows: list<M>;

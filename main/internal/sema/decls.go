@@ -410,7 +410,7 @@ func (a *analyzer) checkSTATE3(s *symbol, d *ast.StateDecl, t ir.Type) ir.Type {
 }
 
 // lowerDeclParams は exception / effect / read の引数の並び（plugins/language/docs/ir.md の OpParam）。型は「型」の位置と同じに解決する
-// （op の引数と同じ扱い）。引数に付けたデコレータ（OpParam.decorators。決定 LANG_ADR431）は、付け先 param の適用として、
+// （op の引数と同じ扱い）。引数に付けたデコレータ（OpParam.decorators。決定 LANG_ADR281）は、付け先 param の適用として、
 // lowerApplications が下ろす（addParamSites）。
 func (a *analyzer) lowerDeclParams(params []*ast.OpParam, sc *scope) []ir.OpParam {
 	var out []ir.OpParam
@@ -1823,7 +1823,7 @@ func (a *analyzer) lowerOpCalls(s *symbol, d *ast.OpDecl, c *ast.CallsClause, sc
 	return out
 }
 
-// isImplicit は、宣言 sym が implicit の付いた関数（implicit fn / implicit read fn / implicit effect fn。決定 LANG_ADR503）か。
+// isImplicit は、宣言 sym が implicit の付いた関数（implicit fn / implicit read fn / implicit effect fn。決定 LANG_ADR430）か。
 func isImplicit(sym *symbol) bool {
 	switch d := sym.node.(type) {
 	case *ast.OpDecl:

@@ -1,6 +1,6 @@
 // 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: 人の書いた述語が、宣言と食い違うケースを
 // 返したときの、配線の止まり方（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「絞り込んだ値」の「述語が、宣言と食い違う
-// ケースを返したとき」。plugins/language/spec/language.hozo の約束 language.contracts.Base.PredicateMismatch。決定 LANG_ADR145、
+// ケースを返したとき」。plugins/language/spec/language.hozo の約束 language.contracts.Base.PredicateMismatch。決定 LANG_ADR102、
 // GO_ADR92）。
 //
 //   - TestPredicateMismatchPanics…: 約束どおり、値の形で判る食い違いが、アームの頭で、panic で止まること（約束のテストの口が
@@ -192,7 +192,7 @@ func TestPredicateMismatchPanicsBeforeTheEffectsOfTheArm(t *testing.T) {
 	mustMismatch(t, l, d, "app.Draft", "Sendable", func() { _, _ = newOps(l, d, nil).ClearAndSend(context.Background(), nil) })
 }
 
-// アームの本体だけが使う状態（draft）は、確かめより後ろで読む（決定 LANG_ADR156）: 食い違っていれば、その状態は、読まれない。
+// アームの本体だけが使う状態（draft）は、確かめより後ろで読む（決定 LANG_ADR102）: 食い違っていれば、その状態は、読まれない。
 // 読むことが失敗する作りでも、止まるのは、食い違いの panic で、読みの error は、返らない。値の分類（対象は引数）と、状態の
 // 分類（絞り込んだ状態 lines は、確かめの前に読む）
 func TestPredicateMismatchPanicsBeforeReadingOtherStates(t *testing.T) {
@@ -207,7 +207,7 @@ func TestPredicateMismatchPanicsBeforeReadingOtherStates(t *testing.T) {
 	}
 }
 
-// 絞り込んだ状態が二つのアーム（分類 Both は、lines と next を絞り込む）は、状態ごとに、読んで、確かめる（決定 LANG_ADR156）:
+// 絞り込んだ状態が二つのアーム（分類 Both は、lines と next を絞り込む）は、状態ごとに、読んで、確かめる（決定 LANG_ADR102）:
 // 一つ目（lines）が食い違っていれば、二つ目（next）は、読まれない。一つ目が当たり、二つ目が食い違っていれば、二つ目を
 // 読んでから、止まる
 func TestPredicateMismatchPanicsStateByState(t *testing.T) {

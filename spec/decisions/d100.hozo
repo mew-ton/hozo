@@ -251,7 +251,7 @@ namespace hozo.decisions {
      * ```
      *
      * @adr.context 決定 REPO_ADR140 は、ツールどうしが使う型をプラグイン（内部か公開か）に置くとし、置き場は型が要るようになったときに決めるとしていた。
-     *   その後、設定 `[hozo].projects` が別のプロジェクトの `export` の宣言を読ませるようになり（決定 LANG_ADR495）、基底 `rust` は相手のプロジェクトの型を相手のクレートのパスで指す（決定 RUST_ADR84）。
+     *   その後、設定 `[hozo].projects` が別のプロジェクトの `export` の宣言を読ませるようになり（決定 LANG_ADR404）、基底 `rust` は相手のプロジェクトの型を相手のクレートのパスで指す（決定 RUST_ADR84）。
      *   最初に作るツール（コマンドライン、設定、IR 生成）が、仕様のファイルと診断の型を渡し合う必要があった。
      * @adr.consequence `spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、`apps/common/` がある。
      *   内部の型のための、マニフェストと語彙の配布は要らない。`apps/common/` のクレートも、単体で `wasm32-unknown-unknown` にビルドできる（決定 REPO_ADR166 の決まりがそのまま掛かる）。

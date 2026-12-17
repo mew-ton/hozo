@@ -4,7 +4,7 @@
 
 IR（中間表現）の原則、正規化、JSON での形、「その名前空間から見た IR」の組み立て規則、版の方針を決める。IR を正とし、表面の構文は糖衣を許すが、IR は一つの形に正規化する（出どころは設計書 §2）。
 
-IR の構造（どの型がどのフィールドを持つか、JSON の項目名と順序）のただ一つの正（SSOT）は仕様 `plugins/language/spec/ir.hozo`（名前空間 `language.ir`。決定 LANG_ADR101、LANG_ADR103）であり、この文書には構造を書き写さない。Go の型（`plugins/language/go/ir/types.go`）は `ir.hozo` から生成し、JSON スキーマ（`plugins/language/schema/ir.schema.json`）はその型から生成する（`docs/packages.md`「生成するもの」）。
+IR の構造（どの型がどのフィールドを持つか、JSON の項目名と順序）のただ一つの正（SSOT）は仕様 `plugins/language/spec/ir.hozo`（名前空間 `language.ir`。決定 LANG_ADR76）であり、この文書には構造を書き写さない。Go の型（`plugins/language/go/ir/types.go`）は `ir.hozo` から生成し、JSON スキーマ（`plugins/language/schema/ir.schema.json`）はその型から生成する（`docs/packages.md`「生成するもの」）。
 
 構文の形は `main/docs/grammar.md`、名前の解決は `main/docs/resolve.md`、型の互換は `main/docs/types.md`、IR の上で計算する集合（例外・効果）は `main/docs/check.md`「計算」が持ち主。この文書はそれらの結果を IR のどこに置くかを決める。
 
@@ -64,13 +64,13 @@ IR の構造（どの型がどのフィールドを持つか、JSON の項目名
 
 正本: `ir.hozo` の `Classify`、`ClassifySubject`（`TypeSubject`、`OpSubject`、`StatesSubject`、`ExceptionSubject`）、`DecidedBy`、`ClassifyCase`、`CaseTyping`、`NarrowBy`。
 
-この節の細部は、決定 LANG_ADR378 が決めた。
+この節の細部は、決定 LANG_ADR297 が決めた。
 
 ### decorator
 
 正本: `ir.hozo` の `Decorator`、`DecoratorAlias`、`DecoratorTarget`、`CaseKind`、`Param`、`ParamType`（`TypeParam`、`AnyParam`）、`AnyOf`、`EffectOn`、`ThrowsClause`、`Relation`、`RelationKind`、`CatchesClause`、`CatchMode`。
 
-この節の細部は、決定 LANG_ADR338 が決めた。
+この節の細部は、決定 LANG_ADR281 が決めた。
 
 ### op
 
@@ -80,15 +80,15 @@ IR の構造（どの型がどのフィールドを持つか、JSON の項目名
 
 正本: `ir.hozo` の `Wiring`、`Statement`（`ValStmt`、`AssignStmt`、`CollectStmt`、`ReturnStmt`、`CallStmt`、`MatchStmt`、`DisjointStmt`、`ForStmt`、`TryStmt`、`ThrowStmt`）、`Catch`、`ThrowBody`、`Arm`、`Expr`（`CallExpr`、`MatchExpr`、`AtomExpr`）、`Call`、`CallArg`、`ArmRef`、`BoundPosition`、`Callee`（`OpCallee`、`ReadCallee`、`EffectCallee`、`ProceedCallee`）、`Atom`（`NameAtom`、`StateAtom`、`LiteralAtom`、`NoneAtom`、`RecordAtom`、`ListAtom`、`ListItem`、`CoalesceAtom`、`AmbientAtom`、`CaughtAtom`）、`RecordField`、`Match`、`MatchSubject`（`ValueSubject`、`ClassifyOwnedSubject`、`CaughtSubject`）、`MatchArm`、`ArmBody`（`NoneBody`、`BlockBody`）、`Narrowing`、`Literal`（`StringLiteral`、`IntLiteral`、`FloatLiteral`、`BooleanLiteral`、`DurationLiteral`）。
 
-この節の細部は、決定 LANG_ADR95 が決めた。
+この節の細部は、決定 LANG_ADR76 が決めた。
 
 ### デコレータの適用
 
 正本: `ir.hozo` の `Application`、`Arg`、`ArgValue`（`LiteralValue`、`RefValue`、`RefsValue`、`VariantValue`、`CaseValue`、`ListValue`）。
 
-**同じ FQN の `Decorator` が、いくつも並びうる**（付け先ごとに、同じ名前で宣言したもの。決定 LANG_ADR431）。どの二つも、`targets` が重ならない（重なれば RES_REQ6。`main/docs/resolve.md`「名前空間の併合と重複」）。`Application.decorator` は、FQN だけを持ち、どの宣言かは、`Application` の置き場の種類で決まる: `OpParam.decorators` なら `"param"`、`Classify.cases[].decorators` なら `"case"`、model のフィールドなら `"field"`、宣言の `decorators` なら、その宣言の `kind`（`"op"`、`"read"` など）を `targets` に持つ、ただ一つの宣言。
+**同じ FQN の `Decorator` が、いくつも並びうる**（付け先ごとに、同じ名前で宣言したもの。決定 LANG_ADR281）。どの二つも、`targets` が重ならない（重なれば RES_REQ6。`main/docs/resolve.md`「名前空間の併合と重複」）。`Application.decorator` は、FQN だけを持ち、どの宣言かは、`Application` の置き場の種類で決まる: `OpParam.decorators` なら `"param"`、`Classify.cases[].decorators` なら `"case"`、model のフィールドなら `"field"`、宣言の `decorators` なら、その宣言の `kind`（`"op"`、`"read"` など）を `targets` に持つ、ただ一つの宣言。
 
-`DeclBase.decorators` の並びは書かれた順（上から下）。`repeatable` なデコレータは、同じ `decorator` の `Application` が、付けた数だけ、書かれた順に並ぶ。入れ子の構造にはせず、この順序付きの列で表す（決定 LANG_ADR5）。動かしたときに、op を包むデコレータが重なる順の持ち主は、約束 `language.contracts.Base.DecoratorOrder`。
+`DeclBase.decorators` の並びは書かれた順（上から下）。`repeatable` なデコレータは、同じ `decorator` の `Application` が、付けた数だけ、書かれた順に並ぶ。入れ子の構造にはせず、この順序付きの列で表す（決定 LANG_ADR281）。動かしたときに、op を包むデコレータが重なる順の持ち主は、約束 `language.contracts.Base.DecoratorOrder`。
 
 ### bind
 
@@ -162,7 +162,7 @@ IR の構造（どの型がどのフィールドを持つか、JSON の項目名
 - `viewer` が同じなら、`config`・`files`・`entries` 以外は単位によらず同じ。
 - `entries` は、単位ごとに違いうる: 単位の対象の op と、通す出力が、単位で決まる（`main/docs/check.md`「入口ごとの、求めるケース」の「入口」「流れ」）。`Entry`・`EntrySource`・`EntryStep` のフィールドは、どれも、省かない（値がなければ、`""` か `[]`）。
 
-この節の細部は、決定 LANG_ADR85 が決めた。
+この節の細部は、決定 LANG_ADR113 が決めた。
 
 ### まとめた形
 
@@ -182,14 +182,14 @@ IR の構造（どの型がどのフィールドを持つか、JSON の項目名
 
 ## 版
 
-`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.38"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 LANG_ADR188）は、0.6 の中にある。
+`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.38"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 LANG_ADR281）は、0.6 の中にある。
 
-**版が覆うもの**（決定 LANG_ADR67）: IR の構造と、やり取りの形のほかに、マニフェストの鍵（`plugins/language/docs/plugin-protocol.md`「マニフェスト」）と、語彙のプラグインが配る語彙の宣言（`main/docs/vocab.md`「語彙のプラグインが配る語彙」）。鍵や宣言を足せば、小さい版を、なくすか、意味を変えれば、大きい版を上げる。この決まりが効くのは、1.0 から（下の「今は、0.x」）。
+**版が覆うもの**（決定 LANG_ADR63）: IR の構造と、やり取りの形のほかに、マニフェストの鍵（`plugins/language/docs/plugin-protocol.md`「マニフェスト」）と、語彙のプラグインが配る語彙の宣言（`main/docs/vocab.md`「語彙のプラグインが配る語彙」）。鍵や宣言を足せば、小さい版を、なくすか、意味を変えれば、大きい版を上げる。この決まりが効くのは、1.0 から（下の「今は、0.x」）。
 
-**今は、0.x**（決定 LANG_ADR77）: 1.0 は、最初に、外へ出す版が名乗る。それまでは、どの変更でも、版を上げ、hozoc とプラグインは、版を、ぴったり合わせる（`plugins/language/docs/plugin-protocol.md`「版の合わせ方」）。版が覆うものと、下の上げ方は、1.0 から効く。一度、作り直しが済んだ版を、未公開のまま 1.0 と名乗り、0.24 に戻した。
+**今は、0.x**（決定 LANG_ADR63）: 1.0 は、最初に、外へ出す版が名乗る。それまでは、どの変更でも、版を上げ、hozoc とプラグインは、版を、ぴったり合わせる（`plugins/language/docs/plugin-protocol.md`「版の合わせ方」）。版が覆うものと、下の上げ方は、1.0 から効く。一度、作り直しが済んだ版を、未公開のまま 1.0 と名乗り、0.24 に戻した。
 
 **上げ方**（決定 LANG_ADR63。1.0 から効く）: 版は「大きい版.小さい版」。足すだけの変更（項目を足す。新しい種類の値を足す。頼みごとを足す）は、小さい版を上げる。壊す変更（項目をなくす。意味を変える。プラグインが値で出力を分ける名前を変える）のときだけ、大きい版を上げ、小さい版を 0 に戻す。古いプラグインが、新しい小さい版の hozoc で動く決まり（合わせ方と、知らない項目の扱い）の持ち主は `plugins/language/docs/plugin-protocol.md`「版の合わせ方」。0.x の間は、どの変更でも、すべてのプラグインを、同じ版に合わせ直していた。
 
 過去の版ごとの変更履歴は git の履歴に残す。
 
-この節の細部は、決定 LANG_ADR338、LANG_ADR341、LANG_ADR370、LANG_ADR94、LANG_ADR95 が決めた。
+この節の細部は、決定 LANG_ADR281、LANG_ADR187、LANG_ADR76 が決めた。
