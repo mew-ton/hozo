@@ -4,7 +4,7 @@ package types
 
 import "github.com/mew-ton/hozo/plugins/go/runtime"
 
-// Path はファイルのパス。相対パスの基準は使う場所が決める（main/docs/config.md「置き場と探し方」など）
+// Path はファイルのパス。相対パスの基準は使う場所が決める（main/spec/config.hozo「置き場と探し方」など）
 type Path string
 
 // SourceFile は読み込むファイル
@@ -61,7 +61,7 @@ func (CheckFailed) HozoException() string { return "hozo.compiler.CheckFailed" }
 
 var _ runtime.Exception = CheckFailed{}
 
-// ConfigInvalid: hozo.toml がない、または設定が誤っている（main/docs/config.md の CFG_REQ*）
+// ConfigInvalid: hozo.toml がない、または設定が誤っている（main/spec/config.hozo の CFG_REQ*）
 type ConfigInvalid struct {
 	Diagnostics []Diagnostic `json:"diagnostics"`
 }

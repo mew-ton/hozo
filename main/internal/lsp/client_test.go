@@ -443,7 +443,7 @@ func codes(diags []protocol.Diagnostic) []string {
 }
 
 // useVocabularies は、root のプロジェクトが、語彙のプラグインの語彙を読めるようにする: 語彙を配るだけのプラグインを
-// root/plugins に置き、設定に [hozo].vocabularies を書く（main/docs/vocab.md「読み込み」。設定のないプロジェクトは、語彙を読まない）。
+// root/plugins に置き、設定に [hozo].vocabularies を書く（main/spec/vocab.hozo「読み込み」。設定のないプロジェクトは、語彙を読まない）。
 func useVocabularies(t *testing.T, root string) {
 	t.Helper()
 	vocabtest.Install(t, filepath.Join(root, "plugins"), vocabtest.Names...)

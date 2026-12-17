@@ -1,7 +1,7 @@
 [hozo]
 sources      = ["spec/**/*.hozo"]   # 仕様は spec/ の下だけ（tests/ とプラグインの .hozo を読まないため）
 plugin_dirs  = ["../plugins"]
-# 語彙 prd（プラグイン design）と browser と fs の宣言を読む（main/docs/vocab.md「読み込み」）: go-design を並べていない単位の仕様も prd を使い、browser と fs を実装する
+# 語彙 prd（プラグイン design）と browser と fs の宣言を読む（main/spec/vocab.hozo「読み込み」）: go-design を並べていない単位の仕様も prd を使い、browser と fs を実装する
 # トランスパイラは、ない
 vocabularies = ["browser", "design", "fs", "language"]
 

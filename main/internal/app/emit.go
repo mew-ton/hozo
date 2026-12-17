@@ -41,7 +41,7 @@ type output struct {
 // （Program、設定、マニフェスト）は Check が a.checked に置いた Project から取る。集めるファイルは、どれもトランスパイラが
 // 返したもの。
 //
-//  0. 設定なし（hozo.toml が見つからない。main/docs/config.md「置き場と探し方」）なら、書き出すものがないので CFG_REQ3 を
+//  0. 設定なし（hozo.toml が見つからない。main/spec/config.hozo「置き場と探し方」）なら、書き出すものがないので CFG_REQ3 を
 //     一つ作って ConfigInvalid（main/spec/cli.hozo の write の手順の 0）。check の warning も一緒に運ぶ。
 //  1. namespaces が空でなければ、名前空間がそのどれかと同じか子孫である出力だけを対象にする。引数とその子孫のどれも、
 //     どの単位の対象でもなければ UnknownNamespace。
@@ -129,7 +129,7 @@ func (a *App) PlannedChanges(ctx context.Context, plan compiler.EmitPlan) (compi
 	return result, nil
 }
 
-// noConfig は、設定なしで emit しようとしたときの ConfigInvalid（CFG_REQ3。main/docs/config.md「置き場と探し方」）。
+// noConfig は、設定なしで emit しようとしたときの ConfigInvalid（CFG_REQ3。main/spec/config.hozo「置き場と探し方」）。
 // 葉の op collectOutputs の宣言と、ConfigInvalid を返すことの食い違いは、未決: #328。
 func noConfig(p *project.Project) error {
 	missing := diag.Diagnostic{Severity: diag.Error, Code: "CFG_REQ3", File: config.FileName,
@@ -382,7 +382,7 @@ func pluginPath(p, dir string) (string, bool) {
 	return clean, true
 }
 
-// findConflicts は同じパスが二つ以上の出どころから出ていれば CFG_REQ1 の診断を作る（main/docs/config.md「診断」）。
+// findConflicts は同じパスが二つ以上の出どころから出ていれば CFG_REQ1 の診断を作る（main/spec/config.hozo「診断」）。
 // outputs はパスの順に並んでいること。
 func findConflicts(outputs []output) []diag.Diagnostic {
 	var diags []diag.Diagnostic

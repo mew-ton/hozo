@@ -108,7 +108,7 @@ func Discover(cfg *config.Config, env SearchEnv) ([]*Plugin, []diag.Diagnostic) 
 	return plugins, diags
 }
 
-// ResolveRequires は、入っているプラグイン plugins のトランスパイラの requires を、相手が提供するもので分ける（main/docs/config.md
+// ResolveRequires は、入っているプラグイン plugins のトランスパイラの requires を、相手が提供するもので分ける（main/spec/config.hozo
 // 「基底と相乗り」）: 名前のトランスパイラを、どれかのプラグインが提供していれば、トランスパイラへの依存（Requires に残す）。
 // なければ、プラグインへの依存（RequiresPlugins へ移す。その名前のプラグインが、入っていなくても: 入っていないことは、CFG_REQ18 が知らせる）。
 // 返すのは、当たっている名前（名前の辞書順）: トランスパイラの名前で、それを提供しない、別のプラグインの名前でもあるもの。どちらを

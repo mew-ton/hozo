@@ -1,4 +1,4 @@
-// CFG_REQ3（main/docs/config.md「形」）: すべてのキーを書いた hozo.toml（ok_1.toml）
+// CFG_REQ3（main/spec/config.hozo「形」）: すべてのキーを書いた hozo.toml（ok_1.toml）
 namespace a {
   fn f();
 }

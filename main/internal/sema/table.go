@@ -118,7 +118,7 @@ func (a *analyzer) collectVocabNamespaces(prefix string, decls []ast.Decl, file 
 }
 
 // vocabOwner は、名前空間 fqn が、語彙の名前空間か、その下なら、いちばん外側の、語彙の名前空間の FQN を返す
-// （main/docs/vocab.md「語彙の名前空間」）。そうでなければ ""。
+// （main/spec/vocab.hozo「語彙の名前空間」）。そうでなければ ""。
 func (a *analyzer) vocabOwner(fqn string) string {
 	owner := ""
 	for v := range a.vocabNS {
@@ -375,7 +375,7 @@ func (a *analyzer) replaceSymbol(prev, s *symbol) {
 	prev.ns.order = append(order, s)
 }
 
-// vocabSource は語彙のファイルの出どころ（どのプラグインか）。hozoc が同梱する語彙は、ない（main/docs/vocab.md「読み込み」）。
+// vocabSource は語彙のファイルの出どころ（どのプラグインか）。hozoc が同梱する語彙は、ない（main/spec/vocab.hozo「読み込み」）。
 func (a *analyzer) vocabSource(f source.FileID) string {
 	p := a.fs.Path(f)
 	if strings.HasPrefix(p, "hozo:plugin/") {

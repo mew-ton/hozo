@@ -126,7 +126,7 @@ func ShapeOf(view *ir.View) *Shape {
 	return shapeOf(&view.Program, view.Viewer, fileSet(view.Files), view.Config.Seams)
 }
 
-// shapeOf は ShapeOf の中身。inUnit は、N の op が単位の対象か（main/docs/config.md「in」）、seams は単位の継ぎ目。
+// shapeOf は ShapeOf の中身。inUnit は、N の op が単位の対象か（main/spec/config.hozo「in」）、seams は単位の継ぎ目。
 func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[string]string) *Shape {
 	s := &Shape{}
 	if p == nil {

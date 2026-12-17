@@ -357,7 +357,7 @@ type Requirements interface {
 	Unreferenced(t *testing.T)
 	// Flows は、要求 prd.contracts.FlowTests.Flows: どの op がフローか。
 	//
-	// フローは、N の、単位の対象の op（main/docs/config.md「in」）のうち、印 `prd.business.flow` の付いたもの。並びは、宣言順。フローを持つ単位の
+	// フローは、N の、単位の対象の op（main/spec/config.hozo「in」）のうち、印 `prd.business.flow` の付いたもの。並びは、宣言順。フローを持つ単位の
 	// warning の扱いは、約束 `RequirementTests.Empty`。
 	// 指している設計: なし
 	Flows(t *testing.T)

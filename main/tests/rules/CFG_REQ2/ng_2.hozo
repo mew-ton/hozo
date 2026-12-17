@@ -1,4 +1,4 @@
-// CFG_REQ2（main/docs/config.md「診断」）: フィールドに付いたデコレータも対象
+// CFG_REQ2（main/spec/config.hozo「診断」）: フィールドに付いたデコレータも対象
 namespace a {
   decorator legacy for field, op;
   model M {

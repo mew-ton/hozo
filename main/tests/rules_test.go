@@ -55,7 +55,7 @@ const (
 	sevWarning = "warning"
 )
 
-// configFile は、設定ファイルの名前（main/docs/config.md）。
+// configFile は、設定ファイルの名前（main/spec/config.hozo）。
 const configFile = "hozo.toml"
 
 // expectation は注釈一つ分の期待: ファイル（ルートからの相対パス）、行（hozo.toml は 0）、重さ、エラーコード。
@@ -449,7 +449,7 @@ var notTestable = map[string]string{
 	"DEC_REQ9":    "正規化（plugins/language/docs/ir.md「デコレータの適用」）。診断なし",
 	"DEC_REQ10":   "計算（手順 i の throws）。診断なし。DEC_REQ10 の意味は DOC_REQ1 の external の例で確かめる",
 	"BIND_REQ3":   "計算（Call.bound）。診断なし。BIND_REQ4 の ok の例で確かめる",
-	"CFG_REQ6":    "対象の手続き。診断なし（main/docs/config.md「単位の対象」）。CFG_REQ4 の ok の例（子孫は対象、対象でない名前空間は診断なし）と CFG_REQ10 の例、internal/config の TestCovering で確かめる",
+	"CFG_REQ6":    "対象の手続き。診断なし（main/spec/config.hozo「単位の対象」）。CFG_REQ4 の ok の例（子孫は対象、対象でない名前空間は診断なし）と CFG_REQ10 の例、internal/config の TestCovering で確かめる",
 	"TYPE_REQ2":   "DEC_REQ1 で検出される。要求は索引として残す（main/docs/types.md「診断」）",
 	"MATCH_REQ5":  "WIRE_REQ2 と同じ条件。要求は索引として残す（main/docs/check.md「classify / match」）",
 	"CFG_REQ1":    "書き出すファイルの衝突は emit でしか起きない（.hozo と hozo.toml だけでは出ない。internal/app のテスト）",

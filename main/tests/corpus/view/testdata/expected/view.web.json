@@ -17325,7 +17325,7 @@
                 "name": "Flows",
                 "description": {
                   "summary": "どの op がフローか。",
-                  "body": "どの op がフローか。\n\nフローは、N の、単位の対象の op（main/docs/config.md「in」）のうち、印 `prd.business.flow` の付いたもの。並びは、宣言順。フローを持つ単位の\nwarning の扱いは、約束 `RequirementTests.Empty`。",
+                  "body": "どの op がフローか。\n\nフローは、N の、単位の対象の op（main/spec/config.hozo「in」）のうち、印 `prd.business.flow` の付いたもの。並びは、宣言順。フローを持つ単位の\nwarning の扱いは、約束 `RequirementTests.Empty`。",
                   "params": [],
                   "throws": [],
                   "see": []

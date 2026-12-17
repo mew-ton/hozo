@@ -256,7 +256,7 @@ func layoutOf(namespace string, cfg ir.NamespaceConfig, names bool) (*Layout, er
 // その *Error を errors.Join したものを、両方返す。
 func LayoutOf(view *ir.View) (*Layout, error) { return layoutOf(view.Viewer, view.Config, true) }
 
-// HomeOf は、view の単位 U から見た、別の名前空間 namespace の型の置き場（main/docs/config.md「型の置き場」）: U 自身が namespace を
+// HomeOf は、view の単位 U から見た、別の名前空間 namespace の型の置き場（main/spec/config.hozo「型の置き場」）: U 自身が namespace を
 // 出力するならその出力、そうでなければ、基底が同じで、namespace を出力する最初の単位の出力。なければ ErrNoHome。置き場の設定から
 // 置き場を作れなければ、*Error。
 func HomeOf(view *ir.View, namespace string) (*Layout, error) {

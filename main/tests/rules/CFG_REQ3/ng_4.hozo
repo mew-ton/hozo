@@ -1,4 +1,4 @@
-// CFG_REQ3（main/docs/config.md「形」「診断」）: 名前空間ごとのテーブルは知らないキー（ng_4.toml）
+// CFG_REQ3（main/spec/config.hozo「形」「診断」）: 名前空間ごとのテーブルは知らないキー（ng_4.toml）
 namespace a {
   fn f();
 }

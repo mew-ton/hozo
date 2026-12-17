@@ -27,7 +27,7 @@ func HasValidate(p *ir.Program, typeFQN string) bool {
 // Transpiler は、Validate を出すトランスパイラの名前（plugins/go-valid/hozo-plugin.toml）。
 const Transpiler = "go-valid"
 
-// Unlisted は、view の単位から見た、名前空間 namespace の型の置き場（main/docs/config.md「型の置き場」）の単位が、transpilers に
+// Unlisted は、view の単位から見た、名前空間 namespace の型の置き場（main/spec/config.hozo「型の置き場」）の単位が、transpilers に
 // go-valid を並べていなければ、その単位が何番目の [[emit]] か（1 始まり）と true を返す。並べていれば、または置き場がなければ
 // （CFG_REQ15 が通したはずのもの）、0 と false。
 //

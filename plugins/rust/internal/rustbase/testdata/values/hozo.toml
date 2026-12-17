@@ -5,7 +5,7 @@ namespace   = "app"
 transpilers = ["rust"]
 out         = "src/app"
 
-# app が使う型の置き場（main/docs/config.md「型の置き場」）: 別の名前空間の型は、完全なパス crate::kit::…
+# app が使う型の置き場（main/spec/config.hozo「型の置き場」）: 別の名前空間の型は、完全なパス crate::kit::…
 [[emit]]
 namespace   = "kit"
 transpilers = ["rust"]

@@ -1,4 +1,4 @@
-// CFG_REQ2（main/docs/config.md「診断」）: unsupported にないデコレータだけを使う
+// CFG_REQ2（main/spec/config.hozo「診断」）: unsupported にないデコレータだけを使う
 namespace a {
   decorator fn wrap();
   @wrap

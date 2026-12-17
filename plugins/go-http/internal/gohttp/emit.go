@@ -268,7 +268,7 @@ func (g *generator) check() ([]route, error) {
 }
 
 // checkValidateHome は GOHTTP_REQ12: validate = true の単位で、経路の op の入力の model m が、別の名前空間 M のもので、Validate を持つ
-// なら、M の型の置き場（main/docs/config.md「型の置き場」）の単位が、transpilers に go-valid を並べていなければならない（Validate は、
+// なら、M の型の置き場（main/spec/config.hozo「型の置き場」）の単位が、transpilers に go-valid を並べていなければならない（Validate は、
 // 型の定義のパッケージにしか書けない）。並べていなくても、生成したコードはコンパイルできる（補助 httpValidate は、入力が Validate を
 // 持つかを実行時に見る）が、確かめると書いた入力が、確かめられないまま op に渡る。書いたものの食い違いなので、error にする
 // （plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ3（制約の検査））。型（Validate を持つか）を使うのは、この整合の検査だけで、出力は変えない。

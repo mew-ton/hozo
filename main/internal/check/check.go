@@ -47,7 +47,7 @@ type Checker struct {
 	Locate Locator
 	// Outer は、別のプロジェクトから読んだ op（Op.Project がある）の、その op の名前空間の外から見た署名（FQN から。
 	// OuterSignatures が、相手の解析で作る）。IR の Op.Signature は、内から見たものなので、IR の外で運ぶ
-	// （main/docs/config.md「別の場所の定義」）。ない op は、外からも Op.Signature。
+	// （main/spec/config.hozo「別の場所の定義」）。ない op は、外からも Op.Signature。
 	Outer map[string]ir.Signature
 }
 
@@ -76,7 +76,7 @@ func Check(p *ir.Program, cfg *config.Config) []diag.Diagnostic {
 	return Checker{}.Check(p, cfg)
 }
 
-// CheckUnsupported は CFG_REQ2（main/docs/config.md「診断」）。名前空間 ns の宣言（フィールドを含む）のうち単位の対象のもの
+// CheckUnsupported は CFG_REQ2（main/spec/config.hozo「診断」）。名前空間 ns の宣言（フィールドを含む）のうち単位の対象のもの
 // （Span.File が files にある。files が nil ならすべて）に付いたデコレータのうち、FQN が unsupported にあるものを
 // warning にする。files は単位の in に合ったファイル、unsupported は単位のトランスパイラのマニフェストの
 // unsupported を、呼ぶ側が集めて渡す（plugins/language/spec/plugin-protocol.hozo「マニフェスト」）。
@@ -84,7 +84,7 @@ func CheckUnsupported(p *ir.Program, ns string, files []string, unsupported []st
 	return Checker{}.CheckUnsupported(p, ns, files, unsupported)
 }
 
-// CheckUninterpreted は CFG_REQ19（main/docs/config.md「解釈するトランスパイラ」）。名前空間 ns の宣言（フィールドと、分類のケースを含む）の
+// CheckUninterpreted は CFG_REQ19（main/spec/config.hozo「解釈するトランスパイラ」）。名前空間 ns の宣言（フィールドと、分類のケースを含む）の
 // うち単位の対象のもの（Span.File が files にある。files が nil ならすべて）に付いた、本体のない、@hint でないデコレータのうち、
 // FQN が interpreted（設定が解釈するデコレータ）にないものを warning にする。interpreted は、hozo.toml のすべての単位の
 // トランスパイラのマニフェストの interprets と seams を、呼ぶ側が集めて渡す（plugins/language/spec/plugin-protocol.hozo「マニフェスト」）。
@@ -136,7 +136,7 @@ type reporter struct {
 	loc   Locator
 	diags []diag.Diagnostic
 	// skip は、別のプロジェクトから読んだ宣言のファイル（externalFiles）。そこが位置の診断は、足さない: 相手の仕様の検査は、相手の
-	// プロジェクトがする（main/docs/config.md「別の場所の定義」）。
+	// プロジェクトがする（main/spec/config.hozo「別の場所の定義」）。
 	skip map[string]bool
 }
 

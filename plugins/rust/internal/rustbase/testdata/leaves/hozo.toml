@@ -6,7 +6,7 @@ in          = ["app.hozo"]
 transpilers = ["rust"]
 out         = "src/app"
 
-# app の never を返す op が投げる例外の置き場（main/docs/config.md「型の置き場」）
+# app の never を返す op が投げる例外の置き場（main/spec/config.hozo「型の置き場」）
 [[emit]]
 namespace   = "other"
 transpilers = ["rust"]

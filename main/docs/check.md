@@ -541,7 +541,7 @@ fn bad(order: Order) {
 
   - 型の中の型（`T[]`、`T?`、絞り込んだ型 `T on C.K` の `T` と `C`）は、辿る。その場で書いた model（`union U { A: { x: T; }; }` の `{ x: T; }`）は、持ち主の宣言の一部で、そのフィールドの型は、持ち主が見せる宣言に数える。見せる宣言が `export` を持てば、その先は、その宣言の行が見る。
   - 数えないもの: op が配線の中で呼ぶ op と、その op だけが使う型。効果、`read`、状態そのもの。op の署名が名指しする効果と `read` の、引数と結果の型（行の引数は除く。デコレータの節と本体が名指しするものは、上の二つの表）。宣言に付いたデコレータ（適用）。語彙の宣言（`Span.file` が `hozo:` で始まる）と、はじめから宣言されている型。
-- 別のプロジェクトの定義を読む仕組み（`hozo.toml` の `projects`）は、`main/docs/config.md`「別の場所の定義」。
+- 別のプロジェクトの定義を読む仕組み（`hozo.toml` の `projects`）は、`main/spec/config.hozo`「別の場所の定義」。
 - 効果と `read` に、`export` は付けられない（`main/docs/grammar.md`「ファイルと宣言」）。効果と `read` も、名前としてはどこからでも参照できる（配線の op の `effects` / `reads` の節、デコレータの引数、`@see`）が、配線から呼べるのは宣言した名前空間だけで、`export` で開くことはできない（「状態に触れるもの」の「配線からの呼び出し」の NS_REQ5）。
 - `bind` は、別の名前空間の内部の op には位置を作らない（「計算」の「bind」の 1）。呼べない op のために BIND_REQ1 / BIND_REQ2 を出さないため。
 - 計算（Sig、`View.ops`）は `export` によらず、すべての op について行う。
@@ -780,7 +780,7 @@ val fee = match (order by Shipping) {
 | `disjoint`（`disjoint for` を含む） | 2 |
 
 - **本体の点数**は、入れ子の道筋ごとに、外から内へ、点を足した和のうち、最大のもの。`match` の点は、アームの本体がブロックでなくても、数える（`match` 一つで 2 点）。`catch` のブロックが、受けた例外の `match` 一つだけなら（`catch (e by 分類)` と同じ形）、その `match` は、`try` の点に含める（足さない）。
-- **上限**は、`hozo.toml` の `[hozo].max_nesting`（`main/docs/config.md`「形」。既定の値は WIRE_REQ18）。本体の点数が上限を超えたら、warning を、本体ごとに一つ（位置とメッセージは、`main/spec/diagnostics/rule.hozo` の例外 `NestingTooDeep`）。
+- **上限**は、`hozo.toml` の `[hozo].max_nesting`（`main/spec/config.hozo`「形」。既定の値は WIRE_REQ18）。本体の点数が上限を超えたら、warning を、本体ごとに一つ（位置とメッセージは、`main/spec/diagnostics/rule.hozo` の例外 `NestingTooDeep`）。
 - 例: `match` の中の `match` は 4 点、`disjoint` の中の `try` と `match` は 4 点（warning）。`for` の中の `try` は 3 点（通る）。
 
 ### 例外を受ける
@@ -1178,7 +1178,7 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 この文書の規則のエラーコード・条件・重さの正本は、`main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule`（要求ケースと例外。決定 LANG_ADR109）。以下には規則の背景と廃止した規則（旧 ID 表記）のみを記す。
 
 - 実装分担: 計算結果（`Signature`・`Call.bound`）を要する規則は `main/internal/check`、要しない規則は IR 構築時に `main/internal/sema` が出す。
-- 位置はケース説明に特記がなければ対象（宣言・フィールド・呼び出し・アーム）の `Span`。`hozo.toml` がないとき（`main/docs/config.md`「置き場と探し方」）は `main/internal/project` が `CFG_REQ*` を除く。
+- 位置はケース説明に特記がなければ対象（宣言・フィールド・呼び出し・アーム）の `Span`。`hozo.toml` がないとき（`main/spec/config.hozo`「置き場と探し方」）は `main/internal/project` が `CFG_REQ*` を除く。
 
 ### 名前空間
 
@@ -1190,7 +1190,7 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 
 ### 設定
 
-`main/docs/config.md`「診断」。
+`main/spec/config.hozo`「診断」。
 
 ### 状態と効果
 

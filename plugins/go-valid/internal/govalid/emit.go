@@ -350,7 +350,7 @@ func (g *generator) unionValidated(t ir.Type) bool {
 	return ok && u.Variant == ir.UnionArms && g.checks[r.Target]
 }
 
-// checkHome は GOVALID_REQ7: Validate を持つ型 fqn が別の名前空間 M のものなら、M の型の置き場（main/docs/config.md「型の置き場」）の
+// checkHome は GOVALID_REQ7: Validate を持つ型 fqn が別の名前空間 M のものなら、M の型の置き場（main/spec/config.hozo「型の置き場」）の
 // 単位が、transpilers に go-valid を並べていなければならない（メソッドは、型の定義のパッケージにしか書けない）。
 // at は診断の位置、what は、その型を使う場所（メッセージ用）。
 func (g *generator) checkHome(fqn, at, what string) {

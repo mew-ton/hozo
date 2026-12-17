@@ -1714,7 +1714,7 @@ type BindTarget struct {
 }
 
 // View はその名前空間から見た IR（plugins/language/docs/ir.md「その名前空間から見た IR」の View）。Program 全体に「見る側」の情報を足したもの。
-// 単位（main/docs/config.md「単位」）と、その単位が出力する名前空間の組ごとに一つ。プラグインへの要求には、まとめた形（Spec と OutputView）で入る
+// 単位（main/spec/config.hozo「単位」）と、その単位が出力する名前空間の組ごとに一つ。プラグインへの要求には、まとめた形（Spec と OutputView）で入る
 type View struct {
 	// IR の版
 	Version string `json:"version"`
@@ -1722,7 +1722,7 @@ type View struct {
 	Viewer string `json:"viewer"`
 	// この View の単位での viewer の設定
 	Config NamespaceConfig `json:"config"`
-	// この View の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（main/docs/config.md「in」）。
+	// この View の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（main/spec/config.hozo「in」）。
 	// Span の file と同じ形で、ユーザーのファイルを辞書順に、その後に語彙のファイルを辞書順に。in を省いた単位なら、読み込んだすべてのファイル。
 	// viewer の宣言のうち、Span の file がここにあるものが、単位の対象の宣言
 	Files []string `json:"files"`
@@ -1758,7 +1758,7 @@ type OutputView struct {
 	Viewer string `json:"viewer"`
 	// この出力の単位での viewer の設定
 	Config NamespaceConfig `json:"config"`
-	// この出力の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（main/docs/config.md「in」）。
+	// この出力の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（main/spec/config.hozo「in」）。
 	// Span の file と同じ形で、ユーザーのファイルを辞書順に、その後に語彙のファイルを辞書順に。in を省いた単位なら、読み込んだすべてのファイル。
 	// viewer の宣言のうち、Span の file がここにあるものが、単位の対象の宣言
 	Files []string `json:"files"`
@@ -1800,19 +1800,19 @@ type ViewedSignature struct {
 type NamespaceConfig struct {
 	// U が、何番目の [[emit]] か（1 始まり）
 	Index int64 `json:"index"`
-	// U の言語（U の基底の language。main/docs/config.md「基底と相乗り」）
+	// U の言語（U の基底の language。main/spec/config.hozo「基底と相乗り」）
 	Language string `json:"language"`
 	// U の基底のトランスパイラの名前（同上）
 	Base string `json:"base"`
 	// U の out
 	Out string `json:"out"`
-	// dir(U, N)。U での N のファイルを置くディレクトリ（ルートからの相対パス、`/` 区切り。main/docs/config.md「単位の対象」）
+	// dir(U, N)。U での N のファイルを置くディレクトリ（ルートからの相対パス、`/` 区切り。main/spec/config.hozo「単位の対象」）
 	Dir string `json:"dir"`
 	// U の transpilers（書かれた順）
 	Transpilers []string `json:"transpilers"`
 	// トランスパイラの名前から、そのオプション
 	Options TranspilerOptions `json:"options"`
-	// U の継ぎ目（main/docs/config.md「継ぎ目」）。キーは継ぎ目を持つデコレータの FQN、値はそれをマニフェストの seams で宣言した U のトランスパイラの名前。JSON ではキーを辞書順に出す。なければ {}
+	// U の継ぎ目（main/spec/config.hozo「継ぎ目」）。キーは継ぎ目を持つデコレータの FQN、値はそれをマニフェストの seams で宣言した U のトランスパイラの名前。JSON ではキーを辞書順に出す。なければ {}
 	Seams Seams `json:"seams"`
 	// U のトランスパイラの、マニフェストの language_options（plugins/language/spec/plugin-protocol.hozo「マニフェスト `hozo-plugin.toml`」。決定 LANG_ADR17）。
 	// キーはトランスパイラの名前で、書いていないトランスパイラのキーはない。中身は、その言語の基底が読む

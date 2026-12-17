@@ -20,7 +20,7 @@ import (
 
 // 本体が決めている、ファイルと環境変数の名前。
 const (
-	// ConfigFile は、設定のファイルの名前（main/docs/config.md）。
+	// ConfigFile は、設定のファイルの名前（main/spec/config.hozo）。
 	ConfigFile = config.FileName
 	// ManifestFile は、プラグインのマニフェストのファイルの名前（plugins/language/spec/plugin-protocol.hozo「マニフェスト」）。
 	ManifestFile = hostplugin.ManifestFileName
@@ -80,7 +80,7 @@ type Manifest struct {
 type Transpiler struct {
 	Name     string
 	Language string
-	// Base は、基底か（requires を持たない。main/docs/config.md「基底と相乗り」）。
+	// Base は、基底か（requires を持たない。main/spec/config.hozo「基底と相乗り」）。
 	Base bool
 }
 

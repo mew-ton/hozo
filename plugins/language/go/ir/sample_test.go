@@ -702,7 +702,7 @@ func sampleView() *View {
 			LanguageOptions: TranspilerOptions{"go-cli": {"fills": []any{"validate"}}}},
 		Files: []string{"browser.hozo", "server.hozo", "hozo:plugin/http/spec/http.hozo"},
 		// server は二つの単位が出力する（設定の順）。server.admin は server の単位の対象で、Dir(U, server.admin) は
-		// <out>/admin（main/docs/config.md「単位の対象」）
+		// <out>/admin（main/spec/config.hozo「単位の対象」）
 		Namespaces: map[string][]NamespaceConfig{
 			"browser": {{Index: 1, Language: "go", Base: "go", Out: "gen/browser", Dir: "gen/browser", Transpilers: []string{"go", "go-cli"},
 				Options:         TranspilerOptions{"go-cli": {"z": true, "a": json.Number("1"), "nested": map[string]any{"y": "s", "x": json.Number("1.5")}}},

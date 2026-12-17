@@ -4,5 +4,5 @@ name     = "browser"
 protocol = "0.38"
 
 # 読むのは、browser を requires に書いたトランスパイラを並べたプロジェクトと、設定の [hozo].vocabularies に browser と書いたプロジェクト
-# （main/docs/vocab.md「読み込み」）
+# （main/spec/vocab.hozo「読み込み」）
 vocabulary = ["spec/browser.hozo"]

@@ -7,7 +7,7 @@ protocol = "0.38"
 [[transpiler]]
 name     = "go-http"
 language = "go"
-# go-valid への依存は、オプションによらない（main/docs/config.md「基底と相乗り」）: validate = false でも、単位の transpilers に go-valid が要る
+# go-valid への依存は、オプションによらない（main/spec/config.hozo「基底と相乗り」）: validate = false でも、単位の transpilers に go-valid が要る
 # http は、語彙のプラグイン（plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」）: 語彙 http の宣言を読み、このトランスパイラは、http の語彙の使い方の
 # 検査（HTTP_REQ*。plugins/http/spec/requirements.hozo）を、自分では返さない。入っていなければ CFG_REQ18
 requires = ["go", "go-valid", "http"]

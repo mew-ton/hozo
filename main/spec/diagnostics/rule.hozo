@@ -3,7 +3,7 @@
 // 例外を持たないケースは、診断を出さない要求。印 checkedBy の意味は main/spec/diagnostics.hozo。どの単位の対象でもない: コードには、ならない。
 
 namespace hozo.diagnostics {
-  /** 言語と設定の規則（main/docs/check.md、main/docs/resolve.md、main/docs/types.md、main/docs/config.md が説明する）。どのケースも、main/tests/rules/<エラーコード>/ に、通る例と落ちる例を持つ（持たないものと、その理由は main/tests/rules_test.go） */
+  /** 言語と設定の規則（main/docs/check.md、main/docs/resolve.md、main/docs/types.md、main/spec/config.hozo が説明する）。どのケースも、main/tests/rules/<エラーコード>/ に、通る例と落ちる例を持つ（持たないものと、その理由は main/tests/rules_test.go） */
   classify Rule of never {
     // main/docs/check.md「名前空間」が説明する規則
 
@@ -640,7 +640,7 @@ namespace hozo.diagnostics {
     /**
      * 本体の `val` の数は、上限を超えない。
      *
-     * 本体の `val` の名前の数が、`hozo.toml` の `[hozo].max_bindings`（`main/docs/config.md`「形」）を超える仕様は、断らずに、warning を返す。既定は 5（ここで決めた値）。
+     * 本体の `val` の名前の数が、`hozo.toml` の `[hozo].max_bindings`（`main/spec/config.hozo`「形」）を超える仕様は、断らずに、warning を返す。既定は 5（ここで決めた値）。
      *
      * `for` のブロックと、`disjoint` のアームの中の `val` も数える。`for` の変数は、数えない。
      */
@@ -770,7 +770,7 @@ namespace hozo.diagnostics {
     /**
      * 配線の本体の入れ子の点数は、上限を超えない。
      *
-     * 本体の入れ子の点数（数え方は `main/docs/check.md`「入れ子の深さ」）が、`hozo.toml` の `[hozo].max_nesting`（`main/docs/config.md`「形」）を超える仕様は、断らずに、warning を返す。既定は 3（ここで決めた値）。
+     * 本体の入れ子の点数（数え方は `main/docs/check.md`「入れ子の深さ」）が、`hozo.toml` の `[hozo].max_nesting`（`main/spec/config.hozo`「形」）を超える仕様は、断らずに、warning を返す。既定は 3（ここで決めた値）。
      *
      * 決めた所と、説明のある所: MAIN_ADR391: `main/docs/check.md`「入れ子の深さ」
      */
@@ -1174,7 +1174,7 @@ namespace hozo.diagnostics {
      *
      * プロジェクトの仕様のファイルが、語彙の名前空間（語彙のファイルが宣言した名前空間）か、その下の名前空間を、`namespace` で書いた（宣言を足した、名前空間を足した）仕様は、断る。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR291、VALID_ADR1。`main/docs/resolve.md`「名前空間の併合と重複」、main/docs/vocab.md「語彙の名前空間」
+     * 決めた所と、説明のある所: 決定 LANG_ADR291、VALID_ADR1。`main/docs/resolve.md`「名前空間の併合と重複」、main/spec/vocab.hozo「語彙の名前空間」
      *
      * 形を決めた、ほかの持ち主の決定: VALID_ADR1
      */
@@ -1514,14 +1514,14 @@ namespace hozo.diagnostics {
     @checkedBy(hozo.compiler.verify)
     LIT_REQ1;
 
-    // main/docs/config.md「診断」が説明する規則
+    // main/spec/config.hozo「診断」が説明する規則
 
     /**
      * 一つのファイルに書き出すトランスパイラは、一つだけ。
      *
      * 書き出すファイルのパス（ルートからの相対パスに正規化したもの）が、二つ以上のトランスパイラから出た仕様は、断る。何も書き出さない。コマンドが投げる例外は、`main/spec/cli.hozo` の `OutputConflict`。
      *
-     * 決めた所と、説明のある所: MAIN_ADR307: `main/docs/config.md`「診断」
+     * 決めた所と、説明のある所: MAIN_ADR307: `main/spec/config.hozo`「診断」
      */
     @adr.decided(hozo.decisions.Decision300.MAIN_ADR307)
     @checkedBy(hozo.compiler.verify)
@@ -1532,14 +1532,14 @@ namespace hozo.diagnostics {
      *
      * 単位のトランスパイラのマニフェストの `unsupported` にあるデコレータの FQN が、その単位の対象の宣言に付いている仕様は、断らずに、warning を返す。
      *
-     * 決めた所と、説明のある所: MAIN_ADR307: `main/docs/config.md`「診断」
+     * 決めた所と、説明のある所: MAIN_ADR307: `main/spec/config.hozo`「診断」
      */
     @adr.decided(hozo.decisions.Decision300.MAIN_ADR307)
     @checkedBy(hozo.compiler.verify)
     CFG_REQ2;
 
     /**
-     * 設定は、読めて、決まった形（`main/docs/config.md`「形」）で書いてある。
+     * 設定は、読めて、決まった形（`main/spec/config.hozo`「形」）で書いてある。
      *
      * 次のどれかに当たる設定は、断る。
      *
@@ -1548,8 +1548,8 @@ namespace hozo.diagnostics {
      * - TOML の構文エラーがある。
      * - 一つの単位の `transpilers` に同じ名前が二度ある。
      * - `[hozo].vocabularies` に同じ名前が二度ある。
-     * - 単位の `out` がルートの下のディレクトリでない（絶対パス、ルートの外、ルートそのもの。`main/docs/config.md`「形」）。
-     * - `--config` か `HOZO_CONFIG` で指定されたファイルが読めない（`main/docs/config.md`「置き場と探し方」）。
+     * - 単位の `out` がルートの下のディレクトリでない（絶対パス、ルートの外、ルートそのもの。`main/spec/config.hozo`「形」）。
+     * - `--config` か `HOZO_CONFIG` で指定されたファイルが読めない（`main/spec/config.hozo`「置き場と探し方」）。
      * - 設定なしで `hozoc build` した（`main/internal/app`（パッケージ `app` の説明））。
      */
     @checkedBy(hozo.compiler.verify)
@@ -1572,7 +1572,7 @@ namespace hozo.diagnostics {
     CFG_REQ5;
 
     /**
-     * 単位の対象は、対象の手続き（`main/docs/config.md`「単位の対象」）で決まる。
+     * 単位の対象は、対象の手続き（`main/spec/config.hozo`「単位の対象」）で決まる。
      *
      * 診断なし。
      */
@@ -1620,7 +1620,7 @@ namespace hozo.diagnostics {
     CFG_REQ11;
 
     /**
-     * 単位のトランスパイラの `requires` にあるトランスパイラの名前は、その単位の `transpilers` にある（`main/docs/config.md`「基底と相乗り」）。
+     * 単位のトランスパイラの `requires` にあるトランスパイラの名前は、その単位の `transpilers` にある（`main/spec/config.hozo`「基底と相乗り」）。
      *
      * `transpilers` にない設定は、断る。足りない名前ごとに一つ。
      *
@@ -1631,7 +1631,7 @@ namespace hozo.diagnostics {
     CFG_REQ12;
 
     /**
-     * 単位の `transpilers` のうち、基底は、ちょうど一つ（`main/docs/config.md`「基底と相乗り」）。
+     * 単位の `transpilers` のうち、基底は、ちょうど一つ（`main/spec/config.hozo`「基底と相乗り」）。
      *
      * 基底は、`requires` に、トランスパイラへの依存がないトランスパイラ。ちょうど一つでない設定は、断る。
      *
@@ -1641,7 +1641,7 @@ namespace hozo.diagnostics {
     CFG_REQ13;
 
     /**
-     * `[emit.options.<名前>]` の `<名前>` は、その単位の `transpilers` にある（`main/docs/config.md`「オプション」）。
+     * `[emit.options.<名前>]` の `<名前>` は、その単位の `transpilers` にある（`main/spec/config.hozo`「オプション」）。
      *
      * `transpilers` にない設定は、断る。
      */
@@ -1649,7 +1649,7 @@ namespace hozo.diagnostics {
     CFG_REQ14;
 
     /**
-     * 出力が使う宣言の名前空間は、その単位の基底の出力を持つ（`main/docs/config.md`「型の置き場」）。
+     * 出力が使う宣言の名前空間は、その単位の基底の出力を持つ（`main/spec/config.hozo`「型の置き場」）。
      *
      * 持たない設定は、断る。単位と、足りない名前空間の組ごとに一つ。
      *
@@ -1659,7 +1659,7 @@ namespace hozo.diagnostics {
     CFG_REQ15;
 
     /**
-     * 一つの単位で、マニフェストの `seams` に同じデコレータを書くトランスパイラは、一つだけ（`main/docs/config.md`「継ぎ目」）。
+     * 一つの単位で、マニフェストの `seams` に同じデコレータを書くトランスパイラは、一つだけ（`main/spec/config.hozo`「継ぎ目」）。
      *
      * 一つの単位の二つ以上のトランスパイラが、同じデコレータを書いている設定は、断る。単位とデコレータの組ごとに一つ。
      *
@@ -1669,7 +1669,7 @@ namespace hozo.diagnostics {
     CFG_REQ16;
 
     /**
-     * `[options.<名前>]` の `<名前>` は、どれかの単位の `transpilers` にある（`main/docs/config.md`「プロジェクト全体のオプション」）。
+     * `[options.<名前>]` の `<名前>` は、どれかの単位の `transpilers` にある（`main/spec/config.hozo`「プロジェクト全体のオプション」）。
      *
      * どの単位の `transpilers` にもない設定は、断る。
      *
@@ -1679,7 +1679,7 @@ namespace hozo.diagnostics {
     CFG_REQ17;
 
     /**
-     * 単位のトランスパイラが、マニフェストの `requires` に書いた名前の、トランスパイラかプラグインは、入っている（`main/docs/config.md`「基底と相乗り」、`plugins/language/spec/plugin-protocol.hozo`「語彙のプラグイン」）。
+     * 単位のトランスパイラが、マニフェストの `requires` に書いた名前の、トランスパイラかプラグインは、入っている（`main/spec/config.hozo`「基底と相乗り」、`plugins/language/spec/plugin-protocol.hozo`「語彙のプラグイン」）。
      *
      * その名前の、トランスパイラも、プラグインも、入っていない設定は、断る。単位と名前の組ごとに一つ。
      *
@@ -1690,7 +1690,7 @@ namespace hozo.diagnostics {
     CFG_REQ18;
 
     /**
-     * 設定の `[hozo].vocabularies` に書いた名前のプラグインは、入っていて、そのマニフェストが `vocabulary` を持つ（main/docs/vocab.md「読み込み」）。
+     * 設定の `[hozo].vocabularies` に書いた名前のプラグインは、入っていて、そのマニフェストが `vocabulary` を持つ（main/spec/vocab.hozo「読み込み」）。
      *
      * プラグインが、入っていない、または、そのマニフェストが `vocabulary` を一つも持たない設定は、断る。名前ごとに一つ。
      */
@@ -1699,7 +1699,7 @@ namespace hozo.diagnostics {
     CFG_REQ20;
 
     /**
-     * 単位のトランスパイラが、マニフェストの `requires` に書いた名前は、トランスパイラか、別のプラグインの、一方だけを指す（`main/docs/config.md`「基底と相乗り」）。
+     * 単位のトランスパイラが、マニフェストの `requires` に書いた名前は、トランスパイラか、別のプラグインの、一方だけを指す（`main/spec/config.hozo`「基底と相乗り」）。
      *
      * 名前が、トランスパイラの名前で、それを提供しない、別のプラグインの名前でもある設定は、断る: どちらを指すか、決められない（優先はしない）。単位と名前の組ごとに一つ。
      *
@@ -1711,7 +1711,7 @@ namespace hozo.diagnostics {
     CFG_REQ21;
 
     /**
-     * 設定の `[hozo].projects` に書いたプロジェクトは、読める（`main/docs/config.md`「別の場所の定義」）。
+     * 設定の `[hozo].projects` に書いたプロジェクトは、読める（`main/spec/config.hozo`「別の場所の定義」）。
      *
      * 相手のディレクトリに `hozo.toml` がない、相手の解析に error がある、または、相手の宣言を、読む側で解析できない
      * （相手の `export` の宣言が使う語彙を、読む側が `vocabularies` に書いていない、など）設定は、断る。相手ごとに一つ。
@@ -1721,7 +1721,7 @@ namespace hozo.diagnostics {
     CFG_REQ22;
 
     /**
-     * 設定の `[hozo].projects` は、輪にならない（`main/docs/config.md`「別の場所の定義」）。
+     * 設定の `[hozo].projects` は、輪にならない（`main/spec/config.hozo`「別の場所の定義」）。
      *
      * 自分を読む、または、相手をたどると自分に戻る設定は、断る。輪ごとに一つ。
      */
@@ -1730,7 +1730,7 @@ namespace hozo.diagnostics {
     CFG_REQ23;
 
     /**
-     * 設定の `[hozo].imports` の glob は、どれかのファイルに合う（`main/docs/config.md`「別の場所の定義」）。
+     * 設定の `[hozo].imports` の glob は、どれかのファイルに合う（`main/spec/config.hozo`「別の場所の定義」）。
      *
      * どのファイルにも合わない glob のある設定は、断る。glob ごとに一つ。
      */
@@ -1739,11 +1739,11 @@ namespace hozo.diagnostics {
     CFG_REQ24;
 
     /**
-     * 単位の対象の宣言に付けた、本体のない、`@hint` でないデコレータは、設定のどれかの単位のトランスパイラが解釈する（`main/docs/config.md`「解釈するトランスパイラ」）。
+     * 単位の対象の宣言に付けた、本体のない、`@hint` でないデコレータは、設定のどれかの単位のトランスパイラが解釈する（`main/spec/config.hozo`「解釈するトランスパイラ」）。
      *
      * 本体のない、`@hint` でないデコレータが、単位の対象の宣言（フィールド、分類のケースを含む）に付いているが、設定のどの単位のトランスパイラも、それを解釈しない仕様は、断らずに、warning を返す。同じ位置には、一度だけ。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR281、MAIN_ADR307: `main/docs/config.md`「解釈するトランスパイラ」
+     * 決めた所と、説明のある所: 決定 LANG_ADR281、MAIN_ADR307: `main/spec/config.hozo`「解釈するトランスパイラ」
      */
     @adr.decided(hozo.decisions.Decision300.MAIN_ADR307)
     @checkedBy(hozo.compiler.verify)
@@ -2458,7 +2458,7 @@ namespace hozo.diagnostics {
   @error(Rule.LIT_REQ1)
   exception LiteralOutOfRange;
 
-  // main/docs/config.md「診断」が説明する規則
+  // main/spec/config.hozo「診断」が説明する規則
 
   /** 位置は、書き出すファイルのパス。メッセージに、出どころ（`Related` 相当）を示す */
   @prd.ref(Rule.CFG_REQ1)

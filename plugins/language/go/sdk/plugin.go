@@ -125,7 +125,7 @@ func DiagnosticKey(d plugin.Diagnostic) [3]string { return [3]string{d.Code, ir.
 // Version は、このリポジトリのプラグインの版。生成したファイルのヘッダに書く（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「ファイル」）。
 const Version = "0.0.0-dev"
 
-// Options は、起動されたトランスパイラへのオプション req.View.Config.Options[req.Transpiler]（main/docs/config.md「オプション」、
+// Options は、起動されたトランスパイラへのオプション req.View.Config.Options[req.Transpiler]（main/spec/config.hozo「オプション」、
 // plugins/language/spec/plugin-protocol.hozo「emit」）を into に読む。into は構造体へのポインタで、フィールドは json タグで結ぶ。
 // オプションが書かれていなければ（キーがない、View がない）into はそのまま。戻り値は、into にないキー（辞書順）。
 // 型の違う値は error。知らないキーと error を診断にするのは呼ぶ側（それぞれのプラグインの文書の「オプション」「診断」）。
@@ -174,7 +174,7 @@ func Options(req *TranspileRequest, into any) ([]string, error) {
 	return unknown, nil
 }
 
-// OpsWith は view.Viewer の名前空間の op のうち、単位の対象（Span.File が view.Files にある。main/docs/config.md「in」）で、
+// OpsWith は view.Viewer の名前空間の op のうち、単位の対象（Span.File が view.Files にある。main/spec/config.hozo「in」）で、
 // デコレータ decorator（FQN）が付いたものの FQN を宣言の順で返す。名前付きデコレータを通して付いたもの
 // （Application.Via）も数える。相乗りが自分の対象を探すための道具（plugins/language/spec/plugin-protocol.hozo「選択をなくしたこと」）。
 // 一つもなければ空の列（nil ではない）。

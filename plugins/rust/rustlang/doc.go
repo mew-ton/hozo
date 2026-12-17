@@ -41,7 +41,7 @@
 //	func CrateOf(cfg ir.NamespaceConfig) (name string, raw any, ok bool, why string) // 出力の設定の crate。書かれていなければ ""。使えない値なら ok は偽
 //	type Layout struct{ … }                           // 一つの出力 (U, N) の置き場: Namespace、Config、Dir、SourceDir、Modules、Crate、Project
 //	func LayoutOf(view *ir.View) (*Layout, error)     // この View の出力の置き場。作れなければ *Error（RUST_REQ20）。使えない crate（RUST_REQ20）と名前の誤り（RUST_REQ17）は、置き場と一緒に返す
-//	func HomeOf(view *ir.View, namespace string) (*Layout, error) // view の単位から見た、別の名前空間の型の置き場（main/docs/config.md「型の置き場」）
+//	func HomeOf(view *ir.View, namespace string) (*Layout, error) // view の単位から見た、別の名前空間の型の置き場（main/spec/config.hozo「型の置き場」）
 //	func HomeOfDecl(view *ir.View, namespace string, d ir.Decl) (*Layout, error) // 宣言 d の型の置き場: 別のプロジェクトから読んだ宣言なら、相手の単位の出力（決定 RUST_ADR84）。そうでなければ HomeOf
 //	func (*Layout) Path() string                      // 自分のクレートの中から書く、出力のパス（crate::generated::shop）
 //	func (*Layout) PathFrom(from *Layout) (string, error) // 出力 from のファイルから書く、この出力のパス（別のクレートなら <crate>::…）。書けなければ *Error（RUST_REQ20）

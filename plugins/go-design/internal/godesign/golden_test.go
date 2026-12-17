@@ -591,7 +591,7 @@ func TestNoModule(t *testing.T) {
 	}
 }
 
-// unitTargets は、hozo.godesign.Requirement.GODESIGN_REQ1（対象）: フローは、単位の対象の op（View.files にあるファイルの op。main/docs/config.md「in」）だけ。
+// unitTargets は、hozo.godesign.Requirement.GODESIGN_REQ1（対象）: フローは、単位の対象の op（View.files にあるファイルの op。main/spec/config.hozo「in」）だけ。
 // 単位の対象でない op は、@prd.business.flow が付いていても、フローにならない。
 func unitTargets(t *testing.T) {
 	var flows *ir.View

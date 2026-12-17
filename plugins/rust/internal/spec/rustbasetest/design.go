@@ -41,9 +41,9 @@ type Requirements interface {
 	// - **モジュールの名前**は、ディレクトリの名前、そのまま（Requirement.RUST_REQ3（名前）の写し方に、従わない）。モジュールの名前にできないディレクトリは、`Requirement.RUST_REQ17`（出力先のディレクトリの名前は、Rust のモジュールの名前になる）が断る。
 	// - **出力のパス**は、`crate` に、`<Dir(U, N)>` から、オプション `source_dir`（クレートのルートのファイル `main.rs` か `lib.rs` があるディレクトリ。プロジェクトのルートからの相対パス。既定は `src`）を除いた残りのディレクトリを、`::` でつないだもの（`source_dir` が `src`、`Dir` が `src/generated/shop/admin` なら `crate::generated::shop::admin`）。`source_dir` の下にない出力先は、`Requirement.RUST_REQ20`（出力先は、`source_dir` の下）が断る。プラグインは、`Cargo.toml` も、ほかのファイルも、環境変数も、読まない。
 	// - **クレート**は、`source_dir` ごとに一つ: `source_dir` が同じ出力は、同じクレートの中にあり、違う出力は、別のクレートの中にある（決定 RUST_ADR5）。オプション `crate` は、その出力があるクレートを、Rust のパスに書くときの名前。値は、そのクレートの名前: `Cargo.toml` の `[lib]` の `name`、それがなければ、パッケージの名前の `-` を `_` にしたもの（`hozo-common` なら `hozo_common`）。書かなくてよい: 使うのは、別のクレートから、その出力の型を指すときだけ。値が、クレートの名前にできないものは、`Requirement.RUST_REQ20` が断る。`crate` の値と `Cargo.toml` のクレートの名前の食い違いは、基底は確かめない（決定 RUST_ADR5）: `cargo` のコンパイルの誤りになる。
-	// - **別の名前空間 M の型**（と、述語で決まる、値の分類・op の分類）は、M の型の置き場（`main/docs/config.md`「型の置き場」: U 自身が M を出力するならその出力、そうでなければ基底が `rust` で M を出力する最初の単位の出力）の出力のパスで、いつも、完全なパスを書く（`crate::generated::shop::admin::Note`）。`use` は、書かない。複製はしない。置き場があることは hozoc が確かめている（CFG_REQ15）。
+	// - **別の名前空間 M の型**（と、述語で決まる、値の分類・op の分類）は、M の型の置き場（`main/spec/config.hozo`「型の置き場」: U 自身が M を出力するならその出力、そうでなければ基底が `rust` で M を出力する最初の単位の出力）の出力のパスで、いつも、完全なパスを書く（`crate::generated::shop::admin::Note`）。`use` は、書かない。複製はしない。置き場があることは hozoc が確かめている（CFG_REQ15）。
 	// - **別のクレートの型**: M の型の置き場が、U と違う `source_dir` の出力なら、そのパスは、`crate` の代わりに、置き場の単位のオプション `crate`（`View.namespaces` の、その出力の `options`）で始める（`hozo_common::generated::common::Money`）。頭に `::` を付けない（`hozo_runtime::Error` と同じ。2015 エディションでは、`::` は、自分のクレートのルートを指す）。置き場の単位が `crate` を書いていない設定と、U と置き場の単位の `crate` が、クレートの区切り（`source_dir`）と食い違う設定と、U の `mod.rs` が、その名前のモジュールを宣言する（クレートを隠す）設定は、`Requirement.RUST_REQ20` が断る。
-	// - **別のプロジェクトから読んだ宣言**（設定の `projects` で読んだ、`project` を持つ宣言。`main/docs/config.md`「別の場所の定義」）は、基底は、出力しない: 相手のプロジェクトが出す。その型（と、述語で決まる分類）の置き場は、相手の単位（`Program.projects[i].namespaces[M]` の、基底が `rust` の、最初の単位の出力。同「型の置き場」）。置き場の単位の `source_dir` は、相手のルートからの相対パスなので、`Program.projects[i].dir` とつないで、読む側のルートからのパスにし、上の決まり（出力のパス、クレート、別のクレートの型）を、そのまま当てる: U の `source_dir` と同じ場所なら、同じクレートで、`crate::…`。違えば、置き場の単位の `crate` で始める（決定 RUST_ADR84）。相手の op は、別の名前空間の op と同じに、`<M>Ops` で呼ぶ（Requirement.RUST_REQ7（実装を受け取る口））。N 自身が、別のプロジェクトから読んだ宣言を持つ出力は、`Requirement.RUST_REQ22` が断る（決定 RUST_ADR85）。
+	// - **別のプロジェクトから読んだ宣言**（設定の `projects` で読んだ、`project` を持つ宣言。`main/spec/config.hozo`「別の場所の定義」）は、基底は、出力しない: 相手のプロジェクトが出す。その型（と、述語で決まる分類）の置き場は、相手の単位（`Program.projects[i].namespaces[M]` の、基底が `rust` の、最初の単位の出力。同「型の置き場」）。置き場の単位の `source_dir` は、相手のルートからの相対パスなので、`Program.projects[i].dir` とつないで、読む側のルートからのパスにし、上の決まり（出力のパス、クレート、別のクレートの型）を、そのまま当てる: U の `source_dir` と同じ場所なら、同じクレートで、`crate::…`。違えば、置き場の単位の `crate` で始める（決定 RUST_ADR84）。相手の op は、別の名前空間の op と同じに、`<M>Ops` で呼ぶ（Requirement.RUST_REQ7（実装を受け取る口））。N 自身が、別のプロジェクトから読んだ宣言を持つ出力は、`Requirement.RUST_REQ22` が断る（決定 RUST_ADR85）。
 	// - 別のクレートの型を使うために、人が書くもの: 使う側のクレートの `Cargo.toml` の、型のクレートへの依存と、型のクレートのルートのファイルから、置き場の出力までの `pub mod` の宣言（基底が出す `mod.rs` は、子孫の名前空間を、`pub mod` で宣言する）。基底は、どれも、確かめない。クレートの依存が輪になる設定は、`cargo` が断る（プラグインは、断らない。決定 RUST_ADR5）。
 	// - 同じ名前空間 N を出力する別の単位のモジュールは、使わない。
 	// - 型と関数を、別のモジュールに分けない。名前空間をまたぐ型の輪も、同じクレートの中なら、そのままコンパイルできる（同じクレートの中のモジュールは、互いに使ってよい）。クレートをまたぐ型の輪は、クレートの依存の輪になり、`cargo` が断る。
@@ -991,7 +991,7 @@ type Requirements interface {
 	// - メソッドの形は、相手の op の宣言から Requirement.RUST_REQ6（op の形）で決める（引数は相手の `Op.params` のまま）。
 	// - **M の `Impl` は、ひとりでには、`<M>Ops` を満たさない**（Rust の trait は、`impl` を書いた型だけが、満たす）。M の出力の `Impl` を渡すための `impl <M>Ops for <M の Impl>`（M の同じ名前のメソッドを呼ぶだけ）は、基底は出さず、アプリを組み立てる人が書く: その op を誰が実装するかは、仕様が言わず、組み立てる人が選ぶ（決定 RUST_ADR4）。
 	// - 相手が出力を持たない名前空間（単位を置かない、人の操作や外部の仕組み）でも同じ形で、人かテストが、この trait を実装した型を書く。
-	// - 基底が、相手の名前空間から使うのは、引数と戻り値の型だけ（`main/docs/config.md`「型の置き場」の表が数えるもの）。
+	// - 基底が、相手の名前空間から使うのは、引数と戻り値の型だけ（`main/spec/config.hozo`「型の置き場」の表が数えるもの）。
 	//
 	// ### Impl
 	//
@@ -1431,7 +1431,7 @@ type Requirements interface {
 	RUST_REQ8(t *testing.T)
 	// RUST_REQ9 は、要求 hozo.rustbase.Requirement.RUST_REQ9: デコレータ。
 	//
-	// **デコレータの適用が何を出力するかは、そのデコレータを読むトランスパイラが決める。** 基底は語彙を知らないので、デコレータの名前からも、宣言の節（`throws`、`catches … recovers` / `halts` / `ignores`）からも、何も生成しない。デコレータが基底の出力に効くのは、検査が計算した `Throws:` などのコメントと、単位のトランスパイラが宣言した継ぎ目（Requirement.RUST_REQ10（継ぎ目））の二つだけ。op のメソッドの形は、デコレータの有無で変わらない（Requirement.RUST_REQ6（op の形））。基底が、デコレータの宣言の節を見ないことの持ち主は、`main/docs/config.md`「継ぎ目」。
+	// **デコレータの適用が何を出力するかは、そのデコレータを読むトランスパイラが決める。** 基底は語彙を知らないので、デコレータの名前からも、宣言の節（`throws`、`catches … recovers` / `halts` / `ignores`）からも、何も生成しない。デコレータが基底の出力に効くのは、検査が計算した `Throws:` などのコメントと、単位のトランスパイラが宣言した継ぎ目（Requirement.RUST_REQ10（継ぎ目））の二つだけ。op のメソッドの形は、デコレータの有無で変わらない（Requirement.RUST_REQ6（op の形））。基底が、デコレータの宣言の節を見ないことの持ち主は、`main/spec/config.hozo`「継ぎ目」。
 	//
 	// **付ける先で、デコレータのできることが分かれる**（原則の持ち主は `plugins/language/docs/requirements.md`「出力を推論しない」）。
 	//
@@ -1440,14 +1440,14 @@ type Requirements interface {
 	// | op | op の中身の前後に処理を足す（包む）。**op の中身は決めない** | 関数の枠（op の形）と、継ぎ目の口。中身は、配線の本体か、人が実装する op |
 	// | op 以外（`read`、効果、例外、状態、model のフィールド） | その宣言から作るものを、読むトランスパイラが、宣言の全体から決める材料になる | 口だけ（状態の単位のメソッド、型）。中身は、読むトランスパイラが出すか、人が書く |
 	//
-	// - **読む者がなければ、基底は、何も出さない**（規則の持ち主は `main/docs/config.md`「継ぎ目」）。設定のどのトランスパイラも解釈しない、本体のないデコレータを知らせるのは、hozoc（CFG_REQ19）で、基底ではない。基底 `rust` は、どのデコレータも解釈しない（マニフェストに `interprets` を持たない）。
+	// - **読む者がなければ、基底は、何も出さない**（規則の持ち主は `main/spec/config.hozo`「継ぎ目」）。設定のどのトランスパイラも解釈しない、本体のないデコレータを知らせるのは、hozoc（CFG_REQ19）で、基底ではない。基底 `rust` は、どのデコレータも解釈しない（マニフェストに `interprets` を持たない）。
 	// - デコレータが宣言した `throws` / `catches` と、`reads` / `effects` は、読む者がいてもいなくても、検査の計算（`main/docs/check.md`「計算」）に効き、コメントの `Throws:` / `Reads:` / `Effects:` に現れる。op の置き場は変えない。それを実際に起こすのは、読むトランスパイラが出したコード（継ぎ目の中身）で、基底ではない。
 	// - **帰結**: `catches` を持つデコレータが付いた op で、それを読むトランスパイラが単位にいなければ、生成した本体は例外を吸収しないので、その op のメソッドは、コメントの `Throws:` にない例外を返しうる。基底は、これを warning にもしない。
 	// 指している設計: なし
 	RUST_REQ9(t *testing.T)
 	// RUST_REQ10 は、要求 hozo.rustbase.Requirement.RUST_REQ10: 継ぎ目。
 	//
-	// 継ぎ目とは何か、どのデコレータが継ぎ目を持つか（単位の継ぎ目）、宣言のしかたの持ち主は `main/docs/config.md`「継ぎ目」。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR8 が決めた。
+	// 継ぎ目とは何か、どのデコレータが継ぎ目を持つか（単位の継ぎ目）、宣言のしかたの持ち主は `main/spec/config.hozo`「継ぎ目」。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR8 が決めた。
 	//
 	// **継ぎ目を持つ op** は、N の単位の対象の op のうち、単位の継ぎ目（`View.config.seams` のキー）にあるデコレータが付いたもの。付いているかは `Op.decorators` の `Application.decorator` で見る。葉か配線か、`export` の有無にはよらない。単位の対象でない op と、op 以外の宣言への適用は、継ぎ目を持たない。
 	//
@@ -2109,7 +2109,7 @@ type Requirements interface {
 	// - `bind` の宣言。
 	// - 配線の本体の `try { … } catch (e) { … }` のうち、Requirement.RUST_REQ8（配線の本体）の「例外を受ける文」の「形を持たない `try`」の二つ: `try` のブロックが、その外の `val` に値を入れるが、ブロックの終わりで、その `val` の代入が済んでいないもの。`try` のブロックの中で、その `try` を囲む `catch` が受けた例外の名前を使うもの。診断は、op ごとに、当たる条件ごとに、一つ。
 	// - 配線の本体の中で、型を `unknown` にそろえる式（`T[]` → `unknown[]`、`T?` → `unknown?` を含む）。
-	// - 別のプロジェクトから読んだ宣言（`project` を持つ宣言。名前空間は、プロジェクトをまたいで開いている: `main/docs/config.md`「別の場所の定義」）が、N にある（決定 RUST_ADR85。未決: #614）。
+	// - 別のプロジェクトから読んだ宣言（`project` を持つ宣言。名前空間は、プロジェクトをまたいで開いている: `main/spec/config.hozo`「別の場所の定義」）が、N にある（決定 RUST_ADR85。未決: #614）。
 	// 指している設計: hozo.rustbase.DeclarationWithoutRustForm
 	RUST_REQ22(t *testing.T)
 	// RUST_REQ23 は、要求 hozo.rustbase.Requirement.RUST_REQ23: Rust の名前を出す位置の名前は、語を持つ。
@@ -2401,7 +2401,7 @@ type Requirements interface {
 	Failure(t *testing.T)
 	// DecoratorOrder は、要求 language.contracts.Base.DecoratorOrder: デコレータの重なる順。
 	//
-	// 一つの op に、op を包むデコレータ（継ぎ目を持つデコレータと、本体のあるデコレータ。`main/docs/config.md`「継ぎ目」、
+	// 一つの op に、op を包むデコレータ（継ぎ目を持つデコレータと、本体のあるデコレータ。`main/spec/config.hozo`「継ぎ目」、
 	// `main/docs/grammar.md`「デコレータの本体」）が、二つ以上付いているとき、基底が出したコードは、次の順に動かす
 	// （決定 LANG_ADR102）。
 	//
@@ -2426,7 +2426,7 @@ type Requirements interface {
 	ExceptionDisplay(t *testing.T)
 	// Targets は、要求 language.contracts.Base.Targets: 出力の対象。
 	//
-	// 出力 (U, N)（U は、設定の単位: `main/docs/config.md`「単位」。N は、出力する名前空間: `View.viewer`）に、基底が出す宣言
+	// 出力 (U, N)（U は、設定の単位: `main/spec/config.hozo`「単位」。N は、出力する名前空間: `View.viewer`）に、基底が出す宣言
 	// （決定 LANG_ADR102）。選ぶ者はいない。設定（`hozo.toml` と、単位のトランスパイラのマニフェスト。`View.config`）だけで決まる。
 	// それぞれを、その言語の、どんな形で出すかは、基底の仕様が決める。
 	//
@@ -2437,16 +2437,16 @@ type Requirements interface {
 	// | N の read | **すべて**（`implicit read fn` を除く）: 読む状態の単位の問い合わせ。`in` によらない |
 	// | N の基底の状態 | すべて（状態の単位）。`in` によらない |
 	// | N の分類 | 述語で決まる分類（`Classify.decidedBy` が `predicate`）は、すべて。型で決まる分類（`type`）と、対象のない分類（`none`）は、何も出さない |
-	// | N の op | **単位の対象の op のすべて**（`View.InUnit`。`main/docs/config.md`「in」）。起点から辿れるものだけに絞らない。`export` の有無は、出すかどうかを変えない |
+	// | N の op | **単位の対象の op のすべて**（`View.InUnit`。`main/spec/config.hozo`「in」）。起点から辿れるものだけに絞らない。`export` の有無は、出すかどうかを変えない |
 	// | N の、単位の対象の `calls` の op（核の印 `extern` のないもの。決定 LANG_ADR444） | 人が実装する中身と、`calls` に書いた相手だけを呼べる口。中身は、口からだけ、相手を呼べる |
 	// | N の op のうち、単位の対象でないもの | 単位の対象の配線と `calls` の op が呼んでいるものだけを、**本体のない op として**出す（配線でも `calls` の op でも、本体と口を出さず、人が実装する葉にする） |
 	// | 別の名前空間の op | 単位の対象の配線と `calls` の op が呼んでいるものを、実装を受け取る口のメソッドとして出す |
 	// | 核の印 `extern` の付いた op（`Op.extern`） | 何も出さない: 受け取る口も、実装を受け取る口も、中身の枠も作らない。中身は、既存のコードにある（決定 LANG_ADR444） |
 	// | `implicit fn`、`implicit read fn`、`implicit effect fn` | 何も出さない: 本物は、それを `implicit calls` に書いたデコレータを解釈するプラグインのランタイムが持つ（決定 LANG_ADR430） |
 	// | decorator（宣言）、`set` の union、`bind` | 何も出さない |
-	// | デコレータの適用 | 単位の継ぎ目（`main/docs/config.md`「継ぎ目」）にあるデコレータが、単位の対象の op に付いているものだけ、継ぎ目を出す。本体のあるデコレータ（`main/docs/grammar.md`「デコレータの本体」）は、付いた op を、その本体で包む（重なる順は Base.DecoratorOrder）。それ以外の適用には、何も出さない |
+	// | デコレータの適用 | 単位の継ぎ目（`main/spec/config.hozo`「継ぎ目」）にあるデコレータが、単位の対象の op に付いているものだけ、継ぎ目を出す。本体のあるデコレータ（`main/docs/grammar.md`「デコレータの本体」）は、付いた op を、その本体で包む（重なる順は Base.DecoratorOrder）。それ以外の適用には、何も出さない |
 	//
-	//   - 型と、状態と、`read` と効果を `in` によらず出すのは、ほかの出力が、この出力の型を使え（`main/docs/config.md`「型の置き場」）、
+	//   - 型と、状態と、`read` と効果を `in` によらず出すのは、ほかの出力が、この出力の型を使え（`main/spec/config.hozo`「型の置き場」）、
 	//     状態の単位の形が、`in` で変わらないようにするため（状態の単位を実装する者は、単位の対象を知らない）。`in` が絞るのは、op だけ。
 	//   - 基底の仕様が「N の op」と言えば、上の表で出す op（単位の対象の op と、本体のない op として出すもの）。`implicit fn` と、核の印 `extern` の付いた op は、入らない。
 	//   - `View` が見る側のために合成した model（`<viewer>.<op 名>$<引数名>`。`synthesizedFrom` が op の FQN。`plugins/language/docs/ir.md`
@@ -2517,12 +2517,12 @@ type Requirements interface {
 	UnitTests(t *testing.T)
 	// DecoratorTests は、要求 language.contracts.Base.DecoratorTests: デコレータのテストの口。
 	//
-	// 継ぎ目の実装（継ぎ目の中身。`main/docs/config.md`「継ぎ目」）に、基底は、デコレータの結果ごとのテストのケースを受け取る口と、
+	// 継ぎ目の実装（継ぎ目の中身。`main/spec/config.hozo`「継ぎ目」）に、基底は、デコレータの結果ごとのテストのケースを受け取る口と、
 	// それを走らせる関数を出す。この約束は、どのデコレータに、どのケースを求め、走らせて、何を確かめるか（決定
 	// LANG_ADR39、LANG_ADR102）。何を担保するか、誰が何を書くかの持ち主は、`docs/test-conventions.md`
 	// 「デコレータのテスト」。その言語での書き方（口と、走らせる関数の、名前、形、置き場。継ぎ目に渡す値の作り方）は、基底の仕様が決める。
 	//
-	//   - **対象**は、単位の継ぎ目（`main/docs/config.md`「継ぎ目」）にあるデコレータのうち、単位の対象の op に、一つでも付いているもの
+	//   - **対象**は、単位の継ぎ目（`main/spec/config.hozo`「継ぎ目」）にあるデコレータのうち、単位の対象の op に、一つでも付いているもの
 	//     （基底が、継ぎ目を出すもの: Base.Targets の表の、デコレータの適用の行）。本体のあるデコレータと、語彙として読むだけのデコレータは、
 	//     対象にしない。`never` を返す op の継ぎ目（その op の中身は、正常に返らない）に、テストを作るかは、基底の仕様が決める。
 	//   - **結果**は、正常（`OK`）と、デコレータの宣言の `throws` の例外ごと（書かれた順。同じ例外は、一度だけ）。結果の名前は、Base.UnitTests

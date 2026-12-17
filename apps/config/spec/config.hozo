@@ -13,7 +13,7 @@ namespace hozo.config {
     /**
      * 設定のファイルがなければ、設定は、既定の値。診断は、返さない。
      *
-     * `sources` の既定の値の持ち主は、`main/docs/config.md`「形」の鍵 `sources`。
+     * `sources` の既定の値の持ち主は、`main/spec/config.hozo`「形」の鍵 `sources`。
      */
     CONFIG_REQ1;
 

@@ -11,7 +11,7 @@ import (
 )
 
 // matchGlob は "/" 区切りの相対パス name が glob pattern に合うかどうか。
-// セグメントごとに path.Match で比べ、"**" のセグメントは 0 個以上のセグメントに合う（main/docs/config.md「形」の
+// セグメントごとに path.Match で比べ、"**" のセグメントは 0 個以上のセグメントに合う（main/spec/config.hozo「形」の
 // `sources = ["**/*.hozo"]`）。pattern は "./" や余分な "/" を取り除いて比べる。
 func matchGlob(pattern, name string) bool {
 	return matchSegments(strings.Split(config.CleanRel(pattern), "/"), strings.Split(name, "/"))
@@ -47,7 +47,7 @@ func hasMeta(pattern string) bool {
 	return strings.ContainsAny(pattern, "*?[")
 }
 
-// excluder は除くディレクトリの集合（各単位の out と plugin_dirs。main/docs/config.md「形」）。
+// excluder は除くディレクトリの集合（各単位の out と plugin_dirs。main/spec/config.hozo「形」）。
 type excluder []string
 
 // excluded は rel（"/" 区切りの相対パス）が除くディレクトリの下にあるか。
@@ -98,7 +98,7 @@ func collectSources(root string, patterns []string, ex excluder) ([]string, erro
 			walk = append(walk, clean)
 			continue
 		}
-		// 普通のファイルだけ。シンボリックリンクは、glob と同じく、道の途中のディレクトリでも、合わない（main/docs/config.md「in」。決定 MAIN_ADR307）
+		// 普通のファイルだけ。シンボリックリンクは、glob と同じく、道の途中のディレクトリでも、合わない（main/spec/config.hozo「in」。決定 MAIN_ADR307）
 		if !regularNoLinks(root, clean) || ex.excluded(clean) {
 			continue
 		}
@@ -150,7 +150,7 @@ func collectSources(root string, patterns []string, ex excluder) ([]string, erro
 }
 
 // collectImports は、[hozo].imports の patterns に合うファイルの、root からの相対パス（"/" 区切り。root の外は "../" で始まる）を
-// 辞書順に返す（main/docs/config.md「別の場所の定義」）。メタ文字のない pattern は、そのパスが、root から、シンボリックリンクを
+// 辞書順に返す（main/spec/config.hozo「別の場所の定義」）。メタ文字のない pattern は、そのパスが、root から、シンボリックリンクを
 // 通らずに届く普通のファイルかだけを見る。メタ文字のある pattern は、メタ文字のない先頭のディレクトリを歩く（そのディレクトリまでの
 // 道と、歩く中の、シンボリックリンクには、入らない）。除くディレクトリ（ex）の中のファイルは、合わない。読めないディレクトリは、飛ばす。
 func collectImports(root string, patterns []string, ex excluder) []string {

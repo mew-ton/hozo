@@ -276,7 +276,7 @@ pub fn ops() -> generated::Impl {
 /// マニフェストのファイルの名前。
 const MANIFEST: &str = "hozo-plugin.toml";
 
-/// `sources` の既定の値（`main/docs/config.md`「形」の鍵 `sources`）。
+/// `sources` の既定の値（`main/spec/config.hozo`「形」の鍵 `sources`）。
 fn default_sources() -> Vec<String> {
     vec!["**/*.hozo".to_string()]
 }

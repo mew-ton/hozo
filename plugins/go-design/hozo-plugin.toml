@@ -11,7 +11,7 @@ language = "go"
 requires = ["go", "design"]
 # 読むのは、標準の語彙の四つ: op の prd.business.flow と prd.usecase.of、宣言の prd.ref、要求のケースの prd.retired（決定 GODESIGN_ADR5）。
 # prd.actor（担い手の種類）は、読まない（印のまま）。
-# 四つとも @hint を持つので、このトランスパイラを並べなくても、CFG_REQ19 は出ない（main/docs/vocab.md「解釈されなくてよいデコレータ」）
+# 四つとも @hint を持つので、このトランスパイラを並べなくても、CFG_REQ19 は出ない（main/spec/vocab.hozo「解釈されなくてよいデコレータ」）
 interprets = [
   "prd.business.flow", "prd.usecase.of", "prd.ref", "prd.retired",
 ]

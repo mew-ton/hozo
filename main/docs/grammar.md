@@ -448,7 +448,7 @@ ImplicitCallsClause = "implicit" "calls" CallTarget { "," CallTarget } ;   (* im
 - **`implicit calls` 節**（決定 LANG_ADR430、LANG_ADR444）は、本体のない `decorator fn`（`implicit decorator fn` を含む）と上記 `for` 形に何度でも書ける（`,` 区切り、重複は初出寄せ）。本体あり `decorator fn`（DEC_REQ26）・`@hint` 付き（DEC_REQ22）・名前付き別名には書けない。規則は `main/docs/check.md`「デコレータが運ぶ implicit calls」。
 - `@repeatable`、`@entry`、`@hint` は核の印（`CoreMark`）で、デコレータの宣言にだけ付く。宣言の頭（`decorator`。`export` があれば、`export`）の直前に置き、引数を取らず、別名の形には付けられない。並べてよく、順は問わない。同じ印を二度書く、ほかの位置に書く、は構文エラー。
   - `@entry`: このデコレータの付いた fn は、境界の入口（決定 LANG_ADR113）。プラグインが、その境界を知るための印。付けられるのは、`decorator fn` だけ（`for` の形に付けたら、SYN_REQ3）。節や本体の有無は、問わない。画面の操作の入口（語彙 `html` の `onClick` など）も、`@entry` の付いた `decorator fn`（決定 BROWSER_ADR9。語彙の書き直しは #396）。
-  - `@hint`: このデコレータは、解釈されなくても、よい（同 LANG_ADR281。読める道具が、読めばよい印）。本体のないデコレータを、設定のどのトランスパイラも解釈しないときの warning（CFG_REQ19。`main/docs/config.md`「解釈するトランスパイラ」）を、出さない。振る舞いを言う節（`throws`、`outer throws`、`catches`、`reads`、`effects`）か、本体を持つ宣言と、`@entry` の宣言には、付けられない（DEC_REQ22。`main/docs/check.md`「デコレータ」）。
+  - `@hint`: このデコレータは、解釈されなくても、よい（同 LANG_ADR281。読める道具が、読めばよい印）。本体のないデコレータを、設定のどのトランスパイラも解釈しないときの warning（CFG_REQ19。`main/spec/config.hozo`「解釈するトランスパイラ」）を、出さない。振る舞いを言う節（`throws`、`outer throws`、`catches`、`reads`、`effects`）か、本体を持つ宣言と、`@entry` の宣言には、付けられない（DEC_REQ22。`main/docs/check.md`「デコレータ」）。
   - **`@external` は、なくした**（同 LANG_ADR113）。パーサーは、`@external` を、新しい書き方（節 `outer throws`）をメッセージで示して SYN_REQ3 にし、その宣言の `throws` の節を、`outer throws` として読み進める。
 - **`throws E` と `outer throws E`**（決定 LANG_ADR113）:
   - `throws E` は包むことでその fn が `E` を投げる。`outer throws E` は fn 自体は投げないが境界の外側（別の名前空間からの呼び出し）で起きうる例外を表す（`main/docs/check.md`「計算」手順 i、DEC_REQ10。境界を名前空間で決めるかは未決: #388）。

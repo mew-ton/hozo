@@ -7,10 +7,10 @@ wasm     = "plugin.wasm"
 protocol = "0.38"
 
 # 読むのは、cli を requires に書いたトランスパイラ（Go は go-cli）を並べたプロジェクトと、設定の [hozo].vocabularies に cli と書いたプロジェクト
-# （main/docs/vocab.md「読み込み」）
+# （main/spec/vocab.hozo「読み込み」）
 # 同じ spec/ の requirements.hozo（このプラグイン自身の要求: 語彙 cli の、使い方の決まり。決定 LANG_ADR109）は、ここに並べない: 配らない
 vocabulary = ["spec/cli.hozo"]
-# 約束の名前空間: どの単位の対象にもならない（main/docs/config.md「単位の対象」）
+# 約束の名前空間: どの単位の対象にもならない（main/spec/config.hozo「単位の対象」）
 contracts  = ["cli.contracts"]
 
 # 読み解くのは、語彙 cli。頼まれるのは、仕様のどこかに cli のデコレータが付いているとき（plugins/language/spec/plugin-protocol.hozo

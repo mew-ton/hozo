@@ -7,7 +7,7 @@
 pub trait Requirements {
     /// config_req1 は、要求 hozo.config.Requirement.CONFIG_REQ1: 設定のファイルがなければ、設定は、既定の値。診断は、返さない。
     ///
-    /// `sources` の既定の値の持ち主は、`main/docs/config.md`「形」の鍵 `sources`。
+    /// `sources` の既定の値の持ち主は、`main/spec/config.hozo`「形」の鍵 `sources`。
     /// 指している設計: hozo.config.load
     fn config_req1(&self, t: &mut hozo_runtime::testing::Suite);
     /// config_req2 は、要求 hozo.config.Requirement.CONFIG_REQ2: `[hozo].sources` は、文字列の配列で、書いた並びが、そのまま、設定の `sources` になる。

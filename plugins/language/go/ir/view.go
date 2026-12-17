@@ -25,7 +25,7 @@ func (v *View) Signature(op string) *ViewedSignature {
 	return nil
 }
 
-// InUnit は、FQN fqn が viewer の名前空間の宣言で、この View の単位の対象か（main/docs/config.md「in」）:
+// InUnit は、FQN fqn が viewer の名前空間の宣言で、この View の単位の対象か（main/spec/config.hozo「in」）:
 // 宣言の Span.File が Files にある。viewer の宣言でなければ false。
 func (v *View) InUnit(fqn string) bool {
 	if v == nil {
