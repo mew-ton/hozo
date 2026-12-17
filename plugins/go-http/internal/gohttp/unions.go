@@ -8,7 +8,7 @@ import (
 
 // このファイルは、通信に出る型の中に、union、リテラルの型のフィールドを持つ model、元が日時の核の型の scalar が、あるかを求める:
 // あれば、補助が JSON に書く所を、基底の型の値の書き方（パッケージ runtime の MarshalJSON。plugins/go/spec/go.hozo の Requirement.GO_REQ5）に
-// 替える。JSON から読む所は、いつも、パッケージ runtime の UnmarshalJSON で、補助のテキストに、そのまま書いてある（決定 GOHTTP_ADR29）。
+// 替える。JSON から読む所は、いつも、パッケージ runtime の UnmarshalJSON で、補助のテキストに、そのまま書いてある（決定 GOHTTP_ADR1）。
 // どの union が、通信に出せるか（HTTP_REQ11）を求めるのは、plugins/http/httpvocab。
 
 // wireScalar は、通信に出る、元が日時の核の型（datetime、date、time）の scalar 一つと、その元の核の型。

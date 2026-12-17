@@ -1,189 +1,52 @@
-// トランスパイラ go-sqlite の決定の記録（GOSQL_ADR1〜GOSQL_ADR21）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 相乗りのプラグイン go-sqlite の決定の記録（1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-sqlite の決定。GOSQL_ADR1〜GOSQL_ADR21 */
+  /** 相乗りのプラグイン go-sqlite の決定（1〜99 番台） */
   classify Decision000 of never {
     /**
-     * 列と比べる引数の型は、列の型と等しくなければならない。列の型が union なら、引数はその一部でよい（`T?` は T と「値がない」の union と数える: `T?` の列は `T` の引数を受け取り、値のない行は合わない）。向きは一方だけで、列より広い引数はトランスパイラの error。値を、名指しした列と比べるところ（`find`、`list`、`delete` の条件）のすべてに掛かる、ただ一つの規則。「省略可能な引数は、値がなければ問い合わせない」という規則は、なくした: 値がないときにどうするかは、呼ぶ側の配線が、呼ぶ前に決める
+     * `go-sqlite` の型比較規則・型非依存の生成補助・`<状態>Table` 構成・行遷移の扱い・`@db.ref` 一意性を定める。
+     *
+     * - **型比較と整合検査**: 列と比べる引数の型は列の型と一致するか、列の union（`T?` を含む）の一部でなければならない（列より広い引数はエラー）。`@db.ref(M)` は参照先の表状態と `@db.key` が一意に定まらない場合エラーとし、制約を黙って省略しない。
+     * - **型非依存の生成形と `<状態>Table`**: `dbArgs<Model>` / `dbScan<Model>` はフィールドごとのしまい方補助呼び出し 1 本に統一し、SQL 比較は型によらず `"c" IS ?n` を用いる（NULL は補助が実行時判定）。`<状態>Table` は形で決まるメソッドと `@db.*` 付き `read`/効果だけを持ち、付いていないものは人が埋め込んで書き足す（欠落はコンパイルエラーで検出し warning は出さない）。
+     * - **行遷移と絞り込み引数**: `@db.insert` / `@db.update` は絞り込み型 `M on C.K` の引数も受け付けられるが、行ケースは述語分類であり SQL 単体ではケース前後を検査できないため SQL 自体は変えず、生成コメントにその旨を明示する。
+     *
+     * @adr.context 参照先が曖昧な `@db.ref` を黙って無視すると外部キー制約漏れが潜伏する。また、`go-sqlite` が `@db.*` のないカスタム `read`/効果まで仮実装すると手書き拡張の境界が曖昧になる。
+     * @adr.consequence 生成 SQL がシンプルかつ一貫し、カスタム SQL 実装の欠落は Go コンパイラが確実に検出する。
+     * @adr.alternative `@db.ref` の指す先が一意でない場合は外部キー制約だけ黙って省く: 設計意図どおりの参照整合性が無言で失われる
+     * @adr.alternative 列の型ごとに `=` と `IS NULL` で SQL 生成を分岐させる: NULL 安全な `IS` で統一できるところを不要に複雑化する
      */
     @adr.accepted
     GOSQL_ADR1;
 
     /**
-     * `db` のデコレータで書いたものの整合は、`go-sqlite` が確かめる: 表は `@db` の状態か、列は表の model にあるか、引数と戻り値は合うか（`find` は `M?`、`list` は `M[]`）、効果のデコレータの名前と表は効果の宛先に合うか（`insert` と `post`、`update` と `put`、`delete` と `delete`）、op の引数は並べた効果に合うか、並べた効果は `insert` / `update` / `delete` のどれかを持つか。`db` のデコレータのない op は中身を出さず、warning もない（「規則に当たらない op」の warning は、やめた）。状態の形で決まる問い合わせ（`IsEmpty`、`Get`）は残す: 形は言語の約束
-     */
-    @adr.accepted
-    GOSQL_ADR2;
-
-    /**
-     * `go-sqlite` の、列ごと・op ごとのコードは、型によらず同じ形: `dbArgs<Model>` と `dbScan<Model>` は、フィールドごとに、しまい方の補助の呼び出し一つ。値があるかどうか（`NULL`）は、補助が実行時に見る。列と値を比べる条件は、型によらず、いつも `"c" IS ?n`（GOSQL_ADR1 の規則は、整合の検査として残る。合う行は変わらない）
-     */
-    @adr.accepted
-    GOSQL_ADR3;
-
-    /**
-     * `@db.ref(M)` の指す先が一つに決まらない（`@db.table(M)` の表の状態が、ないか、二つ以上ある。M の `@db.key` が一つでない）なら、トランスパイラの error。黙って制約を省くことは、やめた。GOHTTP_ADR3 が未決に置いた「先の決まらない `@db.ref`」を閉じる
+     * `go-sqlite` は `@db.transaction` を継ぎ目 `DbSeams` として実装し、共有鍵 `runtime.DBTxKey{DB: db}` と入れ子 `SAVEPOINT "hozo"` で名前空間横断・入れ子原子性を実現する。
      *
-     * この決定が一部を直す、ほかの持ち主の決定: GOHTTP_ADR3
-     */
-    @adr.accepted
-    GOSQL_ADR5;
-
-    /**
-     * `@db.transaction`: op に付ける、包むデコレータ。その op が DB にすることのすべてが、一つのトランザクションで起き、op が失敗すれば、どれも残らない。`go-sqlite` が、マニフェストで継ぎ目として宣言し（`seams = ["db.transaction"]`）、継ぎ目の実装 `DbSeams` を出す: 始めて、中身を呼び、確定し、失敗なら取り消す。トランザクションは、中身に渡す `ctx` が運び（鍵は `db` ごと）、表のメソッドは、`Conn(ctx, db)` を通して、それに入る（継ぎ目から表のメソッドへ届く道が、`ctx` しかない）。入れ子は、新しく始めずに、外側のものに加わる。入るのは、同じ出力の、同じ `db` の上の型がすることと、`Conn` を通した人のメソッドで、別の名前空間の op が読み書きする表は、入らない（未決）。並べていない単位では、印で、何も起きない。DB_ADR3 の「`@db.effects` に並べた二つ以上の効果は、一つのトランザクション」と、`plugins/go-sqlite/docs/plugin-go-sqlite.md` にあった「複数の op にまたがるトランザクションは、ない」を置き換える
+     * - **名前空間横断の伝播**: トランザクションを `context.Context` で運ぶキーを出力パッケージ固有型ではなく共有の `runtime.DBTxKey{DB: db}` にすることで、同じ `*sql.DB` を使う別名前空間の操作も同一トランザクションへ自動的に参加させる。
+     * - **入れ子ロールバック**: 既にトランザクション内で呼ばれる `@db.transaction` は常に `SAVEPOINT "hozo"` を張り、内側失敗時はそのセーブポイントまで巻き戻す（契約は決定 DB_ADR20）。
      *
-     * この決定が一部を直す、ほかの持ち主の決定: DB_ADR3
+     * @adr.context トランザクション鍵を名前空間ごとの非公開型にすると、別名前空間の op を呼び出した瞬間にトランザクションが切れて原子性契約（決定 DB_ADR20）が破綻する。
+     * @adr.consequence 単一 `*sql.DB` 上であれば名前空間やネスト深さを問わず完全な原子性が機能する。
+     * @adr.alternative 名前空間ごとのパッケージ非公開型を `context` のキーにする: 名前空間をまたぐ呼び出しが別コネクション/別トランザクションになる
+     * @adr.alternative 入れ子の内側トランザクションを無視して外側へ丸投げする: 内側失敗を `try` で回復しても内側の DB 変更が残ってしまう
      */
     @adr.accepted
     GOSQL_ADR8;
 
     /**
-     * `go-sqlite` の型: `<状態>Table` は、その状態の単位のうち、形で決まるメソッド（`IsEmpty`、`Get`、単位にあれば `Post`）と、`db` のデコレータを付けた `read` と効果を持つ。付けていないものは持たず、人が埋め込んで書き足す（足りなければコンパイルエラー。warning は出さない）。`SharedTable` と `<C>Table` は、なくす（GO_ADR12 の後半を置き換える）。文を実行するところは、公開の `Conn(ctx, db)` を通る（人が書き足すメソッドも、それを通せば、トランザクションに入る）。列ごとの補助（GOSQL_ADR3）は、形を変えない: 省略可能なフィールドの印 `dbNullable` を、`@db.nullable` ではなく、フィールドの型の `?` から足す。GOSQL_ADR1（列と引数の型）は、`read` と `@db.delete` の効果の、引数の条件に掛かる規則として、そのまま
+     * `go-sqlite` の `CreateTables` 起動時検証と、`@db.json` / `@db.bytes`・リテラル型の列表現を定める（正本は `plugins/go-sqlite/spec/go-sqlite.hozo`）。
      *
-     * この決定が一部を直す、ほかの持ち主の決定: GO_ADR12
-     */
-    @adr.accepted
-    GOSQL_ADR9;
-
-    /**
-     * GOSQL_ADR8 の「別の名前空間の op が読み書きする表は、入らない（未決）」を決めた: `@db.transaction` のトランザクションは、同じ `*sql.DB` を使う別の名前空間の出力にも及ぶ。トランザクションを `ctx` で運ぶ鍵を、出力ごとの型ではなく、共有の `runtime.DBTxKey{DB: db}` にする。出力ごとの型のままだと、トランザクションの付いた op が別の名前空間の op を呼んだとき、その先の文がトランザクションの外で実行され、SQLite では書き込みの待ち合わせで止まりうる
-     */
-    @adr.accepted
-    GOSQL_ADR11;
-
-    /**
-     * `go-sqlite`: 行の遷移を持つ効果に `db` のデコレータを付けても、SQL は変わらない。行のケースは、述語で決まる分類のもので、列とは限らないので、SQL は、前のケースも後のケースも確かめない（コメントが、そう言う）。`@db.update` は、後のケースが前のケースの並びにない効果には、付けられない（GOSQL-30）: 渡る行は前のケースにあり（STATE-9）、そのまま書いても、後のケースにならない。その効果は、人が書く（DB_ADR12 の、遷移を宛先にする効果と同じ扱い）。`@db.delete` は、行の遷移を持つ効果に付けられない（行の引数は、列の条件ではない: GOSQL-8）。行を受け取る `@db.delete`（キーで消す）は、**まだ決めていない**
-     */
-    @adr.accepted
-    GOSQL_ADR12;
-
-    /**
-     * `@db.insert` / `@db.update` の引数の「M の行一つ」は、M を絞り込んだ型でもよい（語彙のプラグイン `db` の DB_REQ15）。語彙のプラグイン `db` が DB_REQ27 で断るのは、行の引数の型が、`as` と同じ分類で絞り込んだ型で、後のケースが、その並びにないとき。`go-sqlite` が出すメソッドのコメントの「行の遷移（…）は、確かめない。」と、DB_REQ27 のメッセージは、絞り込んだ引数の表示を、行の遷移の表示の前に置く。この検査は、語彙のプラグイン `db` に移る前は、`go-sqlite` の診断 GOSQL-30 だった。IR の版 0.16 より前は、後のケースを、行の引数の型の並びではなく、IR の項目 `RowTransition.from`（効果の前のケースを言っていた項目。決定 LANG_ADR195 で、なくなった）と比べていた
+     * - **`CreateTables` の接続検証**: 常に先頭で `SELECT sqlite_version()` を実行して接続先が SQLite であることを確認し、スキーマが `REFERENCES` を持つ場合は `PRAGMA foreign_keys` が有効か検証して無効なら表を作らずエラーを返す（有効化自体は利用側 DSN の責務、ドライバ名・版は縛らない）。
+     * - **`@db.json` と `@db.bytes`**: `@db.json` 列は基底 `go` の `runtime.MarshalJSON` / `UnmarshalJSON` を用い、`union`（および `union` を含む型）も `@db.json` なら列にできる。`@db.bytes` 列は SQLite の `BLOB` と Go の `[]byte` を直結し、`nil` を `NULL`、長さ 0 スライスを長さ 0 の `BLOB` として区別する。
+     * - **リテラル型の現状制限**: リテラル型そのものの列およびリテラル型フィールドを持つ model を含む列（`@db.json` 含む）は、`go-sqlite` 固有の診断（`GOSQL_REQ17` / `GOSQL_REQ21` 等）で明示的に断る。
      *
-     * 別の案: コメントは、行の遷移の表示だけにする
-     */
-    @adr.accepted
-    GOSQL_ADR13;
-
-    /**
-     * go-sqlite の CreateTables は、Schema が外部キー（REFERENCES）を持つとき、先に db の接続で PRAGMA foreign_keys を読み、
-     * 効いていなければ、表を作らずにエラーを返す。効かせるのは、使う側（ドライバの DSN）。go-sqlite も、go-http と同じく、
-     * 自分の hozo.toml を持つ一つの Hozo のプロジェクトにし、go-sqlite 自身の要求 hozo.gosqlite.Requirement.GOSQL_REQ11 に書いて、
-     * そこから作るテストで確かめる（GOHTTP_ADR23 と同じ形）。自己生成は、プラグインのプロジェクトを並べて扱う。
-     *
-     * @adr.context go-sqlite は REFERENCES を出すが、SQLite は既定で外部キーを確かめない（#164 の 5）。PRAGMA foreign_keys は
-     * 接続ごとの設定で、database/sql は接続をプールするので、生成したコードが一度実行しても、ほかの接続には効かない。DSN で効かせれば、
-     * どの接続も同じなので、接続一つを確かめれば、効かせ忘れが、起動したときに分かる。
-     * @adr.consequence DSN で外部キーを効かせていない使う側は、CreateTables が失敗するようになる。
-     * @adr.alternative 外部キーを効かせるのは、このトランスパイラの外とし、確かめない（これまでの形）: 効かせ忘れると、REFERENCES が
-     * 黙って効かない
-     * @adr.alternative オプションで、生成したコードが自動で効かせる: プールのすべての接続に掛けるために、DB の開き方（driver.Connector を
-     * 包む sql.OpenDB）を、生成したコードが引き受けることになり、使う側の sql.Open の書き方が変わる
-     * @adr.alternative 文ごとに、接続を取り出して PRAGMA を掛ける: 文ごとに一往復増え、Conn の形が変わる
+     * @adr.context SQLite は既定で外部キー制約が無効なドライバが多く、また別 DB の `*sql.DB` を誤って渡しても `CREATE TABLE` 段階では気づきにくい。
+     * @adr.consequence 外部キー無効や非 SQLite 接続の事故を初期化時に即座に防げ、`JSON`/`BLOB` の表現が言語基底契約と一致する。
+     * @adr.alternative `CreateTables` 内で `PRAGMA foreign_keys = ON` を自動発行する: コネクションプール上の別接続には効かず、誤った安心感を与える
+     * @adr.alternative ドライバ固有の初期化へ依存する: 利用者が選んだ SQLite ドライバと結合してしまう
      */
     @adr.accepted
     GOSQL_ADR14;
-
-    /**
-     * `CreateTables` は、いつも、まず、受け取った `db` で `SELECT sqlite_version()` を実行し、失敗すれば、表を作らずに、`db` が SQLite で
-     * ないことを言うエラーを返す。表を引く、書くメソッドは、確かめない。ドライバの名前と版は、確かめない。トランスパイラは、生成物が
-     * 要るドライバ（使う側が入れるもの）を、トランスパイルのときに確かめない。
-     *
-     * @adr.context go-sqlite が生成するコードは、ドライバを import せず、SQL は SQLite のもの（`PRAGMA foreign_keys`、一意の違反を
-     *   `UNIQUE constraint failed` の文で見分ける）。使う側が、SQLite でないドライバの `*sql.DB` を渡すと、最初の文で、そのデータベースの
-     *   構文のエラーになるか、一意の違反を見分けられずに、別の失敗として返り、原因が分からなかった。ドライバが一つもないことは、使う側の
-     *   `sql.Open` が、もう、エラーにしている。
-     * @adr.consequence SQLite でない `db` は、アプリの起動時の `CreateTables` で、分かるエラーになる。`CreateTables` を呼ばずに、表を自分で
-     *   作るアプリでは、効かない。`CreateTables` の文が、一つ増える。
-     * @adr.alternative 確かめを足さず、使う側に求めることを文書に書くだけにする: SQLite でない `db` の失敗が、最初の文の、原因の分からない
-     *   エラーのまま
-     * @adr.alternative 表の状態の単位を作る `New<状態>Table` でも確かめる: `CreateTables` を呼ばないアプリでも効くが、確かめる所が、表の
-     *   数だけ増え、`New<状態>Table` が、エラーを返す形に変わる
-     * @adr.alternative ドライバの版の下限も確かめる: 生成物が、ドライバや SQLite の特定の版を要る理由が、今は、ない
-     */
-    @adr.accepted
-    GOSQL_ADR15;
-
-    /**
-     * `@db.json` の列は、パッケージ `runtime` の `MarshalJSON` と `UnmarshalJSON`（ほかの持ち主の決定 GO_ADR64）で、書き、読む。形は、
-     * `language.contracts.Base.JSON`（ほかの持ち主の決定 LANG_ADR102、DB_ADR24）。リテラルの型のフィールドを持つ model を、中に持つ型の
-     * フィールドも、`@db.json` の列にできる。
-     *
-     * @adr.context 列の読み書き（しまい方ごとの補助 `dbJSON`。Requirement.GOSQL_REQ9）は、`json.Marshal` と `json.Unmarshal` で、Go の型から
-     *   `encoding/json` が決める形だった。基底は、日時の scalar を、名前付きの型（`type Stamp time.Time`。`plugins/go/spec/go.hozo` の
-     *   Requirement.GO_REQ4 の「scalar」）に写すので、その値は `{}` としてしまわれた。リテラルの型のフィールドは、Go の構造体が持たず、JSON に
-     *   キーが出ないので、そういう model を中に持つ型のフィールドは、GOSQL_REQ21 が断っていた。
-     * @adr.consequence GOSQL_REQ21 は、欠番（印 prd.retired）。GOSQL_REQ3 の表の、`@db.json` の値を `encoding/json` に任せる行は、成り立たない。
-     *   union を中に持つ型のフィールドは、GOSQL_REQ13 が、断ったまま（未決: #342）。この決定の前に `encoding/json` の形でしまった日時の値は、
-     *   読めない（`{}` は、日時の JSON ではない）。
-     * @adr.alternative 値の JSON の形を `encoding/json` に決めさせ、日時の scalar だけを、補助 `dbJSON` で直す: 値の JSON の形の持ち主と別の
-     *   決まりが、保存先のトランスパイラに一つ増える
-     */
-    @adr.accepted
-    GOSQL_ADR16;
-
-    /**
-     * 表の model のフィールドの型が、union（`arms`）か、union を中に持つ型でも、しまい方が `@db.json` なら、列にできる。`Requirement.GOSQL_REQ3`
-     * （しまい方）の表の、`@db.json` に合う型に、union と、union を中に持つ型が加わる。列の中の形は、`@db.json` の列の決まり（決定 GOSQL_ADR16）
-     * のとおり。
-     *
-     * - そういうフィールドには、warning を一つ返す。union を JSON の列にしまうことは、設計の不備（アームごとに、別の表や列に分けて持つべき
-     *   形）を見えなくしうる。値を、保存先の上で条件にして引くことも、できない。
-     * - 中に、JSON から読めない union（`plugins/language/spec/language.hozo` の `language.contracts.Base.UnionJSON` が言う、JSON から読める
-     *   union でないもの）があれば、断る: しまっても、読み戻せない。
-     * - GOSQL_REQ13（表の model のフィールドの型は、union を、中に持たない）は、欠番（ケースは消さず、印 prd.retired を付ける）。warning と断りは、
-     *   新しい要求にする。
-     *
-     * @adr.context GOSQL_REQ13 は、union を中に持つ型のフィールドを、どのしまい方でも断っていた。理由は、JSON での union の形を決めていない、
-     *   だった。union の JSON の形は `Base.UnionJSON` が決めていて、`@db.json` の列の中は `Base.JSON` の形になる（決定 GOSQL_ADR16）。しまい方の
-     *   デコレータを読み、列にできるかを求めるのは、保存先のトランスパイラ（ほかの持ち主の決定 DB_ADR15）。入れ子の値を、関係の形（子の表、
-     *   列に開く）でしまう語彙は、ない（`plugins/db/spec/db.hozo` の頭のコメント）。
-     * @adr.consequence union を持つフィールドは、`@db.json` でしまえるが、warning が出る。`@db.json` でないしまい方を書けば、しまい方が型に
-     *   合わない（GOSQL_REQ17）。決定 GOSQL_ADR16 の、union を中に持つ型は GOSQL_REQ13 が断ったまま、という所は、成り立たない。
-     * @adr.alternative 断らず、知らせもしない: JSON の列が、union をしまう逃げ道になり、設計の不備が見えなくなる
-     * @adr.alternative union を中に持つフィールドを、しまい方に依らず断る: union の JSON の形は決まっていて、読み書きはできるので、しまえない
-     *   理由が、設計の勧めのほかにない。勧めは、warning で足りる
-     * @adr.alternative warning と断りを、語彙のプラグイン db の決まりにする: 言語に依らない決まりではあるが、しまい方のデコレータを読まない
-     *   語彙のプラグインの線（決定 DB_ADR15）を越える
-     * @adr.alternative GOSQL_REQ13 の文を、読めない union だけを断るように書き換える: 番号の意味が変わる（CLAUDE.md「番号は使い回さない」）
-     */
-    @adr.accepted
-    @adr.amends(Decision000.GOSQL_ADR16)
-    GOSQL_ADR18;
-
-    /**
-     * `go-sqlite` は、しまい方 `@db.bytes`（決定 DB_ADR29）の列を、SQLite の `BLOB` にする。Go の値は `[]byte` で（決定 GO_ADR20）、
-     * そのまま書き、そのまま読む。`optional(bytes)` の、値がないこと（`nil`）は、`NULL` にしまう。長さ 0 のバイト列は、長さ 0 の
-     * `BLOB` にしまい、`NULL` とは区別する。
-     *
-     * @adr.context DB_ADR29 で、しまい方に `bytes` が加わった。`go-sqlite` のしまい方の表（`plugins/go-sqlite/spec/go-sqlite.hozo`）
-     *   に、その行がなかった。
-     * @adr.consequence しまい方の表に、`@db.bytes` の行（列の型 `BLOB`、値の形は `[]byte` そのまま、型は `bytes`）が加わる。
-     * @adr.alternative `TEXT` の列に、base64 の文字列でしまう: SQLite は `BLOB` を持つので、変換と長さの増えが要らない
-     */
-    @adr.accepted
-    GOSQL_ADR19;
-
-    /**
-     * `go-sqlite` は、入れ子の内側の `@db.transaction`（トランザクションの中の op が呼ぶ、`@db.transaction` の付いた op）を、SAVEPOINT
-     * （名前は、いつも "hozo"）で出す。内側が失敗すれば、その SAVEPOINT まで戻す。`go-sqlite` 自身の要求
-     * `hozo.gosqlite.Requirement.GOSQL_REQ12` に書き、そこから作るテストで確かめる。
-     *
-     * @adr.context `go-sqlite` の入れ子の内側は、外側のトランザクションに加わるだけで、内側だけを取り消すこと（セーブポイント）は
-     *   しなかった。語彙 `db` は、`db.transaction` の約束を、呼ばれ方によらないものに決めた: 入れ子の内側が失敗すれば、内側がした
-     *   ことだけが消える（決定 DB_ADR20）。
-     */
-    @adr.accepted
-    GOSQL_ADR20;
-
-    /**
-     * リテラルの型を、まだ扱えない所は、`go-sqlite` が、自分の診断で断る: リテラルの型のフィールドを持つ model を中に持つ列は、GOSQL_REQ21（`@db.json` でも。リテラルの型そのものの列は、GOSQL_REQ17。union は、GOSQL_REQ13）
-     *
-     * 別の案: しまい方を、先に決めて、断らない。`@db.json` の中のリテラルの型のフィールドは、キーを出さないまま、通す（読み戻した値は、同じ）
-     */
-    @adr.accepted
-    GOSQL_ADR21;
   }
 }

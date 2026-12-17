@@ -4,7 +4,7 @@
 //
 // ## 出典
 //
-// - §4.2。出典は、グローバルの `localStorage` と、名前空間 `page`。`browser` の下に動かした（決定 MAIN_ADR1、BROWSER_ADR2）
+// - §4.2。出典は、グローバルの `localStorage` と、名前空間 `page`。`browser` の下に動かした（決定 MAIN_ADR1、BROWSER_ADR5）
 
 /** ブラウザの語彙: ブラウザが持つ状態の置き場と、ページ（名前空間 browser.page） */
 namespace browser {

@@ -1,8 +1,8 @@
-// 語彙 adr（決定の記録の語彙。決定 DESIGN_ADR20、DESIGN_ADR25、DESIGN_ADR28）。**持ち主は、このファイル**: 語彙のプラグイン design が、マニフェストの vocabulary で配る
+// 語彙 adr（決定の記録の語彙。決定 DESIGN_ADR20）。**持ち主は、このファイル**: 語彙のプラグイン design が、マニフェストの vocabulary で配る
 // （読み込みの規則は main/docs/vocab.md「読み込み」）。決定を書くプロジェクトは、設定の [hozo].vocabularies に design と書く
 // （design を requires に書いたトランスパイラを並べていれば、書かなくてよい）。
 //
-// ## 決定の書き方（DESIGN_ADR45、DESIGN_ADR20、DESIGN_ADR25）
+// ## 決定の書き方（DESIGN_ADR20）
 //
 // 決定一つが、対象のない分類のケース一つ。ケースの説明のコメントに、次を書く。
 //
@@ -71,7 +71,7 @@ namespace adr {
   decorator decided(...decisions: any case of never)
     for op, model, state, effect, read, exception, scalar, field, union, classify, decorator, case;
 
-  // 状態（DESIGN_ADR25）。どの決定にも、ちょうど一つ付ける。
+  // 状態（DESIGN_ADR20）。どの決定にも、ちょうど一つ付ける。
 
   /** 状態: 提案。出したが、まだ、利用者が認めていない。会話から生まれた決定と、聞かずに決めた決定は、これで入れる */
   @hint

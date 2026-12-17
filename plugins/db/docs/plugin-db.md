@@ -4,7 +4,7 @@
 
 語彙のプラグイン `db`（`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/db/`）が持つ、`db` の語彙の、**言語にも、保存先の製品にも依らない決まり**: どの状態が表で、どのフィールドが列か（「対象」「表」「キーと参照」）、`read` と効果のデコレータが、宣言の何と合っていなければならないか（「read」「効果」「列と引数の型」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/db/dbvocab`（`plugins/db/docs/packages.md`「`plugins/db/dbvocab`（外へ出す）」）で、このプラグインと、`db` の語彙を SQLite と Go に出す `go-sqlite` が、同じものを使う。
 
-ほかのことの持ち主（決定 DB_ADR21）:
+ほかのことの持ち主（決定 DB_ADR5）:
 
 - 保存の上の約束（`read` と効果が、表に何をするか。条件に合う行、トランザクション。言語にも保存先にも依らない約束）: `plugins/db/spec/db.hozo` の分類 `db.contracts.Storage`。
 - マニフェスト: `plugins/db/hozo-plugin.toml`。
@@ -23,7 +23,7 @@
 - 表の model でない model のフィールドに付いた `@db.key`、`@db.unique`、`@db.ref` は、読まない（確かめない）。
 - `db` のデコレータを、付けられない宣言に付けたとき（`@db.find` を op に、など）は、hozoc が先に DEC_REQ1 を返す（`main/docs/check.md`「デコレータ」）。
 
-この節の細部は、決定 DB_ADR18 が決めた。
+この節の細部は、決定 DB_ADR5 が決めた。
 
 ## 表
 
@@ -36,7 +36,7 @@
 **このプラグインは、しまい方のデコレータ（`@db.text` / `@db.int` / `@db.float` / `@db.bool` / `@db.datetime` / `@db.date` / `@db.time` / `@db.json`。意味の持ち主は `plugins/db/spec/db.hozo`「表と、しまい方」）を、読まない。** 表の model のフィールドが、しまい方を持つか、それが型に合うかは、その表を、保存先に出すトランスパイラが確かめる（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ3` の GOSQL_REQ13、GOSQL_REQ16、GOSQL_REQ17、GOSQL_REQ18）。
 
 - 理由: しまい方は、列を、保存先に、どうしまうかで、表を出すときに、要る。設計だけの段階の仕様（出力の単位がない名前空間）は、表、キー、参照、引き方までを言い、しまい方を、まだ言わない（サンプル `tests/samples/order-app` の `domain/`）。このプラグインが、しまい方を求めると、その段階の仕様が、通らない。
-- 線の引き方: このプラグインが、単位に依らず求めるのは、論理の決まり（表、キー、参照、`read` と効果の条件）。物理の決まり（列へのしまい方）は、保存先を出すトランスパイラが求める（決定 DB_ADR15）。
+- 線の引き方: このプラグインが、単位に依らず求めるのは、論理の決まり（表、キー、参照、`read` と効果の条件）。物理の決まり（列へのしまい方）は、保存先を出すトランスパイラが求める（決定 DB_ADR5）。
 
 ## キーと参照
 
@@ -86,10 +86,10 @@
 | `@db.update` | `Requirement.DB_REQ20`（`@db.update` の表の model は、`@db.key` を一つ以上と、キーでない列を一つ以上持つ）、`Requirement.DB_REQ27`（`@db.update` を付けた効果の、行の遷移の後のケースは、行の引数の型が言う、前のケースの並びにある） |
 | `@db.conflict(E)`（意味の持ち主は `plugins/db/spec/db.hozo`「read と効果」） | `Requirement.DB_REQ28`（`@db.conflict` は、`@db.insert` か `@db.update` を持つ効果にだけ付ける）、`Requirement.DB_REQ29`（`@db.conflict` の例外は、その効果の `throws` にあり、引数を持たない） |
 
-- **引数のない `@db.delete`** は、`Requirement.DB_REQ26` が断る。どの行かの条件を、引数の名前からでなく、デコレータが言い切る決まりは、決定 DB_ADR32（条件のデコレータの並びを決める作業: #333）。
-- **`@db.delete` は、行の遷移を持つ効果に、付けられない**: 行の遷移を持つ効果は、行を引数に取る（STATE_REQ7）。`@db.delete` の引数は、列の条件で、行の引数の名前の列は、ない（`Requirement.DB_REQ14` が断る）。行を受け取る形も、条件のデコレータの並びとして決める（決定 DB_ADR32。作業: #333）
+- **引数のない `@db.delete`** は、`Requirement.DB_REQ26` が断る。どの行かの条件を、引数の名前からでなく、デコレータが言い切る決まりは、決定 DB_ADR10（条件のデコレータの並びを決める作業: #333）。
+- **`@db.delete` は、行の遷移を持つ効果に、付けられない**: 行の遷移を持つ効果は、行を引数に取る（STATE_REQ7）。`@db.delete` の引数は、列の条件で、行の引数の名前の列は、ない（`Requirement.DB_REQ14` が断る）。行を受け取る形も、条件のデコレータの並びとして決める（決定 DB_ADR10。作業: #333）
 
-この節の細部は、決定 GOSQL_ADR13 が決めた。
+この節の細部は、決定 GOSQL_ADR1 が決めた。
 
 ## 列と引数の型
 
@@ -114,4 +114,4 @@
 - **メッセージの型は、言語の綴り**（`main/docs/grammar.md`「型」。絞り込んだ型は `T on C.K`）。
 - 仕様が、検査の前提を欠くとき（頼みごとに `spec` がない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 
-この節の細部は、決定 DB_ADR17 が決めた。
+この節の細部は、決定 DB_ADR5 が決めた。

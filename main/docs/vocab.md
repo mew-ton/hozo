@@ -18,7 +18,7 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 
 - **入っているだけのプラグインの語彙は、読まない。** 入れただけで、使っていないプラグインの宣言がプロジェクトの名前に加わらないようにするため（名前の衝突は NS_REQ3 / RES_REQ6）。
 - **読んでいない語彙のデコレータを書けば、RES_REQ1**（`@http.get` を書いたのに、三つのどれにも当たらない）。設定のないプロジェクト（`hozo.toml` がない）は、プラグインを探さないので、語彙を読めない。
-- **語彙の名前空間には、仕様から、宣言を足せない**（「語彙の名前空間」。RES_REQ8）。出発点の例（§3.2、§6.5: `valid` に、自前の制約を足す）は、書けない: 自前の宣言は、自分の名前空間に置く（決定 LANG_ADR291、VALID_ADR2）。語彙のファイルどうしは、同じ名前空間に宣言できる（プラグインの語彙が、標準の語彙の名前空間に足す。名前が当たれば RES_REQ6 / NS_REQ3）。
+- **語彙の名前空間には、仕様から、宣言を足せない**（「語彙の名前空間」。RES_REQ8）。出発点の例（§3.2、§6.5: `valid` に、自前の制約を足す）は、書けない: 自前の宣言は、自分の名前空間に置く（決定 LANG_ADR291、VALID_ADR1）。語彙のファイルどうしは、同じ名前空間に宣言できる（プラグインの語彙が、標準の語彙の名前空間に足す。名前が当たれば RES_REQ6 / NS_REQ3）。
 - 語彙のファイルは `hozoc lsp` の定義へジャンプの飛び先になる。内容を読み取り専用の仮想文書として返す（`main/spec/lsp.hozo` の `Requirement.Project`）。
 
 ## 語彙の名前空間
@@ -44,8 +44,8 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 | `http` | `plugins/http/spec/http.hozo` | `http`（宣言と解説）、`http.contracts`（実装するトランスパイラが満たす約束） | 持つ（使い方の決まり: `plugins/http/spec/requirements.hozo` の要求 `hozo.http.Requirement`。HTTP_REQ7〜） |
 | `db` | `plugins/db/spec/db.hozo` | `db`、`db.contracts` | 持つ（使い方の決まり: `plugins/db/spec/requirements.hozo` の要求 `hozo.db.Requirement`。DB_REQ11〜） |
 | `valid` | `plugins/valid/spec/valid.hozo` | `valid`、`valid.contracts` | 持つ（使い方の決まり: `plugins/valid/spec/requirements.hozo` の要求 `hozo.valid.Requirement`。VALID_REQ3〜） |
-| `cli` | `plugins/cli/spec/cli.hozo` | `cli`、`cli.contracts`（決定 CLI_ADR1） | 持つ（使い方の決まり: `plugins/cli/spec/requirements.hozo` の要求 `hozo.cli.Requirement`。CLI_REQ1〜。決定 CLI_ADR2） |
-| `design` | `plugins/design/spec/prd.hozo`、`plugins/design/spec/adr.hozo` | `prd` と、その下の `prd.actor`、`prd.usecase`、`prd.business`（設計の図の語彙）、`prd.contracts`（要求のテストの入れ物の口を出すトランスパイラが満たす約束。決定 DESIGN_ADR42）。`adr`（決定の記録の語彙。決定 DESIGN_ADR28） | 持たない |
+| `cli` | `plugins/cli/spec/cli.hozo` | `cli`、`cli.contracts`（決定 CLI_ADR1） | 持つ（使い方の決まり: `plugins/cli/spec/requirements.hozo` の要求 `hozo.cli.Requirement`。CLI_REQ1〜。決定 CLI_ADR1） |
+| `design` | `plugins/design/spec/prd.hozo`、`plugins/design/spec/adr.hozo` | `prd` と、その下の `prd.actor`、`prd.usecase`、`prd.business`（設計の図の語彙）、`prd.contracts`（要求のテストの入れ物の口を出すトランスパイラが満たす約束。決定 DESIGN_ADR7）。`adr`（決定の記録の語彙。決定 DESIGN_ADR20） | 持たない |
 | `browser` | `plugins/browser/spec/browser.hozo` | `browser` と、その下の `browser.page` | 持たない |
 | `fs` | `plugins/fs/spec/fs.hozo` | `fs` | 持たない |
 | `language` | `plugins/language/spec/language.hozo`、`ir.hozo`、`plugin.hozo`、`error.hozo` | `language.contracts`（言語の基底のトランスパイラが満たす約束。決定 LANG_ADR102）、`language.ir`（IR）、`language.plugin`（プラグインとのやり取り）。プラグインを呼ぶ側と、プラグインが、どちらも知る、口の形（決定 LANG_ADR76）。デコレータは、`error` 一つ（仕様を断るときの例外に付ける。重さは `error.Severity`。決定 LANG_ADR109。書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」） | 持たない |
@@ -61,7 +61,7 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 
 ### 解釈されなくてよいデコレータ
 
-語彙のプラグインが配る語彙で、核の印 `@hint`（`main/docs/grammar.md`「decorator の宣言」）を持つのは、語彙のプラグイン design が配る二つの語彙: 設計の図の語彙の七つ（`prd.ref`、`prd.retired`、`prd.actor.human`、`prd.actor.bot`、`prd.actor.ai`、`prd.usecase.of`、`prd.business.flow`。決定 DESIGN_ADR18、DESIGN_ADR29）と、決定の記録の語彙 `adr` の、すべて。読むトランスパイラ（`go-design`、`rust-design`）を並べていない設定で書いても、warning（CFG_REQ19。`main/docs/config.md`「解釈するトランスパイラ」）は、出ない。
+語彙のプラグインが配る語彙で、核の印 `@hint`（`main/docs/grammar.md`「decorator の宣言」）を持つのは、語彙のプラグイン design が配る二つの語彙: 設計の図の語彙の七つ（`prd.ref`、`prd.retired`、`prd.actor.human`、`prd.actor.bot`、`prd.actor.ai`、`prd.usecase.of`、`prd.business.flow`。決定 DESIGN_ADR18、DESIGN_ADR7）と、決定の記録の語彙 `adr` の、すべて。読むトランスパイラ（`go-design`、`rust-design`）を並べていない設定で書いても、warning（CFG_REQ19。`main/docs/config.md`「解釈するトランスパイラ」）は、出ない。
 
 - 理由: どれも、振る舞いにも、出力の中身にも効かず、設計を説明するだけ。読まれなくても、落ちるものがない。
 - 語彙のプラグイン language が配るデコレータ `error` も、`@hint` を持つ。理由は、別: 読むのは、プラグインのテスト（`main/hozotest` の `ErrorCodes`）で、トランスパイラではない。

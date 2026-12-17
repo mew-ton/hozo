@@ -9,8 +9,8 @@
 //
 // 言語によらない決まり（何を担保するか、誰が何を書くか、ラベル）の持ち主は docs/test-conventions.md「E2E テスト」「要求のテスト」で、
 // 口を出すトランスパイラが言語に依らず守ることの持ち主は、語彙 prd の約束（plugins/design/spec/prd.hozo）: 要求のテストの入れ物（どのケースが要求か、
-// 指している設計、二つの warning）は prd.contracts.RequirementTests（決定 DESIGN_ADR42）、フローの E2E テスト（どの op がフローか、口の振る舞い、
-// フローを断る条件）は prd.contracts.FlowTests（決定 DESIGN_ADR43）。ここは、その Rust の形。
+// 指している設計、二つの warning）は prd.contracts.RequirementTests（決定 DESIGN_ADR7）、フローの E2E テスト（どの op がフローか、口の振る舞い、
+// フローを断る条件）は prd.contracts.FlowTests（決定 DESIGN_ADR7）。ここは、その Rust の形。
 //
 // 出すのは、口と、それを走らせる関数だけ。フローの配線のコードは、基底が作る（フローの op は、ふつうの配線の op）。テストの中身（given、then、
 // 要求の入れ物の中）は、人か AI が書く。人が書くのは、口を満たす型と、走らせる関数を呼ぶ、テスト

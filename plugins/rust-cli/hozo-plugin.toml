@@ -9,7 +9,7 @@ protocol = "0.38"
 name     = "rust-cli"
 language = "rust"
 # cli は、語彙のプラグイン（plugins/cli/。決定 CLI_ADR1）: 語彙 cli の宣言を読み、このトランスパイラは、使い方の検査（plugins/cli/spec/requirements.hozo の
-# hozo.cli.Requirement）を通った仕様だけを、受け取る。検証の rust-valid は、書かない（決定 LANG_ADR17、RUSTCLI_ADR11）
+# hozo.cli.Requirement）を通った仕様だけを、受け取る。検証の rust-valid は、書かない（決定 LANG_ADR17、RUSTCLI_ADR2）
 requires = ["rust", "cli"]
 # 読むのは、語彙 cli の七つ
 interprets = [

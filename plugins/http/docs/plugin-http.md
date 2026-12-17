@@ -4,7 +4,7 @@
 
 語彙のプラグイン `http`（`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/http/`）が読む、`http` の語彙の使い方: どの op が経路かと、使い方の決まりを言う言葉（「対象」）、補う値と制約（「補う値と制約」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/http/httpvocab`（`plugins/http/docs/packages.md`「`plugins/http/httpvocab`（外へ出す）」）。
 
-ほかのことの持ち主（決定 HTTP_ADR18）:
+ほかのことの持ち主（決定 HTTP_ADR5）:
 
 - 通信の上の形（request と応答の形。言語に依らない約束）: `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`。
 - マニフェスト: `plugins/http/hozo-plugin.toml`。
@@ -39,7 +39,7 @@
 - パスの中の値（`/orders/{key}`）は、`Requirement.HTTP_REQ13` が断る（入力のフィールドに結ぶ語彙: 未決: #272）。
 - **入力の model の検査は、model ごとに一度。** 二つの経路の op が、同じ model を入力にしていても、その model の診断（HTTP_REQ9、HTTP_REQ10、HTTP_REQ15〜HTTP_REQ21）は、一度だけ返す。
 
-この節の細部は、決定 GOHTTP_ADR10、HTTP_ADR9 が決めた。
+この節の細部は、決定 GOHTTP_ADR1、HTTP_ADR5 が決めた。
 
 ## 補う値と制約
 
@@ -54,5 +54,5 @@
 - **どの診断も、書いたものの整合の検査**: デコレータが言ったことと、model と op の宣言が食い違っていれば、error にする。出し方を、型に合わせて変える言語のトランスパイラは、ない（`plugins/language/docs/requirements.md`「出力を推論しない」）。
 - 仕様が、検査の前提を欠くとき（頼みごとに `spec` がない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 
-この節の細部は、決定 HTTP_ADR11 が決めた。
+この節の細部は、決定 HTTP_ADR22 が決めた。
 

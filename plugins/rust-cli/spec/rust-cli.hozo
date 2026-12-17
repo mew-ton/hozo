@@ -3,7 +3,7 @@
 // 仕様を断る決まりと、warning で知らせる決まりは、ここのケースの説明が言う。形を、なぜ、そう決めたかの持ち主は、決定
 // （plugins/rust-cli/spec/decisions/）。生成した CLI の、言語に依らない振る舞い（引数の解釈、終了コード、表示、使い方）は、語彙 cli の約束で、
 // 持ち主は plugins/cli/spec/cli.hozo の分類 cli.contracts.Run。語彙 cli の、言語に依らない使い方の決まり（反した仕様を断る）は、語彙のプラグイン
-// cli の要求 plugins/cli/spec/requirements.hozo の hozo.cli.Requirement（決定 CLI_ADR2）。
+// cli の要求 plugins/cli/spec/requirements.hozo の hozo.cli.Requirement（決定 CLI_ADR1）。
 //
 // plugins/rust-cli/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（plugins/rust-cli/internal/spec/rustclitest の
 // Requirements と RunRequirements）を作る: ここの hozo.rustcli.Requirement と、語彙 cli の約束 cli.contracts.Run（設定の vocabularies で読む）の、
@@ -92,7 +92,7 @@ namespace hozo.rustcli {
      *   フィールドの位置（`Requirement.RUSTCLI_REQ3`（コマンドごとの関数）の `read.take(f<n>)`）から決める。
      * - 値を取らないフラグか（`T` が `bool` か、それを読む型か）、残りの位置引数を受け取るか（`T` が `Vec` か）は、
      *   補助が、実行時に、`T` の JSON の読み方（`hozo_runtime::Json` の `read`）に、値を持たない読み手を渡して、`T` が求める読み方から見る
-     *   （決定 RUSTCLI_ADR3）。`T` が `Option` かは、見ない: 値が与えられなければ、`T` の読み方が、読むときに `None` を作る。
+     *   （決定 RUSTCLI_ADR2）。`T` が `Option` かは、見ない: 値が与えられなければ、`T` の読み方が、読むときに `None` を作る。
      * - 値の変換: 読み手が、`T::read` に、コマンドラインの文字列を渡す。`string` は、そのまま。`int` は `str::parse::<i64>`、`float` は
      *   `str::parse::<f64>`、`boolean` は `str::parse::<bool>`（`true` と `false` だけ）。scalar は、元の型で読んでから、scalar の型にする
      *   （基底の `Json` の `impl` が、そうする）。綴りを約束でそろえるかは、未決: #526。
@@ -102,7 +102,7 @@ namespace hozo.rustcli {
      *   `bool` は `false`（scalar は、元の型の零値を、scalar の型にしたもの）。
      * - 解釈した入力の制約を確かめる: 入力を持つどのコマンドも、入力を、基底 `rust` が出す下書き `<入力の model>Draft` に入れ、`<入力の model>::build` で
      *   仕上げる（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「下書きと仕上げ」）。`build` が何を確かめるかは、入力の型の置き場の単位に並べた、
-     *   確かめる口を埋める相乗り（`rust-valid`）が決める。`rust-cli` は、確かめを呼ばず、入力の型が何を確かめるかを知らない（決定 RUSTCLI_ADR11）。
+     *   確かめる口を埋める相乗り（`rust-valid`）が決める。`rust-cli` は、確かめを呼ばず、入力の型が何を確かめるかを知らない（決定 RUSTCLI_ADR2）。
      *   違反のメッセージは、`Violation` の `path` と `constraint` を `<path>: <constraint>` にし、`; ` でつないだもの（`path` が空なら `constraint` だけ）。
      */
     RUSTCLI_REQ2;
@@ -189,7 +189,7 @@ namespace hozo.rustcli {
      * ```
      *
      * - **例外の運ぶ値**: ファイルの中だけのトレイト `Carried`（メソッド `carry(&self, v: &mut hozo_runtime::cli::Fields)`）を一つと、コマンドが
-     *   投げうる例外の型ごとに一つ、`impl Carried for <例外の型>` を出す（決定 RUSTCLI_ADR12）。`<例外の型>` は、`Requirement.RUSTCLI_REQ1` の「名前」の
+     *   投げうる例外の型ごとに一つ、`impl Carried for <例外の型>` を出す（決定 RUSTCLI_ADR2）。`<例外の型>` は、`Requirement.RUSTCLI_REQ1` の「名前」の
      *   パス。例外は型で区別するので、別の名前空間の、同じ名前の例外（`super::Busy` と `crate::fail::Busy`）も、別の `impl` になる。`carry` の中は、
      *   例外の引数ごとに、宣言の順に一行の `v.field("<引数の名前>", &self.<フィールド>);`（`<フィールド>` は、基底の例外の構造体のフィールドの名前。
      *   `rustlang.Ident`）。引数のない例外は、中が空で、引数の名前は `_`。
@@ -297,7 +297,7 @@ namespace hozo.rustcli {
     /**
      * コマンドが投げうる例外の `@cli.exitCode` の値は、`i32` に入る（-2147483648 から 2147483647）。
      *
-     * 入らない仕様は、断る（決定 RUSTCLI_ADR8）。コマンドが投げない例外の `@cli.exitCode` は、見ない。
+     * 入らない仕様は、断る（決定 RUSTCLI_ADR6）。コマンドが投げない例外の `@cli.exitCode` は、見ない。
      */
     RUSTCLI_REQ9;
   }

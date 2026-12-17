@@ -702,7 +702,7 @@ namespace hozo.lsp.server {
      *
      * 解決できなければ `null`。
      *
-     * この節の細部は、決定 MAIN_ADR134、VSCODE_ADR3 が決めた。
+     * この節の細部は、決定 MAIN_ADR134、VSCODE_ADR2 が決めた。
      */
     Definition;
 

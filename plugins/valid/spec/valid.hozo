@@ -7,11 +7,11 @@
 // 何を見るかと、元の型の決め方は plugins/valid/docs/plugin-valid.md「対象」「制約」。語彙を使う仕様が守る、使い方の決まり（反した仕様は、語彙のプラグイン valid が断る）の
 // 持ち主は、配らない仕様のファイル plugins/valid/spec/requirements.hozo の要求 hozo.valid.Requirement（決定 LANG_ADR109）。
 // 約束は、分類二つ: 制約が通す値の Constraint と、確かめ方の Check。Constraint のケースの名前は、番号（VALID_REQ1〜VALID_REQ2。宣言の順）で、
-// 使い方の決まりの番号（VALID_REQ3〜）は、その続き。Check のケースの名前は、中身を言う名前（番号の続きを使わない。決定 VALID_ADR8）。
+// 使い方の決まりの番号（VALID_REQ3〜）は、その続き。Check のケースの名前は、中身を言う名前（番号の続きを使わない。決定 VALID_ADR5）。
 //
 // ## length が数えるもの
 //
-// - `valid.length` は、付けた先で、数えるものが変わる: 文字列（scalar か、フィールド）なら、文字の数。配列のフィールドなら、要素の数。配列の要素に掛けるなら、要素の型（scalar）に付ける。意味の持ち主は `plugins/valid/docs/plugin-valid.md`「制約」（決定 GOVALID_ADR2、VALID_ADR1）。
+// - `valid.length` は、付けた先で、数えるものが変わる: 文字列（scalar か、フィールド）なら、文字の数。配列のフィールドなら、要素の数。配列の要素に掛けるなら、要素の型（scalar）に付ける。意味の持ち主は `plugins/valid/docs/plugin-valid.md`「制約」（決定 GOVALID_ADR1）。
 
 namespace valid {
   decorator min(value: int | float) for scalar, field;
@@ -49,10 +49,10 @@ namespace valid {
        * - **違反の名前**は、違反を伝えるときに、どの制約に合わなかったかを言う名前（HTTP では、`http.BadRequest` の `violations` の `constraint`: `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`）。デコレータの名前と同じ。**例外は一つ**: 配列のフィールドに付けた `length` の違反は、`count`（文字列の長さの違反 `length` と、言い分ける）。
        * - **配列のフィールドに付けた `length` が、要素に掛かることは、ない。** 要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`plugins/valid/docs/plugin-valid.md`「制約」）。
        * - **数は、丸めずに比べる**: 元の型が `int` の値は、2^53 を超える整数も、そのまま `value` と比べる。
-       * - **正規表現の文法は、RE2**（<https://github.com/google/re2/wiki/Syntax>。後読み、後方参照は、ない）。RE2 に決める理由: 当たるかどうかが、言語の正規表現の実装の違いで変わらないように、文法を一つに決める。RE2 は、当てるのに掛かる時間が、値の長さに比例する。作れる正規表現の上限（作った後の大きさ、入れ子の深さ、繰り返しの数）は、語彙は決めない: 上限は、トランスパイラが選んだ、正規表現の実装に任せる（決定 VALID_ADR10、LANG_ADR80）。
+       * - **正規表現の文法は、RE2**（<https://github.com/google/re2/wiki/Syntax>。後読み、後方参照は、ない）。RE2 に決める理由: 当たるかどうかが、言語の正規表現の実装の違いで変わらないように、文法を一つに決める。RE2 は、当てるのに掛かる時間が、値の長さに比例する。作れる正規表現の上限（作った後の大きさ、入れ子の深さ、繰り返しの数）は、語彙は決めない: 上限は、トランスパイラが選んだ、正規表現の実装に任せる（決定 VALID_ADR5、LANG_ADR80）。
        * - 一つの先に付けた制約は、値が、すべてを通らなければならない。
        *
-       * このケースの細部は、決定 GOVALID_ADR2、VALID_ADR1、VALID_ADR3 が決めた。
+       * このケースの細部は、決定 GOVALID_ADR1 が決めた。
        */
       VALID_REQ1;
 
@@ -73,7 +73,7 @@ namespace valid {
      * 確かめ方: 制約を確かめるコードが、どの型の値を確かめ、どの順に確かめ、違反をどう返すかは、この分類のケースが言うとおりでなければ
      * ならない。制約を確かめるコードを出すトランスパイラ（Go は go-valid、Rust は rust-valid）は、どれも、これに合わせ、自分のプロジェクトの要求として、
      * ケースごとのテストの口を埋める。その言語での書き方（確かめる関数の形、違反を運ぶ型）は、そのトランスパイラの仕様が決める
-     * （決定 VALID_ADR8）。違ってよい振る舞いは、ケースが、違ってよいと書く。書いていなければ、違いは、トランスパイラの不具合。
+     * （決定 VALID_ADR5）。違ってよい振る舞いは、ケースが、違ってよいと書く。書いていなければ、違いは、トランスパイラの不具合。
      */
     classify Check of never {
       /**
@@ -122,7 +122,7 @@ namespace valid {
        *
        * | フィールドの型 | 確かめ方 |
        * |---|---|
-       * | `optional(T)` | 値があれば、その値について 1 と 2。値がなければ、確かめない。型が `T[]?` のフィールドに付いた `length`（要素の数）も、値がなければ確かめず、値が空の配列なら、要素の数 0 として確かめる（値がないことと、空の配列は、別の値: `plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`。決定 VALID_ADR9） |
+       * | `optional(T)` | 値があれば、その値について 1 と 2。値がなければ、確かめない。型が `T[]?` のフィールドに付いた `length`（要素の数）も、値がなければ確かめず、値が空の配列なら、要素の数 0 として確かめる（値がないことと、空の配列は、別の値: `plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`。決定 VALID_ADR5） |
        * | `array(T)` | 要素を、添字の順に、要素ごとに 1。その後に、配列のフィールドに付いた `length`（要素の数に掛かる）を、2 として |
        * | インデックスの model への `ref`（値の型が T） | 値を、キーの順（キーの文字列の、バイトの辞書順）に、値ごとに 1。キーは、確かめない |
        *

@@ -6,7 +6,7 @@ Hozo が、仕様から求めるテスト（書かなければならないテス
 
 ## 書かなければならないテスト
 
-決定 DESIGN_ADR16、GODESIGN_ADR1、REPO_ADR45、LANG_ADR39、DESIGN_ADR17、LANG_ADR39。
+決定 DESIGN_ADR1、GODESIGN_ADR1、REPO_ADR45、LANG_ADR39、DESIGN_ADR7、LANG_ADR39。
 
 - **書かなければならないテスト**は、設計から決まるテスト。Hozo が担保するのは、必要なテストケースが、用意されていて、それが、通っていること（同 REPO_ADR45。REPO_ADR45 の言い分けを、この形に直した）。何を、どこで確かめるかは、三つに分ける（同 LANG_ADR39。下の「担保すること」）。
 - **テストの中身は、実装と同じ扱い**（同 REPO_ADR45）: 作れるなら、作る。作れない分だけ、人か AI が書く。細かい手直しまでは、見ない。テストを受け取る口に並べるのは、作れなかった分だけで、作れた分は、Hozo が、テストごと出す。
@@ -25,7 +25,7 @@ Hozo が、仕様から求めるテスト（書かなければならないテス
 
 - **基底は、デコレータを知らない**（同 LANG_ADR39）。見るのは、op という、関数のインターフェースだけ。デコレータの意味を知っているのは、プラグインなので、その層を通すテストは、プラグインが作る。
 - **op は、関数のインターフェース**（同 LANG_ADR39）。中身は、作られることも、手で書くこともある。手で書いた op の先で、どんな関数が作られるかには、Hozo は、関与しない。重要なのは、op の一つずつで、単体テストができていること。
-- **要求には、テストが要る。ただ、三つの段の、どれにも入れない**（同 DESIGN_ADR17）。要求（`plugins/design/spec/prd.hozo`「設計の図の語彙」）は、自然言語なので、それを指す op から、テストの中身は、作れない。粒度（入口一つで確かめるか、フローを通すか）も、決めない。下の「要求のテスト」。LANG_ADR39 の「要求は、ラベルにする。op が、要求を指していれば、その op のテストが、その要求のテスト」は、これが置き換えた: op のテストが通っても、要求が満たされたとは、限らない。
+- **要求には、テストが要る。ただ、三つの段の、どれにも入れない**（同 DESIGN_ADR7）。要求（`plugins/design/spec/prd.hozo`「設計の図の語彙」）は、自然言語なので、それを指す op から、テストの中身は、作れない。粒度（入口一つで確かめるか、フローを通すか）も、決めない。下の「要求のテスト」。LANG_ADR39 の「要求は、ラベルにする。op が、要求を指していれば、その op のテストが、その要求のテスト」は、これが置き換えた: op のテストが通っても、要求が満たされたとは、限らない。
 
 ラベルと、見込み（同 GODESIGN_ADR1、LANG_ADR39）:
 
@@ -34,7 +34,7 @@ Hozo が、仕様から求めるテスト（書かなければならないテス
 - **テストカバレッジで、確かめられる。** 求めるテストが、走ったかを、カバレッジと突き合わせる（下の「担保すること」の二つ目）。
 - **テストコードは、実装がある前提で、書ける。** op から、コードの枠が作れるので、テストコードは、中身がなくても、枠に対して書ける。
 
-この節の細部は、決定 GOHTTP_ADR16、GO_ADR31、GOHTTP_ADR17 が決めた。
+この節の細部は、決定 GOHTTP_ADR12、GO_ADR31、GOHTTP_ADR12 が決めた。
 
 ## 担保すること
 
@@ -120,7 +120,7 @@ Hozo が、仕様から求めるテスト（書かなければならないテス
 
 未決: #378（呼ぶ先の名前空間に単位が二つあるときの組み立て。デコレータのテストの残り。CLI の入口の口）
 
-この節の細部は、決定 GOHTTP_ADR16、GO_ADR31、GOHTTP_ADR17 が決めた。
+この節の細部は、決定 GOHTTP_ADR12、GO_ADR31、GOHTTP_ADR12 が決めた。
 
 ## デコレータのテスト
 
@@ -131,7 +131,7 @@ Hozo が、仕様から求めるテスト（書かなければならないテス
 
 ## E2E テスト
 
-決定 DESIGN_ADR16、GODESIGN_ADR1。DESIGN_ADR4・DESIGN_ADR5 の、Screenplay パターンのインターフェース（人が実装するタスク）は、GODESIGN_ADR1 が置き換えた。
+決定 DESIGN_ADR1、GODESIGN_ADR1。DESIGN_ADR1・DESIGN_ADR1 の、Screenplay パターンのインターフェース（人が実装するタスク）は、GODESIGN_ADR1 が置き換えた。
 
 - **E2E テストは、フローが起点。** フローの op の配線のとおりに、操作の op（ユースケース）を、順に呼ぶ。フローの op と、操作の op の役の持ち主は、`plugins/design/spec/prd.hozo`「設計の図の語彙」。
 - **通る道は、入口から先のコード。** まず、機能入口の op が、順に呼べていることが、確かめられる。続けて、バックエンド、末端の状態の変更まで通り、フロントエンドに戻ってきた結果が、フローの結果として出る。画面を、直に操作する記述は、ない。
@@ -142,7 +142,7 @@ Hozo が、仕様から求めるテスト（書かなければならないテス
 
 テスト用の単位が出す形。フローの名前空間を対象にした単位に、基底と、テストのプラグイン（Go は `go-design`、Rust は `rust-design`。基底に相乗りする）を並べる。プラグインが足すのは、テストを受け取る口だけ: フローごとの、ケースの型（フローの引数、`Given`、`Then`）、フローごとにケースを返すメソッドを並べた口、フローごとにテストを一つ走らせる関数。TS では、まだ出さない（フロントエンドが、TS の基底で出るようになったら、同じ形を、TS で出す）。
 
-口を出すトランスパイラが、言語に依らず守ること（どの op がフローか、口と走らせる関数の振る舞い、フローを断る条件）の持ち主は、語彙 `prd` の約束 `prd.contracts.FlowTests`（`plugins/design/spec/prd.hozo`。決定 DESIGN_ADR43）。言語ごとの口の形の持ち主は、Go は `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ2` と `Requirement.GODESIGN_REQ3`、Rust は `plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ2` と `Requirement.RUSTDESIGN_REQ10`。
+口を出すトランスパイラが、言語に依らず守ること（どの op がフローか、口と走らせる関数の振る舞い、フローを断る条件）の持ち主は、語彙 `prd` の約束 `prd.contracts.FlowTests`（`plugins/design/spec/prd.hozo`。決定 DESIGN_ADR7）。言語ごとの口の形の持ち主は、Go は `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ2` と `Requirement.GODESIGN_REQ3`、Rust は `plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ2` と `Requirement.RUSTDESIGN_REQ10`。
 
 担保の仕方（`CLAUDE.md`「仕様と実装の形の食い違いは、コンパイルエラーにする」の当てはめ）:
 
@@ -155,7 +155,7 @@ Hozo が、仕様から求めるテスト（書かなければならないテス
 
 ## 要求のテスト
 
-決定 DESIGN_ADR17。DESIGN_ADR7 の「要求と、それを指す op の組に、一つ」は、DESIGN_ADR17 が置き換えた。
+決定 DESIGN_ADR7。DESIGN_ADR7 の「要求と、それを指す op の組に、一つ」は、DESIGN_ADR7 が置き換えた。
 
 - **要求ごとに、テストの入れ物を一つ、求める。** 中のケースの数は、決めない。入れ物が何になるかは、言語ごと: Go では、要求ごとのメソッド（中に、サブテストを、いくつでも書ける。`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ4`）。Rust では、要求ごとの trait のメソッド（`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ3`）。
 - **Hozo が出すのは、入れ物の口だけ。** 中身は、すべて、人か AI が書く。どの設計（入口、フロー）を通して確かめるかも、書く人が、要求ごとに選ぶ。
@@ -165,6 +165,6 @@ Hozo が、仕様から求めるテスト（書かなければならないテス
 
 **どの分類のケースが、要求かは、設定で言う**: テストのプラグインのオプションに、要求の分類を並べる（語彙の印にしない理由とともに、持ち主は、約束 `prd.contracts.RequirementTests.Selection`）。
 
-入れ物の口を出すトランスパイラが、言語に依らず守ること（どのケースが要求か、指している設計、どこからも指されていない要求と、要求の分類のない単位の扱い）の持ち主は、語彙 `prd` の約束 `prd.contracts.RequirementTests`（`plugins/design/spec/prd.hozo`。決定 DESIGN_ADR42）。`go-design` が出す口の形（口の置き場、`Requirements`、走らせる `RunRequirements`、指している設計の書き方）の持ち主は、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ4` と `Requirement.GODESIGN_REQ5`。人か AI が書く側は、`Requirements` を満たす型の、要求ごとのメソッド（要求ごとに、一ファイルにするのが、書き方の勧め）。
+入れ物の口を出すトランスパイラが、言語に依らず守ること（どのケースが要求か、指している設計、どこからも指されていない要求と、要求の分類のない単位の扱い）の持ち主は、語彙 `prd` の約束 `prd.contracts.RequirementTests`（`plugins/design/spec/prd.hozo`。決定 DESIGN_ADR7）。`go-design` が出す口の形（口の置き場、`Requirements`、走らせる `RunRequirements`、指している設計の書き方）の持ち主は、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ4` と `Requirement.GODESIGN_REQ5`。人か AI が書く側は、`Requirements` を満たす型の、要求ごとのメソッド（要求ごとに、一ファイルにするのが、書き方の勧め）。
 
 三つの段と、要求のテストに共通して、決めていないこと（テストの名前の細かい形、ラベルから飛ぶ先、カバレッジ、テストのコードの置き場、仕様から決まる確かめ）: 未決: #374

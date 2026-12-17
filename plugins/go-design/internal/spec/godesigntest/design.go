@@ -19,7 +19,7 @@ type Requirements interface {
 	//   - フローの名前空間は、テスト用の単位だけの対象にする（plugins/design/spec/prd.hozo「担い手の種類と、フローの名前空間」）。go-design を並べる単位が、その
 	//     テスト用の単位。
 	//
-	// 決めた決定: GODESIGN_ADR5、DESIGN_ADR43。
+	// 決めた決定: GODESIGN_ADR5、DESIGN_ADR7。
 	// 指している設計: なし
 	GODESIGN_REQ1(t *testing.T)
 	// GODESIGN_REQ2 は、要求 hozo.godesign.Requirement.GODESIGN_REQ2: 出力: 何を、どこに出すか。
@@ -44,7 +44,7 @@ type Requirements interface {
 	//     ケースの名前と説明、prd.ref の引数。型で、形を変えるのは、フローが値を返すかどうかだけ。
 	//   - 継ぎ目は宣言しない。基底の出力（配線、Ops、New）は、変えない。
 	//
-	// 決めた決定: GODESIGN_ADR2。
+	// 決めた決定: GODESIGN_ADR1。
 	// 指している設計: なし
 	GODESIGN_REQ2(t *testing.T)
 	// GODESIGN_REQ3 は、要求 hozo.godesign.Requirement.GODESIGN_REQ3: E2E テストの口: prd.business.flow の付いた op（フロー）ごとに、E2E テストのケースを一つ受け取る口と、それを走らせる関数を出す。
@@ -70,7 +70,7 @@ type Requirements interface {
 	//     名前空間を、どうつなぐか）は、人が書く（HTTP の層を通して走らせる道: 未決: #351）。
 	//   - ケースを取り出すメソッド（c.SignInAndOrder()）は、そのテストの中で、呼ぶ。
 	//
-	// 決めた決定: DESIGN_ADR16、GODESIGN_ADR1、GODESIGN_ADR3、GODESIGN_ADR4、GODESIGN_ADR6、GODESIGN_ADR8、DESIGN_ADR43。
+	// 決めた決定: DESIGN_ADR1、GODESIGN_ADR1、GODESIGN_ADR5、DESIGN_ADR7。
 	// 指している設計: なし
 	GODESIGN_REQ3(t *testing.T)
 	// GODESIGN_REQ4 は、要求 hozo.godesign.Requirement.GODESIGN_REQ4: 要求の、テストの入れ物の口: 要求ごとに、テストの入れ物を一つ受け取る口と、それを走らせる関数を出す。Hozo が担保するのは、要求を
@@ -100,7 +100,7 @@ type Requirements interface {
 	//     走らせる側は、アプリの口を、受け取らない。
 	//   - 要求を、それを確かめる内部の op と、規則の例に結ぶ形: 未決: #176
 	//
-	// 決めた決定: DESIGN_ADR17、GODESIGN_ADR5、GODESIGN_ADR8、GODESIGN_ADR12、DESIGN_ADR42。
+	// 決めた決定: DESIGN_ADR7、GODESIGN_ADR5、DESIGN_ADR7。
 	// 指している設計: なし
 	GODESIGN_REQ4(t *testing.T)
 	// GODESIGN_REQ5 は、要求 hozo.godesign.Requirement.GODESIGN_REQ5: 指している設計: 要求のメソッドのコメントに、その要求を指している設計を、一行で書く。
@@ -111,7 +111,7 @@ type Requirements interface {
 	//   - どこからも指されていない要求は、コメントの一行が `// 指している設計: なし` になる（Requirement.GODESIGN_REQ14（要求は、どれかの設計から指される）が、warning で
 	//     知らせる）。入れ物の口は、指されていなくても、出す。
 	//
-	// 決めた決定: GODESIGN_ADR5、GODESIGN_ADR6、DESIGN_ADR42。
+	// 決めた決定: GODESIGN_ADR5、DESIGN_ADR7。
 	// 指している設計: なし
 	GODESIGN_REQ5(t *testing.T)
 	// GODESIGN_REQ6 は、要求 hozo.godesign.Requirement.GODESIGN_REQ6: フローの op（`@prd.business.flow` の付いた、単位の対象の op）は、`export` を持つ。
@@ -205,7 +205,7 @@ type Requirements interface {
 	//     集める: 単位の対象かどうかにも、名前空間が単位を持つかどうかにも、依らない。
 	//   - 並びは、名前空間の FQN の辞書順、その中は、宣言順。同じ宣言は、一度だけ。
 	//   - トランスパイラは、要求ごとの口のそばに、指している設計の一覧を書く（指している設計がなければ、ないと書く）。入れ物の口は、指されていなくても、出す。
-	//   - `prd.ref` は、辿るための印で、テストの中身は、そこから作らない（決定 DESIGN_ADR17）。
+	//   - `prd.ref` は、辿るための印で、テストの中身は、そこから作らない（決定 DESIGN_ADR7）。
 	//
 	// 指している設計: なし
 	Traces(t *testing.T)

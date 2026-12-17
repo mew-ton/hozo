@@ -1,117 +1,36 @@
-// トランスパイラ go-cli の決定の記録（GOCLI_ADR1〜GOCLI_ADR8）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 相乗りのプラグイン go-cli の決定の記録（1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-cli の決定。GOCLI_ADR1〜GOCLI_ADR8 */
+  /** 相乗りのプラグイン go-cli の決定（1〜99 番台） */
   classify Decision000 of never {
     /**
-     * `go-cli` の `Main` は `package main` ではなく、`Presenter` で表示を差し替えられる（「`@proc.stdio` の付いた op は `select` の `stops` に入れる」は、LANG_ADR17 でなくなった。その op は、基底が、人が実装する葉として出す）
+     * `go-cli` が生成する CLI 骨組み・`Presenter` 分離・JSON 出力・型制限を定める（細部の正本は `plugins/go-cli/spec/go-cli.hozo`）。
+     *
+     * - **`Main` と `Presenter` 分離**: `go-cli` は `package main` を直接出すのではなくライブラリ関数 `Main` と表示差し替え用の `Presenter` インターフェースを生成し、人が書く標準入出力処理は通常の葉 op として基底に任せる。
+     * - **JSON 出力と型制限**: `JSONPresenter` の `Present` / `PresentError` は常に基底 `go` の `runtime.MarshalJSON` で JSON 化する。入力 model のフィールドには `bytes`（`datetime` と同様に文字列 scalar で受ける）および未対応のリテラル型を置けず、診断（`GOCLI_REQ8` / `CLI-3` 等）で断る。
+     *
+     * @adr.context 表示形式を `Main` に直接埋め込むと人間向けテキスト表示やテスト用出力の差し替えができず、また `JSONPresenter` だけ独自に `encoding/json` を呼ぶと基底 `go` の `Base.JSON` 規約とズレる。
+     * @adr.consequence CLI の入出力・表示のテスト容易性が高まり、JSON シリアライズ規約も HTTP や DB と完全に揃う。
+     * @adr.alternative `go-cli` が `package main` と固定の標準出力フォーマットを直接生成する: バイナリの組立てや出力形式のカスタマイズができない
+     * @adr.alternative `bytes` の CLI 引数入力に独自のエンコード形式を決め打ちする: 文字列表現の規約（base64/hex 等）をプラグインが勝手に固定してしまう
      */
     @adr.accepted
     GOCLI_ADR1;
 
     /**
-     * `cli` の語彙: 位置引数は `@cli.arg(<位置>)`（1 から数える。重なりと抜けは、トランスパイラの error。残りを受け取る配列は、いちばん後ろの位置だけ）。名前を取る `@cli.flag` と `@cli.env` は、HTTP_ADR22 の項目の形と同じ決まり（名前を省けば、フィールドの名前）
+     * 語彙 `cli` の位置引数・フラグ・環境変数・例外終了コードの記述規則を定める。
+     *
+     * - **引数・フラグ・環境変数**: 位置引数は 1 始まりの `@cli.arg(<位置>)`（重複・欠番はエラー、可変配列は末尾のみ）、`@cli.flag` と `@cli.env` は名前省略時にフィールド名を使う（決定 HTTP_ADR22 と同様の項目規則）。`@cli.env(name?)` は `ambient` 宣言にも付けられ、プロセス開始時に一度だけ環境変数から読んで全コマンドで共有する。
+     * - **例外の終了コード**: 入口ごとの応答指定（`@cli.exitCode` や `@http.status`）は、例外が入口と別名前空間にあっても例外宣言の隣に書く。
+     *
+     * @adr.context 終了コードをコマンドごとに散在させると同じドメイン例外がコマンドによってバラバラの終了コードになり、また環境変数の読み込みをコマンド入力フィールドだけに限定するとプロセス共通設定を素直に書けない。
+     * @adr.consequence 引数・環境変数・終了コードの定義が宣言箇所に一貫して集約され、仕様の読みやすさが保たれる。
+     * @adr.alternative `@cli.exitCode` をコマンドの `op` 側へ毎回列挙する: 共通例外の終了コードが全コマンドに重複記述される
+     * @adr.alternative `ambient` への `@cli.env` を禁止して全コマンドの入力 model へ環境変数フィールドを足させる: 共通設定が業務入力と混ざる
      */
     @adr.accepted
     GOCLI_ADR2;
-
-    /**
-     * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 7: **穴では、ない。今の形が、正しい。** 入口が、その例外に、どう答えるか（終了コード `@cli.exitCode`、HTTP のステータス `@http.status`）は、例外の宣言の隣に、書く。例外が、入口と、別の名前空間（投げるユースケースの側、型の名前空間）にあっても、同じ。入口が、二つあれば、印が、二つ、並ぶ（語彙ごとに、別のデコレータ: DESIGN_ADR22）。MAIN_ADR1 の「語彙 `cli` のデコレータは、入口の名前空間 `hozo.cli` にだけ、現れる」は、コマンドと、フラグについて、と読む（終了コードは、例外の宣言に付く）。理由: ユースケースの関数（入口の関数）より、上の処理は、プラグインが作る。例外を、どう答えに直すかは、その、プラグインが作る所の話で、材料（印）は、定義の隣にある方が、読める（LANG_ADR281 の考え方）。採らなかった案: 入口の側で、例外を受けて、入口の例外に、言い換える。別の名前空間から、宣言に、印を、後付けできるようにする（LANG_ADR281 と、ぶつかる）。利用者の言葉: 「結局、ユースケース fn（エントリーポイント fn）より上位処理はプラグインが作るでしょ」
-     */
-    @adr.accepted
-    GOCLI_ADR3;
-
-    /**
-     * プラグイン go-cli の持ち主は、プラグインのファイル。生成する CLI の骨組みの形と振る舞いは、go-cli 自身の仕様
-     * plugins/go-cli/spec/go-cli.hozo の要求 hozo.gocli.Requirement のケース（要求の説明そのものが、持ち主）。語彙 cli の宣言と意味は
-     * plugins/go-cli/cli.hozo、マニフェストは plugins/go-cli/hozo-plugin.toml。plugins/go-cli は、一つの Hozo のプロジェクトで、go-design
-     * が作る、要求ごとのテストの口（goclitest.RunRequirements）を、go-cli のテストが満たす。文書 plugins/go-cli/docs/plugin-go-cli.md
-     * が持つのは、受け付けない書き方と診断（「対象」「補う値と制約」「診断」）だけ。
-     *
-     * @adr.context 文書 plugin-go-cli.md の節が、生成するコードの形を言い、テストのコメントが、その見出しを名指ししていた。
-     * 語彙のファイルとマニフェストは、文書の中のコードブロックの写しで、テストが、写しの一致を確かめていた。
-     * @adr.consequence 要求のケースを足すか変えれば、テストの口が変わり、テストを書くまで、コンパイルできない。
-     * 生成したコードを動かすテスト（入力の behavior_test.go）は、どれも、どれかの要求から走る（TestEveryBehaviorIsRequired）。
-     * 写しの一致の確かめ（TestDocsEmbedVocabulary の go-cli の分）と、要求と重なるテスト TestBehavior は、ない。
-     * 受け付けない書き方と診断の持ち主は、LANG_ADR109 が決める。
-     * @adr.alternative 要求のケースを、振る舞いごとに細かく分ける（フラグの形、位置引数、値の変換など）: 文書の見出しとの対応がなくなり、
-     *   コードのコメントの名指しを、一つずつ選び直すことになる。テストの分け方とも合わない
-     * @adr.alternative 要求のケースの説明を、文書の写しにし、持ち主は文書にする（go-http と go-sqlite の要求が、このとき、そうだった）:
-     *   持ち主が仕様にならず、REPO_ADR118 に合わない
-     */
-    @adr.accepted
-    GOCLI_ADR4;
-
-    /**
-     * `JSONPresenter` の `Present` が書く結果の値と、`PresentError` が書く例外の値（`value`）は、パッケージ `runtime` の `MarshalJSON`
-     * （ほかの持ち主の決定 GO_ADR64）で JSON にする。字下げは、`plugins/go-cli/spec/go-cli.hozo` の Requirement.GOCLI_REQ4 のとおり。値の
-     * JSON の形は、`plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`（ほかの持ち主の決定 LANG_ADR102）。
-     *
-     * @adr.context `Present` と `PresentError` は、`json.MarshalIndent` で、Go の型から `encoding/json` が決める形に書いていた。基底は、
-     *   日時の scalar を、名前付きの型（`type Stamp time.Time`。`plugins/go/spec/go.hozo` の Requirement.GO_REQ4 の「scalar」）に写すので、
-     *   `encoding/json` では、その値が `{}` になっていた。リテラルの型のフィールドは、Go の構造体が持たないので、キーが出なかった。
-     * @adr.consequence `go-cli` が書く値の JSON は、語彙 `http` の通信の形（`http.contracts.Wire` の HTTP_REQ2。値の形を Base.JSON に任せる）
-     *   と、同じ形になる。GOCLI_REQ4 の、値の JSON の形を `encoding/json` に任せる行は、成り立たない。
-     * @adr.alternative `go-cli` のための、JSON の形の語彙を足す: 値の JSON の形の持ち主は、言語の基底への約束（Base.JSON）にある
-     * @adr.alternative 値の JSON の形を、Go の型から `encoding/json` に決めさせる: 日時の scalar とリテラルの型の崩れが残り、型の仕組みが
-     *   出力先の語彙を持たない決まり（`docs/requirements.md`「型の仕組みは、出力先の語彙を持たない」）にも反する
-     */
-    @adr.accepted
-    GOCLI_ADR5;
-    /**
-     * `go-cli` の入力の model のフィールドに、核の型 `bytes`（決定 LANG_ADR259）は、置けない。置いた仕様は、`datetime` と同じく、
-     * 断る（`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ8` の「そのほかの型」）。バイト列を受けるなら、文字列の
-     * scalar で受け、人が変換する。
-     *
-     * @adr.context LANG_ADR259 で、核の型に `bytes` が加わった。コマンドラインの引数、フラグ、環境変数は文字で、バイト列を置くには、
-     *   base64、16 進などの、どれで書くかを決めることになる。`GOCLI_REQ8` は、受け付ける型を `string`、`boolean`、`int`、`float` と
-     *   その scalar などに限り、`datetime` も断っていた。
-     * @adr.consequence `GOCLI_REQ8` の「そのほかの型」に、`bytes` が入る。出力は変わらない。
-     * @adr.alternative base64 で書いた引数を、バイト列として読む: 書き方を、コマンドラインの慣習ではなく Hozo が決めることになる
-     * @adr.alternative 引数をファイルの名前として読み、その中身をバイト列にする: 値の出どころを、型から推し量ることになる
-     *   （`plugins/language/docs/requirements.md`「出力を推論しない」）
-     */
-    @adr.accepted
-    GOCLI_ADR6;
-
-    /**
-     * CLI の語彙のデコレータ `cli.env(name?)` は、`ambient` の宣言（決定 LANG_ADR456）にも付けられる。付けた `ambient` の値は、
-     * プロセスの始めに、その環境変数から一度だけ読み、どのコマンドからも同じ値になる。`name` を省けば、フィールドに付けたときと同じく、
-     * 宣言の名前。
-     *
-     * ```
-     * ambient hogeToken: string;          // 付けるデコレータ: cli.env("HOGE_TOKEN")
-     * ambient region: Region?;            // 付けるデコレータ: cli.env("REGION")。なければ none
-     * ```
-     *
-     * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、行末のコメントに書いた。）
-     *
-     * - 環境変数がなく、型が省略可能（`T?`）なら、値は `none`。省略可能でなければ、コマンドを呼ぶ前に、`cli.required` のフィールドが
-     *   与えられないときと同じく、使い方を出して、終了コード 64 で終わる。
-     * - 値の読み方は、フィールドに付けたときと同じ（文字列一つから読める型）。
-     * - `cli.required` と `cli.default` は、`ambient` には付けない。ないときの扱いは、型が省略可能かで決まる。
-     * - コマンドの入力の model のフィールドに付ける `cli.env` は、そのコマンドの引数の代わり（フラグか位置引数がなければ、環境変数から）で、
-     *   今のまま。どのコマンドにも共通の設定は、`ambient` に付ける。
-     *
-     * @adr.context `cli.env` は、コマンドの入力の model のフィールドにだけ付き、フラグか位置引数が与えられなかったときに、環境変数から
-     *   読むものだった。鍵や接続先のような、どのコマンドにも共通の設定を、コマンドごとの入力の model に、毎回書くことになっていた。
-     *   決定 LANG_ADR456 で、`ambient` にデコレータを付けられるようになった。
-     * @adr.consequence `plugins/go-cli/cli.hozo` の `env` の付ける先に `ambient` が加わる。`go-cli` は、`ambient` の値を、プロセスの始めに
-     *   読む。ないときの扱いの要求が加わる（コードは、作業で決める）。
-     * @adr.alternative `ambient` にも `cli.required` と `cli.default` を付ける: `ambient` の型は、値が一つに決まった型で、省略可能かを、
-     *   型で言える。既定値は、仕様に値を書くことになり、決定 LANG_ADR456 が、`ambient` に値を書かないとしたのと合わない
-     */
-    @adr.accepted
-    GOCLI_ADR7;
-
-    /**
-     * リテラルの型を、まだ扱えない所は、`go-cli` が、自分の診断で断る: 今の CLI-3
-     *
-     * 別の案: フラグの形を、先に決めて、断らない
-     */
-    @adr.accepted
-    GOCLI_ADR8;
   }
 }

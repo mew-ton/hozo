@@ -150,7 +150,7 @@ type Requirements interface {
 	//
 	// 解決できなければ `null`。
 	//
-	// この節の細部は、決定 MAIN_ADR134、VSCODE_ADR3 が決めた。
+	// この節の細部は、決定 MAIN_ADR134、VSCODE_ADR2 が決めた。
 	// 指している設計: hozo.lsp.definition
 	Definition(t *testing.T)
 	// Hover は、要求 hozo.lsp.server.Requirement.Hover: ホバー。
