@@ -1,4 +1,4 @@
-// RES_REQ4（main/docs/resolve.md「位置ごとに受け付ける種類」）: implicit の付いた関数（implicit fn / implicit read fn / implicit effect fn）は、
+// RES_REQ4（main/spec/resolve.hozo「位置ごとに受け付ける種類」）: implicit の付いた関数（implicit fn / implicit read fn / implicit effect fn）は、
 // 配線からも、op の calls からも、同じ名前空間でも、直に呼べない。デコレータの implicit calls からだけ呼べる
 namespace a {
   model M { id: string; }

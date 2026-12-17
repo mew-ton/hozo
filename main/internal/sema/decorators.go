@@ -293,7 +293,7 @@ func (a *analyzer) lowerApplication(d *ast.Decorator, site *appSite) (ir.Applica
 }
 
 // overloadFor は、名前の表に残ったデコレータの宣言 sym に、付け先ごとに並べた宣言があれば（決定 LANG_ADR281）、付けた所の種類 kind
-// （分類のケースなら、その分類 caseOf）を付け先に持つ宣言を選ぶ（main/docs/resolve.md「位置ごとに受け付ける種類」の、デコレータの適用の
+// （分類のケースなら、その分類 caseOf）を付け先に持つ宣言を選ぶ（main/spec/resolve.hozo「位置ごとに受け付ける種類」の、デコレータの適用の
 // 名前の行）。並べた宣言がないか、どれも合わなければ sym（合わないことは、呼び手が DEC_REQ1 にする）。
 func (a *analyzer) overloadFor(sym *symbol, kind siteKind, caseOf *ir.Classify) *symbol {
 	for _, o := range sym.overloads {
@@ -423,7 +423,7 @@ func targetsString(dec *ir.Decorator) string {
 	return strings.Join(names, ", ")
 }
 
-// --- 引数（main/docs/types.md「デコレータの引数」） ---
+// --- 引数（main/spec/types.hozo「デコレータの引数」） ---
 
 // lowerArgs は適用の引数を Param に対応付ける。数と名前の違反は code（適用なら DEC_REQ11、別名なら DEC_REQ12）。
 //
@@ -488,7 +488,7 @@ func restParam(dec *ir.Decorator) (ir.Param, bool) {
 }
 
 // paramFor は位置か名前で Param を引く。位置で渡した引数が、残りの引数のほかの Param の数を超えていれば、残りの引数。
-// 残りの引数には名前では渡せない（DEC_REQ11。main/docs/types.md「デコレータの引数」）。
+// 残りの引数には名前では渡せない（DEC_REQ11。main/spec/types.hozo「デコレータの引数」）。
 func (a *analyzer) paramFor(arg *ast.Arg, index int, dec *ir.Decorator, code string) (ir.Param, bool) {
 	rest, hasRest := restParam(dec)
 	fixed := dec.Params
@@ -577,7 +577,7 @@ func (a *analyzer) lowerAnyArg(v *ast.ArgValue, p ir.Param, pt ir.AnyParam, sc *
 			return ir.VariantValue{Union: r.sym.fqn, Arm: r.name}, true
 		}
 		if pt.Of == ir.AnyClassifyCase {
-			// 分類のケース。絞り（分類の名前、対象の型）に合わなければ DEC_REQ7（main/docs/types.md「デコレータの引数」）
+			// 分類のケース。絞り（分類の名前、対象の型）に合わなければ DEC_REQ7（main/spec/types.hozo「デコレータの引数」）
 			if pt.Case != nil {
 				if c, _ := a.lower(r.sym).(*ir.Classify); c != nil && !pt.Case.Matches(c) {
 					a.errorf("DEC_REQ7", term.Span, "引数 %s は、%s を受け取るが、%s.%s は、それに当たらない分類のケース", p.Name, caseKindString(*pt.Case), r.sym.fqn, r.name)
@@ -586,7 +586,7 @@ func (a *analyzer) lowerAnyArg(v *ast.ArgValue, p ir.Param, pt ir.AnyParam, sc *
 			return ir.CaseValue{Classify: r.sym.fqn, Case: r.name}, true
 		}
 		if r.kind == rDecl && r.sym.kind == kindUnion {
-			// set のユニオンは展開して refs にする（main/docs/types.md「デコレータの引数」）
+			// set のユニオンは展開して refs にする（main/spec/types.hozo「デコレータの引数」）
 			sawUnion = true
 			targets = append(targets, a.expandSet(r, kindOf(pt.Of), term.Span)...)
 			continue
@@ -638,7 +638,7 @@ func kindOf(of ir.AnyOf) declKind {
 	return kindException
 }
 
-// checkEffectOn は DEC_REQ7（main/docs/types.md「デコレータの引数」）: `any effect on s.op` が受け付けるのは、宛先が
+// checkEffectOn は DEC_REQ7（main/spec/types.hozo「デコレータの引数」）: `any effect on s.op` が受け付けるのは、宛先が
 // 組み込みの効果で、その state が s、operation が op のものだけ。遷移の効果は、書き込む状態が同じでも受け付けない
 // （操作が宣言から決まらない）。
 func (a *analyzer) checkEffectOn(targets []string, pt ir.AnyParam, p ir.Param, span source.Span) {
@@ -785,7 +785,7 @@ func (a *analyzer) lowerLiteralArg(l *ast.Literal, p ir.Param, pt ir.TypeParam) 
 	return nil, false
 }
 
-// anyAssignable は s が types のどれかに渡せるか（デコレータの引数は、規則 14 の位置: main/docs/types.md「union に入れる」）。
+// anyAssignable は s が types のどれかに渡せるか（デコレータの引数は、規則 14 の位置: main/spec/types.hozo「union に入れる」）。
 // どれかの union で、アームが決まらなければ、span に TYPE_REQ19 を出して、failAmbiguous を返す。
 func (a *analyzer) anyAssignable(s exprType, types []ir.Type, span source.Span) assignFailure {
 	for _, t := range types {
@@ -967,7 +967,7 @@ func (a *analyzer) lowerParam(p *ast.Param, sc *scope) ir.Param {
 }
 
 // lowerParamType は Param の型。型の位置が受け付けるものに加えて、set のユニオンへの ref（`error: ApiError`。
-// main/docs/types.md「デコレータの引数」）も受け付ける。
+// main/spec/types.hozo「デコレータの引数」）も受け付ける。
 func (a *analyzer) lowerParamType(t ast.Type, sc *scope) (ir.Type, bool) {
 	nt, ok := t.(*ast.NamedType)
 	if !ok {

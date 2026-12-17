@@ -644,7 +644,7 @@ func (r *Reader) checkDefault(m *ir.Model, f *ir.Field, lit ir.Literal) {
 	}
 }
 
-// assignable は、リテラル lit を、型 t の位置に渡せるか（main/docs/types.md「互換」の 10 と 2。scalar は、元の核の型で見る）:
+// assignable は、リテラル lit を、型 t の位置に渡せるか（main/spec/types.hozo「互換」の 10 と 2。scalar は、元の核の型で見る）:
 // 文字列は string、整数は int か float、小数は float、真偽値は boolean、期間は Duration。
 func (r *Reader) assignable(lit ir.Literal, t ir.Type) bool {
 	if o, ok := t.(ir.OptionalType); ok {

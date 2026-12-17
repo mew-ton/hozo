@@ -149,7 +149,7 @@ func (c ClassifyCase) IsElse() bool {
 	return false
 }
 
-// Matches は、分類 c のケースが、この絞りに合うか（main/docs/types.md「デコレータの引数」）。分類の名前なら、その分類。
+// Matches は、分類 c のケースが、この絞りに合うか（main/spec/types.hozo「デコレータの引数」）。分類の名前なら、その分類。
 // 対象の型なら、値の分類で、対象の型が、その型と等しいもの。絞りがなければ、どの分類でも。
 func (k CaseKind) Matches(c *Classify) bool {
 	if c == nil {

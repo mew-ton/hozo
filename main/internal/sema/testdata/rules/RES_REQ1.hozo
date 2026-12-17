@@ -1,4 +1,4 @@
-// RES_REQ1: 名前が見つからない（main/docs/resolve.md「診断」）
+// RES_REQ1: 名前が見つからない（main/spec/resolve.hozo「診断」）
 namespace a {
   model User { id: string; }
   model Usr { id: string; }

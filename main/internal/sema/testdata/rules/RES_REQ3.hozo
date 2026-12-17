@@ -1,4 +1,4 @@
-// RES_REQ3: 直前のものから次のセグメントを辿れない（main/docs/resolve.md「診断」）
+// RES_REQ3: 直前のものから次のセグメントを辿れない（main/spec/resolve.hozo「診断」）
 namespace a {
   model Q { page: int; }
   fn g(q: Q, n: int): int;

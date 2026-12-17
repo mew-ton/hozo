@@ -474,7 +474,7 @@ type Requirements interface {
 	// GOHTTP_REQ13 は、要求 hozo.gohttp.Requirement.GOHTTP_REQ13: 経路の op の結果の型は、省略可能な配列でも、省略可能な、インデックスの model でもない。
 	//
 	// 経路の op（`plugins/go-http/spec/go-http.hozo`）の結果の型が、省略可能な配列（`T[]?`）か、省略可能な、インデックスの
-	// model（`Attrs?`。`main/docs/types.md`「インデックスの model」）の仕様は、断る: Go では、どちらも `nil` が「値がない」を表すので、
+	// model（`Attrs?`。`main/spec/types.hozo`「インデックスの model」）の仕様は、断る: Go では、どちらも `nil` が「値がない」を表すので、
 	// 補助 `httpWriteResult`（`Requirement.GOHTTP_REQ2`（出力）の「補助」）は、実行時に、値がない（204）ことと、空である（200）ことを
 	// 見分けられない（二つの応答の持ち主は `plugins/http/spec/http.hozo` の `Wire.HTTP_REQ4`（成功の応答））。書いたものの食い違いなので、出力を型に
 	// 合わせて変えずに、error にする（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。省略可能な model と scalar

@@ -14,7 +14,7 @@ namespace hozo.decisions {
      *
      * その名前が、その位置に書ける分類かは、名前の解決と、検査が決める。
      *
-     * - `match` の `by` の後ろの、要素が一つの `list` と `nullable` は、標準の分類（`main/docs/resolve.md`「位置ごとに受け付ける
+     * - `match` の `by` の後ろの、要素が一つの `list` と `nullable` は、標準の分類（`main/spec/resolve.hozo`「位置ごとに受け付ける
      *   種類」、`main/docs/check.md`「分類」の「標準の分類」）。
      * - `catch (e by list)`、`catch (e by nullable)` は、MATCH_REQ7: 受けた例外の `match` に書ける分類は、例外の分類だけ
      *   （`main/docs/check.md`「分類」の「例外の分類」）。
@@ -23,7 +23,7 @@ namespace hozo.decisions {
      *
      * @adr.context `main/docs/grammar.md`「型」は、`match` の `by` の後ろの `single` を、構文エラー（SYN_REQ3）と決めていた。
      *   `single` は、予約語ではなく、はじめから宣言されている型の名前で、字句としては、ふつうの名前（決定 LANG_ADR259）。`by` の
-     *   後ろの名前が、分類を指すか、その `match` に書ける種類の分類かは、名前の解決（`main/docs/resolve.md`「位置ごとに受け付ける
+     *   後ろの名前が、分類を指すか、その `match` に書ける種類の分類かは、名前の解決（`main/spec/resolve.hozo`「位置ごとに受け付ける
      *   種類」の `match (x by C)` の行）と、検査（MATCH_REQ7）が、決めている。`catch (e by 分類)` の `by` の後ろについては、
      *   どの語を構文で落とすかを、どの文書も、言っていなかった。
      * @adr.consequence `main/docs/grammar.md`「型」の「`single` は、書けない（SYN_REQ3）」は、当たらない。`match (x by single)` は、
@@ -43,7 +43,7 @@ namespace hozo.decisions {
      *   `ambient` の値の宣言（`main/docs/grammar.md`「ambient」の `AmbientDecl`）には、書けない。
      * - **`extends`**: `ambient` を書かない scalar は、`extends` を省けない（`scalar X;` は、構文エラー SYN_REQ3）。`ambient` でない
      *   scalar は、`ambient` の型を元にできない（TYPE_REQ9）。
-     * - **`unknown`**: `ambient` の型の値と、その並び（`Element[]`）の値は、`unknown` の位置に渡せない（`main/docs/types.md`「互換」の
+     * - **`unknown`**: `ambient` の型の値と、その並び（`Element[]`）の値は、`unknown` の位置に渡せない（`main/spec/types.hozo`「互換」の
      *   規則 15）。
      * - **書けない位置**（TYPE_REQ24）: 決定 LANG_ADR456 の、model のフィールド、状態、union のアーム、例外の運ぶ値（例外の引数）に
      *   加えて、`override` の型、インデックスの model の値の型、値の分類の対象。`T?` と `T[]` の中に書いても、同じ。
@@ -67,7 +67,7 @@ namespace hozo.decisions {
      *   `override` の型、インデックスの model の値、値の分類の対象、デコレータの引数に書けるか、標準の分類で分けられるか、境界の
      *   語彙が、どの規則で断るかは、決めていなかった。
      * @adr.consequence `main/docs/grammar.md` の `ScalarDecl` が、`[ "export" ] "ambient" "scalar" Ident [ "extends" Type ] ";"` の形を持つ。
-     *   検査の要求 TYPE_REQ9 が、`ambient` でない scalar の元を見る。要求 TYPE_REQ24 が、書けない位置を断る。`main/docs/types.md`「互換」の
+     *   検査の要求 TYPE_REQ9 が、`ambient` でない scalar の元を見る。要求 TYPE_REQ24 が、書けない位置を断る。`main/spec/types.hozo`「互換」の
      *   規則 15 は、`ambient` の型を除く。HTTP、DB、CLI の語彙は、`ambient` の型のための規則を持たない。
      * @adr.alternative `ambient` の型に、`export` を書かせない: 別のプロジェクトが、同じ外のもの（ブラウザの要素など）を、それぞれ別の型として
      *   宣言することになり、プロジェクトの間で、値を渡せない

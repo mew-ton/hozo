@@ -1,4 +1,4 @@
-// TYPE_REQ13（tests/rules/TYPE_REQ13/ng_1.hozo と同じ。main/docs/types.md「診断」「本体に書けるもの」）: 継承した model の本体に、元の model のフィールドと同じ名前の
+// TYPE_REQ13（tests/rules/TYPE_REQ13/ng_1.hozo と同じ。main/spec/types.hozo「診断」「本体に書けるもの」）: 継承した model の本体に、元の model のフィールドと同じ名前の
 // フィールドを override なしで書いた
 namespace a {
   model User { id: string; name: string; hash: string; }

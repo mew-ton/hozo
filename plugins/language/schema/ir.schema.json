@@ -2662,7 +2662,7 @@
       "type": "object"
     },
     "NarrowBy": {
-      "description": "絞り込みの種類（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping の by、main/docs/types.md「型で決まる絞り込み」）。else は残りのケース `対象 as else`、none はない側のケース `対象 as none`。",
+      "description": "絞り込みの種類（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping の by、main/spec/types.hozo「型で決まる絞り込み」）。else は残りのケース `対象 as else`、none はない側のケース `対象 as none`。",
       "enum": [
         "presence",
         "variant",

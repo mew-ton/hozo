@@ -302,7 +302,7 @@ func sameAtom(x, y ir.Atom) bool {
 	return false
 }
 
-// sameType は、二つの型が等しいか（main/docs/types.md「等しい」）。型は、正規化した後なので、表示の文字列で比べる。
+// sameType は、二つの型が等しいか（main/spec/types.hozo「等しい」）。型は、正規化した後なので、表示の文字列で比べる。
 func sameType(a, b ir.Type) bool {
 	return a != nil && b != nil && ir.Text(a) == ir.Text(b)
 }

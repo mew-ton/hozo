@@ -1,4 +1,4 @@
-// CLI_REQ10: 位置は model。リテラルが、フィールドの型（scalar は元の核の型）に渡せない（main/docs/types.md「互換」の 10）。
+// CLI_REQ10: 位置は model。リテラルが、フィールドの型（scalar は元の核の型）に渡せない（main/spec/types.hozo「互換」の 10）。
 namespace app {
   export scalar Name extends string;
   export scalar Count extends int;

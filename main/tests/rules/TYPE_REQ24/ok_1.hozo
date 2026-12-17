@@ -1,4 +1,4 @@
-// TYPE_REQ24（main/docs/types.md「型の種類」の「ambient の型」）: ambient の型は、op・read・効果・デコレータの引数と戻り値、val、
+// TYPE_REQ24（main/spec/types.hozo「型の種類」の「ambient の型」）: ambient の型は、op・read・効果・デコレータの引数と戻り値、val、
 // ambient の値の型に書ける。その中の T? と T[] も
 namespace a {
   ambient scalar Element;

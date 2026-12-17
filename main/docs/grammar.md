@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-`.hozo` の字句と構文を決める。パーサー（`main/internal/syntax`）はこの文書から書く。構文の意味（何が正しい宣言か）の持ち主は、この文書が節ごとに名指しする文書（`main/docs/check.md`、`main/docs/types.md`、`main/docs/resolve.md`）。この文書で決めた構文上の判断と理由は「決めたこと」にまとめる。
+`.hozo` の字句と構文を決める。パーサー（`main/internal/syntax`）はこの文書から書く。構文の意味（何が正しい宣言か）の持ち主は、この文書が節ごとに名指しする文書（`main/docs/check.md`、`main/spec/types.hozo`、`main/spec/resolve.hozo`）。この文書で決めた構文上の判断と理由は「決めたこと」にまとめる。
 
 記法は EBNF。`=` で定義、`|` で選択、`[ ]` は省略可、`{ }` は 0 回以上の繰り返し、`" "` は終端記号、`( )` はまとまり。
 
@@ -34,7 +34,7 @@ DecoratorRef  = [ QualifiedName "." ] DecoratorName ;
 - 英字と数字は ASCII に限る（「決めたこと」）。予約語は `Ident` にならない。
 - `FieldName` はフィールド名を書く位置の名前で、予約語も書ける（`op: string;`、`{ op: x }`、`res.op`）。使う位置は、model のフィールド（「model」の `Field`。その場で書く model も同じ）、`override` の後ろの名前（「model」の `Override`）、インデックスの model のキーの名前（「model」の `Index`。決定 LANG_ADR259）、レコードリテラルのキー、値のパスの二つ目以降の要素（「配線」）。理由は「決めたこと」。
 - `DecoratorName` はデコレータの名前を書く位置の名前で、予約語も書ける（`decorator effects(…)`、`decorator default(…)`）。`DecoratorRef` はデコレータを指す位置の名前で、最後の要素にだけ予約語を書ける（`@http.default`。同じ名前空間の中なら `@effects(…)`）。使う位置は、デコレータの宣言の名前、適用の `@` の後ろ、別名の `=` の後ろ（「decorator の宣言」）、ドキュメンテーションコメントの `@see` の後ろ。理由は「決めたこと」。
-- `Path` は値を書く位置の名前。先頭は束縛か引数か状態の名前（`Ident`）、残りはその値のフィールド名。構文木の形は `QualifiedName` と同じ。何を指すかは `main/docs/resolve.md`「手続き」。
+- `Path` は値を書く位置の名前。先頭は束縛か引数か状態の名前（`Ident`）、残りはその値のフィールド名。構文木の形は `QualifiedName` と同じ。何を指すかは `main/spec/resolve.hozo`「手続き」。
 - 字句解析は、先頭が予約語でなければ `.` で続く要素を予約語も含めて一つの字句にまとめ、`QualifiedName` か `Path` かは構文解析が位置で決める。`QualifiedName` の位置で二つ目以降の要素が予約語なら構文エラー。`DecoratorRef` の位置では、最後の要素だけが予約語でよく、要素が一つで予約語のとき（`@effects`）は、その予約語の字句をそのまま名前として読む。
 
 ### 予約語
@@ -55,7 +55,7 @@ DecoratorRef  = [ QualifiedName "." ] DecoratorName ;
 
 `default` は、どの生成規則も使わない予約語: 書けるのは `FieldName` と `DecoratorName` の位置（`@http.default(1)`）だけ。予約したままにする理由は「決めたこと」。
 
-**核の型と形の名前は、予約語ではない**（決定 LANG_ADR259）。`string` `boolean` `int` `float` `datetime` `date` `time` `duration` `unknown` `void` `never` `list` `nullable` `single` の 14 語は、はじめから宣言されている、型の名前で、字句としては `Ident`。型の位置でだけ、その型になり（「型」）、名前の位置（引数、`val`、関数、状態、名前空間の要素）には、ふつうの名前として書ける（`fn f(date: date)`、`val time = …`、`fn list()`）。同じ名前の型と分類は、宣言できない（`main/docs/resolve.md`「診断」の RES_REQ7）。
+**核の型と形の名前は、予約語ではない**（決定 LANG_ADR259）。`string` `boolean` `int` `float` `datetime` `date` `time` `duration` `unknown` `void` `never` `list` `nullable` `single` の 14 語は、はじめから宣言されている、型の名前で、字句としては `Ident`。型の位置でだけ、その型になり（「型」）、名前の位置（引数、`val`、関数、状態、名前空間の要素）には、ふつうの名前として書ける（`fn f(date: date)`、`val time = …`、`fn list()`）。同じ名前の型と分類は、宣言できない（`main/spec/resolve.hozo`「診断」の RES_REQ7）。
 
 次の語は予約しない。決まった位置でだけ意味を持ち、それ以外では `Ident` になる（文脈キーワード）。
 
@@ -151,7 +151,7 @@ ArgTerm   = Literal | QualifiedName ;
 - 位置で渡す引数（`@http.status(401)`）と名前で渡す引数（`@http.header(name: "Authorization")`）を混ぜられる（`@browser.page.route("/orders", from: query, onInvalid: transitionToOrders)`）。名前で渡す引数の後ろに位置で渡す引数は書けない（「決めたこと」）。
 - `ArgTerm` の `|` は、一つの引数に渡す、その場で書いた union（`http.NetworkError | http.ServerError`: 「このどれか」。§11.2。決定 LANG_ADR259）。名前を付けた union（`union U { A; B; }`）を渡すのと、同じ意味。引数の並びの `,` は引数を区切るので、一つの引数の中の union は `|` で書く（節の並びの区切りは `,`。「op」）。`[ ]` はリスト（`["orders", query]`。§11.1）。
 - `QualifiedName` が何を指すか（宣言、op の引数、デコレータの引数、ユニオンのアーム、分類のケース）は名前の解決が決める。分類のケースは、分類の名前に続けて書く（`@prd.usecase.of(Actor.Customer)`）。
-- 宣言が残りの引数（「decorator の宣言」の `RestParam`）を持つデコレータには、ほかの引数の数を超えて位置で渡した値が、書いた順に、残りの引数に入る（`decorator effects(...targets: any effect)` に `@effects(createOrder, notifyUser)`）。0 個でもよい。残りの引数には、名前では渡せない（DEC_REQ11。`main/docs/types.md`「デコレータの引数」）。
+- 宣言が残りの引数（「decorator の宣言」の `RestParam`）を持つデコレータには、ほかの引数の数を超えて位置で渡した値が、書いた順に、残りの引数に入る（`decorator effects(...targets: any effect)` に `@effects(createOrder, notifyUser)`）。0 個でもよい。残りの引数には、名前では渡せない（DEC_REQ11。`main/spec/types.hozo`「デコレータの引数」）。
 
 ### model
 
@@ -166,18 +166,18 @@ Override    = [ DocComment ] { Decorator } "override" FieldName [ ":" ( Type | "
 
 - 省略可能なフィールドは型の `?` で書く（`token: Token?`）。名前に `?` を付ける書き方はない（「決めたこと」）。
 - フィールドに既定値は書けない（`page: PosInt = 1`。なくした書き方。「決めたこと」）。パーサーは、型の直後に `=` が来たら、値がないときに何を入れるかは境界のデコレータで言うこと（`@http.default(1)`、`@cli.default(1)`）をメッセージで示して SYN_REQ3 にする。
-- `extends` を持つ model は、既存の model を継承した別の型（`model PublicUser extends User { override hash: never; }`）。本体が空でもよい（`model Admin extends User { }`）。何を受け継ぎ、本体に何を書けるかは `main/docs/types.md`「継承した model」。
+- `extends` を持つ model は、既存の model を継承した別の型（`model PublicUser extends User { override hash: never; }`）。本体が空でもよい（`model Admin extends User { }`）。何を受け継ぎ、本体に何を書けるかは `main/spec/types.hozo`「継承した model」。
 - `Override` は、元の model のフィールドに触れるメンバー。形は三つ。
 
   | 形 | 意味 |
   |---|---|
   | `@db.key override id;` | 型を変えず、デコレータを足す |
-  | `override status: StatusOrPending;` | 型を変える（変えられる形は `main/docs/types.md`「継承した model」） |
-  | `override hash: never;` | そのフィールドをなくす: 入る値が一つもない型（`never`）にするので、フィールドがない（`main/docs/types.md`「型の種類」の「never」） |
+  | `override status: StatusOrPending;` | 型を変える（変えられる形は `main/spec/types.hozo`「継承した model」） |
+  | `override hash: never;` | そのフィールドをなくす: 入る値が一つもない型（`never`）にするので、フィールドがない（`main/spec/types.hozo`「型の種類」の「never」） |
 
 - メンバーの頭（`DocComment` とデコレータの後ろ）の `override` は、直後が `:` ならフィールドの名前（`override: string;`。`FieldName` は予約語も書ける）、そうでなければ `Override` の頭。`override override: never;` は、`override` という名前のフィールドをなくす。
-- `Override` は文法ではどの `ModelBody` にも書けるが、`extends` のない model と、その場で書く model（「union」）には元の model がないので、検査でエラーになる（TYPE_REQ10。`main/docs/types.md`「診断」）。
-- `Index` を書いた model は、**インデックスの model**: キーが決まっていない構造で、キーから、値を引く（`model Attrs { [name: string]: string[]; }`。決定 LANG_ADR259）。`[` の後ろの名前は、キーが何かを言う、説明のための名前（JSON にも、生成するコードにも、出ない）で、予約語も書ける（`model Seams { [decorator: string]: string; }`。`FieldName`）。型の規則は `main/docs/types.md`「インデックスの model」。
+- `Override` は文法ではどの `ModelBody` にも書けるが、`extends` のない model と、その場で書く model（「union」）には元の model がないので、検査でエラーになる（TYPE_REQ10。`main/spec/types.hozo`「診断」）。
+- `Index` を書いた model は、**インデックスの model**: キーが決まっていない構造で、キーから、値を引く（`model Attrs { [name: string]: string[]; }`。決定 LANG_ADR259）。`[` の後ろの名前は、キーが何かを言う、説明のための名前（JSON にも、生成するコードにも、出ない）で、予約語も書ける（`model Seams { [decorator: string]: string; }`。`FieldName`）。型の規則は `main/spec/types.hozo`「インデックスの model」。
 - 本体に書けるのは、`Member` の並びか、`Index` 一つの、どちらか。`Index` と `Member` を混ぜる、`Index` を二つ書く、`Index` にデコレータか `DocComment` を付ける、`extends` を持つ model に `Index` を書く、その場で書く model（「union」の `ArmType`）に `Index` を書く、は、どれも SYN_REQ3。
 - `Record<K, V>` は書けない（なくした書き方。「決めたこと」）。パーサーは、型の位置に、`Record` という名前と、その直後の `<` が来たら、インデックスの model を宣言して、その名前を書くことをメッセージで示して SYN_REQ3 にする。`Record` は、予約語ではなく、ふつうの名前として宣言できる。
 - `model A is B omit f;` は書けない（なくした書き方。「決めたこと」）。パーサーは、`model` の名前の直後に `is` という識別子が来たら、`extends` と `override f: never;` で書くことをメッセージで示して SYN_REQ3 にする。
@@ -189,7 +189,7 @@ ScalarDecl = [ "export" ] "scalar" Ident "extends" Type ";"
            | [ "export" ] "ambient" "scalar" Ident [ "extends" Type ] ";" ;
 ```
 
-- 頭に `ambient` を書いた scalar は、`ambient` の型（決定 LANG_ADR456）: 設計で表せない、固有の型で、設計は、その中を知らない。`extends` を省ける。意味と、書ける所と、`extends` に書ける型は `main/docs/types.md`「型の種類」の「ambient の型」。
+- 頭に `ambient` を書いた scalar は、`ambient` の型（決定 LANG_ADR456）: 設計で表せない、固有の型で、設計は、その中を知らない。`extends` を省ける。意味と、書ける所と、`extends` に書ける型は `main/spec/types.hozo`「型の種類」の「ambient の型」。
 - `ambient` を書かない scalar の `extends` は、省けない（SYN_REQ3。決定 LANG_ADR501）。
 - `ambient` の次の字句が `scalar` なら、この宣言。値の宣言は、「ambient」の `AmbientDecl`。
 
@@ -210,7 +210,7 @@ ArmType     = Type | ModelBody ;
 
 `Ready: { userName: string; }`（アームと型）、`Unavailable: OrdersUnavailable;`（アームと宣言済みの model）、`server.Unauthorized;`（例外や効果の集合。§6.4）の三つの書き方。
 
-決まった値の集まり（列挙）は、アームの型に、リテラルの型（「型」の `LiteralType`）を書く。アームの名前が、値の名前になる。同じ値のリテラルの型を、二つのアームに書けば UNION_REQ2（`main/docs/types.md`「リテラルの型」）。
+決まった値の集まり（列挙）は、アームの型に、リテラルの型（「型」の `LiteralType`）を書く。アームの名前が、値の名前になる。同じ値のリテラルの型を、二つのアームに書けば UNION_REQ2（`main/spec/types.hozo`「リテラルの型」）。
 
 ```
 union Severity {
@@ -270,7 +270,7 @@ implicit effect fn put(row: unknown);
 - `effect fn` の `throws` は、その効果が投げる、仕様の例外（決定 LANG_ADR187。意味は `main/docs/check.md`「状態に触れるもの」の「read と効果」）。`effects` の前に、一つだけ書ける。要素は op の `throws` と同じ（「decorator の宣言」の `ExcRef`）で、関係の節（`prevents effects`、`keeps effects`）は書けない: 投げたとき、その効果は、いつも、起きていない。
 - `reads` と `effects` は、どの種類でも、同じ関係を言う: その関数が、状態を読むこと、変えること（`main/docs/check.md`「状態に触れるもの」）。`read fn` と `effect fn` では、その関数が直に触れる先。op では、本体または `calls` が呼ぶものの合わせたもので、葉（本体のない op。`@extern` を除く）には書けない（STATE_REQ5。「op」）。
 - 引数がなくても、`()` を書く（配線から `名前()` と呼ぶものだから）。
-- 効果が返せるのは `void` だけで、`read` は `void` と `never` を返せない（TYPE_REQ17。`main/docs/types.md`「診断」）。
+- 効果が返せるのは `void` だけで、`read` は `void` と `never` を返せない（TYPE_REQ17。`main/spec/types.hozo`「診断」）。
 - なくした書き方は、新しい書き方をメッセージで示して SYN_REQ3 にする:
 
   | なくした書き方 | 新しい書き方 |
@@ -377,7 +377,7 @@ CaseTyping      = Type "as" ( Type | "else" | "none" )
 ClassifySubject = "never" | "any" "exception" | Type { "," Type } ;
 ```
 
-対象は、`never` か、`any exception` か、三つの種類のどれか。三つの種類は、名前の解決で決まる（`main/docs/resolve.md`「位置ごとに受け付ける種類」）。合わない並びはエラー（検査 CLS_REQ3）。
+対象は、`never` か、`any exception` か、三つの種類のどれか。三つの種類は、名前の解決で決まる（`main/spec/resolve.hozo`「位置ごとに受け付ける種類」）。合わない並びはエラー（検査 CLS_REQ3）。
 
 | 対象 | 例 | 分類の種類 |
 |---|---|---|
@@ -388,7 +388,7 @@ ClassifySubject = "never" | "any" "exception" | Type { "," Type } ;
 | `any exception` | `classify Failure of any exception { Refused: any exception as psp.Declined \| psp.Expired; Other: any exception as else; }` | 例外の分類（受けた例外を、型で分ける。同「例外の分類」） |
 
 - ケースは、どれも名前を持つ（`classify Role of Member { Admin; Regular; }`）。宣言したケースが、その分類のすべて（`main/docs/check.md`「閉じた分類」）。
-- `CaseTyping` は、そのケースのときに対象が何の型になるかを書く（`Registered: findUser as type.User;`）。`as` の前は対象の一つで、宣言の `of` の後ろと同じに書く（値の分類なら同じ型、op の分類ならその op、状態の分類なら対象の状態の一つ）。`as` の後ろはそのケースでの型。意味と、書ける型は `main/docs/check.md`「分類」と `main/docs/types.md`「絞り込み」。
+- `CaseTyping` は、そのケースのときに対象が何の型になるかを書く（`Registered: findUser as type.User;`）。`as` の前は対象の一つで、宣言の `of` の後ろと同じに書く（値の分類なら同じ型、op の分類ならその op、状態の分類なら対象の状態の一つ）。`as` の後ろはそのケースでの型。意味と、書ける型は `main/docs/check.md`「分類」と `main/spec/types.hozo`「絞り込み」。
 - `as` の後ろの `else` は、型の代わりに「残り」を言う（`Unregistered: findUser as else;`）: 対象が、ほかのケースが `as` に書いた型のどれにも当たらないとき。`else` は予約語で、書けるのは、この位置と、`match` の最後のアームの頭（「配線」の `ElseArm`）と、行の遷移の矢印の後ろ（「exception / effect / read」の `RowClause`）だけ。書ける分類と意味は `main/docs/check.md`「分類」の「残りのケース」。
 - `as` の後ろの `none` は、型の代わりに「値がない」を言う（`Absent: Order? as none;`）: 対象に値がないとき。`none` は、配線の値（「配線」の `Atom`）と同じ予約語。書ける分類と意味は `main/docs/check.md`「分類」の「ない側のケース」。
 - 状態の分類は、一つのケースに複数の対象の型を `,` で並べられる（`Ready: token as Token, profile as Profile;`）。
@@ -460,7 +460,7 @@ ImplicitCallsClause = "implicit" "calls" CallTarget { "," CallTarget } ;   (* im
 - `for` の後ろは、型ではなく、付ける先の種類の一覧で、区切りは `,`（`for scalar, field`）。節の並び（`throws`、`catches`、`reads`、`effects`。「op」）と、同じ決まり。パーサーは、`for` の対象の後ろに `|` が来たら、区切りは `,` であることをメッセージで示して SYN_REQ3 にし、`,` として読み進める（なくした書き方。「決めたこと」）。
 - `any` は、「どれでも」を言う語（決定 LANG_ADR259）。`for` の後ろに書くのは、種類（`for effect`）。`:` の後ろに書くのは、型。`any <種類>` は、種類から、型を作る: その種類の宣言なら、どれでも（`error: any exception`）。なので、付ける先には `any` を書かず、引数の種類には、書く。
 - `ThrowsClause` と `CatchesClause` の順序と回数は文法では縛らない（`catches X recovers throws Y`。§8.1）。差し引きは検査が計算する（DEC_REQ6）。
-- `Target` の `param` は、関数（op、`exception`、`effect`、`read`）の引数に付けるデコレータ（`OpParam` の `Decorator`。決定 LANG_ADR281）。付け先ごとに、同じ名前で、引数の並びの違う宣言を並べられる（付け先が重なれば RES_REQ6。付けた所で、どの宣言を選ぶかは `main/docs/resolve.md`「位置ごとに受け付ける種類」の、デコレータの適用の名前の行）:
+- `Target` の `param` は、関数（op、`exception`、`effect`、`read`）の引数に付けるデコレータ（`OpParam` の `Decorator`。決定 LANG_ADR281）。付け先ごとに、同じ名前で、引数の並びの違う宣言を並べられる（付け先が重なれば RES_REQ6。付けた所で、どの宣言を選ぶかは `main/spec/resolve.hozo`「位置ごとに受け付ける種類」の、デコレータの適用の名前の行）:
 
   ```
   @repeatable decorator where(column: string, value: string | int | float | boolean) for read fn: implicit calls internal.where;
@@ -477,12 +477,12 @@ ImplicitCallsClause = "implicit" "calls" CallTarget { "," CallTarget } ;   (* im
   | `case of any` | どの分類でもよい。そのケース（対象が、op や状態の分類も含む） |
   | `case` | `case of any` の省略。同じ意味 |
   | `case of never` | 対象のない分類（「classify」）の、ケース |
-  | `case of Order` | 対象の型が `Order` の分類の、ケース。当たるのは、値の分類で、対象の型が、書いた型と等しいもの（`main/docs/types.md`「型」の「等しい」） |
+  | `case of Order` | 対象の型が `Order` の分類の、ケース。当たるのは、値の分類で、対象の型が、書いた型と等しいもの（`main/spec/types.hozo`「型」の「等しい」） |
   | `case of Actor` | 分類 `Actor` の、ケース（別の名前空間の分類は、修飾して書く） |
 
-  - `of` の後ろの名前が、型か、分類かは、名前の解決が決める（`main/docs/resolve.md`「位置ごとに受け付ける種類」）。op や、状態の名前は、書けない。
+  - `of` の後ろの名前が、型か、分類かは、名前の解決が決める（`main/spec/resolve.hozo`「位置ごとに受け付ける種類」）。op や、状態の名前は、書けない。
   - ここの `any` は、型ではなく、「どの型でも」を言う語（遷移の `as any`、`-> any` と、同じ役）。ほかの型の位置（フィールド、引数、戻り値）に、`any` は書けない。
-  - **引数種類の末尾の `?` は省略可能の印**（`ParamType` の `?`）: `any case?`、`any case of any?`、`any case of never?`、`any case of Order?` はいずれも省略可能引数。`any case of Order?` の `?` は対象の型ではなく引数型全体の `nullable`（`main/docs/types.md`「形の書き方」）。内側の `?`（`any case of Order?[]`）は型の一部。
+  - **引数種類の末尾の `?` は省略可能の印**（`ParamType` の `?`）: `any case?`、`any case of any?`、`any case of never?`、`any case of Order?` はいずれも省略可能引数。`any case of Order?` の `?` は対象の型ではなく引数型全体の `nullable`（`main/spec/types.hozo`「形の書き方」）。内側の `?`（`any case of Order?[]`）は型の一部。
   - **型で絞る形の対象に、省略可能な型は、書けない**（いちばん外が `?` か、`nullable<…>` の型。SYN_REQ3）: 付ける先の `for case of Order?`、`for case of nullable<Order>`、引数の種類の `any case of nullable<Order>`、`any case of Order??`。省略可能な型を対象にする分類（`classify Known of User?`）のケースは、名前で絞る（`case of Known`）。メッセージは、その書き方を示す。
 - **`union`・`classify`・`decorator` の宣言にも付けられる**（決定 LANG_ADR281）: 付け先にこれらを書いたデコレータは各宣言の前に置ける（例: `decorator decided(...decisions: any case of never) for union, classify, decorator;`）。`namespace` と `bind` には引き続き付けられない（「ファイルと宣言」）。
   - デコレータ宣言に付けた印はその宣言自身に付くだけで、そのデコレータの適用先には移らない。自己適用や相互適用も可。
@@ -515,16 +515,16 @@ decorator fn audited(next: fn) {
 export fn post(in: PostInput): PostOk { … }
 ```
 
-- **本体のあるデコレータは、包んだ関数を、最初の引数で受け取る**（`WrappedParam`。同 LANG_ADR281）。見分けるのは、型の位置の `fn` で、名前は、書く人が付ける（上の例は `next`）。付ける側は、この引数を書かない: 引数の数、位置、名前の対応（`main/docs/types.md`「呼び出しの引数」、`main/docs/check.md`「デコレータ」）は、この引数を数えずに決まり、IR の `Decorator.params` にも入らない（`plugins/language/spec/ir-spec.hozo`「decorator」）。
+- **本体のあるデコレータは、包んだ関数を、最初の引数で受け取る**（`WrappedParam`。同 LANG_ADR281）。見分けるのは、型の位置の `fn` で、名前は、書く人が付ける（上の例は `next`）。付ける側は、この引数を書かない: 引数の数、位置、名前の対応（`main/spec/types.hozo`「呼び出しの引数」、`main/docs/check.md`「デコレータ」）は、この引数を数えずに決まり、IR の `Decorator.params` にも入らない（`plugins/language/spec/ir-spec.hozo`「decorator」）。
 - **本体があるなら、この引数を、必ず書く。本体がないなら、書けない**（`main/docs/check.md`「デコレータ」の DEC_REQ24）。本体のないデコレータは、プラグインが解釈するので、呼ぶ所がない。ほかの引数と同じ名前も、付けられない（同）。
 - **`fn` を型の位置に書けるのは、ここだけ**: `decorator fn` の、最初の引数。二つ目以降の引数、残りの引数、`for` の形のデコレータの引数、関数の引数、フィールド、`val` の型に書けば、SYN_REQ3（Hozo に、関数を値として渡す書き方は、ない）。`?` も `[]` も、付けられない（同）。
 - **この引数の呼び出し（`next()`）が、包んだ op の中身を呼ぶ。** 二つ以上のデコレータを重ねた op での、外と内の順の持ち主は、約束 `language.contracts.Base.DecoratorOrder`。
-- **本体の中では、この名前が、同じ名前の op、`read`、効果を隠す**（`main/docs/resolve.md`「手続き」の 1.1）。本体の外では、この名前に、何の意味もない。`proceed` も、ふつうの名前（前は、`proceed()` という決まった書き方だった。同 LANG_ADR281 が、なくした）。
+- **本体の中では、この名前が、同じ名前の op、`read`、効果を隠す**（`main/spec/resolve.hozo`「手続き」の 1.1）。本体の外では、この名前に、何の意味もない。`proceed` も、ふつうの名前（前は、`proceed()` という決まった書き方だった。同 LANG_ADR281 が、なくした）。
 - **包んだ関数呼び出し（`next()`）を書ける位置は 2 箇所だけ**: 文（アームのブロック内を含む）と `match` アーム本体（`Allowed => next();`）。引数は書けず、値も返さない。
   - `val` への代入・`return`・呼び出し引数・非呼び出し位置（`val x = next;`）・`for`/`disjoint`/`catch` 内には書けない（DEC_REQ15）。`try` ブロック内に書くなら先頭の文のみ。
 - **本体に、`return` は、書けない**（同 DEC_REQ17）。op の結果は、そのまま、呼び元に返る。
 - **どの道も、包んだ関数を、ちょうど一度呼ぶか、例外を投げる**（同 DEC_REQ16）。
-- **本体の中の名前は、デコレータを宣言した名前空間で、解決する**（`main/docs/resolve.md`「スコープ」）。包んだ関数の引数のほかの引数のうち、値の型のもの（`max: int`）は、本体の中で、値として読める。`any <種類>` の引数は、本体では、まだ、使えない（同 DEC_REQ19）。本体で、まだ書けないもの（`any` の引数、例外を受けて別の振る舞いにする処理、包んだ関数を何度も呼ぶこと、包んだ op の引数と結果を読むこと）を、書けるようにするか（未決: #292）。
+- **本体の中の名前は、デコレータを宣言した名前空間で、解決する**（`main/spec/resolve.hozo`「スコープ」）。包んだ関数の引数のほかの引数のうち、値の型のもの（`max: int`）は、本体の中で、値として読める。`any <種類>` の引数は、本体では、まだ、使えない（同 DEC_REQ19）。本体で、まだ書けないもの（`any` の引数、例外を受けて別の振る舞いにする処理、包んだ関数を何度も呼ぶこと、包んだ op の引数と結果を読むこと）を、書けるようにするか（未決: #292）。
 - 本体の意味（付けた所で、広げたものとして計算する）の持ち主は、`main/docs/check.md`「デコレータの本体」。
 
 ### op
@@ -562,7 +562,7 @@ OpMark     = "@extern" "(" Quoted ")" ;   (* 核の印。引数は、既存の�
 - `effects` の要素（`EffectElem`）は、`effect` の宣言の名前（効果のユニオンの名前でもよい）か、基底の状態の組み込みの効果を直に書いた `状態.操作`（`effects users.post`）。分類の遷移は、直には書けない（名前の付いた `effect` の宣言にだけ書ける）。
 - `reads` の要素（`ReadElem`）は、`read` の宣言の名前か、直に書いた状態の名前（`reads users`）。
 - `calls` の要素（`CallTarget`）は、配線の呼び出しと同じく、op、`ambient fn`、`read` の宣言、`effect` の宣言、または同じ名前空間の基底の状態の組み込みの効果 `状態.操作`（決定 LANG_ADR444）。
-- 要素が名前か、直に書いたものかは、名前の解決が決める（`main/docs/resolve.md`「位置ごとに受け付ける種類」）。節の要素と、配線の本体・`calls` が行ったものとの対応は `main/docs/check.md`「節に書く要素」、`reads` の意味は同「reads」。
+- 要素が名前か、直に書いたものかは、名前の解決が決める（`main/spec/resolve.hozo`「位置ごとに受け付ける種類」）。節の要素と、配線の本体・`calls` が行ったものとの対応は `main/docs/check.md`「節に書く要素」、`reads` の意味は同「reads」。
 - パーサーは、`throws` / `catches` / `effects` / `reads` / `calls` の並びの要素の後ろに `|` が来たら、区切りは `,` であることをメッセージで示して SYN_REQ3 にし、`,` として読み進める（なくした書き方。「決めたこと」）。
 - `ThrowsClause` は何度でも書ける（§7.3「状態の違う例外は `throws` を複数行に分けて書く」）。`Relation` は、その節に並べた例外すべてに掛かる。
 
@@ -600,21 +600,21 @@ CoreType    = "string" | "boolean" | "int" | "float" | "datetime" | "date" | "ti
   | `duration` | 時間の長さ。リテラル `5m`、`30s` の型（「字句」の `Duration`） |
 
   その言語の型、通信の上の形、保存の形に写すのは、基底とプラグイン（Go は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`、`plugins/go-http/spec/go-http.hozo`、`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ3`）。
-- **`unknown`** は、形を、仕様が知らない値の型（決定 LANG_ADR259）。意味、渡し方、書けない位置は `main/docs/types.md`「型の種類」の「unknown」。
-- `Time` と `Duration` は、核の型の名前ではなくなった。ふつうの名前として読み、宣言がなければ、RES_REQ1 が、今の語を示す（`main/docs/resolve.md`「手続き」の 1.7）。
-- **リテラルの型**（`LiteralType`）は値がそのリテラル一つだけの型（`severity: "error";`、`fn retry(times: 3): void;`）。文字列・整数・小数・真偽のリテラルを任意の `Type` 位置に書ける（`Duration` は不可: SYN_REQ3）。意味は `main/docs/types.md`「リテラルの型」、値の集まりは `union` で書く（「union」）。
-- 形の語で書いた `single<T>`、`nullable<T>`、`list<T>` が、もとの形で、`T`、`T?`、`T[]` は、その省略形（決定 LANG_ADR259）。`Type` を書けるどの位置にも、どちらでも書け、IR では同じ型になる（`main/docs/types.md`「形の書き方」）。
+- **`unknown`** は、形を、仕様が知らない値の型（決定 LANG_ADR259）。意味、渡し方、書けない位置は `main/spec/types.hozo`「型の種類」の「unknown」。
+- `Time` と `Duration` は、核の型の名前ではなくなった。ふつうの名前として読み、宣言がなければ、RES_REQ1 が、今の語を示す（`main/spec/resolve.hozo`「手続き」の 1.7）。
+- **リテラルの型**（`LiteralType`）は値がそのリテラル一つだけの型（`severity: "error";`、`fn retry(times: 3): void;`）。文字列・整数・小数・真偽のリテラルを任意の `Type` 位置に書ける（`Duration` は不可: SYN_REQ3）。意味は `main/spec/types.hozo`「リテラルの型」、値の集まりは `union` で書く（「union」）。
+- 形の語で書いた `single<T>`、`nullable<T>`、`list<T>` が、もとの形で、`T`、`T?`、`T[]` は、その省略形（決定 LANG_ADR259）。`Type` を書けるどの位置にも、どちらでも書け、IR では同じ型になる（`main/spec/types.hozo`「形の書き方」）。
 - 型の中に、その場で書ける、構造を持つ型は、形の語だけ。キーが決まっていない構造は、インデックスの model を宣言して、その名前を書く（「model」）。
 
-- `T on C.K` は、分類のケースで**絞り込んだ型**: 「`T` で、分類 `C` の、ケース `K` にあるもの」（`fn capture(payment: Payment on Standing.Held)`。決定 LANG_ADR190）。いくつかのケースは、`|` で並べる（`Payment on Standing.Held | Standing.Prepaid`: 「`Held` か `Prepaid`」）。意味と、渡し方は `main/docs/types.md`「型の種類」「互換」。
+- `T on C.K` は、分類のケースで**絞り込んだ型**: 「`T` で、分類 `C` の、ケース `K` にあるもの」（`fn capture(payment: Payment on Standing.Held)`。決定 LANG_ADR190）。いくつかのケースは、`|` で並べる（`Payment on Standing.Held | Standing.Prepaid`: 「`Held` か `Prepaid`」）。意味と、渡し方は `main/spec/types.hozo`「型の種類」「互換」。
 - `on` は、型の後ろ（`[]` と `?` の後ろ）に、一度だけ書ける。`on` の後ろには、`[]` も `?` も続けない: 絞り込んだ型の並びは、`list<Order on Stage.Draft>` と書く。`CaseRef` は、分類の名前と、ケースの名前を `.` でつないだもの（要素が一つだけの名前は、構文エラー）。
 - `on` の後ろの `|` は、「A か B」（「decorator の宣言」の `|` と、同じ読み方）。型そのものの union（`x: A | B`、`x: "a" | "b"`）は、書けない（SYN_REQ3）: `T on K1 | K2` は、型は `T` のままで、出力する言語では、ただの `T` になる。型の集まりは、名前を付けた `union` で書く（「union」）。
 - `T on C.K` は書けない（なくした書き方。「決めたこと」）。パーサーは、型の位置に、名前と、その直後の `<` が来たら、`T on C.K` と書くことをメッセージで示して SYN_REQ3 にする。`<>` は、形の語（`list<T>`、`nullable<T>`、`single<T>`）だけのもの。
 - その場で書く model（`ModelBody`）は `Type` ではなく、`ArmType`（ユニオンのアーム）にだけ置ける。
 - `void` は `ReturnType` にだけ書ける。
-- `never` は、値が一つもない型。書ける所は、四つ: `ReturnType`、`Override` の型（「model」）、`classify` の対象（「classify」）、`CaseKind` の `of` の後ろ（「decorator の宣言」）。どれも、同じ意味から読む（`main/docs/types.md`「型の種類」の「never」）。
+- `never` は、値が一つもない型。書ける所は、四つ: `ReturnType`、`Override` の型（「model」）、`classify` の対象（「classify」）、`CaseKind` の `of` の後ろ（「decorator の宣言」）。どれも、同じ意味から読む（`main/spec/types.hozo`「型の種類」の「never」）。
 - `match` の `by` の後ろの `list` / `nullable` は型ではなく標準分類の名前（「配線」）。要素が 1 つの `list`/`nullable` はこの位置でも常に標準分類となる。
-  - `match`/`catch` の `by` の後ろは構文上は任意の修飾名として受け取り（決定 LANG_ADR500）、分類でない名前（`single` 等）の検出は名前解決で行う（`main/docs/resolve.md`「位置ごとに受け付ける種類」。`single` のコードは未決: #646）。
+  - `match`/`catch` の `by` の後ろは構文上は任意の修飾名として受け取り（決定 LANG_ADR500）、分類でない名前（`single` 等）の検出は名前解決で行う（`main/spec/resolve.hozo`「位置ごとに受け付ける種類」。`single` のコードは未決: #646）。
 
 ## 配線
 
@@ -675,7 +675,7 @@ CatchArms  = "{" MatchArm { MatchArm } [ ElseArm ] "}" ;      (* by を書いた
 
 - **`val` は値が一度だけ入る入れ物の宣言。** 初期化と同時（`val x = 式;`）か、空で宣言して（`val x;`）後から一度だけ代入する（`x = 式;`）。
   - 空宣言は `,` で複数並べられる（`val user, latest, orders;`）。初期化付きは 1 文に 1 つ（`val a = f(), b = g();` は構文エラー）。
-  - 型は名前ごとに任意で書ける（`val held: Held, credit;`、`val x: T = f();`）。省略時は入れる式から導く（`main/docs/types.md`「式の型」）。
+  - 型は名前ごとに任意で書ける（`val held: Held, credit;`、`val x: T = f();`）。省略時は入れる式から導く（`main/spec/types.hozo`「式の型」）。
 - **`;` は、文の終わりを、明示する印**（`End`）。文の最後の字句が `}` なら、省ける（書いても、同じ意味）。そうでなければ、要る。`}` で終わるのは、`match`、`disjoint`、`for`、レコードリテラルで終わる文（`return { id, name }`）。`;` は、前の文の一部で、「何もしない文」は、ない（`;;` は、構文エラー）。改行に、意味はない。`MatchArm` と `ElseArm` の `;` は、文の終わりではなく、アームの終わりで、省けない。
 - **`disjoint` は、互いに触れないアームを、二つ以上、並べる。** アームは、ブロック（`{ … }`）か、文の一つ（`ArmStmt`: 値を入れる、集める、呼び出し、`match`、`disjoint`、`for`）。文の一つのアームに、`val` の宣言と、`return` は、書けない（宣言は、ブロックのアームの中に書く）。アームが一つだけの `disjoint` は、構文エラー。`disjoint` は、式ではない（`val x = disjoint { … }` は、書けない）: 値は、外で宣言した `val` に、アームの中で入れて、渡す。
 - **`for` は、並びの要素の一つずつに、ブロックを行う。** 頭は、`(val 名前 of 並び)` の形だけ。並びは `Atom`（呼び出しは、先に `val` に受ける）。数を増やしながら回す形（`for (初め; 条件; 増やし方)`）は、ない。前に `disjoint` を書くと、回どうしが、互いに触れない繰り返し（`disjoint for (…) { … }`）。
@@ -697,17 +697,17 @@ CatchArms  = "{" MatchArm { MatchArm } [ ElseArm ] "}" ;      (* by を書いた
 | `match (by Checkout) { ... }` | 書かない（分類の宣言が対象を持つ） | 状態の分類 |
 
 - `Atom` の `Path` は `val`・`for` 変数・op 引数・同名前空間の状態と `ambient`（およびそのフィールド `query.page`）、受けた例外のフィールド（`e.status`）、列挙のアーム値（`Status.NotFound`）のいずれかを指す。
-  - 状態は名前で値として書ける（`f(token)`、`match (token by nullable) { ... }`）が、同名の `val`・`for` 変数・引数があればそちらが優先する（`main/docs/resolve.md`「手続き」「位置ごとに受け付ける種類」）。
-- **列挙のアームの値**（決定 LANG_ADR297）: `Status.NotFound` は、アームの型がリテラルの型の union（「union」の列挙）の、そのアームのリテラルと同じ値（`404` と書いたのと同じ）。意味は `main/docs/types.md`「式の型」。
-- **並びのリテラル**（`ListLit`。決定 LANG_ADR297）: `[]`、`[a, b]`。要素は `Atom`（呼び出しは、書けない）。型は、当てはめる先か、要素から決まる（`main/docs/types.md`「並びのリテラル」）。
-- **`a ?? b`**（決定 LANG_ADR280）は、`a` に値があれば `a`、なければ `b`。両辺は `Atom` で、呼び出しは書けない。`a ?? b ?? c` は `a ?? (b ?? c)`。字句は、間を空けない二つの `?`（型の `T??` と同じ字句）で、`a ? ? b` は、構文エラー。型は `main/docs/types.md`「式の型」。
+  - 状態は名前で値として書ける（`f(token)`、`match (token by nullable) { ... }`）が、同名の `val`・`for` 変数・引数があればそちらが優先する（`main/spec/resolve.hozo`「手続き」「位置ごとに受け付ける種類」）。
+- **列挙のアームの値**（決定 LANG_ADR297）: `Status.NotFound` は、アームの型がリテラルの型の union（「union」の列挙）の、そのアームのリテラルと同じ値（`404` と書いたのと同じ）。意味は `main/spec/types.hozo`「式の型」。
+- **並びのリテラル**（`ListLit`。決定 LANG_ADR297）: `[]`、`[a, b]`。要素は `Atom`（呼び出しは、書けない）。型は、当てはめる先か、要素から決まる（`main/spec/types.hozo`「並びのリテラル」）。
+- **`a ?? b`**（決定 LANG_ADR280）は、`a` に値があれば `a`、なければ `b`。両辺は `Atom` で、呼び出しは書けない。`a ?? b ?? c` は `a ?? (b ?? c)`。字句は、間を空けない二つの `?`（型の `T??` と同じ字句）で、`a ? ? b` は、構文エラー。型は `main/spec/types.hozo`「式の型」。
 - 値を省いた `RecordField`（`{ item }`）は `{ item: item }` の略（§10.2 `server.addToCart({ item })`）で、`item` は `Atom` の `Path` と同じに解決する。予約語の名前の束縛や引数は作れないので、予約語のキーは `{ op: 値 }` と書く。
 - `Call` の引数は `Atom` だけ（§9「呼び出しの引数に呼び出しは書けない（A 正規形）」）。文法で閉じる。
-- `Call` の `QualifiedName` が指すものは四つで、どれかは名前の解決が決める（`main/docs/resolve.md`「呼び出しの読み分け」）。意味は `main/docs/check.md`「状態に触れるもの」の「配線からの呼び出し」。
+- `Call` の `QualifiedName` が指すものは四つで、どれかは名前の解決が決める（`main/spec/resolve.hozo`「呼び出しの読み分け」）。意味は `main/docs/check.md`「状態に触れるもの」の「配線からの呼び出し」。
 
   | 呼び出し | 例 | 式として |
   |---|---|---|
-  | op | `val session = issueSession(user);` | その op の戻り値（`main/docs/types.md`「式の型」） |
+  | op | `val session = issueSession(user);` | その op の戻り値（`main/spec/types.hozo`「式の型」） |
   | `read` | `val user = userByEmail(email);`、`return userByEmail(email);` | その `read` の結果の型の値 |
   | 効果（`effect` の宣言） | `createOrder(order);` | 値がない（文か、アームの本体に書く） |
   | 組み込みの効果を直に（`状態.操作`） | `users.post(user);` | 値がない。名前を付けない効果。書ける形と引数は `main/docs/check.md`「直に呼ぶ組み込みの効果」 |

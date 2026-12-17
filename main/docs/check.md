@@ -5,7 +5,7 @@
 `hozoc build --no-emit` と `hozoc lsp` が IR（`plugins/language/spec/ir-spec.hozo`）の上で行う計算と、規則ごとの検査の手続きを決める。
 
 - 規則のエラーコード・条件・重さの正本: `main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule`（要求ケースと例外。「診断」）
-- 名前解決（`RES_REQ*`）と型（`TYPE_REQ*`、`LIT_REQ1`）の手続き: `main/docs/resolve.md`、`main/docs/types.md`
+- 名前解決（`RES_REQ*`）と型（`TYPE_REQ*`、`LIT_REQ1`）の手続き: `main/spec/resolve.hozo`、`main/spec/types.hozo`
 
 動かしたときの振る舞い（生成したコードが、どう動くか: 動く順、値が当たるケース、失敗の伝わり方）は、この文書は持たない。持ち主は、言語の基底への約束 `language.contracts.Base`（`plugins/language/spec/language.hozo`。決定 LANG_ADR102）で、この文書は、ケースを名指しして引く。
 
@@ -17,7 +17,7 @@
 
 ### 基底の状態
 
-基底の状態は、名前空間が持つ値。型は宣言に書いた型（`State.type`。形の語と `?` / `[]` のどちらで書いても同じ。`main/docs/types.md`「形の書き方」）で、**形**はその型の最も外側から決まる。形は列数の範囲を表し、形ごとに組み込みの分類と組み込みの効果が決まる。
+基底の状態は、名前空間が持つ値。型は宣言に書いた型（`State.type`。形の語と `?` / `[]` のどちらで書いても同じ。`main/spec/types.hozo`「形の書き方」）で、**形**はその型の最も外側から決まる。形は列数の範囲を表し、形ごとに組み込みの分類と組み込みの効果が決まる。
 
 | 状態の型 | 形（`State.shape`） | 要素（`State.element`） | 列数 | 組み込みの分類 | 組み込みの効果 |
 |---|---|---|---|---|---|
@@ -54,7 +54,7 @@
 
 ### read の宛先
 
-`read` の宣言（`main/docs/grammar.md`「exception / effect / read」）が読むのは、基底の状態一つ。宛先（`Read.state`）は、宣言した名前空間の基底の状態で、別の名前空間の状態なら RES_REQ5、状態でないもの（状態の分類を含む）なら RES_REQ4（`main/docs/resolve.md`「位置ごとに受け付ける種類」）。状態の分類を宛先にできないのは、分類を読むのが配線の `match (by C)` だから。
+`read` の宣言（`main/docs/grammar.md`「exception / effect / read」）が読むのは、基底の状態一つ。宛先（`Read.state`）は、宣言した名前空間の基底の状態で、別の名前空間の状態なら RES_REQ5、状態でないもの（状態の分類を含む）なら RES_REQ4（`main/spec/resolve.hozo`「位置ごとに受け付ける種類」）。状態の分類を宛先にできないのは、分類を読むのが配線の `match (by C)` だから。
 
 ### 検査器が遷移を使う範囲
 
@@ -95,7 +95,7 @@
 | 組み込みの効果を直に（`orders.post(order);`） | 同上 | 「値がない」 | 効果に、直に書いた効果 `<状態>.<操作>`（「節に書く要素」） |
 
 - 別の名前空間の `read` か効果（の宣言）を呼べば NS_REQ5。別の名前空間の状態の組み込みの効果を直に呼べば RES_REQ5（状態を名前で書けるのは、持ち主の名前空間だけ）。
-- 引数の数と型は、op の呼び出しと同じ規則で確かめる（`main/docs/types.md`「呼び出しの引数」、「計算」の「必須の入力」）。`bind` は、`read` と効果の引数を埋めない（「計算」の「bind」）。
+- 引数の数と型は、op の呼び出しと同じ規則で確かめる（`main/spec/types.hozo`「呼び出しの引数」、「計算」の「必須の入力」）。`bind` は、`read` と効果の引数を埋めない（「計算」の「bind」）。
 - 効果の呼び出しは、その配線の例外に、効果の `throws` を足す（「read と効果」）。op の呼び出しの例外と同じに、その配線の op が、節に書いていなくてよい（「節に書く要素」）。`read` の呼び出しと、直に呼ぶ組み込みの効果は、例外を増やさない。
 - 値のある・ないの使い分けは op と同じ: 効果の呼び出しを `val` に受ければ WIRE_REQ2。`read` の呼び出しを、`val` に受けずに、文として書くのは、断らない（決定 LANG_ADR224。文の動きは、約束 `language.contracts.Base.Statements`）。
 
@@ -114,7 +114,7 @@
 
 - `list` の `put` と `delete` を直に呼べないのは、どの列を変えるか、消すかを、引数から決める規則がないから（キーに当たるものを、言語は持たない）。名前を付けた `effect` を宣言して呼ぶ（`effect fn removeOrder(id: OrderId): effects orders.delete;`）。どの列かは、その宣言の実装（デコレータか人）が決める。
 - 形にない操作（`single` の `post` / `delete`）は STATE_REQ1。
-- 引数の数と型の誤りは、`read` や効果の宣言の呼び出しと同じ診断（`main/docs/types.md`「呼び出しの引数」）。
+- 引数の数と型の誤りは、`read` や効果の宣言の呼び出しと同じ診断（`main/spec/types.hozo`「呼び出しの引数」）。
 - 分類の遷移は、直には呼べない（`Checkout(…)` は RES_REQ4）。名前を付けた `effect` の宛先にだけ書ける。
 - 直に呼ぶ効果は、行の遷移を持たない（`as` を書く場所がない）。意味は、`as` を書かない宣言と同じ（「行の遷移」の「書き方と意味」）: `put` は、行の状態を変えない。行の状態を変えるなら、名前を付けた `effect` を宣言する。
 
@@ -141,7 +141,7 @@
 `calls` を持つ op（決定 LANG_ADR444）は、呼ぶ先の集合だけを宣言する op で、葉ではない（STATE_REQ5 に当たらない）。本体（配線）とは両立しない（両方書けば WIRE_REQ19）。
 
 - 核の印 `@extern` が付いていない `calls` の op は、人が中身を書く op として扱い、言語の基底は、`calls` に宣言した相手だけを渡す口と、中身の枠を作る（宣言外はコンパイルエラー）。核の印 `@extern` が付いているときは、決定 LANG_ADR444 のとおり受け取る口も中身の枠も作らない。
-- `calls` に書ける相手は、配線の呼び出しと完全に同じ（`main/docs/resolve.md`「位置ごとに受け付ける種類」）。`implicit` の付いた関数は書けず、`@extern` のない op から `@extern` の op も呼べない（本体からも `calls` からも。WIRE_REQ20。決定 LANG_ADR444）。循環呼び出しは WIRE_REQ7。
+- `calls` に書ける相手は、配線の呼び出しと完全に同じ（`main/spec/resolve.hozo`「位置ごとに受け付ける種類」）。`implicit` の付いた関数は書けず、`@extern` のない op から `@extern` の op も呼べない（本体からも `calls` からも。WIRE_REQ20。決定 LANG_ADR444）。循環呼び出しは WIRE_REQ7。
 - 前の場合が限られた効果（決定 LANG_ADR195）を `calls` に書いても、その前提条件は `calls` の op の呼び出し元へ引き継がない（決定 LANG_ADR444）。
 
 ### 節に書く要素
@@ -181,7 +181,7 @@
 
 ## 分類
 
-`classify` の対象、置き場、閉じていること、ケースの型、ケースの判定、残りのケース、ない側のケース、`match` のアームが受けるケースを定める（決定 LANG_ADR190、LANG_ADR195、LANG_ADR259、LANG_ADR280）。構文は `main/docs/grammar.md`「classify」「配線」、型の規則は `main/docs/types.md`「絞り込み」。
+`classify` の対象、置き場、閉じていること、ケースの型、ケースの判定、残りのケース、ない側のケース、`match` のアームが受けるケースを定める（決定 LANG_ADR190、LANG_ADR195、LANG_ADR259、LANG_ADR280）。構文は `main/docs/grammar.md`「classify」「配線」、型の規則は `main/spec/types.hozo`「絞り込み」。
 
 ### 対象
 
@@ -205,12 +205,12 @@
 - **対象の種類は、増やさない。** 値の分類で、対象の型が `never`（`Classify.subject` は `type`）。
 - **判定するものが、ない。** 述語を持たず、人が実装する述語も、ない（`Classify.decidedBy` は `none`。「ケースの判定」の 1〜3 は、当てない）。
 - **ケースは、名前だけ。** `as` を書けば CLS_REQ9。ケースは一つ以上（CLS_REQ2）で、名前は重ならない（CLS_REQ1）。
-- **置けるのは、デコレータの所だけ。** ケースの前のデコレータ（`main/docs/grammar.md`「classify」）と、デコレータの引数（`@prd.usecase.of(Actor.Customer)`。`main/docs/types.md`「デコレータの引数」）。どの名前空間からも、修飾して指せる。
+- **置けるのは、デコレータの所だけ。** ケースの前のデコレータ（`main/docs/grammar.md`「classify」）と、デコレータの引数（`@prd.usecase.of(Actor.Customer)`。`main/spec/types.hozo`「デコレータの引数」）。どの名前空間からも、修飾して指せる。
 - **値の位置には、書けない。**
 
   | 書いた所 | 診断 |
   |---|---|
-  | 型（`T on C.K`） | RES_REQ4（`main/docs/resolve.md`「位置ごとに受け付ける種類」） |
+  | 型（`T on C.K`） | RES_REQ4（`main/spec/resolve.hozo`「位置ごとに受け付ける種類」） |
   | `match (x by C)`、`match (by C)` | MATCH_REQ7 |
   | 効果の遷移の宛先（`effect fn …: effects C as A -> B`） | RES_REQ4 |
   | 行の遷移のケース（`as C.K`） | STATE_REQ7（対象の型が、状態の要素の型でない。「行の遷移」の「結びつき」） |
@@ -240,7 +240,7 @@
 
 分類は、どの名前空間にも宣言でき、値の分類と op の分類は、どの名前空間からも使える。別の名前空間のものは修飾して書く（`match (user by store.Registration) { ... }`、`type.User on store.Registration.Registered`）。複数の担い手が共有する型の分類を、型と同じ名前空間にも、使う側の名前空間にも置ける。
 
-状態の分類を `match (by C)` で読めるのは、その分類を宣言した名前空間の配線だけ。読むのは状態で、状態を読めるのは持ち主の名前空間だけだから（別の名前空間の状態の分類なら RES_REQ5。`main/docs/resolve.md`「診断」）。
+状態の分類を `match (by C)` で読めるのは、その分類を宣言した名前空間の配線だけ。読むのは状態で、状態を読めるのは持ち主の名前空間だけだから（別の名前空間の状態の分類なら RES_REQ5。`main/spec/resolve.hozo`「診断」）。
 
 「`classify` は宣言した名前空間の中でだけ使える」（前の ID の NS-4）はなくした（「診断」の「名前空間」）。
 
@@ -269,16 +269,16 @@
 
 ### ケースの型
 
-ケースは、そのケースのときに対象が何の型になるかを `対象 as T` で書ける（`Registered: findUser as type.User;`）。書かなければ今までどおり（`main/docs/types.md`「アームの中の対象の型」の 4）。
+ケースは、そのケースのときに対象が何の型になるかを `対象 as T` で書ける（`Registered: findUser as type.User;`）。書かなければ今までどおり（`main/spec/types.hozo`「アームの中の対象の型」の 4）。
 
 - `as` の前に書けるのは、その分類の対象: 値の分類なら `subject` の型と等しい型、op の分類ならその op、状態の分類なら対象の状態のどれか。それ以外を書けば CLS_REQ5。一つのケースに同じ対象の `as` を二度書いても CLS_REQ5。
 - 状態の分類は、一つのケースに、対象の状態ごとの `as` を並べられる。値の分類と op の分類は対象が一つなので、`as` は一つ。
-- `as` の後ろの T は、対象の型から絞り込める型でなければならない（`main/docs/types.md`「絞り込める型」。CLS_REQ6）。
-- **T にリテラルの型を書けるのは、対象の型が、閉じた型のときだけ**（CLS_REQ11。決定 LANG_ADR297）。次のどちらか。どちらも、型で決まる絞り込み（`main/docs/types.md`「型で決まる絞り込み」の `literal` と `variant`）。
+- `as` の後ろの T は、対象の型から絞り込める型でなければならない（`main/spec/types.hozo`「絞り込める型」。CLS_REQ6）。
+- **T にリテラルの型を書けるのは、対象の型が、閉じた型のときだけ**（CLS_REQ11。決定 LANG_ADR297）。次のどちらか。どちらも、型で決まる絞り込み（`main/spec/types.hozo`「型で決まる絞り込み」の `literal` と `variant`）。
   1. 対象の型から `optional` を外した型が `boolean` で、T が `true` か `false`（`classify Flag of boolean { On: boolean as true; Off: boolean as false; }`）。
   2. 対象の型から `optional` を外した型が union（`arms`）で、T が、そのアームのどれかの型と等しい（`classify Level of Severity { Fatal: Severity as "error"; Other: Severity as else; }`）。
-  開いた型（`string`、`int`、`float`）の対象を、`as "abc"`、`as 0` で分けることは、できない: 値の種類が、宣言で尽きない。分けるなら、項目の型を、リテラルの型をアームに持つ union にする（`main/docs/types.md`「リテラルの型」）。
-- 意味: そのケースが成り立つとき、対象は T の値である。`match` のそのケースのアームの中で、対象の型は T になる（`main/docs/types.md`「アームの中の対象の型」）。
+  開いた型（`string`、`int`、`float`）の対象を、`as "abc"`、`as 0` で分けることは、できない: 値の種類が、宣言で尽きない。分けるなら、項目の型を、リテラルの型をアームに持つ union にする（`main/spec/types.hozo`「リテラルの型」）。
+- 意味: そのケースが成り立つとき、対象は T の値である。`match` のそのケースのアームの中で、対象の型は T になる（`main/spec/types.hozo`「アームの中の対象の型」）。
 - `as` の後ろに、型の代わりに `else` を書いたケース（`Unregistered: findUser as else;`）は、残りに名前を付ける。規則は「残りのケース」。
 - `as` の後ろに、型の代わりに `none` を書いたケース（`Absent: Order? as none;`）は、値がない側に名前を付ける。規則は「ない側のケース」。
 
@@ -289,7 +289,7 @@
 **型で決まる分類**（`type`）は、次のすべてを満たす分類。述語を持たず、どのケースに当たるかは値の型から決まる。
 
 1. 対象が一つ（値の分類、op の分類、対象の状態が一つの状態の分類）。
-2. ケースのすべてが、その対象の `as` を持つ。型を書いた `as` は、どれも型で決まる絞り込み（`main/docs/types.md`「型で決まる絞り込み」）。`as else` と `as none` は、型を書かない `as` で、この条件を満たす。
+2. ケースのすべてが、その対象の `as` を持つ。型を書いた `as` は、どれも型で決まる絞り込み（`main/spec/types.hozo`「型で決まる絞り込み」）。`as else` と `as none` は、型を書かない `as` で、この条件を満たす。
 3. `as` に書いた型が、ケースの間ですべて違う。
 4. （欠番。「残りを受けるものがある」という条件だった。残りを受けるケースがなくても、型で決まる分類）
 
@@ -334,7 +334,7 @@ classify Registration of findUser {     // findUser(email: Email): User?
 - **残りがなければ書けない**（CLS_REQ7）: 絞り込みが `variant` で、ほかのケースの型が union のすべてのアームの型を覆っていれば、残りのアームがない。絞り込みが `literal` で、対象の型が `boolean`、ほかのケースが `true` と `false` の両方を書いていれば、残りの値がない。対象の型が `boolean?` なら、残りは、ちょうど「値がない」で、書ける（この残りのケースは、ない側のケース。「ない側のケース」）。
 - **残りは一つ**（CLS_REQ1）: 残りのケースは一つの分類に高々一つ。
 - `as` の前は、ほかのケースと同じく、その分類の対象（CLS_REQ5）。
-- 残りのケースが成り立つときの対象の型は `main/docs/types.md`「残りのケースでの対象の型」。
+- 残りのケースが成り立つときの対象の型は `main/spec/types.hozo`「残りのケースでの対象の型」。
 - 上の 1 で書いた残りのケースを持つ分類は、型で決まる分類。2 で、ほかのケースが二つ以上の分類は、述語で決まる分類（「ケースの判定」の「ない側のケースを持つ、述語で決まる分類」）。
 
 ### ない側のケース
@@ -357,7 +357,7 @@ classify Life of Order? {
 - **`as none` を書ける分類**（CLS_REQ8）: 値の分類か op の分類で、対象の型が `T?`。`as none` のケースを除いたケースが一つ以上あり、どれも、対象を T に絞る `as`（`T? as T`）を持つ。「残りのケース」の 2 と同じ条件。状態の分類には書けない（値がない側は、対象が一つなら `as else` で書ける）。
 - **ない側は一つ**（CLS_REQ1）: `as none` は一つの分類に高々一つ。`as none` と `as else` を、一つの分類に両方は書けない（`as none` があれば、残りがない。CLS_REQ7）。
 - `as` の前は、ほかのケースと同じく、その分類の対象（CLS_REQ5）。
-- ない側のケースが成り立つときの対象の型は、対象の型のまま（`main/docs/types.md`「残りのケースでの対象の型」）。
+- ない側のケースが成り立つときの対象の型は、対象の型のまま（`main/spec/types.hozo`「残りのケースでの対象の型」）。
 - ほかのケースと同じく、`match` のアームに名前で書く（MATCH_REQ2）。行の遷移では、「行がない」ことを言うケースになる（「行の遷移」の「行がないこと」）。
 - IR は、ない側のケースの名前を持つ（`Classify.absent`。`plugins/language/spec/ir-spec.hozo`「classify」）。
 
@@ -372,7 +372,7 @@ classify Life of Order? {
 - `else` のアームが受けるケースが一つもなければ（ほかのアームが、すべてのケースを並べている）MATCH_REQ8。
 - 構文の誤り（SYN_REQ3）で読めなかったアームのある `match` には、足りないケースの MATCH_REQ2 を出さない（読めなかったアームが受けるはずのケースは、分からない。決定 LANG_ADR499）。読めたアームの、知らないケースと、二度並んだケースは、MATCH_REQ2。
 - 標準の分類の `match` にも、同じに書ける（ケースは「標準の分類」の表）。
-- `else` のアームの中の対象の型は `main/docs/types.md`「アームの中の対象の型」。`else` を使う場面の勧めは `spec/requirements.hozo`「書き方の指針」。
+- `else` のアームの中の対象の型は `main/spec/types.hozo`「アームの中の対象の型」。`else` を使う場面の勧めは `spec/requirements.hozo`「書き方の指針」。
 
 ## 行の遷移
 
@@ -431,7 +431,7 @@ effect fn import(order: Order):                                   effects orders
 
 行の遷移は、書き込む状態と、効果の引数に結びつく。分類は、何の型の状態かを、もう決めている。合わなければ STATE_REQ7。
 
-1. `as` に書いたケース `C.K` の C は、値の分類で、対象の型が、書き込む状態の要素の型 T か、`T?` と等しい（`main/docs/types.md`「等しい」）。op の分類と状態の分類は、行の分類にならない。別の名前空間の分類でもよい（修飾して書く）。
+1. `as` に書いたケース `C.K` の C は、値の分類で、対象の型が、書き込む状態の要素の型 T か、`T?` と等しい（`main/spec/types.hozo`「等しい」）。op の分類と状態の分類は、行の分類にならない。別の名前空間の分類でもよい（修飾して書く）。
 2. K は、C のケース。
 3. **行の引数**: 効果の引数（`Effect.params`）のうち、型が `T` または `T on C.Ks` のものがちょうど 1 つあること（0 個または 2 個以上は STATE_REQ7。`as else` でも必要、`T[]` は含めない）。行引数の分類と `as` の分類は異なってよい（例: `Order on Stage.Accepted` に対し `as Packing.Packed`）。
 4. 行の引数が運ぶ値: `put` と `delete` では、効果の前の行（どのケースにあるかを、引数の型が言う）。`post` では、入る行。
@@ -460,9 +460,9 @@ effect fn discardDraft(order: Order on Life.Draft): effects orders.delete as Lif
 
 ### 呼ぶ側
 
-行の引数を絞り込んだ効果は、そのケースにあると分かっている行でしか、呼べない。確かめるのは、型の検査（`main/docs/types.md`「呼び出しの引数」「互換」）で、行の遷移のための、別の検査は、ない: `T` の値は、`T on C.Ks` の引数に渡せない（TYPE_REQ4。`match` のアームの中の対象なら MATCH_REQ4）。
+行の引数を絞り込んだ効果は、そのケースにあると分かっている行でしか、呼べない。確かめるのは、型の検査（`main/spec/types.hozo`「呼び出しの引数」「互換」）で、行の遷移のための、別の検査は、ない: `T` の値は、`T on C.Ks` の引数に渡せない（TYPE_REQ4。`match` のアームの中の対象なら MATCH_REQ4）。
 
-- ケースが分かっている値は、型が `T on C.Ks` の値。`match (x by C)` のアームの中の x は、その型を持つ（`main/docs/types.md`「アームの中の対象の型」）。引数や `val` に、その型を書いてもよい。
+- ケースが分かっている値は、型が `T on C.Ks` の値。`match (x by C)` のアームの中の x は、その型を持つ（`main/spec/types.hozo`「アームの中の対象の型」）。引数や `val` に、その型を書いてもよい。
 - op の引数も、同じ型で、同じことを言える（`fn restart(order: Order on Stage.Accepted)`）。効果だけの決まりではない。
 
 ```ts
@@ -559,14 +559,14 @@ fn bad(order: Order) {
 5. デコレータが運ぶ `reads` も `effects` も持たない（「計算」の「デコレータが運ぶ reads と effects」）。節に書いたものは、葉なので STATE_REQ5。
 6. `catches` を持つデコレータが付いていない。
 
-この op の中身は「その例外を投げる」と決まる（中身を出すのはトランスパイラ）。呼び出しの式の型は「返らない」で（`main/docs/types.md`「式の型」）、どの型の `match` のアームにも、どの型の `return` にも書ける。文として書けるのは、本体の最後と、`catch` のブロックとアームのブロックの最後だけ（WIRE_REQ9）。
+この op の中身は「その例外を投げる」と決まる（中身を出すのはトランスパイラ）。呼び出しの式の型は「返らない」で（`main/spec/types.hozo`「式の型」）、どの型の `match` のアームにも、どの型の `return` にも書ける。文として書けるのは、本体の最後と、`catch` のブロックとアームのブロックの最後だけ（WIRE_REQ9）。
 
 ### throw
 
 アームの本体の `throw E`（`Absent => throw type.Unauthorized;`）と `throw E(値, …)`（`Exceeded => throw rate.LimitExceeded(wait);`）は、その例外を投げる。アームのブロックと `catch` のブロックの、最後の文の `throw E;` も、同じ（`main/docs/grammar.md`「配線」の `ArmBlock`、`CatchBlock`）。
 
 - `E` は例外一つ。どの名前空間の例外でもよい。例外のユニオンやデコレータの引数は書けない（RES_REQ4）。
-- 引数は、例外の宣言の引数（`Exception.params`）に、位置で渡す値。数と型は、呼び出しと同じ規則で確かめる（`main/docs/types.md`「呼び出しの引数」、「計算」の「必須の入力」）。引数を持つ例外に、値を渡さずに `throw E` と書けば、必須の引数が足りない（BIND_REQ4）。
+- 引数は、例外の宣言の引数（`Exception.params`）に、位置で渡す値。数と型は、呼び出しと同じ規則で確かめる（`main/spec/types.hozo`「呼び出しの引数」、「計算」の「必須の入力」）。引数を持つ例外に、値を渡さずに `throw E` と書けば、必須の引数が足りない（BIND_REQ4）。
 - 計算では、例外が `E` だけで効果を持たない呼び出しとして数える（「計算」の手順 0）。`E` は、その配線の op の例外に加わる。配線の op が、`E` を `throws` の節に書いていなくてよい（「状態に触れるもの」の「節に書く要素」）。
 - 式の型は「返らない」。
 
@@ -587,13 +587,13 @@ fn bad(order: Order) {
 - 読めるのは、同じ名前空間の、配線（op とデコレータの本体）と、例外の本体。値の位置に、名前で書く（`defaultMessage`、`limits.max`）。別の名前空間の `ambient` を書けば RES_REQ10（宣言した名前空間の中だけで読む: 決定 LANG_ADR456。作業: #281）。
 - 型は、値の型。`never` は書けない（`never` を書ける所は `main/docs/grammar.md`「型」が決めていて、`ambient` の型は、その中にない: 文法で閉じる）。
 - 状態ではない: 読む状態（「計算」の「reads」）にも、純粋さ（「計算」の「純粋」）にも、数えない。値は、プログラムが動く間、変わらない。
-- 型は、`ambient` の型（`ambient scalar`）でもよい。型の水準の `ambient` の決まりは `main/docs/types.md`「型の種類」の「ambient の型」。
+- 型は、`ambient` の型（`ambient scalar`）でもよい。型の水準の `ambient` の決まりは `main/spec/types.hozo`「型の種類」の「ambient の型」。
 
 ### 状態の参照
 
-配線の値の位置（`Atom`）に、今の名前空間の状態を名前で書ける。型はその状態の型（`main/docs/types.md`「式の型」）。
+配線の値の位置（`Atom`）に、今の名前空間の状態を名前で書ける。型はその状態の型（`main/spec/types.hozo`「式の型」）。
 
-- 同じ名前の引数、`val`、`for` の変数があれば、そちらを指す（`main/docs/resolve.md`「手続き」の 1 が 5 より先）。隠すこと自体は診断しない。状態と同じ名前の入力（`token`）は普通に書くもので、現在の名前空間の宣言がグローバルの宣言を隠すのを診断しないのと同じ。
+- 同じ名前の引数、`val`、`for` の変数があれば、そちらを指す（`main/spec/resolve.hozo`「手続き」の 1 が 5 より先）。隠すこと自体は診断しない。状態と同じ名前の入力（`token`）は普通に書くもので、現在の名前空間の宣言がグローバルの宣言を隠すのを診断しないのと同じ。
 - 別の名前空間の状態は書けない（RES_REQ5）。その名前空間の op を通して読む。
 - 名前で書いた状態は、その配線が読む状態に入る（「計算」の「reads」）。
 - 呼び出しの引数に状態を名前で渡した位置は、明示した位置で、`bind` は埋めない（「計算」の「bind」）。`bind` は、書かなくても埋まる方として残る。
@@ -643,7 +643,7 @@ fn bad(order: Order) {
 3. `x` の宣言と、この文の間に、`for` がない。`for` の中から、その `for` の外の `val` に入れると、回ごとに入り、「一度だけ」に反する。外に出すには、集める（「繰り返し」の「集める」）。
 
 - 空で宣言した `val` に、値を入れる文も、集める文も、一つもなければ WIRE_REQ12。
-- 式が「値がない」か「返らない」なら WIRE_REQ2。型は `main/docs/types.md`「式の型」。
+- 式が「値がない」か「返らない」なら WIRE_REQ2。型は `main/spec/types.hozo`「式の型」。
 - 代入の済んだ `val` が、どこからも読まれなければ WIRE_REQ8（warning）。
 - 数の上限は WIRE_REQ6。
 
@@ -651,7 +651,7 @@ fn bad(order: Order) {
 
 `for (val v of 並び) { … }` は、並びの要素の一つずつに、ブロックを行う文。回の順と数の持ち主は、約束 `language.contracts.Base.Order`。
 
-- **並びは、型が `list<T>` の値。** `v` の型は `T`。並びでない（値がないかもしれない並び `T[]?` を含む）なら TYPE_REQ16（`main/docs/types.md`「式の型」）。値がないかもしれない並びは、値があるときだけ、並びを受け取る op を、`match (… by nullable)` のアームから呼ぶ。
+- **並びは、型が `list<T>` の値。** `v` の型は `T`。並びでない（値がないかもしれない並び `T[]?` を含む）なら TYPE_REQ16（`main/spec/types.hozo`「式の型」）。値がないかもしれない並びは、値があるときだけ、並びを受け取る op を、`match (… by nullable)` のアームから呼ぶ。
 - **一つの回が失敗したときの動き**の持ち主は、約束 `language.contracts.Base.Failure`。回ごとに、例外を受けて、次へ進む書き方は、配線には、ない: 止めては困る失敗は、繰り返しの中で呼ぶ op が、デコレータで受ける（勧めは `spec/requirements.hozo`「書き方の指針」）。
 - **`return` は、書けない**（WIRE_REQ13）。途中で終わらせるのは、例外だけ。「見つかるまで、探す」は、葉の op の中身に書く。
 - **「返らない」文は、書けない**（WIRE_REQ9）。
@@ -669,7 +669,7 @@ fn bad(order: Order) {
 - **集め終わるのは、`xs` の宣言と、この文の間にある `for` のうち、いちばん外のものを、抜けたとき。** そこで、代入が済む。それまで、`xs` は、読めない（WIRE_REQ10）。直列の `for` でも、`disjoint for` でも、同じ。
 - **一つの `val` に集められるのは、その、いちばん外の `for` の中からだけ。** 抜けると、代入が済むので、次の `for` では、集められない（4）。
 - **同じ `val` に、集める文を、いくつ書いてもよい。** 集めた値の並びの順の持ち主は、約束 `language.contracts.Base.Order`。
-- `xs` の型は `list<T>` で、式の型は、`T` に渡せる（渡せなければ TYPE_REQ16）。型を書いていなければ、`xs` の型は、集める式の型から決まる（`main/docs/types.md`「val の型」の 2。集める式の型が、等しくなければ TYPE_REQ16）。式が「値がない」か「返らない」なら WIRE_REQ2。
+- `xs` の型は `list<T>` で、式の型は、`T` に渡せる（渡せなければ TYPE_REQ16）。型を書いていなければ、`xs` の型は、集める式の型から決まる（`main/spec/types.hozo`「val の型」の 2。集める式の型が、等しくなければ TYPE_REQ16）。式が「値がない」か「返らない」なら WIRE_REQ2。
 
 ```
 val xs: X[];
@@ -761,9 +761,9 @@ val fee = match (order by Shipping) {
 };
 ```
 
-- **`return` の式の型**は、ほかのアームの本体と同じに、`match` の型にそろえる（`main/docs/types.md`「match の型」）。式が「値がない」なら WIRE_REQ2。
+- **`return` の式の型**は、ほかのアームの本体と同じに、`match` の型にそろえる（`main/spec/types.hozo`「match の型」）。式が「値がない」なら WIRE_REQ2。
 - **`return` を書けるのは、そのブロックの、いちばん外の、最後の文だけ。** 最後でなければ WIRE_REQ3（下の行が評価されない）。ブロックの中の `for`、`disjoint`、`try`、`catch` のブロックの中なら WIRE_REQ13。返す先は、いちばん内側の、値を返す `match` のアーム（アームのブロックの中の、値を返す `match` のアームのブロックの `return` は、内側のアームの値）。
-- **最後の文は、`return` の代わりに、`throw` の文か、「返らない」式の文でもよい。** そのアームは「返らない」（`main/docs/types.md`「式の型」）。最後の文が、そのどれでもなければ WIRE_REQ3。
+- **最後の文は、`return` の代わりに、`throw` の文か、「返らない」式の文でもよい。** そのアームは「返らない」（`main/spec/types.hozo`「式の型」）。最後の文が、そのどれでもなければ WIRE_REQ3。
 - **文としての `match`（`match (…) { … };` の文）と、`catch (e by 分類)` のアームのブロックには、`return` を書けない**（WIRE_REQ13）。配線に、途中で抜ける道は、ない（「繰り返し」）。値は、外で空で宣言した `val` に、アームの中で入れて、渡す（「値の入れ物」の「代入が済んでいるか」）。
 - **「返らない」文は、アームのブロックでは、最後にだけ書ける**（WIRE_REQ9。`catch` のブロックと同じ）。
 - アームのブロックの中の `val` は、そのブロックの中だけで見える（「値の入れ物」の「見える範囲」）。
@@ -790,7 +790,7 @@ val fee = match (order by Shipping) {
 - **受けるのは、仕様の例外だけ。** `exception` で宣言した例外のうち、`try` のブロックが投げうるもの（「計算」の「Sig(O, v)」の「例外を受ける文」の、受ける例外の集まり）。
 - **`e` は、受けた例外の名前。値では、ない。** 書けるのは、`match (e by 分類)` の対象と、`throw e` と、分類で分けたアームの中の、例外の値（`e.status`。下）だけ（ほかの値の位置に、`e` を書けば WIRE_REQ16）。見えるのは、その `catch` のブロックの中。名前の決まりは、`val` と同じ（見えている名前と同じなら WIRE_REQ4）。
 - **受けた例外の値**（決定 LANG_ADR280）: `match (e by 分類)` / `catch (e by 分類)` のアームで残りのケース（`as else`）を含まないとき、`e.f`（および `e.f.g`）で例外の形（「例外の形と本体」）のフィールドを読める。
-  - そのアームが受けるケースに並ぶすべての例外（ユニオンは展開）が、フィールド `f` を等しい型（`main/docs/types.md`「等しい」）で持つことが条件。
+  - そのアームが受けるケースに並ぶすべての例外（ユニオンは展開）が、フィールド `f` を等しい型（`main/spec/types.hozo`「等しい」）で持つことが条件。
   - 読めない箇所（`by` なしの `catch`、残りケースを受けるアーム）や、フィールド欠如・型不一致の場合は WIRE_REQ16（単一例外に限定する改定方針: 作業 #277）。
 
   ```
@@ -801,7 +801,7 @@ val fee = match (order by Shipping) {
   ```
 
 - **`throw e` は、受けた例外を、投げ直す文。** 引数は、書かない（書けば WIRE_REQ16）。`throw 例外` は、別の例外を投げる（「throw」）。`catch` のブロックの `throw` の文は、最後の文にだけ書ける（文法で閉じる）。アームの本体の `throw e` は、`e` が見える所なら、書ける。
-- **`catch` のブロックが「返らない」**とは、最後の文が、`throw` の文か、「返らない」式の文（`main/docs/types.md`「式の型」）であること（`Catch.never`。`plugins/language/spec/ir-spec.hozo`「配線」）。「返らない」文は、`catch` のブロックでは、最後にだけ書ける（WIRE_REQ9）。
+- **`catch` のブロックが「返らない」**とは、最後の文が、`throw` の文か、「返らない」式の文（`main/spec/types.hozo`「式の型」）であること（`Catch.never`。`plugins/language/spec/ir-spec.hozo`「配線」）。「返らない」文は、`catch` のブロックでは、最後にだけ書ける（WIRE_REQ9）。
 - **書ける所**: どのブロックにも（`main/docs/grammar.md`「配線」。決定 LANG_ADR224）。`disjoint` のアームの中の `try` が受けた例外は、そのアームの外へ出ていかない（「disjoint」の「検査」の E(a)）。
 - **`try` と `catch` のブロックに、`return` は書けない**（WIRE_REQ13。`for` と同じ）。値は、外で宣言した `val` に入れて、渡す。`try` と `catch` のブロックの中の、値を返す `match` のアームのブロックの最後の `return` は、別（「値を返すアーム」）。
 - **`val` の見える範囲**は、ほかのブロックと同じ（「値の入れ物」の「見える範囲」）。
@@ -1017,7 +1017,7 @@ pure(O) が真なのは、次のすべてを満たすとき。
 1. ns(O) が T.namespace と等しくない（`deep` なら T.namespace を接頭辞に持たない）→ Pos は空。位置を持つのは op だけで、`read`、効果、`throw` の引数は `bind` で埋まらない（その呼び出しの `Call.bound` は、いつも空）。ns(O) が A と違い、O に `export` がない（A から呼べない。「op の宣言と本体」の「export」）→ Pos は空。
 2. s の `shape` が `list` → BIND_REQ6。
 3. τ = s の `element`。
-4. O の各引数から、型が τ または `optional(τ)` の位置を集める。型が model（または model の `optional`）ならフィールドを再帰的に辿る。`array` の中は辿らない。インデックスの model（`main/docs/types.md`「インデックスの model」）は、フィールドを持たないので、その先は辿らない。辿っている途中で同じ model に戻ったら、そこで止める。位置はパス（`["in", "token"]`）。
+4. O の各引数から、型が τ または `optional(τ)` の位置を集める。型が model（または model の `optional`）ならフィールドを再帰的に辿る。`array` の中は辿らない。インデックスの model（`main/spec/types.hozo`「インデックスの model」）は、フィールドを持たないので、その先は辿らない。辿っている途中で同じ model に戻ったら、そこで止める。位置はパス（`["in", "token"]`）。
 5. 位置が 2 以上 → BIND_REQ1。1 で、s の `shape` が `nullable` で、位置の型が `optional` でない → BIND_REQ2。
 6. 二つの `Bind` が同じ op の同じ位置に当たる → BIND_REQ5。
 
@@ -1028,9 +1028,9 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 各呼び出し c について、呼び出し先の各引数 p。呼び出し先は、op のほか、`read`、効果（`effect` の宣言と、直に呼ぶ組み込みの効果。引数は「状態に触れるもの」の「直に呼ぶ組み込みの効果」の表）、アームの本体の `throw`（引数は例外の `params`）。op でない呼び出し先では、`Call.bound` は空として読む。
 
 - p の型が `optional` でなく、c の `args` に p がなく、`Call.bound` に `[p]` もなければ BIND_REQ4。
-- c の `args` に p がレコードリテラルで渡されていれば、`main/docs/types.md`「当てはまる（レコードリテラルを model T に）」の手続きで、必須のフィールドが `Call.bound` のパスも含めて埋まっているかを再帰的に確かめる。足りなければ BIND_REQ4（パスを示す）。レコードリテラルが、union のアームに入っていれば（`main/docs/types.md`「union に入れる」。IR の `arm`）、当てはめる先は、そのアームの型の model。
+- c の `args` に p がレコードリテラルで渡されていれば、`main/spec/types.hozo`「当てはまる（レコードリテラルを model T に）」の手続きで、必須のフィールドが `Call.bound` のパスも含めて埋まっているかを再帰的に確かめる。足りなければ BIND_REQ4（パスを示す）。レコードリテラルが、union のアームに入っていれば（`main/spec/types.hozo`「union に入れる」。IR の `arm`）、当てはめる先は、そのアームの型の model。
 
-呼び出しの引数以外のレコードリテラル（`return` 式、型明記 `val` への代入・収集式、`match` のアーム本体。決定 LANG_ADR224）でも、`main/docs/types.md`「当てはまる（レコードリテラルを model T に）」に従い必須フィールドを検証する（デコレータ引数にはレコードリテラルを書けない）。
+呼び出しの引数以外のレコードリテラル（`return` 式、型明記 `val` への代入・収集式、`match` のアーム本体。決定 LANG_ADR224）でも、`main/spec/types.hozo`「当てはまる（レコードリテラルを model T に）」に従い必須フィールドを検証する（デコレータ引数にはレコードリテラルを書けない）。
 
 - 該当位置のレコードリテラル `r` と宛先 model `T` について、上と同じ手続きで必須フィールドを再帰的に確かめる。`bind` は効かない（`Call.bound` は空として読む: `bind` が埋めるのは op 引数だけ）。足りなければ BIND_REQ4（パスは `r` のフィールド名から始まる: `["user", "id"]`）。
 - 呼び出しの引数の中のレコードリテラル（フィールドの値の、中のものを含む）は、上の、呼び出しの手続きだけが確かめる。
@@ -1186,7 +1186,7 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 
 ### 型
 
-型の規則（`TYPE_REQ*`）の持ち主は `main/docs/types.md`「診断」。値を、有限に作れない型（`model A { a: A; }`。TYPE_REQ18。決定 LANG_ADR259）の決め方は、同「値を、有限に作れない型」。
+型の規則（`TYPE_REQ*`）の持ち主は `main/spec/types.hozo`「診断」。値を、有限に作れない型（`model A { a: A; }`。TYPE_REQ18。決定 LANG_ADR259）の決め方は、同「値を、有限に作れない型」。
 
 ### 設定
 

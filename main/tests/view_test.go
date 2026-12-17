@@ -286,7 +286,7 @@ func TestViewFromEntry(t *testing.T) {
 			}
 			return out
 		}
-		// 値の分類と op の分類のアームは、いつも case(C, Ks, B)（main/docs/types.md「アームの中の対象の型」の 3）
+		// 値の分類と op の分類のアームは、いつも case(C, Ks, B)（main/spec/types.hozo「アームの中の対象の型」の 3）
 		expect(t, "as のケースのアームでは、対象は、書いた型を、そのケースに絞り込んだ型", narrowed(arms("api.currentName")[0].Narrowed), []string{"api.User on api.Lookup.Found"})
 		expect(t, "値がない側の残りのケースを受ける else のアームは、もとの型が外のまま", narrowed(arms("api.currentName")[1].Narrowed), []string{"api.User? on api.Lookup.Missing"})
 		expect(t, "by nullable の Some だけのアームで T", narrowed(arms("api.tokenOrNone")[0].Narrowed), []string{"api.Token"})
@@ -455,7 +455,7 @@ func TestViewFromEntry(t *testing.T) {
 		s := armsOf("api.standingName")
 		expect(t, "standingName のアーム", []any{s[0].Cases, s[0].Else, s[1].Cases, s[1].Else},
 			[]any{[]string{"Closed"}, false, []string{"Fresh", "Active", "Idle", "Dormant"}, true})
-		// 受けるケースが二つ以上の else のアームは、受けるケースに絞り込んだ型で、もとの型は変えない（main/docs/types.md「アームの中の対象の型」の 3.1）
+		// 受けるケースが二つ以上の else のアームは、受けるケースに絞り込んだ型で、もとの型は変えない（main/spec/types.hozo「アームの中の対象の型」の 3.1）
 		expect(t, "standingName の else のアームの narrowed", narrowed(s[1]), []string{"api.User on api.Standing.Fresh | api.Standing.Active | api.Standing.Idle | api.Standing.Dormant"})
 		expect(t, "standingName の本体", renderBody(opOf(t, prog, "api.standingName").Body), []string{
 			"return match (user by api.Standing) { Closed => throw api.NotFound; else(Fresh, Active, Idle, Dormant) => api.nameOf(user: user) }",

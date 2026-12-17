@@ -3,14 +3,14 @@
 // 例外を持たないケースは、診断を出さない要求。印 checkedBy の意味は main/spec/diagnostics.hozo。どの単位の対象でもない: コードには、ならない。
 
 namespace hozo.diagnostics {
-  /** 言語と設定の規則（main/docs/check.md、main/docs/resolve.md、main/docs/types.md、main/spec/config.hozo が説明する）。どのケースも、main/tests/rules/<エラーコード>/ に、通る例と落ちる例を持つ（持たないものと、その理由は main/tests/rules_test.go） */
+  /** 言語と設定の規則（main/docs/check.md、main/spec/resolve.hozo、main/spec/types.hozo、main/spec/config.hozo が説明する）。どのケースも、main/tests/rules/<エラーコード>/ に、通る例と落ちる例を持つ（持たないものと、その理由は main/tests/rules_test.go） */
   classify Rule of never {
     // main/docs/check.md「名前空間」が説明する規則
 
     /**
      * 別の名前空間の宣言は、常に、修飾して参照する。外側の名前空間を、自動で探さない。
      *
-     * 解決の手続きそのもの（`main/docs/resolve.md`「手続き」）。反した仕様は、`Rule.RES_REQ1`（名前は、見える宣言を指す）が断る。
+     * 解決の手続きそのもの（`main/spec/resolve.hozo`「手続き」）。反した仕様は、`Rule.RES_REQ1`（名前は、見える宣言を指す）が断る。
      */
     @checkedBy(hozo.compiler.verify)
     NS_REQ1;
@@ -103,7 +103,7 @@ namespace hozo.diagnostics {
     UNION_REQ1;
 
     /**
-     * `union`（`arms`）のアームは、互いに、等しいリテラルの型を持たない（`main/docs/types.md`「リテラルの型」）。
+     * `union`（`arms`）のアームは、互いに、等しいリテラルの型を持たない（`main/spec/types.hozo`「リテラルの型」）。
      *
      * 二つのアームが、等しいリテラルの型を持つ仕様は、断る。
      */
@@ -125,7 +125,7 @@ namespace hozo.diagnostics {
     /**
      * 状態の要素の型（`State.element`）は、`optional` でない。
      *
-     * 形が型から決まるようになった（`main/docs/check.md`「状態の形」）ので、当たるのは `list` の状態だけ（`list<T?>`、`T?[]`）: 列は値を持つ。`single<T?>` と `nullable<T?>` は `T?`（`nullable<T>`）と同じ型なので当たらない（`main/docs/types.md`「形の書き方」）。当たった仕様は、断る。当たった状態は、`list<T>` として残りの検査を続ける。
+     * 形が型から決まるようになった（`main/docs/check.md`「状態の形」）ので、当たるのは `list` の状態だけ（`list<T?>`、`T?[]`）: 列は値を持つ。`single<T?>` と `nullable<T?>` は `T?`（`nullable<T>`）と同じ型なので当たらない（`main/spec/types.hozo`「形の書き方」）。当たった仕様は、断る。当たった状態は、`list<T>` として残りの検査を続ける。
      */
     @checkedBy(hozo.compiler.verify)
     STATE_REQ3;
@@ -341,7 +341,7 @@ namespace hozo.diagnostics {
     /**
      * デコレータに渡す引数の中身は、宣言の引数の型が受けるものに合う（`any effect on s.put` の性質、ユニオンのメンバー、持ち主でない状態への効果など）。
      *
-     * 確かめるのは、`main/docs/types.md`「デコレータの引数」の、`any effect on` と、ユニオンのメンバーと、分類のケース（`any case of never`、`any case of Order`、`any case of Actor` の、絞りに合わないケース）の照合。合わない仕様は、断る。
+     * 確かめるのは、`main/spec/types.hozo`「デコレータの引数」の、`any effect on` と、ユニオンのメンバーと、分類のケース（`any case of never`、`any case of Order`、`any case of Actor` の、絞りに合わないケース）の照合。合わない仕様は、断る。
      */
     @checkedBy(hozo.compiler.verify)
     DEC_REQ7;
@@ -375,7 +375,7 @@ namespace hozo.diagnostics {
     DEC_REQ10;
 
     /**
-     * デコレータに渡す引数の数と名前は、`main/docs/types.md`「デコレータの引数」に合う。
+     * デコレータに渡す引数の数と名前は、`main/spec/types.hozo`「デコレータの引数」に合う。
      *
      * 合わない仕様は、断る。
      */
@@ -591,13 +591,13 @@ namespace hozo.diagnostics {
     /**
      * 値を返さない（か、決して返らない）呼び出しは、`val` に受けず、`return` しない。
      *
-     * 次のどれかに当たる仕様は、断る。式の型は `main/docs/types.md`「式の型」。値を返す呼び出しと `match` を、`val` に受けずに、文として書くのは、
+     * 次のどれかに当たる仕様は、断る。式の型は `main/spec/types.hozo`「式の型」。値を返す呼び出しと `match` を、`val` に受けずに、文として書くのは、
      * 断らない（決定 LANG_ADR224。文の動きは、約束 `language.contracts.Base.Statements`）。
      *
      * - `val x = 式`、`x = 式`、`xs collect 式` で、式が「値がない」か「返らない」。
      * - `return 式` で、式が「値がない」。
      *
-     * 決めた所と、説明のある所: LANG_ADR187: `main/docs/types.md`「式の型」
+     * 決めた所と、説明のある所: LANG_ADR187: `main/spec/types.hozo`「式の型」
      */
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ2;
@@ -892,7 +892,7 @@ namespace hozo.diagnostics {
     CLS_REQ5;
 
     /**
-     * ケースの `as` の後ろの型は、対象の型から絞り込める型（`main/docs/types.md`「絞り込める型」）。
+     * ケースの `as` の後ろの型は、対象の型から絞り込める型（`main/spec/types.hozo`「絞り込める型」）。
      *
      * 絞り込める型でない仕様は、断る。
      */
@@ -993,11 +993,11 @@ namespace hozo.diagnostics {
     /**
      * アームの中で、対象は、絞り込まれた型になる。
      *
-     * 値を対象にした `match` で、アームの本体の呼び出しに、対象と同じ `Atom` をそのまま渡している引数が、アームの中の対象の型では渡せない仕様は、断る。アームの中の対象の型は、`main/docs/types.md`「アームの中の対象の型」（型を書かないケースなら `case(C, アームのケース, X)` で、「互換」の規則 4・5）。
+     * 値を対象にした `match` で、アームの本体の呼び出しに、対象と同じ `Atom` をそのまま渡している引数が、アームの中の対象の型では渡せない仕様は、断る。アームの中の対象の型は、`main/spec/types.hozo`「アームの中の対象の型」（型を書かないケースなら `case(C, アームのケース, X)` で、「互換」の規則 4・5）。
      *
      * 対象を渡していない引数は、`Rule.TYPE_REQ4`（引数の値の型は、引数の型に渡せる）。
      *
-     * 決めた所と、説明のある所: LANG_ADR190、LANG_ADR259: `main/docs/types.md`「アームの中の対象の型」
+     * 決めた所と、説明のある所: LANG_ADR190、LANG_ADR259: `main/spec/types.hozo`「アームの中の対象の型」
      */
     @checkedBy(hozo.compiler.verify)
     MATCH_REQ4;
@@ -1104,7 +1104,7 @@ namespace hozo.diagnostics {
     @checkedBy(hozo.compiler.verify)
     BIND_REQ6;
 
-    // main/docs/resolve.md「診断」が説明する規則
+    // main/spec/resolve.hozo「診断」が説明する規則
 
     /**
      * 名前は、見える宣言を指す。
@@ -1162,9 +1162,9 @@ namespace hozo.diagnostics {
     /**
      * 核の型と形の名前（`string`、`time`、`list` など 14 語。予約語ではない）は、型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前にできない。
      *
-     * `model`、`scalar`、`union`、`exception`、`classify` の名前が、核の型と形の名前（`string`、`boolean`、`int`、`float`、`datetime`、`date`、`time`、`duration`、`void`、`never`、`list`、`nullable`、`single`）と同じ仕様は、断る（`main/docs/resolve.md`「名前空間の併合と重複」）。
+     * `model`、`scalar`、`union`、`exception`、`classify` の名前が、核の型と形の名前（`string`、`boolean`、`int`、`float`、`datetime`、`date`、`time`、`duration`、`void`、`never`、`list`、`nullable`、`single`）と同じ仕様は、断る（`main/spec/resolve.hozo`「名前空間の併合と重複」）。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR259: `main/docs/resolve.md`「名前空間の併合と重複」、`main/docs/grammar.md`「予約語」「型」
+     * 決めた所と、説明のある所: 決定 LANG_ADR259: `main/spec/resolve.hozo`「名前空間の併合と重複」、`main/docs/grammar.md`「予約語」「型」
      */
     @checkedBy(hozo.compiler.verify)
     RES_REQ7;
@@ -1174,7 +1174,7 @@ namespace hozo.diagnostics {
      *
      * プロジェクトの仕様のファイルが、語彙の名前空間（語彙のファイルが宣言した名前空間）か、その下の名前空間を、`namespace` で書いた（宣言を足した、名前空間を足した）仕様は、断る。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR291、VALID_ADR1。`main/docs/resolve.md`「名前空間の併合と重複」、main/spec/vocab.hozo「語彙の名前空間」
+     * 決めた所と、説明のある所: 決定 LANG_ADR291、VALID_ADR1。`main/spec/resolve.hozo`「名前空間の併合と重複」、main/spec/vocab.hozo「語彙の名前空間」
      *
      * 形を決めた、ほかの持ち主の決定: VALID_ADR1
      */
@@ -1186,7 +1186,7 @@ namespace hozo.diagnostics {
      *
      * アームの型が、リテラルの型でないアーム（`union Pet { D: Dog; }` の `Pet.D`）を、値の位置に書いた仕様は、断る（値がない）。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR297。`main/docs/types.md`「式の型」、`main/docs/resolve.md`「手続き」
+     * 決めた所と、説明のある所: 決定 LANG_ADR297。`main/spec/types.hozo`「式の型」、`main/spec/resolve.hozo`「手続き」
      */
     @checkedBy(hozo.compiler.verify)
     RES_REQ9;
@@ -1211,7 +1211,7 @@ namespace hozo.diagnostics {
      * - 宣言の中の名前（フィールド、引数、union のアーム、分類のケース）は、`Rule.RES_REQ12` が比べる。
      * - 語彙の宣言も、比べる。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR301。`main/docs/resolve.md`「名前空間の併合と重複」
+     * 決めた所と、説明のある所: 決定 LANG_ADR301。`main/spec/resolve.hozo`「名前空間の併合と重複」
      */
     @checkedBy(hozo.compiler.verify)
     RES_REQ11;
@@ -1250,7 +1250,7 @@ namespace hozo.diagnostics {
     @checkedBy(hozo.compiler.verify)
     RES_REQ12;
 
-    // main/docs/types.md「診断」が説明する規則
+    // main/spec/types.hozo「診断」が説明する規則
 
     /**
      * `scalar` の位置に渡す値は、核の型（リテラルを含む）の値でない。
@@ -1271,7 +1271,7 @@ namespace hozo.diagnostics {
     /**
      * `return` の値の型は、op の `returns` に渡せる。
      *
-     * `return` の値の型が op の `returns` に渡せない仕様は、断る。「返らない」式は渡せる（`main/docs/types.md`「式の型」）。
+     * `return` の値の型が op の `returns` に渡せない仕様は、断る。「返らない」式は渡せる（`main/spec/types.hozo`「式の型」）。
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ3;
@@ -1279,7 +1279,7 @@ namespace hozo.diagnostics {
     /**
      * 引数の値の型は、引数の型に渡せ、渡す値の数は、引数の数を超えない。
      *
-     * 引数の値の型が引数の型に渡せない仕様と、渡した値の数が引数の数を超える仕様は、断る。見るのは、op、`read`、効果の呼び出しと、`throw` の引数（`main/docs/types.md`「呼び出しの引数」）、デコレータの引数の値（`main/docs/types.md`「デコレータの引数」）。
+     * 引数の値の型が引数の型に渡せない仕様と、渡した値の数が引数の数を超える仕様は、断る。見るのは、op、`read`、効果の呼び出しと、`throw` の引数（`main/spec/types.hozo`「呼び出しの引数」）、デコレータの引数の値（`main/spec/types.hozo`「デコレータの引数」）。
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ4;
@@ -1307,7 +1307,7 @@ namespace hozo.diagnostics {
      *
      * - レコードリテラルの当てはめる先が決まらない（型を書かない `val x = { … }`）。
      * - 並びのリテラルに、当てはめる先がなく、要素からも型が決まらない（空の並び、レコードリテラルと `none` だけの並び、要素の型がそろわない
-     *   並び。`main/docs/types.md`「並びのリテラル」）。
+     *   並び。`main/spec/types.hozo`「並びのリテラル」）。
      *
      * 型を書いた `val` に入れる式と、集める式には、出さない: 当てはめる先は、書いてある。書いた型を、当てはめる先に使えないことは、
      * その診断だけが言う（型が解決できなければ RES_REQ1、RES_REQ3、RES_REQ4。並びでない型の `val` に集めれば TYPE_REQ16）。
@@ -1318,7 +1318,7 @@ namespace hozo.diagnostics {
     /**
      * `match` のアームの型は、そろう。
      *
-     * `match` のアームの型がそろわない仕様は、断る（`main/docs/types.md`「match の型」の 4〜6）。
+     * `match` のアームの型がそろわない仕様は、断る（`main/spec/types.hozo`「match の型」の 4〜6）。
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ8;
@@ -1329,7 +1329,7 @@ namespace hozo.diagnostics {
      *
      * `B` が核の型でも `scalar` でもない仕様は、断る（リテラルの型も、書けない）。`scalar` の継承が循環している仕様も、断る。`ambient` の
      * scalar の `B` が `ambient` の scalar でない仕様と、`ambient` でない scalar の `B` が `ambient` の scalar である仕様も、断る
-     * （`main/docs/types.md`「型の種類」の「ambient の型」。決定 LANG_ADR456）。
+     * （`main/spec/types.hozo`「型の種類」の「ambient の型」。決定 LANG_ADR456）。
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ9;
@@ -1340,8 +1340,8 @@ namespace hozo.diagnostics {
      * 次のどれかに当たる仕様は、断る。
      *
      * - `override f` の `f` が元の model のフィールドにない（元の model を持たない model に書いた `override` を含む）。
-     * - model の `extends` が循環している（`main/docs/types.md`「継承した model」）。
-     * - `extends` の元が、インデックスの model（`main/docs/types.md`「インデックスの model」）。
+     * - model の `extends` が循環している（`main/spec/types.hozo`「継承した model」）。
+     * - `extends` の元が、インデックスの model（`main/spec/types.hozo`「インデックスの model」）。
      *
      * `model P is U omit f` をなくす前は、`omit` の名前が元にないことと `is` の循環だった。同じ規則の、今の書き方での形。
      */
@@ -1351,7 +1351,7 @@ namespace hozo.diagnostics {
     /**
      * model のインデックス（`[名前: K]: V;`）のキーの型 `K` は、`string` か、元が `string` の `scalar`。
      *
-     * `K` が、`string` でも、元が `string` の `scalar` でもない仕様は、断る（`main/docs/types.md`「インデックスの model」）。
+     * `K` が、`string` でも、元が `string` の `scalar` でもない仕様は、断る（`main/spec/types.hozo`「インデックスの model」）。
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ11;
@@ -1359,7 +1359,7 @@ namespace hozo.diagnostics {
     /**
      * 絞り込んだ型 `T on C.Ks` は、`T` が `C` の対象の型に渡せ、並べたケースが、一つの分類の、重ならないケース。
      *
-     * 絞り込んだ型（`main/docs/types.md`「型の種類」の「絞り込んだ型」）が、次のどれかに当たる仕様は、断る。
+     * 絞り込んだ型（`main/spec/types.hozo`「型の種類」の「絞り込んだ型」）が、次のどれかに当たる仕様は、断る。
      *
      * - `T` が `C` の対象の型（値の分類は `subject` の型、op の分類はその op の `returns`）に渡せない。
      * - 並べたケースが、一つの分類のものでない。
@@ -1371,7 +1371,7 @@ namespace hozo.diagnostics {
     /**
      * 継承した model の本体で、元の model のフィールドと同じ名前のフィールドは、`override` を付けて書く。
      *
-     * 継承した model の本体に、元の model のフィールドと同じ名前のフィールドを `override` なしで書いた仕様は、断る（`main/docs/types.md`「本体に書けるもの」）。
+     * 継承した model の本体に、元の model のフィールドと同じ名前のフィールドを `override` なしで書いた仕様は、断る（`main/spec/types.hozo`「本体に書けるもの」）。
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ13;
@@ -1379,7 +1379,7 @@ namespace hozo.diagnostics {
     /**
      * `override f: T` の T は、元の型から変えられる型。
      *
-     * T が、元の型から変えられる型でない仕様は、断る（`main/docs/types.md`「変えられる型」）。
+     * T が、元の型から変えられる型でない仕様は、断る（`main/spec/types.hozo`「変えられる型」）。
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ14;
@@ -1387,7 +1387,7 @@ namespace hozo.diagnostics {
     /**
      * `override` は、何かを変え、`never` にデコレータも説明も付けず、同じフィールドに一度だけ書く。
      *
-     * `override` の形が、次のどれかに当たる仕様は、断る（`main/docs/types.md`「本体に書けるもの」）。
+     * `override` の形が、次のどれかに当たる仕様は、断る（`main/spec/types.hozo`「本体に書けるもの」）。
      *
      * - 何も変えない（型を書かないか元と等しい型で、デコレータを足していない。説明だけを変えるのも含む）。
      * - `never` にデコレータか説明を付けた。
@@ -1399,7 +1399,7 @@ namespace hozo.diagnostics {
     /**
      * 配線の、値の入れ物と、繰り返しの型は、合う。
      *
-     * 次のどれかに当たる仕様は、断る（`main/docs/types.md`「val の型」と、`main/docs/types.md`「式の型」の `for` の変数）。
+     * 次のどれかに当たる仕様は、断る（`main/spec/types.hozo`「val の型」と、`main/spec/types.hozo`「式の型」の `for` の変数）。
      *
      * - 型を書いた `val` に入れる式の型が、渡せない。
      * - 集める先の `val` の型が `list` でない。
@@ -1430,7 +1430,7 @@ namespace hozo.diagnostics {
     /**
      * 型の宣言は、有限の値を持てる。
      *
-     * 有限の値を持てない型の宣言（`main/docs/types.md`「値を、有限に作れない型」）のある仕様は、断る: 省略できないフィールドと、union のアームを辿って、自分に戻る宣言。
+     * 有限の値を持てない型の宣言（`main/spec/types.hozo`「値を、有限に作れない型」）のある仕様は、断る: 省略できないフィールドと、union のアームを辿って、自分に戻る宣言。
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ18;
@@ -1438,7 +1438,7 @@ namespace hozo.diagnostics {
     /**
      * union（`arms`）の位置に渡す値は、入るアームが、値の型から一つに決まる。
      *
-     * union（`arms`）の位置に渡した値が、アームの二つ以上の型に渡せる仕様は、断る（`main/docs/types.md`「互換」の規則 14、`main/docs/types.md`「union に入れる」）。どのアームに入れるかを、値の型から決められない。
+     * union（`arms`）の位置に渡した値が、アームの二つ以上の型に渡せる仕様は、断る（`main/spec/types.hozo`「互換」の規則 14、`main/spec/types.hozo`「union に入れる」）。どのアームに入れるかを、値の型から決められない。
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ19;
@@ -1446,7 +1446,7 @@ namespace hozo.diagnostics {
     /**
      * `unknown` は、値を、中身で分ける位置に書かない。
      *
-     * `unknown` を、次の位置に書いた仕様は、断る（`main/docs/types.md`「型の種類」の「unknown」）。どれも、値を、中身で分ける位置。
+     * `unknown` を、次の位置に書いた仕様は、断る（`main/spec/types.hozo`「型の種類」の「unknown」）。どれも、値を、中身で分ける位置。
      *
      * - `scalar` の元。
      * - 値の分類の対象（`unknown` か `unknown?`）。
@@ -1468,7 +1468,7 @@ namespace hozo.diagnostics {
     /**
      * `a ?? b` の `a` は、省略可能な型 `T?` で、`b` は、`T` か `T?` の位置に渡せる。
      *
-     * `a` の型が、省略可能な型でない仕様と、`b` が、`T` にも `T?` にも渡せない仕様は、断る（`main/docs/types.md`「??」）。`a` の型が、
+     * `a` の型が、省略可能な型でない仕様と、`b` が、`T` にも `T?` にも渡せない仕様は、断る（`main/spec/types.hozo`「??」）。`a` の型が、
      * 分類で絞り込んだ型（`T? on C.K`）なら、絞り込みを捨てた型で見る。
      *
      * 決めた所と、説明のある所: 決定 LANG_ADR280、LANG_ADR478（絞り込んだ型の `a`）
@@ -1479,7 +1479,7 @@ namespace hozo.diagnostics {
     /**
      * 型を書かない `val` の型は、入れる式から決まる。`none` の型の式からは、決まらない。
      *
-     * 次のどれかに当たる仕様は、断る（`main/docs/types.md`「val の型」）。直すには、`val` に型を書く（`val x: T? = none;`）。
+     * 次のどれかに当たる仕様は、断る（`main/spec/types.hozo`「val の型」）。直すには、`val` に型を書く（`val x: T? = none;`）。
      *
      * - 型を書かない `val` に、`none` を入れる（値と一緒の宣言 `val x = none;`、値を入れる文 `x = none;`）。
      * - 型を書かない `val` に、`none` を集める（`xs collect none;`。ほかに何を集めていても）。
@@ -1492,7 +1492,7 @@ namespace hozo.diagnostics {
     /**
      * `ambient` の型は、値を書き出す位置と、値を中身で分ける位置に書かない。
      *
-     * `ambient` の型を、次の位置に書いた仕様は、断る（`main/docs/types.md`「型の種類」の「ambient の型」）。`T?` と `T[]` の中に書いても、
+     * `ambient` の型を、次の位置に書いた仕様は、断る（`main/spec/types.hozo`「型の種類」の「ambient の型」）。`T?` と `T[]` の中に書いても、
      * 同じ。
      *
      * - model のフィールドの型（`override` の型も）と、インデックスの model の値の型。
@@ -2258,7 +2258,7 @@ namespace hozo.diagnostics {
   @error(Rule.BIND_REQ6)
   exception BindListState;
 
-  // main/docs/resolve.md「診断」が説明する規則
+  // main/spec/resolve.hozo「診断」が説明する規則
 
   /**
    * 位置は、その名前。メッセージに、候補（candidates）を示す: 同じ種類で編集距離 2 以内の名前と、修飾なしで別の名前空間に同じ名前があれば、その FQN
@@ -2330,7 +2330,7 @@ namespace hozo.diagnostics {
   @error(Rule.RES_REQ12)
   exception MemberNamesDifferOnlyByCase;
 
-  // main/docs/types.md「診断」が説明する規則
+  // main/spec/types.hozo「診断」が説明する規則
 
   /** 位置は、渡した値 */
   @prd.ref(Rule.TYPE_REQ1)

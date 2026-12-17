@@ -7,7 +7,7 @@ import (
 )
 
 // このファイルは、残りのケース（`対象 as else`）の IR（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping、main/docs/check.md「残りのケース」、
-// main/docs/types.md「残りのケースでの対象の型」「アームの中の対象の型」）。診断（CLS_REQ1、CLS_REQ7）は testdata/rules が確かめる。
+// main/spec/types.hozo「残りのケースでの対象の型」「アームの中の対象の型」）。診断（CLS_REQ1、CLS_REQ7）は testdata/rules が確かめる。
 
 const elseSource = `
 namespace a {
@@ -107,7 +107,7 @@ func TestElseCaseTyping(t *testing.T) {
 	}
 }
 
-// TestElseArmNarrowing は、残りのケースのアームの中の対象の型（main/docs/types.md「アームの中の対象の型」の 2 と 3）。
+// TestElseArmNarrowing は、残りのケースのアームの中の対象の型（main/spec/types.hozo「アームの中の対象の型」の 2 と 3）。
 func TestElseArmNarrowing(t *testing.T) {
 	p := analyzeElse(t)
 	stmts := ir.Must[ir.Op](p.Lookup("a.wire")).Body.Statements

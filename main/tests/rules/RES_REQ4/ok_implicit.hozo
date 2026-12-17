@@ -1,4 +1,4 @@
-// RES_REQ4（main/docs/resolve.md「位置ごとに受け付ける種類」）: implicit の付いた関数は、デコレータの implicit calls に書ける
+// RES_REQ4（main/spec/resolve.hozo「位置ごとに受け付ける種類」）: implicit の付いた関数は、デコレータの implicit calls に書ける
 // （名前空間をまたいでも、export がなくても）
 namespace b {
   implicit fn note(text: string);

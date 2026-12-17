@@ -71,7 +71,7 @@ func TestCheckLiteral(t *testing.T) {
 		}},
 		{"元の scalar には合い、自分の scalar に合わない", constrainedField("f", ir.Ref("type.SmallPage")), num(11),
 			[]Mismatch{{Decorator: "valid.max", Text: "@valid.max(10)", Scalar: "type.SmallPage"}}},
-		// 整数のリテラルは float にも渡せる（main/docs/types.md「互換」の 10）
+		// 整数のリテラルは float にも渡せる（main/spec/types.hozo「互換」の 10）
 		{"float に渡した整数", constrainedField("f", ir.Ref("type.Ratio")), num(2),
 			[]Mismatch{{Decorator: "valid.max", Text: "@valid.max(1.0)", Scalar: "type.Ratio"}}},
 		{"float の小数", constrainedField("f", ir.Ref("type.Ratio")), dec(0.5), nil},

@@ -472,7 +472,7 @@ func testConfigDiagnostic(t *testing.T) {
 	c.shutdown()
 }
 
-// testFiniteTypeDiagnostic は、値を有限に作れない型（TYPE_REQ18。main/docs/types.md「値を、有限に作れない型」）が、ほかの規則と同じ道で、
+// testFiniteTypeDiagnostic は、値を有限に作れない型（TYPE_REQ18。main/spec/types.hozo「値を、有限に作れない型」）が、ほかの規則と同じ道で、
 // エディタに出ること: 位置は、輪の上で最初に現れる宣言の名前。
 func testFiniteTypeDiagnostic(t *testing.T) {
 	root := t.TempDir()
@@ -488,7 +488,7 @@ func testFiniteTypeDiagnostic(t *testing.T) {
 	c.shutdown()
 }
 
-// testUnionArmDiagnostic は、union の位置に渡した値のアームが決まらない診断（TYPE_REQ19。main/docs/types.md「union に入れる」）が、
+// testUnionArmDiagnostic は、union の位置に渡した値のアームが決まらない診断（TYPE_REQ19。main/spec/types.hozo「union に入れる」）が、
 // ほかの規則と同じ道で、エディタに出ること: 位置は、渡した値。アームが一つに決まる行（adopt(c)）には、出ない。
 func testUnionArmDiagnostic(t *testing.T) {
 	root := t.TempDir()

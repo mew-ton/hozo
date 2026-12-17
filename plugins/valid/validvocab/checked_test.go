@@ -27,7 +27,7 @@ func model(fqn string, fields ...ir.Field) *ir.Model {
 	return &ir.Model{Name: fqn, Fields: fields}
 }
 
-// index は、インデックスの model（main/docs/types.md「インデックスの model」）。
+// index は、インデックスの model（main/spec/types.hozo「インデックスの model」）。
 func index(fqn string, key, value ir.Type) *ir.Model {
 	return &ir.Model{Name: fqn, Index: &ir.ModelIndex{Name: "name", Key: key, Value: value}}
 }

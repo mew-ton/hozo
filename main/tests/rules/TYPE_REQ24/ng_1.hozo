@@ -1,4 +1,4 @@
-// TYPE_REQ24（main/docs/types.md「型の種類」の「ambient の型」）: ambient の型は、model のフィールドの型、override の型、インデックスの
+// TYPE_REQ24（main/spec/types.hozo「型の種類」の「ambient の型」）: ambient の型は、model のフィールドの型、override の型、インデックスの
 // model の値の型に書けない。T? と T[] の中も、その場で書いた model のフィールドも、同じ
 namespace a {
   ambient scalar Tree;

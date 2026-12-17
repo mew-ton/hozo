@@ -1631,7 +1631,7 @@ func TestProjectsIR(t *testing.T) {
 	}
 }
 
-// TestProjectsNamespacesOpen は決定 LANG_ADR404 と main/docs/resolve.md「名前空間の併合と重複」: 名前空間は、プロジェクトをまたいで
+// TestProjectsNamespacesOpen は決定 LANG_ADR404 と main/spec/resolve.hozo「名前空間の併合と重複」: 名前空間は、プロジェクトをまたいで
 // 開いている。読む側の宣言と、相手から読んだ宣言（署名の宣言を含む）が、同じ名前なら RES_REQ6（位置は、読む側の宣言）。
 // 相手の、読まない宣言とは、ぶつからない。二つの相手から読んだ宣言が、同じ名前なら、位置は hozo.toml。
 func TestProjectsNamespacesOpen(t *testing.T) {

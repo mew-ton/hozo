@@ -81,11 +81,11 @@ type symbol struct {
 	// derivedDone は `is X omit` の展開が済んだか（finalizeDerived）。
 	derivedDone bool
 	// overloads は、表に残ったデコレータの宣言（名前の表の側）が持つ、同じ名前で付け先ごとに並べた宣言の列（自分を先頭に含む。
-	// 決定 LANG_ADR281、main/docs/resolve.md「名前空間の併合と重複」）。並べた宣言がなければ nil。
+	// 決定 LANG_ADR281、main/spec/resolve.hozo「名前空間の併合と重複」）。並べた宣言がなければ nil。
 	overloads []*symbol
 }
 
-// buildTable はすべてのファイルから名前空間の表を作る（main/docs/resolve.md「名前空間の併合と重複」）。
+// buildTable はすべてのファイルから名前空間の表を作る（main/spec/resolve.hozo「名前空間の併合と重複」）。
 // 先に、語彙のファイルが宣言した名前空間を集める（RES_REQ8 が、ファイルの順によらないように）。
 func (a *analyzer) buildTable() {
 	a.vocabNS = map[string]source.FileID{}
@@ -138,7 +138,7 @@ func (a *analyzer) collectDecls(ns *namespace, decls []ast.Decl, file source.Fil
 		case *ast.NamespaceDecl:
 			child := a.declareNamespace(ns, d, file)
 			inner := closed
-			// RES_REQ8（main/docs/resolve.md「名前空間の併合と重複」）: 語彙の名前空間と、その下には、仕様から、宣言も、名前空間も、足せない。
+			// RES_REQ8（main/spec/resolve.hozo「名前空間の併合と重複」）: 語彙の名前空間と、その下には、仕様から、宣言も、名前空間も、足せない。
 			// 宣言は、表には登録する（その宣言を使う所に、RES_REQ1 を重ねない）
 			if !closed && !a.isVocab(file) {
 				if owner := a.vocabOwner(child.fqn); owner != "" {
@@ -298,7 +298,7 @@ func (s *symbol) rank() int {
 }
 
 // errorAtDecl は、宣言 s についての診断を出す。位置は、s の名前。s が、別のプロジェクトから読んだ宣言なら、設定のファイル
-// （main/docs/resolve.md「名前空間の併合と重複」）で、Related は持たない。
+// （main/spec/resolve.hozo「名前空間の併合と重複」）で、Related は持たない。
 func (a *analyzer) errorAtDecl(code string, s, other *symbol, format string, args ...any) {
 	if s.external {
 		a.diags = append(a.diags, diag.Diagnostic{Severity: diag.Error, Code: code, File: a.opts.ConfigFile,
@@ -339,7 +339,7 @@ func foldName(name string) string {
 	return strings.ToLower(strings.ReplaceAll(name, "_", ""))
 }
 
-// reportDuplicate は RES_REQ6 / NS_REQ3（main/docs/resolve.md「診断」）。位置はユーザーのファイルの側、両方ユーザーなら後の方。
+// reportDuplicate は RES_REQ6 / NS_REQ3（main/spec/resolve.hozo「診断」）。位置はユーザーのファイルの側、両方ユーザーなら後の方。
 // 読む側の宣言と、別のプロジェクトから読んだ宣言なら、読む側の宣言。二つの相手から読んだ宣言なら、設定のファイル（errorAtDecl）。
 // 報告した側を落とし、もう一方を表に残す。
 func (a *analyzer) reportDuplicate(prev, s *symbol) {
@@ -388,7 +388,7 @@ func (a *analyzer) vocabSource(f source.FileID) string {
 	return "語彙のファイル " + p
 }
 
-// collectBind は bind を解決して Binds に足す（main/docs/resolve.md「位置ごとに受け付ける種類」の bind）。
+// collectBind は bind を解決して Binds に足す（main/spec/resolve.hozo「位置ごとに受け付ける種類」の bind）。
 // 表がそろってから解決するので、ここでは順番だけを記録し lowerAll で解決する。
 func (a *analyzer) collectBind(ns *namespace, d *ast.BindDecl, file source.FileID) {
 	a.pendingBinds = append(a.pendingBinds, pendingBind{ns: ns, decl: d})

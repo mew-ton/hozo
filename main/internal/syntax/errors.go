@@ -10,7 +10,7 @@ func syntaxError(span source.Span, message string) diag.Diagnostic {
 	return codedError("SYN_REQ3", span, message)
 }
 
-// codedError は code を指定した構文解析の誤り。リテラルが 64 ビットに収まらないときの LIT_REQ1（main/docs/types.md「診断」）に使う。
+// codedError は code を指定した構文解析の誤り。リテラルが 64 ビットに収まらないときの LIT_REQ1（main/spec/types.hozo「診断」）に使う。
 func codedError(code string, span source.Span, message string) diag.Diagnostic {
 	s := span
 	return diag.Diagnostic{

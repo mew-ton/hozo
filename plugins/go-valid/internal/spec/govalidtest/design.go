@@ -203,7 +203,7 @@ type Requirements interface {
 	// 1. `@valid.*`（名前空間 `valid` のデコレータ。標準の五つと、標準でないもの）が付いた scalar。
 	// 2. 元の型（`Scalar.base`）が、確かめる scalar である scalar。
 	// 3. `@valid.*` が付いたフィールドを持つ model。
-	// 4. 確かめる型（scalar、model、union）を、フィールドの型に持つ model。フィールドの型は、`optional`、`array` と、インデックスの model（`main/docs/types.md`「インデックスの model」）の値を通して見る（`T?`、`T[]`、`model Items { [name: string]: T; }` の `Items`）。インデックスのキーの型は、見ない。
+	// 4. 確かめる型（scalar、model、union）を、フィールドの型に持つ model。フィールドの型は、`optional`、`array` と、インデックスの model（`main/spec/types.hozo`「インデックスの model」）の値を通して見る（`T?`、`T[]`、`model Items { [name: string]: T; }` の `Items`）。インデックスのキーの型は、見ない。
 	// 5. アームの型のどれかが、確かめる scalar か model への `ref` である union。
 	//
 	//   - インデックスの model そのものは、確かめる型ではない: 値を回すのは、それをフィールドの型に持つ model。

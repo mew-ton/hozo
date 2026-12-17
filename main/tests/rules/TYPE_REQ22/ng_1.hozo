@@ -1,4 +1,4 @@
-// TYPE_REQ22（main/docs/types.md「??」）: a ?? b の a は省略可能な型で、b は、その型か省略可能な型に渡せる
+// TYPE_REQ22（main/spec/types.hozo「??」）: a ?? b の a は省略可能な型で、b は、その型か省略可能な型に渡せる
 namespace a {
   fn use(text: string);
   fn count(size: int);

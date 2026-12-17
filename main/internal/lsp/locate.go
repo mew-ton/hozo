@@ -355,7 +355,7 @@ func namespaceIndex(res *sema.Result) map[string]string {
 }
 
 // resolveDocName はドキュメンテーションコメントの @throws / @see の名前を、名前空間 ns から見て宣言の FQN と
-// 名前の位置にする。修飾なしなら ns の宣言、次にグローバル（main/docs/resolve.md「手続き」の 1.5 / 1.6）。修飾ありなら
+// 名前の位置にする。修飾なしなら ns の宣言、次にグローバル（main/spec/resolve.hozo「手続き」の 1.5 / 1.6）。修飾ありなら
 // FQN そのもの、次に ns の下。
 func (s *server) resolveDocName(ns, name string) (string, source.Span, bool) {
 	candidates := []string{joinNS(ns, name), name}

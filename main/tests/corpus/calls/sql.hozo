@@ -1,5 +1,5 @@
 // 語彙の形: プラグインのランタイムが本物を持つ関数（implicit fn、implicit read fn、implicit effect fn）と、それを implicit calls に書く
-// デコレータ。implicit の付いた関数は、別の名前空間の、デコレータの implicit calls からだけ呼ぶ（main/docs/resolve.md「位置ごとに受け付ける種類」）
+// デコレータ。implicit の付いた関数は、別の名前空間の、デコレータの implicit calls からだけ呼ぶ（main/spec/resolve.hozo「位置ごとに受け付ける種類」）
 
 /** 表を読み書きする道具 */
 namespace sql {

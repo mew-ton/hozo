@@ -1,4 +1,4 @@
-// TYPE_REQ4 / TYPE_REQ3（main/docs/types.md「互換」の 11 と 15、「渡せないもの」）: ambient の型の値と、その並びの値は、unknown の位置に渡せない。
+// TYPE_REQ4 / TYPE_REQ3（main/spec/types.hozo「互換」の 11 と 15、「渡せないもの」）: ambient の型の値と、その並びの値は、unknown の位置に渡せない。
 // extends で書いた型の値は、元の型の位置にだけ渡せ、元の型の値は、extends で書いた型の位置に渡せない。別の ambient の型にも、
 // 核の型にも、渡せない
 namespace a {

@@ -271,7 +271,7 @@ func (c *checker) checkType(decl *ir.Model, fd *ir.Field, arg bool) (shape, bool
 }
 
 // checkDefault は CLI_REQ10: @cli.default（適用 def）のリテラルが、フィールドの型（scalar は元の核の型）に渡せること
-// （main/docs/types.md「互換」の 10: 整数のリテラルは float にも渡せる。array のフィールドに渡せるリテラルはない）。
+// （main/spec/types.hozo「互換」の 10: 整数のリテラルは float にも渡せる。array のフィールドに渡せるリテラルはない）。
 func (c *checker) checkDefault(decl *ir.Model, fd *ir.Field, def *ir.Application, s shape) {
 	lit := literalArg(def, "value")
 	if lit == nil {

@@ -1,4 +1,4 @@
-// RES_REQ3（main/docs/types.md「型の種類」の「ambient の型」）: ambient の型の値は、フィールドを持たない
+// RES_REQ3（main/spec/types.hozo「型の種類」の「ambient の型」）: ambient の型の値は、フィールドを持たない
 namespace a {
   ambient scalar Element;
   fn elementOf(url: string): Element;

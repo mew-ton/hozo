@@ -543,7 +543,7 @@ func TestStateShapes(t *testing.T) {
 	}
 }
 
-// TestCaseKindMatches は、分類のケースの絞りの当たり方（main/docs/types.md「デコレータの引数」）: 絞りなしは、どの分類でも。
+// TestCaseKindMatches は、分類のケースの絞りの当たり方（main/spec/types.hozo「デコレータの引数」）: 絞りなしは、どの分類でも。
 // 分類の名前は、その分類。対象の型は、値の分類で、対象の型が、等しいもの（op や状態の分類には、当たらない）。
 func TestCaseKindMatches(t *testing.T) {
 	value := &Classify{Name: "a.Size", Subject: TypeSubject{Type: Ref("a.Order")}}

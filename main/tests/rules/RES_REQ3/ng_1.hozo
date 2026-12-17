@@ -1,4 +1,4 @@
-// RES_REQ3（main/docs/resolve.md「診断」）: 直前のものから次のセグメントを辿れない。internal/sema/testdata/rules/RES_REQ3.hozo から
+// RES_REQ3（main/spec/resolve.hozo「診断」）: 直前のものから次のセグメントを辿れない。internal/sema/testdata/rules/RES_REQ3.hozo から
 namespace a {
   model Q { page: int; }
   fn g(q: Q, n: int): int;

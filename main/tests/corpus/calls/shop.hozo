@@ -4,7 +4,7 @@ namespace shop {
   state orders: list<Order>;
 
   // plugins/language/spec/ir-spec.hozo「read」の Read.carried.calls（宣言のデコレータが先、引数のデコレータが後ろ）と、OpParam.decorators。
-  // sql.where は、read に付けた所では、付け先 read fn の宣言を、引数に付けた所では、付け先 param の宣言を選ぶ（main/docs/resolve.md）
+  // sql.where は、read に付けた所では、付け先 read fn の宣言を、引数に付けた所では、付け先 param の宣言を選ぶ（main/spec/resolve.hozo）
   /** 利用者の、開いた注文 */
   @sql.list @sql.where("deleted", false)
   read fn openOrders(@sql.where("user_id") userId: string): Order[] reads orders;

@@ -1,4 +1,4 @@
-// TYPE_REQ10（main/docs/types.md「循環」）: extends を辿って自分に戻る。位置は extends の後ろの名前。
+// TYPE_REQ10（main/spec/types.hozo「循環」）: extends を辿って自分に戻る。位置は extends の後ろの名前。
 // 循環に入った model は、元の model を持たないものとして続け、その本体の override は重ねて報告しない
 namespace a {
   model S extends T { override id: never; }              // ERROR: TYPE_REQ10

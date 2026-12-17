@@ -1,4 +1,4 @@
-// TYPE_REQ5（main/docs/types.md「当てはまる（レコードリテラルを model T に）」「インデックスの model」）: インデックスの model には、空のレコードリテラルが当てはまる（空の構造）。
+// TYPE_REQ5（main/spec/types.hozo「当てはまる（レコードリテラルを model T に）」「インデックスの model」）: インデックスの model には、空のレコードリテラルが当てはまる（空の構造）。
 // 省略可能な位置でも、同じ
 namespace a {
   model Labels { [name: string]: string; }

@@ -10,7 +10,7 @@ import (
 )
 
 // この文書は、配線の値のうち、並びのリテラル、`??`、ambient、列挙のアームの値、受けた例外の値（e.f）の、型と IR
-// （main/docs/types.md「並びのリテラル」「??」「式の型」、main/docs/check.md「ambient」「例外を受ける」）。
+// （main/spec/types.hozo「並びのリテラル」「??」「式の型」、main/docs/check.md「ambient」「例外を受ける」）。
 
 // listVal は並びのリテラルの、当てはめる前の要素。
 type listVal struct {
@@ -44,7 +44,7 @@ func (a *analyzer) evalList(w *wiring, l *ast.ListLit) (exprType, ir.Atom) {
 	return t, atom
 }
 
-// listElemType は、要素の型を、match の型の 5、6、7 と同じにそろえた型（main/docs/types.md「並びのリテラル」の 2）。決まらなければ nil。
+// listElemType は、要素の型を、match の型の 5、6、7 と同じにそろえた型（main/spec/types.hozo「並びのリテラル」の 2）。決まらなければ nil。
 func (a *analyzer) listElemType(lv *listVal) ir.Type {
 	var typed, literals []exprType
 	hasNone := false
@@ -139,7 +139,7 @@ func (a *analyzer) listElemType(lv *listVal) ir.Type {
 	return elem
 }
 
-// assignList は、並びのリテラルを、型 t の位置に当てはめる（main/docs/types.md「互換」の 16）。t（から optional を外した型）は
+// assignList は、並びのリテラルを、型 t の位置に当てはめる（main/spec/types.hozo「互換」の 16）。t（から optional を外した型）は
 // T[] で、要素を、一つずつ、T の位置に置く（union なら、要素ごとにアームに入る）。dry なら、診断を出さず、IR にも書かない。
 func (a *analyzer) assignList(lv *listVal, t ir.Type, dry bool) assignFailure {
 	if isUnknown(stripOptional(t)) && lv.items != nil && a.listElemType(lv) != nil {
@@ -170,7 +170,7 @@ func (a *analyzer) assignList(lv *listVal, t ir.Type, dry bool) assignFailure {
 }
 
 // settle は、当てはめる先のない位置（型を書かない val、for の並び、match の対象、?? の左）の式の型。並びのリテラルは、
-// 要素から決めた型で、決まらなければ TYPE_REQ7（main/docs/types.md「並びのリテラル」の 2）。
+// 要素から決めた型で、決まらなければ TYPE_REQ7（main/spec/types.hozo「並びのリテラル」の 2）。
 func (a *analyzer) settle(t exprType, span source.Span, where string) exprType {
 	if t.kind != etList {
 		return t
@@ -182,7 +182,7 @@ func (a *analyzer) settle(t exprType, span source.Span, where string) exprType {
 	return valueType(t.typ)
 }
 
-// evalCoalesce は `a ?? b`（main/docs/types.md「??」）。a は T?（絞り込んだ T? on C.K も。でなければ TYPE_REQ22）。b が T に渡せれば、式の型は T、
+// evalCoalesce は `a ?? b`（main/spec/types.hozo「??」）。a は T?（絞り込んだ T? on C.K も。でなければ TYPE_REQ22）。b が T に渡せれば、式の型は T、
 // T? に渡せれば T?。b がレコードリテラルか並びのリテラルなら、T に当てはめる。
 func (a *analyzer) evalCoalesce(w *wiring, c *ast.Coalesce) (exprType, ir.Atom) {
 	lt, la := a.evalAtom(w, c.Value)
@@ -216,7 +216,7 @@ func (a *analyzer) evalCoalesce(w *wiring, c *ast.Coalesce) (exprType, ir.Atom) 
 	return unknownType(), out
 }
 
-// enumValue は列挙のアームの値 `U.A`（main/docs/types.md「式の型」。決定 LANG_ADR297）: そのアームのリテラル。アームの型が
+// enumValue は列挙のアームの値 `U.A`（main/spec/types.hozo「式の型」。決定 LANG_ADR297）: そのアームのリテラル。アームの型が
 // リテラルの型でなければ RES_REQ9。
 func (a *analyzer) enumValue(r resolved, span source.Span) (exprType, ir.Atom) {
 	u, _ := a.lower(r.sym).(*ir.Union)
@@ -453,7 +453,7 @@ func describeCands(xs []string) string { return strings.Join(xs, "、") }
 
 var _ = fmt.Sprintf
 
-// matchIntoUnion は main/docs/types.md「match の型」の 8（決定 LANG_ADR297）: 受ける側の型 P（から optional を外した型）が、
+// matchIntoUnion は main/spec/types.hozo「match の型」の 8（決定 LANG_ADR297）: 受ける側の型 P（から optional を外した型）が、
 // アームを持つ union なら、値のある本体を、一つずつ、P の位置に渡し、入るアームを outArms に書く。match の型は P
 // （none の本体があれば、受ける側の型）。当たらなければ ok が偽。
 func (a *analyzer) matchIntoUnion(arms []armResult, ret *returnContext, outArms []ir.MatchArm) (exprType, bool) {
