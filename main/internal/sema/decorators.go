@@ -102,7 +102,7 @@ func (a *analyzer) addSite(decos []*ast.Decorator, kind siteKind, sc *scope, out
 	return site
 }
 
-// lowerApplications はすべての適用を下ろす（plugins/language/docs/ir.md「デコレータの適用」）。並びは書かれた順。
+// lowerApplications はすべての適用を下ろす（plugins/language/spec/ir-spec.hozo「デコレータの適用」）。並びは書かれた順。
 // op に付けた適用は、そのデコレータの reads / effects の節が運ぶものを Op.carried に足す。
 func (a *analyzer) lowerApplications() {
 	for _, site := range a.sites {
@@ -131,7 +131,7 @@ type carrier struct {
 // `$param:` を適用の引数の値で置き換えて（残りの引数なら渡した値を書いた順にすべて、省いた省略可能な引数なら何も足さない）、
 // Op.carried に足す。any effect の引数の値は名前で書いた効果に、any state の引数の値は直に書いた状態になる。
 // 重複は最初の出現に寄せる。同じデコレータを何度も付けていれば（@repeatable）、適用ごとに足す。
-// Op.reads / Op.effects には足さない（plugins/language/docs/ir.md「正規化」）。
+// Op.reads / Op.effects には足さない（plugins/language/spec/ir-spec.hozo「正規化」）。
 //
 // 付いた op は、葉でも配線でもよい。運ばれたものは、付いた op の名前空間のものでなければならない（どれも Signature を
 // 要しない）。位置はその適用。
@@ -428,7 +428,7 @@ func targetsString(dec *ir.Decorator) string {
 // lowerArgs は適用の引数を Param に対応付ける。数と名前の違反は code（適用なら DEC_REQ11、別名なら DEC_REQ12）。
 //
 // 宣言が残りの引数（Param.rest）を持てば、ほかの Param の数を超えて位置で渡した値は、書いた順に、残りの引数の値になる。
-// 残りの引数は、いつも一つの Arg で、value は list（0 個なら items が空。plugins/language/docs/ir.md「デコレータの適用」）。値は一つずつ、
+// 残りの引数は、いつも一つの Arg で、value は list（0 個なら items が空。plugins/language/spec/ir-spec.hozo「デコレータの適用」）。値は一つずつ、
 // 残りの引数の ParamType で受ける。Arg の並びは書かれた順で、残りの引数の Arg は最初の値の位置（値がなければ末尾）。
 func (a *analyzer) lowerArgs(args []*ast.Arg, dec *ir.Decorator, sc *scope, span source.Span, code string) []ir.Arg {
 	var out []ir.Arg
@@ -804,7 +804,7 @@ func typesString(ts []ir.Type) string {
 	return join(names)
 }
 
-// --- デコレータの宣言（plugins/language/docs/ir.md「decorator」） ---
+// --- デコレータの宣言（plugins/language/spec/ir-spec.hozo「decorator」） ---
 
 // lowerDecoratorDecl は decorator の宣言。名前付き（別名）なら Alias だけを持つ。
 func (a *analyzer) lowerDecoratorDecl(s *symbol, d *ast.DecoratorDecl, sc *scope) building {
@@ -902,7 +902,7 @@ func setOf(m map[string]*ast.Param) map[string]bool {
 	return out
 }
 
-// lowerDecoReads はデコレータの宣言の reads の一節（plugins/language/docs/ir.md「decorator」の reads）。要素は op の節と同じ（read か、
+// lowerDecoReads はデコレータの宣言の reads の一節（plugins/language/spec/ir-spec.hozo「decorator」の reads）。要素は op の節と同じ（read か、
 // 直に書いた state。どの名前空間のものでも解決する）か、any state の引数（残りの引数でもよい。`$param:名前` を、
 // 直に書いた要素の位置に置く）。どれでもなければ RES_REQ4。
 func (a *analyzer) lowerDecoReads(c *ast.ReadsClause, sc *scope) []ir.ReadRef {
@@ -923,7 +923,7 @@ func (a *analyzer) lowerDecoReads(c *ast.ReadsClause, sc *scope) []ir.ReadRef {
 	return out
 }
 
-// lowerDecoEffects はデコレータの宣言の effects の一節（plugins/language/docs/ir.md「decorator」の effects）。要素は op の節と同じ（effect、
+// lowerDecoEffects はデコレータの宣言の effects の一節（plugins/language/spec/ir-spec.hozo「decorator」の effects）。要素は op の節と同じ（effect、
 // 効果の union（展開）、直に書いた「状態.操作」）か、any effect の引数（残りの引数でもよい。`$param:名前`）。
 func (a *analyzer) lowerDecoEffects(c *ast.EffectsClause, sc *scope) []ir.EffectRef {
 	var out []ir.EffectRef
@@ -1031,7 +1031,7 @@ func (a *analyzer) lowerAnyType(t *ast.AnyType, sc *scope) ir.ParamType {
 	return ap
 }
 
-// lowerTargets は for の対象。省略なら ["op"]（plugins/language/docs/ir.md「decorator」）。
+// lowerTargets は for の対象。省略なら ["op"]（plugins/language/spec/ir-spec.hozo「decorator」）。
 func lowerTargets(for_ []*ast.Target) []ir.DecoratorTarget {
 	if len(for_) == 0 {
 		return []ir.DecoratorTarget{ir.TargetOp}

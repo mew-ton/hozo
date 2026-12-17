@@ -1,5 +1,5 @@
 // hozoc 本体（今の Go 実装）の決定の記録（100〜199 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
-// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
@@ -25,7 +25,7 @@ namespace hozo.decisions {
      * 検査とコード生成のコマンドは `hozoc build`（検査のみは `--no-emit`、予定表示は `--dry-run`、名前空間絞り込み可）へ統合し、テスト突合 `hozoc tests` は複数 `--coverage` 指定を許して出力の鮮度検証は行わない。
      *
      * - **コマンド統合**: 旧 `hozoc check` と `hozoc emit` を `hozoc build` / `hozoc build --no-emit` に一本化する（TypeScript の `tsc` / `tsc --noEmit` と同じ対称形）。
-     * - **`hozoc tests` の割り切り**: 複数言語（Go と Rust 等）の混在プロジェクトに対応するため `--coverage` フラグの複数指定を受け付ける。一方、カバレッジ取得後に `hozoc build` し直した等の鮮度・指紋照合は行わず、実行順（build → test → tests）の約束を `docs/testing.md` と CI で守る。
+     * - **`hozoc tests` の割り切り**: 複数言語（Go と Rust 等）の混在プロジェクトに対応するため `--coverage` フラグの複数指定を受け付ける。一方、カバレッジ取得後に `hozoc build` し直した等の鮮度・指紋照合は行わず、実行順（build → test → tests）の約束を `CONTRIBUTING.md` と CI で守る。
      *
      * @adr.context `check` と `emit` が別コマンドだと設定解釈やプラグイン診断の有無に差分が生じやすく、また `hozoc tests` に独自ハッシュ管理を入れると複雑な状態ファイルを増やす割に CI の手順で十分防げる。
      * @adr.consequence CLI の入口がシンプルになり、Go・Rust 混在プロジェクトでも 1 回の `hozoc tests` で全カバレッジを突合できる。

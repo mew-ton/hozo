@@ -9,9 +9,9 @@ import "testing"
 type Requirements interface {
 	// Transport は、要求 hozo.lsp.server.Requirement.Transport: 通信。
 	//
-	// - 標準入出力。`Content-Length` ヘッダ付きの JSON-RPC 2.0。実装は自前（`main/internal/lsp/jsonrpc`。`docs/packages.md`「依存の向き」）。
+	// - 標準入出力。`Content-Length` ヘッダ付きの JSON-RPC 2.0。実装は自前（`main/internal/lsp/jsonrpc`。`CONTRIBUTING.md`「依存の向き」）。
 	// - 要求の型は使うものだけを `main/internal/lsp/protocol` に手で定義する。
-	// - 位置のエンコーディングは `initialize` の `general.positionEncodings` に `utf-8` があれば `utf-8`、なければ `utf-16`。`plugins/language/docs/ir.md` の `Pos`（コードポイント）から変換する。
+	// - 位置のエンコーディングは `initialize` の `general.positionEncodings` に `utf-8` があれば `utf-8`、なければ `utf-16`。`plugins/language/spec/ir-spec.hozo` の `Pos`（コードポイント）から変換する。
 	// - `$/cancelRequest` は受けるが無視する（どの要求も短い）。
 	// - ログは `--log` のファイルに。標準エラーには書かない（クライアントによっては表示が乱れる）。
 	// 指している設計: hozo.lsp.initialize

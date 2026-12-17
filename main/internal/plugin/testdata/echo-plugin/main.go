@@ -1,4 +1,4 @@
-// Command echo-plugin は internal/plugin のテストに使う小さなプラグイン（docs/testing.md「プラグインのプロトコル」）。
+// Command echo-plugin は internal/plugin のテストに使う小さなプラグイン（CONTRIBUTING.md「プラグインのプロトコル」）。
 // WASM（WASI）にビルドして使う。標準入力の JSON の "mode" で振る舞いを変える:
 //
 //	echo（既定）  要求をそのまま応答に写す

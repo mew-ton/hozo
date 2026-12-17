@@ -1,5 +1,5 @@
 // 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR11。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
-// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
@@ -68,7 +68,7 @@ namespace hozo.decisions {
      * コマンド `hozoc build` は、フラグ `--no-emit` を、必須にする（`@cli.required`）。付けない呼び出しは、使い方の誤り。
      *
      * @adr.context 今の実装の `hozoc-old build` は、検査の後に、コードを出力し、`--no-emit` を付ければ、検査だけをする
-     *   （`main/docs/cli.md`）。作り直す hozoc は、検査から作り（決定 REPO_ADR152 の段 1）、出力は、まだ、ない。
+     *   （`main/spec/cli.hozo`）。作り直す hozoc は、検査から作り（決定 REPO_ADR152 の段 1）、出力は、まだ、ない。
      * @adr.consequence `hozoc build --no-emit` は、今の実装と、同じ呼び方。`hozoc build` は、終了コード 64 で、使い方を出す:
      *   出力したように見えて、何も書かないことは、ない。
      * @adr.alternative `--no-emit` を、付けても付けなくてもよいフラグにして、いつも、検査だけをする: `hozoc build` が、成功で
@@ -79,14 +79,14 @@ namespace hozo.decisions {
 
     /**
      * コマンドライン `hozoc` は、プロジェクトのルートを、作業ディレクトリにし、設定のファイルは、作業ディレクトリの `hozo.toml`
-     * だけを見る。表示の形式は、text（`main/docs/diagnostics.md`「表示」の「text」）だけ。
+     * だけを見る。表示の形式は、text（`main/spec/diagnostics.hozo`「表示」の「text」）だけ。
      *
      * - 親のディレクトリの `hozo.toml` は、探さない。
      * - 設定のファイルの場所を変えるフラグ（`--config`）と環境変数（`HOZO_CONFIG`）、表示の形式を選ぶフラグ（`--format`）は、
      *   持たない: 付ければ、使い方の誤り（知らないフラグ）。
      *
      * @adr.context 今の実装 `hozoc-old` は、設定のファイルを、フラグ `--config`、環境変数 `HOZO_CONFIG`、作業ディレクトリから
-     *   親への探索の順で決め、表示の形式を、フラグ `--format`（text、json）で選ぶ（`main/docs/cli.md`）。作り直す hozoc
+     *   親への探索の順で決め、表示の形式を、フラグ `--format`（text、json）で選ぶ（`main/spec/cli.hozo`）。作り直す hozoc
      *   （決定 REPO_ADR139）は、段 1（決定 REPO_ADR152）で、コマンドラインから、設定、解析までを、一本つなぐ所から作る。
      * @adr.consequence 作り直す hozoc は、プロジェクトのルートで走らせる。下のディレクトリで走らせると、設定のファイルがないものとして、
      *   既定の `sources` で、そのディレクトリの下を読む。今の実装と同じ呼び方のうち、`--config` と `--format` を付けたものは、

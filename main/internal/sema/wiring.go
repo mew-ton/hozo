@@ -193,7 +193,7 @@ type disjointFrame struct {
 	collectedBy map[*binding]map[int]bool
 }
 
-// lowerWiring は配線の本体（plugins/language/docs/ir.md「配線」）。WIRE_REQ2 / WIRE_REQ3 / WIRE_REQ4 / WIRE_REQ8〜WIRE_REQ14 と式の型。
+// lowerWiring は配線の本体（plugins/language/spec/ir-spec.hozo「配線」）。WIRE_REQ2 / WIRE_REQ3 / WIRE_REQ4 / WIRE_REQ8〜WIRE_REQ14 と式の型。
 func (a *analyzer) lowerWiring(j *wiringJob) {
 	if j.deco != nil {
 		a.lowerDecoratorBody(j)
@@ -388,7 +388,7 @@ func (a *analyzer) lowerBlock(w *wiring, stmts []ast.Stmt) []ir.Statement {
 	return out
 }
 
-// fillVals は、IR の val の文に、解決した型と、collected を入れる（plugins/language/docs/ir.md「配線」）。
+// fillVals は、IR の val の文に、解決した型と、collected を入れる（plugins/language/spec/ir-spec.hozo「配線」）。
 func (a *analyzer) fillVals(w *wiring, stmts []ir.Statement) {
 	for i, st := range stmts {
 		switch s := st.(type) {
@@ -538,7 +538,7 @@ func (a *analyzer) lowerStmt(w *wiring, s ast.Stmt, last bool) (ir.Statement, bo
 // lowerTry は例外を受ける文 `try { … } catch (e) { … }`、`try { … } catch (e by 分類) { アーム … }`
 // （main/docs/check.md「例外を受ける」）。代入の済んだ val は、同「値の入れ物」の表のとおりに数える:
 // catch のブロックは、try の前の集まりから始め、抜けたとき、両方が入れた val（catch が「返らない」なら、try が入れた val）を足す。
-// `catch (e by C) { アーム … }` は、`match (e by C) { アーム … }` の文一つにする（plugins/language/docs/ir.md「配線」の Catch）。
+// `catch (e by C) { アーム … }` は、`match (e by C) { アーム … }` の文一つにする（plugins/language/spec/ir-spec.hozo「配線」の Catch）。
 func (a *analyzer) lowerTry(w *wiring, s *ast.TryStmt) ir.Statement {
 	f := &tryFrame{}
 	w.tries = append(w.tries, f)
@@ -1259,7 +1259,7 @@ func (a *analyzer) wrappedCall(w *wiring, c *ast.Call) (string, bool) {
 
 // evalCall は配線の呼び出し（main/docs/check.md「配線からの呼び出し」）。名前を解決し、行き着いたものの種類で、何を呼ぶかを
 // 決める（main/docs/resolve.md「呼び出しの読み分け」）: op、read、効果（effect の宣言）、直に呼ぶ組み込みの効果（状態.操作）。
-// 位置の引数を、呼び出し先の引数名に対応付け（plugins/language/docs/ir.md「正規化」）、型を照合する（TYPE_REQ4、MATCH_REQ4）。
+// 位置の引数を、呼び出し先の引数名に対応付け（plugins/language/spec/ir-spec.hozo「正規化」）、型を照合する（TYPE_REQ4、MATCH_REQ4）。
 // 別の名前空間の、export のない op なら NS_REQ4、別の名前空間の read か効果なら NS_REQ5。Bound は nil のまま
 // （main/docs/check.md「bind」が、op の呼び出しにだけ埋める）。
 func (a *analyzer) evalCall(w *wiring, c *ast.Call, arm *armContext) (exprType, ir.Call, bool) {
@@ -1554,7 +1554,7 @@ func (a *analyzer) evalAtomKey(w *wiring, at ast.Atom) (exprType, ir.Atom, strin
 	return unknownType(), nil, ""
 }
 
-// evalRecord はレコードリテラル。`{ item }` は `{ item: item }` に展開する（plugins/language/docs/ir.md「正規化」）。
+// evalRecord はレコードリテラル。`{ item }` は `{ item: item }` に展開する（plugins/language/spec/ir-spec.hozo「正規化」）。
 // 型は当てはめる先が決まるまで未定（etRecord）。
 func (a *analyzer) evalRecord(w *wiring, r *ast.RecordLit) (exprType, ir.Atom) {
 	rv := &recordVal{span: r.Span}
@@ -1915,7 +1915,7 @@ func (a *analyzer) evalArm(w *wiring, arm *ast.MatchArm, class *matchClass, valu
 	var cases []string
 	label := ""
 	if arm.Else {
-		// else のアームの cases は、それが受けるケース（宣言順。plugins/language/docs/ir.md「配線」）
+		// else のアームの cases は、それが受けるケース（宣言順。plugins/language/spec/ir-spec.hozo「配線」）
 		cases = append(cases, rest...)
 		label = "else（" + strings.Join(cases, ", ") + "）"
 	} else {
@@ -1961,7 +1961,7 @@ func (a *analyzer) evalArm(w *wiring, arm *ast.MatchArm, class *matchClass, valu
 		out.Body = a.lowerThrow(w, body, ctx)
 		return neverType(), out
 	case *ast.NoneAtom:
-		// アームの本体の none は body の none（atom にはしない。plugins/language/docs/ir.md「正規化」）
+		// アームの本体の none は body の none（atom にはしない。plugins/language/spec/ir-spec.hozo「正規化」）
 		out.Body = ir.NoneBody{}
 		return noneType(), out
 	case ast.Atom:

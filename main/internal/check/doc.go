@@ -7,7 +7,7 @@
 //   - Check は計算の上で main/docs/check.md「診断」の規則（と main/spec/config.hozo「診断」のうちプログラムが要るもの）を検査する。
 //     Check は計算を含むので、先に Compute を呼ばなくてよい。CFG_REQ2 はプラグインのマニフェストが要るので、
 //     CheckUnsupported に、単位の in に合ったファイルと unsupported の一覧を渡して別に呼ぶ。
-//   - Views は、単位と、その単位が出力する名前空間の組ごとの View（plugins/language/docs/ir.md「その名前空間から見た IR」）を作る。
+//   - Views は、単位と、その単位が出力する名前空間の組ごとの View（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」）を作る。
 //
 // 診断の位置は IR の Span（ファイルのパスと行・列）から作る。診断の Span はバイトのオフセットなので、
 // Checker.Locate（FileSetLocator）で直す。Locate がなければ Span は nil で、File に IR のファイルのパスを置く。

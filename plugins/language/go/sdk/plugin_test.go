@@ -60,7 +60,7 @@ type refusal struct {
 	} `json:"error"`
 }
 
-// specJSON は、要求の spec（plugins/language/docs/ir.md「まとめた形」の Spec）。program は、名前空間を持たない。
+// specJSON は、要求の spec（plugins/language/spec/ir-spec.hozo「まとめた形」の Spec）。program は、名前空間を持たない。
 func specJSON() string {
 	return fmt.Sprintf(`{"version":%q,"namespaces":{},"program":{"version":%q,"namespaces":[],"binds":[],"projects":[]}}`, ir.Version, ir.Version)
 }
@@ -105,7 +105,7 @@ func TestEmit(t *testing.T) {
 
 // TestRunEmitBatch は plugins/language/spec/plugin-protocol.hozo「emit」の「SDK が、並びを回す」: 要求の outputs の順、その中は transpilers の順に、
 // Handler.Emit を呼び、答えを、同じ並びで応答に置く。Emit に渡る View は、spec と、その出力の view を合わせたもの
-// （plugins/language/docs/ir.md「まとめた形」）: program は、spec のものに、その出力の synthesized を、viewer の名前空間の末尾に足したもの。
+// （plugins/language/spec/ir-spec.hozo「まとめた形」）: program は、spec のものに、その出力の synthesized を、viewer の名前空間の末尾に足したもの。
 // 出力のない要求には、空の outputs を返す。transpilers が空の出力には、空の results。
 func TestRunEmitBatch(t *testing.T) {
 	spec := fmt.Sprintf(`{"version":%q,"namespaces":{"a":[],"b":[]},"program":{"version":%q,"namespaces":[`+

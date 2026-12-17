@@ -1,4 +1,4 @@
-// 言語サーバー（hozoc lsp、LSP 3.17。旧 main/docs/lsp.md を統合）:
+// 言語サーバー（hozoc lsp、LSP 3.17。旧 main/spec/lsp.hozo を統合）:
 //   - 別バイナリにせず hozoc lsp として標準入出力で動作させ、CLI と解析・検査の実装を共有する。エディタ非依存（VS Code 等はクライアントとして接続するだけ）。
 //   - 段階 4 で提供: 診断（hozoc build --no-emit と一致）、定義へジャンプ（語彙含む）、ホバー（IR の Doc と宣言形）、ドキュメントシンボル（構文木）。
 //   - 段階 4 の後（未実装）: 補完（位置ごとに受け付ける種類）、参照の検索、コードアクション（診断 Data から機械修正: MATCH_REQ2 / RES_REQ1 / NS_REQ4）、semantic tokens。
@@ -189,7 +189,7 @@ namespace hozo.lsp {
 
   // ---- LSP の形（main/internal/lsp/protocol が、手で定義している分） ----
 
-  /** ファイルの URI。語彙のファイルは hozo: の形（plugins/language/docs/ir.md「Program」の Span.file） */
+  /** ファイルの URI。語彙のファイルは hozo: の形（plugins/language/spec/ir-spec.hozo「Program」の Span.file） */
   export scalar Uri extends string;
 
   /** 位置。行と、行の中の位置は、0 から。行の中の位置の数え方は、initialize で決めた PositionEncoding */
@@ -247,7 +247,7 @@ namespace hozo.lsp {
   /** 重さ（main/spec/lsp.hozo の Requirement.Diagnostics の表: hozoc の Error は 1、Warning は 2） */
   export union DiagnosticSeverity { Error: 1; Warning: 2; }
   export model DiagnosticRelatedInformation { location: Location; message: string; }
-  /** hozoc の Diagnostic（main/docs/diagnostics.md）を写したもの（main/spec/lsp.hozo の Requirement.Diagnostics の表）。source は、いつも "hozoc" */
+  /** hozoc の Diagnostic（main/spec/diagnostics.hozo）を写したもの（main/spec/lsp.hozo の Requirement.Diagnostics の表）。source は、いつも "hozoc" */
   export model Diagnostic {
     range: Range;
     severity: DiagnosticSeverity;
@@ -537,7 +537,7 @@ namespace hozo.lsp {
 
 /**
  * 言語サーバー（`hozoc lsp`）が、満たし続けること。**持ち主は、この名前空間**（決定 REPO_ADR118、MAIN_ADR1）: Language Server Protocol（3.17）の
- * どの範囲を話し、各機能が、何を返すか。機能の一覧と、本体への前提条件の持ち主は main/docs/lsp.md「機能と、本体への前提条件」。
+ * どの範囲を話し、各機能が、何を返すか。機能の一覧と、本体への前提条件の持ち主は main/spec/lsp.hozo「機能と、本体への前提条件」。
  *
  * 本体の main/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（main/internal/gen/hozo/lsp/server/servertest の Requirements と
  * RunRequirements）を作る。満たすのは、言語サーバーの単体テスト（main/internal/lsp/requirements_test.go）。
@@ -549,9 +549,9 @@ namespace hozo.lsp.server {
     /**
      * 通信。
      *
-     * - 標準入出力。`Content-Length` ヘッダ付きの JSON-RPC 2.0。実装は自前（`main/internal/lsp/jsonrpc`。`docs/packages.md`「依存の向き」）。
+     * - 標準入出力。`Content-Length` ヘッダ付きの JSON-RPC 2.0。実装は自前（`main/internal/lsp/jsonrpc`。`CONTRIBUTING.md`「依存の向き」）。
      * - 要求の型は使うものだけを `main/internal/lsp/protocol` に手で定義する。
-     * - 位置のエンコーディングは `initialize` の `general.positionEncodings` に `utf-8` があれば `utf-8`、なければ `utf-16`。`plugins/language/docs/ir.md` の `Pos`（コードポイント）から変換する。
+     * - 位置のエンコーディングは `initialize` の `general.positionEncodings` に `utf-8` があれば `utf-8`、なければ `utf-16`。`plugins/language/spec/ir-spec.hozo` の `Pos`（コードポイント）から変換する。
      * - `$/cancelRequest` は受けるが無視する（どの要求も短い）。
      * - ログは `--log` のファイルに。標準エラーには書かない（クライアントによっては表示が乱れる）。
      */

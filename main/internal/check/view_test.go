@@ -13,7 +13,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-var update = flag.Bool("update", false, "update golden files (docs/testing.md「コーパス」)")
+var update = flag.Bool("update", false, "update golden files (CONTRIBUTING.md「コーパス」)")
 
 // TestViewsGolden は §9 の例に深い bind を足した小さなプログラムの View（client から見たもの）がゴールデンと一致すること。
 // 更新は cd main && go test ./internal/check -update。
@@ -44,7 +44,7 @@ func TestViewsGolden(t *testing.T) {
 	}
 	views := map[string]*ir.View{"server": all[0]["server"], "client": all[1]["client"]}
 	v := views["client"]
-	// config は、単位の番号、言語、基底、out、Dir(U, N)、transpilers、options、seams、languageOptions（plugins/language/docs/ir.md「その名前空間から見た IR」）
+	// config は、単位の番号、言語、基底、out、Dir(U, N)、transpilers、options、seams、languageOptions（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」）
 	want1 := ir.NamespaceConfig{Index: 2, Language: "go", Base: "go", Out: "gen/client", Dir: "gen/client", Transpilers: []string{"react-router"},
 		Options: ir.TranspilerOptions{}, Seams: ir.Seams{}, LanguageOptions: ir.TranspilerOptions{}}
 	if v.Viewer != "client" || !reflect.DeepEqual(v.Config, want1) {

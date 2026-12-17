@@ -1,4 +1,4 @@
-// 現行 Go 版 hozoc-old のコマンドとユースケース仕様の正本（決定 REPO_ADR118、MAIN_ADR1。旧 main/docs/cli.md を統合）。
+// 現行 Go 版 hozoc-old のコマンドとユースケース仕様の正本（決定 REPO_ADR118、MAIN_ADR1。旧 main/spec/cli.hozo を統合）。
 // 生成単位の設定は main/hozo.toml、葉の op と状態の単位の手書き実装は main/internal/app（doc.go）と main/cmd/hozoc-old/main.go が持つ。
 // hozoc tests の診断規則（TESTS_REQ*）は main/spec/diagnostics/hozoc.hozo。
 /**
@@ -12,7 +12,7 @@
 namespace hozo.compiler {
   /**
    * 担い手: hozoc を使うもの。どの担い手が、どのユースケースを使うかは、ユースケースの op の @prd.usecase.of が言う
-   * （docs/requirements.md「書く人と、読む人」、confirmTests の説明、docs/testing.md「CI」）。
+   * （spec/requirements.hozo「書く人と、読む人」、confirmTests の説明、CONTRIBUTING.md「CI」）。
    * 担い手は、していることで分ける。道具（エディタ、CLI、MCP サーバー、IDE）は、入口で、担い手ではない。
    * 設計する人が使う操作と、画面は、main/spec/ide.hozo
    */
@@ -30,7 +30,7 @@ namespace hozo.compiler {
 
   /**
    * 要求: hozoc が満たすこと。どの宣言が、どの要求のためのものかは、@prd.ref が言う
-   * （docs/requirements.md「ただ一つの正」「もとの考えと、Hozo が守るもの」「品質の要件」、main/docs/lsp.md「機能と、本体への前提条件」）
+   * （spec/requirements.hozo「ただ一つの正」「もとの考えと、Hozo が守るもの」「品質の要件」、main/spec/lsp.hozo「機能と、本体への前提条件」）
    */
   classify Requirement of never {
     /** ただ一つの正: 設計を言うものは、仕様（.hozo）だけ。生成するコードの枠と、テストは、仕様から作る */
@@ -59,14 +59,14 @@ namespace hozo.compiler {
   /** 位置（1 始まりの行と列） */
   export model Position { line: int; col: int; }
 
-  /** 指摘の、機械が読む補足（項目は、断り方の例外の引数: main/docs/diagnostics.md「構造」）。項目の名前から、値の並びを引く。 */
+  /** 指摘の、機械が読む補足（項目は、断り方の例外の引数: main/spec/diagnostics.hozo「構造」）。項目の名前から、値の並びを引く。 */
   export model DiagnosticData { [key: string]: string[]; }
 
-  /** 検査やプラグインが報告する一件の指摘（main/docs/diagnostics.md） */
+  /** 検査やプラグインが報告する一件の指摘（main/spec/diagnostics.hozo） */
   export model Diagnostic {
     /** error か warning */
     severity: string;
-    /** エラーコード: 破られた要求のケースの名前（main/docs/diagnostics.md「構造」） */
+    /** エラーコード: 破られた要求のケースの名前（main/spec/diagnostics.hozo「構造」） */
     code: string;
     message: string;
     file: Path?;
@@ -127,7 +127,7 @@ namespace hozo.compiler {
   export exception OutputConflict(diagnostics: Diagnostic[]);
 
   /**
-   * 求めるテストのうち、走ったと確かめられないものがある（main/docs/cli.md「診断」の TESTS_REQ1）
+   * 求めるテストのうち、走ったと確かめられないものがある（main/spec/cli.hozo「診断」の TESTS_REQ1）
    *
    * @param diagnostics error と warning のすべて
    */
@@ -135,7 +135,7 @@ namespace hozo.compiler {
   export exception TestsNotRun(diagnostics: Diagnostic[]);
 
   /**
-   * カバレッジを、求めるテストと突き合わせられない（main/docs/cli.md「診断」の TESTS_REQ2、TESTS_REQ3）
+   * カバレッジを、求めるテストと突き合わせられない（main/spec/cli.hozo「診断」の TESTS_REQ2、TESTS_REQ3）
    *
    * @param diagnostics error と warning のすべて
    */
@@ -182,7 +182,7 @@ namespace hozo.compiler {
   /**
    * 検査（check）の入力。ユースケースの入力（EmitInput、CoverageInput）から、配線が作る。
    * 環境変数（HOZO_PLUGIN_PATH、HOZO_CACHE_DIR）も、コマンドの入力のフィールドとして受け取り、ここまで配線で渡す。葉の op の実装は、
-   * プロセスの環境を自分で読まない（docs/testing.md「環境からの独立」）
+   * プロセスの環境を自分で読まない（CONTRIBUTING.md「環境からの独立」）
    */
   @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   model CheckInput {
@@ -235,7 +235,7 @@ namespace hozo.compiler {
    * この分類の遷移 syncOutputs 一つにする（一つの効果が変えるのは、一つの状態の一つの変化: main/docs/check.md「効果の宛先」）
    */
   export classify OutputsSync of outputs {
-    /** 一致している: 生成し直して、差分がない。docs/testing.md「生成物の一致」の検査と同じ中身 */
+    /** 一致している: 生成し直して、差分がない。CONTRIBUTING.md「生成物の一致」の検査と同じ中身 */
     UpToDate;
     /** 足りない、古い、または余分なファイルがある。UpToDate の否定 */
     OutOfDate;
@@ -275,7 +275,7 @@ namespace hozo.compiler {
    *    ConfigInvalid（main/spec/config.hozo「診断」、plugins/language/spec/plugin-protocol.hozo「診断」）。
    * 2. プラグインの語彙（main/spec/vocab.hozo「読み込み」）、sources のファイルの順に読み、解析する（main/docs/grammar.md）。
    *    in は、読むファイルを変えない（main/spec/config.hozo「in」）。
-   * 3. 解決（main/docs/resolve.md）、正規化（plugins/language/docs/ir.md）、計算と検査（main/docs/check.md）を行う。
+   * 3. 解決（main/docs/resolve.md）、正規化（plugins/language/spec/ir-spec.hozo）、計算と検査（main/docs/check.md）を行う。
    * 4. 1〜3 に error が一つもなければ、プラグインに頼む。はじめに、語彙のプラグインごとに一回、direction "read" を送る（相手は
    *    plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」: 仕様が使っている語彙のもの。単位がなくても、頼む）。その応答に error がなければ、
    *    使うプラグインごとに一回、direction "emit" を送る（相手と、受け持つ出力は、同「起動」）。どちらの応答も、返った errors を error の
@@ -285,7 +285,7 @@ namespace hozo.compiler {
    * 5. error が一つでもあれば、例外（値は error と warning のすべて）。設定かマニフェストの error（CFG_REQ*、MAN_REQ*）が一つでもあれば
    *    ConfigInvalid、ただし、それがすべて CFG_REQ9 なら LanguageMismatch。それ以外は CheckFailed。error がなければ CheckResult（warning）。
    *
-   * 構文エラーのあるファイルも、読めた宣言は、解決と検査に進める。診断の順序は main/docs/diagnostics.md。
+   * 構文エラーのあるファイルも、読めた宣言は、解決と検査に進める。診断の順序は main/spec/diagnostics.hozo。
    *
    * @param in 検査の入力
    * @throws LanguageMismatch 一つの単位のトランスパイラの language がそろっていない（main/spec/config.hozo の CFG_REQ9）
@@ -461,7 +461,7 @@ namespace hozo.compiler {
    *
    * 求めるテストは、テストを受け取る口が、ケースを受け取って走らせるテスト（plugins/language/spec/plugin-protocol.hozo「テストの対応表」）。hozoc は、
    * テストを走らせない: 利用者（か CI）が、プロジェクトのやり方で、カバレッジを取りながらテストを走らせ、そのファイルの場所を渡す。
-   * 分かるのは「走ったか」までで、「通ったか」は、テストの実行の終了コードが言う（docs/test-conventions.md「担保すること」）。
+   * 分かるのは「走ったか」までで、「通ったか」は、テストの実行の終了コードが言う（plugins/language/spec/test-conventions.hozo「担保すること」）。
    *
    * 手順（check の後の、matchTests）:
    *
@@ -483,7 +483,7 @@ namespace hozo.compiler {
    *
    * - 確かめられないこと: カバレッジを取った後に、hozoc build をやり直して、同じ内容でない出力を書いた場合、3 は、今の置き場を見るので、
    *   通る。カバレッジは、前の出力の行を言っているので、突き合わせは、当てにならない。カバレッジと出力の、新しさは、比べない（ファイルの
-   *   時刻は、チェックアウトで変わる）。CI では、書き出しの後の一致（docs/testing.md「生成物の一致」）、テスト、hozoc tests を、この順に、
+   *   時刻は、チェックアウトで変わる）。CI では、書き出しの後の一致（CONTRIBUTING.md「生成物の一致」）、テスト、hozoc tests を、この順に、
    *   同じ作業ツリーで走らせる。見つける道は、作らない（決定 MAIN_ADR139。順を約束として書く作業: #313）。
    * - カバレッジのファイルは、`--coverage` を繰り返して、一つ以上渡せる（決定 MAIN_ADR139。作業: #310）。
    *
@@ -518,7 +518,7 @@ namespace hozo.compiler {
   @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   model Plugin { name: string; wasm: Path; }
 
-  /** 仕様: IR の、出力に依らない部分（plugins/language/docs/ir.md「まとめた形」の Spec）。中身はこの仕様では書かない */
+  /** 仕様: IR の、出力に依らない部分（plugins/language/spec/ir-spec.hozo「まとめた形」の Spec）。中身はこの仕様では書かない */
   model Spec {}
 
   /** IR の、出力ごとの部分（同 OutputView）。中身はこの仕様では書かない */
@@ -567,7 +567,7 @@ namespace hozo.compiler {
  * コマンドの op は export（plugins/cli/spec/requirements.hozo の Requirement.CLI_REQ6）。
  */
 namespace hozo.cli {
-  /** 表示の形式。text か json。json は、診断を機械が読むためのもの（main/docs/diagnostics.md「json」） */
+  /** 表示の形式。text か json。json は、診断を機械が読むためのもの（main/spec/diagnostics.hozo「json」） */
   @valid.pattern("^(text|json)$")
   export scalar OutputFormat extends string;
 
@@ -607,7 +607,7 @@ namespace hozo.cli {
   /**
    * 仕様を検査し、プラグインから受け取ったファイルを書き出す。--no-emit なら、検査だけを行い、ファイルを書き出さない。
    *
-   * - --no-emit の表示は、検査の結果だけ: text は、warning と、数の行（0 errors, 0 warnings。main/docs/diagnostics.md「text（既定）」）。warning だけなら、
+   * - --no-emit の表示は、検査の結果だけ: text は、warning と、数の行（0 errors, 0 warnings。main/spec/diagnostics.hozo「text（既定）」）。warning だけなら、
    *   終了コードは 0。json は {"warnings": [...]}。written と removed は、出さない（いつも空）。--no-emit のない build は、warning と、
    *   written: <パス> / removed: <パス> の行（json は、warnings、written、removed）。
    * - --no-emit と --dry-run を、両方書けば、--no-emit（書き出す予定も、表示しない）: build が、先に noEmit を見て、verify に入るので、
@@ -616,7 +616,7 @@ namespace hozo.cli {
    * - hozo.toml がないとき: build --no-emit は、設定なしで検査する（check の手順の 1）。build は、書き出す単位がないので、CFG_REQ3 で
    *   ConfigInvalid（write の手順の 0）。
    * - 古い名前: hozoc check と hozoc emit は、なくした。その名前で呼ばれたら、何もせずに、新しい書き方を標準エラーに示して、使い方の誤りの
-   *   終了コード（64。main/docs/diagnostics.md「終了コード」）で終わる。示すのは、残りの引数を付けたもの: hozoc check --format json には
+   *   終了コード（64。main/spec/diagnostics.hozo「終了コード」）で終わる。示すのは、残りの引数を付けたもの: hozoc check --format json には
    *   hozoc build --no-emit --format json、hozoc emit --dry-run server には hozoc build --dry-run server。仕様にないコマンドの名前は、
    *   go-cli の Main には、知らないコマンドとしか見えないので、この案内は、Main の前で、手で書く。
    *
@@ -634,7 +634,7 @@ namespace hozo.cli {
 
   /**
    * --no-emit の付いていない build: --dry-run なら、書き出す予定を見る。そうでなければ、書き出す。
-   * build の、二つ目の分かれ道。二つのフラグを、一つの分類（verify、preview、write）にまとめる書き直し（docs/requirements.md「書き方の指針」）は、#136。
+   * build の、二つ目の分かれ道。二つのフラグを、一つの分類（verify、preview、write）にまとめる書き直し（spec/requirements.hozo「書き方の指針」）は、#136。
    *
    * @param in コマンドの入力
    */

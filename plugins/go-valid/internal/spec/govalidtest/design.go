@@ -208,8 +208,8 @@ type Requirements interface {
 	//
 	//   - インデックスの model そのものは、確かめる型ではない: 値を回すのは、それをフィールドの型に持つ model。
 	//   - 継承した model は、展開済みのフィールド（受け継いだデコレータを含む）で判定する。受け継いだ制約は外せない。
-	//   - 数えるのは、仕様の宣言。その場で書いた model（union のアームの `{ … }`。`plugins/language/docs/ir.md`「正規化」）は、普通の model として
-	//     数える。`View` が、見る側のために合成した model（`plugins/language/docs/ir.md`「その名前空間から見た IR」の `ViewedSignature.params`）は、
+	//   - 数えるのは、仕様の宣言。その場で書いた model（union のアームの `{ … }`。`plugins/language/spec/ir-spec.hozo`「正規化」）は、普通の model として
+	//     数える。`View` が、見る側のために合成した model（`plugins/language/spec/ir-spec.hozo`「その名前空間から見た IR」の `ViewedSignature.params`）は、
 	//     仕様の宣言でないので、数えない。
 	//   - exception は、確かめる型ではない（引数の型が、確かめる型でも。例外の値を確かめる者は、いない）。例外は、その場の model を持たない: 運ぶ値は、
 	//     引数（`main/docs/grammar.md`「exception / effect / read」）。

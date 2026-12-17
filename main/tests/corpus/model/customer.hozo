@@ -1,4 +1,4 @@
-// docs/requirements.md「モデルが先」: 人の操作を、担い手ごとの名前空間として書く（「ブラウザを操作する利用者」）
+// spec/requirements.hozo「モデルが先」: 人の操作を、担い手ごとの名前空間として書く（「ブラウザを操作する利用者」）
 // main/spec/config.hozo「単位の対象」: どの単位の対象でもない名前空間。出力しない
 /** 店で買い物をする利用者（人の操作。コードは生成しない） */
 namespace customer {
@@ -7,7 +7,7 @@ namespace customer {
   /** ほしいものを一つ選んで、覚えから消す */
   effect fn forget(): effects wishlist.delete;
 
-  // docs/requirements.md「モデルが先」: op に印を付けて書く形
+  // spec/requirements.hozo「モデルが先」: op に印を付けて書く形
   /** ほしいものを一つ選ぶ */
   @marks.manual
   fn pick(): shop.Line

@@ -148,7 +148,7 @@ func (r *renderer) hover(t sema.Target) (string, bool) {
 			return b.String(), true
 		}
 	case sema.TargetOpParam:
-		// op のほか、exception、effect、read の引数も同じ形（plugins/language/docs/ir.md の OpParam）
+		// op のほか、exception、effect、read の引数も同じ形（plugins/language/spec/ir-spec.hozo の OpParam）
 		owner := r.prog.Lookup(t.Decl)
 		var params []ir.OpParam
 		switch d := owner.(type) {
@@ -658,7 +658,7 @@ func (r *renderer) caseLine(c *ir.Classify, cs ir.ClassifyCase) string {
 	return cs.Name + ": " + strings.Join(parts, ", ")
 }
 
-// argValue はデコレータの引数の値（plugins/language/docs/ir.md「デコレータの適用」の ArgValue）。
+// argValue はデコレータの引数の値（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue）。
 func (r *renderer) argValue(v ir.ArgValue) string {
 	switch v := v.(type) {
 	case ir.LiteralValue:

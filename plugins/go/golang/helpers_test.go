@@ -110,7 +110,7 @@ func call(opFQN string) ir.Statement {
 	return ir.CallStmt{Call: ir.Call{Callee: ir.OpCallee{Op: opFQN}}}
 }
 
-// callRead、callEffect、callDirect は、read の宣言、effect の宣言、直に呼ぶ組み込みの効果の呼び出し（plugins/language/docs/ir.md「配線」の Callee）。
+// callRead、callEffect、callDirect は、read の宣言、effect の宣言、直に呼ぶ組み込みの効果の呼び出し（plugins/language/spec/ir-spec.hozo「配線」の Callee）。
 func callRead(readFQN string) ir.Statement {
 	return ir.ValStmt{Name: "x", Expr: ir.CallExpr{Call: ir.Call{Callee: ir.ReadCallee{Read: readFQN}}}}
 }

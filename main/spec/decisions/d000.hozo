@@ -1,5 +1,5 @@
 // hozoc 本体（今の Go 実装）の決定の記録（1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
-// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
@@ -9,7 +9,7 @@ namespace hozo.decisions {
      * `hozoc` 自身の CLI・ユースケース・LSP・業務フロー・診断の正本は `main/spec/` 配下の `.hozo` 仕様とし、CLI 入口（`hozo.cli`）とユースケース（`hozo.compiler`）および担い手を分離する。
      *
      * - **入口とユースケースの分離**: フラグや CLI デコレータ（`@cli.*`）は入口 `hozo.cli` に閉じ、ユースケース `hozo.compiler`（`verify` / `preview` / `write` / `confirmTests` / `serve`）はフラグを知らない。担い手（`Agent` / `Engineer` / `Ci` / `Designer`）は行為者で分け、CLI・LSP・MCP・IDE は入口（道具）とする。
-     * - **仕様が正本**: コマンド手順（`main/spec/cli.hozo`）、LSP 要求（`main/spec/lsp.hozo`）、業務フロー（`main/spec/flows.hozo`）、診断（`main/spec/diagnostics/`）は `.hozo` を正本とし、`main/docs/cli.md` 等に重複コピーを持たない。
+     * - **仕様が正本**: コマンド手順（`main/spec/cli.hozo`）、LSP 要求（`main/spec/lsp.hozo`）、業務フロー（`main/spec/flows.hozo`）、診断（`main/spec/diagnostics/`）は `.hozo` を正本とし、`main/spec/cli.hozo` 等に重複コピーを持たない。
      * - **語彙の整理**: 同梱語彙は語彙プラグイン（`design`、`browser`、`fs` 等）へ移し、1 か所でしか使わず解釈トランスパイラもない `proc` 語彙は廃止した。
      *
      * @adr.context CLI のフラグ解釈と本体ロジックが混ざると、LSP・IDE・MCP など別入口から同じユースケースを再利用しにくく、また Markdown と `.hozo` に同じ仕様を二重書きすると乖離する。

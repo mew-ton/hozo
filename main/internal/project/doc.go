@@ -13,6 +13,6 @@
 //     direction "read" を送り、その診断を足す。それに error がなければ、使うプラグインごとに一回、direction "emit" を送り
 //     （一つの要求に、そのプラグインが受け持つ出力を並べる）、返った答えを残して（Project.Answers）、その診断（errors と warnings）を足す。
 //
-// 診断はすべて集めて main/docs/diagnostics.md「順序」に並べ替える。ファイルのパスはルートからの相対パス
-// （plugins/language/docs/ir.md「Program」の Span.file と同じ形）で、hozo.toml やマニフェストの位置のない診断の File も同じ形にする。
+// 診断はすべて集めて main/spec/diagnostics.hozo「順序」に並べ替える。ファイルのパスはルートからの相対パス
+// （plugins/language/spec/ir-spec.hozo「Program」の Span.file と同じ形）で、hozo.toml やマニフェストの位置のない診断の File も同じ形にする。
 package project

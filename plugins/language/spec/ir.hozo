@@ -2,14 +2,14 @@
 // （hozoc）と、プラグインが、同じ口の形を知るための、置き場。
 // **IR の構造（どの型が、どの項目を持つか。JSON の項目の名前と、順）の持ち主は、ここ。** Go の型（plugins/language/go/ir/types.go）は、ここから、基底 go が
 // 出す（プロジェクト plugins/language/hozo.toml の単位。決定 LANG_ADR76、REPO_ADR121）。JSON Schema（plugins/language/schema/ir.schema.json）は、その型が登録する表から
-// 作る。plugins/language/docs/ir.md は、意味（原則、正規化、View の構成規則、JSON の決まり、版）の持ち主で、構造の写しは持たない。
+// 作る。plugins/language/spec/ir-spec.hozo は、意味（原則、正規化、View の構成規則、JSON の決まり、版）の持ち主で、構造の写しは持たない。
 //
 // 決まった値を持つ項目（印 kind: "core" など）と、決まった値の集まり（列挙）は、リテラルの型で書いてある
 // （決定 LANG_ADR297。前は、書けなかった所の 12 と 13 で、コメントと、scalar と @valid.pattern だった）。
 // 列挙は、リテラルの型をアームに持つ、名前の付いた union。印で見分ける union は、アームの model が、kind の項目を持つ。
 // 項目の順は、JSON での順（宣言の model は、印 kind が先頭。model DeclBase の説明）。項目と値の説明は、生成した Go の型のコメントになる。
 
-/** IR（plugins/language/docs/ir.md）。プラグインが受け取る、仕様の、ただ一つの形 */
+/** IR（plugins/language/spec/ir-spec.hozo）。プラグインが受け取る、仕様の、ただ一つの形 */
 namespace language.ir {
   // ---- 名前と、決まった値の集まり（リテラルの型をアームに持つ union） ----
 
@@ -24,7 +24,7 @@ namespace language.ir {
   /** union の種類。arms: model のバリアント。set: 例外か効果の集合 */
   export union UnionVariant { Arms: "arms"; Set: "set"; }
 
-  /** 状態の形（plugins/language/docs/ir.md「state / exception / effect」の shape）。列数の範囲で決まる（main/docs/check.md「状態の形」）: list は 0 以上、nullable は 0 か 1、single はちょうど 1 */
+  /** 状態の形（plugins/language/spec/ir-spec.hozo「state / exception / effect」の shape）。列数の範囲で決まる（main/docs/check.md「状態の形」）: list は 0 以上、nullable は 0 か 1、single はちょうど 1 */
   export union StateShape { List: "list"; Nullable: "nullable"; Single: "single"; }
 
   /** 基底の状態への操作 */
@@ -121,7 +121,7 @@ namespace language.ir {
 
   // ---- Program ----
 
-  /** IR 全体（plugins/language/docs/ir.md「Program」）。namespaces の先頭はグローバル（name が ""）の Namespace。並びは plugins/language/docs/ir.md「原則」の「宣言の順序は出現順」に従う */
+  /** IR 全体（plugins/language/spec/ir-spec.hozo「Program」）。namespaces の先頭はグローバル（name が ""）の Namespace。並びは plugins/language/spec/ir-spec.hozo「原則」の「宣言の順序は出現順」に従う */
   export model Program {
     /** この文書の版（今は "0.38"） */
     version: string;
@@ -133,7 +133,7 @@ namespace language.ir {
     projects: Project[];
   }
 
-  /** 設定の projects で読んだ、別のプロジェクト一つ（plugins/language/docs/ir.md「Program」の Project） */
+  /** 設定の projects で読んだ、別のプロジェクト一つ（plugins/language/spec/ir-spec.hozo「Program」の Project） */
   export model Project {
     /** 相手のプロジェクトのルート。読む側のルートからの相対パス */
     dir: string;
@@ -143,7 +143,7 @@ namespace language.ir {
     namespaces: NamespaceConfigs;
   }
 
-  /** 一つの名前空間（plugins/language/docs/ir.md「Program」の Namespace）。複数の場所に書かれた同じ名前空間は一つにまとまっている（plugins/language/docs/ir.md「正規化」） */
+  /** 一つの名前空間（plugins/language/spec/ir-spec.hozo「Program」の Namespace）。複数の場所に書かれた同じ名前空間は一つにまとまっている（plugins/language/spec/ir-spec.hozo「正規化」） */
   export model Namespace {
     /** FQN（"server.admin"）。グローバルは "" */
     name: string;
@@ -169,22 +169,22 @@ namespace language.ir {
   }
 
   /**
-   * すべての宣言に共通の部分（plugins/language/docs/ir.md「Program」の DeclBase）。宣言の種類ごとの model は、印 kind の後に、この四つの項目を、
+   * すべての宣言に共通の部分（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）。宣言の種類ごとの model は、印 kind の後に、この四つの項目を、
    * この順で、自分で並べる（継承 extends では、書かない: JSON の項目の順が、kind を先頭にした、今の順でなくなる）
    */
   model DeclBase {
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
+    /** 付いたデコレータ（書かれた順。plugins/language/spec/ir-spec.hozo「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
-    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
   }
 
-  /** 宣言や文の位置（plugins/language/docs/ir.md「Program」の Span） */
+  /** 宣言や文の位置（plugins/language/spec/ir-spec.hozo「Program」の Span） */
   export model Span {
     /** 二つの形のどちらか: ユーザーのファイルは hozo.toml からの相対パス、語彙のファイル（プラグインの語彙）は "hozo:plugin/<プラグイン名>/<マニフェストからの相対パス>" */
     file: string;
@@ -195,7 +195,7 @@ namespace language.ir {
   /** 1 始まり */
   export model Pos { line: int; col: int; }
 
-  /** DocComment の内容（plugins/language/docs/ir.md「Doc」） */
+  /** DocComment の内容（plugins/language/spec/ir-spec.hozo「Doc」） */
   export model Doc {
     /** 最初の段落（Markdown） */
     summary: string;
@@ -208,9 +208,9 @@ namespace language.ir {
     /** タグ `@see` の FQN */
     see: string[];
   }
-  /** Doc の @param 一つ（plugins/language/docs/ir.md「Doc」の params） */
+  /** Doc の @param 一つ（plugins/language/spec/ir-spec.hozo「Doc」の params） */
   export model DocParam { name: string; text: string; }
-  /** Doc の @throws 一つ（plugins/language/docs/ir.md「Doc」の throws） */
+  /** Doc の @throws 一つ（plugins/language/spec/ir-spec.hozo「Doc」の throws） */
   export model DocThrows { exception: string; text: string; }
 
   // ---- 型 ----
@@ -225,19 +225,19 @@ namespace language.ir {
     Literal: LiteralType;
     Never: NeverType;
   }
-  /** 核の型（plugins/language/docs/ir.md「型」の kind "core"） */
+  /** 核の型（plugins/language/spec/ir-spec.hozo「型」の kind "core"） */
   export model CoreType { kind: "core"; name: CoreName; }
-  /** model / scalar / union への参照（plugins/language/docs/ir.md「型」の kind "ref"） */
+  /** model / scalar / union への参照（plugins/language/spec/ir-spec.hozo「型」の kind "ref"） */
   export model RefType {
     kind: "ref";
     /** 宣言の FQN */
     target: string;
   }
-  /** 省略可能な型 T?（plugins/language/docs/ir.md「型」の kind "optional"）。入れ子にはしない（plugins/language/docs/ir.md「正規化」の T?? → T?） */
+  /** 省略可能な型 T?（plugins/language/spec/ir-spec.hozo「型」の kind "optional"）。入れ子にはしない（plugins/language/spec/ir-spec.hozo「正規化」の T?? → T?） */
   export model OptionalType { kind: "optional"; of: Type; }
-  /** 列の型 T[]（plugins/language/docs/ir.md「型」の kind "array"） */
+  /** 列の型 T[]（plugins/language/spec/ir-spec.hozo「型」の kind "array"） */
   export model ArrayType { kind: "array"; of: Type; }
-  /** 分類のケースで絞り込んだ型 T on C.K | C.K2（plugins/language/docs/ir.md「型」の kind "case"） */
+  /** 分類のケースで絞り込んだ型 T on C.K | C.K2（plugins/language/spec/ir-spec.hozo「型」の kind "case"） */
   export model CaseType {
     kind: "case";
     /** classify の FQN */
@@ -254,17 +254,17 @@ namespace language.ir {
 
   // ---- model / scalar / union ----
 
-  /** model 宣言（plugins/language/docs/ir.md「model / scalar / union」の Model） */
+  /** model 宣言（plugins/language/spec/ir-spec.hozo「model / scalar / union」の Model） */
   export model Model {
     kind: "model";
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
+    /** 付いたデコレータ（書かれた順。plugins/language/spec/ir-spec.hozo「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
-    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
     /** `export` が付いているか（main/docs/check.md「export」） */
     exported: boolean;
@@ -277,7 +277,7 @@ namespace language.ir {
     /** その場で書いた model の出どころ（持ち主の FQN。"server.OrderPage.Ready"） */
     synthesizedFrom: string?;
   }
-  /** インデックスの model のインデックス（plugins/language/docs/ir.md「model / scalar / union」の index） */
+  /** インデックスの model のインデックス（plugins/language/spec/ir-spec.hozo「model / scalar / union」の index） */
   export model ModelIndex {
     /** キーの名前（説明のための名前） */
     name: string;
@@ -288,7 +288,7 @@ namespace language.ir {
     /** インデックスの位置（`[` から `;` まで） */
     span: Span;
   }
-  /** `model D extends B { ... }` の記録（plugins/language/docs/ir.md「model / scalar / union」の extends）。足したフィールドは、fields のうち、元の model の fields に名前がないもの */
+  /** `model D extends B { ... }` の記録（plugins/language/spec/ir-spec.hozo「model / scalar / union」の extends）。足したフィールドは、fields のうち、元の model の fields に名前がないもの */
   export model ModelExtends {
     /** 元の model の FQN（直接の元） */
     base: string;
@@ -297,7 +297,7 @@ namespace language.ir {
     /** `override` で型を変えたか、デコレータを足したフィールドの名前（書かれた順）。これらのフィールドの説明は、`override` に書いたもの（なければなし） */
     overridden: string[];
   }
-  /** model のフィールド（plugins/language/docs/ir.md「model / scalar / union」の Field） */
+  /** model のフィールド（plugins/language/spec/ir-spec.hozo「model / scalar / union」の Field） */
   export model Field {
     name: string;
     description: Doc?;
@@ -308,17 +308,17 @@ namespace language.ir {
     span: Span;
   }
 
-  /** scalar 宣言（plugins/language/docs/ir.md「model / scalar / union」の Scalar） */
+  /** scalar 宣言（plugins/language/spec/ir-spec.hozo「model / scalar / union」の Scalar） */
   export model Scalar {
     kind: "scalar";
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
+    /** 付いたデコレータ（書かれた順。plugins/language/spec/ir-spec.hozo「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
-    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
     /** `export` が付いているか（main/docs/check.md「export」） */
     exported: boolean;
@@ -328,17 +328,17 @@ namespace language.ir {
     base: Type?;
   }
 
-  /** union 宣言（plugins/language/docs/ir.md「model / scalar / union」の Union）。arms と members はどちらも常に JSON に出し、使わない方は [] */
+  /** union 宣言（plugins/language/spec/ir-spec.hozo「model / scalar / union」の Union）。arms と members はどちらも常に JSON に出し、使わない方は [] */
   export model Union {
     kind: "union";
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
+    /** 付いたデコレータ（書かれた順。plugins/language/spec/ir-spec.hozo「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
-    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
     /** `export` が付いているか（main/docs/check.md「export」） */
     exported: boolean;
@@ -348,9 +348,9 @@ namespace language.ir {
     /** variant が set のときのメンバー。メンバーがユニオンなら展開済み */
     members: UnionMember[];
   }
-  /** arms のユニオンのアーム（plugins/language/docs/ir.md「model / scalar / union」の arms） */
+  /** arms のユニオンのアーム（plugins/language/spec/ir-spec.hozo「model / scalar / union」の arms） */
   export model UnionArm { name: string; type: Type; description: Doc?; span: Span; }
-  /** set のユニオンのメンバー（plugins/language/docs/ir.md「model / scalar / union」の members） */
+  /** set のユニオンのメンバー（plugins/language/spec/ir-spec.hozo「model / scalar / union」の members） */
   export model UnionMember {
     /** 例外か効果の FQN */
     target: string;
@@ -360,17 +360,17 @@ namespace language.ir {
 
   // ---- state / exception / effect / read ----
 
-  /** state 宣言（plugins/language/docs/ir.md「state / exception / effect」の State） */
+  /** state 宣言（plugins/language/spec/ir-spec.hozo「state / exception / effect」の State） */
   export model State {
     kind: "state";
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
+    /** 付いたデコレータ（書かれた順。plugins/language/spec/ir-spec.hozo「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
-    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
     /** 状態の型。配線が名前で参照したときの値の型（main/docs/types.md「形の書き方」） */
     type: Type;
@@ -380,17 +380,17 @@ namespace language.ir {
     element: Type;
   }
 
-  /** exception 宣言（plugins/language/docs/ir.md「state / exception / effect」の Exception） */
+  /** exception 宣言（plugins/language/spec/ir-spec.hozo「state / exception / effect」の Exception） */
   export model Exception {
     kind: "exception";
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
+    /** 付いたデコレータ（書かれた順。plugins/language/spec/ir-spec.hozo「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
-    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
     /** `export` が付いているか（main/docs/check.md「export」） */
     exported: boolean;
@@ -402,7 +402,7 @@ namespace language.ir {
     body: Wiring?;
   }
 
-  /** ambient 宣言（plugins/language/docs/ir.md「state / exception / effect」の Ambient）: 名前と型だけで、値は、実装が与える */
+  /** ambient 宣言（plugins/language/spec/ir-spec.hozo「state / exception / effect」の Ambient）: 名前と型だけで、値は、実装が与える */
   export model Ambient {
     kind: "ambient";
     name: string;
@@ -412,22 +412,22 @@ namespace language.ir {
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
-    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
     type: Type;
   }
 
-  /** effect 宣言（plugins/language/docs/ir.md「state / exception / effect」の Effect） */
+  /** effect 宣言（plugins/language/spec/ir-spec.hozo「state / exception / effect」の Effect） */
   export model Effect {
     kind: "effect";
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
+    /** 付いたデコレータ（書かれた順。plugins/language/spec/ir-spec.hozo「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
-    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
     /** `implicit effect fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら target と writes を持たない */
     implicit: boolean;
@@ -453,14 +453,14 @@ namespace language.ir {
     Builtin: BuiltinTarget;
     Transition: TransitionTarget;
   }
-  /** 基底の状態の組み込みの効果（`effects s.post`。plugins/language/docs/ir.md「state / exception / effect」のEffectTarget kind "builtin"） */
+  /** 基底の状態の組み込みの効果（`effects s.post`。plugins/language/spec/ir-spec.hozo「state / exception / effect」のEffectTarget kind "builtin"） */
   export model BuiltinTarget {
     kind: "builtin";
     /** 状態の FQN */
     state: string;
     operation: Operation;
   }
-  /** 分類の遷移（`effects X as A -> B`。plugins/language/docs/ir.md「state / exception / effect」のEffectTarget kind "transition"） */
+  /** 分類の遷移（`effects X as A -> B`。plugins/language/spec/ir-spec.hozo「state / exception / effect」のEffectTarget kind "transition"） */
   export model TransitionTarget {
     kind: "transition";
     /** 状態の分類の FQN か、組み込みの分類を持つ基底の状態の FQN */
@@ -468,7 +468,7 @@ namespace language.ir {
     from: CaseSet;
     to: CaseSet;
   }
-  /** 遷移の前か、後の、ケースの集まり（plugins/language/docs/ir.md「state / exception / effect」の CaseSet）。JSON では、印 kind（"any"、"cases"）で見分ける */
+  /** 遷移の前か、後の、ケースの集まり（plugins/language/spec/ir-spec.hozo「state / exception / effect」の CaseSet）。JSON では、印 kind（"any"、"cases"）で見分ける */
   export union CaseSet {
     Any: AnyCases;
     Cases: ListedCases;
@@ -482,7 +482,7 @@ namespace language.ir {
     cases: string[];
   }
 
-  /** 行の遷移（plugins/language/docs/ir.md「state / exception / effect」の RowTransition）: 効果の後、受け取った行が、どのケースにあるか。書き込む状態と操作は、Effect の target にある */
+  /** 行の遷移（plugins/language/spec/ir-spec.hozo「state / exception / effect」の RowTransition）: 効果の後、受け取った行が、どのケースにあるか。書き込む状態と操作は、Effect の target にある */
   export model RowTransition {
     /** 行の引数の名前（Effect.params のうち、型が、状態の要素の型か、それを絞り込んだ型の、ただ一つのもの）。効果の前のケースは、この引数の型が言う（CaseType なら、その cases。そうでなければ、どのケースでも） */
     param: string;
@@ -492,17 +492,17 @@ namespace language.ir {
     to: string?;
   }
 
-  /** read 宣言（plugins/language/docs/ir.md「read」）。状態を読むことに付けた名前 */
+  /** read 宣言（plugins/language/spec/ir-spec.hozo「read」）。状態を読むことに付けた名前 */
   export model Read {
     kind: "read";
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
+    /** 付いたデコレータ（書かれた順。plugins/language/spec/ir-spec.hozo「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
-    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
     /** `implicit read fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら state を持たない */
     implicit: boolean;
@@ -518,17 +518,17 @@ namespace language.ir {
 
   // ---- classify ----
 
-  /** classify 宣言（plugins/language/docs/ir.md「classify」） */
+  /** classify 宣言（plugins/language/spec/ir-spec.hozo「classify」） */
   export model Classify {
     kind: "classify";
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
+    /** 付いたデコレータ（書かれた順。plugins/language/spec/ir-spec.hozo「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
-    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
     /** `export` が付いているか（main/docs/check.md「export」） */
     exported: boolean;
@@ -549,9 +549,9 @@ namespace language.ir {
     States: StatesSubject;
     Exception: ExceptionSubject;
   }
-  /** 値の分類の対象の型（plugins/language/docs/ir.md「classify」の subject kind "type"） */
+  /** 値の分類の対象の型（plugins/language/spec/ir-spec.hozo「classify」の subject kind "type"） */
   export model TypeSubject { kind: "type"; type: Type; }
-  /** op の分類の対象（plugins/language/docs/ir.md「classify」の subject kind "op"） */
+  /** op の分類の対象（plugins/language/spec/ir-spec.hozo「classify」の subject kind "op"） */
   export model OpSubject {
     kind: "op";
     /** 対象の op の FQN */
@@ -559,16 +559,16 @@ namespace language.ir {
     /** その op の returns（対象の型） */
     type: Type;
   }
-  /** 状態の分類の対象（plugins/language/docs/ir.md「classify」の subject kind "states"） */
+  /** 状態の分類の対象（plugins/language/spec/ir-spec.hozo「classify」の subject kind "states"） */
   export model StatesSubject {
     kind: "states";
     /** 基底の状態の FQN（書かれた順） */
     states: string[];
   }
-  /** 例外の分類の対象（plugins/language/docs/ir.md「classify」の subject kind "exception"）: catch が受けた例外 */
+  /** 例外の分類の対象（plugins/language/spec/ir-spec.hozo「classify」の subject kind "exception"）: catch が受けた例外 */
   export model ExceptionSubject { kind: "exception"; }
 
-  /** classify のケース（plugins/language/docs/ir.md「classify」の cases） */
+  /** classify のケース（plugins/language/spec/ir-spec.hozo「classify」の cases） */
   export model ClassifyCase {
     name: string;
     description: Doc?;
@@ -582,7 +582,7 @@ namespace language.ir {
     rest: boolean?;
     span: Span;
   }
-  /** ケースの `対象 as T`、`対象 as else`、`対象 as none`（plugins/language/docs/ir.md「classify」の CaseTyping。main/docs/check.md「ケースの型」「残りのケース」「ない側のケース」） */
+  /** ケースの `対象 as T`、`対象 as else`、`対象 as none`（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping。main/docs/check.md「ケースの型」「残りのケース」「ない側のケース」） */
   export model CaseTyping {
     /** 状態の分類のとき、その対象の状態の FQN。値の分類と op の分類では持たない（対象は一つ） */
     state: string?;
@@ -596,7 +596,7 @@ namespace language.ir {
   // ---- decorator ----
 
   /**
-   * decorator 宣言（plugins/language/docs/ir.md「decorator」）。
+   * decorator 宣言（plugins/language/spec/ir-spec.hozo「decorator」）。
    * alias を持つ宣言は params / targets / throws / outerThrows / catches / reads / effects / implicitCalls を持たず（JSON では []）、alias の target（汎用デコレータ）のものを使う
    */
   export model Decorator {
@@ -604,11 +604,11 @@ namespace language.ir {
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
+    /** 付いたデコレータ（書かれた順。plugins/language/spec/ir-spec.hozo「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
-    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
     /** `export` が付いているか（main/docs/check.md「export」） */
     exported: boolean;
@@ -650,20 +650,20 @@ namespace language.ir {
     /** 名前付きデコレータの記録 */
     alias: DecoratorAlias?;
   }
-  /** 名前付きデコレータの中身（plugins/language/docs/ir.md「decorator」の alias） */
+  /** 名前付きデコレータの中身（plugins/language/spec/ir-spec.hozo「decorator」の alias） */
   export model DecoratorAlias {
     /** 汎用デコレータの FQN */
     target: string;
     args: Arg[];
   }
-  /** デコレータの宣言で言う、分類のケースの絞り（plugins/language/docs/ir.md「decorator」の CaseKind）。立つのは、どちらか一つか、なし（`case of any` と、その省略の `case`） */
+  /** デコレータの宣言で言う、分類のケースの絞り（plugins/language/spec/ir-spec.hozo「decorator」の CaseKind）。立つのは、どちらか一つか、なし（`case of any` と、その省略の `case`） */
   export model CaseKind {
     /** 分類の名前で絞ったとき（`case of Actor`）の、分類の FQN */
     classify: string?;
     /** 対象の型で絞ったとき（`case of Order`、`case of never`）の、その型。`of never` は NeverType */
     subject: Type?;
   }
-  /** デコレータの引数（plugins/language/docs/ir.md「decorator」の Param）。説明は、Decorator の description の params から引く */
+  /** デコレータの引数（plugins/language/spec/ir-spec.hozo「decorator」の Param）。説明は、Decorator の description の params から引く */
   export model Param {
     name: string;
     type: ParamType;
@@ -679,7 +679,7 @@ namespace language.ir {
     Type: TypeParam;
     Any: AnyParam;
   }
-  /** 型で受ける引数（plugins/language/docs/ir.md「decorator」の ParamType kind "type"） */
+  /** 型で受ける引数（plugins/language/spec/ir-spec.hozo「decorator」の ParamType kind "type"） */
   export model TypeParam {
     kind: "type";
     /** 受け付ける型。`int | float` なら二つ。普通は一つ */
@@ -694,22 +694,22 @@ namespace language.ir {
     /** of が case のときの、分類のケースの絞り。ほかは、ない */
     case: CaseKind?;
   }
-  /** `any effect on <state>.<operation>` の制約（plugins/language/docs/ir.md「decorator」の on） */
+  /** `any effect on <state>.<operation>` の制約（plugins/language/spec/ir-spec.hozo「decorator」の on） */
   export model EffectOn {
     /** 状態の FQN */
     state: string;
     operation: Operation;
   }
 
-  /** throws の一節（plugins/language/docs/ir.md「decorator」の ThrowsClause）。複数行の throws は節の列（plugins/language/docs/ir.md「正規化」） */
+  /** throws の一節（plugins/language/spec/ir-spec.hozo「decorator」の ThrowsClause）。複数行の throws は節の列（plugins/language/spec/ir-spec.hozo「正規化」） */
   export model ThrowsClause {
     /** 例外の FQN。ユニオンは展開済み。デコレータの引数名なら "$param:名前" */
     exceptions: string[];
     relations: Relation[];
   }
-  /** 例外が効果に及ぼす関係（plugins/language/docs/ir.md「decorator」の Relation）。目的語は常にその op のすべての効果（`effects`）なので、種類だけを持つ */
+  /** 例外が効果に及ぼす関係（plugins/language/spec/ir-spec.hozo「decorator」の Relation）。目的語は常にその op のすべての効果（`effects`）なので、種類だけを持つ */
   export model Relation { kind: RelationKind; }
-  /** catches の一節（plugins/language/docs/ir.md「decorator」の CatchesClause） */
+  /** catches の一節（plugins/language/spec/ir-spec.hozo「decorator」の CatchesClause） */
   export model CatchesClause {
     /** ThrowsClause.exceptions と同じ形 */
     exceptions: string[];
@@ -720,17 +720,17 @@ namespace language.ir {
 
   // ---- op ----
 
-  /** op 宣言（plugins/language/docs/ir.md「op」） */
+  /** op 宣言（plugins/language/spec/ir-spec.hozo「op」） */
   export model Op {
     kind: "op";
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
+    /** 付いたデコレータ（書かれた順。plugins/language/spec/ir-spec.hozo「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
-    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
+    /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
     /** `export` が付いているか（main/docs/check.md「export」） */
     exported: boolean;
@@ -759,7 +759,7 @@ namespace language.ir {
     /** 計算結果。自分の名前空間から見た関数の型（main/docs/check.md「計算」） */
     signature: Signature;
   }
-  /** op の引数（plugins/language/docs/ir.md「op」の OpParam）。説明は、Op の description の params から引く */
+  /** op の引数（plugins/language/spec/ir-spec.hozo「op」の OpParam）。説明は、Op の description の params から引く */
   export model OpParam {
     name: string;
     type: Type;
@@ -767,7 +767,7 @@ namespace language.ir {
     decorators: Application[];
     span: Span;
   }
-  /** デコレータが op に運ぶもの（plugins/language/docs/ir.md「op」の carried）。書いたもの（Op.reads / Op.effects）とは分けて持つ */
+  /** デコレータが op に運ぶもの（plugins/language/spec/ir-spec.hozo「op」の carried）。書いたもの（Op.reads / Op.effects）とは分けて持つ */
   export model Carried {
     /** 運ばれた reads の要素。decorators の順、節の順、引数に書いた順。重複は最初の出現に寄せる */
     reads: ReadRef[];
@@ -776,13 +776,13 @@ namespace language.ir {
     /** 宣言と引数のデコレータの `implicit calls` が運ぶ呼び出し（適用順、重複を保つ。なければ空（JSON では []）。決定 LANG_ADR76） */
     calls: CarriedCall[];
   }
-  /** read と effect の宣言に、デコレータが運ぶもの（plugins/language/docs/ir.md「read」「state / exception / effect」の carried） */
+  /** read と effect の宣言に、デコレータが運ぶもの（plugins/language/spec/ir-spec.hozo「read」「state / exception / effect」の carried） */
   export model CarriedCalls {
     /** 宣言と引数のデコレータの `implicit calls` が運ぶ呼び出し（適用順、重複を保つ。なければ空（JSON では []）） */
     calls: CarriedCall[];
   }
   /**
-   * デコレータの `implicit calls` が運ぶ呼び出し一つ（plugins/language/docs/ir.md「op」の CarriedCall。決定 LANG_ADR430、LANG_ADR76）。
+   * デコレータの `implicit calls` が運ぶ呼び出し一つ（plugins/language/spec/ir-spec.hozo「op」の CarriedCall。決定 LANG_ADR430、LANG_ADR76）。
    * 同じ関数への複数回の適用を区別するため、重複は最初の出現に寄せない
    */
   export model CarriedCall {
@@ -844,7 +844,7 @@ namespace language.ir {
     operation: Operation;
   }
 
-  /** main/docs/check.md「計算」の Sig(O, v) の結果（plugins/language/docs/ir.md「op」の Signature） */
+  /** main/docs/check.md「計算」の Sig(O, v) の結果（plugins/language/spec/ir-spec.hozo「op」の Signature） */
   export model Signature {
     /** v から見て投げうる例外の FQN */
     exceptions: string[];
@@ -859,14 +859,14 @@ namespace language.ir {
     /** 純粋か（main/docs/check.md「純粋」）。見る側によらない */
     pure: boolean;
   }
-  /** 例外が起きたときの効果の状態（plugins/language/docs/ir.md「op」の Signature の relations） */
+  /** 例外が起きたときの効果の状態（plugins/language/spec/ir-spec.hozo「op」の Signature の relations） */
   export model SignatureRelation { exception: string; effect: EffectRef; state: EffectState; }
-  /** 成功のアームでの効果の状態（plugins/language/docs/ir.md「op」の Signature の successEffects） */
+  /** 成功のアームでの効果の状態（plugins/language/spec/ir-spec.hozo「op」の Signature の successEffects） */
   export model SuccessEffect { effect: EffectRef; state: EffectState; }
 
   // ---- 配線 ----
 
-  /** op の本体（plugins/language/docs/ir.md「配線」の Wiring） */
+  /** op の本体（plugins/language/spec/ir-spec.hozo「配線」の Wiring） */
   export model Wiring { statements: Statement[]; }
 
   /** 配線の文。JSON では、印 kind で見分ける */
@@ -882,7 +882,7 @@ namespace language.ir {
     Try: TryStmt;
     Throw: ThrowStmt;
   }
-  /** 値の入れ物の宣言（plugins/language/docs/ir.md「配線」の Statement kind "val"）: `val name = expr;`、`val name;`。名前を並べた宣言（`val a, b;`）は、名前ごとの文に分けてある */
+  /** 値の入れ物の宣言（plugins/language/spec/ir-spec.hozo「配線」の Statement kind "val"）: `val name = expr;`、`val name;`。名前を並べた宣言（`val a, b;`）は、名前ごとの文に分けてある */
   export model ValStmt {
     kind: "val";
     name: string;
@@ -890,45 +890,45 @@ namespace language.ir {
     type: Type?;
     /** 値と一緒に宣言したときの式。空の宣言なら、ない */
     expr: Expr?;
-    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
+    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/spec/ir-spec.hozo「配線」の ArmRef）。入れていなければ、ない */
     arm: ArmRef?;
     /** 集める文で値が入る val か（expr があれば偽） */
     collected: boolean;
     span: Span;
   }
-  /** 値を入れる文 `name = expr;`（plugins/language/docs/ir.md「配線」の Statement kind "assign"） */
+  /** 値を入れる文 `name = expr;`（plugins/language/spec/ir-spec.hozo「配線」の Statement kind "assign"） */
   export model AssignStmt {
     kind: "assign";
     name: string;
     expr: Expr;
-    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
+    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/spec/ir-spec.hozo「配線」の ArmRef）。入れていなければ、ない */
     arm: ArmRef?;
     span: Span;
   }
-  /** 集める文 `name collect expr;`（plugins/language/docs/ir.md「配線」の Statement kind "collect"） */
+  /** 集める文 `name collect expr;`（plugins/language/spec/ir-spec.hozo「配線」の Statement kind "collect"） */
   export model CollectStmt {
     kind: "collect";
     name: string;
     expr: Expr;
-    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
+    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/spec/ir-spec.hozo「配線」の ArmRef）。入れていなければ、ない */
     arm: ArmRef?;
     span: Span;
   }
-  /** `return expr;`（plugins/language/docs/ir.md「配線」の Statement kind "return"） */
+  /** `return expr;`（plugins/language/spec/ir-spec.hozo「配線」の Statement kind "return"） */
   export model ReturnStmt {
     kind: "return";
     expr: Expr;
-    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
+    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/spec/ir-spec.hozo「配線」の ArmRef）。入れていなければ、ない */
     arm: ArmRef?;
     span: Span;
   }
-  /** 文としての呼び出し（plugins/language/docs/ir.md「配線」の Statement kind "call"） */
+  /** 文としての呼び出し（plugins/language/spec/ir-spec.hozo「配線」の Statement kind "call"） */
   export model CallStmt { kind: "call"; call: Call; span: Span; }
-  /** 文としての match（plugins/language/docs/ir.md「配線」の Statement kind "match"） */
+  /** 文としての match（plugins/language/spec/ir-spec.hozo「配線」の Statement kind "match"） */
   export model MatchStmt { kind: "match"; match: Match; span: Span; }
-  /** 互いに触れないアームの並び（plugins/language/docs/ir.md「配線」の Statement kind "disjoint"）。アームは、書かれた順で、二つ以上 */
+  /** 互いに触れないアームの並び（plugins/language/spec/ir-spec.hozo「配線」の Statement kind "disjoint"）。アームは、書かれた順で、二つ以上 */
   export model DisjointStmt { kind: "disjoint"; arms: Arm[]; span: Span; }
-  /** 繰り返し（plugins/language/docs/ir.md「配線」の Statement kind "for"）: `for (val var of 並び) { … }` */
+  /** 繰り返し（plugins/language/spec/ir-spec.hozo「配線」の Statement kind "for"）: `for (val var of 並び) { … }` */
   export model ForStmt {
     kind: "for";
     var: string;
@@ -940,7 +940,7 @@ namespace language.ir {
     disjoint: boolean;
     span: Span;
   }
-  /** 例外を受ける文（plugins/language/docs/ir.md「配線」の Statement kind "try"）: `try { … } catch (e) { … }` */
+  /** 例外を受ける文（plugins/language/spec/ir-spec.hozo「配線」の Statement kind "try"）: `try { … } catch (e) { … }` */
   export model TryStmt {
     kind: "try";
     /** try のブロック */
@@ -948,10 +948,10 @@ namespace language.ir {
     catch: Catch;
     span: Span;
   }
-  /** catch のブロックと、アームのブロックの、最後の文の `throw`（plugins/language/docs/ir.md「配線」の Statement kind "throw"） */
+  /** catch のブロックと、アームのブロックの、最後の文の `throw`（plugins/language/spec/ir-spec.hozo「配線」の Statement kind "throw"） */
   export model ThrowStmt { kind: "throw"; throw: ThrowBody; span: Span; }
 
-  /** catch のブロック（plugins/language/docs/ir.md「配線」の Catch）。`catch (e by C) { アーム … }` は、`match (e by C) { アーム … }` の文一つにして、body に入れる */
+  /** catch のブロック（plugins/language/spec/ir-spec.hozo「配線」の Catch）。`catch (e by C) { アーム … }` は、`match (e by C) { アーム … }` の文一つにして、body に入れる */
   export model Catch {
     /** 受けた例外の名前（`catch (e)` の e） */
     name: string;
@@ -960,7 +960,7 @@ namespace language.ir {
     never: boolean;
     span: Span;
   }
-  /** `throw E`、`throw E(値, …)`、`throw e`（plugins/language/docs/ir.md「配線」の Throw）。アームの本体（MatchArm の body kind "throw"）と、catch のブロックの最後の文（ThrowStmt）に使う */
+  /** `throw E`、`throw E(値, …)`、`throw e`（plugins/language/spec/ir-spec.hozo「配線」の Throw）。アームの本体（MatchArm の body kind "throw"）と、catch のブロックの最後の文（ThrowStmt）に使う */
   export model ThrowBody {
     kind: "throw";
     /** 例外の FQN。`throw e`（受けた例外を、そのまま投げ直す）なら空 */
@@ -971,7 +971,7 @@ namespace language.ir {
     caught: string?;
     span: Span;
   }
-  /** disjoint のアーム（plugins/language/docs/ir.md「配線」の Arm）。文の一つのアームは、statements が一つ */
+  /** disjoint のアーム（plugins/language/spec/ir-spec.hozo「配線」の Arm）。文の一つのアームは、statements が一つ */
   export model Arm {
     /** ブロック `{ … }` で書いたか（中の文が一つでも、真） */
     block: boolean;
@@ -985,14 +985,14 @@ namespace language.ir {
     Match: MatchExpr;
     Atom: AtomExpr;
   }
-  /** 式としての呼び出し（plugins/language/docs/ir.md「配線」の Expr kind "call"）。match のアームの本体（ArmBody）にも使う */
+  /** 式としての呼び出し（plugins/language/spec/ir-spec.hozo「配線」の Expr kind "call"）。match のアームの本体（ArmBody）にも使う */
   export model CallExpr { kind: "call"; call: Call; }
-  /** 式としての match（plugins/language/docs/ir.md「配線」の Expr kind "match"） */
+  /** 式としての match（plugins/language/spec/ir-spec.hozo「配線」の Expr kind "match"） */
   export model MatchExpr { kind: "match"; match: Match; }
-  /** 式としてのアトム（plugins/language/docs/ir.md「配線」の Expr kind "atom"）。match のアームの本体の値（ArmBody の kind "atom"）にも使う。none はそこには入れず NoneBody にする */
+  /** 式としてのアトム（plugins/language/spec/ir-spec.hozo「配線」の Expr kind "atom"）。match のアームの本体の値（ArmBody の kind "atom"）にも使う。none はそこには入れず NoneBody にする */
   export model AtomExpr { kind: "atom"; atom: Atom; }
 
-  /** 配線の呼び出し（plugins/language/docs/ir.md「配線」の Call）: op、read、効果のどれか（main/docs/check.md「配線からの呼び出し」） */
+  /** 配線の呼び出し（plugins/language/spec/ir-spec.hozo「配線」の Call）: op、read、効果のどれか（main/docs/check.md「配線からの呼び出し」） */
   export model Call {
     /** 呼び出し先 */
     callee: Callee;
@@ -1002,21 +1002,21 @@ namespace language.ir {
     bound: BoundPosition[];
     span: Span;
   }
-  /** 呼び出しの引数（plugins/language/docs/ir.md「配線」の Call の args） */
+  /** 呼び出しの引数（plugins/language/spec/ir-spec.hozo「配線」の Call の args） */
   export model CallArg {
     param: string;
     value: Atom;
-    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
+    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/spec/ir-spec.hozo「配線」の ArmRef）。入れていなければ、ない */
     arm: ArmRef?;
   }
-  /** union（arms）の位置に入れた値が、どのアームに入るか（plugins/language/docs/ir.md「配線」の ArmRef） */
+  /** union（arms）の位置に入れた値が、どのアームに入るか（plugins/language/spec/ir-spec.hozo「配線」の ArmRef） */
   export model ArmRef {
     /** 入れる先の union の FQN（位置の型が optional(union) でも、union そのもの） */
     union: string;
     /** アームの名前（その union の arms の name） */
     arm: string;
   }
-  /** bind で埋まる位置（plugins/language/docs/ir.md「配線」の BoundPosition） */
+  /** bind で埋まる位置（plugins/language/spec/ir-spec.hozo「配線」の BoundPosition） */
   export model BoundPosition {
     /** 引数名から始まるフィールドのパス（["in", "token"]） */
     path: string[];
@@ -1060,14 +1060,14 @@ namespace language.ir {
     Ambient: AmbientAtom;
     Caught: CaughtAtom;
   }
-  /** 名前の参照（plugins/language/docs/ir.md「配線」の Atom kind "name"） */
+  /** 名前の参照（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "name"） */
   export model NameAtom {
     kind: "name";
     /** ["query", "page"] のようなパス。先頭は束縛名か引数名 */
     path: string[];
     span: Span;
   }
-  /** 状態の参照（plugins/language/docs/ir.md「配線」の Atom kind "state"。main/docs/check.md「状態の参照」） */
+  /** 状態の参照（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "state"。main/docs/check.md「状態の参照」） */
   export model StateAtom {
     kind: "state";
     /** 状態の FQN */
@@ -1076,13 +1076,13 @@ namespace language.ir {
     path: string[];
     span: Span;
   }
-  /** リテラル（plugins/language/docs/ir.md「配線」の Atom kind "literal"） */
+  /** リテラル（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "literal"） */
   export model LiteralAtom { kind: "literal"; literal: Literal; span: Span; }
-  /** `none`（plugins/language/docs/ir.md「配線」の Atom kind "none"） */
+  /** `none`（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "none"） */
   export model NoneAtom { kind: "none"; span: Span; }
-  /** レコードリテラル（plugins/language/docs/ir.md「配線」の Atom kind "record"）。`{ item }` は `{ item: item }` に展開済み */
+  /** レコードリテラル（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "record"）。`{ item }` は `{ item: item }` に展開済み */
   export model RecordAtom { kind: "record"; fields: RecordField[]; span: Span; }
-  /** 並びのリテラル（plugins/language/docs/ir.md「配線」の Atom kind "list"） */
+  /** 並びのリテラル（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "list"） */
   export model ListAtom {
     kind: "list";
     /** 決まった型（array。当てはめる先が optional(array) でも、array。main/docs/types.md「並びのリテラル」） */
@@ -1091,13 +1091,13 @@ namespace language.ir {
     items: ListItem[];
     span: Span;
   }
-  /** 並びのリテラルの要素（plugins/language/docs/ir.md「配線」の Atom kind "list" の items） */
+  /** 並びのリテラルの要素（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "list" の items） */
   export model ListItem {
     value: Atom;
-    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
+    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/spec/ir-spec.hozo「配線」の ArmRef）。入れていなければ、ない */
     arm: ArmRef?;
   }
-  /** `value ?? fallback`（plugins/language/docs/ir.md「配線」の Atom kind "coalesce"。main/docs/types.md「??」） */
+  /** `value ?? fallback`（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "coalesce"。main/docs/types.md「??」） */
   export model CoalesceAtom {
     kind: "coalesce";
     /** 左。型は optional(T) か、それを分類で絞り込んだ型（case(C, Ks, optional(T))） */
@@ -1110,7 +1110,7 @@ namespace language.ir {
     type: Type;
     span: Span;
   }
-  /** ambient の参照（plugins/language/docs/ir.md「配線」の Atom kind "ambient"） */
+  /** ambient の参照（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "ambient"） */
   export model AmbientAtom {
     kind: "ambient";
     /** ambient の FQN */
@@ -1119,7 +1119,7 @@ namespace language.ir {
     path: string[];
     span: Span;
   }
-  /** 受けた例外の値 `e.f`（plugins/language/docs/ir.md「配線」の Atom kind "caught"） */
+  /** 受けた例外の値 `e.f`（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "caught"） */
   export model CaughtAtom {
     kind: "caught";
     /** 受けた例外の名前（Catch の name） */
@@ -1130,15 +1130,15 @@ namespace language.ir {
     exceptions: string[];
     span: Span;
   }
-  /** レコードリテラルのフィールド（plugins/language/docs/ir.md「配線」の Atom kind "record" の fields） */
+  /** レコードリテラルのフィールド（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "record" の fields） */
   export model RecordField {
     name: string;
     value: Atom;
-    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
+    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/spec/ir-spec.hozo「配線」の ArmRef）。入れていなければ、ない */
     arm: ArmRef?;
   }
 
-  /** 分類による分岐（plugins/language/docs/ir.md「配線」の Match） */
+  /** 分類による分岐（plugins/language/spec/ir-spec.hozo「配線」の Match） */
   export model Match {
     /** 対象。値（ValueSubject）か、分類の宣言が持つ（ClassifyOwnedSubject） */
     subject: MatchSubject;
@@ -1155,20 +1155,20 @@ namespace language.ir {
     Caught: CaughtSubject;
   }
   /**
-   * 値を対象にした match の対象（値の分類、op の分類、標準の分類。`match (item by C)`。plugins/language/docs/ir.md「配線」の subject kind "value"）。
+   * 値を対象にした match の対象（値の分類、op の分類、標準の分類。`match (item by C)`。plugins/language/spec/ir-spec.hozo「配線」の subject kind "value"）。
    * 状態を名前で書いた対象（`match (token by nullable)`）は、atom が StateAtom
    */
   export model ValueSubject { kind: "value"; atom: Atom; }
-  /** 状態の分類での match（`match (by C)`）。対象は classify が持つので、ここには何もない（plugins/language/docs/ir.md「配線」の subject kind "classify"） */
+  /** 状態の分類での match（`match (by C)`）。対象は classify が持つので、ここには何もない（plugins/language/spec/ir-spec.hozo「配線」の subject kind "classify"） */
   export model ClassifyOwnedSubject { kind: "classify"; }
-  /** 受けた例外の match（`match (e by C)`、`catch (e by C)`。plugins/language/docs/ir.md「配線」の subject kind "caught"） */
+  /** 受けた例外の match（`match (e by C)`、`catch (e by C)`。plugins/language/spec/ir-spec.hozo「配線」の subject kind "caught"） */
   export model CaughtSubject {
     kind: "caught";
     /** 受けた例外の名前（Catch の name） */
     name: string;
   }
 
-  /** match のアーム（plugins/language/docs/ir.md「配線」の MatchArm） */
+  /** match のアーム（plugins/language/spec/ir-spec.hozo「配線」の MatchArm） */
   export model MatchArm {
     /** このアームが受けるケース（main/docs/check.md「アームが受けるケース」）。名前で並べたアームなら、書かれた順。else のアームなら、ほかのアームが並べなかったケースを、分類の宣言の順に（標準の分類は、list が Empty、HasItems、nullable が None、Some の順）。JSON では、なくても [] */
     cases: string[];
@@ -1190,9 +1190,9 @@ namespace language.ir {
     Throw: ThrowBody;
     Block: BlockBody;
   }
-  /** アームの本体の `none`（plugins/language/docs/ir.md「配線」の MatchArm の body kind "none"） */
+  /** アームの本体の `none`（plugins/language/spec/ir-spec.hozo「配線」の MatchArm の body kind "none"） */
   export model NoneBody { kind: "none"; }
-  /** アームのブロック（plugins/language/docs/ir.md「配線」の MatchArm の body kind "block"。決定 LANG_ADR76） */
+  /** アームのブロック（plugins/language/spec/ir-spec.hozo「配線」の MatchArm の body kind "block"。決定 LANG_ADR76） */
   export model BlockBody {
     kind: "block";
     /** ブロックの文。値を返す match のアームの、最後の `return 式;` は、ここに入れず、その式を value に入れる */
@@ -1205,7 +1205,7 @@ namespace language.ir {
      */
     never: boolean;
   }
-  /** アームの中で絞り込まれた対象の型（plugins/language/docs/ir.md「配線」の Narrowing） */
+  /** アームの中で絞り込まれた対象の型（plugins/language/spec/ir-spec.hozo「配線」の Narrowing） */
   export model Narrowing {
     /** 状態の分類での match（subject が classify）のとき、絞り込まれる状態の FQN。subject が value なら持たない（絞り込まれるのは subject の atom） */
     state: string?;
@@ -1221,20 +1221,20 @@ namespace language.ir {
     Boolean: BooleanLiteral;
     Duration: DurationLiteral;
   }
-  /** 文字列（plugins/language/docs/ir.md「配線」の Literal kind "string"） */
+  /** 文字列（plugins/language/spec/ir-spec.hozo「配線」の Literal kind "string"） */
   export model StringLiteral { kind: "string"; value: string; }
-  /** 整数（plugins/language/docs/ir.md「配線」の Literal kind "int"）。64 ビットの範囲は LIT_REQ1 が保証する */
+  /** 整数（plugins/language/spec/ir-spec.hozo「配線」の Literal kind "int"）。64 ビットの範囲は LIT_REQ1 が保証する */
   export model IntLiteral { kind: "int"; value: int; }
-  /** 浮動小数点数（plugins/language/docs/ir.md「配線」の Literal kind "float"） */
+  /** 浮動小数点数（plugins/language/spec/ir-spec.hozo「配線」の Literal kind "float"） */
   export model FloatLiteral { kind: "float"; value: float; }
-  /** 真偽値（plugins/language/docs/ir.md「配線」の Literal kind "boolean"） */
+  /** 真偽値（plugins/language/spec/ir-spec.hozo「配線」の Literal kind "boolean"） */
   export model BooleanLiteral { kind: "boolean"; value: boolean; }
   /** value は、ナノ秒 */
   export model DurationLiteral { kind: "duration"; value: int; }
 
   // ---- デコレータの適用、bind ----
 
-  /** デコレータの適用（plugins/language/docs/ir.md「デコレータの適用」の Application） */
+  /** デコレータの適用（plugins/language/spec/ir-spec.hozo「デコレータの適用」の Application） */
   export model Application {
     /** 汎用デコレータの FQN。名前付きなら展開済み */
     decorator: string;
@@ -1244,7 +1244,7 @@ namespace language.ir {
     args: Arg[];
     span: Span;
   }
-  /** デコレータの引数の値（plugins/language/docs/ir.md「デコレータの適用」の Arg） */
+  /** デコレータの引数の値（plugins/language/spec/ir-spec.hozo「デコレータの適用」の Arg） */
   export model Arg { param: string; value: ArgValue; }
 
   /** デコレータの引数の値。JSON では、印 kind で見分ける */
@@ -1256,34 +1256,34 @@ namespace language.ir {
     Case: CaseValue;
     List: ListValue;
   }
-  /** リテラルの引数（plugins/language/docs/ir.md「デコレータの適用」の ArgValue kind "literal"） */
+  /** リテラルの引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "literal"） */
   export model LiteralValue { kind: "literal"; literal: Literal; }
-  /** 宣言への参照の引数（plugins/language/docs/ir.md「デコレータの適用」の ArgValue kind "ref"） */
+  /** 宣言への参照の引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "ref"） */
   export model RefValue {
     kind: "ref";
     /** 宣言の FQN、または op の引数名（"$param:名前"） */
     target: string;
   }
-  /** `A | B` の引数（plugins/language/docs/ir.md「デコレータの適用」の ArgValue kind "refs"）。ユニオンは展開済み */
+  /** `A | B` の引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "refs"）。ユニオンは展開済み */
   export model RefsValue { kind: "refs"; targets: string[]; }
-  /** `ProductPage.Ready` のようなバリアントの引数（plugins/language/docs/ir.md「デコレータの適用」の ArgValue kind "variant"） */
+  /** `ProductPage.Ready` のようなバリアントの引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "variant"） */
   export model VariantValue {
     kind: "variant";
     /** ユニオンの FQN */
     union: string;
     arm: string;
   }
-  /** `Actor.Customer` のような、分類のケースの引数（plugins/language/docs/ir.md「デコレータの適用」の ArgValue kind "case"） */
+  /** `Actor.Customer` のような、分類のケースの引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "case"） */
   export model CaseValue {
     kind: "case";
     /** 分類の FQN */
     classify: string;
     case: string;
   }
-  /** 列の引数（plugins/language/docs/ir.md「デコレータの適用」の ArgValue kind "list"） */
+  /** 列の引数（plugins/language/spec/ir-spec.hozo「デコレータの適用」の ArgValue kind "list"） */
   export model ListValue { kind: "list"; items: ArgValue[]; }
 
-  /** bind 宣言（plugins/language/docs/ir.md「bind」） */
+  /** bind 宣言（plugins/language/spec/ir-spec.hozo「bind」） */
   export model Bind {
     /** bind を書いた名前空間の FQN */
     namespace: string;
@@ -1292,7 +1292,7 @@ namespace language.ir {
     target: BindTarget;
     span: Span;
   }
-  /** bind の対象（plugins/language/docs/ir.md「bind」の target） */
+  /** bind の対象（plugins/language/spec/ir-spec.hozo「bind」の target） */
   export model BindTarget {
     /** 対象の名前空間の FQN */
     namespace: string;
@@ -1303,7 +1303,7 @@ namespace language.ir {
   // ---- その名前空間から見た IR（まとめた形） ----
 
   /**
-   * その名前空間から見た IR（plugins/language/docs/ir.md「その名前空間から見た IR」の View）。Program 全体に「見る側」の情報を足したもの。
+   * その名前空間から見た IR（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」の View）。Program 全体に「見る側」の情報を足したもの。
    * 単位（main/spec/config.hozo「単位」）と、その単位が出力する名前空間の組ごとに一つ。プラグインへの要求には、まとめた形（Spec と OutputView）で入る
    */
   model View {
@@ -1335,7 +1335,7 @@ namespace language.ir {
     ops: ViewedSignatures;
   }
 
-  /** View の、出力に依らない部分（plugins/language/docs/ir.md「まとめた形」の Spec）。要求に、一度だけ */
+  /** View の、出力に依らない部分（plugins/language/spec/ir-spec.hozo「まとめた形」の Spec）。要求に、一度だけ */
   export model Spec {
     /** IR の版 */
     version: string;
@@ -1351,7 +1351,7 @@ namespace language.ir {
   /** 名前空間の FQN から、その名前空間を出力する単位ごとの設定 */
   export model NamespaceConfigs { [namespace: string]: NamespaceConfig[]; }
 
-  /** View の、出力（単位と名前空間の組）ごとの部分（plugins/language/docs/ir.md「まとめた形」の OutputView） */
+  /** View の、出力（単位と名前空間の組）ごとの部分（plugins/language/spec/ir-spec.hozo「まとめた形」の OutputView） */
   export model OutputView {
     /** 見る側の名前空間の FQN */
     viewer: string;
@@ -1377,7 +1377,7 @@ namespace language.ir {
   /** op の FQN から、viewer から見た関数の型 */
   export model ViewedSignatures { [op: string]: ViewedSignature; }
 
-  /** viewer から見た op の関数の型（plugins/language/docs/ir.md「その名前空間から見た IR」の ViewedSignature）。Signature は Sig(O, viewer) */
+  /** viewer から見た op の関数の型（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」の ViewedSignature）。Signature は Sig(O, viewer) */
   export model ViewedSignature extends Signature {
     /**
      * bind で埋まる位置（main/docs/check.md「bind」の Pos(b, O)）を取り除いた引数。
@@ -1421,7 +1421,7 @@ namespace language.ir {
   /** 継ぎ目を持つデコレータの FQN から、その中身を出すトランスパイラの名前 */
   export model Seams { [decorator: string]: string; }
 
-  /** 入口の op 一つの、求めるケース（plugins/language/docs/ir.md「その名前空間から見た IR」の Entry） */
+  /** 入口の op 一つの、求めるケース（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」の Entry） */
   export model Entry {
     /** 入口の op の FQN */
     op: string;

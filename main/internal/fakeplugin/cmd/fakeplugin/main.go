@@ -1,4 +1,4 @@
-// Command fakeplugin は、テストのための、にせもののプラグイン（docs/testing.md「環境からの独立」）。本物の SDK を通さずに、
+// Command fakeplugin は、テストのための、にせもののプラグイン（CONTRIBUTING.md「環境からの独立」）。本物の SDK を通さずに、
 // plugins/language/spec/plugin-protocol.hozo「emit」のまとめた要求を読み、決まった応答を返す: テストが、hozoc の側（起動、要求の形、応答の読み方）を、
 // プラグインの実装と切り離して確かめるためのもの。
 //

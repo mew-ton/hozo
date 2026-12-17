@@ -181,7 +181,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 }
 
 // TestErrorCodes は、go-valid が返すエラーコードが、仕様（plugins/go-valid/spec/go-valid.hozo）の、デコレータ error の付いた例外が指す
-// 要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを
+// 要求のコードと、ちょうど同じであること（plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）: 仕様にないコードを
 // 返さず、仕様の例外のどれもが、入力（diagnosticFixtures）を一つ持つ。go-valid の例外は、どれも、失敗にする重さ。
 // go-valid では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
 func TestErrorCodes(t *testing.T) {

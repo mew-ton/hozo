@@ -155,7 +155,7 @@ type Requirements interface {
 	//	| パッケージ | 中身 | import してよいもの |
 	//	|---|---|---|
 	//	| `plugins/rust/rustlang` | この仕様の、名前と置き場の規則の写し: 名前の写し方（Requirement.RUST_REQ3（名前））、出力のパスと型の置き場（「モジュールとパス」）、相乗りのモジュールの名前（この節）、型の書き方（Requirement.RUST_REQ4（型）の表）、テストのモジュールの名前と、テストの対応表の作り方（Requirement.RUST_REQ12（単体テストの口））。基底も、同じ関数を呼ぶ | マニフェストの `requires` に `rust` を書いたプラグイン |
-	//	| `plugins/rust/rusttest` | 相乗りの統合テストの道具: 出力のファイルを Rust のクレートに組み、`rustfmt --check`、`cargo clippy`、`cargo` の指図（`check`、`test`）を走らせる。基底の出力は、基底のプラグインを、その場でビルドして起動し、得る（`docs/testing.md`「プラグインの統合テスト」） | テストのファイルだけ |
+	//	| `plugins/rust/rusttest` | 相乗りの統合テストの道具: 出力のファイルを Rust のクレートに組み、`rustfmt --check`、`cargo clippy`、`cargo` の指図（`check`、`test`）を走らせる。基底の出力は、基底のプラグインを、その場でビルドして起動し、得る（`CONTRIBUTING.md`「プラグインの統合テスト」） | テストのファイルだけ |
 	//
 	// - **相乗りの、テストのコード**（テストを受け取る口と、それを走らせる関数）は、自分のファイル（相乗りのモジュール）に置く（決定 RUST_ADR73）。テストの対応表（`plugins/language/spec/plugin-protocol.hozo`「テストの対応表」）は、`<Dir(U, N)>/hozo-tests.<トランスパイラの名前>.json`。対応表の行の取り方の持ち主は、Requirement.RUST_REQ12（単体テストの口）の「テストの対応表」（`rustlang.TestMap` で作る）。基底のテストのモジュールの名前（にせもの `Fakes`、`new_ops` など）は、`super::testkit::…` で引く。
 	// - 相乗りは、自分のファイルから、さらにモジュールを宣言してよい（`pub mod x;` のファイルは `<Dir(U, N)>/<モジュールの名前>/x.rs`）。
@@ -174,7 +174,7 @@ type Requirements interface {
 	// | IR | Rust |
 	// |---|---|
 	// | 宣言名（型の位置: model、scalar、union、exception、述語で決まる分類） | 型の形 |
-	// | 合成した model `OrderPage.Ready`、`ClientError.Value`（`plugins/language/docs/ir.md`「正規化」） | 宣言した名前空間より後ろのセグメントを、それぞれ型の形にして連結: `OrderPageReady`、`ClientErrorValue` |
+	// | 合成した model `OrderPage.Ready`、`ClientError.Value`（`plugins/language/spec/ir-spec.hozo`「正規化」） | 宣言した名前空間より後ろのセグメントを、それぞれ型の形にして連結: `OrderPageReady`、`ClientErrorValue` |
 	// | union のアーム、分類のケース | 型の形（enum のヴァリアント） |
 	// | フィールド名、例外の引数名 | 関数の形（`userId` → `user_id`） |
 	// | op 名、read 名、効果の名前（メソッド） | 関数の形 |
@@ -647,7 +647,7 @@ type Requirements interface {
 	// fn unauthorized(&self) -> Result<std::convert::Infallible, hozo_runtime::Error>;
 	// ```
 	//
-	// - **基底は、どの関数が失敗しうるかを判定しない**（原則の持ち主は `plugins/language/docs/requirements.md`「op の中身に立ち入らない」）。基底が出す関数のうち、仕様の宣言を写したものは、どれも同じ形: op（配線でも葉でも）のほかに、`read` と効果のメソッド（Requirement.RUST_REQ7（実装を受け取る口）の「状態の単位」）、分類の述語と判定の関数（同「分類」）、継ぎ目のメソッドとその `body`（Requirement.RUST_REQ10（継ぎ目）の「Seams」）。
+	// - **基底は、どの関数が失敗しうるかを判定しない**（原則の持ち主は `plugins/language/spec/plugin-requirements.hozo`「op の中身に立ち入らない」）。基底が出す関数のうち、仕様の宣言を写したものは、どれも同じ形: op（配線でも葉でも）のほかに、`read` と効果のメソッド（Requirement.RUST_REQ7（実装を受け取る口）の「状態の単位」）、分類の述語と判定の関数（同「分類」）、継ぎ目のメソッドとその `body`（Requirement.RUST_REQ10（継ぎ目）の「Seams」）。
 	// - 仕様の宣言を写したものでない関数は、この形にしない: `Impl::new`（Requirement.RUST_REQ7（実装を受け取る口）の「Impl」）、例外の `fqn`（Requirement.RUST_REQ4（型）の「exception」）、分類の enum の `name`（Requirement.RUST_REQ7（実装を受け取る口）の「分類」）。
 	// - **同期の関数**（`async` でない）で、呼び出しの取り消しや期限を運ぶ引数は、取らない。口の trait に、`Send`、`Sync` の制約は、付けない（決定 RUST_ADR2）。
 	// - 純粋さ（`main/docs/check.md`「純粋」）は、言語が仕様から割り出す事実として IR に残る。基底は、それを読まない。
@@ -665,7 +665,7 @@ type Requirements interface {
 	//
 	// ### op の置き場
 	//
-	// **op は、関数の枠だけを作る**（`plugins/language/docs/requirements.md`「出力を推論しない」）。状態に触れるのは `read` と効果で、op ではない（`main/docs/check.md`「状態に触れるもの」）。だから、op の実装のある場所は、三つだけ。上から順に、最初に当たる行。
+	// **op は、関数の枠だけを作る**（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。状態に触れるのは `read` と効果で、op ではない（`main/docs/check.md`「状態に触れるもの」）。だから、op の実装のある場所は、三つだけ。上から順に、最初に当たる行。
 	//
 	// | # | op | 実装のある場所 |
 	// |---|---|---|
@@ -1096,7 +1096,7 @@ type Requirements interface {
 	//
 	// ### 呼び出し
 	//
-	// 呼び出し（`Call`）の先は、op か、`read` か、効果（`Call.callee`。`plugins/language/docs/ir.md`「配線」）。どれも、同じ形のメソッドの呼び出しになる。
+	// 呼び出し（`Call`）の先は、op か、`read` か、効果（`Call.callee`。`plugins/language/spec/ir-spec.hozo`「配線」）。どれも、同じ形のメソッドの呼び出しになる。
 	//
 	// | 呼ぶもの（`Call.callee`） | Rust |
 	// |---|---|
@@ -1142,7 +1142,7 @@ type Requirements interface {
 	// | `case(…)` → `of`、`case` どうし | そのまま（Rust では同じ型） |
 	// | T → `unknown` | まだ、形を持たない（この節の頭） |
 	//
-	// - **union に入れる**: 値を置く位置が、`arm` を持つとき（`plugins/language/docs/ir.md`「配線」の `ArmRef`）、当てはめる型は、そのアームの型。アームの型の式を作ってから、ヴァリアントで包む: `<Union>::<アーム>(<式>)`。型の輪の中のアームは `<Union>::<アーム>(Box::new(<式>))`。リテラルの型のアームは `<Union>::<アーム>`（式は、書かない）。位置の型が、その union の省略可能なら、さらに `Some(…)` で包む。別の名前空間の union は、完全なパス。どのアームかは、`arm` を読むだけで、型から、選び直さない。
+	// - **union に入れる**: 値を置く位置が、`arm` を持つとき（`plugins/language/spec/ir-spec.hozo`「配線」の `ArmRef`）、当てはめる型は、そのアームの型。アームの型の式を作ってから、ヴァリアントで包む: `<Union>::<アーム>(<式>)`。型の輪の中のアームは `<Union>::<アーム>(Box::new(<式>))`。リテラルの型のアームは `<Union>::<アーム>`（式は、書かない）。位置の型が、その union の省略可能なら、さらに `Some(…)` で包む。別の名前空間の union は、完全なパス。どのアームかは、`arm` を読むだけで、型から、選び直さない。
 	// - **リテラルの型のフィールド**を読む式（`x.kind`）は、そのリテラルの式（上の表の `literal`。整数のリテラルの型のフィールドを、当てはめる型が `float` の位置に置くときも、同じ表のとおり、小数の形: `3.0_f64`）。配線の本体の中の、リテラルの型の値（そのフィールドを入れた `val`）の Rust の型は、対応する核の型。この式は、パスの頭の名前を読まない: その名前を、本体が、ほかで読んでいなければ、読まれていない名前として扱う（引数は「名前」の「本体が読まない引数」、`val` は「文」の「読まれていない `val`」）。パスの頭が状態なら、その状態を、読まない（「状態の参照」の `let` を、置かない）。省略可能を通るパスの中（`<x>.as_ref().map(\|_\| …)`）では、頭の名前を読む（頭が状態なら、その状態を読む）。
 	// - **省略可能を通るパス**: パスの途中の値の型が `optional(model)` で、その先のフィールド `<F>` を読むとき、式の型は `optional(<フィールドの型>)`（`main/docs/types.md`「式の型」）。`<x>` は、そこまでの式: `<x>.as_ref().map(\|v<n>\| <<フィールドの型>>::clone(&v<n>.<F>))`。フィールドの型が、もう省略可能なら `<x>.as_ref().and_then(\|v<n>\| <<フィールドの型>>::clone(&v<n>.<F>))`（型の輪の `Box` を挟む型は、上の表で、そろえる）。残りのパスが、さらに省略可能な model を通るなら、クロージャの中に、同じ形を入れ子にして、外側を `and_then` にする。最後のフィールドが、リテラルの型なら、クロージャは、引数を使わない: `<x>.as_ref().map(\|_\| <リテラルの式>)`。
 	//
@@ -1433,7 +1433,7 @@ type Requirements interface {
 	//
 	// **デコレータの適用が何を出力するかは、そのデコレータを読むトランスパイラが決める。** 基底は語彙を知らないので、デコレータの名前からも、宣言の節（`throws`、`catches … recovers` / `halts` / `ignores`）からも、何も生成しない。デコレータが基底の出力に効くのは、検査が計算した `Throws:` などのコメントと、単位のトランスパイラが宣言した継ぎ目（Requirement.RUST_REQ10（継ぎ目））の二つだけ。op のメソッドの形は、デコレータの有無で変わらない（Requirement.RUST_REQ6（op の形））。基底が、デコレータの宣言の節を見ないことの持ち主は、`main/spec/config.hozo`「継ぎ目」。
 	//
-	// **付ける先で、デコレータのできることが分かれる**（原則の持ち主は `plugins/language/docs/requirements.md`「出力を推論しない」）。
+	// **付ける先で、デコレータのできることが分かれる**（原則の持ち主は `plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。
 	//
 	// | 付ける先 | デコレータのすること | 基底が出すもの |
 	// |---|---|---|
@@ -1547,7 +1547,7 @@ type Requirements interface {
 	// - `Seams` のメソッドの実装は、**その継ぎ目を宣言したトランスパイラが出す**: 自分のファイル（Requirement.RUST_REQ2（配置）の「相乗りのファイル」）に、自分が宣言したデコレータの分のメソッドを、op ごとに、型の付いたコードで出す。
 	// - Rust の trait は、一つの `impl` が、すべてのメソッドを持つ。単位で継ぎ目を宣言したトランスパイラが二つ以上のとき、`Seams` のメソッドが、それぞれのトランスパイラに分かれる。そのときの、相乗りが出す形（`Seams` を満たす型を、誰が書くか）は、まだ、決めていない（未決: #427）。
 	// - 人が書いた型を渡してもよい（テストで継ぎ目を素通しにする）。
-	// - 継ぎ目の中身は、原則として、op の入力と出力の値を変えない（`docs/requirements.md`「書き方の指針」）。基底は確かめない。
+	// - 継ぎ目の中身は、原則として、op の入力と出力の値を変えない（`spec/requirements.hozo`「書き方の指針」）。基底は確かめない。
 	//
 	// ### 継ぎ目で変わるもの、変わらないもの
 	//
@@ -1563,7 +1563,7 @@ type Requirements interface {
 	RUST_REQ11(t *testing.T)
 	// RUST_REQ12 は、要求 hozo.rustbase.Requirement.RUST_REQ12: 単体テストの口。
 	//
-	// 人か AI が中身を書く関数（人が実装する op、述語で決まる値の分類・op の分類の述語）と、継ぎ目の実装に、基底は、結果ごとのケースを受け取る口と、それを走らせる関数を出す。どの関数とデコレータに、どのケースを求め、走らせて何を確かめるか（対象、必要なケース、結果の名前、ラベル、確かめること）の持ち主は、約束 `language.contracts.Base.UnitTests` と `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）。何を担保し、どこで確かめるかの持ち主は、`docs/test-conventions.md`。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR73 が決めた。期待する出力の実物は、単体テストの入力 `testkit`（`plugins/rust/internal/rustbase/testdata/testkit/expected/src/app/testkit/`）。
+	// 人か AI が中身を書く関数（人が実装する op、述語で決まる値の分類・op の分類の述語）と、継ぎ目の実装に、基底は、結果ごとのケースを受け取る口と、それを走らせる関数を出す。どの関数とデコレータに、どのケースを求め、走らせて何を確かめるか（対象、必要なケース、結果の名前、ラベル、確かめること）の持ち主は、約束 `language.contracts.Base.UnitTests` と `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）。何を担保し、どこで確かめるかの持ち主は、`plugins/language/spec/test-conventions.hozo`。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR73 が決めた。期待する出力の実物は、単体テストの入力 `testkit`（`plugins/rust/internal/rustbase/testdata/testkit/expected/src/app/testkit/`）。
 	//
 	// 人が書くのは、口を満たす型と、それを走らせる関数を呼ぶ、テスト一つ:
 	//
@@ -1822,7 +1822,7 @@ type Requirements interface {
 	RUST_REQ12(t *testing.T)
 	// RUST_REQ13 は、要求 hozo.rustbase.Requirement.RUST_REQ13: テストのにせもの。
 	//
-	// 基底は、出力ごとに、実装を受け取る口（Requirement.RUST_REQ7（実装を受け取る口））のにせものと、にせものの上に、その名前空間の `Impl` を組み立てる関数 `new_ops` を、テストのモジュールの `fakes.rs` に出す。何を、にせものにするかの持ち主は、`docs/test-conventions.md`「インテグレーションテストの作り直し」。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR73 が決めた。
+	// 基底は、出力ごとに、実装を受け取る口（Requirement.RUST_REQ7（実装を受け取る口））のにせものと、にせものの上に、その名前空間の `Impl` を組み立てる関数 `new_ops` を、テストのモジュールの `fakes.rs` に出す。何を、にせものにするかの持ち主は、`plugins/language/spec/test-conventions.hozo`「インテグレーションテストの作り直し」。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR73 が決めた。
 	//
 	// ```rust
 	// let f = testkit::Fakes::default();                          // 言われていないにせものは、下の表のとおり
@@ -2449,7 +2449,7 @@ type Requirements interface {
 	//   - 型と、状態と、`read` と効果を `in` によらず出すのは、ほかの出力が、この出力の型を使え（`main/spec/config.hozo`「型の置き場」）、
 	//     状態の単位の形が、`in` で変わらないようにするため（状態の単位を実装する者は、単位の対象を知らない）。`in` が絞るのは、op だけ。
 	//   - 基底の仕様が「N の op」と言えば、上の表で出す op（単位の対象の op と、本体のない op として出すもの）。`implicit fn` と、核の印 `extern` の付いた op は、入らない。
-	//   - `View` が見る側のために合成した model（`<viewer>.<op 名>$<引数名>`。`synthesizedFrom` が op の FQN。`plugins/language/docs/ir.md`
+	//   - `View` が見る側のために合成した model（`<viewer>.<op 名>$<引数名>`。`synthesizedFrom` が op の FQN。`plugins/language/spec/ir-spec.hozo`
 	//     「その名前空間から見た IR」）は、出さない。別の名前空間の op の引数は、相手の宣言のまま使う。
 	//   - コードにしたくない op は、単位を置かない名前空間に書くか、`in` で外す。
 	//   - 基底が、その言語の形を、まだ持たない宣言（と、その使い方）は、出さずに、仕様を断る。どれを断るかと、そのエラーコードは、基底の
@@ -2461,7 +2461,7 @@ type Requirements interface {
 	//
 	// 人か AI が中身を書く関数に、基底は、結果ごとの単体テストのケースを受け取る口と、それを走らせる関数を出す。この約束は、どの関数に、
 	// どのケースを求め、走らせて、何を確かめるか（決定 LANG_ADR39、LANG_ADR102）。何を担保し、どこで確かめるか、誰が何を
-	// 書くかの持ち主は、`docs/test-conventions.md`「担保すること」「単体テスト」。その言語での書き方（口と、走らせる
+	// 書くかの持ち主は、`plugins/language/spec/test-conventions.hozo`「担保すること」「単体テスト」。その言語での書き方（口と、走らせる
 	// 関数の、名前、形、置き場。ラベルを、その言語のテストに載せる仕方）は、基底の仕様が決める。継ぎ目の実装のテストは、Base.DecoratorTests。
 	//
 	// **対象**は、二つ。
@@ -2519,7 +2519,7 @@ type Requirements interface {
 	//
 	// 継ぎ目の実装（継ぎ目の中身。`main/spec/config.hozo`「継ぎ目」）に、基底は、デコレータの結果ごとのテストのケースを受け取る口と、
 	// それを走らせる関数を出す。この約束は、どのデコレータに、どのケースを求め、走らせて、何を確かめるか（決定
-	// LANG_ADR39、LANG_ADR102）。何を担保するか、誰が何を書くかの持ち主は、`docs/test-conventions.md`
+	// LANG_ADR39、LANG_ADR102）。何を担保するか、誰が何を書くかの持ち主は、`plugins/language/spec/test-conventions.hozo`
 	// 「デコレータのテスト」。その言語での書き方（口と、走らせる関数の、名前、形、置き場。継ぎ目に渡す値の作り方）は、基底の仕様が決める。
 	//
 	//   - **対象**は、単位の継ぎ目（`main/spec/config.hozo`「継ぎ目」）にあるデコレータのうち、単位の対象の op に、一つでも付いているもの

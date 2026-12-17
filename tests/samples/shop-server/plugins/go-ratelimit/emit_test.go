@@ -25,7 +25,7 @@ import (
 // gen/go/server/ratelimit.go で行う。ここは、サンプルが使わない場合を、小さな入力とゴールデンで確かめる。
 //
 // 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。プラグインは .hozo を自分では解析しない: 本体の、テストの補助
-// （main/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（docs/testing.md「プラグインの統合テスト」）。
+// （main/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（CONTRIBUTING.md「プラグインの統合テスト」）。
 // 期待する出力は testdata/<名前>/expected/。置き直すのは、このディレクトリで `GOTOOLCHAIN=local go test . -update`。
 //
 // ゴールデンとの比較は、基底を起動せず、View だけを入力にする。生成したコードをコンパイルして動かすテストだけは、基底の
@@ -91,7 +91,7 @@ func writeFile(t *testing.T, path, content string) {
 }
 
 // loadViews は、入力 name（testdata/<name>/ の hozo.toml と .hozo）を解析して、hozoc がトランスパイラに渡すのと同じ View の列（単位の順、
-// その中は名前空間の辞書順）を返す（docs/testing.md「プラグインの統合テスト」）。プラグインは、リポジトリの plugins/（基底 go。runtime の
+// その中は名前空間の辞書順）を返す（CONTRIBUTING.md「プラグインの統合テスト」）。プラグインは、リポジトリの plugins/（基底 go。runtime の
 // モジュールの置き場 plugins/go/runtime から、二つ上）と、このサンプルの plugins/（go-ratelimit 自身）から探す。
 func loadViews(t *testing.T, name string) []*ir.View {
 	t.Helper()

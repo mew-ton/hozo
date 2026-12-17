@@ -17,7 +17,7 @@
  * （plugins/rust/spec/rust.hozo）に相乗りする。名前と置き場は、基底の規則の写し plugins/rust/rustlang で求める（基底の出力は見ない。
  * plugins/language/spec/plugin-protocol.hozo「相乗りが基底の形を知る方法」）。
  *
- * 出すコードは、型に依らない（plugins/language/docs/requirements.md「出力を推論しない」）: コマンドごと、フィールドごと、例外ごとに出すコードは、
+ * 出すコードは、型に依らない（plugins/language/spec/plugin-requirements.hozo「出力を推論しない」）: コマンドごと、フィールドごと、例外ごとに出すコードは、
  * デコレータの引数と、宣言の名前だけから作り、どの型でも同じ形（同じ補助の呼び出し）にする。値を取らないフラグかどうか、残りを受け取るか、
  * 文字列の読み方は、hozo-runtime の補助が、実行時に決める（Requirement.RUSTCLI_REQ2（引数の解釈の、Rust での書き方））。使い方に出す型の名前は、
  * 宣言の型の名前を、行の引数に書く（Requirement.RUSTCLI_REQ3（コマンドごとの関数））。
@@ -33,7 +33,7 @@
 namespace hozo.rustcli {
   /**
    * 要求: 生成した CLI の骨組みの、Rust での形（RUSTCLI_REQ1〜RUSTCLI_REQ6。言語に依らない振る舞いは、約束 cli.contracts.Run）と、仕様を断る決まりと、
-   * warning で知らせる決まり（RUSTCLI_REQ7〜。書き方は plugins/language/docs/requirements.md「誤りは、要求に反した例外」）
+   * warning で知らせる決まり（RUSTCLI_REQ7〜。書き方は plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）
    */
   classify Requirement of never {
     /**
@@ -141,7 +141,7 @@ namespace hozo.rustcli {
      * ```
      *
      * 中は、フィールドの型と、例外が引数を持つかどうかによらず、同じ形。細部のテキストは、rust-cli の統合テストのゴールデンが固定する
-     * （docs/testing.md「プラグインの統合テスト」）。
+     * （CONTRIBUTING.md「プラグインの統合テスト」）。
      *
      * - 名前は `run_<op>`。`<op>` は、op の名前の関数の形（`rustlang.FuncForm`。`dryRun` は `dry_run`）。引数は `ops`、`p`、`io` の三つで、どのコマンドも同じ。
      * - **行**: 入力のフィールドごとに、`let f<n> = line.field("<フィールドの名前>", "<一行の説明>", "<型の名前>");` を一行（`n` は、フィールドの順に 0 から。
@@ -302,7 +302,7 @@ namespace hozo.rustcli {
     RUSTCLI_REQ9;
   }
 
-  // ---- 仕様を断るときと、warning で知らせるときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/docs/requirements.md「誤りは、要求に反した例外」。
+  // ---- 仕様を断るときと、warning で知らせるときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** 位置なし */
   @prd.ref(Requirement.RUSTCLI_REQ7)

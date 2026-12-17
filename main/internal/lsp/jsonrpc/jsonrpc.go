@@ -1,5 +1,5 @@
 // Package jsonrpc は Content-Length ヘッダ付きの JSON-RPC 2.0 の読み書き（main/spec/lsp.hozo の Requirement.Transport）。
-// 外部のモジュールに頼らず自前で書く（docs/packages.md「依存の向き」）。
+// 外部のモジュールに頼らず自前で書く（CONTRIBUTING.md「依存の向き」）。
 //
 // 一つのメッセージは、`Content-Length: <バイト数>\r\n`（と任意の `Content-Type`）のヘッダ、空行 `\r\n`、
 // その長さの JSON の本体からなる。[Reader] がそれを [Message] に、[Writer] が [Message] をそれに直す。

@@ -17,7 +17,7 @@ pub trait Ops {
 /// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
 #[allow(unused_variables)]
 pub trait Leaves {
-    /// in_order は三つの診断の並びを合わせて、表示する順（`main/docs/diagnostics.md`「順序」）に並べる。
+    /// in_order は三つの診断の並びを合わせて、表示する順（`main/spec/diagnostics.hozo`「順序」）に並べる。
     ///
     /// 引数:
     ///   - config: 設定の診断
@@ -89,7 +89,7 @@ impl Impl {
         }
     }
 
-    /// in_order は三つの診断の並びを合わせて、表示する順（`main/docs/diagnostics.md`「順序」）に並べる。
+    /// in_order は三つの診断の並びを合わせて、表示する順（`main/spec/diagnostics.hozo`「順序」）に並べる。
     ///
     /// 引数:
     ///   - config: 設定の診断

@@ -66,7 +66,7 @@
     },
     "AnyCases": {
       "additionalProperties": false,
-      "description": "どのケースでも（plugins/language/docs/ir.md「state / exception / effect」の CaseSet kind \"any\"）。",
+      "description": "どのケースでも（plugins/language/spec/ir-spec.hozo「state / exception / effect」の CaseSet kind \"any\"）。",
       "properties": {
         "kind": {
           "const": "any"
@@ -91,7 +91,7 @@
     },
     "AnyParam": {
       "additionalProperties": false,
-      "description": "`any exception` のように宣言の参照で受ける引数（plugins/language/docs/ir.md「decorator」の ParamType kind \"any\"）。",
+      "description": "`any exception` のように宣言の参照で受ける引数（plugins/language/spec/ir-spec.hozo「decorator」の ParamType kind \"any\"）。",
       "properties": {
         "case": {
           "$ref": "#/$defs/CaseKind"
@@ -114,7 +114,7 @@
     },
     "Application": {
       "additionalProperties": false,
-      "description": "デコレータの適用（plugins/language/docs/ir.md「デコレータの適用」）。",
+      "description": "デコレータの適用（plugins/language/spec/ir-spec.hozo「デコレータの適用」）。",
       "properties": {
         "args": {
           "items": {
@@ -141,7 +141,7 @@
     },
     "Arg": {
       "additionalProperties": false,
-      "description": "デコレータの引数の値（plugins/language/docs/ir.md「デコレータの適用」）。",
+      "description": "デコレータの引数の値（plugins/language/spec/ir-spec.hozo「デコレータの適用」）。",
       "properties": {
         "param": {
           "type": "string"
@@ -157,7 +157,7 @@
       "type": "object"
     },
     "ArgValue": {
-      "description": "デコレータの引数の値の種類（plugins/language/docs/ir.md「デコレータの適用」）。kind で分ける。",
+      "description": "デコレータの引数の値の種類（plugins/language/spec/ir-spec.hozo「デコレータの適用」）。kind で分ける。",
       "oneOf": [
         {
           "$ref": "#/$defs/LiteralValue"
@@ -203,7 +203,7 @@
       "type": "object"
     },
     "ArmBody": {
-      "description": "match のアームの本体（plugins/language/docs/ir.md「配線」）。call、atom、none、throw、block のどれか。",
+      "description": "match のアームの本体（plugins/language/spec/ir-spec.hozo「配線」）。call、atom、none、throw、block のどれか。",
       "oneOf": [
         {
           "$ref": "#/$defs/CallExpr"
@@ -224,7 +224,7 @@
     },
     "ArmRef": {
       "additionalProperties": false,
-      "description": "union（arms）の位置に入れた値が、どのアームに入るか（plugins/language/docs/ir.md「配線」の ArmRef）。",
+      "description": "union（arms）の位置に入れた値が、どのアームに入るか（plugins/language/spec/ir-spec.hozo「配線」の ArmRef）。",
       "properties": {
         "arm": {
           "type": "string"
@@ -241,7 +241,7 @@
     },
     "ArrayType": {
       "additionalProperties": false,
-      "description": "T[]（plugins/language/docs/ir.md「型」の array）。",
+      "description": "T[]（plugins/language/spec/ir-spec.hozo「型」の array）。",
       "properties": {
         "kind": {
           "const": "array"
@@ -284,7 +284,7 @@
       "type": "object"
     },
     "Atom": {
-      "description": "式の葉（plugins/language/docs/ir.md「配線」）。kind で分ける。",
+      "description": "式の葉（plugins/language/spec/ir-spec.hozo「配線」）。kind で分ける。",
       "oneOf": [
         {
           "$ref": "#/$defs/NameAtom"
@@ -333,7 +333,7 @@
     },
     "Bind": {
       "additionalProperties": false,
-      "description": "bind 宣言（plugins/language/docs/ir.md「bind」）。",
+      "description": "bind 宣言（plugins/language/spec/ir-spec.hozo「bind」）。",
       "properties": {
         "namespace": {
           "type": "string"
@@ -358,7 +358,7 @@
     },
     "BindTarget": {
       "additionalProperties": false,
-      "description": "bind の対象（plugins/language/docs/ir.md「bind」）。deep は `**`。",
+      "description": "bind の対象（plugins/language/spec/ir-spec.hozo「bind」）。deep は `**`。",
       "properties": {
         "deep": {
           "type": "boolean"
@@ -375,7 +375,7 @@
     },
     "BlockBody": {
       "additionalProperties": false,
-      "description": "アームのブロック（plugins/language/docs/ir.md「配線」の MatchArm の body kind \"block\"）。value は、値を返す match のアームの、最後の return の式。never は、ブロックが「返らない」か。",
+      "description": "アームのブロック（plugins/language/spec/ir-spec.hozo「配線」の MatchArm の body kind \"block\"）。value は、値を返す match のアームの、最後の return の式。never は、ブロックが「返らない」か。",
       "properties": {
         "kind": {
           "const": "block"
@@ -418,7 +418,7 @@
     },
     "BoundPosition": {
       "additionalProperties": false,
-      "description": "bind で埋まる位置（plugins/language/docs/ir.md「配線」、main/docs/check.md「bind」）。",
+      "description": "bind で埋まる位置（plugins/language/spec/ir-spec.hozo「配線」、main/docs/check.md「bind」）。",
       "properties": {
         "path": {
           "items": {
@@ -438,7 +438,7 @@
     },
     "BuiltinTarget": {
       "additionalProperties": false,
-      "description": "基底の状態の組み込みの効果（plugins/language/docs/ir.md「state / exception / effect」の EffectTarget kind \"builtin\"）。",
+      "description": "基底の状態の組み込みの効果（plugins/language/spec/ir-spec.hozo「state / exception / effect」の EffectTarget kind \"builtin\"）。",
       "properties": {
         "kind": {
           "const": "builtin"
@@ -459,7 +459,7 @@
     },
     "Call": {
       "additionalProperties": false,
-      "description": "op の呼び出し（plugins/language/docs/ir.md「配線」）。args は引数名に対応付け済み。bound は計算結果。",
+      "description": "op の呼び出し（plugins/language/spec/ir-spec.hozo「配線」）。args は引数名に対応付け済み。bound は計算結果。",
       "properties": {
         "args": {
           "items": {
@@ -490,7 +490,7 @@
     },
     "CallArg": {
       "additionalProperties": false,
-      "description": "呼び出しの引数（plugins/language/docs/ir.md「配線」の Call.args）。",
+      "description": "呼び出しの引数（plugins/language/spec/ir-spec.hozo「配線」の Call.args）。",
       "properties": {
         "arm": {
           "$ref": "#/$defs/ArmRef"
@@ -655,7 +655,7 @@
       "type": "object"
     },
     "CaseSet": {
-      "description": "遷移の前か後のケースの集合（plugins/language/docs/ir.md「state / exception / effect」の CaseSet）。kind で分ける。",
+      "description": "遷移の前か後のケースの集合（plugins/language/spec/ir-spec.hozo「state / exception / effect」の CaseSet）。kind で分ける。",
       "oneOf": [
         {
           "$ref": "#/$defs/AnyCases"
@@ -667,7 +667,7 @@
     },
     "CaseType": {
       "additionalProperties": false,
-      "description": "分類のケースで絞り込まれた型（plugins/language/docs/ir.md「型」の case）。cases は match のアームに書かれた順。",
+      "description": "分類のケースで絞り込まれた型（plugins/language/spec/ir-spec.hozo「型」の case）。cases は match のアームに書かれた順。",
       "properties": {
         "cases": {
           "items": {
@@ -695,7 +695,7 @@
     },
     "CaseTyping": {
       "additionalProperties": false,
-      "description": "ケースの `対象 as T`、`対象 as else`、`対象 as none`（plugins/language/docs/ir.md「classify」の CaseTyping）。state は状態の分類のときだけ持つ。",
+      "description": "ケースの `対象 as T`、`対象 as else`、`対象 as none`（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping）。state は状態の分類のときだけ持つ。",
       "properties": {
         "by": {
           "$ref": "#/$defs/NarrowBy"
@@ -739,7 +739,7 @@
     },
     "Catch": {
       "additionalProperties": false,
-      "description": "catch のブロック（plugins/language/docs/ir.md「配線」の Catch）。never は、ブロックが「返らない」か。",
+      "description": "catch のブロック（plugins/language/spec/ir-spec.hozo「配線」の Catch）。never は、ブロックが「返らない」か。",
       "properties": {
         "body": {
           "items": {
@@ -775,7 +775,7 @@
     },
     "CatchesClause": {
       "additionalProperties": false,
-      "description": "catches の一節（plugins/language/docs/ir.md「decorator」）。",
+      "description": "catches の一節（plugins/language/spec/ir-spec.hozo「decorator」）。",
       "properties": {
         "exceptions": {
           "items": {
@@ -832,7 +832,7 @@
     },
     "CaughtSubject": {
       "additionalProperties": false,
-      "description": "受けた例外の match（plugins/language/docs/ir.md「配線」の subject kind \"caught\"）。name は Catch.name。",
+      "description": "受けた例外の match（plugins/language/spec/ir-spec.hozo「配線」の subject kind \"caught\"）。name は Catch.name。",
       "properties": {
         "kind": {
           "const": "caught"
@@ -849,7 +849,7 @@
     },
     "Classify": {
       "additionalProperties": false,
-      "description": "classify 宣言（plugins/language/docs/ir.md「classify」）。cases は、宣言したケースのすべて。absent は、ない側のケースの名前（あるときだけ持つ）。",
+      "description": "classify 宣言（plugins/language/spec/ir-spec.hozo「classify」）。cases は、宣言したケースのすべて。absent は、ない側のケースの名前（あるときだけ持つ）。",
       "properties": {
         "absent": {
           "type": "string"
@@ -905,7 +905,7 @@
     },
     "ClassifyCase": {
       "additionalProperties": false,
-      "description": "classify のケース（plugins/language/docs/ir.md「classify」）。as は `対象 as T` の並び（なければ []）。",
+      "description": "classify のケース（plugins/language/spec/ir-spec.hozo「classify」）。as は `対象 as T` の並び（なければ []）。",
       "properties": {
         "as": {
           "items": {
@@ -948,7 +948,7 @@
     },
     "ClassifyOwnedSubject": {
       "additionalProperties": false,
-      "description": "状態の分類での match（plugins/language/docs/ir.md「配線」の subject kind \"classify\"）。対象は classify が持つ。",
+      "description": "状態の分類での match（plugins/language/spec/ir-spec.hozo「配線」の subject kind \"classify\"）。対象は classify が持つ。",
       "properties": {
         "kind": {
           "const": "classify"
@@ -960,7 +960,7 @@
       "type": "object"
     },
     "ClassifySubject": {
-      "description": "分類の対象（plugins/language/docs/ir.md「classify」の subject）。kind で分ける。",
+      "description": "分類の対象（plugins/language/spec/ir-spec.hozo「classify」の subject）。kind で分ける。",
       "oneOf": [
         {
           "$ref": "#/$defs/TypeSubject"
@@ -1050,7 +1050,7 @@
     },
     "CoreType": {
       "additionalProperties": false,
-      "description": "核の型（plugins/language/docs/ir.md「型」の core）。",
+      "description": "核の型（plugins/language/spec/ir-spec.hozo「型」の core）。",
       "properties": {
         "kind": {
           "const": "core"
@@ -1141,7 +1141,7 @@
       "type": "object"
     },
     "DecidedBy": {
-      "description": "分類のケースが何で決まるか（plugins/language/docs/ir.md「classify」の decidedBy、main/docs/check.md「ケースの判定」）。type なら述語を持たない。",
+      "description": "分類のケースが何で決まるか（plugins/language/spec/ir-spec.hozo「classify」の decidedBy、main/docs/check.md「ケースの判定」）。type なら述語を持たない。",
       "enum": [
         "type",
         "predicate",
@@ -1150,7 +1150,7 @@
       "type": "string"
     },
     "Decl": {
-      "description": "宣言（plugins/language/docs/ir.md「Program」の Decl）。kind で分ける。",
+      "description": "宣言（plugins/language/spec/ir-spec.hozo「Program」の Decl）。kind で分ける。",
       "oneOf": [
         {
           "$ref": "#/$defs/Model"
@@ -1205,7 +1205,7 @@
     },
     "Decorator": {
       "additionalProperties": false,
-      "description": "decorator 宣言（plugins/language/docs/ir.md「decorator」）。alias を持つ宣言は params / targets / throws / catches が []。",
+      "description": "decorator 宣言（plugins/language/spec/ir-spec.hozo「decorator」）。alias を持つ宣言は params / targets / throws / catches が []。",
       "properties": {
         "alias": {
           "$ref": "#/$defs/DecoratorAlias"
@@ -1328,7 +1328,7 @@
     },
     "DecoratorAlias": {
       "additionalProperties": false,
-      "description": "名前付きデコレータの中身（plugins/language/docs/ir.md「decorator」の alias）。",
+      "description": "名前付きデコレータの中身（plugins/language/spec/ir-spec.hozo「decorator」の alias）。",
       "properties": {
         "args": {
           "items": {
@@ -1445,7 +1445,7 @@
     },
     "Doc": {
       "additionalProperties": false,
-      "description": "DocComment の内容（plugins/language/docs/ir.md「Doc」）。",
+      "description": "DocComment の内容（plugins/language/spec/ir-spec.hozo「Doc」）。",
       "properties": {
         "body": {
           "type": "string"
@@ -1483,7 +1483,7 @@
     },
     "DocParam": {
       "additionalProperties": false,
-      "description": "Doc の @param（plugins/language/docs/ir.md「Doc」）。",
+      "description": "Doc の @param（plugins/language/spec/ir-spec.hozo「Doc」）。",
       "properties": {
         "name": {
           "type": "string"
@@ -1500,7 +1500,7 @@
     },
     "DocThrows": {
       "additionalProperties": false,
-      "description": "Doc の @throws（plugins/language/docs/ir.md「Doc」）。",
+      "description": "Doc の @throws（plugins/language/spec/ir-spec.hozo「Doc」）。",
       "properties": {
         "exception": {
           "type": "string"
@@ -1533,7 +1533,7 @@
     },
     "Effect": {
       "additionalProperties": false,
-      "description": "effect 宣言（plugins/language/docs/ir.md「state / exception / effect」）。宛先（target）は一つだけ。writes は書き込む基底の状態の FQN。row は行の遷移（書いたときだけ持つ）。",
+      "description": "effect 宣言（plugins/language/spec/ir-spec.hozo「state / exception / effect」）。宛先（target）は一つだけ。writes は書き込む基底の状態の FQN。row は行の遷移（書いたときだけ持つ）。",
       "properties": {
         "carried": {
           "$ref": "#/$defs/CarriedCalls"
@@ -1617,7 +1617,7 @@
     },
     "EffectOn": {
       "additionalProperties": false,
-      "description": "`any effect on \u003cstate\u003e.\u003coperation\u003e` の制約（plugins/language/docs/ir.md「decorator」）。",
+      "description": "`any effect on \u003cstate\u003e.\u003coperation\u003e` の制約（plugins/language/spec/ir-spec.hozo「decorator」）。",
       "properties": {
         "operation": {
           "$ref": "#/$defs/Operation"
@@ -1651,7 +1651,7 @@
       "type": "string"
     },
     "EffectTarget": {
-      "description": "効果の宛先（plugins/language/docs/ir.md「state / exception / effect」の EffectTarget）。kind で分ける。",
+      "description": "効果の宛先（plugins/language/spec/ir-spec.hozo「state / exception / effect」の EffectTarget）。kind で分ける。",
       "oneOf": [
         {
           "$ref": "#/$defs/BuiltinTarget"
@@ -1727,7 +1727,7 @@
     },
     "Entry": {
       "additionalProperties": false,
-      "description": "入口の op 一つの、求めるケース（plugins/language/docs/ir.md「その名前空間から見た IR」の Entry、main/docs/check.md「入口ごとの、求めるケース」）。",
+      "description": "入口の op 一つの、求めるケース（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」の Entry、main/docs/check.md「入口ごとの、求めるケース」）。",
       "properties": {
         "blocked": {
           "type": "string"
@@ -1762,7 +1762,7 @@
     },
     "EntrySource": {
       "additionalProperties": false,
-      "description": "例外の出どころ一つか、受ける道一つ（plugins/language/docs/ir.md「その名前空間から見た IR」の EntrySource）。why が \"\" なら、steps の差し替えで、入れる。",
+      "description": "例外の出どころ一つか、受ける道一つ（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」の EntrySource）。why が \"\" なら、steps の差し替えで、入れる。",
       "properties": {
         "cases": {
           "items": {
@@ -1827,7 +1827,7 @@
     },
     "EntryStep": {
       "additionalProperties": false,
-      "description": "差し替えに言うこと一つ（plugins/language/docs/ir.md「その名前空間から見た IR」の EntryStep）。via は、相手のある出力までに通った名前空間。",
+      "description": "差し替えに言うこと一つ（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」の EntryStep）。via は、相手のある出力までに通った名前空間。",
       "properties": {
         "case": {
           "type": "string"
@@ -1866,7 +1866,7 @@
       "type": "object"
     },
     "EntryStepVerb": {
-      "description": "差し替えに言うことの種類（plugins/language/docs/ir.md「その名前空間から見た IR」の EntryStep.verb）。",
+      "description": "差し替えに言うことの種類（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」の EntryStep.verb）。",
       "enum": [
         "throws",
         "none",
@@ -1875,7 +1875,7 @@
       "type": "string"
     },
     "EntryTargetKind": {
-      "description": "差し替える相手の種類（plugins/language/docs/ir.md「その名前空間から見た IR」の EntryStep.kind）。",
+      "description": "差し替える相手の種類（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」の EntryStep.kind）。",
       "enum": [
         "leaf",
         "effect",
@@ -1889,7 +1889,7 @@
     },
     "Exception": {
       "additionalProperties": false,
-      "description": "exception 宣言（plugins/language/docs/ir.md「state / exception / effect」）。",
+      "description": "exception 宣言（plugins/language/spec/ir-spec.hozo「state / exception / effect」）。",
       "properties": {
         "body": {
           "$ref": "#/$defs/Wiring"
@@ -1940,7 +1940,7 @@
     },
     "ExceptionSubject": {
       "additionalProperties": false,
-      "description": "例外の分類の対象（plugins/language/docs/ir.md「classify」の subject kind \"exception\"）。",
+      "description": "例外の分類の対象（plugins/language/spec/ir-spec.hozo「classify」の subject kind \"exception\"）。",
       "properties": {
         "kind": {
           "const": "exception"
@@ -1952,7 +1952,7 @@
       "type": "object"
     },
     "Expr": {
-      "description": "式（plugins/language/docs/ir.md「配線」）。kind で分ける。",
+      "description": "式（plugins/language/spec/ir-spec.hozo「配線」）。kind で分ける。",
       "oneOf": [
         {
           "$ref": "#/$defs/CallExpr"
@@ -1967,7 +1967,7 @@
     },
     "Field": {
       "additionalProperties": false,
-      "description": "model のフィールド（plugins/language/docs/ir.md「model / scalar / union」の Field）。",
+      "description": "model のフィールド（plugins/language/spec/ir-spec.hozo「model / scalar / union」の Field）。",
       "properties": {
         "decorators": {
           "items": {
@@ -2211,7 +2211,7 @@
     },
     "ListedCases": {
       "additionalProperties": false,
-      "description": "ケース名の列（plugins/language/docs/ir.md「state / exception / effect」の CaseSet kind \"cases\"。書かれた順）。",
+      "description": "ケース名の列（plugins/language/spec/ir-spec.hozo「state / exception / effect」の CaseSet kind \"cases\"。書かれた順）。",
       "properties": {
         "cases": {
           "items": {
@@ -2230,7 +2230,7 @@
       "type": "object"
     },
     "Literal": {
-      "description": "リテラル（plugins/language/docs/ir.md「配線」）。duration は整数のナノ秒。",
+      "description": "リテラル（plugins/language/spec/ir-spec.hozo「配線」）。duration は整数のナノ秒。",
       "oneOf": [
         {
           "$ref": "#/$defs/StringLiteral"
@@ -2271,7 +2271,7 @@
     },
     "LiteralType": {
       "additionalProperties": false,
-      "description": "リテラルの型（plugins/language/docs/ir.md「型」の literal）。その値だけを持つ型。literal は、文字列、整数、小数、真偽のどれか。",
+      "description": "リテラルの型（plugins/language/spec/ir-spec.hozo「型」の literal）。その値だけを持つ型。literal は、文字列、整数、小数、真偽のどれか。",
       "properties": {
         "kind": {
           "const": "literal"
@@ -2304,7 +2304,7 @@
     },
     "Match": {
       "additionalProperties": false,
-      "description": "分類による分岐（plugins/language/docs/ir.md「配線」）。classify は FQN。標準の分類なら \"list\" か \"nullable\"。",
+      "description": "分類による分岐（plugins/language/spec/ir-spec.hozo「配線」）。classify は FQN。標準の分類なら \"list\" か \"nullable\"。",
       "properties": {
         "arms": {
           "items": {
@@ -2332,7 +2332,7 @@
     },
     "MatchArm": {
       "additionalProperties": false,
-      "description": "match のアーム（plugins/language/docs/ir.md「配線」）。cases は、このアームが受けるケース（else のアームなら、ほかのアームが並べなかったケース）。narrowed は、アームの中で外と型が違う対象（なければ []）。",
+      "description": "match のアーム（plugins/language/spec/ir-spec.hozo「配線」）。cases は、このアームが受けるケース（else のアームなら、ほかのアームが並べなかったケース）。narrowed は、アームの中で外と型が違う対象（なければ []）。",
       "properties": {
         "arm": {
           "$ref": "#/$defs/ArmRef"
@@ -2405,7 +2405,7 @@
       "type": "object"
     },
     "MatchSubject": {
-      "description": "match の対象（plugins/language/docs/ir.md「配線」の Match の subject）。kind で分ける。",
+      "description": "match の対象（plugins/language/spec/ir-spec.hozo「配線」の Match の subject）。kind で分ける。",
       "oneOf": [
         {
           "$ref": "#/$defs/ValueSubject"
@@ -2420,7 +2420,7 @@
     },
     "Model": {
       "additionalProperties": false,
-      "description": "model 宣言（plugins/language/docs/ir.md「model / scalar / union」）。",
+      "description": "model 宣言（plugins/language/spec/ir-spec.hozo「model / scalar / union」）。",
       "properties": {
         "decorators": {
           "items": {
@@ -2474,7 +2474,7 @@
     },
     "ModelExtends": {
       "additionalProperties": false,
-      "description": "継承した model（`model D extends B { ... }`）の記録（plugins/language/docs/ir.md「model / scalar / union」の extends）。fields は展開済み。",
+      "description": "継承した model（`model D extends B { ... }`）の記録（plugins/language/spec/ir-spec.hozo「model / scalar / union」の extends）。fields は展開済み。",
       "properties": {
         "base": {
           "type": "string"
@@ -2501,7 +2501,7 @@
     },
     "ModelIndex": {
       "additionalProperties": false,
-      "description": "インデックスの model のインデックス（plugins/language/docs/ir.md「model / scalar / union」の index）。キーの名前、キーの型、値の型。",
+      "description": "インデックスの model のインデックス（plugins/language/spec/ir-spec.hozo「model / scalar / union」の index）。キーの名前、キーの型、値の型。",
       "properties": {
         "key": {
           "$ref": "#/$defs/Type"
@@ -2581,7 +2581,7 @@
     },
     "Namespace": {
       "additionalProperties": false,
-      "description": "一つの名前空間（plugins/language/docs/ir.md「Program」）。name は FQN。decls は出現順。",
+      "description": "一つの名前空間（plugins/language/spec/ir-spec.hozo「Program」）。name は FQN。decls は出現順。",
       "properties": {
         "decls": {
           "items": {
@@ -2604,7 +2604,7 @@
     },
     "NamespaceConfig": {
       "additionalProperties": false,
-      "description": "単位での一つの名前空間の設定（plugins/language/docs/ir.md「その名前空間から見た IR」）。index は何番目の [[emit]] か、base は単位の基底、options は単位のオプション（トランスパイラの名前 → テーブル）、seams は単位の継ぎ目（デコレータの FQN → 宣言したトランスパイラ）。",
+      "description": "単位での一つの名前空間の設定（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」）。index は何番目の [[emit]] か、base は単位の基底、options は単位のオプション（トランスパイラの名前 → テーブル）、seams は単位の継ぎ目（デコレータの FQN → 宣言したトランスパイラ）。",
       "properties": {
         "base": {
           "type": "string"
@@ -2662,7 +2662,7 @@
       "type": "object"
     },
     "NarrowBy": {
-      "description": "絞り込みの種類（plugins/language/docs/ir.md「classify」の CaseTyping の by、main/docs/types.md「型で決まる絞り込み」）。else は残りのケース `対象 as else`、none はない側のケース `対象 as none`。",
+      "description": "絞り込みの種類（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping の by、main/docs/types.md「型で決まる絞り込み」）。else は残りのケース `対象 as else`、none はない側のケース `対象 as none`。",
       "enum": [
         "presence",
         "variant",
@@ -2675,7 +2675,7 @@
     },
     "Narrowing": {
       "additionalProperties": false,
-      "description": "アームの中で絞り込まれた対象の型（plugins/language/docs/ir.md「配線」の Narrowing）。state は状態の分類での match のときだけ持つ。",
+      "description": "アームの中で絞り込まれた対象の型（plugins/language/spec/ir-spec.hozo「配線」の Narrowing）。state は状態の分類での match のときだけ持つ。",
       "properties": {
         "state": {
           "type": "string"
@@ -2691,7 +2691,7 @@
     },
     "NeverType": {
       "additionalProperties": false,
-      "description": "決して値を返さない（plugins/language/docs/ir.md「型」の never）。Op.returns にだけ現れる。",
+      "description": "決して値を返さない（plugins/language/spec/ir-spec.hozo「型」の never）。Op.returns にだけ現れる。",
       "properties": {
         "kind": {
           "const": "never"
@@ -2720,7 +2720,7 @@
     },
     "NoneBody": {
       "additionalProperties": false,
-      "description": "アームの本体の none（plugins/language/docs/ir.md「配線」）。",
+      "description": "アームの本体の none（plugins/language/spec/ir-spec.hozo「配線」）。",
       "properties": {
         "kind": {
           "const": "none"
@@ -2733,7 +2733,7 @@
     },
     "Op": {
       "additionalProperties": false,
-      "description": "op 宣言（plugins/language/docs/ir.md「op」）。returns がないのは void、never は決して返さない op。body がないのは葉。",
+      "description": "op 宣言（plugins/language/spec/ir-spec.hozo「op」）。returns がないのは void、never は決して返さない op。body がないのは葉。",
       "properties": {
         "body": {
           "$ref": "#/$defs/Wiring"
@@ -2843,7 +2843,7 @@
     },
     "OpParam": {
       "additionalProperties": false,
-      "description": "op の引数（plugins/language/docs/ir.md「op」）。",
+      "description": "op の引数（plugins/language/spec/ir-spec.hozo「op」）。",
       "properties": {
         "decorators": {
           "items": {
@@ -2871,7 +2871,7 @@
     },
     "OpSubject": {
       "additionalProperties": false,
-      "description": "op の分類の対象（plugins/language/docs/ir.md「classify」の subject kind \"op\"）。op は FQN、type はその op の returns。",
+      "description": "op の分類の対象（plugins/language/spec/ir-spec.hozo「classify」の subject kind \"op\"）。op は FQN、type はその op の returns。",
       "properties": {
         "kind": {
           "const": "op"
@@ -2900,7 +2900,7 @@
     },
     "OptionalType": {
       "additionalProperties": false,
-      "description": "T?（plugins/language/docs/ir.md「型」の optional）。入れ子にはしない。",
+      "description": "T?（plugins/language/spec/ir-spec.hozo「型」の optional）。入れ子にはしない。",
       "properties": {
         "kind": {
           "const": "optional"
@@ -2933,7 +2933,7 @@
     },
     "OutputView": {
       "additionalProperties": false,
-      "description": "View の、出力（単位と名前空間の組）ごとの部分（plugins/language/docs/ir.md「まとめた形」の OutputView）。",
+      "description": "View の、出力（単位と名前空間の組）ごとの部分（plugins/language/spec/ir-spec.hozo「まとめた形」の OutputView）。",
       "properties": {
         "config": {
           "$ref": "#/$defs/NamespaceConfig"
@@ -2978,7 +2978,7 @@
     },
     "Param": {
       "additionalProperties": false,
-      "description": "デコレータの引数（plugins/language/docs/ir.md「decorator」の Param）。",
+      "description": "デコレータの引数（plugins/language/spec/ir-spec.hozo「decorator」の Param）。",
       "properties": {
         "name": {
           "type": "string"
@@ -3022,7 +3022,7 @@
       "type": "object"
     },
     "ParamType": {
-      "description": "デコレータの引数の型（plugins/language/docs/ir.md「decorator」の ParamType）。",
+      "description": "デコレータの引数の型（plugins/language/spec/ir-spec.hozo「decorator」の ParamType）。",
       "oneOf": [
         {
           "$ref": "#/$defs/TypeParam"
@@ -3064,7 +3064,7 @@
     },
     "Pos": {
       "additionalProperties": false,
-      "description": "ファイルの中の位置（plugins/language/docs/ir.md「Program」）。1 始まり。col はコードポイント数。",
+      "description": "ファイルの中の位置（plugins/language/spec/ir-spec.hozo「Program」）。1 始まり。col はコードポイント数。",
       "properties": {
         "col": {
           "type": "integer"
@@ -3093,7 +3093,7 @@
     },
     "Program": {
       "additionalProperties": false,
-      "description": "IR 全体（plugins/language/docs/ir.md「Program」）。namespaces の先頭はグローバル（name \"\"）。",
+      "description": "IR 全体（plugins/language/spec/ir-spec.hozo「Program」）。namespaces の先頭はグローバル（name \"\"）。",
       "properties": {
         "binds": {
           "items": {
@@ -3318,7 +3318,7 @@
     },
     "RefType": {
       "additionalProperties": false,
-      "description": "model / scalar / union への参照（plugins/language/docs/ir.md「型」の ref）。",
+      "description": "model / scalar / union への参照（plugins/language/spec/ir-spec.hozo「型」の ref）。",
       "properties": {
         "kind": {
           "const": "ref"
@@ -3370,7 +3370,7 @@
     },
     "Relation": {
       "additionalProperties": false,
-      "description": "例外が効果に及ぼす関係（plugins/language/docs/ir.md「decorator」）。目的語は常にその op のすべての効果（`effects`）。",
+      "description": "例外が効果に及ぼす関係（plugins/language/spec/ir-spec.hozo「decorator」）。目的語は常にその op のすべての効果（`effects`）。",
       "properties": {
         "kind": {
           "$ref": "#/$defs/RelationKind"
@@ -3434,7 +3434,7 @@
     },
     "RowTransition": {
       "additionalProperties": false,
-      "description": "行の遷移（plugins/language/docs/ir.md「state / exception / effect」の RowTransition、main/docs/check.md「行の遷移」）。param は行の引数の名前。classify は行の分類の FQN（名指ししない形では持たない）。from は効果の前のケース（\"any\" かケース名の列）。to は効果の後のケース（決まっていなければ持たない）。",
+      "description": "行の遷移（plugins/language/spec/ir-spec.hozo「state / exception / effect」の RowTransition、main/docs/check.md「行の遷移」）。param は行の引数の名前。classify は行の分類の FQN（名指ししない形では持たない）。from は効果の前のケース（\"any\" かケース名の列）。to は効果の後のケース（決まっていなければ持たない）。",
       "properties": {
         "classify": {
           "type": "string"
@@ -3453,7 +3453,7 @@
     },
     "Scalar": {
       "additionalProperties": false,
-      "description": "scalar 宣言（plugins/language/docs/ir.md「model / scalar / union」）。",
+      "description": "scalar 宣言（plugins/language/spec/ir-spec.hozo「model / scalar / union」）。",
       "properties": {
         "ambient": {
           "type": "boolean"
@@ -3497,7 +3497,7 @@
     },
     "Signature": {
       "additionalProperties": false,
-      "description": "計算結果の関数の型 Sig(O, v)（plugins/language/docs/ir.md「op」、main/docs/check.md「計算」）。",
+      "description": "計算結果の関数の型 Sig(O, v)（plugins/language/spec/ir-spec.hozo「op」、main/docs/check.md「計算」）。",
       "properties": {
         "effects": {
           "items": {
@@ -3545,7 +3545,7 @@
     },
     "SignatureRelation": {
       "additionalProperties": false,
-      "description": "例外が起きたときの効果の状態（plugins/language/docs/ir.md「op」の Signature.relations）。",
+      "description": "例外が起きたときの効果の状態（plugins/language/spec/ir-spec.hozo「op」の Signature.relations）。",
       "properties": {
         "effect": {
           "$ref": "#/$defs/EffectRef"
@@ -3566,7 +3566,7 @@
     },
     "Span": {
       "additionalProperties": false,
-      "description": "宣言や文の位置（plugins/language/docs/ir.md「Program」）。file はユーザーのファイルの相対パスか hozo:plugin/...。",
+      "description": "宣言や文の位置（plugins/language/spec/ir-spec.hozo「Program」）。file はユーザーのファイルの相対パスか hozo:plugin/...。",
       "properties": {
         "end": {
           "$ref": "#/$defs/Pos"
@@ -3587,7 +3587,7 @@
     },
     "Spec": {
       "additionalProperties": false,
-      "description": "View の、出力に依らない部分（plugins/language/docs/ir.md「まとめた形」の Spec）。emit の要求に、一度だけ入る。",
+      "description": "View の、出力に依らない部分（plugins/language/spec/ir-spec.hozo「まとめた形」の Spec）。emit の要求に、一度だけ入る。",
       "properties": {
         "namespaces": {
           "additionalProperties": {
@@ -3614,7 +3614,7 @@
     },
     "State": {
       "additionalProperties": false,
-      "description": "state 宣言（plugins/language/docs/ir.md「state / exception / effect」）。type は状態の型。shape と element は type から決まり、element は optional にならない。",
+      "description": "state 宣言（plugins/language/spec/ir-spec.hozo「state / exception / effect」）。type は状態の型。shape と element は type から決まり、element は optional にならない。",
       "properties": {
         "decorators": {
           "items": {
@@ -3660,7 +3660,7 @@
     },
     "StateAtom": {
       "additionalProperties": false,
-      "description": "状態の参照（plugins/language/docs/ir.md「配線」の Atom kind \"state\"）。state は FQN、path はその値のフィールドのパス（状態そのものなら []）。",
+      "description": "状態の参照（plugins/language/spec/ir-spec.hozo「配線」の Atom kind \"state\"）。state は FQN、path はその値のフィールドのパス（状態そのものなら []）。",
       "properties": {
         "kind": {
           "const": "state"
@@ -3687,7 +3687,7 @@
       "type": "object"
     },
     "StateShape": {
-      "description": "状態の形（plugins/language/docs/ir.md「state / exception / effect」の shape）。列数の範囲: list は 0 以上、nullable は 0 か 1、single はちょうど 1。状態の型の最も外側から決まる（main/docs/check.md「状態の形」）。",
+      "description": "状態の形（plugins/language/spec/ir-spec.hozo「state / exception / effect」の shape）。列数の範囲: list は 0 以上、nullable は 0 か 1、single はちょうど 1。状態の型の最も外側から決まる（main/docs/check.md「状態の形」）。",
       "enum": [
         "list",
         "nullable",
@@ -3696,7 +3696,7 @@
       "type": "string"
     },
     "Statement": {
-      "description": "配線の文（plugins/language/docs/ir.md「配線」）。kind で分ける。",
+      "description": "配線の文（plugins/language/spec/ir-spec.hozo「配線」）。kind で分ける。",
       "oneOf": [
         {
           "$ref": "#/$defs/ValStmt"
@@ -3732,7 +3732,7 @@
     },
     "StatesSubject": {
       "additionalProperties": false,
-      "description": "状態の分類の対象（plugins/language/docs/ir.md「classify」の subject kind \"states\"）。基底の状態の FQN（書かれた順）。",
+      "description": "状態の分類の対象（plugins/language/spec/ir-spec.hozo「classify」の subject kind \"states\"）。基底の状態の FQN（書かれた順）。",
       "properties": {
         "kind": {
           "const": "states"
@@ -3768,7 +3768,7 @@
     },
     "SuccessEffect": {
       "additionalProperties": false,
-      "description": "成功のアームでの効果の状態（plugins/language/docs/ir.md「op」の Signature.successEffects）。",
+      "description": "成功のアームでの効果の状態（plugins/language/spec/ir-spec.hozo「op」の Signature.successEffects）。",
       "properties": {
         "effect": {
           "$ref": "#/$defs/EffectRef"
@@ -3801,7 +3801,7 @@
     },
     "ThrowBody": {
       "additionalProperties": false,
-      "description": "throw（plugins/language/docs/ir.md「配線」の Throw）。exception は FQN。throw e なら、exception は空で、caught が、受けた例外の名前。",
+      "description": "throw（plugins/language/spec/ir-spec.hozo「配線」の Throw）。exception は FQN。throw e なら、exception は空で、caught が、受けた例外の名前。",
       "properties": {
         "args": {
           "items": {
@@ -3832,7 +3832,7 @@
     },
     "ThrowStmt": {
       "additionalProperties": false,
-      "description": "catch のブロックと、アームのブロックの、最後の throw の文（plugins/language/docs/ir.md「配線」の Statement kind \"throw\"）。",
+      "description": "catch のブロックと、アームのブロックの、最後の throw の文（plugins/language/spec/ir-spec.hozo「配線」の Statement kind \"throw\"）。",
       "properties": {
         "kind": {
           "const": "throw"
@@ -3853,7 +3853,7 @@
     },
     "ThrowsClause": {
       "additionalProperties": false,
-      "description": "throws の一節（plugins/language/docs/ir.md「decorator」）。exceptions はデコレータの引数名なら \"$param:名前\"。",
+      "description": "throws の一節（plugins/language/spec/ir-spec.hozo「decorator」）。exceptions はデコレータの引数名なら \"$param:名前\"。",
       "properties": {
         "exceptions": {
           "items": {
@@ -3876,7 +3876,7 @@
     },
     "TransitionTarget": {
       "additionalProperties": false,
-      "description": "分類の遷移（plugins/language/docs/ir.md「state / exception / effect」の EffectTarget kind \"transition\"）。of は状態の分類の FQN か、組み込みの分類を持つ基底の状態の FQN。",
+      "description": "分類の遷移（plugins/language/spec/ir-spec.hozo「state / exception / effect」の EffectTarget kind \"transition\"）。of は状態の分類の FQN か、組み込みの分類を持つ基底の状態の FQN。",
       "properties": {
         "from": {
           "$ref": "#/$defs/CaseSet"
@@ -3930,7 +3930,7 @@
     },
     "TryStmt": {
       "additionalProperties": false,
-      "description": "例外を受ける文（plugins/language/docs/ir.md「配線」の Statement kind \"try\"）。",
+      "description": "例外を受ける文（plugins/language/spec/ir-spec.hozo「配線」の Statement kind \"try\"）。",
       "properties": {
         "body": {
           "items": {
@@ -3957,7 +3957,7 @@
       "type": "object"
     },
     "Type": {
-      "description": "型（plugins/language/docs/ir.md「型」）。void は型ではなく Op.returns がないこと。never は Op.returns にだけ現れる。",
+      "description": "型（plugins/language/spec/ir-spec.hozo「型」）。void は型ではなく Op.returns がないこと。never は Op.returns にだけ現れる。",
       "oneOf": [
         {
           "$ref": "#/$defs/CoreType"
@@ -3984,7 +3984,7 @@
     },
     "TypeParam": {
       "additionalProperties": false,
-      "description": "型で受ける引数（plugins/language/docs/ir.md「decorator」の ParamType kind \"type\"）。",
+      "description": "型で受ける引数（plugins/language/spec/ir-spec.hozo「decorator」の ParamType kind \"type\"）。",
       "properties": {
         "kind": {
           "const": "type"
@@ -4004,7 +4004,7 @@
     },
     "TypeSubject": {
       "additionalProperties": false,
-      "description": "値の分類の対象の型（plugins/language/docs/ir.md「classify」の subject kind \"type\"）。",
+      "description": "値の分類の対象の型（plugins/language/spec/ir-spec.hozo「classify」の subject kind \"type\"）。",
       "properties": {
         "kind": {
           "const": "type"
@@ -4021,7 +4021,7 @@
     },
     "Union": {
       "additionalProperties": false,
-      "description": "union 宣言（plugins/language/docs/ir.md「model / scalar / union」）。arms と members は常に出し、使わない方は []。",
+      "description": "union 宣言（plugins/language/spec/ir-spec.hozo「model / scalar / union」）。arms と members は常に出し、使わない方は []。",
       "properties": {
         "arms": {
           "items": {
@@ -4077,7 +4077,7 @@
     },
     "UnionArm": {
       "additionalProperties": false,
-      "description": "arms のユニオンのアーム（plugins/language/docs/ir.md「model / scalar / union」）。",
+      "description": "arms のユニオンのアーム（plugins/language/spec/ir-spec.hozo「model / scalar / union」）。",
       "properties": {
         "description": {
           "$ref": "#/$defs/Doc"
@@ -4101,7 +4101,7 @@
     },
     "UnionMember": {
       "additionalProperties": false,
-      "description": "set のユニオンのメンバー（plugins/language/docs/ir.md「model / scalar / union」）。",
+      "description": "set のユニオンのメンバー（plugins/language/spec/ir-spec.hozo「model / scalar / union」）。",
       "properties": {
         "description": {
           "$ref": "#/$defs/Doc"
@@ -4161,7 +4161,7 @@
     },
     "ValueSubject": {
       "additionalProperties": false,
-      "description": "値を対象にした match の対象（plugins/language/docs/ir.md「配線」の subject kind \"value\"）。状態を名前で書いた対象は atom が state。",
+      "description": "値を対象にした match の対象（plugins/language/spec/ir-spec.hozo「配線」の subject kind \"value\"）。状態を名前で書いた対象は atom が state。",
       "properties": {
         "atom": {
           "$ref": "#/$defs/Atom"
@@ -4198,7 +4198,7 @@
     },
     "View": {
       "additionalProperties": false,
-      "description": "その名前空間から見た IR（plugins/language/docs/ir.md「その名前空間から見た IR」）。トランスパイラに渡すもの。単位と名前空間の組ごとに一つ。",
+      "description": "その名前空間から見た IR（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」）。トランスパイラに渡すもの。単位と名前空間の組ごとに一つ。",
       "properties": {
         "config": {
           "$ref": "#/$defs/NamespaceConfig"
@@ -4254,7 +4254,7 @@
     },
     "ViewedSignature": {
       "additionalProperties": false,
-      "description": "viewer から見た op の関数の型（plugins/language/docs/ir.md「その名前空間から見た IR」）。",
+      "description": "viewer から見た op の関数の型（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」）。",
       "properties": {
         "bound": {
           "items": {
@@ -4335,7 +4335,7 @@
     },
     "Wiring": {
       "additionalProperties": false,
-      "description": "op の本体（plugins/language/docs/ir.md「配線」）。",
+      "description": "op の本体（plugins/language/spec/ir-spec.hozo「配線」）。",
       "properties": {
         "statements": {
           "items": {
@@ -4352,7 +4352,7 @@
   },
   "$id": "https://github.com/mew-ton/hozo/schema/ir.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Hozo の IR（plugins/language/docs/ir.md）の JSON の形。Program（hozoc の出力）か View（トランスパイラに渡すもの）。$defs にはプラグインのプロトコル（plugins/language/spec/plugin-protocol.hozo「要求と応答」）の要求と応答も含む。Go の ir / plugin パッケージから plugins/language/internal/tools/irschema が生成する。手で編集しない。",
+  "description": "Hozo の IR（plugins/language/spec/ir-spec.hozo）の JSON の形。Program（hozoc の出力）か View（トランスパイラに渡すもの）。$defs にはプラグインのプロトコル（plugins/language/spec/plugin-protocol.hozo「要求と応答」）の要求と応答も含む。Go の ir / plugin パッケージから plugins/language/internal/tools/irschema が生成する。手で編集しない。",
   "oneOf": [
     {
       "$ref": "#/$defs/Program"

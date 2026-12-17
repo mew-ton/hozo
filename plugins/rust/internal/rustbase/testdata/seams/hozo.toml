@@ -1,4 +1,4 @@
-# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ10（継ぎ目）の各行。
+# plugins/rust の単体テストの入力（CONTRIBUTING.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ10（継ぎ目）の各行。
 [hozo]
 plugin_dirs = ["plugins"]
 

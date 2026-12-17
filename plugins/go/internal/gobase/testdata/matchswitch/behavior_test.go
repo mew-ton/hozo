@@ -1,4 +1,4 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: 述語で決まる分類の判定
+// 生成したコードの振る舞いのテスト（CONTRIBUTING.md「単体テスト」の `plugins/go`）: 述語で決まる分類の判定
 // （plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「分類」）と、それで分ける配線、型で決まる分類の「分類の誤りの枝」（同「match」）。
 // plugins/go の TestBehavior が、生成したコードのモジュールのルートに置いて走らせる。
 package behavior

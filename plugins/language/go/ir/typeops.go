@@ -100,37 +100,37 @@ func typeString(t Type) string {
 	return Text(t)
 }
 
-// String は核の型 string を作る（plugins/language/docs/ir.md「型」の kind "core"）。
+// String は核の型 string を作る（plugins/language/spec/ir-spec.hozo「型」の kind "core"）。
 func String() Type { return CoreType{Name: CoreString} }
 
-// Boolean は核の型 boolean を作る（plugins/language/docs/ir.md「型」の kind "core"）。
+// Boolean は核の型 boolean を作る（plugins/language/spec/ir-spec.hozo「型」の kind "core"）。
 func Boolean() Type { return CoreType{Name: CoreBoolean} }
 
-// Int は核の型 int を作る（plugins/language/docs/ir.md「型」の kind "core"）。
+// Int は核の型 int を作る（plugins/language/spec/ir-spec.hozo「型」の kind "core"）。
 func Int() Type { return CoreType{Name: CoreInt} }
 
-// Float は核の型 float を作る（plugins/language/docs/ir.md「型」の kind "core"）。
+// Float は核の型 float を作る（plugins/language/spec/ir-spec.hozo「型」の kind "core"）。
 func Float() Type { return CoreType{Name: CoreFloat} }
 
-// Datetime は核の型 datetime（ある瞬間）を作る（plugins/language/docs/ir.md「型」の kind "core"）。
+// Datetime は核の型 datetime（ある瞬間）を作る（plugins/language/spec/ir-spec.hozo「型」の kind "core"）。
 func Datetime() Type { return CoreType{Name: CoreDatetime} }
 
-// Date は核の型 date（日付）を作る（plugins/language/docs/ir.md「型」の kind "core"）。
+// Date は核の型 date（日付）を作る（plugins/language/spec/ir-spec.hozo「型」の kind "core"）。
 func Date() Type { return CoreType{Name: CoreDate} }
 
-// Time は核の型 time（一日の中の時刻）を作る（plugins/language/docs/ir.md「型」の kind "core"）。
+// Time は核の型 time（一日の中の時刻）を作る（plugins/language/spec/ir-spec.hozo「型」の kind "core"）。
 func Time() Type { return CoreType{Name: CoreTime} }
 
-// Duration は核の型 duration を作る（plugins/language/docs/ir.md「型」の kind "core"）。
+// Duration は核の型 duration を作る（plugins/language/spec/ir-spec.hozo「型」の kind "core"）。
 func Duration() Type { return CoreType{Name: CoreDuration} }
 
-// LiteralOf はリテラルの型を作る（plugins/language/docs/ir.md「型」の kind "literal"）。
+// LiteralOf はリテラルの型を作る（plugins/language/spec/ir-spec.hozo「型」の kind "literal"）。
 func LiteralOf(l Literal) Type { return LiteralType{Literal: l} }
 
-// Ref は宣言の FQN への参照を作る（plugins/language/docs/ir.md「型」の kind "ref"）。
+// Ref は宣言の FQN への参照を作る（plugins/language/spec/ir-spec.hozo「型」の kind "ref"）。
 func Ref(fqn string) Type { return RefType{Target: fqn} }
 
-// Optional は T? を作る。of がすでに optional ならそのまま返す（plugins/language/docs/ir.md「正規化」の T?? → T?）。
+// Optional は T? を作る。of がすでに optional ならそのまま返す（plugins/language/spec/ir-spec.hozo「正規化」の T?? → T?）。
 func Optional(of Type) Type {
 	if _, ok := of.(OptionalType); ok {
 		return of
@@ -138,10 +138,10 @@ func Optional(of Type) Type {
 	return OptionalType{Of: of}
 }
 
-// Array は T[] を作る（plugins/language/docs/ir.md「型」の kind "array"）。
+// Array は T[] を作る（plugins/language/spec/ir-spec.hozo「型」の kind "array"）。
 func Array(of Type) Type { return ArrayType{Of: of} }
 
-// Never は never を作る（plugins/language/docs/ir.md「型」の kind "never"）。Op.Returns にだけ置く。
+// Never は never を作る（plugins/language/spec/ir-spec.hozo「型」の kind "never"）。Op.Returns にだけ置く。
 func Never() Type { return NeverType{} }
 
 // IsNever は t が never か。
@@ -150,7 +150,7 @@ func IsNever(t Type) bool {
 	return ok
 }
 
-// Case は絞り込んだ型 T on C.Ks を作る（plugins/language/docs/ir.md「型」の kind "case"）。cases は書かれた順のまま。
+// Case は絞り込んだ型 T on C.Ks を作る（plugins/language/spec/ir-spec.hozo「型」の kind "case"）。cases は書かれた順のまま。
 func Case(classify string, cases []string, of Type) Type {
 	return CaseType{Classify: classify, Cases: cases, Of: of}
 }

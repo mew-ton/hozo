@@ -1,5 +1,5 @@
 // リポジトリ全体の決定の記録（100〜199 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
-// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
@@ -48,7 +48,7 @@ namespace hozo.decisions {
      * - ルートの `docs/` には単一の持ち主に属さない横断文書（`README.md`、`requirements.md`、`packages.md` の全体構造・依存の向き表、`testing.md`、`test-conventions.md`）だけを置く。
      *
      * @adr.context すべての設計文書や全パッケージの説明をルート `docs/` に平置きすると、コードとテストは持ち主ごとに分かれているのに文書だけが集約され、変更の局所性が失われる。
-     * @adr.consequence 文書・仕様・コード・テストが持ち主ディレクトリに揃う。依存の向きの表だけはパッケージ間の全体関係を一覧し `tests/deps_test.go` が読むためルート `docs/packages.md` に残す。
+     * @adr.consequence 文書・仕様・コード・テストが持ち主ディレクトリに揃う。依存の向きの表だけはパッケージ間の全体関係を一覧し `tests/deps_test.go` が読むためルート `CONTRIBUTING.md` に残す。
      * @adr.alternative すべての文書をルート `docs/` に集約したままにする: プラグイン固有の変更でもルート文書を編集する必要が生じる
      * @adr.alternative 依存の向きの表も持ち主ごとに分割する: 全体で循環がないことを一つの表で確認できなくなる
      */
@@ -61,7 +61,7 @@ namespace hozo.decisions {
      * - **配置と名前空間**: どの持ち主でも名前空間は `hozo.decisions`、ファイルは百の位ごと（`d000.hozo` / `Decision000` 等）。言語の決定と本体・プラグイン間の約束の持ち主は `language`（`plugins/language/spec/decisions/`）とし、切り替えで消える `main/` に言語の決定を置かない。
      * - **命名と番号**: `<接頭語>_ADR<番号>`（例: `GO_ADR12`）。番号は接頭語ごとに 1 から昇順で振り、使い回さない。`CLI` 接頭語だけは語彙プラグイン `cli` と作り直す `hozoc` コマンドライン（`cli/`）の二持ち主で番号列を共有する。振り直し前の旧番号（旧 D1〜旧 D844、旧 S1〜旧 S30）との対応表は残さず、必要時は git 履歴を引く。
      * - **承認境界**: 提案（`adr.proposed`）を採用（`adr.accepted`）または却下（`adr.rejected`）へ変更するのは、利用者が明示的に認めた・却下したときだけ。
-     * - **最小限の生きた記録**: 仕様・コード・設定から自明な事実は ADR にせず、背景（Why）・トレードオフ・不採用案を残す必要がある判断だけを書く。既存決定の修正は `@adr.amends` で連鎖させず元の決定を直接更新し、不要・無効になった決定はケースごと削除して欠番のままにする（詳細は `spec/decisions/README.md` と `CLAUDE.md`）。
+     * - **最小限の生きた記録**: 仕様・コード・設定から自明な事実は ADR にせず、背景（Why）・トレードオフ・不採用案を残す必要がある判断だけを書く。既存決定の修正は `@adr.amends` で連鎖させず元の決定を直接更新し、不要・無効になった決定はケースごと削除して欠番のままにする（詳細は `CONTRIBUTING.md` と `CLAUDE.md`）。
      *
      * @adr.context 初期は全 ADR を単一の表や `main/spec/decisions/` に通し番号で追記不可変として蓄積していたため、持ち主の分離と合わず、また修正の連鎖や無効・自明な決定が膨らんで認識負債になっていた。
      *   また、旧命名 `<接頭語>_D<番号>` は診断 ID と紛らわしく、`_ADR` に改めた。
@@ -253,7 +253,7 @@ namespace hozo.decisions {
      * @adr.context 決定 REPO_ADR140 は、ツールどうしが使う型をプラグイン（内部か公開か）に置くとし、置き場は型が要るようになったときに決めるとしていた。
      *   その後、設定 `[hozo].projects` が別のプロジェクトの `export` の宣言を読ませるようになり（決定 LANG_ADR404）、基底 `rust` は相手のプロジェクトの型を相手のクレートのパスで指す（決定 RUST_ADR84）。
      *   最初に作るツール（コマンドライン、設定、IR 生成）が、仕様のファイルと診断の型を渡し合う必要があった。
-     * @adr.consequence `spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、`apps/common/` がある。
+     * @adr.consequence `CONTRIBUTING.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、`apps/common/` がある。
      *   内部の型のための、マニフェストと語彙の配布は要らない。`apps/common/` のクレートも、単体で `wasm32-unknown-unknown` にビルドできる（決定 REPO_ADR166 の決まりがそのまま掛かる）。
      * @adr.alternative 内部の型を、内部のプラグインに置き、ツールが `[hozo].vocabularies` で読む: デコレータを配らないものに、
      *   マニフェストが要り、ツールごとに、プラグインの置き場（`plugin_dirs`）と語彙を書くことになる
@@ -324,7 +324,7 @@ namespace hozo.decisions {
      *
      * @adr.context 自己生成（`tools/selfgen`）は、Go を出すプロジェクト（今の実装と、プラグイン）だけを生成し直し、一時の
      *   ディレクトリに生成して、コンパイルできると確かめてから、置き換えていた: 生成に使う hozoc が、その置き場を import していて、
-     *   壊れると、生成し直せなくなるため（`docs/packages.md`「自己生成の手順」）。作り直す hozoc のプロジェクトは、Rust を出し、
+     *   壊れると、生成し直せなくなるため（`CONTRIBUTING.md`「自己生成の手順」）。作り直す hozoc のプロジェクトは、Rust を出し、
      *   今の実装は、その置き場を import しない。
      * @adr.consequence ツールを一つ足すときは、`tools/selfgen` と `tests/generated_test.go` の `rustProjects` に足す。生成物の変化は、
      *   レビューで見える。コンパイルできない生成物も、置き換わる: `make build` で分かり、生成し直せば、戻る。
@@ -364,7 +364,7 @@ namespace hozo.decisions {
      *   状態への読み書きを持つ」と整理していた。しかし実際の Hozo の言語設計・静的検査・テストハーネス生成では、関数の組み合わせ（配線）と
      *   状態への読み書き（`read` / `effect`）に加えて、どの操作がどの例外を投げ、呼び出し経路に沿ってどう伝播するか（`throws`、`try`/`catch`、
      *   入口でのエラー応答と例外の出どころごとの結合テスト）が設計の中核を成している。例外の伝播を基本要素として明示する必要があった。
-     * @adr.consequence `docs/requirements.md`「もとの考えと、Hozo が守るもの」および `README.ja.md` / `README.md` の思想の説明が、
+     * @adr.consequence `spec/requirements.hozo`「もとの考えと、Hozo が守るもの」および `README.ja.md` / `README.md` の思想の説明が、
      *   関数と配線、状態への読み書き、例外の伝播の四つを軸にした整理になる。既存の言語仕様や検査の規則そのものは変わらない。
      * @adr.alternative 例外を関数の戻り値の一部として暗黙に扱い、仮説の基本要素に挙げない: Hozo が設計段階で重視している異常系の伝播解析や、
      *   例外の出どころごとの結合テスト自動生成の位置づけが思想の説明から見えにくくなる

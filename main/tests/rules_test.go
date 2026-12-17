@@ -16,11 +16,11 @@ import (
 	"github.com/mew-ton/hozo/main/internal/vocab/vocabtest"
 )
 
-// このファイルは docs/testing.md「規則ごとのテスト」をリポジトリの段で行う。
+// このファイルは CONTRIBUTING.md「規則ごとのテスト」をリポジトリの段で行う。
 //
 // main/tests/rules/<エラーコード>/ に、その規則が通る例 ok_* と落ちる例 ng_* を置く。例は一つの .hozo（ok_1.hozo）か、
 // 複数のファイルが要るときはディレクトリ（ng_2/ の中に .hozo と、あれば hozo.toml）。例ごとに一時ディレクトリに
-// プロジェクトを組み、そこで hozoc の実行ファイルを `hozoc build --no-emit --format json` で走らせ（docs/testing.md「走らせる hozoc」）、
+// プロジェクトを組み、そこで hozoc の実行ファイルを `hozoc build --no-emit --format json` で走らせ（CONTRIBUTING.md「走らせる hozoc」）、
 // 診断の集合を「ファイル、行、重さ、エラーコード」の組で注釈と比べる。期待にない診断、出なかった期待はどちらも失敗。
 // ok の例は注釈を持たず、診断が一つも出ないこと（その規則の診断だけでなく、ほかの診断も失敗）。
 //
@@ -32,7 +32,7 @@ import (
 // hozo.toml が最優先。プラグインの探索のための fixture は二段: main/tests/rules/plugins/（既定。トランスパイラ go / go-b / ts を
 // 提供する std）と、規則のディレクトリの plugins/（その規則のためのプラグイン）。どちらも各例のプロジェクトの plugins/ に写す
 // （[hozo].plugin_dirs = ["plugins"] と組み合わせて CFG_REQ2 / CFG_REQ7〜CFG_REQ9 / NS_REQ3 を起こす）。fixture は、マニフェストだけを持つ:
-// マニフェストの wasm の場所には、テストが、にせもののプラグイン（docs/testing.md「環境からの独立」）を置く（placeFakes）。
+// マニフェストの wasm の場所には、テストが、にせもののプラグイン（CONTRIBUTING.md「環境からの独立」）を置く（placeFakes）。
 //
 // 注釈の形は main/internal/sema/annot_test.go と同じ: `// ERROR: A, B`、`// WARN: A`、`// ERROR(-1): A`（相対の行）。
 // 加えて `// ERROR(hozo:plugin/vocplug2/v.hozo:2): NS_REQ3` で別のファイルの行を指せる（語彙のファイルに出る診断のため）。
@@ -49,7 +49,7 @@ const rulesDir = "rules"
 // （別のファイルの行。注釈を書けない語彙のファイルに出る診断のため）。hozo.toml では `#` で始める。
 var annotRE = regexp.MustCompile(`(?://|#)\s*(ERROR|WARN)(?:\(([+-]\d+)\)|\(([^()\s]+):(\d+)\))?:\s*([A-Z0-9_-]+(?:\s*,\s*[A-Z0-9_-]+)*)`)
 
-// 診断の重さ（main/docs/diagnostics.md「json」の severity）。
+// 診断の重さ（main/spec/diagnostics.hozo「json」の severity）。
 const (
 	sevError   = "error"
 	sevWarning = "warning"
@@ -110,7 +110,7 @@ func (s *sample) expectations() map[expectation]bool {
 	return out
 }
 
-// diagnostic は、hozoc が json で書く診断一つ（main/docs/diagnostics.md「json」）のうち、このテストが読むもの。
+// diagnostic は、hozoc が json で書く診断一つ（main/spec/diagnostics.hozo「json」）のうち、このテストが読むもの。
 type diagnostic struct {
 	Severity string `json:"severity"`
 	Code     string `json:"code"`
@@ -131,8 +131,8 @@ func (d diagnostic) String() string {
 }
 
 // diagnose は、例 s のプロジェクトで、コマンド h に `build --no-emit --format json` を渡して走らせ、診断を返す。診断を持つ終わり方は、終了コード
-// 0、1、2（main/docs/diagnostics.md「終了コード」。出力の形は、同「json」）。ほかの終わり方は、テストの失敗。
-// プロジェクトの外の場所のプラグインは、渡さない（docs/testing.md「環境からの独立」）。
+// 0、1、2（main/spec/diagnostics.hozo「終了コード」。出力の形は、同「json」）。ほかの終わり方は、テストの失敗。
+// プロジェクトの外の場所のプラグインは、渡さない（CONTRIBUTING.md「環境からの独立」）。
 func diagnose(t *testing.T, h *hozocCommand, s *sample) []diagnostic {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
@@ -146,7 +146,7 @@ func diagnose(t *testing.T, h *hozocCommand, s *sample) []diagnostic {
 	if code < 0 || code > 2 {
 		t.Fatalf("hozoc build --no-emit --format json の終了コード %d\n%s%s", code, stdout.String(), stderr.String())
 	}
-	// 成功の出力は標準出力、例外は標準エラー（main/docs/diagnostics.md「json」）
+	// 成功の出力は標準出力、例外は標準エラー（main/spec/diagnostics.hozo「json」）
 	text := stdout.Bytes()
 	if code != 0 {
 		text = stderr.Bytes()
@@ -177,7 +177,7 @@ func actual(diags []diagnostic) map[expectation]bool {
 var wasmRE = regexp.MustCompile(`(?m)^wasm\s*=\s*"([^"]+)"`)
 
 // placeFakes は、root の下の、プラグインのマニフェスト（hozo-plugin.toml）ごとに、その wasm の場所に、にせもののプラグイン
-// （docs/testing.md「環境からの独立」: 振る舞いを決めるファイルがないので、診断も、ファイルも、返さない）を置く。fixture は、
+// （CONTRIBUTING.md「環境からの独立」: 振る舞いを決めるファイルがないので、診断も、ファイルも、返さない）を置く。fixture は、
 // マニフェストだけを持ち、hozoc の実行ファイルは、検査で、プラグインを起動する。
 func placeFakes(t testing.TB, root string) {
 	t.Helper()
@@ -306,7 +306,7 @@ func ruleID(dirName string) string {
 	return dirName
 }
 
-// grammarClosed は「文法で閉じる」規則。例は構文エラー（SYN_REQ3）で確かめる（docs/testing.md「規則ごとのテスト」）。
+// grammarClosed は「文法で閉じる」規則。例は構文エラー（SYN_REQ3）で確かめる（CONTRIBUTING.md「規則ごとのテスト」）。
 var grammarClosed = map[string]bool{
 	"SYN_REQ1": true, "SYN_REQ2": true, "DEC_REQ2": true, "DEC_REQ3": true, "DEC_REQ8": true,
 	"WIRE_REQ1": true, "WIRE_REQ5": true, "MATCH_REQ1": true, "MATCH_REQ3": true,
@@ -371,7 +371,7 @@ func runSample(t *testing.T, h *hozocCommand, s *sample, ok bool, code string) b
 	return seen
 }
 
-// TestRules は main/tests/rules/<エラーコード>/ の各例を、コマンドごとに（docs/testing.md「走らせる hozoc」）、hozoc の実行ファイルに通して注釈と比べる。
+// TestRules は main/tests/rules/<エラーコード>/ の各例を、コマンドごとに（CONTRIBUTING.md「走らせる hozoc」）、hozoc の実行ファイルに通して注釈と比べる。
 func TestRules(t *testing.T) {
 	entries, err := os.ReadDir(rulesDir)
 	if err != nil {
@@ -438,7 +438,7 @@ func TestRules(t *testing.T) {
 }
 
 // notTestable は .hozo と hozo.toml だけでは起こせない、または診断を持たない規則と、その理由。
-// docs/testing.md「規則ごとのテスト」の「文法で閉じている規則（— のもの）は … SYN_REQ3 で確かめる」に従い、
+// CONTRIBUTING.md「規則ごとのテスト」の「文法で閉じている規則（— のもの）は … SYN_REQ3 で確かめる」に従い、
 // 文法で閉じる規則はここに入れず、SYN_REQ3 の例を置く。
 var notTestable = map[string]string{
 	"PAGE_REQ1":   "hozoc は検査しない。語彙 browser.page のプラグインの受け持ち（main/docs/check.md「語彙に固有の規則」）。診断なし",
@@ -446,7 +446,7 @@ var notTestable = map[string]string{
 	"NS_REQ2":     "正規化で行う。診断なし（main/docs/check.md「名前空間」）",
 	"EFF_REQ1":    "計算（Sig の F）で行う。診断なし（main/docs/check.md「状態と効果」）",
 	"THROWS_REQ2": "計算（Sig の E）で行う。診断なし（main/docs/check.md「throws」）。節に書いていない例外も、多めに書いた例外も、通ることは、REL_REQ3 の ok の例（ok_4）で確かめる",
-	"DEC_REQ9":    "正規化（plugins/language/docs/ir.md「デコレータの適用」）。診断なし",
+	"DEC_REQ9":    "正規化（plugins/language/spec/ir-spec.hozo「デコレータの適用」）。診断なし",
 	"DEC_REQ10":   "計算（手順 i の throws）。診断なし。DEC_REQ10 の意味は DOC_REQ1 の external の例で確かめる",
 	"BIND_REQ3":   "計算（Call.bound）。診断なし。BIND_REQ4 の ok の例で確かめる",
 	"CFG_REQ6":    "対象の手続き。診断なし（main/spec/config.hozo「単位の対象」）。CFG_REQ4 の ok の例（子孫は対象、対象でない名前空間は診断なし）と CFG_REQ10 の例、internal/config の TestCovering で確かめる",
@@ -455,7 +455,7 @@ var notTestable = map[string]string{
 	"CFG_REQ1":    "書き出すファイルの衝突は emit でしか起きない（.hozo と hozo.toml だけでは出ない。internal/app のテスト）",
 }
 
-// ruleClass は、言語と設定の規則の分類（main/spec/diagnostics/rule.hozo の hozo.diagnostics.Rule）。docs/testing.md「規則ごとのテスト」の対象。
+// ruleClass は、言語と設定の規則の分類（main/spec/diagnostics/rule.hozo の hozo.diagnostics.Rule）。CONTRIBUTING.md「規則ごとのテスト」の対象。
 const ruleClass = "Rule"
 
 // specRuleIDs は、仕様の分類 Rule の、要求のケースの名前（エラーコード）を集める: live は、なくした要求（印 prd.retired を付けたケース）を

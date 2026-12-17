@@ -5,7 +5,7 @@
  * - 引数の解釈、使い方の誤り、終了コードの決まり方は、語彙 `cli` の約束 `cli.contracts.Run`（`plugins/cli/spec/cli.hozo`）。
  * - プロジェクトのルートは、作業ディレクトリ。設定のファイルは、作業ディレクトリの `hozo.toml` だけを見る: 親のディレクトリは、探さず、
  *   場所を変えるフラグと環境変数は、持たない（決定 CLI_ADR9）。
- * - 表示の形式は、text だけ（`main/docs/diagnostics.md`「表示」の「text」。決定 CLI_ADR9）。
+ * - 表示の形式は、text だけ（`main/spec/diagnostics.hozo`「表示」の「text」。決定 CLI_ADR9）。
  */
 namespace hozo.cli {
   /** 要求: コマンドラインが、満たし続けること */
@@ -13,7 +13,7 @@ namespace hozo.cli {
     /**
      * `hozoc build --no-emit` は、配線 `build` の流れ: 設定を読み（`hozo.config.load`）、語彙のファイルを選び（配線 `selection`）、
      * 仕様のファイルと、語彙のファイルを読んで、解析し（配線 `analyzed`）、設定の診断、語彙を選ぶときの診断、解析の診断を、
-     * `main/docs/diagnostics.md`「順序」の順に並べたものを、結果にする。
+     * `main/spec/diagnostics.hozo`「順序」の順に並べたものを、結果にする。
      *
      * - `--no-emit` を付けない `hozoc build` は、使い方の誤り。
      * - 仕様のファイルから、設定の `plugin_dirs` の下は、除く。単位の `out` の下は、除かない（決定 CLI_ADR10、CLI_ADR11）。
@@ -23,7 +23,7 @@ namespace hozo.cli {
     CLI_REQ11;
 
     /**
-     * 終わり方は、診断で決まる。`main/docs/diagnostics.md`「終了コード」の表のうち、コードが 0、1、2 の行を持つ。
+     * 終わり方は、診断で決まる。`main/spec/diagnostics.hozo`「終了コード」の表のうち、コードが 0、1、2 の行を持つ。
      *
      * | 診断 | 分類 `Verdict` のケース | 終わり方 |
      * |---|---|---|
@@ -37,7 +37,7 @@ namespace hozo.cli {
     CLI_REQ12;
 
     /**
-     * 診断は、一つを一行で、`main/docs/diagnostics.md`「表示」の「text」の形で出し、最後に、件数の行を出す。
+     * 診断は、一つを一行で、`main/spec/diagnostics.hozo`「表示」の「text」の形で出し、最後に、件数の行を出す。
      *
      * 出す先は、成功なら標準出力、例外 `ConfigInvalid` と `CheckFailed` なら標準エラー。
      */
@@ -113,7 +113,7 @@ namespace hozo.cli {
   read fn vocabularyFiles(chosen: hozo.config.VocabularyFile[]): hozo.common.SourceFile[] reads files;
 
   /**
-   * 三つの診断の並びを合わせて、表示する順（`main/docs/diagnostics.md`「順序」）に並べる。
+   * 三つの診断の並びを合わせて、表示する順（`main/spec/diagnostics.hozo`「順序」）に並べる。
    *
    * @param config 設定の診断
    * @param plugins 語彙を選ぶときの診断

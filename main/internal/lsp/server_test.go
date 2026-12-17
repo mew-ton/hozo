@@ -14,7 +14,7 @@ import (
 	"github.com/mew-ton/hozo/main/internal/source"
 )
 
-// diagKey は docs/testing.md「言語サーバーと check の一致」の比較の単位（ファイル、行、列、ID、重さ）。
+// diagKey は CONTRIBUTING.md「言語サーバーと check の一致」の比較の単位（ファイル、行、列、ID、重さ）。
 type diagKey struct {
 	file      string
 	line, col int
@@ -98,7 +98,7 @@ func diffKeys(t *testing.T, want, got map[diagKey]bool) {
 	}
 }
 
-// testCheckAgreement は docs/testing.md「言語サーバーと check の一致」: 各コーパスについて project.Load の診断と
+// testCheckAgreement は CONTRIBUTING.md「言語サーバーと check の一致」: 各コーパスについて project.Load の診断と
 // publishDiagnostics の診断（LSP の形から戻したもの）が同じ集合であること。utf-16 と utf-8 の両方で。
 // コーパスは main/tests/corpus の下のすべて（足せばここにも入る）と、設計書のコーパスに warning を一つ足したもの
 // （corpusWithWarning。設計書のコーパスには診断がないので、空でない集合でも確かめる）。
@@ -117,7 +117,7 @@ func testCheckAgreement(t *testing.T) {
 			roots[e.Name()] = filepath.Join(corpora, e.Name())
 		}
 	}
-	// docs/testing.md「コーパス」に並ぶものがそろっている（名前を変えたり消したりしたら、ここで分かる）
+	// CONTRIBUTING.md「コーパス」に並ぶものがそろっている（名前を変えたり消したりしたら、ここで分かる）
 	for _, name := range []string{"design", "view", "state", "model", "units"} {
 		if roots[name] == "" {
 			t.Errorf("コーパス %s がない", name)
@@ -151,7 +151,7 @@ func testCheckAgreement(t *testing.T) {
 	}
 }
 
-// testSession は台本どおりのセッション（docs/testing.md「単体テスト」）: initialize → initialized → didOpen →
+// testSession は台本どおりのセッション（CONTRIBUTING.md「単体テスト」）: initialize → initialized → didOpen →
 // didChange（誤りを入れる → 直す）→ 定義へジャンプ → ホバー → ドキュメントのシンボル → shutdown / exit。
 func testSession(t *testing.T) {
 	root := corpusWithWarning(t)
@@ -427,7 +427,7 @@ func testSession(t *testing.T) {
 }
 
 // testNoConfig は hozo.toml のないワークスペースで LSP_REQ1 が各 .hozo の 1 行 1 列に出ること
-// （docs/testing.md「単体テスト」の main/internal/lsp、main/spec/lsp.hozo の Requirement.Project）。CFG_REQ* は出ない。
+// （CONTRIBUTING.md「単体テスト」の main/internal/lsp、main/spec/lsp.hozo の Requirement.Project）。CFG_REQ* は出ない。
 func testNoConfig(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "a.hozo"), "namespace a {\n  fn f();\n}\n")
@@ -645,7 +645,7 @@ func testStateClassification(t *testing.T) {
 	c := startServer(t, Options{})
 	_, byURI := c.initialize(root, protocol.ClientCapabilities{})
 	enc := encUTF16
-	// 言語サーバーと check の一致（docs/testing.md）: このコーパスには診断がない
+	// 言語サーバーと check の一致（CONTRIBUTING.md）: このコーパスには診断がない
 	p := loadCorpus(t, root)
 	diffKeys(t, checkKeys(p), lspKeys(t, p, enc, byURI))
 	if len(p.Diags) != 0 {

@@ -44,7 +44,7 @@ import (
 
 // App は葉の op の実装（パッケージの説明の main/internal/app）と、それらが共有するもの。零値で使える。
 //
-// main/spec/cli.hozo の model は境界だけを書く（docs/requirements.md「自己展開」）ので、op をまたいで要る中身は
+// main/spec/cli.hozo の model は境界だけを書く（spec/requirements.hozo「自己展開」）ので、op をまたいで要る中身は
 // App の中に持つ: Check が解析した Project（CollectOutputs が使う）と、CollectOutputs が集めた書き出す予定の、置き場を含む形
 // （OutputChanges と SyncOutputs が使う）。プラグインに渡す IR（main/spec/cli.hozo の model View は中身を持たない）は、その Project から
 // 作る。hozoc は一度の実行で一つのコマンドを走らせるので、同時に使われることはない。
@@ -97,7 +97,7 @@ func (a *App) Usecases() compiler.Ops {
 // Serve は main/spec/cli.hozo の op serve: 言語サーバーとして標準入出力で動く（main/spec/lsp.hozo、main/spec/cli.hozo の serve）。
 // main/internal/lsp.Serve を呼び、クライアントが exit を送るまで戻らない。config（--config / HOZO_CONFIG）は
 // hozo.toml の場所で、なければクライアントの rootUri から探す。log（--log / HOZO_LSP_LOG）はログの書き出し先で、
-// 開けなければその誤りを返す（宣言にない例外なので 70。main/docs/diagnostics.md「終了コード」）。
+// 開けなければその誤りを返す（宣言にない例外なので 70。main/spec/diagnostics.hozo「終了コード」）。
 // 標準エラーには書かない（main/spec/lsp.hozo の Requirement.Transport）。
 func (a *App) Serve(ctx context.Context, in compiler.ServeInput) error {
 	if err := ctx.Err(); err != nil {
@@ -133,7 +133,7 @@ func (a *App) Serve(ctx context.Context, in compiler.ServeInput) error {
 
 // 診断と誤りの写し（main/spec/cli.hozo の model と exception ↔ 中の型）。診断を運ぶ例外そのものは exceptions.go。
 
-// toDiagnostics は診断の列を main/spec/cli.hozo の model Diagnostic の列にする。位置は行と列に直す（main/docs/diagnostics.md「構造」）。
+// toDiagnostics は診断の列を main/spec/cli.hozo の model Diagnostic の列にする。位置は行と列に直す（main/spec/diagnostics.hozo「構造」）。
 func toDiagnostics(diags []diag.Diagnostic, fs *source.FileSet) []compiler.Diagnostic {
 	out := make([]compiler.Diagnostic, 0, len(diags))
 	for i := range diags {
@@ -171,7 +171,7 @@ func positions(fs *source.FileSet, s source.Span) (compiler.Position, compiler.P
 	return compiler.Position{Line: int64(sp.Line), Col: int64(sp.Col)}, compiler.Position{Line: int64(ep.Line), Col: int64(ep.Col)}
 }
 
-// stringList は Diagnostic.Data の値（断り方の例外の引数: main/docs/diagnostics.md「構造」。FQN・ケース名・パスの列）を文字列の列にする。
+// stringList は Diagnostic.Data の値（断り方の例外の引数: main/spec/diagnostics.hozo「構造」。FQN・ケース名・パスの列）を文字列の列にする。
 func stringList(v any) []string {
 	switch x := v.(type) {
 	case []string:

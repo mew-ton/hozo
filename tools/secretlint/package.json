@@ -1,7 +1,7 @@
 {
   "name": "hozo-secretlint",
   "private": true,
-  "description": "CI の秘密の検出（docs/testing.md「CI」）。版を固めるためだけのパッケージ",
+  "description": "CI の秘密の検出（CONTRIBUTING.md「CI」）。版を固めるためだけのパッケージ",
   "engines": {
     "node": ">=22"
   },

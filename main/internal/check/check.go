@@ -10,8 +10,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// Locator は IR の Span（ファイルのパスと行・列。plugins/language/docs/ir.md「Program」）を
-// 診断の Span（バイトのオフセット。main/docs/diagnostics.md「位置」）に直す。
+// Locator は IR の Span（ファイルのパスと行・列。plugins/language/spec/ir-spec.hozo「Program」）を
+// 診断の Span（バイトのオフセット。main/spec/diagnostics.hozo「位置」）に直す。
 // 直せなければ false を返す。
 type Locator func(ir.Span) (source.Span, bool)
 
@@ -241,7 +241,7 @@ func newIndex(p *ir.Program) *index {
 			name := ir.NameOf(d)
 			prev, dup := ix.decls[name]
 			if !dup || opDecorator(d) && !opDecorator(prev) {
-				// 同じ FQN の Decorator が、付け先ごとに並ぶ（plugins/language/docs/ir.md「デコレータの適用」）: 計算が引くのは op に付けた
+				// 同じ FQN の Decorator が、付け先ごとに並ぶ（plugins/language/spec/ir-spec.hozo「デコレータの適用」）: 計算が引くのは op に付けた
 				// 適用なので、付け先に op を持つものを残す
 				ix.decls[name] = d
 				ix.nsOf[name] = ns.Name

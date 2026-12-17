@@ -944,7 +944,7 @@ func (b *bodyGen) caught(x *ir.CaughtAtom, t ir.Type) string {
 	return v
 }
 
-// armOf は、union に入れる位置の arm（plugins/language/docs/ir.md「配線」の ArmRef）が指す、union と、そのアームの Go の型。
+// armOf は、union に入れる位置の arm（plugins/language/spec/ir-spec.hozo「配線」の ArmRef）が指す、union と、そのアームの Go の型。
 func (b *bodyGen) armOf(ref *ir.ArmRef) (*ir.Union, armType, bool) {
 	if u, ok := ir.As[ir.Union](b.e.lookup(ref.Union)); ok {
 		for _, a := range b.e.armTypes(u) {
@@ -3143,7 +3143,7 @@ func (e *emitter) ambientType(fqn string, path []string) ir.Type {
 	return e.pathType(am.Type, path)
 }
 
-// caughtType は受けた例外の値 e.f の型（plugins/language/docs/ir.md「配線」の Atom kind "caught"）: でありうる例外のどれもが、
+// caughtType は受けた例外の値 e.f の型（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "caught"）: でありうる例外のどれもが、
 // 形に、等しい型で持つ（検査が確かめている）ので、最初の例外の形から辿る。形と本体を省いた例外の形は、引数。
 func (e *emitter) caughtType(x ir.CaughtAtom) ir.Type {
 	if len(x.Exceptions) == 0 || len(x.Path) == 0 {

@@ -8,7 +8,7 @@ import (
 )
 
 // このファイルは plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1（Validate を持つ型）と Requirement.GOVALID_REQ7 の規則の写しを、
-// 手で組み立てた小さな IR で確かめる（docs/testing.md「単体テスト」の `plugins/go-valid/govalid`）。確かめる型の規則の各行は、
+// 手で組み立てた小さな IR で確かめる（CONTRIBUTING.md「単体テスト」の `plugins/go-valid/govalid`）。確かめる型の規則の各行は、
 // plugins/valid/validvocab の checked_test.go。
 
 // Validate を持つのは、確かめる型（validvocab.Checked）の scalar と model だけ。確かめる union も、持たない。

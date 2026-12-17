@@ -1,8 +1,8 @@
-// Package rusttest は、Rust の基底 rust と、それに相乗りするトランスパイラの、統合テストの道具（決定 RUST_ADR5。docs/testing.md
+// Package rusttest は、Rust の基底 rust と、それに相乗りするトランスパイラの、統合テストの道具（決定 RUST_ADR5。CONTRIBUTING.md
 // 「プラグインの統合テスト」）: 出力のファイルを、一時のディレクトリの Rust のクレートに組み、`rustfmt --check`、`cargo clippy`、`cargo` の
 // 指図を走らせる。基底 rust の出力は、基底のプラグインを、その場でビルドして起動し、得る（BaseFiles）。
 //
-// import してよいのは、テストのファイルだけ（docs/packages.md「依存の向き」）。基底の中身（plugins/rust/internal/rustbase）は、import しない
+// import してよいのは、テストのファイルだけ（CONTRIBUTING.md「依存の向き」）。基底の中身（plugins/rust/internal/rustbase）は、import しない
 // （rustbase のテストも、これで、クレートを組む）。
 //
 // 公開の関数と型は、次で、すべて。
@@ -234,7 +234,7 @@ func libModules(t testing.TB, tree *modTree, indent string) string {
 }
 
 // Tool は、道具 name（cargo、rustfmt、go）の実行ファイル。なければ、t を落とす（飛ばさない: `make test` は、どのみち cargo を使う。
-// docs/testing.md「CI」）。
+// CONTRIBUTING.md「CI」）。
 func Tool(t testing.TB, name string) string {
 	t.Helper()
 	bin, err := exec.LookPath(name)

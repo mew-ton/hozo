@@ -1,4 +1,4 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: 配線の文がすること
+// 生成したコードの振る舞いのテスト（CONTRIBUTING.md「単体テスト」の `plugins/go`）: 配線の文がすること
 // （plugins/language/spec/language.hozo の約束 language.contracts.Base.Statements、Base.Order、Base.Disjoint）。plugins/go の
 // TestBehavior が、生成したコードのモジュールのルートに置いて走らせる。
 package behavior

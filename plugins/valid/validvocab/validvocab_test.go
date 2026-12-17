@@ -14,7 +14,7 @@ import (
 )
 
 // このファイルと requirements_test.go は、valid の語彙の、使い方の決まり（plugins/valid/spec/requirements.hozo の要求 hozo.valid.Requirement）と、制約の読み方
-// （plugins/valid/spec/requirements.hozo）の統合テスト（docs/testing.md「プラグインの統合テスト」の `plugins/valid/validvocab`）。
+// （plugins/valid/spec/requirements.hozo）の統合テスト（CONTRIBUTING.md「プラグインの統合テスト」の `plugins/valid/validvocab`）。
 //
 // 入力は testdata/<名前>/ の .hozo。このパッケージは、.hozo を自分では解析しない: 本体の、テストの補助
 // （main/hozotest の Spec）に解析させて、hozoc が語彙のプラグインに渡すのと同じ仕様（plugins/language/spec/plugin-protocol.hozo「read」の spec）を得る（loadSpec）。
@@ -30,7 +30,7 @@ func program(namespaces map[string][]ir.Decl, order ...string) *ir.Program {
 }
 
 // loadSpec は、入力 name（testdata/<name>/ の .hozo）を、単位のないプロジェクトとして解析して、hozoc が語彙のプラグインに渡すのと同じ
-// 仕様を返す（docs/testing.md「プラグインの統合テスト」）。語彙は、リポジトリの plugins/ の、語彙のプラグインのもの。
+// 仕様を返す（CONTRIBUTING.md「プラグインの統合テスト」）。語彙は、リポジトリの plugins/ の、語彙のプラグインのもの。
 func loadSpec(t *testing.T, name string) *ir.Spec {
 	t.Helper()
 	spec := hozotest.Spec(t, filepath.Join("testdata", name), hozotest.Options{

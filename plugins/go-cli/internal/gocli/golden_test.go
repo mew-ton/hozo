@@ -24,7 +24,7 @@ var goldenFixtures = []struct {
 	behavior bool
 }{
 	{name: "commands", covers: "hozo.gocli.Requirement.GOCLI_REQ1、Requirement.GOCLI_REQ2、Requirement.GOCLI_REQ3、Requirement.GOCLI_REQ4、Requirement.GOCLI_REQ5 と、cli.contracts.Run の各行", behavior: true},
-	{name: "shapes", covers: "hozo.gocli.Requirement.GOCLI_REQ3: フィールドの型と、例外が引数を持つかどうかによらず、同じ形（docs/testing.md「プラグインの統合テスト」の「型に依らない形の確かめ」）", behavior: true},
+	{name: "shapes", covers: "hozo.gocli.Requirement.GOCLI_REQ3: フィールドの型と、例外が引数を持つかどうかによらず、同じ形（CONTRIBUTING.md「プラグインの統合テスト」の「型に依らない形の確かめ」）", behavior: true},
 	{name: "locals", covers: "名前空間のパッケージの名前が、生成したコードの局所の名前や、標準ライブラリのパッケージの名前と当たるとき（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の import の名前）", behavior: true},
 }
 
@@ -239,7 +239,7 @@ func functionHelpers(t *testing.T) {
 	}
 }
 
-// functionSameShape は、型に依らない形の確かめ（docs/testing.md「プラグインの統合テスト」、plugins/language/docs/requirements.md「出力を推論しない」）: 入力 shapes の
+// functionSameShape は、型に依らない形の確かめ（CONTRIBUTING.md「プラグインの統合テスト」、plugins/language/spec/plugin-requirements.hozo「出力を推論しない」）: 入力 shapes の
 // 二つの名前空間は、宣言の名前と cli のデコレータが同じで、型だけが違う（核の型と scalar、省略可能とそうでないもの、文字列と真偽値、
 // 一つの値と array、引数を持つ例外と持たない例外、戻り値と省略可能な戻り値、制約を持つ入力と持たない入力）。出る cli.go は、
 // 名前空間の名前のほかは、同じテキスト。違いが実行時に出ることは、testdata/shapes/behavior_test.go が確かめる。
@@ -329,7 +329,7 @@ var warningFixtures = []struct{ name, viewer, code string }{
 }
 
 // TestErrorCodes は、go-cli が返すエラーコードと重さが、仕様（plugins/go-cli/spec/go-cli.hozo）の、デコレータ error の付いた例外が
-// 指す要求のコードと重さと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にない
+// 指す要求のコードと重さと、ちょうど同じであること（plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）: 仕様にない
 // コードを返さず、仕様の例外のどれもが、入力（diagnosticFixtures と warningFixtures）を一つ持つ。重さが error の例外のコードは、
 // 入力が、応答の errors で返し（断る要求のテストの rejects が確かめる）、warning の例外のコードは、入力が、応答の warnings の
 // 要素の code で返す（errors は、空）。

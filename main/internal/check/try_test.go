@@ -169,7 +169,7 @@ func TestSigTry(t *testing.T) {
 	wantStrings(t, "either.E", sigOf(t, p, "a.either").Exceptions, nil)
 }
 
-// TestTryIR は、例外を受ける文の IR（plugins/language/docs/ir.md「配線」の Catch、Throw、subject kind "caught"）。
+// TestTryIR は、例外を受ける文の IR（plugins/language/spec/ir-spec.hozo「配線」の Catch、Throw、subject kind "caught"）。
 func TestTryIR(t *testing.T) {
 	p, _ := compileText(t, trySpec, "a")
 	body := func(fqn string) ir.TryStmt {

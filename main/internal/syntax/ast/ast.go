@@ -1,7 +1,7 @@
 // Package ast は .hozo の構文木。main/docs/grammar.md の非終端記号ごとに一つの構造体を持ち、
 // すべての節はバイトの範囲（source.Span）を持つ。DocComment は付いた先の節が持つ。
 //
-// 構文木は表面の形をそのまま持ち、名前の解決や正規化はしない（plugins/language/docs/ir.md が持ち主）。
+// 構文木は表面の形をそのまま持ち、名前の解決や正規化はしない（plugins/language/spec/ir-spec.hozo が持ち主）。
 package ast
 
 import "github.com/mew-ton/hozo/main/internal/source"

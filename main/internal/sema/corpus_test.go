@@ -9,7 +9,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// TestCorpusDesign はコーパス design（docs/testing.md「コーパス」）を、語彙のプラグインの語彙と一緒に解析し、error が出ないことを確かめる。
+// TestCorpusDesign はコーパス design（CONTRIBUTING.md「コーパス」）を、語彙のプラグインの語彙と一緒に解析し、error が出ないことを確かめる。
 // warning は許し、表示する（README.md の想定は error も warning もなし）。
 func TestCorpusDesign(t *testing.T) {
 	dir := filepath.Join("..", "..", "tests", "corpus", "design")
@@ -24,7 +24,7 @@ func TestCorpusDesign(t *testing.T) {
 	}
 	t.Logf("診断:\n%s", buf.String())
 
-	// Program は JSON に書けて、読み戻せる（plugins/language/docs/ir.md「JSON」）。
+	// Program は JSON に書けて、読み戻せる（plugins/language/spec/ir-spec.hozo「JSON」）。
 	data, err := ir.Marshal(res.Program)
 	if err != nil {
 		t.Fatal(err)

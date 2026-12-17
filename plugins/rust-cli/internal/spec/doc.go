@@ -6,7 +6,7 @@
 // （plugins/rust/spec/rust.hozo）に相乗りする。名前と置き場は、基底の規則の写し plugins/rust/rustlang で求める（基底の出力は見ない。
 // plugins/language/spec/plugin-protocol.hozo「相乗りが基底の形を知る方法」）。
 //
-// 出すコードは、型に依らない（plugins/language/docs/requirements.md「出力を推論しない」）: コマンドごと、フィールドごと、例外ごとに出すコードは、
+// 出すコードは、型に依らない（plugins/language/spec/plugin-requirements.hozo「出力を推論しない」）: コマンドごと、フィールドごと、例外ごとに出すコードは、
 // デコレータの引数と、宣言の名前だけから作り、どの型でも同じ形（同じ補助の呼び出し）にする。値を取らないフラグかどうか、残りを受け取るか、
 // 文字列の読み方は、hozo-runtime の補助が、実行時に決める（Requirement.RUSTCLI_REQ2（引数の解釈の、Rust での書き方））。使い方に出す型の名前は、
 // 宣言の型の名前を、行の引数に書く（Requirement.RUSTCLI_REQ3（コマンドごとの関数））。

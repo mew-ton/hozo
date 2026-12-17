@@ -9,7 +9,7 @@ vocabularies = ["browser", "design", "fs", "language"]
 [options.go]
 module = "github.com/mew-ton/hozo/main"
 
-# hozoc 自身（main/docs/cli.md「cli.hozo」）。1: ユースケース（名前空間 hozo.compiler）。型と op の形は基底 go、制約の検査は go-valid
+# hozoc 自身（main/spec/cli.hozo「cli.hozo」）。1: ユースケース（名前空間 hozo.compiler）。型と op の形は基底 go、制約の検査は go-valid
 [[emit]]
 namespace   = "hozo.compiler"
 transpilers = ["go", "go-valid"]

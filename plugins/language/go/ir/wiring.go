@@ -98,7 +98,7 @@ func StatementExpr(st Statement) (expr Expr, ok bool) {
 	return nil, false
 }
 
-// DirectEffectParam は、直に呼ぶ組み込みの効果の、値を取る操作の引数名（plugins/language/docs/ir.md「配線」の Call の args）。
+// DirectEffectParam は、直に呼ぶ組み込みの効果の、値を取る操作の引数名（plugins/language/spec/ir-spec.hozo「配線」の Call の args）。
 const DirectEffectParam = "value"
 
 // CalledOp は呼び出し先が op なら、その FQN。read か効果の呼び出し（と、解決できなかった呼び出し）なら ""。

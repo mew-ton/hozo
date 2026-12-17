@@ -227,7 +227,7 @@ type Requirements interface {
 	// | 戻り値がない | `PlaceOrderDbTransaction` の本体の形（`struct{}` を値にして、`error` だけを返す） |
 	//
 	// - **`var _ Seams = DbSeams{}`** は、基底の `Seams` のメソッドが、すべて対象のときだけ出す（単位に、継ぎ目を宣言したほかのトランスパイラがいれば、人が、それぞれの型を一つの構造体に埋め込む。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ10` の「継ぎ目の実装」）。
-	// - op の入力と出力の値は変えない（`docs/requirements.md`「書き方の指針」）: 受け取った引数を、そのまま `body` に渡す。成功すれば、`body` の戻り値を、そのまま返す。失敗すれば、戻り値は零値。
+	// - op の入力と出力の値は変えない（`spec/requirements.hozo`「書き方の指針」）: 受け取った引数を、そのまま `body` に渡す。成功すれば、`body` の戻り値を、そのまま返す。失敗すれば、戻り値は零値。
 	//
 	// **始め方と終わり方**は、補助 `dbTransaction` 一つにある:
 	//
@@ -375,7 +375,7 @@ type Requirements interface {
 	//   - 読むとき: `NULL` を読めるのは、`dbNullable` の列だけで、読む先は、値がない（`nil`）。ほかの列に `NULL` があれば、エラー（その列は `NOT NULL` なので、`Schema` で作った表では起きない）。値があれば、読む先がポインタなら、置く先を作って読む。
 	//
 	// - しまい方の補助に、合わない型の値が渡ることは、`Requirement.GOSQL_REQ17`（しまい方は、フィールドの型に合う）と、語彙のプラグイン `db` の `Requirement.DB_REQ25`（`@db.where` のリテラルは、列の型に渡せる。`plugins/db/spec/requirements.hozo`）が先に断るので、ない（そのときの振る舞いは、決めない）。型の食い違いをコンパイルエラーにする形（型引数）にしないのは、省略可能な値と、そうでない値を、一つの関数で、型を書かずに受け取れないため（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ2` の「補助」の末尾と同じ理由）。
-	// - 補助の中身は、サンプルの `gen/go/store/db.go` の通り（`dbInt`、`dbFloat`、`dbBool` は、サンプルが使わないので、`go-sqlite` の単体テストのゴールデンが固定する。`docs/testing.md`「プラグインの統合テスト」）。
+	// - 補助の中身は、サンプルの `gen/go/store/db.go` の通り（`dbInt`、`dbFloat`、`dbBool` は、サンプルが使わないので、`go-sqlite` の単体テストのゴールデンが固定する。`CONTRIBUTING.md`「プラグインの統合テスト」）。
 	//
 	// メソッドの引数の名前は、基底と同じ規則で仕様の引数名から作る。このファイルが使う名前（表のメソッドのレシーバ `t`、継ぎ目のメソッドのレシーバ `s`、`ctx`、`args`、`err`、import するパッケージの名前、このファイルの非公開の名前）と当たれば、末尾に `_` を付ける。`dbArgs<Model>` と `dbScan<Model>` の中の局所の名前（`row`、`r`、`err`）と、継ぎ目のメソッドの中の局所の名前（レシーバ `s`、`ctx`、`err`、`body`）は、import するパッケージの名前と当たれば、当たらなくなるまで末尾に `_` を付ける（その名前のパッケージの型を、本体が書けなくなるため: 継ぎ目のメソッドの本体は、関数リテラルに、op の戻り値の型を書く。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「パッケージと import パス」の「import の名前」の、相乗りの側の決まり）。継ぎ目のメソッドでは、引数の局所の名前とも当たらないようにする（名前空間 `s` の型を返し、引数 `s` を持つ op なら、引数が `s_`、レシーバが `s__`）。基底の `Seams` のメソッドとは、引数の名前だけが違い、形（型の並び）は同じ。`<Model>` は model の Go の型の名前で、別の名前空間の同じ名前の model と当たれば、後の方に `2`、`3`、… を付ける。
 	// 指している設計: なし
@@ -622,7 +622,7 @@ type Requirements interface {
 	//
 	// 引数の型が、列の型に合うかの決まりの持ち主は `plugins/db/spec/requirements.hozo`。合わない仕様（列より広い引数）は、`plugins/db/spec/requirements.hozo` の `Requirement.DB_REQ15`（`read` と効果の引数は、デコレータの言うものに合う）が断る。
 	//
-	// 引数に値がないとき、問い合わせをやめて「ない」を返すことはしない。値がないときにどうするかは、呼ぶ側の配線が、呼ぶ前に決める（`match … by nullable` か、場合に名前を付けた分類。`docs/requirements.md`「書き方の指針」）。
+	// 引数に値がないとき、問い合わせをやめて「ない」を返すことはしない。値がないときにどうするかは、呼ぶ側の配線が、呼ぶ前に決める（`match … by nullable` か、場合に名前を付けた分類。`spec/requirements.hozo`「書き方の指針」）。
 	//
 	// このケースの細部は、決定 GOSQL_ADR1 が決めた。
 	// 指している設計: なし

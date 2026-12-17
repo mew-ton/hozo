@@ -127,7 +127,7 @@ func writeHandwritten(t *testing.T, name, root string) {
 	}
 }
 
-// behave は、生成したコードを一時のモジュールで実際に動かす（docs/testing.md「プラグインの統合テスト」）: 入力 name の
+// behave は、生成したコードを一時のモジュールで実際に動かす（CONTRIBUTING.md「プラグインの統合テスト」）: 入力 name の
 // behavior_test.go を、生成したコードのモジュールのルートに置いて、go test を走らせる。確かめることは、それぞれのファイルの頭。
 func behave(t *testing.T, name string) { t.Helper(); behaveOnly(t, name, "") }
 
@@ -204,7 +204,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 }
 
 // TestErrorCodes は、go が返す、仕様を断るエラーコードが、仕様（plugins/go/spec/go.hozo）の、デコレータ error の付いた例外が指す
-// 要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを
+// 要求のコードと、ちょうど同じであること（plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）: 仕様にないコードを
 // 返さず、仕様の例外のどれもが、確かめる入力を一つ持つ（diagnosticFixtures。入力のディレクトリを持たない GO_REQ22 は、noModule）。
 // go の例外は、どれも、失敗にする重さ。go では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
 // 生成器の不具合のコード GO-INTERNAL（codeInternal）は、仕様の誤りではないので、仕様に例外を持たず、ここでは見ない（TestInternal）。

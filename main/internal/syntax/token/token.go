@@ -111,7 +111,7 @@ const (
 )
 
 // Keywords は予約語から Kind への表（main/docs/grammar.md「予約語」）。
-// docs/testing.md「予約語の一致」のテストの元。
+// CONTRIBUTING.md「予約語の一致」のテストの元。
 var Keywords = map[string]Kind{
 	"namespace": Namespace,
 	"model":     Model,

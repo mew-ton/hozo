@@ -29,7 +29,7 @@ func hozocMainIn(dir string, args []string, stdout, stderr io.Writer) int {
 }
 
 // TestSelfCheck は hozoc 自身（main/spec/cli.hozo と、main/hozo.toml）が hozoc build --no-emit を error なしで通ること
-// （docs/testing.md「コーパス」の最後の段落、docs/requirements.md「段階」の 2）。warning は許し、表示する。
+// （CONTRIBUTING.md「コーパス」の最後の段落、spec/requirements.hozo「段階」の 2）。warning は許し、表示する。
 func TestSelfCheck(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	code := hozocMain([]string{"build", "--no-emit"}, &stdout, &stderr)

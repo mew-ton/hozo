@@ -1,5 +1,5 @@
-# 「モデルが先」（docs/requirements.md「モデルが先」、決定 LANG_ADR281、GO_ADR10、MAIN_ADR307）のコーパス
-# （docs/testing.md「コーパス」、README.md）。出力したい名前空間は shop だけ。人の操作 customer は、どの単位の対象でもなく、
+# 「モデルが先」（spec/requirements.hozo「モデルが先」、決定 LANG_ADR281、GO_ADR10、MAIN_ADR307）のコーパス
+# （CONTRIBUTING.md「コーパス」、README.md）。出力したい名前空間は shop だけ。人の操作 customer は、どの単位の対象でもなく、
 # 出力しない（main/spec/config.hozo「単位の対象」）。検査は同じに掛かる。
 # shop は、印の語彙 marks と、外部のシステム carrier の例外（marks.NotApproved、carrier.Closed）を使うので、その二つには、
 # 型の置き場として同じ基底の単位が要る（main/spec/config.hozo「型の置き場」）。

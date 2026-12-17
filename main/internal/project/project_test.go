@@ -24,7 +24,7 @@ import (
 const corpusDir = "../../tests/corpus/design"
 
 // repoPlugins は、リポジトリの plugins/（基底 go のマニフェストがある）。コーパスの単位のトランスパイラは、ここから
-// HOZO_PLUGIN_PATH として渡して探す（docs/testing.md「コーパス」）。検査では起動しない。
+// HOZO_PLUGIN_PATH として渡して探す（CONTRIBUTING.md「コーパス」）。検査では起動しない。
 func repoPlugins(t *testing.T) string {
 	t.Helper()
 	abs, err := filepath.Abs("../../../plugins")
@@ -100,7 +100,7 @@ func copyCorpus(t *testing.T) string {
 	return dir
 }
 
-// TestDesignCorpus は設計書のコーパス（docs/testing.md「コーパス」）: error はなく、warning は CFG_REQ19 だけ（単位のトランスパイラは
+// TestDesignCorpus は設計書のコーパス（CONTRIBUTING.md「コーパス」）: error はなく、warning は CFG_REQ19 だけ（単位のトランスパイラは
 // 基底 go だけで、語彙のデコレータを、どのトランスパイラも解釈しない。一覧は、ゴールデン testdata/expected/check.txt が持つ。
 // main/tests/corpus/design/README.md の想定。§7.3 の placeOrder を配線に直した経緯はその表の 14）。
 func TestDesignCorpus(t *testing.T) {
@@ -844,7 +844,7 @@ func TestLanguageOptions(t *testing.T) {
 	}
 }
 
-// TestViewConfig は View の config（plugins/language/docs/ir.md「その名前空間から見た IR」）: index、base、options、seams。
+// TestViewConfig は View の config（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」）: index、base、options、seams。
 // オプションの値は hozo.toml のテーブルのままで、書いていないトランスパイラのキーはない。
 func TestViewConfig(t *testing.T) {
 	dir := t.TempDir()
@@ -1566,7 +1566,7 @@ func TestProjectsShownDeclarations(t *testing.T) {
 	}
 }
 
-// TestProjectsIR は plugins/language/docs/ir.md「Program」の Program.projects と、宣言の project（決定 LANG_ADR76）: 相手から読んだ
+// TestProjectsIR は plugins/language/spec/ir-spec.hozo「Program」の Program.projects と、宣言の project（決定 LANG_ADR76）: 相手から読んだ
 // 宣言は、project を持ち、decorators は空。op は、body も、reads / effects の節も持たず、signature は、相手の解析が計算したもの。
 // 効果は、引数を持たない。read は、op の署名からは、読まない。読む側の配線が、
 // 相手の op を呼べば、読む側の op の署名に、相手の op の例外、効果、読む状態が入る。相手の、export のない op と型は、IR にない。

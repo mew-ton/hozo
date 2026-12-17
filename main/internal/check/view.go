@@ -42,7 +42,7 @@ func outputs(p *ir.Program, cfg *config.Config, units []Unit) [][]string {
 }
 
 // Views は、単位ごと（cfg.Units と同じ順）の、その単位が出力する名前空間 → View
-// （plugins/language/docs/ir.md「その名前空間から見た IR」）。単位が出力する名前空間は、単位の対象の名前空間（main/spec/config.hozo「単位の対象」）の
+// （plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」）。単位が出力する名前空間は、単位の対象の名前空間（main/spec/config.hozo「単位の対象」）の
 // うち、Files のファイルに宣言を一つでも持つもの（同「in」）。
 // 計算（Compute）を行ってから作る。program は全体そのままに、params が合成する model を見る側の
 // Namespace.decls の末尾に足したもの。ops はすべての op について Sig(O, viewer) と、bind で埋まる位置を取り除いた引数。
@@ -92,7 +92,7 @@ func (ck Checker) Views(p *ir.Program, cfg *config.Config, units []Unit) []map[s
 	return views
 }
 
-// NamespaceConfigs は、出力のあるすべての名前空間の、単位ごとの設定（plugins/language/docs/ir.md「その名前空間から見た IR」の
+// NamespaceConfigs は、出力のあるすべての名前空間の、単位ごとの設定（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」の
 // View.namespaces と同じもの。並びは、設定の順）。p を projects で読むプロジェクトが、Program.projects の namespaces を作るのに使う。
 func NamespaceConfigs(p *ir.Program, cfg *config.Config, units []Unit) ir.NamespaceConfigs {
 	if p == nil || cfg == nil {
@@ -123,7 +123,7 @@ func namespaceConfigs(p *ir.Program, cfg *config.Config, units []Unit, outs [][]
 	return namespaces, confs
 }
 
-// namespaceConfig は単位 i（cfg.Units の添字）での名前空間 name の設定（plugins/language/docs/ir.md「その名前空間から見た IR」の NamespaceConfig）。
+// namespaceConfig は単位 i（cfg.Units の添字）での名前空間 name の設定（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」の NamespaceConfig）。
 func namespaceConfig(cfg *config.Config, i int, name string, u Unit) ir.NamespaceConfig {
 	cu := &cfg.Units[i]
 	conf := ir.NamespaceConfig{

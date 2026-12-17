@@ -77,7 +77,7 @@ func golden(t *testing.T, req string) {
 	}
 }
 
-// seamsUniform は「型に依らない形の確かめ」（docs/testing.md「プラグインの統合テスト」、plugins/language/docs/requirements.md「出力を推論しない」の、op を包む側）:
+// seamsUniform は「型に依らない形の確かめ」（CONTRIBUTING.md「プラグインの統合テスト」、plugins/language/spec/plugin-requirements.hozo「出力を推論しない」の、op を包む側）:
 // @db.transaction の継ぎ目のメソッドは、op のデコレータの分なので、op の中身にも、型にも依らない。入力 transaction の bank の継ぎ目の
 // メソッド（引数と戻り値の型が、どれも違う: model、省略可能な model、配列、scalar、省略可能な値、別の名前空間の model。配線と葉）は、
 // 名前と、基底の形の写しである引数と戻り値の型のほかは、同じテキスト。本体の形は、戻り値の有無の二つだけ。
@@ -218,7 +218,7 @@ var warningFixtures = []struct{ name, viewer, code string }{
 const noTablesFixture = "none"
 
 // TestErrorCodes は、go-sqlite が返すエラーコードと重さが、仕様（plugins/go-sqlite/spec/go-sqlite.hozo）の、デコレータ error の付いた例外が
-// 指す要求のコードと重さと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にない
+// 指す要求のコードと重さと、ちょうど同じであること（plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）: 仕様にない
 // コードを返さず、仕様の例外のどれもが、入力（diagnosticFixtures と warningFixtures）を一つ持つ。重さが error の例外のコードは、
 // 入力が、応答の errors で返し、warning の例外のコードは、入力が、応答の warnings の要素の code で返す（errors は、空）。
 // go-sqlite では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。

@@ -43,7 +43,7 @@ type Project struct {
 	// Sema は解決・正規化の結果。Program は検査の計算（Signature、Call.Bound）も済んでいる。
 	Sema *sema.Result
 	// Diags は解析・解決・検査・設定と、プラグインの診断（emit の errors と warnings）のすべて。並べ替え済み
-	// （main/docs/diagnostics.md「順序」）。
+	// （main/spec/diagnostics.hozo「順序」）。
 	Diags []diag.Diagnostic
 	// Plugins は入っているプラグイン（plugins/language/spec/plugin-protocol.hozo「探索」。探した順）。設定なしなら空。
 	Plugins []*hostplugin.Plugin
@@ -235,7 +235,7 @@ func LoadWith(opts Options) *Project {
 	// 相手から読む宣言（決定 LANG_ADR404）。単位のファイルには、入らない（どの単位の対象にも、ならない）
 	others := p.addOthers(func(f *ast.File) { files = append(files, f) })
 
-	// 3. 解決・正規化・検査（main/docs/resolve.md、plugins/language/docs/ir.md、main/docs/check.md）
+	// 3. 解決・正規化・検査（main/docs/resolve.md、plugins/language/spec/ir-spec.hozo、main/docs/check.md）
 	p.Sema = sema.AnalyzeWith(p.Files, files, others)
 	diags = append(diags, p.Sema.Diags...)
 	p.carrySignatures()
@@ -271,7 +271,7 @@ func (p *Project) Errors() int {
 	return n
 }
 
-// Views は、単位ごと（Units と同じ順）の、その単位が出力する名前空間 → View（plugins/language/docs/ir.md「その名前空間から見た IR」。
+// Views は、単位ごと（Units と同じ順）の、その単位が出力する名前空間 → View（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」。
 // main/internal/check.Views）。
 func (p *Project) Views() []map[string]*ir.View {
 	if p.Sema == nil {
@@ -899,7 +899,7 @@ func (p *Project) readers() []*hostplugin.Plugin {
 	return out
 }
 
-// Spec は、仕様の、出力に依らない部分（plugins/language/docs/ir.md「まとめた形」の Spec）: 語彙のプラグインへの要求（plugins/language/spec/plugin-protocol.hozo「read」）に
+// Spec は、仕様の、出力に依らない部分（plugins/language/spec/ir-spec.hozo「まとめた形」の Spec）: 語彙のプラグインへの要求（plugins/language/spec/plugin-protocol.hozo「read」）に
 // 入れるもの。同じ実行の、emit の要求の spec と、同じ中身。出力が一つもなければ、namespaces は空。
 func (p *Project) Spec() *ir.Spec {
 	for _, views := range p.Views() {

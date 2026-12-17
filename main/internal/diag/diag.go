@@ -1,4 +1,4 @@
-// Package diag は診断の構造、並べ替え、text と JSON の表示を持つ（main/docs/diagnostics.md）。
+// Package diag は診断の構造、並べ替え、text と JSON の表示を持つ（main/spec/diagnostics.hozo）。
 package diag
 
 import (
@@ -9,7 +9,7 @@ import (
 type Severity int
 
 const (
-	// Error は誤り。一つでもあれば hozoc build --no-emit は失敗する（main/docs/diagnostics.md「終了コード」）。
+	// Error は誤り。一つでもあれば hozoc build --no-emit は失敗する（main/spec/diagnostics.hozo「終了コード」）。
 	Error Severity = iota
 	// Warning は警告。
 	Warning
@@ -31,10 +31,10 @@ func (s Severity) MarshalText() ([]byte, error) {
 	return []byte(s.String()), nil
 }
 
-// Diagnostic は一件の診断（main/docs/diagnostics.md「構造」）。
+// Diagnostic は一件の診断（main/spec/diagnostics.hozo「構造」）。
 type Diagnostic struct {
 	Severity Severity
-	// Code はエラーコード: 破られた要求のケースの名前（"RES_REQ1"、"SYN_REQ3"、"GOVALID_REQ8"。main/docs/diagnostics.md「構造」）。
+	// Code はエラーコード: 破られた要求のケースの名前（"RES_REQ1"、"SYN_REQ3"、"GOVALID_REQ8"。main/spec/diagnostics.hozo「構造」）。
 	Code string
 	// Message は一文。何が、どこで、どう違うか。名前は FQN で。
 	Message string
@@ -44,7 +44,7 @@ type Diagnostic struct {
 	File string
 	// Related は関連する位置（重複の相手、例外の出どころの行など）。
 	Related []Related
-	// Data は機械が読む補足（項目は、断り方の例外の引数: main/docs/diagnostics.md「構造」）。JSON にだけ出す。
+	// Data は機械が読む補足（項目は、断り方の例外の引数: main/spec/diagnostics.hozo「構造」）。JSON にだけ出す。
 	Data map[string]any
 }
 

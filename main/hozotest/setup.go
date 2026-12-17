@@ -14,7 +14,7 @@ import (
 	hostplugin "github.com/mew-ton/hozo/main/internal/plugin"
 )
 
-// このファイルは、本体と、プラグインの全部を通すテスト（リポジトリのルートの tests/。docs/testing.md「テストの置き場」）の、段取りの補助:
+// このファイルは、本体と、プラグインの全部を通すテスト（リポジトリのルートの tests/。CONTRIBUTING.md「テストの置き場」）の、段取りの補助:
 // 設定とマニフェストを、今の hozoc と同じ読み方で読み、まだ動かせないトランスパイラの代役を置く。hozoc そのものは、そのテストが、
 // 実行ファイルで走らせる（ここには、走らせる口を置かない）。
 
@@ -28,7 +28,7 @@ const (
 	OutputsFile = app.OutputsFile
 	// PluginPathEnv は、プラグインを探すディレクトリを渡す環境変数の名前（plugins/language/spec/plugin-protocol.hozo「探索」の 2）。
 	PluginPathEnv = hostplugin.PluginPathEnv
-	// Protocol は、今の hozoc の版（plugins/language/docs/ir.md「版」）。
+	// Protocol は、今の hozoc の版（plugins/language/spec/ir-spec.hozo「版」）。
 	Protocol = hostplugin.Protocol
 	// StandInWasm は、PlaceStandIn が置く代役の、マニフェストの wasm に書く名前。
 	StandInWasm = fakeplugin.WasmFile

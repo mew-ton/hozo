@@ -84,7 +84,7 @@ func TestSpecSources(t *testing.T) {
 }
 
 // TestErrorCodes は、ErrorCodes が、デコレータ error の付いた例外から、エラーコード（指した要求のケースの名前）と、重さを引くこと
-// （plugins/language/docs/requirements.md「誤りは、要求に反した例外」）。error のない例外と、ほかの名前空間の例外は、入らない。
+// （plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）。error のない例外と、ほかの名前空間の例外は、入らない。
 func TestErrorCodes(t *testing.T) {
 	dir := t.TempDir()
 	src := `namespace app {

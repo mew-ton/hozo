@@ -186,7 +186,7 @@ type Requirements interface {
 	// - **何が変わるか**: 補助の振る舞いは、op と分類と例外で、仕様に書かれる。基底 go が、その枠（`Ops`、`Leaves`、`New`）と、単体テストの口（葉ごと、例外ごとのケース。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`（単体テストの口））を作り、人が葉を実装する。例外を一つ足せば、テストのケースが要り、書くまでコンパイルできない。`plugins/go-http/spec/go-http.hozo` の要求は、これらの op に結べる。
 	// - **書いた op**: `readBody`（葉。request body を上限まで読み、JSON のオブジェクトにする。`TooLarge`、`InvalidJSON` を投げる）、`bodyItem`（葉。キーの値。キーがないか、値が `null` なら、ない）、分類 `Sent`（送られたか）、`readRequiredItem`（配線。`@http.required` の項目を読み、送られていなければ `Missing`）。
 	// - **例外の応答の形は、宣言で書く**（決定 HTTP_ADR23）: 三つの例外は、`@http.badRequest(n, m)`（plugins/http/spec/http.hozo の Wire.HTTP_REQ5（失敗の応答））で、op を呼ぶ前の失敗と同じ形の、status code と `message` を言う（`TooLarge` は 413 と `body: too large`、`InvalidJSON` は 400 と `body: invalid JSON`、`Missing` は 400 と `{place} {name}: missing`）。go-http は、まだ、このデコレータを読まない（plugins/go-http/hozo-plugin.tomlの `interprets` に入れていない）。読むのは、次の段。
-	// - **型は、値の形で書く**: `RawBody`（大きさと中身の文字列）、`BodyObject`、`ItemJSON`。Go の `*http.Request`、`io.Reader`、`json.RawMessage` は、型の仕組みに入れない（`docs/requirements.md`「型の仕組みは、出力先の語彙を持たない」）。`net/http` と、これらの型の間の橋渡しは、生成した `http.go` か、葉の実装の側に置く。
+	// - **型は、値の形で書く**: `RawBody`（大きさと中身の文字列）、`BodyObject`、`ItemJSON`。Go の `*http.Request`、`io.Reader`、`json.RawMessage` は、型の仕組みに入れない（`spec/requirements.hozo`「型の仕組みは、出力先の語彙を持たない」）。`net/http` と、これらの型の間の橋渡しは、生成した `http.go` か、葉の実装の側に置く。
 	// - **次の段**: 単位（`[[emit]]`）を足して、`runtime/gohttp` に枠を生成し、葉を実装し、go-http の `http.go` が、写した補助の代わりに、それを呼ぶ。そこで、写した補助と、文字列の置き換え（「補助」の「union の読み書き」）が、request body の読み方の分だけ、なくなる（#183）。その段で、`@http.badRequest` を、補助の `httpWriteError` が読む（未決: #318）。
 	// 指している設計: なし
 	GOHTTP_REQ2(t *testing.T)
@@ -202,7 +202,7 @@ type Requirements interface {
 	GOHTTP_REQ3(t *testing.T)
 	// GOHTTP_REQ4 は、要求 hozo.gohttp.Requirement.GOHTTP_REQ4: インテグレーションテストの口。
 	//
-	// 経路の op（plugins/go-http/spec/go-http.hozo）ごとに、インテグレーションテストを受け取る口と、それを、HTTP の層を通して走らせる関数を出す（決定 LANG_ADR39）。何を、本物で通し、何を、にせものにするか、どのケースを、Hozo が作るかの決まりの持ち主は、`docs/test-conventions.md`「インテグレーションテスト」「インテグレーションテストの作り直し」。Hozo が担保することと、確かめる所は、同「担保すること」。この節が決めるのは、HTTP の層と、Go での形。期待する出力の実物は、サンプル `tests/samples/shop-server/` の `gen/go/server/servertest/http.go`。
+	// 経路の op（plugins/go-http/spec/go-http.hozo）ごとに、インテグレーションテストを受け取る口と、それを、HTTP の層を通して走らせる関数を出す（決定 LANG_ADR39）。何を、本物で通し、何を、にせものにするか、どのケースを、Hozo が作るかの決まりの持ち主は、`plugins/language/spec/test-conventions.hozo`「インテグレーションテスト」「インテグレーションテストの作り直し」。Hozo が担保することと、確かめる所は、同「担保すること」。この節が決めるのは、HTTP の層と、Go での形。期待する出力の実物は、サンプル `tests/samples/shop-server/` の `gen/go/server/servertest/http.go`。
 	//
 	// 人が書くのは、口を満たす型と、それを走らせる関数に渡す、一行のテスト:
 	//
@@ -335,7 +335,7 @@ type Requirements interface {
 	//
 	// ### 必要なケース
 	//
-	// 入口ごとに、次のテストを、この順に走らせる。数えるのは、ハンドラが、その経路から返しうる応答の種類（plugins/http/spec/http.hozo の Wire.HTTP_REQ4（成功の応答）と Wire.HTTP_REQ5（失敗の応答））で、例外は、出どころごと（`docs/test-conventions.md`「インテグレーションテストの作り直し」）。出どころと、受ける道は、本体が求めたもの（`View.entries`。`main/docs/check.md`「入口ごとの、求めるケース」）を読む。
+	// 入口ごとに、次のテストを、この順に走らせる。数えるのは、ハンドラが、その経路から返しうる応答の種類（plugins/http/spec/http.hozo の Wire.HTTP_REQ4（成功の応答）と Wire.HTTP_REQ5（失敗の応答））で、例外は、出どころごと（`plugins/language/spec/test-conventions.hozo`「インテグレーションテストの作り直し」）。出どころと、受ける道は、本体が求めたもの（`View.entries`。`main/docs/check.md`「入口ごとの、求めるケース」）を読む。
 	//
 	// | 結果 | テストの名前 | ある op | ケースを書くのは | 走らせる側が確かめること |
 	// |---|---|---|---|---|
@@ -373,7 +373,7 @@ type Requirements interface {
 	//
 	// - **`never` を返す op**（正常のケースがない）の例外は、どれも、人か AI が書く。
 	// - **例外は、デコレータが運ぶものも数える**（`@rate.limited` の `rate.LimitExceeded`）。数える集合は、`httpWriteError` が見分ける例外（`Requirement.GOHTTP_REQ2`（出力）の「補助」）と同じ `Op.signature.exceptions`。
-	// - **`BadRequest` を数える op は、デコレータだけで決める**（型は見ない。`plugins/language/docs/requirements.md`「出力を推論しない」）。本文のデコレータがあれば、読めない本文を送れる。`@http.required` があれば、その項目を省ける。どちらも、`Request` で、いつでも作れる。ヘッダと、`@http.required` のないクエリだけの入力（`AuthInput`）は、どう送っても、読めない request にならないので、数えない。クエリの値が読めない（`query page: invalid int`）ことと、制約の違反（`validate = true`）は、型で決まるので、数える理由にしない。`BadRequest` を持つ op のケースを、制約に合わない入力の値で書くことは、できる（`Request` は要らない）。
+	// - **`BadRequest` を数える op は、デコレータだけで決める**（型は見ない。`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。本文のデコレータがあれば、読めない本文を送れる。`@http.required` があれば、その項目を省ける。どちらも、`Request` で、いつでも作れる。ヘッダと、`@http.required` のないクエリだけの入力（`AuthInput`）は、どう送っても、読めない request にならないので、数えない。クエリの値が読めない（`query page: invalid int`）ことと、制約の違反（`validate = true`）は、型で決まるので、数える理由にしない。`BadRequest` を持つ op のケースを、制約に合わない入力の値で書くことは、できる（`Request` は要らない）。
 	// - **`@http.status` を持たない例外は、応答では、見分けられない**（どれも、500 と `internal`）。走らせる側が確かめるのは、そこまで。
 	// - 人か AI が書く出どころが増えるか、`@http.required` を初めて付ければ、`<Op>HTTPCases` のメソッドが一つ増え、口を満たしていた型は、`RunHTTP` に渡すところで、コンパイルできなくなる。Hozo が作れる出どころが増えたときは、テストが、増えるだけ。
 	// - `@http.*` の付かない `export` の op には、この口は、出ない（未決: #345）。
@@ -465,7 +465,7 @@ type Requirements interface {
 	// 型の置き場（`main/spec/config.hozo`「型の置き場」）の単位が、`transpilers` に `go-valid` を並べていない仕様は、断る: `Validate` は、
 	// M の型の定義のパッケージのメソッドなので、その単位が出さなければ、ない。生成したコードはコンパイルできるが、`validate = true` と
 	// 書いたのに、その入力は、確かめられないまま op に渡る。書いたものの食い違いなので、出力を型に合わせて変えずに、error にする
-	// （`plugins/language/docs/requirements.md`「出力を推論しない」）。
+	// （`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。
 	//
 	// 置き場の単位の `transpilers` は `View.namespaces` にあるので、`View` だけから分かる（`govalid.Unlisted`。
 	// `plugins/go-valid/govalid`）: 基底のオプション `module` がないときも、断る。
@@ -477,7 +477,7 @@ type Requirements interface {
 	// model（`Attrs?`。`main/docs/types.md`「インデックスの model」）の仕様は、断る: Go では、どちらも `nil` が「値がない」を表すので、
 	// 補助 `httpWriteResult`（`Requirement.GOHTTP_REQ2`（出力）の「補助」）は、実行時に、値がない（204）ことと、空である（200）ことを
 	// 見分けられない（二つの応答の持ち主は `plugins/http/spec/http.hozo` の `Wire.HTTP_REQ4`（成功の応答））。書いたものの食い違いなので、出力を型に
-	// 合わせて変えずに、error にする（`plugins/language/docs/requirements.md`「出力を推論しない」）。省略可能な model と scalar
+	// 合わせて変えずに、error にする（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。省略可能な model と scalar
 	// （`type.Order?`）は、結果にできる。
 	// 指している設計: hozo.gohttp.OptionalCollectionResult
 	GOHTTP_REQ13(t *testing.T)

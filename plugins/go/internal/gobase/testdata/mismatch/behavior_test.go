@@ -1,4 +1,4 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: 人の書いた述語が、宣言と食い違うケースを
+// 生成したコードの振る舞いのテスト（CONTRIBUTING.md「単体テスト」の `plugins/go`）: 人の書いた述語が、宣言と食い違うケースを
 // 返したときの、配線の止まり方（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「絞り込んだ値」の「述語が、宣言と食い違う
 // ケースを返したとき」。plugins/language/spec/language.hozo の約束 language.contracts.Base.PredicateMismatch。決定 LANG_ADR102、
 // GO_ADR23）。

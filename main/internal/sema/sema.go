@@ -17,7 +17,7 @@ type Result struct {
 	Program *ir.Program
 	// Refs は解決した参照。定義へジャンプとホバーが使う。解決した名前の節（セグメント）ごとに一つ。
 	Refs []Ref
-	// Diags は解決・型・正規化の診断。main/docs/diagnostics.md「順序」で並べ替え済み。
+	// Diags は解決・型・正規化の診断。main/spec/diagnostics.hozo「順序」で並べ替え済み。
 	Diags []diag.Diagnostic
 }
 
@@ -86,7 +86,7 @@ type Target struct {
 
 // Analyze は構文木の列から IR を作る。
 //
-// files の順は plugins/language/docs/ir.md「原則」に従って並べ直す（ユーザーのファイルをパスの辞書順、その後に "hozo:" のファイルを辞書順）。
+// files の順は plugins/language/spec/ir-spec.hozo「原則」に従って並べ直す（ユーザーのファイルをパスの辞書順、その後に "hozo:" のファイルを辞書順）。
 // 語彙のファイルもほかのファイルと同じ規則で扱う（main/spec/vocab.hozo「読み込み」）。設定は見ない
 // （CFG_REQ* は main/internal/config、main/internal/check、main/internal/project）。
 func Analyze(fs *source.FileSet, files []*ast.File) *Result {
@@ -109,7 +109,7 @@ type Options struct {
 }
 
 // AnalyzeWith は Analyze に、別のプロジェクトから読んだ宣言の扱い（Options）を足したもの。External のファイルの宣言は、IR で
-// project を持つ（plugins/language/docs/ir.md「Program」の DeclBase）。
+// project を持つ（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）。
 func AnalyzeWith(fs *source.FileSet, files []*ast.File, opts Options) *Result {
 	return analyzeWith(fs, files, opts).result()
 }
@@ -195,7 +195,7 @@ func newAnalyzer(fs *source.FileSet, files []*ast.File) *analyzer {
 	return a
 }
 
-// sortFiles は plugins/language/docs/ir.md「原則」のファイルの順に並べた複製を返す。nil のファイルは除く。
+// sortFiles は plugins/language/spec/ir-spec.hozo「原則」のファイルの順に並べた複製を返す。nil のファイルは除く。
 func sortFiles(fs *source.FileSet, files []*ast.File) []*ast.File {
 	out := make([]*ast.File, 0, len(files))
 	for _, f := range files {
@@ -254,7 +254,7 @@ func (a *analyzer) warnf(code string, span source.Span, format string, args ...a
 	return a.report(diag.Warning, code, span, format, args...)
 }
 
-// irSpan はバイトの範囲を IR の行・列の位置にする（plugins/language/docs/ir.md「Program」の Span）。
+// irSpan はバイトの範囲を IR の行・列の位置にする（plugins/language/spec/ir-spec.hozo「Program」の Span）。
 func (a *analyzer) irSpan(s source.Span) ir.Span {
 	return ir.Span{
 		File:  a.fs.Path(s.File),
@@ -287,7 +287,7 @@ func (a *analyzer) placed(s *symbol, b building) ir.Decl {
 	return withProject(d, int64(s.project))
 }
 
-// isVocab は語彙のファイル（Span.file が "hozo:" で始まる。plugins/language/docs/ir.md「Program」）かどうか。
+// isVocab は語彙のファイル（Span.file が "hozo:" で始まる。plugins/language/spec/ir-spec.hozo「Program」）かどうか。
 func (a *analyzer) isVocab(f source.FileID) bool {
 	return strings.HasPrefix(a.fs.Path(f), "hozo:")
 }

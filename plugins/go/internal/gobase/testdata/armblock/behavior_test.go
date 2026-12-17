@@ -1,4 +1,4 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: match のアームのブロック
+// 生成したコードの振る舞いのテスト（CONTRIBUTING.md「単体テスト」の `plugins/go`）: match のアームのブロック
 // （plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「アームの本体」、main/docs/check.md「値を返すアーム」）と、
 // disjoint のアームの中の try。plugins/go の TestBehavior が、生成したコードのモジュールのルートに置いて走らせる。
 package behavior

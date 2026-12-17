@@ -322,7 +322,7 @@ type leaves struct{ h Handler }
 var _ plugin.Leaves = leaves{}
 
 // Emit は、出力ごと、トランスパイラごとに、h.Emit を呼ぶ。渡す View は、要求の spec と、その出力の view を合わせたもの
-// （plugins/language/docs/ir.md「まとめた形」）。h.Emit が誤りを返せば、そこでやめて、その誤りを返す。
+// （plugins/language/spec/ir-spec.hozo「まとめた形」）。h.Emit が誤りを返せば、そこでやめて、その誤りを返す。
 func (l leaves) Emit(_ context.Context, req plugin.EmitRequest) (plugin.EmitResponse, error) {
 	resp := plugin.EmitResponse{Outputs: make([]plugin.OutputResult, 0, len(req.Outputs))}
 	for i := range req.Outputs {

@@ -1,4 +1,4 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「プラグインの統合テスト」の `plugins/go`）: calls の op（plugins/go/spec/go.hozo の
+// 生成したコードの振る舞いのテスト（CONTRIBUTING.md「プラグインの統合テスト」の `plugins/go`）: calls の op（plugins/go/spec/go.hozo の
 // Requirement.GO_REQ7 の「calls の op」）と、その単体テストの口（Requirement.GO_REQ12 の「葉の op」の、calls の op の <Op>Case）。
 // Ops を通すと、葉の中身が受け取る口が、calls に書いた相手（同じ名前空間の op、read、効果、組み込みの効果、別の名前空間の op）を、
 // 配線と同じに呼ぶこと。RunLeaves は、ケースの口を、そのまま中身に渡すこと（ほかの op、状態の単位、別の名前空間を通らない）。

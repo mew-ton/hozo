@@ -528,7 +528,7 @@ func TestRunCacheLimit(t *testing.T) {
 	})
 }
 
-// MountForTest（docs/testing.md「環境からの独立」）: 言った WASM にだけ、言ったディレクトリだけが、"/" として見える。
+// MountForTest（CONTRIBUTING.md「環境からの独立」）: 言った WASM にだけ、言ったディレクトリだけが、"/" として見える。
 // 取り消せば、見えない。
 func TestMountForTest(t *testing.T) {
 	dir := t.TempDir()

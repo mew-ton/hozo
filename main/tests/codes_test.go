@@ -26,7 +26,7 @@ import (
 //   - 文字列の頭の `PLG_REQ1: ` の形。診断ではなく例外のメッセージに書くエラーコード（plugins/language/spec/plugin-protocol.hozo「診断」）。
 //
 // プラグイン（plugins/）のコードは、ここでは見ない: そのプラグインの統合テスト（TestErrorCodes）が、自分の仕様の例外と突き合わせる
-// （plugins/language/docs/requirements.md「誤りは、要求に反した例外」）。
+// （plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）。
 //
 // 仕様の側は、名前空間 hozo.diagnostics の、要求の分類のケースと、断り方の例外（main/tests/diagspec_test.go の specDiagnostics）。
 // 重さは、例外のデコレータ error。例外を持たないケースは、診断を出さない要求。

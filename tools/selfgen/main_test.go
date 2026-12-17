@@ -64,7 +64,7 @@ func trees(t *testing.T, root string) map[string]map[string][]byte {
 	return out
 }
 
-// docs/packages.md「自己生成の手順」の 3: コンパイルできない生成物は、置き場に置く前に見つかる。置き場は、どれも変わらない
+// CONTRIBUTING.md「自己生成の手順」の 3: コンパイルできない生成物は、置き場に置く前に見つかる。置き場は、どれも変わらない
 // （壊れているのが一方だけでも、もう一方も置き換えない）。
 func TestVerifyRejectsBrokenOutput(t *testing.T) {
 	repo := module(t)
@@ -141,7 +141,7 @@ func TestVerifyAndReplace(t *testing.T) {
 }
 
 // TestMirror は、写したプロジェクトが、仕様の置き場を、すべて、普通のファイルとして持ち（hozo.toml の sources の glob は、
-// シンボリックリンクに合わない）、置き場そのものを持たず、ほかを、シンボリックリンクで持つこと（docs/packages.md「自己生成の手順」の 2）。
+// シンボリックリンクに合わない）、置き場そのものを持たず、ほかを、シンボリックリンクで持つこと（CONTRIBUTING.md「自己生成の手順」の 2）。
 func TestMirror(t *testing.T) {
 	repo := t.TempDir()
 	for _, name := range []string{"main/spec/cli.hozo", "main/spec/decisions/adr.hozo", "main/spec/decisions/note.md", "main/hozo.toml", "main/internal/gen/old.go", "main/internal/app/app.go", "plugins/go/main.go"} {

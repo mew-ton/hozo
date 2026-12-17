@@ -1,6 +1,6 @@
 // 入力 shapes の出力を動かす（plugins/go-cli の TestRequirements が、基底 go・go-valid・go-cli の出力を書いたモジュールのルートに
 // 置いて走らせる）。shapea と shapeb の cli.go は、名前空間の名前のほかは同じテキスト（plugins/go-cli の TestSameShape）。
-// ここでは、型の違いが、実行時に出ることを確かめる（docs/testing.md「単体テスト」の「型に依らない形の確かめ」）:
+// ここでは、型の違いが、実行時に出ることを確かめる（CONTRIBUTING.md「単体テスト」の「型に依らない形の確かめ」）:
 // 値を取らないフラグか（読む先が真偽値か）、残りの位置引数か（読む先がスライスか）、省略可能か（読む先がポインタか）、
 // 文字列の読み方（int / float / scalar）、補う値の型、入力が Validate を持つか、例外が引数を持つか。
 // TestUsage は、--help の終わり方（終了コード 0、op を呼ばない、標準エラーが空。決定 CLI_ADR1）も確かめる。順に頼る点は、TestUsage の説明。

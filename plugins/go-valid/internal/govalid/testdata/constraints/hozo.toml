@@ -1,4 +1,4 @@
-# plugins/go-valid の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ5 の表の各行と、
+# plugins/go-valid の単体テストの入力（CONTRIBUTING.md「単体テスト」）: plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ5 の表の各行と、
 # plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ3 「model」の形（サンプルが使わない pattern / max / record / 省略可能 を含む）。
 
 [options.go]

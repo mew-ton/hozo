@@ -199,7 +199,7 @@ func TestSigMatchArms(t *testing.T) {
 	}
 }
 
-// TestSigStateMatch は状態での match（plugins/language/docs/ir.md「配線」の Match.subject が state / classify）の計算が、値の match と
+// TestSigStateMatch は状態での match（plugins/language/spec/ir-spec.hozo「配線」の Match.subject が state / classify）の計算が、値の match と
 // 同じ規則（手順 0 の「match ならアームごとの呼び出し」）であること。検査器は遷移を行をまたいで追わない
 // （main/docs/check.md「状態の形」の「検査器が遷移を使う範囲」）ので、効果の宛先が組み込みの効果でも遷移でも Sig は同じ。
 func TestSigStateMatch(t *testing.T) {

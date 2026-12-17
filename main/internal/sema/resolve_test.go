@@ -11,7 +11,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// 解決の手続きの各段（main/docs/resolve.md「手続き」）に一つずつ（docs/testing.md「単体テスト」）。
+// 解決の手続きの各段（main/docs/resolve.md「手続き」）に一つずつ（CONTRIBUTING.md「単体テスト」）。
 
 // refStrings は Refs を「行:列 kind decl[.name]」の形にする。
 func refStrings(res *Result, fs *source.FileSet) []string {
@@ -377,7 +377,7 @@ namespace app {
 	}
 }
 
-// TestFileOrder はファイルの順（plugins/language/docs/ir.md「原則」）: 名前空間の出現順と宣言の順は、ユーザーの辞書順、次に語彙。
+// TestFileOrder はファイルの順（plugins/language/spec/ir-spec.hozo「原則」）: 名前空間の出現順と宣言の順は、ユーザーの辞書順、次に語彙。
 func TestFileOrder(t *testing.T) {
 	res, _ := analyzeProject(t, project{
 		"z.hozo": "namespace z { model Z { id: string; } }\nnamespace shared { model FromZ { id: string; } }\n",

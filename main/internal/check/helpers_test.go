@@ -11,7 +11,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// テストの IR は手で組む（docs/testing.md「単体テスト」）。宣言ごとに違う位置を振り、Related の照合に使う。
+// テストの IR は手で組む（CONTRIBUTING.md「単体テスト」）。宣言ごとに違う位置を振り、Related の照合に使う。
 
 var lineCounter int
 
@@ -113,7 +113,7 @@ func throws(exceptions []string, rels ...ir.Relation) ir.ThrowsClause {
 	return ir.ThrowsClause{Exceptions: exceptions, Relations: rels}
 }
 
-// prevents は `prevents effects`。目的語は常にその op のすべての効果（plugins/language/docs/ir.md「decorator」の Relation）。
+// prevents は `prevents effects`。目的語は常にその op のすべての効果（plugins/language/spec/ir-spec.hozo「decorator」の Relation）。
 func prevents() ir.Relation { return ir.Relation{Kind: ir.Prevents} }
 
 // keeps は `keeps effects`。
@@ -233,7 +233,7 @@ func cfgFor(nss ...string) *config.Config {
 }
 
 // allFiles は Program の宣言のファイル（Span.File）のすべてを、ユーザーのファイルを辞書順に、その後に語彙のファイルを辞書順に
-// 並べて返す（in を省いた単位の Files。plugins/language/docs/ir.md「その名前空間から見た IR」の View.files）。
+// 並べて返す（in を省いた単位の Files。plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」の View.files）。
 func allFiles(p *ir.Program) []string {
 	seen := map[string]bool{}
 	var user, vocab []string

@@ -1,8 +1,8 @@
-// Package hozotest は、プラグインの統合テストの補助（docs/testing.md「プラグインの統合テスト」）:
+// Package hozotest は、プラグインの統合テストの補助（CONTRIBUTING.md「プラグインの統合テスト」）:
 // 小さなプロジェクト（hozo.toml と .hozo）を、hozoc と同じに解析して、hozoc がプラグインに渡すのと同じ入力を返す。プラグインは、
 // 起動しない。プラグインのテストは、これを import して、自分の出力の関数を、テストのコードの中で呼ぶ（hozoc の実行ファイルを通さない）。
 //
-// 本体が外へ出す、ただ一つのパッケージ。import してよいのは、テストのファイルだけ（docs/packages.md「依存の向き」）。
+// 本体が外へ出す、ただ一つのパッケージ。import してよいのは、テストのファイルだけ（CONTRIBUTING.md「依存の向き」）。
 package hozotest
 
 import (
@@ -32,7 +32,7 @@ type Options struct {
 }
 
 // Views は、ディレクトリ dir のプロジェクト（hozo.toml と .hozo）を解析して、hozoc がトランスパイラに渡すのと同じ View の列を返す
-// （plugins/language/docs/ir.md「その名前空間から見た IR」）。並びは、単位の順、その中は名前空間の辞書順。仕様が検査を通らなければ、t を落とす
+// （plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」）。並びは、単位の順、その中は名前空間の辞書順。仕様が検査を通らなければ、t を落とす
 // （プラグインが返す診断の条件は、hozoc の検査を通る仕様で書く）。単位が一つもなければ、落とす。
 func Views(t testing.TB, dir string, opts Options) []*ir.View {
 	t.Helper()

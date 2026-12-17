@@ -1,4 +1,4 @@
-# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 の「union」、
+# plugins/rust の単体テストの入力（CONTRIBUTING.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 の「union」、
 # 「model」のインデックスの model とリテラルの型のフィールド、「型の輪」と、Requirement.RUST_REQ5（それらの JSON の impl）。
 [[emit]]
 namespace   = "app"

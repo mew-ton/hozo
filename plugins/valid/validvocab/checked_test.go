@@ -7,7 +7,7 @@ import (
 )
 
 // このファイルは plugins/valid/spec/valid.hozo の Check.Targets（確かめる型）の規則の各行を、手で組み立てた小さな IR で確かめる
-// （docs/testing.md「単体テスト」の `plugins/valid/validvocab`）。規則を使うトランスパイラ（go-valid）が、出したコードで満たすことは、
+// （CONTRIBUTING.md「単体テスト」の `plugins/valid/validvocab`）。規則を使うトランスパイラ（go-valid）が、出したコードで満たすことは、
 // その統合テストが確かめる。
 
 // applied は、デコレータ decorators（FQN）の適用の列。

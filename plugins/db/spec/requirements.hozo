@@ -20,7 +20,7 @@
  */
 namespace hozo.db {
   /**
-   * 要求: 語彙 db の、使い方の決まり（DB_REQ11〜。どれも、反した仕様を断る。書き方は plugins/language/docs/requirements.md
+   * 要求: 語彙 db の、使い方の決まり（DB_REQ11〜。どれも、反した仕様を断る。書き方は plugins/language/spec/plugin-requirements.hozo
    * 「誤りは、要求に反した例外」）
    */
   classify Requirement of never {
@@ -185,7 +185,7 @@ namespace hozo.db {
     DB_REQ29;
   }
 
-  // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/docs/requirements.md「誤りは、要求に反した例外」。
+  // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** メッセージに、要素の型を示す。位置は状態 */
   @prd.ref(Requirement.DB_REQ11)

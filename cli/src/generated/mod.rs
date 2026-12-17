@@ -8,7 +8,7 @@
 //! - 引数の解釈、使い方の誤り、終了コードの決まり方は、語彙 `cli` の約束 `cli.contracts.Run`（`plugins/cli/spec/cli.hozo`）。
 //! - プロジェクトのルートは、作業ディレクトリ。設定のファイルは、作業ディレクトリの `hozo.toml` だけを見る: 親のディレクトリは、探さず、
 //!   場所を変えるフラグと環境変数は、持たない（決定 CLI_ADR9）。
-//! - 表示の形式は、text だけ（`main/docs/diagnostics.md`「表示」の「text」。決定 CLI_ADR9）。
+//! - 表示の形式は、text だけ（`main/spec/diagnostics.hozo`「表示」の「text」。決定 CLI_ADR9）。
 
 #[rustfmt::skip]
 mod classify;
