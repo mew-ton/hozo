@@ -74,7 +74,7 @@ func TestValues(t *testing.T) {
 		t.Errorf("読んだ値 = %#v\nwant %#v", got, want)
 	}
 
-	// unknown の中の数は、json.Number: float64 が正確に持てない整数も、読んで書くと、変わらない（決定 GO_ADR90）
+	// unknown の中の数は、json.Number: float64 が正確に持てない整数も、読んで書くと、変わらない（決定 GO_ADR64）
 	big := strings.Replace(text, `"data":{"k":[1,"a"]}`, `"data":{"k":[9007199254740993,"a"]}`, 1)
 	var exact app.Drawing
 	if err := runtime.UnmarshalJSON([]byte(big), &exact); err != nil {

@@ -1,122 +1,59 @@
-// 本体（言語と hozoc）の決定の記録（MAIN の 1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// hozoc 本体（今の Go 実装）の決定の記録（1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN の 1〜99 番台 */
+  /** hozoc 本体（今の Go 実装）の決定（1〜99 番台） */
   classify Decision000 of never {
     /**
-     * hozoc 自身を `cli.hozo` で書き、骨組みを生成する
+     * `hozoc` 自身の CLI・ユースケース・LSP・業務フロー・診断の正本は `main/spec/` 配下の `.hozo` 仕様とし、CLI 入口（`hozo.cli`）とユースケース（`hozo.compiler`）および担い手を分離する。
+     *
+     * - **入口とユースケースの分離**: フラグや CLI デコレータ（`@cli.*`）は入口 `hozo.cli` に閉じ、ユースケース `hozo.compiler`（`verify` / `preview` / `write` / `confirmTests` / `serve`）はフラグを知らない。担い手（`Agent` / `Engineer` / `Ci` / `Designer`）は行為者で分け、CLI・LSP・MCP・IDE は入口（道具）とする。
+     * - **仕様が正本**: コマンド手順（`main/spec/cli.hozo`）、LSP 要求（`main/spec/lsp.hozo`）、業務フロー（`main/spec/flows.hozo`）、診断（`main/spec/diagnostics/`）は `.hozo` を正本とし、`main/docs/cli.md` 等に重複コピーを持たない。
+     * - **語彙の整理**: 同梱語彙は語彙プラグイン（`design`、`browser`、`fs` 等）へ移し、1 か所でしか使わず解釈トランスパイラもない `proc` 語彙は廃止した。
+     *
+     * @adr.context CLI のフラグ解釈と本体ロジックが混ざると、LSP・IDE・MCP など別入口から同じユースケースを再利用しにくく、また Markdown と `.hozo` に同じ仕様を二重書きすると乖離する。
+     * @adr.consequence `hozoc` 自身が Hozo の仕様から骨組みを自己生成するドッグフーディング対象となり、入口とユースケースの責務境界が明確になる。
+     * @adr.alternative CLI フラグ構造体をそのままユースケース層へ渡す: CLI 固有の概念がコンパイラの中心ロジックへ漏れる
      */
     @adr.accepted
     MAIN_ADR1;
 
     /**
-     * 言語サーバーは `hozoc lsp`。別のバイナリにしない
+     * 言語サーバーは別バイナリにせず `hozoc lsp` サブコマンドとして単一バイナリに統合し、JSON-RPC を自前実装して `hozo.toml` のない単独ファイルでも診断を返す（`LSP-1`）。
+     *
+     * @adr.context コンパイラと LSP を別バイナリにすると配布・バージョン一致管理が二重になり、外部の重い LSP フレームワークを入れると依存が増える。
+     * @adr.consequence 利用者は `hozoc` 単一バイナリだけで CLI ビルドとエディタ支援の両方を使え、設定ファイル未作成の段階でも構文・型診断を得られる。
+     * @adr.alternative LSP を別バイナリ `hozo-lsp` として配布する: インストール手順と `hozoc` 本体とのバージョン不整合が起きやすくなる
      */
     @adr.accepted
     MAIN_ADR2;
 
     /**
-     * 標準の語彙（`valid` `http` `db` `localStorage` `page` `fs` `proc`）は hozoc に同梱し、常に読む。`cli` の語彙は hozoc には同梱せず、go-cli が `vocabulary` で提供する
-     */
-    @adr.accepted
-    MAIN_ADR12;
-
-    /**
-     * `proc.stdio` は引数を持たず `@external` でもない
-     */
-    @adr.accepted
-    MAIN_ADR13;
-
-    /**
-     * `[hozo]` に `sources` `plugin_dirs` `max_bindings`
-     */
-    @adr.accepted
-    MAIN_ADR14;
-
-    /**
-     * 終了コード 64（使い方）、70（内部・プラグインの異常）
-     */
-    @adr.accepted
-    MAIN_ADR15;
-
-    /**
-     * `cli.hozo` では `emit` を配線にし、`outputs` に `@fs.files` を付けず、`lsp` と `format` と `UnknownNamespace` と、入力の `pluginPath`（`HOZO_PLUGIN_PATH`）を足す
-     */
-    @adr.accepted
-    MAIN_ADR16;
-
-    /**
-     * `emit` は前回の出力を、単位と名前空間の組ごとの `<Dir(U, N)>/.hozoc-outputs.json` に記録して古いものを消す。記録に従って消すのは Dir(U, N) の下のファイルだけ
+     * `hozoc build` のファイル出力は、単位と名前空間ごとの出力先 `Dir(U, N)` 配下に `.hozoc-outputs.json` を記録して旧生成物を安全に掃除し、出力先の重複・入れ子・ルート外書出しを禁止する。
+     *
+     * - **出力先と掃除**: `Dir(U, N)` は `U.out` に `U.namespace` から `N` までの相対セグメントを足したパスとし、単位間の `out` の一致・入れ子およびプロジェクトルート外への出力をエラーとする。前回出力の削除は `.hozoc-outputs.json` に載った `Dir(U, N)` 配下のファイルに限る。
+     * - **`--dry-run` と終了コード**: `--dry-run`（`preview`）は既存の生成ファイルを読まず出力予定パスのみを返す。終了コードは使い方誤り `64`、内部・プラグイン異常 `70` を用いる。
+     *
+     * @adr.context 宣言削除や名前空間変更のたびに古い生成ファイルが残留するとコンパイルエラーや不整合が起きる一方、出力先ディレクトリを丸ごと消すと手書きファイルまで破壊する。
+     * @adr.consequence 手書きファイルを壊さずに不要な旧生成物だけを自動削除でき、単位同士の出力衝突も静的に防げる。
+     * @adr.alternative 出力先ディレクトリを毎回全削除して書き直す: `handwritten` や同一パッケージの手書きコードが消えてしまう
      */
     @adr.accepted
     MAIN_ADR17;
 
     /**
-     * LSP は JSON-RPC を自前で実装し、`hozo.toml` がなければ設定なしで動いて `LSP-1` を出す
-     */
-    @adr.accepted
-    MAIN_ADR18;
-
-    /**
-     * WIRE-6 の閾値は既定 5。NAME-1 は warning
-     */
-    @adr.accepted
-    MAIN_ADR19;
-
-    /**
-     * 単位 U での名前空間 N の出力先 Dir(U, N) は、`U.out` に `U.namespace` から N までのセグメントをパスにして足す。`View` は単位と名前空間の組ごとに作り、出力のあるすべての名前空間の単位ごとの設定と Dir、単位の `in` に合ったファイル（`files`）を持たせる
-     */
-    @adr.accepted
-    MAIN_ADR21;
-
-    /**
-     * `hozoc emit` の引数は名前空間のまま。その名前空間と子孫を出力するすべての単位の分を書き出す
-     */
-    @adr.accepted
-    MAIN_ADR25;
-
-    /**
-     * 二つの単位の出力先は、`out` どうしを比べて、同じでも入れ子でもいけない（CFG-17）。単位の対象の名前空間が `in` に合うファイルに宣言を持たなければ、その単位はその名前空間を出力しない
-     */
-    @adr.accepted
-    MAIN_ADR26;
-
-    /**
-     * 単位の `out` はルートの下のディレクトリで、トランスパイラの `files` の `path` はその起動の Dir(U, N) の下でなければならない（CFG-7、PLG-1）
-     */
-    @adr.accepted
-    MAIN_ADR27;
-
-    /**
-     * 型（model、scalar、union、exception）は、基底ごとに一度だけ出力し、使う側は import する。使う側に複製しない。出力のある名前空間は、自分の型をすべて出す。使う宣言の名前空間が、同じ基底の出力を持たなければエラー（CFG-22）で、足す単位をメッセージに示す。型の置き場は、自分の単位を先に、次に設定の順で最初の単位（P7、P8）
+     * 型の宣言は言語基底ごとに 1 回だけ出力して利用側は import で参照し、トランスパイラは基底と相乗り（`requires` で一方向依存）に分けて単位・プロジェクト単位のオプションを渡せるようにする。
+     *
+     * - **型の単一出力**: 出力対象名前空間は自身の型をすべて出し、他名前空間から使う型を複製しない。使う型を出力する同一基底の単位がなければエラー（`CFG_REQ18` 相当）で不足単位を示す。語彙名前空間の型を使う場合も通常の単位として出力できる。
+     * - **オプション階層**: プロジェクト全体の `[options.<トランスパイラ>]` を全対象単位へ渡し、単位固有の `[emit.options.<トランスパイラ>]` がキー単位で上書きする。オプション内容の検証は各トランスパイラが行う。
+     *
+     * @adr.context 型を利用側へ複製すると言語の型システム上で別型になり、同じモデルの値を名前空間間で受け渡せない。
+     *   また、Go モジュール名などプロジェクト共通の設定を全 `[[emit]]` に毎回書かせると設定ファイルが冗長になる。
+     * @adr.consequence 型の同一性が基底全体で保たれ、共通オプションと単位固有オプションを簡潔に書き分けられる。
+     * @adr.alternative 利用側の出力ごとに参照型を複製生成する: 同じ仕様の型がパッケージごとに別型になり呼び出しが繋がらない
      */
     @adr.accepted
     MAIN_ADR32;
-
-    /**
-     * トランスパイラを、言語ごとの基底（`go`、`ts`）と、それに相乗りするもの（`go-http`、`go-sqlite` など）に分ける。型や op の形を出すのは hozoc 本体ではなく基底で、本体は特定の言語を知らない。相乗りは、依存するトランスパイラをマニフェストの `requires` で宣言する（一方向。オプションによらない）。単位は基底をちょうど一つ持ち（CFG-20）、依存しているものもすべて `transpilers` に書く（足りなければ CFG-19。書く順にはよらない）。単位の言語は、基底の `language`（P9、P17、P18）
-     */
-    @adr.accepted
-    MAIN_ADR33;
-
-    /**
-     * 単位ごとに、トランスパイラへオプションを渡せる（`[emit.options.<トランスパイラ>]`）。名前が単位の `transpilers` になければ CFG-21。中身を確かめるのはトランスパイラで、`View.config.options` で渡す（P16）
-     */
-    @adr.accepted
-    MAIN_ADR34;
-
-    /**
-     * 単位の `namespace` には、宣言を持つどの名前空間も書ける（型だけの名前空間、語彙の名前空間を含む）。語彙の型を使うなら、その名前空間に単位を置く。語彙のファイルは `in` によらず単位の対象。CFG-8 は欠番
-     */
-    @adr.accepted
-    MAIN_ADR35;
-
-    /**
-     * hozoc 自身は `go` + `go-valid` + `go-cli` で生成し、`proc` の例外の型のために `proc` の単位を置く。`cli.hozo` の `check` / `emit` / `lsp` に `export` を付け、`Select` と `Wrap` をなくす
-     */
-    @adr.accepted
-    MAIN_ADR37;
   }
 }

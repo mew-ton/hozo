@@ -413,7 +413,7 @@ func (e *emitter) depOpComment(o *ir.Op) string {
 	return first
 }
 
-// 作ったままの中身（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「作ったままの中身」。決定 RUST_ADR83）: 人だけが実装する trait
+// 作ったままの中身（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「作ったままの中身」。決定 RUST_ADR4）: 人だけが実装する trait
 // （Leaves と、分類の述語の <C>Cases）のメソッドの既定の中身と、trait の文書のコメントの一文と、trait の前の属性。
 const (
 	unwrittenNote  = "書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。"

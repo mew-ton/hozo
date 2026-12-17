@@ -15,7 +15,7 @@ import (
 // 「相乗りのファイル」）と、それを作れない設定を断る決まり（Requirement.RUST_REQ17、Requirement.RUST_REQ20）。
 
 // OptionSourceDir と OptionCrate は、トランスパイラ rust へのオプションのキー（Requirement.RUST_REQ19）。DefaultSourceDir は、source_dir の
-// 既定の値。crate に既定の値はない（別のクレートから型を指されるときだけ要る。決定 RUST_ADR71）。
+// 既定の値。crate に既定の値はない（別のクレートから型を指されるときだけ要る。決定 RUST_ADR5）。
 const (
 	OptionSourceDir  = "source_dir"
 	OptionCrate      = "crate"
@@ -332,7 +332,7 @@ func HomeOfDecl(view *ir.View, namespace string, d ir.Decl) (*Layout, error) {
 // Path は、出力のパス: `crate` に、モジュールの名前を `::` でつないだもの（`crate::generated::shop`）。自分のクレートの中から書く形。
 func (l *Layout) Path() string { return "crate::" + strings.Join(l.Modules, "::") }
 
-// PathFrom は、出力 from のファイルから書く、この出力のパス（Requirement.RUST_REQ2 の「モジュールとパス」。決定 RUST_ADR71）。
+// PathFrom は、出力 from のファイルから書く、この出力のパス（Requirement.RUST_REQ2 の「モジュールとパス」。決定 RUST_ADR5）。
 // 同じクレート（source_dir が同じ）なら Path。別のクレートなら、この出力の Crate で始まるパス（`hozo_common::generated::common`）。
 // この出力が、別のプロジェクトの単位のものでも、同じ（SourceDir は、どちらも、読む側のルートからのパス。決定 RUST_ADR84）。
 // 次のときは、書けない（*Error。RUST_REQ20）: 別のクレートで、この出力に Crate がない。別のクレートなのに、Crate が from と同じ。

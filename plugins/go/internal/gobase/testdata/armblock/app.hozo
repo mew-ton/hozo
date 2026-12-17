@@ -142,7 +142,7 @@ namespace app {
   }
 
   // val x = match のブロックの return の式が、どのアームも「返らない」match で、その内側のアームがブロック（文の後に
-  // return fail();。さらに内側の「返らない」match）: 内側の match を、return match と同じに書く（決定 GO_ADR81）
+  // return fail();。さらに内側の「返らない」match）: 内側の match を、return match と同じに書く（決定 GO_ADR23）
   export fn deepVal(order: Order): int {
     val fee = match (order by Shipping) {
       Pickup => 0;

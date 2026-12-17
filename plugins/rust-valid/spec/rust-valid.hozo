@@ -256,7 +256,7 @@ namespace hozo.rustvalid {
      *
      * rust-valid の出力が使う `hozo-runtime`（`plugins/rust/runtime/`）の名前のうち、rust-valid の出力だけが使うもの。確かめる口の名前（`Validate`、
      * `ValidationError`、`Violation`、`valid::append`、`valid::finish`）の形の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の
-     * 「確かめる口」（決定 RUST_ADR72）。rust-valid の出力の `Violation` の `path` は、違反の道（`Check.Path`）で、`ValidationError` の `violations` は、
+     * 「確かめる口」（決定 RUST_ADR7）。rust-valid の出力の `Violation` の `path` は、違反の道（`Check.Path`）で、`ValidationError` の `violations` は、
      * 違反の列（`Check.Order`）。
      *
      * ```rust

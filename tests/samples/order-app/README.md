@@ -550,7 +550,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ### Q1 表の一行の進み具合を、遷移として書けるようにするか
 
-**決まった: 書ける。** 効果が、宛先（`effects 状態.操作`）の後ろの `as` で、受け取った行のケースをどう変えるかを言う（行の遷移。`main/docs/check.md`「行の遷移」、決定 LANG_ADR195、LANG_ADR76、GO_ADR25、GOSQL_ADR12、LANG_ADR195）。このサンプルの書き直しは「難しい問題」の「行の遷移で書いた進み具合」、分かったことは F1 と F50〜F58。事実ごとの表で持つ書き方（`parcels`、`labels`）は、そのまま使っている。
+**決まった: 書ける。** 効果が、宛先（`effects 状態.操作`）の後ろの `as` で、受け取った行のケースをどう変えるかを言う（行の遷移。`main/docs/check.md`「行の遷移」、決定 LANG_ADR195、LANG_ADR76、GO_ADR23、GOSQL_ADR12、LANG_ADR195）。このサンプルの書き直しは「難しい問題」の「行の遷移で書いた進み具合」、分かったことは F1 と F50〜F58。事実ごとの表で持つ書き方（`parcels`、`labels`）は、そのまま使っている。
 
 残っている問い（どれも、決めていない）:
 
@@ -602,7 +602,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 勧め: **(b)**。`docs/requirements.md`「モデルが先」の「設定なしの検査」と同じ向き。
 
-**決まった: (b)**（決定 MAIN_ADR292、LANG_ADR57）。設定の `[hozo].vocabularies` に、プラグインの名前を書けば、単位がなくても、その語彙を読む。このサンプルは、語彙 `db`、`http`、`valid` を、そう読んでいる（`hozo.toml`）。
+**決まった: (b)**（決定 MAIN_ADR307、LANG_ADR57）。設定の `[hozo].vocabularies` に、プラグインの名前を書けば、単位がなくても、その語彙を読む。このサンプルは、語彙 `db`、`http`、`valid` を、そう読んでいる（`hozo.toml`）。
 
 ### Q7 概念の名前空間が、状態を持ってよいか
 

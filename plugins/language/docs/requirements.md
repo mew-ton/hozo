@@ -47,7 +47,7 @@
 - **同じ頼みごとには、同じ答え。** 本体は、答えを、覚えておける。
 - **起動は、プラグインごとに、一度で、まとめる**（同 LANG_ADR58）。一つの要求に、仕様を一度と、そのプラグインが受け持つ出力を、並べる。
 - **TS で書くプラグインは、いったん、考えない**（同 LANG_ADR60、REPO_ADR48）。出力先としての TS（`docs/requirements.md`「段階」の 5）は、別の話で、v1 の対象に残す（同 REPO_ADR48）。
-- **言語サーバーは、クライアントが許したときだけ、プラグインを起動する**（同 MAIN_ADR354。`main/spec/lsp.hozo` の `Requirement.PluginDiagnostics`）。サンドボックスが入るまでの間の形として決めたもので、サンドボックスが入った後（段 4）も、変えていない（同 LANG_ADR60）。既定を変えるかは、決めていない（未決: #367）。
+- **言語サーバーは、クライアントが許したときだけ、プラグインを起動する**（同 MAIN_ADR134。`main/spec/lsp.hozo` の `Requirement.PluginDiagnostics`）。サンドボックスが入るまでの間の形として決めたもので、サンドボックスが入った後（段 4）も、変えていない（同 LANG_ADR60）。既定を変えるかは、決めていない（未決: #367）。
 
 ### 宣言に書くこと
 
@@ -64,7 +64,7 @@
 | `try { … } catch (e) { … }` | 例外を、一括で受ける。関数の本体でも、デコレータの本体でも | LANG_ADR280 |
 | `classify C of any exception { … }` と、`catch (e by C) { ケース => …; }` | 例外を、名前の付いた区分に分けておき、受ける所で、その区分で分ける | LANG_ADR280 |
 
-- **解釈するトランスパイラが、いないとき**（同 LANG_ADR281、MAIN_ADR143）: 本体がなく、`@hint` でもないデコレータを、単位の対象の宣言に付けて、設定のどの単位のトランスパイラも、それを解釈しなければ、warning（CFG_REQ19）。トランスパイラは、解釈するデコレータを、マニフェストの `interprets` で、名指しする。決まりの持ち主は `main/docs/config.md`「解釈するトランスパイラ」。標準の語彙で `@hint` を持つのは、設計の注記の六つ（同 DESIGN_ADR18。`main/docs/vocab.md`「解釈されなくてよいデコレータ」）。
+- **解釈するトランスパイラが、いないとき**（同 LANG_ADR281、MAIN_ADR307）: 本体がなく、`@hint` でもないデコレータを、単位の対象の宣言に付けて、設定のどの単位のトランスパイラも、それを解釈しなければ、warning（CFG_REQ19）。トランスパイラは、解釈するデコレータを、マニフェストの `interprets` で、名指しする。決まりの持ち主は `main/docs/config.md`「解釈するトランスパイラ」。標準の語彙で `@hint` を持つのは、設計の注記の六つ（同 DESIGN_ADR18。`main/docs/vocab.md`「解釈されなくてよいデコレータ」）。
 
 ### 版
 
@@ -84,10 +84,10 @@
 | 1 | 言語: `outer throws`、`@entry`、`@hint`。`@external` をなくす。`try` / `catch (e)` / `catch (e by 分類)`、例外の分類（`classify … of any exception`）。サンプルの書き直し（`order-app` の `prepay`、`bestEffort`） | LANG_ADR113、LANG_ADR280、LANG_ADR281 の印、LANG_ADR280 |
 | 2 | 本体の計算: 入口ごとの、結果と、出どころと、入らせ方を、本体が求めて、プラグインに渡す。`outer throws` の出どころ（fn の境界）。受ける道のケース | LANG_ADR113 |
 | 3 | やり取りの形: 頼みごとを一つに（検査のための頼みごとを、なくす）。起動を、プラグインごとに、まとめる。`hozoc build`。プラグインが、ファイルを読まないようにする（Go のモジュールの名前は、設定に。カバレッジの中身は、本体が渡す）。知らない項目を、無視する | LANG_ADR58、MAIN_ADR139、LANG_ADR63、LANG_ADR60 |
-| 4 | サンドボックス: WASM の実行環境を、本体に組み込む。プラグインを WASM にする（子プロセスで起動する道は、残さない）。WASM を、機械の言葉に直したものを、覚える。プラグインの答えを覚えることと、言語サーバーの縛り（MAIN_ADR354）の見直しは、後（同 LANG_ADR60） | LANG_ADR60 |
+| 4 | サンドボックス: WASM の実行環境を、本体に組み込む。プラグインを WASM にする（子プロセスで起動する道は、残さない）。WASM を、機械の言葉に直したものを、覚える。プラグインの答えを覚えることと、言語サーバーの縛り（MAIN_ADR134）の見直しは、後（同 LANG_ADR60） | LANG_ADR60 |
 | 5 | 語彙のプラグイン: 言語に依らない検査（`http`、`valid`、`db` の順。診断の ID の移し替え）。語彙の IR は、決めない | LANG_ADR57 |
 | 6 | （入れない。同 LANG_ADR57: 基底と相乗りの約束は、今までどおり、ライブラリ） | — |
-| 7 | 解釈するデコレータの名指し（マニフェストの `interprets`）と、warning（CFG_REQ19）。標準の語彙の `@hint`。版の合わせ方（このとき、版を 1.0 と名乗ったが、LANG_ADR63 で、0.24 に戻した） | LANG_ADR281、LANG_ADR63、MAIN_ADR143、DESIGN_ADR18、LANG_ADR63 |
+| 7 | 解釈するデコレータの名指し（マニフェストの `interprets`）と、warning（CFG_REQ19）。標準の語彙の `@hint`。版の合わせ方（このとき、版を 1.0 と名乗ったが、LANG_ADR63 で、0.24 に戻した） | LANG_ADR281、LANG_ADR63、MAIN_ADR307、DESIGN_ADR18、LANG_ADR63 |
 
 - **入った段**は、1、2、3、4、5、7（すべて。段 6 は、入れない）。段 7 の持ち主は、`main/docs/config.md`「解釈するトランスパイラ」と、`plugins/language/docs/plugin-protocol.md`「マニフェスト」「版の合わせ方」。段 5 の持ち主は、`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」「read」（語彙のプラグインの種類。マニフェストの `[read]` と `requires_vocabulary`。版 0.23）と、`plugins/http/docs/plugin-http.md`（`http` の語彙の、言語に依らない決まり。診断 HTTP_REQ*）、`plugins/valid/docs/plugin-valid.md`（`valid` の語彙の、言語に依らない決まり。診断 VALID_REQ*）、`plugins/db/docs/plugin-db.md`（`db` の語彙の、言語にも保存先にも依らない決まり。診断 DB_REQ*。しまい方の検査は、`go-sqlite` に残した）。段 4 の持ち主は、`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」（`wasm`）、「起動」（プラグインに渡すものと、渡さないもの。途中で止めること。機械の言葉に直したものを、覚えること）、「信頼の前提」。段 2 の、本体の計算の持ち主は、`main/docs/check.md`「入口ごとの、求めるケース」。段 3 の、やり取りの形の持ち主は、`plugins/language/docs/plugin-protocol.md`「起動」「emit」と、`plugins/language/docs/ir.md`「まとめた形」（プラグインごとに、一度の起動。検査のための頼みごとを、なくしたこと。版 0.22）、`main/docs/config.md`「プロジェクト全体のオプション」と `plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「パッケージと import パス」（プラグインは、ファイルも、環境変数も、読まない。Go のモジュールの名前は、設定に）、`main/spec/cli.hozo` の `build`（`hozoc build` と `hozoc build --no-emit`）。
 

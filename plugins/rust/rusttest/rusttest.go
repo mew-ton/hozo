@@ -1,4 +1,4 @@
-// Package rusttest は、Rust の基底 rust と、それに相乗りするトランスパイラの、統合テストの道具（決定 RUST_ADR69。docs/testing.md
+// Package rusttest は、Rust の基底 rust と、それに相乗りするトランスパイラの、統合テストの道具（決定 RUST_ADR5。docs/testing.md
 // 「プラグインの統合テスト」）: 出力のファイルを、一時のディレクトリの Rust のクレートに組み、`rustfmt --check`、`cargo clippy`、`cargo` の
 // 指図を走らせる。基底 rust の出力は、基底のプラグインを、その場でビルドして起動し、得る（BaseFiles）。
 //
@@ -253,7 +253,7 @@ func targetDir() string { return filepath.Join(os.TempDir(), "hozo-rusttest-targ
 //   - クレートのルートのファイルに `rustfmt --check` を掛けても、変える所がないこと（Requirement.RUST_REQ2 の「ファイル」の「整形」:
 //     rustfmt は、ルートから、出力の mod.rs を辿る。基底のファイルは、mod.rs の #[rustfmt::skip] で、rustfmt が触れない）。
 //   - `cargo clippy --locked --workspace -- -D warnings -W clippy::pedantic` を通ること（クレートのライブラリ。人が書くテストのファイルは、
-//     見ない。Requirement.RUST_REQ2 の「mod.rs」の、clippy の lint を許す属性。決定 RUST_ADR70）。
+//     見ない。Requirement.RUST_REQ2 の「mod.rs」の、clippy の lint を許す属性。決定 RUST_ADR5）。
 //
 // 前の二つの誤りは、t に書く（t.Errorf）。
 func Check(t testing.TB, root string, p Project, cargoArgs ...string) (string, error) {

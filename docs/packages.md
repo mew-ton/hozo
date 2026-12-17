@@ -87,7 +87,7 @@ docs/                  設計文書のうち、どれか一つの持ち物でな
 
 - **仕様を持つ Hozo のプロジェクト（`main` と、トランスパイラのプラグイン）は、仕様を、そのプロジェクトの `spec/` の下に置く**（決定 REPO_ADR118）。その `hozo.toml` の `sources` は、`spec/**/*.hozo` 一つ。決定の記録は、持ち主ごとのプロジェクトの `spec/decisions/`（`spec/decisions/README.md`「持ち主と置き場」）。仕様を持たない持ち主（リポジトリのルート、`editors/vscode/`、語彙のプラグイン design、browser）には、決定を読むだけのプロジェクト（単位のない `hozo.toml`。`sources` は `spec/decisions/**/*.hozo`）がある。`web/ide/` のプロジェクトも、単位を持たず、`sources` で、設計（`spec/ide.hozo`）と決定を読む（`sources` は `spec/**/*.hozo`）。語彙のプラグイン http、db、valid、cli のプロジェクトは、単位を持ち、`sources` で、自分の要求（`spec/requirements.hozo`。語彙の使い方の決まり。決定 LANG_ADR109）と、決定を読む: 同じ `spec/` にある語彙のファイルは、`sources` に並べず、`vocabularies` で読む（語彙の名前空間は、仕様からは足せない: RES_REQ8）。語彙のプラグイン language のプロジェクトは、単位を持つが、仕様のファイルを語彙として読むので、`sources` が読むのは、決定だけ（`plugins/language/hozo.toml`）。トランスパイラを提供するプラグインの語彙のファイル（マニフェストの `vocabulary` が名指しする。今は、ない）は、そのプラグインのプロジェクトの仕様ではないので、`spec/` の外に置く。語彙のプラグイン（プロジェクトは、語彙のファイルを、`sources` では読まない）の語彙のファイルは、`spec/` に置く（`plugins/http/spec/http.hozo` など）。
 
-この節の細部は、決定 MAIN_ADR263、MAIN_ADR271、REPO_ADR118 が決めた。
+この節の細部は、決定 MAIN_ADR1、REPO_ADR118 が決めた。
 
 ## モジュール
 
@@ -114,7 +114,7 @@ docs/                  設計文書のうち、どれか一つの持ち物でな
 
 | ディレクトリ | クレート | 中身 |
 |---|---|---|
-| `plugins/rust/runtime` | `hozo-runtime` | 生成した Rust のコードが使うライブラリ（失敗の型、効果の名前の型、日時の型、分類の判定、JSON の読み書きと、制約の検証（トレイト `Validate` の `impl` は基底が出し、中身は相乗り `rust-valid` の出力が埋める）と、相乗り `rust-cli` の出力が使うモジュール `cli`（決定 RUST_ADR72、RUST_ADR78）と、基底のテストのモジュール `testkit` と、相乗り `rust-design` の出力が使うモジュール `testing`: ケースを走らせる `Suite`、にせもの `Fake`、`FakeVoid`）。プラグイン `rust` の持ち物。依存は、`serde`、`serde_json` と、正規表現の `regex`（決定 RUST_ADR72）。名前の形の持ち主は、`plugins/rust/spec/rust.hozo` の頭のコメント（決定 RUST_ADR72）。`testing` を使うコードの形の持ち主は、同じ文書の `Requirement.RUST_REQ12`、`Requirement.RUST_REQ13` と、`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ3`、`Requirement.RUSTDESIGN_REQ10`。確かめる口の名前（`Validate`、`ValidationError`、`Violation`、`valid::append`、`valid::finish`）の形の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」、`rust-valid` の出力だけが使う名前の形の持ち主は、`plugins/rust-valid/spec/rust-valid.hozo` の `Requirement.RUSTVALID_REQ6`。モジュール `cli` の名前の形の持ち主は、`plugins/rust-cli/spec/rust-cli.hozo` の `Requirement.RUSTCLI_REQ6` |
+| `plugins/rust/runtime` | `hozo-runtime` | 生成した Rust のコードが使うライブラリ（失敗の型、効果の名前の型、日時の型、分類の判定、JSON の読み書きと、制約の検証（トレイト `Validate` の `impl` は基底が出し、中身は相乗り `rust-valid` の出力が埋める）と、相乗り `rust-cli` の出力が使うモジュール `cli`（決定 RUST_ADR7）と、基底のテストのモジュール `testkit` と、相乗り `rust-design` の出力が使うモジュール `testing`: ケースを走らせる `Suite`、にせもの `Fake`、`FakeVoid`）。プラグイン `rust` の持ち物。依存は、`serde`、`serde_json` と、正規表現の `regex`（決定 RUST_ADR7）。名前の形の持ち主は、`plugins/rust/spec/rust.hozo` の頭のコメント（決定 RUST_ADR7）。`testing` を使うコードの形の持ち主は、同じ文書の `Requirement.RUST_REQ12`、`Requirement.RUST_REQ13` と、`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ3`、`Requirement.RUSTDESIGN_REQ10`。確かめる口の名前（`Validate`、`ValidationError`、`Violation`、`valid::append`、`valid::finish`）の形の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」、`rust-valid` の出力だけが使う名前の形の持ち主は、`plugins/rust-valid/spec/rust-valid.hozo` の `Requirement.RUSTVALID_REQ6`。モジュール `cli` の名前の形の持ち主は、`plugins/rust-cli/spec/rust-cli.hozo` の `Requirement.RUSTCLI_REQ6` |
 | `cli` | `hozoc`（ライブラリと、実行ファイル `hozoc`） | 作り直す hozoc のコマンドライン。設計は `cli/spec/cli.hozo` |
 | `apps/common` | `hozo-common` | 作り直す hozoc のツールどうしが使う型。設計は `apps/common/spec/common.hozo` |
 | `apps/config` | `hozo-config` | 設定。設計は `apps/config/spec/config.hozo` |
@@ -250,7 +250,7 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 - 外部のモジュールは、二つ: `github.com/BurntSushi/toml`（`main/internal/config` と `main/internal/plugin` が使う）と、WASM の実行環境 `github.com/tetratelabs/wazero`（`main/internal/plugin` だけが使う。それが要る `golang.org/x/sys` が、間接に入る。`plugins/language/docs/plugin-protocol.md`「起動」）。依存を最小にするため、言語サーバーの JSON-RPC も自前で書く。
 - `tests/samples/` のサンプルは、このリポジトリの外のモジュール（自分の `go.mod`。module は `example.com/...`）なので、この表にも上の規則にも入らない。サンプルだけが使う依存は、サンプルの `go.mod` に置く（`tests/samples/README.md`「置き方」）。サンプルが自分で持つプラグインも、上の、プラグインの二つの規則（外へ出すパッケージと、`requires`）に従う。
 
-この節の細部は、決定 LANG_ADR60、MAIN_ADR259 が決めた。
+この節の細部は、決定 LANG_ADR60 が決めた。
 
 ## パッケージ
 
@@ -301,8 +301,8 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 | `ir` と `plugin` の型 | `plugins/language/schema/ir.schema.json`（`Program` / `View` と、`$defs` にプロトコルの要求と応答） | `plugins/language/internal/tools/irschema`（`cd plugins/language && go generate ./schema/...`。構造体は reflect で写し、union のアームと、決まった値は、`ir` の型が登録した表（`runtime.JSONUnionOf`、`JSONConstsOf`）から読む。手で持つ表は、ない） |
 | `token.Keywords` | `editors/vscode/syntaxes/hozo.tmLanguage.json`（予約語の部分は `token.Keywords` から、それ以外は道具の中の表から） | `main/internal/tools/tmgrammar`（`cd main && go generate ./internal/tools/tmgrammar`） |
 | `main/spec/cli.hozo`（と、それが指す、`main/spec/` の `*.hozo`） | `main/internal/gen/hozo/compiler/**`、`main/internal/gen/hozo/cli/**` | `tools/selfgen`（`make generate`。下の「自己生成の手順」） |
-| `main/spec/lsp.hozo` の `hozo.lsp.server`（言語サーバー自身の要求。本体の `main/hozo.toml` の三つ目の単位。決定 MAIN_ADR296） | `main/internal/gen/hozo/lsp/server/**` | 同じ |
-| `plugins/go/spec/go.hozo`（go 自身の要求。`plugins/go/hozo.toml` のプロジェクト。決定 GO_ADR63） | `plugins/go/internal/spec/**` | 同じ |
+| `main/spec/lsp.hozo` の `hozo.lsp.server`（言語サーバー自身の要求。本体の `main/hozo.toml` の三つ目の単位。決定 MAIN_ADR1） | `main/internal/gen/hozo/lsp/server/**` | 同じ |
+| `plugins/go/spec/go.hozo`（go 自身の要求。`plugins/go/hozo.toml` のプロジェクト。決定 GO_ADR10） | `plugins/go/internal/spec/**` | 同じ |
 | `plugins/rust/spec/rust.hozo`（rust 自身の要求）と `plugins/language/spec/language.hozo`（言語の基底への約束。`plugins/rust/hozo.toml` のプロジェクトが、設定の `vocabularies` で読む。決定 LANG_ADR102） | `plugins/rust/internal/spec/**` | 同じ |
 | `plugins/go-cli/spec/go-cli.hozo`（go-cli 自身の要求。`plugins/go-cli/hozo.toml` のプロジェクト。決定 GOCLI_ADR4） | `plugins/go-cli/internal/spec/**` | 同じ |
 | `plugins/go-design/spec/go-design.hozo`（go-design 自身の要求。`plugins/go-design/hozo.toml` のプロジェクト。決定 GODESIGN_ADR10） | `plugins/go-design/internal/spec/**` | 同じ |

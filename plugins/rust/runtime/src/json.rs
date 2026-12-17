@@ -11,10 +11,10 @@
 //! 合わなければ（リテラルの型のフィールドなら、値が違えば）、読めない値。`unknown` は、`serde_json::Value` と同じく、前の値を捨てる。
 //!
 //! キー `$serde_json::private::Number` で始まるオブジェクトは、`serde_json` が、数を渡すのに使う形（feature
-//! `arbitrary_precision`）なので、JSON の字に書いてあっても、数として読む（決定 RUST_ADR68）: `unknown` の位置では、値が数の字の
+//! `arbitrary_precision`）なので、JSON の字に書いてあっても、数として読む（決定 RUST_ADR14）: `unknown` の位置では、値が数の字の
 //! 文字列で、キーがそれ一つなら、その数、そうでなければ、読めない値。整数の位置では、値が整数の字なら、その整数。そのほかの
 //! 型の位置では、その型の読み方のまま。union の値の中では、どの位置でも、先に `unknown` として読む。最初のキーでなければ、
-//! ほかのオブジェクトと同じ。位置ごとの読み方の全体は、`plugins/rust/spec/decisions/d000.hozo` の決定 RUST_ADR68。
+//! ほかのオブジェクトと同じ。位置ごとの読み方の全体は、`plugins/rust/spec/decisions/d000.hozo` の決定 RUST_ADR14。
 
 use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::ser::{SerializeMap, SerializeSeq, Serializer};
@@ -156,7 +156,7 @@ impl Json for i64 {
             }
 
             // キー `$serde_json::private::Number` 一つのオブジェクト（値は数の字。以下、数の表。`serde_json` の feature
-            // `arbitrary_precision`。決定 RUST_ADR68）: 64 ビットに入らない整数、`-0`、小数点か指数を持つ数が、この形で届く。
+            // `arbitrary_precision`。決定 RUST_ADR14）: 64 ビットに入らない整数、`-0`、小数点か指数を持つ数が、この形で届く。
             // 整数の形の字だけを読む
             fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<i64, A::Error> {
                 if a.next_key::<String>()?.as_deref() != Some(NUMBER_KEY) {
@@ -579,7 +579,7 @@ impl Tree {
                 let mut entries = Vec::new();
                 while let Some(key) = a.next_key::<String>()? {
                     if entries.is_empty() && key == NUMBER_KEY {
-                        // `serde_json` の feature `arbitrary_precision`（決定 RUST_ADR68）: 数が、このキー一つの表として届く。
+                        // `serde_json` の feature `arbitrary_precision`（決定 RUST_ADR14）: 数が、このキー一つの表として届く。
                         // 数に戻す（`serde_json::Value` の読み方と、同じ。決定 RUST_ADR14）
                         let text: String = a.next_value()?;
                         return match text.parse::<serde_json::Number>() {
@@ -620,7 +620,7 @@ impl Tree {
     }
 }
 
-// `serde_json` の feature `arbitrary_precision`（決定 RUST_ADR68）で、数が届く表の、キー。
+// `serde_json` の feature `arbitrary_precision`（決定 RUST_ADR14）で、数が届く表の、キー。
 const NUMBER_KEY: &str = "$serde_json::private::Number";
 
 struct TreeSeed;
@@ -711,7 +711,7 @@ impl<'de> Deserializer<'de> for &'de Tree {
 }
 
 // 預かった数を、`serde_json` が、JSON の文字列から読むときと、同じ頼み方で渡す: 64 ビットに入る整数の形（`-0` を除く）は、
-// 整数として、ほかは、字の並びのまま、数の表として（決定 RUST_ADR68）。`serde_json::Number` の読み方に任せると、`-0` が `0` に、
+// 整数として、ほかは、字の並びのまま、数の表として（決定 RUST_ADR14）。`serde_json::Number` の読み方に任せると、`-0` が `0` に、
 // 範囲を超える整数が 128 ビットの整数になり、字の並びが変わる。
 fn number_any<'de, V: Visitor<'de>>(n: &serde_json::Number, v: V) -> Result<V::Value, serde_json::Error> {
     let text = n.to_string();
@@ -1772,7 +1772,7 @@ mod tests {
     }
 
     // JSON の字に書いてある、キー `$serde_json::private::Number` で始まるオブジェクトは、`serde_json` の読み方のまま、数として
-    // 読む（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ5 の「何で読むか」。決定 RUST_ADR68）
+    // 読む（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ5 の「何で読むか」。決定 RUST_ADR14）
     #[test]
     fn an_object_starting_with_the_number_key_reads_as_a_number() {
         let one = r#"{"$serde_json::private::Number":"1.5"}"#;
@@ -1839,7 +1839,7 @@ mod tests {
         );
     }
 
-    // 数は、どこから読んでも、数（`serde_json` の feature `arbitrary_precision` で、数の表として届いても。決定 RUST_ADR68）:
+    // 数は、どこから読んでも、数（`serde_json` の feature `arbitrary_precision` で、数の表として届いても。決定 RUST_ADR14）:
     // `unknown` に読んだ値は、`serde_json` が、じかに読んだ値と、同じ。
     #[test]
     fn numbers_stay_numbers() {

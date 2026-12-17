@@ -213,7 +213,7 @@ func TestUnmarshalJSONOptional(t *testing.T) {
 }
 
 // 省略可能な配列とインデックスの model の、値がないこと（nil）と、空の値（長さ 0 の nil でない値）は、別の値（約束
-// language.contracts.Base.JSON の「値がないことと、空の値」。決定 GO_ADR95）: MarshalJSON は、nil のキーだけを省き、空の値は、
+// language.contracts.Base.JSON の「値がないことと、空の値」。決定 GO_ADR20）: MarshalJSON は、nil のキーだけを省き、空の値は、
 // キーと [] と {} を書く。読むと、同じ値に戻る
 func TestMarshalJSONKeepsEmptyOptional(t *testing.T) {
 	base := jsonObject(jsonOrderFields, "", "", "")
@@ -337,10 +337,10 @@ func TestUnmarshalJSONKeys(t *testing.T) {
 	}
 }
 
-// 同じキーを二度持つオブジェクトは、後の値を読む（plugins/go/spec/go.hozo の Requirement.GO_REQ5 の「何で読むか」。決定 GO_ADR97）:
+// 同じキーを二度持つオブジェクトは、後の値を読む（plugins/go/spec/go.hozo の Requirement.GO_REQ5 の「何で読むか」。決定 GO_ADR64）:
 // 前の値を消した JSON と、同じ値に読む。型に照らして読むオブジェクトの、どれでも。plugins/rust/runtime の src/json.rs の
 // duplicate_keys_read_the_later_value と、同じ場合（入力は、読む型に合わせて違う）。前の値は、型で読まずに捨てるので、前の値が
-// 型に合わなくても、読める（基底 rust は、前の値も型で読み、読めない値にする。決定 GO_ADR97、RUST_ADR14）
+// 型に合わなくても、読める（基底 rust は、前の値も型で読み、読めない値にする。決定 GO_ADR64、RUST_ADR14）
 func TestUnmarshalJSONDuplicateKeys(t *testing.T) {
 	order := func(replace, with string) string { return jsonObject(jsonOrderFields, "", replace, with) }
 	withExtra := func(extra string) string { o := order("", ""); return o[:len(o)-1] + "," + extra + "}" }
@@ -424,7 +424,7 @@ func TestUnmarshalJSONSplitsLikeEncodingJSON(t *testing.T) {
 		`{"\u00e9":1,"é2":2,"\ud83d\ude00":3,"a\\b":4,"a\/b":5,"":6,"\"":7,"\\\"":8}`,
 		`{"a":{"a":{"a":[{"a":1},{"a":2}]}},"b":[[[]],[{}]]}`,
 	} {
-		// 比べる相手は、数を json.Number で読む encoding/json（unknown の中の数の読み方。決定 GO_ADR90）
+		// 比べる相手は、数を json.Number で読む encoding/json（unknown の中の数の読み方。決定 GO_ADR64）
 		var want map[string]any
 		dec := json.NewDecoder(strings.NewReader(in))
 		dec.UseNumber()
@@ -443,7 +443,7 @@ func TestUnmarshalJSONSplitsLikeEncodingJSON(t *testing.T) {
 }
 
 // unknown（any）の位置の数は、json.Number で読む（plugins/go/spec/go.hozo の Requirement.GO_REQ5 の「unknown の値の Go の形」。決定
-// GO_ADR90）: float64 が正確に持てない数（2^53 を超える整数）も、読んで書くと、同じ字の並びに戻る
+// GO_ADR64）: float64 が正確に持てない数（2^53 を超える整数）も、読んで書くと、同じ字の並びに戻る
 func TestUnknownNumbersAreExact(t *testing.T) {
 	in := `{"big":9007199254740993,"neg":-9223372036854775808,"wide":123456789012345678901234567890,"dec":0.1000000000000000055,"exp":1e400,"in":[9007199254740993,{"n":9007199254740993}],"s":"9007199254740993","t":true}`
 	var data any

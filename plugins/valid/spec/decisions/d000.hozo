@@ -12,7 +12,7 @@ namespace hozo.decisions {
     VALID_ADR1;
 
     /**
-     * LANG_ADR291（語彙の名前空間を、閉じる）は、`valid` も含めて、そのまま。出発点の例にある、「利用者が、`valid` に、自前の制約を足す」（`namespace valid { decorator checkDigit for scalar, field; }`、`@valid.checkDigit`）は、書けなくなる: 自前の制約は、アプリの名前空間に宣言する（`@server.checkDigit`）。設計のコーパスの `checkDigit` は、`server` に移し、`main/docs/vocab.md`「読み込み」の「利用者は、同じ名前空間に、宣言を足せる」を、置き換える。GOVALID-5（標準でない `valid` の制約）は、残す: プラグインが持ってくる語彙のファイルが、`valid` に制約を足した場合には、起きうる。理由: 今も、`valid` に足した制約は、`go-valid` が解釈できず（GOVALID-5）、検査のコードにならない。失うのは、名前を `valid` の下に置ける、という見た目だけ。アプリの名前空間に置けば、解釈するトランスパイラがいないとき、CFG-26（MAIN_ADR143）が出て、今より正確な知らせになる。採らなかった案: `valid` だけ、開けたままにする。LANG_ADR291 を見直す。利用者の言葉: 「namespace は今はクローズのままでお願いしたい」。実装は、まだ
+     * LANG_ADR291（語彙の名前空間を、閉じる）は、`valid` も含めて、そのまま。出発点の例にある、「利用者が、`valid` に、自前の制約を足す」（`namespace valid { decorator checkDigit for scalar, field; }`、`@valid.checkDigit`）は、書けなくなる: 自前の制約は、アプリの名前空間に宣言する（`@server.checkDigit`）。設計のコーパスの `checkDigit` は、`server` に移し、`main/docs/vocab.md`「読み込み」の「利用者は、同じ名前空間に、宣言を足せる」を、置き換える。GOVALID-5（標準でない `valid` の制約）は、残す: プラグインが持ってくる語彙のファイルが、`valid` に制約を足した場合には、起きうる。理由: 今も、`valid` に足した制約は、`go-valid` が解釈できず（GOVALID-5）、検査のコードにならない。失うのは、名前を `valid` の下に置ける、という見た目だけ。アプリの名前空間に置けば、解釈するトランスパイラがいないとき、CFG-26（MAIN_ADR307）が出て、今より正確な知らせになる。採らなかった案: `valid` だけ、開けたままにする。LANG_ADR291 を見直す。利用者の言葉: 「namespace は今はクローズのままでお願いしたい」。実装は、まだ
      */
     @adr.accepted
     VALID_ADR2;
@@ -42,7 +42,7 @@ namespace hozo.decisions {
      * 通す値と、違反の名前）と、Formats（format の四つの形式）。go-valid は、自分の仕様を持つ、一つの Hozo
      * のプロジェクト（plugins/go-valid/hozo.toml）。go-valid が出す Go のコードの形と振る舞い（Validate を持つ型、出力するファイル、scalar と
      * model の Validate、制約の条件の Go の式、違反の形）は、仕様 plugins/go-valid/spec/go-valid.hozo の要求 hozo.govalid.Requirement のケース。
-     * go-valid のプロジェクトは、設定の vocabularies に valid と書いて（MAIN_ADR292）、約束を読み、go-design が、二つの分類のケースごとに、
+     * go-valid のプロジェクトは、設定の vocabularies に valid と書いて（MAIN_ADR307）、約束を読み、go-design が、二つの分類のケースごとに、
      * テストの口を作る。満たすのは、go-valid のテスト。マニフェストの持ち主は、それぞれの hozo-plugin.toml。
      *
      * 制約の決まりは、二つに分けて持つ: 制約を何に付けられるか（検査 VALID-1 の決まり）は、文書に。通す値と、違反の名前は、

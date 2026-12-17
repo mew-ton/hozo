@@ -1,4 +1,4 @@
-# クレート hozo-runtime: トランスパイラ rust が出したコードが使うもの（plugins/rust/spec/rust.hozo。決定 RUST_ADR72）。
+# クレート hozo-runtime: トランスパイラ rust が出したコードが使うもの（plugins/rust/spec/rust.hozo。決定 RUST_ADR7）。
 # 生成したコードは、このクレートを、hozo_runtime:: の名前で書く。
 [package]
 name = "hozo-runtime"
@@ -11,9 +11,9 @@ publish = false
 
 [dependencies]
 serde = "1"
-# unknown（serde_json::Value）の数を、読んだ字の並びで持つ。使う人のビルドの feature によらず、いつも有効（決定 RUST_ADR68）
+# unknown（serde_json::Value）の数を、読んだ字の並びで持つ。使う人のビルドの feature によらず、いつも有効（決定 RUST_ADR14）
 serde_json = { version = "1", features = ["arbitrary_precision"] }
-# valid.pattern の正規表現（トランスパイラ rust-valid の出力が使う）。feature は std だけ: Unicode の文字の表を使わない（決定 RUST_ADR72）
+# valid.pattern の正規表現（トランスパイラ rust-valid の出力が使う）。feature は std だけ: Unicode の文字の表を使わない（決定 RUST_ADR7）
 regex = { version = "1", default-features = false, features = ["std"] }
 
 # リポジトリのほかのクレート（サンプル）の workspace に、入らない

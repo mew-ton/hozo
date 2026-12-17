@@ -66,7 +66,7 @@ func (e *ClassificationError) Error() string {
 }
 
 // PredicateMismatchError は、述語の食い違い（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「絞り込んだ値」の「述語が、宣言と
-// 食い違うケースを返したとき」。決定 GO_ADR92）: 人の書いた述語が、絞り込んだ型に、値の形で当たらない値（値がない。union の、
+// 食い違うケースを返したとき」。決定 GO_ADR23）: 人の書いた述語が、絞り込んだ型に、値の形で当たらない値（値がない。union の、
 // 別のアーム）に、ケースを返した。MustNarrow と MustNarrowTo の、panic の値。仕様の例外ではない（Exception を満たさない）。
 // Classify は分類の FQN、Case は、アームが受けるケースの名前（二つ以上なら ", " でつなぐ）。
 type PredicateMismatchError struct {

@@ -3,8 +3,8 @@
 //! 生成したコードが書く形の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`（単体テストの口）と
 //! `Requirement.RUST_REQ13`（テストのにせもの）。このモジュールは、その形を、実装する。
 //!
-//! - [`Suite`]: ケースを一つずつ走らせ、`panic!` を受け止めて、失敗したケースの名前を覚える（決定 RUST_ADR74）。
-//! - [`Fake`]、[`FakeVoid`]: 口のメソッド一つの、にせもの。呼ばれた引数をタプルで覚え、言われた値か例外を返す（決定 RUST_ADR76）。
+//! - [`Suite`]: ケースを一つずつ走らせ、`panic!` を受け止めて、失敗したケースの名前を覚える（決定 RUST_ADR73）。
+//! - [`Fake`]、[`FakeVoid`]: 口のメソッド一つの、にせもの。呼ばれた引数をタプルで覚え、言われた値か例外を返す（決定 RUST_ADR73）。
 
 use std::cell::RefCell;
 use std::panic::{self, AssertUnwindSafe};

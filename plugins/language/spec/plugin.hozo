@@ -161,7 +161,7 @@ namespace language.plugin {
   // 穴 18: 運び方を言う語彙が、ない。hozoc は、プラグインの WASM を、一度動かし、標準入力に、要求を JSON で渡す。
   // 終了コード 0 なら、標準出力の JSON が、応答。2 なら、標準出力は、断りの応答（Refusal）。ほかは、異常終了
   // （plugins/language/docs/plugin-protocol.md「起動」）。どの頼みごとに入るかは、要求の direction で決まる。
-  // 外部プロセスの語彙 proc は、なくした（決定 MAIN_ADR144）。JSON の上の形を言う決まりは、
+  // 外部プロセスの語彙 proc は、なくした（決定 MAIN_ADR1）。JSON の上の形を言う決まりは、
   // 今は、語彙 http の中にしか、ない（plugins/http/spec/http.hozo の分類 http.contracts.Wire）。
 
   /**

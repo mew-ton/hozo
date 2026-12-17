@@ -14,9 +14,9 @@ namespace hozo.decisions {
     GOHTTP_ADR1;
 
     /**
-     * デコレータを読む三つのプラグイン（`go-http`、`go-cli`、`go-sqlite`）の、フィールドごと・op ごとのコードは、型によらず同じ形（LANG_ADR22 の当てはめ）。値がないことが誤りかどうか、文字列の読み方、値の書き方は、共通の補助の中で決める。`Validate` は、値がそれを持つかを実行時に見る共通の補助を通して呼ぶ。GOHTTP-11 と CLI-9 は、整合の検査として残す（コンパイルできない出力を防ぐためではなく、確かめると書いた入力が、確かめられないまま通るのを防ぐため。GO_ADR18 の（c）の理由を変える）
+     * デコレータを読む三つのプラグイン（`go-http`、`go-cli`、`go-sqlite`）の、フィールドごと・op ごとのコードは、型によらず同じ形（LANG_ADR22 の当てはめ）。値がないことが誤りかどうか、文字列の読み方、値の書き方は、共通の補助の中で決める。`Validate` は、値がそれを持つかを実行時に見る共通の補助を通して呼ぶ。GOHTTP-11 と CLI-9 は、整合の検査として残す（コンパイルできない出力を防ぐためではなく、確かめると書いた入力が、確かめられないまま通るのを防ぐため。GO_ADR10 の（c）の理由を変える）
      *
-     * この決定が一部を直す、ほかの持ち主の決定: GO_ADR18
+     * この決定が一部を直す、ほかの持ち主の決定: GO_ADR10
      */
     @adr.accepted
     GOHTTP_ADR2;
@@ -236,7 +236,7 @@ namespace hozo.decisions {
      *   `encoding/json` は、キーのないフィールドと、`null` の値を、零値のままにする。言語の基底への約束
      *   `language.contracts.Base.JSON`（`plugins/language/spec/language.hozo`）は、省略可能でないフィールドのキーがない JSON と、
      *   省略可能でない位置の `null` を、読めない値と決めていて（決定 LANG_ADR80）、その読み方を持つのは、
-     *   パッケージ runtime の `UnmarshalJSON`（決定 GO_ADR79）。
+     *   パッケージ runtime の `UnmarshalJSON`（決定 GO_ADR64）。
      * @adr.consequence request body の model の、省略可能でないフィールドのキーを欠いた request は、op を呼ぶ前に、400 と
      *   `body: invalid JSON` で断られる（零値で、op に渡っていた）。読む補助を出すファイルは、union などを持たない仕様でも、
      *   パッケージ runtime を import する。JSON に書く側（補助 `httpWriteJSON` と、テストの補助の、本文の組み立て）は、

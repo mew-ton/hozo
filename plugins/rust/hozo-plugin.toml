@@ -14,7 +14,7 @@ protocol = "0.38"
 #   source_dir ごとに、クレートが一つ。ふつうは、プロジェクト全体のオプション [options.rust] に書く（main/docs/config.md「プロジェクト
 #   全体のオプション」）。出力先は、その下
 # - crate: その出力があるクレートを、Rust のパスに書くときの名前（文字列。書かなくてよい）。別のクレートから、その出力の型を指すときに要る
-#   （決定 RUST_ADR71）
+#   （決定 RUST_ADR5）
 [[transpiler]]
 name     = "rust"
 language = "rust"

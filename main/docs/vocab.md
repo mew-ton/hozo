@@ -4,11 +4,11 @@
 
 語彙のファイルの読み込み方（「読み込み」「語彙の名前空間」）と、語彙のプラグインが配る語彙の一覧（「語彙のプラグインが配る語彙」）。
 
-**hozoc が同梱する語彙は、ない**（決定 MAIN_ADR294）。語彙の宣言と解説の持ち主は、それぞれの語彙のプラグインが配るファイル。
+**hozoc が同梱する語彙は、ない**（決定 MAIN_ADR1）。語彙の宣言と解説の持ち主は、それぞれの語彙のプラグインが配るファイル。
 
 ## 読み込み
 
-hozoc が読む語彙のファイルは、プラグインのマニフェストの `vocabulary` の `.hozo`（`plugins/language/docs/plugin-protocol.md`「マニフェスト」。決定 MAIN_ADR292、LANG_ADR57、MAIN_ADR294）。プロジェクトのファイルの一部として読む（順序は `plugins/language/docs/ir.md`「原則」。`Span.file` の形は `plugins/language/docs/ir.md`「Program」）。
+hozoc が読む語彙のファイルは、プラグインのマニフェストの `vocabulary` の `.hozo`（`plugins/language/docs/plugin-protocol.md`「マニフェスト」。決定 MAIN_ADR307、LANG_ADR57、MAIN_ADR1）。プロジェクトのファイルの一部として読む（順序は `plugins/language/docs/ir.md`「原則」。`Span.file` の形は `plugins/language/docs/ir.md`「Program」）。
 
 読むのは、次の三つのプラグインのものだけ。同じプラグインの語彙は、一度だけ読む。
 
@@ -37,7 +37,7 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 
 ## 語彙のプラグインが配る語彙
 
-語彙の宣言と、その意味の解説と、出典から変えたところの持ち主は、語彙のプラグインが、マニフェストの `vocabulary` で配るファイル（決定 LANG_ADR57、MAIN_ADR294）。読み込みは「読み込み」。
+語彙の宣言と、その意味の解説と、出典から変えたところの持ち主は、語彙のプラグインが、マニフェストの `vocabulary` で配るファイル（決定 LANG_ADR57、MAIN_ADR1）。読み込みは「読み込み」。
 
 | プラグイン | ファイル | 名前空間 | 本体（確かめる決まり） |
 |---|---|---|---|

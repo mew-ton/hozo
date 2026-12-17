@@ -772,9 +772,9 @@ namespace hozo.diagnostics {
      *
      * 本体の入れ子の点数（数え方は `main/docs/check.md`「入れ子の深さ」）が、`hozo.toml` の `[hozo].max_nesting`（`main/docs/config.md`「形」）を超える仕様は、断らずに、warning を返す。既定は 3（ここで決めた値）。
      *
-     * 決めた所と、説明のある所: MAIN_ADR337: `main/docs/check.md`「入れ子の深さ」
+     * 決めた所と、説明のある所: MAIN_ADR391: `main/docs/check.md`「入れ子の深さ」
      */
-    @adr.decided(hozo.decisions.Decision300.MAIN_ADR337)
+    @adr.decided(hozo.decisions.Decision300.MAIN_ADR391)
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ18;
 
@@ -1694,7 +1694,7 @@ namespace hozo.diagnostics {
      *
      * プラグインが、入っていない、または、そのマニフェストが `vocabulary` を一つも持たない設定は、断る。名前ごとに一つ。
      */
-    @adr.decided(hozo.decisions.Decision200.MAIN_ADR292)
+    @adr.decided(hozo.decisions.Decision300.MAIN_ADR307)
     @checkedBy(hozo.compiler.verify)
     CFG_REQ20;
 
@@ -1716,7 +1716,7 @@ namespace hozo.diagnostics {
      * 相手のディレクトリに `hozo.toml` がない、相手の解析に error がある、または、相手の宣言を、読む側で解析できない
      * （相手の `export` の宣言が使う語彙を、読む側が `vocabularies` に書いていない、など）設定は、断る。相手ごとに一つ。
      */
-    @adr.decided(hozo.decisions.Decision400.MAIN_ADR418)
+    @adr.decided(hozo.decisions.Decision300.MAIN_ADR387)
     @checkedBy(hozo.compiler.verify)
     CFG_REQ22;
 
@@ -1725,7 +1725,7 @@ namespace hozo.diagnostics {
      *
      * 自分を読む、または、相手をたどると自分に戻る設定は、断る。輪ごとに一つ。
      */
-    @adr.decided(hozo.decisions.Decision400.MAIN_ADR418)
+    @adr.decided(hozo.decisions.Decision300.MAIN_ADR387)
     @checkedBy(hozo.compiler.verify)
     CFG_REQ23;
 
@@ -1734,7 +1734,7 @@ namespace hozo.diagnostics {
      *
      * どのファイルにも合わない glob のある設定は、断る。glob ごとに一つ。
      */
-    @adr.decided(hozo.decisions.Decision400.MAIN_ADR418)
+    @adr.decided(hozo.decisions.Decision300.MAIN_ADR387)
     @checkedBy(hozo.compiler.verify)
     CFG_REQ24;
 
@@ -1743,9 +1743,9 @@ namespace hozo.diagnostics {
      *
      * 本体のない、`@hint` でないデコレータが、単位の対象の宣言（フィールド、分類のケースを含む）に付いているが、設定のどの単位のトランスパイラも、それを解釈しない仕様は、断らずに、warning を返す。同じ位置には、一度だけ。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR281、MAIN_ADR143: `main/docs/config.md`「解釈するトランスパイラ」
+     * 決めた所と、説明のある所: 決定 LANG_ADR281、MAIN_ADR307: `main/docs/config.md`「解釈するトランスパイラ」
      */
-    @adr.decided(hozo.decisions.Decision100.MAIN_ADR143)
+    @adr.decided(hozo.decisions.Decision300.MAIN_ADR307)
     @checkedBy(hozo.compiler.verify)
     CFG_REQ19;
 

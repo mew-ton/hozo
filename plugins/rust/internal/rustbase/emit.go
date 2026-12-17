@@ -756,7 +756,7 @@ func (e *emitter) generate() []plugin.File {
 }
 
 // clippyAllow は、mod.rs が、名前空間のモジュールと、その下のすべてに、clippy の lint の群れを、すべて許す属性（Requirement.RUST_REQ2 の
-// 「mod.rs」の「lint」の段。決定 RUST_ADR70）。
+// 「mod.rs」の「lint」の段。決定 RUST_ADR5）。
 const clippyAllow = "#![allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]"
 
 // header は、ファイルの頭の一行（Requirement.RUST_REQ2 の「ファイル」）。

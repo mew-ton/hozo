@@ -14,7 +14,7 @@ import (
 )
 
 // このファイルは、テストのモジュール testkit（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ12（単体テストの口）と
-// Requirement.RUST_REQ13（テストのにせもの）。決定 RUST_ADR73、RUST_ADR74、RUST_ADR76）: leaves.rs（葉の op）、classify.rs（分類の判定）、
+// Requirement.RUST_REQ13（テストのにせもの）。決定 RUST_ADR73）: leaves.rs（葉の op）、classify.rs（分類の判定）、
 // seams.rs（継ぎ目のテストの口）、fakes.rs（にせものと new_ops）、mod.rs、テストの対応表 hozo-tests.rust.json。
 // N の名前は、完全なパスで書く（e.types を、genTestkit の間だけ、rustlang.Types.Qualified にする）。
 

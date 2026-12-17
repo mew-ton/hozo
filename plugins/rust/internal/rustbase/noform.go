@@ -239,7 +239,7 @@ func (e *emitter) checkWords() bool {
 				check(d, "受けた例外の名前", s.Catch.Name)
 			}
 		})
-		// 配線が op を呼ぶ、別の名前空間の名前（口の trait `<M>Ops` と、Impl::new の引数の名前を作る。決定 RUST_ADR66）: セグメントごと。
+		// 配線が op を呼ぶ、別の名前空間の名前（口の trait `<M>Ops` と、Impl::new の引数の名前を作る。決定 RUST_ADR6）: セグメントごと。
 		// 名前空間ごとに一度で、位置は、最初に呼ぶ op
 		eachCall(o.Body, func(c *ir.Call) {
 			callee, isOp := c.Callee.(ir.OpCallee)

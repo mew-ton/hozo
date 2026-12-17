@@ -861,7 +861,7 @@ func (w *wiringBody) wrapScalar(v value, to ir.Type) (value, bool) {
 		return v, true
 	}
 	if suffix, ok := w.narrowSuffix(v.typ, to); ok {
-		// 省略可能を外さない絞り込みと、並びの絞り込み: 対象の値に、要素を変える `.map(…)` を続ける（決定 RUST_ADR62）
+		// 省略可能を外さない絞り込みと、並びの絞り込み: 対象の値に、要素を変える `.map(…)` を続ける（決定 RUST_ADR8）
 		return value{code: w.own(v) + suffix, typ: to}, true
 	}
 	chain := w.scalarChain(to)

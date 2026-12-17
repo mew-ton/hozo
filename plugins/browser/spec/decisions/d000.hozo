@@ -6,7 +6,7 @@ namespace hozo.decisions {
   /** 語彙のプラグイン browser の決定。BROWSER の 1〜99 番台 */
   classify Decision000 of never {
     /**
-     * 以前の決定 を、置き換える: `page` と `localStorage` は、MAIN_ADR154 のとおり、`browser` の下に動かす（`@browser.page.route` など、`@browser.localStorage`）。早めに、行う。設計のコーパス（`tests/corpus/design`）の、アプリの側の名前空間 `browser` は、`client` に付け直す（サンプル `shop-server` が、同じ役割の名前空間を `client` と書いている。`server` と対になる）。以前の決定 は、利用者の答えを、取り違えて書いた行: こちらが、別の問い（CLI）への答えを待っている間に、`page` と `localStorage` の問いを重ねて出し、その後に届いた「A」を、後の問いへの答えとして、記録した。利用者は、後の問いには、答えていなかった。利用者の言葉: 「返答してないのに勝手に決まってたけど、browser namespace に page, localstorage を移動するのは早めにやったほうがよさそう」。以前の決定 が理由に挙げた事実（出発点の例は、ブラウザの側のアプリの名前空間を `browser` と書く。役割の名前と、技術の名前の線）は、事実のまま: 利用者は、それを見たうえで、動かす方を選んだ。実装は、まだ
+     * 以前の決定 を、置き換える: `page` と `localStorage` は、MAIN_ADR1 のとおり、`browser` の下に動かす（`@browser.page.route` など、`@browser.localStorage`）。早めに、行う。設計のコーパス（`tests/corpus/design`）の、アプリの側の名前空間 `browser` は、`client` に付け直す（サンプル `shop-server` が、同じ役割の名前空間を `client` と書いている。`server` と対になる）。以前の決定 は、利用者の答えを、取り違えて書いた行: こちらが、別の問い（CLI）への答えを待っている間に、`page` と `localStorage` の問いを重ねて出し、その後に届いた「A」を、後の問いへの答えとして、記録した。利用者は、後の問いには、答えていなかった。利用者の言葉: 「返答してないのに勝手に決まってたけど、browser namespace に page, localstorage を移動するのは早めにやったほうがよさそう」。以前の決定 が理由に挙げた事実（出発点の例は、ブラウザの側のアプリの名前空間を `browser` と書く。役割の名前と、技術の名前の線）は、事実のまま: 利用者は、それを見たうえで、動かす方を選んだ。実装は、まだ
      */
     @adr.accepted
     BROWSER_ADR2;

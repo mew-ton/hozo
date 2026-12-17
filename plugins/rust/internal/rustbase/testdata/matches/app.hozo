@@ -410,7 +410,7 @@ namespace app {
   }
 
   // val x = match のブロックの value が、どのアームも「返らない」match で、その内側のアームがブロック（文の後に return fail();。
-  // さらに内側の「返らない」match）: どのブロックも、最後に、「返らない」式（決定 RUST_ADR61）
+  // さらに内側の「返らない」match）: どのブロックも、最後に、「返らない」式（決定 RUST_ADR8）
   export fn deepVal(item: Item?, other: Item): string
     throws Missing, Bad
   {

@@ -101,7 +101,7 @@ namespace c.seams {
   }
 }
 
-// 公開の名前どうし: ambient の名前（人が ambient.go に書く名前）と、型の名前。形と本体を持つ例外の作る関数と、型の名前（決定 GO_ADR71）
+// 公開の名前どうし: ambient の名前（人が ambient.go に書く名前）と、型の名前。形と本体を持つ例外の作る関数と、型の名前（決定 GO_ADR20）
 namespace c.given {
   model Limits { max: int; }
   ambient limits: Limits;

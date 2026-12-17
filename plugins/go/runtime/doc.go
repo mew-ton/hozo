@@ -1,4 +1,4 @@
-// Package runtime は、hozoc が生成した Go のコードが import する型と関数を持つ（決定 GO_ADR63。持ち主は、このパッケージ）。
+// Package runtime は、hozoc が生成した Go のコードが import する型と関数を持つ（決定 GO_ADR10。持ち主は、このパッケージ）。
 //
 // Violation、ValidationError、CheckFormat の形は plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6、DBTxKey は plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8。
 // 生成したコードのヘッダに書く版（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「ファイル」）と合わせて互換を保つので、API を変えるときは
@@ -24,14 +24,14 @@
 // （タグに omitempty のないフィールド）のキーがない JSON と、nil を持てない Go の型の位置の null は、error（読み方の全体は、
 // 同じ要求の「読む側の決まり」）。
 //
-// JSON を何で読むか（Requirement.GO_REQ5 の「何で読むか」。決定 LANG_ADR80、GO_ADR97）: 読み手は、Go の標準ライブラリの
+// JSON を何で読むか（Requirement.GO_REQ5 の「何で読むか」。決定 LANG_ADR80、GO_ADR64）: 読み手は、Go の標準ライブラリの
 // encoding/json。UnmarshalJSON は、初めに json.Valid で、JSON として正しいことを確かめ、文字列（キーを含む）、数、真偽、日時の型の値と、
 // unknown の値の全体を、encoding/json で読む。構造体、インデックスの model のマップ、union のアームのオブジェクトは、UnmarshalJSON が自分で、キーと
 // 値に分ける。文字列の中の、字にならない並び（片方だけのサロゲート、UTF-8 として正しくないバイト）と、入れ子の深さの上限は、
 // encoding/json の扱い。同じキーを二度持つオブジェクトは、後の値を読み、前の値は、型で読まずに捨てる（union のアームを決める、
 // 印のキーと決め手のキーも。unknown の値の中は、encoding/json が、後の値を残す）。
 //
-//	func MarshalJSON(v any) ([]byte, error)          // v を JSON にする（書く側の決まりは、Requirement.GO_REQ5 の「書く側の決まり」。決定 GO_ADR95）
+//	func MarshalJSON(v any) ([]byte, error)          // v を JSON にする（書く側の決まりは、Requirement.GO_REQ5 の「書く側の決まり」。決定 GO_ADR20）
 //	func UnmarshalJSON(data []byte, dst any) error   // JSON の data を、dst（ポインタ）の指す先に読む。読めない値は、error
 //	type JSONArm struct { Type reflect.Type; Keys []string; Tag, Value string; Wrap bool }   // union のアーム一つと、見分け方
 //	type JSONConst struct { At int; Key, Value string }                                      // リテラルの型のフィールド一つ
@@ -59,7 +59,7 @@
 //
 // - `Call` は、生成したコードが呼ぶ: `args` を `Calls` に足し（呼ばれた順）、`Returns` か `Throws` が言われていれば、そのとおりに返す。言われていなくて、`impl` が `nil` でなければ、`impl` を呼んで、その結果を返す。`nil` なら、零値を返す（失敗は、ない）。
 // - `Returns` と `Throws` は、後に言った方が、効く。どちらも、すべての呼び出しに、同じ結果を返す。
-// - **呼び出しごとに、違う結果を返させるには、`ReturnsAt` と `ThrowsAt`**（`Fake` には、`ReturnsAt(n int, v R)` と `ThrowsAt(n int, err error)`。決定 GO_ADR29）。`n` は、何回目の呼び出しか（1 から数える）。その回だけ、言われた結果を返し、本物は、呼ばない。ほかの回は、`Returns` か `Throws`、どちらも言われていなければ、本物か、零値（今までどおり）。同じ回に、二度言えば、後に言った方が、効く。同じ流れの端を、二度呼ぶ流れ（`try` の外と中。繰り返しの中）で、「一度目は成功、二度目は失敗」を、言うためのもの。
+// - **呼び出しごとに、違う結果を返させるには、`ReturnsAt` と `ThrowsAt`**（`Fake` には、`ReturnsAt(n int, v R)` と `ThrowsAt(n int, err error)`。決定 GO_ADR31）。`n` は、何回目の呼び出しか（1 から数える）。その回だけ、言われた結果を返し、本物は、呼ばない。ほかの回は、`Returns` か `Throws`、どちらも言われていなければ、本物か、零値（今までどおり）。同じ回に、二度言えば、後に言った方が、効く。同じ流れの端を、二度呼ぶ流れ（`try` の外と中。繰り返しの中）で、「一度目は成功、二度目は失敗」を、言うためのもの。
 // - 零値のまま、使える。同時に呼ばれることは、守らない（テストの中で、一つの流れが呼ぶためのもの）。
 //
 // - 核の型 `date` と `time` の値の型も、ここに置く（plugins/go/spec/go.hozo の Requirement.GO_REQ4）。どちらも、時刻帯を持たず、`==` で比べられ、`encoding/json` では、文字列になる（`MarshalText` / `UnmarshalText`）。
@@ -69,7 +69,7 @@
 //	| `Date` | `date` | `0001-01-01` | `2006-01-02` | `NewDate(年, 月, 日)`、`DateOf(time.Time)`、`ParseDate(文字列)` | `Year` / `Month` / `Day`、`In(時刻帯)`（その日の 0 時）、`Compare`、`String` |
 //	| `TimeOfDay` | `time` | `00:00:00` | `15:04:05`。秒より細かい部分は、末尾の 0 を除いた小数部（読むときは、0〜9 桁） | `NewTimeOfDay(時, 分, 秒, ナノ秒)`、`TimeOfDayOf(time.Time)`、`ParseTimeOfDay(文字列)` | `Hour` / `Minute` / `Second` / `Nanosecond`、`SinceMidnight`、`Compare`、`String`、`Fixed`（小数部を、いつも 9 桁で書く） |
 //
-// - `Effect` と `Exception` は `types.go`、`ClassificationError` は `classify.go` と `wiring.go` が使う。`MustNarrow` と `MustNarrowTo` は、`wiring.go` の、述語で決まる分類のアームの頭が使う（決定 GO_ADR92）。`CaseError` は、`states.go` の、入口の確かめが使う: `Effect` は効果の FQN、`Param` は引数の名前、`Classify` は分類の FQN、`Want` は、引数の型が言うケース（型に書かれた順）、`Got` は、判定関数が返したケース。仕様の例外ではない（`Exception` を満たさない）。`ops.go` と `states.go` が `runtime` を import するのは、関数の引数か戻り値に、`date` か `time` があるときと、`states.go` が、入口の確かめを持つとき。
+// - `Effect` と `Exception` は `types.go`、`ClassificationError` は `classify.go` と `wiring.go` が使う。`MustNarrow` と `MustNarrowTo` は、`wiring.go` の、述語で決まる分類のアームの頭が使う（決定 GO_ADR23）。`CaseError` は、`states.go` の、入口の確かめが使う: `Effect` は効果の FQN、`Param` は引数の名前、`Classify` は分類の FQN、`Want` は、引数の型が言うケース（型に書かれた順）、`Got` は、判定関数が返したケース。仕様の例外ではない（`Exception` を満たさない）。`ops.go` と `states.go` が `runtime` を import するのは、関数の引数か戻り値に、`date` か `time` があるときと、`states.go` が、入口の確かめを持つとき。
 // - `MissingError` はなくした（plugins/go/spec/go.hozo の Requirement.GO_REQ7）。
 // - `runtime` には、標準の相乗りが使う型も置く: `Violation`、`ValidationError`、`CheckFormat` は `go-valid` のもの（持ち主は plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6）。`DBTxKey`（`ctx` が運ぶ DB のトランザクションの鍵。`struct { DB *sql.DB }`）は `go-sqlite` のもの（持ち主は plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8）。Go の出力が import するライブラリを一つにするため。`DBTxKey` は、それに加えて、同じ DB を使う二つの名前空間の出力が、同じ鍵を使うため（出力のパッケージごとの型では、共有できない）。
 // - API を変えるときは、生成したコードのヘッダに書く版（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「ファイル」）と合わせて互換を保つ。

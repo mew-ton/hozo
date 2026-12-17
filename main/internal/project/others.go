@@ -18,7 +18,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、設定の projects（main/docs/config.md「別の場所の定義」。決定 LANG_ADR404、LANG_ADR76、MAIN_ADR418）: 別の
+// このファイルは、設定の projects（main/docs/config.md「別の場所の定義」。決定 LANG_ADR404、LANG_ADR76、MAIN_ADR387）: 別の
 // プロジェクトを、その hozo.toml で解析し、相手の export の宣言と、署名の宣言だけを、読む側の解析に足す。
 
 // other は、projects で読んだ相手のプロジェクト一つ。

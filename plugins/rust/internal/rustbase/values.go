@@ -10,7 +10,7 @@ import (
 )
 
 // このファイルは、配線の本体の値（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8 の「値」）: Atom を Rust の式にする規則、型をそろえる式、
-// union に入れる値、リテラルの型のフィールド、省略可能を通るパス。式は、どの位置に置いても同じ形になる（決定 RUST_ADR24）。
+// union に入れる値、リテラルの型のフィールド、省略可能を通るパス。式は、どの位置に置いても同じ形になる（決定 RUST_ADR8）。
 
 // value は、書いている途中の式一つ。
 type value struct {

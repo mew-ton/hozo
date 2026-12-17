@@ -78,7 +78,7 @@ func TestUnknownJSON(t *testing.T) {
 	}
 
 	// 結果そのものが unknown: 文字列、数、真偽、配列、オブジェクトを、そのまま。数は、json.Number で読むので、倍精度が正確に
-	// 持てない整数（2^53 を超える）も、変わらない（plugins/go/spec/go.hozo の Requirement.GO_REQ5。決定 GO_ADR90）
+	// 持てない整数（2^53 を超える）も、変わらない（plugins/go/spec/go.hozo の Requirement.GO_REQ5。決定 GO_ADR64）
 	for _, value := range []string{`"text"`, `1.5`, `true`, `[1,"a"]`, `{"k":{"n":1}}`, `9007199254740993`, `{"k":[9007199254740993]}`} {
 		rec := post(h, "/echo", `{"data":`+value+`}`)
 		if body := strings.TrimSpace(rec.Body.String()); rec.Code != 200 || body != value {

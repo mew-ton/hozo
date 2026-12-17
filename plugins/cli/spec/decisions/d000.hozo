@@ -23,10 +23,10 @@ namespace hozo.decisions {
      *   要求を語彙のプラグインに移せば、コードが変わる。この決定は、使い方の決まりの持ち主を動かさない。
      * - **トランスパイラごとに違ってよい振る舞いは、約束のケースが、違ってよいと書く**。書いていなければ、違いは、トランスパイラの不具合。
      *
-     * この決定が一部を直す、ほかの持ち主の決定: GOCLI_ADR4、MAIN_ADR12（語彙 `cli` を、`go-cli` のマニフェストの `vocabulary` が配る、という部分）
+     * この決定が一部を直す、ほかの持ち主の決定: GOCLI_ADR4、MAIN_ADR1（語彙 `cli` を、`go-cli` のマニフェストの `vocabulary` が配る、という部分）
      *
      * @adr.context 語彙 `cli` の宣言は、Go の相乗り `go-cli` が、自分のマニフェストの `vocabulary` で配るファイル `plugins/go-cli/cli.hozo`
-     *   だった（決定 MAIN_ADR12、GOCLI_ADR4）。生成した CLI の振る舞いは、引数の読み方、終了コード、表示の形のような、言語によらないものも、
+     *   だった（決定 MAIN_ADR1、GOCLI_ADR4）。生成した CLI の振る舞いは、引数の読み方、終了コード、表示の形のような、言語によらないものも、
      *   `go-cli` の要求（`plugins/go-cli/spec/go-cli.hozo` の `GOCLI_REQ2`、`GOCLI_REQ4`、`GOCLI_REQ5`）が、Go のコードの形と同じ文の中に
      *   書いていた。Rust の相乗りを作るには、語彙を読むために、Rust のプロジェクトの設定に Go の相乗りを書くことになり、同じ振る舞いを、
      *   もう一度書くことになった。語彙 `http` と `valid` は、語彙のプラグインが、宣言と、言語によらない約束（`http.contracts`、
