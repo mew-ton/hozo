@@ -84,7 +84,7 @@ Go パッケージ間の実際の import 一覧と以下の境界ルールは、
 | `cli/spec/`、`apps/<ツール>/spec/` | 作り直し中の Rust 版 `hozoc` の仕様（`*.hozo`）と ADR |
 | `plugins/language/{docs,spec}/` | 本体とプラグインの契約（`ir.hozo`・`ir-spec.hozo`・`plugin.hozo`・`plugin-protocol.md`・`language.hozo`・`plugin-requirements.hozo`・`test-conventions.hozo`） |
 | `plugins/<名前>/spec/` | 各プラグインの語彙・要求・仕様（`*.hozo`）と ADR |
-| `editors/vscode/spec/` | VS Code 拡張と TextMate 文法の仕様（`vscode.hozo`）と ADR |
+| `editors/vscode/spec/decisions/` | VS Code 拡張の ADR |
 | `web/ide/spec/` | Web IDE フロントエンドの設計（`ide.hozo`）と ADR |
 
 ### 書き方の規約

@@ -787,7 +787,7 @@ DocComment の中身 = { 本文の行 } { タグの行 } ;
 | `override` の型は省略でき、省略は「型を変えない」。なくす書き方は `override f: never;` | デコレータを足すだけのときに元の型を重複記述させない。`never` は「入る値がない」と読める |
 | フィールドの既定値（`page: PosInt = 1`）をなくした | 値がないときの補完は境界の振る舞いであり、型ではなく境界デコレータ（`@http.default`、`@cli.default`）が担う |
 | `reads` `read` `as` `throw` `override` `export` は予約語。`never` と合わせた 7 語の綴りは仮 | 予約語 6 つは構文の骨（宣言頭・節頭・文頭・修飾）であり名詞位置ではない。`override`・`read` はフィールド名にも書ける |
-| `export` と `override` は予約語の表の「修飾」の行に置く | 宣言・フィールドの頭の前に置いて性質を足す語であり、シンタックスハイライトも分ける（`editors/vscode/spec/vscode.hozo`「TextMate の文法」） |
+| `export` と `override` は予約語の表の「修飾」の行に置く | 宣言・フィールドの頭の前に置いて性質を足す語であり、シンタックスハイライトも分ける（`editors/vscode/syntaxes/hozo.tmLanguage.json`） |
 | `export` を書けるのは op・型宣言・デコレータ宣言の前だけ | op の `export` は他名前空間からの呼び出し許可、型・デコレータの `export` は他プロジェクトへの公開印。`read fn` / `effect fn` / `ambient` / `state` / `namespace` / `bind` には意味がないため文法で閉じる |
 | `throws`・`catches`・`effects`・`reads` の並び区切りは `,`（`\|` は廃止） | いずれも「起きうることの集合」であり同じ区切りに統一。`\|` は型の選択（`int \| float`）、引数内の集合、`on` の後ろのケースに残す |
 | `exception`・`effect`・`read` は引数を持つ同じ形で書く（`exception X: T;` や括弧なし `effect` は廃止） | 配線から op と同じ形で使えるようにするため。例外の運ぶ値も引数として並べる |
