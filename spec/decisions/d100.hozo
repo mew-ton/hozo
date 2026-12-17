@@ -9,8 +9,6 @@ namespace hozo.decisions {
      * 決定 HTTP_ADR5 で直した仕様の、直し方: サンプル `order-app` の、外の仕組みの、依頼の model の 20 のフィールドは、すべて `@http.body`（どれも `@http.post` の経路）。コーパス `tests/corpus/design` の `requestPasswordReset` の入力の model は、`PasswordResetInput`（フィールドは `@http.body email: Email` 一つ）
      *
      * 別の案: 相手の API の実際の形に合わせて、一部を、ヘッダかクエリにする（冪等性のキーを、ヘッダにする、など）
-     *
-     * 持ち主: `tests/samples/order-app/external/`、`tests/corpus/design/server.hozo`
      */
     @adr.accepted
     REPO_ADR101;
@@ -19,8 +17,6 @@ namespace hozo.decisions {
      * サンプル `order-app` の `@prd.promise` の移し先（決定 LANG_ADR291）: 名前空間 `pact`（`vocab/pact.hozo`、`@pact.promise`）。デコレータの名前 `promise` は、README が、何度も名指しするので、変えていない
      *
      * 別の案: 名前空間を `promise` にして、デコレータの名前を変える（`@promise.made` など）。`order-app` の、業務の名前空間の一つに置く
-     *
-     * 持ち主: `tests/samples/order-app/vocab/pact.hozo`
      */
     @adr.accepted
     REPO_ADR107;
@@ -29,19 +25,9 @@ namespace hozo.decisions {
      * 決定の記録の写し（決定 DESIGN_ADR45、LANG_ADR295、DESIGN_ADR20、LANG_ADR296 の、最初の一切れ）の形: ファイルは `decisions/`。語彙の名前空間は `adr`（自前。決定 DESIGN_ADR20）、決定の分類は `hozo.decisions.Decision`（名前空間の名前は、こちらが付けた）。ケースの名前は `D<番号>`。確かめていない決定は、中身を言う名前（穴 39）。`@adr.decided` は、`@repeatable` にせず、一度の適用に、決定を並べる。付ける先は、op、model、状態、効果、`read`、例外、scalar、フィールド、`union`、`classify`、`decorator`、分類のケース（どの分類のものも）。タグと、`supersedes`、`proposed` の先は、対象のない分類のケース（`supersedes` は、決定 DESIGN_ADR25 で、なくした。状態の印は、5 つになった）。`@adr.said` は、利用者の言葉の、一部を、書かれたまま、抜いた（言い換えていない）。置き換えた側の MAIN_ADR139 は、MAIN_ADR161 の先として要る分だけの、短い写し。結んだ先: MAIN_ADR161・MAIN_ADR162 → `hozo.cli.build`、分類 `Flag`（書いたときは `Request`）と、内部の op `writeOrPreview`、`hozo.compiler` の五つのユースケース。MAIN_ADR163 → 分類 `Actor` と `serve`。DESIGN_ADR19 → 要求 `SingleBinary`。MAIN_ADR164 → `hozo.flows` の四つの流れと `hozo.toolchain.runTests`。MAIN_ADR160 → `diagnostics.hozo` の、自前の印の宣言。DESIGN_ADR20 → `adr` の、七つの印の宣言
      *
      * 別の案: 決定の分類を、名前空間ごとに分ける。`decided` を `@repeatable` にする。MAIN_ADR139 も、全文を写す。確かめていない決定に、仮の番号を振る
-     *
-     * 持ち主: `decisions/`
      */
     @adr.accepted
     REPO_ADR111;
-
-    /**
-     * 自己生成の道具（`internal/tools/selfgen`）と、同じ組み立てのテスト（`tests/generated_test.go`）は、ルートの `*.hozo` を、すべて、一時のディレクトリに写す（前は、`cli.hozo` だけ）。`hozo.toml` の `sources` を、読んでは、いない（道具は、このモジュールのパッケージを import しない決まり: `docs/packages.md`「依存の向き」）。ルートに、`sources` にない `.hozo` を置いても、害はない（`hozo.toml` が、読むファイルを決める）
-     *
-     * 別の案: `hozo.toml` の `sources` を読んで、そのファイルだけを写す
-     */
-    @adr.rejected
-    REPO_ADR112;
 
     /**
      * 設計書の §8.1 の `redirectOn` / `redirectToLogin` と、それを使う §11.1 の `fetchMe` / `fetchOrders` は、今の段階では扱わず、コーパスからも外す。
@@ -417,7 +403,7 @@ namespace hozo.decisions {
      * issue には、その点を閉じるのに要るものを、ラベル「要るもの: 判断」「要るもの: 設計」「要るもの: 確かめ」「要るもの: 作業」のうち、ちょうど一つで付ける。
      * 点が決まったら、決定を持ち主の `spec/decisions/` に足し、文書の `未決: #N` を消して文書を直し、issue を閉じる。
      *
-     * @adr.context 未決の点は、文書 `docs/open.md` の表に、一行ずつ並べていた（決定 REPO_ADR33）。問いの中身は、行が名指しする持ち主の文書の見出し
+     * @adr.context 未決の点は、文書 `docs/open.md` の表に、一行ずつ並べていた（以前の決定）。問いの中身は、行が名指しする持ち主の文書の見出し
      *   （「決めていないこと」「残る問い」）が持ち、持ち主のない点だけは、`docs/open.md` の見出しが持った。表は 240 行ほどになり、優先度と進み具合は、
      *   別に GitHub の issue が持っていたので、同じ点が、表の行と issue の二か所に書かれていた。
      * @adr.consequence 文書 `docs/open.md` は、ない。決定と文書の本文にある「`docs/open.md`「…」」は、書いた当時の置き場を指す。未決の点は、issue を
@@ -450,22 +436,6 @@ namespace hozo.decisions {
     REPO_ADR132;
 
     /**
-     * 今の版ではやらず、後の版で考える機能の issue には、ラベル「将来の機能」を付ける。付いていない issue は、今の版でやるか、まだ
-     * 決めていない。どの issue に付けるかは、利用者が決める。
-     *
-     * @adr.context issue のラベルは、閉じるのに要るもの（「要るもの: …」。決定 REPO_ADR131）と、優先度（「優先度: 最高」〜「低」）と、
-     *   「要相談」で、今の版でやらないことを言うものがなかった。「1.0 の後」は、issue の本文や決定の文に書くだけで、ラベルでは探せなかった。
-     *   最初に外へ出す版（1.0）の範囲は、決まっていない（#148）。
-     * @adr.consequence ラベルで「将来の機能」を除けば、今の版に向けて見る issue に絞れる。版の範囲（#148）を決める前でも、やらないと
-     *   決めたものから、順に付けられる。
-     * @adr.alternative 版の名前のラベル（「版: 1.0 の後」）にする: 今の版の範囲が決まっていないので、版の名前で言い切れない
-     * @adr.alternative マイルストーン（「1.0」と「1.0 の後」）を作る: 進み具合が数で見えるが、今の版に入れるものを、先に決める必要がある
-     * @adr.alternative 優先度のラベル「優先度: 低」で言う: 後でやることと、今の版でやらないことを、言い分けられない
-     */
-    @adr.deprecated
-    REPO_ADR133;
-
-    /**
      * 決定の状態の印を `adr.accepted` か `adr.rejected` に替えるのは、利用者が、自分の言葉で、決定を名指しして、認めた、または、却下した
      * ときだけ。その言葉が、決定を読む人の開ける所（このリポジトリの issue や pull request のコメントなど）にあれば、その場所を、タグ
      * adr.said に書いてから、印を替える（タグの意味は、ほかの持ち主の決定 DESIGN_ADR30）。言葉が会話の中にしかなければ、adr.said は書かず、
@@ -483,17 +453,17 @@ namespace hozo.decisions {
     REPO_ADR134;
 
     /**
-     * issue のラベルの付け方（決定 REPO_ADR133 の、ラベル「将来の機能」）は、設計の決定にしない。決定 REPO_ADR133 は、やめた決定（印
+     * issue のラベルの付け方（決定 廃止された決定 の、ラベル「将来の機能」）は、設計の決定にしない。決定 廃止された決定 は、やめた決定（印
      * adr.deprecated）にする。ラベルの付け方は、リポジトリで作業する人への進め方として、`CLAUDE.md`「未決の点は、issue に置く」にだけ置く。
      *
-     * @adr.context 決定 REPO_ADR133 は、後の版で考える機能の issue に、ラベル「将来の機能」を付けると決め、認めた決定として
+     * @adr.context 決定 廃止された決定 は、後の版で考える機能の issue に、ラベル「将来の機能」を付けると決め、認めた決定として
      *   `spec/decisions/d100.hozo` に置いていた。ラベルの付け方は、仕様の言語の設計にも、実装の設計にも効かない運用の決まりで、決定として
      *   残すと、決定を読む人と道具に、設計と関わらない文を読ませる。決定の番号は、1 から欠けずに続く決まり（`spec/decisions/README.md`
      *   「番号とファイル」）で、認めた決定の本文は書き直せないので、ケースを消さずに、印を替える。
-     * @adr.consequence ラベル「将来の機能」の付け方は、今までどおり続くが、決定でなく、`CLAUDE.md` の進め方の決まり。決定 REPO_ADR133 の
+     * @adr.consequence ラベル「将来の機能」の付け方は、今までどおり続くが、決定でなく、`CLAUDE.md` の進め方の決まり。決定 廃止された決定 の
      *   本文は、残る。ほかの運用の決まりの決定を、記録から外して番号を欠番にする整理は、#389 で一度だけ行う。
-     * @adr.alternative 決定 REPO_ADR133 を、認めた決定のまま残す: 設計と関わらない決まりが、決定の記録に残り続ける
-     * @adr.alternative 決定 REPO_ADR133 のケースを、すぐに消す: 決定の番号は欠けずに続く決まりで、欠番を許す決まりと検査の直しが、先に要る
+     * @adr.alternative 決定 廃止された決定 を、認めた決定のまま残す: 設計と関わらない決まりが、決定の記録に残り続ける
+     * @adr.alternative 決定 廃止された決定 のケースを、すぐに消す: 決定の番号は欠けずに続く決まりで、欠番を許す決まりと検査の直しが、先に要る
      */
     @adr.accepted
     REPO_ADR135;
@@ -513,7 +483,7 @@ namespace hozo.decisions {
      *   PRD の水準の概念と境界、それより先は要るようになったときだけ足す、の二つだけで、線を引く規則を決めていなかった（#287）。仕様の
      *   詳しさと、仕様から作れるテストとの関係は、決定 LANG_ADR439〜LANG_ADR445 と、テストの段の決定（LANG_ADR118 ほか）で、詳しさごとに
      *   決まった。
-     * @adr.consequence `docs/requirements.md`「仕様に書く範囲」の `未決: #287` は、この決定を指す形に直る。書き方の指針に、詳しさとハーネスの
+     * @adr.consequence `docs/requirements.md`「仕様に書く範囲」の未決（#287、解決済み）は、この決定を指す形になった。書き方の指針に、詳しさとハーネスの
      *   段の関係を書く。
      * @adr.alternative 線を規則で決める（例: 入口と状態の遷移は、必ず配線まで書く）: 守りたい強さは、節ごとに違い、既存のコードの
      *   書き起こしのように、詳しく書けない段から始めることもある
@@ -1477,7 +1447,7 @@ namespace hozo.decisions {
      *
      * @adr.context 印 adr.superseded と adr.deprecated に替えられるのは、印 adr.accepted の決定だけ（決定 REPO_ADR68）。印
      *   adr.rejected に替えるのは、利用者が、決定を名指しして却下したときだけだった（決定 REPO_ADR134）。認められる前に効かなく
-     *   なった決定には、替えられる印がなかった。例: トランスパイラ `go-valid` の決定 GOVALID_ADR5 は、マニフェストの鍵
+     *   なった決定には、替えられる印がなかった。例: トランスパイラ `go-valid` の以前の提案 は、マニフェストの鍵
      *   `requires_vocabulary` を書くプラグインを決めていたが、その鍵を、言語の決定 LANG_ADR99 がなくした。
      * @adr.consequence この決定より前に、印 adr.proposed から adr.superseded か adr.deprecated に替えた決定は、替え直さない。
      * @adr.alternative 印 adr.superseded か adr.deprecated に替える: 利用者が認めて効いていた決定と、認めないまま効かなくなった
@@ -1502,7 +1472,7 @@ namespace hozo.decisions {
      * - `disjoint` のアームの中の `try` と `match` も、同じ合図: アームが、一つの動作になっていない。受ける道や分かれ道を含めて、名前を
      *   持つ関数に分け、アームは、それを呼ぶ。
      *
-     * @adr.context 決定 LANG_ADR307 は、いくつかの条件で分かれるなら、条件を持つ一つのオブジェクトの分類にまとめる、と勧め、文法も、
+     * @adr.context 決定 LANG_ADR421 は、いくつかの条件で分かれるなら、条件を持つ一つのオブジェクトの分類にまとめる、と勧め、文法も、
      *   アームの本体に `match` を書かせなかった。勧めの置き場は「書き方の指針」としていたが、表に、その行は、なかった。決定 LANG_ADR421 で、
      *   文法は、入れ子を許す。
      * @adr.consequence 文法が許す入れ子のうち、勧めないものと、その直し方を、指針が持つ。深さは、点数の warning（決定 MAIN_ADR337）が
@@ -1527,7 +1497,7 @@ namespace hozo.decisions {
      * - **範囲。** 運び方の語彙は、hozoc がプロセスの外とやり取りする口に使う。IDE の画面と hozoc の間（WebSocket の JSON）と、MCP サーバーの
      *   運び方は、IDE を作るときに、運び方ごとの語彙と、それを解釈する Go のトランスパイラを、対で足す。プラグインの起動（hozoc の中の
      *   WASM の実行環境が、標準入力に要求の JSON を渡し、標準出力の JSON と終了コードを読む。`plugins/language/docs/plugin-protocol.md`
-     *   「起動」）は、プロセスの外とのやり取りではなく、対象ではない。その運び方は、`plugin-protocol.md`「起動」が持ち、仕様ではコメントで書く。
+     *   「起動」）は、プロセスの外とのやり取りではなく、対象ではない。その運び方は、`plugins/language/docs/plugin-protocol.md`「起動」が持ち、仕様ではコメントで書く。
      *
      * 例（決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、行末のコメントに書く）:
      *
@@ -1558,7 +1528,7 @@ namespace hozo.decisions {
      * @adr.consequence 語彙のプラグイン `toml`、`jsonrpc` と、トランスパイラ `go-toml`、`go-jsonrpc` が加わり、hozoc の、マニフェストと
      *   `hozo.toml` を読むコードと、言語サーバーの振り分けは、hozoc の自己生成（`make generate`）の対象になる。`plugin.hozo` の `Manifest`、
      *   `CoverageTable` などの、省いたときの値を持つフィールドは、省略可能でなくなる。`lsp.hozo` の自前の `request`、`notification` の
-     *   デコレータは、語彙 `jsonrpc` のデコレータに置き換わる。`plugin.hozo` の穴 18 は、穴ではなくなり、`plugin-protocol.md`「起動」を
+     *   デコレータは、語彙 `jsonrpc` のデコレータに置き換わる。`plugin.hozo` の穴 18 は、穴ではなくなり、`plugins/language/docs/plugin-protocol.md`「起動」を
      *   指すコメントになる。
      * @adr.alternative 語彙を足さず、言えない所はコメントに書く: hozoc の設定を読むコードと振り分けが手書きのまま残り、自分の仕様が、
      *   設計の正（SSOT）として欠ける

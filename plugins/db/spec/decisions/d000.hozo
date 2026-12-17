@@ -1,145 +1,74 @@
-// 語彙のプラグイン db の決定の記録（DB_ADR1〜DB_ADR32）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン db の決定の記録（DB の 1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン db の決定。DB_ADR1〜DB_ADR32 */
+  /** 語彙のプラグイン db の決定。DB の 1〜99 番台 */
   classify Decision000 of never {
     /**
-     * 読む op は、`@db.find(表, "列")` / `@db.list(表, "列")` / `@db.list(表)` で、表を状態の名前で、列を文字列で名指しする。デコレータが `reads` を運ぶので、op は `reads` を書かない。`go-sqlite` の、引数の型と等しい型のフィールドを列に結ぶ規則と、`reads`・効果の宛先・戻り値の型から SQL を選ぶ五つの規則は、やめた
-     *
-     * 持ち主: `docs/vocab.md`「`db` の読み書きのデコレータ」、`docs/plugin-go-sqlite.md`「op の中身」
-     */
-    @adr.superseded(Decision000.DB_ADR10)
-    DB_ADR1;
-
-    /**
-     * 書く方は、効果の宣言が、表に何をするかを `@db.insert(表)` / `@db.update(表)` / `@db.delete(表, "列")` で言う。表は、効果の宛先から読まずに、デコレータの引数でもう一度名指しする（出力を決めるのはデコレータの引数だけ。一つの効果が複数の状態に触れ、表がその一部であることがある: 状態の分類の遷移）。`@db.update` が書き換える行は、model の `@db.key` のフィールドで選ぶ
-     *
-     * 持ち主: 同上
-     */
-    @adr.superseded(Decision000.DB_ADR12)
-    DB_ADR2;
-
-    /**
      * op は、行う効果を `@db.effects(e₁, …)` で並べる。デコレータが `effects` を運ぶので、op は `effects` を書かない。二つ以上なら、書いた順の、一つのトランザクション（すべてか、何もなしか）。n 番目の効果が、op の n 番目の引数を受け取る: `insert` / `update` の効果は表の model の行、`delete` の効果は名指しした列の型の値
-     *
-     * 持ち主: `docs/plugin-go-sqlite.md`「op の中身」「トランザクション」
      */
     @adr.accepted
     DB_ADR3;
 
     /**
-     * 列は、デコレータごとに一つ（引数 `column: string`。`list` では省ける）。複数の列の条件は、要るサンプルが出るまで決めない（そのときは型を `string \| string[]` に広げ、今の書き方はそのまま通る）。引数の名前は、予約語の `by` を避けて `column`
-     *
-     * 持ち主: `docs/vocab.md`「`db` の読み書きのデコレータ」
-     */
-    @adr.superseded(Decision000.DB_ADR10)
-    DB_ADR4;
-
-    /**
      * 表は、状態に `@db.table(<要素の model>)` を付けて言う。グローバルのデコレータ `db`（`@db state …`）は、なくす。状態の要素の型が、その model と違えば、トランスパイラの error
-     *
-     * 持ち主: `docs/vocab.md`「`db` の表と、しまい方」、`docs/plugin-go-sqlite.md`「表」
      */
     @adr.accepted
     DB_ADR5;
 
     /**
      * 表の model のフィールドは、しまい方のデコレータを、ちょうど一つ持つ（なければ、トランスパイラの error）: `@db.text` / `@db.int` / `@db.float` / `@db.bool` / `@db.time` / `@db.json`。名前は語彙が決めた、保存先の製品に依らない種類。`CREATE TABLE` の列の型と、値の読み書きは、このデコレータだけで決まり、フィールドの型は、種類に合うかの検査にだけ使う。一つの種類の中で、型によって変え方が分かれるなら、型で分けずに種類を足す（`Duration` は、`int` と同じ変え方で済むので、`@db.int`）。`@db.key` / `@db.unique` / `@db.ref` は変えない。列の名前は、フィールドの名前
-     *
-     * 持ち主: `docs/vocab.md`「`db` の表と、しまい方」、`docs/plugin-go-sqlite.md`「しまい方」
      */
     @adr.accepted
     DB_ADR6;
 
     /**
-     * 列が値を持たなくてよいことは、表の model のフィールドの `@db.nullable` が言う。付けていない列は、どれも `NOT NULL`。`NOT NULL` を、フィールドの型（省略可能でない）から決めることは、やめた。型は、整合の検査にだけ使う: 省略可能でないフィールドの `@db.nullable` も、`@db.nullable` のない省略可能なフィールドも、トランスパイラの error。`@db.nullable` の列では、値のない省略可能な値（Go の `nil` のポインタ、スライス、マップ）を `NULL` で書き（`@db.json` でも、JSON の `null` という文字列にしない）、`NULL` を読めるのは、その列だけ。GOHTTP_ADR3 が未決に置いた「省略可能な列（`NOT NULL`）」を閉じる
-     *
-     * 持ち主: `docs/vocab.md`「`db` の表と、しまい方」、`docs/plugin-go-sqlite.md`「表」「補助」
-     *
-     * この決定が一部を直す、ほかの持ち主の決定: GOHTTP_ADR3
-     */
-    @adr.superseded(Decision000.DB_ADR9)
-    DB_ADR7;
-
-    /**
-     * `db` の語彙の読む側を、書く側と同じ二段にする。`@db.find(表, "列")` / `@db.list(表, "列")` / `@db.list(表)` は、`read` の宣言に付け（`for read`。節は持たない）、op は、行う `read` を `@db.reads(<read>, …)` で並べる（`decorator reads(...targets: any read) for op reads targets;`。`reads` を op に運ぶのは、このデコレータ）。表は、`read` の `on <状態>` に書いてあっても、デコレータの引数でもう一度名指しし（DB_ADR2 と同じ理由）、食い違いは、トランスパイラの error。DB_ADR1 の「読む op は、`@db.find` / `@db.list` で、表と列を名指しする。デコレータが `reads` を運ぶ」を置き換える: `@db.find` / `@db.list` を op に付ける形は、なくなる
-     *
-     * 持ち主: `docs/vocab.md`「`db` の読み書きのデコレータ」、`docs/plugin-go-sqlite.md`「op の中身」
-     */
-    @adr.superseded(Decision000.DB_ADR10)
-    @adr.amends(Decision000.DB_ADR1)
-    DB_ADR8;
-
-    /**
-     * `db` の語彙の表: `@db.table` は引数を持たず、表の行の model は、状態の要素の型（DB_ADR5 の「`@db.table(<要素の model>)` で、もう一度名指しする」を置き換える）。`@db.nullable` は、なくす: 列が値を持たなくてよいかは、フィールドの型の `?` が言う。型に書いてあることで、当てるのではない（DB_ADR7 を置き換える）。しまい方のデコレータ（DB_ADR6）は、そのまま: 表の model のフィールドは、ちょうど一つ持ち、しまい方は、型からは当てない
-     *
-     * 持ち主: `docs/vocab.md`「`db` の表と、しまい方」、`docs/plugin-go-sqlite.md`「表」「しまい方」
+     * `db` の語彙の表: `@db.table` は引数を持たず、表の行の model は、状態の要素の型（DB_ADR5 の「`@db.table(<要素の model>)` で、もう一度名指しする」を置き換える）。`@db.nullable` は、なくす: 列が値を持たなくてよいかは、フィールドの型の `?` が言う。型に書いてあることで、当てるのではない（以前の決定 を置き換える）。しまい方のデコレータ（DB_ADR6）は、そのまま: 表の model のフィールドは、ちょうど一つ持ち、しまい方は、型からは当てない
      */
     @adr.accepted
     @adr.amends(Decision000.DB_ADR5)
     DB_ADR9;
 
     /**
-     * `db` の語彙の読む側: `@db.find` / `@db.list` は、引数を持たず、`read` の宣言に付ける。表は、宣言の `on` の状態。列は、`read` の引数の名前（表の model の、同じ名前のフィールド。なければ、トランスパイラの error）。引数が二つ以上なら、どの列も同じ行（かつ）。`@db.list` は、引数がなければ、すべての行。結果の型は、`find` が `M?`、`list` が `M[]`。`@db.reads`（op が、行う `read` を並べる）は、なくす: op は、`read` を呼ぶ配線。DB_ADR1、DB_ADR4（列は、デコレータごとに一つの `column: string`）、DB_ADR8、GOSQL_ADR6（`read` を二つ以上並べた op と、戻り値の型の未決）を置き換える。GOSQL_ADR6 の未決は、なくなった: 複数の `read` を使う op は、それらを呼ぶ配線で、返す値は、配線か、人が書く葉が作る
-     *
-     * 持ち主: `docs/vocab.md`「`db` の read と効果」、`docs/plugin-go-sqlite.md`「read の中身」
+     * `db` の語彙の読む側: `@db.find` / `@db.list` は、引数を持たず、`read` の宣言に付ける。表は、宣言の `on` の状態。列は、`read` の引数の名前（表の model の、同じ名前のフィールド。なければ、トランスパイラの error）。引数が二つ以上なら、どの列も同じ行（かつ）。`@db.list` は、引数がなければ、すべての行。結果の型は、`find` が `M?`、`list` が `M[]`。`@db.reads`（op が、行う `read` を並べる）は、なくす: op は、`read` を呼ぶ配線。以前の決定（列は、デコレータごとに一つの `column: string`）、以前の決定（`read` を二つ以上並べた op と、戻り値の型の未決）を置き換える。以前の決定 の未決は、なくなった: 複数の `read` を使う op は、それらを呼ぶ配線で、返す値は、配線か、人が書く葉が作る
      */
     @adr.accepted
     DB_ADR10;
 
     /**
      * `db` の語彙の、`read` に足すデコレータ二つ。`@db.where(column, value)`: 引数にならない、決まった値の条件（列がリテラルと同じ）。`@repeatable` で、いくつでも書け、引数の条件と合わせて、どれも満たす行。同じ列を二度は書けない。`@db.latest(column)`: 列の新しい順（値の大きい順。同じ値なら、後から足した行が先。値のない行は最後）。`list` に足せば、その順のすべての行。`find` に足せば、条件に合う行のうち、いちばん新しい一行。列のしまい方は `time` / `int` / `float` だけ。**`find` は、一行に決まらなければ error**: 条件の列（引数と `where`）が、表の model の `@db.key` のすべてか、`@db.unique` の列を含むか、`latest` が付いている
-     *
-     * 持ち主: `docs/plugin-go-sqlite.md`「read の中身」
      */
     @adr.accepted
     DB_ADR11;
 
     /**
-     * `db` の語彙の書く側: `@db.insert` / `@db.update` / `@db.delete` は、引数を持たず、効果の宣言に付ける。表は、効果の宛先の状態で、操作が合わなければ error（`insert` は `.post`、`update` は `.put`、`delete` は `.delete`）。`insert` と `update` の効果の引数は、表の model の行一つ。`delete` は、引数の名前が列で、どの列も同じ行を消す。分類の遷移を宛先にする効果には、付けられない（どの表に何をするかが、宣言から決まらない。人が書く）。`@db.effects`（op が、行う効果を並べる）は、なくす: op は、効果を呼ぶ配線。DB_ADR2（表を、デコレータの引数でもう一度名指しする。遷移の効果にも付けられる）と、DB_ADR3 の「op は、行う効果を `@db.effects` で並べ、n 番目の効果が n 番目の引数を受け取る」を置き換える。引数のない `@db.delete`（すべての行を消す）は、まだ決めていない（決まるまで error）
-     *
-     * 持ち主: `docs/vocab.md`「`db` の read と効果」、`docs/plugin-go-sqlite.md`「効果の中身」
+     * `db` の語彙の書く側: `@db.insert` / `@db.update` / `@db.delete` は、引数を持たず、効果の宣言に付ける。表は、効果の宛先の状態で、操作が合わなければ error（`insert` は `.post`、`update` は `.put`、`delete` は `.delete`）。`insert` と `update` の効果の引数は、表の model の行一つ。`delete` は、引数の名前が列で、どの列も同じ行を消す。分類の遷移を宛先にする効果には、付けられない（どの表に何をするかが、宣言から決まらない。人が書く）。`@db.effects`（op が、行う効果を並べる）は、なくす: op は、効果を呼ぶ配線。以前の決定（表を、デコレータの引数でもう一度名指しする。遷移の効果にも付けられる）と、DB_ADR3 の「op は、行う効果を `@db.effects` で並べ、n 番目の効果が n 番目の引数を受け取る」を置き換える。引数のない `@db.delete`（すべての行を消す）は、まだ決めていない（決まるまで error）
      */
     @adr.accepted
     @adr.amends(Decision000.DB_ADR3)
     DB_ADR12;
 
     /**
-     * `db` の語彙に、`@db.conflict(<例外>)` を足す。効果に付ける: その効果が、表の一意の制約（キーを含む）に当たったら、名指しした例外を投げる（`@db.insert @db.conflict(EmailTaken) effect fn createUser(user: User): throws EmailTaken effects users.post;`）。例外は、効果ごとに一つ。出力を決めるのは、デコレータの引数だけ（LANG_ADR20 の、推論しない）。例外が引数を持つときは、エラー（プラグインは、値を埋められない）: 引数を持つ例外を投げる効果は、デコレータを付けずに、人が書く。採らなかった案: フィールドの `@db.unique(EmailTaken)` に書く（制約ごとに、例外を分けられるが、どの効果が投げるかを、表の model から導くことになる。要る例が出たら、足す）。語彙には足さず、人が書く
-     *
-     * 持ち主: `docs/vocab.md`「`db` の read と効果」、`docs/plugin-go-sqlite.md`「効果の中身」
+     * `db` の語彙に、`@db.conflict(<例外>)` を足す。効果に付ける: その効果が、表の一意の制約（キーを含む）に当たったら、名指しした例外を投げる（`@db.insert @db.conflict(EmailTaken) effect fn createUser(user: User): throws EmailTaken effects users.post;`）。例外は、効果ごとに一つ。出力を決めるのは、デコレータの引数だけ（LANG_ADR22 の、推論しない）。例外が引数を持つときは、エラー（プラグインは、値を埋められない）: 引数を持つ例外を投げる効果は、デコレータを付けずに、人が書く。採らなかった案: フィールドの `@db.unique(EmailTaken)` に書く（制約ごとに、例外を分けられるが、どの効果が投げるかを、表の model から導くことになる。要る例が出たら、足す）。語彙には足さず、人が書く
      */
     @adr.accepted
     DB_ADR13;
 
     /**
-     * `db` の語彙の、しまい方の検査（表の model のフィールドが、しまい方を、ちょうど一つ持つこと。しまい方が、型に合うこと。`@db.latest` の列のしまい方。今の GOSQL-16、17、27 と、列にできない型の GOSQL-3）も、語彙のプラグイン `db` が、出力の単位に依らず、求める（同 HTTP_ADR5 を、`db` にも、そのまま当てる）。しまい方を書いていない、手書きの仕様（サンプル `order-app` の `domain/`、コーパス `design`、`view`）は、仕様の側を直す。理由: しまい方は、保存先の製品に依らない語彙で、「足りないもの」の扱いを、`http`（場所のデコレータ: HTTP-3）と、一つに揃える。表を言いながら、列にできない型を持つ仕様が、表を出す単位を足すまで、見えないままになることを、なくす。採らなかった案: しまい方は、表を出すトランスパイラ（`go-sqlite`）が求める（設計だけの段階の仕様は、表、キー、参照までを言えば足りる、とする）
-     *
-     * 持ち主: `docs/plugin-db.md`
-     */
-    @adr.superseded(Decision000.DB_ADR15)
-    DB_ADR14;
-
-    /**
-     * DB_ADR14 を置き換える。語彙のプラグインが、出力の単位に依らず求めるのは、**論理の決まり**（`http`: 経路と、入力の場所。`db`: 表、キー、参照、`read` と効果の条件）。**物理の決まり**（`db` の、列へのしまい方: フィールドが、しまい方を、ちょうど一つ持つこと、型に合うこと、`@db.latest` の列のしまい方、列にできない型。GOSQL-3、16、17、27）は、その表を、保存先に出すトランスパイラ（`go-sqlite`）が、求める。設計だけの段階の仕様は、しまい方を書かなくてよい（サンプル `order-app` の README「書けたが、書かなかったもの」の G1 は、そのまま）。HTTP_ADR5 は、論理の決まりについて、そのまま。理由: 設計の段階でしまい方を求めると、通すためだけに、入れ子の値（model、配列、union）へ `@db.json` を付けることになる（関係の形のしまい方は、今の語彙にない）。それは、構造の設計の不備を、暫定で避けるだけになりうる。保存先を選ぶまで求めなければ、その判断を、実際に列を設計するときにできる。DB_ADR14 は、`order-app` の README が、しまい方を、意図して書いていないこと（G1）を、確かめずに勧めた案だった。採らなかった案: DB_ADR14 のまま求め、`order-app` の 104 のフィールドにしまい方を書き、union を `@db.json` の列にしまえるようにして、README に、意図した選択と書く。利用者の言葉: 「`@db.json` にするのも許容してよいのだが、一方でそれは構造設計不備を暫定的に回避しているだけでは？」
-     *
-     * 持ち主: `docs/plugin-db.md`「しまい方」
+     * 以前の決定 を置き換える。語彙のプラグインが、出力の単位に依らず求めるのは、**論理の決まり**（`http`: 経路と、入力の場所。`db`: 表、キー、参照、`read` と効果の条件）。**物理の決まり**（`db` の、列へのしまい方: フィールドが、しまい方を、ちょうど一つ持つこと、型に合うこと、`@db.latest` の列のしまい方、列にできない型。GOSQL-3、16、17、27）は、その表を、保存先に出すトランスパイラ（`go-sqlite`）が、求める。設計だけの段階の仕様は、しまい方を書かなくてよい（サンプル `order-app` の README「書けたが、書かなかったもの」の G1 は、そのまま）。HTTP_ADR5 は、論理の決まりについて、そのまま。理由: 設計の段階でしまい方を求めると、通すためだけに、入れ子の値（model、配列、union）へ `@db.json` を付けることになる（関係の形のしまい方は、今の語彙にない）。それは、構造の設計の不備を、暫定で避けるだけになりうる。保存先を選ぶまで求めなければ、その判断を、実際に列を設計するときにできる。以前の決定 は、`order-app` の README が、しまい方を、意図して書いていないこと（G1）を、確かめずに勧めた案だった。採らなかった案: 以前の決定 のまま求め、`order-app` の 104 のフィールドにしまい方を書き、union を `@db.json` の列にしまえるようにして、README に、意図した選択と書く。利用者の言葉: 「`@db.json` にするのも許容してよいのだが、一方でそれは構造設計不備を暫定的に回避しているだけでは？」
      */
     @adr.accepted
     DB_ADR15;
 
     /**
      * 語彙 `db` の、しまい方の名前と、`go-sqlite` が保存する値の形を、今のままにする: `@db.datetime`（瞬間）、`@db.date`、`@db.time`（一日の中の時刻）は、核の型の名前と、一対一。`go-sqlite` は、三つとも `TEXT` で、文字列の順が、値の順になる形（時刻の小数部は、いつも 9 桁）で入れる。`@db.conflict` は、`@db.insert` か `@db.update` を持つ効果に付け、一意の違反は、エラーの文面（`UNIQUE constraint failed` を含むか）で見分け、返す例外は、もとのエラーを包まない。理由: 型の名前と、しまい方の名前が、そろう。値の形は、どのドライバでも、同じに読み書きできる。文面で見分けるのは、弱いが、ドライバを固定せずに済み、変えるとしても、生成するコードの中の話で、仕様の書き方は、変わらない。値の形は、物理の決まり（DB_ADR15）なので、ほかの保存先のトランスパイラは、別の形を選べる。採らなかった案: ドライバのエラーの型で見分ける。時刻を、数で入れる
-     *
-     * 持ち主: `docs/vocab.md`「`db` の表と、しまい方」、`docs/plugin-go-sqlite.md`「しまい方」「効果の中身」
      */
     @adr.accepted
     DB_ADR16;
 
     /**
-     * GOSQL-* の仕分け: デコレータと宣言の整合の検査 19 個を、DB-1〜DB-19 に移し、番号は、もとの順のまま、1 から詰めて振り直した（対応は `docs/plugin-go-sqlite.md`「診断」の「欠番」）。残したのは、しまい方の四つ（利用者が、確かめた: 決定 DB_ADR15）と、GOSQL-4、GOSQL-6、GOSQL-29（継ぎ目の実装を置くファイルがない: Go の出力の都合）、GOSQL-33（`throws` に、`@db.conflict` が名指ししていない例外: `docs/vocab.md` は、決まりとして言っていない。投げられないのは、このトランスパイラ）。GOSQL-15 の「キーでない列を一つも持たない」（書き換えるものがない）は、キーがないことと一緒に、移した
+     * GOSQL-* の仕分け: デコレータと宣言の整合の検査 19 個を、DB-1〜DB-19 に移し、番号は、もとの順のまま、1 から詰めて振り直した（対応は `plugins/go-sqlite/docs/plugin-go-sqlite.md`「診断」の「欠番」）。残したのは、しまい方の四つ（利用者が、確かめた: 決定 DB_ADR15）と、GOSQL-4、GOSQL-6、GOSQL-29（継ぎ目の実装を置くファイルがない: Go の出力の都合）、GOSQL-33（`throws` に、`@db.conflict` が名指ししていない例外: `main/docs/vocab.md` は、決まりとして言っていない。投げられないのは、このトランスパイラ）。GOSQL-15 の「キーでない列を一つも持たない」（書き換えるものがない）は、キーがないことと一緒に、移した
      *
      * 別の案: GOSQL-33 も、語彙の決まりとして移す（デコレータで中身が決まる効果は、ほかの例外を投げない）。GOSQL-15 の「キーでない列がない」は、SQL の都合として、`go-sqlite` に残す
      */
@@ -259,28 +188,6 @@ namespace hozo.decisions {
     DB_ADR24;
 
     /**
-     * 表の model のフィールドの型が、union（`arms`）か、union を中に持つ型で、しまい方が `@db.json` なら、断らずに、warning を一つ返す。
-     * 列の中の形は、`language.contracts.Base.UnionJSON`（ほかの持ち主の決定 GOHTTP_ADR9、LANG_ADR102）で、書き、読む。中に、JSON から
-     * 読めない union（`Base.UnionJSON` の三つの条件を満たさないもの）があれば、断る（しまっても、読み戻せない）。どちらも、語彙のプラグイン
-     * `db` が確かめる、言語と保存先に依らない決まり。
-     * この決定を置き換えた、ほかの持ち主の決定: GOSQL_ADR18
-     *
-     * warning にするのは、union を JSON の列にしまうことが、設計の不備（アームごとに、別の表や列に分けて持つべき形）を、見えなくしうる
-     * から。値を、保存先の上で条件にして引けない。
-     *
-     * @adr.context `go-sqlite` は、union を中に持つ型のフィールドを、どのしまい方でも断っていた（GOSQL_REQ13。理由は、JSON での union の形を
-     *   決めていない、だった）。union の JSON の形は、`Base.UnionJSON` が決めていて、`@db.json` の列の中は `Base.JSON` の形（決定 DB_ADR24）。
-     *   入れ子の値を、関係の形（子の表、列に開く）でしまう語彙は、ない（`plugins/db/spec/db.hozo` の頭のコメント。未決: #134）。
-     * @adr.consequence union を持つフィールドは、`@db.json` でしまえるが、warning が出る。新しい要求（warning と、読めない union の error）が、
-     *   語彙 `db` に増える。`go-sqlite` の GOSQL_REQ13 は、欠番になる（この決定を受けた、ほかの持ち主の決定が要る）。
-     * @adr.alternative 断らず、知らせもしない: JSON の列が、union をしまう逃げ道になり、設計の不備が見えなくなる
-     * @adr.alternative 断ったままにする: union の JSON の形は決まっていて、読み書きはできるので、しまえない理由が、設計の勧めのほかに
-     *   ない。勧めは、warning で足りる
-     */
-    @adr.superseded
-    DB_ADR25;
-
-    /**
      * `read` の条件は、デコレータ `where` 一つで、SQL の `WHERE 列 演算子 値` と同じ並び（列、演算子、値）で書く。演算子は、語彙 `db` が配る
      * 列挙 `db.Op`: `Eq`（`=`）、`Ne`（`<>`）、`Lt`（`<`）、`Le`（`<=`）、`Gt`（`>`）、`Ge`（`>=`）、`In`（`IN`）、`NotIn`（`NOT IN`）、`IsNull`（`IS NULL`）、
      * `IsNotNull`（`IS NOT NULL`）。条件は、どれも `AND` でつなぐ。
@@ -393,6 +300,7 @@ namespace hozo.decisions {
      */
     @adr.accepted
     DB_ADR28;
+
     /**
      * しまい方に `bytes`（`@db.bytes`）を足す。核の型 `bytes`（決定 LANG_ADR446）のフィールドを、保存先の製品の、バイト列の列の型
      * （SQLite の `BLOB`、PostgreSQL の `BYTEA`、MySQL の `LONGBLOB` など）にしまう。付けられるのは、型が `bytes`（と、元が `bytes`
@@ -415,6 +323,7 @@ namespace hozo.decisions {
      */
     @adr.accepted
     DB_ADR29;
+
     /**
      * 一つのアプリ（`hozo.toml` の単位。決定 MAIN_ADR361）の状態は、すべて、一つのデータベースに置く。データベースを複数
      * 持つことは、今は扱わない。だから、`@db.transaction` の op がすることは、どの名前空間の状態でも、同じ一つのトランザクションに
@@ -438,6 +347,7 @@ namespace hozo.decisions {
      */
     @adr.accepted
     DB_ADR30;
+
     /**
      * `@db.transaction` の op の中から、外部の仕組み（単位の外の op。決定 MAIN_ADR361）を呼ぶことは、制限しない。検査器も、
      * 語彙を読むプラグインも、断らず、知らせない。ただし、勧めない: 外部の仕組みにしたことは、トランザクションが取り消されても、

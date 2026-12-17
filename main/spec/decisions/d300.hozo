@@ -9,7 +9,7 @@ namespace hozo.decisions {
      * どの単位（`hozo.toml` の `[[emit]]`。MAIN_ADR307）の対象でもない名前空間は出力しない。仕様はコードを生成しない部分（人の操作、外部のシステム）を含んでよく、設定なしでも検査できる
      *
      * 元の節: §1、§4.5
-     * 持ち主: `docs/config.md`「単位の対象」、`docs/requirements.md`「モデルが先」
+     * 持ち主: `main/docs/config.md`「単位の対象」、`docs/requirements.md`「モデルが先」
      */
     @adr.accepted
     MAIN_ADR306;
@@ -18,43 +18,10 @@ namespace hozo.decisions {
      * `hozo.toml` は、名前空間ごとのテーブル（`language` / `plugins` / `out` と、子への継承）をやめ、出力の単位 `[[emit]]`（`in` / `namespace` / `transpilers` / `out`）の一覧にする。プラグインは入れるもので、一つ以上のトランスパイラを提供し、設定はトランスパイラを名前で選ぶ。言語はトランスパイラが持ち、一つの単位の中でそろえる。単位は `namespace` とその子孫を対象にし、別の単位が書いた子孫は外れる。同じ名前空間を複数の単位に書け、単位は互いに独立に出力する
      *
      * 元の節: §4.5（`hozo.toml` の例、継承、使えない名前空間の名前）、§4.6（マニフェストの `language` と `[emit]`、要求）
-     * 持ち主: `docs/config.md`「形」「単位」「基底と相乗り」「単位の対象」「in」、`docs/plugin-protocol.md`「マニフェスト」「探索」
+     * 持ち主: `main/docs/config.md`「形」「単位」「基底と相乗り」「単位の対象」「in」、`plugins/language/docs/plugin-protocol.md`「マニフェスト」「探索」
      */
     @adr.accepted
     MAIN_ADR307;
-
-    /**
-     * ユースケース write（書き出す）の担い手に、Ci を入れない。
-     * 出どころは、docs/open.md「聞かずに決めて、確かめていない決定」の、hozoc の担い手の行。
-     *
-     * @adr.context MAIN_ADR161 の理由に、例として書いた言い方（「CI は、検査する」「人と AI は、書き出す」）を、写した。文書に、根拠は、ない。
-     * @adr.alternative Ci を、write にも入れる（CI が、ビルドの中でコードを書き出す使い方は、ありえる）
-     */
-    @adr.superseded(Decision200.MAIN_ADR264)
-    MAIN_ADR324;
-
-    /**
-     * 業務の流れは、新しいファイル flows.hozo に書き、流れに、担い手は、結ばない。
-     * hozo.flows と hozo.toolchain は、単位に入れない。
-     * 出どころは、docs/open.md「聞かずに決めて、確かめていない決定」の、hozoc の業務の流れの行。
-     *
-     * @adr.alternative 流れを cli.hozo に書く
-     * @adr.alternative 流れにも、担い手を結ぶ印を足す
-     * @adr.alternative go-design を並べて、流れのテストの口を出す
-     */
-    @adr.superseded(Decision200.MAIN_ADR265)
-    MAIN_ADR325;
-
-    /**
-     * 生成物の置き場は internal/gen/hozo/compiler、Go のパッケージ名は compiler。仕様のファイルは cli.hozo のまま。
-     * 出どころは、docs/open.md「聞かずに決めて、確かめていない決定」の、名前空間を付け直したときの行。
-     *
-     * @adr.context 後で、hozo.plugin、hozo.ide が、横に並ぶ形にする。
-     * @adr.alternative 置き場を internal/gen/hozoc のままにする
-     * @adr.alternative 仕様のファイルを hozo/compiler.hozo に移す
-     */
-    @adr.superseded(Decision200.MAIN_ADR263)
-    MAIN_ADR326;
 
     /**
      * 配線の本体の入れ子の深さを、点数で測り、上限を超えたら、warning にする。
@@ -151,13 +118,13 @@ namespace hozo.decisions {
      *
      * この決定が一部を直す、ほかの持ち主の決定: LANG_ADR65
      *
-     * @adr.context 決定 MAIN_ADR138 は、言語サーバーが、クライアントが許したときだけプラグインを起動するとし（`main/spec/lsp.hozo` の
+     * @adr.context 以前の決定 は、言語サーバーが、クライアントが許したときだけプラグインを起動するとし（`main/spec/lsp.hozo` の
      *   `Requirement.Permission`。`initializationOptions.pluginChecks`、既定は許していない）、VS Code 拡張は、信頼されたワークスペースのとき
      *   だけ許していた。プラグインが利用者と同じ権限で動いていた頃の決定で、プラグインを探す場所の一つ目がプロジェクトの中なので、
      *   リポジトリを開くだけで、そのリポジトリが選んだコードが、利用者の権限で動くのを防ぐためだった。その後、サンドボックスが入った。
-     *   決定 LANG_ADR65（プラグインの答えのキャッシュを後に回す決定）は、そのとき、「言語サーバーの縛り（MAIN_ADR138）は、段 4 では、
+     *   決定 LANG_ADR65（プラグインの答えのキャッシュを後に回す決定）は、そのとき、「言語サーバーの縛り（以前の決定）は、段 4 では、
      *   変えない」としていた。この決定は、その一文を直す。プラグインが使うメモリと時間の上限は、まだない（#163）。
-     * @adr.consequence 決定 MAIN_ADR138 は、この決定で置き換わり、許しの口の細部を決めた決定 MAIN_ADR240 も、効かなくなる。
+     * @adr.consequence 以前の決定 は、この決定で置き換わり、許しの口の細部を決めた以前の決定 も、効かなくなる。
      *   `main/spec/lsp.hozo` の、許しの状態（`pluginChecks`、分類 `Permission`、効果 `allow` と `deny`）と、
      *   `initializationOptions.pluginChecks`、`workspace/didChangeConfiguration` で許しを変える口（model `HozoSettings`）は、なくなる。
      *   VS Code 拡張の、利用者の設定 `hozo.pluginChecks` も、なくなる。拡張の `untrustedWorkspaces` の説明は、信頼されないワークスペースでも

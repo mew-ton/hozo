@@ -1,18 +1,10 @@
-// VS Code 拡張の決定の記録（VSCODE_ADR1〜VSCODE_ADR4）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// VS Code 拡張の決定の記録（VSCODE の 1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** VS Code 拡張の決定。VSCODE_ADR1〜VSCODE_ADR4 */
+  /** VS Code 拡張の決定。VSCODE の 1〜99 番台 */
   classify Decision000 of never {
-    /**
-     * VS Code 拡張の、許し方（決定 MAIN_ADR138）: 許すのは、ワークスペースが信頼されていて、設定 `hozo.pluginChecks`（既定は、入）が入のとき。信頼していないワークスペースでは、設定 `hozo.hozocPath` も、ワークスペースの設定からは、読まない（`capabilities.untrustedWorkspaces.restrictedConfigurations`）: 信頼していないリポジトリの `.vscode/settings.json` が、言語サーバーとして起動する実行ファイルを、決められた（決定の言い方には、ない。同じ穴なので、一緒に、ふさいだ）。決める関数は、`src/trust.ts` に切り出し、エディタを立ち上げずに、確かめる
-     *
-     * 別の案: 設定を、置かない（信頼だけで決める）。信頼していないワークスペースでは、言語サーバーも、起動しない（`supported: false`。hozoc 自身の診断も、出なくなる）
-     */
-    @adr.superseded(Decision000.VSCODE_ADR4)
-    VSCODE_ADR1;
-
     /**
      * 決定 LANG_ADR285 の、エディタの色付け: 13 語は、型の位置の規則の中でだけ、核の型として塗る（`token.TypeNames` から作る、専用のパターン）。名前の位置（引数、`val`、関数の名前）は、塗らない。`:` の後ろは、レコードリテラルの値でも、型の位置として読むので、そこでは、値の名前でも塗られる。13 語をフィールド名に書いたとき（`string: string;`、`override string;`）は、scope を付けない（前は、予約語のフィールド名として `variable.other.property.hozo`）
      *
@@ -40,8 +32,8 @@ namespace hozo.decisions {
      * - 拡張の `untrustedWorkspaces` の説明は、信頼していないワークスペースでも、プラグインの診断が出る、と言う。
      *
      * @adr.context 拡張は、ワークスペースが信頼されていて、設定 `hozo.pluginChecks`（既定は入）が入のときだけ、言語サーバーに、プラグインの
-     *   起動を許していた。言語サーバーが、クライアントが許したときだけプラグインを起動する、という本体の決定 MAIN_ADR138 に合わせたもの
-     *   だった。本体の決定 MAIN_ADR354 が、MAIN_ADR138 を置き換え、言語サーバーの許しの口をなくした。
+     *   起動を許していた。言語サーバーが、クライアントが許したときだけプラグインを起動する、という本体の決定 MAIN_ADR354 に合わせたもの
+     *   だった。本体の決定 MAIN_ADR354 が、MAIN_ADR354 を置き換え、言語サーバーの許しの口をなくした。
      * @adr.consequence 信頼していないワークスペースでも、プラグインの診断が出る。プラグインが使うメモリと時間の上限が入るまでは、悪意の
      *   あるリポジトリを開くと、エディタが重くなることがありうる（MAIN_ADR354）。
      * @adr.alternative 信頼していないワークスペースでは、言語サーバーごと起動しない: hozoc 自身の診断も出なくなる

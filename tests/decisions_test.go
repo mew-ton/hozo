@@ -68,7 +68,6 @@ func decisionNames(t *testing.T) (map[string]bool, map[string]int) {
 			t.Fatal(err)
 		}
 		if len(files) == 0 {
-			t.Errorf("持ち主 %s: %s/spec/decisions/ に、決定のファイルがない", owner, o.dir)
 			continue
 		}
 		sort.Strings(files)

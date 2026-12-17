@@ -1,30 +1,12 @@
-// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR32）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン http の決定の記録（HTTP の 1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR32 */
+  /** 語彙のプラグイン http の決定。HTTP の 1〜99 番台 */
   classify Decision000 of never {
     /**
-     * `http` の語彙に、op を呼ぶ前の失敗の例外 `BadRequest`（と、運ぶ値の model）を足す。`@http.get` / `@http.post` の `throws` には、まだ入れない。HTTP の通信の上の形の持ち主は `go-http` の文書
-     *
-     * 持ち主: `docs/vocab.md`「同梱する語彙」、`docs/plugin-go-http.md`「通信の形」
-     */
-    @adr.superseded(Decision000.HTTP_ADR23)
-    HTTP_ADR1;
-
-    /**
-     * `http` の語彙の、要求のどこから読むかを言うデコレータは、三つの場所（ヘッダ、クエリ、本文）に、同じ二つの形を持つ。項目一つ: `@http.header` / `@http.query` / `@http.body`（引数は名前で、省けば、フィールドの名前）。場所の全体を一つの model で: `@http.headerObj` / `@http.queryObj` / `@http.bodyObj`（型が model のフィールドにだけ。項目の名前は、その model のフィールドの名前。一つの場所に高々一つで、同じ場所の項目の形と一緒に書けない。破れば、トランスパイラの error）。「`@http.body` が一つなら本文そのもの、二つ以上ならフィールド名をキーにしたオブジェクト」という読み方は、なくした
-     *
-     * 持ち主: `docs/vocab.md`「`http` の語彙」、`docs/plugin-go-http.md`「対象」「通信の形」
-     */
-    @adr.superseded(Decision000.HTTP_ADR22)
-    HTTP_ADR2;
-
-    /**
      * 要求や引数に値がないことを誤りにするのは、それを言う別のデコレータ（場所のデコレータの引数にはしない）: `@http.required` は、項目の形（`@http.header` / `@http.query` / `@http.body`）を持つフィールドに足し、項目がなければ 400（`<場所> <名前>: missing`）。`@cli.required` は、値の出どころ（`@cli.arg` / `@cli.flag` / `@cli.env`）を持つフィールドに足し、値が与えられなければ、使い方と 64。付けていない項目は、なくても誤りにしない。「要る」を、フィールドの型（省略可能でなく、既定値もない）から決めることは、やめた。本文の項目（`@http.body`）も、ヘッダとクエリと同じ規則になる（これまでは、なくても誤りにしなかった）。GOHTTP_ADR3 が未決に置いた「要る項目がないことの見分け方」を閉じる
-     *
-     * 持ち主: `docs/vocab.md`「`http` の語彙」、`docs/plugin-go-http.md`「対象」「入力の読み方」、`docs/plugin-go-cli.md`「語彙」「引数の解釈」
      *
      * この決定が一部を直す、ほかの持ち主の決定: GOHTTP_ADR3
      */
@@ -33,24 +15,18 @@ namespace hozo.decisions {
 
     /**
      * LANG_ADR405 でなくしたフィールドの既定値の代わりに、値がないときに入れる値を、境界のデコレータが言う: `@http.default(<リテラル>)` と `@cli.default(<リテラル>)`。値がないとき、`required` なら誤り、`default(v)` なら v、どちらもなければ零値のまま。二つのデコレータは、項目の形（CLI では、値の出どころ）を持たないフィールドにも、省略可能なフィールド（`T?`）にも付けられず、一つのフィールドに両方は付けられず、`default` のリテラルは、フィールドの型（scalar は元の核の型）に渡せなければならない。破れば、トランスパイラの error（LANG_ADR176 の規則は、ここに移る）。HTTP では、値を入れるのは、要求を読むサーバー（呼ぶ側は入れない）
-     *
-     * 持ち主: `docs/vocab.md`「`http` の語彙」、`docs/plugin-go-http.md`「対象」「入力の読み方」「通信の形」、`docs/plugin-go-cli.md`「語彙」「引数の解釈」
      */
     @adr.accepted
     HTTP_ADR4;
 
     /**
      * 語彙のプラグインの検査は、出力の単位に依らず、いつも、同じに、掛ける。「コードを出すのに、足りないもの」（`http` の語彙の、経路の op の `export`、入力の model、フィールドの場所のデコレータ: HTTP-1、HTTP-2、HTTP-3）も、単位のない名前空間（設計だけの段階）と、外の仕組みの op（相手の入口）に、error として、求める。通らなくなった、手書きの仕様は、仕様の側を直す: サンプル `order-app` の、外の仕組み（`psp`、`carriergw`、`assets`）の、依頼の model の 20 のフィールドに、`@http.body` を足した。コーパス `tests/corpus/design` の `server.login` と `server.requestPasswordReset` に `export` を付け、後者の引数を、入力の model（`PasswordResetInput`）にした。理由: サンプルの検査は、CI で、毎回、通す。通らなくなったら、その都度、仕様を直す方が、単位の有無で、検査の重さを分けるより、確かで、決まりが一つで済む。採らなかった案: 矛盾は、いつも error、足りないものは、その名前空間を出力する単位があるときだけ error。足りないものは、単位がなければ warning。利用者の言葉: 「サンプルのチェックは CI で毎回通すことを想定するなら、極力毎回直したほうが良い」
-     *
-     * 持ち主: `docs/plugin-http.md`「対象」
      */
     @adr.accepted
     HTTP_ADR5;
 
     /**
      * 通信の上の形と、境界で断る値を、今のままにする: `date` の JSON は `"2026-11-21"`、`time` は `"09:30:00"`（秒より細かい部分は、小数部。書くときは、末尾の 0 を除く）。クエリとヘッダは、日時の型を受けない。union の位置の `null` は、「ない」と読み、どのアームにも当たらない・二つ以上に当たるものは、`400` の `body: invalid JSON`。制約の違反は、`path` と `constraint` だけを持ち、文の形の文言は、ない。`constraint` は、デコレータの名前で、配列の要素の数の違反だけ `count`。制約の意味: 正規表現は RE2 の文法、長さは、符号位置の数、**`pattern` は、部分一致**（全体を合わせるときは、`^…$` を書く）。理由: 日時の形は、ISO 8601 のとおり。違反に文言を持たせないのは、第一言語を英語にする方針（MAIN_ADR146）とも合う（受け取った側が、自分の言語で作れる）。`pattern` の部分一致は、JSON Schema などの、ほかの道具と同じ。採らなかった案: `pattern` を、全体一致にする（サンプルの三か所は、どれも `^…$` を書いていた。こちらは、これを勧めたが、利用者は、今のままを選んだ）。クエリでも、日時の型を受ける（後から、壊さずに足せる）
-     *
-     * 持ち主: `docs/plugin-http.md`「通信の形」、`docs/plugin-valid.md`「制約」、`docs/plugin-go-http.md`「値の JSON」
      */
     @adr.accepted
     HTTP_ADR6;
@@ -117,23 +93,6 @@ namespace hozo.decisions {
     HTTP_ADR14;
 
     /**
-     * request body の項目（`@http.body` のフィールド）の値が `null` なら、その項目を送らなかったものと読む。`@http.required` の
-     * 項目なら 400 の `body <名前>: missing`、`@http.default(v)` の項目なら v、どちらもなければ零値。項目の中の値（model の
-     * フィールド、配列の要素）の `null` は、今までどおり、「値の JSON」の読み方。
-     *
-     * @adr.context go-http は、キーがあれば、値が null でも、あるものと読んでいた（#164 の 2）。@http.required の項目に null を
-     * 送ると、400 にならず、零値のまま op に届いた。通信の形では、値のない項目は、キーを省き、読む側は、キーがないことと null を、
-     * どちらも「ない」と読む（docs/plugin-http.md「値の JSON」の optional の行）。項目の null も、それにそろえる。
-     * @adr.consequence 変わるのは @http.required と @http.default の項目だけで、ほかの項目の振る舞いは、今と同じ。
-     * @adr.alternative 値が null でも、キーがあれば、あるものと読む（これまでの形）: @http.required の項目が、null で素通りする
-     * @adr.alternative @http.required の項目の null だけを 400 にする: @http.default の項目に null を送ると、既定の値が入らず、
-     * 同じ null が、デコレータによって、ないものとも、あるものとも読まれる
-     * @adr.alternative null を、いつも 400 body: invalid JSON にする: 省略可能な項目に null を送るクライアントが、壊れる
-     */
-    @adr.rejected
-    HTTP_ADR15;
-
-    /**
      * ヘッダとクエリの項目の float の値は、有限の値だけを読む。NaN と無限大（strconv.ParseFloat が読む、Inf、-Infinity など）は、
      * 読めない値で、op を呼ばずに 400 の `<場所> <名前>: invalid float`。通信の形の float は「10 進の小数か指数」で、有限の値だけ。
      *
@@ -146,27 +105,6 @@ namespace hozo.decisions {
      */
     @adr.accepted
     HTTP_ADR16;
-
-    /**
-     * http の語彙に、例外のデコレータ badRequest(code: int, message: string) を足す。それを持つ例外を op が投げたら、op を呼ぶ前の
-     * 失敗と同じ形（http.BadRequest。status code は code、message は、その中の {引数の名前} を、その引数の値に替えたもの。
-     * violations は空）で返す。書いたものの整合は、語彙のプラグイン http が確かめる: http.status と一緒に書かない（HTTP-17）、
-     * code は 400 から 499 まで（HTTP-18）、{} の中は、型が string の、例外の引数の名前（HTTP-19）。runtime.hozo の補助の例外
-     * （TooLarge、InvalidJSON、Missing）に付ける。go-http が読むのは、補助を生成する段から。
-     *
-     * @adr.context 補助の例外は、op を呼ぶ前の失敗で、通信の上では http.BadRequest の形と、決まった文言で返す
-     * （docs/plugin-http.md「op を呼ぶ前の失敗」）。status code と文言を、例外のコメントに写しておくと、仕様から確かめられない。
-     * http.status は、例外の FQN を通信に出す形で、この形を言えない。
-     * @adr.consequence 補助の例外の FQN は、通信に出ない。例外の名前空間を動かしても、通信の上の形は変わらない。
-     * 文言に引数を入れる書き方（{名前}）は、http.get のパスの書き方と揃える。
-     * @adr.alternative 今の http.status を付ける: 新しい語彙は要らないが、request body が上限を超えたときなどの応答が、補助の
-     *   例外の FQN（hozo.gohttp.runtime.TooLarge）を出す形に変わり、補助の内側の名前が通信に出る
-     * @adr.alternative デコレータを付けず、status code と文言への変換を、生成した http.go が持つ: 対応が仕様に載らず、
-     *   仕様から作るテストで確かめられない
-     * @adr.alternative 文言に引数を入れず、決まった文字列だけにする: <場所> <名前>: missing のような、項目ごとの文言が書けない
-     */
-    @adr.superseded(Decision000.HTTP_ADR23)
-    HTTP_ADR17;
 
     /**
      * 語彙 http と、それを Go に出す相乗り go-http の持ち主は、プラグインのファイル。語彙 http の、言語に依らない約束（通信の上の形: request
@@ -193,20 +131,6 @@ namespace hozo.decisions {
     HTTP_ADR18;
 
     /**
-     * 失敗の応答の `value` は、例外の形（ほかの持ち主の決定 LANG_ADR413）の JSON。形と本体を省いた例外（引数だけの例外）の形は、引数を、同じ名前と型の
-     * フィールドにしたものなので、`value` は、引数の名前をキーにしたオブジェクトのまま。`@http.badRequest(n, m)` の `m` の中の `{<名前>}` は、
-     * 形の、そのフィールドの値に替える。
-     *
-     * @adr.context 失敗の応答の `value` は、例外の引数の名前をキーにしたオブジェクトと決めていた（`plugins/http/spec/http.hozo` の Wire.HTTP_REQ5）。
-     *   例外が、作り方（引数）と別に、形（model）を持てるようになり、引数と、運ぶ値が、一致しなくなった。
-     * @adr.consequence 同じ形の例外は、通信の上でも、同じ形の `value` を持つ。今ある、引数だけの例外の応答は、変わらない。
-     * @adr.alternative `value` を、引数の名前をキーにしたオブジェクトのままにする: 形を持つ例外では、受けた側が読む値（形）と、通信に載る値
-     *   （作り方の引数）が、違う
-     */
-    @adr.superseded(Decision000.HTTP_ADR23)
-    HTTP_ADR19;
-
-    /**
      * 経路のパスの中の値（`/orders/{key}` の `{key}`）は、入力の model のフィールドに、場所のデコレータ `@http.path` で結ぶ。
      * `@http.path` は、ヘッダ、クエリ、本文に並ぶ、四つ目の場所で、項目の形だけを持つ（`@http.path key: type.OrderKey`、
      * `@http.path("line") lineId: type.LineId`。名前を省けば、フィールドの名前）。
@@ -229,7 +153,7 @@ namespace hozo.decisions {
      * @adr.context 経路のパスは、`/` で始まる、決まった文字列だけで、`{` か `}` を含むパスは、HTTP_REQ13 が断っていた: パスの中の値を、
      *   入力のフィールドに結ぶ語彙がなかった。サンプル `order-app` は、パスに入る注文の鍵を、クエリ（`@http.required @http.query key`）で
      *   書いていた。入力のフィールドを、request のどこから読むかは、フィールドに付ける場所のデコレータ（ヘッダ、クエリ、本文の三つ）が
-     *   言う（決定 HTTP_ADR2〜HTTP_ADR4）。
+     *   言う（決定 HTTP_ADR22、HTTP_ADR4）。
      * @adr.consequence 語彙 `http` に、デコレータ `path(name: string?) for field` と、使い方の決まり（HTTP_REQ26 から）が増え、HTTP_REQ13 の
      *   断る範囲は、7 の形に狭まる。
      *   サンプル `order-app` の、パスの引数をクエリにした経路は、書き直せる。
@@ -334,7 +258,7 @@ namespace hozo.decisions {
      *
      * @adr.context 場所のデコレータは、入力の model のフィールドにだけ付き（経路の op の引数は、0 個か、入力の model 一つ。
      *   `Requirement.HTTP_REQ8`）、request のどこから読むかだけを言っていた: `header(name?)`、`query(name?)`、`body(name?)`（本文の JSON の
-     *   キー一つ）、`path(name?)` と、全体の `headerObj`、`queryObj`、`bodyObj`（決定 HTTP_ADR2〜HTTP_ADR4、HTTP_ADR20）。結果の型は、いつも
+     *   キー一つ）、`path(name?)` と、全体の `headerObj`、`queryObj`、`bodyObj`（以前の決定群、HTTP_ADR20）。結果の型は、いつも
      *   応答の本文の全体で、応答のヘッダを言う形がなかった。クエリ文字列の `query` は、QUERY メソッドの経路のデコレータ `query`（決定
      *   HTTP_ADR21）と、同じ名前だった。サンプル `order-app` は、外へ呼ぶときの鍵と、やり直しても二度起きないための識別子のヘッダを、
      *   書いていなかった（`tests/samples/order-app/README.md` の F23。#357）。HTTP では、それらも、応答の `Location` も、どれもヘッダで、
@@ -345,7 +269,7 @@ namespace hozo.decisions {
      *   フィールドは、場所のデコレータをちょうど一つ）、`HTTP_REQ22`（本文の項目のフィールドの型）は欠番になり、この決定の決まりの要求が
      *   加わる。`plugins/http/spec/http.hozo` の `Wire.HTTP_REQ1`（request の形）、`Wire.HTTP_REQ6`（op を呼ぶ前の失敗の場所の名前）と、
      *   `Requirement.HTTP_REQ10`、`HTTP_REQ12`、`HTTP_REQ15`〜`HTTP_REQ17` は、新しい名前に書き直す。本文の項目の `null` を送らなかった
-     *   ものと読む決まり（決定 HTTP_ADR15）は、本文の項目がなくなるので、当たらない。サーバーとクライアントのトランスパイラは、応答の
+     *   ものと読む決まり（以前の提案）は、本文の項目がなくなるので、当たらない。サーバーとクライアントのトランスパイラは、応答の
      *   ヘッダを書き、読む。
      *   サンプルと、トランスパイラのテストの仕様は、新しい名前に書き直す。
      * @adr.alternative 鍵の送り方を、名前空間に付けるデコレータ（例: `http.bearer`、`http.apiKey("X-Api-Key")`）で言う: ヘッダの中で、
@@ -397,16 +321,16 @@ namespace hozo.decisions {
      * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、行末のコメントに書いた。）
      *
      * @adr.context 例外の応答は、語彙 `http` が決めた包みの形（`{"error":<例外の FQN>,"value":<例外の形>}`。`plugins/http/spec/http.hozo` の
-     *   `Wire.HTTP_REQ5`、決定 HTTP_ADR19）で、HTTP にも、標準（RFC 9457 など）にもない、Hozo の独自の形だった。例外の応答を言う
-     *   デコレータは二つあった: `status(code: int)` と、`badRequest(code: int, message: string)`（決定 HTTP_ADR17）。後者は、例外を、語彙
+     *   `Wire.HTTP_REQ5`、以前の決定）で、HTTP にも、標準（RFC 9457 など）にもない、Hozo の独自の形だった。例外の応答を言う
+     *   デコレータは二つあった: `status(code: int)` と、`badRequest(code: int, message: string)`（以前の決定）。後者は、例外を、語彙
      *   `http` が提供する例外 `http.BadRequest(message: string, violations: Violation[])` の形で、ステータス `code`（400 から 499）で返し、
      *   人が読む文言を、本文に入れていた。op を呼ぶ前の失敗は、いつも `http.BadRequest` で返し、`plugins/go-http/spec/runtime.hozo` の補助の
      *   例外（`TooLarge`、`InvalidJSON`、`Missing`）も、`badRequest` で、その形と決まった文言を言っていた。利用者の API の失敗の応答の構造を、プラグインが
      *   決めていた。語彙は、写す相手の技術の整合性を先にして決める（決定 LANG_ADR120）。
      * @adr.consequence 語彙 `http` から、`badRequest`、例外 `BadRequest`、model `Violation` と、包みの形がなくなり、列挙 `Status` と、
      *   デコレータ `onInvalid`、`onTooLarge` が加わる。`status` の引数の型は、`int` から `http.Status` に替わる。`plugins/http/spec/http.hozo` の
-     *   `Wire.HTTP_REQ5`（失敗の応答）と `Wire.HTTP_REQ6`（op を呼ぶ前の失敗）と、決定 HTTP_ADR17（`badRequest`）と、決定 HTTP_ADR19 の
-     *   包みの形は、この決定に置き換わる（HTTP_ADR17 と HTTP_ADR19 の印は、この決定を指す adr.superseded に替える）。ステータスを、例外の
+     *   `Wire.HTTP_REQ5`（失敗の応答）と `Wire.HTTP_REQ6`（op を呼ぶ前の失敗）と、以前の決定（`badRequest`）と、以前の決定 の
+     *   包みの形は、この決定に置き換わる（以前の決定 と 以前の決定 の印は、この決定を指す adr.superseded に替える）。ステータスを、例外の
      *   形のフィールドから決める形（#303）は、一つのステータスに例外は一つまで、の決まりと合わないので、作らない。`Requirement.HTTP_REQ23`〜`HTTP_REQ25`（`badRequest` の書き方の決まり）は、
      *   欠番になり、一つの経路で一つのステータスに例外は一つまで、の要求が加わる。`plugins/go-http/spec/runtime.hozo` の補助の例外（`TooLarge`、
      *   `InvalidJSON`、`Missing`）は、なくなり、補助は、経路が名指した例外を投げる（`plugins/go-http/spec/go-http.hozo` の
@@ -510,6 +434,7 @@ namespace hozo.decisions {
      */
     @adr.accepted
     HTTP_ADR26;
+
     /**
      * 核の型 `bytes`（決定 LANG_ADR446）は、HTTP の JSON の本文（`body` の値の中）には置け、その値は、JSON の形
      * （`language.contracts.Base.JSON`。RFC 4648 の 4 節の base64 の文字列。決定 LANG_ADR130）で読み書きする。`path`、`param`、
@@ -600,33 +525,6 @@ namespace hozo.decisions {
      */
     @adr.accepted
     HTTP_ADR28;
-
-    /**
-     * 経路のデコレータ（`get`、`post` など）を付けた `ambient fn`（決定 LANG_ADR458）は、設計の外の HTTP の入口で、いつも呼ぶ口として出す。
-     * 経路を出すトランスパイラは、その呼ぶ実装（クライアント）を作り、受け取る口は作らない。場所のデコレータ（`path`、`param`、`header`、
-     * `body`）と、例外の写し方は、ほかの経路と同じ。
-     *
-     * - 受け取る口か呼ぶ口かを、名前空間ごとに設定で選ぶ決まり（決定 HTTP_ADR25）は、`ambient fn` でない経路（設計の中の op。自分たちの
-     *   サーバーと、それを呼ぶブラウザなど）に当たる。`ambient fn` の経路は、設定で選ばない。
-     * - 呼ぶ先の場所（origin）は、決定 HTTP_ADR25 と同じく、トランスパイラの設定に、名前空間を名指して書く。
-     *
-     * ```toml
-     * [emit.options.go-http.namespaces]
-     * stripe = { origin = "https://api.stripe.com" }    # ambient fn の経路だけの名前空間。call は書かない
-     * ```
-     *
-     * （鍵の名前は例。オプションの仕様を書くときに決める。）
-     *
-     * @adr.context 外の HTTP の API は、名前空間の op に経路のデコレータを付け、その名前空間を、設定で呼ぶ口として出すと名指して書いていた
-     *   （決定 HTTP_ADR25）。仕様を読むだけでは、その経路が、こちらが受け取るものか、外を呼ぶものかが分からなかった。決定 LANG_ADR458 で、
-     *   設計の外の関数の入口を `ambient fn` で書けるようになった。
-     * @adr.consequence 外の HTTP の API は、`ambient fn` と経路のデコレータで書き、仕様から、外を呼ぶものと分かる。OpenAPI から作る取り込み
-     *   （#393）は、`ambient fn` を出す。設定の、呼ぶ口の名指し（`call`）は、設計の中の経路を、呼ぶ口として出すときだけになる。
-     * @adr.alternative 外の HTTP の API も、今のまま、設計の中の op と経路で書き、設定で呼ぶ口と名指す: 外のものか、こちらのものかが、
-     *   仕様に出ない
-     */
-    @adr.superseded(Decision000.HTTP_ADR30)
-    HTTP_ADR29;
 
     /**
      * 経路のデコレータ（`get`、`post` など）を付けた `ambient fn`（決定 LANG_ADR458）は、設計の外の HTTP の入口の形を言う。経路を出す

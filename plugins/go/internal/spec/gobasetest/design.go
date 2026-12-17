@@ -1344,7 +1344,7 @@ type Requirements interface {
 	// func TestLeaves(t *testing.T) { servertest.RunLeaves(t, app.Leaves{}, leafCases{}) }
 	// ```
 	//
-	// この節の細部は、決定 GO_ADR41、GO_ADR42、GO_ADR49、GO_ADR53 が決めた。
+	// この節の細部は、決定 GO_ADR42 が決めた。
 	//
 	// ### テストのパッケージ
 	//
@@ -1356,7 +1356,7 @@ type Requirements interface {
 	// - テストのパッケージの、公開の名前どうしが当たる仕様（op `leaf` の `LeafCases` と、まとめの `LeafCases` など）は、`Requirement.GO_REQ16`（生成する名前は、当たらない）が断る。同じ単位が、子の名前空間 `N.<N のパッケージ名>test` を出力する仕様は、`Requirement.GO_REQ18`（基底のディレクトリは、子の名前空間の出力先と重ならない）が断る。基底の公開の名前の一覧は、`golang.PublicTestNames`（`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）。相乗りが、このパッケージに足すファイルの決まりは、Requirement.GO_REQ2（配置）の「相乗りのファイル」。
 	// - 失敗の文面（`t.Fatalf`）は、`runtime` の誤りと同じに、英語で書く。
 	//
-	// この節の細部は、決定 GO_ADR41、GO_ADR42、GO_ADR49、GO_ADR53 が決めた。
+	// この節の細部は、決定 GO_ADR42 が決めた。
 	//
 	// ### 葉の op
 	//

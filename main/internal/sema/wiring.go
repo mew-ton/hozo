@@ -642,7 +642,7 @@ func (a *analyzer) evalCaughtMatch(w *wiring, m *ast.Match, e *binding, stmt boo
 	if class != nil {
 		rest = a.checkArmCases(class, m)
 	}
-	// アームの中で、受けた例外の値を読めるように、アームが受けるケースの例外を、スコープに置く（決定 LANG_ADR417）
+	// アームの中で、受けた例外の値を読めるように、アームが受けるケースの例外を、スコープに置く（決定 LANG_ADR467）
 	each := func(arm *ast.MatchArm) func() {
 		prev, had := w.scope.caughtArms[e.name]
 		if class != nil {

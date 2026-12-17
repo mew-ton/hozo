@@ -257,7 +257,7 @@ GOTOOLCHAIN=local go run ./app/cmd/shop-sqlite   # http://localhost:8080。ユ�
 - **`@http.status` を持つ例外は三つ**: `type.InvalidCredentials`（401）、`rate.LimitExceeded`（429）、`type.Unauthorized`（401）。並びは、経路の op の宣言順と、その `exceptions` の順（`login` の二つが先）。`rate.LimitExceeded` は、語彙 `rate` の例外で、`login` の `throws` には書かれていないが、`@rate.limited` が足すので `login` の `Op.signature.exceptions` にあり、`go-http` は、ほかの例外と同じに扱う（`gen/go/rate` を import する）。`go-http` は、`go-ratelimit` も、継ぎ目も知らない。
 - この仕様が使っていない規則: 名前を書いた `@http.query` と `@http.body`、名前を省いた `@http.header`、ヘッダとクエリの全体の形（`@http.headerObj`、`@http.queryObj`）、二つ以上の本文の項目、`@http.required` のヘッダとクエリ、`@http.default` のヘッダと本文の項目、どちらもない省略可能でない項目（零値のまま渡る）、`int` 以外のクエリ、引数を持つ例外（`value` のある失敗の応答）、record の戻り値。
 
-v1 の規則から変えたのは三つ: `r.Context()` を渡す（P29）、制約の検査（P15、P16）、op を呼ぶ前の失敗の本文（v1 は `{"error":"http.BadRequest","message":"…"}`。「分かったこと」N44）。P33 で足したのは、`export` のない op についての規則一つ。決定 LANG_ADR22、DB_ADR5、DB_ADR6、GOSQL_ADR3、HTTP_ADR2、GOHTTP_ADR1、GOCLI_ADR2、GOHTTP_ADR2 で変えたのは、上の、同じ形のハンドラと、実行時に決まる成功の応答と、要求のどこから読むかの六つのデコレータ。決定 HTTP_ADR3、HTTP_ADR4、GO_ADR20 で変えたのは、項目がないときの扱い（`@http.required`、`@http.default`）と、入力を `var` で置くこと。
+v1 の規則から変えたのは三つ: `r.Context()` を渡す（P29）、制約の検査（P15、P16）、op を呼ぶ前の失敗の本文（v1 は `{"error":"http.BadRequest","message":"…"}`。「分かったこと」N44）。P33 で足したのは、`export` のない op についての規則一つ。決定 LANG_ADR22、DB_ADR5、DB_ADR6、GOSQL_ADR3、HTTP_ADR22、GOHTTP_ADR1、GOCLI_ADR2、GOHTTP_ADR2 で変えたのは、上の、同じ形のハンドラと、実行時に決まる成功の応答と、要求のどこから読むかの六つのデコレータ。決定 HTTP_ADR3、HTTP_ADR4、GO_ADR20 で変えたのは、項目がないときの扱い（`@http.required`、`@http.default`）と、入力を `var` で置くこと。
 
 ## `go-design` が従う規則
 

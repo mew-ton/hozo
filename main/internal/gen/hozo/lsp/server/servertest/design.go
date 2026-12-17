@@ -61,9 +61,9 @@ type Requirements interface {
 	Diagnostics(t *testing.T)
 	// PluginDiagnostics は、要求 hozo.lsp.server.Requirement.PluginDiagnostics: プラグインの診断。
 	//
-	// 決定 MAIN_ADR134、MAIN_ADR138。プラグインの診断（`main/spec/cli.hozo` の `check` の手順の 4）は、プラグインを起動する（頼むのは、`hozoc build --no-emit` と同じ: 語彙のプラグインへの `read` と、トランスパイラへの `emit`。使うのは、応答の診断だけで、ファイルは、書かない: `plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」「起動」）ので、解析より、桁が違って遅い: サンプル `shop-server` で、解析が 5 ミリ秒、プラグインを足すと、13.7 秒（実測。同「起動」の「速さ」。言語サーバーは、途中で止められる形で、動かすので、`hozoc build --no-emit` の 3.7 秒より、遅い）。なので、解析と、分ける。この見出しは、プラグインを起動して、診断を求めることを、「プラグインの check」と呼ぶ。
+	// 決定 MAIN_ADR134、MAIN_ADR354。プラグインの診断（`main/spec/cli.hozo` の `check` の手順の 4）は、プラグインを起動する（頼むのは、`hozoc build --no-emit` と同じ: 語彙のプラグインへの `read` と、トランスパイラへの `emit`。使うのは、応答の診断だけで、ファイルは、書かない: `plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」「起動」）ので、解析より、桁が違って遅い: サンプル `shop-server` で、解析が 5 ミリ秒、プラグインを足すと、13.7 秒（実測。同「起動」の「速さ」。言語サーバーは、途中で止められる形で、動かすので、`hozoc build --no-emit` の 3.7 秒より、遅い）。なので、解析と、分ける。この見出しは、プラグインを起動して、診断を求めることを、「プラグインの check」と呼ぶ。
 	//
-	// - **プラグインを起動するのは、クライアントが、許したときだけ**（同 MAIN_ADR138。Requirement.Permission）。既定は、許していない: プラグインは、どのきっかけでも、起動せず、出るのは、hozoc 自身の診断だけ。この見出しの、ほかの決まりは、許されているときのもの。
+	// - **プラグインを起動するのは、クライアントが、許したときだけ**（同 MAIN_ADR354。Requirement.Permission）。既定は、許していない: プラグインは、どのきっかけでも、起動せず、出るのは、hozoc 自身の診断だけ。この見出しの、ほかの決まりは、許されているときのもの。
 	// - **解析（Requirement.Project の、解析し直し）は、プラグインを起動しない。** hozoc 自身の診断を、すぐ出す。
 	// - **プラグインの check は、裏で走らせる。** 走っている間も、要求（ホバー、定義へジャンプ、次の解析）は、待たない。終わったら、hozoc 自身の診断に、プラグインの診断を足したもの（`hozoc build --no-emit` と同じ診断）を、出し直す。
 	// - **走らせるきっかけ**は、解析の中身（下の「中身」）が、ディスクに書かれたと分かるとき:
@@ -89,12 +89,12 @@ type Requirements interface {
 	// 決めていないこと: プラグインの check の速さ（#131）。
 	// 既定を、許す、に変えるか（Requirement.Permission）。
 	//
-	// この節の細部は、決定 MAIN_ADR236、MAIN_ADR237、MAIN_ADR238、MAIN_ADR240、MAIN_ADR249 が決めた。
+	// この節の細部は、決定 MAIN_ADR236、MAIN_ADR237、MAIN_ADR238、MAIN_ADR249、MAIN_ADR354 が決めた。
 	// 指している設計: hozo.lsp.exit、hozo.lsp.didOpen、hozo.lsp.didSave、hozo.lsp.didChangeWatchedFiles
 	PluginDiagnostics(t *testing.T)
 	// Permission は、要求 hozo.lsp.server.Requirement.Permission: 許し（プラグインを起動してよいか）。
 	//
-	// 決定 MAIN_ADR138、LANG_ADR65。プラグインを起動してよいかは、クライアントが、言う。この形は、プラグインが、利用者と同じ権限で動いていた間に、決めた: エディタで、ファイルを開いただけで、プロジェクトの中のマニフェストが決めたコードが、動かないようにするため。今は、プラグインは、サンドボックスの中で動く（`plugins/language/docs/plugin-protocol.md`「信頼の前提」）が、この形は、変えていない（同 LANG_ADR65）。既定を変えるかは、決めていない（未決: #367）。
+	// 決定 MAIN_ADR354、LANG_ADR65。プラグインを起動してよいかは、クライアントが、言う。この形は、プラグインが、利用者と同じ権限で動いていた間に、決めた: エディタで、ファイルを開いただけで、プロジェクトの中のマニフェストが決めたコードが、動かないようにするため。今は、プラグインは、サンドボックスの中で動く（`plugins/language/docs/plugin-protocol.md`「信頼の前提」）が、この形は、変えていない（同 LANG_ADR65）。既定を変えるかは、決めていない（未決: #367）。
 	//
 	// | 口 | 形 | いつ |
 	// |---|---|---|
@@ -108,7 +108,7 @@ type Requirements interface {
 	// - **VS Code 拡張**が、いつ、許すかは、`editors/vscode/docs/editors.md`「VS Code 拡張」。
 	// - **ほかのクライアント**から `hozoc lsp` を使うときは、プロジェクトを信頼しているときに、起動の設定で、`initializationOptions` に `{ "pluginChecks": true }` を渡す。渡さなければ、プラグインの診断は、出ない（`hozoc build --no-emit` では、出る）。
 	//
-	// この節の細部は、決定 MAIN_ADR240 が決めた。
+	// この節の細部は、決定 MAIN_ADR354 が決めた。
 	// 指している設計: hozo.lsp.initialize、hozo.lsp.didChangeConfiguration
 	Permission(t *testing.T)
 	// Definition は、要求 hozo.lsp.server.Requirement.Definition: 定義へジャンプ。
