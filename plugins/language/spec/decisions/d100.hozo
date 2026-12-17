@@ -17,7 +17,6 @@ namespace hozo.decisions {
      * @adr.alternative .hozo から JSON Schema を作り、手で書いた Go の型から作った JSON Schema と、CI で突き合わせて、合っていれば、.hozo
      *   を持ち主にする: プラグインを書く人に配る前から、仕組みが増える。生成に進むときに、突き合わせの道具と、Go の型から JSON Schema
      *   を作る道具を、捨てることになる
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision000.LANG_ADR78)
     @adr.accepted
@@ -39,7 +38,6 @@ namespace hozo.decisions {
      * 要らなくなる。基底 go 自身が ir を使うので、生成物がないと、生成器がビルドできない: 本体の自己生成（make generate）と同じ形で、扱う。
      * @adr.alternative IR 専用の生成器を作り、手で書いていた ir と同じ形の Go を出す: 使う側は直さなくて済むが、同じ .hozo から Go
      *   を出す仕組みが二つになり、ほかの言語の SDK にも、言語ごとに、専用の道具が要る
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision000.LANG_ADR78)
     @adr.accepted
@@ -64,7 +62,6 @@ namespace hozo.decisions {
      *   ただし、IR の JSON を読み書きできることは、Go だけの決まりではない
      * @adr.alternative 語彙 json を作り、値の JSON の形だけを、そこに置く: JSON の一件のための置き場になり、基底が満たす、ほかの約束の行き先が、
      *   ない
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.accepted
     LANG_ADR102;
@@ -86,7 +83,6 @@ namespace hozo.decisions {
      * @adr.alternative IR と、やり取りの形の仕様を、本体の仕様（main/spec/）に置き、プラグインのプロジェクトへ配る口を、後で作る:
      *   口の形の置き場が、呼ぶ側（本体）の中に残る
      * @adr.alternative IR を配るためだけの、別の語彙のプラグインを作る: 口の設計の置き場が、language と、二つに分かれる
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision100.LANG_ADR101)
     @adr.accepted
@@ -106,7 +102,6 @@ namespace hozo.decisions {
      *   すべての言語の基底が持つ決まりが、この一つの型のために増える
      * @adr.alternative CaseSet の JSON は、文字列か配列の形にし、ir が、この型だけ、手で書いた読み書きを持つ: ir は基底 go
      *   の出力そのもの（LANG_ADR101）、に、例外が一つ残る
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision100.LANG_ADR101)
     @adr.accepted
@@ -126,7 +121,6 @@ namespace hozo.decisions {
      * @adr.alternative 生成した型を使うが、Program の宣言の列には、ポインタを入れる: 直す所は少ないが、「宣言は、ポインタで入れる」が、
      *   仕様にもコンパイラにも現れない、手書きの約束として残り、JSON を読んだ後に、値をポインタへ直す処理が、ir に要る
      * @adr.alternative ir は、手で書いた型を使い続け、生成した型は、JSON の読み書きにだけ使う: 同じ形の型が、二組になり、間の変換を、手で持つ
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision100.LANG_ADR101)
     @adr.accepted
@@ -149,7 +143,6 @@ namespace hozo.decisions {
      *   読みにくくなる
      * @adr.alternative 基底 go が、値の名前と文字列も出す: 基底の出力の形（すべての利用者の、生成物）を変える。要るかどうかは、
      *   ほかの利用者を見てから、決める
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision100.LANG_ADR101)
     @adr.accepted
@@ -168,7 +161,6 @@ namespace hozo.decisions {
      * @adr.alternative 共通の項目を、継承（extends DeclBase）で書き、JSON の項目の順が変わるのを受け入れる: JSON の意味は同じだが、
      *   ゴールデンの差分が、形の変更と区別できない
      * @adr.alternative View を、仕様に書かず、手で書いた Go の型にする: View の JSON の読み書きを、ir が、手で持つことになる
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision100.LANG_ADR101)
     @adr.accepted
@@ -195,7 +187,6 @@ namespace hozo.decisions {
      * @adr.alternative 型の名前を、手で書いていた SDK の名前（要求の全体が EmitBatch、一回分の頼みが EmitRequest）に合わせて、仕様の model
      *   の名前の方を変える: プラグインのコードは変わらないが、仕様の名前が、文書（plugin-protocol.md）の言い方（emit の要求、emit の応答）から、
      *   ずれる
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision100.LANG_ADR103)
     @adr.accepted

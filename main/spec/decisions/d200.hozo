@@ -246,7 +246,6 @@ namespace hozo.decisions {
      *   持ち主が一つにならない
      * @adr.alternative 宣言ごとの理由を、宣言の説明ではなく、新しい一つの決定に集める: 宣言から理由まで、決定を一つ余分にたどることになり、
      *   すでにある決定（MAIN_ADR139 など）と重なる
-     * @adr.said １（「REPO_ADR118、MAIN_ADR289、MAIN_ADR290、REPO_ADR118、GOCLI_ADR4、LANG_ADR384、GODESIGN_ADR10、GO_ADR63、HTTP_ADR18、DB_ADR21、VALID_ADR5、MAIN_ADR296 と、REPO_ADR127 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
      */
     @adr.accepted
     MAIN_ADR289;
@@ -265,7 +264,6 @@ namespace hozo.decisions {
      *   仕様から作るコードの実装の形を、仕様が言う
      * @adr.alternative hozoc tests の診断の表も、同時に、仕様に置く: 文書の表を読んで、規則と診断の一致を確かめるテストの作り直しが要り、
      *   検査の規則と診断の全体の持ち方を決めてからでないと、形が決まらない
-     * @adr.said １（「REPO_ADR118、MAIN_ADR289、MAIN_ADR290、REPO_ADR118、GOCLI_ADR4、LANG_ADR384、GODESIGN_ADR10、GO_ADR63、HTTP_ADR18、DB_ADR21、VALID_ADR5、MAIN_ADR296 と、REPO_ADR127 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
      */
     @adr.accepted
     MAIN_ADR290;
@@ -288,7 +286,6 @@ namespace hozo.decisions {
      *   語彙を使うすべてのプロジェクトに、約束の全文が読み込まれ、プラグインに渡す IR にも、毎回入る
      * @adr.alternative 入っているプラグインの vocabulary を、設定に書かなくても、すべて読む: 入れただけで、使っていないプラグインの宣言が、
      *   プロジェクトの名前に加わる
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.accepted
     MAIN_ADR292;
@@ -321,7 +318,6 @@ namespace hozo.decisions {
      * @adr.alternative 語彙 prd を、それを実装するプラグイン go-design が持つ（語彙 cli を、go-cli が持つのと同じ形）: 設計の図の語彙は、Go
      *   に限らない。別の言語のテストを出すプラグインができたとき、置き直しになる
      * @adr.alternative 語彙 prd、browser、fs は、hozoc が同梱し続ける: 語彙の持ち主の形が、hozoc と、語彙のプラグインの、二つに分かれる
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.accepted
     MAIN_ADR294;
@@ -345,7 +341,6 @@ namespace hozo.decisions {
      *   手で書いた main/internal/lsp/protocol とは別に、もう一組、出す
      * @adr.alternative 言語サーバーの振る舞いの持ち主を、文書にし、テストのコメントで、文書の見出しを名指しする: 見出しを足しても、
      *   テストが要ることを、何も強いない
-     * @adr.said １（「REPO_ADR118、MAIN_ADR289、MAIN_ADR290、REPO_ADR118、GOCLI_ADR4、LANG_ADR384、GODESIGN_ADR10、GO_ADR63、HTTP_ADR18、DB_ADR21、VALID_ADR5、MAIN_ADR296 と、REPO_ADR127 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
      */
     @adr.accepted
     MAIN_ADR296;

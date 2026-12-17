@@ -553,7 +553,6 @@ namespace hozo.decisions {
      *   プラグインを足しただけで、指す相手が変わりうる
      * @adr.alternative requires に書くのは、いつも、プラグインの名前にする（トランスパイラの名前は、書かない）: 一つのプラグインが、
      *   二つ以上のトランスパイラを提供するとき、どれが単位に要るのかを決める規則が、別に要る
-     * @adr.said １（「書き直した文で、この 24 個（MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294、DB_ADR22、DB_ADR23、LANG_ADR386、LANG_ADR100、LANG_ADR101、GO_ADR64、LANG_ADR102、GO_ADR65、LANG_ADR103〜LANG_ADR105、GO_ADR66、LANG_ADR106〜LANG_ADR108、REPO_ADR121、REPO_ADR124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision300.LANG_ADR385)
     @adr.accepted
