@@ -40,7 +40,6 @@ var decisionOwners = map[string]decisionOwner{
 	"browser":     {"BROWSER", "plugins/browser"},
 	"cli":         {"CLI", "plugins/cli"},
 	"design":      {"DESIGN", "plugins/design"},
-	"vscode":      {"VSCODE", "editors/vscode"},
 	"web-ide":     {"WEBIDE", "web/ide"},
 	"hozoc":       {"CLI", "cli"},
 	"common":      {"COMMON", "apps/common"},

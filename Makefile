@@ -23,7 +23,7 @@ build: plugins
 # （plugins/language/docs/plugin-protocol.md「マニフェスト」、CONTRIBUTING.md「プラグインの WASM」。テストと make generate は、自分でビルドする）
 plugins:
 	for p in $(WASM_PLUGINS); do (cd plugins/$$p && GOOS=wasip1 GOARCH=wasm go build -o plugin.wasm .) || exit 1; done
-# 生成物を生成し直す。go generate: IR の JSON スキーマ（plugins/language/schema）と TextMate の文法（editors/vscode/syntaxes）。
+# 生成物を生成し直す。go generate: IR の JSON スキーマ（plugins/language/schema）。
 # selfgen: 本体と、プラグインと、作り直す hozoc のプロジェクトの生成物（CONTRIBUTING.md「生成物と自己生成（`make generate`）」「自己生成の手順」、CONTRIBUTING.md「生成物の一致」）。
 # 一時ディレクトリに生成し、コンパイルできると確かめてから置き換える（生成器の不具合で hozoc 自身がビルドできなくなるのを防ぐ）
 generate:

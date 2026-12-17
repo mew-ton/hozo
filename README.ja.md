@@ -721,7 +721,7 @@ t.Run("OutOfStock", func(t *testing.T) {
 Hozo は未公開の 0.x であり、バージョン間の互換性はまだ保証していない。
 
 - **あるもの**:
-  - 現行コンパイラ `hozoc`（Go 実装、`main/cmd/hozoc-old`）、カバレッジ照合（`hozoc tests`）、言語サーバー（`hozoc lsp`）、VS Code 拡張（シンタックスハイライト・LSP 連携）
+  - 現行コンパイラ `hozoc`（Go 実装、`main/cmd/hozoc-old`）、カバレッジ照合（`hozoc tests`）、言語サーバー（`hozoc lsp`）
   - WASM プラグイン群
     - **Go 向け**: 基底 `go`、相乗り `go-valid` / `go-sqlite` / `go-http` / `go-cli` / `go-design`
     - **Rust 向け**: 基底 `rust`、相乗り `rust-valid` / `rust-cli` / `rust-design`、ランタイム `hozo-runtime`

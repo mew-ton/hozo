@@ -136,7 +136,7 @@ namespace hozo.spec {
     /**
      * 品質要件の補足（文面の正本は `main/spec/cli.hozo` の `Requirement` ケース）。
      *
-     * @spec.rule `SingleBinary`: VS Code 拡張は対応 OS のバイナリを同梱または初回取得する
+     * @spec.rule `SingleBinary`: `hozoc` は特定の実行環境に依存しない単一バイナリとして配布する
      * @spec.rule `SharedDiagnostics`: 同じ入力に対する診断が `hozoc build --no-emit` と `hozoc lsp` で一致する
      * @spec.rule `Deterministic`: 生成物の差分を安定してレビューできる
      * @spec.rule `NamedOmission`: 何が漏れているかを具体的に診断へ示す

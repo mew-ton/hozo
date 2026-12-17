@@ -35,7 +35,6 @@ var expectedImports = map[string][]string{
 	"main/internal/syntax/ast":                         {"main/internal/source"},
 	"main/internal/syntax/token":                       {"main/internal/source"},
 	"main/internal/testmap":                            {"plugins/language/go/plugin", "plugins/language/go/sdk"},
-	"main/internal/tools/tmgrammar":                    {"main/internal/syntax/token"},
 	"main/internal/vocab":                              {},
 	"main/internal/vocab/vocabtest":                    {"main/internal/vocab", "plugins/language/go/ir"},
 	"main/internal/wasmbuild":                          {"main/internal/plugin"},

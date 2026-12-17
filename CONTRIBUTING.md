@@ -20,7 +20,6 @@
 | `plugins/language/` | 本体とプラグインの契約（`spec/{ir,plugin,language}.hozo`、`go/{ir,plugin,sdk,languagevocab}`、`schema/ir.schema.json`） |
 | `plugins/go/runtime/` | 生成 Go コードが依存する独立 Go モジュール（標準ライブラリのみ依存） |
 | `plugins/rust/runtime/` | 生成 Rust コードが依存する独立クレート `hozo-runtime` |
-| `editors/vscode/` | VS Code 拡張・TextMate 文法（`syntaxes/hozo.tmLanguage.json`） |
 | `web/ide/` | Web IDE フロントエンドの設計（`spec/ide.hozo`・`spec/decisions/`） |
 | `tools/selfgen/` | 自己生成ツール（`make generate`、独立 Go モジュール） |
 | `tools/secretlint/` | CI の秘密検出（SecretLint）設定 |
@@ -84,7 +83,6 @@ Go パッケージ間の実際の import 一覧と以下の境界ルールは、
 | `cli/spec/`、`apps/<ツール>/spec/` | 作り直し中の Rust 版 `hozoc` の仕様（`*.hozo`）と ADR |
 | `plugins/language/{docs,spec}/` | 本体とプラグインの契約（`ir.hozo`・`ir-spec.hozo`・`plugin.hozo`・`plugin-protocol.md`・`language.hozo`・`plugin-requirements.hozo`・`test-conventions.hozo`） |
 | `plugins/<名前>/spec/` | 各プラグインの語彙・要求・仕様（`*.hozo`）と ADR |
-| `editors/vscode/spec/` | VS Code 拡張と TextMate 文法の仕様（`vscode.hozo`）と ADR |
 | `web/ide/spec/` | Web IDE フロントエンドの設計（`ide.hozo`）と ADR |
 
 ### 書き方の規約
@@ -124,9 +122,6 @@ make generate && git diff --exit-code
 # hozoc-old 自身の仕様検査
 (cd main && go run ./cmd/hozoc-old build --no-emit)
 
-# VS Code 拡張のビルドとテスト
-(cd editors/vscode && npm ci && npm run build && npm test)
-
 # SecretLint
 (cd tools/secretlint && npm ci) && tools/secretlint/node_modules/.bin/secretlint --secretlintrc tools/secretlint/.secretlintrc.json "**/*"
 ```
@@ -158,7 +153,6 @@ make generate && git diff --exit-code
 |---|---|---|
 | `plugins/language/spec/{ir,plugin}.hozo` | `plugins/language/go/ir/{types,doc}.go`、`plugins/language/go/plugin/**` | `tools/selfgen`（`make generate`） |
 | `ir`・`plugin` の Go 型 | `plugins/language/schema/ir.schema.json` | `cd plugins/language && go generate ./schema/...` |
-| `token.Keywords` | `editors/vscode/syntaxes/hozo.tmLanguage.json` | `cd main && go generate ./internal/tools/tmgrammar` |
 | `main/spec/{cli,lsp}.hozo` | `main/internal/gen/hozo/{compiler,cli,lsp/server}/**` | `tools/selfgen`（`make generate`） |
 | 各 `plugins/<名前>/spec/*.hozo` | `plugins/<名前>/internal/spec/**` | `tools/selfgen`（`make generate`） |
 | `cli/spec/cli.hozo`、`apps/*/spec/*.hozo` | `<クレート>/src/generated/**`（Rust） | `tools/selfgen`（`make generate`） |
@@ -169,7 +163,6 @@ make generate && git diff --exit-code
 ### CI（`.github/workflows/ci.yml`）
 
 - **`go` ジョブ**: 各 Go モジュールに `GOWORK=off` で `make build` / `make vet` / `make test` を実行、Rust クレートに対し `cargo fmt --check`・`cargo clippy --locked --all-targets -- -D warnings`・`RUSTFLAGS="-D warnings" cargo test --locked`・`apps/*` の `wasm32-unknown-unknown` ビルドを実行、最後に `make generate && git diff --exit-code` で生成物一致を確認します。
-- **`node` ジョブ**: `editors/vscode` で Node 22 により `npm ci && npm run build && npm test` を実行します。
 - **`secretlint` ジョブ**: `tools/secretlint/` 固定設定で全ファイルを検査します。
 - `hozoc tests --coverage` の CI 組み込みは Rust 版 `hozoc` 完成後に有効化します（作業: #260）。
 
@@ -229,7 +222,6 @@ make generate && git diff --exit-code
 | `go-{http,sqlite,valid,cli,design}`、`rust-{valid,design,cli}` | 各相乗りトランスパイラの出力形と診断 | `plugins/<名前>/spec/decisions/` |
 | `http`、`db`、`valid`、`cli`、`browser` | 各語彙の宣言・意味・検査・言語非依存契約 | `plugins/<名前>/spec/decisions/` |
 | `design` | 語彙 `prd` と語彙 `adr` | `plugins/design/spec/decisions/` |
-| `vscode` | VS Code 拡張と TextMate 文法 | `editors/vscode/spec/decisions/` |
 | `web-ide` | Web IDE フロントエンド設計 | `web/ide/spec/decisions/` |
 | `hozoc` | 作り直す Rust 版 `hozoc` CLI | `cli/spec/decisions/` |
 | `common`、`config`、`analyzer` | 作り直す Rust 版 `hozoc` の各ツール（`common` は共有型） | `apps/<名前>/spec/decisions/` |
@@ -253,13 +245,12 @@ make generate && git diff --exit-code
 | `web-ide` | `WEBIDE` | `valid` | `VALID` |
 | `go` | `GO` | `browser` | `BROWSER` |
 | `go-http` | `GOHTTP` | `design` | `DESIGN` |
-| `go-sqlite` | `GOSQL` | `vscode` | `VSCODE` |
+| `go-sqlite` | `GOSQL` | `analyzer` | `ANALYZER` |
 | `go-valid` | `GOVALID` | `go-cli` | `GOCLI` |
 | `rust` | `RUST` | `rust-valid` | `RUSTVALID` |
 | `cli` | `CLI` | `rust-design` | `RUSTDESIGN` |
 | `rust-cli` | `RUSTCLI` | `hozoc` | `CLI` |
 | `common` | `COMMON` | `config` | `CONFIG` |
-| `analyzer` | `ANALYZER` | | |
 
 - 接頭語の次の語で区別します: `_ADR` は決定（`DB_ADR5`）、`_REQ` は要求（`DB_REQ13`、本体規則は分野別 `RES_REQ1` 等）。
 
