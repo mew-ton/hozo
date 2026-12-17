@@ -2,11 +2,11 @@
 
 ## この文書が決めること
 
-値がどの位置に渡せるか（互換）、形の語と型の対応、継承した model、値を有限に作れない型、分類のケースでの絞り込み、式の型の決め方、呼び出しの引数の照合。`plugins/language/docs/ir.md` の `Type` の上で定義する。違反はこの文書の「診断」の `TYPE_REQ*`。
+値がどの位置に渡せるか（互換）、形の語と型の対応、継承した model、値を有限に作れない型、分類のケースでの絞り込み、式の型の決め方、呼び出しの引数の照合。`plugins/language/spec/ir-spec.hozo` の `Type` の上で定義する。違反はこの文書の「診断」の `TYPE_REQ*`。
 
 ## 型の種類
 
-`plugins/language/docs/ir.md`「型」の通り。加えて、式にだけある型が四つある。IR の `Type` にはならない。
+`plugins/language/spec/ir-spec.hozo`「型」の通り。加えて、式にだけある型が四つある。IR の `Type` にはならない。
 
 | 式の型 | 中身 |
 |---|---|
@@ -26,7 +26,7 @@
 | `classify C of never { … }` | 分類する値がない: 対象のない分類 | `main/docs/check.md`「分類」の「対象のない分類」 |
 | `case of never` | 対象のない分類の、ケース | `main/docs/grammar.md`「decorator の宣言」 |
 
-ほかの型の位置（フィールド、引数、`val`、`as` など）には、書けない。IR に現れる所は `plugins/language/docs/ir.md`「型」。
+ほかの型の位置（フィールド、引数、`val`、`as` など）には、書けない。IR に現れる所は `plugins/language/spec/ir-spec.hozo`「型」。
 
 ### unknown
 
@@ -59,7 +59,7 @@
 
 ### ambient の型
 
-`ambient` の型（`ambient scalar 名前;`、`ambient scalar 名前 extends 元;`。決定 LANG_ADR456。構文は `main/docs/grammar.md`「scalar」）は、設計で表せない、固有の型。設計は、その型の中を知らない。IR では、`ambient: true` の scalar（`plugins/language/docs/ir.md`「model / scalar / union」）。
+`ambient` の型（`ambient scalar 名前;`、`ambient scalar 名前 extends 元;`。決定 LANG_ADR456。構文は `main/docs/grammar.md`「scalar」）は、設計で表せない、固有の型。設計は、その型の中を知らない。IR では、`ambient: true` の scalar（`plugins/language/spec/ir-spec.hozo`「model / scalar / union」）。
 
 - **できるのは、受け取って、渡すことだけ。** 書ける所は、op・`read`・効果・デコレータの引数と戻り値、`val`、`ambient` の値の型。その中の `T?` と `T[]` も。
 - **値が来る道**は、`ambient` の値、人が実装する葉の op の戻り値、外から呼ばれる入口の op の引数（入口の語彙が許すとき）だけ。リテラルは、渡せない（「互換」の「渡せないもの」の、リテラルの型の値を `scalar` の位置に渡すこと。TYPE_REQ1）。
@@ -81,7 +81,7 @@
 
 ### 絞り込んだ型
 
-`T on C.K` は、分類のケースで絞り込んだ型: 「`T` で、分類 `C` の、ケース `K` にあるもの」（決定 LANG_ADR190。綴りは `main/docs/grammar.md`「型」の `OnType`）。いくつかのケースを `|` で並べた `T on C.K1 | C.K2` は、「`K1` か `K2` にあるもの」。IR では `case(C, Ks, T)`（`plugins/language/docs/ir.md`「型」）。
+`T on C.K` は、分類のケースで絞り込んだ型: 「`T` で、分類 `C` の、ケース `K` にあるもの」（決定 LANG_ADR190。綴りは `main/docs/grammar.md`「型」の `OnType`）。いくつかのケースを `|` で並べた `T on C.K1 | C.K2` は、「`K1` か `K2` にあるもの」。IR では `case(C, Ks, T)`（`plugins/language/spec/ir-spec.hozo`「型」）。
 
 - 型は、`T` のまま。絞り込みは、検査のための情報で、出力する言語では、ただの `T` になる。
 - 並べるケースは、どれも、同じ分類 `C` のもので、同じケースを、二度は書かない。`C` は、値の分類か、op の分類（`main/docs/check.md`「分類」の「対象」。状態の分類と、対象のない分類は RES_REQ4）。`T` は、`C` の対象の型（値の分類は `subject` の型、op の分類はその op の `returns`）に渡せること。どれかが合わなければ TYPE_REQ12。
@@ -91,7 +91,7 @@
 
 ### リテラルの型
 
-リテラルの型は、値が、そのリテラル一つだけの型（`plugins/language/docs/ir.md`「型」の `literal`。決定 LANG_ADR297）。リテラルの式の型（「式の型」）と、型の位置に書いたリテラル（`main/docs/grammar.md`「型」の `LiteralType`）は、同じ型。
+リテラルの型は、値が、そのリテラル一つだけの型（`plugins/language/spec/ir-spec.hozo`「型」の `literal`。決定 LANG_ADR297）。リテラルの式の型（「式の型」）と、型の位置に書いたリテラル（`main/docs/grammar.md`「型」の `LiteralType`）は、同じ型。
 
 - **種類は四つ**: 文字列（`"error"`）、整数（`0`、`-1`）、小数（`1.5`）、真偽（`true`、`false`）。`duration` のリテラル（`5m`）の型は、式にだけあり、型の位置には書けない（`main/docs/grammar.md`「決めたこと」）。
 - **対応する核の型**: 文字列は `string`、整数は `int`、小数は `float`、真偽は `boolean`、`duration` のリテラルは `duration`。
@@ -103,7 +103,7 @@
 
 ## 形の書き方
 
-型の、もとの形は、形の語（`main/docs/grammar.md`「型」）で書いた `single<T>`、`nullable<T>`、`list<T>`。`T`、`T?`、`T[]` は、その省略形（決定 LANG_ADR259）。どの `Type` の位置にも、どちらでも書け、同じ型になり、IR には一つの形だけが残る（`plugins/language/docs/ir.md`「正規化」）。
+型の、もとの形は、形の語（`main/docs/grammar.md`「型」）で書いた `single<T>`、`nullable<T>`、`list<T>`。`T`、`T?`、`T[]` は、その省略形（決定 LANG_ADR259）。どの `Type` の位置にも、どちらでも書け、同じ型になり、IR には一つの形だけが残る（`plugins/language/spec/ir-spec.hozo`「正規化」）。
 
 | もとの形 | 省略形 | IR |
 |---|---|---|
@@ -172,7 +172,7 @@ S の値を T の位置に渡せるのは、次のどれかを満たすとき。
   - 2 つ以上なら TYPE_REQ19（位置は渡した値、メッセージに該当アーム名を列挙。例: `union U { A: string; B: "x"; }` への `"x"`）。
   - 0 個なら渡せない（位置ごとの診断: TYPE_REQ4、TYPE_REQ3、TYPE_REQ16、DEC_REQ7 等）。
 - **重ねない**: アームの型に渡せるかは規則 1〜13 だけで判定し、規則 14 は再帰しない（ネストした union の内側アームまでは辿らない）。`array` 要素（`Dog[]` → `Pet[]`）や `optional` どうし（`Dog?` → `Pet?`）にも広げない（規則 6・12 の中では規則 14 を使わない）。なお `Dog` → `Pet?` は規則 14 の「`optional(T)` の中の型」で通る。
-- **IR**: 入れた位置はどのアームに入るかを `arm`（`plugins/language/docs/ir.md`「配線」の `ArmRef`）に記録し、プラグインは再計算しない。デコレータ引数（`Application.args`）は値のみ持ち `arm` を持たない。
+- **IR**: 入れた位置はどのアームに入るかを `arm`（`plugins/language/spec/ir-spec.hozo`「配線」の `ArmRef`）に記録し、プラグインは再計算しない。デコレータ引数（`Application.args`）は値のみ持ち `arm` を持たない。
 - 逆方向（union の値をアームの型に絞る）は従来どおり `match` の絞り込みのみ（「絞り込める型」）。
 
 ### 当てはまる（レコードリテラルを model T に）
@@ -192,7 +192,7 @@ S の値を T の位置に渡せるのは、次のどれかを満たすとき。
 
 ### フィールド
 
-D のフィールド（`Model.fields`）は、次の順に作る。IR には作った後の並びだけが残る（`plugins/language/docs/ir.md`「正規化」）。
+D のフィールド（`Model.fields`）は、次の順に作る。IR には作った後の並びだけが残る（`plugins/language/spec/ir-spec.hozo`「正規化」）。
 
 1. B のフィールドを B の並びのまま写す（B が継承した model なら、B の作った後の並び）。
 2. D の本体の `Override` を当てる: なくす（`never`）ならそのフィールドを除く。型を書いていれば、その位置のまま型を差し替える。デコレータは、その位置のフィールドに足す。説明は、`Override` に書いたものに置き換える（書いていなければ、説明なしになる）。
@@ -332,7 +332,7 @@ S を T に絞り込むとき、当たっているかを値の型だけで判定
 - 対象が名前でない `Atom`（リテラル、レコードリテラル、`none`）なら、絞り込みは何にも掛からない。
 - `bind` で埋まる位置（`Call.bound`）には掛からない。
 - 状態を対象にした絞り込み（対象の `Atom` が状態、または `match (by C)`）では、アームの中のその状態の名前は、`match` が読んだ値を指す。
-- 絞り込まれた型は `Match.arms[].narrowed`（`plugins/language/docs/ir.md`「配線」）に置く。
+- 絞り込まれた型は `Match.arms[].narrowed`（`plugins/language/spec/ir-spec.hozo`「配線」）に置く。
 
 ### ケースが分かっている値
 
@@ -469,7 +469,7 @@ S を T に絞り込むとき、当たっているかを値の型だけで判定
 
 - 必須の `Param` が渡されていなければ DEC_REQ11。
 - 宣言にない引数名、または位置で渡した引数が `Param` の数を超えれば DEC_REQ11。
-- 宣言が**残りの引数**（`Param.rest`。`main/docs/grammar.md`「decorator の宣言」の `RestParam`）を持てば、ほかの `Param` の数を超えて位置で渡した値は、書いた順に、残りの引数の値になる（0 個でもよい。`Application.args` では一つの `list`。`plugins/language/docs/ir.md`「デコレータの適用」）。値は一つずつ、残りの引数の `ParamType` で上の表を当てる。残りの引数に名前で渡せば DEC_REQ11。
+- 宣言が**残りの引数**（`Param.rest`。`main/docs/grammar.md`「decorator の宣言」の `RestParam`）を持てば、ほかの `Param` の数を超えて位置で渡した値は、書いた順に、残りの引数の値になる（0 個でもよい。`Application.args` では一つの `list`。`plugins/language/spec/ir-spec.hozo`「デコレータの適用」）。値は一つずつ、残りの引数の `ParamType` で上の表を当てる。残りの引数に名前で渡せば DEC_REQ11。
 - 同じ引数に二度渡せば DEC_REQ11。
 
 ## 診断

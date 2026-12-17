@@ -1,6 +1,6 @@
 # コーパス `model`
 
-「モデルが先」の決定（決定 LANG_ADR281、GO_ADR10、MAIN_ADR307、`spec/requirements.hozo`「モデルが先」）の構文を、小さな一つのプロジェクトで一か所ずつ使う（`CONTRIBUTING.md`「コーパス」）。コードを生成したい名前空間は一つ（`shop`）だけで、残りは設計のためだけにある: 印の語彙（`marks`）、人の操作（`customer`）、外部のシステム（`carrier`）。`hozoc build --no-emit` が error も warning もなしで通ること、IR（`plugins/language/docs/ir.md`）に載る形、検査と計算（`main/docs/check.md`）が出力しない名前空間にも同じに掛かることを確かめる。
+「モデルが先」の決定（決定 LANG_ADR281、GO_ADR10、MAIN_ADR307、`spec/requirements.hozo`「モデルが先」）の構文を、小さな一つのプロジェクトで一か所ずつ使う（`CONTRIBUTING.md`「コーパス」）。コードを生成したい名前空間は一つ（`shop`）だけで、残りは設計のためだけにある: 印の語彙（`marks`）、人の操作（`customer`）、外部のシステム（`carrier`）。`hozoc build --no-emit` が error も warning もなしで通ること、IR（`plugins/language/spec/ir-spec.hozo`）に載る形、検査と計算（`main/docs/check.md`）が出力しない名前空間にも同じに掛かることを確かめる。
 
 | ファイル | 中身 |
 |---|---|
@@ -22,8 +22,8 @@
 
 | 文書の見出し | 構文（ファイル） | 確かめること |
 |---|---|---|
-| `main/docs/grammar.md`「ファイルと宣言」（デコレータは名前空間に付けられない）、`plugins/language/docs/ir.md`「デコレータの適用」 | `@marks.context("販売") model Order { }`、`@marks.context("販売") state orders: ...;`（`shop.hozo`）、`@marks.context("配送") state parcels: ...;`、`@marks.context("配送") fn pickup(...)`（`carrier.hozo`）、`customer.hozo` の二つの `namespace customer` のブロック | 印は名前空間ではなく宣言（model / state / op）に付ける。`DeclBase.decorators` は `Application` の列（引数は `param` に対応付け済み、位置は適用そのもの）。同じ名前の `namespace` のブロックは一つの `Namespace` にまとまり、`Namespace` は `decorators` を持たない。`namespace` の前に書けば構文エラー（`main/tests/rules/SYN_REQ1` の `ng_1` / `ng_4`） |
-| `main/docs/grammar.md`「decorator の宣言」の `Target`、`plugins/language/docs/ir.md`「decorator」の `targets` | `decorator context(name: string) for model, state, op;`、`decorator fn manual();`、`decorator fn requirement(id: string): throws ...;`（`marks.hozo`） | `targets` は `["model", "state", "op"]`（書いた順）、`["op"]`、省略なら `["op"]`。`for` にない対象に付ければ DEC_REQ1（`main/tests/rules/DEC_REQ1`） |
+| `main/docs/grammar.md`「ファイルと宣言」（デコレータは名前空間に付けられない）、`plugins/language/spec/ir-spec.hozo`「デコレータの適用」 | `@marks.context("販売") model Order { }`、`@marks.context("販売") state orders: ...;`（`shop.hozo`）、`@marks.context("配送") state parcels: ...;`、`@marks.context("配送") fn pickup(...)`（`carrier.hozo`）、`customer.hozo` の二つの `namespace customer` のブロック | 印は名前空間ではなく宣言（model / state / op）に付ける。`DeclBase.decorators` は `Application` の列（引数は `param` に対応付け済み、位置は適用そのもの）。同じ名前の `namespace` のブロックは一つの `Namespace` にまとまり、`Namespace` は `decorators` を持たない。`namespace` の前に書けば構文エラー（`main/tests/rules/SYN_REQ1` の `ng_1` / `ng_4`） |
+| `main/docs/grammar.md`「decorator の宣言」の `Target`、`plugins/language/spec/ir-spec.hozo`「decorator」の `targets` | `decorator context(name: string) for model, state, op;`、`decorator fn manual();`、`decorator fn requirement(id: string): throws ...;`（`marks.hozo`） | `targets` は `["model", "state", "op"]`（書いた順）、`["op"]`、省略なら `["op"]`。`for` にない対象に付ければ DEC_REQ1（`main/tests/rules/DEC_REQ1`） |
 | `main/docs/config.md`「単位の対象」「型の置き場」 | `hozo.toml` の単位は `shop` と、型の置き場の `carrier`、`marks`。`customer` は `state` と `op` を持つが、どの単位の対象でもない | どの単位の対象でもない名前空間に診断は出ない。`Views()` は `shop`、`carrier`、`marks` で、`View.namespaces` にも `customer` は入らない。`View.program` は全体そのまま、`View.ops` は出力しない名前空間の op も `Sig(O, shop)` で持つ |
 | `spec/requirements.hozo`「モデルが先」の「決まったこと」（人の操作の書き方） | 担い手ごとの名前空間 `namespace customer` と、op に印を付ける形 `@marks.manual fn pick()`、`@marks.manual fn leave()`（`customer.hozo`） | どちらの形でも書ける（言語は決めない）。名前空間そのものには印を付けられないので、担い手が人であることは名前空間の説明と、op ごとの印で表す |
 | `main/docs/check.md`「計算」手順 i の `throws`（印のデコレータ） | `@marks.requirement("PRD-12") fn placeOrder(): Order effects createOrder { … }`（`shop.hozo`） | どのプラグインも読まない印でも、`throws` を宣言していれば付けた op の `Signature` に効く: `exceptions` に `marks.NotApproved`、`relations` は `prevented`。op 自身の `throws` は `[]` のまま。`throws` を持たない印（`@marks.manual`）は `Signature` を変えない |

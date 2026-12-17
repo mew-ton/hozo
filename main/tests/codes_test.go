@@ -282,9 +282,9 @@ type docCode struct {
 // 持つのに「重さ」の列を持たないもの noSeverity）の場所（<文書>:<行>）を集める。ほかの ID の表（対応の表など）は数えない。
 func docTables(t *testing.T) (all, noSeverity, withSeverity []string) {
 	t.Helper()
-	// 文書の置き場（CONTRIBUTING.md「置き場と読む順」）: 運用規約、本体、プラグインごと、エディタ
+	// 文書の置き場（CONTRIBUTING.md「置き場と読む順」）: 運用規約、本体、プラグインごと
 	var paths []string
-	for _, pattern := range []string{"CONTRIBUTING.md", "main/docs/*.md", "plugins/*/docs/*.md", "editors/*/docs/*.md"} {
+	for _, pattern := range []string{"CONTRIBUTING.md", "main/docs/*.md", "plugins/*/docs/*.md"} {
 		found, err := filepath.Glob(filepath.Join(repoRoot, filepath.FromSlash(pattern)))
 		if err != nil || len(found) == 0 {
 			t.Fatalf("%s を読めない: %v", pattern, err)

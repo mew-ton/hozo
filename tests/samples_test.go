@@ -96,14 +96,14 @@ type sampleTests struct {
 	Missing []string `json:"missing"`
 }
 
-// irDoc は、IR の版の持ち主の文書（tests/ からの相対パス）。
-var irDoc = filepath.Join("..", "plugins", "language", "docs", "ir.md")
+// irDoc は、IR の版の持ち主の仕様ファイル（tests/ からの相対パス）。
+var irDoc = filepath.Join("..", "plugins", "language", "spec", "ir-spec.hozo")
 
-// docVersion は、plugins/language/docs/ir.md「版」の「今の版は `"<版>"`」。
+// docVersion は、plugins/language/spec/ir-spec.hozo（IRSpec.Versioning）の「今の版は `"<版>"`」。
 var docVersion = regexp.MustCompile("今の版は `\"([^\"]+)\"`")
 
-// docsAhead は、設計文書の版（plugins/language/docs/ir.md「版」）が、今の hozoc の版（main/hozotest の Protocol）と違えば、その理由を返す。
-// 文書とサンプルは、実装より先に書く（docs/testing.md「トランスパイラのテスト」）。言語や IR を変える決定では、文書の版が
+// docsAhead は、仕様の版（plugins/language/spec/ir-spec.hozo の IRSpec.Versioning）が、今の hozoc の版（main/hozotest の Protocol）と違えば、その理由を返す。
+// 仕様とサンプルは、実装より先に書く（CONTRIBUTING.md「テストの種類とルール」）。言語や IR を変える決定では、仕様の版が
 // 先に上がり、サンプルは、その版の言語と出力で書かれる。同じなら ""。
 func docsAhead(t *testing.T) string {
 	t.Helper()
@@ -116,8 +116,8 @@ func docsAhead(t *testing.T) string {
 		t.Fatalf("%s に「今の版は `\"<版>\"`」がない", irDoc)
 	}
 	if doc := string(m[1]); doc != hozotest.Protocol {
-		return fmt.Sprintf("設計文書の版（plugins/language/docs/ir.md「版」）は %s、今の hozoc の版は %s: 文書とサンプルが、実装より先にある。"+
-			"サンプルは文書の版の言語と出力で書いてあるので、今の hozoc では、仕様を読めず、文書の通りの出力も作れない", doc, hozotest.Protocol)
+		return fmt.Sprintf("仕様の版（plugins/language/spec/ir-spec.hozo）は %s、今の hozoc の版は %s: 仕様とサンプルが、実装より先にある。"+
+			"サンプルは仕様の版の言語と出力で書いてあるので、今の hozoc では、仕様を読めず、仕様の通りの出力も作れない", doc, hozotest.Protocol)
 	}
 	return ""
 }

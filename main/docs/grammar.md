@@ -453,7 +453,7 @@ ImplicitCallsClause = "implicit" "calls" CallTarget { "," CallTarget } ;   (* im
 - **`throws E` と `outer throws E`**（決定 LANG_ADR113）:
   - `throws E` は包むことでその fn が `E` を投げる。`outer throws E` は fn 自体は投げないが境界の外側（別の名前空間からの呼び出し）で起きうる例外を表す（`main/docs/check.md`「計算」手順 i、DEC_REQ10。境界を名前空間で決めるかは未決: #388）。
   - 関係（`prevents effects` / `keeps effects`）はどちらにも書ける（省略時は「分からない」）。両方を併記可（例: `decorator fn post(path: string): throws TooLarge outer throws ServerError, NetworkError;`）。`outer` は節先頭の `throws` 直前でのみ文脈キーワード。
-  - `@repeatable`: そのデコレータを、一つの宣言に何度でも付けられる（`@repeatable decorator where(column: string, value: string | int | float | boolean) for read;`）。印のないデコレータは、一つの宣言に一度だけ（DEC_REQ13。`main/docs/check.md`「デコレータ」）。何度も付けた適用は、書いた順に IR に並ぶ（`plugins/language/docs/ir.md`「デコレータの適用」）。
+  - `@repeatable`: そのデコレータを、一つの宣言に何度でも付けられる（`@repeatable decorator where(column: string, value: string | int | float | boolean) for read;`）。印のないデコレータは、一つの宣言に一度だけ（DEC_REQ13。`main/docs/check.md`「デコレータ」）。何度も付けた適用は、書いた順に IR に並ぶ（`plugins/language/spec/ir-spec.hozo`「デコレータの適用」）。
 - 三つ目の形が名前付きのデコレータ（§8.1 `decorator redirectToLogin = redirectOn(server.Unauthorized, transitionToLogin);`）。`for` も節も持たない（汎用の側の宣言に従う。汎用の側に、付け先ごとに重ねた宣言があるときは、未決: #679）。
 - `ExcRef` は例外、例外のユニオン、またはデコレータの引数の名前（`catches error recovers`。§4.2）。
 - `|` は、union を、その場で書く記号で、「A か B」を言う（決定 LANG_ADR259、LANG_ADR190）。宣言の中で書けるのは、デコレータの引数の型（`value: int | float`。§4.2 `valid.min`）と、絞り込んだ型の `on` の後ろのケース（「型」の `OnType`）。model のフィールドや、関数の引数の、型そのものには、書けない。適用の側の `|` は「デコレータの適用」の `ArgValue`。
@@ -515,7 +515,7 @@ decorator fn audited(next: fn) {
 export fn post(in: PostInput): PostOk { … }
 ```
 
-- **本体のあるデコレータは、包んだ関数を、最初の引数で受け取る**（`WrappedParam`。同 LANG_ADR281）。見分けるのは、型の位置の `fn` で、名前は、書く人が付ける（上の例は `next`）。付ける側は、この引数を書かない: 引数の数、位置、名前の対応（`main/docs/types.md`「呼び出しの引数」、`main/docs/check.md`「デコレータ」）は、この引数を数えずに決まり、IR の `Decorator.params` にも入らない（`plugins/language/docs/ir.md`「decorator」）。
+- **本体のあるデコレータは、包んだ関数を、最初の引数で受け取る**（`WrappedParam`。同 LANG_ADR281）。見分けるのは、型の位置の `fn` で、名前は、書く人が付ける（上の例は `next`）。付ける側は、この引数を書かない: 引数の数、位置、名前の対応（`main/docs/types.md`「呼び出しの引数」、`main/docs/check.md`「デコレータ」）は、この引数を数えずに決まり、IR の `Decorator.params` にも入らない（`plugins/language/spec/ir-spec.hozo`「decorator」）。
 - **本体があるなら、この引数を、必ず書く。本体がないなら、書けない**（`main/docs/check.md`「デコレータ」の DEC_REQ24）。本体のないデコレータは、プラグインが解釈するので、呼ぶ所がない。ほかの引数と同じ名前も、付けられない（同）。
 - **`fn` を型の位置に書けるのは、ここだけ**: `decorator fn` の、最初の引数。二つ目以降の引数、残りの引数、`for` の形のデコレータの引数、関数の引数、フィールド、`val` の型に書けば、SYN_REQ3（Hozo に、関数を値として渡す書き方は、ない）。`?` も `[]` も、付けられない（同）。
 - **この引数の呼び出し（`next()`）が、包んだ op の中身を呼ぶ。** 二つ以上のデコレータを重ねた op での、外と内の順の持ち主は、約束 `language.contracts.Base.DecoratorOrder`。
@@ -773,7 +773,7 @@ DocComment の中身 = { 本文の行 } { タグの行 } ;
 | `@repeatable`、`@entry`、`@hint` は宣言ではなく核の印 | 語彙でも宣言できず、付く先がデコレータの宣言だけなので、文法で閉じる |
 | `@external` をなくし、節 `outer throws` を足した | `@external` は「fn の外で起きる例外」と「境界の入口」を一つの印に詰めていたため、例外は `outer throws`、入口は `@entry` に分けた |
 | 同じデコレータを一つの宣言に重ねられるのは、宣言が `@repeatable` を持つときだけ | 条件を足す語彙（`@db.where`）と重複が誤りになる語彙（`@http.status`）を宣言側で分ける。既定は 1 回まで（DEC_REQ13） |
-| その場で書く model はユニオンのアームにだけ置ける | 合成する名前（`plugins/language/docs/ir.md`「正規化」）がそこにしか決まらないため |
+| その場で書く model はユニオンのアームにだけ置ける | 合成する名前（`plugins/language/spec/ir-spec.hozo`「正規化」）がそこにしか決まらないため |
 | 省略可能は型の `?` だけで表し、名前に付ける `x?: T` は書けない | 同じ意味の書き方を二つ持たない。型の `?` は `Item?[]` やインデックスの値型など名前のない位置でも必要なため、名前側を落とす |
 | 識別子は ASCII | §3.3 の命名規則が ASCII の大文字小文字で書かれている |
 | `duration` のリテラルの単位は `ms` `s` `m` `h` `d` | 例にある `m`・`s` に加え秒未満と日を追加。週以上は月・年が一定でないため持たない |
@@ -787,7 +787,7 @@ DocComment の中身 = { 本文の行 } { タグの行 } ;
 | `override` の型は省略でき、省略は「型を変えない」。なくす書き方は `override f: never;` | デコレータを足すだけのときに元の型を重複記述させない。`never` は「入る値がない」と読める |
 | フィールドの既定値（`page: PosInt = 1`）をなくした | 値がないときの補完は境界の振る舞いであり、型ではなく境界デコレータ（`@http.default`、`@cli.default`）が担う |
 | `reads` `read` `as` `throw` `override` `export` は予約語。`never` と合わせた 7 語の綴りは仮 | 予約語 6 つは構文の骨（宣言頭・節頭・文頭・修飾）であり名詞位置ではない。`override`・`read` はフィールド名にも書ける |
-| `export` と `override` は予約語の表の「修飾」の行に置く | 宣言・フィールドの頭の前に置いて性質を足す語であり、シンタックスハイライトも分ける（`editors/vscode/docs/editors.md`「TextMate の文法」） |
+| `export` と `override` は予約語の表の「修飾」の行に置く | 宣言・フィールドの頭の前に置いて性質を足す語であり、シンタックスハイライトも分ける（`editors/vscode/spec/vscode.hozo`「TextMate の文法」） |
 | `export` を書けるのは op・型宣言・デコレータ宣言の前だけ | op の `export` は他名前空間からの呼び出し許可、型・デコレータの `export` は他プロジェクトへの公開印。`read fn` / `effect fn` / `ambient` / `state` / `namespace` / `bind` には意味がないため文法で閉じる |
 | `throws`・`catches`・`effects`・`reads` の並び区切りは `,`（`\|` は廃止） | いずれも「起きうることの集合」であり同じ区切りに統一。`\|` は型の選択（`int \| float`）、引数内の集合、`on` の後ろのケースに残す |
 | `exception`・`effect`・`read` は引数を持つ同じ形で書く（`exception X: T;` や括弧なし `effect` は廃止） | 配線から op と同じ形で使えるようにするため。例外の運ぶ値も引数として並べる |

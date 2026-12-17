@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-`hozoc build --no-emit` と `hozoc lsp` が IR（`plugins/language/docs/ir.md`）の上で行う計算と、規則ごとの検査の手続きを決める。
+`hozoc build --no-emit` と `hozoc lsp` が IR（`plugins/language/spec/ir-spec.hozo`）の上で行う計算と、規則ごとの検査の手続きを決める。
 
 - 規則のエラーコード・条件・重さの正本: `main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule`（要求ケースと例外。「診断」）
 - 名前解決（`RES_REQ*`）と型（`TYPE_REQ*`、`LIT_REQ1`）の手続き: `main/docs/resolve.md`、`main/docs/types.md`
@@ -77,7 +77,7 @@
 
 - **宣言の `reads` と `effects` は、その関数が、直に触れる先を言う。** `read fn` は、`reads` の状態を、ちょうど一つ読む。`effect fn` は、`effects` の宛先を、ちょうど一つ変える（`main/docs/grammar.md`「関数の宣言」）。op の節の `reads` と `effects` は、同じ関係を、本体が呼ぶものの合わせたものとして言う（「節に書く要素」）。
 - `read` と `effect` の宣言は本体を持たない。中身は、デコレータを読むトランスパイラが出すか（`@db.find` など）、人が書く。どちらになるかは、言語は決めない。
-- 宣言の引数と、`read` の結果の型は、書かれたままの約束で、検査器は宛先の状態の型と照らさない（`read fn count(): int reads orders;` も書ける）。照らすのは、デコレータを読むトランスパイラ（`plugins/language/spec/requirements.hozo`「出力を推論しない」）。
+- 宣言の引数と、`read` の結果の型は、書かれたままの約束で、検査器は宛先の状態の型と照らさない（`read fn count(): int reads orders;` も書ける）。照らすのは、デコレータを読むトランスパイラ（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。
 - **効果は、仕様の例外を投げられる。`read` は、投げない**（決定 LANG_ADR187）。効果の宣言の `throws`（`effect fn createUser(user: User): throws EmailTaken effects users.post;`）は、その効果が投げうる例外の並び（`Effect.throws`）。投げたとき、その効果は、起きていない: 状態は、変わっていない。同じ例外を二度書けば REL_REQ1。いつ投げるかは、中身（トランスパイラが出すか、人が書く）が決め、言語は決めない。
 - `read` と効果を使えるのは、宣言した名前空間（状態の持ち主）の配線と `calls` だけ。別の名前空間は、その名前空間の op を通す（「配線からの呼び出し」の NS_REQ5）。`read` と効果に、`export` は付けられない（「op の宣言と本体」の「export」）。
 - どの配線も呼んでいない `read` と効果は診断しない。
@@ -177,7 +177,7 @@
 - 直に書いた効果の操作が、その状態の形になければ STATE_REQ1。
 - 分類の遷移は、直には書けない（`effects Checkout` は RES_REQ4）。
 - 節には、別の名前空間の効果、状態、`read` も書ける: 配線の効果と読む状態は、呼び出し先から名前空間をまたいで伝わる（EFF_REQ1、「計算」の「reads」）。
-- 一つの節に、名前で書いた要素と直に書いた要素を混ぜてよい。IR は、要素ごとに、どちらで書いたかを持つ（`plugins/language/docs/ir.md`「op」の `ReadRef`、`EffectRef`）。
+- 一つの節に、名前で書いた要素と直に書いた要素を混ぜてよい。IR は、要素ごとに、どちらで書いたかを持つ（`plugins/language/spec/ir-spec.hozo`「op」の `ReadRef`、`EffectRef`）。
 
 ## 分類
 
@@ -215,7 +215,7 @@
   | 効果の遷移の宛先（`effect fn …: effects C as A -> B`） | RES_REQ4 |
   | 行の遷移のケース（`as C.K`） | STATE_REQ7（対象の型が、状態の要素の型でない。「行の遷移」の「結びつき」） |
 
-- **何を出すかは、プラグインが決める。** 検査器も、基底も、対象のない分類から、何も導かない（`plugins/language/spec/requirements.hozo`「出力を推論しない」。Go の基底は、何も出さない: `plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「分類」）。
+- **何を出すかは、プラグインが決める。** 検査器も、基底も、対象のない分類から、何も導かない（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」。Go の基底は、何も出さない: `plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「分類」）。
 
 ### 例外の分類
 
@@ -359,14 +359,14 @@ classify Life of Order? {
 - `as` の前は、ほかのケースと同じく、その分類の対象（CLS_REQ5）。
 - ない側のケースが成り立つときの対象の型は、対象の型のまま（`main/docs/types.md`「残りのケースでの対象の型」）。
 - ほかのケースと同じく、`match` のアームに名前で書く（MATCH_REQ2）。行の遷移では、「行がない」ことを言うケースになる（「行の遷移」の「行がないこと」）。
-- IR は、ない側のケースの名前を持つ（`Classify.absent`。`plugins/language/docs/ir.md`「classify」）。
+- IR は、ない側のケースの名前を持つ（`Classify.absent`。`plugins/language/spec/ir-spec.hozo`「classify」）。
 
 ### アームが受けるケース
 
 `match` のアームは、分類のケースを分け合う: どのケースも、ちょうど一つのアームが受ける。構文は `main/docs/grammar.md`「配線」の `MatchArm` と `ElseArm`。
 
 - **名前で並べたアーム**（`Draft, Cancelled => throw NotAccepted;`）は、並べたケースを受ける。並べるのは、その分類のケースで、一つの `match` に同じケースは一度だけ（MATCH_REQ2）。
-- **`else` のアーム**は、その分類が宣言したケースのうち、ほかのアームが並べなかったもののすべてを受ける。受けるケースは、IR に、宣言の順で置く（`MatchArm.cases`。`plugins/language/docs/ir.md`「配線」）。
+- **`else` のアーム**は、その分類が宣言したケースのうち、ほかのアームが並べなかったもののすべてを受ける。受けるケースは、IR に、宣言の順で置く（`MatchArm.cases`。`plugins/language/spec/ir-spec.hozo`「配線」）。
 - `else` のアームが受けるのは、宣言したケースだけ（どのケースにも当たらない値の扱いは、約束 `language.contracts.Base.ClassificationError`）。
 - `else` のアームがなければ、すべてのケースを名前で並べる（足りなければ MATCH_REQ2）。`else` のアームがあれば、足りないケースはない。
 - `else` のアームが受けるケースが一つもなければ（ほかのアームが、すべてのケースを並べている）MATCH_REQ8。
@@ -485,7 +485,7 @@ fn bad(order: Order) {
 
 ### 検査器が確かめないこと
 
-- 効果の中身が宣言した行の遷移どおりに書くこと（中身はトランスパイラが出すか人が書く）。意図しない遷移がないことや `as` なしの `put` がケースを変えないことの生成テスト検証は未実装の段階（IR には `RowTransition` として必要情報を保持: `plugins/language/docs/ir.md`「state / exception / effect」）。
+- 効果の中身が宣言した行の遷移どおりに書くこと（中身はトランスパイラが出すか人が書く）。意図しない遷移がないことや `as` なしの `put` がケースを変えないことの生成テスト検証は未実装の段階（IR には `RowTransition` として必要情報を保持: `plugins/language/spec/ir-spec.hozo`「state / exception / effect」）。
 - 動いているときに、渡ってきた行が、引数の型の言うケースにあること。確かめるのは、検査器ではなく、生成したコード（約束 `language.contracts.Base.EntryCheck`）。
 - 渡した行が、保存してある行と同じものであること。検査器は、配線の行をまたいで値を追わない（「状態の形」の「検査器が遷移を使う範囲」）: ケースが分かっているのは、渡した値について。
 - デコレータが運ぶ効果と、`halts` の効果（「計算」の「デコレータが運ぶ reads と effects」）。デコレータの処理は、仕様の上では行を受け取らないので、引数の型の検査は掛からない。
@@ -545,7 +545,7 @@ fn bad(order: Order) {
 - 効果と `read` に、`export` は付けられない（`main/docs/grammar.md`「ファイルと宣言」）。効果と `read` も、名前としてはどこからでも参照できる（配線の op の `effects` / `reads` の節、デコレータの引数、`@see`）が、配線から呼べるのは宣言した名前空間だけで、`export` で開くことはできない（「状態に触れるもの」の「配線からの呼び出し」の NS_REQ5）。
 - `bind` は、別の名前空間の内部の op には位置を作らない（「計算」の「bind」の 1）。呼べない op のために BIND_REQ1 / BIND_REQ2 を出さないため。
 - 計算（Sig、`View.ops`）は `export` によらず、すべての op について行う。
-- `export` は IR に載る（宣言の `exported`。`plugins/language/docs/ir.md`「構造」）。検査が見るのは仕様の中の呼び出しだけで、`export` を付けた op をどの名前空間も呼んでいないことは診断しない（呼び手が、プラグインの出力や人が書くコードのように、仕様の外にいることがある）。
+- `export` は IR に載る（宣言の `exported`。`plugins/language/spec/ir-spec.hozo`「構造」）。検査が見るのは仕様の中の呼び出しだけで、`export` を付けた op をどの名前空間も呼んでいないことは診断しない（呼び手が、プラグインの出力や人が書くコードのように、仕様の外にいることがある）。
 - 語彙のプラグインが配る語彙は op を宣言していないので、変えるものはない。プラグインの語彙が、利用者に呼ばせる op を宣言するなら、同じく `export` を付ける。
 
 ### never を返す op
@@ -801,7 +801,7 @@ val fee = match (order by Shipping) {
   ```
 
 - **`throw e` は、受けた例外を、投げ直す文。** 引数は、書かない（書けば WIRE_REQ16）。`throw 例外` は、別の例外を投げる（「throw」）。`catch` のブロックの `throw` の文は、最後の文にだけ書ける（文法で閉じる）。アームの本体の `throw e` は、`e` が見える所なら、書ける。
-- **`catch` のブロックが「返らない」**とは、最後の文が、`throw` の文か、「返らない」式の文（`main/docs/types.md`「式の型」）であること（`Catch.never`。`plugins/language/docs/ir.md`「配線」）。「返らない」文は、`catch` のブロックでは、最後にだけ書ける（WIRE_REQ9）。
+- **`catch` のブロックが「返らない」**とは、最後の文が、`throw` の文か、「返らない」式の文（`main/docs/types.md`「式の型」）であること（`Catch.never`。`plugins/language/spec/ir-spec.hozo`「配線」）。「返らない」文は、`catch` のブロックでは、最後にだけ書ける（WIRE_REQ9）。
 - **書ける所**: どのブロックにも（`main/docs/grammar.md`「配線」。決定 LANG_ADR224）。`disjoint` のアームの中の `try` が受けた例外は、そのアームの外へ出ていかない（「disjoint」の「検査」の E(a)）。
 - **`try` と `catch` のブロックに、`return` は書けない**（WIRE_REQ13。`for` と同じ）。値は、外で宣言した `val` に入れて、渡す。`try` と `catch` のブロックの中の、値を返す `match` のアームのブロックの最後の `return` は、別（「値を返すアーム」）。
 - **`val` の見える範囲**は、ほかのブロックと同じ（「値の入れ物」の「見える範囲」）。
@@ -819,11 +819,11 @@ val fee = match (order by Shipping) {
 
 - **集める文**は、`try` と `catch` のブロックにも書ける（「繰り返し」の「集める」の決まりのまま）。
 - 受ける例外が一つもない `try` を warning にするか、受ける例外の集まりを IR に置くか、`throw e` の出どころでの効果の状態を引き継ぐか（未決: #304）。
-- `catch (e by 分類) { … }` は、`catch (e) { match (e by 分類) { … } }` と同じ（IR でも、同じ形: `plugins/language/docs/ir.md`「配線」）。分類の決まりは「分類」の「例外の分類」。
+- `catch (e by 分類) { … }` は、`catch (e) { match (e by 分類) { … } }` と同じ（IR でも、同じ形: `plugins/language/spec/ir-spec.hozo`「配線」）。分類の決まりは「分類」の「例外の分類」。
 
 ## 計算
 
-規則の検査に先立って、op ごとに次を計算し、`Op.signature`（`plugins/language/docs/ir.md`「op」）と `Call.bound` に置く。例外・効果・読む状態・純粋さと、`bind` で埋まる位置。計算は op の呼び出しの依存の順に行う。配線の呼び出しが循環していれば WIRE_REQ7 で、循環に含まれる op は本体を無視して葉として計算する。計算の途中で出す診断（REL_REQ3、DEC_REQ5、DEC_REQ14、WIRE_REQ7）は Sig(O, ns(O)) を計算するときだけ出し、ほかの見る側の計算では出さない。
+規則の検査に先立って、op ごとに次を計算し、`Op.signature`（`plugins/language/spec/ir-spec.hozo`「op」）と `Call.bound` に置く。例外・効果・読む状態・純粋さと、`bind` で埋まる位置。計算は op の呼び出しの依存の順に行う。配線の呼び出しが循環していれば WIRE_REQ7 で、循環に含まれる op は本体を無視して葉として計算する。計算の途中で出す診断（REL_REQ3、DEC_REQ5、DEC_REQ14、WIRE_REQ7）は Sig(O, ns(O)) を計算するときだけ出し、ほかの見る側の計算では出さない。
 
 記法: op を O、O の名前空間を ns(O)、O に付いたデコレータの適用を内側から順に d₁ … dₙ（`Op.decorators` の末尾から先頭へ）。各 dᵢ の宣言を D(dᵢ) とし、`$param:` の参照はその適用の引数で置き換えてから使う。見る側の名前空間を v とする。
 
@@ -831,7 +831,7 @@ val fee = match (order by Shipping) {
 
 デコレータの宣言の `reads` / `effects` の節（`main/docs/grammar.md`「decorator の宣言」）は、そのデコレータの処理（op の始端と終端に足すもの）が読むものと持つ効果を言う。付いた op が葉でも配線でも、その op の関数の型（Sig）に加わる（決定 LANG_ADR281）。デコレータは、op の中身を変えない: 足した処理が触れる状態を、付いた op のものとして数えるだけ。
 
-- **運ばれるもの**（`Op.carried`。`plugins/language/docs/ir.md`「op」）: `O` に付いたデコレータ（`Op.decorators` 順、`@repeatable` は適用ごと）の `reads`/`effects` 節要素を順に並べる。
+- **運ばれるもの**（`Op.carried`。`plugins/language/spec/ir-spec.hozo`「op」）: `O` に付いたデコレータ（`Op.decorators` 順、`@repeatable` は適用ごと）の `reads`/`effects` 節要素を順に並べる。
   - デコレータ引数参照（`$param:`）は適用引数で置換する（`any effect` → `named`、`any state` → `direct`、残り引数は渡した値を順にすべて、省略可引数の省略時は追加なし、効果ユニオンは展開）。
   - `reads` は `carried.reads`、`effects` は `carried.effects` に収め、それぞれ重複は初出に寄せる。
 - **葉の op** O が**直に読む状態**は、`Op.carried.reads` の要素ごとの状態（`read` の宣言ならその宛先、直に書いた状態ならその状態）を同じ順に並べ、重複を最初の出現に寄せたもの。**直に持つ効果**は、`Op.carried.effects`。葉は自分では状態に触れない（「状態に触れるもの」の「葉の op」）ので、運ばれるものがすべて。STATE_REQ5 に当たった葉（節を書いた葉）は、書いたもの（`Op.reads`、`Op.effects`）を前に並べて、残りの計算を続ける。
@@ -970,7 +970,7 @@ D = D(dᵢ) について、`catches` の節をすべて、次に `throws` の節
 - `outer throws Ys relations`（`Decorator.outerThrows`）: v = ns(O) なら飛ばす（DEC_REQ10: fn の外で起きる例外は、境界の外から見たときだけ、加わる。`main/docs/grammar.md`「decorator の宣言」。境界を名前空間で決めているか: 未決: #388）。そうでなければ、下の `throws` と同じに適用する。
 - `throws Ys relations`: 各 Y ∈ Ys について、Y を E の末尾に足し（既にあれば位置はそのまま）、各 e ∈ F について `relations` から状態を決める（葉の rel と同じ規則。目的語の `effects` は F のすべて）。Y が既に E にあって状態が違えば `unknown`。
 
-**結果**: `Signature.exceptions` = E、`effects` = F、`relations` = rel、`successEffects` = succ、`reads` = R、`pure` = pure。`Op.signature` = Sig(O, ns(O))。`View.ops` は Sig(O, viewer)（`plugins/language/docs/ir.md`「その名前空間から見た IR」）。
+**結果**: `Signature.exceptions` = E、`effects` = F、`relations` = rel、`successEffects` = succ、`reads` = R、`pure` = pure。`Op.signature` = Sig(O, ns(O))。`View.ops` は Sig(O, viewer)（`plugins/language/spec/ir-spec.hozo`「その名前空間から見た IR」）。
 
 ### reads
 
@@ -1038,7 +1038,7 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 
 ### 入口ごとの、求めるケース
 
-本体は、View を作るときに、見る側の出力ごとに、入口の op 一つずつについて、インテグレーションテスト（`plugins/language/spec/test-conventions.hozo`（`hozo.language.TestConventions`）「インテグレーションテストの作り直し」）が要るケースのうち、言語に依らない分を求め、`View.entries`（`plugins/language/docs/ir.md`「その名前空間から見た IR」）に置く（決定 LANG_ADR113）。求めるのは、例外の出どころと、そこへ、差し替えで入らせる方法と、受ける道。プラグインは、これを読み、同じ計算を、しない。
+本体は、View を作るときに、見る側の出力ごとに、入口の op 一つずつについて、インテグレーションテスト（`plugins/language/spec/test-conventions.hozo`（`hozo.language.TestConventions`）「インテグレーションテストの作り直し」）が要るケースのうち、言語に依らない分を求め、`View.entries`（`plugins/language/spec/ir-spec.hozo`「その名前空間から見た IR」）に置く（決定 LANG_ADR113）。求めるのは、例外の出どころと、そこへ、差し替えで入らせる方法と、受ける道。プラグインは、これを読み、同じ計算を、しない。
 
 - **差し替え**は、流れの一部を、テストが、言ったとおりに振る舞うものに、置き換えること（Go では、にせもの: `plugins/go/spec/go.hozo` の `Requirement.GO_REQ13`）。
 - **本体が決めないこと**は、二つ: 差し替えを、その言語で、できるか。入口を、どう呼ぶか。プラグインが決める（Go は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ13` の「求めるケースを、にせものに当てる」）。

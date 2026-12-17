@@ -8,7 +8,7 @@
 
 ## 読み込み
 
-hozoc が読む語彙のファイルは、プラグインのマニフェストの `vocabulary` の `.hozo`（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」。決定 MAIN_ADR307、LANG_ADR57、MAIN_ADR1）。プロジェクトのファイルの一部として読む（順序は `plugins/language/docs/ir.md`「原則」。`Span.file` の形は `plugins/language/docs/ir.md`「Program」）。
+hozoc が読む語彙のファイルは、プラグインのマニフェストの `vocabulary` の `.hozo`（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」。決定 MAIN_ADR307、LANG_ADR57、MAIN_ADR1）。プロジェクトのファイルの一部として読む（順序は `plugins/language/spec/ir-spec.hozo`「原則」。`Span.file` の形は `plugins/language/spec/ir-spec.hozo`「Program」）。
 
 読むのは、次の三つのプラグインのものだけ。同じプラグインの語彙は、一度だけ読む。
 
@@ -23,11 +23,11 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 
 ## 語彙の名前空間
 
-**語彙の名前空間**は、語彙のファイル（`Span.file` が `hozo:` で始まる。`plugins/language/docs/ir.md`「Program」）が、`namespace` のブロックで宣言した名前空間と、その下の名前空間。語彙のプラグインが配る語彙（`http`、`browser`、`cli`、`prd` など）は、どれも、同じに数える。
+**語彙の名前空間**は、語彙のファイル（`Span.file` が `hozo:` で始まる。`plugins/language/spec/ir-spec.hozo`「Program」）が、`namespace` のブロックで宣言した名前空間と、その下の名前空間。語彙のプラグインが配る語彙（`http`、`browser`、`cli`、`prd` など）は、どれも、同じに数える。
 
 **語彙の名前空間は、閉じている**（決定 LANG_ADR291）: プロジェクトの仕様のファイルは、語彙の名前空間と、その下に、宣言も、名前空間も、足せない（`namespace http { … }`、`namespace browser.shop { … }` は RES_REQ8。`main/docs/resolve.md`「名前空間の併合と重複」）。使うこと（`@http.post`、`throws http.BadRequest`、単位の `namespace = "http"`）は、できる。
 
-- 理由: 語彙に宣言を足しても、仕様が、重複（RES_REQ6）で壊れない（足すのは、小さい版: `plugins/language/docs/ir.md`「版」）。
+- 理由: 語彙に宣言を足しても、仕様が、重複（RES_REQ6）で壊れない（足すのは、小さい版: `plugins/language/spec/ir-spec.hozo`「版」）。
 - 語彙が宣言したのが、下の名前空間だけなら、上は、閉じない（プラグインの語彙が `namespace acme.auth` を宣言しても、仕様は `namespace acme` を書ける）。
 - 語彙のファイルどうしが、同じ名前空間を宣言したときは、今は、併合する。二つのプラグインが同じ名前空間を持てば、読み込むときに error にすると決めた（決定 LANG_ADR301）。実装は、まだ（#134）。
 
@@ -46,7 +46,7 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 | `design` | `plugins/design/spec/prd.hozo`、`plugins/design/spec/adr.hozo` | `prd` と配下の `prd.actor`・`prd.usecase`・`prd.business`（設計図の語彙）、`prd.contracts`（要求テストの口の約束。決定 DESIGN_ADR7）、`adr`（決定記録の語彙。決定 DESIGN_ADR20） | 持たない |
 | `browser` | `plugins/browser/spec/browser.hozo` | `browser` と、その下の `browser.page` | 持たない |
 | `fs` | `plugins/fs/spec/fs.hozo` | `fs` | 持たない |
-| `language` | `plugins/language/spec/language.hozo`、`ir.hozo`、`plugin.hozo`、`error.hozo` | `language.contracts`（基底の約束。決定 LANG_ADR102）、`language.ir`（IR）、`language.plugin`（プロトコル。決定 LANG_ADR76）、デコレータ `error` と `error.Severity`（決定 LANG_ADR109。書き方は `plugins/language/spec/requirements.hozo`「誤りは、要求に反した例外」） | 持たない |
+| `language` | `plugins/language/spec/language.hozo`、`ir.hozo`、`plugin.hozo`、`error.hozo` | `language.contracts`（基底の約束。決定 LANG_ADR102）、`language.ir`（IR）、`language.plugin`（プロトコル。決定 LANG_ADR76）、デコレータ `error` と `error.Severity`（決定 LANG_ADR109。書き方は `plugins/language/spec/plugin-requirements.hozo`「誤りは、要求に反した例外」） | 持たない |
 
 - **語彙のプラグインが語彙を持つ**: 宣言（デコレータ・例外・model）と実装非依存の意味は語彙プラグインが定義し、言語実装側プラグイン（`go-http`、`go-sqlite`、`go-valid`、`go-cli`、`go-design`）がその上に言語・保存先固有の意味を重ねる。
 - **検証ロジックを持たない語彙プラグインは本体を持たない**: マニフェストには `vocabulary` だけを書き `wasm` を省略する（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。起動されない。

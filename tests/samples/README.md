@@ -107,7 +107,7 @@ tests/samples/<名前>/
 
 | 足りないもの | 調べ方 |
 |---|---|
-| 設計文書の版が、今の hozoc の版より先にある（言語か IR を変える決定を、文書とサンプルに先に入れた。サンプルは、文書の版の言語と出力で書く） | `plugins/language/docs/ir.md`「版」の「今の版」と、今の hozoc の版（`main/internal/plugin` の `Protocol`）が違う。理由には、二つの版を書く |
+| 設計文書の版が、今の hozoc の版より先にある（言語か IR を変える決定を、文書とサンプルに先に入れた。サンプルは、文書の版の言語と出力で書く） | `plugins/language/spec/ir-spec.hozo`「版」の「今の版」と、今の hozoc の版（`main/internal/plugin` の `Protocol`）が違う。理由には、二つの版を書く |
 | 今の hozoc が、サンプルの `hozo.toml` を読めない | `main/internal/config` で読んで、診断（CFG_REQ3 など）が返る。理由には、その診断を書く |
 | 今の hozoc が、サンプルの中のプラグインのマニフェストを読めない | `main/internal/plugin` で読んで、診断（MAN_REQ3、MAN_REQ1）が返る |
 | トランスパイラがまだない | `sample.json` の名前のトランスパイラを、サンプルの `plugin_dirs` と、リポジトリの `plugins/` の、今の hozoc が読めるどのマニフェストも提供していない |

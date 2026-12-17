@@ -82,9 +82,9 @@ Go パッケージ間の実際の import 一覧と以下の境界ルールは、
 | `main/docs/` | 言語仕様（`grammar.md`・`resolve.md`・`types.md`・`check.md`・`config.md`・`vocab.md`） |
 | `main/spec/` | 現行 Go 版本体の `.hozo` 仕様（`cli.hozo`・`lsp.hozo`・`diagnostics.hozo`・`diagnostics/{rule,hozoc}.hozo` 等）と ADR |
 | `cli/spec/`、`apps/<ツール>/spec/` | 作り直し中の Rust 版 `hozoc` の仕様（`*.hozo`）と ADR |
-| `plugins/language/{docs,spec}/` | 本体とプラグインの契約（`ir.{hozo,md}`・`plugin.hozo`・`plugin-protocol.md`・`language.hozo`・`requirements.md`） |
+| `plugins/language/{docs,spec}/` | 本体とプラグインの契約（`ir.hozo`・`ir-spec.hozo`・`plugin.hozo`・`plugin-protocol.md`・`language.hozo`・`plugin-requirements.hozo`・`test-conventions.hozo`） |
 | `plugins/<名前>/spec/` | 各プラグインの語彙・要求・仕様（`*.hozo`）と ADR |
-| `editors/vscode/docs/` | VS Code 拡張と TextMate 文法の仕様（`editors.md`） |
+| `editors/vscode/spec/` | VS Code 拡張と TextMate 文法の仕様（`vscode.hozo`）と ADR |
 | `web/ide/spec/` | Web IDE フロントエンドの設計（`ide.hozo`）と ADR |
 
 ### 書き方の規約
