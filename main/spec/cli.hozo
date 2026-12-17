@@ -593,7 +593,7 @@ namespace hozo.cli {
    * build は、これで、--no-emit と --dry-run を見て、入るユースケースを分ける: フラグの値から、ユースケースへの対応は、
    * 人が書く述語ではなく、下の二つの op の配線が、言う。
    */
-  @adr.decided(hozo.decisions.Decision100.MAIN_ADR161, hozo.decisions.Decision100.MAIN_ADR170, hozo.decisions.Decision200.MAIN_ADR283)
+  @adr.decided(hozo.decisions.Decision100.MAIN_ADR161, hozo.decisions.Decision200.MAIN_ADR283)
   classify Flag of boolean {
     /** 付いている */
     On: boolean as true;
