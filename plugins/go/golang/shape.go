@@ -413,7 +413,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 }
 
 // OpDecorator は、op に付いた適用が指すデコレータの宣言: 同じ FQN の宣言が二つ以上あれば（付け先の重ならない、同じ名前の宣言。
-// plugins/language/docs/ir.md「decorator」）、付け先に op を持つもの。なければ、最初のもの。
+// plugins/language/spec/ir-spec.hozo「decorator」）、付け先に op を持つもの。なければ、最初のもの。
 func OpDecorator(p *ir.Program, fqn string) (*ir.Decorator, bool) {
 	var first *ir.Decorator
 	if p == nil {

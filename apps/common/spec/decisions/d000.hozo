@@ -1,5 +1,5 @@
 // 作り直す hozoc のツールどうしが使う型（apps/common）の決定の記録（COMMON_ADR1）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
-// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
@@ -10,8 +10,8 @@ namespace hozo.decisions {
      * バイトのオフセットは、持たない。
      *
      * - 位置のない診断は、`range` を持たず、ファイルを指さない診断は、`file` も持たない。
-     * - 行と列の数え方の持ち主は、`main/docs/diagnostics.md`「位置」。
-     * - 持つのは、重さ、コード、メッセージ、ファイル、範囲。関わる位置（`main/docs/diagnostics.md`「構造」の `Related`）と、
+     * - 行と列の数え方の持ち主は、`main/spec/diagnostics.hozo`「位置」。
+     * - 持つのは、重さ、コード、メッセージ、ファイル、範囲。関わる位置（`main/spec/diagnostics.hozo`「構造」の `Related`）と、
      *   機械が読む値（同 `Data`）は、持たない。
      *
      * @adr.context 作り直す hozoc の、設定のツールと、IR 生成のツールが、見つけた誤りを、コマンドラインに返すための型が、要った。

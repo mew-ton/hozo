@@ -22,7 +22,7 @@ import (
 
 var update = flag.Bool("update", false, "ゴールデンを更新する")
 
-// 終了コード（main/docs/diagnostics.md「終了コード」、main/spec/cli.hozo の @cli.exitCode）。
+// 終了コード（main/spec/diagnostics.hozo「終了コード」、main/spec/cli.hozo の @cli.exitCode）。
 const (
 	exitCheckFailed     = 1  // CheckFailed
 	exitConfigInvalid   = 2  // ConfigInvalid / LanguageMismatch
@@ -1273,7 +1273,7 @@ func launches(t *testing.T, dir, name string) int {
 }
 
 // request は fakePlugin が受け取った emit の頼みごと（出力とトランスパイラの組ごとに一つ。にせものが、要求の outputs と transpilers を
-// ほどいて、記録する）のうち、テストが見る部分。view は、その出力の view（plugins/language/docs/ir.md「まとめた形」の OutputView）。
+// ほどいて、記録する）のうち、テストが見る部分。view は、その出力の view（plugins/language/spec/ir-spec.hozo「まとめた形」の OutputView）。
 type request struct {
 	Protocol   string `json:"protocol"`
 	Direction  string `json:"direction"`

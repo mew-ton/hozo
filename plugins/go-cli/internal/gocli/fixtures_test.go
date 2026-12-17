@@ -20,7 +20,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは、統合テストの入力と、ゴールデンの比べ方（docs/testing.md「プラグインの統合テスト」の `plugins/go-cli`）。
+// このファイルは、統合テストの入力と、ゴールデンの比べ方（CONTRIBUTING.md「プラグインの統合テスト」の `plugins/go-cli`）。
 //
 // 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。このパッケージは、.hozo を自分では解析しない:
 // 本体の、テストの補助（main/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（loadViews）。
@@ -66,7 +66,7 @@ func writeFile(t *testing.T, path, content string) {
 }
 
 // loadViews は、入力 name（testdata/<name>/ の hozo.toml と .hozo）を解析して、hozoc がトランスパイラに渡すのと同じ View の列（単位の順、
-// その中は名前空間の辞書順）を返す（docs/testing.md「プラグインの統合テスト」）。プラグインは、リポジトリの plugins/ から探す。
+// その中は名前空間の辞書順）を返す（CONTRIBUTING.md「プラグインの統合テスト」）。プラグインは、リポジトリの plugins/ から探す。
 func loadViews(t *testing.T, name string) []*ir.View {
 	t.Helper()
 	return hozotest.Views(t, filepath.Join("testdata", name), hozotest.Options{PluginDirs: []string{filepath.Join(repoRoot(t), "plugins")}})

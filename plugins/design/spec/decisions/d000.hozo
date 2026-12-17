@@ -1,5 +1,5 @@
 // 語彙のプラグイン design の決定の記録（1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
-// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
@@ -84,7 +84,7 @@ namespace hozo.decisions {
      * @adr.alternative `adr` 名前空間の下に仕様用デコレータを足す: 意思決定の履歴（ADR）と現行仕様・契約が同一名前空間に混ざる
      * @adr.alternative デコレータなしで `classify ... of never` の説明コメントだけで書く: 仕様・指針・段階の区別や規則構造が機械可読にならない
      */
-    @adr.proposed
+    @adr.accepted
     DESIGN_ADR32;
   }
 }

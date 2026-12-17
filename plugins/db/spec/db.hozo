@@ -23,7 +23,7 @@
 //
 // 表の model のフィールドに書くデコレータ（決定 DB_ADR5）。表、キー、参照の読み方の持ち主は `plugins/db/spec/requirements.hozo`、使い方の決まりの持ち主は `plugins/db/spec/requirements.hozo` の要求 `hozo.db.Requirement`。しまい方の検査と、何を出すかの持ち主は `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ2`、`Requirement.GOSQL_REQ3`。
 //
-// - **表**は、状態に `@db.table` を付けて言う（`@db.table state orders: list<type.Order>;`）。引数はない: 表の行の model（**表の model**）は、状態の要素の型（`plugins/language/docs/ir.md`「state / exception / effect」の `State.element`）。出典のグローバルのデコレータ `db`（`@db state …`）は、名前空間 `db` の中の `table` にした。
+// - **表**は、状態に `@db.table` を付けて言う（`@db.table state orders: list<type.Order>;`）。引数はない: 表の行の model（**表の model**）は、状態の要素の型（`plugins/language/spec/ir-spec.hozo`「state / exception / effect」の `State.element`）。出典のグローバルのデコレータ `db`（`@db state …`）は、名前空間 `db` の中の `table` にした。
 // - **しまい方**（`text` / `int` / `float` / `bool` / `datetime` / `date` / `time` / `json`）は、フィールドを列にどうしまうかの種類で、保存先の製品に依らない名前。保存先に出す表の model のフィールドは、どれか一つを、ちょうど一つ持つ（確かめるのは、表を出すトランスパイラ。設計だけの段階の仕様は、まだ書かなくてよい: `plugins/db/spec/requirements.hozo`）。**しまい方は、フィールドの型からは当てない**: `string` のフィールドでも `@db.text` を書く（同じ型を、文字列でも JSON でもしまえる。どれにするかは、書いた人が決める）。型は、種類に合うかの検査にだけ使う。同じ種類の中で、型によって変え方が分かれるようになったら、種類を足す。
 // - **値がなくてよい列**かどうかは、フィールドの型の `?` が言う（`@db.text nickname: string?` の列は、値がなくてよい。`?` のないフィールドの列は、いつも値を持つ）。型に書いてあることで、当てるのではないので、別のデコレータは要らない。
 // - **`@db.key`** は、行を一つに決める列（の組）。**`@db.unique`** は、その列だけで行が一つに決まる列。**`@db.ref(M)`** は、M の表の行を指す列で、指す先（M の表と、その列）が一つに決まらない仕様は、`plugins/db/spec/requirements.hozo` の `Requirement.DB_REQ21`（`@db.ref` の指す先は、一つに決まる）が断る。
@@ -49,7 +49,7 @@
 // effect fn deleteSession(token: type.Token): effects sessions.delete;
 // ```
 //
-// - **デコレータは、宣言がすでに言っていることを、もう一度言わない**（`plugins/language/docs/requirements.md`「出力を推論しない」）: 表は、`read` なら `reads` の状態、効果なら宛先（`effects` の後ろ）の状態。列は、引数の名前（表の model の、同じ名前のフィールド）。引くものの型は、`read` の結果の型。表を引数でもう一度名指しする書き方（`@db.find(users, "email")`）は、なくした。
+// - **デコレータは、宣言がすでに言っていることを、もう一度言わない**（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）: 表は、`read` なら `reads` の状態、効果なら宛先（`effects` の後ろ）の状態。列は、引数の名前（表の model の、同じ名前のフィールド）。引くものの型は、`read` の結果の型。表を引数でもう一度名指しする書き方（`@db.find(users, "email")`）は、なくした。
 // - **`where`** は、引数にならない、決まった値の条件。`find` か `list` を付けた `read` に、いくつでも足せる（`@repeatable`）。
 // - **`latest`** は、並べ方。`find` か `list` を付けた `read` に足す。
 // - **`find`** は、一行に決まるものでなければならない（`plugins/db/spec/requirements.hozo` の `Requirement.DB_REQ19`（`@db.find` の `read` は、一行に決まる））。
@@ -180,7 +180,7 @@ namespace db {
        *
        * 引数の型が、列の型に合うかの決まりの持ち主は `plugins/db/spec/requirements.hozo`。合わない仕様（列より広い引数）は、`plugins/db/spec/requirements.hozo` の `Requirement.DB_REQ15`（`read` と効果の引数は、デコレータの言うものに合う）が断る。
        *
-       * 引数に値がないとき、問い合わせをやめて「ない」を返すことはしない。値がないときにどうするかは、呼ぶ側の配線が、呼ぶ前に決める（`match … by nullable` か、場合に名前を付けた分類。`docs/requirements.md`「書き方の指針」）。
+       * 引数に値がないとき、問い合わせをやめて「ない」を返すことはしない。値がないときにどうするかは、呼ぶ側の配線が、呼ぶ前に決める（`match … by nullable` か、場合に名前を付けた分類。`spec/requirements.hozo`「書き方の指針」）。
        *
        * このケースの細部は、決定 GOSQL_ADR1 が決めた。
        */

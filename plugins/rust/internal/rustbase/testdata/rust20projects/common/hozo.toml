@@ -1,4 +1,4 @@
-# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: 入力 rust20projects/app が、設定 projects で読む、相手の
+# plugins/rust の単体テストの入力（CONTRIBUTING.md「プラグインの統合テスト」）: 入力 rust20projects/app が、設定 projects で読む、相手の
 # プロジェクト。オプション crate を、書かない。
 [[emit]]
 namespace   = "common"

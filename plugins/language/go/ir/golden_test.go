@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-var update = flag.Bool("update", false, "update golden files (docs/testing.md「コーパス」)")
+var update = flag.Bool("update", false, "update golden files (CONTRIBUTING.md「コーパス」)")
 
 // TestGolden は手で組んだ Program と View が、testdata のゴールデンとバイト単位で一致することを確かめる。
 // 更新は cd plugins/language && go test ./go/ir -update。

@@ -1,4 +1,4 @@
-# plugins/rust-design の統合テストの入力（docs/testing.md「プラグインの統合テスト」）: RUSTDESIGN_REQ5（[emit.options.rust-design] の誤り）。
+# plugins/rust-design の統合テストの入力（CONTRIBUTING.md「プラグインの統合テスト」）: RUSTDESIGN_REQ5（[emit.options.rust-design] の誤り）。
 
 # 知らないキー（二つ）。requirements は、正しい
 [[emit]]

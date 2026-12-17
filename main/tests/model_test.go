@@ -93,7 +93,7 @@ func TestModelCorpus(t *testing.T) {
 		expect(t, "shop の説明", docOf(prog.Namespace("shop").Description), "店（コードを生成する側）")
 		// 同じ名前の namespace のブロックは一つの Namespace にまとまる（customer.hozo の二つのブロック）
 		expect(t, "customer は一つの Namespace", countNamespaces(prog, "customer"), 1)
-		// Namespace は decorators を持たない（plugins/language/docs/ir.md「Program」）
+		// Namespace は decorators を持たない（plugins/language/spec/ir-spec.hozo「Program」）
 		data, err := ir.Marshal(prog)
 		if err != nil {
 			t.Fatal(err)

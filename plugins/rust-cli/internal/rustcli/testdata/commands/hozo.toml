@@ -1,4 +1,4 @@
-# plugins/rust-cli の統合テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust-cli/spec/rust-cli.hozo の Requirement.RUSTCLI_REQ1〜
+# plugins/rust-cli の統合テストの入力（CONTRIBUTING.md「プラグインの統合テスト」）: plugins/rust-cli/spec/rust-cli.hozo の Requirement.RUSTCLI_REQ1〜
 # RUSTCLI_REQ6 の各行と、約束 cli.contracts.Run（plugins/cli/spec/cli.hozo）の各行。振る舞いは behavior.rs が、生成した main を動かして確かめる。
 
 # 1: tool。内部の op を持つ。入力は省略可能なフラグと環境変数と、残りすべての位置引数。例外は、引数を持つもの（一つと、三つ）、持たないもの、

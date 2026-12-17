@@ -84,7 +84,7 @@ type Requirements interface {
 	//     宣言に `#[rustfmt::skip]` を付けるので、人が `cargo fmt` を走らせても、変わらない。clippy の lint は、基底の `mod.rs` が、名前空間の
 	//     モジュール全体に、許す（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「mod.rs」）。Rust のコンパイラの warning が出ないコードを
 	//     書く。
-	//   - 出すコードは、宣言だけから作る（`plugins/language/docs/requirements.md`「出力を推論しない」）: フローの op の名前、引数と戻り値の型、説明。
+	//   - 出すコードは、宣言だけから作る（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）: フローの op の名前、引数と戻り値の型、説明。
 	//     要求のケースの名前と説明、`prd.ref` の引数。
 	//   - 同じ `View` から、同じバイト列を返す。読むのは `View` だけ（ファイルも、環境変数も、読まない）。
 	//
@@ -92,7 +92,7 @@ type Requirements interface {
 	// 指している設計: なし
 	RUSTDESIGN_REQ2(t *testing.T)
 	// RUSTDESIGN_REQ3 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ3: 要求の、テストの入れ物の口: 要求ごとに、テストの入れ物を一つ受け取る口と、それを走らせる関数を出す。Hozo が担保するのは、要求を足したら、
-	// 入れ物が要ることと、その中のテストが、通っていること（確かめる所は `docs/test-conventions.md`「担保すること」）。
+	// 入れ物が要ることと、その中のテストが、通っていること（確かめる所は `plugins/language/spec/test-conventions.hozo`「担保すること」）。
 	//
 	// ```rust
 	// /// Requirements は、要求ごとの、テストの入れ物。要求（design.Req のケース）ごとに、メソッド一つ（分類の順、その中は宣言順）。中身は、人か AI が書く。
@@ -145,7 +145,7 @@ type Requirements interface {
 	//     「語」「予約語」「数字で始まる識別子」と、表の関数の形。`PRD_001` → `prd_001`、予約語 `Move` → `move_`）。語を持たない名前と、
 	//     名前が当たる仕様は、基底の要求ではなく、`Requirement.RUSTDESIGN_REQ6`（Requirements のメソッドの名前は、語を持ち、当たらない）が断る。
 	//     並びは、`requirements` に書いた分類の順、その中は、ケースの宣言順。
-	//   - **テストの名前**（ラベル）は、要求の名前: `<分類の FQN>.<ケース>`（`design.Requirement.PRD_001`。`docs/test-conventions.md`
+	//   - **テストの名前**（ラベル）は、要求の名前: `<分類の FQN>.<ケース>`（`design.Requirement.PRD_001`。`plugins/language/spec/test-conventions.hozo`
 	//     「要求のテスト」）。
 	//   - **走らせる側**は、要求ごとに、`s.case("<要求の名前>", || { … });` を一つ。クロージャの本体は、この三行: 新しい `Suite` を作る、入れ物を
 	//     呼ぶ、その `Suite` の `finish` を呼ぶ。入れ物の中のケースが一つでも落ちれば、`finish` が `panic!` し、その要求のケースが落ちる。
@@ -206,7 +206,7 @@ type Requirements interface {
 	// 指している設計: hozo.rustdesign.UnreferencedRequirement
 	RUSTDESIGN_REQ9(t *testing.T)
 	// RUSTDESIGN_REQ10 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ10: E2E テストの口: フロー（`prd.business.flow` の付いた、単位の対象の op）ごとに、E2E テストのケースを一つ受け取る口と、それを走らせる関数を出す。
-	// Hozo が担保するのは、フローごとに、ケースが用意されていて、通っていること（確かめる所は `docs/test-conventions.md`「担保すること」）。
+	// Hozo が担保するのは、フローごとに、ケースが用意されていて、通っていること（確かめる所は `plugins/language/spec/test-conventions.hozo`「担保すること」）。
 	// ケースの数、テストの名前（ラベル）、given、フローの呼び出しと正常の確かめ、then の順と振る舞い、一つの入口の口をすべてのフローで使うことは、
 	// 約束 `prd.contracts.FlowTests.Run`（`plugins/design/spec/prd.hozo`）。ここが言うのは、その Rust の形。
 	//
@@ -351,7 +351,7 @@ type Requirements interface {
 	// Unreferenced は、要求 prd.contracts.RequirementTests.Unreferenced: どこからも指されていない要求。
 	//
 	// 要求のうち、指している設計（`RequirementTests.Traces`）が一つもないものごとに、断らずに、warning を一つ返す。辿る先のない要求は、穴
-	// （docs/test-conventions.md「要求のテスト」）。error にしないのは、要求を先に書いて、設計を後から足す順を、止めないため。
+	// （plugins/language/spec/test-conventions.hozo「要求のテスト」）。error にしないのは、要求を先に書いて、設計を後から足す順を、止めないため。
 	// トランスパイラが、仕様を断る error を一つでも返すときは、この warning を返さない。
 	// 指している設計: なし
 	Unreferenced(t *testing.T)
@@ -374,7 +374,7 @@ type Requirements interface {
 	//     渡す）。例外の道は、ここでは確かめない。
 	//   - フローは、走らせる関数が受け取る、N の入口の口一つから呼び、その口を、すべてのフローで使う: フローの間で、状態は、引き継がれる
 	//     （前のフローの状態に依らないようにするのは、Given の役目）。入口の口を、どう組み立てるかは、人が書く。
-	//   - 出すコードは、宣言だけから作る（plugins/language/docs/requirements.md「出力を推論しない」）: フローの op の名前と、引数と戻り値の型と、
+	//   - 出すコードは、宣言だけから作る（plugins/language/spec/plugin-requirements.hozo「出力を推論しない」）: フローの op の名前と、引数と戻り値の型と、
 	//     説明。型で、形を変えるのは、フローが値を返すかどうかだけ。
 	//
 	// 指している設計: なし

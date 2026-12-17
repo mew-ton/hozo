@@ -1,4 +1,4 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: 言語の基底への約束（plugins/language/spec/language.hozo の
+// 生成したコードの振る舞いのテスト（CONTRIBUTING.md「単体テスト」の `plugins/go`）: 言語の基底への約束（plugins/language/spec/language.hozo の
 // language.contracts.Base）。基底が出した型の値を、パッケージ runtime の MarshalJSON と UnmarshalJSON で、JSON に書き、JSON から読む。
 //
 //   - Base.JSON: 値の JSON の形（TestValues。整数は TestIntegers、数でない float は TestNonFiniteFloats）、リテラルの型のフィールド（TestLiteralFields。数のリテラルとの比べは TestLiteralNumbers）、元が日時の scalar（TestScalars。datetime の小数部は TestDatetimeFraction、形は TestDatetimeForm）、

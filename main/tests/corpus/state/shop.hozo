@@ -20,7 +20,7 @@ namespace shop {
   state title: single<string>;
 
   // main/docs/check.md「状態の形」状態の分類: classify は一つ以上の基底の状態を対象にして、その場合に名前を付ける
-  // plugins/language/docs/ir.md「classify」: subject は { kind: "states", states: [FQN]（書かれた順） }
+  // plugins/language/spec/ir-spec.hozo「classify」: subject は { kind: "states", states: [FQN]（書かれた順） }
   /** 買い物の進み具合 */
   classify Checkout of carts, orders {
     /** カートに入れている途中 */
@@ -39,7 +39,7 @@ namespace shop {
   }
 
   // main/docs/check.md「状態の形」効果の宛先: 基底の状態の組み込みの効果。書き込むのはその状態
-  // plugins/language/docs/ir.md「state / exception / effect」: target は { kind: "builtin", state, operation }
+  // plugins/language/spec/ir-spec.hozo「state / exception / effect」: target は { kind: "builtin", state, operation }
   /** カートに行を足す */
   effect fn addLine(line: Line): effects carts.post;
   /** 店の名前を変える */
@@ -49,7 +49,7 @@ namespace shop {
   effect fn removeToken(): effects token.delete;
 
   // main/docs/grammar.md「exception / effect / read」Transition: 状態の分類の遷移。書き込むのは分類の対象のすべての基底の状態
-  // plugins/language/docs/ir.md「state / exception / effect」: target は { kind: "transition", of, from, to }
+  // plugins/language/spec/ir-spec.hozo「state / exception / effect」: target は { kind: "transition", of, from, to }
   /** 注文を確定する */
   effect fn placeOrder(): effects Checkout as Shopping -> Ordered;
   // CaseSet: any と、ケースの和
@@ -101,7 +101,7 @@ namespace shop {
   }
 
   // main/docs/grammar.md「配線」の表: 基底の状態の、組み込みの分類での match（by nullable）
-  // plugins/language/docs/ir.md「配線」: subject は { kind: "state", state }、classify は "nullable"
+  // plugins/language/spec/ir-spec.hozo「配線」: subject は { kind: "state", state }、classify は "nullable"
   fn openTop()
   {
     match (token by nullable) {
@@ -121,7 +121,7 @@ namespace shop {
   }
 
   // main/docs/grammar.md「配線」の表: 状態の分類での match。対象は書かない（分類の宣言が持つ）
-  // plugins/language/docs/ir.md「配線」: subject は { kind: "classify" }、classify は分類の FQN
+  // plugins/language/spec/ir-spec.hozo「配線」: subject は { kind: "classify" }、classify は分類の FQN
   // main/docs/types.md「式の型」: 状態の match も値の match と同じ決め方（none のアームがあれば optional）
   fn checkout(): Order?
     throws EmptyCart

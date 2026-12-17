@@ -25,7 +25,7 @@ func init() {
 // waitTimeout はサーバーからの一つのメッセージを待つ上限。
 const waitTimeout = 10 * time.Second
 
-// testClient は in-memory のパイプで Serve とつながったクライアント（docs/testing.md「単体テスト」の
+// testClient は in-memory のパイプで Serve とつながったクライアント（CONTRIBUTING.md「単体テスト」の
 // 台本どおりのセッション）。サーバーからの要求（client/registerCapability）には null で答える。
 type testClient struct {
 	t        *testing.T

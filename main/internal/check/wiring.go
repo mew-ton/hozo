@@ -41,7 +41,7 @@ func checkWire17(name, what string, at ir.Span, body *ir.Wiring, max int, r *rep
 	}
 	r.warnAt("WIRE_REQ18", at, sprintf("%s %s の本体の入れ子が %d 点で、上限 %d を超えている（いちばん深い道筋: %s）。"+
 		"入れ子の match は、条件を一つの分類にまとめるか、内側の分かれ道を、名前を持つ関数に分ける。disjoint のアームの中の try と match は、"+
-		"アームを、名前を持つ関数に分ける（docs/requirements.md「書き方の指針」）", what, name, score, max, strings.Join(path, " → ")))
+		"アームを、名前を持つ関数に分ける（spec/requirements.hozo「書き方の指針」）", what, name, score, max, strings.Join(path, " → ")))
 }
 
 // nestingScore は、文の並びの入れ子の点数（main/docs/check.md「入れ子の深さ」）と、その道筋（外から内へ）。点は、for が 1、

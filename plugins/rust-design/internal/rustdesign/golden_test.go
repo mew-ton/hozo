@@ -262,7 +262,7 @@ var warningFixtures = []struct{ name, code string }{
 }
 
 // TestErrorCodes は、rust-design が返すエラーコードと重さが、仕様（plugins/rust-design/spec/rust-design.hozo）の、デコレータ error の付いた例外が
-// 指す要求のコードと重さと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを返さず、
+// 指す要求のコードと重さと、ちょうど同じであること（plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）: 仕様にないコードを返さず、
 // 仕様の例外のどれもが、入力（diagnosticFixtures と warningFixtures）を一つ持つ。
 func TestErrorCodes(t *testing.T) {
 	spec := hozotest.Spec(t, filepath.Join("..", "..", "spec"), hozotest.Options{

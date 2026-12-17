@@ -83,7 +83,7 @@ func (a *analyzer) base(s *symbol, doc *ast.DocComment, span source.Span, dctx d
 
 // --- model ---
 
-// lowerModel は model（plugins/language/docs/ir.md「model / scalar / union」）。本体の Field を下ろす。継承した model の展開と
+// lowerModel は model（plugins/language/spec/ir-spec.hozo「model / scalar / union」）。本体の Field を下ろす。継承した model の展開と
 // Override は finalizeModels で行う（元の model のフィールドのデコレータが下りてから写すため）。
 func (a *analyzer) lowerModel(s *symbol, d *ast.ModelDecl, sc *scope) building {
 	b := a.base(s, d.Doc, d.Span, docContext{})
@@ -257,7 +257,7 @@ func (a *analyzer) checkUnionMixed(s *symbol, d *ast.UnionDecl) {
 	}
 }
 
-// lowerArms はアームの列。その場の model は `<ユニオンの FQN>.<アーム>` に合成する（plugins/language/docs/ir.md「正規化」）。
+// lowerArms はアームの列。その場の model は `<ユニオンの FQN>.<アーム>` に合成する（plugins/language/spec/ir-spec.hozo「正規化」）。
 func (a *analyzer) lowerArms(s *symbol, d *ast.UnionDecl, sc *scope) []ir.UnionArm {
 	var arms []ir.UnionArm
 	for _, m := range d.Members {
@@ -395,7 +395,7 @@ func (a *analyzer) lowerState(s *symbol, d *ast.StateDecl, sc *scope) building {
 
 // checkSTATE3 は STATE_REQ3（main/docs/check.md「状態と効果」）: 状態の要素の型が optional。形が型から決まるので、当たるのは
 // list の状態だけ（list<T?>、T?[]）。当たった状態は list<T> として残りの検査を続けるので、その型を返す
-// （IR の element は optional にならない。plugins/language/docs/ir.md「state / exception / effect」）。
+// （IR の element は optional にならない。plugins/language/spec/ir-spec.hozo「state / exception / effect」）。
 func (a *analyzer) checkSTATE3(s *symbol, d *ast.StateDecl, t ir.Type) ir.Type {
 	arr, ok := t.(ir.ArrayType)
 	if !ok {
@@ -409,7 +409,7 @@ func (a *analyzer) checkSTATE3(s *symbol, d *ast.StateDecl, t ir.Type) ir.Type {
 	return ir.Array(opt.Of)
 }
 
-// lowerDeclParams は exception / effect / read の引数の並び（plugins/language/docs/ir.md の OpParam）。型は「型」の位置と同じに解決する
+// lowerDeclParams は exception / effect / read の引数の並び（plugins/language/spec/ir-spec.hozo の OpParam）。型は「型」の位置と同じに解決する
 // （op の引数と同じ扱い）。引数に付けたデコレータ（OpParam.decorators。決定 LANG_ADR281）は、付け先 param の適用として、
 // lowerApplications が下ろす（addParamSites）。
 func (a *analyzer) lowerDeclParams(params []*ast.OpParam, sc *scope) []ir.OpParam {
@@ -453,7 +453,7 @@ func (a *analyzer) addParamSites(params []*ast.OpParam, out []ir.OpParam, sc *sc
 	return sites
 }
 
-// lowerException は exception（plugins/language/docs/ir.md「state / exception / effect」）。引数は例外の作り方。
+// lowerException は exception（plugins/language/spec/ir-spec.hozo「state / exception / effect」）。引数は例外の作り方。
 // 形と本体（main/docs/check.md「例外の形と本体」）があれば、形は model への参照で（でなければ TYPE_REQ21）、本体は、
 // 引数を受け取り、形を返す op の配線と同じに下ろす（lowerWirings。書けない文は WIRE_REQ17）。
 func (a *analyzer) lowerException(s *symbol, d *ast.ExceptionDecl, sc *scope) building {
@@ -494,7 +494,7 @@ func (a *analyzer) lowerException(s *symbol, d *ast.ExceptionDecl, sc *scope) bu
 	return e
 }
 
-// lowerAmbient は ambient（plugins/language/docs/ir.md「state / exception / effect」の Ambient。main/docs/check.md「ambient」）。
+// lowerAmbient は ambient（plugins/language/spec/ir-spec.hozo「state / exception / effect」の Ambient。main/docs/check.md「ambient」）。
 // 型に never は書けない（文法で閉じる）。デコレータは付けられない（付けられる対象に ambient がない: DEC_REQ1）。
 func (a *analyzer) lowerAmbient(s *symbol, d *ast.AmbientDecl, sc *scope) building {
 	b := a.base(s, d.Doc, d.Span, docContext{})
@@ -765,7 +765,7 @@ func (a *analyzer) checkSTATE8(s *symbol, op ir.Operation, r *ast.RowClause, aft
 	return true
 }
 
-// lowerRead は read（plugins/language/docs/ir.md「read」）。宛先は現在の名前空間の基底の状態一つ（main/docs/check.md「read の宛先」）。
+// lowerRead は read（plugins/language/spec/ir-spec.hozo「read」）。宛先は現在の名前空間の基底の状態一つ（main/docs/check.md「read の宛先」）。
 // 別の名前空間の状態なら RES_REQ5、状態でなければ（状態の分類を含む）RES_REQ4。宛先が決まらなければ State は空のまま。
 // 引数と結果の型は、書かれたままの約束で、宛先の状態の型とは照らさない（同「read と効果」）。
 func (a *analyzer) lowerRead(s *symbol, d *ast.ReadDecl, sc *scope) building {
@@ -791,7 +791,7 @@ func (a *analyzer) lowerRead(s *symbol, d *ast.ReadDecl, sc *scope) building {
 		}
 	}
 	if d.Implicit {
-		// implicit read fn は、宛先を持たない（付けた先の read fn から引き継ぐ。plugins/language/docs/ir.md「read」）
+		// implicit read fn は、宛先を持たない（付けた先の read fn から引き継ぐ。plugins/language/spec/ir-spec.hozo「read」）
 		return rd
 	}
 	r, ok := a.resolve(d.On, sc, acState)
@@ -1785,7 +1785,7 @@ func (a *analyzer) checkSTATE5(s *symbol, d *ast.OpDecl, calls *ast.CallsClause,
 	a.errorf("STATE_REQ5", span, "葉の op %s は %s の節を書けない（葉は状態に触れない。%s宣言して、配線で呼ぶ。main/docs/check.md「葉の op」）", s.fqn, clause, what)
 }
 
-// lowerOpCalls は op の calls の一節（plugins/language/docs/ir.md「op」の calls。main/docs/resolve.md「位置ごとに受け付ける種類」の op の calls の
+// lowerOpCalls は op の calls の一節（plugins/language/spec/ir-spec.hozo「op」の calls。main/docs/resolve.md「位置ごとに受け付ける種類」の op の calls の
 // 要素）。受け付けるものは、配線の呼び出しの名前と同じ: op、read、effect、現在の名前空間の状態から辿った「状態.操作」。
 //   - RES_REQ4: implicit の付いた関数（デコレータの implicit calls からだけ呼べる）。
 //   - NS_REQ4: 別の名前空間の、export のない op。NS_REQ5: 別の名前空間の read か effect。RES_REQ5: 別の名前空間の状態の操作。
@@ -1858,7 +1858,7 @@ func (a *analyzer) checkWIRE20(caller *symbol, d *ast.OpDecl, callee *symbol, sp
 		Related = []diag.Related{related(callee.nameSpan, "op %s の宣言", callee.fqn)}
 }
 
-// lowerOpEffects は op の effects の一節（plugins/language/docs/ir.md「op」の effects）。要素は、名前で書いた効果（effect か、効果の union。
+// lowerOpEffects は op の effects の一節（plugins/language/spec/ir-spec.hozo「op」の effects）。要素は、名前で書いた効果（effect か、効果の union。
 // 展開する）か、直に書いた「状態.操作」（main/docs/check.md「節に書く要素」）。どの名前空間のものでも書ける（配線の効果は、
 // 呼び出し先から名前空間をまたいで伝わる）。節に書いた効果を、本体から決まる効果に足すのは main/internal/check（計算）。
 func (a *analyzer) lowerOpEffects(c *ast.EffectsClause, sc *scope) []ir.EffectRef {
@@ -1899,7 +1899,7 @@ func (a *analyzer) effectOwner(e ir.EffectRef) *namespace {
 	return nil
 }
 
-// lowerReads は reads の一節（plugins/language/docs/ir.md「op」の reads）。要素は、名前で書いた read か、直に書いた state（基底の状態）。
+// lowerReads は reads の一節（plugins/language/spec/ir-spec.hozo「op」の reads）。要素は、名前で書いた read か、直に書いた state（基底の状態）。
 // どちらも、どの名前空間のものでも解決する（どちらでもなければ RES_REQ4）。節に書いた状態を、本体から決まる
 // 読む状態に足すのは main/internal/check（計算）。
 func (a *analyzer) lowerReads(c *ast.ReadsClause, sc *scope) []ir.ReadRef {
@@ -2029,7 +2029,7 @@ func paramNames(params []*ast.OpParam) map[string]bool {
 	return m
 }
 
-// lowerThrows は throws の一節（plugins/language/docs/ir.md「decorator」の ThrowsClause）。REL_REQ4 もここで確かめる。
+// lowerThrows は throws の一節（plugins/language/spec/ir-spec.hozo「decorator」の ThrowsClause）。REL_REQ4 もここで確かめる。
 func (a *analyzer) lowerThrows(c *ast.ThrowsClause, sc *scope) ir.ThrowsClause {
 	tc := ir.ThrowsClause{Exceptions: a.lowerExceptionRefs(c.Exceptions, sc)}
 	for _, r := range c.Relations {
@@ -2108,7 +2108,7 @@ func (a *analyzer) checkREL5(c ir.ThrowsClause, span source.Span) {
 
 // --- bind ---
 
-// lowerBind は bind（plugins/language/docs/ir.md「bind」）。s は現在の名前空間の state、ns は名前空間（セグメントが一つでも）。
+// lowerBind は bind（plugins/language/spec/ir-spec.hozo「bind」）。s は現在の名前空間の state、ns は名前空間（セグメントが一つでも）。
 func (a *analyzer) lowerBind(b pendingBind) {
 	d := b.decl
 	sc := &scope{ns: b.ns}

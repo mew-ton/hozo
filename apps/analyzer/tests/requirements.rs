@@ -4,7 +4,7 @@
 //!
 //! - 何が、生成規則の順序でないかは、`main/docs/grammar.md`。
 //! - 診断の重さ、コード、位置は、要求の文。位置は、行と列が 1 始まりで、列は、Unicode のコードポイントで数え、終わりは、
-//!   その位置を含まない（`main/docs/diagnostics.md`「位置」）。
+//!   その位置を含まない（`main/spec/diagnostics.hozo`「位置」）。
 //! - 型の範囲は、`Requirement.ANALYZER_REQ3`: 整数は、64 ビット符号付き。`duration` は、ナノ秒で、同じ範囲。
 //!
 //! メッセージの文面は、仕様が決めていないので、比べない。

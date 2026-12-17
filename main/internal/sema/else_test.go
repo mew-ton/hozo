@@ -6,7 +6,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、残りのケース（`対象 as else`）の IR（plugins/language/docs/ir.md「classify」の CaseTyping、main/docs/check.md「残りのケース」、
+// このファイルは、残りのケース（`対象 as else`）の IR（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping、main/docs/check.md「残りのケース」、
 // main/docs/types.md「残りのケースでの対象の型」「アームの中の対象の型」）。診断（CLS_REQ1、CLS_REQ7）は testdata/rules が確かめる。
 
 const elseSource = `

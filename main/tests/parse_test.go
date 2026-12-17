@@ -1,4 +1,4 @@
-// Package tests は、リポジトリ全体にまたがるテスト（docs/testing.md）。
+// Package tests は、リポジトリ全体にまたがるテスト（CONTRIBUTING.md）。
 package tests
 
 import (
@@ -12,7 +12,7 @@ import (
 	"github.com/mew-ton/hozo/main/internal/syntax"
 )
 
-// TestParseAllHozo は、コーパス（docs/testing.md「コーパス」）とプラグインの語彙（main/spec/vocab.hozo）の
+// TestParseAllHozo は、コーパス（CONTRIBUTING.md「コーパス」）とプラグインの語彙（main/spec/vocab.hozo）の
 // すべての .hozo が構文エラーなしに解析できることを確かめる。
 func TestParseAllHozo(t *testing.T) {
 	var files []string

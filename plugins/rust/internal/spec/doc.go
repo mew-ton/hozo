@@ -2,7 +2,7 @@
 
 // Package rustbase は Rust の基底のトランスパイラ rust（main/spec/config.hozo「基底と相乗り」）が、出したコードについて、満たし続けること。
 //
-// 入力は plugins/language/docs/ir.md の View（出力ごとに一つ。見る側は出力する名前空間）、出力は View.config.dir の下のファイル
+// 入力は plugins/language/spec/ir-spec.hozo の View（出力ごとに一つ。見る側は出力する名前空間）、出力は View.config.dir の下のファイル
 // （パスは、ルートからの相対）。生成したコードが使うクレートは hozo-runtime（plugins/rust/runtime/。決定 RUST_ADR7）。
 // 生成したコードが書く、そのクレートの名前（hozo_runtime::…）の形の持ち主は、ここのケースの説明の例。人のコードだけが使う
 // 名前（日時の型を作る関数など）の持ち主は、クレートの説明（決定 RUST_ADR7）。確かめる口の名前（hozo_runtime::Validate など）の形の持ち主は、
@@ -20,5 +20,5 @@
 //
 // ケースの説明の「N」は、出力する名前空間（View.viewer）、「U」は、その単位。「単位」は、設定の単位（main/spec/config.hozo「単位」）で、
 // 「状態の単位」は、別の言葉（Requirement.RUST_REQ7（実装を受け取る口）の「状態の単位」）。期待する出力の実物（サンプル）は、
-// tests/samples/shop-server/gen/rust/（名前空間 type と store）: 置き場と比べ方の持ち主は docs/testing.md「トランスパイラのテスト」。
+// tests/samples/shop-server/gen/rust/（名前空間 type と store）: 置き場と比べ方の持ち主は CONTRIBUTING.md「トランスパイラのテスト」。
 package rustbase

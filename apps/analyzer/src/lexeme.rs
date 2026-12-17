@@ -336,7 +336,7 @@ fn text_block_is_valid(inner: &str) -> bool {
     blank(opening) && indent_ok && lines_ok
 }
 
-/// 位置 `from` から、文字の並び `text` を読み進めた位置。列は、Unicode のコードポイントで数える（`main/docs/diagnostics.md`「位置」）。
+/// 位置 `from` から、文字の並び `text` を読み進めた位置。列は、Unicode のコードポイントで数える（`main/spec/diagnostics.hozo`「位置」）。
 pub(crate) fn advance(from: &Position, text: &str) -> Position {
     let mut position = from.clone();
     for c in text.chars() {

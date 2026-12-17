@@ -19,7 +19,7 @@ type Ops interface {
 	//    ConfigInvalid（main/spec/config.hozo「診断」、plugins/language/spec/plugin-protocol.hozo「診断」）。
 	// 2. プラグインの語彙（main/spec/vocab.hozo「読み込み」）、sources のファイルの順に読み、解析する（main/docs/grammar.md）。
 	//    in は、読むファイルを変えない（main/spec/config.hozo「in」）。
-	// 3. 解決（main/docs/resolve.md）、正規化（plugins/language/docs/ir.md）、計算と検査（main/docs/check.md）を行う。
+	// 3. 解決（main/docs/resolve.md）、正規化（plugins/language/spec/ir-spec.hozo）、計算と検査（main/docs/check.md）を行う。
 	// 4. 1〜3 に error が一つもなければ、プラグインに頼む。はじめに、語彙のプラグインごとに一回、direction "read" を送る（相手は
 	//    plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」: 仕様が使っている語彙のもの。単位がなくても、頼む）。その応答に error がなければ、
 	//    使うプラグインごとに一回、direction "emit" を送る（相手と、受け持つ出力は、同「起動」）。どちらの応答も、返った errors を error の
@@ -29,7 +29,7 @@ type Ops interface {
 	// 5. error が一つでもあれば、例外（値は error と warning のすべて）。設定かマニフェストの error（CFG_REQ*、MAN_REQ*）が一つでもあれば
 	//    ConfigInvalid、ただし、それがすべて CFG_REQ9 なら LanguageMismatch。それ以外は CheckFailed。error がなければ CheckResult（warning）。
 	//
-	// 構文エラーのあるファイルも、読めた宣言は、解決と検査に進める。診断の順序は main/docs/diagnostics.md。
+	// 構文エラーのあるファイルも、読めた宣言は、解決と検査に進める。診断の順序は main/spec/diagnostics.hozo。
 	//
 	// 引数:
 	//   - in: 検査の入力
@@ -157,7 +157,7 @@ type Ops interface {
 	//
 	// 求めるテストは、テストを受け取る口が、ケースを受け取って走らせるテスト（plugins/language/spec/plugin-protocol.hozo「テストの対応表」）。hozoc は、
 	// テストを走らせない: 利用者（か CI）が、プロジェクトのやり方で、カバレッジを取りながらテストを走らせ、そのファイルの場所を渡す。
-	// 分かるのは「走ったか」までで、「通ったか」は、テストの実行の終了コードが言う（docs/test-conventions.md「担保すること」）。
+	// 分かるのは「走ったか」までで、「通ったか」は、テストの実行の終了コードが言う（plugins/language/spec/test-conventions.hozo「担保すること」）。
 	//
 	// 手順（check の後の、matchTests）:
 	//
@@ -179,7 +179,7 @@ type Ops interface {
 	//
 	// - 確かめられないこと: カバレッジを取った後に、hozoc build をやり直して、同じ内容でない出力を書いた場合、3 は、今の置き場を見るので、
 	//   通る。カバレッジは、前の出力の行を言っているので、突き合わせは、当てにならない。カバレッジと出力の、新しさは、比べない（ファイルの
-	//   時刻は、チェックアウトで変わる）。CI では、書き出しの後の一致（docs/testing.md「生成物の一致」）、テスト、hozoc tests を、この順に、
+	//   時刻は、チェックアウトで変わる）。CI では、書き出しの後の一致（CONTRIBUTING.md「生成物の一致」）、テスト、hozoc tests を、この順に、
 	//   同じ作業ツリーで走らせる。見つける道は、作らない（決定 MAIN_ADR139。順を約束として書く作業: #313）。
 	// - カバレッジのファイルは、`--coverage` を繰り返して、一つ以上渡せる（決定 MAIN_ADR139。作業: #310）。
 	//
@@ -225,7 +225,7 @@ type Leaves interface {
 	//    ConfigInvalid（main/spec/config.hozo「診断」、plugins/language/spec/plugin-protocol.hozo「診断」）。
 	// 2. プラグインの語彙（main/spec/vocab.hozo「読み込み」）、sources のファイルの順に読み、解析する（main/docs/grammar.md）。
 	//    in は、読むファイルを変えない（main/spec/config.hozo「in」）。
-	// 3. 解決（main/docs/resolve.md）、正規化（plugins/language/docs/ir.md）、計算と検査（main/docs/check.md）を行う。
+	// 3. 解決（main/docs/resolve.md）、正規化（plugins/language/spec/ir-spec.hozo）、計算と検査（main/docs/check.md）を行う。
 	// 4. 1〜3 に error が一つもなければ、プラグインに頼む。はじめに、語彙のプラグインごとに一回、direction "read" を送る（相手は
 	//    plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」: 仕様が使っている語彙のもの。単位がなくても、頼む）。その応答に error がなければ、
 	//    使うプラグインごとに一回、direction "emit" を送る（相手と、受け持つ出力は、同「起動」）。どちらの応答も、返った errors を error の
@@ -235,7 +235,7 @@ type Leaves interface {
 	// 5. error が一つでもあれば、例外（値は error と warning のすべて）。設定かマニフェストの error（CFG_REQ*、MAN_REQ*）が一つでもあれば
 	//    ConfigInvalid、ただし、それがすべて CFG_REQ9 なら LanguageMismatch。それ以外は CheckFailed。error がなければ CheckResult（warning）。
 	//
-	// 構文エラーのあるファイルも、読めた宣言は、解決と検査に進める。診断の順序は main/docs/diagnostics.md。
+	// 構文エラーのあるファイルも、読めた宣言は、解決と検査に進める。診断の順序は main/spec/diagnostics.hozo。
 	//
 	// 引数:
 	//   - in: 検査の入力

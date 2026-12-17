@@ -1,4 +1,4 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: 本体のあるデコレータの外側が、本体の順に
+// 生成したコードの振る舞いのテスト（CONTRIBUTING.md「単体テスト」の `plugins/go`）: 本体のあるデコレータの外側が、本体の順に
 // 動くこと、next() が、内側の層を、op の引数のまま呼ぶこと、op の結果が、そのまま返ること、継ぎ目との入れ子の順
 // （plugins/go/spec/go.hozo の Requirement.GO_REQ11）。plugins/go の TestBehavior が、生成したコードのモジュールのルートに置いて走らせる。
 package behavior

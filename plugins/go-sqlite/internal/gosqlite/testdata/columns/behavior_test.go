@@ -1,4 +1,4 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go-sqlite`）: 八つのしまい方（列の型と、値の変え方）、
+// 生成したコードの振る舞いのテスト（CONTRIBUTING.md「単体テスト」の `plugins/go-sqlite`）: 八つのしまい方（列の型と、値の変え方）、
 // 省略可能なフィールドの列（NULL の読み書きと、NOT NULL の有無）、制約（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ2（表）、Requirement.GOSQL_REQ3（しまい方）、Requirement.GOSQL_REQ9（補助））を、
 // 本物の SQLite の上で確かめる。plugins/go-sqlite の要求のテスト（requirements_test.go の behave）が、基底の出力と go-sqlite の出力を置いたモジュールのルートに
 // 置いて走らせる。

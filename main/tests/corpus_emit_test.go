@@ -12,10 +12,10 @@ import (
 	"testing"
 )
 
-// update はゴールデンを書き直す（docs/testing.md「コーパス」: `go test ./... -update`）。
-var update = flag.Bool("update", false, "update golden files (docs/testing.md「コーパス」)")
+// update はゴールデンを書き直す（CONTRIBUTING.md「コーパス」: `go test ./... -update`）。
+var update = flag.Bool("update", false, "update golden files (CONTRIBUTING.md「コーパス」)")
 
-// corpora はゴールデンを持つコーパス（docs/testing.md「コーパス」）。needsGo は、出力の Go を、go の道具で確かめるもの。
+// corpora はゴールデンを持つコーパス（CONTRIBUTING.md「コーパス」）。needsGo は、出力の Go を、go の道具で確かめるもの。
 // noOutput は、emit が何も書かないもの（emit のゴールデンは持たない）。noGoOutput は、書き出すものに Go のファイルがないもの
 // （書き出した Go の go vet をしない）。
 //
@@ -53,8 +53,8 @@ func repoPlugins(t *testing.T) string {
 	return plugins
 }
 
-// hozocCorpus は、コーパス（か、それを写したディレクトリ）dir で hozoc-old を走らせる（hozocCorpusWith）。コマンドごとのサブテストを持たないテスト（docs/testing.md「走らせる hozoc」）が使う。リポジトリの plugins/ を HOZO_PLUGIN_PATH として
-// 渡す（docs/testing.md「コーパス」: 単位のトランスパイラは、リポジトリの plugins/ の本物）。ほかの環境は渡さない。
+// hozocCorpus は、コーパス（か、それを写したディレクトリ）dir で hozoc-old を走らせる（hozocCorpusWith）。コマンドごとのサブテストを持たないテスト（CONTRIBUTING.md「走らせる hozoc」）が使う。リポジトリの plugins/ を HOZO_PLUGIN_PATH として
+// 渡す（CONTRIBUTING.md「コーパス」: 単位のトランスパイラは、リポジトリの plugins/ の本物）。ほかの環境は渡さない。
 func hozocCorpus(t *testing.T, dir string, args []string, stdout, stderr io.Writer) int {
 	t.Helper()
 	return hozocCorpusWith(t, hozocOld, dir, args, stdout, stderr)
@@ -70,12 +70,12 @@ func hozocCorpusWith(t *testing.T, c *hozocCommand, dir string, args []string, s
 // corpusDir はコーパス name のディレクトリ（tests/ からの相対パス）。
 func corpusDir(name string) string { return filepath.Join("corpus", name) }
 
-// goldenDir はコーパス name のゴールデンの置き場 `main/tests/corpus/<名前>/testdata/expected/`（docs/testing.md「コーパス」）。
+// goldenDir はコーパス name のゴールデンの置き場 `main/tests/corpus/<名前>/testdata/expected/`（CONTRIBUTING.md「コーパス」）。
 // ゴールデンの .go を `go build ./...` / `go vet ./...` がパッケージとして拾わないように、Go が無視する testdata の下に置く。
 func goldenDir(name string) string { return filepath.Join(corpusDir(name), "testdata", "expected") }
 
 // TestCorpusCheckGolden は各コーパスの `hozoc build --no-emit` の text 出力（warning を含む）がゴールデン
-// `main/tests/corpus/<名前>/testdata/expected/check.txt` と一致すること（docs/testing.md「コーパス」）。error が出れば失敗。
+// `main/tests/corpus/<名前>/testdata/expected/check.txt` と一致すること（CONTRIBUTING.md「コーパス」）。error が出れば失敗。
 func TestCorpusCheckGolden(t *testing.T) {
 	for _, h := range hozocCommands {
 		if !h.corpusCheck {
@@ -98,7 +98,7 @@ func TestCorpusCheckGolden(t *testing.T) {
 }
 
 // TestCorpusEmitGolden は各コーパスの `hozoc build` が書き出すファイルの木が、ゴールデン `main/tests/corpus/<名前>/testdata/expected/emit/`
-// とバイト単位で一致すること（docs/testing.md「コーパス」）。コーパスを一時ディレクトリに写して emit し
+// とバイト単位で一致すること（CONTRIBUTING.md「コーパス」）。コーパスを一時ディレクトリに写して emit し
 // （copyCorpusAsModule）、新しくできたファイルをすべて比べる。差分はファイルごとに示す。更新は `cd main && go test ./tests -update`。
 func TestCorpusEmitGolden(t *testing.T) {
 	for _, h := range hozocCommands {

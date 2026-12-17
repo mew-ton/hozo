@@ -5,7 +5,7 @@ import (
 	"github.com/mew-ton/hozo/main/internal/source"
 )
 
-// syntaxError は構文エラーの診断を作る。Code は "SYN_REQ3"（main/docs/diagnostics.md「構造」）。
+// syntaxError は構文エラーの診断を作る。Code は "SYN_REQ3"（main/spec/diagnostics.hozo「構造」）。
 func syntaxError(span source.Span, message string) diag.Diagnostic {
 	return codedError("SYN_REQ3", span, message)
 }

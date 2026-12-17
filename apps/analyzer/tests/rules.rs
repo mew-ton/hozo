@@ -15,7 +15,7 @@
 //!   外す。
 //! - 通る例（`ok_*`）は、一覧に依らず、規則のディレクトリのすべてのものを、`ok_examples_have_no_diagnostics` が、診断を一つも
 //!   返さないことで確かめる（決定 REPO_ADR181）。例の設定が表 `[hozo]` に鍵 `projects` か `imports` を書く例は、外す。
-//! - 例の注釈の書き方の持ち主は、`docs/testing.md`「規則ごとのテスト」。
+//! - 例の注釈の書き方の持ち主は、`CONTRIBUTING.md`「規則ごとのテスト」。
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;

@@ -2,7 +2,7 @@
 //
 // Violation、ValidationError、CheckFormat の形は plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6、DBTxKey は plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8。
 // 生成したコードのヘッダに書く版（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「ファイル」）と合わせて互換を保つので、API を変えるときは
-// そちらも見る。標準ライブラリにだけ依存する（docs/packages.md「依存の向き」）。
+// そちらも見る。標準ライブラリにだけ依存する（CONTRIBUTING.md「依存の向き」）。
 //
 // # Go の基底の出力が使うもの
 //

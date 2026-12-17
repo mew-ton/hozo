@@ -1,4 +1,4 @@
-# plugins/rust-design の統合テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust-design/spec/rust-design.hozo の
+# plugins/rust-design の統合テストの入力（CONTRIBUTING.md「プラグインの統合テスト」）: plugins/rust-design/spec/rust-design.hozo の
 # Requirement.RUSTDESIGN_REQ1（対象）、RUSTDESIGN_REQ2（出力）、RUSTDESIGN_REQ3（要求の、テストの入れ物の口）、RUSTDESIGN_REQ4（指している設計）の
 # 各行と、RUSTDESIGN_REQ6 の、断らずに通す名前（単位 names）。
 # 名前空間 design（要求の分類）と data（指している設計）には、単位を置かない。

@@ -140,7 +140,7 @@ type model struct {
 }
 
 // field は、入力の model のフィールド一つについて、rust_cli.rs に書くもの: 名前と、説明と、cli のデコレータごとの一行。
-// フィールドの型は、ここに持たない: 出すコードは、デコレータの引数だけから作る（plugins/language/docs/requirements.md「出力を推論しない」）。
+// フィールドの型は、ここに持たない: 出すコードは、デコレータの引数だけから作る（plugins/language/spec/plugin-requirements.hozo「出力を推論しない」）。
 type field struct {
 	name     string // 仕様の名前
 	ident    string // 基底の構造体のフィールドの名前

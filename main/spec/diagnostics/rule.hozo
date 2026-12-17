@@ -1,5 +1,5 @@
 // Hozo 自身の仕様: 本体の規則のうち、言語と設定の規則（要求の分類 hozo.diagnostics.Rule と、断り方の例外。決定 LANG_ADR109。
-// 持ち主は、このファイル）。書き方は plugins/language/docs/requirements.md「誤りは、要求に反した例外」: エラーコードは、要求のケースの名前。
+// 持ち主は、このファイル）。書き方は plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」: エラーコードは、要求のケースの名前。
 // 例外を持たないケースは、診断を出さない要求。印 checkedBy の意味は main/spec/diagnostics.hozo。どの単位の対象でもない: コードには、ならない。
 
 namespace hozo.diagnostics {
@@ -26,7 +26,7 @@ namespace hozo.diagnostics {
     /**
      * 複数の語彙（標準の語彙、プラグインの語彙）は、同じ名前を、グローバルに宣言しない。
      *
-     * `Rule.RES_REQ6`（同じスコープの宣言の名前は、重ならない）に反した仕様のうち、両方の出どころが語彙（`Span.file` が `hozo:` で始まる。`plugins/language/docs/ir.md`「Program」）のものは、この要求が断る。
+     * `Rule.RES_REQ6`（同じスコープの宣言の名前は、重ならない）に反した仕様のうち、両方の出どころが語彙（`Span.file` が `hozo:` で始まる。`plugins/language/spec/ir-spec.hozo`「Program」）のものは、この要求が断る。
      */
     @checkedBy(hozo.compiler.verify)
     NS_REQ3;
@@ -357,9 +357,9 @@ namespace hozo.diagnostics {
     /**
      * デコレータの適用は、IR では入れ子にせず、書かれた順の、順序付きの列に正規化する。
      *
-     * 正規化で行う（`plugins/language/docs/ir.md`「デコレータの適用」）。
+     * 正規化で行う（`plugins/language/spec/ir-spec.hozo`「デコレータの適用」）。
      *
-     * 決めた所と、説明のある所: `plugins/language/docs/ir.md`「デコレータの適用」（決定 LANG_ADR281）
+     * 決めた所と、説明のある所: `plugins/language/spec/ir-spec.hozo`「デコレータの適用」（決定 LANG_ADR281）
      *
      * 形を決めた、ほかの持ち主の決定: LANG_ADR281
      */
@@ -2106,7 +2106,7 @@ namespace hozo.diagnostics {
   @error(Rule.WIRE_REQ17)
   exception ExceptionBodyNotPure;
 
-  /** 位置は、op の名前（デコレータの本体なら、デコレータの名前）。メッセージに、点数と、上限と、いちばん深い道筋を示し、直し方（`docs/requirements.md`「書き方の指針」）を勧める */
+  /** 位置は、op の名前（デコレータの本体なら、デコレータの名前）。メッセージに、点数と、上限と、いちばん深い道筋を示し、直し方（`spec/requirements.hozo`「書き方の指針」）を勧める */
   @prd.ref(Rule.WIRE_REQ18)
   @error(Rule.WIRE_REQ18, error.Severity.Warning)
   exception NestingTooDeep;
@@ -2288,7 +2288,7 @@ namespace hozo.diagnostics {
   exception StateOfOtherNamespace;
 
   /**
-   * 位置は、ユーザーのファイルの側。両方ユーザーのファイルなら `plugins/language/docs/ir.md`「原則」の順で後の方。`Related` に、相手の位置を示す
+   * 位置は、ユーザーのファイルの側。両方ユーザーのファイルなら `plugins/language/spec/ir-spec.hozo`「原則」の順で後の方。`Related` に、相手の位置を示す
    */
   @prd.ref(Rule.RES_REQ6)
   @error(Rule.RES_REQ6)
@@ -2317,7 +2317,7 @@ namespace hozo.diagnostics {
   exception AmbientOutsideNamespace;
 
   /**
-   * 位置は、ユーザーのファイルの側。両方ユーザーのファイルか、両方語彙なら `plugins/language/docs/ir.md`「原則」の順で後の方。`Related` に、相手の位置を示す。メッセージに、相手の名前を示す
+   * 位置は、ユーザーのファイルの側。両方ユーザーのファイルか、両方語彙なら `plugins/language/spec/ir-spec.hozo`「原則」の順で後の方。`Related` に、相手の位置を示す。メッセージに、相手の名前を示す
    */
   @prd.ref(Rule.RES_REQ11)
   @error(Rule.RES_REQ11)

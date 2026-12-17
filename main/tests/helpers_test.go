@@ -109,7 +109,7 @@ var samplesDir = filepath.Join(repoRoot, "tests", "samples")
 
 // hozocRun は、tests/main_test.go の hozocRun と同じ組み立て: dir を作業ディレクトリ（hozo.toml を探し始める場所）にして、コマンド c の実行ファイルを走らせ、終了コードを返す
 // （走らせられなければ -1）。プラグインの探索が見る、プロジェクトの外の場所（plugins/language/spec/plugin-protocol.hozo「探索」）のうち、
-// HOZO_PLUGIN_PATH は pluginPath（空なら、空にする: 実行する人の値は、引き継がない）、ホームは、空のディレクトリに向ける（docs/testing.md「環境からの独立」）。
+// HOZO_PLUGIN_PATH は pluginPath（空なら、空にする: 実行する人の値は、引き継がない）、ホームは、空のディレクトリに向ける（CONTRIBUTING.md「環境からの独立」）。
 // HOZO_CONFIG は、渡さない。WASM を機械の言葉に直したものを覚える置き場（HOZO_CACHE_DIR。同「起動」）は、実行する人の、ふだんの
 // 置き場を渡す（答えは、変わらない）。
 func hozocRun(c *hozocCommand, dir, pluginPath string, args []string, stdout, stderr io.Writer) int {

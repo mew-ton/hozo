@@ -1,4 +1,4 @@
-// Command selfgen は `make generate` の中身: プロジェクトの生成物を生成し直す（docs/packages.md「生成するもの」「自己生成の手順」）。
+// Command selfgen は `make generate` の中身: プロジェクトの生成物を生成し直す（CONTRIBUTING.md「生成するもの」「自己生成の手順」）。
 // 本体のプロジェクト main/hozo.toml（hozoc 自身の仕様 main/spec/ から main/internal/gen/hozo/**）と、プラグインのプロジェクト
 // plugins/<名前>/hozo.toml（そのプラグイン自身の要求から plugins/<名前>/internal/spec/**。pluginProjects。language は、IR の型と、
 // やり取りの形）と、作り直す hozoc のプロジェクト（rustProjects。そのツール自身の仕様から <ルート>/src/generated/**。Rust）。
@@ -9,7 +9,7 @@
 // 置き場には、コンパイルできると確かめたものしか置かない:
 //
 //  1. 今のソース（今の置き場を含む）で hozoc をビルドする（main/ で）。使うプラグイン（plugins/ の go、go-valid、go-cli、go-design、
-//     rust、rust-cli、rust-design）を、WASM にビルドして、それぞれのディレクトリの plugin.wasm に置く（docs/testing.md「プラグインの WASM」）。
+//     rust、rust-cli、rust-design）を、WASM にビルドして、それぞれのディレクトリの plugin.wasm に置く（CONTRIBUTING.md「プラグインの WASM」）。
 //  2. プロジェクトごとに、別の一時ディレクトリに、リポジトリの中身を、置き場への道の上のディレクトリだけを本物にし、仕様の置き場
 //     （main/spec、plugins/<名前>/spec）は複製し、ほかをシンボリックリンクで足して（mirror）、そのプロジェクトのルートで hozoc build を
 //     走らせる。生成されるコードの import パスは、hozo.toml の [options.go] の module から決まる（plugins/go/spec/go.hozo の

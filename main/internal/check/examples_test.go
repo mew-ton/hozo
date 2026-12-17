@@ -6,7 +6,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// logoutProgram は設計書 §9 の `client.logout` の例（docs/testing.md「単体テスト」）。
+// logoutProgram は設計書 §9 の `client.logout` の例（CONTRIBUTING.md「単体テスト」）。
 // §5.2 の client.token と §5.3 の bind、§8.1 の ignoreFailure、http の語彙の post を含む。
 func logoutProgram() *ir.Program {
 	ignoreFailure := decorator("client.ignoreFailure")

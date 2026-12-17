@@ -10,7 +10,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// 型の互換の各規則（main/docs/types.md「互換」）に一つずつ（docs/testing.md「単体テスト」）。
+// 型の互換の各規則（main/docs/types.md「互換」）に一つずつ（CONTRIBUTING.md「単体テスト」）。
 
 // compatAnalyzer は互換の判定に使う宣言を持つ analyzer。
 func compatAnalyzer(t *testing.T) *analyzer {
@@ -460,7 +460,7 @@ func TestCompatRule11ScalarBase(t *testing.T) {
 	}
 }
 
-// 規則 14 の位置ごとに、IR が、入ったアームを持つ（plugins/language/docs/ir.md「配線」の ArmRef。main/docs/types.md「union に入れる」の「入れられる位置」）:
+// 規則 14 の位置ごとに、IR が、入ったアームを持つ（plugins/language/spec/ir-spec.hozo「配線」の ArmRef。main/docs/types.md「union に入れる」の「入れられる位置」）:
 // val、assign、collect、return の文、呼び出しと throw の引数、レコードリテラルのフィールド。union に入れない位置は、持たない。
 func TestUnionArmInIR(t *testing.T) {
 	res, fs := analyzeProject(t, project{"a.hozo": `

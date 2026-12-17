@@ -57,7 +57,7 @@ type Requirements interface {
 	// 指している設計: なし
 	GOCLI_REQ2(t *testing.T)
 	// GOCLI_REQ3 は、要求 hozo.gocli.Requirement.GOCLI_REQ3: コマンドごとの関数: run<Op> と fail<Op> の中は、フィールドの型と、例外が引数を持つかどうかによらず、同じ形。細部のテキストは、
-	// go-cli の統合テストのゴールデンと、hozoc 自身の生成物（main/internal/gen/hozo/cli/cli/cli.go）が固定する（docs/testing.md「プラグインの統合テスト」
+	// go-cli の統合テストのゴールデンと、hozoc 自身の生成物（main/internal/gen/hozo/cli/cli/cli.go）が固定する（CONTRIBUTING.md「プラグインの統合テスト」
 	// 「生成物の一致」）。
 	//
 	//	func runEmit(ctx context.Context, ops hozoc.Ops, p Presenter, prog string, args []string, env func(string) string, stdout, stderr io.Writer) int {

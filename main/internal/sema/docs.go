@@ -18,7 +18,7 @@ type docContext struct {
 	hasParams bool
 }
 
-// lowerDoc は DocComment → Doc（plugins/language/docs/ir.md「Doc」）。summary は最初の段落、body は全文（タグの行を含まない）。
+// lowerDoc は DocComment → Doc（plugins/language/spec/ir-spec.hozo「Doc」）。summary は最初の段落、body は全文（タグの行を含まない）。
 // タグ: @param は引数名に（DOC_REQ1）、@throws は例外の FQN に（解決できなければ DOC_REQ1。Signature.exceptions に含まれるかは
 // main/internal/check が確かめる）、@see はどの宣言でも（DOC_REQ1）。同じ @param 名・同じ @throws 例外が二度あれば DOC_REQ2。
 func (a *analyzer) lowerDoc(dc *ast.DocComment, ctx docContext) *ir.Doc {

@@ -5,7 +5,7 @@
 //! （`HozoAnalyzerOpsFake`）に替える（決定 CLI_ADR7）。設定を読むのと、語彙のファイルを選ぶのは、本物（`hozo.config.load`、
 //! `hozo.config.vocabulary`）。
 //!
-//! 期待する値は、仕様と、仕様が名指しする文書（`main/docs/diagnostics.md`「順序」「表示」の「text」「終了コード」、
+//! 期待する値は、仕様と、仕様が名指しする文書（`main/spec/diagnostics.hozo`「順序」「表示」の「text」「終了コード」、
 //! `main/spec/config.hozo`「形」）から、手で書く。設定の診断のメッセージの文面は、仕様が決めていないので、その行は、
 //! メッセージの前までを比べる。
 

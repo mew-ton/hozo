@@ -148,7 +148,7 @@ type Requirements interface {
 	// | IR | Go |
 	// |---|---|
 	// | 宣言名（型の位置） | 先頭を大文字に（NAME_REQ1 は warning なので小文字で始まる名前も来る） |
-	// | 合成した model `OrderPage.Ready`、`ClientError.Value`（`plugins/language/docs/ir.md`「正規化」） | 宣言した名前空間より後ろのセグメントをそれぞれ先頭大文字にして連結: `OrderPageReady`、`ClientErrorValue` |
+	// | 合成した model `OrderPage.Ready`、`ClientError.Value`（`plugins/language/spec/ir-spec.hozo`「正規化」） | 宣言した名前空間より後ろのセグメントをそれぞれ先頭大文字にして連結: `OrderPageReady`、`ClientErrorValue` |
 	// | フィールド名 | 先頭を大文字に（`id` → `Id`、`userId` → `UserId`）。`json:"<元の名前>"` タグ。型が省略可能なら `,omitempty` |
 	// | op 名 | 先頭を大文字に（メソッド名: `login` → `Login`）。`export` の有無によらない |
 	// | read 名 | 先頭を大文字に（状態の単位のメソッド名: `userByEmail` → `UserByEmail`） |
@@ -432,7 +432,7 @@ type Requirements interface {
 	// | 戻り値 | `returns` が型なら、その型。ない（void）か、`never` なら、値はない |
 	// | `error` | 最後の戻り値に、**いつも** `error` を返す。値があれば `(T, error)`、なければ `error` だけ |
 	//
-	// - **基底は、どの関数に `ctx` と `error` が要るかを判定しない**（原則の持ち主は `plugins/language/docs/requirements.md`「op の中身に立ち入らない」）。基底が出す関数のうち、仕様の宣言を写したものは、どれも同じ形: 最初の引数が `ctx context.Context`、最後の戻り値が `error`。op（配線でも葉でも）のほかに、`read` と効果のメソッド（Requirement.GO_REQ7（実装を受け取る口）の「状態の単位」）、分類の述語と判定関数（Requirement.GO_REQ8（配線の本体）の「分類」）、継ぎ目のメソッドとその `body`（Requirement.GO_REQ10（継ぎ目）の「Seams」）。
+	// - **基底は、どの関数に `ctx` と `error` が要るかを判定しない**（原則の持ち主は `plugins/language/spec/plugin-requirements.hozo`「op の中身に立ち入らない」）。基底が出す関数のうち、仕様の宣言を写したものは、どれも同じ形: 最初の引数が `ctx context.Context`、最後の戻り値が `error`。op（配線でも葉でも）のほかに、`read` と効果のメソッド（Requirement.GO_REQ7（実装を受け取る口）の「状態の単位」）、分類の述語と判定関数（Requirement.GO_REQ8（配線の本体）の「分類」）、継ぎ目のメソッドとその `body`（Requirement.GO_REQ10（継ぎ目）の「Seams」）。
 	// - 仕様の宣言を写したものでない関数は、Go がその形を決めているので、この形にしない: `New`（Requirement.GO_REQ7（実装を受け取る口）の「New」）、補助 `ptr`（Requirement.GO_REQ8（配線の本体）の「値」）、union のマーカーメソッド（Requirement.GO_REQ4（型）の「union」）、例外の `Error()` と `HozoException()`（Requirement.GO_REQ4（型）の「exception」）、JSON の表を登録する `init`（Requirement.GO_REQ5（JSON の表））、テストのパッケージの関数とインターフェース（`testing` が形を決める。Requirement.GO_REQ12（単体テストの口））。
 	// - **ただ一つの例外は、形と本体を持つ例外の、作る関数 `New<例外>` と、その内側の関数 `new<例外>`**（Requirement.GO_REQ4（型）の「exception」。決定 GO_ADR20）: 例外の本体を写すが、`ctx` を取らず、`New<例外>` は `error` も返さない。本体に、呼び出しを書けないこと（`main/docs/check.md`「例外の形と本体」の WIRE_REQ17）を、言語が決めているので、失敗しないことは、中身を見て判定するのではなく、宣言の種類で決まる。
 	// - `ctx` は、中断と期限を伝えるための、標準の `context.Context`（Go の作法）。自前のコンテキスト型は作らず、基底は、値を載せて引数の代わりにすることには使わない。生成したコードは、受け取った `ctx` を、呼ぶ先にそのまま渡す（継ぎ目の実装が、`body` に渡す `ctx` に、呼び出しの間だけのものを載せることはある: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8）。
@@ -450,7 +450,7 @@ type Requirements interface {
 	//
 	// ### op の置き場
 	//
-	// **op は、関数の枠だけを作る**（`plugins/language/docs/requirements.md`「出力を推論しない」）。状態に触れるのは `read` と効果で、op ではない（`main/docs/check.md`「状態に触れるもの」）。だから、op の実装のある場所は、三つだけ。上から順に、最初に当たる行。
+	// **op は、関数の枠だけを作る**（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。状態に触れるのは `read` と効果で、op ではない（`main/docs/check.md`「状態に触れるもの」）。だから、op の実装のある場所は、三つだけ。上から順に、最初に当たる行。
 	//
 	// | # | op | 実装のある場所 |
 	// |---|---|---|
@@ -752,7 +752,7 @@ type Requirements interface {
 	//
 	// ### 呼び出し
 	//
-	// 呼び出し（`Call`）の先は、op か、`read` か、効果（`Call.callee`。`plugins/language/docs/ir.md`「配線」）。どれも、同じ形のメソッドの呼び出しになる。
+	// 呼び出し（`Call`）の先は、op か、`read` か、効果（`Call.callee`。`plugins/language/spec/ir-spec.hozo`「配線」）。どれも、同じ形のメソッドの呼び出しになる。
 	//
 	// | 呼ぶもの（`Call.callee`） | Go |
 	// |---|---|
@@ -802,7 +802,7 @@ type Requirements interface {
 	// | `case(…)` → `of`、`case` どうし | そのまま（Go では同じ型） |
 	//
 	// - **受ける側の型が union の `match`**（`MatchArm.arm` を持つアーム。`main/docs/types.md`「match の型」の 8）: アームの本体の値を、そのアームの `arm` で、下の「union に入れる」の規則で入れる。`match` を持つ文（`val`、値を入れる文、集める文、`return`）は、`arm` を持たないので、入れ直さない。
-	// - **union に入れる**: 値を置く位置が、`arm` を持つとき（`plugins/language/docs/ir.md`「配線」の `ArmRef`。`main/docs/types.md`「union に入れる」）、当てはめる型は、位置の型（union）ではなく、**そのアームの型**。上の規則で、アームの型の式を作ってから、アームの Go の型（Requirement.GO_REQ4（型）の「union」）に合わせる。どのアームかは、`arm` を読むだけで、型から、選び直さない。リテラルの型のアームは、`<Union><アーム名>{}`（値を持たない、包む型。アームの型の式は、書かない: 値は、型で決まっている）。そのアームに入れる式が、呼び出しか `match` なら、受けた `v<n>` を使わないので、`_ = v<n>` を置く。
+	// - **union に入れる**: 値を置く位置が、`arm` を持つとき（`plugins/language/spec/ir-spec.hozo`「配線」の `ArmRef`。`main/docs/types.md`「union に入れる」）、当てはめる型は、位置の型（union）ではなく、**そのアームの型**。上の規則で、アームの型の式を作ってから、アームの Go の型（Requirement.GO_REQ4（型）の「union」）に合わせる。どのアームかは、`arm` を読むだけで、型から、選び直さない。リテラルの型のアームは、`<Union><アーム名>{}`（値を持たない、包む型。アームの型の式は、書かない: 値は、型で決まっている）。そのアームに入れる式が、呼び出しか `match` なら、受けた `v<n>` を使わないので、`_ = v<n>` を置く。
 	// - **リテラルの型のフィールド**（Requirement.GO_REQ4（型）の「model」）: フィールドを読む式（`x.kind`）は、そのリテラルの式（`"core"`。上の、リテラルの規則で、当てはめる型に合わせる）。レコードリテラルが、そのフィールドに書いた値は、Go の構造体のリテラルに、書かない（項目が、ない。値が合うことは、検査が確かめている: `main/docs/types.md`「互換」）。
 	//
 	// | アームの Go の型 | Go |
@@ -1133,7 +1133,7 @@ type Requirements interface {
 	//
 	// **デコレータの適用が何を出力するかは、そのデコレータを読むトランスパイラが決める。** 基底は語彙を知らないので、デコレータの名前からも、宣言の節（`throws`、`catches … recovers` / `halts` / `ignores`）からも、何も生成しない。デコレータが基底の出力に効くのは、検査が計算した `Throws:` などのコメントと、単位のトランスパイラが宣言した継ぎ目（Requirement.GO_REQ10（継ぎ目））の二つだけ。op のメソッドの形は、デコレータの有無で変わらない（Requirement.GO_REQ6（op の形））。
 	//
-	// **付ける先で、デコレータのできることが分かれる**（原則の持ち主は `plugins/language/docs/requirements.md`「出力を推論しない」）。
+	// **付ける先で、デコレータのできることが分かれる**（原則の持ち主は `plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。
 	//
 	// | 付ける先 | デコレータのすること | 基底が出すもの |
 	// |---|---|---|
@@ -1262,7 +1262,7 @@ type Requirements interface {
 	// - 単位で継ぎ目を宣言したトランスパイラが一つなら、その型が `Seams` を満たし、そのまま `New` に渡せる。二つ以上なら、`Seams` のメソッドがそれぞれの型に分かれるので、人が、それらを埋め込んだ構造体を一つ書いて渡す（`struct{ server.RateSeams; server.TraceSeams }`）。どれかが足りなければ、渡すところでコンパイルできない。
 	// - 宣言したトランスパイラがメソッドを出さなくても、hozoc は確かめない（起動は互いに独立）。`New` に渡すところでコンパイルできなくなる。
 	// - 人が書いた型を渡してもよい（テストで継ぎ目を素通しにする、一つのメソッドだけを埋め込みで差し替える）。
-	// - 継ぎ目の中身は、原則として、op の入力と出力の値を変えない（`docs/requirements.md`「書き方の指針」）。基底は確かめない: `body` に何を渡し、何を返すかは、継ぎ目の実装が決める。
+	// - 継ぎ目の中身は、原則として、op の入力と出力の値を変えない（`spec/requirements.hozo`「書き方の指針」）。基底は確かめない: `body` に何を渡し、何を返すかは、継ぎ目の実装が決める。
 	//
 	// ### 継ぎ目で変わるもの、変わらないもの
 	//
@@ -1329,14 +1329,14 @@ type Requirements interface {
 	// - **コメントの言い方**: 包むものに、本体のあるデコレータが一つでもあれば、外側と中身のコメントは、Requirement.GO_REQ10（継ぎ目）の代わりにRequirement.GO_REQ9（デコレータ） と言う（`Logout は、デコレータ（@server.audited）を通して、中身（o.logoutBody）を呼ぶ。`、`logoutBody は op server.logout の中身（配線の本体）。外側の Logout が、デコレータを通して呼ぶ。`）。
 	// - **継ぎ目と重ねたとき**は、入れ子にする（外と内の順の持ち主は、約束 `language.contracts.Base.DecoratorOrder`。形は Requirement.GO_REQ10（継ぎ目）の「外側」）。op の公開のメソッドは、いちばん外の層を呼ぶ: 継ぎ目なら `o.seams.<継ぎ目>(ctx, …, <内側>)`、本体のあるデコレータなら、その外側のメソッド。
 	// - **単位のトランスパイラが、本体のあるデコレータに、継ぎ目を宣言している仕様**は、`Requirement.GO_REQ21`（本体のあるデコレータに、継ぎ目を宣言しない）が断る。基底は、本体から外側を作り、継ぎ目の口は、出さない。
-	// - **テストのにせもの**（Requirement.GO_REQ13（テストのにせもの））と、インテグレーションテスト（`docs/test-conventions.md`「インテグレーションテストの作り直し」の「継ぎ目に置くもの」）では、本体のあるデコレータは、本物を通す: 外側は、op の一部で、にせものにする口が、ない。
+	// - **テストのにせもの**（Requirement.GO_REQ13（テストのにせもの））と、インテグレーションテスト（`plugins/language/spec/test-conventions.hozo`「インテグレーションテストの作り直し」の「継ぎ目に置くもの」）では、本体のあるデコレータは、本物を通す: 外側は、op の一部で、にせものにする口が、ない。
 	//
 	// この節の細部は、決定 GO_ADR23、LANG_ADR113 が決めた。
 	// 指している設計: なし
 	GO_REQ11(t *testing.T)
 	// GO_REQ12 は、要求 hozo.gobase.Requirement.GO_REQ12: 単体テストの口。
 	//
-	// 人か AI が中身を書く関数（人が実装する op は `Leaves` のメソッド、述語で決まる値の分類・op の分類の判定は `<C>Cases` の述語）と、継ぎ目の実装に、基底は、結果ごとのテストを受け取る口と、それを走らせる関数を出す（決定 REPO_ADR45、LANG_ADR39）。どの関数とデコレータに、どのケースを求め、走らせて何を確かめるか（対象、必要なケース、結果の名前、ラベル、確かめること）の持ち主は、約束 `language.contracts.Base.UnitTests` と `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）。Hozo が担保することと、その確かめ方（ケースの漏れは、コンパイルエラー。走ったかは、「テストの対応表」と、カバレッジの突き合わせ。通ったかは、テストの実行の結果）の持ち主は、`docs/test-conventions.md`「担保すること」。この節が決めるのは、Go での形。
+	// 人か AI が中身を書く関数（人が実装する op は `Leaves` のメソッド、述語で決まる値の分類・op の分類の判定は `<C>Cases` の述語）と、継ぎ目の実装に、基底は、結果ごとのテストを受け取る口と、それを走らせる関数を出す（決定 REPO_ADR45、LANG_ADR39）。どの関数とデコレータに、どのケースを求め、走らせて何を確かめるか（対象、必要なケース、結果の名前、ラベル、確かめること）の持ち主は、約束 `language.contracts.Base.UnitTests` と `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）。Hozo が担保することと、その確かめ方（ケースの漏れは、コンパイルエラー。走ったかは、「テストの対応表」と、カバレッジの突き合わせ。通ったかは、テストの実行の結果）の持ち主は、`plugins/language/spec/test-conventions.hozo`「担保すること」。この節が決めるのは、Go での形。
 	//
 	// 人が書くのは、口を満たす型と、それを走らせる関数に渡す、一行のテスト:
 	//
@@ -1518,7 +1518,7 @@ type Requirements interface {
 	//
 	// ### デコレータのテストの口
 	//
-	// 決定 LANG_ADR39。対象、結果、確かめること、受けるケースの持ち主は、約束 `language.contracts.Base.DecoratorTests`。何を担保するかは、`docs/test-conventions.md`「デコレータのテスト」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/server/servertest/seams.go`。例外を受けるデコレータの分（「受けるケース」）の実物は、単体テストの入力 `wraps` の `gen/desk/desktest/seams.go`（`plugins/go/internal/gobase/testdata/wraps/expected/`）。
+	// 決定 LANG_ADR39。対象、結果、確かめること、受けるケースの持ち主は、約束 `language.contracts.Base.DecoratorTests`。何を担保するかは、`plugins/language/spec/test-conventions.hozo`「デコレータのテスト」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/server/servertest/seams.go`。例外を受けるデコレータの分（「受けるケース」）の実物は、単体テストの入力 `wraps` の `gen/desk/desktest/seams.go`（`plugins/go/internal/gobase/testdata/wraps/expected/`）。
 	//
 	// **対象**（`language.contracts.Base.DecoratorTests`）は、`Seams` にメソッドを持つデコレータ（Requirement.GO_REQ10（継ぎ目））。`never` を返す op の継ぎ目にも、テストを作る: 中身の関数は `error` だけを返すので、にせものの中身は `nil` を返せる（決定 GO_ADR31）。対象が一つもなければ、ファイルを出さない。
 	//
@@ -1693,7 +1693,7 @@ type Requirements interface {
 	GO_REQ12(t *testing.T)
 	// GO_REQ13 は、要求 hozo.gobase.Requirement.GO_REQ13: テストのにせもの。
 	//
-	// 基底は、出力ごとに、実装を受け取る口（Requirement.GO_REQ7（実装を受け取る口））のにせものと、にせものの上に、その名前空間の `Ops` を組み立てる関数を出す（決定 LANG_ADR39）。使うのは、流れを通すテスト（入口のデコレータのプラグインが出す、インテグレーションテスト: plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4）と、人が書くテスト。何を、にせものにし、何を、本物で通すかの決まりの持ち主は、`docs/test-conventions.md`「インテグレーションテストの作り直し」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/store/storetest/fakes.go` と `gen/go/server/servertest/fakes.go`。
+	// 基底は、出力ごとに、実装を受け取る口（Requirement.GO_REQ7（実装を受け取る口））のにせものと、にせものの上に、その名前空間の `Ops` を組み立てる関数を出す（決定 LANG_ADR39）。使うのは、流れを通すテスト（入口のデコレータのプラグインが出す、インテグレーションテスト: plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4）と、人が書くテスト。何を、にせものにし、何を、本物で通すかの決まりの持ち主は、`plugins/language/spec/test-conventions.hozo`「インテグレーションテストの作り直し」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/store/storetest/fakes.go` と `gen/go/server/servertest/fakes.go`。
 	//
 	// ```go
 	// f := new(servertest.Fakes)                           // 零値のまま、使える
@@ -2324,7 +2324,7 @@ type Requirements interface {
 	//   - 型と、状態と、`read` と効果を `in` によらず出すのは、ほかの出力が、この出力の型を使え（`main/spec/config.hozo`「型の置き場」）、
 	//     状態の単位の形が、`in` で変わらないようにするため（状態の単位を実装する者は、単位の対象を知らない）。`in` が絞るのは、op だけ。
 	//   - 基底の仕様が「N の op」と言えば、上の表で出す op（単位の対象の op と、本体のない op として出すもの）。`implicit fn` と、核の印 `extern` の付いた op は、入らない。
-	//   - `View` が見る側のために合成した model（`<viewer>.<op 名>$<引数名>`。`synthesizedFrom` が op の FQN。`plugins/language/docs/ir.md`
+	//   - `View` が見る側のために合成した model（`<viewer>.<op 名>$<引数名>`。`synthesizedFrom` が op の FQN。`plugins/language/spec/ir-spec.hozo`
 	//     「その名前空間から見た IR」）は、出さない。別の名前空間の op の引数は、相手の宣言のまま使う。
 	//   - コードにしたくない op は、単位を置かない名前空間に書くか、`in` で外す。
 	//   - 基底が、その言語の形を、まだ持たない宣言（と、その使い方）は、出さずに、仕様を断る。どれを断るかと、そのエラーコードは、基底の
@@ -2336,7 +2336,7 @@ type Requirements interface {
 	//
 	// 人か AI が中身を書く関数に、基底は、結果ごとの単体テストのケースを受け取る口と、それを走らせる関数を出す。この約束は、どの関数に、
 	// どのケースを求め、走らせて、何を確かめるか（決定 LANG_ADR39、LANG_ADR102）。何を担保し、どこで確かめるか、誰が何を
-	// 書くかの持ち主は、`docs/test-conventions.md`「担保すること」「単体テスト」。その言語での書き方（口と、走らせる
+	// 書くかの持ち主は、`plugins/language/spec/test-conventions.hozo`「担保すること」「単体テスト」。その言語での書き方（口と、走らせる
 	// 関数の、名前、形、置き場。ラベルを、その言語のテストに載せる仕方）は、基底の仕様が決める。継ぎ目の実装のテストは、Base.DecoratorTests。
 	//
 	// **対象**は、二つ。
@@ -2394,7 +2394,7 @@ type Requirements interface {
 	//
 	// 継ぎ目の実装（継ぎ目の中身。`main/spec/config.hozo`「継ぎ目」）に、基底は、デコレータの結果ごとのテストのケースを受け取る口と、
 	// それを走らせる関数を出す。この約束は、どのデコレータに、どのケースを求め、走らせて、何を確かめるか（決定
-	// LANG_ADR39、LANG_ADR102）。何を担保するか、誰が何を書くかの持ち主は、`docs/test-conventions.md`
+	// LANG_ADR39、LANG_ADR102）。何を担保するか、誰が何を書くかの持ち主は、`plugins/language/spec/test-conventions.hozo`
 	// 「デコレータのテスト」。その言語での書き方（口と、走らせる関数の、名前、形、置き場。継ぎ目に渡す値の作り方）は、基底の仕様が決める。
 	//
 	//   - **対象**は、単位の継ぎ目（`main/spec/config.hozo`「継ぎ目」）にあるデコレータのうち、単位の対象の op に、一つでも付いているもの

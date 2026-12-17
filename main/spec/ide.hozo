@@ -117,7 +117,7 @@ namespace hozo.operation {
   export fn fill(in: Workspace, diagnostic: hozo.compiler.Diagnostic): TextEdit[];
 
   /**
-   * 要素を直す: 要素への操作を、文面の書き換えにする（docs/requirements.md「UI での手直し」、ide/docs/tools.md「ユースケース」の「画面で直す」）。
+   * 要素を直す: 要素への操作を、文面の書き換えにする（spec/requirements.hozo「UI での手直し」、ide/docs/tools.md「ユースケース」の「画面で直す」）。
    * AI は、使わない（文面を、直に書く）。
    *
    * @param in プロジェクト
@@ -159,7 +159,7 @@ namespace hozo.operation {
   export fn harness(in: Workspace): HarnessStatus;
 
   /**
-   * 言語の手引きを引く: 文法、検査の規則、書き方の指針（AI の「言語を知る」）。持ち主は、設計文書（docs/README.md「文書の置き場」）で、配るだけ。
+   * 言語の手引きを引く: 文法、検査の規則、書き方の指針（AI の「言語を知る」）。持ち主は、設計文書（CONTRIBUTING.md「文書の置き場」）で、配るだけ。
    *
    * @param topic 引くもの
    */
@@ -180,7 +180,7 @@ namespace hozo.assistant {
 
 /**
  * MCP サーバーの入口（ide/docs/tools.md「AI（MCP サーバー）」）。AI の側（IDE のチャット、外のエージェント）が起動する。道具の呼び出しごとに、
- * 今のファイルで答える。道具の名前と、引数の形は、決めていない（まだ、ない: docs/requirements.md「作るもの」）
+ * 今のファイルで答える。道具の名前と、引数の形は、決めていない（まだ、ない: spec/requirements.hozo「作るもの」）
  */
 namespace hozo.mcp {
   /** AI が呼ぶ道具（tool）の入口 */

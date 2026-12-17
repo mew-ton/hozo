@@ -1,5 +1,5 @@
 // language（言語と、本体とプラグインの間の約束）の決定の記録（1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
-// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
@@ -49,7 +49,7 @@ namespace hozo.decisions {
      * - **カバレッジ突合と `implicit` の除外**: `hozoc tests` は出力されたテスト対応表（`hozo-tests.<名前>.json`）と実行カバレッジを突き合わせ、仕様が求めた全ケースが実行されたことだけを検証する（行網羅率自体は測らない）。プラグインが実装を隠蔽する `implicit` 宣言は利用者テストの対象外とする。
      *
      * @adr.context テストの責務が重なると同じ例外をすべての層の op で重複テストすることになり、逆にテストの口を呼ぶ一行を書き忘れるとコンパイルエラーにならず抜け落ちる。
-     * @adr.consequence どの事実をどの層で検証するかが一意に定まり、カバレッジ突合で実行漏れを防げる（詳細は `docs/test-conventions.md`）。
+     * @adr.consequence どの事実をどの層で検証するかが一意に定まり、カバレッジ突合で実行漏れを防げる（詳細は `plugins/language/spec/test-conventions.hozo`）。
      * @adr.alternative すべての op で伝播する例外を重複テストする: 例外が増えるたびに全経由 op のテストが爆発する
      * @adr.alternative 行網羅率（%）を合否基準にする: 仕様が要求したケースの網羅ではなく実装の行数に引きずられる
      */

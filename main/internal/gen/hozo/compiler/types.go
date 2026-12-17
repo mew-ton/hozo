@@ -16,10 +16,10 @@ type OutputFile = inner.OutputFile
 // Position は位置（1 始まりの行と列）
 type Position = inner.Position
 
-// DiagnosticData は指摘の、機械が読む補足（項目は、断り方の例外の引数: main/docs/diagnostics.md「構造」）。項目の名前から、値の並びを引く。
+// DiagnosticData は指摘の、機械が読む補足（項目は、断り方の例外の引数: main/spec/diagnostics.hozo「構造」）。項目の名前から、値の並びを引く。
 type DiagnosticData = inner.DiagnosticData
 
-// Diagnostic は検査やプラグインが報告する一件の指摘（main/docs/diagnostics.md）
+// Diagnostic は検査やプラグインが報告する一件の指摘（main/spec/diagnostics.hozo）
 type Diagnostic = inner.Diagnostic
 
 // RelatedInfo は指摘に関連する位置
@@ -37,10 +37,10 @@ type LanguageMismatch = inner.LanguageMismatch
 // OutputConflict: 複数の出どころが同じファイルに書こうとした
 type OutputConflict = inner.OutputConflict
 
-// TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（main/docs/cli.md「診断」の TESTS_REQ1）
+// TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（main/spec/cli.hozo「診断」の TESTS_REQ1）
 type TestsNotRun = inner.TestsNotRun
 
-// CoverageUnusable: カバレッジを、求めるテストと突き合わせられない（main/docs/cli.md「診断」の TESTS_REQ2、TESTS_REQ3）
+// CoverageUnusable: カバレッジを、求めるテストと突き合わせられない（main/spec/cli.hozo「診断」の TESTS_REQ2、TESTS_REQ3）
 type CoverageUnusable = inner.CoverageUnusable
 
 // UnknownNamespace: 書き出す名前空間として指定されたものも、その子孫も、どの単位の対象でもない。build の引数の書き間違いを、何も書かずに成功したことにしない
@@ -65,7 +65,7 @@ type TestsResult = inner.TestsResult
 
 // CheckInput は検査（check）の入力。ユースケースの入力（EmitInput、CoverageInput）から、配線が作る。
 // 環境変数（HOZO_PLUGIN_PATH、HOZO_CACHE_DIR）も、コマンドの入力のフィールドとして受け取り、ここまで配線で渡す。葉の op の実装は、
-// プロセスの環境を自分で読まない（docs/testing.md「環境からの独立」）
+// プロセスの環境を自分で読まない（CONTRIBUTING.md「環境からの独立」）
 type CheckInput = inner.CheckInput
 
 // EmitInput は検査と書き出しのユースケース（verify、preview、write）の入力
@@ -88,7 +88,7 @@ const EffectSyncOutputs = inner.EffectSyncOutputs
 // プラグインは、hozoc の中のサンドボックスで動き、作業ディレクトリも、引数も、渡さないので、名前と WASM の場所だけを持つ
 type Plugin = inner.Plugin
 
-// Spec は仕様: IR の、出力に依らない部分（plugins/language/docs/ir.md「まとめた形」の Spec）。中身はこの仕様では書かない
+// Spec は仕様: IR の、出力に依らない部分（plugins/language/spec/ir-spec.hozo「まとめた形」の Spec）。中身はこの仕様では書かない
 type Spec = inner.Spec
 
 // OutputView は IR の、出力ごとの部分（同 OutputView）。中身はこの仕様では書かない

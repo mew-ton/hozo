@@ -33,7 +33,7 @@ type Requirements interface {
 	//   - リテラルの型（`main/docs/types.md`「リテラルの型」）と、リテラルの型のアームを持つ union。まだ、受け付けない: 値の集まりを、フラグや
 	//     引数の値として読む形（合わない値の扱いを含む）を、決めていない（未決: #129）。
 	//
-	// 書いたものの整合の検査で、語彙を実装するトランスパイラは、型によって出すコードを変えない（`plugins/language/docs/requirements.md`
+	// 書いたものの整合の検査で、語彙を実装するトランスパイラは、型によって出すコードを変えない（`plugins/language/spec/plugin-requirements.hozo`
 	// 「出力を推論しない」）。
 	// 指している設計: hozo.cli.UnreadableFieldType
 	CLI_REQ3(t *testing.T)

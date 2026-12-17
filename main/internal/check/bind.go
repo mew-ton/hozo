@@ -59,7 +59,7 @@ func (t *bindTable) compute(bi int, o *ir.Op) []position {
 	if st == nil || st.Shape == ir.StateList || st.Element == nil {
 		return nil
 	}
-	tau := st.Element // optional にはならない（STATE_REQ3。plugins/language/docs/ir.md「state / exception / effect」）
+	tau := st.Element // optional にはならない（STATE_REQ3。plugins/language/spec/ir-spec.hozo「state / exception / effect」）
 	var out []position
 	visiting := map[string]bool{}
 	for _, p := range o.Params {

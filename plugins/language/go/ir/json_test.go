@@ -55,7 +55,7 @@ func unionRoundTrip[I any](t *testing.T, v I, wantJSON string) {
 }
 
 // sameValue は、二つの値が、同じか。reflect.DeepEqual と違い、空の列と、ない列（nil）、空の写像と、ない写像を、同じとする
-// （plugins/language/docs/ir.md「JSON」: 空の列は、いつも [] で書く。読んだ側で、nil か空かは、決まっていない）。
+// （plugins/language/spec/ir-spec.hozo「JSON」: 空の列は、いつも [] で書く。読んだ側で、nil か空かは、決まっていない）。
 func sameValue(a, b reflect.Value) bool {
 	if a.IsValid() != b.IsValid() {
 		return false
@@ -129,7 +129,7 @@ func TestRoundTripTypes(t *testing.T) {
 		`{"kind":"case","classify":"s.C","cases":["B","A"],"of":{"kind":"ref","target":"s.T"}}`)
 	// cases は空でも [] で出す。
 	unionRoundTrip(t, Case("s.C", nil, Int()), `{"kind":"case","classify":"s.C","cases":[],"of":{"kind":"core","name":"int"}}`)
-	// never は Op.returns にだけ現れる（plugins/language/docs/ir.md「型」）。
+	// never は Op.returns にだけ現れる（plugins/language/spec/ir-spec.hozo「型」）。
 	unionRoundTrip(t, Never(), `{"kind":"never"}`)
 	if !IsNever(Never()) || IsNever(Int()) || IsNever(nil) || Text(Never()) != "never" {
 		t.Errorf("IsNever / String of never")
@@ -143,7 +143,7 @@ func TestRoundTripParamTypes(t *testing.T) {
 	unionRoundTrip(t, ParamType(TypeParam{Types: []Type{Int(), Float()}}),
 		`{"kind":"type","types":[{"kind":"core","name":"int"},{"kind":"core","name":"float"}]}`)
 	unionRoundTrip(t, ParamType(AnyParam{Of: AnyState}), `{"kind":"any","of":"state"}`)
-	// 分類のケースの絞り（plugins/language/docs/ir.md「decorator」の CaseKind）: 絞りなし（case of any）、分類の名前、対象の型（never を含む）
+	// 分類のケースの絞り（plugins/language/spec/ir-spec.hozo「decorator」の CaseKind）: 絞りなし（case of any）、分類の名前、対象の型（never を含む）
 	unionRoundTrip(t, ParamType(AnyParam{Of: AnyClassifyCase, Case: &CaseKind{}}), `{"kind":"any","of":"case","case":{}}`)
 	unionRoundTrip(t, ParamType(AnyParam{Of: AnyClassifyCase, Case: &CaseKind{Classify: Opt("a.Actor")}}), `{"kind":"any","of":"case","case":{"classify":"a.Actor"}}`)
 	unionRoundTrip(t, ParamType(AnyParam{Of: AnyClassifyCase, Case: &CaseKind{Subject: Never()}}), `{"kind":"any","of":"case","case":{"subject":{"kind":"never"}}}`)
@@ -164,7 +164,7 @@ func TestRoundTripLiterals(t *testing.T) {
 func TestRoundTripAtoms(t *testing.T) {
 	unionRoundTrip(t, Atom(NameAtom{Path: []string{"query", "page"}, Span: sp()}),
 		`{"kind":"name","path":["query","page"],`+spJSON+`}`)
-	// 状態の参照（plugins/language/docs/ir.md「配線」の Atom の state）。状態そのものなら path は []。
+	// 状態の参照（plugins/language/spec/ir-spec.hozo「配線」の Atom の state）。状態そのものなら path は []。
 	unionRoundTrip(t, Atom(StateAtom{State: "browser.token", Span: sp()}),
 		`{"kind":"state","state":"browser.token","path":[],`+spJSON+`}`)
 	unionRoundTrip(t, Atom(StateAtom{State: "browser.session", Path: []string{"token"}, Span: sp()}),
@@ -203,16 +203,16 @@ func TestRoundTripExprsAndStatements(t *testing.T) {
 		`{"kind":"atom","atom":{"kind":"name","path":["session"],`+spJSON+`}}`)
 	unionRoundTrip(t, ArmBody(ThrowBody{Exception: "type.Unauthorized", Span: sp()}),
 		`{"kind":"throw","exception":"type.Unauthorized","args":[],`+spJSON+`}`)
-	// アームのブロック（plugins/language/docs/ir.md「配線」の MatchArm の body kind "block"）: value は、値を返すアームのときだけ持つ
+	// アームのブロック（plugins/language/spec/ir-spec.hozo「配線」の MatchArm の body kind "block"）: value は、値を返すアームのときだけ持つ
 	unionRoundTrip(t, ArmBody(BlockBody{Statements: []Statement{CallStmt{Call: call, Span: sp()}}, Value: AtomExpr{Atom: NoneAtom{Span: sp()}}}),
 		`{"kind":"block","statements":[{"kind":"call","call":`+callJSON+`,`+spJSON+`}],"value":{"kind":"atom","atom":{"kind":"none",`+spJSON+`}},"never":false}`)
 	unionRoundTrip(t, ArmBody(BlockBody{Statements: []Statement{ThrowStmt{Throw: ThrowBody{Exception: "shop.Sold", Span: sp()}, Span: sp()}}, Never: true}),
 		`{"kind":"block","statements":[{"kind":"throw","throw":{"kind":"throw","exception":"shop.Sold","args":[],`+spJSON+`},`+spJSON+`}],"never":true}`)
-	// 引数を持つ throw（plugins/language/docs/ir.md「配線」の MatchArm の body）
+	// 引数を持つ throw（plugins/language/spec/ir-spec.hozo「配線」の MatchArm の body）
 	unionRoundTrip(t, ArmBody(ThrowBody{Exception: "rate.LimitExceeded", Args: []CallArg{{Param: "wait", Value: NameAtom{Path: []string{"wait"}, Span: sp()}}}, Span: sp()}),
 		`{"kind":"throw","exception":"rate.LimitExceeded","args":[{"param":"wait","value":{"kind":"name","path":["wait"],`+spJSON+`}}],`+spJSON+`}`)
 
-	// union に入れる値（plugins/language/docs/ir.md「配線」の ArmRef）: arm は、入れた位置だけが持つ（なければ、キーを出さない）
+	// union に入れる値（plugins/language/spec/ir-spec.hozo「配線」の ArmRef）: arm は、入れた位置だけが持つ（なければ、キーを出さない）
 	into := &ArmRef{Union: "s.Pet", Arm: "D"}
 	armJSON := `"arm":{"union":"s.Pet","arm":"D"}`
 	atomJSON := `{"kind":"name","path":["d"],` + spJSON + `}`
@@ -232,7 +232,7 @@ func TestRoundTripExprsAndStatements(t *testing.T) {
 		t.Errorf("arm を持つ引数: %s", b)
 	}
 
-	// 呼び出し先（plugins/language/docs/ir.md「配線」の Callee）: op、read、効果（宣言と、直に呼ぶ組み込みの効果）
+	// 呼び出し先（plugins/language/spec/ir-spec.hozo「配線」の Callee）: op、read、効果（宣言と、直に呼ぶ組み込みの効果）
 	unionRoundTrip(t, Callee(OpCallee{Op: "s.f"}), `{"kind":"op","op":"s.f"}`)
 	unionRoundTrip(t, Callee(ReadCallee{Read: "s.userByEmail"}), `{"kind":"read","read":"s.userByEmail"}`)
 	unionRoundTrip(t, Callee(EffectCallee{Effect: NamedEffect{Effect: "s.createOrder"}}),
@@ -248,7 +248,7 @@ func TestRoundTripExprsAndStatements(t *testing.T) {
 	if call.CalledOp() != "s.f" || direct.CalledOp() != "" || (Call{}).CalledOp() != "" {
 		t.Errorf("CalledOp: %q %q", call.CalledOp(), direct.CalledOp())
 	}
-	// アームの中で絞り込まれた型（plugins/language/docs/ir.md「配線」の Narrowing）。状態の分類での match だけが state を持つ。
+	// アームの中で絞り込まれた型（plugins/language/spec/ir-spec.hozo「配線」の Narrowing）。状態の分類での match だけが state を持つ。
 	narrowed := MatchArm{Cases: []string{"A"}, Body: NoneBody{}, Narrowed: []Narrowing{{Type: Ref("s.T")}, {State: Opt("s.token"), Type: Int()}}, Span: sp()}
 	if b := roundTrip(t, narrowed); string(b) != `{"cases":["A"],"else":false,"body":{"kind":"none"},"narrowed":[{"type":{"kind":"ref","target":"s.T"}},{"state":"s.token","type":{"kind":"core","name":"int"}}],`+spJSON+`}` {
 		t.Errorf("narrowed arm: %s", b)
@@ -266,7 +266,7 @@ func TestRoundTripExprsAndStatements(t *testing.T) {
 		`{"kind":"disjoint","arms":[{"block":true,"statements":[{"kind":"call","call":`+callJSON+`,`+spJSON+`}],`+spJSON+`},{"block":false,"statements":[{"kind":"call","call":`+callJSON+`,`+spJSON+`}],`+spJSON+`}],`+spJSON+`}`)
 	unionRoundTrip(t, Statement(ForStmt{Var: "x", VarType: String(), Of: NameAtom{Path: []string{"xs"}, Span: sp()}, Body: []Statement{CallStmt{Call: call, Span: sp()}}, Disjoint: true, Span: sp()}),
 		`{"kind":"for","var":"x","varType":{"kind":"core","name":"string"},"of":{"kind":"name","path":["xs"],`+spJSON+`},"body":[{"kind":"call","call":`+callJSON+`,`+spJSON+`}],"disjoint":true,`+spJSON+`}`)
-	// 例外を受ける文と、catch のブロックの最後の throw（plugins/language/docs/ir.md「配線」の Catch、Throw）
+	// 例外を受ける文と、catch のブロックの最後の throw（plugins/language/spec/ir-spec.hozo「配線」の Catch、Throw）
 	unionRoundTrip(t, Statement(TryStmt{Body: []Statement{CallStmt{Call: call, Span: sp()}},
 		Catch: Catch{Name: "e", Body: []Statement{ThrowStmt{Throw: ThrowBody{Caught: Opt("e"), Span: sp()}, Span: sp()}}, Never: true, Span: sp()}, Span: sp()}), `{"kind":"try","body":[{"kind":"call","call":`+callJSON+`,`+spJSON+`}],"catch":{"name":"e","body":[{"kind":"throw","throw":{"kind":"throw","exception":"","args":[],"caught":"e",`+spJSON+`},`+spJSON+`}],"never":true,`+spJSON+`},`+spJSON+`}`)
 	unionRoundTrip(t, Statement(TryStmt{Catch: Catch{Name: "e", Span: sp()}, Span: sp()}),
@@ -286,7 +286,7 @@ func TestRoundTripExprsAndStatements(t *testing.T) {
 	}
 }
 
-// plugins/language/docs/ir.md「配線」の Match の subject の二つの形。状態を名前で書いた対象は、value の atom が state。
+// plugins/language/spec/ir-spec.hozo「配線」の Match の subject の二つの形。状態を名前で書いた対象は、value の atom が state。
 func TestRoundTripMatchSubjects(t *testing.T) {
 	unionRoundTrip(t, MatchSubject(ValueSubject{Atom: NameAtom{Path: []string{"item"}, Span: sp()}}),
 		`{"kind":"value","atom":{"kind":"name","path":["item"],`+spJSON+`}}`)
@@ -334,7 +334,7 @@ func TestRoundTripMatchSubjects(t *testing.T) {
 	}
 }
 
-// plugins/language/docs/ir.md「state / exception / effect」の EffectTarget と CaseSet。
+// plugins/language/spec/ir-spec.hozo「state / exception / effect」の EffectTarget と CaseSet。
 func TestRoundTripEffectTargets(t *testing.T) {
 	unionRoundTrip(t, EffectTarget(BuiltinTarget{State: "shop.carts", Operation: OpPost}),
 		`{"kind":"builtin","state":"shop.carts","operation":"post"}`)
@@ -361,7 +361,7 @@ func TestRoundTripEffectTargets(t *testing.T) {
 	if want := `{"kind":"effect","name":"e","decorators":[],` + spJSON + `,"implicit":false,"params":[],"throws":["s.Taken","t.Full"],"target":{"kind":"transition","of":"C","from":{"kind":"cases","cases":["A"]},"to":{"kind":"any"}},"writes":["s1","s2"],"carried":{"calls":[]}}`; string(b) != want {
 		t.Errorf("effect\nwant %s\ngot  %s", want, b)
 	}
-	// 行の遷移（版 0.9。plugins/language/docs/ir.md「state / exception / effect」の RowTransition）: 書いていなければ row のキーごと省く（上の二つ）。
+	// 行の遷移（版 0.9。plugins/language/spec/ir-spec.hozo「state / exception / effect」の RowTransition）: 書いていなければ row のキーごと省く（上の二つ）。
 	// 後のケースが決まっていない形（`as else`）は、classify と to を、キーごと省く。前のケースは、行の引数の型が言う（版 0.16）
 	b = roundTrip(t, Effect{
 		Name: "e", Span: sp(),
@@ -414,7 +414,7 @@ func TestRoundTripEffectTargets(t *testing.T) {
 	}
 }
 
-// plugins/language/docs/ir.md「classify」の subject の三つの形。
+// plugins/language/spec/ir-spec.hozo「classify」の subject の三つの形。
 func TestRoundTripClassifySubjects(t *testing.T) {
 	unionRoundTrip(t, ClassifySubject(TypeSubject{Type: Ref("server.Item")}),
 		`{"kind":"type","type":{"kind":"ref","target":"server.Item"}}`)
@@ -434,7 +434,7 @@ func TestRoundTripClassifySubjects(t *testing.T) {
 	if oc.Case("Registered") == nil || oc.Case("X") != nil {
 		t.Error("Classify.Case")
 	}
-	// ケースの `対象 as T`（plugins/language/docs/ir.md「classify」の CaseTyping）。as は空でも [] で出す。
+	// ケースの `対象 as T`（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping）。as は空でも [] で出す。
 	cs := ClassifyCase{Name: "Registered", As: []CaseTyping{{Type: Ref("type.User"), By: NarrowPresence, Span: sp()}}, Span: sp()}
 	if b := roundTrip(t, cs); string(b) != `{"name":"Registered","decorators":[],"as":[{"type":{"kind":"ref","target":"type.User"},"by":"presence",`+spJSON+`}],`+spJSON+`}` {
 		t.Errorf("case with as: %s", b)
@@ -704,7 +704,7 @@ func TestEmptySlicesAndOptionals(t *testing.T) {
 	}
 }
 
-// TestNoNull は、IR の JSON が null を出さないこと（plugins/language/docs/ir.md「JSON」、決定 LANG_ADR80）: void の returns も、葉の body も、キーごと省く。
+// TestNoNull は、IR の JSON が null を出さないこと（plugins/language/spec/ir-spec.hozo「JSON」、決定 LANG_ADR80）: void の returns も、葉の body も、キーごと省く。
 func TestNoNull(t *testing.T) {
 	b, err := Marshal(sampleView())
 	if err != nil {
@@ -776,7 +776,7 @@ func TestNamespacesKeysSorted(t *testing.T) {
 }
 
 func TestRelationAndMatchArm(t *testing.T) {
-	// アームのケースは、いつもケース名の列（plugins/language/docs/ir.md「配線」の MatchArm）。なくても []。0.7 までの "default" は読めない
+	// アームのケースは、いつもケース名の列（plugins/language/spec/ir-spec.hozo「配線」の MatchArm）。なくても []。0.7 までの "default" は読めない
 	b0, _ := Marshal(MatchArm{Else: true, Body: NoneBody{}, Span: sp()})
 	if want := `{"cases":[],"else":true,"body":{"kind":"none"},"narrowed":[],` + spJSON + `}`; string(b0) != want {
 		t.Errorf("受けるケースのない else のアーム\nwant %s\ngot  %s", want, b0)
@@ -788,7 +788,7 @@ func TestRelationAndMatchArm(t *testing.T) {
 	if err := Unmarshal([]byte(`{"cases":["A"],"else":true,"body":{"kind":"none"},"narrowed":[],`+spJSON+`}`), &arm); err != nil || !arm.Else || !reflect.DeepEqual(arm.Cases, []string{"A"}) {
 		t.Errorf("else のアーム: %v %+v", err, arm)
 	}
-	// Relation は kind だけ（plugins/language/docs/ir.md「decorator」）。目的語は常にその op のすべての効果。
+	// Relation は kind だけ（plugins/language/spec/ir-spec.hozo「decorator」）。目的語は常にその op のすべての効果。
 	b, _ := Marshal(Relation{Kind: Keeps})
 	if string(b) != `{"kind":"keeps"}` {
 		t.Errorf("relation: %s", b)
@@ -941,7 +941,7 @@ func TestKinds(t *testing.T) {
 	}
 }
 
-// TestNamespaceConfigJSON は NamespaceConfig の JSON（plugins/language/docs/ir.md「その名前空間から見た IR」）: 項目の並び、options と seams の
+// TestNamespaceConfigJSON は NamespaceConfig の JSON（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」）: 項目の並び、options と seams の
 // キーの辞書順（入れ子のテーブルも）、なければ {}。
 func TestNamespaceConfigJSON(t *testing.T) {
 	c := NamespaceConfig{Index: 5, Language: "go", Base: "go", Out: "gen/server", Dir: "gen/server/admin",
@@ -973,7 +973,7 @@ func TestNamespaceConfigJSON(t *testing.T) {
 	}
 }
 
-// TestVersion05Fields は版 0.5 で足した項目（plugins/language/docs/ir.md「版」）の JSON の形: Decorator.targets の effect、
+// TestVersion05Fields は版 0.5 で足した項目（plugins/language/spec/ir-spec.hozo「版」）の JSON の形: Decorator.targets の effect、
 // Decorator.reads / effects、Param.rest、Op.carried。空の列は [] で出し、読み戻すと同じ値になる。
 // 要素の形は、版 0.6 の ReadRef / EffectRef（TestVersion06Refs）。
 func TestVersion05Fields(t *testing.T) {
@@ -1033,7 +1033,7 @@ func TestVersion05Fields(t *testing.T) {
 	}
 }
 
-// TestVersion06Refs は版 0.6 の reads / effects の要素（plugins/language/docs/ir.md「op」の ReadRef / EffectRef）と、その引き方
+// TestVersion06Refs は版 0.6 の reads / effects の要素（plugins/language/spec/ir-spec.hozo「op」の ReadRef / EffectRef）と、その引き方
 // （plugins/language/go/ir）。名前で書いた要素と直に書いた要素は kind で分かれ、== で比べられる。
 func TestVersion06Refs(t *testing.T) {
 	unionRoundTrip(t, ReadRef(NamedRead{Read: "s.userByEmail"}), `{"kind":"named","read":"s.userByEmail"}`)
@@ -1073,7 +1073,7 @@ func TestVersion06Refs(t *testing.T) {
 	}
 }
 
-// TestAmbientScalarJSON は版 0.38 の Scalar（plugins/language/docs/ir.md「model / scalar / union」）: ambient の型は ambient: true を
+// TestAmbientScalarJSON は版 0.38 の Scalar（plugins/language/spec/ir-spec.hozo「model / scalar / union」）: ambient の型は ambient: true を
 // 持ち、元のない ambient の型は、キー base を持たない。ほかの scalar は、キー ambient を持たない。どれも、往復で変わらない。
 func TestAmbientScalarJSON(t *testing.T) {
 	yes := true

@@ -483,7 +483,7 @@ func (e *emitter) genScalar(s *ir.Scalar) []string {
 	return []string{def, wrapperJSON(name)}
 }
 
-// isAmbient は、s が ambient の型か（plugins/language/docs/ir.md「model / scalar / union」の Scalar.ambient）。
+// isAmbient は、s が ambient の型か（plugins/language/spec/ir-spec.hozo「model / scalar / union」の Scalar.ambient）。
 func isAmbient(s *ir.Scalar) bool { return s.Ambient != nil && *s.Ambient }
 
 // genAmbient は、ambient の型の出し直し（人が書く置き場の型を pub use する）と、その型が満たすことを、コンパイルの時に確かめる

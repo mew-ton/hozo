@@ -21,7 +21,7 @@ import (
 // プラグインを探す場所のうちプロジェクトの外のもの（plugins/language/spec/plugin-protocol.hozo「探索」の 2 と 3）は、入力の pluginPath
 // （HOZO_PLUGIN_PATH）と a.Home。プロセスの環境は読まない。
 //
-// 例外の選び方（main/spec/cli.hozo の check の手順の 5、main/spec/config.hozo「診断」の最後の段落、main/docs/diagnostics.md「終了コード」）:
+// 例外の選び方（main/spec/cli.hozo の check の手順の 5、main/spec/config.hozo「診断」の最後の段落、main/spec/diagnostics.hozo「終了コード」）:
 // error の中に CFG_REQ*（CFG_REQ1 以外）か MAN_REQ* があれば設定の誤りで、それらがすべて CFG_REQ9 なら LanguageMismatch、
 // そうでなければ ConfigInvalid。設定の誤りがなければ CheckFailed。
 // プラグインの check が異常終了すれば compiler.Crashed / compiler.MalformedOutput（asProc）。

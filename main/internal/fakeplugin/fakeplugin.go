@@ -1,4 +1,4 @@
-// Package fakeplugin は、テストが使う、にせもののプラグインの置き方（docs/testing.md「環境からの独立」）。にせものの中身は
+// Package fakeplugin は、テストが使う、にせもののプラグインの置き方（CONTRIBUTING.md「環境からの独立」）。にせものの中身は
 // cmd/fakeplugin（WASM に、一度だけビルドする）で、振る舞いは、プラグインのディレクトリのファイルで決める（そのコマンドの説明）。
 package fakeplugin
 

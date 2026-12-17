@@ -21,7 +21,7 @@ import (
 
 // このファイルは、サンプル（tests/samples/<名前>/。持ち主は tests/samples/README.md）を確かめる。サンプルは
 // 「仕様（.hozo と hozo.toml）と、手で書いた完成したコード」の組で、トランスパイラのブラックボックスのテストの
-// 仕様になる（docs/testing.md「トランスパイラのテスト」）。
+// 仕様になる（CONTRIBUTING.md「トランスパイラのテスト」）。
 //
 // テストは最後の形で書いてある。サンプルは、まだないトランスパイラと、今の hozoc がまだ読めない設定で書かれて
 // いてよい。まだないトランスパイラは、ファイルを返さない代役（sampleProject.standIns）に置き換えて、あるトランスパイラの分だけを
@@ -32,7 +32,7 @@ import (
 // 確かめるのは check だけ。出力についてのサブテスト（files、go、transpilers）は、当てはまらないので、作らない
 // （tests/samples/README.md「仕様だけのサンプル」）。
 //
-// サンプルは、設計文書の版の言語と出力で書く。文書の版（plugins/language/docs/ir.md「版」）が、今の hozoc の版より先にある間
+// サンプルは、設計文書の版の言語と出力で書く。文書の版（plugins/language/spec/ir-spec.hozo「版」）が、今の hozoc の版より先にある間
 // （sampleProject.ahead）は、今の hozoc はサンプルの仕様を読めず、文書の通りの出力も作れないので、hozoc を走らせる
 // サブテスト（check と transpilers/*）を、二つの版を名指しして飛ばす（tests/samples/README.md「飛ばす条件」）。
 
@@ -50,7 +50,7 @@ const transpilersAll = "all"
 
 // sampleProject はサンプル一つ。
 type sampleProject struct {
-	hozoc string // 走らせる hozoc の実行ファイル（TestSamples が、コマンドごとに入れる。docs/testing.md「走らせる hozoc」）
+	hozoc string // 走らせる hozoc の実行ファイル（TestSamples が、コマンドごとに入れる。CONTRIBUTING.md「走らせる hozoc」）
 	name  string
 	dir   string // サンプルのルート（tests/ からの相対パス）
 
@@ -404,8 +404,8 @@ func (s *sampleProject) placeStandIns(t *testing.T, root, dir string) {
 }
 
 // pluginImplemented は、マニフェスト m のプラグインに、動かすものがあるか。サンプルは、マニフェストと語彙と期待する出力を、
-// プラグインの実装より先に書く（docs/testing.md「サンプル」）。マニフェストのディレクトリ（main パッケージの置き場。
-// docs/packages.md「plugins/<名前>」）に、テストでない Go のファイル（TestMain が、WASM にビルドする）か、マニフェストの wasm の
+// プラグインの実装より先に書く（CONTRIBUTING.md「サンプル」）。マニフェストのディレクトリ（main パッケージの置き場。
+// CONTRIBUTING.md「plugins/<名前>」）に、テストでない Go のファイル（TestMain が、WASM にビルドする）か、マニフェストの wasm の
 // ファイルがあれば、実装があるとする。
 func pluginImplemented(t *testing.T, m *hozotest.Manifest, dir string) bool {
 	t.Helper()
@@ -581,7 +581,7 @@ func pluginPathEnv(dir string) func(string) string {
 }
 
 // hozocMainEnv は、dir を作業ディレクトリにして、hozoc の実行ファイル bin（TestMain がビルドしたもの）を走らせ、終了コードを返す。環境変数は、
-// env が返すものだけを渡す（プロセスの環境の HOZO_* は、渡さない。ホームは、空のディレクトリ: docs/testing.md「環境からの独立」）。
+// env が返すものだけを渡す（プロセスの環境の HOZO_* は、渡さない。ホームは、空のディレクトリ: CONTRIBUTING.md「環境からの独立」）。
 func hozocMainEnv(bin, dir string, env func(string) string, args []string, stdout, stderr io.Writer) int {
 	return hozocRun(bin, dir, []string{"HOZO_PLUGIN_PATH=" + env(hozotest.PluginPathEnv), "HOZO_CONFIG=" + env("HOZO_CONFIG")}, args, stdout, stderr)
 }
@@ -1023,7 +1023,7 @@ func (s *sampleProject) testTests(t *testing.T) {
 	})
 }
 
-// testTranspilers は、トランスパイラのブラックボックスのテスト（docs/testing.md「トランスパイラのテスト」）:
+// testTranspilers は、トランスパイラのブラックボックスのテスト（CONTRIBUTING.md「トランスパイラのテスト」）:
 // サンプルの入力を一時ディレクトリに写し、本物の hozo.toml のまま、サンプルの中のプラグインと、リポジトリの plugins/ の
 // プラグインのトランスパイラで、hozoc build を一度だけ走らせる。書き出されたファイルを、サブテストが分けて、
 // サンプルの期待する出力とバイト単位で比べる。

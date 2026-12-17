@@ -33,7 +33,7 @@ const Transpiler = "go-valid"
 //
 // Validate は、型の定義のパッケージにしか書けないので、別の名前空間の型の Validate を呼ぶコードは、その型の置き場の単位が go-valid を
 // 並べているときにだけコンパイルできる。呼ぶ側（go-valid の GOVALID_REQ7、go-http の GOHTTP_REQ12、go-cli の GOCLI_REQ14）は、これが true なら
-// 診断にする。置き場は View だけから求まる（plugins/language/docs/ir.md「その名前空間から見た IR」: View.namespaces の要素のうち、index が
+// 診断にする。置き場は View だけから求まる（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」: View.namespaces の要素のうち、index が
 // config.index と同じもの、なければ base が config.base と同じ最初のもの）。namespace が view.Viewer なら、View.config を見る。
 func Unlisted(view *ir.View, namespace string) (unit int, ok bool) {
 	if view == nil {

@@ -39,9 +39,9 @@ type namespace struct {
 	parent   *namespace
 	children map[string]*namespace
 	syms     map[string]*symbol // 名前 → 宣言（併合後）
-	order    []*symbol          // 出現順（plugins/language/docs/ir.md「原則」）。落とした宣言は含まない
+	order    []*symbol          // 出現順（plugins/language/spec/ir-spec.hozo「原則」）。落とした宣言は含まない
 	declared bool
-	// description は namespace ブロックの直前の DocComment。複数あれば最初のもの（plugins/language/docs/ir.md「Program」）。
+	// description は namespace ブロックの直前の DocComment。複数あれば最初のもの（plugins/language/spec/ir-spec.hozo「Program」）。
 	description *ir.Doc
 	// borrowed は、description が、別のプロジェクトから読んだブロックのものか。
 	borrowed bool
@@ -76,7 +76,7 @@ type symbol struct {
 
 	state lowerState
 	decl  building
-	// synthesized はこの宣言が合成した model（plugins/language/docs/ir.md「正規化」）。Program ではこの宣言の直後に置く。
+	// synthesized はこの宣言が合成した model（plugins/language/spec/ir-spec.hozo「正規化」）。Program ではこの宣言の直後に置く。
 	synthesized []building
 	// derivedDone は `is X omit` の展開が済んだか（finalizeDerived）。
 	derivedDone bool
@@ -434,7 +434,7 @@ func unionVariantOf(u *ast.UnionDecl) ir.UnionVariant {
 	return ir.UnionSet
 }
 
-// qualify は名前空間の FQN と宣言名をつなぐ。グローバルなら宣言名だけ（plugins/language/docs/ir.md「原則」）。
+// qualify は名前空間の FQN と宣言名をつなぐ。グローバルなら宣言名だけ（plugins/language/spec/ir-spec.hozo「原則」）。
 func qualify(ns, name string) string {
 	if ns == "" {
 		return name

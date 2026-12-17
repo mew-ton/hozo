@@ -101,7 +101,7 @@ namespace hozo.analyzer {
      *   欠ける。配線の本体は、`Requirement.ANALYZER_REQ13`。
      * - 説明のコメントの中のタグの誤りは、木には、出ない。
      *
-     * 範囲: 木の中の、位置を持つ所（`plugins/language/docs/ir.md` が位置（`span`）を持たせるものに当たる所）の位置は、その所に
+     * 範囲: 木の中の、位置を持つ所（`plugins/language/spec/ir-spec.hozo` が位置（`span`）を持たせるものに当たる所）の位置は、その所に
      * 読んだ字句のうち、最初の字句の始まりから、最後の字句の終わりまで。空白と、説明のコメントでないコメント（`//` で始まる、
      * 行の終わりのコメントなど）は、字句でないので、始まりにも、終わりにも、ならない。
      *
@@ -140,7 +140,7 @@ namespace hozo.analyzer {
      * 二つとも持つか、二つとも持たない。
      *
      * - 木が持つのは、書いたままの字句と、位置。後ろの段（`main/docs/resolve.md`、`main/docs/types.md`、`main/docs/check.md`、
-     *   `plugins/language/docs/ir.md`「配線」）は、木から、名前を書いた所と作る所、式、文の種類と順、ブロックの入れ子、欠けた所、
+     *   `plugins/language/spec/ir-spec.hozo`「配線」）は、木から、名前を書いた所と作る所、式、文の種類と順、ブロックの入れ子、欠けた所、
      *   位置を読む。リテラルの種類と値、名前の要素（`.` で分けたもの）は、字句の文字から、読む側が作る。
      * - 位置を持つのは、文、ブロック、呼び出し、`throw`、`match`、アーム、レコードリテラル、並びのリテラル、`catch` の部分。位置の
      *   決まりは、`Requirement.ANALYZER_REQ8` の「範囲」。

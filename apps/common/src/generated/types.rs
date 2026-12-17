@@ -221,7 +221,7 @@ impl Range {
     }
 }
 
-/// Diagnostic は診断一つ。位置の数え方の持ち主は、`main/docs/diagnostics.md`「位置」
+/// Diagnostic は診断一つ。位置の数え方の持ち主は、`main/spec/diagnostics.hozo`「位置」
 #[derive(Debug, Clone, PartialEq)]
 pub struct Diagnostic {
     /// 重さ

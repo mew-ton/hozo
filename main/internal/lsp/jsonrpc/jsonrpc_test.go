@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// TestRoundTrip は要求・通知・応答が Content-Length の枠を往復しても同じであること（docs/testing.md「単体テスト」）。
+// TestRoundTrip は要求・通知・応答が Content-Length の枠を往復しても同じであること（CONTRIBUTING.md「単体テスト」）。
 func TestRoundTrip(t *testing.T) {
 	req, err := NewRequest(NumberID(1), "initialize", map[string]any{"rootUri": "file:///x"})
 	if err != nil {

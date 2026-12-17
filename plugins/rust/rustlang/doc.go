@@ -1,7 +1,7 @@
 // Package rustlang は、Rust の基底のトランスパイラ rust の、名前と置き場の規則の写し（決定 RUST_ADR5）。基底 rust（plugins/rust/internal/rustbase）と、
 // それに相乗りするトランスパイラが、同じ関数で、基底の出力の名前と置き場を求める（plugins/language/spec/plugin-protocol.hozo「相乗りが基底の形を
 // 知る方法」）。規則の持ち主は plugins/rust/spec/rust.hozo で、関数ごとに、どの要求のどの見出しを写したかを、コメントに書く。
-// import してよいのは、マニフェストの requires に rust を書いたプラグイン（docs/packages.md「依存の向き」）。
+// import してよいのは、マニフェストの requires に rust を書いたプラグイン（CONTRIBUTING.md「依存の向き」）。
 //
 // 公開の関数と型は、次で、すべて。
 //

@@ -263,7 +263,7 @@ var (
 )
 
 // MountForTest は、テストだけの口: WASM のファイル wasm のプラグインを動かすとき、ディレクトリ dir を、その中の "/" として
-// 見せる（docs/testing.md「環境からの独立」: にせもののプラグインが、振る舞いを決めるファイルと、記録を、読み書きする）。
+// 見せる（CONTRIBUTING.md「環境からの独立」: にせもののプラグインが、振る舞いを決めるファイルと、記録を、読み書きする）。
 // 返す関数で、取り消す。テストのプロセスでなければ panic する。マニフェストからも、設定からも、コマンドからも、ここには届かない。
 func MountForTest(wasm, dir string) (undo func()) {
 	if !testing.Testing() {

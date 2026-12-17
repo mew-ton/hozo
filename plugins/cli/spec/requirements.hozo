@@ -19,7 +19,7 @@
  */
 namespace hozo.cli {
   /**
-   * 要求: 語彙 cli の、使い方の決まり（CLI_REQ1〜。どれも、反した仕様を断る。書き方は plugins/language/docs/requirements.md
+   * 要求: 語彙 cli の、使い方の決まり（CLI_REQ1〜。どれも、反した仕様を断る。書き方は plugins/language/spec/plugin-requirements.hozo
    * 「誤りは、要求に反した例外」）
    */
   classify Requirement of never {
@@ -54,7 +54,7 @@ namespace hozo.cli {
      * - リテラルの型（`main/docs/types.md`「リテラルの型」）と、リテラルの型のアームを持つ union。まだ、受け付けない: 値の集まりを、フラグや
      *   引数の値として読む形（合わない値の扱いを含む）を、決めていない（未決: #129）。
      *
-     * 書いたものの整合の検査で、語彙を実装するトランスパイラは、型によって出すコードを変えない（`plugins/language/docs/requirements.md`
+     * 書いたものの整合の検査で、語彙を実装するトランスパイラは、型によって出すコードを変えない（`plugins/language/spec/plugin-requirements.hozo`
      * 「出力を推論しない」）。
      */
     CLI_REQ3;
@@ -114,7 +114,7 @@ namespace hozo.cli {
     CLI_REQ10;
   }
 
-  // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/docs/requirements.md「誤りは、要求に反した例外」。
+  // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** 位置は op */
   @prd.ref(Requirement.CLI_REQ1)

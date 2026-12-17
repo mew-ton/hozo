@@ -13,7 +13,7 @@ import (
 type OutputsSync int
 
 const (
-	// 一致している: 生成し直して、差分がない。docs/testing.md「生成物の一致」の検査と同じ中身
+	// 一致している: 生成し直して、差分がない。CONTRIBUTING.md「生成物の一致」の検査と同じ中身
 	OutputsSyncUpToDate OutputsSync = iota
 	// 足りない、古い、または余分なファイルがある。UpToDate の否定
 	OutputsSyncOutOfDate

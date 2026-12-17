@@ -12,7 +12,7 @@ import (
 )
 
 // このファイルは、本体の規則の持ち主（仕様の名前空間 hozo.diagnostics の、要求の分類のケースと、断り方の例外。
-// main/spec/diagnostics.hozo と main/spec/diagnostics/ の下。書き方は plugins/language/docs/requirements.md「誤りは、要求に反した例外」）を
+// main/spec/diagnostics.hozo と main/spec/diagnostics/ の下。書き方は plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）を
 // 読む。main/tests/codes_test.go と main/tests/rules_test.go が、ここからエラーコードと重さを引く。
 
 // diagnosticsNamespace は、本体の規則を、要求として持つ名前空間。
@@ -144,7 +144,7 @@ func specDiagnostics(t *testing.T) []specDiagnostic {
 	return specDiagnosticsList
 }
 
-// requirementNameRE は、要求のケースの名前の形（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）。
+// requirementNameRE は、要求のケースの名前の形（plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）。
 var requirementNameRE = regexp.MustCompile(`^[A-Z]+_REQ[1-9][0-9]*$`)
 
 // TestDocsHaveNoDiagnosticTables は、文書（docs/）が、診断の条件と重さの表を持たないこと: 持ち主は、仕様のケース

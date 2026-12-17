@@ -20,7 +20,7 @@ import (
 // ManifestFileName はマニフェストのファイル名（plugins/language/spec/plugin-protocol.hozo「マニフェスト」）。
 const ManifestFileName = "hozo-plugin.toml"
 
-// Protocol は hozoc が対応する plugins/language/docs/ir.md の version（ir.Version）。要求の protocol はこの値。マニフェストの protocol は、
+// Protocol は hozoc が対応する plugins/language/spec/ir-spec.hozo の version（ir.Version）。要求の protocol はこの値。マニフェストの protocol は、
 // この値と合わなければ MAN_REQ1（ir.VersionAccepts。plugins/language/spec/plugin-protocol.hozo「版の合わせ方」）。
 const Protocol = ir.Version
 

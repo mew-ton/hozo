@@ -251,7 +251,7 @@ func (c *computer) rowArg(call ir.Call, elem ir.Type) (ir.Atom, bool) {
 				}
 			}
 		case ir.DirectEffect:
-			// 値を取る操作の引数名は "value"（plugins/language/docs/ir.md「配線」の Call）。型は、渡した値から決まらないので、
+			// 値を取る操作の引数名は "value"（plugins/language/spec/ir-spec.hozo「配線」の Call）。型は、渡した値から決まらないので、
 			// 行の並び（post の一覧）でなければ、行と見る
 			if e.Operation == ir.OpDelete {
 				return nil, false

@@ -10,7 +10,7 @@ import (
 )
 
 // TestKeywordsMatchGrammar は token.Keywords と main/docs/grammar.md「予約語」の表が同じ集合であることを確かめる
-// （docs/testing.md「予約語の一致」）。
+// （CONTRIBUTING.md「予約語の一致」）。
 func TestKeywordsMatchGrammar(t *testing.T) {
 	reserved, contextual := readKeywordTables(t, "../../../docs/grammar.md")
 	got := make([]string, 0, len(Keywords))

@@ -177,7 +177,7 @@ func noWarningWithErrors(t *testing.T) {
 	}
 }
 
-// sameShape は、型に依らない形の確かめ（docs/testing.md「プラグインの統合テスト」、plugins/language/docs/requirements.md「出力を推論しない」）:
+// sameShape は、型に依らない形の確かめ（CONTRIBUTING.md「プラグインの統合テスト」、plugins/language/spec/plugin-requirements.hozo「出力を推論しない」）:
 // 入力 shapes の二つの名前空間（宣言の名前と、cli のデコレータが同じで、型だけが違う）の rust_cli.rs は、main とコマンドごとの関数
 // （トレイト Carried より前）が、名前のほかは同じテキスト: 違ってよいのは、行に書く、フィールドの宣言の型の名前（line.field の三つ目の
 // 引数。Requirement.RUSTCLI_REQ3）だけ。例外ごとの impl Carried は、例外の引数で違う（Requirement.RUSTCLI_REQ4）。
@@ -221,7 +221,7 @@ var warningFixtures = []struct{ name, code string }{
 }
 
 // TestErrorCodes は、rust-cli が返すエラーコードと重さが、仕様（plugins/rust-cli/spec/rust-cli.hozo）の、デコレータ error の付いた例外が指す
-// 要求のコードと重さと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを返さず、
+// 要求のコードと重さと、ちょうど同じであること（plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）: 仕様にないコードを返さず、
 // 仕様の例外のどれもが、入力（diagnosticFixtures と warningFixtures）を一つ持つ。
 func TestErrorCodes(t *testing.T) {
 	spec := hozotest.Spec(t, filepath.Join("..", "..", "spec"), hozotest.Options{

@@ -61,7 +61,7 @@ func viewsOf(p *project.Project) map[string]*ir.View {
 }
 
 // TestViewFromEntry は、main/tests/corpus/view（起点は @t.entry の付いた web の op）から hozoc が作る View
-// （plugins/language/docs/ir.md「その名前空間から見た IR」）が文書の要求どおりであることを確かめる。
+// （plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」）が文書の要求どおりであることを確かめる。
 // 全体はゴールデン main/tests/corpus/view/testdata/expected/view.web.json と比べ（-update で更新）、
 // 要求ごとの期待値はサブテスト（名前はその要求の文書の見出し）で明示する。
 func TestViewFromEntry(t *testing.T) {
@@ -78,7 +78,7 @@ func TestViewFromEntry(t *testing.T) {
 	t.Run("golden", func(t *testing.T) {
 		got := marshalView(t, v)
 		compareGolden(t, filepath.Join(goldenDir("view"), "view.web.json"), got)
-		// plugins/language/docs/ir.md「JSON」: 同じ入力から同じバイト列。読み戻して書いても同じになる
+		// plugins/language/spec/ir-spec.hozo「JSON」: 同じ入力から同じバイト列。読み戻して書いても同じになる
 		var back ir.View
 		if err := ir.Unmarshal(got, &back); err != nil {
 			t.Fatalf("View の JSON を読み戻せない: %v", err)
@@ -128,7 +128,7 @@ func TestViewFromEntry(t *testing.T) {
 		// グローバルが先頭、ユーザーのファイル（api.hozo、t.hozo、web.hozo）の順、その後に語彙のファイルの、パスの辞書順
 		// （設定の vocabularies で読んだ、語彙のプラグインの hozo:plugin/<プラグインの名前>/…）
 		expect(t, "名前空間の順", names, []string{"", "api", "t", "web", "browser", "browser.page", "db", "db.contracts", "adr", "prd", "prd.actor", "prd.usecase", "prd.business", "prd.contracts", "spec", "fs", "http", "http.contracts"})
-		// nullable<api.Token>: 空になりうることは形が持ち、要素の型は optional にならない（plugins/language/docs/ir.md「state / exception / effect」）
+		// nullable<api.Token>: 空になりうることは形が持ち、要素の型は optional にならない（plugins/language/spec/ir-spec.hozo「state / exception / effect」）
 		expect(t, "web.token の要素（別の名前空間の scalar は FQN）", typeStr(ir.Must[ir.State](declOf(t, prog, "web.token")).Element), "api.Token")
 		expect(t, "web.location の要素（語彙の型は FQN）", typeStr(ir.Must[ir.State](declOf(t, prog, "web.location")).Element), "browser.page.Route")
 		expect(t, "fetchUser が呼ぶ op（修飾なしの参照も FQN）", renderBody(opOf(t, prog, "web.openUser").Body)[0], "val user = web.fetchUser(q: {id: id})")
@@ -1011,7 +1011,7 @@ func TestStateCorpusIR(t *testing.T) {
 			return jsonDecl(t, shop, op)["body"].(map[string]any)["statements"].([]any)[i].(map[string]any)
 		}
 		byNullable := stmt("shop.openTop", 0)["match"].(map[string]any)
-		// 状態を名前で書いた対象は、value の atom が state（plugins/language/docs/ir.md「版」の 0.3）
+		// 状態を名前で書いた対象は、value の atom が state（plugins/language/spec/ir-spec.hozo「版」の 0.3）
 		subject := byNullable["subject"].(map[string]any)
 		expect(t, "Match.subject（value）の kind", subject["kind"], "value")
 		atom := subject["atom"].(map[string]any)
@@ -1078,7 +1078,7 @@ func TestStateCorpusIR(t *testing.T) {
 	})
 }
 
-// TestViewDeliveredToPlugin は、`hozoc` の実行ファイル（docs/testing.md「走らせる hozoc」）の `hozoc build` が
+// TestViewDeliveredToPlugin は、`hozoc` の実行ファイル（CONTRIBUTING.md「走らせる hozoc」）の `hozoc build` が
 // view-dump プラグイン（main/tests/corpus/view/plugins/view-dump）に渡す View が、main/internal/project の web の View と
 // 同じであることを確かめる。プラグインは受け取った view を <view.config.dir>/view.json に書き出すので、それを読み戻して比べる。
 // コーパスは一時ディレクトリに写してモジュールのルートにする（copyCorpusAsModule）。
@@ -1107,7 +1107,7 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 	if gotJSON := marshalView(t, &got); !bytes.Equal(gotJSON, wantJSON) {
 		t.Errorf("プラグインが受け取った View が、internal/project が作った web の View と違う:\n%s", firstDiff(string(wantJSON), string(gotJSON)))
 	}
-	// プラグインが書いたバイト列そのもの（SDK の ir.View を 2 スペースで書き直したもの）も同じになる（plugins/language/docs/ir.md「JSON」の決定性）
+	// プラグインが書いたバイト列そのもの（SDK の ir.View を 2 スペースで書き直したもの）も同じになる（plugins/language/spec/ir-spec.hozo「JSON」の決定性）
 	if !bytes.Equal(data, wantJSON) {
 		t.Errorf("プラグインが書いた view.json のバイト列が web の View の JSON と違う:\n%s", firstDiff(string(wantJSON), string(data)))
 	}
@@ -1197,7 +1197,7 @@ func viewDumpBuilt(t *testing.T, root string) (name, wasm string) {
 
 // ---- 期待値の書き方 ----
 
-// expect は got と want を比べ、違えば両方を JSON で示す。比較も JSON で行う（plugins/language/docs/ir.md「JSON」の形が等しいこと。
+// expect は got と want を比べ、違えば両方を JSON で示す。比較も JSON で行う（plugins/language/spec/ir-spec.hozo「JSON」の形が等しいこと。
 // nil の列と空の列の違いは見ない）。
 func expect(t *testing.T, what string, got, want any) {
 	t.Helper()
@@ -1602,7 +1602,7 @@ func renderMatch(m ir.Match) string {
 	return renderMatchHead(m) + " { " + strings.Join(arms, "; ") + " }"
 }
 
-// renderMatchHead は match の頭を、対象の形（plugins/language/docs/ir.md「配線」の Match.subject）ごとに書く。
+// renderMatchHead は match の頭を、対象の形（plugins/language/spec/ir-spec.hozo「配線」の Match.subject）ごとに書く。
 func renderMatchHead(m ir.Match) string {
 	switch s := m.Subject.(type) {
 	case ir.ValueSubject:
@@ -1741,7 +1741,7 @@ func jsonKeysInOrder(t *testing.T, data []byte, key string) []string {
 	return nil
 }
 
-// TestViewSplitRoundTrip は plugins/language/docs/ir.md「まとめた形」: View を、出力に依らない部分（Spec）と、出力ごとの部分（OutputView）に分けて
+// TestViewSplitRoundTrip は plugins/language/spec/ir-spec.hozo「まとめた形」: View を、出力に依らない部分（Spec）と、出力ごとの部分（OutputView）に分けて
 // 送っても、合わせれば、もとの View と同じ。コーパスの web は、bind で埋まる位置から合成した model を持つ（Spec の Program には
 // 入らず、OutputView の synthesized に入る）。
 func TestViewSplitRoundTrip(t *testing.T) {

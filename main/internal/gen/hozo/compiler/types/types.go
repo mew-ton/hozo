@@ -25,14 +25,14 @@ type Position struct {
 	Col  int64 `json:"col"`
 }
 
-// DiagnosticData は指摘の、機械が読む補足（項目は、断り方の例外の引数: main/docs/diagnostics.md「構造」）。項目の名前から、値の並びを引く。
+// DiagnosticData は指摘の、機械が読む補足（項目は、断り方の例外の引数: main/spec/diagnostics.hozo「構造」）。項目の名前から、値の並びを引く。
 type DiagnosticData map[string][]string
 
-// Diagnostic は検査やプラグインが報告する一件の指摘（main/docs/diagnostics.md）
+// Diagnostic は検査やプラグインが報告する一件の指摘（main/spec/diagnostics.hozo）
 type Diagnostic struct {
 	// error か warning
 	Severity string `json:"severity"`
-	// エラーコード: 破られた要求のケースの名前（main/docs/diagnostics.md「構造」）
+	// エラーコード: 破られた要求のケースの名前（main/spec/diagnostics.hozo「構造」）
 	Code    string        `json:"code"`
 	Message string        `json:"message"`
 	File    *Path         `json:"file,omitempty"`
@@ -91,7 +91,7 @@ func (OutputConflict) HozoException() string { return "hozo.compiler.OutputConfl
 
 var _ runtime.Exception = OutputConflict{}
 
-// TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（main/docs/cli.md「診断」の TESTS_REQ1）
+// TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（main/spec/cli.hozo「診断」の TESTS_REQ1）
 type TestsNotRun struct {
 	Diagnostics []Diagnostic `json:"diagnostics"`
 }
@@ -101,7 +101,7 @@ func (TestsNotRun) HozoException() string { return "hozo.compiler.TestsNotRun" }
 
 var _ runtime.Exception = TestsNotRun{}
 
-// CoverageUnusable: カバレッジを、求めるテストと突き合わせられない（main/docs/cli.md「診断」の TESTS_REQ2、TESTS_REQ3）
+// CoverageUnusable: カバレッジを、求めるテストと突き合わせられない（main/spec/cli.hozo「診断」の TESTS_REQ2、TESTS_REQ3）
 type CoverageUnusable struct {
 	Diagnostics []Diagnostic `json:"diagnostics"`
 }
@@ -160,7 +160,7 @@ type TestsResult struct {
 
 // CheckInput は検査（check）の入力。ユースケースの入力（EmitInput、CoverageInput）から、配線が作る。
 // 環境変数（HOZO_PLUGIN_PATH、HOZO_CACHE_DIR）も、コマンドの入力のフィールドとして受け取り、ここまで配線で渡す。葉の op の実装は、
-// プロセスの環境を自分で読まない（docs/testing.md「環境からの独立」）
+// プロセスの環境を自分で読まない（CONTRIBUTING.md「環境からの独立」）
 type CheckInput struct {
 	// 設定ファイルの場所
 	Config *Path `json:"config,omitempty"`
@@ -223,7 +223,7 @@ type Plugin struct {
 	Wasm Path   `json:"wasm"`
 }
 
-// Spec は仕様: IR の、出力に依らない部分（plugins/language/docs/ir.md「まとめた形」の Spec）。中身はこの仕様では書かない
+// Spec は仕様: IR の、出力に依らない部分（plugins/language/spec/ir-spec.hozo「まとめた形」の Spec）。中身はこの仕様では書かない
 type Spec struct{}
 
 // OutputView は IR の、出力ごとの部分（同 OutputView）。中身はこの仕様では書かない

@@ -129,7 +129,7 @@ func findField(m *ir.Model, name string) *ir.Field {
 	return nil
 }
 
-// lowerLiteral は ast.Literal を IR のリテラルにする（plugins/language/docs/ir.md「正規化」の `5m` → ナノ秒）。LIT_REQ1 も確かめる。
+// lowerLiteral は ast.Literal を IR のリテラルにする（plugins/language/spec/ir-spec.hozo「正規化」の `5m` → ナノ秒）。LIT_REQ1 も確かめる。
 func (a *analyzer) lowerLiteral(l *ast.Literal) ir.Literal {
 	a.checkLiteralRange(l)
 	switch l.Kind {
@@ -147,7 +147,7 @@ func (a *analyzer) lowerLiteral(l *ast.Literal) ir.Literal {
 	return nil
 }
 
-// --- 型の下ろし（main/docs/grammar.md「型」→ plugins/language/docs/ir.md「型」） ---
+// --- 型の下ろし（main/docs/grammar.md「型」→ plugins/language/spec/ir-spec.hozo「型」） ---
 
 // lowerType は型の位置の型を IR にする。解決できなければ ok は false（main/docs/resolve.md「位置ごとに受け付ける種類」の「型」）。
 func (a *analyzer) lowerType(t ast.Type, sc *scope) (ir.Type, bool) {
@@ -173,7 +173,7 @@ func (a *analyzer) lowerType(t ast.Type, sc *scope) (ir.Type, bool) {
 		if !ok {
 			return nil, false
 		}
-		return ir.Optional(elem), true // T?? → T?（plugins/language/docs/ir.md「正規化」）
+		return ir.Optional(elem), true // T?? → T?（plugins/language/spec/ir-spec.hozo「正規化」）
 	case *ast.ShapeType:
 		// 形の語は型の別の書き方（main/docs/types.md「形の書き方」）: list<T> は T[]、nullable<T> は T?、single<T> は T。
 		elem, ok := a.lowerType(t.Elem, sc)
@@ -302,5 +302,5 @@ func nsName(ns *namespace) string {
 	return ns.fqn
 }
 
-// durationOf は int64 のナノ秒を time.Duration にする（plugins/language/docs/ir.md「正規化」: Go の time.Duration と同じ単位）。
+// durationOf は int64 のナノ秒を time.Duration にする（plugins/language/spec/ir-spec.hozo「正規化」: Go の time.Duration と同じ単位）。
 func durationOf(ns int64) time.Duration { return time.Duration(ns) }
