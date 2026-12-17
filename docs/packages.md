@@ -1,8 +1,8 @@
-# Go のパッケージ
+# パッケージとクレートの構成
 
 ## この文書が決めること
 
-リポジトリのディレクトリと、Go のモジュールとパッケージの切り方、依存の向き、生成するもの。リポジトリの構成の持ち主はこの文書。パッケージごとの責務と主な API の持ち主は、そのパッケージの持ち主の `docs/packages.md`（「パッケージ」の表。決定 REPO_ADR124）。
+リポジトリのディレクトリ構成、Go モジュール、Rust クレート、依存の向き、生成するもの（および自己生成手順）の正本。各 Go パッケージの責務と API の詳細は二重管理を避けるため個別 `packages.md` を置かず、各パッケージの `doc.go` とソースコメント（`go doc`）に置く（決定 REPO_ADR124、LANG_ADR76）。
 
 ## ディレクトリ
 
@@ -245,7 +245,7 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 - **プラグインも、プラグインが外へ出すパッケージも、本体（`main/`）を import しない。例外は、一つ: テストのファイルは、テストの補助 `main/hozotest` を import してよい**（決定 REPO_ADR121。`docs/testing.md`「プラグインの統合テスト」）。そのために、プラグインの `go.mod` は、本体を `require` する（プラグインのビルドには、入らない）。`plugins/language` と `plugins/go/runtime` は、できない: 本体が、この二つを `require` するので、輪になる。
 - **hozoc 本体（`main/cmd/hozoc-old` と `main/internal/` のパッケージ。生成物 `main/internal/gen/` を除く）は、特定の言語の出力のコードを持たない。** `plugins/` の下で、本体が import してよいのは、`plugins/language/go/` の下（口の形と、その Go の型）だけ: `plugins/go/golang`、`plugins/go-valid/govalid` など、ほかは import しない（言語を知るのはプラグインだけ。`plugins/language/docs/plugin-protocol.md`「この文書が決めること」）。語彙ごとの決まりも、持たない: `plugins/http/httpvocab`、`plugins/valid/validvocab` を import しない（語彙の決まりを知るのは、語彙のプラグインと、その語彙を出すトランスパイラだけ。同「語彙のプラグイン」）。`plugins/go/runtime` を import するのは、生成物だけ。
 - 解析（`main/internal/project`）は、プラグインの `emit` を起動しない。応答のファイルを集めて書き出すのは `main/internal/app`。言語サーバーは `main/internal/project` までで、プラグインの起動（`emit`）を行わない。
-- `main/internal/sema` は設定（`main/internal/config`）に依存しない。設定に関わる検査は `main/internal/config`、`main/internal/check`、`main/internal/project` が行う（`main/docs/packages.md`「`main/internal/config`」）。
+- `main/internal/sema` は設定（`main/internal/config`）に依存しない。設定に関わる検査は `main/internal/config`、`main/internal/check`、`main/internal/project` が行う（`main/internal/config/doc.go`）。
 - `tools/selfgen` は、自分のモジュールで、このリポジトリのどのモジュールも `require` しない（生成物が壊れていても動くため。「自己生成の手順」）。
 - 外部のモジュールは、二つ: `github.com/BurntSushi/toml`（`main/internal/config` と `main/internal/plugin` が使う）と、WASM の実行環境 `github.com/tetratelabs/wazero`（`main/internal/plugin` だけが使う。それが要る `golang.org/x/sys` が、間接に入る。`plugins/language/docs/plugin-protocol.md`「起動」）。依存を最小にするため、言語サーバーの JSON-RPC も自前で書く。
 - `tests/samples/` のサンプルは、このリポジトリの外のモジュール（自分の `go.mod`。module は `example.com/...`）なので、この表にも上の規則にも入らない。サンプルだけが使う依存は、サンプルの `go.mod` に置く（`tests/samples/README.md`「置き方」）。サンプルが自分で持つプラグインも、上の、プラグインの二つの規則（外へ出すパッケージと、`requires`）に従う。
@@ -254,23 +254,9 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 
 ## パッケージ
 
-**プラグインが外へ出すパッケージは、見本の SDK で、形は、約束しない**（決定 LANG_ADR76）: プラグインを書く人に約束するのは、やり取り（`plugins/language/docs/plugin-protocol.md`）と、IR の JSON Schema（`plugins/language/schema/ir.schema.json`。版の持ち主は `plugins/language/docs/ir.md`「版」）。下の「（外へ出す）」は、プラグインのディレクトリの、`internal/` の外にあって、ほかのプラグインと本体から import できる（「依存の向き」）、という意味で、名前や引数を変えない、という約束ではない。
+**プラグインが外へ出すパッケージは、見本の SDK で、形は、約束しない**（決定 LANG_ADR76）: プラグインを書く人に約束するのは、やり取り（`plugins/language/docs/plugin-protocol.md`）と、IR の JSON Schema（`plugins/language/schema/ir.schema.json`。版の持ち主は `plugins/language/docs/ir.md`「版」）。「（外へ出す）」は、プラグインのディレクトリの `internal/` の外にあって他のプラグインと本体から import できる（「依存の向き」）、という意味で、名前や引数を変えない約束ではない。
 
-パッケージごとの説明の置き場:
-
-| パッケージ | 説明の置き場 |
-|---|---|
-| `main/hozotest`（外へ出す）と、`main/internal/` の下 | `main/docs/packages.md` |
-| `plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk`（外へ出す） | `plugins/language/docs/packages.md` |
-| `plugins/language/go/languagevocab`（外へ出す） | まだ、ない（上の「ディレクトリ」の一行だけ） |
-| `plugins/go/golang`、`plugins/go/runtime`（外へ出す） | `plugins/go/docs/packages.md` |
-| `plugins/http/httpvocab`（外へ出す） | `plugins/http/docs/packages.md` |
-| `plugins/valid/validvocab`（外へ出す） | `plugins/valid/docs/packages.md` |
-| `plugins/db/dbvocab`（外へ出す） | `plugins/db/docs/packages.md` |
-| `plugins/cli/clivocab`（外へ出す） | まだ、ない（上の「ディレクトリ」の一行と、`plugins/cli/spec/requirements.hozo`） |
-| `plugins/go-valid/govalid`（外へ出す） | `plugins/go-valid/docs/packages.md` |
-| `plugins/rust/rustlang`、`plugins/rust/rusttest`（外へ出す） | それぞれのパッケージの説明（`doc.go`）。何を持つかは、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「相乗りのファイル」 |
-| プラグインの `main` と、`internal/` の下 | 下の「`plugins/<名前>`」 |
+各パッケージ（`main/hozotest`、`main/internal/*`、外へ出す `plugins/*` の各ライブラリ）の責務と API は、それぞれのパッケージの `doc.go` およびソースコメント（`go doc`）を正本とする。
 
 ### `plugins/<名前>`
 

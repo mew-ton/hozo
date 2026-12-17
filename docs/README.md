@@ -16,9 +16,9 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 
 | 置き場 | 置く文書 |
 |---|---|
-| `main/docs/` | 言語の決まり（構文、名前の解決、型、検査、語彙の読み込み）と、本体 hozoc の振る舞い（設定、診断、コマンド、言語サーバー）、本体のパッケージの責務と API（`packages.md`） |
+| `main/docs/` | 言語の決まり（構文、名前の解決、型、検査、語彙の読み込み）と、本体 hozoc の振る舞い（設定、診断、コマンド、言語サーバー） |
 | `plugins/language/docs/` | 本体とプラグインの間の約束（IR、プラグインとのやり取り）、プラグインの要件と、プラグインを書く側が守る原則（`requirements.md`） |
-| `plugins/<名前>/docs/` | そのプラグインの文書。外へ出すパッケージがあれば、その責務と API（`packages.md`） |
+| `plugins/<名前>/docs/` | そのプラグインの文書 |
 | `editors/vscode/docs/` | VS Code 拡張の文書 |
 | `docs/`（ここ） | どれか一つの持ち物でないもの: この入口、価値と要件、リポジトリの構成、テスト |
 
@@ -56,7 +56,7 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | [`main/docs/diagnostics.md`](../main/docs/diagnostics.md) | 診断の形、表示、終了コード | `main/internal/diag` |
 | [`main/docs/cli.md`](../main/docs/cli.md) | `hozoc` の振る舞いと `main/spec/cli.hozo` | `main/spec/cli.hozo`、`main/internal/app`、`main/cmd/hozoc-old` |
 | [`main/docs/lsp.md`](../main/docs/lsp.md) | 言語サーバーが提供する機能の一覧と、本体への前提条件。まだ作っていない機能。話す範囲と、各機能の中身の持ち主は `main/spec/lsp.hozo` の `hozo.lsp.server.Requirement` | `main/internal/lsp` |
-| [`packages.md`](packages.md) | ディレクトリ、Go のモジュール、依存の向き、生成するもの。パッケージごとの責務と API の文書（持ち主ごとに一つ）の一覧は、`packages.md`「パッケージ」の表 | 全体 |
+| [`packages.md`](packages.md) | リポジトリのディレクトリ、Go モジュール、Rust クレート、依存の向き、生成するもの | 全体 |
 | [`testing.md`](testing.md) | テストの置き場と書き方、CI | `tests/`、`.github/workflows` |
 | [`test-conventions.md`](test-conventions.md) | テストの規約: Hozo が仕様から求めるテストの、言語によらない決まり（何を担保し、どこで確かめるか。段ごとに、誰が何を作り、誰が何を書くか） | — |
 | [`editors/vscode/docs/editors.md`](../editors/vscode/docs/editors.md) | VS Code 拡張と、シンタックスハイライト（色を付けるものと、その理由）、TextMate の文法 | `editors/vscode` |

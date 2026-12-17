@@ -11,7 +11,7 @@ import (
 // checkConfig は設定に関わる検査のうち、プログラムだけが要るもの（main/docs/config.md「診断」）: CFG_REQ4。
 // CFG_REQ2 は CheckUnsupported、CFG_REQ19 は CheckUninterpreted、CFG_REQ15 は CheckHomes。CFG_REQ3 / CFG_REQ5 / CFG_REQ10 / CFG_REQ14 は main/internal/config、
 // CFG_REQ7〜CFG_REQ9 / CFG_REQ11〜CFG_REQ13 / CFG_REQ16 はマニフェストと読んだファイルが要るので main/internal/project、
-// CFG_REQ1 は書き出すとき（main/internal/app）に出る（main/docs/packages.md「`main/internal/config`」の表）。
+// CFG_REQ1 は書き出すとき（main/internal/app）に出る（main/internal/config/doc.go）。
 func checkConfig(ix *index, cfg *config.Config, r *reporter) {
 	file := cfg.Path
 	if file == "" {

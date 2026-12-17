@@ -42,14 +42,14 @@ namespace hozo.decisions {
     REPO_ADR121;
 
     /**
-     * 設計文書およびパッケージ説明（`packages.md`）は、決めていることの持ち主のディレクトリ配下の `docs/` に置き、参照はリポジトリルートからのパスで書く。
+     * 設計文書は決めていることの持ち主のディレクトリ配下の `docs/` に置き、参照はリポジトリルートからのパスで書く。各 Go パッケージの責務・API 説明は `packages.md` へ二重書きせず各パッケージの `doc.go` / ソースコメントへ置く。
      *
-     * - 各持ち主の `docs/` にはその持ち主固有の文書と `packages.md` を置く（`main/docs/`、`plugins/<名前>/docs/`、`editors/vscode/docs/`）。
+     * - 各持ち主の `docs/` にはその持ち主固有の文書を置く（`main/docs/`、`plugins/<名前>/docs/`、`editors/vscode/docs/`）。
      * - ルートの `docs/` には単一の持ち主に属さない横断文書（`README.md`、`requirements.md`、`packages.md` の全体構造・依存の向き表、`testing.md`、`test-conventions.md`）だけを置く。
      *
      * @adr.context すべての設計文書や全パッケージの説明をルート `docs/` に平置きすると、コードとテストは持ち主ごとに分かれているのに文書だけが集約され、変更の局所性が失われる。
      * @adr.consequence 文書・仕様・コード・テストが持ち主ディレクトリに揃う。依存の向きの表だけはパッケージ間の全体関係を一覧し `tests/deps_test.go` が読むためルート `docs/packages.md` に残す。
-     * @adr.alternative すべての文書や `packages.md` をルート `docs/` に集約したままにする: プラグイン固有の変更でもルート文書を編集する必要が生じる
+     * @adr.alternative すべての文書をルート `docs/` に集約したままにする: プラグイン固有の変更でもルート文書を編集する必要が生じる
      * @adr.alternative 依存の向きの表も持ち主ごとに分割する: 全体で循環がないことを一つの表で確認できなくなる
      */
     @adr.accepted

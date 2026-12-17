@@ -11,7 +11,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// Result は Analyze の結果（main/docs/packages.md「`main/internal/sema`」）。
+// Result は Analyze の結果。
 type Result struct {
 	// Program は正規化した IR。誤りがあっても作る。Op.Signature と Call.Bound は零値（main/internal/check が埋める）。
 	Program *ir.Program
@@ -30,7 +30,7 @@ type Ref struct {
 // TargetKind は解決先の種類。
 type TargetKind int
 
-// 解決先の種類（main/docs/packages.md「`main/internal/sema`」の Target）。
+// 解決先の種類（Target）。
 const (
 	// TargetDecl は宣言。Decl がその FQN。
 	TargetDecl TargetKind = iota
@@ -84,7 +84,7 @@ type Target struct {
 	Span source.Span
 }
 
-// Analyze は構文木の列から IR を作る（main/docs/packages.md「`main/internal/sema`」）。
+// Analyze は構文木の列から IR を作る。
 //
 // files の順は plugins/language/docs/ir.md「原則」に従って並べ直す（ユーザーのファイルをパスの辞書順、その後に "hozo:" のファイルを辞書順）。
 // 語彙のファイルもほかのファイルと同じ規則で扱う（main/docs/vocab.md「読み込み」）。設定は見ない
@@ -157,7 +157,7 @@ type analyzer struct {
 	bodies       []*modelJob
 	neverOps     []*neverOp
 	// carriers は、op ごとの、reads か effects を運んだデコレータの適用（書かれた順）。
-	carriers         map[*ir.Op][]carrier
+	carriers map[*ir.Op][]carrier
 	// callCarriers は、デコレータの implicit calls が運ぶ呼び出し（carried.calls）を集める宣言（op、read、effect）。出現順。
 	callCarriers     []*callCarrier
 	pendingCaseTypes []pendingCaseType

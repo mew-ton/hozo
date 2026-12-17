@@ -101,7 +101,7 @@ namespace valid {
        *   別の union への `ref`）は、5 に数えない。そのアームを持つ仕様を断るかと、断る範囲は、トランスパイラの要求が決め、決まるまで、トランスパイラごとに
        *   違ってよい（未決: #522）。
        *
-       * 規則の写しは、`plugins/valid/validvocab` の `Checked`（`plugins/valid/docs/packages.md`「`plugins/valid/validvocab`（外へ出す）」）。
+       * 規則の写しは、`plugins/valid/validvocab` の `Checked`。
        */
       Targets;
 

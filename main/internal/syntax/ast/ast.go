@@ -1,6 +1,5 @@
 // Package ast は .hozo の構文木。main/docs/grammar.md の非終端記号ごとに一つの構造体を持ち、
-// すべての節はバイトの範囲（source.Span）を持つ。DocComment は付いた先の節が持つ
-// （main/docs/packages.md「`main/internal/syntax/token`、`main/internal/syntax/ast`、`main/internal/syntax`」）。
+// すべての節はバイトの範囲（source.Span）を持つ。DocComment は付いた先の節が持つ。
 //
 // 構文木は表面の形をそのまま持ち、名前の解決や正規化はしない（plugins/language/docs/ir.md が持ち主）。
 package ast

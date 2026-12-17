@@ -333,7 +333,7 @@ type Requirements interface {
 	//     別の union への `ref`）は、5 に数えない。そのアームを持つ仕様を断るかと、断る範囲は、トランスパイラの要求が決め、決まるまで、トランスパイラごとに
 	//     違ってよい（未決: #522）。
 	//
-	// 規則の写しは、`plugins/valid/validvocab` の `Checked`（`plugins/valid/docs/packages.md`「`plugins/valid/validvocab`（外へ出す）」）。
+	// 規則の写しは、`plugins/valid/validvocab` の `Checked`。
 	// 指している設計: なし
 	Targets(t *testing.T)
 	// Order は、要求 valid.contracts.Check.Order: 確かめる順と、違反の列。

@@ -1,7 +1,7 @@
 // Package config は hozo.toml（設計書 §4.5 を出力の単位の一覧に変えたもの）の読み込み。形と読み方、設定だけで
 // 検出できる検査（CFG_REQ3 / CFG_REQ5 / CFG_REQ10 / CFG_REQ14）は main/docs/config.md。プログラムが要る検査（CFG_REQ2 / CFG_REQ4 / CFG_REQ15）は
 // main/internal/check が、マニフェストと読んだファイルが要る検査（CFG_REQ7〜CFG_REQ9 / CFG_REQ11〜CFG_REQ13 / CFG_REQ16）は main/internal/project が、
-// この Config を見て行う（main/docs/packages.md「`main/internal/config`」の表）。
+// この Config を見て行う（doc.go）。
 package config
 
 import (
@@ -30,7 +30,7 @@ const (
 // DefaultSources は [hozo].sources の既定。
 var DefaultSources = []string{"**/*.hozo"}
 
-// Config は hozo.toml 一つ分（main/docs/packages.md「`main/internal/config`」）。
+// Config は hozo.toml 一つ分。
 type Config struct {
 	// Root は hozo.toml のあるディレクトリ（絶対パス）。プロジェクトのルート（main/docs/config.md「置き場と探し方」）。
 	Root string

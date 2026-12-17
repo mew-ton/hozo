@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-語彙のプラグイン `http`（`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/http/`）が読む、`http` の語彙の使い方: どの op が経路かと、使い方の決まりを言う言葉（「対象」）、補う値と制約（「補う値と制約」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/http/httpvocab`（`plugins/http/docs/packages.md`「`plugins/http/httpvocab`（外へ出す）」）。
+語彙のプラグイン `http`（`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/http/`）が読む、`http` の語彙の使い方: どの op が経路かと、使い方の決まりを言う言葉（「対象」）、補う値と制約（「補う値と制約」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/http/httpvocab`。
 
 ほかのことの持ち主（決定 HTTP_ADR5）:
 

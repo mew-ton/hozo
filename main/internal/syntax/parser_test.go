@@ -2355,7 +2355,7 @@ func TestDocCommentReject(t *testing.T) {
 	}
 }
 
-// --- 回復（main/docs/packages.md「`main/internal/syntax/token`、`main/internal/syntax/ast`、`main/internal/syntax`」） ---
+// --- 回復 ---
 
 func declNames(file *ast.File) []string {
 	var out []string
