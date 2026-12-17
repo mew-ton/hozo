@@ -104,7 +104,7 @@ type Requirements interface {
 	//
 	// 制約は、`@valid.*` の、フィールドに付いたものと、型の scalar に付いたもの。合わない仕様は、断る: 書いたものどうしの矛盾で、実行時の
 	// 検査に任せると、その項目のない request が、いつも 400 になる。サーバーが、入力の制約を確かめる設定かどうかに、よらない。確かめ方の
-	// 持ち主は `plugins/valid/docs/plugin-valid.md`「値一つを確かめる」。リテラルが、型に渡せないフィールド（`Requirement.HTTP_REQ20`
+	// 持ち主は `plugins/valid/spec/requirements.hozo`。リテラルが、型に渡せないフィールド（`Requirement.HTTP_REQ20`
 	// （`@http.default` のリテラルは、フィールドの型に渡せる）に反したもの）は、見ない。
 	// 指している設計: hozo.http.DefaultAgainstConstraint
 	HTTP_REQ21(t *testing.T)

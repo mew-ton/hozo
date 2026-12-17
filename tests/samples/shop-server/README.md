@@ -148,7 +148,7 @@ func (s RateSeams) <Op>RateLimited(<op の形の引数>, body func(<op の形の
 | `gen/go/client/clienttest/doc.go` `fakes.go` | `go`（テストのパッケージ: `Fakes` と `NewOps`。`server` の op は、相手の入口なので、にせもの） |
 | `gen/go/flows/doc.go` `types.go` `ops.go` `wiring.go` | `go` |
 | `gen/go/flows/flowstest/doc.go` `fakes.go` | `go`（テストのパッケージ: `Fakes` と `NewOps`。`client` の出力を、本物で通す） |
-| `gen/go/flows/flowstest/design.go` `hozo-tests.go-design.json` | `go-design`（テストのパッケージ: フローの E2E テストの口と、要求ごとの、テストの入れ物の口と、その、テストの対応表。`plugins/go-design/docs/plugin-go-design.md`。基底が、同じパッケージに出すのは、`doc.go` と `fakes.go`） |
+| `gen/go/flows/flowstest/design.go` `hozo-tests.go-design.json` | `go-design`（テストのパッケージ: フローの E2E テストの口と、要求ごとの、テストの入れ物の口と、その、テストの対応表。`plugins/go-design/spec/go-design.hozo`。基底が、同じパッケージに出すのは、`doc.go` と `fakes.go`） |
 | `gen/rust/type_/mod.rs` `types.rs` | `rust`（`types.rs` は、型と、その JSON の読み書きの `impl`） |
 | `gen/rust/store/mod.rs` `types.rs` `ops.rs` `states.rs` `wiring.rs` | `rust`（`types.rs` は、効果の定数。`store` は、葉も、別の名前空間の op も、継ぎ目も持たないので、`ops.rs` は、`Ops` と `Impl` だけ） |
 | `gen/rust/store/testkit/mod.rs` `fakes.rs` | `rust`（テストのモジュール: 状態のにせものと、`Fakes` と `new_ops`。`store` は、葉も、述語で決まる分類も、継ぎ目も持たないので、口のファイルと、テストの対応表はない。`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`、`Requirement.RUST_REQ13`） |
@@ -261,7 +261,7 @@ v1 の規則から変えたのは三つ: `r.Context()` を渡す（P29）、制�
 
 ## `go-design` が従う規則
 
-持ち主は `plugins/go-design/docs/plugin-go-design.md`。出すファイルは、単位 7 の、テストのパッケージの `gen/go/flows/flowstest/design.go` と、その、テストの対応表 `hozo-tests.go-design.json`。
+持ち主は `plugins/go-design/spec/go-design.hozo`。出すファイルは、単位 7 の、テストのパッケージの `gen/go/flows/flowstest/design.go` と、その、テストの対応表 `hozo-tests.go-design.json`。
 
 - **フローは一つ**（同「E2E テストの口」）: `flows.signInAndOrder`。`SignInAndOrderFlowCase` のフィールドは、フローの三つの引数（`Email`、`Password`、`Lines`）と、`Given`、`Then`。フローは、値（`flows.Ordered`）を返すので、`Then` は `func(t *testing.T, got flows.Ordered)`。
 - **フローの op の決まり**（同「フローの op の決まり」）は、どれも満たしている: `export` が付き、配線で、呼ぶ先の三つ（`client.signIn`、`client.order`、`client.viewOrders`）は、どれも `@prd.usecase.of` の付いた op で、`flows` には、`@prd.usecase.of` の付いた op がない。

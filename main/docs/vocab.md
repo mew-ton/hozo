@@ -77,15 +77,15 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 
 | 語彙 | 実装 |
 |---|---|
-| `valid`（言語に依らない決まり: 制約の意味、使い方の検査） | 語彙のプラグイン `valid`（制約の意味は `plugins/valid/spec/valid.hozo`、使い方の検査は `plugins/valid/docs/plugin-valid.md`） |
+| `valid`（言語に依らない決まり: 制約の意味、使い方の検査） | 語彙のプラグイン `valid`（制約の意味は `plugins/valid/spec/valid.hozo`、使い方の検査は `plugins/valid/spec/requirements.hozo`） |
 | `valid` の標準の制約（確かめる関数） | `go-valid`（`plugins/go-valid/spec/go-valid.hozo`） |
 | `cli`（言語に依らない決まり: 引数の解釈、終了コード、表示、使い方） | 語彙のプラグイン `cli`（`plugins/cli/spec/cli.hozo` の約束 `cli.contracts.Run`） |
 | `cli`（Go の CLI） | `go-cli`（`plugins/go-cli/spec/go-cli.hozo`。hozoc 自身は、`main/hozo.toml` の単位の `transpilers = ["go", "go-valid", "go-cli"]` で使う） |
 | `fs` | 語彙を実装するプラグインはない。`@fs.files` は読むトランスパイラがなく、印のまま（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ9`）。解釈するトランスパイラがないので、単位の対象に書けば、CFG_REQ19 の warning が出る（hozoc 自身の仕様で、二か所。「解釈されなくてよいデコレータ」） |
-| `http`（言語に依らない決まり: 経路、通信の上の形、使い方の検査） | 語彙のプラグイン `http`（`plugins/http/docs/plugin-http.md`） |
+| `http`（言語に依らない決まり: 経路、通信の上の形、使い方の検査） | 語彙のプラグイン `http`（`plugins/http/spec/requirements.hozo`） |
 | `http`（サーバー） | `go-http`（`plugins/go-http/spec/go-http.hozo`） |
 | `db` | `go-sqlite`（`plugins/go-sqlite/spec/go-sqlite.hozo`） |
 | `http`（クライアント）/ `browser.localStorage` / `browser.page` | 段階 5 のプラグイン |
 | `prd`（言語に依らない決まり: 要求のテストの入れ物の口の、どのケースが要求か、指している設計、二つの warning。フローの E2E テストの口の、どの op がフローか、口の振る舞い、フローを断る条件） | 語彙のプラグイン `design`（`plugins/design/spec/prd.hozo` の約束 `prd.contracts.RequirementTests`、`prd.contracts.FlowTests`） |
-| `prd.usecase` / `prd.business` / `prd` | `go-design`（`plugins/go-design/docs/plugin-go-design.md`）: `prd.business.flow` の op に、E2E テストの口。`prd.usecase.of` は、フローが呼べる op の印。`prd.ref` は、要求を指している設計の一覧（要求ごとの、テストの入れ物の口のコメントと、どこからも指されていない要求の warning）。Rust は `rust-design`（`plugins/rust-design/spec/rust-design.hozo`）: 同じ二つの口を、Rust で出す。どちらも並べない単位では、印のまま |
+| `prd.usecase` / `prd.business` / `prd` | `go-design`（`plugins/go-design/spec/go-design.hozo`）: `prd.business.flow` の op に、E2E テストの口。`prd.usecase.of` は、フローが呼べる op の印。`prd.ref` は、要求を指している設計の一覧（要求ごとの、テストの入れ物の口のコメントと、どこからも指されていない要求の warning）。Rust は `rust-design`（`plugins/rust-design/spec/rust-design.hozo`）: 同じ二つの口を、Rust で出す。どちらも並べない単位では、印のまま |
 | `prd.actor` | まだ、ない。読むトランスパイラがなく、印のまま（`@hint` を持つので、CFG_REQ19 は出ない。「解釈されなくてよいデコレータ」） |

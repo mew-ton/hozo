@@ -11,7 +11,7 @@ import (
 )
 
 // このファイルと requirements_test.go は、http の語彙の、使い方の決まり（plugins/http/spec/requirements.hozo の要求 hozo.http.Requirement）と、経路の読み方
-// （plugins/http/docs/plugin-http.md「対象」）の統合テスト（docs/testing.md「プラグインの統合テスト」の `plugins/http/httpvocab`）。
+// （plugins/http/spec/requirements.hozo）の統合テスト（docs/testing.md「プラグインの統合テスト」の `plugins/http/httpvocab`）。
 //
 // 入力は testdata/<名前>/ の .hozo。このパッケージは、.hozo を自分では解析しない: 本体の、テストの補助
 // （main/hozotest の Spec）に解析させて、hozoc が語彙のプラグインに渡すのと同じ仕様（plugins/language/docs/plugin-protocol.md「read」の spec）を得る（loadSpec）。

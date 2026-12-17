@@ -142,7 +142,7 @@ type Requirements interface {
 	// GOCLI_REQ19 は、要求 hozo.gocli.Requirement.GOCLI_REQ19: `@cli.default` の値は、フィールドの制約（`@valid.*`。フィールドに付いたものと、型の scalar に付いたもの）に合う。
 	//
 	// 合わない仕様は、断る: そのフィールドを与えない呼び出しが、いつも誤りになる。生成するときに確かめる。確かめ方の持ち主は
-	// `plugins/valid/docs/plugin-valid.md`「値一つを確かめる」。
+	// `plugins/valid/spec/requirements.hozo`。
 	// 指している設計: hozo.gocli.DefaultViolatesConstraint
 	GOCLI_REQ19(t *testing.T)
 	// GOCLI_REQ20 は、要求 hozo.gocli.Requirement.GOCLI_REQ20: go-cli を並べた単位の名前空間は、`@cli.command` の付いた op を持つ。

@@ -18,7 +18,7 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 |---|---|
 | `main/docs/` | 言語の決まり（構文、名前の解決、型、検査、語彙の読み込み）と、本体 hozoc の振る舞い（設定、診断、コマンド、言語サーバー） |
 | `plugins/language/docs/` | 本体とプラグインの間の約束（IR、プラグインとのやり取り）、プラグインの要件と、プラグインを書く側が守る原則（`requirements.md`） |
-| `plugins/<名前>/docs/` | そのプラグインの文書 |
+| `plugins/<名前>/spec/` | 各プラグインの語彙・要求・仕様（`*.hozo`）と決定（`decisions/`） |
 | `editors/vscode/docs/` | VS Code 拡張の文書 |
 | `docs/`（ここ） | どれか一つの持ち物でないもの: この入口、価値と要件、リポジトリの構成、テスト |
 
@@ -39,20 +39,20 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | [`main/docs/vocab.md`](../main/docs/vocab.md) | 語彙のファイルの読み込み方と、語彙のプラグインが配る語彙の一覧。語彙の宣言と解説の持ち主は、語彙のプラグインのファイル（`plugins/<プラグイン>/spec/`）。hozoc が同梱する語彙は、ない | `main/internal/vocab`、`plugins/` の語彙のプラグイン |
 | [`plugins/language/docs/plugin-protocol.md`](../plugins/language/docs/plugin-protocol.md) | マニフェスト（基底と相乗りの `requires`、継ぎ目の `seams`）、探索、JSON のやり取り、相乗りが基底の形を知る方法 | `main/internal/plugin`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
 | [`plugins/language/spec/language.hozo`](../plugins/language/spec/language.hozo) | 動かしたときの振る舞い（生成したコードが、どう動くか）: 言語の基底への約束 `language.contracts.Base` のケース。値の JSON、分類の判定、動く順、失敗の伝わり方など。文書（markdown）は、持たず、ケースを名指しして引く（決定 LANG_ADR102） | 言語の基底（`plugins/go`、`plugins/rust`） |
-| [`plugins/go/docs/plugin-go.md`](../plugins/go/docs/plugin-go.md) | Go の基底のトランスパイラ `go` の、持ち主の一覧と、診断の補足。語彙によらずに決まる Go の出力（置き場、名前、型、op の形、実装を受け取る口、配線の本体、継ぎ目）の持ち主は、`plugins/go/spec/go.hozo` | `plugins/go`、`plugins/go/golang`、`runtime` |
+| [`plugins/go/spec/go.hozo`](../plugins/go/spec/go.hozo) | Go の基底のトランスパイラ `go` が出すコードの形（置き場、名前、型、op の形、実装を受け取る口、配線の本体、継ぎ目）と、仕様を断る決まり | `plugins/go`、`plugins/go/golang`、`runtime` |
 | [`plugins/rust/spec/rust.hozo`](../plugins/rust/spec/rust.hozo) | Rust の基底のトランスパイラ `rust` が出すコードの形（置き場、名前、型、op の形、実装を受け取る口、継ぎ目。`hozo-runtime` の、確かめる口の名前 `Validate`、`ValidationError` などを含む）と、仕様を断る決まり。まだ書いていない要求は、ケースの説明が、未決の issue を指す。形を、なぜ、そう決めたかの持ち主は、`plugins/rust/spec/decisions/` | `plugins/rust`、`plugins/rust/rustlang`、`plugins/rust/rusttest`、`plugins/rust/runtime` |
-| [`plugins/valid/docs/plugin-valid.md`](../plugins/valid/docs/plugin-valid.md) | 語彙のプラグイン `valid`: `valid` の語彙の、制約の読み方と、診断の補足。使い方の決まり（反した仕様を断る要求。VALID_REQ3〜VALID_REQ6）の持ち主は、`plugins/valid/spec/requirements.hozo`。制約が、どの値を通すかと、どの型の値を、どの順に確かめ、違反をどう返すか（言語に依らない約束）の持ち主は、`plugins/valid/spec/valid.hozo` の `valid.contracts` | `plugins/valid`、`plugins/valid/validvocab` |
-| [`plugins/go-valid/docs/plugin-go-valid.md`](../plugins/go-valid/docs/plugin-go-valid.md) | `valid` の制約を確かめる関数を出す相乗り `go-valid` の、ほかの相乗りとの約束と、診断の補足。出すコードの形と振る舞いの持ち主は、`plugins/go-valid/spec/go-valid.hozo` | `plugins/go-valid`、`plugins/go-valid/govalid`、`runtime` |
+| [`plugins/valid/spec/valid.hozo`](../plugins/valid/spec/valid.hozo) | 語彙のプラグイン `valid`: 語彙宣言と言語非依存の制約契約（`valid.contracts.Constraint` / `Check`）。使い方の検査（`VALID_REQ3`〜）の持ち主は [`plugins/valid/spec/requirements.hozo`](../plugins/valid/spec/requirements.hozo) | `plugins/valid`、`plugins/valid/validvocab` |
+| [`plugins/go-valid/spec/go-valid.hozo`](../plugins/go-valid/spec/go-valid.hozo) | `valid` の制約を確かめる関数を出す相乗り `go-valid` が出すコードの形・相乗り規約と、仕様を断る決まり | `plugins/go-valid`、`plugins/go-valid/govalid`、`runtime` |
 | [`plugins/rust-valid/spec/rust-valid.hozo`](../plugins/rust-valid/spec/rust-valid.hozo) | `valid` の制約を確かめる Rust のコードを出す相乗り `rust-valid` が出すコードの形（`hozo-runtime` の、`rust-valid` の出力だけが使う名前を含む）と、仕様を断る決まり。振る舞いの持ち主は、`plugins/valid/spec/valid.hozo` の約束。形を、なぜ、そう決めたかの持ち主は、`plugins/rust-valid/spec/decisions/` | `plugins/rust-valid`、`plugins/rust/runtime` |
 | [`plugins/rust-design/spec/rust-design.hozo`](../plugins/rust-design/spec/rust-design.hozo) | フローの E2E テストの口と、要求ごとの、テストの入れ物の口を Rust で出す相乗り `rust-design` が出すコードの形と、仕様を断る決まりと、warning で知らせる決まり。言語によらない決まりの持ち主は、ファイルの頭の説明が指す。形を、なぜ、そう決めたかの持ち主は、`plugins/rust-design/spec/decisions/` | `plugins/rust-design` |
 | [`plugins/rust-cli/spec/rust-cli.hozo`](../plugins/rust-cli/spec/rust-cli.hozo) | 語彙 `cli` の CLI の骨組みを出す Rust の相乗り `rust-cli` が出すコードの形（`hozo-runtime` の、モジュール `hozo_runtime::cli` の名前を含む）と、仕様を断る決まりと、warning で知らせる決まり。振る舞いの持ち主は、`plugins/cli/spec/cli.hozo` の約束 `cli.contracts.Run`。形を、なぜ、そう決めたかの持ち主は、`plugins/rust-cli/spec/decisions/` | `plugins/rust-cli`、`plugins/rust/runtime` |
-| [`plugins/db/docs/plugin-db.md`](../plugins/db/docs/plugin-db.md) | 語彙のプラグイン `db`: `db` の語彙の、言語にも保存先にも依らない決まり（どの状態が表か、`read` と効果のデコレータが、宣言の何と合うか）と、診断の補足。使い方の決まり（反した仕様を断る要求。DB_REQ11〜）の持ち主は、`plugins/db/spec/requirements.hozo`。保存の上の約束（保存先に出すトランスパイラが満たすこと）の持ち主は、`plugins/db/spec/db.hozo` | `plugins/db`、`plugins/db/dbvocab` |
-| [`plugins/go-sqlite/docs/plugin-go-sqlite.md`](../plugins/go-sqlite/docs/plugin-go-sqlite.md) | `db` の状態を SQLite の表と読み書きにする相乗り `go-sqlite` の、診断の補足。出すコードの形と振る舞いの持ち主は、`plugins/go-sqlite/spec/go-sqlite.hozo` | `plugins/go-sqlite` |
-| [`plugins/http/docs/plugin-http.md`](../plugins/http/docs/plugin-http.md) | 語彙のプラグイン `http`: `http` の語彙の、経路と、診断の補足。使い方の決まり（反した仕様を断る要求。HTTP_REQ7〜）の持ち主は、`plugins/http/spec/requirements.hozo`。HTTP の通信の上の形（言語に依らない約束）の持ち主は、`plugins/http/spec/http.hozo` | `plugins/http`、`plugins/http/httpvocab` |
-| [`plugins/go-http/docs/plugin-go-http.md`](../plugins/go-http/docs/plugin-go-http.md) | `http` の op を `net/http` のハンドラにする相乗り `go-http` の、対象と、診断の補足。出すコードの形と振る舞いの持ち主は、`plugins/go-http/spec/go-http.hozo` | `plugins/go-http` |
-| [`plugins/cli/spec/cli.hozo`](../plugins/cli/spec/cli.hozo) | 語彙のプラグイン `cli`: `cli` の語彙の宣言と意味と、生成した CLI の、言語に依らない振る舞い（引数の解釈、終了コード、表示、使い方。約束 `cli.contracts.Run`）。なぜ、そう決めたかの持ち主は、`plugins/cli/spec/decisions/` | `plugins/cli` |
-| [`plugins/go-cli/docs/plugin-go-cli.md`](../plugins/go-cli/docs/plugin-go-cli.md) | `cli` の語彙を Go の CLI にする相乗り `go-cli` の、対象と、診断の補足。出すコードの形の持ち主は、`plugins/go-cli/spec/go-cli.hozo` | `plugins/go-cli` |
-| [`plugins/go-design/docs/plugin-go-design.md`](../plugins/go-design/docs/plugin-go-design.md) | 設計の図の語彙（`prd.business.flow`、`prd.usecase.of`、`prd.ref`）から、フローの E2E テストの口と、要求ごとの、テストの入れ物の口を出す相乗り `go-design` | `plugins/go-design` |
+| [`plugins/db/spec/db.hozo`](../plugins/db/spec/db.hozo) | 語彙のプラグイン `db`: 語彙宣言と保存の上の約束（`db.contracts.Storage`）。論理の使い方の検査（`DB_REQ11`〜）の持ち主は [`plugins/db/spec/requirements.hozo`](../plugins/db/spec/requirements.hozo) | `plugins/db`、`plugins/db/dbvocab` |
+| [`plugins/go-sqlite/spec/go-sqlite.hozo`](../plugins/go-sqlite/spec/go-sqlite.hozo) | `db` の状態を SQLite の表と読み書きにする相乗り `go-sqlite` が出すコードの形と振る舞い、仕様を断る決まり | `plugins/go-sqlite` |
+| [`plugins/http/spec/http.hozo`](../plugins/http/spec/http.hozo) | 語彙のプラグイン `http`: 語彙宣言と通信の上の形（`http.contracts.Wire`）。使い方の検査（`HTTP_REQ7`〜）の持ち主は [`plugins/http/spec/requirements.hozo`](../plugins/http/spec/requirements.hozo) | `plugins/http`、`plugins/http/httpvocab` |
+| [`plugins/go-http/spec/go-http.hozo`](../plugins/go-http/spec/go-http.hozo) | `http` の op を `net/http` のハンドラにする相乗り `go-http` が出すコードの形と振る舞い、仕様を断る決まり | `plugins/go-http` |
+| [`plugins/cli/spec/cli.hozo`](../plugins/cli/spec/cli.hozo) | 語彙のプラグイン `cli`: `cli` の語彙の宣言と意味と、生成した CLI の、言語に依らない振る舞い（引数の解釈、終了コード、表示、使い方。約束 `cli.contracts.Run`）。使い方の検査の持ち主は [`plugins/cli/spec/requirements.hozo`](../plugins/cli/spec/requirements.hozo) | `plugins/cli`、`plugins/cli/clivocab` |
+| [`plugins/go-cli/spec/go-cli.hozo`](../plugins/go-cli/spec/go-cli.hozo) | `cli` の語彙を Go の CLI にする相乗り `go-cli` が出すコードの形と、仕様を断る決まり | `plugins/go-cli` |
+| [`plugins/go-design/spec/go-design.hozo`](../plugins/go-design/spec/go-design.hozo) | 設計の図の語彙から、フローの E2E テストの口と、要求ごとの、テストの入れ物の口を出す相乗り `go-design` が出すコードの形と、仕様を断る決まり | `plugins/go-design` |
 | [`main/docs/diagnostics.md`](../main/docs/diagnostics.md) | 診断の形、表示、終了コード | `main/internal/diag` |
 | [`main/docs/cli.md`](../main/docs/cli.md) | `hozoc` の振る舞いと `main/spec/cli.hozo` | `main/spec/cli.hozo`、`main/internal/app`、`main/cmd/hozoc-old` |
 | [`main/docs/lsp.md`](../main/docs/lsp.md) | 言語サーバーが提供する機能の一覧と、本体への前提条件。まだ作っていない機能。話す範囲と、各機能の中身の持ち主は `main/spec/lsp.hozo` の `hozo.lsp.server.Requirement` | `main/internal/lsp` |
@@ -100,9 +100,9 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | 要求（システムが、守らなければならないこと。約束と、同じもの: 決定 DESIGN_ADR7。DESIGN_ADR7 より前の文書は、「約束」と書いている） | `plugins/design/spec/prd.hozo`「設計の図の語彙」 |
 | 出力を推論しない（プラグインの原則: op のデコレータは包むだけで、出すコードは型に依らない。op 以外は、宣言の全体から作る） | `plugins/language/docs/requirements.md`「出力を推論しない」 |
 | op の中身に立ち入らない（基底の原則: op の中身に何が要るかを判定せず、言語の作法で関数に付くものを、どの関数にも同じ形で与える） | `plugins/language/docs/requirements.md`「op の中身に立ち入らない」 |
-| 表の状態、表の model | `plugins/db/docs/plugin-db.md`「対象」「表」（語彙は `plugins/db/spec/db.hozo`「表と、しまい方」） |
+| 表の状態、表の model | `plugins/db/spec/requirements.hozo`（語彙は `plugins/db/spec/db.hozo`「表と、しまい方」） |
 | しまい方 | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ3`（語彙は `plugins/db/spec/db.hozo`「表と、しまい方」） |
-| 項目の形、全体の形（要求のどこから読むか） | `plugins/http/docs/plugin-http.md`「対象」（語彙は `plugins/http/spec/http.hozo`） |
+| 項目の形、全体の形（要求のどこから読むか） | `plugins/http/spec/http.hozo`（使い方の検査は `plugins/http/spec/requirements.hozo`） |
 | 形の語、状態の型 | `main/docs/types.md`「形の書き方」 |
 | 継承した model、元の model、継承している | `main/docs/types.md`「継承した model」 |
 | インデックスの model（本体にインデックス `[名前: K]: V;` を書いた model。キーが決まっていない構造） | `main/docs/types.md`「インデックスの model」 |

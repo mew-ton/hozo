@@ -11,7 +11,7 @@ import (
 )
 
 // このファイルと requirements_test.go は、db の語彙の、使い方の決まり（plugins/db/spec/requirements.hozo の要求 hozo.db.Requirement）と、読み解きの結果
-// （plugins/db/docs/plugin-db.md「表」「キーと参照」「read」「効果」）の統合テスト（docs/testing.md「プラグインの統合テスト」の `plugins/db/dbvocab`）。
+// （plugins/db/spec/requirements.hozo）の統合テスト（docs/testing.md「プラグインの統合テスト」の `plugins/db/dbvocab`）。
 //
 // 入力は testdata/<名前>/ の .hozo。このパッケージは、.hozo を自分では解析しない: 本体の、テストの補助
 // （main/hozotest の Spec）に解析させて、hozoc が語彙のプラグインに渡すのと同じ仕様（plugins/language/docs/plugin-protocol.md「read」の spec）を得る（loadSpec）。

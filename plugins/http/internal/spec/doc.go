@@ -2,7 +2,7 @@
 
 // Package http は語彙 http を使う仕様が、守ること。
 //
-// 語彙のプラグイン http は、仕様の、すべての名前空間の経路の op（`@http.get` か `@http.post` の付いた op）と、その入力の model と、
-// `@http.status` か `@http.badRequest` の付いた例外を読み、ここの要求に反した仕様を断る。何を見るかと、言葉（経路、入力の model、項目の形、
-// 全体の形、JSON にできる型）の持ち主は plugins/http/docs/plugin-http.md「対象」。
+// 語彙のプラグイン http は、出力の単位の有無によらず全名前空間の経路の op、その入力の model、例外の応答デコレータを読み、
+// ここの要求（HTTP_REQ7〜）に反した仕様を `read` の `errors` で断る（決定 HTTP_ADR5、HTTP_ADR22、HTTP_ADR23。warning は返さない）。
+// 同じ入力の model を複数経路が使っていても、その model の診断は一度だけ返す。診断順は IR の名前空間順→op の宣言順。`spec` を欠く要求は異常終了（Crashed）。
 package http

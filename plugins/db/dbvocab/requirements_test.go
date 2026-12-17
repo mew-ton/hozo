@@ -46,7 +46,7 @@ func (requirements) DB_REQ28(t *testing.T) { rejects(t, "DB_REQ28") }
 func (requirements) DB_REQ29(t *testing.T) { rejects(t, "DB_REQ29") }
 
 // diagnosticFixtures は、断られる入力（testdata/<名前>/。その要求だけに反した仕様）と、そのエラーコード。期待は、診断のゴールデン
-// testdata/<名前>/expected/errors.txt。入力の名前の数字は、前の ID の番号（plugins/db/docs/plugin-db.md「前の ID」）。
+// testdata/<名前>/expected/errors.txt。入力の名前の数字は、前の ID の番号（plugins/db/spec/requirements.hozo「前の ID」）。
 var diagnosticFixtures = []struct{ name, code string }{
 	{"db1", CodeElement},      // @db.table の状態の要素の型が、model でないか、インデックスの model
 	{"db2", CodeShape},        // @db.table の状態の形が list でない

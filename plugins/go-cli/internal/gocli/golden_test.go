@@ -16,7 +16,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる plugins/go-cli/docs/plugin-go-cli.md の見出し。
+// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる plugins/go-cli/spec/go-cli.hozo の見出し。
 // behavior は、生成したコードを動かすテスト testdata/<名前>/behavior_test.go を持つもの。
 var goldenFixtures = []struct {
 	name     string
@@ -314,7 +314,7 @@ func outputDir(t *testing.T) {
 	}
 }
 
-// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-cli/docs/plugin-go-cli.md「前の ID」）。期待する診断は testdata/<名前>/expected/errors.txt
+// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-cli/spec/go-cli.hozo「前の ID」）。期待する診断は testdata/<名前>/expected/errors.txt
 // （一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 var diagnosticFixtures = []struct{ name, code string }{
 	{"cli7", codeCLIDir},      // ディレクトリ cli が、同じ単位が出力する子の名前空間 N.cli の出力先と重なる

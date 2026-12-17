@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは CheckLiteral（plugins/valid/docs/plugin-valid.md「値一つを確かめる」）: 値一つを、フィールドの制約で確かめる。
+// このファイルは CheckLiteral（plugins/valid/spec/requirements.hozo）: 値一つを、フィールドの制約で確かめる。
 // 値が制約を通るかは、同「制約」の表の「通す値」。
 
 // app は、制約の適用を組み立てる。args は、引数名とリテラルを交互に。

@@ -31,7 +31,7 @@ func (requirements) VALID_REQ5(t *testing.T) { rejects(t, "VALID_REQ5") }
 func (requirements) VALID_REQ6(t *testing.T) { rejects(t, "VALID_REQ6") }
 
 // diagnosticFixtures は、断られる入力（testdata/<名前>/。その要求だけに反した仕様）と、そのエラーコード。期待は、診断のゴールデン
-// testdata/<名前>/expected/errors.txt。入力の名前の数字は、前の ID の番号（plugins/valid/docs/plugin-valid.md「前の ID」）。
+// testdata/<名前>/expected/errors.txt。入力の名前の数字は、前の ID の番号（plugins/valid/spec/requirements.hozo「前の ID」）。
 var diagnosticFixtures = []struct{ name, code string }{
 	{"valid1", CodeTarget},   // 制約が、付けた先に合わない
 	{"valid2", CodeArgument}, // 制約の引数が、足りないか、先に合わない

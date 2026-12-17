@@ -13,7 +13,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
-// 診断のコード（plugins/go-valid/docs/plugin-go-valid.md「診断」）。
+// 診断のコード（plugins/go-valid/spec/go-valid.hozo）。
 const (
 	codeValidHome   = "GOVALID_REQ7"  // Validate を持つ別の名前空間の型の置き場の単位が、go-valid を並べていない
 	codeValidUnion  = "GOVALID_REQ8"  // フィールドの型が union で、そのアームに Validate を持つ型がある
@@ -204,7 +204,7 @@ func (g *generator) check() []target {
 }
 
 // unchecked は、制約の使い方の誤り problems（VALID_REQ*）を見つけたとき: 語彙のプラグイン valid の検査を通っていない仕様なので、
-// 診断にせず、異常終了にする（plugins/go-valid/docs/plugin-go-valid.md「診断」）。
+// 診断にせず、異常終了にする（plugins/go-valid/spec/go-valid.hozo）。
 func (g *generator) unchecked(problems []validvocab.Problem) {
 	if len(problems) > 0 && g.fatal == nil {
 		g.fatal = fmt.Errorf("valid の語彙の検査（%s）を通っていない仕様を受け取った: %s", problems[0].Code, problems[0].Message)

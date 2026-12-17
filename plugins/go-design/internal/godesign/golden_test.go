@@ -15,10 +15,10 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは plugins/go-design/docs/plugin-go-design.md のテスト: テストのパッケージの design.go の中身（ゴールデン）と、生成した口を、一時のモジュールで
+// このファイルは plugins/go-design/spec/go-design.hozo のテスト: テストのパッケージの design.go の中身（ゴールデン）と、生成した口を、一時のモジュールで
 // 動かしたときの振る舞いと、診断（GODESIGN_REQ6〜GODESIGN_REQ12）と、warning。入力と、ゴールデンの比べ方は fixtures_test.go。
 
-// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる plugins/go-design/docs/plugin-go-design.md の見出し。
+// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる plugins/go-design/spec/go-design.hozo の見出し。
 var goldenFixtures = []struct {
 	name   string
 	covers string
@@ -409,7 +409,7 @@ func warnUnreferenced(t *testing.T) {
 	}
 }
 
-// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-design/docs/plugin-go-design.md「前の ID」）と、
+// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-design/spec/go-design.hozo「前の ID」）と、
 // そのコード。期待する診断は testdata/<名前>/expected/errors.txt
 // （一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 var diagnosticFixtures = []struct{ name, code string }{

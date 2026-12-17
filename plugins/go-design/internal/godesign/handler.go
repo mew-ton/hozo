@@ -1,4 +1,4 @@
-// Package godesign は、設計の図の語彙からテストを受け取る口を出すトランスパイラ go-design の中身（plugins/go-design/docs/plugin-go-design.md）。
+// Package godesign は、設計の図の語彙からテストを受け取る口を出すトランスパイラ go-design の中身（plugins/go-design/spec/go-design.hozo）。
 //
 // Handler が sdk.Handler を実装し、View（出力ごとに一つ。見る側は出力する名前空間 N）から、N のテストのパッケージの design.go を
 // 作る: `@prd.business.flow` の付いた op（フロー）ごとの、E2E テストのケースを受け取る口と、オプション requirements に並べた分類の

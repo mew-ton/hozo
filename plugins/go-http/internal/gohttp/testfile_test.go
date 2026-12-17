@@ -464,7 +464,7 @@ func blockedComposition(t *testing.T) {
 	if ir.Val(warnings[0].Code) != codeHTTPTestKit || ir.Val(warnings[0].At) != "app" || warnings[0].Message != want {
 		t.Errorf("warning = %+v, want コードが %s、At が app、文面が %q", warnings[0], codeHTTPTestKit, want)
 	}
-	// 応答でも、warning（コードは GOHTTP_REQ17: plugins/go-http/docs/plugin-go-http.md「診断」）で、errors は、ない
+	// 応答でも、warning（コードは GOHTTP_REQ17: plugins/go-http/spec/go-http.hozo）で、errors は、ない
 	resp, err := Handler{}.Emit(request(app, TranspilerName))
 	if err != nil {
 		t.Fatal(err)
