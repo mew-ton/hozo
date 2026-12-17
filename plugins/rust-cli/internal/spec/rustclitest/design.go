@@ -50,7 +50,7 @@ type Requirements interface {
 	//   - **整形**: 自分の決まり（字下げは空白四つ）で書き、`rustfmt` は、呼ばない。基底の `mod.rs` が、相乗りのモジュールの宣言に `#[rustfmt::skip]` を
 	//     付けるので、人が `cargo fmt` を走らせても、変わらない。clippy の lint は、基底の `mod.rs` が、名前空間のモジュール全体に、許す
 	//     （`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「mod.rs」）。Rust のコンパイラの warning が出ないコードを書く。
-	//   - コメントは、ヘッダの一行だけ（決定 LANG_ADR137: 出すコードのコメントは、生成の印と、宣言の説明の写しだけ）。
+	//   - コメントは、ヘッダの一行だけ（決定 LANG_ADR22: 出すコードのコメントは、生成の印と、宣言の説明の写しだけ）。
 	//   - 同じ `View` から、同じバイト列を返す。読むのは `View` だけ（ファイルも、環境変数も、読まない）。
 	//
 	// 指している設計: なし

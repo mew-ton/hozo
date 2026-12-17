@@ -107,7 +107,7 @@ namespace hozo.decisions {
     /**
      * 語彙 db と、それを SQLite に出す相乗り go-sqlite の持ち主は、プラグインのファイル（形は、http の HTTP_ADR18 と同じ）。語彙 db の、
      * 言語にも保存先にも依らない約束は、語彙のプラグイン db が配る仕様 plugins/db/spec/db.hozo の分類 Storage のケース（マニフェストの
-     * vocabulary に書く。分類の名前空間は、LANG_ADR385 が db.contracts と決める）。この決定が置くケースは、二つ: Match（条件に合う行）と、
+     * vocabulary に書く。分類の名前空間は、LANG_ADR57 が db.contracts と決める）。この決定が置くケースは、二つ: Match（条件に合う行）と、
      * Atomic（db.transaction の op の約束）。go-sqlite が出す Go のコードの形と振る舞い（出力するファイル、表、しまい方、状態ごとの型、read
      * と効果の中身、条件の SQL、トランザクション、補助、コメント）は、go-sqlite 自身の仕様 plugins/go-sqlite/spec/go-sqlite.hozo の要求
      * hozo.gosqlite.Requirement のケース。go-sqlite のプロジェクトは、設定の vocabularies に db と書いて（MAIN_ADR292）、約束を読み、go-design が、
@@ -126,7 +126,7 @@ namespace hozo.decisions {
      * @adr.alternative 語彙 db には、約束の仕様を作らず、go-sqlite の仕様だけにする: transaction の約束と、条件に合う行は、
      *   保存先によらないのに、go-sqlite の持ち物になる
      * @adr.alternative read と効果のデコレータの意味（find、list、where、latest、insert、update、delete、conflict）も、同時に、
-     *   約束のケースにする: このときの持ち主は、語彙の解説の文書で、語彙の宣言と解説の持ち主を決める作業（LANG_ADR385）と重なる
+     *   約束のケースにする: このときの持ち主は、語彙の解説の文書で、語彙の宣言と解説の持ち主を決める作業（LANG_ADR57）と重なる
      * @adr.alternative トランザクションの約束のケースを、go-sqlite の要求のケースと同じ名前（Transaction）にする:
      *   テストの口のメソッドの名前が当たる（GODESIGN-6）
      */
@@ -178,7 +178,7 @@ namespace hozo.decisions {
      * @adr.context `@db.json` の列の中の形は、保存先のトランスパイラが決めていた（Go と SQLite の `go-sqlite` は、Go の型から
      *   `encoding/json` が決める形）。語彙 `http` の通信の形（`http.contracts.Wire` の HTTP_REQ2）は、値の JSON の形を、Base.JSON に任せていた。
      * @adr.consequence 同じ表のデータを、別の言語の実装から、同じ形で読める。`db.contracts.Storage` のケースが一つ増え、その約束を満たす
-     *   トランスパイラのプロジェクトは、そのケースにテストを結ぶ（約束のケースごとのテストの口。ほかの持ち主の決定 LANG_ADR385）。
+     *   トランスパイラのプロジェクトは、そのケースにテストを結ぶ（約束のケースごとのテストの口。ほかの持ち主の決定 LANG_ADR57）。
      * @adr.alternative 列の中の形を、保存先のトランスパイラごとに決める: 同じ仕様の表を、別の言語の実装で読むと、形が合わない
      */
     @adr.accepted
@@ -192,7 +192,7 @@ namespace hozo.decisions {
      * - **`read` に付ける形** `where(column: string, op: db.Op, value: string | int | float | boolean | none)`: 値は、決まった値。`IsNull` と
      *   `IsNotNull` は、値を書かない。ほかの演算子は、値を書く。`In` と `NotIn` は、`read` に付ける形では書けない（決まった値の並びを
      *   書く形が、要るまで足さない）。
-     * - **引数に付ける形** `where(column: string, op: db.Op | none)`（決定 LANG_ADR431 の、付け先ごとの同名の宣言）: 値は、その引数。
+     * - **引数に付ける形** `where(column: string, op: db.Op | none)`（決定 LANG_ADR281 の、付け先ごとの同名の宣言）: 値は、その引数。
      *   演算子を省けば `Eq`。`In` と `NotIn` の引数の型は、並び。`IsNull` と `IsNotNull` は、引数に付ける形では書けない（値を取らない）。
      * - 合わない書き方（値の要る演算子に値がない、値を取らない演算子に値がある、`In` の引数が並びでない、など）は、語彙 `db` の要求が断る。
      *
@@ -213,10 +213,10 @@ namespace hozo.decisions {
      * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、コメントに書いた。）
      *
      * @adr.context 条件は、等しいことだけだった。`read` に付ける `where(column: string, value: string | int | float | boolean)`（決まった値と
-     *   等しい）と、引数に付ける `where(column: string)`（引数と等しい。決定 LANG_ADR430、LANG_ADR431）があった。サンプル `order-app` は、
+     *   等しい）と、引数に付ける `where(column: string)`（引数と等しい。決定 LANG_ADR430、LANG_ADR281）があった。サンプル `order-app` は、
      *   集合に入っているか（`catalog.productsBySkus`）、比較、値がないこと（`inventory.toPick`、`production.openJobs`）を、書けなかった
-     *   （`tests/samples/order-app/README.md` の F27。#357）。`IN`、比較、`IS NULL` は、どれも SQL の述語で、語彙に置いてよい（決定 LANG_ADR120）。
-     *   言語の列挙は、リテラルの型の union（決定 LANG_ADR415）で、列挙の値は、ただの文字列か数の値になるので、`read` に付ける形の二つ目の
+     *   （`tests/samples/order-app/README.md` の F27。#357）。`IN`、比較、`IS NULL` は、どれも SQL の述語で、語彙に置いてよい（決定 LANG_ADR22）。
+     *   言語の列挙は、リテラルの型の union（決定 LANG_ADR297）で、列挙の値は、ただの文字列か数の値になるので、`read` に付ける形の二つ目の
      *   位置に、値と演算子の両方を受けると、区別できない。
      * @adr.consequence 語彙 `db` に、列挙 `Op` が加わり、`where` の二つの宣言の形が変わる。今の `read` に付ける `where("listed", true)` は、
      *   `where("listed", db.Op.Eq, true)` に書き直す（サンプル `order-app`、`go-sqlite` のテストの仕様と、`plugins/go-sqlite/spec/go-sqlite.hozo`
@@ -288,7 +288,7 @@ namespace hozo.decisions {
      *   （`inventory.confirmReservations`）、行のケースを変える効果（呼ぶ側の検査が、書き換える前の行を渡すことを求めるので、`update` で
      *   書くと何も変わらない。`inventory.markPicked` ほか）、行を受け取って消す効果（`staff.deleteSession`）に、デコレータを付けられず、
      *   30 の効果のうち 21 を、人が書いていた（`tests/samples/order-app/README.md` の F27、F51、F54。#357）。`UPDATE … SET … WHERE` と
-     *   `DELETE … WHERE` は、SQL の文そのもの（決定 LANG_ADR120）。
+     *   `DELETE … WHERE` は、SQL の文そのもの（決定 LANG_ADR22）。
      * @adr.consequence 語彙 `db` に、`modify`、`set`、`byKey` が加わる。`delete` の引数は、名前が列の条件から、`byKey` か `where` を付ける形に
      *   変わる（`delete` の説明と、`go-sqlite` の `delete` の行を書き直す）。order-app の、人が書いていた効果の多くに、デコレータを付けられる。
      * @adr.alternative 今のまま、列を書き換える効果と、行を受け取る効果は、人が書く: SQL の文そのものの書き換えが、仕様の外に残る
@@ -299,7 +299,7 @@ namespace hozo.decisions {
     DB_ADR28;
 
     /**
-     * しまい方に `bytes`（`@db.bytes`）を足す。核の型 `bytes`（決定 LANG_ADR446）のフィールドを、保存先の製品の、バイト列の列の型
+     * しまい方に `bytes`（`@db.bytes`）を足す。核の型 `bytes`（決定 LANG_ADR259）のフィールドを、保存先の製品の、バイト列の列の型
      * （SQLite の `BLOB`、PostgreSQL の `BYTEA`、MySQL の `LONGBLOB` など）にしまう。付けられるのは、型が `bytes`（と、元が `bytes`
      * の scalar、それらの `optional`）のフィールドだけ。どの製品の型にするかは、表を出すトランスパイラが決める。
      *
@@ -310,12 +310,12 @@ namespace hozo.decisions {
      * }
      * ```
      *
-     * @adr.context LANG_ADR446 で、核の型に `bytes` が加わった。しまい方（`text`、`int`、`float`、`bool`、`datetime`、`date`、`time`、
+     * @adr.context LANG_ADR259 で、核の型に `bytes` が加わった。しまい方（`text`、`int`、`float`、`bool`、`datetime`、`date`、`time`、
      *   `json`）に、バイト列をそのまましまうものがなかった。
      * @adr.consequence 語彙 `db` のしまい方は、九つになる。表を出すトランスパイラは、`@db.bytes` の写し方を持つ（`go-sqlite` は
      *   GOSQL_ADR19）。
      * @adr.alternative `bytes` のフィールドを、`@db.text` で、base64 の文字列としてしまう: 製品がバイト列の列を持つのに、それを
-     *   使わず、長さも増える。しまい方は、製品に依らない名前で、製品の持つ型に忠実であるべき（決定 LANG_ADR120）
+     *   使わず、長さも増える。しまい方は、製品に依らない名前で、製品の持つ型に忠実であるべき（決定 LANG_ADR22）
      * @adr.alternative `bytes` のフィールドを、`@db.json` でしまう: JSON の文字列（base64）になり、上と同じ
      */
     @adr.accepted

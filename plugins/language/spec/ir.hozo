@@ -1,7 +1,7 @@
-// IR（決定 REPO_ADR51、LANG_ADR103）。名前空間 language.ir。語彙のプラグイン language が、マニフェストの vocabulary で配る: プラグインを呼ぶ側
+// IR（決定 REPO_ADR51、LANG_ADR76）。名前空間 language.ir。語彙のプラグイン language が、マニフェストの vocabulary で配る: プラグインを呼ぶ側
 // （hozoc）と、プラグインが、同じ口の形を知るための、置き場。
 // **IR の構造（どの型が、どの項目を持つか。JSON の項目の名前と、順）の持ち主は、ここ。** Go の型（plugins/language/go/ir/types.go）は、ここから、基底 go が
-// 出す（プロジェクト plugins/language/hozo.toml の単位。決定 LANG_ADR100、LANG_ADR101、LANG_ADR103、REPO_ADR121）。JSON Schema（plugins/language/schema/ir.schema.json）は、その型が登録する表から
+// 出す（プロジェクト plugins/language/hozo.toml の単位。決定 LANG_ADR76、REPO_ADR121）。JSON Schema（plugins/language/schema/ir.schema.json）は、その型が登録する表から
 // 作る。plugins/language/docs/ir.md は、意味（原則、正規化、View の構成規則、JSON の決まり、版）の持ち主で、構造の写しは持たない。
 //
 // 決まった値を持つ項目（印 kind: "core" など）と、決まった値の集まり（列挙）は、リテラルの型で書いてある
@@ -49,7 +49,7 @@ namespace language.ir {
   export union DecoratorTarget {
     Op: "op"; Field: "field"; State: "state"; Exception: "exception"; Scalar: "scalar"; Model: "model";
     Union: "union"; Effect: "effect"; Read: "read";
-    /** op、exception、effect、read の引数（OpParam の decorators。決定 LANG_ADR431） */
+    /** op、exception、effect、read の引数（OpParam の decorators。決定 LANG_ADR281） */
     Param: "param";
     /** classify の宣言（分類そのもの。ケースは case） */
     Classify: "classify";
@@ -324,7 +324,7 @@ namespace language.ir {
     exported: boolean;
     /** `ambient` の型（`ambient scalar`。main/docs/types.md「型の種類」の「ambient の型」）なら true。ほかの scalar は、持たない */
     ambient: boolean?;
-    /** core か、別の scalar への ref。元のない `ambient` の型は、持たない（決定 LANG_ADR133） */
+    /** core か、別の scalar への ref。元のない `ambient` の型は、持たない（決定 LANG_ADR76） */
     base: Type?;
   }
 
@@ -429,13 +429,13 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
     project: int?;
-    /** `implicit effect fn` か（決定 LANG_ADR430、LANG_ADR503、LANG_ADR504）。真なら target と writes を持たない */
+    /** `implicit effect fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら target と writes を持たない */
     implicit: boolean;
     /** 効果が受け取る値（`effect fn e(order: Order): effects …;`）。なければ空（JSON では []） */
     params: OpParam[];
     /**
      * この効果が投げうる例外の FQN（`: throws E effects …`。main/docs/check.md「read と効果」）。ユニオンは展開済み。付いたデコレータ（と引数のデコレータ）の
-     * `implicit calls` から伝わる例外も含む（決定 LANG_ADR503）。書いた順で、なければ空（JSON では []）。投げたとき、その効果は、起きていない
+     * `implicit calls` から伝わる例外も含む（決定 LANG_ADR430）。書いた順で、なければ空（JSON では []）。投げたとき、その効果は、起きていない
      */
     throws: string[];
     /** 宛先。一つだけ（main/docs/check.md「状態の形」の「効果の宛先」）。implicit が真なら、ない */
@@ -444,7 +444,7 @@ namespace language.ir {
     writes: string[]?;
     /** 行の遷移（`as` の節。main/docs/check.md「行の遷移」）。書いていなければ、ない。持つのは、target が BuiltinTarget の効果だけ */
     row: RowTransition?;
-    /** 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR504） */
+    /** 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR76） */
     carried: CarriedCalls;
   }
 
@@ -504,7 +504,7 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase） */
     project: int?;
-    /** `implicit read fn` か（決定 LANG_ADR430、LANG_ADR503、LANG_ADR504）。真なら state を持たない */
+    /** `implicit read fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら state を持たない */
     implicit: boolean;
     /** 読むときに受け取る値。なければ空（JSON では []） */
     params: OpParam[];
@@ -512,7 +512,7 @@ namespace language.ir {
     returns: Type;
     /** 読む基底の状態の FQN。宛先は一つだけ（main/docs/check.md「read の宛先」）。implicit が真なら、ない */
     state: string?;
-    /** 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR504） */
+    /** 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR76） */
     carried: CarriedCalls;
   }
 
@@ -640,7 +640,7 @@ namespace language.ir {
     reads: ReadRef[];
     /** `effects` の節の要素（同じ。ユニオンは展開済み）。any effect の引数は NamedEffect の effect に "$param:名前" */
     effects: EffectRef[];
-    /** `implicit calls` の節の相手（書かれた順、重複は最初の出現に寄せる。ProceedCallee は入らない）。なければ空（JSON では []）。決定 LANG_ADR430、LANG_ADR503、LANG_ADR504 */
+    /** `implicit calls` の節の相手（書かれた順、重複は最初の出現に寄せる。ProceedCallee は入らない）。なければ空（JSON では []）。決定 LANG_ADR430、LANG_ADR76 */
     implicitCalls: Callee[];
     /**
      * デコレータの本体（main/docs/grammar.md「デコレータの本体」）。本体のない宣言は、持たない。文は op の配線と同じ形で、包んだ op の中身を呼ぶ所は、callee が ProceedCallee の呼び出し。
@@ -734,9 +734,9 @@ namespace language.ir {
     project: int?;
     /** `export` が付いているか（main/docs/check.md「export」） */
     exported: boolean;
-    /** `implicit fn` か（決定 LANG_ADR503、LANG_ADR504）。真なら body を持たず、calls / reads / effects は空 */
+    /** `implicit fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら body を持たず、calls / reads / effects は空 */
     implicit: boolean;
-    /** 核の印 `@extern` の引数（既存のコードの場所。書いたまま）。付いていなければ、ない。body は、持つことも、持たないこともある（決定 LANG_ADR444、LANG_ADR452） */
+    /** 核の印 `@extern` の引数（既存のコードの場所。書いたまま）。付いていなければ、ない。body は、持つことも、持たないこともある（決定 LANG_ADR444） */
     extern: string?;
     params: OpParam[];
     /** ないのは void */
@@ -747,7 +747,7 @@ namespace language.ir {
     reads: ReadRef[];
     /**
      * 節に書かれた calls（書かれた順、重複は最初の出現に寄せる。ProceedCallee は入らない）。書いていなければ空（JSON では []）。
-     * body とは両立しない（決定 LANG_ADR445、LANG_ADR502、LANG_ADR504）
+     * body とは両立しない（決定 LANG_ADR444、LANG_ADR76）
      */
     calls: Callee[];
     /** デコレータの reads / effects / implicit calls の節が、この op に運ぶもの（main/docs/check.md「デコレータが運ぶ reads と effects」「デコレータが運ぶ implicit calls」） */
@@ -763,7 +763,7 @@ namespace language.ir {
   export model OpParam {
     name: string;
     type: Type;
-    /** 引数に付けたデコレータ（書いた順。なければ空（JSON では []）。決定 LANG_ADR431、LANG_ADR504） */
+    /** 引数に付けたデコレータ（書いた順。なければ空（JSON では []）。決定 LANG_ADR281、LANG_ADR76） */
     decorators: Application[];
     span: Span;
   }
@@ -773,7 +773,7 @@ namespace language.ir {
     reads: ReadRef[];
     /** 運ばれた effects の要素（ユニオンは展開済み）。同じ順 */
     effects: EffectRef[];
-    /** 宣言と引数のデコレータの `implicit calls` が運ぶ呼び出し（適用順、重複を保つ。なければ空（JSON では []）。決定 LANG_ADR504） */
+    /** 宣言と引数のデコレータの `implicit calls` が運ぶ呼び出し（適用順、重複を保つ。なければ空（JSON では []）。決定 LANG_ADR76） */
     calls: CarriedCall[];
   }
   /** read と effect の宣言に、デコレータが運ぶもの（plugins/language/docs/ir.md「read」「state / exception / effect」の carried） */
@@ -782,7 +782,7 @@ namespace language.ir {
     calls: CarriedCall[];
   }
   /**
-   * デコレータの `implicit calls` が運ぶ呼び出し一つ（plugins/language/docs/ir.md「op」の CarriedCall。決定 LANG_ADR430、LANG_ADR503、LANG_ADR504）。
+   * デコレータの `implicit calls` が運ぶ呼び出し一つ（plugins/language/docs/ir.md「op」の CarriedCall。決定 LANG_ADR430、LANG_ADR76）。
    * 同じ関数への複数回の適用を区別するため、重複は最初の出現に寄せない
    */
   export model CarriedCall {
@@ -1192,16 +1192,16 @@ namespace language.ir {
   }
   /** アームの本体の `none`（plugins/language/docs/ir.md「配線」の MatchArm の body kind "none"） */
   export model NoneBody { kind: "none"; }
-  /** アームのブロック（plugins/language/docs/ir.md「配線」の MatchArm の body kind "block"。決定 LANG_ADR112） */
+  /** アームのブロック（plugins/language/docs/ir.md「配線」の MatchArm の body kind "block"。決定 LANG_ADR76） */
   export model BlockBody {
     kind: "block";
     /** ブロックの文。値を返す match のアームの、最後の `return 式;` は、ここに入れず、その式を value に入れる */
     statements: Statement[];
-    /** 値を返す match のアームの、最後の `return 式;` の式。そのときだけ持つ。式が「返らない」ときも、持つ（決定 LANG_ADR144） */
+    /** 値を返す match のアームの、最後の `return 式;` の式。そのときだけ持つ。式が「返らない」ときも、持つ（決定 LANG_ADR76） */
     value: Expr?;
     /**
      * ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。Catch の never と同じ決め方）。値を返す match のアームの、
-     * 最後の `return 式;` の式が「返らない」ときも、真（決定 LANG_ADR144）
+     * 最後の `return 式;` の式が「返らない」ときも、真（決定 LANG_ADR76）
      */
     never: boolean;
   }
@@ -1407,7 +1407,7 @@ namespace language.ir {
     /** U の継ぎ目（main/docs/config.md「継ぎ目」）。キーは継ぎ目を持つデコレータの FQN、値はそれをマニフェストの seams で宣言した U のトランスパイラの名前。JSON ではキーを辞書順に出す。なければ {} */
     seams: Seams;
     /**
-     * U のトランスパイラの、マニフェストの language_options（plugins/language/docs/plugin-protocol.md「マニフェスト」。決定 LANG_ADR164）。
+     * U のトランスパイラの、マニフェストの language_options（plugins/language/docs/plugin-protocol.md「マニフェスト」。決定 LANG_ADR17）。
      * キーはトランスパイラの名前で、書いていないトランスパイラのキーはない。中身は、その言語の基底が読む
      */
     languageOptions: TranspilerOptions;

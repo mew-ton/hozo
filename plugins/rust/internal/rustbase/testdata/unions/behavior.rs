@@ -76,7 +76,7 @@ fn a_literal_arm_is_the_json_of_its_literal() {
     assert!(from_str::<Amount>("3").is_err());
 }
 
-// 約束 Base.JSON の、リテラルの型の行（決定 LANG_ADR160）。plugins/go の入力 json の behavior_test.go の TestLiteralNumbers と、同じ値
+// 約束 Base.JSON の、リテラルの型の行（決定 LANG_ADR80）。plugins/go の入力 json の behavior_test.go の TestLiteralNumbers と、同じ値
 #[test]
 fn literal_numbers_are_compared_exactly() {
     for (value, ok) in [("0.5", true), ("0.50", true), ("5E-1", true), ("0.50000000000000001", false), ("0.6", false)] {

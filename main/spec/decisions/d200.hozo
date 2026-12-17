@@ -42,7 +42,7 @@ namespace hozo.decisions {
     MAIN_ADR229;
 
     /**
-     * 決定 LANG_ADR42 の、`cli.hozo` の形: `tests` は、`check` と、葉の op `matchTests` を呼ぶ配線。ファイルを集めるところは、`collectOutputs` を呼ばず、`matchTests` の中に置いた（配線は、リストのリテラルを書けず、`EmitInput` を作れない）。`matchTests` は、置き場のファイルと、カバレッジのファイルを読むが、状態（`outputs`）を読む、とは、書いていない（葉の op は、`reads` を書けない）
+     * 決定 LANG_ADR39 の、`cli.hozo` の形: `tests` は、`check` と、葉の op `matchTests` を呼ぶ配線。ファイルを集めるところは、`collectOutputs` を呼ばず、`matchTests` の中に置いた（配線は、リストのリテラルを書けず、`EmitInput` を作れない）。`matchTests` は、置き場のファイルと、カバレッジのファイルを読むが、状態（`outputs`）を読む、とは、書いていない（葉の op は、`reads` を書けない）
      *
      * 別の案: 置き場を読むところを、`read fn` にして、状態 `outputs` を読む、と書く。`collectOutputs` の入力を、`namespaces` を持たない model に分けて、配線から呼ぶ
      */
@@ -130,7 +130,7 @@ namespace hozo.decisions {
     MAIN_ADR256;
 
     /**
-     * 決定 LANG_ADR285 で、`internal/sema` が `internal/syntax/token` を import する（13 語の並びの持ち主が、`token.TypeNames`）
+     * 決定 LANG_ADR259 で、`internal/sema` が `internal/syntax/token` を import する（13 語の並びの持ち主が、`token.TypeNames`）
      *
      * 別の案: 並びを、`ir` か `internal/syntax/ast` に置く
      */
@@ -224,7 +224,7 @@ namespace hozo.decisions {
     MAIN_ADR282;
 
     /**
-     * `hozo.cli.build` を、真偽の値の分類で書き直したとき（決定 LANG_ADR298）の書き方: 分類の名前は `Flag`、ケースは `On` / `Off`（LANG_ADR298 の例のまま）。フラグの項目 `noEmit`、`dryRun` は、`boolean?` から、省略可能でない `boolean` にした（`boolean?` は、分類の対象にできない。付いていなければ、偽: `plugins/go-cli/docs/plugin-go-cli.md`「語彙」。コマンドの行の振る舞いは、変わらない。Go の入力の型は、`*bool` から `bool` になる）。二つ目の分かれ道は、内部の op `writeOrPreview`（アームの本体に、`match` を書けない: 「サンプルと、hozoc 自身の仕様」の穴 40）。`@adr.decided` は、`Flag` に MAIN_ADR161 と LANG_ADR298、`writeOrPreview` に MAIN_ADR161 と MAIN_ADR162。人が書く述語 `internal/app/request.go` と、そのテスト `internal/app/request_test.go`（`TestRequest`）は、なくした。代わりに、`internal/app/buildflags_test.go` の `TestBuildFlags` が、生成した本体に、ユースケースの代わりを渡して、フラグの四つの組が、表のとおりのユースケースに入ることを確かめる。`format` の `OutputFormat` は、scalar と `@valid.pattern` のまま（単位の出力先になる仕様では、基底 `go` が、リテラルの型をアームに持つ union を断る: GO-9）。`decisions/` の MAIN_ADR161 の写しは、決定の行のまま（「述語で決まる分類で書く」）で、今の形は、その下の `//` のコメントで言う
+     * `hozo.cli.build` を、真偽の値の分類で書き直したとき（決定 LANG_ADR297）の書き方: 分類の名前は `Flag`、ケースは `On` / `Off`（LANG_ADR297 の例のまま）。フラグの項目 `noEmit`、`dryRun` は、`boolean?` から、省略可能でない `boolean` にした（`boolean?` は、分類の対象にできない。付いていなければ、偽: `plugins/go-cli/docs/plugin-go-cli.md`「語彙」。コマンドの行の振る舞いは、変わらない。Go の入力の型は、`*bool` から `bool` になる）。二つ目の分かれ道は、内部の op `writeOrPreview`（アームの本体に、`match` を書けない: 「サンプルと、hozoc 自身の仕様」の穴 40）。`@adr.decided` は、`Flag` に MAIN_ADR161 と LANG_ADR297、`writeOrPreview` に MAIN_ADR161 と MAIN_ADR162。人が書く述語 `internal/app/request.go` と、そのテスト `internal/app/request_test.go`（`TestRequest`）は、なくした。代わりに、`internal/app/buildflags_test.go` の `TestBuildFlags` が、生成した本体に、ユースケースの代わりを渡して、フラグの四つの組が、表のとおりのユースケースに入ることを確かめる。`format` の `OutputFormat` は、scalar と `@valid.pattern` のまま（単位の出力先になる仕様では、基底 `go` が、リテラルの型をアームに持つ union を断る: GO-9）。`decisions/` の MAIN_ADR161 の写しは、決定の行のまま（「述語で決まる分類で書く」）で、今の形は、その下の `//` のコメントで言う
      *
      * 別の案: フラグを `boolean?` のままにして、述語で決まる分類を残す。二つ目の分かれ道も、`build` に書けるように、先に、言語を直す（穴 40）。テストを足さない（生成した配線は、仕様の写しなので）
      */
@@ -259,7 +259,7 @@ namespace hozo.decisions {
      * 文書の見出しと番号で、それを指していた。手で書くものの中身は、main/internal/app のコメントが、ほとんど同じことを、もう書いていた。
      * @adr.consequence 手順の番号は、文書にあったときと同じ。コマンドの op と、その入力のフィールドの説明の、最初の段落は、hozoc
      * の使い方の表示に出るので、振る舞いは、二つ目の段落から書く。hozoc tests の診断の表は、この決定では、
-     * 文書が持つ（検査の規則と診断の持ち主は、LANG_ADR384 が決める）。
+     * 文書が持つ（検査の規則と診断の持ち主は、LANG_ADR109 が決める）。
      * @adr.alternative 手で書く実装の説明も、仕様（cli.hozo の宣言の説明）に書く: 仕様が、Go のパッケージと関数の名前を持つことになり、
      *   仕様から作るコードの実装の形を、仕様が言う
      * @adr.alternative hozoc tests の診断の表も、同時に、仕様に置く: 文書の表を読んで、規則と診断の一致を確かめるテストの作り直しが要り、
@@ -291,19 +291,19 @@ namespace hozo.decisions {
     MAIN_ADR292;
 
     /**
-     * 語彙 prd、browser、fs の宣言と解説も、語彙のプラグインが配るファイルが持つ（http、db、valid の LANG_ADR385 と同じ形）: 語彙 prd（設計の図の語彙:
+     * 語彙 prd、browser、fs の宣言と解説も、語彙のプラグインが配るファイルが持つ（http、db、valid の LANG_ADR57 と同じ形）: 語彙 prd（設計の図の語彙:
      * prd、prd.actor、prd.usecase、prd.business）は、語彙のプラグイン design の plugins/design/spec/prd.hozo、語彙 browser は、語彙のプラグイン
      * browser の plugins/browser/spec/browser.hozo、語彙 fs は、語彙のプラグイン fs の plugins/fs/spec/fs.hozo。**hozoc が同梱する語彙は、ない。
      * **
      *
      * 確かめる決まり（診断）を持たない語彙のプラグインは、本体（WASM）を持たない: マニフェストの wasm は、起動される口（[[transpiler]]、[read]、
-     * [import]）を持たないマニフェストでは、省ける（起動される口を持つのに、なければ MAN-4）。go-design は、requires に design を書く（LANG_ADR99）:
+     * [import]）を持たないマニフェストでは、省ける（起動される口を持つのに、なければ MAN-4）。go-design は、requires に design を書く（LANG_ADR57）:
      * go-design を並べたプロジェクトは、設定なしで、語彙 prd を読む。
      *
      * この決定が一部を直す、ほかの持ち主の決定: DESIGN_ADR14
      *
      * @adr.context hozoc は、語彙 prd、browser、fs の宣言を、自分の中に同梱し（実行ファイルに埋め込み、どのプロジェクトでも、設定なしに読め
-     * た）、解説は、文書 vocab.md が持っていた。語彙 http、db、valid は、語彙のプラグインが持つ（LANG_ADR385）ので、語彙の持ち主が、
+     * た）、解説は、文書 vocab.md が持っていた。語彙 http、db、valid は、語彙のプラグインが持つ（LANG_ADR57）ので、語彙の持ち主が、
      * 二つの形に分かれていた。DESIGN_ADR14 と DESIGN_ADR16 は、設計の図の語彙を、hozoc が同梱する、と決めていた（理由:
      * テストを出すプラグインを入れていない間も、図と検査が、ユースケースを読めるように）。
      * @adr.consequence 語彙を使う仕様は、どの語彙も、その語彙のプラグインが入っていて、依存か設定で読まれることが要る。

@@ -1,4 +1,4 @@
-// plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「アームの本体」の、ブロックの行を、一か所ずつ使う（決定 LANG_ADR421）。
+// plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「アームの本体」の、ブロックの行を、一か所ずつ使う（決定 LANG_ADR224）。
 // 各 op の上のコメントが、その op が確かめる形。op はどれも export（出力は一つのパッケージ）。
 
 /** アームのブロックを持つ配線 */
@@ -94,7 +94,7 @@ namespace app {
 
   export fn fail(): never throws Failed;
 
-  // return match のブロック: 文の後に、return の式が「返らない」呼び出し（IR は、value に持ち、never は真。決定 LANG_ADR144）
+  // return match のブロック: 文の後に、return の式が「返らない」呼び出し（IR は、value に持ち、never は真。決定 LANG_ADR76）
   export fn feeOrFail(order: Order): int {
     return match (order by Shipping) {
       Pickup => 0;

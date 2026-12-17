@@ -8,7 +8,7 @@
 
 ## 読み込み
 
-hozoc が読む語彙のファイルは、プラグインのマニフェストの `vocabulary` の `.hozo`（`plugins/language/docs/plugin-protocol.md`「マニフェスト」。決定 MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294）。プロジェクトのファイルの一部として読む（順序は `plugins/language/docs/ir.md`「原則」。`Span.file` の形は `plugins/language/docs/ir.md`「Program」）。
+hozoc が読む語彙のファイルは、プラグインのマニフェストの `vocabulary` の `.hozo`（`plugins/language/docs/plugin-protocol.md`「マニフェスト」。決定 MAIN_ADR292、LANG_ADR57、MAIN_ADR294）。プロジェクトのファイルの一部として読む（順序は `plugins/language/docs/ir.md`「原則」。`Span.file` の形は `plugins/language/docs/ir.md`「Program」）。
 
 読むのは、次の三つのプラグインのものだけ。同じプラグインの語彙は、一度だけ読む。
 
@@ -33,11 +33,11 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 
 語彙の名前空間も、単位の `namespace` に書ける（`main/docs/config.md`「単位の対象」）。語彙の型（`http` の例外、`browser.page.Route` など）を使う出力は、その語彙の名前空間に、同じ基底の単位を要る（`main/docs/config.md`「型の置き場」）。語彙のファイルの宣言は、単位の `in` によらず、いつも単位の対象の宣言（`main/docs/config.md`「in」）。デコレータだけの語彙（`valid`、`db`、`cli` など）は、型を持たないので、単位は要らない。
 
-この節の細部は、決定 LANG_ADR369 が決めた。
+この節の細部は、決定 LANG_ADR291 が決めた。
 
 ## 語彙のプラグインが配る語彙
 
-語彙の宣言と、その意味の解説と、出典から変えたところの持ち主は、語彙のプラグインが、マニフェストの `vocabulary` で配るファイル（決定 LANG_ADR385、MAIN_ADR294）。読み込みは「読み込み」。
+語彙の宣言と、その意味の解説と、出典から変えたところの持ち主は、語彙のプラグインが、マニフェストの `vocabulary` で配るファイル（決定 LANG_ADR57、MAIN_ADR294）。読み込みは「読み込み」。
 
 | プラグイン | ファイル | 名前空間 | 本体（確かめる決まり） |
 |---|---|---|---|
@@ -48,12 +48,12 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 | `design` | `plugins/design/spec/prd.hozo`、`plugins/design/spec/adr.hozo` | `prd` と、その下の `prd.actor`、`prd.usecase`、`prd.business`（設計の図の語彙）、`prd.contracts`（要求のテストの入れ物の口を出すトランスパイラが満たす約束。決定 DESIGN_ADR42）。`adr`（決定の記録の語彙。決定 DESIGN_ADR28） | 持たない |
 | `browser` | `plugins/browser/spec/browser.hozo` | `browser` と、その下の `browser.page` | 持たない |
 | `fs` | `plugins/fs/spec/fs.hozo` | `fs` | 持たない |
-| `language` | `plugins/language/spec/language.hozo`、`ir.hozo`、`plugin.hozo`、`error.hozo` | `language.contracts`（言語の基底のトランスパイラが満たす約束。決定 LANG_ADR102）、`language.ir`（IR）、`language.plugin`（プラグインとのやり取り）。プラグインを呼ぶ側と、プラグインが、どちらも知る、口の形（決定 LANG_ADR103）。デコレータは、`error` 一つ（仕様を断るときの例外に付ける。重さは `error.Severity`。決定 LANG_ADR109。書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」） | 持たない |
+| `language` | `plugins/language/spec/language.hozo`、`ir.hozo`、`plugin.hozo`、`error.hozo` | `language.contracts`（言語の基底のトランスパイラが満たす約束。決定 LANG_ADR102）、`language.ir`（IR）、`language.plugin`（プラグインとのやり取り）。プラグインを呼ぶ側と、プラグインが、どちらも知る、口の形（決定 LANG_ADR76）。デコレータは、`error` 一つ（仕様を断るときの例外に付ける。重さは `error.Severity`。決定 LANG_ADR109。書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」） | 持たない |
 
 - **語彙のプラグインが、語彙を持つ**: 宣言（デコレータ、例外、model）と、実装に依らない範囲の意味を、語彙のプラグインが言う。語彙を実装するプラグイン（`go-http`、`go-sqlite`、`go-valid`、`go-cli`、`go-design`）の仕様は、その上に、その言語と保存先での具体の意味を重ねる。実装するプラグインを使う人は、そのプラグインの仕様を読む。
 - **確かめる決まりを持たない語彙のプラグインは、本体を持たない**: マニフェストは、`vocabulary` だけを書き、`wasm` を省く（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。起動されない。
 - **ファイルは、いちばん外側の名前空間ごとに、一つ**（`browser.hozo` が `browser` と `browser.page`、`prd.hozo` が `prd` と、その下の三つ）。下の名前空間は、入れ子の `namespace` で書く。大きい語彙は、下の名前空間ごとに、ファイルを分けてよい（`language` は、`language.hozo`、`ir.hozo`、`plugin.hozo` の三つ。`error.hozo` は、別: 名前空間のないデコレータ `error` と、名前空間 `error`。前の三つは、どれも、いちばん外側は `language`）。
-- 出典（設計書 §4.2 と `examples/hozoc.hozo`。`docs/README.md`「設計書という呼び名」）にある語彙は、ファイルの中身に、出典の宣言を、そのまま写す。ドキュメンテーションコメントも写す（ホバーに出るため）。ただし、出典の書き方のうち、言語からなくしたものは直す: 省略可能な引数の `x?: T` は `x: T?` に（`length(min: int?, max: int?)`、`route(path: string, from: any state?, onInvalid: any effect?)`）、節に並べるものの区切りの `|` は `,` に（`decorator fn get(path: string): throws ServerError, NetworkError;`。決定 LANG_ADR406）。どちらも `main/docs/grammar.md`「決めたこと」。
+- 出典（設計書 §4.2 と `examples/hozoc.hozo`。`docs/README.md`「設計書という呼び名」）にある語彙は、ファイルの中身に、出典の宣言を、そのまま写す。ドキュメンテーションコメントも写す（ホバーに出るため）。ただし、出典の書き方のうち、言語からなくしたものは直す: 省略可能な引数の `x?: T` は `x: T?` に（`length(min: int?, max: int?)`、`route(path: string, from: any state?, onInvalid: any effect?)`）、節に並べるものの区切りの `|` は `,` に（`decorator fn get(path: string): throws ServerError, NetworkError;`。決定 LANG_ADR187）。どちらも `main/docs/grammar.md`「決めたこと」。
 - **約束は、語彙の名前空間の下の `<語彙>.contracts` に置く**: 語彙のプラグインが配るものは、自分の名前空間の下にある。例外は、デコレータ `error` だけ: 名前空間の下に置かず、`@error` と書く（重さの値は、名前空間 `error` の下。決定 LANG_ADR109）。語彙を使うだけの仕様は、`<語彙>.contracts` を使わない。
 - どの語彙を、標準のプラグインとして配るかは、プラグインを作りながら決める。今の並びは、出発点の例から来たもの。プラグインの配り方は、未決: #147。
 - やり取りの運び方（標準入出力の JSON、JSON-RPC など）を言う語彙と、ファイルの形（TOML）と鍵を省いたときの値を言う語彙は、ない（未決: #337、#340）。

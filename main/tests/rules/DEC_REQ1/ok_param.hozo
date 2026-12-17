@@ -1,4 +1,4 @@
-// DEC_REQ1（決定 LANG_ADR431）: 付け先 param のデコレータは、op、exception、effect、read の引数に付く。同じ名前で、付け先ごとに
+// DEC_REQ1（決定 LANG_ADR281）: 付け先 param のデコレータは、op、exception、effect、read の引数に付く。同じ名前で、付け先ごとに
 // 引数の並びの違う宣言を並べれば、付けた所の種類で、宣言が選ばれる
 namespace a {
   model M { id: string; deleted: boolean; }

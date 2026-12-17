@@ -109,7 +109,7 @@ type Unit struct {
 	// Seams は単位の継ぎ目（main/docs/config.md「継ぎ目」）: 継ぎ目を持つデコレータの FQN → それをマニフェストの seams で宣言した
 	// 単位のトランスパイラの名前。二つ以上が宣言していれば（CFG_REQ16）、設定の順で最初のもの。なければ空（nil ではない）。
 	Seams map[string]string
-	// LanguageOptions は単位の言語固有のオプション（plugins/language/docs/plugin-protocol.md「マニフェスト」の language_options。決定 LANG_ADR164）:
+	// LanguageOptions は単位の言語固有のオプション（plugins/language/docs/plugin-protocol.md「マニフェスト」の language_options。決定 LANG_ADR17）:
 	// 単位のトランスパイラ（解決できたもの）のうち、マニフェストに表 language_options を書いたものの名前 → その表。なければ空（nil ではない）。
 	LanguageOptions map[string]map[string]any
 	// Files は in に合ったユーザーのファイル（Project.Sources の形、辞書順）と、その後に、読み込んだすべての語彙のファイル
@@ -232,7 +232,7 @@ func LoadWith(opts Options) *Project {
 	}
 	diags = append(diags, p.matchUnitFiles()...)
 
-	// 相手から読む宣言（決定 LANG_ADR495）。単位のファイルには、入らない（どの単位の対象にも、ならない）
+	// 相手から読む宣言（決定 LANG_ADR404）。単位のファイルには、入らない（どの単位の対象にも、ならない）
 	others := p.addOthers(func(f *ast.File) { files = append(files, f) })
 
 	// 3. 解決・正規化・検査（main/docs/resolve.md、plugins/language/docs/ir.md、main/docs/check.md）
@@ -1079,7 +1079,7 @@ func (p *Project) PluginDiagnostic(plugin string, d protocol.Diagnostic) diag.Di
 
 // PluginWarning はトランスパイラの warning（plugins/language/docs/plugin-protocol.md「emit」の warnings）を診断にする。
 // warning が code を持てば、それがコードで、メッセージは、そのまま（errors と同じく、名前を付けない）。持たなければ（省いた、空の文字列）、
-// コードは PLG_REQ4 で、メッセージの先頭にトランスパイラの名前（同「emit」の warnings の表、決定 LANG_ADR110）。
+// コードは PLG_REQ4 で、メッセージの先頭にトランスパイラの名前（同「emit」の warnings の表、決定 LANG_ADR109）。
 func (p *Project) PluginWarning(transpiler string, w protocol.Warning) diag.Diagnostic {
 	out := diag.Diagnostic{Severity: diag.Warning, Code: "PLG_REQ4", Message: transpiler + ": " + w.Message}
 	if code := ir.Val(w.Code); code != "" {

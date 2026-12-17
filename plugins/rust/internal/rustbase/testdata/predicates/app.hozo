@@ -331,7 +331,7 @@ namespace app {
   }
 
   // 食い違いが届くケース（Mail。絞り込みの種類は predicate）のアームが、ほかの状態（token）を読む: 述語が偽れば、let … else で
-  // 止まり、token は、読まれない（決定 LANG_ADR156）
+  // 止まり、token は、読まれない（決定 LANG_ADR102）
   export fn pickMail(contact: string?) {
     match (contact by Contact) {
       Mail => note(contact, token);

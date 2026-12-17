@@ -149,25 +149,25 @@ tests/samples/<名前>/
 
 サンプルを書きながら決めたこと P1〜P39 は、すべて文書に入れた。この節は、番号から移した先の決定（持ち主ごとの `spec/decisions/` のケース）を引くためのもの（サンプルとその `README.md` は、P の番号で引いている）。`docs/decisions.md` から移した（決定 REPO_ADR127）。きっかけは、サンプル `shop-server` の「分かったこと」25（人が書く葉の op が、保存先のトランスパイラの API に縛られる）。決定を当てはめた形は、サンプル `tests/samples/shop-server/`（仕様と、手で書いた期待する出力）。
 
-文書に入れた分のうち、言語についての決定（LANG_ADR396〜LANG_ADR404、LANG_ADR179、LANG_ADR180）は実装も済んでいる。プラグイン、設定、生成するコードの形についての決定は、文書だけが先にあり、実装が追いつくまで、文書とコードの一致を見るテスト（`docs/testing.md`「文書とコードの一致」）は落ちる。
+文書に入れた分のうち、言語についての決定（LANG_ADR187、LANG_ADR190、LANG_ADR195、LANG_ADR224、LANG_ADR259、LANG_ADR404、LANG_ADR179）は実装も済んでいる。プラグイン、設定、生成するコードの形についての決定は、文書だけが先にあり、実装が追いつくまで、文書とコードの一致を見るテスト（`docs/testing.md`「文書とコードの一致」）は落ちる。
 
 | P | 移した先 |
 |---|---|
-| P1、P19、P28 | LANG_ADR396 |
-| P2、P3 | LANG_ADR397 |
-| P4 | LANG_ADR398 |
+| P1、P19、P28 | LANG_ADR187 |
+| P2、P3 | LANG_ADR190 |
+| P4 | LANG_ADR195 |
 | P5、P23 | `docs/requirements.md`「書き方の指針」 |
-| P6 | LANG_ADR399 |
+| P6 | LANG_ADR190 |
 | P7、P8 | MAIN_ADR32（P8 の「op は選ばれたものだけ」は、P11 が置き換えた: GO_ADR10） |
 | P9 | MAIN_ADR33 |
 | P10、P11 | GO_ADR10（GO_ADR68 を置き換えた） |
-| P12 | LANG_ADR400（基底が中身を出すことは GO_ADR10） |
-| P13、P14 | LANG_ADR401 |
+| P12 | LANG_ADR187（基底が中身を出すことは GO_ADR10） |
+| P13、P14 | LANG_ADR224 |
 | P15 | GOVALID_ADR1 |
 | P16 | MAIN_ADR34 |
 | P17、P18 | MAIN_ADR33 |
-| P20、P21、P22 | LANG_ADR402（P21 の「業務の名前を付けた分類が望ましい」は `docs/requirements.md`「書き方の指針」） |
-| P24、P25、P26、P27 | LANG_ADR403（基底が写す op の中身を出さないことは GO_ADR10） |
+| P20、P21、P22 | LANG_ADR259（P21 の「業務の名前を付けた分類が望ましい」は `docs/requirements.md`「書き方の指針」） |
+| P24、P25、P26、P27 | LANG_ADR259（基底が写す op の中身を出さないことは GO_ADR10） |
 | P29 | GO_ADR11 |
 | P30 | LANG_ADR179（Go の関数の形は GO_ADR11。外部の入出力をする op の書き方は `docs/requirements.md`「書き方の指針」） |
 | P31、P32 | GO_ADR12（P32 の「純粋で `throws` のない op は `error` を返さない」は GO_ADR11） |
@@ -175,8 +175,8 @@ tests/samples/<名前>/
 | P34 | GO_ADR14 |
 | P35 | GO_ADR13 |
 | P36 | REPO_ADR7（テストが先であることは REPO_ADR7） |
-| P37 | LANG_ADR18（途中の案「基底が op の先頭か終端で人の書いた処理を呼ぶ」「生成で担保するかテストで担保するかを選ぶ」は採らなかった） |
-| P38 | LANG_ADR19（Go での形は GO_ADR17） |
+| P37 | LANG_ADR17（途中の案「基底が op の先頭か終端で人の書いた処理を呼ぶ」「生成で担保するかテストで担保するかを選ぶ」は採らなかった） |
+| P38 | LANG_ADR17（Go での形は GO_ADR17） |
 | P39 | `docs/requirements.md`「書き方の指針」 |
 
 P8 と P18 は「仮の決定」として決めたもので、MAIN_ADR32 と MAIN_ADR33 に入れた後も、使ってみて見直す対象。

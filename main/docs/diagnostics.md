@@ -26,7 +26,7 @@ type Related struct {
 ```
 
 - `Code` は、エラーコード: 破られた要求のケースの名前（`<接頭語>_REQ<番号>`。書き方の持ち主は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。要求の持ち主は、診断を出すもので決まる。
-  - 本体（hozoc）が出す診断: 仕様の名前空間 `hozo.diagnostics` の、分類 `Rule`（言語と設定の規則。`main/spec/diagnostics/rule.hozo`）と `Hozoc`（マニフェスト、プラグインの応答、`hozoc tests`、言語サーバー、構文、ファイルの読み込み。`main/spec/diagnostics/hozoc.hozo`）のケース（決定 LANG_ADR412）。
+  - 本体（hozoc）が出す診断: 仕様の名前空間 `hozo.diagnostics` の、分類 `Rule`（言語と設定の規則。`main/spec/diagnostics/rule.hozo`）と `Hozoc`（マニフェスト、プラグインの応答、`hozoc tests`、言語サーバー、構文、ファイルの読み込み。`main/spec/diagnostics/hozoc.hozo`）のケース（決定 LANG_ADR109）。
   - プラグインが返した診断: そのプラグインの仕様の、要求のケース（`GOVALID_REQ8`）。トランスパイラが `emit` の応答の、語彙のプラグインが `read` の応答の、`errors` で返したコードと、`warnings` の要素に付けたコード（`plugins/language/docs/plugin-protocol.md`「emit」「read」）は、そのまま `Code` になる。
   - 要求のケースの名前でないコードは、「要求のケースの名前でないコード」の一つだけ。
 - `Severity` は、断り方の例外に付けたデコレータ `error` の、二つめの引数（書かなければ error。warning は `error.Severity.Warning`）。例外を持たない要求は、診断を出さない（計算や正規化で守るもの、文法で閉じるもの、ほかの要求が断るもの）。

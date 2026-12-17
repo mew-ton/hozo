@@ -25,7 +25,7 @@ namespace shop {
     calls priceOf, openOrders, addOrder, orders.post, billing.charge;
 
   // ir.md「op」の Op.extern と、main/docs/check.md「核の印 `@extern` の付いた op」: 本体も calls も持たない op は、葉ではなく、
-  // reads と effects を書ける。本体を持つ op は、読む状態と効果を本体から計算する（決定 LANG_ADR452）。@extern の op どうしは呼べる
+  // reads と effects を書ける。本体を持つ op は、読む状態と効果を本体から計算する（決定 LANG_ADR444）。@extern の op どうしは呼べる
   /** 既存の支払いの入口 */
   @extern("legacy/pay.go:Pay")
   fn legacyPay(order: Order): Order reads orders effects orders.post;

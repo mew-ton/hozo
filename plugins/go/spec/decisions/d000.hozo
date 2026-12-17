@@ -78,7 +78,7 @@ namespace hozo.decisions {
     GO_ADR19;
 
     /**
-     * 基底 `go` は、`New<Model>` を出さない: model から出すのは、構造体だけ。ハンドラと CLI の関数は、どの入力の model でも `var in <Model>`（零値）から始める。GOHTTP_ADR3 が未決に置いた「入力の初めの値」を閉じる。途中の案「基底が、すべての model に `New<Model>()` を出し、いつもそれを呼ぶ」は、LANG_ADR405 で既定値がなくなったので、採らなかった。あわせてなくなるもの: レコードリテラルと `bind` の、書かれていないフィールドに既定値を書く規則、`nullable` の状態を既定値を持つ位置に「値があるときだけ埋める」形、`types.go` の `ptr`、基底が避ける局所の名前 `m`（GO_ADR18 の（a））、`plugin/golang` の `PublicNewModel`、`go-valid` の GOVALID-2
+     * 基底 `go` は、`New<Model>` を出さない: model から出すのは、構造体だけ。ハンドラと CLI の関数は、どの入力の model でも `var in <Model>`（零値）から始める。GOHTTP_ADR3 が未決に置いた「入力の初めの値」を閉じる。途中の案「基底が、すべての model に `New<Model>()` を出し、いつもそれを呼ぶ」は、LANG_ADR259 で既定値がなくなったので、採らなかった。あわせてなくなるもの: レコードリテラルと `bind` の、書かれていないフィールドに既定値を書く規則、`nullable` の状態を既定値を持つ位置に「値があるときだけ埋める」形、`types.go` の `ptr`、基底が避ける局所の名前 `m`（GO_ADR18 の（a））、`plugin/golang` の `PublicNewModel`、`go-valid` の GOVALID-2
      *
      * この決定が一部を直す、ほかの持ち主の決定: GOHTTP_ADR3
      */
@@ -86,25 +86,25 @@ namespace hozo.decisions {
     GO_ADR20;
 
     /**
-     * Go の基底: `read` と効果は、状態の単位のメソッド（`read` は読む状態の単位の問い合わせ、効果は宛先の単位の命令。宛先の単位の決め方は、GO_ADR19 のまま）。N の `read` と効果のすべてを、配線が呼んでいるかによらず出す。配線は、それを呼ぶ（`o.users.UserByEmail(ctx, email)`）。直に呼ぶ組み込みの効果は、状態の単位の、形で決まる命令 `Post` / `Put` / `Delete`（配線が呼んでいる操作だけを出す）。葉の op の置き場は `Leaves` 一つで、**`SharedState` は、なくす**（二つの状態にまたがる処理は、二つの効果を呼ぶ配線）。例外の構造体は、引数ごとにフィールド一つ（`struct{ Value <型> }` は、なくす）で、`throw E(v)` は、そのリテラルを作る。コメントの `Reads:` は読む状態、`Effects:` は効果（直に呼んだものは `<状態>.<操作>`）で、区切りは `, `。GO_ADR19 の「葉の op の置き場を、直に持つ効果と直に読む状態で決める。分かれるなら `SharedState`」と、LANG_ADR21 の `Op.carried` を置き場に使うことを置き換える
+     * Go の基底: `read` と効果は、状態の単位のメソッド（`read` は読む状態の単位の問い合わせ、効果は宛先の単位の命令。宛先の単位の決め方は、GO_ADR19 のまま）。N の `read` と効果のすべてを、配線が呼んでいるかによらず出す。配線は、それを呼ぶ（`o.users.UserByEmail(ctx, email)`）。直に呼ぶ組み込みの効果は、状態の単位の、形で決まる命令 `Post` / `Put` / `Delete`（配線が呼んでいる操作だけを出す）。葉の op の置き場は `Leaves` 一つで、**`SharedState` は、なくす**（二つの状態にまたがる処理は、二つの効果を呼ぶ配線）。例外の構造体は、引数ごとにフィールド一つ（`struct{ Value <型> }` は、なくす）で、`throw E(v)` は、そのリテラルを作る。コメントの `Reads:` は読む状態、`Effects:` は効果（直に呼んだものは `<状態>.<操作>`）で、区切りは `, `。GO_ADR19 の「葉の op の置き場を、直に持つ効果と直に読む状態で決める。分かれるなら `SharedState`」と、LANG_ADR76 の `Op.carried` を置き場に使うことを置き換える
      *
-     * この決定が一部を直す、ほかの持ち主の決定: LANG_ADR21
+     * この決定が一部を直す、ほかの持ち主の決定: LANG_ADR76
      */
     @adr.accepted
     @adr.amends(Decision000.GO_ADR19)
     GO_ADR21;
 
     /**
-     * LANG_ADR25 の当てはめ: Go の基底が出す、仕様の宣言を写した関数（op の、`Ops` / `<Ns>Ops` / `Leaves` / 構造体 `ops` のメソッド、状態の単位のメソッド、分類の述語と判定関数 `Classify<C>`、継ぎ目のメソッドと `body`）は、どれも、最初の引数に `ctx context.Context` を取り、最後の戻り値に `error` を返す。純粋かどうかでも、`throws` の有無でも、形を分けない（GO_ADR11 の「純粋な op は取らない。純粋で例外のない op は `error` を返さない」を置き換える。GO_ADR11 の残り: 標準の `context.Context`、形は op の宣言だけで決まること、引数の並びを決めるのは基底だけであること、状態を `Get` で読むことは、変わらない）。純粋さ（LANG_ADR179）は、言語が割り出す事実として IR に残り、基底は読まない: op のコメントの「純粋（ctx を取らない）…」の行もなくす。`<Ns>Ops` のコメントの「相手の op の判定に従う」は、「相手の op の宣言だけで決まる」に直す。`New`、補助 `ptr`、union のマーカーメソッド、例外の `Error()` / `HozoException()` は、仕様の宣言を写した関数ではなく、形を変えない。`plugin/golang` は、いつも真になる `OpShape.Ctx` / `OpShape.Err` をなくす
+     * LANG_ADR22 の当てはめ: Go の基底が出す、仕様の宣言を写した関数（op の、`Ops` / `<Ns>Ops` / `Leaves` / 構造体 `ops` のメソッド、状態の単位のメソッド、分類の述語と判定関数 `Classify<C>`、継ぎ目のメソッドと `body`）は、どれも、最初の引数に `ctx context.Context` を取り、最後の戻り値に `error` を返す。純粋かどうかでも、`throws` の有無でも、形を分けない（GO_ADR11 の「純粋な op は取らない。純粋で例外のない op は `error` を返さない」を置き換える。GO_ADR11 の残り: 標準の `context.Context`、形は op の宣言だけで決まること、引数の並びを決めるのは基底だけであること、状態を `Get` で読むことは、変わらない）。純粋さ（LANG_ADR179）は、言語が割り出す事実として IR に残り、基底は読まない: op のコメントの「純粋（ctx を取らない）…」の行もなくす。`<Ns>Ops` のコメントの「相手の op の判定に従う」は、「相手の op の宣言だけで決まる」に直す。`New`、補助 `ptr`、union のマーカーメソッド、例外の `Error()` / `HozoException()` は、仕様の宣言を写した関数ではなく、形を変えない。`plugin/golang` は、いつも真になる `OpShape.Ctx` / `OpShape.Err` をなくす
      */
     @adr.accepted
     @adr.amends(Decision000.GO_ADR11)
     GO_ADR22;
 
     /**
-     * 述語で決まる分類の判定の誤り（述語の `error` と、`*runtime.ClassificationError`）は、配線が、ほかの呼び出しの失敗と同じに、`error` として返す。どの配線も `error` を返す（GO_ADR22）ので、返す先は、いつもある。基底は、`panic` を呼ぶコードを出さない（LANG_ADR182 の「判定の誤りを返す先がない配線は、`error` を返す形に変えず、`panic` する」を置き換える。LANG_ADR182 の、ケースは排他で全体を覆うことを述語を書く人が担保する、は変わらない）
+     * 述語で決まる分類の判定の誤り（述語の `error` と、`*runtime.ClassificationError`）は、配線が、ほかの呼び出しの失敗と同じに、`error` として返す。どの配線も `error` を返す（GO_ADR22）ので、返す先は、いつもある。基底は、`panic` を呼ぶコードを出さない（LANG_ADR190 の「判定の誤りを返す先がない配線は、`error` を返す形に変えず、`panic` する」を置き換える。LANG_ADR190 の、ケースは排他で全体を覆うことを述語を書く人が担保する、は変わらない）
      *
-     * この決定が一部を直す、ほかの持ち主の決定: LANG_ADR182
+     * この決定が一部を直す、ほかの持ち主の決定: LANG_ADR190
      */
     @adr.accepted
     GO_ADR23;
@@ -122,15 +122,13 @@ namespace hozo.decisions {
     GO_ADR25;
 
     /**
-     * 基底 `go` が出す、`disjoint` の形。全体を、`// disjoint` の一行と、一つの Go のブロックにする。ブロックのアームは、Go のブロック。文の一つのアームは、その文のまま、中に並べる。空の `val` は、名前ごとに、`var` の一行。LANG_ADR249 の、「アームごとに、Go のブロック」を、置き換える: 文の一つを、波括弧で包むのは、Go として、不自然（LANG_ADR37 の、「その言語として、自然な書き方」）。採らなかった案: どのアームも、Go のブロックに包む
-     *
-     * この決定が一部を直す、ほかの持ち主の決定: LANG_ADR249
+     * 基底 `go` が出す、`disjoint` の形。全体を、`// disjoint` の一行と、一つの Go のブロックにする。ブロックのアームは、Go のブロック。文の一つのアームは、その文のまま、中に並べる。空の `val` は、名前ごとに、`var` の一行。文の一つを波括弧で包むのは Go として不自然なため、アームごとに無条件で Go のブロックにはしない（LANG_ADR250 の「その言語として、自然な書き方」）。採らなかった案: どのアームも、Go のブロックに包む
      */
     @adr.accepted
     GO_ADR26;
 
     /**
-     * LANG_ADR38 の、入口の確かめを入れるのは、効果だけ。op と `read` の入口には、入れない: op に渡る値は、`match` の所で、同じ判定を、もう通っている。効果の入口が、葉の op が絞り込んだ型で返した値や、読んでから時間が経った行を、最後に確かめる所。op の中身には、立ち入らない。確かめに使うのは、今、基底が出している、分類ごとの判定の口（述語で決まる分類の `<C>Cases` と `Classify<C>`）。新しい口は、足さない。型で決まる分類は、値の型から決まるので、確かめは要らない（利用者の言葉: 「classify, match をしている前提なので、その payment がどの classify なのか、分類ごとにバリデーションを用意するインターフェースが機械的に用意できています。その中身をどうするかは、人力でも、デコレータから作ってもいい」）。述語の中身を、デコレータから作る語彙（判定の語彙。LANG_ADR440 の「選べる語彙」）は、R6 には、入れない: 要件としてだけ残し、形は、今は決めない（利用者の言葉: 「要件にだけ作っておいて、今は決めない」）。述語は、人か AI が書く（今のまま）
+     * LANG_ADR102 の、入口の確かめを入れるのは、効果だけ。op と `read` の入口には、入れない: op に渡る値は、`match` の所で、同じ判定を、もう通っている。効果の入口が、葉の op が絞り込んだ型で返した値や、読んでから時間が経った行を、最後に確かめる所。op の中身には、立ち入らない。確かめに使うのは、今、基底が出している、分類ごとの判定の口（述語で決まる分類の `<C>Cases` と `Classify<C>`）。新しい口は、足さない。型で決まる分類は、値の型から決まるので、確かめは要らない（利用者の言葉: 「classify, match をしている前提なので、その payment がどの classify なのか、分類ごとにバリデーションを用意するインターフェースが機械的に用意できています。その中身をどうするかは、人力でも、デコレータから作ってもいい」）。述語の中身を、デコレータから作る語彙（判定の語彙。LANG_ADR190 の「選べる語彙」）は、R6 には、入れない: 要件としてだけ残し、形は、今は決めない（利用者の言葉: 「要件にだけ作っておいて、今は決めない」）。述語は、人か AI が書く（今のまま）
      */
     @adr.accepted
     GO_ADR27;
@@ -142,9 +140,9 @@ namespace hozo.decisions {
     GO_ADR28;
 
     /**
-     * にせものに、呼び出しごとの結果を、言えるようにする: `ReturnsAt(n, v)` と `ThrowsAt(n, err)`（`n` は、何回目の呼び出しか。1 から数える）。その回だけ、言われた結果を返し、ほかの回は、今までどおり（`Returns` か `Throws`。言われていなければ、本物か、零値）。LANG_ADR46 のときに、聞かずに決めた「`Returns` と `Throws` は、すべての呼び出しに、同じ結果」に、足す。理由: 同じ流れの端（効果、外の仕組みの op）を、`try` の外と中の、両方で呼ぶ流れでは、「一度目は成功、二度目は失敗」と言えないと、人が書く、受ける道のケース（LANG_ADR279 の段 2 で入った）を、書く手がない（口に、メソッドは出るのに）。繰り返しの中で、流れの端を呼ぶ流れ（サンプル `shop-server` の `resendNotices`: 二通目で、失敗する）でも、同じ。採らなかった案: そういう道は、受ける道に数えない（口に、メソッドを出さない。その道は、どのテストにも通らない）
+     * にせものに、呼び出しごとの結果を、言えるようにする: `ReturnsAt(n, v)` と `ThrowsAt(n, err)`（`n` は、何回目の呼び出しか。1 から数える）。その回だけ、言われた結果を返し、ほかの回は、今までどおり（`Returns` か `Throws`。言われていなければ、本物か、零値）。LANG_ADR39 のときに、聞かずに決めた「`Returns` と `Throws` は、すべての呼び出しに、同じ結果」に、足す。理由: 同じ流れの端（効果、外の仕組みの op）を、`try` の外と中の、両方で呼ぶ流れでは、「一度目は成功、二度目は失敗」と言えないと、人が書く、受ける道のケース（LANG_ADR113 の段 2 で入った）を、書く手がない（口に、メソッドは出るのに）。繰り返しの中で、流れの端を呼ぶ流れ（サンプル `shop-server` の `resendNotices`: 二通目で、失敗する）でも、同じ。採らなかった案: そういう道は、受ける道に数えない（口に、メソッドを出さない。その道は、どのテストにも通らない）
      *
-     * この決定が一部を直す、ほかの持ち主の決定: LANG_ADR46
+     * この決定が一部を直す、ほかの持ち主の決定: LANG_ADR39
      */
     @adr.accepted
     GO_ADR29;
@@ -194,7 +192,7 @@ namespace hozo.decisions {
     GO_ADR38;
 
     /**
-     * 効果の入口の確かめの形（決定 LANG_ADR38、GO_ADR27 の、作るときに決めた細部）: 非公開の型 `checked<状態>State` が、状態の単位を包み、`New` が、渡された単位を、それで包む。`New` に渡す前の単位を、人のコードが直に呼べば、確かめは掛からない
+     * 効果の入口の確かめの形（決定 LANG_ADR102、GO_ADR27 の、作るときに決めた細部）: 非公開の型 `checked<状態>State` が、状態の単位を包み、`New` が、渡された単位を、それで包む。`New` に渡す前の単位を、人のコードが直に呼べば、確かめは掛からない
      *
      * 別の案: 配線の、効果を呼ぶ行の前に、確かめを書く。単位のメソッドを出す相乗りが、メソッドの中に書く（人が書いた単位には、掛からない）
      */
@@ -218,7 +216,7 @@ namespace hozo.decisions {
     GO_ADR42;
 
     /**
-     * 求めるテストが走ったかを、カバレッジのファイルで突き合わせる（決定 LANG_ADR42）ときの、Go のカバレッジのファイルの読み方: 最初の行が `mode: set` / `count` / `atomic` なら、読める形。同じ区切りが、二度出てくるとき（`-coverpkg` で、パッケージごとの実行をまとめたファイル）は、どれかの回数が 1 以上なら、実行済み。形の違う行は、誤り（終了コード 1）。import パスは、要求の `outputs` の `module` から作る（`go.mod` は、探さない。決定 LANG_ADR64、LANG_ADR74）。`-coverpkg` に、テストのパッケージが入っていなければ、TESTS_REQ1（走っていない、か、測っていない、の文面）
+     * 求めるテストが走ったかを、カバレッジのファイルで突き合わせる（決定 LANG_ADR39）ときの、Go のカバレッジのファイルの読み方: 最初の行が `mode: set` / `count` / `atomic` なら、読める形。同じ区切りが、二度出てくるとき（`-coverpkg` で、パッケージごとの実行をまとめたファイル）は、どれかの回数が 1 以上なら、実行済み。形の違う行は、誤り（終了コード 1）。import パスは、要求の `outputs` の `module` から作る（`go.mod` は、探さない。決定 LANG_ADR60、LANG_ADR39）。`-coverpkg` に、テストのパッケージが入っていなければ、TESTS_REQ1（走っていない、か、測っていない、の文面）
      *
      * 別の案: 形の違う行を、読み飛ばす。`-coverpkg` がないことを、別の診断にする。`go tool covdata` の、バイナリの形（`GOCOVERDIR`）も読む
      */
@@ -226,7 +224,7 @@ namespace hozo.decisions {
     GO_ADR44;
 
     /**
-     * 決定 LANG_ADR51: 呼ぶ先の名前空間（`store`）の、流れの端と継ぎ目の、にせものは、その名前空間の単位の、テストのパッケージに、基底が出す。入口の名前空間（`server`）のテストのパッケージが、それと、呼ぶ先の単位のパッケージを import する（テストのコードに限って、単位をまたぐ import が、生まれる。テストでない出力は、別の単位を import しない）
+     * 決定 LANG_ADR39: 呼ぶ先の名前空間（`store`）の、流れの端と継ぎ目の、にせものは、その名前空間の単位の、テストのパッケージに、基底が出す。入口の名前空間（`server`）のテストのパッケージが、それと、呼ぶ先の単位のパッケージを import する（テストのコードに限って、単位をまたぐ import が、生まれる。テストでない出力は、別の単位を import しない）
      *
      * 別の案: 入口の名前空間のテストのパッケージに、呼ぶ先の分のにせものも、まとめて出す（import は、呼ぶ先の単位のパッケージだけ）
      */
@@ -234,7 +232,7 @@ namespace hozo.decisions {
     GO_ADR45;
 
     /**
-     * 決定 LANG_ADR51: 外の仕組みの op（単位のない名前空間の op。`mailer.send`）のにせものも、`read fn`・`effect fn` と同じ形（返す値を、ケースごとに指定し、呼ばれたことを覚える）で、基底が作る
+     * 決定 LANG_ADR39: 外の仕組みの op（単位のない名前空間の op。`mailer.send`）のにせものも、`read fn`・`effect fn` と同じ形（返す値を、ケースごとに指定し、呼ばれたことを覚える）で、基底が作る
      *
      * 別の案: 人が、にせものを渡す
      */
@@ -258,7 +256,7 @@ namespace hozo.decisions {
     GO_ADR48;
 
     /**
-     * 本体のあるデコレータの、Go の出力（決定 LANG_ADR273〜LANG_ADR275、LANG_ADR52）: 外側のメソッドは、適用ごとに一つで、名前は、継ぎ目のメソッドの名前の、先頭を小文字にしたもの（`logoutServerAudited`）。置き場は `wiring.go`。値を返す op で、包んだ関数の呼び出し の後ろに文が続くときの、結果の変数は `result`。本体のあるデコレータを含むときの、コメントの言い方は「デコレータ」。単位のトランスパイラが、本体のあるデコレータに、継ぎ目を宣言していれば、基底の診断 GO-7（設定の診断 CFG-n には、しなかった: 本体があるかは、仕様を読まないと、分からない）
+     * 本体のあるデコレータの、Go の出力（決定 LANG_ADR281、LANG_ADR39）: 外側のメソッドは、適用ごとに一つで、名前は、継ぎ目のメソッドの名前の、先頭を小文字にしたもの（`logoutServerAudited`）。置き場は `wiring.go`。値を返す op で、包んだ関数の呼び出し の後ろに文が続くときの、結果の変数は `result`。本体のあるデコレータを含むときの、コメントの言い方は「デコレータ」。単位のトランスパイラが、本体のあるデコレータに、継ぎ目を宣言していれば、基底の診断 GO-7（設定の診断 CFG-n には、しなかった: 本体があるかは、仕様を読まないと、分からない）
      *
      * 別の案: 外側を、op の公開のメソッドに、じかに書く。診断を、`internal/project` の CFG-24 にする
      */
@@ -266,7 +264,7 @@ namespace hozo.decisions {
     GO_ADR50;
 
     /**
-     * 受けるケース（決定 LANG_ADR54）の、Go の形: テストの名前は、`<op の FQN>@<デコレータの FQN>/catches/<例外の名前>`（`catches` は、予約語なので、結果の名前と、当たらない）。その op の、計算した例外にない例外（DEC-16 の warning が出る適用）にも、テストを作る。一つの op に、同じデコレータを、二度付けたとき（`@repeatable`）は、継ぎ目が一つなので、受ける例外を、合わせる。`recovers` で、デコレータが `throws` を持たなければ、失敗が返らないことまで、確かめる（決定の「その例外が、返らない」より、強い）。`halts` では、受けた例外が、返らないことだけ（ほかの失敗は、見ない: `halts` の効果が、投げうる）。受けた例外が、そのデコレータの `throws` にもあるとき（DEC-6）は、「受けた例外が、返らない」を、確かめない
+     * 受けるケース（決定 LANG_ADR39）の、Go の形: テストの名前は、`<op の FQN>@<デコレータの FQN>/catches/<例外の名前>`（`catches` は、予約語なので、結果の名前と、当たらない）。その op の、計算した例外にない例外（DEC-16 の warning が出る適用）にも、テストを作る。一つの op に、同じデコレータを、二度付けたとき（`@repeatable`）は、継ぎ目が一つなので、受ける例外を、合わせる。`recovers` で、デコレータが `throws` を持たなければ、失敗が返らないことまで、確かめる（決定の「その例外が、返らない」より、強い）。`halts` では、受けた例外が、返らないことだけ（ほかの失敗は、見ない: `halts` の効果が、投げうる）。受けた例外が、そのデコレータの `throws` にもあるとき（DEC-6）は、「受けた例外が、返らない」を、確かめない
      *
      * 別の案: 名前を、`<op>@<デコレータ>/<例外の名前>.caught` のように、一段にする。DEC-16 の適用には、作らない。`recovers` は、どんなときも、受けた例外が返らないことだけを見る
      */
@@ -290,7 +288,7 @@ namespace hozo.decisions {
     GO_ADR55;
 
     /**
-     * union に入れる値（決定 LANG_ADR299）の、トランスパイラ `go` の形: IR の `arm` が指すアームが、マーカーを生やした構造体なら、式のまま。包む型なら `<Union><アーム名>{Value: <式>}`。`arm` を持つ文の式が、呼び出しか `match` なら、アームの型の途中の値 `v<n>` に受けてから、包む（`return 呼び出し` も、`return <呼び出し>` の形に、ならない）。文は、型を付ける形（`var x <union の型> = …`）。相乗りのプラグインは、配線を読まないので、変えていない
+     * union に入れる値（決定 LANG_ADR297）の、トランスパイラ `go` の形: IR の `arm` が指すアームが、マーカーを生やした構造体なら、式のまま。包む型なら `<Union><アーム名>{Value: <式>}`。`arm` を持つ文の式が、呼び出しか `match` なら、アームの型の途中の値 `v<n>` に受けてから、包む（`return 呼び出し` も、`return <呼び出し>` の形に、ならない）。文は、型を付ける形（`var x <union の型> = …`）。相乗りのプラグインは、配線を読まないので、変えていない
      *
      * 別の案: 包む関数を、union ごとに出す。構造体のアームも、包む型にそろえる
      */
@@ -363,12 +361,12 @@ namespace hozo.decisions {
      * 中身からアームに決めて読むこと、リテラルの型の項目（Go の構造体は、持たない）を書き、読むときに確かめること、元が日時の scalar を、
      * 元の型の JSON にすること。go-http は、基底が出したものを使う側。
      *
-     * この決定が一部を直す、ほかの持ち主の決定: LANG_ADR101
+     * この決定が一部を直す、ほかの持ち主の決定: LANG_ADR76
      *
      * @adr.context Go には、「この構造体か、あの構造体か」を言う型がない。基底は、union を、印のメソッドを持つインターフェースに写す。
      * インターフェースは、アームの一覧を持たないので、Go の標準の JSON の読み込みは、どのアームを作るかを、決められない。補う仕組みは、go-http
      * が、HTTP の入口のファイルの中に出していた（表 httpUnions、httpConsts、httpScalars と、それを読む補助）。しかし、この仕組みは、HTTP
-     * に固有のものではなく、Go の型の形（基底が決めたもの）から出る。IR を、基底の出力にする（LANG_ADR101）と、IR の、ほぼすべての値（宣言、型、文、
+     * に固有のものではなく、Go の型の形（基底が決めたもの）から出る。IR を、基底の出力にする（LANG_ADR76）と、IR の、ほぼすべての値（宣言、型、文、
      * 式）が、この仕組みを通る。
      * @adr.consequence 基底を並べた単位は、ほかのトランスパイラなしで、union を持つ型を、JSON で読み書きできる（IR の単位に、HTTP
      * のトランスパイラを並べなくてよい）。Go で、何を出すかの持ち主は、基底の要求（plugins/go/spec/go.hozo）。どの言語の基底も満たす、JSON
@@ -408,7 +406,7 @@ namespace hozo.decisions {
      * では、書かない（パッケージ runtime の MarshalJSON。plugins/go/spec/go.hozo の Requirement.GO_REQ5）。
      *
      * @adr.context 言語の基底への約束（language.contracts.Base.JSON）は、空の配列を、[] でも null でも書けると言う。IR は、空の列を、いつも []
-     * で書き、null を出さない（plugins/language/docs/ir.md「JSON」、LANG_ADR80）。IR の JSON を、基底 go の読み書きで書く（LANG_ADR101、GO_ADR64）には、
+     * で書き、null を出さない（plugins/language/docs/ir.md「JSON」、LANG_ADR80）。IR の JSON を、基底 go の読み書きで書く（LANG_ADR76、GO_ADR64）には、
      * 基底の書き方が、IR の決まりを満たす必要がある。この決定の前、基底 go は、Go の値がない配列（nil）を、null で書いていた。
      * @adr.consequence 基底 go が書く JSON は、union を持つ型でも、持たない型でも、空の配列が [] になる。約束は、変えない（[] は、
      * 約束が許す書き方の一つ）。読む側は、変わらない（null も、空の配列と読む）。
@@ -440,7 +438,7 @@ namespace hozo.decisions {
     GO_ADR68;
 
     /**
-     * 仕様の外の値（`ambient 名前: 型;`。ほかの持ち主の決定 LANG_ADR416）は、人が、その名前空間の型のパッケージ（`plugins/go/spec/go.hozo` の
+     * 仕様の外の値（`ambient 名前: 型;`。ほかの持ち主の決定 LANG_ADR456）は、人が、その名前空間の型のパッケージ（`plugins/go/spec/go.hozo` の
      * Requirement.GO_REQ2 の「型のパッケージ」）に置くファイル `ambient.go` に、Go の定数か変数として書く。生成したコードは、その名前を、直に使う。
      *
      * ```go
@@ -456,7 +454,7 @@ namespace hozo.decisions {
      * - 基底は、`ambient.go` という名前のファイルを、どの置き場にも出さない。hozoc は、前回書いたと記録したファイルだけを消すので、人のファイルは
      *   残る。
      *
-     * @adr.context ambient は、プログラムが動く間、一つに決まった、グローバルな値（LANG_ADR416）。人が書くものは、これまで、口（`Leaves`、状態の単位）を
+     * @adr.context ambient は、プログラムが動く間、一つに決まった、グローバルな値（LANG_ADR456）。人が書くものは、これまで、口（`Leaves`、状態の単位）を
      *   満たして `New` に渡す形だけで、生成の置き場に、人のファイルを置く形は、なかった。
      * @adr.consequence 書き忘れれば、生成したコードの、その名前の所で、`undefined` のコンパイルエラーになる。名前空間に、初めての関数を足して、
      *   型のパッケージが `types/` に動いたときは、人が、`ambient.go` を移す（移さなければ、コンパイルエラーで分かる）。テストで、値を差し替える
@@ -470,7 +468,7 @@ namespace hozo.decisions {
     GO_ADR69;
 
     /**
-     * 形と本体を持つ例外（ほかの持ち主の決定 LANG_ADR413）は、形の model の Go の型を元にした、定義した型（`type NotFound HttpError`）で、本体を
+     * 形と本体を持つ例外（ほかの持ち主の決定 LANG_ADR280）は、形の model の Go の型を元にした、定義した型（`type NotFound HttpError`）で、本体を
      * 訳した、作る関数 `New<例外>` を持つ。
      *
      * ```go
@@ -485,7 +483,7 @@ namespace hozo.decisions {
      *   `error` も、ない: 本体は、呼び出しを持たない）。中身は、本体を、配線と同じ規則（Requirement.GO_REQ8）で訳したもの。
      * - 配線の `throw NotFound(m)` は、`New<例外>` を呼んだ値を返す。葉の中身（人のコード）も、`New<例外>` で作る。
      * - 形と本体を省いた例外（引数だけの例外）は、今までどおり、引数ごとにフィールドを持つ構造体で、作る関数を、出さない。
-     * - 受けた例外の値（`e.f`。LANG_ADR467）は、`e` でありうる例外の型ごとの、型の switch で、途中の値に読む。
+     * - 受けた例外の値（`e.f`。LANG_ADR280）は、`e` でありうる例外の型ごとの、型の switch で、途中の値に読む。
      *
      * @adr.context 例外は、引数ごとにフィールドを持つ構造体で、配線も人も、構造体のリテラル（`Busy{Wait: w}`）で作っていた。形と本体を持つ例外は、
      *   形（model）が、作り方（引数）と別で、値は、本体が引数から作る。
@@ -493,7 +491,7 @@ namespace hozo.decisions {
      *   `HttpError` のメソッドを受け継がないので、例外のメソッド（`runtime.Exception` を満たすもの）は、例外の型に出す。人のコードが、構造体のリテラル
      *   で作れば、本体を通らない値ができる: 防ぐ形（フィールドを隠す）は、取らない（形を、通信と受ける側が、そのまま読むため）。
      *   作る関数は、`ctx` を取らず、`error` を返さない: 仕様の宣言を写した関数は、どれも `ctx` を取り `error` を返す、という決まり（`plugins/go/spec/go.hozo`
-     *   の Requirement.GO_REQ6 の「op の形」）の、ただ一つの例外になる。本体に呼び出しを書けないことは、言語の決まり（ほかの持ち主の決定 LANG_ADR413）で、
+     *   の Requirement.GO_REQ6 の「op の形」）の、ただ一つの例外になる。本体に呼び出しを書けないことは、言語の決まり（ほかの持ち主の決定 LANG_ADR280）で、
      *   失敗しないことは、中身を見て判定するのではなく、宣言の種類で決まる。
      * @adr.alternative 例外の構造体に、形の model を埋め込む（`type NotFound struct { HttpError }`）: JSON の形と、フィールドの読み方が、形の model と
      *   変わる
@@ -613,7 +611,7 @@ namespace hozo.decisions {
      * 基底 `go` の出力は、Go の慣習に寄せて置く: 名前空間一つを、パッケージ一つ（一つのディレクトリ）にし、生成したファイルと、人が書く
      * ファイルとテストを、同じパッケージに並べる。生成したファイルは、名前の末尾（`_gen.go`、テストは `_gen_test.go`）と、先頭の
      * `// Code generated … DO NOT EDIT.` で見分け、作り直すときは、それだけを書き換える。人が書くファイル（葉の op の中身、分類の判定、
-     * 一度だけ作った配線の実装。決定 LANG_ADR117）と、人が書くテスト（`_test.go`）は、同じパッケージの、ふつうのファイル。
+     * 一度だけ作った配線の実装。決定 LANG_ADR39）と、人が書くテスト（`_test.go`）は、同じパッケージの、ふつうのファイル。
      *
      * ```
      * shop/                                package shop
@@ -623,7 +621,7 @@ namespace hozo.decisions {
      *   wiring_flow_gen_test.go            生成: 流れのテスト（仕様が変わるたびに作り直す）
      *   leaves.go / leaves_test.go         人: 葉の op の中身と、その単体テスト
      *   classify.go / classify_test.go     人: 分類の判定と、ケースごとの単体テスト
-     *   classify_exclusive_gen_test.go     生成: 排他のテスト（決定 LANG_ADR122）
+     *   classify_exclusive_gen_test.go     生成: 排他のテスト（決定 LANG_ADR39）
      * ```
      *
      * - `export` のない op は、Go の非公開の名前で出す。別の名前空間（別のパッケージ）からは呼べず、同じパッケージのテストからは呼べる。
@@ -636,7 +634,7 @@ namespace hozo.decisions {
      * @adr.context 基底 `go` は、出力をディレクトリで分けていた: `out` の下は丸ごと生成（DO NOT EDIT）で、名前空間ごとに、入口のパッケージ、
      *   定義の内側のパッケージ（`inner`。`export` のない op も単独でテストできるようにするため）、型のパッケージ（`types`）、テストのパッケージ
      *   （`<名前空間>test`。テストの口、にせもの、テストの対応表）を持ち、人のコードとテストは、`out` の外の、別のパッケージから、生成した
-     *   パッケージを import していた（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2`、`Requirement.GO_REQ12`）。決定 LANG_ADR117 で、配線の
+     *   パッケージを import していた（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2`、`Requirement.GO_REQ12`）。決定 LANG_ADR39 で、配線の
      *   op の実装を、一度だけ作り、以後は人のものにしたので、丸ごと作り直す `out` の中には置けず、置き場がなかった。人が書くテストの置き場も、
      *   決めていなかった（#374）。
      * @adr.consequence 内側のパッケージ（`inner`）と、テストのパッケージ（`<名前空間>test`）は、なくなる。生成した出力のディレクトリは、人の
@@ -644,7 +642,7 @@ namespace hozo.decisions {
      *   生成物の一致の確かめ（`docs/testing.md`「生成物の一致」）は、生成したファイルだけを見る。テストの対応表の置き場、相乗りのファイルの
      *   名前の決まり（`Requirement.GO_REQ2` の「相乗りのファイル」）、サンプル（`tests/samples/shop-server` ほか）と hozoc 自身の自己生成の
      *   置き方は、作業で直す。人が書く葉の op の中身が、名前空間のパッケージに入るので、Go の上では、その名前空間が仕様の上で呼ばない
-     *   パッケージ（保存先など）も import できる。仕様の上の境界（決定 LANG_ADR429）を、どう確かめるかも、作業で決める（今は、サンプルの
+     *   パッケージ（保存先など）も import できる。仕様の上の境界（決定 LANG_ADR113）を、どう確かめるかも、作業で決める（今は、サンプルの
      *   人のテストが、`app` が保存先を import しないことを確かめている）。
      * @adr.alternative 今のまま、生成と人の置き場をディレクトリで分け、人の置き場を設定で指定する: 一度だけ作る配線の実装や、生成した
      *   テストが、同じパッケージの非公開の名前を使えず、パッケージが名前空間一つに四つになる。Go の慣習から外れる
@@ -654,7 +652,7 @@ namespace hozo.decisions {
     GO_ADR74;
 
     /**
-     * LANG_ADR129 の、Go への当てはめ。基底 `go` が出す、仕様の宣言を写した関数（GO_ADR22 が並べたもの: op のメソッド、状態の単位の
+     * LANG_ADR22 の、Go への当てはめ。基底 `go` が出す、仕様の宣言を写した関数（GO_ADR22 が並べたもの: op のメソッド、状態の単位の
      * メソッド、分類の述語と判定関数 `Classify<C>`、継ぎ目のメソッドと `body`）は、計算した例外か、計算した読む状態か効果があるとき
      * だけ、最後の戻り値に `error` を返す。どちらもなければ、戻り値は結果の型だけ（結果がなければ、戻り値はない）。最初の引数の
      * `ctx context.Context` は、GO_ADR22 のとおり、どの関数も取る。
@@ -666,8 +664,8 @@ namespace hozo.decisions {
      *
      * `error` を返さない関数が、仕様が言わない理由で失敗したら、人の中身は `panic` する。
      *
-     * @adr.context GO_ADR22 は、LANG_ADR25 に従い、仕様の宣言を写した関数のすべてに、`ctx` と `error` を同じ形で与え、純粋さ（LANG_ADR179）
-     *   も `throws` の有無も、形に使わなかった。LANG_ADR129 で、失敗を返す口は、宣言から計算した分で決めることになった。
+     * @adr.context GO_ADR22 は、LANG_ADR22 に従い、仕様の宣言を写した関数のすべてに、`ctx` と `error` を同じ形で与え、純粋さ（LANG_ADR179）
+     *   も `throws` の有無も、形に使わなかった。LANG_ADR22 で、失敗を返す口は、宣言から計算した分で決めることになった。
      * @adr.consequence GO_ADR22 のうち、`error` を、どの関数にも返させる部分が、なくなる。どの関数に `error` を付けるかは、IR の、計算した
      *   例外と、読む状態と、効果で決まり、純粋さ（`Signature.pure`）は使わない（純粋さは、印のデコレータ一つでも偽になり、失敗とは関係が
      *   ない）。分類の述語は、`bool` だけを返す。`ctx` を取らない形が要るなら、人が言う印（例: 語彙 `go` の `noContext`）として、後から
@@ -682,29 +680,29 @@ namespace hozo.decisions {
     GO_ADR75;
 
     /**
-     * Go の基底は、核の型 `bytes`（決定 LANG_ADR446）を、Go の `[]byte` に写す。`optional(bytes)` は、`array(T)` と同じく、そのまま
+     * Go の基底は、核の型 `bytes`（決定 LANG_ADR259）を、Go の `[]byte` に写す。`optional(bytes)` は、`array(T)` と同じく、そのまま
      * `[]byte` で、`nil` が「ない」。JSON の読み書きは、`encoding/json` の `[]byte` の扱いが、`language.contracts.Base.JSON` の形
-     * （RFC 4648 の 4 節の base64。決定 LANG_ADR130）と同じなので、基底は、手を加えない。
+     * （RFC 4648 の 4 節の base64。決定 LANG_ADR80）と同じなので、基底は、手を加えない。
      *
-     * @adr.context LANG_ADR446 で、核の型に `bytes` が加わった。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の型の表に、写し先が
+     * @adr.context LANG_ADR259 で、核の型に `bytes` が加わった。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の型の表に、写し先が
      *   なかった。
      * @adr.consequence 型の表に、`bytes` の行と、`optional(T)` の行の、そのまま写す型に `bytes` が加わる。`optional(bytes)` では、
      *   値がないこと（`nil`）と、長さ 0 のバイト列（`[]byte{}`）を、Go の上で区別する。
      * @adr.alternative `optional(bytes)` を `*[]byte` に写す: `array(T)` の `optional` と、扱いが分かれる
      * @adr.alternative `bytes` を `string` に写す（Go の `string` は、任意のバイトを持てる）: `encoding/json` が、正しくない UTF-8 を
-     *   置き換えて書くので、JSON の形が、LANG_ADR130 と合わない
+     *   置き換えて書くので、JSON の形が、LANG_ADR80 と合わない
      */
     @adr.accepted
     GO_ADR76;
 
     /**
-     * Go の基底は、形の語 `some<T>`（決定 LANG_ADR448）を、Go の `[]T` に写す（`list<T>` と同じ型）。`optional(some<T>)` も、
+     * Go の基底は、形の語 `some<T>`（決定 LANG_ADR259）を、Go の `[]T` に写す（`list<T>` と同じ型）。`optional(some<T>)` も、
      * `[]T` で、`nil` が「ない」（`array(T)` の `optional` と同じ）。JSON を読む所（パッケージ runtime の `UnmarshalJSON`）は、`some<T>` の
-     * 位置の空の配列と `null` を、読めない値として返す（`language.contracts.Base.JSON`。決定 LANG_ADR131）。状態の形 `some` の
+     * 位置の空の配列と `null` を、読めない値として返す（`language.contracts.Base.JSON`。決定 LANG_ADR80）。状態の形 `some` の
      * 状態の単位の、形で決まる問い合わせは、`IsOne(ctx context.Context) (bool, error)`（標準の分類 `some` の `One` なら真）と、
      * `Get(ctx context.Context) ([]T, error)`。
      *
-     * @adr.context LANG_ADR448 で、形の語 `some<T>` と、状態の形 `some` が加わった。`plugins/go/spec/go.hozo` の型の表と、
+     * @adr.context LANG_ADR259 で、形の語 `some<T>` と、状態の形 `some` が加わった。`plugins/go/spec/go.hozo` の型の表と、
      *   形で決まる問い合わせの表（`list`、`nullable`、`single`）に、その行がなかった。
      * @adr.consequence 型の表と、形で決まる問い合わせの表に、`some` の行が加わる。空でないことは、Go の型ではなく、値を
      *   作る所の検査と、生成するテスト（配線が、絞った値だけを渡すこと）で守る。`IsOne` は、`list` と `nullable` の `IsEmpty`
@@ -757,8 +755,8 @@ namespace hozo.decisions {
      * @adr.context `UnmarshalJSON` は、中に、union も、リテラルの型のフィールドを持つ model も、元が日時の核の型の scalar も
      *   持たない型を、`encoding/json` に、そのまま渡していた。それらを持つ型は、自分で辿っていたが、フィールドのキーがなければ、
      *   何も読まずに、零値のままにしていた。`encoding/json` は、キーのないフィールドと、`null` の値を、零値のままにし、キーを、
-     *   大文字と小文字を区別せずに比べる。`Base.JSON` が、省略可能でないフィールドのキーがない JSON（決定 LANG_ADR141）と、
-     *   省略可能でない位置の `null`（決定 LANG_ADR141）を、読めない値と決めたので、Go の構造体のフィールドが、省略可能か
+     *   大文字と小文字を区別せずに比べる。`Base.JSON` が、省略可能でないフィールドのキーがない JSON（決定 LANG_ADR80）と、
+     *   省略可能でない位置の `null`（決定 LANG_ADR80）を、読めない値と決めたので、Go の構造体のフィールドが、省略可能か
      *   どうかを、読むときに知る手段が要る。基底は、フィールドの型が省略可能なときだけ、タグに `,omitempty` を書いている
      *   （`plugins/go/spec/go.hozo` の `Requirement.GO_REQ3`）。`unknown`、union、インデックスの model は、省略可能でも、そうで
      *   なくても、同じ Go の型（`any`、インターフェース、マップ。同 `Requirement.GO_REQ4` の `optional(T)` の行）で、省略可能で
@@ -773,7 +771,7 @@ namespace hozo.decisions {
      *   フィールドは、中を開かずに、型の名前のキーの、一つのフィールドとして読み、タグの `,string` は、見ない。バイト列
      *   （`[]byte`）と、固定長の配列は、`encoding/json` に、そのまま渡す。同じキーが二度ある JSON は、今の実装では、後の値で
      *   読まれる（決まりでは、ない）。省略可能でない `unknown`、union、インデックスの model の位置の
-     *   `null` は、読めない値にならず、`nil` と読まれる: この位置では、`Base.JSON`（決定 LANG_ADR141）を満たしていない。
+     *   `null` は、読めない値にならず、`nil` と読まれる: この位置では、`Base.JSON`（決定 LANG_ADR80）を満たしていない。
      *   `go` が書いた零値の JSON は、`go` が読める。
      * @adr.alternative 省略可能でないフィールドの表を、基底が、型ごとに、パッケージ runtime に登録する（union のアームの表
      *   `RegisterJSONUnion` と同じ形）: 生成するコードが、model と例外の数だけ増え、タグと同じことを、二か所が言う
@@ -819,7 +817,7 @@ namespace hozo.decisions {
      * @adr.context `Requirement.GO_REQ8` は、`val x = match` のアームのブロックの `value` が `match` の式なら、`v<n>` に
      *   `val v<n> = match` と同じに受けてから、`x = v<n>` を書く、と決めている。どのアームも「返らない」`match` は、値を持たず、
      *   どの枝も関数を抜けるので、後ろの `x = v<n>` は、届かない行になる（`go vet` が、届かないコードとして断る）。IR は、
-     *   `return 式;` で終わるブロックの式を、「返らない」式でも `value` に持つ（決定 LANG_ADR144）ので、この形が、基底に届く。
+     *   `return 式;` で終わるブロックの式を、「返らない」式でも `value` に持つ（決定 LANG_ADR76）ので、この形が、基底に届く。
      *   内側のアームのブロックも、`return fail();` で終わるものは、その呼び出しを `value` に持つ。
      * @adr.consequence 「返らない」`match` を `value` に持つブロックの枝は、`var v<n>` の行も、`x = v<n>` の行も持たない。
      *   その `match` の分け方と、アームの本体は、`Requirement.GO_REQ8` の「match」の「アームの本体」の表の、`return match` の
@@ -897,7 +895,7 @@ namespace hozo.decisions {
      *
      * @adr.context `coalesce` の行は、結果を受ける `var v<n>` を置き、左の値が `nil` でなければ、その値を、`nil` なら、右の値を入れる、
      *   と決めていて、左の値の式が、名前かパスであることを、前提にしていた。言語は、左が、分類で絞り込んだ省略可能な型の `??` を
-     *   通す（`main/docs/types.md`「??」の 1。決定 LANG_ADR482）。`match` のアームの中の対象を、左に書くと、左の値の式は、
+     *   通す（`main/docs/types.md`「??」の 1。決定 LANG_ADR478）。`match` のアームの中の対象を、左に書くと、左の値の式は、
      *   絞り込んだ値の式（`Requirement.GO_REQ8` の「match」の「絞り込んだ値」）になり、型を変える式 `(*Email)(addr)` でありうる
      *   （決定 GO_ADR82）。
      * @adr.consequence 型を変える式は、一度だけ書く。左の値の式が、名前かパスなら、途中の値に受けない（`if note != nil { v0 = *note }`）。
@@ -1209,7 +1207,7 @@ namespace hozo.decisions {
      *   （union））によらず、`<対象> != nil` で確かめる。
      * - panic の値は、`*runtime.PredicateMismatchError`（`Classify` は分類の FQN、`Case` はアームが受けるケースの名前。二つ以上なら
      *   `, ` でつなぐ）。`error` を満たすが、仕様の例外（`runtime.Exception`）ではない。
-     * - 置く所は、アームの頭で、アームの本体だけが使う状態の `Get` より前（決定 LANG_ADR156）: 対象が、引数や `val` の値なら、
+     * - 置く所は、アームの頭で、アームの本体だけが使う状態の `Get` より前（決定 LANG_ADR102）: 対象が、引数や `val` の値なら、
      *   アームの、最初の文。対象が状態なら、その状態を、アームの頭で一度読む `Get`（決定 GO_ADR88）の、すぐ後ろ。
      * - 置くのは、本体が、絞り込んだ対象を使うアームだけ。
      * - 置くのは、食い違いが届くアームだけ: 絞り込みの種類が `predicate` の、値の分類と op の分類のケースと、述語で決まる状態の
@@ -1227,7 +1225,7 @@ namespace hozo.decisions {
      *
      * @adr.context 約束 `language.contracts.Base.PredicateMismatch` は、値の形で判る食い違い（省略可能を外す絞り込みで、値が
      *   ない。union を、アームの型に絞り込んで、値が、そのアームでない）で、基底が出したコードが、アームの頭で、その言語の、
-     *   実行時の例外に当たるもので止まり、アームの本体の効果が、一つも動かないことを求める（決定 LANG_ADR145）。基底 `go` は、
+     *   実行時の例外に当たるもので止まり、アームの本体の効果が、一つも動かないことを求める（決定 LANG_ADR102）。基底 `go` は、
      *   確かめるコードを出さず、アームの中で、絞り込んだ値を初めて使う式（`*<対象>`、`<対象>.(<型>)`）が、Go の panic になる
      *   ことに任せていた（以前の決定）。そのため、約束を、二点で満たしていなかった: 省略可能を外しても、Go の型が変わらない
      *   対象（並び、インデックスの model、union）は、panic する式がなく、値のない `nil` が、絞り込んだ型の値として、葉の op に
@@ -1304,7 +1302,7 @@ namespace hozo.decisions {
      *   最後のフィールドが、省略可能でない配列か、インデックスの model のときも、同じに包む（`Requirement.GO_REQ8` の「省略可能を通るパス」）。
      *
      * @adr.context 約束 `language.contracts.Base.JSON` は、`optional(T)` の値がないことと、空の配列、空のインデックスの model が、別の値で、
-     *   書いて読んでも変わらない、と言う（決定 LANG_ADR162）。基底 go は、`T[]?` の `nil` を「ない」としていたが、`MarshalJSON` は、
+     *   書いて読んでも変わらない、と言う（決定 LANG_ADR80）。基底 go は、`T[]?` の `nil` を「ない」としていたが、`MarshalJSON` は、
      *   タグ `,omitempty` のフィールドを、Go の標準の `encoding/json` と同じく、長さ 0 なら省いていた（`runtime` の `jsonEmpty`）ので、
      *   空の配列を書いて読むと「ない」になった。配線では、`val xs: T[];` を `var xs []T`（`nil`）で宣言し、一度も `collect` しなければ `nil` のまま、
      *   `T[]?` の位置に、そのまま置いていた。
@@ -1344,7 +1342,7 @@ namespace hozo.decisions {
 
     /**
      * `runtime.UnmarshalJSON`（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ5` の「読む側の決まり」）が、JSON を何で読むか
-     * （約束 `language.contracts.Base.JSON` の「読み手に任せる点」。決定 LANG_ADR167）:
+     * （約束 `language.contracts.Base.JSON` の「読み手に任せる点」。決定 LANG_ADR80）:
      *
      * - JSON の読み手は、Go の標準ライブラリの `encoding/json`。JSON の全体を、初めに `json.Valid` で確かめる。文字列（キーを
      *   含む）、数、真偽、日時の型の値と、`unknown`（`any`）の値の全体は、`encoding/json` で読む。
@@ -1354,9 +1352,9 @@ namespace hozo.decisions {
      *   が、後の値を残す。
      * - この読み方は、`runtime` のパッケージの説明（`plugins/go/runtime/doc.go`）にも書く。
      *
-     * @adr.context 以前の決定 は、決定 LANG_ADR167（同じ名前のキーを二度持つオブジェクトは、読めない値）に従い、runtime が
+     * @adr.context 以前の決定 は、決定 LANG_ADR80（同じ名前のキーを二度持つオブジェクトは、読めない値）に従い、runtime が
      *   キーと値に分けるときに重なりを確かめ（`jsonSplit`）、`unknown` の値は、`encoding/json` に渡す前に、中のオブジェクトを
-     *   入れ子の中まで確かめていた（`jsonUnique`）。決定 LANG_ADR167 は、重なりの読み方を、約束から外し、基底の読み方に任せた。
+     *   入れ子の中まで確かめていた（`jsonUnique`）。決定 LANG_ADR80 は、重なりの読み方を、約束から外し、基底の読み方に任せた。
      * @adr.consequence 同じキーを二度持つ JSON は、どの位置でも、後の値で読める（前の値が、型に合わなくても）。runtime から、
      *   `jsonUnique` は、なくなる。
      * @adr.alternative 重なりを、基底の読み方として、読めない値にし続ける: `encoding/json` に、そのまま渡す値の中は、後の値で
@@ -1366,7 +1364,7 @@ namespace hozo.decisions {
     GO_ADR97;
 
     /**
-     * 相手の入口（流れの端になる、別の名前空間の入口の op。決定 LANG_ADR358）の、Go のにせものは、名前空間ごと: 呼ぶ op が、どれも入口の名前空間だけを、にせものにする（`shop-server` の `client` → `server`）
+     * 相手の入口（流れの端になる、別の名前空間の入口の op。決定 LANG_ADR113）の、Go のにせものは、名前空間ごと: 呼ぶ op が、どれも入口の名前空間だけを、にせものにする（`shop-server` の `client` → `server`）
      *
      * 別の案: 入口の op を一つでも呼べば、名前空間ごと、にせものにする。口を、op ごとに分ける
      */
@@ -1409,7 +1407,7 @@ namespace hozo.decisions {
      * - 一つの口の中で、メソッドの名前が当たる仕様は、断る（`Requirement.GO_REQ16`）。
      * - 単位の対象でない `calls` の op は、口を取らない、ふつうの葉。
      *
-     * @adr.context 決定 LANG_ADR502 は、核の印 `extern` のない `calls` の op について、言語の基底が、`calls` に宣言した相手だけを渡す口と、
+     * @adr.context 決定 LANG_ADR444 は、核の印 `extern` のない `calls` の op について、言語の基底が、`calls` に宣言した相手だけを渡す口と、
      *   中身の枠を作り、宣言していない相手を呼ぶコードがコンパイルの誤りになる、と決めた。基底 `go` は、本体のない op を、すべて、`New` の
      *   引数 `leaves` に渡すインターフェース `Leaves` のメソッドにしていて、そのメソッドは、`ctx` と引数のほかに、何も受け取らなかった。
      *   人の中身が、ほかの op を呼ぶには、`New` が返す `Ops` を、自分で持つしかなかった。

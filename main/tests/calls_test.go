@@ -12,7 +12,7 @@ import (
 const callsCorpus = "corpus/calls"
 
 // TestCallsCorpusIR は、calls の op、implicit の付いた関数、デコレータの implicit calls、引数のデコレータ、付け先ごとに重ねたデコレータ、op の核の印 @extern
-// （決定 LANG_ADR430、LANG_ADR431、LANG_ADR444、LANG_ADR452、LANG_ADR502〜LANG_ADR504）が、IR（plugins/language/docs/ir.md の版 0.38）に載る形を、
+// （決定 LANG_ADR430、LANG_ADR281、LANG_ADR444、LANG_ADR76）が、IR（plugins/language/docs/ir.md の版 0.38）に載る形を、
 // main/tests/corpus/calls で確かめる。期待は、文書から手で書いた JSON で、宣言の JSON のうち、名指しした項目だけを、項目の順によらず比べる
 // （位置 span は、比べない）。サブテストの名前は main/tests/corpus/calls/README.md の「見出し → 構文」の表の見出し。
 func TestCallsCorpusIR(t *testing.T) {
@@ -190,7 +190,7 @@ func TestCallsCorpusIR(t *testing.T) {
 				"pure": false}`,
 		})
 		expectAbsent(t, pay, "shop.legacyPay", "body")
-		// 本体を持つ @extern の op（決定 LANG_ADR452）: 節を書かず、読む状態、効果、例外は、本体から計算する（配線の op と同じ）。
+		// 本体を持つ @extern の op（決定 LANG_ADR444）: 節を書かず、読む状態、効果、例外は、本体から計算する（配線の op と同じ）。
 		// 効果は辿る順（addOrder、legacyPay の orders.post）、例外は addOrder の Effect.throws、読む状態は legacyPay の R
 		place := programDecl(t, raw, "shop", "shop.legacyPlace")
 		expectKeys(t, place, map[string]string{

@@ -18,7 +18,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、設定の projects（main/docs/config.md「別の場所の定義」。決定 LANG_ADR494〜LANG_ADR496、MAIN_ADR418）: 別の
+// このファイルは、設定の projects（main/docs/config.md「別の場所の定義」。決定 LANG_ADR404、LANG_ADR76、MAIN_ADR418）: 別の
 // プロジェクトを、その hozo.toml で解析し、相手の export の宣言と、署名の宣言だけを、読む側の解析に足す。
 
 // other は、projects で読んだ相手のプロジェクト一つ。
@@ -102,7 +102,7 @@ func (p *Project) readProjects(opts Options) []diag.Diagnostic {
 		}
 		p.others = append(p.others, &other{root: root, dir: p.dirOf(root), proj: q, direct: true})
 	}
-	// 相手が読んでいる相手（決定 LANG_ADR495: その宣言も、読む）
+	// 相手が読んでいる相手（決定 LANG_ADR404: その宣言も、読む）
 	for _, o := range append([]*other(nil), p.others...) {
 		for _, t := range o.proj.others {
 			if p.otherAt(t.root) < 0 {
@@ -168,7 +168,7 @@ func indexOf(list []string, s string) int {
 	return -1
 }
 
-// carried は、このプロジェクトが、projects で読む側に渡す、自分の宣言（決定 LANG_ADR495）: FQN → 署名の宣言か。
+// carried は、このプロジェクトが、projects で読む側に渡す、自分の宣言（決定 LANG_ADR404）: FQN → 署名の宣言か。
 //
 //   - export の宣言（値は false）: export の op、型（model、scalar、union）、例外、分類、デコレータ。
 //   - 署名の宣言（値は true）: export の op の署名（Op.signature と、外から見た署名の、effects と reads）が名指しする、効果と状態。効果が書き込む状態と、
@@ -394,7 +394,7 @@ func (p *Project) addOthers(add func(*ast.File)) sema.Options {
 	return opts
 }
 
-// carrySignatures は、相手から読んだ op の Signature に、相手の解析が計算したものを置き（決定 LANG_ADR495）、その op の
+// carrySignatures は、相手から読んだ op の Signature に、相手の解析が計算したものを置き（決定 LANG_ADR404）、その op の
 // 名前空間の外から見た署名を、p.outer に置く。検査の計算（main/internal/check）は、それを、そのまま使う: op の名前空間から
 // 呼ぶ所では Signature、外から呼ぶ所では、外から見た署名（main/docs/config.md「別の場所の定義」）。
 func (p *Project) carrySignatures() {

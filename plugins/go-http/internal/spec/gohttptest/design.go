@@ -202,7 +202,7 @@ type Requirements interface {
 	GOHTTP_REQ3(t *testing.T)
 	// GOHTTP_REQ4 は、要求 hozo.gohttp.Requirement.GOHTTP_REQ4: インテグレーションテストの口。
 	//
-	// 経路の op（plugins/go-http/docs/plugin-go-http.md「対象」）ごとに、インテグレーションテストを受け取る口と、それを、HTTP の層を通して走らせる関数を出す（決定 LANG_ADR39、LANG_ADR41、LANG_ADR43〜LANG_ADR51）。何を、本物で通し、何を、にせものにするか、どのケースを、Hozo が作るかの決まりの持ち主は、`docs/test-conventions.md`「インテグレーションテスト」「インテグレーションテストの作り直し」。Hozo が担保することと、確かめる所は、同「担保すること」。この節が決めるのは、HTTP の層と、Go での形。期待する出力の実物は、サンプル `tests/samples/shop-server/` の `gen/go/server/servertest/http.go`。
+	// 経路の op（plugins/go-http/docs/plugin-go-http.md「対象」）ごとに、インテグレーションテストを受け取る口と、それを、HTTP の層を通して走らせる関数を出す（決定 LANG_ADR39）。何を、本物で通し、何を、にせものにするか、どのケースを、Hozo が作るかの決まりの持ち主は、`docs/test-conventions.md`「インテグレーションテスト」「インテグレーションテストの作り直し」。Hozo が担保することと、確かめる所は、同「担保すること」。この節が決めるのは、HTTP の層と、Go での形。期待する出力の実物は、サンプル `tests/samples/shop-server/` の `gen/go/server/servertest/http.go`。
 	//
 	// 人が書くのは、口を満たす型と、それを走らせる関数に渡す、一行のテスト:
 	//
@@ -210,7 +210,7 @@ type Requirements interface {
 	// func TestHTTP(t *testing.T) { servertest.RunHTTP(t, leaves, httpCases{}) }
 	// ```
 	//
-	// この節の細部は、決定 GOHTTP_ADR13、GOHTTP_ADR20、LANG_ADR360 が決めた。
+	// この節の細部は、決定 GOHTTP_ADR13、GOHTTP_ADR20、LANG_ADR39 が決めた。
 	//
 	// ### 置き場と名前
 	//
@@ -378,7 +378,7 @@ type Requirements interface {
 	// - 人か AI が書く出どころが増えるか、`@http.required` を初めて付ければ、`<Op>HTTPCases` のメソッドが一つ増え、口を満たしていた型は、`RunHTTP` に渡すところで、コンパイルできなくなる。Hozo が作れる出どころが増えたときは、テストが、増えるだけ。
 	// - `@http.*` の付かない `export` の op には、この口は、出ない（未決: #345）。
 	//
-	// この節の細部は、決定 GOHTTP_ADR12、GOHTTP_ADR15、LANG_ADR360 が決めた。
+	// この節の細部は、決定 GOHTTP_ADR12、GOHTTP_ADR15、LANG_ADR39 が決めた。
 	//
 	// ### request の組み立て
 	//
@@ -590,7 +590,7 @@ type Requirements interface {
 	// | それ以外（`@http.status` も `@http.badRequest` も持たない例外、保存先のエラー、中断を含むほかのエラー） | 500 | `{"error":"internal"}`（中身を出さない。`internal` は例外の FQN ではない） |
 	//
 	// - **`@http.badRequest(n, m)` は、op を呼ぶ前の失敗と同じ形で返す例外の印**（決定 HTTP_ADR23）。 例外を、通信の上では `http.BadRequest` として返す。`error` は例外の FQN ではないので、例外の名前空間を動かしても、通信の上の名前は変わらない。`violations` は、いつも `[]`。サーバーの補助が、op を呼ぶ前の失敗を、仕様の例外として投げるときに使う（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「補助の設計」）。書いたものの整合（`@http.status` と一緒に書かないこと、n の範囲、m の中の名前）は、語彙のプラグイン http が確かめる（plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ23〜HTTP_REQ25）。
-	// - ステータスは、例外ごとに一つで、`@http.status` の引数は、列挙 `http.Status`（決定 HTTP_ADR31、LANG_ADR466。作業: #303）。
+	// - ステータスは、例外ごとに一つで、`@http.status` の引数は、列挙 `http.Status`（決定 HTTP_ADR31、LANG_ADR297。作業: #303）。
 	// - 例外の FQN は、その例外を宣言した名前空間の名前を含む（`type.Unauthorized`）。例外を別の名前空間に移すと、通信の上の名前が変わる。
 	// - 経路にない request と、メソッドの合わない request への応答の本文は、決めない（ステータスは 404 と 405。本文は、サーバーの実装のもの: `go-http` は plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2）。
 	// 指している設計: なし

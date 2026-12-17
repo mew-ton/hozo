@@ -24,7 +24,7 @@ type Ops interface {
 	//    plugins/language/docs/plugin-protocol.md「語彙のプラグイン」: 仕様が使っている語彙のもの。単位がなくても、頼む）。その応答に error がなければ、
 	//    使うプラグインごとに一回、direction "emit" を送る（相手と、受け持つ出力は、同「起動」）。どちらの応答も、返った errors を error の
 	//    診断として、warnings を warning の診断（コードは、要素の code。なければ PLG_REQ4）として、足す（同じ診断は、一度だけ。同「emit」）。語彙の使い方の誤り（HTTP_REQ11 など）と、
-	//    トランスパイラが返す誤り（GOHTTP_REQ13 など）は、ここで出る（決定 LANG_ADR55、LANG_ADR57、LANG_ADR61）。返ったファイルは、書かない: 同じ実行の、
+	//    トランスパイラが返す誤り（GOHTTP_REQ13 など）は、ここで出る（決定 LANG_ADR57、LANG_ADR58）。返ったファイルは、書かない: 同じ実行の、
 	//    後の段（collectOutputs、matchTests）が使う。プラグインの異常終了は Crashed、形の違う応答は MalformedOutput。
 	// 5. error が一つでもあれば、例外（値は error と warning のすべて）。設定かマニフェストの error（CFG_REQ*、MAN_REQ*）が一つでもあれば
 	//    ConfigInvalid、ただし、それがすべて CFG_REQ9 なら LanguageMismatch。それ以外は CheckFailed。error がなければ CheckResult（warning）。
@@ -50,7 +50,7 @@ type Ops interface {
 	// 返すのは、warning だけの結果（written も removed も空）。プラグインは、起動しない。ファイルには触れない。
 	// hozo.toml がなければ、集めるものがなく、検査の warning だけを返す。
 	// 配線でなく葉なのは、この宣言を書いた当時、配線が、並びのリテラルも、並びの写しも書けなかったため。並びのリテラルは、言語に入った
-	// （決定 LANG_ADR304、LANG_ADR418）。配線で書き直すのは、未決: #136。
+	// （決定 LANG_ADR297）。配線で書き直すのは、未決: #136。
 	//
 	// 引数:
 	//   - in: ユースケースの入力
@@ -70,7 +70,7 @@ type Ops interface {
 	// PlannedChanges は書き出す予定を、結果の形にする: written は、書く予定のファイルのパス（内容が同じで、書き直さないものも入る）。removed は、空
 	// （消すファイルは、今の生成したファイルを読まないと決まらないので、決めない）。ファイルには触れない。
 	// 配線でなく葉なのは、この宣言を書いた当時、配線が、並びのリテラルも、並びの写しも書けなかったため。並びのリテラルは、言語に入った
-	// （決定 LANG_ADR304、LANG_ADR418）。配線で書き直すのは、未決: #136。
+	// （決定 LANG_ADR297）。配線で書き直すのは、未決: #136。
 	//
 	// 引数:
 	//   - plan: 書き出す予定
@@ -230,7 +230,7 @@ type Leaves interface {
 	//    plugins/language/docs/plugin-protocol.md「語彙のプラグイン」: 仕様が使っている語彙のもの。単位がなくても、頼む）。その応答に error がなければ、
 	//    使うプラグインごとに一回、direction "emit" を送る（相手と、受け持つ出力は、同「起動」）。どちらの応答も、返った errors を error の
 	//    診断として、warnings を warning の診断（コードは、要素の code。なければ PLG_REQ4）として、足す（同じ診断は、一度だけ。同「emit」）。語彙の使い方の誤り（HTTP_REQ11 など）と、
-	//    トランスパイラが返す誤り（GOHTTP_REQ13 など）は、ここで出る（決定 LANG_ADR55、LANG_ADR57、LANG_ADR61）。返ったファイルは、書かない: 同じ実行の、
+	//    トランスパイラが返す誤り（GOHTTP_REQ13 など）は、ここで出る（決定 LANG_ADR57、LANG_ADR58）。返ったファイルは、書かない: 同じ実行の、
 	//    後の段（collectOutputs、matchTests）が使う。プラグインの異常終了は Crashed、形の違う応答は MalformedOutput。
 	// 5. error が一つでもあれば、例外（値は error と warning のすべて）。設定かマニフェストの error（CFG_REQ*、MAN_REQ*）が一つでもあれば
 	//    ConfigInvalid、ただし、それがすべて CFG_REQ9 なら LanguageMismatch。それ以外は CheckFailed。error がなければ CheckResult（warning）。
@@ -256,7 +256,7 @@ type Leaves interface {
 	// 返すのは、warning だけの結果（written も removed も空）。プラグインは、起動しない。ファイルには触れない。
 	// hozo.toml がなければ、集めるものがなく、検査の warning だけを返す。
 	// 配線でなく葉なのは、この宣言を書いた当時、配線が、並びのリテラルも、並びの写しも書けなかったため。並びのリテラルは、言語に入った
-	// （決定 LANG_ADR304、LANG_ADR418）。配線で書き直すのは、未決: #136。
+	// （決定 LANG_ADR297）。配線で書き直すのは、未決: #136。
 	//
 	// 引数:
 	//   - in: ユースケースの入力
@@ -268,7 +268,7 @@ type Leaves interface {
 	// PlannedChanges は書き出す予定を、結果の形にする: written は、書く予定のファイルのパス（内容が同じで、書き直さないものも入る）。removed は、空
 	// （消すファイルは、今の生成したファイルを読まないと決まらないので、決めない）。ファイルには触れない。
 	// 配線でなく葉なのは、この宣言を書いた当時、配線が、並びのリテラルも、並びの写しも書けなかったため。並びのリテラルは、言語に入った
-	// （決定 LANG_ADR304、LANG_ADR418）。配線で書き直すのは、未決: #136。
+	// （決定 LANG_ADR297）。配線で書き直すのは、未決: #136。
 	//
 	// 引数:
 	//   - plan: 書き出す予定

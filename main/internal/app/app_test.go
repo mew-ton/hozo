@@ -1471,7 +1471,7 @@ func TestEmitUnits(t *testing.T) {
 			if c.index == 3 && (len(cfg.Options) != 0 || len(cfg.Seams) != 0) {
 				t.Errorf("%s: options = %v, seams = %v", c.name, cfg.Options, cfg.Seams)
 			}
-			// 言語固有のオプションも、単位のすべてのトランスパイラに、トランスパイラの名前ごとに渡る（plugin-protocol.md「マニフェスト」、決定 LANG_ADR164）。
+			// 言語固有のオプションも、単位のすべてのトランスパイラに、トランスパイラの名前ごとに渡る（plugin-protocol.md「マニフェスト」、決定 LANG_ADR17）。
 			// 書いていないトランスパイラ（api）の鍵は、ない
 			if c.index == 1 && (cfg.LanguageOptions["rider"]["level"] != float64(2) || len(cfg.LanguageOptions) != 1) {
 				t.Errorf("%s: languageOptions = %v", c.name, cfg.LanguageOptions)

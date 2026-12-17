@@ -7,7 +7,7 @@ import (
 )
 
 // このファイルは、デコレータの implicit calls（main/docs/grammar.md「decorator の宣言」、main/docs/check.md「デコレータが運ぶ `implicit calls`」。
-// 決定 LANG_ADR430、LANG_ADR503、LANG_ADR504）: 宣言の側の相手の解決と、付けた先に運ぶ呼び出し（carried.calls）。
+// 決定 LANG_ADR430、LANG_ADR76）: 宣言の側の相手の解決と、付けた先に運ぶ呼び出し（carried.calls）。
 
 // callCarrier は、デコレータの implicit calls が運ぶ呼び出しを集める宣言一つ（op、read、effect）。
 type callCarrier struct {

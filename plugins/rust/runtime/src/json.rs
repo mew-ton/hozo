@@ -4,7 +4,7 @@
 //! 基底は、model、scalar、union ごとに、[`Json`] の `impl` を出す。このモジュールは、基底が出さない型の `impl` と、
 //! 生成した `impl` が呼ぶ関数と、読み書きの入口（[`to_string`]、[`to_vec`]、[`from_str`]、[`from_slice`]）を持つ。
 //!
-//! JSON を何で読むか（`Requirement.RUST_REQ5` の「何で読むか」。決定 LANG_ADR167、RUST_ADR14）: 読み手は、`serde_json`。
+//! JSON を何で読むか（`Requirement.RUST_REQ5` の「何で読むか」。決定 LANG_ADR80、RUST_ADR14）: 読み手は、`serde_json`。
 //! 文字列の中の、字にならない並び（片方だけのサロゲート、UTF-8 として正しくないバイト）と、入れ子の深さの上限は、`serde_json` の
 //! 扱い。同じキーを二度持つオブジェクトは、後の値を読む: model、インデックスの model、`unknown`、union のアームを決める印のキーと
 //! 決め手のキーの、どれも。model とインデックスの model は、キーが出るたびに、値を、その位置の型で読むので、前の値も、型に
@@ -117,7 +117,7 @@ macro_rules! plain {
 
 plain!(String, bool);
 
-/// `float`: 数でない値（`NaN`、無限）は、書けない（誤りを返す。約束 `Base.JSON`。決定 LANG_ADR159）。
+/// `float`: 数でない値（`NaN`、無限）は、書けない（誤りを返す。約束 `Base.JSON`。決定 LANG_ADR80）。
 impl Json for f64 {
     fn write<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         if !self.is_finite() {
@@ -131,7 +131,7 @@ impl Json for f64 {
     }
 }
 
-/// `int`: 整数の形の数（小数点も指数も持たない数）だけを、64 ビットの範囲で読む。`-0` は 0（約束 `Base.JSON`。決定 LANG_ADR157）。
+/// `int`: 整数の形の数（小数点も指数も持たない数）だけを、64 ビットの範囲で読む。`-0` は 0（約束 `Base.JSON`。決定 LANG_ADR80）。
 impl Json for i64 {
     fn write<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         s.serialize_i64(*self)
@@ -347,7 +347,7 @@ fn literal(json: &str) -> Option<serde_json::Value> {
 }
 
 // 値が、リテラルと同じか。数は、10 進の数の値として、丸めずに比べる（[`number_key`]。約束 `Base.JSON` の、リテラルの型の行。
-// 決定 LANG_ADR160）: `2` は、`2.0` とも `2e0` とも同じで、`2.0000000000000001` とは違う。
+// 決定 LANG_ADR80）: `2` は、`2.0` とも `2e0` とも同じで、`2.0000000000000001` とは違う。
 fn same(v: &serde_json::Value, json: &str) -> bool {
     let Some(want) = literal(json) else {
         return false;
@@ -984,7 +984,7 @@ mod tests {
         }
     }
 
-    // 約束 `Base.JSON` の `datetime` の行（決定 LANG_ADR161）: RFC 3339 でない形と、小文字の `t`、`z`、秒の `60` は、読めない値。
+    // 約束 `Base.JSON` の `datetime` の行（決定 LANG_ADR80）: RFC 3339 でない形と、小文字の `t`、`z`、秒の `60` は、読めない値。
     // plugins/go/runtime の json_test.go の TestUnmarshalJSONDatetimeForm と、同じ値
     #[test]
     fn datetime_outside_the_form_is_unreadable() {
@@ -1000,7 +1000,7 @@ mod tests {
         }
     }
 
-    // 約束 `Base.JSON` の `float` の行（決定 LANG_ADR159）。plugins/go/runtime の json_test.go の TestJSONNonFiniteFloats と、同じ値
+    // 約束 `Base.JSON` の `float` の行（決定 LANG_ADR80）。plugins/go/runtime の json_test.go の TestJSONNonFiniteFloats と、同じ値
     #[test]
     fn non_finite_floats_cannot_be_written() {
         for f in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
@@ -1170,7 +1170,7 @@ mod tests {
         assert!(!same(&serde_json::json!(9007199254740993i64), "9007199254740992"));
     }
 
-    // 約束 `Base.JSON` の、リテラルの型の行（決定 LANG_ADR160）。plugins/go/runtime の json_test.go の
+    // 約束 `Base.JSON` の、リテラルの型の行（決定 LANG_ADR80）。plugins/go/runtime の json_test.go の
     // TestJSONSameComparesNumbersExactly と、同じ値
     #[test]
     fn literal_numbers_are_compared_exactly() {
@@ -1873,7 +1873,7 @@ mod tests {
         );
     }
 
-    // 約束 `Base.JSON` の `int` と `duration` の行（決定 LANG_ADR157）。union が預かった値からも、確かめる。plugins/go/runtime の
+    // 約束 `Base.JSON` の `int` と `duration` の行（決定 LANG_ADR80）。union が預かった値からも、確かめる。plugins/go/runtime の
     // json_test.go の TestUnmarshalJSONIntegers と、同じ値
     #[test]
     fn integers_read_only_the_integer_form() {
@@ -1910,7 +1910,7 @@ mod tests {
         }
     }
 
-    // 約束 `Base.JSON` の `unknown` の行（決定 LANG_ADR157）。union が預かった値の中でも、確かめる
+    // 約束 `Base.JSON` の `unknown` の行（決定 LANG_ADR80）。union が預かった値の中でも、確かめる
     #[test]
     fn unknown_numbers_keep_their_digits() {
         let exponent = |s: &str| s.replace('E', "e").replace("e+", "e");

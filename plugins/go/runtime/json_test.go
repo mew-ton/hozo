@@ -499,7 +499,7 @@ func TestMarshalJSONOfHandMadeNumber(t *testing.T) {
 	}
 }
 
-// 約束 Base.JSON の int と duration の行（決定 LANG_ADR157）。plugins/rust/runtime の src/json.rs の
+// 約束 Base.JSON の int と duration の行（決定 LANG_ADR80）。plugins/rust/runtime の src/json.rs の
 // integers_read_only_the_integer_form と、同じ値
 func TestUnmarshalJSONIntegers(t *testing.T) {
 	for in, want := range map[string]int64{`-0`: 0, `0`: 0, `7`: 7, `9223372036854775807`: 9223372036854775807, `-9223372036854775808`: -9223372036854775808} {
@@ -553,7 +553,7 @@ func TestUnmarshalJSONDatetimeFraction(t *testing.T) {
 	}
 }
 
-// 約束 Base.JSON の datetime の行（決定 LANG_ADR161）: RFC 3339 でない形と、小文字の t、z、秒の 60 は、読めない値
+// 約束 Base.JSON の datetime の行（決定 LANG_ADR80）: RFC 3339 でない形と、小文字の t、z、秒の 60 は、読めない値
 // （time.Time と、元が datetime の scalar）。plugins/rust/runtime の src/json.rs の datetime_outside_the_form_is_unreadable と、同じ値
 func TestUnmarshalJSONDatetimeForm(t *testing.T) {
 	for _, in := range []string{`"2024-01-02T03:04:05,5Z"`, `"2024-01-02T3:04:05Z"`, `"2024-01-02T03:04:05+09:60"`, `"2024-01-02T03:04:05+24:00"`, `"2024-01-02t03:04:05z"`, `"2024-01-02T03:04:60Z"`} {
@@ -568,7 +568,7 @@ func TestUnmarshalJSONDatetimeForm(t *testing.T) {
 	}
 }
 
-// 約束 Base.JSON の float の行（決定 LANG_ADR159）。plugins/rust/runtime の src/json.rs の non_finite_floats_cannot_be_written と、
+// 約束 Base.JSON の float の行（決定 LANG_ADR80）。plugins/rust/runtime の src/json.rs の non_finite_floats_cannot_be_written と、
 // 同じ値
 func TestJSONNonFiniteFloats(t *testing.T) {
 	for _, f := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
@@ -591,7 +591,7 @@ func TestJSONNonFiniteFloats(t *testing.T) {
 	}
 }
 
-// 約束 Base.JSON の、リテラルの型の行（決定 LANG_ADR160）。plugins/rust/runtime の src/json.rs の
+// 約束 Base.JSON の、リテラルの型の行（決定 LANG_ADR80）。plugins/rust/runtime の src/json.rs の
 // literal_numbers_are_compared_exactly と、同じ値
 func TestJSONSameComparesNumbersExactly(t *testing.T) {
 	for _, c := range [][2]string{{`2`, `2`}, {`2.0`, `2`}, {`2e0`, `2`}, {`20e-1`, `2`}, {`0.50`, `0.5`}, {`5E-1`, `0.5`}, {`-0`, `0`}, {`0e99999999999999999999`, `0`}, {`9007199254740993`, `9007199254740993`}, {`123456789012345678901234567890`, `123456789012345678901234567890`}} {

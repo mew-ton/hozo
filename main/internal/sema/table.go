@@ -81,7 +81,7 @@ type symbol struct {
 	// derivedDone は `is X omit` の展開が済んだか（finalizeDerived）。
 	derivedDone bool
 	// overloads は、表に残ったデコレータの宣言（名前の表の側）が持つ、同じ名前で付け先ごとに並べた宣言の列（自分を先頭に含む。
-	// 決定 LANG_ADR431、main/docs/resolve.md「名前空間の併合と重複」）。並べた宣言がなければ nil。
+	// 決定 LANG_ADR281、main/docs/resolve.md「名前空間の併合と重複」）。並べた宣言がなければ nil。
 	overloads []*symbol
 }
 
@@ -238,7 +238,7 @@ func (a *analyzer) declare(ns *namespace, d ast.Decl, file source.FileID) {
 	}
 }
 
-// overloadable は、同じ名前の宣言 s を、表に残った prev（と、それに並べた宣言）に並べられるか（Rule.RES_REQ6。決定 LANG_ADR431）:
+// overloadable は、同じ名前の宣言 s を、表に残った prev（と、それに並べた宣言）に並べられるか（Rule.RES_REQ6。決定 LANG_ADR281）:
 // どちらもデコレータの宣言で、名前付きのデコレータでなく、付け先が、並べたどの宣言とも、一つも重ならない。
 func (a *analyzer) overloadable(prev, s *symbol) bool {
 	if prev.kind != kindDecorator || s.kind != kindDecorator || prev.external != s.external || prev.vocab != s.vocab {

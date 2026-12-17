@@ -584,7 +584,7 @@ type Scalar struct {
 	Exported bool `json:"exported"`
 	// `ambient` の型（`ambient scalar`。main/docs/types.md「型の種類」の「ambient の型」）なら true。ほかの scalar は、持たない
 	Ambient *bool `json:"ambient,omitempty"`
-	// core か、別の scalar への ref。元のない `ambient` の型は、持たない（決定 LANG_ADR133）
+	// core か、別の scalar への ref。元のない `ambient` の型は、持たない（決定 LANG_ADR76）
 	Base Type `json:"base,omitempty"`
 }
 
@@ -694,12 +694,12 @@ type Effect struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// `implicit effect fn` か（決定 LANG_ADR430、LANG_ADR503、LANG_ADR504）。真なら target と writes を持たない
+	// `implicit effect fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら target と writes を持たない
 	Implicit bool `json:"implicit"`
 	// 効果が受け取る値（`effect fn e(order: Order): effects …;`）。なければ空（JSON では []）
 	Params []OpParam `json:"params"`
 	// この効果が投げうる例外の FQN（`: throws E effects …`。main/docs/check.md「read と効果」）。ユニオンは展開済み。付いたデコレータ（と引数のデコレータ）の
-	// `implicit calls` から伝わる例外も含む（決定 LANG_ADR503）。書いた順で、なければ空（JSON では []）。投げたとき、その効果は、起きていない
+	// `implicit calls` から伝わる例外も含む（決定 LANG_ADR430）。書いた順で、なければ空（JSON では []）。投げたとき、その効果は、起きていない
 	Throws []string `json:"throws"`
 	// 宛先。一つだけ（main/docs/check.md「状態の形」の「効果の宛先」）。implicit が真なら、ない
 	Target EffectTarget `json:"target,omitempty"`
@@ -707,7 +707,7 @@ type Effect struct {
 	Writes []string `json:"writes,omitempty"`
 	// 行の遷移（`as` の節。main/docs/check.md「行の遷移」）。書いていなければ、ない。持つのは、target が BuiltinTarget の効果だけ
 	Row *RowTransition `json:"row,omitempty"`
-	// 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR504）
+	// 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR76）
 	Carried CarriedCalls `json:"carried"`
 }
 
@@ -773,7 +773,7 @@ type Read struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/docs/ir.md「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// `implicit read fn` か（決定 LANG_ADR430、LANG_ADR503、LANG_ADR504）。真なら state を持たない
+	// `implicit read fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら state を持たない
 	Implicit bool `json:"implicit"`
 	// 読むときに受け取る値。なければ空（JSON では []）
 	Params []OpParam `json:"params"`
@@ -781,7 +781,7 @@ type Read struct {
 	Returns Type `json:"returns"`
 	// 読む基底の状態の FQN。宛先は一つだけ（main/docs/check.md「read の宛先」）。implicit が真なら、ない
 	State *string `json:"state,omitempty"`
-	// 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR504）
+	// 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR76）
 	Carried CarriedCalls `json:"carried"`
 }
 
@@ -908,7 +908,7 @@ type Decorator struct {
 	Reads []ReadRef `json:"reads"`
 	// `effects` の節の要素（同じ。ユニオンは展開済み）。any effect の引数は NamedEffect の effect に "$param:名前"
 	Effects []EffectRef `json:"effects"`
-	// `implicit calls` の節の相手（書かれた順、重複は最初の出現に寄せる。ProceedCallee は入らない）。なければ空（JSON では []）。決定 LANG_ADR430、LANG_ADR503、LANG_ADR504
+	// `implicit calls` の節の相手（書かれた順、重複は最初の出現に寄せる。ProceedCallee は入らない）。なければ空（JSON では []）。決定 LANG_ADR430、LANG_ADR76
 	ImplicitCalls []Callee `json:"implicitCalls"`
 	// デコレータの本体（main/docs/grammar.md「デコレータの本体」）。本体のない宣言は、持たない。文は op の配線と同じ形で、包んだ op の中身を呼ぶ所は、callee が ProceedCallee の呼び出し。
 	// 値の型の引数（Param）は、NameAtom の path の頭の名前で読む
@@ -1006,9 +1006,9 @@ type Op struct {
 	Project *int64 `json:"project,omitempty"`
 	// `export` が付いているか（main/docs/check.md「export」）
 	Exported bool `json:"exported"`
-	// `implicit fn` か（決定 LANG_ADR503、LANG_ADR504）。真なら body を持たず、calls / reads / effects は空
+	// `implicit fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら body を持たず、calls / reads / effects は空
 	Implicit bool `json:"implicit"`
-	// 核の印 `@extern` の引数（既存のコードの場所。書いたまま）。付いていなければ、ない。body は、持つことも、持たないこともある（決定 LANG_ADR444、LANG_ADR452）
+	// 核の印 `@extern` の引数（既存のコードの場所。書いたまま）。付いていなければ、ない。body は、持つことも、持たないこともある（決定 LANG_ADR444）
 	Extern *string   `json:"extern,omitempty"`
 	Params []OpParam `json:"params"`
 	// ないのは void
@@ -1018,7 +1018,7 @@ type Op struct {
 	// 書かれた reads（書かれた順、重複は最初の出現に寄せる）。書いていなければ空。デコレータが運ぶものは含まない
 	Reads []ReadRef `json:"reads"`
 	// 節に書かれた calls（書かれた順、重複は最初の出現に寄せる。ProceedCallee は入らない）。書いていなければ空（JSON では []）。
-	// body とは両立しない（決定 LANG_ADR445、LANG_ADR502、LANG_ADR504）
+	// body とは両立しない（決定 LANG_ADR444、LANG_ADR76）
 	Calls []Callee `json:"calls"`
 	// デコレータの reads / effects / implicit calls の節が、この op に運ぶもの（main/docs/check.md「デコレータが運ぶ reads と effects」「デコレータが運ぶ implicit calls」）
 	Carried Carried `json:"carried"`
@@ -1034,7 +1034,7 @@ type Op struct {
 type OpParam struct {
 	Name string `json:"name"`
 	Type Type   `json:"type"`
-	// 引数に付けたデコレータ（書いた順。なければ空（JSON では []）。決定 LANG_ADR431、LANG_ADR504）
+	// 引数に付けたデコレータ（書いた順。なければ空（JSON では []）。決定 LANG_ADR281、LANG_ADR76）
 	Decorators []Application `json:"decorators"`
 	Span       Span          `json:"span"`
 }
@@ -1045,7 +1045,7 @@ type Carried struct {
 	Reads []ReadRef `json:"reads"`
 	// 運ばれた effects の要素（ユニオンは展開済み）。同じ順
 	Effects []EffectRef `json:"effects"`
-	// 宣言と引数のデコレータの `implicit calls` が運ぶ呼び出し（適用順、重複を保つ。なければ空（JSON では []）。決定 LANG_ADR504）
+	// 宣言と引数のデコレータの `implicit calls` が運ぶ呼び出し（適用順、重複を保つ。なければ空（JSON では []）。決定 LANG_ADR76）
 	Calls []CarriedCall `json:"calls"`
 }
 
@@ -1055,7 +1055,7 @@ type CarriedCalls struct {
 	Calls []CarriedCall `json:"calls"`
 }
 
-// CarriedCall はデコレータの `implicit calls` が運ぶ呼び出し一つ（plugins/language/docs/ir.md「op」の CarriedCall。決定 LANG_ADR430、LANG_ADR503、LANG_ADR504）。
+// CarriedCall はデコレータの `implicit calls` が運ぶ呼び出し一つ（plugins/language/docs/ir.md「op」の CarriedCall。決定 LANG_ADR430、LANG_ADR76）。
 // 同じ関数への複数回の適用を区別するため、重複は最初の出現に寄せない
 type CarriedCall struct {
 	// 運ばれた呼び出し先（ProceedCallee は入らない）
@@ -1568,15 +1568,15 @@ func (BlockBody) isArmBody() {}
 // kind は、いつも "none"（Go の項目は、ない）
 type NoneBody struct{}
 
-// BlockBody はアームのブロック（plugins/language/docs/ir.md「配線」の MatchArm の body kind "block"。決定 LANG_ADR112）
+// BlockBody はアームのブロック（plugins/language/docs/ir.md「配線」の MatchArm の body kind "block"。決定 LANG_ADR76）
 type BlockBody struct {
 	// kind は、いつも "block"（Go の項目は、ない）
 	// ブロックの文。値を返す match のアームの、最後の `return 式;` は、ここに入れず、その式を value に入れる
 	Statements []Statement `json:"statements"`
-	// 値を返す match のアームの、最後の `return 式;` の式。そのときだけ持つ。式が「返らない」ときも、持つ（決定 LANG_ADR144）
+	// 値を返す match のアームの、最後の `return 式;` の式。そのときだけ持つ。式が「返らない」ときも、持つ（決定 LANG_ADR76）
 	Value Expr `json:"value,omitempty"`
 	// ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。Catch の never と同じ決め方）。値を返す match のアームの、
-	// 最後の `return 式;` の式が「返らない」ときも、真（決定 LANG_ADR144）
+	// 最後の `return 式;` の式が「返らない」ときも、真（決定 LANG_ADR76）
 	Never bool `json:"never"`
 }
 
@@ -1814,7 +1814,7 @@ type NamespaceConfig struct {
 	Options TranspilerOptions `json:"options"`
 	// U の継ぎ目（main/docs/config.md「継ぎ目」）。キーは継ぎ目を持つデコレータの FQN、値はそれをマニフェストの seams で宣言した U のトランスパイラの名前。JSON ではキーを辞書順に出す。なければ {}
 	Seams Seams `json:"seams"`
-	// U のトランスパイラの、マニフェストの language_options（plugins/language/docs/plugin-protocol.md「マニフェスト」。決定 LANG_ADR164）。
+	// U のトランスパイラの、マニフェストの language_options（plugins/language/docs/plugin-protocol.md「マニフェスト」。決定 LANG_ADR17）。
 	// キーはトランスパイラの名前で、書いていないトランスパイラのキーはない。中身は、その言語の基底が読む
 	LanguageOptions TranspilerOptions `json:"languageOptions"`
 }

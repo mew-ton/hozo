@@ -802,7 +802,7 @@ func TestSeams(t *testing.T) {
 	}
 }
 
-// TestLanguageOptions は plugins/language/docs/plugin-protocol.md「マニフェスト」の language_options（決定 LANG_ADR164）: 単位の
+// TestLanguageOptions は plugins/language/docs/plugin-protocol.md「マニフェスト」の language_options（決定 LANG_ADR17）: 単位の
 // 言語固有のオプションは、単位のトランスパイラのうち、マニフェストに表 language_options を書いたものの表を、トランスパイラの
 // 名前ごとに集めたもの。中身は確かめず、そのまま渡す。書いていないトランスパイラの鍵はない。解決できなかったトランスパイラの表は見ない。
 // View の config と、namespaces[N] の要素ごとに、その単位のものが載る。
@@ -1532,7 +1532,7 @@ func TestImports(t *testing.T) {
 	}
 }
 
-// TestProjectsShownDeclarations は main/docs/config.md「別の場所の定義」の projects（決定 LANG_ADR495）: 読む側の仕様から、
+// TestProjectsShownDeclarations は main/docs/config.md「別の場所の定義」の projects（決定 LANG_ADR404）: 読む側の仕様から、
 // 名前で書けるのは、相手の export の宣言（export の op、型、例外、分類、デコレータ）だけ。export のない op と型、署名の宣言
 // （効果、read、状態）は RES_REQ1。
 func TestProjectsShownDeclarations(t *testing.T) {
@@ -1566,7 +1566,7 @@ func TestProjectsShownDeclarations(t *testing.T) {
 	}
 }
 
-// TestProjectsIR は plugins/language/docs/ir.md「Program」の Program.projects と、宣言の project（決定 LANG_ADR496）: 相手から読んだ
+// TestProjectsIR は plugins/language/docs/ir.md「Program」の Program.projects と、宣言の project（決定 LANG_ADR76）: 相手から読んだ
 // 宣言は、project を持ち、decorators は空。op は、body も、reads / effects の節も持たず、signature は、相手の解析が計算したもの。
 // 効果は、引数を持たない。read は、op の署名からは、読まない。読む側の配線が、
 // 相手の op を呼べば、読む側の op の署名に、相手の op の例外、効果、読む状態が入る。相手の、export のない op と型は、IR にない。
@@ -1631,7 +1631,7 @@ func TestProjectsIR(t *testing.T) {
 	}
 }
 
-// TestProjectsNamespacesOpen は決定 LANG_ADR494 と main/docs/resolve.md「名前空間の併合と重複」: 名前空間は、プロジェクトをまたいで
+// TestProjectsNamespacesOpen は決定 LANG_ADR404 と main/docs/resolve.md「名前空間の併合と重複」: 名前空間は、プロジェクトをまたいで
 // 開いている。読む側の宣言と、相手から読んだ宣言（署名の宣言を含む）が、同じ名前なら RES_REQ6（位置は、読む側の宣言）。
 // 相手の、読まない宣言とは、ぶつからない。二つの相手から読んだ宣言が、同じ名前なら、位置は hozo.toml。
 func TestProjectsNamespacesOpen(t *testing.T) {
@@ -1753,7 +1753,7 @@ func TestProjectsCycle(t *testing.T) {
 	}
 }
 
-// TestProjectsTransitive は決定 LANG_ADR495: 相手が projects で読んでいる宣言も、読む側は、読む（Program.projects に、direct が偽で
+// TestProjectsTransitive は決定 LANG_ADR404: 相手が projects で読んでいる宣言も、読む側は、読む（Program.projects に、direct が偽で
 // 入る）。名前で書けるのは、読む側が、自分の projects に書いた相手の、export の宣言だけ。
 func TestProjectsTransitive(t *testing.T) {
 	top := t.TempDir()
@@ -1797,7 +1797,7 @@ func TestProjectsTransitive(t *testing.T) {
 	}
 }
 
-// TestProjectsUnits は main/docs/config.md「別の場所の定義」「型の置き場」（決定 LANG_ADR496）: 相手から読んだ宣言は、読む側の、どの単位の
+// TestProjectsUnits は main/docs/config.md「別の場所の定義」「型の置き場」（決定 LANG_ADR76）: 相手から読んだ宣言は、読む側の、どの単位の
 // 対象にもならない。Program.projects の namespaces は、相手の単位の設定で、out と dir は、読む側のルートからの相対パス。読む側の
 // 単位が使う、相手の型の置き場は、相手の、同じ基底の単位から引く。なければ CFG_REQ15。
 func TestProjectsUnits(t *testing.T) {
@@ -1845,7 +1845,7 @@ func TestProjectsUnits(t *testing.T) {
 	}
 }
 
-// TestProjectsDecorators は決定 LANG_ADR495 の、相手の export のデコレータ: 宣言は、節も本体も、そのまま読む。節と本体が名指しする、
+// TestProjectsDecorators は決定 LANG_ADR404 の、相手の export のデコレータ: 宣言は、節も本体も、そのまま読む。節と本体が名指しする、
 // 相手の効果と状態は、署名の宣言と同じに読む（読む側の仕様からは、名前で書けない）。読む側の op に付ければ、その op の署名に、
 // デコレータの例外と効果が入る（効果を持つデコレータを付けられるのは、同じ名前空間の op: STATE_REQ2、DEC_REQ20）。
 func TestProjectsDecorators(t *testing.T) {
@@ -2083,7 +2083,7 @@ func TestProjectsUnresolvableMessage(t *testing.T) {
 	}
 }
 
-// TestProjectsDecoratorBody は main/docs/check.md「export」の「本体が名指しするもの」（決定 LANG_ADR498）: export のデコレータの
+// TestProjectsDecoratorBody は main/docs/check.md「export」の「本体が名指しするもの」（決定 LANG_ADR404）: export のデコレータの
 // 本体が直に呼ぶ op と、read の結果の型は、export を持つ（相手だけで NS_REQ6）。持てば、読む側は、そのデコレータを、自分の op に
 // 付けられる: 本体が呼ぶ効果は、引数をすべて持って来て、読む側の op の署名に、デコレータの読む状態と効果が入る。
 func TestProjectsDecoratorBody(t *testing.T) {

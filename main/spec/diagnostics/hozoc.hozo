@@ -1,5 +1,5 @@
-// Hozo 自身の仕様: 本体の規則のうち、言語と設定の規則のほかのもの（要求の分類 hozo.diagnostics.Hozoc と、断り方の例外。決定 LANG_ADR384、
-// LANG_ADR412。持ち主は、このファイル）。書き方は plugins/language/docs/requirements.md「誤りは、要求に反した例外」: エラーコードは、要求のケースの名前。
+// Hozo 自身の仕様: 本体の規則のうち、言語と設定の規則のほかのもの（要求の分類 hozo.diagnostics.Hozoc と、断り方の例外。決定 LANG_ADR109、
+// LANG_ADR109。持ち主は、このファイル）。書き方は plugins/language/docs/requirements.md「誤りは、要求に反した例外」: エラーコードは、要求のケースの名前。
 // 例外を持たないケースは、診断を出さない要求。印 checkedBy の意味は main/spec/diagnostics.hozo。どの単位の対象でもない: コードには、ならない。
 
 namespace hozo.diagnostics {
@@ -15,7 +15,7 @@ namespace hozo.diagnostics {
      * - マニフェストの `protocol` が、`plugins/language/docs/plugin-protocol.md`「版の合わせ方」の決まりに合わない。
      * - 起動したプラグインが `code: "protocol"` で断った。
      *
-     * 形を決めた、ほかの持ち主の決定: LANG_ADR63、LANG_ADR77
+     * 形を決めた、ほかの持ち主の決定: LANG_ADR63
      */
     @checkedBy(hozo.compiler.verify)
     MAN_REQ1;
@@ -73,7 +73,7 @@ namespace hozo.diagnostics {
      *
      * `[[transpiler]]` に `requires_vocabulary` があるマニフェストは、断る。`requires_vocabulary` は、なくした鍵: 依存するプラグインの名前も、`requires` に書く（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。使っていないプラグインにも、報告する（`Hozoc.MAN_REQ3`（マニフェストは、読める）と同じ）。
      *
-     * 形を決めた、ほかの持ち主の決定: LANG_ADR99
+     * 形を決めた、ほかの持ち主の決定: LANG_ADR57
      */
     @checkedBy(hozo.compiler.verify)
     MAN_REQ6;
@@ -93,7 +93,7 @@ namespace hozo.diagnostics {
     /**
      * 応答の `files` の、テストの対応表は、名前も中身も、約束の形（`plugins/language/docs/plugin-protocol.md`「テストの対応表」）。
      *
-     * 形を決めた、ほかの持ち主の決定: LANG_ADR42
+     * 形を決めた、ほかの持ち主の決定: LANG_ADR39
      */
     @checkedBy(hozo.compiler.verify)
     PLG_REQ3;
@@ -116,7 +116,7 @@ namespace hozo.diagnostics {
      * 1. カバレッジが、そのテストの行を、実行済みと言っていない: テストを受け取る口を呼ぶテストを、書いていない。絞って走らせた。カバレッジを取るときに、測る範囲に、口のパッケージを入れていない（Go なら `-coverpkg`。plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「カバレッジを読む」）。
      * 2. カバレッジが、そのファイルを測っていない。
      *
-     * 形を決めた、ほかの持ち主の決定: LANG_ADR42
+     * 形を決めた、ほかの持ち主の決定: LANG_ADR39
      */
     @checkedBy(hozo.compiler.confirmTests)
     TESTS_REQ1;
@@ -126,7 +126,7 @@ namespace hozo.diagnostics {
      *
      * 対応表か、対応表が指すファイルが、置き場にない、または、今の仕様から集めたものと、内容が違うときは、断る（`hozoc build` をやり直して、テストを走らせ直す）。
      *
-     * 形を決めた、ほかの持ち主の決定: LANG_ADR42
+     * 形を決めた、ほかの持ち主の決定: LANG_ADR39
      */
     @checkedBy(hozo.compiler.confirmTests)
     TESTS_REQ2;

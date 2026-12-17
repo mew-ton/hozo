@@ -6,7 +6,7 @@
 
 ## `plugins/http/httpvocab`（外へ出す）
 
-`plugins/http/docs/plugin-http.md`「対象」「診断」と、使い方の決まり（`plugins/http/spec/requirements.hozo` の要求 `hozo.http.Requirement`）と、`plugins/language/spec/language.hozo` の `Base.UnionJSON` の写し: 語彙 `http` の、言語に依らない読み解き。語彙のプラグイン `http`（`plugins/http`）と、`http` の語彙をある言語に出すトランスパイラ（`go-http`）が共有する（決定 LANG_ADR66）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
+`plugins/http/docs/plugin-http.md`「対象」「診断」と、使い方の決まり（`plugins/http/spec/requirements.hozo` の要求 `hozo.http.Requirement`）と、`plugins/language/spec/language.hozo` の `Base.UnionJSON` の写し: 語彙 `http` の、言語に依らない読み解き。語彙のプラグイン `http`（`plugins/http`）と、`http` の語彙をある言語に出すトランスパイラ（`go-http`）が共有する（決定 LANG_ADR57）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
 
 ```go
 const Namespace = "http"                               // この語彙の名前空間

@@ -39,7 +39,7 @@
    | 値の参照（`val`・`for` の変数・引数。配線の値の位置では、現在の名前空間の `state` と `ambient` も） | その値の型のフィールド（型が model、または model の `optional`）。それ以外の型なら `RES_REQ3`。`match` のアームの中では、絞り込まれた型から辿る（`main/docs/types.md`「アームの中の対象の型」） |
    | `classify` | ケース名 → 絞り込まれた型の元（`Type.case`）。デコレータの引数の値の位置では、分類のケース（`ArgValue.case`） |
    | 受けた例外 | 例外の形のフィールド（`main/docs/check.md`「例外を受ける」。読めない所なら WIRE_REQ16）。その次からは、値の参照と同じ |
-| `union`（`arms`） | アーム名 → デコレータの引数の値の位置では `ArgValue.variant`。配線の値の位置では、列挙のアームの値（決定 LANG_ADR415。アームの型がリテラルの型でなければ `RES_REQ9`）。アームの後ろに、セグメントは続かない（続けば `RES_REQ3`） |
+| `union`（`arms`） | アーム名 → デコレータの引数の値の位置では `ArgValue.variant`。配線の値の位置では、列挙のアームの値（決定 LANG_ADR297。アームの型がリテラルの型でなければ `RES_REQ9`）。アームの後ろに、セグメントは続かない（続けば `RES_REQ3`） |
    | `state`（値の位置でないとき） | `post` / `put` / `delete` → 状態への操作（`effect ... on`、`any effect on`、`effects` の要素、配線の呼び出しの位置でだけ） |
    | それ以外 | `RES_REQ3` |
 
@@ -69,8 +69,8 @@
 | `halts e` の `e` | `effect`、デコレータの宣言の中なら `any effect` の引数 |
 | `effects` の要素 | 名前で書いた要素: `effect`、`union`（`set` で要素が効果）。直に書いた要素: `state`（基底の状態。どの名前空間のものでも解決する）から辿った `post` / `put` / `delete`（下の「`effects` の要素の読み分け」）。デコレータの宣言の中なら `any effect` の引数（残りの引数でもよい）も。操作を付けない `state` と `classify` は RES_REQ4（分類の遷移は直に書けない）。操作が状態の形になければ STATE_REQ1、葉の op が節を書けば STATE_REQ5。配線の op に書いたものは、計算した効果に足される（`main/docs/check.md`「状態に触れるもの」の「節に書く要素」） |
 | `reads` の要素 | 名前で書いた要素: `read`。直に書いた要素: `state`（基底の状態）。どちらも、どの名前空間のものでも解決する。デコレータの宣言の中なら `any state` の引数（残りの引数でもよい）も。どれでもなければ RES_REQ4（状態の分類も書けない）。同じ名前空間に同じ名前の `read` と `state` は宣言できない（RES_REQ6）ので、名前がどちらを指すかは一つに決まる。葉の op が節を書けば STATE_REQ5。配線と `calls` の op に書いたものは、計算した読む状態に足される（`main/docs/check.md`「状態に触れるもの」の「節に書く要素」） |
-| op の `calls` の要素（決定 LANG_ADR445、LANG_ADR502） | 配線の呼び出しの名前（下の行）と完全に同じ: `op`、`ambient fn`、現在の名前空間の `read`、`effect`、`state`（基底の状態）から辿った `post` / `put` / `delete`（下の「呼び出しの読み分け」）。別の名前空間の、`export` のない op なら NS_REQ4、別の名前空間の `read` か `effect` なら NS_REQ5、別の名前空間の状態の操作なら RES_REQ5。`implicit` の付いた関数（`implicit fn` / `implicit read fn` / `implicit effect fn`）は書けない（RES_REQ4。決定 LANG_ADR430、LANG_ADR503）。核の印 `extern` のない op の `calls` には、核の印 `extern` の付いた op を書けない（WIRE_REQ20。決定 LANG_ADR453） |
-| デコレータの `implicit calls` の要素（決定 LANG_ADR430、LANG_ADR503） | デコレータを宣言した名前空間で解決する。受け付けるのは `implicit fn`、`implicit read fn`、`implicit effect fn`（どれも名前空間をまたいで書ける）、通常の `op`（別の名前空間の、`export` のない op なら NS_REQ4）、`ambient fn`、同じ名前空間の通常の `read` と `effect`（別の名前空間なら NS_REQ5）。`implicit read fn` を書けるのは付け先が `read fn` だけのデコレータ、`implicit effect fn` を書けるのは付け先が `effect fn` だけのデコレータだけ（DEC_REQ27。決定 LANG_ADR503） |
+| op の `calls` の要素（決定 LANG_ADR444） | 配線の呼び出しの名前（下の行）と完全に同じ: `op`、`ambient fn`、現在の名前空間の `read`、`effect`、`state`（基底の状態）から辿った `post` / `put` / `delete`（下の「呼び出しの読み分け」）。別の名前空間の、`export` のない op なら NS_REQ4、別の名前空間の `read` か `effect` なら NS_REQ5、別の名前空間の状態の操作なら RES_REQ5。`implicit` の付いた関数（`implicit fn` / `implicit read fn` / `implicit effect fn`）は書けない（RES_REQ4。決定 LANG_ADR430）。核の印 `extern` のない op の `calls` には、核の印 `extern` の付いた op を書けない（WIRE_REQ20。決定 LANG_ADR444） |
+| デコレータの `implicit calls` の要素（決定 LANG_ADR430） | デコレータを宣言した名前空間で解決する。受け付けるのは `implicit fn`、`implicit read fn`、`implicit effect fn`（どれも名前空間をまたいで書ける）、通常の `op`（別の名前空間の、`export` のない op なら NS_REQ4）、`ambient fn`、同じ名前空間の通常の `read` と `effect`（別の名前空間なら NS_REQ5）。`implicit read fn` を書けるのは付け先が `read fn` だけのデコレータ、`implicit effect fn` を書けるのは付け先が `effect fn` だけのデコレータだけ（DEC_REQ27。決定 LANG_ADR430） |
 | `@name`（核の印 `@repeatable`、`@entry`、`@hint` を除く。`main/docs/grammar.md`「予約語」） | `decorator`。名前の最後の要素は予約語でもよい（`@http.default`。`main/docs/grammar.md`「識別子」の `DecoratorRef`）。付ける先の種類との照合は DEC_REQ1 |
 | デコレータの引数の値 | `Param.type` による（`main/docs/types.md`「デコレータの引数」）。分類のケースを受け取る引数（`any case`、`any case of never`、`any case of Actor`）には、分類のケース（`Actor.Customer`。どの名前空間の分類でもよく、別の名前空間のものは、修飾して書く）。`any op` の引数に渡した op が、デコレータを付けた宣言とは別の名前空間の、`export` のない op なら NS_REQ4 |
 | デコレータの宣言の、分類のケース（`case of 名前`。`main/docs/grammar.md`「decorator の宣言」の `CaseKind`）の、`of` の後ろの名前 | 型（上の「型」と同じ）か、`classify`（どの名前空間のものでもよく、別の名前空間のものは、修飾して書く）。`classify` なら、その分類のケース。型なら、対象が、その型の分類のケース。どちらでもなければ（op、状態など）RES_REQ4 |
@@ -78,19 +78,19 @@
 | `match (by C)` の `C` | 同上。状態の分類が別の名前空間のものなら `RES_REQ5` |
 | `match (x by list)` / `(x by nullable)` の `list` / `nullable` | 解決しない（標準の分類の名前。要素が一つの `list` / `nullable` は、この位置で、いつも、標準の分類: `main/docs/grammar.md`「型」） |
 | `match` のアームのケース名 | その分類のケース。標準の分類なら、`main/docs/check.md`「分類」の「標準の分類」の表のケース |
-| 配線の呼び出しの名前（`Call` の `QualifiedName`） | `op`、`ambient fn`、`read`、`effect`、現在の名前空間の `state`（基底の状態）から辿った `post` / `put` / `delete`（下の「呼び出しの読み分け」）。別の名前空間の、`export` のない op なら NS_REQ4、別の名前空間の `read` か `effect` なら NS_REQ5（`main/docs/check.md`「名前空間」）、別の名前空間の状態の操作なら RES_REQ5。`implicit` の付いた関数（`implicit fn` / `implicit read fn` / `implicit effect fn`）は直に呼べない（RES_REQ4。決定 LANG_ADR430、LANG_ADR503）。効果の `union`、操作を付けない `state`、`classify` は RES_REQ4 |
+| 配線の呼び出しの名前（`Call` の `QualifiedName`） | `op`、`ambient fn`、`read`、`effect`、現在の名前空間の `state`（基底の状態）から辿った `post` / `put` / `delete`（下の「呼び出しの読み分け」）。別の名前空間の、`export` のない op なら NS_REQ4、別の名前空間の `read` か `effect` なら NS_REQ5（`main/docs/check.md`「名前空間」）、別の名前空間の状態の操作なら RES_REQ5。`implicit` の付いた関数（`implicit fn` / `implicit read fn` / `implicit effect fn`）は直に呼べない（RES_REQ4。決定 LANG_ADR430）。効果の `union`、操作を付けない `state`、`classify` は RES_REQ4 |
 | 配線の値の位置の `Path`（呼び出しの引数、レコードリテラルの値、並びのリテラルの要素、`??` の両辺、`val`・`=`・`collect`・`return` の値、`match` の対象、アームの本体の値、`for` の頭の並び。例外の本体の値の位置も） | `val`、`for` の変数、引数、受けた例外の値（`e.f`）、現在の名前空間の `state`（基底の状態。修飾して書いても同じ）と `ambient`（同じ）と、そのフィールドのパス、列挙のアームの値（`union` とアーム名。どの名前空間の union でもよい）。`val`、`for` の変数、引数は `Atom.name`、状態は `Atom.state`、`ambient` は `Atom.ambient`、受けた例外の値は `Atom.caught`、列挙のアームの値は `Atom.literal` になる（`plugins/language/docs/ir.md`「配線」）。別の名前空間（かグローバル）の `state` に解決できたら `RES_REQ5`、`ambient` なら `RES_REQ10`。それ以外の宣言なら RES_REQ4 |
 | 値を入れる文の左（`x = 式`）、集める文の左（`xs collect 式`） | そこで見えている `val`（「スコープ」の「配線」）。見えている名前でなければ `RES_REQ1`。引数や、`for` の変数を指していれば、WIRE_REQ11（値を入れる文）か WIRE_REQ14（集める文）（`main/docs/check.md`「値の入れ物」「繰り返し」） |
 | アームの本体と、`catch` のブロックの最後の `throw E`、`throw E(…)` の `E` | 要素が一つの名前で、見えている、受けた例外の名前（`catch (e)` の `e`）なら、それ（`throw e`）。そうでなければ `exception`（どの名前空間のものでも）。ユニオン（`set`）とデコレータの引数は RES_REQ4 |
 | `bind s to ns.*` の `s` | 現在の名前空間の `state`。`ns` は名前空間 |
 | `model D extends B` の `B` | `model`（その場で書いた model は名前を持たないので書けない）。循環は TYPE_REQ10 |
 | `override f` の `f` | 元の model のフィールド（`main/docs/types.md`「継承した model」の「フィールド」で作った後の並び）。なければ TYPE_REQ10 |
-| デコレータの適用の名前（`@d`、`@d(…)`。`main/docs/grammar.md`「デコレータの適用」の `DecoratorRef`）と、名前付きのデコレータの `=` の後ろの名前 | `decorator`。手続きは、ほかの名前と同じ。名前に、付け先ごとの宣言がいくつもあれば（決定 LANG_ADR431）、付けた所の種類（`op`、`read`、引数なら `param` など。`main/docs/grammar.md`「decorator の宣言」の `Target`）を付け先に持つ宣言を選び、引数の対応付けと検査は、選んだ宣言で行う。付け先の重ならない宣言だけが並ぶ（RES_REQ6。「名前空間の併合と重複」）ので、選べる宣言は、多くて一つ。一つもなければ DEC_REQ1。 |
+| デコレータの適用の名前（`@d`、`@d(…)`。`main/docs/grammar.md`「デコレータの適用」の `DecoratorRef`）と、名前付きのデコレータの `=` の後ろの名前 | `decorator`。手続きは、ほかの名前と同じ。名前に、付け先ごとの宣言がいくつもあれば（決定 LANG_ADR281）、付けた所の種類（`op`、`read`、引数なら `param` など。`main/docs/grammar.md`「decorator の宣言」の `Target`）を付け先に持つ宣言を選び、引数の対応付けと検査は、選んだ宣言で行う。付け先の重ならない宣言だけが並ぶ（RES_REQ6。「名前空間の併合と重複」）ので、選べる宣言は、多くて一つ。一つもなければ DEC_REQ1。 |
 | `@param x` | その宣言（op、デコレータ、`exception`、`effect`、`read`）の引数名 |
 | `@throws X` | その op の `Signature.exceptions` に含まれる例外か、その op に付いたデコレータの `outer throws` の例外（外から見たときだけ起きる例外も書ける。DOC_REQ1 の手続きは `main/docs/check.md`「名前空間」） |
 | `@see X` | どの宣言でも |
 
-この節の細部は、決定 LANG_ADR346 が決めた。
+この節の細部は、決定 LANG_ADR190 が決めた。
 
 ### `effects` の要素の読み分け
 
@@ -126,10 +126,10 @@
 
 - 同じ FQN の名前空間は一つにする（§3.2）。
 - 同じ名前空間に同じ名前の宣言が二つあれば `RES_REQ6`。種類が違っても重複（`model X` と `op X` は共存できない）。正規化で合成する model（`plugins/language/docs/ir.md`「正規化」）は親の名前の下に置くので衝突しない。
-- デコレータの宣言は、付け先が重ならなければ、同じ名前で並べられる（決定 LANG_ADR431）。付け先の比べ方と、断るものの持ち主は `main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ6`。
+- デコレータの宣言は、付け先が重ならなければ、同じ名前で並べられる（決定 LANG_ADR281）。付け先の比べ方と、断るものの持ち主は `main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ6`。
 - グローバルに同じ名前の宣言が二つあれば `RES_REQ6`。語彙どうし、または語彙とユーザーの宣言の衝突も同じ。両方が語彙なら NS_REQ3（`main/docs/check.md`）として報告する。
 - 同じスコープ（同じ名前空間か、グローバル）の、同じ組（型の位置の名前か、実行・適用されるものの名前か）の二つの宣言の名前が、大文字・小文字と `_` だけ違えば `RES_REQ11`（`model HTTPError` と `model HttpError`）。組の違う宣言は、比べない（`model Hover` と `fn hover` は、共存できる）。組と、比べ方の持ち主は `main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ11`。
-- 別のプロジェクトから読んだ宣言（`main/docs/config.md`「別の場所の定義」）も、同じ表に入る: 読む側の宣言と、相手から読んだ宣言が、同じ名前なら `RES_REQ6`（位置は、読む側の宣言）。二つの相手から読んだ宣言が、同じ名前なら、位置は、設定のファイル（`hozo.toml`）。相手から読んだ宣言のうち、署名の宣言（効果、状態）と、読む側が `projects` に書いていない相手の宣言は、読む側の仕様から、名前で書けない（`RES_REQ1`。決定 LANG_ADR494、LANG_ADR495）。読む側が、相手の名前空間に足した宣言が、相手の宣言の中の名前の解決を変えるときの扱い: 未決: #610。
+- 別のプロジェクトから読んだ宣言（`main/docs/config.md`「別の場所の定義」）も、同じ表に入る: 読む側の宣言と、相手から読んだ宣言が、同じ名前なら `RES_REQ6`（位置は、読む側の宣言）。二つの相手から読んだ宣言が、同じ名前なら、位置は、設定のファイル（`hozo.toml`）。相手から読んだ宣言のうち、署名の宣言（効果、状態）と、読む側が `projects` に書いていない相手の宣言は、読む側の仕様から、名前で書けない（`RES_REQ1`。決定 LANG_ADR404）。読む側が、相手の名前空間に足した宣言が、相手の宣言の中の名前の解決を変えるときの扱い: 未決: #610。
 - 名前空間の名前と、グローバルの宣言の名前は別の空間（§3.2 の例は、グローバルのデコレータ `db` と、名前空間 `db` の `db.key`）。衝突にしない。
 - 現在の名前空間の宣言がグローバルの宣言を隠す（手続きの 5 が 6 より先）。隠すこと自体は診断しない。
 - **核の型と形の名前（`main/docs/grammar.md`「予約語」の 14 語）は、どの名前空間でも、型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前にできない**（`RES_REQ7`）。型の位置と、`match` の `by` の位置は、この名前を、解決せずに読む（同「型」）ので、同じ名前の宣言は、書いても、名前だけでは指せない。ほかの宣言（関数、`state`、デコレータ）と、名前空間、引数、`val` の名前には、書ける。
@@ -138,10 +138,10 @@
 
 語彙の `.hozo` の読み込み方は `main/docs/vocab.md`「読み込み」。解決では、ユーザーのファイルと同じ規則で扱う。（閉じた名前空間の決まり `RES_REQ8` のほかは）
 
-この節の細部は、決定 LANG_ADR365、LANG_ADR369 が決めた。
+この節の細部は、決定 LANG_ADR259、LANG_ADR291 が決めた。
 
 ## 診断
 
 この見出しの診断の、エラーコードと条件と重さの持ち主は、`main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` の、要求のケースと、断り方の例外。
 
-この節の細部は、決定 LANG_ADR365 が決めた。
+この節の細部は、決定 LANG_ADR259 が決めた。

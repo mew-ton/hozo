@@ -14,7 +14,7 @@ namespace hozo.decisions {
     HTTP_ADR3;
 
     /**
-     * LANG_ADR405 でなくしたフィールドの既定値の代わりに、値がないときに入れる値を、境界のデコレータが言う: `@http.default(<リテラル>)` と `@cli.default(<リテラル>)`。値がないとき、`required` なら誤り、`default(v)` なら v、どちらもなければ零値のまま。二つのデコレータは、項目の形（CLI では、値の出どころ）を持たないフィールドにも、省略可能なフィールド（`T?`）にも付けられず、一つのフィールドに両方は付けられず、`default` のリテラルは、フィールドの型（scalar は元の核の型）に渡せなければならない。破れば、トランスパイラの error（LANG_ADR176 の規則は、ここに移る）。HTTP では、値を入れるのは、要求を読むサーバー（呼ぶ側は入れない）
+     * LANG_ADR259 でなくしたフィールドの既定値の代わりに、値がないときに入れる値を、境界のデコレータが言う: `@http.default(<リテラル>)` と `@cli.default(<リテラル>)`。値がないとき、`required` なら誤り、`default(v)` なら v、どちらもなければ零値のまま。二つのデコレータは、項目の形（CLI では、値の出どころ）を持たないフィールドにも、省略可能なフィールド（`T?`）にも付けられず、一つのフィールドに両方は付けられず、`default` のリテラルは、フィールドの型（scalar は元の核の型）に渡せなければならない。破れば、トランスパイラの error（LANG_ADR259 の規則は、ここに移る）。HTTP では、値を入れるのは、要求を読むサーバー（呼ぶ側は入れない）
      */
     @adr.accepted
     HTTP_ADR4;
@@ -109,7 +109,7 @@ namespace hozo.decisions {
     /**
      * 語彙 http と、それを Go に出す相乗り go-http の持ち主は、プラグインのファイル。語彙 http の、言語に依らない約束（通信の上の形: request
      * と応答の形）は、語彙のプラグイン http が配る仕様 plugins/http/spec/http.hozo の分類 Wire のケース（マニフェストの vocabulary に書く。
-     * 分類の名前空間は、LANG_ADR385 が http.contracts と決める）。go-http が出す Go のコードの形と振る舞い（オプション、出力、制約の検査、
+     * 分類の名前空間は、LANG_ADR57 が http.contracts と決める）。go-http が出す Go のコードの形と振る舞い（オプション、出力、制約の検査、
      * インテグレーションテストの口）は、go-http 自身の仕様 plugins/go-http/spec/go-http.hozo の要求 hozo.gohttp.Requirement のケース。go-http
      * のプロジェクトは、設定の vocabularies に http と書いて（MAIN_ADR292）、約束を読み、go-design が、二つの分類のケースごとに、テストの口を作る。
      * 満たすのは、go-http のテスト。マニフェストの持ち主は、それぞれの hozo-plugin.toml。二つの文書（plugins/http/docs/plugin-http.md、
@@ -121,7 +121,7 @@ namespace hozo.decisions {
      * @adr.consequence 語彙 http を実装する、別の言語のトランスパイラも、同じ約束を読んで、同じ要求を満たす形にできる。
      * 生成したコードを動かすテスト（入力の behavior_test.go）は、どれも、どれかの要求から走る（TestEveryBehaviorIsRequired）。
      * 文書の写しだった五つのケースは、決まりの全文のあるケースを名指しする。go-http が出す、テストの補助のコメントの名指しは、
-     * 約束のケースを指す。語彙 http の宣言と解説の持ち主は、この決定では決めない（LANG_ADR385 が決める）。
+     * 約束のケースを指す。語彙 http の宣言と解説の持ち主は、この決定では決めない（LANG_ADR57 が決める）。
      * @adr.alternative 通信の上の形の約束も、go-http の仕様に置く: 言語に依らない約束が、Go のプラグインの持ち物になり、
      *   別の言語の実装を足すときに、置き直しが要る
      * @adr.alternative 通信の上の形の約束を、本体の仕様（main/spec/）に置く: プラグインの約束を、本体に集めることになる
@@ -182,7 +182,7 @@ namespace hozo.decisions {
      *
      * - HEAD と OPTIONS のデコレータは、ない: HEAD は GET の経路から、OPTIONS は経路の一覧から、サーバーの実装が応える。
      * - 経路の `query` と、フィールドに付ける場所の `query(name: string?) for field`（クエリ文字列から読む）は、付け先が違う、同じ名前の
-     *   宣言（決定 LANG_ADR431 の、付け先ごとの同名の宣言）。付けた所の種類で、どちらかが決まる。
+     *   宣言（決定 LANG_ADR281 の、付け先ごとの同名の宣言）。付けた所の種類で、どちらかが決まる。
      * - 冪等かどうかを、語彙は確かめない（op の中身の振る舞い）。
      *
      * ```
@@ -199,7 +199,7 @@ namespace hozo.decisions {
      * @adr.context 経路のデコレータは、`get` と `post` の二つだけだった。`get` の入力に本文のフィールドがあれば、断っていた（GET の request は
      *   本文を持たない）。サンプル `order-app` は、置き換え、一部の変更、消すことを、どれも POST で書き、検索の条件が長くなる問い合わせも、
      *   GET のクエリか POST で書くことになっていた（`tests/samples/order-app/README.md` の F23。#357）。語彙は、Hozo の書きやすさより、
-     *   写す相手の技術の整合性を先にして決める（決定 LANG_ADR120）。
+     *   写す相手の技術の整合性を先にして決める（決定 LANG_ADR22）。
      * @adr.consequence 語彙 `http` に、`put`、`patch`、`delete`、`query` の四つの経路のデコレータが増える。本文のフィールドを断る決まり
      *   （`plugins/http/spec/requirements.hozo` の、`get` の入力についての要求）は、`delete` にも掛かる。HTTP のサーバーのトランスパイラ
      *   （`go-http`）は、メソッドごとの経路を作る。order-app の、POST で書いた置き換え、変更、消す経路は、書き直せる。
@@ -212,7 +212,7 @@ namespace hozo.decisions {
 
     /**
      * request と応答の、値の場所を言うデコレータは、場所ごとに、次の名前を持つ。どれも、経路の op の引数と、model のフィールドの、どちらにも
-     * 付けられる（付け先ごとの同名の宣言。決定 LANG_ADR431）。引数の側に付いたもの（引数と、引数の model のフィールド）は request を、結果の
+     * 付けられる（付け先ごとの同名の宣言。決定 LANG_ADR281）。引数の側に付いたもの（引数と、引数の model のフィールド）は request を、結果の
      * 側に付いたもの（結果の model のフィールド）は応答を言う。
      *
      * | 場所 | 項目一つ | 場所の全体を一つの model で | request | 応答 |
@@ -261,7 +261,7 @@ namespace hozo.decisions {
      *   応答の本文の全体で、応答のヘッダを言う形がなかった。クエリ文字列の `query` は、QUERY メソッドの経路のデコレータ `query`（決定
      *   HTTP_ADR21）と、同じ名前だった。サンプル `order-app` は、外へ呼ぶときの鍵と、やり直しても二度起きないための識別子のヘッダを、
      *   書いていなかった（`tests/samples/order-app/README.md` の F23。#357）。HTTP では、それらも、応答の `Location` も、どれもヘッダで、
-     *   request と応答のどちらにもある（決定 LANG_ADR120: 語彙は、写す相手の技術の整合性を先にする）。
+     *   request と応答のどちらにもある（決定 LANG_ADR22: 語彙は、写す相手の技術の整合性を先にする）。
      * @adr.consequence 語彙 `http` の場所のデコレータは、`path`、`param`、`params`、`header`、`headers`、`body` の六つになる。`query`（クエリ
      *   文字列）、`headerObj`、`queryObj`、`bodyObj` と、名前を取る `body(name?)` は、ない。名前 `query` は、QUERY メソッドの経路だけのもの。
      *   `plugins/http/spec/requirements.hozo` の `Requirement.HTTP_REQ8`（引数は 0 個か、入力の model 一つ）、`HTTP_REQ9`（入力の model の
@@ -274,7 +274,7 @@ namespace hozo.decisions {
      * @adr.alternative 鍵の送り方を、名前空間に付けるデコレータ（例: `http.bearer`、`http.apiKey("X-Api-Key")`）で言う: ヘッダの中で、
      *   鍵だけを別の言い方にすることになり、応答のヘッダは言えないまま残る
      * @adr.alternative 場所のデコレータを、入力の model のフィールドにだけ付ける（引数の数の決まりを残す）: パスの値一つのためにも、入力の
-     *   model を一つ書くことになる。引数に付けるデコレータ（決定 LANG_ADR431）があるので、引数に直に書ける
+     *   model を一つ書くことになる。引数に付けるデコレータ（決定 LANG_ADR281）があるので、引数に直に書ける
      * @adr.alternative 本文の中のキー一つを、別の引数やフィールドに結ぶ（名前を取る `body(name)`）: 本文の形が、一つの型でなく、ばらばらの
      *   項目の集まりとして決まることになり、本文の JSON の型が、仕様のどこにもない
      */
@@ -282,7 +282,7 @@ namespace hozo.decisions {
     HTTP_ADR22;
 
     /**
-     * 語彙 `http` は、応答になる例外も、応答の本文の形も、提供しない。例外の応答の本文は、利用者が宣言した例外の形（決定 LANG_ADR413
+     * 語彙 `http` は、応答になる例外も、応答の本文の形も、提供しない。例外の応答の本文は、利用者が宣言した例外の形（決定 LANG_ADR280
      * の、作り方の引数から作る形）の JSON そのもので、包み（例外の FQN を言うキーなど）を付けない。形を持たない例外の応答は、本文を
      * 持たない。
      *
@@ -299,7 +299,7 @@ namespace hozo.decisions {
      *     その中の名前かパスをつないだ文字列（`param.page`、`header.Authorization`、本文の中なら JSON のパス `body.lines[1].quantity`）。
      *   - `onTooLarge(error: exception fn())`: request body が上限を超えた。
      *
-     *   名指せる例外は、作り方の引数が、書いた並びと同じもの（関数の型。決定 LANG_ADR434）。サーバーのランタイムは、その例外を、
+     *   名指せる例外は、作り方の引数が、書いた並びと同じもの（関数の型。決定 LANG_ADR281）。サーバーのランタイムは、その例外を、
      *   気づいたことを引数にして作り、その例外の `status` と形で返す。名指しのない経路で起きたら、本文なしの 400 か 413。
      * - どの `status` も持たない例外と、ほかのエラーは、500 で、本文を持たない。
      * - 経路の `throws` のどの例外のステータスでもない応答（名指しのない経路の 400 と 413、404、405 など）は、約束に反した応答で、仕様の
@@ -325,7 +325,7 @@ namespace hozo.decisions {
      *   `http` が提供する例外 `http.BadRequest(message: string, violations: Violation[])` の形で、ステータス `code`（400 から 499）で返し、
      *   人が読む文言を、本文に入れていた。op を呼ぶ前の失敗は、いつも `http.BadRequest` で返し、`plugins/go-http/spec/runtime.hozo` の補助の
      *   例外（`TooLarge`、`InvalidJSON`、`Missing`）も、`badRequest` で、その形と決まった文言を言っていた。利用者の API の失敗の応答の構造を、プラグインが
-     *   決めていた。語彙は、写す相手の技術の整合性を先にして決める（決定 LANG_ADR120）。
+     *   決めていた。語彙は、写す相手の技術の整合性を先にして決める（決定 LANG_ADR22）。
      * @adr.consequence 語彙 `http` から、`badRequest`、例外 `BadRequest`、model `Violation` と、包みの形がなくなり、列挙 `Status` と、
      *   デコレータ `onInvalid`、`onTooLarge` が加わる。`status` の引数の型は、`int` から `http.Status` に替わる。`plugins/http/spec/http.hozo` の
      *   `Wire.HTTP_REQ5`（失敗の応答）と `Wire.HTTP_REQ6`（op を呼ぶ前の失敗）と、以前の決定（`badRequest`）と、以前の決定 の
@@ -349,13 +349,13 @@ namespace hozo.decisions {
 
     /**
      * 語彙 `http` は、やり直しを言うデコレータを持たない。やり直すことは、呼ぶ側の方針で、HTTP の意味ではない（DB の呼び出しや、ほかの外の
-     * 呼び出しにも、同じく当たる）。やり直しが要るなら、語彙 `http` の外の、糖衣のデコレータ（決定 LANG_ADR433 の `implicit decorator fn`）
+     * 呼び出しにも、同じく当たる）。やり直しが要るなら、語彙 `http` の外の、糖衣のデコレータ（決定 LANG_ADR281 の `implicit decorator fn`）
      * として言う。やり直してよいか（冪等か）は、HTTP の知識（冪等なメソッド。決定 HTTP_ADR21。`Idempotency-Key` のようなヘッダ。決定
      * HTTP_ADR22）から分かるので、そのデコレータを作るときに、確かめ方を決める。
      *
      * @adr.context 語彙 `http` は、`decorator fn retry(times: int)` を宣言していた。説明のコメントはなく、解釈するトランスパイラもなかった
      *   （`go-http` は、わざと読んでいなかった）。サンプル `order-app` は、金が動く呼び出しに付けると、二度起きうるので、使っていなかった
-     *   （`tests/samples/order-app/README.md` の F23。#357）。語彙は、写す相手の技術の整合性を先にして決める（決定 LANG_ADR120）。
+     *   （`tests/samples/order-app/README.md` の F23。#357）。語彙は、写す相手の技術の整合性を先にして決める（決定 LANG_ADR22）。
      * @adr.consequence 語彙 `http` から、`retry` がなくなる。`plugins/go-http/internal/gohttp/testdata/` の `routes/api.hozo` と
      *   `noroutes/app.hozo` で `http.retry` を付けていた所（解釈しないデコレータの例）と、`plugins/go-http/hozo-plugin.toml` のコメントは、
      *   書き直す。
@@ -396,7 +396,7 @@ namespace hozo.decisions {
      *   設計の仕様に入る
      * @adr.alternative 相手の場所を、生成したクライアントが、動くときに受け取る: どの相手に、どこへ request を出すかが、トランスパイルの
      *   時に分からず、設定にも残らない
-     * @adr.alternative 相手の場所を、`ambient`（決定 LANG_ADR416）で言い、値は実装が与える: 動くときに決まる値で、トランスパイルの時に
+     * @adr.alternative 相手の場所を、`ambient`（決定 LANG_ADR456）で言い、値は実装が与える: 動くときに決まる値で、トランスパイルの時に
      *   知れない
      */
     @adr.accepted
@@ -422,7 +422,7 @@ namespace hozo.decisions {
      * @adr.context 値の JSON の書き方は、言語の基底の約束が持ち（`datetime` は RFC 3339 の文字列、`duration` は整数のナノ秒、など）、語彙
      *   `http` は、それを指していた（`plugins/http/spec/http.hozo` の `Wire.HTTP_REQ2`）。外の API は、自分の書き方を持ち、`duration` や
      *   `datetime` の型で書くと、基底の書き方で読もうとして合わない（`tests/samples/order-app/README.md` の F23。#357）。JSON には、
-     *   長さや日時の型がなく、相手の書き方は、JSON の上では、数か文字列（決定 LANG_ADR120: 語彙は、写す相手の技術の整合性を先にする）。
+     *   長さや日時の型がなく、相手の書き方は、JSON の上では、数か文字列（決定 LANG_ADR22: 語彙は、写す相手の技術の整合性を先にする）。
      * @adr.consequence 外の相手の値は、相手の書き方のまま、スカラーで型になる。業務の側で `duration` や `datetime` として扱うには、変換を
      *   配線か葉に書く。基底の `duration` の書き方（整数のナノ秒）を見直すかは、この決定では決めない。相手が OpenAPI の定義を出して
      *   いれば、その `type` と `format` から、スカラーと名前空間を作れる（取り込みの口で作る、将来の機能）。
@@ -435,8 +435,8 @@ namespace hozo.decisions {
     HTTP_ADR26;
 
     /**
-     * 核の型 `bytes`（決定 LANG_ADR446）は、HTTP の JSON の本文（`body` の値の中）には置け、その値は、JSON の形
-     * （`language.contracts.Base.JSON`。RFC 4648 の 4 節の base64 の文字列。決定 LANG_ADR130）で読み書きする。`path`、`param`、
+     * 核の型 `bytes`（決定 LANG_ADR259）は、HTTP の JSON の本文（`body` の値の中）には置け、その値は、JSON の形
+     * （`language.contracts.Base.JSON`。RFC 4648 の 4 節の base64 の文字列。決定 LANG_ADR80）で読み書きする。`path`、`param`、
      * `params`、`header`、`headers` の値（と、それらで読む model のフィールド）には、置けない。置いた仕様は、断る。
      *
      * ```hozo
@@ -449,7 +449,7 @@ namespace hozo.decisions {
      *
      * JSON でない本文の全体（`application/octet-stream` など）を `bytes` で受けるかは、#395 で決める。
      *
-     * @adr.context LANG_ADR446 で、核の型に `bytes` が加わった。HTTP の `path`、クエリ、ヘッダの値は文字で、バイト列を置くには、
+     * @adr.context LANG_ADR259 で、核の型に `bytes` が加わった。HTTP の `path`、クエリ、ヘッダの値は文字で、バイト列を置くには、
      *   base64、base64url、16 進のどれで書くかを決めることになる。決定 HTTP_ADR26 は、値の書き方を言うデコレータを作らず、
      *   文字列の scalar で受けると決めていた。
      * @adr.consequence `path`、`param`、`header` の、受け付ける型の検査に、`bytes` を断る場合が加わる（要求のコードは、作業で、
@@ -471,7 +471,7 @@ namespace hozo.decisions {
      * | `text/*`（`text/plain`、`text/csv` など） | `string` | 文字列そのもの。UTF-8 で、`Content-Type` に `charset=utf-8` を添える |
      * | `application/x-www-form-urlencoded` | model。フィールドは、`params` で読める型 | クエリ文字列と同じ規則の `名前=値&…` |
      * | `multipart/form-data` | model。フィールド一つが、部分（part）一つ | 下の「部分」 |
-     * | 上のどれでもないもの（`application/octet-stream`、`image/png`、`application/pdf` など） | `bytes`（決定 LANG_ADR446） | バイト列そのまま |
+     * | 上のどれでもないもの（`application/octet-stream`、`image/png`、`application/pdf` など） | `bytes`（決定 LANG_ADR259） | バイト列そのまま |
      *
      * - **部分。** `multipart/form-data` の model のフィールドの名前が、部分の名前（`Content-Disposition` の `name`）。フィールドの型は、
      *   文字列一つから読める型（`plugins/http/spec/requirements.hozo` の `Requirement.HTTP_REQ10`。部分の本文が、その文字）か、部分の model。
@@ -509,7 +509,7 @@ namespace hozo.decisions {
      *   （決定 HTTP_ADR22）。フォームの送信（`application/x-www-form-urlencoded`、`multipart/form-data`）も、ファイルの本文
      *   （`application/octet-stream`、画像）も書けなかった。サンプル `order-app` のダウンロード（`tests/samples/order-app/domain/download.hozo`）は、
      *   ファイルではなく URL を返していた。決定 HTTP_ADR27 は、`bytes` を JSON の本文の中にだけ置け、JSON でない本文の全体は、この決定に
-     *   残していた。メディアタイプは HTTP の意味で、語彙 `http` が持つ（決定 LANG_ADR120: 語彙は、写す相手の技術の整合性を先にする）。
+     *   残していた。メディアタイプは HTTP の意味で、語彙 `http` が持つ（決定 LANG_ADR22: 語彙は、写す相手の技術の整合性を先にする）。
      * @adr.consequence 語彙 `http` の `body` の宣言に、引数 `mediaType` が加わる。メディアタイプと置いた型が合わない仕様、部分の model の
      *   決まりを破る仕様、ワイルドカードの `body` に `header("Content-Type")` のフィールドがない仕様を断る要求が加わる（コードは、作業で
      *   決める）。サーバーとクライアントのトランスパイラは、メディアタイプごとに本文を読み書きし、415 を返す。プラグインは、ファイルや部分の
@@ -526,9 +526,9 @@ namespace hozo.decisions {
     HTTP_ADR28;
 
     /**
-     * 経路のデコレータ（`get`、`post` など）を付けた `ambient fn`（決定 LANG_ADR458）は、設計の外の HTTP の入口の形を言う。経路を出す
+     * 経路のデコレータ（`get`、`post` など）を付けた `ambient fn`（決定 LANG_ADR456）は、設計の外の HTTP の入口の形を言う。経路を出す
      * トランスパイラは、それから、受け取る口（サーバーのハンドラ）も、呼ぶ口（クライアント）も、作らない。関数は、結ぶデコレータのない
-     * `ambient fn` と同じく、実装が、動き始めるときに与える（決定 LANG_ADR458）。外の API を、どの場所（origin）で、どのライブラリで、
+     * `ambient fn` と同じく、実装が、動き始めるときに与える（決定 LANG_ADR456）。外の API を、どの場所（origin）で、どのライブラリで、
      * どの認証で呼ぶかは、すべて、その実装が持つ。
      *
      * - 経路のデコレータを付けるのは、アプリが、HTTP で直に呼ぶ外の API の入口（ライブラリがなく、HTTP の定義だけがある API）。
@@ -550,14 +550,14 @@ namespace hozo.decisions {
      *
      * （例の中の、コメントを閉じる二字（* と /）は、この説明のコメントが、そこで終わるので、`*／` と書いた。）
      *
-     * この決定が一部を直す、ほかの持ち主の決定: LANG_ADR458
+     * この決定が一部を直す、ほかの持ち主の決定: LANG_ADR456
      *
      * @adr.context 外の HTTP の API は、名前空間の op に経路のデコレータを付け、その名前空間を、設定で呼ぶ口として出すと名指し、呼ぶ先の
      *   origin も設定に書いていた（決定 HTTP_ADR25）。仕様を読むだけでは、その経路が、こちらが受け取るものか、外を呼ぶものかが分からな
-     *   かった。決定 LANG_ADR458 で、設計の外の関数の入口を `ambient fn` で書けるようになり、LANG_ADR458 は、何に結ぶかを、付けた語彙の
+     *   かった。決定 LANG_ADR456 で、設計の外の関数の入口を `ambient fn` で書けるようになり、LANG_ADR456 は、何に結ぶかを、付けた語彙の
      *   デコレータが言う、とし、HTTP の分を、この決定に任せていた。
-     * @adr.consequence 決定 LANG_ADR458 のうち、経路のデコレータが `ambient fn` を外の HTTP の入口に結ぶ、と読める所を、直す: 経路の
-     *   デコレータは、結ばない。LANG_ADR458 の例は、ライブラリを配る Stripe の入口に `http.post` を付けているが、ライブラリの関数を呼ぶ
+     * @adr.consequence 決定 LANG_ADR456 のうち、経路のデコレータが `ambient fn` を外の HTTP の入口に結ぶ、と読める所を、直す: 経路の
+     *   デコレータは、結ばない。LANG_ADR456 の例は、ライブラリを配る Stripe の入口に `http.post` を付けているが、ライブラリの関数を呼ぶ
      *   入口には、経路のデコレータを付けない。外の HTTP の API は、`ambient fn` と経路のデコレータで書き、仕様から、外のものと分かる。それを呼ぶコード
      *   （origin、認証、再試行を含む）は、アプリのコードに置く。流れのテストでは、ほかの `ambient fn` と同じく、にせものに置き換える。
      *   OpenAPI から作る取り込み（#393）は、`ambient fn` と経路のデコレータを出す。
@@ -576,7 +576,7 @@ namespace hozo.decisions {
      * - `http.Status` は、使ってよいステータスを、アームに並べた列挙（`union Status { BadRequest: 400; NotFound: 404; … }`）。並べるのは、
      *   RFC 9110 が 15.5 節（4xx）と 15.6 節（5xx）で名前を付けたものと、RFC 6585 の 428、429、431、511。アームの名前は、その RFC の
      *   理由の句を、語の頭を大文字にしてつないだもの（`NotFound`、`TooManyRequests`）。
-     * - 書き方は、二つとも同じ値: リテラル（`@http.status(404)`）と、アームの名前（`@http.status(http.Status.NotFound)`。決定 LANG_ADR466）。
+     * - 書き方は、二つとも同じ値: リテラル（`@http.status(404)`）と、アームの名前（`@http.status(http.Status.NotFound)`。決定 LANG_ADR297）。
      * - 並びにないステータス（`@http.status(418)`）は、型の検査が断る（TYPE_REQ4）。語彙のプラグイン `http` は、ステータスの値を確かめない。
      * - ステータスを、例外の形のフィールドの値から決める形は、持たない。意味の違う失敗には、別の例外を宣言する。
      *

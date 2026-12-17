@@ -657,7 +657,7 @@ func jsonArmOf(t reflect.Type) *JSONArm {
 }
 
 // jsonSame は、JSON の raw が、JSON の value と、同じ値か。数は、10 進の数の値として、丸めずに比べる（jsonNumberKey。約束
-// language.contracts.Base.JSON の、リテラルの型の行。決定 LANG_ADR160）。
+// language.contracts.Base.JSON の、リテラルの型の行。決定 LANG_ADR80）。
 func jsonSame(raw []byte, value string) bool {
 	// 文字列どうしで、エスケープがなければ、バイト列で比べる（印 kind の比べが、ほとんど、これ）
 	if trimmed := bytes.TrimSpace(raw); len(trimmed) > 0 && trimmed[0] == '"' && len(value) > 0 && value[0] == '"' &&

@@ -1,4 +1,4 @@
-// 語彙のプラグイン http 自身の要求（決定 LANG_ADR111）。名前空間 hozo.http。**持ち主は、このファイル**: 語彙 http を使う仕様が守る、使い方の決まり
+// 語彙のプラグイン http 自身の要求（決定 LANG_ADR109）。名前空間 hozo.http。**持ち主は、このファイル**: 語彙 http を使う仕様が守る、使い方の決まり
 // （要求の分類 hozo.http.Requirement のケース）と、反した仕様の断り方（例外）。確かめるのは、語彙のプラグイン http 自身（読み解きのコードは
 // plugins/http/httpvocab）。このファイルは、配らない: 語彙のファイル（plugins/http/spec/http.hozo）と違って、マニフェストの vocabulary に並べないので、
 // 語彙 http を使うプロジェクトは、読まない。

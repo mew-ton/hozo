@@ -421,7 +421,7 @@ func (c *computer) detectCycles() {
 				}
 			}
 		}
-		// calls の op の、calls の要素も、呼び出しとして数える（決定 LANG_ADR502）
+		// calls の op の、calls の要素も、呼び出しとして数える（決定 LANG_ADR444）
 		for _, callee := range o.Calls {
 			if oc, ok := callee.(ir.OpCallee); ok && ix.op(oc.Op) != nil {
 				out = appendUnique(out, oc.Op)
@@ -510,7 +510,7 @@ func (c *computer) sig(o *ir.Op, viewer string) *sigState {
 	return s
 }
 
-// carried は、別のプロジェクトから読んだ op o の、viewer から見た署名: 相手の解析が計算したもの（決定 LANG_ADR495）。viewer が
+// carried は、別のプロジェクトから読んだ op o の、viewer から見た署名: 相手の解析が計算したもの（決定 LANG_ADR404）。viewer が
 // o の名前空間なら Op.Signature、外なら、外から見た署名（outer throws を含む。Checker.Outer）。
 func (c *computer) carried(o *ir.Op, viewer string) ir.Signature {
 	if viewer != c.ix.namespaceOf(o.Name) {
@@ -522,7 +522,7 @@ func (c *computer) carried(o *ir.Op, viewer string) ir.Signature {
 }
 
 // carriedSig は、別のプロジェクトから読んだ op の Sig: 相手の解析が計算した Signature を、そのまま、計算の形にしたもの
-// （決定 LANG_ADR495。本体も、デコレータも、読んでいないので、計算し直さない）。
+// （決定 LANG_ADR404。本体も、デコレータも、読んでいないので、計算し直さない）。
 func carriedSig(sig ir.Signature) *sigState {
 	s := newSigState()
 	for _, x := range sig.Exceptions {
