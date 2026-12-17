@@ -1,10 +1,11 @@
 # 検査
 
-この節の細部は、決定 LANG_ADR250 が決めた。
-
 ## この文書が決めること
 
-`hozoc build --no-emit` と `hozoc lsp` が IR（`plugins/language/docs/ir.md`）の上で行う計算と、規則ごとの検査の手続きを決める。規則のエラーコードと条件と重さの持ち主は、`main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` の、要求のケースと、断り方の例外（「診断」）。名前の解決（`RES_REQ*`）と型（`TYPE_REQ*`、`LIT_REQ1`）の手続きは、それぞれ `main/docs/resolve.md`、`main/docs/types.md`。
+`hozoc build --no-emit` と `hozoc lsp` が IR（`plugins/language/docs/ir.md`）の上で行う計算と、規則ごとの検査の手続きを決める。
+
+- 規則のエラーコード・条件・重さの正本: `main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule`（要求ケースと例外。「診断」）
+- 名前解決（`RES_REQ*`）と型（`TYPE_REQ*`、`LIT_REQ1`）の手続き: `main/docs/resolve.md`、`main/docs/types.md`
 
 動かしたときの振る舞い（生成したコードが、どう動くか: 動く順、値が当たるケース、失敗の伝わり方）は、この文書は持たない。持ち主は、言語の基底への約束 `language.contracts.Base`（`plugins/language/spec/language.hozo`。決定 LANG_ADR102）で、この文書は、ケースを名指しして引く。
 
@@ -37,7 +38,11 @@
 
 ### 状態の分類
 
-`classify` は、一つ以上の基底の状態を対象にして、その場合に名前を付ける。これを**状態の分類**と呼ぶ（型を対象にした `classify` は値の分類、op を対象にしたものは op の分類。「分類」）。状態の分類は、基底の状態と並ぶもう一つの「状態」でもある: 効果の宛先になり（「効果の宛先」）、配線が `match (by C)` で読み、Go の基底の出力では、述語で決まるものが、基底の状態と同じく状態の単位になる（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「状態の単位」）。基底の状態と並べて言うときも「状態の分類」と呼び、別の言葉（「分類の状態」）は使わない。値の分類（§10.1）と同じく、名前と説明を宣言し、判定は述語として人が実装する（型で決まる分類を除く。「分類」の「ケースの判定」）。ケースが排他で、宣言したケースがすべてであること（「分類」の「閉じた分類」）も同じ。対象にできるのは宣言した名前空間の基底の状態だけで（CLS_REQ3）、状態の分類を対象にはできない。効果が書き込む状態を宣言から直接読めるようにするため。
+`classify` は一つ以上の基底の状態を対象にしてその場合に名前を付ける。これを**状態の分類**と呼ぶ（型を対象にしたものは値の分類、op を対象にしたものは op の分類。「分類」。基底の状態と並べても「状態の分類」と呼ぶ）。
+
+- 状態の分類は基底の状態と並ぶもう一つの「状態」でもあり、効果の宛先になり（「効果の宛先」）、配線が `match (by C)` で読み、Go 基底の出力では述語で決まるものが基底の状態と同じく状態の単位になる（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「状態の単位」）。
+- 値の分類（§10.1）と同じく排他・閉じた分類（「分類」の「閉じた分類」）であり、型で決まる分類を除いて判定は述語として人が実装する。
+- 対象にできるのは宣言した名前空間の基底の状態のみ（CLS_REQ3）。状態の分類を対象にはできない（効果が書き込む状態を宣言から直接読めるようにするため）。
 
 ### 効果の宛先
 
@@ -61,8 +66,6 @@
 
 状態を読み書きするのは、`read` と効果だけ。op は、それを組み合わせる。例外、効果、`read` を同じ書き方にする決定（決定 LANG_ADR187 ほか。段階 R4: `docs/requirements.md`「作り直しの段階」）を、検査の手続きにしたもの。構文は `main/docs/grammar.md`「exception / effect / read」「配線」。
 
-この節の細部は、決定 LANG_ADR272 が決めた。
-
 ### read と効果
 
 状態に触れる最小の単位は二つ。名前を付けた形（宣言）と、名前を付けない形がある。
@@ -78,9 +81,8 @@
 - **効果は、仕様の例外を投げられる。`read` は、投げない**（決定 LANG_ADR187）。効果の宣言の `throws`（`effect fn createUser(user: User): throws EmailTaken effects users.post;`）は、その効果が投げうる例外の並び（`Effect.throws`）。投げたとき、その効果は、起きていない: 状態は、変わっていない。同じ例外を二度書けば REL_REQ1。いつ投げるかは、中身（トランスパイラが出すか、人が書く）が決め、言語は決めない。
 - `read` と効果を使えるのは、宣言した名前空間（状態の持ち主）の配線と `calls` だけ。別の名前空間は、その名前空間の op を通す（「配線からの呼び出し」の NS_REQ5）。`read` と効果に、`export` は付けられない（「op の宣言と本体」の「export」）。
 - どの配線も呼んでいない `read` と効果は診断しない。
-- **`implicit` の付いた 3 種の関数**（決定 LANG_ADR430）: `implicit fn`（葉の `fn` と同じ、`throws` 可）、`implicit read fn`（戻り値必須、`reads` / `throws` / `effects` 不可）、`implicit effect fn`（戻り値省略可、`throws` 可、`reads` / `effects` 不可）。どれも本体と `calls` を持てない。プラグインのランタイムが本物を持ち、**デコレータの `implicit calls` からだけ、名前空間をまたいで呼べる**（配線や op の `calls` から直に呼べば RES_REQ4）。`implicit read fn` / `implicit effect fn` は、付けた先の `read fn` / `effect fn` の `reads` / `effects` を引き継ぐ。
-
-この節の細部は、決定 LANG_ADR187 が決めた。
+- **`implicit` の付いた 3 種の関数**（決定 LANG_ADR430）: `implicit fn`（葉の `fn` と同じ、`throws` 可）、`implicit read fn`（戻り値必須、`reads`/`throws`/`effects` 不可）、`implicit effect fn`（戻り値省略可、`throws` 可、`reads`/`effects` 不可）。いずれも本体と `calls` は持てない。
+  - プラグインのランタイムが実体を持ち、**デコレータの `implicit calls` からだけ名前空間をまたいで呼べる**（配線や op の `calls` から直に呼べば RES_REQ4）。`implicit read fn` / `implicit effect fn` は適用先の `read fn` / `effect fn` の `reads` / `effects` を引き継ぐ。
 
 ### 配線からの呼び出し
 
@@ -156,10 +158,11 @@
 - **書いた節と、計算した分を、過不足で照合して、エラーにすることは、しない。** 計算した分を、節に書いていなくてよく、計算した分にないものを、節に書いても、通る。「一つ書いたら、ぜんぶ書く」という決まりは、ない。
 - **計算した分にあるもの**（本体、`calls`、呼ぶ先、またはデコレータから、もう決まっている例外、状態、効果）を、節に書いても、何も変わらない。エラーではないが、勧めない（`docs/requirements.md`「書き方の指針」）。
 - **計算した分にないもの**を、節に書けば、その op のものに、加わる: 例外は、出どころのない例外（「計算」の「Sig(O, v)」の手順 0 の `Declared(O)`）。効果と、読む状態は、葉の op に、デコレータが運んだときと、同じに数える（同「節に書いた効果」、「reads」）。
-- **計算した分にない効果と状態を、節に書けば、warning**（決定 LANG_ADR272、LANG_ADR444）: 効果は EFF_REQ2、読む状態は READS_REQ2（「診断」の「状態と効果」）。配線の op の本体は仕様から作られ、`calls` の op は呼ぶ先から境界を計算するため、計算にない効果や状態は、書き忘れか移行の途中状態かを検査器は決められないので知らせる。ここで言う「計算した分」は、その節を書かなかったときの、その op の効果（Sig の F）と、読む状態（R）。例外（`throws`）には、出さない: 多めに書いた例外は、外への約束の幅（THROWS_REQ2。「診断」の「throws」）。
-- **関係を付けた `throws`**（`throws E prevents effects`、`throws E keeps effects`）は、その op の高さでの、`E` の宣言の、**上書き**（言い直し）: `throws E` とは、別の宣言で、「`E` が投げられたとき、この op の効果が、すべて、起きていない（起きている）」を言う。上書きは、計算した関係と合っているかを、確かめる（REL_REQ3）。`calls` の op は計算した関係がすべて `unknown` なので、効果を持つ `calls` の op に `prevents effects` / `keeps effects` を書けば REL_REQ3（決定 LANG_ADR444）。
-  - 呼ぶ先が `prevents effects` と言った例外を、呼び元が `keeps effects` と書けば（向きを変える）、REL_REQ3。
-  - 呼び元が、同じ向きで書けば、言う範囲は、呼び元の効果のすべてに、広がる（呼ぶ先の効果 W1 に、呼び元が足した効果 W2 が、加わる）。W2 も、本当に、そうなら、通る。W2 が、例外の前に起きていれば、`prevents effects` とは言えず、REL_REQ3。
+- **計算した分にない効果と状態を節に書けば warning**（決定 LANG_ADR272、LANG_ADR444）: 効果は EFF_REQ2、読む状態は READS_REQ2（書き忘れか移行途中かを知らせる）。
+  - ここでの「計算した分」はその節を書かなかったときの効果（`F`）と読む状態（`R`）。`throws` には出さない（多めの例外は外への約束の幅: THROWS_REQ2）。
+- **関係を付けた `throws`**（`throws E prevents effects`、`throws E keeps effects`）はその op の高さでの `E` の上書き宣言であり、計算した関係と一致するか検証する（REL_REQ3）。
+  - `calls` の op は計算関係がすべて `unknown` なので、効果を持つ `calls` の op に `prevents`/`keeps effects` を書けば REL_REQ3（決定 LANG_ADR444）。
+  - 呼ぶ先が `prevents effects` とした例外を呼び元で `keeps effects` に変えたり、呼び元で足した効果 `W2` が例外の前に起きていたりすると REL_REQ3。
 - 節を書いていない配線・`calls` の op に、節についての診断は、出ない。
 
 節の要素は、宣言の名前でも、直にでも書ける（`main/docs/grammar.md`「op」）。デコレータの宣言の `reads` / `effects` の節の要素も同じ（「計算」の「デコレータが運ぶ reads と effects」）。
@@ -169,20 +172,16 @@
 | `reads` | `read` の宣言の名前（`reads userByEmail`） | 基底の状態の名前（`reads users`） | その状態を読むこと |
 | `effects` | `effect` の宣言の名前か、効果のユニオンの名前（`effects addUser`） | `状態.操作`（`effects users.post`） | その状態の組み込みの効果（「状態の形」の「基底の状態」） |
 
-- **効果は、書き方ごとに別のもの**として数える。直に書いた `users.post` は、状態 `users` の組み込みの効果 `post` そのもので、同じ宛先を持つ宣言（`effect fn addUser(user: User): effects users.post;`）とは別の効果。宣言した効果は、宛先が同じでも、宣言ごとに別。配線の本体が `users.post(user);` と呼べば直に書いた効果 `users.post` を、`addUser(user);` と呼べば宣言 `addUser` を持つ。効果を数えるところ（Sig の F と rel）は、どれもこの数え方に従う。
+- **効果は書き方ごとに別のものとして数える。** 直書きの `users.post` と同宛先の宣言（`effect fn addUser(user: User): effects users.post;`）は別の効果であり、宣言した効果も宣言ごとに別。`Sig` の `F` と `rel` はいずれもこの数え方に従う。
 - **読む状態は、書き方によらない。** 読む状態（「計算」の「reads」の R）は基底の状態の集合で、`read` の宣言は、その宛先の状態として数える。`reads userByEmail`（`read fn userByEmail(…): User? reads users;`）と `reads users` は、同じ `users` を指す。本体が `userByEmail(email)` と呼んでも、`users` を名前で読んでも、R に入るのは `users`。
 - 直に書いた効果の操作が、その状態の形になければ STATE_REQ1。
 - 分類の遷移は、直には書けない（`effects Checkout` は RES_REQ4）。
 - 節には、別の名前空間の効果、状態、`read` も書ける: 配線の効果と読む状態は、呼び出し先から名前空間をまたいで伝わる（EFF_REQ1、「計算」の「reads」）。
 - 一つの節に、名前で書いた要素と直に書いた要素を混ぜてよい。IR は、要素ごとに、どちらで書いたかを持つ（`plugins/language/docs/ir.md`「op」の `ReadRef`、`EffectRef`）。
 
-この節の細部は、決定 LANG_ADR272 が決めた。
-
 ## 分類
 
-`classify` の対象、置き場、閉じていること、ケースの型、ケースの判定、残りのケース、ない側のケース、`match` のアームが受けるケースを定める。（決定 LANG_ADR190、LANG_ADR195、LANG_ADR259）。構文は `main/docs/grammar.md`「classify」「配線」、型の規則は `main/docs/types.md`「絞り込み」。
-
-この節の細部は、決定 LANG_ADR190、LANG_ADR280 が決めた。
+`classify` の対象、置き場、閉じていること、ケースの型、ケースの判定、残りのケース、ない側のケース、`match` のアームが受けるケースを定める（決定 LANG_ADR190、LANG_ADR195、LANG_ADR259、LANG_ADR280）。構文は `main/docs/grammar.md`「classify」「配線」、型の規則は `main/docs/types.md`「絞り込み」。
 
 ### 対象
 
@@ -218,8 +217,6 @@
 
 - **何を出すかは、プラグインが決める。** 検査器も、基底も、対象のない分類から、何も導かない（`plugins/language/docs/requirements.md`「出力を推論しない」。Go の基底は、何も出さない: `plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「分類」）。
 
-この節の細部は、決定 LANG_ADR190 が決めた。
-
 ### 例外の分類
 
 `classify C of any exception { … }` は、`catch` が受けた例外（「op の宣言と本体」の「例外を受ける」）を、型で分ける分類（決定 LANG_ADR280）。構文は `main/docs/grammar.md`「classify」。
@@ -238,8 +235,6 @@
 - **受けた例外の `match` に書ける分類は、例外の分類だけ**（ほかの分類、`by list`、`by nullable` は MATCH_REQ7）。
 - **漏れは、静的に確かめる**（MATCH_REQ9）: `try` のブロックが投げうる例外（「計算」の「Sig(O, v)」の「例外を受ける文」の、受ける例外の集まり）の、どれもが、分類の、どれかのケースに当たる。残りのケースがあれば、いつも満たす。アームが、分類のケースを、すべて受けることは、ほかの `match` と同じ（MATCH_REQ2、MATCH_REQ8）。
 - 分類のケースのうち、受ける例外の集まりの、どの例外にも当たらないものは、診断しない（一つの分類を、いくつもの `try` で使える）。
-
-この節の細部は、決定 LANG_ADR280 が決めた。
 
 ### 置き場
 
@@ -271,8 +266,6 @@
 - 基底の状態の「組み込みの分類」（「状態の形」）は、この分類をその状態に当てたもの。遷移の宛先（`effect fn clearCart(): effects carts as HasItems -> Empty;`）になるのは、基底の状態に当てたものだけ（「効果の宛先」）。
 - 自分で宣言する分類も、`nullable<T>` や `list<T>` を対象にできる（`classify Presence of nullable<User> { ... }`）。
 - ケースの名前は、形ごとに違う（決定 LANG_ADR190）。`nullable` に、`list` のケースの名前（`Empty` / `HasItems`）を書けば、アームなら MATCH_REQ2、状態の遷移なら STATE_REQ4 で、メッセージが、その形のケース（`None` / `Some`）を並べる。
-
-この節の細部は、決定 LANG_ADR190 が決めた。
 
 ### ケースの型
 
@@ -328,7 +321,9 @@ classify Registration of findUser {     // findUser(email: Email): User?
 
 ### 残りのケース
 
-`<名前>: <対象> as else;` は、型で決まる分類（「ケースの判定」）の残りに、名前を付けたケース（**残りのケース**）。残りは、対象の型のうち、ほかのケースが `as` に書いた型の、どれでもない部分: 絞り込みが `presence` なら「値がない」、`variant` なら、**残りのアーム**（型が、ほかのケースが `as` に書いた型のどれとも等しくないアーム）、`literal` なら、書かなかった方の真偽の値（対象の型が `boolean?` なら「値がない」も）。述語を持たない。動いているときに、値が、残りのケースに当たる決まりは、約束 `language.contracts.Base.TypeClassification`。
+`<名前>: <対象> as else;` は型で決まる分類の残りに名前を付けたケース（**残りのケース**）であり、述語を持たない（実行時の判定は約束 `language.contracts.Base.TypeClassification`）。
+
+「残り」は対象の型のうち他ケースの `as` に該当しない部分: `presence` なら「値がない」、`variant` なら未指定のアーム（**残りのアーム**）、`literal` なら未指定の真偽値（`boolean?` なら「値がない」も含む）。
 
 残りのケースは、ほかのケースと同じく、`match` のアームにも、遷移のケースにも、名前で書く（MATCH_REQ2）。
 
@@ -341,8 +336,6 @@ classify Registration of findUser {     // findUser(email: Email): User?
 - `as` の前は、ほかのケースと同じく、その分類の対象（CLS_REQ5）。
 - 残りのケースが成り立つときの対象の型は `main/docs/types.md`「残りのケースでの対象の型」。
 - 上の 1 で書いた残りのケースを持つ分類は、型で決まる分類。2 で、ほかのケースが二つ以上の分類は、述語で決まる分類（「ケースの判定」の「ない側のケースを持つ、述語で決まる分類」）。
-
-この節の細部は、決定 LANG_ADR297 が決めた。
 
 ### ない側のケース
 
@@ -367,8 +360,6 @@ classify Life of Order? {
 - ない側のケースが成り立つときの対象の型は、対象の型のまま（`main/docs/types.md`「残りのケースでの対象の型」）。
 - ほかのケースと同じく、`match` のアームに名前で書く（MATCH_REQ2）。行の遷移では、「行がない」ことを言うケースになる（「行の遷移」の「行がないこと」）。
 - IR は、ない側のケースの名前を持つ（`Classify.absent`。`plugins/language/docs/ir.md`「classify」）。
-
-この節の細部は、決定 LANG_ADR297 が決めた。
 
 ### アームが受けるケース
 
@@ -399,8 +390,6 @@ effect fn patch(order: Order):                                    effects orders
 effect fn rename(order: Order):                                   effects orders.put;                          // as がない: ケースは変わらない
 effect fn import(order: Order):                                   effects orders.post;                         // 入るケースは決まっていない
 ```
-
-この節の細部は、決定 LANG_ADR195、LANG_ADR190 が決めた。
 
 ### 行と、行の分類
 
@@ -444,12 +433,10 @@ effect fn import(order: Order):                                   effects orders
 
 1. `as` に書いたケース `C.K` の C は、値の分類で、対象の型が、書き込む状態の要素の型 T か、`T?` と等しい（`main/docs/types.md`「等しい」）。op の分類と状態の分類は、行の分類にならない。別の名前空間の分類でもよい（修飾して書く）。
 2. K は、C のケース。
-3. **行の引数**: 効果の引数（`Effect.params`）のうち、型が、T と等しいか、T を絞り込んだ型（`T on C.Ks`）のものが、ちょうど一つ。それが、状態を変える行。一つもないか、二つ以上あれば STATE_REQ7。`as else` でも要る。型が `T[]`（行の並び）の引数は、行の引数に数えない。行の引数を絞り込む分類は、`as` の分類と、違ってもよい（`effect fn pack(order: Order on Stage.Accepted): effects orders.put as Packing.Packed;`）: そのとき、`as` の分類については、前は、どのケースでも。
+3. **行の引数**: 効果の引数（`Effect.params`）のうち、型が `T` または `T on C.Ks` のものがちょうど 1 つあること（0 個または 2 個以上は STATE_REQ7。`as else` でも必要、`T[]` は含めない）。行引数の分類と `as` の分類は異なってよい（例: `Order on Stage.Accepted` に対し `as Packing.Packed`）。
 4. 行の引数が運ぶ値: `put` と `delete` では、効果の前の行（どのケースにあるかを、引数の型が言う）。`post` では、入る行。
 
 行の引数を持たない効果（行の並びをまとめて書く `effect fn saveAll(changed: Order[]): effects orders.put;`、識別子で消す `effect fn remove(id: OrderId): effects orders.delete;`）は、`as` を書けない。意味は「書き方と意味」の「`as` を書かない」のとおりなので、行のケースを変える `put` は、行を一つずつ受け取る効果として宣言する。
-
-この節の細部は、決定 LANG_ADR195 が決めた。
 
 ### 行がないこと
 
@@ -496,18 +483,18 @@ fn bad(order: Order) {
 }
 ```
 
-この節の細部は、決定 LANG_ADR190 が決めた。
-
 ### 検査器が確かめないこと
 
-- 効果の中身が、宣言した行の遷移のとおりに書くこと。中身は、デコレータを読むトランスパイラが出すか、人が書く（「状態に触れるもの」の「read と効果」）。宣言した向きのほかに行のケースが変わらないことと、`as` のない `put` が行のケースを変えないことを、生成したテストで確かめることは、まだ作っていない段階（`docs/requirements.md`「段階」）。IR は、そのために、状態、操作、行の引数（その型が、前のケース）、分類、後のケースを持つ（`plugins/language/docs/ir.md`「state / exception / effect」の `RowTransition`）。
+- 効果の中身が宣言した行の遷移どおりに書くこと（中身はトランスパイラが出すか人が書く）。意図しない遷移がないことや `as` なしの `put` がケースを変えないことの生成テスト検証は未実装の段階（IR には `RowTransition` として必要情報を保持: `plugins/language/docs/ir.md`「state / exception / effect」）。
 - 動いているときに、渡ってきた行が、引数の型の言うケースにあること。確かめるのは、検査器ではなく、生成したコード（約束 `language.contracts.Base.EntryCheck`）。
 - 渡した行が、保存してある行と同じものであること。検査器は、配線の行をまたいで値を追わない（「状態の形」の「検査器が遷移を使う範囲」）: ケースが分かっているのは、渡した値について。
 - デコレータが運ぶ効果と、`halts` の効果（「計算」の「デコレータが運ぶ reads と effects」）。デコレータの処理は、仕様の上では行を受け取らないので、引数の型の検査は掛からない。
 
 ## op の宣言と本体
 
-`export`、`never` を返す op、アームの `throw`、状態の参照、値の入れ物（`val`）、繰り返し（`for`）、`disjoint` の規則。決定 LANG_ADR195、LANG_ADR187、LANG_ADR224、LANG_ADR404 に、例外が引数を持つこと（`main/docs/grammar.md`「exception / effect / read」）を当てたもの。構文は `main/docs/grammar.md`「op」「配線」。 値の入れ物、繰り返し、`disjoint` は、IDE の設計から出た決定（段階 R6: `docs/requirements.md`「作り直しの段階」）を当てたもの。
+`export`、`never` を返す op、アームの `throw`、状態の参照、値の入れ物（`val`）、繰り返し（`for`）、`disjoint` の規則を定める（構文は `main/docs/grammar.md`「op」「配線」、例外引数は同「exception / effect / read」）。
+
+`val`・`for`・`disjoint` は IDE 設計から出た決定（段階 R6: `docs/requirements.md`「作り直しの段階」）に基づく。
 
 ### export
 
@@ -670,8 +657,6 @@ fn bad(order: Order) {
 - **「返らない」文は、書けない**（WIRE_REQ9）。
 - 例外と効果の組の答えは「計算」の「Sig(O, v)」。前に `disjoint` を書いた形は「disjoint」。
 
-この節の細部は、決定 LANG_ADR224 が決めた。
-
 #### 集める
 
 `xs collect 式;` は、繰り返しの、一回ずつの結果を、外の、並びの `val` に集める。`xs` は、次のすべてを満たす（満たさなければ WIRE_REQ14）。
@@ -697,8 +682,6 @@ for (val a of as) {
 use(xs);          // 通る: いちばん外の for を、抜けた
 ```
 
-この節の細部は、決定 LANG_ADR224 が決めた。
-
 ### disjoint
 
 `disjoint { アーム … }` は、アームどうしが、互いに触れないことを言う。`disjoint for (…) { … }` は、回どうしが、互いに触れないことを言う（回の一つずつを、アームと見る）。
@@ -710,8 +693,6 @@ use(xs);          // 通る: いちばん外の for を、抜けた
 - アームのブロックの中の `val` は、そのブロックの中だけで見える。外に出す値は、外の `val` に入れる。あるアームが入れる `val` を、別のアームは、読めず（WIRE_REQ10）、入れられない（WIRE_REQ11）。
 - アームの中に、`return` は、書けない（WIRE_REQ13）。「返らない」文も、書けない（WIRE_REQ9）。アームの中の `match` のアームのブロックの、最後の文は、別（「値を返すアーム」）。
 - アームの中に、`try` を書ける（決定 LANG_ADR224）。
-
-この節の細部は、決定 LANG_ADR250 が決めた。
 
 #### 検査
 
@@ -808,7 +789,9 @@ val fee = match (order by Shipping) {
 
 - **受けるのは、仕様の例外だけ。** `exception` で宣言した例外のうち、`try` のブロックが投げうるもの（「計算」の「Sig(O, v)」の「例外を受ける文」の、受ける例外の集まり）。
 - **`e` は、受けた例外の名前。値では、ない。** 書けるのは、`match (e by 分類)` の対象と、`throw e` と、分類で分けたアームの中の、例外の値（`e.status`。下）だけ（ほかの値の位置に、`e` を書けば WIRE_REQ16）。見えるのは、その `catch` のブロックの中。名前の決まりは、`val` と同じ（見えている名前と同じなら WIRE_REQ4）。
-- **受けた例外の値**（決定 LANG_ADR280）: `match (e by 分類)` と `catch (e by 分類)` の、アームの中で、そのアームが受けるケースに、残りのケース（`as else`）を含まないとき、`e.f` と書いて、例外の形（「例外の形と本体」）のフィールド `f` を読める。`e` でありうる例外は、そのアームが受けるケースに書いた例外（例外のユニオンは、要素に展開する）で、そのどれもが、形に、フィールド `f` を、等しい型（`main/docs/types.md`「等しい」）で持つときに、読める。`e.f.g` と、続けて読める。読めない所（`by` のない `catch` のブロック、残りのケースを受けるアーム）で書いたか、`f` を持たない例外があるか、型が等しくなければ WIRE_REQ16。読める所と条件を、`e` でありうる例外が、ちょうど一種類の所に替える決まりは、決定 LANG_ADR280（作業: #277）。
+- **受けた例外の値**（決定 LANG_ADR280）: `match (e by 分類)` / `catch (e by 分類)` のアームで残りのケース（`as else`）を含まないとき、`e.f`（および `e.f.g`）で例外の形（「例外の形と本体」）のフィールドを読める。
+  - そのアームが受けるケースに並ぶすべての例外（ユニオンは展開）が、フィールド `f` を等しい型（`main/docs/types.md`「等しい」）で持つことが条件。
+  - 読めない箇所（`by` なしの `catch`、残りケースを受けるアーム）や、フィールド欠如・型不一致の場合は WIRE_REQ16（単一例外に限定する改定方針: 作業 #277）。
 
   ```
   catch (e by Failure) {
@@ -844,13 +827,13 @@ val fee = match (order by Shipping) {
 
 記法: op を O、O の名前空間を ns(O)、O に付いたデコレータの適用を内側から順に d₁ … dₙ（`Op.decorators` の末尾から先頭へ）。各 dᵢ の宣言を D(dᵢ) とし、`$param:` の参照はその適用の引数で置き換えてから使う。見る側の名前空間を v とする。
 
-この節の細部は、決定 LANG_ADR280 が決めた。
-
 ### デコレータが運ぶ reads と effects
 
 デコレータの宣言の `reads` / `effects` の節（`main/docs/grammar.md`「decorator の宣言」）は、そのデコレータの処理（op の始端と終端に足すもの）が読むものと持つ効果を言う。付いた op が葉でも配線でも、その op の関数の型（Sig）に加わる（決定 LANG_ADR281）。デコレータは、op の中身を変えない: 足した処理が触れる状態を、付いた op のものとして数えるだけ。
 
-- **運ばれるもの**（`Op.carried`。`plugins/language/docs/ir.md`「op」）: O に付いたデコレータを書かれた順（`Op.decorators` の順）に、その宣言の節を書かれた順に見て、節の要素を並べたもの。要素は op の節と同じ形（「状態に触れるもの」の「節に書く要素」）で、デコレータの引数を指す要素（`$param:`）は、その適用の引数の値で置き換える: `any effect` の引数の値は名前で書いた効果（`named`）に、`any state` の引数の値は直に書いた状態（`direct`）になる。残りの引数なら、渡した値を書いた順にすべて。省略可能な引数を省いていれば、何も足さない。効果のユニオンは展開する。`reads` の要素は `carried.reads` に、`effects` の要素は `carried.effects` に入れ、それぞれ重複を最初の出現に寄せる。同じデコレータを何度も付けていれば（`@repeatable`）、適用ごとに足す。
+- **運ばれるもの**（`Op.carried`。`plugins/language/docs/ir.md`「op」）: `O` に付いたデコレータ（`Op.decorators` 順、`@repeatable` は適用ごと）の `reads`/`effects` 節要素を順に並べる。
+  - デコレータ引数参照（`$param:`）は適用引数で置換する（`any effect` → `named`、`any state` → `direct`、残り引数は渡した値を順にすべて、省略可引数の省略時は追加なし、効果ユニオンは展開）。
+  - `reads` は `carried.reads`、`effects` は `carried.effects` に収め、それぞれ重複は初出に寄せる。
 - **葉の op** O が**直に読む状態**は、`Op.carried.reads` の要素ごとの状態（`read` の宣言ならその宛先、直に書いた状態ならその状態）を同じ順に並べ、重複を最初の出現に寄せたもの。**直に持つ効果**は、`Op.carried.effects`。葉は自分では状態に触れない（「状態に触れるもの」の「葉の op」）ので、運ばれるものがすべて。STATE_REQ5 に当たった葉（節を書いた葉）は、書いたもの（`Op.reads`、`Op.effects`）を前に並べて、残りの計算を続ける。
 - **配線の op** は、本体が行き着くものの後ろに、運ばれたものを並べる（効果は「Sig(O, v)」の手順 0、読む状態は「reads」）。デコレータの処理が、本体のどの行の前後で起きるかを、言語は決めないので、運ばれた効果の rel と succ は、本体の行の順からではなく、葉と同じに決める（同 手順 0）。
 - **配線の op が節を書いていても、運ばれたものを、書かなくてよい。** 節に書くのは、その op が、自分で足す分で（「状態に触れるもの」の「節に書く要素」）、運ばれたものは、デコレータが足す。
@@ -864,7 +847,8 @@ val fee = match (order by Shipping) {
 
 デコレータの宣言の `implicit calls` 節（`main/docs/grammar.md`「decorator の宣言」。決定 LANG_ADR430、LANG_ADR76）は、そのデコレータを解釈するプラグインが作る実装の中で、暗黙に呼ぶ関数を言う。
 
-- **運ばれる呼び出し**（`Op.carried.calls`、`Read.carried.calls`、`Effect.carried.calls`）: 宣言に付いたデコレータ（書いた順）と、各引数に付いたデコレータ（引数の順、デコレータを書いた順）の `implicit calls` の要素を、節の順・書いた順に並べる。同じ関数への複数回の適用を区別するため、重複は初出に寄せず保つ（決定 LANG_ADR76）。相手が `implicit read fn` なら付けた先の `Read.state` を、相手が `implicit effect fn` なら付けた先の `Effect.target` と `Effect.writes` を当てはめる。
+- **運ばれる呼び出し**（`Op.carried.calls`、`Read.carried.calls`、`Effect.carried.calls`）: 宣言と各引数に付いたデコレータ（書いた順・引数順）の `implicit calls` 要素を節・記述順に並べる（複数回適用を区別するため重複は保つ）。
+  - 相手が `implicit read fn` なら適用先の `Read.state`、`implicit effect fn` なら適用先の `Effect.target` と `Effect.writes` を当てはめる。
 - **計算への伝わり方**（決定 LANG_ADR430）:
   - **`op` に付いたとき**（およびその `op` の引数に付いたとき）: 相手が持つ例外・効果・読む状態は、その `op` の `Sig(O, v)`（`E`、`F`、`R`）に加わる（順は分からないので、`rel` と `succ` は `unknown`）。
   - **`effect fn` に付いたとき**（およびその引数に付いたとき）: 相手が `throws` を持てば、その例外は `Effect.throws` に加わる。相手が `reads` や別の `effects` を持つものは不可（DEC_REQ28）。
@@ -874,9 +858,9 @@ val fee = match (order by Shipping) {
 
 決定 DESIGN_ADR20、LANG_ADR295。説明のコメントの中の、デコレータのタグ（`main/docs/grammar.md`「ドキュメンテーションコメント」）は、文章を、ただ一つの引数にした、デコレータの適用。その宣言の `decorators` に、ふつうの適用として入り（IR は、宣言の前に書いた適用と、区別しない）、適用の検査（名前の解決、DEC_REQ1、DEC_REQ11、DEC_REQ13、CFG_REQ19 など）は、そのまま当たる。DEC_REQ13（二度付いている）は、コメントの中のタグと、宣言の前の適用を、合わせて数える。
 
-コメントの中に書けるのは、**`@hint` の付いた、文字列を一つ取るデコレータ**だけ。`@hint` は、解釈されなくてよい、注記の印（「デコレータ」の `@hint`）: コメントの中に書けるのは、注記だけで、振る舞いを決めるデコレータ（`@http.get` など）は、宣言の前に書く。コメントが、振る舞いを変えることは、ない（決定 LANG_ADR295）。`@hint` のないデコレータを、コメントの中に書けば、DEC_REQ25。文字列を一つ取る、とは: 引数が、ちょうど一つで、残りの引数（`...`）でなく、型が `string` 一つ（省ける引数 `名前: string?` でもよい）。引数を持たないデコレータ、二つ以上の引数を持つもの、型が `string` でないもの、型を二つ以上書いたもの、残りの引数だけのもの、名前付きデコレータ（引数を固定している）は、DEC_REQ25。
+コメントの中に書けるのは、**`@hint` が付いており文字列を 1 つ取るデコレータ**だけ（振る舞いを変えるデコレータは宣言の前に書く。違反時は DEC_REQ25）。
 
-この節の細部は、決定 LANG_ADR295 が決めた。
+- 「文字列を 1 つ取る」とは、引数がちょうど 1 つで残り引数（`...`）ではなく、型が単一の `string`（省略可 `string?` を含む）であること。引数 0 個、2 個以上、非 `string`、複数型、残り引数のみ、名前付きデコレータはいずれも DEC_REQ25。
 
 ### デコレータの本体
 
@@ -888,11 +872,10 @@ val fee = match (order by Shipping) {
 - **包んだ関数の呼び出し を `try` のブロックに持ち、`catch` のブロックが「返らない」でないデコレータは、値を返す op と、`never` を返す op には、付けられない**（DEC_REQ23。DEC_REQ4 と同じ理由: 受けた後に、返す値がない）。`catch` のブロックが「返らない」（受けて、記録して、投げ直す）なら、付けられる。
 - **本体が呼べるのは、付けた op の名前空間の配線が、呼べるもの。** 宣言した名前空間の op に付けたなら、その名前空間の op、`read`、効果、状態。別の名前空間の op に付けたなら、`export` の op だけ（DEC_REQ20）。本体の中の名前は、宣言した名前空間で解決するので、宣言の側の検査（NS_REQ4、NS_REQ5）は、宣言した名前空間から見て行う。
 - **読む状態**（「reads」）と、**呼び出しの循環**（WIRE_REQ7）には、本体の呼び出しを、付けた op のものとして数える。
-- **`never` を返す op（「never を返す op」）に付けたとき**、包んだ関数の呼び出し は、「返らない」: 包んだ op は、いつも、例外を投げる。なので、包んだ関数の呼び出し（か、包んだ関数の呼び出し のアームを持つ `match`）の後ろに、文を持つデコレータは、`never` を返す op には、付けられない（DEC_REQ21。後ろの文が、評価されない: WIRE_REQ9 と、同じ理由）。後ろの文は、同じブロックの、下の文と、包んだ関数の呼び出しを `try` のブロックに持つなら、その `try` の文の下の文（`never` を返す op に付けられるのは、`catch` のブロックが「返らない」ものだけ: DEC_REQ23。なので、`try` の文の下にも、届かない）。前で確かめるだけのデコレータ（包んだ関数の呼び出し が、最後）は、付けられる。本体が、状態に触れることを、`never` を返す op の条件（同 5）と、そろえるか（未決: #295）。
+- **`never` を返す op（「never を返す op」）に付けたとき**、`next()` は「返らない」ため、`next()`（または `next()` を持つ `match`）の後ろに文があるデコレータは付けられない（DEC_REQ21。後ろの文が評価されない）。
+  - `try` ブロック内に `next()` がある場合も、`never` を返す op に付けられるのは `catch` が「返らない」ものだけ（DEC_REQ23）のため、その `try` の後ろの文も到達不能となる。前で検証するだけのデコレータ（`next()` が末尾）は付けられる。状態に触れる条件との整合は未決: #295。
 - **二つ以上を付けたとき**の、外と内の順の持ち主は、約束 `language.contracts.Base.DecoratorOrder`。
 - **まだ見ないこと**: 本体の呼び出しの、必須の入力（BIND_REQ4）と、`bind` で埋まる位置（`Call.bound`）。本体の呼び出しには、`bind` が効かない。本体の `disjoint` の検査（「disjoint」の DISJ_REQ1〜DISJ_REQ3）: アームの中の 包んだ関数の呼び出し の Sc は、付けた op ごとに違うので、宣言の側だけでは決まらない。この二つを見るか（未決: #295）。
-
-この節の細部は、決定 LANG_ADR280 が決めた。
 
 ### Sig(O, v)
 
@@ -947,8 +930,9 @@ R と pure は v によらない（どの名前空間から見ても同じ）。
   5. e ∈ Sc.effects → Sc.rel(X, e)
   6. それ以外（`match` の文 i の別のアーム、文 j > i、どこにもない） → `prevented`
 - rel(X, e) = すべての出どころで同じ状態ならその状態、違えば `unknown`。出どころのない X（`Declared(O)` だけにあるもの）は葉と同じく `Op.throws` の `relations` から決める。
-- succ(e) = e を持つ呼び出し c ごとに、状態を集める: c が `for` に囲まれていれば `unknown`（0 回かもしれない）、そうでなければ Sc.succ(e)。集めたものが、すべて `kept` なら `kept`、すべて `prevented` なら `prevented`、それ以外は `unknown`。`match` の文で、一部のアームにしかない e は `unknown`。ただし本体が「返らない」アーム（`throw`、`never` を返す op の呼び出し。`main/docs/types.md`「式の型」）は、成功しないので数えない（`Registered => issueSession(...); Unregistered => throw X;` の `issueSession` の効果は、すべてのアームにあるものとして扱う）。
-- **`match` のアームのブロック**（決定 LANG_ADR224）の中の呼び出しと `throw` は、そのアームの本体の呼び出しと同じに数える: 文 i が、同じ `match` の別のアームのブロックの中なら、6 と同じ（`prevented`。その道は、通らない）。文 i が、その `match` より後ろなら、囲まれていないのと同じ（アームの本体の呼び出しと同じ扱い）。この数え方は、配線の層で、入力の分類のケースごとに結果を割り出す形に直す（決定 LANG_ADR179。作業: #273）。同じアームのブロックの中なら、ほかの文と同じ。上の succ(e) の「一部のアームにしかない e」の判定では、アームのブロックの中の呼び出しも、そのアームのものとして数える。
+- `succ(e)`: `e` を持つ呼び出し `c` ごとに状態を集める（`for` 内なら `unknown`、そうでなければ `Sc.succ(e)`）。すべて `kept` なら `kept`、すべて `prevented` なら `prevented`、それ以外は `unknown`。
+  - `match` 文で一部のアームにしかない `e` は `unknown` だが、本体が「返らない」アーム（`throw` や `never` を返す op 呼び出し）は成功しないため除外する。
+- **`match` のアームブロック**（決定 LANG_ADR224）内の呼び出しと `throw` は、そのアーム本体の呼び出しと同様に扱う（同 `match` の別アームからは 6 の `prevented`、`match` より後ろからは囲まれていないものと同等。`succ(e)` の判定でもそのアームのものとして数える。分類ケースごとの算出への改定: 作業 #273）。
 - `disjoint` のアームを、どの順に辿っても、rel と succ は、変わらない: 例外を出しうるアームと、効果を持つ、別のアームは、同じ `disjoint` に、書けない（DISJ_REQ1。「op の宣言と本体」の「disjoint」）。
 - `for` の中に効果を持つ op は、その効果について、「例外のとき、起きていない」（`prevents effects`）を、言えない（4 で `unknown` になり、REL_REQ3）。
 - **例外を受ける文**（`try { B } catch (e) { H }`。「op の宣言と本体」の「例外を受ける」）:
@@ -970,9 +954,9 @@ R と pure は v によらない（どの名前空間から見ても同じ）。
 - **運ばれた効果**（`Op.carried.effects`）e を、その順に、ここまでの F、rel、succ に足す。e の**デコレータの分**は、葉の op と同じ値: 各 X ∈ E について、X を含む `ThrowsClause` の `relations` から決めた状態（`prevents` なら `prevented`、`keeps` なら `kept`、どちらもなければ `unknown`）と、成功のアームの `kept`。
   - e ∉ F（本体は e に行き着かない）なら、e を F の末尾に足し、rel(X, e) と succ(e) は、デコレータの分。
   - e ∈ F（本体も e に行き着く）なら、F の位置はそのまま。rel(X, e) と succ(e) は、本体から決めた状態とデコレータの分が同じならその状態、違えば `unknown`。
-- **運ばれた効果が投げる例外**（葉でも、配線でも、`calls` でも）: 運ばれた効果 e が、宣言した効果で、`throws` を持てば、その例外 X を、E の末尾に足す（既にあれば、位置はそのまま）。op が `throws` に書いていなくてよい（デコレータの `throws` と同じ: 手順 i）。この出どころでの状態は、e は `prevented`（投げたとき、e は、起きていない）、ほかの効果は `unknown`（デコレータの処理が、本体のどの行の前後で起きるかを、言語は決めない）。X が、ここで初めて E に入るなら、rel(X, ·) は、その状態。X が、もう E にあれば、同じならその状態、違えば `unknown`。
+- **運ばれた効果が投げる例外**（葉・配線・`calls` 共通）: 運ばれた宣言効果 `e` が `throws X` を持てば、`X` を `E` 末尾に追加する（op の `throws` 記述は不要）。この出どころでは `e` は `prevented`、他効果は `unknown` とし、`X` が既に `E` にあって状態が異なれば `unknown` に落とす。
 - **運ばれた `implicit calls`**（「デコレータが運ぶ `implicit calls`」）: 各相手が持つ例外・効果を、ここまでの E、F の末尾に足す（既にあれば位置はそのまま）。その組の `rel` と `succ` は `unknown`（既存と違えば `unknown`）。
-- 配線と `calls` の `Op.throws` に `relations` が書かれていれば、ここで計算した rel と比べる（REL_REQ3。関係を付けた `throws` は、上書きで、計算と合っているかを確かめる: 「状態に触れるもの」の「節に書く要素」）。節に書いただけの効果と、運ばれた効果だけの組は、書かれた `relations` から決めたので、食い違わない。運ばれた効果が投げる例外を、op も `relations` を付けて書いていれば、その組も、同じに比べる（運ばれた効果のほかの効果は `unknown` なので、`prevents effects` とは、言えない）。
+- 配線と `calls` の `Op.throws` に `relations` が書かれていれば、計算した `rel` と照合する（REL_REQ3。上書きの整合検査: 「節に書く要素」）。運ばれた効果が投げる例外に `relations` を書いた場合も同様に照合する（他効果は `unknown` のため `prevents effects` は不可）。
 
 **手順 i = 1..n（デコレータ dᵢ を内側から）**
 
@@ -987,8 +971,6 @@ D = D(dᵢ) について、`catches` の節をすべて、次に `throws` の節
 - `throws Ys relations`: 各 Y ∈ Ys について、Y を E の末尾に足し（既にあれば位置はそのまま）、各 e ∈ F について `relations` から状態を決める（葉の rel と同じ規則。目的語の `effects` は F のすべて）。Y が既に E にあって状態が違えば `unknown`。
 
 **結果**: `Signature.exceptions` = E、`effects` = F、`relations` = rel、`successEffects` = succ、`reads` = R、`pure` = pure。`Op.signature` = Sig(O, ns(O))。`View.ops` は Sig(O, viewer)（`plugins/language/docs/ir.md`「その名前空間から見た IR」）。
-
-この節の細部は、決定 LANG_ADR224、LANG_ADR280 が決めた。
 
 ### reads
 
@@ -1048,9 +1030,9 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 - p の型が `optional` でなく、c の `args` に p がなく、`Call.bound` に `[p]` もなければ BIND_REQ4。
 - c の `args` に p がレコードリテラルで渡されていれば、`main/docs/types.md`「当てはまる（レコードリテラルを model T に）」の手続きで、必須のフィールドが `Call.bound` のパスも含めて埋まっているかを再帰的に確かめる。足りなければ BIND_REQ4（パスを示す）。レコードリテラルが、union のアームに入っていれば（`main/docs/types.md`「union に入れる」。IR の `arm`）、当てはめる先は、そのアームの型の model。
 
-呼び出しの引数の外の、レコードリテラル（決定 LANG_ADR224）: `main/docs/types.md`「当てはまる（レコードリテラルを model T に）」は、リテラルを model に当てはめるどの位置でも、必須のフィールドが埋まっていることを求める。呼び出しの引数のほかに、当てはめる位置は、`return` の式、型を書いた `val` に入れる式（宣言の式と、値を入れる文）、型を書いた `val` に集める式、`match` のアームの本体（`main/docs/types.md`「match の型」の 6）。デコレータの引数には、レコードリテラルを書けない（`main/docs/grammar.md`「デコレータの適用」の `ArgTerm`）。
+呼び出しの引数以外のレコードリテラル（`return` 式、型明記 `val` への代入・収集式、`match` のアーム本体。決定 LANG_ADR224）でも、`main/docs/types.md`「当てはまる（レコードリテラルを model T に）」に従い必須フィールドを検証する（デコレータ引数にはレコードリテラルを書けない）。
 
-- その位置のレコードリテラル r と、当てはめる先の model T について、上と同じ手続きで、必須のフィールドを再帰的に確かめる。`bind` は効かない（`Call.bound` は空として読む: `bind` が埋めるのは、op の引数だけ）。足りなければ BIND_REQ4。パスは、r のフィールドの名前から始まる（`["user", "id"]`）。
+- 該当位置のレコードリテラル `r` と宛先 model `T` について、上と同じ手続きで必須フィールドを再帰的に確かめる。`bind` は効かない（`Call.bound` は空として読む: `bind` が埋めるのは op 引数だけ）。足りなければ BIND_REQ4（パスは `r` のフィールド名から始まる: `["user", "id"]`）。
 - 呼び出しの引数の中のレコードリテラル（フィールドの値の、中のものを含む）は、上の、呼び出しの手続きだけが確かめる。
 - デコレータの本体の中の呼び出しの引数は、確かめない（「デコレータの本体」の「まだ見ないこと」）。本体の中の、呼び出しの引数の外のレコードリテラルは、確かめる。
 
@@ -1063,8 +1045,6 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 - **起こりうる結果**は、正常（`Entry.normal`: op が、`never` を返さなければ、ある。ケースは、一つ）と、例外（入口の `Op.signature.exceptions`。どれも、`Entry.sources` に、一つ以上の出どころを持つ）。
 - **入口の層が断る結果は、求めない。** 入口の語彙のプラグインだけが知る（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4` の「必要なケース」の `BadRequest`）。
 - この計算は、診断を出さない。
-
-この節の細部は、決定 LANG_ADR113、LANG_ADR39 が決めた。
 
 #### 入口
 
@@ -1091,8 +1071,6 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 - **通す出力の中の、単位の対象の op**: 見る側と同じ単位なら、`View.files` のファイルの op。別の単位なら、その名前空間のすべての op（別の単位の `in` を、View は持たない）。
 - **op に付いたデコレータ**は、単位の対象の op のものだけを、外側から順に通る（同じデコレータは、一度）。本体のあるデコレータ（`main/docs/grammar.md`「デコレータの本体」）は、本体を、配線と同じに辿り、包んだ関数の呼び出し の所で、内側（次のデコレータ。最後は、op の中身）へ進む。本体のないデコレータは、差し替える相手で、中は、ない。
 - 呼び出しが輪になる op（WIRE_REQ7）は、二度目を、辿らない。
-
-この節の細部は、決定 LANG_ADR113 が決めた。
 
 #### 出どころ
 
@@ -1122,8 +1100,6 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 | `arm`（`match` のアーム） | `<配線の op の FQN>.<ケース>`（`server.sessionOf.LoggedOut`）。アームが、二つ以上のケースを受けるなら、`+` でつなぐ。デコレータの本体の中なら、`<op の FQN>@<デコレータの FQN>.<ケース>`。アームのブロックの中の `match` のアームなら、外のアームの名前の後ろに、`.<ケース>` を足す（`server.open.Pending.Expired`） |
 | `arm`（`catch` のブロックの `throw 例外`） | `<配線の op の FQN>.catch`。デコレータの本体の中なら、`<op の FQN>@<デコレータの FQN>.catch`。受けた例外の `match` のアームの本体なら、後ろに、`.<ケース>` |
 | `unknown` | 空 |
-
-この節の細部は、決定 LANG_ADR113 が決めた。
 
 #### 入らせる方法
 
@@ -1176,8 +1152,6 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 - **`catch` に入らせる方法**は、`try` のブロックの中の出どころのうち、入れる、最初のものに、投げさせること。受けた例外の `match` のアームなら、そのアームが受けるケースの例外のものから、選ぶ。一つもなければ、入れない。
 - **入れ子**: 内側の `catch` が投げるものは、外側の `try` のブロックの中の出どころ。
 
-この節の細部は、決定 LANG_ADR280、LANG_ADR113 が決めた。
-
 #### 受ける道
 
 受ける道は、`try` のブロックの中の出どころが投げた例外を、`catch` が受けて、投げずに終わる道（同 LANG_ADR280）。入口の結果は、正常。`Entry.caught` に、受けられる出どころごとに、一つ置く（形は `EntrySource`: `exception` は、受けられる例外、`steps` は、その出どころに、投げさせる方法）。
@@ -1193,8 +1167,6 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 - **同じ出どころ（例外と、名前が同じ）が、`sources` にもあれば、入れない**（`why` に、理由）: 差し替えは、どの呼び出しにも効くので、受ける道だけを、通せない。
 - **受けた後の道への用意は、足さない。** `catch` のブロックが呼ぶものは、正常のケースの用意のまま、動く。
 
-この節の細部は、決定 LANG_ADR39 が決めた。
-
 #### 並び
 
 - **`Entry.sources`** は、入口の `Op.signature.exceptions` の順。同じ例外の中は、見つけた順（流れを、文の順に、呼ぶ先を先に辿った順）。
@@ -1203,9 +1175,10 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 
 ## 診断
 
-この文書の規則の、エラーコードと条件と重さの持ち主は、`main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` の、要求のケースと、断り方の例外（決定 LANG_ADR109）。この節の見出しは、規則の背景と、なくした規則の経緯だけを持つ。なくした規則は、前の ID（`NS-4` の形）で書く: 今のエラーコードを、持たない。計算の結果（`Signature`、`Call.bound`）を要する規則は `main/internal/check` が、要しない規則は IR を作るときに `main/internal/sema` が出す（LANG_ADR187、LANG_ADR190、LANG_ADR195、LANG_ADR224、LANG_ADR259、LANG_ADR404 で足した規則は、どれも後者）。位置は、ケースの説明に書いてなければ、規則の対象（宣言、フィールド、呼び出し、アーム）の `Span`。`hozo.toml` がないとき（`main/docs/config.md`「置き場と探し方」）は、呼び出す側（`main/internal/project`）が CFG_REQ* を除く。
+この文書の規則のエラーコード・条件・重さの正本は、`main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule`（要求ケースと例外。決定 LANG_ADR109）。以下には規則の背景と廃止した規則（旧 ID 表記）のみを記す。
 
-この節の細部は、決定 LANG_ADR187、LANG_ADR272、LANG_ADR297 が決めた。
+- 実装分担: 計算結果（`Signature`・`Call.bound`）を要する規則は `main/internal/check`、要しない規則は IR 構築時に `main/internal/sema` が出す。
+- 位置はケース説明に特記がなければ対象（宣言・フィールド・呼び出し・アーム）の `Span`。`hozo.toml` がないとき（`main/docs/config.md`「置き場と探し方」）は `main/internal/project` が `CFG_REQ*` を除く。
 
 ### 名前空間
 
@@ -1229,8 +1202,6 @@ EFF_REQ2 と READS_REQ2（決定 LANG_ADR272）の「計算した分」は、O �
 
 前の ID の EFF-3 は、なくなった。「葉の op が自分で書いた `effects` が二つ以上」という規則で、葉の op が `reads` / `effects` の節を書けなくなった（STATE_REQ5）ときになくなった。
 
-この節の細部は、決定 LANG_ADR272 が決めた。
-
 ### throws
 
 前の ID の THROWS-1 は、なくなった。「`throws` の節を書いた配線の op が、本体から出る例外を、その節に書いていない」という規則で、節を、その関数が足すものにした（決定 LANG_ADR272）ときになくなった。前の ID の THROWS-2 も、なくなった。「配線の op が、`throws` の節に、多めに書いた例外を、許す」という、診断のない行で、LANG_ADR272 のとき、同じ ID のまま、意味を広げていたので、欠番にした。広げた意味は THROWS_REQ2（決定 LANG_ADR272）。
@@ -1245,11 +1216,9 @@ EFF_REQ2 と READS_REQ2（決定 LANG_ADR272）の「計算した分」は、O �
 
 前の ID の DEC-18 も、なくなった。「デコレータの宣言の、分類のケースで、名前と `of never` の両方を書いたのに、その名前の分類が、対象のない分類でない」という規則で、両方を書く形を、なくした（`main/docs/grammar.md`「decorator の宣言」の `CaseKind`）ときになくなった。
 
-この節の細部は、決定 LANG_ADR281 が決めた。
-
 ### 配線
 
-この節の細部は、決定 LANG_ADR224 が決めた。
+`main/spec/diagnostics/rule.hozo` の `WIRE_REQ*` が正本。
 
 ### disjoint
 

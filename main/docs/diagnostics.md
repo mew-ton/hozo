@@ -73,7 +73,10 @@ hozo.toml: error[CFG_REQ5]: 2 番目の [[emit]]（namespace = "server"）に ou
 
 位置のないものは `start` / `end` を省く。`file` もなければ `file` も省く。
 
-診断の並びを入れる外側は、終わり方で違う（`hozoc build --no-emit` の場合。包み方の持ち主は `plugins/cli/spec/cli.hozo` の `cli.contracts.Run.Outcome` の既定の表示（Go の書き方は `plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ4` の JSONPresenter）、中身の型の持ち主は `main/spec/cli.hozo` の `CheckResult` と、例外 `CheckFailed`、`ConfigInvalid`、`LanguageMismatch`）:
+診断の並びを入れる外側の構造は終了結果によって異なる（`hozoc build --no-emit` の場合）。
+
+- 包み方の正本: `plugins/cli/spec/cli.hozo` の `cli.contracts.Run.Outcome`（Go 実装は `plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ4` の `JSONPresenter`）
+- 中身の型の正本: `main/spec/cli.hozo` の `CheckResult` および例外 `CheckFailed`・`ConfigInvalid`・`LanguageMismatch`
 
 | 終わり方（「終了コード」） | 出す先 | 形 |
 |---|---|---|
