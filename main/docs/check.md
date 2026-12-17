@@ -1038,7 +1038,7 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 
 ### 入口ごとの、求めるケース
 
-本体は、View を作るときに、見る側の出力ごとに、入口の op 一つずつについて、インテグレーションテスト（`plugins/language/spec/language.hozo`（`language.contracts.TestConventions`）「インテグレーションテストの作り直し」）が要るケースのうち、言語に依らない分を求め、`View.entries`（`plugins/language/docs/ir.md`「その名前空間から見た IR」）に置く（決定 LANG_ADR113）。求めるのは、例外の出どころと、そこへ、差し替えで入らせる方法と、受ける道。プラグインは、これを読み、同じ計算を、しない。
+本体は、View を作るときに、見る側の出力ごとに、入口の op 一つずつについて、インテグレーションテスト（`plugins/language/spec/test-conventions.hozo`（`hozo.language.TestConventions`）「インテグレーションテストの作り直し」）が要るケースのうち、言語に依らない分を求め、`View.entries`（`plugins/language/docs/ir.md`「その名前空間から見た IR」）に置く（決定 LANG_ADR113）。求めるのは、例外の出どころと、そこへ、差し替えで入らせる方法と、受ける道。プラグインは、これを読み、同じ計算を、しない。
 
 - **差し替え**は、流れの一部を、テストが、言ったとおりに振る舞うものに、置き換えること（Go では、にせもの: `plugins/go/spec/go.hozo` の `Requirement.GO_REQ13`）。
 - **本体が決めないこと**は、二つ: 差し替えを、その言語で、できるか。入口を、どう呼ぶか。プラグインが決める（Go は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ13` の「求めるケースを、にせものに当てる」）。

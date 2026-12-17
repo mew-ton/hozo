@@ -40,7 +40,7 @@ namespace hozo.spec {
      * 仕様の完全さ・レビュー用ビュー・ハーネスの段（決定 REPO_ADR36、REPO_ADR45、LANG_ADR39）。
      *
      * @spec.rule 葉の op と効果の `throws` は投げうる例外の網羅を求める。配線の op は本体とデコレータから検査器が自動計算するため節の明記は不要（関係指定のみ `REL_REQ3` で照合）
-     * @spec.rule ハーネス全体は仕様内整合性検査・プラグイン 2 原則・コンパイルエラー検出・閉じた分類・行の遷移・テスト規約（`language.contracts.TestConventions`）から成り、段 0〜4 で機械検証の範囲と人の責任を明示する
+     * @spec.rule ハーネス全体は仕様内整合性検査・プラグイン 2 原則・コンパイルエラー検出・閉じた分類・行の遷移・テスト規約（`hozo.language.TestConventions`）から成り、段 0〜4 で機械検証の範囲と人の責任を明示する
      * @spec.scope 段 0〜4 の一覧は `README.ja.md`。レビュー用ビューは `web/ide/spec/ide.hozo`（未実装）。AI 不完全下書きの受理は未決: #150、配線 slot 保護は未決: #288
      */
     CompletenessAndHarness;
