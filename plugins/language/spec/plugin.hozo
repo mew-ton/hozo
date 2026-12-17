@@ -21,7 +21,7 @@
 namespace language.plugin {
   // ---- マニフェスト hozo-plugin.toml（穴 19: TOML の形と、省いたときの値は、言えない） ----
 
-  /** マニフェスト。省ける鍵（wasm、vocabulary、contracts、transpiler、read、import、coverage）は、省けば、空（plugins/language/docs/plugin-protocol.md「マニフェスト」） */
+  /** マニフェスト。省ける鍵（wasm、vocabulary、contracts、transpiler、read、import、coverage）は、省けば、空（plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」） */
   model Manifest {
     /** プラグインの名前 */
     name: string;

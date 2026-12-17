@@ -4,7 +4,6 @@
 
 プラグイン（語彙のプラグイン、言語の基底、相乗り）に求めること（「プラグインの要件」）と、プラグインを書く側が守る原則（「プラグインの書き方」: 出力を推論しない、op の中身に立ち入らない、出力に、Hozo の概念の名前を出さない、誤りは、要求に反した例外）。今の実装の、やり取りの形の持ち主は `plugins/language/docs/plugin-protocol.md`、IR の持ち主は `plugins/language/docs/ir.md`。リポジトリ全体の価値と要件、段階の持ち主は `docs/requirements.md`。
 
-この文書の「設計書」と「§n」は、出発点のアイデア集と、その節番号（`docs/README.md`「設計書という呼び名」）。考えの出どころを指すだけで、仕様の持ち主ではない。
 
 ## プラグインの要件
 
@@ -89,7 +88,7 @@
 | 6 | （入れない。同 LANG_ADR57: 基底と相乗りの約束は、今までどおり、ライブラリ） | — |
 | 7 | 解釈するデコレータの名指し（マニフェストの `interprets`）と、warning（CFG_REQ19）。標準の語彙の `@hint`。版の合わせ方（このとき、版を 1.0 と名乗ったが、LANG_ADR63 で、0.24 に戻した） | LANG_ADR281、LANG_ADR63、MAIN_ADR307、DESIGN_ADR18、LANG_ADR63 |
 
-- **入った段**は、1、2、3、4、5、7（すべて。段 6 は、入れない）。段 7 の持ち主は、`main/docs/config.md`「解釈するトランスパイラ」と、`plugins/language/docs/plugin-protocol.md`「マニフェスト」「版の合わせ方」。段 5 の持ち主は、`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」「read」（語彙のプラグインの種類。マニフェストの `[read]` と `requires_vocabulary`。版 0.23）と、`plugins/http/spec/requirements.hozo`（`http` の語彙の、言語に依らない決まり。診断 HTTP_REQ*）、`plugins/valid/spec/requirements.hozo`（`valid` の語彙の、言語に依らない決まり。診断 VALID_REQ*）、`plugins/db/spec/requirements.hozo`（`db` の語彙の、言語にも保存先にも依らない決まり。診断 DB_REQ*。しまい方の検査は、`go-sqlite` に残した）。段 4 の持ち主は、`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」（`wasm`）、「起動」（プラグインに渡すものと、渡さないもの。途中で止めること。機械の言葉に直したものを、覚えること）、「信頼の前提」。段 2 の、本体の計算の持ち主は、`main/docs/check.md`「入口ごとの、求めるケース」。段 3 の、やり取りの形の持ち主は、`plugins/language/docs/plugin-protocol.md`「起動」「emit」と、`plugins/language/docs/ir.md`「まとめた形」（プラグインごとに、一度の起動。検査のための頼みごとを、なくしたこと。版 0.22）、`main/docs/config.md`「プロジェクト全体のオプション」と `plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「パッケージと import パス」（プラグインは、ファイルも、環境変数も、読まない。Go のモジュールの名前は、設定に）、`main/spec/cli.hozo` の `build`（`hozoc build` と `hozoc build --no-emit`）。
+- **入った段**は、1、2、3、4、5、7（すべて。段 6 は、入れない）。段 7 の持ち主は、`main/docs/config.md`「解釈するトランスパイラ」と、`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」「版の合わせ方」。段 5 の持ち主は、`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」「read」（語彙のプラグインの種類。マニフェストの `[read]` と `requires_vocabulary`。版 0.23）と、`plugins/http/spec/requirements.hozo`（`http` の語彙の、言語に依らない決まり。診断 HTTP_REQ*）、`plugins/valid/spec/requirements.hozo`（`valid` の語彙の、言語に依らない決まり。診断 VALID_REQ*）、`plugins/db/spec/requirements.hozo`（`db` の語彙の、言語にも保存先にも依らない決まり。診断 DB_REQ*。しまい方の検査は、`go-sqlite` に残した）。段 4 の持ち主は、`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」（`wasm`）、「起動」（プラグインに渡すものと、渡さないもの。途中で止めること。機械の言葉に直したものを、覚えること）、「信頼の前提」。段 2 の、本体の計算の持ち主は、`main/docs/check.md`「入口ごとの、求めるケース」。段 3 の、やり取りの形の持ち主は、`plugins/language/docs/plugin-protocol.md`「起動」「emit」と、`plugins/language/docs/ir.md`「まとめた形」（プラグインごとに、一度の起動。検査のための頼みごとを、なくしたこと。版 0.22）、`main/docs/config.md`「プロジェクト全体のオプション」と `plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「パッケージと import パス」（プラグインは、ファイルも、環境変数も、読まない。Go のモジュールの名前は、設定に）、`main/spec/cli.hozo` の `build`（`hozoc build` と `hozoc build --no-emit`）。
 
 段 7 は、済んだ。1.0 を名乗るのは、最初に、外へ出す版（「版」。同 LANG_ADR63）。
 

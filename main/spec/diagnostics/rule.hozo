@@ -1081,9 +1081,9 @@ namespace hozo.diagnostics {
     /**
      * 必須の入力は、すべての呼び出しで、明示か `bind` で埋まっている。呼び出しの引数の外のレコードリテラルも、必須のフィールドが埋まっている。
      *
-     * 埋まっていない仕様は、断る。計算は、`main/docs/check.md`「必須の入力」。
+     * 埋まっていない仕様は、断る。計算は、`main/docs/check.md`「必須の入力（BIND_REQ4）」。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR224: `main/docs/check.md`「必須の入力」
+     * 決めた所と、説明のある所: 決定 LANG_ADR224: `main/docs/check.md`「必須の入力（BIND_REQ4）」
      */
     @checkedBy(hozo.compiler.verify)
     BIND_REQ4;
@@ -1770,14 +1770,14 @@ namespace hozo.diagnostics {
     /**
      * `@browser.page.fallback` の `view` は、付けた op の出力のアームの型。
      *
-     * 語彙に固有。プラグインの `check` が検査する（`plugins/language/docs/plugin-protocol.md`「check」）。
+     * 語彙に固有。プラグインの `check` が検査する（`plugins/language/docs/plugin-protocol.md`「read」）。
      */
     PAGE_REQ1;
 
     /**
      * ルートのキャッチオールの有無と、パターンの重複は、語彙のプラグインが見る。
      *
-     * 語彙に固有（`plugins/language/docs/plugin-protocol.md`「check」）。
+     * 語彙に固有（`plugins/language/docs/plugin-protocol.md`「read」）。
      */
     PAGE_REQ2;
   }

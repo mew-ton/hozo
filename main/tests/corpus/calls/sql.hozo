@@ -7,13 +7,13 @@ namespace sql {
   export exception Denied;
 
   // main/docs/grammar.md「decorator の宣言」の Target の param、plugins/language/docs/ir.md「デコレータの適用」（同じ FQN の Decorator が、
-  // 付け先ごとに並ぶ）、ir.md「decorator」の implicitCalls
+  // 付け先ごとに並ぶ）、plugins/language/docs/ir.md「decorator」の implicitCalls
   /** 条件を足す（read に付ける形） */
   @repeatable decorator where(column: string, value: string | boolean) for read fn: implicit calls sql.internal.where;
   /** 条件を足す（引数に付ける形） */
   decorator where(column: string) for param: implicit calls sql.internal.where;
 
-  // ir.md「op」の CarriedCall の state（implicit read fn に、付けた先の Read.state を当てはめる）
+  // plugins/language/docs/ir.md「op」の CarriedCall の state（implicit read fn に、付けた先の Read.state を当てはめる）
   /** 行を並べる */
   decorator list for read fn: implicit calls sql.internal.list;
 

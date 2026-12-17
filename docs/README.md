@@ -2,24 +2,18 @@
 
 Hozo の言語と、その実装（このリポジトリ）の設計。言語の意味（何が正しい Hozo か）の持ち主は、「読む順」に並ぶ文書。文書は、決めていることの持ち主の所に置く（「文書の置き場」）。決定の持ち主は、持ち主ごとの `spec/decisions/` の、分類のケース（決定ごとに一つ。持ち主と置き場、番号、指し方は、リポジトリのルートの `spec/decisions/README.md`。決定 REPO_ADR127）。文書が「決定 DESIGN_ADR20」と書けば、持ち主 `design` の置き場（`plugins/design/spec/decisions/`）の、ケース `DESIGN_ADR20` のこと。まだ決めていないことは、GitHub の issue（決定 REPO_ADR131）。作業の進め方の決まりは、リポジトリ直下の `CLAUDE.md`。
 
-## 設計書という呼び名
-
-これらの文書と、コードやテストのコメントが「設計書」と書くのは、`mew-ton/drafts` の `hozo/README.md`（https://github.com/mew-ton/drafts/blob/main/hozo/README.md ）と、それに付いた例のファイル `examples/hozoc.hozo`。「§n」は、その `README.md` の節番号で、読んだのはコミット `19e0820` の内容。
-
-**名前は設計書だが、設計書ではない。** この言語の出発点になった、粗いアイデアの集まりで、実装を始めた時点で古くなっていて、保守されていない。仕様の持ち主ではない: Hozo の仕様の持ち主は、このリポジトリの文書（「読む順」）で、食い違えば、文書が正しい。
-
-「設計書 §n」「設計書の例」は、その考えや例の出どころを指すだけ。設計書へ返すことはなく、設計書との違いを追う一覧も持たない（決定 REPO_ADR18）。
-
 ## 文書の置き場
 
-文書は、決めていることの持ち主の、ディレクトリの `docs/` に置く（決定 REPO_ADR124）。引くときは、リポジトリのルートからのパスで書く（`main/docs/check.md`「…」）。同じディレクトリの文書は、名前だけで引いてよい。
+文書は、決めていることの持ち主のディレクトリに置く（決定 REPO_ADR124）。引くときは、リポジトリのルートからのパスで書く（例: `main/docs/check.md`「状態の形」）。同じディレクトリの文書は、名前だけで引いてよい。
 
-| 置き場 | 置く文書 |
+| 置き場 | 置く文書・仕様 |
 |---|---|
-| `main/docs/` | 言語の決まり（構文、名前の解決、型、検査、語彙の読み込み）と、本体 hozoc の振る舞い（設定、診断、コマンド、言語サーバー） |
+| `main/docs/` | 言語の決まり（構文、名前の解決、型、検査、語彙の読み込み）と、現行 Go 版本体 `hozoc-old` の振る舞い（設定、診断、コマンド、言語サーバー） |
+| `cli/spec/`、`apps/<ツール>/spec/` | 作り直し中の Rust 版 `hozoc`（`cli`、`common`、`config`、`analyzer`）の仕様（`*.hozo`）と決定（`decisions/`） |
 | `plugins/language/docs/` | 本体とプラグインの間の約束（IR、プラグインとのやり取り）、プラグインの要件と、プラグインを書く側が守る原則（`requirements.md`） |
 | `plugins/<名前>/spec/` | 各プラグインの語彙・要求・仕様（`*.hozo`）と決定（`decisions/`） |
 | `editors/vscode/docs/` | VS Code 拡張の文書 |
+| `web/ide/spec/` | Web IDE フロントエンドの設計（`ide.hozo`）と決定（`decisions/`） |
 | `docs/`（ここ） | どれか一つの持ち物でないもの: この入口、価値と要件、リポジトリの構成、テスト |
 
 決定の置き場は、文書と同じ分け方で、持ち主ごとの `spec/decisions/`（`spec/decisions/README.md`「持ち主と置き場」）。
@@ -54,12 +48,14 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | [`plugins/go-cli/spec/go-cli.hozo`](../plugins/go-cli/spec/go-cli.hozo) | `cli` の語彙を Go の CLI にする相乗り `go-cli` が出すコードの形と、仕様を断る決まり | `plugins/go-cli` |
 | [`plugins/go-design/spec/go-design.hozo`](../plugins/go-design/spec/go-design.hozo) | 設計の図の語彙から、フローの E2E テストの口と、要求ごとの、テストの入れ物の口を出す相乗り `go-design` が出すコードの形と、仕様を断る決まり | `plugins/go-design` |
 | [`main/docs/diagnostics.md`](../main/docs/diagnostics.md) | 診断の形、表示、終了コード | `main/internal/diag` |
-| [`main/docs/cli.md`](../main/docs/cli.md) | `hozoc` の振る舞いと `main/spec/cli.hozo` | `main/spec/cli.hozo`、`main/internal/app`、`main/cmd/hozoc-old` |
+| [`main/docs/cli.md`](../main/docs/cli.md) | 現行 Go 版 `hozoc-old` の振る舞いと `main/spec/cli.hozo` | `main/spec/cli.hozo`、`main/internal/app`、`main/cmd/hozoc-old` |
+| [`cli/spec/cli.hozo`](../cli/spec/cli.hozo)・[`apps/`](../apps/) | 作り直し中の Rust 版 `hozoc`（`cli`・`apps/common`・`apps/config`・`apps/analyzer`）の設計仕様 | `cli/`、`apps/*` |
 | [`main/docs/lsp.md`](../main/docs/lsp.md) | 言語サーバーが提供する機能の一覧と、本体への前提条件。まだ作っていない機能。話す範囲と、各機能の中身の持ち主は `main/spec/lsp.hozo` の `hozo.lsp.server.Requirement` | `main/internal/lsp` |
 | [`packages.md`](packages.md) | リポジトリのディレクトリ、Go モジュール、Rust クレート、依存の向き、生成するもの | 全体 |
 | [`testing.md`](testing.md) | テストの置き場と書き方、CI | `tests/`、`.github/workflows` |
 | [`test-conventions.md`](test-conventions.md) | テストの規約: Hozo が仕様から求めるテストの、言語によらない決まり（何を担保し、どこで確かめるか。段ごとに、誰が何を作り、誰が何を書くか） | — |
 | [`editors/vscode/docs/editors.md`](../editors/vscode/docs/editors.md) | VS Code 拡張と、シンタックスハイライト（色を付けるものと、その理由）、TextMate の文法 | `editors/vscode` |
+| [`web/ide/spec/ide.hozo`](../web/ide/spec/ide.hozo) | Web IDE フロントエンドの場の設計とユースケース | `web/ide/` |
 
 ## 言葉
 
@@ -67,7 +63,6 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 
 | 言葉 | 持ち主 |
 |---|---|
-| 設計書、§n（出発点のアイデア集の呼び名。仕様の持ち主ではない） | この文書の「設計書という呼び名」 |
 | 関数（op、`read`、効果の総称。宣言の頭は `fn`） | `main/docs/grammar.md`「関数の宣言」 |
 | 関数の型（関数の宣言の、`)` の後ろの `:` から始まる部分: 戻り値と、`throws`、`reads`、`effects` の節） | `main/docs/grammar.md`「関数の宣言」 |
 | プラグイン（入れるもの）、トランスパイラ（設定が選ぶ変換） | `plugins/language/docs/plugin-protocol.md`「この文書が決めること」 |
