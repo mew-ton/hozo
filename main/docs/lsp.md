@@ -32,7 +32,7 @@
 本体のライブラリへの前提条件:
 
 - パーサーは誤りに耐える。構文の誤りがある箇所だけを飛ばし、残りの宣言は解析して検査する。エディタでは書きかけの文書が常に入力になるため。
-- すべての構文木と IR の節は元の位置を持つ（形は `plugins/language/docs/ir.md`「Program」の `Span` と `main/docs/packages.md`「`main/internal/source`」）。エディタの位置の表し方への変換はサーバーの側で行う（`main/spec/lsp.hozo` の `Requirement.Transport`）。
+- すべての構文木と IR の節は元の位置を持つ（形は `plugins/language/docs/ir.md`「Program」の `Span` と `main/internal/source`）。エディタの位置の表し方への変換はサーバーの側で行う（`main/spec/lsp.hozo` の `Requirement.Transport`）。
 - 解析の単位はプロジェクト全体（`main/docs/config.md`「形」の `sources`）。一つのファイルの変更で全体を解析し直してよいが、エディタの一打ごとに体感できる遅れが出ない速さにする。差分の解析は、遅れが出てから考える。
 - 開いているが保存していない文書の内容を、ディスクの内容より優先して解析する。
 

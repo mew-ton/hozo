@@ -77,7 +77,7 @@ func Must[T Decl](d Decl) *T {
 	return &v
 }
 
-// Lookup は FQN の宣言を引く（plugins/language/docs/packages.md「`plugins/language/go/ir`（外へ出す）」）。なければ nil。戻り値は、値（Model、Op など）。
+// Lookup は FQN の宣言を引く。なければ nil。戻り値は、値（Model、Op など）。
 func (p *Program) Lookup(fqn string) Decl {
 	if p == nil {
 		return nil
@@ -92,7 +92,7 @@ func (p *Program) Lookup(fqn string) Decl {
 	return nil
 }
 
-// Namespace は FQN の名前空間を引く（plugins/language/docs/packages.md「`plugins/language/go/ir`（外へ出す）」）。グローバルは ""。
+// Namespace は FQN の名前空間を引く。グローバルは ""。
 // なければ nil。戻り値は Namespaces の要素を指す。
 func (p *Program) Namespace(fqn string) *Namespace {
 	if p == nil {

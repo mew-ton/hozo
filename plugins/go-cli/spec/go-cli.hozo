@@ -21,7 +21,7 @@
  * デコレータ（@cli.required、@cli.default）が言う（plugins/cli/spec/cli.hozo の cli.contracts.Run.Arguments（引数の解釈））。型は、出力を変えない。
  * 型で仕様を断るのは、語彙のプラグイン cli（plugins/cli/spec/requirements.hozo）。
  *
- * N のパッケージと、その型とメソッドの名前と形は、plugins/go/golang（plugins/go/docs/packages.md「`plugins/go/golang`（外へ出す）」）で求める。基底の規則は、
+ * N のパッケージと、その型とメソッドの名前と形は、plugins/go/golangで求める。基底の規則は、
  * ここに書き写さない（plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
  */
 namespace hozo.gocli {

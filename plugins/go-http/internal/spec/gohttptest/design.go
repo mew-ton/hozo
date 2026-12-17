@@ -345,7 +345,7 @@ type Requirements interface {
 	// | 例外（出どころが、見つからない） | `<op>/<例外の名前>` | 流れを辿っても、投げるものが見つからない例外（読む者のないデコレータが運ぶ例外など） | 人か AI（口のメソッド `<例外の名前>`） | 同じ |
 	// | 受ける道（出どころごと） | `<op>/caught/<例外の名前>/<出どころ>` | 正常のケースがある op の、受ける道ごと（`Entry.caught`。同じ例外の名前のものを、続けて並べ、その中は、`Entry.caught` の順） | Hozo が作れる道: Hozo。作れない道: 人か AI（口のメソッド `Caught<例外の名前><出どころの名前>`） | 成功の応答（「正常」の行と同じ） |
 	//
-	// - **出どころ**と、**Hozo が作れるか**は、`golang.ThrowSources` と `golang.CaughtSources`（`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）で読む。出どころの決まりの持ち主は、`main/docs/check.md`「入口ごとの、求めるケース」。Hozo が作れるかの決まりの持ち主は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13` の「求めるケースを、にせものに当てる」。
+	// - **出どころ**と、**Hozo が作れるか**は、`golang.ThrowSources` と `golang.CaughtSources`（`plugins/go/golang`）で読む。出どころの決まりの持ち主は、`main/docs/check.md`「入口ごとの、求めるケース」。Hozo が作れるかの決まりの持ち主は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13` の「求めるケースを、にせものに当てる」。
 	// - **Hozo が作るのは**、作れる出どころ（`ThrowSource.Made`）で、op に、正常のケースがあり、にせものに言うことがあるなら、その出力が `fakes.go` を持つもの。
 	// - **テストの名前の `<出どころ>`** は、出どころの名前（`EntrySource.label`。`main/docs/check.md`「入口ごとの、求めるケース」の「出どころ」）。
 	// - **口のメソッドの `<出どころの名前>`**（`ThrowSource.Ident`）:
@@ -468,7 +468,7 @@ type Requirements interface {
 	// （`plugins/language/docs/requirements.md`「出力を推論しない」）。
 	//
 	// 置き場の単位の `transpilers` は `View.namespaces` にあるので、`View` だけから分かる（`govalid.Unlisted`。
-	// `plugins/go-valid/docs/packages.md`「`plugins/go-valid/govalid`（外へ出す）」）: 基底のオプション `module` がないときも、断る。
+	// `plugins/go-valid/govalid`）: 基底のオプション `module` がないときも、断る。
 	// 指している設計: hozo.gohttp.InputValidateHomeWithoutGoValid
 	GOHTTP_REQ12(t *testing.T)
 	// GOHTTP_REQ13 は、要求 hozo.gohttp.Requirement.GOHTTP_REQ13: 経路の op の結果の型は、省略可能な配列でも、省略可能な、インデックスの model でもない。
@@ -485,7 +485,7 @@ type Requirements interface {
 	//
 	// テストのパッケージに足す公開の名前（`<Op>HTTPCases`、`<Op>HTTPCase`、`HTTPCases`、`RunHTTP`。`Requirement.GOHTTP_REQ4`
 	// （インテグレーションテストの口）の「置き場と名前」）が、そのパッケージの、基底の公開の名前（`golang.PublicTestNames`。
-	// `plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）か、自分のほかの名前と当たる仕様は、断る（葉 `fooHTTP` の
+	// `plugins/go/golang`）か、自分のほかの名前と当たる仕様は、断る（葉 `fooHTTP` の
 	// `FooHTTPCases` と、経路の op `foo` の `FooHTTPCases`。分類 `HTTP` の `RunHTTP`）。`<Op>HTTPCases` のメソッドの名前どうしが
 	// 当たる仕様も、断る: 名前空間を前に付けても、同じ名前になる二つの例外。例外の名前と、出どころの名前をつないだものが、同じになる
 	// 二つのケース（名前の決まりは、同「必要なケース」）。
