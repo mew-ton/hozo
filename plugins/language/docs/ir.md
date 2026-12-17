@@ -180,7 +180,7 @@ IR の構造（どの型がどのフィールドを持つか、JSON の項目名
 
 ## 版
 
-`Program.version` と `View.version` は同じ値で、現行版は `"0.38"`（決定 LANG_ADR63）。次のいずれかが変わったときに版を上げる。
+`Program.version` と `View.version` は同じ値で、今の版は `"0.38"`（決定 LANG_ADR63）。次のいずれかが変わったときに版を上げる。
 
 - `Program` / `View` の構造、またはプラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）
 - IR が決める名前のうち、プラグインがその値で出力を分岐するもの（核の型名、標準の分類のケース名）
