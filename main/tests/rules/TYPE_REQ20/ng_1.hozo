@@ -1,4 +1,4 @@
-// TYPE_REQ20（main/docs/types.md「型の種類」の「unknown」）: unknown を、値を中身で分ける位置に書いた
+// TYPE_REQ20（main/spec/types.hozo「型の種類」の「unknown」）: unknown を、値を中身で分ける位置に書いた
 namespace a {
   scalar Raw extends unknown;                    // ERROR: TYPE_REQ20
   classify Shape of unknown {                    // ERROR: TYPE_REQ20

@@ -1,4 +1,4 @@
-// TYPE_REQ12（main/docs/types.md「診断」）: op の分類の対象の型は、その op の returns
+// TYPE_REQ12（main/spec/types.hozo「診断」）: op の分類の対象の型は、その op の returns
 namespace a {
   model M { id: string; }
   model N { name: string; }

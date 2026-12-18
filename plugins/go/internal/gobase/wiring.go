@@ -543,7 +543,7 @@ func (e *emitter) goKey(t ir.Type) string {
 	return ""
 }
 
-// assignable は、S の値を T の位置に渡せるか（main/docs/types.md「互換」の規則のうち、型どうしのもの）。match の型を決めるのに使う。
+// assignable は、S の値を T の位置に渡せるか（main/spec/types.hozo「互換」の規則のうち、型どうしのもの）。match の型を決めるのに使う。
 func (e *emitter) assignable(s, t ir.Type) bool {
 	if s == nil || t == nil {
 		return false
@@ -2312,7 +2312,7 @@ func armStates(a *ir.MatchArm) []string {
 	return states
 }
 
-// armType は、アームの本体の型（main/docs/types.md「match の型」の 1）: 値のある呼び出し（op か read）はその戻り値、名前の Atom は
+// armType は、アームの本体の型（main/spec/types.hozo「match の型」の 1）: 値のある呼び出し（op か read）はその戻り値、名前の Atom は
 // その型（そのアームの絞り込みを掛けた後）、リテラルはその型。それ以外（返らない、値がない、none、レコードリテラル）は nil。
 func (b *bodyGen) armType(p *matchPlan, a *ir.MatchArm) ir.Type {
 	var body any = a.Body
@@ -2348,7 +2348,7 @@ func (b *bodyGen) armType(p *matchPlan, a *ir.MatchArm) ir.Type {
 	return nil
 }
 
-// matchType は、`const x = match …` の match の型（main/docs/types.md「match の型」）。
+// matchType は、`const x = match …` の match の型（main/spec/types.hozo「match の型」）。
 func (b *bodyGen) matchType(p *matchPlan) ir.Type {
 	var typed, literals []ir.Type
 	hasNone := false
@@ -2387,7 +2387,7 @@ func (b *bodyGen) matchType(p *matchPlan) ir.Type {
 			break
 		}
 	}
-	if t == nil { // そういう型がなければ、絞り込みを捨てた型で、同じことをする（main/docs/types.md「match の型」の 5.1）
+	if t == nil { // そういう型がなければ、絞り込みを捨てた型で、同じことをする（main/spec/types.hozo「match の型」の 5.1）
 		for _, cand := range typed {
 			ok := true
 			for _, other := range typed {

@@ -377,7 +377,7 @@ func (ix *index) modelOf(t ir.Type) *ir.Model {
 }
 
 // placedModel は、型 t の位置に置いたレコードリテラルを、当てはめる model: 値が union のアームに入っていれば（arm。
-// main/docs/types.md「union に入れる」）、そのアームの型の model。そうでなければ、t の model。
+// main/spec/types.hozo「union に入れる」）、そのアームの型の model。そうでなければ、t の model。
 func (ix *index) placedModel(t ir.Type, arm *ir.ArmRef) *ir.Model {
 	if arm == nil {
 		return ix.modelOf(t)

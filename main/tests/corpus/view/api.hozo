@@ -339,7 +339,7 @@ namespace api {
   // ---- plugins/language/spec/ir-spec.hozo「版」の 0.7 で足した形 ----
 
   // plugins/language/spec/ir-spec.hozo「classify」: 残りのケース（`対象 as else`）は、ほかのケースと同じに cases に入り、as の by は else
-  // main/docs/check.md「残りのケース」: presence の残りは、値がないとき。main/docs/types.md「残りのケースでの対象の型」: 対象の型のまま
+  // main/docs/check.md「残りのケース」: presence の残りは、値がないとき。main/spec/types.hozo「残りのケースでの対象の型」: 対象の型のまま
   classify Membership of findUser {
     Member: findUser as User;
     Stranger: findUser as else;
@@ -350,7 +350,7 @@ namespace api {
     Whole: User;
   }
   // main/docs/check.md「残りのケース」: variant の残りは、ほかのケースが書いていない型のアーム。
-  // main/docs/types.md「残りのケースでの対象の型」: 残りのアームがちょうど一つなら、そのアームの型
+  // main/spec/types.hozo「残りのケースでの対象の型」: 残りのアームがちょうど一つなら、そのアームの型
   classify Detail of Shown {
     Short: Shown as string;
     Full: Shown as else;
@@ -382,7 +382,7 @@ namespace api {
   /** ユーザーの、いまの使われ方 */
   classify Standing of User { Fresh; Active; Idle; Dormant; Closed; }
   // plugins/language/spec/ir-spec.hozo「配線」: else のアームの cases は、ほかのアームが並べなかったケース（分類の宣言の順）で、else は true。
-  // main/docs/types.md「アームの中の対象の型」の 1: 受けるケースが二つ以上の else のアームでは、対象は絞り込まれない
+  // main/spec/types.hozo「アームの中の対象の型」の 1: 受けるケースが二つ以上の else のアームでは、対象は絞り込まれない
   fn standingName(user: User): string
     throws NotFound
   {

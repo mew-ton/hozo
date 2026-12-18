@@ -96,7 +96,7 @@ type Requirements interface {
 	// HTTP_REQ20 は、要求 hozo.http.Requirement.HTTP_REQ20: `@http.default` のリテラルは、フィールドの型に渡せる。
 	//
 	// フィールドの型（scalar は、元の核の型）に渡せないリテラルのある仕様は、断る: サーバーが、その値を、フィールドに入れられない。
-	// 渡せるかどうかは、`main/docs/types.md`「互換」の 10（整数のリテラルは、`float` にも渡せる）。見るのは、入力の model のフィールドと、
+	// 渡せるかどうかは、`main/spec/types.hozo`「互換」の 10（整数のリテラルは、`float` にも渡せる）。見るのは、入力の model のフィールドと、
 	// 全体の形で受け取る model のフィールド。
 	// 指している設計: hozo.http.DefaultOfWrongType
 	HTTP_REQ20(t *testing.T)

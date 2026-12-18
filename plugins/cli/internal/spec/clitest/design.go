@@ -30,7 +30,7 @@ type Requirements interface {
 	//   - `optional` の `array`（`array` は、0 個を表せるので、`optional` は付けない）。
 	//   - `@cli.arg` の付いていない `array` と、要素が `string`（か `string` の scalar）でない `array`。
 	//   - `@cli.arg` の付いた `boolean`。
-	//   - リテラルの型（`main/docs/types.md`「リテラルの型」）と、リテラルの型のアームを持つ union。まだ、受け付けない: 値の集まりを、フラグや
+	//   - リテラルの型（`main/spec/types.hozo`「リテラルの型」）と、リテラルの型のアームを持つ union。まだ、受け付けない: 値の集まりを、フラグや
 	//     引数の値として読む形（合わない値の扱いを含む）を、決めていない（未決: #129）。
 	//
 	// 書いたものの整合の検査で、語彙を実装するトランスパイラは、型によって出すコードを変えない（`plugins/language/spec/plugin-requirements.hozo`
@@ -73,7 +73,7 @@ type Requirements interface {
 	CLI_REQ9(t *testing.T)
 	// CLI_REQ10 は、要求 hozo.cli.Requirement.CLI_REQ10: `@cli.default` のリテラルは、フィールドの型（scalar は、元の核の型）に渡せる。
 	//
-	// 渡せない仕様は、断る。渡せるかどうかの決まりは `main/docs/types.md`「互換」の 10（整数のリテラルは、`float` にも渡せる）。`array` の
+	// 渡せない仕様は、断る。渡せるかどうかの決まりは `main/spec/types.hozo`「互換」の 10（整数のリテラルは、`float` にも渡せる）。`array` の
 	// フィールドに渡せるリテラルは、ない。
 	// 指している設計: hozo.cli.DefaultLiteralMismatch
 	CLI_REQ10(t *testing.T)

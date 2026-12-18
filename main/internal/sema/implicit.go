@@ -71,7 +71,7 @@ func (a *analyzer) implicitFQN(fqn string) bool {
 }
 
 // lowerImplicitCalls は、デコレータの宣言の implicit calls の節（plugins/language/spec/ir-spec.hozo「decorator」の implicitCalls。書いた順、
-// 重複は最初の出現に寄せる）。相手は、デコレータを宣言した名前空間で解決する（main/docs/resolve.md「位置ごとに受け付ける種類」）。
+// 重複は最初の出現に寄せる）。相手は、デコレータを宣言した名前空間で解決する（main/spec/resolve.hozo「位置ごとに受け付ける種類」）。
 //   - implicit fn / implicit read fn / implicit effect fn は、名前空間をまたいで書ける（export は要らない）。
 //   - 通常の op: 別の名前空間の、export のない op なら NS_REQ4。通常の read と effect: 別の名前空間なら NS_REQ5。
 //   - 直に書いた「状態.操作」は、受け付けない（RES_REQ4）。

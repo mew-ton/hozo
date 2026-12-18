@@ -14,7 +14,7 @@ var (
 	CoreDate     CoreName = CoreNameDate{}
 	CoreTime     CoreName = CoreNameTime{}
 	CoreDuration CoreName = CoreNameDuration{}
-	// CoreUnknown は、形を、仕様が知らない値（main/docs/types.md「型の種類」の「unknown」）。
+	// CoreUnknown は、形を、仕様が知らない値（main/spec/types.hozo「型の種類」の「unknown」）。
 	CoreUnknown CoreName = CoreNameUnknown{}
 )
 

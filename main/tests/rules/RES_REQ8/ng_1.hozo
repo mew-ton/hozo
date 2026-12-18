@@ -1,4 +1,4 @@
-// RES_REQ8（main/docs/resolve.md「名前空間の併合と重複」、main/spec/vocab.hozo「語彙の名前空間」）: 語彙の名前空間に、仕様から、宣言を足せない。
+// RES_REQ8（main/spec/resolve.hozo「名前空間の併合と重複」、main/spec/vocab.hozo「語彙の名前空間」）: 語彙の名前空間に、仕様から、宣言を足せない。
 // 位置は、仕様の側の namespace の名前。ブロックごとに一つ（中の宣言の数に、よらない）。
 namespace http {                       // ERROR: RES_REQ8
   exception Mine;

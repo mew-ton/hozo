@@ -104,7 +104,7 @@ type Options struct {
 	// Projects は Program.Projects にする並び。
 	Projects []ir.Project
 	// ConfigFile は、設定のファイルのパス。二つの相手から読んだ宣言が、同じ名前のときの RES_REQ6 の位置
-	// （main/docs/resolve.md「名前空間の併合と重複」）。
+	// （main/spec/resolve.hozo「名前空間の併合と重複」）。
 	ConfigFile string
 }
 
@@ -271,7 +271,7 @@ func (a *analyzer) external(f source.FileID) bool {
 	return ok
 }
 
-// visible は、宣言 s を、ファイル from から、名前で書けるか（main/docs/resolve.md「名前空間の併合と重複」）: 読む側のファイルからは、
+// visible は、宣言 s を、ファイル from から、名前で書けるか（main/spec/resolve.hozo「名前空間の併合と重複」）: 読む側のファイルからは、
 // 相手から読んだ宣言のうち、Options.Hidden のものを、書けない。
 func (a *analyzer) visible(s *symbol, from source.FileID) bool {
 	return !s.hidden || a.external(from)

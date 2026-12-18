@@ -1,4 +1,4 @@
-// MATCH_REQ4（main/docs/types.md「残りのケースでの対象の型」）: 残りのケース（as else）のアームで、presence は外のまま（値のある型には
+// MATCH_REQ4（main/spec/types.hozo「残りのケースでの対象の型」）: 残りのケース（as else）のアームで、presence は外のまま（値のある型には
 // ならない）。variant で残りのアームが二つ以上なら、union のまま（アームの型にはならない）
 namespace a {
   model M { id: string; }

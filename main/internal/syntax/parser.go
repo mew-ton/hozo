@@ -131,7 +131,7 @@ func (p *parser) fail(span source.Span, message string) {
 	panic(bailout{})
 }
 
-// failLiteral はリテラルが 64 ビットに収まらない誤り（LIT_REQ1。main/docs/types.md「診断」）を記録して回復へ抜ける。
+// failLiteral はリテラルが 64 ビットに収まらない誤り（LIT_REQ1。main/spec/types.hozo「診断」）を記録して回復へ抜ける。
 func (p *parser) failLiteral(span source.Span, message string) {
 	p.diags = append(p.diags, codedError("LIT_REQ1", span, message))
 	panic(bailout{})
@@ -2153,7 +2153,7 @@ func (p *parser) parseOnType(start source.Offset, of ast.Type) ast.Type {
 	case token.LBracket, token.Question:
 		p.fail(p.tok().Span, "on の後ろに [] と ? は続けられない。絞り込んだ型の並びは list<T on C.K>、省略可能は nullable<T on C.K> と書く（main/docs/grammar.md「型」）")
 	case token.On:
-		p.fail(p.tok().Span, "on は、一つの型に、一度だけ書ける（二つの分類の絞り込みを、同時に持つ型は、ない。main/docs/types.md「アームの中の対象の型」）")
+		p.fail(p.tok().Span, "on は、一つの型に、一度だけ書ける（二つの分類の絞り込みを、同時に持つ型は、ない。main/spec/types.hozo「アームの中の対象の型」）")
 	}
 	t.Span = p.spanFrom(start)
 	return t

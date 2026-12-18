@@ -1,4 +1,4 @@
-// TYPE_REQ24（main/docs/types.md「型の種類」の「ambient の型」）: ambient の型は、状態の型、union のアームの型、例外の引数の型、
+// TYPE_REQ24（main/spec/types.hozo「型の種類」の「ambient の型」）: ambient の型は、状態の型、union のアームの型、例外の引数の型、
 // 値の分類の対象に書けない。T? と T[] の中も、同じ
 namespace a {
   ambient scalar Tree;

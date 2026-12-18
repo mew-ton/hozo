@@ -397,7 +397,7 @@ namespace a {
 	hasRef(t, res, fs, "a.hozo:8:35 case a.Phase.Busy")
 }
 
-// TestMatchStateTyping は main/docs/types.md「match の型」: 状態を対象にした match の型は、値の match と同じ決め方。
+// TestMatchStateTyping は main/spec/types.hozo「match の型」: 状態を対象にした match の型は、値の match と同じ決め方。
 // 対象と関係のない引数は、そのままの型で照合する（TYPE_REQ4）。
 func TestMatchStateTyping(t *testing.T) {
 	runAnnotated(t, project{"a.hozo": `
@@ -449,7 +449,7 @@ namespace a {
 }`}, false)
 }
 
-// TestEffectOnAcceptsOnlyBuiltin は main/docs/types.md「デコレータの引数」の `any effect on s.op`: 宛先が組み込みの効果
+// TestEffectOnAcceptsOnlyBuiltin は main/spec/types.hozo「デコレータの引数」の `any effect on s.op`: 宛先が組み込みの効果
 // { state: s, operation: op } の効果だけが満たす。
 func TestEffectOnAcceptsOnlyBuiltin(t *testing.T) {
 	res := runAnnotated(t, project{"a.hozo": `
@@ -492,7 +492,7 @@ namespace a {
 }
 
 // TestClassifySubjectUnresolved は、対象の名前が見つからないときは CLS_REQ3 ではなく RES_REQ1 になること
-// （状態か型かが決まらない。main/docs/resolve.md「手続き」1.7）。
+// （状態か型かが決まらない。main/spec/resolve.hozo「手続き」1.7）。
 func TestClassifySubjectUnresolved(t *testing.T) {
 	res := runAnnotated(t, project{"a.hozo": `
 namespace a {

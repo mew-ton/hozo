@@ -1,4 +1,4 @@
-// TYPE_REQ7（main/docs/types.md「並びのリテラル」）: 並びのリテラルの型は、当てはめる先か、要素から決まる
+// TYPE_REQ7（main/spec/types.hozo「並びのリテラル」）: 並びのリテラルの型は、当てはめる先か、要素から決まる
 namespace a {
   model M { id: string; }
   fn use(ms: M[]);

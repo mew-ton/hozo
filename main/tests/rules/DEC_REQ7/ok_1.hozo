@@ -1,4 +1,4 @@
-// DEC_REQ7（main/docs/types.md「デコレータの引数」）: 性質に合う効果、ユニオンのメンバーの例外
+// DEC_REQ7（main/spec/types.hozo「デコレータの引数」）: 性質に合う効果、ユニオンのメンバーの例外
 namespace a {
   state s: single<string>;
   effect fn put(): effects s.put;

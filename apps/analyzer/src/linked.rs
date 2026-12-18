@@ -1,5 +1,5 @@
 //! 名前の段（葉 `linked`）: 仕様のファイルと、語彙のファイルの、宣言の表と、名前空間のブロックと、宣言の木から、名前を確かめ、
-//! 木に書いた名前を解決する。名前の決まりの持ち主は `main/docs/resolve.md`。
+//! 木に書いた名前を解決する。名前の決まりの持ち主は `main/spec/resolve.hozo`。
 
 use crate::generated::{Declared, Linked, Named, Reference};
 use crate::headed::Entry;

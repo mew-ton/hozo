@@ -168,7 +168,7 @@ var Keywords = map[string]Kind{
 }
 
 // 核の型と形の名前（main/docs/grammar.md「予約語」「型」）。予約語ではなく、はじめから宣言されている、型の名前で、字句としては Ident。
-// 型の位置でだけ、その型になる。同じ名前の型と分類は、宣言できない（main/docs/resolve.md「診断」の RES_REQ7）。
+// 型の位置でだけ、その型になる。同じ名前の型と分類は、宣言できない（main/spec/resolve.hozo「診断」の RES_REQ7）。
 const (
 	// VoidName は、値を返さない op の、戻り値の位置の語。
 	VoidName = "void"

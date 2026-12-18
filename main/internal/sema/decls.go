@@ -99,7 +99,7 @@ func (a *analyzer) lowerModel(s *symbol, d *ast.ModelDecl, sc *scope) building {
 	return m
 }
 
-// lowerIndex は、インデックスの model のインデックス（main/docs/types.md「インデックスの model」）。なければ nil。
+// lowerIndex は、インデックスの model のインデックス（main/spec/types.hozo「インデックスの model」）。なければ nil。
 // TYPE_REQ11: キーの型は string か、元が string の scalar。型が解決できなければ、その型は nil のまま残す。
 func (a *analyzer) lowerIndex(idx *ast.Index, sc *scope) *ir.ModelIndex {
 	if idx == nil {
@@ -153,7 +153,7 @@ func (a *analyzer) lowerFields(fields []*ast.Field, owner string, sc *scope) []i
 	return out
 }
 
-// checkLiteralRange は LIT_REQ1（main/docs/types.md「診断」）: 整数リテラルと Duration（ナノ秒）が 64 ビット符号付きの範囲を超える。
+// checkLiteralRange は LIT_REQ1（main/spec/types.hozo「診断」）: 整数リテラルと Duration（ナノ秒）が 64 ビット符号付きの範囲を超える。
 // 構文解析が先に SYN_REQ3 として落とすので普通は届かないが、Raw から確かめる。
 func (a *analyzer) checkLiteralRange(l *ast.Literal) {
 	if l.Kind != ast.IntLit || l.Raw == "" {
@@ -166,8 +166,8 @@ func (a *analyzer) checkLiteralRange(l *ast.Literal) {
 
 // --- scalar ---
 
-// lowerScalar は scalar。TYPE_REQ9（main/docs/types.md「診断」）: extends の先が核の型でも scalar でもない、または継承が循環している。
-// ambient の型（main/docs/types.md「型の種類」の「ambient の型」）は、extends を省け、元は ambient の型だけ。ambient でない scalar の元は、
+// lowerScalar は scalar。TYPE_REQ9（main/spec/types.hozo「診断」）: extends の先が核の型でも scalar でもない、または継承が循環している。
+// ambient の型（main/spec/types.hozo「型の種類」の「ambient の型」）は、extends を省け、元は ambient の型だけ。ambient でない scalar の元は、
 // ambient の型でない（同じく TYPE_REQ9）。
 func (a *analyzer) lowerScalar(s *symbol, d *ast.ScalarDecl, sc *scope) building {
 	b := a.base(s, d.Doc, d.Span, docContext{})
@@ -180,7 +180,7 @@ func (a *analyzer) lowerScalar(s *symbol, d *ast.ScalarDecl, sc *scope) building
 	switch t := d.Base.(type) {
 	case *ast.CoreType:
 		if d.Ambient {
-			a.errorf("TYPE_REQ9", t.Span, "ambient の型 %s の元に、核の型 %s は書けない。元は、別の ambient の型（main/docs/types.md「ambient の型」）", s.fqn, t.Name)
+			a.errorf("TYPE_REQ9", t.Span, "ambient の型 %s の元に、核の型 %s は書けない。元は、別の ambient の型（main/spec/types.hozo「ambient の型」）", s.fqn, t.Name)
 			break
 		}
 		sl.Base = ir.CoreType{Name: ir.MustParse[ir.CoreName](t.Name)}
@@ -191,9 +191,9 @@ func (a *analyzer) lowerScalar(s *symbol, d *ast.ScalarDecl, sc *scope) building
 		if r, ok := a.resolve(t.Name, sc, acScalar); ok {
 			switch baseAmbient := isAmbientScalar(r.sym); {
 			case d.Ambient && !baseAmbient:
-				a.errorf("TYPE_REQ9", t.Span, "ambient の型 %s の元に、ambient でない scalar %s は書けない。元は、別の ambient の型（main/docs/types.md「ambient の型」）", s.fqn, r.sym.fqn)
+				a.errorf("TYPE_REQ9", t.Span, "ambient の型 %s の元に、ambient でない scalar %s は書けない。元は、別の ambient の型（main/spec/types.hozo「ambient の型」）", s.fqn, r.sym.fqn)
 			case !d.Ambient && baseAmbient:
-				a.errorf("TYPE_REQ9", t.Span, "scalar %s の元に、ambient の型 %s は書けない（main/docs/types.md「ambient の型」）", s.fqn, r.sym.fqn)
+				a.errorf("TYPE_REQ9", t.Span, "scalar %s の元に、ambient の型 %s は書けない（main/spec/types.hozo「ambient の型」）", s.fqn, r.sym.fqn)
 			case a.lower(r.sym) == nil && r.sym.state == lowering:
 				a.errorf("TYPE_REQ9", t.Span, "scalar %s の継承が循環している（%s）", s.fqn, r.sym.fqn)
 			default:
@@ -207,7 +207,7 @@ func (a *analyzer) lowerScalar(s *symbol, d *ast.ScalarDecl, sc *scope) building
 	return sl
 }
 
-// rejectAmbient は TYPE_REQ24（main/docs/types.md「型の種類」の「ambient の型」）: 値を書き出す位置と、値を中身で分ける位置 where に書いた
+// rejectAmbient は TYPE_REQ24（main/spec/types.hozo「型の種類」の「ambient の型」）: 値を書き出す位置と、値を中身で分ける位置 where に書いた
 // 型 t が、ambient の型（その T? と T[] も）なら、書いた型 at の位置に報告する。
 func (a *analyzer) rejectAmbient(t ir.Type, at ast.Type, where string) {
 	if at != nil && a.holdsAmbient(t) {
@@ -215,7 +215,7 @@ func (a *analyzer) rejectAmbient(t ir.Type, at ast.Type, where string) {
 	}
 }
 
-// isAmbientScalar は s が ambient の型（main/docs/types.md「型の種類」の「ambient の型」）の scalar か。宣言の構文から決まる。
+// isAmbientScalar は s が ambient の型（main/spec/types.hozo「型の種類」の「ambient の型」）の scalar か。宣言の構文から決まる。
 func isAmbientScalar(s *symbol) bool {
 	d, ok := s.node.(*ast.ScalarDecl)
 	return ok && d.Ambient
@@ -851,7 +851,7 @@ func (a *analyzer) checkSTATE1(state *symbol, op ir.Operation, span source.Span)
 	return false
 }
 
-// lowerTransition は `effects X as A -> B`（main/docs/resolve.md「位置ごとに受け付ける種類」）。X は現在の名前空間の、状態を
+// lowerTransition は `effects X as A -> B`（main/spec/resolve.hozo「位置ごとに受け付ける種類」）。X は現在の名前空間の、状態を
 // 対象にした classify か、組み込みの分類を持つ state（list / nullable）。別の名前空間のものなら RES_REQ5。
 // ケースの所属は STATE_REQ4。書き込むのは、X が分類ならその対象のすべての基底の状態、X が状態ならその状態。
 func (a *analyzer) lowerTransition(s *symbol, e *ir.Effect, t *ast.Transition, sc *scope) {
@@ -1183,7 +1183,7 @@ func (a *analyzer) lowerElseCase(s *symbol, c *ir.Classify, rest *restCases) {
 		fail("ほかに、型を書いたケースが一つもない")
 		return
 	}
-	// 残りのケースでの対象の型（main/docs/types.md「残りのケースでの対象の型」）
+	// 残りのケースでの対象の型（main/spec/types.hozo「残りのケースでの対象の型」）
 	typ := e.subjectType
 	absent := by == ir.NarrowPresence
 	if by == ir.NarrowLiteral {
@@ -1312,7 +1312,7 @@ func (a *analyzer) lowerCaseTypings(s *symbol, c *ir.Classify, cs *ast.ClassifyC
 			continue
 		}
 		if !a.narrowable(subjectType, t) {
-			a.errorf("CLS_REQ6", ct.Type.NodeSpan(), "classify %s のケース %s: 対象の型 %s を %s には絞り込めない（絞り込めるのは、対象の型に渡せる型か、対象の union のアームの型。main/docs/types.md「絞り込める型」）", s.fqn, cs.Name.Name, typeName(subjectType), typeName(t))
+			a.errorf("CLS_REQ6", ct.Type.NodeSpan(), "classify %s のケース %s: 対象の型 %s を %s には絞り込めない（絞り込めるのは、対象の型に渡せる型か、対象の union のアームの型。main/spec/types.hozo「絞り込める型」）", s.fqn, cs.Name.Name, typeName(subjectType), typeName(t))
 			rest.broken = true
 			continue
 		}
@@ -1326,7 +1326,7 @@ func (a *analyzer) lowerCaseTypings(s *symbol, c *ir.Classify, cs *ast.ClassifyC
 	return out
 }
 
-// literalNarrowing は main/docs/types.md「型で決まる絞り込み」の literal: S から optional を外した型が boolean で、T が、真偽の
+// literalNarrowing は main/spec/types.hozo「型で決まる絞り込み」の literal: S から optional を外した型が boolean で、T が、真偽の
 // リテラルの型。
 func (a *analyzer) literalNarrowing(s ir.Type, t ir.LiteralType) bool {
 	c, isCore := stripOptional(s).(ir.CoreType)
@@ -1336,7 +1336,7 @@ func (a *analyzer) literalNarrowing(s ir.Type, t ir.LiteralType) bool {
 
 // caseTypingSubject は `X as T` の X を、その分類の対象と照らす。状態の分類ならその状態の FQN と型、値の分類と
 // op の分類なら state は空で、対象の型を返す。対象でなければ CLS_REQ5 を出して ok は false。
-// 解決は対象と同じ規則で行う（main/docs/resolve.md「位置ごとに受け付ける種類」）。
+// 解決は対象と同じ規則で行う（main/spec/resolve.hozo「位置ごとに受け付ける種類」）。
 func (a *analyzer) caseTypingSubject(s *symbol, c *ir.Classify, ct *ast.CaseTyping, sc *scope) (state string, subjectType ir.Type, ok bool) {
 	span := ct.Subject.NodeSpan()
 	notSubject := func() (string, ir.Type, bool) {
@@ -1401,7 +1401,7 @@ func subjectText(c *ir.Classify) string {
 	return "対象が決まっていない"
 }
 
-// narrowable は main/docs/types.md「絞り込める型」: 対象の型 S を T に絞り込めるか。T が S に渡せるか、S から optional を
+// narrowable は main/spec/types.hozo「絞り込める型」: 対象の型 S を T に絞り込めるか。T が S に渡せるか、S から optional を
 // 外した型が union（arms）への ref で、T がそのアームのどれかの型と等しい。
 func (a *analyzer) narrowable(s, t ir.Type) bool {
 	if a.assignType(t, s) {
@@ -1441,7 +1441,7 @@ func (a *analyzer) armOf(u, t ir.Type) bool {
 	return false
 }
 
-// narrowBy は絞り込みの種類（main/docs/types.md「型で決まる絞り込み」）: S が optional(T) なら presence、S が union（arms）への
+// narrowBy は絞り込みの種類（main/spec/types.hozo「型で決まる絞り込み」）: S が optional(T) なら presence、S が union（arms）への
 // ref で T がそのアームの型なら variant、それ以外は predicate（述語の要る絞り込み）。
 func (a *analyzer) narrowBy(s, t ir.Type) ir.NarrowBy {
 	if o, ok := s.(ir.OptionalType); ok && ir.TypeEqual(o.Of, t) {
@@ -1531,7 +1531,7 @@ const (
 	subjectUnresolved
 )
 
-// lowerClassifySubject は classify / condition の対象（main/docs/resolve.md「位置ごとに受け付ける種類」の
+// lowerClassifySubject は classify / condition の対象（main/spec/resolve.hozo「位置ごとに受け付ける種類」の
 // 「classify C of ... の対象」）。一つで型を指せば値の分類、一つで op を指せば op の分類（値を返さない op は CLS_REQ4）、
 // すべてが現在の名前空間の state なら状態の分類。それ以外は CLS_REQ3（main/docs/check.md「classify / match」）で、対象は
 // 決まらない（nil）。同じ状態が二度あるだけなら、重複を除いた状態の分類にする。
@@ -1785,7 +1785,7 @@ func (a *analyzer) checkSTATE5(s *symbol, d *ast.OpDecl, calls *ast.CallsClause,
 	a.errorf("STATE_REQ5", span, "葉の op %s は %s の節を書けない（葉は状態に触れない。%s宣言して、配線で呼ぶ。main/docs/check.md「葉の op」）", s.fqn, clause, what)
 }
 
-// lowerOpCalls は op の calls の一節（plugins/language/spec/ir-spec.hozo「op」の calls。main/docs/resolve.md「位置ごとに受け付ける種類」の op の calls の
+// lowerOpCalls は op の calls の一節（plugins/language/spec/ir-spec.hozo「op」の calls。main/spec/resolve.hozo「位置ごとに受け付ける種類」の op の calls の
 // 要素）。受け付けるものは、配線の呼び出しの名前と同じ: op、read、effect、現在の名前空間の状態から辿った「状態.操作」。
 //   - RES_REQ4: implicit の付いた関数（デコレータの implicit calls からだけ呼べる）。
 //   - NS_REQ4: 別の名前空間の、export のない op。NS_REQ5: 別の名前空間の read か effect。RES_REQ5: 別の名前空間の状態の操作。
@@ -1836,7 +1836,7 @@ func isImplicit(sym *symbol) bool {
 	return false
 }
 
-// rejectImplicitCall は RES_REQ4（main/docs/resolve.md「位置ごとに受け付ける種類」）: implicit の付いた関数を、配線か op の calls から
+// rejectImplicitCall は RES_REQ4（main/spec/resolve.hozo「位置ごとに受け付ける種類」）: implicit の付いた関数を、配線か op の calls から
 // 直に呼んだ（デコレータの implicit calls からだけ呼べる）。位置は、その名前。where は呼んだ所。報告したら true。
 func (a *analyzer) rejectImplicitCall(sym *symbol, span source.Span, where string) bool {
 	if !isImplicit(sym) {

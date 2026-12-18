@@ -235,7 +235,7 @@ func LoadWith(opts Options) *Project {
 	// 相手から読む宣言（決定 LANG_ADR404）。単位のファイルには、入らない（どの単位の対象にも、ならない）
 	others := p.addOthers(func(f *ast.File) { files = append(files, f) })
 
-	// 3. 解決・正規化・検査（main/docs/resolve.md、plugins/language/spec/ir-spec.hozo、main/docs/check.md）
+	// 3. 解決・正規化・検査（main/spec/resolve.hozo、plugins/language/spec/ir-spec.hozo、main/docs/check.md）
 	p.Sema = sema.AnalyzeWith(p.Files, files, others)
 	diags = append(diags, p.Sema.Diags...)
 	p.carrySignatures()

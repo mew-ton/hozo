@@ -205,14 +205,14 @@ namespace hozo.gobase {
      * | `string` / `boolean` / `int` / `float` | `string` / `bool` / `int64` / `float64` |
      * | `datetime` / `duration` | `time.Time` / `time.Duration` |
      * | `date` / `time` | `runtime.Date` / `runtime.TimeOfDay`（Go に、日付だけ、時刻だけの型がないので、パッケージ runtime の説明（plugins/go/runtime/doc.go）が持つ） |
-     * | `unknown`（`main/docs/types.md`「型の種類」の「unknown」） | `any`。中の値は、入れた側の Go の値（基底は、作り変えない）。`runtime.UnmarshalJSON` が JSON から読んだ値の形は、Requirement.GO_REQ5（JSON）の「読む側の決まり」の「`unknown` の値の Go の形」（数は `json.Number`） |
+     * | `unknown`（`main/spec/types.hozo`「型の種類」の「unknown」） | `any`。中の値は、入れた側の Go の値（基底は、作り変えない）。`runtime.UnmarshalJSON` が JSON から読んだ値の形は、Requirement.GO_REQ5（JSON）の「読む側の決まり」の「`unknown` の値の Go の形」（数は `json.Number`） |
      * | `optional(T)` | T が `array`、`unknown`、インデックスの model への `ref`、union（`arms`）への `ref` ならそのまま（`nil` が「なし」）。それ以外は `*T`。`array` とインデックスの model では、長さ 0 の `nil` でない値が、空の値（値がないことと、空の値は、別の値: `plugins/language/spec/language.hozo` の `Base.JSON`。決定 GO_ADR20）（未決: #546） |
      * | `array(T)` | `[]T` |
      * | model への `ref` | 構造体の型。インデックスの model なら、名前付きのマップの型（「model」） |
      * | scalar への `ref` | 名前付きの型 |
      * | union（`arms`）への `ref` | インターフェースの型 |
      * | `case(C, cases, of)` | `of` の型（絞り込みは Go の型にしない） |
-     * | リテラルの型（`literal`。`main/docs/types.md`「リテラルの型」） | 取りうる値が、一つしかない型。**合わない値を、Go の型で、作れなくする**（確かめる者を、置かない）。model のフィールドの型そのものなら、構造体に、項目を持たない（「model」）。union のアームの型そのものなら、値を持たない、包む型（「union」）。配線の本体の中（`val` の型、アームの中の対象の型、リテラルの型のフィールドを読んだ式）は、対応する核の型の Go の型。ほかの位置（引数、戻り値、例外の引数、状態、`optional` と `array` の中、インデックスの model のキーと値）は、まだ、形を決めていない: その位置に使う仕様は、`Requirement.GO_REQ23`（リテラルの型は、Go の形のある位置だけ）が断る |
+     * | リテラルの型（`literal`。`main/spec/types.hozo`「リテラルの型」） | 取りうる値が、一つしかない型。**合わない値を、Go の型で、作れなくする**（確かめる者を、置かない）。model のフィールドの型そのものなら、構造体に、項目を持たない（「model」）。union のアームの型そのものなら、値を持たない、包む型（「union」）。配線の本体の中（`val` の型、アームの中の対象の型、リテラルの型のフィールドを読んだ式）は、対応する核の型の Go の型。ほかの位置（引数、戻り値、例外の引数、状態、`optional` と `array` の中、インデックスの model のキーと値）は、まだ、形を決めていない: その位置に使う仕様は、`Requirement.GO_REQ23`（リテラルの型は、Go の形のある位置だけ）が断る |
      *
      * `never` は型にならない（Requirement.GO_REQ6（op の形））。別の名前空間の型は、置き場の入口のパッケージの名前で修飾する（Requirement.GO_REQ2（配置）の「パッケージと import パス」）。
      *
@@ -235,7 +235,7 @@ namespace hozo.gobase {
      * - **継承した model**（`Model.extends`）は、元の model とは別の、普通の構造体。フィールドは展開済みの `fields`（なくしたフィールドは、もうない）。元の model から写す関数は出さない。コメントに継承の一行を足す（Requirement.GO_REQ14（コメント））。
      * - union のアームの合成 model には、union のマーカーメソッドを足す（「union」）。
      * - **リテラルの型のフィールド**（`kind: "core"`。型が、リテラルの型そのもの）は、構造体に、項目を持たない。その値は、型で決まっていて、ほかの値を、持ちようがないので、Go の値として、持たせない（持たせると、人が書く葉が、合わない値を、入れられる）。構造体の中に、項目の代わりの、コメントの行を置く: `// kind は、いつも "core"（Go の項目は、ない）`（フィールドの説明があれば、その前の行）。フィールドが、リテラルの型のものだけなら、`type <名前> struct{}` の前の行に、同じコメントを置く。配線が、そのフィールドを読む式と、レコードリテラルに書いた値は、Requirement.GO_REQ8（配線の本体）の「値」。JSON に、その値を読み書きする処理は、パッケージ runtime が持ち、基底は、そのための表を登録する（Requirement.GO_REQ5（JSON の表）。決定 GO_ADR64）。
-     * - **インデックスの model**（`Model.index`。`main/docs/types.md`「インデックスの model」）は、構造体ではなく、名前付きのマップの型: `type Attrs map[string][]string`（キーと値の Go の型は、この表のとおり）。コメントは、ほかの model と同じ。省略可能でない位置では、`nil` のマップは、空の構造と同じに扱う（省略可能な位置では、`nil` が「なし」: 上の表の `optional(T)` の行）。
+     * - **インデックスの model**（`Model.index`。`main/spec/types.hozo`「インデックスの model」）は、構造体ではなく、名前付きのマップの型: `type Attrs map[string][]string`（キーと値の Go の型は、この表のとおり）。コメントは、ほかの model と同じ。省略可能でない位置では、`nil` のマップは、空の構造と同じに扱う（省略可能な位置では、`nil` が「なし」: 上の表の `optional(T)` の行）。
      * - model から出すのは、構造体だけ。値を作る関数（初めの値を入れる関数）は出さない: フィールドの既定値は、言語にない（決定 LANG_ADR259）。使う側は、零値（`var in <Model>`、`<Model>{}`）から始め、決まった値を入れるのは、それを言うデコレータを読む相乗り（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「入力の読み方」、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ2`）。
      *
      * この節の細部は、決定 GO_ADR20 が決めた。
@@ -249,7 +249,7 @@ namespace hozo.gobase {
      *
      * 元の型（`Scalar.base`）をそのまま書いた、名前付きの型（元が scalar なら `type A B`）。メソッドは出さない。
      *
-     * `ambient` の型（`Scalar.ambient`。`main/docs/types.md`「型の種類」の「ambient の型」）は、元のない型なら `type <名前> any`、`extends` で元を
+     * `ambient` の型（`Scalar.ambient`。`main/spec/types.hozo`「型の種類」の「ambient の型」）は、元のない型なら `type <名前> any`、`extends` で元を
      * 書いた型なら、ほかの scalar と同じ `type <名前> <元の型>`（決定 GO_ADR20）。
      *
      * ### union
@@ -267,7 +267,7 @@ namespace hozo.gobase {
      * - アームの型が、**N の model への `ref`**（その場で書いた合成 model を含む）なら、その構造体にマーカーを生やす。
      * - それ以外のアームの型（別の名前空間の model、scalar、核の型、`optional`、`array`、union）は、マーカーをその型に生やせないので、定義のパッケージに包む型 `type <Union><アーム名> struct{ Value <型> }` を作り、それにマーカーを生やす。包む型は、マーカーメソッドの並びの後ろに、アームの順で置く。
      * - アームの型が、**リテラルの型**なら、包む型は、値を持たない: `type <Union><アーム名> struct{}`（コメントは、ほかの包む型と同じ）。そのアームの値は、一つしかないので、型だけで、言い切る。`union Severity { Error: "error"; Warning: "warning"; }` は、`SeverityError{}` と `SeverityWarning{}` の、二つの値だけを持つ、閉じた型になる（合わない文字列を、持ちようがない）。
-     * - **印で見分ける union**（アームが、N の model で、同じ名前の、リテラルの型のフィールドを持つ。`main/docs/types.md`「リテラルの型」）は、ふつうの、model のアームの union: 構造体にマーカーを生やすだけで、印の項目は、Go には、ない（上の「model」）。どのアームかは、Go の型が、言う。
+     * - **印で見分ける union**（アームが、N の model で、同じ名前の、リテラルの型のフィールドを持つ。`main/spec/types.hozo`「リテラルの型」）は、ふつうの、model のアームの union: 構造体にマーカーを生やすだけで、印の項目は、Go には、ない（上の「model」）。どのアームかは、Go の型が、言う。
      * - 配線が、アームの型の値を、union の位置に置く式は、Requirement.GO_REQ8（配線の本体）の「値」の「union に入れる」。
      *
      * この節の細部は、決定 GO_ADR20 が決めた。
@@ -782,14 +782,14 @@ namespace hozo.gobase {
      * | `state` | その文の前で読んだ値（「状態の参照」）と、パス |
      * | `literal` | 文字列は Go の文字列リテラル（`strconv.Quote`）、整数は 10 進、小数は `strconv.FormatFloat(v, 'g', -1, 64)`（`.` も `e` も含まなければ `.0` を足す）、真偽値は `true` / `false`、`duration` は `time.Duration(<ナノ秒>)` |
      * | `none` | `nil` |
-     * | `record` | 当てはめる model の構造体リテラル `<型>{<フィールド>: <値>, …}`。並びは model のフィールドの順。書かれていないフィールド（省略可能なフィールドだけ。`main/docs/types.md`「当てはまる（レコードリテラルを model T に）」）は書かず、零値のまま。当てはめる型が省略可能なら `&<型>{…}`。インデックスの model に当てはまるのは、空のリテラルだけで、`<型>{}`（空のマップ。省略可能でも、`&` を付けない） |
+     * | `record` | 当てはめる model の構造体リテラル `<型>{<フィールド>: <値>, …}`。並びは model のフィールドの順。書かれていないフィールド（省略可能なフィールドだけ。`main/spec/types.hozo`「当てはまる（レコードリテラルを model T に）」）は書かず、零値のまま。当てはめる型が省略可能なら `&<型>{…}`。インデックスの model に当てはまるのは、空のリテラルだけで、`<型>{}`（空のマップ。省略可能でも、`&` を付けない） |
      * | `list` | `List.type` のスライスのリテラル `<型>{<値>, …}`。要素は、要素の型を当てはめる型にして、この表で書く（要素が `arm` を持てば「union に入れる」）。空なら `<型>{}`（`nil` ではない）。当てはめる型が省略可能でも、そのまま（リテラルは `nil` にならないので、空でも、空の配列） |
      * | `coalesce` | 文の前に、`var v<n> <Coalesce.type の Go の型>` を置き、`value` が `nil` でなければ、`v<n>` に、その値（Go の型が `*T` なら `*<式>`）を、`nil` なら `fallback`（`Coalesce.type` か、その `optional` を外した型を当てはめる型にして。`arm` があれば「union に入れる」）を入れる。式は `v<n>`。`value` の式が、名前でもパスでもないとき（絞り込まれた対象の、型を変える式 `(*Email)(addr)`）は、その前に、`v<m> := <value の式>` に受けて、`nil` かを見るのも、値を入れるのも、その `v<m>` で書く（決定 GO_ADR23） |
      * | `ambient` | 宣言した名前空間の型のパッケージの、Go の名前（決定 GO_ADR20: `DefaultMessage`）と、パス。人が `ambient.go` に書く。同じパッケージなら修飾しない |
      * | `caught` | 文の前に、`var v<n> <フィールドの Go の型>` と、受けた例外の型の switch を置く: `Caught.exceptions` の例外ごとに `case <例外の型>: v<n> = x.<フィールド>…`（パスの残りは、`name` のパスと同じ）。式は `v<n>` |
      *
-     * - **絞り込まれた対象**（`match` のアームの中の、対象と同じ `Atom`。`main/docs/types.md`「アームの中の対象の型」）は、「match」の「絞り込んだ値」の式に置き換えてから、上の表を当てる。
-     * - **型をそろえる**: 値の型が、当てはめる型と Go で違うとき（`main/docs/types.md`「互換」の規則で渡せる組）と、下の表が、Go の型が同じでも包むと言う組は、次のように包む。
+     * - **絞り込まれた対象**（`match` のアームの中の、対象と同じ `Atom`。`main/spec/types.hozo`「アームの中の対象の型」）は、「match」の「絞り込んだ値」の式に置き換えてから、上の表を当てる。
+     * - **型をそろえる**: 値の型が、当てはめる型と Go で違うとき（`main/spec/types.hozo`「互換」の規則で渡せる組）と、下の表が、Go の型が同じでも包むと言う組は、次のように包む。
      *
      * | 値の型 → 当てはめる型 | Go |
      * |---|---|
@@ -804,9 +804,9 @@ namespace hozo.gobase {
      * | `array` で、要素の型をそろえる必要があるもの | 同じ長さのスライスを作り、要素ごとにそろえて写すループを、その文の前に置く。値が `nil` なら `nil` のまま |
      * | `case(…)` → `of`、`case` どうし | そのまま（Go では同じ型） |
      *
-     * - **受ける側の型が union の `match`**（`MatchArm.arm` を持つアーム。`main/docs/types.md`「match の型」の 8）: アームの本体の値を、そのアームの `arm` で、下の「union に入れる」の規則で入れる。`match` を持つ文（`val`、値を入れる文、集める文、`return`）は、`arm` を持たないので、入れ直さない。
-     * - **union に入れる**: 値を置く位置が、`arm` を持つとき（`plugins/language/spec/ir-spec.hozo`「配線」の `ArmRef`。`main/docs/types.md`「union に入れる」）、当てはめる型は、位置の型（union）ではなく、**そのアームの型**。上の規則で、アームの型の式を作ってから、アームの Go の型（Requirement.GO_REQ4（型）の「union」）に合わせる。どのアームかは、`arm` を読むだけで、型から、選び直さない。リテラルの型のアームは、`<Union><アーム名>{}`（値を持たない、包む型。アームの型の式は、書かない: 値は、型で決まっている）。そのアームに入れる式が、呼び出しか `match` なら、受けた `v<n>` を使わないので、`_ = v<n>` を置く。
-     * - **リテラルの型のフィールド**（Requirement.GO_REQ4（型）の「model」）: フィールドを読む式（`x.kind`）は、そのリテラルの式（`"core"`。上の、リテラルの規則で、当てはめる型に合わせる）。レコードリテラルが、そのフィールドに書いた値は、Go の構造体のリテラルに、書かない（項目が、ない。値が合うことは、検査が確かめている: `main/docs/types.md`「互換」）。
+     * - **受ける側の型が union の `match`**（`MatchArm.arm` を持つアーム。`main/spec/types.hozo`「match の型」の 8）: アームの本体の値を、そのアームの `arm` で、下の「union に入れる」の規則で入れる。`match` を持つ文（`val`、値を入れる文、集める文、`return`）は、`arm` を持たないので、入れ直さない。
+     * - **union に入れる**: 値を置く位置が、`arm` を持つとき（`plugins/language/spec/ir-spec.hozo`「配線」の `ArmRef`。`main/spec/types.hozo`「union に入れる」）、当てはめる型は、位置の型（union）ではなく、**そのアームの型**。上の規則で、アームの型の式を作ってから、アームの Go の型（Requirement.GO_REQ4（型）の「union」）に合わせる。どのアームかは、`arm` を読むだけで、型から、選び直さない。リテラルの型のアームは、`<Union><アーム名>{}`（値を持たない、包む型。アームの型の式は、書かない: 値は、型で決まっている）。そのアームに入れる式が、呼び出しか `match` なら、受けた `v<n>` を使わないので、`_ = v<n>` を置く。
+     * - **リテラルの型のフィールド**（Requirement.GO_REQ4（型）の「model」）: フィールドを読む式（`x.kind`）は、そのリテラルの式（`"core"`。上の、リテラルの規則で、当てはめる型に合わせる）。レコードリテラルが、そのフィールドに書いた値は、Go の構造体のリテラルに、書かない（項目が、ない。値が合うことは、検査が確かめている: `main/spec/types.hozo`「互換」）。
      *
      * | アームの Go の型 | Go |
      * |---|---|
@@ -829,7 +829,7 @@ namespace hozo.gobase {
      * ```
      *
      * - `ptr` は `func ptr[T any](v T) *T { return &v }`。`wiring.go` が使っていれば、その末尾に一つだけ出す（Requirement.GO_REQ2（配置）の「ファイル」）。
-     * - **省略可能を通るパス**: パスの途中の値の型が `optional(model)`（Go ではポインタ）で、その先のフィールドを読むとき、式の型は `optional(<フィールドの型>)` になる（`main/docs/types.md`「式の型」）。その文の前に、途中の値を作る。`<x>` はそこまでの式、`<F>` は残りのパス。フィールドの型が既に `nil` を持てる型なら `v<n> = <x>.<F>`。ただし、省略可能でない `array` とインデックスの model なら、`v<n> = runtime.PresentList(<x>.<F>)`、`v<n> = runtime.PresentIndex(<x>.<F>)`（「型をそろえる」の、T → `optional(T)` の行と同じ: 途中の値があれば、空の値を「なし」にしない。決定 GO_ADR20）。残りのパスが、さらに省略可能な model を通るなら、同じ形を入れ子にする。
+     * - **省略可能を通るパス**: パスの途中の値の型が `optional(model)`（Go ではポインタ）で、その先のフィールドを読むとき、式の型は `optional(<フィールドの型>)` になる（`main/spec/types.hozo`「式の型」）。その文の前に、途中の値を作る。`<x>` はそこまでの式、`<F>` は残りのパス。フィールドの型が既に `nil` を持てる型なら `v<n> = <x>.<F>`。ただし、省略可能でない `array` とインデックスの model なら、`v<n> = runtime.PresentList(<x>.<F>)`、`v<n> = runtime.PresentIndex(<x>.<F>)`（「型をそろえる」の、T → `optional(T)` の行と同じ: 途中の値があれば、空の値を「なし」にしない。決定 GO_ADR20）。残りのパスが、さらに省略可能な model を通るなら、同じ形を入れ子にする。
      *
      * ```go
      * var v0 <optional(フィールドの型) の Go の型>
@@ -1021,11 +1021,11 @@ namespace hozo.gobase {
      * | `presence` | `*<対象>`（対象の Go の型がポインタのとき。`array`、インデックスの model、union はそのまま） |
      * | `variant` | `<対象>.(<アームの Go の型>)`。アームを包む型なら `<対象>.(<包む型>).Value` |
      * | `predicate` | 対象の型から絞り込んだ型へ: 省略可能な union を、アームの型に絞り込む（`Page?` を `Title` に）なら、`variant` と同じ式（`<対象>.(<アームの Go の型>)`。決定 GO_ADR23）。そのほかは、省略可能を外すなら `*<対象>`、Go の型が違えば `<絞り込んだ型>(<…>)`（`string` を `Email` に: `Email(<対象>)`）。省略可能を外さずに、中の型を scalar に替えるとき（`string?` を `Email?` に）は、ポインタの型のまま変える: `(*<scalar の型>)(<対象>)`（`(*Email)(<対象>)`。決定 GO_ADR23）。その対象を、絞り込んだ scalar の元の型の位置（`Work?` に絞り込んだ対象を `Email?` や `string?` に）に置くときは、この式を、「値」の「型をそろえる」の、省略可能な scalar の行で、もう一度変える（`(*Email)((*Work)(<対象>))`）。並びを、scalar の並びに絞り込む（`string[]` を `Email[]` に。入れ子の並び `string[][]`、要素が省略可能な並び `string?[]`、省略可能な並び `string[]?` も）ときは、一つの式で変えられないので、対象を使う文の前に、「値」の「型をそろえる」の「`array` で、要素の型をそろえる必要があるもの」の行と同じループを置き、要素ごとに、この行の式で変えて写した `v<n>` を、対象の式にする（要素は `Email(<要素>)`、省略可能な要素は `(*Email)(<要素>)`、並びの要素は、もう一段のループ）。`nil` は `nil` のまま。ループは、対象を使う所ごとに置く（一つの文が、対象を二度使えば、その文の前に、二つ。決定 GO_ADR23） |
-     * | `else`（残りのケース） | 残りのアームがちょうど一つで、対象がそのアームの型になるとき（`main/docs/types.md`「残りのケースでの対象の型」）だけ、`variant` と同じ式。それ以外は、対象の型が変わらないので、何も置き換えない |
+     * | `else`（残りのケース） | 残りのアームがちょうど一つで、対象がそのアームの型になるとき（`main/spec/types.hozo`「残りのケースでの対象の型」）だけ、`variant` と同じ式。それ以外は、対象の型が変わらないので、何も置き換えない |
      * | `none`（`as none` のケース） | 対象の型が変わらないので、何も置き換えない |
      * | `literal` | 対象の型が `boolean` なら、Go の型（`bool`）が変わらないので、何も置き換えない。対象の型が `boolean?` なら、`as true` と `as false` のケースのアームで `*<対象>`。枝の頭のコメントは、ほかの絞り込みと同じ（`// Dry: o.dryRun は true`） |
      *
-     * - アームの中の対象の型（`main/docs/types.md`「アームの中の対象の型」）が、外と、Go で同じ型のアームは、何も置き換えない: 標準の分類と状態の分類で、型が変わらないアーム。値の分類と op の分類で、ケースで絞り込んだだけで、もとの型が変わらないアーム（`case(C, Ks, B)` の Go の型は、B の Go の型）。
+     * - アームの中の対象の型（`main/spec/types.hozo`「アームの中の対象の型」）が、外と、Go で同じ型のアームは、何も置き換えない: 標準の分類と状態の分類で、型が変わらないアーム。値の分類と op の分類で、ケースで絞り込んだだけで、もとの型が変わらないアーム（`case(C, Ks, B)` の Go の型は、B の Go の型）。
      * - **述語が、宣言と食い違うケースを返したとき**の動きの持ち主は、約束 `language.contracts.Base.PredicateMismatch`（決定 LANG_ADR102）。Go で、実行時の例外に当たるものは、panic（「例外を受ける文」が受けるのは、`error` で返った、仕様の例外だけなので、panic は、`catch` を通らない）。基底は、約束が止まることを求めるアームの頭に、次の文を置く（決定 GO_ADR23）。
      *
      *   | アームの中の対象の型が、外の型から | アームの頭の文 |
@@ -1054,7 +1054,7 @@ namespace hozo.gobase {
      * | `throw E(<値>, …)` | `return <零値>, <E の型>{<F>: <値>, …}`。`<F>` は例外の引数のフィールド名（Requirement.GO_REQ4（型）の「exception」）で、並びは `Exception.params` の順。値は、引数の型を当てはめる型にして「値」の規則で書く | 同じ | 同じ |
      * | ブロック（`MatchArm.body` の `block`。決定 LANG_ADR224） | ブロックの文（`statements`）を「文」の表のまま書き、その後に、`value` を、この表の「呼び出し」か「値」の行と同じに書く（`value` が `none` のアトムなら「`none`」の行、「返らない」呼び出しなら「「返らない」呼び出し」の行。決定 LANG_ADR76）。`value` が `match` の式なら、その `match` を、`return match` と同じに書く。`value` がなければ（文で終わるブロック）、文だけ | 同じ（`value` は、`x` に入れる。`value` が `match` の式なら、`v<n>` に `val v<n> = match` と同じに受けてから、`x = v<n>`。どのアームも「返らない」`match` なら、`v<n>` に受けず、`return match` と同じに書く。決定 GO_ADR23） | ブロックの文だけ |
      *
-     * - `val x = match` は、分ける前に `var x <match の型>`（`main/docs/types.md`「match の型」。型を書いた `val` なら、その型）を置く。アームの値は、その型にそろえる。`val` が、どこからも読まれていなければ、`match` の後ろに `_ = x`。
+     * - `val x = match` は、分ける前に `var x <match の型>`（`main/spec/types.hozo`「match の型」。型を書いた `val` なら、その型）を置く。アームの値は、その型にそろえる。`val` が、どこからも読まれていなければ、`match` の後ろに `_ = x`。
      * - `x = match` は、`val x = match` と同じで、`var x` の行を置かない（空の宣言の所に、もう、ある）。`xs collect match` は、`v<n>` に、`val v<n> = match` と同じに受けてから、`xs = append(xs, v<n>)`。
      * - アームの呼び出しの `err` は、その枝の中の変数（`:=`）で、失敗の扱いも枝の中に置く。
      * - ブロックのアームの中の `val` と、中の `match`、`for`、`disjoint`、`try` は、その枝の中に、外の配線と同じ規則で書く。枝の頭のコメントは、ほかのアームと同じ。
@@ -1901,7 +1901,7 @@ namespace hozo.gobase {
      *
      * - 辿るのは、型のパッケージに置く宣言が使う、別の名前空間の宣言だけ: `main/spec/config.hozo`「型の置き場」の表の 1 と、2 のうち、値の分類・op の分類の分（型と、値の分類・op の分類が、互いの名前空間の型を使う）。
      * - 直すのは、仕様の側: 互いに使う型を、一方か、第三の名前空間に寄せる。
-     * - 言語は、有限の値を持てる型の輪を、止めない（`main/docs/types.md`「値を、有限に作れない型」）: 名前空間をまたぐ輪を、Go に出せないことを、止めるのは、この要求。
+     * - 言語は、有限の値を持てる型の輪を、止めない（`main/spec/types.hozo`「値を、有限に作れない型」）: 名前空間をまたぐ輪を、Go に出せないことを、止めるのは、この要求。
      */
     GO_REQ17;
 
@@ -1951,7 +1951,7 @@ namespace hozo.gobase {
      *
      * 名前空間 N の宣言が、基底が、まだ Go の形を持たない、リテラルの型の使い方をしている仕様は、断る（未決: #129）。形を当て推量しない。
      *
-     * - **断るもの**: リテラルの型（`main/docs/types.md`「リテラルの型」）を、op・`read`・効果・デコレータの引数と戻り値、例外の引数、状態の型、`optional` と `array` の中、インデックスの model のキーと値、分類の対象に使う宣言。`literal` の絞り込み（同「型で決まる絞り込み」）を持つ、状態の分類。
+     * - **断るもの**: リテラルの型（`main/spec/types.hozo`「リテラルの型」）を、op・`read`・効果・デコレータの引数と戻り値、例外の引数、状態の型、`optional` と `array` の中、インデックスの model のキーと値、分類の対象に使う宣言。`literal` の絞り込み（同「型で決まる絞り込み」）を持つ、状態の分類。
      * - **断らないもの**（Go の形がある）: model のフィールドの型そのもの（Requirement.GO_REQ4（型）の「model」）、union のアームの型そのもの（Requirement.GO_REQ4（型）の「union」）、分類のケースの `as` に書いたリテラルの型（`variant` と、対象の型が `boolean` か `boolean?` の `literal`: Requirement.GO_REQ8（配線の本体）の「match」）。
      * - 配線の本体の中の型は、見ない。
      */

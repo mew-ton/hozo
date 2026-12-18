@@ -1225,7 +1225,7 @@ func (c *computer) fillBound() {
 }
 
 // neverReturns は呼び出し（か throw）が「返らない」か: アームの本体の throw と、never を返す op の呼び出し
-// （main/docs/types.md「式の型」）。
+// （main/spec/types.hozo「式の型」）。
 func (c *computer) neverReturns(cr callRef) bool {
 	if cr.throw != "" || cr.rethrow != "" {
 		return true

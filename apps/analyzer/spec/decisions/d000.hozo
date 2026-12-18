@@ -48,7 +48,7 @@ namespace hozo.decisions {
      *
      * @adr.context 葉 `chunks` が返す宣言の組（`Declaration`）の、名前空間の名前、宣言の名前、`export` の有無は、どの配線も
      *   読んでいなかった。op `parse` が返す診断は、字句と構文の誤り（`SYN_REQ3`、`LIT_REQ1`）だけだった。
-     *   `main/docs/resolve.md`「名前空間の併合と重複」の決まりのうち、同じスコープの同じ名前（`RES_REQ6`）と、核の型と形の名前
+     *   `main/spec/resolve.hozo`「名前空間の併合と重複」の決まりのうち、同じスコープの同じ名前（`RES_REQ6`）と、核の型と形の名前
      *   （`RES_REQ7`）は、プロジェクトの仕様のファイルの、宣言の名前と種類だけで言える。
      * @adr.consequence 構文の誤りのあるファイルでも、名前の読めた宣言は、表に入るので、その宣言を使う所に、後の解析が、
      *   「見つからない」の診断を重ねない。頭に構文の誤りのある宣言が、ほかの宣言と同じ名前なら、構文の誤りと、`RES_REQ6` の、
@@ -383,7 +383,7 @@ namespace hozo.decisions {
      *   | 3 | `wired` | `Wired` | 段 2 が木にした宣言の、配線の本体（op、例外、`decorator fn` の本体）を読み、木に入れる | `Mistake` |
      *   | 名前 | `linked` | model `Linked` | 宣言の頭の木と、宣言の表と、名前空間のブロックから、名前の重なりを確かめ、木に書いた名前を解決する。配線の本体の中の名前は、読まない | 名前の誤りの、問いごとの並び（型 `Named`）と、参照 |
      *
-     * - **段の間を流れる値と、宣言の木は、`ambient` の型**（`main/docs/types.md`「ambient の型」）: `Scoped`、`Headed`、`Wired`、
+     * - **段の間を流れる値と、宣言の木は、`ambient` の型**（`main/spec/types.hozo`「ambient の型」）: `Scoped`、`Headed`、`Wired`、
      *   `export` の `Tree`。中の形（字句の並び、範囲、宣言の木の型）は、葉の実装が持つ。`ambient` の型は、model のフィールドに
      *   書けない（TYPE_REQ24）ので、段の結果から値を取り出すのは、葉（`mistakes`、`treesOf`）。
      * - **構文の誤りは、例外にせず、段の結果に入れる。** 段 3 の結果は、前の段の結果を含み、葉 `mistakes` が、三つの段の誤りを、

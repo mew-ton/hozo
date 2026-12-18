@@ -129,7 +129,7 @@ var descriptions = map[string]string{
 	"ClassifyCase":         "classify のケース（plugins/language/spec/ir-spec.hozo「classify」）。as は `対象 as T` の並び（なければ []）。",
 	"CaseTyping":           "ケースの `対象 as T`、`対象 as else`、`対象 as none`（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping）。state は状態の分類のときだけ持つ。",
 	"DecidedBy":            "分類のケースが何で決まるか（plugins/language/spec/ir-spec.hozo「classify」の decidedBy、main/docs/check.md「ケースの判定」）。type なら述語を持たない。",
-	"NarrowBy":             "絞り込みの種類（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping の by、main/docs/types.md「型で決まる絞り込み」）。else は残りのケース `対象 as else`、none はない側のケース `対象 as none`。",
+	"NarrowBy":             "絞り込みの種類（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping の by、main/spec/types.hozo「型で決まる絞り込み」）。else は残りのケース `対象 as else`、none はない側のケース `対象 as none`。",
 	"OpSubject":            "op の分類の対象（plugins/language/spec/ir-spec.hozo「classify」の subject kind \"op\"）。op は FQN、type はその op の returns。",
 	"ClassifySubject":      "分類の対象（plugins/language/spec/ir-spec.hozo「classify」の subject）。kind で分ける。",
 	"TypeSubject":          "値の分類の対象の型（plugins/language/spec/ir-spec.hozo「classify」の subject kind \"type\"）。",

@@ -2,7 +2,7 @@
  * IR 生成: 仕様のファイルと、語彙のファイルを読み、解析する。
  *
  * - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。語彙のファイルは、仕様のファイルと別の引数（決定 ANALYZER_ADR10）。
- * - 字句と構文の決まりの持ち主は、`main/docs/grammar.md`。名前の決まりの持ち主は、`main/docs/resolve.md`。
+ * - 字句と構文の決まりの持ち主は、`main/docs/grammar.md`。名前の決まりの持ち主は、`main/spec/resolve.hozo`。
  * - 配線と葉の線引き（決定 ANALYZER_ADR16、ANALYZER_ADR17）: この仕様が持つのは、段の境、段の間を流れる値、外に見せる値、段ごとの
  *   構文の誤りの判定と、その結果の分類、誤りを診断にすること。字句の読み方、宣言の木の形、宣言の表と、名前の探し方は、葉の実装が持つ。
  * - 仕様のファイルと、語彙のファイルを、それぞれ、三つの段で読み（配線 `readFiles`）、二つを合わせて、名前の段で読む。段 3 の結果は、
@@ -79,7 +79,7 @@ namespace hozo.analyzer {
 
     /**
      * 型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前が、核の型と形の名前（`main/docs/grammar.md`
-     * 「予約語」の 14 語）なら、診断にする（`main/docs/resolve.md`「名前空間の併合と重複」）: 重さは error、コードは `RES_REQ7`、
+     * 「予約語」の 14 語）なら、診断にする（`main/spec/resolve.hozo`「名前空間の併合と重複」）: 重さは error、コードは `RES_REQ7`、
      * 位置は、その宣言の名前。どのスコープでも、同じ。語彙の宣言も、同じ。
      */
     ANALYZER_REQ6;
@@ -139,7 +139,7 @@ namespace hozo.analyzer {
      * 入れ子にした木で、本体を書いた宣言（op、例外、`decorator fn`）の木が持つ。`;` で終わる宣言は、持たない。例外は、型と本体の、
      * 二つとも持つか、二つとも持たない。
      *
-     * - 木が持つのは、書いたままの字句と、位置。後ろの段（`main/docs/resolve.md`、`main/docs/types.md`、`main/docs/check.md`、
+     * - 木が持つのは、書いたままの字句と、位置。後ろの段（`main/spec/resolve.hozo`、`main/spec/types.hozo`、`main/docs/check.md`、
      *   `plugins/language/spec/ir-spec.hozo`「配線」）は、木から、名前を書いた所と作る所、式、文の種類と順、ブロックの入れ子、欠けた所、
      *   位置を読む。リテラルの種類と値、名前の要素（`.` で分けたもの）は、字句の文字から、読む側が作る。
      * - 位置を持つのは、文、ブロック、呼び出し、`throw`、`match`、アーム、レコードリテラル、並びのリテラル、`catch` の部分。位置の

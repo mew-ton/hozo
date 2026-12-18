@@ -38,7 +38,7 @@ namespace web {
   // main/docs/check.md「計算」手順 i の catches: recovers（§8.2。効果が不明なら成功のアームでも不明）と ignores
   decorator fn offlineFallback(): catches api.Timeout recovers throws Offline;
   decorator fn ignoreTimeout(): catches api.Timeout ignores;
-  // plugins/language/spec/ir-spec.hozo「デコレータの適用」: op の引数を値に取る引数は "$param:名前"（main/docs/resolve.md「手続き」1.3）
+  // plugins/language/spec/ir-spec.hozo「デコレータの適用」: op の引数を値に取る引数は "$param:名前"（main/spec/resolve.hozo「手続き」1.3）
   decorator fn traced(key: string, within: duration);
 
   // plugins/language/spec/ir-spec.hozo「classify」: 述語で決まる値の分類。二つに分かれる分類も、両側に名前を付ける（main/docs/check.md「閉じた分類」）

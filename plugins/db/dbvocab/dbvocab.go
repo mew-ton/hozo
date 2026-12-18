@@ -590,7 +590,7 @@ func single(m *Model, cols map[*Column]bool) bool {
 }
 
 // literalFits は、@db.where のリテラル lit を、列 c の型に渡せるか（plugins/db/spec/requirements.hozo）: 列のフィールドの型（scalar は元の
-// 核の型。省略可能は外して見る）に、main/docs/types.md「互換」の 10 で渡せる（整数のリテラルは float にも）。
+// 核の型。省略可能は外して見る）に、main/spec/types.hozo「互換」の 10 で渡せる（整数のリテラルは float にも）。
 func (r *Reading) literalFits(lit ir.Literal, c *Column) bool {
 	class := r.columnClass(c)
 	switch lit.(type) {

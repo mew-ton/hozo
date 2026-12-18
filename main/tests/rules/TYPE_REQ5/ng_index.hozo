@@ -1,4 +1,4 @@
-// TYPE_REQ5（main/docs/types.md「当てはまる（レコードリテラルを model T に）」「インデックスの model」）: インデックスの model は、フィールドを持たない。フィールドを書いたレコードリテラルは、当てはまらない
+// TYPE_REQ5（main/spec/types.hozo「当てはまる（レコードリテラルを model T に）」「インデックスの model」）: インデックスの model は、フィールドを持たない。フィールドを書いたレコードリテラルは、当てはまらない
 namespace a {
   model Labels { [name: string]: string; }
   fn take(v: Labels);

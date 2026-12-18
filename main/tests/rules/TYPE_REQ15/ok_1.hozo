@@ -1,4 +1,4 @@
-// TYPE_REQ15（main/docs/types.md「本体に書けるもの」）: 型を書かない override はデコレータを足す。型を書く override は型を変えるか、
+// TYPE_REQ15（main/spec/types.hozo「本体に書けるもの」）: 型を書かない override はデコレータを足す。型を書く override は型を変えるか、
 // 元と等しい型でデコレータを足す。説明は、デコレータを足すか型を変える override に書ける。なくす override には何も付けない
 namespace a {
   scalar Email extends string;

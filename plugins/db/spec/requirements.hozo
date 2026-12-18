@@ -27,7 +27,7 @@ namespace hozo.db {
     /**
      * `@db.table` の付いた状態の要素の型は、フィールドを持つ model。
      *
-     * 要素の型が、model でないか、インデックスの model（フィールドを持たない。`main/docs/types.md`「インデックスの model」）の仕様は、断る:
+     * 要素の型が、model でないか、インデックスの model（フィールドを持たない。`main/spec/types.hozo`「インデックスの model」）の仕様は、断る:
      * 列にするフィールドが、ない。
      *
      * 形を決めた、ほかの持ち主の決定: LANG_ADR57
@@ -146,7 +146,7 @@ namespace hozo.db {
      * `@db.where` のリテラルは、列の型に渡せる。
      *
      * 列のフィールドの型（scalar は、元の核の型。省略可能は、外して見る）に渡せないリテラルのある仕様は、断る: 列の値と、比べられない。
-     * 渡せるかどうかは、`main/docs/types.md`「互換」の 10（整数のリテラルは、`float` にも渡せる）。型が `datetime`、`date`、`time`、
+     * 渡せるかどうかは、`main/spec/types.hozo`「互換」の 10（整数のリテラルは、`float` にも渡せる）。型が `datetime`、`date`、`time`、
      * `duration`、`array`、model の列には、渡せるリテラルがない。
      */
     DB_REQ25;

@@ -525,9 +525,9 @@ type Model struct {
 	Project *int64 `json:"project,omitempty"`
 	// `export` が付いているか（main/docs/check.md「export」）
 	Exported bool `json:"exported"`
-	// フィールドの列。継承した model なら、受け継いだ分も入れた展開済みの並び（main/docs/types.md「継承した model」の「フィールド」）。インデックスの model なら空
+	// フィールドの列。継承した model なら、受け継いだ分も入れた展開済みの並び（main/spec/types.hozo「継承した model」の「フィールド」）。インデックスの model なら空
 	Fields []Field `json:"fields"`
-	// インデックスの model のインデックス（`model Attrs { [name: string]: string[]; }`。main/docs/types.md「インデックスの model」）。ふつうの model なら、ない
+	// インデックスの model のインデックス（`model Attrs { [name: string]: string[]; }`。main/spec/types.hozo「インデックスの model」）。ふつうの model なら、ない
 	Index *ModelIndex `json:"index,omitempty"`
 	// 継承した model（`model D extends B { ... }`）の記録
 	Extends *ModelExtends `json:"extends,omitempty"`
@@ -582,7 +582,7 @@ type Scalar struct {
 	Project *int64 `json:"project,omitempty"`
 	// `export` が付いているか（main/docs/check.md「export」）
 	Exported bool `json:"exported"`
-	// `ambient` の型（`ambient scalar`。main/docs/types.md「型の種類」の「ambient の型」）なら true。ほかの scalar は、持たない
+	// `ambient` の型（`ambient scalar`。main/spec/types.hozo「型の種類」の「ambient の型」）なら true。ほかの scalar は、持たない
 	Ambient *bool `json:"ambient,omitempty"`
 	// core か、別の scalar への ref。元のない `ambient` の型は、持たない（決定 LANG_ADR76）
 	Base Type `json:"base,omitempty"`
@@ -637,7 +637,7 @@ type State struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// 状態の型。配線が名前で参照したときの値の型（main/docs/types.md「形の書き方」）
+	// 状態の型。配線が名前で参照したときの値の型（main/spec/types.hozo「形の書き方」）
 	Type Type `json:"type"`
 	// 列数の範囲。type の最も外側から決まる
 	Shape StateShape `json:"shape"`
@@ -862,7 +862,7 @@ type ClassifyCase struct {
 type CaseTyping struct {
 	// 状態の分類のとき、その対象の状態の FQN。値の分類と op の分類では持たない（対象は一つ）
 	State *string `json:"state,omitempty"`
-	// そのケースでの対象の型。by が else か none なら、書いた型がないので、main/docs/types.md「残りのケースでの対象の型」
+	// そのケースでの対象の型。by が else か none なら、書いた型がないので、main/spec/types.hozo「残りのケースでの対象の型」
 	Type Type `json:"type"`
 	// 絞り込みの種類
 	By   NarrowBy `json:"by"`
@@ -1182,7 +1182,7 @@ func (ThrowStmt) isStatement()    {}
 type ValStmt struct {
 	// kind は、いつも "val"（Go の項目は、ない）
 	Name string `json:"name"`
-	// 解決した型（書いた型か、入れる式から導いた型。main/docs/types.md「val の型」）。型が決まらない val（`val x = none;`）は、ない（未決: #455）
+	// 解決した型（書いた型か、入れる式から導いた型。main/spec/types.hozo「val の型」）。型が決まらない val（`val x = none;`）は、ない（未決: #455）
 	Type Type `json:"type,omitempty"`
 	// 値と一緒に宣言したときの式。空の宣言なら、ない
 	Expr Expr `json:"expr,omitempty"`
@@ -1331,7 +1331,7 @@ type AtomExpr struct {
 type Call struct {
 	// 呼び出し先
 	Callee Callee `json:"callee"`
-	// 引数。位置で書いた引数を、呼び出し先の引数名に対応付けたもの（main/docs/types.md「呼び出しの引数」）。直に呼ぶ組み込みの効果の、値を取る操作の引数名は "value"
+	// 引数。位置で書いた引数を、呼び出し先の引数名に対応付けたもの（main/spec/types.hozo「呼び出しの引数」）。直に呼ぶ組み込みの効果の、値を取る操作の引数名は "value"
 	Args []CallArg `json:"args"`
 	// bind で埋まる位置（main/docs/check.md「bind」）。計算結果。呼び出し先が op でなければ空
 	Bound []BoundPosition `json:"bound"`
@@ -1448,7 +1448,7 @@ type RecordAtom struct {
 // ListAtom は並びのリテラル（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "list"）
 type ListAtom struct {
 	// kind は、いつも "list"（Go の項目は、ない）
-	// 決まった型（array。当てはめる先が optional(array) でも、array。main/docs/types.md「並びのリテラル」）
+	// 決まった型（array。当てはめる先が optional(array) でも、array。main/spec/types.hozo「並びのリテラル」）
 	Type Type `json:"type"`
 	// 要素（書かれた順）
 	Items []ListItem `json:"items"`
@@ -1462,7 +1462,7 @@ type ListItem struct {
 	Arm *ArmRef `json:"arm,omitempty"`
 }
 
-// CoalesceAtom は `value ?? fallback`（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "coalesce"。main/docs/types.md「??」）
+// CoalesceAtom は `value ?? fallback`（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "coalesce"。main/spec/types.hozo「??」）
 type CoalesceAtom struct {
 	// kind は、いつも "coalesce"（Go の項目は、ない）
 	// 左。型は optional(T) か、それを分類で絞り込んだ型（case(C, Ks, optional(T))）
@@ -1548,9 +1548,9 @@ type MatchArm struct {
 	// `else => …` と書いたアームか。プラグインは、cases だけを読めば足りる
 	Else bool    `json:"else"`
 	Body ArmBody `json:"body"`
-	// このアームの中で、外と型が違う対象（main/docs/types.md「アームの中の対象の型」）。なければ空（JSON では []）
+	// このアームの中で、外と型が違う対象（main/spec/types.hozo「アームの中の対象の型」）。なければ空（JSON では []）
 	Narrowed []Narrowing `json:"narrowed"`
-	// 受ける側の型が union の位置の match（main/docs/types.md「match の型」の 8）で、本体の値を入れた union のアーム。なければ、ない
+	// 受ける側の型が union の位置の match（main/spec/types.hozo「match の型」の 8）で、本体の値を入れた union のアーム。なければ、ない
 	Arm  *ArmRef `json:"arm,omitempty"`
 	Span Span    `json:"span"`
 }

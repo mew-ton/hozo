@@ -1,4 +1,4 @@
-// TYPE_REQ8: match のアームの型がそろわない（main/docs/types.md「診断」）
+// TYPE_REQ8: match のアームの型がそろわない（main/spec/types.hozo「診断」）
 namespace a {
   model M { id: string; }
   model N { name: string; }

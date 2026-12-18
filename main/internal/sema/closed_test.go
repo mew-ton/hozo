@@ -8,7 +8,7 @@ import (
 )
 
 // このファイルは、閉じた分類（main/docs/check.md「閉じた分類」「ケースの判定」「アームが受けるケース」）の IR: else のアームの
-// cases と else（plugins/language/spec/ir-spec.hozo「配線」の MatchArm）、else のアームの中の対象の型（main/docs/types.md「アームの中の対象の型」の 1）、
+// cases と else（plugins/language/spec/ir-spec.hozo「配線」の MatchArm）、else のアームの中の対象の型（main/spec/types.hozo「アームの中の対象の型」の 1）、
 // 残りのケースを書かない分類の decidedBy。診断（MATCH_REQ2、MATCH_REQ8、CLS_REQ1、CLS_REQ2）は testdata/rules が確かめる。
 
 const closedSource = `
@@ -112,7 +112,7 @@ func TestElseArm(t *testing.T) {
 		want []arm
 	}{
 		// else のアームの cases は、ほかのアームが並べなかったケース（分類の宣言の順）。対象は、受けるケースに絞り込んだ型
-		// （main/docs/types.md「アームの中の対象の型」の 3。二つ以上を受ける else は、もとの型を変えない: 3.1）
+		// （main/spec/types.hozo「アームの中の対象の型」の 3。二つ以上を受ける else は、もとの型を変えない: 3.1）
 		{"1 : 4", 0, []arm{{[]string{"A"}, false, []string{":a.M on a.K.A"}}, {[]string{"B", "C", "D", "E"}, true, []string{":a.M on a.K.B | a.K.C | a.K.D | a.K.E"}}}},
 		// 名前で並べたアームの cases は書かれた順。else は、並べなかった B と E
 		{"名前のアームが二つ", 1, []arm{{[]string{"D", "A"}, false, []string{":a.M on a.K.D | a.K.A"}}, {[]string{"C"}, false, []string{":a.M on a.K.C"}}, {[]string{"B", "E"}, true, []string{":a.M on a.K.B | a.K.E"}}}},

@@ -41,7 +41,7 @@ func LiteralString(l Literal) string {
 	return ""
 }
 
-// LiteralCore は、リテラルの型が、対応する核の型（main/docs/types.md「互換」の 10）: 文字列は string、整数は int、小数は float、
+// LiteralCore は、リテラルの型が、対応する核の型（main/spec/types.hozo「互換」の 10）: 文字列は string、整数は int、小数は float、
 // 真偽は boolean、期間は duration。
 func LiteralCore(l Literal) CoreType {
 	switch l.(type) {
@@ -155,7 +155,7 @@ func Case(classify string, cases []string, of Type) Type {
 	return CaseType{Classify: classify, Cases: cases, Of: of}
 }
 
-// TypeEqual は main/docs/types.md「等しい」。構造が等しければ等しい。ref は FQN が等しいとき。literal は、種類と値が等しいとき。
+// TypeEqual は main/spec/types.hozo「等しい」。構造が等しければ等しい。ref は FQN が等しいとき。literal は、種類と値が等しいとき。
 // case は classify と cases の集合と of が等しいとき。nil 同士（void）は等しい。
 func TypeEqual(a, b Type) bool {
 	if a == nil || b == nil {

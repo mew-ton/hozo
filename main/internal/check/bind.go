@@ -235,7 +235,7 @@ func checkBind5(ix *index, t *bindTable, o *ir.Op, r *reporter) {
 	}
 }
 
-// calleeParams は呼び出し先の引数の並びと、診断での呼び名（main/docs/types.md「呼び出しの引数」の表）。throw が空でなければ、
+// calleeParams は呼び出し先の引数の並びと、診断での呼び名（main/spec/types.hozo「呼び出しの引数」の表）。throw が空でなければ、
 // アームの本体の throw で、引数は例外の params。直に呼ぶ組み込みの効果は、値を取る操作（list の post、nullable の
 // post / put、single の put）なら状態の要素の型の引数一つ。呼び出し先が引けなければ ok は false。
 func (ix *index) calleeParams(throw string, call *ir.Call) (params []ir.OpParam, what string, ok bool) {
@@ -323,7 +323,7 @@ func checkBind4(ix *index, throw string, call *ir.Call, r *reporter) {
 		nil, map[string]any{"missing": missing})
 }
 
-// checkRecordFits は main/docs/types.md「当てはまる」の必須のフィールドの確認。T の必須のフィールド（optional でなく
+// checkRecordFits は main/spec/types.hozo「当てはまる」の必須のフィールドの確認。T の必須のフィールド（optional でなく
 // default もない）がリテラルにあるか、Call.bound のパスにある。リテラルのフィールドがレコードリテラルで、型が model なら再帰する。
 func checkRecordFits(ix *index, path []string, rec ir.RecordAtom, m *ir.Model, bound []ir.BoundPosition, visiting map[string]bool, missing [][]string) [][]string {
 	if visiting[m.Name] {

@@ -53,7 +53,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
     fn analyzer_req5(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req6 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ6: 型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前が、核の型と形の名前（`main/docs/grammar.md`
-    /// 「予約語」の 14 語）なら、診断にする（`main/docs/resolve.md`「名前空間の併合と重複」）: 重さは error、コードは `RES_REQ7`、
+    /// 「予約語」の 14 語）なら、診断にする（`main/spec/resolve.hozo`「名前空間の併合と重複」）: 重さは error、コードは `RES_REQ7`、
     /// 位置は、その宣言の名前。どのスコープでも、同じ。語彙の宣言も、同じ。
     /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
     fn analyzer_req6(&self, t: &mut hozo_runtime::testing::Suite);
@@ -89,7 +89,7 @@ pub trait Requirements {
     /// 入れ子にした木で、本体を書いた宣言（op、例外、`decorator fn`）の木が持つ。`;` で終わる宣言は、持たない。例外は、型と本体の、
     /// 二つとも持つか、二つとも持たない。
     ///
-    /// - 木が持つのは、書いたままの字句と、位置。後ろの段（`main/docs/resolve.md`、`main/docs/types.md`、`main/docs/check.md`、
+    /// - 木が持つのは、書いたままの字句と、位置。後ろの段（`main/spec/resolve.hozo`、`main/spec/types.hozo`、`main/docs/check.md`、
     ///   `plugins/language/spec/ir-spec.hozo`「配線」）は、木から、名前を書いた所と作る所、式、文の種類と順、ブロックの入れ子、欠けた所、
     ///   位置を読む。リテラルの種類と値、名前の要素（`.` で分けたもの）は、字句の文字から、読む側が作る。
     /// - 位置を持つのは、文、ブロック、呼び出し、`throw`、`match`、アーム、レコードリテラル、並びのリテラル、`catch` の部分。位置の
