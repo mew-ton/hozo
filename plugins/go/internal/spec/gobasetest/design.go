@@ -258,7 +258,7 @@ type Requirements interface {
 	// var _ runtime.Exception = InvalidCredentials{}
 	// ```
 	//
-	// - 引数を持つ例外（`exception LimitExceeded(retryAfter: duration);`。`main/docs/grammar.md`「exception / effect / read」）は、**引数ごとにフィールド一つ**の構造体。並びは `Exception.params` の順で、名前とタグは model のフィールドと同じ（Requirement.GO_REQ3（名前））。引数のない例外は `struct{}`。値を一つの `Value` に包む形は、なくした。
+	// - 引数を持つ例外（`exception LimitExceeded(retryAfter: duration);`。`main/spec/grammar.hozo`「exception / effect / read」）は、**引数ごとにフィールド一つ**の構造体。並びは `Exception.params` の順で、名前とタグは model のフィールドと同じ（Requirement.GO_REQ3（名前））。引数のない例外は `struct{}`。値を一つの `Value` に包む形は、なくした。
 	//
 	// ```go
 	// // LimitExceeded: 呼び出しの頻度の制限を超えた
@@ -1272,7 +1272,7 @@ type Requirements interface {
 	GO_REQ10(t *testing.T)
 	// GO_REQ11 は、要求 hozo.gobase.Requirement.GO_REQ11: 本体のあるデコレータ。
 	//
-	// 決定 LANG_ADR281、LANG_ADR39。本体のあるデコレータ（`main/docs/grammar.md`「デコレータの本体」）を付けた op は、継ぎ目を持つ op（Requirement.GO_REQ10（継ぎ目））と同じに、**二層**で出す。違いは、外側を、基底が、デコレータの本体から作ること: 人も、プラグインも、実装しない。`Seams` には、載らない。
+	// 決定 LANG_ADR281、LANG_ADR39。本体のあるデコレータ（`main/spec/grammar.hozo`「デコレータの本体」）を付けた op は、継ぎ目を持つ op（Requirement.GO_REQ10（継ぎ目））と同じに、**二層**で出す。違いは、外側を、基底が、デコレータの本体から作ること: 人も、プラグインも、実装しない。`Seams` には、載らない。
 	//
 	// 仕様:
 	//
@@ -1320,7 +1320,7 @@ type Requirements interface {
 	//
 	// - **外側のメソッド**は、適用ごとに一つ。名前は、継ぎ目のメソッドの名前（Requirement.GO_REQ10（継ぎ目）の「Seams」）の、先頭を小文字にしたもの（op `getMe` と `server.audited` → `getMeServerAudited`）。非公開で、形（引数と戻り値）は、op の形のまま。置き場は `wiring.go`: 配線の op なら、その op の中身のメソッドの、すぐ後ろ。そのほかの op（葉、`never` を返す op）なら、op の宣言順の、その位置。名前が当たる仕様は、`Requirement.GO_REQ16`（生成する名前は、当たらない）が断る。
 	// - **本体は、Requirement.GO_REQ8（配線の本体）の規則で書く。** 本体の中の名前は、op の配線が書いたのと、同じ式になる: 同じ名前空間の op は `o.<Op>(…)`、別の名前空間の op は `o.<名前空間の引数名>.<Op>(…)`（Requirement.GO_REQ7（実装を受け取る口）の「別の名前空間の op」の口に、その op が並ぶ）、`read` と効果は、状態の単位のメソッド。
-	// - **包んだ関数の呼び出し（仕様の `next()`。`main/docs/grammar.md`「デコレータの本体」）は、内側を、op の引数のまま呼ぶ式**になる: 内側が、op の中身なら `o.<op>Body(ctx, …)`（人が実装する op なら `o.leaves.<Op>(ctx, …)`）、本体のある別のデコレータなら、その外側のメソッド、継ぎ目なら `o.seams.<継ぎ目>(ctx, …, <その内側>)`。
+	// - **包んだ関数の呼び出し（仕様の `next()`。`main/spec/grammar.hozo`「デコレータの本体」）は、内側を、op の引数のまま呼ぶ式**になる: 内側が、op の中身なら `o.<op>Body(ctx, …)`（人が実装する op なら `o.leaves.<Op>(ctx, …)`）、本体のある別のデコレータなら、その外側のメソッド、継ぎ目なら `o.seams.<継ぎ目>(ctx, …, <その内側>)`。
 	// - **op が値を返すとき**、包んだ関数の呼び出し の結果を、そのまま返す: 包んだ関数の呼び出し が、本体の最後の文（か、最後の文の `match` のアーム）なら `return <内側の呼び出し>`。後ろに文が続くなら、結果を `result` に受けて、最後に `return result, nil`。値を返さない op では、包んだ関数の呼び出し は、ふつうの、値のない呼び出しと同じ。
 	// - **包んだ関数の呼び出しのアームを持つ `match` の後ろに、文が続くとき**も、同じ: 値を返す op では、`var result <型>` を置き、包んだ関数の呼び出し のアームが `result` に入れ（内側が失敗すれば、その場で、失敗を返す）、`throw` のアームは、その場で、失敗を返し、最後に `return result, nil`。
 	// - **`never` を返す op** では、包んだ関数の呼び出し は、「返らない」呼び出しと同じ（Requirement.GO_REQ8（配線の本体）の「文」）: `return <内側の呼び出し>`（op の形は、`error` だけを返す）。後ろに文を持つデコレータは、付けられない（`main/docs/check.md`「デコレータ」の DEC_REQ21）。
@@ -1891,7 +1891,7 @@ type Requirements interface {
 	// | `Get`（`single`） | `// Get は問い合わせ（形 single で決まる）: <状態の FQN> の値。` |
 	// | `Post` / `Put` / `Delete`（形で決まる命令） | `// <操作> は命令（形 <形> で決まる）: <状態の FQN> の組み込みの効果 <post / put / delete>。` |
 	// | `read` | `// <メソッド名> は問い合わせ（read <read の FQN>）: <説明>`。説明がなければ `// <メソッド名> は問い合わせ（read <read の FQN>）。` |
-	// | 効果 | `// <メソッド名> は命令（効果 <効果の FQN>、effects <宛先>）: <説明>`。説明がなければ `// <メソッド名> は命令（効果 <効果の FQN>、effects <宛先>）。`。効果が `throws` を持てば（`Effect.throws`）、`effects` の前に、`throws <例外の FQN を「, 」で>、` を置く（`（効果 store.createUser、throws type.EmailTaken、effects store.users.post）`。仕様の節と同じ順）。宛先は、組み込みの効果なら `<状態の FQN>.<post / put / delete>`、行の遷移を持つなら（`Effect.row`）その後ろに空白一つと「行の遷移の表示」（`shop.orders.put as shop.Stage.InProduction`）、遷移なら `<宛先の FQN> as <前> -> <後>`。効果が、絞り込んだ型の引数を持てば、`throws` と `effects` の前に、「絞り込んだ引数の表示」と `、` を置く（`（効果 shop.startProduction、order on shop.Stage.Accepted、effects shop.orders.put as shop.Stage.InProduction）`）。語は、仕様の宣言の綴り（`effects 宛先`。`main/docs/grammar.md`「exception / effect / read」）と同じ |
+	// | 効果 | `// <メソッド名> は命令（効果 <効果の FQN>、effects <宛先>）: <説明>`。説明がなければ `// <メソッド名> は命令（効果 <効果の FQN>、effects <宛先>）。`。効果が `throws` を持てば（`Effect.throws`）、`effects` の前に、`throws <例外の FQN を「, 」で>、` を置く（`（効果 store.createUser、throws type.EmailTaken、effects store.users.post）`。仕様の節と同じ順）。宛先は、組み込みの効果なら `<状態の FQN>.<post / put / delete>`、行の遷移を持つなら（`Effect.row`）その後ろに空白一つと「行の遷移の表示」（`shop.orders.put as shop.Stage.InProduction`）、遷移なら `<宛先の FQN> as <前> -> <後>`。効果が、絞り込んだ型の引数を持てば、`throws` と `effects` の前に、「絞り込んだ引数の表示」と `、` を置く（`（効果 shop.startProduction、order on shop.Stage.Accepted、effects shop.orders.put as shop.Stage.InProduction）`）。語は、仕様の宣言の綴り（`effects 宛先`。`main/spec/grammar.hozo`「exception / effect / read」）と同じ |
 	// | ケースの述語 | `// <ケース名> は問い合わせ: ケース <ケース名> の述語。` |
 	//
 	// - `read` と効果の説明（`description.body`）を、単位のメソッドのコメントに写すのは、デコレータのない `read` と効果の中身を人が書くとき、何をするものかを言うのが、説明だけだから。説明が二行以上なら、二行目から先は、行ごとに `// ` を付けて続ける。「は」の後ろの空白の規則（この節の頭）は、ここでは使わない（説明の前は `: `）。
@@ -2186,7 +2186,7 @@ type Requirements interface {
 	StateRead(t *testing.T)
 	// Statements は、要求 language.contracts.Base.Statements: 配線の文がすること。
 	//
-	// 配線の本体の文（構文は `main/docs/grammar.md`「配線」）を、基底が出したコードが動かしたときに、文ごとに、すること（決定
+	// 配線の本体の文（構文は `main/spec/grammar.hozo`「配線」）を、基底が出したコードが動かしたときに、文ごとに、すること（決定
 	// LANG_ADR102）。文の動く順は Base.Order、失敗したときは Base.Failure。どの文を、どこに書けるか、式の型、`val` の代入が
 	// 済んでいるかの検査の持ち主は、`main/docs/check.md`「op の宣言と本体」と `main/spec/types.hozo`「式の型」。
 	//
@@ -2277,7 +2277,7 @@ type Requirements interface {
 	// DecoratorOrder は、要求 language.contracts.Base.DecoratorOrder: デコレータの重なる順。
 	//
 	// 一つの op に、op を包むデコレータ（継ぎ目を持つデコレータと、本体のあるデコレータ。`main/spec/config.hozo`「継ぎ目」、
-	// `main/docs/grammar.md`「デコレータの本体」）が、二つ以上付いているとき、基底が出したコードは、次の順に動かす
+	// `main/spec/grammar.hozo`「デコレータの本体」）が、二つ以上付いているとき、基底が出したコードは、次の順に動かす
 	// （決定 LANG_ADR102）。
 	//
 	//   - **先に書いたデコレータほど、外。** op に、いちばん近いデコレータ（`Op.decorators` の最後）が、いちばん内で、op の中身を
@@ -2319,7 +2319,7 @@ type Requirements interface {
 	// | 核の印 `extern` の付いた op（`Op.extern`） | 何も出さない: 受け取る口も、実装を受け取る口も、中身の枠も作らない。中身は、既存のコードにある（決定 LANG_ADR444） |
 	// | `implicit fn`、`implicit read fn`、`implicit effect fn` | 何も出さない: 本物は、それを `implicit calls` に書いたデコレータを解釈するプラグインのランタイムが持つ（決定 LANG_ADR430） |
 	// | decorator（宣言）、`set` の union、`bind` | 何も出さない |
-	// | デコレータの適用 | 単位の継ぎ目（`main/spec/config.hozo`「継ぎ目」）にあるデコレータが、単位の対象の op に付いているものだけ、継ぎ目を出す。本体のあるデコレータ（`main/docs/grammar.md`「デコレータの本体」）は、付いた op を、その本体で包む（重なる順は Base.DecoratorOrder）。それ以外の適用には、何も出さない |
+	// | デコレータの適用 | 単位の継ぎ目（`main/spec/config.hozo`「継ぎ目」）にあるデコレータが、単位の対象の op に付いているものだけ、継ぎ目を出す。本体のあるデコレータ（`main/spec/grammar.hozo`「デコレータの本体」）は、付いた op を、その本体で包む（重なる順は Base.DecoratorOrder）。それ以外の適用には、何も出さない |
 	//
 	//   - 型と、状態と、`read` と効果を `in` によらず出すのは、ほかの出力が、この出力の型を使え（`main/spec/config.hozo`「型の置き場」）、
 	//     状態の単位の形が、`in` で変わらないようにするため（状態の単位を実装する者は、単位の対象を知らない）。`in` が絞るのは、op だけ。
@@ -2432,7 +2432,7 @@ type Requirements interface {
 	//   - **その op の、計算した例外にない例外**（DEC_REQ14 の warning が出る適用。`main/docs/check.md`「デコレータ」）にも、作る。確かめるのは、
 	//     継ぎ目の実装が、デコレータの宣言のとおりに動くかで、op の中身が、その例外を投げうるかでは、ない。
 	//   - **ラベル**は、`<op の FQN>@<デコレータの FQN>/catches/<例外の名前>`。例外の名前の決まりは、結果の名前と同じ（例外の宣言の名前。
-	//     受ける例外どうしで当たれば、名前空間のセグメントを前に付ける）。`catches` は、予約語（`main/docs/grammar.md`「字句」）なので、
+	//     受ける例外どうしで当たれば、名前空間のセグメントを前に付ける）。`catches` は、予約語（`main/spec/grammar.hozo`「字句」）なので、
 	//     結果の名前（`OK` と、例外の宣言の名前）と、当たらない。
 	//   - **継ぎ目の実装**は、正常のケースのもの。
 	//   - **にせものの中身**は、呼ばれた回数を数え、その例外で失敗する。

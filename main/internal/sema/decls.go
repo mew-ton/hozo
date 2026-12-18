@@ -433,7 +433,7 @@ type paramSite struct {
 	site *appSite
 }
 
-// addParamSites は、引数に付けたデコレータ（main/docs/grammar.md「decorator の宣言」の Target の param）を、付け先 param の適用として
+// addParamSites は、引数に付けたデコレータ（main/spec/grammar.hozo「decorator の宣言」の Target の param）を、付け先 param の適用として
 // 登録する。out は params から lowerDeclParams（か lowerOp）が作った並び（nil の引数を除いた、同じ順）で、並びを作り終えてから呼ぶ。
 func (a *analyzer) addParamSites(params []*ast.OpParam, out []ir.OpParam, sc *scope) []paramSite {
 	var sites []paramSite
@@ -517,7 +517,7 @@ func (a *analyzer) lowerEffect(s *symbol, d *ast.EffectDecl, sc *scope) building
 	site := a.addSite(d.Decorators, siteEffect, sc, &e.Decorators)
 	e.Params = a.lowerDeclParams(d.Params, sc)
 	a.callCarriers = append(a.callCarriers, &callCarrier{kind: siteEffect, sym: s, decl: site, params: a.addParamSites(d.Params, e.Params, sc), out: &e.Carried.Calls, effect: e})
-	// TYPE_REQ17: 効果が返せるのは void だけ。戻り値は、省くか、void と書く（main/docs/grammar.md「関数の宣言」）
+	// TYPE_REQ17: 効果が返せるのは void だけ。戻り値は、省くか、void と書く（main/spec/grammar.hozo「関数の宣言」）
 	if d.Return != nil && !d.Return.Void {
 		a.errorf("TYPE_REQ17", d.Return.Span, "effect fn %s は、値を返せない（効果の戻り値は、省くか、void と書く）", s.fqn)
 	}
@@ -774,7 +774,7 @@ func (a *analyzer) lowerRead(s *symbol, d *ast.ReadDecl, sc *scope) building {
 	site := a.addSite(d.Decorators, siteRead, sc, &rd.Decorators)
 	rd.Params = a.lowerDeclParams(d.Params, sc)
 	a.callCarriers = append(a.callCarriers, &callCarrier{kind: siteRead, sym: s, decl: site, params: a.addParamSites(d.Params, rd.Params, sc), out: &rd.Carried.Calls, read: rd})
-	// TYPE_REQ17: read は値を返す。省いた形、void、never は書けない（main/docs/grammar.md「関数の宣言」）
+	// TYPE_REQ17: read は値を返す。省いた形、void、never は書けない（main/spec/grammar.hozo「関数の宣言」）
 	switch {
 	case d.Return == nil:
 		a.errorf("TYPE_REQ17", d.Name.Span, "read fn %s は、戻り値の型を省けない（read は値を返す。read fn %s(…): T reads 状態; と書く）", s.fqn, d.Name.Name)

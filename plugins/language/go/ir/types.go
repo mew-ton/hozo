@@ -885,14 +885,14 @@ type Decorator struct {
 	// `export` が付いているか（main/docs/check.md「export」）
 	Exported bool    `json:"exported"`
 	Params   []Param `json:"params"`
-	// 関数に付けるデコレータ（`decorator fn`。main/docs/grammar.md「decorator の宣言」）か。真なら targets は ["op"]。
+	// 関数に付けるデコレータ（`decorator fn`。main/spec/grammar.hozo「decorator の宣言」）か。真なら targets は ["op"]。
 	// 節（throws / catches / reads / effects）と body を持てるのは、fn が真の宣言だけ
 	Fn bool `json:"fn"`
 	// 対象。`decorator fn` なら ["op"]（正規化の側が埋める）
 	Targets []DecoratorTarget `json:"targets"`
 	// targets の "case" ごとの絞り（書かれた順）。なければ空（JSON では []）
 	CaseTargets []CaseKind `json:"caseTargets"`
-	// 宣言に `@entry` が付いているか（このデコレータの付いた fn は、境界の入口。main/docs/grammar.md「decorator の宣言」）
+	// 宣言に `@entry` が付いているか（このデコレータの付いた fn は、境界の入口。main/spec/grammar.hozo「decorator の宣言」）
 	Entry bool `json:"entry"`
 	// 宣言に `@hint` が付いているか（解釈されなくても、よい。DEC_REQ22）
 	Hint bool `json:"hint"`
@@ -910,7 +910,7 @@ type Decorator struct {
 	Effects []EffectRef `json:"effects"`
 	// `implicit calls` の節の相手（書かれた順、重複は最初の出現に寄せる。ProceedCallee は入らない）。なければ空（JSON では []）。決定 LANG_ADR430、LANG_ADR76
 	ImplicitCalls []Callee `json:"implicitCalls"`
-	// デコレータの本体（main/docs/grammar.md「デコレータの本体」）。本体のない宣言は、持たない。文は op の配線と同じ形で、包んだ op の中身を呼ぶ所は、callee が ProceedCallee の呼び出し。
+	// デコレータの本体（main/spec/grammar.hozo「デコレータの本体」）。本体のない宣言は、持たない。文は op の配線と同じ形で、包んだ op の中身を呼ぶ所は、callee が ProceedCallee の呼び出し。
 	// 値の型の引数（Param）は、NameAtom の path の頭の名前で読む
 	Body *Wiring `json:"body,omitempty"`
 	// 名前付きデコレータの記録
@@ -937,7 +937,7 @@ type Param struct {
 	Name     string    `json:"name"`
 	Type     ParamType `json:"type"`
 	Optional bool      `json:"optional"`
-	// 残りの引数（`...名前: 型`。main/docs/grammar.md「decorator の宣言」）。Decorator の params の最後の一つだけが、真になりうる。真なら optional は偽で、type は渡す値一つの型
+	// 残りの引数（`...名前: 型`。main/spec/grammar.hozo「decorator の宣言」）。Decorator の params の最後の一つだけが、真になりうる。真なら optional は偽で、type は渡す値一つの型
 	Rest bool `json:"rest"`
 }
 
@@ -1390,7 +1390,7 @@ type EffectCallee struct {
 	Effect EffectRef `json:"effect"`
 }
 
-// ProceedCallee はデコレータの本体の、包んだ関数の呼び出し: 包んだ op の中身（内側のデコレータを含む）の呼び出し（main/docs/grammar.md「デコレータの本体」）。現れるのは Decorator の body の中だけで、引数は、ない
+// ProceedCallee はデコレータの本体の、包んだ関数の呼び出し: 包んだ op の中身（内側のデコレータを含む）の呼び出し（main/spec/grammar.hozo「デコレータの本体」）。現れるのは Decorator の body の中だけで、引数は、ない
 // kind は、いつも "proceed"（Go の項目は、ない）
 type ProceedCallee struct{}
 

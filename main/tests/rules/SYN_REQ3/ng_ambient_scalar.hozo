@@ -1,4 +1,4 @@
-// SYN_REQ3（main/docs/grammar.md「scalar」）: ambient を書かない scalar は、extends を省けない。ambient の scalar の名前の後ろは、
+// SYN_REQ3（main/spec/grammar.hozo「scalar」）: ambient を書かない scalar は、extends を省けない。ambient の scalar の名前の後ろは、
 // extends か「;」。export は、ambient の前に書く
 namespace a {
   ambient scalar Element;

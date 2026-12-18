@@ -4,9 +4,9 @@
 // spec/requirements.hozo「モデルが先」決まったこと: どのプラグインも読まないデコレータは印で、何も生成しない
 /** 設計の印。どのプラグインも読まない */
 namespace marks {
-  // main/docs/grammar.md「ファイルと宣言」: デコレータは名前空間には付けられないので、文脈の印は宣言（model / state / op）に付ける
-  // main/docs/grammar.md「decorator の宣言」Target、plugins/language/spec/ir-spec.hozo「decorator」: targets は ["model", "state", "op"]（書いた順）
-  // main/docs/grammar.md「decorator の宣言」の @hint: 解釈されなくてよい印（どのトランスパイラも解釈しなくても、CFG_REQ19 は出ない）
+  // main/spec/grammar.hozo「ファイルと宣言」: デコレータは名前空間には付けられないので、文脈の印は宣言（model / state / op）に付ける
+  // main/spec/grammar.hozo「decorator の宣言」Target、plugins/language/spec/ir-spec.hozo「decorator」: targets は ["model", "state", "op"]（書いた順）
+  // main/spec/grammar.hozo「decorator の宣言」の @hint: 解釈されなくてよい印（どのトランスパイラも解釈しなくても、CFG_REQ19 は出ない）
   /** 分かれた文脈（境界づけられたコンテキスト）に属する宣言 */
   @hint
   decorator context(name: string) for model, state, op;

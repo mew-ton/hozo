@@ -1,7 +1,7 @@
 //! 解決の前の木（`spec/analyzer.hozo` の `ambient` の型 `Tree` を実装する、クレートの型 `hozo_analyzer::ambient::hozo::analyzer::Tree`
 //! と、その中の型）を、テストで比べるための、一行の書き方。
 //!
-//! 木を、ソースに近い一行の文字列にする（[`Shown`]）。期待は、その文字列を、入力のソースと `main/docs/grammar.md` から、手で書く。
+//! 木を、ソースに近い一行の文字列にする（[`Shown`]）。期待は、その文字列を、入力のソースと `main/spec/grammar.hozo` から、手で書く。
 //! 文字列は、字句の文字だけを持つので、字句の位置は、[`Shown::assert_in`] が、ソースに照らして確かめる。
 //!
 //! | 木 | 書き方 |

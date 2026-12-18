@@ -2105,7 +2105,7 @@ type Requirements interface {
 	//
 	// - 本体のあるデコレータを、単位の対象の op に付けている（Requirement.RUST_REQ11（本体のあるデコレータ））。
 	// - 形と本体を持つ例外（`Exception.shape`。`main/docs/check.md`「例外の形と本体」）。
-	// - `ambient` の値の宣言（`main/docs/grammar.md`「ambient」の `AmbientDecl`）。`ambient` の型は、断らない（Requirement.RUST_REQ4（型）の「ambient の型」）。
+	// - `ambient` の値の宣言（`main/spec/grammar.hozo`「ambient」の `AmbientDecl`）。`ambient` の型は、断らない（Requirement.RUST_REQ4（型）の「ambient の型」）。
 	// - `bind` の宣言。
 	// - 配線の本体の `try { … } catch (e) { … }` のうち、Requirement.RUST_REQ8（配線の本体）の「例外を受ける文」の「形を持たない `try`」の二つ: `try` のブロックが、その外の `val` に値を入れるが、ブロックの終わりで、その `val` の代入が済んでいないもの。`try` のブロックの中で、その `try` を囲む `catch` が受けた例外の名前を使うもの。診断は、op ごとに、当たる条件ごとに、一つ。
 	// - 配線の本体の中で、型を `unknown` にそろえる式（`T[]` → `unknown[]`、`T?` → `unknown?` を含む）。
@@ -2311,7 +2311,7 @@ type Requirements interface {
 	StateRead(t *testing.T)
 	// Statements は、要求 language.contracts.Base.Statements: 配線の文がすること。
 	//
-	// 配線の本体の文（構文は `main/docs/grammar.md`「配線」）を、基底が出したコードが動かしたときに、文ごとに、すること（決定
+	// 配線の本体の文（構文は `main/spec/grammar.hozo`「配線」）を、基底が出したコードが動かしたときに、文ごとに、すること（決定
 	// LANG_ADR102）。文の動く順は Base.Order、失敗したときは Base.Failure。どの文を、どこに書けるか、式の型、`val` の代入が
 	// 済んでいるかの検査の持ち主は、`main/docs/check.md`「op の宣言と本体」と `main/spec/types.hozo`「式の型」。
 	//
@@ -2402,7 +2402,7 @@ type Requirements interface {
 	// DecoratorOrder は、要求 language.contracts.Base.DecoratorOrder: デコレータの重なる順。
 	//
 	// 一つの op に、op を包むデコレータ（継ぎ目を持つデコレータと、本体のあるデコレータ。`main/spec/config.hozo`「継ぎ目」、
-	// `main/docs/grammar.md`「デコレータの本体」）が、二つ以上付いているとき、基底が出したコードは、次の順に動かす
+	// `main/spec/grammar.hozo`「デコレータの本体」）が、二つ以上付いているとき、基底が出したコードは、次の順に動かす
 	// （決定 LANG_ADR102）。
 	//
 	//   - **先に書いたデコレータほど、外。** op に、いちばん近いデコレータ（`Op.decorators` の最後）が、いちばん内で、op の中身を
@@ -2444,7 +2444,7 @@ type Requirements interface {
 	// | 核の印 `extern` の付いた op（`Op.extern`） | 何も出さない: 受け取る口も、実装を受け取る口も、中身の枠も作らない。中身は、既存のコードにある（決定 LANG_ADR444） |
 	// | `implicit fn`、`implicit read fn`、`implicit effect fn` | 何も出さない: 本物は、それを `implicit calls` に書いたデコレータを解釈するプラグインのランタイムが持つ（決定 LANG_ADR430） |
 	// | decorator（宣言）、`set` の union、`bind` | 何も出さない |
-	// | デコレータの適用 | 単位の継ぎ目（`main/spec/config.hozo`「継ぎ目」）にあるデコレータが、単位の対象の op に付いているものだけ、継ぎ目を出す。本体のあるデコレータ（`main/docs/grammar.md`「デコレータの本体」）は、付いた op を、その本体で包む（重なる順は Base.DecoratorOrder）。それ以外の適用には、何も出さない |
+	// | デコレータの適用 | 単位の継ぎ目（`main/spec/config.hozo`「継ぎ目」）にあるデコレータが、単位の対象の op に付いているものだけ、継ぎ目を出す。本体のあるデコレータ（`main/spec/grammar.hozo`「デコレータの本体」）は、付いた op を、その本体で包む（重なる順は Base.DecoratorOrder）。それ以外の適用には、何も出さない |
 	//
 	//   - 型と、状態と、`read` と効果を `in` によらず出すのは、ほかの出力が、この出力の型を使え（`main/spec/config.hozo`「型の置き場」）、
 	//     状態の単位の形が、`in` で変わらないようにするため（状態の単位を実装する者は、単位の対象を知らない）。`in` が絞るのは、op だけ。
@@ -2557,7 +2557,7 @@ type Requirements interface {
 	//   - **その op の、計算した例外にない例外**（DEC_REQ14 の warning が出る適用。`main/docs/check.md`「デコレータ」）にも、作る。確かめるのは、
 	//     継ぎ目の実装が、デコレータの宣言のとおりに動くかで、op の中身が、その例外を投げうるかでは、ない。
 	//   - **ラベル**は、`<op の FQN>@<デコレータの FQN>/catches/<例外の名前>`。例外の名前の決まりは、結果の名前と同じ（例外の宣言の名前。
-	//     受ける例外どうしで当たれば、名前空間のセグメントを前に付ける）。`catches` は、予約語（`main/docs/grammar.md`「字句」）なので、
+	//     受ける例外どうしで当たれば、名前空間のセグメントを前に付ける）。`catches` は、予約語（`main/spec/grammar.hozo`「字句」）なので、
 	//     結果の名前（`OK` と、例外の宣言の名前）と、当たらない。
 	//   - **継ぎ目の実装**は、正常のケースのもの。
 	//   - **にせものの中身**は、呼ばれた回数を数え、その例外で失敗する。

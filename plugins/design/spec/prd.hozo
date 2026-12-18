@@ -21,7 +21,7 @@
 // | `prd.contracts` | （図ではない） | 要求のテストの入れ物の口と、フローの E2E テストの口を出すトランスパイラが、言語に依らず守ること（約束 `prd.contracts.RequirementTests`、`prd.contracts.FlowTests`） | 同 DESIGN_ADR7 |
 //
 // - **語彙を、テストを出すプラグインが持たない理由**: 図と検査が、テストを出すプラグインを入れていなくても、担い手、ユースケース、フロー、要求を、読めるようにする（同 DESIGN_ADR1）。持つのは、語彙のプラグイン design（決定 MAIN_ADR1。前は、hozoc が同梱していた）。
-// - **担い手と、要求は、対象のない分類（`classify … of never`）のケース**（`main/docs/check.md`「分類」の「対象のない分類」）。使う人が、自分の名前空間に宣言する。語彙が持つのは、それに付けるデコレータと、それを指すデコレータだけ。なので、どのデコレータも、対象で絞る形（`case of never`）で、ケースを受ける（`main/docs/grammar.md`「decorator の宣言」）。
+// - **担い手と、要求は、対象のない分類（`classify … of never`）のケース**（`main/docs/check.md`「分類」の「対象のない分類」）。使う人が、自分の名前空間に宣言する。語彙が持つのは、それに付けるデコレータと、それを指すデコレータだけ。なので、どのデコレータも、対象で絞る形（`case of never`）で、ケースを受ける（`main/spec/grammar.hozo`「decorator の宣言」）。
 // - **名前は、仮**。図に対応するデコレータの名前は、後で変えてよい（同 DESIGN_ADR1）。
 // - **検査が見るのは、付ける先（DEC_REQ1）と、引数のケース（DEC_REQ7）だけ。** 読むトランスパイラは「語彙の意味の実装」。
 // - **七つのデコレータは、核の印 `@hint` を持つ**（`main/spec/vocab.hozo`main/spec/vocab.hozo「解釈されなくてよいデコレータ」）。

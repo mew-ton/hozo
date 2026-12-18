@@ -212,7 +212,7 @@ type Requirements interface {
 	//     数える。`View` が、見る側のために合成した model（`plugins/language/spec/ir-spec.hozo`「その名前空間から見た IR」の `ViewedSignature.params`）は、
 	//     仕様の宣言でないので、数えない。
 	//   - exception は、確かめる型ではない（引数の型が、確かめる型でも。例外の値を確かめる者は、いない）。例外は、その場の model を持たない: 運ぶ値は、
-	//     引数（`main/docs/grammar.md`「exception / effect / read」）。
+	//     引数（`main/spec/grammar.hozo`「exception / effect / read」）。
 	//   - 結果の型も、確かめる型になる（入力にしか使わない型かどうかは見ない）。
 	//   - union のアームのうち、確かめる型を中に持つのに、確かめる scalar か model への `ref` でないもの（`optional`、`array`、インデックスの model か
 	//     別の union への `ref`）は、5 に数えない。そのアームを持つ仕様を断るかと、断る範囲は、トランスパイラの要求が決め、決まるまで、トランスパイラごとに

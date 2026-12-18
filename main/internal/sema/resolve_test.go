@@ -626,7 +626,7 @@ namespace a {
 	}
 }
 
-// TestResolveDecoratorBody は、デコレータの本体（main/docs/grammar.md「デコレータの本体」、main/spec/resolve.hozo「手続き」の 1.1）:
+// TestResolveDecoratorBody は、デコレータの本体（main/spec/grammar.hozo「デコレータの本体」、main/spec/resolve.hozo「手続き」の 1.1）:
 // 本体の中の名前は、デコレータを宣言した名前空間で解決し、値の引数は、そのデコレータの引数を指す。包んだ関数の引数の呼び出しは、
 // 包んだ op の中身の呼び出し（Callee の proceed）になり、その引数への参照を残す（同じ名前の op を隠す）。IR は、Decorator.fn と
 // Decorator.body で、包んだ関数の引数は、Decorator.params に入らない。

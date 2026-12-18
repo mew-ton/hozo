@@ -6,7 +6,7 @@ import (
 )
 
 // TestMatchSubjectMessages は、MATCH_REQ7 と RES_REQ5 の文面が、直し方を、今の書き方（丸括弧のある match (値 by C)、match (by C)。
-// main/docs/grammar.md「配線」）で言うこと。丸括弧のない書き方（match 値 by C、match by C）は、SYN_REQ3 になるので、勧めない。
+// main/spec/grammar.hozo「配線」）で言うこと。丸括弧のない書き方（match 値 by C、match by C）は、SYN_REQ3 になるので、勧めない。
 func TestMatchSubjectMessages(t *testing.T) {
 	res, fs := analyzeProject(t, project{"a.hozo": `namespace a {
   model M { id: string; }

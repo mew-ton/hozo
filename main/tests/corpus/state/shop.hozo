@@ -13,7 +13,7 @@ namespace shop {
   state carts: list<Line>;
   /** 注文 */
   state orders: list<Order>;
-  // main/docs/grammar.md「state」: 空になりうる状態は nullable<T> とだけ書く（single<T?> は STATE_REQ3）
+  // main/spec/grammar.hozo「state」: 空になりうる状態は nullable<T> とだけ書く（single<T?> は STATE_REQ3）
   /** 手元のトークン。空ならログインしていない */
   state token: nullable<Token>;
   /** 店の名前。常に一つある */
@@ -28,7 +28,7 @@ namespace shop {
     /** 注文を出した */
     Ordered;
   }
-  // main/docs/grammar.md「classify」: 二つに分かれる状態の分類も、両側に名前を付ける（main/docs/check.md「閉じた分類」）
+  // main/spec/grammar.hozo「classify」: 二つに分かれる状態の分類も、両側に名前を付ける（main/docs/check.md「閉じた分類」）
   /** ログインしているか */
   classify LoggedIn of token { LoggedIn; LoggedOut; }
   // 値の分類（§10.1）は今まで通り。subject は { kind: "type", type }
@@ -48,7 +48,7 @@ namespace shop {
   /** 手元のトークンを消す */
   effect fn removeToken(): effects token.delete;
 
-  // main/docs/grammar.md「exception / effect / read」Transition: 状態の分類の遷移。書き込むのは分類の対象のすべての基底の状態
+  // main/spec/grammar.hozo「exception / effect / read」Transition: 状態の分類の遷移。書き込むのは分類の対象のすべての基底の状態
   // plugins/language/spec/ir-spec.hozo「state / exception / effect」: target は { kind: "transition", of, from, to }
   /** 注文を確定する */
   effect fn placeOrder(): effects Checkout as Shopping -> Ordered;
@@ -61,7 +61,7 @@ namespace shop {
   /** ログインする */
   effect fn signIn(): effects LoggedIn as any -> LoggedIn;
 
-  // main/docs/grammar.md「exception / effect / read」Transition: 基底の状態の組み込みの分類の遷移（ケースは、list が Empty / HasItems、nullable が None / Some）。
+  // main/spec/grammar.hozo「exception / effect / read」Transition: 基底の状態の組み込みの分類の遷移（ケースは、list が Empty / HasItems、nullable が None / Some）。
   // 書き込むのはその状態
   /** カートを空にする */
   effect fn clearCart(): effects carts as HasItems -> Empty;
@@ -100,7 +100,7 @@ namespace shop {
     markLoggedIn();
   }
 
-  // main/docs/grammar.md「配線」の表: 基底の状態の、組み込みの分類での match（by nullable）
+  // main/spec/grammar.hozo「配線」の表: 基底の状態の、組み込みの分類での match（by nullable）
   // plugins/language/spec/ir-spec.hozo「配線」: subject は { kind: "state", state }、classify は "nullable"
   fn openTop()
   {
@@ -120,7 +120,7 @@ namespace shop {
     };
   }
 
-  // main/docs/grammar.md「配線」の表: 状態の分類での match。対象は書かない（分類の宣言が持つ）
+  // main/spec/grammar.hozo「配線」の表: 状態の分類での match。対象は書かない（分類の宣言が持つ）
   // plugins/language/spec/ir-spec.hozo「配線」: subject は { kind: "classify" }、classify は分類の FQN
   // main/spec/types.hozo「式の型」: 状態の match も値の match と同じ決め方（none のアームがあれば optional）
   fn checkout(): Order?

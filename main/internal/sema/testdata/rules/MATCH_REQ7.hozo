@@ -1,4 +1,4 @@
-// MATCH_REQ7: match の形と分類が合わない（main/docs/check.md「classify / match」、main/docs/grammar.md「配線」の表）
+// MATCH_REQ7: match の形と分類が合わない（main/docs/check.md「classify / match」、main/spec/grammar.hozo「配線」の表）
 namespace other {
   state remote: list<string>;
 }

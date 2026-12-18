@@ -19,7 +19,7 @@ func (t CoreType) String() string { return Text(t.Name) }
 // String は、リテラルの、仕様での綴り（"core"、0、1.5、true）。
 func (t LiteralType) String() string { return LiteralString(t.Literal) }
 
-// LiteralString は、リテラルの、仕様での綴り（main/docs/grammar.md「リテラル」）。文字列は、二重引用符で囲み、\\ と \" と改行などを
+// LiteralString は、リテラルの、仕様での綴り（main/spec/grammar.hozo「リテラル」）。文字列は、二重引用符で囲み、\\ と \" と改行などを
 // エスケープする。小数は、いつも、小数点を持つ。期間は、ナノ秒の数（仕様の綴りには、戻さない）。
 func LiteralString(l Literal) string {
 	switch v := l.(type) {
@@ -68,7 +68,7 @@ func LiteralEqual(a, b Literal) bool {
 // String は参照先の FQN。
 func (t RefType) String() string { return t.Target }
 
-// String は "T?"。中が絞り込んだ型なら "nullable<T on C.K>"（on の後ろに "?" は続けられない。main/docs/grammar.md「型」）。
+// String は "T?"。中が絞り込んだ型なら "nullable<T on C.K>"（on の後ろに "?" は続けられない。main/spec/grammar.hozo「型」）。
 func (t OptionalType) String() string {
 	if _, narrowed := t.Of.(CaseType); narrowed {
 		return "nullable<" + typeString(t.Of) + ">"
@@ -76,7 +76,7 @@ func (t OptionalType) String() string {
 	return typeString(t.Of) + "?"
 }
 
-// String は "T[]"。中が絞り込んだ型なら "list<T on C.K>"（on の後ろに "[]" は続けられない。main/docs/grammar.md「型」）。
+// String は "T[]"。中が絞り込んだ型なら "list<T on C.K>"（on の後ろに "[]" は続けられない。main/spec/grammar.hozo「型」）。
 func (t ArrayType) String() string {
 	if _, narrowed := t.Of.(CaseType); narrowed {
 		return "list<" + typeString(t.Of) + ">"
@@ -84,7 +84,7 @@ func (t ArrayType) String() string {
 	return typeString(t.Of) + "[]"
 }
 
-// String は "T on C.K"。ケースが複数なら "T on C.A | C.B"（main/docs/grammar.md「型」の OnType と同じ綴り）。
+// String は "T on C.K"。ケースが複数なら "T on C.A | C.B"（main/spec/grammar.hozo「型」の OnType と同じ綴り）。
 func (t CaseType) String() string {
 	cases := make([]string, len(t.Cases))
 	for i, c := range t.Cases {

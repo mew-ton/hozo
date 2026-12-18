@@ -1,4 +1,4 @@
-// SYN_REQ3（main/docs/grammar.md「関数の宣言」）: 効果の throws は、effects の前に、一つだけ。関係の節は、書けない。
+// SYN_REQ3（main/spec/grammar.hozo「関数の宣言」）: 効果の throws は、effects の前に、一つだけ。関係の節は、書けない。
 // read fn は、throws を書けない
 namespace a {
   model M { id: string; }

@@ -23,7 +23,7 @@ enum Group {
     Applied,
 }
 
-/// 核の型と形の名前（`main/docs/grammar.md`「予約語」の 14 語）。
+/// 核の型と形の名前（`main/spec/grammar.hozo`「予約語」の 14 語）。
 pub(crate) const CORE_NAMES: &[&str] = &[
     "string", "boolean", "int", "float", "datetime", "date", "time", "duration", "unknown", "void",
     "never", "list", "nullable", "single",

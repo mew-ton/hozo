@@ -6,7 +6,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、デコレータの implicit calls（main/docs/grammar.md「decorator の宣言」、main/docs/check.md「デコレータが運ぶ `implicit calls`」。
+// このファイルは、デコレータの implicit calls（main/spec/grammar.hozo「decorator の宣言」、main/docs/check.md「デコレータが運ぶ `implicit calls`」。
 // 決定 LANG_ADR430、LANG_ADR76）: 宣言の側の相手の解決と、付けた先に運ぶ呼び出し（carried.calls）。
 
 // callCarrier は、デコレータの implicit calls が運ぶ呼び出しを集める宣言一つ（op、read、effect）。
@@ -141,7 +141,7 @@ func (a *analyzer) checkDEC27(s *symbol, dec *ir.Decorator, callee *symbol, want
 		Related = []diag.Related{related(callee.nameSpan, "%s %s の宣言", callee.kind, callee.fqn)}
 }
 
-// checkDEC26 は DEC_REQ26（main/docs/grammar.md「decorator の宣言」）: implicit calls の節を、本体のある decorator fn か、付け先に
+// checkDEC26 は DEC_REQ26（main/spec/grammar.hozo「decorator の宣言」）: implicit calls の節を、本体のある decorator fn か、付け先に
 // 関数（op、read fn、effect fn）とその引数（param）でないものを並べた for の形に、書いた。位置は、最初の implicit calls の節の頭の implicit。
 func (a *analyzer) checkDEC26(s *symbol, d *ast.DecoratorDecl) {
 	var first *ast.ImplicitCallsClause

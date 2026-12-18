@@ -1,7 +1,7 @@
 //! 名前空間 `hozo.analyzer` の `ambient` の型（`spec/analyzer.hozo`）の置き場（`plugins/rust/spec/rust.hozo` の
 //! `Requirement.RUST_REQ4` の「ambient の型」）。
 //!
-//! - `Tree` と、その中の型: 宣言一つの、解決の前の木。形は、`main/docs/grammar.md` の、宣言の生成規則の写し（決定 ANALYZER_ADR16）。
+//! - `Tree` と、その中の型: 宣言一つの、解決の前の木。形は、`main/spec/grammar.hozo` の、宣言の生成規則の写し（決定 ANALYZER_ADR16）。
 //!   名前は、書いたままの字句で、どの宣言を指すかは、決めていない。
 //! - `Scoped`、`Headed`、`Wired`: 段の結果。中身は、段ごとのモジュールが持つ。
 //! - `Code`: 誤りを閉じ込める単位一つ。単位の種類と、読み方は、`valid` が持つ。
@@ -18,7 +18,7 @@ pub use crate::scoped::Scoped;
 pub use crate::valid::Code;
 pub use crate::wired::Wired;
 
-/// TypeExpr は型の式（`main/docs/grammar.md`「型」の `Type`）。名前は、書いたままで、どの宣言を指すかは、決めていない
+/// TypeExpr は型の式（`main/spec/grammar.hozo`「型」の `Type`）。名前は、書いたままで、どの宣言を指すかは、決めていない
 #[derive(Debug, Clone, PartialEq)]
 pub struct TypeExpr {
     /// 頭（`TypePrefix`）

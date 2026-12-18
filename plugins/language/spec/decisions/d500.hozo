@@ -9,7 +9,7 @@ namespace hozo.decisions {
      * `match` と `catch` の `by` の後ろは、構文では、修飾できる名前一つ。どの語かでは、構文エラーにしない
      *
      * `match (x by 名前)`、`match (by 名前)`、`catch (e by 名前)` の `by` の後ろに、構文が求めるのは、修飾できる名前
-     * （`main/docs/grammar.md`「識別子」の `QualifiedName`）が一つあること、だけ。`single`、`list`、`nullable` も、ここでは、
+     * （`main/spec/grammar.hozo`「識別子」の `QualifiedName`）が一つあること、だけ。`single`、`list`、`nullable` も、ここでは、
      * 名前の字句で、構文は、どの語かを見ない。
      *
      * その名前が、その位置に書ける分類かは、名前の解決と、検査が決める。
@@ -21,12 +21,12 @@ namespace hozo.decisions {
      * - `single` は、分類の名前にならない（同じ名前の型と分類は、宣言できない: RES_REQ7）ので、`match (x by single)` と
      *   `catch (e by single)` は、名前の解決の診断になる。どのコードかは、未決: #646。
      *
-     * @adr.context `main/docs/grammar.md`「型」は、`match` の `by` の後ろの `single` を、構文エラー（SYN_REQ3）と決めていた。
+     * @adr.context `main/spec/grammar.hozo`「型」は、`match` の `by` の後ろの `single` を、構文エラー（SYN_REQ3）と決めていた。
      *   `single` は、予約語ではなく、はじめから宣言されている型の名前で、字句としては、ふつうの名前（決定 LANG_ADR259）。`by` の
      *   後ろの名前が、分類を指すか、その `match` に書ける種類の分類かは、名前の解決（`main/spec/resolve.hozo`「位置ごとに受け付ける
      *   種類」の `match (x by C)` の行）と、検査（MATCH_REQ7）が、決めている。`catch (e by 分類)` の `by` の後ろについては、
      *   どの語を構文で落とすかを、どの文書も、言っていなかった。
-     * @adr.consequence `main/docs/grammar.md`「型」の「`single` は、書けない（SYN_REQ3）」は、当たらない。`match (x by single)` は、
+     * @adr.consequence `main/spec/grammar.hozo`「型」の「`single` は、書けない（SYN_REQ3）」は、当たらない。`match (x by single)` は、
      *   構文の木になり、SYN_REQ3 は、出ない。`by` の後ろに、名前でない字句（リテラル、予約語）を書けば、これまでと同じに、
      *   SYN_REQ3。
      * @adr.alternative 構文が、`by` の後ろの語を見て、書けない語（`single`。`catch` の後ろの `list` と `nullable`）を、構文エラーに
@@ -40,7 +40,7 @@ namespace hozo.decisions {
      * `ambient` の型（`ambient scalar 名前;`。決定 LANG_ADR456）の、書き方と、書ける所の細部は、次のとおり。
      *
      * - **`export`**: `ambient` の型は、型の宣言で、`export` を書ける。`export` は、`ambient` の前に書く（`export ambient scalar Element;`）。
-     *   `ambient` の値の宣言（`main/docs/grammar.md`「ambient」の `AmbientDecl`）には、書けない。
+     *   `ambient` の値の宣言（`main/spec/grammar.hozo`「ambient」の `AmbientDecl`）には、書けない。
      * - **`extends`**: `ambient` を書かない scalar は、`extends` を省けない（`scalar X;` は、構文エラー SYN_REQ3）。`ambient` でない
      *   scalar は、`ambient` の型を元にできない（TYPE_REQ9）。
      * - **`unknown`**: `ambient` の型の値と、その並び（`Element[]`）の値は、`unknown` の位置に渡せない（`main/spec/types.hozo`「互換」の
@@ -66,7 +66,7 @@ namespace hozo.decisions {
      *   型だけであることを決めていた。`export` を書けるか、`ambient` でない scalar の元にできるか、`unknown` の位置に渡せるか、
      *   `override` の型、インデックスの model の値、値の分類の対象、デコレータの引数に書けるか、標準の分類で分けられるか、境界の
      *   語彙が、どの規則で断るかは、決めていなかった。
-     * @adr.consequence `main/docs/grammar.md` の `ScalarDecl` が、`[ "export" ] "ambient" "scalar" Ident [ "extends" Type ] ";"` の形を持つ。
+     * @adr.consequence `main/spec/grammar.hozo` の `ScalarDecl` が、`[ "export" ] "ambient" "scalar" Ident [ "extends" Type ] ";"` の形を持つ。
      *   検査の要求 TYPE_REQ9 が、`ambient` でない scalar の元を見る。要求 TYPE_REQ24 が、書けない位置を断る。`main/spec/types.hozo`「互換」の
      *   規則 15 は、`ambient` の型を除く。HTTP、DB、CLI の語彙は、`ambient` の型のための規則を持たない。
      * @adr.alternative `ambient` の型に、`export` を書かせない: 別のプロジェクトが、同じ外のもの（ブラウザの要素など）を、それぞれ別の型として

@@ -63,7 +63,7 @@ namespace api {
   /** 最終アクセスを更新する */
   effect fn touchUser(id: UserId): effects users.put;
 
-  // plugins/language/spec/ir-spec.hozo「read」: read の宣言（params、returns、state）。main/docs/grammar.md「decorator の宣言」: 対象 read と @repeatable
+  // plugins/language/spec/ir-spec.hozo「read」: read の宣言（params、returns、state）。main/spec/grammar.hozo「decorator の宣言」: 対象 read と @repeatable
   /**
    * 識別子が同じユーザー
    *
@@ -226,7 +226,7 @@ namespace api {
   // ---- plugins/language/spec/ir-spec.hozo「版」の 0.5 で足した形 ----
 
   // plugins/language/spec/ir-spec.hozo「decorator」: reads / effects の節（引数名は `$param:名前`。効果のユニオンは展開）、残りの引数（Param.rest）、
-  // 対象 effect。main/docs/grammar.md「識別子」: 予約語のデコレータ名（宣言、適用、別名の先、@see）
+  // 対象 effect。main/spec/grammar.hozo「識別子」: 予約語のデコレータ名（宣言、適用、別名の先、@see）
   /** 表から、列が引数の値と同じ一行を引く */
   decorator fn find(table: any state, column: string?): reads table;
   /** 並べた効果を、書いた順に行う */

@@ -1,6 +1,6 @@
 //! 字句の順序を確かめる読み方: 字句を一つずつ読む位置（[`Reader`]）と、範囲の先端の中の、再帰と繰り返しのある生成規則（型の式、
 //! デコレータの適用、op の関数の型、効果の関数の型、分類の対象とケースの型付け、デコレータの宣言の頭）と、model の本体の、要素の
-//! 並び。生成規則の持ち主は `main/docs/grammar.md`。
+//! 並び。生成規則の持ち主は `main/spec/grammar.hozo`。
 //!
 //! 順序を外した字句は、[`Failure::Order`]。読んだ字句そのものの誤り（読めない字句、範囲を超えるリテラル）は、順序の違反より先に、
 //! [`Failure::Lexical`]、[`Failure::Range`]。
@@ -269,7 +269,7 @@ pub(crate) fn separated(at: &Cursor) -> Vec<Cursor> {
     items
 }
 
-// ---- 型（`main/docs/grammar.md`「型」） ----
+// ---- 型（`main/spec/grammar.hozo`「型」） ----
 
 /// 形の語。
 const FORMS: &[&str] = &["list", "nullable", "single"];
@@ -363,7 +363,7 @@ pub(crate) fn return_type(r: &mut Reader<'_>) -> Checked<TypeOrKeyword> {
     }
 }
 
-// ---- デコレータの適用（`main/docs/grammar.md`「デコレータの適用」） ----
+// ---- デコレータの適用（`main/spec/grammar.hozo`「デコレータの適用」） ----
 
 /// 核の印（`CoreMark`）の名前。
 const CORE_MARKS: &[&str] = &["repeatable", "entry", "hint"];
@@ -486,7 +486,7 @@ fn tail(chunk: &Chunk, texts: &[&str]) -> Checked {
     r.done()
 }
 
-// ---- 関数の型と節（`main/docs/grammar.md`「op」「decorator の宣言」） ----
+// ---- 関数の型と節（`main/spec/grammar.hozo`「op」「decorator の宣言」） ----
 
 /// `,` で区切った名前（`QualifiedName`）の並び: `ExcRef`、`ReadElem`、`EffectElem`。
 fn names(r: &mut Reader<'_>) -> Checked<Vec<Token>> {
@@ -589,7 +589,7 @@ pub(crate) fn op_type(r: &mut Reader<'_>, at: ClauseAt) -> Checked<FnType> {
     })
 }
 
-// ---- effect（`main/docs/grammar.md`「exception / effect / read」） ----
+// ---- effect（`main/spec/grammar.hozo`「exception / effect / read」） ----
 
 /// 状態の操作（`StateOp`）。
 const STATE_OPS: &[&str] = &["post", "put", "delete"];
@@ -688,7 +688,7 @@ pub(crate) fn implicit_effect_type(at: &Cursor) -> Checked<EffectType> {
     })
 }
 
-// ---- classify（`main/docs/grammar.md`「classify」） ----
+// ---- classify（`main/spec/grammar.hozo`「classify」） ----
 
 /// 分類の対象（`ClassifyDecl` の、名前の後ろ）: `of`、対象、`{`。並びは、そこで終わる。
 pub(crate) fn classify_subject(at: &Cursor) -> Checked<ClassifySubject> {
@@ -765,7 +765,7 @@ pub(crate) fn case_typings(at: &Cursor) -> Checked<Vec<CaseTyping>> {
     Ok(found)
 }
 
-// ---- decorator の宣言（`main/docs/grammar.md`「decorator の宣言」） ----
+// ---- decorator の宣言（`main/spec/grammar.hozo`「decorator の宣言」） ----
 
 /// デコレータの宣言の形。
 #[derive(Clone, Copy, PartialEq, Eq)]

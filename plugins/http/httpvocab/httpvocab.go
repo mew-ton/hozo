@@ -270,7 +270,7 @@ func (r *Reader) errorf(code, at, format string, args ...any) {
 	r.errs = append(r.errs, d)
 }
 
-// display は、メッセージに書く、型（main/docs/grammar.md「型」の綴り）。
+// display は、メッセージに書く、型（main/spec/grammar.hozo「型」の綴り）。
 func display(t ir.Type) string {
 	if t == nil {
 		return ""

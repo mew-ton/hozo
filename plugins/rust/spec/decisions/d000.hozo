@@ -367,7 +367,7 @@ namespace hozo.decisions {
      *   持たないことがあり、ほかの scalar の形（元の型を一つ包む構造体）にならない。中身は、設計の外が決める。
      * @adr.consequence `ambient` の型の中身は、人が書く Rust の型で、置き場に型がなければ、`pub use` が、コンパイルの誤りになる。
      *   `Clone` か `From` が欠けても、コンパイルの誤りになる: 使う配線がなくても、出力の時点で分かる。`ambient` の値の宣言
-     *   （`main/docs/grammar.md`「ambient」の `AmbientDecl`）は、`Requirement.RUST_REQ22` が断る。人は、N の出力のあるクレートのルートのファイルに、
+     *   （`main/spec/grammar.hozo`「ambient」の `AmbientDecl`）は、`Requirement.RUST_REQ22` が断る。人は、N の出力のあるクレートのルートのファイルに、
      *   モジュール `ambient` と、N の FQN のセグメントの数だけ、入れ子のモジュールを書く。出力先の、`source_dir` のすぐ下の
      *   ディレクトリの名前 `ambient` は、`Requirement.RUST_REQ17` が断る（生成したモジュールが、人の置き場と当たる）。
      * @adr.alternative 基底が、中の見えない型を定義する（例: `pub struct Tree(pub std::rc::Rc<dyn std::any::Any>);`）: 葉の実装が、外の値を

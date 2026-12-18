@@ -758,7 +758,7 @@ func testStateClassification(t *testing.T) {
 	c.shutdown()
 }
 
-// testReservedWordFields は、予約語をフィールド名に書いたとき（main/docs/grammar.md「識別子」の FieldName / Path）も、
+// testReservedWordFields は、予約語をフィールド名に書いたとき（main/spec/grammar.hozo「識別子」の FieldName / Path）も、
 // ホバーと定義へジャンプ（main/spec/lsp.hozo の Requirement.Hover、Requirement.Definition）がほかのフィールドと同じに働くこと。
 func testReservedWordFields(t *testing.T) {
 	root := t.TempDir()
@@ -1537,7 +1537,7 @@ func testValAndCaseTargets(t *testing.T) {
 	}
 }
 
-// testEffectThrows は、例外を投げる効果（main/docs/grammar.md「関数の宣言」。main/spec/lsp.hozo の Requirement.Definition の表と「ホバー」）: 効果の throws の
+// testEffectThrows は、例外を投げる効果（main/spec/grammar.hozo「関数の宣言」。main/spec/lsp.hozo の Requirement.Definition の表と「ホバー」）: 効果の throws の
 // 例外は、その exception の名前へ飛ぶ。ホバーの見出しは、throws を effects の前に出す。アウトラインの詳細は、書いたまま。
 func testEffectThrows(t *testing.T) {
 	root := t.TempDir()
@@ -1613,7 +1613,7 @@ namespace store {
 	}
 }
 
-// testIndexModel は、インデックスの model（main/docs/grammar.md「model」、main/spec/lsp.hozo の Requirement.Hover、Requirement.DocumentSymbols）: 見出しは
+// testIndexModel は、インデックスの model（main/spec/grammar.hozo「model」、main/spec/lsp.hozo の Requirement.Hover、Requirement.DocumentSymbols）: 見出しは
 // インデックスまで出す。使う所の型の名前は、宣言へ飛ぶ。なくした Record<K, V> は SYN_REQ3。
 func testIndexModel(t *testing.T) {
 	root := t.TempDir()
@@ -1677,7 +1677,7 @@ func testIndexModel(t *testing.T) {
 	}
 }
 
-// testDecoratorBody は、デコレータの本体（main/docs/grammar.md「デコレータの本体」）の中の、ホバーと、定義へジャンプ
+// testDecoratorBody は、デコレータの本体（main/spec/grammar.hozo「デコレータの本体」）の中の、ホバーと、定義へジャンプ
 // （main/spec/lsp.hozo の Requirement.Hover、Requirement.Definition）: 本体が呼ぶ op、match の分類とケース、throw の例外、val、値の引数は、op の配線の
 // 中と同じに働く。値の引数の定義は、そのデコレータの宣言の引数。包んだ関数の引数の呼び出しも、定義は、宣言のその引数で、
 // ホバーは、見出し（付ける側が書く引数だけ）と、<名前>: fn の一行。
@@ -1866,7 +1866,7 @@ func testLiteralTypeHover(t *testing.T) {
 	c.shutdown()
 }
 
-// testDeclarationTargets は、union、classify（分類そのもの）、デコレータの宣言に付けたデコレータ（main/docs/grammar.md「decorator の宣言」、
+// testDeclarationTargets は、union、classify（分類そのもの）、デコレータの宣言に付けたデコレータ（main/spec/grammar.hozo「decorator の宣言」、
 // 決定 LANG_ADR281）の、ホバーと、定義への移動: ほかの宣言に付けたときと、同じ。
 func testDeclarationTargets(t *testing.T) {
 	root := t.TempDir()
@@ -1913,7 +1913,7 @@ func testDeclarationTargets(t *testing.T) {
 	c.shutdown()
 }
 
-// testDocDecoratorTag は、説明のコメントの中の、デコレータのタグ（main/docs/grammar.md「ドキュメンテーションコメント」、
+// testDocDecoratorTag は、説明のコメントの中の、デコレータのタグ（main/spec/grammar.hozo「ドキュメンテーションコメント」、
 // main/spec/lsp.hozo の Requirement.Definition）: タグの名前の上のホバーと、定義への移動は、宣言の前に書いた適用と、同じ。
 // 文字列を一つ取らないデコレータのタグは、タグの名前の位置に DEC_REQ25。
 func testDocDecoratorTag(t *testing.T) {

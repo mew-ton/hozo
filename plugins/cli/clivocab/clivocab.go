@@ -319,7 +319,7 @@ func (c *checker) coreOf(t ir.Type) (ir.CoreName, bool) {
 	return nil, false
 }
 
-// display は、メッセージに書く、型（main/docs/grammar.md「型」の綴り）。
+// display は、メッセージに書く、型（main/spec/grammar.hozo「型」の綴り）。
 func display(t ir.Type) string {
 	if t == nil {
 		return ""

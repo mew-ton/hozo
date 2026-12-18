@@ -17,7 +17,7 @@ type Ops interface {
 	//    pluginPath（HOZO_PLUGIN_PATH）と、ホームディレクトリ（入力にはない。実装が、プロセスから受け取って渡す）。hozo.toml がなければ、設定なしで進む（作業ディレクトリを
 	//    ルートにし、sources は既定。プラグインは探さない）。設定とマニフェストの error は、CFG_REQ9 なら LanguageMismatch、それ以外は
 	//    ConfigInvalid（main/spec/config.hozo「診断」、plugins/language/spec/plugin-protocol.hozo「診断」）。
-	// 2. プラグインの語彙（main/spec/vocab.hozo「読み込み」）、sources のファイルの順に読み、解析する（main/docs/grammar.md）。
+	// 2. プラグインの語彙（main/spec/vocab.hozo「読み込み」）、sources のファイルの順に読み、解析する（main/spec/grammar.hozo）。
 	//    in は、読むファイルを変えない（main/spec/config.hozo「in」）。
 	// 3. 解決（main/spec/resolve.hozo）、正規化（plugins/language/spec/ir-spec.hozo）、計算と検査（main/docs/check.md）を行う。
 	// 4. 1〜3 に error が一つもなければ、プラグインに頼む。はじめに、語彙のプラグインごとに一回、direction "read" を送る（相手は
@@ -223,7 +223,7 @@ type Leaves interface {
 	//    pluginPath（HOZO_PLUGIN_PATH）と、ホームディレクトリ（入力にはない。実装が、プロセスから受け取って渡す）。hozo.toml がなければ、設定なしで進む（作業ディレクトリを
 	//    ルートにし、sources は既定。プラグインは探さない）。設定とマニフェストの error は、CFG_REQ9 なら LanguageMismatch、それ以外は
 	//    ConfigInvalid（main/spec/config.hozo「診断」、plugins/language/spec/plugin-protocol.hozo「診断」）。
-	// 2. プラグインの語彙（main/spec/vocab.hozo「読み込み」）、sources のファイルの順に読み、解析する（main/docs/grammar.md）。
+	// 2. プラグインの語彙（main/spec/vocab.hozo「読み込み」）、sources のファイルの順に読み、解析する（main/spec/grammar.hozo）。
 	//    in は、読むファイルを変えない（main/spec/config.hozo「in」）。
 	// 3. 解決（main/spec/resolve.hozo）、正規化（plugins/language/spec/ir-spec.hozo）、計算と検査（main/docs/check.md）を行う。
 	// 4. 1〜3 に error が一つもなければ、プラグインに頼む。はじめに、語彙のプラグインごとに一回、direction "read" を送る（相手は

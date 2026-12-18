@@ -66,7 +66,7 @@ impl Token {
     }
 }
 
-/// Tree は宣言一つの、解決の前の木（`Requirement.ANALYZER_REQ8`）。形は、`main/docs/grammar.md` の、宣言の生成規則の写しで、この型を
+/// Tree は宣言一つの、解決の前の木（`Requirement.ANALYZER_REQ8`）。形は、`main/spec/grammar.hozo` の、宣言の生成規則の写しで、この型を
 /// 実装する型が持つ。
 pub use crate::ambient::hozo::analyzer::Tree;
 

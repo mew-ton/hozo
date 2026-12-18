@@ -1,4 +1,4 @@
-// SYN_REQ3（main/docs/grammar.md「ファイルと宣言」）: export を書けない宣言と、書けない位置
+// SYN_REQ3（main/spec/grammar.hozo「ファイルと宣言」）: export を書けない宣言と、書けない位置
 namespace a {
   model M { id: string; }
   decorator plain(x: string) for model;

@@ -1,4 +1,4 @@
-// SYN_REQ3（main/docs/grammar.md「関数の宣言」）: 効果の throws。戻り値を書いても、省いても、並べても、通る
+// SYN_REQ3（main/spec/grammar.hozo「関数の宣言」）: 効果の throws。戻り値を書いても、省いても、並べても、通る
 namespace a {
   model M { id: string; }
   state rows: list<M>;

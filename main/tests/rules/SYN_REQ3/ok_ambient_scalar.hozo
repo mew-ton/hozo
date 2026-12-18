@@ -1,4 +1,4 @@
-// SYN_REQ3（main/docs/grammar.md「scalar」「ファイルと宣言」）: ambient の scalar は、extends を省ける。export は、ambient の前に書ける。
+// SYN_REQ3（main/spec/grammar.hozo「scalar」「ファイルと宣言」）: ambient の scalar は、extends を省ける。export は、ambient の前に書ける。
 // ambient の次が scalar でなければ、値の宣言
 namespace a {
   /** 文書の要素 */
