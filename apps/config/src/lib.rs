@@ -1,4 +1,4 @@
-//! 設定。設計は `spec/config.hozo`。
+//! 設定（`hozo.toml`・プラグインマニフェスト）の読み込み。
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -11,11 +11,10 @@ pub mod generated;
 
 use generated::{Loaded, Manifest, Transpiler, VocabularyFile};
 
-/// 葉の実装。
 pub struct Config;
 
 impl generated::Leaves for Config {
-    /// 設定のファイルを読む（`Requirement.CONFIG_REQ1`〜`CONFIG_REQ6`）。
+    /// 設定ファイルを読む（CONFIG_REQ1〜CONFIG_REQ6）。
     fn load(&self, file: &Option<SourceFile>) -> Result<Loaded, Error> {
         let Some(file) = file else {
             return Ok(defaults(None, vec![]));
@@ -50,7 +49,7 @@ impl generated::Leaves for Config {
             }
             found
         };
-        // 診断の並びは、`Loaded` のフィールドの順
+        // 診断は `Loaded` のフィールド順に並べる。
         let sources = key("sources").unwrap_or_else(default_sources);
         let plugin_dirs = key("plugin_dirs").unwrap_or_default();
         let vocabularies = key("vocabularies").unwrap_or_default();
@@ -69,7 +68,7 @@ impl generated::Leaves for Config {
         dirs: &Vec<String>,
         manifests: &Vec<SourceFile>,
     ) -> Result<Vec<SourceFile>, Error> {
-        // 探すディレクトリの中での順。`dirs` にないディレクトリは、どのディレクトリよりも後ろ
+        // 探索ディレクトリ順。`dirs` にないディレクトリは末尾。
         let rank = |file: &SourceFile| {
             let dir = parent(parent(&file.path));
             dirs.iter()
@@ -248,12 +247,11 @@ impl generated::PathsCases for Config {
     }
 }
 
-/// 語彙のパス `path` が、マニフェストのディレクトリの下のファイルを指さない（分類 `Paths` のケース `Straying` の説明）。
+/// パスがマニフェストのディレクトリ配下から外れるか。
 fn strays(path: &str) -> bool {
     if path.is_empty() || path.starts_with('/') {
         return true;
     }
-    // マニフェストのディレクトリからの深さ
     let mut depth = 0usize;
     for part in path.split('/') {
         match part {
@@ -268,20 +266,16 @@ fn strays(path: &str) -> bool {
     false
 }
 
-/// 名前空間 `hozo.config` の op の実装を組み立てる。
 pub fn ops() -> generated::Impl {
     generated::Impl::new(Rc::new(Config), Rc::new(Config), Rc::new(Config))
 }
 
-/// マニフェストのファイルの名前。
 const MANIFEST: &str = "hozo-plugin.toml";
 
-/// `sources` の既定の値（鍵 `sources`）。
 fn default_sources() -> Vec<String> {
     vec!["**/*.hozo".to_string()]
 }
 
-/// 既定の値の設定: `sources` は、既定の値で、ほかは、空。
 fn defaults(file: Option<String>, diagnostics: Vec<Diagnostic>) -> Loaded {
     Loaded {
         file,
@@ -293,7 +287,7 @@ fn defaults(file: Option<String>, diagnostics: Vec<Diagnostic>) -> Loaded {
     }
 }
 
-/// 断る中身の診断: 重さは error、コードは `CFG_REQ3`、ファイルは、受け取ったファイルのパスで、位置を持たない。
+/// 受理できない中身の診断（CFG_REQ3）。
 fn rejected(path: &str, message: String) -> Diagnostic {
     Diagnostic {
         severity: Severity::Error,
@@ -304,7 +298,6 @@ fn rejected(path: &str, message: String) -> Diagnostic {
     }
 }
 
-/// 文字列の配列。文字列でない要素が、一つでもあれば、`None`。
 fn strings(value: &toml::Value) -> Option<Vec<String>> {
     value
         .as_array()?
@@ -313,7 +306,7 @@ fn strings(value: &toml::Value) -> Option<Vec<String>> {
         .collect()
 }
 
-/// すべての単位（`[[emit]]`）の `transpilers` の名前（`Requirement.CONFIG_REQ6`）。単位として読めない所は、飛ばす。
+/// すべての `[[emit]]` の `transpilers` 名（CONFIG_REQ6）。不正な単位は飛ばす。
 fn transpilers(root: &toml::Table) -> Vec<String> {
     let units = root.get("emit").and_then(toml::Value::as_array);
     units
@@ -324,17 +317,15 @@ fn transpilers(root: &toml::Table) -> Vec<String> {
         .collect()
 }
 
-/// パスの、最後の `/` の前まで。`/` がなければ、空。
 fn parent(path: &str) -> &str {
     path.rsplit_once('/').map_or("", |(dir, _)| dir)
 }
 
-/// パスの、最後の `/` の後ろ。
 fn name_of(path: &str) -> &str {
     path.rsplit_once('/').map_or(path, |(_, name)| name)
 }
 
-/// 葉 `manifest`: 読む鍵は、`vocabulary` と、`[[transpiler]]` の `name`、`requires`。値の型が違えば、`None`。
+/// マニフェストから `vocabulary` と `[[transpiler]]` を読む（型不一致なら `None`）。
 fn manifest(file: &SourceFile) -> Option<Manifest> {
     let root: toml::Table = file.content.parse().ok()?;
     let listed = |table: &toml::Table, key: &str| match table.get(key) {

@@ -1,4 +1,4 @@
-//! 宣言の中で宣言する名前のうち、比べる相手と重なるもの（ANALYZER_REQ20）。
+//! 宣言内で宣言する名前の衝突検出（ANALYZER_REQ20）。
 
 use std::collections::{HashMap, HashSet};
 
@@ -6,7 +6,6 @@ use crate::ambient::hozo::analyzer::{ArmType, DecoratorDecl, Member, Tree};
 use crate::generated::Token;
 use crate::table::folded;
 
-/// 名前の並び: 畳んだ名前ごとの、名前の文字。
 #[derive(Default)]
 struct Names<'a>(HashMap<String, HashSet<&'a str>>);
 
@@ -18,7 +17,6 @@ impl<'a> Names<'a> {
             .insert(&name.text);
     }
 
-    /// 畳んだ名前が `folded` で、文字が `text` と違う名前があるか。
     fn other(&self, folded: &str, text: &str) -> bool {
         self.0
             .get(folded)
@@ -26,7 +24,6 @@ impl<'a> Names<'a> {
     }
 }
 
-/// 宣言の木 `tree` の中で宣言する名前のうち、比べる相手と重なるもの。書いた順。
 pub(crate) fn clashing(tree: &Tree) -> Vec<&Token> {
     let mut found = Vec::new();
     match tree {
@@ -93,7 +90,7 @@ pub(crate) fn clashing(tree: &Tree) -> Vec<&Token> {
     found
 }
 
-/// 名前 `name` は、前の名前 `before` と、畳んだ名前が同じで、名前が違えば、重なる。まったく同じ名前は、別の要求が断る。
+/// 畳んだ名前が一致し表記が異なる場合のみ重なりとする（完全一致は別要求で弾く）。
 fn distinct<'a>(name: &'a Token, before: &mut Names<'a>, found: &mut Vec<&'a Token>) {
     if before.other(&folded(&name.text), &name.text) {
         found.push(name);
@@ -101,7 +98,6 @@ fn distinct<'a>(name: &'a Token, before: &mut Names<'a>, found: &mut Vec<&'a Tok
     before.add(name);
 }
 
-/// 本体一つのフィールド: 相手は、同じ本体の、前のフィールド。
 fn fields<'a>(members: &'a [Member], found: &mut Vec<&'a Token>) {
     let names = members.iter().filter_map(|member| match member {
         Member::Field(field) => Some(&field.name),
@@ -110,7 +106,7 @@ fn fields<'a>(members: &'a [Member], found: &mut Vec<&'a Token>) {
     each_after(names, &Names::default(), found);
 }
 
-/// 名前ごとに、前の名前と、畳んだ名前が同じなら、重なる。`guarded` の名前とは、畳んだ名前が同じで、名前が違えば、重なる。
+/// 前の名前とは畳んだ名前の一致で、`guarded` とは表記違いの畳み一致で重なりとする。
 fn each_after<'a>(
     names: impl Iterator<Item = &'a Token>,
     guarded: &Names<'_>,

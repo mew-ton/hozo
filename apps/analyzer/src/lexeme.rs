@@ -1,40 +1,29 @@
-//! 字句: 文字の並びから、字句一つを読む。
+//! 字句分割と字句種別の判定。
 //!
-//! 字句（`Token`）は、文字と位置だけを持ち、種類を持たない。種類は、文字から、[`lexeme`] で読み直す: [`tokens`] の切り方と、
-//! 字句の種類の読み方は、同じ [`scan`] を使う。
+//! `Token` は文字と位置のみを持ち、種別は [`tokens`] と同じ [`scan`] で都度判定する。
 
 use hozo_common::generated::{Position, Range};
 
 use crate::generated::Token;
 
-/// 字句の種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Lexeme {
-    /// 並びの終わりを表す字句（`Cursor::end`）: 文字を持たない
+    /// 並びの終端を表す空字句（`Cursor::end`）。
     End,
-    /// 説明のコメント（`DocComment`）
     DocComment,
-    /// 予約語
     Word,
-    /// 予約語でない、要素が一つの名前（`Ident`）
     Ident,
-    /// `.` でつないだ、要素が二つ以上の名前。先頭のほかの要素は、予約語でもよい
+    /// `.` 区切りの複数要素名（2 要素目以降は予約語可）。
     Name,
-    /// `Int`
     Int,
-    /// `Float`
     Float,
-    /// `Duration`
     Duration,
-    /// `String`
     Str,
-    /// 記号
     Symbol,
-    /// 字句として読めない文字の並び
+    /// 字句として読めない文字列。
     Unreadable,
 }
 
-/// 予約語の一覧。
 const RESERVED: &[&str] = &[
     "namespace",
     "model",
@@ -86,12 +75,10 @@ const RESERVED: &[&str] = &[
     "false",
 ];
 
-/// 二文字以上の記号。長いものから試す。
+/// 二文字以上の記号（最長一致のため長い順）。
 const LONG_SYMBOLS: &[&str] = &["...", "**", "=>", "->", "??"];
-/// 一文字の記号。
 const SYMBOLS: &[u8] = b"{}()[]<>:;,.=?|@*";
 
-/// `Duration` の単位と、ナノ秒での長さ。
 const UNITS: &[(&str, i128)] = &[
     ("ms", 1_000_000),
     ("s", 1_000_000_000),
@@ -112,13 +99,11 @@ fn is_ident_part(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'_'
 }
 
-/// `text` が、`Ident` の形（予約語も含む）か。
 pub(crate) fn is_ident_shape(text: &str) -> bool {
     let bytes = text.as_bytes();
     bytes.first().is_some_and(|b| is_ident_start(*b)) && bytes.iter().all(|b| is_ident_part(*b))
 }
 
-/// 字句の文字 `text` の種類。
 pub(crate) fn lexeme(text: &str) -> Lexeme {
     if text.is_empty() {
         return Lexeme::End;
@@ -129,7 +114,7 @@ pub(crate) fn lexeme(text: &str) -> Lexeme {
     }
 }
 
-/// 型の範囲を超えるリテラルか（ANALYZER_REQ3: 整数は、64 ビット符号付き。`duration` は、ナノ秒で同じ範囲）。
+/// 型の範囲を超えるリテラルか（ANALYZER_REQ3: 整数と `duration` ナノ秒は i64 範囲）。
 pub(crate) fn out_of_range(text: &str) -> bool {
     match lexeme(text) {
         Lexeme::Int => text.parse::<i64>().is_err(),
@@ -151,12 +136,11 @@ pub(crate) fn out_of_range(text: &str) -> bool {
     }
 }
 
-/// 名前の字句の要素（`.` で分けたもの）。
 pub(crate) fn elements(text: &str) -> impl DoubleEndedIterator<Item = &str> {
     text.split('.')
 }
 
-/// `QualifiedName` として読めるか: `Ident` か、どの要素も予約語でない `Name`。
+/// `QualifiedName` として有効か（どの要素も予約語でない）。
 pub(crate) fn is_qualified_name(text: &str) -> bool {
     match lexeme(text) {
         Lexeme::Ident => true,
@@ -165,7 +149,6 @@ pub(crate) fn is_qualified_name(text: &str) -> bool {
     }
 }
 
-/// 空白でも、捨てるコメントでもない文字から始まる `s` の頭から、字句一つを読む。戻り値は、字句のバイト数と種類。
 pub(crate) fn scan(s: &str) -> (usize, Lexeme) {
     let bytes = s.as_bytes();
     let first = bytes[0];
@@ -193,7 +176,7 @@ pub(crate) fn scan(s: &str) -> (usize, Lexeme) {
     if SYMBOLS.contains(&first) {
         return (1, Lexeme::Symbol);
     }
-    // 読めない文字。ASCII でない文字は、続く限り、一つの字句にまとめる
+    // 非 ASCII 文字は続く限り一つの読めない字句にまとめる。
     let mut chars = s.char_indices();
     chars.next();
     let end = chars
@@ -206,7 +189,7 @@ fn ident_len(bytes: &[u8]) -> usize {
     bytes.iter().take_while(|b| is_ident_part(**b)).count()
 }
 
-/// 名前か予約語。先頭が予約語でなければ、`.` で続く要素を、予約語も含めて、一つの字句にまとめる。
+/// 名前または予約語（先頭が予約語でなければ `.` 以降の予約語要素も含めて一字句にする）。
 fn scan_name(s: &str) -> (usize, Lexeme) {
     let bytes = s.as_bytes();
     let mut len = ident_len(bytes);
@@ -221,7 +204,7 @@ fn scan_name(s: &str) -> (usize, Lexeme) {
     (len, kind)
 }
 
-/// `Int`、`Float`、`Duration`。数字に、単位でない英数字が続く並びは、読めない字句。
+/// 数値・`Duration` リテラル（単位でない英数字が続く場合は読めない字句）。
 fn scan_number(s: &str) -> (usize, Lexeme) {
     let bytes = s.as_bytes();
     let negative = bytes[0] == b'-';
@@ -254,7 +237,6 @@ fn scan_number(s: &str) -> (usize, Lexeme) {
     (len + suffix, kind)
 }
 
-/// `at` にある `\` から始まるエスケープ（`Escape`）のバイト数。エスケープでなければ `None`。
 fn escape_len(bytes: &[u8], at: usize) -> Option<usize> {
     match bytes.get(at + 1)? {
         b'"' | b'\\' | b'n' | b't' | b'r' => Some(2),
@@ -269,7 +251,7 @@ fn escape_len(bytes: &[u8], at: usize) -> Option<usize> {
     }
 }
 
-/// `Quoted`。閉じないまま行が終わる並びと、エスケープでない `\` を持つ並びは、読めない字句。
+/// 文字列リテラル（未閉鎖や不正エスケープは読めない字句）。
 fn scan_quoted(s: &str) -> (usize, Lexeme) {
     let bytes = s.as_bytes();
     let mut at = 1;
@@ -319,8 +301,7 @@ fn scan_text_block(s: &str) -> (usize, Lexeme) {
     (s.len(), Lexeme::Unreadable)
 }
 
-/// 開きと閉じの `"""` の間 `inner` が、`TextBlock` の行の決まりに合うか: 開きの後ろは、空白だけで行が終わる。閉じの前は、
-/// 空白だけ（字下げ）。中身の行は、字下げで始まるか、空白だけ。
+/// `TextBlock` のインデント規則を満たすか。
 fn text_block_is_valid(inner: &str) -> bool {
     let blank = |line: &str| line.chars().all(|c| c == ' ' || c == '\t' || c == '\r');
     let Some((opening, lines)) = inner.split_once('\n') else {
@@ -335,7 +316,7 @@ fn text_block_is_valid(inner: &str) -> bool {
     blank(opening) && indent_ok && lines_ok
 }
 
-/// 位置 `from` から、文字の並び `text` を読み進めた位置。列は、Unicode のコードポイントで数える。
+/// `text` を進めた位置（列は Unicode コードポイント数）。
 pub(crate) fn advance(from: &Position, text: &str) -> Position {
     let mut position = from.clone();
     for c in text.chars() {
@@ -349,7 +330,6 @@ pub(crate) fn advance(from: &Position, text: &str) -> Position {
     position
 }
 
-/// 長さのない位置 `position` にある、文字を持たない字句。
 pub(crate) fn empty_token(position: Position) -> Token {
     Token {
         text: String::new(),
@@ -360,7 +340,6 @@ pub(crate) fn empty_token(position: Position) -> Token {
     }
 }
 
-/// 字句 `token` の位置にある、文字を持たない字句: 並びの終わりを表す字句（`Cursor::end`）。
 pub(crate) fn end_before(token: &Token) -> Token {
     Token {
         text: String::new(),
@@ -368,12 +347,10 @@ pub(crate) fn end_before(token: &Token) -> Token {
     }
 }
 
-/// 空白として読み飛ばす文字。ほかの、字句を作らない文字は、読めない字句になる。
+/// 空白として読み飛ばす文字（それ以外の非字句文字は読めない字句）。
 const BLANKS: &[char] = &[' ', '\t', '\n', '\r'];
 
-/// ファイルの中身を、字句に分ける。空白（[`BLANKS`]）と、`LineComment` と、`BlockComment` は、捨てる。
-///
-/// 戻り値は、字句の並びと、ファイルの終わり（中身の、最後の文字の後ろ）の位置。
+/// ソースを字句列に分割し（空白・通常コメントは破棄）、ファイル終端位置と返す。
 pub(crate) fn tokens(content: &str) -> (Vec<Token>, Position) {
     let mut found = Vec::new();
     let mut position = Position { line: 1, col: 1 };
@@ -384,7 +361,7 @@ pub(crate) fn tokens(content: &str) -> (Vec<Token>, Position) {
         } else if rest.starts_with("//") {
             (rest.find('\n').unwrap_or(rest.len()), true)
         } else if rest.starts_with("/*") && (!rest.starts_with("/**") || rest.starts_with("/**/")) {
-            // 閉じない `BlockComment` は、読めない字句として残す
+            // 閉じない `BlockComment` は読めない字句として残す。
             match rest[2..].find("*/") {
                 Some(at) => (at + 4, true),
                 None => (rest.len(), false),

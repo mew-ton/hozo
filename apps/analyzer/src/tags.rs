@@ -1,34 +1,26 @@
-//! 説明のコメントの中の、タグの違反と、名前の段が解決する、
-//! デコレータのタグの名前。
+//! 説明コメント内のタグ検証とデコレータタグ名の抽出。
 
 use hozo_common::generated::Range;
 
 use crate::generated::Token;
 use crate::lexeme::{advance, is_ident_shape, lexeme, Lexeme};
 
-/// タグの行一つ。
 struct Tag<'a> {
-    /// `@` から、空白の前まで（`@param`、`@note.mark`）
     word: &'a str,
-    /// `word` の、説明のコメントの字句の中での、バイトの位置
+    /// 説明コメント字句内でのバイト位置。
     offset: usize,
-    /// その行の、`word` の後ろ
     rest: &'a str,
 }
 
-/// 言語のタグ。
 const LANGUAGE_TAGS: &[&str] = &["@param", "@throws", "@see"];
 
-/// `word` が、デコレータのタグか: `@` と、`.` を一つ以上含む名前。
+/// `@` と `.` を 1 つ以上含むデコレータタグか。
 fn is_decorator_tag(word: &str) -> bool {
     let name = &word[1..];
     name.contains('.') && name.split('.').all(is_ident_shape)
 }
 
-/// 説明のコメントの字句の文字 `comment` の中の、タグの行。
-///
-/// 行は、先頭の空白と `*` と、その後ろの空白一つを落として読む。タグの行は、頭が、言語のタグか、デコレータのタグの行。
-/// 違反は、タグの行だけで決まるので、続きの行は、読まない。
+/// 先頭の空白・`*`・空白 1 つを除いてタグ行を抽出する（違反はタグ行のみで決まるため継続行は読まない）。
 fn tags(comment: &str) -> Vec<Tag<'_>> {
     let inner = &comment[..comment.len() - 2];
     let mut found = Vec::new();
@@ -53,9 +45,7 @@ fn tags(comment: &str) -> Vec<Tag<'_>> {
     found
 }
 
-/// タグ一つの違反。違反がなければ `None`。戻り値は、その位置に来るはずだったもの。
-///
-/// `plain` は、デコレータを付けられない所の、説明のコメントか。
+/// タグの違反（期待したもの）。`plain` はデコレータ不可の箇所か。
 fn mistake(tag: &Tag<'_>, plain: bool) -> Option<&'static str> {
     let mut words = tag.rest.split_whitespace();
     let name = words.next();
@@ -75,8 +65,7 @@ fn mistake(tag: &Tag<'_>, plain: bool) -> Option<&'static str> {
     }
 }
 
-/// 字句 `token` が、説明のコメントなら、その中の、最初のタグの違反: 来るはずだったものと、来た字句。来た字句は、そのタグ
-/// （`@` から、空白の前まで）。
+/// 説明コメント内の最初のタグ違反（期待したものと該当タグ字句）。
 pub(crate) fn violation(token: &Token, plain: bool) -> Option<(&'static str, Token)> {
     if lexeme(&token.text) != Lexeme::DocComment {
         return None;
@@ -94,7 +83,7 @@ pub(crate) fn violation(token: &Token, plain: bool) -> Option<(&'static str, Tok
     })
 }
 
-/// 説明のコメントの字句 `token` の中の、文章のあるデコレータのタグの名前（`@` の後ろ）。書いた順。名前ごとに、字句一つ。
+/// 説明コメント内の文章付きデコレータタグ名（`@` 以降、書いた順）。
 pub(crate) fn decorator_names(token: &Token) -> Vec<Token> {
     let comment = token.text.as_str();
     tags(comment)

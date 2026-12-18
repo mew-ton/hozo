@@ -1,11 +1,6 @@
-//! 段 1（葉 `scoped`）: ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出す。名前空間の頭
-//! と、名前空間の説明のコメントを、判定の葉 `validScope` で確かめ、違反（`Misplaced`）を
-//! 集める。
+//! 段 1（`scoped`）: 字句分割と名前空間ごとの直下コードの切り出し。
 //!
-//! - 名前空間の入れ子は、ほどく: 名前空間の中の名前空間は、別の [`Scope`] になる。ファイルの直下も、`Scope` 一つ。
-//! - 頭に違反のある名前空間は、中の名前空間も含めて、切り出さない。
-//! - 名前空間の始まりは、宣言の始まる位置の `namespace`（[`Boundary::Namespace`]）。宣言の途中の `namespace`
-//!   （`decorator mark for namespace;`）は、始まりでない。
+//! 入れ子の名前空間は平坦化して個別の [`Scope`] とし、頭に違反のある名前空間は中身ごとスキップする。
 
 use std::rc::Rc;
 
@@ -18,43 +13,37 @@ use crate::lexeme::{empty_token, end_before, lexeme, tokens, Lexeme};
 use crate::ranges::{boundary, skip_modifiers, Boundary};
 use crate::valid::{scope_error, Code, Unit};
 
-/// 段 1 の結果（`ambient` の型 `Scoped`）: ファイルごとの、名前空間の直下のコードと、名前空間のブロック。
+/// 段 1 の結果（`Scoped`）。
 #[derive(Debug, Clone)]
 pub struct Scoped {
     pub(crate) files: Rc<[ScopedFile]>,
 }
 
-/// ファイル一つを、段 1 で読んだもの。
 #[derive(Debug)]
 pub(crate) struct ScopedFile {
     pub(crate) path: String,
-    /// 頭に違反のない名前空間と、ファイルの直下（いちばん前）。始まりの順
+    /// 頭に違反のない名前空間とファイル直下（先頭）。
     pub(crate) scopes: Vec<Scope>,
-    /// 頭に違反のない名前空間のブロックの頭。始まりの順。中身が空のブロックも、入る
+    /// 頭に違反のない名前空間ブロックの頭（空ブロック含む）。
     pub(crate) headings: Vec<Heading>,
-    /// 名前空間の頭の違反（名前空間一つにつき、一つまで）と、名前空間の説明のコメントの中の、タグの違反（コメント一つにつき、
-    /// 一つまで）。書いた順
+    /// 名前空間の頭および説明コメントのタグ違反（各 1 件まで、書いた順）。
     pub(crate) misplaced: Vec<Misplaced>,
 }
 
-/// 名前空間一つの、直下のコード。
 #[derive(Debug)]
 pub(crate) struct Scope {
-    /// 名前空間の名前。入れ子の名前空間は、外側の名前を `.` でつないだ名前。ファイルの直下は、空
+    /// 名前空間名（入れ子は `.` 連結、ファイル直下は空）。
     pub(crate) name: String,
-    /// 直下のコード。中の名前空間の字句は、含まない。並びの終わりの位置は、名前空間を閉じる `}`。ファイルの直下では、ファイルの
-    /// 終わり
+    /// 直下のコード（内側名前空間を除く。終端は閉じ `}` またはファイル終端）。
     pub(crate) code: Cursor,
 }
 
-/// 名前空間のブロック一つの頭。
 #[derive(Debug, Clone)]
 pub(crate) struct Heading {
-    /// 名前空間の名前（`Scope.name` と同じ決まり）
     pub(crate) name: String,
-    /// 外側のブロックの、名前空間の名前。ファイルの直下のブロックでは、空
+    /// 外側ブロックの名前空間名（ファイル直下では空）。
     pub(crate) outer: String,
-    /// ブロックに書いた名前の字句（`namespace a.b { }` の `a.b`）
+    /// ブロックに書いた名前の字句。
     pub(crate) label: Token,
 }
 
@@ -62,35 +51,29 @@ fn is(token: &Token, text: &str) -> bool {
     token.text == text
 }
 
-/// ファイル一つの、読んでいる途中の状態。
 struct Scoper<'a> {
     calls: &'a dyn ScopedCalls,
     tokens: &'a [Token],
-    /// ファイルの字句の全部
     listing: Rc<Listing>,
-    /// ファイルの終わりを表す字句
     file_end: Token,
-    /// まだ直下のコードを読み終えていない名前空間のための、空の並び
+    /// 読み取り途中の名前空間スロット用の空の並び。
     empty: Rc<Listing>,
     scopes: Vec<Scope>,
-    /// 名前空間のブロックの頭。`scopes[n + 1]` の頭が、`headings[n]`
+    /// `scopes[n + 1]` に対応する名前空間ブロックの頭。
     headings: Vec<Heading>,
     path: &'a str,
     violations: Vec<Misplaced>,
-    /// 判定の葉を呼ぶ口が返した誤り
     error: Option<Error>,
 }
 
 impl Scoper<'_> {
-    /// `from` から、名前空間一つの直下（`name` が空なら、ファイルの直下）を読み、直下のコードを、`scopes[slot]` に置く。
-    ///
-    /// 戻り値は、名前空間を閉じる `}` の位置。閉じないまま字句が終われば、字句の数。
+    /// 名前空間一つの直下を読み `scopes[slot]` に格納し、閉じ `}` の位置（未閉鎖時は字句数）を返す。
     fn level(&mut self, from: usize, name: &str, slot: usize) -> usize {
         let top = name.is_empty();
         let mut code = Vec::new();
-        // 宣言の本体とレコードリテラルの、波括弧の深さ
+        // 宣言本体とレコードリテラルの波括弧深さ。
         let mut depth = 0usize;
-        // 宣言の始まる位置か: 直下の頭、`;` の後ろ、本体を閉じる `}` の後ろ
+        // 宣言の開始位置か（直下先頭・`;` 後・本体閉じ `}` 後）。
         let mut declaration_start = true;
         let mut at = from;
         while at < self.tokens.len() {
@@ -122,7 +105,6 @@ impl Scoper<'_> {
         at
     }
 
-    /// 単位 `unit` を、判定の葉 `validScope` で確かめ、違反があれば、足す。戻り値は、違反があったか。
     fn violated(&mut self, unit: Unit) -> bool {
         if self.error.is_some() {
             return false;
@@ -142,10 +124,8 @@ impl Scoper<'_> {
         }
     }
 
-    /// `from` から始まる名前空間一つを読む。戻り値は、その後ろの位置。
-    ///
-    /// 名前空間の説明のコメントと、頭を、確かめる。頭に違反があれば、その名前空間の中は、読まない。頭の単位の字句は、修飾から、
-    /// 読み飛ばす所（[`Scoper::skip_broken`]）か、`{` の来る位置の、後ろの方まで。
+    /// 名前空間一つを読み、後続位置を返す。
+    /// 頭に違反があれば中身は読まず、判定単位はスキップ先と `{` 位置の後ろ側までとする。
     fn namespace(&mut self, from: usize, outer: &str) -> usize {
         let word = skip_modifiers(self.tokens, from);
         for token in &self.tokens[from..word] {
@@ -185,7 +165,7 @@ impl Scoper<'_> {
         });
         let close = self.level(open + 1, &full, slot);
         if close == self.tokens.len() {
-            // 判定が、閉じない頭を、違反にしなかった: 中は、読まなかったことにする
+            // 判定が未閉鎖の頭を違反としなかった場合は中身を破棄する。
             self.scopes.truncate(slot);
             self.headings.truncate(slot - 1);
             self.violations.truncate(violations);
@@ -194,8 +174,7 @@ impl Scoper<'_> {
         close + 1
     }
 
-    /// 頭に違反のある名前空間の、終わりの後ろの位置: `from` から後ろの、最初の `{` と対の `}` まで。`{` より前に `;` があれば、
-    /// そこまで。`{` より前の `}` は、囲む名前空間のものなので、その前まで。どれもなければ、字句の終わり。
+    /// 頭に違反のある名前空間のスキップ先（最初の `{}` の後ろ、手前の `;`、または外側 `}` の手前）。
     fn skip_broken(&self, from: usize) -> usize {
         let mut depth = 0usize;
         for (at, token) in self.tokens.iter().enumerate().skip(from) {
@@ -212,7 +191,6 @@ impl Scoper<'_> {
     }
 }
 
-/// ファイル一つを、段 1 で読む。
 fn scoped_file(calls: &dyn ScopedCalls, file: &SourceFile) -> Result<ScopedFile, Error> {
     let (all, end) = tokens(&file.content);
     let file_end = empty_token(end);
@@ -245,7 +223,6 @@ fn scoped_file(calls: &dyn ScopedCalls, file: &SourceFile) -> Result<ScopedFile,
     })
 }
 
-/// 葉 `scoped`。
 pub(crate) fn scoped(calls: &dyn ScopedCalls, files: &[SourceFile]) -> Result<Scoped, Error> {
     Ok(Scoped {
         files: files

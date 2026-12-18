@@ -1,20 +1,8 @@
-//! JSON の読み書き。形の約束は `plugins/language/spec/language.hozo` の `language.contracts.Base`、
-//! 生成したコードの書き方は `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ5`。
+//! JSON の読み書き（RUST_REQ5）。
 //!
-//! 基底は、model、scalar、union ごとに、[`Json`] の `impl` を出す。このモジュールは、基底が出さない型の `impl` と、
-//! 生成した `impl` が呼ぶ関数と、読み書きの入口（[`to_string`]、[`to_vec`]、[`from_str`]、[`from_slice`]）を持つ。
-//!
-//! JSON を何で読むか（`Requirement.RUST_REQ5` の「何で読むか」）: 読み手は、`serde_json`。
-//! 文字列の中の、字にならない並び（片方だけのサロゲート、UTF-8 として正しくないバイト）と、入れ子の深さの上限は、`serde_json` の
-//! 扱い。同じキーを二度持つオブジェクトは、後の値を読む: model、インデックスの model、`unknown`、union のアームを決める印のキーと
-//! 決め手のキーの、どれも。model とインデックスの model は、キーが出るたびに、値を、その位置の型で読むので、前の値も、型に
-//! 合わなければ（リテラルの型のフィールドなら、値が違えば）、読めない値。`unknown` は、`serde_json::Value` と同じく、前の値を捨てる。
-//!
-//! キー `$serde_json::private::Number` で始まるオブジェクトは、`serde_json` が、数を渡すのに使う形（feature
-//! `arbitrary_precision`）なので、JSON の字に書いてあっても、数として読む: `unknown` の位置では、値が数の字の
-//! 文字列で、キーがそれ一つなら、その数、そうでなければ、読めない値。整数の位置では、値が整数の字なら、その整数。そのほかの
-//! 型の位置では、その型の読み方のまま。union の値の中では、どの位置でも、先に `unknown` として読む。最初のキーでなければ、
-//! ほかのオブジェクトと同じ。
+//! `serde_json`（`arbitrary_precision` 有効）上で実装する。重複キーは後勝ちで読み、
+//! model・インデックス model では上書き前の値も型検証する。
+//! `$serde_json::private::Number` で始まるオブジェクトは `arbitrary_precision` の数値表現として扱う。
 
 use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::ser::{SerializeMap, SerializeSeq, Serializer};
@@ -24,15 +12,12 @@ use std::marker::PhantomData;
 
 use crate::{Date, DateTime, Duration, TimeOfDay};
 
-/// JSON に書け、JSON から読める型。
 pub trait Json: Sized {
-    /// 値を、JSON に書く。
     fn write<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error>;
-    /// JSON から、値を読む。
     fn read<'de, D: Deserializer<'de>>(d: D) -> Result<Self, D::Error>;
 }
 
-/// serde の `Serialize`、`Deserialize` が要る所に、[`Json`] の型を置くための、包む型。`Of(<値>)` で包み、`.0` で取り出す。
+/// `serde` の `Serialize`・`Deserialize` が必要な箇所へ [`Json`] 型を渡すラッパー。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Of<T>(pub T);
 
@@ -48,7 +33,6 @@ impl<'de, T: Json> serde::Deserialize<'de> for Of<T> {
     }
 }
 
-// 参照のまま、serde に渡す。
 struct Ref<'a, T>(&'a T);
 
 impl<T: Json> serde::Serialize for Ref<'_, T> {
@@ -57,7 +41,6 @@ impl<T: Json> serde::Serialize for Ref<'_, T> {
     }
 }
 
-// serde が、要素やフィールドを読むときに、[`Json::read`] を呼ばせる。
 struct Seed<T>(PhantomData<T>);
 
 impl<'de, T: Json> de::DeserializeSeed<'de> for Seed<T> {
@@ -68,22 +51,20 @@ impl<'de, T: Json> de::DeserializeSeed<'de> for Seed<T> {
     }
 }
 
-/// 値を、JSON の文字列にする。
 pub fn to_string<T: Json>(v: &T) -> Result<String, serde_json::Error> {
     serde_json::to_string(&Ref(v))
 }
 
-/// 値を、JSON のバイト列にする。
 pub fn to_vec<T: Json>(v: &T) -> Result<Vec<u8>, serde_json::Error> {
     serde_json::to_vec(&Ref(v))
 }
 
-/// 値を、二つの空白で字下げした JSON の文字列にする（モジュール `cli` の表示が使う）。
+/// 空白 2 つ字下げの JSON 文字列へ変換する。
 pub(crate) fn to_string_pretty<T: Json>(v: &T) -> Result<String, serde_json::Error> {
     serde_json::to_string_pretty(&Ref(v))
 }
 
-/// JSON の文字列から、値を読む。値の後ろに、空白でないものが続けば、誤り。
+/// JSON 文字列から読む（後続に非空白があれば誤り）。
 pub fn from_str<T: Json>(s: &str) -> Result<T, serde_json::Error> {
     let mut d = serde_json::Deserializer::from_str(s);
     let v = T::read(&mut d)?;
@@ -91,15 +72,13 @@ pub fn from_str<T: Json>(s: &str) -> Result<T, serde_json::Error> {
     Ok(v)
 }
 
-/// JSON のバイト列から、値を読む。値の後ろに、空白でないものが続けば、誤り。
+/// JSON バイト列から読む（後続に非空白があれば誤り）。
 pub fn from_slice<T: Json>(b: &[u8]) -> Result<T, serde_json::Error> {
     let mut d = serde_json::Deserializer::from_slice(b);
     let v = T::read(&mut d)?;
     d.end()?;
     Ok(v)
 }
-
-// ---- 基底が出さない型 ----
 
 macro_rules! plain {
     ($($t:ty),*) => {$(
@@ -117,7 +96,7 @@ macro_rules! plain {
 
 plain!(String, bool);
 
-/// `float`: 数でない値（`NaN`、無限）は、書けない（誤りを返す。約束 `Base.JSON`）。
+/// `NaN`・無限大は書き出しエラーとする。
 impl Json for f64 {
     fn write<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         if !self.is_finite() {
@@ -131,7 +110,7 @@ impl Json for f64 {
     }
 }
 
-/// `int`: 整数の形の数（小数点も指数も持たない数）だけを、64 ビットの範囲で読む。`-0` は 0（約束 `Base.JSON`）。
+/// 小数点・指数を含まない 64 ビット整数のみ受理する（`-0` は `0`）。
 impl Json for i64 {
     fn write<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         s.serialize_i64(*self)
@@ -155,8 +134,7 @@ impl Json for i64 {
                 i64::try_from(v).map_err(|_| de::Error::invalid_value(de::Unexpected::Unsigned(v), &self))
             }
 
-            // キー `$serde_json::private::Number` 一つのオブジェクト（値は数の字。以下、数の表。`serde_json` の feature`arbitrary_precision`）: 64 ビットに入らない整数、`-0`、小数点か指数を持つ数が、この形で届く。
-            // 整数の形の字だけを読む
+            // `arbitrary_precision` 経由で届く i64 範囲外の整数・`-0`・小数/指数付き数値から整数形のみ受理する。
             fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<i64, A::Error> {
                 if a.next_key::<String>()?.as_deref() != Some(NUMBER_KEY) {
                     return Err(de::Error::invalid_type(de::Unexpected::Map, &self));
@@ -171,7 +149,7 @@ impl Json for i64 {
     }
 }
 
-// 文字列の形を持つ型（日時）: 表示の形で書き、parse で読む。
+// 文字列表現（日時など）を `Display` / `parse` で読み書きする。
 macro_rules! text {
     ($($t:ty: $name:literal),*) => {$(
         impl Json for $t {
@@ -199,8 +177,7 @@ impl Json for Duration {
     }
 }
 
-/// `unknown` の値。`null` は、値がないことなので、読めない値（省略可能な `unknown` は、`Option` が、先に `None` と読む）。
-/// 同じキーを二度持つオブジェクト（入れ子の中も）は、後の値を読む。
+/// `unknown` 値（`null` は不可。入れ子を含め重複キーは後勝ち）。
 impl Json for serde_json::Value {
     fn write<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         serde::Serialize::serialize(self, s)
@@ -225,7 +202,7 @@ impl<T: Json> Json for Box<T> {
     }
 }
 
-/// `None` は、`null` と書く（フィールドの `None` は、[`write_optional`] が、キーごと省く）。`null` は、`None` と読む。
+/// `None` は `null`（フィールドでは [`write_optional`] がキーごと省略）。
 impl<T: Json> Json for Option<T> {
     fn write<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         match self {
@@ -261,7 +238,7 @@ impl<T: Json> Json for Option<T> {
     }
 }
 
-/// `null` も、空の配列と読む。
+/// `null` も空配列として読む。
 impl<T: Json> Json for Vec<T> {
     fn write<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut seq = s.serialize_seq(Some(self.len()))?;
@@ -302,7 +279,7 @@ impl<T: Json> Json for Vec<T> {
     }
 }
 
-/// インデックスの model の表。キーは、キーの型の文字列。同じキーが二度あれば、後の値を読む。
+/// インデックス model（キーは文字列表現、重複キーは後勝ち）。
 impl<K: Json + Ord, T: Json> Json for BTreeMap<K, T> {
     fn write<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = s.serialize_map(Some(self.len()))?;
@@ -324,7 +301,7 @@ impl<K: Json + Ord, T: Json> Json for BTreeMap<K, T> {
 
             fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<BTreeMap<K, T>, A::Error> {
                 let mut out = BTreeMap::new();
-                // キーは、字の並びで受けてから、キーの型で読む（JSON の文字列から読んでも、預かった値から読んでも、同じ読み方）
+                // 文字列として受けてからキー型で読む（入力元によらず同一の読み方に揃える）。
                 while let Some(key) = a.next_key::<String>()? {
                     let k = K::read(TreeKey(&key)).map_err(de::Error::custom)?;
                     out.insert(k, a.next_value_seed(Seed::<T>(PhantomData))?);
@@ -337,15 +314,12 @@ impl<K: Json + Ord, T: Json> Json for BTreeMap<K, T> {
     }
 }
 
-// ---- リテラルの JSON ----
-
-// 生成したコードが書いたリテラルの JSON（`"\"core\""`、`"2"`、`"true"`）を、値にする。
-// JSON として読めなければ、`None`（生成したコードの誤り。どの値とも、同じにならない）。
+// リテラル JSON を値にする（不正 JSON は `None` でどの値とも不一致）。
 fn literal(json: &str) -> Option<serde_json::Value> {
     serde_json::from_str(json).ok()
 }
 
-// 値が、リテラルと同じか。数は、10 進の数の値として、丸めずに比べる（[`number_key`]。約束 `Base.JSON` の、リテラルの型の行）: `2` は、`2.0` とも `2e0` とも同じで、`2.0000000000000001` とは違う。
+// 数値は丸めず 10 進値として厳密比較する（`2` == `2.0` == `2e0`、`2` != `2.0000000000000001`）。
 fn same(v: &serde_json::Value, json: &str) -> bool {
     let Some(want) = literal(json) else {
         return false;
@@ -358,9 +332,7 @@ fn same(v: &serde_json::Value, json: &str) -> bool {
     }
 }
 
-// JSON の数の字 `n` を、値で比べるための形にする: 符号、頭と末尾の 0 を落とした数字の並び、10 の指数。同じ値の数は、同じ形に
-// なる（`2`、`2.0`、`20e-1` は、どれも `+2e0`）。0 は、符号によらず `0`。指数が 64 ビットの整数に入らず、数字が残れば、`None`
-// （どの値とも、同じにしない）。plugins/go/runtime の json.go の jsonNumberKey と、同じ計算。
+// JSON 数値を正規形（符号＋有効数字＋10 進指数、`0` は `"0"`）へ変換する。指数が i64 範囲外なら `None`。
 fn number_key(n: &str) -> Option<String> {
     let (sign, n) = match n.strip_prefix('-') {
         Some(rest) => ("-", rest),
@@ -380,24 +352,20 @@ fn number_key(n: &str) -> Option<String> {
         exp.strip_prefix('+').unwrap_or(exp).parse().ok()?
     };
     let trimmed = digits.trim_end_matches('0');
-    // 指数を、小数部の桁の分だけ下げ、落とした末尾の 0 の分だけ上げる（64 ビットを超えたら、None）
+    // 指数を小数部桁数だけ下げ、削った末尾 0 の分だけ上げる。
     let shift = (digits.len() - trimmed.len()) as i64 - frac.len() as i64;
     Some(format!("{sign}{trimmed}e{}", e.checked_add(shift)?))
 }
 
-// ---- model を書く ----
-
-/// model のオブジェクトを、書き始める。
 pub fn begin_object<S: Serializer>(s: S) -> Result<S::SerializeMap, S::Error> {
     s.serialize_map(None)
 }
 
-/// 省略可能でないフィールドを書く。
 pub fn write_field<M: SerializeMap, T: Json>(m: &mut M, key: &'static str, v: &T) -> Result<(), M::Error> {
     m.serialize_entry(key, &Ref(v))
 }
 
-/// 省略可能なフィールドを書く。値がなければ、キーを書かない。
+/// 省略可能フィールドを書く（`None` はキーごと省略）。
 pub fn write_optional<M: SerializeMap, T: Json>(m: &mut M, key: &'static str, v: &Option<T>) -> Result<(), M::Error> {
     match v {
         Some(v) => m.serialize_entry(key, &Ref(v)),
@@ -405,7 +373,6 @@ pub fn write_optional<M: SerializeMap, T: Json>(m: &mut M, key: &'static str, v:
     }
 }
 
-/// リテラルの型のフィールドを書く。`json` は、リテラルの JSON。
 pub fn write_literal<M: SerializeMap>(m: &mut M, key: &'static str, json: &'static str) -> Result<(), M::Error> {
     match literal(json) {
         Some(v) => m.serialize_entry(key, &v),
@@ -413,12 +380,10 @@ pub fn write_literal<M: SerializeMap>(m: &mut M, key: &'static str, json: &'stat
     }
 }
 
-/// model のオブジェクトを、書き終える。
 pub fn end_object<M: SerializeMap>(m: M) -> Result<M::Ok, M::Error> {
     m.end()
 }
 
-/// リテラルの型のアームの値を書く。`json` は、リテラルの JSON。
 pub fn write_literal_value<S: Serializer>(s: S, json: &'static str) -> Result<S::Ok, S::Error> {
     match literal(json) {
         Some(v) => serde::Serialize::serialize(&v, s),
@@ -426,19 +391,14 @@ pub fn write_literal_value<S: Serializer>(s: S, json: &'static str) -> Result<S:
     }
 }
 
-// ---- model を読む ----
-
-/// model が実装する: キーごとの読み方。基底が、model ごとに `impl` を出す。
+/// model のキーごとの読み取り。
 pub trait Object: Sized {
-    /// model の FQN。読めない値の誤りの文に出る。
     const NAME: &'static str;
 
-    /// オブジェクトのキーを、順に読んで、値を作る。
     fn read_fields<'de, A: MapAccess<'de>>(a: A) -> Result<Self, A::Error>;
 }
 
-/// model を読む。JSON が、オブジェクトでなければ、読めない値。同じキーが二度あれば、後の値を読む（`read_fields` が、キーが
-/// 出るたびに、値を、フィールドの型で読み、前の値を置き換える。前の値も、型に合わなければ、読めない値）。
+/// model を読む（重複キーは後勝ちで上書きし、上書き前の値も型検証する）。
 pub fn read_object<'de, T: Object, D: Deserializer<'de>>(d: D) -> Result<T, D::Error> {
     struct V<T>(PhantomData<T>);
 
@@ -457,17 +417,15 @@ pub fn read_object<'de, T: Object, D: Deserializer<'de>>(d: D) -> Result<T, D::E
     d.deserialize_map(V(PhantomData))
 }
 
-/// 次のキーを読む。もうなければ `None`。
 pub fn next_key<'de, A: MapAccess<'de>>(a: &mut A) -> Result<Option<String>, A::Error> {
     a.next_key::<String>()
 }
 
-/// いま読んだキーの値を、フィールドの型で読む。
 pub fn read_field<'de, A: MapAccess<'de>, T: Json>(a: &mut A) -> Result<T, A::Error> {
     a.next_value_seed(Seed::<T>(PhantomData))
 }
 
-/// いま読んだキーの値が、リテラル `json` と同じことを確かめる。違えば、読めない値。
+/// 値がリテラル `json` と一致するか検証する。
 pub fn read_literal<'de, A: MapAccess<'de>>(a: &mut A, key: &'static str, json: &'static str) -> Result<bool, A::Error> {
     let v: serde_json::Value = a.next_value()?;
     if same(&v, json) {
@@ -477,17 +435,14 @@ pub fn read_literal<'de, A: MapAccess<'de>>(a: &mut A, key: &'static str, json: 
     }
 }
 
-/// いま読んだキーの値を、読み飛ばす。
 pub fn skip<'de, A: MapAccess<'de>>(a: &mut A) -> Result<(), A::Error> {
     a.next_value::<de::IgnoredAny>().map(|_| ())
 }
 
-/// 省略可能でないフィールドの値を取り出す。キーがなかったなら、読めない値。
 pub fn required<T, E: de::Error>(v: Option<T>, key: &'static str) -> Result<T, E> {
     v.ok_or_else(|| de::Error::custom(format!("キー {key} がない")))
 }
 
-/// リテラルの型のフィールドのキーが、あったことを確かめる。なかったなら、読めない値。
 pub fn required_literal<E: de::Error>(seen: bool, key: &'static str) -> Result<(), E> {
     if seen {
         Ok(())
@@ -496,23 +451,16 @@ pub fn required_literal<E: de::Error>(seen: bool, key: &'static str) -> Result<(
     }
 }
 
-// ---- union を読む ----
-
-/// union のアームの見分け方（`language.contracts.Base.UnionJSON`）。
+/// union のアーム判別方法。
 #[derive(Debug, Clone, Copy)]
 pub enum Arm {
-    /// リテラルの型のアーム: JSON が、このリテラルと同じ値。
     Literal(&'static str),
-    /// 印を持つ union の、model のアーム: 印のキーの値が、このリテラルと同じ。
     Tag(&'static str, &'static str),
-    /// 印を持たない union の、model のアーム: 決め手のキーが、一つでもある。
     Keys(&'static [&'static str]),
 }
 
-// 読んだままの JSON の値。オブジェクトは、キーと値を、書いてあった順に、同じキーが二度あっても、そのまま持つ: 型に照らして
-// 読むとき（[`read_object`]、インデックスの model、`unknown`）に、後の値が、前の値を置き換える。
+// 重複キーを順序ごと保持する中間 JSON ツリー（型読み取り時に後勝ち解決するため）。
 enum Tree {
-    // オブジェクトでも配列でもない値（文字列、数、真偽、null）
     Leaf(serde_json::Value),
     Array(Vec<Tree>),
     Object(Vec<(String, Tree)>),
@@ -577,8 +525,7 @@ impl Tree {
                 let mut entries = Vec::new();
                 while let Some(key) = a.next_key::<String>()? {
                     if entries.is_empty() && key == NUMBER_KEY {
-                        // `serde_json` の feature `arbitrary_precision`: 数が、このキー一つの表として届く。
-                        // 数に戻す（`serde_json::Value` の読み方と、同じ）
+                        // `arbitrary_precision` の数値表現を数値へ復元する。
                         let text: String = a.next_value()?;
                         return match text.parse::<serde_json::Number>() {
                             Ok(n) => Ok(Tree::Leaf(serde_json::Value::Number(n))),
@@ -594,7 +541,7 @@ impl Tree {
         d.deserialize_any(V)
     }
 
-    // `unknown` の値にする。同じキーを二度持つオブジェクト（入れ子の中も）は、後の値を残す。
+    // 入れ子を含め重複キーを後勝ちで畳んで `unknown` 値にする。
     fn unknown<E: de::Error>(self) -> Result<serde_json::Value, E> {
         match self {
             Tree::Leaf(v) => Ok(v),
@@ -612,13 +559,12 @@ impl Tree {
         }
     }
 
-    // オブジェクトの、キー `key` の値。同じキーが二度あれば、後の値。
+    // 重複キーは最後の値を返す。
     fn get<'a>(entries: &'a [(String, Tree)], key: &str) -> Option<&'a Tree> {
         entries.iter().rfind(|(k, _)| k == key).map(|(_, v)| v)
     }
 }
 
-// `serde_json` の feature `arbitrary_precision`で、数が届く表の、キー。
 const NUMBER_KEY: &str = "$serde_json::private::Number";
 
 struct TreeSeed;
@@ -631,7 +577,6 @@ impl<'de> de::DeserializeSeed<'de> for TreeSeed {
     }
 }
 
-// 葉（文字列、数、真偽、null）を、型を名指しして読む頼みは、`serde_json::Value` の、同じ頼みに渡す。
 macro_rules! leaf_as_value {
     ($($method:ident)*) => {$(
         fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
@@ -643,8 +588,7 @@ macro_rules! leaf_as_value {
     )*};
 }
 
-// 預かった値から、読む。`serde_json::Value` から読むときと、同じ値に読める: 違うのは、オブジェクトが、
-// 同じキーを二度持てること（[`TreeEntries`] が、書いてあった順に、すべて渡す）だけ。
+// 重複キーを保持したまま `Tree` を再デシリアライズする。
 impl<'de> Deserializer<'de> for &'de Tree {
     type Error = serde_json::Error;
 
@@ -671,7 +615,6 @@ impl<'de> Deserializer<'de> for &'de Tree {
         v.visit_newtype_struct(self)
     }
 
-    // enum は、ヴァリアントの名前の文字列か、ヴァリアントの名前をキーにした、キー一つのオブジェクト。
     fn deserialize_enum<V: Visitor<'de>>(
         self,
         name: &'static str,
@@ -694,8 +637,7 @@ impl<'de> Deserializer<'de> for &'de Tree {
         deserialize_char deserialize_str deserialize_string deserialize_bytes deserialize_byte_buf deserialize_unit
     }
 
-    // オブジェクトを読む頼み（model、インデックスの model）に、預かった数は、渡さない: `number_any` は、数を、数の表（`visit_map`）
-    // として渡すことがあり、オブジェクトを読む側が、それを、キー一つのオブジェクトとして受けてしまう。
+    // `number_any` は数値を `visit_map` として渡すため、マップ要求には数値を渡さない。
     fn deserialize_map<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
         match self {
             Tree::Leaf(serde_json::Value::Number(_)) => Err(de::Error::invalid_type(de::Unexpected::Other("数"), &v)),
@@ -708,9 +650,7 @@ impl<'de> Deserializer<'de> for &'de Tree {
     }
 }
 
-// 預かった数を、`serde_json` が、JSON の文字列から読むときと、同じ頼み方で渡す: 64 ビットに入る整数の形（`-0` を除く）は、
-// 整数として、ほかは、字の並びのまま、数の表として。`serde_json::Number` の読み方に任せると、`-0` が `0` に、
-// 範囲を超える整数が 128 ビットの整数になり、字の並びが変わる。
+// i64 範囲の通常整数（`-0` 除く）は整数として、それ以外は数値マップとして渡し字並びを保つ。
 fn number_any<'de, V: Visitor<'de>>(n: &serde_json::Number, v: V) -> Result<V::Value, serde_json::Error> {
     let text = n.to_string();
     if let Ok(u) = text.parse::<u64>() {
@@ -724,7 +664,6 @@ fn number_any<'de, V: Visitor<'de>>(n: &serde_json::Number, v: V) -> Result<V::V
     v.visit_map(de::value::MapDeserializer::new(std::iter::once((NUMBER_KEY, text))))
 }
 
-// キー一つのオブジェクトで書いた enum の値: キーが、ヴァリアントの名前。
 struct TreeEnum<'de> {
     variant: &'de str,
     value: &'de Tree,
@@ -811,7 +750,7 @@ impl<'de> MapAccess<'de> for TreeEntries<'de> {
     }
 }
 
-// キーを、数として読む頼み: キーの文字を、JSON の数として読んで渡す。数の前後に、ほかの字があれば、読めない値。
+// キー文字列を JSON 数値として厳密に読む（前後に余分な文字があれば誤り）。
 macro_rules! key_as_number {
     ($($method:ident)*) => {$(
         fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
@@ -827,14 +766,13 @@ macro_rules! key_as_number {
     )*};
 }
 
-// 預かったオブジェクトのキー。`serde_json::Value` のオブジェクトのキーと、同じに読める: 文字列のほか、
-// 数、真偽、省略可能、一つの値を包む構造体、enum（ヴァリアントの名前）として読む頼みに、答える。
+// 預かったオブジェクトのキーを `serde_json::Value` 互換で各種型へ読み替える。
 struct TreeKey<'de>(&'de str);
 
 impl<'de> Deserializer<'de> for TreeKey<'de> {
     type Error = serde_json::Error;
 
-    // 数の字のキーは、JSON の数として渡す（整数のキーを、`i64` の `Json::read` が読む）。ほかは、文字列
+    // 数値形式のキーは JSON 数値として渡し（`i64` キー向け）、それ以外は文字列とする。
     fn deserialize_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
         let starts = matches!(self.0.as_bytes().first(), Some(b'0'..=b'9' | b'-'));
         if starts && !self.0.ends_with([' ', '\t', '\n', '\r']) && self.0.parse::<serde_json::Number>().is_ok() {
@@ -871,7 +809,7 @@ impl<'de> Deserializer<'de> for TreeKey<'de> {
         }
     }
 
-    // キーに、null は、ない。
+    // キーに `null` は来ない。
     fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
         v.visit_some(self)
     }
@@ -894,18 +832,15 @@ impl<'de> Deserializer<'de> for TreeKey<'de> {
     }
 }
 
-/// 一度、預かった JSON の値。アームを決めてから、そのアームの型で読む。同じキーを二度持つオブジェクトも、そのまま預かり、
-/// アームの型で読むときに、後の値を読む。
+/// union 判別のため一時保持した JSON 値（重複キーもそのまま保持）。
 pub struct Buffered(Tree);
 
-/// JSON の値を、預かる。
 pub fn buffer<'de, D: Deserializer<'de>>(d: D) -> Result<Buffered, D::Error> {
     Tree::read(d).map(Buffered)
 }
 
 impl Buffered {
-    /// 預かった値のアームを、`arms`（union の宣言の順）の中の番号で返す。決まらなければ、読めない値。`name` は、union の FQN。
-    /// 同じキーが二度あれば、後の値で決める。
+    /// 宣言順のアーム番号を返す（重複キーは後勝ちで判別）。
     pub fn arm<E: de::Error>(&self, name: &'static str, arms: &[Arm]) -> Result<usize, E> {
         let hit = match &self.0 {
             Tree::Object(o) => {
@@ -925,18 +860,16 @@ impl Buffered {
         hit.ok_or_else(|| self.unreadable(name))
     }
 
-    /// 預かった値を、型 `T` で読む。
     pub fn read<T: Json, E: de::Error>(&self) -> Result<T, E> {
         T::read(&self.0).map_err(de::Error::custom)
     }
 
-    /// 読めない値の誤り。`name` は、union の FQN。
     pub fn unreadable<E: de::Error>(&self, name: &'static str) -> E {
         de::Error::custom(format!("{name}: アームが決まらない"))
     }
 }
 
-/// JSON から読めない union（`Base.UnionJSON` の条件を満たさないもの）の `read` の本体。いつも、読めない値。
+/// JSON から読めない union 用に常にエラーを返す。
 pub fn unreadable<'de, T, D: Deserializer<'de>>(d: D, name: &'static str) -> Result<T, D::Error> {
     let _ = d;
     Err(de::Error::custom(format!("{name}: JSON から読めない union")))

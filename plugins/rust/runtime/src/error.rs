@@ -1,21 +1,14 @@
-//! 失敗の型: 仕様の例外（[`Exception`]）と、それを運ぶ [`Error`]、op の結果の分類（[`classify`]）。
+//! 仕様の例外（[`Exception`]）・実行時エラー（[`Error`]）・述語分類（[`classify`]）。
 
 use std::any::Any;
 use std::fmt;
 
-/// 仕様の例外（`exception`）の型が、実装する。基底が、例外ごとに `impl` を出す。
-///
-/// 実装した型の値は、`.into()` で [`Error`] になる。
+/// 仕様の例外型が実装する trait（`.into()` で [`Error`] に変換できる）。
 pub trait Exception: Any {
-    /// 例外の FQN（`type.EmailTaken`）。
     fn fqn(&self) -> &'static str;
 }
 
-/// 生成したコードの関数が返す失敗。
-///
-/// 表示は、例外の FQN だけ: `Display` は、約束 language.contracts.Base.ExceptionDisplay の言う、標準の表示。`Debug` も、同じ
-/// （RUST_REQ4）。
-/// 引数は、例外の型を取り出して（[`Error::downcast_ref`]）読む。
+/// 生成コードの関数が返す失敗（`Display`・`Debug` は例外の FQN のみ出力。RUST_REQ4）。
 pub struct Error(Kind);
 
 enum Kind {
@@ -27,19 +20,16 @@ enum Kind {
 }
 
 impl Error {
-    /// 仕様の例外でない失敗（入出力の失敗など）を包む。
+    /// 仕様外の失敗（I/O エラーなど）を包む。
     pub fn other<E: std::error::Error + 'static>(e: E) -> Error {
         Error(Kind::Other(Box::new(e)))
     }
 
-    /// 作ったままの中身の失敗: 人が、まだ中身を書いていない関数が、呼ばれた。`fqn` は、葉の op の FQN か、`<分類の FQN>.<ケース>`。
-    /// 生成したコードの、人だけが実装する trait の既定の中身が返す（RUST_REQ7）。
-    /// 仕様の例外ではない。
+    /// 未実装の葉・述語が呼ばれたときの失敗（仕様の例外ではない。RUST_REQ7）。
     pub fn unwritten(fqn: &'static str) -> Error {
         Error(Kind::Unwritten(fqn))
     }
 
-    /// 作ったままの中身の失敗なら、その関数の FQN（[`Error::unwritten`] に渡したもの）。
     pub fn unwritten_fqn(&self) -> Option<&'static str> {
         match &self.0 {
             Kind::Unwritten(fqn) => Some(fqn),
@@ -47,7 +37,6 @@ impl Error {
         }
     }
 
-    /// 仕様の例外なら、その FQN。
     pub fn fqn(&self) -> Option<&'static str> {
         match &self.0 {
             Kind::Exception(e) => Some(e.fqn()),
@@ -55,7 +44,6 @@ impl Error {
         }
     }
 
-    /// 仕様の例外 `E` なら、その値。
     pub fn downcast_ref<E: Exception>(&self) -> Option<&E> {
         match &self.0 {
             Kind::Exception(e) => (&**e as &dyn Any).downcast_ref::<E>(),
@@ -63,7 +51,6 @@ impl Error {
         }
     }
 
-    /// 分類の誤りなら、その値。
     pub fn classification(&self) -> Option<&ClassificationError> {
         match &self.0 {
             Kind::Classification(e) => Some(e),
@@ -71,7 +58,6 @@ impl Error {
         }
     }
 
-    /// 効果の入口の確かめの失敗なら、その値。
     pub fn case(&self) -> Option<&CaseError> {
         match &self.0 {
             Kind::Case(e) => Some(e),
@@ -79,7 +65,6 @@ impl Error {
         }
     }
 
-    /// [`Error::other`] で包んだ失敗なら、その値。
     pub fn source_other(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match &self.0 {
             Kind::Other(e) => Some(&**e),
@@ -132,12 +117,11 @@ impl fmt::Debug for Error {
     }
 }
 
-/// 分類の誤り: 値が、分類 `classify` のケースの、ちょうど一つに、当たらなかった。仕様の例外ではない。
+/// 分類ケースにちょうど 1 つ当てはまらなかった誤り（仕様の例外ではない）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClassificationError {
-    /// 分類の FQN。
     pub classify: &'static str,
-    /// 当たったケースの、仕様での名前（宣言順）。空なら、どのケースにも当たらなかった。
+    /// 当たったケース名（宣言順。空なら未一致）。
     pub hits: Vec<&'static str>,
 }
 
@@ -151,18 +135,13 @@ impl fmt::Display for ClassificationError {
     }
 }
 
-/// 効果の入口の確かめの失敗: 絞り込んだ引数が、言ったとおりのケースになかった。仕様の例外ではない。
+/// 効果入口の絞り込みケース検証の失敗（仕様の例外ではない）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CaseError {
-    /// 効果の FQN。
     pub effect: &'static str,
-    /// 仕様の引数名。
     pub param: &'static str,
-    /// 分類の FQN。
     pub classify: &'static str,
-    /// 引数の型が言ったケースの、仕様での名前。
     pub want: &'static [&'static str],
-    /// 判定が返したケースの、仕様での名前。
     pub got: &'static str,
 }
 
@@ -180,10 +159,7 @@ impl fmt::Display for CaseError {
     }
 }
 
-/// 述語で決まる分類の判定。
-///
-/// `cases` は、ケースごとの三つ組（仕様での名前、返す値、述語の結果）。失敗した述語があれば、最初の失敗を返す。
-/// なければ、真がちょうど一つなら、そのケースの値を返し、0 か、二つ以上なら、[`ClassificationError`] を返す。
+/// 述語による分類判定。失敗した述語があれば最初の失敗を返し、真が 1 つ以外なら [`ClassificationError`] を返す。
 pub fn classify<K, const N: usize>(classify: &'static str, cases: [(&'static str, K, Result<bool, Error>); N]) -> Result<K, Error> {
     let mut hits = Vec::new();
     let mut hit = None;

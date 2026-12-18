@@ -1,15 +1,13 @@
-//! 診断の並べ方と、診断の並びが決める終わり方（`Verdict`）。
+//! 診断の並び替えと終了判定（`Verdict`）。
 
 use hozo_common::generated::{Diagnostic, Severity};
 
 use crate::generated;
 
-/// 葉の実装。
 pub(crate) struct InOrder;
 
 impl generated::Leaves for InOrder {
-    /// 設定の診断、語彙を選ぶときの診断、仕様の診断を、この順に並べてから、診断順序の鍵で安定に並べる:
-    /// 鍵がすべて同じ診断は、並べる前の順のまま。
+    /// 設定・語彙・仕様の順に結合し、診断順序の鍵で安定ソートする。
     fn in_order(
         &self,
         config: &Vec<Diagnostic>,
@@ -22,15 +20,13 @@ impl generated::Leaves for InOrder {
     }
 }
 
-/// 並べる鍵: ファイルの順、位置（ないものが先、次に、始まりの行と列）、コード、メッセージ。
-/// 重さと、範囲の終わりは、入らない。文字列の順は、バイトごとの順。
+/// ソート鍵（ファイル順・開始位置・コード・メッセージ。重さと終了位置は含まない）。
 fn key(d: &Diagnostic) -> (FileOrder<'_>, Option<(i64, i64)>, &str, &str) {
     let start = d.range.as_ref().map(|r| (r.start.line, r.start.col));
     (file_order(d.file.as_deref()), start, &d.code, &d.message)
 }
 
-/// ファイルの順: ファイルのない診断、ユーザーのファイル、語彙のファイル（`hozo:` で始まる）。
-/// その中は、パスの辞書順。
+/// ファイル順（ファイルなし→ユーザーファイル→`hozo:` 語彙ファイル、同一区分内は辞書順）。
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 enum FileOrder<'a> {
     None,
@@ -67,7 +63,7 @@ pub(crate) fn is_error(d: &Diagnostic) -> bool {
     d.severity == Severity::Error
 }
 
-/// error の診断のうち、コードが `CFG_REQ` か `MAN_REQ` で始まるものがある。
+/// `CFG_REQ` または `MAN_REQ` の error 診断が含まれるか。
 fn has_config_error(v: &[Diagnostic]) -> bool {
     v.iter()
         .any(|d| is_error(d) && (d.code.starts_with("CFG_REQ") || d.code.starts_with("MAN_REQ")))

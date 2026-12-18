@@ -1,14 +1,7 @@
-//! 配線の本体を、入れ子の中のブロックまで、一度読み、木を作る。設計は
-//! `spec/analyzer.hozo` の `Requirement.ANALYZER_REQ4`、`Requirement.ANALYZER_REQ13`、`Requirement.ANALYZER_REQ14`、
-//! `Requirement.ANALYZER_REQ15`。
+//! 配線本体の構文解析と誤り収集（ANALYZER_REQ4・ANALYZER_REQ13〜ANALYZER_REQ15）。
 //!
-//! - 要素（文とアーム）の区切りは、範囲（`Chunk.body`）のとおり。要素の頭（修飾、先端、終端）と、ブロックの要素の並びは、
-//!   判定の葉 `validBody` が確かめる（[`element_failure`]、[`sequence_failure`]）。読む側（[`Wiring`]）は、単位ごとに判定を
-//!   求め、誤りを足す。
-//! - 誤りは、読んだ順に足す: 並びを外した要素の所で、そのブロックの並びの誤り、その要素の先端の誤り、中のブロックの誤り、終端の
-//!   誤り、ブロックの終わりで、要素の数が足りない誤り（ブロックを閉じる `}`）の順。`catch` のない `try` の所は、`try` の
-//!   ブロックを読んだ後ろ。
-//! - 要素の先端の誤りか、終端の誤りかは、読む側が、先端を読めたかで分ける。
+//! 誤りは読み取り順（並び外れの要素→先端→内側ブロック→終端→ブロック末尾の要素不足）で記録し、
+//! 先端の誤りか終端の誤りかは先端を読めたかで区別する。
 
 use hozo_common::generated::Range;
 
@@ -25,14 +18,10 @@ use crate::lexeme::{lexeme, Lexeme};
 use crate::ranges::{first_token, Chunk};
 use crate::valid::{ElementKind, Judge, SequenceKind, Unit};
 
-// ---- 位置 ----
-
-/// 範囲の本体を閉じる `}`。閉じていなければ、終端の、並びの終わりを表す字句。
 fn closing(chunk: &Chunk) -> &Token {
     chunk.tail.rest().first().unwrap_or(chunk.tail.end())
 }
 
-/// 範囲の、最後の字句: 終端の最後。終端に字句がなければ、先端の最後。
 fn last_token(chunk: &Chunk) -> &Token {
     chunk
         .tail
@@ -42,7 +31,6 @@ fn last_token(chunk: &Chunk) -> &Token {
         .unwrap_or(chunk.tail.end())
 }
 
-/// 範囲の本体の `range`: 先端の最後の `{` から、本体を閉じる `}` まで。
 fn braces(chunk: &Chunk) -> Range {
     span(
         chunk.head.rest().last().unwrap_or(chunk.head.end()),
@@ -50,12 +38,10 @@ fn braces(chunk: &Chunk) -> Range {
     )
 }
 
-/// 先端の頭の語。先端に字句がなければ、空。
 fn head_word(chunk: &Chunk) -> &str {
     chunk.head.rest().first().map_or("", |token| &token.text)
 }
 
-/// 先端が、本体を開く `{` で終わるか。
 fn opens(chunk: &Chunk) -> bool {
     chunk
         .head
@@ -64,18 +50,15 @@ fn opens(chunk: &Chunk) -> bool {
         .is_some_and(|token| token.text == "{")
 }
 
-// ---- 式（`Expr`、`Call`、`Atom`、`Primary`、`Throw`） ----
-
 fn is_name(r: &Reader<'_>) -> bool {
     matches!(r.kind(), Lexeme::Ident | Lexeme::Name)
 }
 
-/// 名前の字句のすぐ後ろが `(` なら、`Call`。
 fn is_call(r: &Reader<'_>) -> bool {
     is_name(r) && r.ahead(1).text == "("
 }
 
-/// `RecordField`: 名前のすぐ後ろが `:` なら、名前（予約語も書ける）と値。ほかは、値を省いた形。
+/// `:` が続けば名前と値（予約語名可）、それ以外は値省略形。
 fn record_field(r: &mut Reader<'_>) -> Checked<RecordField> {
     if r.ahead(1).text == ":" {
         let name = r
@@ -90,7 +73,7 @@ fn record_field(r: &mut Reader<'_>) -> Checked<RecordField> {
     }
 }
 
-/// `open` から `close` までの、`,` で区切った要素。最後の要素の後ろにも、`,` を書ける。戻り値は、要素と、囲みの位置。
+/// 囲み内の `,` 区切り要素（末尾 `,` 可）。
 fn delimited<'a, T>(
     r: &mut Reader<'a>,
     close: &str,
@@ -109,7 +92,6 @@ fn delimited<'a, T>(
     Ok((elements, span(open, last)))
 }
 
-/// `Primary`。
 fn primary(r: &mut Reader<'_>) -> Checked<Primary> {
     let text = r.peek().text.as_str();
     match r.kind() {
@@ -133,7 +115,6 @@ fn primary(r: &mut Reader<'_>) -> Checked<Primary> {
     }
 }
 
-/// `Atom`: `??` で区切った `Primary` の並び。
 fn atom(r: &mut Reader<'_>) -> Checked<Atom> {
     let mut terms = vec![primary(r)?];
     while r.eat("??")? {
@@ -142,7 +123,6 @@ fn atom(r: &mut Reader<'_>) -> Checked<Atom> {
     Ok(Atom { terms })
 }
 
-/// `,` で区切った、一つ以上の `Atom`。
 fn atoms(r: &mut Reader<'_>) -> Checked<Vec<Atom>> {
     let mut found = vec![atom(r)?];
     while r.eat(",")? {
@@ -151,7 +131,6 @@ fn atoms(r: &mut Reader<'_>) -> Checked<Vec<Atom>> {
     Ok(found)
 }
 
-/// `Call`。丸括弧は、空でもよい。
 fn call(r: &mut Reader<'_>) -> Checked<Call> {
     let name = r.qualified()?;
     r.expect("(")?;
@@ -165,7 +144,6 @@ fn call(r: &mut Reader<'_>) -> Checked<Call> {
     })
 }
 
-/// `Throw`。丸括弧は、引数を一つ以上持つ。
 fn throw(r: &mut Reader<'_>) -> Checked<Throw> {
     let first = r.peek();
     r.expect("throw")?;
@@ -183,7 +161,6 @@ fn throw(r: &mut Reader<'_>) -> Checked<Throw> {
     })
 }
 
-/// `Call` か `Atom`。
 fn call_or_atom(r: &mut Reader<'_>) -> Checked<Expr> {
     if is_call(r) {
         Ok(Expr::Call(call(r)?))
@@ -192,9 +169,6 @@ fn call_or_atom(r: &mut Reader<'_>) -> Checked<Expr> {
     }
 }
 
-// ---- 文とアームの先端 ----
-
-/// `match` の頭: `match` から、アームの並びを開く `{` まで。
 struct MatchHead {
     first: Token,
     subject: Option<Atom>,
@@ -218,7 +192,6 @@ fn match_head(r: &mut Reader<'_>) -> Checked<MatchHead> {
     })
 }
 
-/// 値を持つ文の、値を受ける所。
 enum Slot {
     Val(ValName),
     Assign(Token),
@@ -227,7 +200,6 @@ enum Slot {
 }
 
 impl Slot {
-    /// 値 `value` を受けた文の形。
     fn form(self, value: Expr) -> StmtForm {
         match self {
             Slot::Val(name) => StmtForm::Val(ValDecl {
@@ -241,10 +213,8 @@ impl Slot {
     }
 }
 
-/// 文の先端を読んだ結果。本体（`Chunk.body`）を持つ文は、本体を読んでから、文の形になる。
 enum StmtHead {
     Done(Box<StmtForm>),
-    /// `match` の文（値を受ける所がない）か、`match` を値に持つ文
     Match(Option<Slot>, MatchHead),
     Disjoint,
     For {
@@ -254,7 +224,7 @@ enum StmtHead {
     },
 }
 
-/// 値の位置（`ValDecl`、`Assign`、`Collect`、`return`）の式。`match` は、アームの並びを、範囲の本体に持つ。
+/// 値位置の式（`match` はアーム並びを範囲本体に持つ）。
 fn valued(slot: Slot, r: &mut Reader<'_>) -> Checked<StmtHead> {
     if r.is("match") {
         Ok(StmtHead::Match(Some(slot), match_head(r)?))
@@ -273,7 +243,7 @@ fn val_name(r: &mut Reader<'_>) -> Checked<ValName> {
     Ok(ValName { name, type_ })
 }
 
-/// `ValDecl`: 最初の `ValName` の後ろが `=` なら、値と一緒の宣言。ほかは、名前の並び。
+/// 最初の `ValName` の後ろが `=` なら初期化付き、それ以外は空宣言の並び。
 fn val_head(r: &mut Reader<'_>) -> Checked<StmtHead> {
     r.bump()?;
     let first = val_name(r)?;
@@ -293,7 +263,6 @@ fn val_head(r: &mut Reader<'_>) -> Checked<StmtHead> {
     }))))
 }
 
-/// `For` の頭: `for` から、ブロックを開く `{` まで。
 fn for_head(r: &mut Reader<'_>, disjoint: Option<Token>) -> Checked<StmtHead> {
     r.expect("for")?;
     r.expect("(")?;
@@ -310,8 +279,7 @@ fn for_head(r: &mut Reader<'_>, disjoint: Option<Token>) -> Checked<StmtHead> {
     })
 }
 
-/// 文の先端。文の種類は、頭の字句で決まる（`Requirement.ANALYZER_REQ14`）。`try`、`catch`、`throw` は、ここに来ない:
-/// 文の並びが読み分ける（[`Wiring::block`]）。
+/// 先頭字句で文種別を決める（ANALYZER_REQ14。`try`・`catch`・`throw` はブロック側で読み分ける）。
 fn stmt_head(r: &mut Reader<'_>) -> Checked<StmtHead> {
     let next = r.ahead(1).text.as_str();
     match r.peek().text.as_str() {
@@ -349,7 +317,6 @@ fn stmt_head(r: &mut Reader<'_>) -> Checked<StmtHead> {
     }
 }
 
-/// `catch` の頭: 受けた例外の名前と、`by` の後ろの分類の名前（書いていれば）。
 fn catch_head(r: &mut Reader<'_>) -> Checked<(Token, Option<Token>)> {
     r.expect("catch")?;
     r.expect("(")?;
@@ -364,16 +331,12 @@ fn catch_head(r: &mut Reader<'_>) -> Checked<(Token, Option<Token>)> {
     Ok((caught, classifier))
 }
 
-/// アームの先端を読んだ結果。
 struct ArmHead {
-    /// 受けるケースの名前。`else` のアームでは、ない
     cases: Option<Vec<Token>>,
-    /// アームの本体。`ArmBlock` は、範囲の本体を読んでから作るので、ない
     body: Option<ArmBody>,
 }
 
-/// `MatchArm` と `ElseArm` の先端。`=>` の後ろの `{` が、先端の最後の字句なら、`ArmBlock`（レコードリテラルの `{` は、対の `}`
-/// までが、先端に入っている）。
+/// `=>` 直後の `{` が先端末尾なら `ArmBlock`（レコードリテラルの `{}` は先端内に完結する）。
 fn arm_head(r: &mut Reader<'_>) -> Checked<ArmHead> {
     let cases = if r.eat("else")? {
         None
@@ -412,20 +375,14 @@ fn arm_head(r: &mut Reader<'_>) -> Checked<ArmHead> {
     Ok(ArmHead { cases, body })
 }
 
-// ---- 要素の頭と、ブロックの並びの判定（判定の葉 `validBody` が使う） ----
-
-/// 終端の、`}` の後ろに来る、要素の終わりの `;`。
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum End {
-    /// 要る
     Required,
-    /// 省ける
     Optional,
-    /// 書けない
     Absent,
 }
 
-/// 要素の、修飾と先端を読む。修飾があれば、その最初の字句が、違反。先端は、`parse` が読んで、並びが終わる。
+/// 要素の修飾（あれば違反）と先端を読む。
 fn unit_head<'a, T>(
     chunk: &'a Chunk,
     parse: impl FnOnce(&mut Reader<'a>) -> Checked<T>,
@@ -444,7 +401,6 @@ fn unit_head<'a, T>(
     }
 }
 
-/// 要素の終端を読む: 本体を持つ要素（`closes`）は、`}`。その後ろに、要素の終わりの `;`。
 fn unit_end(chunk: &Chunk, closes: bool, end: End) -> Checked {
     let mut r = Reader::new(&chunk.tail);
     if closes {
@@ -463,7 +419,7 @@ fn unit_end(chunk: &Chunk, closes: bool, end: End) -> Checked {
     r.done()
 }
 
-/// 文の終端: 本体を持つ文は `}` と、省ける `;`。ほかは、`;`。`;` を省けるのは、すぐ前の字句が `}` のときだけ。
+/// 文の終端（`;` を省けるのは直前が `}` の場合のみ）。
 fn statement_end(chunk: &Chunk, head: &StmtHead) -> (bool, End) {
     let closes = !matches!(head, StmtHead::Done(_));
     let braced = closes
@@ -475,18 +431,16 @@ fn statement_end(chunk: &Chunk, head: &StmtHead) -> (bool, End) {
     (closes, if braced { End::Optional } else { End::Required })
 }
 
-/// `try` とそのブロックの先端。
 fn try_head(r: &mut Reader<'_>) -> Checked {
     r.expect("try")?;
     r.expect("{")
 }
 
-/// `disjoint` のアームに書けない文の先端: いつも、違反。
 fn unarmed(r: &mut Reader<'_>) -> Checked {
     Err(r.fail("アームに書ける文（val、return、try、throw は、ブロックのアームの中に書く）"))
 }
 
-/// 配線のブロックの中の要素一つの頭（修飾、先端、終端）の、最初の誤り。中のブロックは、見ない。
+/// 配線ブロック内要素の頭の最初の誤り（内側ブロックは見ない）。
 pub(crate) fn element_failure(chunk: &Chunk, of: ElementKind) -> Option<Failure> {
     let checked = match of {
         ElementKind::Statement => unit_head(chunk, stmt_head).and_then(|head| {
@@ -514,15 +468,14 @@ pub(crate) fn element_failure(chunk: &Chunk, of: ElementKind) -> Option<Failure>
     checked.err()
 }
 
-/// 並びを外した要素の違反。来た字句 `found` が、読めない字句か、範囲を超えるリテラルなら、違反にしない: その字句を持つ要素の、
-/// 頭の誤りが、その字句を言う。
+/// 並び外れの違反（字句自体に誤りがある場合は要素の頭の誤りに譲る）。
 fn out_of_place(expected: &str, found: &Token) -> Option<Failure> {
     lexical(found)
         .ok()
         .map(|()| out_of_sequence(expected, found))
 }
 
-/// 配線のブロック一つ（`owner` の本体）の、要素の並びの、最初の誤り。ブロック一つにつき、最初の一つだけを見る。
+/// 配線ブロック内の並びの最初の誤り（1 ブロックにつき最初の 1 件のみ）。
 pub(crate) fn sequence_failure(owner: &Chunk, of: SequenceKind) -> Option<Failure> {
     match of {
         SequenceKind::Statements { throwable } => {
@@ -534,7 +487,7 @@ pub(crate) fn sequence_failure(owner: &Chunk, of: SequenceKind) -> Option<Failur
                             .next_if(|next| head_word(next) == "catch")
                             .is_none()
                         {
-                            // `catch` が足りない所: `try` のブロックを閉じる `}` の、すぐ後ろの字句
+                            // `catch` 不足の位置は `try` ブロックの閉じ `}` の直後。
                             let after = elements
                                 .peek()
                                 .map_or(closing(owner), |next| first_token(next));
@@ -589,9 +542,6 @@ pub(crate) fn sequence_failure(owner: &Chunk, of: SequenceKind) -> Option<Failur
     }
 }
 
-// ---- 本体を読む ----
-
-/// 頭に誤りのある要素の、本体の種類。
 enum Inner {
     Statements,
     Closing,
@@ -599,7 +549,6 @@ enum Inner {
     Disjoint,
 }
 
-/// 頭に誤りのある要素の、本体の種類を、先端の字句から決める。
 fn inner_of(chunk: &Chunk) -> Inner {
     let head = chunk.head.rest();
     let has = |text: &str| head.iter().any(|token| token.text == text);
@@ -614,20 +563,17 @@ fn inner_of(chunk: &Chunk) -> Inner {
     }
 }
 
-/// 読んだアーム。
 enum ArmRead {
     Case(MatchArm),
     Else(ElseArm),
 }
 
-/// 本体一つを読んでいる間の、判定を求める先（段 3 の葉）。
 struct Wiring<'j> {
     judge: &'j mut dyn Judge,
 }
 
 impl Wiring<'_> {
-    /// 要素一つの判定を求め、先端を読む。戻り値は、読んだ先端と、終端の誤り（あれば）。先端が読めなければ、判定の誤りを足し、
-    /// 本体を読み捨てて、ない。終端の誤りは、本体を読んだ後ろで、足す（[`Wiring::ended`]）。
+    /// 要素の判定を求めて先端を読む。先端失敗時は本体を読み捨て、終端誤りは本体後に記録する。
     fn headed<'a, T>(
         &mut self,
         chunk: &'a Chunk,
@@ -647,7 +593,6 @@ impl Wiring<'_> {
         }
     }
 
-    /// 終端の誤り `tail` を足す。戻り値は、誤りがなかったか。
     fn ended(&mut self, tail: Option<SyntaxError>) -> Option<()> {
         match tail {
             Some(mistake) => {
@@ -658,13 +603,11 @@ impl Wiring<'_> {
         }
     }
 
-    /// ブロック一つの、要素の並びの判定。誤りは、並びを外した要素を読む前（[`Wiring::misplaced`]）か、要素の数が足りないこと
-    /// （[`Wiring::short`]）が分かった所で足す。
+    /// ブロックの並び判定。誤りは並び外れの要素または末尾の要素不足の位置で記録する。
     fn sequence(&mut self, owner: &Chunk, of: SequenceKind) -> Option<SyntaxError> {
         self.judge.judge(Unit::Sequence(owner.clone(), of))
     }
 
-    /// 並びを外した要素の所。ブロック一つにつき、最初の所で、並びの判定の誤りを足す。
     fn misplaced(&mut self, reported: &mut bool, pending: &mut Option<SyntaxError>) {
         if !*reported {
             *reported = true;
@@ -672,7 +615,6 @@ impl Wiring<'_> {
         }
     }
 
-    /// 要素の数が足りないブロックの所。
     fn short(&mut self, pending: &mut Option<SyntaxError>) {
         self.flush(pending);
     }
@@ -683,7 +625,6 @@ impl Wiring<'_> {
         }
     }
 
-    /// 頭に誤りのある要素の本体を読む。木は、捨てる。
     fn discard(&mut self, chunk: &Chunk) {
         if !opens(chunk) {
             return;
@@ -696,7 +637,7 @@ impl Wiring<'_> {
         }
     }
 
-    /// 文の並び（`Block`、`ArmBlock`、`CatchBlock`）。`throwable` は、最後の文に、`throw` の文を書けるブロック。
+    /// 文の並び（`throwable` は末尾の `throw` 文を許すブロック）。
     fn block(&mut self, owner: &Chunk, throwable: bool) -> Block {
         let mut block = Block {
             statements: Vec::new(),
@@ -745,14 +686,13 @@ impl Wiring<'_> {
         block
     }
 
-    /// `throw` の文: `Throw` と、文の終わりの `;`。
     fn throw_statement(&mut self, chunk: &Chunk) -> Option<Throw> {
         let (thrown, tail) = self.headed(chunk, ElementKind::Throw, throw)?;
         self.ended(tail)?;
         Some(thrown)
     }
 
-    /// 文一つ（`try`、`catch`、`throw` のほか）。`of` は、判定を求める要素の種類（`disjoint` のアームの文は、`DisjointArm`）。
+    /// 単文（`try`・`catch`・`throw` 以外。`disjoint` アームでは `of` に `DisjointArm` を渡す）。
     fn statement(&mut self, chunk: &Chunk, of: ElementKind) -> Option<Stmt> {
         let (head, tail) = self.headed(chunk, of, stmt_head)?;
         let form = match head {
@@ -798,7 +738,6 @@ impl Wiring<'_> {
         })
     }
 
-    /// `try` の文: `try` とそのブロックの範囲と、`catch` とそのブロックの範囲。
     fn try_statement(&mut self, tried: &Chunk, catch: &Chunk) -> Option<Stmt> {
         let body = self.try_part(tried);
         let handler = self.catch_part(catch);
@@ -816,7 +755,7 @@ impl Wiring<'_> {
         })
     }
 
-    /// `try` とそのブロック。`}` の後ろに、`;` は、書けない。
+    /// `try` 部（`}` の後ろに `;` は不可）。
     fn try_part(&mut self, chunk: &Chunk) -> Option<Block> {
         let ((), tail) = self.headed(chunk, ElementKind::TryPart, try_head)?;
         let body = self.block(chunk, false);
@@ -824,7 +763,6 @@ impl Wiring<'_> {
         Some(body)
     }
 
-    /// `catch` とそのブロック: 受けた例外の名前と、`CatchBlock` か `CatchArms`。
     fn catch_part(&mut self, chunk: &Chunk) -> Option<(Token, Handler)> {
         let ((caught, classifier), tail) =
             self.headed(chunk, ElementKind::CatchPart, catch_head)?;
@@ -841,9 +779,7 @@ impl Wiring<'_> {
         Some((caught, handler))
     }
 
-    /// `match` と `CatchArms` のアームの並び。戻り値の二つ目は、アームを一つ以上書いているか。
-    ///
-    /// アームが `else` のアームかは、先端の頭の語で決める: 頭に誤りのあるアームも、並びの中の一つに数える。
+    /// アーム並びと 1 つ以上あるかの組（頭に誤りのある `else` も並びの 1 要素に数える）。
     fn arms(&mut self, owner: &Chunk) -> (MatchArms, bool) {
         let mut arms = MatchArms {
             arms: Vec::new(),
@@ -875,7 +811,7 @@ impl Wiring<'_> {
         (arms, enough)
     }
 
-    /// アーム一つ（`MatchArm`、`ElseArm`）。アームの終わりの `;` は、省けない。
+    /// アーム一つ（末尾の `;` は省略不可）。
     fn arm(&mut self, chunk: &Chunk) -> Option<ArmRead> {
         let (head, tail) = self.headed(chunk, ElementKind::Arm, arm_head)?;
         let body = match head.body {
@@ -890,7 +826,6 @@ impl Wiring<'_> {
         })
     }
 
-    /// `disjoint` のアームの並び。戻り値の二つ目は、アームを二つ以上書いているか。
     fn disjoint(&mut self, owner: &Chunk) -> (Disjoint, bool) {
         let mut found = Disjoint {
             arms: Vec::new(),
@@ -911,7 +846,6 @@ impl Wiring<'_> {
         (found, enough)
     }
 
-    /// `disjoint` のアーム一つ: 頭の字句が `{` なら、ブロック。ほかは、文の一つ（`ArmStmt`）。
     fn disjoint_arm(&mut self, chunk: &Chunk) -> Option<Arm> {
         match head_word(chunk) {
             "{" => {
@@ -931,8 +865,6 @@ impl Wiring<'_> {
     }
 }
 
-/// 範囲 `owner`（op、例外、`decorator fn` の宣言）の、配線の本体の木。中の単位は、`judge` に判定を求めて読み、誤りを足す。
-/// 範囲が本体を持たなければ、木は、ない。
 pub(crate) fn wiring_body(owner: &Chunk, judge: &mut dyn Judge) -> Option<Block> {
     if !opens(owner) {
         return None;
