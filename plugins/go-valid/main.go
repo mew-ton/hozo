@@ -1,5 +1,4 @@
-// Command go-valid は、valid の語彙の制約を確かめる Go の関数を出すプラグイン。
-// トランスパイラ go-valid を提供し、Go の基底 go に相乗りする。中身は internal/govalid。
+// Command go-valid は語彙 valid の制約から Go の Validate メソッドを生成するトランスパイラプラグイン。
 package main
 
 import (

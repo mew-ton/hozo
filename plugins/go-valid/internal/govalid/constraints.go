@@ -9,17 +9,14 @@ import (
 	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
-// このファイルは GOVALID_REQ5 の表: valid の標準の制約一つを、Go の条件にする（condition）。
-// 制約を読むこと（何に付けられ、どの値を通すか。使い方の誤り VALID_REQ*）は、ここではない: 公開の plugins/valid/validvocab。
+// valid 標準制約から Go の違反条件式を生成する（GOVALID_REQ5）。
 
-// constraint は、scalar かフィールドに付いた、valid の標準の制約一つ（validvocab が読んだもの）と、Go の出力に要るもの。
 type constraint struct {
 	validvocab.Constraint
-	// variable は、pattern の正規表現の、パッケージの変数の名前（付いた先ごとに、描くときに決める）。
+	// variable は pattern 正規表現用のパッケージ変数名。
 	variable string
 }
 
-// wrap は、validvocab が読んだ制約の列を、このパッケージの形にする。
 func wrap(cons []validvocab.Constraint) []constraint {
 	out := make([]constraint, len(cons))
 	for i := range cons {
@@ -28,9 +25,7 @@ func wrap(cons []validvocab.Constraint) []constraint {
 	return out
 }
 
-// condition は、値の式 value（元の型に変換できる Go の式）が制約 c に違反するときに真になる Go の条件
-// （GOVALID_REQ5）。length は、`l := …; <比較>` の形（if の初期化の文を含む）。
-// f は、条件が使う import を足す先。
+// condition は value が制約 c に違反する Go 条件式を返す（length は `l := ...; ...` 形式: GOVALID_REQ5）。
 func (c constraint) condition(value string, f *file) string {
 	switch c.Decorator {
 	case validvocab.Min, validvocab.Max:

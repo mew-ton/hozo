@@ -1,6 +1,4 @@
-// Command go-cli は、cli の語彙（語彙のプラグイン cli が配る）を Go の CLI の骨組みにするプラグイン。
-// 標準入出力で JSON をやり取りする。
-// 中身は internal/gocli。
+// Command go-cli は語彙 cli から Go の CLI 骨組みを生成するトランスパイラプラグイン。
 package main
 
 import (

@@ -1,6 +1,4 @@
-// Command go-sqlite は、db の語彙の付いた状態を、SQLite の表と、
-// その上の読み書きにするプラグイン。トランスパイラ go-sqlite を提供する: Go の基底 go に相乗りし、
-// 基底の状態の単位（<状態>State）を満たす型と、@db.transaction の継ぎ目の実装を db.go に出す。中身は internal/gosqlite。
+// Command go-sqlite は語彙 db から SQLite スキーマ・状態単位実装・トランザクション継ぎ目（db.go）を生成するプラグイン。
 package main
 
 import (

@@ -1,21 +1,13 @@
 package gohttp
 
-// このファイルは、http.go の補助のテキスト（Requirement.GOHTTP_REQ2（出力）の「補助」）。中身は、サンプル tests/samples/shop-server/ の
-// gen/go/server/http.go の通りで、型にも、仕様にも依らない（どの出力でも、同じテキスト）。出力ごとに変わるのは、どれを出すか
-// （使うものだけ）と、httpWriteError の例外の並びだけ（render.go の helpers）。値で変わる振る舞い（項目がないときの扱い、文字列の
-// 読み方、値がなければ 204）は、この補助が、実行時に決める。
-//
-// 補助の中のパッケージの名前（http、json、io、errors、reflect、strconv、strings、runtime）は、そのまま書く: 標準ライブラリと
-// runtime の import の名前は変わらない（GO_REQ2）。import に足すのは、
-// 補助を出す側（helpers）。
+// 入口 http.go 用の型非依存ランタイム補助テンプレート（GOHTTP_REQ2）。
+// 補助内の標準ライブラリ・runtime 名は固定名で書く（2 パス目で先頭登録されるため別名化されない: GO_REQ2）。
 
-// helper は、補助一つ（か、いつも一緒に出す一組）: テキストと、それが使うパッケージの import パス。
 type helper struct {
 	text    string
 	imports []string
 }
 
-// 補助が使うパッケージ（import パス → package 節の名前）。入口の http.go と、テストのパッケージの http.go（testhelpers.go）の、両方の分。
 var helperPackages = map[string]string{
 	"bytes":             "bytes",
 	"context":           "context",
@@ -35,7 +27,6 @@ var helperPackages = map[string]string{
 }
 
 var (
-	// 失敗の応答の本文の形（「通信の形」）
 	helperErrorBody = helper{text: `// httpErrorBody は失敗の応答の本文。
 type httpErrorBody struct {
 	// 例外の FQN。op を呼ぶ前の失敗は "http.BadRequest"、中身を出さない失敗は "internal"。
@@ -62,12 +53,10 @@ type httpViolation struct {
 }
 
 `}
-	// 入力の model のフィールドと、通信の上の場所の組
 	helperPlace = helper{text: `// httpPlace は、入力の model のフィールドと、それを読む通信の上の場所の組。
 type httpPlace struct{ field, place string }
 
 `}
-	// 項目がないときの扱い（httpOption）と、それを作る二つ。missing を出すときに、三つとも出す
 	helperOptions = helper{text: `// httpOption は、項目がないときの扱い。フィールドのデコレータ（@http.required、@http.default）が言う。
 type httpOption struct {
 	required bool // @http.required
@@ -81,7 +70,6 @@ var httpRequired = httpOption{required: true}
 func httpDefault(v any) httpOption { return httpOption{value: v} }
 
 `}
-	// httpRequest の型。フィールド items（本文のオブジェクト）は、メソッド body を出すときだけ
 	helperRequestHead = helper{imports: []string{"net/http"}, text: `// httpRequest は、要求一つを、入力のフィールドに読む。読めなかった最初の理由を fail に持ち、その後は何も読まない。
 type httpRequest struct {
 	r      *http.Request
@@ -91,8 +79,7 @@ type httpRequest struct {
 	helperRequestItems = helper{imports: []string{"encoding/json"}, text: `	items map[string]json.RawMessage // 本文のオブジェクト。body が、初めて呼ばれたときに読む
 `}
 	helperRequestTail = helper{text: "}\n\n"}
-	// httpRequest のメソッド
-	helperHeader = helper{text: `// header は、ヘッダ name の値を dst（フィールドへのポインタ）に読む（@http.header）。空の値は、ないものと読む。
+	helperHeader      = helper{text: `// header は、ヘッダ name の値を dst（フィールドへのポインタ）に読む（@http.header）。空の値は、ないものと読む。
 func (q *httpRequest) header(name string, dst any, opts ...httpOption) {
 	text := q.r.Header.Get(name)
 	q.text("header", name, text, text != "", dst, opts)
@@ -260,7 +247,6 @@ func (q *httpRequest) ok(w http.ResponseWriter) bool {
 }
 
 `}
-	// 入力の制約を確かめる（validate = true のときだけ）
 	helperValidate = helper{imports: []string{"errors", "net/http", runtimePath, "strings"}, text: `// httpValidate は、読んだ入力 in の制約を確かめる。in が Validate を持つかどうかは、実行時に見る（持たなければ、確かめるものがない）。
 // 制約に合わなければ、400（http.BadRequest）と違反の一覧を返して false。op は呼ばない。
 // 違反の Path の先頭（入力の model のフィールド名）を、places の通りに通信の上の場所に置き換える。
@@ -298,7 +284,6 @@ func httpValidate(w http.ResponseWriter, r *http.Request, o httpOptions, in any,
 }
 
 `}
-	// 応答を書く
 	helperWriteJSON = helper{imports: []string{"encoding/json", "net/http"}, text: `// httpWriteJSON は v を JSON にして status で返す。
 func httpWriteJSON(w http.ResponseWriter, status int, v any) {
 	data, err := json.Marshal(v)
@@ -329,7 +314,6 @@ func httpWriteResult(w http.ResponseWriter, out any) {
 }
 
 `}
-	// NewHandler の設定（HandlerOption が書く先）と、想定していない失敗の応答（500）。いつも出す
 	helperHandlerOptions = helper{imports: []string{"net/http"}, text: `// httpOptions は、NewHandler の設定（HandlerOption が書く先）。
 type httpOptions struct {
 	internal func(r *http.Request, err error) // WithInternalError の関数。なければ nil
@@ -353,12 +337,10 @@ func httpInternal(w http.ResponseWriter, r *http.Request, err error, o httpOptio
 }
 
 `}
-	// httpWriteError は、コメントだけがここにある（中身は、例外の並びで決まる。render.go の writeError）
 	helperWriteErrorComment = `// httpWriteError は op が返したエラーを応答にする。@http.status を持つ例外は、そのステータスと例外の FQN（と運ぶ値）。
 // それ以外（ステータスを持たない例外、ctx のエラー、ほかのエラー）は 500 で、中身を出さない。
 `
-	// 例外の値を応答にする。例外の構造体は、引数ごとにフィールド一つで、json タグは引数の名前（基底が付ける。GO_REQ4）なので、運ぶ値は、例外の値そのものの JSON（引数の名前をキーにしたオブジェクト。「通信の形」の「失敗の応答」）。
-	// 引数の数も、名前も、型も、ここには書かない: 引数を持つかどうかは、実行時に、構造体のフィールドの数で見る
+	// 例外引数の有無は実行時に構造体フィールド数で判定する（GO_REQ4）
 	helperThrown = helper{imports: []string{"errors", "net/http", "reflect", runtimePath}, text: `// httpThrown は、err が例外 E（値）なら、status と、例外の FQN（と運ぶ値）を返して true。
 // 値を運ぶ例外かどうかは、実行時に見る（引数ごとのフィールドを、一つでも持つ）。運ぶ値は、引数の名前をキーにしたオブジェクト。
 func httpThrown[E runtime.Exception](w http.ResponseWriter, err error, status int) bool {

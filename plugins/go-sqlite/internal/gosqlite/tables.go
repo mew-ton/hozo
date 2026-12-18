@@ -9,11 +9,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは GOSQL_REQ2（表）、Requirement.GOSQL_REQ3（しまい方）: 表の状態と、表の model の列（しまい方、値がなくてよいか、制約）と、
-// Schema の SQL。どの状態が表で、どのフィールドが列か、キーと参照は、語彙の読み解き（plugins/db/dbvocab）が決める。しまい方は、ここが読む: 型からは当てず、フィールドのデコレータが言い、型は、それに合うかを確かめるのに
-// だけ使う（GOSQL_REQ13、GOSQL_REQ16、GOSQL_REQ17）。
+// 表の列格納形式（@db.text 等）の検査と CREATE TABLE 生成（GOSQL_REQ2 / GOSQL_REQ3 / GOSQL_REQ13 / GOSQL_REQ16 / GOSQL_REQ17）。
 
-// storage は、しまい方一つ（Requirement.GOSQL_REQ3（しまい方） の表の行）。
 type storage struct {
 	decorator string // デコレータの FQN
 	helper    string // しまい方の補助の名前（Requirement.GOSQL_REQ9（補助））
@@ -22,7 +19,7 @@ type storage struct {
 	classes   []string
 }
 
-// storages は、しまい方のすべて（Requirement.GOSQL_REQ3（しまい方） の表の順。補助を出す順でもある）。classes は、合うフィールドの型の種類（typeClass）。
+// storages は格納形式の定義一覧（補助出力順も兼ねる: GOSQL_REQ3）。
 var storages = []*storage{
 	{decorator: "db.text", helper: "dbText", sqlType: "TEXT", fits: "string", classes: []string{"string"}},
 	{decorator: "db.int", helper: "dbInt", sqlType: "INTEGER", fits: "int、duration", classes: []string{"int", "duration"}},
@@ -34,32 +31,26 @@ var storages = []*storage{
 	{decorator: "db.json", helper: "dbJSON", sqlType: "TEXT", fits: "array、model（インデックスの model を含む）、unknown", classes: []string{"array", "model", "unknown"}},
 }
 
-// column は列一つ: 表の model のフィールド一つ。
 type column struct {
-	name     string   // 列の名前（= フィールドの名前）
-	field    string   // Go のフィールドの名前
-	typ      ir.Type  // フィールドの型（省略可能なら optional のまま）
-	store    *storage // しまい方（ちょうど一つでなければ nil。GOSQL_REQ16）
-	nullable bool     // フィールドの型が省略可能（T?）: 列は、値がなくてよい
-	key      bool     // @db.key
-	unique   bool     // @db.unique
-	ref      string   // @db.ref の指す model の FQN。なければ ""
-	// refTable と refColumn は、@db.ref の指す先の表と列（resolveRefs）。
+	name                string   // 列の名前（= フィールドの名前）
+	field               string   // Go のフィールドの名前
+	typ                 ir.Type  // フィールドの型（省略可能なら optional のまま）
+	store               *storage // しまい方（ちょうど一つでなければ nil。GOSQL_REQ16）
+	nullable            bool     // フィールドの型が省略可能（T?）: 列は、値がなくてよい
+	key                 bool     // @db.key
+	unique              bool     // @db.unique
+	ref                 string   // @db.ref の指す model の FQN。なければ ""
 	refTable, refColumn string
 }
 
-// model は、表の model 一つ。
 type model struct {
-	decl  *ir.Model
-	cols  []column
-	table string // その model を要素に持つ、最初の表の状態の、表の名前（補助のコメントに書く）
-	// argsName と scanName は、補助 dbArgs<Model> と dbScan<Model> の名前。usesArgs は、dbArgs<Model> を使うメソッド
-	// （@db.insert か @db.update の効果か、形で決まる Post）を出すか（使う補助だけを出す）。
+	decl               *ir.Model
+	cols               []column
+	table              string // その model を要素に持つ、最初の表の状態の、表の名前（補助のコメントに書く）
 	argsName, scanName string
 	usesArgs           bool
 }
 
-// keys は @db.key の付いた列（フィールドの順）。
 func (m *model) keys() []*column {
 	var out []*column
 	for i := range m.cols {
@@ -70,7 +61,6 @@ func (m *model) keys() []*column {
 	return out
 }
 
-// column は、名前が name の列。なければ nil。
 func (m *model) column(name string) *column {
 	for i := range m.cols {
 		if m.cols[i].name == name {
@@ -80,15 +70,13 @@ func (m *model) column(name string) *column {
 	return nil
 }
 
-// table は表の状態一つ。
 type table struct {
 	state *ir.State
 	name  string // 表の名前（= 状態の名前）
 	model *model
 }
 
-// collectTables は、語彙の読み解き（e.vocab）の、表の状態と、表の model から、このトランスパイラの表（e.tables）と model（e.models）を
-// 作る: 列に、Go のフィールドの名前と、しまい方を足す（columns）。戻り値は、@db.table の付いた N の状態の数。
+// collectTables は dbvocab の表・model に Go フィールド名と格納形式を付与する。
 func (e *emitter) collectTables() (marked int) {
 	for _, vm := range e.vocab.Models {
 		m := &model{decl: vm.Decl}
@@ -108,10 +96,7 @@ func (e *emitter) collectTables() (marked int) {
 	return e.vocab.Marked
 }
 
-// columns は、表の model m の列を、語彙の読み解きの列（vm.Columns。フィールドの順）から作り、しまい方を読んで、フィールドの
-// デコレータと型の食い違いを確かめる（どれも、位置は model）: どのしまい方でも列にできない型（union と、union を中に持つ型）は GOSQL_REQ13、
-// リテラルの型のフィールドを持つ model を中に持つ型は GOSQL_REQ21、
-// しまい方がちょうど一つでなければ GOSQL_REQ16、しまい方が型に合わなければ GOSQL_REQ17。
+// columns は各フィールドの格納形式と型適合を検査する（GOSQL_REQ13 / GOSQL_REQ16 / GOSQL_REQ17 / GOSQL_REQ21）。
 func (e *emitter) columns(m *model, vm *dbvocab.Model) {
 	for i, f := range m.decl.Fields {
 		vc := vm.Columns[i]
@@ -139,7 +124,7 @@ func (e *emitter) columns(m *model, vm *dbvocab.Model) {
 			e.errorf(codeSQLColumn, m.decl.Name, "model %s のフィールド %s の型 %s は、どのしまい方でも列にできない（union と、union を中に持つ型。JSON での union の形を、まだ決めていない）",
 				m.decl.Name, f.Name, golang.TypeDisplay(f.Type))
 		}
-		// GOSQL_REQ21: リテラルの型のフィールドを持つ model を中に持つ型（基底の構造体が、その項目を持たない）
+		// GOSQL_REQ21: 基底構造体がリテラル型フィールドを持たないため JSON 格納等でも表現できない
 		literal := !union && e.hasLiteralField(inner, map[string]bool{})
 		if literal {
 			e.errorf(codeSQLLiteral, m.decl.Name, "model %s のフィールド %s の型 %s は、列にできない（リテラルの型のフィールドを持つ model を中に持つ型。JSON での、リテラルの型の形を、まだ決めていない）",
@@ -160,7 +145,6 @@ func (e *emitter) columns(m *model, vm *dbvocab.Model) {
 	}
 }
 
-// storageNames は、しまい方のデコレータの名前を「 / 」でつないだもの（`@db.text / @db.int`）。
 func storageNames(list []*storage) string {
 	names := make([]string, len(list))
 	for i, s := range list {
@@ -169,7 +153,6 @@ func storageNames(list []*storage) string {
 	return strings.Join(names, " / ")
 }
 
-// fits は、しまい方 s が、種類 class の型に合うか（Requirement.GOSQL_REQ3（しまい方） の表）。
 func fits(s *storage, class string) bool {
 	for _, c := range s.classes {
 		if c == class {
@@ -179,8 +162,7 @@ func fits(s *storage, class string) bool {
 	return false
 }
 
-// hasLiteralField は、型 t が、リテラルの型のフィールドを持つ model か、それを中に持つ array / model（インデックスの model を含む）か。
-// seen は、辿った model（自分を指す model で止まる）。union は、辿らない（GOSQL_REQ13 が、先に断る）。
+// hasLiteralField は型内にリテラル型フィールド付き model が含まれるか返す（union は GOSQL_REQ13 で先に弾くため辿らない）。
 func (e *emitter) hasLiteralField(t ir.Type, seen map[string]bool) bool {
 	switch x := t.(type) {
 	case ir.OptionalType:
@@ -205,7 +187,6 @@ func (e *emitter) hasLiteralField(t ir.Type, seen map[string]bool) bool {
 	return false
 }
 
-// hasUnion は、型 t が union（arms）か、union を中に持つ array / model（インデックスの model を含む）か。seen は、辿った model（自分を指す model で止まる）。
 func (e *emitter) hasUnion(t ir.Type, seen map[string]bool) bool {
 	switch x := t.(type) {
 	case ir.OptionalType:
@@ -236,8 +217,7 @@ func (e *emitter) hasUnion(t ir.Type, seen map[string]bool) bool {
 	return false
 }
 
-// nameHelpers は、表の model ごとの補助の名前 dbArgs<Model> と dbScan<Model> を決める。<Model> は model の Go の型の名前。
-// 別の名前空間の同じ名前の model と当たれば、後の方に 2、3、… を付ける。
+// nameHelpers は model ごとの dbArgs<Model> / dbScan<Model> 名を衝突回避付きで割り当てる。
 func (e *emitter) nameHelpers() {
 	taken := map[string]bool{}
 	for _, m := range e.models {
@@ -251,10 +231,8 @@ func (e *emitter) nameHelpers() {
 	}
 }
 
-// quote は、SQL の名前を "…" で引用する（表と列の名前は、いつも引用する）。
 func quote(name string) string { return `"` + name + `"` }
 
-// columnList は、model m のすべての列の名前を、列の順に「, 」でつないだもの。
 func columnList(m *model) string {
 	names := make([]string, len(m.cols))
 	for i, c := range m.cols {
@@ -263,7 +241,6 @@ func columnList(m *model) string {
 	return strings.Join(names, ", ")
 }
 
-// hasRefs は、表の列のどれかが、外部キー（@db.ref。REFERENCES）を持つか（Requirement.GOSQL_REQ2（表））。
 func (e *emitter) hasRefs() bool {
 	for _, t := range e.tables {
 		for _, c := range t.model.cols {
@@ -275,8 +252,7 @@ func (e *emitter) hasRefs() bool {
 	return false
 }
 
-// schema は Schema の SQL: 表の状態ごとの CREATE TABLE IF NOT EXISTS（Requirement.GOSQL_REQ2（表））。列の定義は
-// `"<名前>" <型>[ NOT NULL][ PRIMARY KEY][ UNIQUE][ REFERENCES …]`。NOT NULL は、フィールドの型が省略可能でない、すべての列に付ける。
+// schema は全表の CREATE TABLE IF NOT EXISTS SQL を生成する（GOSQL_REQ2）。
 func (e *emitter) schema() string {
 	var b strings.Builder
 	for _, t := range e.tables {

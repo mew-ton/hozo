@@ -12,10 +12,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// エラーコード: 断る要求（Requirement.GOSQL_REQ13〜GOSQL_REQ21）と、warning で知らせる要求（GOSQL_REQ22）の
-// ケースの名前。
-// 前の ID（GOSQL-3 の形）との対応は、plugins/go-sqlite/spec/go-sqlite.hozo「前の ID」。
-// 重さが warning の例外のコード（GOSQL_REQ22）は、応答の warnings の要素の code で返す。
+// 診断コード（GOSQL_REQ13〜21、warning は GOSQL_REQ22）。
 const (
 	codeSQLColumn      = "GOSQL_REQ13" // どのしまい方でも列にできない型のフィールドがある
 	codeSQLCollision   = "GOSQL_REQ14" // 公開の名前が当たる
@@ -29,7 +26,6 @@ const (
 	codeSQLNoTables    = "GOSQL_REQ22" // warning: N に、表の状態が一つもない
 )
 
-// 出力で名指しする、db の語彙のデコレータの FQN（語彙の持ち主は plugins/db/dbvocab）。
 const (
 	decoratorFind        = dbvocab.Find
 	decoratorInsert      = dbvocab.Insert
@@ -39,9 +35,7 @@ const (
 	decoratorTransaction = dbvocab.Transaction
 )
 
-// Emit は、要求の View の出力 (U, N) の db.go を作る。読むのは、要求だけ（ファイルも、環境変数も、読まない）。
-// 診断があれば、ファイルは返さない。誤り（error）を返すのは、利用者の仕様の誤りではないとき（View が欠けている、生成したコードを
-// 整形できない、型の置き場がない）で、プラグインは終了コード 1 で終わる。
+// Emit は出力 (U, N) の db.go を生成する（仕様誤り以外の異常のみ error を返す）。
 func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	view := req.View
 	if view == nil || view.Program.Namespace(view.Viewer) == nil {
@@ -54,7 +48,7 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	e := &emitter{view: view, p: &view.Program, ns: view.Program.Namespace(view.Viewer)}
 	e.prepare()
 
-	// GOSQL_REQ15: オプションはない
+	// GOSQL_REQ15: オプションは未定義
 	var none struct{}
 	unknown, err := sdk.Options(req, &none)
 	if err != nil {
@@ -64,8 +58,7 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 		e.errorf(codeSQLOption, "", "%d 番目の [[emit]] の [emit.options.go-sqlite] に、知らないキー %s がある（go-sqlite にオプションはない）", int(view.Config.Index), key)
 	}
 
-	// db の語彙の、書いたものの整合の検査（DB_REQ*）は、語彙のプラグイン db が、先に断る。その検査を
-	// 通っていない仕様を受け取ったら、診断にせず、誤りで終わる
+	// 語彙共通検査（DB_REQ*）未通過の仕様を受け取った場合は異常終了とする
 	e.vocab = dbvocab.ReadNamespace(e.p, view.Viewer)
 	if errs := e.vocab.Errors; len(errs) > 0 {
 		return nil, fmt.Errorf("emit: db の語彙の検査（%s）を通っていない仕様を受け取った: %s", errs[0].Code, errs[0].Message)
@@ -75,13 +68,12 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	e.collectEffects()
 	e.collectSeams()
 	if marked == 0 {
-		// 表の状態が一つもない。継ぎ目の実装を出せないので、@db.transaction の付いた op があれば GOSQL_REQ19
+		// 表状態が 0 件ではトランザクション継ぎ目を出せないため GOSQL_REQ19
 		for _, s := range e.seams {
 			e.errorf(codeSQLTransaction, s.Op, "op %s に @%s が付いているが、名前空間 %s に @db.table の付いた状態が一つもない（継ぎ目の実装を出す %s がない）",
 				s.Op, s.Decorator, view.Viewer, FileName)
 		}
 		if len(e.errs) == 0 {
-			// ファイルを出さず、warning を一つ（Requirement.GOSQL_REQ22（go-sqlite を並べた単位の名前空間は、表の状態を持つ））
 			return &plugin.TranspilerResult{Warnings: []plugin.Warning{{
 				Code: ir.Opt(codeSQLNoTables), At: ir.Opt(view.Viewer), Message: fmt.Sprintf("名前空間 %s に @db.table の付いた状態がないので、%s を出していない", view.Viewer, FileName),
 			}}}, nil
@@ -96,7 +88,7 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	layout, err := golang.LayoutOf(view)
 	if err != nil {
 		if errors.Is(err, golang.ErrNoModule) {
-			// 基底のオプション module がない。報告するのは基底（GO_REQ22）で、ここは何も出さない
+			// module 未設定は基底が GO_REQ22 を返すため無出力とする
 			return &plugin.TranspilerResult{}, nil
 		}
 		return nil, fmt.Errorf("emit: 名前空間 %s の出力先 %q の import パスを求められない: %w", view.Viewer, view.Config.Dir, err)
@@ -109,7 +101,6 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	return &plugin.TranspilerResult{Files: []plugin.File{{Path: path.Join(layout.Dir, FileName), Content: content}}}, nil
 }
 
-// emitter は一つの出力 (U, N) の db.go を作る状態。
 type emitter struct {
 	view   *ir.View
 	layout *golang.Layout
@@ -129,7 +120,7 @@ type emitter struct {
 	reads   map[string]*read   // read の FQN → @db.find / @db.list の言うこと（db のデコレータを持つ read だけ）
 	effects map[string]*effect // 効果の FQN → 効果のデコレータの言うこと（db のデコレータを持つ効果だけ）
 	seams   []golang.Seam      // このトランスパイラが中身を出す継ぎ目（基底の Seams の並びのまま）
-	// allSeams は、基底の Seams のメソッドが、すべて、このトランスパイラのものか（var _ Seams を出すか）。
+	// allSeams は基底 Seams の全メソッドが go-sqlite 由来か（`var _ Seams` 出力判定）。
 	allSeams bool
 	units    []*unit // 出す型（ファイルの中の順）
 
@@ -140,7 +131,6 @@ func (e *emitter) errorf(code, at, format string, args ...any) {
 	e.errs = append(e.errs, plugin.Diagnostic{Code: code, At: ir.Opt(at), Message: fmt.Sprintf(format, args...)})
 }
 
-// prepare は、View から、生成の間ずっと使う表を作る。
 func (e *emitter) prepare() {
 	e.shape = golang.ShapeOf(e.view)
 	e.declNS = map[string]string{}
@@ -158,9 +148,7 @@ func (e *emitter) prepare() {
 	e.reads, e.effects = map[string]*read{}, map[string]*effect{}
 }
 
-// collectSeams は、このトランスパイラが中身を出す継ぎ目（Requirement.GOSQL_REQ8（トランザクション） の「対象」）: 基底の Seams の
-// メソッド（golang.ShapeOf(view).Seams）のうち、宣言したトランスパイラが go-sqlite のもの（マニフェストが宣言する継ぎ目は
-// @db.transaction だけ）。並びは、基底のまま。
+// collectSeams は基底 Seams から go-sqlite 担当の継ぎ目（@db.transaction）を抽出する（GOSQL_REQ8）。
 func (e *emitter) collectSeams() {
 	for _, s := range e.shape.Seams {
 		if s.Transpiler == TranspilerName && s.Decorator == decoratorTransaction {
@@ -170,7 +158,6 @@ func (e *emitter) collectSeams() {
 	e.allSeams = len(e.seams) == len(e.shape.Seams)
 }
 
-// short は FQN の最後のセグメント。
 func short(fqn string) string {
 	for i := len(fqn) - 1; i >= 0; i-- {
 		if fqn[i] == '.' {
@@ -180,10 +167,8 @@ func short(fqn string) string {
 	return fqn
 }
 
-// typeName は宣言 fqn の Go の型の名前（修飾なし）。
 func (e *emitter) typeName(fqn string) string { return golang.TypeName(fqn, e.declNS[fqn]) }
 
-// decoratorNames は、適用の並び apps のデコレータの名前を、`@db.find、@db.list` の形でつないだもの。
 func decoratorNames(apps []ir.Application) string {
 	out := ""
 	for i, a := range apps {
