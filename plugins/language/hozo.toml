@@ -8,8 +8,9 @@ vocabularies = ["design", "language"]
 [options.go]
 module = "github.com/mew-ton/hozo/plugins/language"
 
+# IR の型の Rust のクレート hozo-ir（crate は、ほかのクレートから、その型を指すときの名前）
 [options.rust]
-crate = "hozo_ir"
+crate      = "hozo_ir"
 source_dir = "rust/src"
 
 # 1: IR の型（go/ir/types.go を生成。同ディレクトリの手書きファイルは維持）
@@ -24,7 +25,7 @@ namespace   = "language.plugin"
 transpilers = ["go"]
 out         = "go/plugin"
 
-# 3: IR の型の Rust 版
+# 3: IR の型の Rust 版（rust/src/generated/）
 [[emit]]
 namespace   = "language.ir"
 transpilers = ["rust"]
