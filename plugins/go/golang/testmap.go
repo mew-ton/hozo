@@ -12,13 +12,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
-// TestMap は、整形した後の Go のソース src（置き場は path。プロジェクトのルートからの相対パス）の、走らせる関数の中の
-// テストを、行の順で返す（GO_REQ12）。
-//
-// テスト一つは、いちばん内側の `t.Run(<名前>, func(t *testing.T) { … })`。Name は、外の段からその t.Run までの名前を
-// `/` でつないだもの。Lines は、その場の関数の本体の、`{` の次の行から `}` の前の行まで。
-// 名前が文字列のリテラルでない、中身がその場の関数でない、本体が空（`{` の次の行が `}` の行より後ろ）の t.Run があれば
-// error（生成器の不具合）。t.Run を一つも持たないソースは、空の列。
+// TestMap は整形済み Go テストソースから最内側 `t.Run` ごとの RequiredTest を抽出する（GO_REQ12）。
+// 名前が文字列リテラルでない・無名関数でない・本体が空の t.Run は error を返す。
 func TestMap(path, src string) ([]plugin.RequiredTest, error) {
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, path, src, parser.SkipObjectResolution)
@@ -42,13 +37,12 @@ func TestMap(path, src string) ([]plugin.RequiredTest, error) {
 	return out, nil
 }
 
-// testRun は、`t.Run(<名前>, func…{ … })` 一つ。
 type testRun struct {
 	name string
 	body *ast.BlockStmt
 }
 
-// testRuns は、body の中の t.Run を、ソースの順で返す。別の t.Run の、その場の関数の中のものは、含めない（その段の子）。
+// testRuns は body 直下の t.Run をソース順で返す（入れ子内は子として後続で辿る）。
 func testRuns(fset *token.FileSet, body *ast.BlockStmt) ([]testRun, error) {
 	var runs []testRun
 	var failed error
@@ -86,7 +80,6 @@ func testRuns(fset *token.FileSet, body *ast.BlockStmt) ([]testRun, error) {
 	return runs, failed
 }
 
-// isTestRun は、call が `t.Run(…)` か。
 func isTestRun(call *ast.CallExpr) bool {
 	sel, ok := call.Fun.(*ast.SelectorExpr)
 	if !ok || sel.Sel.Name != "Run" {
@@ -96,7 +89,6 @@ func isTestRun(call *ast.CallExpr) bool {
 	return ok && x.Name == "t"
 }
 
-// collectTests は、runs を辿り、子を持たない t.Run を、テストとして out に足す。
 func collectTests(fset *token.FileSet, path string, outer []string, runs []testRun, out *[]plugin.RequiredTest) error {
 	for _, r := range runs {
 		names := append(append([]string{}, outer...), r.name)
@@ -119,14 +111,12 @@ func collectTests(fset *token.FileSet, path string, outer []string, runs []testR
 	return nil
 }
 
-// CoverProfile は、go test -coverprofile が書いたファイルの中身（GO_REQ12）: ファイルの名前
-// （<import パス>/<ファイル名>）ごとの、区切りと、実行されたか。
+// CoverProfile は `go test -coverprofile` の解析結果（GO_REQ12）。
 type CoverProfile struct {
 	files map[string]map[plugin.LineRange]bool // 名前 → 行の範囲 → 回数が 1 以上の行が、一つでもあったか
 }
 
-// ReadCoverProfile は content を go test -coverprofile の形として読む。最初の行が `mode: set|count|atomic` でなければ
-// recognized が false（誤りではない）。二行目から先に、形の違う行があれば error。
+// ReadCoverProfile は coverprofile 形式を読む（先頭が `mode: ...` でなければ recognized=false）。
 func ReadCoverProfile(content string) (profile *CoverProfile, recognized bool, err error) {
 	lines := strings.Split(content, "\n")
 	head := strings.TrimRight(lines[0], "\r")
@@ -153,7 +143,6 @@ func ReadCoverProfile(content string) (profile *CoverProfile, recognized bool, e
 	return p, true, nil
 }
 
-// coverLine は、カバレッジの一行 `<名前>:<行>.<列>,<行>.<列> <文の数> <回数>` を読む。
 func coverLine(line string) (name string, block plugin.LineRange, count int, ok bool) {
 	fields := strings.Split(line, " ")
 	if len(fields) < 3 {
@@ -186,7 +175,6 @@ func coverLine(line string) (name string, block plugin.LineRange, count int, ok 
 	return name, block, count, true
 }
 
-// coverPosLine は `<行>.<列>` の行。
 func coverPosLine(s string) (int, bool) {
 	line, col, found := strings.Cut(s, ".")
 	if !found {
@@ -199,8 +187,7 @@ func coverPosLine(s string) (int, bool) {
 	return n, err == nil && n >= 1
 }
 
-// Lines は、名前 name（<import パス>/<ファイル名>）のファイルの、実行された所の行の範囲（始まりの行、終わりの行の順に並べる。
-// 重複なし）。そのファイルの行が、カバレッジに一行もなければ measured が false。
+// Lines は対象ファイルで実行された行範囲を昇順・重複なしで返す。
 func (p *CoverProfile) Lines(name string) (lines []plugin.LineRange, measured bool) {
 	blocks, ok := p.files[name]
 	if !ok {

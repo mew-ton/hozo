@@ -7,19 +7,14 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは ops.go（GO_REQ7、Requirement.GO_REQ10）: Ops、Leaves、<Ns>Ops、Seams、New、構造体 ops、
-// ops のメソッドのうち配線の本体でないもの。定義のパッケージのもの（genOps）と、分けた出力の入口の再公開（genEntryOps）。
-
-// コメントの決まった文（GO_REQ14）。
 const (
 	commentOpsEntry = "Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。New が返す。"
 	commentOpsInner = "Ops は、この名前空間のすべての op（export の有無によらない）。宣言順。New が返す。テストは、内部の op をここから呼ぶ。"
 	commentLeaves   = "Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。\n" +
 		"実装は New の引数 %s に渡す。メソッドが一つでも足りない値は、渡すところでコンパイルできない。"
-	commentMissing = "メソッドが一つでも足りない値は、渡すところでコンパイルできない。"
-	commentSeams   = "Seams は、継ぎ目: 単位のトランスパイラが継ぎ目を宣言したデコレータの、op への適用ごとに、メソッド一つ。実装は New の引数 %s に渡す。\n" + commentMissing
-	commentOps     = "ops は New が返す非公開の構造体。フィールドは New の引数そのまま。メソッドは、この名前空間の op のすべて。"
-	// 入口の確かめを持つ単位が、一つでもあるとき（GO_REQ7）
+	commentMissing    = "メソッドが一つでも足りない値は、渡すところでコンパイルできない。"
+	commentSeams      = "Seams は、継ぎ目: 単位のトランスパイラが継ぎ目を宣言したデコレータの、op への適用ごとに、メソッド一つ。実装は New の引数 %s に渡す。\n" + commentMissing
+	commentOps        = "ops は New が返す非公開の構造体。フィールドは New の引数そのまま。メソッドは、この名前空間の op のすべて。"
 	commentOpsChecked = "ops は New が返す非公開の構造体。フィールドは New の引数（入口の確かめを持つ状態の単位は、New が包んだもの）。メソッドは、この名前空間の op のすべて。"
 )
 
@@ -31,13 +26,11 @@ func (e *emitter) seamsComment() string {
 	return comment(strings.Replace(commentSeams, "%s", e.fields.seams, 1))
 }
 
-// depTypeComment は、別の名前空間の口 `<M>Ops` のコメント。
 func depTypeComment(d golang.Dep) string {
 	return comment(d.TypeName + " は名前空間 " + d.Namespace + " の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は New の引数 " + d.Param + " に渡す。\n" +
 		"メソッドの形は相手の op の宣言だけで決まる（どの名前空間から見ても同じ）ので、" + d.Namespace + " の出力の Ops は、そのまま渡せる。")
 }
 
-// newComment は New のコメント: 一行目は、ある引数の種類を、この順に「、」でつないだ句。引数が一つもなければ一行だけ。
 func (e *emitter) newComment() string {
 	var kinds []string
 	if len(e.shape.Leaves) > 0 {
@@ -61,7 +54,6 @@ func (e *emitter) newComment() string {
 	return comment("New はこの名前空間の Ops を組み立てる。引数の並びは、" + strings.Join(kinds, "、") + "。\n引数が nil かどうかは確かめない。")
 }
 
-// signature は、op のメソッドの「名前(引数) 戻り値」。
 func (f *fileGen) signature(o *ir.Op) string {
 	params, results := golang.Signature(o, f.im, f.e.reserved)
 	return method(golang.MethodName(o.Name), params, results)
@@ -75,8 +67,6 @@ func method(name, params, results string) string {
 	return s
 }
 
-// args は、op o を呼ぶときの引数の並び（ctx と、局所の名前）。メソッドの引数を、そのまま実装に渡すのに使う。
-// どの op も、最初の引数に ctx を取る（GO_REQ6）。
 func (e *emitter) args(o *ir.Op) string {
 	as := []string{"ctx"}
 	for _, p := range o.Params {
@@ -85,7 +75,6 @@ func (e *emitter) args(o *ir.Op) string {
 	return strings.Join(as, ", ")
 }
 
-// newParams は New の引数（`<名前> <型>` の並び）と、その名前の並び。別の名前空間の分類の述語の型は、置き場の入口のパッケージで修飾する。
 func (e *emitter) newParams(f *fileGen) (params, names []string) {
 	foreign := map[int]string{} // Shape.New の添字 → 分類の FQN
 	i := 0
@@ -108,7 +97,6 @@ func (e *emitter) newParams(f *fileGen) (params, names []string) {
 	return params, names
 }
 
-// opsInterface は、インターフェース Ops を書く。ops は、並べる op（宣言順）。メソッドの間は一行空ける。
 func (e *emitter) opsInterface(f *fileGen, text string, ops []golang.OpShape) {
 	f.print(comment(text))
 	if len(ops) == 0 {
@@ -127,7 +115,7 @@ func (e *emitter) opsInterface(f *fileGen, text string, ops []golang.OpShape) {
 	f.print("}\n\n")
 }
 
-// genOps は定義のパッケージの ops.go。N の op が一つもなければ nil。
+// genOps は定義パッケージの ops.go（Ops / Leaves / <Ns>Ops / Seams / New / ops）を生成する（GO_REQ7 / GO_REQ10）。
 func (e *emitter) genOps() *fileGen {
 	if len(e.shape.Ops) == 0 {
 		return nil
@@ -135,14 +123,12 @@ func (e *emitter) genOps() *fileGen {
 	f := e.newFile(fileOps, true)
 	s := e.shape
 
-	// Ops: 分けた出力の内側は、すべての op。分けない出力は、すべての op が export なので、一つの Ops がどちらでもある
 	text := commentOpsEntry
 	if e.layout.HasInner {
 		text = commentOpsInner
 	}
 	e.opsInterface(f, text, s.Ops)
 
-	// Leaves
 	if len(s.Leaves) > 0 {
 		f.print(e.leavesComment())
 		f.print("type Leaves interface {\n")
@@ -155,7 +141,6 @@ func (e *emitter) genOps() *fileGen {
 			f.printf("\t%s\n", e.leafSignature(f, o, ""))
 		}
 		f.print("}\n\n")
-		// calls の op の口と、その実装（Leaves の並び）
 		for _, fqn := range s.Leaves {
 			if e.ops[fqn].Calls {
 				e.genCalls(f, e.op(fqn))
@@ -163,7 +148,6 @@ func (e *emitter) genOps() *fileGen {
 		}
 	}
 
-	// <Ns>Ops（名前空間の FQN の辞書順）
 	for _, d := range s.Deps {
 		f.print(depTypeComment(d))
 		f.printf("type %s interface {\n", d.TypeName)
@@ -178,7 +162,6 @@ func (e *emitter) genOps() *fileGen {
 		f.print("}\n\n")
 	}
 
-	// Seams
 	if len(s.Seams) > 0 {
 		f.print(e.seamsComment())
 		f.print("type Seams interface {\n")
@@ -195,10 +178,8 @@ func (e *emitter) genOps() *fileGen {
 		f.print("}\n\n")
 	}
 
-	// New と、構造体 ops
 	params, _ := e.newParams(f)
 	f.print(e.newComment())
-	// 入口の確かめを持つ単位は、包んで入れる（GO_REQ7）
 	wrapped := map[string]string{} // New の引数の名前 → 包んだ式
 	for _, u := range s.States {
 		cs := e.checkedClassifies(u)
@@ -235,7 +216,6 @@ func (e *emitter) genOps() *fileGen {
 		f.print("}\n\n")
 	}
 
-	// ops のメソッドのうち、配線の本体でないもの（op の宣言順）
 	for _, os := range s.Ops {
 		o := e.op(os.FQN)
 		if len(os.Layers) > 0 {
@@ -253,15 +233,13 @@ func (e *emitter) genOps() *fileGen {
 		case golang.Never:
 			f.printf("func (o *ops) %s {\n\treturn %s\n}\n\n", f.signature(o), e.neverValue(f, o))
 		default:
-			// 葉: 実装を呼んで、そのまま返す（どの op も error を返すので、いつも return）
 			f.printf("func (o *ops) %s {\n\treturn %s\n}\n\n", f.signature(o), e.implCall(os, o))
 		}
 	}
 	return f
 }
 
-// implExpr は、op の実装（中身）を指す式（GO_REQ10）: 配線と never を返す op は
-// `o.<op>Body`（継ぎ目を持つときだけ使う）、葉は、Leaves のメソッドの値（名前は op 名のまま）。
+// implExpr は op 本体の関数値を返す（Wiring/Never は `o.<op>Body`、葉は `o.leaves.<Op>`）。
 func (e *emitter) implExpr(os golang.OpShape) string {
 	switch os.Place {
 	case golang.Wiring, golang.Never:
@@ -273,8 +251,7 @@ func (e *emitter) implExpr(os golang.OpShape) string {
 	return "nil"
 }
 
-// implCall は、op の実装（中身）を、op の引数のまま呼ぶ式。calls の op は、口の実装を、ctx の後ろに渡す
-// （GO_REQ7: `o.leaves.<Op>(ctx, <op>Calls{o}, <引数>)`）。
+// implCall は op 本体の呼び出し式を返す（calls op は `<op>Calls{o}` を ctx の直後に渡す: GO_REQ7）。
 func (e *emitter) implCall(os golang.OpShape, o *ir.Op) string {
 	if os.Calls {
 		as := []string{"ctx", golang.CallsImplName(o.Name) + "{o}"}
@@ -286,7 +263,6 @@ func (e *emitter) implCall(os golang.OpShape, o *ir.Op) string {
 	return e.implExpr(os) + "(" + e.args(o) + ")"
 }
 
-// neverException は、never を返す op が投げる例外の FQN（throws の例外は、ちょうど一つ。THROWS_REQ1）。
 func neverException(o *ir.Op) string {
 	for _, c := range o.Throws {
 		if len(c.Exceptions) > 0 {
@@ -296,7 +272,6 @@ func neverException(o *ir.Op) string {
 	return ""
 }
 
-// neverValue は、never を返す op の中身の式: `<例外の型>{}`。
 func (e *emitter) neverValue(f *fileGen, o *ir.Op) string {
 	x := neverException(o)
 	if x == "" {
@@ -306,8 +281,7 @@ func (e *emitter) neverValue(f *fileGen, o *ir.Op) string {
 	return f.goType(ir.Ref(x)) + "{}"
 }
 
-// genOuter は、包むデコレータ（継ぎ目か、本体のあるデコレータ）を持つ op の外側: ops の公開のメソッド（GO_REQ10）。層が二つ以上なら入れ子にする: Op.decorators の最後（op に最も近い）のものが最も内側で、
-// 中身を直に受け取る。
+// genOuter はデコレータ層を持つ op の公開メソッドを生成する（GO_REQ10: 末尾デコレータが最内層）。
 func (e *emitter) genOuter(f *fileGen, os golang.OpShape, o *ir.Op) {
 	var decorators []string
 	for _, l := range os.Layers {
@@ -319,7 +293,6 @@ func (e *emitter) genOuter(f *fileGen, os golang.OpShape, o *ir.Op) {
 	f.printf("func (o *ops) %s {\n\treturn %s\n}\n\n", method(os.Method, params, results), e.layerCall(f, os, o, 0))
 }
 
-// layerCall は、op の層 i（0 が、いちばん外。len(os.Layers) が、op の中身）を、op の引数のまま呼ぶ式。
 func (e *emitter) layerCall(f *fileGen, os golang.OpShape, o *ir.Op, i int) string {
 	args := e.args(o)
 	if i >= len(os.Layers) {
@@ -332,11 +305,10 @@ func (e *emitter) layerCall(f *fileGen, os golang.OpShape, o *ir.Op, i int) stri
 	return "o." + e.fields.seams + "." + l.Method + "(" + args + ", " + e.layerFunc(f, os, o, i+1) + ")"
 }
 
-// layerFunc は、op の層 i を、関数の値として指す式（継ぎ目に、中身として渡す）。
 func (e *emitter) layerFunc(f *fileGen, os golang.OpShape, o *ir.Op, i int) string {
 	if i >= len(os.Layers) {
 		if os.Calls {
-			// calls の op の中身は、口を渡して呼ぶ関数にする（Leaves のメソッドの値は、op の形でない）
+			// calls op の Leaves メソッドは op シグネチャと異なるためクロージャで包む
 			params, results := golang.Signature(o, f.im, e.reserved)
 			return "func(" + params + ") " + results + " {\nreturn " + e.implCall(os, o) + "\n}"
 		}
@@ -350,7 +322,6 @@ func (e *emitter) layerFunc(f *fileGen, os golang.OpShape, o *ir.Op, i int) stri
 	return "func(" + params + ") " + results + " {\nreturn " + e.layerCall(f, os, o, i) + "\n}"
 }
 
-// exportedOps は、N の op のうち export を付けたもの（入口の Ops に並ぶもの）。宣言順。
 func (e *emitter) exportedOps() []golang.OpShape {
 	var out []golang.OpShape
 	for _, o := range e.shape.Ops {
@@ -361,8 +332,7 @@ func (e *emitter) exportedOps() []golang.OpShape {
 	return out
 }
 
-// genEntryOps は、分けた出力の入口の ops.go: 入口の Ops（export の op だけ）、Leaves と <Ns>Ops と Seams の別名、
-// 内側の New を呼ぶ New（GO_REQ2）。export の op が一つもなくても、空の Ops と New を出す。
+// genEntryOps は分割出力の入口パッケージ用 ops.go（export op のみ公開、0 件でも空 Ops と New を生成: GO_REQ2）。
 func (e *emitter) genEntryOps() *fileGen {
 	f := e.newFile(fileOps, false)
 	inner := f.im.Add(e.layout.DefPath, e.layout.DefName)

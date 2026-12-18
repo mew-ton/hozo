@@ -15,8 +15,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// 仕様を断るエラーコード: plugins/go/spec/go.hozo の、断る要求のケースの名前（例外が、デコレータ error で指す。TestErrorCodes が、
-// 仕様と突き合わせる）。codeInternal だけは、要求ではない: 生成器の不具合。
+// 仕様を断るエラーコード（TestErrorCodes で仕様と照合する。codeInternal のみ生成器不具合）。
 const (
 	codeCollision   = "GO_REQ16"    // 生成する名前が当たる
 	codeImportCycle = "GO_REQ17"    // 型のパッケージどうしの import が循環する
@@ -30,10 +29,8 @@ const (
 	codeInternal    = "GO-INTERNAL" // 生成器の不具合
 )
 
-// runtimePath は、生成したコードが import する runtime パッケージ（パッケージ runtime の説明（plugins/go/runtime/doc.go））。
 const runtimePath = "github.com/mew-ton/hozo/plugins/go/runtime"
 
-// 基底のファイル名（GO_REQ2）。
 const (
 	fileDoc      = "doc.go"
 	fileTypes    = "types.go"
@@ -43,8 +40,7 @@ const (
 	fileWiring   = "wiring.go"
 )
 
-// Emit は、要求の View の出力 (U, N) のファイルを作る。読むのは、要求だけ（ファイルも、環境変数も、読まない）。
-// stderr は、整形に失敗したときに整形前の内容を書く先。診断があれば、ファイルは返さない。ファイルはパスの辞書順。
+// Emit は View の出力 (U, N) の Go ファイルを生成する（診断があれば Files は空、パスの辞書順）。
 func Emit(req *sdk.TranspileRequest, stderr io.Writer) ([]plugin.File, []plugin.Diagnostic) {
 	view := req.View
 	e := &emitter{view: view, stderr: stderr}
@@ -52,7 +48,7 @@ func Emit(req *sdk.TranspileRequest, stderr io.Writer) ([]plugin.File, []plugin.
 		e.errorf(codeInternal, "", "View に、名前空間 %s の Program がない", view.Viewer)
 		return nil, e.errs
 	}
-	// GO_REQ19: オプションは module だけ。module の値（型と、空でないこと）は、ModuleOf が確かめる（GO_REQ22）
+	// GO_REQ19: 受け付けるオプションは module のみ（値の検証は ModuleOf の GO_REQ22）
 	var known struct {
 		Module any `json:"module"`
 	}
@@ -63,7 +59,6 @@ func Emit(req *sdk.TranspileRequest, stderr io.Writer) ([]plugin.File, []plugin.
 	for _, key := range unknown {
 		e.errorf(codeOption, "", "%d 番目の [[emit]] の、トランスパイラ go へのオプションに、知らないキー %s がある（あるのは module）", int(view.Config.Index), key)
 	}
-	// GO_REQ22
 	layout, err := golang.LayoutOf(view)
 	if err != nil {
 		if errors.Is(err, golang.ErrNoModule) {
@@ -99,35 +94,31 @@ func Emit(req *sdk.TranspileRequest, stderr io.Writer) ([]plugin.File, []plugin.
 	return files, nil
 }
 
-// emitter は一つの出力 (U, N) を作る状態。
 type emitter struct {
 	view   *ir.View
 	stderr io.Writer
 	layout *golang.Layout
 	shape  *golang.Shape
-	// kit は、テストのにせものと、テストの中の組み立ての形（GO_REQ13）。
-	kit *golang.TestKit
-	p   *ir.Program
-	ns  *ir.Namespace // N
+	kit    *golang.TestKit
+	p      *ir.Program
+	ns     *ir.Namespace // N
 
 	declNS map[string]string           // 宣言の FQN → 宣言した名前空間
 	ops    map[string]golang.OpShape   // N の op（Shape.Ops）を FQN で引く
 	units  map[string]golang.StateUnit // 状態の単位を FQN で引く
-	// unitOf は、N の read と効果の FQN → それをメソッドに持つ状態の単位（read は読む状態の単位、効果は宛先の単位）。
+	// unitOf は N の read / effect の FQN → 所属する状態単位。
 	unitOf map[string]golang.StateUnit
 	fields fieldNames // New の引数（= 構造体 ops のフィールド）の名前
 
-	// reserved は、局所の名前が避ける名前（GO_REQ3）: o、ctx、err、ptr と、定義のパッケージの
-	// ops.go と wiring.go が import するパッケージの名前。
+	// reserved は局所名が避ける識別子（o / ctx / err / ptr と定義パッケージの import 名: GO_REQ3）。
 	reserved map[string]bool
-	// imports は、ファイル（"def/ops.go"、"entry/ops.go" の形のキー）ごとの、名前を決めた import（一度目の生成の後で作る）。
+	// imports は 1 パス目で確定したファイル別の正規化済み Imports。
 	imports map[string]*golang.Imports
 
 	errs []plugin.Diagnostic
 	seen map[string]bool // 同じ診断を二度出さない（生成を二度走らせるため）
 }
 
-// fieldNames は、New の引数のうち、種類ごとに一つのものの名前と、分類の述語の引数の名前。
 type fieldNames struct {
 	leaves, seams string
 	classify      map[string]string // 分類の FQN → 引数の名前
@@ -147,7 +138,6 @@ func (e *emitter) errorf(code, at, format string, args ...any) {
 	e.errs = append(e.errs, d)
 }
 
-// prepare は、View から、生成の間ずっと使う表を作る。
 func (e *emitter) prepare() {
 	e.p = &e.view.Program
 	e.ns = e.p.Namespace(e.view.Viewer)
@@ -178,8 +168,6 @@ func (e *emitter) prepare() {
 			e.unitOf[fqn] = u
 		}
 	}
-	// N の read と効果は、どれも、N の状態の単位のメソッド（GO_REQ7）。単位が決まらないものは、検査を通った
-	// IR には来ない（read の宛先も、効果の宛先も、宣言した名前空間の状態）
 	for _, d := range e.ns.Decls {
 		switch x := d.(type) {
 		case ir.Read, ir.Effect:
@@ -194,7 +182,6 @@ func (e *emitter) prepare() {
 			}
 		}
 	}
-	// New の引数の名前を、Shape.New の並び（leaves、状態の単位、分類の述語、別の名前空間、seams）から引く
 	e.fields = fieldNames{classify: map[string]string{}, deps: map[string]string{}}
 	i := 0
 	next := func() string { name := e.shape.New[i].Name; i++; return name }
@@ -213,7 +200,7 @@ func (e *emitter) prepare() {
 	}
 	e.reserved = baseReserved()
 	e.imports = map[string]*golang.Imports{}
-	// GO_REQ21: 単位の継ぎ目にあるデコレータが、本体を持つ（GO_REQ11）。デコレータの FQN の辞書順
+	// GO_REQ21: 継ぎ目宣言とデコレータ本体の重複（GO_REQ11）
 	var seamed []string
 	for fqn := range e.view.Config.Seams {
 		seamed = append(seamed, fqn)
@@ -226,33 +213,27 @@ func (e *emitter) prepare() {
 	}
 }
 
-// baseReserved は、生成したコードがメソッドの中で使う名前（GO_REQ3）。
 func baseReserved() map[string]bool {
 	return map[string]bool{"o": true, "ctx": true, "err": true, "ptr": true}
 }
 
-// lookup は FQN の宣言。なければ nil。
 func (e *emitter) lookup(fqn string) ir.Decl { return e.p.Lookup(fqn) }
 
-// op は FQN の op。op でなければ nil。
 func (e *emitter) op(fqn string) *ir.Op {
 	o, _ := ir.As[ir.Op](e.lookup(fqn))
 	return o
 }
 
-// read は FQN の read。read でなければ nil。
 func (e *emitter) read(fqn string) *ir.Read {
 	r, _ := ir.As[ir.Read](e.lookup(fqn))
 	return r
 }
 
-// effect は FQN の効果。効果でなければ nil。
 func (e *emitter) effect(fqn string) *ir.Effect {
 	x, _ := ir.As[ir.Effect](e.lookup(fqn))
 	return x
 }
 
-// inUnit は、N の op o が単位の対象か。
 func (e *emitter) inUnit(o *ir.Op) bool {
 	for _, f := range e.view.Files {
 		if f == o.Span.File {
@@ -262,7 +243,6 @@ func (e *emitter) inUnit(o *ir.Op) bool {
 	return false
 }
 
-// short は FQN の最後のセグメント。
 func short(fqn string) string {
 	if i := strings.LastIndexByte(fqn, '.'); i >= 0 {
 		return fqn[i+1:]
@@ -270,14 +250,11 @@ func short(fqn string) string {
 	return fqn
 }
 
-// typeName は宣言 fqn の Go の型の名前（修飾なし）。
 func (e *emitter) typeName(fqn string) string { return golang.TypeName(fqn, e.declNS[fqn]) }
 
-// checkInnerDir は GO_REQ18: 内側のフォルダ inner が、同じ単位が出力する子の名前空間 N.inner の出力先と重なる。
-// 位置は、名前空間の最初の内部の op。
+// checkInnerDir は inner / types ディレクトリが子名前空間の出力先と衝突する GO_REQ18 を検査する。
 func (e *emitter) checkInnerDir() {
 	if e.layout.HasTypes {
-		// 型のパッケージ types と、子の名前空間 N.types（GO_REQ2）
 		child := e.view.Viewer + ".types"
 		for _, c := range e.view.Namespaces[child] {
 			if int(c.Index) == int(e.view.Config.Index) {
@@ -308,9 +285,7 @@ func (e *emitter) checkInnerDir() {
 	}
 }
 
-// generate は、すべてのファイルを作る。import の名前と、局所の名前が避ける名前を決めるために、二度走らせる
-// （GO_REQ2、「名前」の「局所の名前」）: 一度目で、ファイルごとの import の集まりを
-// 知り、名前を文書の順で決め直す（golang.Imports.Canonical）。二度目は、その名前で作る。
+// generate は 2 パスで全ファイルを生成する（1 パス目で import 集合を集めて Canonical 化し、2 パス目で確定名を使って出力する: GO_REQ2 / GO_REQ3）。
 func (e *emitter) generate() []plugin.File {
 	e.build()
 	if len(e.errs) > 0 {
@@ -330,7 +305,6 @@ func (e *emitter) generate() []plugin.File {
 	return e.build()
 }
 
-// build は、ファイルを一通り作る。
 func (e *emitter) build() []plugin.File {
 	var files []plugin.File
 	add := func(dir string, f *fileGen) {
@@ -346,7 +320,6 @@ func (e *emitter) build() []plugin.File {
 	def := e.layout.DefDir
 	add(def, e.genDoc(true))
 	if e.layout.HasTypes {
-		// 型のパッケージ（GO_REQ2）と、定義のパッケージの、その再公開
 		types, classify := e.genTypes(), e.genClassify(classifyTypes)
 		if types != nil || classify != nil {
 			add(e.layout.TypesDir, e.genTypesDoc())
@@ -372,14 +345,12 @@ func (e *emitter) build() []plugin.File {
 		add(entry, e.genEntryStates())
 		add(entry, e.genEntryClassify())
 	}
-	// テストのパッケージ（GO_REQ12）
 	test := e.layout.TestDir
 	add(test, e.genTestDoc())
 	add(test, e.genTestLeaves())
 	add(test, e.genTestClassify())
 	add(test, e.genTestSeams())
 	add(test, e.genTestFakes())
-	// テストの対応表（GO_REQ12）: 出したテキストから作る
 	var tests []plugin.RequiredTest
 	for _, f := range files {
 		if path.Dir(f.Path) != test {
@@ -398,26 +369,20 @@ func (e *emitter) build() []plugin.File {
 	return files
 }
 
-// fileGen は生成するファイル一つ。
 type fileGen struct {
-	e     *emitter
-	name  string
-	key   string // "def/<name>" か "entry/<name>" か "test/<name>"
-	inDef bool
-	// inTest は、テストのパッケージのファイルか（GO_REQ12）。
-	inTest bool
-	// inTypes は、型のパッケージのファイルか（GO_REQ2）。
+	e       *emitter
+	name    string
+	key     string // "def/<name>" か "entry/<name>" か "test/<name>"
+	inDef   bool
+	inTest  bool
 	inTypes bool
 	pkg     string
 	doc     string // パッケージのコメント（doc.go だけ）
 	im      *golang.Imports
 	body    strings.Builder
-	// usesPtr は、このファイルが補助 ptr を使ったか（wiring.go だけが使う。GO_REQ8）。
 	usesPtr bool
 }
 
-// newFile は、定義のパッケージ（inDef）か、入口のパッケージのファイル name を作り始める。import は、一度目なら空から集め、
-// 二度目なら、一度目で決めた名前を使う。
 func (e *emitter) newFile(name string, inDef bool) *fileGen {
 	f := &fileGen{e: e, name: name, inDef: inDef, pkg: e.layout.DefName, key: "def/" + name}
 	if !inDef {
@@ -432,8 +397,7 @@ func (e *emitter) newFile(name string, inDef bool) *fileGen {
 	return f
 }
 
-// newTypesFile は、型の定義のファイル name（types.go、classify.go）を作り始める: 型のパッケージを分ける出力（Layout.HasTypes）では、
-// 型のパッケージのファイル。分けない出力では、定義のパッケージのファイル（newFile(name, true) と同じ）。
+// newTypesFile は HasTypes 時は types パッケージ、そうでなければ定義パッケージにファイルを作る。
 func (e *emitter) newTypesFile(name string) *fileGen {
 	if !e.layout.HasTypes {
 		return e.newFile(name, true)
@@ -448,7 +412,6 @@ func (e *emitter) newTypesFile(name string) *fileGen {
 	return f
 }
 
-// genTypesDoc は、型のパッケージの doc.go（GO_REQ2）。
 func (e *emitter) genTypesDoc() *fileGen {
 	f := e.newTypesFile(fileDoc)
 	f.doc = fmt.Sprintf("// Package types は名前空間 %s の型: 別の名前空間の出力は、ここを import する。使う側は入口のパッケージ %s を import する（入口は、同じ型を、同じ名前で持つ）。\n",
@@ -456,32 +419,25 @@ func (e *emitter) genTypesDoc() *fileGen {
 	return f
 }
 
-// bodyNames は、基底が、関数の本体の中で決まった名前で使う識別子のうち、本体が名前空間のパッケージの型を書きうるもの: メソッドの
-// レシーバ o と、ctx、err。その名前の局所の変数が、同じ名前のパッケージを隠すので、基底のファイルでは、import の名前に使わない
-// （GO_REQ2）。パッケージに宣言する ops と ptr は、plugins/go/golang が、
-// どのファイルでも避ける。
+// bodyNames は生成メソッド内で固定使用し名前空間パッケージを隠す恐れがあるため import 名から除外する識別子（GO_REQ2）。
 var bodyNames = []string{"o", "ctx", "err"}
 
 func (f *fileGen) printf(format string, args ...any) { fmt.Fprintf(&f.body, format, args...) }
 func (f *fileGen) print(s string)                    { f.body.WriteString(s) }
 
-// goType は型 t の、このファイルでの Go の型。
 func (f *fileGen) goType(t ir.Type) string { return golang.GoType(t, f.im) }
 
-// zero は型 t の零値の式。
 func (f *fileGen) zero(t ir.Type) string { return golang.Zero(t, f.im) }
 
-// ptr は、式 expr を補助 ptr で包み、このファイルが ptr を使ったことを覚える（GO_REQ8）。
 func (f *fileGen) ptr(expr string) string {
 	f.usesPtr = true
 	return "ptr(" + expr + ")"
 }
 
-// render は、ヘッダ、package 節、import、本体をつなぎ、go/format で整形する（GO_REQ2）。
-// 整形に失敗したら GO-INTERNAL で、整形前の内容を標準エラーに出す。
+// render はファイルを組み立てて go/format で整形する（失敗時は GO-INTERNAL として整形前を stderr へ出力: GO_REQ2）。
 func (f *fileGen) render() (string, bool) {
 	if len(f.e.errs) > 0 {
-		// 診断が出ている（GO_REQ20 など）: ファイルは返さないので、整形もしない（途中で止めた本体を、整形の失敗として重ねて報告しない）
+		// 既に診断が出ている場合は中途半端な本体を整形失敗として重ね報告しない
 		return "", false
 	}
 	if err := f.im.Err(); err != nil {
@@ -522,7 +478,6 @@ func (f *fileGen) dir() string {
 	return f.e.layout.Dir
 }
 
-// genDoc は doc.go（Requirement.GO_REQ14 のパッケージの行）。def は、定義のパッケージのものか。
 func (e *emitter) genDoc(def bool) *fileGen {
 	f := e.newFile(fileDoc, def)
 	if def && e.layout.HasInner {

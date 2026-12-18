@@ -5,26 +5,20 @@ import (
 	"strings"
 )
 
-// Effect は効果の名前（FQN）。生成したコードは効果ごとに
-// `const EffectCreateSession runtime.Effect = "server.createSession"` を出す
-// （GO_REQ4）。
+// Effect は効果の FQN（GO_REQ4）。
 type Effect string
 
-// Exception は、生成した例外の型が満たすインターフェース（GO_REQ4）。
-// HozoException は例外の FQN を返す。
+// Exception は生成例外型が実装するインターフェース（GO_REQ4）。
 type Exception interface {
 	error
 	HozoException() string
 }
 
-// Violation は valid.* の制約への違反が一つ（GOVALID_REQ6）。
-// Path は違反したフィールドへの道（scalar 自身なら ""、model なら "body.email" や "items[2].id"）、
-// Constraint は制約の名前（"min"、"length"、"pattern"、"format"、ユーザーが足した制約の名前）。
+// Violation は @valid.* 制約違反 1 件（GOVALID_REQ6）。Path はフィールド経路（scalar 自身は ""）。
 type Violation struct {
 	Path, Constraint string
 }
 
-// String は "path: constraint"。Path が空なら constraint だけ。
 func (v Violation) String() string {
 	if v.Path == "" {
 		return v.Constraint
@@ -32,13 +26,11 @@ func (v Violation) String() string {
 	return v.Path + ": " + v.Constraint
 }
 
-// ValidationError は Validate が返す誤り。Violations は検査した順で、空にはならない
-// （違反がなければ Validate は nil を返す。GOVALID_REQ6）。
+// ValidationError は Validate が返す非空の制約違反一覧（GOVALID_REQ6）。
 type ValidationError struct {
 	Violations []Violation
 }
 
-// Error は "validation failed: <violation>; <violation>" の形。
 func (e *ValidationError) Error() string {
 	parts := make([]string, len(e.Violations))
 	for i, v := range e.Violations {
@@ -47,17 +39,12 @@ func (e *ValidationError) Error() string {
 	return "validation failed: " + strings.Join(parts, "; ")
 }
 
-// ClassificationError は分類の誤り（GO_REQ8、Requirement.GO_REQ8 の「match」の「分類の誤りの枝」）: 値が、分類が宣言したケースの
-// どれにも当たらないか、二つ以上の述語が真になった。判定関数と、型で決まる分類の match が返す。
-// Classify は分類の FQN、Hits は真になったケースの名前（書かれた順）。どのケースにも当たらなければ空、
-// 真が二つ以上ならそのすべて。
+// ClassificationError は分類で該当ケースなし（Hits 空）または複数該当（Hits 2 件以上）時のエラー（GO_REQ8）。
 type ClassificationError struct {
 	Classify string
 	Hits     []string
 }
 
-// Error は "classification <Classify>: no case matched" か
-// "classification <Classify>: 2 cases matched (A, B)"。
 func (e *ClassificationError) Error() string {
 	if len(e.Hits) == 0 {
 		return fmt.Sprintf("classification %s: no case matched", e.Classify)
@@ -65,46 +52,37 @@ func (e *ClassificationError) Error() string {
 	return fmt.Sprintf("classification %s: %d cases matched (%s)", e.Classify, len(e.Hits), strings.Join(e.Hits, ", "))
 }
 
-// PredicateMismatchError は、述語の食い違い（GO_REQ8）: 人の書いた述語が、絞り込んだ型に、値の形で当たらない値（値がない。union の、
-// 別のアーム）に、ケースを返した。MustNarrow と MustNarrowTo の、panic の値。仕様の例外ではない（Exception を満たさない）。
-// Classify は分類の FQN、Case は、アームが受けるケースの名前（二つ以上なら ", " でつなぐ）。
+// PredicateMismatchError は述語が返したケースと値の型が矛盾した際の panic 値（GO_REQ8、Exception 非実装）。
 type PredicateMismatchError struct {
 	Classify string
 	Case     string
 }
 
-// Error は "predicate mismatch: <Classify> returned <Case> for a value that is not of the narrowed type"。
 func (e *PredicateMismatchError) Error() string {
 	return fmt.Sprintf("predicate mismatch: %s returned %s for a value that is not of the narrowed type", e.Classify, e.Case)
 }
 
-// MustNarrow は、述語で決まる分類のアームの頭で、絞り込んだ対象に、値があること（ok）を確かめる。偽なら、
-// *PredicateMismatchError で panic する。基底が出したコードが、呼ぶ。
+// MustNarrow は述語分類アーム冒頭で値の存在を確認し、偽なら *PredicateMismatchError で panic する。
 func MustNarrow(ok bool, classify, cases string) {
 	if !ok {
 		panic(&PredicateMismatchError{Classify: classify, Case: cases})
 	}
 }
 
-// MustNarrowTo は、述語で決まる分類のアームの頭で、union の値 v が、アームの Go の型 T の値であることを確かめる。違えば
-// （値のない nil も）、*PredicateMismatchError で panic する。基底が出したコードが、呼ぶ。
+// MustNarrowTo は述語分類アーム冒頭で union 値が型 T であることを確認し、不一致なら *PredicateMismatchError で panic する。
 func MustNarrowTo[T any](v any, classify, cases string) {
 	if _, ok := v.(T); !ok {
 		panic(&PredicateMismatchError{Classify: classify, Case: cases})
 	}
 }
 
-// CaseError は、効果の入口の確かめの失敗（GO_REQ7）: 絞り込んだ引数が、言ったとおりのケースに
-// ない。仕様の例外ではない（Exception を満たさない）。効果は、起きていない。
-// Effect は効果の FQN、Param は引数の名前、Classify は分類の FQN、Want は、引数の型が言うケース（型に書かれた順）、
-// Got は、判定関数が返したケース。
+// CaseError は効果の入口で絞り込み引数が期待ケースにない際のエラー（GO_REQ7、Exception 非実装）。
 type CaseError struct {
 	Effect, Param, Classify string
 	Want                    []string
 	Got                     string
 }
 
-// Error は "effect <Effect>: argument <Param> is in case <Got> of <Classify>, want <Want を ", " で>"。
 func (e *CaseError) Error() string {
 	return fmt.Sprintf("effect %s: argument %s is in case %s of %s, want %s", e.Effect, e.Param, e.Got, e.Classify, strings.Join(e.Want, ", "))
 }

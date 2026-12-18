@@ -6,66 +6,43 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、定義のパッケージの公開の名前（Requirement.GO_REQ16が並べるもの）の写し。
-// 基底は、この一覧の中で名前が当たれば GO_REQ16 を返し、入口か定義のパッケージに公開の名前を足す相乗りは、自分の名前がこの一覧の
-// 名前と当たれば、自分の診断で報告する。入口のパッケージは、定義のすべての名前を再公開するので、
-// どちらのパッケージに足す名前も、当たる相手はこの一覧。
+// 定義パッケージ・テストパッケージに生成される公開識別子一覧（衝突検査 GO_REQ16 用）。
 
-// PublicKind は、定義のパッケージの公開の名前の種類。
+// PublicKind は定義パッケージの公開識別子の種類。
 type PublicKind int
 
 const (
-	// PublicType は model、scalar、union、exception の型。
 	PublicType PublicKind = iota
-	// PublicArm は union のアームを包む型 `<Union><アーム名>`。
 	PublicArm
-	// PublicEffect は effect の定数 `Effect<名前>`。
 	PublicEffect
-	// PublicClassify は、述語で決まる分類の列挙の型 `<C>`。
 	PublicClassify
-	// PublicCase は、そのケースの定数 `<C><ケース名>`。
 	PublicCase
-	// PublicClassifyFunc は判定関数 `Classify<C>`。
 	PublicClassifyFunc
-	// PublicCases は、述語のインターフェース `<C>Cases`（値の分類と op の分類だけ）。
 	PublicCases
-	// PublicStateUnit は状態の単位 `<状態>State`。
 	PublicStateUnit
-	// PublicOps、PublicNew、PublicLeaves、PublicSeams は、生成したコードが決めた名前 `Ops`、`New`、`Leaves`、`Seams`。
 	PublicOps
 	PublicNew
 	PublicLeaves
 	PublicSeams
-	// PublicDep は別の名前空間の口 `<Ns>Ops`。
 	PublicDep
-	// PublicExceptionNew は、形と本体を持つ例外の、作る関数 `New<例外>`。
 	PublicExceptionNew
-	// PublicAmbient は ambient の名前（人が ambient.go に書く。GO_REQ4）。
+	// PublicAmbient は ambient.go に人が書く公開名（GO_REQ4）。
 	PublicAmbient
-	// PublicCalls は、calls の op の口 `<Op>Calls`（GO_REQ7）。Decl は、その op の FQN。
+	// PublicCalls は calls op の口 `<Op>Calls`（GO_REQ7）。
 	PublicCalls
 )
 
-// PublicName は、定義のパッケージの公開の名前一つ。
+// PublicName は定義パッケージの公開識別子 1 件。
 type PublicName struct {
-	// Name は Go の名前。
 	Name string
-	// Kind は名前の種類。
 	Kind PublicKind
-	// Decl は、その名前を生んだ宣言の FQN（状態の単位なら、状態か状態の分類）。診断の位置に使う。生成したコードが決めた名前
-	// （Ops、New、Leaves、Seams）と、別の名前空間の口なら ""。
-	Decl string
-	// Detail は、PublicArm ならアーム名、PublicCase ならケース名、PublicDep なら名前空間の FQN。ほかは ""。
+	// Decl は診断位置用の元宣言 FQN（Ops / New / Leaves / Seams・他名前空間口は ""）。
+	Decl   string
 	Detail string
-	// What は、その名前を生んだものの、診断のメッセージ用の言い方（`model store.Schema`、`インターフェース Ops`）。
-	What string
+	What   string
 }
 
-// PublicNames は、view の出力 (U, N) の定義のパッケージの公開の名前のすべて（GO_REQ16）。
-// 並びは、N の宣言順（宣言ごとに、型、アームを包む型。分類は、列挙の型、ケースの定数、判定関数、述語の
-// インターフェース）、状態の単位（宣言順）、`Ops`、`New`、`Leaves`、calls の op の口 `<Op>Calls`（op の宣言順）、`Seams`、別の名前空間の口（FQN の辞書順）。
-// 当たる名前も、そのまま二つ返す（当たっているかを見るのは呼ぶ側）。View が見る側のために合成した model、`set` の union、
-// 型で決まる分類は、Go の名前にならないので、入らない。
+// PublicNames は定義パッケージの全公開識別子を返す（衝突検出は呼び出し側で行う: GO_REQ16）。
 func PublicNames(view *ir.View) []PublicName {
 	p := &view.Program
 	if p == nil {
@@ -103,7 +80,7 @@ func PublicNames(view *ir.View) []PublicName {
 					continue // View が見る側のために合成した model は、基底が出さない（GO_REQ1）
 				}
 			}
-			// model から出す名前は、構造体の型だけ（GO_REQ4: 値を作る関数は出さない）
+			// model は構造体のみ生成しコンストラクタは作らない（GO_REQ4）
 			add(typeName(name), PublicType, name, "", "model "+name)
 		case ir.Scalar:
 			add(typeName(name), PublicType, name, "", ir.KindOf(d)+" "+name)
@@ -120,7 +97,7 @@ func PublicNames(view *ir.View) []PublicName {
 			}
 			add(typeName(name), PublicType, name, "", "union "+name)
 			for _, a := range x.Arms {
-				// アームの型が、union を宣言した名前空間の model への ref でなければ、包む型 <Union><アーム名>
+				// union と同名前空間の model ref 以外のアームにはラッパー型 <Union><Arm> を生成する
 				if r, ok := a.Type.(ir.RefType); ok {
 					if m, isModel := ir.As[ir.Model](p.Lookup(r.Target)); isModel && declNS[m.Name] == declNS[name] {
 						continue
@@ -174,20 +151,14 @@ func PublicNames(view *ir.View) []PublicName {
 	return out
 }
 
-// TestName は、テストのパッケージ（GO_REQ12）の、基底の公開の名前一つ。
+// TestName はテストパッケージの公開識別子 1 件（GO_REQ12）。
 type TestName struct {
-	// Name は Go の名前。
 	Name string
-	// Decl は、その名前を生んだ宣言の FQN（葉の op か、分類）。診断の位置に使う。まとめの LeafCases と RunLeaves なら ""。
 	Decl string
-	// What は、その名前を生んだものの、診断のメッセージ用の言い方（`op server.newSession のケースの口 NewSessionCases`）。
 	What string
 }
 
-// PublicTestNames は、view の出力 (U, N) の、テストのパッケージに、基底が出す公開の名前のすべて（GO_REQ12）。並びは、まとめの `LeafCases` と `RunLeaves`（葉が一つでもあれば）、葉ごとの `<Op>Cases` と `<Op>Case`
-// （Leaves の並び）、判定の口を出す分類（N が宣言した、述語で決まる値の分類と op の分類。宣言順）ごとの `<C>Examples` と `Run<C>`、
-// fakes.go の名前（TestFakeNames: にせものの型、`Fakes`、`NewOps`）。
-// 口も、にせものも、ない出力（基底が、テストのパッケージを作らない出力）では、空。当たる名前も、そのまま二つ返す（当たっているかを見るのは呼ぶ側: 基底は GO_REQ16、このパッケージにファイルを足す相乗りは、自分の診断）。
+// PublicTestNames はテストパッケージの全公開識別子を返す（GO_REQ12 / GO_REQ16）。
 func PublicTestNames(view *ir.View) []TestName {
 	p := &view.Program
 	if p == nil {

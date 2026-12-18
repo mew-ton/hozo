@@ -7,23 +7,17 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、calls の op の口（GO_REQ7）: Leaves のメソッドの形、
-// インターフェース `<Op>Calls` と、その実装の型 `<op>Calls`。
-
-// callsComment は、口 `<Op>Calls` のコメント。
 func callsComment(opFQN string) string {
 	return comment(golang.CallsTypeName(opFQN) + " は、op " + opFQN + " の calls に書いた相手。Leaves." + golang.MethodName(opFQN) +
 		" の中身が呼べるのは、これだけ。New が組み立てた Ops が実装を渡す。")
 }
 
-// leafSignature は、Leaves のメソッドの「名前(引数) 戻り値」。calls の op は、ctx の後ろに、口 `calls <Op>Calls` を取る。
-// qual は、口の型の前に付ける修飾（定義のパッケージの中なら ""、テストのパッケージなら `app.`）。
+// leafSignature は Leaves メソッドのシグネチャを返す（calls op は ctx の直後に `calls <qual><Op>Calls` を取る）。
 func (e *emitter) leafSignature(f *fileGen, o *ir.Op, qual string) string {
 	params, results := e.leafParams(f, o, qual)
 	return method(golang.MethodName(o.Name), params, results)
 }
 
-// leafParams は、Leaves のメソッドの引数と戻り値のテキスト。
 func (e *emitter) leafParams(f *fileGen, o *ir.Op, qual string) (params, results string) {
 	params, results = golang.Signature(o, f.im, e.reserved)
 	if os, ok := e.ops[o.Name]; ok && os.Calls {
@@ -37,8 +31,6 @@ func (e *emitter) leafParams(f *fileGen, o *ir.Op, qual string) (params, results
 	return params, results
 }
 
-// calleeKind は、口のメソッドのコメントの、呼ぶ先の種類と FQN（`op app.priceOf`、`read app.orderById`、`効果 app.addOrder`、
-// `組み込みの効果 app.orders.post`）。
 func calleeKind(c ir.Callee) string {
 	switch x := c.(type) {
 	case ir.OpCallee:
@@ -56,8 +48,7 @@ func calleeKind(c ir.Callee) string {
 	return ""
 }
 
-// genCalls は、calls の op o の口 `<Op>Calls` と、その実装 `<op>Calls` を書く。メソッドは Op.calls の順。中身は、配線の本体の
-// 呼び出しと同じ式（`o` を `c.o` に読み替える）で、受け取った引数を、そのまま渡して返す。
+// genCalls は calls op の `<Op>Calls` インターフェースと `<op>Calls` 実装を生成する（GO_REQ7）。
 func (e *emitter) genCalls(f *fileGen, o *ir.Op) {
 	type entry struct {
 		name, params, results, kind string
@@ -95,8 +86,6 @@ func (e *emitter) genCalls(f *fileGen, o *ir.Op) {
 	}
 }
 
-// calleeSignature は、口のメソッドの引数と戻り値のテキスト: 呼ぶ先の形（op は op の形、read と効果は状態の単位の、そのメソッドの形、
-// 組み込みの効果は、形で決まる命令の形）。
 func (e *emitter) calleeSignature(f *fileGen, c ir.Callee) (params, results string) {
 	switch x := c.(type) {
 	case ir.OpCallee:

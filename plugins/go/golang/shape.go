@@ -7,118 +7,90 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// Place は op の置き場（GO_REQ7）: N の op の実装が、どこにあるか。
-// op は、関数の枠だけを作る。状態に触れるのは read と効果（どちらも状態の単位のメソッド）で、op ではないので、置き場は三つだけ。
+// Place は op の実装配置（GO_REQ7）。状態操作は read / effect に属するため op の配置は 3 通り。
 type Place int
 
 const (
-	// Wiring は、単位の対象の配線（本体を持つ op）。実装は、生成した本体（wiring.go）。
+	// Wiring は単位対象の配線（生成された wiring.go）。
 	Wiring Place = iota + 1
-	// Never は、never を返す op。実装は、生成した本体（ops.go）: `return <例外の型>{}`。
+	// Never は never op（ops.go に例外返却のみ生成）。
 	Never
-	// Leaf は、葉（本体を持たない op）と、単位の対象でない配線。実装は、Leaves。葉に付いたデコレータが reads / effects を
-	// 運んでいても（Op.carried）、置き場は変わらない。
+	// Leaf は葉および単位対象外の配線（Leaves で実装。Op.carried があっても変わらない）。
 	Leaf
 )
 
-// Shape は、一つの出力 (U, N) の、op と、実装を受け取る口のすべて（GO_REQ1、Requirement.GO_REQ7、Requirement.GO_REQ10）。
-// 基底も相乗りも、ShapeOf の同じ値から名前と並びを求める。
+// Shape は出力 (U, N) の op・状態単位・分類・他名前空間依存・継ぎ目・New 引数の構成（GO_REQ1 / GO_REQ7 / GO_REQ10）。
 type Shape struct {
-	// Ops は N の op: 単位の対象の op と、単位の対象の配線が呼ぶ、単位の対象でない N の op（本体のない op として出すもの）。宣言順。
+	// Ops は単位対象の op と、それらから呼ばれる単位対象外の自名前空間 op（宣言順）。
 	Ops []OpShape
-	// Leaves は、インターフェース Leaves のメソッドになる op の FQN（宣言順）: 置き場が Leaf の op。空なら Leaves も New の引数 leaves もない。
+	// Leaves は Leaves インターフェースのメソッドとなる op FQN（宣言順）。
 	Leaves []string
-	// States は状態の単位: 基底の状態と、述語で決まる状態の分類。宣言順。N の read と効果は、どれも、このどれか一つのメソッド。
+	// States は基底状態と述語状態分類の状態単位一覧（宣言順）。
 	States []StateUnit
-	// Classify は、New が述語を受け取る、値の分類と op の分類の FQN: 単位の対象の配線が match に使う、述語で決まるものと、
-	// N の効果の入口の確かめ（CheckedParams）が使うもの（どちらも、別の名前空間のものを含む）。FQN の辞書順。
+	// Classify は New が述語を受け取る値分類・op 分類の FQN（辞書順、他名前空間含む）。
 	Classify []string
-	// Deps は別の名前空間の口: 単位の対象の配線が呼ぶ別の名前空間ごとに一つ。FQN の辞書順。
+	// Deps は配線が呼ぶ他名前空間依存一覧（FQN 辞書順）。
 	Deps []Dep
-	// Seams は、インターフェース Seams のメソッド: 継ぎ目を持つ op と、それに付いた、単位の継ぎ目にあるデコレータの組ごとに一つ。
-	// op の宣言順、その中はデコレータの書かれた順。空なら Seams も New の引数 seams もない。
+	// Seams は Seams インターフェースのメソッド一覧（op 宣言順→デコレータ記述順）。
 	Seams []Seam
-	// New は New の引数（名前と Go の型）。この順: leaves、状態の単位、分類の述語、別の名前空間、seams。
-	// 構造体 ops のフィールドも、同じ名前、同じ順。
+	// New は New の引数・ops 構造体フィールド一覧（leaves→状態単位→分類→他名前空間→seams）。
 	New []Param
 }
 
-// OpShape は N の op 一つの形（GO_REQ6、Requirement.GO_REQ7 の「op の置き場」、Requirement.GO_REQ10）。メソッドは、どの op も、最初の引数に
-// ctx context.Context を取り、最後の戻り値に error を返すので、それを言うフィールドは持たない。
+// OpShape は op 1 件のメソッド構成（GO_REQ6 / GO_REQ7 / GO_REQ10）。
 type OpShape struct {
-	// FQN は op の FQN。Method はメソッドの名前（op 名を先頭大文字にしたもの）。
 	FQN, Method string
-	// Exported は export が付いているか。入口の Ops に並ぶのは、これが真の op だけ。
-	Exported bool
-	// Place は置き場。
-	Place Place
-	// Seams は、この op の継ぎ目のデコレータの FQN（書かれた順。先頭が最も外側）。空なら継ぎ目を持たない。
+	Exported    bool
+	Place       Place
+	// Seams は継ぎ目デコレータの FQN（記述順、先頭が最外層）。
 	Seams []string
-	// Layers は、この op の中身を包むデコレータ（書かれた順。先頭が最も外側）: 継ぎ目のデコレータ（Seams と同じもの）と、
-	// 本体のあるデコレータ（GO_REQ11）。空なら、op は一層。
+	// Layers は op を包む全デコレータ層（継ぎ目 + 本体付き、記述順: GO_REQ11）。
 	Layers []Layer
-	// Body は、包むデコレータを持ち、基底が中身を出す op（Wiring と Never）の、中身のメソッドの名前（`loginBody`）。それ以外は ""。
+	// Body は包む層を持つ Wiring / Never op の本体メソッド名。
 	Body string
-	// Calls は、Leaves のメソッドが、呼べる相手の口 `<Op>Calls` を受け取るか（GO_REQ7）:
-	// 単位の対象の、本体のない op で、Op.calls が空でないもの。単位の対象でない calls の op は、口を取らない、ふつうの葉。
+	// Calls は Leaves メソッドが `<Op>Calls` を受け取るか（単位対象の非 extern 葉で Op.calls 非空: GO_REQ7）。
 	Calls bool
 }
 
-// Layer は、op の中身を包むデコレータ一つ（GO_REQ10、Requirement.GO_REQ11）。
+// Layer は op を包むデコレータ 1 層（GO_REQ10 / GO_REQ11）。
 type Layer struct {
-	// Decorator はデコレータの FQN（名前付きのデコレータは、汎用の側）。
 	Decorator string
-	// Bodied は、本体のあるデコレータか。真なら、基底が、本体から外側を作る（Method は、そのメソッドの名前: `loginAuditLogged`）。
-	// 偽なら継ぎ目で、Method は、インターフェース Seams のメソッドの名前（`LoginRateLimited`）。
-	Bodied bool
-	Method string
-	// Args は、その適用の引数（本体のあるデコレータの、値の引数を、本体に当てはめるため）。
-	Args []ir.Arg
+	Bodied    bool
+	Method    string
+	Args      []ir.Arg
 }
 
-// StateUnit は状態の単位一つ（GO_REQ7）: インターフェース `<状態>State`。その状態に触れるもののすべて。
-// メソッドの並びは、形で決まる問い合わせ（基底の状態。Shape から決まる IsEmpty / Get）か、ケースごとの述語（状態の分類。Predicates）、
-// 形で決まる命令（Builtins）、read（Reads）、効果（Effects）。どれも ctx を取り、error を返す。
+// StateUnit は状態単位インターフェース `<State>State` の構成（GO_REQ7）。
 type StateUnit struct {
-	// FQN は基底の状態か、述語で決まる状態の分類の FQN。TypeName はインターフェースの名前、Param は New の引数の名前。
 	FQN, TypeName, Param string
-	// Shape は基底の状態の形（"list"、"nullable"、"single"）。状態の分類なら ""。
-	Shape string
-	// Builtins は、形で決まる命令の操作（"post"、"put"、"delete" の順）: 単位の対象の配線が、この状態の組み込みの効果を直に
-	// 呼んでいるものだけ。メソッドの名前は BuiltinMethod、形は BuiltinSignature。状態の分類なら空。
+	Shape                string
+	// Builtins は配線が直接呼ぶ組み込み効果操作（post / put / delete の順）。
 	Builtins []string
-	// Reads は、この状態を読む read（Read.state が、この状態）の FQN。N の read のすべてを、配線が呼んでいるかによらず、宣言順に。
-	// メソッドの名前は MethodName、形は ReadSignature。状態の分類なら空（read の宛先は、基底の状態）。
+	// Reads はこの状態を読む N の全 read（呼び出し有無を問わず宣言順）。
 	Reads []string
-	// Effects は、この単位を宛先にする効果の FQN。N の効果のすべてを、配線が呼んでいるかに
-	// よらず、宣言順に。メソッドの名前は MethodName、形は EffectSignature。
+	// Effects はこの単位宛ての N の全効果（呼び出し有無を問わず宣言順）。
 	Effects []string
-	// Predicates は、状態の分類のケースごとの述語のケース名（宣言順。default は持たない）。基底の状態なら空。
+	// Predicates は状態分類の述語ケース名（宣言順）。
 	Predicates []string
 }
 
-// Dep は別の名前空間の口一つ（GO_REQ7）: インターフェース `<M>Ops`。
+// Dep は他名前空間依存 `<M>Ops`（GO_REQ7）。
 type Dep struct {
-	// Namespace は名前空間 M の FQN。TypeName はインターフェースの名前、Param は New の引数の名前。
 	Namespace, TypeName, Param string
-	// Ops は、M の op のうち、単位の対象の配線が呼ぶものの FQN（M の宣言順）。
-	Ops []string
+	Ops                        []string
 }
 
-// Seam は継ぎ目一つ（GO_REQ10）: op の FQN、デコレータの FQN、それを宣言したトランスパイラ
-// （View.config.seams の値）、Seams のメソッドの名前。
+// Seam は継ぎ目メソッド 1 件（GO_REQ10）。
 type Seam struct {
 	Op, Decorator, Transpiler, Method string
 }
 
-// Param は New の引数一つ: 名前と Go の型。型は、定義のパッケージの中での名前（`Leaves`、`UsersState`、`StoreOps`、`Seams`）。
-// 別の名前空間の分類の述語（`<C>Cases`）は、修飾なしの名前で、書くファイルの Imports.Qualifier で修飾する
-// （分類の FQN は Shape.Classify に、同じ順である）。
+// Param は New の引数 1 件（他名前空間の `<C>Cases` は出力時に Imports.Qualifier で修飾する）。
 type Param struct {
 	Name, Type string
 }
 
-// ShapeOf は、この View の出力の、op と口のすべて。設定（単位の対象、単位の継ぎ目）は View から読む。
+// ShapeOf は view から出力 (U, N) の Shape を組み立てる。
 func ShapeOf(view *ir.View) *Shape {
 	if view == nil {
 		return &Shape{}
@@ -126,7 +98,6 @@ func ShapeOf(view *ir.View) *Shape {
 	return shapeOf(&view.Program, view.Viewer, fileSet(view.Files), view.Config.Seams)
 }
 
-// shapeOf は ShapeOf の中身。inUnit は、N の op が単位の対象か、seams は単位の継ぎ目。
 func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[string]string) *Shape {
 	s := &Shape{}
 	if p == nil {
@@ -147,12 +118,11 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 		}
 	}
 
-	// 単位の対象の配線が呼ぶ op と、直に呼ぶ組み込みの効果と、match に使う分類
 	called := map[string]bool{}
 	depOps := map[string]map[string]bool{}         // 別の名前空間 → 呼ぶ op
 	builtins := map[string]map[ir.Operation]bool{} // 基底の状態 → 直に呼ぶ操作
 	classifies := map[string]bool{}
-	// 単位の対象の calls の op が calls に書いた相手も、配線が呼ぶものと同じに数える（GO_REQ7）
+	// calls op の calls 要素も配線からの呼び出しと同様に依存に数える（GO_REQ7）
 	for _, d := range ns.Decls {
 		o, ok := ir.As[ir.Op](d)
 		if !ok || !HasCallsPort(o, inUnit(o)) {
@@ -195,8 +165,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 					depOps[m][name] = true
 				}
 			case ir.EffectCallee:
-				// 直に呼ぶ組み込みの効果は、その状態の単位の、形で決まる命令になる。read と、宣言した効果の呼び出しは、
-				// 単位の形を変えない（N の read と効果は、呼ばれていなくても、すべて単位のメソッド）
+				// 直接呼び出しの組み込み効果のみ Builtins に足す（read / 宣言効果は呼び出し有無に関わらず全件単位に含める）
 				if direct, ok := callee.Effect.(ir.DirectEffect); ok {
 					if builtins[direct.State] == nil {
 						builtins[direct.State] = map[ir.Operation]bool{}
@@ -215,7 +184,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 			}
 		})
 	}
-	// 単位の対象の op に付いた、本体のあるデコレータの本体も、その op の配線として数える
+	// 本体付きデコレータの本体も対象 op の配線として依存を数える
 	for _, d := range ns.Decls {
 		o, ok := ir.As[ir.Op](d)
 		if !ok || !inUnit(o) || !Emitted(o) {
@@ -258,7 +227,6 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 		}
 	}
 
-	// 状態の単位: 基底の状態と、述語で決まる状態の分類（宣言順）
 	units := map[string]int{} // FQN → s.States の添字
 	for _, d := range ns.Decls {
 		switch x := d.(type) {
@@ -283,8 +251,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 			s.States = append(s.States, u)
 		}
 	}
-	// N の read と効果: それぞれ、読む状態の単位の問い合わせと、宛先の単位の命令（宣言順。配線が呼んでいるかによらない）。
-	// 単位が N にないもの（検査を通った IR には来ない）は、どの単位にも置かない（基底が GO-INTERNAL で報告する）
+	// 単位が N にない異常 IR は配置せず基底側で GO-INTERNAL を報告する
 	for _, d := range ns.Decls {
 		switch x := d.(type) {
 		case ir.Read:
@@ -304,7 +271,6 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 		}
 	}
 
-	// N の効果の入口の確かめが使う分類も、New が述語を受け取る
 	for _, d := range ns.Decls {
 		if x, ok := ir.As[ir.Effect](d); ok && !x.Implicit {
 			for _, c := range CheckedParams(p, x) {
@@ -313,7 +279,6 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 		}
 	}
 
-	// N の op と、その置き場
 	for _, d := range ns.Decls {
 		o, ok := ir.As[ir.Op](d)
 		if !ok || !Emitted(o) {
@@ -326,8 +291,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 		os := OpShape{FQN: o.Name, Method: MethodName(o.Name), Exported: o.Exported, Place: place(o, target), Calls: HasCallsPort(o, target)}
 		if target {
 			for _, app := range o.Decorators {
-				// 本体のあるデコレータは、基底が、本体から外側を作る。継ぎ目には、しない（単位のトランスパイラが、
-				// 継ぎ目を宣言していても。基底が GO_REQ21 で報告する）
+				// 本体付きデコレータは継ぎ目宣言があっても本体展開として扱う（競合は基底が GO_REQ21 で報告）
 				if dec, ok := OpDecorator(p, app.Decorator); ok && dec.Body != nil {
 					if !hasLayer(os.Layers, app.Decorator) {
 						os.Layers = append(os.Layers, Layer{Decorator: app.Decorator, Bodied: true, Method: WrapMethod(o.Name, app.Decorator), Args: app.Args})
@@ -351,7 +315,6 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 		s.Ops = append(s.Ops, os)
 	}
 
-	// New が述語を受け取る分類（FQN の辞書順）と、別の名前空間の口（FQN の辞書順。メソッドは相手の宣言順）
 	for fqn := range classifies {
 		s.Classify = append(s.Classify, fqn)
 	}
@@ -374,15 +337,14 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 		s.Deps = append(s.Deps, dep)
 	}
 
-	// New の引数（GO_REQ7）。名前は、先に並んだ引数と当たらなくなるまで末尾に _ を足す
-	// New の本体は、構造体 ops のリテラルを書く（`&ops{…}`）ので、引数に ops という名前を使わない
+	// New 本体で `&ops{...}` を書くため引数名 ops を予約する（GO_REQ7）
 	taken := map[string]bool{"ops": true}
 	hasInner := false
 	for _, o := range s.Ops {
 		hasInner = hasInner || !o.Exported
 	}
 	if hasInner {
-		// 分けた出力の入口の New は inner.New(…) を呼ぶので、引数に inner という名前を使わない
+		// 分割出力の入口 New が inner.New(...) を呼ぶため引数名 inner を予約する
 		taken[innerDir] = true
 	}
 	param := func(name, typ string) string {
@@ -412,7 +374,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 	return s
 }
 
-// OpDecorator は、op に付いた適用が指すデコレータの宣言: 同じ FQN の宣言が二つ以上あれば（付け先の重ならない、同じ名前の宣言）、付け先に op を持つもの。なければ、最初のもの。
+// OpDecorator は同名オーバーロードから op 付け先のデコレータ宣言を選ぶ。
 func OpDecorator(p *ir.Program, fqn string) (*ir.Decorator, bool) {
 	var first *ir.Decorator
 	if p == nil {
@@ -440,28 +402,22 @@ func OpDecorator(p *ir.Program, fqn string) (*ir.Decorator, bool) {
 	return first, first != nil
 }
 
-// Emitted は、op o を、基底が出すか（GO_REQ1）: 核の印 extern の付いた op と、
-// implicit fn は、何も出さない（`Ops`、`Leaves`、`<M>Ops` のどこにも、メソッドを持たない）。
+// Emitted は基底が出力する op か返す（@extern と implicit fn は除外: GO_REQ1）。
 func Emitted(o *ir.Op) bool { return o != nil && o.Extern == nil && !o.Implicit }
 
-// HasCallsPort は、op o の Leaves のメソッドが、呼べる相手の口 `<Op>Calls` を受け取るか（GO_REQ7）:
-// 単位の対象（target）の、核の印 extern のない、本体のない op で、Op.calls が空でないもの。
+// HasCallsPort は Leaves メソッドが `<Op>Calls` を受け取るか返す（GO_REQ7）。
 func HasCallsPort(o *ir.Op, target bool) bool {
 	return target && Emitted(o) && o.Body == nil && len(o.Calls) > 0
 }
 
-// CallsTypeName は、calls の op の口の名前（`CheckoutCalls`）。CallsImplName は、その実装の、非公開の型の名前（`checkoutCalls`）。
 func CallsTypeName(opName string) string { return MethodName(opName) + "Calls" }
 
-// CallsImplName は、calls の op の口の実装の型の名前: op 名の先頭を小文字にして Calls を付けたもの。
 func CallsImplName(opName string) string { return lowerFirst(short(opName)) + "Calls" }
 
-// CallsParam は、Leaves のメソッドが口を受け取る引数の名前（GO_REQ7）。
-// op の引数の局所の名前は、calls にならない（calls は予約語）ので、当たらない。
+// CallsParam は `<Op>Calls` の引数名（calls は予約語のため op 引数と衝突しない: GO_REQ7）。
 const CallsParam = "calls"
 
-// CallsMethod は、口 `<Op>Calls` の、呼ぶ先 c のメソッドの名前（GO_REQ7）: op、read、効果は、
-// 宣言の名前の先頭を大文字にしたもの（名前空間を付けない）。組み込みの効果は `<状態の名前><操作>`（`OrdersPost`）。
+// CallsMethod は `<Op>Calls` 上のメソッド名を返す（GO_REQ7）。
 func CallsMethod(c ir.Callee) string {
 	switch x := c.(type) {
 	case ir.OpCallee:
@@ -479,16 +435,13 @@ func CallsMethod(c ir.Callee) string {
 	return ""
 }
 
-// CheckedParam は、効果の入口の確かめ一つ（GO_REQ7）: 引数 Param の値が、分類 Classify の
-// ケース Cases（引数の型に書かれた順）の、どれかにあること。
+// CheckedParam は効果入口で検証する絞り込み引数（GO_REQ7）。
 type CheckedParam struct {
-	// Param は引数の名前。Classify は分類の FQN。Cases は、引数の型が言うケース。
 	Param, Classify string
 	Cases           []string
 }
 
-// CheckedParams は、効果 e の入口で確かめる引数（宣言の順）: 型が、そのまま、述語で決まる値の分類か op の分類で絞り込んだ型
-// （`T on C.K`）のもの。型で決まる分類の絞り込みと、optional や array の中の絞り込みは、数えない。なければ nil。
+// CheckedParams は効果入口で述語判定が必要な引数一覧を返す（GO_REQ7）。
 func CheckedParams(p *ir.Program, e *ir.Effect) []CheckedParam {
 	if p == nil || e == nil {
 		return nil
@@ -502,8 +455,7 @@ func CheckedParams(p *ir.Program, e *ir.Effect) []CheckedParam {
 	return out
 }
 
-// PredicateNarrowing は、型 t が、そのまま、述語で決まる値の分類か op の分類で絞り込んだ型（`T on C.K`）なら、その分類の FQN と、
-// 型が言うケース。そうでなければ ok は false。基底が、判定関数 Classify<C> を呼んで確かめる所（効果の入口の確かめと、葉の op の戻り値の確かめ、GO_REQ7、Requirement.GO_REQ12）が使う。
+// PredicateNarrowing は型 t 自身が述語分類（値 / op）による絞り込みなら分類 FQN とケース列を返す（GO_REQ7 / GO_REQ12）。
 func PredicateNarrowing(p *ir.Program, t ir.Type) (classify string, cases []string, ok bool) {
 	c, isCase := t.(ir.CaseType)
 	if !isCase || p == nil {
@@ -519,30 +471,25 @@ func PredicateNarrowing(p *ir.Program, t ir.Type) (classify string, cases []stri
 	return cl.Name, c.Cases, true
 }
 
-// CheckedUnitName は、入口の確かめを持つ状態の単位を包む、非公開の型の名前（GO_REQ7）:
-// `checked<状態>State`。
+// CheckedUnitName は入口検証ラッパーの非公開型名（`checked<State>State`）を返す（GO_REQ7）。
 func CheckedUnitName(stateOrClassify string) string {
 	return "checked" + StateUnitName(stateOrClassify)
 }
 
-// builtinOrder は、形で決まる命令の並び（GO_REQ7: Post、Put、Delete の順）。
 var builtinOrder = []ir.Operation{ir.OpPost, ir.OpPut, ir.OpDelete}
 
-// place は op o の置き場（GO_REQ7: 上から順に、最初に当たる行）。target は o が単位の対象か。
-// 読む状態と効果（デコレータが運ぶ Op.carried を含む）は、置き場を変えない: 状態に触れるのは read と効果で、op ではない。
+// place は op の実装配置を返す（状態読み書きは op ではなく read/effect 側の責務: GO_REQ7）。
 func place(o *ir.Op, target bool) Place {
 	switch {
 	case o.Body != nil && target:
-		return Wiring // 1
+		return Wiring
 	case o.Body == nil && ir.IsNever(o.Returns):
-		return Never // 2
+		return Never
 	}
-	return Leaf // 3: 葉と、単位の対象でない配線（本体を出さず、人が実装する葉として扱う）
+	return Leaf
 }
 
-// effectUnit は、効果 e の宛先の単位（GO_REQ7）: 組み込みの効果か、基底の状態の
-// 遷移なら、その基底の状態。状態の分類の遷移なら、その分類が述語で決まるならその分類、型で決まるなら、その分類のただ一つの
-// 対象の状態。分からなければ ""。
+// effectUnit は効果の宛先となる状態単位（基底状態または述語状態分類）の FQN を返す（GO_REQ7）。
 func effectUnit(p *ir.Program, e *ir.Effect) string {
 	switch t := e.Target.(type) {
 	case ir.BuiltinTarget:
@@ -563,14 +510,7 @@ func effectUnit(p *ir.Program, e *ir.Effect) string {
 	return ""
 }
 
-// Signature は、op のメソッドの引数と戻り値のテキスト（GO_REQ6）。形は op の宣言だけで決まり、
-// どのインターフェースに現れても、どの名前空間から見ても同じ。純粋かどうか（Op.signature.pure）と、throws の有無は、見ない。
-//
-//   - 引数: いつも、最初に `ctx context.Context`。続けて Op.params の並びのまま `<局所の名前> <型>`。
-//   - 戻り値: returns が型なら、その型（void と never は、値はない）。いつも、最後に error。値があれば `(T, error)`、
-//     なければ `error`。
-//
-// 必要な import（context、型のパッケージ）を imports に足す。reserved は、局所の名前が避ける名前（LocalName）。
+// Signature は op メソッドの引数・戻り値テキスト（先頭 ctx、末尾 error）を返す（GO_REQ6）。
 func Signature(op *ir.Op, imports *Imports, reserved map[string]bool) (params, results string) {
 	results = "error"
 	if ret := GoType(op.Returns, imports); ret != "" {
@@ -579,22 +519,17 @@ func Signature(op *ir.Op, imports *Imports, reserved map[string]bool) (params, r
 	return unitParams(op.Params, imports, reserved), results
 }
 
-// ReadSignature は、read のメソッド（状態の単位の問い合わせ）の引数と戻り値のテキスト（GO_REQ7）:
-// `ctx context.Context` と、Read.params の並びのまま `<局所の名前> <型>`、戻り値は `(<結果の型>, error)`。op と同じに、
-// いつも ctx を取り、error を返す。reserved は、局所の名前が避ける名前（LocalName）。
+// ReadSignature は read メソッドの引数・戻り値テキストを返す（GO_REQ7）。
 func ReadSignature(r *ir.Read, imports *Imports, reserved map[string]bool) (params, results string) {
 	return unitParams(r.Params, imports, reserved), "(" + GoType(r.Returns, imports) + ", error)"
 }
 
-// EffectSignature は、効果のメソッド（状態の単位の命令）の引数と戻り値のテキスト（GO_REQ7）:
-// `ctx context.Context` と、Effect.params の並びのまま `<局所の名前> <型>`、戻り値は `error`。
+// EffectSignature は効果メソッドの引数・戻り値テキストを返す（GO_REQ7）。
 func EffectSignature(e *ir.Effect, imports *Imports, reserved map[string]bool) (params, results string) {
 	return unitParams(e.Params, imports, reserved), "error"
 }
 
-// BuiltinSignature は、形で決まる命令（直に呼ぶ組み込みの効果。状態 s の単位の Post / Put / Delete）の引数と戻り値のテキスト
-// （GO_REQ7）: `ctx context.Context[, value <状態の要素の型>]` と `error`。値を取るかどうかは、
-// 直に呼ぶ組み込み効果では、取らないのは delete だけ。引数の名前は、いつも value（ir.DirectEffectParam）。
+// BuiltinSignature は直接呼び出し組み込み効果メソッドの引数・戻り値テキストを返す（GO_REQ7）。
 func BuiltinSignature(s *ir.State, operation string, imports *Imports) (params, results string) {
 	params = "ctx " + qualify(imports, "context", "context") + ".Context"
 	if BuiltinTakesValue(operation) {
@@ -603,10 +538,8 @@ func BuiltinSignature(s *ir.State, operation string, imports *Imports) (params, 
 	return params, "error"
 }
 
-// BuiltinTakesValue は、直に呼ぶ組み込みの効果の操作が、値（状態の要素の型の value 一つ）を取るか: post と put は取り、delete は取らない。
 func BuiltinTakesValue(operation string) bool { return operation != ir.Text(ir.OpDelete) }
 
-// unitParams は、op のメソッドと、状態の単位のメソッド（read と効果）の引数のテキスト: ctx と、宣言の引数の並び。
 func unitParams(ps []ir.OpParam, imports *Imports, reserved map[string]bool) string {
 	out := []string{"ctx " + qualify(imports, "context", "context") + ".Context"}
 	for _, p := range ps {
@@ -615,10 +548,7 @@ func unitParams(ps []ir.OpParam, imports *Imports, reserved map[string]bool) str
 	return strings.Join(out, ", ")
 }
 
-// SeamSignature は、継ぎ目のメソッド（インターフェース Seams のメソッド）の引数と戻り値のテキスト（GO_REQ10）:
-// 引数は、op の形の引数の後ろに `body func(<op の形の引数>) <op の形の戻り値>`、戻り値は op の形の戻り値。
-// body の関数の型には、引数の名前も書く。body という名前が op の引数の局所の名前と当たれば、当たらなくなるまで、
-// body の方の末尾に _ を足す。
+// SeamSignature は継ぎ目メソッドの引数（末尾に body コールバック）・戻り値テキストを返す（GO_REQ10）。
 func SeamSignature(op *ir.Op, imports *Imports, reserved map[string]bool) (params, results string) {
 	params, results = Signature(op, imports, reserved)
 	fn := "func(" + params + ")"
@@ -628,8 +558,7 @@ func SeamSignature(op *ir.Op, imports *Imports, reserved map[string]bool) (param
 	return params + ", " + SeamBodyParam(op, reserved) + " " + fn, results
 }
 
-// SeamBodyParam は、継ぎ目のメソッドの最後の引数（op の中身）の名前: `body`。op の引数の局所の名前と当たれば、当たらなくなるまで
-// 末尾に _ を足す（GO_REQ10）。
+// SeamBodyParam は op 引数と衝突しない body 引数名を返す（GO_REQ10）。
 func SeamBodyParam(op *ir.Op, reserved map[string]bool) string {
 	used := map[string]bool{"ctx": true}
 	for _, p := range op.Params {
@@ -642,7 +571,6 @@ func SeamBodyParam(op *ir.Op, reserved map[string]bool) string {
 	return name
 }
 
-// eachCall は配線のすべての呼び出し（文、束縛、return、match のアーム）に fn を呼ぶ。
 func eachCall(w *ir.Wiring, fn func(c *ir.Call)) {
 	expr := func(e ir.Expr) {
 		switch x := e.(type) {
@@ -663,7 +591,6 @@ func eachCall(w *ir.Wiring, fn func(c *ir.Call)) {
 	})
 }
 
-// eachMatch は配線のすべての match（文、束縛、return）に fn を呼ぶ。
 func eachMatch(w *ir.Wiring, fn func(m *ir.Match)) {
 	ir.WalkStatements(w.Statements, func(st ir.Statement) {
 		if e, ok := ir.StatementExpr(st); ok {
@@ -674,8 +601,7 @@ func eachMatch(w *ir.Wiring, fn func(m *ir.Match)) {
 	})
 }
 
-// SeamDecorators は、デコレータのテストの口の対象（GO_REQ12）: s.Seams にメソッドを持つ
-// デコレータの FQN。並びは、s.Seams の中で、最初に出てくる順。
+// SeamDecorators は s.Seams に現れるデコレータ FQN を初出順で返す（GO_REQ12）。
 func SeamDecorators(s *Shape) []string {
 	var out []string
 	for _, sm := range s.Seams {
