@@ -12,7 +12,7 @@ func CheckHomes(p *ir.Program, cfg *config.Config, units []Unit) []diag.Diagnost
 	return Checker{}.CheckHomes(p, cfg, units)
 }
 
-// CheckHomes は CFG_REQ15（出力が使う他名前空間 M に同じ基底の出力がない。別プロジェクトなら相手の単位を引く）。
+// CheckHomes は CFG_REQ15（出力が使う他名前空間 M に同じ基底の出力がない。別プロジェクトなら相手の単位を、語彙の名前空間なら語彙の持ち主の単位も引く）。
 // 基底未定の単位（CFG_REQ13）は対象外。Compute 済みの Program を前提とする。
 func (c Checker) CheckHomes(p *ir.Program, cfg *config.Config, units []Unit) []diag.Diagnostic {
 	if p == nil || cfg == nil {
@@ -35,6 +35,17 @@ func (c Checker) CheckHomes(p *ir.Program, cfg *config.Config, units []Unit) []d
 		}
 		for _, name := range outs[i] {
 			has[units[i].Base][name] = true
+		}
+	}
+	// 語彙の名前空間は、語彙の持ち主の単位の出力も、置き場になる（Program.vocabularyOwners の名前空間は、語彙が宣言するものだけ）
+	for _, o := range p.VocabularyOwners {
+		for name, list := range o.Namespaces {
+			for _, c := range list {
+				if has[c.Base] == nil {
+					has[c.Base] = map[string]bool{}
+				}
+				has[c.Base][name] = true
+			}
 		}
 	}
 	var diags []diag.Diagnostic

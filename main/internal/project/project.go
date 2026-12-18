@@ -180,6 +180,7 @@ func LoadWith(opts Options) *Project {
 	p.Sema = sema.AnalyzeWith(p.Files, files, others)
 	diags = append(diags, p.Sema.Diags...)
 	p.carrySignatures()
+	p.Sema.Program.VocabularyOwners = p.vocabularyOwners(hostplugin.SearchEnv{PluginPath: opts.PluginPath, Home: opts.Home})
 	checker := check.Checker{Locate: check.FileSetLocator(p.Files), Outer: p.outer}
 	diags = append(diags, checker.Check(p.Sema.Program, p.Config)...)
 	diags = append(diags, p.checkPlugins(checker)...)

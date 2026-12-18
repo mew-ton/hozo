@@ -1,7 +1,7 @@
 # Rust 基底トランスパイラ rust のマニフェスト
 name     = "rust"
 wasm     = "plugin.wasm"
-protocol = "0.39"
+protocol = "0.40"
 
 # オプション: source_dir（クレートルートの相対パス、既定 src）、crate（別クレート参照用のクレート名）
 # 未定義キー: RUST_REQ19、不正値: RUST_REQ20

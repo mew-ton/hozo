@@ -1,7 +1,7 @@
 # Rust 相乗りトランスパイラ rust-design のマニフェスト（オプション: requirements、誤りは RUSTDESIGN_REQ5）
 name     = "rust-design"
 wasm     = "plugin.wasm"
-protocol = "0.39"
+protocol = "0.40"
 
 [[transpiler]]
 name     = "rust-design"

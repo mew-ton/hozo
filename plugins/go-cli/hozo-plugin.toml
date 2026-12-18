@@ -1,7 +1,7 @@
 # Go 相乗りトランスパイラ go-cli のマニフェスト（オプションなし: GOCLI_REQ13）
 name     = "go-cli"
 wasm     = "plugin.wasm"
-protocol = "0.39"
+protocol = "0.40"
 
 [[transpiler]]
 name     = "go-cli"

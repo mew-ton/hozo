@@ -1,7 +1,7 @@
 # 語彙プラグイン cli（語彙配布と静的検証のみ・トランスパイラなし）
 name     = "cli"
 wasm     = "plugin.wasm"
-protocol = "0.39"
+protocol = "0.40"
 
 # プラグイン自身の要求ファイルは配布しない
 vocabulary = ["spec/cli.hozo"]

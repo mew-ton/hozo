@@ -1088,7 +1088,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.39"
+          "const": "0.40"
         }
       },
       "required": [
@@ -1699,7 +1699,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.39"
+          "const": "0.40"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -2089,7 +2089,7 @@
           "type": "string"
         },
         "protocol": {
-          "const": "0.39"
+          "const": "0.40"
         }
       },
       "required": [
@@ -3118,7 +3118,7 @@
           "type": "array"
         },
         "version": {
-          "const": "0.39"
+          "const": "0.40"
         },
         "vocabularyOwners": {
           "items": {
@@ -3250,7 +3250,7 @@
           "const": "read"
         },
         "protocol": {
-          "const": "0.39"
+          "const": "0.40"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -4245,7 +4245,7 @@
           "$ref": "#/$defs/Program"
         },
         "version": {
-          "const": "0.39"
+          "const": "0.40"
         },
         "viewer": {
           "type": "string"
