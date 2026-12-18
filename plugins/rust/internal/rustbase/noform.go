@@ -9,15 +9,11 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、要求が、もともと断ると決めている形: RUST_REQ22（基底が、まだ Rust の形を
-// 持たない宣言は、出力しない）と、Requirement.RUST_REQ21（リテラルの型を使うのは、基底が Rust の形を持つ位置だけ）と、
-// Requirement.RUST_REQ23（Rust の名前を出す位置の名前は、語を持つ）。
+// Rust 表現を持たない宣言（RUST_REQ22）、非対応位置のリテラル型（RUST_REQ21）、語のない名前（RUST_REQ23）の検査。
 
 const noFormTail = "。トランスパイラ rust は、まだ、その Rust の形を持たない"
 
-// checkNoForm は RUST_REQ22 のうち、宣言から分かるもの: 本体のあるデコレータを付けた、単位の対象の op。形と本体を持つ例外。ambient。
-// bind。位置は、その宣言（デコレータなら、付けた op。bind なら、埋める状態: bind の宣言は、FQN を持たない）。宣言ごとに一つ。配線の本体の、形を持たない try（try.go の
-// noFormTry）と、型を unknown にそろえる式（wiring.go の noForm）は、本体を書くときに断る。N にある、別のプロジェクトから読んだ宣言は、出力に一つで、位置は、宣言順で最初のもの。
+// checkNoForm は宣言時点で判定できる RUST_REQ22（本体付きデコレータ適用・形付き例外・ambient・bind・他プロジェクト宣言）を検査する。
 func (e *emitter) checkNoForm() {
 	for _, d := range e.ns.Decls {
 		if project := ir.Base(d).Project; project != nil {
@@ -57,7 +53,6 @@ func (e *emitter) checkNoForm() {
 	}
 }
 
-// bindTarget は、bind の対象の、仕様での書き方（`api.*`、`api.**`）。
 func bindTarget(t ir.BindTarget) string {
 	if t.Deep {
 		return t.Namespace + ".**"
@@ -65,13 +60,7 @@ func bindTarget(t ir.BindTarget) string {
 	return t.Namespace + ".*"
 }
 
-// checkLiteralTypes は RUST_REQ21: 名前空間 N の宣言が、基底が、まだ Rust の形を持たない、リテラルの型の使い方をしていれば、その宣言を断る。
-//
-//   - リテラルの型（ir.LiteralType）を、Rust の形のない位置に使う: op・read・効果・デコレータの引数と戻り値、例外の引数、状態の型、
-//     optional と array の中、インデックスの model のキーと値、分類の対象。
-//   - literal の絞り込み（ir.NarrowLiteral）を持つ、状態の分類。
-//
-// 断らないのは、model のフィールドの型そのもの、union のアームの型そのもの、分類のケースの as の型。配線の本体の中の型は、見ない。
+// checkLiteralTypes は RUST_REQ21（Rust 表現のない位置でのリテラル型と、状態分類の literal 絞り込み）を検査する。
 func (e *emitter) checkLiteralTypes() {
 	for _, d := range e.ns.Decls {
 		name := ir.NameOf(d)
@@ -87,7 +76,6 @@ func (e *emitter) checkLiteralTypes() {
 	}
 }
 
-// hasLiteralNarrowing は、分類 c が、literal の絞り込みのケースを持つか。
 func hasLiteralNarrowing(c *ir.Classify) bool {
 	for _, cs := range c.Cases {
 		for _, as := range cs.As {
@@ -112,9 +100,7 @@ var (
 	unionArmType    = reflect.TypeOf(ir.UnionArm{})
 )
 
-// usesLiteralType は、値 v の中（構造体の項目、並び、ポインタとインターフェースの先）に、Rust の形のない位置の、リテラルの型があるか。
-// 見ないもの: 配線の本体（ir.Wiring）、分類のケースの as の型（ir.CaseTyping）、型がリテラルの型そのものの、model のフィールド（ir.Field）と
-// union のアーム（ir.UnionArm）。IR は木（宣言は、ほかの宣言を、FQN の文字列で指す）なので、辿り切れる。
+// usesLiteralType はリフレクションで非対応位置の ir.LiteralType を探索する（IR は FQN 参照の木のため循環しない）。
 func usesLiteralType(v reflect.Value) bool {
 	switch v.Kind() {
 	case reflect.Interface, reflect.Pointer:
@@ -155,9 +141,7 @@ func usesLiteralType(v reflect.Value) bool {
 	return false
 }
 
-// checkWords は RUST_REQ23: 名前空間 N の宣言が、Rust の名前を出す位置（宣言の名前、フィールド、引数、union のアーム、述語で決まる分類の
-// ケース、単位の対象の配線の val と for の変数と、受けた例外の名前、配線が op を呼ぶ別の名前空間の名前）に持つ名前のうち、語が一つもないもの（`_` だけでできた名前。語の切り方は
-// Requirement.RUST_REQ3）を、断る。位置は、その名前を持つ宣言。名前ごとに一つ。断ったものがあれば、真。
+// checkWords は RUST_REQ23（Rust 識別子を作る位置で語が 0 個の `_` のみの名前）を検査する。
 func (e *emitter) checkWords() bool {
 	found := false
 	check := func(d ir.Decl, what, name string) {
@@ -179,8 +163,7 @@ func (e *emitter) checkWords() bool {
 				continue
 			}
 			if x.SynthesizedFrom == nil {
-				// その場で書いた model の名前は、持ち主の位置（union の名前とアーム、model の名前とフィールド）の名前をつないだもの:
-				// その位置で見る（名前ごとに、診断は一つ）
+				// インライン model 名は持ち主の位置で検査する
 				e.checkDeclName(d)
 			}
 			for _, f := range x.Fields {
@@ -238,8 +221,6 @@ func (e *emitter) checkWords() bool {
 				check(d, "受けた例外の名前", s.Catch.Name)
 			}
 		})
-		// 配線が op を呼ぶ、別の名前空間の名前（口の trait `<M>Ops` と、Impl::new の引数の名前を作る）: セグメントごと。
-		// 名前空間ごとに一度で、位置は、最初に呼ぶ op
 		eachCall(o.Body, func(c *ir.Call) {
 			callee, isOp := c.Callee.(ir.OpCallee)
 			if !isOp {
@@ -259,7 +240,6 @@ func (e *emitter) checkWords() bool {
 	return found
 }
 
-// checkDeclName は、宣言 d の名前（宣言した名前空間より後ろの、セグメントごと）。
 func (e *emitter) checkDeclName(d ir.Decl) {
 	name := ir.NameOf(d)
 	for _, seg := range strings.Split(strings.TrimPrefix(name, e.view.Viewer+"."), ".") {

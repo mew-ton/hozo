@@ -8,12 +8,9 @@ import (
 	"github.com/mew-ton/hozo/plugins/rust/rustlang"
 )
 
-// fillValidate は、マニフェストの language_options の fills に書く、確かめる口の名前（Requirement.RUST_REQ4 の「確かめる口」）。
 const fillValidate = "validate"
 
-// validateFillers は、単位の、確かめる口を埋める相乗りのモジュールの名前（単位の transpilers の順。Requirement.RUST_REQ4 の
-// 「確かめる口」）。View.config.languageOptions の表が、鍵 fills（文字列の配列で、要素は "validate" だけ）のほかを持てば、マニフェストの
-// 誤りで、誤りを返す（診断にせず、異常終了する）。基底 self の表も、同じく確かめる。
+// validateFillers は単位の language_options.fills から validate 実装を提供する相乗りモジュール一覧を返す（不正キーは異常終了: RUST_REQ4）。
 func validateFillers(conf *ir.NamespaceConfig, self string) ([]string, error) {
 	names := make([]string, 0, len(conf.LanguageOptions))
 	for t := range conf.LanguageOptions {
@@ -47,7 +44,7 @@ func validateFillers(conf *ir.NamespaceConfig, self string) ([]string, error) {
 	return out, nil
 }
 
-// validateImpl は、型 name の、トレイト hozo_runtime::Validate の impl（Requirement.RUST_REQ4 の「確かめる口」の表）。
+// validateImpl は型 name の `hozo_runtime::Validate` impl を生成する（RUST_REQ4）。
 func validateImpl(name string, fillers []string) string {
 	head := "impl hozo_runtime::Validate for " + name
 	switch len(fillers) {

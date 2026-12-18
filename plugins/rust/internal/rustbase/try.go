@@ -10,16 +10,14 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、配線の本体の、例外を受ける文（RUST_REQ8）:
-// try のブロックのクロージャと、返す val、catch のブロック、受けた例外の match、受けた例外の値、形を持たない try（RUST_REQ22）。
+// 配線の try / catch・受けた例外の match・受けた例外フィールド参照の生成（RUST_REQ8 / RUST_REQ22）。
 
-// 形を持たない try の条件（Requirement.RUST_REQ22: 診断は、op ごとに、当たる条件ごとに、一つ）。
+// RUST_REQ22 の形を持たない try の条件種別（op × 条件ごとに 1 件報告）。
 const (
 	tryUnassigned = "unassigned" // 返す val が、try のブロックの終わりで、代入が済んでいない
 	tryOuterCatch = "outer"      // try のブロックの中で、その try を囲む catch が受けた例外の名前を使う
 )
 
-// noFormTry は、形を持たない try の診断（RUST_REQ22）。同じ op の、同じ条件 condition は、一度だけ。
 func (w *wiringBody) noFormTry(condition, format string, args ...any) {
 	key := w.o.Name + "\x00" + condition
 	if w.e.noFormTries == nil {
@@ -31,8 +29,7 @@ func (w *wiringBody) noFormTry(condition, format string, args ...any) {
 	}
 }
 
-// try は、例外を受ける文 s の行: `// try` と、try のブロックを、その場で呼ぶクロージャにした `match` の頭、
-// `Ok` のアーム、`// catch (<名前>)` と `Err(<名前>)` のアーム。
+// try は try ブロックを即時クロージャ化した match として出力する。
 func (w *wiringBody) try(s *ir.TryStmt) []string {
 	returned := w.returnedVals(s.Body)
 	done := w.e.assigned(s.Body)
@@ -43,7 +40,6 @@ func (w *wiringBody) try(s *ir.TryStmt) []string {
 		}
 	}
 
-	// クロージャの本体: 返す val と同じ let（外の変数を、隠す）、try のブロックの文、Ok(<返す値>)
 	w.closures++
 	w.push()
 	var inner, types, names []string
@@ -67,19 +63,18 @@ func (w *wiringBody) try(s *ir.TryStmt) []string {
 	lines = append(lines, indent(inner, "    ")...)
 	lines = append(lines, "})() {")
 
-	// 返った値を受ける v<n> の番号は、catch のブロックの中の番号より前
+	// 返却値を受ける v<n> は catch ブロック内の番号より先に採番する
 	temps := make([]string, len(returned))
 	for i := range returned {
 		temps[i], _ = w.temp()
 	}
 
-	// catch のブロック
 	w.push()
 	e := w.declare(s.Catch.Name, nil)
 	caught, _ := w.block(s.Catch.Body)
 	w.pop()
 
-	// Ok のアーム: 返った値を v<n> で受けて、外の変数に入れる。その try の文より後ろで読まれない変数には `let _ = &x;`（catch のブロックの中の読みは、数えない）
+	// Ok アームで後続未読変数に `let _ = &x;` を補う（catch 内の参照は後続読み出しに含めない）
 	if len(returned) == 0 {
 		lines = append(lines, "    Ok(()) => {}")
 	} else {
@@ -94,15 +89,12 @@ func (w *wiringBody) try(s *ir.TryStmt) []string {
 		lines = append(lines, "    }")
 	}
 
-	// Err のアーム: 受けるのは、仕様の例外だけ
 	lines = append(lines, "    // catch ("+e.rust+")", "    Err("+e.rust+") => {",
 		"        if "+e.rust+".fqn().is_none() {", "            return Err("+e.rust+");", "        }")
 	lines = append(lines, indent(caught, "        ")...)
 	return append(lines, "    }", "}")
 }
 
-// tuple は、要素 items の、クロージャが返す値（と、その型と、Ok のパターン）の書き方: 一つなら、そのまま。二つ以上なら、タプル。
-// なければ `()`。
 func tuple(items []string) string {
 	if len(items) == 1 {
 		return items[0]
@@ -110,8 +102,7 @@ func tuple(items []string) string {
 	return "(" + strings.Join(items, ", ") + ")"
 }
 
-// returnedVals は、try のブロック body が、クロージャの戻り値で返す val: いま見えている
-// val のうち、body の中（中のブロックと、中の try の catch のブロックを含む）の、値を入れる文が入れるもの。並びは、val を宣言した順。
+// returnedVals は try ブロック内で代入される外側 val を宣言順で返す。
 func (w *wiringBody) returnedVals(body []ir.Statement) []*local {
 	var out []*local
 	ir.WalkStatements(body, func(st ir.Statement) {
@@ -127,7 +118,7 @@ func (w *wiringBody) returnedVals(body []ir.Statement) []*local {
 	return out
 }
 
-// assigned は、文の並び stmts を抜けたとき、その中の文が値を入れて、代入が済んでいる val の名前（表を、上から順に）。集める文は、数えない（集める先は、表が、別に扱う）。
+// assigned は文列通過後に代入確定となる val 名集合を返す（collect 先は除く）。
 func (e *emitter) assigned(stmts []ir.Statement) map[string]bool {
 	out := map[string]bool{}
 	for _, st := range stmts {
@@ -138,12 +129,10 @@ func (e *emitter) assigned(stmts []ir.Statement) map[string]bool {
 	return out
 }
 
-// assignedBy は、文 st を抜けたとき、その文が値を入れて、代入が済んでいる val の名前（同じ表の、文ごとの行）。
 func (e *emitter) assignedBy(st ir.Statement) map[string]bool {
 	out := map[string]bool{}
 	switch s := st.(type) {
 	case ir.DisjointStmt:
-		// どのアームが入れた val も、足す
 		for _, arm := range s.Arms {
 			for name := range e.assigned(arm.Statements) {
 				out[name] = true
@@ -151,7 +140,6 @@ func (e *emitter) assignedBy(st ir.Statement) map[string]bool {
 		}
 		return out
 	case ir.TryStmt:
-		// try が入れ、catch も入れた val。catch のブロックが「返らない」なら、try が入れた val のすべて
 		tried := e.assigned(s.Body)
 		if s.Catch.Never {
 			return tried
@@ -169,7 +157,6 @@ func (e *emitter) assignedBy(st ir.Statement) map[string]bool {
 			out = e.assignedByMatch(&mx.Match)
 		}
 	}
-	// 式を読んだ後で、入れる val を足す
 	switch s := st.(type) {
 	case ir.ValStmt:
 		if s.Expr != nil {
@@ -181,8 +168,7 @@ func (e *emitter) assignedBy(st ir.Statement) map[string]bool {
 	return out
 }
 
-// assignedByMatch は、match m を抜けたとき、アームが値を入れて、代入が済んでいる val の名前（同じ表の match の行）: 「返らない」アームを
-// 除く、すべてのアームが入れた val。ブロックでないアームは、何も入れない。
+// assignedByMatch は非復帰アームを除く全アームが代入する val 名集合を返す。
 func (e *emitter) assignedByMatch(m *ir.Match) map[string]bool {
 	var out map[string]bool
 	for i := range m.Arms {
@@ -215,8 +201,7 @@ func (e *emitter) assignedByMatch(m *ir.Match) map[string]bool {
 	return out
 }
 
-// caught は、受けた例外の名前 name の Rust の名前（仕様の名前の、関数の形）。その catch のブロックの中の、
-// try のブロックの中で使うなら、形を持たない try（RUST_REQ22）。
+// caught は受けた例外変数の Rust 名を返す（内側 try 内での参照は RUST_REQ22）。
 func (w *wiringBody) caught(name string) string {
 	l := w.lookupLocal(name)
 	if l == nil {
@@ -228,8 +213,7 @@ func (w *wiringBody) caught(name string) string {
 	return l.rust
 }
 
-// caughtMatch は、受けた例外 name の match m を書く行: `// match (<名前> by <分類の FQN>)` と、
-// `if` … `else if` … `else` の並び。valued、to、head、tail と never は、match と同じ。
+// caughtMatch は受けた例外の match を if / else if / else で出力する。
 func (w *wiringBody) caughtMatch(m *ir.Match, name string, valued bool, to ir.Type, head, tail string) (lines []string, never bool) {
 	c, ok := ir.As[ir.Classify](w.e.lookup(m.Classify))
 	if !ok {
@@ -239,7 +223,6 @@ func (w *wiringBody) caughtMatch(m *ir.Match, name string, valued bool, to ir.Ty
 	e := w.caught(name)
 	lines = []string{"// match (" + name + " by " + m.Classify + ")"}
 
-	// アームの並びは、分類のケースの宣言の順（アームが受ける最初のケースの順）。残りのケースを受けるアームは、最後
 	type planned struct {
 		arm   *ir.MatchArm
 		first int      // アームが受ける最初のケースの、分類の中の番号
@@ -296,14 +279,11 @@ func (w *wiringBody) caughtMatch(m *ir.Match, name string, valued bool, to ir.Ty
 		lines = append(lines, indent(w.caughtArm(p.arm, valued, to), "    ")...)
 	}
 	if !rest {
-		// 残りのケースを持たない分類: どのケースにも当たらない、仕様の例外は、そのまま返る
 		lines = append(lines, "} else {", "    return Err("+e+");")
 	}
 	return append(lines, "}"+tail), never
 }
 
-// caughtArm は、受けた例外の match のアーム a のブロックの行: 本体を、文として書く。
-// 値は、その式（後ろに `;` を付けない）。throw は `return Err(…);`。文の match の none は、何も書かない。
 func (w *wiringBody) caughtArm(a *ir.MatchArm, valued bool, to ir.Type) []string {
 	expr, block, isBlock := w.armBody(a, valued, to, nil)
 	if isBlock {
@@ -315,10 +295,7 @@ func (w *wiringBody) caughtArm(a *ir.MatchArm, valued bool, to ir.Type) []string
 	return []string{expr}
 }
 
-// caughtValue は、受けた例外の値 a（`e.code`）の式: 値を、いま書いている文のすぐ前の `let v<n>` に受けて
-// （wiringBody.hoisted）、式は、その `v<n>`。`let` の右は、そこで e でありうる例外ごとの `if let Some(v<m>) = <名前>.downcast_ref::<<例外の型>>()`
-// の並び。写す式が、束ねる名前 v<m> を使わない例外（読むフィールドが、リテラルの型）は `if <名前>.downcast_ref::<<例外の型>>().is_some()`。
-// どの例外も使わなければ、v<m> の番号を取らない。hint は、当てはめる型。
+// caughtValue は受けた例外フィールド `e.f` を直前へ巻き上げた `let v<n>` として生成する。
 func (w *wiringBody) caughtValue(a ir.CaughtAtom, hint ir.Type) value {
 	e := w.caught(a.Name)
 	if len(a.Path) == 0 || len(a.Exceptions) == 0 {

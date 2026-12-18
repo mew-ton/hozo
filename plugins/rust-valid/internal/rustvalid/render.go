@@ -11,28 +11,23 @@ import (
 	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
-// このファイルは、rust_valid.rs の中身（Requirement.RUSTVALID_REQ2〜RUSTVALID_REQ5）。
-
 const (
 	validate = "hozo_runtime::Validate::validate"
 	runtime  = "hozo_runtime::valid::"
 )
 
-// pattern は、pattern の制約一つの、ファイルの変数（Requirement.RUSTVALID_REQ5 の「pattern」）。
 type pattern struct {
 	name    string // PATTERN_<名前>
 	comment string // 付いた先（「app.Sku」「app.Item のフィールド color」）
 	regex   string // 仕様の正規表現（RE2）
 }
 
-// renderer は、一つの rust_valid.rs を書く状態。
 type renderer struct {
 	g        *generator
 	patterns []pattern
 	byCon    map[*validvocab.Constraint]string // pattern の制約 → 変数の名前
 }
 
-// render は、確かめるメソッドを出す型 targets（宣言順）の rust_valid.rs。
 func (g *generator) render(targets []target) string {
 	r := &renderer{g: g, byCon: map[*validvocab.Constraint]string{}}
 	used := map[string]bool{}
@@ -91,8 +86,7 @@ func (g *generator) render(targets []target) string {
 		}
 	}
 	if len(r.patterns) > 0 {
-		// 正規表現を作れることのテスト（Requirement.RUSTVALID_REQ2）: Pattern は、初めて使うときに作るので、
-		// クレート regex の上限（大きさ、木の入れ子の深さ）を超える正規表現は、利用者の cargo test で、ここで落ちる
+		// Pattern は初回使用時にコンパイルされるため、regex クレート上限超過を cargo test で検出するテストを出す（RUSTVALID_REQ2）
 		lines := []string{
 			"#[cfg(test)]",
 			"mod pattern_tests {",
@@ -113,10 +107,8 @@ func (g *generator) render(targets []target) string {
 	return b.String()
 }
 
-// typeName は、N の宣言 fqn の、基底の型の名前（RUST_REQ3）。
 func (r *renderer) typeName(fqn string) string { return rustlang.TypeName(fqn, r.g.view.Viewer) }
 
-// method は、基底の型 fqn に足す、確かめるメソッドの頭の二行（Requirement.RUSTVALID_REQ1。基底の Validate の impl が呼ぶ）。
 func (r *renderer) method(fqn string) []string {
 	return []string{
 		"impl super::" + r.typeName(fqn) + " {",
@@ -124,13 +116,11 @@ func (r *renderer) method(fqn string) []string {
 	}
 }
 
-// unchecked は、確かめる型でない型 fqn の、Ok(()) を返すメソッド（Requirement.RUSTVALID_REQ2）。
 func (r *renderer) unchecked(fqn string) string {
 	lines := append([]string{"/// " + fqn + " は、確かめるものを持たない。"}, r.method(fqn)...)
 	return strings.Join(append(lines, "        Ok(())", "    }", "}"), "\n")
 }
 
-// impl は、確かめる型 fqn の、確かめるメソッド（body は、メソッドの中の行。字下げなし）。
 func (r *renderer) impl(fqn string, union bool, body []string) string {
 	comment := "/// " + fqn + " の制約を確かめる。"
 	if union {
@@ -149,7 +139,6 @@ func (r *renderer) impl(fqn string, union bool, body []string) string {
 	return strings.Join(append(lines, "    }", "}"), "\n")
 }
 
-// indent は、lines を、四つの空白だけ字下げする。
 func indent(lines []string) []string {
 	out := make([]string, len(lines))
 	for i, l := range lines {
@@ -158,21 +147,17 @@ func indent(lines []string) []string {
 	return out
 }
 
-// block は、head の行と、字下げした lines と、閉じる行。
 func block(head string, lines []string) []string {
 	return append(append([]string{head}, indent(lines)...), "}")
 }
 
-// value は、確かめる値の書き方（Requirement.RUSTVALID_REQ4 の表）: フィールドそのもの（self.<フィールド>）か、if let、for が束ねた x<n>。
 type value struct {
 	name  string // self.<フィールド>、self、x<n>
 	bound bool   // if let、for が束ねた参照
 }
 
-// recv は、受け手（self.<フィールド>、x<n>）。
 func (v value) recv() string { return v.name }
 
-// ref は、参照（.0 を dots 個、重ねたもの）。
 func (v value) ref(dots int) string {
 	if v.bound && dots == 0 {
 		return v.name
@@ -180,7 +165,6 @@ func (v value) ref(dots int) string {
 	return "&" + v.name + strings.Repeat(".0", dots)
 }
 
-// val は、値（.0 を dots 個、重ねたもの）。
 func (v value) val(dots int) string {
 	if v.bound && dots == 0 {
 		return "*" + v.name
@@ -188,13 +172,11 @@ func (v value) val(dots int) string {
 	return v.name + strings.Repeat(".0", dots)
 }
 
-// path は、違反の path の Rust の式を作るもの: 文字列（format! の書式）と、位置で渡す引数。
 type path struct {
 	text string
 	args []string
 }
 
-// index は、path の後ろに [<書式>] を足したもの。arg が空でなければ、位置で渡す引数（書式は {}）。
 func (p path) index(text, arg string) path {
 	out := path{text: p.text + "[" + text + "]", args: append([]string(nil), p.args...)}
 	if arg != "" {
@@ -203,7 +185,6 @@ func (p path) index(text, arg string) path {
 	return out
 }
 
-// expr は、path の Rust の式（`"name"` か `&format!("name[{i0}]")`）。
 func (p path) expr() string {
 	if !strings.Contains(p.text, "{") {
 		return rustlang.RustString(p.text)
@@ -211,7 +192,7 @@ func (p path) expr() string {
 	return "&format!(" + strings.Join(append([]string{rustlang.RustString(p.text)}, p.args...), ", ") + ")"
 }
 
-// dots は、型 t の値から、核の型の値までの .0 の数（scalar の継承の段の数）。
+// dots は scalar 継承段数に応じた `.0` 連鎖数を返す。
 func (r *renderer) dots(t ir.Type) int {
 	n := 0
 	for i := 0; i < 64; i++ {
@@ -229,7 +210,7 @@ func (r *renderer) dots(t ir.Type) int {
 	return n
 }
 
-// scalarBody は、scalar s の validate の中身（Requirement.RUSTVALID_REQ3）。
+// scalarBody は scalar の検証本体を生成する（RUSTVALID_REQ3）。
 func (r *renderer) scalarBody(s *ir.Scalar, cons []validvocab.Constraint) []string {
 	var out []string
 	if _, ok := r.g.checked(s.Base); ok {
@@ -238,7 +219,7 @@ func (r *renderer) scalarBody(s *ir.Scalar, cons []validvocab.Constraint) []stri
 	return append(out, r.constraints(cons, value{name: "self.0"}, path{}, r.dots(s.Base))...)
 }
 
-// modelBody は、model m の validate の中身（Requirement.RUSTVALID_REQ4 の「model」）。cons は、フィールドごとの制約。
+// modelBody は model の検証本体を生成する（RUSTVALID_REQ4）。
 func (r *renderer) modelBody(m *ir.Model, cons [][]validvocab.Constraint) []string {
 	var out []string
 	for i, f := range m.Fields {
@@ -247,14 +228,12 @@ func (r *renderer) modelBody(m *ir.Model, cons [][]validvocab.Constraint) []stri
 	return out
 }
 
-// has は、型 t（通して見たもの）の値に、確かめるものがあるか。
 func (r *renderer) has(t ir.Type) bool {
 	_, ok := r.g.checked(validvocab.Through(r.g.p, t))
 	return ok
 }
 
-// walk は、型 t の値 v を確かめる行（<n> は、次に束ねる名前の番号）。cons は、フィールドの制約: フィールドの型の、外側の optional を
-// 外した所で確かめる（それより内側では nil）。
+// walk は型 t の値 v を再帰検証する行を生成する（フィールド制約 cons は最外 optional 解除直後でのみ適用）。
 func (r *renderer) walk(t ir.Type, v value, n int, p path, cons []validvocab.Constraint) []string {
 	x := fmt.Sprintf("x%d", n)
 	switch tt := t.(type) {
@@ -296,7 +275,7 @@ func (r *renderer) walk(t ir.Type, v value, n int, p path, cons []validvocab.Con
 	return r.constraints(cons, v, p, 0)
 }
 
-// constraints は、値 v（核の型の値まで、.0 を dots 個）に付いた制約 cons を、書かれた順に確かめる行（Requirement.RUSTVALID_REQ5 の表）。
+// constraints は標準制約列の検証行を生成する（RUSTVALID_REQ5）。
 func (r *renderer) constraints(cons []validvocab.Constraint, v value, p path, dots int) []string {
 	var out []string
 	for i := range cons {
@@ -336,8 +315,6 @@ func (r *renderer) constraints(cons []validvocab.Constraint, v value, p path, do
 	return out
 }
 
-// bound は、min / max の value の Rust のリテラル: 元の型が int なら整数、float なら小数（いちばん短い十進の書き方に、小数点も指数も
-// なければ .0 を足したもの）。
 func bound(c *validvocab.Constraint) string {
 	if c.Core == ir.CoreInt {
 		return strconv.FormatInt(c.IntBound, 10)
@@ -349,7 +326,7 @@ func bound(c *validvocab.Constraint) string {
 	return s
 }
 
-// unionBody は、union u の validate の中身（Requirement.RUSTVALID_REQ4 の「union」）。
+// unionBody は union の検証本体を生成する（RUSTVALID_REQ4）。
 func (r *renderer) unionBody(u *ir.Union) []string {
 	var arms []string
 	all := true

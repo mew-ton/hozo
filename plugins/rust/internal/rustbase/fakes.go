@@ -8,10 +8,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、テストのモジュールの fakes.rs（Requirement.RUST_REQ13（テストのにせもの））:
-// Impl::new の引数ごとの、にせものの型（引数の順）、Fakes、new_ops。
+// testkit/fakes.rs（フェイク型・Fakes・new_ops）の生成（RUST_REQ13）。
 
-// fakeMethod は、にせものの型の、口のメソッド一つ。
 type fakeMethod struct {
 	sig     string   // `fn` から戻り値まで
 	name    string   // メソッドの名前（= にせもののフィールドの名前）
@@ -21,7 +19,6 @@ type fakeMethod struct {
 	real    string   // 本物を呼ぶ式（なければ ""）
 }
 
-// fakeField は、にせもののフィールドの型: 値を返すなら Fake<A, R>、返さないなら FakeVoid<A>。
 func (m fakeMethod) fakeField() string {
 	tuple := "()"
 	switch len(m.types) {
@@ -37,7 +34,6 @@ func (m fakeMethod) fakeField() string {
 	return "hozo_runtime::testing::Fake<" + tuple + ", " + m.returns + ">"
 }
 
-// call は、メソッドの本体: self.<recv>.call("<型>.<フィールド>", (<引数の写し>), <本物>)。recv は、フィールドへの道（self から）。
 func (m fakeMethod) call(recv, typ string) string {
 	clones := make([]string, len(m.args))
 	for i, a := range m.args {
@@ -54,8 +50,7 @@ func (m fakeMethod) call(recv, typ string) string {
 	return "        self." + recv + m.name + ".call(" + rustlang.RustString(typ+"."+m.name) + ", " + tuple + ", " + real + ")\n"
 }
 
-// opFakeMethods は、op の並び ops の、口のメソッド（Leaves、<M>Ops）。real が真なら（Leaves）、本物 self.real.<メソッド> を呼ぶ。
-// calls の op の口 calls は、覚えず、本物を呼ぶクロージャにだけ渡す（Requirement.RUST_REQ13）。
+// opFakeMethods は Leaves / `<M>Ops` のフェイクメソッド一覧を返す（calls 口は記録せず本物へ渡す: RUST_REQ13）。
 func (e *emitter) opFakeMethods(ops []*ir.Op, real bool) []fakeMethod {
 	var out []fakeMethod
 	for _, o := range ops {
@@ -77,7 +72,6 @@ func (e *emitter) opFakeMethods(ops []*ir.Op, real bool) []fakeMethod {
 	return out
 }
 
-// fakeStruct は、にせものの型の定義と、口の impl。impl の対象は target（With<…> なら、その型）、recv は、フィールドへの道。
 func fakeStruct(head, typ, iface, target, recv string, methods []fakeMethod) []string {
 	var def strings.Builder
 	def.WriteString(head + "#[derive(Default)]\npub struct " + typ + " {\n")
@@ -92,20 +86,17 @@ func fakeStruct(head, typ, iface, target, recv string, methods []fakeMethod) []s
 	return []string{def.String(), "impl " + iface + " for " + target + " {\n" + strings.Join(impls, "\n") + "}\n"}
 }
 
-// withName は、にせもの fake と本物を包む型の名前 With<fake>。前に字が付くので、数字で始まる語になる名前の `_` を除く（CheckedUnitName と同じ）。
+// withName は `With<fake>` を返す（`With` が前置されるため先頭 `_` を除く）。
 func withName(fake string) string { return "With" + strings.TrimPrefix(fake, "_") }
 
-// withStruct は、にせもの fake と本物を、口 iface にする、ファイルの中だけの型 With<fake>。
 func withStruct(fake, iface string) string {
 	return doc(withName(fake)+" は、"+fake+" と本物を、"+iface+" にする。", "") +
 		"struct " + withName(fake) + " {\n    fake: std::rc::Rc<" + fake + ">,\n    real: std::rc::Rc<dyn " + iface + ">,\n}\n"
 }
 
-// genTestFakes は fakes.rs の本体。
 func (e *emitter) genTestFakes() string {
 	home := e.homePath(e.view.Viewer, "")
 	var blocks []string
-	// fields は、Fakes のフィールド（名前、型、コメント）。args は、Impl::new の引数の式。humans は、new_ops の、人が書いたものの引数
 	type field struct{ name, typ, comment string }
 	var fields []field
 	var args, humans []string

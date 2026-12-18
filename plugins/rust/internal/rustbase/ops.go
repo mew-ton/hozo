@@ -8,11 +8,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは ops.rs（Requirement.RUST_REQ7 の「Ops」「Leaves」「Impl」と、Requirement.RUST_REQ10 の「Seams」「外側」）: Ops、Leaves、Seams、構造体 Impl、impl Impl（new と、配線の本体でないメソッド: 葉を呼ぶメソッドと、never を返す op と、
-// 継ぎ目を持つ op の外側。op の宣言順）、impl Ops for Impl。N の op が一つもなければ作らない。別の名前空間の口 <M>Ops は、Leaves と Seams の間。
+// ops.rs（Ops / Leaves / <Op>Calls / <M>Ops / Seams / Impl）の生成（RUST_REQ7 / RUST_REQ10）。
 
-// opReturn は、op o の、op の形の戻り値の T（Requirement.RUST_REQ6）: returns が型なら、その型。ない（void）なら `()`。never なら
-// `std::convert::Infallible`。
 func (e *emitter) opReturn(o *ir.Op) string {
 	if o.Returns == nil {
 		return "()"
@@ -23,12 +20,10 @@ func (e *emitter) opReturn(o *ir.Op) string {
 	return e.rustType(o.Returns, o.Name)
 }
 
-// opSignature は、op o のメソッドの、`fn` から戻り値まで（Requirement.RUST_REQ6）。
 func (e *emitter) opSignature(o *ir.Op) string {
 	return "fn " + rustlang.Ident(short(o.Name)) + "(" + e.params(o.Params, o.Name) + ") -> " + result(e.opReturn(o))
 }
 
-// genOps は ops.rs の本体。N の op がなければ ""。
 func (e *emitter) genOps() string {
 	if len(e.ops) == 0 {
 		return ""
@@ -46,15 +41,12 @@ func (e *emitter) genOps() string {
 		return head + " {\n" + strings.Join(items, "\n") + "}\n"
 	}
 
-	// Ops: export を付けた op だけ。宣言順。メソッドの間は一行空ける
 	var methods []string
 	for _, o := range exported {
 		methods = append(methods, doc(opComment(o), "    ")+"    "+e.opSignature(o)+";\n")
 	}
 	ops := doc("Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。Impl が実装する。", "") + block("pub trait Ops", methods)
 
-	// Leaves: 葉と、単位の対象でない配線。宣言順。一つもなければ出さない。メソッドごとに、作ったままの中身を持つ（Requirement.RUST_REQ7 の
-	// 「作ったままの中身」）
 	blocks := []string{ops}
 	leaves := e.leaves()
 	if len(leaves) > 0 {
@@ -64,7 +56,6 @@ func (e *emitter) genOps() string {
 		}
 		blocks = append(blocks, doc("Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。\n実装は Impl::new の引数 leaves に渡す。"+unwrittenNote, "")+
 			unwrittenAllow+block("pub trait Leaves", methods))
-		// calls の op の口（Leaves の並び）
 		for _, o := range leaves {
 			if e.hasCalls(o) {
 				blocks = append(blocks, e.callsTraitBlock(o))
@@ -72,8 +63,6 @@ func (e *emitter) genOps() string {
 		}
 	}
 
-	// <M>Ops: 単位の対象の配線が呼ぶ、別の名前空間 M ごとに一つ（名前空間の FQN の辞書順）。メソッドは、M の op のうち、単位の対象の
-	// 配線が呼ぶものだけ（M の宣言順）
 	for _, d := range e.deps {
 		methods = nil
 		for _, o := range d.ops {
@@ -83,7 +72,6 @@ func (e *emitter) genOps() string {
 			block("pub trait "+d.typeName, methods))
 	}
 
-	// Seams: 継ぎ目を持つ op と、それに付いた、単位の継ぎ目にあるデコレータの適用ごとに、メソッド一つ。op の宣言順、その中は、書かれた順
 	if e.seamsParam != "" {
 		methods = nil
 		for _, o := range e.ops {
@@ -97,7 +85,6 @@ func (e *emitter) genOps() string {
 			block("pub trait Seams", methods))
 	}
 
-	// Impl と new: 引数（= フィールド）は、leaves、状態の単位（宣言順）、分類の述語（FQN の辞書順）、別の名前空間（名前の辞書順）、seams
 	var fields, args, inits strings.Builder
 	var kinds []string
 	param := func(name, typ, init string) {
@@ -113,7 +100,6 @@ func (e *emitter) genOps() string {
 		kinds = append(kinds, "leaves")
 	}
 	for _, u := range e.units {
-		// 入口の確かめを持つ単位は、包む型で包む（Requirement.RUST_REQ7 の「Impl」の「new の本体」）
 		init := ""
 		if len(u.checks) > 0 {
 			init = "std::rc::Rc::new(" + rustlang.CheckedUnitName(u.owner()) + " { inner: " + u.param
@@ -153,8 +139,6 @@ func (e *emitter) genOps() string {
 		members = append(members, "    /// new は Impl を組み立てる。引数の並びは、"+joinJa(kinds)+"。\n    pub fn new(\n"+args.String()+
 			"    ) -> Impl {\n        Impl {\n"+inits.String()+"        }\n    }\n")
 	}
-	// Impl のメソッドのうち、配線の本体でないもの（op の宣言順）: 葉を呼ぶメソッドと、never を返す op と、継ぎ目を持つ op の外側。
-	// コメントは Requirement.RUST_REQ14 の「Impl のメソッド」
 	for _, o := range e.ops {
 		names := make([]string, len(o.Params))
 		for i, p := range o.Params {
@@ -167,7 +151,7 @@ func (e *emitter) genOps() string {
 		}
 		place, seams := e.place(o), e.seamsOf(o)
 		if len(seams) > 0 {
-			// 外側: 継ぎ目に、中身を呼ぶクロージャを渡す。Op.decorators の最後（op に最も近い）のものが、最も内側
+			// 末尾デコレータ（op に最も近い層）が最内層になるよう入れ子にする
 			target := "self." + bodyMethod(o)
 			if place == placeLeaf {
 				target = "self.leaves." + rustlang.Ident(short(o.Name))
@@ -191,7 +175,6 @@ func (e *emitter) genOps() string {
 			}
 			members = append(members, doc(text, "    ")+"    "+vis+" "+e.opSignature(o)+" {\n        "+call+"\n    }\n")
 			if place == placeNever {
-				// never を返す op の中身は、外側のすぐ後ろ
 				x := e.neverException(o)
 				members = append(members, doc(bodyMethod(o)+" は op "+o.Name+" の中身（"+e.neverExceptionFQN(o)+" を投げる）。外側の "+rustlang.Ident(short(o.Name))+" が、継ぎ目を通して呼ぶ。", "    ")+
 					"    pub(super) "+e.bodySignature(o)+" {\n        Err("+x+" {}.into())\n    }\n")
@@ -203,7 +186,6 @@ func (e *emitter) genOps() string {
 		case placeLeaf:
 			inner = "self.leaves." + rustlang.Ident(short(o.Name)) + "(" + args + ")"
 			if e.hasCalls(o) {
-				// Impl が、口 <Op>Calls を満たす（Requirement.RUST_REQ7 の「calls の op」）
 				inner = "self.leaves." + rustlang.Ident(short(o.Name)) + "(" + joinArgs("self", args) + ")"
 			}
 		case placeNever:
@@ -219,7 +201,6 @@ func (e *emitter) genOps() string {
 	}
 	blocks = append(blocks, impl, "impl Impl {\n"+strings.Join(members, "\n")+"}\n")
 
-	// impl Ops for Impl: Ops のメソッドごとに、Impl の、同じ名前のメソッドを呼ぶだけ
 	var calls []string
 	for _, o := range exported {
 		names := []string{"self"}
@@ -229,7 +210,6 @@ func (e *emitter) genOps() string {
 		calls = append(calls, "    "+e.opSignature(o)+" {\n        Impl::"+rustlang.Ident(short(o.Name))+"("+strings.Join(names, ", ")+")\n    }\n")
 	}
 	blocks = append(blocks, block("impl Ops for Impl", calls))
-	// impl <Op>Calls for Impl（<Op>Calls の並び）
 	for _, o := range leaves {
 		if e.hasCalls(o) {
 			blocks = append(blocks, e.callsImplBlock(o))
@@ -238,7 +218,6 @@ func (e *emitter) genOps() string {
 	return strings.Join(blocks, "\n")
 }
 
-// joinArgs は、引数の並び rest の前に first を足す。
 func joinArgs(first, rest string) string {
 	if rest == "" {
 		return first
@@ -246,8 +225,7 @@ func joinArgs(first, rest string) string {
 	return first + ", " + rest
 }
 
-// leafSignature は、Leaves のメソッドの、`fn` から戻り値まで: calls の op は、`&self` の後ろに、口 `calls: &dyn <Op>Calls` を取る
-// （Requirement.RUST_REQ7 の「calls の op」）。qual は、口の trait の前に付ける道（ops.rs なら ""、テストのモジュールなら `crate::app::`）。
+// leafSignature は Leaves メソッドのシグネチャを返す（calls op は `&self` の直後に `calls: &dyn <qual><Op>Calls` を取る: RUST_REQ7）。
 func (e *emitter) leafSignature(o *ir.Op, qual string) string {
 	if !e.hasCalls(o) {
 		return e.opSignature(o)
@@ -256,12 +234,10 @@ func (e *emitter) leafSignature(o *ir.Op, qual string) string {
 	return "fn " + rustlang.Ident(short(o.Name)) + "(" + params + ") -> " + result(e.opReturn(o))
 }
 
-// callsEntry は、口 <Op>Calls のメソッド一つ: 名前、`fn` から戻り値まで、呼ぶ先の種類と FQN、Impl の中身の式。
 type callsEntry struct {
 	name, sig, kind, call string
 }
 
-// callsEntries は、calls の op o の口のメソッド（Op.calls の順）。中身は、配線の本体の呼び出しと同じ式で、受け取った引数を、そのまま渡す。
 func (e *emitter) callsEntries(o *ir.Op) []callsEntry {
 	var out []callsEntry
 	pass := func(ps []ir.OpParam) string {
@@ -327,7 +303,6 @@ func (e *emitter) callsEntries(o *ir.Op) []callsEntry {
 	return out
 }
 
-// callsTraitBlock は、calls の op o の口 trait `<Op>Calls`。
 func (e *emitter) callsTraitBlock(o *ir.Op) string {
 	trait := callsTrait(o.Name)
 	var b strings.Builder
@@ -344,7 +319,6 @@ func (e *emitter) callsTraitBlock(o *ir.Op) string {
 	return b.String()
 }
 
-// callsImplBlock は、`impl <Op>Calls for Impl`: メソッドごとに、呼ぶ先を、配線と同じに呼ぶ。
 func (e *emitter) callsImplBlock(o *ir.Op) string {
 	var methods []string
 	for _, x := range e.callsEntries(o) {
@@ -353,8 +327,7 @@ func (e *emitter) callsImplBlock(o *ir.Op) string {
 	return "impl " + callsTrait(o.Name) + " for Impl {\n" + strings.Join(methods, "\n") + "}\n"
 }
 
-// seamSignature は、op o の継ぎ目 sm の、Seams のメソッドの `fn` から戻り値まで（Requirement.RUST_REQ10 の「Seams」）と、op の中身を
-// 受ける引数の名前（body。op の引数と当たれば、末尾に _）。
+// seamSignature は Seams メソッドのシグネチャと op 引数に衝突しない body 引数名を返す（RUST_REQ10）。
 func (e *emitter) seamSignature(o *ir.Op, sm seam) (sig, body string) {
 	taken := map[string]bool{}
 	types := make([]string, len(o.Params))
@@ -370,12 +343,10 @@ func (e *emitter) seamSignature(o *ir.Op, sm seam) (sig, body string) {
 	return "fn " + sm.method + "(" + e.params(o.Params, o.Name) + ", " + body + ": &dyn Fn(" + strings.Join(types, ", ") + ") -> " + returns + ") -> " + returns, body
 }
 
-// bodySignature は、継ぎ目を持つ op o の、中身のメソッド `<op>_body` の、`fn` から戻り値まで（形は、op の形のまま）。
 func (e *emitter) bodySignature(o *ir.Op) string {
 	return "fn " + bodyMethod(o) + "(" + e.params(o.Params, o.Name) + ") -> " + result(e.opReturn(o))
 }
 
-// neverExceptionFQN は、never を返す op o が投げる例外の FQN。
 func (e *emitter) neverExceptionFQN(o *ir.Op) string {
 	for _, c := range o.Throws {
 		if len(c.Exceptions) > 0 {
@@ -385,7 +356,6 @@ func (e *emitter) neverExceptionFQN(o *ir.Op) string {
 	return ""
 }
 
-// neverException は、never を返す op o が投げる例外の型（throws の例外は、ちょうど一つで、引数を持たない。THROWS_REQ1）。
 func (e *emitter) neverException(o *ir.Op) string {
 	for _, c := range o.Throws {
 		if len(c.Exceptions) > 0 {
@@ -396,9 +366,7 @@ func (e *emitter) neverException(o *ir.Op) string {
 	return "()"
 }
 
-// depOpComment は、<M>Ops の、op o のメソッドのコメントのテキスト（Requirement.RUST_REQ14 の「<M>Ops のメソッド」）: 「op のコメント」の
-// 一行目を「<メソッド名> は op <FQN>: <説明>」（説明がなければ「<メソッド名> は op <FQN>。」）に替えたもの。Throws / Reads / Effects は、
-// 見る側から見た View.ops[<FQN>] の値。
+// depOpComment は `<M>Ops` メソッドのコメントを View.ops から組み立てる（RUST_REQ14）。
 func (e *emitter) depOpComment(o *ir.Op) string {
 	viewed := *o
 	if sig := e.view.Signature(o.Name); sig != nil {
@@ -412,14 +380,12 @@ func (e *emitter) depOpComment(o *ir.Op) string {
 	return first
 }
 
-// 作ったままの中身（RUST_REQ7）: 人だけが実装する trait
-// （Leaves と、分類の述語の <C>Cases）のメソッドの既定の中身と、trait の文書のコメントの一文と、trait の前の属性。
+// Leaves / `<C>Cases` の既定未実装本体（RUST_REQ7）。
 const (
 	unwrittenNote  = "書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。"
 	unwrittenAllow = "#[allow(unused_variables)]\n"
 )
 
-// unwrittenBody は、メソッドの宣言の後ろに続ける、作ったままの中身。fqn は、葉の op の FQN か、<分類の FQN>.<ケース>。
 func unwrittenBody(fqn string) string {
 	return " {\n        Err(hozo_runtime::Error::unwritten(" + rustlang.RustString(fqn) + "))\n    }\n"
 }
