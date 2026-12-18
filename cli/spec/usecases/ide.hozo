@@ -1,0 +1,16 @@
+// `hozoc ide` コマンドのユースケース（概念水準。コード生成しない）。
+
+/** `hozoc ide`（ローカル Web IDE 起動）のユースケース */
+namespace hozo.usecases.cli.ide {
+  /**
+   * ローカルの Web IDE を起動する: 対象プロジェクトをブラウザ上で開き、
+   * 仕様の作図・レビュー・差分確認・手直しと書き戻しを行えるようにする。
+   *
+   * @param workspace 対象の Hozo プロジェクト
+   * @returns Web IDE サーバーのセッション
+   */
+  @prd.usecase.of(hozo.usecases.Actor.Builder)
+  @prd.satisfies(hozo.spec.Principle.SingleSourceAndValue, hozo.spec.Principle.ModelFirst)
+  @adr.decided(hozo.decisions.hozoc.Decision000.CLI_ADR12)
+  export fn launchIde(workspace: hozo.usecases.cli.Workspace): hozo.usecases.cli.Session;
+}

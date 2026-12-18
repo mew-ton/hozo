@@ -1,0 +1,17 @@
+// `hozoc lint` コマンドのユースケース（概念水準。コード生成しない）。
+
+/** `hozoc lint`（設計規約・書き方の指針検査）のユースケース */
+namespace hozo.usecases.cli.lint {
+  /**
+   * 仕様の設計品質と規約を検査する: 言語の必須整合性に加えて、書き方の指針・設計規約・
+   * 構造上の懸念（未参照の要求や深い入れ子、未解釈デコレータ等）を点検する。
+   * 手元での見直しや CI での品質維持に使う。
+   *
+   * @param workspace 対象の Hozo プロジェクト
+   * @returns 規約・指針に照らした診断結果
+   */
+  @prd.usecase.of(hozo.usecases.Actor.Builder)
+  @prd.satisfies(hozo.spec.Principle.CompletenessAndHarness, hozo.spec.Principle.ScopeByHarnessLevel)
+  @adr.decided(hozo.decisions.hozoc.Decision000.CLI_ADR12)
+  export fn lintSpec(workspace: hozo.usecases.cli.Workspace): hozo.usecases.cli.Diagnostics;
+}

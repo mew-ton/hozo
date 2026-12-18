@@ -1,0 +1,21 @@
+// `hozoc tests` コマンドのユースケース（概念水準。コード生成しない）。
+
+/** `hozoc tests`（必須テスト実行確認）のユースケース */
+namespace hozo.usecases.cli.tests {
+  /**
+   * 必須テストが実行されたことを確かめる: 仕様から導かれるテスト対応表と、
+   * プロジェクトのテスト実行で採取したカバレッジを突き合わせ、必要なテストケースの実行漏れがないか検証する。
+   * 手元での確認や CI でテストハーネスを守るために使う。
+   *
+   * @param workspace 対象の Hozo プロジェクト
+   * @param coverage テスト実行で採取したカバレッジ情報
+   * @returns 必須テストの実行確認結果
+   */
+  @prd.usecase.of(hozo.usecases.Actor.Builder)
+  @prd.satisfies(hozo.spec.Principle.CompletenessAndHarness)
+  @adr.decided(hozo.decisions.hozoc.Decision000.CLI_ADR12)
+  export fn confirmRequiredTests(
+    workspace: hozo.usecases.cli.Workspace,
+    coverage: hozo.usecases.cli.Coverage
+  ): hozo.usecases.cli.TestReport;
+}

@@ -108,8 +108,8 @@ func run(repo string, stdout, stderr io.Writer) error {
 		language.users = append(language.users, user{dir, []string{"./..."}})
 	}
 	sets = append(sets, language)
-	// 各 Rust プロジェクトは互いの仕様を参照するため全仕様ディレクトリを複製する。
-	var rustSpecs []string
+	// 各 Rust プロジェクトはルート仕様と互いの仕様を参照するため対象仕様ディレクトリを複製する。
+	rustSpecs := []string{"spec"}
 	for _, root := range rustProjects {
 		rustSpecs = append(rustSpecs, filepath.Join(root, "spec"))
 	}

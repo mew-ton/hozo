@@ -1,0 +1,16 @@
+// `hozoc mcp` コマンドのユースケース（概念水準。コード生成しない）。
+
+/** `hozoc mcp`（MCP サーバー）のユースケース */
+namespace hozo.usecases.cli.mcp {
+  /**
+   * MCP サーバーを起動する: AI エージェントが Hozo の書き方・仕様の構造・診断・
+   * 変更差分・ハーネス状況を参照し、仕様の下書きや修正を安全に行えるようにする。
+   *
+   * @param workspace 対象の Hozo プロジェクト
+   * @returns MCP サーバーのセッション
+   */
+  @prd.usecase.of(hozo.usecases.Actor.Builder)
+  @prd.satisfies(hozo.spec.Principle.SingleSourceAndValue, hozo.spec.Principle.CompletenessAndHarness)
+  @adr.decided(hozo.decisions.hozoc.Decision000.CLI_ADR12)
+  export fn serveMcp(workspace: hozo.usecases.cli.Workspace): hozo.usecases.cli.Session;
+}

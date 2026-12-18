@@ -1,0 +1,36 @@
+// `hozoc import` コマンドのユースケース（概念水準。コード生成しない）。
+
+/** `hozoc import`（既存プロダクトの取り込み・分析支援）のユースケース */
+namespace hozo.usecases.cli.import {
+  /**
+   * 既存プロダクトから仕様を取り込む: 既存のコードや文書から境界・構造を抽出し、
+   * 段階的に Hozo の仕様として管理下へ置く。
+   *
+   * @param workspace 対象の Hozo プロジェクト
+   * @param source 取り込み対象の既存コードや文書
+   * @returns 取り込んだ仕様
+   */
+  @prd.usecase.of(hozo.usecases.Actor.Builder)
+  @prd.satisfies(hozo.spec.Principle.ModelFirst, hozo.spec.Principle.ScopeByHarnessLevel)
+  @adr.decided(hozo.decisions.hozoc.Decision000.CLI_ADR12)
+  export fn importSpec(
+    workspace: hozo.usecases.cli.Workspace,
+    source: hozo.usecases.cli.ExistingSource
+  ): hozo.usecases.cli.ImportedSpec;
+
+  /**
+   * 取り込んだ仕様を分析する: 既存プロダクトから起こした仕様の構造・依存の絡まり・
+   * 矛盾・抜け漏れを分析し、設計改善の手がかりを報告する。
+   *
+   * @param workspace 対象の Hozo プロジェクト
+   * @param spec 分析対象の取り込んだ仕様
+   * @returns 構造や課題の分析結果
+   */
+  @prd.usecase.of(hozo.usecases.Actor.Builder)
+  @prd.satisfies(hozo.spec.Principle.SingleSourceAndValue, hozo.spec.Principle.CompletenessAndHarness)
+  @adr.decided(hozo.decisions.hozoc.Decision000.CLI_ADR12)
+  export fn analyzeSpec(
+    workspace: hozo.usecases.cli.Workspace,
+    spec: hozo.usecases.cli.ImportedSpec
+  ): hozo.usecases.cli.AnalysisReport;
+}
