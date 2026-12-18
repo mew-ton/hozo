@@ -1,6 +1,4 @@
-// Package languagevocab は、言語の基底への約束の、言語に依らない
-// 読み解き: union が、JSON から読めるか（Base.UnionJSON の三つの条件）と、読むときの、アームの見分け方（印か、決め手）。
-// 言語の基底（Go は plugins/go）と、JSON の形に乗るトランスパイラと語彙のプラグイン（http）が、共有する。
+// Package languagevocab は union が JSON から判別可能かの判定とアーム判別情報（タグまたは固有キー）を提供する。
 package languagevocab
 
 import (
@@ -10,33 +8,25 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// Union は、JSON から読める union一つ。
+// Union は JSON から判別可能な union とその判別方式。
 type Union struct {
 	Decl *ir.Union
 	Arms []Arm
-	// Tag は、印のキー: model のアームの、すべてが持つ、同じ名前の、リテラルの型のフィールドで、値が、アームごとに違うもの。
-	// 印を持たなければ ""（model のアームは、決め手で見分ける）。
+	// Tag は全 model アームが共有する固有リテラルフィールド名（タグなしなら ""）。
 	Tag string
 }
 
-// Arm は、JSON から読める union のアーム一つ。
 type Arm struct {
-	Name string
-	// Model は、アームの型の model（フィールドを持つ）。リテラルの型のアームなら nil。
-	Model *ir.Model
-	// Literal は、リテラルの型のアームの、そのリテラル。model のアームなら nil。
+	Name    string
+	Model   *ir.Model
 	Literal ir.Literal
-	// Keys は、決め手: そのアームの model の、省略可能でないフィールドのうち、ほかのどの model のアームの、どのフィールドとも、
-	// 名前が違うもの。印を持つ union と、リテラルの型のアームでは、空。
-	Keys []string
-	// TagValue は、印を持つ union の、model のアームの、印の値。
+	// Keys は他モデルアームに存在しない必須フィールド名（タグありまたはリテラルアームでは空）。
+	Keys     []string
 	TagValue ir.Literal
 }
 
-// Analyze は、union u が、JSON から読めるかを調べる（Base.UnionJSON の三つの条件）。読めるなら、アームの見分け方。読めないなら、
-// nil と、その理由。
+// Analyze は union u が JSON から判別可能なら判別情報を、不可なら nil と理由を返す。
 func Analyze(p *ir.Program, u *ir.Union) (*Union, string) {
-	// 1: アームの型は、フィールドを持つ model か、リテラルの型
 	models := make([]*ir.Model, len(u.Arms))
 	lits := make([]ir.Literal, len(u.Arms))
 	for i, a := range u.Arms {
@@ -53,7 +43,6 @@ func Analyze(p *ir.Program, u *ir.Union) (*Union, string) {
 			return nil, problem
 		}
 	}
-	// 2: リテラルの型のアームどうしは、JSON の値が違う
 	for i := range u.Arms {
 		for j := i + 1; j < len(u.Arms); j++ {
 			if lits[i] != nil && lits[j] != nil && SameJSON(lits[i], lits[j]) {
@@ -62,7 +51,6 @@ func Analyze(p *ir.Program, u *ir.Union) (*Union, string) {
 			}
 		}
 	}
-	// 3: model のアームは、印か、決め手で見分ける
 	ok := &Union{Decl: u, Tag: tagOf(models)}
 	for i, a := range u.Arms {
 		arm := Arm{Name: a.Name, Model: models[i], Literal: lits[i]}
@@ -94,7 +82,6 @@ func Analyze(p *ir.Program, u *ir.Union) (*Union, string) {
 	return ok, ""
 }
 
-// literalField は、model m のフィールド name の型が、リテラルの型そのものなら、そのリテラル。そうでなければ nil。
 func literalField(m *ir.Model, name string) ir.Literal {
 	for _, f := range m.Fields {
 		if f.Name == name {
@@ -106,8 +93,7 @@ func literalField(m *ir.Model, name string) ir.Literal {
 	return nil
 }
 
-// tagOf は、model のアーム（models の、nil でないもの）の印: すべてが持つ、同じ名前の、
-// リテラルの型のフィールドで、JSON の値が、アームごとに違うもの。最初の model の、フィールドの順で、最初のもの。なければ ""。
+// tagOf は全 model アームが持ち JSON 値が互いに異なる最初のリテラルフィールド名を返す。
 func tagOf(models []*ir.Model) string {
 	var arms []*ir.Model
 	for _, m := range models {
@@ -139,7 +125,7 @@ func tagOf(models []*ir.Model) string {
 	return ""
 }
 
-// LiteralJSON は、リテラル lit の JSON（Base.JSON の表の、リテラルの型の行）。
+// LiteralJSON はリテラル lit の JSON 表記を返す。
 func LiteralJSON(lit ir.Literal) string {
 	var v any
 	switch x := lit.(type) {
@@ -161,7 +147,7 @@ func LiteralJSON(lit ir.Literal) string {
 	return string(data)
 }
 
-// SameJSON は、二つのリテラルの JSON が、同じ値か（数は、数として比べる: 整数の 1 と、小数の 1.0 は、同じ）。
+// SameJSON は二つのリテラルの JSON 値が等しいか返す（整数 1 と小数 1.0 は同値）。
 func SameJSON(a, b ir.Literal) bool {
 	num := func(l ir.Literal) (float64, bool) {
 		switch x := l.(type) {
