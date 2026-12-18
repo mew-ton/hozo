@@ -9,9 +9,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、値一つを制約で確かめる CheckLiteral（plugins/valid/spec/requirements.hozo）。境界のデコレータが補う値
-// （`@http.default`、`@cli.default`）を、それを読むプラグインが、生成の前に確かめるのに使う（plugins/http/spec/requirements.hozo、
-// plugins/go-cli/spec/go-cli.hozo）。値が制約を通るかは、plugins/valid/spec/requirements.hozoの表の「通す値」。
+// このファイルは、値一つを制約で確かめる CheckLiteral。境界のデコレータが補う値
+// （`@http.default`、`@cli.default`）を、それを読むプラグインが、生成の前に確かめるのに使う。値が制約を通るかは、plugins/valid/spec/requirements.hozoの表の「通す値」。
 
 // Mismatch は、値が合わなかった制約一つ。
 type Mismatch struct {
@@ -27,7 +26,7 @@ type Mismatch struct {
 //
 // 確かめる制約は、valid の標準の制約（[Standard]）のうち、フィールドの型の scalar（と、その元の scalar）に付いたものと、
 // フィールドに付いたもの。返す順は、元の scalar から自分の scalar へ、その後にフィールド。それぞれ、書かれた順。
-// 省略可能なフィールドは、中の型で見る（plugins/valid/spec/requirements.hozo）。
+// 省略可能なフィールドは、中の型で見る。
 //
 // リテラルがフィールドの型に渡せることは、呼ぶ側が先に確かめる（http の HTTP_REQ20）。ここで確かめられないものは、合わないとは
 // 言わない: リテラルの型に当たらない制約と、解釈できない正規表現（VALID_REQ3、VALID_REQ5 が、別に知らせる）、標準でない valid の制約。
@@ -72,7 +71,7 @@ func CheckLiteral(p *ir.Program, field *ir.Field, lit ir.Literal) []Mismatch {
 	return out
 }
 
-// satisfies は、リテラル lit が、標準の制約の適用 app を通るか（plugins/valid/spec/requirements.hozoの表の「通す値」）。
+// satisfies は、リテラル lit が、標準の制約の適用 app を通るか。
 // 確かめられない組（リテラルの型に当たらない制約、引数の形が合わない制約）は true。
 func satisfies(app *ir.Application, lit ir.Literal) bool {
 	switch app.Decorator {

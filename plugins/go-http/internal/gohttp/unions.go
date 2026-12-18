@@ -7,8 +7,8 @@ import (
 )
 
 // このファイルは、通信に出る型の中に、union、リテラルの型のフィールドを持つ model、元が日時の核の型の scalar が、あるかを求める:
-// あれば、補助が JSON に書く所を、基底の型の値の書き方（パッケージ runtime の MarshalJSON。plugins/go/spec/go.hozo の Requirement.GO_REQ5）に
-// 替える。JSON から読む所は、いつも、パッケージ runtime の UnmarshalJSON で、補助のテキストに、そのまま書いてある（決定 GOHTTP_ADR1）。
+// あれば、補助が JSON に書く所を、基底の型の値の書き方（パッケージ runtime の MarshalJSON。GO_REQ5）に
+// 替える。JSON から読む所は、いつも、パッケージ runtime の UnmarshalJSON で、補助のテキストに、そのまま書いてある。
 // どの union が、通信に出せるか（HTTP_REQ11）を求めるのは、plugins/http/httpvocab。
 
 // wireScalar は、通信に出る、元が日時の核の型（datetime、date、time）の scalar 一つと、その元の核の型。
@@ -17,8 +17,7 @@ type wireScalar struct {
 	core ir.CoreName
 }
 
-// codec は、補助が JSON に書く所を、パッケージ runtime の MarshalJSON に替えるか（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の「補助」の
-// 「union の読み書き」）: 通信に出る型の中に、union か、リテラルの型のフィールドを持つ model か、元が日時の核の型の scalar があるとき。
+// codec は、補助が JSON に書く所を、パッケージ runtime の MarshalJSON に替えるか（Requirement.GOHTTP_REQ2（出力）の「補助」の「union の読み書き」）: 通信に出る型の中に、union か、リテラルの型のフィールドを持つ model か、元が日時の核の型の scalar があるとき。
 func (g *generator) codec() bool {
 	return g.unions || g.consts || len(g.scalars) > 0
 }
@@ -38,7 +37,7 @@ func (g *generator) wireScalars(routes []route) {
 		g.scalarsIn(routes[i].op.Returns, visited)
 	}
 	for _, st := range g.statuses(routes) {
-		// 例外の value は、例外の形（plugins/http/spec/http.hozo の Wire.HTTP_REQ5。形と本体を省いた例外は、引数）
+		// 例外の value は、例外の形（HTTP_REQ5。形と本体を省いた例外は、引数）
 		for _, f := range g.p.ShapeFields(st.exception) {
 			g.scalarsIn(f.Type, visited)
 		}
@@ -102,8 +101,7 @@ func (g *generator) timeCore(s *ir.Scalar) (ir.CoreName, bool) {
 	}
 }
 
-// withUnions は、補助 h の中の、encoding/json で JSON に書く所を、基底の型の値の書き方（パッケージ runtime の MarshalJSON。
-// plugins/go/spec/go.hozo の Requirement.GO_REQ5）に替えたもの: union、リテラルの型のフィールド、元が日時の scalar を、書ける。
+// withUnions は、補助 h の中の、encoding/json で JSON に書く所を、基底の型の値の書き方（パッケージ runtime の MarshalJSON。GO_REQ5）に替えたもの: union、リテラルの型のフィールド、元が日時の scalar を、書ける。
 func withUnions(h helper) helper {
 	text := h.text
 	for _, r := range [][2]string{

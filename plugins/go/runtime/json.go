@@ -15,13 +15,12 @@ import (
 	"unicode/utf8"
 )
 
-// このファイルは、基底 go が出した型の値の、JSON の読み書き（plugins/go/spec/go.hozo の Requirement.GO_REQ5。形の約束は
-// plugins/language/spec/language.hozo の language.contracts.Base）。Go の標準の encoding/json が、基底の型の形のために、
+// このファイルは、基底 go が出した型の値の、JSON の読み書き（GO_REQ5。形の約束はlanguage.contracts.Base）。Go の標準の encoding/json が、基底の型の形のために、
 // そのままでは読み書きできないものを、補う: union（Go では、インターフェース。アームの一覧を持たない）、リテラルの型の
 // フィールド（Go の構造体は、持たない）、元が日時の核の型の scalar（元の型の JSON の読み書きを、受け継がない）。
 // 何が union で、何がアームかは、基底が出したパッケージが、自分の表を、init で登録する（RegisterJSON*）。
 // 読む側は、encoding/json と違い、省略可能でないフィールドのキーがない JSON と、省略可能でない位置の null を、読めない値にする
-// （UnmarshalJSON）。同じキーを二度持つオブジェクトは、後の値を読む（決定 GO_ADR64）。
+// （UnmarshalJSON）。同じキーを二度持つオブジェクトは、後の値を読む。
 
 // JSONArm は、union のアーム一つ: 値として持つ Go の型と、JSON から読むときの見分け方。Keys は、決め手（そのアームだけが持つ、
 // 省略可能でないフィールドの、JSON のキー）。Tag と Value は、印のキーと、そのアームの印の JSON。Tag がなく、Value だけなら、
@@ -78,7 +77,7 @@ func JSONUnionOf(union reflect.Type) (arms []JSONArm, ok bool) {
 func JSONConstsOf(model reflect.Type) []JSONConst { return jsonConsts[model] }
 
 // UnmarshalJSON は、JSON の data を、dst（ポインタ）の指す先に読む。どの型の値も、約束 language.contracts.Base.JSON の読み方で読む
-// （plugins/go/spec/go.hozo の Requirement.GO_REQ5 の「読む側の決まり」。決定 GO_ADR64）。読めない値は、error。
+// （GO_REQ5）。読めない値は、error。
 //   - 省略可能でないフィールド（タグに omitempty のないフィールド）は、キーがなければ、読めない値。省略可能なフィールド
 //     （タグに omitempty のあるフィールド）は、キーがなければ、値がない（零値のまま）。
 //   - null は、位置の Go の型で決める（フィールドの値、配列の要素、インデックスの model の値、dst の指す先そのもの、どれでも）:
@@ -87,11 +86,11 @@ func JSONConstsOf(model reflect.Type) []JSONConst { return jsonConsts[model] }
 //   - union は、アームの値の JSON、そのままで、どのアームかは、リテラルの型のアームなら、値で、model のアームなら、印の値か、
 //     決め手のキーで決める。リテラルの型のフィールドは、キーがないか、値が違えば、読めない値。
 //   - キーは、タグの名前と、大文字と小文字を区別して比べる。知らないキーは、無視する。
-//   - 同じキーを二度持つオブジェクトは、後の値を読む（決定 GO_ADR64）: 自分で辿るオブジェクト（構造体、インデックスの model、
+//   - 同じキーを二度持つオブジェクトは、後の値を読む: 自分で辿るオブジェクト（構造体、インデックスの model、
 //     union のアーム。アームを決める印のキーと決め手のキーも）は、jsonSplit が、後の値で、前の値を置き換える（前の値は、読まない）。any（unknown）の
 //     値は、encoding/json が、後の値を読む。
 //   - any（unknown）の値の中の数は、json.Number（JSON に書かれた字の並びのまま）で読む。オブジェクトは map[string]any、配列は
-//     []any、文字列は string、真偽は bool（決定 GO_ADR64）。MarshalJSON は、json.Number を、持っている字の並びのまま書く。
+//     []any、文字列は string、真偽は bool。MarshalJSON は、json.Number を、持っている字の並びのまま書く。
 //
 // encoding/json に渡すのは、文字列、数、真偽、自分の読み方を持つ型（日時の型）の値と、any（unknown）の値の全体。基底が出さない形
 // （バイト列、固定長の配列）も、そのまま渡す: 固定長の配列の中の any（[N]any）は、encoding/json の読み方のままで、数は float64。
@@ -170,7 +169,7 @@ func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 		arms, isUnion := jsonUnions[t]
 		if !isUnion {
 			// union でないインターフェース（unknown の any）: どんな JSON の値でも、そのまま
-			// 数は、json.Number で読む（float64 にしない: 2^53 を超える整数が、読んで書くと、変わる。決定 GO_ADR64）
+			// 数は、json.Number で読む（float64 にしない: 2^53 を超える整数が、読んで書くと、変わる）
 			dec := json.NewDecoder(bytes.NewReader(data))
 			dec.UseNumber()
 			return dec.Decode(dst.Addr().Interface())
@@ -296,7 +295,7 @@ func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 			if name == "" {
 				name = t.Field(i).Name
 			}
-			// 省略可能かどうかは、基底が書いたタグが言う（plugins/go/spec/go.hozo の Requirement.GO_REQ3: 型が省略可能なら omitempty）
+			// 省略可能かどうかは、基底が書いたタグが言う（GO_REQ3: 型が省略可能なら omitempty）
 			optional := strings.Contains(opts, "omitempty")
 			raw, ok := obj[name]
 			if !ok {
@@ -656,8 +655,7 @@ func jsonArmOf(t reflect.Type) *JSONArm {
 	return found
 }
 
-// jsonSame は、JSON の raw が、JSON の value と、同じ値か。数は、10 進の数の値として、丸めずに比べる（jsonNumberKey。約束
-// language.contracts.Base.JSON の、リテラルの型の行。決定 LANG_ADR80）。
+// jsonSame は、JSON の raw が、JSON の value と、同じ値か。数は、10 進の数の値として、丸めずに比べる（jsonNumberKey。約束language.contracts.Base.JSON の、リテラルの型の行）。
 func jsonSame(raw []byte, value string) bool {
 	// 文字列どうしで、エスケープがなければ、バイト列で比べる（印 kind の比べが、ほとんど、これ）
 	if trimmed := bytes.TrimSpace(raw); len(trimmed) > 0 && trimmed[0] == '"' && len(value) > 0 && value[0] == '"' &&
@@ -721,7 +719,7 @@ func jsonNumberKey(n string) (key string, ok bool) {
 }
 
 // jsonEmpty は、省略可能なフィールド（タグに omitempty がある）の値が、キーを省く値か。slice と map では、encoding/json の
-// omitempty と違う（書く側の決まりは、Requirement.GO_REQ5 の「書く側の決まり」。決定 GO_ADR20）。タグに omitempty を付けて基底が
+// omitempty と違う（書く側の決まりは、Requirement.GO_REQ5 の「書く側の決まり」）。タグに omitempty を付けて基底が
 // 出すことのない形（固定長の配列、文字列。省略可能な文字列は *string）は、encoding/json と同じ。
 func jsonEmpty(v reflect.Value) bool {
 	switch v.Kind() {
@@ -736,7 +734,7 @@ func jsonEmpty(v reflect.Value) bool {
 }
 
 // PresentList は、省略可能でない配列の値 xs を、省略可能な配列の位置に置く値にする: nil（省略可能でない位置では、空の配列）を、
-// 長さ 0 の nil でないスライスにする（省略可能な位置の nil は、値がないこと。決定 GO_ADR20）。ほかの値は、そのまま。
+// 長さ 0 の nil でないスライスにする（省略可能な位置の nil は、値がないこと）。ほかの値は、そのまま。
 func PresentList[S ~[]E, E any](xs S) S {
 	if xs == nil {
 		return S{}

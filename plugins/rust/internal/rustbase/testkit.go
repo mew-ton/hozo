@@ -13,8 +13,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは、テストのモジュール testkit（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ12（単体テストの口）と
-// Requirement.RUST_REQ13（テストのにせもの）。決定 RUST_ADR73）: leaves.rs（葉の op）、classify.rs（分類の判定）、
+// このファイルは、テストのモジュール testkit（Requirement.RUST_REQ12（単体テストの口）とRequirement.RUST_REQ13（テストのにせもの））: leaves.rs（葉の op）、classify.rs（分類の判定）、
 // seams.rs（継ぎ目のテストの口）、fakes.rs（にせものと new_ops）、mod.rs、テストの対応表 hozo-tests.rust.json。
 // N の名前は、完全なパスで書く（e.types を、genTestkit の間だけ、rustlang.Types.Qualified にする）。
 
@@ -31,7 +30,7 @@ type testResult struct {
 	name, method, exception string
 }
 
-// testResults は、結果（規則の持ち主は plugins/language/spec/language.hozo の language.contracts.Base.UnitTests の「葉の op」。
+// testResults は、結果（規則の持ち主は language.contracts.Base.UnitTests の「葉の op」。
 // Requirement.RUST_REQ12 の「葉の op」が名指す）: 正常の OK と、clauses の例外。Program にない例外と、デコレータの引数の名前は、入れない。
 // withOK が偽なら、OK を入れない（受けるケースのラベル）。
 func (e *emitter) testResults(clauses []ir.ThrowsClause, withOK bool) []testResult {
@@ -285,7 +284,7 @@ func argTargets(v ir.ArgValue) []string {
 
 // seamCatches は、op o への、デコレータ d（FQN は fqn）の適用のすべてについて、受ける例外（catches の節の例外。節の順。同じ例外は、
 // 一度だけで、扱いは、最初の節のもの）と、デコレータが投げうる例外（throws の節の例外。書かれた順。同じ例外は、一度だけ）。デコレータの
-// 引数の名前は、その適用が渡した例外で置き換える（規則の持ち主は plugins/language/spec/language.hozo の language.contracts.Base.DecoratorTests の「受けるケース」）。Program にない例外は、入れない。
+// 引数の名前は、その適用が渡した例外で置き換える（規則の持ち主は language.contracts.Base.DecoratorTests の「受けるケース」）。Program にない例外は、入れない。
 func (e *emitter) seamCatches(o *ir.Op, fqn string, d *ir.Decorator) (catches []seamCatch, throws []string) {
 	seenCatch, seenThrow := map[string]bool{}, map[string]bool{}
 	for _, app := range o.Decorators {

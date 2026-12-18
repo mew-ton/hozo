@@ -8,8 +8,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは ops.rs（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「Ops」「Leaves」「Impl」と、Requirement.RUST_REQ10 の
-// 「Seams」「外側」）: Ops、Leaves、Seams、構造体 Impl、impl Impl（new と、配線の本体でないメソッド: 葉を呼ぶメソッドと、never を返す op と、
+// このファイルは ops.rs（Requirement.RUST_REQ7 の「Ops」「Leaves」「Impl」と、Requirement.RUST_REQ10 の「Seams」「外側」）: Ops、Leaves、Seams、構造体 Impl、impl Impl（new と、配線の本体でないメソッド: 葉を呼ぶメソッドと、never を返す op と、
 // 継ぎ目を持つ op の外側。op の宣言順）、impl Ops for Impl。N の op が一つもなければ作らない。別の名前空間の口 <M>Ops は、Leaves と Seams の間。
 
 // opReturn は、op o の、op の形の戻り値の T（Requirement.RUST_REQ6）: returns が型なら、その型。ない（void）なら `()`。never なら
@@ -413,7 +412,7 @@ func (e *emitter) depOpComment(o *ir.Op) string {
 	return first
 }
 
-// 作ったままの中身（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「作ったままの中身」。決定 RUST_ADR4）: 人だけが実装する trait
+// 作ったままの中身（RUST_REQ7）: 人だけが実装する trait
 // （Leaves と、分類の述語の <C>Cases）のメソッドの既定の中身と、trait の文書のコメントの一文と、trait の前の属性。
 const (
 	unwrittenNote  = "書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。"

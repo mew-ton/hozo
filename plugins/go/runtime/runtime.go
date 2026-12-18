@@ -7,17 +7,17 @@ import (
 
 // Effect は効果の名前（FQN）。生成したコードは効果ごとに
 // `const EffectCreateSession runtime.Effect = "server.createSession"` を出す
-// （plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「effect」）。
+// （GO_REQ4）。
 type Effect string
 
-// Exception は、生成した例外の型が満たすインターフェース（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」）。
+// Exception は、生成した例外の型が満たすインターフェース（GO_REQ4）。
 // HozoException は例外の FQN を返す。
 type Exception interface {
 	error
 	HozoException() string
 }
 
-// Violation は valid.* の制約への違反が一つ（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6）。
+// Violation は valid.* の制約への違反が一つ（GOVALID_REQ6）。
 // Path は違反したフィールドへの道（scalar 自身なら ""、model なら "body.email" や "items[2].id"）、
 // Constraint は制約の名前（"min"、"length"、"pattern"、"format"、ユーザーが足した制約の名前）。
 type Violation struct {
@@ -33,7 +33,7 @@ func (v Violation) String() string {
 }
 
 // ValidationError は Validate が返す誤り。Violations は検査した順で、空にはならない
-// （違反がなければ Validate は nil を返す。plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6）。
+// （違反がなければ Validate は nil を返す。GOVALID_REQ6）。
 type ValidationError struct {
 	Violations []Violation
 }
@@ -47,7 +47,7 @@ func (e *ValidationError) Error() string {
 	return "validation failed: " + strings.Join(parts, "; ")
 }
 
-// ClassificationError は分類の誤り（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「分類」、Requirement.GO_REQ8 の「match」の「分類の誤りの枝」）: 値が、分類が宣言したケースの
+// ClassificationError は分類の誤り（GO_REQ8、Requirement.GO_REQ8 の「match」の「分類の誤りの枝」）: 値が、分類が宣言したケースの
 // どれにも当たらないか、二つ以上の述語が真になった。判定関数と、型で決まる分類の match が返す。
 // Classify は分類の FQN、Hits は真になったケースの名前（書かれた順）。どのケースにも当たらなければ空、
 // 真が二つ以上ならそのすべて。
@@ -65,8 +65,7 @@ func (e *ClassificationError) Error() string {
 	return fmt.Sprintf("classification %s: %d cases matched (%s)", e.Classify, len(e.Hits), strings.Join(e.Hits, ", "))
 }
 
-// PredicateMismatchError は、述語の食い違い（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「絞り込んだ値」の「述語が、宣言と
-// 食い違うケースを返したとき」。決定 GO_ADR23）: 人の書いた述語が、絞り込んだ型に、値の形で当たらない値（値がない。union の、
+// PredicateMismatchError は、述語の食い違い（GO_REQ8）: 人の書いた述語が、絞り込んだ型に、値の形で当たらない値（値がない。union の、
 // 別のアーム）に、ケースを返した。MustNarrow と MustNarrowTo の、panic の値。仕様の例外ではない（Exception を満たさない）。
 // Classify は分類の FQN、Case は、アームが受けるケースの名前（二つ以上なら ", " でつなぐ）。
 type PredicateMismatchError struct {
@@ -95,7 +94,7 @@ func MustNarrowTo[T any](v any, classify, cases string) {
 	}
 }
 
-// CaseError は、効果の入口の確かめの失敗（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「効果の入口の確かめ」）: 絞り込んだ引数が、言ったとおりのケースに
+// CaseError は、効果の入口の確かめの失敗（GO_REQ7）: 絞り込んだ引数が、言ったとおりのケースに
 // ない。仕様の例外ではない（Exception を満たさない）。効果は、起きていない。
 // Effect は効果の FQN、Param は引数の名前、Classify は分類の FQN、Want は、引数の型が言うケース（型に書かれた順）、
 // Got は、判定関数が返したケース。

@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは plugins/go/spec/go.hozo の Requirement.GO_REQ16: 生成する名前が当たる。当たった二つの宣言を
+// このファイルは GO_REQ16: 生成する名前が当たる。当たった二つの宣言を
 // メッセージに示し、位置は後ろの宣言。直すのは仕様の名前。
 
 // nameSet は、一つの場所（パッケージ、構造体、インターフェース）の名前と、それを生んだ宣言。
@@ -50,8 +50,7 @@ func (e *emitter) checkNames() {
 		pkg.add(n.Name, n.What, n.Decl)
 	}
 
-	// 一つの構造体のフィールドどうし（例外の引数を含む）。フィールドどうしが当たる仕様は、ここに届かない（plugins/go/spec/go.hozo の
-	// Requirement.GO_REQ16 の、Rule.RES_REQ12 の段落）
+	// 一つの構造体のフィールドどうし（例外の引数を含む）。フィールドどうしが当たる仕様は、ここに届かない（Requirement.GO_REQ16 の、Rule.RES_REQ12 の段落）
 	for _, d := range e.ns.Decls {
 		switch x := d.(type) {
 		case ir.Model:
@@ -76,14 +75,12 @@ func (e *emitter) checkNames() {
 		}
 	}
 
-	// 一つのインターフェースのメソッドどうし: Ops。op の名前どうしが当たる仕様は、ここに届かない（plugins/go/spec/go.hozo の
-	// Requirement.GO_REQ16 の、Rule.RES_REQ11 の段落）
+	// 一つのインターフェースのメソッドどうし: Ops。op の名前どうしが当たる仕様は、ここに届かない（Requirement.GO_REQ16 の、Rule.RES_REQ11 の段落）
 	ops := e.names("インターフェース Ops")
 	for _, o := range s.Ops {
 		ops.add(o.Method, "op "+o.FQN, o.FQN)
 	}
-	// 構造体 ops の、非公開のメソッドどうし: 中身の名前（<op>Body）と、本体のあるデコレータの外側（plugins/go/spec/go.hozo の Requirement.GO_REQ11
-	// ）
+	// 構造体 ops の、非公開のメソッドどうし: 中身の名前（<op>Body）と、本体のあるデコレータの外側（GO_REQ11）
 	private := e.names("構造体 ops の、非公開のメソッド")
 	for _, o := range s.Ops {
 		if o.Body != "" {
@@ -131,7 +128,7 @@ func (e *emitter) checkNames() {
 			methods.add(golang.MethodName(fqn), "op "+fqn, fqn)
 		}
 	}
-	// calls の op の口（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）: priceOf と store.priceOf を、どちらも書く
+	// calls の op の口（GO_REQ7）: priceOf と store.priceOf を、どちらも書く
 	for _, os := range s.Ops {
 		if !os.Calls {
 			continue

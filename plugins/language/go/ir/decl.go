@@ -3,7 +3,7 @@ package ir
 import "fmt"
 
 // このファイルは、宣言（union Decl のアーム）を、Program から引く口。Program の宣言は、値（Model、Op など）で、ポインタではない
-// （plugins/language/spec/ir.hozo の union Decl）。取り出した宣言は、写し: 書き換えても、Program には、反映しない。
+// （union Decl）。取り出した宣言は、写し: 書き換えても、Program には、反映しない。
 
 // Base は、宣言 d の、すべての宣言に共通の部分（名前、説明、デコレータ、位置、読んだ相手のプロジェクト）。
 func Base(d Decl) DeclBase {
@@ -106,7 +106,7 @@ func (p *Program) Namespace(fqn string) *Namespace {
 	return nil
 }
 
-// IndexOf は、型 t が、インデックスの model（main/spec/types.hozo「インデックスの model」）への ref なら、そのインデックス。
+// IndexOf は、型 t が、インデックスの modelへの ref なら、そのインデックス。
 // そうでなければ nil（optional、array、case の中は見ない: 見るのは、その型そのもの）。
 func (p *Program) IndexOf(t Type) *ModelIndex {
 	r, ok := t.(RefType)
@@ -134,9 +134,9 @@ func (p *Program) Replace(d Decl) bool {
 	return false
 }
 
-// ShapeFields は、例外 e の形のフィールド（main/spec/check.hozo「例外の形と本体」）: 形（Exception.shape）を持てば、その model の
+// ShapeFields は、例外 e の形のフィールド: 形（Exception.shape）を持てば、その model の
 // フィールド。形と本体を省いた例外なら、引数を、同じ名前と型のフィールドにしたもの。値を運ばない例外なら、空。
-// 受けた側が読む値と、通信に載る値（plugins/http/spec/http.hozo の Wire.HTTP_REQ5）は、この形。
+// 受けた側が読む値と、通信に載る値（HTTP_REQ5）は、この形。
 func (p *Program) ShapeFields(e *Exception) []Field {
 	if e.Shape != nil {
 		if m, ok := As[Model](p.Lookup(*e.Shape)); ok {

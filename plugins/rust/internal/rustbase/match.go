@@ -9,11 +9,11 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、配線の本体の match（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8 の「match」。受けた例外の match は、try.go）: 分類の種類ごとの分け方、
+// このファイルは、配線の本体の match（RUST_REQ8。受けた例外の match は、try.go）: 分類の種類ごとの分け方、
 // アームの並びとコメント、絞り込んだ値の置き換え、アームの本体、アームの本体だけが使う状態を読む位置。文への入れ方（val、
 // 値を入れる文、集める文、return、文の match）は、wiring.go の statement。
 
-// narrowing は、match のアームの中での、対象の置き換え一つ（同「絞り込んだ値」）: 名前 name（か、状態 state）と、パス path を頭に持つ値は、
+// narrowing は、match のアームの中での、対象の置き換え一つ: 名前 name（か、状態 state）と、パス path を頭に持つ値は、
 // 式 v に、残りのパスをつないだもの。
 type narrowing struct {
 	name, state string
@@ -74,7 +74,7 @@ func (e *emitter) matchSubject(m *ir.Match) (ir.Atom, bool) {
 	return nil, false
 }
 
-// subjectText は、match の対象の、コメントでの書き方（同「match」: 名前とパスは、仕様に書いたまま。ほかは、中身を書かない）。
+// subjectText は、match の対象の、コメントでの書き方（名前とパスは、仕様に書いたまま。ほかは、中身を書かない）。
 func subjectText(a ir.Atom) string {
 	switch x := a.(type) {
 	case ir.NameAtom:
@@ -127,7 +127,7 @@ func (e *emitter) armNever(a *ir.MatchArm) bool {
 	return false
 }
 
-// pattern は、match の Rust のパターン一つ（同「分け方」の表）。
+// pattern は、match の Rust のパターン一つ。
 type pattern struct {
 	// text は、パターンの字。bind は、束ねる名前（束ねないパターンは、読まない）。
 	text func(bind string) string
@@ -261,7 +261,7 @@ func (w *wiringBody) patterns(m *ir.Match, c *ir.Classify, subject value) (head 
 	return "", nil, false
 }
 
-// match は、match m を書く行（同「match」）。valued は、値を返す match（to は、その型）。head と tail は、match の式の前後の字
+// match は、match m を書く行。valued は、値を返す match（to は、その型）。head と tail は、match の式の前後の字
 // （`return Ok(` と `);`）。never は、どのアームも「返らない」match: 使われ方によらず、文の match として書く（head と tail は、書かない）。
 // 対象の状態は、呼ぶ側が、先に読んでいる（readAtoms）。
 func (w *wiringBody) match(m *ir.Match, valued bool, to ir.Type, head, tail string) (lines []string, never bool) {
@@ -515,9 +515,9 @@ func (w *wiringBody) match(m *ir.Match, valued bool, to ir.Type, head, tail stri
 	return append(lines, body...), never
 }
 
-// armBody は、アーム a の本体（同「アームの本体」の表）: 式のアームなら、その式（isBlock は偽）。ブロックのアームなら、ブロックの中の行。
-// ブロックでない本体も、その本体だけが使う状態があれば、ブロックにして、頭で読む（同「状態の参照」）。prefix は、ブロックの頭に置く行
-// （述語で決まる分類のアームの絞り込みの let。同「絞り込んだ値」）: あれば、いつも、ブロックにする。
+// armBody は、アーム a の本体: 式のアームなら、その式（isBlock は偽）。ブロックのアームなら、ブロックの中の行。
+// ブロックでない本体も、その本体だけが使う状態があれば、ブロックにして、頭で読む。prefix は、ブロックの頭に置く行
+// （述語で決まる分類のアームの絞り込みの let）: あれば、いつも、ブロックにする。
 func (w *wiringBody) armBody(a *ir.MatchArm, valued bool, to ir.Type, prefix []string) (expr string, block []string, isBlock bool) {
 	switch b := a.Body.(type) {
 	case ir.BlockBody:
@@ -544,7 +544,7 @@ func (w *wiringBody) armBody(a *ir.MatchArm, valued bool, to ir.Type, prefix []s
 	reads := append(prefix, w.readAtoms(armBodyAtoms(a.Body))...)
 	statement := false // 式ではなく、文（後ろに `;`）: ブロックの中にしか、書けない
 	failed := false
-	// 本体が読む、受けた例外の値の let は、状態を読む行の後ろ、式のすぐ前（同「例外を受ける文」の「受けた例外の値」）
+	// 本体が読む、受けた例外の値の let は、状態を読む行の後ろ、式のすぐ前
 	lets := w.hoisting(func() {
 		switch b := a.Body.(type) {
 		case ir.CallExpr:
@@ -591,7 +591,7 @@ func (w *wiringBody) armBody(a *ir.MatchArm, valued bool, to ir.Type, prefix []s
 	return expr, nil, false
 }
 
-// blockValue は、アームのブロックの値の式 x の行（同「アームの本体」: ブロックの最後に、式として書く。後ろに `;` を付けない）。使う状態は、
+// blockValue は、アームのブロックの値の式 x の行（ブロックの最後に、式として書く。後ろに `;` を付けない）。使う状態は、
 // 式のすぐ前で読む。式が読む、受けた例外の値の let は、その後ろ。式が match なら、その match を、そのまま書く。
 func (w *wiringBody) blockValue(x ir.Expr, to ir.Type, arm *ir.ArmRef) []string {
 	lines := w.readStates(ir.ArmValueStmt{Expr: x})
@@ -615,9 +615,9 @@ func (w *wiringBody) blockValueLines(x ir.Expr, to ir.Type, arm *ir.ArmRef) []st
 	return []string{w.expr(x, to, arm)}
 }
 
-// throw は、throw t の式（同「文」の throw。後ろの `;` と `,` は、呼ぶ側）: `return Err(<E の型> { <フィールド>: <値>, … }.into())`。
+// throw は、throw t の式（後ろの `;` と `,` は、呼ぶ側）: `return Err(<E の型> { <フィールド>: <値>, … }.into())`。
 // フィールドは、Exception.params の順に、すべて。渡されていない省略可能な引数は None。受けた例外を投げ直す `throw e` は
-// `return Err(<受けた例外の名前>)`（同「例外を受ける文」）。
+// `return Err(<受けた例外の名前>)`。
 func (w *wiringBody) throw(t *ir.ThrowBody) string {
 	if t.Caught != nil {
 		return "return Err(" + w.caught(*t.Caught) + ")"
@@ -645,7 +645,7 @@ func (w *wiringBody) throw(t *ir.ThrowBody) string {
 	return "return Err(" + lit + ".into())"
 }
 
-// classifyCall は、述語で決まる分類 c の、判定の関数の呼び出し（同「分け方」の表の、述語で決まる分類の行。`?` まで）。値の分類と
+// classifyCall は、述語で決まる分類 c の、判定の関数の呼び出し。値の分類と
 // op の分類は、Impl の、その分類の述語のフィールドと、対象 subject を渡す。状態の分類（hasSubject が偽）は、その分類の単位を渡す。
 // 別の名前空間の判定の関数は、完全なパス。
 func (w *wiringBody) classifyCall(c *ir.Classify, subject value, hasSubject bool) (string, bool) {
@@ -685,7 +685,7 @@ func (w *wiringBody) stateType(state string) ir.Type {
 	return nil
 }
 
-// predicateArm は、述語で決まる分類での match m のアーム a の、絞り込み（同「絞り込んだ値」の「述語で決まる分類のアームの絞り込み」）:
+// predicateArm は、述語で決まる分類での match m のアーム a の、絞り込み:
 // 絞り込んだ対象ごとに、置き換え（w.narrowings）を足し、アームのブロックの頭に置く行 prefix（値を取り出す `let`。状態の分類の match
 // では、その前に、状態を読む `let`）を返す。texts は、アームの頭のコメントの「<対象> は <型>」。key、atom、outside は、値を対象にした
 // match の、仕様に書いた対象（名前でもパスでもなければ、key は nil）。hasSubject が偽なら、状態の分類での match。
@@ -794,8 +794,7 @@ func (w *wiringBody) scalarChain(t ir.Type) []ir.Type {
 	return out
 }
 
-// letPattern は、型 from.typ の値から、型 to（scalar で包む前の値なら、その元の型）の値を取り出す、`let` のパターン（同「述語で決まる
-// 分類のアームの絞り込み」の「パターン」）。外での型が optional で、to が optional でなければ `Some(…)`。そこまでの型が union で、
+// letPattern は、型 from.typ の値から、型 to（scalar で包む前の値なら、その元の型）の値を取り出す、`let` のパターン。外での型が optional で、to が optional でなければ `Some(…)`。そこまでの型が union で、
 // to が、そのアームの型なら、その型のヴァリアントを、すべて、`|` でつなぐ（`Some(…)` の中でなく、二つ以上なら、丸かっこで囲む）。
 // 取り出すものがなければ、pat は nil。refutable は、当たらない値があるパターン。deref は、`Some(…)` の中で、`Box` の中の union の
 // ヴァリアントを取り出すパターン（`=` の右は `<対象>.as_deref()`: パターンは、`Box` を越えて、ヴァリアントに当たらない）。bound は、
@@ -851,7 +850,7 @@ func (w *wiringBody) letPattern(from value, to ir.Type) (pat func(bind string) s
 }
 
 // wrapScalar は、式 v を、型 to の式にする: Rust で同じ型なら、そのまま。to が、v の型を元にする scalar なら、写して、`<scalar>(…)` で
-// 包む（同「scalar に絞り込む」）。どちらでもなければ、ok は偽。
+// 包む。どちらでもなければ、ok は偽。
 func (w *wiringBody) wrapScalar(v value, to ir.Type) (value, bool) {
 	if v.typ == nil {
 		return value{}, false
@@ -861,7 +860,7 @@ func (w *wiringBody) wrapScalar(v value, to ir.Type) (value, bool) {
 		return v, true
 	}
 	if suffix, ok := w.narrowSuffix(v.typ, to); ok {
-		// 省略可能を外さない絞り込みと、並びの絞り込み: 対象の値に、要素を変える `.map(…)` を続ける（決定 RUST_ADR8）
+		// 省略可能を外さない絞り込みと、並びの絞り込み: 対象の値に、要素を変える `.map(…)` を続ける
 		return value{code: w.own(v) + suffix, typ: to}, true
 	}
 	chain := w.scalarChain(to)
@@ -878,7 +877,7 @@ func (w *wiringBody) wrapScalar(v value, to ir.Type) (value, bool) {
 	return value{}, false
 }
 
-// narrowSuffix は、型 from の、持つ値の式に続けて、型 to の値にする、メソッドの並び（同「scalar に絞り込む」）: 省略可能は `.map(…)`、
+// narrowSuffix は、型 from の、持つ値の式に続けて、型 to の値にする、メソッドの並び: 省略可能は `.map(…)`、
 // 並びは `.into_iter()`、`.map(…)`、`.collect::<型>()`。from と to が、どちらも省略可能か、どちらも並びで、中の型を変えられるときだけ、ok。
 func (w *wiringBody) narrowSuffix(from, to ir.Type) (string, bool) {
 	from, to = stripCase(from), stripCase(to)

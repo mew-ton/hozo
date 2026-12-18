@@ -6,10 +6,10 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、入口ごとの、求めるケース（main/spec/check.hozo「入口ごとの、求めるケース」）を、Go のにせものに、当てる
-// （plugins/go/spec/go.hozo の Requirement.GO_REQ13 の「求めるケースを、にせものに当てる」）。出どころと、そこへ入らせる方法を求めるのは、
+// このファイルは、入口ごとの、求めるケースを、Go のにせものに、当てる
+// （GO_REQ13）。出どころと、そこへ入らせる方法を求めるのは、
 // 本体で（View.entries）、ここは、差し替えに言うこと（ir.EntryStep）を、テストの中の組み立て（TestKit）の、にせもののフィールドに、
-// 直すだけ。入口のデコレータの相乗り（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4）が、ケースを作るのに使う。
+// 直すだけ。入口のデコレータの相乗り（GOHTTP_REQ4）が、ケースを作るのに使う。
 
 // StepVerb は、にせものに言うことの種類。
 type StepVerb int

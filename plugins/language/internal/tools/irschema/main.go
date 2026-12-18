@@ -1,6 +1,6 @@
 // Command irschema は ir パッケージと plugin パッケージの Go の型から
 // plugins/language/schema/ir.schema.json（JSON Schema draft 2020-12）を生成する
-// （CONTRIBUTING.md「生成するもの」、plugins/language/spec/plugin-requirements.hozo「プラグインの書き方」）。
+// （CONTRIBUTING.md「生成するもの」）。
 //
 // 構造体のフィールド（名前、省略可能か、型）は reflect で機械的に写す。
 // union のアームの一覧、決まった値の集まりの値、印（kind）の値は、仕様から生成した型が登録した表
@@ -78,10 +78,10 @@ func Schema() (map[string]any, error) {
 
 // overrides はフィールドごとの手書きのスキーマ。キーは "<Go の型名>.<JSON のフィールド名>"。
 var overrides = map[string]any{
-	// plugins/language/spec/ir-spec.hozo「Program」「その名前空間から見た IR」: version はこの文書の版。
+	// version はこの文書の版。
 	"Program.version": map[string]any{"const": ir.Version},
 	"View.version":    map[string]any{"const": ir.Version},
-	// plugins/language/spec/plugin-protocol.hozo「要求と応答」: protocol は plugins/language/spec/ir-spec.hozo の version と同じ値（direction の値は、仕様の、決まった値の項目から出る）。
+	// protocol は IR の version と同じ値（direction の値は、仕様の、決まった値の項目から出る）。
 	"EmitRequest.protocol":     map[string]any{"const": ir.Version},
 	"ReadRequest.protocol":     map[string]any{"const": ir.Version},
 	"ImportRequest.protocol":   map[string]any{"const": ir.Version},
@@ -298,7 +298,7 @@ func (g *gen) schemaOf(t reflect.Type, fieldKey string) (any, error) {
 	switch t.Kind() {
 	case reflect.Interface:
 		if t.Name() == "" && t.NumMethod() == 0 {
-			// any: 形を決めない値（NamespaceConfig.options のテーブルの値。plugins/language/spec/ir-spec.hozo の unknown）
+			// any: 形を決めない値（NamespaceConfig.options のテーブルの値）
 			return map[string]any{}, nil
 		}
 		arms, ok := runtime.JSONUnionOf(t)

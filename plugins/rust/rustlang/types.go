@@ -6,8 +6,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、型の書き方（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 の表と、Requirement.RUST_REQ2 の「モジュールとパス」の、
-// 別の名前空間の型の完全なパス）。
+// このファイルは、型の書き方（Requirement.RUST_REQ4 の表と、Requirement.RUST_REQ2 の「モジュールとパス」の、別の名前空間の型の完全なパス）。
 
 // coreTypes は、核の型の Rust の型（Requirement.RUST_REQ4 の表）。
 var coreTypes = map[ir.CoreName]string{
@@ -131,7 +130,7 @@ func (ty *Types) Ref(fqn string) (string, error) {
 }
 
 // Type は、型 t の書き方（Requirement.RUST_REQ4 の表）: 核の型、宣言への ref（Ref）、`Option<T>`、`Vec<T>`、case は、その of。
-// リテラルの型と never は、型の位置に書けない（誤り）。型の輪の `Box`（同「型の輪」）は、書かない: 置く位置を知る、基底が足す。
+// リテラルの型と never は、型の位置に書けない（誤り）。型の輪の `Box`は、書かない: 置く位置を知る、基底が足す。
 func (ty *Types) Type(t ir.Type) (string, error) {
 	switch x := t.(type) {
 	case ir.CoreType:

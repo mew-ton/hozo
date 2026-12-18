@@ -11,7 +11,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
-// 診断のコード（plugins/rust-valid/spec/rust-valid.hozo の、デコレータ error の付いた例外が指す要求）。
+// 診断のコード（デコレータ error の付いた例外が指す要求）。
 const (
 	codeValidHome   = "RUSTVALID_REQ7"  // 別の名前空間の確かめる型の置き場の単位が、rust-valid を並べていない
 	codeValidUnion  = "RUSTVALID_REQ8"  // union のアームの中に、確かめられない形の、確かめる型がある
@@ -174,14 +174,14 @@ func (g *generator) check() []target {
 		case ir.Model:
 			if x.SynthesizedFrom != nil {
 				if _, isOp := ir.As[ir.Op](g.p.Lookup(ir.Val(x.SynthesizedFrom))); isOp {
-					continue // View が見る側のために合成した model は、Rust の型にならない（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ1）
+					continue // View が見る側のために合成した model は、Rust の型にならない（RUST_REQ1）
 				}
 			}
 			g.checkModel(&x)
 			targets = append(targets, target{model: &x, checked: g.has[x.Name]})
 		case ir.Union:
 			if x.Variant != ir.UnionArms {
-				continue // arms でない union は、Rust の型にならない（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4）
+				continue // arms でない union は、Rust の型にならない（RUST_REQ4）
 			}
 			if g.has[x.Name] {
 				g.checkArms(&x, x.Name, "union "+x.Name, true)
@@ -193,7 +193,7 @@ func (g *generator) check() []target {
 }
 
 // unchecked は、制約の使い方の誤り problems（VALID_REQ*）を見つけたとき: 語彙のプラグイン valid の検査を通っていない仕様なので、
-// 診断にせず、異常終了にする（plugins/rust-valid/spec/rust-valid.hozo の Requirement の説明）。
+// 診断にせず、異常終了にする（Requirement の説明）。
 func (g *generator) unchecked(problems []validvocab.Problem) {
 	if len(problems) > 0 && g.fatal == nil {
 		g.fatal = fmt.Errorf("valid の語彙の検査（%s）を通っていない仕様を受け取った: %s", problems[0].Code, problems[0].Message)
@@ -296,7 +296,7 @@ func (g *generator) validatedIn(t ir.Type, visited map[string]bool) (string, boo
 	return "", false
 }
 
-// checkHome は RUSTVALID_REQ7: 確かめる型 fqn が別の名前空間 M のものなら、M の型の置き場（main/spec/config.hozo「型の置き場」）の
+// checkHome は RUSTVALID_REQ7: 確かめる型 fqn が別の名前空間 M のものなら、M の型の置き場の
 // 単位が、transpilers に rust-valid を並べていなければならない（その型の確かめるメソッドを出すのは、その単位）。at は診断の位置、what は、その型を
 // 使う場所（メッセージ用）。置き場を求められなければ（この出力か、M の型の置き場の設定が、基底の決まりに反する）、確かめない。
 func (g *generator) checkHome(fqn, at, what string) {

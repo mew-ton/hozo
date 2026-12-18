@@ -1,7 +1,7 @@
-// Package clivocab は、語彙 cli（plugins/cli/spec/cli.hozo）の、言語に依らない使い方の検査。
+// Package clivocab は、語彙 cliの、言語に依らない使い方の検査。
 //
 // 仕様（ir.Program）の、すべての名前空間の、`@cli.command` の付いた op（コマンドの op）と、その入力の model を読み、語彙 cli の使い方の決まり
-// （plugins/cli/spec/requirements.hozo の hozo.cli.Requirement。CLI_REQ*）に反したものを、診断で返す。読むのは、仕様だけ: 単位にも、言語にも、
+// （CLI_REQ*）に反したものを、診断で返す。読むのは、仕様だけ: 単位にも、言語にも、
 // 依らない。語彙のプラグイン cli（plugins/cli）は、ここの診断を、そのまま返す。
 package clivocab
 
@@ -17,7 +17,7 @@ import (
 // Namespace は、この語彙の名前空間（マニフェストの [read] の namespaces。plugins/cli/hozo-plugin.toml）。
 const Namespace = "cli"
 
-// 診断のコード（plugins/cli/spec/requirements.hozo の、断る要求 Requirement.CLI_REQ1〜CLI_REQ10 の名前）。
+// 診断のコード（断る要求 Requirement.CLI_REQ1〜CLI_REQ10 の名前）。
 const (
 	CodeParams      = "CLI_REQ1"  // @cli.command の op の引数が、0 個でも model 一つでもない
 	CodeSource      = "CLI_REQ2"  // 入力の model のフィールドに値の出どころ（@cli.arg、@cli.flag、@cli.env）がない、または @cli.arg と @cli.flag の両方がある
@@ -31,7 +31,7 @@ const (
 	CodeDefaultType = "CLI_REQ10" // @cli.default のリテラルが、フィールドの型に渡せない
 )
 
-// 読むデコレータ（plugins/cli/spec/cli.hozo）。
+// 読むデコレータ。
 const (
 	cliCommand  = "cli.command"
 	cliArg      = "cli.arg"
@@ -271,7 +271,7 @@ func (c *checker) checkType(decl *ir.Model, fd *ir.Field, arg bool) (shape, bool
 }
 
 // checkDefault は CLI_REQ10: @cli.default（適用 def）のリテラルが、フィールドの型（scalar は元の核の型）に渡せること
-// （main/spec/types.hozo「互換」の 10: 整数のリテラルは float にも渡せる。array のフィールドに渡せるリテラルはない）。
+// （整数のリテラルは float にも渡せる。array のフィールドに渡せるリテラルはない）。
 func (c *checker) checkDefault(decl *ir.Model, fd *ir.Field, def *ir.Application, s shape) {
 	lit := literalArg(def, "value")
 	if lit == nil {
@@ -319,7 +319,7 @@ func (c *checker) coreOf(t ir.Type) (ir.CoreName, bool) {
 	return nil, false
 }
 
-// display は、メッセージに書く、型（main/spec/grammar.hozo「型」の綴り）。
+// display は、メッセージに書く、型（綴り）。
 func display(t ir.Type) string {
 	if t == nil {
 		return ""
@@ -361,8 +361,7 @@ func intArg(app *ir.Application, param string) (int64, bool) {
 	return n.Value, ok
 }
 
-// nameArg は、名前を取るデコレータ（@cli.flag、@cli.env）の適用 app の名前: 引数 name。省いていれば、フィールドの名前
-// （plugins/cli/spec/cli.hozo）。
+// nameArg は、名前を取るデコレータ（@cli.flag、@cli.env）の適用 app の名前: 引数 name。省いていれば、フィールドの名前。
 func nameArg(app *ir.Application, fieldName string) string {
 	if name, ok := stringArg(app, "name"); ok {
 		return name

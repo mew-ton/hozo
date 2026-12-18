@@ -9,15 +9,14 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、テストのパッケージ（plugins/go/spec/go.hozo の Requirement.GO_REQ12）: 人か AI が中身を書く関数に出す、結果ごとの単体テストを
+// このファイルは、テストのパッケージ（GO_REQ12）: 人か AI が中身を書く関数に出す、結果ごとの単体テストを
 // 受け取る口と、それを走らせる関数。葉の op（leaves.go）と、述語で決まる値の分類・op の分類の判定（classify.go）。
 // テストのパッケージは、N の入口のパッケージを import する。
 
-// テストのパッケージのファイル名（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「ファイル」）。doc.go と classify.go は、定義のパッケージと同じ名前。
+// テストのパッケージのファイル名（GO_REQ2）。doc.go と classify.go は、定義のパッケージと同じ名前。
 const fileLeaves = "leaves.go"
 
-// testBodyNames は、テストのパッケージの関数の本体が、決まった名前で使う識別子（plugins/go/spec/go.hozo の Requirement.GO_REQ12 の
-// 「テストのパッケージ」）。import の名前に使わない。
+// testBodyNames は、テストのパッケージの関数の本体が、決まった名前で使う識別子（GO_REQ12）。import の名前に使わない。
 var testBodyNames = []string{"t", "c", "x", "k", "cases", "leaves", "got", "err", "want", "kind", "none"}
 
 // newTestFile は、テストのパッケージのファイル name を作り始める。reserved は、そのファイルの本体が、決まった名前で使う識別子
@@ -50,7 +49,7 @@ func (e *emitter) hasTests() bool {
 	return len(e.shape.Leaves) > 0 || len(e.testClassifies()) > 0 || len(e.shape.Seams) > 0 || e.hasFakes()
 }
 
-// leafResult は、葉の結果一つ（plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「葉の op」）: 正常か、例外一つ。name は、<Op>Cases の
+// leafResult は、葉の結果一つ（GO_REQ12）: 正常か、例外一つ。name は、<Op>Cases の
 // メソッドの名前で、テストの名前の <結果> でもある。exception は、例外の FQN（正常なら ""）。
 type leafResult struct {
 	name, exception string
@@ -96,7 +95,7 @@ func caseField(name string) string {
 }
 
 // opCaseField は、op の <Op>Case の、引数 name のフィールドの名前。calls の op（calls が真）は、フィールド Calls を持つので、
-// フィールド名が Calls になる引数（Calls）は Calls_（plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「calls の op」）。
+// フィールド名が Calls になる引数（Calls）は Calls_（GO_REQ12）。
 func opCaseField(name string, calls bool) string {
 	f := caseField(name)
 	if calls && f == "Calls" {
@@ -313,7 +312,7 @@ func (e *emitter) checkTestNames() {
 	for _, n := range golang.PublicTestNames(e.view) {
 		pkg.add(n.Name, n.What, n.Decl)
 	}
-	// <Op>Case のフィールドどうしが当たる仕様は、ここに届かない（plugins/go/spec/go.hozo の Requirement.GO_REQ16 の、Rule.RES_REQ12 の段落）
+	// <Op>Case のフィールドどうしが当たる仕様は、ここに届かない（Requirement.GO_REQ16 の、Rule.RES_REQ12 の段落）
 	for _, fqn := range e.shape.Leaves {
 		fields := e.names("op " + fqn + " のケースの構造体")
 		fields.add("Then", "足りない確かめ Then", "")

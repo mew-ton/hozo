@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、calls の op の口（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）: Leaves のメソッドの形、
+// このファイルは、calls の op の口（GO_REQ7）: Leaves のメソッドの形、
 // インターフェース `<Op>Calls` と、その実装の型 `<op>Calls`。
 
 // callsComment は、口 `<Op>Calls` のコメント。
@@ -61,7 +61,7 @@ func calleeKind(c ir.Callee) string {
 func (e *emitter) genCalls(f *fileGen, o *ir.Op) {
 	type entry struct {
 		name, params, results, kind string
-		t                         target
+		t                           target
 	}
 	var entries []entry
 	for _, c := range o.Calls {

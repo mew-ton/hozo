@@ -13,7 +13,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
-// 診断のコード（plugins/go-valid/spec/go-valid.hozo）。
+// 診断のコード。
 const (
 	codeValidHome   = "GOVALID_REQ7"  // Validate を持つ別の名前空間の型の置き場の単位が、go-valid を並べていない
 	codeValidUnion  = "GOVALID_REQ8"  // フィールドの型が union で、そのアームに Validate を持つ型がある
@@ -22,7 +22,7 @@ const (
 	codeValidOption = "GOVALID_REQ11" // [emit.options.go-valid] に、知らないキーがある
 )
 
-// FileName は、このトランスパイラが出すただ一つのファイルの名前（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「相乗りのファイル」）。定義のパッケージに置く。
+// FileName は、このトランスパイラが出すただ一つのファイルの名前（GO_REQ2）。定義のパッケージに置く。
 const FileName = "validate.go"
 
 // vocabulary は、制約のデコレータを持つ語彙の名前空間。
@@ -31,7 +31,7 @@ const vocabulary = "valid"
 // method は、このトランスパイラが型に足すメソッドの名前。
 const method = "Validate"
 
-// Emit は、要求の View の出力 (U, N) の validate.go を作る（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ2）。読むのは、要求だけ
+// Emit は、要求の View の出力 (U, N) の validate.go を作る（GOVALID_REQ2）。読むのは、要求だけ
 // （ファイルも、環境変数も、読まない）。診断があれば、ファイルは返さない。`Validate` を持つ型が N に一つもなければ、何も返さない。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
 func Emit(req *sdk.TranspileRequest) ([]plugin.File, []plugin.Diagnostic, error) {
@@ -133,7 +133,7 @@ func (g *generator) prepare() {
 	}
 }
 
-// validated は、宣言 fqn が Validate を持つか（govalid.HasValidate。plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1）。
+// validated は、宣言 fqn が Validate を持つか（govalid.HasValidate。GOVALID_REQ1）。
 func (g *generator) validated(fqn string) bool {
 	v, ok := g.has[fqn]
 	if !ok {
@@ -161,7 +161,7 @@ func (g *generator) checked(t ir.Type) bool {
 }
 
 // through は、フィールドの型を、optional、array と、インデックスの model の値を通して見た型
-// （plugins/valid/spec/valid.hozo の Check.Targets の 4。validvocab.Through）。
+// （validvocab.Through）。
 func (g *generator) through(t ir.Type) ir.Type { return validvocab.Through(g.p, t) }
 
 // target は、Validate を出す型一つ: N の scalar か model か、union のアームを包む型（union と、そのアーム）。
@@ -185,7 +185,7 @@ func (g *generator) check() []target {
 		case ir.Model:
 			if x.SynthesizedFrom != nil {
 				if _, isOp := ir.As[ir.Op](g.p.Lookup(ir.Val(x.SynthesizedFrom))); isOp {
-					continue // View が見る側のために合成した model は、Go の型にならない（plugins/language/spec/language.hozo の language.contracts.Base.Targets）
+					continue // View が見る側のために合成した model は、Go の型にならない
 				}
 			}
 			g.checkModel(&x)
@@ -204,7 +204,7 @@ func (g *generator) check() []target {
 }
 
 // unchecked は、制約の使い方の誤り problems（VALID_REQ*）を見つけたとき: 語彙のプラグイン valid の検査を通っていない仕様なので、
-// 診断にせず、異常終了にする（plugins/go-valid/spec/go-valid.hozo）。
+// 診断にせず、異常終了にする。
 func (g *generator) unchecked(problems []validvocab.Problem) {
 	if len(problems) > 0 && g.fatal == nil {
 		g.fatal = fmt.Errorf("valid の語彙の検査（%s）を通っていない仕様を受け取った: %s", problems[0].Code, problems[0].Message)
@@ -279,8 +279,7 @@ func (g *generator) fieldConstraints(m *ir.Model, f *ir.Field) []constraint {
 	return wrap(cons)
 }
 
-// checkUnion は、model at のフィールド（subject）の型の union u の診断（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1 の、
-// union のアームの検証）: アームの型が、Validate を持つ型への ref なら、その型の置き場（GOVALID_REQ7。包む型の Validate は、
+// checkUnion は、model at のフィールド（subject）の型の union u の診断（Requirement.GOVALID_REQ1 の、union のアームの検証）: アームの型が、Validate を持つ型への ref なら、その型の置き場（GOVALID_REQ7。包む型の Validate は、
 // union を宣言した名前空間の、定義のパッケージに出るので、その単位も）。確かめる形のないアームは GOVALID_REQ8。
 func (g *generator) checkUnion(u *ir.Union, at, subject string) {
 	direct := false
@@ -321,8 +320,8 @@ func (g *generator) validatedIn(t ir.Type, visited map[string]bool) (string, boo
 	return "", false
 }
 
-// wrappedArms は、N の union u の、包む型のアームのうち、Validate を出すもの（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ2）: アームの型が、
-// Validate を持つ型への ref で、アームの値が、包む型（u と同じ名前空間の model でない。plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「union」）。
+// wrappedArms は、N の union u の、包む型のアームのうち、Validate を出すもの（GOVALID_REQ2）: アームの型が、
+// Validate を持つ型への ref で、アームの値が、包む型（u と同じ名前空間の model でない。GO_REQ4）。
 func (g *generator) wrappedArms(u *ir.Union) []*ir.UnionArm {
 	var out []*ir.UnionArm
 	ns := g.declNS[u.Name]
@@ -339,8 +338,7 @@ func (g *generator) wrappedArms(u *ir.Union) []*ir.UnionArm {
 	return out
 }
 
-// unionValidated は、型 t が、union（arms）への ref で、その union が確かめる型か（plugins/valid/spec/valid.hozo の Check.Targets の 5:
-// アームの型のどれかが、確かめる scalar か model への ref）。
+// unionValidated は、型 t が、union（arms）への ref で、その union が確かめる型か（アームの型のどれかが、確かめる scalar か model への ref）。
 func (g *generator) unionValidated(t ir.Type) bool {
 	r, ok := t.(ir.RefType)
 	if !ok {
@@ -350,7 +348,7 @@ func (g *generator) unionValidated(t ir.Type) bool {
 	return ok && u.Variant == ir.UnionArms && g.checks[r.Target]
 }
 
-// checkHome は GOVALID_REQ7: Validate を持つ型 fqn が別の名前空間 M のものなら、M の型の置き場（main/spec/config.hozo「型の置き場」）の
+// checkHome は GOVALID_REQ7: Validate を持つ型 fqn が別の名前空間 M のものなら、M の型の置き場の
 // 単位が、transpilers に go-valid を並べていなければならない（メソッドは、型の定義のパッケージにしか書けない）。
 // at は診断の位置、what は、その型を使う場所（メッセージ用）。
 func (g *generator) checkHome(fqn, at, what string) {

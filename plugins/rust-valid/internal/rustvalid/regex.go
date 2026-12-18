@@ -8,8 +8,7 @@ import (
 	"unicode"
 )
 
-// このファイルは、pattern の正規表現の書き直し（plugins/rust-valid/spec/rust-valid.hozo の Requirement.RUSTVALID_REQ5 の「pattern」の表。
-// 決定 RUSTVALID_ADR4）: 仕様の正規表現を、RE2 の文法（Go の regexp/syntax の Perl の解釈）で木に読み、その木を、クレート regex の文法で、
+// このファイルは、pattern の正規表現の書き直し（RUSTVALID_REQ5）: 仕様の正規表現を、RE2 の文法（Go の regexp/syntax の Perl の解釈）で木に読み、その木を、クレート regex の文法で、
 // 同じ意味になる形だけで書き直す。
 
 // rustRegex は、RE2 の正規表現 re を、クレート regex の文法で書き直したもの。re は、語彙のプラグイン valid の検査（VALID_REQ5）を通った

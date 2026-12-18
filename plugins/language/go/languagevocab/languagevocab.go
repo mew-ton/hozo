@@ -1,4 +1,4 @@
-// Package languagevocab は、言語の基底への約束（plugins/language/spec/language.hozo の language.contracts.Base）の、言語に依らない
+// Package languagevocab は、言語の基底への約束の、言語に依らない
 // 読み解き: union が、JSON から読めるか（Base.UnionJSON の三つの条件）と、読むときの、アームの見分け方（印か、決め手）。
 // 言語の基底（Go は plugins/go）と、JSON の形に乗るトランスパイラと語彙のプラグイン（http）が、共有する。
 package languagevocab
@@ -10,7 +10,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// Union は、JSON から読める union（plugins/language/spec/language.hozo の Base.UnionJSON）一つ。
+// Union は、JSON から読める union一つ。
 type Union struct {
 	Decl *ir.Union
 	Arms []Arm
@@ -106,7 +106,7 @@ func literalField(m *ir.Model, name string) ir.Literal {
 	return nil
 }
 
-// tagOf は、model のアーム（models の、nil でないもの）の印（plugins/language/spec/language.hozo の Base.UnionJSON）: すべてが持つ、同じ名前の、
+// tagOf は、model のアーム（models の、nil でないもの）の印: すべてが持つ、同じ名前の、
 // リテラルの型のフィールドで、JSON の値が、アームごとに違うもの。最初の model の、フィールドの順で、最初のもの。なければ ""。
 func tagOf(models []*ir.Model) string {
 	var arms []*ir.Model
@@ -139,7 +139,7 @@ func tagOf(models []*ir.Model) string {
 	return ""
 }
 
-// LiteralJSON は、リテラル lit の JSON（plugins/language/spec/language.hozo の Base.JSON の表の、リテラルの型の行）。
+// LiteralJSON は、リテラル lit の JSON（Base.JSON の表の、リテラルの型の行）。
 func LiteralJSON(lit ir.Literal) string {
 	var v any
 	switch x := lit.(type) {

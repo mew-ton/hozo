@@ -1,10 +1,9 @@
 // Package plugin は Go で書くプラグインのための SDK。
 //
 // プラグインは標準入出力で JSON をやり取りするプログラム（設計書 §4.6）。hozoc は、それを WASM（GOOS=wasip1 GOARCH=wasm）に
-// ビルドしたものを、サンドボックスの中で動かす（plugins/language/spec/plugin-protocol.hozo「起動」）。
+// ビルドしたものを、サンドボックスの中で動かす。
 // JSON の形は plugins/language/spec/plugin-protocol.hozo「要求と応答」。要求と応答の型（types/）と、頼みごとの口（ops.go の Leaves）は、仕様
 // plugins/language/spec/plugin.hozo から、基底 go が出したもの。このファイルは、手で書いた SDK: プラグインが書く口（Handler）と、Run。
-// 起動・終了コード・標準出力の読み方は同「起動」。
 // プラグインの main は `os.Exit(plugin.Main(handler{}))` と書く。
 package sdk
 
@@ -26,18 +25,18 @@ import (
 
 // Handler は、トランスパイラを提供するプラグインが実装する三つの方向（direction）。語彙のプラグインの方向は [Reader]。
 // 実装しない方向と、Emit で知らないトランスパイラ（TranspileRequest.Transpiler）は ErrUnsupported を返す。Main はそれを
-// plugins/language/spec/plugin-protocol.hozo「起動」の code "unsupported"（終了コード 2）にする。
+// プロトコルの code "unsupported"（終了コード 2）にする。
 //
 // Emit は、トランスパイラ一つが、出力一つに答える関数。direction "emit" の要求は、プラグインが受け持つ出力と、出力ごとに頼む
-// トランスパイラを並べている（同「emit」）が、その並びを回すのは [Run] で、Emit は、一回の呼び出しで、一つの答えを返す。
-// 答えは、渡された View だけから作る（同「起動」: 答えは、出力ごとに独立）。
+// トランスパイラを並べているが、その並びを回すのは [Run] で、Emit は、一回の呼び出しで、一つの答えを返す。
+// 答えは、渡された View だけから作る（答えは、出力ごとに独立）。
 type Handler interface {
 	Emit(req *TranspileRequest) (*plugin.TranspilerResult, error)
 	Import(req *plugin.ImportRequest) (*plugin.ImportResponse, error)
 	Coverage(req *plugin.CoverageRequest) (*plugin.CoverageResponse, error)
 }
 
-// Reader は、語彙のプラグイン（plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」）が実装する、ただ一つの方向（direction "read"）:
+// Reader は、語彙のプラグインが実装する、ただ一つの方向（direction "read"）:
 // 仕様を受け取り、その語彙の、言語に依らない決まりの診断を返す。[Run] は、渡された [Handler] が、Reader も満たしていれば、
 // direction "read" で、これを呼ぶ（満たしていなければ、code "unsupported"）。read だけのプラグインは、[ReadOnly] で Handler にする。
 type Reader interface {
@@ -67,7 +66,7 @@ func (readOnly) Coverage(*plugin.CoverageRequest) (*plugin.CoverageResponse, err
 var ErrUnsupported = errors.New("plugin: direction not supported")
 
 // TranspileRequest は、[Handler] の Emit の、一回の呼び出し: 頼まれたトランスパイラ一つと、出力一つ。やり取りの JSON の形
-// （[EmitRequest]）そのものではなく、[Run] が、要求の spec と、出力の view を合わせて作る（plugins/language/spec/plugin-protocol.hozo「emit」）。
+// （[EmitRequest]）そのものではなく、[Run] が、要求の spec と、出力の view を合わせて作る。
 // Transpiler は頼まれたトランスパイラの名前（マニフェストの [[transpiler]] の name）。複数のトランスパイラを
 // 提供するプラグインは、この名前で処理を分ける。View.Viewer が対象の名前空間で、View.Config がその単位の設定。
 type TranspileRequest struct {
@@ -77,7 +76,7 @@ type TranspileRequest struct {
 }
 
 // NewEmitRequest は、View の並び views と、View ごとに頼むトランスパイラの名前 transpilers（views と同じ長さ）から、
-// direction "emit" の要求を作る（plugins/language/spec/plugin-protocol.hozo「emit」）。仕様（spec）は、最初の View のもの: views は、同じ仕様の
+// direction "emit" の要求を作る。仕様（spec）は、最初の View のもの: views は、同じ仕様の
 // View（出力に依らない部分が、同じ）でなければならない。views が空なら、spec は、空。
 func NewEmitRequest(views []*ir.View, transpilers [][]string) *plugin.EmitRequest {
 	req := &plugin.EmitRequest{Protocol: ir.Version, Outputs: []plugin.EmitOutput{}}
@@ -122,11 +121,11 @@ func SingleResult(data []byte) (*plugin.TranspilerResult, error) {
 // ポインタで持つので、値どうしの ==（と、写像の鍵）は、番地の比べになる: 同じかどうかは、これで比べる。
 func DiagnosticKey(d plugin.Diagnostic) [3]string { return [3]string{d.Code, ir.Val(d.At), d.Message} }
 
-// Version は、このリポジトリのプラグインの版。生成したファイルのヘッダに書く（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「ファイル」）。
+// Version は、このリポジトリのプラグインの版。生成したファイルのヘッダに書く（GO_REQ2）。
 const Version = "0.0.0-dev"
 
-// Options は、起動されたトランスパイラへのオプション req.View.Config.Options[req.Transpiler]（main/spec/config.hozo「オプション」、
-// plugins/language/spec/plugin-protocol.hozo「emit」）を into に読む。into は構造体へのポインタで、フィールドは json タグで結ぶ。
+// Options は、起動されたトランスパイラへのオプション req.View.Config.Options[req.Transpiler]
+// を into に読む。into は構造体へのポインタで、フィールドは json タグで結ぶ。
 // オプションが書かれていなければ（キーがない、View がない）into はそのまま。戻り値は、into にないキー（辞書順）。
 // 型の違う値は error。知らないキーと error を診断にするのは呼ぶ側（それぞれのプラグインの文書の「オプション」「診断」）。
 func Options(req *TranspileRequest, into any) ([]string, error) {
@@ -174,9 +173,9 @@ func Options(req *TranspileRequest, into any) ([]string, error) {
 	return unknown, nil
 }
 
-// OpsWith は view.Viewer の名前空間の op のうち、単位の対象（Span.File が view.Files にある。main/spec/config.hozo「in」）で、
+// OpsWith は view.Viewer の名前空間の op のうち、単位の対象（Span.File が view.Files にある）で、
 // デコレータ decorator（FQN）が付いたものの FQN を宣言の順で返す。名前付きデコレータを通して付いたもの
-// （Application.Via）も数える。相乗りが自分の対象を探すための道具（plugins/language/spec/plugin-protocol.hozo「選択をなくしたこと」）。
+// （Application.Via）も数える。相乗りが自分の対象を探すための道具。
 // 一つもなければ空の列（nil ではない）。
 func OpsWith(view *ir.View, decorator string) []string {
 	out := []string{}
@@ -207,11 +206,11 @@ func OpsWith(view *ir.View, decorator string) []string {
 }
 
 // Main は標準入力の要求を読み、protocol を確かめ、h を呼び、標準出力に応答を書く。
-// 終了コードを返す（plugins/language/spec/plugin-protocol.hozo「起動」）: 成功なら 0、protocol が合わないか
+// 終了コードを返す: 成功なら 0、protocol が合わないか
 // direction を実装していなければ 2（標準出力に {"error":{"code":...,"message":...}}）、
 // それ以外の誤り（要求が JSON のオブジェクトとして読めない、h が誤りを返した、書き出せない）なら 1（標準エラーにメッセージ）。
 // protocol は文字列で、この SDK の版（ir.Version）と合わなければ「合わない」（ない、null、文字列でないものを含む）。
-// 合うのは、大きい版が同じで、要求の小さい版が、この SDK の小さい版以上のとき（plugins/language/spec/plugin-protocol.hozo「版の合わせ方」）。
+// 合うのは、大きい版が同じで、要求の小さい版が、この SDK の小さい版以上のとき。
 func Main(h Handler) int {
 	return Run(h, os.Stdin, os.Stdout, os.Stderr)
 }
@@ -224,8 +223,7 @@ func Run(h Handler, in io.Reader, out, errOut io.Writer) int {
 		return fail(errOut, fmt.Errorf("read request: %w", err))
 	}
 	// protocol と direction は、型も確かめずに先に見る: protocol が合わない要求は、ほかの項目の形が違っていても
-	// （版が違えば違って当然）code "protocol" で断る。文字列でない protocol も「合わない」（plugins/language/spec/plugin-protocol.hozo
-	// 「要求と応答」）。文字列でない direction は、実装していない direction と同じ。
+	// （版が違えば違って当然）code "protocol" で断る。文字列でない protocol も「合わない」。文字列でない direction は、実装していない direction と同じ。
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &fields); err != nil {
 		return fail(errOut, fmt.Errorf("decode request: %w", err))
@@ -246,8 +244,8 @@ func Run(h Handler, in io.Reader, out, errOut io.Writer) int {
 		head.Direction = ""
 	}
 
-	// 要求を読んで、やり取りの口（生成した Leaves。plugins/language/spec/plugin.hozo の頼みごと）を呼ぶ。知らない項目は、どの階層でも、
-	// 読まずに無視する（plugins/language/spec/plugin-protocol.hozo「要求と応答」）。項目 direction の値は、要求の型が、決まった値として確かめる。
+	// 要求を読んで、やり取りの口（生成した Leaves。頼みごと）を呼ぶ。知らない項目は、どの階層でも、
+	// 読まずに無視する。項目 direction の値は、要求の型が、決まった値として確かめる。
 	ops := plugin.New(leaves{h})
 	ctx := context.Background()
 	var resp any
@@ -316,13 +314,13 @@ func present(fields map[string]json.RawMessage, key string) error {
 
 // leaves は、やり取りの口（生成した [Leaves]: 頼みごと一つが、要求の全体を受けて、応答の全体を返す）を、プラグインが書く口
 // （[Handler] と [Reader]）で満たす。emit は、要求の outputs の順、その中は transpilers の順に、h.Emit を呼び、答えを、同じ並びで
-// 返す（plugins/language/spec/plugin-protocol.hozo「emit」の「SDK が、並びを回す」）。
+// 返す。
 type leaves struct{ h Handler }
 
 var _ plugin.Leaves = leaves{}
 
-// Emit は、出力ごと、トランスパイラごとに、h.Emit を呼ぶ。渡す View は、要求の spec と、その出力の view を合わせたもの
-// （plugins/language/spec/ir-spec.hozo「まとめた形」）。h.Emit が誤りを返せば、そこでやめて、その誤りを返す。
+// Emit は、出力ごと、トランスパイラごとに、h.Emit を呼ぶ。渡す View は、要求の spec と、その出力の view を合わせたもの。
+// h.Emit が誤りを返せば、そこでやめて、その誤りを返す。
 func (l leaves) Emit(_ context.Context, req plugin.EmitRequest) (plugin.EmitResponse, error) {
 	resp := plugin.EmitResponse{Outputs: make([]plugin.OutputResult, 0, len(req.Outputs))}
 	for i := range req.Outputs {
@@ -387,7 +385,7 @@ func handlerError(out, errOut io.Writer, direction string, err error) int {
 	return fail(errOut, fmt.Errorf("%s: %w", direction, err))
 }
 
-// refuse は plugins/language/spec/plugin-protocol.hozo「起動」の終了コード 2 の形を out に書く。
+// refuse は プロトコルの 終了コード 2 の形を out に書く。
 func refuse(out, errOut io.Writer, code plugin.RefusalCode, message string) int {
 	if err := writeJSON(out, plugin.Refusal{Error: plugin.RefusalError{Code: code, Message: message}}); err != nil {
 		return fail(errOut, fmt.Errorf("write response: %w", err))

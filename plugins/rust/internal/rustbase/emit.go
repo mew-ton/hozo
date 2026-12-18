@@ -29,7 +29,7 @@ const (
 	codeInternal    = "RUST-INTERNAL" // 生成器の不具合と、まだ実装していない形
 )
 
-// 基底のファイル名（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ2 の「ファイル」）。モジュールの名前の並びは rustlang.BaseModules。
+// 基底のファイル名（RUST_REQ2）。モジュールの名前の並びは rustlang.BaseModules。
 const (
 	fileMod      = "mod.rs"
 	fileTypes    = "types.rs"
@@ -39,7 +39,7 @@ const (
 	fileWiring   = "wiring.rs"
 )
 
-// Emit は、要求の View の出力 (U, N) のファイルを作る（plugins/rust/spec/rust.hozo）。読むのは、要求だけ（ファイルも、環境変数も、読まない）。
+// Emit は、要求の View の出力 (U, N) のファイルを作る。読むのは、要求だけ（ファイルも、環境変数も、読まない）。
 // 診断があれば、ファイルは返さない。ファイルはパスの辞書順。単位のマニフェストの language_options が誤っていれば、誤りを返す（validateFillers）。
 func Emit(req *sdk.TranspileRequest) ([]plugin.File, []plugin.Diagnostic, error) {
 	view := req.View
@@ -123,7 +123,7 @@ type emitter struct {
 	// depOf は、名前空間の FQN → それ。
 	deps  []*dep
 	depOf map[string]*dep
-	// direct は、単位の対象の配線が、直に呼ぶ組み込みの効果（状態の FQN → 操作の名前 → 真。同「状態の単位」の、形で決まる命令）。
+	// direct は、単位の対象の配線が、直に呼ぶ組み込みの効果（状態の FQN → 操作の名前 → 真）。
 	direct map[string]map[string]bool
 	// seamsParam は、Impl::new の引数 seams（= Impl のフィールド）の名前（Requirement.RUST_REQ10）。継ぎ目を持つ op がなければ ""。
 	seamsParam string
@@ -357,7 +357,7 @@ func (e *emitter) prepare() {
 		switch x := d.(type) {
 		case ir.Read:
 			if x.Implicit {
-				continue // implicit read fn は、何も出さない（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ1）
+				continue // implicit read fn は、何も出さない（RUST_REQ1）
 			}
 			if u := byOwner[ir.Val(x.State)]; u != nil && u.state != nil {
 				r := x
@@ -755,8 +755,7 @@ func (e *emitter) generate() []plugin.File {
 	return files
 }
 
-// clippyAllow は、mod.rs が、名前空間のモジュールと、その下のすべてに、clippy の lint の群れを、すべて許す属性（Requirement.RUST_REQ2 の
-// 「mod.rs」の「lint」の段。決定 RUST_ADR5）。
+// clippyAllow は、mod.rs が、名前空間のモジュールと、その下のすべてに、clippy の lint の群れを、すべて許す属性（Requirement.RUST_REQ2 の「mod.rs」の「lint」の段）。
 const clippyAllow = "#![allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]"
 
 // header は、ファイルの頭の一行（Requirement.RUST_REQ2 の「ファイル」）。

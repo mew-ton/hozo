@@ -35,8 +35,7 @@ func Cleanup() {
 	}
 }
 
-// BaseFiles は、views のそれぞれについて、基底 rust の実行ファイルを hozoc と同じに起動し（要求を標準入力に、応答を標準出力から。
-// plugins/language/spec/plugin-protocol.hozo「起動」）、返ったファイルを集める（パス → 内容）。相乗りの出力と合わせて、コンパイルできることを
+// BaseFiles は、views のそれぞれについて、基底 rust の実行ファイルを hozoc と同じに起動し（要求を標準入力に、応答を標準出力から）、返ったファイルを集める（パス → 内容）。相乗りの出力と合わせて、コンパイルできることを
 // 確かめるためのもの。基底が診断を返せば、t を落とす。実行ファイルは、Go の道具で、リポジトリの plugins/rust から、ビルドする。
 func BaseFiles(t testing.TB, views []*ir.View) map[string]string {
 	t.Helper()

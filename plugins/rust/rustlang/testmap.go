@@ -10,8 +10,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
-// このファイルは、テストのモジュールの置き場と、テストの対応表の作り方（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ12 の
-// 「テストのモジュール」「テストの対応表」。決定 RUST_ADR73）。対応表のファイルの名前と書き方は、sdk.TestMapFile（書き方の
+// このファイルは、テストのモジュールの置き場と、テストの対応表の作り方（RUST_REQ12）。対応表のファイルの名前と書き方は、sdk.TestMapFile（書き方の
 // 持ち主は plugins/language/spec/plugin-protocol.hozo「テストの対応表」）。
 
 // TestModule は、テストのモジュールの名前: N のモジュールの子のモジュール（ディレクトリ <Dir(U, N)>/testkit/）。

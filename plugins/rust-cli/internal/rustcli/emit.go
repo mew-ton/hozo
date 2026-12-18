@@ -12,7 +12,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/rust/rustlang"
 )
 
-// 診断のコード（plugins/rust-cli/spec/rust-cli.hozo の、デコレータ error の付いた例外が指す要求）。warning のコードは、応答の warnings の
+// 診断のコード（デコレータ error の付いた例外が指す要求）。warning のコードは、応答の warnings の
 // 要素の code で返す。
 const (
 	codeOption     = "RUSTCLI_REQ7" // [emit.options.rust-cli] に、知らないキーがある
@@ -20,7 +20,7 @@ const (
 	codeExitCode   = "RUSTCLI_REQ9" // コマンドが投げうる例外の @cli.exitCode の値が、i32 に入らない
 )
 
-// 読む語彙（plugins/cli/spec/cli.hozo。plugins/rust-cli/hozo-plugin.toml の interprets）。
+// 読む語彙（plugins/rust-cli/hozo-plugin.toml の interprets）。
 const (
 	cliCommand  = "cli.command"
 	cliArg      = "cli.arg"
@@ -31,7 +31,7 @@ const (
 	cliExitCode = "cli.exitCode"
 )
 
-// defaultExitCode は、@cli.exitCode のない例外の終了コード（plugins/cli/spec/cli.hozo の cli.contracts.Run.Outcome）。
+// defaultExitCode は、@cli.exitCode のない例外の終了コード。
 const defaultExitCode = 70
 
 // Output は、一つの出力 (U, N) についての応答の中身。Errors が一つでもあれば、Files も Warnings も空。
@@ -140,7 +140,7 @@ type model struct {
 }
 
 // field は、入力の model のフィールド一つについて、rust_cli.rs に書くもの: 名前と、説明と、cli のデコレータごとの一行。
-// フィールドの型は、ここに持たない: 出すコードは、デコレータの引数だけから作る（plugins/language/spec/plugin-requirements.hozo「出力を推論しない」）。
+// フィールドの型は、ここに持たない: 出すコードは、デコレータの引数だけから作る。
 type field struct {
 	name     string // 仕様の名前
 	ident    string // 基底の構造体のフィールドの名前
@@ -156,7 +156,7 @@ type exception struct {
 }
 
 // commands は、対象の op（@cli.command の付いた、単位の対象の op。宣言順）を、コマンドにする。op と入力の model は、語彙のプラグイン cli の
-// 決まり（plugins/cli/spec/requirements.hozo の CLI_REQ*）を通っている。通っていなければ、error（Requirement の説明）。
+// 決まりを通っている。通っていなければ、error（Requirement の説明）。
 func (g *generator) commands(targets []string) ([]command, error) {
 	var commands []command
 	for _, fqn := range targets {
@@ -301,8 +301,7 @@ func intArg(app *ir.Application, param string) (int64, bool) {
 	return n.Value, ok
 }
 
-// nameArg は、名前を取るデコレータ（@cli.flag、@cli.env）の適用 app の名前: 引数 name。省いていれば、フィールドの名前
-// （plugins/cli/spec/cli.hozo）。
+// nameArg は、名前を取るデコレータ（@cli.flag、@cli.env）の適用 app の名前: 引数 name。省いていれば、フィールドの名前。
 func nameArg(app *ir.Application, fieldName string) string {
 	if name, ok := stringArg(app, "name"); ok {
 		return name

@@ -10,7 +10,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
-// このファイルは、カバレッジを読む（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ12 の「カバレッジを読む」。決定 RUST_ADR73）:
+// このファイルは、カバレッジを読む（RUST_REQ12）:
 // LCOV の形（cargo llvm-cov --lcov が書くもの）から、要求のファイルの、実行された行を取り出す。
 
 // lcovTag は、LCOV の、ほかの記録の行（FN、FNDA、BRDA、LF など。読まない）: `<大文字の名前>:<…>`。

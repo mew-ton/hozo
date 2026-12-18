@@ -9,10 +9,10 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ5（read の中身）、Requirement.GOSQL_REQ6（効果の中身）、Requirement.GOSQL_REQ7（列と引数の型）、Requirement.GOSQL_REQ4（状態ごとの型）: read と効果に付けた db の語彙の
+// このファイルは GOSQL_REQ5（read の中身）、Requirement.GOSQL_REQ6（効果の中身）、Requirement.GOSQL_REQ7（列と引数の型）、Requirement.GOSQL_REQ4（状態ごとの型）: read と効果に付けた db の語彙の
 // デコレータの言うことと、それを、どの型のメソッドにするか。read と効果は op ではないので、中身は、宣言の全体（on の状態、引数の
-// 名前と型、結果の型）から作る。デコレータが言うのは、宣言が言っていないことだけ（plugins/language/spec/plugin-requirements.hozo「出力を推論しない」）。
-// デコレータと宣言の読み解きと、その食い違いの検査（DB_REQ*）は、語彙の読み解き（plugins/db/dbvocab。plugins/db/spec/requirements.hozo）。
+// 名前と型、結果の型）から作る。デコレータが言うのは、宣言が言っていないことだけ。
+// デコレータと宣言の読み解きと、その食い違いの検査（DB_REQ*）は、語彙の読み解き（plugins/db/dbvocab）。
 // ここは、その結果を、このトランスパイラの表と列に結ぶ。しまい方に依る検査は GOSQL_REQ18、このトランスパイラが出せないものは GOSQL_REQ20。
 
 // condition は、条件一つ: 列 column が、引数 param（read か、@db.delete の効果の引数）か、リテラル literal（@db.where）と同じ。
@@ -87,7 +87,7 @@ func (e *emitter) collectReads() {
 	}
 }
 
-// goLiteral は、@db.where のリテラル lit の Go での書き方（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の表の literal の行と同じ）。@db.float の列に
+// goLiteral は、@db.where のリテラル lit の Go での書き方（Requirement.GO_REQ8 の「値」の表の literal の行と同じ）。@db.float の列に
 // 渡した整数のリテラルは、小数のリテラルで書く（`1.0`）。
 func goLiteral(lit ir.Literal, c *column) string {
 	float := func(v float64) string {
@@ -140,7 +140,7 @@ func (e *emitter) collectEffects() {
 }
 
 // unit は、出す型一つ（<状態>Table）: 表の状態の単位（基底の <状態>State）のメソッドのうち、形で決まるもの（IsEmpty、Get、単位に
-// あれば Post）と、db の語彙のデコレータを付けた read と効果を、メソッドに持つ（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ4（状態ごとの型））。
+// あれば Post）と、db の語彙のデコレータを付けた read と効果を、メソッドに持つ（Requirement.GOSQL_REQ4（状態ごとの型））。
 type unit struct {
 	goName string // 型の名前
 	fqn    string // 状態の FQN

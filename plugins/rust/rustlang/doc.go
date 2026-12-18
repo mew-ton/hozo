@@ -1,6 +1,5 @@
-// Package rustlang は、Rust の基底のトランスパイラ rust の、名前と置き場の規則の写し（決定 RUST_ADR5）。基底 rust（plugins/rust/internal/rustbase）と、
-// それに相乗りするトランスパイラが、同じ関数で、基底の出力の名前と置き場を求める（plugins/language/spec/plugin-protocol.hozo「相乗りが基底の形を
-// 知る方法」）。規則の持ち主は plugins/rust/spec/rust.hozo で、関数ごとに、どの要求のどの見出しを写したかを、コメントに書く。
+// Package rustlang は、Rust の基底のトランスパイラ rust の、名前と置き場の規則の写し。基底 rust（plugins/rust/internal/rustbase）と、
+// それに相乗りするトランスパイラが、同じ関数で、基底の出力の名前と置き場を求める。規則の持ち主は plugins/rust/spec/rust.hozo で、関数ごとに、どの要求のどの見出しを写したかを、コメントに書く。
 // import してよいのは、マニフェストの requires に rust を書いたプラグイン（CONTRIBUTING.md「依存の向き」）。
 //
 // 公開の関数と型は、次で、すべて。
@@ -11,7 +10,7 @@
 //	func FuncForm(name string) string                 // 関数の形（`checkPassword` → `check_password`）
 //	func ConstForm(name string) string                // 定数の形（`createUser` → `CREATE_USER`）
 //	func Ident(name string) string                    // フィールド、引数、メソッドの名前: 関数の形。予約語なら末尾に _
-//	func IsKeyword(name string) bool                  // Rust の予約語か（同「予約語」）
+//	func IsKeyword(name string) bool                  // Rust の予約語か
 //	func IsPrelude(name string) bool                  // 基底のファイルが修飾なしで書く、Rust が初めから見せている名前か（Requirement.RUST_REQ16）
 //	func TypeName(fqn, namespace string) string       // 宣言の型の名前（修飾なし）。namespace は宣言した名前空間。合成 model の連結を含む
 //	func EffectConst(fqn string) string               // 効果の定数（EFFECT_CREATE_USER）
@@ -41,8 +40,8 @@
 //	func CrateOf(cfg ir.NamespaceConfig) (name string, raw any, ok bool, why string) // 出力の設定の crate。書かれていなければ ""。使えない値なら ok は偽
 //	type Layout struct{ … }                           // 一つの出力 (U, N) の置き場: Namespace、Config、Dir、SourceDir、Modules、Crate、Project
 //	func LayoutOf(view *ir.View) (*Layout, error)     // この View の出力の置き場。作れなければ *Error（RUST_REQ20）。使えない crate（RUST_REQ20）と名前の誤り（RUST_REQ17）は、置き場と一緒に返す
-//	func HomeOf(view *ir.View, namespace string) (*Layout, error) // view の単位から見た、別の名前空間の型の置き場（main/spec/config.hozo「型の置き場」）
-//	func HomeOfDecl(view *ir.View, namespace string, d ir.Decl) (*Layout, error) // 宣言 d の型の置き場: 別のプロジェクトから読んだ宣言なら、相手の単位の出力（決定 RUST_ADR84）。そうでなければ HomeOf
+//	func HomeOf(view *ir.View, namespace string) (*Layout, error) // view の単位から見た、別の名前空間の型の置き場
+//	func HomeOfDecl(view *ir.View, namespace string, d ir.Decl) (*Layout, error) // 宣言 d の型の置き場: 別のプロジェクトから読んだ宣言なら、相手の単位の出力。そうでなければ HomeOf
 //	func (*Layout) Path() string                      // 自分のクレートの中から書く、出力のパス（crate::generated::shop）
 //	func (*Layout) PathFrom(from *Layout) (string, error) // 出力 from のファイルから書く、この出力のパス（別のクレートなら <crate>::…）。書けなければ *Error（RUST_REQ20）
 //	func PiggybackModule(transpiler string) string    // 相乗りのモジュールの名前（rust-http → rust_http）
