@@ -6,15 +6,24 @@
 /// 言われていない op は、本物（new_ops に渡したもの）を呼ぶ。
 #[derive(Default)]
 pub struct LeavesFake {
-    pub valid_scope: hozo_runtime::testing::Fake<(crate::generated::Code,), crate::generated::ScopeError>,
-    pub valid_head: hozo_runtime::testing::Fake<(crate::generated::Code,), crate::generated::CodeError>,
-    pub valid_body: hozo_runtime::testing::Fake<(crate::generated::Code,), crate::generated::CodeError>,
+    pub valid_scope: hozo_runtime::testing::Fake<(crate::generated::Code,), Vec<crate::generated::ParseError>>,
+    pub valid_head: hozo_runtime::testing::Fake<(crate::generated::Code,), Vec<crate::generated::ParseError>>,
+    pub valid_body: hozo_runtime::testing::Fake<(crate::generated::Code,), Vec<crate::generated::ParseError>>,
     pub scoped: hozo_runtime::testing::Fake<(Vec<hozo_common::generated::SourceFile>,), crate::generated::Scoped>,
     pub headed: hozo_runtime::testing::Fake<(crate::generated::Scoped,), crate::generated::Headed>,
     pub wired: hozo_runtime::testing::Fake<(crate::generated::Headed,), crate::generated::Wired>,
     pub mistakes: hozo_runtime::testing::Fake<(crate::generated::Wired,), crate::generated::Mistakes>,
     pub trees_of: hozo_runtime::testing::Fake<(crate::generated::Wired,), Vec<crate::generated::Tree>>,
-    pub linked: hozo_runtime::testing::Fake<(crate::generated::Wired, crate::generated::Wired), crate::generated::Linked>,
+    pub indexed: hozo_runtime::testing::Fake<(crate::generated::Wired, crate::generated::Wired), crate::generated::Names>,
+    pub valid_unique: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_vocabulary_unique: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_core_names: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_blocks: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_similar: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_members: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_found: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_unambiguous: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub resolved: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::Reference>>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -24,15 +33,15 @@ struct WithLeavesFake {
 }
 
 impl crate::generated::Leaves for WithLeavesFake {
-    fn valid_scope(&self, code: &crate::generated::Code) -> Result<crate::generated::ScopeError, hozo_runtime::Error> {
+    fn valid_scope(&self, code: &crate::generated::Code) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_scope.call("LeavesFake.valid_scope", (<crate::generated::Code>::clone(code),), Some(&|| self.real.valid_scope(code)))
     }
 
-    fn valid_head(&self, code: &crate::generated::Code) -> Result<crate::generated::CodeError, hozo_runtime::Error> {
+    fn valid_head(&self, code: &crate::generated::Code) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_head.call("LeavesFake.valid_head", (<crate::generated::Code>::clone(code),), Some(&|| self.real.valid_head(code)))
     }
 
-    fn valid_body(&self, code: &crate::generated::Code) -> Result<crate::generated::CodeError, hozo_runtime::Error> {
+    fn valid_body(&self, code: &crate::generated::Code) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_body.call("LeavesFake.valid_body", (<crate::generated::Code>::clone(code),), Some(&|| self.real.valid_body(code)))
     }
 
@@ -56,8 +65,44 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.trees_of.call("LeavesFake.trees_of", (<crate::generated::Wired>::clone(wired),), Some(&|| self.real.trees_of(wired)))
     }
 
-    fn linked(&self, spec: &crate::generated::Wired, vocabulary: &crate::generated::Wired) -> Result<crate::generated::Linked, hozo_runtime::Error> {
-        self.fake.linked.call("LeavesFake.linked", (<crate::generated::Wired>::clone(spec), <crate::generated::Wired>::clone(vocabulary)), Some(&|| self.real.linked(spec, vocabulary)))
+    fn indexed(&self, spec: &crate::generated::Wired, vocabulary: &crate::generated::Wired) -> Result<crate::generated::Names, hozo_runtime::Error> {
+        self.fake.indexed.call("LeavesFake.indexed", (<crate::generated::Wired>::clone(spec), <crate::generated::Wired>::clone(vocabulary)), Some(&|| self.real.indexed(spec, vocabulary)))
+    }
+
+    fn valid_unique(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_unique.call("LeavesFake.valid_unique", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_unique(names)))
+    }
+
+    fn valid_vocabulary_unique(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_vocabulary_unique.call("LeavesFake.valid_vocabulary_unique", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_vocabulary_unique(names)))
+    }
+
+    fn valid_core_names(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_core_names.call("LeavesFake.valid_core_names", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_core_names(names)))
+    }
+
+    fn valid_blocks(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_blocks.call("LeavesFake.valid_blocks", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_blocks(names)))
+    }
+
+    fn valid_similar(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_similar.call("LeavesFake.valid_similar", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_similar(names)))
+    }
+
+    fn valid_members(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_members.call("LeavesFake.valid_members", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_members(names)))
+    }
+
+    fn valid_found(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_found.call("LeavesFake.valid_found", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_found(names)))
+    }
+
+    fn valid_unambiguous(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_unambiguous.call("LeavesFake.valid_unambiguous", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_unambiguous(names)))
+    }
+
+    fn resolved(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::Reference>, hozo_runtime::Error> {
+        self.fake.resolved.call("LeavesFake.resolved", (<crate::generated::Names>::clone(names),), Some(&|| self.real.resolved(names)))
     }
 }
 

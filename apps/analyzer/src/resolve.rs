@@ -238,31 +238,32 @@ pub(crate) enum Lookup<'a> {
     Member,
 }
 
-pub(crate) struct Index<'a> {
+pub(crate) struct Index {
     /// 名前空間と名前ごとの先頭の宣言。
-    declarations: HashMap<(&'a str, &'a str), &'a Entry>,
-    namespaces: HashSet<&'a str>,
+    declarations: HashMap<(String, String), Entry>,
+    namespaces: HashSet<String>,
 }
 
-impl<'a> Index<'a> {
-    pub(crate) fn new(
+impl Index {
+    pub(crate) fn new<'a>(
         entries: impl Iterator<Item = &'a Entry>,
         namespaces: impl Iterator<Item = &'a str>,
-    ) -> Index<'a> {
+    ) -> Index {
         let mut declarations = HashMap::new();
         for entry in entries {
             declarations
-                .entry((entry.namespace.as_str(), entry.name.text.as_str()))
-                .or_insert(entry);
+                .entry((entry.namespace.clone(), entry.name.text.clone()))
+                .or_insert_with(|| entry.clone());
         }
         Index {
             declarations,
-            namespaces: namespaces.collect(),
+            namespaces: namespaces.map(str::to_string).collect(),
         }
     }
 
-    fn declared(&self, namespace: &str, name: &str) -> Option<&'a Entry> {
-        self.declarations.get(&(namespace, name)).copied()
+    fn declared(&self, namespace: &str, name: &str) -> Option<&Entry> {
+        self.declarations
+            .get(&(namespace.to_string(), name.to_string()))
     }
 
     fn is_namespace(&self, name: &str) -> bool {
@@ -270,7 +271,7 @@ impl<'a> Index<'a> {
     }
 
     /// 非修飾名は現名前空間→ファイル直下の順、修飾名は最外側から解決する。
-    fn target(&self, text: &str, namespace: &str) -> Option<&'a Entry> {
+    fn target(&self, text: &str, namespace: &str) -> Option<&Entry> {
         match text.rsplit_once('.') {
             None => self
                 .declared(namespace, text)
@@ -279,7 +280,7 @@ impl<'a> Index<'a> {
         }
     }
 
-    pub(crate) fn lookup(&self, name: &Token, namespace: &str) -> Lookup<'a> {
+    pub(crate) fn lookup(&self, name: &Token, namespace: &str) -> Lookup<'_> {
         let text = name.text.as_str();
         let Some((outer, _)) = text.rsplit_once('.') else {
             return match self.target(text, namespace) {

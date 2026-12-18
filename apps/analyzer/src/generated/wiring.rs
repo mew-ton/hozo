@@ -12,48 +12,15 @@ impl Impl {
         return self.wired(&heads);
     }
 
-    /// order_diagnostic は順序の違反の診断。位置は、来た字句
-    pub(crate) fn order_diagnostic(&self, mistake: &Misplaced) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
+    /// diagnostic は誤り一つの診断: 重さは error。位置は、誤りの字句
+    pub(crate) fn diagnostic(&self, error: &ParseError) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
         return Ok(hozo_common::generated::Diagnostic {
             severity: hozo_common::generated::Severity::Error,
-            code: String::from("SYN_REQ3"),
-            message: <String>::clone(&mistake.message),
-            file: Some(<String>::clone(&mistake.file)),
-            range: Some(<hozo_common::generated::Range>::clone(&mistake.found.range)),
+            code: <String>::clone(&error.code),
+            message: <String>::clone(&error.message),
+            file: Some(<String>::clone(&error.file)),
+            range: Some(<hozo_common::generated::Range>::clone(&error.at.range)),
         });
-    }
-
-    /// syntax_diagnostic は構文の誤りの診断。位置は、来た字句
-    pub(crate) fn syntax_diagnostic(&self, mistake: &SyntaxError) -> Result<hozo_common::generated::Diagnostic, hozo_runtime::Error> {
-        let found: hozo_common::generated::Diagnostic;
-        // match (mistake by hozo.analyzer.SyntaxErrorKind)
-        match &mistake {
-            // OrderError: mistake は hozo.analyzer.Misplaced
-            SyntaxError::OrderError(v0) => {
-                found = self.order_diagnostic(&v0)?;
-            }
-            // LexicalError: mistake は hozo.analyzer.Unreadable
-            SyntaxError::LexicalError(v1) => {
-                found = hozo_common::generated::Diagnostic {
-                    severity: hozo_common::generated::Severity::Error,
-                    code: String::from("SYN_REQ3"),
-                    message: <String>::clone(&v1.message),
-                    file: Some(<String>::clone(&v1.file)),
-                    range: Some(<hozo_common::generated::Range>::clone(&v1.found.range)),
-                };
-            }
-            // RangeError: mistake は hozo.analyzer.OutOfRange
-            SyntaxError::RangeError(v2) => {
-                found = hozo_common::generated::Diagnostic {
-                    severity: hozo_common::generated::Severity::Error,
-                    code: String::from("LIT_REQ1"),
-                    message: <String>::clone(&v2.message),
-                    file: Some(<String>::clone(&v2.file)),
-                    range: Some(<hozo_common::generated::Range>::clone(&v2.found.range)),
-                };
-            }
-        }
-        return Ok(<hozo_common::generated::Diagnostic>::clone(&found));
     }
 
     /// syntax_diagnostics は構文の誤りの診断: 仕様のファイル、語彙のファイルの順。その中は、段の順
@@ -61,61 +28,56 @@ impl Impl {
         let own: Mistakes = self.mistakes(&spec)?;
         let supplied: Mistakes = self.mistakes(&vocabulary)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Mistakes>::clone(&own), <Mistakes>::clone(&supplied)].iter() {
-            for mistake in part.scopes.iter() {
-                found.push(self.order_diagnostic(&mistake)?);
-            }
-            for mistake in part.heads.iter() {
-                found.push(self.syntax_diagnostic(&mistake)?);
-            }
-            for mistake in part.bodies.iter() {
-                found.push(self.syntax_diagnostic(&mistake)?);
+        for part in vec![<Vec<ParseError>>::clone(&own.scopes), <Vec<ParseError>>::clone(&own.heads), <Vec<ParseError>>::clone(&own.bodies), <Vec<ParseError>>::clone(&supplied.scopes), <Vec<ParseError>>::clone(&supplied.heads), <Vec<ParseError>>::clone(&supplied.bodies)].iter() {
+            for error in part.iter() {
+                found.push(self.diagnostic(&error)?);
             }
         }
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// name_diagnostics は名前の段の誤りの診断: 重さは error。位置は、名前。問いごとのコードは、それぞれの要求
-    pub(crate) fn name_diagnostics(&self, spec: &Wired, vocabulary: &Wired) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        let linking: Linked = self.linked(&spec, &vocabulary)?;
-        let parts: Vec<Coded> = vec![Coded {
-            code: String::from("RES_REQ6"),
-            names: <Vec<Named>>::clone(&linking.duplicates),
-        }, Coded {
-            code: String::from("NS_REQ3"),
-            names: <Vec<Named>>::clone(&linking.vocabulary_duplicates),
-        }, Coded {
-            code: String::from("RES_REQ7"),
-            names: <Vec<Named>>::clone(&linking.core_named),
-        }, Coded {
-            code: String::from("RES_REQ8"),
-            names: <Vec<Named>>::clone(&linking.claimed),
-        }, Coded {
-            code: String::from("RES_REQ11"),
-            names: <Vec<Named>>::clone(&linking.similar),
-        }, Coded {
-            code: String::from("RES_REQ12"),
-            names: <Vec<Named>>::clone(&linking.clashing),
-        }, Coded {
-            code: String::from("RES_REQ1"),
-            names: <Vec<Named>>::clone(&linking.missing),
-        }, Coded {
-            code: String::from("RES_REQ2"),
-            names: <Vec<Named>>::clone(&linking.ambiguous),
-        }];
-        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in parts.iter() {
-            for named in part.names.iter() {
-                found.push(hozo_common::generated::Diagnostic {
-                    severity: hozo_common::generated::Severity::Error,
-                    code: <String>::clone(&part.code),
-                    message: <String>::clone(&named.message),
-                    file: Some(<String>::clone(&named.file)),
-                    range: Some(<hozo_common::generated::Range>::clone(&named.name.range)),
-                });
+    /// ownership_diagnostics は名前を持てるかの誤りの診断
+    pub(crate) fn ownership_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let unique: Vec<ParseError> = self.valid_unique(&names)?;
+        let vocabulary_unique: Vec<ParseError> = self.valid_vocabulary_unique(&names)?;
+        let core_names: Vec<ParseError> = self.valid_core_names(&names)?;
+        let blocks: Vec<ParseError> = self.valid_blocks(&names)?;
+        let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<ParseError>>::clone(&unique), <Vec<ParseError>>::clone(&vocabulary_unique), <Vec<ParseError>>::clone(&core_names), <Vec<ParseError>>::clone(&blocks)].iter() {
+            for error in part.iter() {
+                diagnostics.push(self.diagnostic(&error)?);
             }
         }
-        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
+    }
+
+    /// resolution_diagnostics は名前を見分けられるかの誤りの診断
+    pub(crate) fn resolution_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let similar: Vec<ParseError> = self.valid_similar(&names)?;
+        let members: Vec<ParseError> = self.valid_members(&names)?;
+        let found: Vec<ParseError> = self.valid_found(&names)?;
+        let unambiguous: Vec<ParseError> = self.valid_unambiguous(&names)?;
+        let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<ParseError>>::clone(&similar), <Vec<ParseError>>::clone(&members), <Vec<ParseError>>::clone(&found), <Vec<ParseError>>::clone(&unambiguous)].iter() {
+            for error in part.iter() {
+                diagnostics.push(self.diagnostic(&error)?);
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
+    }
+
+    /// name_diagnostics は名前の誤りの診断: 名前を持てるか、名前を見分けられるかの順
+    pub(crate) fn name_diagnostics(&self, spec: &Wired, vocabulary: &Wired) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let names: Names = self.indexed(&spec, &vocabulary)?;
+        let ownership: Vec<hozo_common::generated::Diagnostic> = self.ownership_diagnostics(&names)?;
+        let resolution: Vec<hozo_common::generated::Diagnostic> = self.resolution_diagnostics(&names)?;
+        let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&ownership), <Vec<hozo_common::generated::Diagnostic>>::clone(&resolution)].iter() {
+            for found in part.iter() {
+                diagnostics.push(<hozo_common::generated::Diagnostic>::clone(&found));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
     /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、構文の誤り（配線 `syntaxDiagnostics`）、
@@ -146,8 +108,8 @@ impl Impl {
     pub fn references(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<Reference>, hozo_runtime::Error> {
         let spec: Wired = self.read_files(&files)?;
         let supplied: Wired = self.read_files(&vocabulary)?;
-        let linking: Linked = self.linked(&spec, &supplied)?;
-        return Ok(<Vec<Reference>>::clone(&linking.references));
+        let names: Names = self.indexed(&spec, &supplied)?;
+        return self.resolved(&names);
     }
 
     /// trees は仕様のファイル一つの宣言を、解決の前の木にして返す。誤りの診断は、返さない（op `parse` が返す）。

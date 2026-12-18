@@ -8,6 +8,8 @@
 //!   口へ判定を求め、口の答えに従うこと（`Requirement.ANALYZER_REQ4`）を確かめる。
 //! - 判定の葉（`validScope`、`validHead`、`validBody`）に渡す単位（`Code`）は、クレートの外では作れないので、段の葉に、答えを覚える
 //!   にせものを渡して、受け取る。
+//! - 名前の段の葉（`validUnique` など）に渡す材料（`Names`）も、クレートの外では作れないので、葉 `indexed` で作る。名前の段の
+//!   判定の葉は、それぞれ、自分の規則の誤りだけを返すことを確かめる。
 //! - メッセージの文面は、実装が決めるので、比べない。
 
 use std::cell::RefCell;
@@ -15,8 +17,8 @@ use std::rc::Rc;
 
 use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
-    Code, CodeError, Headed, HeadedCalls, Leaves, Linked, Misplaced, Mistakes, ScopeError, Scoped,
-    ScopedCalls, SyntaxError, Token, Tree, Wired, WiredCalls,
+    Code, Headed, HeadedCalls, Leaves, Mistakes, Names, ParseError, Reference, Scoped, ScopedCalls,
+    Token, Tree, Wired, WiredCalls,
 };
 use hozo_analyzer::{ops, Analyzer};
 use hozo_common::generated::{Position, Range, SourceFile};
@@ -24,6 +26,9 @@ use hozo_runtime::Error;
 
 /// 渡すファイルのパス。
 const PATH: &str = "spec/a.hozo";
+
+/// 渡す語彙のファイルのパス。
+const VOCABULARY: &str = "hozo:plugin/v/spec/v.hozo";
 
 type Got<T> = Result<T, Error>;
 type Then<T> = Option<Box<dyn Fn(&Got<T>)>>;
@@ -47,11 +52,12 @@ fn files(content: &str) -> Vec<SourceFile> {
     }]
 }
 
-/// にせものが答える、順序の違反。中身は、どの単位にも当たらない字句。
-fn misplaced() -> Misplaced {
-    Misplaced {
+/// コード `code` の誤り。位置は、どの単位にも当たらない字句。
+fn error(code: &str) -> ParseError {
+    ParseError {
+        code: code.to_string(),
         file: PATH.to_string(),
-        found: Token {
+        at: Token {
             text: "fake".to_string(),
             range: Range {
                 start: Position { line: 9, col: 1 },
@@ -62,12 +68,16 @@ fn misplaced() -> Misplaced {
     }
 }
 
+/// にせものが答える、順序の違反。
+fn misplaced() -> ParseError {
+    error("SYN_REQ3")
+}
+
 /// `calls` の相手の口のにせもの: 受けた単位を、受けた順に覚え、どの単位にも、決めた答えを返す。`fail` なら、誤りを返す。
 #[derive(Clone)]
 struct Judges {
     seen: Rc<RefCell<Vec<Code>>>,
-    scope: ScopeError,
-    code: CodeError,
+    answer: Vec<ParseError>,
     fail: bool,
 }
 
@@ -76,8 +86,7 @@ impl Judges {
     fn passing() -> Judges {
         Judges {
             seen: Rc::default(),
-            scope: ScopeError::NoError,
-            code: CodeError::NoError,
+            answer: vec![],
             fail: false,
         }
     }
@@ -85,10 +94,8 @@ impl Judges {
     /// どの単位にも、順序の違反（`misplaced`）と答える。
     fn rejecting() -> Judges {
         Judges {
-            seen: Rc::default(),
-            scope: ScopeError::OrderError(misplaced()),
-            code: CodeError::OrderError(misplaced()),
-            fail: false,
+            answer: vec![misplaced()],
+            ..Judges::passing()
         }
     }
 
@@ -100,12 +107,12 @@ impl Judges {
         }
     }
 
-    fn answer<T: Clone>(&self, code: &Code, answer: &T) -> Result<T, Error> {
+    fn answer(&self, code: &Code) -> Result<Vec<ParseError>, Error> {
         self.seen.borrow_mut().push(code.clone());
         if self.fail {
             return Err(Error::other(std::io::Error::other("judge failed")));
         }
-        Ok(answer.clone())
+        Ok(self.answer.clone())
     }
 
     fn seen(&self) -> Vec<Code> {
@@ -114,20 +121,20 @@ impl Judges {
 }
 
 impl ScopedCalls for Judges {
-    fn valid_scope(&self, code: &Code) -> Result<ScopeError, Error> {
-        self.answer(code, &self.scope)
+    fn valid_scope(&self, code: &Code) -> Result<Vec<ParseError>, Error> {
+        self.answer(code)
     }
 }
 
 impl HeadedCalls for Judges {
-    fn valid_head(&self, code: &Code) -> Result<CodeError, Error> {
-        self.answer(code, &self.code)
+    fn valid_head(&self, code: &Code) -> Result<Vec<ParseError>, Error> {
+        self.answer(code)
     }
 }
 
 impl WiredCalls for Judges {
-    fn valid_body(&self, code: &Code) -> Result<CodeError, Error> {
-        self.answer(code, &self.code)
+    fn valid_body(&self, code: &Code) -> Result<Vec<ParseError>, Error> {
+        self.answer(code)
     }
 }
 
@@ -141,7 +148,32 @@ fn headed(content: &str) -> Headed {
 }
 
 fn wired(content: &str) -> Wired {
-    Analyzer.wired(&ops(), &headed(content)).expect("wired")
+    read(files(content))
+}
+
+/// ファイルの並びを、段 1 から段 3 まで、本物の判定で、通す。
+fn read(files: Vec<SourceFile>) -> Wired {
+    let scoped = Analyzer.scoped(&ops(), &files).expect("scoped");
+    let headed = Analyzer.headed(&ops(), &scoped).expect("headed");
+    Analyzer.wired(&ops(), &headed).expect("wired")
+}
+
+/// 語彙のファイル一つを、読んだもの。
+fn vocabulary(content: &str) -> Wired {
+    read(vec![SourceFile {
+        path: VOCABULARY.to_string(),
+        content: content.to_string(),
+    }])
+}
+
+/// 名前の段の材料: 仕様のファイル一つと、語彙のファイル一つ（空なら、語彙のファイルはない）。
+fn names(spec: &str, supplied: &str) -> Names {
+    let supplied = if supplied.is_empty() {
+        read(vec![])
+    } else {
+        vocabulary(supplied)
+    };
+    Analyzer.indexed(&wired(spec), &supplied).expect("indexed")
 }
 
 /// 段 1 を、本物の判定で通した後の、段 2 と段 3。
@@ -175,12 +207,26 @@ fn body_codes(content: &str) -> Vec<Code> {
     judges.seen()
 }
 
-/// 順序の違反の、来た字句。
-fn order_found(error: &SyntaxError) -> &str {
-    match error {
-        SyntaxError::OrderError(found) => &found.found.text,
-        other => panic!("want an order error, got {other:?}"),
-    }
+/// 誤りの位置の字句。コードが `code` でなければ、落とす。
+fn found<'a>(error: &'a ParseError, code: &str) -> &'a str {
+    assert_eq!(error.code, code, "{error:?}");
+    &error.at.text
+}
+
+/// 判定の葉が返した、ただ一つの誤り: コードは `code`、ファイルは `file`、メッセージは空でない。
+fn only<'a>(got: &'a Got<Vec<ParseError>>, code: &str, file: &str) -> &'a ParseError {
+    let errors = value(got);
+    assert_eq!(errors.len(), 1, "誤りは、一つ: {errors:?}");
+    let error = &errors[0];
+    assert_eq!(error.code, code, "{error:?}");
+    assert_eq!(error.file, file, "{error:?}");
+    assert!(!error.message.is_empty(), "{error:?}");
+    error
+}
+
+/// 誤りの位置の、行と、字句。
+fn place(error: &ParseError) -> (i64, &str) {
+    (error.at.range.start.line, error.at.text.as_str())
 }
 
 struct Cases;
@@ -192,13 +238,9 @@ impl ValidScopeCases for Cases {
         assert_eq!(codes.len(), 1, "名前空間の頭だけが、単位");
         ValidScopeCase {
             code: codes[0].clone(),
-            then: then(|got| match value(got) {
-                ScopeError::OrderError(found) => {
-                    assert_eq!(found.file, PATH);
-                    assert_eq!(found.found.text, "1");
-                    assert!(!found.message.is_empty());
-                }
-                other => panic!("want an order error, got {other:?}"),
+            then: then(|got| {
+                let error = only(got, "SYN_REQ3", PATH);
+                assert_eq!(error.at.text, "1");
             }),
         }
     }
@@ -211,12 +253,9 @@ impl ValidHeadCases for Cases {
         assert_eq!(codes.len(), 1, "宣言だけが、単位");
         ValidHeadCase {
             code: codes[0].clone(),
-            then: then(|got| match value(got) {
-                CodeError::OrderError(found) => {
-                    assert_eq!(found.file, PATH);
-                    assert_eq!(found.found.text, "int");
-                }
-                other => panic!("want an order error, got {other:?}"),
+            then: then(|got| {
+                let error = only(got, "SYN_REQ3", PATH);
+                assert_eq!(error.at.text, "int");
             }),
         }
     }
@@ -226,24 +265,16 @@ impl ValidBodyCases for Cases {
     /// 文の後ろに `;` のない、配線の本体: 文の単位の判定は、順序の違反で、来た字句は、次の文の頭。
     fn ok(&self) -> ValidBodyCase {
         let codes = body_codes("fn f() {\n  g()\n  h();\n}\n");
-        let failing: Vec<CodeError> = codes
-            .iter()
-            .map(|code| Analyzer.valid_body(code).expect("valid_body"))
-            .filter(|found| *found != CodeError::NoError)
-            .collect();
-        assert_eq!(failing.len(), 1, "誤りのある単位は、一つ: {failing:?}");
-        let code = codes
+        let failing: Vec<Code> = codes
             .into_iter()
-            .find(|code| Analyzer.valid_body(code).expect("valid_body") != CodeError::NoError)
-            .expect("a failing unit");
+            .filter(|code| !Analyzer.valid_body(code).expect("valid_body").is_empty())
+            .collect();
+        assert_eq!(failing.len(), 1, "誤りのある単位は、一つ");
         ValidBodyCase {
-            code,
-            then: then(|got| match value(got) {
-                CodeError::OrderError(found) => {
-                    assert_eq!(found.file, PATH);
-                    assert_eq!(found.found.text, "h");
-                }
-                other => panic!("want an order error, got {other:?}"),
+            code: failing[0].clone(),
+            then: then(|got| {
+                let error = only(got, "SYN_REQ3", PATH);
+                assert_eq!(error.at.text, "h");
             }),
         }
     }
@@ -279,13 +310,7 @@ impl HeadedCases for Cases {
                 assert_eq!(seen.seen().len(), 2, "求めた判定は、宣言ごとに一つ");
                 let wired = after_head(value(got));
                 let mistakes = Analyzer.mistakes(&wired).expect("mistakes");
-                assert_eq!(
-                    mistakes.heads,
-                    vec![
-                        SyntaxError::OrderError(misplaced()),
-                        SyntaxError::OrderError(misplaced())
-                    ]
-                );
+                assert_eq!(mistakes.heads, vec![misplaced(), misplaced()]);
                 assert!(Analyzer.trees_of(&wired).expect("trees_of").is_empty());
             }),
         }
@@ -319,11 +344,11 @@ impl MistakesCases for Cases {
             then: then(|got: &Got<Mistakes>| {
                 let mistakes = value(got);
                 assert_eq!(mistakes.scopes.len(), 1);
-                assert_eq!(mistakes.scopes[0].found.text, "1");
+                assert_eq!(found(&mistakes.scopes[0], "SYN_REQ3"), "1");
                 assert_eq!(mistakes.heads.len(), 1);
-                assert_eq!(order_found(&mistakes.heads[0]), "string");
+                assert_eq!(found(&mistakes.heads[0], "SYN_REQ3"), "string");
                 assert_eq!(mistakes.bodies.len(), 1);
-                assert_eq!(order_found(&mistakes.bodies[0]), "h");
+                assert_eq!(found(&mistakes.bodies[0], "SYN_REQ3"), "h");
             }),
         }
     }
@@ -339,23 +364,134 @@ impl TreesOfCases for Cases {
     }
 }
 
-impl LinkedCases for Cases {
-    /// 同じ名前の、仕様の宣言二つ: 後ろの宣言が、重なり（`duplicates`）。
-    fn ok(&self) -> LinkedCase {
-        LinkedCase {
-            spec: wired("model M { }\nmodel M { }\n"),
-            vocabulary: Analyzer
-                .wired(
-                    &ops(),
-                    &Analyzer
-                        .headed(&ops(), &Analyzer.scoped(&ops(), &vec![]).expect("scoped"))
-                        .expect("headed"),
-                )
-                .expect("wired"),
-            then: then(|got: &Got<Linked>| {
-                let linked = value(got);
-                assert_eq!(linked.duplicates.len(), 1);
-                assert_eq!(linked.duplicates[0].name.range.start.line, 2);
+impl IndexedCases for Cases {
+    /// 語彙の宣言を指す、仕様の名前: 材料は、仕様と語彙の両方の宣言を持ち、名前は、語彙の宣言に解決する。
+    fn ok(&self) -> IndexedCase {
+        IndexedCase {
+            spec: wired("model M { x: v.X; }\n"),
+            vocabulary: vocabulary("namespace v {\n  model X { id: string; }\n}\n"),
+            then: then(|got: &Got<Names>| {
+                let names = value(got);
+                let references = Analyzer.resolved(names).expect("resolved");
+                assert_eq!(references.len(), 1, "{references:?}");
+                assert_eq!(references[0].file, PATH);
+                assert_eq!(references[0].name.text, "v.X");
+                assert_eq!(references[0].target.file, VOCABULARY);
+                assert_eq!(references[0].target.namespace, "v");
+                assert_eq!(references[0].target.name.text, "X");
+                assert_eq!(Analyzer.valid_found(names).expect("valid_found"), vec![]);
+            }),
+        }
+    }
+}
+
+impl ValidUniqueCases for Cases {
+    /// 同じ名前の、仕様の宣言二つ: 後ろの宣言の名前が、RES_REQ6。
+    fn ok(&self) -> ValidUniqueCase {
+        ValidUniqueCase {
+            names: names("model M { id: string; }\nmodel M { id: string; }\n", ""),
+            then: then(|got| assert_eq!(place(only(got, "RES_REQ6", PATH)), (2, "M"))),
+        }
+    }
+}
+
+impl ValidVocabularyUniqueCases for Cases {
+    /// 同じ名前の、語彙の宣言二つ: 後ろの宣言の名前が、NS_REQ3。
+    fn ok(&self) -> ValidVocabularyUniqueCase {
+        ValidVocabularyUniqueCase {
+            names: names(
+                "",
+                "namespace v {\n  model X { id: string; }\n  model X { id: string; }\n}\n",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "NS_REQ3", VOCABULARY)), (3, "X"))),
+        }
+    }
+}
+
+impl ValidCoreNamesCases for Cases {
+    /// 核の型の名前の、model の宣言: その名前が、RES_REQ7。
+    fn ok(&self) -> ValidCoreNamesCase {
+        ValidCoreNamesCase {
+            names: names("model string { text: int; }\n", ""),
+            then: then(|got| assert_eq!(place(only(got, "RES_REQ7", PATH)), (1, "string"))),
+        }
+    }
+}
+
+impl ValidBlocksCases for Cases {
+    /// 語彙の名前空間に、仕様が書いたブロック: ブロックに書いた名前が、RES_REQ8。
+    fn ok(&self) -> ValidBlocksCase {
+        ValidBlocksCase {
+            names: names(
+                "namespace v {\n  model Y { id: string; }\n}\n",
+                "namespace v {\n  model X { id: string; }\n}\n",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "RES_REQ8", PATH)), (1, "v"))),
+        }
+    }
+}
+
+impl ValidSimilarCases for Cases {
+    /// 大文字と小文字だけが違う名前の、宣言二つ: 後ろの宣言の名前が、RES_REQ11。
+    fn ok(&self) -> ValidSimilarCase {
+        ValidSimilarCase {
+            names: names(
+                "model Order { id: string; }\nmodel ORDER { id: string; }\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "RES_REQ11", PATH)), (2, "ORDER"))),
+        }
+    }
+}
+
+impl ValidMembersCases for Cases {
+    /// 同じ名前のフィールド二つ: 後ろのフィールドの名前が、RES_REQ12。
+    fn ok(&self) -> ValidMembersCase {
+        ValidMembersCase {
+            names: names("model M {\n  id: string;\n  id: int;\n}\n", ""),
+            then: then(|got| assert_eq!(place(only(got, "RES_REQ12", PATH)), (3, "id"))),
+        }
+    }
+}
+
+impl ValidFoundCases for Cases {
+    /// 指す宣言のない型の名前: その名前が、RES_REQ1。
+    fn ok(&self) -> ValidFoundCase {
+        ValidFoundCase {
+            names: names("model M { x: Nope; }\n", ""),
+            then: then(|got| assert_eq!(place(only(got, "RES_REQ1", PATH)), (1, "Nope"))),
+        }
+    }
+}
+
+impl ValidUnambiguousCases for Cases {
+    /// 名前空間の名前でも、宣言の名前でもある所を通る名前: その名前が、RES_REQ2。
+    fn ok(&self) -> ValidUnambiguousCase {
+        ValidUnambiguousCase {
+            names: names(
+                "namespace a {\n  model X { id: string; }\n  namespace X { model Y { id: string; } }\n}\nmodel M { v: a.X; }\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "RES_REQ2", PATH)), (5, "a.X"))),
+        }
+    }
+}
+
+impl ResolvedCases for Cases {
+    /// 同じファイルの宣言を指す名前と、見つからない名前: 参照は、見つかった名前の一つだけ。
+    fn ok(&self) -> ResolvedCase {
+        ResolvedCase {
+            names: names("model A { id: string; }\nmodel B { a: A; n: Nope; }\n", ""),
+            then: then(|got: &Got<Vec<Reference>>| {
+                let references = value(got);
+                assert_eq!(references.len(), 1, "{references:?}");
+                assert_eq!(references[0].file, PATH);
+                assert_eq!(references[0].name.text, "A");
+                assert_eq!(references[0].name.range.start.line, 2);
+                assert_eq!(references[0].target.file, PATH);
+                assert_eq!(references[0].target.namespace, "");
+                assert_eq!(references[0].target.name.text, "A");
+                assert_eq!(references[0].target.name.range.start.line, 1);
             }),
         }
     }
@@ -386,7 +522,34 @@ impl LeafCases for Cases {
     fn trees_of(&self) -> &dyn TreesOfCases {
         self
     }
-    fn linked(&self) -> &dyn LinkedCases {
+    fn indexed(&self) -> &dyn IndexedCases {
+        self
+    }
+    fn valid_unique(&self) -> &dyn ValidUniqueCases {
+        self
+    }
+    fn valid_vocabulary_unique(&self) -> &dyn ValidVocabularyUniqueCases {
+        self
+    }
+    fn valid_core_names(&self) -> &dyn ValidCoreNamesCases {
+        self
+    }
+    fn valid_blocks(&self) -> &dyn ValidBlocksCases {
+        self
+    }
+    fn valid_similar(&self) -> &dyn ValidSimilarCases {
+        self
+    }
+    fn valid_members(&self) -> &dyn ValidMembersCases {
+        self
+    }
+    fn valid_found(&self) -> &dyn ValidFoundCases {
+        self
+    }
+    fn valid_unambiguous(&self) -> &dyn ValidUnambiguousCases {
+        self
+    }
+    fn resolved(&self) -> &dyn ResolvedCases {
         self
     }
 }
@@ -394,6 +557,45 @@ impl LeafCases for Cases {
 #[test]
 fn leaves() {
     run_leaves(&Analyzer, &Cases);
+}
+
+impl RuleExamples for Cases {
+    fn syn_req3(&self) -> ParseError {
+        error("SYN_REQ3")
+    }
+    fn lit_req1(&self) -> ParseError {
+        error("LIT_REQ1")
+    }
+    fn res_req6(&self) -> ParseError {
+        error("RES_REQ6")
+    }
+    fn ns_req3(&self) -> ParseError {
+        error("NS_REQ3")
+    }
+    fn res_req7(&self) -> ParseError {
+        error("RES_REQ7")
+    }
+    fn res_req8(&self) -> ParseError {
+        error("RES_REQ8")
+    }
+    fn res_req11(&self) -> ParseError {
+        error("RES_REQ11")
+    }
+    fn res_req12(&self) -> ParseError {
+        error("RES_REQ12")
+    }
+    fn res_req1(&self) -> ParseError {
+        error("RES_REQ1")
+    }
+    fn res_req2(&self) -> ParseError {
+        error("RES_REQ2")
+    }
+}
+
+/// 分類 `Rule`: 誤りは、コードと同じ名前のケースだけに当たる。
+#[test]
+fn rules() {
+    run_rule(&Analyzer, &Cases);
 }
 
 /// 口が誤りを返したら、段の葉は、その誤りを返す。

@@ -3,19 +3,20 @@
  *
  * - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。語彙のファイルは、仕様のファイルと別の引数（決定 ANALYZER_ADR10）。
  * - 字句と構文の決まりの持ち主は、`main/spec/grammar.hozo`。名前の決まりの持ち主は、`main/spec/resolve.hozo`。
- * - 配線と葉の線引き（決定 ANALYZER_ADR16、ANALYZER_ADR17）: この仕様が持つのは、段の境、段の間を流れる値、外に見せる値、段ごとの
- *   構文の誤りの判定と、その結果の分類、誤りを診断にすること。字句の読み方、宣言の木の形、宣言の表と、名前の探し方は、葉の実装が持つ。
+ * - 配線と葉の線引き（決定 ANALYZER_ADR16、ANALYZER_ADR17）: この仕様が持つのは、段の境、段の間を流れる値、外に見せる値、誤りの
+ *   判定と、判定ごとに出しうる規則、誤りを診断にすること。字句の読み方、宣言の木の形、宣言の表と、名前の探し方は、葉の実装が持つ。
  * - 仕様のファイルと、語彙のファイルを、それぞれ、三つの段で読み（配線 `readFiles`）、二つを合わせて、名前の段で読む。段 3 の結果は、
  *   前の段の結果と、見つけた誤りを持ち、誤りは、葉 `mistakes` が、段ごとの並び（`Mistakes`）で返す。
  * - 構文の段の葉は、`calls` の op: 本体を持たず、その段の判定の葉（`valid` で始まる名前）だけを呼ぶ。判定の葉は、誤りを閉じ込める
- *   単位（`Requirement.ANALYZER_REQ4`）一つを確かめ、結果を、その段の誤りの分類で返す。段が返しうる誤りの種類は、その分類のケース。
+ *   単位（`Requirement.ANALYZER_REQ4`）一つを確かめ、見つけた誤りを返す。
+ * - 名前の段は、配線: 葉 `indexed` が、宣言の表と、名前空間の索引を作り、問いごとの判定の葉が、それを読む。
  *
- *   | 段 | 葉 | 読むもの | 判定の葉と、結果の分類 |
+ *   | 段 | 葉 | 読むもの | 判定の葉 |
  *   |---|---|---|---|
- *   | 1 | `scoped` | ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出す。名前空間の頭と、名前空間の説明のコメントの中のタグを確かめる | `validScope`、`ScopeError`（順序の違反だけ） |
- *   | 2 | `headed` | 宣言ごとに、説明のコメントの中のタグ、宣言の頭、model、union、classify の本体の要素を読み、宣言の木と、宣言の表にする。配線の本体は、読まずに残す | `validHead`、`CodeError` |
- *   | 3 | `wired` | 段 2 が木にした宣言の、配線の本体（op、例外、`decorator fn` の本体）を読み、木に入れる | `validBody`、`CodeError` |
- *   | 名前 | `linked` | 仕様と語彙の、宣言の頭の木と、宣言の表と、名前空間のブロックから、宣言の名前の重なりと、宣言の中の名前の重なりを確かめ、木に書いた名前を解決する | 判定の葉を呼ばない。名前の誤りの、問いごとの並び（`Linked`） |
+ *   | 1 | `scoped` | ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出す。名前空間の頭と、名前空間の説明のコメントの中のタグを確かめる | `validScope` |
+ *   | 2 | `headed` | 宣言ごとに、説明のコメントの中のタグ、宣言の頭、model、union、classify の本体の要素を読み、宣言の木と、宣言の表にする。配線の本体は、読まずに残す | `validHead` |
+ *   | 3 | `wired` | 段 2 が木にした宣言の、配線の本体（op、例外、`decorator fn` の本体）を読み、木に入れる | `validBody` |
+ *   | 名前 | `indexed` | 仕様と語彙の、宣言の頭の木と、宣言の表と、名前空間のブロックから、名前の索引を作る | 問いごとに一つ（`validUnique` など） |
  */
 namespace hozo.analyzer {
   /** 要求: IR 生成のツールが、満たし続けること */
@@ -356,98 +357,55 @@ namespace hozo.analyzer {
     target: Declared;
   }
 
-  // ---- 構文の誤り ----
+  // ---- 誤りと規則 ----
 
-  /** 順序の違反: 生成規則の順序でない字句が来た（`Requirement.ANALYZER_REQ1`） */
-  model Misplaced {
+  /** 見つけた誤り一つ */
+  model ParseError {
+    /** エラーコード: 規則（`Rule`）のケース名 */
+    code: string;
     /** 字句のあるファイルのパス */
     file: string;
-    /** 来た字句。足りない所では、すぐ後ろの字句か、ファイルの終わりの、長さのない字句 */
-    found: Token;
+    /** 誤りの位置の字句。足りない所では、すぐ後ろの字句か、ファイルの終わりの、長さのない字句 */
+    at: Token;
     /** メッセージ。文は、見つけた葉が書く */
     message: string;
   }
 
-  /** 読めない字句: 字句として読めない文字の並びが来た（`Requirement.ANALYZER_REQ2`） */
-  model Unreadable {
-    /** 字句のあるファイルのパス */
-    file: string;
-    /** その文字の並び */
-    found: Token;
-    /** メッセージ。文は、見つけた葉が書く */
-    message: string;
-  }
-
-  /** 範囲を超えるリテラル: 型の範囲を超えるリテラルが来た（`Requirement.ANALYZER_REQ3`） */
-  model OutOfRange {
-    /** 字句のあるファイルのパス */
-    file: string;
-    /** そのリテラル */
-    found: Token;
-    /** メッセージ。文は、見つけた葉が書く */
-    message: string;
-  }
-
-  /** 段 1 の判定（`validScope`）の結果: 単位一つの、構文の誤り。名前空間の頭の、読めない字句と、範囲を超えるリテラルも、順序の違反にする */
-  union ScopeError {
-    NoError: "noError";
-    OrderError: Misplaced;
-  }
-
-  /** 段 1 の判定の結果の、誤りの種類 */
-  classify ScopeErrorKind of ScopeError {
-    /** 誤りがない */
-    NoError: ScopeError as "noError";
-    OrderError: ScopeError as Misplaced;
+  /** IR 生成が出す規則: ケース名がエラーコードで、誤りのコードが、そのケース名か */
+  classify Rule of ParseError {
+    /** `Requirement.ANALYZER_REQ1`、`Requirement.ANALYZER_REQ2` */
+    SYN_REQ3;
+    /** `Requirement.ANALYZER_REQ3` */
+    LIT_REQ1;
+    /** `Requirement.ANALYZER_REQ5` */
+    RES_REQ6;
+    /** `Requirement.ANALYZER_REQ16` */
+    NS_REQ3;
+    /** `Requirement.ANALYZER_REQ6` */
+    RES_REQ7;
+    /** `Requirement.ANALYZER_REQ18` */
+    RES_REQ8;
+    /** `Requirement.ANALYZER_REQ19` */
+    RES_REQ11;
+    /** `Requirement.ANALYZER_REQ20` */
+    RES_REQ12;
+    /** `Requirement.ANALYZER_REQ21` */
+    RES_REQ1;
+    /** `Requirement.ANALYZER_REQ22` */
+    RES_REQ2;
   }
 
   /**
-   * 段 2 と段 3 の判定（`validHead`、`validBody`）の結果: 単位一つの、構文の誤り。二つの段は、同じ種類の誤りを返すので、分類を分けない
-   */
-  union CodeError {
-    NoError: "noError";
-    OrderError: Misplaced;
-    LexicalError: Unreadable;
-    RangeError: OutOfRange;
-  }
-
-  /** 段 2 と段 3 の判定の結果の、誤りの種類 */
-  classify CodeErrorKind of CodeError {
-    /** 誤りがない */
-    NoError: CodeError as "noError";
-    OrderError: CodeError as Misplaced;
-    LexicalError: CodeError as Unreadable;
-    RangeError: CodeError as OutOfRange;
-  }
-
-  /**
-   * 構文の誤り一つ: 判定の結果（`CodeError`）のうち、誤りのあったもの。単位（`Requirement.ANALYZER_REQ4`）一つにつき、
-   * 一つまで
-   */
-  union SyntaxError {
-    OrderError: Misplaced;
-    LexicalError: Unreadable;
-    RangeError: OutOfRange;
-  }
-
-  /** 構文の誤りの種類 */
-  classify SyntaxErrorKind of SyntaxError {
-    OrderError: SyntaxError as Misplaced;
-    LexicalError: SyntaxError as Unreadable;
-    RangeError: SyntaxError as OutOfRange;
-  }
-
-  /**
-   * ファイルの並びの、構文の誤り: 見つけた段ごとの、誤りのあった判定の結果。どの並びも、ファイルの順で、その中は、
-   * `Requirement.ANALYZER_REQ8` の宣言の並びと同じ順（ファイルの直下が先、その後ろに名前空間の始まりの順）
+   * ファイルの並びの、構文の誤り: 段ごとの並び。どの並びも、ファイルの順で、その中は、`Requirement.ANALYZER_REQ8` の宣言の並びと
+   * 同じ順（ファイルの直下が先、その後ろに名前空間の始まりの順）
    */
   model Mistakes {
-    /** 段 1（葉 `scoped`。判定 `validScope`）: 名前空間の頭（名前空間一つにつき、一つまで）と、名前空間の説明のコメントの中のタグ（コメント一つにつき、一つまで） */
-    scopes: Misplaced[];
-    /** 段 2（葉 `headed`。判定 `validHead`）: 宣言と、本体の要素の、説明のコメントの中のタグと、頭 */
-    heads: SyntaxError[];
-    /** 段 3（葉 `wired`。判定 `validBody`）: 配線の本体の中の、単位ごとの誤り */
-    bodies: SyntaxError[];
+    /** 段 1（葉 `scoped`）: 名前空間の頭（名前空間一つにつき、一つまで）と、名前空間の説明のコメントの中のタグ（コメント一つにつき、一つまで） */
+    scopes: list<ParseError on Rule.SYN_REQ3>;
+    /** 段 2（葉 `headed`）: 宣言と、本体の要素の、説明のコメントの中のタグと、頭 */
+    heads: list<ParseError on Rule.SYN_REQ3 | Rule.LIT_REQ1>;
+    /** 段 3（葉 `wired`）: 配線の本体の中の、単位ごとの誤り */
+    bodies: list<ParseError on Rule.SYN_REQ3 | Rule.LIT_REQ1>;
   }
 
   // ---- 構文の誤りの判定 ----
@@ -465,7 +423,7 @@ namespace hozo.analyzer {
    * @param code 段 1 の単位一つ
    */
   @prd.satisfies(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4)
-  fn validScope(code: Code): ScopeError;
+  fn validScope(code: Code): list<ParseError on Rule.SYN_REQ3>;
 
   /**
    * 段 2 の単位一つ（宣言の頭、model、union、classify の本体の要素一つの頭、説明のコメント一つ）を確かめる。宣言の頭の、頭の語と名前
@@ -474,7 +432,7 @@ namespace hozo.analyzer {
    * @param code 段 2 の単位一つ
    */
   @prd.satisfies(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4)
-  fn validHead(code: Code): CodeError;
+  fn validHead(code: Code): list<ParseError on Rule.SYN_REQ3 | Rule.LIT_REQ1>;
 
   /**
    * 段 3 の単位一つ（配線の本体の、文一つかアーム一つの頭、ブロック一つの要素の並び）を確かめる。ブロックの要素の並びの結果は、
@@ -491,7 +449,7 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ14,
     Requirement.ANALYZER_REQ15
   )
-  fn validBody(code: Code): CodeError;
+  fn validBody(code: Code): list<ParseError on Rule.SYN_REQ3 | Rule.LIT_REQ1>;
 
   // ---- 段 ----
 
@@ -555,142 +513,122 @@ namespace hozo.analyzer {
 
   // ---- 名前 ----
 
-  /** 名前の誤り一つ */
-  model Named {
-    /** 名前を書いたファイル */
-    file: string;
-    /** 名前の字句。名前空間のブロックでは、ブロックに書いた名前 */
-    name: Token;
-    /** メッセージ。文は、見つけた葉が書く */
-    message: string;
-  }
-
   /**
-   * 名前を確かめ、解決した結果。名前の誤りは、問いごとの並び。どの並びも、仕様のファイル、語彙のファイルの順で、その中は、
-   * ファイルの順と、ファイルの中で `Requirement.ANALYZER_REQ8` の宣言の並びと同じ順
+   * 名前の段の材料: 仕様と語彙の、宣言の表、名前空間のブロック、宣言の木と、それらから作った、名前の索引。これを読む判定の葉が
+   * 返す並びは、仕様のファイル、語彙のファイルの順で、その中は、ファイルの順と、ファイルの中で `Requirement.ANALYZER_REQ8` の
+   * 宣言の並びと同じ順
    */
-  model Linked {
-    /** 前の仕様の宣言か、語彙の宣言と、同じ名前の、仕様の宣言（`Requirement.ANALYZER_REQ5`） */
-    duplicates: Named[];
-    /** 前の語彙の宣言と、同じ名前の、語彙の宣言（`Requirement.ANALYZER_REQ16`） */
-    vocabularyDuplicates: Named[];
-    /** 核の型と形の名前の、型と分類の宣言（`Requirement.ANALYZER_REQ6`） */
-    coreNamed: Named[];
-    /** 語彙の名前空間に、仕様が書いたブロック（`Requirement.ANALYZER_REQ18`） */
-    claimed: Named[];
-    /** 似た名前の宣言（`Requirement.ANALYZER_REQ19`） */
-    similar: Named[];
-    /** 宣言の中で、相手と重なる名前（`Requirement.ANALYZER_REQ20`） */
-    clashing: Named[];
-    /** 指す宣言が見つからない名前（`Requirement.ANALYZER_REQ21`） */
-    missing: Named[];
-    /** 名前空間でも、宣言でもある所を通る名前（`Requirement.ANALYZER_REQ22`） */
-    ambiguous: Named[];
-    /** 参照（`Requirement.ANALYZER_REQ23`） */
-    references: Reference[];
-  }
+  ambient scalar Names;
 
   /**
-   * 名前の段: 仕様のファイルと、語彙のファイルの、宣言の頭の木と、宣言の表と、名前空間のブロックから、名前を確かめ、木に書いた
-   * 名前を解決する。配線の本体の中の名前は、読まない。
+   * 仕様のファイルと、語彙のファイルを読んだものから、名前の段の材料を作る。配線の本体の中の名前は、読まない。
    *
    * @param spec 仕様のファイルを読んだもの
    * @param vocabulary 語彙のファイルを読んだもの
    */
-  @prd.satisfies(
-    Requirement.ANALYZER_REQ5,
-    Requirement.ANALYZER_REQ6,
-    Requirement.ANALYZER_REQ16,
-    Requirement.ANALYZER_REQ18,
-    Requirement.ANALYZER_REQ19,
-    Requirement.ANALYZER_REQ20,
-    Requirement.ANALYZER_REQ21,
-    Requirement.ANALYZER_REQ22,
-    Requirement.ANALYZER_REQ23
-  )
-  fn linked(spec: Wired, vocabulary: Wired): Linked;
+  fn indexed(spec: Wired, vocabulary: Wired): Names;
+
+  /** 前の仕様の宣言か、語彙の宣言と、同じ名前の、仕様の宣言を探す。位置は、その宣言の名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ5)
+  fn validUnique(names: Names): list<ParseError on Rule.RES_REQ6>;
+
+  /** 前の語彙の宣言と、同じ名前の、語彙の宣言を探す。位置は、その宣言の名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ16)
+  fn validVocabularyUnique(names: Names): list<ParseError on Rule.NS_REQ3>;
+
+  /** 核の型と形の名前の、型と分類の宣言を探す。位置は、その宣言の名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ6)
+  fn validCoreNames(names: Names): list<ParseError on Rule.RES_REQ7>;
+
+  /** 語彙の名前空間に、仕様が書いたブロックを探す。位置は、ブロックに書いた名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ18)
+  fn validBlocks(names: Names): list<ParseError on Rule.RES_REQ8>;
+
+  /** 似た名前の宣言を探す。位置は、その宣言の名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ19)
+  fn validSimilar(names: Names): list<ParseError on Rule.RES_REQ11>;
+
+  /** 宣言の中で、相手と重なる名前を探す。位置は、その名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ20)
+  fn validMembers(names: Names): list<ParseError on Rule.RES_REQ12>;
+
+  /** 指す宣言が見つからない名前を探す。位置は、その名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ21)
+  fn validFound(names: Names): list<ParseError on Rule.RES_REQ1>;
+
+  /** 名前空間でも、宣言でもある所を通る名前を探す。位置は、その名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ22)
+  fn validUnambiguous(names: Names): list<ParseError on Rule.RES_REQ2>;
+
+  /** 木に書いた名前を解決する */
+  @prd.satisfies(Requirement.ANALYZER_REQ23)
+  fn resolved(names: Names): Reference[];
 
   // ---- 診断 ----
 
-  /** 順序の違反の診断。位置は、来た字句 */
-  @prd.satisfies(Requirement.ANALYZER_REQ1)
-  fn orderDiagnostic(mistake: Misplaced): hozo.common.Diagnostic {
-    return { severity: hozo.common.Severity.Error, code: "SYN_REQ3", message: mistake.message, file: mistake.file, range: mistake.found.range };
-  }
-
-  /** 構文の誤りの診断。位置は、来た字句 */
-  @prd.satisfies(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3)
-  fn syntaxDiagnostic(mistake: SyntaxError): hozo.common.Diagnostic {
-    val found: hozo.common.Diagnostic;
-    match (mistake by SyntaxErrorKind) {
-      OrderError => {
-        found = orderDiagnostic(mistake);
-      };
-      LexicalError => {
-        found = { severity: hozo.common.Severity.Error, code: "SYN_REQ3", message: mistake.message, file: mistake.file, range: mistake.found.range };
-      };
-      RangeError => {
-        found = { severity: hozo.common.Severity.Error, code: "LIT_REQ1", message: mistake.message, file: mistake.file, range: mistake.found.range };
-      };
-    }
-    return found;
+  /** 誤り一つの診断: 重さは error。位置は、誤りの字句 */
+  fn diagnostic(error: ParseError): hozo.common.Diagnostic {
+    return { severity: hozo.common.Severity.Error, code: error.code, message: error.message, file: error.file, range: error.at.range };
   }
 
   /** 構文の誤りの診断: 仕様のファイル、語彙のファイルの順。その中は、段の順 */
+  @prd.satisfies(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3)
   fn syntaxDiagnostics(spec: Wired, vocabulary: Wired): hozo.common.Diagnostic[] {
     val own = mistakes(spec);
     val supplied = mistakes(vocabulary);
     val found: hozo.common.Diagnostic[];
-    for (val part of [own, supplied]) {
-      for (val mistake of part.scopes) {
-        found collect orderDiagnostic(mistake);
-      }
-      for (val mistake of part.heads) {
-        found collect syntaxDiagnostic(mistake);
-      }
-      for (val mistake of part.bodies) {
-        found collect syntaxDiagnostic(mistake);
+    for (val part of [own.scopes, own.heads, own.bodies, supplied.scopes, supplied.heads, supplied.bodies]) {
+      for (val error of part) {
+        found collect diagnostic(error);
       }
     }
     return found;
   }
 
-  /** 名前の誤りの並びと、その診断のコード */
-  model Coded {
-    code: string;
-    names: Named[];
+  /** 名前を持てるかの誤りの診断 */
+  @prd.satisfies(Requirement.ANALYZER_REQ5, Requirement.ANALYZER_REQ6, Requirement.ANALYZER_REQ16, Requirement.ANALYZER_REQ18)
+  fn ownershipDiagnostics(names: Names): hozo.common.Diagnostic[] {
+    val unique = validUnique(names);
+    val vocabularyUnique = validVocabularyUnique(names);
+    val coreNames = validCoreNames(names);
+    val blocks = validBlocks(names);
+    val diagnostics: hozo.common.Diagnostic[];
+    for (val part of [unique, vocabularyUnique, coreNames, blocks]) {
+      for (val error of part) {
+        diagnostics collect diagnostic(error);
+      }
+    }
+    return diagnostics;
   }
 
-  /** 名前の段の誤りの診断: 重さは error。位置は、名前。問いごとのコードは、それぞれの要求 */
-  @prd.satisfies(
-    Requirement.ANALYZER_REQ5,
-    Requirement.ANALYZER_REQ6,
-    Requirement.ANALYZER_REQ16,
-    Requirement.ANALYZER_REQ18,
-    Requirement.ANALYZER_REQ19,
-    Requirement.ANALYZER_REQ20,
-    Requirement.ANALYZER_REQ21,
-    Requirement.ANALYZER_REQ22
-  )
+  /** 名前を見分けられるかの誤りの診断 */
+  @prd.satisfies(Requirement.ANALYZER_REQ19, Requirement.ANALYZER_REQ20, Requirement.ANALYZER_REQ21, Requirement.ANALYZER_REQ22)
+  fn resolutionDiagnostics(names: Names): hozo.common.Diagnostic[] {
+    val similar = validSimilar(names);
+    val members = validMembers(names);
+    val found = validFound(names);
+    val unambiguous = validUnambiguous(names);
+    val diagnostics: hozo.common.Diagnostic[];
+    for (val part of [similar, members, found, unambiguous]) {
+      for (val error of part) {
+        diagnostics collect diagnostic(error);
+      }
+    }
+    return diagnostics;
+  }
+
+  /** 名前の誤りの診断: 名前を持てるか、名前を見分けられるかの順 */
   fn nameDiagnostics(spec: Wired, vocabulary: Wired): hozo.common.Diagnostic[] {
-    val linking = linked(spec, vocabulary);
-    val parts: Coded[] = [
-      { code: "RES_REQ6", names: linking.duplicates },
-      { code: "NS_REQ3", names: linking.vocabularyDuplicates },
-      { code: "RES_REQ7", names: linking.coreNamed },
-      { code: "RES_REQ8", names: linking.claimed },
-      { code: "RES_REQ11", names: linking.similar },
-      { code: "RES_REQ12", names: linking.clashing },
-      { code: "RES_REQ1", names: linking.missing },
-      { code: "RES_REQ2", names: linking.ambiguous }
-    ];
-    val found: hozo.common.Diagnostic[];
-    for (val part of parts) {
-      for (val named of part.names) {
-        found collect { severity: hozo.common.Severity.Error, code: part.code, message: named.message, file: named.file, range: named.name.range };
+    val names = indexed(spec, vocabulary);
+    val ownership = ownershipDiagnostics(names);
+    val resolution = resolutionDiagnostics(names);
+    val diagnostics: hozo.common.Diagnostic[];
+    for (val part of [ownership, resolution]) {
+      for (val found of part) {
+        diagnostics collect found;
       }
     }
-    return found;
+    return diagnostics;
   }
 
   // ---- 外に見せる op ----
@@ -741,8 +679,8 @@ namespace hozo.analyzer {
   export fn references(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): Reference[] {
     val spec = readFiles(files);
     val supplied = readFiles(vocabulary);
-    val linking = linked(spec, supplied);
-    return linking.references;
+    val names = indexed(spec, supplied);
+    return resolved(names);
   }
 
   /**

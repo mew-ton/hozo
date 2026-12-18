@@ -37,7 +37,7 @@ pub trait Leaves {
     ///
     /// 引数:
     ///   - code: 段 1 の単位一つ
-    fn valid_scope(&self, code: &Code) -> Result<ScopeError, hozo_runtime::Error> {
+    fn valid_scope(&self, code: &Code) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validScope"))
     }
 
@@ -46,7 +46,7 @@ pub trait Leaves {
     ///
     /// 引数:
     ///   - code: 段 2 の単位一つ
-    fn valid_head(&self, code: &Code) -> Result<CodeError, hozo_runtime::Error> {
+    fn valid_head(&self, code: &Code) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validHead"))
     }
 
@@ -55,7 +55,7 @@ pub trait Leaves {
     ///
     /// 引数:
     ///   - code: 段 3 の単位一つ
-    fn valid_body(&self, code: &Code) -> Result<CodeError, hozo_runtime::Error> {
+    fn valid_body(&self, code: &Code) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validBody"))
     }
 
@@ -92,33 +92,77 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.treesOf"))
     }
 
-    /// linked は名前の段: 仕様のファイルと、語彙のファイルの、宣言の頭の木と、宣言の表と、名前空間のブロックから、名前を確かめ、木に書いた
-    /// 名前を解決する。配線の本体の中の名前は、読まない。
+    /// indexed は仕様のファイルと、語彙のファイルを読んだものから、名前の段の材料を作る。配線の本体の中の名前は、読まない。
     ///
     /// 引数:
     ///   - spec: 仕様のファイルを読んだもの
     ///   - vocabulary: 語彙のファイルを読んだもの
-    fn linked(&self, spec: &Wired, vocabulary: &Wired) -> Result<Linked, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.linked"))
+    fn indexed(&self, spec: &Wired, vocabulary: &Wired) -> Result<Names, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.indexed"))
+    }
+
+    /// valid_unique は前の仕様の宣言か、語彙の宣言と、同じ名前の、仕様の宣言を探す。位置は、その宣言の名前
+    fn valid_unique(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validUnique"))
+    }
+
+    /// valid_vocabulary_unique は前の語彙の宣言と、同じ名前の、語彙の宣言を探す。位置は、その宣言の名前
+    fn valid_vocabulary_unique(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validVocabularyUnique"))
+    }
+
+    /// valid_core_names は核の型と形の名前の、型と分類の宣言を探す。位置は、その宣言の名前
+    fn valid_core_names(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validCoreNames"))
+    }
+
+    /// valid_blocks は語彙の名前空間に、仕様が書いたブロックを探す。位置は、ブロックに書いた名前
+    fn valid_blocks(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validBlocks"))
+    }
+
+    /// valid_similar は似た名前の宣言を探す。位置は、その宣言の名前
+    fn valid_similar(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validSimilar"))
+    }
+
+    /// valid_members は宣言の中で、相手と重なる名前を探す。位置は、その名前
+    fn valid_members(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validMembers"))
+    }
+
+    /// valid_found は指す宣言が見つからない名前を探す。位置は、その名前
+    fn valid_found(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validFound"))
+    }
+
+    /// valid_unambiguous は名前空間でも、宣言でもある所を通る名前を探す。位置は、その名前
+    fn valid_unambiguous(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validUnambiguous"))
+    }
+
+    /// resolved は木に書いた名前を解決する
+    fn resolved(&self, names: &Names) -> Result<Vec<Reference>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.resolved"))
     }
 }
 
 /// ScopedCalls は、op hozo.analyzer.scoped の calls に書いた相手。Leaves::scoped の中身が呼べるのは、これだけ。Impl が実装する。
 pub trait ScopedCalls {
     /// valid_scope は op hozo.analyzer.validScope を呼ぶ。
-    fn valid_scope(&self, code: &Code) -> Result<ScopeError, hozo_runtime::Error>;
+    fn valid_scope(&self, code: &Code) -> Result<Vec<ParseError>, hozo_runtime::Error>;
 }
 
 /// HeadedCalls は、op hozo.analyzer.headed の calls に書いた相手。Leaves::headed の中身が呼べるのは、これだけ。Impl が実装する。
 pub trait HeadedCalls {
     /// valid_head は op hozo.analyzer.validHead を呼ぶ。
-    fn valid_head(&self, code: &Code) -> Result<CodeError, hozo_runtime::Error>;
+    fn valid_head(&self, code: &Code) -> Result<Vec<ParseError>, hozo_runtime::Error>;
 }
 
 /// WiredCalls は、op hozo.analyzer.wired の calls に書いた相手。Leaves::wired の中身が呼べるのは、これだけ。Impl が実装する。
 pub trait WiredCalls {
     /// valid_body は op hozo.analyzer.validBody を呼ぶ。
-    fn valid_body(&self, code: &Code) -> Result<CodeError, hozo_runtime::Error>;
+    fn valid_body(&self, code: &Code) -> Result<Vec<ParseError>, hozo_runtime::Error>;
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
@@ -141,7 +185,7 @@ impl Impl {
     ///
     /// 引数:
     ///   - code: 段 1 の単位一つ
-    pub(crate) fn valid_scope(&self, code: &Code) -> Result<ScopeError, hozo_runtime::Error> {
+    pub(crate) fn valid_scope(&self, code: &Code) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_scope(code)
     }
 
@@ -150,7 +194,7 @@ impl Impl {
     ///
     /// 引数:
     ///   - code: 段 2 の単位一つ
-    pub(crate) fn valid_head(&self, code: &Code) -> Result<CodeError, hozo_runtime::Error> {
+    pub(crate) fn valid_head(&self, code: &Code) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_head(code)
     }
 
@@ -159,7 +203,7 @@ impl Impl {
     ///
     /// 引数:
     ///   - code: 段 3 の単位一つ
-    pub(crate) fn valid_body(&self, code: &Code) -> Result<CodeError, hozo_runtime::Error> {
+    pub(crate) fn valid_body(&self, code: &Code) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_body(code)
     }
 
@@ -196,14 +240,58 @@ impl Impl {
         self.leaves.trees_of(wired)
     }
 
-    /// linked は名前の段: 仕様のファイルと、語彙のファイルの、宣言の頭の木と、宣言の表と、名前空間のブロックから、名前を確かめ、木に書いた
-    /// 名前を解決する。配線の本体の中の名前は、読まない。
+    /// indexed は仕様のファイルと、語彙のファイルを読んだものから、名前の段の材料を作る。配線の本体の中の名前は、読まない。
     ///
     /// 引数:
     ///   - spec: 仕様のファイルを読んだもの
     ///   - vocabulary: 語彙のファイルを読んだもの
-    pub(crate) fn linked(&self, spec: &Wired, vocabulary: &Wired) -> Result<Linked, hozo_runtime::Error> {
-        self.leaves.linked(spec, vocabulary)
+    pub(crate) fn indexed(&self, spec: &Wired, vocabulary: &Wired) -> Result<Names, hozo_runtime::Error> {
+        self.leaves.indexed(spec, vocabulary)
+    }
+
+    /// valid_unique は前の仕様の宣言か、語彙の宣言と、同じ名前の、仕様の宣言を探す。位置は、その宣言の名前
+    pub(crate) fn valid_unique(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_unique(names)
+    }
+
+    /// valid_vocabulary_unique は前の語彙の宣言と、同じ名前の、語彙の宣言を探す。位置は、その宣言の名前
+    pub(crate) fn valid_vocabulary_unique(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_vocabulary_unique(names)
+    }
+
+    /// valid_core_names は核の型と形の名前の、型と分類の宣言を探す。位置は、その宣言の名前
+    pub(crate) fn valid_core_names(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_core_names(names)
+    }
+
+    /// valid_blocks は語彙の名前空間に、仕様が書いたブロックを探す。位置は、ブロックに書いた名前
+    pub(crate) fn valid_blocks(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_blocks(names)
+    }
+
+    /// valid_similar は似た名前の宣言を探す。位置は、その宣言の名前
+    pub(crate) fn valid_similar(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_similar(names)
+    }
+
+    /// valid_members は宣言の中で、相手と重なる名前を探す。位置は、その名前
+    pub(crate) fn valid_members(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_members(names)
+    }
+
+    /// valid_found は指す宣言が見つからない名前を探す。位置は、その名前
+    pub(crate) fn valid_found(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_found(names)
+    }
+
+    /// valid_unambiguous は名前空間でも、宣言でもある所を通る名前を探す。位置は、その名前
+    pub(crate) fn valid_unambiguous(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_unambiguous(names)
+    }
+
+    /// resolved は木に書いた名前を解決する
+    pub(crate) fn resolved(&self, names: &Names) -> Result<Vec<Reference>, hozo_runtime::Error> {
+        self.leaves.resolved(names)
     }
 }
 
@@ -222,19 +310,19 @@ impl Ops for Impl {
 }
 
 impl ScopedCalls for Impl {
-    fn valid_scope(&self, code: &Code) -> Result<ScopeError, hozo_runtime::Error> {
+    fn valid_scope(&self, code: &Code) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.valid_scope(code)
     }
 }
 
 impl HeadedCalls for Impl {
-    fn valid_head(&self, code: &Code) -> Result<CodeError, hozo_runtime::Error> {
+    fn valid_head(&self, code: &Code) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.valid_head(code)
     }
 }
 
 impl WiredCalls for Impl {
-    fn valid_body(&self, code: &Code) -> Result<CodeError, hozo_runtime::Error> {
+    fn valid_body(&self, code: &Code) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.valid_body(code)
     }
 }

@@ -12,7 +12,7 @@ pub trait ValidScopeCases {
 pub struct ValidScopeCase {
     pub code: crate::generated::Code,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<crate::generated::ScopeError, hozo_runtime::Error>)>>,
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
 }
 
 /// ValidHeadCases は、op hozo.analyzer.validHead の、結果ごとのケース。結果の数だけ、メソッドがある。
@@ -25,7 +25,7 @@ pub trait ValidHeadCases {
 pub struct ValidHeadCase {
     pub code: crate::generated::Code,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<crate::generated::CodeError, hozo_runtime::Error>)>>,
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
 }
 
 /// ValidBodyCases は、op hozo.analyzer.validBody の、結果ごとのケース。結果の数だけ、メソッドがある。
@@ -38,7 +38,7 @@ pub trait ValidBodyCases {
 pub struct ValidBodyCase {
     pub code: crate::generated::Code,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<crate::generated::CodeError, hozo_runtime::Error>)>>,
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
 }
 
 /// ScopedCases は、op hozo.analyzer.scoped の、結果ごとのケース。結果の数だけ、メソッドがある。
@@ -109,18 +109,135 @@ pub struct TreesOfCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Tree>, hozo_runtime::Error>)>>,
 }
 
-/// LinkedCases は、op hozo.analyzer.linked の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait LinkedCases {
+/// IndexedCases は、op hozo.analyzer.indexed の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait IndexedCases {
     /// ok は、正常に終わるケース。
-    fn ok(&self) -> LinkedCase;
+    fn ok(&self) -> IndexedCase;
 }
 
-/// LinkedCase は、op hozo.analyzer.linked の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct LinkedCase {
+/// IndexedCase は、op hozo.analyzer.indexed の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct IndexedCase {
     pub spec: crate::generated::Wired,
     pub vocabulary: crate::generated::Wired,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<crate::generated::Linked, hozo_runtime::Error>)>>,
+    pub then: Option<Box<dyn Fn(&Result<crate::generated::Names, hozo_runtime::Error>)>>,
+}
+
+/// ValidUniqueCases は、op hozo.analyzer.validUnique の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidUniqueCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidUniqueCase;
+}
+
+/// ValidUniqueCase は、op hozo.analyzer.validUnique の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidUniqueCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
+/// ValidVocabularyUniqueCases は、op hozo.analyzer.validVocabularyUnique の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidVocabularyUniqueCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidVocabularyUniqueCase;
+}
+
+/// ValidVocabularyUniqueCase は、op hozo.analyzer.validVocabularyUnique の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidVocabularyUniqueCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
+/// ValidCoreNamesCases は、op hozo.analyzer.validCoreNames の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidCoreNamesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidCoreNamesCase;
+}
+
+/// ValidCoreNamesCase は、op hozo.analyzer.validCoreNames の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidCoreNamesCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
+/// ValidBlocksCases は、op hozo.analyzer.validBlocks の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidBlocksCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidBlocksCase;
+}
+
+/// ValidBlocksCase は、op hozo.analyzer.validBlocks の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidBlocksCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
+/// ValidSimilarCases は、op hozo.analyzer.validSimilar の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidSimilarCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidSimilarCase;
+}
+
+/// ValidSimilarCase は、op hozo.analyzer.validSimilar の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidSimilarCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
+/// ValidMembersCases は、op hozo.analyzer.validMembers の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidMembersCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidMembersCase;
+}
+
+/// ValidMembersCase は、op hozo.analyzer.validMembers の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidMembersCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
+/// ValidFoundCases は、op hozo.analyzer.validFound の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidFoundCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidFoundCase;
+}
+
+/// ValidFoundCase は、op hozo.analyzer.validFound の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidFoundCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
+/// ValidUnambiguousCases は、op hozo.analyzer.validUnambiguous の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidUnambiguousCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidUnambiguousCase;
+}
+
+/// ValidUnambiguousCase は、op hozo.analyzer.validUnambiguous の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidUnambiguousCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
+/// ResolvedCases は、op hozo.analyzer.resolved の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ResolvedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ResolvedCase;
+}
+
+/// ResolvedCase は、op hozo.analyzer.resolved の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ResolvedCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::Reference>, hozo_runtime::Error>)>>,
 }
 
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
@@ -134,7 +251,16 @@ pub trait LeafCases {
     fn wired(&self) -> &dyn WiredCases;
     fn mistakes(&self) -> &dyn MistakesCases;
     fn trees_of(&self) -> &dyn TreesOfCases;
-    fn linked(&self) -> &dyn LinkedCases;
+    fn indexed(&self) -> &dyn IndexedCases;
+    fn valid_unique(&self) -> &dyn ValidUniqueCases;
+    fn valid_vocabulary_unique(&self) -> &dyn ValidVocabularyUniqueCases;
+    fn valid_core_names(&self) -> &dyn ValidCoreNamesCases;
+    fn valid_blocks(&self) -> &dyn ValidBlocksCases;
+    fn valid_similar(&self) -> &dyn ValidSimilarCases;
+    fn valid_members(&self) -> &dyn ValidMembersCases;
+    fn valid_found(&self) -> &dyn ValidFoundCases;
+    fn valid_unambiguous(&self) -> &dyn ValidUnambiguousCases;
+    fn resolved(&self) -> &dyn ResolvedCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -221,9 +347,99 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
             then(&got);
         }
     });
-    s.case("hozo.analyzer.linked/OK", || {
-        let k = c.linked().ok();
-        let got = leaves.linked(&k.spec, &k.vocabulary);
+    s.case("hozo.analyzer.indexed/OK", || {
+        let k = c.indexed().ok();
+        let got = leaves.indexed(&k.spec, &k.vocabulary);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validUnique/OK", || {
+        let k = c.valid_unique().ok();
+        let got = leaves.valid_unique(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validVocabularyUnique/OK", || {
+        let k = c.valid_vocabulary_unique().ok();
+        let got = leaves.valid_vocabulary_unique(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validCoreNames/OK", || {
+        let k = c.valid_core_names().ok();
+        let got = leaves.valid_core_names(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validBlocks/OK", || {
+        let k = c.valid_blocks().ok();
+        let got = leaves.valid_blocks(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validSimilar/OK", || {
+        let k = c.valid_similar().ok();
+        let got = leaves.valid_similar(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validMembers/OK", || {
+        let k = c.valid_members().ok();
+        let got = leaves.valid_members(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validFound/OK", || {
+        let k = c.valid_found().ok();
+        let got = leaves.valid_found(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validUnambiguous/OK", || {
+        let k = c.valid_unambiguous().ok();
+        let got = leaves.valid_unambiguous(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.resolved/OK", || {
+        let k = c.resolved().ok();
+        let got = leaves.resolved(&k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

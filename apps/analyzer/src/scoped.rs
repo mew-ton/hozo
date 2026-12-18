@@ -8,10 +8,10 @@ use hozo_common::generated::SourceFile;
 use hozo_runtime::Error;
 
 use crate::cursor::{Cursor, Listing};
-use crate::generated::{Misplaced, ScopedCalls, Token};
+use crate::generated::{ParseError, ScopedCalls, Token};
 use crate::lexeme::{empty_token, end_before, lexeme, tokens, Lexeme};
 use crate::ranges::{boundary, skip_modifiers, Boundary};
-use crate::valid::{scope_error, Code, Unit};
+use crate::valid::{first, Code, Unit};
 
 /// 段 1 の結果（`Scoped`）。
 #[derive(Debug, Clone)]
@@ -27,7 +27,7 @@ pub(crate) struct ScopedFile {
     /// 頭に違反のない名前空間ブロックの頭（空ブロック含む）。
     pub(crate) headings: Vec<Heading>,
     /// 名前空間の頭および説明コメントのタグ違反（各 1 件まで、書いた順）。
-    pub(crate) misplaced: Vec<Misplaced>,
+    pub(crate) misplaced: Vec<ParseError>,
 }
 
 #[derive(Debug)]
@@ -62,7 +62,7 @@ struct Scoper<'a> {
     /// `scopes[n + 1]` に対応する名前空間ブロックの頭。
     headings: Vec<Heading>,
     path: &'a str,
-    violations: Vec<Misplaced>,
+    violations: Vec<ParseError>,
     error: Option<Error>,
 }
 
@@ -110,7 +110,7 @@ impl Scoper<'_> {
             return false;
         }
         match self.calls.valid_scope(&Code::new(self.path, unit)) {
-            Ok(found) => match scope_error(found) {
+            Ok(found) => match first(found) {
                 Some(violation) => {
                     self.violations.push(violation);
                     true

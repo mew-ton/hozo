@@ -2,8 +2,10 @@
 
 //! 名前空間 hozo.analyzer の、テストのためのもの: 単体テストの口と、にせもの（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ12、Requirement.RUST_REQ13）。
 
+mod classify;
 mod fakes;
 mod leaves;
 
+pub use classify::*;
 pub use fakes::*;
 pub use leaves::*;

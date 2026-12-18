@@ -10,7 +10,7 @@ use crate::ambient::hozo::analyzer::{
     Handler, ListLit, Match, MatchArm, MatchArms, Primary, RecordField, RecordLit, Stmt, StmtForm,
     Throw, Try, ValDecl, ValName,
 };
-use crate::generated::{SyntaxError, Token};
+use crate::generated::{ParseError, Token};
 use crate::grammar::{
     lexical, out_of_order, out_of_sequence, span, type_expr, Checked, Failure, Reader,
 };
@@ -579,7 +579,7 @@ impl Wiring<'_> {
         chunk: &'a Chunk,
         of: ElementKind,
         parse: impl FnOnce(&mut Reader<'a>) -> Checked<T>,
-    ) -> Option<(T, Option<SyntaxError>)> {
+    ) -> Option<(T, Option<ParseError>)> {
         let verdict = self.judge.judge(Unit::Element(chunk.clone(), of));
         match unit_head(chunk, parse) {
             Ok(head) => Some((head, verdict)),
@@ -593,7 +593,7 @@ impl Wiring<'_> {
         }
     }
 
-    fn ended(&mut self, tail: Option<SyntaxError>) -> Option<()> {
+    fn ended(&mut self, tail: Option<ParseError>) -> Option<()> {
         match tail {
             Some(mistake) => {
                 self.judge.record(mistake);
@@ -604,22 +604,22 @@ impl Wiring<'_> {
     }
 
     /// ブロックの並び判定。誤りは並び外れの要素または末尾の要素不足の位置で記録する。
-    fn sequence(&mut self, owner: &Chunk, of: SequenceKind) -> Option<SyntaxError> {
+    fn sequence(&mut self, owner: &Chunk, of: SequenceKind) -> Option<ParseError> {
         self.judge.judge(Unit::Sequence(owner.clone(), of))
     }
 
-    fn misplaced(&mut self, reported: &mut bool, pending: &mut Option<SyntaxError>) {
+    fn misplaced(&mut self, reported: &mut bool, pending: &mut Option<ParseError>) {
         if !*reported {
             *reported = true;
             self.flush(pending);
         }
     }
 
-    fn short(&mut self, pending: &mut Option<SyntaxError>) {
+    fn short(&mut self, pending: &mut Option<ParseError>) {
         self.flush(pending);
     }
 
-    fn flush(&mut self, pending: &mut Option<SyntaxError>) {
+    fn flush(&mut self, pending: &mut Option<ParseError>) {
         if let Some(mistake) = pending.take() {
             self.judge.record(mistake);
         }
