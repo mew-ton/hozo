@@ -637,7 +637,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"version":"0.38","namespaces":[],"binds":[],"projects":[]}`
+	want := `{"version":"0.39","namespaces":[],"binds":[],"projects":[]}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
@@ -645,7 +645,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want = `{"version":"0.38","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{},"languageOptions":{}},"files":[],"namespaces":{},"program":{"version":"0.38","namespaces":[],"binds":[],"projects":[]},"entries":[],"ops":{}}`
+	want = `{"version":"0.39","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{},"languageOptions":{}},"files":[],"namespaces":{},"program":{"version":"0.39","namespaces":[],"binds":[],"projects":[]},"entries":[],"ops":{}}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}

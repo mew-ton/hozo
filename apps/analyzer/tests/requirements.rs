@@ -7984,6 +7984,14 @@ fn classify_decorator_bind_trees() {
                 &["DecoratorFor: marks=[repeatable, hint] known() for case of Known, case, field"],
             ),
             (
+                "decorator fn と for の形: 核の印 fakeable",
+                "@entry @fakeable\ndecorator fn viaNetwork(host: string): outer throws Offline;\n@fakeable\ndecorator stored(table: string) for read;\n",
+                &[
+                    "DecoratorFn: marks=[entry, fakeable] viaNetwork(host: string): outer+throws Offline",
+                    "DecoratorFor: marks=[fakeable] stored(table: string) for read",
+                ],
+            ),
+            (
                 "名前付きのデコレータ",
                 "decorator alias = plain(1, name: \"x\");\nexport decorator short = a.b();\n",
                 &[
