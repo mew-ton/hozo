@@ -10,8 +10,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// Locator は IR の Span（ファイルのパスと行・列。plugins/language/spec/ir-spec.hozo「Program」）を
-// 診断の Span（バイトのオフセット。main/spec/diagnostics.hozo「位置」）に直す。
+// Locator は IR の Span（ファイルのパスと行・列）を
+// 診断の Span（バイトのオフセット）に直す。
 // 直せなければ false を返す。
 type Locator func(ir.Span) (source.Span, bool)
 
@@ -46,13 +46,12 @@ type Checker struct {
 	// Locate は IR の Span を診断の Span にする。nil なら診断は Span を持たず、File だけを持つ。
 	Locate Locator
 	// Outer は、別のプロジェクトから読んだ op（Op.Project がある）の、その op の名前空間の外から見た署名（FQN から。
-	// OuterSignatures が、相手の解析で作る）。IR の Op.Signature は、内から見たものなので、IR の外で運ぶ
-	// （main/spec/config.hozo「別の場所の定義」）。ない op は、外からも Op.Signature。
+	// OuterSignatures が、相手の解析で作る）。IR の Op.Signature は、内から見たものなので、IR の外で運ぶ。
+	// ない op は、外からも Op.Signature。
 	Outer map[string]ir.Signature
 }
 
-// OuterSignatures は、p の export の op の、その op の名前空間の外から見た署名（Sig(O, v)、v ≠ ns(O)。どの v でも同じ。
-// main/spec/check.hozo「Sig(O, v)」）を、FQN から引ける形で返す。p を projects で読む側の Checker.Outer になる。
+// OuterSignatures は、p の export の op の、その op の名前空間の外から見た署名（Sig(O, v)、v ≠ ns(O)。どの v でも同じ）を、FQN から引ける形で返す。p を projects で読む側の Checker.Outer になる。
 func (c Checker) OuterSignatures(p *ir.Program) map[string]ir.Signature {
 	out := map[string]ir.Signature{}
 	if p == nil {
@@ -69,25 +68,25 @@ func (c Checker) OuterSignatures(p *ir.Program) map[string]ir.Signature {
 	return out
 }
 
-// Check は p を main/spec/check.hozo「診断」の規則で検査する（Checker の零値）。
-// 計算（main/spec/check.hozo「計算」）は Check の中で行うので、先に Compute を呼ばなくてよい。
+// Check は p を 規則で検査する（Checker の零値）。
+// 計算は Check の中で行うので、先に Compute を呼ばなくてよい。
 // 返す診断は IR の順で、並べ替え（diag.Sort）は呼ぶ側が行う。
 func Check(p *ir.Program, cfg *config.Config) []diag.Diagnostic {
 	return Checker{}.Check(p, cfg)
 }
 
-// CheckUnsupported は CFG_REQ2（main/spec/config.hozo「診断」）。名前空間 ns の宣言（フィールドを含む）のうち単位の対象のもの
+// CheckUnsupported は CFG_REQ2。名前空間 ns の宣言（フィールドを含む）のうち単位の対象のもの
 // （Span.File が files にある。files が nil ならすべて）に付いたデコレータのうち、FQN が unsupported にあるものを
 // warning にする。files は単位の in に合ったファイル、unsupported は単位のトランスパイラのマニフェストの
-// unsupported を、呼ぶ側が集めて渡す（plugins/language/spec/plugin-protocol.hozo「マニフェスト」）。
+// unsupported を、呼ぶ側が集めて渡す。
 func CheckUnsupported(p *ir.Program, ns string, files []string, unsupported []string) []diag.Diagnostic {
 	return Checker{}.CheckUnsupported(p, ns, files, unsupported)
 }
 
-// CheckUninterpreted は CFG_REQ19（main/spec/config.hozo「解釈するトランスパイラ」）。名前空間 ns の宣言（フィールドと、分類のケースを含む）の
+// CheckUninterpreted は CFG_REQ19。名前空間 ns の宣言（フィールドと、分類のケースを含む）の
 // うち単位の対象のもの（Span.File が files にある。files が nil ならすべて）に付いた、本体のない、@hint でないデコレータのうち、
 // FQN が interpreted（設定が解釈するデコレータ）にないものを warning にする。interpreted は、hozo.toml のすべての単位の
-// トランスパイラのマニフェストの interprets と seams を、呼ぶ側が集めて渡す（plugins/language/spec/plugin-protocol.hozo「マニフェスト」）。
+// トランスパイラのマニフェストの interprets と seams を、呼ぶ側が集めて渡す。
 func (c Checker) CheckUninterpreted(p *ir.Program, ns string, files []string, interpreted map[string]bool) []diag.Diagnostic {
 	if p == nil {
 		return nil
@@ -136,7 +135,7 @@ type reporter struct {
 	loc   Locator
 	diags []diag.Diagnostic
 	// skip は、別のプロジェクトから読んだ宣言のファイル（externalFiles）。そこが位置の診断は、足さない: 相手の仕様の検査は、相手の
-	// プロジェクトがする（main/spec/config.hozo「別の場所の定義」）。
+	// プロジェクトがする。
 	skip map[string]bool
 }
 
@@ -241,7 +240,7 @@ func newIndex(p *ir.Program) *index {
 			name := ir.NameOf(d)
 			prev, dup := ix.decls[name]
 			if !dup || opDecorator(d) && !opDecorator(prev) {
-				// 同じ FQN の Decorator が、付け先ごとに並ぶ（plugins/language/spec/ir-spec.hozo「デコレータの適用」）: 計算が引くのは op に付けた
+				// 同じ FQN の Decorator が、付け先ごとに並ぶ: 計算が引くのは op に付けた
 				// 適用なので、付け先に op を持つものを残す
 				ix.decls[name] = d
 				ix.nsOf[name] = ns.Name
@@ -313,7 +312,7 @@ func (ix *index) effect(fqn string) *ir.Effect {
 	return e
 }
 
-// readStates は reads の要素ごとの状態（read の宣言ならその宛先、直に書いた状態ならその状態。main/spec/check.hozo「節に書く要素」）を
+// readStates は reads の要素ごとの状態（read の宣言ならその宛先、直に書いた状態ならその状態）を
 // 同じ順に並べ、重複を最初の出現に寄せたもの。宛先の決まらない read は飛ばす。
 func (ix *index) readStates(refs []ir.ReadRef) []string {
 	var out []string
@@ -376,8 +375,7 @@ func (ix *index) modelOf(t ir.Type) *ir.Model {
 	return nil
 }
 
-// placedModel は、型 t の位置に置いたレコードリテラルを、当てはめる model: 値が union のアームに入っていれば（arm。
-// main/spec/types.hozo「union に入れる」）、そのアームの型の model。そうでなければ、t の model。
+// placedModel は、型 t の位置に置いたレコードリテラルを、当てはめる model: 値が union のアームに入っていれば（arm）、そのアームの型の model。そうでなければ、t の model。
 func (ix *index) placedModel(t ir.Type, arm *ir.ArmRef) *ir.Model {
 	if arm == nil {
 		return ix.modelOf(t)

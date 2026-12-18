@@ -7,10 +7,10 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、calls の op（main/spec/check.hozo「`calls` を持つ op」）と、デコレータの implicit calls が運ぶ呼び出し（同「デコレータが運ぶ
-// `implicit calls`」）の計算。
+// このファイルは、calls の opと、デコレータの implicit calls が運ぶ呼び出し
+// の計算。
 
-// callsStep0 は手順 0（calls の op。main/spec/check.hozo「Sig(O, v)」）: Op.calls の各要素の Sc の効果を calls の順に連結して F に、
+// callsStep0 は手順 0（calls の op）: Op.calls の各要素の Sc の効果を calls の順に連結して F に、
 // 例外の和に Declared(O) を足して E にする。calls は呼ぶ順、回数、分岐を言わないので、rel と succ は、どの組も unknown。その後、
 // 節に書いた効果、運ばれた効果（と、それが投げる例外、運ばれた implicit calls）を足し、書いた relations を REL_REQ3 で比べる。
 func (c *computer) callsStep0(o *ir.Op, ns string, s *sigState, emit bool) {
@@ -44,13 +44,13 @@ func (c *computer) callsStep0(o *ir.Op, ns string, s *sigState, emit bool) {
 	}
 }
 
-// calleeSig は、calls の要素か、運ばれた呼び出しの相手一つの Sc（配線の呼び出しと同じ表。main/spec/check.hozo「Sig(O, v)」）。
+// calleeSig は、calls の要素か、運ばれた呼び出しの相手一つの Sc（配線の呼び出しと同じ表）。
 // 相手が引けなければ nil。
 func (c *computer) calleeSig(callee ir.Callee, ns string) *sigState {
 	return c.callSig(callRef{call: ir.Call{Callee: callee}}, ns)
 }
 
-// addCarriedCalls は「運ばれた implicit calls」（main/spec/check.hozo「Sig(O, v)」）: Op.carried.calls の各相手が持つ例外・効果を、
+// addCarriedCalls は「運ばれた implicit calls」: Op.carried.calls の各相手が持つ例外・効果を、
 // ここまでの E、F の末尾に足す（既にあれば位置はそのまま）。その組の rel と succ は unknown（順は分からない）。
 func (c *computer) addCarriedCalls(o *ir.Op, s *sigState) {
 	ns := c.ix.namespaceOf(o.Name)
@@ -75,7 +75,7 @@ func (c *computer) addCarriedCalls(o *ir.Op, s *sigState) {
 	}
 }
 
-// calleeReads は、calls の要素か、運ばれた呼び出しの相手一つが読む状態（main/spec/check.hozo「reads」）: op ならその R、read ならその宛先
+// calleeReads は、calls の要素か、運ばれた呼び出しの相手一つが読む状態: op ならその R、read ならその宛先
 // （implicit read fn なら、運ばれた呼び出しに当てはめた state）、効果なら、なし。
 func (c *computer) calleeReads(callee ir.Callee, state *string) []string {
 	switch x := callee.(type) {
@@ -107,8 +107,7 @@ func (c *computer) carriedCallReads(o *ir.Op) []string {
 	return out
 }
 
-// carryToDecls は、read と効果の宣言に運ばれた呼び出し（Read.carried.calls、Effect.carried.calls）を見る（main/spec/check.hozo
-// 「デコレータが運ぶ `implicit calls`」の「計算への伝わり方」）:
+// carryToDecls は、read と効果の宣言に運ばれた呼び出し（Read.carried.calls、Effect.carried.calls）を見る:
 //   - 効果: 相手が持つ例外を、Effect.throws の末尾に足す（既にあれば、位置はそのまま）。
 //   - DEC_REQ28: read fn に運ばれた相手が、例外か効果を持つ。effect fn に運ばれた相手が、読む状態か、別の効果を持つ。運ばれた呼び出しごとに、
 //     一件。位置は、そのデコレータの適用。

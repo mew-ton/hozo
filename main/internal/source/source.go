@@ -22,8 +22,7 @@ type Span struct {
 	End   Offset
 }
 
-// Pos は 1 始まりの行と列。Col は UTF-8 のバイトではなく Unicode のコードポイントで数える
-// （plugins/language/spec/ir-spec.hozo「Program」の Pos）。
+// Pos は 1 始まりの行と列。Col は UTF-8 のバイトではなく Unicode のコードポイントで数える。
 type Pos struct {
 	Line int
 	Col  int
@@ -46,7 +45,7 @@ func NewFileSet() *FileSet {
 }
 
 // Add はファイルを足し、その FileID を返す。path は表示にそのまま使う
-// （plugins/language/spec/ir-spec.hozo「Program」の Span.file の三つの形のどれか）。
+// （Span.file の三つの形のどれか）。
 func (fs *FileSet) Add(path string, content []byte) FileID {
 	f := &file{path: path, content: content, lines: []Offset{0}}
 	for i, b := range content {
@@ -79,7 +78,7 @@ func (fs *FileSet) Content(id FileID) []byte {
 	return nil
 }
 
-// Position はバイトのオフセットを 1 始まりの行・列に直す（main/spec/diagnostics.hozo「位置」）。
+// Position はバイトのオフセットを 1 始まりの行・列に直す。
 // 列はその行の先頭からオフセットまでのコードポイント数 + 1。
 // ファイルの終わりを越えるオフセットはファイルの終わりとして扱う。
 func (fs *FileSet) Position(id FileID, off Offset) Pos {
@@ -100,7 +99,7 @@ func (fs *FileSet) Position(id FileID, off Offset) Pos {
 	return Pos{Line: i + 1, Col: col}
 }
 
-// Offset は Position の逆: 1 始まりの行・列（コードポイント）をバイトのオフセットに戻す（main/spec/diagnostics.hozo「位置」）。
+// Offset は Position の逆: 1 始まりの行・列（コードポイント）をバイトのオフセットに戻す。
 // IR の Span（行・列）やプラグインの "file:line:col" を診断の Span にするときに使う。行の先頭は Add が作った行の表から
 // 引くので、行数によらず一定の手間で済む。行がファイルの終わりを越えればファイルの終わり、列が行の終わりを越えれば
 // その行の終わり（改行の位置）。1 より小さい行と列は 1 として扱う。知らない FileID なら 0。

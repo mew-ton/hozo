@@ -1,12 +1,12 @@
 // Package app は hozoc の葉の op の実装と表示（パッケージの説明）。
 //
 // 骨組み（型、op の形、実装を受け取る口、配線、引数の解釈、例外の見分けと終了コード、使い方の表示）は main/spec/cli.hozo から生成した
-// main/internal/gen/hozo/compiler と main/internal/gen/hozo/cli（基底 go と go-valid。plugins/go/spec/go.hozo、plugins/go-valid/spec/go-valid.hozo）と
-// main/internal/gen/hozo/cli/cli（go-cli。plugins/go-cli/spec/go-cli.hozo）が持ち、ここは、生成した口を満たす [App] と、cli.Presenter の実装 [Presenter] を持つ:
+// main/internal/gen/hozo/compiler と main/internal/gen/hozo/cli（基底 go と go-valid）と
+// main/internal/gen/hozo/cli/cli（go-cli）が持ち、ここは、生成した口を満たす [App] と、cli.Presenter の実装 [Presenter] を持つ:
 //
 //   - 葉の op（状態に触れない）check、collectOutputs、verifyOutputs、plannedChanges、matchTests、serve、runEmit は compiler.Leaves の
 //     メソッドで、*App がそれを満たす。
-//   - 状態に触れるのは、状態の単位のメソッドだけ（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「状態の単位」）。read outputChanges は、その状態 outputs の単位
+//   - 状態に触れるのは、状態の単位のメソッドだけ（GO_REQ7）。read outputChanges は、その状態 outputs の単位
 //     （compiler.OutputsState）の問い合わせで、形で決まる問い合わせ（IsEmpty と Get）と一緒に、[App.Outputs] が返す値が持つ。
 //     効果 syncOutputs は、その宛先の状態の分類 OutputsSync の単位（compiler.OutputsSyncState）の命令で、同じ単位の問い合わせ
 //     （述語 UpToDate と OutOfDate）と一緒に、[App.OutputsSync] が返す値が持つ。
@@ -21,7 +21,7 @@
 // 境界の型は生成したもの（compiler.CheckInput、compiler.Diagnostic、compiler.CheckFailed など）で、中の豊かな型
 // （main/internal/project.Project、main/internal/diag.Diagnostic）は App の中にとどめる。例外は生成した exception の型を値で
 // 返す（診断を運ぶ六つの例外は、このパッケージの exceptions.go の関数で作る。Crashed と MalformedOutput も、生成した hozoc の型）。cli.go は
-// それを errors.As で見分けて @cli.exitCode の終了コードにする（plugins/cli/spec/cli.hozo の cli.contracts.Run.Outcome）。
+// それを errors.As で見分けて @cli.exitCode の終了コードにする。
 package app
 
 import (
@@ -44,27 +44,27 @@ import (
 
 // App は葉の op の実装（パッケージの説明の main/internal/app）と、それらが共有するもの。零値で使える。
 //
-// main/spec/cli.hozo の model は境界だけを書く（spec/requirements.hozo「自己展開」）ので、op をまたいで要る中身は
+// model は境界だけを書くので、op をまたいで要る中身は
 // App の中に持つ: Check が解析した Project（CollectOutputs が使う）と、CollectOutputs が集めた書き出す予定の、置き場を含む形
-// （OutputChanges と SyncOutputs が使う）。プラグインに渡す IR（main/spec/cli.hozo の model View は中身を持たない）は、その Project から
+// （OutputChanges と SyncOutputs が使う）。プラグインに渡す IR（model View は中身を持たない）は、その Project から
 // 作る。hozoc は一度の実行で一つのコマンドを走らせるので、同時に使われることはない。
 type App struct {
 	// Dir は作業ディレクトリ。hozo.toml を探し始める場所で、--config の相対パスの基準。空なら os の作業ディレクトリ。
 	Dir string
-	// Stderr はプラグインの標準エラーを流す先（plugins/language/spec/plugin-protocol.hozo「起動」）。nil なら os.Stderr。
+	// Stderr はプラグインの標準エラーを流す先。nil なら os.Stderr。
 	Stderr io.Writer
-	// Home はホームディレクトリ。プラグインの探索が <ホーム>/.hozo/plugins を見るのに使う（plugins/language/spec/plugin-protocol.hozo「探索」の 3）。
+	// Home はホームディレクトリ。プラグインの探索が <ホーム>/.hozo/plugins を見るのに使う。
 	// 空なら探さない。App はプロセスの環境から読まない: main/cmd/hozoc-old/main.go が os.UserHomeDir() を入れる。
 	// 探索のもう一つの外の場所 HOZO_PLUGIN_PATH は、main/spec/cli.hozo の入力の pluginPath で届く（cli.Main に渡した env から）。
 	Home string
-	// Stdin と Stdout は lsp が話す相手（main/spec/lsp.hozo の Requirement.Transport）。nil なら os.Stdin / os.Stdout。
+	// Stdin と Stdout は lsp が話す相手。nil なら os.Stdin / os.Stdout。
 	Stdin  io.Reader
 	Stdout io.Writer
 
 	// pluginPath は直前の Check か Lsp の入力の pluginPath（HOZO_PLUGIN_PATH）。入力を取らない問い合わせ（UpToDate と、
 	// 状態の単位の IsEmpty / Get）が、自分で解析するときに使う。
 	pluginPath string
-	// cacheDir は、同じく、直前の Check か Lsp の入力の cacheDir（HOZO_CACHE_DIR。plugins/language/spec/plugin-protocol.hozo「起動」）。
+	// cacheDir は、同じく、直前の Check か Lsp の入力の cacheDir（HOZO_CACHE_DIR）。
 	cacheDir string
 
 	// checked は直前の Check が解析した Project。CollectOutputs の引数 checked（compiler.CheckResult）はその warning だけ
@@ -82,7 +82,7 @@ type App struct {
 var _ compiler.Leaves = (*App)(nil)
 
 // Ops は a の実装で、コマンドの行（名前空間 hozo.cli）の Ops を組み立てる（パッケージの説明）: 入口の op は、フラグで、
-// 道を分け（main/spec/cli.hozo の分類 Flag の match。生成した本体が行う）、ユースケース（[App.Usecases]）を呼ぶ。返る値は a だけを持ち、
+// 道を分け（分類 Flag の match。生成した本体が行う）、ユースケース（[App.Usecases]）を呼ぶ。返る値は a だけを持ち、
 // パッケージの変数は使わない（App を二つ作れば、互いに何も共有しない）。
 func (a *App) Ops() hozocli.Ops {
 	return hozocli.New(a.Usecases())
@@ -94,11 +94,11 @@ func (a *App) Usecases() compiler.Ops {
 	return compiler.New(a, a.Sources(), a.Config(), a.Outputs(), a.OutputsSync())
 }
 
-// Serve は main/spec/cli.hozo の op serve: 言語サーバーとして標準入出力で動く（main/spec/lsp.hozo、main/spec/cli.hozo の serve）。
+// Serve は op serve: 言語サーバーとして標準入出力で動く。
 // main/internal/lsp.Serve を呼び、クライアントが exit を送るまで戻らない。config（--config / HOZO_CONFIG）は
 // hozo.toml の場所で、なければクライアントの rootUri から探す。log（--log / HOZO_LSP_LOG）はログの書き出し先で、
-// 開けなければその誤りを返す（宣言にない例外なので 70。main/spec/diagnostics.hozo「終了コード」）。
-// 標準エラーには書かない（main/spec/lsp.hozo の Requirement.Transport）。
+// 開けなければその誤りを返す（宣言にない例外なので 70）。
+// 標準エラーには書かない。
 func (a *App) Serve(ctx context.Context, in compiler.ServeInput) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -131,9 +131,9 @@ func (a *App) Serve(ctx context.Context, in compiler.ServeInput) error {
 	return lsp.Serve(stdin, stdout, opts)
 }
 
-// 診断と誤りの写し（main/spec/cli.hozo の model と exception ↔ 中の型）。診断を運ぶ例外そのものは exceptions.go。
+// 診断と誤りの写し（model と exception ↔ 中の型）。診断を運ぶ例外そのものは exceptions.go。
 
-// toDiagnostics は診断の列を main/spec/cli.hozo の model Diagnostic の列にする。位置は行と列に直す（main/spec/diagnostics.hozo「構造」）。
+// toDiagnostics は診断の列を model Diagnostic の列にする。位置は行と列に直す。
 func toDiagnostics(diags []diag.Diagnostic, fs *source.FileSet) []compiler.Diagnostic {
 	out := make([]compiler.Diagnostic, 0, len(diags))
 	for i := range diags {
@@ -171,7 +171,7 @@ func positions(fs *source.FileSet, s source.Span) (compiler.Position, compiler.P
 	return compiler.Position{Line: int64(sp.Line), Col: int64(sp.Col)}, compiler.Position{Line: int64(ep.Line), Col: int64(ep.Col)}
 }
 
-// stringList は Diagnostic.Data の値（断り方の例外の引数: main/spec/diagnostics.hozo「構造」。FQN・ケース名・パスの列）を文字列の列にする。
+// stringList は Diagnostic.Data の値（断り方の例外の引数。FQN・ケース名・パスの列）を文字列の列にする。
 func stringList(v any) []string {
 	switch x := v.(type) {
 	case []string:

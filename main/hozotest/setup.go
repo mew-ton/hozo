@@ -20,15 +20,15 @@ import (
 
 // 本体が決めている、ファイルと環境変数の名前。
 const (
-	// ConfigFile は、設定のファイルの名前（main/spec/config.hozo）。
+	// ConfigFile は、設定のファイルの名前。
 	ConfigFile = config.FileName
-	// ManifestFile は、プラグインのマニフェストのファイルの名前（plugins/language/spec/plugin-protocol.hozo「マニフェスト」）。
+	// ManifestFile は、プラグインのマニフェストのファイルの名前。
 	ManifestFile = hostplugin.ManifestFileName
-	// OutputsFile は、出力先ごとの記録のファイルの名前（main/spec/cli.hozo の write）。
+	// OutputsFile は、出力先ごとの記録のファイルの名前。
 	OutputsFile = app.OutputsFile
-	// PluginPathEnv は、プラグインを探すディレクトリを渡す環境変数の名前（plugins/language/spec/plugin-protocol.hozo「探索」の 2）。
+	// PluginPathEnv は、プラグインを探すディレクトリを渡す環境変数の名前。
 	PluginPathEnv = hostplugin.PluginPathEnv
-	// Protocol は、今の hozoc の版（plugins/language/spec/ir-spec.hozo「版」）。
+	// Protocol は、今の hozoc の版。
 	Protocol = hostplugin.Protocol
 	// StandInWasm は、PlaceStandIn が置く代役の、マニフェストの wasm に書く名前。
 	StandInWasm = fakeplugin.WasmFile
@@ -80,7 +80,7 @@ type Manifest struct {
 type Transpiler struct {
 	Name     string
 	Language string
-	// Base は、基底か（requires を持たない。main/spec/config.hozo「基底と相乗り」）。
+	// Base は、基底か（requires を持たない）。
 	Base bool
 }
 

@@ -6,8 +6,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、デコレータの implicit calls（main/spec/grammar.hozo「decorator の宣言」、main/spec/check.hozo「デコレータが運ぶ `implicit calls`」。
-// 決定 LANG_ADR430、LANG_ADR76）: 宣言の側の相手の解決と、付けた先に運ぶ呼び出し（carried.calls）。
+// このファイルは、デコレータの implicit calls: 宣言の側の相手の解決と、付けた先に運ぶ呼び出し（carried.calls）。
 
 // callCarrier は、デコレータの implicit calls が運ぶ呼び出しを集める宣言一つ（op、read、effect）。
 type callCarrier struct {
@@ -22,7 +21,7 @@ type callCarrier struct {
 	effect *ir.Effect
 }
 
-// lowerCarriedCalls は、各宣言の carried.calls を作る（main/spec/check.hozo「デコレータが運ぶ `implicit calls`」の「運ばれる呼び出し」）:
+// lowerCarriedCalls は、各宣言の carried.calls を作る:
 // 宣言に付いたデコレータ（書いた順）、各引数に付いたデコレータ（引数の順、書いた順）の implicit calls の要素を、書いた順に並べる。
 // 重複は、寄せない。相手が implicit read fn なら付けた先の Read.state を、implicit effect fn なら付けた先の Effect.target と
 // Effect.writes を当てはめる。相手の作用で断るもの（DEC_REQ28）と、効果の throws に加わる例外は、計算の後（main/internal/check）。
@@ -70,8 +69,7 @@ func (a *analyzer) implicitFQN(fqn string) bool {
 	return sym != nil && isImplicit(sym)
 }
 
-// lowerImplicitCalls は、デコレータの宣言の implicit calls の節（plugins/language/spec/ir-spec.hozo「decorator」の implicitCalls。書いた順、
-// 重複は最初の出現に寄せる）。相手は、デコレータを宣言した名前空間で解決する（main/spec/resolve.hozo「位置ごとに受け付ける種類」）。
+// lowerImplicitCalls は、デコレータの宣言の implicit calls の節（書いた順、重複は最初の出現に寄せる）。相手は、デコレータを宣言した名前空間で解決する。
 //   - implicit fn / implicit read fn / implicit effect fn は、名前空間をまたいで書ける（export は要らない）。
 //   - 通常の op: 別の名前空間の、export のない op なら NS_REQ4。通常の read と effect: 別の名前空間なら NS_REQ5。
 //   - 直に書いた「状態.操作」は、受け付けない（RES_REQ4）。
@@ -125,7 +123,7 @@ func (a *analyzer) lowerImplicitCalls(s *symbol, d *ast.DecoratorDecl, dec *ir.D
 	a.checkDEC26(s, d)
 }
 
-// checkDEC27 は DEC_REQ27（main/spec/check.hozo「デコレータが運ぶ `implicit calls`」）: implicit read fn（implicit effect fn）の相手 callee を
+// checkDEC27 は DEC_REQ27: implicit read fn（implicit effect fn）の相手 callee を
 // implicit calls に書いたデコレータ dec の付け先が、read fn（effect fn）だけでない。位置は、その要素の名前。Related に、相手の宣言。
 func (a *analyzer) checkDEC27(s *symbol, dec *ir.Decorator, callee *symbol, want ir.DecoratorTarget, wantText string, n ast.QualifiedName) {
 	only := len(dec.Targets) > 0
@@ -141,7 +139,7 @@ func (a *analyzer) checkDEC27(s *symbol, dec *ir.Decorator, callee *symbol, want
 		Related = []diag.Related{related(callee.nameSpan, "%s %s の宣言", callee.kind, callee.fqn)}
 }
 
-// checkDEC26 は DEC_REQ26（main/spec/grammar.hozo「decorator の宣言」）: implicit calls の節を、本体のある decorator fn か、付け先に
+// checkDEC26 は DEC_REQ26: implicit calls の節を、本体のある decorator fn か、付け先に
 // 関数（op、read fn、effect fn）とその引数（param）でないものを並べた for の形に、書いた。位置は、最初の implicit calls の節の頭の implicit。
 func (a *analyzer) checkDEC26(s *symbol, d *ast.DecoratorDecl) {
 	var first *ast.ImplicitCallsClause

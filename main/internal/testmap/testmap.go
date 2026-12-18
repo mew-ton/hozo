@@ -1,5 +1,5 @@
-// Package testmap は、テストの対応表（plugins/language/spec/plugin-protocol.hozo「テストの対応表」）の形の確かめと、カバレッジの
-// 「実行された行」との突き合わせ（main/spec/cli.hozo の confirmTests の手順の 2 と 5）。
+// Package testmap は、テストの対応表の形の確かめと、カバレッジの
+// 「実行された行」との突き合わせ。
 //
 // 言語も、カバレッジの形も、知らない: 対応表は、トランスパイラが emit の応答に足したファイルで、実行された行は、基底の
 // プラグインが direction "coverage" で返したもの。診断は作らない（main/internal/app が、結果から作る）。
@@ -24,7 +24,7 @@ func IsMap(path string) bool {
 }
 
 // Parse は、emit の応答のファイル file を、トランスパイラ transpiler の対応表として読む。files は、同じ応答の files の
-// path の集まり。約束の形（plugins/language/spec/plugin-protocol.hozo「テストの対応表」）でなければ error（PLG_REQ3 の文面。ID は付けない）:
+// path の集まり。約束の形でなければ error（PLG_REQ3 の文面。ID は付けない）:
 // 名前のトランスパイラが違う、JSON のオブジェクトでない、tests が配列でない、要素に name / file / lines のどれかがない、
 // 型が違う、lines が行の範囲（start と end。1 以上の整数で、始まり ≦ 終わり）でない、name が空か重なる、file が files にない。
 // 知らない項目は、読まない。
@@ -112,7 +112,7 @@ type Test struct {
 	protocol.RequiredTest
 }
 
-// Label は、テストを名指す文字列 `<トランスパイラの名前>: <テストの名前>`（main/spec/cli.hozo の confirmTests）。
+// Label は、テストを名指す文字列 `<トランスパイラの名前>: <テストの名前>`。
 func (t Test) Label() string { return t.Transpiler + ": " + t.Name }
 
 // Status は、求めるテスト一つの、突き合わせの結果。
@@ -127,7 +127,7 @@ const (
 	Unmeasured
 )
 
-// Match は、求めるテスト tests を、実行された行 covered と突き合わせる（main/spec/cli.hozo の confirmTests の手順の 5）。戻り値は tests と
+// Match は、求めるテスト tests を、実行された行 covered と突き合わせる。戻り値は tests と
 // 同じ長さ、同じ順。covered に、どのテストのものでもないファイルがあっても、何も言わない。同じ path が二度あれば、
 // 行の範囲を合わせて見る。
 func Match(tests []Test, covered []protocol.CoveredFile) []Status {

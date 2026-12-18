@@ -12,7 +12,7 @@ type shown struct {
 	how string // 見せ方（「引数の型」など）
 }
 
-// checkExports は NS_REQ6（main/spec/check.hozo「op の宣言と本体」の「export」）: export の宣言が見せる宣言に、export がない。
+// checkExports は NS_REQ6: export の宣言が見せる宣言に、export がない。
 // 診断は、export のない宣言ごとに一つで、位置は、その宣言。メッセージには、最初に見つけた見せ方を示す。
 func checkExports(ix *index, comp *computer, r *reporter) {
 	need := map[string]shown{}
@@ -86,7 +86,7 @@ func checkExports(ix *index, comp *computer, r *reporter) {
 			addState(ir.Val(rd.State), by, "read "+name+" が読む状態 "+ir.Val(rd.State)+" の型")
 		}
 	}
-	// addBody は、本体が名指しする宣言を数える（決定 LANG_ADR404）
+	// addBody は、本体が名指しする宣言を数える
 	addBody := func(refs BodyRefs, by string) {
 		for _, o := range refs.Ops {
 			add(o, by, "本体が呼ぶ op")
@@ -139,7 +139,7 @@ func checkExports(ix *index, comp *computer, r *reporter) {
 					for _, e := range o.Signature.Exceptions {
 						add(e, by, "例外")
 					}
-					// op の名前空間の外から見た署名が足す例外（デコレータの outer throws。main/spec/check.hozo「Sig(O, v)」）
+					// op の名前空間の外から見た署名が足す例外（デコレータの outer throws）
 					for _, e := range comp.signature(o, ix.namespaceOf(o.Name)+"\x00").Exceptions {
 						add(e, by, "外から見た例外")
 					}
@@ -283,7 +283,7 @@ func checkExports(ix *index, comp *computer, r *reporter) {
 	}
 }
 
-// BodyRefs は、デコレータの本体が名指しする宣言（main/spec/check.hozo「op の宣言と本体」の「export」の「本体が名指しするもの」）:
+// BodyRefs は、デコレータの本体が名指しする宣言:
 // 本体の IR が FQN で持つもの。どれも、書かれた順で、重複は、ない。
 type BodyRefs struct {
 	Ops        []string       // 呼ぶ op の FQN

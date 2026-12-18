@@ -68,7 +68,7 @@ func (p *parser) atName() bool { return p.at(token.Ident) || p.at(token.Qualifie
 // atContextual は tok が指定の文脈キーワードかを返す。
 func (p *parser) atContextual(word string) bool { return p.at(token.Ident) && p.tok().Text == word }
 
-// atTypeWord は tok が、型の位置の語 word（核の型と形の名前。main/spec/grammar.hozo「予約語」「型」）かを返す。
+// atTypeWord は tok が、型の位置の語 word（核の型と形の名前）かを返す。
 // 字句としては Ident で、型の位置でだけ、この読み方をする。
 func (p *parser) atTypeWord(word string) bool { return p.at(token.Ident) && p.tok().Text == word }
 
@@ -131,7 +131,7 @@ func (p *parser) fail(span source.Span, message string) {
 	panic(bailout{})
 }
 
-// failLiteral はリテラルが 64 ビットに収まらない誤り（LIT_REQ1。main/spec/types.hozo「診断」）を記録して回復へ抜ける。
+// failLiteral はリテラルが 64 ビットに収まらない誤り（LIT_REQ1）を記録して回復へ抜ける。
 func (p *parser) failLiteral(span source.Span, message string) {
 	p.diags = append(p.diags, codedError("LIT_REQ1", span, message))
 	panic(bailout{})
@@ -223,7 +223,7 @@ func (p *parser) skip() {
 	}
 }
 
-// --- ファイルと宣言（main/spec/grammar.hozo「ファイルと宣言」） ---
+// --- ファイルと宣言 ---
 
 // parseDecls は until（EOF か "}"）まで宣言を読む。誤った宣言は読み飛ばし、読めた宣言だけを返す。
 func (p *parser) parseDecls(until token.Kind) []ast.Decl {
@@ -248,7 +248,7 @@ func (p *parser) parseDecls(until token.Kind) []ast.Decl {
 
 // parseExported は、export の付いた宣言を読む。tok は export。
 //
-// export を書ける宣言と位置は、main/spec/grammar.hozo「ファイルと宣言」。それ以外は SYN_REQ3。
+// export を書けない宣言や位置は SYN_REQ3。
 func (p *parser) parseExported(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator, marks coreMarks) ast.Decl {
 	export := p.advance().Span
 	if p.at(token.Op) {
@@ -315,7 +315,7 @@ func (p *parser) parseDecl() ast.Decl {
 		p.fail(p.tok().Span, "ドキュメンテーションコメントはデコレータの前に置く")
 	}
 	if !p.at(token.Namespace) && !p.at(token.Bind) {
-		// 説明のコメントの中の、デコレータのタグは、宣言の前の適用と、同じ（main/spec/grammar.hozo「ドキュメンテーションコメント」）
+		// 説明のコメントの中の、デコレータのタグは、宣言の前の適用と、同じ
 		decorators = docDecorators(doc, decorators)
 	}
 	if p.at(token.Export) {
@@ -351,7 +351,7 @@ func (p *parser) parseDecl() ast.Decl {
 		d.Extern = p.opMarks(marks)
 		return d
 	case token.Op:
-		// なくした書き方: op f()、op fn f()（main/spec/grammar.hozo「関数の宣言」）
+		// なくした書き方: op f()、op fn f()
 		p.failOldFnHead()
 	case token.Exception:
 		return p.parseException(start, doc, decorators)
@@ -376,7 +376,7 @@ func (p *parser) parseDecl() ast.Decl {
 		}
 	}
 	// `condition C of T;` はなくした書き方で、宣言の頭の識別子 condition は、今の書き方を示して誤りにする
-	// （condition は予約語ではない。main/spec/grammar.hozo「classify」「決めたこと」）。
+	// （condition は予約語ではない）。
 	if p.atContextual("condition") {
 		p.fail(p.tok().Span, "condition の宣言は書けない。両側に名前を付けた classify で書く（classify C of T { <成り立つ側>; <成り立たない側>; }。main/spec/grammar.hozo「classify」）")
 	}
@@ -387,8 +387,7 @@ func (p *parser) parseDecl() ast.Decl {
 	return nil
 }
 
-// parseImplicit は、頭に implicit を付けた宣言を読む（main/spec/grammar.hozo「関数の宣言」「op」「exception / effect / read」
-// 「decorator の宣言」。決定 LANG_ADR430、LANG_ADR281）: implicit fn、implicit read fn、implicit effect fn、implicit decorator fn。
+// parseImplicit は、頭に implicit を付けた宣言を読む: implicit fn、implicit read fn、implicit effect fn、implicit decorator fn。
 func (p *parser) parseImplicit(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator, marks coreMarks) ast.Decl {
 	implicit := p.advance().Span
 	switch p.tok().Kind {
@@ -415,7 +414,7 @@ func (p *parser) parseImplicit(start source.Offset, doc *ast.DocComment, decorat
 	return o
 }
 
-// checkImplicitDecorator は implicit decorator fn の決まり（main/spec/grammar.hozo「decorator の宣言」）: decorator fn であり、
+// checkImplicitDecorator は implicit decorator fn の決まり: decorator fn であり、
 // 本体と包んだ関数の引数を持たない。破れば SYN_REQ3。
 func (p *parser) checkImplicitDecorator(d *ast.DecoratorDecl, implicit source.Span) {
 	d.Implicit = true
@@ -468,7 +467,7 @@ func (p *parser) parseImplicitEffect(start source.Offset, doc *ast.DocComment, d
 }
 
 // expectFn は、関数の種類の語（read、effect）の後ろの fn を読む。なくした書き方（read r()、effect e(): 種類の語の直後に名前）は、
-// 新しい書き方をメッセージで示して SYN_REQ3 にする（main/spec/grammar.hozo「関数の宣言」）。
+// 新しい書き方をメッセージで示して SYN_REQ3 にする。
 func (p *parser) expectFn(kind string) {
 	if p.at(token.Fn) {
 		p.advance()
@@ -482,7 +481,7 @@ func (p *parser) expectFn(kind string) {
 }
 
 // failOldFnHead は、宣言の頭の op を、新しい書き方を示して誤りにする: op f() は fn f()、op fn f() も fn f()
-// （種類を書かない fn が op。main/spec/grammar.hozo「関数の宣言」）。
+// （種類を書かない fn が op）。
 func (p *parser) failOldFnHead() {
 	op := p.tok().Span
 	if p.peek(1).Kind == token.Fn {
@@ -507,14 +506,14 @@ func (p *parser) parseLeadingDoc() *ast.DocComment {
 	return doc
 }
 
-// coreMarks は核の印（main/spec/grammar.hozo「decorator の宣言」の CoreMark）の範囲。書かれていなければ nil。
+// coreMarks は核の印の範囲。書かれていなければ nil。
 type coreMarks struct {
 	repeatable *source.Span
 	entry      *source.Span
 	hint       *source.Span
 	// external は、なくした印 @external（SYN_REQ3 にして、読み進める。その宣言の throws は、outer throws として読む）。
 	external *source.Span
-	// extern は op の核の印 @extern（main/spec/grammar.hozo「op」の OpMark。決定 LANG_ADR444）。
+	// extern は op の核の印 @extern。
 	extern *ast.ExternMark
 }
 
@@ -543,7 +542,7 @@ func (m *coreMarks) each(f func(mark string, span source.Span)) {
 	}
 }
 
-// parseDecorators はデコレータの適用の列を読む（main/spec/grammar.hozo「デコレータの適用」）。
+// parseDecorators はデコレータの適用の列を読む。
 // "@repeatable"、"@entry"、"@hint" は核の印なので列には入れず、その範囲を返す（なくした "@external" も、ここで拾う）。印の後ろは、もう一つの印か "decorator" で
 // なければ誤り。同じ印を二度書いても誤り。
 func (p *parser) parseDecorators() ([]*ast.Decorator, coreMarks) {
@@ -589,7 +588,7 @@ func (p *parser) opMarks(marks coreMarks) *ast.ExternMark {
 	return marks.extern
 }
 
-// parseExternMark は op の核の印 @extern の「(」から「)」までを読む（main/spec/grammar.hozo「op」の OpMark）。引数は文字列一つ。
+// parseExternMark は op の核の印 @extern の「(」から「)」までを読む。引数は文字列一つ。
 // 印の後ろは op の宣言の頭（export fn か fn）でなければ、同じ印を二度書けば、SYN_REQ3。
 func (p *parser) parseExternMark(start source.Offset, marks *coreMarks) {
 	if !p.at(token.LParen) {
@@ -624,7 +623,7 @@ func (p *parser) atCoreMark() bool {
 	return next.Kind == token.Ident && (coreMarkNames[next.Text] || next.Text == "extern")
 }
 
-// parseArgs は "( Arg, ... )" を読む。名前で渡す引数の後ろに位置で渡す引数は書けない（main/spec/grammar.hozo「決めたこと」）。
+// parseArgs は "( Arg, ... )" を読む。名前で渡す引数の後ろに位置で渡す引数は書けない。
 func (p *parser) parseArgs() []*ast.Arg {
 	p.expect(token.LParen)
 	args := []*ast.Arg{}
@@ -716,7 +715,7 @@ func (p *parser) parseNamespace(start source.Offset, doc *ast.DocComment) *ast.N
 	return ns
 }
 
-// parseBind は BindDecl = "bind" Ident "to" QualifiedName "." ( "*" | "**" ) ";" を読む（main/spec/grammar.hozo「bind」）。
+// parseBind は BindDecl = "bind" Ident "to" QualifiedName "." ( "*" | "**" ) ";" を読む。
 func (p *parser) parseBind(start source.Offset) *ast.BindDecl {
 	p.expect(token.Bind)
 	b := &ast.BindDecl{Name: p.parseIdent()}
@@ -737,7 +736,7 @@ func (p *parser) parseBind(start source.Offset) *ast.BindDecl {
 	return b
 }
 
-// parseModel は ModelDecl を読む（main/spec/grammar.hozo「model」）。
+// parseModel は ModelDecl を読む。
 //
 //	ModelDecl = [ "export" ] "model" Ident [ "extends" QualifiedName ] ModelBody ;
 //
@@ -778,7 +777,7 @@ const (
 
 // parseModelBody は ModelBody = "{" ( { Member } | Index ) "}" を読む。誤ったメンバーは読み飛ばし、読めたものを残す。
 //
-// 本体に書けるのは、Member の並びか、Index 一つの、どちらか（main/spec/grammar.hozo「model」）: Index と Member を混ぜる、
+// 本体に書けるのは、Member の並びか、Index 一つの、どちらか: Index と Member を混ぜる、
 // Index を二つ書く、その場で書く model に Index を書く、は誤り。誤りのあった Index も、最初の一つは残す。
 func (p *parser) parseModelBody(place indexPlace) *ast.ModelBody {
 	start := p.expect(token.LBrace).Span.Start
@@ -834,10 +833,9 @@ func (p *parser) parseMembers(parseOne func()) (dropped bool) {
 // Index には、デコレータも DocComment も付けられない（model の宣言に付ける）。キーの名前は FieldName なので予約語も書ける
 // （`[decorator: string]: string;`）。
 //
-// フィールドの名前は FieldName なので予約語も書ける（`op: string;`。main/spec/grammar.hozo「識別子」）。
+// フィールドの名前は FieldName なので予約語も書ける（`op: string;`）。
 // メンバーの頭の override は、直後が ":" ならフィールドの名前、そうでなければ Override の頭。
-// フィールドの既定値（`page: int = 1`）はなくした書き方で、型の直後の "=" は、今の書き方を示して誤りにする
-// （main/spec/grammar.hozo「model」「決めたこと」）。
+// フィールドの既定値（`page: int = 1`）はなくした書き方で、型の直後の "=" は、今の書き方を示して誤りにする。
 func (p *parser) parseMember() (*ast.Field, *ast.Override, *ast.Index) {
 	doc := p.parseLeadingDoc()
 	start := p.tok().Span.Start
@@ -898,7 +896,7 @@ func (p *parser) failFieldDefault(name ast.Ident) {
 	p.fail(p.tok().Span, fmt.Sprintf("フィールド %s に既定値は書けない。値がないときに何を入れるかは、境界のデコレータで言う（@http.default(値)、@cli.default(値)。main/spec/grammar.hozo「model」）", name.Name))
 }
 
-// parseScalar は ScalarDecl を読む（main/spec/grammar.hozo「scalar」）。
+// parseScalar は ScalarDecl を読む。
 //
 //	ScalarDecl = [ "export" ] "scalar" Ident "extends" Type ";"
 //	           | [ "export" ] "ambient" "scalar" Ident [ "extends" Type ] ";" ;
@@ -922,7 +920,7 @@ func (p *parser) parseScalar(start source.Offset, doc *ast.DocComment, decorator
 	return s
 }
 
-// parseUnion は UnionDecl = [ "export" ] "union" Ident "{" { UnionMember } "}" を読む（main/spec/grammar.hozo「union」）。
+// parseUnion は UnionDecl = [ "export" ] "union" Ident "{" { UnionMember } "}" を読む。
 func (p *parser) parseUnion(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.UnionDecl {
 	p.expect(token.Union)
 	u := &ast.UnionDecl{Doc: doc, Decorators: decorators, Name: p.parseIdent(), Members: []*ast.UnionMember{}}
@@ -975,7 +973,7 @@ func (p *parser) parseArmType() *ast.ArmType {
 	return a
 }
 
-// parseState は StateDecl = "state" Ident ":" Type ";" を読む（main/spec/grammar.hozo「state」）。
+// parseState は StateDecl = "state" Ident ":" Type ";" を読む。
 func (p *parser) parseState(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.StateDecl {
 	p.expect(token.State)
 	s := &ast.StateDecl{Doc: doc, Decorators: decorators, Name: p.parseIdent()}
@@ -986,8 +984,8 @@ func (p *parser) parseState(start source.Offset, doc *ast.DocComment, decorators
 	return s
 }
 
-// parseException は ExceptionDecl = [ "export" ] "exception" Ident [ "(" OpParam { "," OpParam } ")" ] ( ";" | ":" Type Block ) を読む
-// （main/spec/grammar.hozo「exception / effect / read」）。引数は例外の作り方で、引数がなければ括弧を書かない（`exception X();` は誤り）。
+// parseException は ExceptionDecl = [ "export" ] "exception" Ident [ "(" OpParam { "," OpParam } ")" ] ( ";" | ":" Type Block ) を読む。
+// 引数は例外の作り方で、引数がなければ括弧を書かない（`exception X();` は誤り）。
 // 形（`: T`）と本体は、両方を書く。本体のない `exception X: T;` は、なくした書き方として、引数で書くか、本体を書くことを
 // メッセージで示して SYN_REQ3 にする。
 func (p *parser) parseException(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.ExceptionDecl {
@@ -1018,7 +1016,7 @@ func (p *parser) parseException(start source.Offset, doc *ast.DocComment, decora
 	return e
 }
 
-// parseAmbient は AmbientDecl = "ambient" Ident ":" Type ";" を読む（main/spec/grammar.hozo「ambient」）。値は、書けない。
+// parseAmbient は AmbientDecl = "ambient" Ident ":" Type ";" を読む。値は、書けない。
 func (p *parser) parseAmbient(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.AmbientDecl {
 	p.expect(token.Ambient)
 	a := &ast.AmbientDecl{Doc: doc, Decorators: decorators, Name: p.parseIdent()}
@@ -1032,7 +1030,7 @@ func (p *parser) parseAmbient(start source.Offset, doc *ast.DocComment, decorato
 	return a
 }
 
-// parseFnType は、関数の「)」の後ろの「:」と、戻り値を読む（main/spec/grammar.hozo「関数の宣言」の FnType の頭）。
+// parseFnType は、関数の「)」の後ろの「:」と、戻り値を読む（FnType の頭）。
 //
 //	":" ( ReturnType { 節 } | 節 { 節 } )
 //
@@ -1060,8 +1058,8 @@ func (p *parser) parseFnType(head string) *ast.ReturnType {
 	return p.parseReturnType()
 }
 
-// failStateTouchingClause は、read fn と effect fn に書けない節を、誤りにする: read fn の throws、catches、on
-// （main/spec/grammar.hozo「関数の宣言」の表。main/spec/check.hozo「状態に触れるもの」）。effect fn の throws は、書ける。
+// failStateTouchingClause は、read fn と effect fn に書けない節を、誤りにする: read fn の throws、catches、on。
+// effect fn の throws は、書ける。
 func (p *parser) failStateTouchingClause(kind, name, want string) {
 	switch p.tok().Kind {
 	case token.Throws, token.Catches:
@@ -1077,8 +1075,8 @@ func (p *parser) failStateTouchingClause(kind, name, want string) {
 	}
 }
 
-// parseEffect は EffectDecl = "effect" FnHead ":" [ ReturnType ] [ EffectThrows ] "effects" ( BuiltinEffect [ RowClause ] | Transition ) ";" を読む
-// （main/spec/grammar.hozo「関数の宣言」「exception / effect / read」）。引数がなくても括弧を書く。戻り値は、書いたものを、そのまま持つ
+// parseEffect は EffectDecl = "effect" FnHead ":" [ ReturnType ] [ EffectThrows ] "effects" ( BuiltinEffect [ RowClause ] | Transition ) ";" を読む。
+// 引数がなくても括弧を書く。戻り値は、書いたものを、そのまま持つ
 // （void のほかは TYPE_REQ17。意味の解析が出す）。
 // 宛先の QualifiedName の最後の要素が StateOp なら BuiltinEffect、そうでなければ Transition（状態か、状態の分類の、遷移）。
 // 行の遷移（RowClause）は BuiltinEffect の後ろにだけ書ける。
@@ -1124,9 +1122,9 @@ func (p *parser) parseEffect(start source.Offset, doc *ast.DocComment, decorator
 	return e
 }
 
-// parseEffectThrows は EffectThrows = "throws" ExcRef { "," ExcRef } を読む（main/spec/grammar.hozo「exception / effect / read」）。
-// 効果が投げる例外。関係の節（prevents effects、keeps effects）は書けない: 投げたとき、その効果は、いつも、起きていない
-// （main/spec/check.hozo「read と効果」）。節は、一つだけ。
+// parseEffectThrows は EffectThrows = "throws" ExcRef { "," ExcRef } を読む。
+// 効果が投げる例外。関係の節（prevents effects、keeps effects）は書けない: 投げたとき、その効果は、いつも、起きていない。
+// 節は、一つだけ。
 func (p *parser) parseEffectThrows(name string) *ast.ThrowsClause {
 	start := p.expect(token.Throws).Span.Start
 	c := &ast.ThrowsClause{Exceptions: p.parseNameList("throws")}
@@ -1141,7 +1139,7 @@ func (p *parser) parseEffectThrows(name string) *ast.ThrowsClause {
 }
 
 // atTransitionTarget は、効果の宛先が、状態の遷移（Transition）の頭か: 名前の最後の要素が StateOp でなく、直後が as。
-// 最後の要素が post / put / delete の名前は、いつも「状態.操作」として読む（main/spec/grammar.hozo「exception / effect / read」）。
+// 最後の要素が post / put / delete の名前は、いつも「状態.操作」として読む。
 func (p *parser) atTransitionTarget() bool {
 	if !p.atName() || p.peek(1).Kind != token.As {
 		return false
@@ -1156,7 +1154,7 @@ func (p *parser) atTransitionTarget() bool {
 	return true
 }
 
-// parseRowClause は行の遷移を読む（main/spec/grammar.hozo「exception / effect / read」）。
+// parseRowClause は行の遷移を読む。
 //
 //	RowClause = "as" ( RowCase | "else" ) ;
 //	RowCase   = QualifiedName ;      (* 分類の名前 "." ケースの名前 *)
@@ -1199,8 +1197,8 @@ func (p *parser) parseRowCase() ast.QualifiedName {
 	return p.parseQualifiedName()
 }
 
-// parseRead は ReadDecl = "read" FnHead ":" [ ReturnType ] "reads" QualifiedName ";" を読む
-// （main/spec/grammar.hozo「関数の宣言」「exception / effect / read」）。引数がなくても括弧を書く。戻り値は、書いたものを、そのまま持つ
+// parseRead は ReadDecl = "read" FnHead ":" [ ReturnType ] "reads" QualifiedName ";" を読む。
+// 引数がなくても括弧を書く。戻り値は、書いたものを、そのまま持つ
 // （省いた形、void、never は TYPE_REQ17。意味の解析が出す）。reads の後ろは状態の名前一つで、操作は書かない。
 func (p *parser) parseRead(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.ReadDecl {
 	p.expect(token.Read)
@@ -1276,8 +1274,7 @@ func (p *parser) parseCaseList(what, example, section string) []ast.Ident {
 	}
 }
 
-// parseStateOpRef は "状態.操作" を読む。字句では一つの QualifiedName なので、最後の要素を StateOp として切り出す
-// （main/spec/grammar.hozo「exception / effect / read」）。
+// parseStateOpRef は "状態.操作" を読む。字句では一つの QualifiedName なので、最後の要素を StateOp として切り出す。
 func (p *parser) parseStateOpRef() ast.StateOpRef {
 	if !p.at(token.QualifiedName) {
 		p.failExpected("「状態.操作」（操作は post / put / delete）")
@@ -1302,7 +1299,7 @@ func (p *parser) parseStateOpRef() ast.StateOpRef {
 	return ref
 }
 
-// parseClassify は ClassifyDecl = [ "export" ] "classify" Ident "of" ClassifySubject "{" { ClassifyCase } "}" を読む（main/spec/grammar.hozo「classify」）。
+// parseClassify は ClassifyDecl = [ "export" ] "classify" Ident "of" ClassifySubject "{" { ClassifyCase } "}" を読む。
 func (p *parser) parseClassify(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.ClassifyDecl {
 	p.expect(token.Classify)
 	c := &ast.ClassifyDecl{Doc: doc, Decorators: decorators, Name: p.parseIdent(), Cases: []*ast.ClassifyCase{}}
@@ -1361,7 +1358,7 @@ func (p *parser) parseClassifyCase() *ast.ClassifyCase {
 }
 
 // parseCaseTyping は CaseTyping = Type "as" ( Type | "else" | "none" ) を読む。as の前は対象（宣言の of の後ろと同じに書く）。
-// as の後ろの else は、型の代わりに「残り」を言い（main/spec/check.hozo「残りのケース」）、none は「値がない」を言う（同「ない側のケース」）。
+// as の後ろの else は、型の代わりに「残り」を言い、none は「値がない」を言う。
 func (p *parser) parseCaseTyping() *ast.CaseTyping {
 	start := p.tok().Span.Start
 	if p.at(token.Any) && p.peek(1).Kind == token.Exception {
@@ -1412,7 +1409,7 @@ func (p *parser) parseClassifySubject() []ast.Type {
 	}
 }
 
-// parseDecoratorDecl は DecoratorDecl を読む（main/spec/grammar.hozo「decorator の宣言」）。
+// parseDecoratorDecl は DecoratorDecl を読む。
 //
 //	DecoratorDecl = { CoreMark } [ "export" ] "decorator" "fn" DecoratorName Params [ ":" DecoratorClause { DecoratorClause } ] ( ";" | Block )
 //	              | { CoreMark } [ "export" ] "decorator" DecoratorName [ Params ] "for" Target { "," Target } ";"
@@ -1421,7 +1418,7 @@ func (p *parser) parseClassifySubject() []ast.Type {
 //	DecoratorClause = ThrowsClause | CatchesClause | DecoReadsClause | DecoEffectsClause ;
 //	ThrowsClause    = [ "outer" ] "throws" ExcRef { "," ExcRef } { Relation } ;
 //
-// デコレータの名前は DecoratorName なので予約語も書ける（`decorator default(…)`。main/spec/grammar.hozo「識別子」）。
+// デコレータの名前は DecoratorName なので予約語も書ける（`decorator default(…)`）。
 // reads / effects の節は op の節と同じ形で、同じ構文木（ReadsClause / EffectsClause）にする。
 func (p *parser) parseDecoratorDecl(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator, marks coreMarks) *ast.DecoratorDecl {
 	p.expect(token.Decorator)
@@ -1503,7 +1500,7 @@ func (p *parser) parseDecoratorDecl(start source.Offset, doc *ast.DocComment, de
 		return d
 	}
 	forSpan := p.advance().Span
-	// 付ける先の並び: Target { "," Target }。"|" は、なくした書き方（main/spec/grammar.hozo「decorator の宣言」）:
+	// 付ける先の並び: Target { "," Target }。"|" は、なくした書き方:
 	// 区切りが "," であることをメッセージで示して SYN_REQ3 にし、"," として読み進める
 	d.For = append(d.For, p.parseTarget())
 	for {
@@ -1546,7 +1543,7 @@ func (p *parser) parseDecoratorDecl(start source.Offset, doc *ast.DocComment, de
 	return d
 }
 
-// parseDecoratorFnTail は decorator fn の「)」の後ろを読む（main/spec/grammar.hozo「decorator の宣言」）。
+// parseDecoratorFnTail は decorator fn の「)」の後ろを読む。
 //
 //	[ ":" DecoratorClause { DecoratorClause } ] ( ";" | Block )
 //
@@ -1632,8 +1629,8 @@ func (p *parser) parseOldDecoratorClauses(d *ast.DecoratorDecl) {
 //
 // 残りの引数（RestParam）は最後に一つだけ書け、型は渡す値一つの型で、? も [] も付けない（文法で閉じる）。
 //
-// fnParams が true なら、decorator fn の FnParams: 最初の引数に、包んだ関数の引数（WrappedParam = Ident ":" "fn"）を書ける
-// （main/spec/grammar.hozo「デコレータの本体」）。それを、二つ目の戻り値で返す（なければ nil）。Params には、入れない。
+// fnParams が true なら、decorator fn の FnParams: 最初の引数に、包んだ関数の引数（WrappedParam = Ident ":" "fn"）を書ける。
+// それを、二つ目の戻り値で返す（なければ nil）。Params には、入れない。
 // 型の位置の fn は、そこにしか書けない: ほかの引数、残りの引数、for の形のデコレータの引数に書けば、SYN_REQ3。
 func (p *parser) parseParams(fnParams bool) ([]*ast.Param, *ast.WrappedParam) {
 	p.expect(token.LParen)
@@ -1816,10 +1813,9 @@ func (p *parser) parseTarget() *ast.Target {
 func (p *parser) atCaseKind() bool { return p.at(token.Case) }
 
 // parseCaseKind は CaseKind = "case" [ "of" ( "any" | "never" | Type ) ] を読む（分類のケース）。
-// case は case of any の省略。of の後ろの型は、型として読む（分類の名前も、型の名前として読み、名前の解決が分ける。
-// main/spec/grammar.hozo「decorator の宣言」）。
+// case は case of any の省略。of の後ろの型は、型として読む（分類の名前も、型の名前として読み、名前の解決が分ける）。
 //
-// 型で絞る形の対象に、省略可能な型（いちばん外が ? か nullable<…>）は、書けない（決定 LANG_ADR281）。
+// 型で絞る形の対象に、省略可能な型（いちばん外が ? か nullable<…>）は、書けない。
 // 引数の種類（param が true。any の後ろ）では、いちばん後ろの ? を、引数を省ける印として読み（CaseKind.Optional）、対象の型から外す。
 // 付ける先（for の後ろ）には、省ける印がないので、SYN_REQ3。
 func (p *parser) parseCaseKind(param bool) *ast.CaseKind {
@@ -1861,7 +1857,7 @@ func optionalAtTop(t ast.Type) bool {
 }
 
 // failClassifyKind は、any の後ろの classify（引数の種類としての、分類そのものは、まだ、書けない）と、for の後ろの、
-// なくした書き方（classify … case）: 新しい書き方を、示す（main/spec/grammar.hozo「decorator の宣言」）。for の後ろの classify は、
+// なくした書き方（classify … case）: 新しい書き方を、示す。for の後ろの classify は、
 // 後ろが case / of / 名前でなければ、付ける先（parseTarget）。
 func (p *parser) failClassifyKind() {
 	p.fail(p.tok().Span, "分類そのもの（classify）を、引数の種類（any classify）には、まだ、書けない。分類のケースは、case of any（省略して case）、case of never、case of 分類の名前 と書く（classify … case は、なくした書き方。main/spec/grammar.hozo「decorator の宣言」）")
@@ -1879,7 +1875,7 @@ func (p *parser) parseThrowsClause() *ast.ThrowsClause {
 }
 
 // parseRelation は Relation = ( "prevents" | "keeps" ) "effects" を読む。
-// 目的語は `effects` だけで、効果の名前は書けない（main/spec/grammar.hozo「決めたこと」）。
+// 目的語は `effects` だけで、効果の名前は書けない。
 func (p *parser) parseRelation() *ast.Relation {
 	start := p.tok().Span.Start
 	r := &ast.Relation{}
@@ -1924,7 +1920,7 @@ func (p *parser) parseCatchesClause() *ast.CatchesClause {
 }
 
 // parseNameList は節の並び QualifiedName { "," QualifiedName } を読む。clause は節の頭の語（throws / catches / effects / reads）。
-// 区切りはどの節も ","（main/spec/grammar.hozo「op」）。要素の後ろに "|" が来たら（なくした書き方）、区切りが "," であることを
+// 区切りはどの節も ","。要素の後ろに "|" が来たら（なくした書き方）、区切りが "," であることを
 // メッセージで示して SYN_REQ3 にし、"," として読み進める。
 func (p *parser) parseNameList(clause string) []ast.QualifiedName {
 	names := []ast.QualifiedName{p.parseQualifiedName()}
@@ -1939,10 +1935,10 @@ func (p *parser) parseNameList(clause string) []ast.QualifiedName {
 	}
 }
 
-// parseOp は OpDecl を読む（main/spec/grammar.hozo「op」）。
+// parseOp は OpDecl を読む。
 //
 //	OpDecl = [ "export" ] FnHead [ ":" ( ReturnType { OpClause } | OpClause { OpClause } ) ] ( ";" | Block ) ;
-//	FnHead = "fn" Ident OpParams ;                              （main/spec/grammar.hozo「関数の宣言」）
+//	FnHead = "fn" Ident OpParams ;
 //
 // export は parseDecl が読む。
 func (p *parser) parseOp(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.OpDecl {
@@ -1983,8 +1979,7 @@ func (p *parser) parseOp(start source.Offset, doc *ast.DocComment, decorators []
 	return o
 }
 
-// parseEffectsClause は "effects" EffectElem { "," EffectElem } を読む（main/spec/grammar.hozo「op」の OpClause と、
-// 「decorator の宣言」の DecoEffectsClause）。要素が効果の名前か、直に書いた「状態.操作」かは、名前の解決が決める。
+// parseEffectsClause は "effects" EffectElem { "," EffectElem } を読む（OpClause と、「decorator の宣言」の DecoEffectsClause）。要素が効果の名前か、直に書いた「状態.操作」かは、名前の解決が決める。
 func (p *parser) parseEffectsClause() *ast.EffectsClause {
 	start := p.expect(token.Effects).Span.Start
 	c := &ast.EffectsClause{Effects: p.parseNameList("effects")}
@@ -1992,7 +1987,7 @@ func (p *parser) parseEffectsClause() *ast.EffectsClause {
 	return c
 }
 
-// parseCallsClause は "calls" CallTarget { "," CallTarget } を読む（main/spec/grammar.hozo「op」の OpClause。決定 LANG_ADR444）。
+// parseCallsClause は "calls" CallTarget { "," CallTarget } を読む。
 func (p *parser) parseCallsClause() *ast.CallsClause {
 	start := p.expect(token.Calls).Span.Start
 	c := &ast.CallsClause{Calls: p.parseNameList("calls")}
@@ -2005,7 +2000,7 @@ func (p *parser) atImplicitCalls() bool {
 	return p.atContextual("implicit") && p.peek(1).Kind == token.Calls
 }
 
-// parseImplicitCallsClause は "implicit" "calls" CallTarget { "," CallTarget } を読む（main/spec/grammar.hozo「decorator の宣言」）。
+// parseImplicitCallsClause は "implicit" "calls" CallTarget { "," CallTarget } を読む。
 func (p *parser) parseImplicitCallsClause() *ast.ImplicitCallsClause {
 	implicit := p.advance().Span
 	p.expect(token.Calls)
@@ -2014,8 +2009,7 @@ func (p *parser) parseImplicitCallsClause() *ast.ImplicitCallsClause {
 	return c
 }
 
-// parseReadsClause は "reads" ReadElem { "," ReadElem } を読む（main/spec/grammar.hozo「op」の OpClause と、
-// 「decorator の宣言」の DecoReadsClause）。要素が read の名前か、直に書いた状態の名前かは、名前の解決が決める。
+// parseReadsClause は "reads" ReadElem { "," ReadElem } を読む（OpClause と、「decorator の宣言」の DecoReadsClause）。要素が read の名前か、直に書いた状態の名前かは、名前の解決が決める。
 func (p *parser) parseReadsClause() *ast.ReadsClause {
 	start := p.expect(token.Reads).Span.Start
 	c := &ast.ReadsClause{Reads: p.parseNameList("reads")}
@@ -2058,14 +2052,14 @@ func (p *parser) parseReturnType() *ast.ReturnType {
 	return &ast.ReturnType{Span: t.NodeSpan(), Type: t}
 }
 
-// --- 型（main/spec/grammar.hozo「型」） ---
+// --- 型 ---
 
 // parseType は Type = TypePrefix { "[" "]" | "?" } を読む。形の語（list<T> / nullable<T> / single<T>）は
 // 型の別の書き方で、どの型の位置にも書ける。
 func (p *parser) parseType() ast.Type {
 	start := p.tok().Span.Start
 	var t ast.Type
-	// 型の位置では、要素が一つの名前が、核の型と形の名前なら、いつも、その型（名前の解決を通らない。main/spec/grammar.hozo「型」）
+	// 型の位置では、要素が一つの名前が、核の型と形の名前なら、いつも、その型（名前の解決を通らない）
 	word := ""
 	if p.at(token.Ident) && token.IsTypeName(p.tok().Text) {
 		word = p.tok().Text
@@ -2087,18 +2081,18 @@ func (p *parser) parseType() ast.Type {
 		p.fail(p.tok().Span, "never は op の戻り値の型と、override のなくす印にだけ書ける（main/spec/grammar.hozo「型」）")
 	case p.at(token.Ident), p.at(token.QualifiedName):
 		if p.tok().Kind == token.Ident && p.tok().Text == "Record" && p.peek(1).Kind == token.Less {
-			// なくした書き方（main/spec/grammar.hozo「model」「決めたこと」）
+			// なくした書き方
 			p.fail(p.tok().Span, "Record<K, V> という書き方はなくなった。キーが決まっていない構造は、インデックスの model を宣言して、その名前を書く（model 名前 { [キーの名前: K]: V; }。main/spec/grammar.hozo「model」）")
 		}
 		n := &ast.NamedType{Name: p.parseQualifiedName()}
 		if p.at(token.Less) {
-			// なくした書き方（main/spec/grammar.hozo「型」「決めたこと」）
+			// なくした書き方
 			p.fail(p.tok().Span, fmt.Sprintf("%s<T> という書き方はなくなった。分類のケースで絞り込んだ型は、T on %s と書く（<> は、list<T>、nullable<T>、single<T> だけのもの。main/spec/grammar.hozo「型」）", n.Name.String(), n.Name.String()))
 		}
 		n.Span = p.spanFrom(start)
 		t = n
 	case p.at(token.String), p.at(token.Int), p.at(token.Float), p.at(token.True), p.at(token.False):
-		// リテラルの型（main/spec/grammar.hozo「型」の LiteralType）: その値だけを持つ型
+		// リテラルの型: その値だけを持つ型
 		lit := p.parseLiteral()
 		t = &ast.LiteralType{Span: lit.Span, Lit: lit}
 	case p.at(token.Duration):
@@ -2130,7 +2124,7 @@ func (p *parser) parseType() ast.Type {
 	}
 }
 
-// parseOnType は OnType = "on" CaseRef { "|" CaseRef } を読む（main/spec/grammar.hozo「型」）: 分類のケースで絞り込んだ型 T on C.K。
+// parseOnType は OnType = "on" CaseRef { "|" CaseRef } を読む: 分類のケースで絞り込んだ型 T on C.K。
 // of は、on の前までに読んだ型で、start は、その頭。on の後ろには、[] も ? も続けない。
 func (p *parser) parseOnType(start source.Offset, of ast.Type) ast.Type {
 	t := &ast.OnType{Of: of, OnSpan: p.expect(token.On).Span}
@@ -2169,7 +2163,7 @@ func onTypeListEnd(k token.Kind) bool {
 	return false
 }
 
-// --- 配線（main/spec/grammar.hozo「配線」） ---
+// --- 配線 ---
 
 // parseBlock は Block = "{" { Stmt } "}" を読む。誤った文は次の ";" まで読み飛ばし、読めた文を残す。
 func (p *parser) parseBlock() *ast.Block {
@@ -2183,7 +2177,7 @@ func (p *parser) parseBlock() *ast.Block {
 	return b
 }
 
-// end は End = [ ";" ] を読む。";" を省けるのは、直前の字句が "}" のときだけ（main/spec/grammar.hozo「配線」）。
+// end は End = [ ";" ] を読む。";" を省けるのは、直前の字句が "}" のときだけ。
 func (p *parser) end() {
 	if p.got(token.Semicolon) {
 		return
@@ -2194,7 +2188,7 @@ func (p *parser) end() {
 	p.expect(token.Semicolon)
 }
 
-// parseStmt は文を一つ読む（main/spec/grammar.hozo「配線」の Stmt）。名前を並べた空の val は、名前ごとの文になるので、並びを返す。
+// parseStmt は文を一つ読む。名前を並べた空の val は、名前ごとの文になるので、並びを返す。
 // arm が真なら、disjoint の、文の一つのアーム（ArmStmt）: val の宣言と return は書けない。
 //
 //	Stmt = ValDecl | Assign | Collect | "return" Expr End | Call End | Match End | Disjoint End | [ "disjoint" ] For End ;
@@ -2418,7 +2412,7 @@ func (p *parser) parseAtom() ast.Atom {
 	return &ast.Coalesce{Span: p.spanFrom(start), Value: value, Fallback: fallback}
 }
 
-// atCoalesce は、今の字句と次の字句が、間を空けない二つの "?"（"??"）か（main/spec/grammar.hozo「配線」の Atom）。
+// atCoalesce は、今の字句と次の字句が、間を空けない二つの "?"（"??"）か。
 // 間を空けた "? ?" は、"??" ではない（読み進めた先で、構文エラーになる）。
 func (p *parser) atCoalesce() bool {
 	next := p.peek(1)
@@ -2444,7 +2438,7 @@ func (p *parser) parsePrimary() ast.Atom {
 	return nil
 }
 
-// parseListLit は ListLit = "[" [ Atom { "," Atom } [ "," ] ] "]" を読む（main/spec/grammar.hozo「配線」）。
+// parseListLit は ListLit = "[" [ Atom { "," Atom } [ "," ] ] "]" を読む。
 func (p *parser) parseListLit() *ast.ListLit {
 	start := p.expect(token.LBracket).Span.Start
 	l := &ast.ListLit{Items: []ast.Atom{}}
@@ -2506,7 +2500,7 @@ func (p *parser) parseMatch() *ast.Match {
 		m.Subject = p.parseAtom()
 	}
 	p.expect(token.By)
-	// by の後ろの、要素が一つの list / nullable は、いつも、標準の分類（その名前の分類は、宣言できない。main/spec/grammar.hozo「型」）
+	// by の後ろの、要素が一つの list / nullable は、いつも、標準の分類（その名前の分類は、宣言できない）
 	switch {
 	case p.atTypeWord("list"), p.atTypeWord("nullable"):
 		t := p.advance()
@@ -2568,7 +2562,7 @@ func (p *parser) parseThrow() *ast.Throw {
 	return t
 }
 
-// parseTry は Try を読む（main/spec/grammar.hozo「配線」）。
+// parseTry は Try を読む。
 //
 //	Try        = "try" Block "catch" "(" Ident [ "by" QualifiedName ] ")" ( CatchBlock | CatchArms ) ;
 //	CatchBlock = "{" { Stmt } [ Throw ";" ] "}" ;
@@ -2620,7 +2614,7 @@ func (p *parser) parseTry() ast.Stmt {
 	return s
 }
 
-// parseThrowingBlock は、最後の文にだけ throw の文を書けるブロックを読む（main/spec/grammar.hozo「配線」の CatchBlock と ArmBlock）。
+// parseThrowingBlock は、最後の文にだけ throw の文を書けるブロックを読む（CatchBlock と ArmBlock）。
 // what は、誤りのメッセージに出す、ブロックの呼び名。
 //
 //	"{" { Stmt } [ Throw ";" ] "}"
@@ -2646,7 +2640,7 @@ func (p *parser) parseThrowingBlock(what string) *ast.Block {
 	return b
 }
 
-// atRecordLit は、今の字句 "{" が、レコードリテラルの始まりか（偽なら、アームのブロック。main/spec/grammar.hozo「配線」）:
+// atRecordLit は、今の字句 "{" が、レコードリテラルの始まりか（偽なら、アームのブロック）:
 // 次が "}" か、名前（予約語も）の後ろが ":"、","、"}" なら、レコードリテラル。
 func (p *parser) atRecordLit() bool {
 	next := p.peek(1)
@@ -2722,7 +2716,7 @@ func (p *parser) parseIdent() ast.Ident {
 	return ast.Ident{Span: t.Span, Name: t.Text}
 }
 
-// parseFieldName は FieldName = Ident | 予約語 を読む（main/spec/grammar.hozo「識別子」）。フィールド名を書く位置
+// parseFieldName は FieldName = Ident | 予約語 を読む。フィールド名を書く位置
 // （model のフィールド、override の後ろの名前、レコードリテラルのキー）で使う。QualifiedName なら誤り。
 func (p *parser) parseFieldName() ast.Ident {
 	if p.tok().Kind.IsKeyword() {
@@ -2759,7 +2753,7 @@ func (p *parser) parseQualifiedName() ast.QualifiedName {
 	return qn
 }
 
-// parseDecoratorName は DecoratorName = Ident | 予約語 を読む（main/spec/grammar.hozo「識別子」）。デコレータの宣言の名前の位置で使う。
+// parseDecoratorName は DecoratorName = Ident | 予約語 を読む。デコレータの宣言の名前の位置で使う。
 // QualifiedName なら誤り。
 func (p *parser) parseDecoratorName() ast.Ident {
 	if p.tok().Kind.IsKeyword() {
@@ -2776,7 +2770,7 @@ func (p *parser) parseDecoratorName() ast.Ident {
 	return ast.Ident{Span: t.Span, Name: t.Text}
 }
 
-// parseDecoratorRef は DecoratorRef = [ QualifiedName "." ] DecoratorName を読む（main/spec/grammar.hozo「識別子」）。
+// parseDecoratorRef は DecoratorRef = [ QualifiedName "." ] DecoratorName を読む。
 // デコレータを指す位置（適用の "@" の後ろ、別名の "=" の後ろ）の名前で、最後の要素にだけ予約語を書ける
 // （`@db.effects`、`@db.list`）。要素が一つで予約語のとき（`@effects`）は、その予約語の字句をそのまま名前として読む。
 // 構文木の形は QualifiedName と同じ。
@@ -2801,7 +2795,7 @@ func (p *parser) parseDecoratorRef() ast.QualifiedName {
 	return qn
 }
 
-// parsePath は Path = Ident { "." FieldName } を読む（main/spec/grammar.hozo「識別子」）。値を書く位置（Atom）の名前で、
+// parsePath は Path = Ident { "." FieldName } を読む。値を書く位置（Atom）の名前で、
 // 先頭は束縛か引数か状態の名前（Ident）、残りはその値のフィールド名なので予約語も書ける（`res.op`）。
 // 構文木の形は QualifiedName と同じ。
 func (p *parser) parsePath() ast.QualifiedName {
@@ -2826,7 +2820,7 @@ func splitName(t token.Token, file source.FileID) ast.QualifiedName {
 	return qn
 }
 
-// parseLiteral は Literal を読み、値に直す（main/spec/grammar.hozo「リテラル」）。
+// parseLiteral は Literal を読み、値に直す。
 func (p *parser) parseLiteral() *ast.Literal {
 	t := p.tok()
 	lit := &ast.Literal{Span: t.Span, Raw: t.Text}

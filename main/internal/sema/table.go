@@ -39,9 +39,9 @@ type namespace struct {
 	parent   *namespace
 	children map[string]*namespace
 	syms     map[string]*symbol // 名前 → 宣言（併合後）
-	order    []*symbol          // 出現順（plugins/language/spec/ir-spec.hozo「原則」）。落とした宣言は含まない
+	order    []*symbol          // 出現順。落とした宣言は含まない
 	declared bool
-	// description は namespace ブロックの直前の DocComment。複数あれば最初のもの（plugins/language/spec/ir-spec.hozo「Program」）。
+	// description は namespace ブロックの直前の DocComment。複数あれば最初のもの。
 	description *ir.Doc
 	// borrowed は、description が、別のプロジェクトから読んだブロックのものか。
 	borrowed bool
@@ -76,16 +76,15 @@ type symbol struct {
 
 	state lowerState
 	decl  building
-	// synthesized はこの宣言が合成した model（plugins/language/spec/ir-spec.hozo「正規化」）。Program ではこの宣言の直後に置く。
+	// synthesized はこの宣言が合成した model。Program ではこの宣言の直後に置く。
 	synthesized []building
 	// derivedDone は `is X omit` の展開が済んだか（finalizeDerived）。
 	derivedDone bool
-	// overloads は、表に残ったデコレータの宣言（名前の表の側）が持つ、同じ名前で付け先ごとに並べた宣言の列（自分を先頭に含む。
-	// 決定 LANG_ADR281、main/spec/resolve.hozo「名前空間の併合と重複」）。並べた宣言がなければ nil。
+	// overloads は、表に残ったデコレータの宣言（名前の表の側）が持つ、同じ名前で付け先ごとに並べた宣言の列（自分を先頭に含む）。並べた宣言がなければ nil。
 	overloads []*symbol
 }
 
-// buildTable はすべてのファイルから名前空間の表を作る（main/spec/resolve.hozo「名前空間の併合と重複」）。
+// buildTable はすべてのファイルから名前空間の表を作る。
 // 先に、語彙のファイルが宣言した名前空間を集める（RES_REQ8 が、ファイルの順によらないように）。
 func (a *analyzer) buildTable() {
 	a.vocabNS = map[string]source.FileID{}
@@ -117,8 +116,8 @@ func (a *analyzer) collectVocabNamespaces(prefix string, decls []ast.Decl, file 
 	}
 }
 
-// vocabOwner は、名前空間 fqn が、語彙の名前空間か、その下なら、いちばん外側の、語彙の名前空間の FQN を返す
-// （main/spec/vocab.hozo「語彙の名前空間」）。そうでなければ ""。
+// vocabOwner は、名前空間 fqn が、語彙の名前空間か、その下なら、いちばん外側の、語彙の名前空間の FQN を返す。
+// そうでなければ ""。
 func (a *analyzer) vocabOwner(fqn string) string {
 	owner := ""
 	for v := range a.vocabNS {
@@ -138,7 +137,7 @@ func (a *analyzer) collectDecls(ns *namespace, decls []ast.Decl, file source.Fil
 		case *ast.NamespaceDecl:
 			child := a.declareNamespace(ns, d, file)
 			inner := closed
-			// RES_REQ8（main/spec/resolve.hozo「名前空間の併合と重複」）: 語彙の名前空間と、その下には、仕様から、宣言も、名前空間も、足せない。
+			// RES_REQ8: 語彙の名前空間と、その下には、仕様から、宣言も、名前空間も、足せない。
 			// 宣言は、表には登録する（その宣言を使う所に、RES_REQ1 を重ねない）
 			if !closed && !a.isVocab(file) {
 				if owner := a.vocabOwner(child.fqn); owner != "" {
@@ -238,7 +237,7 @@ func (a *analyzer) declare(ns *namespace, d ast.Decl, file source.FileID) {
 	}
 }
 
-// overloadable は、同じ名前の宣言 s を、表に残った prev（と、それに並べた宣言）に並べられるか（Rule.RES_REQ6。決定 LANG_ADR281）:
+// overloadable は、同じ名前の宣言 s を、表に残った prev（と、それに並べた宣言）に並べられるか（Rule.RES_REQ6）:
 // どちらもデコレータの宣言で、名前付きのデコレータでなく、付け先が、並べたどの宣言とも、一つも重ならない。
 func (a *analyzer) overloadable(prev, s *symbol) bool {
 	if prev.kind != kindDecorator || s.kind != kindDecorator || prev.external != s.external || prev.vocab != s.vocab {
@@ -298,7 +297,7 @@ func (s *symbol) rank() int {
 }
 
 // errorAtDecl は、宣言 s についての診断を出す。位置は、s の名前。s が、別のプロジェクトから読んだ宣言なら、設定のファイル
-// （main/spec/resolve.hozo「名前空間の併合と重複」）で、Related は持たない。
+// で、Related は持たない。
 func (a *analyzer) errorAtDecl(code string, s, other *symbol, format string, args ...any) {
 	if s.external {
 		a.diags = append(a.diags, diag.Diagnostic{Severity: diag.Error, Code: code, File: a.opts.ConfigFile,
@@ -317,7 +316,7 @@ func (a *analyzer) projectDir(s *symbol) string {
 	return a.fs.Path(s.file)
 }
 
-// checkNearDuplicate は、main/spec/diagnostics/rule.hozo の Rule.RES_REQ11 と、その断り方の例外
+// checkNearDuplicate は、RES_REQ11 と、その断り方の例外
 // DeclarationNamesDifferOnlyByCase。どちらの宣言も、表に残す。
 func (a *analyzer) checkNearDuplicate(ns *namespace, s *symbol) {
 	folded := foldName(s.name)
@@ -339,7 +338,7 @@ func foldName(name string) string {
 	return strings.ToLower(strings.ReplaceAll(name, "_", ""))
 }
 
-// reportDuplicate は RES_REQ6 / NS_REQ3（main/spec/resolve.hozo「診断」）。位置はユーザーのファイルの側、両方ユーザーなら後の方。
+// reportDuplicate は RES_REQ6 / NS_REQ3。位置はユーザーのファイルの側、両方ユーザーなら後の方。
 // 読む側の宣言と、別のプロジェクトから読んだ宣言なら、読む側の宣言。二つの相手から読んだ宣言なら、設定のファイル（errorAtDecl）。
 // 報告した側を落とし、もう一方を表に残す。
 func (a *analyzer) reportDuplicate(prev, s *symbol) {
@@ -375,7 +374,7 @@ func (a *analyzer) replaceSymbol(prev, s *symbol) {
 	prev.ns.order = append(order, s)
 }
 
-// vocabSource は語彙のファイルの出どころ（どのプラグインか）。hozoc が同梱する語彙は、ない（main/spec/vocab.hozo「読み込み」）。
+// vocabSource は語彙のファイルの出どころ（どのプラグインか）。hozoc が同梱する語彙は、ない。
 func (a *analyzer) vocabSource(f source.FileID) string {
 	p := a.fs.Path(f)
 	if strings.HasPrefix(p, "hozo:plugin/") {
@@ -388,7 +387,7 @@ func (a *analyzer) vocabSource(f source.FileID) string {
 	return "語彙のファイル " + p
 }
 
-// collectBind は bind を解決して Binds に足す（main/spec/resolve.hozo「位置ごとに受け付ける種類」の bind）。
+// collectBind は bind を解決して Binds に足す。
 // 表がそろってから解決するので、ここでは順番だけを記録し lowerAll で解決する。
 func (a *analyzer) collectBind(ns *namespace, d *ast.BindDecl, file source.FileID) {
 	a.pendingBinds = append(a.pendingBinds, pendingBind{ns: ns, decl: d})
@@ -434,7 +433,7 @@ func unionVariantOf(u *ast.UnionDecl) ir.UnionVariant {
 	return ir.UnionSet
 }
 
-// qualify は名前空間の FQN と宣言名をつなぐ。グローバルなら宣言名だけ（plugins/language/spec/ir-spec.hozo「原則」）。
+// qualify は名前空間の FQN と宣言名をつなぐ。グローバルなら宣言名だけ。
 func qualify(ns, name string) string {
 	if ns == "" {
 		return name
@@ -443,7 +442,7 @@ func qualify(ns, name string) string {
 }
 
 // building は、解析の途中の宣言。組み立てている間は、ポインタ（*ir.Model など）で持って、後から書き込む。Program に入れるとき
-// （result）に、値にする（frozen）: Program の宣言は、値（plugins/language/spec/ir.hozo の union Decl のアーム）。
+// （result）に、値にする（frozen）: Program の宣言は、値（union Decl のアーム）。
 type building = any
 
 // frozen は、組み立て終えた宣言 b を、Program に入れる値にする。
@@ -521,7 +520,7 @@ type memberName struct {
 	span source.Span
 }
 
-// checkMemberNames は、main/spec/diagnostics/rule.hozo の Rule.RES_REQ12 と、その断り方の例外 MemberNamesDifferOnlyByCase を、
+// checkMemberNames は、RES_REQ12 と、その断り方の例外 MemberNamesDifferOnlyByCase を、
 // 一つの宣言の、同じ種類の名前の並びに当てる。what は、名前の種類（メッセージ用）。exact なら、まったく同じ名前も、ここで報告する
 // （ほかの要求が断る種類では false）。
 func (a *analyzer) checkMemberNames(what string, names []memberName, exact bool) {

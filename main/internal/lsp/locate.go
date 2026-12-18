@@ -39,7 +39,7 @@ func (s *server) declIndex(id source.FileID) []declEntry {
 		t.Span = span
 		entries = append(entries, declEntry{span: span, target: t})
 	}
-	// docTags はドキュメンテーションコメントの @param / @throws / @see の名前（main/spec/lsp.hozo の Requirement.Definition の表）を
+	// docTags はドキュメンテーションコメントの @param / @throws / @see の名前を
 	// 取り置く。sema の Ref には入らない（docs.go は resolveName で解決し、Ref を残さない）ので、ここで構文木と IR から
 	// 引く。@throws / @see の解決は宣言の索引が要るので、索引を納めた後に docRefIndex が行う。
 	var tags []pendingTag
@@ -109,7 +109,7 @@ func (s *server) declIndex(id source.FileID) []declEntry {
 					if m.Arm != nil {
 						add(m.Arm.Span, sema.Target{Kind: sema.TargetArm, Decl: fqn, Name: m.Arm.Name})
 						if m.Type != nil && m.Type.Body != nil {
-							// その場で書いた model のフィールド（plugins/language/spec/ir-spec.hozo「正規化」: <ユニオン>.<アーム> の Model）
+							// その場で書いた model のフィールド（<ユニオン>.<アーム> の Model）
 							inline := fqn + "." + m.Arm.Name
 							for _, f := range m.Type.Body.Fields {
 								add(f.Name.Span, sema.Target{Kind: sema.TargetField, Decl: inline, Name: f.Name.Name})
@@ -142,7 +142,7 @@ func (s *server) declIndex(id source.FileID) []declEntry {
 					params[p.Name.Name] = p.Name.Span
 				}
 				if wp := d.Wrapped; wp != nil {
-					// 包んだ関数の引数（main/spec/grammar.hozo「デコレータの本体」）。@param では、指せない（付ける側が書く引数では、ない）
+					// 包んだ関数の引数。@param では、指せない（付ける側が書く引数では、ない）
 					add(wp.Name.Span, sema.Target{Kind: sema.TargetDecoratorParam, Decl: fqn, Name: wp.Name.Name})
 				}
 				docTags(d.Doc, ns, fqn, params, sema.TargetDecoratorParam)
@@ -236,7 +236,7 @@ func contains(sp source.Span, off source.Offset) bool {
 	return sp.Start <= off && off <= sp.End
 }
 
-// targetAt はカーソル位置のトークンの解決先。参照（sema の Ref。main/spec/lsp.hozo の Requirement.Definition）を先に、
+// targetAt はカーソル位置のトークンの解決先。参照（sema の Ref）を先に、
 // 次にドキュメンテーションコメントのタグ（docRefIndex）、なければ宣言の名前（declIndex）を見る。同じ位置に複数あれば最も短い範囲のもの。
 func (s *server) targetAt(id source.FileID, off source.Offset) (sema.Target, source.Span, bool) {
 	var best *sema.Ref
@@ -279,7 +279,7 @@ func (s *server) targetAt(id source.FileID, off source.Offset) (sema.Target, sou
 	return best.Target, best.Span, true
 }
 
-// namespaceAt はカーソルを囲む名前空間の FQN（ホバーの「見ている名前空間」。main/spec/lsp.hozo の Requirement.Hover）。
+// namespaceAt はカーソルを囲む名前空間の FQN（ホバーの「見ている名前空間」）。
 // 名前空間の外ならグローバル（""）。
 func (s *server) namespaceAt(id source.FileID, off source.Offset) string {
 	var find func(decls []ast.Decl, ns string) string
@@ -298,8 +298,7 @@ func (s *server) namespaceAt(id source.FileID, off source.Offset) string {
 	return find(f.Decls, "")
 }
 
-// namespaceBlock は名前空間 fqn の最初のブロックの名前の位置（main/spec/lsp.hozo の Requirement.Definition の
-// 「名前空間なら、その名前空間の最初のブロックの名前」）。ファイルの順（plugins/language/spec/ir-spec.hozo「原則」）に探す。
+// namespaceBlock は名前空間 fqn の最初のブロックの名前の位置。ファイルの順に探す。
 // `namespace a.b { }` は a と a.b のどちらのブロックでもあり、a なら a のセグメントを返す。
 func (s *server) namespaceBlock(fqn string) (source.Span, bool) {
 	var find func(decls []ast.Decl, ns string) (source.Span, bool)
@@ -355,7 +354,7 @@ func namespaceIndex(res *sema.Result) map[string]string {
 }
 
 // resolveDocName はドキュメンテーションコメントの @throws / @see の名前を、名前空間 ns から見て宣言の FQN と
-// 名前の位置にする。修飾なしなら ns の宣言、次にグローバル（main/spec/resolve.hozo「手続き」の 1.5 / 1.6）。修飾ありなら
+// 名前の位置にする。修飾なしなら ns の宣言、次にグローバル。修飾ありなら
 // FQN そのもの、次に ns の下。
 func (s *server) resolveDocName(ns, name string) (string, source.Span, bool) {
 	candidates := []string{joinNS(ns, name), name}

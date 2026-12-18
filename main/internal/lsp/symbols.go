@@ -9,8 +9,8 @@ import (
 	"github.com/mew-ton/hozo/main/internal/syntax/ast"
 )
 
-// documentSymbols は textDocument/documentSymbol（main/spec/lsp.hozo の Requirement.DocumentSymbols）。構文木から
-// DocumentSymbol の木を作る（main/spec/lsp.hozo「機能と、本体への前提条件」: 宣言の一覧と入れ子は構文木から引く）。
+// documentSymbols は textDocument/documentSymbol。構文木から
+// DocumentSymbol の木を作る（宣言の一覧と入れ子は構文木から引く）。
 // 名前空間は Namespace、その中に宣言。種類の対応は同じケースの表。
 // プロジェクトにないファイルなら空の列。
 func (s *server) documentSymbols(p protocol.DocumentSymbolParams) []protocol.DocumentSymbol {
@@ -37,7 +37,7 @@ type symbolBuilder struct {
 }
 
 // text は節の元の文字列（detail に使う）。
-// subject は classify の対象（一つ以上。main/spec/grammar.hozo「classify」の ClassifySubject）。
+// subject は classify の対象（一つ以上）。
 func (b *symbolBuilder) subject(of []ast.Type) string {
 	parts := make([]string, 0, len(of))
 	for _, t := range of {
@@ -127,15 +127,15 @@ func (b *symbolBuilder) decls(decls []ast.Decl) []protocol.DocumentSymbol {
 			}
 			out = append(out, b.sym(d.Name.Name, protocol.SymbolVariable, d.Span, d.Name.Span, detail))
 		case *ast.ExceptionDecl:
-			// 引数のない例外は括弧を書かない（main/spec/grammar.hozo「exception / effect / read」）
+			// 引数のない例外は括弧を書かない
 			detail := ""
 			if len(d.Params) > 0 {
 				detail = b.params(d.Params)
 			}
 			out = append(out, b.sym(d.Name.Name, protocol.SymbolClass, d.Span, d.Name.Span, detail))
 		case *ast.EffectDecl:
-			// 宛先は組み込みの効果（effects s.post）か遷移（effects X as A -> B）のどちらか（main/spec/grammar.hozo「exception / effect / read」）。
-			// 「)」の後ろは、「:」で始める（同「関数の宣言」）。戻り値を書いていれば、書いたまま
+			// 宛先は組み込みの効果（effects s.post）か遷移（effects X as A -> B）のどちらか。
+			// 「)」の後ろは、「:」で始める。戻り値を書いていれば、書いたまま
 			detail := b.params(d.Params) + ":"
 			if d.Return != nil {
 				detail += " " + b.text(d.Return)
@@ -192,7 +192,7 @@ func (b *symbolBuilder) params(ps []*ast.OpParam) string {
 }
 
 // members は model の本体に書いたメンバー（Field と Override）を、書かれた順に子にする。構文木から引くので、
-// 継承した model が受け継いだフィールドは子にならない（main/spec/lsp.hozo の Requirement.DocumentSymbols）。
+// 継承した model が受け継いだフィールドは子にならない。
 func (b *symbolBuilder) members(body *ast.ModelBody) []protocol.DocumentSymbol {
 	type member struct {
 		start source.Offset

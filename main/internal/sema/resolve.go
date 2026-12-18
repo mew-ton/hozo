@@ -10,7 +10,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// accept は位置が受け付ける解決先の種類の集合（main/spec/resolve.hozo「位置ごとに受け付ける種類」）。
+// accept は位置が受け付ける解決先の種類の集合。
 type accept uint32
 
 const (
@@ -31,7 +31,7 @@ const (
 	acDecoParam // デコレータの宣言の引数（$param:）
 	acOpParam   // op の引数（デコレータの適用の引数。$param:）
 	acNamespace // 名前空間（bind の対象）
-	acAmbient   // ambient の宣言（配線の値の位置。main/spec/check.hozo「ambient」）
+	acAmbient   // ambient の宣言（配線の値の位置）
 	acStateOp   // 状態への操作（effects の要素に直に書いた「状態.操作」と、配線で直に呼ぶ「状態.操作(…)」。手続き 2 の表）
 
 	acAnyDecl = acModel | acScalar | acUnionArms | acUnionSet | acState | acException | acEffect | acRead | acClassify | acDecorator | acOp
@@ -68,13 +68,13 @@ type valueRef struct {
 	// path は書かれたパス（診断用）。先頭は束縛名か引数名か、状態を指す名前（修飾していれば名前空間も含む）。
 	path []string
 	typ  exprType
-	// root は起点の同一性: 束縛・引数なら "b:名前"、状態なら "s:FQN"。絞り込み（main/spec/types.hozo「アームの中の対象の型」）の照合に使う。
+	// root は起点の同一性: 束縛・引数なら "b:名前"、状態なら "s:FQN"。絞り込みの照合に使う。
 	root string
 	// fields は起点から辿ったフィールドの名前。起点そのものなら空。
 	fields []string
 	// state は起点が状態（配線の値の位置で名前で書いた状態）ならその宣言。束縛・引数なら nil。
 	state *symbol
-	// ambient は起点が ambient（main/spec/check.hozo「ambient」）ならその宣言。
+	// ambient は起点が ambientならその宣言。
 	ambient *symbol
 }
 
@@ -91,7 +91,7 @@ type resolveError struct {
 	candidates []string
 }
 
-// scope は位置 P の周りの名前（main/spec/resolve.hozo「スコープ」）。
+// scope は位置 P の周りの名前。
 type scope struct {
 	ns *namespace
 	// wiring は配線の中なら、その束縛と op の引数（手続き 1.1）。
@@ -103,7 +103,7 @@ type scope struct {
 	// asNamespace は bind の対象: セグメントが一つでも名前空間として解決する。
 	asNamespace bool
 	// values は配線の値の位置（Atom の Path）: 現在の名前空間の state を値として読め、state から先のセグメントは
-	// その値のフィールド（main/spec/resolve.hozo「手続き」2 の表）。
+	// その値のフィールド。
 	values bool
 }
 
@@ -136,7 +136,7 @@ type opParamInfo struct {
 	span source.Span
 }
 
-// resolve は名前を位置 P で解決し、失敗なら診断を出す（main/spec/resolve.hozo「手続き」）。
+// resolve は名前を位置 P で解決し、失敗なら診断を出す。
 func (a *analyzer) resolve(qn ast.QualifiedName, sc *scope, acc accept) (resolved, bool) {
 	r, err := a.resolveName(qn, sc, acc)
 	if err != nil {
@@ -257,7 +257,7 @@ func (a *analyzer) resolveHead(qn ast.QualifiedName, sc *scope, acc accept, refs
 			return resolved{kind: rDecl, sym: s}, rest, nil
 		}
 	}
-	// 1.7 RES_REQ1。なくした核の型の名前（Time、Duration）は、新しい語を示す（main/spec/resolve.hozo「手続き」の 1.7）
+	// 1.7 RES_REQ1。なくした核の型の名前（Time、Duration）は、新しい語を示す
 	msg := fmt.Sprintf("%s が見つからない", head.Name)
 	if now, ok := removedCoreTypes[head.Name]; ok {
 		msg += fmt.Sprintf("（核の型 %s は、%s に名前が変わった。main/spec/grammar.hozo「型」）", head.Name, now)
@@ -270,7 +270,7 @@ func (a *analyzer) resolveHead(qn ast.QualifiedName, sc *scope, acc accept, refs
 	}
 }
 
-// removedCoreTypes は、なくした核の型の名前と、今の語（決定 LANG_ADR259）。今は、ふつうの名前なので、
+// removedCoreTypes は、なくした核の型の名前と、今の語。今は、ふつうの名前なので、
 // 同じ名前の宣言があれば、それに解決する。なければ、RES_REQ1 のメッセージに、今の語を足す。
 var removedCoreTypes = map[string]string{"Time": "datetime", "Duration": "duration"}
 
@@ -345,7 +345,7 @@ func (a *analyzer) resolveInNamespace(ns *namespace, seg ast.Ident, sc *scope, a
 	}
 }
 
-// stateValue は配線の値の位置で名前で書いた状態（main/spec/check.hozo「状態の参照」）。型はその状態の型。
+// stateValue は配線の値の位置で名前で書いた状態。型はその状態の型。
 // 別の名前空間（かグローバル）の状態なら RES_REQ5。span は診断の位置。
 func (a *analyzer) stateValue(s *symbol, sc *scope, span source.Span) (*valueRef, *resolveError) {
 	if s.ns != sc.ns {
@@ -359,7 +359,7 @@ func (a *analyzer) stateValue(s *symbol, sc *scope, span source.Span) (*valueRef
 	return &valueRef{path: strings.Split(s.fqn, "."), typ: sc.narrowed(root, nil, typ), root: root, state: s}, nil
 }
 
-// ambientValue は、ambient を値として読む（main/spec/check.hozo「ambient」）。別の名前空間（かグローバル）の ambient は RES_REQ10。
+// ambientValue は、ambient を値として読む。別の名前空間（かグローバル）の ambient は RES_REQ10。
 func (a *analyzer) ambientValue(s *symbol, sc *scope, span source.Span) (*valueRef, *resolveError) {
 	if s.ns != sc.ns {
 		return nil, &resolveError{code: "RES_REQ10", span: span, msg: fmt.Sprintf("ambient %s は別の名前空間のもので、読めない（ambient を読めるのは、宣言した名前空間 %s の配線と、例外の本体だけ）", s.fqn, nsName(s.ns))}
@@ -373,7 +373,7 @@ func (a *analyzer) ambientValue(s *symbol, sc *scope, span source.Span) (*valueR
 }
 
 // resolveField は値の参照の次のセグメント: 型のフィールド（model か model の optional）。それ以外は RES_REQ3。
-// 絞り込まれた型（case）は元の型に戻してから辿る（main/spec/types.hozo「アームの中の対象の型」）。
+// 絞り込まれた型（case）は元の型に戻してから辿る。
 func (a *analyzer) resolveField(prev resolved, seg ast.Ident, sc *scope, refs *[]Ref) (resolved, *resolveError) {
 	v := prev.value
 	next := func(t exprType) *valueRef {
@@ -549,7 +549,7 @@ func stateOperation(name string) (ir.Operation, bool) {
 	return nil, false
 }
 
-// --- RES_REQ1 の候補（main/spec/resolve.hozo「診断」） ---
+// --- RES_REQ1 の候補 ---
 
 // candidates は、同じ種類で編集距離 2 以内の名前と、修飾なしで別の名前空間に同じ名前があればその FQN。
 // within が nil でなければ、その名前空間の中だけを探す（名前空間に続くセグメント）。
@@ -629,7 +629,7 @@ func editDistance(a, b string) int {
 	return prev[len(rb)]
 }
 
-// --- 位置ごとの accept（main/spec/resolve.hozo「位置ごとに受け付ける種類」） ---
+// --- 位置ごとの accept ---
 
 const (
 	// acTypePos は型の位置。classify のケースを書けるのは、絞り込んだ型 `T on C.K` の on の後ろだけ（型そのものの位置に
@@ -637,13 +637,11 @@ const (
 	acTypePos = acModel | acScalar | acUnionArms | acCase
 	// acThrowsPos は throws / catches の要素。デコレータの宣言の中では any exception の引数も（lowerExceptions が確かめる）。
 	acThrowsPos = acException | acUnionSet | acDecoParam
-	// acEffectsPos は effects の要素: 名前で書いた効果（effect、効果の union）か、直に書いた「状態.操作」
-	// （main/spec/resolve.hozo「effects の要素の読み分け」）。
+	// acEffectsPos は effects の要素: 名前で書いた効果（effect、効果の union）か、直に書いた「状態.操作」。
 	acEffectsPos = acEffect | acUnionSet | acStateOp
 	// acReadsPos は reads の要素: 名前で書いた read か、直に書いた状態。
 	acReadsPos = acRead | acState
-	// acCallPos は配線の呼び出しの名前: op、read、effect か、直に呼ぶ「状態.操作」
-	// （main/spec/resolve.hozo「呼び出しの読み分け」）。
+	// acCallPos は配線の呼び出しの名前: op、read、effect か、直に呼ぶ「状態.操作」。
 	acCallPos = acOp | acRead | acEffect | acStateOp
 	// acHaltsPos は halts の効果。デコレータの宣言の中では any effect の引数も。
 	acHaltsPos = acEffect | acDecoParam

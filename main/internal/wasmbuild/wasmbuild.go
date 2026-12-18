@@ -1,5 +1,5 @@
 // Package wasmbuild は、このリポジトリのプラグインを、WASM にビルドする（CONTRIBUTING.md「プラグインの WASM」）。hozoc が
-// 起動するのは WASM だけ（plugins/language/spec/plugin-protocol.hozo「マニフェスト」の wasm）で、WASM はリポジトリに入れないので、テストが、
+// 起動するのは WASM だけで、WASM はリポジトリに入れないので、テストが、
 // これで、自分で作る。hozoc 本体は、このパッケージを使わない。
 package wasmbuild
 

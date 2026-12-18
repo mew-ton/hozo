@@ -19,10 +19,10 @@ import (
 	protocol "github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
-// MatchTests は main/spec/cli.hozo の op matchTests（main/spec/cli.hozo の confirmTests の手順の 1〜6）: 検査を通った仕様から、テストの対応表を集め、
+// MatchTests は op matchTests: 検査を通った仕様から、テストの対応表を集め、
 // カバレッジの「実行された行」と突き合わせる。compiler.Leaves のメソッド。ファイルは書き出さない（置き場のファイルと、
 // カバレッジのファイルを、読むだけ）。hozoc は、テストを走らせず、カバレッジの形も知らない: 形を読むのは、単位の基底の
-// プラグイン（direction "coverage"。plugins/language/spec/plugin-protocol.hozo「coverage」）。checked は Check が返したもの（[App.CollectOutputs]
+// プラグイン（direction "coverage"）。checked は Check が返したもの（[App.CollectOutputs]
 // と同じ扱い）。
 func (a *App) MatchTests(ctx context.Context, in compiler.CoverageInput, checked compiler.CheckResult) (compiler.TestsResult, error) {
 	p := a.checked
@@ -90,7 +90,7 @@ func testsDiagnostic(code, file string, line int, message string) compiler.Diagn
 	return d
 }
 
-// staleOutputs は main/spec/cli.hozo の confirmTests の手順の 3: 対応表と、対応表が指すファイルのうち、置き場にないもの、集めたものと内容が
+// staleOutputs は 対応表と、対応表が指すファイルのうち、置き場にないもの、集めたものと内容が
 // 違うものごとに、TESTS_REQ2 を一つ（パスの辞書順）。
 func staleOutputs(pl *outputPlan) []compiler.Diagnostic {
 	want := map[string]bool{}
@@ -127,8 +127,8 @@ func basePlugin(p *project.Project, unit int) *hostplugin.Plugin {
 	return nil
 }
 
-// readCoverage は main/spec/cli.hozo の confirmTests の手順の 4: カバレッジのファイル path（相対パスの基準は作業ディレクトリ）を読み、対応表を
-// 持つ単位の基底のプラグインごとに direction "coverage" を送る（plugins/language/spec/plugin-protocol.hozo「coverage」）。戻り値の covered は、
+// readCoverage は カバレッジのファイル path（相対パスの基準は作業ディレクトリ）を読み、対応表を
+// 持つ単位の基底のプラグインごとに direction "coverage" を送る。戻り値の covered は、
 // プラグインの名前 → 実行された行。unusable は TESTS_REQ3。誤りは、プラグインの異常終了など（compiler.Crashed /
 // compiler.MalformedOutput / ConfigInvalid）。
 func (a *App) readCoverage(ctx context.Context, p *project.Project, pl *outputPlan, path string) (covered map[string][]protocol.CoveredFile, unusable []compiler.Diagnostic, err error) {
