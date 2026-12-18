@@ -10,7 +10,7 @@ import (
 
 // Build は仕様を検査し、プラグインから受け取ったファイルを書き出す。--no-emit なら、検査だけを行い、ファイルを書き出さない。
 //
-//   - --no-emit の表示は、検査の結果だけ: text は、warning と、数の行（0 errors, 0 warnings。main/spec/diagnostics.hozo「text（既定）」）。warning だけなら、
+//   - --no-emit の表示は、検査の結果だけ: text は、warning と、数の行（0 errors, 0 warnings）。warning だけなら、
 //     終了コードは 0。json は {"warnings": [...]}。written と removed は、出さない（いつも空）。--no-emit のない build は、warning と、
 //     written: <パス> / removed: <パス> の行（json は、warnings、written、removed）。
 //   - --no-emit と --dry-run を、両方書けば、--no-emit（書き出す予定も、表示しない）: build が、先に noEmit を見て、verify に入るので、
@@ -19,7 +19,7 @@ import (
 //   - hozo.toml がないとき: build --no-emit は、設定なしで検査する（check の手順の 1）。build は、書き出す単位がないので、CFG_REQ3 で
 //     ConfigInvalid（write の手順の 0）。
 //   - 古い名前: hozoc check と hozoc emit は、なくした。その名前で呼ばれたら、何もせずに、新しい書き方を標準エラーに示して、使い方の誤りの
-//     終了コード（64。main/spec/diagnostics.hozo「終了コード」）で終わる。示すのは、残りの引数を付けたもの: hozoc check --format json には
+//     終了コード（64）で終わる。示すのは、残りの引数を付けたもの: hozoc check --format json には
 //     hozoc build --no-emit --format json、hozoc emit --dry-run server には hozoc build --dry-run server。仕様にないコマンドの名前は、
 //     go-cli の Main には、知らないコマンドとしか見えないので、この案内は、Main の前で、手で書く。
 //
@@ -40,7 +40,7 @@ func (o *ops) Build(ctx context.Context, in BuildInput) (compiler.BuildResult, e
 }
 
 // WriteOrPreview は --no-emit の付いていない build: --dry-run なら、書き出す予定を見る。そうでなければ、書き出す。
-// build の、二つ目の分かれ道。二つのフラグを、一つの分類（verify、preview、write）にまとめる書き直し（spec/requirements.hozo「書き方の指針」）は、#136。
+// build の、二つ目の分かれ道。二つのフラグを、一つの分類（verify、preview、write）にまとめる書き直しは、#136。
 //
 // 引数:
 //   - in: コマンドの入力
@@ -68,7 +68,7 @@ func (o *ops) Tests(ctx context.Context, in TestsInput) (compiler.TestsResult, e
 	return o.hozoCompiler.ConfirmTests(ctx, compiler.CoverageInput{Config: in.Config, Coverage: in.Coverage, PluginPath: in.PluginPath, CacheDir: in.CacheDir})
 }
 
-// Lsp は言語サーバーとして標準入出力で動く（main/spec/lsp.hozo）。クライアントが exit を送るまで戻らない。
+// Lsp は言語サーバーとして標準入出力で動く（`hozo.lsp`）。クライアントが exit を送るまで戻らない。
 //
 // 引数:
 //   - in: コマンドの入力

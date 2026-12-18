@@ -1,6 +1,5 @@
-// Hozo 自身の仕様（決定 REPO_ADR51、MAIN_ADR1）。業務の流れの名前空間 hozo.flows と、hozoc の外の道具 hozo.toolchain。
-// 流れは、ユースケースの op（main/spec/cli.hozo の hozo.compiler の、@prd.usecase.of を付けた op）を、順に呼ぶ配線。
-// 出どころは、ide/docs/tools.md「仕事の流れ」「ユースケース」と、main/spec/cli.hozo の confirmTests。文書が言っている流れだけを、写してある。
+// 業務の流れ（`hozo.flows`）と hozoc 外の道具（`hozo.toolchain`）。
+// 各流れは `hozo.compiler` のユースケース op を順に呼ぶ配線。
 // ide/docs/ の文書は、消した（IDE の設計は、web/ide/spec/ で作り直している）。このファイルの ide/docs/ の名指しは、写した出どころの記録で、もう開けない。
 // どちらの名前空間も、hozo.toml の単位の対象ではない: コードには、ならない。
 
@@ -8,7 +7,7 @@
 namespace hozo.toolchain {
   /**
    * 生成されたテストを、プロジェクトのやり方で、カバレッジを取りながら走らせる（go test -coverprofile など）。
-   * hozoc は、テストを走らせない（main/spec/cli.hozo の confirmTests）。
+   * hozoc は、テストを走らせない（`hozo.compiler.confirmTests`）。
    *
    * @returns カバレッジのファイルの場所
    */
@@ -27,7 +26,7 @@ namespace hozo.flows {
   }
 
   /**
-   * 生成したテストが、走ったことを確かめる（main/spec/cli.hozo の confirmTests、spec/requirements.hozo「もとの考えと、Hozo が守るもの」）。
+   * 生成したテストが、走ったことを確かめる（`hozo.compiler.confirmTests`）。
    * 担い手は、枠を出して、テストと中身を書くのが、AI か、エンジニア。テストを走らせて、確かめるのが、利用者か、CI。
    *
    * @param in 書き出す対象
@@ -47,7 +46,7 @@ namespace hozo.flows {
   }
 
   /**
-   * 入った変更を、自動で検査する（ide/docs/tools.md「自動の検査（CLI）」）。担い手は、CI。
+   * 入った変更を、自動で検査する。担い手は、CI。
    *
    * @param in 検査する対象
    * @returns 検査の結果
@@ -76,8 +75,8 @@ namespace hozo.flows {
   }
 
   /**
-   * エンジニアが、文面を書く（ide/docs/tools.md「エンジニア（言語サーバー、VS Code 拡張、CLI）」）。
-   * 1 と 2 は、言語サーバーという入口（main/spec/lsp.hozo の hozo.lsp）から入る操作。3 と 4 は、CLI から入るユースケース。
+   * エンジニアが、文面を書く。
+   * 1 と 2 は、言語サーバーという入口（`hozo.lsp`）から入る操作。3 と 4 は、CLI から入るユースケース。
    *
    * @param workspace エディタで開いているプロジェクト
    * @param at 文面の中の、カーソルの位置
@@ -87,7 +86,7 @@ namespace hozo.flows {
   @prd.business.flow
   @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
   export fn writeSpec(workspace: hozo.operation.Workspace, at: hozo.operation.Cursor, in: hozo.compiler.EmitInput): Written {
-    // 1. 文面を書く。打っている間に、誤りを得る（名前の候補と、機械的な直しは、まだ、ない: main/spec/lsp.hozo「段階 4 の後」）
+    // 1. 文面を書く。打っている間に、誤りを得る（補完とクイックフィックスは未実装）
     val found = hozo.operation.diagnose(workspace);
     // 2. 文面の中を移る。名前から、宣言、説明へ（参照へ移るのは、まだ、ない）
     val place = hozo.operation.locate(workspace, at);
@@ -128,7 +127,7 @@ namespace hozo.flows {
   }
 
   /**
-   * 設計する人の、仕事の流れの、段 1〜4（ide/docs/tools.md「仕事の流れ」）。
+   * 設計する人の、仕事の流れの、段 1〜4。
    *
    * @param project 開くプロジェクト
    * @param prompt AI に言うこと
@@ -166,8 +165,8 @@ namespace hozo.flows {
   }
 
   /**
-   * 設計する人の、仕事の流れ（ide/docs/tools.md「仕事の流れ」）。どの段も、IDE の中で起きる。IDE は、まだ、ない: 呼んでいるのは、
-   * main/spec/ide.hozo に、設計として書いた操作（hozo.operation）と、チャットの AI（hozo.assistant。hozoc の外）。
+   * 設計する人の、仕事の流れ。どの段も、IDE の中で起きる。IDE は、まだ、ない: 呼んでいるのは、
+   * `hozo.operation` の操作と、チャットの AI（hozo.assistant。hozoc の外）。
    * 二つに分けてあるのは、一つの op の val の数の上限（WIRE_REQ6）のため。
    *
    * @param project 開くプロジェクト

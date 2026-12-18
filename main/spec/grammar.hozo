@@ -1,11 +1,10 @@
-// Hozo の字句・構文仕様（EBNF）（旧 main/docs/grammar.md の正本を移行）。
+// Hozo の字句・構文仕様（EBNF）。
 // パーサーは main/internal/syntax、予約語・核の型一致検証は main/internal/syntax/token/token_test.go。
-// 語彙 spec の書き方は plugins/design/spec/spec.hozo。
 
 namespace hozo.grammar {
   /**
    * `.hozo` の字句・予約語・宣言・関数・デコレータ・型・配線・ドキュメンテーションコメントの構文仕様（EBNF）。
-   * 意味検査は `main/spec/check.hozo`・`main/spec/types.hozo`・`main/spec/resolve.hozo` が担う。
+   * 意味検査は `hozo.spec.check`・`hozo.spec.types`・`hozo.spec.resolve` が担う。
    */
   @spec.contract
   export classify GrammarSpec of never {

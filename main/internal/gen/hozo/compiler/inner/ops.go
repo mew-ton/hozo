@@ -13,23 +13,23 @@ type Ops interface {
 	// 手順:
 	//
 	// 1. hozo.toml を読み、入っているプラグインのマニフェストを探して読み、各単位の transpilers の名前をトランスパイラに解決する
-	//    （main/spec/config.hozo「置き場と探し方」「単位」、plugins/language/spec/plugin-protocol.hozo「探索」）。探索が見るプロジェクトの外の場所は、入力の
+	//    。探索が見るプロジェクトの外の場所は、入力の
 	//    pluginPath（HOZO_PLUGIN_PATH）と、ホームディレクトリ（入力にはない。実装が、プロセスから受け取って渡す）。hozo.toml がなければ、設定なしで進む（作業ディレクトリを
 	//    ルートにし、sources は既定。プラグインは探さない）。設定とマニフェストの error は、CFG_REQ9 なら LanguageMismatch、それ以外は
-	//    ConfigInvalid（main/spec/config.hozo「診断」、plugins/language/spec/plugin-protocol.hozo「診断」）。
-	// 2. プラグインの語彙（main/spec/vocab.hozo「読み込み」）、sources のファイルの順に読み、解析する（main/spec/grammar.hozo）。
-	//    in は、読むファイルを変えない（main/spec/config.hozo「in」）。
-	// 3. 解決（main/spec/resolve.hozo）、正規化（plugins/language/spec/ir-spec.hozo）、計算と検査（main/spec/check.hozo）を行う。
+	//    ConfigInvalid。
+	// 2. プラグインの語彙、sources のファイルの順に読み、解析する。
+	//    in は、読むファイルを変えない。
+	// 3. 解決・正規化・計算と検査を行う。
 	// 4. 1〜3 に error が一つもなければ、プラグインに頼む。はじめに、語彙のプラグインごとに一回、direction "read" を送る（相手は
-	//    plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」: 仕様が使っている語彙のもの。単位がなくても、頼む）。その応答に error がなければ、
+	//    仕様が使っている語彙のもの。単位がなくても、頼む）。その応答に error がなければ、
 	//    使うプラグインごとに一回、direction "emit" を送る（相手と、受け持つ出力は、同「起動」）。どちらの応答も、返った errors を error の
 	//    診断として、warnings を warning の診断（コードは、要素の code。なければ PLG_REQ4）として、足す（同じ診断は、一度だけ。同「emit」）。語彙の使い方の誤り（HTTP_REQ11 など）と、
-	//    トランスパイラが返す誤り（GOHTTP_REQ13 など）は、ここで出る（決定 LANG_ADR57、LANG_ADR58）。返ったファイルは、書かない: 同じ実行の、
+	//    トランスパイラが返す誤り（GOHTTP_REQ13 など）は、ここで出る。返ったファイルは、書かない: 同じ実行の、
 	//    後の段（collectOutputs、matchTests）が使う。プラグインの異常終了は Crashed、形の違う応答は MalformedOutput。
 	// 5. error が一つでもあれば、例外（値は error と warning のすべて）。設定かマニフェストの error（CFG_REQ*、MAN_REQ*）が一つでもあれば
 	//    ConfigInvalid、ただし、それがすべて CFG_REQ9 なら LanguageMismatch。それ以外は CheckFailed。error がなければ CheckResult（warning）。
 	//
-	// 構文エラーのあるファイルも、読めた宣言は、解決と検査に進める。診断の順序は main/spec/diagnostics.hozo。
+	// 構文エラーのあるファイルも、読めた宣言は、解決と検査に進める。診断の順序は `hozo.diagnostics` 仕様に従う。
 	//
 	// 引数:
 	//   - in: 検査の入力
@@ -50,7 +50,7 @@ type Ops interface {
 	// 返すのは、warning だけの結果（written も removed も空）。プラグインは、起動しない。ファイルには触れない。
 	// hozo.toml がなければ、集めるものがなく、検査の warning だけを返す。
 	// 配線でなく葉なのは、この宣言を書いた当時、配線が、並びのリテラルも、並びの写しも書けなかったため。並びのリテラルは、言語に入った
-	// （決定 LANG_ADR297）。配線で書き直すのは、未決: #136。
+	// （配線での書き直しは未決: #136）。
 	//
 	// 引数:
 	//   - in: ユースケースの入力
@@ -70,7 +70,7 @@ type Ops interface {
 	// PlannedChanges は書き出す予定を、結果の形にする: written は、書く予定のファイルのパス（内容が同じで、書き直さないものも入る）。removed は、空
 	// （消すファイルは、今の生成したファイルを読まないと決まらないので、決めない）。ファイルには触れない。
 	// 配線でなく葉なのは、この宣言を書いた当時、配線が、並びのリテラルも、並びの写しも書けなかったため。並びのリテラルは、言語に入った
-	// （決定 LANG_ADR297）。配線で書き直すのは、未決: #136。
+	// （配線での書き直しは未決: #136）。
 	//
 	// 引数:
 	//   - plan: 書き出す予定
@@ -92,9 +92,9 @@ type Ops interface {
 	// 書き出しの手順（check の後）。1〜3 が collectOutputs（ファイルを集める）、5〜7 の、書くファイルと消すファイルを決めるところが
 	// outputChanges、書き出すところが syncOutputs。verify（検査だけ）は、1〜3 を、確かめるためだけに行い（verifyOutputs）、preview（書き出す
 	// 予定を見る）は、1〜3 の後、4 で終わる（plannedChanges）。出力（単位 U と、U が出力する名前空間 N の組）と、その置き場 Dir(U, N) は
-	// main/spec/config.hozo「単位の対象」「in」。一度の build が書き出す出力の集まりを、**書き出しの対象**と呼ぶ。書き出すファイルは、どれも
+	// 一度の build が書き出す出力の集まりを、**書き出しの対象**と呼ぶ。書き出すファイルは、どれも
 	// トランスパイラが返したもので、hozoc が自分で作るファイルは、出力先ごとの記録だけ。プラグインは、check の 4 で、一度、起動してあり、
-	// collectOutputs は、起動しない（plugins/language/spec/plugin-protocol.hozo「起動」: 一度の実行で、同じプラグインに、同じことを、二度、頼まない）。
+	// collectOutputs は、起動しない（一度の実行で同じプラグインに同じ要求を二度出さない）。
 	//
 	// 0. hozo.toml がなければ（設定なし）、verify は、集めるものがないので、検査の warning だけを返す（verifyOutputs）。preview と write は、
 	//    CFG_REQ3 で ConfigInvalid（collectOutputs）。
@@ -102,18 +102,18 @@ type Ops interface {
 	//    書き出しの対象（その名前空間を出力する、すべての単位の分。引数は、単位ではなく、名前空間を選ぶ）。n は、単位の namespace に書いた
 	//    名前である必要はない: n 自身がどの単位の対象でなくても、n の子孫を対象にする単位があれば、その出力が選ばれ、単位が名指しする
 	//    名前空間の子孫を n に書けば、その子孫の出力だけが選ばれる。引数 n について、仕様にある名前空間のうち、n と n の子孫のどれも、
-	//    どの単位の対象（main/spec/config.hozo「単位の対象」）でもなければ、UnknownNamespace（仕様にない名前を書いたときも、これに当たる）。
+	//    どの単位の対象でもなければ、UnknownNamespace（仕様にない名前を書いたときも、これに当たる）。
 	//    単位の対象ではあるが、in のせいで出力でない名前空間だけを選ぶ引数は、UnknownNamespace ではなく、何も書かずに、5 の後始末だけを行う。
 	// 2. 書き出しの対象の各出力 (U, N) について、U の transpilers の各トランスパイラの答え（check の 4 で受け取ったもの）から、files を集める
 	//    （順序は、単位の設定の順、名前空間の IR の順、transpilers に書いた順）。files の path の誤り（PLG_REQ1 / PLG_REQ2）と、テストの対応表の
-	//    誤り（PLG_REQ3）は、MalformedOutput（plugins/language/spec/plugin-protocol.hozo「応答の形」「診断」）。errors は、ここには、ない（一つでもあれば、check が
+	//    誤り（PLG_REQ3）は、MalformedOutput。errors は、ここには、ない（一つでもあれば、check が
 	//    CheckFailed で終わっている）。
 	// 3. すべての出力のファイルを集めてから、パスの重複を確かめる（CFG_REQ1 → OutputConflict）。
 	// 4. verify は、ここで終わり: written も removed も空で返す（置き場は、読まない）。preview も、ここで終わり: 書く予定のパスを written に
 	//    入れて返す（書かない。置き場は、読まないので、removed は、空）。
 	// 5. 書き出しの対象の各出力の <Dir(U, N)>/.hozoc-outputs.json（前回書いたパスの一覧。ルートからの相対パスの JSON の配列、辞書順）を読み、
 	//    今回書かないパスのファイルを消す。ファイルがなければ、何もしない。U の対象の名前空間が、in のせいで出力でなくなったとき
-	//    （main/spec/config.hozo「in」）も、その Dir(U, N) は、同じに扱う（前回のファイルを消す）。hozo.toml から単位を消した、または、namespace か
+	//    も、その Dir(U, N) は、同じに扱う（前回のファイルを消す）。hozo.toml から単位を消した、または、namespace か
 	//    out を変えた場合、前の出力先は、もう分からないので、消さない（手で消す）。
 	//    - 記録のパスに従って消すのは、その記録の持ち主の Dir(U, N) の下のファイルだけ。記録に、Dir(U, N) の下でないパス（.. で外へ出るもの、
 	//      絶対パス、ルートの中の別のディレクトリ、別の出力の Dir）が書かれていても、そのファイルは消さず、removed にも warning にも出さない。
@@ -121,13 +121,13 @@ type Ops interface {
 	//      書いたものではなく、記録が壊れているか、手で直されている。壊れた記録で、出力先の外や、プロジェクトの外のファイルを消さないための
 	//      規則。黙って無視するのは、単位を消したときの、前の出力先と同じ扱い（hozoc が持ち主だと言えないファイルには触れず、何も言わない）。
 	//    - 消したファイルのディレクトリが空になれば、Dir(U, N) の下の範囲で、そのディレクトリも消す（Go の基底の内側のフォルダ inner が
-	//      要らなくなったとき。plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「内側のフォルダと入口」）。
+	//      要らなくなったとき。GO_REQ2）。
 	// 6. ファイルを書く。内容が同じなら、書き直さない（written には入れる）。ディレクトリは作る。
 	// 7. .hozoc-outputs.json を書く。書くものが一つもない出力（どのトランスパイラも、ファイルを返さなかった）には作らず、前回のものが
 	//    あれば消す。
 	//
 	// - 書き出しの対象を絞っても、書き出す出力の内容は、すべてを対象にしたときと同じになる。どのトランスパイラも、一つの出力の答えを、
-	//   その出力の View だけから作り（plugins/language/spec/plugin-protocol.hozo「起動」）、ほかの出力の答えを要らないため。
+	//   その出力の View だけから作り、ほかの出力の答えを要らないため。
 	// - 書き出しの対象を絞っても、プラグインには、すべての出力を頼む（check の 4 が、すべての出力の診断を要る）。絞るのは、集めて、書き出す
 	//   ファイルだけ。対象でない出力の、path の誤り（PLG_REQ1 / PLG_REQ2 / PLG_REQ3）と、衝突（CFG_REQ1）は、見ない。
 	// - BuildResult.warnings は、check の warning（トランスパイラの warning を含む）。
@@ -155,9 +155,9 @@ type Ops interface {
 
 	// ConfirmTests は仕様を検査し、求めるテストが走ったかを、カバレッジと突き合わせて確かめる。テストは走らせない。
 	//
-	// 求めるテストは、テストを受け取る口が、ケースを受け取って走らせるテスト（plugins/language/spec/plugin-protocol.hozo「テストの対応表」）。hozoc は、
+	// 求めるテストは、テストを受け取る口が、ケースを受け取って走らせるテスト。hozoc は、
 	// テストを走らせない: 利用者（か CI）が、プロジェクトのやり方で、カバレッジを取りながらテストを走らせ、そのファイルの場所を渡す。
-	// 分かるのは「走ったか」までで、「通ったか」は、テストの実行の終了コードが言う（plugins/language/spec/test-conventions.hozo「担保すること」）。
+	// 分かるのは「走ったか」までで、「通ったか」は、テストの実行の終了コードが言う。
 	//
 	// 手順（check の後の、matchTests）:
 	//
@@ -168,7 +168,7 @@ type Ops interface {
 	// 3. 対応表と、対応表が指すファイルが、置き場にあり、集めたものと同じ内容であることを確かめる。ないか、違えば、ファイルごとに TESTS_REQ2
 	//    （置き場の出力が、今の仕様からのものでない。行が、合わない）。一つでもあれば、CoverageUnusable。
 	// 4. coverage のファイルを読み（相対パスの基準は、作業ディレクトリ）、対応表を持つ単位の基底のプラグインごとに、direction "coverage" を
-	//    送る（相手と、渡すものは、plugins/language/spec/plugin-protocol.hozo「coverage」）。次のどれかなら、TESTS_REQ3 で、一つでもあれば、CoverageUnusable:
+	//    送る。次のどれかなら、TESTS_REQ3 で、一つでもあれば、CoverageUnusable:
 	//    ファイルを読めない（一つ）。単位の基底のプラグインが [coverage] enabled でない（プラグインごとに一つ）。プラグインの応答が
 	//    recognized: false（プラグインごとに一つ）。
 	// 5. 求めるテストごとに、応答の、そのファイルの lines のどれかが、テストの lines の範囲と、一行でも重なれば、**走った**。重ならなければ、
@@ -179,9 +179,9 @@ type Ops interface {
 	//
 	// - 確かめられないこと: カバレッジを取った後に、hozoc build をやり直して、同じ内容でない出力を書いた場合、3 は、今の置き場を見るので、
 	//   通る。カバレッジは、前の出力の行を言っているので、突き合わせは、当てにならない。カバレッジと出力の、新しさは、比べない（ファイルの
-	//   時刻は、チェックアウトで変わる）。CI では、書き出しの後の一致（CONTRIBUTING.md「生成物の一致」）、テスト、hozoc tests を、この順に、
-	//   同じ作業ツリーで走らせる。見つける道は、作らない（決定 MAIN_ADR139。順を約束として書く作業: #313）。
-	// - カバレッジのファイルは、`--coverage` を繰り返して、一つ以上渡せる（決定 MAIN_ADR139。作業: #310）。
+	//   時刻は、チェックアウトで変わる）。CI では、書き出しの後の一致、テスト、hozoc tests を、この順に、
+	//   同じ作業ツリーで走らせる。見つける道は、作らない（順を約束として書く作業: #313）。
+	// - カバレッジのファイルは、`--coverage` を繰り返して、一つ以上渡せる（作業: #310）。
 	//
 	// 引数:
 	//   - in: ユースケースの入力
@@ -189,7 +189,7 @@ type Ops interface {
 	// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.OutputConflict, hozo.compiler.TestsNotRun, hozo.compiler.CoverageUnusable
 	ConfirmTests(ctx context.Context, in CoverageInput) (TestsResult, error)
 
-	// Serve は言語サーバーとして標準入出力で動く（main/spec/lsp.hozo）。クライアントが exit を送るまで戻らない。
+	// Serve は言語サーバーとして標準入出力で動く（`hozo.lsp`）。クライアントが exit を送るまで戻らない。
 	// config が与えられなければ、クライアントの rootUri から、hozo.toml を探す。
 	//
 	// 引数:
@@ -197,7 +197,7 @@ type Ops interface {
 	Serve(ctx context.Context, in ServeInput) error
 
 	// RunEmit はプラグインを一つ、hozoc の中の WASM の実行環境で動かして、受け持つ出力のすべてを、まとめて展開させる
-	// （plugins/language/spec/plugin-protocol.hozo「起動」）。入力は、標準入力に JSON で渡し、標準出力の JSON を、出力として受け取る。
+	// 。入力は、標準入力に JSON で渡し、標準出力の JSON を、出力として受け取る。
 	// どの配線からも呼ばれないが、プラグインとの境界の記述として残す。動かすプラグインは、引数 plugin で
 	// 渡す: デコレータの引数に、実行時の値は書けない。
 	//
@@ -219,23 +219,23 @@ type Leaves interface {
 	// 手順:
 	//
 	// 1. hozo.toml を読み、入っているプラグインのマニフェストを探して読み、各単位の transpilers の名前をトランスパイラに解決する
-	//    （main/spec/config.hozo「置き場と探し方」「単位」、plugins/language/spec/plugin-protocol.hozo「探索」）。探索が見るプロジェクトの外の場所は、入力の
+	//    。探索が見るプロジェクトの外の場所は、入力の
 	//    pluginPath（HOZO_PLUGIN_PATH）と、ホームディレクトリ（入力にはない。実装が、プロセスから受け取って渡す）。hozo.toml がなければ、設定なしで進む（作業ディレクトリを
 	//    ルートにし、sources は既定。プラグインは探さない）。設定とマニフェストの error は、CFG_REQ9 なら LanguageMismatch、それ以外は
-	//    ConfigInvalid（main/spec/config.hozo「診断」、plugins/language/spec/plugin-protocol.hozo「診断」）。
-	// 2. プラグインの語彙（main/spec/vocab.hozo「読み込み」）、sources のファイルの順に読み、解析する（main/spec/grammar.hozo）。
-	//    in は、読むファイルを変えない（main/spec/config.hozo「in」）。
-	// 3. 解決（main/spec/resolve.hozo）、正規化（plugins/language/spec/ir-spec.hozo）、計算と検査（main/spec/check.hozo）を行う。
+	//    ConfigInvalid。
+	// 2. プラグインの語彙、sources のファイルの順に読み、解析する。
+	//    in は、読むファイルを変えない。
+	// 3. 解決・正規化・計算と検査を行う。
 	// 4. 1〜3 に error が一つもなければ、プラグインに頼む。はじめに、語彙のプラグインごとに一回、direction "read" を送る（相手は
-	//    plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」: 仕様が使っている語彙のもの。単位がなくても、頼む）。その応答に error がなければ、
+	//    仕様が使っている語彙のもの。単位がなくても、頼む）。その応答に error がなければ、
 	//    使うプラグインごとに一回、direction "emit" を送る（相手と、受け持つ出力は、同「起動」）。どちらの応答も、返った errors を error の
 	//    診断として、warnings を warning の診断（コードは、要素の code。なければ PLG_REQ4）として、足す（同じ診断は、一度だけ。同「emit」）。語彙の使い方の誤り（HTTP_REQ11 など）と、
-	//    トランスパイラが返す誤り（GOHTTP_REQ13 など）は、ここで出る（決定 LANG_ADR57、LANG_ADR58）。返ったファイルは、書かない: 同じ実行の、
+	//    トランスパイラが返す誤り（GOHTTP_REQ13 など）は、ここで出る。返ったファイルは、書かない: 同じ実行の、
 	//    後の段（collectOutputs、matchTests）が使う。プラグインの異常終了は Crashed、形の違う応答は MalformedOutput。
 	// 5. error が一つでもあれば、例外（値は error と warning のすべて）。設定かマニフェストの error（CFG_REQ*、MAN_REQ*）が一つでもあれば
 	//    ConfigInvalid、ただし、それがすべて CFG_REQ9 なら LanguageMismatch。それ以外は CheckFailed。error がなければ CheckResult（warning）。
 	//
-	// 構文エラーのあるファイルも、読めた宣言は、解決と検査に進める。診断の順序は main/spec/diagnostics.hozo。
+	// 構文エラーのあるファイルも、読めた宣言は、解決と検査に進める。診断の順序は `hozo.diagnostics` 仕様に従う。
 	//
 	// 引数:
 	//   - in: 検査の入力
@@ -256,7 +256,7 @@ type Leaves interface {
 	// 返すのは、warning だけの結果（written も removed も空）。プラグインは、起動しない。ファイルには触れない。
 	// hozo.toml がなければ、集めるものがなく、検査の warning だけを返す。
 	// 配線でなく葉なのは、この宣言を書いた当時、配線が、並びのリテラルも、並びの写しも書けなかったため。並びのリテラルは、言語に入った
-	// （決定 LANG_ADR297）。配線で書き直すのは、未決: #136。
+	// （配線での書き直しは未決: #136）。
 	//
 	// 引数:
 	//   - in: ユースケースの入力
@@ -268,7 +268,7 @@ type Leaves interface {
 	// PlannedChanges は書き出す予定を、結果の形にする: written は、書く予定のファイルのパス（内容が同じで、書き直さないものも入る）。removed は、空
 	// （消すファイルは、今の生成したファイルを読まないと決まらないので、決めない）。ファイルには触れない。
 	// 配線でなく葉なのは、この宣言を書いた当時、配線が、並びのリテラルも、並びの写しも書けなかったため。並びのリテラルは、言語に入った
-	// （決定 LANG_ADR297）。配線で書き直すのは、未決: #136。
+	// （配線での書き直しは未決: #136）。
 	//
 	// 引数:
 	//   - plan: 書き出す予定
@@ -285,7 +285,7 @@ type Leaves interface {
 	// Throws: hozo.compiler.ConfigInvalid, hozo.compiler.OutputConflict, hozo.compiler.TestsNotRun, hozo.compiler.CoverageUnusable, hozo.compiler.Crashed, hozo.compiler.MalformedOutput
 	MatchTests(ctx context.Context, in CoverageInput, checked CheckResult) (TestsResult, error)
 
-	// Serve は言語サーバーとして標準入出力で動く（main/spec/lsp.hozo）。クライアントが exit を送るまで戻らない。
+	// Serve は言語サーバーとして標準入出力で動く（`hozo.lsp`）。クライアントが exit を送るまで戻らない。
 	// config が与えられなければ、クライアントの rootUri から、hozo.toml を探す。
 	//
 	// 引数:
@@ -293,7 +293,7 @@ type Leaves interface {
 	Serve(ctx context.Context, in ServeInput) error
 
 	// RunEmit はプラグインを一つ、hozoc の中の WASM の実行環境で動かして、受け持つ出力のすべてを、まとめて展開させる
-	// （plugins/language/spec/plugin-protocol.hozo「起動」）。入力は、標準入力に JSON で渡し、標準出力の JSON を、出力として受け取る。
+	// 。入力は、標準入力に JSON で渡し、標準出力の JSON を、出力として受け取る。
 	// どの配線からも呼ばれないが、プラグインとの境界の記述として残す。動かすプラグインは、引数 plugin で
 	// 渡す: デコレータの引数に、実行時の値は書けない。
 	//

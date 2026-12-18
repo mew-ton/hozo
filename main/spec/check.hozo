@@ -1,7 +1,6 @@
-// 意味検査・Sig(O, v) / bind / Entry 計算仕様（旧 main/docs/check.md の正本を移行）。
-// エラーコード・条件・重さの正本は main/spec/diagnostics/rule.hozo（hozo.diagnostics.Rule）。
-// 実行時振る舞いの正本は language.contracts.Base（plugins/language/spec/language.hozo）。
-// 語彙 spec の書き方は plugins/design/spec/spec.hozo。
+// 意味検査・Sig(O, v) / bind / Entry 計算仕様。
+// エラーコード・条件・重さの正本は `hozo.diagnostics.Rule`。
+// 実行時振る舞いの正本は `language.contracts.Base`。
 
 namespace hozo.check {
   /**
@@ -123,7 +122,7 @@ namespace hozo.check {
     EntryCases;
 
     /**
-     * 診断の分担と対象範囲（エラーコード・条件・重さの正本は `main/spec/diagnostics/rule.hozo`）。
+     * 診断の分担と対象範囲（エラーコード・条件・重さの正本は `hozo.diagnostics.Rule`）。
      *
      * @spec.rule 計算結果（`Signature`・`Call.bound`）を要する規則は `main/internal/check`、要しない規則は IR 構築時に `main/internal/sema` が報告する。`hozo.toml` がないときは `main/internal/project` が `CFG_REQ*` を除外する
      * @spec.rule `EFF_REQ2` と `READS_REQ2` は配線・`calls` op の節のみ対象とし、本体ありデコレータ節と循環 op には出さない。`PAGE_REQ1`/`PAGE_REQ2` は本体で検査せず語彙プラグインが `read` で返す

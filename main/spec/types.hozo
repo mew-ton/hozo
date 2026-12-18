@@ -1,6 +1,5 @@
-// 型システム・互換・継承・絞り込み・式と引数の型規則（旧 main/docs/types.md の正本を移行）。
-// 診断コード・条件・重さの正本は main/spec/diagnostics/rule.hozo（hozo.diagnostics.Rule）。
-// 語彙 spec の書き方は plugins/design/spec/spec.hozo。
+// 型システム・互換・継承・絞り込み・式と引数の型規則。
+// 診断コード・条件・重さの正本は `hozo.diagnostics.Rule`。
 
 namespace hozo.types {
   /**

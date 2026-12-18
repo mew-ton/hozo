@@ -1,5 +1,4 @@
-// 語彙の読み込み・閉じ方・標準語彙一覧（旧 main/docs/vocab.md の正本を移行）。
-// 語彙 spec の書き方は plugins/design/spec/spec.hozo。
+// 語彙の読み込み・閉じ方・標準語彙一覧。
 
 namespace hozo.vocab {
   /**
@@ -12,10 +11,10 @@ namespace hozo.vocab {
     /**
      * 語彙ファイルの読み込み対象と条件。
      *
-     * @spec.rule hozoc が読む語彙ファイルはプラグインマニフェストの `vocabulary` に記載された `.hozo` とし、プロジェクトの一部として読み込む（順序・`Span.file` の `hozo:` 形式は `plugins/language/spec/ir-spec.hozo`）
+     * @spec.rule hozoc が読む語彙ファイルはプラグインマニフェストの `vocabulary` に記載された `.hozo` とし、プロジェクトの一部として読み込む（順序・`Span.file` の `hozo:` 形式は `language.ir` 仕様に従う）
      * @spec.rule 読み込み対象は 1. 使うプラグイン（いずれかの単位の `transpilers` が提供）、2. 使うトランスパイラの `requires` に記載されたプラグイン、3. `[hozo].vocabularies` に明記されたプラグイン（`vocabulary` を 1 つ以上持つ導入済みプラグイン、違反 `CFG_REQ20`、重複 `CFG_REQ3`）の 3 系統のみとし、同一プラグインは 1 回だけ読む
      * @spec.rule 導入されているだけで上記 3 系統に該当しないプラグインの語彙は読まない。未読語彙のデコレータ使用は `RES_REQ1` とし、設定なしプロジェクトはプラグインを探索しないため語彙を読めない
-     * @spec.rule 語彙ファイルは `hozoc lsp` の定義ジャンプ先として読み取り専用の仮想文書で返す（`main/spec/lsp.hozo` の `Requirement.Project`）
+     * @spec.rule 語彙ファイルは `hozoc lsp` の定義ジャンプ先として読み取り専用の仮想文書で返す（`hozo.lsp.server.Requirement.Project`）
      */
     @spec.follows(hozo.language.IRSpec.Principles, hozo.language.PluginProtocol.Manifest, hozo.language.PluginProtocol.Discovery)
     @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR307, hozo.decisions.language.Decision000.LANG_ADR57, hozo.decisions.main.Decision000.MAIN_ADR1)
@@ -37,8 +36,8 @@ namespace hozo.vocab {
     /**
      * 語彙プラグインが配布する標準語彙一覧と構成規約。
      *
-     * @spec.rule 検証ロジック（`[read]` + `wasm`）を持つ語彙プラグイン: `http`（`plugins/http/spec/http.hozo`、`http`/`http.contracts`、`HTTP_REQ7`〜）、`db`（`plugins/db/spec/db.hozo`、`db`/`db.contracts`、`DB_REQ11`〜）、`valid`（`plugins/valid/spec/valid.hozo`、`valid`/`valid.contracts`、`VALID_REQ3`〜）、`cli`（`plugins/cli/spec/cli.hozo`、`cli`/`cli.contracts`、`CLI_REQ1`〜、決定 CLI_ADR1）
-     * @spec.rule 語彙配布のみ（`wasm` なし・非起動）の語彙プラグイン: `design`（`prd.hozo`/`adr.hozo`/`spec.hozo`、`prd`・`prd.{actor,usecase,business,contracts}`・`adr`・`spec`）、`browser`（`browser`・`browser.page`）、`fs`（`fs`）、`language`（`language.hozo`/`ir.hozo`/`plugin.hozo`/`error.hozo`、`language.{contracts,ir,plugin}`・`@error`/`error.Severity`）
+     * @spec.rule 検証ロジック（`[read]` + `wasm`）を持つ語彙プラグイン: `http`（`http`/`http.contracts`、`HTTP_REQ7`〜）、`db`（`db`/`db.contracts`、`DB_REQ11`〜）、`valid`（`valid`/`valid.contracts`、`VALID_REQ3`〜）、`cli`（`cli`/`cli.contracts`、`CLI_REQ1`〜）
+     * @spec.rule 語彙配布のみ（`wasm` なし・非起動）の語彙プラグイン: `design`（`prd`・`prd.{actor,usecase,business,contracts}`・`adr`・`spec`）、`browser`（`browser`・`browser.page`）、`fs`（`fs`）、`language`（`language.{contracts,ir,plugin}`・`@error`/`error.Severity`）
      * @spec.rule 語彙ファイルは原則として最外名前空間ごとに 1 ファイルとし、大きい語彙は子名前空間ごとに分割してよい。トランスパイラが満たす約束は `<語彙>.contracts` に置き（例外: グローバル `@error`）、マニフェストの `contracts` に明記して全単位の出力対象から外す
      * @spec.scope 配布方法は未決: #147。通信運び方・設定形式の語彙は未決: #337、#340。`cache` は現スコープ外
      */

@@ -4,7 +4,7 @@ package inner
 
 import "github.com/mew-ton/hozo/main/internal/gen/hozo/compiler/types"
 
-// Path はファイルのパス。相対パスの基準は使う場所が決める（main/spec/config.hozo「置き場と探し方」など）
+// Path はファイルのパス。相対パスの基準は使う場所が決める
 type Path = types.Path
 
 // SourceFile は読み込むファイル
@@ -16,10 +16,10 @@ type OutputFile = types.OutputFile
 // Position は位置（1 始まりの行と列）
 type Position = types.Position
 
-// DiagnosticData は指摘の、機械が読む補足（項目は、断り方の例外の引数: main/spec/diagnostics.hozo「構造」）。項目の名前から、値の並びを引く。
+// DiagnosticData は指摘の、機械が読む補足（項目は断り方の例外の引数）。項目の名前から、値の並びを引く。
 type DiagnosticData = types.DiagnosticData
 
-// Diagnostic は検査やプラグインが報告する一件の指摘（main/spec/diagnostics.hozo）
+// Diagnostic は検査やプラグインが報告する一件の指摘（`hozo.diagnostics`）
 type Diagnostic = types.Diagnostic
 
 // RelatedInfo は指摘に関連する位置
@@ -28,7 +28,7 @@ type RelatedInfo = types.RelatedInfo
 // CheckFailed: 仕様に構文か型の誤りがある
 type CheckFailed = types.CheckFailed
 
-// ConfigInvalid: hozo.toml がない、または設定が誤っている（main/spec/config.hozo の CFG_REQ*）
+// ConfigInvalid: hozo.toml がない、または設定が誤っている（CFG_REQ*）
 type ConfigInvalid = types.ConfigInvalid
 
 // LanguageMismatch: 一つの単位のトランスパイラの language がそろっていない
@@ -37,20 +37,20 @@ type LanguageMismatch = types.LanguageMismatch
 // OutputConflict: 複数の出どころが同じファイルに書こうとした
 type OutputConflict = types.OutputConflict
 
-// TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（main/spec/cli.hozo「診断」の TESTS_REQ1）
+// TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（TESTS_REQ1）
 type TestsNotRun = types.TestsNotRun
 
-// CoverageUnusable: カバレッジを、求めるテストと突き合わせられない（main/spec/cli.hozo「診断」の TESTS_REQ2、TESTS_REQ3）
+// CoverageUnusable: カバレッジを、求めるテストと突き合わせられない（TESTS_REQ2・TESTS_REQ3）
 type CoverageUnusable = types.CoverageUnusable
 
 // UnknownNamespace: 書き出す名前空間として指定されたものも、その子孫も、どの単位の対象でもない。build の引数の書き間違いを、何も書かずに成功したことにしない
 type UnknownNamespace = types.UnknownNamespace
 
-// Crashed: プラグインが異常終了した（WASM の実行環境で、0 と 2 のほかの終了コードで終わった、途中で止まった、起動できなかった。plugins/language/spec/plugin-protocol.hozo「起動」）。
+// Crashed: プラグインが異常終了した（WASM の実行環境で、0 と 2 のほかの終了コードで終わった、途中で止まった、起動できなかった）。
 // 外部プロセスを起動する語彙 proc は、なくしたので、この名前空間の例外として宣言する（MalformedOutput も同じ）
 type Crashed = types.Crashed
 
-// MalformedOutput: プラグインの出力が、約束した形（JSON）でなかった（plugins/language/spec/plugin-protocol.hozo「応答の形」）
+// MalformedOutput: プラグインの出力が、約束した形（JSON）でなかった
 type MalformedOutput = types.MalformedOutput
 
 // CheckResult は検査の結果（誤りではない指摘）
@@ -65,7 +65,7 @@ type TestsResult = types.TestsResult
 
 // CheckInput は検査（check）の入力。ユースケースの入力（EmitInput、CoverageInput）から、配線が作る。
 // 環境変数（HOZO_PLUGIN_PATH、HOZO_CACHE_DIR）も、コマンドの入力のフィールドとして受け取り、ここまで配線で渡す。葉の op の実装は、
-// プロセスの環境を自分で読まない（CONTRIBUTING.md「環境からの独立」）
+// プロセスの環境を自分で読まない
 type CheckInput = types.CheckInput
 
 // EmitInput は検査と書き出しのユースケース（verify、preview、write）の入力
@@ -84,20 +84,20 @@ type EmitPlan = types.EmitPlan
 // effects hozo.compiler.OutputsSync as any -> UpToDate
 const EffectSyncOutputs = types.EffectSyncOutputs
 
-// Plugin はプラグインの起動のしかた（plugins/language/spec/plugin-protocol.hozo「起動」）。wasm は、プラグインの本体（WASM）のファイル。
+// Plugin はプラグインの起動のしかた。wasm は、プラグインの本体（WASM）のファイル。
 // プラグインは、hozoc の中のサンドボックスで動き、作業ディレクトリも、引数も、渡さないので、名前と WASM の場所だけを持つ
 type Plugin = types.Plugin
 
-// Spec は仕様: IR の、出力に依らない部分（plugins/language/spec/ir-spec.hozo「まとめた形」の Spec）。中身はこの仕様では書かない
+// Spec は仕様: IR の、出力に依らない部分（`language.ir.Spec`）。中身はこの仕様では書かない
 type Spec = types.Spec
 
 // OutputView は IR の、出力ごとの部分（同 OutputView）。中身はこの仕様では書かない
 type OutputView = types.OutputView
 
-// EmitOutput はプラグインが受け持つ出力一つ（plugins/language/spec/plugin-protocol.hozo「emit」の要求の outputs の要素）。transpilers は、その出力で頼むトランスパイラの名前。単位のオプションは view の中にある
+// EmitOutput はプラグインが受け持つ出力一つ（`emit` 要求の `outputs` 要素）。transpilers は、その出力で頼むトランスパイラの名前。単位のオプションは view の中にある
 type EmitOutput = types.EmitOutput
 
-// EmitRequest は展開のときのプラグインへの入力（同「emit」の要求）。仕様を一度と、プラグインが受け持つ出力の並び。形を決めた、ほかの持ち主の決定: LANG_ADR58
+// EmitRequest は展開のときのプラグインへの入力（同「emit」の要求）。仕様を一度と、プラグインが受け持つ出力の並び
 type EmitRequest = types.EmitRequest
 
 // PluginWarning はトランスパイラの warning（同「emit」の応答の warnings の要素）
