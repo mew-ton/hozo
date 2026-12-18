@@ -1,4 +1,4 @@
-// SYN_REQ3（main/docs/grammar.md「op」の OpMark）: 核の印 @extern は、op の宣言の頭の直前に置き、デコレータの適用は、その前に書く。
+// SYN_REQ3（main/spec/grammar.hozo「op」の OpMark）: 核の印 @extern は、op の宣言の頭の直前に置き、デコレータの適用は、その前に書く。
 // export があれば export の前に置く。本体、calls、reads、effects、throws の節は書ける
 namespace a {
   export model M { id: string; }

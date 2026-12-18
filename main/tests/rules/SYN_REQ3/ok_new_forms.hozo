@@ -1,4 +1,4 @@
-// SYN_REQ3（main/docs/grammar.md「配線」「exception / effect / read」「ambient」）: 並びのリテラル、??、ambient、例外の形と本体
+// SYN_REQ3（main/spec/grammar.hozo「配線」「exception / effect / read」「ambient」）: 並びのリテラル、??、ambient、例外の形と本体
 namespace a {
   model Body { note: string; }
   ambient fallback: string;

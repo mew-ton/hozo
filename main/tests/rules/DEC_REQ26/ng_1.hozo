@@ -1,4 +1,4 @@
-// DEC_REQ26（main/docs/grammar.md「decorator の宣言」）: implicit calls の節を持てるのは、本体のない decorator fn と、付け先がすべて
+// DEC_REQ26（main/spec/grammar.hozo「decorator の宣言」）: implicit calls の節を持てるのは、本体のない decorator fn と、付け先がすべて
 // 関数か、その引数の、for の形の宣言だけ。位置は、implicit calls の節の頭の implicit（節が二つ以上なら、最初のもの）
 namespace a {
   model M { id: string; }

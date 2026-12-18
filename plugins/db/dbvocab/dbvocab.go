@@ -289,7 +289,7 @@ func short(fqn string) string {
 	return fqn
 }
 
-// display は、メッセージに書く、型（main/docs/grammar.md「型」の綴り）。
+// display は、メッセージに書く、型（main/spec/grammar.hozo「型」の綴り）。
 func display(t ir.Type) string {
 	if t == nil {
 		return ""
@@ -629,7 +629,7 @@ func (r *Reading) literalHint(c *Column) string {
 	return "この型の列に渡せるリテラルはない"
 }
 
-// LiteralText は、リテラル lit の、仕様での書き方（main/docs/grammar.md「リテラル」）。診断のメッセージと、生成するコードのコメントに書く。
+// LiteralText は、リテラル lit の、仕様での書き方（main/spec/grammar.hozo「リテラル」）。診断のメッセージと、生成するコードのコメントに書く。
 // IR が持つのは値なので、値から書き直す: 文字列は `"…"`（`"` と `\` と改行などはエスケープ）、整数は 10 進、小数は、いつも小数点を持つ形。
 func LiteralText(lit ir.Literal) string {
 	switch l := lit.(type) {

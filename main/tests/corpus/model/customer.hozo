@@ -34,7 +34,7 @@ namespace customer {
   }
 }
 
-// main/docs/grammar.md「ファイルと宣言」: 同じ名前の namespace は何度でも書ける（一つの名前空間にまとまる）。
+// main/spec/grammar.hozo「ファイルと宣言」: 同じ名前の namespace は何度でも書ける（一つの名前空間にまとまる）。
 // 名前空間は複数のブロックに分かれるので、印は名前空間ではなく、中の宣言に一つずつ付ける
 namespace customer {
   /** 店を出る */

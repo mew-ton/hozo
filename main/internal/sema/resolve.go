@@ -260,7 +260,7 @@ func (a *analyzer) resolveHead(qn ast.QualifiedName, sc *scope, acc accept, refs
 	// 1.7 RES_REQ1。なくした核の型の名前（Time、Duration）は、新しい語を示す（main/spec/resolve.hozo「手続き」の 1.7）
 	msg := fmt.Sprintf("%s が見つからない", head.Name)
 	if now, ok := removedCoreTypes[head.Name]; ok {
-		msg += fmt.Sprintf("（核の型 %s は、%s に名前が変わった。main/docs/grammar.md「型」）", head.Name, now)
+		msg += fmt.Sprintf("（核の型 %s は、%s に名前が変わった。main/spec/grammar.hozo「型」）", head.Name, now)
 	}
 	return resolved{}, nil, &resolveError{
 		code:       "RES_REQ1",

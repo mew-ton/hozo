@@ -1,4 +1,4 @@
-// 設計書の examples/hozoc.hozo。`x?: T` は `x: T?` に直した（main/docs/grammar.md「決めたこと」）。
+// 設計書の examples/hozoc.hozo。`x?: T` は `x: T?` に直した（main/spec/grammar.hozo「決めたこと」）。
 // `namespace: string;` のフィールドは予約語なので `namespaceName` に直した。
 // `emit` の三つの効果（`addOutputs | replaceOutputs | removeStaleOutputs`）は、`outputs` を対象にした分類 `OutputsSync` の遷移
 // `syncOutputs` 一つに直した（決定 LANG_ADR187）。
@@ -197,7 +197,7 @@ namespace hozoc {
   /** 展開のときのプラグインへの入力 */
   model EmitRequest {
     /** 対象の名前空間 */
-    namespaceName: string;   // 設計書では namespace だが予約語なので直した（main/docs/grammar.md「予約語」）
+    namespaceName: string;   // 設計書では namespace だが予約語なので直した（main/spec/grammar.hozo「予約語」）
     /** その名前空間から見た IR */
     ir: Ir;
   }

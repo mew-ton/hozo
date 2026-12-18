@@ -120,7 +120,7 @@ type Requirements interface {
 	GOSQL_REQ4(t *testing.T)
 	// GOSQL_REQ5 は、要求 hozo.gosqlite.Requirement.GOSQL_REQ5: read の中身。
 	//
-	// `read` の宣言（`main/docs/grammar.md`「exception / effect / read」）に `@db.find` か `@db.list` を付ければ、その `read` のメソッドを出す。以下、宣言の `reads` の状態を T、その表の model を M とする。
+	// `read` の宣言（`main/spec/grammar.hozo`「exception / effect / read」）に `@db.find` か `@db.list` を付ければ、その `read` のメソッドを出す。以下、宣言の `reads` の状態を T、その表の model を M とする。
 	//
 	// 例（そのユーザーの、いちばん新しい注文。まだ注文がなければ、ない）: `@db.find @db.latest("placedAt") read fn latestOrderOf(userId: type.UserId): type.Order? reads orders;`
 	//
@@ -460,7 +460,7 @@ type Requirements interface {
 	// | 継ぎ目のメソッド | `// <メソッド名> は op <FQN> に付いた @db.transaction の継ぎ目: 中身を、一つのトランザクションの中で呼ぶ。中身が失敗すれば、取り消す。` |
 	// | `dbArgs<Model>` / `dbScan<Model>` | `// dbArgs<Model> は <model の FQN> を、表 "<表>" の列の順の値にする。` / `// dbScan<Model> は、表 "<表>" の列の順の値を <model の FQN> に読む。`（表は、その model を要素に持つ、最初の表の状態） |
 	//
-	// `read` の句。`<条件>` は、条件ごとの `"<列>" が<相手>と同じ` を「で、」でつないだもの（相手は、引数なら `引数 <引数名> `、`@db.where` なら ` <仕様に書いたままのリテラル> `。前後の空白は、この通り。リテラルは、IR の値から、仕様の書き方（`main/docs/grammar.md`「リテラル」）に書き直したもの: 文字列は `"…"`（`"` と `\` と改行、タブ、復帰は、エスケープ）、整数は 10 進、小数は、指数を使わない、いつも小数点を持つ形（`9.5`、`2.0`）、真偽値は `true` / `false`）:
+	// `read` の句。`<条件>` は、条件ごとの `"<列>" が<相手>と同じ` を「で、」でつないだもの（相手は、引数なら `引数 <引数名> `、`@db.where` なら ` <仕様に書いたままのリテラル> `。前後の空白は、この通り。リテラルは、IR の値から、仕様の書き方（`main/spec/grammar.hozo`「リテラル」）に書き直したもの: 文字列は `"…"`（`"` と `\` と改行、タブ、復帰は、エスケープ）、整数は 10 進、小数は、指数を使わない、いつも小数点を持つ形（`9.5`、`2.0`）、真偽値は `true` / `false`）:
 	//
 	// | `read` のデコレータ | `read` の句 |
 	// |---|---|

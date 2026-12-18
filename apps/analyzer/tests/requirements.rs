@@ -2,14 +2,14 @@
 //!
 //! 相乗り `rust-design` が出す口 `Requirements` を実装し、`run_requirements` で走らせる。期待する診断は、次から、手で書く:
 //!
-//! - 何が、生成規則の順序でないかは、`main/docs/grammar.md`。
+//! - 何が、生成規則の順序でないかは、`main/spec/grammar.hozo`。
 //! - 診断の重さ、コード、位置は、要求の文。位置は、行と列が 1 始まりで、列は、Unicode のコードポイントで数え、終わりは、
 //!   その位置を含まない（`main/spec/diagnostics.hozo`「位置」）。
 //! - 型の範囲は、`Requirement.ANALYZER_REQ3`: 整数は、64 ビット符号付き。`duration` は、ナノ秒で、同じ範囲。
 //!
 //! メッセージの文面は、仕様が決めていないので、比べない。
 //!
-//! 宣言の木の形（`main/docs/grammar.md` の生成規則の写し）は、要求のケースでなく、ファイルの終わりの、op `trees` のテスト
+//! 宣言の木の形（`main/spec/grammar.hozo` の生成規則の写し）は、要求のケースでなく、ファイルの終わりの、op `trees` のテスト
 //! （`#[test]` の関数）が確かめる。木の形の持ち主は、`ambient` の型 `Tree` を実装する、クレートの型（決定 ANALYZER_ADR16）。
 
 mod common;
@@ -47,7 +47,7 @@ const RIVAL: &str = "RES_REQ12";
 const HTTP: &str = "hozo:plugin/http/spec/http.hozo";
 const WEB: &str = "hozo:plugin/web/spec/web.hozo";
 
-/// 核の型と形の名前（`main/docs/grammar.md`「予約語」の 14 語）。
+/// 核の型と形の名前（`main/spec/grammar.hozo`「予約語」の 14 語）。
 const CORE_NAMES: [&str; 14] = [
     "string", "boolean", "int", "float", "datetime", "date", "time", "duration", "unknown", "void",
     "never", "list", "nullable", "single",
@@ -486,7 +486,7 @@ fn fault_cases(t: &mut Suite, cases: &[FaultCase]) {
     }
 }
 
-/// どの種類の宣言も、`main/docs/grammar.md` の生成規則のとおりに書いたファイル。
+/// どの種類の宣言も、`main/spec/grammar.hozo` の生成規則のとおりに書いたファイル。
 const WELL_FORMED: &str = r#"/** 注文の名前空間 */
 namespace shop.orders {
   /** 注文 */
@@ -971,7 +971,7 @@ impl Requirements for Analyzer {
             },
         );
 
-        // 説明のコメントの中の、タグの違反（`main/docs/grammar.md`「ドキュメンテーションコメント」）。位置は、そのタグ。
+        // 説明のコメントの中の、タグの違反（`main/spec/grammar.hozo`「ドキュメンテーションコメント」）。位置は、そのタグ。
         let tags: &[(&str, &str, &'static str)] = &[
             (
                 "タグ: 文章のないデコレータのタグ",
@@ -1202,7 +1202,7 @@ impl Requirements for Analyzer {
                 assert_diagnostics("state s: int /* 捨てる */", &[at_end(SYN)]);
             },
         );
-        // `main/docs/grammar.md`「予約語」の表の語は、名前の位置に書けない。
+        // `main/spec/grammar.hozo`「予約語」の表の語は、名前の位置に書けない。
         for word in [
             "namespace",
             "model",
@@ -1283,7 +1283,7 @@ impl Requirements for Analyzer {
                 },
             );
         }
-        // 説明のコメントの中の、タグ（`main/docs/grammar.md`「ドキュメンテーションコメント」）。
+        // 説明のコメントの中の、タグ（`main/spec/grammar.hozo`「ドキュメンテーションコメント」）。
         let more_tags: &[(&str, &str, &'static str)] = &[
             (
                 "タグ: 名前のない @param",
@@ -1328,7 +1328,7 @@ impl Requirements for Analyzer {
                 assert_diagnostics("/**\n * 説明\n * @see a.b\n */\nnamespace a {\n}\n", &[]);
             },
         );
-        // 字句の読み（`main/docs/grammar.md`「リテラル」「識別子」）と、本体の要素と宣言の、終わりの字句。
+        // 字句の読み（`main/spec/grammar.hozo`「リテラル」「識別子」）と、本体の要素と宣言の、終わりの字句。
         t.case(
             "小数のリテラルは、「.」の後ろに数字が要る: 「1.」は、整数と「.」",
             || {
@@ -1377,7 +1377,7 @@ impl Requirements for Analyzer {
         t.case("宣言の後ろの、対のない「}」", || {
             assert_diagnostics("fn f();\n}\nfn g();\n", &[spans(SYN, 2, 1, 1)]);
         });
-        // 本体のない宣言の終端は `;`（`main/docs/grammar.md`「関数の宣言」「exception / effect / read」）。
+        // 本体のない宣言の終端は `;`（`main/spec/grammar.hozo`「関数の宣言」「exception / effect / read」）。
         let unclosed_ends: &[(&str, &str, i64)] = &[
             ("op: 本体のない宣言の後ろの「}」", "fn f() }\n", 8),
             (
@@ -1409,7 +1409,7 @@ impl Requirements for Analyzer {
     }
 
     fn analyzer_req2(&self, t: &mut Suite) {
-        // `$` と、ASCII でない英字は、どの字句にもならない（`main/docs/grammar.md`「識別子」「記号」）。
+        // `$` と、ASCII でない英字は、どの字句にもならない（`main/spec/grammar.hozo`「識別子」「記号」）。
         t.case("宣言の名前の位置の、読めない文字", || {
             assert_diagnostics("model $ { }", &[at(SYN, "$")]);
         });
@@ -1506,7 +1506,7 @@ impl Requirements for Analyzer {
             },
         );
 
-        // 数のリテラル（`main/docs/grammar.md`「リテラル」の `Int` と `Duration`）。数字に続く英字が、単位でないとき、
+        // 数のリテラル（`main/spec/grammar.hozo`「リテラル」の `Int` と `Duration`）。数字に続く英字が、単位でないとき、
         // `-` の付いた `Duration` は、字句として読めない。どこを指すかは、仕様が決めていないので、比べない。
         let numbers: &[(&str, &str)] = &[
             (
@@ -1522,7 +1522,7 @@ impl Requirements for Analyzer {
             t.case(name, || assert_diagnostics(content, &[anywhere(SYN)]));
         }
 
-        // 文字列のリテラルの、エスケープ（`main/docs/grammar.md`「リテラル」の `Escape`）。読めない文字列のどこを指すかは、
+        // 文字列のリテラルの、エスケープ（`main/spec/grammar.hozo`「リテラル」の `Escape`）。読めない文字列のどこを指すかは、
         // 仕様が決めていないので、比べない。
         t.case(
             "エスケープ: \\\"、\\\\、\\n、\\t、\\r は、文字列の中に書ける",
@@ -1558,7 +1558,7 @@ impl Requirements for Analyzer {
             t.case(name, || assert_diagnostics(content, &[anywhere(SYN)]));
         }
 
-        // 複数行の文字列（`main/docs/grammar.md`「リテラル」の `TextBlock`）。読めない並びのどこを指すかは、仕様が決めて
+        // 複数行の文字列（`main/spec/grammar.hozo`「リテラル」の `TextBlock`）。読めない並びのどこを指すかは、仕様が決めて
         // いないので、比べない。
         let blocks: &[(&str, &str)] = &[
             (
@@ -7430,7 +7430,7 @@ fn requirements() {
     run_requirements(&Analyzer);
 }
 
-/// op `trees` が返す、型の式の木（`main/docs/grammar.md`「型」）。木の形の持ち主は、`Tree` を実装する型（決定 ANALYZER_ADR16）。
+/// op `trees` が返す、型の式の木（`main/spec/grammar.hozo`「型」）。木の形の持ち主は、`Tree` を実装する型（決定 ANALYZER_ADR16）。
 #[test]
 fn type_trees() {
     let mut suite = Suite::new();
@@ -7592,7 +7592,7 @@ fn type_trees() {
     suite.finish();
 }
 
-/// op `trees` が返す、修飾と、デコレータの適用の木（`main/docs/grammar.md`「デコレータの適用」）。木の形の持ち主は、`Tree` を実装する型（決定 ANALYZER_ADR16）。
+/// op `trees` が返す、修飾と、デコレータの適用の木（`main/spec/grammar.hozo`「デコレータの適用」）。木の形の持ち主は、`Tree` を実装する型（決定 ANALYZER_ADR16）。
 #[test]
 fn modifier_trees() {
     let mut suite = Suite::new();
@@ -7697,7 +7697,7 @@ fn modifier_trees() {
     suite.finish();
 }
 
-/// op `trees` が返す、`model`、`scalar`、`union`、`state`、`ambient` の宣言の木（`main/docs/grammar.md`「ファイルと宣言」）。木の形の持ち主は、`Tree` を実装する型（決定 ANALYZER_ADR16）。
+/// op `trees` が返す、`model`、`scalar`、`union`、`state`、`ambient` の宣言の木（`main/spec/grammar.hozo`「ファイルと宣言」）。木の形の持ち主は、`Tree` を実装する型（決定 ANALYZER_ADR16）。
 #[test]
 fn type_declaration_trees() {
     let mut suite = Suite::new();
@@ -7779,7 +7779,7 @@ fn type_declaration_trees() {
     suite.finish();
 }
 
-/// op `trees` が返す、関数の宣言と、例外の宣言の木（`main/docs/grammar.md`「op」「exception / effect / read」）。木の形の持ち主は、`Tree` を実装する型（決定 ANALYZER_ADR16）。
+/// op `trees` が返す、関数の宣言と、例外の宣言の木（`main/spec/grammar.hozo`「op」「exception / effect / read」）。木の形の持ち主は、`Tree` を実装する型（決定 ANALYZER_ADR16）。
 #[test]
 fn function_trees() {
     let mut suite = Suite::new();
@@ -7915,7 +7915,7 @@ fn function_trees() {
     suite.finish();
 }
 
-/// op `trees` が返す、`classify`、`decorator`、`bind` の宣言の木（`main/docs/grammar.md`「classify」「decorator の宣言」「bind」）。木の形の持ち主は、`Tree` を実装する型（決定 ANALYZER_ADR16）。
+/// op `trees` が返す、`classify`、`decorator`、`bind` の宣言の木（`main/spec/grammar.hozo`「classify」「decorator の宣言」「bind」）。木の形の持ち主は、`Tree` を実装する型（決定 ANALYZER_ADR16）。
 #[test]
 fn classify_decorator_bind_trees() {
     let mut suite = Suite::new();

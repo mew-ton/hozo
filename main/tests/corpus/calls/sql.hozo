@@ -6,7 +6,7 @@ namespace sql {
   /** 書く権限がない */
   export exception Denied;
 
-  // main/docs/grammar.md「decorator の宣言」の Target の param、plugins/language/spec/ir-spec.hozo「デコレータの適用」（同じ FQN の Decorator が、
+  // main/spec/grammar.hozo「decorator の宣言」の Target の param、plugins/language/spec/ir-spec.hozo「デコレータの適用」（同じ FQN の Decorator が、
   // 付け先ごとに並ぶ）、plugins/language/spec/ir-spec.hozo「decorator」の implicitCalls
   /** 条件を足す（read に付ける形） */
   @repeatable decorator where(column: string, value: string | boolean) for read fn: implicit calls sql.internal.where;
@@ -35,7 +35,7 @@ namespace sql.internal {
   /** 条件 */
   export model Cond { column: string; }
 
-  // main/docs/grammar.md「関数の宣言」の implicit fn、implicit read fn、implicit effect fn。ir.md の Op.implicit、Read.implicit、Effect.implicit
+  // main/spec/grammar.hozo「関数の宣言」の implicit fn、implicit read fn、implicit effect fn。ir.md の Op.implicit、Read.implicit、Effect.implicit
   /** 列の条件を作る */
   implicit fn where(column: string): Cond;
   /** 条件に合う行を並べる */

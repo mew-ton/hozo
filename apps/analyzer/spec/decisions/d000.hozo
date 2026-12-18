@@ -9,7 +9,7 @@ namespace hozo.decisions {
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
      * 診断の並び（`hozo.common.Diagnostic`）で返す。例外は、投げない。
      *
-     * - 構文の決まりの持ち主は、`main/docs/grammar.md`。
+     * - 構文の決まりの持ち主は、`main/spec/grammar.hozo`。
      * - 診断のコードは、今の実装と同じ、分野のコード（`SYN_REQ3` など）。
      *
      * @adr.context 作り直す hozoc の、IR 生成のツールの、最初の op の形を、決める必要があった。受け入れのハーネスの、規則ごとの
@@ -31,7 +31,7 @@ namespace hozo.decisions {
      * | 誤り | 問い（葉） | 診断 |
      * |---|---|---|
      * | 同じスコープに、同じ名前の、前の宣言がある | `duplicates` | `RES_REQ6`。位置は、後の宣言の名前 |
-     * | 型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前が、核の型と形の名前（`main/docs/grammar.md`「予約語」の 14 語） | `coreNamed` | `RES_REQ7`。位置は、その宣言の名前 |
+     * | 型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前が、核の型と形の名前（`main/spec/grammar.hozo`「予約語」の 14 語） | `coreNamed` | `RES_REQ7`。位置は、その宣言の名前 |
      *
      * - **表の行**（`Entry`）は、葉 `chunks` が作る宣言の組（`Declaration`: 名前空間の名前、宣言の名前、`export` の有無、範囲）に、
      *   ファイルのパスと、宣言の名前（表に入る宣言は、名前を必ず持つ）を添えたもの。スコープは、名前空間の名前（`Declaration.namespace`。グローバルは、空）で、同じ名前の
@@ -74,11 +74,11 @@ namespace hozo.decisions {
      * 名前空間の始まりの順。その中では、書いた順。
      *
      * - 木の型（`Tree` と、それが持つ型。`Token` を含む）は、`export`。
-     * - 木と、`main/docs/grammar.md` の生成規則との対応を言う要求（`Requirement.ANALYZER_REQ8`〜`Requirement.ANALYZER_REQ12`）は、
+     * - 木と、`main/spec/grammar.hozo` の生成規則との対応を言う要求（`Requirement.ANALYZER_REQ8`〜`Requirement.ANALYZER_REQ12`）は、
      *   この op の戻り値で言う。
      * - op `trees` は、診断を返さない。誤りの診断は、op `parse` が返し（決定 ANALYZER_ADR1）、op `parse` は、木を返さない。
      * - 二つの op は、同じ配線（`declarationsRead`）で、宣言を読む。
-     * - 木は、宣言のある名前空間の名前と、ファイルのパスを、持たない: 木の型は、`main/docs/grammar.md` の、宣言の生成規則の
+     * - 木は、宣言のある名前空間の名前と、ファイルのパスを、持たない: 木の型は、`main/spec/grammar.hozo` の、宣言の生成規則の
      *   写しで、名前空間は、宣言の外側の生成規則（`NamespaceDecl`）、パスは、op `trees` に渡すファイル（`SourceFile.path`）が持つ。
      *
      * @adr.context 基底 `rust` は、配線を、クレートの中だけから呼べる関数（`pub(crate)`）で出す。クレートの外のテスト（要求ごとの
@@ -343,7 +343,7 @@ namespace hozo.decisions {
      * `ambient` の型の宣言（`ambient scalar Tree;`、`ambient scalar AnchorElement extends Element;`。決定 LANG_ADR456）は、宣言の木では、
      * ほかの scalar と同じ型 `ScalarDecl`（`Tree` のアーム `Scalar`）で、`ScalarDecl.ambient` に、`ambient` の字句を持つ。`extends` を
      * 書いていなければ、`ScalarDecl.base` は、ない。宣言の種類（分類 `Kind`）は、`ambient` の形だけの、ケース `AmbientScalar`: 頭の語
-     * `ambient` の次の字句が、`scalar` のもの。`ambient` の値の宣言（`main/docs/grammar.md`「ambient」の `AmbientDecl`）は、`Kind.Ambient`。
+     * `ambient` の次の字句が、`scalar` のもの。`ambient` の値の宣言（`main/spec/grammar.hozo`「ambient」の `AmbientDecl`）は、`Kind.Ambient`。
      *
      * - 宣言の表では、`ambient` の型も、型の位置に書く名前（分類 `Group` の `Typed`）で、核の型と形の名前（葉 `coreNamed`）も、
      *   ほかの scalar と同じに見る。
@@ -351,7 +351,7 @@ namespace hozo.decisions {
      *   解決する。`extends` に書けるのが、別の `ambient` の型だけであること（TYPE_REQ9）は、宣言の木と、名前の解決では、確かめない。
      *
      * @adr.context 宣言の木の `ScalarDecl` は、いつも `extends` の後ろの型を持ち、宣言の種類は、先端の頭の語一つで決まっていた。
-     *   `ambient` で始まる宣言は、値の宣言（`main/docs/grammar.md`「ambient」の `AmbientDecl`）だけだった。決定 LANG_ADR456 で、`ambient` の型が加わり、`main/docs/grammar.md`
+     *   `ambient` で始まる宣言は、値の宣言（`main/spec/grammar.hozo`「ambient」の `AmbientDecl`）だけだった。決定 LANG_ADR456 で、`ambient` の型が加わり、`main/spec/grammar.hozo`
      *   の `ScalarDecl` に、`ambient` で始まり、`extends` を省ける形が加わった。
      * @adr.consequence `ScalarDecl.base` を読む葉 `uses` は、`base` のない木を扱う。分類 `Kind` の述語は、`ambient` の次の
      *   字句も見る。IR の scalar の `ambient` と、省ける `base`（決定 LANG_ADR76）は、`ScalarDecl.ambient` と `ScalarDecl.base` から、
@@ -392,7 +392,7 @@ namespace hozo.decisions {
      * - **名前の誤りの問い**（同じ名前、核の型と形の名前、語彙の名前空間、似た名前、宣言の中の名前の重なり、見つからない名前、
      *   曖昧な名前）は、葉 `linked` が、model `Linked` の、問いごとのフィールドで返す。どのフィールドを、どのコードの診断にするかは、
      *   配線 `nameDiagnostics` が持つ。
-     * - **宣言の木の形**（`main/docs/grammar.md` の生成規則の写し方）の持ち主は、`ambient` の型 `Tree` を実装する Rust の型。仕様は、
+     * - **宣言の木の形**（`main/spec/grammar.hozo` の生成規則の写し方）の持ち主は、`ambient` の型 `Tree` を実装する Rust の型。仕様は、
      *   op `trees` の振る舞い（並び、範囲、誤りのある単位が木から欠けること、文と式の読み方）を、要求 ANALYZER_REQ8、
      *   ANALYZER_REQ13〜ANALYZER_REQ15 で言う。
      * - **宣言の表に入る宣言**は、宣言の頭の、名前までが読めた宣言（`bind` を除く）。名前の後ろの頭や、修飾や、本体に誤りがあっても、
@@ -428,7 +428,7 @@ namespace hozo.decisions {
      * @adr.alternative 段の間を流れる値を、フィールドのない model にする: model は、JSON に書き出せる値で、基底が、読み書きと、
      *   確かめる口を出す。中身を持つ値を、中身のない型で言うことになる
      * @adr.alternative 宣言の木の型を、仕様に残す: 木の型は、生成規則の写しで、約 70 の型と、それを説明する要求の表が、
-     *   `main/docs/grammar.md` と同じことを、もう一度言う
+     *   `main/spec/grammar.hozo` と同じことを、もう一度言う
      * @adr.alternative 段ごとに、誤りを取り出す葉を置く（例: 段 1 の結果を受け取る `scopedMistakes`）: 配線は、`ambient` の値と、
      *   診断の並びを、一緒に返せない（`ambient` の型は、model のフィールドに書けない）ので、op `parse` が、二つのファイルの並びの、
      *   三つの段の結果を、すべて持つことになる

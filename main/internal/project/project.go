@@ -209,7 +209,7 @@ func LoadWith(opts Options) *Project {
 	// 別のプロジェクト（main/spec/config.hozo「別の場所の定義」の projects）
 	diags = append(diags, p.readProjects(opts)...)
 
-	// 2. 読み込みと解析（main/spec/vocab.hozo「読み込み」、main/docs/grammar.md）
+	// 2. 読み込みと解析（main/spec/vocab.hozo「読み込み」、main/spec/grammar.hozo）
 	var files []*ast.File
 	add := func(path string, content []byte) {
 		id := p.Files.Add(path, content)

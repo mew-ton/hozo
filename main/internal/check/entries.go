@@ -339,7 +339,7 @@ func (w *entryWalker) op(caller *entryFrame, u entryUnit, fqn string, call *ir.C
 	w.layer(fr, w.layers(u, o), 0, c, map[string]bool{})
 }
 
-// boundary は、別の名前空間から呼んだ op o の、境界の出どころ: o に付いたデコレータの outer throws（main/docs/grammar.md「decorator の宣言」）。
+// boundary は、別の名前空間から呼んだ op o の、境界の出どころ: o に付いたデコレータの outer throws（main/spec/grammar.hozo「decorator の宣言」）。
 // 差し替える相手は、その op（流れの端として、にせものにできる言語では、そのにせものが、投げる）。
 func (w *entryWalker) boundary(caller *entryFrame, u entryUnit, o *ir.Op, c entryCond) {
 	for i := range o.Decorators {

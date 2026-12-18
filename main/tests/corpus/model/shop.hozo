@@ -2,7 +2,7 @@
 /** 店（コードを生成する側） */
 namespace shop {
   export model Line { item: string; count: int; }
-  // spec/requirements.hozo「モデルが先」決まったこと: 印は宣言に付ける（名前空間には付けられない。main/docs/grammar.md「ファイルと宣言」）
+  // spec/requirements.hozo「モデルが先」決まったこと: 印は宣言に付ける（名前空間には付けられない。main/spec/grammar.hozo「ファイルと宣言」）
   // plugins/language/spec/ir-spec.hozo「デコレータの適用」: DeclBase.decorators
   /** 注文 */
   @marks.context("販売")

@@ -1,4 +1,4 @@
-// SYN_REQ3（main/docs/grammar.md「識別子」「decorator の宣言」「デコレータの適用」）: 予約語のデコレータ名（宣言、適用、別名の先、@see）、
+// SYN_REQ3（main/spec/grammar.hozo「識別子」「decorator の宣言」「デコレータの適用」）: 予約語のデコレータ名（宣言、適用、別名の先、@see）、
 // 対象 effect、reads / effects の節、残りの引数
 namespace a {
   model Row { @text @int id: string; }

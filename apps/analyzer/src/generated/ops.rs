@@ -32,7 +32,7 @@ pub trait Ops {
 /// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
 #[allow(unused_variables)]
 pub trait Leaves {
-    /// valid_scope は段 1 の単位一つ（名前空間の頭（`main/docs/grammar.md`「ファイルと宣言」の `NamespaceDecl`）か、名前空間の説明のコメント一つ）を
+    /// valid_scope は段 1 の単位一つ（名前空間の頭（`main/spec/grammar.hozo`「ファイルと宣言」の `NamespaceDecl`）か、名前空間の説明のコメント一つ）を
     /// 確かめる。
     ///
     /// 引数:
@@ -136,7 +136,7 @@ impl Impl {
         }
     }
 
-    /// valid_scope は段 1 の単位一つ（名前空間の頭（`main/docs/grammar.md`「ファイルと宣言」の `NamespaceDecl`）か、名前空間の説明のコメント一つ）を
+    /// valid_scope は段 1 の単位一つ（名前空間の頭（`main/spec/grammar.hozo`「ファイルと宣言」の `NamespaceDecl`）か、名前空間の説明のコメント一つ）を
     /// 確かめる。
     ///
     /// 引数:

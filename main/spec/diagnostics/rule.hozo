@@ -287,11 +287,11 @@ namespace hozo.diagnostics {
      *
      * `Application` が付いた先の種類が、D の `targets` にない仕様は、断る。D の名前に、付け先ごとの宣言がいくつもあれば（決定 LANG_ADR281）、そのどれの `targets` にもない仕様を、断る。
      *
-     * - 分類のケースに付けたとき: D の `targets` に、そのケースを含む、分類のケース（`main/docs/grammar.md`「decorator の宣言」の `CaseKind`: 分類の名前か、対象の型で、絞る）がなければ、断る。
+     * - 分類のケースに付けたとき: D の `targets` に、そのケースを含む、分類のケース（`main/spec/grammar.hozo`「decorator の宣言」の `CaseKind`: 分類の名前か、対象の型で、絞る）がなければ、断る。
      * - `union` / `classify`（分類そのもの）/ `decorator` の宣言に付けたときも、同じ: D の `targets` に、その種類がなければ、断る（付けられるようにしたのは 決定 LANG_ADR281。関数に付けるデコレータ `decorator fn` の `targets` は `op` だけなので、この三つには、付かない）。
-     * - `namespace` と `bind` は文法で閉じる（`main/docs/grammar.md`「ファイルと宣言」）。
+     * - `namespace` と `bind` は文法で閉じる（`main/spec/grammar.hozo`「ファイルと宣言」）。
      *
-     * 決めた所と、説明のある所: 対象 `effect` と `read`: `main/docs/grammar.md`「decorator の宣言」（理由は同「決めたこと」）
+     * 決めた所と、説明のある所: 対象 `effect` と `read`: `main/spec/grammar.hozo`「decorator の宣言」（理由は同「決めたこと」）
      */
     @checkedBy(hozo.compiler.verify)
     DEC_REQ1;
@@ -299,9 +299,9 @@ namespace hozo.diagnostics {
     /**
      * `throws` / `catches`（と、`reads` / `effects`）の節を宣言するのは、関数に付けるデコレータ（`decorator fn`）だけ。
      *
-     * 文法で閉じる（節を持てるのは、`decorator fn` だけ。`main/docs/grammar.md`「decorator の宣言」）。
+     * 文法で閉じる（節を持てるのは、`decorator fn` だけ。`main/spec/grammar.hozo`「decorator の宣言」）。
      *
-     * 決めた所と、説明のある所: `reads` / `effects` の節は 決定 LANG_ADR281。`decorator fn`: 同 LANG_ADR281、`main/docs/grammar.md`「decorator の宣言」
+     * 決めた所と、説明のある所: `reads` / `effects` の節は 決定 LANG_ADR281。`decorator fn`: 同 LANG_ADR281、`main/spec/grammar.hozo`「decorator の宣言」
      */
     @checkedBy(hozo.compiler.verify)
     DEC_REQ2;
@@ -409,7 +409,7 @@ namespace hozo.diagnostics {
     /**
      * 包んだ関数の引数は、デコレータの本体の、文か、`match` のアームの本体に、呼び出しとしてだけ書き、引数を取らない。`try` のブロックに書くなら、最初の文。
      *
-     * 包んだ関数の引数（`main/docs/grammar.md`「デコレータの本体」の `next`）を、書けない所に書いた仕様は、断る。書けない所は、次のもの。
+     * 包んだ関数の引数（`main/spec/grammar.hozo`「デコレータの本体」の `next`）を、書けない所に書いた仕様は、断る。書けない所は、次のもの。
      *
      * - 呼び出しでない位置（`val x = next;`、呼び出しの引数）。
      * - 引数を書いた呼び出し。
@@ -419,7 +419,7 @@ namespace hozo.diagnostics {
      *
      * 値の位置（`val` に入れる、`return` する）に書いた仕様は、値がないので、`Rule.WIRE_REQ2`（値を返す呼び出しは `val` に受け、値を返さない（か、決して返らない）呼び出しは `val` に受けない）が断る。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」
+     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/spec/grammar.hozo`「デコレータの本体」、`main/docs/check.md`「デコレータ」
      */
     @checkedBy(hozo.compiler.verify)
     DEC_REQ15;
@@ -429,7 +429,7 @@ namespace hozo.diagnostics {
      *
      * デコレータの本体に、包んだ関数の呼び出しを、ちょうど一度呼ばずに終わる道がある仕様は、断る: 一度も呼ばない道、二度以上呼ぶ道。`throw` のアームで終わる道は、数えない。`try` の文は、`try` のブロックの中の回数で数える（`main/docs/check.md`「デコレータの本体」）。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」
+     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/spec/grammar.hozo`「デコレータの本体」、`main/docs/check.md`「デコレータ」
      */
     @checkedBy(hozo.compiler.verify)
     DEC_REQ16;
@@ -439,7 +439,7 @@ namespace hozo.diagnostics {
      *
      * デコレータの本体に `return` がある仕様は、断る。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」
+     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/spec/grammar.hozo`「デコレータの本体」、`main/docs/check.md`「デコレータ」
      */
     @checkedBy(hozo.compiler.verify)
     DEC_REQ17;
@@ -449,7 +449,7 @@ namespace hozo.diagnostics {
      *
      * 本体のあるデコレータが、`catches` の節を持つ仕様は、断る（例外を受ける処理は、本体の `try` で書く。`main/docs/check.md`「デコレータの本体」）。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
+     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/spec/grammar.hozo`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
      */
     @checkedBy(hozo.compiler.verify)
     DEC_REQ18;
@@ -459,7 +459,7 @@ namespace hozo.diagnostics {
      *
      * デコレータの本体が、値として読めない引数を使った仕様は、断る: `any <種類>` の引数、型を二つ以上書いた引数、残りの引数。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
+     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/spec/grammar.hozo`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
      */
     @checkedBy(hozo.compiler.verify)
     DEC_REQ19;
@@ -469,7 +469,7 @@ namespace hozo.diagnostics {
      *
      * 本体のあるデコレータを、`never` を返す op に付けていて、本体の、包んだ関数の呼び出し（か、包んだ関数の呼び出しのアームを持つ `match`）の後ろに、文がある仕様は、断る（`main/docs/check.md`「デコレータの本体」）。後ろには、`try` のブロックの中の後ろと、その `try` の文の後ろを含む。断る理由: 後ろの文が、評価されない。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
+     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/spec/grammar.hozo`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
      */
     @checkedBy(hozo.compiler.verify)
     DEC_REQ21;
@@ -479,7 +479,7 @@ namespace hozo.diagnostics {
      *
      * 本体のあるデコレータを、宣言した名前空間のほかの op に付けていて、本体が、その op の名前空間の配線からは呼べないものに触れている仕様は、断る: `export` のない op、`read`、効果、状態（`main/docs/check.md`「デコレータの本体」）。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
+     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/spec/grammar.hozo`「デコレータの本体」、`main/docs/check.md`「デコレータ」。`main/docs/check.md`「デコレータの本体」
      */
     @checkedBy(hozo.compiler.verify)
     DEC_REQ20;
@@ -487,7 +487,7 @@ namespace hozo.diagnostics {
     /**
      * `@hint` は、振る舞いを言う節、本体、`@entry` を持つ宣言には、付けない。
      *
-     * `@hint` を、次のどれかに当たる宣言に付けた仕様は、断る（`main/docs/grammar.md`「decorator の宣言」）。
+     * `@hint` を、次のどれかに当たる宣言に付けた仕様は、断る（`main/spec/grammar.hozo`「decorator の宣言」）。
      *
      * - 振る舞いを言う節（`throws`、`outer throws`、`catches`、`reads`、`effects`、`implicit calls`）を持つ（`implicit calls` は 決定 LANG_ADR430）。
      * - 本体を持つ。
@@ -495,7 +495,7 @@ namespace hozo.diagnostics {
      *
      * 断る理由: 節は、検査の計算に効き、入口は、解釈されることを期待するので、「解釈されなくても、よい」とは、言えない。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/docs/grammar.md`「decorator の宣言」
+     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/spec/grammar.hozo`「decorator の宣言」
      */
     @checkedBy(hozo.compiler.verify)
     DEC_REQ22;
@@ -513,7 +513,7 @@ namespace hozo.diagnostics {
     /**
      * 本体のある `decorator fn` は、包んだ関数の引数（最初の引数。型の位置に `fn`）を持ち、本体のないものは、持たない。その名前は、ほかの引数と重ならない。
      *
-     * 包んだ関数の引数（`main/docs/grammar.md`「デコレータの本体」の `WrappedParam`）と、本体が、そろっていない仕様は、断る。そろっていない形は、次の三つ。
+     * 包んだ関数の引数（`main/spec/grammar.hozo`「デコレータの本体」の `WrappedParam`）と、本体が、そろっていない仕様は、断る。そろっていない形は、次の三つ。
      *
      * 1. 本体のある `decorator fn` が、その引数を持たない。
      * 2. 本体のない `decorator fn` が、その引数を持つ。
@@ -521,7 +521,7 @@ namespace hozo.diagnostics {
      *
      * 1 のときは、`Rule.DEC_REQ16`（デコレータの本体は、どの道も、包んだ関数を、ちょうど一度呼ぶか、例外を投げる）では、断らない。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/docs/grammar.md`「デコレータの本体」、`main/docs/check.md`「デコレータ」
+     * 決めた所と、説明のある所: 決定 LANG_ADR281: `main/spec/grammar.hozo`「デコレータの本体」、`main/docs/check.md`「デコレータ」
      */
     @checkedBy(hozo.compiler.verify)
     DEC_REQ24;
@@ -539,7 +539,7 @@ namespace hozo.diagnostics {
     /**
      * `implicit calls` の節を持てるのは、本体のない `decorator fn` と、付け先がすべて関数か、その引数の、`for` の形の宣言だけ。
      *
-     * 次のどれかの宣言に、`implicit calls` の節を書いた仕様は、断る（`main/docs/grammar.md`「decorator の宣言」）。
+     * 次のどれかの宣言に、`implicit calls` の節を書いた仕様は、断る（`main/spec/grammar.hozo`「decorator の宣言」）。
      *
      * - 本体のある `decorator fn`（本体で、相手を呼ぶ）。
      * - `for` の形で、付け先に、`op`、`read fn`、`effect fn`、`param` でないもの（`model`、`state` など）を、一つでも並べた宣言。
@@ -583,7 +583,7 @@ namespace hozo.diagnostics {
      *
      * 文法で閉じる。
      *
-     * 決めた所と、説明のある所: 効果の呼び出し: `main/docs/check.md`「配線からの呼び出し」。`val`、`disjoint`、`for`: `main/docs/grammar.md`「配線」
+     * 決めた所と、説明のある所: 効果の呼び出し: `main/docs/check.md`「配線からの呼び出し」。`val`、`disjoint`、`for`: `main/spec/grammar.hozo`「配線」
      */
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ1;
@@ -962,7 +962,7 @@ namespace hozo.diagnostics {
      *
      * 文法で閉じる。形と分類の照合は、`Rule.MATCH_REQ7`（`match` の形は、分類に合う）。
      *
-     * 決めた所と、説明のある所: LANG_ADR195、LANG_ADR190、LANG_ADR259: `main/docs/grammar.md`「配線」
+     * 決めた所と、説明のある所: LANG_ADR195、LANG_ADR190、LANG_ADR259: `main/spec/grammar.hozo`「配線」
      */
     @checkedBy(hozo.compiler.verify)
     MATCH_REQ1;
@@ -983,9 +983,9 @@ namespace hozo.diagnostics {
     /**
      * アームの本体は、呼び出し一つ（op、`read`、効果）、値一つ（`none` を含む）、`throw` 一つ、ブロック一つのどれか。
      *
-     * 文法で閉じる（`main/docs/grammar.md`「配線」の `ArmBody`。ブロックで囲まずに、`match`、`for`、`disjoint`、`try` は、書けない）。
+     * 文法で閉じる（`main/spec/grammar.hozo`「配線」の `ArmBody`。ブロックで囲まずに、`match`、`for`、`disjoint`、`try` は、書けない）。
      *
-     * 決めた所と、説明のある所: LANG_ADR224: `main/docs/grammar.md`「配線」
+     * 決めた所と、説明のある所: LANG_ADR224: `main/spec/grammar.hozo`「配線」
      */
     @checkedBy(hozo.compiler.verify)
     MATCH_REQ3;
@@ -1019,7 +1019,7 @@ namespace hozo.diagnostics {
     MATCH_REQ6;
 
     /**
-     * `match` の形は、分類に合う（`main/docs/grammar.md`「配線」の表）。
+     * `match` の形は、分類に合う（`main/spec/grammar.hozo`「配線」の表）。
      *
      * 次のどれかに当たる仕様は、断る。
      *
@@ -1164,7 +1164,7 @@ namespace hozo.diagnostics {
      *
      * `model`、`scalar`、`union`、`exception`、`classify` の名前が、核の型と形の名前（`string`、`boolean`、`int`、`float`、`datetime`、`date`、`time`、`duration`、`void`、`never`、`list`、`nullable`、`single`）と同じ仕様は、断る（`main/spec/resolve.hozo`「名前空間の併合と重複」）。
      *
-     * 決めた所と、説明のある所: 決定 LANG_ADR259: `main/spec/resolve.hozo`「名前空間の併合と重複」、`main/docs/grammar.md`「予約語」「型」
+     * 決めた所と、説明のある所: 決定 LANG_ADR259: `main/spec/resolve.hozo`「名前空間の併合と重複」、`main/spec/grammar.hozo`「予約語」「型」
      */
     @checkedBy(hozo.compiler.verify)
     RES_REQ7;
@@ -1417,7 +1417,7 @@ namespace hozo.diagnostics {
     /**
      * 関数の戻り値は、種類に合う: 効果（`effect fn`）の戻り値は、`void` か、省いた形。`read fn` の戻り値は、省かず、`void` でも `never` でもない。
      *
-     * 次のどれかに当たる仕様は、断る（`main/docs/grammar.md`「関数の宣言」）。
+     * 次のどれかに当たる仕様は、断る（`main/spec/grammar.hozo`「関数の宣言」）。
      *
      * - 効果（`effect fn`）の戻り値が、`void` でも、省いた形でもない。
      * - `read fn` の戻り値を、省いた、または、`void` か `never`。
@@ -1754,7 +1754,7 @@ namespace hozo.diagnostics {
     /**
      * アノテーションは、宣言の上だけ。
      *
-     * 文法で閉じる（`main/docs/grammar.md`「ファイルと宣言」）。
+     * 文法で閉じる（`main/spec/grammar.hozo`「ファイルと宣言」）。
      */
     @checkedBy(hozo.compiler.verify)
     SYN_REQ1;
@@ -1762,7 +1762,7 @@ namespace hozo.diagnostics {
     /**
      * ドキュメンテーションコメントは、デコレータより上。
      *
-     * 文法で閉じる（`main/docs/grammar.md`「ファイルと宣言」）。
+     * 文法で閉じる（`main/spec/grammar.hozo`「ファイルと宣言」）。
      */
     @checkedBy(hozo.compiler.verify)
     SYN_REQ2;

@@ -18,7 +18,7 @@ type wiringJob struct {
 	// exc は、例外の本体を下ろす仕事のとき、その例外（main/docs/check.md「例外の形と本体」）。op は、本体を下ろすための、
 	// 引数を受け取り、形を返す op で、Program には入らない。本体に書けない文は WIRE_REQ17。
 	exc *ir.Exception
-	// deco と decoDecl は、デコレータの本体を下ろす仕事のとき（main/docs/grammar.md「デコレータの本体」）。そのとき decl と op は nil。
+	// deco と decoDecl は、デコレータの本体を下ろす仕事のとき（main/spec/grammar.hozo「デコレータの本体」）。そのとき decl と op は nil。
 	deco     *ir.Decorator
 	decoDecl *ast.DecoratorDecl
 }
@@ -60,7 +60,7 @@ type binding struct {
 	// partial は、分かれ道（try と catch、match のアーム）の、一部の道だけが、値を入れた val か（抜けた後、読めず、入れられない。
 	// main/docs/check.md「値の入れ物」の「代入が済んでいるか」）。
 	partial bool
-	// wrapped は、包んだ関数の引数か（main/docs/grammar.md「デコレータの本体」）。書けるのは、呼び出しとしてだけ（DEC_REQ15）。
+	// wrapped は、包んだ関数の引数か（main/spec/grammar.hozo「デコレータの本体」）。書けるのは、呼び出しとしてだけ（DEC_REQ15）。
 	wrapped bool
 	// unusable は、デコレータの本体で、まだ使えない引数（any <種類>、型が二つ以上、残りの引数）なら、その引数の型の言い方（DEC_REQ19）。
 	unusable string
@@ -143,7 +143,7 @@ type wiring struct {
 	vals map[ir.Span]*binding
 }
 
-// armBlockFrame は、今、中にいる match のアームのブロック一つ（main/docs/grammar.md「配線」の ArmBlock）。
+// armBlockFrame は、今、中にいる match のアームのブロック一つ（main/spec/grammar.hozo「配線」の ArmBlock）。
 type armBlockFrame struct {
 	// depth は、ブロックの、直の文の深さ（wiring.depth）。
 	depth int
@@ -225,7 +225,7 @@ func (a *analyzer) lowerWiring(j *wiringJob) {
 	j.op.Body = body
 }
 
-// lowerDecoratorBody は、デコレータの本体（main/docs/grammar.md「デコレータの本体」、main/docs/check.md「デコレータの本体」）。
+// lowerDecoratorBody は、デコレータの本体（main/spec/grammar.hozo「デコレータの本体」、main/docs/check.md「デコレータの本体」）。
 // 配線と同じに下ろす。違うのは: 名前は、デコレータを宣言した名前空間で解決する。値の型の引数は、値として読める
 // （any <種類> と、型が二つ以上の引数と、残りの引数は、まだ読めない。DEC_REQ19）。return は書けない（DEC_REQ17）。
 // 包んだ関数の呼び出し は、文か、match のアームの本体にだけ書ける（DEC_REQ15）。どの道も、包んだ関数の呼び出し をちょうど一度呼ぶか、例外を投げる（DEC_REQ16）。
@@ -1237,7 +1237,7 @@ type callTarget struct {
 	params []ir.OpParam
 }
 
-// wrappedCall は、呼び出し c が、デコレータの本体の、包んだ関数の引数の呼び出しか（main/docs/grammar.md「デコレータの本体」）。
+// wrappedCall は、呼び出し c が、デコレータの本体の、包んだ関数の引数の呼び出しか（main/spec/grammar.hozo「デコレータの本体」）。
 // そうなら、その名前を返し、引数への参照を残す。包んだ関数の引数を持たない、本体のあるデコレータ（DEC_REQ24 が、宣言で
 // 言っている）では、なくした書き方 包んだ関数の呼び出し を、その名前の op が見えていなければ、包んだ関数の呼び出しとして読み進める。
 func (a *analyzer) wrappedCall(w *wiring, c *ast.Call) (string, bool) {
@@ -1269,7 +1269,7 @@ func (a *analyzer) evalCall(w *wiring, c *ast.Call, arm *armContext) (exprType, 
 		return unknownType(), call, false
 	}
 	if name, ok := a.wrappedCall(w, c); ok {
-		// 包んだ関数の引数の呼び出し: 包んだ op の中身（main/docs/grammar.md「デコレータの本体」）
+		// 包んだ関数の引数の呼び出し: 包んだ op の中身（main/spec/grammar.hozo「デコレータの本体」）
 		call.Callee = ir.ProceedCallee{}
 		if len(c.Args) > 0 {
 			a.errorf("DEC_REQ15", c.Args[0].NodeSpan(), "包んだ関数の呼び出し %s() に、引数は書かない。包んだ op は、呼ばれたときの引数のまま、動く", name)
@@ -1616,7 +1616,7 @@ func standardClass(name string) *matchClass {
 	return &matchClass{name: name, cases: ir.StandardCases(name)}
 }
 
-// evalMatch は match。形は三つ（main/docs/grammar.md「配線」の表。合わなければ MATCH_REQ7）: 値を対象にした、値の分類か
+// evalMatch は match。形は三つ（main/spec/grammar.hozo「配線」の表。合わなければ MATCH_REQ7）: 値を対象にした、値の分類か
 // op の分類での match。値を対象にした、標準の分類での match（by list / by nullable）。状態の分類での match
 // （対象を書かない）。MATCH_REQ2 と MATCH_REQ8 はどの形にも、MATCH_REQ4 / MATCH_REQ6 は値を対象にした match に掛かる。
 // アームの中の対象の型は main/spec/types.hozo「アームの中の対象の型」、アームの型の集め方は同「match の型」。
@@ -1906,7 +1906,7 @@ type armResult struct {
 	span source.Span
 }
 
-// evalArm はアーム。本体は呼び出し一つ、値一つ、throw 一つ、ブロック一つのどれか（main/docs/grammar.md「配線」の ArmBody）。
+// evalArm はアーム。本体は呼び出し一つ、値一つ、throw 一つ、ブロック一つのどれか（main/spec/grammar.hozo「配線」の ArmBody）。
 // 本体は、アームの中の対象の型（narrowArm）のもとで評価する。外のアームの絞り込みの上に重ねる（main/spec/types.hozo
 // 「ケースが分かっている値」）。rest は、else のアームが受けるケース（checkArmCases）。isValue と ret は、ブロックのアームの
 // return の扱い（main/docs/check.md「値を返すアーム」）。
@@ -1982,7 +1982,7 @@ func (w *wiring) directArmBlock() *armBlockFrame {
 	return nil
 }
 
-// lowerArmBlock は、アームのブロック（main/docs/grammar.md「配線」の ArmBlock）。文の並びを、ほかのブロックと同じに下ろす。
+// lowerArmBlock は、アームのブロック（main/spec/grammar.hozo「配線」の ArmBlock）。文の並びを、ほかのブロックと同じに下ろす。
 // 値を返す match のアームなら、最後の文の return の式が、アームの値（main/docs/check.md「値を返すアーム」）。最後の文が、
 // return でも、throw の文でも、「返らない」式の文でもなければ WIRE_REQ3。型は main/spec/types.hozo「match の型」の 1。
 func (a *analyzer) lowerArmBlock(w *wiring, b *ast.ArmBlock, value bool, ret *returnContext) (exprType, ir.BlockBody) {

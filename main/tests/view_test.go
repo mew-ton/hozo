@@ -146,7 +146,7 @@ func TestViewFromEntry(t *testing.T) {
 		expect(t, "api.getUser の Span.file（hozo.toml からの相対パス）", opOf(t, prog, "api.getUser").Span.File, "api.hozo")
 		expect(t, "web.openUser の Span.file", opOf(t, prog, "web.openUser").Span.File, "web.hozo")
 		expect(t, "browser.page.Route の Span.file（プラグインの語彙）", ir.Base(declOf(t, prog, "browser.page.Route")).Span.File, "hozo:plugin/browser/spec/browser.hozo")
-		// 宣言の位置はデコレータから（main/docs/grammar.md「ファイルと宣言」の Decl = [DocComment] {Decorator} Declaration。DocComment は含まない）
+		// 宣言の位置はデコレータから（main/spec/grammar.hozo「ファイルと宣言」の Decl = [DocComment] {Decorator} Declaration。DocComment は含まない）
 		expect(t, "web.openUser の Span の行は最初のデコレータの行", int(opOf(t, prog, "web.openUser").Span.Start.Line), lineOf(t, "web.hozo", "@t.entry"))
 		expect(t, "web.greet の Span の行は op の行", int(opOf(t, prog, "web.greet").Span.Start.Line), lineOf(t, "web.hozo", "fn greet("))
 		expect(t, "位置は 1 始まり", int(opOf(t, prog, "web.openUser").Span.Start.Col), 3)
@@ -514,7 +514,7 @@ func TestViewFromEntry(t *testing.T) {
 	})
 
 	t.Run("ir.md 正規化/リテラル", func(t *testing.T) {
-		// フィールドの既定値は書けない（main/docs/grammar.md「model」）ので、リテラルはデコレータの引数で確かめる
+		// フィールドの既定値は書けない（main/spec/grammar.hozo「model」）ので、リテラルはデコレータの引数で確かめる
 		expect(t, "Query に付けたデコレータの引数（int、duration はナノ秒、boolean）", renderApplications(ir.Base(declOf(t, prog, "web.Query")).Decorators), []string{
 			"@web.limits(page: 1, timeout: 30000000000ns, strict: false)",
 		})

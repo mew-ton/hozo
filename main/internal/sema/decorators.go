@@ -396,7 +396,7 @@ func (a *analyzer) checkDEC1(dec *ir.Decorator, site *appSite, d *ast.Decorator)
 	a.errorf("DEC_REQ1", d.Name.Span, "デコレータ %s は %s に付けられない（for: %s）", dec.Name, kind, targetsString(dec))
 }
 
-// caseKindString は、分類のケースの絞りを、もとの形（case of …）で書く（main/docs/grammar.md「decorator の宣言」）。
+// caseKindString は、分類のケースの絞りを、もとの形（case of …）で書く（main/spec/grammar.hozo「decorator の宣言」）。
 func caseKindString(k ir.CaseKind) string {
 	switch {
 	case k.Classify != nil:
@@ -415,7 +415,7 @@ func targetsString(dec *ir.Decorator) string {
 			names = append(names, ir.Text(t))
 			continue
 		}
-		// 宣言の書き方（main/docs/grammar.md「decorator の宣言」の CaseKind）
+		// 宣言の書き方（main/spec/grammar.hozo「decorator の宣言」の CaseKind）
 		k := dec.CaseTargets[cases]
 		cases++
 		names = append(names, caseKindString(k))
@@ -984,7 +984,7 @@ func (a *analyzer) lowerParamType(t ast.Type, sc *scope) (ir.Type, bool) {
 	return ir.Ref(r.sym.fqn), true
 }
 
-// lowerCaseKind は、デコレータの宣言の、分類のケース（`case of …`。main/docs/grammar.md「decorator の宣言」）。
+// lowerCaseKind は、デコレータの宣言の、分類のケース（`case of …`。main/spec/grammar.hozo「decorator の宣言」）。
 // of の後ろの名前が、classify（どの名前空間のものでも）なら、その分類で絞る。型なら、対象の型で絞る。
 // どちらでもなければ（op、状態など）RES_REQ4。
 func (a *analyzer) lowerCaseKind(k *ast.CaseKind, sc *scope) ir.CaseKind {

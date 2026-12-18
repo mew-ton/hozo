@@ -1,4 +1,4 @@
-//! 字句: 文字の並びから、字句一つを読む（`main/docs/grammar.md`「字句」）。
+//! 字句: 文字の並びから、字句一つを読む（`main/spec/grammar.hozo`「字句」）。
 //!
 //! 字句（`Token`）は、文字と位置だけを持ち、種類を持たない。種類は、文字から、[`lexeme`] で読み直す: [`tokens`] の切り方と、
 //! 字句の種類の読み方は、同じ [`scan`] を使う。
@@ -34,7 +34,7 @@ pub(crate) enum Lexeme {
     Unreadable,
 }
 
-/// `main/docs/grammar.md`「予約語」の表の語。
+/// `main/spec/grammar.hozo`「予約語」の表の語。
 const RESERVED: &[&str] = &[
     "namespace",
     "model",
@@ -207,7 +207,7 @@ fn ident_len(bytes: &[u8]) -> usize {
     bytes.iter().take_while(|b| is_ident_part(**b)).count()
 }
 
-/// 名前か予約語。先頭が予約語でなければ、`.` で続く要素を、予約語も含めて、一つの字句にまとめる（`main/docs/grammar.md`「識別子」）。
+/// 名前か予約語。先頭が予約語でなければ、`.` で続く要素を、予約語も含めて、一つの字句にまとめる（`main/spec/grammar.hozo`「識別子」）。
 fn scan_name(s: &str) -> (usize, Lexeme) {
     let bytes = s.as_bytes();
     let mut len = ident_len(bytes);

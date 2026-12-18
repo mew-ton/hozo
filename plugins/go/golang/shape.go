@@ -458,7 +458,7 @@ func CallsTypeName(opName string) string { return MethodName(opName) + "Calls" }
 func CallsImplName(opName string) string { return lowerFirst(short(opName)) + "Calls" }
 
 // CallsParam は、Leaves のメソッドが口を受け取る引数の名前（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）。
-// op の引数の局所の名前は、calls にならない（calls は予約語。main/docs/grammar.md「予約語」）ので、当たらない。
+// op の引数の局所の名前は、calls にならない（calls は予約語。main/spec/grammar.hozo「予約語」）ので、当たらない。
 const CallsParam = "calls"
 
 // CallsMethod は、口 `<Op>Calls` の、呼ぶ先 c のメソッドの名前（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）: op、read、効果は、

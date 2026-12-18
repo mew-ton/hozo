@@ -1,6 +1,6 @@
 //! 段 2（葉 `headed`）: 名前空間の直下のコードを、宣言ごとに分け、宣言の、説明のコメント、頭、model、union、classify の本体の
 //! 要素を、判定の葉 `validHead` で確かめて読み、配線の本体のない宣言の木と、宣言の表にする。生成規則の持ち主は
-//! `main/docs/grammar.md`。
+//! `main/spec/grammar.hozo`。
 //!
 //! - 宣言の頭は、名前まで（[`declared_name`]）を読んでから、その後ろ（[`declared`]）を読む。名前まで読めた宣言は、`bind` を除き、
 //!   宣言の表に入る。
@@ -213,7 +213,7 @@ fn member_tail(tail: &Cursor) -> Checked {
 
 // ---- 宣言の名前 ----
 
-/// デコレータの宣言の名前（`main/docs/grammar.md`「識別子」の `DecoratorName`）: 命名か、`fn` でない予約語。`decorator` の直後の
+/// デコレータの宣言の名前（`main/spec/grammar.hozo`「識別子」の `DecoratorName`）: 命名か、`fn` でない予約語。`decorator` の直後の
 /// `fn` は、いつも、`decorator fn` の形の頭で、名前は、その次の字句（`decorator fn for model;` の名前は、`for`。`decorator fn();`
 /// は、名前の位置が `(` で、`decorator fn fn();` は、名前の位置が `fn` で、どちらも、順序の違反）。
 fn decorator_name<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {

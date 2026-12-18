@@ -46,7 +46,7 @@
 
 ### 効果の宛先
 
-一つの効果が変えるのは、一つの状態の一つの変化だけ。宛先は、基底の状態の組み込みの効果か、分類の遷移（`main/docs/grammar.md`「exception / effect / read」）。実装が二つの基底の状態を同時に変える効果は、その二つを対象にした状態の分類を宣言し、その遷移として書く。
+一つの効果が変えるのは、一つの状態の一つの変化だけ。宛先は、基底の状態の組み込みの効果か、分類の遷移（`main/spec/grammar.hozo`「exception / effect / read」）。実装が二つの基底の状態を同時に変える効果は、その二つを対象にした状態の分類を宣言し、その遷移として書く。
 
 **効果が書き込む状態**（`Effect.writes`）は、組み込みの効果ならその基底の状態、遷移なら、宛先が状態の分類ならその対象のすべての基底の状態、宛先が基底の状態ならその状態。
 
@@ -54,7 +54,7 @@
 
 ### read の宛先
 
-`read` の宣言（`main/docs/grammar.md`「exception / effect / read」）が読むのは、基底の状態一つ。宛先（`Read.state`）は、宣言した名前空間の基底の状態で、別の名前空間の状態なら RES_REQ5、状態でないもの（状態の分類を含む）なら RES_REQ4（`main/spec/resolve.hozo`「位置ごとに受け付ける種類」）。状態の分類を宛先にできないのは、分類を読むのが配線の `match (by C)` だから。
+`read` の宣言（`main/spec/grammar.hozo`「exception / effect / read」）が読むのは、基底の状態一つ。宛先（`Read.state`）は、宣言した名前空間の基底の状態で、別の名前空間の状態なら RES_REQ5、状態でないもの（状態の分類を含む）なら RES_REQ4（`main/spec/resolve.hozo`「位置ごとに受け付ける種類」）。状態の分類を宛先にできないのは、分類を読むのが配線の `match (by C)` だから。
 
 ### 検査器が遷移を使う範囲
 
@@ -64,7 +64,7 @@
 
 ## 状態に触れるもの
 
-状態を読み書きするのは、`read` と効果だけ。op は、それを組み合わせる。例外、効果、`read` を同じ書き方にする決定（決定 LANG_ADR187 ほか。段階 R4: `spec/requirements.hozo`「作り直しの段階」）を、検査の手続きにしたもの。構文は `main/docs/grammar.md`「exception / effect / read」「配線」。
+状態を読み書きするのは、`read` と効果だけ。op は、それを組み合わせる。例外、効果、`read` を同じ書き方にする決定（決定 LANG_ADR187 ほか。段階 R4: `spec/requirements.hozo`「作り直しの段階」）を、検査の手続きにしたもの。構文は `main/spec/grammar.hozo`「exception / effect / read」「配線」。
 
 ### read と効果
 
@@ -75,7 +75,7 @@
 | `read` | `read fn userByEmail(email: Email): User? reads users;` | 配線の値の位置に書いた状態の名前（「op の宣言と本体」の「状態の参照」） | 基底の状態一つを読んで、値を得る |
 | 効果 | `effect fn createOrder(order: Order): effects orders.post;` | 配線で直に呼ぶ組み込みの効果（`orders.post(order);`。「直に呼ぶ組み込みの効果」） | 一つの状態の一つの変化（「状態の形」の「効果の宛先」） |
 
-- **宣言の `reads` と `effects` は、その関数が、直に触れる先を言う。** `read fn` は、`reads` の状態を、ちょうど一つ読む。`effect fn` は、`effects` の宛先を、ちょうど一つ変える（`main/docs/grammar.md`「関数の宣言」）。op の節の `reads` と `effects` は、同じ関係を、本体が呼ぶものの合わせたものとして言う（「節に書く要素」）。
+- **宣言の `reads` と `effects` は、その関数が、直に触れる先を言う。** `read fn` は、`reads` の状態を、ちょうど一つ読む。`effect fn` は、`effects` の宛先を、ちょうど一つ変える（`main/spec/grammar.hozo`「関数の宣言」）。op の節の `reads` と `effects` は、同じ関係を、本体が呼ぶものの合わせたものとして言う（「節に書く要素」）。
 - `read` と `effect` の宣言は本体を持たない。中身は、デコレータを読むトランスパイラが出すか（`@db.find` など）、人が書く。どちらになるかは、言語は決めない。
 - 宣言の引数と、`read` の結果の型は、書かれたままの約束で、検査器は宛先の状態の型と照らさない（`read fn count(): int reads orders;` も書ける）。照らすのは、デコレータを読むトランスパイラ（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。
 - **効果は、仕様の例外を投げられる。`read` は、投げない**（決定 LANG_ADR187）。効果の宣言の `throws`（`effect fn createUser(user: User): throws EmailTaken effects users.post;`）は、その効果が投げうる例外の並び（`Effect.throws`）。投げたとき、その効果は、起きていない: 状態は、変わっていない。同じ例外を二度書けば REL_REQ1。いつ投げるかは、中身（トランスパイラが出すか、人が書く）が決め、言語は決めない。
@@ -86,7 +86,7 @@
 
 ### 配線からの呼び出し
 
-配線は、`read` と効果を、op と同じ形で呼ぶ（`main/docs/grammar.md`「配線」の `Call`）。
+配線は、`read` と効果を、op と同じ形で呼ぶ（`main/spec/grammar.hozo`「配線」の `Call`）。
 
 | 呼ぶもの | 書ける位置 | 式の型 | その配線に足すもの |
 |---|---|---|---|
@@ -128,7 +128,7 @@
 
 ### 核の印 `@extern` の付いた op
 
-核の印 `@extern` の付いた op（`main/docs/grammar.md`「op」の `OpMark`。決定 LANG_ADR444）は、既存のコードにある入口を、仕様に書き起こした op。中身は、既存のコードにあり、Hozo は作らない。
+核の印 `@extern` の付いた op（`main/spec/grammar.hozo`「op」の `OpMark`。決定 LANG_ADR444）は、既存のコードにある入口を、仕様に書き起こした op。中身は、既存のコードにあり、Hozo は作らない。
 
 - 本体（配線）を持てる（決定 LANG_ADR444）。`calls` の節も書ける（`calls` を持つ op。下の節）。本体と `calls` の節は、`@extern` のない op と同じく、両立しない（WIRE_REQ19）。
 - 本体を持てば、読む状態、効果、例外は、配線の op と同じく、本体から計算し、節には書かなくてよい（「節に書く要素」の配線の op の行）。
@@ -165,7 +165,7 @@
   - 呼ぶ先が `prevents effects` とした例外を呼び元で `keeps effects` に変えたり、呼び元で足した効果 `W2` が例外の前に起きていたりすると REL_REQ3。
 - 節を書いていない配線・`calls` の op に、節についての診断は、出ない。
 
-節の要素は、宣言の名前でも、直にでも書ける（`main/docs/grammar.md`「op」）。デコレータの宣言の `reads` / `effects` の節の要素も同じ（「計算」の「デコレータが運ぶ reads と effects」）。
+節の要素は、宣言の名前でも、直にでも書ける（`main/spec/grammar.hozo`「op」）。デコレータの宣言の `reads` / `effects` の節の要素も同じ（「計算」の「デコレータが運ぶ reads と effects」）。
 
 | 節 | 名前で書く（`named`） | 直に書く（`direct`） | 直に書いたものが指すもの |
 |---|---|---|---|
@@ -181,7 +181,7 @@
 
 ## 分類
 
-`classify` の対象、置き場、閉じていること、ケースの型、ケースの判定、残りのケース、ない側のケース、`match` のアームが受けるケースを定める（決定 LANG_ADR190、LANG_ADR195、LANG_ADR259、LANG_ADR280）。構文は `main/docs/grammar.md`「classify」「配線」、型の規則は `main/spec/types.hozo`「絞り込み」。
+`classify` の対象、置き場、閉じていること、ケースの型、ケースの判定、残りのケース、ない側のケース、`match` のアームが受けるケースを定める（決定 LANG_ADR190、LANG_ADR195、LANG_ADR259、LANG_ADR280）。構文は `main/spec/grammar.hozo`「classify」「配線」、型の規則は `main/spec/types.hozo`「絞り込み」。
 
 ### 対象
 
@@ -205,7 +205,7 @@
 - **対象の種類は、増やさない。** 値の分類で、対象の型が `never`（`Classify.subject` は `type`）。
 - **判定するものが、ない。** 述語を持たず、人が実装する述語も、ない（`Classify.decidedBy` は `none`。「ケースの判定」の 1〜3 は、当てない）。
 - **ケースは、名前だけ。** `as` を書けば CLS_REQ9。ケースは一つ以上（CLS_REQ2）で、名前は重ならない（CLS_REQ1）。
-- **置けるのは、デコレータの所だけ。** ケースの前のデコレータ（`main/docs/grammar.md`「classify」）と、デコレータの引数（`@prd.usecase.of(Actor.Customer)`。`main/spec/types.hozo`「デコレータの引数」）。どの名前空間からも、修飾して指せる。
+- **置けるのは、デコレータの所だけ。** ケースの前のデコレータ（`main/spec/grammar.hozo`「classify」）と、デコレータの引数（`@prd.usecase.of(Actor.Customer)`。`main/spec/types.hozo`「デコレータの引数」）。どの名前空間からも、修飾して指せる。
 - **値の位置には、書けない。**
 
   | 書いた所 | 診断 |
@@ -219,7 +219,7 @@
 
 ### 例外の分類
 
-`classify C of any exception { … }` は、`catch` が受けた例外（「op の宣言と本体」の「例外を受ける」）を、型で分ける分類（決定 LANG_ADR280）。構文は `main/docs/grammar.md`「classify」。
+`classify C of any exception { … }` は、`catch` が受けた例外（「op の宣言と本体」の「例外を受ける」）を、型で分ける分類（決定 LANG_ADR280）。構文は `main/spec/grammar.hozo`「classify」。
 
 - **対象は、受けた例外。** 型も、op も、状態も、指さない。
 - **ケースは、例外の並びで決まる。** `K: any exception as E1 | E2;` は、受けた例外が `E1` か `E2` のとき。例外のユニオンは、要素に展開する。`R: any exception as else;` は、ほかのケースの、どの例外でもないとき（残りのケース。高々一つ: CLS_REQ1）。述語は、持たない（`Classify.decidedBy` は `type`）。
@@ -363,7 +363,7 @@ classify Life of Order? {
 
 ### アームが受けるケース
 
-`match` のアームは、分類のケースを分け合う: どのケースも、ちょうど一つのアームが受ける。構文は `main/docs/grammar.md`「配線」の `MatchArm` と `ElseArm`。
+`match` のアームは、分類のケースを分け合う: どのケースも、ちょうど一つのアームが受ける。構文は `main/spec/grammar.hozo`「配線」の `MatchArm` と `ElseArm`。
 
 - **名前で並べたアーム**（`Draft, Cancelled => throw NotAccepted;`）は、並べたケースを受ける。並べるのは、その分類のケースで、一つの `match` に同じケースは一度だけ（MATCH_REQ2）。
 - **`else` のアーム**は、その分類が宣言したケースのうち、ほかのアームが並べなかったもののすべてを受ける。受けるケースは、IR に、宣言の順で置く（`MatchArm.cases`。`plugins/language/spec/ir-spec.hozo`「配線」）。
@@ -376,7 +376,7 @@ classify Life of Order? {
 
 ## 行の遷移
 
-値の分類は、値一つの状態を言う。表（`list` の状態）なら、一行の状態（注文、支払い、仕事、出荷の、いまの段階）。**行の遷移**は、効果が、受け取った行の状態をどう変えるかを、その分類のケースで言うもの。前のケースは、行の引数の型（`main/docs/grammar.md`「型」の `OnType`）で言い、後のケースは、宛先の後ろの `as`（同「exception / effect / read」の `RowClause`）で言う。（決定 LANG_ADR195）。
+値の分類は、値一つの状態を言う。表（`list` の状態）なら、一行の状態（注文、支払い、仕事、出荷の、いまの段階）。**行の遷移**は、効果が、受け取った行の状態をどう変えるかを、その分類のケースで言うもの。前のケースは、行の引数の型（`main/spec/grammar.hozo`「型」の `OnType`）で言い、後のケースは、宛先の後ろの `as`（同「exception / effect / read」の `RowClause`）で言う。（決定 LANG_ADR195）。
 
 ```ts
 classify Stage of Order { Draft; Accepted; InProduction; Shipped; Cancelled; }
@@ -395,7 +395,7 @@ effect fn import(order: Order):                                   effects orders
 
 - **行**は、効果が書き込む基底の状態（`Effect.writes` の一つ）の要素一つ。型は、その状態の要素の型 T（`State.element`）。`list<T>` なら列の一つ、`nullable<T>` と `single<T>` なら、その値。
 - **行の分類**は、対象の型が T か `T?` の、値の分類。`T?` を対象にした分類は、「行がない」ことも、ケースとして言える（「行がないこと」）。
-- 状態の分類の遷移（`effects Checkout as Shopping -> Ordered`。「状態の形」の「効果の宛先」）は、別のもの: 状態の全体の場合を言い、宛先そのものが、状態か、状態の分類。引数を持たないので、前も後も、`as` に矢印で書く。行の遷移は、宛先（`effects 状態.操作`）の後ろに、後のケースだけを足す。どちらも `as` で書き、宛先で分かれる（`main/docs/grammar.md`「exception / effect / read」）。
+- 状態の分類の遷移（`effects Checkout as Shopping -> Ordered`。「状態の形」の「効果の宛先」）は、別のもの: 状態の全体の場合を言い、宛先そのものが、状態か、状態の分類。引数を持たないので、前も後も、`as` に矢印で書く。行の遷移は、宛先（`effects 状態.操作`）の後ろに、後のケースだけを足す。どちらも `as` で書き、宛先で分かれる（`main/spec/grammar.hozo`「exception / effect / read」）。
 
 ### 書き方と意味
 
@@ -492,7 +492,7 @@ fn bad(order: Order) {
 
 ## op の宣言と本体
 
-`export`、`never` を返す op、アームの `throw`、状態の参照、値の入れ物（`val`）、繰り返し（`for`）、`disjoint` の規則を定める（構文は `main/docs/grammar.md`「op」「配線」、例外引数は同「exception / effect / read」）。
+`export`、`never` を返す op、アームの `throw`、状態の参照、値の入れ物（`val`）、繰り返し（`for`）、`disjoint` の規則を定める（構文は `main/spec/grammar.hozo`「op」「配線」、例外引数は同「exception / effect / read」）。
 
 `val`・`for`・`disjoint` は IDE 設計から出た決定（段階 R6: `spec/requirements.hozo`「作り直しの段階」）に基づく。
 
@@ -513,7 +513,7 @@ fn bad(order: Order) {
 
 当たらないもの: 分類の対象にする（`classify C of ns.op`）、ドキュメンテーションコメントの `@see`、`bind` の対象の名前空間に含まれること。
 
-- **型とデコレータの `export` は、別のプロジェクトに見せる印**（決定 LANG_ADR404。付けられる宣言は `main/docs/grammar.md`「ファイルと宣言」）。同じプロジェクトの中では、`export` の有無は、何も変えない: 型、例外、分類、デコレータは、修飾すればどこからでも参照できる。
+- **型とデコレータの `export` は、別のプロジェクトに見せる印**（決定 LANG_ADR404。付けられる宣言は `main/spec/grammar.hozo`「ファイルと宣言」）。同じプロジェクトの中では、`export` の有無は、何も変えない: 型、例外、分類、デコレータは、修飾すればどこからでも参照できる。
 - **`export` の宣言が、別のプロジェクトに見せる宣言は、どれも、`export` を持つ**（決定 LANG_ADR404）。持たなければ NS_REQ6。診断は、`export` のない宣言ごとに一つで、位置は、その宣言。
 
   | `export` の宣言 | 見せる宣言 |
@@ -542,7 +542,7 @@ fn bad(order: Order) {
   - 型の中の型（`T[]`、`T?`、絞り込んだ型 `T on C.K` の `T` と `C`）は、辿る。その場で書いた model（`union U { A: { x: T; }; }` の `{ x: T; }`）は、持ち主の宣言の一部で、そのフィールドの型は、持ち主が見せる宣言に数える。見せる宣言が `export` を持てば、その先は、その宣言の行が見る。
   - 数えないもの: op が配線の中で呼ぶ op と、その op だけが使う型。効果、`read`、状態そのもの。op の署名が名指しする効果と `read` の、引数と結果の型（行の引数は除く。デコレータの節と本体が名指しするものは、上の二つの表）。宣言に付いたデコレータ（適用）。語彙の宣言（`Span.file` が `hozo:` で始まる）と、はじめから宣言されている型。
 - 別のプロジェクトの定義を読む仕組み（`hozo.toml` の `projects`）は、`main/spec/config.hozo`「別の場所の定義」。
-- 効果と `read` に、`export` は付けられない（`main/docs/grammar.md`「ファイルと宣言」）。効果と `read` も、名前としてはどこからでも参照できる（配線の op の `effects` / `reads` の節、デコレータの引数、`@see`）が、配線から呼べるのは宣言した名前空間だけで、`export` で開くことはできない（「状態に触れるもの」の「配線からの呼び出し」の NS_REQ5）。
+- 効果と `read` に、`export` は付けられない（`main/spec/grammar.hozo`「ファイルと宣言」）。効果と `read` も、名前としてはどこからでも参照できる（配線の op の `effects` / `reads` の節、デコレータの引数、`@see`）が、配線から呼べるのは宣言した名前空間だけで、`export` で開くことはできない（「状態に触れるもの」の「配線からの呼び出し」の NS_REQ5）。
 - `bind` は、別の名前空間の内部の op には位置を作らない（「計算」の「bind」の 1）。呼べない op のために BIND_REQ1 / BIND_REQ2 を出さないため。
 - 計算（Sig、`View.ops`）は `export` によらず、すべての op について行う。
 - `export` は IR に載る（宣言の `exported`。`plugins/language/spec/ir-spec.hozo`「構造」）。検査が見るのは仕様の中の呼び出しだけで、`export` を付けた op をどの名前空間も呼んでいないことは診断しない（呼び手が、プラグインの出力や人が書くコードのように、仕様の外にいることがある）。
@@ -563,7 +563,7 @@ fn bad(order: Order) {
 
 ### throw
 
-アームの本体の `throw E`（`Absent => throw type.Unauthorized;`）と `throw E(値, …)`（`Exceeded => throw rate.LimitExceeded(wait);`）は、その例外を投げる。アームのブロックと `catch` のブロックの、最後の文の `throw E;` も、同じ（`main/docs/grammar.md`「配線」の `ArmBlock`、`CatchBlock`）。
+アームの本体の `throw E`（`Absent => throw type.Unauthorized;`）と `throw E(値, …)`（`Exceeded => throw rate.LimitExceeded(wait);`）は、その例外を投げる。アームのブロックと `catch` のブロックの、最後の文の `throw E;` も、同じ（`main/spec/grammar.hozo`「配線」の `ArmBlock`、`CatchBlock`）。
 
 - `E` は例外一つ。どの名前空間の例外でもよい。例外のユニオンやデコレータの引数は書けない（RES_REQ4）。
 - 引数は、例外の宣言の引数（`Exception.params`）に、位置で渡す値。数と型は、呼び出しと同じ規則で確かめる（`main/spec/types.hozo`「呼び出しの引数」、「計算」の「必須の入力」）。引数を持つ例外に、値を渡さずに `throw E` と書けば、必須の引数が足りない（BIND_REQ4）。
@@ -572,7 +572,7 @@ fn bad(order: Order) {
 
 ### 例外の形と本体
 
-例外の宣言は、作り方（引数）と、形（`:` の後ろの型）と、形の値を作る本体を、持てる（決定 LANG_ADR280。構文は `main/docs/grammar.md`「exception / effect / read」）。
+例外の宣言は、作り方（引数）と、形（`:` の後ろの型）と、形の値を作る本体を、持てる（決定 LANG_ADR280。構文は `main/spec/grammar.hozo`「exception / effect / read」）。
 
 - **形**は、例外が運ぶ値の型。受けた側が読む値（「例外を受ける」）も、プラグインが、通信や表示に載せる値も、形。書けるのは、model への参照だけ（その場で書く model、union、核の型、省略可能な型、並びは TYPE_REQ21）。いくつもの例外が、同じ形を持てる。
 - **本体**は、引数から、形の値を作る。形を、本体の `return` の型として、配線と同じ規則で確かめる（`return` の式が形に渡せなければ TYPE_REQ3。`return` で終わらなければ WIRE_REQ3）。本体が読めるのは、引数と、同じ名前空間の `ambient`（「ambient」）と、値（リテラル、列挙のアームの値、`none`、レコードリテラル、並びのリテラル、`??` の式）。
@@ -582,10 +582,10 @@ fn bad(order: Order) {
 
 ### ambient
 
-`ambient 名前: 型;`（決定 LANG_ADR456。構文は `main/docs/grammar.md`「ambient」）は、値を、実装（仕様の外）が与える、プログラムが動く間、一つに決まった値。
+`ambient 名前: 型;`（決定 LANG_ADR456。構文は `main/spec/grammar.hozo`「ambient」）は、値を、実装（仕様の外）が与える、プログラムが動く間、一つに決まった値。
 
 - 読めるのは、同じ名前空間の、配線（op とデコレータの本体）と、例外の本体。値の位置に、名前で書く（`defaultMessage`、`limits.max`）。別の名前空間の `ambient` を書けば RES_REQ10（宣言した名前空間の中だけで読む: 決定 LANG_ADR456。作業: #281）。
-- 型は、値の型。`never` は書けない（`never` を書ける所は `main/docs/grammar.md`「型」が決めていて、`ambient` の型は、その中にない: 文法で閉じる）。
+- 型は、値の型。`never` は書けない（`never` を書ける所は `main/spec/grammar.hozo`「型」が決めていて、`ambient` の型は、その中にない: 文法で閉じる）。
 - 状態ではない: 読む状態（「計算」の「reads」）にも、純粋さ（「計算」の「純粋」）にも、数えない。値は、プログラムが動く間、変わらない。
 - 型は、`ambient` の型（`ambient scalar`）でもよい。型の水準の `ambient` の決まりは `main/spec/types.hozo`「型の種類」の「ambient の型」。
 
@@ -602,7 +602,7 @@ fn bad(order: Order) {
 
 ### 値の入れ物
 
-`val` は、値が、一度だけ入る入れ物（`main/docs/grammar.md`「配線」）。配線は、値を受けて渡す意図を書くもので、`val` は、定数でも、変数でもない。この見出しが決めるのは、検査（見える範囲、代入が済んでいるか、値を入れる文を書ける所）。動かしたときに、文が、何を入れるかの持ち主は、約束 `language.contracts.Base.Statements`。
+`val` は、値が、一度だけ入る入れ物（`main/spec/grammar.hozo`「配線」）。配線は、値を受けて渡す意図を書くもので、`val` は、定数でも、変数でもない。この見出しが決めるのは、検査（見える範囲、代入が済んでいるか、値を入れる文を書ける所）。動かしたときに、文が、何を入れるかの持ち主は、約束 `language.contracts.Base.Statements`。
 
 | 形 | 例 | 代入が済むとき |
 |---|---|---|
@@ -749,7 +749,7 @@ disjoint for (val line of order.lines) {
 
 ### 値を返すアーム
 
-値を返す `match`（`val` に入れる式、値を入れる文の式、集める文の式、`return` の式。`main/docs/grammar.md`「配線」の `Expr` の `Match`）のアームのブロック（`ArmBlock`）は、最後の文に、`return 式;` を書く（決定 LANG_ADR224）。動かしたときの、アームの値の持ち主は、約束 `language.contracts.Base.Statements`。
+値を返す `match`（`val` に入れる式、値を入れる文の式、集める文の式、`return` の式。`main/spec/grammar.hozo`「配線」の `Expr` の `Match`）のアームのブロック（`ArmBlock`）は、最後の文に、`return 式;` を書く（決定 LANG_ADR224）。動かしたときの、アームの値の持ち主は、約束 `language.contracts.Base.Statements`。
 
 ```
 val fee = match (order by Shipping) {
@@ -770,7 +770,7 @@ val fee = match (order by Shipping) {
 
 ### 入れ子の深さ
 
-配線の本体の入れ子を、点数で測り、上限を超えたら、warning にする（WIRE_REQ18。決定 MAIN_ADR391）。入れ子は、どれも書ける（`main/docs/grammar.md`「配線」）が、深い入れ子は、設計の見直しの合図（`spec/requirements.hozo`「書き方の指針」）。
+配線の本体の入れ子を、点数で測り、上限を超えたら、warning にする（WIRE_REQ18。決定 MAIN_ADR391）。入れ子は、どれも書ける（`main/spec/grammar.hozo`「配線」）が、深い入れ子は、設計の見直しの合図（`spec/requirements.hozo`「書き方の指針」）。
 
 | 文 | 点 |
 |---|---|
@@ -785,7 +785,7 @@ val fee = match (order by Shipping) {
 
 ### 例外を受ける
 
-`try { … } catch (e) { … }` は、例外を受ける文（決定 LANG_ADR280。構文は `main/docs/grammar.md`「配線」）。この見出しが決めるのは、書ける形と、検査。動かしたときの動きの持ち主は、約束 `language.contracts.Base.Failure`。
+`try { … } catch (e) { … }` は、例外を受ける文（決定 LANG_ADR280。構文は `main/spec/grammar.hozo`「配線」）。この見出しが決めるのは、書ける形と、検査。動かしたときの動きの持ち主は、約束 `language.contracts.Base.Failure`。
 
 - **受けるのは、仕様の例外だけ。** `exception` で宣言した例外のうち、`try` のブロックが投げうるもの（「計算」の「Sig(O, v)」の「例外を受ける文」の、受ける例外の集まり）。
 - **`e` は、受けた例外の名前。値では、ない。** 書けるのは、`match (e by 分類)` の対象と、`throw e` と、分類で分けたアームの中の、例外の値（`e.status`。下）だけ（ほかの値の位置に、`e` を書けば WIRE_REQ16）。見えるのは、その `catch` のブロックの中。名前の決まりは、`val` と同じ（見えている名前と同じなら WIRE_REQ4）。
@@ -802,7 +802,7 @@ val fee = match (order by Shipping) {
 
 - **`throw e` は、受けた例外を、投げ直す文。** 引数は、書かない（書けば WIRE_REQ16）。`throw 例外` は、別の例外を投げる（「throw」）。`catch` のブロックの `throw` の文は、最後の文にだけ書ける（文法で閉じる）。アームの本体の `throw e` は、`e` が見える所なら、書ける。
 - **`catch` のブロックが「返らない」**とは、最後の文が、`throw` の文か、「返らない」式の文（`main/spec/types.hozo`「式の型」）であること（`Catch.never`。`plugins/language/spec/ir-spec.hozo`「配線」）。「返らない」文は、`catch` のブロックでは、最後にだけ書ける（WIRE_REQ9）。
-- **書ける所**: どのブロックにも（`main/docs/grammar.md`「配線」。決定 LANG_ADR224）。`disjoint` のアームの中の `try` が受けた例外は、そのアームの外へ出ていかない（「disjoint」の「検査」の E(a)）。
+- **書ける所**: どのブロックにも（`main/spec/grammar.hozo`「配線」。決定 LANG_ADR224）。`disjoint` のアームの中の `try` が受けた例外は、そのアームの外へ出ていかない（「disjoint」の「検査」の E(a)）。
 - **`try` と `catch` のブロックに、`return` は書けない**（WIRE_REQ13。`for` と同じ）。値は、外で宣言した `val` に入れて、渡す。`try` と `catch` のブロックの中の、値を返す `match` のアームのブロックの最後の `return` は、別（「値を返すアーム」）。
 - **`val` の見える範囲**は、ほかのブロックと同じ（「値の入れ物」の「見える範囲」）。
 - **値を入れる文**（`x = 式;`）は、`try` と `catch` の、どちらのブロックにも書ける。`catch` のブロックは、`try` の前の集まりから始める（`try` が、どこで止まったかは、決まらない）ので、`try` が入れた `val` に、`catch` も、入れられる。抜けた後に、代入が済んでいる `val` は、「値の入れ物」の「代入が済んでいるか」の表。片方だけが入れた `val` は、抜けた後、読めず（WIRE_REQ10）、入れられず（WIRE_REQ11）、集められない（WIRE_REQ14）。
@@ -829,7 +829,7 @@ val fee = match (order by Shipping) {
 
 ### デコレータが運ぶ reads と effects
 
-デコレータの宣言の `reads` / `effects` の節（`main/docs/grammar.md`「decorator の宣言」）は、そのデコレータの処理（op の始端と終端に足すもの）が読むものと持つ効果を言う。付いた op が葉でも配線でも、その op の関数の型（Sig）に加わる（決定 LANG_ADR281）。デコレータは、op の中身を変えない: 足した処理が触れる状態を、付いた op のものとして数えるだけ。
+デコレータの宣言の `reads` / `effects` の節（`main/spec/grammar.hozo`「decorator の宣言」）は、そのデコレータの処理（op の始端と終端に足すもの）が読むものと持つ効果を言う。付いた op が葉でも配線でも、その op の関数の型（Sig）に加わる（決定 LANG_ADR281）。デコレータは、op の中身を変えない: 足した処理が触れる状態を、付いた op のものとして数えるだけ。
 
 - **運ばれるもの**（`Op.carried`。`plugins/language/spec/ir-spec.hozo`「op」）: `O` に付いたデコレータ（`Op.decorators` 順、`@repeatable` は適用ごと）の `reads`/`effects` 節要素を順に並べる。
   - デコレータ引数参照（`$param:`）は適用引数で置換する（`any effect` → `named`、`any state` → `direct`、残り引数は渡した値を順にすべて、省略可引数の省略時は追加なし、効果ユニオンは展開）。
@@ -845,7 +845,7 @@ val fee = match (order by Shipping) {
 
 ### デコレータが運ぶ `implicit calls`
 
-デコレータの宣言の `implicit calls` 節（`main/docs/grammar.md`「decorator の宣言」。決定 LANG_ADR430、LANG_ADR76）は、そのデコレータを解釈するプラグインが作る実装の中で、暗黙に呼ぶ関数を言う。
+デコレータの宣言の `implicit calls` 節（`main/spec/grammar.hozo`「decorator の宣言」。決定 LANG_ADR430、LANG_ADR76）は、そのデコレータを解釈するプラグインが作る実装の中で、暗黙に呼ぶ関数を言う。
 
 - **運ばれる呼び出し**（`Op.carried.calls`、`Read.carried.calls`、`Effect.carried.calls`）: 宣言と各引数に付いたデコレータ（書いた順・引数順）の `implicit calls` 要素を節・記述順に並べる（複数回適用を区別するため重複は保つ）。
   - 相手が `implicit read fn` なら適用先の `Read.state`、`implicit effect fn` なら適用先の `Effect.target` と `Effect.writes` を当てはめる。
@@ -856,7 +856,7 @@ val fee = match (order by Shipping) {
 
 ### コメントの中のタグ
 
-決定 DESIGN_ADR20、LANG_ADR295。説明のコメントの中の、デコレータのタグ（`main/docs/grammar.md`「ドキュメンテーションコメント」）は、文章を、ただ一つの引数にした、デコレータの適用。その宣言の `decorators` に、ふつうの適用として入り（IR は、宣言の前に書いた適用と、区別しない）、適用の検査（名前の解決、DEC_REQ1、DEC_REQ11、DEC_REQ13、CFG_REQ19 など）は、そのまま当たる。DEC_REQ13（二度付いている）は、コメントの中のタグと、宣言の前の適用を、合わせて数える。
+決定 DESIGN_ADR20、LANG_ADR295。説明のコメントの中の、デコレータのタグ（`main/spec/grammar.hozo`「ドキュメンテーションコメント」）は、文章を、ただ一つの引数にした、デコレータの適用。その宣言の `decorators` に、ふつうの適用として入り（IR は、宣言の前に書いた適用と、区別しない）、適用の検査（名前の解決、DEC_REQ1、DEC_REQ11、DEC_REQ13、CFG_REQ19 など）は、そのまま当たる。DEC_REQ13（二度付いている）は、コメントの中のタグと、宣言の前の適用を、合わせて数える。
 
 コメントの中に書けるのは、**`@hint` が付いており文字列を 1 つ取るデコレータ**だけ（振る舞いを変えるデコレータは宣言の前に書く。違反時は DEC_REQ25）。
 
@@ -864,7 +864,7 @@ val fee = match (order by Shipping) {
 
 ### デコレータの本体
 
-決定 LANG_ADR281。本体のあるデコレータ（`main/docs/grammar.md`「デコレータの本体」）は、**付けた所で、広げたものとして扱う**: それを付けた op は、「その op の配線が、自分で、包んだ関数の呼び出し（`next()`。`main/docs/grammar.md`「デコレータの本体」）の前後の呼び出しを書いた」のと、同じに計算する。
+決定 LANG_ADR281。本体のあるデコレータ（`main/spec/grammar.hozo`「デコレータの本体」）は、**付けた所で、広げたものとして扱う**: それを付けた op は、「その op の配線が、自分で、包んだ関数の呼び出し（`next()`。`main/spec/grammar.hozo`「デコレータの本体」）の前後の呼び出しを書いた」のと、同じに計算する。
 
 - **計算**（「Sig(O, v)」の手順 i）: 本体を、配線の本体と同じに、手順 0 の表で計算する。包んだ関数の呼び出し の行の Sc は、そこまでの Sig（op の中身と、内側のデコレータ）。本体の行の順から、例外と効果の関係が決まるので、`prevents effects` / `keeps effects` を、宣言に書かなくてよい（包んだ関数の呼び出し より前で投げれば、op の効果は「起きていない」）。
 - **節**（`throws`、`reads`、`effects`）は、書かなくてよく、書いた分は、計算に足す（「状態に触れるもの」の「節に書く要素」と、同じ決まり）。`catches` の節は、書けない（DEC_REQ18）: 例外を受ける処理は、本体の `try` で書く（下）。
@@ -967,7 +967,7 @@ D = D(dᵢ) について、`catches` の節をすべて、次に `throws` の節
 - `catches Xs mode`: 各 X ∈ Xs について、X ∉ E なら DEC_REQ14（吸収する相手がない）。X ∈ E なら:
   - `recovers` / `ignores`: 各 e ∈ F について rel(X, e) ≠ `kept` なら succ(e) = `unknown`（§8.2「効果が不明な例外を `recovers` で吸収すると、成功のアームでもその効果は不明になる」）。X を E から除く。
   - `halts h`: X を E から除く。h ∉ F なら h を F の末尾に足し、残りのすべての Y ∈ E について rel(Y, h) = `prevented`、succ(h) = `prevented`。h ∈ F ならそのまま。h が `throws` を持てば、その例外 Z を、E の末尾に足す（既にあれば、位置はそのまま）: この出どころでの状態は、h が、ここで F に足したものなら、h は `prevented`、それ以外は、どの効果も `unknown`。Z が、もう E にあれば、同じならその状態、違えば `unknown`。
-- `outer throws Ys relations`（`Decorator.outerThrows`）: v = ns(O) なら飛ばす（DEC_REQ10: fn の外で起きる例外は、境界の外から見たときだけ、加わる。`main/docs/grammar.md`「decorator の宣言」。境界を名前空間で決めているか: 未決: #388）。そうでなければ、下の `throws` と同じに適用する。
+- `outer throws Ys relations`（`Decorator.outerThrows`）: v = ns(O) なら飛ばす（DEC_REQ10: fn の外で起きる例外は、境界の外から見たときだけ、加わる。`main/spec/grammar.hozo`「decorator の宣言」。境界を名前空間で決めているか: 未決: #388）。そうでなければ、下の `throws` と同じに適用する。
 - `throws Ys relations`: 各 Y ∈ Ys について、Y を E の末尾に足し（既にあれば位置はそのまま）、各 e ∈ F について `relations` から状態を決める（葉の rel と同じ規則。目的語の `effects` は F のすべて）。Y が既に E にあって状態が違えば `unknown`。
 
 **結果**: `Signature.exceptions` = E、`effects` = F、`relations` = rel、`successEffects` = succ、`reads` = R、`pure` = pure。`Op.signature` = Sig(O, ns(O))。`View.ops` は Sig(O, viewer)（`plugins/language/spec/ir-spec.hozo`「その名前空間から見た IR」）。
@@ -1048,7 +1048,7 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 
 #### 入口
 
-入口は、見る側の単位の対象の op のうち、`@entry` の付いたデコレータ（`Decorator.entry`。`main/docs/grammar.md`「decorator の宣言」）を、一つでも持つもの。`View.entries` の順は、op の宣言順。
+入口は、見る側の単位の対象の op のうち、`@entry` の付いたデコレータ（`Decorator.entry`。`main/spec/grammar.hozo`「decorator の宣言」）を、一つでも持つもの。`View.entries` の順は、op の宣言順。
 
 - **単位の対象の op** は、見る側の名前空間の op のうち、`View.files` のファイルに宣言されたもの。
 - **入口のデコレータを読むプラグインが、単位にあるかは、見ない。** 読む者のない入口も、数える（どこに見せるか。未決: #319）。
@@ -1069,7 +1069,7 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 - **通す出力**: 出力 (U, N) から見た、別の名前空間 M の通す出力は、単位 U が M も出力するなら、それ。出力しなければ、U と同じ基底（`NamespaceConfig.base`）の単位のうち、M を出力するものが、ちょうど一つなら、それ。一つもなければ、通す出力は、ない。
 - **二つ以上あれば、その入口のケースは、求めない。** `Entry.blocked` に理由を置き、`sources` と `caught` は、空にする。利用者に知らせるのは、プラグイン（`go-http` の warning）。本体の診断にするか（未決: #322）。
 - **通す出力の中の、単位の対象の op**: 見る側と同じ単位なら、`View.files` のファイルの op。別の単位なら、その名前空間のすべての op（別の単位の `in` を、View は持たない）。
-- **op に付いたデコレータ**は、単位の対象の op のものだけを、外側から順に通る（同じデコレータは、一度）。本体のあるデコレータ（`main/docs/grammar.md`「デコレータの本体」）は、本体を、配線と同じに辿り、包んだ関数の呼び出し の所で、内側（次のデコレータ。最後は、op の中身）へ進む。本体のないデコレータは、差し替える相手で、中は、ない。
+- **op に付いたデコレータ**は、単位の対象の op のものだけを、外側から順に通る（同じデコレータは、一度）。本体のあるデコレータ（`main/spec/grammar.hozo`「デコレータの本体」）は、本体を、配線と同じに辿り、包んだ関数の呼び出し の所で、内側（次のデコレータ。最後は、op の中身）へ進む。本体のないデコレータは、差し替える相手で、中は、ない。
 - 呼び出しが輪になる op（WIRE_REQ7）は、二度目を、辿らない。
 
 #### 出どころ
@@ -1212,9 +1212,9 @@ EFF_REQ2 と READS_REQ2（決定 LANG_ADR272）の「計算した分」は、O �
 
 前の ID の DEC-17 は、なくなった。「`reads` か `effects` の節を持つデコレータが、配線の op（本体を持つ op）に付いている」という規則で、運ぶ節を持つデコレータを配線の op にも付けられるようにした（計算「デコレータが運ぶ reads と effects」）ときになくなった。
 
-前の ID の DEC-14 と DEC-15 も、なくなった。DEC-14 は「`external` なデコレータが `throws` を持たない」（warning）、DEC-15 は「`@external` がデコレータの宣言以外に付いている」（文法で閉じていた）という規則で、`@external` をなくした（`main/docs/grammar.md`「decorator の宣言」。決定 LANG_ADR113）ときになくなった: 入口だが、外で起きる例外を持たないデコレータは、`@entry` だけを持つ。
+前の ID の DEC-14 と DEC-15 も、なくなった。DEC-14 は「`external` なデコレータが `throws` を持たない」（warning）、DEC-15 は「`@external` がデコレータの宣言以外に付いている」（文法で閉じていた）という規則で、`@external` をなくした（`main/spec/grammar.hozo`「decorator の宣言」。決定 LANG_ADR113）ときになくなった: 入口だが、外で起きる例外を持たないデコレータは、`@entry` だけを持つ。
 
-前の ID の DEC-18 も、なくなった。「デコレータの宣言の、分類のケースで、名前と `of never` の両方を書いたのに、その名前の分類が、対象のない分類でない」という規則で、両方を書く形を、なくした（`main/docs/grammar.md`「decorator の宣言」の `CaseKind`）ときになくなった。
+前の ID の DEC-18 も、なくなった。「デコレータの宣言の、分類のケースで、名前と `of never` の両方を書いたのに、その名前の分類が、対象のない分類でない」という規則で、両方を書く形を、なくした（`main/spec/grammar.hozo`「decorator の宣言」の `CaseKind`）ときになくなった。
 
 ### 配線
 

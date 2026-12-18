@@ -155,7 +155,7 @@ impl Splitter<'_> {
     /// `tokens[at]` の `{` が、レコードリテラルの始まりか。`head` は、先端の頭の位置。
     ///
     /// レコードリテラルになるのは、値の来る位置: `=`、`return`、`collect`、`??` の後ろ。`=>` の後ろは、次の字句が `}` か、
-    /// 名前の後ろが `:`、`,`、`}` のとき（`main/docs/grammar.md`「配線」の、アームの本体の読み分け）。
+    /// 名前の後ろが `:`、`,`、`}` のとき（`main/spec/grammar.hozo`「配線」の、アームの本体の読み分け）。
     fn opens_record(&self, at: usize, head: usize) -> bool {
         if at == head {
             return false;

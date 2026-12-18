@@ -1,4 +1,4 @@
-// SYN_REQ3（main/docs/grammar.md「ドキュメンテーションコメント」）: デコレータのタグの、書けない形
+// SYN_REQ3（main/spec/grammar.hozo「ドキュメンテーションコメント」）: デコレータのタグの、書けない形
 namespace note {
   /** 状況 */
   @hint

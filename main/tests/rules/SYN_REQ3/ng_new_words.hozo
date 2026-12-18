@@ -1,4 +1,4 @@
-// SYN_REQ3（main/docs/grammar.md「配線」「型」「model」）: throw はアームの本体だけ、
+// SYN_REQ3（main/spec/grammar.hozo「配線」「型」「model」）: throw はアームの本体だけ、
 // never は戻り値の型と override のなくす印だけ、フィールドにも override にも既定値は書けない
 namespace a {
   model M { id: string; n: int; }

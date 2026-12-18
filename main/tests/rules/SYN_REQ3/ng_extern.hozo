@@ -1,4 +1,4 @@
-// SYN_REQ3（main/docs/grammar.md「op」の OpMark）: 核の印 @extern は、op の宣言の頭（export があれば export、なければ fn）の直前にだけ書け、
+// SYN_REQ3（main/spec/grammar.hozo「op」の OpMark）: 核の印 @extern は、op の宣言の頭（export があれば export、なければ fn）の直前にだけ書け、
 // 引数は文字列一つ。op の宣言の上のほか（implicit fn、ほかの種類の宣言、引数、フィールド）、export の後ろ、デコレータの適用の前に書けば、誤り。
 // 同じ op に二度書いても、誤り
 namespace a {

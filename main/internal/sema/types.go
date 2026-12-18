@@ -147,7 +147,7 @@ func (a *analyzer) lowerLiteral(l *ast.Literal) ir.Literal {
 	return nil
 }
 
-// --- 型の下ろし（main/docs/grammar.md「型」→ plugins/language/spec/ir-spec.hozo「型」） ---
+// --- 型の下ろし（main/spec/grammar.hozo「型」→ plugins/language/spec/ir-spec.hozo「型」） ---
 
 // lowerType は型の位置の型を IR にする。解決できなければ ok は false（main/spec/resolve.hozo「位置ごとに受け付ける種類」の「型」）。
 func (a *analyzer) lowerType(t ast.Type, sc *scope) (ir.Type, bool) {

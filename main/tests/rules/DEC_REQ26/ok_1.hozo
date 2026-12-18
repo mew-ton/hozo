@@ -1,4 +1,4 @@
-// DEC_REQ26（main/docs/grammar.md「decorator の宣言」）: 本体のない decorator fn（implicit decorator fn を含む）と、付け先がすべて
+// DEC_REQ26（main/spec/grammar.hozo「decorator の宣言」）: 本体のない decorator fn（implicit decorator fn を含む）と、付け先がすべて
 // op、read fn、effect fn、param の for の形は、implicit calls の節を、何度でも持てる
 namespace a {
   model M { id: string; }

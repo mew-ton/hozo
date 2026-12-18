@@ -20,7 +20,7 @@ func (k declKind) typeName() bool {
 func (a *analyzer) checkName(s *symbol) {
 	upper := s.kind.typeName()
 	// RES_REQ7（main/spec/resolve.hozo「名前空間の併合と重複」）: 核の型と形の名前は、型と分類の宣言の名前にできない。
-	// 型の位置と match の by の位置は、この名前を、解決せずに読む（main/docs/grammar.md「型」）ので、宣言しても、名前だけでは指せない
+	// 型の位置と match の by の位置は、この名前を、解決せずに読む（main/spec/grammar.hozo「型」）ので、宣言しても、名前だけでは指せない
 	if upper && syntoken.IsTypeName(s.name) {
 		a.errorf("RES_REQ7", s.nameSpan, "%s の名前に %s は使えない（はじめから宣言されている、型の名前。型の位置では、いつも、その型として読む）", s.kind, s.name)
 	}
