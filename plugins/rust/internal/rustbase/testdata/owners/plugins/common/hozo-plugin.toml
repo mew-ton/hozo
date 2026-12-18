@@ -1,0 +1,4 @@
+# plugins/rust の単体テストの入力: 語彙 common を配るプラグイン。同じディレクトリの hozo.toml が、語彙の持ち主のプロジェクト
+name       = "common"
+protocol   = "0.40"
+vocabulary = ["common.hozo"]

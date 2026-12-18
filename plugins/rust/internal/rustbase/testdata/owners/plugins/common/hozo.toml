@@ -1,0 +1,13 @@
+# plugins/rust の単体テストの入力: 語彙 common の持ち主のプロジェクト（入力 owners/app が、語彙を読むプラグインのディレクトリの hozo.toml）。
+# クレートは hozo-common（オプション crate は、その Rust のパスでの名前）。期待する出力は、持たない（比べるのは、読む側の出力）。
+[hozo]
+plugin_dirs  = [".."]
+vocabularies = ["common"]
+
+[options.rust]
+crate = "hozo_common"
+
+[[emit]]
+namespace   = "common"
+transpilers = ["rust"]
+out         = "src/generated/common"
