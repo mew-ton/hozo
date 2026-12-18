@@ -9,10 +9,7 @@ import (
 	"github.com/mew-ton/hozo/main/internal/syntax/ast"
 )
 
-// documentSymbols は textDocument/documentSymbol。構文木から
-// DocumentSymbol の木を作る（宣言の一覧と入れ子は構文木から引く）。
-// 名前空間は Namespace、その中に宣言。種類の対応は同じケースの表。
-// プロジェクトにないファイルなら空の列。
+// documentSymbols は textDocument/documentSymbol を処理し、構文木からシンボル木を返す。
 func (s *server) documentSymbols(p protocol.DocumentSymbolParams) []protocol.DocumentSymbol {
 	id, ok := s.fileOf(p.TextDocument.URI)
 	if !ok {
@@ -36,8 +33,6 @@ type symbolBuilder struct {
 	enc     encoding
 }
 
-// text は節の元の文字列（detail に使う）。
-// subject は classify の対象（一つ以上）。
 func (b *symbolBuilder) subject(of []ast.Type) string {
 	parts := make([]string, 0, len(of))
 	for _, t := range of {
@@ -127,28 +122,23 @@ func (b *symbolBuilder) decls(decls []ast.Decl) []protocol.DocumentSymbol {
 			}
 			out = append(out, b.sym(d.Name.Name, protocol.SymbolVariable, d.Span, d.Name.Span, detail))
 		case *ast.ExceptionDecl:
-			// 引数のない例外は括弧を書かない
 			detail := ""
 			if len(d.Params) > 0 {
 				detail = b.params(d.Params)
 			}
 			out = append(out, b.sym(d.Name.Name, protocol.SymbolClass, d.Span, d.Name.Span, detail))
 		case *ast.EffectDecl:
-			// 宛先は組み込みの効果（effects s.post）か遷移（effects X as A -> B）のどちらか。
-			// 「)」の後ろは、「:」で始める。戻り値を書いていれば、書いたまま
 			detail := b.params(d.Params) + ":"
 			if d.Return != nil {
 				detail += " " + b.text(d.Return)
 			}
 			if d.Throws != nil {
-				// 投げる例外（throws …）は、書いたまま
 				detail += " " + b.text(d.Throws)
 			}
 			switch {
 			case d.On != nil:
 				detail += " effects " + d.On.State.String() + "." + d.On.Op.String()
 				if d.Row != nil {
-					// 行の遷移（as …）は、書いたまま
 					detail += " " + b.text(d.Row)
 				}
 			case d.Transition != nil:
@@ -180,7 +170,6 @@ func (b *symbolBuilder) decls(decls []ast.Decl) []protocol.DocumentSymbol {
 	return out
 }
 
-// params は引数の並びの元の文字列 `(a: T, b: U)`（op、exception、effect、read の detail）。
 func (b *symbolBuilder) params(ps []*ast.OpParam) string {
 	var params []string
 	for _, p := range ps {
@@ -191,8 +180,7 @@ func (b *symbolBuilder) params(ps []*ast.OpParam) string {
 	return "(" + strings.Join(params, ", ") + ")"
 }
 
-// members は model の本体に書いたメンバー（Field と Override）を、書かれた順に子にする。構文木から引くので、
-// 継承した model が受け継いだフィールドは子にならない。
+// members は本体に書かれた Field と Override のみを出現順で返す（継承フィールドは含めない）。
 func (b *symbolBuilder) members(body *ast.ModelBody) []protocol.DocumentSymbol {
 	type member struct {
 		start source.Offset
@@ -224,7 +212,6 @@ func (b *symbolBuilder) members(body *ast.ModelBody) []protocol.DocumentSymbol {
 	return out
 }
 
-// declTail は宣言の名前の後ろから `;` の前までの元の文字列（デコレータの宣言の detail）。
 func (b *symbolBuilder) declTail(whole, name source.Span) string {
 	if int(whole.End) > len(b.content) || name.End > whole.End {
 		return ""
