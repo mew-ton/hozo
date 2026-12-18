@@ -263,7 +263,7 @@ func TestLoadManifestDiagnostics(t *testing.T) {
 		{"MAN_REQ1 missing protocol", "name = \"x\"\nwasm = \"x.wasm\"\n", []string{"MAN_REQ1"}, false},
 		{"MAN_REQ1 with transpiler", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"9\"\n" + tr, []string{"MAN_REQ1"}, false},
 		// 版の合わせ方（plugins/language/spec/plugin-protocol.hozo「版の合わせ方」。hozoc は 0.40 で、0.x の間は、ぴったり同じ版だけ）: 小さい版が違う、大きい版が違う、は MAN_REQ1
-		{"MAN_REQ1 newer minor", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.40\"\n", []string{"MAN_REQ1"}, false},
+		{"MAN_REQ1 newer minor", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.41\"\n", []string{"MAN_REQ1"}, false},
 		{"MAN_REQ1 older minor", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.23\"\n", []string{"MAN_REQ1"}, false},
 		{"MAN_REQ1 newer major", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"1.0\"\n", []string{"MAN_REQ1"}, false},
 		{"MAN_REQ1 not a version", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.40.0\"\n", []string{"MAN_REQ1"}, false},

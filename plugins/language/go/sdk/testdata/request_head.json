@@ -4,7 +4,7 @@
     { "name": "protocol が合い direction を実装している", "request": "{\"protocol\":\"0.40\",\"direction\":\"import\",\"format\":\"openapi\",\"files\":[]}", "exit": 0, "code": "" },
     { "name": "要求の、省略可能でない項目（import の format と files）のキーがない", "request": "{\"protocol\":\"0.40\",\"direction\":\"import\"}", "exit": 1, "code": "" },
 
-    { "name": "protocol の小さい版が、SDK より新しい（0.x の間は、ぴったり同じ版だけが合う）", "request": "{\"protocol\":\"0.40\",\"direction\":\"import\"}", "exit": 2, "code": "protocol" },
+    { "name": "protocol の小さい版が、SDK より新しい（0.x の間は、ぴったり同じ版だけが合う）", "request": "{\"protocol\":\"0.41\",\"direction\":\"import\"}", "exit": 2, "code": "protocol" },
     { "name": "protocol の大きい版が、SDK より新しい", "request": "{\"protocol\":\"2.0\",\"direction\":\"import\"}", "exit": 2, "code": "protocol" },
     { "name": "protocol の小さい版が、SDK より古い", "request": "{\"protocol\":\"0.23\",\"direction\":\"import\"}", "exit": 2, "code": "protocol" },
     { "name": "protocol が、版として読めない（小さい版がない）", "request": "{\"protocol\":\"1\",\"direction\":\"import\"}", "exit": 2, "code": "protocol" },
