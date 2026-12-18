@@ -12,11 +12,11 @@ pub trait Requirements {
     ///   後ろ（最後の字句の後ろに、空白やコメントがあれば、その後ろ）。
     /// - 本体の中の、要素の並びの違反（`else` のアームの後ろのアームなど）の位置は、並びを外した要素の、最初の字句。
     /// - 説明のコメントの中の、タグの違反の位置は、そのタグ。
-    /// 指している設計: hozo.analyzer.validScope、hozo.analyzer.validHead、hozo.analyzer.validBody、hozo.analyzer.scoped、hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.orderDiagnostic、hozo.analyzer.syntaxDiagnostic、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validScope、hozo.analyzer.validHead、hozo.analyzer.validBody、hozo.analyzer.scoped、hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.syntaxDiagnostics、hozo.analyzer.parse
     fn analyzer_req1(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req2 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ2: 字句として読めない文字の並び（`main/spec/grammar.hozo`「字句」）は、診断にする: 重さは error、コードは `SYN_REQ3`、
     /// 位置は、その文字の並び。
-    /// 指している設計: hozo.analyzer.validHead、hozo.analyzer.validBody、hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.syntaxDiagnostic、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validHead、hozo.analyzer.validBody、hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.syntaxDiagnostics、hozo.analyzer.parse
     fn analyzer_req2(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req3 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ3: 型の範囲を超えるリテラルは、診断にする: 重さは error、コードは `LIT_REQ1`、位置は、そのリテラル。名前空間の頭にあるものは、
     /// 順序の違反（`SYN_REQ3`。`Mistakes.scopes`）。
@@ -24,7 +24,7 @@ pub trait Requirements {
     /// - 整数のリテラル（`main/spec/grammar.hozo`「リテラル」の `Int`）の範囲は、64 ビット符号付きの整数: -9223372036854775808 から
     ///   9223372036854775807 まで。
     /// - `duration` のリテラル（同 `Duration`）の範囲は、ナノ秒に直した値が、同じ範囲に収まること。
-    /// 指している設計: hozo.analyzer.validScope、hozo.analyzer.validHead、hozo.analyzer.validBody、hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.syntaxDiagnostic、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validScope、hozo.analyzer.validHead、hozo.analyzer.validBody、hozo.analyzer.headed、hozo.analyzer.wired、hozo.analyzer.syntaxDiagnostics、hozo.analyzer.parse
     fn analyzer_req3(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req4 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ4: 誤りは、次の単位のうち、それを含む、いちばん内側のものに閉じ込める: 一つの単位が出す診断は、一つまでで、ほかの単位の解析は、
     /// 誤りがないときと同じに進む。
@@ -50,12 +50,12 @@ pub trait Requirements {
     /// - 宣言の順は、op `parse` に渡した、仕様のファイルの順で、同じファイルの中では、書いた順。
     /// - 比べるのは、名前の読めた宣言: 宣言の頭の、名前までに誤りのない宣言。名前の後ろの頭や、修飾や、本体に誤りがあっても、
     ///   比べる。`bind`（名前を宣言しない）と、頭に違反のある名前空間の中の宣言は、比べない。`export` の有無は、比べない。
-    /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validUnique、hozo.analyzer.ownershipDiagnostics、hozo.analyzer.parse
     fn analyzer_req5(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req6 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ6: 型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前が、核の型と形の名前（`main/spec/grammar.hozo`
     /// 「予約語」の 14 語）なら、診断にする（`main/spec/resolve.hozo`「名前空間の併合と重複」）: 重さは error、コードは `RES_REQ7`、
     /// 位置は、その宣言の名前。どのスコープでも、同じ。語彙の宣言も、同じ。
-    /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validCoreNames、hozo.analyzer.ownershipDiagnostics、hozo.analyzer.parse
     fn analyzer_req6(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req8 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ8: op `trees` は、ファイル一つの宣言を、宣言ごとの、解決の前の木（`Tree`）にして返す。並びは、ファイルの直下の宣言が先
     /// （名前空間の後ろに書いたものも）で、その後ろに、名前空間ごとの宣言が、名前空間の始まりの順。その中では、書いた順。名前空間は、
@@ -178,7 +178,7 @@ pub trait Requirements {
     /// analyzer_req16 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ16: 語彙の宣言のうち、同じスコープに、同じ名前の、前の語彙の宣言があるものは、診断にする: 重さは error、コードは `NS_REQ3`、
     /// 位置は、その宣言の名前。スコープと、比べる宣言は、`Requirement.ANALYZER_REQ5` と同じ。宣言の順は、op `parse` に渡した、
     /// 語彙のファイルの順。
-    /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validVocabularyUnique、hozo.analyzer.ownershipDiagnostics、hozo.analyzer.parse
     fn analyzer_req16(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req17 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ17: 語彙のファイルも、仕様のファイルと同じに読む: 字句と構文の誤りは、同じコードの診断になる
     /// 指している設計: hozo.analyzer.parse
@@ -191,7 +191,7 @@ pub trait Requirements {
     /// - 下は、`.` で区切った要素の並びの、前が同じこと（`acme.auth.x` は、`acme.auth` の下。`acme` と `acme.authx` は、下でない）。
     /// - 頭に違反のあるブロック（`Requirement.ANALYZER_REQ4`）は、仕様のものも、語彙のものも、数えない。
     /// - 中の宣言の数に、よらない。中の宣言は、ほかの宣言と同じに、比べる（`Requirement.ANALYZER_REQ5`、`Requirement.ANALYZER_REQ19`）。
-    /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validBlocks、hozo.analyzer.ownershipDiagnostics、hozo.analyzer.parse
     fn analyzer_req18(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req19 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ19: 宣言のうち、同じスコープの、同じ組に、畳んだ名前が同じで、名前の違う、前の宣言があるものは、診断にする: 重さは error、
     /// コードは `RES_REQ11`、位置は、その宣言の名前。
@@ -205,7 +205,7 @@ pub trait Requirements {
     ///   比べる相手には、なる。
     ///
     /// 未決: #734
-    /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validSimilar、hozo.analyzer.resolutionDiagnostics、hozo.analyzer.parse
     fn analyzer_req19(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req20 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ20: 宣言の中で宣言する名前のうち、比べる相手と重なるものは、診断にする: 重さは error、コードは `RES_REQ12`、位置は、その名前。
     /// 語彙のファイルの宣言も、同じ。
@@ -221,7 +221,7 @@ pub trait Requirements {
     /// - 木から欠けた宣言と要素（`Requirement.ANALYZER_REQ8`）の名前は、比べない。
     ///
     /// 未決: #734
-    /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validMembers、hozo.analyzer.resolutionDiagnostics、hozo.analyzer.parse
     fn analyzer_req20(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req21 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ21: 宣言の木に書いた、宣言を指す名前のうち、指す宣言が見つからないものは、診断にする: 重さは error、コードは `RES_REQ1`、
     /// 位置は、その名前（未決: #734）。語彙のファイルに書いた名前も、同じ。
@@ -241,17 +241,17 @@ pub trait Requirements {
     ///   `orders.put`）は、診断にも、参照にも、ならない。最後の要素の前までが指す宣言は、名前そのものと同じに探す。
     /// - 二つ以上に当たる名前は、`Requirement.ANALYZER_REQ22`、見つかった名前（`Requirement.ANALYZER_REQ23`）、名前空間を指す名前、
     ///   宣言の先を辿る名前、見つからない名前の順で、最初に当たるもの。
-    /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validFound、hozo.analyzer.resolutionDiagnostics、hozo.analyzer.parse
     fn analyzer_req21(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req22 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ22: 宣言の木に書いた名前（`Requirement.ANALYZER_REQ21`）のうち、修飾した名前の、途中までか、全体が、名前空間の名前でもあり、
     /// 宣言の名前でもある所を通るものは、診断にする: 重さは error、コードは `RES_REQ2`、位置は、その名前（未決: #734）。先頭の要素
     /// 一つだけが、そうであるとき（`error.Severity` の `error`）は、当たらない: 先頭の要素は、名前空間として読む（未決: #734）。
-    /// 指している設計: hozo.analyzer.linked、hozo.analyzer.nameDiagnostics、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validUnambiguous、hozo.analyzer.resolutionDiagnostics、hozo.analyzer.parse
     fn analyzer_req22(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req23 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ23: 指す宣言が見つかった名前（`Requirement.ANALYZER_REQ21`）は、名前ごとに、参照（`Reference`）一つになる。op `references` が、
     /// 仕様のファイルの名前、語彙のファイルの名前の順に、ファイルの中では
     /// `Requirement.ANALYZER_REQ8` の宣言の並びと同じ順で返す。
-    /// 指している設計: hozo.analyzer.linked、hozo.analyzer.references
+    /// 指している設計: hozo.analyzer.resolved、hozo.analyzer.references
     fn analyzer_req23(&self, t: &mut hozo_runtime::testing::Suite);
 }
 

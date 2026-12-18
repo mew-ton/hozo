@@ -212,22 +212,25 @@ impl Reference {
     }
 }
 
-/// Misplaced は順序の違反: 生成規則の順序でない字句が来た（`Requirement.ANALYZER_REQ1`）
+/// ParseError は見つけた誤り一つ
 #[derive(Debug, Clone, PartialEq)]
-pub struct Misplaced {
+pub struct ParseError {
+    /// エラーコード: 規則（`Rule`）のケース名
+    pub code: String,
     /// 字句のあるファイルのパス
     pub file: String,
-    /// 来た字句。足りない所では、すぐ後ろの字句か、ファイルの終わりの、長さのない字句
-    pub found: Token,
+    /// 誤りの位置の字句。足りない所では、すぐ後ろの字句か、ファイルの終わりの、長さのない字句
+    pub at: Token,
     /// メッセージ。文は、見つけた葉が書く
     pub message: String,
 }
 
-impl hozo_runtime::Json for Misplaced {
+impl hozo_runtime::Json for ParseError {
     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "code", &self.code)?;
         hozo_runtime::json::write_field(&mut m, "file", &self.file)?;
-        hozo_runtime::json::write_field(&mut m, "found", &self.found)?;
+        hozo_runtime::json::write_field(&mut m, "at", &self.at)?;
         hozo_runtime::json::write_field(&mut m, "message", &self.message)?;
         hozo_runtime::json::end_object(m)
     }
@@ -237,44 +240,49 @@ impl hozo_runtime::Json for Misplaced {
     }
 }
 
-impl hozo_runtime::json::Object for Misplaced {
-    const NAME: &'static str = "hozo.analyzer.Misplaced";
+impl hozo_runtime::json::Object for ParseError {
+    const NAME: &'static str = "hozo.analyzer.ParseError";
 
     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
         let mut f0 = None;
         let mut f1 = None;
         let mut f2 = None;
+        let mut f3 = None;
         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
             match key.as_str() {
-                "file" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "found" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "message" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "code" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "file" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "at" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "message" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
                 _ => hozo_runtime::json::skip(&mut a)?,
             }
         }
         Ok(Self {
-            file: hozo_runtime::json::required(f0, "file")?,
-            found: hozo_runtime::json::required(f1, "found")?,
-            message: hozo_runtime::json::required(f2, "message")?,
+            code: hozo_runtime::json::required(f0, "code")?,
+            file: hozo_runtime::json::required(f1, "file")?,
+            at: hozo_runtime::json::required(f2, "at")?,
+            message: hozo_runtime::json::required(f3, "message")?,
         })
     }
 }
 
-impl hozo_runtime::Validate for Misplaced {}
+impl hozo_runtime::Validate for ParseError {}
 
-/// Misplaced の下書き。値を入れてから、Misplaced::build で仕上げる。
-pub struct MisplacedDraft {
+/// ParseError の下書き。値を入れてから、ParseError::build で仕上げる。
+pub struct ParseErrorDraft {
+    pub code: String,
     pub file: String,
-    pub found: Token,
+    pub at: Token,
     pub message: String,
 }
 
-impl Misplaced {
-    /// 下書きから Misplaced を仕上げる。
-    pub fn build(draft: MisplacedDraft) -> Result<Misplaced, hozo_runtime::ValidationError> {
-        let value = Misplaced {
+impl ParseError {
+    /// 下書きから ParseError を仕上げる。
+    pub fn build(draft: ParseErrorDraft) -> Result<ParseError, hozo_runtime::ValidationError> {
+        let value = ParseError {
+            code: draft.code,
             file: draft.file,
-            found: draft.found,
+            at: draft.at,
             message: draft.message,
         };
         hozo_runtime::Validate::validate(&value)?;
@@ -282,238 +290,16 @@ impl Misplaced {
     }
 }
 
-/// Unreadable は読めない字句: 字句として読めない文字の並びが来た（`Requirement.ANALYZER_REQ2`）
-#[derive(Debug, Clone, PartialEq)]
-pub struct Unreadable {
-    /// 字句のあるファイルのパス
-    pub file: String,
-    /// その文字の並び
-    pub found: Token,
-    /// メッセージ。文は、見つけた葉が書く
-    pub message: String,
-}
-
-impl hozo_runtime::Json for Unreadable {
-    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        let mut m = hozo_runtime::json::begin_object(s)?;
-        hozo_runtime::json::write_field(&mut m, "file", &self.file)?;
-        hozo_runtime::json::write_field(&mut m, "found", &self.found)?;
-        hozo_runtime::json::write_field(&mut m, "message", &self.message)?;
-        hozo_runtime::json::end_object(m)
-    }
-
-    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        hozo_runtime::json::read_object(d)
-    }
-}
-
-impl hozo_runtime::json::Object for Unreadable {
-    const NAME: &'static str = "hozo.analyzer.Unreadable";
-
-    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
-        let mut f0 = None;
-        let mut f1 = None;
-        let mut f2 = None;
-        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
-            match key.as_str() {
-                "file" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "found" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "message" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
-                _ => hozo_runtime::json::skip(&mut a)?,
-            }
-        }
-        Ok(Self {
-            file: hozo_runtime::json::required(f0, "file")?,
-            found: hozo_runtime::json::required(f1, "found")?,
-            message: hozo_runtime::json::required(f2, "message")?,
-        })
-    }
-}
-
-impl hozo_runtime::Validate for Unreadable {}
-
-/// Unreadable の下書き。値を入れてから、Unreadable::build で仕上げる。
-pub struct UnreadableDraft {
-    pub file: String,
-    pub found: Token,
-    pub message: String,
-}
-
-impl Unreadable {
-    /// 下書きから Unreadable を仕上げる。
-    pub fn build(draft: UnreadableDraft) -> Result<Unreadable, hozo_runtime::ValidationError> {
-        let value = Unreadable {
-            file: draft.file,
-            found: draft.found,
-            message: draft.message,
-        };
-        hozo_runtime::Validate::validate(&value)?;
-        Ok(value)
-    }
-}
-
-/// OutOfRange は範囲を超えるリテラル: 型の範囲を超えるリテラルが来た（`Requirement.ANALYZER_REQ3`）
-#[derive(Debug, Clone, PartialEq)]
-pub struct OutOfRange {
-    /// 字句のあるファイルのパス
-    pub file: String,
-    /// そのリテラル
-    pub found: Token,
-    /// メッセージ。文は、見つけた葉が書く
-    pub message: String,
-}
-
-impl hozo_runtime::Json for OutOfRange {
-    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        let mut m = hozo_runtime::json::begin_object(s)?;
-        hozo_runtime::json::write_field(&mut m, "file", &self.file)?;
-        hozo_runtime::json::write_field(&mut m, "found", &self.found)?;
-        hozo_runtime::json::write_field(&mut m, "message", &self.message)?;
-        hozo_runtime::json::end_object(m)
-    }
-
-    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        hozo_runtime::json::read_object(d)
-    }
-}
-
-impl hozo_runtime::json::Object for OutOfRange {
-    const NAME: &'static str = "hozo.analyzer.OutOfRange";
-
-    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
-        let mut f0 = None;
-        let mut f1 = None;
-        let mut f2 = None;
-        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
-            match key.as_str() {
-                "file" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "found" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "message" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
-                _ => hozo_runtime::json::skip(&mut a)?,
-            }
-        }
-        Ok(Self {
-            file: hozo_runtime::json::required(f0, "file")?,
-            found: hozo_runtime::json::required(f1, "found")?,
-            message: hozo_runtime::json::required(f2, "message")?,
-        })
-    }
-}
-
-impl hozo_runtime::Validate for OutOfRange {}
-
-/// OutOfRange の下書き。値を入れてから、OutOfRange::build で仕上げる。
-pub struct OutOfRangeDraft {
-    pub file: String,
-    pub found: Token,
-    pub message: String,
-}
-
-impl OutOfRange {
-    /// 下書きから OutOfRange を仕上げる。
-    pub fn build(draft: OutOfRangeDraft) -> Result<OutOfRange, hozo_runtime::ValidationError> {
-        let value = OutOfRange {
-            file: draft.file,
-            found: draft.found,
-            message: draft.message,
-        };
-        hozo_runtime::Validate::validate(&value)?;
-        Ok(value)
-    }
-}
-
-/// ScopeError は段 1 の判定（`validScope`）の結果: 単位一つの、構文の誤り。名前空間の頭の、読めない字句と、範囲を超えるリテラルも、順序の違反にする
-#[derive(Debug, Clone, PartialEq)]
-pub enum ScopeError {
-    NoError,
-    OrderError(Misplaced),
-}
-
-impl hozo_runtime::Json for ScopeError {
-    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        match self {
-            Self::NoError => hozo_runtime::json::write_literal_value(s, "\"noError\""),
-            Self::OrderError(v) => hozo_runtime::Json::write(v, s),
-        }
-    }
-
-    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = hozo_runtime::json::buffer(d)?;
-        let arm = v.arm("hozo.analyzer.ScopeError", &[
-            hozo_runtime::json::Arm::Literal("\"noError\""),
-            hozo_runtime::json::Arm::Keys(&["file", "found", "message"]),
-        ])?;
-        match arm {
-            0 => Ok(Self::NoError),
-            1 => Ok(Self::OrderError(v.read()?)),
-            _ => Err(v.unreadable("hozo.analyzer.ScopeError")),
-        }
-    }
-}
-
-impl hozo_runtime::Validate for ScopeError {}
-
-/// CodeError は段 2 と段 3 の判定（`validHead`、`validBody`）の結果: 単位一つの、構文の誤り。二つの段は、同じ種類の誤りを返すので、分類を分けない
-#[derive(Debug, Clone, PartialEq)]
-pub enum CodeError {
-    NoError,
-    OrderError(Misplaced),
-    LexicalError(Unreadable),
-    RangeError(OutOfRange),
-}
-
-impl hozo_runtime::Json for CodeError {
-    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        match self {
-            Self::NoError => hozo_runtime::json::write_literal_value(s, "\"noError\""),
-            Self::OrderError(v) => hozo_runtime::Json::write(v, s),
-            Self::LexicalError(v) => hozo_runtime::Json::write(v, s),
-            Self::RangeError(v) => hozo_runtime::Json::write(v, s),
-        }
-    }
-
-    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        hozo_runtime::json::unreadable(d, "hozo.analyzer.CodeError")
-    }
-}
-
-impl hozo_runtime::Validate for CodeError {}
-
-/// SyntaxError は構文の誤り一つ: 判定の結果（`CodeError`）のうち、誤りのあったもの。単位（`Requirement.ANALYZER_REQ4`）一つにつき、
-/// 一つまで
-#[derive(Debug, Clone, PartialEq)]
-pub enum SyntaxError {
-    OrderError(Misplaced),
-    LexicalError(Unreadable),
-    RangeError(OutOfRange),
-}
-
-impl hozo_runtime::Json for SyntaxError {
-    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        match self {
-            Self::OrderError(v) => hozo_runtime::Json::write(v, s),
-            Self::LexicalError(v) => hozo_runtime::Json::write(v, s),
-            Self::RangeError(v) => hozo_runtime::Json::write(v, s),
-        }
-    }
-
-    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        hozo_runtime::json::unreadable(d, "hozo.analyzer.SyntaxError")
-    }
-}
-
-impl hozo_runtime::Validate for SyntaxError {}
-
-/// Mistakes はファイルの並びの、構文の誤り: 見つけた段ごとの、誤りのあった判定の結果。どの並びも、ファイルの順で、その中は、
-/// `Requirement.ANALYZER_REQ8` の宣言の並びと同じ順（ファイルの直下が先、その後ろに名前空間の始まりの順）
+/// Mistakes はファイルの並びの、構文の誤り: 段ごとの並び。どの並びも、ファイルの順で、その中は、`Requirement.ANALYZER_REQ8` の宣言の並びと
+/// 同じ順（ファイルの直下が先、その後ろに名前空間の始まりの順）
 #[derive(Debug, Clone, PartialEq)]
 pub struct Mistakes {
-    /// 段 1（葉 `scoped`。判定 `validScope`）: 名前空間の頭（名前空間一つにつき、一つまで）と、名前空間の説明のコメントの中のタグ（コメント一つにつき、一つまで）
-    pub scopes: Vec<Misplaced>,
-    /// 段 2（葉 `headed`。判定 `validHead`）: 宣言と、本体の要素の、説明のコメントの中のタグと、頭
-    pub heads: Vec<SyntaxError>,
-    /// 段 3（葉 `wired`。判定 `validBody`）: 配線の本体の中の、単位ごとの誤り
-    pub bodies: Vec<SyntaxError>,
+    /// 段 1（葉 `scoped`）: 名前空間の頭（名前空間一つにつき、一つまで）と、名前空間の説明のコメントの中のタグ（コメント一つにつき、一つまで）
+    pub scopes: Vec<ParseError>,
+    /// 段 2（葉 `headed`）: 宣言と、本体の要素の、説明のコメントの中のタグと、頭
+    pub heads: Vec<ParseError>,
+    /// 段 3（葉 `wired`）: 配線の本体の中の、単位ごとの誤り
+    pub bodies: Vec<ParseError>,
 }
 
 impl hozo_runtime::Json for Mistakes {
@@ -557,9 +343,9 @@ impl hozo_runtime::Validate for Mistakes {}
 
 /// Mistakes の下書き。値を入れてから、Mistakes::build で仕上げる。
 pub struct MistakesDraft {
-    pub scopes: Vec<Misplaced>,
-    pub heads: Vec<SyntaxError>,
-    pub bodies: Vec<SyntaxError>,
+    pub scopes: Vec<ParseError>,
+    pub heads: Vec<ParseError>,
+    pub bodies: Vec<ParseError>,
 }
 
 impl Mistakes {
@@ -609,251 +395,11 @@ const _: fn() = || {
     ambient::<Wired>();
 };
 
-/// Named は名前の誤り一つ
-#[derive(Debug, Clone, PartialEq)]
-pub struct Named {
-    /// 名前を書いたファイル
-    pub file: String,
-    /// 名前の字句。名前空間のブロックでは、ブロックに書いた名前
-    pub name: Token,
-    /// メッセージ。文は、見つけた葉が書く
-    pub message: String,
-}
+/// Names は名前の段の材料: 仕様と語彙の、宣言の表、名前空間のブロック、宣言の木と、それらから作った、名前の索引。どの並びも、仕様のファイル、
+/// 語彙のファイルの順で、その中は、ファイルの順と、ファイルの中で `Requirement.ANALYZER_REQ8` の宣言の並びと同じ順
+pub use crate::ambient::hozo::analyzer::Names;
 
-impl hozo_runtime::Json for Named {
-    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        let mut m = hozo_runtime::json::begin_object(s)?;
-        hozo_runtime::json::write_field(&mut m, "file", &self.file)?;
-        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
-        hozo_runtime::json::write_field(&mut m, "message", &self.message)?;
-        hozo_runtime::json::end_object(m)
-    }
-
-    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        hozo_runtime::json::read_object(d)
-    }
-}
-
-impl hozo_runtime::json::Object for Named {
-    const NAME: &'static str = "hozo.analyzer.Named";
-
-    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
-        let mut f0 = None;
-        let mut f1 = None;
-        let mut f2 = None;
-        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
-            match key.as_str() {
-                "file" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "message" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
-                _ => hozo_runtime::json::skip(&mut a)?,
-            }
-        }
-        Ok(Self {
-            file: hozo_runtime::json::required(f0, "file")?,
-            name: hozo_runtime::json::required(f1, "name")?,
-            message: hozo_runtime::json::required(f2, "message")?,
-        })
-    }
-}
-
-impl hozo_runtime::Validate for Named {}
-
-/// Named の下書き。値を入れてから、Named::build で仕上げる。
-pub struct NamedDraft {
-    pub file: String,
-    pub name: Token,
-    pub message: String,
-}
-
-impl Named {
-    /// 下書きから Named を仕上げる。
-    pub fn build(draft: NamedDraft) -> Result<Named, hozo_runtime::ValidationError> {
-        let value = Named {
-            file: draft.file,
-            name: draft.name,
-            message: draft.message,
-        };
-        hozo_runtime::Validate::validate(&value)?;
-        Ok(value)
-    }
-}
-
-/// Linked は名前を確かめ、解決した結果。名前の誤りは、問いごとの並び。どの並びも、仕様のファイル、語彙のファイルの順で、その中は、
-/// ファイルの順と、ファイルの中で `Requirement.ANALYZER_REQ8` の宣言の並びと同じ順
-#[derive(Debug, Clone, PartialEq)]
-pub struct Linked {
-    /// 前の仕様の宣言か、語彙の宣言と、同じ名前の、仕様の宣言（`Requirement.ANALYZER_REQ5`）
-    pub duplicates: Vec<Named>,
-    /// 前の語彙の宣言と、同じ名前の、語彙の宣言（`Requirement.ANALYZER_REQ16`）
-    pub vocabulary_duplicates: Vec<Named>,
-    /// 核の型と形の名前の、型と分類の宣言（`Requirement.ANALYZER_REQ6`）
-    pub core_named: Vec<Named>,
-    /// 語彙の名前空間に、仕様が書いたブロック（`Requirement.ANALYZER_REQ18`）
-    pub claimed: Vec<Named>,
-    /// 似た名前の宣言（`Requirement.ANALYZER_REQ19`）
-    pub similar: Vec<Named>,
-    /// 宣言の中で、相手と重なる名前（`Requirement.ANALYZER_REQ20`）
-    pub clashing: Vec<Named>,
-    /// 指す宣言が見つからない名前（`Requirement.ANALYZER_REQ21`）
-    pub missing: Vec<Named>,
-    /// 名前空間でも、宣言でもある所を通る名前（`Requirement.ANALYZER_REQ22`）
-    pub ambiguous: Vec<Named>,
-    /// 参照（`Requirement.ANALYZER_REQ23`）
-    pub references: Vec<Reference>,
-}
-
-impl hozo_runtime::Json for Linked {
-    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        let mut m = hozo_runtime::json::begin_object(s)?;
-        hozo_runtime::json::write_field(&mut m, "duplicates", &self.duplicates)?;
-        hozo_runtime::json::write_field(&mut m, "vocabularyDuplicates", &self.vocabulary_duplicates)?;
-        hozo_runtime::json::write_field(&mut m, "coreNamed", &self.core_named)?;
-        hozo_runtime::json::write_field(&mut m, "claimed", &self.claimed)?;
-        hozo_runtime::json::write_field(&mut m, "similar", &self.similar)?;
-        hozo_runtime::json::write_field(&mut m, "clashing", &self.clashing)?;
-        hozo_runtime::json::write_field(&mut m, "missing", &self.missing)?;
-        hozo_runtime::json::write_field(&mut m, "ambiguous", &self.ambiguous)?;
-        hozo_runtime::json::write_field(&mut m, "references", &self.references)?;
-        hozo_runtime::json::end_object(m)
-    }
-
-    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        hozo_runtime::json::read_object(d)
-    }
-}
-
-impl hozo_runtime::json::Object for Linked {
-    const NAME: &'static str = "hozo.analyzer.Linked";
-
-    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
-        let mut f0 = None;
-        let mut f1 = None;
-        let mut f2 = None;
-        let mut f3 = None;
-        let mut f4 = None;
-        let mut f5 = None;
-        let mut f6 = None;
-        let mut f7 = None;
-        let mut f8 = None;
-        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
-            match key.as_str() {
-                "duplicates" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "vocabularyDuplicates" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "coreNamed" => f2 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "claimed" => f3 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "similar" => f4 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "clashing" => f5 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "missing" => f6 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "ambiguous" => f7 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "references" => f8 = Some(hozo_runtime::json::read_field(&mut a)?),
-                _ => hozo_runtime::json::skip(&mut a)?,
-            }
-        }
-        Ok(Self {
-            duplicates: hozo_runtime::json::required(f0, "duplicates")?,
-            vocabulary_duplicates: hozo_runtime::json::required(f1, "vocabularyDuplicates")?,
-            core_named: hozo_runtime::json::required(f2, "coreNamed")?,
-            claimed: hozo_runtime::json::required(f3, "claimed")?,
-            similar: hozo_runtime::json::required(f4, "similar")?,
-            clashing: hozo_runtime::json::required(f5, "clashing")?,
-            missing: hozo_runtime::json::required(f6, "missing")?,
-            ambiguous: hozo_runtime::json::required(f7, "ambiguous")?,
-            references: hozo_runtime::json::required(f8, "references")?,
-        })
-    }
-}
-
-impl hozo_runtime::Validate for Linked {}
-
-/// Linked の下書き。値を入れてから、Linked::build で仕上げる。
-pub struct LinkedDraft {
-    pub duplicates: Vec<Named>,
-    pub vocabulary_duplicates: Vec<Named>,
-    pub core_named: Vec<Named>,
-    pub claimed: Vec<Named>,
-    pub similar: Vec<Named>,
-    pub clashing: Vec<Named>,
-    pub missing: Vec<Named>,
-    pub ambiguous: Vec<Named>,
-    pub references: Vec<Reference>,
-}
-
-impl Linked {
-    /// 下書きから Linked を仕上げる。
-    pub fn build(draft: LinkedDraft) -> Result<Linked, hozo_runtime::ValidationError> {
-        let value = Linked {
-            duplicates: draft.duplicates,
-            vocabulary_duplicates: draft.vocabulary_duplicates,
-            core_named: draft.core_named,
-            claimed: draft.claimed,
-            similar: draft.similar,
-            clashing: draft.clashing,
-            missing: draft.missing,
-            ambiguous: draft.ambiguous,
-            references: draft.references,
-        };
-        hozo_runtime::Validate::validate(&value)?;
-        Ok(value)
-    }
-}
-
-/// Coded は名前の誤りの並びと、その診断のコード
-#[derive(Debug, Clone, PartialEq)]
-pub struct Coded {
-    pub code: String,
-    pub names: Vec<Named>,
-}
-
-impl hozo_runtime::Json for Coded {
-    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        let mut m = hozo_runtime::json::begin_object(s)?;
-        hozo_runtime::json::write_field(&mut m, "code", &self.code)?;
-        hozo_runtime::json::write_field(&mut m, "names", &self.names)?;
-        hozo_runtime::json::end_object(m)
-    }
-
-    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        hozo_runtime::json::read_object(d)
-    }
-}
-
-impl hozo_runtime::json::Object for Coded {
-    const NAME: &'static str = "hozo.analyzer.Coded";
-
-    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
-        let mut f0 = None;
-        let mut f1 = None;
-        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
-            match key.as_str() {
-                "code" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
-                "names" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
-                _ => hozo_runtime::json::skip(&mut a)?,
-            }
-        }
-        Ok(Self {
-            code: hozo_runtime::json::required(f0, "code")?,
-            names: hozo_runtime::json::required(f1, "names")?,
-        })
-    }
-}
-
-impl hozo_runtime::Validate for Coded {}
-
-/// Coded の下書き。値を入れてから、Coded::build で仕上げる。
-pub struct CodedDraft {
-    pub code: String,
-    pub names: Vec<Named>,
-}
-
-impl Coded {
-    /// 下書きから Coded を仕上げる。
-    pub fn build(draft: CodedDraft) -> Result<Coded, hozo_runtime::ValidationError> {
-        let value = Coded {
-            code: draft.code,
-            names: draft.names,
-        };
-        hozo_runtime::Validate::validate(&value)?;
-        Ok(value)
-    }
-}
+const _: fn() = || {
+    fn ambient<T: Clone>() {}
+    ambient::<Names>();
+};
