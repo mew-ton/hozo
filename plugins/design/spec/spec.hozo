@@ -13,6 +13,9 @@
 //     推奨指針（非強制）   → @spec.guideline
 //     段階・未実装要件     → @spec.roadmap
 //
+//   関係（宣言・ケースに付ける印）:
+//     仕様・契約に従う     → @spec.follows(…)
+//
 //   項目（ケースの説明コメント内タグ）:
 //     要点・定義           → ケースの説明の本文
 //     規則・条件           → @spec.rule（一つずつ、複数可）
@@ -38,6 +41,17 @@ namespace spec {
   /** 段階・未実装要件: 開発段階・未実装の要件・残件の一覧 */
   @hint
   decorator roadmap for classify;
+
+  // ---- 関係（宣言・ケースに付ける印） ----
+
+  /**
+   * この宣言・仕様項目が従う／依存する仕様・契約のケース（決定 DESIGN_ADR33）。
+   *
+   * @param specs 従う・依存する仕様・契約（対象のない分類のケース）
+   */
+  @hint
+  decorator follows(...specs: any case of never)
+    for op, model, state, effect, read, exception, scalar, field, union, classify, decorator, case;
 
   // ---- 項目タグ（ケースの説明コメント内に書くタグ） ----
 

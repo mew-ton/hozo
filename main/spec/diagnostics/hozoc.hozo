@@ -186,78 +186,78 @@ namespace hozo.diagnostics {
   // plugins/language/spec/plugin-protocol.hozo「診断」が説明する規則
 
   /** 位置は、そのプラグインのマニフェストのファイル（行と列は、持たない） */
-  @prd.ref(Hozoc.MAN_REQ1)
+  @prd.satisfies(Hozoc.MAN_REQ1)
   @error(Hozoc.MAN_REQ1)
   exception PluginProtocolMismatch;
 
   /** 位置は、マニフェストのファイル（行と列は、持たない）。メッセージに、マニフェストの `name` と、ディレクトリ名を示す */
-  @prd.ref(Hozoc.MAN_REQ2)
+  @prd.satisfies(Hozoc.MAN_REQ2)
   @error(Hozoc.MAN_REQ2)
   exception ManifestNameMismatch;
 
   /** 位置は、マニフェストのファイル（行と列は、持たない。`vocabulary` のファイルを読めないときも、マニフェスト） */
-  @prd.ref(Hozoc.MAN_REQ3)
+  @prd.satisfies(Hozoc.MAN_REQ3)
   @error(Hozoc.MAN_REQ3)
   exception ManifestUnreadable;
 
   /** 位置は、そのプラグインのマニフェストのファイル（行と列は、持たない） */
-  @prd.ref(Hozoc.MAN_REQ4)
+  @prd.satisfies(Hozoc.MAN_REQ4)
   @error(Hozoc.MAN_REQ4)
   exception PluginUnsupported;
 
   /** 位置は、マニフェストのファイル（行と列は、持たない）。メッセージは、`wasm` に、WASM のファイルの場所を書くことを、示す */
-  @prd.ref(Hozoc.MAN_REQ5)
+  @prd.satisfies(Hozoc.MAN_REQ5)
   @error(Hozoc.MAN_REQ5)
   exception ManifestCommandRemoved;
 
   /** 位置は、マニフェストのファイル（行と列は、持たない）。メッセージは、`requires` に書くことを、示す */
-  @prd.ref(Hozoc.MAN_REQ6)
+  @prd.satisfies(Hozoc.MAN_REQ6)
   @error(Hozoc.MAN_REQ6)
   exception ManifestRequiresVocabularyRemoved;
 
   /** 位置は、その要素の `at`（なければ、位置なし）。メッセージの先頭に、プラグインの名前を付ける */
-  @prd.ref(Hozoc.PLG_REQ4)
+  @prd.satisfies(Hozoc.PLG_REQ4)
   @error(Hozoc.PLG_REQ4, error.Severity.Warning)
   exception PluginWarningWithoutCode;
 
   // main/spec/cli.hozo「診断」が説明する規則
 
   /** 位置は、対応表の `file` と、`lines` の始まりの行 */
-  @prd.ref(Hozoc.TESTS_REQ1)
+  @prd.satisfies(Hozoc.TESTS_REQ1)
   @error(Hozoc.TESTS_REQ1)
   exception TestRunUnconfirmed;
 
   /** 位置は、そのファイル */
-  @prd.ref(Hozoc.TESTS_REQ2)
+  @prd.satisfies(Hozoc.TESTS_REQ2)
   @error(Hozoc.TESTS_REQ2)
   exception TestOutputStale;
 
   /** 位置は、`coverage` のファイル */
-  @prd.ref(Hozoc.TESTS_REQ3)
+  @prd.satisfies(Hozoc.TESTS_REQ3)
   @error(Hozoc.TESTS_REQ3)
   exception CoverageUnreadable;
 
   // main/spec/lsp.hozo の Requirement.Diagnostics が説明する規則
 
   /** 位置は、ユーザーの各 `.hozo` の 1 行 1 列 */
-  @prd.ref(Hozoc.LSP_REQ1)
+  @prd.satisfies(Hozoc.LSP_REQ1)
   @error(Hozoc.LSP_REQ1, error.Severity.Warning)
   exception LspConfigNotFound;
 
   /** 位置は、`hozo.toml` の 1 行 1 列。メッセージに、その誤りを入れる */
-  @prd.ref(Hozoc.LSP_REQ2)
+  @prd.satisfies(Hozoc.LSP_REQ2)
   @error(Hozoc.LSP_REQ2, error.Severity.Warning)
   exception LspPluginCheckIncomplete;
 
   // 構文と、ファイルの読み込みの規則
 
   /** 位置は、文法に合わない箇所 */
-  @prd.ref(Hozoc.SYN_REQ3)
+  @prd.satisfies(Hozoc.SYN_REQ3)
   @error(Hozoc.SYN_REQ3)
   exception SyntaxError;
 
   /** 位置は、持たない。読めなかったファイルが分かれば、そのファイルを示す */
-  @prd.ref(Hozoc.IO_REQ1)
+  @prd.satisfies(Hozoc.IO_REQ1)
   @error(Hozoc.IO_REQ1)
   exception SourceUnreadable;
 }

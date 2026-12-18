@@ -14,7 +14,7 @@ namespace a {
   state carts: list<Cart>;
   @prd.usecase.of(Actor.Customer)          // ERROR: DEC_REQ1
   read fn all(): Order[] reads orders;
-  @prd.ref(Requirement.PRD_001)        // ERROR: DEC_REQ1
+  @prd.satisfies(Requirement.PRD_001)        // ERROR: DEC_REQ1
   scalar Missing extends string;
   @prd.actor.bot                           // ERROR: DEC_REQ1
   fn f();

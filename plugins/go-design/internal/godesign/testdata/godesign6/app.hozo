@@ -11,7 +11,7 @@ namespace design {
 
 namespace act {
   @prd.usecase.of(design.Actor.User)
-  @prd.ref(design.Req.R1, design.Req.Dup, design.Other.R1, design.Other.dup, design.Hidden._R, design.Hidden.Fine)
+  @prd.satisfies(design.Req.R1, design.Req.Dup, design.Other.R1, design.Other.dup, design.Hidden._R, design.Hidden.Fine)
   export fn touch();
 }
 

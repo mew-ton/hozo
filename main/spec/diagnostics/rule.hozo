@@ -1785,223 +1785,223 @@ namespace hozo.diagnostics {
   // main/spec/check.hozo「名前空間」が説明する規則
 
   /** 位置は、後から登録した方の宣言の名前。`Related` に、もう一方の宣言を示す。メッセージに、語彙の出どころ（標準か、どのプラグインか）を示す */
-  @prd.ref(Rule.NS_REQ3)
+  @prd.satisfies(Rule.NS_REQ3)
   @error(Rule.NS_REQ3)
   exception VocabularyGlobalNameClash;
 
   /** 位置は、呼び出しの op の名前（デコレータの引数なら、その引数の値）。`Related` に、その op の宣言 */
-  @prd.ref(Rule.NS_REQ4)
+  @prd.satisfies(Rule.NS_REQ4)
   @error(Rule.NS_REQ4)
   exception OpNotExported;
 
   /** 位置は、呼び出しの名前。`Related` に、その宣言。メッセージに、その名前空間の op を通すことを示す */
-  @prd.ref(Rule.NS_REQ5)
+  @prd.satisfies(Rule.NS_REQ5)
   @error(Rule.NS_REQ5)
   exception ForeignReadOrEffectCalled;
 
   /** 位置は、`export` のない宣言。その宣言ごとに、一つ。メッセージに、それを見せている `export` の宣言を一つと、見せ方（引数の型、例外など）を示す */
-  @prd.ref(Rule.NS_REQ6)
+  @prd.satisfies(Rule.NS_REQ6)
   @error(Rule.NS_REQ6)
   exception ExportShowsUnexported;
 
   /** 位置は、その名前 */
-  @prd.ref(Rule.NAME_REQ1)
+  @prd.satisfies(Rule.NAME_REQ1)
   @error(Rule.NAME_REQ1, error.Severity.Warning)
   exception NameCaseConvention;
 
   /** 位置は、タグが指した名前。op の `@throws` の例外が、その op の投げうる例外にないときは、op */
-  @prd.ref(Rule.DOC_REQ1)
+  @prd.satisfies(Rule.DOC_REQ1)
   @error(Rule.DOC_REQ1)
   exception DocTagTargetNotFound;
 
   /** 位置は、二度めのタグが指した名前 */
-  @prd.ref(Rule.DOC_REQ2)
+  @prd.satisfies(Rule.DOC_REQ2)
   @error(Rule.DOC_REQ2)
   exception DocTagDuplicated;
 
   /** 位置は、`union` の名前（アーム名の重複なら、後ろのアーム） */
-  @prd.ref(Rule.UNION_REQ1)
+  @prd.satisfies(Rule.UNION_REQ1)
   @error(Rule.UNION_REQ1)
   exception UnionMembersMixed;
 
   /** 位置は、後ろのアームの型 */
-  @prd.ref(Rule.UNION_REQ2)
+  @prd.satisfies(Rule.UNION_REQ2)
   @error(Rule.UNION_REQ2)
   exception UnionArmLiteralClash;
 
   // main/spec/check.hozo「状態と効果」が説明する規則
 
   /** 位置は、操作の語 */
-  @prd.ref(Rule.STATE_REQ1)
+  @prd.satisfies(Rule.STATE_REQ1)
   @error(Rule.STATE_REQ1)
   exception OperationNotInStateShape;
 
   /** 位置は、状態の型 */
-  @prd.ref(Rule.STATE_REQ3)
+  @prd.satisfies(Rule.STATE_REQ3)
   @error(Rule.STATE_REQ3)
   exception OptionalStateElement;
 
   /** 位置は、当たったケースの名前（宛先が `single` の状態なら、遷移の宛先） */
-  @prd.ref(Rule.STATE_REQ4)
+  @prd.satisfies(Rule.STATE_REQ4)
   @error(Rule.STATE_REQ4)
   exception TransitionCaseNotInClassification;
 
   /** 位置は、そのデコレータの適用 */
-  @prd.ref(Rule.STATE_REQ2)
+  @prd.satisfies(Rule.STATE_REQ2)
   @error(Rule.STATE_REQ2)
   exception CarriedEffectOutsideOwner;
 
   /** 位置は、そのデコレータの適用 */
-  @prd.ref(Rule.READS_REQ1)
+  @prd.satisfies(Rule.READS_REQ1)
   @error(Rule.READS_REQ1)
   exception CarriedReadOutsideOwner;
 
   /** 効果ごとに一つ。位置は、op。メッセージに、本体が、それを行わないことと、呼び出しを書くか、節から外すことを示す */
-  @prd.ref(Rule.EFF_REQ2)
+  @prd.satisfies(Rule.EFF_REQ2)
   @error(Rule.EFF_REQ2, error.Severity.Warning)
   exception DeclaredEffectNotComputed;
 
   /** 状態ごとに一つ。位置は、op。メッセージは、例外 `DeclaredEffectNotComputed` と同じ形 */
-  @prd.ref(Rule.READS_REQ2)
+  @prd.satisfies(Rule.READS_REQ2)
   @error(Rule.READS_REQ2, error.Severity.Warning)
   exception DeclaredReadNotComputed;
 
   /** 節ごとに一つ。位置は、その節。メッセージに、`read` か効果を宣言して配線で呼ぶことを示す */
-  @prd.ref(Rule.STATE_REQ5)
+  @prd.satisfies(Rule.STATE_REQ5)
   @error(Rule.STATE_REQ5)
   exception LeafOpStateClause;
 
   /** 位置は、操作の語。メッセージに、名前を付けた `effect` を宣言して呼ぶことを示す */
-  @prd.ref(Rule.STATE_REQ6)
+  @prd.satisfies(Rule.STATE_REQ6)
   @error(Rule.STATE_REQ6)
   exception DirectListPutOrDelete;
 
   /** 位置は、当たったケースの名前（引数の数なら `as`）。引数の数のときは、メッセージに、行の引数を持たない効果は `as` を書けないことを示す */
-  @prd.ref(Rule.STATE_REQ7)
+  @prd.satisfies(Rule.STATE_REQ7)
   @error(Rule.STATE_REQ7)
   exception RowTransitionUnbound;
 
   /** 位置は、合わないところ（ケースなら、そのケースの名前、`else` なら `else`、引数の型なら、その型）。メッセージに、その操作で書ける形を示す */
-  @prd.ref(Rule.STATE_REQ8)
+  @prd.satisfies(Rule.STATE_REQ8)
   @error(Rule.STATE_REQ8)
   exception RowTransitionShapeNotAllowed;
 
   // main/spec/check.hozo「throws」が説明する規則
 
   /** 満たさない条件ごとに一つ。位置は、1 は op の名前、2 と 3 は `throws`（なければ op の名前）、4 は最初の引数、5 と 6 はそのデコレータ */
-  @prd.ref(Rule.THROWS_REQ1)
+  @prd.satisfies(Rule.THROWS_REQ1)
   @error(Rule.THROWS_REQ1)
   exception NeverOpConditionUnmet;
 
   /** 位置は、op かデコレータの宣言（効果なら、その `throws`） */
-  @prd.ref(Rule.REL_REQ1)
+  @prd.satisfies(Rule.REL_REQ1)
   @error(Rule.REL_REQ1)
   exception ThrowsExceptionRepeated;
 
   /** 位置は、op */
-  @prd.ref(Rule.REL_REQ2)
+  @prd.satisfies(Rule.REL_REQ2)
   @error(Rule.REL_REQ2, error.Severity.Warning)
   exception RelationsWithoutEffects;
 
   /** 位置は、op。メッセージに、`prevents` なのに `prevented` でない、`keeps` なのに `kept` でない組を示す */
-  @prd.ref(Rule.REL_REQ3)
+  @prd.satisfies(Rule.REL_REQ3)
   @error(Rule.REL_REQ3)
   exception RelationContradictsComputed;
 
   /** 位置は、その `throws` の節 */
-  @prd.ref(Rule.REL_REQ4)
+  @prd.satisfies(Rule.REL_REQ4)
   @error(Rule.REL_REQ4)
   exception PreventsAndKeepsTogether;
 
   // main/spec/check.hozo「デコレータ」が説明する規則
 
   /** 位置は、適用の、デコレータの名前。メッセージに、付けた先の種類と、デコレータの宣言の対象（`for`）を示す */
-  @prd.ref(Rule.DEC_REQ1)
+  @prd.satisfies(Rule.DEC_REQ1)
   @error(Rule.DEC_REQ1)
   exception DecoratorTargetNotAllowed;
 
   /** 位置は、適用 */
-  @prd.ref(Rule.DEC_REQ4)
+  @prd.satisfies(Rule.DEC_REQ4)
   @error(Rule.DEC_REQ4)
   exception IgnoresOnValueReturningOp;
 
   /** 位置は、適用。メッセージに、吸収する例外と、不明になる効果を示す */
-  @prd.ref(Rule.DEC_REQ5)
+  @prd.satisfies(Rule.DEC_REQ5)
   @error(Rule.DEC_REQ5, error.Severity.Warning)
   exception RecoversUnknownEffects;
 
   /** 位置は、デコレータの宣言。メッセージに、`catches` と `throws` の両方にある例外を示す */
-  @prd.ref(Rule.DEC_REQ6)
+  @prd.satisfies(Rule.DEC_REQ6)
   @error(Rule.DEC_REQ6, error.Severity.Warning)
   exception CatchesCancelsThrows;
 
   /** 位置は、合わない引数 */
-  @prd.ref(Rule.DEC_REQ7)
+  @prd.satisfies(Rule.DEC_REQ7)
   @error(Rule.DEC_REQ7)
   exception DecoratorArgumentNotAccepted;
 
   /** 位置は、合わない引数（名前で渡したものは、その名前）。必須の引数を渡していないときと、引数を固定した名前付きデコレータに引数を渡したときは、適用 */
-  @prd.ref(Rule.DEC_REQ11)
+  @prd.satisfies(Rule.DEC_REQ11)
   @error(Rule.DEC_REQ11)
   exception DecoratorArgumentCountOrName;
 
   /** 位置は、`target` が別名なら、別名の宣言の名前。`args` が合わないなら、合わない引数（必須の引数を渡していないときは、別名の宣言） */
-  @prd.ref(Rule.DEC_REQ12)
+  @prd.satisfies(Rule.DEC_REQ12)
   @error(Rule.DEC_REQ12)
   exception DecoratorAliasTargetOrArgs;
 
   /** 位置は、二度目の適用。最初の適用を `Related` に示す（フィールドが、元の model から受け継いだデコレータと重なるときは、位置は、フィールドの適用で、`Related` は、ない） */
-  @prd.ref(Rule.DEC_REQ13)
+  @prd.satisfies(Rule.DEC_REQ13)
   @error(Rule.DEC_REQ13)
   exception DecoratorAppliedTwice;
 
   /** 位置は、適用。メッセージに、`catches` の例外を示す */
-  @prd.ref(Rule.DEC_REQ14)
+  @prd.satisfies(Rule.DEC_REQ14)
   @error(Rule.DEC_REQ14, error.Severity.Warning)
   exception CatchesExceptionNotThrown;
 
   /** 位置は、包んだ関数の引数を書いた所（呼び出しに引数を書いたときは、その引数） */
-  @prd.ref(Rule.DEC_REQ15)
+  @prd.satisfies(Rule.DEC_REQ15)
   @error(Rule.DEC_REQ15)
   exception WrappedFunctionMisplaced;
 
   /** 位置は、宣言の名前 */
-  @prd.ref(Rule.DEC_REQ16)
+  @prd.satisfies(Rule.DEC_REQ16)
   @error(Rule.DEC_REQ16)
   exception WrappedFunctionNotCalledOnce;
 
   /** 位置は、`return` の文 */
-  @prd.ref(Rule.DEC_REQ17)
+  @prd.satisfies(Rule.DEC_REQ17)
   @error(Rule.DEC_REQ17)
   exception ReturnInDecoratorBody;
 
   /** 位置は、`catches` の節 */
-  @prd.ref(Rule.DEC_REQ18)
+  @prd.satisfies(Rule.DEC_REQ18)
   @error(Rule.DEC_REQ18)
   exception CatchesOnDecoratorWithBody;
 
   /** 位置は、本体の中で、その引数を使った所。メッセージに、読めない理由（引数の種類）を示す */
-  @prd.ref(Rule.DEC_REQ19)
+  @prd.satisfies(Rule.DEC_REQ19)
   @error(Rule.DEC_REQ19)
   exception DecoratorBodyReadsNonValueParam;
 
   /** 位置は、適用。後ろの、最初の文を `Related` に示す */
-  @prd.ref(Rule.DEC_REQ21)
+  @prd.satisfies(Rule.DEC_REQ21)
   @error(Rule.DEC_REQ21)
   exception StatementAfterWrappedCallOnNeverOp;
 
   /** 位置は、適用。本体の、当たった所を `Related` に示す */
-  @prd.ref(Rule.DEC_REQ20)
+  @prd.satisfies(Rule.DEC_REQ20)
   @error(Rule.DEC_REQ20)
   exception DecoratorBodyCallsUnreachable;
 
   /** 位置は、`@hint` */
-  @prd.ref(Rule.DEC_REQ22)
+  @prd.satisfies(Rule.DEC_REQ22)
   @error(Rule.DEC_REQ22)
   exception HintOnBehavioralDecorator;
 
   /** 位置は、適用。その `catch` を `Related` に示す */
-  @prd.ref(Rule.DEC_REQ23)
+  @prd.satisfies(Rule.DEC_REQ23)
   @error(Rule.DEC_REQ23)
   exception CatchWithoutThrowOnValueReturningOp;
 
@@ -2010,251 +2010,251 @@ namespace hozo.diagnostics {
    *
    * 本体のある `decorator fn` が、その引数を持たないときは、メッセージに、書き方 `decorator fn 名前(next: fn) { next(); … }` を示す。本体が、なくした書き方 `proceed()` を使っていれば、それも言う
    */
-  @prd.ref(Rule.DEC_REQ24)
+  @prd.satisfies(Rule.DEC_REQ24)
   @error(Rule.DEC_REQ24)
   exception WrappedParamBodyMismatch;
 
   /** 位置は、タグの名前。メッセージは、宣言の前に `@名前(…)` と書くことを示す */
-  @prd.ref(Rule.DEC_REQ25)
+  @prd.satisfies(Rule.DEC_REQ25)
   @error(Rule.DEC_REQ25)
   exception CommentTagNotHintString;
 
   /** 位置は、`implicit calls` の節の頭の `implicit`（節が二つ以上なら、最初のもの） */
-  @prd.ref(Rule.DEC_REQ26)
+  @prd.satisfies(Rule.DEC_REQ26)
   @error(Rule.DEC_REQ26)
   exception ImplicitCallsNotAllowed;
 
   /** 要素ごとに、一件。位置は、その要素の名前。`Related` に、その関数の宣言 */
-  @prd.ref(Rule.DEC_REQ27)
+  @prd.satisfies(Rule.DEC_REQ27)
   @error(Rule.DEC_REQ27)
   exception ImplicitCalleeTargetMismatch;
 
   /** 運ばれた呼び出しごとに、一件。位置は、そのデコレータの適用。メッセージに、相手と、持てない作用を示す */
-  @prd.ref(Rule.DEC_REQ28)
+  @prd.satisfies(Rule.DEC_REQ28)
   @error(Rule.DEC_REQ28)
   exception CarriedCallEffectNotAllowed;
 
   // main/spec/check.hozo「配線」が説明する規則
 
   /** 位置は、その式。`式;` の行なら、その呼び出しか `match` */
-  @prd.ref(Rule.WIRE_REQ2)
+  @prd.satisfies(Rule.WIRE_REQ2)
   @error(Rule.WIRE_REQ2)
   exception ExpressionValueMisplaced;
 
   /** 位置は、その `return` の文。値を返す op に `return` がないか、本体の最後の文が `return` でないなら、op の名前 */
-  @prd.ref(Rule.WIRE_REQ3)
+  @prd.satisfies(Rule.WIRE_REQ3)
   @error(Rule.WIRE_REQ3)
   exception ReturnMisplaced;
 
   /** 位置は、後から宣言した名前。`Related` に、最初の定義を示す */
-  @prd.ref(Rule.WIRE_REQ4)
+  @prd.satisfies(Rule.WIRE_REQ4)
   @error(Rule.WIRE_REQ4)
   exception BindingNameAlreadyVisible;
 
   /** 位置は、その op。メッセージに、`val` の数と、上限を示す */
-  @prd.ref(Rule.WIRE_REQ6)
+  @prd.satisfies(Rule.WIRE_REQ6)
   @error(Rule.WIRE_REQ6, error.Severity.Warning)
   exception TooManyBindings;
 
   /** 位置は、循環上で、出現順に最初の op。循環上の op をすべて `Related` に示す */
-  @prd.ref(Rule.WIRE_REQ7)
+  @prd.satisfies(Rule.WIRE_REQ7)
   @error(Rule.WIRE_REQ7)
   exception WiringCallCycle;
 
   /** 位置は、宣言の名前 */
-  @prd.ref(Rule.WIRE_REQ8)
+  @prd.satisfies(Rule.WIRE_REQ8)
   @error(Rule.WIRE_REQ8, error.Severity.Warning)
   exception UnusedBinding;
 
   /** 位置は、その文 */
-  @prd.ref(Rule.WIRE_REQ9)
+  @prd.satisfies(Rule.WIRE_REQ9)
   @error(Rule.WIRE_REQ9)
   exception NeverReturningStatementMisplaced;
 
   /** 位置は、読んだ `Atom`。`Related` に、宣言を示す */
-  @prd.ref(Rule.WIRE_REQ10)
+  @prd.satisfies(Rule.WIRE_REQ10)
   @error(Rule.WIRE_REQ10)
   exception BindingReadBeforeAssigned;
 
   /** 位置は、値を入れる文の `x`。`Related` に、宣言を示す。メッセージに、入れられない理由を示す */
-  @prd.ref(Rule.WIRE_REQ11)
+  @prd.satisfies(Rule.WIRE_REQ11)
   @error(Rule.WIRE_REQ11)
   exception BindingNotAssignable;
 
   /** 位置は、宣言の名前 */
-  @prd.ref(Rule.WIRE_REQ12)
+  @prd.satisfies(Rule.WIRE_REQ12)
   @error(Rule.WIRE_REQ12)
   exception EmptyBindingNeverFilled;
 
   /** 位置は、その `return` の文 */
-  @prd.ref(Rule.WIRE_REQ13)
+  @prd.satisfies(Rule.WIRE_REQ13)
   @error(Rule.WIRE_REQ13)
   exception ReturnInNestedBlock;
 
   /** 位置は、集める文の `xs`。`Related` に、宣言を示す。メッセージに、集められない理由を示す */
-  @prd.ref(Rule.WIRE_REQ14)
+  @prd.satisfies(Rule.WIRE_REQ14)
   @error(Rule.WIRE_REQ14)
   exception BindingNotCollectable;
 
   /** 位置は、その名前 */
-  @prd.ref(Rule.WIRE_REQ16)
+  @prd.satisfies(Rule.WIRE_REQ16)
   @error(Rule.WIRE_REQ16)
   exception CaughtExceptionMisused;
 
   /** 位置は、その文か、呼び出し */
-  @prd.ref(Rule.WIRE_REQ17)
+  @prd.satisfies(Rule.WIRE_REQ17)
   @error(Rule.WIRE_REQ17)
   exception ExceptionBodyNotPure;
 
   /** 位置は、op の名前（デコレータの本体なら、デコレータの名前）。メッセージに、点数と、上限と、いちばん深い道筋を示し、直し方（`spec/requirements.hozo`「書き方の指針」）を勧める */
-  @prd.ref(Rule.WIRE_REQ18)
+  @prd.satisfies(Rule.WIRE_REQ18)
   @error(Rule.WIRE_REQ18, error.Severity.Warning)
   exception NestingTooDeep;
 
   /** 位置は、`calls` の節の頭の `calls`（節が二つ以上なら、最初のもの） */
-  @prd.ref(Rule.WIRE_REQ19)
+  @prd.satisfies(Rule.WIRE_REQ19)
   @error(Rule.WIRE_REQ19)
   exception CallsWithBody;
 
   /** 呼び出しか、`calls` の要素ごとに、一件。位置は、その名前。`Related` に、`extern` の付いた op の宣言 */
-  @prd.ref(Rule.WIRE_REQ20)
+  @prd.satisfies(Rule.WIRE_REQ20)
   @error(Rule.WIRE_REQ20)
   exception ExternCalledFromNonExtern;
 
   // main/spec/check.hozo「disjoint」が説明する規則
 
   /** 位置は、その `disjoint`（`disjoint for` なら、その `for`）の文。`Related` に、例外を出しうる呼び出しと、効果を持つ呼び出しを示す */
-  @prd.ref(Rule.DISJ_REQ1)
+  @prd.satisfies(Rule.DISJ_REQ1)
   @error(Rule.DISJ_REQ1)
   exception DisjointThrowWithEffect;
 
   /** 位置は、その `disjoint`（`disjoint for` なら、その `for`）の文。メッセージに、状態を示す。`Related` に、その状態に書く呼び出しを示す */
-  @prd.ref(Rule.DISJ_REQ2)
+  @prd.satisfies(Rule.DISJ_REQ2)
   @error(Rule.DISJ_REQ2)
   exception DisjointReadsWrittenState;
 
   /** 位置は、その `disjoint`（`disjoint for` なら、その `for`）の文。メッセージに、状態と、通らない理由を示す。`Related` に、その状態に書く呼び出しを示す */
-  @prd.ref(Rule.DISJ_REQ3)
+  @prd.satisfies(Rule.DISJ_REQ3)
   @error(Rule.DISJ_REQ3)
   exception DisjointRowConflict;
 
   // main/spec/check.hozo「classify / match」が説明する規則
 
   /** 位置は、二度目の名前か、二つ目以降の `else` / `none` */
-  @prd.ref(Rule.CLS_REQ1)
+  @prd.satisfies(Rule.CLS_REQ1)
   @error(Rule.CLS_REQ1)
   exception DuplicateClassifyCase;
 
   /** 位置は、`classify` の名前 */
-  @prd.ref(Rule.CLS_REQ2)
+  @prd.satisfies(Rule.CLS_REQ2)
   @error(Rule.CLS_REQ2)
   exception ClassifyWithoutCases;
 
   /** 位置は、合わない対象 */
-  @prd.ref(Rule.CLS_REQ3)
+  @prd.satisfies(Rule.CLS_REQ3)
   @error(Rule.CLS_REQ3)
   exception ClassifySubjectsMalformed;
 
   /** 位置は、対象の名前 */
-  @prd.ref(Rule.CLS_REQ4)
+  @prd.satisfies(Rule.CLS_REQ4)
   @error(Rule.CLS_REQ4)
   exception ClassifySubjectOpWithoutValue;
 
   /** 位置は、`as` の前の名前 */
-  @prd.ref(Rule.CLS_REQ5)
+  @prd.satisfies(Rule.CLS_REQ5)
   @error(Rule.CLS_REQ5)
   exception CaseSubjectNotClassifySubject;
 
   /** 位置は、`as` の後ろの型 */
-  @prd.ref(Rule.CLS_REQ6)
+  @prd.satisfies(Rule.CLS_REQ6)
   @error(Rule.CLS_REQ6)
   exception CaseTypeNotNarrowable;
 
   /** 位置は、`else` */
-  @prd.ref(Rule.CLS_REQ7)
+  @prd.satisfies(Rule.CLS_REQ7)
   @error(Rule.CLS_REQ7)
   exception ElseCaseNotAllowed;
 
   /** 位置は、`none` */
-  @prd.ref(Rule.CLS_REQ8)
+  @prd.satisfies(Rule.CLS_REQ8)
   @error(Rule.CLS_REQ8)
   exception NoneCaseNotAllowed;
 
   /** 位置は、その `as` */
-  @prd.ref(Rule.CLS_REQ9)
+  @prd.satisfies(Rule.CLS_REQ9)
   @error(Rule.CLS_REQ9)
   exception AsInSubjectlessClassify;
 
   /** 位置は、そのケースか、二度目の例外 */
-  @prd.ref(Rule.CLS_REQ10)
+  @prd.satisfies(Rule.CLS_REQ10)
   @error(Rule.CLS_REQ10)
   exception ExceptionClassifyCaseMalformed;
 
   /** 位置は、`as` の後ろの型 */
-  @prd.ref(Rule.CLS_REQ11)
+  @prd.satisfies(Rule.CLS_REQ11)
   @error(Rule.CLS_REQ11)
   exception LiteralCaseTypeNotDividing;
 
   /**
    * 位置は、`by` の後ろの分類の名前。名前で並べたケースのうち、その分類のケースでないものと、二度並んだものを extra に、どのアームも並べていないケースを missing に入れ、メッセージに示す
    */
-  @prd.ref(Rule.MATCH_REQ2)
+  @prd.satisfies(Rule.MATCH_REQ2)
   @error(Rule.MATCH_REQ2)
   exception MatchArmsCaseMismatch(missing: string[], extra: string[]);
 
   /** 位置は、対象をそのまま渡している引数 */
-  @prd.ref(Rule.MATCH_REQ4)
+  @prd.satisfies(Rule.MATCH_REQ4)
   @error(Rule.MATCH_REQ4)
   exception NarrowedSubjectNotAssignable;
 
   /** 位置は、`match` の対象 */
-  @prd.ref(Rule.MATCH_REQ6)
+  @prd.satisfies(Rule.MATCH_REQ6)
   @error(Rule.MATCH_REQ6)
   exception MatchSubjectTypeMismatch;
 
   /** 位置は、`by` の後ろの分類の名前。状態の分類なのに対象があるか、`by list` / `by nullable` の対象の型が合わないなら、その対象 */
-  @prd.ref(Rule.MATCH_REQ7)
+  @prd.satisfies(Rule.MATCH_REQ7)
   @error(Rule.MATCH_REQ7)
   exception MatchFormClassifyMismatch;
 
   /** 位置は、`else` のアーム */
-  @prd.ref(Rule.MATCH_REQ8)
+  @prd.satisfies(Rule.MATCH_REQ8)
   @error(Rule.MATCH_REQ8)
   exception ElseArmWithoutCases;
 
   /**
    * 位置は、その `match`（`catch (e by C)` なら、`catch` の節）。デコレータの本体の `try` なら、適用（その `match` を `Related` に示す）。当たらない例外を unclassified に入れ、メッセージに示す
    */
-  @prd.ref(Rule.MATCH_REQ9)
+  @prd.satisfies(Rule.MATCH_REQ9)
   @error(Rule.MATCH_REQ9)
   exception ThrownExceptionUnclassified(unclassified: string[]);
 
   // main/spec/check.hozo「bind」が説明する規則
 
   /** 位置は、`Bind`。`Related` に、各位置を示す */
-  @prd.ref(Rule.BIND_REQ1)
+  @prd.satisfies(Rule.BIND_REQ1)
   @error(Rule.BIND_REQ1)
   exception BindPositionAmbiguous;
 
   /** 位置は、`Bind`。`Related` に、省略できない位置を示す */
-  @prd.ref(Rule.BIND_REQ2)
+  @prd.satisfies(Rule.BIND_REQ2)
   @error(Rule.BIND_REQ2)
   exception BindNullableToRequiredPosition;
 
   /**
    * 位置は、呼び出し（`throw` なら、その `throw`）。呼び出しの引数の外のレコードリテラルなら、そのリテラル。埋まっていない入力のパスを missing に入れ、メッセージに示す
    */
-  @prd.ref(Rule.BIND_REQ4)
+  @prd.satisfies(Rule.BIND_REQ4)
   @error(Rule.BIND_REQ4)
   exception RequiredInputMissing(missing: string[]);
 
   /** 位置は、後の `Bind`。`Related` に、もう一方の `Bind` を示す */
-  @prd.ref(Rule.BIND_REQ5)
+  @prd.satisfies(Rule.BIND_REQ5)
   @error(Rule.BIND_REQ5)
   exception BindPositionConflict;
 
   /** 位置は、`Bind` */
-  @prd.ref(Rule.BIND_REQ6)
+  @prd.satisfies(Rule.BIND_REQ6)
   @error(Rule.BIND_REQ6)
   exception BindListState;
 
@@ -2263,142 +2263,142 @@ namespace hozo.diagnostics {
   /**
    * 位置は、その名前。メッセージに、候補（candidates）を示す: 同じ種類で編集距離 2 以内の名前と、修飾なしで別の名前空間に同じ名前があれば、その FQN
    */
-  @prd.ref(Rule.RES_REQ1)
+  @prd.satisfies(Rule.RES_REQ1)
   @error(Rule.RES_REQ1)
   exception NameNotFound(candidates: string[]);
 
   /** 位置は、その名前 */
-  @prd.ref(Rule.RES_REQ2)
+  @prd.satisfies(Rule.RES_REQ2)
   @error(Rule.RES_REQ2)
   exception NamespaceOrDeclarationAmbiguous;
 
   /** 位置は、辿れなかったセグメント */
-  @prd.ref(Rule.RES_REQ3)
+  @prd.satisfies(Rule.RES_REQ3)
   @error(Rule.RES_REQ3)
   exception SegmentNotReachable;
 
   /** 位置は、その名前 */
-  @prd.ref(Rule.RES_REQ4)
+  @prd.satisfies(Rule.RES_REQ4)
   @error(Rule.RES_REQ4)
   exception NameOfUnacceptedKind;
 
   /** 位置は、その名前。値の位置と呼び出しなら、メッセージに、その名前空間の op を通すことを示す */
-  @prd.ref(Rule.RES_REQ5)
+  @prd.satisfies(Rule.RES_REQ5)
   @error(Rule.RES_REQ5)
   exception StateOfOtherNamespace;
 
   /**
    * 位置は、ユーザーのファイルの側。両方ユーザーのファイルなら `plugins/language/spec/ir-spec.hozo`「原則」の順で後の方。`Related` に、相手の位置を示す
    */
-  @prd.ref(Rule.RES_REQ6)
+  @prd.satisfies(Rule.RES_REQ6)
   @error(Rule.RES_REQ6)
   exception DuplicateDeclaration;
 
   /** 位置は、宣言の名前。メッセージに、その語が、はじめから宣言されている型の名前であることを示す */
-  @prd.ref(Rule.RES_REQ7)
+  @prd.satisfies(Rule.RES_REQ7)
   @error(Rule.RES_REQ7)
   exception CoreTypeNameDeclared;
 
   /**
    * 位置は、仕様の側の `namespace` の名前。ブロックごとに一つ（入れ子では、いちばん外側）。メッセージに、どの語彙のものか（標準の語彙か、どのプラグインか）を示す
    */
-  @prd.ref(Rule.RES_REQ8)
+  @prd.satisfies(Rule.RES_REQ8)
   @error(Rule.RES_REQ8)
   exception VocabularyNamespaceExtended;
 
   /** 位置は、その名前 */
-  @prd.ref(Rule.RES_REQ9)
+  @prd.satisfies(Rule.RES_REQ9)
   @error(Rule.RES_REQ9)
   exception UnionArmWithoutValue;
 
   /** 位置は、その名前 */
-  @prd.ref(Rule.RES_REQ10)
+  @prd.satisfies(Rule.RES_REQ10)
   @error(Rule.RES_REQ10)
   exception AmbientOutsideNamespace;
 
   /**
    * 位置は、ユーザーのファイルの側。両方ユーザーのファイルか、両方語彙なら `plugins/language/spec/ir-spec.hozo`「原則」の順で後の方。`Related` に、相手の位置を示す。メッセージに、相手の名前を示す
    */
-  @prd.ref(Rule.RES_REQ11)
+  @prd.satisfies(Rule.RES_REQ11)
   @error(Rule.RES_REQ11)
   exception DeclarationNamesDifferOnlyByCase;
 
   /**
    * 位置は、二つの名前のうち、宣言の中で後に書いた方。受け継いだフィールドと当たるときは、継承した model に書いたフィールド。`Related` に、相手の位置を示す。メッセージに、相手の名前を示す
    */
-  @prd.ref(Rule.RES_REQ12)
+  @prd.satisfies(Rule.RES_REQ12)
   @error(Rule.RES_REQ12)
   exception MemberNamesDifferOnlyByCase;
 
   // main/spec/types.hozo「診断」が説明する規則
 
   /** 位置は、渡した値 */
-  @prd.ref(Rule.TYPE_REQ1)
+  @prd.satisfies(Rule.TYPE_REQ1)
   @error(Rule.TYPE_REQ1)
   exception CoreValueAtScalar;
 
   /** 位置は、`return` の値 */
-  @prd.ref(Rule.TYPE_REQ3)
+  @prd.satisfies(Rule.TYPE_REQ3)
   @error(Rule.TYPE_REQ3)
   exception ReturnValueNotAssignable;
 
   /** 位置は、渡した値（数が超えるときは、超えた最初の値）。メッセージに、どの規則で失敗したかを示す */
-  @prd.ref(Rule.TYPE_REQ4)
+  @prd.satisfies(Rule.TYPE_REQ4)
   @error(Rule.TYPE_REQ4)
   exception ArgumentNotAssignable;
 
   /** 位置は、レコードリテラルの、そのフィールド */
-  @prd.ref(Rule.TYPE_REQ5)
+  @prd.satisfies(Rule.TYPE_REQ5)
   @error(Rule.TYPE_REQ5)
   exception RecordFieldNotInModel;
 
   /** 位置は、レコードリテラルの、二度めのフィールド */
-  @prd.ref(Rule.TYPE_REQ6)
+  @prd.satisfies(Rule.TYPE_REQ6)
   @error(Rule.TYPE_REQ6)
   exception RecordFieldRepeated;
 
   /** 位置は、レコードリテラルを書いた式（`match` のアームに書いたものは、その `match`） */
-  @prd.ref(Rule.TYPE_REQ7)
+  @prd.satisfies(Rule.TYPE_REQ7)
   @error(Rule.TYPE_REQ7)
   exception RecordTargetUndetermined;
 
   /** 位置は、その `match`（アームの値が、`match` の型に渡せないときは、そのアーム） */
-  @prd.ref(Rule.TYPE_REQ8)
+  @prd.satisfies(Rule.TYPE_REQ8)
   @error(Rule.TYPE_REQ8)
   exception MatchArmTypesDiffer;
 
   /** 位置は、`extends` の先の型 */
-  @prd.ref(Rule.TYPE_REQ9)
+  @prd.satisfies(Rule.TYPE_REQ9)
   @error(Rule.TYPE_REQ9)
   exception ScalarBaseNotAllowed;
 
   /** 位置は、`override` のフィールドの名前。循環と、インデックスの model が元のときは、`extends` の元の名前 */
-  @prd.ref(Rule.TYPE_REQ10)
+  @prd.satisfies(Rule.TYPE_REQ10)
   @error(Rule.TYPE_REQ10)
   exception ModelBaseNotInheritable;
 
   /** 位置は、キーの型 */
-  @prd.ref(Rule.TYPE_REQ11)
+  @prd.satisfies(Rule.TYPE_REQ11)
   @error(Rule.TYPE_REQ11)
   exception IndexKeyNotString;
 
   /** 位置は、対象の型に渡せないときは、`T`。ケースの誤りは、そのケースの名前 */
-  @prd.ref(Rule.TYPE_REQ12)
+  @prd.satisfies(Rule.TYPE_REQ12)
   @error(Rule.TYPE_REQ12)
   exception NarrowedTypeNotFitting;
 
   /** 位置は、そのフィールドの名前 */
-  @prd.ref(Rule.TYPE_REQ13)
+  @prd.satisfies(Rule.TYPE_REQ13)
   @error(Rule.TYPE_REQ13)
   exception BaseFieldWithoutOverride;
 
   /** 位置は、`override` に書いた型。メッセージに、元の型と、変えられる形を示す */
-  @prd.ref(Rule.TYPE_REQ14)
+  @prd.satisfies(Rule.TYPE_REQ14)
   @error(Rule.TYPE_REQ14)
   exception OverrideTypeNotChangeable;
 
   /** 位置は、`override` のフィールドの名前。二度あるときは、`Related` に、最初の `override` を示す */
-  @prd.ref(Rule.TYPE_REQ15)
+  @prd.satisfies(Rule.TYPE_REQ15)
   @error(Rule.TYPE_REQ15)
   exception OverrideShapeNotAllowed;
 
@@ -2407,171 +2407,171 @@ namespace hozo.diagnostics {
    *
    * 型を書かない `val` に入る式（分かれ道の別々の道が入れる式、集める式）の型が等しくないときは、その `val` に入る式を、上から読んで、型の分かる最初の式と、型の等しくない式ごとに、一件。位置は、その式で、`Related` に、最初の式を示す。メッセージに、二つの型と、直し方（`val` に型を書く）を示す
    */
-  @prd.ref(Rule.TYPE_REQ16)
+  @prd.satisfies(Rule.TYPE_REQ16)
   @error(Rule.TYPE_REQ16)
   exception WiringContainerTypeNotFitting;
 
   /** 位置は、書いた戻り値の型（省いた `read fn` は、名前） */
-  @prd.ref(Rule.TYPE_REQ17)
+  @prd.satisfies(Rule.TYPE_REQ17)
   @error(Rule.TYPE_REQ17)
   exception FunctionReturnNotOfKind;
 
   /**
    * 互いに辿り合える宣言のまとまりごとに、一つ。位置は、その中で、最初に現れる宣言の名前。`Related` に、示した輪の上の宣言
    */
-  @prd.ref(Rule.TYPE_REQ18)
+  @prd.satisfies(Rule.TYPE_REQ18)
   @error(Rule.TYPE_REQ18)
   exception TypeNotFinite;
 
   /** 位置は、渡した値。メッセージに、当たったアームの名前を並べる */
-  @prd.ref(Rule.TYPE_REQ19)
+  @prd.satisfies(Rule.TYPE_REQ19)
   @error(Rule.TYPE_REQ19)
   exception UnionArmUndetermined;
 
   /** 位置は、その `unknown` */
-  @prd.ref(Rule.TYPE_REQ20)
+  @prd.satisfies(Rule.TYPE_REQ20)
   @error(Rule.TYPE_REQ20)
   exception UnknownAtDiscriminatedPosition;
 
   /** 位置は、形の型 */
-  @prd.ref(Rule.TYPE_REQ21)
+  @prd.satisfies(Rule.TYPE_REQ21)
   @error(Rule.TYPE_REQ21)
   exception ExceptionShapeNotModel;
 
   /** 位置は、`a` の型が合わなければ `a`、`b` が渡せなければ `b` */
-  @prd.ref(Rule.TYPE_REQ22)
+  @prd.satisfies(Rule.TYPE_REQ22)
   @error(Rule.TYPE_REQ22)
   exception CoalesceMismatch;
 
   /** 文ごとに、一件。位置は、入れた `none` か、集めた `none`。メッセージに、直し方（`val` に型を書く）を示す */
-  @prd.ref(Rule.TYPE_REQ23)
+  @prd.satisfies(Rule.TYPE_REQ23)
   @error(Rule.TYPE_REQ23)
   exception BindingTypeUndetermined;
 
   /** 位置ごとに、一件。位置は、その位置に書いた型 */
-  @prd.ref(Rule.TYPE_REQ24)
+  @prd.satisfies(Rule.TYPE_REQ24)
   @error(Rule.TYPE_REQ24)
   exception AmbientTypeAtDataPosition;
 
   /** 位置は、そのリテラル */
-  @prd.ref(Rule.LIT_REQ1)
+  @prd.satisfies(Rule.LIT_REQ1)
   @error(Rule.LIT_REQ1)
   exception LiteralOutOfRange;
 
   // main/spec/config.hozo「診断」が説明する規則
 
   /** 位置は、書き出すファイルのパス。メッセージに、出どころ（`Related` 相当）を示す */
-  @prd.ref(Rule.CFG_REQ1)
+  @prd.satisfies(Rule.CFG_REQ1)
   @error(Rule.CFG_REQ1)
   exception OutputFileWrittenTwice;
 
   /** 位置は、デコレータの付いた位置 */
-  @prd.ref(Rule.CFG_REQ2)
+  @prd.satisfies(Rule.CFG_REQ2)
   @error(Rule.CFG_REQ2, error.Severity.Warning)
   exception UnsupportedDecoratorUsed;
 
   /** 位置は、設定のファイル（`hozo.toml`） */
-  @prd.ref(Rule.CFG_REQ3)
+  @prd.satisfies(Rule.CFG_REQ3)
   @error(Rule.CFG_REQ3)
   exception ConfigMalformed;
 
   /** 位置は、設定のファイル（`hozo.toml`） */
-  @prd.ref(Rule.CFG_REQ4)
+  @prd.satisfies(Rule.CFG_REQ4)
   @error(Rule.CFG_REQ4)
   exception UnitNamespaceNotFound;
 
   /** 位置は、設定のファイル（`hozo.toml`） */
-  @prd.ref(Rule.CFG_REQ5)
+  @prd.satisfies(Rule.CFG_REQ5)
   @error(Rule.CFG_REQ5)
   exception UnitKeyMissing;
 
   /** 位置は、設定のファイル（`hozo.toml`） */
-  @prd.ref(Rule.CFG_REQ7)
+  @prd.satisfies(Rule.CFG_REQ7)
   @error(Rule.CFG_REQ7)
   exception TranspilerNotProvided;
 
   /** 位置は、設定のファイル（`hozo.toml`）。メッセージに、どのプラグインかを示す */
-  @prd.ref(Rule.CFG_REQ8)
+  @prd.satisfies(Rule.CFG_REQ8)
   @error(Rule.CFG_REQ8)
   exception TranspilerProvidedTwice;
 
   /** 位置は、設定のファイル（`hozo.toml`） */
-  @prd.ref(Rule.CFG_REQ9)
+  @prd.satisfies(Rule.CFG_REQ9)
   @error(Rule.CFG_REQ9)
   exception UnitLanguagesDiffer;
 
   /** 位置は、設定のファイル（`hozo.toml`） */
-  @prd.ref(Rule.CFG_REQ10)
+  @prd.satisfies(Rule.CFG_REQ10)
   @error(Rule.CFG_REQ10)
   exception UnitOutOverlap;
 
   /** 位置は、設定のファイル（`hozo.toml`） */
-  @prd.ref(Rule.CFG_REQ11)
+  @prd.satisfies(Rule.CFG_REQ11)
   @error(Rule.CFG_REQ11)
   exception UnitInMatchesNothing;
 
   /** 位置は、設定のファイル（`hozo.toml`） */
-  @prd.ref(Rule.CFG_REQ12)
+  @prd.satisfies(Rule.CFG_REQ12)
   @error(Rule.CFG_REQ12)
   exception RequiredTranspilerNotListed;
 
   /** 位置は、設定のファイル（`hozo.toml`） */
-  @prd.ref(Rule.CFG_REQ13)
+  @prd.satisfies(Rule.CFG_REQ13)
   @error(Rule.CFG_REQ13)
   exception UnitBaseNotSingle;
 
   /** 位置は、設定のファイル（`hozo.toml`） */
-  @prd.ref(Rule.CFG_REQ14)
+  @prd.satisfies(Rule.CFG_REQ14)
   @error(Rule.CFG_REQ14)
   exception UnitOptionsForUnlistedTranspiler;
 
   /** 位置は、設定のファイル（`hozo.toml`） */
-  @prd.ref(Rule.CFG_REQ15)
+  @prd.satisfies(Rule.CFG_REQ15)
   @error(Rule.CFG_REQ15)
   exception BaseOutputMissingForNamespace;
 
   /** 位置は、設定のファイル（`hozo.toml`）。メッセージに、デコレータと、宣言したトランスパイラを示す */
-  @prd.ref(Rule.CFG_REQ16)
+  @prd.satisfies(Rule.CFG_REQ16)
   @error(Rule.CFG_REQ16)
   exception SeamDeclaredTwice;
 
   /** 位置は、設定のファイル（`hozo.toml`） */
-  @prd.ref(Rule.CFG_REQ17)
+  @prd.satisfies(Rule.CFG_REQ17)
   @error(Rule.CFG_REQ17)
   exception ProjectOptionsForUnlistedTranspiler;
 
   /** 位置は、設定のファイル（`hozo.toml`）。メッセージに、その名前を要るトランスパイラを並べる */
-  @prd.ref(Rule.CFG_REQ18)
+  @prd.satisfies(Rule.CFG_REQ18)
   @error(Rule.CFG_REQ18)
   exception RequiredNameNotInstalled;
 
   /** 位置は、設定のファイル（`hozo.toml`） */
-  @prd.ref(Rule.CFG_REQ20)
+  @prd.satisfies(Rule.CFG_REQ20)
   @error(Rule.CFG_REQ20)
   exception VocabularyPluginNotFound;
 
   /** 位置は、設定のファイル（`hozo.toml`）。メッセージに、その名前を要るトランスパイラを並べる */
-  @prd.ref(Rule.CFG_REQ21)
+  @prd.satisfies(Rule.CFG_REQ21)
   @error(Rule.CFG_REQ21)
   exception RequiredNameAmbiguous;
 
   /** 位置は、設定のファイル（`hozo.toml`）。メッセージに、相手のディレクトリと、読めない理由を示す */
-  @prd.ref(Rule.CFG_REQ22)
+  @prd.satisfies(Rule.CFG_REQ22)
   @error(Rule.CFG_REQ22)
   exception ProjectUnreadable;
 
   /** 位置は、設定のファイル（`hozo.toml`）。メッセージに、輪を、ディレクトリの並びで示す */
-  @prd.ref(Rule.CFG_REQ23)
+  @prd.satisfies(Rule.CFG_REQ23)
   @error(Rule.CFG_REQ23)
   exception ProjectsCycle;
 
   /** 位置は、設定のファイル（`hozo.toml`） */
-  @prd.ref(Rule.CFG_REQ24)
+  @prd.satisfies(Rule.CFG_REQ24)
   @error(Rule.CFG_REQ24)
   exception ImportsMatchNothing;
 
   /** 位置は、デコレータの付いた位置 */
-  @prd.ref(Rule.CFG_REQ19)
+  @prd.satisfies(Rule.CFG_REQ19)
   @error(Rule.CFG_REQ19, error.Severity.Warning)
   exception UninterpretedDecorator;
 

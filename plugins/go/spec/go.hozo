@@ -1984,44 +1984,44 @@ namespace hozo.gobase {
   // 生成器の不具合（コード GO-INTERNAL）は、仕様の誤りではないので、要求も例外も持たない（plugins/go/spec/go.hozo）。
 
   /** メッセージに、当たった二つの宣言を示す。位置は、後ろの宣言（後ろが宣言でなければ、前の宣言） */
-  @prd.ref(Requirement.GO_REQ16)
+  @prd.satisfies(Requirement.GO_REQ16)
   @error(Requirement.GO_REQ16)
   exception NameCollision;
 
   /** メッセージに、輪に入る出力を、単位（何番目の `[[emit]]` か）と名前空間で示す。位置なし。輪に入る出力ごとに出る */
-  @prd.ref(Requirement.GO_REQ17)
+  @prd.satisfies(Requirement.GO_REQ17)
   @error(Requirement.GO_REQ17)
   exception TypesImportCycle;
 
   /**
    * 位置は、内側のフォルダなら、名前空間の最初の内部の op。テストのパッケージなら、口を持つ最初の宣言。型のパッケージなら、位置なし
    */
-  @prd.ref(Requirement.GO_REQ18)
+  @prd.satisfies(Requirement.GO_REQ18)
   @error(Requirement.GO_REQ18)
   exception DirectoryOverlap;
 
   /** メッセージに、知らないキーを示す。位置なし */
-  @prd.ref(Requirement.GO_REQ19)
+  @prd.satisfies(Requirement.GO_REQ19)
   @error(Requirement.GO_REQ19)
   exception UnknownOption;
 
   /** 位置は分類 */
-  @prd.ref(Requirement.GO_REQ20)
+  @prd.satisfies(Requirement.GO_REQ20)
   @error(Requirement.GO_REQ20)
   exception AmbiguousVariantArm;
 
   /** メッセージに、宣言したトランスパイラの名前を示す。位置は、デコレータの宣言 */
-  @prd.ref(Requirement.GO_REQ21)
+  @prd.satisfies(Requirement.GO_REQ21)
   @error(Requirement.GO_REQ21)
   exception SeamOnDecoratorWithBody;
 
   /** メッセージに、`hozo.toml` の `[options.go]` に、`go.mod` の `module` と同じ名前を書くことを示す。位置なし */
-  @prd.ref(Requirement.GO_REQ22)
+  @prd.satisfies(Requirement.GO_REQ22)
   @error(Requirement.GO_REQ22)
   exception MissingModule;
 
   /** 位置は、その宣言。宣言ごとに一つ */
-  @prd.ref(Requirement.GO_REQ23)
+  @prd.satisfies(Requirement.GO_REQ23)
   @error(Requirement.GO_REQ23)
   exception LiteralTypeWithoutGoForm;
 
@@ -2029,7 +2029,7 @@ namespace hozo.gobase {
    * メッセージに、宣言と、位置の種類（名前、フィールド、引数、ケース、配線かデコレータの本体が呼ぶ名前空間と op、継ぎ目のデコレータ（FQN の先頭のセグメントが、名前空間の名前なら「名前空間の名前」、デコレータの名前なら「名前」）、`val`、`for` と `catch` の変数）と、名前を示す。
    * 位置は、その宣言（その場で書いた model のフィールドは、その model。配線が呼ぶ名前空間と op、継ぎ目のデコレータ、`val`、`for` と `catch` の変数は、その op。本体のあるデコレータの本体の中のものは、そのデコレータを付けた、宣言順で最初の、単位の対象の op。呼ぶ名前空間と op は、宣言順で最初に呼ぶ op に、一度だけ）
    */
-  @prd.ref(Requirement.GO_REQ24)
+  @prd.satisfies(Requirement.GO_REQ24)
   @error(Requirement.GO_REQ24)
   exception NameWithoutGoName;
 }

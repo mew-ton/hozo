@@ -119,7 +119,7 @@ namespace hozo.cli {
    * @param plugins 語彙を選ぶときの診断
    * @param spec 仕様の診断
    */
-  @prd.ref(Requirement.CLI_REQ11)
+  @prd.satisfies(Requirement.CLI_REQ11)
   fn inOrder(
     config: hozo.common.Diagnostic[],
     plugins: hozo.common.Diagnostic[],
@@ -127,14 +127,14 @@ namespace hozo.cli {
   ): hozo.common.Diagnostic[];
 
   /** 読む語彙のファイルを選ぶ: プラグインのマニフェストを読んで、設定のツールに渡す */
-  @prd.ref(Requirement.CLI_REQ11)
+  @prd.satisfies(Requirement.CLI_REQ11)
   fn selection(loaded: hozo.config.Loaded): hozo.config.Selected {
     val manifests = manifestFiles(loaded.pluginDirs);
     return hozo.config.vocabulary(loaded, manifests);
   }
 
   /** 仕様のファイルと、語彙のファイルを読んで、解析する。返すのは、読めなかった語彙のファイルの診断と、解析の診断 */
-  @prd.ref(Requirement.CLI_REQ11)
+  @prd.satisfies(Requirement.CLI_REQ11)
   fn analyzed(loaded: hozo.config.Loaded, selected: hozo.config.Selected): hozo.common.Diagnostic[] {
     val sources = sourceFiles(loaded.sources, loaded.pluginDirs);
     val vocabulary = vocabularyFiles(selected.files);
@@ -151,7 +151,7 @@ namespace hozo.cli {
 
   /** 仕様を検査する */
   @cli.command("build")
-  @prd.ref(Requirement.CLI_REQ11, Requirement.CLI_REQ12, Requirement.CLI_REQ13)
+  @prd.satisfies(Requirement.CLI_REQ11, Requirement.CLI_REQ12, Requirement.CLI_REQ13)
   export fn build(input: BuildInput): CheckResult
     throws ConfigInvalid, CheckFailed
   {

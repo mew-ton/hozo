@@ -2,7 +2,7 @@
 
 // Package rustdesign は rust-design が、出したコードについて、満たし続けること。
 //
-// rust-design は、設計の図の語彙（plugins/design/spec/prd.hozo「設計の図の語彙」）のうち、prd.business.flow、prd.usecase.of、prd.ref、prd.retired を
+// rust-design は、設計の図の語彙（plugins/design/spec/prd.hozo「設計の図の語彙」）のうち、prd.business.flow、prd.usecase.of、prd.satisfies、prd.retired を
 // 読んで、テストを受け取る口を、Rust で出すトランスパイラ: フローごとの E2E テストを受け取る口（Requirement.RUSTDESIGN_REQ10（E2E テストの口））と、
 // 要求ごとの、テストの入れ物を受け取る口（Requirement.RUSTDESIGN_REQ3（要求の、テストの入れ物の口））。Rust の基底 rust（plugins/rust/spec/rust.hozo）に相乗りする。名前と置き場は、基底の規則の写し plugins/rust/rustlang で求める
 // （基底の出力は見ない。plugins/language/spec/plugin-protocol.hozo「相乗りが基底の形を知る方法」）。

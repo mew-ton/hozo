@@ -30,7 +30,7 @@ const (
 const (
 	businessFlow = "prd.business.flow"
 	usecaseOf    = "prd.usecase.of"
-	prdRef       = "prd.ref"
+	prdRef       = "prd.satisfies"
 	prdRetired   = "prd.retired"
 )
 
@@ -218,8 +218,8 @@ func retired(k *ir.ClassifyCase) bool {
 	return false
 }
 
-// designs は、要求の名前（<分類の FQN>.<ケース>）→ それを指している設計（@prd.ref の引数に、その要求を持つ宣言の FQN）。仕様の全体から
-// 集める。並びは、名前空間の FQN の辞書順、その中は宣言順。同じ宣言は、一度だけ（Requirement.RUSTDESIGN_REQ4（指している設計））。
+// designs は、要求の名前（<分類の FQN>.<ケース>）→ それを満たす設計（@prd.satisfies の引数に、その要求を持つ宣言・フィールド・ケースの FQN）。仕様の全体から
+// 集める。並びは、名前空間の FQN の辞書順、その中は宣言順。同じ設計は、一度だけ（Requirement.RUSTDESIGN_REQ4（指している設計））。
 func (g *generator) designs() map[string][]string {
 	namespaces := make([]*ir.Namespace, 0, len(g.p.Namespaces))
 	for i := range g.p.Namespaces {
@@ -227,26 +227,39 @@ func (g *generator) designs() map[string][]string {
 	}
 	sort.SliceStable(namespaces, func(i, j int) bool { return namespaces[i].Name < namespaces[j].Name })
 	out := map[string][]string{}
+	collect := func(name string, decos []ir.Application) {
+		pointed := map[string]bool{}
+		for i := range decos {
+			app := &decos[i]
+			if app.Decorator != prdRef {
+				continue
+			}
+			for _, arg := range app.Args {
+				for _, c := range caseValues(arg.Value) {
+					label := c.Classify + "." + c.Case
+					if !pointed[label] {
+						pointed[label] = true
+						out[label] = append(out[label], name)
+					}
+				}
+			}
+		}
+	}
 	for _, ns := range namespaces {
 		for _, d := range ns.Decls {
 			if d == nil {
 				continue
 			}
 			base := ir.Base(d)
-			pointed := map[string]bool{}
-			for i := range base.Decorators {
-				app := &base.Decorators[i]
-				if app.Decorator != prdRef {
-					continue
+			collect(base.Name, base.Decorators)
+			if m, ok := ir.As[ir.Model](d); ok {
+				for i := range m.Fields {
+					collect(base.Name+"."+m.Fields[i].Name, m.Fields[i].Decorators)
 				}
-				for _, arg := range app.Args {
-					for _, c := range caseValues(arg.Value) {
-						label := c.Classify + "." + c.Case
-						if !pointed[label] {
-							pointed[label] = true
-							out[label] = append(out[label], base.Name)
-						}
-					}
+			}
+			if c, ok := ir.As[ir.Classify](d); ok {
+				for i := range c.Cases {
+					collect(base.Name+"."+c.Cases[i].Name, c.Cases[i].Decorators)
 				}
 			}
 		}

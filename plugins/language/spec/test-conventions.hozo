@@ -79,7 +79,7 @@ namespace hozo.language {
      *
      * @spec.rule 対象分類はプラグインオプションで指定し（`RequirementTests.Selection`）、要求ケースごとに独立した入れ物メソッド（Go は `Requirements`、Rust は同名 trait）を生成する
      * @spec.rule Hozo は入れ物の口だけを出し、中身（ケース数・粒度）はすべて人・AI が書く（1 要求 1 ファイル推奨）。十分性の責任は人が持つ
-     * @spec.rule `@prd.ref` は要求と設計・テストを辿る印であり、どこからも参照されていない要求は warning として検出する
+     * @spec.rule `@prd.satisfies` は要求と設計・テストを辿る印であり、どこからも参照されていない要求は warning として検出する
      * @spec.scope 詳細契約は `plugins/design/spec/prd.hozo` の `prd.contracts.RequirementTests`、言語ごとの口は `GODESIGN_REQ4` / `5`・`RUSTDESIGN_REQ3` / `4`
      */
     Requirements;

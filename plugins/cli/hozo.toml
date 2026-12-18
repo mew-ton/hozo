@@ -4,7 +4,7 @@
 [hozo]
 sources      = ["spec/requirements.hozo", "spec/decisions/**/*.hozo"]
 plugin_dirs  = [".."]
-# 自分の語彙 cli（要求の説明が名指しする約束 cli.contracts.Run とデコレータ）と、design（決定を書く語彙 adr と、例外を要求に結ぶ prd.ref）と、
+# 自分の語彙 cli（要求の説明が名指しする約束 cli.contracts.Run とデコレータ）と、design（決定を書く語彙 adr と、例外を要求に結ぶ prd.satisfies）と、
 # language（例外に付ける @error）
 vocabularies = ["cli", "design", "language"]
 

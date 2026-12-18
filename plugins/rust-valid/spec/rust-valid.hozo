@@ -315,22 +315,22 @@ namespace hozo.rustvalid {
   // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** メッセージに、rust-valid を並べていない単位（何番目の `[[emit]]` か）を示す。位置は、その型を使う宣言（model、scalar、union） */
-  @prd.ref(Requirement.RUSTVALID_REQ7)
+  @prd.satisfies(Requirement.RUSTVALID_REQ7)
   @error(Requirement.RUSTVALID_REQ7)
   exception ValidateHomeWithoutRustValid;
 
   /** 位置は、model か union */
-  @prd.ref(Requirement.RUSTVALID_REQ8)
+  @prd.satisfies(Requirement.RUSTVALID_REQ8)
   @error(Requirement.RUSTVALID_REQ8)
   exception UncheckableArm;
 
   /** 位置は、制約の付いた scalar か model */
-  @prd.ref(Requirement.RUSTVALID_REQ9)
+  @prd.satisfies(Requirement.RUSTVALID_REQ9)
   @error(Requirement.RUSTVALID_REQ9)
   exception CustomConstraint;
 
   /** 位置なし */
-  @prd.ref(Requirement.RUSTVALID_REQ10)
+  @prd.satisfies(Requirement.RUSTVALID_REQ10)
   @error(Requirement.RUSTVALID_REQ10)
   exception UnknownOption;
 }

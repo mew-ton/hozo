@@ -191,22 +191,22 @@ namespace hozo.http {
   // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** 位置は op */
-  @prd.ref(Requirement.HTTP_REQ7)
+  @prd.satisfies(Requirement.HTTP_REQ7)
   @error(Requirement.HTTP_REQ7)
   exception RouteWithoutExport;
 
   /** メッセージに、引数の数か、model でない引数の型を示す。位置は op */
-  @prd.ref(Requirement.HTTP_REQ8)
+  @prd.satisfies(Requirement.HTTP_REQ8)
   @error(Requirement.HTTP_REQ8)
   exception BadRouteParams;
 
   /** メッセージに、フィールドと、持っているデコレータを示す。位置は、入力の model */
-  @prd.ref(Requirement.HTTP_REQ9)
+  @prd.satisfies(Requirement.HTTP_REQ9)
   @error(Requirement.HTTP_REQ9)
   exception FieldWithoutOnePlace;
 
   /** メッセージに、フィールドと、その型を示す。位置は、そのフィールドを持つ model（全体の形なら、全体の形で受け取る model） */
-  @prd.ref(Requirement.HTTP_REQ10)
+  @prd.satisfies(Requirement.HTTP_REQ10)
   @error(Requirement.HTTP_REQ10)
   exception UnreadableFieldType;
 
@@ -214,77 +214,77 @@ namespace hozo.http {
    * メッセージに、union と、満たさないアームと、理由（アームの型が、フィールドを持つ model でも、リテラルの型でもない。リテラルの型の
    * 二つのアームの、JSON の値が同じ。印も、決め手もない）を示す。位置は op
    */
-  @prd.ref(Requirement.HTTP_REQ11)
+  @prd.satisfies(Requirement.HTTP_REQ11)
   @error(Requirement.HTTP_REQ11)
   exception UnsendableUnion;
 
   /** 位置は op */
-  @prd.ref(Requirement.HTTP_REQ12)
+  @prd.satisfies(Requirement.HTTP_REQ12)
   @error(Requirement.HTTP_REQ12)
   exception GetWithBody;
 
   /** メッセージに、パスを示す。位置は op */
-  @prd.ref(Requirement.HTTP_REQ13)
+  @prd.satisfies(Requirement.HTTP_REQ13)
   @error(Requirement.HTTP_REQ13)
   exception BadPath;
 
   /** メッセージに、メソッドとパスと、二つの op を示す。位置は、後ろの op */
-  @prd.ref(Requirement.HTTP_REQ14)
+  @prd.satisfies(Requirement.HTTP_REQ14)
   @error(Requirement.HTTP_REQ14)
   exception DuplicateRoute;
 
   /** メッセージに、フィールドと、その型を示す。位置は、入力の model */
-  @prd.ref(Requirement.HTTP_REQ15)
+  @prd.satisfies(Requirement.HTTP_REQ15)
   @error(Requirement.HTTP_REQ15)
   exception WholeOfNonModel;
 
   /** メッセージに、場所と、フィールドを示す。位置は、入力の model */
-  @prd.ref(Requirement.HTTP_REQ16)
+  @prd.satisfies(Requirement.HTTP_REQ16)
   @error(Requirement.HTTP_REQ16)
   exception WholeMixed;
 
   /** メッセージに、フィールドと、付いているデコレータを示す。位置は、そのフィールドを持つ model */
-  @prd.ref(Requirement.HTTP_REQ17)
+  @prd.satisfies(Requirement.HTTP_REQ17)
   @error(Requirement.HTTP_REQ17)
   exception AbsenceRuleWithoutItem;
 
   /** メッセージに、フィールドと、付いているデコレータと、型を示す。位置は、そのフィールドを持つ model */
-  @prd.ref(Requirement.HTTP_REQ18)
+  @prd.satisfies(Requirement.HTTP_REQ18)
   @error(Requirement.HTTP_REQ18)
   exception AbsenceRuleOnOptional;
 
   /** メッセージに、フィールドを示す。位置は、そのフィールドを持つ model */
-  @prd.ref(Requirement.HTTP_REQ19)
+  @prd.satisfies(Requirement.HTTP_REQ19)
   @error(Requirement.HTTP_REQ19)
   exception RequiredAndDefault;
 
   /** メッセージに、フィールド、リテラル、型を示す。位置は、そのフィールドを持つ model */
-  @prd.ref(Requirement.HTTP_REQ20)
+  @prd.satisfies(Requirement.HTTP_REQ20)
   @error(Requirement.HTTP_REQ20)
   exception DefaultOfWrongType;
 
   /** メッセージに、フィールドと、合わなかった制約を示す。位置は、そのフィールドを持つ model */
-  @prd.ref(Requirement.HTTP_REQ21)
+  @prd.satisfies(Requirement.HTTP_REQ21)
   @error(Requirement.HTTP_REQ21)
   exception DefaultAgainstConstraint;
 
   /** メッセージに、フィールドと、リテラルの型を示す。位置は op */
-  @prd.ref(Requirement.HTTP_REQ22)
+  @prd.satisfies(Requirement.HTTP_REQ22)
   @error(Requirement.HTTP_REQ22)
   exception LiteralBodyItem;
 
   /** 位置は例外 */
-  @prd.ref(Requirement.HTTP_REQ23)
+  @prd.satisfies(Requirement.HTTP_REQ23)
   @error(Requirement.HTTP_REQ23)
   exception StatusAndBadRequest;
 
   /** メッセージに、ステータスを示す。位置は例外 */
-  @prd.ref(Requirement.HTTP_REQ24)
+  @prd.satisfies(Requirement.HTTP_REQ24)
   @error(Requirement.HTTP_REQ24)
   exception BadRequestStatusOutOfRange;
 
   /** メッセージに、指していない名前か、閉じていない（開いていない）括弧の位置を示す。位置は例外 */
-  @prd.ref(Requirement.HTTP_REQ25)
+  @prd.satisfies(Requirement.HTTP_REQ25)
   @error(Requirement.HTTP_REQ25)
   exception BadMessageTemplate;
 }

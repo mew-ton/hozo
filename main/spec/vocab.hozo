@@ -42,7 +42,7 @@ namespace hozo.vocab {
     /**
      * 解釈されなくてよいデコレータ（`@hint`）の境界（決定 DESIGN_ADR18、DESIGN_ADR7）。
      *
-     * @spec.rule 核の印 `@hint` を持つ標準語彙デコレータは、`design` の `prd` 7 種（`prd.ref`・`prd.retired`・`prd.actor.{human,bot,ai}`・`prd.usecase.of`・`prd.business.flow`）、`adr` の全デコレータ、`spec` の全デコレータ（決定 DESIGN_ADR32）、および `language` の `@error`（テスト読み取り用）とする
+     * @spec.rule 核の印 `@hint` を持つ標準語彙デコレータは、`design` の `prd` 7 種（`prd.satisfies`・`prd.retired`・`prd.actor.{human,bot,ai}`・`prd.usecase.of`・`prd.business.flow`）、`adr` の全デコレータ、`spec` の全デコレータ（決定 DESIGN_ADR32）、および `language` の `@error`（テスト読み取り用）とする
      * @spec.rule `@hint` を持つデコレータは解釈するトランスパイラを並べない設定で使っても `CFG_REQ19` の warning を出さない
      * @spec.rule その他の語彙（`db`・`http`・`valid`・`cli`・`browser`・`browser.page`・`fs`）は振る舞いに効くため `@hint` を持たず、解釈トランスパイラなしで単位対象に使えば `CFG_REQ19` となる
      */

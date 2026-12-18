@@ -76,10 +76,10 @@ classify Requirement of never {
   PRD_002;
 }
 
-@prd.ref(Requirement.PRD_001)
+@prd.satisfies(Requirement.PRD_001)
 fn authenticate();
 
-@prd.ref(Requirement.PRD_001, Requirement.PRD_002)
+@prd.satisfies(Requirement.PRD_001, Requirement.PRD_002)
 export fn placeOrder();
 ```
 

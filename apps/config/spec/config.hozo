@@ -101,7 +101,7 @@ namespace hozo.config {
    *
    * @param file 設定のファイル。なければ、ない
    */
-  @prd.ref(
+  @prd.satisfies(
     Requirement.CONFIG_REQ1,
     Requirement.CONFIG_REQ2,
     Requirement.CONFIG_REQ3,
@@ -176,13 +176,13 @@ namespace hozo.config {
   fn strayingMessage(plugin: Manifest): string;
 
   /** マニフェスト一つを、断る: プラグインに数えず、診断（`MAN_REQ3`。ファイルは、そのマニフェスト）にする */
-  @prd.ref(Requirement.CONFIG_REQ7)
+  @prd.satisfies(Requirement.CONFIG_REQ7)
   fn rejected(file: hozo.common.SourceFile, text: string): Installed {
     return { plugins: [], diagnostics: [{ severity: hozo.common.Severity.Error, code: "MAN_REQ3", message: text, file: file.path }] };
   }
 
   /** 読めたマニフェスト一つ: 語彙のパスが、ディレクトリの上に出なければ、プラグインに数え、出れば、断る */
-  @prd.ref(Requirement.CONFIG_REQ7)
+  @prd.satisfies(Requirement.CONFIG_REQ7)
   fn confined(file: hozo.common.SourceFile, plugin: Manifest): Installed {
     val one: Installed;
     match (plugin by Paths) {
@@ -198,7 +198,7 @@ namespace hozo.config {
   }
 
   /** マニフェスト一つ: 読めなければ、断る */
-  @prd.ref(Requirement.CONFIG_REQ7)
+  @prd.satisfies(Requirement.CONFIG_REQ7)
   fn installedOne(file: hozo.common.SourceFile): Installed {
     val parsed = manifest(file);
     val one: Installed;
@@ -215,7 +215,7 @@ namespace hozo.config {
   }
 
   /** 入っているプラグインと、マニフェストの誤り */
-  @prd.ref(Requirement.CONFIG_REQ7)
+  @prd.satisfies(Requirement.CONFIG_REQ7)
   fn installed(dirs: string[], manifests: hozo.common.SourceFile[]): Installed {
     val files = nearest(dirs, manifests);
     val plugins: Manifest[];
@@ -272,7 +272,7 @@ namespace hozo.config {
   fn distinct(names: string[]): string[];
 
   /** `vocabularies` の名前一つ: 語彙を配るプラグインなら、それを選び、読めない名前は、診断にする */
-  @prd.ref(Requirement.CONFIG_REQ9)
+  @prd.satisfies(Requirement.CONFIG_REQ9)
   fn named(file: string?, name: string, plugins: Manifest[]): Chosen {
     val found = plugin(name, plugins);
     val chosen: Chosen;
@@ -289,7 +289,7 @@ namespace hozo.config {
   }
 
   /** `vocabularies` の名前のすべて: 選んだプラグインと、読めない名前の診断 */
-  @prd.ref(Requirement.CONFIG_REQ9)
+  @prd.satisfies(Requirement.CONFIG_REQ9)
   fn listed(loaded: Loaded, plugins: Manifest[]): Chosen {
     val chosen: Manifest[];
     val mistakes: hozo.common.Diagnostic[];
@@ -307,7 +307,7 @@ namespace hozo.config {
   }
 
   /** `vocabularies` に、二度書いた名前を、診断にする */
-  @prd.ref(Requirement.CONFIG_REQ9)
+  @prd.satisfies(Requirement.CONFIG_REQ9)
   fn repeatedMistakes(loaded: Loaded): hozo.common.Diagnostic[] {
     val twice = repeated(loaded.vocabularies);
     val mistakes: hozo.common.Diagnostic[];
@@ -366,7 +366,7 @@ namespace hozo.config {
   fn inPathOrder(files: VocabularyFile[]): VocabularyFile[];
 
   /** プラグインが配る語彙のファイルを、並べる */
-  @prd.ref(Requirement.CONFIG_REQ8)
+  @prd.satisfies(Requirement.CONFIG_REQ8)
   fn supplied(plugins: Manifest[]): VocabularyFile[] {
     val files: VocabularyFile[];
     for (val each of plugins) {
@@ -379,7 +379,7 @@ namespace hozo.config {
   }
 
   /** 語彙を読むプラグインが配る、語彙のファイル */
-  @prd.ref(Requirement.CONFIG_REQ8)
+  @prd.satisfies(Requirement.CONFIG_REQ8)
   fn selected(transpilers: string[], plugins: Manifest[], listed: Manifest[]): VocabularyFile[] {
     val reading = readers(transpilers, plugins, listed);
     return supplied(reading);
@@ -400,7 +400,7 @@ namespace hozo.config {
    * @param chosen op `vocabulary` が選んだファイル
    * @param files そのうち、呼ぶ側が読めたファイル。パスは、`VocabularyFile.path`
    */
-  @prd.ref(Requirement.CONFIG_REQ10)
+  @prd.satisfies(Requirement.CONFIG_REQ10)
   export fn missing(chosen: VocabularyFile[], files: hozo.common.SourceFile[]): hozo.common.Diagnostic[] {
     val lost = unread(chosen, files);
     val mistakes: hozo.common.Diagnostic[];
@@ -433,7 +433,7 @@ namespace hozo.config {
    * @param manifests `loaded.pluginDirs` の下の、マニフェストのファイル（`<ディレクトリ>/<名前>/hozo-plugin.toml`。ディレクトリは、
    *   `pluginDirs` に書いたとおり）
    */
-  @prd.ref(Requirement.CONFIG_REQ7, Requirement.CONFIG_REQ8, Requirement.CONFIG_REQ9)
+  @prd.satisfies(Requirement.CONFIG_REQ7, Requirement.CONFIG_REQ8, Requirement.CONFIG_REQ9)
   export fn vocabulary(loaded: Loaded, manifests: hozo.common.SourceFile[]): Selected {
     val found = installed(loaded.pluginDirs, manifests);
     val chosen = listed(loaded, found.plugins);

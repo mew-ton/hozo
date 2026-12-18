@@ -69,7 +69,7 @@ namespace hozo.language {
      * 誤りは、要求に反した例外として仕様から書く（決定 LANG_ADR109）。
      *
      * @spec.rule 要求分類（`classify Requirement of never`）のケース名 `<接頭語>_REQ<番号>` をエラーコードとし、1 行目に守る規則、2 行目以降に反した条件（「…仕様は、断る」/「…warning を返す」）と理由を書く（断る側で条件を繰り返さない）
-     * @spec.rule 断り方・知らせ方は `exception` 宣言に `@prd.ref(要求)` と `@error(要求, 重さ)`（省略時は `Error`、警告は `error.Severity.Warning`）を付けて結び、実装が返すエラーコード一覧を別管理しない
+     * @spec.rule 断り方・知らせ方は `exception` 宣言に `@prd.satisfies(要求)` と `@error(要求, 重さ)`（省略時は `Error`、警告は `error.Severity.Warning`）を付けて結び、実装が返すエラーコード一覧を別管理しない
      * @spec.rule 廃止した要求はケースを消さず `@prd.retired` を付けて番号を再利用しない。warning 例外も応答の `warnings` に要求ケース名を `code` として運ぶ（コードなしは外部プラグイン向け `PLG_REQ4` のみ）
      * @spec.rule 語彙プラグイン（`http`・`db`・`valid`・`cli`）は配布語彙ファイル側の約束分類（`<語彙>.contracts.*`）と非配布 `spec/requirements.hozo` 側の使い方規則分類（`hozo.<語彙>.Requirement`）の 2 分類に分ける
      * @spec.rule プラグイン統合テストは仕様から `ErrorCodes` を読み、実装が返すコード集合との一致を検証する（内部不具合 `GO-INTERNAL` / `RUST-INTERNAL` は対象外）

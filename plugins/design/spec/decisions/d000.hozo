@@ -86,5 +86,21 @@ namespace hozo.decisions {
      */
     @adr.accepted
     DESIGN_ADR32;
+
+    /**
+     * 要件・仕様・決定への依存の向きを、3 語彙で方向が読める動詞デコレータ 1 種ずつ（`@prd.satisfies`・`@spec.follows`・`@adr.decided`）として統一し、全宣言と `case` に付けられるようにする。
+     *
+     * - `@prd.ref` を `@prd.satisfies` へ改名し、付け先を `@adr.decided` と同じ全宣言＋`case` へ拡張する。
+     * - `spec` 語彙に `@spec.follows(...specs: any case of never)` を追加する（付け先は全宣言＋`case`）。
+     * - 決定（ADR）の名前空間を持ち主ごとに分離（`hozo.decisions.<持ち主>`）し、決定・仕様・要件の `classify ... of never` を `export` して `[hozo].projects` の単方向 DAG で横断参照可能にする。
+     *
+     * @adr.context 下位から上位への依存を自然言語テキストで書くと静的検証が効かず、存在しない参照や循環依存が蓄積しやすい。`prd`・`spec`・`adr` 各語彙に方向が明示された 1 種のデコレータを揃えることで、語彙数を最小に保ちつつ依存グラフを型検査で閉じられる。
+     * @adr.consequence 仕様・設計・要件・決定の間の依存がすべてコンパイラと `CFG_REQ23`（循環検出）で静的検査され、自然言語リンクと実装側の冗長なトレースコメントを削減できる。
+     * @adr.alternative `@prd.ref` / `@spec.ref` のような中立的な名前にする: 参照の向き（満たす／従う）がデコレータ名から読めない
+     * @adr.alternative `spec` に `implements` と `depends` の 2 種類を足す: 語彙数と書き分け判断のコストが増える
+     */
+    @adr.accepted
+    @adr.amends(Decision000.DESIGN_ADR7, Decision000.DESIGN_ADR32)
+    DESIGN_ADR33;
   }
 }

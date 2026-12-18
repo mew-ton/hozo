@@ -464,7 +464,7 @@ namespace hozo.analyzer {
    *
    * @param code 段 1 の単位一つ
    */
-  @prd.ref(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4)
+  @prd.satisfies(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4)
   fn validScope(code: Code): ScopeError;
 
   /**
@@ -473,7 +473,7 @@ namespace hozo.analyzer {
    *
    * @param code 段 2 の単位一つ
    */
-  @prd.ref(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4)
+  @prd.satisfies(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4)
   fn validHead(code: Code): CodeError;
 
   /**
@@ -482,7 +482,7 @@ namespace hozo.analyzer {
    *
    * @param code 段 3 の単位一つ
    */
-  @prd.ref(
+  @prd.satisfies(
     Requirement.ANALYZER_REQ1,
     Requirement.ANALYZER_REQ2,
     Requirement.ANALYZER_REQ3,
@@ -507,7 +507,7 @@ namespace hozo.analyzer {
    *
    * @param files 読むファイル。並びは、渡された順
    */
-  @prd.ref(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ4)
+  @prd.satisfies(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ4)
   fn scoped(files: hozo.common.SourceFile[]): Scoped calls validScope;
 
   /**
@@ -522,14 +522,14 @@ namespace hozo.analyzer {
    * 読み方の未決: op の節の `outer`（`fn f(): outer throws E;` の `outer` は、戻り値の型の名前。未決: #641）、`any case …` の後ろの
    * `on 状態.操作`（未決: #642）、`any case of M? on K.A` の `?`（未決: #643）。
    */
-  @prd.ref(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4, Requirement.ANALYZER_REQ8)
+  @prd.satisfies(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4, Requirement.ANALYZER_REQ8)
   fn headed(scoped: Scoped): Headed calls validHead;
 
   /** 段 3 の結果: 配線の本体まで読んだ、宣言の木と、宣言の表。段 1 と段 2 の結果も持つ */
   ambient scalar Wired;
 
   /** 段 3: 段 2 が木にした宣言の、配線の本体を、入れ子の中のブロックまで、`validBody` で確かめて一度読み、宣言の木に入れる */
-  @prd.ref(
+  @prd.satisfies(
     Requirement.ANALYZER_REQ1,
     Requirement.ANALYZER_REQ2,
     Requirement.ANALYZER_REQ3,
@@ -597,7 +597,7 @@ namespace hozo.analyzer {
    * @param spec 仕様のファイルを読んだもの
    * @param vocabulary 語彙のファイルを読んだもの
    */
-  @prd.ref(
+  @prd.satisfies(
     Requirement.ANALYZER_REQ5,
     Requirement.ANALYZER_REQ6,
     Requirement.ANALYZER_REQ16,
@@ -613,13 +613,13 @@ namespace hozo.analyzer {
   // ---- 診断 ----
 
   /** 順序の違反の診断。位置は、来た字句 */
-  @prd.ref(Requirement.ANALYZER_REQ1)
+  @prd.satisfies(Requirement.ANALYZER_REQ1)
   fn orderDiagnostic(mistake: Misplaced): hozo.common.Diagnostic {
     return { severity: hozo.common.Severity.Error, code: "SYN_REQ3", message: mistake.message, file: mistake.file, range: mistake.found.range };
   }
 
   /** 構文の誤りの診断。位置は、来た字句 */
-  @prd.ref(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3)
+  @prd.satisfies(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3)
   fn syntaxDiagnostic(mistake: SyntaxError): hozo.common.Diagnostic {
     val found: hozo.common.Diagnostic;
     match (mistake by SyntaxErrorKind) {
@@ -662,7 +662,7 @@ namespace hozo.analyzer {
   }
 
   /** 名前の段の誤りの診断: 重さは error。位置は、名前。問いごとのコードは、それぞれの要求 */
-  @prd.ref(
+  @prd.satisfies(
     Requirement.ANALYZER_REQ5,
     Requirement.ANALYZER_REQ6,
     Requirement.ANALYZER_REQ16,
@@ -702,7 +702,7 @@ namespace hozo.analyzer {
    * @param files 仕様のファイル
    * @param vocabulary 語彙のファイル。`SourceFile.path` は、診断に書くパス（`hozo:plugin/…`）
    */
-  @prd.ref(
+  @prd.satisfies(
     Requirement.ANALYZER_REQ1,
     Requirement.ANALYZER_REQ2,
     Requirement.ANALYZER_REQ3,
@@ -737,7 +737,7 @@ namespace hozo.analyzer {
    * @param files 仕様のファイル
    * @param vocabulary 語彙のファイル
    */
-  @prd.ref(Requirement.ANALYZER_REQ23)
+  @prd.satisfies(Requirement.ANALYZER_REQ23)
   export fn references(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): Reference[] {
     val spec = readFiles(files);
     val supplied = readFiles(vocabulary);
@@ -750,7 +750,7 @@ namespace hozo.analyzer {
    *
    * @param file 仕様のファイル
    */
-  @prd.ref(Requirement.ANALYZER_REQ8, Requirement.ANALYZER_REQ13, Requirement.ANALYZER_REQ14, Requirement.ANALYZER_REQ15)
+  @prd.satisfies(Requirement.ANALYZER_REQ8, Requirement.ANALYZER_REQ13, Requirement.ANALYZER_REQ14, Requirement.ANALYZER_REQ15)
   export fn trees(file: hozo.common.SourceFile): Tree[] {
     val all = readFiles([file]);
     return treesOf(all);

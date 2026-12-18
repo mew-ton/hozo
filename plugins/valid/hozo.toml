@@ -5,7 +5,7 @@
 sources      = ["spec/requirements.hozo", "spec/decisions/**/*.hozo"]
 plugin_dirs  = [".."]
 # 自分の語彙 valid（番号が一続きの約束 valid.contracts.Constraint と、要求の説明が名指しするデコレータ）と、design（決定を書く語彙 adr と、例外を要求に
-# 結ぶ prd.ref）と、language（例外に付ける @error）
+# 結ぶ prd.satisfies）と、language（例外に付ける @error）
 vocabularies = ["design", "language", "valid"]
 
 # Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
