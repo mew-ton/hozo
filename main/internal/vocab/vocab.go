@@ -1,6 +1,6 @@
-// Package vocab は、プラグインの語彙の読み込み（main/spec/vocab.hozo「読み込み」）。hozoc が同梱する語彙は、ない（決定 MAIN_ADR1）。
+// Package vocab は、プラグインの語彙の読み込み。hozoc が同梱する語彙は、ない。
 //
-// パスの形は plugins/language/spec/ir-spec.hozo「Program」の Span.file: "hozo:plugin/<プラグイン名>/<マニフェストからの相対パス>"。
+// パスの形は Span.file: "hozo:plugin/<プラグイン名>/<マニフェストからの相対パス>"。
 //
 // main/internal/source には依存しない。FileSet への追加は AddPluginTo に fs.Add を包んだ関数を渡す。
 package vocab
@@ -13,7 +13,7 @@ import (
 	"strings"
 )
 
-// Prefix は語彙のファイルのパスに共通の接頭辞。IR の原則（plugins/language/spec/ir-spec.hozo「原則」）は
+// Prefix は語彙のファイルのパスに共通の接頭辞。IR の原則は
 // Span.file がこの接頭辞で始まるファイルを語彙のファイルとして、ユーザーのファイルの後ろに並べる。
 const Prefix = "hozo:"
 
@@ -35,7 +35,7 @@ func PluginPath(plugin, rel string) string {
 // IsVocab は p が語彙のファイル（標準かプラグイン）のパスかどうか。
 func IsVocab(p string) bool { return strings.HasPrefix(p, Prefix) }
 
-// PluginFiles はプラグインのマニフェストの vocabulary（plugins/language/spec/plugin-protocol.hozo「マニフェスト」）の .hozo を読む。
+// PluginFiles はプラグインのマニフェストの vocabularyの .hozo を読む。
 // plugin はプラグインの名前、dir はマニフェストのディレクトリ、rels はマニフェストからの相対パス。
 // パスは "hozo:plugin/<プラグイン名>/<相対パス>"。ディレクトリの外に出る相対パスはエラー。
 func PluginFiles(plugin, dir string, rels []string) ([]File, error) {

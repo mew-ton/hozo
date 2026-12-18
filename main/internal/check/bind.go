@@ -5,7 +5,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// position は bind で埋める位置（main/spec/check.hozo「bind」の Pos(b, O) の一つ）。
+// position は bind で埋める位置（Pos(b, O) の一つ）。
 type position struct {
 	path []string // ["in", "token"]。先頭は引数名
 	typ  ir.Type  // その位置の型（optional を含む）
@@ -27,7 +27,7 @@ func newBindTable(ix *index) *bindTable {
 	return &bindTable{ix: ix, cache: map[bindOpKey][]position{}}
 }
 
-// positions は Pos(b, O)（main/spec/check.hozo「bind」1〜4）。bi は Program.binds の添字。
+// positions は Pos(b, O)。bi は Program.binds の添字。
 // 対象の名前空間に合わない、bind を書いた名前空間から呼べない（別の名前空間の、export のない op）、
 // 状態が list（BIND_REQ6）、状態が引けない、のどれかなら空。τ は状態の element。
 func (t *bindTable) positions(bi int, o *ir.Op) []position {
@@ -59,7 +59,7 @@ func (t *bindTable) compute(bi int, o *ir.Op) []position {
 	if st == nil || st.Shape == ir.StateList || st.Element == nil {
 		return nil
 	}
-	tau := st.Element // optional にはならない（STATE_REQ3。plugins/language/spec/ir-spec.hozo「state / exception / effect」）
+	tau := st.Element // optional にはならない（STATE_REQ3）
 	var out []position
 	visiting := map[string]bool{}
 	for _, p := range o.Params {
@@ -94,7 +94,7 @@ func (t *bindTable) collect(path []string, typ ir.Type, span ir.Span, tau ir.Typ
 	delete(visiting, m.Name)
 }
 
-// boundOf は名前空間 ns の配線の呼び出し call の Call.bound（main/spec/check.hozo「bind」の末尾。BIND_REQ3）。
+// boundOf は名前空間 ns の配線の呼び出し call の Call.bound（BIND_REQ3）。
 // ns のすべての Bind の Pos(b, callee) から、call が明示している位置を除く。同じ位置は最初の Bind のものだけ。
 // 位置を持つのは op だけで、read と効果の呼び出しの Call.bound は、いつも空。
 func (t *bindTable) boundOf(ns string, call *ir.Call) []ir.BoundPosition {
@@ -144,7 +144,7 @@ func explicitAtom(atom ir.Atom, rest []string) bool {
 	return false
 }
 
-// checkBinds は BIND_REQ1 / BIND_REQ2 / BIND_REQ4 / BIND_REQ5 / BIND_REQ6（main/spec/check.hozo「bind」）。
+// checkBinds は BIND_REQ1 / BIND_REQ2 / BIND_REQ4 / BIND_REQ5 / BIND_REQ6。
 func checkBinds(ix *index, c *computer, r *reporter) {
 	for bi := range ix.p.Binds {
 		checkBind6(ix, bi, r)
@@ -235,7 +235,7 @@ func checkBind5(ix *index, t *bindTable, o *ir.Op, r *reporter) {
 	}
 }
 
-// calleeParams は呼び出し先の引数の並びと、診断での呼び名（main/spec/types.hozo「呼び出しの引数」の表）。throw が空でなければ、
+// calleeParams は呼び出し先の引数の並びと、診断での呼び名。throw が空でなければ、
 // アームの本体の throw で、引数は例外の params。直に呼ぶ組み込みの効果は、値を取る操作（list の post、nullable の
 // post / put、single の put）なら状態の要素の型の引数一つ。呼び出し先が引けなければ ok は false。
 func (ix *index) calleeParams(throw string, call *ir.Call) (params []ir.OpParam, what string, ok bool) {
@@ -278,7 +278,7 @@ func (ix *index) calleeParams(throw string, call *ir.Call) (params []ir.OpParam,
 	return nil, "", false
 }
 
-// checkBind4 は BIND_REQ4（main/spec/check.hozo「必須の入力」）。呼び出し先（op、read、効果、アームの本体の throw）の各引数 p に
+// checkBind4 は BIND_REQ4。呼び出し先（op、read、効果、アームの本体の throw）の各引数 p に
 // ついて、optional でなく、args にも Call.bound の [p] にもなければ足りない。レコードリテラルで渡した引数は
 // 「当てはまる」の手続きで必須のフィールドを再帰的に確かめる。位置は呼び出し（throw なら、その throw）。
 // Data.missing に足りないパスの列。
@@ -323,7 +323,7 @@ func checkBind4(ix *index, throw string, call *ir.Call, r *reporter) {
 		nil, map[string]any{"missing": missing})
 }
 
-// checkRecordFits は main/spec/types.hozo「当てはまる」の必須のフィールドの確認。T の必須のフィールド（optional でなく
+// checkRecordFits は 必須のフィールドの確認。T の必須のフィールド（optional でなく
 // default もない）がリテラルにあるか、Call.bound のパスにある。リテラルのフィールドがレコードリテラルで、型が model なら再帰する。
 func checkRecordFits(ix *index, path []string, rec ir.RecordAtom, m *ir.Model, bound []ir.BoundPosition, visiting map[string]bool, missing [][]string) [][]string {
 	if visiting[m.Name] {

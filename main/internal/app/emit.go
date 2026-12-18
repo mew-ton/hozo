@@ -19,7 +19,7 @@ import (
 	protocol "github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
-// outputKey は出力一つ: 単位（Project.Units の添字）と、その単位が出力する名前空間（main/spec/cli.hozo の write）。
+// outputKey は出力一つ: 単位（Project.Units の添字）と、その単位が出力する名前空間。
 type outputKey struct {
 	unit int
 	ns   string
@@ -34,15 +34,15 @@ type output struct {
 	dir     string // その出力の Dir(U, N)。記録（.hozoc-outputs.json）の置き場
 }
 
-// CollectOutputs は main/spec/cli.hozo の op collectOutputs（main/spec/cli.hozo の write の手順の 1〜3）: 検査（Check）が、プラグインから受け取った答えから、
+// CollectOutputs は op collectOutputs: 検査（Check）が、プラグインから受け取った答えから、
 // 出力ごとのファイルを集める。プラグインは、起動しない。compiler.Leaves のメソッド。葉の op なので、状態（生成したファイル）には触れない: 読むのも書くのも、
 // ユースケース write の配線が、この後に呼ぶ read outputChanges（[App.Outputs]）と効果 syncOutputs（[App.OutputsSync]）。内部の op で、
 // テストは、内側のパッケージ main/internal/gen/hozo/compiler/inner の Ops から呼ぶ。checked は Check が返したもの（warning）で、その中身
 // （Program、設定、マニフェスト）は Check が a.checked に置いた Project から取る。集めるファイルは、どれもトランスパイラが
 // 返したもの。
 //
-//  0. 設定なし（hozo.toml が見つからない。main/spec/config.hozo「置き場と探し方」）なら、書き出すものがないので CFG_REQ3 を
-//     一つ作って ConfigInvalid（main/spec/cli.hozo の write の手順の 0）。check の warning も一緒に運ぶ。
+//  0. 設定なし（hozo.toml が見つからない）なら、書き出すものがないので CFG_REQ3 を
+//     一つ作って ConfigInvalid。check の warning も一緒に運ぶ。
 //  1. namespaces が空でなければ、名前空間がそのどれかと同じか子孫である出力だけを対象にする。引数とその子孫のどれも、
 //     どの単位の対象でもなければ UnknownNamespace。
 //  2. 対象の各出力について、単位の各トランスパイラの答えから、files を集める（path とテストの対応表を確かめる:
@@ -89,7 +89,7 @@ func (a *App) plannedFor(plan compiler.EmitPlan) (*outputPlan, error) {
 	return pl, nil
 }
 
-// VerifyOutputs は main/spec/cli.hozo の op verifyOutputs（main/spec/cli.hozo の write の手順の 1〜3 を、確かめるためだけに行う）: 検査（Check）が、
+// VerifyOutputs は op verifyOutputs（write の手順の 1〜3 を、確かめるためだけに行う）: 検査（Check）が、
 // プラグインから受け取った答えから、出力ごとのファイルを集めて、確かめる（[App.collect]: パスの誤り、テストの対応表、ファイルの
 // 衝突）。集めたファイルは、返さない: 返すのは、warning だけの結果。compiler.Leaves のメソッドで、ユースケース verify（検査だけ）の
 // 配線が、check の後に呼ぶ。ファイルには、触れない。設定なし（hozo.toml が見つからない）なら、集めるものがないので、誤りにせず、
@@ -111,7 +111,7 @@ func (a *App) VerifyOutputs(ctx context.Context, in compiler.EmitInput, checked 
 	return compiler.BuildResult{Warnings: toDiagnostics(warnings, p.Files), Written: []compiler.Path{}, Removed: []compiler.Path{}}, nil
 }
 
-// PlannedChanges は main/spec/cli.hozo の op plannedChanges（main/spec/cli.hozo の write の手順の 4）: 書き出す予定 plan を、結果の形にする。Written は、
+// PlannedChanges は op plannedChanges: 書き出す予定 plan を、結果の形にする。Written は、
 // 書く予定のファイルのパス（plan.Files の順: パスの辞書順）、Removed は、空（消すファイルは、今の生成したファイルを読まないと
 // 決まらないので、決めない）。compiler.Leaves のメソッドで、ユースケース preview（書き出す予定を見る）の配線が、collectOutputs の後に呼ぶ。
 // ファイルには、触れない。plan は、直前の CollectOutputs が返したもの（[App.plannedFor] が確かめる）。
@@ -129,7 +129,7 @@ func (a *App) PlannedChanges(ctx context.Context, plan compiler.EmitPlan) (compi
 	return result, nil
 }
 
-// noConfig は、設定なしで emit しようとしたときの ConfigInvalid（CFG_REQ3。main/spec/config.hozo「置き場と探し方」）。
+// noConfig は、設定なしで emit しようとしたときの ConfigInvalid（CFG_REQ3）。
 // 葉の op collectOutputs の宣言と、ConfigInvalid を返すことの食い違いは、未決: #328。
 func noConfig(p *project.Project) error {
 	missing := diag.Diagnostic{Severity: diag.Error, Code: "CFG_REQ3", File: config.FileName,
@@ -137,19 +137,19 @@ func noConfig(p *project.Project) error {
 	return configInvalid(append([]diag.Diagnostic{missing}, p.Diags...), p.Files)
 }
 
-// outputPlan は一度の emit が書き出す予定のすべて（main/spec/cli.hozo の write の手順の 1〜3 の結果）。境界の compiler.EmitPlan が持たない、
+// outputPlan は一度の emit が書き出す予定のすべて。境界の compiler.EmitPlan が持たない、
 // 置き場（ルートと、出力ごとの Dir(U, N)）を持つ。
 type outputPlan struct {
 	// root はプロジェクトのルート（パスの基準）。
 	root string
 	// dirs は対象の出力の Dir(U, N)（ルートからの相対パス。単位の設定の順、名前空間の IR の順）。対象の単位の対象の名前空間で、
-	// in のせいで出力でなくなったものの Dir(U, N) も含む（前回のファイルを消すため。main/spec/cli.hozo の write の手順の 5）。
+	// in のせいで出力でなくなったものの Dir(U, N) も含む（前回のファイルを消すため）。
 	dirs []string
 	// outputs は書く予定のファイル（パスの辞書順。重複はない）。
 	outputs []output
 	// warnings は check の warning に、トランスパイラの warning を足したもの（並べ替え済み）。
 	warnings []diag.Diagnostic
-	// tests は求めるテスト: 集めたファイルのうち、テストの対応表（plugins/language/spec/plugin-protocol.hozo「テストの対応表」）のテスト
+	// tests は求めるテスト: 集めたファイルのうち、テストの対応表のテスト
 	// （出力の順、トランスパイラの順、対応表の中の順）。
 	tests []plannedTest
 }
@@ -161,8 +161,7 @@ type plannedTest struct {
 	mapPath string
 	// unit は、その対応表を出した単位（Project.Units の添字）。カバレッジを読む相手（単位の基底のプラグイン）を決める。
 	unit int
-	// config は、その対応表を出した出力の設定（View の config）。カバレッジの要求の outputs に載せる
-	// （plugins/language/spec/plugin-protocol.hozo「coverage」）。
+	// config は、その対応表を出した出力の設定（View の config）。カバレッジの要求の outputs に載せる。
 	config ir.NamespaceConfig
 }
 
@@ -186,16 +185,16 @@ func (pl *outputPlan) record(dir string) []byte {
 	return append(data, '\n')
 }
 
-// collect は main/spec/cli.hozo の write の手順の 1〜3: 対象を決め、対象の出力ごとに、単位のトランスパイラの答え（p.Answers）から files を
+// collect は 対象を決め、対象の出力ごとに、単位のトランスパイラの答え（p.Answers）から files を
 // 集め、パスの重複を確かめる。ファイルには触れない。誤りは main/spec/cli.hozo の例外で返す（UnknownNamespace、compiler.MalformedOutput、
 // OutputConflict）。
 //
-// hozoc 本体はコードを出力しない（plugins/language/spec/plugin-protocol.hozo「この文書が決めること」）。どのトランスパイラも、一つの出力の答えを、
-// その出力の View だけから作る（同「起動」）ので、対象を絞っても、書き出す内容は同じになる。プラグインは、ここでは起動しない:
+// hozoc 本体はコードを出力しない。どのトランスパイラも、一つの出力の答えを、
+// その出力の View だけから作るので、対象を絞っても、書き出す内容は同じになる。プラグインは、ここでは起動しない:
 // 答えは、Check が受け取ったもの（p.Answers）で、対象でない出力の答えは、使わないだけ。
 //
-// トランスパイラの files の path はルートからの相対パスで、その出力の Dir(U, N) の下でなければならない
-// （plugins/language/spec/plugin-protocol.hozo「emit」）。そうでないもの（`..`、絶対パス、別のディレクトリ、別の出力の Dir、Dir(U, N) そのもの）は
+// トランスパイラの files の path はルートからの相対パスで、その出力の Dir(U, N) の下でなければならない。
+// そうでないもの（`..`、絶対パス、別のディレクトリ、別の出力の Dir、Dir(U, N) そのもの）は
 // PLG_REQ1、同じ応答の中の重複は PLG_REQ2 で、どちらも compiler.MalformedOutput。
 func (a *App) collect(ctx context.Context, p *project.Project, namespaces []string) (*outputPlan, error) {
 	views := p.Views()
@@ -242,13 +241,12 @@ func (a *App) collect(ctx context.Context, p *project.Project, namespaces []stri
 		return out
 	}
 
-	// warnings は check の warning（p.Diags）: トランスパイラの warning（コードは、warning の code か PLG_REQ4）も、Check が、もう足している
-	// （main/spec/cli.hozo の check の手順の 4）。
+	// warnings は check の warning（p.Diags）: トランスパイラの warning（コードは、warning の code か PLG_REQ4）も、Check が、もう足している。
 	warnings := append([]diag.Diagnostic{}, p.Diags...)
 	var outputs []output
 
 	// 2. トランスパイラの答え。Check が、プラグインから受け取ったもの（p.Answers）を使い、ここでは、起動しない
-	// （plugins/language/spec/plugin-protocol.hozo「起動」: 一度の実行で、同じプラグインに、同じことを、二度、頼まない）。順序は、単位の設定の順、
+	// （一度の実行で、同じプラグインに、同じことを、二度、頼まない）。順序は、単位の設定の順、
 	// 名前空間の IR の順、transpilers に書いた順。errors は、ここには、ない（一つでもあれば、Check が CheckFailed で終わっている）。
 	for _, k := range targets {
 		view := views[k.unit][k.ns]
@@ -281,7 +279,7 @@ func (a *App) collect(ctx context.Context, p *project.Project, namespaces []stri
 				seen[rel] = true
 				outputs = append(outputs, output{path: rel, content: []byte(f.Content), source: "トランスパイラ " + t.Name, where: where(k), dir: dir})
 			}
-			// テストの対応表（plugins/language/spec/plugin-protocol.hozo「テストの対応表」）: 形を確かめて、求めるテストに足す。違えば PLG_REQ3
+			// テストの対応表: 形を確かめて、求めるテストに足す。違えば PLG_REQ3
 			for _, f := range resp.Files {
 				rel, _ := pluginPath(f.Path, dir)
 				if !testmap.IsMap(rel) {
@@ -318,8 +316,8 @@ func (a *App) collect(ctx context.Context, p *project.Project, namespaces []stri
 	return pl, nil
 }
 
-// RunEmit は main/spec/cli.hozo の op runEmit: プラグインを一つ起動して、受け持つ出力のすべてを、まとめて展開させる
-// （plugins/language/spec/plugin-protocol.hozo「起動」）。compiler.Leaves のメソッド。どの配線からも呼ばれない内部の op で、プラグインとの境界の記述と
+// RunEmit は op runEmit: プラグインを一つ起動して、受け持つ出力のすべてを、まとめて展開させる。
+// compiler.Leaves のメソッド。どの配線からも呼ばれない内部の op で、プラグインとの境界の記述と
 // してある（パッケージの説明）: plugin を起動し（WASM のファイルは plugin.wasm。サンドボックスの中で動かす）、
 // req を JSON にして送り、応答を compiler.EmitResponse に読んで返す。compiler.Spec と compiler.OutputView は中身のない
 // model なので、この入口から送る要求の spec と、出力の view は空のオブジェクトになる。hozoc 自身の検査（[App.Check]）は、
@@ -370,7 +368,7 @@ func underAny(ns string, names []string, matched map[string]bool) bool {
 }
 
 // pluginPath はトランスパイラの files の path をルートからの相対パスに正規化する。その起動の Dir(U, N)（dir）の下に
-// なければ false（PLG_REQ1。plugins/language/spec/plugin-protocol.hozo「emit」）: 空、絶対パス、`..` で外へ出るもの、別のディレクトリ、dir そのもの。
+// なければ false（PLG_REQ1）: 空、絶対パス、`..` で外へ出るもの、別のディレクトリ、dir そのもの。
 func pluginPath(p, dir string) (string, bool) {
 	if p == "" || filepath.IsAbs(p) || strings.HasPrefix(p, "/") || strings.HasPrefix(p, "\\") || filepath.VolumeName(p) != "" {
 		return "", false
@@ -382,7 +380,7 @@ func pluginPath(p, dir string) (string, bool) {
 	return clean, true
 }
 
-// findConflicts は同じパスが二つ以上の出どころから出ていれば CFG_REQ1 の診断を作る（main/spec/config.hozo「診断」）。
+// findConflicts は同じパスが二つ以上の出どころから出ていれば CFG_REQ1 の診断を作る。
 // outputs はパスの順に並んでいること。
 func findConflicts(outputs []output) []diag.Diagnostic {
 	var diags []diag.Diagnostic

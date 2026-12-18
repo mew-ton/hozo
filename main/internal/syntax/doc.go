@@ -8,7 +8,7 @@ import (
 	"github.com/mew-ton/hozo/main/internal/syntax/token"
 )
 
-// parseDocComment は DocComment の中身を本文とタグに分ける（main/spec/grammar.hozo「ドキュメンテーションコメント」）。
+// parseDocComment は DocComment の中身を本文とタグに分ける。
 //
 //   - 各行の先頭の空白と "*" と、その後ろの空白一つを落としてから読む。行末の空白も落とす。
 //   - 言語のタグは @param / @throws / @see。"@" と、"." を含む名前で始まり、その後ろが空白か行の終わりの行は、
@@ -85,8 +85,7 @@ func (p *parser) parseDocTag(text string, span source.Span) (*ast.DocTag, bool) 
 	tagEnd := strings.Index(text, fields[0]) + len(fields[0])
 	nameAt := tagEnd + strings.Index(text[tagEnd:], fields[1])
 	nameStart := int(span.Start) + nameAt
-	// @see の名前は QualifiedName か DecoratorRef で、最後の要素にだけ予約語を書ける（@see db.list。
-	// main/spec/grammar.hozo「ドキュメンテーションコメント」）。
+	// @see の名前は QualifiedName か DecoratorRef で、最後の要素にだけ予約語を書ける（@see db.list）。
 	name, ok := qualifiedNameOf(fields[1], p.file, nameStart, kind == ast.DocSee)
 	if !ok || (kind == ast.DocParam && len(name.Segments) != 1) {
 		p.errorAt(span, fields[0]+" の名前の形が正しくない: "+fields[1])
@@ -104,7 +103,7 @@ func (p *parser) parseDocTag(text string, span source.Span) (*ast.DocTag, bool) 
 	return tag, true
 }
 
-// parseDocApply は、デコレータのタグ "@接頭語.名前 文章" の行を読む（main/spec/grammar.hozo「ドキュメンテーションコメント」）。
+// parseDocApply は、デコレータのタグ "@接頭語.名前 文章" の行を読む。
 // head は、行の最初の語（"@adr.context"）。"." を含む DecoratorRef でなければ、タグではない（本文）。
 // 文章がなければ SYN_REQ3 にして、本文として残す。
 func (p *parser) parseDocApply(text, head string, span source.Span) (*ast.DocTag, bool) {
@@ -125,7 +124,7 @@ func (p *parser) parseDocApply(text, head string, span source.Span) (*ast.DocTag
 }
 
 // docDecorators は、説明のコメントの中の、デコレータのタグを、デコレータの適用にする: 文章を、文字列のリテラル一つの
-// 引数にする（main/spec/grammar.hozo「ドキュメンテーションコメント」）。宣言の前に書いた適用 decorators の、前に並べる（ソースの順）。
+// 引数にする。宣言の前に書いた適用 decorators の、前に並べる（ソースの順）。
 func docDecorators(doc *ast.DocComment, decorators []*ast.Decorator) []*ast.Decorator {
 	if doc == nil {
 		return decorators

@@ -7,8 +7,7 @@ import (
 	"github.com/mew-ton/hozo/main/internal/source"
 )
 
-// encoding は位置のエンコーディング（main/spec/lsp.hozo の Requirement.Transport: `general.positionEncodings` に `utf-8` があれば
-// utf-8、なければ utf-16）。plugins/language/spec/ir-spec.hozo の Pos はコードポイントで数えるので、どちらにも変換が要る。
+// encoding は位置のエンコーディング（`general.positionEncodings` に `utf-8` があればutf-8、なければ utf-16）。IR の Pos はコードポイントで数えるので、どちらにも変換が要る。
 type encoding string
 
 const (
@@ -71,7 +70,7 @@ func (e encoding) toPosition(fs *source.FileSet, id source.FileID, off source.Of
 	return protocol.Position{Line: pos.Line - 1, Character: e.units(content[ls:o])}
 }
 
-// toRange はバイトの範囲を LSP の Range にする。End は含まないのでそのまま（main/spec/lsp.hozo の Requirement.Diagnostics）。
+// toRange はバイトの範囲を LSP の Range にする。End は含まないのでそのまま。
 func (e encoding) toRange(fs *source.FileSet, sp source.Span) protocol.Range {
 	return protocol.Range{Start: e.toPosition(fs, sp.File, sp.Start), End: e.toPosition(fs, sp.File, sp.End)}
 }

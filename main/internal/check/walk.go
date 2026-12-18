@@ -2,7 +2,7 @@ package check
 
 import "github.com/mew-ton/hozo/plugins/language/go/ir"
 
-// walkStmts は、配線の文を、辿る順（main/spec/check.hozo「Sig(O, v)」の手順 0）に、fn に渡す:
+// walkStmts は、配線の文を、辿る順に、fn に渡す:
 // 書いた順で、中のブロックにも入る。for は、文そのものの後に、ブロックの文を上から。disjoint は、文そのものの後に、
 // アームを書いた順に、アームの中の文を上から。match は、文そのものの後に、アームを書いた順に、アームのブロックの文を上から
 // （値を返すアームの値の式は、ブロックの最後の ir.ArmValueStmt として）。loops は、その文を囲んでいる for の番号（外から内へ。本体の中で一意）。
@@ -10,8 +10,8 @@ func walkStmts(stmts []ir.Statement, fn func(st ir.Statement, loops []int)) {
 	walkAll(stmts, func(st ir.Statement, loops []int, _ []region, _ int) { fn(st, loops) })
 }
 
-// region は、文を囲んでいるブロック一つ: 例外を受ける文のブロック（main/spec/check.hozo「Sig(O, v)」の「例外を受ける文」）か、
-// match のアームのブロック（同「match のアームのブロック」）。例外を受ける文なら、try は、その文の番号（本体の中で一意。tryInfo の添字）、
+// region は、文を囲んでいるブロック一つ: 例外を受ける文のブロックか、
+// match のアームのブロック。例外を受ける文なら、try は、その文の番号（本体の中で一意。tryInfo の添字）、
 // catch は、catch のブロックか（偽なら、try のブロック）で、match は -1。アームのブロックなら、match は、その match の番号（本体の中で一意）、
 // arm は、アームの番号で、try は -1。
 type region struct {

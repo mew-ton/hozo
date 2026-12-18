@@ -1,4 +1,4 @@
-// Package config は hozo.toml（main/spec/config.hozo）の読み込みとパス正規化を行う。
+// Package config は hozo.tomlの読み込みとパス正規化を行う。
 //
 // ルートからの相対パスの正規化と「下にあるか」の判定はこのパッケージだけが持つ
 // （out、plugin_dirs、glob、書き出すファイルのパス、.hozoc-outputs.json のパスはいずれも CleanRel を通す）。

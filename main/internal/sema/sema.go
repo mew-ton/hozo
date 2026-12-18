@@ -17,7 +17,7 @@ type Result struct {
 	Program *ir.Program
 	// Refs は解決した参照。定義へジャンプとホバーが使う。解決した名前の節（セグメント）ごとに一つ。
 	Refs []Ref
-	// Diags は解決・型・正規化の診断。main/spec/diagnostics.hozo「順序」で並べ替え済み。
+	// Diags は解決・型・正規化の診断。診断順序で並べ替え済み。
 	Diags []diag.Diagnostic
 }
 
@@ -86,14 +86,14 @@ type Target struct {
 
 // Analyze は構文木の列から IR を作る。
 //
-// files の順は plugins/language/spec/ir-spec.hozo「原則」に従って並べ直す（ユーザーのファイルをパスの辞書順、その後に "hozo:" のファイルを辞書順）。
-// 語彙のファイルもほかのファイルと同じ規則で扱う（main/spec/vocab.hozo「読み込み」）。設定は見ない
+// files の順は 並べ直す（ユーザーのファイルをパスの辞書順、その後に "hozo:" のファイルを辞書順）。
+// 語彙のファイルもほかのファイルと同じ規則で扱う。設定は見ない
 // （CFG_REQ* は main/internal/config、main/internal/check、main/internal/project）。
 func Analyze(fs *source.FileSet, files []*ast.File) *Result {
 	return analyze(fs, files).result()
 }
 
-// Options は、別のプロジェクトから読んだ宣言（main/spec/config.hozo「別の場所の定義」の projects）の扱い。零値なら、どのファイルも、
+// Options は、別のプロジェクトから読んだ宣言の扱い。零値なら、どのファイルも、
 // 読む側のもの。
 type Options struct {
 	// External は、別のプロジェクトから読んだ宣言だけを残したファイル → Projects の添字。ここにないファイルは、読む側のもの。
@@ -103,13 +103,12 @@ type Options struct {
 	Hidden map[string]bool
 	// Projects は Program.Projects にする並び。
 	Projects []ir.Project
-	// ConfigFile は、設定のファイルのパス。二つの相手から読んだ宣言が、同じ名前のときの RES_REQ6 の位置
-	// （main/spec/resolve.hozo「名前空間の併合と重複」）。
+	// ConfigFile は、設定のファイルのパス。二つの相手から読んだ宣言が、同じ名前のときの RES_REQ6 の位置。
 	ConfigFile string
 }
 
 // AnalyzeWith は Analyze に、別のプロジェクトから読んだ宣言の扱い（Options）を足したもの。External のファイルの宣言は、IR で
-// project を持つ（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）。
+// project を持つ。
 func AnalyzeWith(fs *source.FileSet, files []*ast.File, opts Options) *Result {
 	return analyzeWith(fs, files, opts).result()
 }
@@ -163,7 +162,7 @@ type analyzer struct {
 	pendingCaseTypes []pendingCaseType
 
 	// callArgs は、評価している呼び出しの引数の深さ。レコードリテラルの必須のフィールド（BIND_REQ4）は、呼び出しの引数の中なら、
-	// bind を見る main/internal/check が確かめ、外なら、ここ（fitRecord）が確かめる（main/spec/check.hozo「必須の入力」）。
+	// bind を見る main/internal/check が確かめ、外なら、ここ（fitRecord）が確かめる。
 	callArgs int
 	// listTypes は、当てはめた並びのリテラルの型（IR の span → 型）。配線を下ろした後、fixLists が IR に書く。
 	listTypes map[ir.Span]ir.Type
@@ -195,7 +194,7 @@ func newAnalyzer(fs *source.FileSet, files []*ast.File) *analyzer {
 	return a
 }
 
-// sortFiles は plugins/language/spec/ir-spec.hozo「原則」のファイルの順に並べた複製を返す。nil のファイルは除く。
+// sortFiles は ファイルの順に並べた複製を返す。nil のファイルは除く。
 func sortFiles(fs *source.FileSet, files []*ast.File) []*ast.File {
 	out := make([]*ast.File, 0, len(files))
 	for _, f := range files {
@@ -254,7 +253,7 @@ func (a *analyzer) warnf(code string, span source.Span, format string, args ...a
 	return a.report(diag.Warning, code, span, format, args...)
 }
 
-// irSpan はバイトの範囲を IR の行・列の位置にする（plugins/language/spec/ir-spec.hozo「Program」の Span）。
+// irSpan はバイトの範囲を IR の行・列の位置にする。
 func (a *analyzer) irSpan(s source.Span) ir.Span {
 	return ir.Span{
 		File:  a.fs.Path(s.File),
@@ -271,7 +270,7 @@ func (a *analyzer) external(f source.FileID) bool {
 	return ok
 }
 
-// visible は、宣言 s を、ファイル from から、名前で書けるか（main/spec/resolve.hozo「名前空間の併合と重複」）: 読む側のファイルからは、
+// visible は、宣言 s を、ファイル from から、名前で書けるか: 読む側のファイルからは、
 // 相手から読んだ宣言のうち、Options.Hidden のものを、書けない。
 func (a *analyzer) visible(s *symbol, from source.FileID) bool {
 	return !s.hidden || a.external(from)
@@ -287,7 +286,7 @@ func (a *analyzer) placed(s *symbol, b building) ir.Decl {
 	return withProject(d, int64(s.project))
 }
 
-// isVocab は語彙のファイル（Span.file が "hozo:" で始まる。plugins/language/spec/ir-spec.hozo「Program」）かどうか。
+// isVocab は語彙のファイル（Span.file が "hozo:" で始まる）かどうか。
 func (a *analyzer) isVocab(f source.FileID) bool {
 	return strings.HasPrefix(a.fs.Path(f), "hozo:")
 }

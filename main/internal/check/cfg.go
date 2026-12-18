@@ -8,7 +8,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// checkConfig は設定に関わる検査のうち、プログラムだけが要るもの（main/spec/config.hozo「診断」）: CFG_REQ4。
+// checkConfig は設定に関わる検査のうち、プログラムだけが要るもの: CFG_REQ4。
 // CFG_REQ2 は CheckUnsupported、CFG_REQ19 は CheckUninterpreted、CFG_REQ15 は CheckHomes。CFG_REQ3 / CFG_REQ5 / CFG_REQ10 / CFG_REQ14 は main/internal/config、
 // CFG_REQ7〜CFG_REQ9 / CFG_REQ11〜CFG_REQ13 / CFG_REQ16 はマニフェストと読んだファイルが要るので main/internal/project、
 // CFG_REQ1 は書き出すとき（main/internal/app）に出る（main/internal/config/doc.go）。
@@ -23,7 +23,7 @@ func checkConfig(ix *index, cfg *config.Config, r *reporter) {
 }
 
 // checkCfg10 は CFG_REQ4: 単位の namespace name の名前空間も、その子孫も .hozo にない（語彙のファイルにもない）。
-// 宣言を持つどの名前空間も、単位の namespace に書ける（型だけの名前空間も、語彙の名前空間も。main/spec/config.hozo「単位の対象」）。
+// 宣言を持つどの名前空間も、単位の namespace に書ける（型だけの名前空間も、語彙の名前空間も）。
 func checkCfg10(ix *index, name, file string, r *reporter) {
 	for i := range ix.p.Namespaces {
 		ns := &ix.p.Namespaces[i]
@@ -35,7 +35,7 @@ func checkCfg10(ix *index, name, file string, r *reporter) {
 }
 
 // checkUnsupported は CFG_REQ2: 単位のトランスパイラのマニフェストの unsupported にあるデコレータの FQN が、名前空間 nsName の
-// 宣言（フィールドを含む）のうち単位の対象のもの（Span.File が files にある。main/spec/config.hozo「in」）に付いている。
+// 宣言（フィールドを含む）のうち単位の対象のもの（Span.File が files にある）に付いている。
 // 付いた位置に warning。files が nil なら、名前空間のすべての宣言を見る。
 func checkUnsupported(ix *index, nsName string, files []string, unsupported []string, r *reporter) {
 	ns := ix.p.Namespace(nsName)
@@ -68,7 +68,7 @@ func checkUnsupported(ix *index, nsName string, files []string, unsupported []st
 	}
 }
 
-// checkUninterpreted は CFG_REQ19（main/spec/config.hozo「解釈するトランスパイラ」）: 名前空間 nsName の宣言（model のフィールドと、
+// checkUninterpreted は CFG_REQ19: 名前空間 nsName の宣言（model のフィールドと、
 // 分類のケースを含む）のうち、単位の対象のもの（Span.File が files にある。files が nil ならすべて）に付いたデコレータで、
 // 本体がなく、@hint でなく、interpreted（設定が解釈するデコレータ: FQN の集合）にないもの。付いた位置に warning。
 // 照らすのは、適用の汎用のデコレータの FQN と、名前付きデコレータを通した適用なら、その FQN（Application.Via）。
@@ -91,7 +91,7 @@ func checkUninterpreted(ix *index, nsName string, files []string, interpreted ma
 			if app.Via != nil {
 				name = ir.Val(app.Via)
 			}
-			// 消す道（main/spec/config.hozo「解釈するトランスパイラ」）: 本体を書けるのは decorator fn だけ。@hint を付けられないのは、
+			// 消す道: 本体を書けるのは decorator fn だけ。@hint を付けられないのは、
 			// 節か @entry を持つ宣言（DEC_REQ22）
 			var ways []string
 			if dec.Fn {

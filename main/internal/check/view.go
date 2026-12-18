@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// Unit は、設定の外で決まる単位の情報（main/spec/config.hozo「単位」「基底と相乗り」「継ぎ目」「in」）。cfg.Units と同じ順に並べて
+// Unit は、設定の外で決まる単位の情報。cfg.Units と同じ順に並べて
 // Views と CheckHomes に渡す。
 type Unit struct {
 	// Language は単位の言語（単位の基底の language。マニフェストから）。
@@ -24,7 +24,7 @@ type Unit struct {
 }
 
 // outputs は、単位ごと（cfg.Units と同じ順）の、その単位が出力する名前空間（Program の順）: 単位の対象の名前空間
-// （main/spec/config.hozo「単位の対象」）のうち、Files のファイルに宣言を一つでも持つもの（同「in」）。
+// のうち、Files のファイルに宣言を一つでも持つもの。
 func outputs(p *ir.Program, cfg *config.Config, units []Unit) [][]string {
 	out := make([][]string, len(cfg.Units))
 	for ni := range p.Namespaces {
@@ -41,9 +41,9 @@ func outputs(p *ir.Program, cfg *config.Config, units []Unit) [][]string {
 	return out
 }
 
-// Views は、単位ごと（cfg.Units と同じ順）の、その単位が出力する名前空間 → View
-// （plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」）。単位が出力する名前空間は、単位の対象の名前空間（main/spec/config.hozo「単位の対象」）の
-// うち、Files のファイルに宣言を一つでも持つもの（同「in」）。
+// Views は、単位ごと（cfg.Units と同じ順）の、その単位が出力する名前空間 → View。
+// 単位が出力する名前空間は、単位の対象の名前空間の
+// うち、Files のファイルに宣言を一つでも持つもの。
 // 計算（Compute）を行ってから作る。program は全体そのままに、params が合成する model を見る側の
 // Namespace.decls の末尾に足したもの。ops はすべての op について Sig(O, viewer) と、bind で埋まる位置を取り除いた引数。
 // config は、単位の番号、言語、基底、out、Dir(U, N)、transpilers、options（cfg から）、seams（units から）。
@@ -92,8 +92,7 @@ func (ck Checker) Views(p *ir.Program, cfg *config.Config, units []Unit) []map[s
 	return views
 }
 
-// NamespaceConfigs は、出力のあるすべての名前空間の、単位ごとの設定（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」の
-// View.namespaces と同じもの。並びは、設定の順）。p を projects で読むプロジェクトが、Program.projects の namespaces を作るのに使う。
+// NamespaceConfigs は、出力のあるすべての名前空間の、単位ごとの設定（View.namespaces と同じもの。並びは、設定の順）。p を projects で読むプロジェクトが、Program.projects の namespaces を作るのに使う。
 func NamespaceConfigs(p *ir.Program, cfg *config.Config, units []Unit) ir.NamespaceConfigs {
 	if p == nil || cfg == nil {
 		return ir.NamespaceConfigs{}
@@ -123,7 +122,7 @@ func namespaceConfigs(p *ir.Program, cfg *config.Config, units []Unit, outs [][]
 	return namespaces, confs
 }
 
-// namespaceConfig は単位 i（cfg.Units の添字）での名前空間 name の設定（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」の NamespaceConfig）。
+// namespaceConfig は単位 i（cfg.Units の添字）での名前空間 name の設定。
 func namespaceConfig(cfg *config.Config, i int, name string, u Unit) ir.NamespaceConfig {
 	cu := &cfg.Units[i]
 	conf := ir.NamespaceConfig{

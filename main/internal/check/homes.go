@@ -8,12 +8,12 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// CheckHomes は CFG_REQ15（main/spec/config.hozo「型の置き場」「診断」）。CheckHomes（メソッド）の零値の Checker での呼び出し。
+// CheckHomes は CFG_REQ15。CheckHomes（メソッド）の零値の Checker での呼び出し。
 func CheckHomes(p *ir.Program, cfg *config.Config, units []Unit) []diag.Diagnostic {
 	return Checker{}.CheckHomes(p, cfg, units)
 }
 
-// CheckHomes は CFG_REQ15（main/spec/config.hozo「型の置き場」）: 出力 (U, N) が使う宣言の名前空間 M が、U の基底の出力を持たない
+// CheckHomes は CFG_REQ15: 出力 (U, N) が使う宣言の名前空間 M が、U の基底の出力を持たない
 // （基底が U と同じ単位のどれも M を出力しない）。単位と、足りない名前空間の組ごとに一つ。別のプロジェクトから読んだ宣言なら、
 // M の出力は、相手の単位（Program.projects の namespaces）から引き、単位と、相手と、足りない名前空間の組ごとに一つ。基底の決まらない単位
 // （Base が ""。CFG_REQ13）では出さない。units は cfg.Units と同じ順で、Program は計算（Compute）が済んでいること
@@ -51,7 +51,7 @@ func (c Checker) CheckHomes(p *ir.Program, cfg *config.Config, units []Unit) []d
 		for _, name := range outs[i] {
 			for _, use := range uses(ix, name, units[i].Files) {
 				if use.project != nil {
-					// 別のプロジェクトから読んだ宣言: 置き場は、相手の、同じ基底の単位（main/spec/config.hozo「型の置き場」）
+					// 別のプロジェクトから読んだ宣言: 置き場は、相手の、同じ基底の単位
 					key := sprintf("%d\x00%s", *use.project, use.namespace)
 					if reported[key] || int(*use.project) >= len(p.Projects) {
 						continue
@@ -107,7 +107,7 @@ type use struct {
 }
 
 // uses は、名前空間 nsName の出力（単位の in に合ったファイルが files）が使う、別の名前空間の宣言
-// （main/spec/config.hozo「型の置き場」の表）を、名前空間ごとに最初の一つずつ、見つけた順で返す。別のプロジェクトから読んだ宣言は、
+// を、名前空間ごとに最初の一つずつ、見つけた順で返す。別のプロジェクトから読んだ宣言は、
 // nsName のものでも数え（置き場は、相手の単位）、相手と名前空間の組ごとに最初の一つずつ。nsName の宣言のうち、別のプロジェクトから
 // 読んだものは、この出力のものではないので、見ない。
 //

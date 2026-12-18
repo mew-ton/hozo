@@ -9,8 +9,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// この文書は、配線の値のうち、並びのリテラル、`??`、ambient、列挙のアームの値、受けた例外の値（e.f）の、型と IR
-// （main/spec/types.hozo「並びのリテラル」「??」「式の型」、main/spec/check.hozo「ambient」「例外を受ける」）。
+// この文書は、配線の値のうち、並びのリテラル、`??`、ambient、列挙のアームの値、受けた例外の値（e.f）の、型と IR。
 
 // listVal は並びのリテラルの、当てはめる前の要素。
 type listVal struct {
@@ -44,7 +43,7 @@ func (a *analyzer) evalList(w *wiring, l *ast.ListLit) (exprType, ir.Atom) {
 	return t, atom
 }
 
-// listElemType は、要素の型を、match の型の 5、6、7 と同じにそろえた型（main/spec/types.hozo「並びのリテラル」の 2）。決まらなければ nil。
+// listElemType は、要素の型を、match の型の 5、6、7 と同じにそろえた型。決まらなければ nil。
 func (a *analyzer) listElemType(lv *listVal) ir.Type {
 	var typed, literals []exprType
 	hasNone := false
@@ -84,7 +83,7 @@ func (a *analyzer) listElemType(lv *listVal) ir.Type {
 			}
 		}
 		if elem == nil {
-			// 「match の型」の 5.1: 絞り込みを捨てた型で、同じことをする（要素が並びなら、その要素の絞り込みも。決定 LANG_ADR478）
+			// 「match の型」の 5.1: 絞り込みを捨てた型で、同じことをする（要素が並びなら、その要素の絞り込みも）
 			for _, cand := range typed {
 				wide := dropNarrowing(cand.typ)
 				all := true
@@ -104,7 +103,6 @@ func (a *analyzer) listElemType(lv *listVal) ir.Type {
 			return nil
 		}
 		// 「match の型」の 6: 絞り込んだ型の T に渡せないリテラルの要素があれば、絞り込みを捨てた型に替えてから、確かめる
-		// （決定 LANG_ADR478）
 		if _, narrowed := elem.(ir.CaseType); narrowed {
 			for _, l := range literals {
 				if a.assign(l, elem) != assignOK {
@@ -129,7 +127,6 @@ func (a *analyzer) listElemType(lv *listVal) ir.Type {
 		return nil
 	}
 	// 「match の型」の 7: none の要素があれば optional(T)。T が、絞り込んだ省略可能な型（U? on C.K）なら、絞り込みを捨てた U?
-	// （決定 LANG_ADR478）
 	if hasNone {
 		if _, optional := uncase(elem).(ir.OptionalType); optional {
 			return uncase(elem)
@@ -139,7 +136,7 @@ func (a *analyzer) listElemType(lv *listVal) ir.Type {
 	return elem
 }
 
-// assignList は、並びのリテラルを、型 t の位置に当てはめる（main/spec/types.hozo「互換」の 16）。t（から optional を外した型）は
+// assignList は、並びのリテラルを、型 t の位置に当てはめる。t（から optional を外した型）は
 // T[] で、要素を、一つずつ、T の位置に置く（union なら、要素ごとにアームに入る）。dry なら、診断を出さず、IR にも書かない。
 func (a *analyzer) assignList(lv *listVal, t ir.Type, dry bool) assignFailure {
 	if isUnknown(stripOptional(t)) && lv.items != nil && a.listElemType(lv) != nil {
@@ -170,7 +167,7 @@ func (a *analyzer) assignList(lv *listVal, t ir.Type, dry bool) assignFailure {
 }
 
 // settle は、当てはめる先のない位置（型を書かない val、for の並び、match の対象、?? の左）の式の型。並びのリテラルは、
-// 要素から決めた型で、決まらなければ TYPE_REQ7（main/spec/types.hozo「並びのリテラル」の 2）。
+// 要素から決めた型で、決まらなければ TYPE_REQ7。
 func (a *analyzer) settle(t exprType, span source.Span, where string) exprType {
 	if t.kind != etList {
 		return t
@@ -182,7 +179,7 @@ func (a *analyzer) settle(t exprType, span source.Span, where string) exprType {
 	return valueType(t.typ)
 }
 
-// evalCoalesce は `a ?? b`（main/spec/types.hozo「??」）。a は T?（絞り込んだ T? on C.K も。でなければ TYPE_REQ22）。b が T に渡せれば、式の型は T、
+// evalCoalesce は `a ?? b`。a は T?（絞り込んだ T? on C.K も。でなければ TYPE_REQ22）。b が T に渡せれば、式の型は T、
 // T? に渡せれば T?。b がレコードリテラルか並びのリテラルなら、T に当てはめる。
 func (a *analyzer) evalCoalesce(w *wiring, c *ast.Coalesce) (exprType, ir.Atom) {
 	lt, la := a.evalAtom(w, c.Value)
@@ -194,7 +191,7 @@ func (a *analyzer) evalCoalesce(w *wiring, c *ast.Coalesce) (exprType, ir.Atom) 
 	}
 	opt, isOpt := ir.Type(nil), false
 	if lt.kind == etValue {
-		// 左が、分類で絞り込んだ型なら、絞り込みを捨ててから見る（T? on C.K は T?。決定 LANG_ADR478）
+		// 左が、分類で絞り込んだ型なら、絞り込みを捨ててから見る（T? on C.K は T?）
 		opt, isOpt = uncase(lt.typ).(ir.OptionalType)
 	}
 	if !isOpt {
@@ -216,7 +213,7 @@ func (a *analyzer) evalCoalesce(w *wiring, c *ast.Coalesce) (exprType, ir.Atom) 
 	return unknownType(), out
 }
 
-// enumValue は列挙のアームの値 `U.A`（main/spec/types.hozo「式の型」。決定 LANG_ADR297）: そのアームのリテラル。アームの型が
+// enumValue は列挙のアームの値 `U.A`: そのアームのリテラル。アームの型が
 // リテラルの型でなければ RES_REQ9。
 func (a *analyzer) enumValue(r resolved, span source.Span) (exprType, ir.Atom) {
 	u, _ := a.lower(r.sym).(*ir.Union)
@@ -235,7 +232,7 @@ func (a *analyzer) enumValue(r resolved, span source.Span) (exprType, ir.Atom) {
 	return unknownType(), nil
 }
 
-// caughtField は受けた例外の値 `e.f`（main/spec/check.hozo「例外を受ける」。決定 LANG_ADR280）。読めるのは、受けた例外の match の、
+// caughtField は受けた例外の値 `e.f`。読めるのは、受けた例外の match の、
 // 残りのケースを含まないアームの中だけ（w.scope.caughtArms）。e でありうる例外のどれもが、形に f を、等しい型で持つ。
 func (a *analyzer) caughtField(w *wiring, at *ast.NameAtom, e *binding) (exprType, ir.Atom, string) {
 	span := a.irSpan(at.Span)
@@ -280,7 +277,7 @@ func (a *analyzer) caughtField(w *wiring, at *ast.NameAtom, e *binding) (exprTyp
 	return r.value.typ, out, ""
 }
 
-// shapeField は、例外 fqn の形の、フィールド name の型（main/spec/check.hozo「例外の形と本体」）。形と本体を省いた例外は、引数。
+// shapeField は、例外 fqn の形の、フィールド name の型。形と本体を省いた例外は、引数。
 func (a *analyzer) shapeField(fqn, name string) (ir.Type, bool) {
 	s := a.syms[fqn]
 	if s == nil {
@@ -453,7 +450,7 @@ func describeCands(xs []string) string { return strings.Join(xs, "、") }
 
 var _ = fmt.Sprintf
 
-// matchIntoUnion は main/spec/types.hozo「match の型」の 8（決定 LANG_ADR297）: 受ける側の型 P（から optional を外した型）が、
+// matchIntoUnion は 8: 受ける側の型 P（から optional を外した型）が、
 // アームを持つ union なら、値のある本体を、一つずつ、P の位置に渡し、入るアームを outArms に書く。match の型は P
 // （none の本体があれば、受ける側の型）。当たらなければ ok が偽。
 func (a *analyzer) matchIntoUnion(arms []armResult, ret *returnContext, outArms []ir.MatchArm) (exprType, bool) {

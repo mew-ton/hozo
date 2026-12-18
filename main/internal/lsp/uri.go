@@ -8,8 +8,8 @@ import (
 	"github.com/mew-ton/hozo/main/internal/vocab"
 )
 
-// pathToURI はプロジェクトのファイルのパス（plugins/language/spec/ir-spec.hozo「Program」の Span.file の三つの形）を URI にする。
-// 語彙のファイル（"hozo:" で始まる）はそのまま URI（main/spec/lsp.hozo の Requirement.Project）。ユーザーのファイルはルートからの
+// pathToURI はプロジェクトのファイルのパスを URI にする。
+// 語彙のファイル（"hozo:" で始まる）はそのまま URI。ユーザーのファイルはルートからの
 // 相対パスなので root と合わせて file: の URI にする。絶対パス（ルートの外のマニフェストなど）もそのまま file: にする。
 func pathToURI(root, path string) string {
 	if vocab.IsVocab(path) {

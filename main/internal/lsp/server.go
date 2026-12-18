@@ -23,32 +23,30 @@ import (
 type Options struct {
 	// Root はクライアントが rootUri も workspaceFolders も送らなかったときのワークスペース。空なら作業ディレクトリ。
 	Root string
-	// ConfigPath は --config / HOZO_CONFIG の hozo.toml（main/spec/cli.hozo の serve）。空ならワークスペースから親へ探す
-	// （main/spec/lsp.hozo の Requirement.Project）。相対パスならワークスペースからの相対。
+	// ConfigPath は --config / HOZO_CONFIG の hozo.toml。空ならワークスペースから親へ探す。
+	// 相対パスならワークスペースからの相対。
 	ConfigPath string
-	// Log はログの書き出し先（--log）。nil なら捨てる。標準エラーには書かない（main/spec/lsp.hozo の Requirement.Transport）。
+	// Log はログの書き出し先（--log）。nil なら捨てる。標準エラーには書かない。
 	Log io.Writer
-	// CacheDir は、プラグインの WASM を、機械の言葉に直したものを、覚える置き場（HOZO_CACHE_DIR の値。plugins/language/spec/plugin-protocol.hozo
-	// 「起動」）。"" なら、利用者ごとの、ふだんの置き場。
+	// CacheDir は、プラグインの WASM を、機械の言葉に直したものを、覚える置き場（HOZO_CACHE_DIR の値）。"" なら、利用者ごとの、ふだんの置き場。
 	CacheDir string
-	// PluginPath と Home は、プラグインの探索が見るプロジェクトの外の場所（plugins/language/spec/plugin-protocol.hozo「探索」の 2 と 3:
-	// HOZO_PLUGIN_PATH の値と、ホームディレクトリ）。空なら探さない。サーバーはプロセスの環境から読まない
+	// PluginPath と Home は、プラグインの探索が見るプロジェクトの外の場所（HOZO_PLUGIN_PATH の値と、ホームディレクトリ）。空なら探さない。サーバーはプロセスの環境から読まない
 	// （main/internal/app が渡す）。
 	PluginPath string
 	Home       string
 }
 
-// debounceDelay は didChange から解析し直すまでの待ち時間（main/spec/lsp.hozo の Requirement.Project の 150 ms）。
+// debounceDelay は didChange から解析し直すまでの待ち時間（Requirement.Project の 150 ms）。
 // テストが短くするために変数。
 var debounceDelay = 150 * time.Millisecond
 
-// exitWait は、終わるときに、走っている、プラグインの check が止まるのを待つ上限（main/spec/lsp.hozo の Requirement.PluginDiagnostics の 5 秒）。
+// exitWait は、終わるときに、走っている、プラグインの check が止まるのを待つ上限（Requirement.PluginDiagnostics の 5 秒）。
 // テストが短くするために変数。
 var exitWait = 5 * time.Second
 
 // Serve は in から要求を読み、out に応答と通知を書く言語サーバーを、クライアントが exit を送るか in が
-// 閉じるまで動かす（main/spec/lsp.hozo の hozo.lsp.server.Requirement）。要求は一つの goroutine が順に処理し、didChange の待ち合わせの
-// タイマーと、裏で走らせた、プラグインの check の答え（plugincheck.go）も、同じ goroutine が見る。戻り値は常に nil（main/spec/lsp.hozo の Requirement.Lifecycle: 終了コードは常に 0）で、
+// 閉じるまで動かす。要求は一つの goroutine が順に処理し、didChange の待ち合わせの
+// タイマーと、裏で走らせた、プラグインの check の答え（plugincheck.go）も、同じ goroutine が見る。戻り値は常に nil（終了コードは常に 0）で、
 // 読み書きの誤りはログに残して終わる。
 func Serve(in io.Reader, out io.Writer, opts Options) error {
 	s := newServer(in, out, opts)
@@ -90,14 +88,14 @@ type server struct {
 	docRefIdx   map[source.FileID][]declEntry
 	// declNS は宣言の FQN → 宣言した名前空間（hover.go の修飾）。解析ごとに作り直す。
 	declNS map[string]string
-	// published は URI ごとに最後に送った診断の JSON。同じなら送らない（main/spec/lsp.hozo の Requirement.Project）。
+	// published は URI ごとに最後に送った診断の JSON。同じなら送らない。
 	published map[string]string
 
 	// timer は didChange の待ち合わせ。pending が true なら動いている。
 	timer   *time.Timer
 	pending bool
 
-	// checks は、裏で走らせる、プラグインの check（plugincheck.go。main/spec/lsp.hozo の Requirement.PluginDiagnostics）。
+	// checks は、裏で走らせる、プラグインの check（plugincheck.go）。
 	checks pluginChecks
 }
 
@@ -322,7 +320,7 @@ func (s *server) handleNotification(m *jsonrpc.Message) (exit bool) {
 		return true
 	}
 	if !s.initialized || m.Method == protocol.MethodCancelRequest {
-		return false // main/spec/lsp.hozo の Requirement.Transport: $/cancelRequest は受けるが無視する
+		return false // $/cancelRequest は受けるが無視する
 	}
 	var err error
 	switch m.Method {
@@ -363,7 +361,7 @@ func (s *server) handleNotification(m *jsonrpc.Message) (exit bool) {
 	return false
 }
 
-// initialize は main/spec/lsp.hozo の Requirement.Lifecycle の initialize: rootUri（なければ workspaceFolders の先頭）を
+// initialize は rootUri（なければ workspaceFolders の先頭）を
 // ワークスペースにし、位置のエンコーディングを決め、capabilities を返す。プロジェクトの解析と診断は initialized で。
 func (s *server) initialize(m *jsonrpc.Message) {
 	var params protocol.InitializeParams
@@ -400,7 +398,7 @@ func (s *server) initialize(m *jsonrpc.Message) {
 	if w := params.Capabilities.Workspace; w != nil && w.DidChangeWatchedFiles != nil {
 		s.dynamicWatch = w.DidChangeWatchedFiles.DynamicRegistration
 	}
-	// プラグインを起動してよいかは、クライアントが言う（main/spec/lsp.hozo の Requirement.Permission）。言われなければ、起動しない
+	// プラグインを起動してよいかは、クライアントが言う。言われなければ、起動しない
 	if len(params.InitializationOptions) > 0 {
 		allowed, ok := pluginChecksOption(params.InitializationOptions)
 		if !ok && string(params.InitializationOptions) != "null" {
@@ -426,8 +424,8 @@ func (s *server) initialize(m *jsonrpc.Message) {
 	})
 }
 
-// initializedNotification は main/spec/lsp.hozo の Requirement.Lifecycle の initialized: 開いているファイルがなくても
-// プロジェクト全体の診断を一度発行し、hozo.toml と .hozo の監視を登録する（main/spec/lsp.hozo の Requirement.Project）。
+// initializedNotification は 開いているファイルがなくても
+// プロジェクト全体の診断を一度発行し、hozo.toml と .hozo の監視を登録する。
 func (s *server) initializedNotification() {
 	if s.dynamicWatch {
 		s.request(protocol.MethodRegisterCapability, protocol.RegistrationParams{
@@ -446,7 +444,7 @@ func (s *server) initializedNotification() {
 	s.reanalyze()
 }
 
-// 文書の同期（main/spec/lsp.hozo の Requirement.Project: overlay は開いている文書の最新の内容）。
+// 文書の同期（overlay は開いている文書の最新の内容）。
 
 func (s *server) didOpen(p protocol.DidOpenTextDocumentParams) {
 	key, ok := s.overlayKey(p.TextDocument.URI)
@@ -544,7 +542,7 @@ func (s *server) stopTimer() {
 	s.pending = false
 }
 
-// reanalyze はプロジェクト全体を解析し直し（main/internal/project.LoadWith。main/spec/lsp.hozo の Requirement.Project）、診断を発行する。
+// reanalyze はプロジェクト全体を解析し直し（main/internal/project.LoadWith）、診断を発行する。
 // 待ち合わせ中の didChange もここでまとめて反映する。
 func (s *server) reanalyze() {
 	s.stopTimer()
@@ -556,7 +554,7 @@ func (s *server) reanalyze() {
 		overlay[k] = v
 	}
 	start := time.Now()
-	// 解析は、プラグインの check を、起動しない（main/spec/lsp.hozo の Requirement.PluginDiagnostics）: 起動は、打鍵ごとの解析には、遅い
+	// 解析は、プラグインの check を、起動しない: 起動は、打鍵ごとの解析には、遅い
 	s.proj = project.LoadWith(s.loadOptions(overlay, nil))
 	s.fileIDs = make(map[string]source.FileID, s.proj.Files.Len())
 	for i := 0; i < s.proj.Files.Len(); i++ {
@@ -579,7 +577,7 @@ func (s *server) loadOptions(overlay map[string][]byte, ctx context.Context) pro
 		Root:       s.root,
 		ConfigPath: s.opts.ConfigPath,
 		Overlay:    overlay,
-		Stderr:     s.logW, // 標準エラーには書かない（main/spec/lsp.hozo の Requirement.Transport）
+		Stderr:     s.logW, // 標準エラーには書かない
 		CacheDir:   s.opts.CacheDir,
 		PluginPath: s.opts.PluginPath,
 		Home:       s.opts.Home,
@@ -588,7 +586,7 @@ func (s *server) loadOptions(overlay map[string][]byte, ctx context.Context) pro
 	}
 }
 
-// publishAll は main/spec/lsp.hozo の Requirement.Project の発行: 診断のあるファイルについて publishDiagnostics を送る。前回送って今回は
+// publishAll は 診断のあるファイルについて publishDiagnostics を送る。前回送って今回は
 // 診断がなくなったファイルには空の配列を送り、前回と同じ内容なら送らない。一度も送っていないファイルに空の配列は
 // 送らない（診断のないファイルと語彙のファイルのぶんだけ、初めに空の通知が並ぶのを避ける）。
 func (s *server) publishAll() {
@@ -649,7 +647,7 @@ func (s *server) locationIn(p *project.Project, sp source.Span) protocol.Locatio
 	return protocol.Location{URI: pathToURI(p.Root, fs.Path(sp.File)), Range: s.enc.toRange(fs, sp)}
 }
 
-// vocabulary は要求 hozo/vocabulary（main/spec/lsp.hozo の Requirement.Project）: `hozo:` の URI の内容を返す。
+// vocabulary は要求 hozo/vocabulary: `hozo:` の URI の内容を返す。
 // プロジェクトに読み込んだ語彙（プラグインの語彙）から引く。
 func (s *server) vocabulary(p protocol.VocabularyParams) (protocol.VocabularyResult, *jsonrpc.Error) {
 	if !vocab.IsVocab(p.URI) {
@@ -661,7 +659,7 @@ func (s *server) vocabulary(p protocol.VocabularyParams) (protocol.VocabularyRes
 	return protocol.VocabularyResult{}, jsonrpc.NewError(jsonrpc.CodeInvalidParams, "unknown vocabulary: %s", p.URI)
 }
 
-// configURI は位置のない診断を付ける hozo.toml の URI（main/spec/lsp.hozo の Requirement.Diagnostics）。
+// configURI は位置のない診断を付ける hozo.toml の URI。
 func (s *server) configURI() string { return configURIOf(s.proj) }
 
 func configURIOf(p *project.Project) string {

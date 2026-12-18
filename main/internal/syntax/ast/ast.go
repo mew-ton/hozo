@@ -1,7 +1,7 @@
 // Package ast は .hozo の構文木。main/spec/grammar.hozo の非終端記号ごとに一つの構造体を持ち、
 // すべての節はバイトの範囲（source.Span）を持つ。DocComment は付いた先の節が持つ。
 //
-// 構文木は表面の形をそのまま持ち、名前の解決や正規化はしない（plugins/language/spec/ir-spec.hozo が持ち主）。
+// 構文木は表面の形をそのまま持ち、名前の解決や正規化はしない。
 package ast
 
 import "github.com/mew-ton/hozo/main/internal/source"
@@ -12,7 +12,7 @@ type Node interface {
 	NodeSpan() source.Span
 }
 
-// Ident は識別子（main/spec/grammar.hozo「識別子」）。フィールド名の位置（Field.Name、Override.Name、
+// Ident は識別子。フィールド名の位置（Field.Name、Override.Name、
 // RecordField.Name、NameAtom.Name の二つ目以降の要素）では FieldName で、Name が予約語のこともある。
 type Ident struct {
 	Span source.Span
@@ -22,7 +22,7 @@ type Ident struct {
 // NodeSpan は Node の実装。
 func (n *Ident) NodeSpan() source.Span { return n.Span }
 
-// QualifiedName は "." でつないだ識別子（main/spec/grammar.hozo「識別子」）。Segments は一つ以上。
+// QualifiedName は "." でつないだ識別子。Segments は一つ以上。
 type QualifiedName struct {
 	Span     source.Span
 	Segments []Ident
@@ -46,7 +46,7 @@ func (n *QualifiedName) String() string {
 // Last は最後の識別子。
 func (n *QualifiedName) Last() Ident { return n.Segments[len(n.Segments)-1] }
 
-// DocComment はドキュメンテーションコメント（main/spec/grammar.hozo「ドキュメンテーションコメント」）。
+// DocComment はドキュメンテーションコメント。
 type DocComment struct {
 	Span source.Span
 	// Raw は /** と */ を除いた中身。
@@ -119,7 +119,7 @@ const (
 	DurationLit
 )
 
-// Literal はリテラル（main/spec/grammar.hozo「リテラル」）。Kind に応じた一つの値のフィールドだけが意味を持つ。
+// Literal はリテラル。Kind に応じた一つの値のフィールドだけが意味を持つ。
 type Literal struct {
 	Span source.Span
 	Kind LiteralKind
@@ -144,7 +144,7 @@ func (n *Literal) exprNode()    {}
 func (n *Literal) atomNode()    {}
 func (n *Literal) armBodyNode() {}
 
-// File は一つの .hozo（main/spec/grammar.hozo「ファイルと宣言」）。
+// File は一つの .hozo。
 type File struct {
 	Span  source.Span
 	Decls []Decl
@@ -153,21 +153,21 @@ type File struct {
 // NodeSpan は Node の実装。
 func (n *File) NodeSpan() source.Span { return n.Span }
 
-// Decl は宣言（main/spec/grammar.hozo「ファイルと宣言」の Decl）。
+// Decl は宣言。
 // *NamespaceDecl、*BindDecl と、Declaration の各構造体が実装する。
 type Decl interface {
 	Node
 	declNode()
 }
 
-// Decorator はデコレータの適用（main/spec/grammar.hozo「デコレータの適用」）。
+// Decorator はデコレータの適用。
 type Decorator struct {
 	Span source.Span
-	// Name は DecoratorRef（main/spec/grammar.hozo「識別子」）。最後の要素は予約語のこともある（@db.list、@effects）。
+	// Name は DecoratorRef。最後の要素は予約語のこともある（@db.list、@effects）。
 	Name QualifiedName
 	// Args は引数。"( )" がなければ nil、"()" なら空でない nil 以外（長さ 0）。
 	Args []*Arg
-	// FromDoc は、説明のコメントの中の、デコレータのタグから作った適用（main/spec/grammar.hozo「ドキュメンテーションコメント」）。
+	// FromDoc は、説明のコメントの中の、デコレータのタグから作った適用。
 	// Args は、文章を値に持つ、文字列のリテラル一つ。Span は、タグの行（と、続きの行）。
 	FromDoc bool
 }
@@ -207,7 +207,7 @@ type ArgTerm struct {
 // NodeSpan は Node の実装。
 func (n *ArgTerm) NodeSpan() source.Span { return n.Span }
 
-// NamespaceDecl は namespace（main/spec/grammar.hozo「ファイルと宣言」）。
+// NamespaceDecl は namespace。
 type NamespaceDecl struct {
 	Span  source.Span
 	Doc   *DocComment
@@ -219,7 +219,7 @@ type NamespaceDecl struct {
 func (n *NamespaceDecl) NodeSpan() source.Span { return n.Span }
 func (n *NamespaceDecl) declNode()             {}
 
-// BindDecl は bind（main/spec/grammar.hozo「bind」）。
+// BindDecl は bind。
 type BindDecl struct {
 	Span   source.Span
 	Name   Ident
@@ -232,12 +232,12 @@ type BindDecl struct {
 func (n *BindDecl) NodeSpan() source.Span { return n.Span }
 func (n *BindDecl) declNode()             {}
 
-// ModelDecl は model（main/spec/grammar.hozo「model」）。
+// ModelDecl は model。
 type ModelDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Export は "export" の印（別のプロジェクトに見せる。main/spec/check.hozo「export」）。
+	// Export は "export" の印（別のプロジェクトに見せる）。
 	Export bool
 	// ExportSpan は export の範囲。Export でなければゼロ値。
 	ExportSpan source.Span
@@ -262,7 +262,7 @@ type ModelBody struct {
 	Index *Index
 }
 
-// Index は model のインデックス（main/spec/grammar.hozo「model」の Index）: `[<キーの名前>: <キーの型>]: <値の型>;`。
+// Index は model のインデックス: `[<キーの名前>: <キーの型>]: <値の型>;`。
 type Index struct {
 	Span  source.Span
 	Name  Ident
@@ -289,7 +289,7 @@ type Field struct {
 // NodeSpan は Node の実装。
 func (n *Field) NodeSpan() source.Span { return n.Span }
 
-// Override は元の model のフィールドに触れるメンバー（main/spec/grammar.hozo「model」の Override）。
+// Override は元の model のフィールドに触れるメンバー。
 // 形は三つ: 型を書かない（Type が nil で Never が false）、型を変える（Type）、なくす（Never）。
 type Override struct {
 	Span       source.Span
@@ -308,16 +308,16 @@ type Override struct {
 // NodeSpan は Node の実装。
 func (n *Override) NodeSpan() source.Span { return n.Span }
 
-// ScalarDecl は scalar（main/spec/grammar.hozo「scalar」）。
+// ScalarDecl は scalar。
 type ScalarDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Export は "export" の印（別のプロジェクトに見せる。main/spec/check.hozo「export」）。
+	// Export は "export" の印（別のプロジェクトに見せる）。
 	Export bool
 	// ExportSpan は export の範囲。Export でなければゼロ値。
 	ExportSpan source.Span
-	// Ambient は、頭の "ambient"（ambient の型。main/spec/types.hozo「型の種類」の「ambient の型」）。
+	// Ambient は、頭の "ambient"（ambient の型）。
 	Ambient bool
 	Name    Ident
 	// Base は extends の型。extends を省いた ambient の型では nil。
@@ -328,12 +328,12 @@ type ScalarDecl struct {
 func (n *ScalarDecl) NodeSpan() source.Span { return n.Span }
 func (n *ScalarDecl) declNode()             {}
 
-// UnionDecl は union（main/spec/grammar.hozo「union」）。
+// UnionDecl は union。
 type UnionDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Export は "export" の印（別のプロジェクトに見せる。main/spec/check.hozo「export」）。
+	// Export は "export" の印（別のプロジェクトに見せる）。
 	Export bool
 	// ExportSpan は export の範囲。Export でなければゼロ値。
 	ExportSpan source.Span
@@ -368,7 +368,7 @@ type ArmType struct {
 // NodeSpan は Node の実装。
 func (n *ArmType) NodeSpan() source.Span { return n.Span }
 
-// StateDecl は state（main/spec/grammar.hozo「state」）。形は型から決まる（main/spec/check.hozo「状態の形」）。
+// StateDecl は state。形は型から決まる。
 type StateDecl struct {
 	Span       source.Span
 	Doc        *DocComment
@@ -381,24 +381,24 @@ type StateDecl struct {
 func (n *StateDecl) NodeSpan() source.Span { return n.Span }
 func (n *StateDecl) declNode()             {}
 
-// ExceptionDecl は exception（main/spec/grammar.hozo「exception / effect / read」）: "exception 名前 [ ( 引数 ) ]"。
+// ExceptionDecl は exception: "exception 名前 [ ( 引数 ) ]"。
 type ExceptionDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Export は "export" の印（別のプロジェクトに見せる。main/spec/check.hozo「export」）。
+	// Export は "export" の印（別のプロジェクトに見せる）。
 	Export bool
 	// ExportSpan は export の範囲。Export でなければゼロ値。
 	ExportSpan source.Span
 	Name       Ident
 	// Params は例外の作り方の引数。括弧を書かない例外なら空。
 	Params []*OpParam
-	// Shape と Body は、形（`: T`）と、形の値を作る本体（main/spec/grammar.hozo「exception / effect / read」）。両方あるか、どちらもない（nil）。
+	// Shape と Body は、形（`: T`）と、形の値を作る本体。両方あるか、どちらもない（nil）。
 	Shape Type
 	Body  *Block
 }
 
-// AmbientDecl は "ambient Ident : Type ;"（main/spec/grammar.hozo「ambient」）: 名前と型だけで、値は、実装が与える。
+// AmbientDecl は "ambient Ident : Type ;": 名前と型だけで、値は、実装が与える。
 type AmbientDecl struct {
 	Span       source.Span
 	Doc        *DocComment
@@ -415,7 +415,7 @@ func (n *AmbientDecl) declNode()             {}
 func (n *ExceptionDecl) NodeSpan() source.Span { return n.Span }
 func (n *ExceptionDecl) declNode()             {}
 
-// StateOp は状態への操作（main/spec/grammar.hozo「exception / effect / read」の StateOp）。
+// StateOp は状態への操作。
 type StateOp int
 
 const (
@@ -441,7 +441,7 @@ func (s StateOp) String() string {
 }
 
 // StateOpRef は "状態.操作"（sessions.post）。字句では一つの QualifiedName で、
-// 構文解析で最後の要素を StateOp として切り出したもの（main/spec/grammar.hozo「exception / effect / read」）。
+// 構文解析で最後の要素を StateOp として切り出したもの。
 type StateOpRef struct {
 	Span  source.Span
 	State QualifiedName
@@ -453,26 +453,26 @@ type StateOpRef struct {
 // NodeSpan は Node の実装。
 func (n *StateOpRef) NodeSpan() source.Span { return n.Span }
 
-// EffectDecl は effect（main/spec/grammar.hozo「exception / effect / read」）。宛先は一つだけで、On か Transition のどちらか一方が nil でない。
+// EffectDecl は effect。宛先は一つだけで、On か Transition のどちらか一方が nil でない。
 type EffectDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Implicit は implicit effect fn（決定 LANG_ADR430）。On も Transition も nil。
+	// Implicit は implicit effect fn。On も Transition も nil。
 	Implicit bool
 	Name     Ident
 	// Params は効果が受け取る値。括弧は必ず書く（引数がなければ空）。
 	Params []*OpParam
-	// Return は書いた戻り値（main/spec/grammar.hozo「関数の宣言」）。省いていれば nil。効果が返せるのは void だけ（TYPE_REQ17）。
+	// Return は書いた戻り値。省いていれば nil。効果が返せるのは void だけ（TYPE_REQ17）。
 	Return *ReturnType
-	// Throws は、この効果が投げる例外（main/spec/grammar.hozo「exception / effect / read」の EffectThrows）。書いていなければ nil。
+	// Throws は、この効果が投げる例外。書いていなければ nil。
 	// 関係の節は書けないので、Relations は、いつも空。
 	Throws *ThrowsClause
 	// On は基底の状態の組み込みの効果（"状態.操作"）。遷移なら nil。
 	On *StateOpRef
 	// Transition は状態の遷移（"X as A -> B"。X は、状態か、状態の分類）。組み込みの効果なら nil。
 	Transition *Transition
-	// Row は行の遷移（On の後ろの "as …"。main/spec/grammar.hozo「exception / effect / read」の RowClause）。書いていなければ nil。
+	// Row は行の遷移（On の後ろの "as …"）。書いていなければ nil。
 	Row *RowClause
 }
 
@@ -480,18 +480,18 @@ type EffectDecl struct {
 func (n *EffectDecl) NodeSpan() source.Span { return n.Span }
 func (n *EffectDecl) declNode()             {}
 
-// ReadDecl は read（main/spec/grammar.hozo「exception / effect / read」）: "read fn 名前 ( 引数 ) : 型 reads 状態"。
+// ReadDecl は read: "read fn 名前 ( 引数 ) : 型 reads 状態"。
 // 状態を読むことに名前を付ける。
 type ReadDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Implicit は implicit read fn（決定 LANG_ADR430）。On は空。
+	// Implicit は implicit read fn。On は空。
 	Implicit bool
 	Name     Ident
 	// Params は読むときに受け取る値。括弧は必ず書く（引数がなければ空）。
 	Params []*OpParam
-	// Return は書いた戻り値（main/spec/grammar.hozo「関数の宣言」）。省いていれば nil。read は値を返す（省いた形、void、never は TYPE_REQ17）。
+	// Return は書いた戻り値。省いていれば nil。read は値を返す（省いた形、void、never は TYPE_REQ17）。
 	Return *ReturnType
 	// Result は結果の型（Return.Type）。省いた形、void、never なら nil。
 	Result Type
@@ -503,7 +503,7 @@ type ReadDecl struct {
 func (n *ReadDecl) NodeSpan() source.Span { return n.Span }
 func (n *ReadDecl) declNode()             {}
 
-// Transition は状態の遷移 "QualifiedName as CaseSet -> CaseSet"（main/spec/grammar.hozo「exception / effect / read」）。
+// Transition は状態の遷移 "QualifiedName as CaseSet -> CaseSet"。
 // Of は状態を対象にした classify か、組み込みの分類を持つ基底の状態。
 type Transition struct {
 	Span source.Span
@@ -525,8 +525,8 @@ type CaseSet struct {
 // NodeSpan は Node の実装。
 func (n *CaseSet) NodeSpan() source.Span { return n.Span }
 
-// RowClause は行の遷移 "as <後>"（main/spec/grammar.hozo「exception / effect / read」の RowClause）: 効果の後の、行のケース。
-// 効果の前のケースは、行の引数の型（OnType）が言う。意味は main/spec/check.hozo「行の遷移」。
+// RowClause は行の遷移 "as <後>": 効果の後の、行のケース。
+// 効果の前のケースは、行の引数の型（OnType）が言う。
 type RowClause struct {
 	// Span は as から、後の終わりまで（";" は含まない）。
 	Span source.Span
@@ -547,12 +547,12 @@ type RowAfter struct {
 	Case *QualifiedName
 }
 
-// ClassifyDecl は classify（main/spec/grammar.hozo「classify」）。
+// ClassifyDecl は classify。
 type ClassifyDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Export は "export" の印（別のプロジェクトに見せる。main/spec/check.hozo「export」）。
+	// Export は "export" の印（別のプロジェクトに見せる）。
 	Export bool
 	// ExportSpan は export の範囲。Export でなければゼロ値。
 	ExportSpan source.Span
@@ -572,7 +572,7 @@ type ClassifyDecl struct {
 func (n *ClassifyDecl) NodeSpan() source.Span { return n.Span }
 func (n *ClassifyDecl) declNode()             {}
 
-// ClassifyCase は分類のケース。どのケースも名前を持つ（main/spec/check.hozo「閉じた分類」）。
+// ClassifyCase は分類のケース。どのケースも名前を持つ。
 type ClassifyCase struct {
 	Span source.Span
 	Doc  *DocComment
@@ -586,20 +586,20 @@ type ClassifyCase struct {
 // NodeSpan は Node の実装。
 func (n *ClassifyCase) NodeSpan() source.Span { return n.Span }
 
-// CaseTyping はケースの "対象 as 型"、"対象 as else"、"対象 as none"（main/spec/grammar.hozo「classify」）。
+// CaseTyping はケースの "対象 as 型"、"対象 as else"、"対象 as none"。
 // Subject は宣言の of の後ろと同じに書いた対象（型か op か状態の名前。名前の解決が決める）。
 type CaseTyping struct {
 	Span    source.Span
 	Subject Type
 	// Type は as の後ろの型。Else か None なら nil。
 	Type Type
-	// Else は、as の後ろが型ではなく else（残りのケース。main/spec/check.hozo「残りのケース」）。ElseSpan は、その else の位置。
+	// Else は、as の後ろが型ではなく else（残りのケース）。ElseSpan は、その else の位置。
 	Else     bool
 	ElseSpan source.Span
-	// None は、as の後ろが型ではなく none（ない側のケース。main/spec/check.hozo「ない側のケース」）。NoneSpan は、その none の位置。
+	// None は、as の後ろが型ではなく none（ない側のケース）。NoneSpan は、その none の位置。
 	None     bool
 	NoneSpan source.Span
-	// AnyException は、例外の分類のケース（"any exception as …"。main/spec/check.hozo「例外の分類」）か。そのとき Subject と Type は nil で、
+	// AnyException は、例外の分類のケース（"any exception as …"）か。そのとき Subject と Type は nil で、
 	// Exceptions が、as の後ろに "|" で並べた例外（Else なら空）。
 	AnyException bool
 	Exceptions   []QualifiedName
@@ -608,18 +608,18 @@ type CaseTyping struct {
 // NodeSpan は Node の実装。
 func (n *CaseTyping) NodeSpan() source.Span { return n.Span }
 
-// DecoratorDecl はデコレータの宣言（main/spec/grammar.hozo「decorator の宣言」）。
+// DecoratorDecl はデコレータの宣言。
 // Fn が真なら、関数に付けるデコレータ（decorator fn）で、For は空。節と本体を持てるのは、この形だけ。
 // Alias が nil でなければ三つ目の形（名前付きのデコレータ）で、Params / For / Clauses は空。
 type DecoratorDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Export は "export" の印（別のプロジェクトに見せる。main/spec/check.hozo「export」）。
+	// Export は "export" の印（別のプロジェクトに見せる）。
 	Export bool
 	// ExportSpan は export の範囲。Export でなければゼロ値。
 	ExportSpan source.Span
-	// Entry は @entry の印（このデコレータの付いた fn は、境界の入口。main/spec/grammar.hozo「decorator の宣言」の CoreMark）。
+	// Entry は @entry の印（このデコレータの付いた fn は、境界の入口）。
 	Entry bool
 	// EntrySpan は @entry の範囲。Entry でなければゼロ値。
 	EntrySpan source.Span
@@ -627,27 +627,27 @@ type DecoratorDecl struct {
 	Hint bool
 	// HintSpan は @hint の範囲。Hint でなければゼロ値。
 	HintSpan source.Span
-	// Repeatable は @repeatable の印（main/spec/grammar.hozo「decorator の宣言」の CoreMark）。
+	// Repeatable は @repeatable の印。
 	Repeatable bool
 	// RepeatableSpan は @repeatable の範囲。Repeatable でなければゼロ値。
 	RepeatableSpan source.Span
-	// Name は DecoratorName（main/spec/grammar.hozo「識別子」）。予約語のこともある（decorator list(…)）。
+	// Name は DecoratorName。予約語のこともある（decorator list(…)）。
 	Name Ident
-	// Implicit は implicit decorator fn（決定 LANG_ADR281）。
+	// Implicit は implicit decorator fn。
 	Implicit bool
 	// Fn は decorator fn（付ける先は op）。FnSpan は、その fn の範囲（なくした書き方から読み直したときは、ゼロ値）。
 	Fn     bool
 	FnSpan source.Span
-	// Wrapped は、包んだ関数の引数（decorator fn の、最初の引数。型の位置に fn。main/spec/grammar.hozo「デコレータの本体」）。
+	// Wrapped は、包んだ関数の引数（decorator fn の、最初の引数。型の位置に fn）。
 	// なければ nil。Params には、入らない（付ける側は、書かない）。
 	Wrapped *WrappedParam
 	Params  []*Param
 	// For は付けられる対象。decorator fn と、名前付きのデコレータでは、空。
 	For []*Target
 	// Clauses は節。*ThrowsClause、*CatchesClause と、デコレータが op に運ぶ *ReadsClause、*EffectsClause
-	// （main/spec/grammar.hozo「decorator の宣言」の DecoReadsClause / DecoEffectsClause）と、*ImplicitCallsClause。書かれた順。
+	// （DecoReadsClause / DecoEffectsClause）と、*ImplicitCallsClause。書かれた順。
 	Clauses []Clause
-	// Body は、decorator fn の本体（main/spec/grammar.hozo「デコレータの本体」）。なければ nil。
+	// Body は、decorator fn の本体。なければ nil。
 	Body  *Block
 	Alias *DecoratorAlias
 }
@@ -667,7 +667,7 @@ type DecoratorAlias struct {
 // NodeSpan は Node の実装。
 func (n *DecoratorAlias) NodeSpan() source.Span { return n.Span }
 
-// Param はデコレータの引数の宣言。Rest なら残りの引数（"..." Ident ":" RestType。main/spec/grammar.hozo「decorator の宣言」）。
+// Param はデコレータの引数の宣言。Rest なら残りの引数（"..." Ident ":" RestType）。
 type Param struct {
 	Span source.Span
 	Name Ident
@@ -681,7 +681,7 @@ type Param struct {
 // NodeSpan は Node の実装。
 func (n *Param) NodeSpan() source.Span { return n.Span }
 
-// WrappedParam は、包んだ関数の引数（main/spec/grammar.hozo「デコレータの本体」の WrappedParam = Ident ":" "fn"）。
+// WrappedParam は、包んだ関数の引数（WrappedParam = Ident ":" "fn"）。
 // 本体の中の、この名前の呼び出しが、包んだ op の中身を呼ぶ。
 type WrappedParam struct {
 	Span source.Span
@@ -757,14 +757,14 @@ type AnyType struct {
 	Case *CaseKind
 }
 
-// CaseKind は、デコレータの宣言で、分類のケースを言う書き方（main/spec/grammar.hozo「decorator の宣言」）:
+// CaseKind は、デコレータの宣言で、分類のケースを言う書き方:
 // "case" [ "of" ( "any" | "never" | Type ) ]。"case" は "case of any" の省略。
 type CaseKind struct {
 	Span source.Span
 	// Never は、"case of never"（対象のない分類のケース）。Of と、同時には、立たない。
 	Never bool
 	// Of は、"case of <型か、分類の名前>" の、of の後ろ。"case"、"case of any"、"case of never" なら nil。
-	// いちばん外が省略可能な型（? か nullable<…>）には、ならない（main/spec/grammar.hozo「decorator の宣言」）。
+	// いちばん外が省略可能な型（? か nullable<…>）には、ならない。
 	Of Type
 	// Optional は、引数の種類（any の後ろ）で、of の後ろの型の、いちばん後ろの "?" を、引数を省ける印（ParamType の "?"）
 	// として読んだか（"any case of Order?"）。Span は、その "?" を含まない。
@@ -805,7 +805,7 @@ const (
 	TargetClassify
 	// TargetDecorator は decorator の宣言。
 	TargetDecorator
-	// TargetParam は、関数（op、exception、effect、read）の引数（決定 LANG_ADR281）。
+	// TargetParam は、関数（op、exception、effect、read）の引数。
 	TargetParam
 )
 
@@ -856,7 +856,7 @@ type Target struct {
 func (n *Target) NodeSpan() source.Span { return n.Span }
 
 // Clause はデコレータの宣言と op の節。*ThrowsClause、*CatchesClause、*EffectsClause、*ReadsClause が実装する。
-// どれをどこに書けるかは構文解析器が決める（main/spec/grammar.hozo「decorator の宣言」「op」）。
+// どれをどこに書けるかは構文解析器が決める。
 type Clause interface {
 	Node
 	clauseNode()
@@ -865,7 +865,7 @@ type Clause interface {
 // ThrowsClause は "[ outer ] throws X, Y { Relation }"。
 type ThrowsClause struct {
 	Span source.Span
-	// Outer は、頭の outer（デコレータの宣言の節でだけ書ける。fn の外で起きる例外。main/spec/grammar.hozo「decorator の宣言」）。
+	// Outer は、頭の outer（デコレータの宣言の節でだけ書ける。fn の外で起きる例外）。
 	Outer      bool
 	Exceptions []QualifiedName
 	Relations  []*Relation
@@ -894,7 +894,7 @@ func (k RelationKind) String() string {
 }
 
 // Relation は "prevents effects" / "keeps effects"。目的語は常にその op のすべての効果で、
-// 効果を名前で書き分ける形はない（main/spec/grammar.hozo「決めたこと」）。
+// 効果を名前で書き分ける形はない。
 type Relation struct {
 	Span source.Span
 	Kind RelationKind
@@ -941,7 +941,7 @@ type CatchesClause struct {
 func (n *CatchesClause) NodeSpan() source.Span { return n.Span }
 func (n *CatchesClause) clauseNode()           {}
 
-// EffectsClause は "effects a, s.post"（main/spec/grammar.hozo「op」）。op の節と、デコレータの宣言の節（DecoEffectsClause）。
+// EffectsClause は "effects a, s.post"。op の節と、デコレータの宣言の節（DecoEffectsClause）。
 type EffectsClause struct {
 	Span source.Span
 	// Effects は要素（EffectElem）: 効果の名前か、直に書いた「状態.操作」。どちらかは名前の解決が決める。
@@ -952,7 +952,7 @@ type EffectsClause struct {
 func (n *EffectsClause) NodeSpan() source.Span { return n.Span }
 func (n *EffectsClause) clauseNode()           {}
 
-// CallsClause は op の "calls a, s.post"（main/spec/grammar.hozo「op」。決定 LANG_ADR444）。
+// CallsClause は op の "calls a, s.post"。
 type CallsClause struct {
 	Span source.Span
 	// Calls は要素（CallTarget）: 関数の名前か、直に書いた「状態.操作」。どちらかは名前の解決が決める。
@@ -963,7 +963,7 @@ type CallsClause struct {
 func (n *CallsClause) NodeSpan() source.Span { return n.Span }
 func (n *CallsClause) clauseNode()           {}
 
-// ImplicitCallsClause はデコレータの宣言の "implicit calls a, b"（main/spec/grammar.hozo「decorator の宣言」。決定 LANG_ADR430）。
+// ImplicitCallsClause はデコレータの宣言の "implicit calls a, b"。
 type ImplicitCallsClause struct {
 	// Span は implicit から、最後の要素まで。ImplicitSpan は implicit の語。
 	Span         source.Span
@@ -975,7 +975,7 @@ type ImplicitCallsClause struct {
 func (n *ImplicitCallsClause) NodeSpan() source.Span { return n.Span }
 func (n *ImplicitCallsClause) clauseNode()           {}
 
-// ReadsClause は "reads a, b"（main/spec/grammar.hozo「op」）。op の節と、デコレータの宣言の節（DecoReadsClause）。
+// ReadsClause は "reads a, b"。op の節と、デコレータの宣言の節（DecoReadsClause）。
 type ReadsClause struct {
 	Span source.Span
 	// Reads は要素（ReadElem）: read の名前か、直に書いた状態の名前。どちらかは名前の解決が決める。
@@ -986,19 +986,19 @@ type ReadsClause struct {
 func (n *ReadsClause) NodeSpan() source.Span { return n.Span }
 func (n *ReadsClause) clauseNode()           {}
 
-// OpDecl は op（main/spec/grammar.hozo「op」）。Body が nil なら葉、あれば配線。
+// OpDecl は op。Body が nil なら葉、あれば配線。
 type OpDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Export は "export" の印（別の名前空間から呼べる op。別のプロジェクトにも見える。main/spec/check.hozo「export」）。
+	// Export は "export" の印（別の名前空間から呼べる op。別のプロジェクトにも見える）。
 	Export bool
 	// ExportSpan は export の範囲。Export でなければゼロ値。
 	ExportSpan source.Span
-	// Implicit は implicit fn（決定 LANG_ADR430）。ImplicitSpan は implicit の語。
+	// Implicit は implicit fn。ImplicitSpan は implicit の語。
 	Implicit     bool
 	ImplicitSpan source.Span
-	// Extern は核の印 @extern（決定 LANG_ADR444）。なければ nil。
+	// Extern は核の印 @extern。なければ nil。
 	Extern *ExternMark
 	Name   Ident
 	Params []*OpParam
@@ -1009,7 +1009,7 @@ type OpDecl struct {
 	Body    *Block
 }
 
-// ExternMark は op の核の印 @extern("…")（main/spec/grammar.hozo「op」の OpMark）。
+// ExternMark は op の核の印 @extern("…")。
 type ExternMark struct {
 	// Span は @ から ) まで。
 	Span source.Span
@@ -1024,7 +1024,7 @@ func (n *OpDecl) declNode()             {}
 // OpParam は op の引数。
 type OpParam struct {
 	Span source.Span
-	// Decorators は引数に付けたデコレータ（決定 LANG_ADR281）。書いた順。
+	// Decorators は引数に付けたデコレータ。書いた順。
 	Decorators []*Decorator
 	Name       Ident
 	Type       Type
@@ -1045,7 +1045,7 @@ type ReturnType struct {
 // NodeSpan は Node の実装。
 func (n *ReturnType) NodeSpan() source.Span { return n.Span }
 
-// Type は型（main/spec/grammar.hozo「型」）。*CoreType、*LiteralType、*ShapeType、*NamedType、*ArrayType、*OptionalType、*OnType が実装する。
+// Type は型。*CoreType、*LiteralType、*ShapeType、*NamedType、*ArrayType、*OptionalType、*OnType が実装する。
 type Type interface {
 	Node
 	typeNode()
@@ -1061,7 +1061,7 @@ type CoreType struct {
 func (n *CoreType) NodeSpan() source.Span { return n.Span }
 func (n *CoreType) typeNode()             {}
 
-// LiteralType はリテラルの型（main/spec/grammar.hozo「型」の LiteralType）: 型の位置に書いた、文字列、整数、小数、真偽のリテラル。
+// LiteralType はリテラルの型: 型の位置に書いた、文字列、整数、小数、真偽のリテラル。
 type LiteralType struct {
 	Span source.Span
 	Lit  *Literal
@@ -1071,7 +1071,7 @@ type LiteralType struct {
 func (n *LiteralType) NodeSpan() source.Span { return n.Span }
 func (n *LiteralType) typeNode()             {}
 
-// ShapeType は形の語で書いた型（list<T> / nullable<T> / single<T>。main/spec/grammar.hozo「型」）。
+// ShapeType は形の語で書いた型（list<T> / nullable<T> / single<T>）。
 // T[] / T? / T の別の書き方で、IR では同じ型になる。
 type ShapeType struct {
 	Span source.Span
@@ -1116,7 +1116,7 @@ type OptionalType struct {
 func (n *OptionalType) NodeSpan() source.Span { return n.Span }
 func (n *OptionalType) typeNode()             {}
 
-// OnType は分類のケースで絞り込んだ型 "T on C.K | C.K2"（main/spec/grammar.hozo「型」の OnType）。
+// OnType は分類のケースで絞り込んだ型 "T on C.K | C.K2"。
 type OnType struct {
 	Span source.Span
 	// Of は、もとの型（on の前）。
@@ -1131,7 +1131,7 @@ type OnType struct {
 func (n *OnType) NodeSpan() source.Span { return n.Span }
 func (n *OnType) typeNode()             {}
 
-// Block は配線の本体（main/spec/grammar.hozo「配線」）。
+// Block は配線の本体。
 type Block struct {
 	Span  source.Span
 	Stmts []Stmt
@@ -1147,7 +1147,7 @@ type Stmt interface {
 	stmtNode()
 }
 
-// ValStmt は値の入れ物の宣言、一つ分（main/spec/grammar.hozo「配線」の ValDecl）: "val x = Expr;"、"val x;"、"val x: T;"。
+// ValStmt は値の入れ物の宣言、一つ分: "val x = Expr;"、"val x;"、"val x: T;"。
 // 名前を並べた空の宣言（"val a, b;"）は、名前ごとの ValStmt に分ける。Span は、一つ目が "val" から、二つ目からは名前から。
 type ValStmt struct {
 	Span source.Span
@@ -1222,8 +1222,7 @@ type ForStmt struct {
 func (n *ForStmt) NodeSpan() source.Span { return n.Span }
 func (n *ForStmt) stmtNode()             {}
 
-// TryStmt は例外を受ける文 "try { … } catch (e) { … }"、"try { … } catch (e by 分類) { アーム … }"
-// （main/spec/grammar.hozo「配線」の Try）。
+// TryStmt は例外を受ける文 "try { … } catch (e) { … }"、"try { … } catch (e by 分類) { アーム … }"。
 type TryStmt struct {
 	Span source.Span
 	// Keyword は try の語の位置（診断の位置）。
@@ -1234,7 +1233,7 @@ type TryStmt struct {
 	// By は、catch (e by 分類) の分類。書いていなければ nil。書いていれば、Arms が、波括弧の中のアームで、Catch は nil。
 	By   *QualifiedName
 	Arms []*MatchArm
-	// Dropped は、構文の誤りで読めなかったアームがあるか（Arms には、ない。決定 LANG_ADR499）。
+	// Dropped は、構文の誤りで読めなかったアームがあるか（Arms には、ない）。
 	Dropped bool
 	// Catch は、catch のブロック（by を書かないとき）。最後の文は *ThrowStmt でありうる。
 	Catch *Block
@@ -1314,7 +1313,7 @@ func (n *Call) armBodyNode()          {}
 // NameAtom は束縛した名前・op の引数・今の名前空間の状態と、そのフィールド（query.page）。
 type NameAtom struct {
 	Span source.Span
-	// Name は Path（main/spec/grammar.hozo「識別子」）。二つ目以降の要素は FieldName で、予約語のこともある（res.op）。
+	// Name は Path。二つ目以降の要素は FieldName で、予約語のこともある（res.op）。
 	Name QualifiedName
 }
 
@@ -1347,7 +1346,7 @@ func (n *RecordLit) exprNode()             {}
 func (n *RecordLit) atomNode()             {}
 func (n *RecordLit) armBodyNode()          {}
 
-// ListLit は並びのリテラル "[ a, b ]"（main/spec/grammar.hozo「配線」の ListLit）。
+// ListLit は並びのリテラル "[ a, b ]"。
 type ListLit struct {
 	Span  source.Span
 	Items []Atom
@@ -1359,7 +1358,7 @@ func (n *ListLit) exprNode()             {}
 func (n *ListLit) atomNode()             {}
 func (n *ListLit) armBodyNode()          {}
 
-// Coalesce は "a ?? b"（main/spec/grammar.hozo「配線」の Atom）。Fallback が Coalesce なら "a ?? b ?? c"（右へ結ぶ）。
+// Coalesce は "a ?? b"。Fallback が Coalesce なら "a ?? b ?? c"（右へ結ぶ）。
 type Coalesce struct {
 	Span     source.Span
 	Value    Atom
@@ -1383,7 +1382,7 @@ type RecordField struct {
 // NodeSpan は Node の実装。
 func (n *RecordField) NodeSpan() source.Span { return n.Span }
 
-// Match は "match ( [Atom] by (QualifiedName | list | nullable) ) { MatchArm... }"（main/spec/grammar.hozo「配線」）。
+// Match は "match ( [Atom] by (QualifiedName | list | nullable) ) { MatchArm... }"。
 type Match struct {
 	Span source.Span
 	// Subject は対象。書かれていなければ nil（状態の分類での match）。
@@ -1393,7 +1392,7 @@ type Match struct {
 	// Builtin は by の後ろが形の語（標準の分類）か。
 	Builtin bool
 	Arms    []*MatchArm
-	// Dropped は、構文の誤りで読めなかったアームがあるか（Arms には、ない。決定 LANG_ADR499）。
+	// Dropped は、構文の誤りで読めなかったアームがあるか（Arms には、ない）。
 	Dropped bool
 }
 
@@ -1401,7 +1400,7 @@ type Match struct {
 func (n *Match) NodeSpan() source.Span { return n.Span }
 func (n *Match) exprNode()             {}
 
-// ArmBody はアームの本体（main/spec/grammar.hozo「配線」の ArmBody）。*Call、Atom の各構造体、*Throw、*ArmBlock が実装する。
+// ArmBody はアームの本体。*Call、Atom の各構造体、*Throw、*ArmBlock が実装する。
 type ArmBody interface {
 	Node
 	armBodyNode()
@@ -1419,7 +1418,7 @@ type Throw struct {
 func (n *Throw) NodeSpan() source.Span { return n.Span }
 func (n *Throw) armBodyNode()          {}
 
-// ArmBlock はアームのブロック "{ 文 … }"（main/spec/grammar.hozo「配線」の ArmBlock）。最後の文は *ThrowStmt でありうる。
+// ArmBlock はアームのブロック "{ 文 … }"。最後の文は *ThrowStmt でありうる。
 type ArmBlock struct {
 	Span  source.Span
 	Block *Block
@@ -1434,7 +1433,7 @@ type MatchArm struct {
 	Span source.Span
 	// Cases は名前で並べたケース。else のアームなら空。
 	Cases []Ident
-	// Else は else のアーム（ほかのアームが並べなかったケースのすべてを受ける。main/spec/check.hozo「アームが受けるケース」）。
+	// Else は else のアーム（ほかのアームが並べなかったケースのすべてを受ける）。
 	// ElseSpan は、その else の位置。
 	Else     bool
 	ElseSpan source.Span
