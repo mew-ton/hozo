@@ -17,6 +17,9 @@ namespace design {
 }
 namespace a {
   @prd.satisfies(design.Requirement.PRD_001)
+  scalar OrderId extends string;
+  @prd.satisfies(design.Requirement.PRD_001)
+  @spec.follows(design.Requirement.PRD_001)
   export model Order { id: string; }
   @prd.satisfies(design.Requirement.PRD_001)
   state orders: list<Order>;
