@@ -2,46 +2,46 @@
 // 具体的な設計手法や個別のツール操作（CLI / IDE / LSP / MCP / Sandbox 等）ではなく、
 // 「プロダクト開発に関わる人が、どういう時に Hozo を使いたいか」を定義する。
 
-/** Hozo そのものの担い手・概念モデル・ユースケース */
+/** Hozo そのものの担い手・概念型・ユースケース */
 namespace hozo.usecases {
   /** 担い手: Hozo を使う人。企画・設計・実装・レビュー等の役割では分けず 1 アクターにまとめる */
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
   export classify Actor of never {
-    /** プロダクト開発に関わる人（役割を問わない） */
-    @prd.actor.human Member;
+    /** プロダクトをつくる人（企画・設計・実装・レビュー等、役割を問わない） */
+    @prd.actor.human Builder;
   }
 
-  // ---- 概念モデル（具体的な形は各ツール・実装プロジェクトで定める） ----
+  // ---- 概念型（形を仕様に書かない受け渡し専用の固有型。具体的な形は各ツール・実装プロジェクトで定める） ----
 
   /** 対象のプロダクト（新規プロダクトの構想・要件、または既存のシステム・コード・文書） */
-  export model Product {}
+  export ambient scalar Product;
 
   /** Hozo で表した設計仕様（要件・境界・振る舞い・判断理由の単一の正） */
-  export model Spec {}
+  export ambient scalar Spec;
 
   /** 合意前の設計案・変更案・改善案 */
-  export model Proposal {}
+  export ambient scalar Proposal;
 
   /** 設計から得た理解（全体像・構成・振る舞い・設計判断の経緯） */
-  export model Understanding {}
+  export ambient scalar Understanding;
 
   /** 取り込んだ設計や現行設計の分析結果（構造・依存関係・矛盾・漏れ・課題） */
-  export model Analysis {}
+  export ambient scalar Analysis;
 
   /** 設計から生成した実装の土台（コードの骨格と必須テストの口） */
-  export model Scaffold {}
+  export ambient scalar Scaffold;
 
   /** 実装の土台に沿って人や AI が用意した実装とテスト */
-  export model Implementation {}
+  export ambient scalar Implementation;
 
   /** 実装やテストが仕様の制約と必須テストを満たしているかの検証結果 */
-  export model Verification {}
+  export ambient scalar Verification;
 
   /** プロジェクト固有の語彙やターゲット技術向けの出力先 */
-  export model Extension {}
+  export ambient scalar Extension;
 
   /** 試行を通して得た学び（Hozo の使い方や設計手法の理解） */
-  export model Learning {}
+  export ambient scalar Learning;
 
   // ---- ユースケース ----
 
@@ -52,7 +52,7 @@ namespace hozo.usecases {
    * @param topic 試したい題材や設計テーマ
    * @returns 試行を通して得た学び
    */
-  @prd.usecase.of(Actor.Member)
+  @prd.usecase.of(Actor.Builder)
   @prd.satisfies(hozo.spec.Principle.ModelFirst)
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
   export fn learnAndTry(topic: Product): Learning;
@@ -64,7 +64,7 @@ namespace hozo.usecases {
    * @param product 対象のプロダクトや機能の構想・要件
    * @returns 起こした設計案
    */
-  @prd.usecase.of(Actor.Member)
+  @prd.usecase.of(Actor.Builder)
   @prd.satisfies(hozo.spec.Principle.SingleSourceAndValue, hozo.spec.Principle.ModelFirst, hozo.spec.Principle.ScopeByHarnessLevel)
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
   export fn createDesign(product: Product): Proposal;
@@ -76,7 +76,7 @@ namespace hozo.usecases {
    * @param product 既存のプロダクト
    * @returns 取り込んだ設計仕様
    */
-  @prd.usecase.of(Actor.Member)
+  @prd.usecase.of(Actor.Builder)
   @prd.satisfies(hozo.spec.Principle.ModelFirst, hozo.spec.Principle.ScopeByHarnessLevel)
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
   export fn importProduct(product: Product): Spec;
@@ -88,7 +88,7 @@ namespace hozo.usecases {
    * @param spec 分析対象の設計仕様
    * @returns 構造や課題の分析結果
    */
-  @prd.usecase.of(Actor.Member)
+  @prd.usecase.of(Actor.Builder)
   @prd.satisfies(hozo.spec.Principle.SingleSourceAndValue, hozo.spec.Principle.CompletenessAndHarness)
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
   export fn analyzeDesign(spec: Spec): Analysis;
@@ -100,7 +100,7 @@ namespace hozo.usecases {
    * @param analysis 分析結果
    * @returns 設計の改善案
    */
-  @prd.usecase.of(Actor.Member)
+  @prd.usecase.of(Actor.Builder)
   @prd.satisfies(hozo.spec.Principle.SingleSourceAndValue, hozo.spec.Principle.ScopeByHarnessLevel)
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
   export fn improveDesign(spec: Spec, analysis: Analysis): Proposal;
@@ -112,7 +112,7 @@ namespace hozo.usecases {
    * @param spec 対象の設計仕様
    * @returns 設計から得た理解
    */
-  @prd.usecase.of(Actor.Member)
+  @prd.usecase.of(Actor.Builder)
   @prd.satisfies(hozo.spec.Principle.SingleSourceAndValue)
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
   export fn understandDesign(spec: Spec): Understanding;
@@ -125,7 +125,7 @@ namespace hozo.usecases {
    * @param understanding 現行設計の理解
    * @returns 設計の変更案
    */
-  @prd.usecase.of(Actor.Member)
+  @prd.usecase.of(Actor.Builder)
   @prd.satisfies(hozo.spec.Principle.SingleSourceAndValue, hozo.spec.Principle.CompletenessAndHarness)
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
   export fn changeDesign(spec: Spec, understanding: Understanding): Proposal;
@@ -137,7 +137,7 @@ namespace hozo.usecases {
    * @param proposal レビュー対象の設計案・変更案・改善案
    * @returns 合意済みの設計仕様
    */
-  @prd.usecase.of(Actor.Member)
+  @prd.usecase.of(Actor.Builder)
   @prd.satisfies(hozo.spec.Principle.SingleSourceAndValue, hozo.spec.Principle.CompletenessAndHarness)
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
   export fn reviewDesign(proposal: Proposal): Spec;
@@ -149,7 +149,7 @@ namespace hozo.usecases {
    * @param spec 合意済みの設計仕様
    * @returns 生成したコードの骨格とテストの口
    */
-  @prd.usecase.of(Actor.Member)
+  @prd.usecase.of(Actor.Builder)
   @prd.satisfies(hozo.spec.Principle.SingleSourceAndValue, hozo.spec.Principle.CompletenessAndHarness)
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
   export fn generateScaffold(spec: Spec): Scaffold;
@@ -163,7 +163,7 @@ namespace hozo.usecases {
    * @param implementation 人や AI が書いた実装とテスト
    * @returns 検証結果
    */
-  @prd.usecase.of(Actor.Member)
+  @prd.usecase.of(Actor.Builder)
   @prd.satisfies(hozo.spec.Principle.CompletenessAndHarness)
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
   export fn verifyImplementation(spec: Spec, scaffold: Scaffold, implementation: Implementation): Verification;
@@ -176,7 +176,7 @@ namespace hozo.usecases {
    * @param extension 追加・適用する語彙や出力先
    * @returns 拡張を組み込んだ設計仕様
    */
-  @prd.usecase.of(Actor.Member)
+  @prd.usecase.of(Actor.Builder)
   @prd.satisfies(hozo.spec.Principle.TargetAgnosticTypes)
   @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
   export fn extendHozo(spec: Spec, extension: Extension): Spec;
