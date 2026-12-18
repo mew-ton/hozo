@@ -19,11 +19,8 @@ import (
 	protocol "github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
-// MatchTests は op matchTests: 検査を通った仕様から、テストの対応表を集め、
-// カバレッジの「実行された行」と突き合わせる。compiler.Leaves のメソッド。ファイルは書き出さない（置き場のファイルと、
-// カバレッジのファイルを、読むだけ）。hozoc は、テストを走らせず、カバレッジの形も知らない: 形を読むのは、単位の基底の
-// プラグイン（direction "coverage"）。checked は Check が返したもの（[App.CollectOutputs]
-// と同じ扱い）。
+// MatchTests はテスト対応表とカバレッジ結果を突き合わせ、未実行や陳腐化を検出する（TESTS_REQ1〜3）。
+// カバレッジ形式の解釈は各単位の基底プラグイン（direction "coverage"）へ委譲する。
 func (a *App) MatchTests(ctx context.Context, in compiler.CoverageInput, checked compiler.CheckResult) (compiler.TestsResult, error) {
 	p := a.checked
 	if p == nil || len(checked.Warnings) != len(p.Diags) {
@@ -32,22 +29,18 @@ func (a *App) MatchTests(ctx context.Context, in compiler.CoverageInput, checked
 	if p.NoConfig {
 		return compiler.TestsResult{}, noConfig(p)
 	}
-	// 1. ファイルを集める（書き出さない）
 	pl, err := a.collect(ctx, p, nil)
 	if err != nil {
 		return compiler.TestsResult{}, err
 	}
 	warnings := toDiagnostics(pl.warnings, p.Files)
 	result := compiler.TestsResult{Warnings: warnings, Ran: []string{}}
-	// 2. 求めるテスト
 	if len(pl.tests) == 0 {
 		return result, nil
 	}
-	// 3. 置き場の出力が、集めたものと同じか（TESTS_REQ2）
 	if stale := staleOutputs(pl); len(stale) > 0 {
 		return compiler.TestsResult{}, coverageUnusable(append(stale, warnings...))
 	}
-	// 4. カバレッジを読む（TESTS_REQ3）
 	covered, unusable, err := a.readCoverage(ctx, p, pl, string(in.Coverage))
 	if err != nil {
 		return compiler.TestsResult{}, err
@@ -55,7 +48,6 @@ func (a *App) MatchTests(ctx context.Context, in compiler.CoverageInput, checked
 	if len(unusable) > 0 {
 		return compiler.TestsResult{}, coverageUnusable(append(unusable, warnings...))
 	}
-	// 5. 突き合わせる（TESTS_REQ1）。テストは、その単位の基底のプラグインが返した行と比べる
 	var missing []compiler.Diagnostic
 	for i := range pl.tests {
 		t := &pl.tests[i]
@@ -76,8 +68,6 @@ func (a *App) MatchTests(ctx context.Context, in compiler.CoverageInput, checked
 	return result, nil
 }
 
-// testsDiagnostic は TESTS_REQ* の診断一つ（error）。位置は、ファイル file（ルートからの相対パスか、カバレッジのファイル）と、
-// line が 1 以上なら、その行の頭。仕様のファイルの位置ではないので、境界の形（compiler.Diagnostic）で直に作る。
 func testsDiagnostic(code, file string, line int, message string) compiler.Diagnostic {
 	d := compiler.Diagnostic{Severity: diag.Error.String(), Code: code, Message: message}
 	if file != "" {
@@ -90,15 +80,14 @@ func testsDiagnostic(code, file string, line int, message string) compiler.Diagn
 	return d
 }
 
-// staleOutputs は 対応表と、対応表が指すファイルのうち、置き場にないもの、集めたものと内容が
-// 違うものごとに、TESTS_REQ2 を一つ（パスの辞書順）。
+// staleOutputs は対応表または対応表が指す出力ファイルがディスク上の内容と異なる場合に TESTS_REQ2 を返す。
 func staleOutputs(pl *outputPlan) []compiler.Diagnostic {
 	want := map[string]bool{}
 	for _, t := range pl.tests {
 		want[t.mapPath], want[t.File] = true, true
 	}
 	var out []compiler.Diagnostic
-	for _, o := range pl.outputs { // パスの辞書順
+	for _, o := range pl.outputs {
 		if !want[o.path] {
 			continue
 		}
@@ -115,8 +104,6 @@ func staleOutputs(pl *outputPlan) []compiler.Diagnostic {
 	return out
 }
 
-// basePlugin は、単位 unit（Project.Units の添字）の基底のトランスパイラを提供するプラグイン。基底が決まらない単位は、
-// 検査（CFG_REQ13 など）で止まっているので、ここには来ない。
 func basePlugin(p *project.Project, unit int) *hostplugin.Plugin {
 	u := p.Units[unit]
 	for _, t := range u.Transpilers {
@@ -127,10 +114,7 @@ func basePlugin(p *project.Project, unit int) *hostplugin.Plugin {
 	return nil
 }
 
-// readCoverage は カバレッジのファイル path（相対パスの基準は作業ディレクトリ）を読み、対応表を
-// 持つ単位の基底のプラグインごとに direction "coverage" を送る。戻り値の covered は、
-// プラグインの名前 → 実行された行。unusable は TESTS_REQ3。誤りは、プラグインの異常終了など（compiler.Crashed /
-// compiler.MalformedOutput / ConfigInvalid）。
+// readCoverage はカバレッジファイルを基底プラグインへ送り、プラグインごとの実行行一覧を返す（読めない場合は TESTS_REQ3）。
 func (a *App) readCoverage(ctx context.Context, p *project.Project, pl *outputPlan, path string) (covered map[string][]protocol.CoveredFile, unusable []compiler.Diagnostic, err error) {
 	abs := path
 	if !filepath.IsAbs(abs) {
@@ -150,10 +134,9 @@ func (a *App) readCoverage(ctx context.Context, p *project.Project, pl *outputPl
 		return nil, []compiler.Diagnostic{testsDiagnostic("TESTS_REQ3", path, 0, fmt.Sprintf("カバレッジのファイル %s が、UTF-8 の文字列でない", path))}, nil
 	}
 
-	// 相手: 対応表を持つ単位の基底のプラグイン（単位の設定の順）と、そのプラグインに聞くファイル
 	var plugins []*hostplugin.Plugin
 	files := map[string]map[string]bool{}
-	outputs := map[string][]ir.NamespaceConfig{} // プラグインの名前 → files を出した出力の設定（単位の設定の順、名前空間の IR の順）
+	outputs := map[string][]ir.NamespaceConfig{}
 	seenOutput := map[string]bool{}
 	for u := range p.Units {
 		for _, t := range pl.tests {
@@ -202,7 +185,7 @@ func (a *App) readCoverage(ctx context.Context, p *project.Project, pl *outputPl
 			continue
 		}
 		for _, f := range resp.Files {
-			if files[pg.Name][f.Path] { // 要求の files にないパスの要素は、読まない
+			if files[pg.Name][f.Path] {
 				covered[pg.Name] = append(covered[pg.Name], f)
 			}
 		}
@@ -210,7 +193,6 @@ func (a *App) readCoverage(ctx context.Context, p *project.Project, pl *outputPl
 	return covered, unusable, nil
 }
 
-// cause は、ファイルの誤り err の、パスを除いた原因（*fs.PathError の Err）。包まれていなければ err。
 func cause(err error) error {
 	if inner := errors.Unwrap(err); inner != nil {
 		return inner

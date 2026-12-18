@@ -1,7 +1,3 @@
-// Package config は hozo.toml（設計書 §4.5 を出力の単位の一覧に変えたもの）の読み込み。形と読み方、設定だけで
-// 検出できる検査（CFG_REQ3 / CFG_REQ5 / CFG_REQ10 / CFG_REQ14）は main/spec/config.hozo。プログラムが要る検査（CFG_REQ2 / CFG_REQ4 / CFG_REQ15）は
-// main/internal/check が、マニフェストと読んだファイルが要る検査（CFG_REQ7〜CFG_REQ9 / CFG_REQ11〜CFG_REQ13 / CFG_REQ16）は main/internal/project が、
-// この Config を見て行う（doc.go）。
 package config
 
 import (
@@ -18,75 +14,59 @@ import (
 	"github.com/mew-ton/hozo/main/internal/diag"
 )
 
-// FileName は設定ファイルの名前。
 const FileName = "hozo.toml"
 
-// 既定値。
 const (
-	DefaultMaxBindings = 5 // WIRE_REQ6 の閾値
-	DefaultMaxNesting  = 3 // WIRE_REQ18 の閾値
+	DefaultMaxBindings = 5 // WIRE_REQ6 の既定閾値
+	DefaultMaxNesting  = 3 // WIRE_REQ18 の既定閾値
 )
 
-// DefaultSources は [hozo].sources の既定。
 var DefaultSources = []string{"**/*.hozo"}
 
-// Config は hozo.toml 一つ分。
+// Config は読み込んだ hozo.toml の内容。省略キーは既定値で補完される。
 type Config struct {
-	// Root は hozo.toml のあるディレクトリ（絶対パス）。プロジェクトのルート。
 	Root string
-	// Path は hozo.toml の絶対パス。設定なし（Default）なら空。
+	// Path は hozo.toml の絶対パス（設定なし Default の場合は空）。
 	Path string
-	// Hozo は [hozo] テーブル。省略されたキーは既定値で埋めてある。
 	Hozo HozoTable
-	// Units は出力の単位（[[emit]]）。書いた順（設定の順）。必須のキーを欠いた単位（CFG_REQ5）は入れない。
+	// Units は設定順の [[emit]]（CFG_REQ5 で欠損した単位は含めない）。
 	Units []Unit
-	// Options は [options.<名前>]: トランスパイラの名前 → プロジェクト全体の
-	// オプションのテーブル（書かれたまま）。なければ空（nil ではない）。単位の Options には、これを合わせた後のものが入っている。
+	// Options は [options.<名前>] の未マージ定義（非 nil）。各 Unit.Options にはマージ済みが入る。
 	Options map[string]map[string]any
-	// Contracts は、約束の名前空間: 語彙を読むプラグインが、マニフェストの contracts に書いた名前空間。
-	// その名前空間と、その下は、どの単位の対象にもならない。hozo.toml には書かない（main/internal/project が、マニフェストから入れる）。
+	// Contracts は語彙マニフェスト由来の約束名前空間。自身と配下はどの単位の対象にもならない。
 	Contracts []string
 }
 
-// HozoTable は [hozo] テーブル。
+// HozoTable は [hozo] テーブルの設定。
 type HozoTable struct {
-	Sources    []string // ルートからの glob。既定は DefaultSources
-	PluginDirs []string // プラグインを探すディレクトリ。ルートからの相対パス。既定は []
-	// Vocabularies は、語彙を読むプラグインの名前。既定は []。同じ名前は、二度ない（CFG_REQ3）。
+	Sources      []string
+	PluginDirs   []string
 	Vocabularies []string
-	// Projects は、定義を読む、別のプロジェクトのディレクトリ。ルートからの相対パス。既定は []
-	Projects []string
-	// Imports は、このプロジェクトの定義として読む、別の場所の .hozo。ルートからの glob。既定は []
-	Imports     []string
-	MaxBindings int // WIRE_REQ6 の閾値。既定は DefaultMaxBindings
-	MaxNesting  int // WIRE_REQ18 の閾値（本体の入れ子の点数の上限）。既定は DefaultMaxNesting
+	Projects     []string
+	Imports      []string
+	MaxBindings  int // WIRE_REQ6 の閾値
+	MaxNesting   int // WIRE_REQ18 の閾値
 }
 
-// Unit は出力の単位一つ: どのファイルを、どの名前空間から見て、どのトランスパイラで、どこへ書き出すか。
+// Unit は [[emit]] の 1 単位。
 type Unit struct {
-	// Index は何番目の [[emit]] か（1 始まり。CFG_REQ5 で使わなかった単位も数える）。診断で単位を指すのに使う。
-	Index int
-	// In は in の glob（ルートからの相対）。省略されていれば nil（読み込んだすべてのファイル）。
-	In []string
-	// Namespace は視点の名前空間（FQN）。
-	Namespace string
-	// Transpilers はトランスパイラの名前（書いた順）。一つ以上。
+	// Index は 1 始まりの出現番号（CFG_REQ5 で除外された単位も数える）。
+	Index       int
+	In          []string
+	Namespace   string
 	Transpilers []string
-	// Out は出力先（ルートからの相対パス。書かれたまま）。
-	Out string
-	// Options は [emit.options.<名前>]: トランスパイラの名前 → そのトランスパイラへのオプションの
-	// テーブル（TOML の値のまま: 文字列、int64、float64、真偽値、[]any、map[string]any）。書かれていなければ空（nil ではない）。
-	// 名前が transpilers にないもの（CFG_REQ14）は入れない。中身（キーと値の型）は確かめない（確かめるのはトランスパイラ）。
+	Out         string
+	// Options は [emit.options.<名前>] とプロジェクト全体オプションを合わせた値（非 nil）。
+	// transpilers にない名前（CFG_REQ14）は除外する。キー・値型の妥当性は各トランスパイラが検証する。
 	Options map[string]map[string]any
 }
 
-// Label は診断で単位を指す言い方: 何番目の [[emit]] かと、その namespace と out。
+// Label は診断メッセージ用の単位表示を返す。
 func (u *Unit) Label() string {
 	return fmt.Sprintf("%d 番目の [[emit]]（namespace = %q、out = %q）", u.Index, u.Namespace, u.Out)
 }
 
-// Default は hozo.toml がないときの設定。
-// root をルートにし、[hozo] は既定値、単位はなし。
+// Default は hozo.toml 不在時の既定設定を返す。
 func Default(root string) *Config {
 	return &Config{
 		Root:    root,
@@ -95,7 +75,7 @@ func Default(root string) *Config {
 	}
 }
 
-// Find は startDir から親へ向かって最初に見つかる hozo.toml の絶対パスを返す。
+// Find は startDir から親方向へ最初に見つかる hozo.toml の絶対パスを返す。
 func Find(startDir string) (string, bool) {
 	dir, err := filepath.Abs(startDir)
 	if err != nil {
@@ -114,10 +94,8 @@ func Find(startDir string) (string, bool) {
 	}
 }
 
-// Load は path の hozo.toml を読む。診断は CFG_REQ3（知らないキー、値の型違い、TOML の構文エラー、
-// transpilers の重複、ルートの下でない out、options の形）、CFG_REQ5（単位の必須のキーがない、または空）、
-// CFG_REQ10（二つの単位の out が同じか入れ子）、CFG_REQ14（options の名前が単位の transpilers にない）。
-// error の診断があっても、読めた範囲の Config を返す（nil は返さない）。読めなかった部分は既定値。
+// Load は hozo.toml を読み込み、静的設定診断（CFG_REQ3 / CFG_REQ5 / CFG_REQ10 / CFG_REQ14 / CFG_REQ17）を返す。
+// error があっても読めた範囲の Config（非 nil）を返す。
 func Load(path string) (*Config, []diag.Diagnostic) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
@@ -146,9 +124,8 @@ func Load(path string) (*Config, []diag.Diagnostic) {
 	return cfg, l.diags
 }
 
-// Covering は名前空間 namespace（FQN）を対象にする単位を、Units の添字で設定の順に返す（CFG_REQ6）: namespace とその祖先のうち、どれかの単位の namespace に書かれている最も近いもの A を探し、
-// namespace が A であるすべての単位を返す。どれも書かれていなければ nil。約束の名前空間（Contracts）と、その下は、どの単位の対象にも
-// ならない（nil）。
+// Covering は namespace（および最も近い祖先）を対象とする単位の添字を設定順で返す（CFG_REQ6）。
+// Contracts 配下の名前空間は対象外として nil を返す。
 func (c *Config) Covering(namespace string) []int {
 	for _, contract := range c.Contracts {
 		if namespace == contract || strings.HasPrefix(namespace, contract+".") {
@@ -169,9 +146,7 @@ func (c *Config) Covering(namespace string) []int {
 	return nil
 }
 
-// Dir は単位 unit（Units の添字）での名前空間 namespace の出力先 Dir(U, N)。
-// ルートからの相対パス（`/` 区切り、正規化済み）: U.out に、U.namespace から namespace までのセグメントをパスにして足したもの。
-// namespace が U.namespace でもその子孫でもなければ U.out。
+// Dir は単位 unit における名前空間 namespace の出力先相対パス Dir(U, N) を返す。
 func (c *Config) Dir(unit int, namespace string) string {
 	u := &c.Units[unit]
 	out := CleanRel(u.Out)
@@ -185,7 +160,7 @@ func (c *Config) Dir(unit int, namespace string) string {
 	return out + "/" + rest
 }
 
-// UnitNamespaces は単位の namespace を、重複なしの辞書順で返す。CFG_REQ4 と、診断の順序を決定的にするためのもの。
+// UnitNamespaces は全単位の namespace を重複なしの辞書順で返す。
 func (c *Config) UnitNamespaces() []string {
 	seen := map[string]bool{}
 	var names []string
@@ -199,10 +174,7 @@ func (c *Config) UnitNamespaces() []string {
 	return names
 }
 
-// CleanRel はルートからの相対パスを比べられる形にする: `/` 区切りにし、`./` や余分な `/` を取り除く。
-// 先頭の `/` は落とし、ルートそのもの（"." など）は ""。`..` で上へ出る分は残る
-// （ルートの外かどうかは [Under] と呼ぶ側が見る）。out、plugin_dirs、glob、書き出すファイルのパス、
-// .hozoc-outputs.json のパスを比べる前に、どれもこの一つを通す。
+// CleanRel はルート相対パスを `/` 区切りに正規化する（"." は ""、".." の上位参照は残す）。
 func CleanRel(p string) string {
 	p = path.Clean(filepath.ToSlash(p))
 	p = strings.TrimPrefix(p, "/")
@@ -212,8 +184,7 @@ func CleanRel(p string) string {
 	return p
 }
 
-// Under は相対パス a（CleanRel した形）が dir（同じ形）の下（真に深い）にあるか。dir が ""（ルート）なら、ルートの
-// 外へ出ない、空でないすべての a が下。CFG_REQ10 の入れ子、Dir(U, N) の下かどうか（PLG_REQ1、.hozoc-outputs.json）に使う。
+// Under は正規化済み相対パス a が dir の真の配下にあるかを返す（dir == "" ならルート配下全般）。
 func Under(a, dir string) bool {
 	if a == dir || a == "" || a == ".." || strings.HasPrefix(a, "../") {
 		return false
@@ -224,7 +195,6 @@ func Under(a, dir string) bool {
 	return strings.HasPrefix(a, dir+"/")
 }
 
-// parent は FQN の親。"server.admin" → "server"、"server" → ""。
 func parent(fqn string) string {
 	i := strings.LastIndexByte(fqn, '.')
 	if i < 0 {
@@ -233,7 +203,6 @@ func parent(fqn string) string {
 	return fqn[:i]
 }
 
-// loader は一つの hozo.toml の読み込みの状態。
 type loader struct {
 	cfg   *Config
 	file  string
