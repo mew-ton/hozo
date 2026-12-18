@@ -363,6 +363,8 @@ type Program struct {
 	Binds []Bind `json:"binds"`
 	// 設定の projects で読んだ、別のプロジェクト（設定に書いた順。相手が読んでいる相手は、その後ろ）
 	Projects []Project `json:"projects"`
+	// 語彙の持ち主のプロジェクト（main/spec/config.hozo「型の置き場」）。プラグインの名前の辞書順。なければ []
+	VocabularyOwners []VocabularyOwner `json:"vocabularyOwners"`
 }
 
 // Project は設定の projects で読んだ、別のプロジェクト一つ（plugins/language/spec/ir-spec.hozo「Program」の Project）
@@ -372,6 +374,16 @@ type Project struct {
 	// 読む側の設定の projects に、書いてあるか。偽なら、相手が読んでいる相手
 	Direct bool `json:"direct"`
 	// 相手の、名前空間ごとの単位の設定。out と dir は、読む側のルートからの相対パス
+	Namespaces NamespaceConfigs `json:"namespaces"`
+}
+
+// VocabularyOwner は語彙の持ち主のプロジェクト一つ（main/spec/config.hozo「型の置き場」）
+type VocabularyOwner struct {
+	// プラグインの名前
+	Plugin string `json:"plugin"`
+	// プラグインのディレクトリ。読む側のルートからの相対パス
+	Dir string `json:"dir"`
+	// 持ち主の、名前空間ごとの単位の設定。名前空間は、このプラグインの語彙が宣言するものだけ。out と dir は、読む側のルートからの相対パス
 	Namespaces NamespaceConfigs `json:"namespaces"`
 }
 

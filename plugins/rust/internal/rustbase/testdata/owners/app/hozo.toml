@@ -1,0 +1,12 @@
+# plugins/rust の単体テストの入力（CONTRIBUTING.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ2 の
+# 「モジュールとパス」の、語彙の持ち主の単位の出力。語彙 common を配るプラグイン ../plugins/common のディレクトリの hozo.toml が、
+# common を別のクレート（hozo-common）に出し、shop は、その型と分類を、持ち主の単位のオプション crate で始まるパスで指す（決定 RUST_ADR84）。
+# shop は common の単位を持たない。
+[hozo]
+plugin_dirs  = ["../plugins"]
+vocabularies = ["common"]
+
+[[emit]]
+namespace   = "shop"
+transpilers = ["rust"]
+out         = "src/generated/shop"

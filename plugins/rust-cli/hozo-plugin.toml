@@ -1,7 +1,7 @@
 # Rust 相乗りトランスパイラ rust-cli のマニフェスト（オプションなし: RUSTCLI_REQ7）
 name     = "rust-cli"
 wasm     = "plugin.wasm"
-protocol = "0.39"
+protocol = "0.40"
 
 [[transpiler]]
 name     = "rust-cli"

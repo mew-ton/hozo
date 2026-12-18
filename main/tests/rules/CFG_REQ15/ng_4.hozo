@@ -1,0 +1,7 @@
+// CFG_REQ15: 語彙の持ち主のプロジェクトの単位も、同じ基底の出力だけが置き場になる（ng_4.toml。持ち主の plugins/ownedb/hozo.toml は
+// ownedb を基底 go-b で出力する）。持ち主の hozo.toml に error があれば、持ち主として使わない（plugins/broken/hozo.toml は、単位の
+// トランスパイラを、どのプラグインも提供していない）
+namespace a {
+  export fn f(id: string): ownedb.Thing;
+  export fn g(id: string): broken.Thing;
+}

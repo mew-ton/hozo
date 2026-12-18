@@ -1,6 +1,6 @@
 # Rust 版 hozoc の workspace
 [workspace]
-members  = ["cli", "apps/*"]
+members  = ["cli", "apps/*", "plugins/language/rust"]
 # hozo-runtime は独立 workspace（メンバーは path 依存で参照）
 exclude  = ["plugins/rust/runtime"]
 resolver = "2"

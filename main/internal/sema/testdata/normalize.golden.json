@@ -1,5 +1,5 @@
 {
-  "version": "0.39",
+  "version": "0.40",
   "namespaces": [
     {
       "name": "",
@@ -10707,5 +10707,6 @@
     }
   ],
   "binds": [],
-  "projects": []
+  "projects": [],
+  "vocabularyOwners": []
 }

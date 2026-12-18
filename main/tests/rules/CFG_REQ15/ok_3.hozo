@@ -1,0 +1,5 @@
+// CFG_REQ15（main/spec/config.hozo「型の置き場」）: 語彙の名前空間の型は、語彙の持ち主のプロジェクト（語彙を配るプラグインの
+// ディレクトリの hozo.toml）が同じ基底で出力していれば、読む側に単位がなくてよい（ok_3.toml。持ち主は plugins/owned/hozo.toml）
+namespace a {
+  export fn f(id: string): owned.Thing;
+}

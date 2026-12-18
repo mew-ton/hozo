@@ -107,13 +107,14 @@ namespace hozo.config {
     /**
      * 型の置き場と他名前空間参照の一意性（`CFG_REQ15`）。
      *
-     * @spec.rule 型（`model`/`scalar`/`union`/`exception`）は基底ごとに 1 度だけ出力し利用側は import する（複製禁止）。基底 `B` の単位 `U` から見た名前空間 `M` の型置き場は、`U` 自身が `M` を出力すれば `(U, M)`、そうでなければ基底 `B` で `M` を出力する設定順最初の単位とする（別プロジェクトの型は相手プロジェクトの最初の単位）
-     * @spec.rule 出力 `(U, N)` が別名前空間 `M` の宣言を参照しているのに `M` が基底 `B` の出力を持たなければ `CFG_REQ15`（グローバル名前空間は出力を持てないため参照すれば常に `CFG_REQ15`）。語彙の型を使う場合もその語彙名前空間の単位を要する
+     * @spec.rule 型（`model`/`scalar`/`union`/`exception`）は基底ごとに 1 度だけ出力し利用側は import する（複製禁止）。基底 `B` の単位 `U` から見た名前空間 `M` の型置き場は、`U` 自身が `M` を出力すれば `(U, M)`、そうでなければ基底 `B` で `M` を出力する設定順最初の単位、それもなく `M` が語彙の名前空間なら、語彙の持ち主のプロジェクトで基底 `B` で `M` を出力する設定順最初の単位とする（別プロジェクトの型は相手プロジェクトの最初の単位）
+     * @spec.rule 出力 `(U, N)` が別名前空間 `M` の宣言を参照しているのに `M` が基底 `B` の出力を持たなければ `CFG_REQ15`（グローバル名前空間は出力を持てないため参照すれば常に `CFG_REQ15`）。語彙の型は、自プロジェクトか語彙の持ち主のプロジェクトに、その語彙名前空間の基底 `B` の単位を要する
+     * @spec.rule 語彙の持ち主のプロジェクトは、語彙を読むプラグインのディレクトリにある `hozo.toml` のプロジェクトとし、IR の `Program.vocabularyOwners` に置く。読むのは設定（単位とその基底）だけで、`sources` と `projects` は読まない。設定に error があるか、プラグインのディレクトリが自プロジェクトのルートなら、持ち主として使わない。語彙が宣言する名前空間を出力する単位を持たない持ち主は、`Program.vocabularyOwners` に置かない
      * @spec.rule 数える別名前空間参照（`array`/`optional` は辿り、参照先宣言の内部は辿らない）: 1. `N` の全 `model`/`scalar`/`union`/`exception` のフィールド・インデックス・元型・アーム・例外引数、2. `N` の全 `state`/分類/`read`/効果の型・ケース `as` 型・引数・戻り型・`Effect.throws`、3. 単位対象 op の引数・戻り型・`Op.signature.exceptions`、4. 単位対象配線が呼ぶ op の引数・戻り型、5. 単位対象配線の `match` が使う述語分類、6. `N` の効果引数の絞り込み型（`T on C.K`）の述語分類 `C`、7. 単位対象の葉 op 戻り値の絞り込み型の述語分類 `C`
      * @spec.rule デコレータ適用/引数、別名前空間の効果/`read`/op 宣言そのもの、型決定分類は数えない。トランスパイラが別名前空間から import してよいのは上記 7 項目に数える参照のみとする
      */
     @spec.follows(hozo.check.CheckSpec.Classifications)
-    @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR32, hozo.decisions.language.Decision000.LANG_ADR76)
+    @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR32, hozo.decisions.language.Decision000.LANG_ADR76, hozo.decisions.language.Decision500.LANG_ADR506)
     TypeOwnership;
 
     /**

@@ -1,0 +1,8 @@
+// 語彙 common（入力 owners/app が使う型と分類）。型のコードは、この語彙の持ち主のプロジェクト（同じディレクトリの hozo.toml）が出す。
+
+/** 共通の型 */
+namespace common {
+  export model Money { amount: int; currency: string; }
+  /** 額の大きさ */
+  classify Size of Money { Big; Small; }
+}

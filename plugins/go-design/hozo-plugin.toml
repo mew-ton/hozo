@@ -1,7 +1,7 @@
 # Go 相乗りトランスパイラ go-design のマニフェスト
 name     = "go-design"
 wasm     = "plugin.wasm"
-protocol = "0.39"
+protocol = "0.40"
 
 [[transpiler]]
 name     = "go-design"

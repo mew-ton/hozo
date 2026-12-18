@@ -126,14 +126,16 @@ namespace hozo.decisions.rust {
     RUST_ADR73;
 
     /**
-     * 基底 `rust` は、別のプロジェクトから読んだ宣言（設定 `[hozo].projects` で読んだ、IR の `project` を持つ宣言）の型を、相手の
-     * プロジェクトの単位の出力のパスで指す。出力は、しない（相手のプロジェクトが出す）。
+     * 基底 `rust` は、別のプロジェクトから読んだ宣言（設定 `[hozo].projects` で読んだ、IR の `project` を持つ宣言）の型と、型の置き場が
+     * 語彙の持ち主の単位である語彙の宣言の型を、そのプロジェクトの単位の出力のパスで指す。出力は、しない（そのプロジェクトが出す）。
      *
      * - **置き場**: 宣言が `project = i` を持ち、名前空間が M なら、`Program.projects[i].namespaces[M]` のうち、基底が `rust` の、
      *   最初の単位の出力。
      * - **パス**: 置き場の単位のオプション `source_dir` は、相手のルートからの相対パスなので、`Program.projects[i].dir` とつないで、
      *   読む側のルートからのパスにする。その後は、同じプロジェクトの、別の名前空間の型と、同じ決まり（決定 RUST_ADR5）: クレートは、
      *   `source_dir` の場所ごとに一つで、読む側の出力と同じ場所なら `crate::…`、違う場所なら、置き場の単位のオプション `crate` で始める。
+     * - **語彙の持ち主**: 語彙の宣言の型の置き場が、語彙の持ち主のプロジェクトの単位（決定 LANG_ADR506。`Program.vocabularyOwners[i]`）
+     *   なら、「置き場」と「パス」の `Program.projects[i]` の代わりに、`Program.vocabularyOwners[i]` を使う。
      *
      * ```toml
      * # ../common/hozo.toml（相手）
@@ -162,8 +164,10 @@ namespace hozo.decisions.rust {
      * @adr.context 設定 `[hozo].projects` は、別のプロジェクト（別のディレクトリの `hozo.toml`）の `export` の宣言を読ませ、IR は、その
      *   宣言に `project` を付け、相手の単位の設定を `Program.projects[i].namespaces` で運ぶ（決定 LANG_ADR76）。相手の宣言の
      *   コードは、相手のプロジェクトが出す。基底 `rust` は、別の名前空間の型の置き場を、`View.namespaces`（読む側の単位）からだけ
-     *   引いていて、相手の宣言を使う出力は、置き場がないという、生成器の不具合の診断（`RUST-INTERNAL`）になっていた。
-     * @adr.consequence 別のプロジェクトで、別のクレートの型と op を、読む側の Rust の出力が使える。相手の単位は、別のクレートなら、
+     *   引いていて、相手の宣言を使う出力は、置き場がないという、生成器の不具合の診断（`RUST-INTERNAL`）になっていた。語彙の宣言の
+     *   型の置き場は、語彙の持ち主のプロジェクトの単位でもありうる（決定 LANG_ADR506）。IR は、その単位の設定を
+     *   `Program.vocabularyOwners[i].namespaces` で運ぶ。
+     * @adr.consequence 別のプロジェクトの、別のクレートの型と op と、語彙の持ち主の、別のクレートの型を、読む側の Rust の出力が使える。相手の単位は、別のクレートなら、
      *   `crate` を書く。使う側の `Cargo.toml` の依存と、相手のクレートの `pub mod` の宣言は、同じプロジェクトの別のクレートの
      *   ときと同じに、人が書く。相乗りは、`plugins/rust/rustlang` の `Types.Ref` と `HomeOfDecl` で、同じ置き場を得る。
      * @adr.alternative 別のプロジェクトの型のための、別のオプション（読む側の設定に、相手のクレートの名前を書く）を足す: クレートの

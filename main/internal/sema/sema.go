@@ -182,7 +182,7 @@ func sortFiles(fs *source.FileSet, files []*ast.File) []*ast.File {
 }
 
 func (a *analyzer) result() *Result {
-	p := &ir.Program{Version: ir.Version, Binds: a.binds, Projects: append([]ir.Project{}, a.opts.Projects...)}
+	p := &ir.Program{Version: ir.Version, Binds: a.binds, Projects: append([]ir.Project{}, a.opts.Projects...), VocabularyOwners: []ir.VocabularyOwner{}}
 	for _, ns := range a.nsOrder {
 		if !ns.declared && ns != a.global {
 			continue

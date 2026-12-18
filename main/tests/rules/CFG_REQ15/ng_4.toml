@@ -1,0 +1,10 @@
+# a（基底 go）は ownedb.Thing と broken.Thing を使うが、go で出力する単位は、自プロジェクトにも持ち主にもない → CFG_REQ15 が二つ
+# ERROR: CFG_REQ15
+[hozo]
+plugin_dirs  = ["plugins"]
+vocabularies = ["broken", "ownedb"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/a"

@@ -3,6 +3,7 @@ package rustlang
 import (
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/mew-ton/hozo/main/hozotest"
@@ -202,5 +203,48 @@ func TestProjectHome(t *testing.T) {
 	none.Program.Projects = []ir.Project{{Dir: "../common", Namespaces: map[string][]ir.NamespaceConfig{}}}
 	if _, err := HomeOfDecl(&none, "common", money); !errors.Is(err, ErrNoHome) {
 		t.Errorf("単位のない相手: %v（ErrNoHome のはず）", err)
+	}
+}
+
+// TestOwnerHome は、語彙の持ち主の単位が型の置き場のとき（Requirement.RUST_REQ2 の「モジュールとパス」。決定 RUST_ADR84）。
+// 入力は、基底のテストの owners/app（名前空間 shop が、語彙 common の持ち主 ../plugins/common の単位の出力の型を使う）。
+func TestOwnerHome(t *testing.T) {
+	app := views(t, "owners/app")["shop"]
+	own, err := LayoutOf(app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 持ち主の単位の source_dir（src）は、持ち主のディレクトリとつないだ場所: 読む側の src と違うので、別のクレート
+	home, err := HomeOf(app, "common")
+	if err != nil || home.Dir != "../plugins/common/src/generated/common" || home.SourceDir != "../plugins/common/src" || home.Crate != "hozo_common" || home.Project != "../plugins/common" {
+		t.Fatalf("HomeOf: %+v, %v", home, err)
+	}
+	if got, err := NewTypes(app, own).Ref("common.Money"); err != nil || got != "hozo_common::generated::common::Money" {
+		t.Errorf("Ref = %q, %v", got, err)
+	}
+	// with は、持ち主の名前空間 common の単位の設定を confs に替えた View
+	with := func(confs ...ir.NamespaceConfig) *ir.View {
+		v := *app
+		v.Program.VocabularyOwners = []ir.VocabularyOwner{{Plugin: "common", Dir: "../plugins/common", Namespaces: ir.NamespaceConfigs{"common": confs}}}
+		return &v
+	}
+	other := config("../plugins/common/go/common", nil)
+	other.Base = "go"
+	rust := config("../plugins/common/src/generated/common", ir.Options{"crate": "hozo_common"})
+	rust.Index = 2
+	// 置き場は、読む側の単位と同じ基底の、最初の単位
+	if home, err := HomeOf(with(other, rust), "common"); err != nil || int(home.Config.Index) != 2 {
+		t.Errorf("別の基底の単位の後の rust の単位: %+v, %v", home, err)
+	}
+	if _, err := HomeOf(with(other), "common"); !errors.Is(err, ErrNoHome) {
+		t.Errorf("基底が rust の単位のない持ち主: %v（ErrNoHome のはず）", err)
+	}
+	// 別のクレートなのに、crate がない: メッセージは、語彙の持ち主のプロジェクトを示す
+	bare, err := HomeOf(with(config("../plugins/common/src/generated/common", nil)), "common")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bare.PathFrom(own); len(Errors(err)) != 1 || Errors(err)[0].Code != "RUST_REQ20" || !strings.Contains(err.Error(), "語彙 common の持ち主のプロジェクト ../plugins/common") {
+		t.Errorf("crate のない、語彙の持ち主の、別のクレートの型: %v", err)
 	}
 }

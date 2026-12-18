@@ -71,7 +71,7 @@ namespace hozo.language {
     /**
      * IR の版と互換性方針。
      *
-     * @spec.rule `Program.version` と `View.version` は同じ値で、今の版は `"0.39"` とする
+     * @spec.rule `Program.version` と `View.version` は同じ値で、今の版は `"0.40"` とする
      * @spec.rule `Program` / `View` 構造、プラグインとのやり取りの形、プラグインが分岐に使う IR 固定名（核の型名・標準分類ケース名）、マニフェストのキー、配布語彙宣言が変わったときに版を上げる（構造が変わらない意味変更では上げない）
      * @spec.rule 0.x の間はあらゆる変更で版を上げ、hozoc とプラグインの版を完全一致させる
      * @spec.rule 1.0 以降は `<major>.<minor>` 形式とし、追加のみはマイナー版、破壊的変更はメジャー版を上げる

@@ -1088,7 +1088,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.39"
+          "const": "0.40"
         }
       },
       "required": [
@@ -1699,7 +1699,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.39"
+          "const": "0.40"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -2089,7 +2089,7 @@
           "type": "string"
         },
         "protocol": {
-          "const": "0.39"
+          "const": "0.40"
         }
       },
       "required": [
@@ -3118,14 +3118,21 @@
           "type": "array"
         },
         "version": {
-          "const": "0.39"
+          "const": "0.40"
+        },
+        "vocabularyOwners": {
+          "items": {
+            "$ref": "#/$defs/VocabularyOwner"
+          },
+          "type": "array"
         }
       },
       "required": [
         "version",
         "namespaces",
         "binds",
-        "projects"
+        "projects",
+        "vocabularyOwners"
       ],
       "type": "object"
     },
@@ -3243,7 +3250,7 @@
           "const": "read"
         },
         "protocol": {
-          "const": "0.39"
+          "const": "0.40"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -4238,7 +4245,7 @@
           "$ref": "#/$defs/Program"
         },
         "version": {
-          "const": "0.39"
+          "const": "0.40"
         },
         "viewer": {
           "type": "string"
@@ -4315,6 +4322,32 @@
         "pure",
         "params",
         "bound"
+      ],
+      "type": "object"
+    },
+    "VocabularyOwner": {
+      "additionalProperties": false,
+      "properties": {
+        "dir": {
+          "type": "string"
+        },
+        "namespaces": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/NamespaceConfig"
+            },
+            "type": "array"
+          },
+          "type": "object"
+        },
+        "plugin": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "plugin",
+        "dir",
+        "namespaces"
       ],
       "type": "object"
     },

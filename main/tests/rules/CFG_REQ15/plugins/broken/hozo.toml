@@ -1,0 +1,13 @@
+[hozo]
+plugin_dirs  = [".."]
+vocabularies = ["broken"]
+
+[[emit]]
+namespace   = "broken"
+transpilers = ["go"]
+out         = "gen"
+
+[[emit]]
+namespace   = "broken"
+transpilers = ["nosuch"]
+out         = "gen/other"
