@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// テストの対応表（plugins/language/spec/plugin-protocol.hozo「テストの対応表」）の型（TestMap、RequiredTest）は、仕様から生成したもの（types/）。
+// テストの対応表の型（TestMap、RequiredTest）は、仕様から生成したもの（types/）。
 // ここは、ファイルの名前と、中身の書き方。
 
 // testMapPrefix と testMapSuffix は、対応表のファイルの名前の、トランスパイラの名前の前と後ろ。
@@ -30,8 +30,8 @@ func TestMapTranspiler(p string) (string, bool) {
 	return base[len(testMapPrefix) : len(base)-len(testMapSuffix)], true
 }
 
-// TestMapFile は、dir の下に置く、トランスパイラ transpiler の対応表のファイル。テスト一つを一行に書く
-// （書き方は plugins/language/spec/plugin-protocol.hozo「テストの対応表」）。tests は空でないこと（口を出さない応答は、対応表を出さない）。
+// TestMapFile は、dir の下に置く、トランスパイラ transpiler の対応表のファイル。テスト一つを一行に書く。
+// tests は空でないこと（口を出さない応答は、対応表を出さない）。
 func TestMapFile(dir, transpiler string, tests []plugin.RequiredTest) plugin.File {
 	var b bytes.Buffer
 	b.WriteString("{\n  \"tests\": [\n")

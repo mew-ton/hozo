@@ -1,11 +1,9 @@
-// Package httpvocab は、語彙 http（plugins/http/spec/http.hozo）の、言語に依らない読み解き（plugins/http/spec/requirements.hozo）。
+// Package httpvocab は、語彙 httpの、言語に依らない読み解き。
 //
-// 仕様（ir.Program）から、経路、入力の model のフィールドの読み方、通信に出る union を求め、書いたものの整合の検査（HTTP_REQ*。
-// 同「診断」）を返す。読むのは、仕様だけ: 単位にも、言語にも、依らない。
+// 仕様（ir.Program）から、経路、入力の model のフィールドの読み方、通信に出る union を求め、書いたものの整合の検査（HTTP_REQ*）を返す。読むのは、仕様だけ: 単位にも、言語にも、依らない。
 //
 // 語彙のプラグイン http（plugins/http）は、ここの診断を、そのまま返す。http の語彙を、ある言語に出すトランスパイラ
-// （plugins/go-http）は、同じ読み解きの結果から、コードを作る（決定 LANG_ADR57: 同じ読み解きを、語彙のプラグインと、
-// 言語のプラグインで、分け合うのは、ライブラリで行う）。
+// （plugins/go-http）は、同じ読み解きの結果から、コードを作る（同じ読み解きを、語彙のプラグインと、言語のプラグインで、分け合うのは、ライブラリで行う）。
 package httpvocab
 
 import (
@@ -35,11 +33,11 @@ const (
 	Required  = "http.required"
 	Default   = "http.default"
 	Status    = "http.status"
-	// BadRequestAs は、例外を、op を呼ぶ前の失敗と同じ形（http.BadRequest）で返す印（plugins/http/spec/http.hozo の Wire.HTTP_REQ5（失敗の応答））。
+	// BadRequestAs は、例外を、op を呼ぶ前の失敗と同じ形（http.BadRequest）で返す印（Wire.HTTP_REQ5（失敗の応答））。
 	BadRequestAs = "http.badRequest"
 )
 
-// 診断の ID（plugins/http/spec/requirements.hozo）。
+// 診断の ID。
 const (
 	CodeExport     = "HTTP_REQ7"  // @http.get / @http.post の付いた op に export がない
 	CodeParams     = "HTTP_REQ8"  // 経路の op の引数が、0 個でも、フィールドを持つ model 一つでもない
@@ -71,7 +69,7 @@ const (
 	InBody
 )
 
-// Word は、場所の、通信の上の名前（plugins/http/spec/http.hozo の Wire.HTTP_REQ6（op を呼ぶ前の失敗）の、違反の path の先頭）。
+// Word は、場所の、通信の上の名前（Wire.HTTP_REQ6（op を呼ぶ前の失敗）の、違反の path の先頭）。
 func (p Place) Word() string {
 	return [...]string{"", "header", "query", "body"}[p]
 }
@@ -135,13 +133,13 @@ func (r *Route) HasBody() bool {
 	return false
 }
 
-// Union は、通信に出せる union（JSON から読める union: plugins/language/spec/language.hozo の Base.UnionJSON）一つ。
+// Union は、通信に出せる union（JSON から読める union）一つ。
 type Union = languagevocab.Union
 
 // Arm は、通信に出せる union のアーム一つ。
 type Arm = languagevocab.Arm
 
-// LiteralJSON は、リテラル lit の JSON（plugins/language/spec/language.hozo の Base.JSON の表の、リテラルの型の行）。
+// LiteralJSON は、リテラル lit の JSON（Base.JSON の表の、リテラルの型の行）。
 func LiteralJSON(lit ir.Literal) string { return languagevocab.LiteralJSON(lit) }
 
 // ExceptionStatus は、@http.status を持つ例外と、そのステータス。
@@ -178,7 +176,7 @@ func NewReader(p *ir.Program) *Reader {
 	return &Reader{p: p, read: map[string][]Input{}, unionOf: map[string]*wireUnion{}, constOf: map[string]bool{}, seen: map[string]bool{}}
 }
 
-// Check は、仕様 p の、すべての名前空間の経路を読み解いて、診断（HTTP_REQ*）を返す（plugins/http/spec/requirements.hozo）。
+// Check は、仕様 p の、すべての名前空間の経路を読み解いて、診断（HTTP_REQ*）を返す。
 // 並びは、名前空間の IR の順、その中は op の宣言順。
 func Check(p *ir.Program) []plugin.Diagnostic {
 	r := NewReader(p)
@@ -197,8 +195,7 @@ func Check(p *ir.Program) []plugin.Diagnostic {
 	return r.Errors()
 }
 
-// checkExceptionShape は、例外 x の、応答の形のデコレータ（@http.status、@http.badRequest）の整合（HTTP_REQ23〜HTTP_REQ25。
-// plugins/http/spec/requirements.hozo）。経路の op が投げるかどうかによらない。
+// checkExceptionShape は、例外 x の、応答の形のデコレータ（@http.status、@http.badRequest）の整合（HTTP_REQ23〜HTTP_REQ25）。経路の op が投げるかどうかによらない。
 func (r *Reader) checkExceptionShape(x *ir.Exception) {
 	var status, bad *ir.Application
 	for i := range x.Decorators {
@@ -257,7 +254,7 @@ func (r *Reader) Errors() []plugin.Diagnostic { return r.errs }
 func (r *Reader) Unions() []*Union { return r.unions }
 
 // LiteralModels は、Routes が見た経路の、本文、結果、@http.status を持つ例外の引数の型の中の、リテラルの型のフィールドを持つ
-// model（最初に現れた順。union と同じ辿り方）。通信の上では、そのフィールドも、キーと値を持つ（plugins/http/spec/http.hozo の分類 http.contracts.Wire）。
+// model（最初に現れた順。union と同じ辿り方）。通信の上では、そのフィールドも、キーと値を持つ（分類 http.contracts.Wire）。
 func (r *Reader) LiteralModels() []*ir.Model { return r.consts }
 
 func (r *Reader) errorf(code, at, format string, args ...any) {
@@ -270,7 +267,7 @@ func (r *Reader) errorf(code, at, format string, args ...any) {
 	r.errs = append(r.errs, d)
 }
 
-// display は、メッセージに書く、型（main/spec/grammar.hozo「型」の綴り）。
+// display は、メッセージに書く、型（綴り）。
 func display(t ir.Type) string {
 	if t == nil {
 		return ""
@@ -278,8 +275,8 @@ func display(t ir.Type) string {
 	return ir.Text(t)
 }
 
-// Routes は、名前空間 namespace の op のうち、target が真のもの（nil なら、すべて）を宣言順に見て、経路を返し、診断を集める
-// （plugins/http/spec/requirements.hozo）。HTTP_REQ14（同じメソッドとパス）は、この呼び出しが見た経路の中で比べる。
+// Routes は、名前空間 namespace の op のうち、target が真のもの（nil なら、すべて）を宣言順に見て、経路を返し、診断を集める。
+// HTTP_REQ14（同じメソッドとパス）は、この呼び出しが見た経路の中で比べる。
 func (r *Reader) Routes(namespace string, target func(op *ir.Op) bool) []Route {
 	ns := r.p.Namespace(namespace)
 	if ns == nil {
@@ -522,14 +519,14 @@ func (r *Reader) wholeModel(t ir.Type) *ir.Model {
 	}
 	m, _ := ir.As[ir.Model](r.p.Lookup(ref.Target))
 	if m != nil && m.Index != nil {
-		// インデックスの model は、フィールドを持たないので、全体の形にできない（plugins/http/spec/requirements.hozo）
+		// インデックスの model は、フィールドを持たないので、全体の形にできない
 		return nil
 	}
 	return m
 }
 
 // checkPlaceType は HTTP_REQ10: model m のフィールド f を、ヘッダかクエリの項目として読むとき、型（scalar は元の核の型。省略可能は
-// 外して見る）が受け付けられるか（plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ10）。本文（JSON にできる型）は、op の位置の HTTP_REQ11 が見る。
+// 外して見る）が受け付けられるか（HTTP_REQ10）。本文（JSON にできる型）は、op の位置の HTTP_REQ11 が見る。
 // subject は、メッセージに書く、そのフィールド。
 func (r *Reader) checkPlaceType(m *ir.Model, f *ir.Field, p Place, subject string) {
 	t := f.Type
@@ -576,7 +573,7 @@ func (r *Reader) checkWholes(m *ir.Model, inputs []Input) {
 }
 
 // checkMissing は、model m のフィールド f の、項目がないときの扱いを言うデコレータ（@http.required、@http.default）を読み、
-// 四つの決まり（plugins/http/spec/requirements.hozo）と、補う値の制約（同「補う値と制約」）を確かめる。item は、f が項目の形のデコレータを
+// 四つの決まりと、補う値の制約を確かめる。item は、f が項目の形のデコレータを
 // 持つか。via は、f が、全体の形で受け取る model の中のフィールドのときの、メッセージに書く、その受け取り方（そのとき、item は false）。
 // 戻り値は、デコレータが言ったこと: required（@http.required があるか）と、def（@http.default のリテラル。なければ nil）。
 func (r *Reader) checkMissing(m *ir.Model, f *ir.Field, item bool, via string) (required bool, def ir.Literal) {
@@ -644,7 +641,7 @@ func (r *Reader) checkDefault(m *ir.Model, f *ir.Field, lit ir.Literal) {
 	}
 }
 
-// assignable は、リテラル lit を、型 t の位置に渡せるか（main/spec/types.hozo「互換」の 10 と 2。scalar は、元の核の型で見る）:
+// assignable は、リテラル lit を、型 t の位置に渡せるか（scalar は、元の核の型で見る）:
 // 文字列は string、整数は int か float、小数は float、真偽値は boolean、期間は Duration。
 func (r *Reader) assignable(lit ir.Literal, t ir.Type) bool {
 	if o, ok := t.(ir.OptionalType); ok {
@@ -779,7 +776,7 @@ func (r *Reader) constsIn(t ir.Type, visited map[string]bool) {
 	}
 }
 
-// wireUnion は、union u を、通信に出せるか調べた結果（一度だけ調べる。条件は plugins/language/spec/language.hozo の Base.UnionJSON の
+// wireUnion は、union u を、通信に出せるか調べた結果（一度だけ調べる。条件は Base.UnionJSON の
 // 「JSON から読める union」の三つ: languagevocab.Analyze）。出せる union は、r.unions に足す。
 func (r *Reader) wireUnion(u *ir.Union) *wireUnion {
 	if w, ok := r.unionOf[u.Name]; ok {

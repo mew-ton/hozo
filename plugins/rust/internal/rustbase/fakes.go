@@ -8,7 +8,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、テストのモジュールの fakes.rs（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ13（テストのにせもの）。決定 RUST_ADR73）:
+// このファイルは、テストのモジュールの fakes.rs（Requirement.RUST_REQ13（テストのにせもの））:
 // Impl::new の引数ごとの、にせものの型（引数の順）、Fakes、new_ops。
 
 // fakeMethod は、にせものの型の、口のメソッド一つ。

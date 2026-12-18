@@ -11,7 +11,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/languagevocab"
 )
 
-// このファイルは types.rs（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4、Requirement.RUST_REQ5）: model、scalar、union、exception、
+// このファイルは types.rs（RUST_REQ4、Requirement.RUST_REQ5）: model、scalar、union、exception、
 // effect を、宣言の順に一つずつ。model、scalar、union は、すぐ後ろに、JSON の読み書きの impl。フィールドのない model は、まだ実装して
 // いない（checkUnimplemented が断る）。
 
@@ -144,7 +144,7 @@ func (e *emitter) fieldType(m *ir.Model, f *ir.Field) string {
 	return e.rustType(f.Type, m.Name)
 }
 
-// armType は、union u のアーム a のヴァリアントが持つ値の Rust の型（同「union」「型の輪」）: アームの型から、辿る辺だけで、u に戻れるなら、
+// armType は、union u のアーム a のヴァリアントが持つ値の Rust の型: アームの型から、辿る辺だけで、u に戻れるなら、
 // `Box<T>`。リテラルの型のアームは、値を持たない（呼ぶ側が、先に分ける）。
 func (e *emitter) armType(u *ir.Union, a *ir.UnionArm) string {
 	if e.reaches(a.Type, u.Name, map[string]bool{}) {
@@ -193,7 +193,7 @@ func (e *emitter) genTypes() string {
 		}
 		switch x := d.(type) {
 		// model、scalar、union は、JSON の読み書きの impl の後ろに、確かめる口の impl（Requirement.RUST_REQ4 の「確かめる口」）。
-		// model は、その後ろに、下書きと、仕上げる関数（同「下書きと仕上げ」）
+		// model は、その後ろに、下書きと、仕上げる関数
 		case ir.Model:
 			blocks = append(blocks, e.genModel(&x)...)
 			blocks = append(blocks, validateImpl(e.typeName(x.Name), e.fillers))
@@ -377,7 +377,7 @@ func (e *emitter) genModel(m *ir.Model) []string {
 		"    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {\n" +
 		"        " + rt + "read_object(d)\n" +
 		"    }\n}\n"
-	// フィールドのない model は、変数も match も持たない: キーがある間、値を読み飛ばす（決定 RUST_ADR14）
+	// フィールドのない model は、変数も match も持たない: キーがある間、値を読み飛ばす
 	loop := "        while " + rt + "next_key(&mut a)?.is_some() {\n" +
 		"            " + rt + "skip(&mut a)?;\n" +
 		"        }\n"
@@ -483,7 +483,7 @@ func (e *emitter) genScalar(s *ir.Scalar) []string {
 	return []string{def, wrapperJSON(name)}
 }
 
-// isAmbient は、s が ambient の型か（plugins/language/spec/ir-spec.hozo「model / scalar / union」の Scalar.ambient）。
+// isAmbient は、s が ambient の型か。
 func isAmbient(s *ir.Scalar) bool { return s.Ambient != nil && *s.Ambient }
 
 // genAmbient は、ambient の型の出し直し（人が書く置き場の型を pub use する）と、その型が満たすことを、コンパイルの時に確かめる

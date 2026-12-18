@@ -1,8 +1,7 @@
-// Package govalid は、検証のトランスパイラ go-valid（plugins/go-valid/spec/go-valid.hozo）の形の規則の写し。go-valid と、Validate を呼ぶ相乗り
-// （go-http、go-cli）が共有する: 呼ぶ側は、go-valid の出力を見ずに、ここの関数で、どの型が Validate を持つかを求める
-// （plugins/language/spec/plugin-protocol.hozo「相乗りが基底の形を知る方法」）。
+// Package govalid は、検証のトランスパイラ go-validの形の規則の写し。go-valid と、Validate を呼ぶ相乗り
+// （go-http、go-cli）が共有する: 呼ぶ側は、go-valid の出力を見ずに、ここの関数で、どの型が Validate を持つかを求める。
 //
-// 規則の持ち主は plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1 。
+// 規則の持ち主は GOVALID_REQ1 。
 package govalid
 
 import (
@@ -10,8 +9,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
-// HasValidate は、宣言 typeFQN（scalar か model）が Validate を持つか（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1）:
-// 確かめる型（plugins/valid/spec/valid.hozo の Check.Targets。規則の写しは validvocab.Checked）のうち、scalar と model。union は、確かめる型でも、
+// HasValidate は、宣言 typeFQN（scalar か model）が Validate を持つか（GOVALID_REQ1）:
+// 確かめる型（規則の写しは validvocab.Checked）のうち、scalar と model。union は、確かめる型でも、
 // Validate を持たない（union のインターフェースには、メソッドを足せない）。scalar でも model でもない宣言、Program にない FQN は false。
 func HasValidate(p *ir.Program, typeFQN string) bool {
 	if p == nil {
@@ -27,14 +26,13 @@ func HasValidate(p *ir.Program, typeFQN string) bool {
 // Transpiler は、Validate を出すトランスパイラの名前（plugins/go-valid/hozo-plugin.toml）。
 const Transpiler = "go-valid"
 
-// Unlisted は、view の単位から見た、名前空間 namespace の型の置き場（main/spec/config.hozo「型の置き場」）の単位が、transpilers に
+// Unlisted は、view の単位から見た、名前空間 namespace の型の置き場の単位が、transpilers に
 // go-valid を並べていなければ、その単位が何番目の [[emit]] か（1 始まり）と true を返す。並べていれば、または置き場がなければ
 // （CFG_REQ15 が通したはずのもの）、0 と false。
 //
 // Validate は、型の定義のパッケージにしか書けないので、別の名前空間の型の Validate を呼ぶコードは、その型の置き場の単位が go-valid を
 // 並べているときにだけコンパイルできる。呼ぶ側（go-valid の GOVALID_REQ7、go-http の GOHTTP_REQ12、go-cli の GOCLI_REQ14）は、これが true なら
-// 診断にする。置き場は View だけから求まる（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」: View.namespaces の要素のうち、index が
-// config.index と同じもの、なければ base が config.base と同じ最初のもの）。namespace が view.Viewer なら、View.config を見る。
+// 診断にする。置き場は View だけから求まる（View.namespaces の要素のうち、index がconfig.index と同じもの、なければ base が config.base と同じ最初のもの）。namespace が view.Viewer なら、View.config を見る。
 func Unlisted(view *ir.View, namespace string) (unit int, ok bool) {
 	if view == nil {
 		return 0, false

@@ -2,8 +2,8 @@ package validvocab
 
 import "github.com/mew-ton/hozo/plugins/language/go/ir"
 
-// このファイルは、確かめる型の規則（plugins/valid/spec/valid.hozo の Check.Targets）の写し。規則の文は、そちらを読む。制約を確かめるコードを
-// 出すトランスパイラ（go-valid と、govalid.HasValidate を通して go-http、go-cli。rust-valid）は、規則を自分で計算せず、ここを使う（決定 VALID_ADR5）。
+// このファイルは、確かめる型の規則の写し。規則の文は、そちらを読む。制約を確かめるコードを
+// 出すトランスパイラ（go-valid と、govalid.HasValidate を通して go-http、go-cli。rust-valid）は、規則を自分で計算せず、ここを使う。
 
 // Checked は、プログラム p の scalar、model、union（arms）のうち、確かめる型（Check.Targets）の FQN の集合。コードに特有の点:
 //   - 「`@valid.*`」は Applied で見る。フィールドの型は Through で通して見る。

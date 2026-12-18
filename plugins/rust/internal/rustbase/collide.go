@@ -8,10 +8,10 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは plugins/rust/spec/rust.hozo の Requirement.RUST_REQ16（生成する名前は、当たらない）。基底は、名前を付け替えない:
+// このファイルは RUST_REQ16（生成する名前は、当たらない）。基底は、名前を付け替えない:
 // 当たる仕様を、断る。
 //
-// **数える名前の一覧**（持ち主は、ここ。決定 RUST_ADR8）: 数えるのは、実装が、いま出す名前だけ。
+// **数える名前の一覧**（持ち主は、ここ）: 数えるのは、実装が、いま出す名前だけ。
 //
 //   - N のモジュールの直下の、型の名前: model、scalar、union、exception の型。model（インデックスの model を除く）の下書き `<型>Draft`。状態の単位 `<状態>State`（基底の状態と、述語で決まる状態の
 //     分類）と、入口の確かめを持つ単位を包む型 `Checked<状態>State`。述語で決まる分類の enum `<C>` と、値の分類と op の分類の、述語の trait `<C>Cases`。ops.rs を作る名前空間（N の op が

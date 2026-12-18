@@ -10,7 +10,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、配線の本体の、例外を受ける文（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8 の「例外を受ける文」。決定 RUST_ADR86）:
+// このファイルは、配線の本体の、例外を受ける文（RUST_REQ8）:
 // try のブロックのクロージャと、返す val、catch のブロック、受けた例外の match、受けた例外の値、形を持たない try（RUST_REQ22）。
 
 // 形を持たない try の条件（Requirement.RUST_REQ22: 診断は、op ごとに、当たる条件ごとに、一つ）。
@@ -31,7 +31,7 @@ func (w *wiringBody) noFormTry(condition, format string, args ...any) {
 	}
 }
 
-// try は、例外を受ける文 s の行（同「例外を受ける文」）: `// try` と、try のブロックを、その場で呼ぶクロージャにした `match` の頭、
+// try は、例外を受ける文 s の行: `// try` と、try のブロックを、その場で呼ぶクロージャにした `match` の頭、
 // `Ok` のアーム、`// catch (<名前>)` と `Err(<名前>)` のアーム。
 func (w *wiringBody) try(s *ir.TryStmt) []string {
 	returned := w.returnedVals(s.Body)
@@ -79,8 +79,7 @@ func (w *wiringBody) try(s *ir.TryStmt) []string {
 	caught, _ := w.block(s.Catch.Body)
 	w.pop()
 
-	// Ok のアーム: 返った値を v<n> で受けて、外の変数に入れる。その try の文より後ろで読まれない変数には `let _ = &x;`（同「読まれて
-	// いない外の変数」: catch のブロックの中の読みは、数えない）
+	// Ok のアーム: 返った値を v<n> で受けて、外の変数に入れる。その try の文より後ろで読まれない変数には `let _ = &x;`（catch のブロックの中の読みは、数えない）
 	if len(returned) == 0 {
 		lines = append(lines, "    Ok(()) => {}")
 	} else {
@@ -111,7 +110,7 @@ func tuple(items []string) string {
 	return "(" + strings.Join(items, ", ") + ")"
 }
 
-// returnedVals は、try のブロック body が、クロージャの戻り値で返す val（同「外の val に値を入れる try のブロック」）: いま見えている
+// returnedVals は、try のブロック body が、クロージャの戻り値で返す val: いま見えている
 // val のうち、body の中（中のブロックと、中の try の catch のブロックを含む）の、値を入れる文が入れるもの。並びは、val を宣言した順。
 func (w *wiringBody) returnedVals(body []ir.Statement) []*local {
 	var out []*local
@@ -128,8 +127,7 @@ func (w *wiringBody) returnedVals(body []ir.Statement) []*local {
 	return out
 }
 
-// assigned は、文の並び stmts を抜けたとき、その中の文が値を入れて、代入が済んでいる val の名前（main/spec/check.hozo「代入が済んで
-// いるか」の表を、上から順に）。集める文は、数えない（集める先は、表が、別に扱う）。
+// assigned は、文の並び stmts を抜けたとき、その中の文が値を入れて、代入が済んでいる val の名前（表を、上から順に）。集める文は、数えない（集める先は、表が、別に扱う）。
 func (e *emitter) assigned(stmts []ir.Statement) map[string]bool {
 	out := map[string]bool{}
 	for _, st := range stmts {
@@ -217,7 +215,7 @@ func (e *emitter) assignedByMatch(m *ir.Match) map[string]bool {
 	return out
 }
 
-// caught は、受けた例外の名前 name の Rust の名前（同「catch のブロック」: 仕様の名前の、関数の形）。その catch のブロックの中の、
+// caught は、受けた例外の名前 name の Rust の名前（仕様の名前の、関数の形）。その catch のブロックの中の、
 // try のブロックの中で使うなら、形を持たない try（RUST_REQ22）。
 func (w *wiringBody) caught(name string) string {
 	l := w.lookupLocal(name)
@@ -230,7 +228,7 @@ func (w *wiringBody) caught(name string) string {
 	return l.rust
 }
 
-// caughtMatch は、受けた例外 name の match m を書く行（同「受けた例外の match」）: `// match (<名前> by <分類の FQN>)` と、
+// caughtMatch は、受けた例外 name の match m を書く行: `// match (<名前> by <分類の FQN>)` と、
 // `if` … `else if` … `else` の並び。valued、to、head、tail と never は、match と同じ。
 func (w *wiringBody) caughtMatch(m *ir.Match, name string, valued bool, to ir.Type, head, tail string) (lines []string, never bool) {
 	c, ok := ir.As[ir.Classify](w.e.lookup(m.Classify))
@@ -304,7 +302,7 @@ func (w *wiringBody) caughtMatch(m *ir.Match, name string, valued bool, to ir.Ty
 	return append(lines, "}"+tail), never
 }
 
-// caughtArm は、受けた例外の match のアーム a のブロックの行（同「受けた例外の match」の「アームのブロック」）: 本体を、文として書く。
+// caughtArm は、受けた例外の match のアーム a のブロックの行: 本体を、文として書く。
 // 値は、その式（後ろに `;` を付けない）。throw は `return Err(…);`。文の match の none は、何も書かない。
 func (w *wiringBody) caughtArm(a *ir.MatchArm, valued bool, to ir.Type) []string {
 	expr, block, isBlock := w.armBody(a, valued, to, nil)
@@ -317,7 +315,7 @@ func (w *wiringBody) caughtArm(a *ir.MatchArm, valued bool, to ir.Type) []string
 	return []string{expr}
 }
 
-// caughtValue は、受けた例外の値 a（`e.code`）の式（同「受けた例外の値」）: 値を、いま書いている文のすぐ前の `let v<n>` に受けて
+// caughtValue は、受けた例外の値 a（`e.code`）の式: 値を、いま書いている文のすぐ前の `let v<n>` に受けて
 // （wiringBody.hoisted）、式は、その `v<n>`。`let` の右は、そこで e でありうる例外ごとの `if let Some(v<m>) = <名前>.downcast_ref::<<例外の型>>()`
 // の並び。写す式が、束ねる名前 v<m> を使わない例外（読むフィールドが、リテラルの型）は `if <名前>.downcast_ref::<<例外の型>>().is_some()`。
 // どの例外も使わなければ、v<m> の番号を取らない。hint は、当てはめる型。

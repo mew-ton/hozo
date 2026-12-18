@@ -1,6 +1,6 @@
 package ir
 
-// このファイルは、決まった値の集まり（plugins/language/spec/ir.hozo の、リテラルの型をアームに持つ union）の、値の名前と、文字列。
+// このファイルは、決まった値の集まり（リテラルの型をアームに持つ union）の、値の名前と、文字列。
 // 型と、JSON での値の持ち主は、仕様（生成した types.go）。ここは、使う側が、値を名前で書くための変数（ir.CoreString など）と、
 // 値の文字列（String。JSON での値と同じ: values_test.go が確かめる）だけを持つ。仕様に値を足したら、ここにも足す。
 
@@ -14,7 +14,7 @@ var (
 	CoreDate     CoreName = CoreNameDate{}
 	CoreTime     CoreName = CoreNameTime{}
 	CoreDuration CoreName = CoreNameDuration{}
-	// CoreUnknown は、形を、仕様が知らない値（main/spec/types.hozo「型の種類」の「unknown」）。
+	// CoreUnknown は、形を、仕様が知らない値。
 	CoreUnknown CoreName = CoreNameUnknown{}
 )
 
@@ -93,7 +93,7 @@ func (OperationDelete) String() string { return "delete" }
 var (
 	DecidedType      DecidedBy = DecidedByType{}
 	DecidedPredicate DecidedBy = DecidedByPredicate{}
-	// DecidedNone は、対象のない分類（`classify C of never`）: 判定するものがなく、述語も持たない（main/spec/check.hozo「分類」の「対象のない分類」）。
+	// DecidedNone は、対象のない分類（`classify C of never`）: 判定するものがなく、述語も持たない。
 	DecidedNone DecidedBy = DecidedByNone{}
 )
 
@@ -146,7 +146,7 @@ var (
 	TargetUnion  DecoratorTarget = DecoratorTargetUnion{}
 	TargetEffect DecoratorTarget = DecoratorTargetEffect{}
 	TargetRead   DecoratorTarget = DecoratorTargetRead{}
-	// TargetParam は、 op、exception、effect、read の引数（OpParam.decorators。決定 LANG_ADR281）。
+	// TargetParam は、 op、exception、effect、read の引数（OpParam.decorators）。
 	TargetParam DecoratorTarget = DecoratorTargetParam{}
 	// TargetClassify は、 classify の宣言（分類そのもの。ケースは TargetCase）。
 	TargetClassify DecoratorTarget = DecoratorTargetClassify{}

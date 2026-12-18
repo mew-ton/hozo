@@ -14,7 +14,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// エラーコード: 仕様（plugins/go-design/spec/go-design.hozo）の、断る要求と、warning で知らせる要求のケースの名前。条件の持ち主は、その要求。
+// エラーコード: 仕様の、断る要求と、warning で知らせる要求のケースの名前。条件の持ち主は、その要求。
 // warning のコード（GODESIGN_REQ13、GODESIGN_REQ14）は、応答の warnings の要素の code で返す。返してよいコードが、仕様の
 // 例外（デコレータ error）の指す要求と、ちょうど同じであることは、golden_test.go の TestErrorCodes が確かめる。
 const (
@@ -29,7 +29,7 @@ const (
 	codeUnreferenced = "GODESIGN_REQ14" // warning: どこからも指されていない要求
 )
 
-// FileName は、このトランスパイラが、N のテストのパッケージに出すファイルの名前（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「相乗りのファイル」）。
+// FileName は、このトランスパイラが、N のテストのパッケージに出すファイルの名前（GO_REQ2）。
 const FileName = "design.go"
 
 // 読む語彙（標準の business、usecase、prd。plugins/go-design/hozo-plugin.toml）。actor の語彙は読まない（印）。
@@ -40,7 +40,7 @@ const (
 	prdRetired   = "prd.retired"
 )
 
-// options は [emit.options.go-design]（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。
+// options は [emit.options.go-design]（Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。
 type options struct {
 	// Requirements は、要求の分類の FQN（書かれた順）。
 	Requirements []string `json:"requirements"`
@@ -53,7 +53,7 @@ type Output struct {
 	Errors   []plugin.Diagnostic
 }
 
-// Emit は、要求の View の出力 (U, N) の、テストのパッケージの design.go（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ2（出力））を作る。読むのは、要求だけ
+// Emit は、要求の View の出力 (U, N) の、テストのパッケージの design.go（Requirement.GODESIGN_REQ2（出力））を作る。読むのは、要求だけ
 // （ファイルも、環境変数も、読まない）。診断があれば、ファイルも warning も返さない。フローがなく、要求が一つもなければ、warning を
 // 一つ返す（requirements が空なら、ファイルも出さない）。どこからも指されていない要求ごとに、warning を一つ返す。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
@@ -120,7 +120,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 		return nil, err
 	}
 	file := plugin.File{Path: path.Join(layout.TestDir, FileName), Content: content}
-	// テストの対応表（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ2（出力））: 出したテキストから作る
+	// テストの対応表（Requirement.GODESIGN_REQ2（出力））: 出したテキストから作る
 	tests, err := golang.TestMap(file.Path, file.Content)
 	if err != nil {
 		return nil, fmt.Errorf("テストの対応表を作れない（生成器の不具合）: %w", err)
@@ -184,7 +184,7 @@ func (f *flow) method() string { return golang.MethodName(f.op.Name) }
 func (f *flow) hasValue() bool { return f.op.Returns != nil && !ir.IsNever(f.op.Returns) }
 
 // fields は、<Op>FlowCase の、フローの引数のフィールドの名前（Op.params の順）: 引数の名前を、フィールド名と同じ決まりで。
-// Given、Then と当たれば、末尾に _（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ3（E2E テストの口））。
+// Given、Then と当たれば、末尾に _（Requirement.GODESIGN_REQ3（E2E テストの口））。
 func (f *flow) fields() []string {
 	names := make([]string, len(f.op.Params))
 	for i, p := range f.op.Params {
@@ -198,7 +198,7 @@ func (f *flow) fields() []string {
 }
 
 // flows は、N の単位の対象の op を宣言順に見て、フローを集め、診断（GODESIGN_REQ6〜GODESIGN_REQ9）を集める
-// （plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ1（対象））。
+// （Requirement.GODESIGN_REQ1（対象））。
 func (g *generator) flows() []flow {
 	var flows []flow
 	for _, d := range g.ns.Decls {
@@ -288,7 +288,7 @@ type requirement struct {
 }
 
 // requirementClasses は、オプション requirements を読み、要求の分類と、そのケースと、指している設計を返す
-// （plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。GODESIGN_REQ10 を集める。
+// （Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。GODESIGN_REQ10 を集める。
 func (g *generator) requirementClasses(req *sdk.TranspileRequest) []class {
 	var opts options
 	index := int(g.view.Config.Index)
@@ -337,7 +337,7 @@ func (g *generator) requirementClasses(req *sdk.TranspileRequest) []class {
 	return classes
 }
 
-// retired は、ケース k が、なくした要求か: 印 prd.retired が付いている（plugins/design/spec/prd.hozo）。
+// retired は、ケース k が、なくした要求か: 印 prd.retired が付いている。
 func retired(k *ir.ClassifyCase) bool {
 	for i := range k.Decorators {
 		if k.Decorators[i].Decorator == prdRetired {
@@ -349,7 +349,7 @@ func retired(k *ir.ClassifyCase) bool {
 
 // designs は、要求の名前（<分類の FQN>.<ケース>）→ それを満たす設計（@prd.satisfies の引数に、その要求を持つ宣言・フィールド・ケースの FQN）。
 // 仕様の全体から集める。並びは、名前空間の FQN の辞書順、その中は宣言順。同じ設計は、一度だけ
-// （plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ5（指している設計））。
+// （Requirement.GODESIGN_REQ5（指している設計））。
 func (g *generator) designs() map[string][]string {
 	namespaces := make([]*ir.Namespace, 0, len(g.p.Namespaces))
 	for i := range g.p.Namespaces {
@@ -412,7 +412,7 @@ func caseValues(v ir.ArgValue) []ir.CaseValue {
 	return nil
 }
 
-// テストのパッケージに足す、決まった公開の名前（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ2（出力））。フローごとのケースは <Op>FlowCase。
+// テストのパッケージに足す、決まった公開の名前（Requirement.GODESIGN_REQ2（出力））。フローごとのケースは <Op>FlowCase。
 const (
 	flowCaseSuffix   = "FlowCase"
 	flowCasesName    = "FlowCases"       // フローのケースのまとめ
@@ -457,8 +457,7 @@ func (g *generator) checkTestNames(flows []flow, classes []class) {
 		}
 		name := f.method() + flowCaseSuffix
 		add(name, TranspilerName+" の、フロー "+f.op.Name+" のケース "+name, f.op.Name)
-		// フィールドの名前どうしが当たる仕様は、ここに届かない（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ11 の、
-		// Rule.RES_REQ12 の段落）
+		// フィールドの名前どうしが当たる仕様は、ここに届かない（Requirement.GODESIGN_REQ11 の、Rule.RES_REQ12 の段落）
 		fields := map[string]string{"Given": "今の状態の用意 Given", "Then": "足りない確かめ Then"}
 		for j, field := range f.fields() {
 			what := "引数 " + f.op.Params[j].Name

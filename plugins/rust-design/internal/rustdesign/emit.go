@@ -12,7 +12,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/rust/rustlang"
 )
 
-// エラーコード: 仕様（plugins/rust-design/spec/rust-design.hozo）の、断る要求と、warning で知らせる要求のケースの名前。条件の持ち主は、その要求。
+// エラーコード: 仕様の、断る要求と、warning で知らせる要求のケースの名前。条件の持ち主は、その要求。
 // warning のコード（RUSTDESIGN_REQ8、RUSTDESIGN_REQ9）は、応答の warnings の要素の code で返す。返してよいコードが、仕様の例外（デコレータ error）の
 // 指す要求と、ちょうど同じであることは、golden_test.go の TestErrorCodes が確かめる。
 const (
@@ -149,7 +149,7 @@ type class struct {
 
 // requirement は、要求一つ: 要求の分類のケース。
 type requirement struct {
-	// method は、Requirements のメソッドの名前: ケースの名前の関数の形（rustlang.Ident。決まりは plugins/rust/spec/rust.hozo の Requirement.RUST_REQ3）。
+	// method は、Requirements のメソッドの名前: ケースの名前の関数の形（rustlang.Ident。決まりは RUST_REQ3）。
 	method string
 	// label は、要求の名前（<分類の FQN>.<ケース>）。テストの名前でもある。
 	label string
@@ -208,7 +208,7 @@ func (g *generator) requirementClasses(req *sdk.TranspileRequest) []class {
 	return classes
 }
 
-// retired は、ケース k が、なくした要求か: 印 prd.retired が付いている（plugins/design/spec/prd.hozo）。
+// retired は、ケース k が、なくした要求か: 印 prd.retired が付いている。
 func retired(k *ir.ClassifyCase) bool {
 	for i := range k.Decorators {
 		if k.Decorators[i].Decorator == prdRetired {

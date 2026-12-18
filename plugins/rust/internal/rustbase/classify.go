@@ -8,7 +8,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは classify.rs（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「分類」）: 述語で決まる分類ごとに（宣言順）、enum と
+// このファイルは classify.rs（RUST_REQ7）: 述語で決まる分類ごとに（宣言順）、enum と
 // `name`、述語の trait `<C>Cases`、判定の関数 `classify_<c>`。状態の分類は、述語の trait を持たない（述語は、状態の単位 `<C>State` の
 // メソッド。states.go）。対象のない分類と、型で決まる分類は、何も出さない。
 

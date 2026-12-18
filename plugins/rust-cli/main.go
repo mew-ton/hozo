@@ -1,5 +1,5 @@
-// Command rust-cli は、cli の語彙（語彙のプラグイン cli が配る。plugins/cli/spec/cli.hozo）を Rust の CLI の骨組みにするプラグイン
-// （plugins/rust-cli/spec/rust-cli.hozo）。トランスパイラ rust-cli を提供し、Rust の基底 rust に相乗りする。中身は internal/rustcli。
+// Command rust-cli は、cli の語彙（語彙のプラグイン cli が配る）を Rust の CLI の骨組みにするプラグイン。
+// トランスパイラ rust-cli を提供し、Rust の基底 rust に相乗りする。中身は internal/rustcli。
 package main
 
 import (

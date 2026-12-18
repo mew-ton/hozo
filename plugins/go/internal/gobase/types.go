@@ -10,26 +10,26 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/languagevocab"
 )
 
-// このファイルは types.go（plugins/go/spec/go.hozo の Requirement.GO_REQ4）: model、scalar、union、exception、effect を、宣言の順に一つずつ。
+// このファイルは types.go（GO_REQ4）: model、scalar、union、exception、effect を、宣言の順に一つずつ。
 // 定義のパッケージのもの（genTypes）と、分けた出力の入口の再公開（genEntryTypes）。
 
 // typeDecl は、types.go に出す宣言か: N の model（見る側のために合成したものを除く）、scalar、union（arms）、exception、effect。
 func (e *emitter) typeDecl(d ir.Decl) bool {
 	switch x := d.(type) {
 	case ir.Model:
-		// View が見る側のために合成した model（synthesizedFrom が op の FQN）は出さない（plugins/go/spec/go.hozo の Requirement.GO_REQ1）
+		// View が見る側のために合成した model（synthesizedFrom が op の FQN）は出さない（GO_REQ1）
 		return x.SynthesizedFrom == nil || e.op(ir.Val(x.SynthesizedFrom)) == nil
 	case ir.Union:
 		return x.Variant == ir.UnionArms
 	case ir.Scalar, ir.Exception:
 		return true
 	case ir.Effect:
-		return !x.Implicit // implicit effect fn は、何も出さない（plugins/go/spec/go.hozo の Requirement.GO_REQ1）
+		return !x.Implicit // implicit effect fn は、何も出さない（GO_REQ1）
 	}
 	return false
 }
 
-// modelComment は model のコメント: 「<型名> は<説明>」と、継承した model なら、継承の一行（plugins/go/spec/go.hozo の Requirement.GO_REQ14）。
+// modelComment は model のコメント: 「<型名> は<説明>」と、継承した model なら、継承の一行（GO_REQ14）。
 func (e *emitter) modelComment(m *ir.Model) string {
 	text := describe(e.typeName(m.Name), m.Description, "model "+m.Name+"。")
 	if x := m.Extends; x != nil {
@@ -105,7 +105,7 @@ type armType struct {
 	literal ir.Literal
 }
 
-// armTypes は union u のアームの Go の型（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「union」）: アームの型が、u を宣言した名前空間の model への ref なら、
+// armTypes は union u のアームの Go の型（GO_REQ4）: アームの型が、u を宣言した名前空間の model への ref なら、
 // その構造体。それ以外（別の名前空間の model、scalar、核の型、optional、array、union）は、包む型 `<Union><アーム名>`。
 // リテラルの型のアームは、値を持たない、包む型（armType.literal）。
 func (e *emitter) armTypes(u *ir.Union) []armType {
@@ -143,7 +143,7 @@ func (e *emitter) genTypes() *fileGen {
 			e.genModel(f, &x)
 		case ir.Scalar:
 			f.print(e.scalarComment(&x))
-			base := "any" // 元のない ambient の型（plugins/go/spec/go.hozo の Requirement.GO_REQ4）
+			base := "any" // 元のない ambient の型（GO_REQ4）
 			if x.Base != nil {
 				base = f.goType(x.Base)
 			}
@@ -182,7 +182,7 @@ func (e *emitter) genTypes() *fileGen {
 	return f
 }
 
-// genShapedException は、形と本体を持つ例外（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」。決定 GO_ADR20）: 形の model の
+// genShapedException は、形と本体を持つ例外（GO_REQ4）: 形の model の
 // Go の型を元にした、定義した型と、二つのメソッドと、本体を訳した作る関数 New<例外>（外側）と new<例外>（内側。戻り値の型が形の op の、
 // 配線の訳）。コメントは、呼ぶ側が書いている。
 func (e *emitter) genShapedException(f *fileGen, x *ir.Exception) {
@@ -208,7 +208,7 @@ func (e *emitter) genShapedException(f *fileGen, x *ir.Exception) {
 	f.printf("func %s(%s) (%s, error) {\n%s}\n\n", inner, strings.Join(params, ", "), shapeGo, b.buf.String())
 }
 
-// genJSONTables は、types.go の末尾の init（plugins/go/spec/go.hozo の Requirement.GO_REQ5）: N が宣言した union（arms）、リテラルの型の
+// genJSONTables は、types.go の末尾の init（GO_REQ5）: N が宣言した union（arms）、リテラルの型の
 // フィールドを持つ model、元が日時の核の型の scalar を、パッケージ runtime に登録する。一つもなければ、何も出さない。
 func (e *emitter) genJSONTables(f *fileGen) {
 	var b strings.Builder
@@ -308,8 +308,8 @@ func (e *emitter) timeCore(s *ir.Scalar) (ir.CoreName, bool) {
 	}
 }
 
-// genModel は model 一つ: 構造体だけ（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「model」: 値を作る関数は出さない。フィールドの既定値は、言語にない）。
-// インデックスの model は、名前付きのマップの型。リテラルの型のフィールドは、項目を持たず、コメントの行になる（同「model」）。
+// genModel は model 一つ: 構造体だけ（GO_REQ4: 値を作る関数は出さない。フィールドの既定値は、言語にない）。
+// インデックスの model は、名前付きのマップの型。リテラルの型のフィールドは、項目を持たず、コメントの行になる。
 func (e *emitter) genModel(f *fileGen, m *ir.Model) {
 	name := e.typeName(m.Name)
 	f.print(e.modelComment(m))
@@ -350,12 +350,12 @@ func isLiteralType(t ir.Type) bool {
 	return ok
 }
 
-// literalFieldComment は、リテラルの型のフィールド fd の、項目の代わりの、コメントの行（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「model」）。
+// literalFieldComment は、リテラルの型のフィールド fd の、項目の代わりの、コメントの行（GO_REQ4）。
 func literalFieldComment(fd ir.Field) string {
 	return comment(fd.Name + " は、いつも " + golang.TypeDisplay(fd.Type) + "（Go の項目は、ない）")
 }
 
-// structField は、構造体のフィールド一つ（model のフィールドと、例外の引数。plugins/go/spec/go.hozo の Requirement.GO_REQ3）: 名前は先頭を大文字に、
+// structField は、構造体のフィールド一つ（model のフィールドと、例外の引数。GO_REQ3）: 名前は先頭を大文字に、
 // タグは `json:"<元の名前>"`。型が省略可能なら `,omitempty`。
 func (f *fileGen) structField(name string, t ir.Type) string {
 	tag := name
@@ -395,9 +395,8 @@ func wrapperComment(goName, union, arm string, t ir.Type) string {
 	return comment(goName + " は union " + union + " のアーム " + arm + "（" + golang.TypeDisplay(t) + "）を包む型。")
 }
 
-// genEntryTypes は、分けた出力の入口の types.go: 内側の型の別名と、effect の定数（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「内側のフォルダと入口」の
-// 再公開の表）。コメントは定義と同じ。再公開するものがなければ nil。
-// toDef なら、定義のパッケージの types.go: 型のパッケージの再公開（同「型のパッケージ」。型のパッケージを分ける出力だけ）。
+// genEntryTypes は、分けた出力の入口の types.go: 内側の型の別名と、effect の定数（Requirement.GO_REQ2 の「内側のフォルダと入口」の再公開の表）。コメントは定義と同じ。再公開するものがなければ nil。
+// toDef なら、定義のパッケージの types.go: 型のパッケージの再公開（型のパッケージを分ける出力だけ）。
 func (e *emitter) genReexportTypes(toDef bool) *fileGen {
 	f := e.newFile(fileTypes, toDef)
 	var inner string

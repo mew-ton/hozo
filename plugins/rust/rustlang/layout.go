@@ -11,11 +11,10 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、出力の置き場の規則（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ2 の「モジュールとパス」「ファイル」
-// 「相乗りのファイル」）と、それを作れない設定を断る決まり（Requirement.RUST_REQ17、Requirement.RUST_REQ20）。
+// このファイルは、出力の置き場の規則（RUST_REQ2）と、それを作れない設定を断る決まり（Requirement.RUST_REQ17、Requirement.RUST_REQ20）。
 
 // OptionSourceDir と OptionCrate は、トランスパイラ rust へのオプションのキー（Requirement.RUST_REQ19）。DefaultSourceDir は、source_dir の
-// 既定の値。crate に既定の値はない（別のクレートから型を指されるときだけ要る。決定 RUST_ADR5）。
+// 既定の値。crate に既定の値はない（別のクレートから型を指されるときだけ要る）。
 const (
 	OptionSourceDir  = "source_dir"
 	OptionCrate      = "crate"
@@ -256,7 +255,7 @@ func layoutOf(namespace string, cfg ir.NamespaceConfig, names bool) (*Layout, er
 // その *Error を errors.Join したものを、両方返す。
 func LayoutOf(view *ir.View) (*Layout, error) { return layoutOf(view.Viewer, view.Config, true) }
 
-// HomeOf は、view の単位 U から見た、別の名前空間 namespace の型の置き場（main/spec/config.hozo「型の置き場」）: U 自身が namespace を
+// HomeOf は、view の単位 U から見た、別の名前空間 namespace の型の置き場: U 自身が namespace を
 // 出力するならその出力、そうでなければ、基底が同じで、namespace を出力する最初の単位の出力。なければ ErrNoHome。置き場の設定から
 // 置き場を作れなければ、*Error。
 func HomeOf(view *ir.View, namespace string) (*Layout, error) {
@@ -284,8 +283,7 @@ func HomeOf(view *ir.View, namespace string) (*Layout, error) {
 	return l, nil
 }
 
-// HomeOfDecl は、view の単位 U から見た、名前空間 namespace の宣言 d の型の置き場（Requirement.RUST_REQ2 の「モジュールとパス」。
-// 決定 RUST_ADR84）。d が、別のプロジェクトから読んだ宣言（project を持つ）なら、相手の単位の出力: Program.projects[i].namespaces[namespace]
+// HomeOfDecl は、view の単位 U から見た、名前空間 namespace の宣言 d の型の置き場（Requirement.RUST_REQ2 の「モジュールとパス」）。d が、別のプロジェクトから読んだ宣言（project を持つ）なら、相手の単位の出力: Program.projects[i].namespaces[namespace]
 // のうち、基底が U と同じ、最初の単位。その SourceDir は、相手の source_dir（相手のルートからの相対パス）を、Program.projects[i].dir と
 // つないだ、読む側のルートからのパス。そうでなければ HomeOf。なければ ErrNoHome。置き場の設定から置き場を作れなければ、*Error。
 func HomeOfDecl(view *ir.View, namespace string, d ir.Decl) (*Layout, error) {
@@ -332,9 +330,9 @@ func HomeOfDecl(view *ir.View, namespace string, d ir.Decl) (*Layout, error) {
 // Path は、出力のパス: `crate` に、モジュールの名前を `::` でつないだもの（`crate::generated::shop`）。自分のクレートの中から書く形。
 func (l *Layout) Path() string { return "crate::" + strings.Join(l.Modules, "::") }
 
-// PathFrom は、出力 from のファイルから書く、この出力のパス（Requirement.RUST_REQ2 の「モジュールとパス」。決定 RUST_ADR5）。
+// PathFrom は、出力 from のファイルから書く、この出力のパス（Requirement.RUST_REQ2 の「モジュールとパス」）。
 // 同じクレート（source_dir が同じ）なら Path。別のクレートなら、この出力の Crate で始まるパス（`hozo_common::generated::common`）。
-// この出力が、別のプロジェクトの単位のものでも、同じ（SourceDir は、どちらも、読む側のルートからのパス。決定 RUST_ADR84）。
+// この出力が、別のプロジェクトの単位のものでも、同じ（SourceDir は、どちらも、読む側のルートからのパス）。
 // 次のときは、書けない（*Error。RUST_REQ20）: 別のクレートで、この出力に Crate がない。別のクレートなのに、Crate が from と同じ。
 // 同じクレートなのに、Crate が from と違う（どちらも書いたとき）。
 func (l *Layout) PathFrom(from *Layout) (string, error) {

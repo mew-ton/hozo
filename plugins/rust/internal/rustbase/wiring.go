@@ -9,7 +9,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは wiring.rs（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8）: `impl Impl` 一つに、単位の対象の配線の本体を、
+// このファイルは wiring.rs（RUST_REQ8）: `impl Impl` 一つに、単位の対象の配線の本体を、
 // 宣言順に。文は、このファイル。値と、型をそろえる式は、values.go。match は、match.go。まだ実装していない書き方（一覧の持ち主は
 // unimplemented.go）は、コード RUST-INTERNAL で断る。例外を受ける文（try … catch、受けた例外の match と値）は、try.go。形を持たない try と、
 // 型を unknown にそろえる式は、RUST_REQ22。
@@ -64,20 +64,19 @@ type wiringBody struct {
 	// taken は、途中の値の名前 v<n> が避ける名前（Requirement.RUST_REQ8 の「名前」）。nextTemp は、次の n。
 	taken    map[string]bool
 	nextTemp int
-	// states は、いまの文の前で読んだ状態（状態の FQN → 読んだ値の Rust の名前。同「状態の参照」）。pinned は、外側の match が、対象として
+	// states は、いまの文の前で読んだ状態（状態の FQN → 読んだ値の Rust の名前）。pinned は、外側の match が、対象として
 	// 読んだ状態: そのアームの中では、読み直さず、その値を使う。
 	states map[string]string
 	pinned map[string]string
-	// avoid は、いま読む状態の値を使う、match のアームの中の、val と for の変数と、受けた例外の名前の Rust の名前（同「状態の参照」:
-	// 読んだ値の名前は、これも避ける）。
+	// avoid は、いま読む状態の値を使う、match のアームの中の、val と for の変数と、受けた例外の名前の Rust の名前（読んだ値の名前は、これも避ける）。
 	avoid map[string]bool
-	// narrowings は、いま書いている match のアームの中での、対象の置き換え（外側のアームが、先。同「絞り込んだ値」）。
+	// narrowings は、いま書いている match のアームの中での、対象の置き換え（外側のアームが、先）。
 	narrowings []narrowing
 	// where は、いま書いている値の位置（診断に書く）。
 	where string
 	// closures は、いま書いている位置を囲む、try のブロックのクロージャの数（Requirement.RUST_REQ8 の「例外を受ける文」）。
 	closures int
-	// hoisted は、いま書いている文（か、アームの本体の式）の、すぐ前に置く行: 受けた例外の値を受ける let（同「受けた例外の値」）。
+	// hoisted は、いま書いている文（か、アームの本体の式）の、すぐ前に置く行: 受けた例外の値を受ける let。
 	hoisted []string
 }
 
@@ -99,7 +98,7 @@ func (e *emitter) body(o *ir.Op) string {
 	return second.run()
 }
 
-// run は、本体を一度書く。本体が読まない引数は、頭に、引数の順に `let _ = &<引数>;`（同「名前」）。戻り値のない配線は、最後に `Ok(())`。
+// run は、本体を一度書く。本体が読まない引数は、頭に、引数の順に `let _ = &<引数>;`。戻り値のない配線は、最後に `Ok(())`。
 func (w *wiringBody) run() string {
 	w.read = map[int]int{}
 	w.taken = map[string]bool{}
@@ -236,8 +235,8 @@ func (w *wiringBody) nested(stmts []ir.Statement) []string {
 	return indent(lines, "    ")
 }
 
-// statement は、文 st の行（Requirement.RUST_REQ8 の「文」の表）。使う状態は、文の前で読む（同「状態の参照」）。文が読む、受けた例外の
-// 値の let は、その後ろで、文の前（同「受けた例外の値」）。
+// statement は、文 st の行（Requirement.RUST_REQ8 の「文」の表）。使う状態は、文の前で読む。文が読む、受けた例外の
+// 値の let は、その後ろで、文の前。
 func (w *wiringBody) statement(st ir.Statement) (lines []string, ends bool) {
 	reads := w.readStates(st)
 	var own []string
@@ -731,7 +730,7 @@ func (e *emitter) stateUnit(fqn string) *unit {
 	return nil
 }
 
-// directParams は、状態 st の、形で決まる命令 op の引数（main/spec/check.hozo「直に呼ぶ組み込みの効果」の表）: 値を取る操作は、状態の
+// directParams は、状態 st の、形で決まる命令 op の引数: 値を取る操作は、状態の
 // 要素の型の value 一つ。nullable の delete は、なし。
 func directParams(st *ir.State, op ir.Operation) []ir.OpParam {
 	if op == ir.OpDelete && st.Shape == ir.StateNullable {

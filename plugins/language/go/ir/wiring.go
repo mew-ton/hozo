@@ -2,7 +2,7 @@ package ir
 
 // このファイルは、配線（文、式、呼び出し、match）を、辿る関数と、読む補助。
 
-// WalkStatements は、文を、辿る順に、fn に渡す（main/spec/check.hozo「Sig(O, v)」の手順 0）: 書いた順で、中のブロックにも入る。
+// WalkStatements は、文を、辿る順に、fn に渡す: 書いた順で、中のブロックにも入る。
 // for は、文そのものの後に、ブロックの文を上から。disjoint は、文そのものの後に、アームを書いた順に、アームの中の文を上から。
 // try は、文そのものの後に、try のブロックの文、catch のブロックの文の順。match（文の式の match。値を返すアームの値の式の match も）は、
 // 文そのものの後に、アームを書いた順に、アームのブロックの文を上から。値を返すアームのブロックの値の式は、ブロックの最後の文として、
@@ -31,7 +31,7 @@ func WalkStatements(stmts []Statement, fn func(st Statement)) {
 	}
 }
 
-// ArmValueStmt は、値を返す match のアームのブロックの、値の式（BlockBody.value。main/spec/check.hozo「値を返すアーム」）を、
+// ArmValueStmt は、値を返す match のアームのブロックの、値の式（BlockBody.value）を、
 // 辿るときに、ブロックの最後の文として渡すためのもの。IR の文ではない（JSON には、出てこない）。Span は、そのアームの位置。
 type ArmValueStmt struct {
 	Expr Expr
@@ -98,7 +98,7 @@ func StatementExpr(st Statement) (expr Expr, ok bool) {
 	return nil, false
 }
 
-// DirectEffectParam は、直に呼ぶ組み込みの効果の、値を取る操作の引数名（plugins/language/spec/ir-spec.hozo「配線」の Call の args）。
+// DirectEffectParam は、直に呼ぶ組み込みの効果の、値を取る操作の引数名。
 const DirectEffectParam = "value"
 
 // CalledOp は呼び出し先が op なら、その FQN。read か効果の呼び出し（と、解決できなかった呼び出し）なら ""。

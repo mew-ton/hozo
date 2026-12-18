@@ -9,8 +9,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、配線の本体の値（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8 の「値」）: Atom を Rust の式にする規則、型をそろえる式、
-// union に入れる値、リテラルの型のフィールド、省略可能を通るパス。式は、どの位置に置いても同じ形になる（決定 RUST_ADR8）。
+// このファイルは、配線の本体の値（RUST_REQ8）: Atom を Rust の式にする規則、型をそろえる式、
+// union に入れる値、リテラルの型のフィールド、省略可能を通るパス。式は、どの位置に置いても同じ形になる。
 
 // value は、書いている途中の式一つ。
 type value struct {
@@ -24,9 +24,9 @@ type value struct {
 	coalesce bool
 	// detached は、頭の名前を読まない式（リテラルの型のフィールドを読む式は、そのリテラルの式）。
 	detached bool
-	// boxref は、Box の中の値を束ねた名前（`&Box<T>`。同「絞り込んだ値」）: match の対象と、.as_ref() の受け手では、Box を外して書く。
+	// boxref は、Box の中の値を束ねた名前（`&Box<T>`）: match の対象と、.as_ref() の受け手では、Box を外して書く。
 	boxref bool
-	// through は、省略可能を通るパスの式（値を作る式。同「省略可能を通るパス」）: match の対象にするときは、先に、名前に受ける。
+	// through は、省略可能を通るパスの式（値を作る式）: match の対象にするときは、先に、名前に受ける。
 	through bool
 }
 
@@ -93,7 +93,7 @@ func (w *wiringBody) position(t ir.Type, boxed bool) string {
 	return w.rtype(t)
 }
 
-// own は、式 v を、値を置く位置に書く式（同「写す」）: 名前とパスは `<<型>>::clone(&<式>)`。ほかは、もう、値。
+// own は、式 v を、値を置く位置に書く式: 名前とパスは `<<型>>::clone(&<式>)`。ほかは、もう、値。
 func (w *wiringBody) own(v value) string {
 	if v.place {
 		return "<" + w.position(v.typ, v.boxed) + ">::clone(&" + v.code + ")"
@@ -101,7 +101,7 @@ func (w *wiringBody) own(v value) string {
 	return v.code
 }
 
-// literal は、リテラル l の式（同「値」の literal）。float は、当てはめる型が float（整数のリテラルを、小数の形で書く）。
+// literal は、リテラル l の式。float は、当てはめる型が float（整数のリテラルを、小数の形で書く）。
 func literal(l ir.Literal, float bool) string {
 	switch x := l.(type) {
 	case ir.StringLiteral:
@@ -155,7 +155,7 @@ func isFloat(t ir.Type) bool {
 }
 
 // value は、値 a を、型 to の位置に置く式（その位置の Rust の型の、値）。boxed は、その位置が、型の輪の中の、省略可能なフィールド。
-// arm は、その位置が、union に入れる位置なら、そのアーム（同「union に入れる」）。
+// arm は、その位置が、union に入れる位置なら、そのアーム。
 func (w *wiringBody) value(a ir.Atom, to ir.Type, boxed bool, arm *ir.ArmRef) string {
 	if arm != nil {
 		return w.inArm(arm, to, boxed, func(armType ir.Type) string { return w.value(a, armType, false, nil) })
@@ -174,7 +174,7 @@ func (w *wiringBody) from(v value, to ir.Type, boxed bool, arm *ir.ArmRef) strin
 	return w.align(v, to, boxed)
 }
 
-// argument は、値 a を、型 to の引数に渡す式（`&` から。同「写す」: `&` のすぐ後ろが、名前かパスなら、写さない）。
+// argument は、値 a を、型 to の引数に渡す式（`&` から。`&` のすぐ後ろが、名前かパスなら、写さない）。
 func (w *wiringBody) argument(a ir.Atom, to ir.Type, arm *ir.ArmRef) string {
 	if arm != nil {
 		return "&" + w.value(a, to, false, arm)
@@ -211,7 +211,7 @@ func (w *wiringBody) scalar(t ir.Type) *ir.Scalar {
 	return sc
 }
 
-// inArm は、アーム arm の型の式（inner が、アームの型を当てはめる型にして書く）を、ヴァリアントで包んだ式（同「union に入れる」）:
+// inArm は、アーム arm の型の式（inner が、アームの型を当てはめる型にして書く）を、ヴァリアントで包んだ式:
 // `<Union>::<アーム>(<式>)`。型の輪の中のアームは Box::new で包み、リテラルの型のアームは、式を書かない。位置の型 to が、省略可能なら、
 // さらに Some で包む。
 func (w *wiringBody) inArm(arm *ir.ArmRef, to ir.Type, boxed bool, inner func(armType ir.Type) string) string {
@@ -247,7 +247,7 @@ func (w *wiringBody) inArm(arm *ir.ArmRef, to ir.Type, boxed bool, inner func(ar
 	return code
 }
 
-// align は、式 v を、型 to の位置の値にする式（同「型をそろえる」の表）。Rust の型が同じなら、写すだけ。
+// align は、式 v を、型 to の位置の値にする式。Rust の型が同じなら、写すだけ。
 func (w *wiringBody) align(v value, to ir.Type, boxed bool) string {
 	if alignsToUnknown(v.typ, to) {
 		w.noForm(v.typ, to)
@@ -303,7 +303,7 @@ func (w *wiringBody) align(v value, to ir.Type, boxed bool) string {
 	return "()"
 }
 
-// atom は、値 a の式と、その型（同「値」の表）。hint は、当てはめる型（リテラル、レコード、並びが、読む）。none は、ここに来ない
+// atom は、値 a の式と、その型。hint は、当てはめる型（リテラル、レコード、並びが、読む）。none は、ここに来ない
 // （value と argument が、先に書く）。
 func (w *wiringBody) atom(a ir.Atom, hint ir.Type) value {
 	switch x := a.(type) {
@@ -392,7 +392,7 @@ func (w *wiringBody) atom(a ir.Atom, hint ir.Type) value {
 	return value{code: "()"}
 }
 
-// path は、式 v から、フィールドのパス path を辿った式（同「値」の name のパス、「リテラルの型のフィールド」、「省略可能を通るパス」）。
+// path は、式 v から、フィールドのパス path を辿った式。
 // v.detached は、ここまでの式が、頭の名前を読んでいないこと（呼ぶ側が、真で渡す）: 戻り値の detached は、辿った先が、頭の名前を
 // 読まない式（リテラルの型のフィールド）になったこと。float は、当てはめる型が float（整数のリテラルの型のフィールドを、小数の形で書く）。
 func (w *wiringBody) path(v value, path []string, float bool) value {
@@ -441,7 +441,7 @@ func (w *wiringBody) path(v value, path []string, float bool) value {
 	return value{code: "()"}
 }
 
-// record は、レコードのリテラル r の式（同「値」の record）: 当てはめる model の構造体のリテラル。並びは model のフィールドの順で、
+// record は、レコードのリテラル r の式: 当てはめる model の構造体のリテラル。並びは model のフィールドの順で、
 // フィールドごとに、行を分ける。書かれていないフィールドは None。リテラルの型のフィールドは、書かない。
 func (w *wiringBody) record(r ir.RecordAtom, hint ir.Type) value {
 	t := innermost(hint)

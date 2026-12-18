@@ -11,7 +11,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
-// このファイルは、rust_valid.rs の中身（plugins/rust-valid/spec/rust-valid.hozo の Requirement.RUSTVALID_REQ2〜RUSTVALID_REQ5）。
+// このファイルは、rust_valid.rs の中身（Requirement.RUSTVALID_REQ2〜RUSTVALID_REQ5）。
 
 const (
 	validate = "hozo_runtime::Validate::validate"
@@ -91,7 +91,7 @@ func (g *generator) render(targets []target) string {
 		}
 	}
 	if len(r.patterns) > 0 {
-		// 正規表現を作れることのテスト（Requirement.RUSTVALID_REQ2。決定 RUSTVALID_ADR4）: Pattern は、初めて使うときに作るので、
+		// 正規表現を作れることのテスト（Requirement.RUSTVALID_REQ2）: Pattern は、初めて使うときに作るので、
 		// クレート regex の上限（大きさ、木の入れ子の深さ）を超える正規表現は、利用者の cargo test で、ここで落ちる
 		lines := []string{
 			"#[cfg(test)]",
@@ -113,7 +113,7 @@ func (g *generator) render(targets []target) string {
 	return b.String()
 }
 
-// typeName は、N の宣言 fqn の、基底の型の名前（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ3）。
+// typeName は、N の宣言 fqn の、基底の型の名前（RUST_REQ3）。
 func (r *renderer) typeName(fqn string) string { return rustlang.TypeName(fqn, r.g.view.Viewer) }
 
 // method は、基底の型 fqn に足す、確かめるメソッドの頭の二行（Requirement.RUSTVALID_REQ1。基底の Validate の impl が呼ぶ）。

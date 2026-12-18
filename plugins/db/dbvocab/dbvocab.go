@@ -1,11 +1,10 @@
-// Package dbvocab は、語彙 db（plugins/db/spec/db.hozo）の、言語にも保存先にも依らない読み解き（plugins/db/spec/requirements.hozo）。
+// Package dbvocab は、語彙 dbの、言語にも保存先にも依らない読み解き。
 //
 // 仕様（ir.Program）の名前空間一つから、表の状態、表の model の列、db のデコレータを付けた read と効果を読み、書いたものの
-// 整合の検査（DB_REQ*。同「診断」）を返す。しまい方（列に、どうしまうか）は、読まない: 語彙を出すプラグインが読む。読むのは、仕様だけ: 単位にも、言語にも、保存先にも、依らない。
+// 整合の検査（DB_REQ*）を返す。しまい方（列に、どうしまうか）は、読まない: 語彙を出すプラグインが読む。読むのは、仕様だけ: 単位にも、言語にも、保存先にも、依らない。
 //
 // 語彙のプラグイン db（plugins/db）は、ここの診断を、そのまま返す。db の語彙を出すプラグイン（plugins/go-sqlite）は、同じ
-// 読み解きの結果（Reading）から、出力を作る（決定 LANG_ADR57: 同じ読み解きを、語彙のプラグインと、
-// 言語のプラグインで、分け合うのは、ライブラリで行う）。
+// 読み解きの結果（Reading）から、出力を作る（同じ読み解きを、語彙のプラグインと、言語のプラグインで、分け合うのは、ライブラリで行う）。
 package dbvocab
 
 import (
@@ -21,7 +20,7 @@ import (
 // Namespace は、この語彙の名前空間（マニフェストの [read] の namespaces。plugins/db/hozo-plugin.toml）。
 const Namespace = "db"
 
-// 語彙のデコレータの FQN（plugins/db/spec/db.hozo）。
+// 語彙のデコレータの FQN。
 const (
 	Table       = "db.table"
 	Text        = "db.text"
@@ -46,7 +45,7 @@ const (
 	Transaction = "db.transaction"
 )
 
-// 診断の ID（plugins/db/spec/requirements.hozo）。
+// 診断の ID。
 const (
 	CodeElement     = "DB_REQ11" // @db.table の状態の要素の型が、model でないか、インデックスの model
 	CodeShape       = "DB_REQ12" // @db.table の状態の形が list でない
@@ -69,8 +68,8 @@ const (
 	CodeConflictExc = "DB_REQ29" // @db.conflict の例外が、効果の throws にないか、引数を持つ
 )
 
-// Column は列一つ: 表の model のフィールド一つ（plugins/db/spec/requirements.hozo）。しまい方（@db.text など）は、持たない:
-// 読むのは、語彙を出すトランスパイラ（同「しまい方」）。Model.Decl.Fields の、同じ位置のフィールドが、そのデコレータを持つ。
+// Column は列一つ: 表の model のフィールド一つ。しまい方（@db.text など）は、持たない:
+// 読むのは、語彙を出すトランスパイラ。Model.Decl.Fields の、同じ位置のフィールドが、そのデコレータを持つ。
 type Column struct {
 	// Name は、列の名前（= フィールドの名前）。Type は、フィールドの型（省略可能なら optional のまま）。
 	Name string
@@ -110,7 +109,7 @@ func (m *Model) Column(name string) *Column {
 	return nil
 }
 
-// TableState は、表の状態一つ（plugins/db/spec/requirements.hozo）: 表の名前は、状態の名前。
+// TableState は、表の状態一つ: 表の名前は、状態の名前。
 type TableState struct {
 	State *ir.State
 	Name  string
@@ -124,7 +123,7 @@ type Condition struct {
 	Literal ir.Literal  // @db.where のリテラル。引数の条件なら nil
 }
 
-// ReadDecl は、@db.find か @db.list を付けた read 一つと、そのデコレータの言うこと（plugins/db/spec/requirements.hozo）。
+// ReadDecl は、@db.find か @db.list を付けた read 一つと、そのデコレータの言うこと。
 type ReadDecl struct {
 	Decl *ir.Read
 	// Apps は、付いた db のデコレータ（@db.find / @db.list、@db.where、@db.latest の順。@db.where は一度だけ）。
@@ -139,7 +138,7 @@ type ReadDecl struct {
 	OK bool
 }
 
-// EffectDecl は、効果のデコレータ（@db.insert / @db.update / @db.delete）を、ちょうど一つ付けた効果と、その言うこと（plugins/db/spec/requirements.hozo）。
+// EffectDecl は、効果のデコレータ（@db.insert / @db.update / @db.delete）を、ちょうど一つ付けた効果と、その言うこと。
 type EffectDecl struct {
 	Decl *ir.Effect
 	// Kind は、ただ一つの効果のデコレータの FQN。
@@ -153,7 +152,7 @@ type EffectDecl struct {
 	OK bool
 }
 
-// Reading は、名前空間一つの読み解き（plugins/db/spec/requirements.hozoの N）。
+// Reading は、名前空間一つの読み解き。
 type Reading struct {
 	// Name は、名前空間 N の名前。
 	Name string
@@ -184,7 +183,7 @@ func (r *Reading) errorf(code, at, format string, args ...any) {
 	r.Errors = append(r.Errors, plugin.Diagnostic{Code: code, At: ir.Opt(at), Message: fmt.Sprintf(format, args...)})
 }
 
-// Check は、仕様 p の、すべての名前空間の読み解きの診断（DB_REQ*。plugins/db/spec/requirements.hozo）。順は、名前空間の IR の順、その中は
+// Check は、仕様 p の、すべての名前空間の読み解きの診断（DB_REQ*）。順は、名前空間の IR の順、その中は
 // ReadNamespace の順。同じ診断は、一度だけ。
 func Check(p *ir.Program) []plugin.Diagnostic {
 	if p == nil {
@@ -203,7 +202,7 @@ func Check(p *ir.Program) []plugin.Diagnostic {
 	return out
 }
 
-// ReadNamespace は、仕様 p の名前空間 name を読み解く（plugins/db/spec/requirements.hozo）。診断の順は、表の状態（宣言順。状態、その表の
+// ReadNamespace は、仕様 p の名前空間 name を読み解く。診断の順は、表の状態（宣言順。状態、その表の
 // model のフィールドの順）、@db.ref、read（宣言順）、効果（宣言順）。名前空間がなければ、空の読み解き。
 func ReadNamespace(p *ir.Program, name string) *Reading {
 	r := &Reading{
@@ -289,7 +288,7 @@ func short(fqn string) string {
 	return fqn
 }
 
-// display は、メッセージに書く、型（main/spec/grammar.hozo「型」の綴り）。
+// display は、メッセージに書く、型（綴り）。
 func display(t ir.Type) string {
 	if t == nil {
 		return ""
@@ -297,7 +296,7 @@ func display(t ir.Type) string {
 	return ir.Text(t)
 }
 
-// tables は、N の @db.table の付いた状態から、表の状態と、表の model を作る（plugins/db/spec/requirements.hozo）。形が list でなければ DB_REQ12、
+// tables は、N の @db.table の付いた状態から、表の状態と、表の model を作る。形が list でなければ DB_REQ12、
 // 要素の型が、フィールドを持つ model でなければ DB_REQ11。
 func (r *Reading) tables(ns *ir.Namespace) {
 	// perModel は、model の FQN → それを要素に持つ、@db.table の付いた N の状態の数（診断を返したものを含む。DB_REQ21 が重ねて出ないように）
@@ -348,7 +347,7 @@ func (r *Reading) tables(ns *ir.Namespace) {
 	r.refs(perModel)
 }
 
-// columns は、表の model m のフィールドから列を作る（plugins/db/spec/requirements.hozo）。しまい方のデコレータは、読まない。
+// columns は、表の model m のフィールドから列を作る。しまい方のデコレータは、読まない。
 func (r *Reading) columns(m *Model) {
 	for i := range m.Decl.Fields {
 		f := &m.Decl.Fields[i]
@@ -370,7 +369,7 @@ func (r *Reading) columns(m *Model) {
 	}
 }
 
-// ClassOf は、型 t（省略可能を外したもの）の種類（plugins/db/spec/requirements.hozoの、@db.where のリテラルを渡せる型）: 核の型の名前
+// ClassOf は、型 t（省略可能を外したもの）の種類（@db.where のリテラルを渡せる型）: 核の型の名前
 // （scalar は、元の核の型まで辿る）、"array"、"model"（インデックスの model を含む）。どれでもなければ ""。
 func ClassOf(p *ir.Program, t ir.Type) string {
 	for depth := 0; depth < 64 && p != nil; depth++ {
@@ -396,7 +395,7 @@ func ClassOf(p *ir.Program, t ir.Type) string {
 	return ""
 }
 
-// refs は、@db.ref(M2) の指す先（plugins/db/spec/requirements.hozo）: 要素の型が M2 の表の状態が N にちょうど一つあり、M2 が @db.key を
+// refs は、@db.ref(M2) の指す先: 要素の型が M2 の表の状態が N にちょうど一つあり、M2 が @db.key を
 // ちょうど一つ持つとき、その表のその列。そうでなければ DB_REQ21（位置は model）。perModel は、model を要素に持つ、@db.table の付いた
 // N の状態の数（診断を返して、表にならなかったものを含む）。
 func (r *Reading) refs(perModel map[string]int) {
@@ -455,8 +454,8 @@ func (r *Reading) columnOf(t *TableState, name, what, at string) *Column {
 	return nil
 }
 
-// paramConditions は、引数の条件（plugins/db/spec/requirements.hozoの @db.delete）: 引数ごとに、その名前の列が、引数の値と同じ。
-// 名前のフィールドがなければ DB_REQ14、型が列に合わなければ DB_REQ15（同「列と引数の型」）。
+// paramConditions は、引数の条件（@db.delete）: 引数ごとに、その名前の列が、引数の値と同じ。
+// 名前のフィールドがなければ DB_REQ14、型が列に合わなければ DB_REQ15。
 func (r *Reading) paramConditions(t *TableState, params []ir.OpParam, what, at string) []Condition {
 	var out []Condition
 	for i := range params {
@@ -479,7 +478,7 @@ func (r *Reading) paramConditions(t *TableState, params []ir.OpParam, what, at s
 }
 
 // reads は、N の read のうち、db のデコレータ（@db.find、@db.list、@db.where、@db.latest）を付けたものについて、宣言とデコレータの
-// 言うことを確かめる（plugins/db/spec/requirements.hozo）。どの診断も、位置は read。付けていない read は、見ない。
+// 言うことを確かめる。どの診断も、位置は read。付けていない read は、見ない。
 func (r *Reading) reads(ns *ir.Namespace) {
 	for _, d := range ns.Decls {
 		decl, ok := ir.As[ir.Read](d)
@@ -570,7 +569,7 @@ func (r *Reading) reads(ns *ir.Namespace) {
 	}
 }
 
-// single は、条件の列 cols が、model m の行を一つに決めるか（plugins/db/spec/requirements.hozoの 1 と 2）: m の @db.key のフィールドを
+// single は、条件の列 cols が、model m の行を一つに決めるか: m の @db.key のフィールドを
 // すべて含む（m が @db.key を一つ以上持つとき）か、@db.unique のフィールドを一つ以上含む。
 func single(m *Model, cols map[*Column]bool) bool {
 	keys := m.Keys()
@@ -589,8 +588,8 @@ func single(m *Model, cols map[*Column]bool) bool {
 	return false
 }
 
-// literalFits は、@db.where のリテラル lit を、列 c の型に渡せるか（plugins/db/spec/requirements.hozo）: 列のフィールドの型（scalar は元の
-// 核の型。省略可能は外して見る）に、main/spec/types.hozo「互換」の 10 で渡せる（整数のリテラルは float にも）。
+// literalFits は、@db.where のリテラル lit を、列 c の型に渡せるか: 列のフィールドの型（scalar は元の
+// 核の型。省略可能は外して見る）に、型互換規則で渡せる（整数のリテラルは float にも）。
 func (r *Reading) literalFits(lit ir.Literal, c *Column) bool {
 	class := r.columnClass(c)
 	switch lit.(type) {
@@ -629,7 +628,7 @@ func (r *Reading) literalHint(c *Column) string {
 	return "この型の列に渡せるリテラルはない"
 }
 
-// LiteralText は、リテラル lit の、仕様での書き方（main/spec/grammar.hozo「リテラル」）。診断のメッセージと、生成するコードのコメントに書く。
+// LiteralText は、リテラル lit の、仕様での書き方。診断のメッセージと、生成するコードのコメントに書く。
 // IR が持つのは値なので、値から書き直す: 文字列は `"…"`（`"` と `\` と改行などはエスケープ）、整数は 10 進、小数は、いつも小数点を持つ形。
 func LiteralText(lit ir.Literal) string {
 	switch l := lit.(type) {
@@ -672,7 +671,7 @@ func LiteralText(lit ir.Literal) string {
 }
 
 // effects は、N の効果のうち、db の効果のデコレータ（@db.insert / @db.update / @db.delete、@db.conflict）を付けたものについて、
-// 宣言とデコレータの言うことを確かめる（plugins/db/spec/requirements.hozo）。どの診断も、位置は効果。
+// 宣言とデコレータの言うことを確かめる。どの診断も、位置は効果。
 func (r *Reading) effects(ns *ir.Namespace) {
 	for _, d := range ns.Decls {
 		decl, ok := ir.As[ir.Effect](d)
@@ -791,7 +790,7 @@ func narrowedParams(e *ir.Effect) string {
 	return strings.Join(parts, "、")
 }
 
-// conflict は、効果 x の @db.conflict（conflicts は、その適用。なければ空）を確かめ、x.Conflict を決める（plugins/db/spec/requirements.hozo）。
+// conflict は、効果 x の @db.conflict（conflicts は、その適用。なければ空）を確かめ、x.Conflict を決める。
 // DB_REQ29: 名指しした例外が、効果の throws にないか、引数を持つ。
 func (r *Reading) conflict(x *EffectDecl, conflicts []ir.Application) {
 	if len(conflicts) == 0 {

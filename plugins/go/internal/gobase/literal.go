@@ -6,15 +6,15 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// checkLiteralTypes は plugins/go/spec/go.hozo の Requirement.GO_REQ23: 名前空間 N の宣言が、基底が、まだ Go の形を持たない、リテラルの型の
+// checkLiteralTypes は GO_REQ23: 名前空間 N の宣言が、基底が、まだ Go の形を持たない、リテラルの型の
 // 使い方をしていれば、その宣言を断る。形を当て推量して、コードを出さない。断るのは、次の二つ。
 //
 //   - リテラルの型（ir.LiteralType）を、Go の形のない位置に使う: op・read・効果・デコレータの引数と戻り値、例外の引数、状態の型、
 //     optional と array の中、インデックスの model のキーと値、分類の対象。
 //   - literal の絞り込み（ir.NarrowLiteral）を持つ分類の対象が、型 boolean か boolean? の値でない（状態の分類）。
 //
-// 断らないのは、Go の形のあるもの: model のフィールドの型そのもの（同「model」）、union のアームの型そのもの（同「union」）、
-// 分類のケースの as の型（同「match」。型を作らない）。配線の本体の中の型は、見ない。
+// 断らないのは、Go の形のあるもの: model のフィールドの型そのもの、union のアームの型そのもの、
+// 分類のケースの as の型（型を作らない）。配線の本体の中の型は、見ない。
 func (e *emitter) checkLiteralTypes() {
 	const tail = "。トランスパイラ go は、まだ、その Go の形を持たない"
 	for _, d := range e.ns.Decls {

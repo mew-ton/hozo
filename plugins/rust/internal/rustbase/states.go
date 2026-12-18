@@ -8,7 +8,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは states.rs（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「状態の単位」）: 基底の状態と、述語で決まる状態の分類
+// このファイルは states.rs（RUST_REQ7）: 基底の状態と、述語で決まる状態の分類
 // ごとに、trait `<状態>State`（宣言順）。基底の状態の単位のメソッドは、形で決まる問い合わせ、形で決まる命令（配線が直に呼ぶものだけ）、read（宣言順）、効果（宣言順）。状態の分類の
 // 単位のメソッドは、ケースごとの述語（宣言順）、効果（宣言順）。メソッドの間は、空けない（同 Requirement.RUST_REQ2 の「整形」）。
 // 入口の確かめを持つ単位は、trait のすぐ後ろに、包む型（genChecked）。
@@ -237,7 +237,7 @@ func (e *emitter) caseCheck(u *unit, x *ir.Effect, p ir.OpParam, ct ir.CaseType,
 			field = c.field
 		}
 	}
-	// 判定の関数に渡す値は、引数そのもの。分類の対象の型が optional(T) で、引数の型が &T なら、&Some(<<T>>::clone(<引数>))（決定 RUST_ADR20）
+	// 判定の関数に渡す値は、引数そのもの。分類の対象の型が optional(T) で、引数の型が &T なら、&Some(<<T>>::clone(<引数>))
 	value := rustlang.Ident(p.Name)
 	if _, optional := cl.SubjectType().(ir.OptionalType); optional {
 		if _, same := stripCase(p.Type).(ir.OptionalType); !same {

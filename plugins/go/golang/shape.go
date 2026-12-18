@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// Place は op の置き場（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「op の置き場」の表の 1〜3）: N の op の実装が、どこにあるか。
+// Place は op の置き場（GO_REQ7）: N の op の実装が、どこにあるか。
 // op は、関数の枠だけを作る。状態に触れるのは read と効果（どちらも状態の単位のメソッド）で、op ではないので、置き場は三つだけ。
 type Place int
 
@@ -21,7 +21,7 @@ const (
 	Leaf
 )
 
-// Shape は、一つの出力 (U, N) の、op と、実装を受け取る口のすべて（plugins/go/spec/go.hozo の Requirement.GO_REQ1、Requirement.GO_REQ7、Requirement.GO_REQ10）。
+// Shape は、一つの出力 (U, N) の、op と、実装を受け取る口のすべて（GO_REQ1、Requirement.GO_REQ7、Requirement.GO_REQ10）。
 // 基底も相乗りも、ShapeOf の同じ値から名前と並びを求める。
 type Shape struct {
 	// Ops は N の op: 単位の対象の op と、単位の対象の配線が呼ぶ、単位の対象でない N の op（本体のない op として出すもの）。宣言順。
@@ -43,8 +43,8 @@ type Shape struct {
 	New []Param
 }
 
-// OpShape は N の op 一つの形（plugins/go/spec/go.hozo の Requirement.GO_REQ6、Requirement.GO_REQ7 の「op の置き場」、Requirement.GO_REQ10）。メソッドは、どの op も、最初の引数に
-// ctx context.Context を取り、最後の戻り値に error を返す（同「op の形」）ので、それを言うフィールドは持たない。
+// OpShape は N の op 一つの形（GO_REQ6、Requirement.GO_REQ7 の「op の置き場」、Requirement.GO_REQ10）。メソッドは、どの op も、最初の引数に
+// ctx context.Context を取り、最後の戻り値に error を返すので、それを言うフィールドは持たない。
 type OpShape struct {
 	// FQN は op の FQN。Method はメソッドの名前（op 名を先頭大文字にしたもの）。
 	FQN, Method string
@@ -55,16 +55,16 @@ type OpShape struct {
 	// Seams は、この op の継ぎ目のデコレータの FQN（書かれた順。先頭が最も外側）。空なら継ぎ目を持たない。
 	Seams []string
 	// Layers は、この op の中身を包むデコレータ（書かれた順。先頭が最も外側）: 継ぎ目のデコレータ（Seams と同じもの）と、
-	// 本体のあるデコレータ（plugins/go/spec/go.hozo の Requirement.GO_REQ11）。空なら、op は一層。
+	// 本体のあるデコレータ（GO_REQ11）。空なら、op は一層。
 	Layers []Layer
 	// Body は、包むデコレータを持ち、基底が中身を出す op（Wiring と Never）の、中身のメソッドの名前（`loginBody`）。それ以外は ""。
 	Body string
-	// Calls は、Leaves のメソッドが、呼べる相手の口 `<Op>Calls` を受け取るか（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）:
+	// Calls は、Leaves のメソッドが、呼べる相手の口 `<Op>Calls` を受け取るか（GO_REQ7）:
 	// 単位の対象の、本体のない op で、Op.calls が空でないもの。単位の対象でない calls の op は、口を取らない、ふつうの葉。
 	Calls bool
 }
 
-// Layer は、op の中身を包むデコレータ一つ（plugins/go/spec/go.hozo の Requirement.GO_REQ10、Requirement.GO_REQ11）。
+// Layer は、op の中身を包むデコレータ一つ（GO_REQ10、Requirement.GO_REQ11）。
 type Layer struct {
 	// Decorator はデコレータの FQN（名前付きのデコレータは、汎用の側）。
 	Decorator string
@@ -76,7 +76,7 @@ type Layer struct {
 	Args []ir.Arg
 }
 
-// StateUnit は状態の単位一つ（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「状態の単位」）: インターフェース `<状態>State`。その状態に触れるもののすべて。
+// StateUnit は状態の単位一つ（GO_REQ7）: インターフェース `<状態>State`。その状態に触れるもののすべて。
 // メソッドの並びは、形で決まる問い合わせ（基底の状態。Shape から決まる IsEmpty / Get）か、ケースごとの述語（状態の分類。Predicates）、
 // 形で決まる命令（Builtins）、read（Reads）、効果（Effects）。どれも ctx を取り、error を返す。
 type StateUnit struct {
@@ -90,14 +90,14 @@ type StateUnit struct {
 	// Reads は、この状態を読む read（Read.state が、この状態）の FQN。N の read のすべてを、配線が呼んでいるかによらず、宣言順に。
 	// メソッドの名前は MethodName、形は ReadSignature。状態の分類なら空（read の宛先は、基底の状態）。
 	Reads []string
-	// Effects は、この単位を宛先にする効果の FQN（同「状態の単位」の「効果の宛先の単位」）。N の効果のすべてを、配線が呼んでいるかに
+	// Effects は、この単位を宛先にする効果の FQN。N の効果のすべてを、配線が呼んでいるかに
 	// よらず、宣言順に。メソッドの名前は MethodName、形は EffectSignature。
 	Effects []string
 	// Predicates は、状態の分類のケースごとの述語のケース名（宣言順。default は持たない）。基底の状態なら空。
 	Predicates []string
 }
 
-// Dep は別の名前空間の口一つ（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「別の名前空間の op」）: インターフェース `<M>Ops`。
+// Dep は別の名前空間の口一つ（GO_REQ7）: インターフェース `<M>Ops`。
 type Dep struct {
 	// Namespace は名前空間 M の FQN。TypeName はインターフェースの名前、Param は New の引数の名前。
 	Namespace, TypeName, Param string
@@ -105,7 +105,7 @@ type Dep struct {
 	Ops []string
 }
 
-// Seam は継ぎ目一つ（plugins/go/spec/go.hozo の Requirement.GO_REQ10 の「Seams」）: op の FQN、デコレータの FQN、それを宣言したトランスパイラ
+// Seam は継ぎ目一つ（GO_REQ10）: op の FQN、デコレータの FQN、それを宣言したトランスパイラ
 // （View.config.seams の値）、Seams のメソッドの名前。
 type Seam struct {
 	Op, Decorator, Transpiler, Method string
@@ -126,7 +126,7 @@ func ShapeOf(view *ir.View) *Shape {
 	return shapeOf(&view.Program, view.Viewer, fileSet(view.Files), view.Config.Seams)
 }
 
-// shapeOf は ShapeOf の中身。inUnit は、N の op が単位の対象か（main/spec/config.hozo「in」）、seams は単位の継ぎ目。
+// shapeOf は ShapeOf の中身。inUnit は、N の op が単位の対象か、seams は単位の継ぎ目。
 func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[string]string) *Shape {
 	s := &Shape{}
 	if p == nil {
@@ -152,7 +152,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 	depOps := map[string]map[string]bool{}         // 別の名前空間 → 呼ぶ op
 	builtins := map[string]map[ir.Operation]bool{} // 基底の状態 → 直に呼ぶ操作
 	classifies := map[string]bool{}
-	// 単位の対象の calls の op が calls に書いた相手も、配線が呼ぶものと同じに数える（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）
+	// 単位の対象の calls の op が calls に書いた相手も、配線が呼ぶものと同じに数える（GO_REQ7）
 	for _, d := range ns.Decls {
 		o, ok := ir.As[ir.Op](d)
 		if !ok || !HasCallsPort(o, inUnit(o)) {
@@ -215,7 +215,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 			}
 		})
 	}
-	// 単位の対象の op に付いた、本体のあるデコレータの本体も、その op の配線として数える（main/spec/check.hozo「デコレータの本体」）
+	// 単位の対象の op に付いた、本体のあるデコレータの本体も、その op の配線として数える
 	for _, d := range ns.Decls {
 		o, ok := ir.As[ir.Op](d)
 		if !ok || !inUnit(o) || !Emitted(o) {
@@ -289,7 +289,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 		switch x := d.(type) {
 		case ir.Read:
 			if x.Implicit {
-				continue // implicit read fn は、何も出さない（plugins/go/spec/go.hozo の Requirement.GO_REQ1）
+				continue // implicit read fn は、何も出さない（GO_REQ1）
 			}
 			if i, ok := units[ir.Val(x.State)]; ok {
 				s.States[i].Reads = append(s.States[i].Reads, x.Name)
@@ -374,7 +374,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 		s.Deps = append(s.Deps, dep)
 	}
 
-	// New の引数（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「New」の表）。名前は、先に並んだ引数と当たらなくなるまで末尾に _ を足す
+	// New の引数（GO_REQ7）。名前は、先に並んだ引数と当たらなくなるまで末尾に _ を足す
 	// New の本体は、構造体 ops のリテラルを書く（`&ops{…}`）ので、引数に ops という名前を使わない
 	taken := map[string]bool{"ops": true}
 	hasInner := false
@@ -412,8 +412,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 	return s
 }
 
-// OpDecorator は、op に付いた適用が指すデコレータの宣言: 同じ FQN の宣言が二つ以上あれば（付け先の重ならない、同じ名前の宣言。
-// plugins/language/spec/ir-spec.hozo「decorator」）、付け先に op を持つもの。なければ、最初のもの。
+// OpDecorator は、op に付いた適用が指すデコレータの宣言: 同じ FQN の宣言が二つ以上あれば（付け先の重ならない、同じ名前の宣言）、付け先に op を持つもの。なければ、最初のもの。
 func OpDecorator(p *ir.Program, fqn string) (*ir.Decorator, bool) {
 	var first *ir.Decorator
 	if p == nil {
@@ -441,11 +440,11 @@ func OpDecorator(p *ir.Program, fqn string) (*ir.Decorator, bool) {
 	return first, first != nil
 }
 
-// Emitted は、op o を、基底が出すか（plugins/go/spec/go.hozo の Requirement.GO_REQ1 の「出力の対象」）: 核の印 extern の付いた op と、
+// Emitted は、op o を、基底が出すか（GO_REQ1）: 核の印 extern の付いた op と、
 // implicit fn は、何も出さない（`Ops`、`Leaves`、`<M>Ops` のどこにも、メソッドを持たない）。
 func Emitted(o *ir.Op) bool { return o != nil && o.Extern == nil && !o.Implicit }
 
-// HasCallsPort は、op o の Leaves のメソッドが、呼べる相手の口 `<Op>Calls` を受け取るか（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）:
+// HasCallsPort は、op o の Leaves のメソッドが、呼べる相手の口 `<Op>Calls` を受け取るか（GO_REQ7）:
 // 単位の対象（target）の、核の印 extern のない、本体のない op で、Op.calls が空でないもの。
 func HasCallsPort(o *ir.Op, target bool) bool {
 	return target && Emitted(o) && o.Body == nil && len(o.Calls) > 0
@@ -457,11 +456,11 @@ func CallsTypeName(opName string) string { return MethodName(opName) + "Calls" }
 // CallsImplName は、calls の op の口の実装の型の名前: op 名の先頭を小文字にして Calls を付けたもの。
 func CallsImplName(opName string) string { return lowerFirst(short(opName)) + "Calls" }
 
-// CallsParam は、Leaves のメソッドが口を受け取る引数の名前（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）。
-// op の引数の局所の名前は、calls にならない（calls は予約語。main/spec/grammar.hozo「予約語」）ので、当たらない。
+// CallsParam は、Leaves のメソッドが口を受け取る引数の名前（GO_REQ7）。
+// op の引数の局所の名前は、calls にならない（calls は予約語）ので、当たらない。
 const CallsParam = "calls"
 
-// CallsMethod は、口 `<Op>Calls` の、呼ぶ先 c のメソッドの名前（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）: op、read、効果は、
+// CallsMethod は、口 `<Op>Calls` の、呼ぶ先 c のメソッドの名前（GO_REQ7）: op、read、効果は、
 // 宣言の名前の先頭を大文字にしたもの（名前空間を付けない）。組み込みの効果は `<状態の名前><操作>`（`OrdersPost`）。
 func CallsMethod(c ir.Callee) string {
 	switch x := c.(type) {
@@ -480,7 +479,7 @@ func CallsMethod(c ir.Callee) string {
 	return ""
 }
 
-// CheckedParam は、効果の入口の確かめ一つ（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「効果の入口の確かめ」）: 引数 Param の値が、分類 Classify の
+// CheckedParam は、効果の入口の確かめ一つ（GO_REQ7）: 引数 Param の値が、分類 Classify の
 // ケース Cases（引数の型に書かれた順）の、どれかにあること。
 type CheckedParam struct {
 	// Param は引数の名前。Classify は分類の FQN。Cases は、引数の型が言うケース。
@@ -504,8 +503,7 @@ func CheckedParams(p *ir.Program, e *ir.Effect) []CheckedParam {
 }
 
 // PredicateNarrowing は、型 t が、そのまま、述語で決まる値の分類か op の分類で絞り込んだ型（`T on C.K`）なら、その分類の FQN と、
-// 型が言うケース。そうでなければ ok は false。基底が、判定関数 Classify<C> を呼んで確かめる所（効果の入口の確かめと、
-// 葉の op の戻り値の確かめ: plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「効果の入口の確かめ」、Requirement.GO_REQ12）が使う。
+// 型が言うケース。そうでなければ ok は false。基底が、判定関数 Classify<C> を呼んで確かめる所（効果の入口の確かめと、葉の op の戻り値の確かめ、GO_REQ7、Requirement.GO_REQ12）が使う。
 func PredicateNarrowing(p *ir.Program, t ir.Type) (classify string, cases []string, ok bool) {
 	c, isCase := t.(ir.CaseType)
 	if !isCase || p == nil {
@@ -521,16 +519,16 @@ func PredicateNarrowing(p *ir.Program, t ir.Type) (classify string, cases []stri
 	return cl.Name, c.Cases, true
 }
 
-// CheckedUnitName は、入口の確かめを持つ状態の単位を包む、非公開の型の名前（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「効果の入口の確かめ」）:
+// CheckedUnitName は、入口の確かめを持つ状態の単位を包む、非公開の型の名前（GO_REQ7）:
 // `checked<状態>State`。
 func CheckedUnitName(stateOrClassify string) string {
 	return "checked" + StateUnitName(stateOrClassify)
 }
 
-// builtinOrder は、形で決まる命令の並び（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「状態の単位」: Post、Put、Delete の順）。
+// builtinOrder は、形で決まる命令の並び（GO_REQ7: Post、Put、Delete の順）。
 var builtinOrder = []ir.Operation{ir.OpPost, ir.OpPut, ir.OpDelete}
 
-// place は op o の置き場（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「op の置き場」: 上から順に、最初に当たる行）。target は o が単位の対象か。
+// place は op o の置き場（GO_REQ7: 上から順に、最初に当たる行）。target は o が単位の対象か。
 // 読む状態と効果（デコレータが運ぶ Op.carried を含む）は、置き場を変えない: 状態に触れるのは read と効果で、op ではない。
 func place(o *ir.Op, target bool) Place {
 	switch {
@@ -542,7 +540,7 @@ func place(o *ir.Op, target bool) Place {
 	return Leaf // 3: 葉と、単位の対象でない配線（本体を出さず、人が実装する葉として扱う）
 }
 
-// effectUnit は、効果 e の宛先の単位（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「状態の単位」の「効果の宛先の単位」）: 組み込みの効果か、基底の状態の
+// effectUnit は、効果 e の宛先の単位（GO_REQ7）: 組み込みの効果か、基底の状態の
 // 遷移なら、その基底の状態。状態の分類の遷移なら、その分類が述語で決まるならその分類、型で決まるなら、その分類のただ一つの
 // 対象の状態。分からなければ ""。
 func effectUnit(p *ir.Program, e *ir.Effect) string {
@@ -565,7 +563,7 @@ func effectUnit(p *ir.Program, e *ir.Effect) string {
 	return ""
 }
 
-// Signature は、op のメソッドの引数と戻り値のテキスト（plugins/go/spec/go.hozo の Requirement.GO_REQ6）。形は op の宣言だけで決まり、
+// Signature は、op のメソッドの引数と戻り値のテキスト（GO_REQ6）。形は op の宣言だけで決まり、
 // どのインターフェースに現れても、どの名前空間から見ても同じ。純粋かどうか（Op.signature.pure）と、throws の有無は、見ない。
 //
 //   - 引数: いつも、最初に `ctx context.Context`。続けて Op.params の並びのまま `<局所の名前> <型>`。
@@ -581,22 +579,22 @@ func Signature(op *ir.Op, imports *Imports, reserved map[string]bool) (params, r
 	return unitParams(op.Params, imports, reserved), results
 }
 
-// ReadSignature は、read のメソッド（状態の単位の問い合わせ）の引数と戻り値のテキスト（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「状態の単位」）:
+// ReadSignature は、read のメソッド（状態の単位の問い合わせ）の引数と戻り値のテキスト（GO_REQ7）:
 // `ctx context.Context` と、Read.params の並びのまま `<局所の名前> <型>`、戻り値は `(<結果の型>, error)`。op と同じに、
 // いつも ctx を取り、error を返す。reserved は、局所の名前が避ける名前（LocalName）。
 func ReadSignature(r *ir.Read, imports *Imports, reserved map[string]bool) (params, results string) {
 	return unitParams(r.Params, imports, reserved), "(" + GoType(r.Returns, imports) + ", error)"
 }
 
-// EffectSignature は、効果のメソッド（状態の単位の命令）の引数と戻り値のテキスト（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「状態の単位」）:
+// EffectSignature は、効果のメソッド（状態の単位の命令）の引数と戻り値のテキスト（GO_REQ7）:
 // `ctx context.Context` と、Effect.params の並びのまま `<局所の名前> <型>`、戻り値は `error`。
 func EffectSignature(e *ir.Effect, imports *Imports, reserved map[string]bool) (params, results string) {
 	return unitParams(e.Params, imports, reserved), "error"
 }
 
 // BuiltinSignature は、形で決まる命令（直に呼ぶ組み込みの効果。状態 s の単位の Post / Put / Delete）の引数と戻り値のテキスト
-// （plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「状態の単位」）: `ctx context.Context[, value <状態の要素の型>]` と `error`。値を取るかどうかは、
-// main/spec/check.hozo「直に呼ぶ組み込みの効果」の表のとおり: 取らないのは delete だけ。引数の名前は、いつも value（ir.DirectEffectParam）。
+// （GO_REQ7）: `ctx context.Context[, value <状態の要素の型>]` と `error`。値を取るかどうかは、
+// 直に呼ぶ組み込み効果では、取らないのは delete だけ。引数の名前は、いつも value（ir.DirectEffectParam）。
 func BuiltinSignature(s *ir.State, operation string, imports *Imports) (params, results string) {
 	params = "ctx " + qualify(imports, "context", "context") + ".Context"
 	if BuiltinTakesValue(operation) {
@@ -605,8 +603,7 @@ func BuiltinSignature(s *ir.State, operation string, imports *Imports) (params, 
 	return params, "error"
 }
 
-// BuiltinTakesValue は、直に呼ぶ組み込みの効果の操作が、値（状態の要素の型の value 一つ）を取るか（main/spec/check.hozo
-// 「直に呼ぶ組み込みの効果」の表）: post と put は取り、delete は取らない。
+// BuiltinTakesValue は、直に呼ぶ組み込みの効果の操作が、値（状態の要素の型の value 一つ）を取るか: post と put は取り、delete は取らない。
 func BuiltinTakesValue(operation string) bool { return operation != ir.Text(ir.OpDelete) }
 
 // unitParams は、op のメソッドと、状態の単位のメソッド（read と効果）の引数のテキスト: ctx と、宣言の引数の並び。
@@ -618,7 +615,7 @@ func unitParams(ps []ir.OpParam, imports *Imports, reserved map[string]bool) str
 	return strings.Join(out, ", ")
 }
 
-// SeamSignature は、継ぎ目のメソッド（インターフェース Seams のメソッド）の引数と戻り値のテキスト（plugins/go/spec/go.hozo の Requirement.GO_REQ10 の「Seams」）:
+// SeamSignature は、継ぎ目のメソッド（インターフェース Seams のメソッド）の引数と戻り値のテキスト（GO_REQ10）:
 // 引数は、op の形の引数の後ろに `body func(<op の形の引数>) <op の形の戻り値>`、戻り値は op の形の戻り値。
 // body の関数の型には、引数の名前も書く。body という名前が op の引数の局所の名前と当たれば、当たらなくなるまで、
 // body の方の末尾に _ を足す。
@@ -632,7 +629,7 @@ func SeamSignature(op *ir.Op, imports *Imports, reserved map[string]bool) (param
 }
 
 // SeamBodyParam は、継ぎ目のメソッドの最後の引数（op の中身）の名前: `body`。op の引数の局所の名前と当たれば、当たらなくなるまで
-// 末尾に _ を足す（plugins/go/spec/go.hozo の Requirement.GO_REQ10 の「Seams」）。
+// 末尾に _ を足す（GO_REQ10）。
 func SeamBodyParam(op *ir.Op, reserved map[string]bool) string {
 	used := map[string]bool{"ctx": true}
 	for _, p := range op.Params {
@@ -677,7 +674,7 @@ func eachMatch(w *ir.Wiring, fn func(m *ir.Match)) {
 	})
 }
 
-// SeamDecorators は、デコレータのテストの口の対象（plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「デコレータのテストの口」）: s.Seams にメソッドを持つ
+// SeamDecorators は、デコレータのテストの口の対象（GO_REQ12）: s.Seams にメソッドを持つ
 // デコレータの FQN。並びは、s.Seams の中で、最初に出てくる順。
 func SeamDecorators(s *Shape) []string {
 	var out []string

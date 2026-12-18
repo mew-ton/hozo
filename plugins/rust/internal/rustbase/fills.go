@@ -13,7 +13,7 @@ const fillValidate = "validate"
 
 // validateFillers は、単位の、確かめる口を埋める相乗りのモジュールの名前（単位の transpilers の順。Requirement.RUST_REQ4 の
 // 「確かめる口」）。View.config.languageOptions の表が、鍵 fills（文字列の配列で、要素は "validate" だけ）のほかを持てば、マニフェストの
-// 誤りで、誤りを返す（診断にせず、異常終了する: plugins/language/spec/plugin-protocol.hozo「起動」の Crashed）。基底 self の表も、同じく確かめる。
+// 誤りで、誤りを返す（診断にせず、異常終了する）。基底 self の表も、同じく確かめる。
 func validateFillers(conf *ir.NamespaceConfig, self string) ([]string, error) {
 	names := make([]string, 0, len(conf.LanguageOptions))
 	for t := range conf.LanguageOptions {

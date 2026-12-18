@@ -11,12 +11,12 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは wiring.go（plugins/go/spec/go.hozo の Requirement.GO_REQ8）: 単位の対象の配線ごとに、ops のメソッドを一つ。
+// このファイルは wiring.go（GO_REQ8）: 単位の対象の配線ごとに、ops のメソッドを一つ。
 // 実行の順序は行の順で、並列にはしない。継ぎ目を持つ配線は、メソッドの名前が中身の名前（`loginBody`）になる。
 // 配線も、配線が呼ぶもの（op、read、効果、分類の判定関数）も、最初の引数に ctx を取り、最後の戻り値に error を返す
-// （同「op の形」）: 呼び出しには、いつも ctx を渡し、失敗は、いつも error で返す。panic は出さない。
+// : 呼び出しには、いつも ctx を渡し、失敗は、いつも error で返す。panic は出さない。
 
-// ptrHelper は、値をポインタにする補助（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」）。wiring.go が使っていれば、その末尾に一つだけ出す。
+// ptrHelper は、値をポインタにする補助（GO_REQ8）。wiring.go が使っていれば、その末尾に一つだけ出す。
 const ptrHelper = "func ptr[T any](v T) *T { return &v }\n"
 
 // genWiring は定義のパッケージの wiring.go。単位の対象の配線がなければ nil。
@@ -34,7 +34,7 @@ func (e *emitter) genWiring() *fileGen {
 			b := newBody(e, f, os)
 			b.gen()
 		}
-		// 本体のあるデコレータの外側（plugins/go/spec/go.hozo の Requirement.GO_REQ11）: 適用ごとに、メソッド一つ。書かれた順
+		// 本体のあるデコレータの外側（GO_REQ11）: 適用ごとに、メソッド一つ。書かれた順
 		for i, l := range os.Layers {
 			if l.Bodied {
 				e.genWrap(f, os, i)
@@ -65,7 +65,7 @@ func hasBodied(os golang.OpShape) bool {
 	return false
 }
 
-// wrapResult は、本体のあるデコレータの外側で、包んだ関数の呼び出しの結果を受ける val の名前（plugins/go/spec/go.hozo の Requirement.GO_REQ11）。
+// wrapResult は、本体のあるデコレータの外側で、包んだ関数の呼び出しの結果を受ける val の名前（GO_REQ11）。
 const wrapResult = "result"
 
 // wrapStatements は、デコレータの本体の文を、値を返す op の配線として書ける形に、直す: 包んだ関数の呼び出し（か、包んだ関数の呼び出しのアームを
@@ -105,7 +105,7 @@ func wrapStatements(stmts []ir.Statement, o *ir.Op) []ir.Statement {
 				expr, span = ir.MatchExpr{Match: x.Match}, x.Span
 			}
 		case ir.TryStmt:
-			// try { next(); … }: 結果の val を、try の前に、空で宣言し、try のブロックの中で入れる（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「例外を受ける文」）
+			// try { next(); … }: 結果の val を、try の前に、空で宣言し、try のブロックの中で入れる（GO_REQ8）
 			if len(x.Body) > 0 {
 				if cs, isCall := x.Body[0].(ir.CallStmt); isCall && cs.Call.IsProceed() {
 					body := append([]ir.Statement{ir.AssignStmt{Name: name, Expr: ir.CallExpr{Call: cs.Call}, Span: cs.Span}}, x.Body[1:]...)
@@ -132,7 +132,7 @@ func wrapStatements(stmts []ir.Statement, o *ir.Op) []ir.Statement {
 	return out
 }
 
-// genWrap は、op os に付いた、本体のあるデコレータ（os.Layers[i]）の外側のメソッド（plugins/go/spec/go.hozo の Requirement.GO_REQ11）。
+// genWrap は、op os に付いた、本体のあるデコレータ（os.Layers[i]）の外側のメソッド（GO_REQ11）。
 // 本体を、op の配線として書く。包んだ関数の呼び出し は、内側の層を、op の引数のまま呼ぶ。
 func (e *emitter) genWrap(f *fileGen, os golang.OpShape, i int) {
 	o := e.op(os.FQN)
@@ -195,7 +195,7 @@ type scope struct {
 	err    bool              // このブロックで、err を作る文（…, err := …）を、もう書いたか
 }
 
-// override は、match のアームの中の、絞り込まれた対象（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「絞り込んだ値」）。
+// override は、match のアームの中の、絞り込まれた対象（GO_REQ8）。
 type override struct {
 	name  string   // 対象が束縛か引数なら、その名前
 	state string   // 対象が状態なら、その FQN
@@ -241,7 +241,7 @@ type bodyGen struct {
 	taken     map[string]bool
 	overrides []override
 	// pinned は、今のアームの中で、読み直さない状態（FQN）: match が読んだ値を使う状態（対象の状態）と、枝の頭で読んだ、絞り込んだ状態
-	// （plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「状態の参照」。決定 GO_ADR23）。
+	// （GO_REQ8）。
 	pinned map[string]bool
 	vn, kn int
 
@@ -254,7 +254,7 @@ type bodyGen struct {
 	catches []catchVar
 }
 
-// catchVar は、catch のブロック一つ（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「例外を受ける文」）: 仕様の、受けた例外の名前（name）と、
+// catchVar は、catch のブロック一つ（GO_REQ8）: 仕様の、受けた例外の名前（name）と、
 // 受けた失敗の変数（err。error）、仕様の例外として取り出した変数（exc。runtime.Exception）。
 type catchVar struct {
 	name, err, exc string
@@ -315,7 +315,7 @@ func (b *bodyGen) line(s string) {
 }
 
 // needErr は、`x, err = <呼び出し>` の前に呼ぶ: err が、まだ、見えていなければ、`var err error` を置く
-// （plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「文」）。
+// （GO_REQ8）。
 func (b *bodyGen) needErr() {
 	for _, sc := range b.scopes {
 		if sc.err {
@@ -392,7 +392,7 @@ func (b *bodyGen) returnErr(errExpr string) {
 	b.terminated = true
 }
 
-// fail は失敗の扱い: `if err != nil { return <零値>, err }`（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「呼び出し」）。
+// fail は失敗の扱い: `if err != nil { return <零値>, err }`（GO_REQ8）。
 func (b *bodyGen) fail() {
 	b.line("if err != nil {")
 	b.depth++
@@ -480,8 +480,7 @@ func (b *bodyGen) sameGo(s, t ir.Type) bool { return b.e.goKey(s) == b.e.goKey(t
 func (b *bodyGen) fits(s, t ir.Type) bool { return b.sameGo(s, t) && b.e.present(s, t) == "" }
 
 // present は、型 from の値を、型 to の位置に置くとき、空の値を「なし」にしないために包む、パッケージ runtime の関数の名前
-// （plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の「型をそろえる」の、T → optional(T) で、T が array かインデックスの
-// model の行。決定 GO_ADR20）: to が optional(array) か、省略可能なインデックスの model で、from が省略可能でないとき。ほかは ""。
+// （Requirement.GO_REQ8 の「値」の「型をそろえる」の、T → optional(T) で、T が array かインデックスのmodel の行）: to が optional(array) か、省略可能なインデックスの model で、from が省略可能でないとき。ほかは ""。
 func (e *emitter) present(from, to ir.Type) string {
 	if from == nil || to == nil {
 		return ""
@@ -543,7 +542,7 @@ func (e *emitter) goKey(t ir.Type) string {
 	return ""
 }
 
-// assignable は、S の値を T の位置に渡せるか（main/spec/types.hozo「互換」の規則のうち、型どうしのもの）。match の型を決めるのに使う。
+// assignable は、S の値を T の位置に渡せるか（規則のうち、型どうしのもの）。match の型を決めるのに使う。
 func (e *emitter) assignable(s, t ir.Type) bool {
 	if s == nil || t == nil {
 		return false
@@ -616,14 +615,13 @@ func (b *bodyGen) narrowedFor(name, state string, path []string) *override {
 }
 
 // ref は、名前の Atom（束縛・引数か、状態）とパスを、Go の式とその型にする。途中に省略可能な model があれば、文の前に途中の値を作る
-// （plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の「省略可能を通るパス」）。emit が false なら、型だけを求める（コードを書かない）。
+// （GO_REQ8）。emit が false なら、型だけを求める（コードを書かない）。
 func (b *bodyGen) ref(name, state string, path []string, emit bool) (string, ir.Type) {
 	expr, typ, _ := b.refLiteral(name, state, path, emit)
 	return expr, typ
 }
 
-// refLiteral は ref と同じ。加えて、式が、リテラルの型で値が決まるもの（リテラルの型のフィールドを読む式と、リテラルの型の
-// アームに絞られた対象。plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の「リテラルの型のフィールド」、「match」の variant）なら、そのリテラルを返す。
+// refLiteral は ref と同じ。加えて、式が、リテラルの型で値が決まるもの（リテラルの型のフィールドを読む式と、リテラルの型のアームに絞られた対象。GO_REQ8、「match」の variant）なら、そのリテラルを返す。
 // そのとき、式は、当てはめる型のない形のリテラルの式（当てはめる型に合わせるのは、atom）。
 func (b *bodyGen) refLiteral(name, state string, path []string, emit bool) (string, ir.Type, ir.Literal) {
 	var expr string
@@ -723,7 +721,7 @@ func (b *bodyGen) optionalPath(x string, inner ir.Type, rest []string, emit bool
 		b.depth++
 	}
 	if fn := b.e.presentOf(typ); fn != "" {
-		// 省略可能でない array かインデックスの model: 途中の値があれば、空の値を「なし」にしない（決定 GO_ADR20）
+		// 省略可能でない array かインデックスの model: 途中の値があれば、空の値を「なし」にしない
 		b.line(v + " = " + b.wrapPresent(fn, expr, typ))
 	} else if b.e.nilable(typ) {
 		b.line(v + " = " + expr)
@@ -737,7 +735,7 @@ func (b *bodyGen) optionalPath(x string, inner ir.Type, rest []string, emit bool
 	return v, result
 }
 
-// literal は、リテラル lit を、型 target の位置に書く Go の式（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の literal の行と「型をそろえる」）。
+// literal は、リテラル lit を、型 target の位置に書く Go の式（Requirement.GO_REQ8 の「値」の literal の行と「型をそろえる」）。
 // target が省略可能で、Go の型がポインタなら `ptr(<型>(<リテラル>))`。target が nil（位置の型が決まらない）なら、リテラルの型の値。
 func (f *fileGen) literal(lit ir.Literal, target ir.Type) string {
 	if opt, ok := target.(ir.OptionalType); ok {
@@ -827,7 +825,7 @@ func (b *bodyGen) atomType(a ir.Atom) ir.Type {
 	return nil
 }
 
-// atom は Atom を Go の式にする（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」）。target は、その値を渡す位置の型（当てはめる型。決まらなければ nil）。
+// atom は Atom を Go の式にする（GO_REQ8）。target は、その値を渡す位置の型（当てはめる型。決まらなければ nil）。
 // 戻り値は、式と、値の型（当てはめる前の型。none とレコードリテラルは target）。
 func (b *bodyGen) atom(a ir.Atom, target ir.Type) (string, ir.Type) {
 	switch x := a.(type) {
@@ -866,7 +864,7 @@ func (b *bodyGen) atom(a ir.Atom, target ir.Type) (string, ir.Type) {
 	return "nil", nil
 }
 
-// list は並びのリテラル（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の list の行）: List.type のスライスのリテラル。
+// list は並びのリテラル（Requirement.GO_REQ8 の「値」の list の行）: List.type のスライスのリテラル。
 // 要素は、要素の型を当てはめる型にして書く（arm があれば union に入れる）。空なら <型>{}。
 func (b *bodyGen) list(x *ir.ListAtom) string {
 	var elem ir.Type
@@ -880,7 +878,7 @@ func (b *bodyGen) list(x *ir.ListAtom) string {
 	return b.f.goType(x.Type) + "{" + strings.Join(items, ", ") + "}"
 }
 
-// coalesce は `value ?? fallback`（同「値」の coalesce の行）: 文の前に、途中の値 v<n> と、value が nil かで分ける if を置く。式は v<n>。
+// coalesce は `value ?? fallback`: 文の前に、途中の値 v<n> と、value が nil かで分ける if を置く。式は v<n>。
 func (b *bodyGen) coalesce(x *ir.CoalesceAtom) string {
 	value, vt := b.atom(x.Value, nil)
 	value = b.simple(value)
@@ -906,7 +904,7 @@ func (b *bodyGen) coalesce(x *ir.CoalesceAtom) string {
 	return v
 }
 
-// ambient は ambient の参照（同「値」の ambient の行。決定 GO_ADR20）: 型のパッケージの、人が書いた名前と、パス。
+// ambient は ambient の参照: 型のパッケージの、人が書いた名前と、パス。
 func (b *bodyGen) ambient(x *ir.AmbientAtom, _ ir.Type) string {
 	name := golang.FieldName(short(x.Ambient))
 	if b.e.layout.HasTypes && !b.f.inTypes {
@@ -918,7 +916,7 @@ func (b *bodyGen) ambient(x *ir.AmbientAtom, _ ir.Type) string {
 	return name
 }
 
-// caught は受けた例外の値 e.f（同「値」の caught の行）: 文の前に、途中の値 v<n> と、受けた例外の型の switch を置く。式は v<n>。
+// caught は受けた例外の値 e.f: 文の前に、途中の値 v<n> と、受けた例外の型の switch を置く。式は v<n>。
 func (b *bodyGen) caught(x *ir.CaughtAtom, t ir.Type) string {
 	cv, ok := b.catchOf(x.Name)
 	if !ok {
@@ -944,7 +942,7 @@ func (b *bodyGen) caught(x *ir.CaughtAtom, t ir.Type) string {
 	return v
 }
 
-// armOf は、union に入れる位置の arm（plugins/language/spec/ir-spec.hozo「配線」の ArmRef）が指す、union と、そのアームの Go の型。
+// armOf は、union に入れる位置の armが指す、union と、そのアームの Go の型。
 func (b *bodyGen) armOf(ref *ir.ArmRef) (*ir.Union, armType, bool) {
 	if u, ok := ir.As[ir.Union](b.e.lookup(ref.Union)); ok {
 		for _, a := range b.e.armTypes(u) {
@@ -957,7 +955,7 @@ func (b *bodyGen) armOf(ref *ir.ArmRef) (*ir.Union, armType, bool) {
 	return nil, armType{}, false
 }
 
-// enter は、アーム a（union u のもの）の型の式 expr を、u の位置に入れる式（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の「union に入れる」）:
+// enter は、アーム a（union u のもの）の型の式 expr を、u の位置に入れる式（GO_REQ8）:
 // マーカーを生やした構造体のアームは、式のまま。包む型のアームは、`<Union><アーム名>{Value: <式>}`。リテラルの型のアームは、
 // `<Union><アーム名>{}`（式は、使わない: 値は、型で決まっている）。
 func (b *bodyGen) enter(u *ir.Union, a armType, expr string) string {
@@ -970,8 +968,8 @@ func (b *bodyGen) enter(u *ir.Union, a armType, expr string) string {
 	return b.e.armGoType(b.f, u, a) + "{Value: " + expr + "}"
 }
 
-// placed は、Atom a を、型 target の位置に置く式。位置が arm を持てば、当てはめる型は、そのアームの型で、式を、union に入れる
-// （同「union に入れる」）。path と bounds は、レコードリテラルの中の、bind で埋まる位置（record）。
+// placed は、Atom a を、型 target の位置に置く式。位置が arm を持てば、当てはめる型は、そのアームの型で、式を、union に入れる。
+// path と bounds は、レコードリテラルの中の、bind で埋まる位置（record）。
 func (b *bodyGen) placed(a ir.Atom, target ir.Type, arm *ir.ArmRef, path []string, bounds []boundValue) string {
 	value := func(t ir.Type) string {
 		if r, ok := a.(ir.RecordAtom); ok {
@@ -993,7 +991,7 @@ func (b *bodyGen) placed(a ir.Atom, target ir.Type, arm *ir.ArmRef, path []strin
 	return b.enter(u, at, value(at.typ))
 }
 
-// entered は、arm を持つ文（val、値を入れる文、集める文、return）の式 ex を、union に入れた式にする（同「union に入れる」）:
+// entered は、arm を持つ文（val、値を入れる文、集める文、return）の式 ex を、union に入れた式にする:
 // 呼び出しと match は、アームの型の途中の値 v<n> に受けてから、入れる。
 func (b *bodyGen) entered(ex ir.Expr, arm *ir.ArmRef) string {
 	u, at, ok := b.armOf(arm)
@@ -1030,7 +1028,7 @@ func (b *bodyGen) entered(ex ir.Expr, arm *ir.ArmRef) string {
 	return "nil"
 }
 
-// convert は、型 from の式 expr を、型 to の位置に渡す式にする（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の「型をそろえる」）。
+// convert は、型 from の式 expr を、型 to の位置に渡す式にする（GO_REQ8）。
 // Go の型が同じなら、そのまま。array の要素をそろえる必要があれば、文の前にループを置く。
 func (b *bodyGen) convert(expr string, from, to ir.Type) string {
 	if fn := b.e.present(from, to); fn != "" {
@@ -1062,7 +1060,7 @@ func (b *bodyGen) convert(expr string, from, to ir.Type) string {
 				// 中の Go の型が、そのまま「なし」を持つ（スライスなど）: 中の型どうしで、そろえる（array は、nil を nil のまま写す）
 				return b.convert(expr, fopt.Of, topt.Of)
 			}
-			// 省略可能な scalar → 省略可能な元の型: ポインタの型のまま変える（決定 GO_ADR23）
+			// 省略可能な scalar → 省略可能な元の型: ポインタの型のまま変える
 			return "(" + b.f.goType(to) + ")(" + expr + ")"
 		}
 		inner := b.convert(expr, from, topt.Of)
@@ -1095,7 +1093,7 @@ func (b *bodyGen) convert(expr string, from, to ir.Type) string {
 	return expr
 }
 
-// isUnknown は t が核の型 unknown か（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の unknown の行）。
+// isUnknown は t が核の型 unknown か（Requirement.GO_REQ4 の unknown の行）。
 func isUnknown(t ir.Type) bool {
 	c, ok := t.(ir.CoreType)
 	return ok && c.Name == ir.CoreUnknown
@@ -1155,7 +1153,7 @@ func hasPrefix(path, prefix []string) bool {
 }
 
 // record は、レコードリテラル rec（書かれていない引数なら nil）を、当てはめる model の構造体リテラルにする
-// （plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の record の行、「bind で埋まる位置」の 3 と 4）。並びは model のフィールドの順。書かれていない
+// （Requirement.GO_REQ8 の「値」の record の行、「bind で埋まる位置」の 3 と 4）。並びは model のフィールドの順。書かれていない
 // フィールド（省略可能なフィールドだけ）は書かず、零値のまま。当てはめる型が省略可能なら `&<型>{…}`。
 // path は、引数名からこの値までのパス、bounds は bind で埋まる位置。
 func (b *bodyGen) record(rec *ir.RecordAtom, target ir.Type, path []string, bounds []boundValue) string {
@@ -1253,7 +1251,7 @@ func addUnique(out *[]string, s string) {
 	*out = append(*out, s)
 }
 
-// read は、状態を、状態の単位の Get で読む（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「状態の参照」）。読むのは、その状態を使う文の直前。
+// read は、状態を、状態の単位の Get で読む（GO_REQ8）。読むのは、その状態を使う文の直前。
 // 変数の名前は、状態の名前（先頭を小文字に。当たれば末尾に _）。同じ状態をもう一度読むときは、同じ変数に = で代入する。
 // skip は、読まない状態（match が読んだ値を使うもの）。
 func (b *bodyGen) read(states []string, skip map[string]bool) {
@@ -1288,7 +1286,7 @@ type callInfo struct {
 	never bool    // 「返らない」呼び出し（never を返す op）
 }
 
-// target は、呼び出しの先（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「呼び出し」の表の行）を、同じ形のメソッドの呼び出しとして見たもの:
+// target は、呼び出しの先（Requirement.GO_REQ8 の「呼び出し」の表の行）を、同じ形のメソッドの呼び出しとして見たもの:
 // op か、read か、効果（宣言したものと、直に呼ぶ組み込みの効果）。どれも、最初の引数に ctx を取り、最後の戻り値に error を返す。
 type target struct {
 	recv   string       // メソッドの前: `o.`（同じ名前空間の op）、`o.<名前空間の引数名>.`、`o.<状態の単位の引数名>.`
@@ -1313,7 +1311,7 @@ func (b *bodyGen) targetOf(c *ir.Call) (target, bool) {
 }
 
 // calleeTarget は、呼ぶ先 callee（op か、read か、効果）を、配線の本体の呼び出しの先として見たもの。owner は、呼ぶ op の FQN
-// （診断に使う）。配線の本体と、calls の op の口の実装（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）が使う。
+// （診断に使う）。配線の本体と、calls の op の口の実装（GO_REQ7）が使う。
 func (e *emitter) calleeTarget(callee ir.Callee, owner string) (target, bool) {
 	unit := func(fqn string) (string, bool) {
 		u, ok := e.units[fqn]
@@ -1376,7 +1374,7 @@ func (e *emitter) calleeTarget(callee ir.Callee, owner string) (target, bool) {
 	return target{}, false
 }
 
-// call は、呼び出しの式を作る（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「呼び出し」、Requirement.GO_REQ8 の「bind で埋まる位置」）。呼ぶ先が op でも、read でも、効果でも、
+// call は、呼び出しの式を作る（GO_REQ8、Requirement.GO_REQ8 の「bind で埋まる位置」）。呼ぶ先が op でも、read でも、効果でも、
 // 同じ形のメソッドの呼び出しになる。bind で埋まる位置の状態は、先に read で読んであること。
 func (b *bodyGen) call(c *ir.Call) callInfo {
 	e := b.e
@@ -1435,7 +1433,7 @@ func (b *bodyGen) call(c *ir.Call) callInfo {
 	return callInfo{expr: t.recv + t.method + "(" + strings.Join(args, ", ") + ")", ret: t.ret, never: t.never}
 }
 
-// throwValue は、アームの本体の `throw E`、`throw E(<値>, …)` が作る例外の値（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「アームの本体」）:
+// throwValue は、アームの本体の `throw E`、`throw E(<値>, …)` が作る例外の値（GO_REQ8）:
 // 例外の構造体のリテラル。フィールドは例外の引数（Exception.params の順）で、いつもすべて書く。値は、引数の型を当てはめる型にして
 // 「値」の規則で書く。渡されていない省略可能な引数は nil。
 func (b *bodyGen) throwValue(t *ir.ThrowBody) string {
@@ -1466,7 +1464,7 @@ func (b *bodyGen) throwValue(t *ir.ThrowBody) string {
 		args = append(args, value)
 	}
 	if x.Shape != nil && x.Body != nil {
-		// 形と本体を持つ例外は、作る関数で作る（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」。決定 GO_ADR20）
+		// 形と本体を持つ例外は、作る関数で作る（GO_REQ4）
 		ctor := "New" + typ
 		if i := strings.LastIndex(typ, "."); i >= 0 {
 			ctor = typ[:i+1] + "New" + typ[i+1:]
@@ -1787,12 +1785,12 @@ func (b *bodyGen) stmt(s ir.Statement, rest []ir.Statement) {
 	}
 }
 
-// tryStmt は、例外を受ける文（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「例外を受ける文」）: try のブロックを、その場で呼ぶ関数にして、その失敗を、
+// tryStmt は、例外を受ける文（GO_REQ8）: try のブロックを、その場で呼ぶ関数にして、その失敗を、
 // catch のブロックで受ける。受けるのは、仕様の例外（runtime.Exception）だけで、そうでない失敗は、そのまま返す。
 func (b *bodyGen) tryStmt(x ir.TryStmt) {
 	caught := b.fresh("caught")
 	b.line("// try")
-	// 関数は、基底が出すほかの関数と同じに、ctx を取り、error を返す（plugins/go/spec/go.hozo の Requirement.GO_REQ6）
+	// 関数は、基底が出すほかの関数と同じに、ctx を取り、error を返す（GO_REQ6）
 	b.line("if " + caught + " := func(ctx " + b.f.im.Add("context", "context") + ".Context) error {")
 	b.depth++
 	b.push()
@@ -1825,7 +1823,7 @@ func (b *bodyGen) tryStmt(x ir.TryStmt) {
 	b.line("}")
 }
 
-// caughtSwitch は、受けた例外の match（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「例外を受ける文」）: 型の switch。アームごとに case 一つで、そのアームが
+// caughtSwitch は、受けた例外の match（GO_REQ8）: 型の switch。アームごとに case 一つで、そのアームが
 // 受けるケースの例外の型を、分類の宣言の順に並べる。残りのケースを受けるアームは default。残りのケースがない分類では、
 // default は、受けた失敗を、そのまま返す。mode、x、t は、アームの本体の使われ方（matchSwitch と同じ）。
 func (b *bodyGen) caughtSwitch(m *ir.Match, cs ir.CaughtSubject, mode matchMode, x string, t ir.Type) {
@@ -1900,7 +1898,7 @@ func (b *bodyGen) returnNever(ci callInfo) {
 	b.returnErr(ci.expr)
 }
 
-// returnCall は `return 呼び出し`（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「文」）: 型をそろえる必要がなければ `return <呼び出し>`（戻り値の並びは、
+// returnCall は `return 呼び出し`（GO_REQ8）: 型をそろえる必要がなければ `return <呼び出し>`（戻り値の並びは、
 // 呼ぶ先も、この配線も `(T, error)`）。型をそろえる必要があれば、v<n> に束縛して失敗の扱いを置いてから
 // `return <そろえた値>, nil`。
 func (b *bodyGen) returnCall(ci callInfo) {
@@ -1967,7 +1965,7 @@ func subjectText(a ir.Atom) string {
 	return "{…}"
 }
 
-// matchPlan は、match 一つの分け方（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「分け方」の表）。
+// matchPlan は、match 一つの分け方（GO_REQ8）。
 type matchPlan struct {
 	m        *ir.Match
 	classify *ir.Classify // 標準の分類なら nil
@@ -1987,7 +1985,7 @@ type matchPlan struct {
 }
 
 // armCasesText は、アームが受けるケースの名前（`, ` でつなぐ）。else のアームも、受けるケースの名前
-// （plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」: else のアームは、受けるケースを名前で並べたアームと、同じコードになる）。
+// （GO_REQ8: else のアームは、受けるケースを名前で並べたアームと、同じコードになる）。
 func armCasesText(a *ir.MatchArm) string {
 	return strings.Join(a.Cases, ", ")
 }
@@ -2104,7 +2102,7 @@ func (p *matchPlan) narrowBy(a *ir.MatchArm, state string) ir.NarrowBy {
 	return nil
 }
 
-// narrow は、アーム a の中での絞り込みを b.overrides に足す（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「絞り込んだ値」）。
+// narrow は、アーム a の中での絞り込みを b.overrides に足す（GO_REQ8）。
 // 戻り値は、枝の頭のコメントの「<対象> は <型>」の部分（絞り込まれなければ ""）。
 func (b *bodyGen) narrow(p *matchPlan, a *ir.MatchArm) string {
 	var texts []string
@@ -2144,7 +2142,7 @@ func (b *bodyGen) narrow(p *matchPlan, a *ir.MatchArm) string {
 			ov.check, ov.used = b.narrowCheck(p, a, subject, from, narrowedType, by), new(bool)
 		}
 		if read && b.narrowLoops(from, narrowedType, by) {
-			// 並びを、scalar の並びに絞り込む: 式一つでは変えられないので、対象を使う所ごとに、その文の前に、ループを置く（決定 GO_ADR23）
+			// 並びを、scalar の並びに絞り込む: 式一つでは変えられないので、対象を使う所ごとに、その文の前に、ループを置く
 			ov.value, ov.base, ov.subject, ov.late = subject, subject, subject, late
 		} else if read {
 			ov.value, ov.base, ov.lit = late(subject)
@@ -2158,8 +2156,7 @@ func (b *bodyGen) narrow(p *matchPlan, a *ir.MatchArm) string {
 	return strings.Join(texts, "、")
 }
 
-// narrowCheck は、アーム a の頭に置く、述語の食い違いを止める文（同「絞り込んだ値」の「述語が、宣言と食い違うケースを返した
-// とき」。決定 GO_ADR23）: 型 from の対象（式 subject）を、型 to に絞り込むアームで、値の形で判る食い違い（省略可能を外すのに、
+// narrowCheck は、アーム a の頭に置く、述語の食い違いを止める文: 型 from の対象（式 subject）を、型 to に絞り込むアームで、値の形で判る食い違い（省略可能を外すのに、
 // 値がない。union を、アームの型に絞り込むのに、別のアーム）を、パッケージ runtime の関数で確かめる。戻り値は、その関数の
 // 呼び出し（パッケージの名前を除く: import は、文を置くときに足す）。置かないなら ""。
 // 置くのは、食い違いが届くアームだけ: 述語で決まる状態の分類と、絞り込みの種類が predicate の、値の分類・op の分類（型で決まる
@@ -2188,14 +2185,14 @@ func (b *bodyGen) narrowCheck(p *matchPlan, a *ir.MatchArm, subject string, from
 	return ""
 }
 
-// narrowedValue は、アームの中で、型 from の対象（式 subject）を、型 to に絞り込んだ値の式（同「絞り込んだ値」）: 対象を値として使う
+// narrowedValue は、アームの中で、型 from の対象（式 subject）を、型 to に絞り込んだ値の式: 対象を値として使う
 // 位置の式 value と、対象を先頭に持つ、より長いパスの、先頭の式 base。リテラルの型のアームに絞られたなら、そのリテラル lit。
 func (b *bodyGen) narrowedValue(p *matchPlan, subject string, from, to ir.Type, by ir.NarrowBy) (value, base string, lit ir.Literal) {
 	value, base = subject, subject
 	if b.sameGo(from, to) {
 		return value, base, nil
 	}
-	// predicate の絞り込みが、省略可能な union を、アームの型に絞り込む（Page? を Title に）ときも、式は variant と同じ（決定 GO_ADR23）
+	// predicate の絞り込みが、省略可能な union を、アームの型に絞り込む（Page? を Title に）ときも、式は variant と同じ
 	unionArm := false
 	if by == ir.NarrowPredicate {
 		if o, ok := strip(from).(ir.OptionalType); ok && b.e.unionOf(from) != nil {
@@ -2237,7 +2234,7 @@ func (b *bodyGen) narrowedValue(p *matchPlan, subject string, from, to ir.Type, 
 			base = value
 		} else if !b.sameGo(inner, to) {
 			// Go の型が違えば `<絞り込んだ型>(<…>)`（string を Email に）
-			// 省略可能を外さない絞り込み（string? を Email? に）は、ポインタの型のまま変える: `(*Email)(<対象>)`（決定 GO_ADR23）
+			// 省略可能を外さない絞り込み（string? を Email? に）は、ポインタの型のまま変える: `(*Email)(<対象>)`
 			goTo := b.f.goType(to)
 			if strings.HasPrefix(goTo, "*") {
 				goTo = "(" + goTo + ")"
@@ -2250,7 +2247,7 @@ func (b *bodyGen) narrowedValue(p *matchPlan, subject string, from, to ir.Type, 
 }
 
 // narrowLoops は、型 from の対象を、型 to に絞り込んだ値を作るのに、ループが要るか: presence か predicate の絞り込みで、Go の型が違い、
-// 絞り込んだ型が（省略可能を外して）並び（同「絞り込んだ値」の predicate の行。決定 GO_ADR23）。
+// 絞り込んだ型が（省略可能を外して）並び。
 func (b *bodyGen) narrowLoops(from, to ir.Type, by ir.NarrowBy) bool {
 	if by == ir.NarrowVariant || by == ir.NarrowElse || b.sameGo(from, to) {
 		return false
@@ -2264,7 +2261,7 @@ func (b *bodyGen) narrowLoops(from, to ir.Type, by ir.NarrowBy) bool {
 }
 
 // narrowConvert は、型 from の式 expr を、絞り込んだ型 to の値にする: scalar は `<型>(<式>)`、省略可能な scalar は `(*<型>)(<式>)`、
-// 並びは、文の前に、要素ごとに変えるループを置く（nil は nil のまま。同「絞り込んだ値」の predicate の行。決定 GO_ADR23）。
+// 並びは、文の前に、要素ごとに変えるループを置く（nil は nil のまま）。
 // convert の逆の向き（元の型から、それを元にする scalar へ）。
 func (b *bodyGen) narrowConvert(expr string, from, to ir.Type) string {
 	if b.sameGo(from, to) {
@@ -2312,7 +2309,7 @@ func armStates(a *ir.MatchArm) []string {
 	return states
 }
 
-// armType は、アームの本体の型（main/spec/types.hozo「match の型」の 1）: 値のある呼び出し（op か read）はその戻り値、名前の Atom は
+// armType は、アームの本体の型: 値のある呼び出し（op か read）はその戻り値、名前の Atom は
 // その型（そのアームの絞り込みを掛けた後）、リテラルはその型。それ以外（返らない、値がない、none、レコードリテラル）は nil。
 func (b *bodyGen) armType(p *matchPlan, a *ir.MatchArm) ir.Type {
 	var body any = a.Body
@@ -2348,7 +2345,7 @@ func (b *bodyGen) armType(p *matchPlan, a *ir.MatchArm) ir.Type {
 	return nil
 }
 
-// matchType は、`const x = match …` の match の型（main/spec/types.hozo「match の型」）。
+// matchType は、`const x = match …` の match の型。
 func (b *bodyGen) matchType(p *matchPlan) ir.Type {
 	var typed, literals []ir.Type
 	hasNone := false
@@ -2387,7 +2384,7 @@ func (b *bodyGen) matchType(p *matchPlan) ir.Type {
 			break
 		}
 	}
-	if t == nil { // そういう型がなければ、絞り込みを捨てた型で、同じことをする（main/spec/types.hozo「match の型」の 5.1）
+	if t == nil { // そういう型がなければ、絞り込みを捨てた型で、同じことをする
 		for _, cand := range typed {
 			ok := true
 			for _, other := range typed {
@@ -2414,7 +2411,7 @@ func (b *bodyGen) matchType(p *matchPlan) ir.Type {
 	return t
 }
 
-// armBody は、アームの本体を書く（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「アームの本体」の表）。x は、`const x = match` の変数（その型は t）。
+// armBody は、アームの本体を書く（GO_REQ8）。x は、`const x = match` の変数（その型は t）。
 func (b *bodyGen) armBody(p *matchPlan, a *ir.MatchArm, mode matchMode, x string, t ir.Type) {
 	if b.armEntered(a, a.Body, mode, x) {
 		return
@@ -2445,8 +2442,7 @@ func (b *bodyGen) armBody(p *matchPlan, a *ir.MatchArm, mode matchMode, x string
 				b.match(&v.Match, modeReturn, "", nil, nil)
 			case modeConst:
 				if b.matchNever(&v.Match) {
-					// どのアームも「返らない」match は、値を持たない: x に入れずに、return match と同じに書く（決定 GO_ADR23。
-					// 文の match として書くと、内側のアームのブロックの value が、落ちる）
+					// どのアームも「返らない」match は、値を持たない: x に入れずに、return match と同じに書く（文の match として書くと、内側のアームのブロックの value が、落ちる）
 					b.match(&v.Match, modeReturn, "", nil, nil)
 					return
 				}
@@ -2486,7 +2482,7 @@ func (b *bodyGen) matchNever(m *ir.Match) bool {
 	return true
 }
 
-// armEntered は、受ける側の型が union の match（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」）で、アームの値（本体か、
+// armEntered は、受ける側の型が union の match（GO_REQ8）で、アームの値（本体か、
 // ブロックの値の式）を、アームの arm で入れる。入れたら真。arm がないか、値が呼び出しか値でなければ、何も書かずに偽。
 func (b *bodyGen) armEntered(a *ir.MatchArm, value any, mode matchMode, x string) bool {
 	if a.Arm == nil || (mode != modeReturn && mode != modeConst) {
@@ -2565,7 +2561,7 @@ func (b *bodyGen) branch(p *matchPlan, a *ir.MatchArm, mode matchMode, x string,
 	}
 	states := armStates(a)
 	// 絞り込んだ状態（述語で決まる状態の分類。アームが使うものだけ）は、枝の頭で、先に、一つずつ読む。checkAt は、その状態の
-	// 確かめの文を置く所（その Get の、すぐ後ろ。決定 LANG_ADR102: アームの本体だけが使う状態を読むより前）
+	// 確かめの文を置く所（その Get の、すぐ後ろ。アームの本体だけが使う状態を読むより前）
 	checkAt := map[string]int{}
 	for _, n := range a.Narrowed {
 		if s := ir.Val(n.State); s != "" && !b.pinned[s] && (slices.Contains(states, s) || usesState(reflect.ValueOf(a.Body), s)) {
@@ -2579,7 +2575,7 @@ func (b *bodyGen) branch(p *matchPlan, a *ir.MatchArm, mode matchMode, x string,
 	b.terminated = false
 	b.armBody(p, a, mode, x, t)
 	terminated = b.terminated
-	// 本体が、絞り込んだ対象を使ったアームは、頭に、述語の食い違いを止める文を置く（決定 GO_ADR23）: 対象が状態なら、その Get の
+	// 本体が、絞り込んだ対象を使ったアームは、頭に、述語の食い違いを止める文を置く: 対象が状態なら、その Get の
 	// 後ろ。そのほか（引数や val の値と、match の前に読んだ状態）は、枝の、最初の文。後ろから差し込む（前の位置が、ずれない）
 	arm := b.overrides[len(savedOverrides):]
 	for i := len(arm) - 1; i >= 0; i-- {
@@ -2641,12 +2637,12 @@ func armFor(m *ir.Match, name string) *ir.MatchArm {
 	return nil
 }
 
-// classificationError は、分類の誤りの値（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「分類の誤りの枝」「switch の形」）。
+// classificationError は、分類の誤りの値（GO_REQ8）。
 func (b *bodyGen) classificationError(classify string) string {
 	return "&" + b.f.im.Add(runtimePath, "runtime") + ".ClassificationError{Classify: " + strconv.Quote(classify) + "}"
 }
 
-// errorBranch は、分類の誤りの枝（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「分類の誤りの枝」）の中身のテキスト:
+// errorBranch は、分類の誤りの枝（GO_REQ8）の中身のテキスト:
 // `return <零値>, &runtime.ClassificationError{Classify: "<分類の FQN>"}` の一行。枝の頭のコメントは書かない。
 func (b *bodyGen) errorBranch(classify string) string {
 	saved, terminated := b.buf, b.terminated
@@ -2657,13 +2653,13 @@ func (b *bodyGen) errorBranch(classify string) string {
 	return text
 }
 
-// match は match を書く（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」）: 分類の種類ごとの分け方と、使われ方ごとのアームの本体の組み合わせ。
+// match は match を書く（GO_REQ8）: 分類の種類ごとの分け方と、使われ方ごとのアームの本体の組み合わせ。
 //
 // mode が modeConst（val x = match）なら、分ける前に `var x <型>` を置く。modeAssign（x = match）なら、置かない
 // （空の宣言の所に、もう、ある）。typ は、val の型（書いた型か、解決した型）。nil なら、match の型。
 func (b *bodyGen) match(m *ir.Match, mode matchMode, bindName string, typ ir.Type, rest []ir.Statement) {
 	if cs, caught := m.Subject.(ir.CaughtSubject); caught {
-		// 受けた例外の match（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「例外を受ける文」）
+		// 受けた例外の match（GO_REQ8）
 		x := ""
 		if mode == modeConst || mode == modeAssign {
 			if typ == nil {
@@ -2906,7 +2902,7 @@ func (b *bodyGen) matchIf(p *matchPlan, mode matchMode, x string, t ir.Type) {
 	}
 }
 
-// matchThree は、三つに分ける形（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「三つに分ける形」。literal の分類で、対象の型が boolean?）:
+// matchThree は、三つに分ける形（GO_REQ8。literal の分類で、対象の型が boolean?）:
 // 式のない switch。三つの側（真、偽、値がない）を、この順に見て、同じアームが受ける側（ケースのない側どうしは、分類の誤りの枝）を、
 // 一つの節にまとめる。最後の節は default:。
 func (b *bodyGen) matchThree(p *matchPlan, mode matchMode, x string, t ir.Type) {
@@ -3035,7 +3031,7 @@ func (b *bodyGen) matchSwitch(p *matchPlan, mode matchMode, x string, t ir.Type)
 		b.line("switch " + p.subject + ".(type) {")
 	case "value":
 		k := b.kind()
-		// 判定関数に渡す対象は、分類の対象の型にそろえる（絞り込んだ対象を、絞り込む前の型の分類で分けるとき。決定 GO_ADR23）
+		// 判定関数に渡す対象は、分類の対象の型にそろえる（絞り込んだ対象を、絞り込む前の型の分類で分けるとき）
 		subject := b.convert(p.subject, p.subjectType, c.SubjectType())
 		b.line(k + ", err := " + qualifier + "Classify" + name + "(ctx, o." + e.fields.classify[c.Name] + ", " + subject + ")")
 		b.fail()
@@ -3143,7 +3139,7 @@ func (e *emitter) ambientType(fqn string, path []string) ir.Type {
 	return e.pathType(am.Type, path)
 }
 
-// caughtType は受けた例外の値 e.f の型（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "caught"）: でありうる例外のどれもが、
+// caughtType は受けた例外の値 e.f の型（Atom kind "caught"）: でありうる例外のどれもが、
 // 形に、等しい型で持つ（検査が確かめている）ので、最初の例外の形から辿る。形と本体を省いた例外の形は、引数。
 func (e *emitter) caughtType(x ir.CaughtAtom) ir.Type {
 	if len(x.Exceptions) == 0 || len(x.Path) == 0 {

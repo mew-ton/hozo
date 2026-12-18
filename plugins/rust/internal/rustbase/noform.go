@@ -9,7 +9,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、要求が、もともと断ると決めている形: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ22（基底が、まだ Rust の形を
+// このファイルは、要求が、もともと断ると決めている形: RUST_REQ22（基底が、まだ Rust の形を
 // 持たない宣言は、出力しない）と、Requirement.RUST_REQ21（リテラルの型を使うのは、基底が Rust の形を持つ位置だけ）と、
 // Requirement.RUST_REQ23（Rust の名前を出す位置の名前は、語を持つ）。
 
@@ -17,8 +17,7 @@ const noFormTail = "。トランスパイラ rust は、まだ、その Rust の
 
 // checkNoForm は RUST_REQ22 のうち、宣言から分かるもの: 本体のあるデコレータを付けた、単位の対象の op。形と本体を持つ例外。ambient。
 // bind。位置は、その宣言（デコレータなら、付けた op。bind なら、埋める状態: bind の宣言は、FQN を持たない）。宣言ごとに一つ。配線の本体の、形を持たない try（try.go の
-// noFormTry）と、型を unknown にそろえる式（wiring.go の noForm）は、本体を書くときに断る。N にある、別のプロジェクトから読んだ宣言は、出力に一つで、位置は、宣言順で最初のもの
-// （決定 RUST_ADR85）。
+// noFormTry）と、型を unknown にそろえる式（wiring.go の noForm）は、本体を書くときに断る。N にある、別のプロジェクトから読んだ宣言は、出力に一つで、位置は、宣言順で最初のもの。
 func (e *emitter) checkNoForm() {
 	for _, d := range e.ns.Decls {
 		if project := ir.Base(d).Project; project != nil {
@@ -239,7 +238,7 @@ func (e *emitter) checkWords() bool {
 				check(d, "受けた例外の名前", s.Catch.Name)
 			}
 		})
-		// 配線が op を呼ぶ、別の名前空間の名前（口の trait `<M>Ops` と、Impl::new の引数の名前を作る。決定 RUST_ADR6）: セグメントごと。
+		// 配線が op を呼ぶ、別の名前空間の名前（口の trait `<M>Ops` と、Impl::new の引数の名前を作る）: セグメントごと。
 		// 名前空間ごとに一度で、位置は、最初に呼ぶ op
 		eachCall(o.Body, func(c *ir.Call) {
 			callee, isOp := c.Callee.(ir.OpCallee)

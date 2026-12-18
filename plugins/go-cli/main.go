@@ -1,5 +1,5 @@
-// Command go-cli は、cli の語彙（語彙のプラグイン cli が配る。plugins/cli/spec/cli.hozo）を Go の CLI の骨組みにするプラグイン
-// （plugins/go-cli/spec/go-cli.hozo）。標準入出力で JSON をやり取りする（plugins/language/spec/plugin-protocol.hozo「起動」）。
+// Command go-cli は、cli の語彙（語彙のプラグイン cli が配る）を Go の CLI の骨組みにするプラグイン。
+// 標準入出力で JSON をやり取りする。
 // 中身は internal/gocli。
 package main
 

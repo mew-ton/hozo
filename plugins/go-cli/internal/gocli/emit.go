@@ -15,9 +15,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
-// 診断のコード（plugins/go-cli/spec/go-cli.hozo の、断る要求 Requirement.GOCLI_REQ12〜GOCLI_REQ14、GOCLI_REQ19 と、warning で知らせる要求
-// GOCLI_REQ20 の名前）。warning のコードは、応答の warnings の要素の code で返す。語彙 cli の、言語に依らない使い方の決まり
-// （plugins/cli/spec/requirements.hozo の CLI_REQ*）は、語彙のプラグイン cli が断る（go-cli が返さない理由は plugins/go-cli/spec/go-cli.hozo
+// 診断のコード（断る要求 Requirement.GOCLI_REQ12〜GOCLI_REQ14、GOCLI_REQ19 と、warning で知らせる要求GOCLI_REQ20 の名前）。warning のコードは、応答の warnings の要素の code で返す。語彙 cli の、言語に依らない使い方の決まり
+// は、語彙のプラグイン cli が断る（go-cli が返さない理由は plugins/go-cli/spec/go-cli.hozo
 // 「この文書が決めること」）。
 const (
 	codeCLIDir        = "GOCLI_REQ12" // ディレクトリ cli が、同じ単位が出力する子の名前空間 N.cli の出力先と重なる
@@ -27,7 +26,7 @@ const (
 	codeCLINoCommands = "GOCLI_REQ20" // warning: N の単位の対象に、@cli.command の付いた op が一つもない
 )
 
-// このトランスパイラが出すただ一つのファイルの置き場（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「相乗りのファイル」）: Dir(U, N) の下のディレクトリ DirName
+// このトランスパイラが出すただ一つのファイルの置き場（GO_REQ2）: Dir(U, N) の下のディレクトリ DirName
 // （パッケージの名前でもある）の FileName。OutputPath は、Dir(U, N) からの相対パス。
 const (
 	DirName    = "cli"
@@ -46,7 +45,7 @@ const (
 	cliExitCode = "cli.exitCode"
 )
 
-// defaultExitCode は、@cli.exitCode のない例外と、見分けられなかった誤りの終了コード（plugins/cli/spec/cli.hozo の cli.contracts.Run.Outcome）。
+// defaultExitCode は、@cli.exitCode のない例外と、見分けられなかった誤りの終了コード。
 const defaultExitCode = 70
 
 // Output は、一つの出力 (U, N) についての応答の中身。Errors が一つでもあれば、Files も Warnings も空。
@@ -56,7 +55,7 @@ type Output struct {
 	Errors   []plugin.Diagnostic
 }
 
-// Emit は、要求の View の出力 (U, N) の cli/cli.go を作る（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ1）。読むのは、要求だけ
+// Emit は、要求の View の出力 (U, N) の cli/cli.go を作る（GOCLI_REQ1）。読むのは、要求だけ
 // （ファイルも、環境変数も、読まない）。診断があれば、ファイルは返さない。@cli.command の op が一つもなければ、ファイルを出さず warning を一つ返す。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
 func Emit(req *sdk.TranspileRequest) (*Output, error) {
@@ -154,7 +153,7 @@ type command struct {
 	method  string // Ops のメソッドの名前
 	summary string // Op.description.summary を一行にしたもの
 	input   *model // 入力の model。引数のない op なら nil
-	// void は、呼ぶ相手の、基底のメソッドの形: 結果の値がないか（returns が null か never。plugins/go/spec/go.hozo の Requirement.GO_REQ6）。
+	// void は、呼ぶ相手の、基底のメソッドの形: 結果の値がないか（returns が null か never。GO_REQ6）。
 	void       bool
 	exceptions []exception
 }
@@ -166,14 +165,14 @@ type model struct {
 }
 
 // field は、入力の model のフィールド一つについて、cli.go に書くもの: 名前と、説明と、cli のデコレータごとの一行。
-// フィールドの型は、ここに持たない: 出すコードは、デコレータの引数だけから作る（plugins/language/spec/plugin-requirements.hozo「出力を推論しない」）。
+// フィールドの型は、ここに持たない: 出すコードは、デコレータの引数だけから作る。
 type field struct {
 	name    string // 仕様の名前
 	summary string
 	lines   []line // デコレータを書いた順
 }
 
-// line は、cli のデコレータ一つが出す、run<Op> の一行（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ3）: `line.<method>(…)`。
+// line は、cli のデコレータ一つが出す、run<Op> の一行（GOCLI_REQ3）: `line.<method>(…)`。
 type line struct {
 	method string // cliLine のメソッド: flag / env / arg / required / orDefault
 	arg    string // デコレータの引数の、Go での書き方: 名前の文字列、位置、補う値のリテラル。required は ""
@@ -196,7 +195,7 @@ type exception struct {
 
 // check は、対象の op（@cli.command の付いた、単位の対象の op。宣言順）を見て、診断（GOCLI_REQ12、GOCLI_REQ14、GOCLI_REQ19）を集め、
 // サブコマンドを返す（対象は plugins/go-cli/spec/go-cli.hozo）。op と入力の model は、語彙のプラグイン cli の決まり
-// （plugins/cli/spec/requirements.hozo の CLI_REQ*）を通っている（plugins/go-cli/spec/go-cli.hozo）: 引数は、0 個か、入力の model 一つ。
+// を通っている: 引数は、0 個か、入力の model 一つ。
 func (g *generator) check(targets []string) []command {
 	var commands []command
 	for _, fqn := range targets {
@@ -260,9 +259,9 @@ func (g *generator) checkDir() {
 }
 
 // checkValidateHome は GOCLI_REQ14: 入力の model m が Validate を持ち（govalid.HasValidate）、別の名前空間 M のものなら、M の型の置き場
-// （main/spec/config.hozo「型の置き場」）の単位が、transpilers に go-valid を並べていなければならない。並べていなければ、その入力は、
+// の単位が、transpilers に go-valid を並べていなければならない。並べていなければ、その入力は、
 // 確かめられないまま op に渡る（cli.go は、どの入力にも同じ補助を呼び、補助は、入力が Validate を持つかを実行時に見るので、
-// コンパイルはできてしまう）。書いたものの整合の検査で、出力は変えない（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ2）。N の model は、
+// コンパイルはできてしまう）。書いたものの整合の検査で、出力は変えない（GOCLI_REQ2）。N の model は、
 // 自分の単位が go-valid を並べている（CFG_REQ12）。置き場は、View だけから求まる（govalid.Unlisted）。
 func (g *generator) checkValidateHome(op *ir.Op, m *ir.Model) {
 	ns := g.declNS[m.Name]
@@ -317,7 +316,7 @@ func (g *generator) model(decl *ir.Model) *model {
 }
 
 // checkDefault は GOCLI_REQ19: @cli.default（適用 def）の値が、フィールドの制約（@valid.*）に合うこと。リテラルがフィールドの型に渡せることは、
-// 語彙のプラグイン cli が確かめてある（plugins/cli/spec/requirements.hozo の CLI_REQ10）。補う値の検査は、ここだけ。
+// 語彙のプラグイン cli が確かめてある（CLI_REQ10）。補う値の検査は、ここだけ。
 func (g *generator) checkDefault(decl *ir.Model, fd *ir.Field, def *ir.Application) {
 	lit := literalArg(def, "value")
 	if lit == nil {
@@ -367,8 +366,7 @@ func intArg(app *ir.Application, param string) (int64, bool) {
 	return n.Value, ok
 }
 
-// nameArg は、名前を取るデコレータ（@cli.flag、@cli.env）の適用 app の名前: 引数 name。省いていれば、フィールドの名前
-// （plugins/cli/spec/cli.hozo）。
+// nameArg は、名前を取るデコレータ（@cli.flag、@cli.env）の適用 app の名前: 引数 name。省いていれば、フィールドの名前。
 func nameArg(app *ir.Application, fieldName string) string {
 	if name, ok := stringArg(app, "name"); ok {
 		return name
@@ -376,7 +374,7 @@ func nameArg(app *ir.Application, fieldName string) string {
 	return fieldName
 }
 
-// goLiteral は、リテラル l の Go での書き方。基底と同じ（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の表の literal の行）: 文字列は strconv.Quote、
+// goLiteral は、リテラル l の Go での書き方。基底と同じ（Requirement.GO_REQ8 の「値」の表の literal の行）: 文字列は strconv.Quote、
 // 整数は 10 進、小数は strconv.FormatFloat(v, 'g', -1, 64)（`.` も `e` も含まなければ `.0` を足す）、真偽値は true / false。
 // フィールドの型への変換は書かない（補助が、実行時に、読む先の型に変える）。
 func goLiteral(l ir.Literal) string {

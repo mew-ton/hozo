@@ -5,7 +5,7 @@ import (
 	"unicode"
 )
 
-// このファイルは、仕様の名前から Rust の名前を作る規則（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ3）。
+// このファイルは、仕様の名前から Rust の名前を作る規則（RUST_REQ3）。
 
 // 基底が決めた名前（Requirement.RUST_REQ7 の「Ops」「Leaves」「Impl」と、Requirement.RUST_REQ10 の「Seams」）。
 const (
@@ -50,8 +50,7 @@ func Words(name string) []string {
 	return out
 }
 
-// leadDigit は、作った識別子 id が、数字で始まるなら、頭に `_` を一つ付けたもの（Requirement.RUST_REQ3 の「数字で始まる識別子」。決定
-// RUST_ADR6）。見るのは、前後に付ける字を含めた、識別子の全体: 字を付けて作る名前は、付けた後で、ここを通す。
+// leadDigit は、作った識別子 id が、数字で始まるなら、頭に `_` を一つ付けたもの（Requirement.RUST_REQ3 の「数字で始まる識別子」）。見るのは、前後に付ける字を含めた、識別子の全体: 字を付けて作る名前は、付けた後で、ここを通す。
 func leadDigit(id string) string {
 	if id != "" && id[0] >= '0' && id[0] <= '9' {
 		return "_" + id
@@ -171,8 +170,7 @@ func CheckedUnitName(stateOrClassify string) string {
 	return "Checked" + typeWords(short(stateOrClassify)) + "State"
 }
 
-// DraftName は、model の下書きの構造体の名前: model の型の名前の後ろに `Draft`（`UserDraft`。plugins/rust/spec/rust.hozo の
-// Requirement.RUST_REQ4 の「下書きと仕上げ」）。typeName は、型の名前か、型へのパス（`super::User`）。
+// DraftName は、model の下書きの構造体の名前: model の型の名前の後ろに `Draft`（`UserDraft`。RUST_REQ4）。typeName は、型の名前か、型へのパス（`super::User`）。
 func DraftName(typeName string) string { return typeName + "Draft" }
 
 // ClassifyFunc は、述語で決まる分類 fqn の、判定の関数の名前（`classify_warranty_kind`。Requirement.RUST_REQ3）。

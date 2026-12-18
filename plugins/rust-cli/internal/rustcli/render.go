@@ -25,7 +25,7 @@ func (g *generator) render(commands []command) (string, error) {
 	}
 	b.WriteString("    ])\n}\n")
 
-	// 例外は、型で区別する: 初めて出てきた順に、一つの型に一つの impl（決定 RUSTCLI_ADR2）
+	// 例外は、型で区別する: 初めて出てきた順に、一つの型に一つの impl
 	seen := map[string]bool{}
 	var order []string
 	for _, c := range commands {
@@ -78,7 +78,7 @@ func (g *generator) renderCommand(b *strings.Builder, c command) error {
 		if err != nil {
 			return err
 		}
-		// 入力は、基底の下書きに入れて、基底の build で仕上げる。確かめは、build の中（決定 RUSTCLI_ADR2）
+		// 入力は、基底の下書きに入れて、基底の build で仕上げる。確かめは、build の中
 		build := "    let in_ = match io.validate(" + ref + "::build(" + rustlang.DraftName(ref)
 		if len(c.input.fields) == 0 {
 			b.WriteString(build + " {})) {\n")
