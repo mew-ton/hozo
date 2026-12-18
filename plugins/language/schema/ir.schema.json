@@ -1246,6 +1246,9 @@
         "exported": {
           "type": "boolean"
         },
+        "fakeable": {
+          "type": "boolean"
+        },
         "fn": {
           "type": "boolean"
         },
@@ -1317,6 +1320,7 @@
         "entry",
         "hint",
         "repeatable",
+        "fakeable",
         "throws",
         "outerThrows",
         "catches",
