@@ -377,7 +377,7 @@ type Project struct {
 	Namespaces NamespaceConfigs `json:"namespaces"`
 }
 
-// VocabularyOwner は読み込んだ語彙のプラグインのうち、ディレクトリに hozo.toml を持つもの一つ。その hozo.toml のプロジェクトが、語彙の宣言の持ち主
+// VocabularyOwner は語彙の持ち主のプロジェクト一つ（main/spec/config.hozo「型の置き場」）
 type VocabularyOwner struct {
 	// プラグインの名前
 	Plugin string `json:"plugin"`
