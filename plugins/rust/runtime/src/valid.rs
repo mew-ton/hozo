@@ -127,7 +127,7 @@ pub fn count<T>(v: &[T]) -> i64 {
 
 /// `v` が、形式 `name`（`email`、`uri`、`uuid`、`date-time`）の文字列か。知らない `name` なら偽。
 ///
-/// 形式の持ち主は、`plugins/valid/spec/valid.hozo` の `Constraint.VALID_REQ2` の表（決定 RUSTVALID_ADR7）。
+/// 形式の持ち主は、`plugins/valid/spec/valid.hozo` の `Constraint.VALID_REQ2` の表。
 pub fn check_format(name: &str, v: &str) -> bool {
     match name {
         "email" => is_email(v),
@@ -267,8 +267,7 @@ impl Pattern {
     ///
     /// 正規表現を作れないとき。正規表現は、クレート `regex` で作り、作れる正規表現の上限は、`regex` の既定のまま（作った後の大きさで
     /// 10 MiB、正規表現の木の入れ子の深さで 250: 括弧のほか、繰り返し、連接、選択、角括弧の文字の集まりも、段に数える）。`rust-valid` が書く正規表現は、`regex` の文法に合う。作れないのは、この上限のどちらかを超えるときで、`rust-valid` が出すテスト
-    /// `pattern_tests::patterns_compile` が、`cargo test` で、それを見つける（`plugins/rust-valid/spec/rust-valid.hozo` の
-    /// `Requirement.RUSTVALID_REQ5` の「正規表現を、何で作るか」。決定 RUSTVALID_ADR4）。
+    /// `pattern_tests::patterns_compile` が、`cargo test` で、それを見つける（RUSTVALID_REQ5）。
     pub fn is_match(&self, v: &str) -> bool {
         self.regex
             .get_or_init(|| regex::Regex::new(self.source).unwrap_or_else(|e| panic!("正規表現 {:?} を作れない: {e}", self.source)))
@@ -324,8 +323,7 @@ mod tests {
         assert_eq!(Box::new(Positive(0)).validate().unwrap_err().violations.len(), 1);
     }
 
-    // 確かめるものを持たない型の impl は、中身を書かず、既定のメソッドが Ok(()) を返す（plugins/rust/spec/rust.hozo の
-    // Requirement.RUST_REQ4 の「確かめる口」）
+    // 確かめるものを持たない型の impl は、中身を書かず、既定のメソッドが Ok(()) を返す（RUST_REQ4）
     struct Unchecked;
 
     impl Validate for Unchecked {}
@@ -439,8 +437,7 @@ mod tests {
     }
 
     // クレート regex が作れない大きさの正規表現（作った後の大きさの上限は、regex の既定の 10 MiB）は、初めて使うときに、
-    // 正規表現を名指しして、パニックする（plugins/rust-valid/spec/rust-valid.hozo の Requirement.RUSTVALID_REQ5 の
-    // 「正規表現を、何で作るか」。決定 RUSTVALID_ADR4）
+    // 正規表現を名指しして、パニックする（RUSTVALID_REQ5）
     #[test]
     #[should_panic(expected = r#"正規表現 "(?:[\\x{80}-\\x{10FFFF}]{1000}){1000}" を作れない: Compiled regex exceeds size limit"#)]
     fn a_pattern_over_the_size_limit_panics_on_first_use() {

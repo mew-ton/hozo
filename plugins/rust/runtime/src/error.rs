@@ -14,7 +14,7 @@ pub trait Exception: Any {
 /// 生成したコードの関数が返す失敗。
 ///
 /// 表示は、例外の FQN だけ: `Display` は、約束 language.contracts.Base.ExceptionDisplay の言う、標準の表示。`Debug` も、同じ
-/// （plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4）。
+/// （RUST_REQ4）。
 /// 引数は、例外の型を取り出して（[`Error::downcast_ref`]）読む。
 pub struct Error(Kind);
 
@@ -33,7 +33,7 @@ impl Error {
     }
 
     /// 作ったままの中身の失敗: 人が、まだ中身を書いていない関数が、呼ばれた。`fqn` は、葉の op の FQN か、`<分類の FQN>.<ケース>`。
-    /// 生成したコードの、人だけが実装する trait の既定の中身が返す（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「作ったままの中身」）。
+    /// 生成したコードの、人だけが実装する trait の既定の中身が返す（RUST_REQ7）。
     /// 仕様の例外ではない。
     pub fn unwritten(fqn: &'static str) -> Error {
         Error(Kind::Unwritten(fqn))

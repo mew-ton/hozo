@@ -1,7 +1,6 @@
-//! 名前空間 `hozo.analyzer` の `ambient` の型（`spec/analyzer.hozo`）の置き場（`plugins/rust/spec/rust.hozo` の
-//! `Requirement.RUST_REQ4` の「ambient の型」）。
+//! 名前空間 `hozo.analyzer` の `ambient` の型の置き場（RUST_REQ4）。
 //!
-//! - `Tree` と、その中の型: 宣言一つの、解決の前の木。形は、`main/spec/grammar.hozo` の、宣言の生成規則の写し（決定 ANALYZER_ADR16）。
+//! - `Tree` と、その中の型: 宣言一つの、解決の前の木。形は、`main/spec/grammar.hozo` の、宣言の生成規則の写し。
 //!   名前は、書いたままの字句で、どの宣言を指すかは、決めていない。
 //! - `Scoped`、`Headed`、`Wired`: 段の結果。中身は、段ごとのモジュールが持つ。
 //! - `Code`: 誤りを閉じ込める単位一つ。単位の種類と、読み方は、`valid` が持つ。
@@ -18,7 +17,7 @@ pub use crate::scoped::Scoped;
 pub use crate::valid::Code;
 pub use crate::wired::Wired;
 
-/// TypeExpr は型の式（`main/spec/grammar.hozo`「型」の `Type`）。名前は、書いたままで、どの宣言を指すかは、決めていない
+/// TypeExpr は型の式。名前は、書いたままで、どの宣言を指すかは、決めていない
 #[derive(Debug, Clone, PartialEq)]
 pub struct TypeExpr {
     /// 頭（`TypePrefix`）
@@ -27,7 +26,7 @@ pub struct TypeExpr {
     pub suffixes: Vec<Token>,
     /// 絞り込み（`OnType`）のケースの名前（`CaseRef`）。書いた順。`on` を書いていなければ、空
     pub cases: Vec<Token>,
-    /// 型の式の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 型の式の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -86,7 +85,7 @@ pub struct Decorator {
     pub name: Token,
     /// 引数（`Args`）。書いた順。括弧を書いていなければ、空
     pub args: Vec<Arg>,
-    /// 適用の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 適用の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -109,7 +108,7 @@ pub struct Field {
     pub name: Token,
     /// 型
     pub type_: TypeExpr,
-    /// 要素の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 要素の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -121,7 +120,7 @@ pub struct Override {
     pub name: Token,
     /// `:` の後ろ: 型の式か、`never`。書いていなければ、ない
     pub type_: Option<TypeOrKeyword>,
-    /// 要素の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 要素の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -134,7 +133,7 @@ pub struct Index {
     pub key: TypeExpr,
     /// 値の型
     pub value: TypeExpr,
-    /// 要素の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 要素の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -156,7 +155,7 @@ pub struct ModelDecl {
     pub base: Option<Token>,
     /// 本体の要素のうち、誤りのなかったもの。書いた順
     pub members: Vec<Member>,
-    /// 宣言の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 宣言の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -170,7 +169,7 @@ pub struct ScalarDecl {
     pub name: Token,
     /// `extends` の後ろの型。`ambient` の形で、`extends` を書いていなければ、ない
     pub base: Option<TypeExpr>,
-    /// 宣言の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 宣言の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -192,7 +191,7 @@ pub struct UnionMember {
     pub name: Token,
     /// `:` の後ろ。名前だけのメンバーは、ない
     pub type_: Option<ArmType>,
-    /// 要素の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 要素の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -204,7 +203,7 @@ pub struct UnionDecl {
     pub name: Token,
     /// メンバーのうち、誤りのなかったもの。書いた順
     pub members: Vec<UnionMember>,
-    /// 宣言の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 宣言の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -216,7 +215,7 @@ pub struct StateDecl {
     pub name: Token,
     /// 型
     pub type_: TypeExpr,
-    /// 宣言の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 宣言の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -228,7 +227,7 @@ pub struct AmbientDecl {
     pub name: Token,
     /// 型
     pub type_: TypeExpr,
-    /// 宣言の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 宣言の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -241,7 +240,7 @@ pub struct Param {
     pub name: Token,
     /// 型
     pub type_: TypeExpr,
-    /// 引数の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 引数の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -308,7 +307,7 @@ pub struct OpDecl {
     pub type_: Option<FnType>,
     /// 本体（`Block`）。`;` で終わる宣言では、ない
     pub body: Option<Block>,
-    /// 宣言の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 宣言の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -333,7 +332,7 @@ pub struct ReadDecl {
     pub params: Vec<Param>,
     /// `:` の後ろ
     pub type_: ReadType,
-    /// 宣言の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 宣言の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -387,7 +386,7 @@ pub struct EffectDecl {
     pub params: Vec<Param>,
     /// `:` の後ろ。`:` を書かない `implicit effect fn` では、戻り値も、例外も、宛先も、ない
     pub type_: EffectType,
-    /// 宣言の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 宣言の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -403,7 +402,7 @@ pub struct ExceptionDecl {
     pub shape: Option<TypeExpr>,
     /// 形の値を作る本体（`Block`）。形を書いていなければ、ない。形を書いていれば、ある
     pub body: Option<Block>,
-    /// 宣言の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 宣言の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -425,7 +424,7 @@ pub struct ValueTyping {
     pub subject: TypeExpr,
     /// `as` の後ろ: 型の式か、`else` か、`none`
     pub type_: TypeOrKeyword,
-    /// `CaseTyping` の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// `CaseTyping` の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -436,7 +435,7 @@ pub struct ExceptionTyping {
     pub exceptions: Vec<Token>,
     /// `else`。例外の名前を書いたケースは、ない
     pub rest: Option<Token>,
-    /// `CaseTyping` の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// `CaseTyping` の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -455,7 +454,7 @@ pub struct ClassifyCase {
     pub name: Token,
     /// `:` の後ろの `CaseTyping`。書いた順。書いていなければ、空
     pub typings: Vec<CaseTyping>,
-    /// 要素の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 要素の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -469,7 +468,7 @@ pub struct ClassifyDecl {
     pub subject: ClassifySubject,
     /// ケースのうち、誤りのなかったもの。書いた順
     pub cases: Vec<ClassifyCase>,
-    /// 宣言の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 宣言の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -546,7 +545,7 @@ pub struct FnDecorator {
     pub clauses: Vec<Clause>,
     /// 本体（`Block`）。`;` で終わる宣言では、ない
     pub body: Option<Block>,
-    /// 宣言の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 宣言の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -566,7 +565,7 @@ pub struct ForDecorator {
     pub targets: Vec<KindRef>,
     /// 節（`ImplicitCallsClause`）。書いた順。`Clause.ImplicitCalls` だけ
     pub clauses: Vec<Clause>,
-    /// 宣言の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 宣言の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -578,7 +577,7 @@ pub struct AliasDecorator {
     pub name: Token,
     /// `=` の後ろの適用（`DecoratorRef Args`）
     pub target: Decorator,
-    /// 宣言の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 宣言の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -599,7 +598,7 @@ pub struct BindDecl {
     pub target: Token,
     /// `*` か `**`
     pub wildcard: Token,
-    /// 宣言の範囲（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8` の「範囲」）
+    /// 宣言の範囲（ANALYZER_REQ8）
     pub range: hozo_common::generated::Range,
 }
 
@@ -707,7 +706,7 @@ pub struct MatchArms {
     pub arms: Vec<MatchArm>,
     /// `else` のアーム。書いていないか、木に入らなければ、ない
     pub rest: Option<ElseArm>,
-    /// 木に入らなかったアームの、最初の字句。書いた順。なければ、空（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ13`）
+    /// 木に入らなかったアームの、最初の字句。書いた順。なければ、空（ANALYZER_REQ13）
     pub unread: Vec<Token>,
 }
 
@@ -780,7 +779,7 @@ pub enum Arm {
 pub struct Disjoint {
     /// アームのうち、木に入ったもの。書いた順
     pub arms: Vec<Arm>,
-    /// 木に入らなかったアームの、最初の字句。書いた順。なければ、空（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ13`）
+    /// 木に入らなかったアームの、最初の字句。書いた順。なければ、空（ANALYZER_REQ13）
     pub unread: Vec<Token>,
 }
 
@@ -856,7 +855,7 @@ pub struct Block {
     pub statements: Vec<Stmt>,
     /// 最後の `throw` の文（`ArmBlock` と `CatchBlock` の `[ Throw ";" ]`）。書いていないか、木に入らなければ、ない。`Block` では、いつも、ない
     pub closing: Option<Throw>,
-    /// 木に入らなかった文の、最初の字句。書いた順。なければ、空（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ13`）
+    /// 木に入らなかった文の、最初の字句。書いた順。なければ、空（ANALYZER_REQ13）
     pub unread: Vec<Token>,
     /// `{` から、`}` まで
     pub range: hozo_common::generated::Range,

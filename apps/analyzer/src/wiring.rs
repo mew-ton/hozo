@@ -1,4 +1,4 @@
-//! 配線の本体（`main/spec/grammar.hozo`「配線」の `Block`）を、入れ子の中のブロックまで、一度読み、木を作る。設計は
+//! 配線の本体を、入れ子の中のブロックまで、一度読み、木を作る。設計は
 //! `spec/analyzer.hozo` の `Requirement.ANALYZER_REQ4`、`Requirement.ANALYZER_REQ13`、`Requirement.ANALYZER_REQ14`、
 //! `Requirement.ANALYZER_REQ15`。
 //!

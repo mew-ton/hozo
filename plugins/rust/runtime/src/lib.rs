@@ -11,9 +11,8 @@
 //! - 制約の検証（[`Validate`] の `impl` は、基底が、どの型にも出す。中身を埋めるのは、トランスパイラ `rust-valid` などの相乗り。確かめる口の形の
 //!   持ち主は `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」、`rust-valid` の出力だけが使う名前の形の持ち主は
 //!   `plugins/rust-valid/spec/rust-valid.hozo` の `Requirement.RUSTVALID_REQ6`）: [`Validate`]、[`ValidationError`]、[`Violation`] と、モジュール [`valid`]
-//! - コマンドラインの骨組み（トランスパイラ `rust-cli` が出したコードが使うもの。形の持ち主は `plugins/rust-cli/spec/rust-cli.hozo` の
-//!   `Requirement.RUSTCLI_REQ6`）: モジュール [`cli`]
-//! - テストのためのもの（基底のテストのモジュール `testkit` と、相乗り `rust-design` の出力と、人が書く要求の入れ物（`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ3`）が使うもの。形の持ち主は `Requirement.RUST_REQ12`、`RUST_REQ13`）:
+//! - コマンドラインの骨組み（トランスパイラ `rust-cli` が出したコードが使うもの。RUSTCLI_REQ6）: モジュール [`cli`]
+//! - テストのためのもの（基底のテストのモジュール `testkit` と、相乗り `rust-design` の出力と、人が書く要求の入れ物（`RUSTDESIGN_REQ3`）が使うもの。`RUST_REQ12`、`RUST_REQ13`）:
 //!   モジュール [`testing`]
 
 pub mod cli;

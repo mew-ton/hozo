@@ -1,4 +1,4 @@
-//! 字句: 文字の並びから、字句一つを読む（`main/spec/grammar.hozo`「字句」）。
+//! 字句: 文字の並びから、字句一つを読む。
 //!
 //! 字句（`Token`）は、文字と位置だけを持ち、種類を持たない。種類は、文字から、[`lexeme`] で読み直す: [`tokens`] の切り方と、
 //! 字句の種類の読み方は、同じ [`scan`] を使う。
@@ -34,7 +34,7 @@ pub(crate) enum Lexeme {
     Unreadable,
 }
 
-/// `main/spec/grammar.hozo`「予約語」の表の語。
+/// 予約語の一覧。
 const RESERVED: &[&str] = &[
     "namespace",
     "model",
@@ -129,8 +129,7 @@ pub(crate) fn lexeme(text: &str) -> Lexeme {
     }
 }
 
-/// 型の範囲を超えるリテラルか（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ3`: 整数は、64 ビット符号付き。`duration` は、
-/// ナノ秒で同じ範囲）。
+/// 型の範囲を超えるリテラルか（ANALYZER_REQ3: 整数は、64 ビット符号付き。`duration` は、ナノ秒で同じ範囲）。
 pub(crate) fn out_of_range(text: &str) -> bool {
     match lexeme(text) {
         Lexeme::Int => text.parse::<i64>().is_err(),
@@ -207,7 +206,7 @@ fn ident_len(bytes: &[u8]) -> usize {
     bytes.iter().take_while(|b| is_ident_part(**b)).count()
 }
 
-/// 名前か予約語。先頭が予約語でなければ、`.` で続く要素を、予約語も含めて、一つの字句にまとめる（`main/spec/grammar.hozo`「識別子」）。
+/// 名前か予約語。先頭が予約語でなければ、`.` で続く要素を、予約語も含めて、一つの字句にまとめる。
 fn scan_name(s: &str) -> (usize, Lexeme) {
     let bytes = s.as_bytes();
     let mut len = ident_len(bytes);
@@ -336,7 +335,7 @@ fn text_block_is_valid(inner: &str) -> bool {
     blank(opening) && indent_ok && lines_ok
 }
 
-/// 位置 `from` から、文字の並び `text` を読み進めた位置。列は、Unicode のコードポイントで数える（`main/spec/diagnostics.hozo`「位置」）。
+/// 位置 `from` から、文字の並び `text` を読み進めた位置。列は、Unicode のコードポイントで数える。
 pub(crate) fn advance(from: &Position, text: &str) -> Position {
     let mut position = from.clone();
     for c in text.chars() {

@@ -5,8 +5,7 @@
 //!
 //! 生成したコードは、コマンドごとに、入力のフィールドと、それに付いたデコレータの行を [`Line`] に並べ、[`Line::read`] で、
 //! 引数の並びを一度に解釈する。フィールドの値の型は、[`Line::field`] の型引数で受け取り、値を取らないフラグか（真偽値）、
-//! 残りの位置引数を受け取るか（`Vec`）、文字列をどう読むかは、その型の [`Json::read`] が求める読み方から、実行時に見る
-//! （決定 RUSTCLI_ADR3）。
+//! 残りの位置引数を受け取るか（`Vec`）、文字列をどう読むかは、その型の [`Json::read`] が求める読み方から、実行時に見る。
 
 use std::any::Any;
 use std::cell::Cell;
@@ -538,7 +537,7 @@ impl Fields {
     }
 
     // 書いた値の、JSON のオブジェクト（二つの空白で字下げ）。`field` を一度も呼ばなければ（引数のない例外）`None`。呼んだなら、書いた値が
-    // 一つもなくても（省略可能な引数のどれにも値がない例外）`{}`（plugins/rust-cli/spec/rust-cli.hozo の Requirement.RUSTCLI_REQ4）。
+    // 一つもなくても（省略可能な引数のどれにも値がない例外）`{}`（RUSTCLI_REQ4）。
     fn object(&self) -> Option<String> {
         if !self.called {
             return None;
@@ -640,7 +639,7 @@ impl Presenter for JsonPresenter {
     }
 }
 
-// ---- 型から、読み方を見る（決定 RUSTCLI_ADR3）
+// ---- 型から、読み方を見る
 
 // 読み方を見る間と、文字列を読む間の誤り。
 #[derive(Debug)]
@@ -895,8 +894,7 @@ mod tests {
         assert_eq!(probe::<crate::Date>(), (Kind::Text, false));
     }
 
-    // フラグの型の名前は、行に渡した宣言の型の名前（Rust の型の名前から求めない。plugins/rust-cli/spec/rust-cli.hozo の
-    // Requirement.RUSTCLI_REQ3 の「行」）
+    // フラグの型の名前は、行に渡した宣言の型の名前（Rust の型の名前から求めない。RUSTCLI_REQ3）
     #[test]
     fn flags_show_the_declared_type_name() {
         let mut line = Line::new("run", "");
@@ -909,8 +907,7 @@ mod tests {
         assert!(usage.contains("--id <Name>"), "{usage}");
     }
 
-    // 仕上げた値は、そのまま返す。違反は、標準エラーに一行と、終了コード 64（plugins/rust-cli/spec/rust-cli.hozo の
-    // Requirement.RUSTCLI_REQ6）
+    // 仕上げた値は、そのまま返す。違反は、標準エラーに一行と、終了コード 64（RUSTCLI_REQ6）
     #[test]
     fn validate_passes_the_built_value_or_ends_with_64() {
         let args: Vec<String> = Vec::new();

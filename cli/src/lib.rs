@@ -12,13 +12,13 @@ mod files;
 pub mod generated;
 mod text;
 
-/// コマンドを一つ走らせて、終了コードを返す（決定 CLI_ADR7）。
+/// コマンドを一つ走らせて、終了コードを返す。
 ///
-/// - `cwd` は、作業ディレクトリ: プロジェクトのルート（決定 CLI_ADR9）。
+/// - `cwd` は、作業ディレクトリ: プロジェクトのルート。
 /// - `analyzer` は、名前空間 `hozo.analyzer` の op の実装。
 /// - `args` は、プログラム名を含まない引数の並び。
 ///
-/// 環境変数は、読まない（決定 CLI_ADR9）。
+/// 環境変数は、読まない。
 pub fn run(
     cwd: &Path,
     analyzer: Rc<dyn generated::HozoAnalyzerOps>,

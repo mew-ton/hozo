@@ -1,4 +1,4 @@
-//! 判定の葉（`validScope`、`validHead`、`validBody`）と、その引数の単位（`spec/analyzer.hozo` の `ambient` の型 `Code`）。
+//! 判定の葉（`validScope`、`validHead`、`validBody`）と、その引数の単位（`ambient` の型 `Code`）。
 //!
 //! - 単位の種類（[`Unit`]）は、`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ4` の表の行。単位を作るのは、段の葉で、単位の
 //!   字句は、段の葉が分けた範囲（[`Chunk`]）か、字句の並び（[`Cursor`]）のまま持つ。

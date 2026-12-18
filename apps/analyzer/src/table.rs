@@ -14,7 +14,7 @@ pub(crate) struct Space<'a> {
     pub(crate) heading: &'a Heading,
 }
 
-/// 宣言の名前の組（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ19`）。
+/// 宣言の名前の組（ANALYZER_REQ19）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Group {
     /// 型の位置に書く名前
@@ -23,7 +23,7 @@ enum Group {
     Applied,
 }
 
-/// 核の型と形の名前（`main/spec/grammar.hozo`「予約語」の 14 語）。
+/// 核の型と形の名前（14 語）。
 pub(crate) const CORE_NAMES: &[&str] = &[
     "string", "boolean", "int", "float", "datetime", "date", "time", "duration", "unknown", "void",
     "never", "list", "nullable", "single",
@@ -38,7 +38,7 @@ fn overlaps(one: &Entry, other: &Entry) -> bool {
 }
 
 /// 宣言の表 `table` のうち、同じスコープに、同じ名前の、前の行があるもの。付け先の重ならない、デコレータの宣言どうしは、比べない
-/// （`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ5`）。`known` の行は、`table` のどの行よりも、前にあるものとして比べる。
+/// （ANALYZER_REQ5）。`known` の行は、`table` のどの行よりも、前にあるものとして比べる。
 pub(crate) fn duplicates<'a>(table: &[&'a Entry], known: &[&Entry]) -> Vec<&'a Entry> {
     let key = |entry: &Entry| (entry.namespace.clone(), entry.name.text.clone());
     let mut seen: HashMap<(String, String), Vec<&Entry>> = HashMap::new();

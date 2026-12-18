@@ -1,4 +1,4 @@
-//! 診断の並べ方と、診断の並びが決める終わり方（`spec/cli.hozo` の `inOrder`、`Verdict`）。
+//! 診断の並べ方と、診断の並びが決める終わり方（`Verdict`）。
 
 use hozo_common::generated::{Diagnostic, Severity};
 
@@ -8,7 +8,7 @@ use crate::generated;
 pub(crate) struct InOrder;
 
 impl generated::Leaves for InOrder {
-    /// 設定の診断、語彙を選ぶときの診断、仕様の診断を、この順に並べてから、`main/spec/diagnostics.hozo`「順序」の鍵で、安定に並べる:
+    /// 設定の診断、語彙を選ぶときの診断、仕様の診断を、この順に並べてから、診断順序の鍵で安定に並べる:
     /// 鍵がすべて同じ診断は、並べる前の順のまま。
     fn in_order(
         &self,
@@ -22,14 +22,14 @@ impl generated::Leaves for InOrder {
     }
 }
 
-/// 並べる鍵（`main/spec/diagnostics.hozo`「順序」）: ファイルの順、位置（ないものが先、次に、始まりの行と列）、コード、メッセージ。
+/// 並べる鍵: ファイルの順、位置（ないものが先、次に、始まりの行と列）、コード、メッセージ。
 /// 重さと、範囲の終わりは、入らない。文字列の順は、バイトごとの順。
 fn key(d: &Diagnostic) -> (FileOrder<'_>, Option<(i64, i64)>, &str, &str) {
     let start = d.range.as_ref().map(|r| (r.start.line, r.start.col));
     (file_order(d.file.as_deref()), start, &d.code, &d.message)
 }
 
-/// ファイルの順（`plugins/language/spec/ir-spec.hozo`「原則」）: ファイルのない診断、ユーザーのファイル、語彙のファイル（`hozo:` で始まる）。
+/// ファイルの順: ファイルのない診断、ユーザーのファイル、語彙のファイル（`hozo:` で始まる）。
 /// その中は、パスの辞書順。
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 enum FileOrder<'a> {
@@ -46,7 +46,7 @@ fn file_order(file: Option<&str>) -> FileOrder<'_> {
     }
 }
 
-/// 分類 `hozo.cli.Verdict` の述語（`spec/cli.hozo` の `Requirement.CLI_REQ12` の表）。
+/// 分類 `hozo.cli.Verdict` の述語（CLI_REQ12）。
 pub(crate) struct ByErrors;
 
 impl generated::VerdictCases for ByErrors {

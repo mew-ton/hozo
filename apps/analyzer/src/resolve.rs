@@ -1,4 +1,4 @@
-//! 名前の解決（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ21`〜`Requirement.ANALYZER_REQ23`）: 宣言の木に書いた、宣言を
+//! 名前の解決（`Requirement.ANALYZER_REQ21`〜`Requirement.ANALYZER_REQ23`）: 宣言の木に書いた、宣言を
 //! 指す名前（[`uses`]）と、その名前が指すもの（[`Index::lookup`]）。
 
 use std::collections::{HashMap, HashSet};
