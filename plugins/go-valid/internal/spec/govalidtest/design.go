@@ -113,7 +113,7 @@ type Requirements interface {
 	//
 	// - 「元の型」は、`plugins/valid/spec/requirements.hozo`の言うもの。
 	// - 違反は `violations = append(violations, runtime.Violation{Path: "<パス>", Constraint: "<違反の名前>"})`。違反の名前は、`plugins/valid/spec/valid.hozo` の `Constraint.VALID_REQ1`（通す値と、違反の名前） の表のもの。
-	// - **標準でない `valid` の制約**（名前空間 `valid` の、標準の五つのほかのデコレータ）は、中身を人が書くもので、`Validate()` に実装を渡す形がまだない（未決: #355）。使われた仕様は、`Requirement.GOVALID_REQ9` が断る。`valid` は、語彙の名前空間なので、仕様からは、足せない（main/spec/vocab.hozo「語彙の名前空間」。RES_REQ8）: 足せるのは、ほかのプラグインの語彙のファイルだけ（決定 VALID_ADR1）。利用者の自前の制約は、利用者の名前空間のデコレータ（`@server.checkDigit`）で書き、go-valid は読まない。
+	// - **標準でない `valid` の制約**（名前空間 `valid` の、標準の五つのほかのデコレータ）は、中身を人が書くもので、`Validate()` に実装を渡す形がまだない（未決: #738）。使われた仕様は、`Requirement.GOVALID_REQ9` が断る。`valid` は、語彙の名前空間なので、仕様からは、足せない（main/spec/vocab.hozo「語彙の名前空間」。RES_REQ8）: 足せるのは、ほかのプラグインの語彙のファイルだけ（決定 VALID_ADR1）。利用者の自前の制約は、利用者の名前空間のデコレータ（`@server.checkDigit`）で書き、go-valid は読まない。
 	// 指している設計: なし
 	GOVALID_REQ5(t *testing.T)
 	// GOVALID_REQ6 は、要求 hozo.govalid.Requirement.GOVALID_REQ6: 違反の形。
@@ -140,7 +140,7 @@ type Requirements interface {
 	//
 	// フィールドの型（`optional`、`array`、インデックスの model の値を通して見たもの）が union で、そのアームの型が、`ref` でないか
 	// （`optional`、`array`）、インデックスの model か、別の union への `ref` で、その中（同じに、通して見たもの。union なら、
-	// そのアームも）に `Validate` を持つ型がある仕様は、断る（断る範囲は、未決: #522）: その形のアームを確かめる書き方が、まだない。確かめられる形のアームは、
+	// そのアームも）に `Validate` を持つ型がある仕様は、断る（断る範囲は、未決: #738）: その形のアームを確かめる書き方が、まだない。確かめられる形のアームは、
 	// `Requirement.GOVALID_REQ1`（Validate を持つ型） の「union のアームの検証」が言う二つ。
 	// 指している設計: hozo.govalid.UncheckableArm
 	GOVALID_REQ8(t *testing.T)
@@ -184,14 +184,14 @@ type Requirements interface {
 	// このケースの細部は、決定 GOVALID_ADR1 が決めた。
 	// 指している設計: なし
 	VALID_REQ1(t *testing.T)
-	// VALID_REQ2 は、要求 valid.contracts.Constraint.VALID_REQ2: 形式。`format(name)` の `name` は、次の四つ（ほかの名前の仕様は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ6`（`format` の `name` は、決まった四つの形式の名前のどれか）が断る。形式を足す道: 未決: #355）。
+	// VALID_REQ2 は、要求 valid.contracts.Constraint.VALID_REQ2: 形式。`format(name)` の `name` は、次の四つ（ほかの名前の仕様は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ6`（`format` の `name` は、決まった四つの形式の名前のどれか）が断る。形式を足す道: 未決: #738）。
 	//
 	// | `name` | 通す文字列 |
 	// |---|---|
 	// | `email` | `local@domain`。`local` は、RFC 5322 の dot-atom（atext を `.` でつないだもの。先頭、末尾、連続の `.` は不可）で、64 文字以内。`domain` は、`.` でつないだ、二つ以上のラベル（英数字とハイフン。先頭と末尾のハイフンは不可。各 63 文字以内、全体で 253 文字以内）。引用した `local`（`"a b"@x.y`）と、アドレスリテラル（`@[1.2.3.4]`）は、通さない |
-	// | `uri` | RFC 3986 の絶対 URI。scheme を持ち、ASCII の可視文字だけ。相対参照（`/a/b`）は、通さない。表の文が言わない所は、決まるまで、トランスパイラごとに違ってよい（未決: #518） |
+	// | `uri` | RFC 3986 の絶対 URI。scheme を持ち、ASCII の可視文字だけ。相対参照（`/a/b`）は、通さない。表の文が言わない所は、決まるまで、トランスパイラごとに違ってよい（未決: #738） |
 	// | `uuid` | RFC 4122 の文字列の形（8-4-4-4-12 の 16 進。大文字と小文字は、問わない）。版は、確かめない |
-	// | `date-time` | RFC 3339 の date-time。`T` と `Z` は、小文字でもよい。閏秒（秒が 60）も通す。時刻帯は必須（`2024-01-02T03:04:05` は、通さない）。表の文が言わない所は、決まるまで、トランスパイラごとに違ってよい（未決: #518） |
+	// | `date-time` | RFC 3339 の date-time。`T` と `Z` は、小文字でもよい。閏秒（秒が 60）も通す。時刻帯は必須（`2024-01-02T03:04:05` は、通さない）。表の文が言わない所は、決まるまで、トランスパイラごとに違ってよい（未決: #738） |
 	// 指している設計: なし
 	VALID_REQ2(t *testing.T)
 	// Targets は、要求 valid.contracts.Check.Targets: 確かめる型。
@@ -216,7 +216,7 @@ type Requirements interface {
 	//   - 結果の型も、確かめる型になる（入力にしか使わない型かどうかは見ない）。
 	//   - union のアームのうち、確かめる型を中に持つのに、確かめる scalar か model への `ref` でないもの（`optional`、`array`、インデックスの model か
 	//     別の union への `ref`）は、5 に数えない。そのアームを持つ仕様を断るかと、断る範囲は、トランスパイラの要求が決め、決まるまで、トランスパイラごとに
-	//     違ってよい（未決: #522）。
+	//     違ってよい（未決: #738）。
 	//
 	// 規則の写しは、`plugins/valid/validvocab` の `Checked`。
 	// 指している設計: なし

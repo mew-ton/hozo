@@ -71,8 +71,8 @@ pub trait Leaves {
     /// headed は段 2: 名前空間の直下のコードを、宣言ごとに分け、宣言の、説明のコメント、頭、model、union、classify の本体の要素を、`validHead`
     /// で確かめて読む。宣言の頭は、名前までを読んでから、その後ろを読む: 名前まで読めた宣言は、宣言の表に入る（`Requirement.ANALYZER_REQ5`）。
     ///
-    /// 読み方の未決: op の節の `outer`（`fn f(): outer throws E;` の `outer` は、戻り値の型の名前。未決: #641）、`any case …` の後ろの
-    /// `on 状態.操作`（未決: #642）、`any case of M? on K.A` の `?`（未決: #643）。
+    /// 読み方の未決: op の節の `outer`（`fn f(): outer throws E;` の `outer` は、戻り値の型の名前。未決: #733）、`any case …` の後ろの
+    /// `on 状態.操作`（未決: #733）、`any case of M? on K.A` の `?`（未決: #733）。
     fn headed(&self, calls: &dyn HeadedCalls, scoped: &Scoped) -> Result<Headed, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.headed"))
     }
@@ -175,8 +175,8 @@ impl Impl {
     /// headed は段 2: 名前空間の直下のコードを、宣言ごとに分け、宣言の、説明のコメント、頭、model、union、classify の本体の要素を、`validHead`
     /// で確かめて読む。宣言の頭は、名前までを読んでから、その後ろを読む: 名前まで読めた宣言は、宣言の表に入る（`Requirement.ANALYZER_REQ5`）。
     ///
-    /// 読み方の未決: op の節の `outer`（`fn f(): outer throws E;` の `outer` は、戻り値の型の名前。未決: #641）、`any case …` の後ろの
-    /// `on 状態.操作`（未決: #642）、`any case of M? on K.A` の `?`（未決: #643）。
+    /// 読み方の未決: op の節の `outer`（`fn f(): outer throws E;` の `outer` は、戻り値の型の名前。未決: #733）、`any case …` の後ろの
+    /// `on 状態.操作`（未決: #733）、`any case of M? on K.A` の `?`（未決: #733）。
     pub(crate) fn headed(&self, scoped: &Scoped) -> Result<Headed, hozo_runtime::Error> {
         self.leaves.headed(self, scoped)
     }

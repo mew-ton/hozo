@@ -363,7 +363,7 @@ pub struct AnyType {
     /// 末尾の `?`（引数省略可の印）。`RestType`・`Target` では常に `None`。
     ///
     /// `case of 型` では末尾の `?` 一つがこの印になり、`TypeExpr.suffixes` には入らない
-    /// （`any case of M??` は `?` 一つが型に残る）。`on` の前の `?` の扱いは未決（#643）。
+    /// （`any case of M??` は `?` 一つが型に残る）。`on` の前の `?` の扱いは未決（#733）。
     pub optional: Option<Token>,
 }
 

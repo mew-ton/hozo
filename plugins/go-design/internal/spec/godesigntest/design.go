@@ -67,7 +67,7 @@ type Requirements interface {
 	//     Requirement.GOHTTP_REQ4（インテグレーションテストの口））が、確かめる。
 	//   - Then（nil なら、呼ばない）は、値を返すフローなら func(t *testing.T, got <結果の型>)、返さないフローなら func(t *testing.T)。
 	//   - RunFlows の引数は、t、ops（N の入口の Ops。New の戻り値）、c（FlowCases）。ops を、どう組み立てるか（操作の op の名前空間と、機能入口の
-	//     名前空間を、どうつなぐか）は、人が書く（HTTP の層を通して走らせる道: 未決: #351）。
+	//     名前空間を、どうつなぐか）は、人が書く（HTTP の層を通して走らせる道: 未決: #742）。
 	//   - ケースを取り出すメソッド（c.SignInAndOrder()）は、そのテストの中で、呼ぶ。
 	//
 	// 決めた決定: DESIGN_ADR1、GODESIGN_ADR1、GODESIGN_ADR5、DESIGN_ADR7。
@@ -93,12 +93,12 @@ type Requirements interface {
 	//     design.go の行ではないので、包まなければ、テストの対応表（Requirement.GODESIGN_REQ2（出力））が、要求ごとの行を指せない。
 	//   - メソッドの名前は、ケースの名前の、先頭を大文字にしたもの（PRD_001、prd1 → Prd1）。並びは、約束 prd.contracts.RequirementTests.Selection の
 	//     口の並び。印 prd.retired の付いたケースは、メソッドを持たない（同じ約束のケース）。
-	//   - Requirements のコメントの括弧の中は、requirements の分類の FQN を、書いた順に「、」でつないだもの（未決: #552）。
+	//   - Requirements のコメントの括弧の中は、requirements の分類の FQN を、書いた順に「、」でつないだもの（未決: #739）。
 	//   - メソッドのコメントの一行目は、`// <メソッド名> は、要求 <要求の名前>: <説明>`（説明が二行以上なら、二行目から先は、行ごとに `// ` を
 	//     付けて続ける）。説明がなければ、`// <メソッド名> は、要求 <要求の名前>。`。その後ろに、指している設計の一行（Requirement.GODESIGN_REQ5（指している設計））。
 	//   - RunRequirements の引数は、t と、c（Requirements）。どの設計（入口、フロー）を通して確かめるかは、書く人が、要求ごとに選ぶので、
 	//     走らせる側は、アプリの口を、受け取らない。
-	//   - 要求を、それを確かめる内部の op と、規則の例に結ぶ形: 未決: #176
+	//   - 要求を、それを確かめる内部の op と、規則の例に結ぶ形: 未決: #735
 	//
 	// 決めた決定: DESIGN_ADR7、GODESIGN_ADR5、DESIGN_ADR7。
 	// 指している設計: なし

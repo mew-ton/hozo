@@ -109,7 +109,7 @@ func jsonSelf(t reflect.Type) bool {
 	return p.Implements(reflect.TypeFor[json.Unmarshaler]()) || p.Implements(reflect.TypeFor[encoding.TextUnmarshaler]())
 }
 
-// jsonDecode は data を dst にデコードする（入れ子ごとに再走査する実装: #446）。
+// jsonDecode は data を dst にデコードする（入れ子ごとに再走査する実装: #739）。
 func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 	t := dst.Type()
 	if string(bytes.TrimSpace(data)) == "null" {

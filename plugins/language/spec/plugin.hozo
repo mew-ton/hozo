@@ -8,12 +8,12 @@
 //
 // main/spec/cli.hozo の hozo.compiler にも、やり取りの、仮の model がある（Plugin、EmitRequest、EmitOutput、PluginWarning、PluginError、
 // TranspilerResult、OutputResult、EmitResponse、空の Spec と OutputView、例外 Crashed と MalformedOutput）。hozoc の葉の op runEmit の
-// 引数と戻り値で、生成物が使っている。ここの model と、重なっている（どちらに寄せるかは、決めていない: 未決: #133）。
+// 引数と戻り値で、生成物が使っている。ここの model と、重なっている（どちらに寄せるかは、決めていない: 未決: #741）。
 //
 // 書けなかった所（「穴 17」などは、この一覧の番号）:
 //   穴 17: 頼みごとの名前 read を、op の名前に書けない（read は予約語）。readVocabulary にした。read は予約語のままとする（決定 LANG_ADR259）
-//   穴 18: やり取りの運び方（WASM の標準入力に JSON の要求、標準出力に JSON の応答、終了コード）を言う語彙が、ない（未決: #337）
-//   穴 19: ファイルの形（TOML のマニフェスト）と、省いたときの値を言う語彙が、ない（未決: #340）
+//   穴 18: やり取りの運び方（WASM の標準入力に JSON の要求、標準出力に JSON の応答、終了コード）を言う語彙が、ない（未決: #738）
+//   穴 19: ファイルの形（TOML のマニフェスト）と、省いたときの値を言う語彙が、ない（未決: #738）
 // どこまで写したか: マニフェストのすべての鍵。四つの頼みごと（read、emit、coverage、import）の、要求と応答。断りの応答。
 // テストの対応表。鍵や項目ごとの決まり（MAN_REQ*、PLG_REQ*、どれが必須か）は、持ち主（plugins/language/spec/plugin-protocol.hozo）にあり、写していない。
 

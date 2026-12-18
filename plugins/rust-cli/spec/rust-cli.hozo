@@ -95,7 +95,7 @@ namespace hozo.rustcli {
      *   （決定 RUSTCLI_ADR2）。`T` が `Option` かは、見ない: 値が与えられなければ、`T` の読み方が、読むときに `None` を作る。
      * - 値の変換: 読み手が、`T::read` に、コマンドラインの文字列を渡す。`string` は、そのまま。`int` は `str::parse::<i64>`、`float` は
      *   `str::parse::<f64>`、`boolean` は `str::parse::<bool>`（`true` と `false` だけ）。scalar は、元の型で読んでから、scalar の型にする
-     *   （基底の `Json` の `impl` が、そうする）。綴りを約束でそろえるかは、未決: #526。
+     *   （基底の `Json` の `impl` が、そうする）。綴りを約束でそろえるかは、未決: #738。
      * - `@cli.default(<リテラル>)` の値は、リテラルを文字列にしたもの（`Requirement.RUSTCLI_REQ3` の「補う値の文字列」）を、コマンドラインの値と同じ読み方で、
      *   フィールドの型に読む。
      * - 値が与えられず、`@cli.required` も `@cli.default` もないフィールドは、零値: `Option` は `None`、`Vec` は空、`String` は空、`i64` は 0、`f64` は 0、
@@ -205,7 +205,7 @@ namespace hozo.rustcli {
      * - **既定の表示** `hozo_runtime::cli::JsonPresenter`: `present` は、`result` があれば、その JSON を、二つの空白で字下げして出し、改行を一つ足す。
      *   なければ、何も出さない。`present_error` は、`name` があれば `{"error": "<name>", "value": <value>}`（`value` が `None` なら、キー `value` を
      *   省く）を、なければ `{"error": "<誤りの Display>"}` を、同じ字下げで出す。値の JSON の形は、基底の `Json` の `impl` が決める（約束
-     *   `language.contracts.Base.JSON` に合わせるのは、未決: #294。小数は、整数の値でも `104.0` と書く）。
+     *   `language.contracts.Base.JSON` に合わせるのは、未決: #739。小数は、整数の値でも `104.0` と書く）。
      */
     RUSTCLI_REQ4;
 

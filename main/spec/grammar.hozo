@@ -40,7 +40,7 @@ namespace hozo.grammar {
      * ファイル・宣言・名前空間・`export`・`bind`・デコレータ適用。
      *
      * @spec.rule `File = { Decl }`, `Decl = [ DocComment ] { Decorator } Declaration | [ DocComment ] NamespaceDecl | BindDecl`, `NamespaceDecl = "namespace" QualifiedName "{" { Decl } "}"`, `BindDecl = "bind" Ident "to" QualifiedName "." ( "*" | "**" ) ";"`
-     * @spec.rule `DocComment` → `Decorator` → `Declaration` の順とする。`namespace` は入れ子・分割可で `namespace` と `bind` にはデコレータ不可（`namespace` 拡張は作業 #265）
+     * @spec.rule `DocComment` → `Decorator` → `Declaration` の順とする。`namespace` は入れ子・分割可で `namespace` と `bind` にはデコレータ不可（`namespace` 拡張は作業 #737）
      * @spec.rule `export` は op・型宣言（`model`/`scalar`/`ambient scalar`/`union`/`exception`/`classify`）・デコレータ宣言の 3 種のみ、宣言先頭語の直前に 1 回だけ書ける（`state`/`read fn`/`effect fn`/`ambient` 値/`namespace`/`bind` は `SYN_REQ3`）
      * @spec.rule デコレータ適用: `Decorator = "@" DecoratorRef [ Args ]`, `Args = "(" [ Arg { "," Arg } ] ")"`, `Arg = [ Ident ":" ] ArgValue`, `ArgValue = ArgTerm { "|" ArgTerm } | "[" [ ArgValue { "," ArgValue } ] "]"`, `ArgTerm = Literal | QualifiedName`（名前付き引数の後ろに位置引数は不可、`|` はその場 union、残り引数への名前渡しは `DEC_REQ11`）
      */
@@ -73,11 +73,11 @@ namespace hozo.grammar {
     /**
      * デコレータ宣言の 3 形式・節・本体。
      *
-     * @spec.rule 3 形式: (1) `{ CoreMark } [ "export" ] [ "implicit" ] "decorator" "fn" DecoratorName FnParams [ ":" DecoratorClause+ ] ( ";" | Block )`（op 専用、本体可、`fn` というデコレータ名不可、旧 `for op` は `SYN_REQ3` 案内）、(2) `{ CoreMark } [ "export" ] "decorator" DecoratorName [ Params ] "for" Target { "," Target } [ ":" ImplicitCallsClause+ ] ";"`（`for` 区切り `,` で `|` は `SYN_REQ3`、他節/本体不可、`for read fn`/`for effect fn` は作業 #298）、(3) `[ "export" ] "decorator" DecoratorName "=" DecoratorRef Args ";"`（別名、多重宣言汎用側への別名は未決: #679）
+     * @spec.rule 3 形式: (1) `{ CoreMark } [ "export" ] [ "implicit" ] "decorator" "fn" DecoratorName FnParams [ ":" DecoratorClause+ ] ( ";" | Block )`（op 専用、本体可、`fn` というデコレータ名不可、旧 `for op` は `SYN_REQ3` 案内）、(2) `{ CoreMark } [ "export" ] "decorator" DecoratorName [ Params ] "for" Target { "," Target } [ ":" ImplicitCallsClause+ ] ";"`（`for` 区切り `,` で `|` は `SYN_REQ3`、他節/本体不可、`for read fn`/`for effect fn` は作業 #737）、(3) `[ "export" ] "decorator" DecoratorName "=" DecoratorRef Args ";"`（別名、多重宣言汎用側への別名は未決: #737）
      * @spec.rule `CoreMark`: `@repeatable`・`@entry`（`decorator fn` のみ）・`@hint`・`@fakeable` を宣言頭直前（`for decorator` 適用より後ろ）に各最大 1 回。廃止 `@external` は `outer throws` 案内で `SYN_REQ3`
      * @spec.rule 引数と対象: `Params = "(" [ Param+ [ "," RestParam ] | RestParam ] ")"`, `FnParams = "(" [ WrappedParam [ "," ParamList ] | ParamList ] ")"`, `WrappedParam = Ident ":" "fn"`, `RestParam = "..." Ident ":" RestType`, `ParamType = AnyType [ "?" ] | Type { "|" Type }`, `AnyType = "any" AnyKind [ "on" QualifiedName "." StateOp ]`, `AnyKind = "exception" | "effect" | "state" | "op" | "model" | "variant" | CaseKind`（`any classify` 不可）, `Target = "op" | "field" | "state" | "exception" | "scalar" | "model" | "union" | "effect" [ "fn" ] | "read" [ "fn" ] | "param" | "classify" | "decorator" | CaseKind`, `CaseKind = "case" [ "of" ( "any" | "never" | Type ) ]`（型絞り対象に最外 `?`/`nullable<...>` は `SYN_REQ3`、旧 `classify case` は `SYN_REQ3`）
-     * @spec.rule 節: `ThrowsClause = [ "outer" ] "throws" ExcRef+ { ( "prevents" | "keeps" ) "effects" }`（境界単位は未決: #388）、`CatchesClause = "catches" ExcRef+ ( "recovers" | "halts" QualifiedName | "ignores" )`、`DecoReadsClause`、`DecoEffectsClause`、`ImplicitCallsClause = "implicit" "calls" CallTarget+`（本体なし `decorator fn` と関数/引数付け先のみの `for` 形のみ）
-     * @spec.rule デコレータ本体: 本体ありなら先頭 `WrappedParam`（`next: fn`）必須・本体なしは不可（`DEC_REQ24`、型の位置の `fn` はここ専用、`?`/`[]` 不可、`IR.Decorator.params` には入れず呼出側も渡さない）。`next()` は文または `match` アーム本体のみ（引数なし・値なし・`try` 内先頭のみ、`DEC_REQ15`）、`return` 不可（`DEC_REQ17`）、全経路でちょうど 1 回呼出または例外（`DEC_REQ16`）。未対応機能の拡張は未決: #292
+     * @spec.rule 節: `ThrowsClause = [ "outer" ] "throws" ExcRef+ { ( "prevents" | "keeps" ) "effects" }`（境界単位は未決: #737）、`CatchesClause = "catches" ExcRef+ ( "recovers" | "halts" QualifiedName | "ignores" )`、`DecoReadsClause`、`DecoEffectsClause`、`ImplicitCallsClause = "implicit" "calls" CallTarget+`（本体なし `decorator fn` と関数/引数付け先のみの `for` 形のみ）
+     * @spec.rule デコレータ本体: 本体ありなら先頭 `WrappedParam`（`next: fn`）必須・本体なしは不可（`DEC_REQ24`、型の位置の `fn` はここ専用、`?`/`[]` 不可、`IR.Decorator.params` には入れず呼出側も渡さない）。`next()` は文または `match` アーム本体のみ（引数なし・値なし・`try` 内先頭のみ、`DEC_REQ15`）、`return` 不可（`DEC_REQ17`）、全経路でちょうど 1 回呼出または例外（`DEC_REQ16`）。未対応機能の拡張は未決: #737
      */
     @spec.follows(hozo.config.ConfigSpec.InterpretedDecorators, hozo.check.CheckSpec.DecoratorsInAnalysis)
     @adr.decided(hozo.decisions.language.Decision200.LANG_ADR281, hozo.decisions.language.Decision100.LANG_ADR113, hozo.decisions.language.Decision400.LANG_ADR430)
@@ -88,7 +88,7 @@ namespace hozo.grammar {
      *
      * @spec.rule `Type = TypePrefix { "[" "]" | "?" } [ OnType ]`, `TypePrefix = CoreType | LiteralType | ( "list" | "nullable" | "single" ) "<" Type ">" | QualifiedName`, `LiteralType = String | Int | Float | Bool`, `OnType = "on" CaseRef { "|" CaseRef }`, `CaseRef = QualifiedName`, `CoreType = "string" | "boolean" | "int" | "float" | "datetime" | "date" | "time" | "duration" | "unknown"`
      * @spec.rule 日時 4 型の意味: `datetime`（ある瞬間）、`date`（時刻帯なし暦日）、`time`（時刻帯なし時刻）、`duration`（時間長）。`Duration` リテラルは型不可（`SYN_REQ3`）。型 union `A | B` と旧 `T<C.K>` は `SYN_REQ3`（`<>` は形の語専用、`on` 後ろに `[]`/`?` 不可、`CaseRef` は 2 要素以上必須）
-     * @spec.rule `void` は `ReturnType` 専用、`never` は `ReturnType`/`Override`/`classify of`/`case of` の 4 箇所専用。`match`/`catch` の `by` 後続は任意の修飾名として構文受理し、単一語 `list`/`nullable` は標準分類、それ以外の分類判定は名前解決で行う（`single` のコードは未決: #646）
+     * @spec.rule `void` は `ReturnType` 専用、`never` は `ReturnType`/`Override`/`classify of`/`case of` の 4 箇所専用。`match`/`catch` の `by` 後続は任意の修飾名として構文受理し、単一語 `list`/`nullable` は標準分類、それ以外の分類判定は名前解決で行う（`single` のコードは未決: #733）
      */
     @spec.follows(hozo.types.TypesSpec.TypeKinds, hozo.types.TypesSpec.ShapesAndEquality)
     @adr.decided(hozo.decisions.language.Decision200.LANG_ADR259, hozo.decisions.language.Decision100.LANG_ADR190, hozo.decisions.language.Decision200.LANG_ADR297, hozo.decisions.language.Decision500.LANG_ADR500)

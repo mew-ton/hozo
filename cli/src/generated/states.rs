@@ -10,24 +10,24 @@ pub trait FilesState {
     fn is_empty(&self) -> Result<bool, hozo_runtime::Error>;
     /// get は問い合わせ（形 list で決まる）: hozo.cli.files の値。すべての要素を、足した順に。
     fn get(&self) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
-    /// config_file は問い合わせ（read hozo.cli.configFile）: 作業ディレクトリの `hozo.toml`。なければ、ない。シンボリックリンクとディレクトリは、未決: #620
+    /// config_file は問い合わせ（read hozo.cli.configFile）: 作業ディレクトリの `hozo.toml`。なければ、ない。シンボリックリンクとディレクトリは、未決: #732
     fn config_file(&self) -> Result<Option<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
     /// source_files は問い合わせ（read hozo.cli.sourceFiles）: glob のどれかに合うファイルのうち、`excluded` のディレクトリの下にないもの。パスの辞書順
     ///
-    /// 未決: #656
+    /// 未決: #732
     fn source_files(&self, patterns: &Vec<String>, excluded: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
     /// manifest_files は問い合わせ（read hozo.cli.manifestFiles）: プラグインのマニフェスト: ディレクトリ `d` ごとに、`<d>/<名前>/hozo-plugin.toml` のファイル。返すファイルのパスの `<d>` は、
     /// `dirs` に書いたとおり
     ///
-    /// 未決: #655
+    /// 未決: #732
     ///
-    /// 未決: #656
+    /// 未決: #732
     fn manifest_files(&self, dirs: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
     /// vocabulary_files は問い合わせ（read hozo.cli.vocabularyFiles）: 選んだ語彙のファイル。返すファイルのパスは、`VocabularyFile.path`。並びは、`chosen` の順。場所（`VocabularyFile.location`）に
     /// ファイルのないものは、返さない
     ///
-    /// 未決: #655
+    /// 未決: #732
     ///
-    /// 未決: #656
+    /// 未決: #732
     fn vocabulary_files(&self, chosen: &Vec<hozo_config::generated::VocabularyFile>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
 }
