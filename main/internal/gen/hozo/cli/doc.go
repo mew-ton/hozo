@@ -2,6 +2,6 @@
 
 // Package cli は hozoc のコマンドの行（入口）。引数とフラグを読んで、名前空間 hozo.compiler のユースケースに入る。
 // フラグ（--no-emit、--dry-run、--format）を知っているのは、ここだけ: コマンドの op が、入力から、レコードリテラルで、ユースケースの
-// 入力を組んで渡す（決定 MAIN_ADR1）。
-// コマンドの op は export（plugins/cli/spec/requirements.hozo の Requirement.CLI_REQ6）。
+// 入力を組んで渡す。
+// コマンドの op は export（CLI_REQ6）。
 package cli

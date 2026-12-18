@@ -1,5 +1,5 @@
-// プロジェクト設定ファイル hozo.toml の形・読み方・設定検査 CFG_REQ*（旧 main/docs/config.md の正本を移行）。
-// 実装は main/internal/config。語彙 spec の書き方は plugins/design/spec/spec.hozo。
+// プロジェクト設定ファイル hozo.toml の形・読み方・設定検査 CFG_REQ*。
+// 実装は `main/internal/config`。
 
 namespace hozo.config {
   /**
@@ -117,10 +117,10 @@ namespace hozo.config {
     TypeOwnership;
 
     /**
-     * 設定診断の報告規則（エラーコード・条件・重さの正本は `main/spec/diagnostics/rule.hozo` の `hozo.diagnostics.Rule`）。
+     * 設定診断の報告規則（エラーコード・条件・重さの正本は `hozo.diagnostics.Rule`）。
      *
      * @spec.rule `hozo.toml` の診断は位置を持たずファイル単位とし、単位を指すときは 1 始まりの番目・`namespace`・`out` をメッセージに含める
-     * @spec.rule `CFG_REQ9` と `CFG_REQ1` 以外の error は `ConfigInvalid` で終了する（終了コードは `main/spec/diagnostics.hozo`）
+     * @spec.rule `CFG_REQ9` と `CFG_REQ1` 以外の error は `ConfigInvalid` で終了する（終了コードは `hozo.diagnostics` 仕様に従う）
      */
     @spec.follows(hozo.diagnostics.format.Format.ExitCodes)
     Diagnostics;

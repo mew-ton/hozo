@@ -1,21 +1,18 @@
-// Hozo 自身の仕様: 本体の規則のうち、言語と設定の規則のほかのもの（要求の分類 hozo.diagnostics.Hozoc と、断り方の例外。決定 LANG_ADR109、
-// LANG_ADR109。持ち主は、このファイル）。書き方は plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」: エラーコードは、要求のケースの名前。
-// 例外を持たないケースは、診断を出さない要求。印 checkedBy の意味は main/spec/diagnostics.hozo。どの単位の対象でもない: コードには、ならない。
+// 本体の診断規則のうち、言語・設定以外のもの（`hozo.diagnostics.Hozoc` と断り方の例外）。
+// エラーコードは要求ケース名。例外を持たないケースは診断を出さない要求。コード生成対象外。
 
 namespace hozo.diagnostics {
   /** 言語と設定の規則のほかに、hozoc 自身が守らせること: マニフェスト、プラグインの応答、hozoc tests、言語サーバー、構文、ファイルの読み込み */
   export classify Hozoc of never {
-    // plugins/language/spec/plugin-protocol.hozo「診断」が説明する規則
+    // プラグインプロトコルの規則
 
     /**
      * プラグインの `protocol` は、hozoc と合う。
      *
      * 次のどちらかに当たるプラグインは、断る。
      *
-     * - マニフェストの `protocol` が、`plugins/language/spec/plugin-protocol.hozo`「版の合わせ方」の決まりに合わない。
+     * - マニフェストの `protocol` が、プラグインプロトコルの版の合わせ方に合わない。
      * - 起動したプラグインが `code: "protocol"` で断った。
-     *
-     * 形を決めた、ほかの持ち主の決定: LANG_ADR63
      */
     @checkedBy(hozo.compiler.verify)
     MAN_REQ1;
@@ -63,7 +60,7 @@ namespace hozo.diagnostics {
     /**
      * マニフェストは、`command` を持たない。
      *
-     * `command` を持つマニフェストは、断る。`command` は、子プロセスで起動するコマンドで、なくした書き方（今の書き方は、`plugins/language/spec/plugin-protocol.hozo`「マニフェスト `hozo-plugin.toml`」の `wasm`）。使っていないプラグインにも、報告する（`Hozoc.MAN_REQ3`（マニフェストは、読める）と同じ）。
+     * `command` を持つマニフェストは、断る。`command` は、子プロセスで起動するコマンドで、なくした書き方（現行は `wasm`）。使っていないプラグインにも、報告する（`Hozoc.MAN_REQ3`（マニフェストは、読める）と同じ）。
      */
     @checkedBy(hozo.compiler.verify)
     MAN_REQ5;
@@ -71,15 +68,13 @@ namespace hozo.diagnostics {
     /**
      * マニフェストの `[[transpiler]]` は、`requires_vocabulary` を持たない。
      *
-     * `[[transpiler]]` に `requires_vocabulary` があるマニフェストは、断る。`requires_vocabulary` は、なくした鍵: 依存するプラグインの名前も、`requires` に書く（`plugins/language/spec/plugin-protocol.hozo`「マニフェスト `hozo-plugin.toml`」）。使っていないプラグインにも、報告する（`Hozoc.MAN_REQ3`（マニフェストは、読める）と同じ）。
-     *
-     * 形を決めた、ほかの持ち主の決定: LANG_ADR57
+     * `[[transpiler]]` に `requires_vocabulary` があるマニフェストは、断る。`requires_vocabulary` は、なくした鍵: 依存するプラグインの名前も、`requires` に書く。使っていないプラグインにも、報告する（`Hozoc.MAN_REQ3`（マニフェストは、読める）と同じ）。
      */
     @checkedBy(hozo.compiler.verify)
     MAN_REQ6;
 
     /**
-     * 応答の `files` の `path` は、その出力の Dir(U, N) の下にある（`plugins/language/spec/plugin-protocol.hozo`「emit」）。
+     * 応答の `files` の `path` は、その出力の Dir(U, N) の下にある。
      */
     @checkedBy(hozo.compiler.verify)
     PLG_REQ1;
@@ -91,9 +86,7 @@ namespace hozo.diagnostics {
     PLG_REQ2;
 
     /**
-     * 応答の `files` の、テストの対応表は、名前も中身も、約束の形（`plugins/language/spec/plugin-protocol.hozo`「テストの対応表」）。
-     *
-     * 形を決めた、ほかの持ち主の決定: LANG_ADR39
+     * 応答の `files` の、テストの対応表は、名前も中身も、約束の形。
      */
     @checkedBy(hozo.compiler.verify)
     PLG_REQ3;
@@ -101,24 +94,22 @@ namespace hozo.diagnostics {
     /**
      * プラグインの `warnings` の要素は、`code` を持つ。
      *
-     * 見るのは、トランスパイラの `warnings`（`plugins/language/spec/plugin-protocol.hozo`「emit」）と、語彙のプラグインの `warnings`（`plugins/language/spec/plugin-protocol.hozo`「read」）。そのうち、`code` のない要素は、断らずに、warning を返す（`code` のある要素は、そのコードの warning の診断になる）。
+     * 見るのは、トランスパイラの `warnings`と、語彙のプラグインの `warnings`。そのうち、`code` のない要素は、断らずに、warning を返す（`code` のある要素は、そのコードの warning の診断になる）。
      */
     @checkedBy(hozo.compiler.verify)
     PLG_REQ4;
 
-    // hozoc tests（main/spec/cli.hozo の confirmTests）の規則
+    // hozoc tests（`hozo.compiler.confirmTests`）の規則
 
     /**
      * 求めるテストは、走ったと確かめられる。
      *
      * 次のどちらかの場合は、断る。
      *
-     * 1. カバレッジが、そのテストの行を、実行済みと言っていない: テストを受け取る口を呼ぶテストを、書いていない。絞って走らせた。カバレッジを取るときに、測る範囲に、口のパッケージを入れていない（Go なら `-coverpkg`。plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「カバレッジを読む」）。
+     * 1. カバレッジが、そのテストの行を、実行済みと言っていない: テストを受け取る口を呼ぶテストを、書いていない。絞って走らせた。カバレッジを取るときに、測る範囲に、口のパッケージを入れていない（Go なら `-coverpkg`、GO_REQ12）。
      * 2. カバレッジが、そのファイルを測っていない。
      *
      * メッセージは、テストを `<トランスパイラの名前>: <テストの名前>` で名指す（例: `go-http: server.login/OK`）。同じ名前のテストが二つのトランスパイラの対応表にあってよい。
-     *
-     * 形を決めた、ほかの持ち主の決定: LANG_ADR39
      */
     @checkedBy(hozo.compiler.confirmTests)
     TESTS_REQ1;
@@ -127,8 +118,6 @@ namespace hozo.diagnostics {
      * 対応表と、対応表が指すファイルは、置き場にあり、今の仕様から集めたものと、内容が同じ。
      *
      * 対応表か、対応表が指すファイルが、置き場にない、または、今の仕様から集めたものと、内容が違うときは、断る（`hozoc build` をやり直して、テストを走らせ直す）。
-     *
-     * 形を決めた、ほかの持ち主の決定: LANG_ADR39
      */
     @checkedBy(hozo.compiler.confirmTests)
     TESTS_REQ2;
@@ -146,12 +135,12 @@ namespace hozo.diagnostics {
     @checkedBy(hozo.compiler.confirmTests)
     TESTS_REQ3;
 
-    // main/spec/lsp.hozo の Requirement.Diagnostics が説明する規則
+    // 言語サーバー（`hozo.lsp.server.Requirement.Diagnostics`）の規則
 
     /**
      * 言語サーバーが開くプロジェクトは、`hozo.toml` を持つ。
      *
-     * `hozo.toml` が見つからないときは、断らずに、warning を返す。設定の検査は行っていない（main/spec/lsp.hozo の Requirement.Project）。
+     * `hozo.toml` が見つからないときは、断らずに、warning を返す。設定の検査は行っていない（`hozo.lsp.server.Requirement.Project`）。
      */
     @checkedBy(hozo.compiler.serve)
     LSP_REQ1;
@@ -159,7 +148,7 @@ namespace hozo.diagnostics {
     /**
      * プラグインの check は、最後まで走る。
      *
-     * 最後まで走らなかったとき（プラグインの異常終了、形の違う応答。`plugins/language/spec/plugin-protocol.hozo`「応答の形」）は、断らずに、warning を返す。そのとき、プラグインの診断は、出ていない。
+     * 最後まで走らなかったとき（プラグインの異常終了、形の違う応答）は、断らずに、warning を返す。そのとき、プラグインの診断は、出ていない。
      */
     @checkedBy(hozo.compiler.serve)
     LSP_REQ2;
@@ -167,7 +156,7 @@ namespace hozo.diagnostics {
     // 構文と、ファイルの読み込みの規則
 
     /**
-     * ソースは、`main/spec/grammar.hozo` の文法に合う。
+     * ソースは、Hozo の文法（`hozo.spec.grammar`）に合う。
      *
      * 文法に合わないソースは、断る（構文エラー）。誤りのある箇所を読み飛ばして続ける（回復のしかたは `main/internal/syntax/parser.go` の `Parse`）。
      */
@@ -175,7 +164,7 @@ namespace hozo.diagnostics {
     SYN_REQ3;
 
     /**
-     * `sources` に合うファイルは、探せて、読める（`main/spec/cli.hozo` の `check` の手順の 2）。
+     * `sources` に合うファイルは、探せて、読める。
      *
      * 探せない、または読めないときは、断る。読めたファイルの検査は続ける。
      */
@@ -183,7 +172,7 @@ namespace hozo.diagnostics {
     IO_REQ1;
   }
 
-  // plugins/language/spec/plugin-protocol.hozo「診断」が説明する規則
+  // プラグインプロトコルの規則
 
   /** 位置は、そのプラグインのマニフェストのファイル（行と列は、持たない） */
   @prd.satisfies(Hozoc.MAN_REQ1)
@@ -220,7 +209,7 @@ namespace hozo.diagnostics {
   @error(Hozoc.PLG_REQ4, error.Severity.Warning)
   exception PluginWarningWithoutCode;
 
-  // main/spec/cli.hozo「診断」が説明する規則
+  // `hozoc tests` の規則
 
   /** 位置は、対応表の `file` と、`lines` の始まりの行 */
   @prd.satisfies(Hozoc.TESTS_REQ1)
@@ -237,7 +226,7 @@ namespace hozo.diagnostics {
   @error(Hozoc.TESTS_REQ3)
   exception CoverageUnreadable;
 
-  // main/spec/lsp.hozo の Requirement.Diagnostics が説明する規則
+  // 言語サーバー（`hozo.lsp.server.Requirement.Diagnostics`）の規則
 
   /** 位置は、ユーザーの各 `.hozo` の 1 行 1 列 */
   @prd.satisfies(Hozoc.LSP_REQ1)
