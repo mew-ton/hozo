@@ -1849,6 +1849,7 @@ func TestProjectsUnits(t *testing.T) {
 // あれば、その設定だけを読み、Program.vocabularyOwners に置く。namespaces は、その語彙が宣言する名前空間の単位の設定（持ち主の
 // 設定の順）で、out と dir は、読む側のルートからの相対パス。読む側の単位が使う語彙の型は、持ち主の、同じ基底の単位が出力していれば、
 // 読む側に単位がなくてよい。持ち主の設定に error があるか、プラグインのディレクトリが読む側のルートなら、持ち主として使わない。
+// 語彙の名前空間を出力する単位のない持ち主は、Program.vocabularyOwners に入れない。
 func TestVocabularyOwners(t *testing.T) {
 	top := t.TempDir()
 	dir := filepath.Join(top, "app")
@@ -1860,14 +1861,16 @@ func TestVocabularyOwners(t *testing.T) {
 		write(t, filepath.Join(top, "plugins", name, "hozo.toml"), "[hozo]\nsources = [\"own.hozo\"]\nplugin_dirs = [\"..\"]\nvocabularies = [\""+name+"\"]\n\n"+units)
 	}
 	vocabulary("owned", unit("owned", "out/first", "go-b")+unit("owned", "out/owned", "go")+unit("ownedown", "out/own", "go"))
-	// 単位の namespace がない（設定の error）
-	vocabulary("broken", "[[emit]]\ntranspilers = [\"go\"]\nout = \"gen\"\n")
+	// 語彙の名前空間を出力する単位がない
+	vocabulary("idle", unit("idleown", "out/own", "go"))
+	// broken を go で出力する単位はあるが、もう一つの単位のトランスパイラを、どのプラグインも提供していない（設定の error。CFG_REQ7）
+	vocabulary("broken", unit("broken", "out/broken", "go")+unit("broken", "out/other", "nosuch"))
 	load := func(vocabularies, spec string) *Project {
 		write(t, filepath.Join(dir, "hozo.toml"), "[hozo]\nplugin_dirs = [\"../plugins\"]\nvocabularies = ["+vocabularies+"]\n\n"+unit("a", "gen/a", "go"))
 		write(t, filepath.Join(dir, "a.hozo"), spec)
 		return LoadWith(Options{Root: dir, NoPlugins: true})
 	}
-	p := load(`"owned"`, "namespace a {\n  fn f(id: string): owned.Thing;\n  fn g(id: string): owned.inner.Part;\n}\n")
+	p := load(`"idle", "owned"`, "namespace a {\n  fn f(id: string): owned.Thing;\n  fn g(id: string): owned.inner.Part;\n}\n")
 	if len(p.Diags) != 0 {
 		t.Fatalf("diags:\n%s", text(p))
 	}

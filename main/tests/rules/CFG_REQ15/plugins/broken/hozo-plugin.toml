@@ -1,4 +1,4 @@
-# テストの fixture: 語彙 broken を配るが、同じディレクトリの hozo.toml に error がある（単位の namespace がない）
+# テストの fixture: 語彙 broken を配るが、同じディレクトリの hozo.toml に error がある（broken を go で出力する単位はあるが、もう一つの単位のトランスパイラ nosuch を、どのプラグインも提供していない: CFG_REQ7）
 name       = "broken"
 protocol   = "0.40"
 vocabulary = ["o.hozo"]
