@@ -1,4 +1,4 @@
-// MATCH_REQ7（main/docs/check.md「classify / match」）: by list の対象の型が array でない、by nullable の対象の型が optional でない
+// MATCH_REQ7（main/spec/check.hozo「classify / match」）: by list の対象の型が array でない、by nullable の対象の型が optional でない
 namespace a {
   model M { id: string; }
   state carts: list<M>;

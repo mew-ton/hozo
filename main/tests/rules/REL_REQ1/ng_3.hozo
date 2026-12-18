@@ -1,4 +1,4 @@
-// REL_REQ1（main/docs/check.md「throws」）: デコレータの throws でも同じ
+// REL_REQ1（main/spec/check.hozo「throws」）: デコレータの throws でも同じ
 namespace a {
   exception E;
   decorator fn d(): throws E throws E;       // ERROR: REL_REQ1

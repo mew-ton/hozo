@@ -8,7 +8,7 @@ namespace shop {
   model Line { item: string; count: int; }
   model Order { id: string; }
 
-  // main/docs/check.md「状態の形」基底の状態: 形は列数の範囲。list は 0 以上、nullable は 0 か 1、single はちょうど 1
+  // main/spec/check.hozo「状態の形」基底の状態: 形は列数の範囲。list は 0 以上、nullable は 0 か 1、single はちょうど 1
   /** カートの行 */
   state carts: list<Line>;
   /** 注文 */
@@ -19,7 +19,7 @@ namespace shop {
   /** 店の名前。常に一つある */
   state title: single<string>;
 
-  // main/docs/check.md「状態の形」状態の分類: classify は一つ以上の基底の状態を対象にして、その場合に名前を付ける
+  // main/spec/check.hozo「状態の形」状態の分類: classify は一つ以上の基底の状態を対象にして、その場合に名前を付ける
   // plugins/language/spec/ir-spec.hozo「classify」: subject は { kind: "states", states: [FQN]（書かれた順） }
   /** 買い物の進み具合 */
   classify Checkout of carts, orders {
@@ -28,7 +28,7 @@ namespace shop {
     /** 注文を出した */
     Ordered;
   }
-  // main/spec/grammar.hozo「classify」: 二つに分かれる状態の分類も、両側に名前を付ける（main/docs/check.md「閉じた分類」）
+  // main/spec/grammar.hozo「classify」: 二つに分かれる状態の分類も、両側に名前を付ける（main/spec/check.hozo「閉じた分類」）
   /** ログインしているか */
   classify LoggedIn of token { LoggedIn; LoggedOut; }
   // 値の分類（§10.1）は今まで通り。subject は { kind: "type", type }
@@ -38,7 +38,7 @@ namespace shop {
     Bulk;
   }
 
-  // main/docs/check.md「状態の形」効果の宛先: 基底の状態の組み込みの効果。書き込むのはその状態
+  // main/spec/check.hozo「状態の形」効果の宛先: 基底の状態の組み込みの効果。書き込むのはその状態
   // plugins/language/spec/ir-spec.hozo「state / exception / effect」: target は { kind: "builtin", state, operation }
   /** カートに行を足す */
   effect fn addLine(line: Line): effects carts.post;
@@ -71,10 +71,10 @@ namespace shop {
   /** カートが空 */
   exception EmptyCart;
 
-  // main/docs/check.md「配線からの呼び出し」: 効果を呼ぶ配線。効果の宛先が組み込みの効果でも遷移でも、呼び方は同じ。
+  // main/spec/check.hozo「配線からの呼び出し」: 効果を呼ぶ配線。効果の宛先が組み込みの効果でも遷移でも、呼び方は同じ。
   // 書いた effects は、本体が行う効果に足される（照合は、しない）
   fn addToCart(line: Line): effects addLine { addLine(line); }
-  // main/docs/check.md「葉の op」: 葉は状態に触れない（注文を作るだけ）。効果は、それを呼ぶ配線が行う
+  // main/spec/check.hozo「葉の op」: 葉は状態に触れない（注文を作るだけ）。効果は、それを呼ぶ配線が行う
   fn newOrder(): Order throws EmptyCart;
   fn submitOrder(): Order effects placeOrder throws EmptyCart prevents effects {
     val order = newOrder();
@@ -93,7 +93,7 @@ namespace shop {
   fn packSingle(line: Line on LineKind.Single): Line;
   fn packBulk(line: Line): Line;
 
-  // main/docs/check.md「計算」手順 0（配線）: F は呼び出しの effects を行の順に連結したもの（saveToken、signIn）
+  // main/spec/check.hozo「計算」手順 0（配線）: F は呼び出しの effects を行の順に連結したもの（saveToken、signIn）
   fn login(token: Token)
   {
     storeToken(token);
@@ -111,7 +111,7 @@ namespace shop {
   }
 
   // 同じく by list。ケースは Empty / HasItems（MATCH_REQ2）
-  // main/docs/check.md「計算」手順 0（配線）: 一部のアームにしかない効果（clearCart）は succ が unknown
+  // main/spec/check.hozo「計算」手順 0（配線）: 一部のアームにしかない効果（clearCart）は succ が unknown
   fn openCart()
   {
     match (carts by list) {

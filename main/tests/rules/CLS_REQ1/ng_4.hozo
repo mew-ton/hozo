@@ -1,4 +1,4 @@
-// CLS_REQ1（main/docs/check.md「classify / match」「ない側のケース」）: as none が二つ。位置は二つ目の none
+// CLS_REQ1（main/spec/check.hozo「classify / match」「ない側のケース」）: as none が二つ。位置は二つ目の none
 namespace a {
   model M { id: string; }
   classify Life of M? {

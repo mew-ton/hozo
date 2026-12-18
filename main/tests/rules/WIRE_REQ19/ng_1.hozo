@@ -1,4 +1,4 @@
-// WIRE_REQ19（main/docs/check.md「`calls` を持つ op」）: op は、calls の節と本体を、両方は持たない。位置は calls の節の頭の calls
+// WIRE_REQ19（main/spec/check.hozo「`calls` を持つ op」）: op は、calls の節と本体を、両方は持たない。位置は calls の節の頭の calls
 // （節が二つ以上なら、最初のもの）
 namespace a {
   model M { id: string; }

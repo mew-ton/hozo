@@ -1,0 +1,116 @@
+// 意味検査・Sig(O, v) / bind / Entry 計算仕様（旧 main/docs/check.md の正本を移行）。
+// エラーコード・条件・重さの正本は main/spec/diagnostics/rule.hozo（hozo.diagnostics.Rule）。
+// 実行時振る舞いの正本は language.contracts.Base（plugins/language/spec/language.hozo）。
+// 語彙 spec の書き方は plugins/design/spec/spec.hozo。
+
+namespace hozo.check {
+  /**
+   * `hozoc build --no-emit` と `hozoc lsp` が IR 上で行う意味検査・計算（状態の形・分類・行遷移・op/配線・`Sig(O, v)`・`reads`・`pure`・`bind`・`View.entries`）の仕様。
+   * 解析・解決・正規化で誤りがあるファイルでも構築できた部分に対して検査を行い、見つかる誤りをすべて報告する。
+   */
+  @spec.contract
+  classify CheckSpec of never {
+    /**
+     * 状態の形・状態の分類・効果と `read` の宛先（決定 LANG_ADR195、LANG_ADR187、LANG_ADR259）。
+     *
+     * @spec.rule 基底の状態の形（`State.shape`）は型の最外側で決める: `array(T)`→`list`（要素 `T`、0 以上、組み込み分類 `Empty`/`HasItems`、操作 `post`/`put`/`delete`、`T` が `optional` は `STATE_REQ3`）、`optional(T)`→`nullable`（要素 `T`、0 か 1、`None`/`Some`、`post`/`put`/`delete`）、その他→`single`（要素その型、1、`put` のみ）。組み込み効果の列数変化: `list` は `post`→`HasItems`・`put` は `HasItems`→`HasItems`・`delete` は `HasItems`→`Empty|HasItems`、`nullable` は `post` `None`→`Some`・`put` `Some`→`Some`・`delete` `Some`→`None`
+     * @spec.rule 状態の分類は宣言名前空間の基底の状態 1 つ以上を対象とする（`CLS_REQ3`、状態の分類を対象にはできない）。排他・閉じた分類であり型決定以外は述語を人が実装する
+     * @spec.rule 効果の宛先は基底状態の組み込み効果または分類遷移の 1 つとし、`Effect.writes` は組み込み効果ならその状態、状態分類遷移なら対象全基底状態、状態遷移ならその状態とする。`read` の宛先 `Read.state` は宣言名前空間の基底状態 1 つ（他名前空間 `RES_REQ5`、非状態 `RES_REQ4`）
+     * @spec.rule 検査器は遷移ケース所属（`STATE_REQ4`）を確かめ IR に載せるのみで、配線の行をまたいだ状態追跡は行わない
+     */
+    StateShapes;
+
+    /**
+     * 状態に触れるもの（`read`・効果・直呼び組み込み効果・葉/`@extern`/`calls` op・節に書く要素）。
+     *
+     * @spec.rule `read` と効果の宣言は本体を持たず宣言名前空間の配線・`calls` のみから呼べる（他名前空間 `NS_REQ5`、`export` 不可、未使用無診断）。効果のみ `throws` を書け（重複 `REL_REQ1`、送出時は効果未発生）、`read` は例外を投げない。`implicit` 関数 3 種（`implicit fn`/`implicit read fn`/`implicit effect fn`、決定 LANG_ADR430）は本体/`calls` 不可でデコレータ `implicit calls` からのみ名前空間横断呼出可（直呼び `RES_REQ4`）
+     * @spec.rule 配線から直に呼ぶ組み込み効果: `list<T>.post(T)`・`nullable<T>.{post(T),put(T),delete()}`・`single<T>.put(T)` のみ可（`list` の `put`/`delete` は `STATE_REQ6`、形にない操作は `STATE_REQ1`、他名前空間状態は `RES_REQ5`、`as` なし宣言と同等）。効果呼び出しの `val` 受けは `WIRE_REQ2`、`read` 呼び出しの文放置は許可（決定 LANG_ADR224）
+     * @spec.rule 葉の op（本体・`calls`・`@extern` のいずれもなし）は `reads`/`effects` 不可（`STATE_REQ5`）、`throws` 可。`@extern` op（決定 LANG_ADR444）は本体または `calls` を排他で持て（両方 `WIRE_REQ19`）、本体なしでも `reads`/`effects` 可、非 `@extern` op からの呼出不可（`WIRE_REQ20`）、言語基底は口も枠も作らない。`calls` op は循環禁止（`WIRE_REQ7`）、呼出先の行前提条件は引き継がない
+     * @spec.rule 節（`throws`/`reads`/`effects`）は自分で足す分（決定 LANG_ADR272）: 配線・`calls` op では省略可で計算結果へ加算し過不足エラーにしない。計算分にない効果は warning `EFF_REQ2`、計算分にない状態は warning `READS_REQ2`（`throws` には出さない `THROWS_REQ2`）。`prevents`/`keeps effects` 付き `throws` は計算関係と照合（`REL_REQ3`、`calls` op は計算関係が常に `unknown`）。効果は書き方（直書き vs 宣言）ごとに別カウント、読む状態は基底状態集合で統一
+     */
+    StateAccessAndOps;
+
+    /**
+     * 分類（`classify`）・ケース判定・残りのケース・ない側のケース・`match` アーム網羅（決定 LANG_ADR190、LANG_ADR280、LANG_ADR297）。
+     *
+     * @spec.rule 対象 5 種: 値分類（型 1 つ）、op 分類（戻り値あり・非 `never` op 1 つ、`CLS_REQ4`、`read`/効果対象は作業 #289）、状態分類（同名前空間基底状態群）、対象なし分類（`of never`、`as` 不可 `CLS_REQ9`、空不可 `CLS_REQ2`、重複不可 `CLS_REQ1`、`decidedBy: "none"`、デコレータ位置のみ可で値/`match`/遷移位置は `RES_REQ4`/`MATCH_REQ7`/`STATE_REQ7`）、例外分類（`of any exception`、全ケース `any exception as ...` ちょうど 1 つ・例外重複不可 `CLS_REQ10`、`decidedBy: "type"`、`match (e by C)`/`catch (e by C)` 専用、`try` 全例外網羅検査 `MATCH_REQ9`）
+     * @spec.rule 値分類・op 分類は任意名前空間から使用可、状態分類の `match (by C)` は宣言名前空間のみ（`RES_REQ5`）。全分類は閉じている。標準分類は `nullable`（`None`/`Some`）と `list`（`Empty`/`HasItems`）
+     * @spec.rule ケースの型 `対象 as T`: 対象一致（`CLS_REQ5`）、絞り込み可能型（`CLS_REQ6`）、リテラル型 `T` は閉じた型（`boolean`/`union(arms)`）のみ（`CLS_REQ11`）
+     * @spec.rule ケース判定 `Classify.decidedBy`: (1) 対象 1 つ、(2) 全ケースが型決定の `as`（`as else`/`as none` 含む）を持つ、(3) 書いた型がケース間で全異なる、の 3 条件を満たせば `type`、それ以外は `predicate`（ない側のケースのみ述語なし）
+     * @spec.rule 残りのケース `as else`（高々 1 つ `CLS_REQ1`、違反 `CLS_REQ7`）は残りが型で決まるとき（型決定分類、または `T?` で他全ケース `T? as T`）かつ残りが空でないときのみ可。ない側のケース `as none`（高々 1 つ `CLS_REQ1`、`as else` 併記不可 `CLS_REQ7`、違反 `CLS_REQ8`）は値/op 分類で対象 `T?` かつ他全ケース `T? as T` のみ可（`Classify.absent` に記録）
+     * @spec.rule `match` アーム: 全ケースを重複・漏れなくちょうど 1 アームで受ける（`MATCH_REQ2`、`else` が受けるケース 0 個は `MATCH_REQ8`、`SYN_REQ3` で読めなかったアームがある場合は不足の `MATCH_REQ2` を抑止・決定 LANG_ADR499）
+     */
+    Classifications;
+
+    /**
+     * 行の遷移（決定 LANG_ADR195）。
+     *
+     * @spec.rule 行は `Effect.writes` 基底状態の要素 1 つ（型 `T = State.element`）、行の分類は対象型が `T` または `T?` の値分類とする。前のケースは行引数型 `T on C.Ks` で表し、後のケースは宛先後ろの `as` で表す（複数分類の同時遷移記法は作業 #297）
+     * @spec.rule 操作ごとの許可形（違反 `STATE_REQ8`、N はない側ケース・X はそれ以外）: `post` は `as` なしまたは `as X`（`as N`/`as else` 不可）、`put` は `as` なし（ケース不変）・`as X`・`as else`（`as N` 不可）、`delete` は `as` なしまたは `as N`（`as X`/`as else`/ない側なし分類は不可）。`put`/`delete` の行引数への `N` 絞り込みも `STATE_REQ8`
+     * @spec.rule 結びつき（違反 `STATE_REQ7`）: `as C.K` の `C` は対象型 `T` または `T?` の値分類、`K` は `C` のケース。`as` を書く効果（`as else` 含む）は型 `T` または `T on C.Ks` の行引数をちょうど 1 つ持つこと（`T[]` は含めない）。呼ぶ側の前提検査は型検査（`TYPE_REQ4`/`MATCH_REQ4`）で行う
+     */
+    RowTransitions;
+
+    /**
+     * `export`・`never` op・`throw`・例外本体・`ambient`・`val`・`for`・`disjoint`・返り値アーム・入れ子深さ・`try`/`catch`。
+     *
+     * @spec.rule `export`: 他名前空間の内部 op 呼出（配線呼出・op `calls`・デコレータ `implicit calls`・デコレータ `any op` 引数）は `NS_REQ4`（分類対象・`@see`・`bind` 対象は該当しない）。`export` 宣言（op/model/scalar/union/exception/分類/デコレータ）が別プロジェクトへ見せる全宣言（署名型・例外・書込/読取状態型・遷移分類・本体参照宣言、`T[]`/`T?`/`T on C.K`/インライン model を再帰展開、語彙・核型除く）も `export` 必須（違反 `NS_REQ6`、決定 LANG_ADR404）
+     * @spec.rule `never` を返す op 6 条件（違反 `THROWS_REQ1`）: (1) 葉、(2) 展開後 `throws` 例外ちょうど 1 つ、(3) その例外が引数なし、(4) op 引数なし、(5) デコレータ運搬 `reads`/`effects` なし、(6) `catches` 付きデコレータなし
+     * @spec.rule `throw` と例外の形・本体（決定 LANG_ADR280）: `throw E(…)` は単一例外・引数照合（`BIND_REQ4`）・式型「返らない」。例外の形は `model` 参照のみ（`TYPE_REQ21`）、本体は `val`/`return`/`match` のみ可で呼出/`throw`/`try`/`for`/`disjoint`/`collect` は不可（`WIRE_REQ17`）、`return` は形に互換（`TYPE_REQ3`/`WIRE_REQ3`）。`ambient` 値は同名前空間の配線・例外本体のみ読め（他名前空間 `RES_REQ10`、作業 #281）、`reads`/`pure` には数えない
+     * @spec.rule 値の入れ物 `val`: 宣言ブロック内の宣言行以降で可視、可視名との重複禁止（`WIRE_REQ4`、状態名との重複は可）。データフローで代入済み集合を管理し（`disjoint` は独立開始し和集合、`try`/`catch` は両経路の積集合・ただし `catch` が「返らない」なら `try` のすべて、`match` は非「返らない」全アームの積集合）、未代入参照は `WIRE_REQ10`。代入 `x = 式` は空宣言 `val`・未代入・`for` 跨ぎなし・別アーム/収集と非衝突（`WIRE_REQ11`）。空放置 `WIRE_REQ12`、未使用 `WIRE_REQ8`、数上限 `WIRE_REQ6`
+     * @spec.rule `for` / `collect`: 並びは `list<T>` 必須（`TYPE_REQ16`）、`return` 不可（`WIRE_REQ13`）、「返らない」文不可（`WIRE_REQ9`）。`xs collect 式` は `for` 内・空宣言 `val`・宣言との間に `for` 1 つ以上・未代入かつ非衝突（`WIRE_REQ14`）、最外 `for` 脱出時に代入完了
+     * @spec.rule `disjoint` / `disjoint for`（決定 LANG_ADR250）: 各アーム `a` の `E(a)`（内包 `try` 本体除外）・`F(a)`・`W(a)`・`R(a)` について、異なるアーム `a, b`（`disjoint for` は本体 B 同士）で (1) `E(a)≠∅ ∧ F(b)≠∅` は `DISJ_REQ1`、(2) `W(a)∩R(b)≠∅` は `DISJ_REQ2`、(3) `W(a)∩W(b)` の状態 `s` で行比較不成立（`list` 以外、行引数なし、同パス `Atom`、または `disjoint for` で `v` 始まりの `Atom` でない）は `DISJ_REQ3`。アーム内に `return` 不可（`WIRE_REQ13`）・「返らない」文不可（`WIRE_REQ9`）
+     * @spec.rule 値を返す `match` の `ArmBlock`（決定 LANG_ADR224）: ブロック末尾のみ `return 式;` / `throw` /「返らない」文（他位置・欠落は `WIRE_REQ3`/`WIRE_REQ13`/`WIRE_REQ9`）。文 `match` と `catch (e by C)` の `ArmBlock` には `return` 不可（`WIRE_REQ13`）
+     * @spec.rule 入れ子の深さ（`WIRE_REQ18`、決定 MAIN_ADR391）: 点数は `for`: 1、`match`/`try`/`disjoint`（`disjoint for` 含む）: 2（`catch` ブロックが `match (e by C)` 1 文のみなら加算しない）。最大経路和が `[hozo].max_nesting` 超過で warning
+     * @spec.rule `try`/`catch`（決定 LANG_ADR280）: `e` は `match (e by C)`・`throw e`・残りケースを含まない分類アーム内での全候補例外共通型フィールド `e.f` のみ使用可（違反 `WIRE_REQ16`、単一例外限定化は作業 #277、空 `try` 等は未決: #304）。`try`/`catch` 内に `return` 不可（`WIRE_REQ13`）、「返らない」文は `catch` 末尾のみ（`WIRE_REQ9`）
+     */
+    OpDeclarationsAndWiring;
+
+    /**
+     * デコレータ運搬（`reads`/`effects`/`implicit calls`）・コメントタグ・デコレータ本体。
+     *
+     * @spec.rule 運ぶ `reads`/`effects`（`Op.carried`、決定 LANG_ADR281）: 適用順・`$param:` 置換・重複初出寄せで収集し葉・配線とも `Sig` へ加算。運ぶ状態・効果は適用先 op の名前空間に属すること（違反 `READS_REQ1`/`STATE_REQ2`、名指し側基準化は作業 #285）
+     * @spec.rule 運ぶ `implicit calls`（`carried.calls`、決定 LANG_ADR430）: 宣言と引数デコレータの `implicit calls` を重複保持で収集。`op` 適用時は `Sig` へ加算（`rel`/`succ` は `unknown`）、`effect fn` 適用時は相手 `throws` を `Effect.throws` へ加算し `reads`/別 `effects` 持ちは `DEC_REQ28`、`read fn` 適用時は `throws`/`effects` 持ちは `DEC_REQ28`
+     * @spec.rule コメントタグ（決定 DESIGN_ADR20、LANG_ADR295）: `@hint` かつ単一 `string`/`string?` 引数（残り引数・名前付き別名不可）のデコレータのみ許可（違反 `DEC_REQ25`）。通常の適用と同等に `DEC_REQ13` 等を検査
+     * @spec.rule デコレータ本体（決定 LANG_ADR281）: 適用先へ展開した配線として計算する。`catches` 節不可（`DEC_REQ18`）、`try` 内 `next()` は先頭文のみで `catch` 内不可（`DEC_REQ15`）、`try` 内に `next()` を持ち `catch` が「返らない」でないものは値/`never` を返す op へ適用不可（`DEC_REQ23`）、他名前空間 op 適用時は本体内呼出が `export` op のみ（`DEC_REQ20`）、`never` op 適用時は `next()` 後続文不可（`DEC_REQ21`）。本体内呼出の `BIND_REQ4`/`Call.bound`/`disjoint` 検査は未適用（未決: #295）
+     */
+    DecoratorsInAnalysis;
+
+    /**
+     * `Sig(O, v)`（例外 `E`・効果 `F`・関係 `rel`・成功効果 `succ`）・`reads` (`R`)・`pure` の計算手続き。
+     *
+     * @spec.rule 依存順で計算し循環 op は葉扱い（`WIRE_REQ7`）。計算中診断（`REL_REQ3`/`DEC_REQ5`/`DEC_REQ14`/`WIRE_REQ7`）は `v = ns(O)` のみ報告。`Op.signature = Sig(O, ns(O))`、`View.ops = Sig(O, viewer)`
+     * @spec.rule 手順 0（本体）: 葉は `Declared(O)`・`Op.carried.effects`・節 `relations`（両方指定 `REL_REQ4`）・`succ = kept`。`calls` op は `Op.calls` 各 `Sc` を連結し全 `rel`/`succ = unknown`。配線は辿る順（書いた順で `for`/`disjoint`/`match` ブロックへ進入）に呼び出し `c` の `Sc`（op=`Sig(callee, ns(O))`、効果=`Effect.throws` + `prevented`/`kept`、`read`=空、`throw X`=`{X}`）を集め、出どころ `(文 i, c)` ごとの `e` の状態を優先順 1〜6（(1) 先行必須 `c'`→`kept`、(2) `Sc.rel = kept`→`kept`、(3) 先行 `for` 閉包違い→`unknown`、(4) 共通 `for` 内→`unknown`、(5) `e ∈ Sc.effects`→`Sc.rel`、(6) その他→`prevented`）で求め全出どころ一致ならその値・異なれば `unknown` とする（アームブロックのケース別算出は作業 #273）。`try { B } catch (e) { H }` は `B` の例外を `C` へ吸収して出どころから外し、`H` の `throw e` を `C`（分類アームは該当ケース例外）の出どころとし、`B`/`H` 間の先行効果は `H` が「返らない」か否かで判定（引き継ぎ改定は作業 #306）。その後、節効果・運ばれ効果・運ばれ効果の例外・`implicit calls` を加算し、`Op.throws` の `relations` を `REL_REQ3` で照合
+     * @spec.rule 手順 `i = 1..n`（デコレータを内側から）: 本体ありは展開計算。本体なしは `catches`（`X ∉ E` は `DEC_REQ14`、`recovers`/`ignores` は `rel ≠ kept` の `succ` を `unknown` 化し `X` 除去、`halts h` は `X` 除去・`h` 追加・`h.throws` 加算）→ `throws`（`E` 追加・`relations` 適用）→ `outer throws`（`v = ns(O)` は飛ばし `DEC_REQ10`、境界単位は未決: #388）の順で適用
+     * @spec.rule `reads` (`R`): 基底状態 FQN の重複初出寄せ列（名前空間横断伝播）。配線は辿る順に (1) `for` 並び・`match` 対象の状態、(2) 式内 `Atom` 状態→`Call.bound` 状態→呼出先 `R`/`Read.state` の順で集め、末尾に `Op.reads`・運ばれ状態を追加
+     * @spec.rule `pure`（決定 LANG_ADR179）: (1) `Op.decorators` 空、(2) `R` 空、(3) `F` 空、(4) 配線/`calls` で呼ぶ op がすべて純粋、の 4 条件すべてを満たすとき真（`throws`/`throw`/値・op 分類 `match` は影響しない）
+     */
+    SignatureCalculation;
+
+    /**
+     * `bind` の位置解決 `Pos(b, O)` と必須入力検査 `BIND_REQ4`。
+     *
+     * @spec.rule `Pos(b, O)` 手順 1〜6: (1) `ns(O)` が対象外、非 op、または別名前空間の非 `export` op なら空。(2) `s.shape == list` は `BIND_REQ6`。(3) `τ = s.element`。(4) O の各引数から型 `τ` または `optional(τ)` のパスを再帰収集（model/`optional(model)` のみ辿り、`array`・インデックス model は辿らず循環モデルで停止）。(5) 2 箇所以上は `BIND_REQ1`、1 箇所で `nullable` かつ非 `optional` 位置は `BIND_REQ2`。(6) 2 `Bind` が同位置衝突は `BIND_REQ5`。`Call.bound` は全 `Bind` の `Pos(b, O)` から明示位置（`name`/`state` `Atom` またはレコードリテラル指定）を除外（`BIND_REQ3`）
+     * @spec.rule `BIND_REQ4`: 全呼び出し（op/`read`/効果/`throw`）で非 `optional` 引数が未指定かつ `Call.bound` にない場合、および呼び出し内外（`return`/型明記 `val`/`match` アーム）のレコードリテラルで必須フィールド不足（union アーム時は該当アーム model で判定、呼び出し外は `Call.bound` なし、デコレータ本体内呼び出し引数は対象外）の場合に報告
+     */
+    BindAndRequiredInputs;
+
+    /**
+     * 入口ごとの求めるケース `View.entries` の計算（決定 LANG_ADR113、LANG_ADR280）。
+     *
+     * @spec.rule 入口は見る側単位の対象 op（`View.files` 内）のうち `@entry` デコレータを持つもの（宣言順、解釈プラグイン有無は不問・未決: #319）。`Entry.normal` は非 `never` op で真。診断は出さない
+     * @spec.rule 流れの辿り方: 同名前空間の対象配線 op・通す出力がちょうど 1 つある他名前空間の非入口 op は中を辿り、葉・非対象配線・`effect`/`read`/状態・通す出力なし他名前空間 op・他名前空間入口 op を流れの端とする（通す出力が 2 つ以上なら `Entry.blocked` で中断・未決: #322）。デコレータは対象 op のものを外側から辿り本体ありは展開・なしは差し替え相手、循環 op は 2 度目停止
+     * @spec.rule 出どころ 8 種（`EntrySource.kind`）: `leaf`・`effect`・`external`・`boundary`（他名前空間呼出の `outer throws`）・`decorator`（本体なしデコレータ `throws`、葉と重複時は `decorator` のみ、読む者なしは未決: #316）・`arm`（`match`/`catch` の `throw`）・`never`・`unknown`。入口まで伝わらない例外は除外。`label` は `FQN` / `<op>@<deco>` / `<op>.<case>` / `<op>.catch` 形式で命名
+     * @spec.rule 入らせる方法（`EntrySource.steps`、道順で優先 1〜4）: (1) 唯一非 `throw` アーム→無操作、(2) `None`/`Empty`/`Classify.absent` 単一ケース→値の出どころ（`read`/端 op/葉/単一 `return` 配線/引数/状態/単一初期化 `val`）に `verb: "none"`（入口引数・フィールド・複数出どころ等は不可）、(3) 述語分類アーム→`verb: "is"`、(4) その他および `for` 内→入れない（`why` に理由）。`try`/`catch` では `catch` が投げる分を出どころとし、受けて投げない道は `Entry.caught` へ記録（`sources` と同名・同例外なら入れない）。並びは `Entry.sources` が入口例外順→発見順、`Entry.caught` が発見順、同名同例外は入れる先頭 1 件へ重複排除
+     */
+    EntryCases;
+
+    /**
+     * 診断の分担と対象範囲（エラーコード・条件・重さの正本は `main/spec/diagnostics/rule.hozo`）。
+     *
+     * @spec.rule 計算結果（`Signature`・`Call.bound`）を要する規則は `main/internal/check`、要しない規則は IR 構築時に `main/internal/sema` が報告する。`hozo.toml` がないときは `main/internal/project` が `CFG_REQ*` を除外する
+     * @spec.rule `EFF_REQ2` と `READS_REQ2` は配線・`calls` op の節のみ対象とし、本体ありデコレータ節と循環 op には出さない。`PAGE_REQ1`/`PAGE_REQ2` は本体で検査せず語彙プラグインが `read` で返す
+     */
+    DiagnosticsAndScope;
+  }
+}

@@ -1,4 +1,4 @@
-// CLS_REQ5（main/docs/check.md「残りのケース」）: 残りのケース（as else）の as の前も、その分類の対象
+// CLS_REQ5（main/spec/check.hozo「残りのケース」）: 残りのケース（as else）の as の前も、その分類の対象
 namespace a {
   model M { id: string; }
   fn find(): M?;

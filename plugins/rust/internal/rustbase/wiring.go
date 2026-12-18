@@ -731,7 +731,7 @@ func (e *emitter) stateUnit(fqn string) *unit {
 	return nil
 }
 
-// directParams は、状態 st の、形で決まる命令 op の引数（main/docs/check.md「直に呼ぶ組み込みの効果」の表）: 値を取る操作は、状態の
+// directParams は、状態 st の、形で決まる命令 op の引数（main/spec/check.hozo「直に呼ぶ組み込みの効果」の表）: 値を取る操作は、状態の
 // 要素の型の value 一つ。nullable の delete は、なし。
 func directParams(st *ir.State, op ir.Operation) []ir.OpParam {
 	if op == ir.OpDelete && st.Shape == ir.StateNullable {

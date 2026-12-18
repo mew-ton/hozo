@@ -60,7 +60,7 @@ type UnionVariantArms struct{}
 // UnionVariantSet は union language.ir.UnionVariant のアーム Set（"set"）を包む型。
 type UnionVariantSet struct{}
 
-// StateShape は状態の形（plugins/language/spec/ir-spec.hozo「state / exception / effect」の shape）。列数の範囲で決まる（main/docs/check.md「状態の形」）: list は 0 以上、nullable は 0 か 1、single はちょうど 1
+// StateShape は状態の形（plugins/language/spec/ir-spec.hozo「state / exception / effect」の shape）。列数の範囲で決まる（main/spec/check.hozo「状態の形」）: list は 0 以上、nullable は 0 か 1、single はちょうど 1
 type StateShape interface{ isStateShape() }
 
 func (StateShapeList) isStateShape()     {}
@@ -92,7 +92,7 @@ type OperationPut struct{}
 // OperationDelete は union language.ir.Operation のアーム Delete（"delete"）を包む型。
 type OperationDelete struct{}
 
-// DecidedBy はケースが、何で決まるか。型で決まる分類は述語を持たない（main/docs/check.md「ケースの判定」）
+// DecidedBy はケースが、何で決まるか。型で決まる分類は述語を持たない（main/spec/check.hozo「ケースの判定」）
 type DecidedBy interface{ isDecidedBy() }
 
 func (DecidedByType) isDecidedBy()      {}
@@ -109,7 +109,7 @@ type DecidedByPredicate struct{}
 type DecidedByNone struct{}
 
 // NarrowBy は絞り込みの種類。presence と variant と literal は型で決まる絞り込み、predicate は述語の要る絞り込み。
-// else は、型を書かない `対象 as else`（残りのケース。main/docs/check.md「残りのケース」）、none は、型を書かない `対象 as none`（ない側のケース。同「ない側のケース」）
+// else は、型を書かない `対象 as else`（残りのケース。main/spec/check.hozo「残りのケース」）、none は、型を書かない `対象 as none`（ない側のケース。同「ない側のケース」）
 type NarrowBy interface{ isNarrowBy() }
 
 func (NarrowByPresence) isNarrowBy()  {}
@@ -523,7 +523,7 @@ type Model struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// `export` が付いているか（main/docs/check.md「export」）
+	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool `json:"exported"`
 	// フィールドの列。継承した model なら、受け継いだ分も入れた展開済みの並び（main/spec/types.hozo「継承した model」の「フィールド」）。インデックスの model なら空
 	Fields []Field `json:"fields"`
@@ -580,7 +580,7 @@ type Scalar struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// `export` が付いているか（main/docs/check.md「export」）
+	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool `json:"exported"`
 	// `ambient` の型（`ambient scalar`。main/spec/types.hozo「型の種類」の「ambient の型」）なら true。ほかの scalar は、持たない
 	Ambient *bool `json:"ambient,omitempty"`
@@ -600,7 +600,7 @@ type Union struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// `export` が付いているか（main/docs/check.md「export」）
+	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool         `json:"exported"`
 	Variant  UnionVariant `json:"variant"`
 	// variant が arms のときのアーム
@@ -657,11 +657,11 @@ type Exception struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// `export` が付いているか（main/docs/check.md「export」）
+	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool `json:"exported"`
 	// 作り方の引数（`exception X(a: T, b: U);`）。値を運ばない例外は空（JSON では []）
 	Params []OpParam `json:"params"`
-	// 形（`exception X(…): T { … }` の T）の model の FQN（main/docs/check.md「例外の形と本体」）。形と本体を省いた例外は、ない: 形は、params を、同じ名前と型のフィールドにしたもの
+	// 形（`exception X(…): T { … }` の T）の model の FQN（main/spec/check.hozo「例外の形と本体」）。形と本体を省いた例外は、ない: 形は、params を、同じ名前と型のフィールドにしたもの
 	Shape *string `json:"shape,omitempty"`
 	// 形の値を作る本体。shape があるときだけ、ある。文は、val と return だけ
 	Body *Wiring `json:"body,omitempty"`
@@ -698,14 +698,14 @@ type Effect struct {
 	Implicit bool `json:"implicit"`
 	// 効果が受け取る値（`effect fn e(order: Order): effects …;`）。なければ空（JSON では []）
 	Params []OpParam `json:"params"`
-	// この効果が投げうる例外の FQN（`: throws E effects …`。main/docs/check.md「read と効果」）。ユニオンは展開済み。付いたデコレータ（と引数のデコレータ）の
+	// この効果が投げうる例外の FQN（`: throws E effects …`。main/spec/check.hozo「read と効果」）。ユニオンは展開済み。付いたデコレータ（と引数のデコレータ）の
 	// `implicit calls` から伝わる例外も含む（決定 LANG_ADR430）。書いた順で、なければ空（JSON では []）。投げたとき、その効果は、起きていない
 	Throws []string `json:"throws"`
-	// 宛先。一つだけ（main/docs/check.md「状態の形」の「効果の宛先」）。implicit が真なら、ない
+	// 宛先。一つだけ（main/spec/check.hozo「状態の形」の「効果の宛先」）。implicit が真なら、ない
 	Target EffectTarget `json:"target,omitempty"`
-	// この効果が書き込む基底の状態の FQN（main/docs/check.md「状態の形」の「効果が書き込む状態」）。implicit が真なら、ない
+	// この効果が書き込む基底の状態の FQN（main/spec/check.hozo「状態の形」の「効果が書き込む状態」）。implicit が真なら、ない
 	Writes []string `json:"writes,omitempty"`
-	// 行の遷移（`as` の節。main/docs/check.md「行の遷移」）。書いていなければ、ない。持つのは、target が BuiltinTarget の効果だけ
+	// 行の遷移（`as` の節。main/spec/check.hozo「行の遷移」）。書いていなければ、ない。持つのは、target が BuiltinTarget の効果だけ
 	Row *RowTransition `json:"row,omitempty"`
 	// 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR76）
 	Carried CarriedCalls `json:"carried"`
@@ -779,7 +779,7 @@ type Read struct {
 	Params []OpParam `json:"params"`
 	// 結果の型。NeverType には、ならない
 	Returns Type `json:"returns"`
-	// 読む基底の状態の FQN。宛先は一つだけ（main/docs/check.md「read の宛先」）。implicit が真なら、ない
+	// 読む基底の状態の FQN。宛先は一つだけ（main/spec/check.hozo「read の宛先」）。implicit が真なら、ない
 	State *string `json:"state,omitempty"`
 	// 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR76）
 	Carried CarriedCalls `json:"carried"`
@@ -797,15 +797,15 @@ type Classify struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// `export` が付いているか（main/docs/check.md「export」）
+	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool `json:"exported"`
 	// 対象。値の分類なら型（TypeSubject）、op の分類なら op（OpSubject）、状態の分類なら基底の状態（StatesSubject）
 	Subject ClassifySubject `json:"subject"`
-	// 宣言したケースのすべて（宣言順）。分類は閉じていて、名前のないケースはない（main/docs/check.md「閉じた分類」）
+	// 宣言したケースのすべて（宣言順）。分類は閉じていて、名前のないケースはない（main/spec/check.hozo「閉じた分類」）
 	Cases []ClassifyCase `json:"cases"`
-	// ケースが何で決まるか（main/docs/check.md「ケースの判定」）。type なら述語を持たない
+	// ケースが何で決まるか（main/spec/check.hozo「ケースの判定」）。type なら述語を持たない
 	DecidedBy DecidedBy `json:"decidedBy"`
-	// ない側のケース（main/docs/check.md「ない側のケース」）の名前。なければ、ない。decidedBy が predicate でも、このケースだけは述語を持たず、値がないことで決まる
+	// ない側のケース（main/spec/check.hozo「ない側のケース」）の名前。なければ、ない。decidedBy が predicate でも、このケースだけは述語を持たず、値がないことで決まる
 	Absent *string `json:"absent,omitempty"`
 }
 
@@ -858,7 +858,7 @@ type ClassifyCase struct {
 	Span Span  `json:"span"`
 }
 
-// CaseTyping はケースの `対象 as T`、`対象 as else`、`対象 as none`（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping。main/docs/check.md「ケースの型」「残りのケース」「ない側のケース」）
+// CaseTyping はケースの `対象 as T`、`対象 as else`、`対象 as none`（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping。main/spec/check.hozo「ケースの型」「残りのケース」「ない側のケース」）
 type CaseTyping struct {
 	// 状態の分類のとき、その対象の状態の FQN。値の分類と op の分類では持たない（対象は一つ）
 	State *string `json:"state,omitempty"`
@@ -882,7 +882,7 @@ type Decorator struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// `export` が付いているか（main/docs/check.md「export」）
+	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool    `json:"exported"`
 	Params   []Param `json:"params"`
 	// 関数に付けるデコレータ（`decorator fn`。main/spec/grammar.hozo「decorator の宣言」）か。真なら targets は ["op"]。
@@ -904,7 +904,7 @@ type Decorator struct {
 	OuterThrows []ThrowsClause  `json:"outerThrows"`
 	Catches     []CatchesClause `json:"catches"`
 	// `reads` の節の要素（書かれた順。節が複数なら連結）。FQN の位置に、デコレータの引数名 "$param:名前" も来る: any state の引数は DirectRead の state に。
-	// 付いた op に何が運ばれるかは Op.carried（main/docs/check.md「デコレータが運ぶ reads と effects」）
+	// 付いた op に何が運ばれるかは Op.carried（main/spec/check.hozo「デコレータが運ぶ reads と effects」）
 	Reads []ReadRef `json:"reads"`
 	// `effects` の節の要素（同じ。ユニオンは展開済み）。any effect の引数は NamedEffect の effect に "$param:名前"
 	Effects []EffectRef `json:"effects"`
@@ -1004,7 +1004,7 @@ type Op struct {
 	Span Span `json:"span"`
 	// 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase）
 	Project *int64 `json:"project,omitempty"`
-	// `export` が付いているか（main/docs/check.md「export」）
+	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool `json:"exported"`
 	// `implicit fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら body を持たず、calls / reads / effects は空
 	Implicit bool `json:"implicit"`
@@ -1020,13 +1020,13 @@ type Op struct {
 	// 節に書かれた calls（書かれた順、重複は最初の出現に寄せる。ProceedCallee は入らない）。書いていなければ空（JSON では []）。
 	// body とは両立しない（決定 LANG_ADR444、LANG_ADR76）
 	Calls []Callee `json:"calls"`
-	// デコレータの reads / effects / implicit calls の節が、この op に運ぶもの（main/docs/check.md「デコレータが運ぶ reads と effects」「デコレータが運ぶ implicit calls」）
+	// デコレータの reads / effects / implicit calls の節が、この op に運ぶもの（main/spec/check.hozo「デコレータが運ぶ reads と effects」「デコレータが運ぶ implicit calls」）
 	Carried Carried `json:"carried"`
 	// 書かれた throws
 	Throws []ThrowsClause `json:"throws"`
 	// ないのは葉、calls の op、extern を持つ op
 	Body *Wiring `json:"body,omitempty"`
-	// 計算結果。自分の名前空間から見た関数の型（main/docs/check.md「計算」）
+	// 計算結果。自分の名前空間から見た関数の型（main/spec/check.hozo「計算」）
 	Signature Signature `json:"signature"`
 }
 
@@ -1130,7 +1130,7 @@ type DirectEffect struct {
 	Operation Operation `json:"operation"`
 }
 
-// Signature は main/docs/check.md「計算」の Sig(O, v) の結果（plugins/language/spec/ir-spec.hozo「op」の Signature）
+// Signature は main/spec/check.hozo「計算」の Sig(O, v) の結果（plugins/language/spec/ir-spec.hozo「op」の Signature）
 type Signature struct {
 	// v から見て投げうる例外の FQN
 	Exceptions []string `json:"exceptions"`
@@ -1140,9 +1140,9 @@ type Signature struct {
 	Relations []SignatureRelation `json:"relations"`
 	// 成功のアームでの効果の状態
 	SuccessEffects []SuccessEffect `json:"successEffects"`
-	// 読む基底の状態の FQN。伝播と、デコレータが運ぶものを含む（main/docs/check.md「reads」の R）。見る側によらない。read の宣言は、その state として入る
+	// 読む基底の状態の FQN。伝播と、デコレータが運ぶものを含む（main/spec/check.hozo「reads」の R）。見る側によらない。read の宣言は、その state として入る
 	Reads []string `json:"reads"`
-	// 純粋か（main/docs/check.md「純粋」）。見る側によらない
+	// 純粋か（main/spec/check.hozo「純粋」）。見る側によらない
 	Pure bool `json:"pure"`
 }
 
@@ -1277,7 +1277,7 @@ type Catch struct {
 	// 受けた例外の名前（`catch (e)` の e）
 	Name string      `json:"name"`
 	Body []Statement `json:"body"`
-	// ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。main/docs/check.md「例外を受ける」）
+	// ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。main/spec/check.hozo「例外を受ける」）
 	Never bool `json:"never"`
 	Span  Span `json:"span"`
 }
@@ -1327,13 +1327,13 @@ type AtomExpr struct {
 	Atom Atom `json:"atom"`
 }
 
-// Call は配線の呼び出し（plugins/language/spec/ir-spec.hozo「配線」の Call）: op、read、効果のどれか（main/docs/check.md「配線からの呼び出し」）
+// Call は配線の呼び出し（plugins/language/spec/ir-spec.hozo「配線」の Call）: op、read、効果のどれか（main/spec/check.hozo「配線からの呼び出し」）
 type Call struct {
 	// 呼び出し先
 	Callee Callee `json:"callee"`
 	// 引数。位置で書いた引数を、呼び出し先の引数名に対応付けたもの（main/spec/types.hozo「呼び出しの引数」）。直に呼ぶ組み込みの効果の、値を取る操作の引数名は "value"
 	Args []CallArg `json:"args"`
-	// bind で埋まる位置（main/docs/check.md「bind」）。計算結果。呼び出し先が op でなければ空
+	// bind で埋まる位置（main/spec/check.hozo「bind」）。計算結果。呼び出し先が op でなければ空
 	Bound []BoundPosition `json:"bound"`
 	Span  Span            `json:"span"`
 }
@@ -1415,7 +1415,7 @@ type NameAtom struct {
 	Span Span     `json:"span"`
 }
 
-// StateAtom は状態の参照（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "state"。main/docs/check.md「状態の参照」）
+// StateAtom は状態の参照（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "state"。main/spec/check.hozo「状態の参照」）
 type StateAtom struct {
 	// kind は、いつも "state"（Go の項目は、ない）
 	// 状態の FQN
@@ -1543,7 +1543,7 @@ type CaughtSubject struct {
 
 // MatchArm は match のアーム（plugins/language/spec/ir-spec.hozo「配線」の MatchArm）
 type MatchArm struct {
-	// このアームが受けるケース（main/docs/check.md「アームが受けるケース」）。名前で並べたアームなら、書かれた順。else のアームなら、ほかのアームが並べなかったケースを、分類の宣言の順に（標準の分類は、list が Empty、HasItems、nullable が None、Some の順）。JSON では、なくても []
+	// このアームが受けるケース（main/spec/check.hozo「アームが受けるケース」）。名前で並べたアームなら、書かれた順。else のアームなら、ほかのアームが並べなかったケースを、分類の宣言の順に（標準の分類は、list が Empty、HasItems、nullable が None、Some の順）。JSON では、なくても []
 	Cases []string `json:"cases"`
 	// `else => …` と書いたアームか。プラグインは、cases だけを読めば足りる
 	Else bool    `json:"else"`
@@ -1731,7 +1731,7 @@ type View struct {
 	Namespaces NamespaceConfigs `json:"namespaces"`
 	// 全体そのまま（各 op の signature は op 自身の名前空間から見たもの）。ただし ops の params が合成する model を、viewer の Namespace の decls の末尾に足してある
 	Program Program `json:"program"`
-	// viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（main/docs/check.md「入口ごとの、求めるケース」）。
+	// viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（main/spec/check.hozo「入口ごとの、求めるケース」）。
 	// op の宣言順。入口がなければ空（JSON では []）
 	Entries []Entry `json:"entries"`
 	// op の FQN から、viewer から見た関数の型。すべての op について。JSON ではキーを FQN の辞書順に出す
@@ -1764,7 +1764,7 @@ type OutputView struct {
 	Files []string `json:"files"`
 	// ops の params が合成した model（親を先に）。なければ空（JSON では []）
 	Synthesized []Decl `json:"synthesized"`
-	// viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（main/docs/check.md「入口ごとの、求めるケース」）。
+	// viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（main/spec/check.hozo「入口ごとの、求めるケース」）。
 	// op の宣言順。入口がなければ空（JSON では []）
 	Entries []Entry `json:"entries"`
 	// op の FQN から、viewer から見た関数の型。すべての op について。JSON ではキーを FQN の辞書順に出す
@@ -1785,11 +1785,11 @@ type ViewedSignature struct {
 	Relations []SignatureRelation `json:"relations"`
 	// 成功のアームでの効果の状態
 	SuccessEffects []SuccessEffect `json:"successEffects"`
-	// 読む基底の状態の FQN。伝播と、デコレータが運ぶものを含む（main/docs/check.md「reads」の R）。見る側によらない。read の宣言は、その state として入る
+	// 読む基底の状態の FQN。伝播と、デコレータが運ぶものを含む（main/spec/check.hozo「reads」の R）。見る側によらない。read の宣言は、その state として入る
 	Reads []string `json:"reads"`
-	// 純粋か（main/docs/check.md「純粋」）。見る側によらない
+	// 純粋か（main/spec/check.hozo「純粋」）。見る側によらない
 	Pure bool `json:"pure"`
-	// bind で埋まる位置（main/docs/check.md「bind」の Pos(b, O)）を取り除いた引数。
+	// bind で埋まる位置（main/spec/check.hozo「bind」の Pos(b, O)）を取り除いた引数。
 	// 位置が model のフィールドなら、そのフィールドを除いた model を`<viewer>.<op 名>$<引数名>` の FQN（synthesizedFrom は op の FQN）で合成し、ref にする
 	Params []OpParam `json:"params"`
 	// 取り除いた位置
@@ -1847,7 +1847,7 @@ type EntrySource struct {
 	// 例外の FQN（受ける道なら、受けられる例外）
 	Exception string          `json:"exception"`
 	Kind      EntrySourceKind `json:"kind"`
-	// テストの名前の <出どころ>（main/docs/check.md「入口ごとの、求めるケース」の「出どころの名前」）。unknown は ""
+	// テストの名前の <出どころ>（main/spec/check.hozo「入口ごとの、求めるケース」の「出どころの名前」）。unknown は ""
 	Label string `json:"label"`
 	// 出どころの宣言の FQN: 葉・流れの端の op・never を返す op・境界の op・デコレータの付いた op・アームのある配線の op。effect は、効果の FQN。unknown は ""
 	Name string `json:"name"`

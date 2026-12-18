@@ -13,7 +13,7 @@ type armCall struct {
 	sig *sigState
 }
 
-// armInfo は、アーム一つについて集めたもの（main/docs/check.md「disjoint」の「検査」の E、F、W、R）。
+// armInfo は、アーム一つについて集めたもの（main/spec/check.hozo「disjoint」の「検査」の E、F、W、R）。
 type armInfo struct {
 	// throwing は、例外を出しうる呼び出し（Sc.exceptions が空でない。アームの本体の throw を含む）。
 	throwing []armCall
@@ -26,7 +26,7 @@ type armInfo struct {
 	reads []string
 }
 
-// checkDisjoint は DISJ_REQ1〜DISJ_REQ3（main/docs/check.md「disjoint」の「検査」）。同じ disjoint の、別々のアームのすべての組と、
+// checkDisjoint は DISJ_REQ1〜DISJ_REQ3（main/spec/check.hozo「disjoint」の「検査」）。同じ disjoint の、別々のアームのすべての組と、
 // disjoint for のブロック（回どうしを、アームと見る）を確かめる。位置は、disjoint の文。当たった二つの呼び出しを Related に示す。
 func checkDisjoint(ix *index, c *computer, r *reporter) {
 	for _, o := range ix.ops {
@@ -121,7 +121,7 @@ func containsCall(list []armCall, ac armCall) bool {
 	return false
 }
 
-// effectWrites は、効果が書き込む基底の状態（main/docs/check.md「効果の宛先」の「効果が書き込む状態」）。
+// effectWrites は、効果が書き込む基底の状態（main/spec/check.hozo「効果の宛先」の「効果が書き込む状態」）。
 func (ix *index) effectWrites(e ir.EffectRef) []string {
 	switch x := e.(type) {
 	case ir.NamedEffect:
@@ -188,7 +188,7 @@ func joinEffects(es []ir.EffectRef) string {
 	return strings.Join(names, ", ")
 }
 
-// rowConflict は、状態 state に書く呼び出し as（アーム a）と bs（アーム b）を、行で見る（main/docs/check.md「disjoint」の「検査」）。
+// rowConflict は、状態 state に書く呼び出し as（アーム a）と bs（アーム b）を、行で見る（main/spec/check.hozo「disjoint」の「検査」）。
 // 通れば理由は空。通らなければ、理由と、示す呼び出しの位置。loopVar が空でなければ、disjoint for のブロックで、通るのは、
 // どの呼び出しも、行を受け取り、渡した値が、loopVar から始まる Atom のとき。
 func (c *computer) rowConflict(state string, as, bs []armCall, loopVar string) (string, ir.Span) {

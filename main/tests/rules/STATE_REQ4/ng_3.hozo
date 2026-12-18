@@ -1,4 +1,4 @@
-// STATE_REQ4（main/docs/check.md「状態と効果」）: 宛先が single の状態（組み込みの分類がない。常に一列）
+// STATE_REQ4（main/spec/check.hozo「状態と効果」）: 宛先が single の状態（組み込みの分類がない。常に一列）
 namespace a {
   state title: single<string>;
   effect fn rename(): effects title as HasItems -> HasItems;     // ERROR: STATE_REQ4

@@ -156,7 +156,7 @@ namespace http {
        * { "error": "<例外の FQN>", "value": { "<引数の名前>": <その値の JSON>, … } }
        * ```
        *
-       * - `value` は、**例外の形（`main/docs/check.md`「例外の形と本体」）の JSON**（決定 HTTP_ADR23）。形と本体を省いた例外の形は、引数を、同じ名前と型のフィールドにしたものなので、引数の名前をキーにしたオブジェクト（`exception LimitExceeded(retryAfter: duration);` なら `{"error":"rate.LimitExceeded","value":{"retryAfter":30000000000}}`）。キーの並びは、形のフィールドの順（引数だけの例外なら、宣言の引数の順）。値の形はWire.HTTP_REQ2（値の JSON）で、省略可能なフィールドで値がなければ、キーを省く。フィールドが一つでも、オブジェクトで包む。
+       * - `value` は、**例外の形（`main/spec/check.hozo`「例外の形と本体」）の JSON**（決定 HTTP_ADR23）。形と本体を省いた例外の形は、引数を、同じ名前と型のフィールドにしたものなので、引数の名前をキーにしたオブジェクト（`exception LimitExceeded(retryAfter: duration);` なら `{"error":"rate.LimitExceeded","value":{"retryAfter":30000000000}}`）。キーの並びは、形のフィールドの順（引数だけの例外なら、宣言の引数の順）。値の形はWire.HTTP_REQ2（値の JSON）で、省略可能なフィールドで値がなければ、キーを省く。フィールドが一つでも、オブジェクトで包む。
        * - `value` は、形を持たない例外（引数も本体もない例外）にはない。
        *
        * | 場合 | ステータス | 本文 |

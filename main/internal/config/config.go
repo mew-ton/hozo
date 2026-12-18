@@ -23,8 +23,8 @@ const FileName = "hozo.toml"
 
 // 既定値（main/spec/config.hozo「形」）。
 const (
-	DefaultMaxBindings = 5 // WIRE_REQ6 の閾値（main/docs/check.md「配線」）
-	DefaultMaxNesting  = 3 // WIRE_REQ18 の閾値（main/docs/check.md「入れ子の深さ」）
+	DefaultMaxBindings = 5 // WIRE_REQ6 の閾値（main/spec/check.hozo「配線」）
+	DefaultMaxNesting  = 3 // WIRE_REQ18 の閾値（main/spec/check.hozo「入れ子の深さ」）
 )
 
 // DefaultSources は [hozo].sources の既定。

@@ -1,4 +1,4 @@
-// RES_REQ10（main/docs/check.md「ambient」）: 同じ名前空間の ambient は、修飾しても、しなくても読める
+// RES_REQ10（main/spec/check.hozo「ambient」）: 同じ名前空間の ambient は、修飾しても、しなくても読める
 namespace a {
   ambient label: string;
   fn use(label: string);

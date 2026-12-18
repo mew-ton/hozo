@@ -31,7 +31,7 @@
 //
 // ## read と効果
 //
-// `read` と効果の宣言（`main/docs/check.md`「read と効果」）に付けて、その中身を言うデコレータと、op に付ける `transaction`（決定 DB_ADR10、GOSQL_ADR8）。付けた宣言の中身は、語彙を読むトランスパイラが出し、付けていない宣言の中身は、人が書く。宣言とデコレータの読み方の持ち主は `plugins/db/spec/requirements.hozo`、使い方の決まりの持ち主は `plugins/db/spec/requirements.hozo` の要求 `hozo.db.Requirement`、何を出すかの持ち主は `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ5`、`Requirement.GOSQL_REQ6`、`Requirement.GOSQL_REQ8`。
+// `read` と効果の宣言（`main/spec/check.hozo`「read と効果」）に付けて、その中身を言うデコレータと、op に付ける `transaction`（決定 DB_ADR10、GOSQL_ADR8）。付けた宣言の中身は、語彙を読むトランスパイラが出し、付けていない宣言の中身は、人が書く。宣言とデコレータの読み方の持ち主は `plugins/db/spec/requirements.hozo`、使い方の決まりの持ち主は `plugins/db/spec/requirements.hozo` の要求 `hozo.db.Requirement`、何を出すかの持ち主は `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ5`、`Requirement.GOSQL_REQ6`、`Requirement.GOSQL_REQ8`。
 //
 // ```ts
 // /** email が同じユーザー */

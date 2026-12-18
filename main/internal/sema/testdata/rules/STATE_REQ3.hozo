@@ -1,4 +1,4 @@
-// STATE_REQ3: 状態の要素の型が optional。当たるのは list の状態だけ（main/docs/check.md「状態と効果」）
+// STATE_REQ3: 状態の要素の型が optional。当たるのは list の状態だけ（main/spec/check.hozo「状態と効果」）
 namespace a {
   model M { id: string; }
   state ok1: nullable<M>;

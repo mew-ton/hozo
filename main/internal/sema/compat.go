@@ -229,7 +229,7 @@ func (a *analyzer) assignType(s, t ir.Type) bool {
 // fitRecord は main/spec/types.hozo「当てはまる（レコードリテラルを model T に）」。TYPE_REQ5 / TYPE_REQ6 と、各値の互換を確かめる。
 // 必須のフィールドが埋まっているか（BIND_REQ4）は、呼び出しの引数の中なら、bind を要するので main/internal/check が行い、
 // 外（return、val、値を入れる文、集める文、match のアームの本体）なら、ここが、いちばん外のリテラルで行う
-// （main/docs/check.md「必須の入力」の「呼び出しの引数の外の、レコードリテラル」。bind は効かない）。
+// （main/spec/check.hozo「必須の入力」の「呼び出しの引数の外の、レコードリテラル」。bind は効かない）。
 // フィールドの値は、規則 14 の位置で、入ったアームを、IR のフィールド（recordFieldVal.out）に書く。
 // dry は、union のアームを数えるための、試し（main/spec/types.hozo「union に入れる」の「アームの決め方」）: 診断を出さず、IR に書かない。
 // 二度あるフィールド（TYPE_REQ6）と、アームの決まらない値（TYPE_REQ19）は、どの model に当てはめても同じなので、試しでは、当てはまる方に数える
@@ -280,7 +280,7 @@ func (a *analyzer) fitRecord(r *recordVal, m *ir.Model, dry bool) bool {
 	return ok
 }
 
-// checkRequiredFields は、呼び出しの引数の外のレコードリテラル r を model m に当てはめたときの BIND_REQ4（main/docs/check.md
+// checkRequiredFields は、呼び出しの引数の外のレコードリテラル r を model m に当てはめたときの BIND_REQ4（main/spec/check.hozo
 // 「必須の入力」）。位置は r。Data.missing に、r のフィールドの名前から始まる、足りないパスの列。
 func (a *analyzer) checkRequiredFields(r *recordVal, m *ir.Model) {
 	missing := a.missingFields(nil, r, m, nil)

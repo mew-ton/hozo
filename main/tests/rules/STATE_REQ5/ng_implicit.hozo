@@ -1,4 +1,4 @@
-// STATE_REQ5（main/docs/check.md「葉の op」）: implicit fn を持つ名前空間でも、葉の op は reads と effects の節を書けない。
+// STATE_REQ5（main/spec/check.hozo「葉の op」）: implicit fn を持つ名前空間でも、葉の op は reads と effects の節を書けない。
 // デコレータの implicit calls が運ぶ分は、葉の節ではない
 namespace a {
   model M { id: string; }

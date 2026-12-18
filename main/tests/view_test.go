@@ -172,10 +172,10 @@ func TestViewFromEntry(t *testing.T) {
 			See:    []string{"api.getUser"},
 		})
 		expect(t, "api.getUser の @see", opOf(t, prog, "api.getUser").Description.See, []string{"api.PublicUser"})
-		// main/docs/check.md「名前空間」DOC_REQ1、決定 LANG_ADR272: external なデコレータの例外（Signature.exceptions にはない）も @throws に書ける
+		// main/spec/check.hozo「名前空間」DOC_REQ1、決定 LANG_ADR272: external なデコレータの例外（Signature.exceptions にはない）も @throws に書ける
 		expect(t, "api.getUser の @throws（external の Timeout を含む）", opOf(t, prog, "api.getUser").Description.Throws, []ir.DocThrows{
 			{Exception: "api.NotFound", Text: "識別子のユーザーがいない"},
-			{Exception: "api.Timeout", Text: "応答が返らない（external の例外も @throws に書ける。main/docs/check.md DOC_REQ1）"},
+			{Exception: "api.Timeout", Text: "応答が返らない（external の例外も @throws に書ける。main/spec/check.hozo DOC_REQ1）"},
 		})
 		expect(t, "フィールドの説明", docOf(fieldOf(t, prog, "api.User", "secret").Description), "表に出さない")
 		expect(t, "ユニオンのアームの説明", docOf(ir.Must[ir.Union](declOf(t, prog, "web.UserPage")).Arms[0].Description), "表示できる")
@@ -428,13 +428,13 @@ func TestViewFromEntry(t *testing.T) {
 	})
 
 	t.Run("ir.md classify/閉じた分類", func(t *testing.T) {
-		// 二つに分かれる分類も、両側がケース（main/docs/check.md「閉じた分類」）
+		// 二つに分かれる分類も、両側がケース（main/spec/check.hozo「閉じた分類」）
 		c := ir.Must[ir.Classify](declOf(t, prog, "web.Verified"))
 		expect(t, "二つに分かれる分類の cases", caseNames(c), []string{"Verified", "Unverified"})
 		expect(t, "二つに分かれる分類の subject", c.Subject, ir.ClassifySubject(ir.TypeSubject{Type: ir.Ref("api.PublicUser")}))
 		k := ir.Must[ir.Classify](declOf(t, prog, "web.UserKind"))
 		expect(t, "classify の cases", caseNames(k), []string{"Admin", "Member"})
-		// 残りのケースを書かない分類も、型で決まる（main/docs/check.md「ケースの判定」）
+		// 残りのケースを書かない分類も、型で決まる（main/spec/check.hozo「ケースの判定」）
 		a := ir.Must[ir.Classify](declOf(t, prog, "api.Arrival"))
 		expect(t, "Arrival の cases と decidedBy", []any{caseNames(a), a.DecidedBy}, []any{[]string{"Arrived"}, ir.DecidedType})
 	})
@@ -917,7 +917,7 @@ func TestStateCorpusIR(t *testing.T) {
 		// 状態の分類: 基底の状態の FQN（書かれた順）
 		expect(t, "Checkout の subject", classify("shop.Checkout").Subject, ir.ClassifySubject(ir.StatesSubject{States: []string{"shop.carts", "shop.orders"}}))
 		expect(t, "Checkout の cases", caseNames(classify("shop.Checkout")), []string{"Shopping", "Ordered"})
-		// 二つに分かれる状態の分類も、両側がケース（main/docs/check.md「閉じた分類」）
+		// 二つに分かれる状態の分類も、両側がケース（main/spec/check.hozo「閉じた分類」）
 		loggedIn := classify("shop.LoggedIn")
 		expect(t, "LoggedIn の subject", loggedIn.Subject, ir.ClassifySubject(ir.StatesSubject{States: []string{"shop.token"}}))
 		expect(t, "LoggedIn の cases と decidedBy", []any{caseNames(loggedIn), loggedIn.DecidedBy}, []any{[]string{"LoggedIn", "LoggedOut"}, ir.DecidedPredicate})
@@ -926,7 +926,7 @@ func TestStateCorpusIR(t *testing.T) {
 	})
 
 	t.Run("ir.md state / exception / effect/Effect.target builtin", func(t *testing.T) {
-		// 組み込みの効果: 書き込むのはその基底の状態（main/docs/check.md「状態の形」の「効果が書き込む状態」）
+		// 組み込みの効果: 書き込むのはその基底の状態（main/spec/check.hozo「状態の形」の「効果が書き込む状態」）
 		for _, tt := range []struct {
 			name, state string
 			op          ir.Operation
@@ -1044,7 +1044,7 @@ func TestStateCorpusIR(t *testing.T) {
 		expect(t, "openCart の Signature", sigOf(opOf(t, prog, "shop.openCart").Signature), sig{
 			E: []string{}, F: []string{"shop.clearCart"}, Rel: []string{}, Succ: []string{"shop.clearCart = unknown"},
 		})
-		// 遷移の効果も、組み込みの効果と同じく伝播する（検査器は遷移を行をまたいで追わない。main/docs/check.md「状態の形」）
+		// 遷移の効果も、組み込みの効果と同じく伝播する（検査器は遷移を行をまたいで追わない。main/spec/check.hozo「状態の形」）
 		expect(t, "checkout の Signature", sigOf(opOf(t, prog, "shop.checkout").Signature), sig{
 			E: []string{"shop.EmptyCart"}, F: []string{"shop.placeOrder"},
 			Rel:  []string{"shop.EmptyCart / shop.placeOrder = prevented"},
@@ -1216,7 +1216,7 @@ func show(v any) string {
 	return string(b)
 }
 
-// sig は Signature を読みやすい形にしたもの（main/docs/check.md「Sig(O, v)」の E / F / rel / succ）。
+// sig は Signature を読みやすい形にしたもの（main/spec/check.hozo「Sig(O, v)」の E / F / rel / succ）。
 type sig struct {
 	E, F []string
 	Rel  []string // "X / e = state"（E の順、F の順）

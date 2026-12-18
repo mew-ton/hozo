@@ -1,4 +1,4 @@
-// DEC_REQ13（main/docs/check.md「デコレータ」）: 同じデコレータが同じ宣言に二度（引数が違っても）。internal/sema/testdata/rules/DEC_REQ13.hozo から
+// DEC_REQ13（main/spec/check.hozo「デコレータ」）: 同じデコレータが同じ宣言に二度（引数が違っても）。internal/sema/testdata/rules/DEC_REQ13.hozo から
 namespace a {
   decorator fn d(code: int);
   @d(1)

@@ -1,4 +1,4 @@
-// WIRE_REQ2（main/docs/check.md「配線」「配線からの呼び出し」）: 効果の呼び出しは、値を持たないので、束縛も return もできない
+// WIRE_REQ2（main/spec/check.hozo「配線」「配線からの呼び出し」）: 効果の呼び出しは、値を持たないので、束縛も return もできない
 namespace a {
   model M { id: string; }
   state rows: list<M>;

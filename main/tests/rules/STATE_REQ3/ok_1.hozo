@@ -1,4 +1,4 @@
-// STATE_REQ3（main/docs/check.md「状態と効果」）: list の状態の要素は optional にしない
+// STATE_REQ3（main/spec/check.hozo「状態と効果」）: list の状態の要素は optional にしない
 namespace a {
   model M { id: string; }
   state maybe: nullable<M>;

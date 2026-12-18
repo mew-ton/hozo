@@ -1,4 +1,4 @@
-// DISJ_REQ3（main/docs/check.md「disjoint」の「検査」）: 同じ状態への効果は、行で見る。違う値を渡していれば、通る。回ごとに、違う行
+// DISJ_REQ3（main/spec/check.hozo「disjoint」の「検査」）: 同じ状態への効果は、行で見る。違う値を渡していれば、通る。回ごとに、違う行
 namespace a {
   model Order { id: string; }
   model Line { id: string; }

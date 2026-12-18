@@ -1,4 +1,4 @@
-// DEC_REQ1（main/docs/check.md「デコレータ」）: 分類のケースに付けるデコレータ（main/spec/grammar.hozo「decorator の宣言」の CaseKind）。
+// DEC_REQ1（main/spec/check.hozo「デコレータ」）: 分類のケースに付けるデコレータ（main/spec/grammar.hozo「decorator の宣言」の CaseKind）。
 // どの分類でも（case of any と、省略の case）、対象の型で絞る（case of never、case of M）、分類の名前で絞る（case of Size）。
 // ほかの対象と、並べられる
 namespace a {

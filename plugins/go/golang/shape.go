@@ -215,7 +215,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 			}
 		})
 	}
-	// 単位の対象の op に付いた、本体のあるデコレータの本体も、その op の配線として数える（main/docs/check.md「デコレータの本体」）
+	// 単位の対象の op に付いた、本体のあるデコレータの本体も、その op の配線として数える（main/spec/check.hozo「デコレータの本体」）
 	for _, d := range ns.Decls {
 		o, ok := ir.As[ir.Op](d)
 		if !ok || !inUnit(o) || !Emitted(o) {
@@ -596,7 +596,7 @@ func EffectSignature(e *ir.Effect, imports *Imports, reserved map[string]bool) (
 
 // BuiltinSignature は、形で決まる命令（直に呼ぶ組み込みの効果。状態 s の単位の Post / Put / Delete）の引数と戻り値のテキスト
 // （plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「状態の単位」）: `ctx context.Context[, value <状態の要素の型>]` と `error`。値を取るかどうかは、
-// main/docs/check.md「直に呼ぶ組み込みの効果」の表のとおり: 取らないのは delete だけ。引数の名前は、いつも value（ir.DirectEffectParam）。
+// main/spec/check.hozo「直に呼ぶ組み込みの効果」の表のとおり: 取らないのは delete だけ。引数の名前は、いつも value（ir.DirectEffectParam）。
 func BuiltinSignature(s *ir.State, operation string, imports *Imports) (params, results string) {
 	params = "ctx " + qualify(imports, "context", "context") + ".Context"
 	if BuiltinTakesValue(operation) {
@@ -605,7 +605,7 @@ func BuiltinSignature(s *ir.State, operation string, imports *Imports) (params, 
 	return params, "error"
 }
 
-// BuiltinTakesValue は、直に呼ぶ組み込みの効果の操作が、値（状態の要素の型の value 一つ）を取るか（main/docs/check.md
+// BuiltinTakesValue は、直に呼ぶ組み込みの効果の操作が、値（状態の要素の型の value 一つ）を取るか（main/spec/check.hozo
 // 「直に呼ぶ組み込みの効果」の表）: post と put は取り、delete は取らない。
 func BuiltinTakesValue(operation string) bool { return operation != ir.Text(ir.OpDelete) }
 

@@ -1,4 +1,4 @@
-// MATCH_REQ4: アームの中で対象は絞り込まれた型になる（main/docs/check.md「classify / match」）
+// MATCH_REQ4: アームの中で対象は絞り込まれた型になる（main/spec/check.hozo「classify / match」）
 namespace a {
   model M { id: string; }
   classify C of M { A; B; }

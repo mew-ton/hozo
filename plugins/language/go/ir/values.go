@@ -93,7 +93,7 @@ func (OperationDelete) String() string { return "delete" }
 var (
 	DecidedType      DecidedBy = DecidedByType{}
 	DecidedPredicate DecidedBy = DecidedByPredicate{}
-	// DecidedNone は、対象のない分類（`classify C of never`）: 判定するものがなく、述語も持たない（main/docs/check.md「分類」の「対象のない分類」）。
+	// DecidedNone は、対象のない分類（`classify C of never`）: 判定するものがなく、述語も持たない（main/spec/check.hozo「分類」の「対象のない分類」）。
 	DecidedNone DecidedBy = DecidedByNone{}
 )
 

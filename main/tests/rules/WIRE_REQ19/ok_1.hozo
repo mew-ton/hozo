@@ -1,4 +1,4 @@
-// WIRE_REQ19（main/docs/check.md「`calls` を持つ op」）: calls の節だけを持つ op（本体を持たない）と、本体だけを持つ配線は、通る。
+// WIRE_REQ19（main/spec/check.hozo「`calls` を持つ op」）: calls の節だけを持つ op（本体を持たない）と、本体だけを持つ配線は、通る。
 // calls の節は、何度でも書ける
 namespace a {
   model M { id: string; }

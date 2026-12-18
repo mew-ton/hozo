@@ -6,7 +6,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、デコレータの implicit calls（main/spec/grammar.hozo「decorator の宣言」、main/docs/check.md「デコレータが運ぶ `implicit calls`」。
+// このファイルは、デコレータの implicit calls（main/spec/grammar.hozo「decorator の宣言」、main/spec/check.hozo「デコレータが運ぶ `implicit calls`」。
 // 決定 LANG_ADR430、LANG_ADR76）: 宣言の側の相手の解決と、付けた先に運ぶ呼び出し（carried.calls）。
 
 // callCarrier は、デコレータの implicit calls が運ぶ呼び出しを集める宣言一つ（op、read、effect）。
@@ -22,7 +22,7 @@ type callCarrier struct {
 	effect *ir.Effect
 }
 
-// lowerCarriedCalls は、各宣言の carried.calls を作る（main/docs/check.md「デコレータが運ぶ `implicit calls`」の「運ばれる呼び出し」）:
+// lowerCarriedCalls は、各宣言の carried.calls を作る（main/spec/check.hozo「デコレータが運ぶ `implicit calls`」の「運ばれる呼び出し」）:
 // 宣言に付いたデコレータ（書いた順）、各引数に付いたデコレータ（引数の順、書いた順）の implicit calls の要素を、書いた順に並べる。
 // 重複は、寄せない。相手が implicit read fn なら付けた先の Read.state を、implicit effect fn なら付けた先の Effect.target と
 // Effect.writes を当てはめる。相手の作用で断るもの（DEC_REQ28）と、効果の throws に加わる例外は、計算の後（main/internal/check）。
@@ -125,7 +125,7 @@ func (a *analyzer) lowerImplicitCalls(s *symbol, d *ast.DecoratorDecl, dec *ir.D
 	a.checkDEC26(s, d)
 }
 
-// checkDEC27 は DEC_REQ27（main/docs/check.md「デコレータが運ぶ `implicit calls`」）: implicit read fn（implicit effect fn）の相手 callee を
+// checkDEC27 は DEC_REQ27（main/spec/check.hozo「デコレータが運ぶ `implicit calls`」）: implicit read fn（implicit effect fn）の相手 callee を
 // implicit calls に書いたデコレータ dec の付け先が、read fn（effect fn）だけでない。位置は、その要素の名前。Related に、相手の宣言。
 func (a *analyzer) checkDEC27(s *symbol, dec *ir.Decorator, callee *symbol, want ir.DecoratorTarget, wantText string, n ast.QualifiedName) {
 	only := len(dec.Targets) > 0

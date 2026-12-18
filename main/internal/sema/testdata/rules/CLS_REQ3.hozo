@@ -1,4 +1,4 @@
-// CLS_REQ3: classify / condition の対象（main/docs/check.md「classify / match」、main/spec/resolve.hozo「位置ごとに受け付ける種類」）
+// CLS_REQ3: classify / condition の対象（main/spec/check.hozo「classify / match」、main/spec/resolve.hozo「位置ごとに受け付ける種類」）
 namespace other {
   state remote: list<string>;
 }

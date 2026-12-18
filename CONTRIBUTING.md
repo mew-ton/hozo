@@ -15,7 +15,7 @@
 | `CLAUDE.md` / `CONTRIBUTING.md` | AI セッション規約 / リポジトリ運用規約（この文書） |
 | `hozo.toml`、`spec/decisions/` | リポジトリ全体の決定の記録（ADR） |
 | `Cargo.toml`、`cli/`、`apps/<ツール>/` | 作り直し中の Rust 版 `hozoc` workspace（`cli`・`common`・`config`・`analyzer`）。各プロジェクトの仕様は `spec/*.hozo`、生成物は `src/generated/`、手書きコードは `src/`・`tests/` |
-| `main/` | 現行 Go 版本体 `hozoc-old`（`cmd/hozoc-old/`・`internal/`・`hozotest/`・`spec/`・`docs/`・`tests/`） |
+| `main/` | 現行 Go 版本体 `hozoc-old`（`cmd/hozoc-old/`・`internal/`・`hozotest/`・`spec/`・`tests/`） |
 | `plugins/<名前>/` | 語彙・言語基底・相乗りプラグイン（Go 実装は WASM ビルド対象、`spec/` に仕様・語彙・ADR、`internal/spec/` に要求テスト口） |
 | `plugins/language/` | 本体とプラグインの契約（`spec/{ir,plugin,language}.hozo`、`go/{ir,plugin,sdk,languagevocab}`、`schema/ir.schema.json`） |
 | `plugins/go/runtime/` | 生成 Go コードが依存する独立 Go モジュール（標準ライブラリのみ依存） |
@@ -78,8 +78,7 @@ Go パッケージ間の実際の import 一覧と以下の境界ルールは、
 | 置き場 | 置くもの |
 |---|---|
 | `spec/` | リポジトリ全体の設計原則・指針・段階（`requirements.hozo`）と ADR（`decisions/`） |
-| `main/docs/` | 核の言語仕様（`check.md`） |
-| `main/spec/` | 現行 Go 版本体の `.hozo` 仕様（`cli.hozo`・`lsp.hozo`・`config.hozo`・`vocab.hozo`・`grammar.hozo`・`resolve.hozo`・`types.hozo`・`diagnostics.hozo`・`diagnostics/{rule,hozoc}.hozo` 等）と ADR |
+| `main/spec/` | 現行 Go 版本体の `.hozo` 仕様（`grammar.hozo`・`resolve.hozo`・`types.hozo`・`check.hozo`・`config.hozo`・`vocab.hozo`・`cli.hozo`・`lsp.hozo`・`diagnostics.hozo`・`diagnostics/{rule,hozoc}.hozo` 等）と ADR |
 | `cli/spec/`、`apps/<ツール>/spec/` | 作り直し中の Rust 版 `hozoc` の仕様（`*.hozo`）と ADR |
 | `plugins/language/spec/` | 本体とプラグインの契約（`ir.hozo`・`ir-spec.hozo`・`plugin.hozo`・`plugin-protocol.hozo`・`language.hozo`・`plugin-requirements.hozo`・`test-conventions.hozo`） |
 | `plugins/<名前>/spec/` | 各プラグインの語彙・要求・仕様（`*.hozo`）と ADR |

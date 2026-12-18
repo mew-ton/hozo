@@ -1,4 +1,4 @@
-// MATCH_REQ2（main/docs/check.md「classify / match」）: ケースが足りない。internal/sema/testdata/rules/MATCH_REQ2.hozo から
+// MATCH_REQ2（main/spec/check.hozo「classify / match」）: ケースが足りない。internal/sema/testdata/rules/MATCH_REQ2.hozo から
 namespace a {
   model M { id: string; }
   classify C of M { A; B; }

@@ -77,7 +77,7 @@ func throwing(exceptions ...string) opOption {
 	return func(o *ir.Op) { o.Signature.Exceptions = exceptions }
 }
 
-// carryingReads と carryingEffects は、デコレータが運ぶ reads / effects（Op.carried。main/docs/check.md「デコレータが運ぶ reads と effects」）。
+// carryingReads と carryingEffects は、デコレータが運ぶ reads / effects（Op.carried。main/spec/check.hozo「デコレータが運ぶ reads と effects」）。
 // 葉の op が状態に触れるのは、この分だけ（葉は reads / effects の節を書けない）。Signature にも入る。
 func carryingReads(states ...string) opOption {
 	return func(o *ir.Op) {

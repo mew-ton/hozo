@@ -6,7 +6,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、残りのケース（`対象 as else`）の IR（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping、main/docs/check.md「残りのケース」、
+// このファイルは、残りのケース（`対象 as else`）の IR（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping、main/spec/check.hozo「残りのケース」、
 // main/spec/types.hozo「残りのケースでの対象の型」「アームの中の対象の型」）。診断（CLS_REQ1、CLS_REQ7）は testdata/rules が確かめる。
 
 const elseSource = `
@@ -90,7 +90,7 @@ func TestElseCaseTyping(t *testing.T) {
 			t.Errorf("%s: cases = %d、decidedBy = %s（期待は 2、type）", tt.classify, len(c.Cases), c.DecidedBy)
 		}
 	}
-	// 残りのケースを書かない分類には、残りのケースがない。それでも、型で決まる（main/docs/check.md「ケースの判定」）
+	// 残りのケースを書かない分類には、残りのケースがない。それでも、型で決まる（main/spec/check.hozo「ケースの判定」）
 	d := ir.Must[ir.Classify](p.Lookup("a.D"))
 	if d.ElseCase() != nil || d.DecidedBy != ir.DecidedType || len(d.Cases) != 1 {
 		t.Errorf("a.D: ElseCase = %v、decidedBy = %s、cases = %d", d.ElseCase(), d.DecidedBy, len(d.Cases))

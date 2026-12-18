@@ -89,7 +89,7 @@ pub trait Requirements {
     /// 入れ子にした木で、本体を書いた宣言（op、例外、`decorator fn`）の木が持つ。`;` で終わる宣言は、持たない。例外は、型と本体の、
     /// 二つとも持つか、二つとも持たない。
     ///
-    /// - 木が持つのは、書いたままの字句と、位置。後ろの段（`main/spec/resolve.hozo`、`main/spec/types.hozo`、`main/docs/check.md`、
+    /// - 木が持つのは、書いたままの字句と、位置。後ろの段（`main/spec/resolve.hozo`、`main/spec/types.hozo`、`main/spec/check.hozo`、
     ///   `plugins/language/spec/ir-spec.hozo`「配線」）は、木から、名前を書いた所と作る所、式、文の種類と順、ブロックの入れ子、欠けた所、
     ///   位置を読む。リテラルの種類と値、名前の要素（`.` で分けたもの）は、字句の文字から、読む側が作る。
     /// - 位置を持つのは、文、ブロック、呼び出し、`throw`、`match`、アーム、レコードリテラル、並びのリテラル、`catch` の部分。位置の

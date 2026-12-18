@@ -1,4 +1,4 @@
-// DEC_REQ15（main/docs/check.md「デコレータ」）: next() を、try のブロックの、最初の文でない位置と、catch のブロックの中に書いた
+// DEC_REQ15（main/spec/check.hozo「デコレータ」）: next() を、try のブロックの、最初の文でない位置と、catch のブロックの中に書いた
 namespace a {
   fn note();
   decorator fn late(next: fn) {

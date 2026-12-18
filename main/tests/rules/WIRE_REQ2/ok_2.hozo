@@ -1,4 +1,4 @@
-// WIRE_REQ2（main/docs/check.md「配線」）: 「返らない」式は、文（本体の最後）か return に書ける。返らないアームと値のないアームだけの
+// WIRE_REQ2（main/spec/check.hozo「配線」）: 「返らない」式は、文（本体の最後）か return に書ける。返らないアームと値のないアームだけの
 // match は、文として書ける
 namespace a {
   model M { id: string; }

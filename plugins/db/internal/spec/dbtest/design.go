@@ -112,7 +112,7 @@ type Requirements interface {
 	DB_REQ26(t *testing.T)
 	// DB_REQ27 は、要求 hozo.db.Requirement.DB_REQ27: `@db.update` を付けた効果の、行の遷移の後のケースは、行の引数の型が言う、前のケースの並びにある。
 	//
-	// 行の遷移（`Effect.row`。`main/docs/check.md`「行の遷移」）を持つ効果の、行の引数の型が、同じ分類で絞り込んだ型（`Order on
+	// 行の遷移（`Effect.row`。`main/spec/check.hozo`「行の遷移」）を持つ効果の、行の引数の型が、同じ分類で絞り込んだ型（`Order on
 	// Stage.Accepted`）で、後のケース（`as Stage.InProduction`）が、その並びにない仕様は、断る: `@db.update` は、渡された行を、そのまま書く
 	// ので、書いた後の行も、前のケースのままで、宣言した後のケースにならない。行を、後のケースにする書き方（どの列を、何に変えるか）は、
 	// 宣言から決まらないので、その効果は、人が書く。付けられるのは、行の引数を、その分類で絞り込んでいない形、後のケースが、前のケースの

@@ -1,4 +1,4 @@
-// DOC_REQ2: 同じ @param 名、同じ @throws 例外が二度ある（main/docs/check.md「名前空間」）。位置はタグの行
+// DOC_REQ2: 同じ @param 名、同じ @throws 例外が二度ある（main/spec/check.hozo「名前空間」）。位置はタグの行
 namespace a {
   model M { id: string; }
   exception E;

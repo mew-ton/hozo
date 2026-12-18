@@ -1,4 +1,4 @@
-// WIRE_REQ8（main/docs/check.md「配線」。warning）: 束縛した名前が下の行で使われていない。internal/sema/testdata/rules/WIRE_REQ8.hozo から
+// WIRE_REQ8（main/spec/check.hozo「配線」。warning）: 束縛した名前が下の行で使われていない。internal/sema/testdata/rules/WIRE_REQ8.hozo から
 namespace a {
   model M { id: string; }
   fn value(): M;

@@ -10,7 +10,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// TestWrittenThrows は、配線の op に書いた throws の節（main/docs/check.md「状態に触れるもの」の「節に書く要素」、「throws」の THROWS_REQ2）:
+// TestWrittenThrows は、配線の op に書いた throws の節（main/spec/check.hozo「状態に触れるもの」の「節に書く要素」、「throws」の THROWS_REQ2）:
 // 節に書いた例外は、計算した例外（呼び出し先の例外から、デコレータが吸収したものを除き、足したものを加えたもの）に、足される。
 // 計算した例外を、節に書いていなくても、節に、本体から出ない例外を書いていても、診断は出ない。
 func TestWrittenThrows(t *testing.T) {
@@ -54,7 +54,7 @@ func TestWrittenThrows(t *testing.T) {
 		wantCodes(t, Check(p, cfgFor("server")))
 		wantStrings(t, "E", sigOf(t, p, "server.w").Exceptions, []string{"server.X", "server.Z"})
 	})
-	t.Run("outer throws are not added inside (main/docs/check.md「throws」)", func(t *testing.T) {
+	t.Run("outer throws are not added inside (main/spec/check.hozo「throws」)", func(t *testing.T) {
 		// デコレータの outer throws は Sig(O, ns(O)) に入らない（DEC_REQ10）。本体から出る Z は、節に書いていなくても、E に入る
 		w := wire("server.w", nil, nil, cs(call("server.a")), cs(call("server.b")))
 		w.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
@@ -120,10 +120,10 @@ func TestRel4(t *testing.T) {
 	wantNoCode(t, Check(mk(throws([]string{"server.X"}), "server.a", "server.b"), cfgFor("server")), "REL_REQ3")
 }
 
-// TestWrittenEffects は、配線の op に書いた effects の節（main/docs/check.md「Sig(O, v)」の手順 0 の「節に書いた効果」）: 本体が行き着く
+// TestWrittenEffects は、配線の op に書いた effects の節（main/spec/check.hozo「Sig(O, v)」の手順 0 の「節に書いた効果」）: 本体が行き着く
 // 効果を、書いていなくてよく、本体が行き着かない効果を書けば、F の末尾に足される。足した効果の rel は、葉と同じに、
 // throws の relations から決まり、succ は kept。本体が、もう行き着いている効果を書いても、何も変わらない。
-// 本体も、呼ぶ先も、デコレータも行わない効果を書けば、EFF_REQ2（warning。main/docs/check.md「状態と効果」）: 行き着いている効果と、
+// 本体も、呼ぶ先も、デコレータも行わない効果を書けば、EFF_REQ2（warning。main/spec/check.hozo「状態と効果」）: 行き着いている効果と、
 // halts の効果を書いても、出ない。
 func TestWrittenEffects(t *testing.T) {
 	a := leaf("server.a", nil)
@@ -210,7 +210,7 @@ func TestState2(t *testing.T) {
 }
 
 // TestDec6 は DEC_REQ6（catches と throws に同じ例外）。別名の宣言は対象外。outer throws だけを持つ宣言、節のない入口の宣言に、
-// 診断は出ない（main/docs/check.md「デコレータ」の、前の ID の DEC-14 は、なくなった）。
+// 診断は出ない（main/spec/check.hozo「デコレータ」の、前の ID の DEC-14 は、なくなった）。
 func TestDec6(t *testing.T) {
 	same := decorator("server.same")
 	same.Catches = []ir.CatchesClause{catches(ir.Recovers, "", "server.X")}

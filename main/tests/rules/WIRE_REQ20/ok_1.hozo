@@ -1,4 +1,4 @@
-// WIRE_REQ20（main/docs/check.md「`calls` を持つ op」）: 核の印 extern の付いた op は、extern の付いた op を、本体からも calls からも呼べる
+// WIRE_REQ20（main/spec/check.hozo「`calls` を持つ op」）: 核の印 extern の付いた op は、extern の付いた op を、本体からも calls からも呼べる
 // （決定 LANG_ADR444）。extern のない op は、extern のない op を呼ぶ
 namespace a {
   model M { id: string; }

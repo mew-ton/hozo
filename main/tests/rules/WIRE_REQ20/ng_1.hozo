@@ -1,4 +1,4 @@
-// WIRE_REQ20（main/docs/check.md「`calls` を持つ op」）: 核の印 extern のない op は、核の印 extern の付いた op を呼ばない。
+// WIRE_REQ20（main/spec/check.hozo「`calls` を持つ op」）: 核の印 extern のない op は、核の印 extern の付いた op を呼ばない。
 // 本体の呼び出しと、calls の要素ごとに、一件。位置は、その名前
 namespace a {
   model M { id: string; }

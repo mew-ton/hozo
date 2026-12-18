@@ -1,4 +1,4 @@
-// RES_REQ10（main/docs/check.md「ambient」）: ambient を読むのは、同じ名前空間だけ
+// RES_REQ10（main/spec/check.hozo「ambient」）: ambient を読むのは、同じ名前空間だけ
 namespace b {
   ambient label: string;
 }

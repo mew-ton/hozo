@@ -5,7 +5,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// checkDecorators は DEC_REQ4 / DEC_REQ6（main/docs/check.md「デコレータ」）。
+// checkDecorators は DEC_REQ4 / DEC_REQ6（main/spec/check.hozo「デコレータ」）。
 // DEC_REQ5 / DEC_REQ14 は計算の手順 i で出る（checkDec5 / checkDec16）。DEC_REQ10 は計算（手順 i の outer throws）で、診断なし。
 func checkDecorators(ix *index, c *computer, r *reporter) {
 	for i := range ix.p.Namespaces {
@@ -25,7 +25,7 @@ func checkDecorators(ix *index, c *computer, r *reporter) {
 	}
 }
 
-// checkDec27 は DEC_REQ23（main/docs/check.md「デコレータの本体」）: 包んだ関数の呼び出し を try のブロックに持ち、catch のブロックが「返らない」でない
+// checkDec27 は DEC_REQ23（main/spec/check.hozo「デコレータの本体」）: 包んだ関数の呼び出し を try のブロックに持ち、catch のブロックが「返らない」でない
 // デコレータを、returns が null でない op に付けた（DEC_REQ4 と同じ理由: 受けた後に、返す値がない）。位置は、適用。
 func checkDec27(ix *index, o *ir.Op, r *reporter) {
 	if o.Returns == nil {
@@ -52,7 +52,7 @@ func checkDec27(ix *index, o *ir.Op, r *reporter) {
 	}
 }
 
-// checkDec25 は DEC_REQ21（main/docs/check.md「デコレータ」）: 本体のあるデコレータを、never を返す op に付けていて、本体の 包んだ関数の呼び出し
+// checkDec25 は DEC_REQ21（main/spec/check.hozo「デコレータ」）: 本体のあるデコレータを、never を返す op に付けていて、本体の 包んだ関数の呼び出し
 // （か、包んだ関数の呼び出し のアームを持つ match）の後ろに、文がある。包んだ op は、いつも、例外を投げるので、後ろの文は、評価されない
 // （WIRE_REQ9 と、同じ理由）。位置は、適用。後ろの、最初の文を Related に示す。
 func checkDec25(ix *index, o *ir.Op, r *reporter) {
@@ -171,7 +171,7 @@ func stmtSpan(st ir.Statement) ir.Span {
 	return span
 }
 
-// checkDec24 は DEC_REQ20（main/docs/check.md「デコレータ」）: 本体のあるデコレータを、宣言した名前空間のほかの op に付けていて、
+// checkDec24 は DEC_REQ20（main/spec/check.hozo「デコレータ」）: 本体のあるデコレータを、宣言した名前空間のほかの op に付けていて、
 // 本体が、その op の名前空間の配線からは呼べないものに触れている: export のない op、read、効果、状態。
 // 本体は、付けた所で広げたものとして扱う（同「デコレータの本体」）ので、呼べるのは、付けた op の配線が呼べるものだけ。
 // 位置は、適用。本体の、当たった呼び出しを Related に示す。

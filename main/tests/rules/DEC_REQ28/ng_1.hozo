@@ -1,4 +1,4 @@
-// DEC_REQ28（main/docs/check.md「デコレータが運ぶ `implicit calls`」の「計算への伝わり方」）: read fn（か、その引数）に付けたデコレータの
+// DEC_REQ28（main/spec/check.hozo「デコレータが運ぶ `implicit calls`」の「計算への伝わり方」）: read fn（か、その引数）に付けたデコレータの
 // implicit calls の相手は、例外も効果も持たない。effect fn（か、その引数）に付けたデコレータの相手は、読む状態も効果も持たない。
 // 運ばれた呼び出しごとに、一件。位置は、そのデコレータの適用
 namespace a {

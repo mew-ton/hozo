@@ -1,4 +1,4 @@
-// REL_REQ4（main/docs/check.md「throws」）: 一つの ThrowsClause に prevents と keeps の両方がある。internal/sema/testdata/rules/REL_REQ4.hozo から
+// REL_REQ4（main/spec/check.hozo「throws」）: 一つの ThrowsClause に prevents と keeps の両方がある。internal/sema/testdata/rules/REL_REQ4.hozo から
 namespace a {
   state s: list<string>;
   effect fn e(): effects s.post;

@@ -1,4 +1,4 @@
-// DEC_REQ13（main/docs/check.md「デコレータ」、main/spec/grammar.hozo「decorator の宣言」）: 何度も付けられるのは、宣言に @repeatable を持つ
+// DEC_REQ13（main/spec/check.hozo「デコレータ」、main/spec/grammar.hozo「decorator の宣言」）: 何度も付けられるのは、宣言に @repeatable を持つ
 // デコレータだけ。印は汎用デコレータのものを見る（印のないデコレータの別名を重ねても DEC_REQ13）
 namespace a {
   model M { id: string; }

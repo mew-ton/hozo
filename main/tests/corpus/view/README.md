@@ -1,6 +1,6 @@
 # コーパス `view`
 
-`plugins/language/spec/ir-spec.hozo`（`IRSpec`）の正規化・`View`・JSON と `main/docs/check.md` の計算手順を 1 つのプロジェクトで端から端まで検証するコーパスです（`main/tests/view_test.go`・`main/tests/corpus_emit_test.go`）。
+`plugins/language/spec/ir-spec.hozo`（`IRSpec`）の正規化・`View`・JSON と `main/spec/check.hozo` の計算手順を 1 つのプロジェクトで端から端まで検証するコーパスです（`main/tests/view_test.go`・`main/tests/corpus_emit_test.go`）。
 
 ## 構成
 

@@ -1,4 +1,4 @@
-// WIRE_REQ10（main/docs/check.md「値の入れ物」の「代入が済んでいるか」）: match の一部のアームだけが入れた val は、抜けた後、読めない。
+// WIRE_REQ10（main/spec/check.hozo「値の入れ物」の「代入が済んでいるか」）: match の一部のアームだけが入れた val は、抜けた後、読めない。
 // 返らないアームは、数えない
 namespace a {
   model M { id: string; }

@@ -1,4 +1,4 @@
-// NS_REQ1（main/docs/check.md「名前空間」）: 修飾すれば参照できる。グローバルの宣言は修飾なしで見える
+// NS_REQ1（main/spec/check.hozo「名前空間」）: 修飾すれば参照できる。グローバルの宣言は修飾なしで見える
 namespace a {
   model M { id: string; }
   fn f(): M;

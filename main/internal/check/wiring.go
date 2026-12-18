@@ -8,7 +8,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// checkWiring は WIRE_REQ6（main/docs/check.md「配線」）と WIRE_REQ18（同「入れ子の深さ」）。WIRE_REQ7 は計算の循環の検出で出る（checkWire7）。
+// checkWiring は WIRE_REQ6（main/spec/check.hozo「配線」）と WIRE_REQ18（同「入れ子の深さ」）。WIRE_REQ7 は計算の循環の検出で出る（checkWire7）。
 func checkWiring(ix *index, cfg *config.Config, r *reporter) {
 	max, maxNesting := config.DefaultMaxBindings, config.DefaultMaxNesting
 	if cfg != nil {
@@ -32,7 +32,7 @@ func checkWiring(ix *index, cfg *config.Config, r *reporter) {
 	}
 }
 
-// checkWire17 は WIRE_REQ18（main/docs/check.md「入れ子の深さ」。warning）: 本体の入れ子の点数が、[hozo].max_nesting を超える。
+// checkWire17 は WIRE_REQ18（main/spec/check.hozo「入れ子の深さ」。warning）: 本体の入れ子の点数が、[hozo].max_nesting を超える。
 // 位置は、op（か、デコレータ）。
 func checkWire17(name, what string, at ir.Span, body *ir.Wiring, max int, r *reporter) {
 	score, path := nestingScore(body.Statements)
@@ -44,7 +44,7 @@ func checkWire17(name, what string, at ir.Span, body *ir.Wiring, max int, r *rep
 		"アームを、名前を持つ関数に分ける（spec/requirements.hozo「書き方の指針」）", what, name, score, max, strings.Join(path, " → ")))
 }
 
-// nestingScore は、文の並びの入れ子の点数（main/docs/check.md「入れ子の深さ」）と、その道筋（外から内へ）。点は、for が 1、
+// nestingScore は、文の並びの入れ子の点数（main/spec/check.hozo「入れ子の深さ」）と、その道筋（外から内へ）。点は、for が 1、
 // disjoint for と disjoint が 2、try が 2、match が 2。catch のブロックが、受けた例外の match 一つだけなら（catch (e by 分類) と同じ）、
 // その match は、try の点に含める。
 func nestingScore(stmts []ir.Statement) (int, []string) {

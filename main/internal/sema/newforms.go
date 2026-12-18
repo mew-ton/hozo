@@ -10,7 +10,7 @@ import (
 )
 
 // この文書は、配線の値のうち、並びのリテラル、`??`、ambient、列挙のアームの値、受けた例外の値（e.f）の、型と IR
-// （main/spec/types.hozo「並びのリテラル」「??」「式の型」、main/docs/check.md「ambient」「例外を受ける」）。
+// （main/spec/types.hozo「並びのリテラル」「??」「式の型」、main/spec/check.hozo「ambient」「例外を受ける」）。
 
 // listVal は並びのリテラルの、当てはめる前の要素。
 type listVal struct {
@@ -235,7 +235,7 @@ func (a *analyzer) enumValue(r resolved, span source.Span) (exprType, ir.Atom) {
 	return unknownType(), nil
 }
 
-// caughtField は受けた例外の値 `e.f`（main/docs/check.md「例外を受ける」。決定 LANG_ADR280）。読めるのは、受けた例外の match の、
+// caughtField は受けた例外の値 `e.f`（main/spec/check.hozo「例外を受ける」。決定 LANG_ADR280）。読めるのは、受けた例外の match の、
 // 残りのケースを含まないアームの中だけ（w.scope.caughtArms）。e でありうる例外のどれもが、形に f を、等しい型で持つ。
 func (a *analyzer) caughtField(w *wiring, at *ast.NameAtom, e *binding) (exprType, ir.Atom, string) {
 	span := a.irSpan(at.Span)
@@ -280,7 +280,7 @@ func (a *analyzer) caughtField(w *wiring, at *ast.NameAtom, e *binding) (exprTyp
 	return r.value.typ, out, ""
 }
 
-// shapeField は、例外 fqn の形の、フィールド name の型（main/docs/check.md「例外の形と本体」）。形と本体を省いた例外は、引数。
+// shapeField は、例外 fqn の形の、フィールド name の型（main/spec/check.hozo「例外の形と本体」）。形と本体を省いた例外は、引数。
 func (a *analyzer) shapeField(fqn, name string) (ir.Type, bool) {
 	s := a.syms[fqn]
 	if s == nil {

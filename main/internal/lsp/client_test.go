@@ -324,7 +324,7 @@ func loadCorpus(t *testing.T, root string) *project.Project {
 }
 
 // warnFile は corpusWithWarning が足すファイル。corpusWithWarning の写しには、ほかに診断がない（error も warning もない）ので、診断の発行と check との一致を空でない集合で
-// 確かめるために、意図した warning を一つ持たせる: 効果を持たない op の prevents effects（REL_REQ2。main/docs/check.md「throws」）。
+// 確かめるために、意図した warning を一つ持たせる: 効果を持たない op の prevents effects（REL_REQ2。main/spec/check.hozo「throws」）。
 const warnFile = `// main/internal/lsp のテストが足すファイル: 意図した warning（REL_REQ2）を一つ出す
 namespace server {
   /** 手が空いている */

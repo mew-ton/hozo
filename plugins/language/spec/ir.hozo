@@ -24,22 +24,22 @@ namespace language.ir {
   /** union の種類。arms: model のバリアント。set: 例外か効果の集合 */
   export union UnionVariant { Arms: "arms"; Set: "set"; }
 
-  /** 状態の形（plugins/language/spec/ir-spec.hozo「state / exception / effect」の shape）。列数の範囲で決まる（main/docs/check.md「状態の形」）: list は 0 以上、nullable は 0 か 1、single はちょうど 1 */
+  /** 状態の形（plugins/language/spec/ir-spec.hozo「state / exception / effect」の shape）。列数の範囲で決まる（main/spec/check.hozo「状態の形」）: list は 0 以上、nullable は 0 か 1、single はちょうど 1 */
   export union StateShape { List: "list"; Nullable: "nullable"; Single: "single"; }
 
   /** 基底の状態への操作 */
   export union Operation { Post: "post"; Put: "put"; Delete: "delete"; }
 
-  /** ケースが、何で決まるか。型で決まる分類は述語を持たない（main/docs/check.md「ケースの判定」） */
+  /** ケースが、何で決まるか。型で決まる分類は述語を持たない（main/spec/check.hozo「ケースの判定」） */
   export union DecidedBy {
     Type: "type"; Predicate: "predicate";
-    /** 対象のない分類（`classify C of never`）: 判定するものがなく、述語も持たない（main/docs/check.md「分類」の「対象のない分類」） */
+    /** 対象のない分類（`classify C of never`）: 判定するものがなく、述語も持たない（main/spec/check.hozo「分類」の「対象のない分類」） */
     None: "none";
   }
 
   /**
    * 絞り込みの種類。presence と variant と literal は型で決まる絞り込み、predicate は述語の要る絞り込み。
-   * else は、型を書かない `対象 as else`（残りのケース。main/docs/check.md「残りのケース」）、none は、型を書かない `対象 as none`（ない側のケース。同「ない側のケース」）
+   * else は、型を書かない `対象 as else`（残りのケース。main/spec/check.hozo「残りのケース」）、none は、型を書かない `対象 as none`（ない側のケース。同「ない側のケース」）
    */
   export union NarrowBy {
     Presence: "presence"; Variant: "variant"; Literal: "literal"; Predicate: "predicate"; Else: "else"; None: "none";
@@ -266,7 +266,7 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
-    /** `export` が付いているか（main/docs/check.md「export」） */
+    /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
     /** フィールドの列。継承した model なら、受け継いだ分も入れた展開済みの並び（main/spec/types.hozo「継承した model」の「フィールド」）。インデックスの model なら空 */
     fields: Field[];
@@ -320,7 +320,7 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
-    /** `export` が付いているか（main/docs/check.md「export」） */
+    /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
     /** `ambient` の型（`ambient scalar`。main/spec/types.hozo「型の種類」の「ambient の型」）なら true。ほかの scalar は、持たない */
     ambient: boolean?;
@@ -340,7 +340,7 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
-    /** `export` が付いているか（main/docs/check.md「export」） */
+    /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
     variant: UnionVariant;
     /** variant が arms のときのアーム */
@@ -392,11 +392,11 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
-    /** `export` が付いているか（main/docs/check.md「export」） */
+    /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
     /** 作り方の引数（`exception X(a: T, b: U);`）。値を運ばない例外は空（JSON では []） */
     params: OpParam[];
-    /** 形（`exception X(…): T { … }` の T）の model の FQN（main/docs/check.md「例外の形と本体」）。形と本体を省いた例外は、ない: 形は、params を、同じ名前と型のフィールドにしたもの */
+    /** 形（`exception X(…): T { … }` の T）の model の FQN（main/spec/check.hozo「例外の形と本体」）。形と本体を省いた例外は、ない: 形は、params を、同じ名前と型のフィールドにしたもの */
     shape: string?;
     /** 形の値を作る本体。shape があるときだけ、ある。文は、val と return だけ */
     body: Wiring?;
@@ -434,15 +434,15 @@ namespace language.ir {
     /** 効果が受け取る値（`effect fn e(order: Order): effects …;`）。なければ空（JSON では []） */
     params: OpParam[];
     /**
-     * この効果が投げうる例外の FQN（`: throws E effects …`。main/docs/check.md「read と効果」）。ユニオンは展開済み。付いたデコレータ（と引数のデコレータ）の
+     * この効果が投げうる例外の FQN（`: throws E effects …`。main/spec/check.hozo「read と効果」）。ユニオンは展開済み。付いたデコレータ（と引数のデコレータ）の
      * `implicit calls` から伝わる例外も含む（決定 LANG_ADR430）。書いた順で、なければ空（JSON では []）。投げたとき、その効果は、起きていない
      */
     throws: string[];
-    /** 宛先。一つだけ（main/docs/check.md「状態の形」の「効果の宛先」）。implicit が真なら、ない */
+    /** 宛先。一つだけ（main/spec/check.hozo「状態の形」の「効果の宛先」）。implicit が真なら、ない */
     target: EffectTarget?;
-    /** この効果が書き込む基底の状態の FQN（main/docs/check.md「状態の形」の「効果が書き込む状態」）。implicit が真なら、ない */
+    /** この効果が書き込む基底の状態の FQN（main/spec/check.hozo「状態の形」の「効果が書き込む状態」）。implicit が真なら、ない */
     writes: string[]?;
-    /** 行の遷移（`as` の節。main/docs/check.md「行の遷移」）。書いていなければ、ない。持つのは、target が BuiltinTarget の効果だけ */
+    /** 行の遷移（`as` の節。main/spec/check.hozo「行の遷移」）。書いていなければ、ない。持つのは、target が BuiltinTarget の効果だけ */
     row: RowTransition?;
     /** 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR76） */
     carried: CarriedCalls;
@@ -510,7 +510,7 @@ namespace language.ir {
     params: OpParam[];
     /** 結果の型。NeverType には、ならない */
     returns: Type;
-    /** 読む基底の状態の FQN。宛先は一つだけ（main/docs/check.md「read の宛先」）。implicit が真なら、ない */
+    /** 読む基底の状態の FQN。宛先は一つだけ（main/spec/check.hozo「read の宛先」）。implicit が真なら、ない */
     state: string?;
     /** 付いたデコレータと引数のデコレータの `implicit calls` が運ぶ呼び出し（決定 LANG_ADR76） */
     carried: CarriedCalls;
@@ -530,15 +530,15 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
-    /** `export` が付いているか（main/docs/check.md「export」） */
+    /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
     /** 対象。値の分類なら型（TypeSubject）、op の分類なら op（OpSubject）、状態の分類なら基底の状態（StatesSubject） */
     subject: ClassifySubject;
-    /** 宣言したケースのすべて（宣言順）。分類は閉じていて、名前のないケースはない（main/docs/check.md「閉じた分類」） */
+    /** 宣言したケースのすべて（宣言順）。分類は閉じていて、名前のないケースはない（main/spec/check.hozo「閉じた分類」） */
     cases: ClassifyCase[];
-    /** ケースが何で決まるか（main/docs/check.md「ケースの判定」）。type なら述語を持たない */
+    /** ケースが何で決まるか（main/spec/check.hozo「ケースの判定」）。type なら述語を持たない */
     decidedBy: DecidedBy;
-    /** ない側のケース（main/docs/check.md「ない側のケース」）の名前。なければ、ない。decidedBy が predicate でも、このケースだけは述語を持たず、値がないことで決まる */
+    /** ない側のケース（main/spec/check.hozo「ない側のケース」）の名前。なければ、ない。decidedBy が predicate でも、このケースだけは述語を持たず、値がないことで決まる */
     absent: string?;
   }
 
@@ -582,7 +582,7 @@ namespace language.ir {
     rest: boolean?;
     span: Span;
   }
-  /** ケースの `対象 as T`、`対象 as else`、`対象 as none`（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping。main/docs/check.md「ケースの型」「残りのケース」「ない側のケース」） */
+  /** ケースの `対象 as T`、`対象 as else`、`対象 as none`（plugins/language/spec/ir-spec.hozo「classify」の CaseTyping。main/spec/check.hozo「ケースの型」「残りのケース」「ない側のケース」） */
   export model CaseTyping {
     /** 状態の分類のとき、その対象の状態の FQN。値の分類と op の分類では持たない（対象は一つ） */
     state: string?;
@@ -610,7 +610,7 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
-    /** `export` が付いているか（main/docs/check.md「export」） */
+    /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
     params: Param[];
     /**
@@ -635,7 +635,7 @@ namespace language.ir {
     catches: CatchesClause[];
     /**
      * `reads` の節の要素（書かれた順。節が複数なら連結）。FQN の位置に、デコレータの引数名 "$param:名前" も来る: any state の引数は DirectRead の state に。
-     * 付いた op に何が運ばれるかは Op.carried（main/docs/check.md「デコレータが運ぶ reads と effects」）
+     * 付いた op に何が運ばれるかは Op.carried（main/spec/check.hozo「デコレータが運ぶ reads と effects」）
      */
     reads: ReadRef[];
     /** `effects` の節の要素（同じ。ユニオンは展開済み）。any effect の引数は NamedEffect の effect に "$param:名前" */
@@ -732,7 +732,7 @@ namespace language.ir {
     span: Span;
     /** 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない（plugins/language/spec/ir-spec.hozo「Program」の DeclBase） */
     project: int?;
-    /** `export` が付いているか（main/docs/check.md「export」） */
+    /** `export` が付いているか（main/spec/check.hozo「export」） */
     exported: boolean;
     /** `implicit fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら body を持たず、calls / reads / effects は空 */
     implicit: boolean;
@@ -750,13 +750,13 @@ namespace language.ir {
      * body とは両立しない（決定 LANG_ADR444、LANG_ADR76）
      */
     calls: Callee[];
-    /** デコレータの reads / effects / implicit calls の節が、この op に運ぶもの（main/docs/check.md「デコレータが運ぶ reads と effects」「デコレータが運ぶ implicit calls」） */
+    /** デコレータの reads / effects / implicit calls の節が、この op に運ぶもの（main/spec/check.hozo「デコレータが運ぶ reads と effects」「デコレータが運ぶ implicit calls」） */
     carried: Carried;
     /** 書かれた throws */
     throws: ThrowsClause[];
     /** ないのは葉、calls の op、extern を持つ op */
     body: Wiring?;
-    /** 計算結果。自分の名前空間から見た関数の型（main/docs/check.md「計算」） */
+    /** 計算結果。自分の名前空間から見た関数の型（main/spec/check.hozo「計算」） */
     signature: Signature;
   }
   /** op の引数（plugins/language/spec/ir-spec.hozo「op」の OpParam）。説明は、Op の description の params から引く */
@@ -844,7 +844,7 @@ namespace language.ir {
     operation: Operation;
   }
 
-  /** main/docs/check.md「計算」の Sig(O, v) の結果（plugins/language/spec/ir-spec.hozo「op」の Signature） */
+  /** main/spec/check.hozo「計算」の Sig(O, v) の結果（plugins/language/spec/ir-spec.hozo「op」の Signature） */
   export model Signature {
     /** v から見て投げうる例外の FQN */
     exceptions: string[];
@@ -854,9 +854,9 @@ namespace language.ir {
     relations: SignatureRelation[];
     /** 成功のアームでの効果の状態 */
     successEffects: SuccessEffect[];
-    /** 読む基底の状態の FQN。伝播と、デコレータが運ぶものを含む（main/docs/check.md「reads」の R）。見る側によらない。read の宣言は、その state として入る */
+    /** 読む基底の状態の FQN。伝播と、デコレータが運ぶものを含む（main/spec/check.hozo「reads」の R）。見る側によらない。read の宣言は、その state として入る */
     reads: string[];
-    /** 純粋か（main/docs/check.md「純粋」）。見る側によらない */
+    /** 純粋か（main/spec/check.hozo「純粋」）。見る側によらない */
     pure: boolean;
   }
   /** 例外が起きたときの効果の状態（plugins/language/spec/ir-spec.hozo「op」の Signature の relations） */
@@ -956,7 +956,7 @@ namespace language.ir {
     /** 受けた例外の名前（`catch (e)` の e） */
     name: string;
     body: Statement[];
-    /** ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。main/docs/check.md「例外を受ける」） */
+    /** ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。main/spec/check.hozo「例外を受ける」） */
     never: boolean;
     span: Span;
   }
@@ -992,13 +992,13 @@ namespace language.ir {
   /** 式としてのアトム（plugins/language/spec/ir-spec.hozo「配線」の Expr kind "atom"）。match のアームの本体の値（ArmBody の kind "atom"）にも使う。none はそこには入れず NoneBody にする */
   export model AtomExpr { kind: "atom"; atom: Atom; }
 
-  /** 配線の呼び出し（plugins/language/spec/ir-spec.hozo「配線」の Call）: op、read、効果のどれか（main/docs/check.md「配線からの呼び出し」） */
+  /** 配線の呼び出し（plugins/language/spec/ir-spec.hozo「配線」の Call）: op、read、効果のどれか（main/spec/check.hozo「配線からの呼び出し」） */
   export model Call {
     /** 呼び出し先 */
     callee: Callee;
     /** 引数。位置で書いた引数を、呼び出し先の引数名に対応付けたもの（main/spec/types.hozo「呼び出しの引数」）。直に呼ぶ組み込みの効果の、値を取る操作の引数名は "value" */
     args: CallArg[];
-    /** bind で埋まる位置（main/docs/check.md「bind」）。計算結果。呼び出し先が op でなければ空 */
+    /** bind で埋まる位置（main/spec/check.hozo「bind」）。計算結果。呼び出し先が op でなければ空 */
     bound: BoundPosition[];
     span: Span;
   }
@@ -1067,7 +1067,7 @@ namespace language.ir {
     path: string[];
     span: Span;
   }
-  /** 状態の参照（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "state"。main/docs/check.md「状態の参照」） */
+  /** 状態の参照（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "state"。main/spec/check.hozo「状態の参照」） */
   export model StateAtom {
     kind: "state";
     /** 状態の FQN */
@@ -1170,7 +1170,7 @@ namespace language.ir {
 
   /** match のアーム（plugins/language/spec/ir-spec.hozo「配線」の MatchArm） */
   export model MatchArm {
-    /** このアームが受けるケース（main/docs/check.md「アームが受けるケース」）。名前で並べたアームなら、書かれた順。else のアームなら、ほかのアームが並べなかったケースを、分類の宣言の順に（標準の分類は、list が Empty、HasItems、nullable が None、Some の順）。JSON では、なくても [] */
+    /** このアームが受けるケース（main/spec/check.hozo「アームが受けるケース」）。名前で並べたアームなら、書かれた順。else のアームなら、ほかのアームが並べなかったケースを、分類の宣言の順に（標準の分類は、list が Empty、HasItems、nullable が None、Some の順）。JSON では、なくても [] */
     cases: string[];
     /** `else => …` と書いたアームか。プラグインは、cases だけを読めば足りる */
     else: boolean;
@@ -1327,7 +1327,7 @@ namespace language.ir {
     /** 全体そのまま（各 op の signature は op 自身の名前空間から見たもの）。ただし ops の params が合成する model を、viewer の Namespace の decls の末尾に足してある */
     program: Program;
     /**
-     * viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（main/docs/check.md「入口ごとの、求めるケース」）。
+     * viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（main/spec/check.hozo「入口ごとの、求めるケース」）。
      * op の宣言順。入口がなければ空（JSON では []）
      */
     entries: Entry[];
@@ -1366,7 +1366,7 @@ namespace language.ir {
     /** ops の params が合成した model（親を先に）。なければ空（JSON では []） */
     synthesized: Decl[];
     /**
-     * viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（main/docs/check.md「入口ごとの、求めるケース」）。
+     * viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（main/spec/check.hozo「入口ごとの、求めるケース」）。
      * op の宣言順。入口がなければ空（JSON では []）
      */
     entries: Entry[];
@@ -1380,7 +1380,7 @@ namespace language.ir {
   /** viewer から見た op の関数の型（plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」の ViewedSignature）。Signature は Sig(O, viewer) */
   export model ViewedSignature extends Signature {
     /**
-     * bind で埋まる位置（main/docs/check.md「bind」の Pos(b, O)）を取り除いた引数。
+     * bind で埋まる位置（main/spec/check.hozo「bind」の Pos(b, O)）を取り除いた引数。
      * 位置が model のフィールドなら、そのフィールドを除いた model を`<viewer>.<op 名>$<引数名>` の FQN（synthesizedFrom は op の FQN）で合成し、ref にする
      */
     params: OpParam[];
@@ -1440,7 +1440,7 @@ namespace language.ir {
     /** 例外の FQN（受ける道なら、受けられる例外） */
     exception: string;
     kind: EntrySourceKind;
-    /** テストの名前の <出どころ>（main/docs/check.md「入口ごとの、求めるケース」の「出どころの名前」）。unknown は "" */
+    /** テストの名前の <出どころ>（main/spec/check.hozo「入口ごとの、求めるケース」の「出どころの名前」）。unknown は "" */
     label: string;
     /** 出どころの宣言の FQN: 葉・流れの端の op・never を返す op・境界の op・デコレータの付いた op・アームのある配線の op。effect は、効果の FQN。unknown は "" */
     name: string;

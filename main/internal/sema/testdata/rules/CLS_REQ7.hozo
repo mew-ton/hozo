@@ -1,4 +1,4 @@
-// CLS_REQ7: 残りのケース（対象 as else）を書けるのは、残りが型で決まるときだけ（main/docs/check.md「残りのケース」）
+// CLS_REQ7: 残りのケース（対象 as else）を書けるのは、残りが型で決まるときだけ（main/spec/check.hozo「残りのケース」）
 namespace a {
   model M { id: string; }
   model N { id: string; }

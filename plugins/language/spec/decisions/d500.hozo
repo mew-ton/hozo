@@ -15,9 +15,9 @@ namespace hozo.decisions {
      * その名前が、その位置に書ける分類かは、名前の解決と、検査が決める。
      *
      * - `match` の `by` の後ろの、要素が一つの `list` と `nullable` は、標準の分類（`main/spec/resolve.hozo`「位置ごとに受け付ける
-     *   種類」、`main/docs/check.md`「分類」の「標準の分類」）。
+     *   種類」、`main/spec/check.hozo`「分類」の「標準の分類」）。
      * - `catch (e by list)`、`catch (e by nullable)` は、MATCH_REQ7: 受けた例外の `match` に書ける分類は、例外の分類だけ
-     *   （`main/docs/check.md`「分類」の「例外の分類」）。
+     *   （`main/spec/check.hozo`「分類」の「例外の分類」）。
      * - `single` は、分類の名前にならない（同じ名前の型と分類は、宣言できない: RES_REQ7）ので、`match (x by single)` と
      *   `catch (e by single)` は、名前の解決の診断になる。どのコードかは、未決: #646。
      *

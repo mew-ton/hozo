@@ -1,4 +1,4 @@
-// STATE_REQ2（main/docs/check.md「状態と効果」）: halts の効果が、付けた op と同じ名前空間のもの
+// STATE_REQ2（main/spec/check.hozo「状態と効果」）: halts の効果が、付けた op と同じ名前空間のもの
 namespace a {
   state s: single<string>;
   effect fn e(): effects s.put;

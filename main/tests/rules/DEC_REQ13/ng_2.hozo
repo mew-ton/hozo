@@ -1,4 +1,4 @@
-// DEC_REQ13（main/docs/check.md「デコレータ」）: 名前付きデコレータは展開した汎用デコレータで比べる
+// DEC_REQ13（main/spec/check.hozo「デコレータ」）: 名前付きデコレータは展開した汎用デコレータで比べる
 namespace a {
   decorator fn d(code: int);
   decorator alias = d(1);

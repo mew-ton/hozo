@@ -1,4 +1,4 @@
-// UNION_REQ1: アームと参照の混在、例外と効果の混在、アーム名の重複（main/docs/check.md「名前空間」）
+// UNION_REQ1: アームと参照の混在、例外と効果の混在、アーム名の重複（main/spec/check.hozo「名前空間」）
 namespace a {
   model M { id: string; }
   exception E;

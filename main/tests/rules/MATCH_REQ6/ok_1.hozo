@@ -1,4 +1,4 @@
-// MATCH_REQ6（main/docs/check.md「classify / match」）: subject の型が classify の of に渡せる
+// MATCH_REQ6（main/spec/check.hozo「classify / match」）: subject の型が classify の of に渡せる
 namespace a {
   model M { id: string; }
   classify C of M { A; }

@@ -278,13 +278,13 @@ type docCode struct {
 	doc string
 }
 
-// docTables は、文書（CONTRIBUTING.md、main/docs/ の *.md）の、先頭の列が ID の表のうち、診断の表（「重さ」の列を持つもの withSeverity と、「意味」か「手続き」の列を
+// docTables は、文書（CONTRIBUTING.md）の、先頭の列が ID の表のうち、診断の表（「重さ」の列を持つもの withSeverity と、「意味」か「手続き」の列を
 // 持つのに「重さ」の列を持たないもの noSeverity）の場所（<文書>:<行>）を集める。ほかの ID の表（対応の表など）は数えない。
 func docTables(t *testing.T) (all, noSeverity, withSeverity []string) {
 	t.Helper()
-	// 文書の置き場（CONTRIBUTING.md「置き場と読む順」）: 運用規約、本体
+	// 文書の置き場（CONTRIBUTING.md「置き場と読む順」）: 運用規約
 	var paths []string
-	for _, pattern := range []string{"CONTRIBUTING.md", "main/docs/*.md"} {
+	for _, pattern := range []string{"CONTRIBUTING.md"} {
 		found, err := filepath.Glob(filepath.Join(repoRoot, filepath.FromSlash(pattern)))
 		if err != nil || len(found) == 0 {
 			t.Fatalf("%s を読めない: %v", pattern, err)

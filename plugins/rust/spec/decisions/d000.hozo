@@ -308,7 +308,7 @@ namespace hozo.decisions {
      * @adr.consequence `try` を持つ配線を、`rust` の単位で、出力できる。`Requirement.RUST_REQ22` が断る `try` は、本文の二つだけ。
      *   決定 RUST_ADR8 の、「`try` を持つ配線は、断る」は、この二つのほかには、当たらない。決定 RUST_ADR8 の、戻り値のタプルは、
      *   返す `val` が二つ以上のときの形で、一つなら、その型を、そのまま返す。基底は、`try` のブロックの終わりで、`val` の代入が
-     *   済んでいるかを、`main/docs/check.md`「代入が済んでいるか」の表で、数え直す（IR は、その集まりを持たない）。受けた例外の値を
+     *   済んでいるかを、`main/spec/check.hozo`「代入が済んでいるか」の表で、数え直す（IR は、その集まりを持たない）。受けた例外の値を
      *   読むアームは、`downcast_ref` を、条件と、`let` で、二度呼ぶ。`let` の最後の `else { return Err(e) }` には、来ない: Rust が、
      *   値を取り出すのに求めるので、置く。
      * @adr.alternative クロージャを、名前に受けてから呼ぶ（`let attempt = || …; match attempt() { … }`）: 集める先に足すクロージャは

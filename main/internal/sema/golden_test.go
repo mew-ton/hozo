@@ -374,7 +374,7 @@ func TestNormalizeRefs(t *testing.T) {
 	})
 	eq("any state? を渡した", op("scanned2").Carried.Reads,
 		[]ir.ReadRef{state("lib.logs"), state("lib.rows"), named("lib.rowById")})
-	// 配線の op にも運ばれる（main/docs/check.md「デコレータが運ぶ reads と effects」）。Op.reads / Op.effects は、書いたもの（空）のまま
+	// 配線の op にも運ばれる（main/spec/check.hozo「デコレータが運ぶ reads と effects」）。Op.reads / Op.effects は、書いたもの（空）のまま
 	wiredScan := op("scannedWired")
 	eq("配線の op の carried", wiredScan.Carried, ir.Carried{
 		Reads:   []ir.ReadRef{state("lib.rows"), named("lib.rowById"), state("lib.logs")},
@@ -511,7 +511,7 @@ func TestNormalizeExpectations(t *testing.T) {
 	// ユニオンのメンバーにユニオン → 展開
 	eq("AllErrors のメンバー", memberNames(ir.Must[ir.Union](p.Lookup("a.AllErrors"))), []string{"a.Unauthorized", "a.Invalid", "a.Wrapped"})
 
-	// 二つに分かれる分類も、両側が名前の付いたケース（main/docs/check.md「閉じた分類」）
+	// 二つに分かれる分類も、両側が名前の付いたケース（main/spec/check.hozo「閉じた分類」）
 	cond := ir.Must[ir.Classify](p.Lookup("a.IsActive"))
 	eq("二つのケース", []any{len(cond.Cases), cond.Cases[0].Name, cond.Cases[1].Name}, []any{2, "Active", "Inactive"})
 	kind := ir.Must[ir.Classify](p.Lookup("a.Kind"))
