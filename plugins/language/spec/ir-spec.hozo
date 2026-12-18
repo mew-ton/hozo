@@ -27,8 +27,9 @@ namespace hozo.language {
      * @spec.rule デコレータのコメントタグは `Doc.body` ではなく宣言の `decorators` に適用として入れる
      * @spec.rule `void` は型ではなく `Op.returns` の欠落。`never` が IR に現れるのは `Op.returns`・`Classify.subject.type`（対象なし分類）・`CaseKind.subject` のみ（`override f: never;` は `Model.extends.removed` に入る）
      * @spec.rule `RowTransition` は状態と操作・行の引数・分類・後のケースを持つ。`row` を持たない効果の意味は操作から決まる
-     * @spec.rule 付け先（`targets`）が重ならない同名 `Decorator` は複数並びうる（決定 LANG_ADR281）。`Application.decorator` の解決先は適用位置の `kind` で一意に決まり、`DeclBase.decorators` は記述順（`@repeatable` は入れ子にせず列挙、実行時順序は `language.contracts.Base.DecoratorOrder`）
+     * @spec.rule 付け先（`targets`）が重ならない同名 `Decorator` は複数並びうる。`Application.decorator` の解決先は適用位置の `kind` で一意に決まり、`DeclBase.decorators` は記述順（`@repeatable` は入れ子にせず列挙、実行時順序は `language.contracts.Base.DecoratorOrder`）
      */
+    @adr.decided(hozo.decisions.language.Decision200.LANG_ADR281)
     StructureNotes;
 
     /**
@@ -51,22 +52,24 @@ namespace hozo.language {
      *
      * @spec.rule `View` は単位と出力対象名前空間の組ごとに作成し、`Program` 全体に加えて `viewer`・`config`（単位設定とマニフェスト由来の `seams` / `languageOptions`）・`files`・`namespaces`・`ops`（`Sig(O, viewer)` と `viewer` 側 `bind` 反映済み `ViewedSignature`）・`entries` を持つ
      * @spec.rule `namespaces[M]` の他名前空間の型置き場は `config.index` 一致、なければ `config.base` 一致の先頭を選ぶ。`ops` は `export` 有無によらず全 op を持ち、`Entry` / `EntrySource` / `EntryStep` のフィールドは省略しない
-     * @spec.rule `emit` 要求では複数出力で重複する `Spec`（`version`・`program`・`namespaces`）と出力ごとの `OutputView`（`viewer`・`config`・`files`・`entries`・`ops`・`synthesized`）へ分けて送り（決定 LANG_ADR58）、SDK が `viewer` の `decls` 末尾へ `synthesized` を連結して `View` を復元する
+     * @spec.rule `emit` 要求では複数出力で重複する `Spec`（`version`・`program`・`namespaces`）と出力ごとの `OutputView`（`viewer`・`config`・`files`・`entries`・`ops`・`synthesized`）へ分けて送り、SDK が `viewer` の `decls` 末尾へ `synthesized` を連結して `View` を復元する
      * @spec.scope 正本型は `plugins/language/spec/ir.hozo` の `View`・`Spec`・`OutputView` 等
      */
+    @adr.decided(hozo.decisions.language.Decision000.LANG_ADR58)
     ViewAndSplitting;
 
     /**
      * IR の JSON 表現規則。
      *
      * @spec.rule フィールド名は `ir.hozo` の lowerCamelCase、`kind` を判別子とし、読み書きは `language.contracts.Base.JSON` / `UnionJSON` に従う
-     * @spec.rule 省略可能（`?`）フィールドは値なしならキーごと省略し、空の列は `[]` で出力して `null` は出さない（決定 LANG_ADR80。読み取り側は `null` をキーなしと同等に扱う）
+     * @spec.rule 省略可能（`?`）フィールドは値なしならキーごと省略し、空の列は `[]` で出力して `null` は出さない（読み取り側は `null` をキーなしと同等に扱う）
      * @spec.rule `duration` はナノ秒整数、`int` は 64 ビット範囲（`LIT_REQ1`）、列順は決定的に保ち `ops` キーは FQN 辞書順とする
      */
+    @adr.decided(hozo.decisions.language.Decision000.LANG_ADR80)
     JsonFormat;
 
     /**
-     * IR の版と互換性方針（決定 LANG_ADR63）。
+     * IR の版と互換性方針。
      *
      * @spec.rule `Program.version` と `View.version` は同じ値で、今の版は `"0.38"` とする
      * @spec.rule `Program` / `View` 構造、プラグインとのやり取りの形、プラグインが分岐に使う IR 固定名（核の型名・標準分類ケース名）、マニフェストのキー、配布語彙宣言が変わったときに版を上げる（構造が変わらない意味変更では上げない）
@@ -74,6 +77,8 @@ namespace hozo.language {
      * @spec.rule 1.0 以降は `<major>.<minor>` 形式とし、追加のみはマイナー版、破壊的変更はメジャー版を上げる
      * @spec.scope 版の照合手順は `plugins/language/spec/plugin-protocol.hozo`「版の合わせ方」。過去の版履歴は git 履歴に委ねる
      */
+    @spec.follows(PluginProtocol.Versioning)
+    @adr.decided(hozo.decisions.language.Decision000.LANG_ADR63)
     Versioning;
   }
 }

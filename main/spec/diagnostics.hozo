@@ -44,10 +44,11 @@ namespace hozo.diagnostics.format {
      *
      * @spec.rule `Code` は破られた要求のケース名（`<接頭語>_REQ<番号>`）。本体は `hozo.diagnostics.Rule`・`Hozoc`、プラグインは各プラグイン仕様の要求ケースをそのまま採用する
      * @spec.rule `Severity` は `error` または `warning` で、断り方の例外の `@error` 第 2 引数で決まる（省略時は `error`）。例外を持たない要求は診断を出さない
-     * @spec.rule `Message` は一文で「何が・どこで・どう違うか」を名前は FQN にして示し、外部ドラフト（`mew-ton/drafts` / 「設計書」/ `§n`、決定 REPO_ADR18）を参照しない
+     * @spec.rule `Message` は一文で「何が・どこで・どう違うか」を名前は FQN にして示し、外部ドラフト（`mew-ton/drafts` / 「設計書」/ `§n`）を参照しない
      * @spec.rule `Related` は関連位置（重複相手、例外の出どころ等）の `Span` と `Message` を持ち、`Data` は断り方の例外の引数に対応する補足マップを持つ（引数なし例外では省く）
      * @spec.scope 本体コードが出す全 `Code` と重さの一致は `main/tests/codes_test.go` が検証する
      */
+    @adr.decided(hozo.decisions.repo.Decision000.REPO_ADR18)
     Structure;
 
     /**
@@ -55,6 +56,7 @@ namespace hozo.diagnostics.format {
      *
      * @spec.rule 本体とリポジトリ内プラグインが出すコードのうち要求ケース名でないのは、Go 基底の内部不具合 `GO-INTERNAL`（`plugins/go/spec/go.hozo`）と Rust 基底の `RUST-INTERNAL`（決定 RUST_ADR8）のみ
      */
+    @spec.follows(hozo.language.PluginRequirements.ErrorsFromRequirements)
     NonRequirementCodes;
 
     /**
@@ -105,6 +107,7 @@ namespace hozo.diagnostics.format {
      * @spec.rule `64` (`UnknownNamespace`・引数/フラグ誤り): 使い方の誤りと `@cli.exitCode(64)` の例外、`70` (`Crashed` / `MalformedOutput`・未宣言例外): プラグイン異常終了・不正応答（JSON 不正・`PLG_REQ1` / `PLG_REQ2`）・`@cli.exitCode` なし例外
      * @spec.rationale 64 と 70 は `sysexits` 慣習（`EX_USAGE` / `EX_SOFTWARE`）に揃えるため
      */
+    @spec.follows(hozo.language.PluginProtocol.DiagnosticsAndSdk)
     ExitCodes;
   }
 }

@@ -8,45 +8,51 @@ namespace hozo.language {
   @spec.contract
   export classify PluginRequirements of never {
     /**
-     * 役割の分離: 一つの事実は一か所だけが持つ（決定 LANG_ADR57、LANG_ADR113）。
+     * 役割の分離: 一つの事実は一か所だけが持つ。
      *
      * @spec.rule 本体＝言語規則と仕様だけから決まる計算（例外・効果・読む状態・入口ケース）、語彙プラグイン＝言語非依存の語彙検査・契約、言語基底＝対象言語の型・関数形・テスト口、相乗り＝特定語彙の特定言語向け出力
      * @spec.rule 語彙プラグインはその語彙を使う仕様なら出力単位がなくても動き、出力言語決定前に誤りを報告する（エラーコードに言語名は付かない）
      * @spec.rule 語彙ごとの読み解き IR はプラグイン内部に閉じ、本体は形を決めずプラグイン間で受け渡さない（同一言語ライブラリで共有する）。IDE の語彙固有 UI も語彙プラグイン側が用意する
      */
+    @adr.decided(hozo.decisions.language.Decision000.LANG_ADR57, hozo.decisions.language.Decision100.LANG_ADR113)
     RoleSeparation;
 
     /**
-     * プラグイン呼び出しの流れ（決定 LANG_ADR57、LANG_ADR58）。
+     * プラグイン呼び出しの流れ。
      *
      * @spec.rule プラグインへの頼みごとは種類ごとに一つ（語彙＝仕様・計算結果→診断、言語＝仕様・計算結果・設定→診断・ファイル）とし、プラグイン同士は結果を受け渡さない
      * @spec.rule 検査専用の頼みごとは持たず、`hozoc build`（書き出し）と `hozoc build --no-emit`（検査のみ、決定 MAIN_ADR139）で同じ応答を使う
-     * @spec.rule カバレッジ読み取りは基底への別頼みごと（`coverage`、決定 LANG_ADR39）とする
+     * @spec.rule カバレッジ読み取りは基底への別頼みごと（`coverage`）とする
      */
+    @spec.follows(IRSpec.ViewAndSplitting, PluginProtocol.Directions)
+    @adr.decided(hozo.decisions.language.Decision000.LANG_ADR57, hozo.decisions.language.Decision000.LANG_ADR58, hozo.decisions.language.Decision000.LANG_ADR39)
     Flow;
 
     /**
-     * 実行環境と決定性（決定 LANG_ADR60、LANG_ADR58）。
+     * 実行環境と決定性。
      *
      * @spec.rule プラグインは WASM サンドボックス内で動かし、外部ネットワーク・ファイルシステム・環境変数アクセスを遮断する
      * @spec.rule プラグインは仕様と設定だけから決定的に答えを作り、プロジェクトファイルは読まない（カバレッジ読み取りのみ本体が中身を渡す）
      * @spec.rule 起動はプラグインごとに 1 回へまとめ、1 要求に仕様を 1 度だけ載せて担当出力を並べて送る
      * @spec.rule 言語サーバーはクライアントが許可したときだけプラグインを起動する（決定 MAIN_ADR134、既定変更は未決: #367）
-     * @spec.scope TS で書くプラグインは当面対象外（決定 REPO_ADR48）。配布方法は未決: #147、応答キャッシュ（1.0 以降、決定 REPO_ADR50）は未決: #131
+     * @spec.scope TS で書くプラグインは当面対象外。配布方法は未決: #147、応答キャッシュ（1.0 以降）は未決: #131
      */
+    @spec.follows(PluginProtocol.Execution, hozo.spec.Roadmap.QualityNotes)
+    @adr.decided(hozo.decisions.language.Decision000.LANG_ADR60, hozo.decisions.language.Decision000.LANG_ADR58, hozo.decisions.repo.Decision000.REPO_ADR48, hozo.decisions.repo.Decision000.REPO_ADR50)
     Execution;
 
     /**
-     * 語彙宣言とプラグインの境目（決定 LANG_ADR113、LANG_ADR280、LANG_ADR281）。
+     * 語彙宣言とプラグインの境目。
      *
      * @spec.rule 中身のある `decorator fn` は基底がそのまま生成し、中身のない `decorator fn` はプラグインが解釈する（`throws`＝fn 自身が投げる、`outer throws`＝境界と fn の間で起きる、`@entry`＝境界入口、`@hint`＝未解釈許容）
      * @spec.rule 本体なし・`@hint` なしのデコレータが単位対象宣言に付いており設定内のどのトランスパイラも `interprets` で申告していない場合は warning（`CFG_REQ19`）とする
      * @spec.scope Go プラグインは `plugins/language/go/{ir,plugin,sdk}` を import して WASM 標準入出力 JSON で実装する
      */
+    @adr.decided(hozo.decisions.language.Decision100.LANG_ADR113, hozo.decisions.language.Decision200.LANG_ADR280, hozo.decisions.language.Decision200.LANG_ADR281)
     DeclarationBoundary;
 
     /**
-     * 出力を推論しない原則（決定 LANG_ADR17、LANG_ADR22）。
+     * 出力を推論しない原則。
      *
      * @spec.rule op に対しては枠（名前・引数・戻り値）だけを宣言から作り、op のデコレータは前後に処理を包むだけで中身を決めず、出力コードも型に依らずデコレータ引数だけから決める（型は矛盾検証のみに使う）
      * @spec.rule op 以外（`read`・効果・例外・状態・model・フィールド・scalar）は宣言全体から実体を作ってよいが、型に書かれていない意図（列形式の自動推定や引数型による列推定等）は推測せず、不一致は黙殺や warning にせず error にする
@@ -54,19 +60,21 @@ namespace hozo.language {
      * @spec.rule デコレータの付いていない宣言には何も生成せず warning も出さない（人が中身を書く選択）。相乗りが基底の形を知るのは型推論ではなく基底規則の写しから求める
      * @spec.rationale op デコレータの出力を型非依存にすることで、op の前後だけに留まることと複数重ね付けの合成可能性を構造的に保証するため
      */
+    @adr.decided(hozo.decisions.language.Decision000.LANG_ADR17, hozo.decisions.language.Decision000.LANG_ADR22)
     DoNotInferOutput;
 
     /**
-     * op の中身に立ち入らない原則（決定 LANG_ADR22）。
+     * op の中身に立ち入らない原則。
      *
      * @spec.rule 基底は op の中身に何が必要か（中断検知や失敗返却の有無・純粋性）を判定せず、出力言語の慣習として付く引数・戻り値（Go なら先頭 `ctx context.Context` と末尾 `error`）を仕様宣言を写した全関数へ同じ形で与える
      * @spec.rationale 中身を書き直しただけで関数シグネチャや呼び出し側が壊れないようにするため
      * @spec.scope 適用基底: Go（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ6`）等
      */
+    @adr.decided(hozo.decisions.language.Decision000.LANG_ADR22)
     DoNotInspectOpBody;
 
     /**
-     * 誤りは、要求に反した例外として仕様から書く（決定 LANG_ADR109）。
+     * 誤りは、要求に反した例外として仕様から書く。
      *
      * @spec.rule 要求分類（`classify Requirement of never`）のケース名 `<接頭語>_REQ<番号>` をエラーコードとし、1 行目に守る規則、2 行目以降に反した条件（「…仕様は、断る」/「…warning を返す」）と理由を書く（断る側で条件を繰り返さない）
      * @spec.rule 断り方・知らせ方は `exception` 宣言に `@prd.satisfies(要求)` と `@error(要求, 重さ)`（省略時は `Error`、警告は `error.Severity.Warning`）を付けて結び、実装が返すエラーコード一覧を別管理しない
@@ -75,6 +83,8 @@ namespace hozo.language {
      * @spec.rule プラグイン統合テストは仕様から `ErrorCodes` を読み、実装が返すコード集合との一致を検証する（内部不具合 `GO-INTERNAL` / `RUST-INTERNAL` は対象外）
      * @spec.scope デコレータ正本は `plugins/language/spec/error.hozo` と `plugins/design/spec/prd.hozo`。仕様例外からのコード生成は未決: #373
      */
+    @spec.follows(PluginProtocol.Directions)
+    @adr.decided(hozo.decisions.language.Decision100.LANG_ADR109)
     ErrorsFromRequirements;
   }
 
@@ -82,13 +92,14 @@ namespace hozo.language {
   @spec.guideline
   export classify PluginGuidelines of never {
     /**
-     * 出力コードに Hozo 固有の概念名を出さない方針（決定 LANG_ADR22）。
+     * 出力コードに Hozo 固有の概念名を出さない方針。
      *
      * @spec.rule 実体のコード（生成コード・手書きコード双方）に `seams`・`leaves` のような Hozo 固有の概念名を出さないことを目指す
      * @spec.rule 将来の TS 基底では TS デコレータ構文（`@...`）を使わず高階関数ラップ（`decorate(rateLimit, ...)(loginBody)`）とする
      * @spec.rationale 出力を使う側に Hozo というフレームワーク概念を押し付けないため
      * @spec.scope 現行出力との調整・代替名検討は未決: #245
      */
+    @adr.decided(hozo.decisions.language.Decision000.LANG_ADR22)
     NoHozoConceptsInOutput;
   }
 }

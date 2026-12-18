@@ -4,6 +4,7 @@
 [hozo]
 sources      = ["spec/test-conventions.hozo", "spec/ir-spec.hozo", "spec/plugin-requirements.hozo", "spec/plugin-protocol.hozo", "spec/decisions/**/*.hozo"]
 plugin_dirs  = [".."]
+projects     = ["../..", "../design"]
 vocabularies = ["design", "language"]
 
 # Go のモジュールの名前（このプラグインの go.mod の module と同じもの）

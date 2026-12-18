@@ -34,7 +34,7 @@ func TestGeneratedLanguageUpToDate(t *testing.T) {
 	}
 	dirs := []string{"plugins/language/" + languageMixed, "plugins/language/go/plugin"}
 	root := t.TempDir()
-	if err := mirrorDir(repo, root, ".", dirs, []string{"plugins/language/spec"}); err != nil {
+	if err := mirrorDir(repo, root, ".", dirs, []string{"spec", "plugins/design/spec", "plugins/language/spec"}); err != nil {
 		t.Skipf("一時ディレクトリに写せない: %v", err)
 	}
 	var stdout, stderr bytes.Buffer
@@ -62,7 +62,7 @@ func TestGeneratedUpToDate(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := t.TempDir()
-	if err := mirrorDir(repo, root, ".", generatedDirs, []string{"main/spec"}); err != nil {
+	if err := mirrorDir(repo, root, ".", generatedDirs, []string{"spec", "plugins/design/spec", "plugins/language/spec", "main/spec"}); err != nil {
 		t.Skipf("一時ディレクトリに写せない: %v", err)
 	}
 	var stdout, stderr bytes.Buffer

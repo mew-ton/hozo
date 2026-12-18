@@ -4,48 +4,57 @@
 namespace hozo.vocab {
   /**
    * 語彙の読み込み規則・語彙名前空間の閉鎖規則・語彙プラグインの配布一覧と `@hint` 規約。
-   * hozoc は語彙を同梱せず（決定 MAIN_ADR1）、語彙の宣言と解説の正本は各語彙プラグインが配布するファイルとする。
+   * hozoc は語彙を同梱せず、語彙の宣言と解説の正本は各語彙プラグインが配布するファイルとする。
    */
   @spec.contract
+  @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
   export classify VocabSpec of never {
     /**
-     * 語彙ファイルの読み込み対象と条件（決定 MAIN_ADR307、LANG_ADR57、MAIN_ADR1）。
+     * 語彙ファイルの読み込み対象と条件。
      *
      * @spec.rule hozoc が読む語彙ファイルはプラグインマニフェストの `vocabulary` に記載された `.hozo` とし、プロジェクトの一部として読み込む（順序・`Span.file` の `hozo:` 形式は `plugins/language/spec/ir-spec.hozo`）
      * @spec.rule 読み込み対象は 1. 使うプラグイン（いずれかの単位の `transpilers` が提供）、2. 使うトランスパイラの `requires` に記載されたプラグイン、3. `[hozo].vocabularies` に明記されたプラグイン（`vocabulary` を 1 つ以上持つ導入済みプラグイン、違反 `CFG_REQ20`、重複 `CFG_REQ3`）の 3 系統のみとし、同一プラグインは 1 回だけ読む
      * @spec.rule 導入されているだけで上記 3 系統に該当しないプラグインの語彙は読まない。未読語彙のデコレータ使用は `RES_REQ1` とし、設定なしプロジェクトはプラグインを探索しないため語彙を読めない
      * @spec.rule 語彙ファイルは `hozoc lsp` の定義ジャンプ先として読み取り専用の仮想文書で返す（`main/spec/lsp.hozo` の `Requirement.Project`）
      */
+    @spec.follows(hozo.language.IRSpec.Principles, hozo.language.PluginProtocol.Manifest, hozo.language.PluginProtocol.Discovery)
+    @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR307, hozo.decisions.language.Decision000.LANG_ADR57, hozo.decisions.main.Decision000.MAIN_ADR1)
     Loading;
 
     /**
-     * 語彙名前空間の閉鎖規則と単位指定（決定 LANG_ADR291）。
+     * 語彙名前空間の閉鎖規則と単位指定。
      *
      * @spec.rule 語彙ファイル（`Span.file` が `hozo:` 始まり）が宣言した名前空間とその配下を語彙の名前空間とする
      * @spec.rule 語彙の名前空間は閉じており、プロジェクトの仕様ファイルから宣言も子名前空間も追加できない（違反 `RES_REQ8`）。使用・参照・単位の `namespace` 指定は可。語彙が子名前空間のみ宣言した場合、親名前空間は閉じない
-     * @spec.rule 語彙ファイル同士の同名前空間は現状併合するが、2 つのプラグインが同じ名前空間を持つ場合は読み込み時 error とする方針（決定 LANG_ADR301、実装未着手: #134）
+     * @spec.rule 語彙ファイル同士の同名前空間は現状併合するが、2 つのプラグインが同じ名前空間を持つ場合は読み込み時 error とする方針（実装未着手: #134）
      * @spec.rule 語彙の型（`http` の例外や `browser.page.Route` 等）を使う出力は、その語彙の名前空間に同じ基底の単位を置くこと。語彙ファイルの宣言は `in` によらず常に単位の対象となる。デコレータのみの語彙は単位不要
      * @spec.rationale 語彙側へ新宣言を追加しても利用者仕様が `RES_REQ6` で壊れないようにする
      */
+    @spec.follows(hozo.language.IRSpec.Principles, hozo.config.ConfigSpec.UnitTargetsAndIn, hozo.config.ConfigSpec.TypeOwnership)
+    @adr.decided(hozo.decisions.language.Decision200.LANG_ADR291, hozo.decisions.language.Decision300.LANG_ADR301)
     ClosedNamespace;
 
     /**
-     * 語彙プラグインが配布する標準語彙一覧と構成規約（決定 LANG_ADR57、MAIN_ADR1）。
+     * 語彙プラグインが配布する標準語彙一覧と構成規約。
      *
      * @spec.rule 検証ロジック（`[read]` + `wasm`）を持つ語彙プラグイン: `http`（`plugins/http/spec/http.hozo`、`http`/`http.contracts`、`HTTP_REQ7`〜）、`db`（`plugins/db/spec/db.hozo`、`db`/`db.contracts`、`DB_REQ11`〜）、`valid`（`plugins/valid/spec/valid.hozo`、`valid`/`valid.contracts`、`VALID_REQ3`〜）、`cli`（`plugins/cli/spec/cli.hozo`、`cli`/`cli.contracts`、`CLI_REQ1`〜、決定 CLI_ADR1）
-     * @spec.rule 語彙配布のみ（`wasm` なし・非起動）の語彙プラグイン: `design`（`prd.hozo`/`adr.hozo`/`spec.hozo`、`prd`・`prd.{actor,usecase,business,contracts}`・`adr`・`spec`、決定 DESIGN_ADR7・DESIGN_ADR20・DESIGN_ADR32）、`browser`（`browser`・`browser.page`）、`fs`（`fs`）、`language`（`language.hozo`/`ir.hozo`/`plugin.hozo`/`error.hozo`、`language.{contracts,ir,plugin}`・`@error`/`error.Severity`、決定 LANG_ADR76・LANG_ADR102・LANG_ADR109）
+     * @spec.rule 語彙配布のみ（`wasm` なし・非起動）の語彙プラグイン: `design`（`prd.hozo`/`adr.hozo`/`spec.hozo`、`prd`・`prd.{actor,usecase,business,contracts}`・`adr`・`spec`）、`browser`（`browser`・`browser.page`）、`fs`（`fs`）、`language`（`language.hozo`/`ir.hozo`/`plugin.hozo`/`error.hozo`、`language.{contracts,ir,plugin}`・`@error`/`error.Severity`）
      * @spec.rule 語彙ファイルは原則として最外名前空間ごとに 1 ファイルとし、大きい語彙は子名前空間ごとに分割してよい。トランスパイラが満たす約束は `<語彙>.contracts` に置き（例外: グローバル `@error`）、マニフェストの `contracts` に明記して全単位の出力対象から外す
      * @spec.scope 配布方法は未決: #147。通信運び方・設定形式の語彙は未決: #337、#340。`cache` は現スコープ外
      */
+    @spec.follows(hozo.language.PluginProtocol.Manifest, hozo.language.PluginRequirements.ErrorsFromRequirements)
+    @adr.decided(hozo.decisions.language.Decision000.LANG_ADR57, hozo.decisions.main.Decision000.MAIN_ADR1, hozo.decisions.design.Decision000.DESIGN_ADR7, hozo.decisions.design.Decision000.DESIGN_ADR20, hozo.decisions.design.Decision000.DESIGN_ADR32, hozo.decisions.language.Decision000.LANG_ADR76, hozo.decisions.language.Decision100.LANG_ADR102, hozo.decisions.language.Decision100.LANG_ADR109)
     StandardVocabularies;
 
     /**
-     * 解釈されなくてよいデコレータ（`@hint`）の境界（決定 DESIGN_ADR18、DESIGN_ADR7）。
+     * 解釈されなくてよいデコレータ（`@hint`）の境界。
      *
-     * @spec.rule 核の印 `@hint` を持つ標準語彙デコレータは、`design` の `prd` 7 種（`prd.satisfies`・`prd.retired`・`prd.actor.{human,bot,ai}`・`prd.usecase.of`・`prd.business.flow`）、`adr` の全デコレータ、`spec` の全デコレータ（決定 DESIGN_ADR32）、および `language` の `@error`（テスト読み取り用）とする
+     * @spec.rule 核の印 `@hint` を持つ標準語彙デコレータは、`design` の `prd` 7 種（`prd.satisfies`・`prd.retired`・`prd.actor.{human,bot,ai}`・`prd.usecase.of`・`prd.business.flow`）、`adr` の全デコレータ、`spec` の全デコレータ、および `language` の `@error`（テスト読み取り用）とする
      * @spec.rule `@hint` を持つデコレータは解釈するトランスパイラを並べない設定で使っても `CFG_REQ19` の warning を出さない
      * @spec.rule その他の語彙（`db`・`http`・`valid`・`cli`・`browser`・`browser.page`・`fs`）は振る舞いに効くため `@hint` を持たず、解釈トランスパイラなしで単位対象に使えば `CFG_REQ19` となる
      */
+    @spec.follows(hozo.config.ConfigSpec.InterpretedDecorators)
+    @adr.decided(hozo.decisions.design.Decision000.DESIGN_ADR18, hozo.decisions.design.Decision000.DESIGN_ADR7, hozo.decisions.design.Decision000.DESIGN_ADR32)
     HintDecorators;
 
     /**

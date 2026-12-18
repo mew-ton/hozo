@@ -1,29 +1,31 @@
-// Hozo が仕様から求めるテストの言語非依存な規約（決定 REPO_ADR45、LANG_ADR39。旧 docs/test-conventions.md の正本を移行）。
+// Hozo が仕様から求めるテストの言語非依存な規約（旧 docs/test-conventions.md の正本を移行）。
 // 語彙ファイル（plugins/language/hozo-plugin.toml の vocabulary）には含めず、plugins/language/hozo.toml のプロジェクト仕様として検査する。
 // 語彙 spec の書き方は plugins/design/spec/spec.hozo。
 
 /** 言語非依存のテスト規約 */
 namespace hozo.language {
   /**
-   * テストの規約（書かなければならないテスト: 決定 REPO_ADR45、LANG_ADR39）。
+   * テストの規約（書かなければならないテスト）。
    * Hozo が仕様から求めるテストの言語非依存な規約（何を担保し、各段で誰が何を作り誰が何を書くか）。
    */
   @spec.contract
+  @adr.decided(hozo.decisions.repo.Decision000.REPO_ADR45, hozo.decisions.language.Decision000.LANG_ADR39)
   export classify TestConventions of never {
     /**
-     * 基本原則と段の対応（決定 REPO_ADR45、LANG_ADR39）。
+     * 基本原則と段の対応。
      *
      * @spec.rule テストの中身は実装と同じ扱いとし、仕様から機械生成できるテストは Hozo が生成し、生成できない分だけを人または AI が書く
      * @spec.rule 1 つの事実にテストは 1 つ: 例外は投げる本体（葉 op・デコレータ）で検証し、伝播するだけの中間 op では重複検証しない。入口のインテグレーションテストでは全パターンを通しで確認する
      * @spec.rule 設定で生成した出力はすべて対象とし、生成配線・にせもの・入口層だけを通るケースもハーネスに含める
      * @spec.rule 基底はデコレータを知らないため、入口やフローなどデコレータ層を通すテストは各プラグインが生成する
-     * @spec.rule 要求は自然言語であり op 構造から中身を生成できないため、単体・結合・E2E の 3 段の外に独立した入れ物として扱う（決定 DESIGN_ADR7）
+     * @spec.rule 要求は自然言語であり op 構造から中身を生成できないため、単体・結合・E2E の 3 段の外に独立した入れ物として扱う
      * @spec.scope 単体（基底: `<op FQN>/<結果>`）、デコレータ（基底: `<op FQN>@<dec FQN>/<結果>`）、結合（入口プラグイン: `<op FQN>/<結果>`）、E2E（設計テストプラグイン: フロー FQN）、要求（同: 要求 FQN）。共通残件は未決: #374
      */
+    @adr.decided(hozo.decisions.repo.Decision000.REPO_ADR45, hozo.decisions.language.Decision000.LANG_ADR39, hozo.decisions.design.Decision000.DESIGN_ADR7)
     Principles;
 
     /**
-     * すべての段および要求のテストで共通に担保する 3 要素（決定 LANG_ADR39）。
+     * すべての段および要求のテストで共通に担保する 3 要素。
      *
      * @spec.rule 必要なケースが欠けていないこと（コンパイル）: 必要なケース数（要求は入れ物）だけメソッドを持つ口を生成し、欠けるとコンパイルエラーにする
      * @spec.rule 求めるケースが走ったこと（`hozoc tests`）: `main/spec/cli.hozo` の `confirmTests` が生成テスト対応表とカバレッジ結果を突き合わせ、未実行テスト名を列挙して非 0 で終了する
@@ -31,6 +33,7 @@ namespace hozo.language {
      * @spec.rationale コンパイル検査は口を渡す 1 行を書いたときにしか効かないため、カバレッジ照合（`hozoc tests`）と組み合わせて実行漏れを防ぐ
      * @spec.scope カバレッジ解釈は言語基底の `coverage` プロトコルが担う。合否の直接受け取りは未決: #350
      */
+    @adr.decided(hozo.decisions.language.Decision000.LANG_ADR39)
     Guarantees;
 
     /**
@@ -44,7 +47,7 @@ namespace hozo.language {
     Unit;
 
     /**
-     * インテグレーションテストの規約（決定 LANG_ADR39、GOHTTP_ADR12）。
+     * インテグレーションテストの規約（決定 GOHTTP_ADR12）。
      *
      * @spec.rule 入口デコレータ（`@http.*` 等）を持つ op について、入口から DB 書込み直前までの一連の関数フローを対象とし、同一アプリ内の名前空間同士は本物をつないだまま通す
      * @spec.rule にせものへ置き換えるのは流れの端（`read fn`・`effect fn`・外部仕組みの op・他名前空間の `@entry` op。判定は `main/spec/check.hozo`「入口ごとの、求めるケース」）のみとし、ケースごとに新品のにせもので組み立て直して状態汚染を防ぐ
@@ -52,6 +55,7 @@ namespace hozo.language {
      * @spec.rule 例外ケースは出どころごとに 1 件とし、仕様だけで差し替え手順が決まるもの（端・葉・継ぎ目の例外注入、`outer throws`、`match` の `throw`、`try`/`catch` 回復経路）は正常ケースの用意を流用して自動生成し、自動生成不能分のみ手書きする
      * @spec.scope HTTP（`go-http`）は実装済み（`GOHTTP_REQ4`、`GO_REQ13`）。フロント〜バック横断や本物 DB は E2E の責務。CLI 入口や複数単位呼び先等の残件は未決: #378
      */
+    @adr.decided(hozo.decisions.language.Decision000.LANG_ADR39)
     Integration;
 
     /**
@@ -65,23 +69,25 @@ namespace hozo.language {
     Decorator;
 
     /**
-     * E2E テストの規約（決定 DESIGN_ADR1、GODESIGN_ADR1）。
+     * E2E テストの規約（決定 GODESIGN_ADR1）。
      *
      * @spec.rule フロー op（`@prd.business.flow`）を起点とし、基底が生成したフロー配線で操作 op からバックエンド・末端状態まで通して結果と事後状態を検証する（画面操作記述は持たない）
      * @spec.rule 手書きはフロー 1 本につき 1 ケースの引数・`Given`（初期状態）・`Then`（事後状態と返り値検証）のみとする
      * @spec.rule ケース未実装はコンパイルエラー、呼び出し順は生成配線、成否はテスト実行、対応ラベルはフローの FQN で担保する
      * @spec.scope 詳細契約は `plugins/design/spec/prd.hozo` の `prd.contracts.FlowTests`、言語ごとの口は `GODESIGN_REQ2` / `3`・`RUSTDESIGN_REQ2` / `10`
      */
+    @adr.decided(hozo.decisions.design.Decision000.DESIGN_ADR1)
     E2E;
 
     /**
-     * 要求のテストの規約（決定 DESIGN_ADR7）。
+     * 要求のテストの規約。
      *
      * @spec.rule 対象分類はプラグインオプションで指定し（`RequirementTests.Selection`）、要求ケースごとに独立した入れ物メソッド（Go は `Requirements`、Rust は同名 trait）を生成する
      * @spec.rule Hozo は入れ物の口だけを出し、中身（ケース数・粒度）はすべて人・AI が書く（1 要求 1 ファイル推奨）。十分性の責任は人が持つ
      * @spec.rule `@prd.satisfies` は要求と設計・テストを辿る印であり、どこからも参照されていない要求は warning として検出する
      * @spec.scope 詳細契約は `plugins/design/spec/prd.hozo` の `prd.contracts.RequirementTests`、言語ごとの口は `GODESIGN_REQ4` / `5`・`RUSTDESIGN_REQ3` / `4`
      */
+    @adr.decided(hozo.decisions.design.Decision000.DESIGN_ADR7)
     Requirements;
   }
 }
