@@ -5,7 +5,7 @@
 use hozo_runtime::Error;
 
 use crate::cursor::Cursor;
-use crate::generated::{CodeError, Misplaced, ScopeError, SyntaxError, Token};
+use crate::generated::{ParseError, Token};
 use crate::grammar::Failure;
 use crate::headed::{
     classify_case, declared, declared_name, member, unclosed_application, union_member,
@@ -108,7 +108,7 @@ fn namespace_violation(tokens: &[Token]) -> Option<(&'static str, usize)> {
     Some(("}", tokens.len()))
 }
 
-pub(crate) fn valid_scope(code: &Code) -> ScopeError {
+pub(crate) fn valid_scope(code: &Code) -> Vec<ParseError> {
     let found = match &code.unit {
         Unit::NamespaceHead(at) => namespace_violation(at.rest()).map(|(expected, index)| {
             let token = at.rest().get(index).unwrap_or(at.end()).clone();
@@ -118,16 +118,14 @@ pub(crate) fn valid_scope(code: &Code) -> ScopeError {
             .map(|(expected, token)| misplaced(&code.path, expected, token)),
         _ => None,
     };
-    found.map_or(ScopeError::NoError, ScopeError::OrderError)
+    found.into_iter().collect()
 }
 
-fn code_error(path: &str, failure: Option<Failure>) -> CodeError {
-    match failure.map(|failure| mistake(path, failure)) {
-        None => CodeError::NoError,
-        Some(SyntaxError::OrderError(found)) => CodeError::OrderError(found),
-        Some(SyntaxError::LexicalError(found)) => CodeError::LexicalError(found),
-        Some(SyntaxError::RangeError(found)) => CodeError::RangeError(found),
-    }
+fn code_error(path: &str, failure: Option<Failure>) -> Vec<ParseError> {
+    failure
+        .map(|failure| mistake(path, failure))
+        .into_iter()
+        .collect()
 }
 
 fn comment_failure(comment: &Token, plain: bool) -> Option<Failure> {
@@ -150,7 +148,7 @@ fn declaration_failure(chunk: &Chunk) -> Option<Failure> {
     declared(chunk, &named, of, &mut Quiet).err()
 }
 
-pub(crate) fn valid_head(code: &Code) -> CodeError {
+pub(crate) fn valid_head(code: &Code) -> Vec<ParseError> {
     let failure = match &code.unit {
         Unit::Comment { comment, plain } => comment_failure(comment, *plain),
         Unit::Declaration(chunk) => declaration_failure(chunk),
@@ -162,7 +160,7 @@ pub(crate) fn valid_head(code: &Code) -> CodeError {
     code_error(&code.path, failure)
 }
 
-pub(crate) fn valid_body(code: &Code) -> CodeError {
+pub(crate) fn valid_body(code: &Code) -> Vec<ParseError> {
     let failure = match &code.unit {
         Unit::Element(chunk, of) => element_failure(chunk, *of),
         Unit::Sequence(chunk, of) => sequence_failure(chunk, *of),
@@ -172,40 +170,39 @@ pub(crate) fn valid_body(code: &Code) -> CodeError {
 }
 
 pub(crate) trait Judge {
-    fn judge(&mut self, unit: Unit) -> Option<SyntaxError>;
-    fn record(&mut self, mistake: SyntaxError);
+    fn judge(&mut self, unit: Unit) -> Option<ParseError>;
+    fn record(&mut self, mistake: ParseError);
 }
 
 /// 入れ子単位の誤りを捨てる判定実装。
 pub(crate) struct Quiet;
 
 impl Judge for Quiet {
-    fn judge(&mut self, _unit: Unit) -> Option<SyntaxError> {
+    fn judge(&mut self, _unit: Unit) -> Option<ParseError> {
         None
     }
 
-    fn record(&mut self, _mistake: SyntaxError) {}
+    fn record(&mut self, _mistake: ParseError) {}
 }
 
-pub(crate) fn syntax_error(found: CodeError) -> Option<SyntaxError> {
-    match found {
-        CodeError::NoError => None,
-        CodeError::OrderError(found) => Some(SyntaxError::OrderError(found)),
-        CodeError::LexicalError(found) => Some(SyntaxError::LexicalError(found)),
-        CodeError::RangeError(found) => Some(SyntaxError::RangeError(found)),
-    }
+/// 判定の答えの、単位一つの誤り。単位一つが出す誤りは一つまでなので、先頭だけを使う（ANALYZER_REQ4）。
+pub(crate) fn first(found: Vec<ParseError>) -> Option<ParseError> {
+    found.into_iter().next()
 }
 
 /// 生成された口経由で判定を呼び、口が誤りを返した後は以降を打ち切る。
 pub(crate) struct Calling<'a> {
     path: &'a str,
-    ask: &'a dyn Fn(&Code) -> Result<CodeError, Error>,
-    pub(crate) mistakes: Vec<SyntaxError>,
+    ask: &'a dyn Fn(&Code) -> Result<Vec<ParseError>, Error>,
+    pub(crate) mistakes: Vec<ParseError>,
     pub(crate) error: Option<Error>,
 }
 
 impl<'a> Calling<'a> {
-    pub(crate) fn new(path: &'a str, ask: &'a dyn Fn(&Code) -> Result<CodeError, Error>) -> Self {
+    pub(crate) fn new(
+        path: &'a str,
+        ask: &'a dyn Fn(&Code) -> Result<Vec<ParseError>, Error>,
+    ) -> Self {
         Calling {
             path,
             ask,
@@ -216,12 +213,12 @@ impl<'a> Calling<'a> {
 }
 
 impl Judge for Calling<'_> {
-    fn judge(&mut self, unit: Unit) -> Option<SyntaxError> {
+    fn judge(&mut self, unit: Unit) -> Option<ParseError> {
         if self.error.is_some() {
             return None;
         }
         match (self.ask)(&Code::new(self.path, unit)) {
-            Ok(found) => syntax_error(found),
+            Ok(found) => first(found),
             Err(error) => {
                 self.error = Some(error);
                 None
@@ -229,7 +226,7 @@ impl Judge for Calling<'_> {
         }
     }
 
-    fn record(&mut self, mistake: SyntaxError) {
+    fn record(&mut self, mistake: ParseError) {
         self.mistakes.push(mistake);
     }
 }
@@ -244,12 +241,5 @@ pub(crate) fn judge_comments(judge: &mut dyn Judge, modifiers: &Cursor, plain: b
                 judge.record(found);
             }
         }
-    }
-}
-
-pub(crate) fn scope_error(found: ScopeError) -> Option<Misplaced> {
-    match found {
-        ScopeError::NoError => None,
-        ScopeError::OrderError(found) => Some(found),
     }
 }

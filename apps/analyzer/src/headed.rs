@@ -16,7 +16,7 @@ use crate::ambient::hozo::analyzer::{
 use hozo_runtime::Error;
 
 use crate::cursor::{Cursor, Step};
-use crate::generated::{HeadedCalls, SyntaxError, Token};
+use crate::generated::{HeadedCalls, ParseError, Token};
 use crate::grammar::{
     case_typings, classify_subject, decorator, decorator_head, decorators, effect_type, enclosed,
     implicit_effect_type, member_sequence, op_type, out_of_sequence, return_type, separated,
@@ -41,7 +41,7 @@ pub(crate) struct HeadedFile {
     pub(crate) declarations: Vec<Pending>,
     pub(crate) entries: Vec<Entry>,
     /// 説明コメントのタグ違反と宣言頭の誤り（書いた順）。
-    pub(crate) mistakes: Vec<SyntaxError>,
+    pub(crate) mistakes: Vec<ParseError>,
 }
 
 #[derive(Debug)]

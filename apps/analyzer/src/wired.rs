@@ -5,7 +5,7 @@ use std::rc::Rc;
 use hozo_runtime::Error;
 
 use crate::ambient::hozo::analyzer::{DecoratorDecl, Tree};
-use crate::generated::{SyntaxError, WiredCalls};
+use crate::generated::{ParseError, WiredCalls};
 use crate::headed::{Headed, HeadedFile};
 use crate::valid::{Calling, Code};
 use crate::wiring::wiring_body;
@@ -21,7 +21,7 @@ pub struct Wired {
 pub(crate) struct WiredFile {
     pub(crate) path: String,
     pub(crate) trees: Vec<Placed>,
-    pub(crate) mistakes: Vec<SyntaxError>,
+    pub(crate) mistakes: Vec<ParseError>,
 }
 
 #[derive(Debug)]
