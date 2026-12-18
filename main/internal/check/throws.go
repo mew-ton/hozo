@@ -4,13 +4,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// checkRel4 は REL_REQ3。計算の手順 0 で、配線の Op.throws に relations が書かれていれば
-// 計算した rel と比べ、prevents なのに prevented でない、keeps なのに kept でない組を示す。
-// 目的語は常に `effects`（その op のすべての効果。s.F）。関係を付けた throws は、その op の高さでの、例外の宣言の上書きで、
-// 呼ぶ先の言った向きを変えたとき、広げた範囲に、例外の前に起きる効果が
-// あるときに、ここに当たる。
-//
-// 配線の op の throws の節と、計算した例外の、過不足は、確かめない（照合していた規則は、なくなった: 、前の ID の THROWS-1）: 節に書くのは、その関数が足す分。
+// checkRel4 は REL_REQ3（配線の Op.throws に書いた prevents / keeps と計算した rel の矛盾）。
+// throws の過不足は検査しない（配線の throws 節は追加分の宣言であり上書きではない）。
 func checkRel4(o *ir.Op, s *sigState, r *reporter) {
 	for _, cl := range o.Throws {
 		for _, x := range cl.Exceptions {
@@ -30,14 +25,12 @@ func checkRel4(o *ir.Op, s *sigState, r *reporter) {
 	}
 }
 
-// checkThrows は REL_REQ2。Signature は計算済み。
 func checkThrows(ix *index, c *computer, r *reporter) {
 	for _, o := range ix.ops {
 		checkRel2(o, r)
 	}
 }
 
-// hasRelations は throws の節のどれかが relations を持つか。
 func hasRelations(clauses []ir.ThrowsClause) bool {
 	for _, cl := range clauses {
 		if len(cl.Relations) > 0 {
@@ -47,8 +40,7 @@ func hasRelations(clauses []ir.ThrowsClause) bool {
 	return false
 }
 
-// checkRel2 は REL_REQ2: Sig(O, ns(O)).effects が空の op の Op.throws に relations がある。
-// デコレータの throws の relations は対象外（§7.3）。
+// checkRel2 は REL_REQ2（効果を持たない op の Op.throws に relations がある）。デコレータの throws は対象外。
 func checkRel2(o *ir.Op, r *reporter) {
 	if len(o.Signature.Effects) == 0 && hasRelations(o.Throws) {
 		r.warnAt("REL_REQ2", o.Span, sprintf("%s は効果を持たないので、throws の prevents / keeps に意味がない", o.Name))

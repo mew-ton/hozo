@@ -8,7 +8,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// checkWiring は WIRE_REQ6と WIRE_REQ18。WIRE_REQ7 は計算の循環の検出で出る（checkWire7）。
+// checkWiring は WIRE_REQ6 / WIRE_REQ18 を検査する。
 func checkWiring(ix *index, cfg *config.Config, r *reporter) {
 	max, maxNesting := config.DefaultMaxBindings, config.DefaultMaxNesting
 	if cfg != nil {
@@ -32,8 +32,7 @@ func checkWiring(ix *index, cfg *config.Config, r *reporter) {
 	}
 }
 
-// checkWire17 は WIRE_REQ18（warning）: 本体の入れ子の点数が、[hozo].max_nesting を超える。
-// 位置は、op（か、デコレータ）。
+// checkWire17 は WIRE_REQ18（warning: 本体の入れ子点数が [hozo].max_nesting を超える）。
 func checkWire17(name, what string, at ir.Span, body *ir.Wiring, max int, r *reporter) {
 	score, path := nestingScore(body.Statements)
 	if score <= max {
@@ -44,9 +43,7 @@ func checkWire17(name, what string, at ir.Span, body *ir.Wiring, max int, r *rep
 		"アームを、名前を持つ関数に分ける（spec/requirements.hozo「書き方の指針」）", what, name, score, max, strings.Join(path, " → ")))
 }
 
-// nestingScore は、文の並びの入れ子の点数と、その道筋（外から内へ）。点は、for が 1、
-// disjoint for と disjoint が 2、try が 2、match が 2。catch のブロックが、受けた例外の match 一つだけなら（catch (e by 分類) と同じ）、
-// その match は、try の点に含める。
+// nestingScore は文の並びの入れ子点数（for=1、disjoint/try/match=2）と経路を返す。catch 直下の単一例外 match は try に含める。
 func nestingScore(stmts []ir.Statement) (int, []string) {
 	best, bestPath := 0, []string(nil)
 	take := func(score int, path []string) {
@@ -89,7 +86,6 @@ func nestingScore(stmts []ir.Statement) (int, []string) {
 	return best, bestPath
 }
 
-// exprNestingScore は、式の入れ子の点数と道筋: match なら 2 と、アームのブロックの点数の最大。ほかは 0。
 func exprNestingScore(e ir.Expr) (int, []string) {
 	m, ok := e.(ir.MatchExpr)
 	if !ok {
@@ -99,7 +95,6 @@ func exprNestingScore(e ir.Expr) (int, []string) {
 	return 2 + sub, append([]string{"match"}, path...)
 }
 
-// armsScore は、match のアームのブロック（と、その値の式）の点数の最大と、その道筋。
 func armsScore(m ir.Match) (int, []string) {
 	best, bestPath := 0, []string(nil)
 	for _, arm := range m.Arms {
@@ -119,7 +114,6 @@ func armsScore(m ir.Match) (int, []string) {
 	return best, bestPath
 }
 
-// caughtMatchOnly は、catch のブロックが、受けた例外の match の文一つだけなら、その match。
 func caughtMatchOnly(stmts []ir.Statement) (ir.Match, bool) {
 	if len(stmts) != 1 {
 		return ir.Match{}, false
@@ -134,8 +128,7 @@ func caughtMatchOnly(stmts []ir.Statement) (ir.Match, bool) {
 	return ms.Match, true
 }
 
-// checkWire6 は WIRE_REQ6: 本体の val の名前の数（for のブロックと、disjoint のアームの中も数える。for の変数は、数えない）が
-// [hozo].max_bindings を超える（op に切り出す候補）。
+// checkWire6 は WIRE_REQ6（本体の val 名の数が [hozo].max_bindings を超える。for 変数は数えない）。
 func checkWire6(o *ir.Op, max int, r *reporter) {
 	if o.Body == nil {
 		return
@@ -151,7 +144,7 @@ func checkWire6(o *ir.Op, max int, r *reporter) {
 	}
 }
 
-// checkWire7 は WIRE_REQ7: 配線の呼び出しが循環している。位置は循環上で出現順に最初の op、Related に循環上のすべての op。
+// checkWire7 は WIRE_REQ7（配線の呼び出し循環）。
 func checkWire7(members []*ir.Op, r *reporter) {
 	if len(members) == 0 {
 		return

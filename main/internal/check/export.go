@@ -6,14 +6,13 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// shown は、export の宣言が見せている宣言一つの、見せ方（NS_REQ6 のメッセージに使う）。
+// shown は export 宣言が公開している相手の見せ方（NS_REQ6）。
 type shown struct {
 	by  string // 見せている export の宣言（種類と FQN）
 	how string // 見せ方（「引数の型」など）
 }
 
-// checkExports は NS_REQ6: export の宣言が見せる宣言に、export がない。
-// 診断は、export のない宣言ごとに一つで、位置は、その宣言。メッセージには、最初に見つけた見せ方を示す。
+// checkExports は NS_REQ6（export 宣言が見せる宣言に export がない。未 export 宣言ごとに一件）。
 func checkExports(ix *index, comp *computer, r *reporter) {
 	need := map[string]shown{}
 	add := func(fqn, by, how string) {
@@ -25,7 +24,7 @@ func checkExports(ix *index, comp *computer, r *reporter) {
 	addType = func(t ir.Type, by, how string) {
 		switch x := t.(type) {
 		case ir.RefType:
-			// その場で書いた model は、持ち主の宣言の一部: そのフィールドの型を、持ち主が見せる宣言に数える
+			// その場で書いた model は持ち主の一部としてフィールドの型を数える
 			if m := ix.model(x.Target); m != nil && m.SynthesizedFrom != nil {
 				for _, f := range m.Fields {
 					addType(f.Type, by, how+"の、フィールド "+f.Name+" の型")
@@ -47,7 +46,6 @@ func checkExports(ix *index, comp *computer, r *reporter) {
 			addType(s.Type, by, how)
 		}
 	}
-	// addEffects は、効果の並びが書き込む状態の型と、遷移の分類（行の遷移の分類と、行の引数の型を含む）を数える
 	addEffects := func(effects []ir.EffectRef, by string) {
 		for _, e := range effects {
 			for _, s := range ix.effectWrites(e) {
@@ -76,7 +74,6 @@ func checkExports(ix *index, comp *computer, r *reporter) {
 			}
 		}
 	}
-	// addRead は、名指しした read の、引数の型、結果の型、読む状態の型を数える
 	addRead := func(name, by string) {
 		if rd, ok := ir.As[ir.Read](ix.decls[name]); ok {
 			for _, prm := range rd.Params {
@@ -86,7 +83,6 @@ func checkExports(ix *index, comp *computer, r *reporter) {
 			addState(ir.Val(rd.State), by, "read "+name+" が読む状態 "+ir.Val(rd.State)+" の型")
 		}
 	}
-	// addBody は、本体が名指しする宣言を数える
 	addBody := func(refs BodyRefs, by string) {
 		for _, o := range refs.Ops {
 			add(o, by, "本体が呼ぶ op")
@@ -129,7 +125,7 @@ func checkExports(ix *index, comp *computer, r *reporter) {
 		for _, d := range ns.Decls {
 			switch x := d.(type) {
 			case ir.Op:
-				// 宣言の写し x ではなく、計算した Signature を持つ op（index が持つ）を見る
+				// 宣言の写し x ではなく、計算済み Signature を持つ index の op を見る
 				if o := ix.op(x.Name); o != nil && o.Exported {
 					by := "op " + o.Name
 					for _, p := range o.Params {
@@ -139,7 +135,7 @@ func checkExports(ix *index, comp *computer, r *reporter) {
 					for _, e := range o.Signature.Exceptions {
 						add(e, by, "例外")
 					}
-					// op の名前空間の外から見た署名が足す例外（デコレータの outer throws）
+					// 名前空間の外から見た署名が足す例外（デコレータの outer throws）
 					for _, e := range comp.signature(o, ix.namespaceOf(o.Name)+"\x00").Exceptions {
 						add(e, by, "外から見た例外")
 					}
@@ -247,7 +243,6 @@ func checkExports(ix *index, comp *computer, r *reporter) {
 							add(e, by, "catches の例外")
 						}
 					}
-					// effects と reads の節
 					addEffects(x.Effects, by)
 					for _, s := range ix.readStates(x.Reads) {
 						addState(s, by, "読む状態 "+s+" の型")
@@ -273,7 +268,7 @@ func checkExports(ix *index, comp *computer, r *reporter) {
 				continue
 			}
 			kind, span, exported, counted := exportState(d)
-			// 語彙の宣言（Span.file が hozo: で始まる）は、数えない
+			// 語彙の宣言（hozo:）は対象外
 			if !counted || exported || strings.HasPrefix(span.File, "hozo:") {
 				continue
 			}
@@ -283,8 +278,7 @@ func checkExports(ix *index, comp *computer, r *reporter) {
 	}
 }
 
-// BodyRefs は、デコレータの本体が名指しする宣言:
-// 本体の IR が FQN で持つもの。どれも、書かれた順で、重複は、ない。
+// BodyRefs はデコレータ本体が直接参照する宣言の集合（記述順・重複なし）。
 type BodyRefs struct {
 	Ops        []string       // 呼ぶ op の FQN
 	Effects    []ir.EffectRef // 呼ぶ効果（名前を付けた効果と、状態.操作(…)）
@@ -297,8 +291,7 @@ type BodyRefs struct {
 	Types      []ir.Type      // val と for の変数、並びのリテラル、??、アームの絞り込みの型
 }
 
-// DirectRefs は、デコレータの本体 w の BodyRefs。中のブロック（match のアーム、例外を受ける文、for、disjoint）の中のものも、数える。
-// 包んだ関数の呼び出しは、数えない。呼ぶ op が呼ぶものは、辿らない。w が nil なら、空。
+// DirectRefs はデコレータ本体が直接参照する宣言を返す（包んだ関数の呼び出しと推移先は含まない）。
 func DirectRefs(w *ir.Wiring) BodyRefs {
 	var refs BodyRefs
 	if w == nil {
@@ -422,8 +415,7 @@ func DirectRefs(w *ir.Wiring) BodyRefs {
 	return refs
 }
 
-// exportState は、宣言の種類の語、位置、export の有無を返す。counted が偽なら、NS_REQ6 が数えない宣言
-// （export を付けられない宣言と、その場で書いた model: 持ち主の宣言の一部）。
+// exportState は宣言の種類・位置・export 有無・NS_REQ6 対象かを返す。
 func exportState(d ir.Decl) (kind string, span ir.Span, exported, counted bool) {
 	switch x := d.(type) {
 	case ir.Op:
