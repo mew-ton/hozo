@@ -32,7 +32,7 @@ namespace hozo.decisions.hozoc {
      *   実装する、Rust のトランスパイラは、ない。
      * @adr.consequence 配線（`hozo.cli.build`）は、ファイルの読み方を、`read` の呼び出しで言い、テストは、作業ディレクトリを、
      *   一時のディレクトリに替えて、確かめる。状態の単位は、形 `list` の問い合わせ（すべてのファイルを返す `get` と、`is_empty`）も
-     *   実装する（配線は、呼ばない。未決: #627）。
+     *   実装する（配線は、呼ばない。未決: #740）。
      * @adr.alternative ファイルを読む op を、葉にする: 葉は、状態に触れないと決めていて、仕様から、OS に触れる所が、読めなくなる
      * @adr.alternative 語彙 `fs` と、その Rust のトランスパイラを、先に作る: コマンドラインから、ツールまでを、つなぐ前に、
      *   語彙の実装が、一つ要る
@@ -49,7 +49,7 @@ namespace hozo.decisions.hozoc {
      * - `run` は、作業ディレクトリ、`hozo.analyzer` の op の実装、引数、標準出力と標準エラーの書き先を受け取り、終了コードを返す。
      *
      * @adr.context 基底 `rust` は、テストのモジュール `testkit` の名前を、`pub use` で出し直す。実行ファイルだけのクレートでは、
-     *   その名前を、だれも使わず、Rust のコンパイラが、使われていない `use` の warning を出す（`make test` は、warning を誤りにする。未決: #626）。
+     *   その名前を、だれも使わず、Rust のコンパイラが、使われていない `use` の warning を出す（`make test` は、warning を誤りにする。未決: #740）。
      *   クレートの `tests/` のテストは、実行ファイルだけのクレートの中の名前（相乗り `rust-design` が出す口 `Requirements`）を、
      *   使えない。コマンドラインの要求（終わり方、表示）は、解析の診断で決まるが、実行ファイルを走らせるテストは、解析の診断を、
      *   選べない。
@@ -117,7 +117,7 @@ namespace hozo.decisions.hozoc {
      *
      * - **プラグインを探す所**は、設定の `[hozo].plugin_dirs` に書いたディレクトリだけ: `read` の `manifestFiles` が、
      *   ディレクトリ `d` ごとに、`<d>/<名前>/hozo-plugin.toml` を返す。環境変数 `HOZO_PLUGIN_PATH` と、ホームのディレクトリの
-     *   下（`~/.hozo/plugins`）は、探さない（未決: #657）。
+     *   下（`~/.hozo/plugins`）は、探さない（未決: #732）。
      * - **語彙のファイル**は、設定のツール `hozo.config.vocabulary` が選んだもの（`hozo.config.VocabularyFile`）を、`read` の
      *   `vocabularyFiles` が読む。返すファイルのパスは、診断に書くパス（`hozo:plugin/…`）。選んだ場所にファイルがなければ、
      *   そのファイルは、返さない。返らなかったファイルは、設定のツールの op `hozo.config.missing` に、選んだ並びと、読めた

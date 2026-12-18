@@ -31,7 +31,7 @@ type Requirements interface {
 	//   - `@cli.arg` の付いていない `array` と、要素が `string`（か `string` の scalar）でない `array`。
 	//   - `@cli.arg` の付いた `boolean`。
 	//   - リテラルの型（`main/spec/types.hozo`「リテラルの型」）と、リテラルの型のアームを持つ union。まだ、受け付けない: 値の集まりを、フラグや
-	//     引数の値として読む形（合わない値の扱いを含む）を、決めていない（未決: #129）。
+	//     引数の値として読む形（合わない値の扱いを含む）を、決めていない（未決: #739）。
 	//
 	// 書いたものの整合の検査で、語彙を実装するトランスパイラは、型によって出すコードを変えない（`plugins/language/spec/plugin-requirements.hozo`
 	// 「出力を推論しない」）。
@@ -46,7 +46,7 @@ type Requirements interface {
 	// CLI_REQ5 は、要求 hozo.cli.Requirement.CLI_REQ5: フラグの名前は、入力の model の中で、コマンドの名前は、名前空間の中で、重ならない。
 	//
 	// 一つの入力の model に、同じフラグの名前（`@cli.flag` の引数。省いていれば、フィールドの名前）が二つあるか、一つの名前空間の op に、
-	// 同じ `@cli.command` の名前が二つある仕様は、断る。コマンドの名前の綴りに、重なりのほかの決まりがあるかは、決まっていない（未決: #535）。
+	// 同じ `@cli.command` の名前が二つある仕様は、断る。コマンドの名前の綴りに、重なりのほかの決まりがあるかは、決まっていない（未決: #738）。
 	// 指している設計: hozo.cli.DuplicateName
 	CLI_REQ5(t *testing.T)
 	// CLI_REQ6 は、要求 hozo.cli.Requirement.CLI_REQ6: `@cli.command` の付いた op は、`export` を持つ。

@@ -27,7 +27,7 @@ namespace hozo.config {
      * @spec.rule `[[emit]]` のキー: 必須は `namespace`（視点 FQN）・`transpilers`（1 つ以上のトランスパイラ名）・`out`（ルート配下の相対ディレクトリ。絶対パス・`..` でルート外に出るパス・ルート `.` 自身は `CFG_REQ3`）。省略可は `in`（読込済みユーザーファイルを絞る glob 列、既定は全ファイル）・`options`。`CFG_REQ3` / `CFG_REQ5` の単位は除外して他単位を読み続ける。`[[emit]]` が 0 個なら検査のみ行う
      * @spec.rule glob は照合前に `./`・余分な `/`・`a/..` を正規化し `/` 区切り要素単位で照合する。単一要素のワイルドカード・文字クラスは `/` を越えず `.` 始まりにも一致、再帰ワイルドカードは 0 個以上のディレクトリに一致する。一致ファイルはバイト辞書順かつ重複排除で 1 回だけ読む
      * @spec.rule `sources` と `in` が一致するのは通常ファイルのみとし、シンボリックリンクには一致せずリンクディレクトリにも入らない。`sources` はプロジェクトルート外を読まない
-     * @spec.scope glob の未決事項: `/` 始まり（未決: #628）、文字クラス否定・エスケープ（未決: #622）、末尾再帰の手前が通常ファイルの場合（未決: #623）、不正 glob（未決: #618）、読めないディレクトリ（未決: #624）
+     * @spec.scope glob の未決事項: `/` 始まり（未決: #732）、文字クラス否定・エスケープ（未決: #732）、末尾再帰の手前が通常ファイルの場合（未決: #732）、不正 glob（未決: #732）、読めないディレクトリ（未決: #732）
      */
     @adr.decided(hozo.decisions.main.Decision300.MAIN_ADR307)
     SchemaAndGlob;
@@ -86,7 +86,7 @@ namespace hozo.config {
      * @spec.rule 設定が解釈するデコレータは `hozo.toml` の全単位・全トランスパイラのマニフェスト `interprets` と `seams` の和集合とし、語彙プラグイン（`[read]`）は含めない
      * @spec.rule いずれかの単位の対象（宣言・model フィールド・分類ケース）に付いた、本体なし・`@hint` なし・設定が解釈するデコレータに未登録（`Application.decorator` と `Application.via` のどちらも不在）のデコレータ適用ごとに warning `CFG_REQ19` を静的に報告する
      * @spec.rule 単位のない設定およびどの単位の対象でもない名前空間には `CFG_REQ19` を出さない。解釈するトランスパイラが別単位にのみ存在する場合も設定全体で解釈済みとみなす
-     * @spec.scope 将来 Lint ルールへ移行し対象デコレータを設定調整可能にする方針（作業: #326）
+     * @spec.scope 将来 Lint ルールへ移行し対象デコレータを設定調整可能にする方針（作業: #737）
      */
     @spec.follows(hozo.language.PluginProtocol.Manifest, hozo.vocab.VocabSpec.HintDecorators)
     @adr.decided(hozo.decisions.language.Decision200.LANG_ADR281, hozo.decisions.main.Decision300.MAIN_ADR307, hozo.decisions.main.Decision300.MAIN_ADR391)

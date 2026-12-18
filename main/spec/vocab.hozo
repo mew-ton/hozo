@@ -25,7 +25,7 @@ namespace hozo.vocab {
      *
      * @spec.rule 語彙ファイル（`Span.file` が `hozo:` 始まり）が宣言した名前空間とその配下を語彙の名前空間とする
      * @spec.rule 語彙の名前空間は閉じており、プロジェクトの仕様ファイルから宣言も子名前空間も追加できない（違反 `RES_REQ8`）。使用・参照・単位の `namespace` 指定は可。語彙が子名前空間のみ宣言した場合、親名前空間は閉じない
-     * @spec.rule 語彙ファイル同士の同名前空間は現状併合するが、2 つのプラグインが同じ名前空間を持つ場合は読み込み時 error とする方針（実装未着手: #134）
+     * @spec.rule 語彙ファイル同士の同名前空間は現状併合するが、2 つのプラグインが同じ名前空間を持つ場合は読み込み時 error とする方針（実装未着手: #737）
      * @spec.rule 語彙の型（`http` の例外や `browser.page.Route` 等）を使う出力は、その語彙の名前空間に同じ基底の単位を置くこと。語彙ファイルの宣言は `in` によらず常に単位の対象となる。デコレータのみの語彙は単位不要
      * @spec.rationale 語彙側へ新宣言を追加しても利用者仕様が `RES_REQ6` で壊れないようにする
      */
@@ -39,7 +39,7 @@ namespace hozo.vocab {
      * @spec.rule 検証ロジック（`[read]` + `wasm`）を持つ語彙プラグイン: `http`（`http`/`http.contracts`、`HTTP_REQ7`〜）、`db`（`db`/`db.contracts`、`DB_REQ11`〜）、`valid`（`valid`/`valid.contracts`、`VALID_REQ3`〜）、`cli`（`cli`/`cli.contracts`、`CLI_REQ1`〜）
      * @spec.rule 語彙配布のみ（`wasm` なし・非起動）の語彙プラグイン: `design`（`prd`・`prd.{actor,usecase,business,contracts}`・`adr`・`spec`）、`browser`（`browser`・`browser.page`）、`fs`（`fs`）、`language`（`language.{contracts,ir,plugin}`・`@error`/`error.Severity`）
      * @spec.rule 語彙ファイルは原則として最外名前空間ごとに 1 ファイルとし、大きい語彙は子名前空間ごとに分割してよい。トランスパイラが満たす約束は `<語彙>.contracts` に置き（例外: グローバル `@error`）、マニフェストの `contracts` に明記して全単位の出力対象から外す
-     * @spec.scope 配布方法は未決: #147。通信運び方・設定形式の語彙は未決: #337、#340。`cache` は現スコープ外
+     * @spec.scope 配布方法は未決: #147。通信運び方・設定形式の語彙は未決: #738。`cache` は現スコープ外
      */
     @spec.follows(hozo.language.PluginProtocol.Manifest, hozo.language.PluginRequirements.ErrorsFromRequirements)
     @adr.decided(hozo.decisions.language.Decision000.LANG_ADR57, hozo.decisions.main.Decision000.MAIN_ADR1, hozo.decisions.design.Decision000.DESIGN_ADR7, hozo.decisions.design.Decision000.DESIGN_ADR20, hozo.decisions.design.Decision000.DESIGN_ADR32, hozo.decisions.language.Decision000.LANG_ADR76, hozo.decisions.language.Decision100.LANG_ADR102, hozo.decisions.language.Decision100.LANG_ADR109)

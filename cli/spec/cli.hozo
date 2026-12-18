@@ -54,7 +54,7 @@ namespace hozo.cli {
 
   /** build の入力 */
   export model BuildInput {
-    /** 検査だけをして、出力しない。`--no-emit=false` は、未決: #625 */
+    /** 検査だけをして、出力しない。`--no-emit=false` は、未決: #732 */
     @cli.flag("no-emit") @cli.required noEmit: boolean;
   }
 
@@ -74,16 +74,16 @@ namespace hozo.cli {
     Passed;
   }
 
-  /** 作業ディレクトリの下の、普通のファイル。名前か中身が UTF-8 でないファイルは、未決: #619 */
+  /** 作業ディレクトリの下の、普通のファイル。名前か中身が UTF-8 でないファイルは、未決: #732 */
   state files: list<hozo.common.SourceFile>;
 
-  /** 作業ディレクトリの `hozo.toml`。なければ、ない。シンボリックリンクとディレクトリは、未決: #620 */
+  /** 作業ディレクトリの `hozo.toml`。なければ、ない。シンボリックリンクとディレクトリは、未決: #732 */
   read fn configFile(): hozo.common.SourceFile? reads files;
 
   /**
    * glob のどれかに合うファイルのうち、`excluded` のディレクトリの下にないもの。パスの辞書順
    *
-   * 未決: #656
+   * 未決: #732
    *
    * @param patterns 作業ディレクトリからの glob の並び
    * @param excluded 除くディレクトリ（作業ディレクトリからの相対パス）
@@ -94,9 +94,9 @@ namespace hozo.cli {
    * プラグインのマニフェスト: ディレクトリ `d` ごとに、`<d>/<名前>/hozo-plugin.toml` のファイル。返すファイルのパスの `<d>` は、
    * `dirs` に書いたとおり
    *
-   * 未決: #655
+   * 未決: #732
    *
-   * 未決: #656
+   * 未決: #732
    *
    * @param dirs プラグインを探すディレクトリ（作業ディレクトリからの相対パス）
    */
@@ -106,9 +106,9 @@ namespace hozo.cli {
    * 選んだ語彙のファイル。返すファイルのパスは、`VocabularyFile.path`。並びは、`chosen` の順。場所（`VocabularyFile.location`）に
    * ファイルのないものは、返さない
    *
-   * 未決: #655
+   * 未決: #732
    *
-   * 未決: #656
+   * 未決: #732
    */
   read fn vocabularyFiles(chosen: hozo.config.VocabularyFile[]): hozo.common.SourceFile[] reads files;
 

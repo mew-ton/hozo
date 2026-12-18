@@ -60,7 +60,7 @@ namespace hozo.diagnostics {
      * 次のどれかに当たる仕様は、断らずに、warning を返す。
      *
      * - `model` / `scalar` / `exception` / `union` / `classify` とそのケースの名前の先頭が大文字でない。
-     * - `state` / `op` / `effect` / `read` / `decorator` の名前の先頭が小文字でない（未決: #580）。
+     * - `state` / `op` / `effect` / `read` / `decorator` の名前の先頭が小文字でない（未決: #737）。
      * - `_` で始まる名前。
      *
      * 語彙は対象外。強さは、ここで warning と決めた。
@@ -509,7 +509,7 @@ namespace hozo.diagnostics {
      * `implicit calls` の要素が `implicit read fn` で、デコレータの付け先が `read fn` だけでない（`decorator fn`、`for param`、ほかの付け先を
      * 並べた宣言）仕様は、断る。`implicit effect fn` と、付け先 `effect fn` も、同じ。
      *
-     * 付け先が `param` の宣言が、`implicit read fn` / `implicit effect fn` を運べるか: 未決: #680
+     * 付け先が `param` の宣言が、`implicit read fn` / `implicit effect fn` を運べるか: 未決: #737
      */
     @checkedBy(hozo.compiler.verify)
     DEC_REQ27;

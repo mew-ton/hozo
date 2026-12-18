@@ -86,7 +86,7 @@ namespace hozo.decisions.config {
      *   語彙の宣言の名前の重なり（`RES_REQ6`）を出すには、IR 生成のツールに、語彙のファイルを渡す。どのプラグインの語彙を
      *   読むかは、`hozo.toml` と、マニフェストの、両方で決まる。
      * @adr.consequence `hozo.config.Loaded` は、`pluginDirs`、`vocabularies`、`transpilers`、設定のファイルのパス（`file`）を
-     *   持つ。今の実装 `hozoc-old` が断る、次の中身を、設定のツールは、診断にしない。どのツールが確かめるかは、未決: #657。
+     *   持つ。今の実装 `hozoc-old` が断る、次の中身を、設定のツールは、診断にしない。どのツールが確かめるかは、未決: #732。
      *
      *   - `CFG_REQ7`: 単位の `transpilers` に、どのプラグインも提供しない名前がある（名前の書き違いも、診断にならない）。
      *   - `CFG_REQ3`: 単位の `transpilers` の要素が、文字列でない。

@@ -18,7 +18,7 @@ type Requirements interface {
 	//     （scalar の validate）、`Requirement.RUSTVALID_REQ4`（model と union の validate））。規則の写しは、`plugins/valid/validvocab` の `Checked`（決定 VALID_ADR5）。
 	//   - 確かめる型でない型のメソッドは、`Ok(())` を返す（`Requirement.RUSTVALID_REQ2`（出力するファイル））。
 	//   - union の形は、`Requirement.RUSTVALID_REQ4`（model と union の validate）の「union」。確かめる scalar か model への `ref` でないアームの
-	//     中に、確かめる型がある仕様は、`Requirement.RUSTVALID_REQ8` が断る（断る範囲は、未決: #522）。
+	//     中に、確かめる型がある仕様は、`Requirement.RUSTVALID_REQ8` が断る（断る範囲は、未決: #738）。
 	//   - `View` が見る側のために合成した model（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ1`）は、確かめる型に数えない（`Check.Targets`）。
 	//     Rust の型にもならず、メソッドも出さない。
 	//
@@ -55,7 +55,7 @@ type Requirements interface {
 	// - `impl` の一行目は `impl super::<型の名前> {`。型の名前は、基底の名前（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ3`）で、N の名前は `super::` で引く。前の行に、コメント `/// <型の FQN> の制約を確かめる。`（union は `/// union <型の FQN> の、値が当たっているアームの制約を確かめる。`。確かめる型でなければ `/// <型の FQN> は、確かめるものを持たない。`）。
 	// - メソッドは、`pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError>` 一つ（基底の `impl` が呼ぶので、N のモジュールから見える）。違反の列（`plugins/valid/spec/valid.hozo` の `Check.Order`（確かめる順と、違反の列））が空なら `Ok(())`。確かめる型でない型のメソッドの本体は、`Ok(())` の一行。
 	// - **型の検証を呼ぶ式**は、どの型の値でも、`hozo_runtime::Validate::validate(<参照>)`（トレイトの関数を、パスで呼ぶ）。値の型が `Box<T>` でも、同じ（`hozo-runtime` が、`Box<T>` に `impl` を持つ）。
-	// - **別の名前空間の型**の検証は、その型の `impl` を呼ぶ。その `impl` と、中身のメソッドを出すのは、その名前空間の型の置き場（`main/spec/config.hozo`「型の置き場」）の出力なので、その単位も、`transpilers` に `rust-valid` を並べていなければならない（並べなければ、基底の `impl` は、何も確かめない）。並べていない仕様は、`Requirement.RUSTVALID_REQ7` が断る（黙って確かめずに済ませない）。別のプロジェクトから読んだ型は、未決: #613。
+	// - **別の名前空間の型**の検証は、その型の `impl` を呼ぶ。その `impl` と、中身のメソッドを出すのは、その名前空間の型の置き場（`main/spec/config.hozo`「型の置き場」）の出力なので、その単位も、`transpilers` に `rust-valid` を並べていなければならない（並べなければ、基底の `impl` は、何も確かめない）。並べていない仕様は、`Requirement.RUSTVALID_REQ7` が断る（黙って確かめずに済ませない）。別のプロジェクトから読んだ型は、未決: #740。
 	// - 確かめる型でない型のメソッドの例:
 	//
 	//	```rust
@@ -246,7 +246,7 @@ type Requirements interface {
 	//
 	// - rust-valid の出力は、`append` の `path` に、`plugins/valid/spec/valid.hozo` の `Check.Path`（違反の道）の、その値への道（配列の添字とキーを含む）を書く。前置の決まりは、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」。
 	// - `Pattern` は、正規表現を、初めて `is_match` を呼んだときに、一度だけ作る。作れなければ、正規表現を名指しして、パニックする（rust-valid が書く正規表現は、クレート `regex` の文法に合う。作れないのは、`regex` の上限（作った後の大きさ、木の入れ子の深さ）を超えるとき。`Requirement.RUSTVALID_REQ5`（制約の条件の、Rust の式）の「pattern」の「正規表現を、何で作るか」）。
-	// - `check_format` の四つの形式は、`Constraint.VALID_REQ2`（形式）の表の文を、そのまま実装する（決定 RUSTVALID_ADR4。`uri` と `date-time` の表の文が決め切っていない所: 未決: #518）。
+	// - `check_format` の四つの形式は、`Constraint.VALID_REQ2`（形式）の表の文を、そのまま実装する（決定 RUSTVALID_ADR4。`uri` と `date-time` の表の文が決め切っていない所: 未決: #738）。
 	// 指している設計: なし
 	RUSTVALID_REQ6(t *testing.T)
 	// RUSTVALID_REQ7 は、要求 hozo.rustvalid.Requirement.RUSTVALID_REQ7: 別の名前空間の確かめる型を使うなら、その型の置き場の単位は、rust-valid を並べている。
@@ -260,14 +260,14 @@ type Requirements interface {
 	//
 	// union で、確かめる型であるもの（N の宣言）か、model のフィールドの型（`optional`、`array`、インデックスの model の値を通して見たもの）であるものの、
 	// アームの型が、`ref` でないか（`optional`、`array`）、インデックスの model か、別の union への `ref` で、その中（同じに、通して見たもの。union なら、
-	// そのアームも）に確かめる型がある仕様は、断る（断る範囲は、未決: #522）: その形のアームを確かめる書き方が、まだない。確かめられる形のアームは、確かめる型の
+	// そのアームも）に確かめる型がある仕様は、断る（断る範囲は、未決: #738）: その形のアームを確かめる書き方が、まだない。確かめられる形のアームは、確かめる型の
 	// scalar か model への `ref`（`Requirement.RUSTVALID_REQ4`（model と union の validate）の「union」）。
 	// 指している設計: hozo.rustvalid.UncheckableArm
 	RUSTVALID_REQ8(t *testing.T)
 	// RUSTVALID_REQ9 は、要求 hozo.rustvalid.Requirement.RUSTVALID_REQ9: 確かめる制約は、語彙 `valid` の、標準の五つだけ。
 	//
 	// 標準でない `valid` の制約（ほかのプラグインの語彙のファイルが、名前空間 `valid` に足したデコレータ）が付いた仕様は、断る: 中身を人が書く制約に、
-	// 実装を渡す形が、まだない（未決: #355）。
+	// 実装を渡す形が、まだない（未決: #738）。
 	//
 	// 名前空間 `valid` に、デコレータを足せるのが、ほかのプラグインの語彙のファイルだけであることは、ほかの持ち主の決定 VALID_ADR1。
 	// 指している設計: hozo.rustvalid.CustomConstraint
@@ -299,14 +299,14 @@ type Requirements interface {
 	// このケースの細部は、決定 GOVALID_ADR1 が決めた。
 	// 指している設計: なし
 	VALID_REQ1(t *testing.T)
-	// VALID_REQ2 は、要求 valid.contracts.Constraint.VALID_REQ2: 形式。`format(name)` の `name` は、次の四つ（ほかの名前の仕様は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ6`（`format` の `name` は、決まった四つの形式の名前のどれか）が断る。形式を足す道: 未決: #355）。
+	// VALID_REQ2 は、要求 valid.contracts.Constraint.VALID_REQ2: 形式。`format(name)` の `name` は、次の四つ（ほかの名前の仕様は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ6`（`format` の `name` は、決まった四つの形式の名前のどれか）が断る。形式を足す道: 未決: #738）。
 	//
 	// | `name` | 通す文字列 |
 	// |---|---|
 	// | `email` | `local@domain`。`local` は、RFC 5322 の dot-atom（atext を `.` でつないだもの。先頭、末尾、連続の `.` は不可）で、64 文字以内。`domain` は、`.` でつないだ、二つ以上のラベル（英数字とハイフン。先頭と末尾のハイフンは不可。各 63 文字以内、全体で 253 文字以内）。引用した `local`（`"a b"@x.y`）と、アドレスリテラル（`@[1.2.3.4]`）は、通さない |
-	// | `uri` | RFC 3986 の絶対 URI。scheme を持ち、ASCII の可視文字だけ。相対参照（`/a/b`）は、通さない。表の文が言わない所は、決まるまで、トランスパイラごとに違ってよい（未決: #518） |
+	// | `uri` | RFC 3986 の絶対 URI。scheme を持ち、ASCII の可視文字だけ。相対参照（`/a/b`）は、通さない。表の文が言わない所は、決まるまで、トランスパイラごとに違ってよい（未決: #738） |
 	// | `uuid` | RFC 4122 の文字列の形（8-4-4-4-12 の 16 進。大文字と小文字は、問わない）。版は、確かめない |
-	// | `date-time` | RFC 3339 の date-time。`T` と `Z` は、小文字でもよい。閏秒（秒が 60）も通す。時刻帯は必須（`2024-01-02T03:04:05` は、通さない）。表の文が言わない所は、決まるまで、トランスパイラごとに違ってよい（未決: #518） |
+	// | `date-time` | RFC 3339 の date-time。`T` と `Z` は、小文字でもよい。閏秒（秒が 60）も通す。時刻帯は必須（`2024-01-02T03:04:05` は、通さない）。表の文が言わない所は、決まるまで、トランスパイラごとに違ってよい（未決: #738） |
 	// 指している設計: なし
 	VALID_REQ2(t *testing.T)
 	// Targets は、要求 valid.contracts.Check.Targets: 確かめる型。
@@ -331,7 +331,7 @@ type Requirements interface {
 	//   - 結果の型も、確かめる型になる（入力にしか使わない型かどうかは見ない）。
 	//   - union のアームのうち、確かめる型を中に持つのに、確かめる scalar か model への `ref` でないもの（`optional`、`array`、インデックスの model か
 	//     別の union への `ref`）は、5 に数えない。そのアームを持つ仕様を断るかと、断る範囲は、トランスパイラの要求が決め、決まるまで、トランスパイラごとに
-	//     違ってよい（未決: #522）。
+	//     違ってよい（未決: #738）。
 	//
 	// 規則の写しは、`plugins/valid/validvocab` の `Checked`。
 	// 指している設計: なし

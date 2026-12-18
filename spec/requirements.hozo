@@ -12,9 +12,9 @@ namespace hozo.spec {
      *
      * @spec.rule レビュー用の図、生成コードの枠、テストの口はいずれも仕様から生成し、設計資料を仕様の横で手動保守しない（`main/spec/cli.hozo` の `Requirement.SingleSource`）
      * @spec.rule 要件や設計を AI が下書きしても人が UI でレビュー・手直しでき、そのまま検証可能なコード枠とハーネスに変換できることを中心価値とする
-     * @spec.rule マネージャー（PdM / PjM）が UI でユースケースを先に置き、開発者が配線をつないで仕上げる流れも要件とする（未決: #160）
-     * @spec.rule UI での編集結果は共通 IR 経由で `.hozo` へ書き戻し、変更した宣言範囲のみ書き換え、不能な場合のみ IR からファイル全体を再生成する（未決: #356）
-     * @spec.scope PRD 水準の記述は `plugins/design/spec/prd.hozo` で紐づける（要求から設計への流れは未決: #254、約束検証・PRD 取り込みは未決: #151）
+     * @spec.rule マネージャー（PdM / PjM）が UI でユースケースを先に置き、開発者が配線をつないで仕上げる流れも要件とする（未決: #744）
+     * @spec.rule UI での編集結果は共通 IR 経由で `.hozo` へ書き戻し、変更した宣言範囲のみ書き換え、不能な場合のみ IR からファイル全体を再生成する（未決: #744）
+     * @spec.scope PRD 水準の記述は `plugins/design/spec/prd.hozo` で紐づける（要求から設計への流れは未決: #744、約束検証・PRD 取り込みは未決: #151）
      */
     @adr.decided(hozo.decisions.repo.Decision000.REPO_ADR25)
     SingleSourceAndValue;
@@ -32,7 +32,7 @@ namespace hozo.spec {
      * Hozo の型システムは変換先言語や保存先の語彙を持たず、値の形と意味だけを表す（決定 LANG_ADR259）。
      *
      * @spec.rule 出力先ごとの補足は語彙と契約へ分離する（SQL 列型は `@db.*`、JSON 表現は `language.contracts.Base.JSON`、HTTP 通信形は `http.contracts.Wire`）
-     * @spec.rule 特定言語専用の型指定が必要になった場合も核の型には入れず、言語固有語彙のデコレータで表現する（未決: #241）
+     * @spec.rule 特定言語専用の型指定が必要になった場合も核の型には入れず、言語固有語彙のデコレータで表現する（未決: #736）
      * @spec.scope 核の型・`model`・`scalar`・`union`・`classify`・関数の引数と戻り値
      */
     TargetAgnosticTypes;
@@ -42,7 +42,7 @@ namespace hozo.spec {
      *
      * @spec.rule 葉の op と効果の `throws` は投げうる例外の網羅を求める。配線の op は本体とデコレータから検査器が自動計算するため節の明記は不要（関係指定のみ `REL_REQ3` で照合）
      * @spec.rule ハーネス全体は仕様内整合性検査・プラグイン 2 原則・コンパイルエラー検出・閉じた分類・行の遷移・テスト規約（`hozo.language.TestConventions`）から成り、段 0〜4 で機械検証の範囲と人の責任を明示する
-     * @spec.scope 段 0〜4 の一覧は `README.ja.md`。レビュー用ビューは `web/ide/spec/ide.hozo`（未実装）。AI 不完全下書きの受理は未決: #150、配線 slot 保護は未決: #288
+     * @spec.scope 段 0〜4 の一覧は `README.ja.md`。レビュー用ビューは `web/ide/spec/ide.hozo`（未実装）。AI 不完全下書きの受理は未決: #744、配線 slot 保護は未決: #744
      */
     @adr.decided(hozo.decisions.repo.Decision000.REPO_ADR36, hozo.decisions.repo.Decision000.REPO_ADR45)
     CompletenessAndHarness;
@@ -100,7 +100,7 @@ namespace hozo.spec {
      * @spec.rule 外部仕組みを呼ぶ op には対応する語彙デコレータを付け、非純粋であることを仕様から読み取れるようにする
      * @spec.rule デコレータは入出力の値を変えず、値変換は変換用 op として配線で呼ぶ
      * @spec.rule `for` 内の失敗しうる外部呼び出しはバッチ等で `try` / `catch` により想定例外を状態へ記録し、想定外例外はそのまま止める
-     * @spec.rule `@db.transaction` の op から外部仕組みを呼ばず、外部通知はトランザクション確定後に行う（決定 DB_ADR20。確定後通知用の `eventstorming` 語彙は未決: #280）
+     * @spec.rule `@db.transaction` の op から外部仕組みを呼ばず、外部通知はトランザクション確定後に行う（決定 DB_ADR20。確定後通知用の `eventstorming` 語彙は未決: #738）
      */
     DecoratorsAndEffects;
   }
@@ -113,7 +113,7 @@ namespace hozo.spec {
      *
      * @spec.rule 現行本体・LSP（`main/`）は Go、作り直し中の新 `hozoc`（`cli/`・`apps/`）は Rust で実装する（作業: #410）
      * @spec.rule 段階 0〜4（設計文書 → 仮 CLI → 自己展開 → 置き換え → LSP とシンタックスハイライト）および R1〜R6・`hozoc tests` は Go 版で実装済み
-     * @spec.rule 段階 5（TS 基底・一次プラグイン）と段階 6（`hozoc import` / `extract`・アサーション・カバレッジ拡張）の設計は未決: #234
+     * @spec.rule 段階 5（TS 基底・一次プラグイン）と段階 6（`hozoc import` / `extract`・アサーション・カバレッジ拡張）の設計は未決: #745
      */
     @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR149)
     Phases;
@@ -121,10 +121,10 @@ namespace hozo.spec {
     /**
      * 価値から導かれる未実装要件（段階は実装時に割り当てる）。
      *
-     * @spec.rule 行の遷移の実行時保証・生成テスト（宣言・型検査・IR `RowTransition` まで実装済み。生成テスト設計は未決: #145）
+     * @spec.rule 行の遷移の実行時保証・生成テスト（宣言・型検査・IR `RowTransition` まで実装済み。生成テスト設計は未決: #736）
      * @spec.rule レビューと手直しの UI（IDE: `web/ide/spec/ide.hozo`）
-     * @spec.rule PRD の取り込みと仕様要素の紐づけ（未決: #151、#254）
-     * @spec.rule AI 下書きの不完全な仕様を受け付ける仕組み（未決: #150）
+     * @spec.rule PRD の取り込みと仕様要素の紐づけ（未決: #151、#744）
+     * @spec.rule AI 下書きの不完全な仕様を受け付ける仕組み（未決: #744）
      * @spec.rule アサーションのテスト生成（段階 6）と MCP サーバー（`apps/mcp/` を予定）
      */
     @adr.decided(hozo.decisions.repo.Decision000.REPO_ADR25, hozo.decisions.repo.Decision100.REPO_ADR166)
@@ -133,9 +133,8 @@ namespace hozo.spec {
     /**
      * R1〜R6 作り直しの残件。
      *
-     * @spec.rule R6 の言語部分の完了条件確認（未決: #235）
-     * @spec.rule `order-app` 適用時の論点: ユースケース op 同士の呼び出し（未決: #270）、現在の入口の層分け（未決: #308）
-     * @spec.rule テストの口の配置・段付け残件（未決: #374）、要求と内部検証・開発プロセス要件の紐づけ（未決: #176）
+     * @spec.rule `order-app` 適用時の論点: ユースケース op 同士の呼び出し（未決: #744）、現在の入口の層分け（未決: #744）
+     * @spec.rule テストの口の配置・段付け残件（未決: #742）、要求と内部検証・開発プロセス要件の紐づけ（未決: #735）
      */
     RebuildOpenItems;
 

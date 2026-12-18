@@ -61,7 +61,7 @@ Go パッケージ間の実際の import 一覧と以下の境界ルールは、
 
 - **本体内部の隔離**: `main/internal/` は `main/` 配下からのみ参照します。外部モジュール（プラグイン・ルート `tests/`）が `main/` から import してよいのはテストファイルからの `main/hozotest` のみです。
 - **プラグイン公開パッケージ**: `plugins/<名前>/` 配下で `internal/` 外に置いたパッケージ（`plugins/language/go/*`、`plugins/go/{golang,runtime}`、`plugins/rust/{rustlang,rusttest}`、`plugins/go-valid/govalid`、`plugins/{http,valid,db,cli}/*vocab`）は他プラグインから参照可能ですが、互換性約束のない見本 SDK 扱いです（外部契約はプロトコルと `ir.schema.json` のみ）。
-- **プラグイン間の `requires` 境界**: プラグインが別プラグインの公開パッケージを import / `require` してよいのは、マニフェストの `requires` に記載した相手、および `plugins/language/go/*`・`plugins/go/runtime` のみです（残存例外は `tests/deps_test.go` の `knownUnrequired`、作業: #249）。
+- **プラグイン間の `requires` 境界**: プラグインが別プラグインの公開パッケージを import / `require` してよいのは、マニフェストの `requires` に記載した相手、および `plugins/language/go/*`・`plugins/go/runtime` のみです（残存例外は `tests/deps_test.go` の `knownUnrequired`、作業: #739）。
 - **本体の言語・語彙非依存**: `hozoc` 本体（`main/cmd/hozoc-old`・`main/internal/`、生成物 `main/internal/gen/` を除く）が `plugins/` から import してよいのは `plugins/language/go/*` のみです。
 - **本体内部の責務分離**: `main/internal/project`（および LSP）はプラグインの `emit` を起動せず、書き出しは `main/internal/app` が担います。`main/internal/sema` は `main/internal/config` に依存しません。
 - **`tools/selfgen` の独立**: 生成物が壊れていても復旧できるよう、リポジトリ内の他モジュールを `require` しません。
@@ -92,9 +92,9 @@ Go パッケージ間の実際の import 一覧と以下の境界ルールは、
 - **1 事実 = 1 持ち主**: 他の文書・`.hozo`・コードが正本を持つ事実は書き写さず、デコレータまたは宣言名で参照します。
 - **簡潔な散文**: 1 段落に 1 つの主張を簡潔に書き、決定の背景（Why）は持ち主の `spec/decisions/` に置きます。
 - **未決事項は GitHub Issue**: 未決事項の議論を文書に書かず、持ち主の箇所に `未決: #N` だけを置いて Issue で管理します。
-  - 1 論点 = 1 Issue とし、本文だけで未決事項・選択肢・推奨案が完結するよう書きます。
+  - 独立した機能や大きな意思決定の単位で Issue を立て、本文だけで未決事項・選択肢・推奨案が完結するよう書きます。仕様や実装の細目・エッジケースごとに新規 Issue を乱立させず、領域ごとのトラッキング Issue（`トラッキング: ...`）へ追記して管理します。
   - クローズ条件ラベル（`要るもの: 判断` / `要るもの: 設計` / `要るもの: 確かめ` / `要るもの: 作業`）をちょうど 1 つ付けます。現行スコープ外は `将来の機能` を付けます。
-  - 決定後は持ち主の `spec/decisions/` へ ADR を追加（または既存仕様へ反映）し、文書の `未決: #N` を消して Issue を閉じます（承認済み ADR 内の `未決: #N` の扱いは未決: #554）。
+  - 決定後は持ち主の `spec/decisions/` へ ADR を追加（または既存仕様へ反映）し、文書や ADR 内の解決済み `未決: #N` を消して Issue を閉じます。
 - **要求コード（エラーコード）は再利用しない**: `RES_REQ1`・`GOSQL_REQ13` 等は廃止しても再利用せず、ケースに `@prd.retired` を付けます。
 - **`mew-ton/drafts` を参照しない**: 外部リポジトリ `mew-ton/drafts` は初期アイデア集であり仕様の正本ではないため、文書・コード・診断メッセージから参照しません。
 
@@ -159,13 +159,13 @@ make generate && git diff --exit-code
 | `cli/spec/cli.hozo`、`apps/*/spec/*.hozo` | `<クレート>/src/generated/**`（Rust） | `tools/selfgen`（`make generate`） |
 
 - **`tools/selfgen` の安全な上書き手順**: 現在のソースで一時 `hozoc` と必要プラグイン WASM をビルドし、一時ディレクトリへ生成 → Go プロジェクトは `go vet` と `go build -overlay` でコンパイル成功を検証してから実出力先へ反映します（手書き混在ディレクトリ `plugins/language/go/ir` は `.hozoc-outputs.json` 記載分のみ更新）。Rust 再構築クレート（`src/generated`）は `hozoc-old` 自身が import しないためそのまま反映し、`make build` でコンパイルを検証します。
-- **生成は不動点**: `make generate` を 2 回続けて実行しても差分は出ません。生成物の形が変わる変更で `make generate` が止まった場合は issue #267 を参照してください。`main/internal/gen/` が壊れた場合は git で戻してからやり直します。
+- **生成は不動点**: `make generate` を 2 回続けて実行しても差分は出ません。生成物の形が変わる変更で `make generate` が止まった場合は issue #735 を参照してください。`main/internal/gen/` が壊れた場合は git で戻してからやり直します。
 
 ### CI（`.github/workflows/ci.yml`）
 
 - **`go` ジョブ**: 各 Go モジュールに `GOWORK=off` で `make build` / `make vet` / `make test` を実行、Rust クレートに対し `cargo fmt --check`・`cargo clippy --locked --all-targets -- -D warnings`・`RUSTFLAGS="-D warnings" cargo test --locked`・`apps/*` の `wasm32-unknown-unknown` ビルドを実行、最後に `make generate && git diff --exit-code` で生成物一致を確認します。
 - **`secretlint` ジョブ**: `tools/secretlint/` 固定設定で全ファイルを検査します。
-- `hozoc tests --coverage` の CI 組み込みは Rust 版 `hozoc` 完成後に有効化します（作業: #260）。
+- `hozoc tests --coverage` の CI 組み込みは Rust 版 `hozoc` 完成後に有効化します（作業: #742）。
 
 ---
 
@@ -190,7 +190,7 @@ make generate && git diff --exit-code
 - **テストを飛ばさない・ゆるめない**: 失敗時は原因を修正します。`t.Skip` や期待値緩和は禁止です（唯一の例外は `tests/samples/README.md`「飛ばす条件」の未実装プラグイン・未対応版スキップのみ）。
 - **検出力の確認**:
   1. **先に落ちるのを見る**: 実装前にテストを書き、求める振る舞いの不在で落ちることを確認する。
-  2. **壊して落ちるのを見る**: 実装後に振る舞いを 1 つずつ意図的に壊してテストが落ちることを確認し、戻してから PR 本文へ確認内容を記す（Hozo 生成の単体テスト口がコンパイルで網羅保証する部分は省略可、手書き `then` と口外テストは必須。変異テスト自動化は未決: #559）。
+  2. **壊して落ちるのを見る**: 実装後に振る舞いを 1 つずつ意図的に壊してテストが落ちることを確認し、戻してから PR 本文へ確認内容を記す（Hozo 生成の単体テスト口がコンパイルで網羅保証する部分は省略可、手書き `then` と口外テストは必須。変異テスト自動化は未決: #742）。
 - **規則テスト（`main/tests/rules/<エラーコード>/`）**: 各規則に `ok_*.hozo` と `ng_*.hozo` を置き、診断行末に `// ERROR: <コード>` / `// WARN: <コード>` を書きます。`TestRules` が一時プロジェクトで `hozoc-old build --no-emit --format json` の診断集合を厳密比較します。Rust 側（`apps/analyzer/tests/rules.rs`）は `passing!` 一覧の規則ごとに `hozo.analyzer.parse` を直接検証します。
 - **コーパスとゴールデン（`main/tests/corpus/<名前>/`）**: `design`・`state`・`units`・`view`・`model`・`calls` の各コーパスで `check.txt` / `emit/` ゴールデンと生成 Go の `go vet`、および `hozoc build --no-emit` と LSP `publishDiagnostics` の一致を検証します。ゴールデン更新は対象モジュールで `go test ./... -update` を実行し、差分を仕様に照らしてレビューします。
 - **文書とコードの一致**:
@@ -199,7 +199,7 @@ make generate && git diff --exit-code
   - 予約語・核の型 14 語と `main/spec/grammar.hozo` の一致（`main/internal/syntax/token`）
   - パッケージ依存表・`go.mod`・`Makefile` 一致（`tests/deps_test.go`）
   - ADR 全持ち主検査・番号・参照整合（`tests/decisions_test.go`）
-  - 未自動化: 文書間の見出し参照チェック（未決: #263）、`README.md` / `README.ja.md` のコード検査と日英一致（未決: #144）
+  - 未自動化: `README.md` / `README.ja.md` のコード検査と日英一致（未決: #742）
 - **環境からの独立と WASM ビルド**: 実行ファイル起動テストでは `HOME` と `HOZO_PLUGIN_PATH` を明示分離します。`app` / `project` / `lsp` のテストは WASM にせものプラグイン（`main/internal/fakeplugin`、サンドボックス越しの設定読込はテスト専用の `plugin.MountForTest` のみ許可）を使います。`.wasm` はコミットせず、テストの `TestMain` や `make generate` が `GOOS=wasip1 GOARCH=wasm go build` でオンデマンドビルドします（手動ビルドは `make plugins`）。
 - **プラグイン統合テスト**: 各プラグインは `main/hozotest` で `View` / `Spec` を生成し、`requirements_test.go` で自身の要求と言語非依存契約の全ケースを網羅します（全 fixture / 振る舞いテストの紐づけを `TestEveryFixtureIsRequired` / `TestEveryBehaviorIsRequired` で検証）。
 - **トランスパイラのテスト先行とサンプル（`tests/samples/`）**: 実装前に仕様と手書き期待出力のバイト一致テストを用意し、実装出力で期待出力を機械上書きしません。サンプルの配置・`sample.json`・スキップ条件の詳細は `tests/samples/README.md` を参照してください。
@@ -216,7 +216,7 @@ make generate && git diff --exit-code
 
 | 持ち主 | 決めているもの | 置き場 |
 |---|---|---|
-| `main` | 現行 Go 版 `hozoc-old` の設定・診断・プラグイン実行・トランスパイル・テスト照合・CLI・LSP・仕様記述（`proc` 等の行き先は未決: #585） | `main/spec/decisions/` |
+| `main` | 現行 Go 版 `hozoc-old` の設定・診断・プラグイン実行・トランスパイル・テスト照合・CLI・LSP・仕様記述（`proc` 等の行き先は未決: #735） | `main/spec/decisions/` |
 | `repo` | リポジトリ全体（CI・テスト方針・サンプル・文書/ADR 規約・モジュール構成・進め方・価値と要件・仕様の書き方指針） | `spec/decisions/` |
 | `language` | 言語仕様（構文・解決・型・検査）、本体〜プラグイン契約（IR・View・マニフェスト・プロトコル・SDK・プラグイン原則・テスト規約） | `plugins/language/spec/decisions/` |
 | `go`、`rust` | 各言語基底トランスパイラの出力形 | `plugins/<名前>/spec/decisions/` |

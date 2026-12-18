@@ -40,7 +40,7 @@ func (o *ops) Build(ctx context.Context, in BuildInput) (compiler.BuildResult, e
 }
 
 // WriteOrPreview は --no-emit の付いていない build: --dry-run なら、書き出す予定を見る。そうでなければ、書き出す。
-// build の、二つ目の分かれ道。二つのフラグを、一つの分類（verify、preview、write）にまとめる書き直しは、#136。
+// build の、二つ目の分かれ道。二つのフラグを、一つの分類（verify、preview、write）にまとめる書き直しは、#735。
 //
 // 引数:
 //   - in: コマンドの入力

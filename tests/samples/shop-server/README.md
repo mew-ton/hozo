@@ -20,8 +20,8 @@
 ### Rust の現在の出力範囲
 
 - `type`（Rust 予約語回避のため `gen/rust/type_`）と `store`（`gen/rust/store`）のみ出力し、`store` の状態実装は `app-rust/store.rs` の `Memory` が担います。
-- `server`（本体ありデコレータ `@audited`）と `client`（`ambient`）は Rust 基底未対応のため対象外（未決: #427）。
-- `store` の HTTP 結合テスト口なし（未決: #345）、同一名前空間の複数単位結合サンプルなし（未決: #379）。
+- `server`（本体ありデコレータ `@audited`）と `client`（`ambient`）は Rust 基底未対応のため対象外（未決: #740）。
+- `store` の HTTP 結合テスト口なし（未決: #742）、同一名前空間の複数単位結合サンプルなし（未決: #743）。
 
 ## サンプル内プラグイン `go-ratelimit`
 

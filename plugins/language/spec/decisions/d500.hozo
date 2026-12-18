@@ -19,7 +19,7 @@ namespace hozo.decisions.language {
      * - `catch (e by list)`、`catch (e by nullable)` は、MATCH_REQ7: 受けた例外の `match` に書ける分類は、例外の分類だけ
      *   （`main/spec/check.hozo`「分類」の「例外の分類」）。
      * - `single` は、分類の名前にならない（同じ名前の型と分類は、宣言できない: RES_REQ7）ので、`match (x by single)` と
-     *   `catch (e by single)` は、名前の解決の診断になる。どのコードかは、未決: #646。
+     *   `catch (e by single)` は、名前の解決の診断になる。どのコードかは、未決: #733。
      *
      * @adr.context `main/spec/grammar.hozo`「型」は、`match` の `by` の後ろの `single` を、構文エラー（SYN_REQ3）と決めていた。
      *   `single` は、予約語ではなく、はじめから宣言されている型の名前で、字句としては、ふつうの名前（決定 LANG_ADR259）。`by` の

@@ -249,7 +249,7 @@ namespace hozo.decisions.analyzer {
      * - **解決する名前**は、葉 `uses` が、木一つから取り出す: 型の式の名前、`extends` の後ろの名前、union の名前だけの
      *   メンバー。核の型と形の名前は、入らない。
      * - **探し方**は、葉 `lookup` が持ち、結果は、分類 `Outcome` の五つ: 宣言を指す（`Found`）、見つからない（`Missing`）、
-     *   名前空間でも宣言でもある所を通る（`Ambiguous`）（未決: #662）、名前空間を指す（`Namespace`）、宣言の先を辿る（`Member`: 最後の要素の前までが、宣言を指す）。
+     *   名前空間でも宣言でもある所を通る（`Ambiguous`）（未決: #734）、名前空間を指す（`Namespace`）、宣言の先を辿る（`Member`: 最後の要素の前までが、宣言を指す）。
      *   - 修飾しない名前は、書いた所の名前空間の宣言。なければ、ファイルの直下の宣言。外側の名前空間の宣言は、探さない。
      *   - 修飾した名前は、最後の要素の前までが、名前空間の名前で、いちばん外側から読む。書いた所の名前空間からの、相対の
      *     名前は、ない。
@@ -260,7 +260,7 @@ namespace hozo.decisions.analyzer {
      *   - `Member` の、最後の要素の前までが指す宣言は、名前そのものと同じに探す。
      *   - 二つ以上のケースに当たる名前は、`Ambiguous`、`Found`、`Namespace`、`Member`、`Missing` の順で、最初に当たるもの。
      *     `Missing` は、ほかの、どれでもない名前。
-     * - **診断**は、`Missing` が `RES_REQ1`、`Ambiguous` が `RES_REQ2`。位置は、書いた名前の字句（未決: #663）。`Namespace`（未決: #664）と `Member` は、診断にも、
+     * - **診断**は、`Missing` が `RES_REQ1`、`Ambiguous` が `RES_REQ2`。位置は、書いた名前の字句（未決: #734）。`Namespace`（未決: #734）と `Member` は、診断にも、
      *   参照にも、ならない。
      * - **木と名前空間**: 配線は、宣言の木に、ファイルと名前空間を添えて運ぶ（`Placed`）。op `hozo.analyzer.trees` が返すのは、
      *   木だけ。
@@ -305,7 +305,7 @@ namespace hozo.decisions.analyzer {
      *   引数に数えず、節に書いた `next` は、解決する。
      * - **修飾した名前の、先頭の要素**一つだけが、名前空間の名前でもあり、宣言の名前でもあるとき（ファイルの直下の
      *   `decorator error` と、`namespace error` があるときの `error.Severity`）は、`Ambiguous` にせず、名前空間として読む
-     *   （未決: #662）。二つ目の要素から先は、決定 ANALYZER_ADR13 のとおり、`Ambiguous`。
+     *   （未決: #734）。二つ目の要素から先は、決定 ANALYZER_ADR13 のとおり、`Ambiguous`。
      * - **デコレータのタグ**（`.` を含む名前のタグ。`@adr.context 文章`）の名前は、説明のコメントの字句の中の、名前の部分を、
      *   字句一つ（`Token`: 文字の並びと、位置）にする。診断と参照の位置は、その名前。文章のないタグ（構文の誤り）と、
      *   デコレータを付けられない所（union のアーム）のコメントのタグは、解決しない。
@@ -324,8 +324,8 @@ namespace hozo.decisions.analyzer {
      *   （`table.zap`）は、診断にならない（今の実装は、`RES_REQ3`）。効果の宛先の操作は、文法が `post`、`put`、`delete` に
      *   限る（`SYN_REQ3`。今の実装も同じ）。ほかの名前空間の状態を宛先にした効果と `read` も、参照になる
      *   （今の実装は、`RES_REQ5`）。タグが指すデコレータを、説明のコメントに書けるか（`DEC_REQ25`）も、確かめない。
-     *   解決しない名前は、五つ: `bind` の `to` の後ろの、名前空間の名前（`BindDecl.target`。未決: #666）、デコレータの適用の引数に書いた
-     *   名前（`ArgValue.Terms`。未決: #667）、遷移と行のケースの名前（`Transition.before`、`Transition.after`、`BuiltinEffect.row`）、
+     *   解決しない名前は、五つ: `bind` の `to` の後ろの、名前空間の名前（`BindDecl.target`。未決: #734）、デコレータの適用の引数に書いた
+     *   名前（`ArgValue.Terms`。未決: #734）、遷移と行のケースの名前（`Transition.before`、`Transition.after`、`BuiltinEffect.row`）、
      *   絞り込みのケースの名前（`TypeExpr.cases`）、配線の本体の中の名前。説明のコメントの、言語のタグ（`@throws`、`@see`）の
      *   名前も、解決しない（今の実装は、`DOC_REQ1`）。
      * @adr.alternative 位置の種類ごとに、名前を取り出す葉と、探す葉を持つ（例: 節の名前の葉、デコレータの名前の葉）: 探し方は、

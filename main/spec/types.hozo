@@ -12,7 +12,7 @@ namespace hozo.types {
      *
      * @spec.rule 式専用の 4 型（IR `Type` にはならない）: `none` の型（全 `optional` に渡せる）、レコードリテラルの型（model 照合で確定）、「値がない」（void op・効果・デコレータ本体の `next()`）、「返らない」（`never` 戻り値 op・`throw`・全アーム返らない `match`。任意型の `return` に置けるが `val`/`=`/`collect` 不可、文位置はブロック末尾のみ `WIRE_REQ2`/`WIRE_REQ9`）
      * @spec.rule `never`: 値が 0 個の型。記述可は 4 箇所のみ: 戻り値、`override f: never;`、`classify C of never`、`case of never`
-     * @spec.rule `unknown`: 形を知らない値の型。`ambient` 型とその並び以外すべてを受け、渡せる先は `unknown` のみ。フィールド参照不可（`RES_REQ3`）・`for` 不可（`TYPE_REQ16`）。`scalar` 元・値分類対象・`union(arms)` アームには記述不可（`TYPE_REQ20`、性質ベース化は作業 #261、一般アプリでの扱いは未決: #149）
+     * @spec.rule `unknown`: 形を知らない値の型。`ambient` 型とその並び以外すべてを受け、渡せる先は `unknown` のみ。フィールド参照不可（`RES_REQ3`）・`for` 不可（`TYPE_REQ16`）。`scalar` 元・値分類対象・`union(arms)` アームには記述不可（`TYPE_REQ20`、性質ベース化は作業 #736、一般アプリでの扱いは未決: #736）
      * @spec.rule `ambient` の型（`ambient scalar`）: 受け渡し専用の固有型（`extends` は別 `ambient` 型のみ、`TYPE_REQ9`）。`model` フィールド・インデックス値・`state`・`union(arms)` アーム・例外引数・値分類対象には入れ子 `T?`/`T[]` 内含め記述不可（`TYPE_REQ24`）。標準分類 `nullable`/`list` での分岐は可
      * @spec.rule 絞り込み型 `T on C.K1 | C.K2`（IR `case(C, Ks, T)`）: 検査用情報で出力言語では `T`。ケースは同一の値/op 分類 `C` で重複不可、`T` は `C` 対象型に渡せること（違反 `TYPE_REQ12`）。`optional`/`array` 内は `nullable<T on C.K>` / `list<T on C.K>` で表記
      * @spec.rule リテラル型: 文字列・整数・小数・真偽の 4 種（`duration` リテラルは式専用）。対応核型は `string`/`int`/`float`/`boolean`/`duration`。`scalar` 元には不可（`TYPE_REQ9`）。同一 `union(arms)` 内の重複リテラル型アームは `UNION_REQ2`。リテラル型分類は閉じた型（`boolean`・`union(arms)`）のみ（`CLS_REQ11`）
@@ -61,7 +61,7 @@ namespace hozo.types {
      *
      * @spec.rule 絞り込める型 S→T（違反 `CLS_REQ6`）: (1) T→S が互換、または (2) S（`optional` 除去後）が `union(arms)` で T がそのいずれかのアーム型と等しい。リテラル型 T は S が閉じた型であること（`CLS_REQ11`）
      * @spec.rule 型で決まる絞り込み（`CaseTyping.by`）: `presence`（`S = optional(T)`）、`variant`（S が `union(arms)` で T がアーム型）、`literal`（S の `optional` 除去後が `boolean` で T が `true`/`false`）。それ以外は `predicate`。`as else` は `by: "else"`、`as none` は `by: "none"`。残りのケース/`as none` での型は `variant` かつ残りアーム 1 個のときのみそのアーム型、他は S のまま
-     * @spec.rule `match` アーム内の対象型（外型 X、受けるケース列 Ks、先勝ち）: (1) 標準分類は `by nullable` の `Some` のみで `optional(T)`→`T`、他は X。(2) 状態分類は全ケースが同一 `as` 型 T なら T（X→T なら X）。(3) 値/op 分類は `case(C, Ks, B)`（X の絞り込み除去後を X' とし、2 ケース以上の `else` は X'、全ケース同一 `as` 型 T なら T（X'→T なら X'、T 自身が絞り込み型ならそのまま T）、他は X'）。前分類の絞り込みは引き継がない（同時保持は未決: #269）。対象 `Atom` とその長いパスへ適用（リテラル・`bind` 位置除く）、`Match.arms[].narrowed` へ記録
+     * @spec.rule `match` アーム内の対象型（外型 X、受けるケース列 Ks、先勝ち）: (1) 標準分類は `by nullable` の `Some` のみで `optional(T)`→`T`、他は X。(2) 状態分類は全ケースが同一 `as` 型 T なら T（X→T なら X）。(3) 値/op 分類は `case(C, Ks, B)`（X の絞り込み除去後を X' とし、2 ケース以上の `else` は X'、全ケース同一 `as` 型 T なら T（X'→T なら X'、T 自身が絞り込み型ならそのまま T）、他は X'）。前分類の絞り込みは引き継がない（同時保持は未決: #736）。対象 `Atom` とその長いパスへ適用（リテラル・`bind` 位置除く）、`Match.arms[].narrowed` へ記録
      * @spec.rule ケースが分かっている値: `case(C, Ks, ...)` 型を持つ値のみ（行またぎ追跡はしない）。ネスト `match` では内側絞り込みを重ねる
      */
     @spec.follows(hozo.check.CheckSpec.Classifications)

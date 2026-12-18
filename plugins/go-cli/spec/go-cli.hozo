@@ -71,7 +71,7 @@ namespace hozo.gocli {
      * - 値を取らないフラグかどうかは、補助が、実行時に、読む先の Go の型が真偽値（か、そのポインタ）かどうかで見る。残りを受け取るかどうかは、
      *   補助が、実行時に、読む先がスライスかどうかで見る。
      * - 値の変換: int は strconv.ParseInt(v, 10, 64)、float は ParseFloat、boolean は ParseBool。scalar は、元の型で変換してから、
-     *   scalar の型にする（読む綴りを約束でそろえるか: 未決: #526）。
+     *   scalar の型にする（読む綴りを約束でそろえるか: 未決: #738）。
      * - 値が与えられず、@cli.required も @cli.default もないフィールドは、読む先に何も書かない（Go の零値のまま）。
      * - 解釈した入力の制約を確かめる。入力が Validate を持つかどうかで、出すコードを変えない: 入力を持つどのコマンドにも、同じ補助の
      *   呼び出しを出し、補助が、実行時に、入力が Validate() error を持つかを見る（持たなければ、確かめるものがない）。違反のメッセージは、
@@ -128,7 +128,7 @@ namespace hozo.gocli {
      * JSONPresenter（既定の表示）:
      *
      * - Present: result を json.MarshalIndent(result, "", "  ") で標準出力に。nil なら、何も出さない。値の JSON の形は、Go の型から encoding/json が決める
-     *   （cli.contracts.Run.Outcome が言う language.contracts.Base.JSON の形に合わせるのは、未決: #294）。
+     *   （cli.contracts.Run.Outcome が言う language.contracts.Base.JSON の形に合わせるのは、未決: #739）。
      * - PresentError: Name があれば {"error": "<Name>", "value": <Value>}（Value が nil なら value を省く）を、なければ
      *   {"error": "<Err.Error()>"} を標準エラーに。
      */
