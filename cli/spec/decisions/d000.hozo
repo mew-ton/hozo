@@ -1,9 +1,9 @@
-// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR11。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR12。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.hozoc {
-  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR11。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
+  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR12。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
   export classify Decision000 of never {
     /**
      * コマンドライン（`cli/`）の要求のコード（`CLI_REQ` と番号）は、語彙のプラグイン `cli`（`plugins/cli/spec/requirements.hozo`）の
@@ -146,5 +146,22 @@ namespace hozo.decisions.hozoc {
     @adr.amends(Decision000.CLI_ADR10)
     @adr.proposed
     CLI_ADR11;
+
+    /**
+     * `hozoc` CLI の各コマンドに対するユースケースは、コード生成対象（`hozo.cli`）とは分離した概念層として
+     * `cli/spec/usecases/` 配下に機能単位のファイル（`build`・`lint`・`tests`・`lsp`・`mcp`・`ide`・`import` と共通型 `common`）で定義する。
+     *
+     * - **名前空間**: 共通型は `hozo.usecases.cli`、各機能は `hozo.usecases.cli.<機能>` とし、`[[emit]]` の対象（`hozo.cli` とその子孫）から外す。
+     * - **担い手**: CI で守る・AI に実行させる行為も主語はプロダクトをつくる人であるため、ルート `spec/usecases.hozo` の `hozo.usecases.Actor.Builder` を `[hozo].projects` 経由で共有する。
+     * - **概念型**: コマンド入出力の概念は形を仕様に書かない `ambient scalar` で定義し、具体的なフラグや型は各実装段で `hozo.cli` へ具体化する。
+     *
+     * @adr.context `cli/spec/cli.hozo` は現在段 1 の `build --no-emit` のみを生成対象として定義しており、CLI 全体のゴールとなるコマンド群のユースケースが揃っていなかった。
+     *   また、全コマンドのユースケースを 1 ファイルへ集約すると肥大化しやすく、生成対象の `hozo.cli` へ未実装コマンドを直接置くと Rust のビルド・生成物検証を壊す。
+     * @adr.consequence `cli/src/generated/` を変えずに未実装コマンドを含む CLI 全体のユースケースを機能単位で見通せ、ルート仕様の `Actor.Builder` と一貫した主語で整理できる。
+     * @adr.alternative 1 つの `cli/spec/usecases.hozo` に全コマンドをまとめる: コマンド数が増えるほど 1 ファイルが肥大化し、機能単位の変更見通しが落ちる
+     * @adr.alternative CLI 固有の複数アクター（人・AI・CI）を新設する: CI で守る行為も主語は同じプロダクト開発者であり、担い手が過剰に分裂する
+     */
+    @adr.proposed
+    CLI_ADR12;
   }
 }

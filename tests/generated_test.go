@@ -134,7 +134,7 @@ func TestGeneratedRustProjectsUpToDate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var specs []string
+	specs := []string{"spec"}
 	for _, project := range rustProjects {
 		specs = append(specs, project+"/spec")
 	}

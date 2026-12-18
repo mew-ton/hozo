@@ -1,0 +1,16 @@
+// `hozoc lsp` コマンドのユースケース（概念水準。コード生成しない）。
+
+/** `hozoc lsp`（言語サーバー）のユースケース */
+namespace hozo.usecases.cli.lsp {
+  /**
+   * 言語サーバーを起動する: エディタから仕様を編集・閲覧する際に、
+   * リアルタイムの診断・定義ジャンプ・ホバー・補完などの支援を提供する。
+   *
+   * @param workspace 対象の Hozo プロジェクト
+   * @returns 言語サーバーのセッション
+   */
+  @prd.usecase.of(hozo.usecases.Actor.Builder)
+  @prd.satisfies(hozo.spec.Principle.SingleSourceAndValue, hozo.spec.Principle.ModelFirst)
+  @adr.decided(hozo.decisions.hozoc.Decision000.CLI_ADR12)
+  export fn serveLanguage(workspace: hozo.usecases.cli.Workspace): hozo.usecases.cli.Session;
+}

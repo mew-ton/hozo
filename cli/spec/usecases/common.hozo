@@ -1,0 +1,35 @@
+// CLI 各コマンドのユースケースが共有する概念型（コード生成しない）。
+// 担い手はルート仕様 `hozo.usecases.Actor.Builder` を共有する。
+
+/** CLI 各コマンドのユースケースが共有する概念型 */
+namespace hozo.usecases.cli {
+  /** 対象の Hozo プロジェクト（作業ディレクトリ・設定・仕様ファイル群・プラグイン設定） */
+  export ambient scalar Workspace;
+
+  /** 検査や Lint で得た診断結果（error・warning・設計上の指摘） */
+  export ambient scalar Diagnostics;
+
+  /** 書き出さずに確認する生成予定ファイルと変更内容 */
+  export ambient scalar OutputPlan;
+
+  /** 仕様から書き出したコードの骨格・必須テストの口・テスト対応表 */
+  export ambient scalar GeneratedFiles;
+
+  /** プロジェクト側のテスト実行で採取したカバレッジ情報 */
+  export ambient scalar Coverage;
+
+  /** 必須テストの対応表とカバレッジを突き合わせた実行確認結果 */
+  export ambient scalar TestReport;
+
+  /** 標準入出力やローカルポートで継続動作するサーバーのセッション */
+  export ambient scalar Session;
+
+  /** 取り込み対象となる既存プロダクトのコードや文書 */
+  export ambient scalar ExistingSource;
+
+  /** 既存プロダクトから抽出して取り込んだ仕様 */
+  export ambient scalar ImportedSpec;
+
+  /** 仕様の構造・依存関係・矛盾・抜け漏れを分析した結果 */
+  export ambient scalar AnalysisReport;
+}
