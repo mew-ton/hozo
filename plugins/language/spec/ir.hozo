@@ -131,6 +131,8 @@ namespace language.ir {
     binds: Bind[];
     /** 設定の projects で読んだ、別のプロジェクト（設定に書いた順。相手が読んでいる相手は、その後ろ） */
     projects: Project[];
+    /** 語彙の持ち主のプロジェクト（main/spec/config.hozo「型の置き場」）。プラグインの名前の辞書順。なければ [] */
+    vocabularyOwners: VocabularyOwner[];
   }
 
   /** 設定の projects で読んだ、別のプロジェクト一つ（plugins/language/spec/ir-spec.hozo「Program」の Project） */
@@ -140,6 +142,16 @@ namespace language.ir {
     /** 読む側の設定の projects に、書いてあるか。偽なら、相手が読んでいる相手 */
     direct: boolean;
     /** 相手の、名前空間ごとの単位の設定。out と dir は、読む側のルートからの相対パス */
+    namespaces: NamespaceConfigs;
+  }
+
+  /** 読み込んだ語彙のプラグインのうち、ディレクトリに hozo.toml を持つもの一つ。その hozo.toml のプロジェクトが、語彙の宣言の持ち主 */
+  export model VocabularyOwner {
+    /** プラグインの名前 */
+    plugin: string;
+    /** プラグインのディレクトリ。読む側のルートからの相対パス */
+    dir: string;
+    /** 持ち主の、名前空間ごとの単位の設定。名前空間は、このプラグインの語彙が宣言するものだけ。out と dir は、読む側のルートからの相対パス */
     namespaces: NamespaceConfigs;
   }
 

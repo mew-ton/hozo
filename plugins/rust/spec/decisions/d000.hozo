@@ -134,6 +134,9 @@ namespace hozo.decisions.rust {
      * - **パス**: 置き場の単位のオプション `source_dir` は、相手のルートからの相対パスなので、`Program.projects[i].dir` とつないで、
      *   読む側のルートからのパスにする。その後は、同じプロジェクトの、別の名前空間の型と、同じ決まり（決定 RUST_ADR5）: クレートは、
      *   `source_dir` の場所ごとに一つで、読む側の出力と同じ場所なら `crate::…`、違う場所なら、置き場の単位のオプション `crate` で始める。
+     * - **語彙の持ち主**: 語彙の宣言の型の置き場が、語彙の持ち主のプロジェクトの単位（決定 LANG_ADR506。`Program.vocabularyOwners[i]`）
+     *   なら、`Program.vocabularyOwners[i].namespaces[M]` と `Program.vocabularyOwners[i].dir` を、上の二つの `Program.projects[i]` の
+     *   代わりに使う。
      *
      * ```toml
      * # ../common/hozo.toml（相手）

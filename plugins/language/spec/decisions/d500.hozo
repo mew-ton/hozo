@@ -122,5 +122,56 @@ namespace hozo.decisions.language {
      */
     @adr.proposed
     LANG_ADR505;
+
+    /**
+     * 語彙の宣言の型は、持ち主が出力する。持ち主は、語彙を配るプラグインのディレクトリにある `hozo.toml` のプロジェクト
+     *
+     * 基底 `B` の単位から見た、語彙の名前空間 `M` の型の置き場（`main/spec/config.hozo`「型の置き場」）は、次の順で決まる。
+     *
+     * 1. 自プロジェクトの単位が、基底 `B` で `M` を出力していれば、その単位（今までと同じ）。
+     * 2. なければ、語彙の持ち主のプロジェクトで、基底 `B` で `M` を出力する、設定の順で最初の単位。
+     * 3. どちらもなければ、`CFG_REQ15`。
+     *
+     * hozoc は、持ち主の `hozo.toml` の設定（単位とその基底）だけを読み、IR の `Program.vocabularyOwners` に置く。持ち主の仕様
+     * （`sources`）と `projects` は読まない。持ち主の設定に error があれば、持ち主として使わない。
+     *
+     * ```toml
+     * # plugins/language/hozo.toml（語彙 language.ir の持ち主）
+     * [options.rust]
+     * crate      = "hozo_ir"
+     * source_dir = "rust/src"
+     *
+     * [[emit]]
+     * namespace   = "language.ir"
+     * transpilers = ["rust"]
+     * out         = "rust/src/generated"
+     * ```
+     *
+     * ```toml
+     * # apps/analyzer/hozo.toml（language.ir の単位を書かない。型は hozo_ir::generated::Program を指す）
+     * [hozo]
+     * plugin_dirs  = ["../../plugins"]
+     * vocabularies = ["design", "language"]
+     * ```
+     *
+     * @adr.context 語彙の宣言は、どのプロジェクトの `sources` にもないので、`[hozo].projects` で読んだ宣言（決定 LANG_ADR404）と違い、
+     *   型の置き場は、読む側の単位だけだった。同じ語彙の型を使うプロジェクトは、それぞれ自分で出力し、同じ型が、プロジェクトごとの別の
+     *   型になった。作り直す hozoc のツールは、それぞれ単体で `wasm32-unknown-unknown` にビルドし、まとめて一つの CLI にもリンクする
+     *   （決定 REPO_ADR166）。IR の型（`language.ir`）を、ツールごとに別の型として持つと、まとめた CLI の中で、IR を渡すたびに変換が要る。
+     * @adr.consequence 語彙の型は、持ち主の出力の一つになり、読むプロジェクトの出力は、どれもそれを指す。単体でビルドするときも、
+     *   まとめてリンクするときも、型は同じ一つ。持ち主が出力していない基底では、読む側が、今までどおり自分で出力する。
+     *   読む側が、持ち主と同じ基底で自分でも出力すれば、読む側の出力を使う（重ねて出力しても、断らない）。基底は、持ち主の型を、
+     *   別のプロジェクトの型と同じに指す（Rust は、決定 RUST_ADR84）。
+     * @adr.alternative 読む側の各プロジェクトが、語彙の名前空間を自分で出力する（今までの形）: 同じ型が、読むプロジェクトの数だけ
+     *   別の型になり、まとめてリンクしたプログラムの中で、そのまま渡せない
+     * @adr.alternative 持ち主のプロジェクトを、読む側の `[hozo].projects` に書かせ、その `sources` に語彙のファイルを足す: 同じ宣言を、
+     *   語彙と `sources` の二か所から読むことになり、名前が重なる（`RES_REQ6`）
+     * @adr.alternative 持ち主を、`[hozo].projects` と同じに、仕様まで解析する: 持ち主の `projects` が読む側を読むと、循環する。型の置き場に
+     *   要るのは、単位の設定だけ
+     * @adr.alternative 持ち主が出力していない基底でも、読む側の出力を認めず、断る: 持ち主の `hozo.toml` を変えられない読む側（配布された
+     *   プラグインを使う人）が、その基底で語彙の型を使えなくなる
+     */
+    @adr.proposed
+    LANG_ADR506;
   }
 }
