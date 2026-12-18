@@ -1,4 +1,4 @@
-# 作り直す hozoc の、IR 生成のツールのクレート（決定 REPO_ADR140）
+# Rust 版 hozoc の IR 生成クレート
 [package]
 name = "hozo-analyzer"
 version = "0.0.0"
@@ -7,10 +7,10 @@ publish = false
 
 [dependencies]
 hozo-common = { path = "../common" }
-# 生成したコードが使うクレート（plugins/rust/spec/rust.hozo）。serde は、JSON の読み書きの impl が、名前を書く
+# 生成コードが参照するランタイムと serde
 hozo-runtime = { path = "../../plugins/rust/runtime" }
 serde = "1"
 
 [dev-dependencies]
-# 規則ごとのテスト（tests/rules.rs）が、読む語彙のファイルを、設定のツールに選ばせる
+# 規則テストでの語彙選択用
 hozo-config = { path = "../config" }

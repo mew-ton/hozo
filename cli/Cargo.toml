@@ -1,4 +1,4 @@
-# 作り直す hozoc の、コマンドラインのクレート（決定 REPO_ADR140）。実行ファイル hozoc を作る
+# Rust 版 hozoc CLI クレート
 [package]
 name = "hozoc"
 version = "0.0.0"
@@ -9,8 +9,8 @@ publish = false
 hozo-analyzer = { path = "../apps/analyzer" }
 hozo-common = { path = "../apps/common" }
 hozo-config = { path = "../apps/config" }
-# 生成したコードが使うクレート（plugins/rust/spec/rust.hozo）。serde は、JSON の読み書きの impl が、名前を書く
+# 生成コードが参照するランタイムと serde
 hozo-runtime = { path = "../plugins/rust/runtime" }
 serde = "1"
-# 設定の sources の glob を、パスに照らす
+# sources の glob 照合用
 glob = "0.3"

@@ -1,18 +1,12 @@
-# 語彙のプラグイン db 自身の要求（spec/requirements.hozo）と、決定の記録（spec/decisions/。置き場と番号の決まりは、リポジトリのルートの
-# CONTRIBUTING.md）。このディレクトリを、一つの Hozo のプロジェクトにする。語彙のファイル spec/db.hozo は、sources に並べない:
-# 語彙の名前空間は、仕様からは足せない（RES_REQ8）ので、vocabularies で読む
+# 語彙プラグイン db の要求と ADR（語彙自身は仕様から足せないため vocabularies で読む。RES_REQ8）
 [hozo]
 sources      = ["spec/requirements.hozo", "spec/decisions/**/*.hozo"]
 plugin_dirs  = [".."]
-# 自分の語彙 db（番号が一続きの約束 db.contracts.Storage と、要求の説明が名指しするデコレータ）と、design（決定を書く語彙 adr と、例外を要求に
-# 結ぶ prd.satisfies）と、language（例外に付ける @error）
 vocabularies = ["db", "design", "language"]
 
-# Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
 [options.go]
 module = "github.com/mew-ton/hozo/plugins/db"
 
-# 要求ごとの、テストの入れ物の口は go-design
 [[emit]]
 namespace   = "hozo.db"
 transpilers = ["go", "go-design"]

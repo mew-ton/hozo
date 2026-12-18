@@ -1,16 +1,12 @@
-# go-design 自身の要求（plugins/go-design/spec/go-design.hozo）。このディレクトリを、一つの Hozo のプロジェクトにする
+# プラグイン go-design の要求と ADR
 [hozo]
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = [".."]
-# デコレータ error（plugins/language/spec/error.hozo）を読む: 仕様を断る例外に付ける
 vocabularies = ["language"]
 
-# Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
 [options.go]
 module = "github.com/mew-ton/hozo/plugins/go-design"
 
-# 要求ごとの、テストの入れ物の口は go-design（自分自身）。要求は、go-design 自身の要求と、語彙 prd の、言語に依らない約束
-# （plugins/design/spec/prd.hozo の prd.contracts.RequirementTests と prd.contracts.FlowTests）
 [[emit]]
 namespace   = "hozo.godesign"
 transpilers = ["go", "go-design"]
