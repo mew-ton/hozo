@@ -1,13 +1,7 @@
-//! 段 2（葉 `headed`）: 名前空間の直下のコードを、宣言ごとに分け、宣言の、説明のコメント、頭、model、union、classify の本体の
-//! 要素を、判定の葉 `validHead` で確かめて読み、配線の本体のない宣言の木と、宣言の表にする。生成規則の持ち主は
-//! `main/spec/grammar.hozo`。
+//! 段 2（`headed`）: 宣言の頭と model・union・classify 本体の要素を読み、構文木と宣言表を作る。
 //!
-//! - 宣言の頭は、名前まで（[`declared_name`]）を読んでから、その後ろ（[`declared`]）を読む。名前まで読めた宣言は、`bind` を除き、
-//!   宣言の表に入る。
-//! - 誤りは、`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ4` の単位に閉じ込める: 判定が誤りを返した宣言は、木にならない。
-//!   誤りを返した、model、union、classify の本体の要素は、その要素だけが、木から欠ける。説明のコメントの誤りは、木には、出ない。
-//! - この中の読み方は、判定の葉も使う（`crate::valid`）: 判定は、単位の中の単位を、誤りを捨てる読み方（`Quiet`）で読む。
-//! - 配線の本体（op、例外、`decorator fn` の本体）は、読まずに、範囲のまま残す（段 3 が読む）。
+//! 名前まで読めた宣言は `bind` を除き宣言表に入れる。誤りは `ANALYZER_REQ4` の単位に閉じ込め、
+//! 配線の本体（op・例外・`decorator fn`）は未読の範囲のまま残す。
 
 use std::rc::Rc;
 
@@ -33,54 +27,42 @@ use crate::ranges::{chunks, kind, model_member, Chunk, Kind, ModelMember};
 use crate::scoped::Scoped;
 use crate::valid::{judge_comments, Calling, Judge, MemberKind, Unit};
 
-/// 段 2 の結果（`ambient` の型 `Headed`）: 段 1 の結果と、ファイルごとの、宣言の木と、宣言の表と、誤り。
+/// 段 2 の結果（`Headed`）。
 #[derive(Debug, Clone)]
 pub struct Headed {
     pub(crate) scoped: Scoped,
     pub(crate) files: Rc<[HeadedFile]>,
 }
 
-/// ファイル一つを、段 2 で読んだもの。
 #[derive(Debug)]
 pub(crate) struct HeadedFile {
     pub(crate) path: String,
-    /// 頭に誤りのなかった宣言。ファイルの直下の宣言が先で、その後ろに、名前空間ごとの宣言が、名前空間の始まりの順。その中は、
-    /// 書いた順
+    /// 頭に誤りのない宣言（ファイル直下、続いて名前空間の始まり順）。
     pub(crate) declarations: Vec<Pending>,
-    /// 宣言の表に入る宣言。並びは `declarations` と同じ決まり
     pub(crate) entries: Vec<Entry>,
-    /// 判定が返した誤り: 説明のコメントの中のタグの違反と、頭の誤り。書いた順
+    /// 説明コメントのタグ違反と宣言頭の誤り（書いた順）。
     pub(crate) mistakes: Vec<SyntaxError>,
 }
 
-/// 頭に誤りのなかった宣言一つ: 配線の本体のない木と、まだ読んでいない配線の本体。
 #[derive(Debug)]
 pub(crate) struct Pending {
-    /// 宣言のある名前空間の名前（`Scope.name`）
     pub(crate) namespace: String,
     pub(crate) tree: Tree,
-    /// 配線の本体を持てる宣言（op、例外、デコレータ）の範囲。ほかの宣言では、ない
+    /// 配線の本体を持てる宣言の未読範囲。
     pub(crate) body: Option<Chunk>,
 }
 
-/// 宣言の表の一行: 名前の読めた宣言一つ。
 #[derive(Debug, Clone)]
 pub(crate) struct Entry {
-    /// 宣言のあるファイルのパス
     pub(crate) file: String,
-    /// 宣言のある名前空間の名前（`Scope.name`）
     pub(crate) namespace: String,
-    /// 宣言の名前
     pub(crate) name: Token,
     pub(crate) kind: Kind,
-    /// デコレータの宣言の付け先の種類（[`targets`]）。デコレータの宣言でないか、付け先を持たないか、頭に誤りのある宣言では、ない:
-    /// どの宣言とも、付け先が重なるものとして比べる
+    /// デコレータ宣言の付け先（該当しないか頭に誤りがあれば `None`＝全宣言と重なる扱い）。
     pub(crate) targets: Option<Vec<String>>,
 }
 
-/// デコレータの宣言 `tree` の付け先の種類（RES_REQ6）: `decorator fn` は `op`。`for` の形は、
-/// `for` の後ろの種類で、`read fn` は `read`、`effect fn` は `effect`、分類のケースは、絞りによらず `case`。名前付きのデコレータと、
-/// ほかの宣言は、ない。
+/// デコレータ宣言の付け先種類（RES_REQ6）。
 fn targets(tree: &Tree) -> Option<Vec<String>> {
     match tree {
         Tree::Decorator(DecoratorDecl::Fn(_)) => Some(vec!["op".to_string()]),
@@ -97,14 +79,10 @@ fn targets(tree: &Tree) -> Option<Vec<String>> {
     }
 }
 
-// ---- 字句一つずつ ----
-
-/// フィールドの名前（`FieldName`）: 命名か、予約語。
 fn field_name<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {
     r.expect_kind(&[Lexeme::Ident, Lexeme::Word], "フィールドの名前")
 }
 
-/// 説明のコメントが、あれば、来る。
 fn doc_comment(r: &mut Reader<'_>) -> Checked<Option<Token>> {
     if lexeme(&r.look()?.text) == Lexeme::DocComment {
         return Ok(Some(r.bump()?.clone()));
@@ -112,14 +90,10 @@ fn doc_comment(r: &mut Reader<'_>) -> Checked<Option<Token>> {
     Ok(None)
 }
 
-/// 先頭が、並びの終わりか。先頭の字句そのものに誤りがあれば、その誤り。
 fn at_end(r: &Reader<'_>) -> Checked<bool> {
     Ok(r.look()?.text.is_empty())
 }
 
-// ---- 修飾と終端 ----
-
-/// 修飾は、説明のコメントだけ。
 fn described(modifiers: &Cursor) -> Checked<Modifiers> {
     let mut r = Reader::new(modifiers);
     let doc = doc_comment(&mut r)?;
@@ -131,7 +105,6 @@ fn described(modifiers: &Cursor) -> Checked<Modifiers> {
     })
 }
 
-/// 修飾は、説明のコメント、デコレータの適用の順。
 fn decorated(modifiers: &Cursor) -> Checked<Modifiers> {
     let mut r = Reader::new(modifiers);
     let doc = doc_comment(&mut r)?;
@@ -144,7 +117,6 @@ fn decorated(modifiers: &Cursor) -> Checked<Modifiers> {
     })
 }
 
-/// 修飾は、説明のコメント、デコレータの適用、`export` の順。
 fn exportable(modifiers: &Cursor) -> Checked<Modifiers> {
     let mut r = Reader::new(modifiers);
     let doc = doc_comment(&mut r)?;
@@ -162,26 +134,22 @@ fn exportable(modifiers: &Cursor) -> Checked<Modifiers> {
     })
 }
 
-/// 修飾は、ない。
 fn unmodified(modifiers: &Cursor) -> Checked {
     Reader::new(modifiers).done()
 }
 
-/// 終端は `;`。
 fn terminated(tail: &Cursor) -> Checked {
     let mut r = Reader::new(tail);
     r.expect(";")?;
     r.done()
 }
 
-/// 終端は `}`。
 fn closed(tail: &Cursor) -> Checked {
     let mut r = Reader::new(tail);
     r.expect("}")?;
     r.done()
 }
 
-/// 終端は、本体を持つ範囲 `chunk`（先端が `{` で終わる）では `}`、ほかは `;`。
 fn finished(chunk: &Chunk) -> Checked {
     let bodied = chunk
         .head
@@ -195,7 +163,6 @@ fn finished(chunk: &Chunk) -> Checked {
     }
 }
 
-/// 終端は、`;` か、`}` `;` の順。
 fn member_tail(tail: &Cursor) -> Checked {
     let mut r = Reader::new(tail);
     match r.look()?.text.as_str() {
@@ -211,11 +178,7 @@ fn member_tail(tail: &Cursor) -> Checked {
     r.done()
 }
 
-// ---- 宣言の名前 ----
-
-/// デコレータの宣言の名前: 命名か、`fn` でない予約語。`decorator` の直後の
-/// `fn` は、いつも、`decorator fn` の形の頭で、名前は、その次の字句（`decorator fn for model;` の名前は、`for`。`decorator fn();`
-/// は、名前の位置が `(` で、`decorator fn fn();` は、名前の位置が `fn` で、どちらも、順序の違反）。
+/// デコレータ名（`fn` 以外の予約語も可。`decorator` 直後の `fn` は常に `decorator fn` の先頭）。
 fn decorator_name<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {
     if r.look()?.text == "fn" {
         r.bump()?;
@@ -227,16 +190,7 @@ fn decorator_name<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {
     r.bump()
 }
 
-/// 宣言の名前: 宣言の種類ごとの、頭の語と、名前。先端の、名前までを読み、読んだ名前と、その後ろの位置を返す。
-///
-/// | 宣言の種類 | 名前まで |
-/// |---|---|
-/// | `Read`、`Effect` | 頭の語、`fn`、命名 |
-/// | `implicit` で始まる宣言（`Op`、`Read`、`Effect`、`Decorator`） | `implicit`、その後ろは、種類ごとの形 |
-/// | `AmbientScalar` | `ambient`、`scalar`、命名 |
-/// | `Decorator` | `decorator`、`fn`（省ける）、デコレータの宣言の名前 |
-/// | `Unknown` | 順序の違反。位置は、先端の、最初の字句 |
-/// | ほか（`Op` も: 頭の語が `fn`） | 頭の語、命名 |
+/// 宣言の種類ごとに頭の語と名前を読み、名前と残りの位置を返す。
 pub(crate) fn declared_name(declaration: &Chunk, of: Kind) -> Checked<Step> {
     let mut r = Reader::new(&declaration.head);
     if of != Kind::Unknown && r.is("implicit") {
@@ -270,23 +224,18 @@ pub(crate) fn declared_name(declaration: &Chunk, of: Kind) -> Checked<Step> {
     })
 }
 
-// ---- 宣言の、名前の後ろ ----
-
-/// 型の式が来て、並びが終わる。
 fn last_type(r: &mut Reader<'_>) -> Checked<TypeExpr> {
     let found = type_expr(r)?;
     r.done()?;
     Ok(found)
 }
 
-/// `:` と型が来て、並びが終わる。
 fn typed_rest(at: &Cursor) -> Checked<TypeExpr> {
     let mut r = Reader::new(at);
     r.expect(":")?;
     last_type(&mut r)
 }
 
-/// model の本体（`ModelBody`）の要素一つ。
 pub(crate) fn member(chunk: &Chunk) -> Checked<Member> {
     match model_member(chunk) {
         ModelMember::Override => {
@@ -349,8 +298,7 @@ pub(crate) fn member(chunk: &Chunk) -> Checked<Member> {
     }
 }
 
-/// 本体の要素ごとに、説明のコメントと、要素の頭の判定を求め、誤りのなかった要素を読んで並べる。`plain` は、デコレータを付けられ
-/// ない要素（union のメンバー）か。
+/// 本体要素ごとに判定を求め、誤りのない要素を並べる（`plain` はデコレータ不可の要素）。
 fn elements<T>(
     body: &[Chunk],
     of: MemberKind,
@@ -372,12 +320,10 @@ fn elements<T>(
     found
 }
 
-/// model の本体（`ModelBody`）。
 fn model_body(body: &[Chunk], judge: &mut dyn Judge) -> Vec<Member> {
     elements(body, MemberKind::Model, judge, |chunk, _| member(chunk))
 }
 
-/// `ModelDecl` の、名前の後ろ: `extends` と名前（省ける）、`{`。終端は `}`。本体は、model の本体。
 fn model_decl(chunk: &Chunk, named: &Step, judge: &mut dyn Judge) -> Checked<Tree> {
     let modifiers = exportable(&chunk.modifiers)?;
     let mut r = Reader::new(&named.next);
@@ -401,7 +347,6 @@ fn model_decl(chunk: &Chunk, named: &Step, judge: &mut dyn Judge) -> Checked<Tre
     }))
 }
 
-/// `ScalarDecl` の、`ambient` を書かない形の、名前の後ろ: `extends`、型。終端は `;`。
 fn scalar_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     let modifiers = exportable(&chunk.modifiers)?;
     let mut r = Reader::new(&named.next);
@@ -417,7 +362,6 @@ fn scalar_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     }))
 }
 
-/// `ScalarDecl` の、`ambient` で始まる形の、名前の後ろ: `extends` と型（省ける）。終端は `;`。
 fn ambient_scalar_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     let modifiers = exportable(&chunk.modifiers)?;
     let ambient = Reader::new(&chunk.head).bump()?.clone();
@@ -439,7 +383,6 @@ fn ambient_scalar_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     }))
 }
 
-/// `StateDecl` の、名前の後ろ: `:`、型。終端は `;`。
 fn state_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     let modifiers = decorated(&chunk.modifiers)?;
     let type_ = typed_rest(&named.next)?;
@@ -452,7 +395,6 @@ fn state_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     }))
 }
 
-/// `AmbientDecl` の、名前の後ろ: `:`、型。終端は `;`。
 fn ambient_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     let modifiers = decorated(&chunk.modifiers)?;
     let type_ = typed_rest(&named.next)?;
@@ -465,8 +407,7 @@ fn ambient_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     }))
 }
 
-/// `UnionMember`: 修飾した名前だけか、命名と、`:` とアームの型（省ける）。終端は、`;` か、`}` `;`。本体（その場で書く model）は、
-/// model の本体。修飾は、説明のコメントだけ。本体の要素は、頭を読んだ後ろで、読む。
+/// `UnionMember`（修飾は説明コメントのみ。インライン model 本体は頭を読んだ後に読む）。
 pub(crate) fn union_member(chunk: &Chunk, judge: &mut dyn Judge) -> Checked<UnionMember> {
     let modifiers = described(&chunk.modifiers)?;
     let mut r = Reader::new(&chunk.head);
@@ -506,7 +447,6 @@ pub(crate) fn union_member(chunk: &Chunk, judge: &mut dyn Judge) -> Checked<Unio
     })
 }
 
-/// `UnionDecl` の、名前の後ろ: `{`。終端は `}`。本体は、union のメンバーの並び。
 fn union_decl(chunk: &Chunk, named: &Step, judge: &mut dyn Judge) -> Checked<Tree> {
     let modifiers = exportable(&chunk.modifiers)?;
     let mut r = Reader::new(&named.next);
@@ -522,7 +462,6 @@ fn union_decl(chunk: &Chunk, named: &Step, judge: &mut dyn Judge) -> Checked<Tre
     }))
 }
 
-/// 引数一つ（`OpParam`）: デコレータの適用の並び、命名、`:`、型。
 fn parameter(at: &Cursor) -> Checked<Param> {
     let mut r = Reader::new(at);
     let decorators = decorators(&mut r)?;
@@ -540,7 +479,6 @@ fn parameter(at: &Cursor) -> Checked<Param> {
     })
 }
 
-/// 引数の並び（`OpParams`）: `(`、`,` で区切った引数、`)`。戻り値は、引数と、`)` の後ろの位置。
 fn parameters(at: &Cursor) -> Checked<(Vec<Param>, Cursor)> {
     let (inside, next) = enclosed(at)?;
     let params = separated(&inside)
@@ -550,7 +488,6 @@ fn parameters(at: &Cursor) -> Checked<(Vec<Param>, Cursor)> {
     Ok((params, next))
 }
 
-/// op の先端の終わり: 本体の `{` が、あれば、来る。`implicit fn` は、本体を持てない。
 fn op_end(r: &mut Reader<'_>, implicit: bool) -> Checked {
     match r.look()?.text.as_str() {
         "{" if !implicit => {
@@ -563,7 +500,6 @@ fn op_end(r: &mut Reader<'_>, implicit: bool) -> Checked {
     }
 }
 
-/// 先端の頭の `implicit`。書いていなければ、ない。
 fn implicit_word(chunk: &Chunk) -> Option<Token> {
     chunk
         .head
@@ -573,8 +509,7 @@ fn implicit_word(chunk: &Chunk) -> Option<Token> {
         .cloned()
 }
 
-/// op の修飾: 説明のコメント、デコレータの適用、核の印 `@extern`（引数は、文字列のリテラル一つ）、`export` の順。戻り値は、修飾と、
-/// `@extern` の引数。`implicit fn` は、`@extern` も `export` も持てない。
+/// op の修飾と `@extern` 引数（`implicit fn` は `@extern`・`export` 不可）。
 fn op_modifiers(modifiers: &Cursor, implicit: bool) -> Checked<(Modifiers, Option<Token>)> {
     let mut r = Reader::new(modifiers);
     let doc = doc_comment(&mut r)?;
@@ -583,7 +518,7 @@ fn op_modifiers(modifiers: &Cursor, implicit: bool) -> Checked<(Modifiers, Optio
     while r.is("@") {
         if r.ahead(1).text == "extern" {
             r.bump()?;
-            // 誤りの位置は、ほかの核の印と同じく、`@` の後ろの名前
+            // 誤り位置は他の核の印と同じく `@` の後ろの名前。
             if implicit || location.is_some() {
                 return Err(r.fail(
                     "デコレータの名前（核の印 @extern は、implicit でない op に、一度だけ書ける）",
@@ -617,8 +552,7 @@ fn op_modifiers(modifiers: &Cursor, implicit: bool) -> Checked<(Modifiers, Optio
     Ok((modifiers, location))
 }
 
-/// `OpDecl` の、名前の後ろ: 引数の並び、`:` と関数の型（省ける）、本体の `{`（省ける）。終端は、本体があれば `}`、なければ `;`。
-/// `implicit fn` は、関数の型の節が `throws` だけで、本体を持てない。
+/// `OpDecl` の名前以降（`implicit fn` は `throws` 節のみで本体不可）。
 fn op_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     let implicit = implicit_word(chunk);
     let (modifiers, location) = op_modifiers(&chunk.modifiers, implicit.is_some())?;
@@ -651,7 +585,6 @@ fn op_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     }))
 }
 
-/// read の宛先: `reads`、状態の名前。並びは、そこで終わる。
 fn read_target(r: &mut Reader<'_>) -> Checked<Token> {
     if r.look()?.text != "reads" {
         return Err(r.fail("reads"));
@@ -662,8 +595,7 @@ fn read_target(r: &mut Reader<'_>) -> Checked<Token> {
     Ok(target)
 }
 
-/// `ReadDecl` の、名前の後ろ: 引数の並び、`:`、戻り値の型（省ける）、宛先。終端は `;`。`implicit read fn` は、戻り値の型を
-/// 省けず、宛先を書かない。
+/// `ReadDecl` の名前以降（`implicit read fn` は戻り値必須・宛先不可）。
 fn read_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     let implicit = implicit_word(chunk);
     let modifiers = decorated(&chunk.modifiers)?;
@@ -693,8 +625,7 @@ fn read_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     }))
 }
 
-/// `EffectDecl` の、名前の後ろ: 引数の並び、`:`、効果の関数の型。終端は `;`。`implicit effect fn` は、`:` と関数の型を省け、
-/// 宛先を書かない。
+/// `EffectDecl` の名前以降（`implicit effect fn` は `:` 省略可・宛先不可）。
 fn effect_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     let implicit = implicit_word(chunk);
     let modifiers = decorated(&chunk.modifiers)?;
@@ -717,7 +648,7 @@ fn effect_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     }))
 }
 
-/// 例外の名前の後ろの、引数の並び（省ける）。書くなら、引数を、一つ以上、持つ。戻り値は、引数と、その後ろの位置。
+/// 例外の引数並び（括弧を書く場合は 1 つ以上）。
 fn exception_params(at: &Cursor) -> Checked<(Vec<Param>, Cursor)> {
     let r = Reader::new(at);
     if matches!(r.look()?.text.as_str(), ":" | "") {
@@ -731,7 +662,6 @@ fn exception_params(at: &Cursor) -> Checked<(Vec<Param>, Cursor)> {
     parameters(at)
 }
 
-/// `ExceptionDecl` の、名前の後ろ: 引数の並び（省ける）、`:` と型と本体の `{`（省ける）。終端は、本体があれば `}`、なければ `;`。
 fn exception_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     let modifiers = exportable(&chunk.modifiers)?;
     let (params, next) = exception_params(&named.next)?;
@@ -756,7 +686,6 @@ fn exception_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     }))
 }
 
-/// `BindDecl` の、名前の後ろ: `to`、名前、`.`、`*` か `**`。修飾は、持たない。終端は `;`。
 fn bind_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     unmodified(&chunk.modifiers)?;
     let mut r = Reader::new(&named.next);
@@ -777,7 +706,6 @@ fn bind_decl(chunk: &Chunk, named: &Step) -> Checked<Tree> {
     }))
 }
 
-/// `ClassifyCase`: 命名、`:` と `CaseTyping` の並び（省ける）。終端は `;`。
 pub(crate) fn classify_case(chunk: &Chunk) -> Checked<ClassifyCase> {
     let modifiers = decorated(&chunk.modifiers)?;
     let mut r = Reader::new(&chunk.head);
@@ -792,7 +720,6 @@ pub(crate) fn classify_case(chunk: &Chunk) -> Checked<ClassifyCase> {
     })
 }
 
-/// `ClassifyDecl` の、名前の後ろ: `of`、対象、`{`。終端は `}`。本体は、分類のケースの並び。
 fn classify_decl(chunk: &Chunk, named: &Step, judge: &mut dyn Judge) -> Checked<Tree> {
     let modifiers = exportable(&chunk.modifiers)?;
     let subject = classify_subject(&named.next)?;
@@ -809,8 +736,7 @@ fn classify_decl(chunk: &Chunk, named: &Step, judge: &mut dyn Judge) -> Checked<
     }))
 }
 
-/// 宣言一つの、名前の後ろを、宣言の種類ごとに読む。本体の要素は、`judge` に判定を求めて読む。どの種類でもない宣言は、
-/// [`declared_name`] が、名前までで、順序の違反にするので、ここには、来ない。
+/// 宣言の名前以降を種類ごとに読む（`Unknown` は `declared_name` で弾かれるため来ない）。
 pub(crate) fn declared(
     chunk: &Chunk,
     named: &Step,
@@ -835,8 +761,7 @@ pub(crate) fn declared(
     }
 }
 
-/// 対の `)` のないデコレータの適用の誤り: 修飾が `@` か `@` と名前で終わり、先端が `(` で始まる範囲（[`crate::ranges::skip_modifiers`]
-/// は、対のない `(` の前で止まる）。範囲の字句の全部を、修飾として読み、順序を外した字句を返す。
+/// 閉じ `)` のないデコレータ適用の誤り（`skip_modifiers` は対のない `(` の前で止まるため全体を修飾として読み直す）。
 pub(crate) fn unclosed_application(chunk: &Chunk) -> Option<Failure> {
     let modifiers = chunk.modifiers.rest();
     let applied = match modifiers {
@@ -860,7 +785,6 @@ pub(crate) fn unclosed_application(chunk: &Chunk) -> Option<Failure> {
     read.err()
 }
 
-/// ファイル一つを、段 2 で読む。
 fn headed_file(
     calls: &dyn HeadedCalls,
     file: &crate::scoped::ScopedFile,
@@ -918,7 +842,6 @@ fn headed_file(
     })
 }
 
-/// 葉 `headed`。
 pub(crate) fn headed(calls: &dyn HeadedCalls, scoped: &Scoped) -> Result<Headed, Error> {
     Ok(Headed {
         scoped: scoped.clone(),

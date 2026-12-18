@@ -1,9 +1,6 @@
-//! 字句の順序を確かめる読み方: 字句を一つずつ読む位置（[`Reader`]）と、範囲の先端の中の、再帰と繰り返しのある生成規則（型の式、
-//! デコレータの適用、op の関数の型、効果の関数の型、分類の対象とケースの型付け、デコレータの宣言の頭）と、model の本体の、要素の
-//! 並び。生成規則の持ち主は `main/spec/grammar.hozo`。
+//! 字句の順序検証と構文木の構築。
 //!
-//! 順序を外した字句は、[`Failure::Order`]。読んだ字句そのものの誤り（読めない字句、範囲を超えるリテラル）は、順序の違反より先に、
-//! [`Failure::Lexical`]、[`Failure::Range`]。
+//! 字句自体の誤り（[`Failure::Lexical`]・[`Failure::Range`]）は順序違反（[`Failure::Order`]）より優先する。
 
 use hozo_common::generated::Range;
 
@@ -18,18 +15,15 @@ use crate::generated::Token;
 use crate::lexeme::{elements, is_qualified_name, is_reserved, lexeme, out_of_range, Lexeme};
 use crate::ranges::{first_token, model_member, Chunk, ModelMember};
 
-/// 構文の誤り一つ（分類 `SyntaxErrorKind` の三つの種類）。ファイルのパスと、メッセージは、まだ持たない。
+/// ファイルパス・メッセージ付与前の構文誤り。
 #[derive(Debug, Clone)]
 pub(crate) enum Failure {
-    /// 順序の違反: `expected` の来る位置に、`found` が来た
     Order { expected: String, found: Token },
-    /// 字句として読めない文字の並び
     Lexical(Token),
-    /// 型の範囲を超えるリテラル
     Range(Token),
 }
 
-/// 字句 `first` の始まりから、字句 `last` の終わりまで（ANALYZER_REQ8）。
+/// `first` の先頭から `last` の末尾までの範囲（ANALYZER_REQ8）。
 pub(crate) fn span(first: &Token, last: &Token) -> Range {
     Range {
         start: first.range.start.clone(),
@@ -39,7 +33,6 @@ pub(crate) fn span(first: &Token, last: &Token) -> Range {
 
 pub(crate) type Checked<T = ()> = Result<T, Failure>;
 
-/// 字句そのものの誤り。
 pub(crate) fn lexical(token: &Token) -> Checked {
     if lexeme(&token.text) == Lexeme::Unreadable {
         return Err(Failure::Lexical(token.clone()));
@@ -50,14 +43,14 @@ pub(crate) fn lexical(token: &Token) -> Checked {
     Ok(())
 }
 
-/// 順序の違反。来た字句 `found` そのものに誤りがあれば、その誤り。
+/// 順序違反。`found` 自体に字句誤りがあればそちらを優先する。
 pub(crate) fn out_of_order(expected: &str, found: &Token) -> Failure {
     lexical(found)
         .err()
         .unwrap_or_else(|| out_of_sequence(expected, found))
 }
 
-/// 順序の違反。来た字句 `found` そのものの誤りは、見ない。
+/// 順序違反。`found` 自体の字句誤りは見ない。
 pub(crate) fn out_of_sequence(expected: &str, found: &Token) -> Failure {
     Failure::Order {
         expected: expected.to_string(),
@@ -65,18 +58,14 @@ pub(crate) fn out_of_sequence(expected: &str, found: &Token) -> Failure {
     }
 }
 
-/// 木一つを読み始めた位置: その木の、最初の字句。木の範囲（`range`）は、この字句から、最後に読んだ字句まで。
 struct Mark<'a> {
     first: &'a Token,
-    /// 最初の字句の、並びの中の位置
     at: usize,
 }
 
-/// 読んでいる位置。字句が残っていなければ、並びの終わりを表す字句（[`Cursor::end`]）を読む。
+/// 字句列の読み取り位置。末尾では終端字句（[`Cursor::end`]）を返す。
 pub(crate) struct Reader<'a> {
-    /// 読み始めた位置
     base: &'a Cursor,
-    /// 読む並びの全部
     all: &'a [Token],
     rest: &'a [Token],
     end: &'a Token,
@@ -92,7 +81,6 @@ impl<'a> Reader<'a> {
         }
     }
 
-    /// 木一つを読み始める位置。
     fn mark(&self) -> Mark<'a> {
         Mark {
             first: self.peek(),
@@ -100,13 +88,11 @@ impl<'a> Reader<'a> {
         }
     }
 
-    /// 印 `mark` の最初の字句の後ろで、読んだ字句。
     fn after(&self, mark: &Mark<'a>) -> impl DoubleEndedIterator<Item = &'a Token> {
         let read = self.all.len() - self.rest.len();
         self.all[..read].iter().skip(mark.at + 1)
     }
 
-    /// 印 `mark` の最初の字句から、最後に読んだ字句まで。
     fn since(&self, mark: &Mark<'a>) -> Range {
         span(
             mark.first,
@@ -114,7 +100,6 @@ impl<'a> Reader<'a> {
         )
     }
 
-    /// 先頭から `n` 個後ろの字句。
     pub(crate) fn ahead(&self, n: usize) -> &'a Token {
         self.rest.get(n).unwrap_or(self.end)
     }
@@ -131,14 +116,13 @@ impl<'a> Reader<'a> {
         lexeme(&self.peek().text)
     }
 
-    /// 先頭の字句を、読まずに返す。字句そのものに誤りがあれば、その誤り。
+    /// 先頭字句を消費せず返す（字句自体の誤りを優先）。
     pub(crate) fn look(&self) -> Checked<&'a Token> {
         let token = self.peek();
         lexical(token)?;
         Ok(token)
     }
 
-    /// 先頭の字句を読んで、進む。
     pub(crate) fn bump(&mut self) -> Checked<&'a Token> {
         let token = self.look()?;
         if !self.rest.is_empty() {
@@ -147,12 +131,10 @@ impl<'a> Reader<'a> {
         Ok(token)
     }
 
-    /// 先頭の字句が、`expected` の来る位置にあるという違反。
     pub(crate) fn fail(&self, expected: &str) -> Failure {
         out_of_order(expected, self.peek())
     }
 
-    /// 先頭が `text` なら、読んで進む。
     pub(crate) fn eat(&mut self, text: &str) -> Checked<bool> {
         let found = self.is(text);
         if found {
@@ -161,7 +143,6 @@ impl<'a> Reader<'a> {
         Ok(found)
     }
 
-    /// 先頭に `text` が来る。
     pub(crate) fn expect(&mut self, text: &str) -> Checked {
         if self.eat(text)? {
             Ok(())
@@ -170,7 +151,6 @@ impl<'a> Reader<'a> {
         }
     }
 
-    /// 先頭に、種類 `kinds` の字句が来る。
     pub(crate) fn expect_kind(&mut self, kinds: &[Lexeme], expected: &str) -> Checked<&'a Token> {
         if kinds.contains(&self.kind()) {
             self.bump()
@@ -179,12 +159,10 @@ impl<'a> Reader<'a> {
         }
     }
 
-    /// 命名（`Ident`）が来る。
     pub(crate) fn ident(&mut self) -> Checked<&'a Token> {
         self.expect_kind(&[Lexeme::Ident], "名前")
     }
 
-    /// 名前（`QualifiedName`）が来る。
     pub(crate) fn qualified(&mut self) -> Checked<&'a Token> {
         if is_qualified_name(&self.peek().text) {
             self.bump()
@@ -193,7 +171,6 @@ impl<'a> Reader<'a> {
         }
     }
 
-    /// 並びが、ここで終わる。
     pub(crate) fn done(&self) -> Checked {
         if self.rest.is_empty() {
             Ok(())
@@ -202,12 +179,10 @@ impl<'a> Reader<'a> {
         }
     }
 
-    /// まだ読んでいない位置。
     pub(crate) fn cursor(&self) -> Cursor {
         self.base.skip(self.all.len() - self.rest.len())
     }
 
-    /// `,` で区切った、一つ以上の要素。
     pub(crate) fn list(&mut self, mut element: impl FnMut(&mut Reader<'a>) -> Checked) -> Checked {
         element(self)?;
         while self.eat(",")? {
@@ -217,14 +192,11 @@ impl<'a> Reader<'a> {
     }
 }
 
-/// 名前の字句の、最後の要素。
 fn last_element(token: &Token) -> &str {
     elements(&token.text).next_back().unwrap_or("")
 }
 
-// ---- 丸括弧と区切り ----
-
-/// 丸括弧で囲んだ部分: `(` と、対の `)` の間と、`)` の後ろの位置。`(` と対の `)` の字句そのものの誤りは、見ない。
+/// `(` と対の `)` の内側と `)` の後ろの位置を返す（`(`・`)` 自体の誤りは見ない）。
 pub(crate) fn enclosed(at: &Cursor) -> Checked<(Cursor, Cursor)> {
     let rest = at.rest();
     let first = rest.first().unwrap_or(at.end());
@@ -245,7 +217,7 @@ pub(crate) fn enclosed(at: &Cursor) -> Checked<(Cursor, Cursor)> {
     Err(out_of_sequence(")", at.end()))
 }
 
-/// 丸括弧の外の `,` で区切った要素。要素の、並びの終わりの位置は、後ろの `,`。最後の要素では、`at` の並びの終わり。
+/// 丸括弧外の `,` で区切った要素群（各要素の終端は後続の `,` または全体の終端）。
 pub(crate) fn separated(at: &Cursor) -> Vec<Cursor> {
     let rest = at.rest();
     let mut items = Vec::new();
@@ -269,12 +241,9 @@ pub(crate) fn separated(at: &Cursor) -> Vec<Cursor> {
     items
 }
 
-// ---- 型 ----
-
-/// 形の語。
 const FORMS: &[&str] = &["list", "nullable", "single"];
 
-/// `TypePrefix`。`void` と `never` は、`Type` でない。
+/// `TypePrefix`（`void`・`never` は含まない）。
 fn type_prefix(r: &mut Reader<'_>) -> Checked<TypePrefix> {
     let token = r.peek();
     let text = token.text.as_str();
@@ -299,8 +268,7 @@ fn type_prefix(r: &mut Reader<'_>) -> Checked<TypePrefix> {
     Ok(prefix)
 }
 
-/// `Type` の、`[]` と `?` の並び。戻り値は、書いた順の字句: `[]` 一つにつき、`[` の字句。`?` は、書いた字句のまま（`?` か、
-/// 間を空けない二つの `?` の字句 `??`）。
+/// `[]`（`[` の字句）と `?`（`?` または `??`）の並び。
 fn type_suffixes<'a>(r: &mut Reader<'a>) -> Checked<Vec<&'a Token>> {
     let mut suffixes = Vec::new();
     loop {
@@ -319,7 +287,6 @@ fn type_suffixes<'a>(r: &mut Reader<'a>) -> Checked<Vec<&'a Token>> {
     }
 }
 
-/// `OnType` が、あれば、来る。戻り値は、ケースの名前。書いた順。`on` がなければ、空。
 fn on_cases(r: &mut Reader<'_>) -> Checked<Vec<Token>> {
     let mut cases = Vec::new();
     if r.eat("on")? {
@@ -331,7 +298,6 @@ fn on_cases(r: &mut Reader<'_>) -> Checked<Vec<Token>> {
     Ok(cases)
 }
 
-/// `Type`。戻り値は、解決の前の木。
 pub(crate) fn type_expr(r: &mut Reader<'_>) -> Checked<TypeExpr> {
     let mark = r.mark();
     let prefix = type_prefix(r)?;
@@ -345,7 +311,7 @@ pub(crate) fn type_expr(r: &mut Reader<'_>) -> Checked<TypeExpr> {
     })
 }
 
-/// `CaseRef` と `RowCase`: 分類の名前と、ケースの名前を、`.` でつないだ名前。
+/// 分類名とケース名を `.` でつないだ名前。
 fn case_ref<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {
     if r.kind() == Lexeme::Name && is_qualified_name(&r.peek().text) {
         r.bump()
@@ -354,7 +320,6 @@ fn case_ref<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {
     }
 }
 
-/// `ReturnType`。
 pub(crate) fn return_type(r: &mut Reader<'_>) -> Checked<TypeOrKeyword> {
     if r.is("void") || r.is("never") {
         Ok(TypeOrKeyword::Keyword(r.bump()?.clone()))
@@ -363,12 +328,9 @@ pub(crate) fn return_type(r: &mut Reader<'_>) -> Checked<TypeOrKeyword> {
     }
 }
 
-// ---- デコレータの適用 ----
-
-/// 核の印（`CoreMark`）の名前。
 const CORE_MARKS: &[&str] = &["repeatable", "entry", "hint"];
 
-/// `DecoratorRef`: 最後の要素にだけ、予約語を書ける名前。
+/// 最後の要素のみ予約語を許すデコレータ名。
 fn decorator_ref<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {
     let text = r.peek().text.as_str();
     let readable = match r.kind() {
@@ -386,7 +348,6 @@ fn decorator_ref<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {
     r.bump()
 }
 
-/// `ArgTerm`。
 fn arg_term<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {
     let text = r.peek().text.as_str();
     let literal = match r.kind() {
@@ -401,7 +362,6 @@ fn arg_term<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {
     }
 }
 
-/// `ArgValue`。
 fn arg_value(r: &mut Reader<'_>) -> Checked<ArgValue> {
     if r.eat("[")? {
         let mut items = Vec::new();
@@ -421,7 +381,7 @@ fn arg_value(r: &mut Reader<'_>) -> Checked<ArgValue> {
     Ok(ArgValue::Terms(terms))
 }
 
-/// `Args`。名前で渡す引数の後ろに、位置で渡す引数は、書けない。
+/// 名前付き引数の後ろに位置引数は置けない。
 fn args(r: &mut Reader<'_>) -> Checked<Vec<Arg>> {
     r.expect("(")?;
     let mut found = Vec::new();
@@ -447,7 +407,7 @@ fn args(r: &mut Reader<'_>) -> Checked<Vec<Arg>> {
     Ok(found)
 }
 
-/// `Decorator` 一つ。核の印は、デコレータの宣言の前（`@extern` は、op の宣言の前）にだけ書けるので、ここでは、順序の違反。
+/// デコレータ適用（核の印や `@extern` はここでは順序違反）。
 pub(crate) fn decorator(r: &mut Reader<'_>) -> Checked<Decorator> {
     let mark = r.mark();
     r.expect("@")?;
@@ -466,7 +426,6 @@ pub(crate) fn decorator(r: &mut Reader<'_>) -> Checked<Decorator> {
     })
 }
 
-/// デコレータの適用の並び（`{ Decorator }`）。
 pub(crate) fn decorators(r: &mut Reader<'_>) -> Checked<Vec<Decorator>> {
     let mut found = Vec::new();
     while r.is("@") {
@@ -475,9 +434,6 @@ pub(crate) fn decorators(r: &mut Reader<'_>) -> Checked<Vec<Decorator>> {
     Ok(found)
 }
 
-// ---- 範囲の、修飾と終端 ----
-
-/// 終端は、`texts` の並び。
 fn tail(chunk: &Chunk, texts: &[&str]) -> Checked {
     let mut r = Reader::new(&chunk.tail);
     for text in texts {
@@ -486,9 +442,6 @@ fn tail(chunk: &Chunk, texts: &[&str]) -> Checked {
     r.done()
 }
 
-// ---- 関数の型と節 ----
-
-/// `,` で区切った名前（`QualifiedName`）の並び: `ExcRef`、`ReadElem`、`EffectElem`。
 fn names(r: &mut Reader<'_>) -> Checked<Vec<Token>> {
     let mut found = Vec::new();
     r.list(|r| {
@@ -498,7 +451,6 @@ fn names(r: &mut Reader<'_>) -> Checked<Vec<Token>> {
     Ok(found)
 }
 
-/// `ThrowsClause` の、`throws` の後ろ: 例外の並びと、関係（`Relation`）の並び。`outer` は、前に書いた `outer` の字句。
 fn throws_rest(r: &mut Reader<'_>, outer: Option<Token>) -> Checked<ThrowsClause> {
     let exceptions = names(r)?;
     let mut relations = Vec::new();
@@ -513,18 +465,15 @@ fn throws_rest(r: &mut Reader<'_>, outer: Option<Token>) -> Checked<ThrowsClause
     })
 }
 
-/// 節を書く所。
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ClauseAt {
-    /// op の関数の型（`OpClause`）
     Op,
-    /// `implicit fn` の関数の型: `throws` だけ
     ImplicitFn,
-    /// デコレータの宣言の節（`DecoratorClause`）: `outer throws`、`catches`、`implicit calls` は、ここにだけ書ける
+    /// デコレータ宣言の節（`outer throws`・`catches`・`implicit calls` を許す）。
     Decorator,
 }
 
-/// 節一つ。節の頭でなければ、読まずに、`None` を返す。書ける節は、書く所 `at` で決まる。
+/// 節を一つ読む。節の先頭でなければ `None`。
 fn clause(r: &mut Reader<'_>, at: ClauseAt) -> Checked<Option<Clause>> {
     let decorator = at == ClauseAt::Decorator;
     let full = at != ClauseAt::ImplicitFn;
@@ -566,7 +515,6 @@ fn clause(r: &mut Reader<'_>, at: ClauseAt) -> Checked<Option<Clause>> {
     Ok(Some(found))
 }
 
-/// 節の並び。
 fn clauses(r: &mut Reader<'_>, at: ClauseAt) -> Checked<Vec<Clause>> {
     let mut found = Vec::new();
     while let Some(one) = clause(r, at)? {
@@ -575,7 +523,7 @@ fn clauses(r: &mut Reader<'_>, at: ClauseAt) -> Checked<Vec<Clause>> {
     Ok(found)
 }
 
-/// op の関数の型（`OpDecl` の、`:` の後ろ）: 戻り値と節の、少なくとも一つ。`at` は、`ClauseAt::Op` か `ClauseAt::ImplicitFn`。
+/// op の関数型（戻り値または節が 1 つ以上必要）。
 pub(crate) fn op_type(r: &mut Reader<'_>, at: ClauseAt) -> Checked<FnType> {
     let (returns, first) = match clause(r, at)? {
         Some(first) => (None, Some(first)),
@@ -589,17 +537,12 @@ pub(crate) fn op_type(r: &mut Reader<'_>, at: ClauseAt) -> Checked<FnType> {
     })
 }
 
-// ---- effect ----
-
-/// 状態の操作（`StateOp`）。
 const STATE_OPS: &[&str] = &["post", "put", "delete"];
 
-/// 字句が、状態の名前と操作（`QualifiedName "." StateOp`）か: 要素が二つ以上の名前で、最後の要素が、操作。
 fn is_state_op(token: &Token) -> bool {
     lexeme(&token.text) == Lexeme::Name && STATE_OPS.contains(&last_element(token))
 }
 
-/// `CaseSet`: `any` 一つか、`,` で区切った、ケースの名前。
 fn case_set(r: &mut Reader<'_>) -> Checked<Vec<Token>> {
     if r.is("any") {
         return Ok(vec![r.bump()?.clone()]);
@@ -612,7 +555,7 @@ fn case_set(r: &mut Reader<'_>) -> Checked<Vec<Token>> {
     Ok(found)
 }
 
-/// 効果の宛先: `BuiltinEffect [ RowClause ]` か、`Transition`。名前の最後の要素が、状態の操作なら、`BuiltinEffect`。
+/// 効果の宛先（末尾要素が状態操作なら `BuiltinEffect`、それ以外は `Transition`）。
 fn effect_target(r: &mut Reader<'_>) -> Checked<EffectTarget> {
     if is_state_op(r.peek()) {
         let target = r.bump()?.clone();
@@ -643,7 +586,6 @@ fn effect_target(r: &mut Reader<'_>) -> Checked<EffectTarget> {
     }))
 }
 
-/// 効果の関数の型（`EffectDecl` の、`:` の後ろ）。並びは、そこで終わる。
 pub(crate) fn effect_type(at: &Cursor) -> Checked<EffectType> {
     let mut r = Reader::new(at);
     let returns = if r.is("throws") || r.is("effects") {
@@ -666,8 +608,7 @@ pub(crate) fn effect_type(at: &Cursor) -> Checked<EffectType> {
     })
 }
 
-/// `implicit effect fn` の、引数の並びの後ろ: `:` と、戻り値の型か `throws` の節（省ける）。宛先は、書かない。並びは、そこで
-/// 終わる。
+/// `implicit effect fn` の型（`:`・戻り値・`throws` は省略可、宛先は不可）。
 pub(crate) fn implicit_effect_type(at: &Cursor) -> Checked<EffectType> {
     let mut r = Reader::new(at);
     let mut returns = None;
@@ -688,9 +629,6 @@ pub(crate) fn implicit_effect_type(at: &Cursor) -> Checked<EffectType> {
     })
 }
 
-// ---- classify ----
-
-/// 分類の対象（`ClassifyDecl` の、名前の後ろ）: `of`、対象、`{`。並びは、そこで終わる。
 pub(crate) fn classify_subject(at: &Cursor) -> Checked<ClassifySubject> {
     let mut r = Reader::new(at);
     r.expect("of")?;
@@ -713,7 +651,6 @@ pub(crate) fn classify_subject(at: &Cursor) -> Checked<ClassifySubject> {
     Ok(subject)
 }
 
-/// `CaseTyping`。
 fn case_typing(r: &mut Reader<'_>) -> Checked<CaseTyping> {
     let mark = r.mark();
     if r.eat("any")? {
@@ -751,7 +688,6 @@ fn case_typing(r: &mut Reader<'_>) -> Checked<CaseTyping> {
     }))
 }
 
-/// 分類のケースの、名前の後ろ: `:` と `CaseTyping` の並びが、あれば、来る。並びは、そこで終わる。
 pub(crate) fn case_typings(at: &Cursor) -> Checked<Vec<CaseTyping>> {
     let mut r = Reader::new(at);
     let mut found = Vec::new();
@@ -765,30 +701,22 @@ pub(crate) fn case_typings(at: &Cursor) -> Checked<Vec<CaseTyping>> {
     Ok(found)
 }
 
-// ---- decorator の宣言 ----
-
-/// デコレータの宣言の形。
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum DecoratorForm {
-    /// `decorator fn …`
     Function,
-    /// `decorator 名前 … for …`
     Targets,
-    /// `decorator 名前 = …`
     Alias,
 }
 
-/// 型で絞る形の `CaseKind` の対象を読む位置。
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum CaseTypeAt {
-    /// 付ける先（`Target`）と、残りの引数の型（`RestType`）: 引数を省ける印が、ない
+    /// `Target`・`RestType`（省略可印なし）。
     Plain,
-    /// 引数の型（`ParamType`）: いちばん後ろの `?` は、引数を省ける印
+    /// `ParamType`（末尾の `?` を省略可印とする）。
     Optional,
 }
 
-/// `CaseKind` と、その後ろの、引数を省ける印。型で絞る形の対象に、省略可能な型（いちばん外が `?` か、`nullable<…>`）は、
-/// 書けない。
+/// `CaseKind` と末尾の省略可印（対象型に最外の `?`・`nullable<...>` は不可）。
 fn case_kind(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<(CaseKind, Option<Token>)> {
     r.expect("case")?;
     if !r.eat("of")? {
@@ -803,8 +731,8 @@ fn case_kind(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<(CaseKind, Option<To
     let nullable = first.text == "nullable";
     let prefix = type_prefix(r)?;
     let mut suffixes = type_suffixes(r)?;
-    // 引数を省ける印の位置では、最後の `?` 一つは、その印。`??` は、`?` 二つなので、一つが、型に残る。
-    // 絞り込みを書いた型は、その印を持たない: `on` の前の `?` は、型のもの
+    // 省略可印の位置では末尾の `?` 一つを印とし、`??` は一つを型に残す。
+    // `on` 付きの型には省略可印が付かないため `on` の前の `?` は型のもの。
     let marked = at == CaseTypeAt::Optional && !r.is("on");
     let optional = if marked && suffixes.last().is_some_and(|mark| mark.text == "?") {
         suffixes.pop().cloned()
@@ -817,7 +745,7 @@ fn case_kind(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<(CaseKind, Option<To
         None if nullable => return Err(out_of_order(expected, first)),
         _ => {}
     }
-    // 引数を省ける印は、型の式に入らない: 型の式の最後の字句は、その印の前の字句
+    // 省略可印は型の式の範囲に含めない。
     let mut typed = r.after(&mark);
     if optional.is_some() {
         typed.next_back();
@@ -841,7 +769,6 @@ fn case_kind(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<(CaseKind, Option<To
     Ok((kind, optional))
 }
 
-/// 引数を省ける印 `?` が、あれば、来る。
 fn optional_mark(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<Option<Token>> {
     if at == CaseTypeAt::Optional && r.is("?") {
         return Ok(Some(r.bump()?.clone()));
@@ -849,7 +776,6 @@ fn optional_mark(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<Option<Token>> {
     Ok(None)
 }
 
-/// `AnyType` の、`any` の後ろ。
 fn any_type(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<AnyType> {
     if r.is("case") {
         let (kind, optional) = case_kind(r, at)?;
@@ -876,7 +802,7 @@ fn any_type(r: &mut Reader<'_>, at: CaseTypeAt) -> Checked<AnyType> {
     Ok(AnyType { kind, on, optional })
 }
 
-/// `ParamType`（`rest` が偽）と `RestType`（真）。`RestType` は、`?` も `[]` も付けない。
+/// `ParamType` / `RestType`（`RestType` では `?`・`[]` 不可）。
 fn param_type(r: &mut Reader<'_>, rest: bool) -> Checked<ParamType> {
     if r.eat("any")? {
         let at = if rest {
@@ -907,16 +833,13 @@ fn param_type(r: &mut Reader<'_>, rest: bool) -> Checked<ParamType> {
     Ok(ParamType::Types(types))
 }
 
-/// `Params` と `FnParams` を読んだ結果。
 struct DecoratorParams {
-    /// 包んだ関数の引数（`WrappedParam`）の名前
     wrapped: Option<Token>,
     params: Vec<DecoratorParam>,
-    /// 残りの引数（`RestParam`）
     rest: Option<DecoratorParam>,
 }
 
-/// `Params` と `FnParams` の、丸括弧と中身。`wrapped` は、最初の引数に、包んだ関数の引数（`WrappedParam`）を書けるか。
+/// `Params` / `FnParams`（`wrapped` が真なら先頭に `WrappedParam` を許す）。
 fn decorator_params(r: &mut Reader<'_>, wrapped: bool) -> Checked<DecoratorParams> {
     let mut found = DecoratorParams {
         wrapped: None,
@@ -952,7 +875,6 @@ fn decorator_params(r: &mut Reader<'_>, wrapped: bool) -> Checked<DecoratorParam
     Ok(found)
 }
 
-/// `Target`。
 fn target(r: &mut Reader<'_>) -> Checked<KindRef> {
     if r.is("case") {
         return Ok(KindRef::Case(case_kind(r, CaseTypeAt::Plain)?.0));
@@ -981,10 +903,7 @@ fn target(r: &mut Reader<'_>) -> Checked<KindRef> {
     Ok(KindRef::Word(word))
 }
 
-/// デコレータの宣言の修飾: 説明のコメント、デコレータの適用、核の印、`export` の順。戻り値は、修飾と、核の印の字句
-/// （`@` の後ろの、印の名前）。
-///
-/// 核の印は、それぞれ一度まで。別名の形には、付けられない。`@entry` は、`decorator fn` にだけ。`@external` は、書けない。
+/// デコレータ宣言の修飾と核の印（各印は一度まで、別名形不可、`@entry` は `decorator fn` のみ、`@external` 不可）。
 fn decorator_modifiers(chunk: &Chunk, form: DecoratorForm) -> Checked<(Modifiers, Vec<Token>)> {
     let mut r = Reader::new(&chunk.modifiers);
     let doc = if r.kind() == Lexeme::DocComment {
@@ -1031,14 +950,9 @@ fn decorator_modifiers(chunk: &Chunk, form: DecoratorForm) -> Checked<(Modifiers
     Ok((modifiers, marks))
 }
 
-/// デコレータの宣言の、修飾、先端、終端。名前は、読んである（`named.token`）: 先端の残りを、`named.next` から読む。本体の
-/// ブロック（`FnDecorator.body`）は、入れない。
-///
-/// 形は、名前の前後の字句で分ける: 名前の前の字句が `fn` なら、`decorator fn`。名前の次の字句が `=` なら、名前付きの
-/// デコレータ。ほかは、`for` の形。
+/// デコレータ宣言の頭（`body` は未読）。名前直前が `fn` なら関数形、直後が `=` なら別名形、それ以外は `for` 形。
 pub(crate) fn decorator_head(chunk: &Chunk, named: &Step) -> Checked<DecoratorDecl> {
     let head = chunk.head.rest();
-    // 名前の前の字句: 先端の字句から、名前と、その後ろの字句を除いた、最後の字句
     let before = head
         .len()
         .checked_sub(named.next.rest().len() + 2)
@@ -1113,14 +1027,14 @@ pub(crate) fn decorator_head(chunk: &Chunk, named: &Step) -> Checked<DecoratorDe
                 targets.push(target(r)?);
                 Ok(())
             })?;
-            // 付ける先が `op` だけの形は、書けない。来た字句は、その `op`
+            // 付け先が `op` のみの形は不可。
             if targets.len() == 1 && first.text == "op" {
                 return Err(out_of_order(
                     "op のほかの、付ける先（op だけに付けるデコレータは、decorator fn 名前(…) と書く）",
                     first,
                 ));
             }
-            // `for` の形が持てる節は、`implicit calls` だけ
+            // `for` 形が持てる節は `implicit calls` のみ。
             let mut found = Vec::new();
             if r.eat(":")? {
                 while r.is("implicit") && r.ahead(1).text == "calls" {
@@ -1164,19 +1078,15 @@ pub(crate) fn decorator_head(chunk: &Chunk, named: &Step) -> Checked<DecoratorDe
     Ok(tree)
 }
 
-// ---- 本体の中の、要素の並び ----
-
-/// 並びを外した要素 `element` の違反。来た字句は、その要素の、最初の字句。
+/// 並びを外した要素の先頭字句で順序違反を作る。
 fn misplaced(expected: &str, element: &Chunk) -> Failure {
     out_of_sequence(expected, first_token(element))
 }
 
-/// model の本体（`ModelBody`）の、要素の並び: `Field` と `Override` の並びか、`Index` 一つだけ。`Index` を書けるのは、`extends`
-/// のない `ModelDecl` の本体だけで、本体を持つ範囲 `owner` の先端から決める。
+/// model 本体の要素並び（`Field`・`Override` の並び、または `extends` なし model での `Index` 単体）。
 pub(crate) fn member_sequence(owner: &Chunk) -> Checked {
     let is_index = |chunk: &Chunk| model_member(chunk) == ModelMember::Index;
     let head = owner.head.rest();
-    // `Index` を書けるのは、`extends` のない `ModelDecl` の本体
     let indexable = head.first().is_some_and(|token| token.text == "model")
         && head.iter().all(|token| token.text != "extends");
     if !indexable {

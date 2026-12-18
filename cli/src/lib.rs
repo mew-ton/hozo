@@ -1,4 +1,4 @@
-//! コマンドライン `hozoc`。設計は `spec/cli.hozo`。
+//! コマンドライン `hozoc`。
 
 use std::io::Write;
 use std::path::Path;
@@ -12,13 +12,7 @@ mod files;
 pub mod generated;
 mod text;
 
-/// コマンドを一つ走らせて、終了コードを返す。
-///
-/// - `cwd` は、作業ディレクトリ: プロジェクトのルート。
-/// - `analyzer` は、名前空間 `hozo.analyzer` の op の実装。
-/// - `args` は、プログラム名を含まない引数の並び。
-///
-/// 環境変数は、読まない。
+/// コマンドを一つ実行して終了コードを返す（`args` はプログラム名を含まず、環境変数は読まない）。
 pub fn run(
     cwd: &Path,
     analyzer: Rc<dyn generated::HozoAnalyzerOps>,

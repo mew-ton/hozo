@@ -1,10 +1,6 @@
-//! 判定の葉（`validScope`、`validHead`、`validBody`）と、その引数の単位（`ambient` の型 `Code`）。
+//! 判定の葉（`validScope`・`validHead`・`validBody`）と判定単位（`Code`）。
 //!
-//! - 単位の種類（[`Unit`]）は、`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ4` の表の行。単位を作るのは、段の葉で、単位の
-//!   字句は、段の葉が分けた範囲（[`Chunk`]）か、字句の並び（[`Cursor`]）のまま持つ。
-//! - 判定は、単位の頭（修飾、先端、終端）だけを読む。単位の中の単位（model の本体の要素、配線のブロックの要素）は、読まない:
-//!   宣言の判定は、本体の要素を、誤りを捨てる読み方（[`Quiet`]）で読む。
-//! - 段の葉は、判定の結果を、[`Judge`] を通して受け取る: 中の単位を読むたびに、判定を求め、誤りを、段の誤りの並びに足す。
+//! 判定は単位の頭（修飾・先端・終端）のみを検証し、入れ子の単位は [`Quiet`] で読み飛ばす（ANALYZER_REQ4）。
 
 use hozo_runtime::Error;
 
@@ -20,7 +16,6 @@ use crate::ranges::{kind, skip_modifiers, Chunk};
 use crate::tags;
 use crate::wiring::{element_failure, sequence_failure};
 
-/// 誤りを閉じ込める単位一つ: 単位を含むファイルのパスと、単位。
 #[derive(Debug, Clone)]
 pub struct Code {
     pub(crate) path: String,
@@ -36,66 +31,50 @@ impl Code {
     }
 }
 
-/// 単位の種類と、その字句。
 #[derive(Debug, Clone)]
 pub(crate) enum Unit {
-    /// 名前空間の頭: 名前空間の修飾から、対の `}` まで（閉じなければ、ファイルの終わりまで。頭に違反があれば、
-    /// [`crate::scoped`] が読み飛ばす所と、`{` の来る位置の、後ろの方まで）
+    /// 名前空間の頭（修飾から対の `}` またはスキップ先・`{` 位置の後ろ側まで）。
     NamespaceHead(Cursor),
-    /// 説明のコメント一つ。`plain` は、デコレータを付けられない所（名前空間、union のメンバー）のコメントか
-    Comment { comment: Token, plain: bool },
-    /// 宣言の頭
+    /// 説明コメント（`plain` はデコレータ不可の箇所か）。
+    Comment {
+        comment: Token,
+        plain: bool,
+    },
     Declaration(Chunk),
-    /// 本体の中の要素の頭
     Member(Chunk, MemberKind),
-    /// 配線のブロックの中の、文一つか、アーム一つの頭
     Element(Chunk, ElementKind),
-    /// 配線のブロック一つの、要素の並び: ブロックを持つ範囲
     Sequence(Chunk, SequenceKind),
 }
 
-/// 本体の中の要素の種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum MemberKind {
-    /// model の本体（`ModelBody`）の要素
     Model,
-    /// union のメンバー
     Union,
-    /// 分類のケース
     Classify,
 }
 
-/// 配線のブロックの中の要素の種類。読み分けは、ブロックが、要素の頭の語と、位置から決める。
+/// 配線ブロック内の要素種別（先頭語と位置から決まる）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ElementKind {
-    /// 文（`try`、`catch`、`throw` のほか）
     Statement,
-    /// `throw` の文
     Throw,
-    /// `try` とそのブロック
     TryPart,
-    /// `catch` とそのブロック
     CatchPart,
-    /// `match` と `CatchArms` のアーム
     Arm,
-    /// `disjoint` のアーム
     DisjointArm,
 }
 
-/// 配線のブロックの種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SequenceKind {
-    /// 文の並び。`throwable` は、最後の文に、`throw` の文を書けるブロック
-    Statements { throwable: bool },
-    /// `match` と `CatchArms` のアームの並び
+    /// 文の並び（`throwable` は末尾の `throw` 文を許すブロック）。
+    Statements {
+        throwable: bool,
+    },
     Arms,
-    /// `disjoint` のアームの並び
     Disjoint,
 }
 
-// ---- 判定の葉 ----
-
-/// 名前空間の頭の、最初の違反: 来るはずだったものと、来た字句の位置（`tokens` の中。字句の数なら、並びの終わり）。
+/// 名前空間の頭の最初の違反（期待したものと字句位置。字句数なら終端）。
 fn namespace_violation(tokens: &[Token]) -> Option<(&'static str, usize)> {
     let word = skip_modifiers(tokens, 0);
     let modifier = (0..word).find(|at| *at != 0 || lexeme(&tokens[*at].text) != Lexeme::DocComment);
@@ -129,7 +108,6 @@ fn namespace_violation(tokens: &[Token]) -> Option<(&'static str, usize)> {
     Some(("}", tokens.len()))
 }
 
-/// 段 1 の単位一つを確かめる（葉 `validScope`）。
 pub(crate) fn valid_scope(code: &Code) -> ScopeError {
     let found = match &code.unit {
         Unit::NamespaceHead(at) => namespace_violation(at.rest()).map(|(expected, index)| {
@@ -143,7 +121,6 @@ pub(crate) fn valid_scope(code: &Code) -> ScopeError {
     found.map_or(ScopeError::NoError, ScopeError::OrderError)
 }
 
-/// 構文の誤りの、判定の結果。
 fn code_error(path: &str, failure: Option<Failure>) -> CodeError {
     match failure.map(|failure| mistake(path, failure)) {
         None => CodeError::NoError,
@@ -153,7 +130,6 @@ fn code_error(path: &str, failure: Option<Failure>) -> CodeError {
     }
 }
 
-/// 説明のコメント一つの、タグの違反。
 fn comment_failure(comment: &Token, plain: bool) -> Option<Failure> {
     tags::violation(comment, plain).map(|(expected, found)| Failure::Order {
         expected: expected.to_string(),
@@ -161,7 +137,7 @@ fn comment_failure(comment: &Token, plain: bool) -> Option<Failure> {
     })
 }
 
-/// 宣言の頭の、最初の誤り: 対のないデコレータの適用、名前まで、名前の後ろの順。
+/// 宣言頭の最初の誤り（未閉鎖デコレータ適用→名前まで→名前以降の順）。
 fn declaration_failure(chunk: &Chunk) -> Option<Failure> {
     if let Some(failure) = unclosed_application(chunk) {
         return Some(failure);
@@ -174,7 +150,6 @@ fn declaration_failure(chunk: &Chunk) -> Option<Failure> {
     declared(chunk, &named, of, &mut Quiet).err()
 }
 
-/// 段 2 の単位一つを確かめる（葉 `validHead`）。
 pub(crate) fn valid_head(code: &Code) -> CodeError {
     let failure = match &code.unit {
         Unit::Comment { comment, plain } => comment_failure(comment, *plain),
@@ -187,7 +162,6 @@ pub(crate) fn valid_head(code: &Code) -> CodeError {
     code_error(&code.path, failure)
 }
 
-/// 段 3 の単位一つを確かめる（葉 `validBody`）。
 pub(crate) fn valid_body(code: &Code) -> CodeError {
     let failure = match &code.unit {
         Unit::Element(chunk, of) => element_failure(chunk, *of),
@@ -197,17 +171,12 @@ pub(crate) fn valid_body(code: &Code) -> CodeError {
     code_error(&code.path, failure)
 }
 
-// ---- 段の葉が、判定を受け取る ----
-
-/// 段の葉が、中の単位を読むときに、判定を求める先。
 pub(crate) trait Judge {
-    /// 単位 `unit` の誤り。なければ、ない。
     fn judge(&mut self, unit: Unit) -> Option<SyntaxError>;
-    /// 誤り `mistake` を、段の誤りの並びに足す。
     fn record(&mut self, mistake: SyntaxError);
 }
 
-/// 誤りを捨てる読み方: 判定の葉が、単位の中の単位を、読み飛ばすときに使う。
+/// 入れ子単位の誤りを捨てる判定実装。
 pub(crate) struct Quiet;
 
 impl Judge for Quiet {
@@ -218,7 +187,6 @@ impl Judge for Quiet {
     fn record(&mut self, _mistake: SyntaxError) {}
 }
 
-/// 判定の結果のうち、誤りのあったもの。
 pub(crate) fn syntax_error(found: CodeError) -> Option<SyntaxError> {
     match found {
         CodeError::NoError => None,
@@ -228,8 +196,7 @@ pub(crate) fn syntax_error(found: CodeError) -> Option<SyntaxError> {
     }
 }
 
-/// 段の葉の、ファイル一つの判定: 判定の葉を、生成した口（`calls`）を通して呼ぶ `ask` と、見つけた誤り。口が誤りを返したら、
-/// その後は、判定を求めない（段の葉は、その誤りを返す）。
+/// 生成された口経由で判定を呼び、口が誤りを返した後は以降を打ち切る。
 pub(crate) struct Calling<'a> {
     path: &'a str,
     ask: &'a dyn Fn(&Code) -> Result<CodeError, Error>,
@@ -267,7 +234,6 @@ impl Judge for Calling<'_> {
     }
 }
 
-/// 説明のコメントの字句ごとに、判定を求め、誤りを足す。
 pub(crate) fn judge_comments(judge: &mut dyn Judge, modifiers: &Cursor, plain: bool) {
     for token in modifiers.rest() {
         if lexeme(&token.text) == Lexeme::DocComment {
@@ -281,7 +247,6 @@ pub(crate) fn judge_comments(judge: &mut dyn Judge, modifiers: &Cursor, plain: b
     }
 }
 
-/// 順序の違反を、段 1 の誤りにする。
 pub(crate) fn scope_error(found: ScopeError) -> Option<Misplaced> {
     match found {
         ScopeError::NoError => None,

@@ -1,18 +1,4 @@
-//! IR 生成。設計は `spec/analyzer.hozo`。
-//!
-//! [`Analyzer`] は、生成した口（`generated` の trait `Leaves`）を、葉ごとのモジュールにつなぐ。
-//!
-//! | 葉 | モジュール | 使うモジュール |
-//! |---|---|---|
-//! | `validScope`、`validHead`、`validBody`（判定） | `valid` | 段ごとのモジュールの読み方、説明のコメントの中のタグ（`tags`） |
-//! | `scoped`（段 1） | `scoped` | 字句（`lexeme`） |
-//! | `headed`（段 2） | `headed` | 範囲（`ranges`）、字句の順序（`grammar`） |
-//! | `wired`（段 3） | `wired` | 配線の本体（`wiring`） |
-//! | `mistakes`、`treesOf` | この中 | |
-//! | `linked`（名前の段） | `linked` | 宣言の表（`table`）、宣言の中の名前（`rivals`）、名前の解決（`resolve`） |
-//!
-//! 段の葉は、判定を、生成した口（`ScopedCalls`、`HeadedCalls`、`WiredCalls`）を通して呼ぶ。字句の並びと、その中を読む位置は
-//! `cursor`、誤りのメッセージの文は `message`。
+//! Hozo 仕様の構文解析・名前解決（IR 生成）。
 
 use std::rc::Rc;
 
@@ -27,7 +13,6 @@ pub mod generated;
 
 /// `ambient` の型の置き場（RUST_REQ4）。
 pub mod ambient {
-    /// 名前空間 `hozo`。
     pub mod hozo {
         pub mod analyzer;
     }
@@ -49,7 +34,6 @@ mod valid;
 mod wired;
 mod wiring;
 
-/// 葉の実装。
 pub struct Analyzer;
 
 impl generated::Leaves for Analyzer {
@@ -112,7 +96,6 @@ impl generated::Leaves for Analyzer {
     }
 }
 
-/// 名前空間 `hozo.analyzer` の op の実装を組み立てる。
 pub fn ops() -> generated::Impl {
     generated::Impl::new(Rc::new(Analyzer))
 }

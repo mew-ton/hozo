@@ -1,9 +1,9 @@
-//! 誤りのメッセージの文と、誤り（`SyntaxError`、`Named`）の組み立て。
+//! 誤りメッセージの整形と診断型の組み立て。
 
 use crate::generated::{Misplaced, Named, OutOfRange, SyntaxError, Token, Unreadable};
 use crate::grammar::Failure;
 
-/// メッセージに出す、字句の文字: 最初の行の、頭の 40 文字まで。
+/// メッセージ表示用の字句文字列（先頭行の 40 文字まで）。
 pub(crate) fn shown(token: &Token) -> String {
     let line = token.text.lines().next().unwrap_or("");
     let head: String = line.chars().take(40).collect();
@@ -24,7 +24,6 @@ fn order_message(expected: &str, found: &Token) -> String {
     format!("字句の順序が、文法と違う。来るはずのもの: {expected}。来たもの: {came}")
 }
 
-/// 順序の違反（`expected` の来る位置に、`found` が来た）。
 pub(crate) fn misplaced(file: &str, expected: &str, found: Token) -> Misplaced {
     Misplaced {
         file: file.to_string(),
@@ -33,7 +32,6 @@ pub(crate) fn misplaced(file: &str, expected: &str, found: Token) -> Misplaced {
     }
 }
 
-/// 構文の誤り `failure` を、ファイル `file` の誤りにする。
 pub(crate) fn mistake(file: &str, failure: Failure) -> SyntaxError {
     match failure {
         Failure::Order { expected, found } => SyntaxError::OrderError(misplaced(file, &expected, found)),
@@ -53,7 +51,6 @@ pub(crate) fn mistake(file: &str, failure: Failure) -> SyntaxError {
     }
 }
 
-/// 名前の誤り一つ。メッセージは、`say` が、名前の字句の表示（[`shown`]）から作る。
 pub(crate) fn named(file: &str, name: &Token, say: impl FnOnce(&str) -> String) -> Named {
     Named {
         file: file.to_string(),

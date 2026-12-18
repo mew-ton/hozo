@@ -1,4 +1,4 @@
-//! 名前空間の直下のコードを、範囲（[`Chunk`]）に分ける。範囲の種類（[`Boundary`]、[`Kind`]、[`ModelMember`]）も、ここが言う。
+//! 名前空間直下の字句列を範囲（[`Chunk`]）へ分割し、種類を判定する。
 
 use hozo_common::generated::Range;
 
@@ -6,39 +6,28 @@ use crate::cursor::Cursor;
 use crate::generated::Token;
 use crate::lexeme::{lexeme, Lexeme};
 
-/// 範囲一つ: 宣言か、本体（`{` と、対の `}` の間）の中の要素（フィールド、ケース、文、アームなど）。
+/// 宣言または本体内の要素を表す字句範囲（範囲位置は `ANALYZER_REQ8`）。
 ///
-/// - 本体になるのは、宣言の本体、その場で書く model（`ModelBody`）、配線のブロック（`Block`、`ArmBlock`、`CatchBlock`）、
-///   `match`、`CatchArms`、`disjoint` のアームの並び。
-/// - レコードリテラルの `{` と `}` は、先端の字句。レコードリテラルがあるのは、配線の文とアームの、値の位置だけ。宣言の先端の
-///   `{` は、いつも、本体の始まり（`fn f(): M?? { … }` の `??` の後ろの `{` も）。
-/// - `try` の文は、二つの範囲になる: `try` とそのブロック、`catch` と丸括弧とそのブロック。文の終わりの `;` は、後ろの範囲の終端。
+/// レコードリテラルの `{}` は先端に含め、宣言先端の `{` は常に本体の始まりとする。
+/// `try` 文は `try` 部と `catch` 部の 2 範囲に分かれる。
 #[derive(Debug, Clone)]
 pub(crate) struct Chunk {
-    /// 修飾: 先端の前の、説明のコメント、デコレータの適用、`export`
     pub(crate) modifiers: Cursor,
-    /// 先端: 頭の語から、本体の `{` まで。本体がなければ、終端の前まで
     pub(crate) head: Cursor,
-    /// 本体: `{` と、対の `}` の間の要素。要素ごとに、範囲一つ。本体がなければ、空。本体を持つ範囲の先端は、`{` で終わる
+    /// 本体内の要素群（本体を持つ範囲の先端は `{` で終わる）。
     pub(crate) body: Vec<Chunk>,
-    /// 終端: 本体を閉じる `}` と、文の終わりの `;`
     pub(crate) tail: Cursor,
-    /// 範囲の位置（ANALYZER_REQ8）
     pub(crate) range: Range,
 }
 
-/// 字句の並びの頭が、どんな境目か。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Boundary {
-    /// 名前空間の始まり
     Namespace,
-    /// 範囲の始まり
     Start,
-    /// 範囲の続き: 対のない `}` と、`;`
+    /// 対のない `}` と `;`。
     Inside,
 }
 
-/// 宣言の種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Kind {
     Model,
@@ -54,11 +43,9 @@ pub(crate) enum Kind {
     Classify,
     Decorator,
     Bind,
-    /// どの種類の頭の語でもない
     Unknown,
 }
 
-/// model の本体の、要素の種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ModelMember {
     Override,
@@ -74,7 +61,7 @@ fn text_at(tokens: &[Token], at: usize) -> &str {
     tokens.get(at).map_or("", |token| token.text.as_str())
 }
 
-/// `tokens[open]` の `(` と対の `)` の位置。`;`、`{`、`}` より前に対がなければ `None`。
+/// 対の `)` の位置（`;`・`{`・`}` の前に見つからなければ `None`）。
 fn closing_paren(tokens: &[Token], open: usize) -> Option<usize> {
     let mut depth = 0;
     for (at, token) in tokens.iter().enumerate().skip(open) {
@@ -93,10 +80,7 @@ fn closing_paren(tokens: &[Token], open: usize) -> Option<usize> {
     None
 }
 
-/// `tokens[from]` から並ぶ修飾（説明のコメント、デコレータの適用、`export`）の、後ろの位置。順序は、確かめない。
-///
-/// - デコレータの適用は、`@`、名前の字句、丸括弧で囲んだ引数。
-/// - 後ろが `:` の `export` は、フィールドの名前（`FieldName`）なので、修飾でない。
+/// 先頭から並ぶ修飾の直後の位置（順序は不問。後ろが `:` の `export` はフィールド名のため修飾でない）。
 pub(crate) fn skip_modifiers(tokens: &[Token], from: usize) -> usize {
     let mut at = from;
     while let Some(token) = tokens.get(at) {
@@ -123,12 +107,7 @@ pub(crate) fn skip_modifiers(tokens: &[Token], from: usize) -> usize {
     at
 }
 
-/// 字句の並び `tokens` の頭の、境目。
-///
-/// - `Namespace`: 修飾（[`skip_modifiers`]）の後ろが `namespace`。位置が、宣言の始まる位置かは、見ない: 字句の並びの頭が、
-///   宣言の始まる位置であることを、前提にする。
-/// - `Inside`: 先頭が、`;` か `}`。字句がなくても、ここ。
-/// - `Start`: ほか。
+/// 宣言先頭位置を前提に字句列の境目を判定する（修飾後が `namespace` なら `Namespace`、`;`・`}`・空なら `Inside`）。
 pub(crate) fn boundary(tokens: &[Token]) -> Boundary {
     if text_at(tokens, skip_modifiers(tokens, 0)) == "namespace" {
         return Boundary::Namespace;
@@ -139,9 +118,6 @@ pub(crate) fn boundary(tokens: &[Token]) -> Boundary {
     }
 }
 
-// ---- 範囲 ----
-
-/// 字句の並び一つ（名前空間の直下のコード）を、範囲に分ける。
 struct Splitter<'a> {
     code: &'a Cursor,
     tokens: &'a [Token],
@@ -152,10 +128,8 @@ impl Splitter<'_> {
         self.code.part(from, to)
     }
 
-    /// `tokens[at]` の `{` が、レコードリテラルの始まりか。`head` は、先端の頭の位置。
-    ///
-    /// レコードリテラルになるのは、値の来る位置: `=`、`return`、`collect`、`??` の後ろ。`=>` の後ろは、次の字句が `}` か、
-    /// 名前の後ろが `:`、`,`、`}` のとき（アームの本体の読み分け）。
+    /// `{` がレコードリテラルの始まりか（`=`・`return`・`collect`・`??` の後ろ、
+    /// または `=>` の後ろで `{}` / `{ name: ... }` / `{ name, ... }` の形）。
     fn opens_record(&self, at: usize, head: usize) -> bool {
         if at == head {
             return false;
@@ -171,15 +145,10 @@ impl Splitter<'_> {
         }
     }
 
-    /// `from` の字句 `first` から始まる範囲一つ。戻り値は、範囲と、その後ろの位置。`first` は、本体を閉じる `}` ではなく、
-    /// 範囲は、`first` を持つ（どの範囲も、字句を一つ以上持つ）。
+    /// `first` から始まる範囲と次の位置（常に 1 字句以上を含む）。
     ///
-    /// - 先端は、`;` の前か、本体を開く `{` まで。丸括弧と角括弧の中の `{` と、[`Splitter::opens_record`] の `{` は、
-    ///   レコードリテラルで、対の `}` までが、先端（間の `;` も）。
-    /// - 丸括弧と角括弧の外で、いちばん外のレコードリテラルを閉じた `}` の、次の字句が、`;` でも `??` でもなければ、範囲は、
-    ///   その `}` で終わる（レコードリテラルで終わる文は、`;` を省ける）。
-    /// - 宣言（`declaration` が真）の先端では、丸括弧と角括弧の外の `{` は、いつも、本体の始まり（`Chunk` の決まり）。
-    /// - 終端は、本体を閉じる `}` と、続く `;`。
+    /// 括弧内または [`Splitter::opens_record`] の `{}` はレコードリテラルとして先端に含め、
+    /// 宣言先端の括弧外 `{` は常に本体とする。最外レコードリテラル直後が `;`・`??` 以外なら `}` で終了する。
     fn chunk(&self, from: usize, first: &Token, declaration: bool) -> (Chunk, usize) {
         let head = skip_modifiers(self.tokens, from);
         let mut at = head;
@@ -223,7 +192,6 @@ impl Splitter<'_> {
         while text_at(self.tokens, next) == ";" {
             next += 1;
         }
-        // 範囲は、`first` と、その後ろの、`next` の前までの字句
         let last = self.tokens[..next].iter().skip(from + 1).next_back();
         let chunk = Chunk {
             range: Range {
@@ -238,7 +206,7 @@ impl Splitter<'_> {
         (chunk, next)
     }
 
-    /// `from` から、本体を閉じる `}` の前までの要素。戻り値は、要素の範囲と、`}` の位置（閉じなければ、字句の数）。
+    /// 本体内の要素と閉じ `}` の位置（未閉鎖時は字句数）。
     fn body(&self, from: usize) -> (Vec<Chunk>, usize) {
         let mut elements = Vec::new();
         let mut at = from;
@@ -250,8 +218,7 @@ impl Splitter<'_> {
         (elements, at)
     }
 
-    /// 並びの全部を、範囲に分ける。範囲の続きの字句（[`Boundary::Inside`]: 対のない `}` と、その後ろの `;`）は、
-    /// 前の範囲の終端に入れる。前に範囲がなければ、その字句から、範囲を始める。
+    /// 並び全体を範囲に分割する（[`Boundary::Inside`] は直前の範囲の終端へ吸収する）。
     fn all(&self) -> Vec<Chunk> {
         let mut chunks: Vec<Chunk> = Vec::new();
         let mut at = 0;
@@ -284,7 +251,6 @@ impl Splitter<'_> {
     }
 }
 
-/// 名前空間の直下のコード `code` を、範囲に分ける。
 pub(crate) fn chunks(code: &Cursor) -> Vec<Chunk> {
     let splitter = Splitter {
         code,
@@ -293,10 +259,7 @@ pub(crate) fn chunks(code: &Cursor) -> Vec<Chunk> {
     splitter.all()
 }
 
-// ---- 範囲の分類 ----
-
-/// 宣言 `declaration` の種類: 先端の頭の語（`ambient` は、次の字句も）。頭の語が `implicit` なら、次の字句が `fn`、`read`、
-/// `effect`、`decorator` のときだけ、その種類。
+/// 先頭語から宣言の種類を判定する（`implicit` は後続が `fn`/`read`/`effect`/`decorator` の場合のみ）。
 pub(crate) fn kind(declaration: &Chunk) -> Kind {
     let head = declaration.head.rest();
     if text_at(head, 0) == "implicit" {
@@ -326,7 +289,6 @@ pub(crate) fn kind(declaration: &Chunk) -> Kind {
     }
 }
 
-/// model の本体の要素 `chunk` の種類。
 pub(crate) fn model_member(chunk: &Chunk) -> ModelMember {
     let head = chunk.head.rest();
     match text_at(head, 0) {
@@ -336,7 +298,7 @@ pub(crate) fn model_member(chunk: &Chunk) -> ModelMember {
     }
 }
 
-/// 範囲の、最初の字句: 修飾、先端、終端の順に探す。字句を持たない範囲では、先端の、並びの終わりを表す字句。
+/// 範囲の最初の字句（修飾→先端→終端の順。空範囲では先端の終端字句）。
 pub(crate) fn first_token(chunk: &Chunk) -> &Token {
     chunk
         .modifiers

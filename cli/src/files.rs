@@ -1,4 +1,4 @@
-//! 状態 `hozo.cli.files` の単位: 作業ディレクトリの下の、普通のファイル。
+//! 作業ディレクトリ配下の通常ファイル読み取り（状態 `hozo.cli.files`）。
 
 use std::fs;
 use std::io;
@@ -11,13 +11,11 @@ use hozo_runtime::Error;
 
 use crate::generated::FilesState;
 
-/// 設定のファイルの名前。
 const CONFIG: &str = "hozo.toml";
 
-/// プラグインのマニフェストのファイルの名前。
 const MANIFEST: &str = "hozo-plugin.toml";
 
-/// 作業ディレクトリ `root` の下の、普通のファイル。問い合わせのたびに、ディレクトリを読む。
+/// 作業ディレクトリ配下の通常ファイル（問い合わせごとに読み直す）。
 pub(crate) struct Files {
     root: PathBuf,
 }
@@ -29,8 +27,7 @@ impl Files {
         }
     }
 
-    /// 作業ディレクトリの下の、普通のファイルのパス（作業ディレクトリからの相対。区切りは `/`）。パスの辞書順。
-    /// シンボリックリンクは、ファイルに数えず、リンクのディレクトリの中には入らない。
+    /// 作業ディレクトリ相対の通常ファイルパス一覧（`/` 区切り・辞書順。シンボリックリンクは除外）。
     fn paths(&self) -> io::Result<Vec<String>> {
         let mut paths = Vec::new();
         walk(&self.root, "", &mut paths)?;
@@ -38,7 +35,6 @@ impl Files {
         Ok(paths)
     }
 
-    /// パス `path` のファイルを、中身と一緒に読む。
     fn read(&self, path: String) -> io::Result<SourceFile> {
         let content = fs::read_to_string(self.root.join(&path))?;
         Ok(SourceFile { path, content })
@@ -52,7 +48,6 @@ impl Files {
     }
 }
 
-/// ディレクトリ `dir`（作業ディレクトリからの相対パスは、`prefix`。`/` で終わるか、空）の下の、普通のファイルのパスを、`paths` に足す。
 fn walk(dir: &Path, prefix: &str, paths: &mut Vec<String>) -> io::Result<()> {
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
@@ -81,7 +76,7 @@ impl FilesState for Files {
         self.read_all(self.paths().map_err(Error::other)?)
     }
 
-    /// 作業ディレクトリの `hozo.toml`。普通のファイルでなければ、ない。
+    /// 作業ディレクトリの `hozo.toml`（通常ファイルのみ）。
     fn config_file(&self) -> Result<Option<SourceFile>, Error> {
         match fs::symlink_metadata(self.root.join(CONFIG)) {
             Ok(meta) if meta.is_file() => self
@@ -94,9 +89,7 @@ impl FilesState for Files {
         }
     }
 
-    /// glob のどれかに合うファイルのうち、`excluded` のディレクトリの下にないものを、中身と一緒に返す。パスの辞書順で、
-    /// 二つの glob に合うファイルも、一度だけ。
-    /// `excluded` のディレクトリは、書いたとおりに、作業ディレクトリからの相対パスとして読む。
+    /// glob に一致し `excluded` 配下にない通常ファイルを辞書順・重複なしで返す。
     fn source_files(
         &self,
         patterns: &Vec<String>,
@@ -115,9 +108,7 @@ impl FilesState for Files {
         self.read_all(paths)
     }
 
-    /// `dirs` の順に、ディレクトリ `d` の直下のディレクトリ `<名前>`（名前の辞書順）にある、普通のファイル
-    /// `<d>/<名前>/hozo-plugin.toml`。`d` は、書いたとおりに、作業ディレクトリからの相対パスとして読み、
-    /// 場所にディレクトリがなければ、何も返さない。
+    /// `dirs` 順に直下サブディレクトリ（辞書順）の `hozo-plugin.toml` を読む。存在しないディレクトリは無視する。
     fn manifest_files(&self, dirs: &Vec<String>) -> Result<Vec<SourceFile>, Error> {
         let mut files = Vec::new();
         for dir in dirs {
@@ -131,7 +122,7 @@ impl FilesState for Files {
         Ok(files)
     }
 
-    /// `chosen` の順に、場所 `location`（作業ディレクトリからの相対パス）の普通のファイルを、パス `path` で返す。
+    /// `chosen` 順に `location` の通常ファイルを読み、`path` を付与して返す。
     fn vocabulary_files(&self, chosen: &Vec<VocabularyFile>) -> Result<Vec<SourceFile>, Error> {
         let mut files = Vec::new();
         for file in chosen {
@@ -147,13 +138,12 @@ impl FilesState for Files {
     }
 }
 
-/// パス `path` が、ディレクトリ `dir` の下にある。
 fn under(path: &str, dir: &str) -> bool {
     path.strip_prefix(dir)
         .is_some_and(|rest| rest.starts_with('/'))
 }
 
-/// `path` が、普通のファイル。シンボリックリンクは、数えない。
+/// シンボリックリンクを除いた通常ファイルか。
 fn is_file(path: &Path) -> io::Result<bool> {
     match fs::symlink_metadata(path) {
         Ok(meta) => Ok(meta.is_file()),
@@ -162,7 +152,7 @@ fn is_file(path: &Path) -> io::Result<bool> {
     }
 }
 
-/// ディレクトリ `dir` の直下のディレクトリの名前。名前の辞書順。`dir` がディレクトリでなければ、空。
+/// 直下のサブディレクトリ名（辞書順。ディレクトリでなければ空）。
 fn children(dir: &Path) -> io::Result<Vec<String>> {
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
@@ -182,7 +172,6 @@ fn children(dir: &Path) -> io::Result<Vec<String>> {
     Ok(names)
 }
 
-/// 場所に、何もないことの誤り。
 fn absent(e: &io::Error) -> bool {
     matches!(
         e.kind(),
@@ -190,15 +179,14 @@ fn absent(e: &io::Error) -> bool {
     )
 }
 
-/// glob の照らし方: `*`、`?`、`[…]` は `/` を越えず、名前が `.` で始まるものにも合う。
+/// `*`・`?`・`[...]` は `/` を越えず、`.` 始まりの名前にも一致させる。
 const OPTIONS: MatchOptions = MatchOptions {
     case_sensitive: true,
     require_literal_separator: true,
     require_literal_leading_dot: false,
 };
 
-/// glob の `./` と、余分な `/` と、`a/..` を畳む。作業ディレクトリの下のファイルに合うことのない
-/// glob（`/` で始まるもの、畳んだ後に、何も残らないもの）は、`None`。
+/// `./`・余分な `/`・`a/..` を畳む。作業ディレクトリ外や空になる glob は `None`。
 fn folded(pattern: &str) -> Option<String> {
     if pattern.starts_with('/') {
         return None;

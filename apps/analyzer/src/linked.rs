@@ -1,5 +1,4 @@
-//! 名前の段（葉 `linked`）: 仕様のファイルと、語彙のファイルの、宣言の表と、名前空間のブロックと、宣言の木から、名前を確かめ、
-//! 木に書いた名前を解決する。名前の決まりの持ち主は `main/spec/resolve.hozo`。
+//! 名前の段（`linked`）: 宣言表・名前空間ブロック・構文木から名前を検証・解決する。
 
 use crate::generated::{Declared, Linked, Named, Reference};
 use crate::headed::Entry;
@@ -9,7 +8,6 @@ use crate::rivals::clashing;
 use crate::table::{claimed, core_named, duplicates, similar, Space};
 use crate::wired::Wired;
 
-/// 読んだファイルの並びの、宣言の表。ファイルの順、その中は、書いた順。
 fn entries(read: &Wired) -> Vec<&Entry> {
     read.headed
         .files
@@ -18,7 +16,6 @@ fn entries(read: &Wired) -> Vec<&Entry> {
         .collect()
 }
 
-/// 読んだファイルの並びの、名前空間のブロック。ファイルの順、その中は、始まりの順。
 fn spaces(read: &Wired) -> Vec<Space<'_>> {
     read.headed
         .scoped
@@ -33,7 +30,6 @@ fn spaces(read: &Wired) -> Vec<Space<'_>> {
         .collect()
 }
 
-/// 宣言の表の行 `chosen` を、名前の誤りにする。メッセージは、`say` が、名前の字句の表示から作る。
 fn each(chosen: Vec<&Entry>, say: fn(&str) -> String) -> Vec<Named> {
     chosen
         .into_iter()
@@ -41,7 +37,6 @@ fn each(chosen: Vec<&Entry>, say: fn(&str) -> String) -> Vec<Named> {
         .collect()
 }
 
-/// 葉 `linked`。
 pub(crate) fn linked(spec: &Wired, vocabulary: &Wired) -> Linked {
     let own = entries(spec);
     let supplied = entries(vocabulary);

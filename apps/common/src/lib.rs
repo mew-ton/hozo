@@ -1,4 +1,4 @@
-//! 作り直す hozoc のツールどうしが使う型。設計は `spec/common.hozo`。
+//! hozoc の各ツール間で共有する型。
 
 #[rustfmt::skip]
 pub mod generated;

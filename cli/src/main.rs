@@ -1,4 +1,4 @@
-//! 実行ファイル `hozoc`: `hozoc::run` を呼ぶだけ。
+//! 実行ファイル `hozoc`。
 
 use std::io::Write;
 use std::rc::Rc;
