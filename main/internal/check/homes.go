@@ -40,11 +40,11 @@ func (c Checker) CheckHomes(p *ir.Program, cfg *config.Config, units []Unit) []d
 	// 語彙の名前空間は、語彙の持ち主の単位の出力も、置き場になる（Program.vocabularyOwners の名前空間は、語彙が宣言するものだけ）
 	for _, o := range p.VocabularyOwners {
 		for name, list := range o.Namespaces {
-			for _, c := range list {
-				if has[c.Base] == nil {
-					has[c.Base] = map[string]bool{}
+			for _, nc := range list {
+				if has[nc.Base] == nil {
+					has[nc.Base] = map[string]bool{}
 				}
-				has[c.Base][name] = true
+				has[nc.Base][name] = true
 			}
 		}
 	}

@@ -15,7 +15,8 @@ import (
 
 // vocabularyOwners は、語彙を読むプラグインのうち、ディレクトリに hozo.toml を持つもの（語彙の持ち主）の、語彙が宣言する名前空間の
 // 単位の設定を、プラグインの名前の辞書順で返す（CFG_REQ15）。持ち主の設定（単位とその基底）だけを読み、仕様と projects は読まない:
-// 持ち主の projects が読む側を読むと、循環するため。設定の誤り（CFG_ の error）のある持ち主と、読む側のルートのプラグインは、使わない。
+// 持ち主の projects が読む側を読むと、循環するため。設定の誤り（CFG_ の error）のある持ち主、読む側のルートのプラグイン、語彙の
+// 名前空間を出力する単位のない持ち主は、入れない。
 func (p *Project) vocabularyOwners(env hostplugin.SearchEnv) []ir.VocabularyOwner {
 	owners := []ir.VocabularyOwner{}
 	if p.NoConfig || p.Sema == nil || p.Sema.Program == nil {
@@ -39,18 +40,12 @@ func (p *Project) vocabularyOwners(env hostplugin.SearchEnv) []ir.VocabularyOwne
 			continue
 		}
 		q.Config.Contracts = append([]string{}, p.Config.Contracts...)
-		// 語彙のファイルと、それが宣言する名前空間。持ち主の単位の対象は、語彙のファイルだけ
+		// 持ち主の単位の対象は、この語彙のファイルだけ: 出力する名前空間は、語彙が宣言するものだけになる
 		prefix := vocab.PluginPrefix + pl.Name + "/"
-		files, declared := []string{}, map[string]bool{}
-		seen := map[string]bool{}
+		files, seen := []string{}, map[string]bool{}
 		for ni := range prog.Namespaces {
 			for _, d := range prog.Namespaces[ni].Decls {
-				file := ir.Base(d).Span.File
-				if !strings.HasPrefix(file, prefix) {
-					continue
-				}
-				declared[prog.Namespaces[ni].Name] = true
-				if !seen[file] {
+				if file := ir.Base(d).Span.File; strings.HasPrefix(file, prefix) && !seen[file] {
 					seen[file] = true
 					files = append(files, file)
 				}
@@ -62,9 +57,6 @@ func (p *Project) vocabularyOwners(env hostplugin.SearchEnv) []ir.VocabularyOwne
 		}
 		confs := ir.NamespaceConfigs{}
 		for ns, list := range check.NamespaceConfigs(prog, q.Config, units) {
-			if !declared[ns] {
-				continue
-			}
 			for _, c := range list {
 				if c.Base == "" {
 					continue
@@ -73,6 +65,9 @@ func (p *Project) vocabularyOwners(env hostplugin.SearchEnv) []ir.VocabularyOwne
 				c.Dir = p.dirOf(filepath.Join(q.Root, filepath.FromSlash(c.Dir)))
 				confs[ns] = append(confs[ns], c)
 			}
+		}
+		if len(confs) == 0 {
+			continue
 		}
 		owners = append(owners, ir.VocabularyOwner{Plugin: pl.Name, Dir: p.dirOf(pl.Dir), Namespaces: confs})
 	}

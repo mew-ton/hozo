@@ -186,8 +186,8 @@ type Layout struct {
 	Crate     string
 	// Project は別プロジェクト単位か語彙の持ち主の単位の出力ならそのプロジェクトディレクトリ（Dir / SourceDir はいずれも読む側ルート相対）。
 	Project string
-	// Owner は語彙の持ち主の単位の出力なら、その語彙のプラグインの名前。
-	Owner string
+	// Whose は Project があるとき、メッセージでのそのプロジェクトの呼び名（「別のプロジェクト ../b」など）。
+	Whose string
 }
 
 // layoutOf は出力配置を返す（names=false は他出力参照時に相手側モジュールの RUST_REQ17 を重ね報告しないため）。
@@ -295,9 +295,6 @@ func ownerHome(view *ir.View, namespace string) (*Layout, bool, error) {
 				continue
 			}
 			l, err := outsideLayout(view, namespace, c, o.Dir, "語彙 "+o.Plugin+" の持ち主のプロジェクト "+o.Dir)
-			if l != nil {
-				l.Owner = o.Plugin
-			}
 			return l, true, err
 		}
 	}
@@ -314,7 +311,7 @@ func outsideLayout(view *ir.View, namespace string, home ir.NamespaceConfig, dir
 	if !ok {
 		return nil, fail
 	}
-	l := &Layout{Namespace: namespace, Config: home, Dir: path.Clean(filepath.ToSlash(home.Dir)), SourceDir: path.Join(root, sourceDir), Project: dir}
+	l := &Layout{Namespace: namespace, Config: home, Dir: path.Clean(filepath.ToSlash(home.Dir)), SourceDir: path.Join(root, sourceDir), Project: dir, Whose: whose}
 	// NamespaceConfig.dir は既に読む側ルート相対パス
 	if l.Modules, ok = ModulesOf(l.SourceDir, l.Dir); !ok {
 		return nil, fail
@@ -333,11 +330,8 @@ func (l *Layout) Path() string { return "crate::" + strings.Join(l.Modules, "::"
 // PathFrom は出力 from から見たこの出力のパスを返す（別クレートは `<crate>::...`、crate 未指定や衝突は RUST_REQ20）。
 func (l *Layout) PathFrom(from *Layout) (string, error) {
 	where := fmt.Sprintf("名前空間 %s が型を使う名前空間 %s の、型の置き場（%d 番目の [[emit]]）", from.Namespace, l.Namespace, int(l.Config.Index))
-	switch {
-	case l.Owner != "":
-		where = fmt.Sprintf("名前空間 %s が型を使う名前空間 %s の、型の置き場（語彙 %s の持ち主のプロジェクト %s の、%d 番目の [[emit]]）", from.Namespace, l.Namespace, l.Owner, l.Project, int(l.Config.Index))
-	case l.Project != "":
-		where = fmt.Sprintf("名前空間 %s が型を使う名前空間 %s の、型の置き場（別のプロジェクト %s の、%d 番目の [[emit]]）", from.Namespace, l.Namespace, l.Project, int(l.Config.Index))
+	if l.Whose != "" {
+		where = fmt.Sprintf("名前空間 %s が型を使う名前空間 %s の、型の置き場（%s の、%d 番目の [[emit]]）", from.Namespace, l.Namespace, l.Whose, int(l.Config.Index))
 	}
 	if l.SourceDir == from.SourceDir {
 		if l.Crate != "" && from.Crate != "" && l.Crate != from.Crate {
