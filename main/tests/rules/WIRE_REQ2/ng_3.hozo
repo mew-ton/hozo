@@ -1,4 +1,4 @@
-// WIRE_REQ2（main/docs/check.md「配線」）: return 式 で式が「値がない」
+// WIRE_REQ2（main/spec/check.hozo「配線」）: return 式 で式が「値がない」
 namespace a {
   model M { id: string; }
   fn noValue(): void;

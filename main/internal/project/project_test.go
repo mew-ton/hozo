@@ -2043,7 +2043,7 @@ namespace b {
 	}
 }
 
-// TestProjectsDecoratorClauses は main/docs/check.md「export」の表のデコレータの行: export のデコレータの effects の節の効果が書き込む
+// TestProjectsDecoratorClauses は main/spec/check.hozo「export」の表のデコレータの行: export のデコレータの effects の節の効果が書き込む
 // 状態の型は、export を持つ（相手だけで NS_REQ6）。持てば、読む側は、その型を読める。
 func TestProjectsDecoratorClauses(t *testing.T) {
 	spec := func(export string) string {
@@ -2083,7 +2083,7 @@ func TestProjectsUnresolvableMessage(t *testing.T) {
 	}
 }
 
-// TestProjectsDecoratorBody は main/docs/check.md「export」の「本体が名指しするもの」（決定 LANG_ADR404）: export のデコレータの
+// TestProjectsDecoratorBody は main/spec/check.hozo「export」の「本体が名指しするもの」（決定 LANG_ADR404）: export のデコレータの
 // 本体が直に呼ぶ op と、read の結果の型は、export を持つ（相手だけで NS_REQ6）。持てば、読む側は、そのデコレータを、自分の op に
 // 付けられる: 本体が呼ぶ効果は、引数をすべて持って来て、読む側の op の署名に、デコレータの読む状態と効果が入る。
 func TestProjectsDecoratorBody(t *testing.T) {

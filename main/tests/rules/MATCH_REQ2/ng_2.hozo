@@ -1,4 +1,4 @@
-// MATCH_REQ2（main/docs/check.md「classify / match」）: 知らないケース名
+// MATCH_REQ2（main/spec/check.hozo「classify / match」）: 知らないケース名
 namespace a {
   model M { id: string; }
   classify C of M { A; B; }

@@ -31,7 +31,7 @@ const (
 	acDecoParam // デコレータの宣言の引数（$param:）
 	acOpParam   // op の引数（デコレータの適用の引数。$param:）
 	acNamespace // 名前空間（bind の対象）
-	acAmbient   // ambient の宣言（配線の値の位置。main/docs/check.md「ambient」）
+	acAmbient   // ambient の宣言（配線の値の位置。main/spec/check.hozo「ambient」）
 	acStateOp   // 状態への操作（effects の要素に直に書いた「状態.操作」と、配線で直に呼ぶ「状態.操作(…)」。手続き 2 の表）
 
 	acAnyDecl = acModel | acScalar | acUnionArms | acUnionSet | acState | acException | acEffect | acRead | acClassify | acDecorator | acOp
@@ -74,7 +74,7 @@ type valueRef struct {
 	fields []string
 	// state は起点が状態（配線の値の位置で名前で書いた状態）ならその宣言。束縛・引数なら nil。
 	state *symbol
-	// ambient は起点が ambient（main/docs/check.md「ambient」）ならその宣言。
+	// ambient は起点が ambient（main/spec/check.hozo「ambient」）ならその宣言。
 	ambient *symbol
 }
 
@@ -345,7 +345,7 @@ func (a *analyzer) resolveInNamespace(ns *namespace, seg ast.Ident, sc *scope, a
 	}
 }
 
-// stateValue は配線の値の位置で名前で書いた状態（main/docs/check.md「状態の参照」）。型はその状態の型。
+// stateValue は配線の値の位置で名前で書いた状態（main/spec/check.hozo「状態の参照」）。型はその状態の型。
 // 別の名前空間（かグローバル）の状態なら RES_REQ5。span は診断の位置。
 func (a *analyzer) stateValue(s *symbol, sc *scope, span source.Span) (*valueRef, *resolveError) {
 	if s.ns != sc.ns {
@@ -359,7 +359,7 @@ func (a *analyzer) stateValue(s *symbol, sc *scope, span source.Span) (*valueRef
 	return &valueRef{path: strings.Split(s.fqn, "."), typ: sc.narrowed(root, nil, typ), root: root, state: s}, nil
 }
 
-// ambientValue は、ambient を値として読む（main/docs/check.md「ambient」）。別の名前空間（かグローバル）の ambient は RES_REQ10。
+// ambientValue は、ambient を値として読む（main/spec/check.hozo「ambient」）。別の名前空間（かグローバル）の ambient は RES_REQ10。
 func (a *analyzer) ambientValue(s *symbol, sc *scope, span source.Span) (*valueRef, *resolveError) {
 	if s.ns != sc.ns {
 		return nil, &resolveError{code: "RES_REQ10", span: span, msg: fmt.Sprintf("ambient %s は別の名前空間のもので、読めない（ambient を読めるのは、宣言した名前空間 %s の配線と、例外の本体だけ）", s.fqn, nsName(s.ns))}

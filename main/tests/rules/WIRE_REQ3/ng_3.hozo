@@ -1,4 +1,4 @@
-// WIRE_REQ3（main/docs/check.md「配線」）: return が最後以外の文にある（下の行が評価されない）
+// WIRE_REQ3（main/spec/check.hozo「配線」）: return が最後以外の文にある（下の行が評価されない）
 namespace a {
   model M { id: string; }
   fn value(): M;

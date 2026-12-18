@@ -1,4 +1,4 @@
-// MATCH_REQ4（main/docs/check.md「classify / match」）: まとめたアームではケースの和の型（狭い位置には渡せない）
+// MATCH_REQ4（main/spec/check.hozo「classify / match」）: まとめたアームではケースの和の型（狭い位置には渡せない）
 namespace a {
   model M { id: string; }
   classify C of M { A; B; }

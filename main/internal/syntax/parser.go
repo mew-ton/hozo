@@ -1061,7 +1061,7 @@ func (p *parser) parseFnType(head string) *ast.ReturnType {
 }
 
 // failStateTouchingClause は、read fn と effect fn に書けない節を、誤りにする: read fn の throws、catches、on
-// （main/spec/grammar.hozo「関数の宣言」の表。main/docs/check.md「状態に触れるもの」）。effect fn の throws は、書ける。
+// （main/spec/grammar.hozo「関数の宣言」の表。main/spec/check.hozo「状態に触れるもの」）。effect fn の throws は、書ける。
 func (p *parser) failStateTouchingClause(kind, name, want string) {
 	switch p.tok().Kind {
 	case token.Throws, token.Catches:
@@ -1071,7 +1071,7 @@ func (p *parser) failStateTouchingClause(kind, name, want string) {
 		if kind == "effect" {
 			p.fail(p.tok().Span, fmt.Sprintf("effect fn %s に %s の節は書けない（効果に書ける節は、throws と effects。main/spec/grammar.hozo「関数の宣言」）", name, p.tok().Text))
 		}
-		p.fail(p.tok().Span, fmt.Sprintf("read fn %s に %s の節は書けない（read は、例外を投げない。main/docs/check.md「状態に触れるもの」）", name, p.tok().Text))
+		p.fail(p.tok().Span, fmt.Sprintf("read fn %s に %s の節は書けない（read は、例外を投げない。main/spec/check.hozo「状態に触れるもの」）", name, p.tok().Text))
 	case token.On:
 		p.fail(p.tok().Span, fmt.Sprintf("%s fn %s(…) on … という書き方はなくなった。状態との関係は、%s で書く（%s fn %s(…): … %s … と書く。main/spec/grammar.hozo「exception / effect / read」）", kind, name, want, kind, name, want))
 	}
@@ -1126,14 +1126,14 @@ func (p *parser) parseEffect(start source.Offset, doc *ast.DocComment, decorator
 
 // parseEffectThrows は EffectThrows = "throws" ExcRef { "," ExcRef } を読む（main/spec/grammar.hozo「exception / effect / read」）。
 // 効果が投げる例外。関係の節（prevents effects、keeps effects）は書けない: 投げたとき、その効果は、いつも、起きていない
-// （main/docs/check.md「read と効果」）。節は、一つだけ。
+// （main/spec/check.hozo「read と効果」）。節は、一つだけ。
 func (p *parser) parseEffectThrows(name string) *ast.ThrowsClause {
 	start := p.expect(token.Throws).Span.Start
 	c := &ast.ThrowsClause{Exceptions: p.parseNameList("throws")}
 	c.Span = p.spanFrom(start)
 	switch p.tok().Kind {
 	case token.Prevents, token.Keeps:
-		p.fail(p.tok().Span, fmt.Sprintf("effect fn %s の throws に、%s の節は書けない（効果が例外を投げたとき、その効果は、いつも、起きていない。main/docs/check.md「状態に触れるもの」）", name, p.tok().Text))
+		p.fail(p.tok().Span, fmt.Sprintf("effect fn %s の throws に、%s の節は書けない（効果が例外を投げたとき、その効果は、いつも、起きていない。main/spec/check.hozo「状態に触れるもの」）", name, p.tok().Text))
 	case token.Throws:
 		p.fail(p.tok().Span, fmt.Sprintf("effect fn %s の throws は、一つだけ（例外は「,」で並べる: throws A, B。main/spec/grammar.hozo「関数の宣言」）", name))
 	}
@@ -1361,7 +1361,7 @@ func (p *parser) parseClassifyCase() *ast.ClassifyCase {
 }
 
 // parseCaseTyping は CaseTyping = Type "as" ( Type | "else" | "none" ) を読む。as の前は対象（宣言の of の後ろと同じに書く）。
-// as の後ろの else は、型の代わりに「残り」を言い（main/docs/check.md「残りのケース」）、none は「値がない」を言う（同「ない側のケース」）。
+// as の後ろの else は、型の代わりに「残り」を言い（main/spec/check.hozo「残りのケース」）、none は「値がない」を言う（同「ない側のケース」）。
 func (p *parser) parseCaseTyping() *ast.CaseTyping {
 	start := p.tok().Span.Start
 	if p.at(token.Any) && p.peek(1).Kind == token.Exception {
@@ -2513,7 +2513,7 @@ func (p *parser) parseMatch() *ast.Match {
 		m.Classifier = ast.QualifiedName{Span: t.Span, Segments: []ast.Ident{{Span: t.Span, Name: t.Text}}}
 		m.Builtin = true
 	case p.atTypeWord("single"):
-		p.fail(p.tok().Span, "single は標準の分類ではないので、match の by には書けない（標準の分類は list と nullable。main/docs/check.md「標準の分類」）")
+		p.fail(p.tok().Span, "single は標準の分類ではないので、match の by には書けない（標準の分類は list と nullable。main/spec/check.hozo「標準の分類」）")
 	default:
 		m.Classifier = p.parseQualifiedName()
 	}

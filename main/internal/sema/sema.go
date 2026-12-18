@@ -163,7 +163,7 @@ type analyzer struct {
 	pendingCaseTypes []pendingCaseType
 
 	// callArgs は、評価している呼び出しの引数の深さ。レコードリテラルの必須のフィールド（BIND_REQ4）は、呼び出しの引数の中なら、
-	// bind を見る main/internal/check が確かめ、外なら、ここ（fitRecord）が確かめる（main/docs/check.md「必須の入力」）。
+	// bind を見る main/internal/check が確かめ、外なら、ここ（fitRecord）が確かめる（main/spec/check.hozo「必須の入力」）。
 	callArgs int
 	// listTypes は、当てはめた並びのリテラルの型（IR の span → 型）。配線を下ろした後、fixLists が IR に書く。
 	listTypes map[ir.Span]ir.Type

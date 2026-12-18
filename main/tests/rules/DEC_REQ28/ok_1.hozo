@@ -1,4 +1,4 @@
-// DEC_REQ28（main/docs/check.md「デコレータが運ぶ `implicit calls`」の「計算への伝わり方」）: effect fn に運ばれた相手の例外は、
+// DEC_REQ28（main/spec/check.hozo「デコレータが運ぶ `implicit calls`」の「計算への伝わり方」）: effect fn に運ばれた相手の例外は、
 // その効果の throws に加わる（断らない）。read fn に運ばれた相手は、例外も効果も持たないもの。op に付いたときは、どの相手でもよい
 namespace a {
   model M { id: string; }

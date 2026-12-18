@@ -1,4 +1,4 @@
-// WIRE_REQ4（main/docs/check.md「配線」）: 束縛より上の行で使っている（RES_REQ1 として出る。束縛は下で使われないので WIRE_REQ8 も）
+// WIRE_REQ4（main/spec/check.hozo「配線」）: 束縛より上の行で使っている（RES_REQ1 として出る。束縛は下で使われないので WIRE_REQ8 も）
 namespace a {
   model M { id: string; }
   fn value(): M;

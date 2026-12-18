@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、閉じた分類（main/docs/check.md「閉じた分類」「ケースの判定」「アームが受けるケース」）の IR: else のアームの
+// このファイルは、閉じた分類（main/spec/check.hozo「閉じた分類」「ケースの判定」「アームが受けるケース」）の IR: else のアームの
 // cases と else（plugins/language/spec/ir-spec.hozo「配線」の MatchArm）、else のアームの中の対象の型（main/spec/types.hozo「アームの中の対象の型」の 1）、
 // 残りのケースを書かない分類の decidedBy。診断（MATCH_REQ2、MATCH_REQ8、CLS_REQ1、CLS_REQ2）は testdata/rules が確かめる。
 
@@ -63,7 +63,7 @@ func analyzeClosed(t *testing.T) *ir.Program {
 	return res.Program
 }
 
-// TestClosedDecidedBy は、残りを受けるケースのない分類も、条件 1〜3 を満たせば、型で決まること（main/docs/check.md「ケースの判定」。
+// TestClosedDecidedBy は、残りを受けるケースのない分類も、条件 1〜3 を満たせば、型で決まること（main/spec/check.hozo「ケースの判定」。
 // 条件 4 は欠番）。述語の要る絞り込みのケースがあれば、述語で決まる。
 func TestClosedDecidedBy(t *testing.T) {
 	p := analyzeClosed(t)

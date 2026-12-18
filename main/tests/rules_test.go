@@ -441,17 +441,17 @@ func TestRules(t *testing.T) {
 // CONTRIBUTING.md「規則ごとのテスト」の「文法で閉じている規則（— のもの）は … SYN_REQ3 で確かめる」に従い、
 // 文法で閉じる規則はここに入れず、SYN_REQ3 の例を置く。
 var notTestable = map[string]string{
-	"PAGE_REQ1":   "hozoc は検査しない。語彙 browser.page のプラグインの受け持ち（main/docs/check.md「語彙に固有の規則」）。診断なし",
-	"PAGE_REQ2":   "同じく、hozoc は検査しない（main/docs/check.md「語彙に固有の規則」）。診断なし",
-	"NS_REQ2":     "正規化で行う。診断なし（main/docs/check.md「名前空間」）",
-	"EFF_REQ1":    "計算（Sig の F）で行う。診断なし（main/docs/check.md「状態と効果」）",
-	"THROWS_REQ2": "計算（Sig の E）で行う。診断なし（main/docs/check.md「throws」）。節に書いていない例外も、多めに書いた例外も、通ることは、REL_REQ3 の ok の例（ok_4）で確かめる",
+	"PAGE_REQ1":   "hozoc は検査しない。語彙 browser.page のプラグインの受け持ち（main/spec/check.hozo「語彙に固有の規則」）。診断なし",
+	"PAGE_REQ2":   "同じく、hozoc は検査しない（main/spec/check.hozo「語彙に固有の規則」）。診断なし",
+	"NS_REQ2":     "正規化で行う。診断なし（main/spec/check.hozo「名前空間」）",
+	"EFF_REQ1":    "計算（Sig の F）で行う。診断なし（main/spec/check.hozo「状態と効果」）",
+	"THROWS_REQ2": "計算（Sig の E）で行う。診断なし（main/spec/check.hozo「throws」）。節に書いていない例外も、多めに書いた例外も、通ることは、REL_REQ3 の ok の例（ok_4）で確かめる",
 	"DEC_REQ9":    "正規化（plugins/language/spec/ir-spec.hozo「デコレータの適用」）。診断なし",
 	"DEC_REQ10":   "計算（手順 i の throws）。診断なし。DEC_REQ10 の意味は DOC_REQ1 の external の例で確かめる",
 	"BIND_REQ3":   "計算（Call.bound）。診断なし。BIND_REQ4 の ok の例で確かめる",
 	"CFG_REQ6":    "対象の手続き。診断なし（main/spec/config.hozo「単位の対象」）。CFG_REQ4 の ok の例（子孫は対象、対象でない名前空間は診断なし）と CFG_REQ10 の例、internal/config の TestCovering で確かめる",
 	"TYPE_REQ2":   "DEC_REQ1 で検出される。要求は索引として残す（main/spec/types.hozo「診断」）",
-	"MATCH_REQ5":  "WIRE_REQ2 と同じ条件。要求は索引として残す（main/docs/check.md「classify / match」）",
+	"MATCH_REQ5":  "WIRE_REQ2 と同じ条件。要求は索引として残す（main/spec/check.hozo「classify / match」）",
 	"CFG_REQ1":    "書き出すファイルの衝突は emit でしか起きない（.hozo と hozo.toml だけでは出ない。internal/app のテスト）",
 }
 
@@ -517,7 +517,7 @@ func TestRulesCoverDocs(t *testing.T) {
 		}
 	}
 	// 逆向き: ディレクトリの名前は、分類 Rule のケースにあること
-	known := map[string]bool{"SYN_REQ3": true} // 構文エラーと、誤りのあるファイルでも残りを検査すること（main/docs/check.md「この文書が決めること」）
+	known := map[string]bool{"SYN_REQ3": true} // 構文エラーと、誤りのあるファイルでも残りを検査すること（main/spec/check.hozo「この文書が決めること」）
 	for id := range all {
 		known[id] = true
 	}

@@ -5,7 +5,7 @@
 namespace hozo.grammar {
   /**
    * `.hozo` の字句・予約語・宣言・関数・デコレータ・型・配線・ドキュメンテーションコメントの構文仕様（EBNF）。
-   * 意味検査は `main/docs/check.md`・`main/spec/types.hozo`・`main/spec/resolve.hozo` が担う。
+   * 意味検査は `main/spec/check.hozo`・`main/spec/types.hozo`・`main/spec/resolve.hozo` が担う。
    */
   @spec.contract
   classify GrammarSpec of never {

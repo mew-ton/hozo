@@ -52,7 +52,7 @@ type Checker struct {
 }
 
 // OuterSignatures は、p の export の op の、その op の名前空間の外から見た署名（Sig(O, v)、v ≠ ns(O)。どの v でも同じ。
-// main/docs/check.md「Sig(O, v)」）を、FQN から引ける形で返す。p を projects で読む側の Checker.Outer になる。
+// main/spec/check.hozo「Sig(O, v)」）を、FQN から引ける形で返す。p を projects で読む側の Checker.Outer になる。
 func (c Checker) OuterSignatures(p *ir.Program) map[string]ir.Signature {
 	out := map[string]ir.Signature{}
 	if p == nil {
@@ -69,8 +69,8 @@ func (c Checker) OuterSignatures(p *ir.Program) map[string]ir.Signature {
 	return out
 }
 
-// Check は p を main/docs/check.md「診断」の規則で検査する（Checker の零値）。
-// 計算（main/docs/check.md「計算」）は Check の中で行うので、先に Compute を呼ばなくてよい。
+// Check は p を main/spec/check.hozo「診断」の規則で検査する（Checker の零値）。
+// 計算（main/spec/check.hozo「計算」）は Check の中で行うので、先に Compute を呼ばなくてよい。
 // 返す診断は IR の順で、並べ替え（diag.Sort）は呼ぶ側が行う。
 func Check(p *ir.Program, cfg *config.Config) []diag.Diagnostic {
 	return Checker{}.Check(p, cfg)
@@ -313,7 +313,7 @@ func (ix *index) effect(fqn string) *ir.Effect {
 	return e
 }
 
-// readStates は reads の要素ごとの状態（read の宣言ならその宛先、直に書いた状態ならその状態。main/docs/check.md「節に書く要素」）を
+// readStates は reads の要素ごとの状態（read の宣言ならその宛先、直に書いた状態ならその状態。main/spec/check.hozo「節に書く要素」）を
 // 同じ順に並べ、重複を最初の出現に寄せたもの。宛先の決まらない read は飛ばす。
 func (ix *index) readStates(refs []ir.ReadRef) []string {
 	var out []string

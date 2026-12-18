@@ -1,4 +1,4 @@
-// NS_REQ5（main/docs/check.md「名前空間」「配線からの呼び出し」）: read と効果を呼べるのは、宣言した名前空間（状態の持ち主）の配線だけ。
+// NS_REQ5（main/spec/check.hozo「名前空間」「配線からの呼び出し」）: read と効果を呼べるのは、宣言した名前空間（状態の持ち主）の配線だけ。
 // 別の名前空間は、その名前空間の op を通す。位置は呼び出しの名前
 effect fn global(): effects shared.post;
 state shared: list<string>;

@@ -19,7 +19,7 @@ type Ops interface {
 	//    ConfigInvalid（main/spec/config.hozo「診断」、plugins/language/spec/plugin-protocol.hozo「診断」）。
 	// 2. プラグインの語彙（main/spec/vocab.hozo「読み込み」）、sources のファイルの順に読み、解析する（main/spec/grammar.hozo）。
 	//    in は、読むファイルを変えない（main/spec/config.hozo「in」）。
-	// 3. 解決（main/spec/resolve.hozo）、正規化（plugins/language/spec/ir-spec.hozo）、計算と検査（main/docs/check.md）を行う。
+	// 3. 解決（main/spec/resolve.hozo）、正規化（plugins/language/spec/ir-spec.hozo）、計算と検査（main/spec/check.hozo）を行う。
 	// 4. 1〜3 に error が一つもなければ、プラグインに頼む。はじめに、語彙のプラグインごとに一回、direction "read" を送る（相手は
 	//    plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」: 仕様が使っている語彙のもの。単位がなくても、頼む）。その応答に error がなければ、
 	//    使うプラグインごとに一回、direction "emit" を送る（相手と、受け持つ出力は、同「起動」）。どちらの応答も、返った errors を error の
@@ -225,7 +225,7 @@ type Leaves interface {
 	//    ConfigInvalid（main/spec/config.hozo「診断」、plugins/language/spec/plugin-protocol.hozo「診断」）。
 	// 2. プラグインの語彙（main/spec/vocab.hozo「読み込み」）、sources のファイルの順に読み、解析する（main/spec/grammar.hozo）。
 	//    in は、読むファイルを変えない（main/spec/config.hozo「in」）。
-	// 3. 解決（main/spec/resolve.hozo）、正規化（plugins/language/spec/ir-spec.hozo）、計算と検査（main/docs/check.md）を行う。
+	// 3. 解決（main/spec/resolve.hozo）、正規化（plugins/language/spec/ir-spec.hozo）、計算と検査（main/spec/check.hozo）を行う。
 	// 4. 1〜3 に error が一つもなければ、プラグインに頼む。はじめに、語彙のプラグインごとに一回、direction "read" を送る（相手は
 	//    plugins/language/spec/plugin-protocol.hozo「語彙のプラグイン」: 仕様が使っている語彙のもの。単位がなくても、頼む）。その応答に error がなければ、
 	//    使うプラグインごとに一回、direction "emit" を送る（相手と、受け持つ出力は、同「起動」）。どちらの応答も、返った errors を error の

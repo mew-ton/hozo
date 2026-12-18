@@ -17,14 +17,14 @@ namespace shop {
   /** 値段を決める */
   fn priceOf(order: Order): int;
 
-  // main/docs/check.md「`calls` を持つ op」と「計算」の Sig(O, v) の calls の op。plugins/language/spec/ir-spec.hozo「op」の Op.calls と Op.carried.calls
+  // main/spec/check.hozo「`calls` を持つ op」と「計算」の Sig(O, v) の calls の op。plugins/language/spec/ir-spec.hozo「op」の Op.calls と Op.carried.calls
   // （宣言のデコレータと、引数のデコレータ）。呼ぶ先: 同じ名前空間の op、read、効果、直に書いた組み込みの効果、別の名前空間の op
   /** 注文を確定する */
   @sql.guarded
   export fn checkout(@sql.where("id") order: Order): Order
     calls priceOf, openOrders, addOrder, orders.post, billing.charge;
 
-  // plugins/language/spec/ir-spec.hozo「op」の Op.extern と、main/docs/check.md「核の印 `@extern` の付いた op」: 本体も calls も持たない op は、葉ではなく、
+  // plugins/language/spec/ir-spec.hozo「op」の Op.extern と、main/spec/check.hozo「核の印 `@extern` の付いた op」: 本体も calls も持たない op は、葉ではなく、
   // reads と effects を書ける。本体を持つ op は、読む状態と効果を本体から計算する（決定 LANG_ADR444）。@extern の op どうしは呼べる
   /** 既存の支払いの入口 */
   @extern("legacy/pay.go:Pay")

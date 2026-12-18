@@ -1,4 +1,4 @@
-// DEC_REQ13: 同じデコレータが同じ宣言に二度（main/docs/check.md「デコレータ」）
+// DEC_REQ13: 同じデコレータが同じ宣言に二度（main/spec/check.hozo「デコレータ」）
 namespace a {
   decorator fn d(code: int);
   decorator alias = d(1);

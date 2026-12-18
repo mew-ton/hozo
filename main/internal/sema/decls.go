@@ -237,7 +237,7 @@ func (a *analyzer) lowerUnion(s *symbol, d *ast.UnionDecl, sc *scope) building {
 	return u
 }
 
-// checkUnionMixed は UNION_REQ1（main/docs/check.md「名前空間」）: アーム（A: T）と参照（X;）が混ざる、アーム名が重複。
+// checkUnionMixed は UNION_REQ1（main/spec/check.hozo「名前空間」）: アーム（A: T）と参照（X;）が混ざる、アーム名が重複。
 func (a *analyzer) checkUnionMixed(s *symbol, d *ast.UnionDecl) {
 	arms, refs := 0, 0
 	seen := map[string]bool{}
@@ -379,7 +379,7 @@ func (a *analyzer) expandSet(r resolved, want declKind, span source.Span) []stri
 
 // --- state / exception / effect ---
 
-// lowerState は state。型は宣言に書いた型で、形と要素はその最も外側から決まる（main/docs/check.md「状態の形」）。
+// lowerState は state。型は宣言に書いた型で、形と要素はその最も外側から決まる（main/spec/check.hozo「状態の形」）。
 func (a *analyzer) lowerState(s *symbol, d *ast.StateDecl, sc *scope) building {
 	b := a.base(s, d.Doc, d.Span, docContext{})
 	st := &ir.State{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span}
@@ -393,7 +393,7 @@ func (a *analyzer) lowerState(s *symbol, d *ast.StateDecl, sc *scope) building {
 	return st
 }
 
-// checkSTATE3 は STATE_REQ3（main/docs/check.md「状態と効果」）: 状態の要素の型が optional。形が型から決まるので、当たるのは
+// checkSTATE3 は STATE_REQ3（main/spec/check.hozo「状態と効果」）: 状態の要素の型が optional。形が型から決まるので、当たるのは
 // list の状態だけ（list<T?>、T?[]）。当たった状態は list<T> として残りの検査を続けるので、その型を返す
 // （IR の element は optional にならない。plugins/language/spec/ir-spec.hozo「state / exception / effect」）。
 func (a *analyzer) checkSTATE3(s *symbol, d *ast.StateDecl, t ir.Type) ir.Type {
@@ -405,7 +405,7 @@ func (a *analyzer) checkSTATE3(s *symbol, d *ast.StateDecl, t ir.Type) ir.Type {
 	if !ok {
 		return t
 	}
-	a.errorf("STATE_REQ3", d.Type.NodeSpan(), "状態 %s の型 %s は、列の要素に ? が付いている。列は値を持つので、要素は省略可能にできない（%s と書く。main/docs/check.md「状態の形」）", s.fqn, typeName(t), typeName(ir.Array(opt.Of)))
+	a.errorf("STATE_REQ3", d.Type.NodeSpan(), "状態 %s の型 %s は、列の要素に ? が付いている。列は値を持つので、要素は省略可能にできない（%s と書く。main/spec/check.hozo「状態の形」）", s.fqn, typeName(t), typeName(ir.Array(opt.Of)))
 	return ir.Array(opt.Of)
 }
 
@@ -454,7 +454,7 @@ func (a *analyzer) addParamSites(params []*ast.OpParam, out []ir.OpParam, sc *sc
 }
 
 // lowerException は exception（plugins/language/spec/ir-spec.hozo「state / exception / effect」）。引数は例外の作り方。
-// 形と本体（main/docs/check.md「例外の形と本体」）があれば、形は model への参照で（でなければ TYPE_REQ21）、本体は、
+// 形と本体（main/spec/check.hozo「例外の形と本体」）があれば、形は model への参照で（でなければ TYPE_REQ21）、本体は、
 // 引数を受け取り、形を返す op の配線と同じに下ろす（lowerWirings。書けない文は WIRE_REQ17）。
 func (a *analyzer) lowerException(s *symbol, d *ast.ExceptionDecl, sc *scope) building {
 	b := a.base(s, d.Doc, d.Span, docContext{params: paramNames(d.Params), hasParams: true})
@@ -494,7 +494,7 @@ func (a *analyzer) lowerException(s *symbol, d *ast.ExceptionDecl, sc *scope) bu
 	return e
 }
 
-// lowerAmbient は ambient（plugins/language/spec/ir-spec.hozo「state / exception / effect」の Ambient。main/docs/check.md「ambient」）。
+// lowerAmbient は ambient（plugins/language/spec/ir-spec.hozo「state / exception / effect」の Ambient。main/spec/check.hozo「ambient」）。
 // 型に never は書けない（文法で閉じる）。デコレータは付けられない（付けられる対象に ambient がない: DEC_REQ1）。
 func (a *analyzer) lowerAmbient(s *symbol, d *ast.AmbientDecl, sc *scope) building {
 	b := a.base(s, d.Doc, d.Span, docContext{})
@@ -508,9 +508,9 @@ func (a *analyzer) lowerAmbient(s *symbol, d *ast.AmbientDecl, sc *scope) buildi
 	return am
 }
 
-// lowerEffect は effect。宛先は一つだけで、基底の状態の組み込みの効果か、分類の遷移（main/docs/check.md「状態の形」の
+// lowerEffect は effect。宛先は一つだけで、基底の状態の組み込みの効果か、分類の遷移（main/spec/check.hozo「状態の形」の
 // 「効果の宛先」）。宛先が決まらなければ Target は nil のまま。引数は効果が受け取る値で、検査器は宛先の状態の型と
-// 照らさない（main/docs/check.md「read と効果」）。
+// 照らさない（main/spec/check.hozo「read と効果」）。
 func (a *analyzer) lowerEffect(s *symbol, d *ast.EffectDecl, sc *scope) building {
 	b := a.base(s, d.Doc, d.Span, docContext{params: paramNames(d.Params), hasParams: true})
 	e := &ir.Effect{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span, Implicit: d.Implicit}
@@ -535,7 +535,7 @@ func (a *analyzer) lowerEffect(s *symbol, d *ast.EffectDecl, sc *scope) building
 	return e
 }
 
-// lowerEffectThrows は、効果が投げる例外（`: throws E effects …`。main/docs/check.md「read と効果」）を e.Throws に置く。
+// lowerEffectThrows は、効果が投げる例外（`: throws E effects …`。main/spec/check.hozo「read と効果」）を e.Throws に置く。
 // REL_REQ1: 同じ例外が二度ある。DOC_REQ1: 効果の @throws の例外が、その効果の throws にない。
 func (a *analyzer) lowerEffectThrows(s *symbol, e *ir.Effect, d *ast.EffectDecl, sc *scope) {
 	e.Throws = []string{}
@@ -575,7 +575,7 @@ type rowCase struct {
 	span     source.Span // K の位置
 }
 
-// lowerRow は行の遷移（`effects s.op as …`。main/docs/check.md「行の遷移」）。確かめて、誤りがなければ e.Row に置く。
+// lowerRow は行の遷移（`effects s.op as …`。main/spec/check.hozo「行の遷移」）。確かめて、誤りがなければ e.Row に置く。
 // STATE_REQ7（結びつき）: ケース `C.K` の C が、書き込む状態の行の分類（値の分類で、対象の型が、状態の要素の型 T か T?）でない。
 // K が C のケースでない。効果の引数に、型が T か、T を絞り込んだ型のものが、ちょうど一つでない。STATE_REQ8（形）: 形が、操作に
 // 合わない（同「操作ごとに書ける形」）。宛先が決まらなかった効果（RES_REQ5、STATE_REQ1 で報告済み）には、名前の解決だけを行う。
@@ -608,12 +608,12 @@ func (a *analyzer) lowerRow(s *symbol, e *ir.Effect, r *ast.RowClause, sc *scope
 		if element != nil {
 			subj, isType := c.Subject.(ir.TypeSubject)
 			if !isType {
-				a.errorf("STATE_REQ7", qn.Span, "effect %s の行の遷移: %s は%sで、行の分類（値の分類）ではない（main/docs/check.md「行の遷移」の「結びつき」）", s.fqn, c.Name, classifyKindName(c))
+				a.errorf("STATE_REQ7", qn.Span, "effect %s の行の遷移: %s は%sで、行の分類（値の分類）ではない（main/spec/check.hozo「行の遷移」の「結びつき」）", s.fqn, c.Name, classifyKindName(c))
 				ok = false
 				return nil
 			}
 			if !ir.TypeEqual(subj.Type, element) && !ir.TypeEqual(subj.Type, ir.Optional(element)) {
-				a.errorf("STATE_REQ7", qn.Span, "effect %s の行の遷移: classify %s の対象の型は %s で、書き込む状態の要素の型 %s でも %s でもない（main/docs/check.md「行の遷移」の「結びつき」）",
+				a.errorf("STATE_REQ7", qn.Span, "effect %s の行の遷移: classify %s の対象の型は %s で、書き込む状態の要素の型 %s でも %s でもない（main/spec/check.hozo「行の遷移」の「結びつき」）",
 					s.fqn, c.Name, typeName(subj.Type), typeName(element), typeName(ir.Optional(element)))
 				ok = false
 				return nil
@@ -649,7 +649,7 @@ func (a *analyzer) lowerRow(s *symbol, e *ir.Effect, r *ast.RowClause, sc *scope
 		if len(rows) > 1 {
 			found = "二つ以上ある（" + strings.Join(names, "、") + "）"
 		}
-		a.errorf("STATE_REQ7", r.AsSpan, "effect %s の行の遷移: 型が %s（書き込む状態の要素の型）か、それを絞り込んだ型の引数が、%s。行の遷移を書く効果は、行を受け取る引数を、ちょうど一つ持つ（行の引数を持たない効果は as を書けない。main/docs/check.md「行の遷移」の「結びつき」）",
+		a.errorf("STATE_REQ7", r.AsSpan, "effect %s の行の遷移: 型が %s（書き込む状態の要素の型）か、それを絞り込んだ型の引数が、%s。行の遷移を書く効果は、行を受け取る引数を、ちょうど一つ持つ（行の引数を持たない効果は as を書けない。main/spec/check.hozo「行の遷移」の「結びつき」）",
 			s.fqn, typeName(element), found)
 		return
 	}
@@ -686,7 +686,7 @@ func (a *analyzer) rowTarget(e *ir.Effect) (element ir.Type, op ir.Operation) {
 	return element, op
 }
 
-// checkRowParam は STATE_REQ8 のうち、行の引数の型の規則（main/docs/check.md「行の遷移」の「操作ごとに書ける形」）: put と delete の
+// checkRowParam は STATE_REQ8 のうち、行の引数の型の規則（main/spec/check.hozo「行の遷移」の「操作ごとに書ける形」）: put と delete の
 // 行の引数（型が、状態の要素の型か、それを絞り込んだ型の、ただ一つの引数）を、ない側のケースに絞り込んだ型は、書けない
 // （書き換える行、消す行は、ある）。as を書いていない効果にも掛かる。位置は、その引数の型。満たしていれば true。
 func (a *analyzer) checkRowParam(s *symbol, e *ir.Effect, d *ast.EffectDecl) bool {
@@ -721,16 +721,16 @@ func (a *analyzer) checkRowParam(s *symbol, e *ir.Effect, d *ast.EffectDecl) boo
 			span = p.Type.NodeSpan()
 		}
 	}
-	a.errorf("STATE_REQ8", span, "effect %s の行の引数 %s の型 %s は、ない側のケース %s を含む（%s は、ある行を受け取る。main/docs/check.md「行の遷移」の「操作ごとに書ける形」）",
+	a.errorf("STATE_REQ8", span, "effect %s の行の引数 %s の型 %s は、ない側のケース %s を含む（%s は、ある行を受け取る。main/spec/check.hozo「行の遷移」の「操作ごとに書ける形」）",
 		s.fqn, rows[0].Name, typeName(rows[0].Type), ir.Val(c.Absent), op)
 	return false
 }
 
-// checkSTATE8 は STATE_REQ8（main/docs/check.md「行の遷移」の「操作ごとに書ける形」）: 行の遷移の形が、操作に合わない。
+// checkSTATE8 は STATE_REQ8（main/spec/check.hozo「行の遷移」の「操作ごとに書ける形」）: 行の遷移の形が、操作に合わない。
 // after は後のケース（as else なら nil）。一つの効果に、一つだけ報告する（行の引数の型の規則は checkRowParam）。合っていれば true。
 func (a *analyzer) checkSTATE8(s *symbol, op ir.Operation, r *ast.RowClause, after *rowCase) bool {
 	fail := func(span source.Span, format string, args ...any) bool {
-		a.errorf("STATE_REQ8", span, "effect %s の行の遷移: %s（main/docs/check.md「行の遷移」の「操作ごとに書ける形」）", s.fqn, fmt.Sprintf(format, args...))
+		a.errorf("STATE_REQ8", span, "effect %s の行の遷移: %s（main/spec/check.hozo「行の遷移」の「操作ごとに書ける形」）", s.fqn, fmt.Sprintf(format, args...))
 		return false
 	}
 	isAbsent := func(rc *rowCase) bool {
@@ -765,7 +765,7 @@ func (a *analyzer) checkSTATE8(s *symbol, op ir.Operation, r *ast.RowClause, aft
 	return true
 }
 
-// lowerRead は read（plugins/language/spec/ir-spec.hozo「read」）。宛先は現在の名前空間の基底の状態一つ（main/docs/check.md「read の宛先」）。
+// lowerRead は read（plugins/language/spec/ir-spec.hozo「read」）。宛先は現在の名前空間の基底の状態一つ（main/spec/check.hozo「read の宛先」）。
 // 別の名前空間の状態なら RES_REQ5、状態でなければ（状態の分類を含む）RES_REQ4。宛先が決まらなければ State は空のまま。
 // 引数と結果の型は、書かれたままの約束で、宛先の状態の型とは照らさない（同「read と効果」）。
 func (a *analyzer) lowerRead(s *symbol, d *ast.ReadDecl, sc *scope) building {
@@ -807,7 +807,7 @@ func (a *analyzer) lowerRead(s *symbol, d *ast.ReadDecl, sc *scope) building {
 }
 
 // lowerBuiltinTarget は `effects s.op`。s は現在の名前空間の state（別の名前空間なら RES_REQ5）。STATE_REQ1。
-// 書き込むのはその状態（main/docs/check.md「状態の形」の「効果が書き込む状態」）。
+// 書き込むのはその状態（main/spec/check.hozo「状態の形」の「効果が書き込む状態」）。
 func (a *analyzer) lowerBuiltinTarget(s *symbol, e *ir.Effect, on *ast.StateOpRef, sc *scope) {
 	r, ok := a.resolve(on.State, sc, acState)
 	if !ok {
@@ -822,14 +822,14 @@ func (a *analyzer) lowerBuiltinTarget(s *symbol, e *ir.Effect, on *ast.StateOpRe
 	a.checkSTATE1(r.sym, operationOf(on.Op), on.OpSpan)
 }
 
-// builtinOperations は形ごとの組み込みの効果（main/docs/check.md「状態の形」の表）。
+// builtinOperations は形ごとの組み込みの効果（main/spec/check.hozo「状態の形」の表）。
 var builtinOperations = map[ir.StateShape][]ir.Operation{
 	ir.StateList:     {ir.OpPost, ir.OpPut, ir.OpDelete},
 	ir.StateNullable: {ir.OpPost, ir.OpPut, ir.OpDelete},
 	ir.StateSingle:   {ir.OpPut},
 }
 
-// checkSTATE1 は STATE_REQ1（main/docs/check.md「状態と効果」）: 組み込みの効果の operation が、その状態の形にない
+// checkSTATE1 は STATE_REQ1（main/spec/check.hozo「状態と効果」）: 組み込みの効果の operation が、その状態の形にない
 // （single に post / delete）。effect の宣言の宛先にも、effects に直に書いた「状態.操作」にも、配線で直に呼んだ
 // 「状態.操作(…)」にも掛かる。span は操作の語。形にある操作なら true。
 func (a *analyzer) checkSTATE1(state *symbol, op ir.Operation, span source.Span) bool {
@@ -847,7 +847,7 @@ func (a *analyzer) checkSTATE1(state *symbol, op ir.Operation, span source.Span)
 	for i, o := range allowed {
 		names[i] = ir.Text(o)
 	}
-	a.errorf("STATE_REQ1", span, "状態 %s は %s なので %s はできない（%s にできるのは %s だけ。main/docs/check.md「状態の形」）", state.fqn, st.Shape, op, st.Shape, strings.Join(names, " / "))
+	a.errorf("STATE_REQ1", span, "状態 %s は %s なので %s はできない（%s にできるのは %s だけ。main/spec/check.hozo「状態の形」）", state.fqn, st.Shape, op, st.Shape, strings.Join(names, " / "))
 	return false
 }
 
@@ -873,7 +873,7 @@ func (a *analyzer) lowerTransition(s *symbol, e *ir.Effect, t *ast.Transition, s
 	switch decl := a.lower(r.sym).(type) {
 	case *ir.State:
 		if !ir.HasBuiltinClassify(decl.Shape) {
-			a.errorf("STATE_REQ4", t.Of.Span, "状態 %s は %s で組み込みの分類がないので、遷移の宛先にできない（常に一列。main/docs/check.md「状態の形」）", decl.Name, decl.Shape)
+			a.errorf("STATE_REQ4", t.Of.Span, "状態 %s は %s で組み込みの分類がないので、遷移の宛先にできない（常に一列。main/spec/check.hozo「状態の形」）", decl.Name, decl.Shape)
 			return
 		}
 		cases, writes = ir.BuiltinCases(decl.Shape), []string{decl.Name}
@@ -901,7 +901,7 @@ func (a *analyzer) lowerTransition(s *symbol, e *ir.Effect, t *ast.Transition, s
 	e.Writes = writes
 }
 
-// lowerCaseSet は遷移の前か後のケースの集合。STATE_REQ4（main/docs/check.md「状態と効果」）: ケースが宛先の分類のケースでない
+// lowerCaseSet は遷移の前か後のケースの集合。STATE_REQ4（main/spec/check.hozo「状態と効果」）: ケースが宛先の分類のケースでない
 // （宛先が基底の状態なら、その形の、組み込みの分類のケース）、並びに重複がある。IR には書かれた順に、書かれたまま載せる。
 func (a *analyzer) lowerCaseSet(of *symbol, cs *ast.CaseSet, known []string, what, side string) ir.CaseSet {
 	if cs == nil {
@@ -943,14 +943,14 @@ func operationOf(op ast.StateOp) ir.Operation {
 
 // lowerClassify は classify。CLS_REQ1（ケース名の重複、残りのケース `対象 as else` が二つ以上、`as none` が二つ以上）、
 // CLS_REQ2（ケースがない）、ケースの `対象 as T`（CLS_REQ5 / CLS_REQ6）、残りのケース（CLS_REQ7）、ない側のケース（CLS_REQ8）、
-// ケースの判定（decidedBy。main/docs/check.md「ケースの判定」「残りのケース」「ない側のケース」）。
+// ケースの判定（decidedBy。main/spec/check.hozo「ケースの判定」「残りのケース」「ない側のケース」）。
 func (a *analyzer) lowerClassify(s *symbol, d *ast.ClassifyDecl, sc *scope) building {
 	b := a.base(s, d.Doc, d.Span, docContext{})
 	c := &ir.Classify{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span, Exported: d.Export}
 	a.addSite(d.Decorators, siteClassify, sc, &c.Decorators)
 	excSeen := map[string]string{}
 	if d.Never {
-		// 対象のない分類（main/docs/check.md「分類」の「対象のない分類」）: 値の分類で、対象の型が never
+		// 対象のない分類（main/spec/check.hozo「分類」の「対象のない分類」）: 値の分類で、対象の型が never
 		c.Subject = ir.TypeSubject{Type: ir.Never()}
 	} else if d.Exception {
 		// 例外の分類（同「例外の分類」）
@@ -1009,7 +1009,7 @@ func (a *analyzer) lowerClassify(s *symbol, d *ast.ClassifyDecl, sc *scope) buil
 }
 
 // lowerExceptionCase は、例外の分類のケース `K: any exception as E1 | E2;`、`R: any exception as else;`
-// （main/docs/check.md「分類」の「例外の分類」）。CLS_REQ10: any exception as … を、ちょうど一つ持たない。同じ例外が、二つのケースにある。
+// （main/spec/check.hozo「分類」の「例外の分類」）。CLS_REQ10: any exception as … を、ちょうど一つ持たない。同じ例外が、二つのケースにある。
 // CLS_REQ1: 残りのケースが、もうある。例外のユニオンは、要素に展開する。
 func (a *analyzer) lowerExceptionCase(s *symbol, cs *ast.ClassifyCase, cc *ir.ClassifyCase, sc *scope, seen map[string]string, rest *restCases) {
 	var typings []*ast.CaseTyping
@@ -1025,7 +1025,7 @@ func (a *analyzer) lowerExceptionCase(s *symbol, cs *ast.ClassifyCase, cc *ir.Cl
 	t := typings[0]
 	if t.Else {
 		if rest.said {
-			a.errorf("CLS_REQ1", t.ElseSpan, "classify %s に、残りのケース（as else）が二つ以上ある（残りは一つ。main/docs/check.md「残りのケース」）", s.fqn)
+			a.errorf("CLS_REQ1", t.ElseSpan, "classify %s に、残りのケース（as else）が二つ以上ある（残りは一つ。main/spec/check.hozo「残りのケース」）", s.fqn)
 			return
 		}
 		rest.said = true
@@ -1049,7 +1049,7 @@ func (a *analyzer) lowerExceptionCase(s *symbol, cs *ast.ClassifyCase, cc *ir.Cl
 	}
 }
 
-// restCases は、一つの classify の中の、残りのケース（`対象 as else`）の覚え書き（main/docs/check.md「残りのケース」）。
+// restCases は、一つの classify の中の、残りのケース（`対象 as else`）の覚え書き（main/spec/check.hozo「残りのケース」）。
 type restCases struct {
 	// said は、as else を、もう見たか。二つ目からは CLS_REQ1。
 	said bool
@@ -1059,13 +1059,13 @@ type restCases struct {
 	first *elseTyping
 	// broken は、どれかのケースの as に誤り（CLS_REQ5 / CLS_REQ6）があったか。あれば、CLS_REQ7 と CLS_REQ8 を重ねて報告しない。
 	broken bool
-	// none は、最初に書かれた as none（ない側のケース。main/docs/check.md「ない側のケース」）。なければ nil。二つ目からは CLS_REQ1。
+	// none は、最初に書かれた as none（ない側のケース。main/spec/check.hozo「ない側のケース」）。なければ nil。二つ目からは CLS_REQ1。
 	// elseSpan は none の位置。
 	none *elseTyping
 }
 
 // presenceOnly は、分類 c（値の分類か op の分類で、対象の型 subjectType が T?）の、skip にないケースが、一つ以上あり、
-// どれも、対象を T に絞る as（presence）を持つか（main/docs/check.md「残りのケース」の 2、「ない側のケース」）。
+// どれも、対象を T に絞る as（presence）を持つか（main/spec/check.hozo「残りのケース」の 2、「ない側のケース」）。
 // 満たさなければ、理由を返す。
 func presenceOnly(c *ir.Classify, subjectType ir.Type, skip map[string]bool) (ok bool, reason string) {
 	if _, isStates := c.SubjectStates(); isStates {
@@ -1090,7 +1090,7 @@ func presenceOnly(c *ir.Classify, subjectType ir.Type, skip map[string]bool) (ok
 	return true, ""
 }
 
-// lowerNoneCase は、ない側のケース `対象 as none`（rest.none）を確かめて、そのケースの as に足す（main/docs/check.md「ない側のケース」）。
+// lowerNoneCase は、ない側のケース `対象 as none`（rest.none）を確かめて、そのケースの as に足す（main/spec/check.hozo「ない側のケース」）。
 // CLS_REQ8: 値の分類でも op の分類でもない。対象の型が T? でない。ほかのケースが、一つもないか、T? as T を持たないものがある。
 // ほかのケースの as に誤りがあれば、重ねて報告しない。
 func (a *analyzer) lowerNoneCase(s *symbol, c *ir.Classify, rest *restCases) {
@@ -1099,7 +1099,7 @@ func (a *analyzer) lowerNoneCase(s *symbol, c *ir.Classify, rest *restCases) {
 		return
 	}
 	if ok, reason := presenceOnly(c, e.subjectType, rest.wrote); !ok {
-		a.errorf("CLS_REQ8", e.elseSpan, "classify %s のケース %s: ない側のケース（as none）を書けるのは、値の分類か op の分類で、対象の型が T?、ほかのケースが、どれも T? as T のとき。%s（main/docs/check.md「ない側のケース」）",
+		a.errorf("CLS_REQ8", e.elseSpan, "classify %s のケース %s: ない側のケース（as none）を書けるのは、値の分類か op の分類で、対象の型が T?、ほかのケースが、どれも T? as T のとき。%s（main/spec/check.hozo「ない側のケース」）",
 			s.fqn, e.name, reason)
 		rest.none = nil
 		return
@@ -1119,7 +1119,7 @@ type elseTyping struct {
 	elseSpan    source.Span // else
 }
 
-// lowerElseCase は、残りのケース（rest.first）を確かめて、そのケースの as に足す（main/docs/check.md「残りのケース」）。
+// lowerElseCase は、残りのケース（rest.first）を確かめて、そのケースの as に足す（main/spec/check.hozo「残りのケース」）。
 // CLS_REQ7: 残りのケースを除いたケースが、一つもないか、「ケースの判定」の条件 1〜3 を満たさない。または、
 // variant の絞り込みで残りのアームがない。ほかのケースの as に誤りがあれば、重ねて報告しない。
 func (a *analyzer) lowerElseCase(s *symbol, c *ir.Classify, rest *restCases) {
@@ -1128,14 +1128,14 @@ func (a *analyzer) lowerElseCase(s *symbol, c *ir.Classify, rest *restCases) {
 		return
 	}
 	fail := func(format string, args ...any) {
-		a.errorf("CLS_REQ7", e.elseSpan, "classify %s のケース %s: 残りのケース（as else）を書けるのは、残りが型で決まるときだけ。%s（main/docs/check.md「残りのケース」）",
+		a.errorf("CLS_REQ7", e.elseSpan, "classify %s のケース %s: 残りのケース（as else）を書けるのは、残りが型で決まるときだけ。%s（main/spec/check.hozo「残りのケース」）",
 			s.fqn, e.name, fmt.Sprintf(format, args...))
 	}
 	if rest.none != nil {
 		fail("ない側のケース %s（as none）があるので、残りがない", rest.none.name)
 		return
 	}
-	// 残りが、ちょうど「値がない」（main/docs/check.md「残りのケース」の 2）: 値の分類か op の分類で、対象の型が T?、ほかのケースが、
+	// 残りが、ちょうど「値がない」（main/spec/check.hozo「残りのケース」の 2）: 値の分類か op の分類で、対象の型が T?、ほかのケースが、
 	// どれも T? as T。ほかのケースが二つ以上で同じ型を書いていても（述語で決まる分類でも）、書ける。この残りは、ない側のケース
 	if ok, _ := presenceOnly(c, e.subjectType, rest.wrote); ok {
 		if cc := c.Case(e.name); cc != nil {
@@ -1210,14 +1210,14 @@ func (a *analyzer) lowerElseCase(s *symbol, c *ir.Classify, rest *restCases) {
 	if cc := c.Case(e.name); cc != nil {
 		cc.As = append(cc.As, ir.CaseTyping{State: ir.Opt(e.state), Type: typ, By: ir.NarrowElse, Span: a.irSpan(e.span)})
 		if absent {
-			// 対象の状態が一つの状態の分類の、値がない側（main/docs/check.md「ない側のケース」の表の二行目）。literal で、true と false の
+			// 対象の状態が一つの状態の分類の、値がない側（main/spec/check.hozo「ない側のケース」の表の二行目）。literal で、true と false の
 			// 両方を書いた分類の残りも、値がない側
 			c.Absent = ir.Opt(e.name)
 		}
 	}
 }
 
-// remainingArms は、union u のアームのうち、型が types のどれとも等しくないもの（残りのアーム。main/docs/check.md「残りのケース」）。
+// remainingArms は、union u のアームのうち、型が types のどれとも等しくないもの（残りのアーム。main/spec/check.hozo「残りのケース」）。
 func (a *analyzer) remainingArms(u ir.Type, types []ir.Type) []ir.UnionArm {
 	un := a.unionArms(u)
 	if un == nil {
@@ -1251,7 +1251,7 @@ func classifyKindName(c *ir.Classify) string {
 	return "値の分類"
 }
 
-// lowerCaseTypings はケースの `対象 as T` の並び（main/docs/check.md「ケースの型」）。CLS_REQ5: as の前がその分類の対象でない、
+// lowerCaseTypings はケースの `対象 as T` の並び（main/spec/check.hozo「ケースの型」）。CLS_REQ5: as の前がその分類の対象でない、
 // 一つのケースに同じ対象の as が二度ある。CLS_REQ6: as の後ろの型が、対象の型から絞り込める型でない。
 // 対象が決まっていない分類（CLS_REQ3 などで報告済み）では、型の解決だけを行う。
 // `対象 as else`（残りのケース）と `対象 as none`（ない側のケース）は、ここでは rest に覚えるだけで、as には足さない
@@ -1292,7 +1292,7 @@ func (a *analyzer) lowerCaseTypings(s *symbol, c *ir.Classify, cs *ast.ClassifyC
 		seen[state] = true
 		if ct.Else {
 			if rest.said {
-				a.errorf("CLS_REQ1", ct.ElseSpan, "classify %s に、残りのケース（as else）が二つ以上ある（残りは一つ。main/docs/check.md「残りのケース」）", s.fqn)
+				a.errorf("CLS_REQ1", ct.ElseSpan, "classify %s に、残りのケース（as else）が二つ以上ある（残りは一つ。main/spec/check.hozo「残りのケース」）", s.fqn)
 				continue
 			}
 			rest.said = true
@@ -1301,7 +1301,7 @@ func (a *analyzer) lowerCaseTypings(s *symbol, c *ir.Classify, cs *ast.ClassifyC
 		}
 		if ct.None {
 			if rest.none != nil {
-				a.errorf("CLS_REQ1", ct.NoneSpan, "classify %s に、ない側のケース（as none）が二つ以上ある（ない側は一つ。main/docs/check.md「ない側のケース」）", s.fqn)
+				a.errorf("CLS_REQ1", ct.NoneSpan, "classify %s に、ない側のケース（as none）が二つ以上ある（ない側は一つ。main/spec/check.hozo「ない側のケース」）", s.fqn)
 				continue
 			}
 			rest.none = &elseTyping{name: cs.Name.Name, state: state, subjectType: subjectType, span: ct.Span, elseSpan: ct.NoneSpan}
@@ -1317,7 +1317,7 @@ func (a *analyzer) lowerCaseTypings(s *symbol, c *ir.Classify, cs *ast.ClassifyC
 			continue
 		}
 		if lt, isLiteral := t.(ir.LiteralType); isLiteral && !a.literalNarrowing(subjectType, lt) && !a.armOf(stripOptional(subjectType), t) {
-			a.errorf("CLS_REQ11", ct.Type.NodeSpan(), "classify %s のケース %s: 対象の型 %s は、リテラルの型 %s では、分けられない（リテラルの型で分類できるのは、対象が boolean か、リテラルの型をアームに持つ union のときだけ。main/docs/check.md「ケースの型」）", s.fqn, cs.Name.Name, typeName(subjectType), typeName(t))
+			a.errorf("CLS_REQ11", ct.Type.NodeSpan(), "classify %s のケース %s: 対象の型 %s は、リテラルの型 %s では、分けられない（リテラルの型で分類できるのは、対象が boolean か、リテラルの型をアームに持つ union のときだけ。main/spec/check.hozo「ケースの型」）", s.fqn, cs.Name.Name, typeName(subjectType), typeName(t))
 			rest.broken = true
 			continue
 		}
@@ -1461,7 +1461,7 @@ func (a *analyzer) narrowBy(s, t ir.Type) ir.NarrowBy {
 	return ir.NarrowPredicate
 }
 
-// decidedBy は main/docs/check.md「ケースの判定」: 型で決まる分類の条件 1〜3 をすべて満たせば type、そうでなければ predicate。
+// decidedBy は main/spec/check.hozo「ケースの判定」: 型で決まる分類の条件 1〜3 をすべて満たせば type、そうでなければ predicate。
 // 残りを受けるケースがなくても、型で決まる（どのケースの型にも当たらない値の扱いは、約束 language.contracts.Base.ClassificationError）。
 // c.Cases の as は、確かめた後のもの（lowerCaseTypings、lowerElseCase）。
 func (a *analyzer) decidedBy(c *ir.Classify) ir.DecidedBy {
@@ -1533,7 +1533,7 @@ const (
 
 // lowerClassifySubject は classify / condition の対象（main/spec/resolve.hozo「位置ごとに受け付ける種類」の
 // 「classify C of ... の対象」）。一つで型を指せば値の分類、一つで op を指せば op の分類（値を返さない op は CLS_REQ4）、
-// すべてが現在の名前空間の state なら状態の分類。それ以外は CLS_REQ3（main/docs/check.md「classify / match」）で、対象は
+// すべてが現在の名前空間の state なら状態の分類。それ以外は CLS_REQ3（main/spec/check.hozo「classify / match」）で、対象は
 // 決まらない（nil）。同じ状態が二度あるだけなら、重複を除いた状態の分類にする。
 func (a *analyzer) lowerClassifySubject(s *symbol, of []ast.Type, sc *scope) ir.ClassifySubject {
 	if len(of) == 0 {
@@ -1575,7 +1575,7 @@ func (a *analyzer) lowerClassifySubject(s *symbol, of []ast.Type, sc *scope) ir.
 			a.resolve(t.(*ast.NamedType).Name, sc, acState|acTypePos)
 			ok = false
 		case subjectStateClassify:
-			a.errorf("CLS_REQ3", span, "classify %s の対象 %s は状態の分類（対象にできるのは宣言した名前空間の基底の状態だけ。main/docs/check.md「状態の形」）", s.fqn, syms[i].fqn)
+			a.errorf("CLS_REQ3", span, "classify %s の対象 %s は状態の分類（対象にできるのは宣言した名前空間の基底の状態だけ。main/spec/check.hozo「状態の形」）", s.fqn, syms[i].fqn)
 			ok = false
 		case subjectType, subjectOp:
 			what := "型"
@@ -1614,7 +1614,7 @@ func (a *analyzer) lowerClassifySubject(s *symbol, of []ast.Type, sc *scope) ir.
 	return ir.StatesSubject{States: fqns}
 }
 
-// lowerOpSubject は op の分類の対象（main/docs/check.md「分類」の「対象」）。どの名前空間の op でもよく、export は要らない
+// lowerOpSubject は op の分類の対象（main/spec/check.hozo「分類」の「対象」）。どの名前空間の op でもよく、export は要らない
 // （対象にすることは呼び出しではない）。CLS_REQ4: 値を返さない op（returns が null か never）。
 // 対象の型（その op の returns）は op の宣言の構文から読む: op の引数や戻り値の型が、この分類のケースで絞り込んだ型
 // （T on C.Case）を使っていても、互いを下ろし合わないようにするため。
@@ -1746,7 +1746,7 @@ func (a *analyzer) lowerOp(s *symbol, d *ast.OpDecl, sc *scope) building {
 		}
 	}
 	a.checkREL1(s.fqn, op.Throws, d.Span)
-	// WIRE_REQ19: calls の節と本体を、両方書いた（main/docs/check.md「`calls` を持つ op」）。位置は、最初の calls の節の頭の calls
+	// WIRE_REQ19: calls の節と本体を、両方書いた（main/spec/check.hozo「`calls` を持つ op」）。位置は、最初の calls の節の頭の calls
 	if firstCalls != nil && d.Body != nil {
 		a.errorf("WIRE_REQ19", keywordSpan(firstCalls.Span, "calls"), "op %s は、calls の節と本体を、両方は持てない（calls の op は、呼ぶ先だけを宣言し、中身は人が書く。本体を書くなら、calls の節を外す）", s.fqn).
 			Related = []diag.Related{related(d.Body.Span, "本体")}
@@ -1772,7 +1772,7 @@ func keywordSpan(span source.Span, word string) source.Span {
 	return source.Span{File: span.File, Start: span.Start, End: end}
 }
 
-// checkSTATE5 は STATE_REQ5（main/docs/check.md「状態と効果」）: 葉の op（本体も calls の節も持たず、核の印 @extern も付いていない op）が
+// checkSTATE5 は STATE_REQ5（main/spec/check.hozo「状態と効果」）: 葉の op（本体も calls の節も持たず、核の印 @extern も付いていない op）が
 // reads か effects の節を書いた。葉は人が中身を書く op で、状態に触れない（同「葉の op」）。節ごとに一つ。位置はその節。
 func (a *analyzer) checkSTATE5(s *symbol, d *ast.OpDecl, calls *ast.CallsClause, span source.Span, clause string) {
 	if d.Body != nil || calls != nil || d.Extern != nil {
@@ -1782,7 +1782,7 @@ func (a *analyzer) checkSTATE5(s *symbol, d *ast.OpDecl, calls *ast.CallsClause,
 	if clause == "effects" {
 		what = "効果（effect）を"
 	}
-	a.errorf("STATE_REQ5", span, "葉の op %s は %s の節を書けない（葉は状態に触れない。%s宣言して、配線で呼ぶ。main/docs/check.md「葉の op」）", s.fqn, clause, what)
+	a.errorf("STATE_REQ5", span, "葉の op %s は %s の節を書けない（葉は状態に触れない。%s宣言して、配線で呼ぶ。main/spec/check.hozo「葉の op」）", s.fqn, clause, what)
 }
 
 // lowerOpCalls は op の calls の一節（plugins/language/spec/ir-spec.hozo「op」の calls。main/spec/resolve.hozo「位置ごとに受け付ける種類」の op の calls の
@@ -1847,7 +1847,7 @@ func (a *analyzer) rejectImplicitCall(sym *symbol, span source.Span, where strin
 	return true
 }
 
-// checkWIRE20 は WIRE_REQ20（main/docs/check.md「`calls` を持つ op」）: 核の印 extern のない op caller（d）が、extern の付いた op callee を、
+// checkWIRE20 は WIRE_REQ20（main/spec/check.hozo「`calls` を持つ op」）: 核の印 extern のない op caller（d）が、extern の付いた op callee を、
 // 本体か calls から呼んだ。位置は、呼んだ名前。Related に、callee の宣言。
 func (a *analyzer) checkWIRE20(caller *symbol, d *ast.OpDecl, callee *symbol, span source.Span) {
 	cd, ok := callee.node.(*ast.OpDecl)
@@ -1859,7 +1859,7 @@ func (a *analyzer) checkWIRE20(caller *symbol, d *ast.OpDecl, callee *symbol, sp
 }
 
 // lowerOpEffects は op の effects の一節（plugins/language/spec/ir-spec.hozo「op」の effects）。要素は、名前で書いた効果（effect か、効果の union。
-// 展開する）か、直に書いた「状態.操作」（main/docs/check.md「節に書く要素」）。どの名前空間のものでも書ける（配線の効果は、
+// 展開する）か、直に書いた「状態.操作」（main/spec/check.hozo「節に書く要素」）。どの名前空間のものでも書ける（配線の効果は、
 // 呼び出し先から名前空間をまたいで伝わる）。節に書いた効果を、本体から決まる効果に足すのは main/internal/check（計算）。
 func (a *analyzer) lowerOpEffects(c *ast.EffectsClause, sc *scope) []ir.EffectRef {
 	var out []ir.EffectRef
@@ -1947,7 +1947,7 @@ type neverOp struct {
 	op   *ir.Op
 }
 
-// checkNeverOps は THROWS_REQ1（main/docs/check.md「throws」）: never を返す op が、main/docs/check.md「never を返す op」の条件 1〜6 の
+// checkNeverOps は THROWS_REQ1（main/spec/check.hozo「throws」）: never を返す op が、main/spec/check.hozo「never を返す op」の条件 1〜6 の
 // どれかを満たさない。満たさない条件ごとに一つ。位置は、1 は op の名前、2 と 3 は throws（なければ op の名前）、
 // 4 は最初の引数、5 と 6 はそのデコレータ。
 func (a *analyzer) checkNeverOps() {
@@ -2077,7 +2077,7 @@ func (a *analyzer) checkAnyParam(sc *scope, name string, of ir.AnyOf, span sourc
 	return false
 }
 
-// checkREL1 は REL_REQ1（main/docs/check.md「throws」）: throws の全節を通して同じ例外が二度ある。
+// checkREL1 は REL_REQ1（main/spec/check.hozo「throws」）: throws の全節を通して同じ例外が二度ある。
 func (a *analyzer) checkREL1(owner string, clauses []ir.ThrowsClause, span source.Span) {
 	seen := map[string]bool{}
 	for _, c := range clauses {
@@ -2090,7 +2090,7 @@ func (a *analyzer) checkREL1(owner string, clauses []ir.ThrowsClause, span sourc
 	}
 }
 
-// checkREL5 は REL_REQ4（main/docs/check.md「throws」）: 一つの ThrowsClause に prevents と keeps の両方がある。
+// checkREL5 は REL_REQ4（main/spec/check.hozo「throws」）: 一つの ThrowsClause に prevents と keeps の両方がある。
 // 一つの節の relations はその節の例外すべてと、その op のすべての効果に掛かるので、両方あれば矛盾する。
 func (a *analyzer) checkREL5(c ir.ThrowsClause, span source.Span) {
 	prevents, keeps := false, false

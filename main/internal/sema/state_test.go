@@ -9,7 +9,7 @@ import (
 )
 
 // 状態を分類で表す決定（決定 LANG_ADR195）の、解決と正規化。
-// 期待値は plugins/language/spec/ir-spec.hozo「state / exception / effect」「classify」「配線」と main/docs/check.md「状態の形」から。
+// 期待値は plugins/language/spec/ir-spec.hozo「state / exception / effect」「classify」「配線」と main/spec/check.hozo「状態の形」から。
 
 const stateSource = `
 namespace shop {
@@ -190,7 +190,7 @@ namespace a {
 	jsonEq(t, "Twice", ir.Must[ir.Classify](res.Program.Lookup("a.Twice")).Subject, ir.StatesSubject{States: []string{"a.x"}})
 }
 
-// TestEffectTargets は plugins/language/spec/ir-spec.hozo「state / exception / effect」の Effect.target と、main/docs/check.md「状態の形」の
+// TestEffectTargets は plugins/language/spec/ir-spec.hozo「state / exception / effect」の Effect.target と、main/spec/check.hozo「状態の形」の
 // 「効果が書き込む状態」（Effect.writes）。
 func TestEffectTargets(t *testing.T) {
 	p := analyzeState(t)
@@ -245,7 +245,7 @@ namespace a {
 	}
 }
 
-// TestStandardCaseNames は、標準の分類のケースの名前が、形ごとに違うこと（main/docs/check.md「分類」の「標準の分類」）: list は
+// TestStandardCaseNames は、標準の分類のケースの名前が、形ごとに違うこと（main/spec/check.hozo「分類」の「標準の分類」）: list は
 // Empty / HasItems、nullable は None / Some。形に合わない名前を書けば、アームは MATCH_REQ2、状態の遷移は STATE_REQ4 で、
 // メッセージが、その形のケースを並べる。
 func TestStandardCaseNames(t *testing.T) {

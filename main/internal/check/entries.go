@@ -6,7 +6,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、入口ごとの、求めるケース（main/docs/check.md「入口ごとの、求めるケース」）: 入口の op から、流れを辿って、
+// このファイルは、入口ごとの、求めるケース（main/spec/check.hozo「入口ごとの、求めるケース」）: 入口の op から、流れを辿って、
 // 例外の出どころと、そこへ、差し替えで入らせる方法と、受ける道を、求める。言語には、依らない: 差し替えを、その言語で、
 // できるかは、プラグインが決める。見るのは、View が持つもの（program、config、files、namespaces）だけ。
 

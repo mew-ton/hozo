@@ -26,7 +26,7 @@ func compileText(t *testing.T, src string, nss ...string) (*ir.Program, []diag.D
 	return res.Program, Check(res.Program, cfgFor(nss...))
 }
 
-// trySpec は、例外を受ける文の計算（main/docs/check.md「Sig(O, v)」の「例外を受ける文」）を確かめる仕様。
+// trySpec は、例外を受ける文の計算（main/spec/check.hozo「Sig(O, v)」の「例外を受ける文」）を確かめる仕様。
 const trySpec = `
 namespace a {
   model M { id: string; }

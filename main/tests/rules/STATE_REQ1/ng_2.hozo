@@ -1,4 +1,4 @@
-// STATE_REQ1（main/docs/check.md「状態の形」）: single は常に一列なので、増やす（post）ことも減らす（delete）こともできない。
+// STATE_REQ1（main/spec/check.hozo「状態の形」）: single は常に一列なので、増やす（post）ことも減らす（delete）こともできない。
 // 同じ操作が nullable ならできる
 namespace a {
   scalar Token extends string;

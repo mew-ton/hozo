@@ -1,4 +1,4 @@
-// CLS_REQ8（main/docs/check.md「ない側のケース」）: as none を書けない分類
+// CLS_REQ8（main/spec/check.hozo「ない側のケース」）: as none を書けない分類
 namespace a {
   model M { id: string; }
   scalar Email extends string;

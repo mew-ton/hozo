@@ -300,7 +300,7 @@ func sampleProgram() *Program {
 						Absent:    Opt("Gone"),
 					},
 					Classify{
-						// 例外の分類（main/docs/check.md「例外の分類」）
+						// 例外の分類（main/spec/check.hozo「例外の分類」）
 						Name: "server.Failure", Span: span(f, 36, 1, 36, 80),
 						Subject: ExceptionSubject{},
 						Cases: []ClassifyCase{
@@ -656,7 +656,7 @@ func sampleProgram() *Program {
 								Disjoint: true,
 								Span:     span(f, 75, 3, 77, 4),
 							},
-							// 例外を受ける文（main/docs/check.md「例外を受ける」）: 受けた例外の match と、catch のブロックの最後の throw
+							// 例外を受ける文（main/spec/check.hozo「例外を受ける」）: 受けた例外の match と、catch のブロックの最後の throw
 							TryStmt{
 								Body: []Statement{CallStmt{Call: Call{Callee: OpCallee{Op: "server.audit"}, Span: span(f, 79, 5, 79, 12)}, Span: span(f, 79, 5, 79, 13)}},
 								Catch: Catch{
@@ -718,7 +718,7 @@ func sampleView() *View {
 			},
 		},
 		Program: *p,
-		// 入口ごとの、求めるケース（main/docs/check.md「入口ごとの、求めるケース」）: 形を確かめるための、手で組んだもの
+		// 入口ごとの、求めるケース（main/spec/check.hozo「入口ごとの、求めるケース」）: 形を確かめるための、手で組んだもの
 		Entries: []Entry{
 			{Op: "browser.open", Normal: true,
 				Sources: []EntrySource{

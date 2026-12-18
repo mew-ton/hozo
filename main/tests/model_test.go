@@ -280,7 +280,7 @@ func TestModelCorpus(t *testing.T) {
 // 書くが、葉の op が直に持つ効果は一つまで（決定 LANG_ADR187）で、prevents / keeps の目的語は effects だけ（LANG_ADR272）なので、
 // 効果ごとの葉の op（saveOrder、sendOrderNotice）を配線でつないだ。原文が手で書いていた関係
 // （NotificationFailed のとき createOrder は起きていて、notifyUser は起きていない）が、本体から計算した
-// Signature.relations にそのまま現れることを確かめる（main/docs/check.md「計算」手順 0 の配線）。
+// Signature.relations にそのまま現れることを確かめる（main/spec/check.hozo「計算」手順 0 の配線）。
 func TestDesignPlaceOrderRelations(t *testing.T) {
 	p := loadClean(t, designCorpus)
 	prog := p.Sema.Program

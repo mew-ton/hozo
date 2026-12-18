@@ -1,4 +1,4 @@
-// DEC_REQ15（main/docs/check.md「デコレータ」）: next() を、書けない所に書いた: 引数を書いた。for か disjoint の中
+// DEC_REQ15（main/spec/check.hozo「デコレータ」）: next() を、書けない所に書いた: 引数を書いた。for か disjoint の中
 namespace a {
   fn notify(id: string);
   fn ids(): string[];

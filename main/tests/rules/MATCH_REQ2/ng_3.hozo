@@ -1,4 +1,4 @@
-// MATCH_REQ2（main/docs/check.md「classify / match」）: ケースの重複
+// MATCH_REQ2（main/spec/check.hozo「classify / match」）: ケースの重複
 namespace a {
   model M { id: string; }
   classify C of M { A; B; }

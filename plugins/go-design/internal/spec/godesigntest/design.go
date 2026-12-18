@@ -186,7 +186,7 @@ type Requirements interface {
 	// Selection は、要求 prd.contracts.RequirementTests.Selection: どのケースが要求か。
 	//
 	//   - 要求は、単位のトランスパイラのオプション `requirements`（文字列の配列。既定は、空）に並べた分類のケース。並べるのは、対象のない分類
-	//     （`classify … of never`。main/docs/check.md「分類」の「対象のない分類」）の FQN。分類は、どの名前空間のものでもよい（単位を置かない名前空間のものも）。
+	//     （`classify … of never`。main/spec/check.hozo「分類」の「対象のない分類」）の FQN。分類は、どの名前空間のものでもよい（単位を置かない名前空間のものも）。
 	//   - 語彙の印（ケースか、分類に付けるデコレータ）にしないのは、同じ、対象のない分類のケースでも、担い手（`prd.actor` の付いたケース）は、要求で
 	//     ないから: `prd.ref` が指した分類を、要求と見なす決め方では、どこからも指されていない要求の分類が、見えなくなる。要求かどうかは、
 	//     出力の話なので、出力の設定に置く。

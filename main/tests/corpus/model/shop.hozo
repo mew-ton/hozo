@@ -32,7 +32,7 @@ namespace shop {
   /** 在庫を確かめる */
   fn checkStock(line: Line): throws OutOfStock;
 
-  // main/docs/check.md「計算」手順 i の throws: @marks.requirement が marks.NotApproved を E に足す（prevents effects）。
+  // main/spec/check.hozo「計算」手順 i の throws: @marks.requirement が marks.NotApproved を E に足す（prevents effects）。
   // op 自身の throws には書かない
   /** 注文を確定する */
   @marks.requirement("PRD-12")

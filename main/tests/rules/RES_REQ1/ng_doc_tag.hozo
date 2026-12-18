@@ -1,4 +1,4 @@
-// RES_REQ1（main/docs/check.md「コメントの中のタグ」）: 説明のコメントの中の、デコレータのタグの名前も、解決する
+// RES_REQ1（main/spec/check.hozo「コメントの中のタグ」）: 説明のコメントの中の、デコレータのタグの名前も、解決する
 namespace a {
   /**
    * 注文

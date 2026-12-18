@@ -1,4 +1,4 @@
-// WIRE_REQ3（main/docs/check.md「値を返すアーム」）: 値を返す match のアームのブロックの、最後の文が return でない。最後でない return
+// WIRE_REQ3（main/spec/check.hozo「値を返すアーム」）: 値を返す match のアームのブロックの、最後の文が return でない。最後でない return
 namespace a {
   model M { id: string; }
   classify C of M { A; B; }

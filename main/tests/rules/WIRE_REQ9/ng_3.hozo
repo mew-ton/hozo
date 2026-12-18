@@ -1,4 +1,4 @@
-// WIRE_REQ9（main/docs/check.md「値を返すアーム」）: アームのブロックで、返らない式の文を、最後以外に書いた
+// WIRE_REQ9（main/spec/check.hozo「値を返すアーム」）: アームのブロックで、返らない式の文を、最後以外に書いた
 namespace a {
   model M { id: string; }
   exception Missing;

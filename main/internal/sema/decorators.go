@@ -127,7 +127,7 @@ type carrier struct {
 	span source.Span
 }
 
-// carry は main/docs/check.md「デコレータが運ぶ reads と effects」: 適用 app のデコレータの reads / effects の節の要素を、
+// carry は main/spec/check.hozo「デコレータが運ぶ reads と effects」: 適用 app のデコレータの reads / effects の節の要素を、
 // `$param:` を適用の引数の値で置き換えて（残りの引数なら渡した値を書いた順にすべて、省いた省略可能な引数なら何も足さない）、
 // Op.carried に足す。any effect の引数の値は名前で書いた効果に、any state の引数の値は直に書いた状態になる。
 // 重複は最初の出現に寄せる。同じデコレータを何度も付けていれば（@repeatable）、適用ごとに足す。
@@ -235,7 +235,7 @@ func argTargets(v ir.ArgValue) []string {
 	return nil
 }
 
-// checkDEC13 は DEC_REQ13（main/docs/check.md「デコレータ」）: @repeatable の印のないデコレータが、同じ宣言に二度付いている
+// checkDEC13 は DEC_REQ13（main/spec/check.hozo「デコレータ」）: @repeatable の印のないデコレータが、同じ宣言に二度付いている
 // （引数が違っても）。名前付きデコレータは展開後の汎用デコレータで比べ、印も汎用デコレータのものを見る。
 func (a *analyzer) checkDEC13(app ir.Application, dec *ir.Decorator, d *ast.Decorator, seen map[string]source.Span) {
 	if dec != nil && dec.Repeatable {
@@ -347,7 +347,7 @@ func (a *analyzer) overloadTargets(sym *symbol) string {
 	return strings.Join(parts, " / ")
 }
 
-// takesOneString は、dec が、文字列を一つ取るデコレータか（main/docs/check.md「コメントの中のタグ」）: 名前付きデコレータでなく、
+// takesOneString は、dec が、文字列を一つ取るデコレータか（main/spec/check.hozo「コメントの中のタグ」）: 名前付きデコレータでなく、
 // 引数が、ちょうど一つで、残りの引数でなく、型が string 一つ（省ける引数でもよい）。
 func takesOneString(dec *ir.Decorator) bool {
 	if dec.Alias != nil || len(dec.Params) != 1 || dec.Params[0].Rest {
@@ -374,7 +374,7 @@ func (a *analyzer) aliasTarget(dec *ir.Decorator) (*ir.Decorator, bool) {
 	return g, true
 }
 
-// checkDEC1 は DEC_REQ1（main/docs/check.md「デコレータ」）: 付けた先の種類が targets にない。
+// checkDEC1 は DEC_REQ1（main/spec/check.hozo「デコレータ」）: 付けた先の種類が targets にない。
 // union / classify / decorator の宣言も、targets に、その種類があれば、付けられる（namespace / bind は文法で閉じる）。
 // 分類のケースに付けたときは、targets に、そのケースを含む、分類のケース（CaseKind）がなければ DEC_REQ1。
 func (a *analyzer) checkDEC1(dec *ir.Decorator, site *appSite, d *ast.Decorator) {
@@ -592,7 +592,7 @@ func (a *analyzer) lowerAnyArg(v *ast.ArgValue, p ir.Param, pt ir.AnyParam, sc *
 			continue
 		}
 		if pt.Of == ir.AnyOp {
-			// デコレータの引数に渡した op は「呼ぶ」に当たる（main/docs/check.md「export」）。呼ぶ側は、デコレータを付けた
+			// デコレータの引数に渡した op は「呼ぶ」に当たる（main/spec/check.hozo「export」）。呼ぶ側は、デコレータを付けた
 			// 宣言の名前空間（名前付きのデコレータの固定した引数なら、その別名の宣言の名前空間）
 			a.checkNS5(r.sym, sc.ns, term.Span)
 		}
@@ -859,7 +859,7 @@ func (a *analyzer) lowerDecoratorDecl(s *symbol, d *ast.DecoratorDecl, sc *scope
 	a.checkREL1(s.fqn, dec.OuterThrows, d.Span)
 	a.lowerImplicitCalls(s, d, dec, sc)
 	if d.Hint {
-		// DEC_REQ22: @hint を、付けられない宣言（main/docs/check.md「デコレータ」）
+		// DEC_REQ22: @hint を、付けられない宣言（main/spec/check.hozo「デコレータ」）
 		var why []string
 		if len(d.Clauses) > 0 {
 			why = append(why, "振る舞いを言う節（throws、outer throws、catches、reads、effects、implicit calls）を持つ")
@@ -874,7 +874,7 @@ func (a *analyzer) lowerDecoratorDecl(s *symbol, d *ast.DecoratorDecl, sc *scope
 			a.errorf("DEC_REQ22", d.HintSpan, "デコレータ %s に @hint は付けられない: %s。@hint は、解釈されなくても、よいデコレータの印", s.fqn, strings.Join(why, "。"))
 		}
 	}
-	// DEC_REQ24: 包んだ関数の引数と、本体が、そろっていない（main/docs/check.md「デコレータ」）
+	// DEC_REQ24: 包んだ関数の引数と、本体が、そろっていない（main/spec/check.hozo「デコレータ」）
 	switch wp := d.Wrapped; {
 	case d.Body != nil && wp == nil:
 		a.errorf("DEC_REQ24", d.Name.Span, "本体のあるデコレータ %s は、包んだ関数を、最初の引数で受け取る（decorator fn %s(next: fn) { next(); … }。名前は、自由）。前の書き方 proceed() は、なくなった", s.fqn, d.Name.Name)

@@ -1088,7 +1088,7 @@ namespace shop {
 	c := startServer(t, Options{})
 	_, byURI := c.initialize(root, protocol.ClientCapabilities{})
 	uri, enc := fileURI(path), encUTF16
-	// 診断は、絞り込んでいない行を、絞り込んだ行の引数に渡した TYPE_REQ4 が一つ（位置は、渡した値。main/docs/check.md「行の遷移」の「呼ぶ側」）
+	// 診断は、絞り込んでいない行を、絞り込んだ行の引数に渡した TYPE_REQ4 が一つ（位置は、渡した値。main/spec/check.hozo「行の遷移」の「呼ぶ側」）
 	var mismatch []protocol.Diagnostic
 	for _, d := range byURI[uri] {
 		switch d.Code {
@@ -1207,9 +1207,9 @@ namespace shop {
 
 // testCarryingDecorators は、版 0.5 の構文（予約語のデコレータ名、reads / effects の節、残りの引数、対象 effect）について、
 // 定義へジャンプ（main/spec/lsp.hozo の Requirement.Definition の表）、ホバーの見出し（同 Requirement.Hover）、ドキュメントのシンボル、診断を確かめる。
-// 運ぶ節を持つデコレータは、配線の op にも付けられる（main/docs/check.md「デコレータが運ぶ reads と effects」）: 付けただけでは診断は出ず、
+// 運ぶ節を持つデコレータは、配線の op にも付けられる（main/spec/check.hozo「デコレータが運ぶ reads と effects」）: 付けただけでは診断は出ず、
 // 運ばれたものは、その配線と、それを呼ぶ配線のホバーに出る。書いた節が、運ばれたものを落としていても、診断は出ない
-// （節に書くのは、その関数が足す分。main/docs/check.md「状態に触れるもの」の「節に書く要素」）。
+// （節に書くのは、その関数が足す分。main/spec/check.hozo「状態に触れるもの」の「節に書く要素」）。
 func testCarryingDecorators(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace store {

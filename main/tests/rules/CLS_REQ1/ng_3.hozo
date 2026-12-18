@@ -1,4 +1,4 @@
-// CLS_REQ1（main/docs/check.md「classify / match」「残りのケース」）: 残りのケース（as else）が二つ。位置は二つ目の else
+// CLS_REQ1（main/spec/check.hozo「classify / match」「残りのケース」）: 残りのケース（as else）が二つ。位置は二つ目の else
 namespace a {
   model M { id: string; }
   fn find(): M?;

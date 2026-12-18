@@ -134,7 +134,7 @@ func (p *Program) Replace(d Decl) bool {
 	return false
 }
 
-// ShapeFields は、例外 e の形のフィールド（main/docs/check.md「例外の形と本体」）: 形（Exception.shape）を持てば、その model の
+// ShapeFields は、例外 e の形のフィールド（main/spec/check.hozo「例外の形と本体」）: 形（Exception.shape）を持てば、その model の
 // フィールド。形と本体を省いた例外なら、引数を、同じ名前と型のフィールドにしたもの。値を運ばない例外なら、空。
 // 受けた側が読む値と、通信に載る値（plugins/http/spec/http.hozo の Wire.HTTP_REQ5）は、この形。
 func (p *Program) ShapeFields(e *Exception) []Field {

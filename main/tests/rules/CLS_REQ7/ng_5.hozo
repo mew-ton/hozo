@@ -1,4 +1,4 @@
-// CLS_REQ7（main/docs/check.md「残りのケース」「ない側のケース」）: as none のある分類には、残りがない
+// CLS_REQ7（main/spec/check.hozo「残りのケース」「ない側のケース」）: as none のある分類には、残りがない
 namespace a {
   model M { id: string; }
   classify Both of M? {

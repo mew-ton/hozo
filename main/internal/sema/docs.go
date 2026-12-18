@@ -46,7 +46,7 @@ func (a *analyzer) lowerDoc(dc *ast.DocComment, ctx docContext) *ir.Doc {
 	return doc
 }
 
-// lowerDocParam は DOC_REQ1 / DOC_REQ2（main/docs/check.md「名前空間」）の @param。
+// lowerDocParam は DOC_REQ1 / DOC_REQ2（main/spec/check.hozo「名前空間」）の @param。
 func (a *analyzer) lowerDocParam(tag *ast.DocTag, ctx docContext, doc *ir.Doc, seen map[string]bool) {
 	name := tag.Name.String()
 	if !ctx.hasParams || !ctx.params[name] {

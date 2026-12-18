@@ -1,4 +1,4 @@
-// WIRE_REQ13（main/docs/check.md「値を返すアーム」）: 文としての match のアームのブロックと、値を返すアームのブロックの中の for の中の return
+// WIRE_REQ13（main/spec/check.hozo「値を返すアーム」）: 文としての match のアームのブロックと、値を返すアームのブロックの中の for の中の return
 namespace a {
   model M { id: string; }
   classify C of M { A; B; }

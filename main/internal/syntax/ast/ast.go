@@ -237,7 +237,7 @@ type ModelDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Export は "export" の印（別のプロジェクトに見せる。main/docs/check.md「export」）。
+	// Export は "export" の印（別のプロジェクトに見せる。main/spec/check.hozo「export」）。
 	Export bool
 	// ExportSpan は export の範囲。Export でなければゼロ値。
 	ExportSpan source.Span
@@ -313,7 +313,7 @@ type ScalarDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Export は "export" の印（別のプロジェクトに見せる。main/docs/check.md「export」）。
+	// Export は "export" の印（別のプロジェクトに見せる。main/spec/check.hozo「export」）。
 	Export bool
 	// ExportSpan は export の範囲。Export でなければゼロ値。
 	ExportSpan source.Span
@@ -333,7 +333,7 @@ type UnionDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Export は "export" の印（別のプロジェクトに見せる。main/docs/check.md「export」）。
+	// Export は "export" の印（別のプロジェクトに見せる。main/spec/check.hozo「export」）。
 	Export bool
 	// ExportSpan は export の範囲。Export でなければゼロ値。
 	ExportSpan source.Span
@@ -368,7 +368,7 @@ type ArmType struct {
 // NodeSpan は Node の実装。
 func (n *ArmType) NodeSpan() source.Span { return n.Span }
 
-// StateDecl は state（main/spec/grammar.hozo「state」）。形は型から決まる（main/docs/check.md「状態の形」）。
+// StateDecl は state（main/spec/grammar.hozo「state」）。形は型から決まる（main/spec/check.hozo「状態の形」）。
 type StateDecl struct {
 	Span       source.Span
 	Doc        *DocComment
@@ -386,7 +386,7 @@ type ExceptionDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Export は "export" の印（別のプロジェクトに見せる。main/docs/check.md「export」）。
+	// Export は "export" の印（別のプロジェクトに見せる。main/spec/check.hozo「export」）。
 	Export bool
 	// ExportSpan は export の範囲。Export でなければゼロ値。
 	ExportSpan source.Span
@@ -526,7 +526,7 @@ type CaseSet struct {
 func (n *CaseSet) NodeSpan() source.Span { return n.Span }
 
 // RowClause は行の遷移 "as <後>"（main/spec/grammar.hozo「exception / effect / read」の RowClause）: 効果の後の、行のケース。
-// 効果の前のケースは、行の引数の型（OnType）が言う。意味は main/docs/check.md「行の遷移」。
+// 効果の前のケースは、行の引数の型（OnType）が言う。意味は main/spec/check.hozo「行の遷移」。
 type RowClause struct {
 	// Span は as から、後の終わりまで（";" は含まない）。
 	Span source.Span
@@ -552,7 +552,7 @@ type ClassifyDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Export は "export" の印（別のプロジェクトに見せる。main/docs/check.md「export」）。
+	// Export は "export" の印（別のプロジェクトに見せる。main/spec/check.hozo「export」）。
 	Export bool
 	// ExportSpan は export の範囲。Export でなければゼロ値。
 	ExportSpan source.Span
@@ -572,7 +572,7 @@ type ClassifyDecl struct {
 func (n *ClassifyDecl) NodeSpan() source.Span { return n.Span }
 func (n *ClassifyDecl) declNode()             {}
 
-// ClassifyCase は分類のケース。どのケースも名前を持つ（main/docs/check.md「閉じた分類」）。
+// ClassifyCase は分類のケース。どのケースも名前を持つ（main/spec/check.hozo「閉じた分類」）。
 type ClassifyCase struct {
 	Span source.Span
 	Doc  *DocComment
@@ -593,13 +593,13 @@ type CaseTyping struct {
 	Subject Type
 	// Type は as の後ろの型。Else か None なら nil。
 	Type Type
-	// Else は、as の後ろが型ではなく else（残りのケース。main/docs/check.md「残りのケース」）。ElseSpan は、その else の位置。
+	// Else は、as の後ろが型ではなく else（残りのケース。main/spec/check.hozo「残りのケース」）。ElseSpan は、その else の位置。
 	Else     bool
 	ElseSpan source.Span
-	// None は、as の後ろが型ではなく none（ない側のケース。main/docs/check.md「ない側のケース」）。NoneSpan は、その none の位置。
+	// None は、as の後ろが型ではなく none（ない側のケース。main/spec/check.hozo「ない側のケース」）。NoneSpan は、その none の位置。
 	None     bool
 	NoneSpan source.Span
-	// AnyException は、例外の分類のケース（"any exception as …"。main/docs/check.md「例外の分類」）か。そのとき Subject と Type は nil で、
+	// AnyException は、例外の分類のケース（"any exception as …"。main/spec/check.hozo「例外の分類」）か。そのとき Subject と Type は nil で、
 	// Exceptions が、as の後ろに "|" で並べた例外（Else なら空）。
 	AnyException bool
 	Exceptions   []QualifiedName
@@ -615,7 +615,7 @@ type DecoratorDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Export は "export" の印（別のプロジェクトに見せる。main/docs/check.md「export」）。
+	// Export は "export" の印（別のプロジェクトに見せる。main/spec/check.hozo「export」）。
 	Export bool
 	// ExportSpan は export の範囲。Export でなければゼロ値。
 	ExportSpan source.Span
@@ -991,7 +991,7 @@ type OpDecl struct {
 	Span       source.Span
 	Doc        *DocComment
 	Decorators []*Decorator
-	// Export は "export" の印（別の名前空間から呼べる op。別のプロジェクトにも見える。main/docs/check.md「export」）。
+	// Export は "export" の印（別の名前空間から呼べる op。別のプロジェクトにも見える。main/spec/check.hozo「export」）。
 	Export bool
 	// ExportSpan は export の範囲。Export でなければゼロ値。
 	ExportSpan source.Span
@@ -1434,7 +1434,7 @@ type MatchArm struct {
 	Span source.Span
 	// Cases は名前で並べたケース。else のアームなら空。
 	Cases []Ident
-	// Else は else のアーム（ほかのアームが並べなかったケースのすべてを受ける。main/docs/check.md「アームが受けるケース」）。
+	// Else は else のアーム（ほかのアームが並べなかったケースのすべてを受ける。main/spec/check.hozo「アームが受けるケース」）。
 	// ElseSpan は、その else の位置。
 	Else     bool
 	ElseSpan source.Span

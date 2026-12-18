@@ -15,7 +15,7 @@ type wiringJob struct {
 	sym  *symbol
 	decl *ast.OpDecl
 	op   *ir.Op
-	// exc は、例外の本体を下ろす仕事のとき、その例外（main/docs/check.md「例外の形と本体」）。op は、本体を下ろすための、
+	// exc は、例外の本体を下ろす仕事のとき、その例外（main/spec/check.hozo「例外の形と本体」）。op は、本体を下ろすための、
 	// 引数を受け取り、形を返す op で、Program には入らない。本体に書けない文は WIRE_REQ17。
 	exc *ir.Exception
 	// deco と decoDecl は、デコレータの本体を下ろす仕事のとき（main/spec/grammar.hozo「デコレータの本体」）。そのとき decl と op は nil。
@@ -40,7 +40,7 @@ type binding struct {
 	declType ir.Type
 	// typed は、宣言に型を書いたか（解決できなかった型でも true。型を書いた val に「型を書く」と言わないため: TYPE_REQ23）。
 	typed bool
-	// unassigned は、代入が、まだ済んでいないか（main/docs/check.md「値の入れ物」の「代入が済んでいるか」）。
+	// unassigned は、代入が、まだ済んでいないか（main/spec/check.hozo「値の入れ物」の「代入が済んでいるか」）。
 	unassigned bool
 	// filled は、値を入れる文か、集める文が、一つでもあったか（なければ WIRE_REQ12）。
 	filled bool
@@ -58,7 +58,7 @@ type binding struct {
 	// caught は、catch が受けた例外の名前（catch (e) の e）か。値ではない: 書けるのは、match (e by 分類) の対象と throw e だけ（WIRE_REQ16）。
 	caught bool
 	// partial は、分かれ道（try と catch、match のアーム）の、一部の道だけが、値を入れた val か（抜けた後、読めず、入れられない。
-	// main/docs/check.md「値の入れ物」の「代入が済んでいるか」）。
+	// main/spec/check.hozo「値の入れ物」の「代入が済んでいるか」）。
 	partial bool
 	// wrapped は、包んだ関数の引数か（main/spec/grammar.hozo「デコレータの本体」）。書けるのは、呼び出しとしてだけ（DEC_REQ15）。
 	wrapped bool
@@ -93,7 +93,7 @@ type wiringScope struct {
 	// unassignedRead は、代入の済んでいない val を読んだときに呼ぶ（WIRE_REQ10）。
 	unassignedRead func(b *binding, at source.Span)
 	// caughtArms は、受けた例外の match の、残りのケースを含まないアームの中で、受けた例外の名前 → そこで、それでありうる例外
-	// （main/docs/check.md「例外を受ける」）。アームの本体を評価する間だけ持つ。
+	// （main/spec/check.hozo「例外を受ける」）。アームの本体を評価する間だけ持つ。
 	caughtArms map[string][]string
 }
 
@@ -134,7 +134,7 @@ type wiring struct {
 	arms []*disjointFrame
 	// tries は、今、中にいる try の文（外から内へ）。
 	tries []*tryFrame
-	// armBlocks は、今、中にいる match のアームのブロック（外から内へ。main/docs/check.md「値を返すアーム」）。
+	// armBlocks は、今、中にいる match のアームのブロック（外から内へ。main/spec/check.hozo「値を返すアーム」）。
 	armBlocks []*armBlockFrame
 	// sinks は、今、中にいる分かれ道（disjoint のアーム、try と catch のブロック、match のアーム）の、代入の済んだ val の入れ物
 	// （外から内へ）。代入が済んだ val は、いちばん内側にだけ足し、分かれ道を抜けるときに、すべての道が入れた val を、外へ足す。
@@ -166,7 +166,7 @@ func (w *wiring) pushSink(sink *[]*binding) { w.sinks = append(w.sinks, sink) }
 // popSink は、いちばん内側の入れ物を外す。
 func (w *wiring) popSink() { w.sinks = w.sinks[:len(w.sinks)-1] }
 
-// tryFrame は、今、中にいる try の文一つ（main/docs/check.md「例外を受ける」）。
+// tryFrame は、今、中にいる try の文一つ（main/spec/check.hozo「例外を受ける」）。
 type tryFrame struct {
 	// inCatch は、catch のブロックを見ているか（偽なら、try のブロック）。
 	inCatch bool
@@ -189,7 +189,7 @@ type disjointFrame struct {
 	// by は、val ごとの、値を入れたアームの番号（別のアームが入れる val に、入れたら WIRE_REQ11、集めたら WIRE_REQ14）。
 	by map[*binding]int
 	// collectedBy は、val ごとの、集める文を書いたアームの番号の集まり（別のアームが集める val に、入れたら WIRE_REQ11）。
-	// 別のアームが集める val に、集めるのは、よい（main/docs/check.md「繰り返し」の「集める」）。
+	// 別のアームが集める val に、集めるのは、よい（main/spec/check.hozo「繰り返し」の「集める」）。
 	collectedBy map[*binding]map[int]bool
 }
 
@@ -225,7 +225,7 @@ func (a *analyzer) lowerWiring(j *wiringJob) {
 	j.op.Body = body
 }
 
-// lowerDecoratorBody は、デコレータの本体（main/spec/grammar.hozo「デコレータの本体」、main/docs/check.md「デコレータの本体」）。
+// lowerDecoratorBody は、デコレータの本体（main/spec/grammar.hozo「デコレータの本体」、main/spec/check.hozo「デコレータの本体」）。
 // 配線と同じに下ろす。違うのは: 名前は、デコレータを宣言した名前空間で解決する。値の型の引数は、値として読める
 // （any <種類> と、型が二つ以上の引数と、残りの引数は、まだ読めない。DEC_REQ19）。return は書けない（DEC_REQ17）。
 // 包んだ関数の呼び出し は、文か、match のアームの本体にだけ書ける（DEC_REQ15）。どの道も、包んだ関数の呼び出し をちょうど一度呼ぶか、例外を投げる（DEC_REQ16）。
@@ -284,7 +284,7 @@ func (a *analyzer) lowerDecoratorBody(j *wiringJob) {
 
 // proceedCount は、文の並びを通る道ごとの、包んだ関数の呼び出しの回数の集まり（0、1、2 以上は 2）。例外を投げて終わる道
 // （throw のアーム、すべてのアームが返らない match）は、数えない。done は、その並びが、必ず、返らずに終わるか。
-// try の文は、try のブロックの中の回数で数える（main/docs/check.md「デコレータの本体」）。
+// try の文は、try のブロックの中の回数で数える（main/spec/check.hozo「デコレータの本体」）。
 func proceedCounts(stmts []ir.Statement) (counts map[int]bool, done bool) {
 	counts = map[int]bool{0: true}
 	add := func(next map[int]bool) {
@@ -350,7 +350,7 @@ func proceedCounts(stmts []ir.Statement) (counts map[int]bool, done bool) {
 	return counts, false
 }
 
-// checkDEC20 は DEC_REQ16（main/docs/check.md「デコレータ」）: デコレータの本体に、包んだ関数の呼び出し を、ちょうど一度呼ばずに終わる道がある。
+// checkDEC20 は DEC_REQ16（main/spec/check.hozo「デコレータ」）: デコレータの本体に、包んだ関数の呼び出し を、ちょうど一度呼ばずに終わる道がある。
 // never を返す op の呼び出しで終わる道は、ここでは見分けない（投げて終わる道として数えるのは、throw のアームだけ）。
 func (a *analyzer) checkDEC20(j *wiringJob, stmts []ir.Statement) {
 	counts, done := proceedCounts(stmts)
@@ -432,7 +432,7 @@ func findAstParam(d *ast.OpDecl, name string) *ast.OpParam {
 	return nil
 }
 
-// checkWIRE3Last は WIRE_REQ3（main/docs/check.md「配線」）の「returns が null でないのに、本体の最後の文が return でない」。
+// checkWIRE3Last は WIRE_REQ3（main/spec/check.hozo「配線」）の「returns が null でないのに、本体の最後の文が return でない」。
 func (a *analyzer) checkWIRE3Last(j *wiringJob, stmts []ast.Stmt) {
 	if j.op.Returns == nil {
 		return
@@ -456,7 +456,7 @@ func hasReturn(stmts []ast.Stmt) bool {
 	return false
 }
 
-// checkWIRE8 は WIRE_REQ8（main/docs/check.md「配線」。warning）: 代入の済んだ val が、どこからも読まれていない。
+// checkWIRE8 は WIRE_REQ8（main/spec/check.hozo「配線」。warning）: 代入の済んだ val が、どこからも読まれていない。
 func (a *analyzer) checkWIRE8(ws *wiringScope) {
 	for _, b := range ws.order {
 		if !b.used && (!b.empty || b.filled) {
@@ -468,7 +468,7 @@ func (a *analyzer) checkWIRE8(ws *wiringScope) {
 // lowerStmt は一つの文。last は、今のブロックの最後の文か。
 func (a *analyzer) lowerStmt(w *wiring, s ast.Stmt, last bool) (ir.Statement, bool) {
 	if w.job.exc != nil {
-		// 例外の本体に書けるのは、val と return（main/docs/check.md「例外の形と本体」）
+		// 例外の本体に書けるのは、val と return（main/spec/check.hozo「例外の形と本体」）
 		switch s.(type) {
 		case *ast.CollectStmt, *ast.DisjointStmt, *ast.ForStmt, *ast.TryStmt, *ast.ThrowStmt:
 			a.errorf("WIRE_REQ17", s.NodeSpan(), "例外 %s の本体に、この文は書けない（書けるのは、val と return。本体は、引数から、形の値を作るだけ）", w.job.sym.fqn)
@@ -536,7 +536,7 @@ func (a *analyzer) lowerStmt(w *wiring, s ast.Stmt, last bool) (ir.Statement, bo
 }
 
 // lowerTry は例外を受ける文 `try { … } catch (e) { … }`、`try { … } catch (e by 分類) { アーム … }`
-// （main/docs/check.md「例外を受ける」）。代入の済んだ val は、同「値の入れ物」の表のとおりに数える:
+// （main/spec/check.hozo「例外を受ける」）。代入の済んだ val は、同「値の入れ物」の表のとおりに数える:
 // catch のブロックは、try の前の集まりから始め、抜けたとき、両方が入れた val（catch が「返らない」なら、try が入れた val）を足す。
 // `catch (e by C) { アーム … }` は、`match (e by C) { アーム … }` の文一つにする（plugins/language/spec/ir-spec.hozo「配線」の Catch）。
 func (a *analyzer) lowerTry(w *wiring, s *ast.TryStmt) ir.Statement {
@@ -614,7 +614,7 @@ func (a *analyzer) caughtOf(w *wiring, atom ast.Atom) *binding {
 	return nil
 }
 
-// evalCaughtMatch は、受けた例外の match（`match (e by C)`、`catch (e by C)`。main/docs/check.md「分類」の「例外の分類」）。
+// evalCaughtMatch は、受けた例外の match（`match (e by C)`、`catch (e by C)`。main/spec/check.hozo「分類」の「例外の分類」）。
 // MATCH_REQ7: C が、例外の分類でない。MATCH_REQ2 / MATCH_REQ8 は、ほかの match と同じ。漏れ（MATCH_REQ9）は、計算が確かめる。
 // stmt は、match の文として書いたか（偽なら、catch (e by C) の短い書き方）。value は、値を返す match か。
 func (a *analyzer) evalCaughtMatch(w *wiring, m *ast.Match, e *binding, stmt bool, ret *returnContext, value bool) (exprType, ir.Match) {
@@ -680,14 +680,14 @@ func hasValue(t exprType) bool {
 	return t.kind != etNoValue && t.kind != etNever && t.kind != etUnknown
 }
 
-// checkWIRE9 は WIRE_REQ9（main/docs/check.md「配線」）: 「返らない」式の文が、本体の最後以外にある（下の行が評価されない）。
+// checkWIRE9 は WIRE_REQ9（main/spec/check.hozo「配線」）: 「返らない」式の文が、本体の最後以外にある（下の行が評価されない）。
 // for のブロックと、disjoint のアームの中では、どこにあっても。
 func (a *analyzer) checkWIRE9(w *wiring, t exprType, span source.Span, last bool) {
 	if t.kind != etNever {
 		return
 	}
 	if ab := w.directArmBlock(); ab != nil {
-		// アームのブロックの、直の文: 最後の文なら、書ける（ブロックが「返らない」。main/docs/check.md「値を返すアーム」）
+		// アームのブロックの、直の文: 最後の文なら、書ける（ブロックが「返らない」。main/spec/check.hozo「値を返すアーム」）
 		if last {
 			ab.never = true
 		} else {
@@ -696,7 +696,7 @@ func (a *analyzer) checkWIRE9(w *wiring, t exprType, span source.Span, last bool
 		return
 	}
 	if n := len(w.tries); n > 0 && w.tries[n-1].inCatch && w.depth == w.tries[n-1].catchDepth {
-		// catch のブロックの、直の文: 最後の文なら、書ける（ブロックが「返らない」。main/docs/check.md「例外を受ける」）
+		// catch のブロックの、直の文: 最後の文なら、書ける（ブロックが「返らない」。main/spec/check.hozo「例外を受ける」）
 		if last {
 			w.tries[n-1].never = true
 		} else {
@@ -875,7 +875,7 @@ func settledType(e exprType) ir.Type {
 	return e.typ
 }
 
-// lowerVal は val の宣言一つ（main/docs/check.md「値の入れ物」）。WIRE_REQ4、WIRE_REQ2、TYPE_REQ7、TYPE_REQ16、TYPE_REQ23。
+// lowerVal は val の宣言一つ（main/spec/check.hozo「値の入れ物」）。WIRE_REQ4、WIRE_REQ2、TYPE_REQ7、TYPE_REQ16、TYPE_REQ23。
 func (a *analyzer) lowerVal(w *wiring, s *ast.ValStmt) (ir.Statement, bool) {
 	name := s.Name.Name
 	b := &binding{name: name, typ: unknownType(), span: s.Name.Span, target: Target{Kind: TargetBinding, Decl: w.job.sym.fqn, Name: name, Span: s.Name.Span}}
@@ -906,7 +906,7 @@ func (a *analyzer) lowerVal(w *wiring, s *ast.ValStmt) (ir.Statement, bool) {
 	return ir.ValStmt{Name: name, Expr: expr, Arm: into, Span: span}, true
 }
 
-// lowerAssign は値を入れる文 `x = 式;`（main/docs/check.md「値の入れ物」の「値を入れる文」）。WIRE_REQ11、WIRE_REQ2、TYPE_REQ16、TYPE_REQ23。
+// lowerAssign は値を入れる文 `x = 式;`（main/spec/check.hozo「値の入れ物」の「値を入れる文」）。WIRE_REQ11、WIRE_REQ2、TYPE_REQ16、TYPE_REQ23。
 // 型を書かない val に、分かれ道の別々の道が入れる式の型が、等しくなければ TYPE_REQ16（fillUntyped）。
 func (a *analyzer) lowerAssign(w *wiring, s *ast.AssignStmt) (ir.Statement, bool) {
 	name := s.Name.Name
@@ -963,7 +963,7 @@ func (a *analyzer) lowerAssign(w *wiring, s *ast.AssignStmt) (ir.Statement, bool
 	return ir.AssignStmt{Name: name, Expr: expr, Arm: into, Span: a.irSpan(s.Span)}, true
 }
 
-// lowerCollect は集める文 `xs collect 式;`（main/docs/check.md「繰り返し」の「集める」）。WIRE_REQ14、WIRE_REQ2、TYPE_REQ7、TYPE_REQ16、TYPE_REQ23。
+// lowerCollect は集める文 `xs collect 式;`（main/spec/check.hozo「繰り返し」の「集める」）。WIRE_REQ14、WIRE_REQ2、TYPE_REQ7、TYPE_REQ16、TYPE_REQ23。
 func (a *analyzer) lowerCollect(w *wiring, s *ast.CollectStmt) (ir.Statement, bool) {
 	name := s.Name.Name
 	b, found := w.scope.lookup(name)
@@ -1090,7 +1090,7 @@ func (a *analyzer) finishCollect(b *binding) {
 	b.typ = valueType(ir.ArrayType{Of: b.firstFill.typ.typ})
 }
 
-// lowerDisjoint は `disjoint { アーム … }`（main/docs/check.md「disjoint」）。どのアームも、disjoint の前の、代入の済んだ集まりから始める。
+// lowerDisjoint は `disjoint { アーム … }`（main/spec/check.hozo「disjoint」）。どのアームも、disjoint の前の、代入の済んだ集まりから始める。
 // アームどうしの検査（DISJ_REQ1〜DISJ_REQ3）は、Signature が要るので、main/internal/check が行う。
 func (a *analyzer) lowerDisjoint(w *wiring, s *ast.DisjointStmt) ir.Statement {
 	f := &disjointFrame{by: map[*binding]int{}, collectedBy: map[*binding]map[int]bool{}}
@@ -1119,7 +1119,7 @@ func (a *analyzer) lowerDisjoint(w *wiring, s *ast.DisjointStmt) ir.Statement {
 	return out
 }
 
-// lowerFor は `[disjoint] for (val v of 並び) { … }`（main/docs/check.md「繰り返し」）。TYPE_REQ16（並びでない）、WIRE_REQ4（変数の名前）。
+// lowerFor は `[disjoint] for (val v of 並び) { … }`（main/spec/check.hozo「繰り返し」）。TYPE_REQ16（並びでない）、WIRE_REQ4（変数の名前）。
 func (a *analyzer) lowerFor(w *wiring, s *ast.ForStmt) (ir.Statement, bool) {
 	t, seq := a.evalAtom(w, s.Seq)
 	t = a.settle(t, s.Seq.NodeSpan(), "for の並び")
@@ -1257,11 +1257,11 @@ func (a *analyzer) wrappedCall(w *wiring, c *ast.Call) (string, bool) {
 	return "", false
 }
 
-// evalCall は配線の呼び出し（main/docs/check.md「配線からの呼び出し」）。名前を解決し、行き着いたものの種類で、何を呼ぶかを
+// evalCall は配線の呼び出し（main/spec/check.hozo「配線からの呼び出し」）。名前を解決し、行き着いたものの種類で、何を呼ぶかを
 // 決める（main/spec/resolve.hozo「呼び出しの読み分け」）: op、read、効果（effect の宣言）、直に呼ぶ組み込みの効果（状態.操作）。
 // 位置の引数を、呼び出し先の引数名に対応付け（plugins/language/spec/ir-spec.hozo「正規化」）、型を照合する（TYPE_REQ4、MATCH_REQ4）。
 // 別の名前空間の、export のない op なら NS_REQ4、別の名前空間の read か効果なら NS_REQ5。Bound は nil のまま
-// （main/docs/check.md「bind」が、op の呼び出しにだけ埋める）。
+// （main/spec/check.hozo「bind」が、op の呼び出しにだけ埋める）。
 func (a *analyzer) evalCall(w *wiring, c *ast.Call, arm *armContext) (exprType, ir.Call, bool) {
 	call := ir.Call{Span: a.irSpan(c.Span)}
 	if w.job.exc != nil {
@@ -1366,7 +1366,7 @@ func (a *analyzer) bindArgs(target callTarget, args []evaluatedArg, arm *armCont
 	return out
 }
 
-// directCall は直に呼ぶ組み込みの効果（main/docs/check.md「直に呼ぶ組み込みの効果」）。
+// directCall は直に呼ぶ組み込みの効果（main/spec/check.hozo「直に呼ぶ組み込みの効果」）。
 type directCall struct {
 	effect ir.DirectEffect
 	target callTarget
@@ -1395,7 +1395,7 @@ func (a *analyzer) directEffect(ns *namespace, r resolved, callee ast.QualifiedN
 		return out, true
 	}
 	if st.Shape == ir.StateList && r.op != ir.OpPost {
-		a.errorf("STATE_REQ6", opSpan, "list の状態 %s の %s は、直には呼べない（どの列かを、引数から決める規則がない。名前を付けた effect を宣言して呼ぶ: effect fn 名前(…): effects %s.%s;。main/docs/check.md「直に呼ぶ組み込みの効果」）", st.Name, r.op, lastSegment(st.Name), r.op)
+		a.errorf("STATE_REQ6", opSpan, "list の状態 %s の %s は、直には呼べない（どの列かを、引数から決める規則がない。名前を付けた effect を宣言して呼ぶ: effect fn 名前(…): effects %s.%s;。main/spec/check.hozo「直に呼ぶ組み込みの効果」）", st.Name, r.op, lastSegment(st.Name), r.op)
 		return out, true
 	}
 	if r.op != ir.OpDelete && st.Element != nil {
@@ -1413,7 +1413,7 @@ func lastSegment(fqn string) string {
 	return fqn
 }
 
-// checkNS5 は NS_REQ4（main/docs/check.md「名前空間」）: 別の名前空間の、export のない op を呼んだ。位置は呼び出しの op の名前
+// checkNS5 は NS_REQ4（main/spec/check.hozo「名前空間」）: 別の名前空間の、export のない op を呼んだ。位置は呼び出しの op の名前
 // （デコレータの引数ならその引数の値）。Related にその op の宣言。from は呼ぶ側の名前空間。
 func (a *analyzer) checkNS5(op *symbol, from *namespace, span source.Span) {
 	d, ok := op.node.(*ast.OpDecl)
@@ -1424,7 +1424,7 @@ func (a *analyzer) checkNS5(op *symbol, from *namespace, span source.Span) {
 		Related = []diag.Related{related(op.nameSpan, "op %s の宣言", op.fqn)}
 }
 
-// checkNS6 は NS_REQ5（main/docs/check.md「名前空間」）: 配線が、別の名前空間の read か効果（effect の宣言）を呼んだ。
+// checkNS6 は NS_REQ5（main/spec/check.hozo「名前空間」）: 配線が、別の名前空間の read か効果（effect の宣言）を呼んだ。
 // read と効果を使えるのは、宣言した名前空間（状態の持ち主）の配線だけ。位置は呼び出しの名前。Related にその宣言。
 func (a *analyzer) checkNS6(decl *symbol, from *namespace, span source.Span) {
 	if decl.ns == from {
@@ -1585,7 +1585,7 @@ func segmentsOf(qn ast.QualifiedName) []string {
 	return out
 }
 
-// matchClass は match が使う分類: classify の宣言か、標準の分類（main/docs/check.md「標準の分類」）。
+// matchClass は match が使う分類: classify の宣言か、標準の分類（main/spec/check.hozo「標準の分類」）。
 type matchClass struct {
 	// name は IR の Match.classify: classify の FQN か、標準の分類なら "list" / "nullable"。
 	name string
@@ -1651,7 +1651,7 @@ func (a *analyzer) evalMatch(w *wiring, m *ast.Match, ret *returnContext, value 
 	return a.matchType(arms, m, ret, out.Arms), out
 }
 
-// evalArms は match のアームのすべて。代入の済んだ val は、main/docs/check.md「値の入れ物」の「代入が済んでいるか」の表のとおりに
+// evalArms は match のアームのすべて。代入の済んだ val は、main/spec/check.hozo「値の入れ物」の「代入が済んでいるか」の表のとおりに
 // 数える: どのアームも、match の前の集まりから始め、抜けたとき、「返らない」アームを除く、すべてのアームが入れた val を足す。
 // 一部のアームだけが入れた val は、抜けた後、読めず、入れられず、集められない。each は、アームごとに、評価の前に呼ぶもの（nil なら、呼ばない）で、
 // 返す関数を、評価の後に呼ぶ。
@@ -1765,7 +1765,7 @@ func (a *analyzer) matchSubject(w *wiring, m *ast.Match, c *ir.Classify) (ir.Mat
 }
 
 // standardSubject は `match (x by list)` / `by nullable` の対象: 型が list<T>（by list）か nullable<T>（by nullable）の値
-// （main/docs/check.md「標準の分類」）。状態に限らない。MATCH_REQ7: 対象がない、対象の型が array / optional でない。
+// （main/spec/check.hozo「標準の分類」）。状態に限らない。MATCH_REQ7: 対象がない、対象の型が array / optional でない。
 func (a *analyzer) standardSubject(w *wiring, m *ast.Match) (ir.MatchSubject, *matchValue) {
 	name := m.Classifier.String()
 	if m.Subject == nil {
@@ -1802,7 +1802,7 @@ func (a *analyzer) standardSubject(w *wiring, m *ast.Match) (ir.MatchSubject, *m
 
 // resolveClassifier は `match (x by C)` / `match (by C)` の C: classify（値の分類、op の分類、状態の分類）。
 // どの名前空間のものでもよく、別の名前空間のものは修飾して書く。状態の分類が別の名前空間のものなら RES_REQ5
-// （読むのは状態で、状態を読めるのは持ち主の名前空間だけ。main/docs/check.md「置き場」）。
+// （読むのは状態で、状態を読めるのは持ち主の名前空間だけ。main/spec/check.hozo「置き場」）。
 func (a *analyzer) resolveClassifier(w *wiring, m *ast.Match) *ir.Classify {
 	r, ok := a.resolve(m.Classifier, &scope{ns: w.sc.ns}, acClassify)
 	if !ok {
@@ -1819,7 +1819,7 @@ func (a *analyzer) resolveClassifier(w *wiring, m *ast.Match) *ir.Classify {
 	return c
 }
 
-// checkMATCH6 は MATCH_REQ6（main/docs/check.md「classify / match」）: 値の分類か op の分類での match で、対象の型が分類の対象の型に渡せない。
+// checkMATCH6 は MATCH_REQ6（main/spec/check.hozo「classify / match」）: 値の分類か op の分類での match で、対象の型が分類の対象の型に渡せない。
 func (a *analyzer) checkMATCH6(subject exprType, c *ir.Classify, m *ast.Match) {
 	want := c.SubjectType()
 	if want == nil || subject.kind == etUnknown {
@@ -1830,7 +1830,7 @@ func (a *analyzer) checkMATCH6(subject exprType, c *ir.Classify, m *ast.Match) {
 	}
 }
 
-// checkArmCases は、match のアームが受けるケースを確かめる（main/docs/check.md「アームが受けるケース」）。戻り値は、else のアームが
+// checkArmCases は、match のアームが受けるケースを確かめる（main/spec/check.hozo「アームが受けるケース」）。戻り値は、else のアームが
 // 受けるケース: 分類のケースのうち、どのアームも名前で並べなかったもの（宣言順）。else のアームがなければ nil。
 //
 // MATCH_REQ2: 名前で並べたケースが分類のケース（標準の分類なら ir.StandardCases）でない、または二度並んでいる（Data.extra）。
@@ -1909,7 +1909,7 @@ type armResult struct {
 // evalArm はアーム。本体は呼び出し一つ、値一つ、throw 一つ、ブロック一つのどれか（main/spec/grammar.hozo「配線」の ArmBody）。
 // 本体は、アームの中の対象の型（narrowArm）のもとで評価する。外のアームの絞り込みの上に重ねる（main/spec/types.hozo
 // 「ケースが分かっている値」）。rest は、else のアームが受けるケース（checkArmCases）。isValue と ret は、ブロックのアームの
-// return の扱い（main/docs/check.md「値を返すアーム」）。
+// return の扱い（main/spec/check.hozo「値を返すアーム」）。
 func (a *analyzer) evalArm(w *wiring, arm *ast.MatchArm, class *matchClass, value *matchValue, rest []string, isValue bool, ret *returnContext) (exprType, ir.MatchArm) {
 	out := ir.MatchArm{Span: a.irSpan(arm.Span), Else: arm.Else}
 	var cases []string
@@ -1983,7 +1983,7 @@ func (w *wiring) directArmBlock() *armBlockFrame {
 }
 
 // lowerArmBlock は、アームのブロック（main/spec/grammar.hozo「配線」の ArmBlock）。文の並びを、ほかのブロックと同じに下ろす。
-// 値を返す match のアームなら、最後の文の return の式が、アームの値（main/docs/check.md「値を返すアーム」）。最後の文が、
+// 値を返す match のアームなら、最後の文の return の式が、アームの値（main/spec/check.hozo「値を返すアーム」）。最後の文が、
 // return でも、throw の文でも、「返らない」式の文でもなければ WIRE_REQ3。型は main/spec/types.hozo「match の型」の 1。
 func (a *analyzer) lowerArmBlock(w *wiring, b *ast.ArmBlock, value bool, ret *returnContext) (exprType, ir.BlockBody) {
 	w.depth++
@@ -2049,7 +2049,7 @@ func (a *analyzer) lowerArmReturn(w *wiring, f *armBlockFrame, s *ast.ReturnStmt
 	}
 }
 
-// lowerThrow はアームの本体の `throw E`、`throw E(値, …)`（main/docs/check.md「throw」）。E は例外一つ（どの名前空間の
+// lowerThrow はアームの本体の `throw E`、`throw E(値, …)`（main/spec/check.hozo「throw」）。E は例外一つ（どの名前空間の
 // ものでも。例外のユニオンとデコレータの引数は RES_REQ4）。引数は、例外の宣言の引数に位置で対応付け、呼び出しと同じ規則で
 // 確かめる（main/spec/types.hozo「呼び出しの引数」）。
 func (a *analyzer) lowerThrow(w *wiring, t *ast.Throw, arm *armContext) ir.ArmBody {

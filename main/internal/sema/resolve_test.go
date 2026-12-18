@@ -630,7 +630,7 @@ namespace a {
 // 本体の中の名前は、デコレータを宣言した名前空間で解決し、値の引数は、そのデコレータの引数を指す。包んだ関数の引数の呼び出しは、
 // 包んだ op の中身の呼び出し（Callee の proceed）になり、その引数への参照を残す（同じ名前の op を隠す）。IR は、Decorator.fn と
 // Decorator.body で、包んだ関数の引数は、Decorator.params に入らない。
-// TestDocDecoratorTag は、説明のコメントの中の、デコレータのタグ（main/docs/check.md「コメントの中のタグ」）の、IR:
+// TestDocDecoratorTag は、説明のコメントの中の、デコレータのタグ（main/spec/check.hozo「コメントの中のタグ」）の、IR:
 // その宣言の decorators に、ふつうの適用として入り（コメントの中のタグが、宣言の前の適用より、先）、引数は、文章の
 // 文字列のリテラル一つ。Doc.body には、入らない。
 func TestDocDecoratorTag(t *testing.T) {

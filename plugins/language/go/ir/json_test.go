@@ -507,7 +507,7 @@ func TestStateShapes(t *testing.T) {
 			t.Errorf("%s.HasBuiltinClassify() = %v, want %v", shape, !want, want)
 		}
 	}
-	// 標準の分類のケース名は、形ごとに違う（main/docs/check.md「標準の分類」）。single は、組み込みの分類を持たない
+	// 標準の分類のケース名は、形ごとに違う（main/spec/check.hozo「標準の分類」）。single は、組み込みの分類を持たない
 	for shape, want := range map[StateShape][]string{StateList: {"Empty", "HasItems"}, StateNullable: {"None", "Some"}, StateSingle: nil} {
 		if got := BuiltinCases(shape); !reflect.DeepEqual(got, want) {
 			t.Errorf("%s.BuiltinCases() = %v, want %v", shape, got, want)
@@ -520,7 +520,7 @@ func TestStateShapes(t *testing.T) {
 	if want := `{"kind":"state","name":"token","decorators":[],` + spJSON + `,"type":{"kind":"optional","of":{"kind":"ref","target":"Token"}},"shape":"nullable","element":{"kind":"ref","target":"Token"}}`; string(b) != want {
 		t.Errorf("state\nwant %s\ngot  %s", want, b)
 	}
-	// 形は型の最も外側から決まる（main/docs/check.md「状態の形」の表）。
+	// 形は型の最も外側から決まる（main/spec/check.hozo「状態の形」の表）。
 	shapes := []struct {
 		t     Type
 		shape StateShape

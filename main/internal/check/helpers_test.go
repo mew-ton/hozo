@@ -90,7 +90,7 @@ func leaf(fqn string, returns ir.Type, params ...ir.OpParam) *ir.Op {
 	return &ir.Op{Name: fqn, Span: sp(fqn), Exported: true, Params: params, Returns: returns}
 }
 
-// internal は o を、export のない op（内部の op。main/docs/check.md「export」）にする。
+// internal は o を、export のない op（内部の op。main/spec/check.hozo「export」）にする。
 func internal(o *ir.Op) *ir.Op {
 	o.Exported = false
 	return o

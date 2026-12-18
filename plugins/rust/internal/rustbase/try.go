@@ -128,7 +128,7 @@ func (w *wiringBody) returnedVals(body []ir.Statement) []*local {
 	return out
 }
 
-// assigned は、文の並び stmts を抜けたとき、その中の文が値を入れて、代入が済んでいる val の名前（main/docs/check.md「代入が済んで
+// assigned は、文の並び stmts を抜けたとき、その中の文が値を入れて、代入が済んでいる val の名前（main/spec/check.hozo「代入が済んで
 // いるか」の表を、上から順に）。集める文は、数えない（集める先は、表が、別に扱う）。
 func (e *emitter) assigned(stmts []ir.Statement) map[string]bool {
 	out := map[string]bool{}

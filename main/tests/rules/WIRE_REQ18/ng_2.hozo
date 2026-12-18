@@ -1,4 +1,4 @@
-// WIRE_REQ18（main/docs/check.md「入れ子の深さ」。warning）: 上限は [hozo].max_nesting（ng_2.toml で 1）。match 一つ（2 点）で超える
+// WIRE_REQ18（main/spec/check.hozo「入れ子の深さ」。warning）: 上限は [hozo].max_nesting（ng_2.toml で 1）。match 一つ（2 点）で超える
 namespace a {
   model M { id: string; }
   classify C of M { A; B; }

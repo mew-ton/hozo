@@ -1,4 +1,4 @@
-// DOC_REQ2（main/docs/check.md「名前空間」）: 各 @param、各 @throws は一度ずつ
+// DOC_REQ2（main/spec/check.hozo「名前空間」）: 各 @param、各 @throws は一度ずつ
 namespace a {
   model M { id: string; }
   exception E;

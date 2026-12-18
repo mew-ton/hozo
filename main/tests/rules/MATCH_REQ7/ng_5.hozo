@@ -1,4 +1,4 @@
-// MATCH_REQ7（main/docs/check.md「classify / match」）: 標準の分類の対象は値で、状態に限らないが、型は合っていなければならない
+// MATCH_REQ7（main/spec/check.hozo「classify / match」）: 標準の分類の対象は値で、状態に限らないが、型は合っていなければならない
 namespace a {
   model M { id: string; }
   model In { token: string?; lines: M[]; name: string; }

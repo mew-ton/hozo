@@ -1,4 +1,4 @@
-// NS_REQ6（main/docs/check.md「export」）: export の op の引数と戻り値の型と、export の scalar の元の型が、ambient の scalar なら、
+// NS_REQ6（main/spec/check.hozo「export」）: export の op の引数と戻り値の型と、export の scalar の元の型が、ambient の scalar なら、
 // その ambient の scalar も、export を持つ
 namespace a {
   ambient scalar Element;                              // ERROR: NS_REQ6

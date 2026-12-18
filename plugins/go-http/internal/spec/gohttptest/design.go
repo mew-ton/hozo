@@ -335,7 +335,7 @@ type Requirements interface {
 	//
 	// ### 必要なケース
 	//
-	// 入口ごとに、次のテストを、この順に走らせる。数えるのは、ハンドラが、その経路から返しうる応答の種類（plugins/http/spec/http.hozo の Wire.HTTP_REQ4（成功の応答）と Wire.HTTP_REQ5（失敗の応答））で、例外は、出どころごと（`plugins/language/spec/test-conventions.hozo`「インテグレーションテストの作り直し」）。出どころと、受ける道は、本体が求めたもの（`View.entries`。`main/docs/check.md`「入口ごとの、求めるケース」）を読む。
+	// 入口ごとに、次のテストを、この順に走らせる。数えるのは、ハンドラが、その経路から返しうる応答の種類（plugins/http/spec/http.hozo の Wire.HTTP_REQ4（成功の応答）と Wire.HTTP_REQ5（失敗の応答））で、例外は、出どころごと（`plugins/language/spec/test-conventions.hozo`「インテグレーションテストの作り直し」）。出どころと、受ける道は、本体が求めたもの（`View.entries`。`main/spec/check.hozo`「入口ごとの、求めるケース」）を読む。
 	//
 	// | 結果 | テストの名前 | ある op | ケースを書くのは | 走らせる側が確かめること |
 	// |---|---|---|---|---|
@@ -345,9 +345,9 @@ type Requirements interface {
 	// | 例外（出どころが、見つからない） | `<op>/<例外の名前>` | 流れを辿っても、投げるものが見つからない例外（読む者のないデコレータが運ぶ例外など） | 人か AI（口のメソッド `<例外の名前>`） | 同じ |
 	// | 受ける道（出どころごと） | `<op>/caught/<例外の名前>/<出どころ>` | 正常のケースがある op の、受ける道ごと（`Entry.caught`。同じ例外の名前のものを、続けて並べ、その中は、`Entry.caught` の順） | Hozo が作れる道: Hozo。作れない道: 人か AI（口のメソッド `Caught<例外の名前><出どころの名前>`） | 成功の応答（「正常」の行と同じ） |
 	//
-	// - **出どころ**と、**Hozo が作れるか**は、`golang.ThrowSources` と `golang.CaughtSources`（`plugins/go/golang`）で読む。出どころの決まりの持ち主は、`main/docs/check.md`「入口ごとの、求めるケース」。Hozo が作れるかの決まりの持ち主は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13` の「求めるケースを、にせものに当てる」。
+	// - **出どころ**と、**Hozo が作れるか**は、`golang.ThrowSources` と `golang.CaughtSources`（`plugins/go/golang`）で読む。出どころの決まりの持ち主は、`main/spec/check.hozo`「入口ごとの、求めるケース」。Hozo が作れるかの決まりの持ち主は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13` の「求めるケースを、にせものに当てる」。
 	// - **Hozo が作るのは**、作れる出どころ（`ThrowSource.Made`）で、op に、正常のケースがあり、にせものに言うことがあるなら、その出力が `fakes.go` を持つもの。
-	// - **テストの名前の `<出どころ>`** は、出どころの名前（`EntrySource.label`。`main/docs/check.md`「入口ごとの、求めるケース」の「出どころ」）。
+	// - **テストの名前の `<出どころ>`** は、出どころの名前（`EntrySource.label`。`main/spec/check.hozo`「入口ごとの、求めるケース」の「出どころ」）。
 	// - **口のメソッドの `<出どころの名前>`**（`ThrowSource.Ident`）:
 	//
 	// | 出どころの種類（`EntrySource.kind`） | 口のメソッドの `<出どころの名前>` |
@@ -579,7 +579,7 @@ type Requirements interface {
 	// { "error": "<例外の FQN>", "value": { "<引数の名前>": <その値の JSON>, … } }
 	// ```
 	//
-	// - `value` は、**例外の形（`main/docs/check.md`「例外の形と本体」）の JSON**（決定 HTTP_ADR23）。形と本体を省いた例外の形は、引数を、同じ名前と型のフィールドにしたものなので、引数の名前をキーにしたオブジェクト（`exception LimitExceeded(retryAfter: duration);` なら `{"error":"rate.LimitExceeded","value":{"retryAfter":30000000000}}`）。キーの並びは、形のフィールドの順（引数だけの例外なら、宣言の引数の順）。値の形はWire.HTTP_REQ2（値の JSON）で、省略可能なフィールドで値がなければ、キーを省く。フィールドが一つでも、オブジェクトで包む。
+	// - `value` は、**例外の形（`main/spec/check.hozo`「例外の形と本体」）の JSON**（決定 HTTP_ADR23）。形と本体を省いた例外の形は、引数を、同じ名前と型のフィールドにしたものなので、引数の名前をキーにしたオブジェクト（`exception LimitExceeded(retryAfter: duration);` なら `{"error":"rate.LimitExceeded","value":{"retryAfter":30000000000}}`）。キーの並びは、形のフィールドの順（引数だけの例外なら、宣言の引数の順）。値の形はWire.HTTP_REQ2（値の JSON）で、省略可能なフィールドで値がなければ、キーを省く。フィールドが一つでも、オブジェクトで包む。
 	// - `value` は、形を持たない例外（引数も本体もない例外）にはない。
 	//
 	// | 場合 | ステータス | 本文 |

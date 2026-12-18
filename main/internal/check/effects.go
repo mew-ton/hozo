@@ -4,8 +4,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// checkStates は STATE_REQ2 と、EFF_REQ2、READS_REQ2（main/docs/check.md「状態と効果」）。Signature は計算済み。配線の op に書いた
-// reads / effects の節と、計算した分の、過不足は、エラーにしない（照合していた規則は、なくなった: main/docs/check.md「状態と効果」の、前の ID の EFF-2 と READS-2）: 節に書いたものは、計算した分に
+// checkStates は STATE_REQ2 と、EFF_REQ2、READS_REQ2（main/spec/check.hozo「状態と効果」）。Signature は計算済み。配線の op に書いた
+// reads / effects の節と、計算した分の、過不足は、エラーにしない（照合していた規則は、なくなった: main/spec/check.hozo「状態と効果」の、前の ID の EFF-2 と READS-2）: 節に書いたものは、計算した分に
 // 足す（compute.go）。計算した分にないものを書いていれば、warning（checkUnperformed）。
 func checkStates(ix *index, c *computer, r *reporter) {
 	for i, o := range ix.ops {
@@ -14,7 +14,7 @@ func checkStates(ix *index, c *computer, r *reporter) {
 	}
 }
 
-// checkUnperformed は EFF_REQ2 と READS_REQ2（main/docs/check.md「状態と効果」。warning）: 配線か calls の op が、effects（reads）の節に書いた
+// checkUnperformed は EFF_REQ2 と READS_REQ2（main/spec/check.hozo「状態と効果」。warning）: 配線か calls の op が、effects（reads）の節に書いた
 // 効果（状態）が、計算した分にない。「計算した分」は、その節を書かなかったものとして計算した、Sig(O, ns(O)) の F（R）:
 // 本体（calls の op なら calls）が行き着くもの、運ばれたもの、付いたデコレータの本体と halts が足すもの。作られる本体は、節に書いただけのものを
 // 行わないので、呼び出しの書き忘れの恐れを、知らせる。葉の op（STATE_REQ5）と、呼び出しが循環している op（WIRE_REQ7）は、対象外。
@@ -48,7 +48,7 @@ func checkUnperformed(ix *index, c *computer, o *ir.Op, ns string, r *reporter) 
 
 // checkState2 は STATE_REQ2 のうち、デコレータの halts の効果の分: halts の効果（宣言に書いたもの、any effect の引数で
 // 渡したもの）の名前空間が、デコレータを付けた op の名前空間と違う。位置はその適用。
-// op にデコレータが運ぶ効果の分は、main/internal/sema が出す（main/docs/check.md「状態と効果」の STATE_REQ2）。
+// op にデコレータが運ぶ効果の分は、main/internal/sema が出す（main/spec/check.hozo「状態と効果」の STATE_REQ2）。
 func checkState2(ix *index, o *ir.Op, ns string, r *reporter) {
 	for ai := range o.Decorators {
 		app := &o.Decorators[ai]

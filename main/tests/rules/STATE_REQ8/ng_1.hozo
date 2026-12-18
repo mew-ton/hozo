@@ -1,4 +1,4 @@
-// STATE_REQ8（main/docs/check.md「行の遷移」の「操作ごとに書ける形」）: post と put の、書けない形
+// STATE_REQ8（main/spec/check.hozo「行の遷移」の「操作ごとに書ける形」）: post と put の、書けない形
 namespace a {
   model Order { id: string; }
   state orders: list<Order>;

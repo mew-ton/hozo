@@ -1,4 +1,4 @@
-// MATCH_REQ7（main/docs/check.md「classify / match」、main/spec/grammar.hozo「配線」の表）: match の三つの形
+// MATCH_REQ7（main/spec/check.hozo「classify / match」、main/spec/grammar.hozo「配線」の表）: match の三つの形
 namespace a {
   model M { id: string; }
   state carts: list<M>;

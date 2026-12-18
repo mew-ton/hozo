@@ -434,7 +434,7 @@ func (l *auditLeaves) RecordAudit(context.Context) error {
 	return nil
 }
 
-// TestResendNoticesCatch は、配線 resendNotices の、例外を受ける文（main/docs/check.md「例外を受ける」。
+// TestResendNoticesCatch は、配線 resendNotices の、例外を受ける文（main/spec/check.hozo「例外を受ける」。
 // try { mailer.send(notice); } catch (e) { recordAudit(); throw e; }）:
 //
 //   - 配送が、仕様の例外（NotificationFailed）で失敗したら、catch のブロックが、葉 recordAudit を、一度呼んでから、

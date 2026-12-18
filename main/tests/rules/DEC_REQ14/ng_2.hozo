@@ -1,4 +1,4 @@
-// DEC_REQ14（main/docs/check.md「デコレータ」）: 内側のデコレータが先に吸収していれば、外側のデコレータには相手がない
+// DEC_REQ14（main/spec/check.hozo「デコレータ」）: 内側のデコレータが先に吸収していれば、外側のデコレータには相手がない
 namespace a {
   exception E;
   decorator fn recoverE(): catches E recovers;

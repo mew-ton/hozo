@@ -1,4 +1,4 @@
-// DEC_REQ13（main/docs/check.md「デコレータ」）: フィールドでも同じ
+// DEC_REQ13（main/spec/check.hozo「デコレータ」）: フィールドでも同じ
 namespace a {
   model M {
     @db.key

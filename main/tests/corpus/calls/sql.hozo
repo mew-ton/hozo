@@ -21,7 +21,7 @@ namespace sql {
   /** 行を足す */
   decorator insert for effect fn: implicit calls sql.internal.insert;
 
-  // main/docs/check.md「デコレータが運ぶ `implicit calls`」: op に付いたときは、相手の例外が Sig に加わる
+  // main/spec/check.hozo「デコレータが運ぶ `implicit calls`」: op に付いたときは、相手の例外が Sig に加わる
   /** 権限を確かめる */
   decorator fn guarded(): implicit calls sql.internal.guard;
 

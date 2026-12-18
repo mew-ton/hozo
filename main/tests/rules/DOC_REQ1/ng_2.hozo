@@ -1,4 +1,4 @@
-// DOC_REQ1（main/docs/check.md「名前空間」）: @param が引数名にない、@see が解決できない（internal/sema が出す）。位置はタグの行。
+// DOC_REQ1（main/spec/check.hozo「名前空間」）: @param が引数名にない、@see が解決できない（internal/sema が出す）。位置はタグの行。
 // internal/sema/testdata/rules/DOC_REQ1.hozo の写し（@throws M は例外として解決できない）
 namespace a {
   model M { id: string; }

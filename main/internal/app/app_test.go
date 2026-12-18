@@ -46,7 +46,7 @@ func write(t *testing.T, path, content string) {
 // warnFile は copyCorpus が足すファイル。設計書のコーパスには warning がない（error も warning もない。
 // main/tests/corpus/design/README.md の想定）ので、warning の表示と受け渡し（check の text / json、
 // 例外の値、EmitResult.warnings）を確かめるために、意図した warning を一つ持たせる: 効果を持たない op の
-// prevents effects（REL_REQ2。main/docs/check.md「throws」）。
+// prevents effects（REL_REQ2。main/spec/check.hozo「throws」）。
 const warnFile = `// main/internal/app のテストが足すファイル: 意図した warning（REL_REQ2）を一つ出す
 namespace server {
   /** 手が空いている */

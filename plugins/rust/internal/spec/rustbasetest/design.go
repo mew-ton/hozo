@@ -650,7 +650,7 @@ type Requirements interface {
 	// - **基底は、どの関数が失敗しうるかを判定しない**（原則の持ち主は `plugins/language/spec/plugin-requirements.hozo`「op の中身に立ち入らない」）。基底が出す関数のうち、仕様の宣言を写したものは、どれも同じ形: op（配線でも葉でも）のほかに、`read` と効果のメソッド（Requirement.RUST_REQ7（実装を受け取る口）の「状態の単位」）、分類の述語と判定の関数（同「分類」）、継ぎ目のメソッドとその `body`（Requirement.RUST_REQ10（継ぎ目）の「Seams」）。
 	// - 仕様の宣言を写したものでない関数は、この形にしない: `Impl::new`（Requirement.RUST_REQ7（実装を受け取る口）の「Impl」）、例外の `fqn`（Requirement.RUST_REQ4（型）の「exception」）、分類の enum の `name`（Requirement.RUST_REQ7（実装を受け取る口）の「分類」）。
 	// - **同期の関数**（`async` でない）で、呼び出しの取り消しや期限を運ぶ引数は、取らない。口の trait に、`Send`、`Sync` の制約は、付けない（決定 RUST_ADR2）。
-	// - 純粋さ（`main/docs/check.md`「純粋」）は、言語が仕様から割り出す事実として IR に残る。基底は、それを読まない。
+	// - 純粋さ（`main/spec/check.hozo`「純粋」）は、言語が仕様から割り出す事実として IR に残る。基底は、それを読まない。
 	// - `throws` を持たない op の実装も、`Err` を返せる。仕様の例外でない失敗（入出力の失敗など）は、人が書く中身が `hozo_runtime::Error::other(<もとの誤り>)` で包み、配線が、そのまま呼び出し元へ返す。
 	// - **`never` を返す op** の中身は、基底が出す（Requirement.RUST_REQ7（実装を受け取る口）の「op の置き場」）。
 	// 指している設計: なし
@@ -665,7 +665,7 @@ type Requirements interface {
 	//
 	// ### op の置き場
 	//
-	// **op は、関数の枠だけを作る**（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。状態に触れるのは `read` と効果で、op ではない（`main/docs/check.md`「状態に触れるもの」）。だから、op の実装のある場所は、三つだけ。上から順に、最初に当たる行。
+	// **op は、関数の枠だけを作る**（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）。状態に触れるのは `read` と効果で、op ではない（`main/spec/check.hozo`「状態に触れるもの」）。だから、op の実装のある場所は、三つだけ。上から順に、最初に当たる行。
 	//
 	// | # | op | 実装のある場所 |
 	// |---|---|---|
@@ -673,9 +673,9 @@ type Requirements interface {
 	// | 2 | `never` を返す op | 生成した本体（`ops.rs`）: `Err(<例外の型> {}.into())` |
 	// | 3 | 葉（本体を持たない op）、単位の対象の `calls` の op（核の印 `extern` のないもの。「calls の op」）、単位の対象でない配線と `calls` の op（Requirement.RUST_REQ1（出力の対象）） | `Leaves`。人が書く |
 	//
-	//   - 葉は、状態に触れない（`main/docs/check.md`「葉の op」）ので、状態の単位には置かない。葉に付いたデコレータが `reads` / `effects` を運んでいても、置き場は `Leaves` のまま。
+	//   - 葉は、状態に触れない（`main/spec/check.hozo`「葉の op」）ので、状態の単位には置かない。葉に付いたデコレータが `reads` / `effects` を運んでいても、置き場は `Leaves` のまま。
 	//   - op のデコレータは、置き場を変えない。op の中身の前後に処理を足すデコレータは、継ぎ目になる（Requirement.RUST_REQ10（継ぎ目））。
-	//     デコレータが運ぶ呼び出し（`Op.carried.calls`。`main/docs/check.md`「デコレータが運ぶ implicit calls」）も、置き場を変えず、基底は、何も出さない:
+	//     デコレータが運ぶ呼び出し（`Op.carried.calls`。`main/spec/check.hozo`「デコレータが運ぶ implicit calls」）も、置き場を変えず、基底は、何も出さない:
 	//     運ばれた `implicit fn` を呼ぶのは、デコレータの処理（そのデコレータを読む相乗りのランタイム）で、葉の中身ではない。`read` と効果が運ぶ呼び出し
 	//     （`Read.carried.calls`、`Effect.carried.calls`）も、同じ。`implicit fn`、`implicit read fn`、`implicit effect fn` そのものも、何も出さない
 	//     （約束 `language.contracts.Base.Targets`）。
@@ -725,7 +725,7 @@ type Requirements interface {
 	//
 	// ### calls の op
 	//
-	// 単位の対象の op のうち、`calls` の節を持ち、核の印 `extern` のないもの（`Op.calls` が空でない op。`main/docs/check.md`「`calls` を持つ op」）は、
+	// 単位の対象の op のうち、`calls` の節を持ち、核の印 `extern` のないもの（`Op.calls` が空でない op。`main/spec/check.hozo`「`calls` を持つ op」）は、
 	// `Leaves` のメソッドに、`calls` に書いた相手だけを呼べる口を、引数で受け取る。人の中身が、ほかの op、`read`、効果を呼ぶコードは、
 	// 口に、そのメソッドがないので、コンパイルできない。骨組みは、決定 RUST_ADR88 が決めた。
 	//
@@ -827,7 +827,7 @@ type Requirements interface {
 	// | メソッド | 出すとき | 形 |
 	// |---|---|---|
 	// | 形で決まる問い合わせ（下の表） | いつも | 下の表 |
-	// | 形で決まる命令 `post` / `put` / `delete` | 単位の対象の配線が、その状態の組み込みの効果を直に呼んでいる（`users.post(user);`）か、`calls` の op が `calls` に書いている（`calls users.post`。「calls の op」）操作だけ。`post`、`put`、`delete` の順 | `fn <操作>(&self[, value: &<T>]) -> Result<(), hozo_runtime::Error>`。引数は、`main/docs/check.md`「直に呼ぶ組み込みの効果」の表のとおり: 値を取る操作は、状態の要素の型 T の `value` 一つ、`nullable` の `delete` は、なし |
+	// | 形で決まる命令 `post` / `put` / `delete` | 単位の対象の配線が、その状態の組み込みの効果を直に呼んでいる（`users.post(user);`）か、`calls` の op が `calls` に書いている（`calls users.post`。「calls の op」）操作だけ。`post`、`put`、`delete` の順 | `fn <操作>(&self[, value: &<T>]) -> Result<(), hozo_runtime::Error>`。引数は、`main/spec/check.hozo`「直に呼ぶ組み込みの効果」の表のとおり: 値を取る操作は、状態の要素の型 T の `value` 一つ、`nullable` の `delete` は、なし |
 	// | `read`（`Read.state` が、その状態） | N の `read` のすべて。配線が呼んでいるかによらない | `fn <read>(&self, <引数>) -> Result<<結果の型>, hozo_runtime::Error>`。引数は `Read.params` の並びのまま |
 	// | 効果（宛先の単位が、その状態の単位） | N の効果のすべて。同上 | `fn <効果>(&self, <引数>) -> Result<(), hozo_runtime::Error>`。引数は `Effect.params` の並びのまま |
 	//
@@ -841,9 +841,9 @@ type Requirements interface {
 	// | `nullable` | `fn is_empty(&self) -> Result<bool, hozo_runtime::Error>`、`fn get(&self) -> Result<Option<T>, hozo_runtime::Error>`（値がなければ `None`） |
 	// | `single` | `fn get(&self) -> Result<T, hozo_runtime::Error>` |
 	//
-	// - `get` は、状態を名前で読んだときの値（`main/docs/check.md`「状態の参照」）。戻り値の型は `State.type` の Rust の型。
+	// - `get` は、状態を名前で読んだときの値（`main/spec/check.hozo`「状態の参照」）。戻り値の型は `State.type` の Rust の型。
 	// - **形で決まる命令を、呼ばれているものだけにする**のは、実装する者に、誰も呼ばない操作を書かせないため。配線の本体を書き換えて、直に呼ぶ操作が増えれば、trait のメソッドが増え、実装は、コンパイルできなくなる。
-	// - **`read` と効果を、呼ばれていなくても出す**のは、宣言が、その状態にできることの約束だから（`main/docs/check.md`「read と効果」）。基底は、`read` の引数と結果の型、効果の引数を、宛先の状態の型と照らさない。
+	// - **`read` と効果を、呼ばれていなくても出す**のは、宣言が、その状態にできることの約束だから（`main/spec/check.hozo`「read と効果」）。基底は、`read` の引数と結果の型、効果の引数を、宛先の状態の型と照らさない。
 	// - **例外を投げる効果**（`Effect.throws`）と、**行の遷移を持つ効果**（`Effect.row`）も、宛先の単位のメソッドで、形は、ほかの効果と同じ。基底が、`throws` と行の遷移から出すのは、コメントだけ（Requirement.RUST_REQ14（コメント））。
 	// - **絞り込んだ引数を持つ効果**は、入口で、引数のケースを確かめる（「効果の入口の確かめ」）。trait の形は、変わらない。
 	// - **述語で決まる状態の分類** C も、同じ形の単位 `<C>State` を持つ。メソッドは、ケースごとの述語（宣言順。`fn <ケースの関数の形>(&self) -> Result<bool, hozo_runtime::Error>`）、命令（その分類の遷移を宛先にする効果。宣言順）。型で決まる状態の分類は、単位を持たない。
@@ -958,7 +958,7 @@ type Requirements interface {
 	// ```
 	//
 	// - **enum** は、ケースを、宣言順に並べた、値を持たないヴァリアント。ケースの説明は、ヴァリアントの前の行のコメント。`name` は、ケースの、仕様での名前を返す。
-	// - **述語は、ない側のケースを除く、ケースの数だけある。** 基底は、「ほかのどれでもない」ケースを導かない（`main/docs/check.md`「ケースの判定」）。述語は、分類の対象の値（値の分類は `subject` の型、op の分類はその op の `returns`）を、参照で取り、`Result<bool, hozo_runtime::Error>` を返す。判定の関数は、述語（`c: &dyn <C>Cases`）、対象の値（`v`）を、この順に取る。
+	// - **述語は、ない側のケースを除く、ケースの数だけある。** 基底は、「ほかのどれでもない」ケースを導かない（`main/spec/check.hozo`「ケースの判定」）。述語は、分類の対象の値（値の分類は `subject` の型、op の分類はその op の `returns`）を、参照で取り、`Result<bool, hozo_runtime::Error>` を返す。判定の関数は、述語（`c: &dyn <C>Cases`）、対象の値（`v`）を、この順に取る。
 	// - **判定の関数**は、ケースごとに、三つ組（ケースの、仕様での名前、ヴァリアント、そのケースの結果の式）を、宣言順に並べた配列を、`hozo_runtime::classify` に渡す。手順（述語を呼ぶ順と数、述語が失敗したとき、真の数）の持ち主は、約束 `language.contracts.Base.PredicateClassification`（決定 LANG_ADR102）。Rust では、配列の式が、並べた順に、すべて、先に評価されるので、すべての述語が、宣言順に呼ばれ、真の数を見るのは `hozo_runtime::classify`。分類の誤りは `hozo_runtime::ClassificationError`（分類の FQN と、真になったケースの名前）を、`hozo_runtime::Error` にしたもの。
 	// - **ケースの結果の式**:
 	//
@@ -1169,7 +1169,7 @@ type Requirements interface {
 	// | 本体の終わり（戻り値のない配線） | 最後に `Ok(())`。最後の文が「返らない」なら足さない |
 	//
 	// - **`return` は、いつも `return …;` と書く**（メソッドの最後の文でも）。
-	// - **空で宣言した `val`** は、`let x: <型>;` のまま、値を入れる文で、一度だけ入る（Rust は、値を入れる前に読まないことを、確かめる。言語も、確かめている: `main/docs/check.md`「代入が済んでいるか」）。`mut` は、付けない。集める先だけが、`let mut`。
+	// - **空で宣言した `val`** は、`let x: <型>;` のまま、値を入れる文で、一度だけ入る（Rust は、値を入れる前に読まないことを、確かめる。言語も、確かめている: `main/spec/check.hozo`「代入が済んでいるか」）。`mut` は、付けない。集める先だけが、`let mut`。
 	// - **`disjoint` は、直列に出す。** 直列か、並列かは、基底が選ぶ（約束 `language.contracts.Base.Disjoint`）。
 	// - **読まれていない `val`**（WIRE_REQ8）: Rust のコンパイラが warning を出すので、値が入った文（値と一緒の宣言と、値を入れる文）の直後に `let _ = &x;` を足す。集める先には、足さない（集める文が、その名前を使うので、warning が出ない）。
 	// - 値を入れる文と、集める文の式も、`val` の式と同じに書く（当てはめる型は、`val` の型、集める先の要素の型）。
@@ -1292,7 +1292,7 @@ type Requirements interface {
 	//
 	// ### 例外を受ける文
 	//
-	// `try { … } catch (e) { … }`（`main/docs/check.md`「例外を受ける」）は、`try` のブロックを、その場で呼ぶクロージャにして、返った `Result` を、Rust の `match` で分ける: `Ok` のアームは、`try` のブロックが、最後まで動いた道。`Err` のアームが、`catch` のブロック。動かしたときの動きの持ち主は、約束 `language.contracts.Base.Failure`。
+	// `try { … } catch (e) { … }`（`main/spec/check.hozo`「例外を受ける」）は、`try` のブロックを、その場で呼ぶクロージャにして、返った `Result` を、Rust の `match` で分ける: `Ok` のアームは、`try` のブロックが、最後まで動いた道。`Err` のアームが、`catch` のブロック。動かしたときの動きの持ち主は、約束 `language.contracts.Base.Failure`。
 	//
 	// 仕様:
 	//
@@ -1341,7 +1341,7 @@ type Requirements interface {
 	//   - **返す型と、返す値**: 返す `val` が、一つなら、その型と、その名前（`Result<Quote, …>`、`Ok(quote)`）。二つ以上なら、タプル（`Result<(Quote, Stock), …>`、`Ok((quote, stock))`）。なければ `Result<(), …>` と `Ok(())`。返す値は、写さない（クロージャの中の変数は、そこで終わる）。
 	//   - **`Ok` のアーム**は、返った値を、`v<n>` で受け（`Ok(v0)`。タプルなら `Ok((v0, v1))`）、返す `val` ごとに、外の変数に入れる文 `x = v<n>;` を、一行ずつ置く。返す `val` がなければ `Ok(()) => {}`。
 	//   - **読まれていない外の変数**: Rust のコンパイラは、後ろで読まれない代入に、warning を出す（「文」の「読まれていない `val`」と同じ）。`try` のブロックの中で `x` を読む式は、クロージャの中の変数を読み、外の変数を、読まない。外の変数に値を入れる文の直後に、次の条件で、`let _ = &x;` を足す。
-	//   - **`Ok` のアームの `x = v<n>;`**: その `try` の文より後ろの文に、`x` を読む式がないとき。その `try` のブロックの中の読みと、その `catch` のブロックの中の読みは、数えない: `Ok` のアームから先の道は、`catch` のブロックを通らない。外側の `try` のクロージャが、その `val` を返す `Ok(…)` は、後ろの読みに数える。`catch` のブロックが、その `val` に入れず、「返らない」でもない `try` では、抜けた後、その `val` を読めない（`main/docs/check.md`「代入が済んでいるか」）ので、いつも、足す。
+	//   - **`Ok` のアームの `x = v<n>;`**: その `try` の文より後ろの文に、`x` を読む式がないとき。その `try` のブロックの中の読みと、その `catch` のブロックの中の読みは、数えない: `Ok` のアームから先の道は、`catch` のブロックを通らない。外側の `try` のクロージャが、その `val` を返す `Ok(…)` は、後ろの読みに数える。`catch` のブロックが、その `val` に入れず、「返らない」でもない `try` では、抜けた後、その `val` を読めない（`main/spec/check.hozo`「代入が済んでいるか」）ので、いつも、足す。
 	//   - **その `catch` のブロックの、値を入れる文**: その `try` のブロックの外（`catch` のブロックと、その `try` の文より後ろの文）に、`x` を読む式がないとき。
 	//   - クロージャの本体の、値を入れる文には、足さない（`Ok(…)` が読む）。
 	//
@@ -1425,7 +1425,7 @@ type Requirements interface {
 	//
 	// **形を持たない `try`**（`Requirement.RUST_REQ22`（基底が、まだ Rust の形を持たない宣言は、出力しない）が断る。未決: #427）:
 	//
-	// - **返す `val` が、`try` のブロックの終わりで、代入が済んでいない**（`main/docs/check.md`「代入が済んでいるか」の表。`try` のブロックの中の `match` の、一つのアームだけが入れる `val` など）: クロージャが、その値を、返せない。
+	// - **返す `val` が、`try` のブロックの終わりで、代入が済んでいない**（`main/spec/check.hozo`「代入が済んでいるか」の表。`try` のブロックの中の `match` の、一つのアームだけが入れる `val` など）: クロージャが、その値を、返せない。
 	// - **`try` のブロックの中で、その `try` を囲む `catch` が受けた例外の名前を使う**（`catch (e) { try { … throw e … } catch (inner) { … } }` の `throw e` と、同じ位置の `match (e by C)`、`e.f`）: `throw e`（`return Err(e);`）を持つクロージャは、受けた失敗を、持ち去る（Rust は、その後ろで、`e` を使わせない）。`match (e by C)` と `e.f` は、受けた失敗を、借りるだけで、Rust は通すが、この位置の形は、`throw e` と一緒に決めるので、同じく断る。
 	// 指している設計: なし
 	RUST_REQ8(t *testing.T)
@@ -1441,7 +1441,7 @@ type Requirements interface {
 	// | op 以外（`read`、効果、例外、状態、model のフィールド） | その宣言から作るものを、読むトランスパイラが、宣言の全体から決める材料になる | 口だけ（状態の単位のメソッド、型）。中身は、読むトランスパイラが出すか、人が書く |
 	//
 	// - **読む者がなければ、基底は、何も出さない**（規則の持ち主は `main/spec/config.hozo`「継ぎ目」）。設定のどのトランスパイラも解釈しない、本体のないデコレータを知らせるのは、hozoc（CFG_REQ19）で、基底ではない。基底 `rust` は、どのデコレータも解釈しない（マニフェストに `interprets` を持たない）。
-	// - デコレータが宣言した `throws` / `catches` と、`reads` / `effects` は、読む者がいてもいなくても、検査の計算（`main/docs/check.md`「計算」）に効き、コメントの `Throws:` / `Reads:` / `Effects:` に現れる。op の置き場は変えない。それを実際に起こすのは、読むトランスパイラが出したコード（継ぎ目の中身）で、基底ではない。
+	// - デコレータが宣言した `throws` / `catches` と、`reads` / `effects` は、読む者がいてもいなくても、検査の計算（`main/spec/check.hozo`「計算」）に効き、コメントの `Throws:` / `Reads:` / `Effects:` に現れる。op の置き場は変えない。それを実際に起こすのは、読むトランスパイラが出したコード（継ぎ目の中身）で、基底ではない。
 	// - **帰結**: `catches` を持つデコレータが付いた op で、それを読むトランスパイラが単位にいなければ、生成した本体は例外を吸収しないので、その op のメソッドは、コメントの `Throws:` にない例外を返しうる。基底は、これを warning にもしない。
 	// 指している設計: なし
 	RUST_REQ9(t *testing.T)
@@ -2104,7 +2104,7 @@ type Requirements interface {
 	// 名前空間 N が、次のどれかを持つ仕様は、断る（未決: #427）。形を当て推量せず、黙って落とさない。
 	//
 	// - 本体のあるデコレータを、単位の対象の op に付けている（Requirement.RUST_REQ11（本体のあるデコレータ））。
-	// - 形と本体を持つ例外（`Exception.shape`。`main/docs/check.md`「例外の形と本体」）。
+	// - 形と本体を持つ例外（`Exception.shape`。`main/spec/check.hozo`「例外の形と本体」）。
 	// - `ambient` の値の宣言（`main/spec/grammar.hozo`「ambient」の `AmbientDecl`）。`ambient` の型は、断らない（Requirement.RUST_REQ4（型）の「ambient の型」）。
 	// - `bind` の宣言。
 	// - 配線の本体の `try { … } catch (e) { … }` のうち、Requirement.RUST_REQ8（配線の本体）の「例外を受ける文」の「形を持たない `try`」の二つ: `try` のブロックが、その外の `val` に値を入れるが、ブロックの終わりで、その `val` の代入が済んでいないもの。`try` のブロックの中で、その `try` を囲む `catch` が受けた例外の名前を使うもの。診断は、op ごとに、当たる条件ごとに、一つ。
@@ -2185,14 +2185,14 @@ type Requirements interface {
 	//   - **決め手**は、そのアームの model の、省略可能でないフィールドのうち、ほかのどの model のアームの、どのフィールド（省略可能なものを含む）とも、名前が違うもの。
 	//
 	// - 縛るのは、JSON から読む union だけ。JSON に出ない union（画面の状態の union など）は、同じ構造のアームを、名前で分けてよい: プロセスの中の値は、自分のアームを持っている。
-	// - 条件は、仕様だけから決まる。見分ける必要があるかは、受け取った側が判断し、要るときに、`classify` を定義して、型で分ける（`main/docs/check.md`「ケースの判定」の、型で決まる分類）。
+	// - 条件は、仕様だけから決まる。見分ける必要があるかは、受け取った側が判断し、要るときに、`classify` を定義して、型で分ける（`main/spec/check.hozo`「ケースの判定」の、型で決まる分類）。
 	//
 	// この節の細部は、決定 HTTP_ADR22 が決めた。
 	// 指している設計: なし
 	UnionJSON(t *testing.T)
 	// PredicateMismatch は、要求 language.contracts.Base.PredicateMismatch: 述語が、宣言と食い違うケースを返したとき。
 	//
-	// 述語で決まる分類（`main/docs/check.md`「ケースの判定」）のケースが、対象を絞り込む（`classify MemoKind of memo { Mailable: memo as Email; Plain; }`。
+	// 述語で決まる分類（`main/spec/check.hozo`「ケースの判定」）のケースが、対象を絞り込む（`classify MemoKind of memo { Mailable: memo as Email; Plain; }`。
 	// `memo` は `string?`）とき、アームの中の対象は、絞り込んだ型の値（`main/spec/types.hozo`「アームの中の対象の型」）。人の書いた
 	// 述語が、絞り込んだ型に、**値の形で**当たらない値（値のない `memo`）に、そのケースを返したら、基底が出したコードは、
 	// **そのアームの頭で、その言語で、実行時の例外に当たるもので、止まる**（決定 LANG_ADR102）。アームの本体の効果は、一つも
@@ -2218,9 +2218,9 @@ type Requirements interface {
 	PredicateMismatch(t *testing.T)
 	// TypeClassification は、要求 language.contracts.Base.TypeClassification: 型で決まる分類の、当たるケース。
 	//
-	// 型で決まる分類（`Classify.decidedBy` が `type`。標準の分類を含む。型で決まる条件の持ち主は `main/docs/check.md`「ケースの判定」）で、
+	// 型で決まる分類（`Classify.decidedBy` が `type`。標準の分類を含む。型で決まる条件の持ち主は `main/spec/check.hozo`「ケースの判定」）で、
 	// 動いているときに、値が当たるケース（決定 LANG_ADR102）。述語は、ない。残りのケース（`as else`）と、ない側のケース（`as none`）を
-	// 書ける条件の持ち主は、`main/docs/check.md`「残りのケース」「ない側のケース」。
+	// 書ける条件の持ち主は、`main/spec/check.hozo`「残りのケース」「ない側のケース」。
 	//
 	//   - 当たるケースは、値が、`as` に書いた型に当たるケース。値がなければ、ない側のケース（あれば）。どれにも当たらなければ、
 	//     残りのケース（あれば）。どの値も、高々一つのケースに当たる。
@@ -2239,7 +2239,7 @@ type Requirements interface {
 	TypeClassification(t *testing.T)
 	// PredicateClassification は、要求 language.contracts.Base.PredicateClassification: 述語で決まる分類の、判定の手順。
 	//
-	// 述語で決まる分類（`Classify.decidedBy` が `predicate`。`main/docs/check.md`「ケースの判定」）で、動いているときに、値が当たる
+	// 述語で決まる分類（`Classify.decidedBy` が `predicate`。`main/spec/check.hozo`「ケースの判定」）で、動いているときに、値が当たる
 	// ケースと、基底が出したコードが、それを決める手順（決定 LANG_ADR102）。述語は、ケースごとに、人が実装する。
 	//
 	//   - **値が当たるのは、述語が真になった、ただ一つのケース。** どの述語も真でない値と、二つ以上の述語が真になった値（述語の
@@ -2273,7 +2273,7 @@ type Requirements interface {
 	//
 	// 確かめる引数（下。`payment: Payment on Standing.Held`）を持つ効果は、配線から呼ばれたとき、入口で、その引数が、言ったとおりの
 	// ケースにあるかを、動いているときに確かめる（決定 LANG_ADR102）。検査器は、渡した値の型が、そのケースであることを
-	// 確かめる（`main/docs/check.md`「行の遷移」の「呼ぶ側」）が、保存してある行が、動いているときに、そのケースにあるかは、追わない。
+	// 確かめる（`main/spec/check.hozo`「行の遷移」の「呼ぶ側」）が、保存してある行が、動いているときに、そのケースにあるかは、追わない。
 	//
 	//   - **確かめる引数**は、効果の引数のうち、型そのものが、述語で決まる値の分類か op の分類で絞り込んだ型（`T on C.K`。
 	//     `Param.type` が、そのまま `case`）のもの。行の引数でなくてもよい。型で決まる分類で絞り込んだ引数は、確かめない（値の型から
@@ -2293,7 +2293,7 @@ type Requirements interface {
 	EntryCheck(t *testing.T)
 	// StateRead は、要求 language.contracts.Base.StateRead: 状態を読む時点。
 	//
-	// 配線が、自分の名前空間の状態を、名前で読む（`main/docs/check.md`「状態の参照」。`match` の対象に書いた状態を含む）とき、基底が
+	// 配線が、自分の名前空間の状態を、名前で読む（`main/spec/check.hozo`「状態の参照」。`match` の対象に書いた状態を含む）とき、基底が
 	// 出したコードが、状態の単位から値を読む時点（決定 LANG_ADR102）。
 	//
 	//   - **読むのは、その状態の値を使う文の、直前。** 一つの文の中に、同じ状態の参照がいくつあっても、読むのは、一度。
@@ -2313,7 +2313,7 @@ type Requirements interface {
 	//
 	// 配線の本体の文（構文は `main/spec/grammar.hozo`「配線」）を、基底が出したコードが動かしたときに、文ごとに、すること（決定
 	// LANG_ADR102）。文の動く順は Base.Order、失敗したときは Base.Failure。どの文を、どこに書けるか、式の型、`val` の代入が
-	// 済んでいるかの検査の持ち主は、`main/docs/check.md`「op の宣言と本体」と `main/spec/types.hozo`「式の型」。
+	// 済んでいるかの検査の持ち主は、`main/spec/check.hozo`「op の宣言と本体」と `main/spec/types.hozo`「式の型」。
 	//
 	// | 文 | 動かしたときに、すること |
 	// |---|---|
@@ -2341,7 +2341,7 @@ type Requirements interface {
 	Statements(t *testing.T)
 	// Order は、要求 language.contracts.Base.Order: 配線の動く順。
 	//
-	// 配線の本体を、基底が出したコードが動かす順（決定 LANG_ADR102）。検査の計算が文を辿る順（`main/docs/check.md`「計算」の
+	// 配線の本体を、基底が出したコードが動かす順（決定 LANG_ADR102）。検査の計算が文を辿る順（`main/spec/check.hozo`「計算」の
 	// 「Sig(O, v)」の「辿る順」）と、同じ順。
 	//
 	//   - **文は、書いた順に、一つずつ動く。** ブロック（`for`、`match` のアーム、`try`、`catch`、`disjoint` のアーム）の中の文も、
@@ -2357,7 +2357,7 @@ type Requirements interface {
 	// Disjoint は、要求 language.contracts.Base.Disjoint: `disjoint` の動かし方。
 	//
 	// `disjoint { アーム … }` と `disjoint for (…) { … }`（回の一つずつを、アームと見る）は、アームどうしが、互いに触れないことを
-	// 言う（検査と、検査が守ることの持ち主は `main/docs/check.md`「disjoint」）。基底が出したコードは、次のように動かす（決定
+	// 言う（検査と、検査が守ることの持ち主は `main/spec/check.hozo`「disjoint」）。基底が出したコードは、次のように動かす（決定
 	// LANG_ADR250、LANG_ADR102）。
 	//
 	// どの基底にも当たること:
@@ -2389,7 +2389,7 @@ type Requirements interface {
 	//     引数の値を、そのまま持つ。
 	//   - **起きた効果を、取り消さない。** `for` の前の回の効果も、そのまま。取り消すかは、設計で決める（op に、トランザクションの
 	//     デコレータを付ける、など）。
-	//   - **受けるのは、`try { … } catch (e) { … }` だけ**（書ける形の持ち主は `main/docs/check.md`「例外を受ける」）。`try` のブロックの
+	//   - **受けるのは、`try { … } catch (e) { … }` だけ**（書ける形の持ち主は `main/spec/check.hozo`「例外を受ける」）。`try` のブロックの
 	//     中の失敗が、仕様の例外なら、`try` のブロックは、そこで止まり、`catch` のブロックが動く。`catch` のブロックが、最後まで
 	//     動けば、配線は、`try` の文の次の文へ進む（`catch` のブロックの中の失敗は、ほかの文の失敗と同じ）。
 	//     仕様の例外でない失敗は、`catch` を通らずに、そのまま返る。
@@ -2488,7 +2488,7 @@ type Requirements interface {
 	//   - **ラベル**（テストの名前）は、`<op の FQN>/<結果>`（`server.checkPassword/InvalidCredentials`）。
 	//   - **ケース一つ**で、人か AI が書くのは、葉に渡す引数と、足りない確かめ（なくてよい。走らせる関数が、結果を確かめた後に、葉が
 	//     返したものを渡して、呼ぶ）。
-	//   - **走らせる関数は、葉を、直に呼ぶ**: 継ぎ目も、ほかの op も、通らない。葉は、状態に触れない（`main/docs/check.md`「葉の op」）
+	//   - **走らせる関数は、葉を、直に呼ぶ**: 継ぎ目も、ほかの op も、通らない。葉は、状態に触れない（`main/spec/check.hozo`「葉の op」）
 	//     ので、状態の用意は、要らない。
 	//   - **走らせる関数が確かめること**: 正常のケースは、失敗が返らないこと。例外のケースは、返った失敗が、その例外であること。戻り値の型が、
 	//     述語で決まる値の分類か op の分類で絞り込んだ型（`T on C.K`。`Op.returns` が、そのまま `case`）なら、正常のケースで、戻り値を、
@@ -2554,7 +2554,7 @@ type Requirements interface {
 	//     引数の名前（`catches error`）は、その適用が渡した例外で置き換える（`Application.args`。`A | B` と、残りの引数で渡したものは、
 	//     渡した例外ごと。渡していなければ、ない）。例外のユニオンは、メンバーごと（IR で、展開済み）。同じ例外は、一度だけで、扱い
 	//     （`recovers` / `halts` / `ignores`）は、最初に出てきた節のもの。
-	//   - **その op の、計算した例外にない例外**（DEC_REQ14 の warning が出る適用。`main/docs/check.md`「デコレータ」）にも、作る。確かめるのは、
+	//   - **その op の、計算した例外にない例外**（DEC_REQ14 の warning が出る適用。`main/spec/check.hozo`「デコレータ」）にも、作る。確かめるのは、
 	//     継ぎ目の実装が、デコレータの宣言のとおりに動くかで、op の中身が、その例外を投げうるかでは、ない。
 	//   - **ラベル**は、`<op の FQN>@<デコレータの FQN>/catches/<例外の名前>`。例外の名前の決まりは、結果の名前と同じ（例外の宣言の名前。
 	//     受ける例外どうしで当たれば、名前空間のセグメントを前に付ける）。`catches` は、予約語（`main/spec/grammar.hozo`「字句」）なので、

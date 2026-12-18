@@ -1,4 +1,4 @@
-// DEC_REQ27（main/docs/check.md「デコレータが運ぶ `implicit calls`」）: implicit read fn を implicit calls に書けるのは、付け先が read fn
+// DEC_REQ27（main/spec/check.hozo「デコレータが運ぶ `implicit calls`」）: implicit read fn を implicit calls に書けるのは、付け先が read fn
 // だけのデコレータ。implicit effect fn は、付け先が effect fn だけのデコレータ。要素ごとに、一件。位置は、その要素の名前
 namespace a {
   model M { id: string; }
