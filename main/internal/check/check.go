@@ -10,13 +10,10 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// Locator は IR の Span（ファイルのパスと行・列）を
-// 診断の Span（バイトのオフセット）に直す。
-// 直せなければ false を返す。
+// Locator は IR の Span（行・列）を診断用のバイトオフセット Span に変換する。
 type Locator func(ir.Span) (source.Span, bool)
 
-// FileSetLocator は fs の中身から行・列をオフセットに戻す Locator（戻すのは source.FileSet.Offset）。
-// Span.File と同じパスのファイルが fs になければ false。
+// FileSetLocator は fs から行・列をオフセットに戻す Locator を作る。
 func FileSetLocator(fs *source.FileSet) Locator {
 	ids := map[string]source.FileID{}
 	for i := 0; i < fs.Len(); i++ {
@@ -41,17 +38,14 @@ func FileSetLocator(fs *source.FileSet) Locator {
 	}
 }
 
-// Checker は検査の設定。零値は位置を直さず（Span は nil で、File に IR のファイルを置く）に検査する。
+// Checker は検査の設定。零値は位置を変換せず File のみ設定する。
 type Checker struct {
-	// Locate は IR の Span を診断の Span にする。nil なら診断は Span を持たず、File だけを持つ。
 	Locate Locator
-	// Outer は、別のプロジェクトから読んだ op（Op.Project がある）の、その op の名前空間の外から見た署名（FQN から。
-	// OuterSignatures が、相手の解析で作る）。IR の Op.Signature は、内から見たものなので、IR の外で運ぶ。
-	// ない op は、外からも Op.Signature。
+	// Outer は別プロジェクト op の外向き署名（IR の Op.Signature は内向きのため別渡しする）。
 	Outer map[string]ir.Signature
 }
 
-// OuterSignatures は、p の export の op の、その op の名前空間の外から見た署名（Sig(O, v)、v ≠ ns(O)。どの v でも同じ）を、FQN から引ける形で返す。p を projects で読む側の Checker.Outer になる。
+// OuterSignatures は export op の外向き署名（v ≠ ns(O)）を FQN マップで返す。
 func (c Checker) OuterSignatures(p *ir.Program) map[string]ir.Signature {
 	out := map[string]ir.Signature{}
 	if p == nil {
@@ -68,25 +62,17 @@ func (c Checker) OuterSignatures(p *ir.Program) map[string]ir.Signature {
 	return out
 }
 
-// Check は p を 規則で検査する（Checker の零値）。
-// 計算は Check の中で行うので、先に Compute を呼ばなくてよい。
-// 返す診断は IR の順で、並べ替え（diag.Sort）は呼ぶ側が行う。
+// Check は Compute を行ったうえで規則を検査する（診断は IR 順）。
 func Check(p *ir.Program, cfg *config.Config) []diag.Diagnostic {
 	return Checker{}.Check(p, cfg)
 }
 
-// CheckUnsupported は CFG_REQ2。名前空間 ns の宣言（フィールドを含む）のうち単位の対象のもの
-// （Span.File が files にある。files が nil ならすべて）に付いたデコレータのうち、FQN が unsupported にあるものを
-// warning にする。files は単位の in に合ったファイル、unsupported は単位のトランスパイラのマニフェストの
-// unsupported を、呼ぶ側が集めて渡す。
+// CheckUnsupported は CFG_REQ2（マニフェストの unsupported デコレータ適用）を検査する。
 func CheckUnsupported(p *ir.Program, ns string, files []string, unsupported []string) []diag.Diagnostic {
 	return Checker{}.CheckUnsupported(p, ns, files, unsupported)
 }
 
-// CheckUninterpreted は CFG_REQ19。名前空間 ns の宣言（フィールドと、分類のケースを含む）の
-// うち単位の対象のもの（Span.File が files にある。files が nil ならすべて）に付いた、本体のない、@hint でないデコレータのうち、
-// FQN が interpreted（設定が解釈するデコレータ）にないものを warning にする。interpreted は、hozo.toml のすべての単位の
-// トランスパイラのマニフェストの interprets と seams を、呼ぶ側が集めて渡す。
+// CheckUninterpreted は CFG_REQ19（interpreted にない非 @hint・非本体デコレータ適用）を検査する。
 func (c Checker) CheckUninterpreted(p *ir.Program, ns string, files []string, interpreted map[string]bool) []diag.Diagnostic {
 	if p == nil {
 		return nil
@@ -96,7 +82,6 @@ func (c Checker) CheckUninterpreted(p *ir.Program, ns string, files []string, in
 	return r.diags
 }
 
-// Check は p を検査する。Check（パッケージ関数）と同じで、位置は c.Locate で直す。
 func (c Checker) Check(p *ir.Program, cfg *config.Config) []diag.Diagnostic {
 	if p == nil {
 		return nil
@@ -120,7 +105,6 @@ func (c Checker) Check(p *ir.Program, cfg *config.Config) []diag.Diagnostic {
 	return r.diags
 }
 
-// CheckUnsupported は CFG_REQ2。CheckUnsupported（パッケージ関数）と同じで、位置は c.Locate で直す。
 func (c Checker) CheckUnsupported(p *ir.Program, ns string, files []string, unsupported []string) []diag.Diagnostic {
 	if p == nil {
 		return nil
@@ -130,16 +114,13 @@ func (c Checker) CheckUnsupported(p *ir.Program, ns string, files []string, unsu
 	return r.diags
 }
 
-// reporter は診断を集める。位置は Locator で直し、直せなければ File に IR のファイルを置く。
 type reporter struct {
 	loc   Locator
 	diags []diag.Diagnostic
-	// skip は、別のプロジェクトから読んだ宣言のファイル（externalFiles）。そこが位置の診断は、足さない: 相手の仕様の検査は、相手の
-	// プロジェクトがする。
+	// skip は別プロジェクト宣言のファイル（相手の仕様検査は相手のプロジェクトで行うため報告しない）。
 	skip map[string]bool
 }
 
-// externalFiles は、p の、別のプロジェクトから読んだ宣言（project を持つ宣言）のファイル。なければ nil。
 func externalFiles(p *ir.Program) map[string]bool {
 	if len(p.Projects) == 0 {
 		return nil
@@ -155,7 +136,6 @@ func externalFiles(p *ir.Program) map[string]bool {
 	return out
 }
 
-// related は Locator で直す前の関連する位置。
 type related struct {
 	span ir.Span
 	msg  string
@@ -172,7 +152,6 @@ func (r *reporter) locate(s ir.Span) *source.Span {
 	return &ss
 }
 
-// report は IR の位置 span を持つ診断を足す。
 func (r *reporter) report(sev diag.Severity, code string, span ir.Span, msg string, rel []related, data map[string]any) {
 	if r.skip[span.File] {
 		return
@@ -191,7 +170,6 @@ func (r *reporter) report(sev diag.Severity, code string, span ir.Span, msg stri
 	r.diags = append(r.diags, d)
 }
 
-// reportFile は位置のない診断（hozo.toml のもの）を足す。
 func (r *reporter) reportFile(sev diag.Severity, code, file, msg string) {
 	r.diags = append(r.diags, diag.Diagnostic{Severity: sev, Code: code, Message: msg, File: file})
 }
@@ -204,20 +182,18 @@ func (r *reporter) warnAt(code string, span ir.Span, msg string) {
 	r.report(diag.Warning, code, span, msg, nil, nil)
 }
 
-// index は Program を引くための表。宣言はすべて FQN で引く。
+// index は Program の FQN 索引。
 type index struct {
 	p     *ir.Program
 	decls map[string]ir.Decl
 	nsOf  map[string]string // 宣言の FQN → 名前空間の FQN
-	// ops は、出現順の op。Program の宣言は値なので、ここのポインタは、検査の間の、op ごとに一つの写しを指す（op は、いつも、これを
-	// 返す）。写しに書いた計算結果は、store で、Program に戻す。
+	// ops は出現順の op の写し（Program は値保持のため、計算後に store で書き戻す）。
 	ops   []*ir.Op
 	opsNS []string          // ops と同じ並びで、その名前空間
 	opsAt [][2]int          // ops と同じ並びで、Program での位置（名前空間の番号、宣言の番号）
 	opOf  map[string]*ir.Op // op の FQN → ops の要素
 }
 
-// store は、i 番目の op の写しを、Program と、宣言の表に戻す（写しに書いた計算結果を、Program に反映する）。
 func (ix *index) store(i int) {
 	at := ix.opsAt[i]
 	ix.p.Namespaces[at[0]].Decls[at[1]] = *ix.ops[i]
@@ -240,8 +216,7 @@ func newIndex(p *ir.Program) *index {
 			name := ir.NameOf(d)
 			prev, dup := ix.decls[name]
 			if !dup || opDecorator(d) && !opDecorator(prev) {
-				// 同じ FQN の Decorator が、付け先ごとに並ぶ: 計算が引くのは op に付けた
-				// 適用なので、付け先に op を持つものを残す
+				// 同一 FQN の Decorator が付け先ごとに並ぶため、op 計算で使う op 付け先のものを残す
 				ix.decls[name] = d
 				ix.nsOf[name] = ns.Name
 			}
@@ -258,16 +233,14 @@ func newIndex(p *ir.Program) *index {
 	return ix
 }
 
-// opDecorator は、d が、付け先に op を持つデコレータの宣言か。
 func opDecorator(d ir.Decl) bool {
 	dec, ok := ir.As[ir.Decorator](d)
 	return ok && contains(dec.Targets, ir.DecoratorTarget(ir.TargetOp))
 }
 
-// op は FQN の op。op でなければ nil。
 func (ix *index) op(fqn string) *ir.Op { return ix.opOf[fqn] }
 
-// decorator は FQN のデコレータ。別名なら目的の汎用デコレータまで辿り、別名の引数を返す。
+// decorator は別名なら汎用デコレータまで辿り、固定引数を返す。
 func (ix *index) decorator(fqn string) (*ir.Decorator, []ir.Arg) {
 	var args []ir.Arg
 	for depth := 0; depth < 16; depth++ {
@@ -286,7 +259,7 @@ func (ix *index) decorator(fqn string) (*ir.Decorator, []ir.Arg) {
 	return nil, nil
 }
 
-// bodiedDecorators は、o に付いたデコレータのうち、本体のあるもの（Op.decorators の順。名前付きのデコレータは、汎用の側）。
+// bodiedDecorators は o に付いた本体のあるデコレータ列（名前付きは汎用の側）。
 func (ix *index) bodiedDecorators(o *ir.Op) []*ir.Decorator {
 	var out []*ir.Decorator
 	for _, app := range o.Decorators {
@@ -312,8 +285,7 @@ func (ix *index) effect(fqn string) *ir.Effect {
 	return e
 }
 
-// readStates は reads の要素ごとの状態（read の宣言ならその宛先、直に書いた状態ならその状態）を
-// 同じ順に並べ、重複を最初の出現に寄せたもの。宛先の決まらない read は飛ばす。
+// readStates は reads 要素を宛先状態 FQN に展開して重複を除く（宛先未定の read は飛ばす）。
 func (ix *index) readStates(refs []ir.ReadRef) []string {
 	var out []string
 	for _, r := range refs {
@@ -333,7 +305,6 @@ func (ix *index) readStates(refs []ir.ReadRef) []string {
 	return out
 }
 
-// namespaceOf は宣言 FQN の名前空間。知らない宣言なら FQN の最後のセグメントを落としたもの。
 func (ix *index) namespaceOf(fqn string) string {
 	if ns, ok := ix.nsOf[fqn]; ok {
 		return ns
@@ -341,7 +312,6 @@ func (ix *index) namespaceOf(fqn string) string {
 	return parentOf(fqn)
 }
 
-// parentOf は FQN の親。"server.admin" → "server"、"server" → ""。
 func parentOf(fqn string) string {
 	i := strings.LastIndexByte(fqn, '.')
 	if i < 0 {
@@ -350,7 +320,6 @@ func parentOf(fqn string) string {
 	return fqn[:i]
 }
 
-// shortName は FQN の最後のセグメント。
 func shortName(fqn string) string {
 	i := strings.LastIndexByte(fqn, '.')
 	if i < 0 {
@@ -359,12 +328,11 @@ func shortName(fqn string) string {
 	return fqn[i+1:]
 }
 
-// isDescendant は ns が root と等しいか、root の子孫か（`**` の意味。§5.3）。
+// isDescendant は ns が root と等しいか子孫か（`**` の照合）。
 func isDescendant(ns, root string) bool {
 	return ns == root || strings.HasPrefix(ns, root+".")
 }
 
-// modelOf は型が model への ref（または model の optional）なら、その model。
 func (ix *index) modelOf(t ir.Type) *ir.Model {
 	if o, ok := t.(ir.OptionalType); ok {
 		t = o.Of
@@ -375,7 +343,7 @@ func (ix *index) modelOf(t ir.Type) *ir.Model {
 	return nil
 }
 
-// placedModel は、型 t の位置に置いたレコードリテラルを、当てはめる model: 値が union のアームに入っていれば（arm）、そのアームの型の model。そうでなければ、t の model。
+// placedModel はレコードリテラルを当てはめる model（union アームに入っていればそのアーム型の model）。
 func (ix *index) placedModel(t ir.Type, arm *ir.ArmRef) *ir.Model {
 	if arm == nil {
 		return ix.modelOf(t)
@@ -397,17 +365,14 @@ func isOptional(t ir.Type) bool {
 	return ok
 }
 
-// joinNames は FQN の列を「、」でつなぐ（メッセージ用）。
 func joinNames(names []string) string {
 	return strings.Join(names, "、")
 }
 
-// joinPath はパスを "in.token" の形にする（メッセージ用）。
 func joinPath(path []string) string {
 	return strings.Join(path, ".")
 }
 
-// contains は列に s があるか。
 func contains[T comparable](list []T, s T) bool {
 	for _, x := range list {
 		if x == s {
@@ -417,7 +382,6 @@ func contains[T comparable](list []T, s T) bool {
 	return false
 }
 
-// appendUnique は列に s がなければ末尾に足す。
 func appendUnique[T comparable](list []T, s T) []T {
 	if contains(list, s) {
 		return list
@@ -425,7 +389,6 @@ func appendUnique[T comparable](list []T, s T) []T {
 	return append(list, s)
 }
 
-// pathEqual はパスが等しいか。
 func pathEqual(a, b []string) bool {
 	if len(a) != len(b) {
 		return false
@@ -438,7 +401,6 @@ func pathEqual(a, b []string) bool {
 	return true
 }
 
-// hasPath は BoundPosition の列に path があるか。
 func hasPath(bound []ir.BoundPosition, path []string) bool {
 	for _, b := range bound {
 		if pathEqual(b.Path, path) {

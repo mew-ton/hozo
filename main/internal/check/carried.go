@@ -7,12 +7,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、calls の opと、デコレータの implicit calls が運ぶ呼び出し
-// の計算。
-
-// callsStep0 は手順 0（calls の op）: Op.calls の各要素の Sc の効果を calls の順に連結して F に、
-// 例外の和に Declared(O) を足して E にする。calls は呼ぶ順、回数、分岐を言わないので、rel と succ は、どの組も unknown。その後、
-// 節に書いた効果、運ばれた効果（と、それが投げる例外、運ばれた implicit calls）を足し、書いた relations を REL_REQ3 で比べる。
+// callsStep0 は calls の op の計算。順序・回数・分岐が未規定のため rel / succ はすべて unknown。
 func (c *computer) callsStep0(o *ir.Op, ns string, s *sigState, emit bool) {
 	for _, callee := range o.Calls {
 		sc := c.calleeSig(callee, ns)
@@ -44,14 +39,11 @@ func (c *computer) callsStep0(o *ir.Op, ns string, s *sigState, emit bool) {
 	}
 }
 
-// calleeSig は、calls の要素か、運ばれた呼び出しの相手一つの Sc（配線の呼び出しと同じ表）。
-// 相手が引けなければ nil。
 func (c *computer) calleeSig(callee ir.Callee, ns string) *sigState {
 	return c.callSig(callRef{call: ir.Call{Callee: callee}}, ns)
 }
 
-// addCarriedCalls は「運ばれた implicit calls」: Op.carried.calls の各相手が持つ例外・効果を、
-// ここまでの E、F の末尾に足す（既にあれば位置はそのまま）。その組の rel と succ は unknown（順は分からない）。
+// addCarriedCalls は Op.carried.calls の例外・効果を末尾に足す（順序不明のため rel / succ は unknown）。
 func (c *computer) addCarriedCalls(o *ir.Op, s *sigState) {
 	ns := c.ix.namespaceOf(o.Name)
 	for _, cc := range o.Carried.Calls {
@@ -75,8 +67,7 @@ func (c *computer) addCarriedCalls(o *ir.Op, s *sigState) {
 	}
 }
 
-// calleeReads は、calls の要素か、運ばれた呼び出しの相手一つが読む状態: op ならその R、read ならその宛先
-// （implicit read fn なら、運ばれた呼び出しに当てはめた state）、効果なら、なし。
+// calleeReads は呼び出し先が読む状態を返す（implicit read fn は当てはめた state）。
 func (c *computer) calleeReads(callee ir.Callee, state *string) []string {
 	switch x := callee.(type) {
 	case ir.OpCallee:
@@ -96,7 +87,6 @@ func (c *computer) calleeReads(callee ir.Callee, state *string) []string {
 	return nil
 }
 
-// carriedCallReads は、Op.carried.calls の相手が読む状態（書いた順。重複は最初の出現に寄せる）。
 func (c *computer) carriedCallReads(o *ir.Op) []string {
 	var out []string
 	for _, cc := range o.Carried.Calls {
@@ -107,12 +97,8 @@ func (c *computer) carriedCallReads(o *ir.Op) []string {
 	return out
 }
 
-// carryToDecls は、read と効果の宣言に運ばれた呼び出し（Read.carried.calls、Effect.carried.calls）を見る:
-//   - 効果: 相手が持つ例外を、Effect.throws の末尾に足す（既にあれば、位置はそのまま）。
-//   - DEC_REQ28: read fn に運ばれた相手が、例外か効果を持つ。effect fn に運ばれた相手が、読む状態か、別の効果を持つ。運ばれた呼び出しごとに、
-//     一件。位置は、そのデコレータの適用。
-//
-// op の Sig より先に行う（効果の呼び出しの Sc が Effect.throws を使う）。
+// carryToDecls は Read / Effect の carried.calls を検査（DEC_REQ28）し、効果の例外を Effect.throws に足す。
+// 効果呼び出しの計算が Effect.throws を参照するため op の Sig より先に行う。
 func (c *computer) carryToDecls() {
 	p := c.ix.p
 	if p == nil {
@@ -172,8 +158,7 @@ func (c *computer) carryToDecls() {
 	}
 }
 
-// otherEffects は、効果に運ばれた呼び出し cc の相手の効果 f のうち、付けた先の効果の宛先を引き継ぐ implicit effect fn そのもの
-// （cc.target を持つ相手）を除いたもの。
+// otherEffects は付けた先の宛先を引き継ぐ implicit effect fn 自身を除いた効果列を返す。
 func otherEffects(f []ir.EffectRef, cc ir.CarriedCall) []ir.EffectRef {
 	if cc.Target == nil {
 		return f
@@ -191,7 +176,6 @@ func otherEffects(f []ir.EffectRef, cc ir.CarriedCall) []ir.EffectRef {
 	return out
 }
 
-// reportDEC28 は DEC_REQ28 を、運ばれた呼び出し cc の出どころの適用（宣言の decorators か、引数の decorators の、その添字）の位置に出す。
 func (c *computer) reportDEC28(decorators []ir.Application, params []ir.OpParam, cc ir.CarriedCall, msg string) {
 	var span *ir.Span
 	switch from := cc.From.(type) {
@@ -212,7 +196,6 @@ func (c *computer) reportDEC28(decorators []ir.Application, params []ir.OpParam,
 	c.r.report(diag.Error, "DEC_REQ28", *span, msg, nil, nil)
 }
 
-// calleeText は、呼び出しの相手の表示（診断のメッセージ）。
 func calleeText(callee ir.Callee) string {
 	switch x := callee.(type) {
 	case ir.OpCallee:
@@ -225,7 +208,6 @@ func calleeText(callee ir.Callee) string {
 	return "?"
 }
 
-// effectsText は、効果の列の表示。
 func effectsText(f []ir.EffectRef) string {
 	var names []string
 	for _, e := range f {

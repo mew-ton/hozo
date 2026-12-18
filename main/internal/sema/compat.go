@@ -8,23 +8,19 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// assignFailure は渡せない理由。空なら渡せる。
 type assignFailure string
 
 const (
 	assignOK assignFailure = ""
-	// failScalar は核の型（リテラルを含む）の値を scalar の位置に渡した（TYPE_REQ1）。
+	// failScalar は核の型・リテラルを scalar 位置に渡した誤り（TYPE_REQ1）。
 	failScalar assignFailure = "TYPE_REQ1"
-	// failType はそれ以外（呼び出しの引数なら TYPE_REQ4、return なら TYPE_REQ3）。
-	failType assignFailure = "TYPE_REQ4"
-	// failAmbiguous は、union の位置に渡した値が、アームの二つ以上の型に渡せる（TYPE_REQ19。assignInto が、報告を済ませている）。
+	failType   assignFailure = "TYPE_REQ4"
+	// failAmbiguous は union 位置で複数アームに適合する誤り（TYPE_REQ19、assignInto が報告済み）。
 	failAmbiguous assignFailure = "TYPE_REQ19"
 )
 
-// assignInto は、式の型 s の値を、型 t の位置に置けるか。値を、型の決まった位置に置く所
-// が呼ぶ。規則 14 で入るなら、どのアームに入るかを返す（IR の arm）。
-// 二つ以上のアームに当たれば、span に TYPE_REQ19 を出して、failAmbiguous を返す（呼び元は、重ねて報告しない）。
-// dry なら、診断を出さず、IR にも書かない（アームを数えるための、試し）。
+// assignInto は式 s を型 t に渡せるか判定し、union アームに暗黙ラップされる場合はその ArmRef を返す。
+// 複数アームに適合すれば TYPE_REQ19 を報告して failAmbiguous を返す。dry == true は試行のみで診断・IR 書き込みを抑止する。
 func (a *analyzer) assignInto(s exprType, t ir.Type, span source.Span, dry bool) (assignFailure, *ir.ArmRef) {
 	un := a.unionArms(stripOptional(t))
 	switch s.kind {
@@ -35,9 +31,9 @@ func (a *analyzer) assignInto(s exprType, t ir.Type, span source.Span, dry bool)
 		return a.direct(s, t, dry), nil
 	}
 	if s.kind == etValue && (s.typ == nil || a.assignType(s.typ, t)) {
-		return assignOK, nil // 規則 1〜13 で、そのまま渡せる（union の値そのもの、など）
+		return assignOK, nil
 	}
-	// 規則 14: アームを、宣言の順に見て、規則 1〜13 で渡せる型のアームを数える（重ねない: アームの中では、規則 14 を使わない）
+	// union の各アームへの暗黙ラップは 1 段のみ（アーム内では再帰させない）。
 	var hits []ir.UnionArm
 	for _, arm := range un.Arms {
 		if arm.Type != nil && a.direct(s, arm.Type, true) == assignOK {
@@ -49,7 +45,7 @@ func (a *analyzer) assignInto(s exprType, t ir.Type, span source.Span, dry bool)
 		return failType, nil
 	case 1:
 		if !dry {
-			a.direct(s, hits[0].Type, false) // レコードリテラルは、決まったアームの model に、当てはめる（中の診断と、中の arm）
+			a.direct(s, hits[0].Type, false)
 		}
 		return assignOK, &ir.ArmRef{Union: stripOptional(t).(ir.RefType).Target, Arm: hits[0].Name}
 	}
@@ -63,7 +59,6 @@ func (a *analyzer) assignInto(s exprType, t ir.Type, span source.Span, dry bool)
 	return failAmbiguous, nil
 }
 
-// direct は、規則 1〜13（assign）。dry なら、レコードリテラルの当てはめの診断を出さず、当てはまらなければ failType を返す。
 func (a *analyzer) direct(s exprType, t ir.Type, dry bool) assignFailure {
 	if dry && s.kind == etList {
 		return a.assignList(s.list, t, true)
@@ -78,19 +73,16 @@ func (a *analyzer) direct(s exprType, t ir.Type, dry bool) assignFailure {
 	return assignOK
 }
 
-// assign は式の型 s の値を型 t の位置に渡せるか。レコードリテラルは当てはめ（fitRecord）、
-// その診断（TYPE_REQ5 / TYPE_REQ6 と中の値）はここで出す。
+// assign は union アーム暗黙ラップを除いた型適合を判定する。レコードリテラルは fitRecord で当てはめと診断を行う。
 func (a *analyzer) assign(s exprType, t ir.Type) assignFailure {
 	switch s.kind {
 	case etUnknown:
 		return assignOK
 	case etNever:
-		// 「返らない」式は、どの型の位置にも書ける
 		return assignOK
 	case etNoValue:
 		return failType
 	case etNone:
-		// 規則 3: none は optional に
 		if _, ok := t.(ir.OptionalType); ok {
 			return assignOK
 		}
@@ -106,7 +98,7 @@ func (a *analyzer) assign(s exprType, t ir.Type) assignFailure {
 		return assignOK
 	}
 	if (isCore(s.typ) || isLiteralType(s.typ)) && a.isScalarRef(stripOptional(t)) {
-		return failScalar // 明示: 核の型（とリテラルの型）の値を scalar の位置に渡す（TYPE_REQ1）
+		return failScalar
 	}
 	if a.assignType(s.typ, t) {
 		return assignOK
@@ -114,8 +106,6 @@ func (a *analyzer) assign(s exprType, t ir.Type) assignFailure {
 	return failType
 }
 
-// assignLiteral は、リテラルの式を渡す規則: 規則 10（対応する核の型に）、規則 13（同じ値の、リテラルの型に）と、規則 2 を通した
-// optional。scalar の位置は TYPE_REQ1。
 func (a *analyzer) assignLiteral(s exprType, t ir.Type) assignFailure {
 	target := stripOptional(t)
 	if a.isScalarRef(target) {
@@ -123,7 +113,7 @@ func (a *analyzer) assignLiteral(s exprType, t ir.Type) assignFailure {
 	}
 	switch c := target.(type) {
 	case ir.CoreType:
-		if isUnknown(c) || literalAssignable(s.typ, c) { // 規則 15: リテラルの式も、unknown に入る
+		if isUnknown(c) || literalAssignable(s.typ, c) {
 			return assignOK
 		}
 	case ir.LiteralType:
@@ -134,8 +124,7 @@ func (a *analyzer) assignLiteral(s exprType, t ir.Type) assignFailure {
 	return failType
 }
 
-// literalFits は、リテラルの値 v を、リテラルの型 want の位置に渡せるか: 種類と値が同じ。
-// 整数のリテラルは、同じ値の、小数のリテラルの型にも渡せる（規則 10 の int → float と、同じ向き）。
+// literalFits はリテラル値 v がリテラル型 want に適合するかを返す（整数リテラルは同値の小数リテラル型にも適合）。
 func literalFits(v, want ir.Literal) bool {
 	if ir.LiteralEqual(v, want) {
 		return true
@@ -145,7 +134,6 @@ func literalFits(v, want ir.Literal) bool {
 	return isInt && isFloat && float64(i.Value) == f.Value
 }
 
-// literalAssignable は規則 10: string→string、int→int か float、float→float、boolean→boolean、duration→Duration。
 func literalAssignable(lit ir.Type, c ir.CoreType) bool {
 	l, ok := lit.(ir.CoreType)
 	if !ok {
@@ -157,7 +145,6 @@ func literalAssignable(lit ir.Type, c ir.CoreType) bool {
 	return l.Name == c.Name
 }
 
-// assignRecord は規則 9: T が model への ref（か model の optional）で、リテラルが当てはまる。
 func (a *analyzer) assignRecord(r *recordVal, t ir.Type) assignFailure {
 	m := a.modelOf(stripOptional(t))
 	if m == nil {
@@ -167,27 +154,24 @@ func (a *analyzer) assignRecord(r *recordVal, t ir.Type) assignFailure {
 	return assignOK
 }
 
-// assignType は型 S の値を型 T の位置に渡せるか（2、4〜7、11、12。規則 8 は欠番）。
+// assignType は型 s の値を型 t の位置に渡せるかを判定する。
 func (a *analyzer) assignType(s, t ir.Type) bool {
 	if s == nil || t == nil {
 		return false
 	}
-	// 1. 等しい
 	if ir.TypeEqual(s, t) {
 		return true
 	}
-	// 15. T が unknown で、S が optional でも ambient の型でもない型（unknown に入れる）
+	// unknown には optional と ambient を含む型を除く全型が入る。
 	if isUnknown(t) {
 		_, optional := s.(ir.OptionalType)
 		return !optional && !a.holdsAmbient(s)
 	}
-	// 2. T が optional(T') で、S が T' に渡せる。渡せなければ、残りの規則（絞り込みを捨てた S が T と等しい、など）を見る
 	if o, ok := t.(ir.OptionalType); ok && a.assignType(s, o.Of) {
 		return true
 	}
 	switch sv := s.(type) {
 	case ir.LiteralType:
-		// 10. リテラルの型は、対応する核の型に。13. 整数のリテラルの型は、同じ値の、小数のリテラルの型に
 		switch tv := t.(type) {
 		case ir.CoreType:
 			return literalAssignable(ir.LiteralCore(sv.Literal), tv)
@@ -196,27 +180,19 @@ func (a *analyzer) assignType(s, t ir.Type) bool {
 		}
 		return false
 	case ir.CaseType:
-		// 5. 同じ classify の絞り込みで、ケースが部分集合
 		if tv, ok := t.(ir.CaseType); ok && tv.Classify == sv.Classify && ir.TypeEqual(sv.Of, tv.Of) && subset(sv.Cases, tv.Cases) {
 			return true
 		}
-		// 4. 絞り込みを捨てる
 		return a.assignType(sv.Of, t)
 	case ir.OptionalType:
-		// 12. 中の型が渡せる
 		tv, ok := t.(ir.OptionalType)
 		return ok && a.assignType(sv.Of, tv.Of)
 	case ir.ArrayType:
-		// 6. 要素が渡せる
 		tv, ok := t.(ir.ArrayType)
 		return ok && a.assignType(sv.Of, tv.Of)
-		// 7 は欠番（Record<K, V> どうしの規則だった。インデックスの model は、名前で比べる: 規則 1）
 	case ir.RefType:
-		// 11. scalar の値は元の型の位置に渡せる。元の型が scalar なら、規則を再帰的に使う（WorkEmail を Email に。
-		// 継承の鎖を、核の型まで一気に辿らない）。継承が循環か未解決（scalarBaseOf が nil）なら、渡せない。
-		// ambient の型は、核の型に辿り着かない: extends で書いた元の ambient の型にだけ渡せる（元がなければ、どこにも）。
-		// model の値は、別の model の位置には渡せない
-		// （フィールドが同じでも、一方がもう一方を継承していても）
+		// scalar は 1 段ずつ継承元へ渡せる（model は継承関係があっても別 model へは渡せない）。
+		// 循環・未解決の通常 scalar は渡せないが、ambient scalar は核の型に到達しないため extends 先へ渡せる。
 		if sc := a.scalarSym(sv.Target); sc != nil && (isAmbientScalar(sc) || a.scalarBaseOf(sc) != nil) {
 			if decl, ok := a.lower(sc).(*ir.Scalar); ok && decl.Base != nil {
 				return a.assignType(decl.Base, t)
@@ -226,14 +202,8 @@ func (a *analyzer) assignType(s, t ir.Type) bool {
 	return false
 }
 
-// fitRecord は レコードリテラルが model T に当てはまるか確かめる。TYPE_REQ5 / TYPE_REQ6 と、各値の互換を確かめる。
-// 必須のフィールドが埋まっているか（BIND_REQ4）は、呼び出しの引数の中なら、bind を要するので main/internal/check が行い、
-// 外（return、val、値を入れる文、集める文、match のアームの本体）なら、ここが、いちばん外のリテラルで行う
-// （bind は効かない）。
-// フィールドの値は、規則 14 の位置で、入ったアームを、IR のフィールド（recordFieldVal.out）に書く。
-// dry は、union のアームを数えるための、試し: 診断を出さず、IR に書かない。
-// 二度あるフィールド（TYPE_REQ6）と、アームの決まらない値（TYPE_REQ19）は、どの model に当てはめても同じなので、試しでは、当てはまる方に数える
-// （アームが決まった後の、本番の当てはめが、報告する）。
+// fitRecord はレコードリテラル r を model m に当てはめ、TYPE_REQ5 / TYPE_REQ6 と呼び出し引数外の BIND_REQ4 を検査する。
+// dry == true（union アーム試行）では重複フィールドや曖昧な値を適合側に数え、本番当てはめで報告する。
 func (a *analyzer) fitRecord(r *recordVal, m *ir.Model, dry bool) bool {
 	if !dry {
 		a.records++
@@ -280,7 +250,6 @@ func (a *analyzer) fitRecord(r *recordVal, m *ir.Model, dry bool) bool {
 	return ok
 }
 
-// checkRequiredFields は、呼び出しの引数の外のレコードリテラル r を model m に当てはめたときの BIND_REQ4。位置は r。Data.missing に、r のフィールドの名前から始まる、足りないパスの列。
 func (a *analyzer) checkRequiredFields(r *recordVal, m *ir.Model) {
 	missing := a.missingFields(nil, r, m, nil)
 	if len(missing) == 0 {
@@ -294,8 +263,6 @@ func (a *analyzer) checkRequiredFields(r *recordVal, m *ir.Model) {
 	d.Data = map[string]any{"missing": missing}
 }
 
-// missingFields は、r を m に当てはめたとき、埋まっていない必須のフィールド（optional でない）のパス。値がレコードリテラルの
-// フィールドは、当てはめる先の model（union のアームに入るなら、そのアームの model）で、再帰的に確かめる。
 func (a *analyzer) missingFields(path []string, r *recordVal, m *ir.Model, missing [][]string) [][]string {
 	for _, mf := range m.Fields {
 		fpath := append(append([]string(nil), path...), mf.Name)
@@ -322,8 +289,6 @@ func (a *analyzer) missingFields(path []string, r *recordVal, m *ir.Model, missi
 	return missing
 }
 
-// placedModel は、レコードリテラル s を型 t の位置に置いたときの、当てはめる先の model。union のアームに入るなら、
-// そのアームの model。当てはまらなければ nil。
 func (a *analyzer) placedModel(s exprType, t ir.Type, span source.Span) *ir.Model {
 	if fail, arm := a.assignInto(s, t, span, true); fail == assignOK && arm != nil {
 		for _, ua := range a.unionArms(stripOptional(t)).Arms {
@@ -336,7 +301,6 @@ func (a *analyzer) placedModel(s exprType, t ir.Type, span source.Span) *ir.Mode
 	return a.modelOf(stripOptional(t))
 }
 
-// recordVal は評価したレコードリテラル。
 type recordVal struct {
 	span   source.Span
 	fields []recordFieldVal
@@ -347,11 +311,8 @@ type recordFieldVal struct {
 	span      source.Span
 	valueSpan source.Span
 	typ       exprType
-	// out は、IR のフィールド（入ったアームを書く先）。
-	out *ir.RecordField
+	out       *ir.RecordField
 }
-
-// --- 型の補助 ---
 
 func stripOptional(t ir.Type) ir.Type {
 	if o, ok := t.(ir.OptionalType); ok {
@@ -360,7 +321,6 @@ func stripOptional(t ir.Type) ir.Type {
 	return t
 }
 
-// isUnknown は t が核の型 unknown か。
 func isUnknown(t ir.Type) bool {
 	c, ok := t.(ir.CoreType)
 	return ok && c.Name == ir.CoreUnknown
@@ -376,7 +336,6 @@ func isLiteralType(t ir.Type) bool {
 	return ok
 }
 
-// modelOf は model への ref ならその model。合成した model も含む。
 func (a *analyzer) modelOf(t ir.Type) *ir.Model {
 	r, ok := t.(ir.RefType)
 	if !ok {
@@ -385,7 +344,6 @@ func (a *analyzer) modelOf(t ir.Type) *ir.Model {
 	return a.models[r.Target]
 }
 
-// scalarSym は FQN が scalar の宣言ならその symbol。
 func (a *analyzer) scalarSym(fqn string) *symbol {
 	s := a.syms[fqn]
 	if s == nil || s.kind != kindScalar {
@@ -394,7 +352,6 @@ func (a *analyzer) scalarSym(fqn string) *symbol {
 	return s
 }
 
-// isAmbientRef は t が ambient の型への ref か。
 func (a *analyzer) isAmbientRef(t ir.Type) bool {
 	r, ok := t.(ir.RefType)
 	if !ok {
@@ -404,7 +361,6 @@ func (a *analyzer) isAmbientRef(t ir.Type) bool {
 	return s != nil && isAmbientScalar(s)
 }
 
-// holdsAmbient は t が ambient の型か、その T? か T[]（入れ子も）か。
 func (a *analyzer) holdsAmbient(t ir.Type) bool {
 	switch v := t.(type) {
 	case ir.OptionalType:
@@ -422,7 +378,7 @@ func (a *analyzer) isScalarRef(t ir.Type) bool {
 	return ok && a.scalarSym(r.Target) != nil
 }
 
-// scalarBaseOf は scalar の継承を辿った核の型。循環や未解決なら nil。
+// scalarBaseOf は scalar の継承鎖を辿った先の核の型を返す（循環・未解決・ambient は nil）。
 func (a *analyzer) scalarBaseOf(s *symbol) ir.Type {
 	seen := map[string]bool{}
 	for s != nil && !seen[s.fqn] {
@@ -440,7 +396,6 @@ func (a *analyzer) scalarBaseOf(s *symbol) ir.Type {
 	return nil
 }
 
-// scalarBase は t が scalar への ref なら継承を辿った核の型、そうでなければ t。
 func (a *analyzer) scalarBase(t ir.Type) ir.Type {
 	if r, ok := t.(ir.RefType); ok {
 		if s := a.scalarSym(r.Target); s != nil {
@@ -450,7 +405,6 @@ func (a *analyzer) scalarBase(t ir.Type) ir.Type {
 	return t
 }
 
-// subset は a のすべての要素が b にあるか。
 func subset(a, b []string) bool {
 	for _, x := range a {
 		if !contains(b, x) {
@@ -469,7 +423,6 @@ func contains(list []string, x string) bool {
 	return false
 }
 
-// failMessage は TYPE_REQ4 / TYPE_REQ1 の文言。
 func failMessage(fail assignFailure, what string, got exprType, want ir.Type) string {
 	if fail == failScalar {
 		return fmt.Sprintf("%s: 核の型の値 %s を scalar %s の位置に渡せない（検証を通していない）", what, exprName(got), typeName(want))

@@ -1,18 +1,3 @@
-// Package check は検査器。規則のエラーコードは、仕様の分類 hozo.diagnostics.Ruleの、要求のケースの名前で、
-// 規則を実装する関数とテストはそのエラーコードを書く。hozoc と言語サーバーの両方がこのパッケージを呼び、結果は同じになる。
-//
-// 入口は三つ。
-//
-//   - Compute は 計算を行い、Op.Signature（Sig(O, ns(O))）と Call.Bound を埋める。
-//   - Check は計算の上で 規則（と うちプログラムが要るもの）を検査する。
-//     Check は計算を含むので、先に Compute を呼ばなくてよい。CFG_REQ2 はプラグインのマニフェストが要るので、
-//     CheckUnsupported に、単位の in に合ったファイルと unsupported の一覧を渡して別に呼ぶ。
-//   - Views は、単位と、その単位が出力する名前空間の組ごとの Viewを作る。
-//
-// 診断の位置は IR の Span（ファイルのパスと行・列）から作る。診断の Span はバイトのオフセットなので、
-// Checker.Locate（FileSetLocator）で直す。Locate がなければ Span は nil で、File に IR のファイルのパスを置く。
-//
-// 規則ごとに一つの関数で、ファイルは節ごと: throws.go（REL_REQ*）、effects.go（STATE_REQ2 の halts の効果の分）、
-// decorator.go（DEC_REQ*）、wiring.go（WIRE_REQ6、WIRE_REQ7）、bind.go（BIND_REQ*）、namespace.go（DOC_REQ1）、cfg.go（CFG_REQ*）。
-// 計算の途中でしか分からない規則（REL_REQ3、DEC_REQ5、DEC_REQ14、WIRE_REQ7）は compute.go から呼ばれる。
+// Package check は IR に対する計算（Compute）、静的検査（Check）、出力ビュー生成（Views）を行う。
+// 診断位置は Checker.Locate で IR の Span からバイトオフセットへ変換する。
 package check

@@ -10,7 +10,6 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// declKind は宣言の種類。
 type declKind int
 
 const (
@@ -27,27 +26,23 @@ const (
 	kindAmbient
 )
 
-// String は設計書の語（"model" など）。
 func (k declKind) String() string {
 	return [...]string{"model", "scalar", "union", "state", "exception", "effect", "read", "classify", "decorator", "op", "ambient"}[k]
 }
 
-// namespace は表の一つの名前空間。暗黙の親（`namespace a.b {}` の a）も持つが、declared が false なら Program には出さない。
+// namespace は名前空間の表要素。暗黙の親（`namespace a.b {}` の a）も保持するが、declared == false なら IR には出さない。
 type namespace struct {
-	fqn      string
-	name     string // 最後のセグメント
-	parent   *namespace
-	children map[string]*namespace
-	syms     map[string]*symbol // 名前 → 宣言（併合後）
-	order    []*symbol          // 出現順。落とした宣言は含まない
-	declared bool
-	// description は namespace ブロックの直前の DocComment。複数あれば最初のもの。
+	fqn         string
+	name        string
+	parent      *namespace
+	children    map[string]*namespace
+	syms        map[string]*symbol // 名前 → 宣言（併合後）
+	order       []*symbol          // 出現順（落とした宣言は除く）
+	declared    bool
 	description *ir.Doc
-	// borrowed は、description が、別のプロジェクトから読んだブロックのものか。
-	borrowed bool
+	borrowed    bool // description が外部プロジェクト由来か
 }
 
-// lowerState は lower の進み具合。
 type lowerState int
 
 const (
@@ -56,36 +51,30 @@ const (
 	lowered
 )
 
-// symbol は表の一つの宣言。
 type symbol struct {
-	kind     declKind
-	name     string
-	fqn      string
-	ns       *namespace
-	node     ast.Decl
-	nameSpan source.Span
-	file     source.FileID
-	vocab    bool
-	// external は、別のプロジェクトから読んだ宣言か（Options.External）。project は、その相手（Program.Projects の添字）。
-	// hidden は、読む側のファイルから、名前で書けないか（Options.Hidden）。
-	external bool
-	project  int
-	hidden   bool
-	// unionVariant はユニオンの種類（構文から決まる）。kindUnion 以外では空。
+	kind         declKind
+	name         string
+	fqn          string
+	ns           *namespace
+	node         ast.Decl
+	nameSpan     source.Span
+	file         source.FileID
+	vocab        bool
+	external     bool
+	project      int
+	hidden       bool
 	unionVariant ir.UnionVariant
 
-	state lowerState
-	decl  building
-	// synthesized はこの宣言が合成した model。Program ではこの宣言の直後に置く。
-	synthesized []building
-	// derivedDone は `is X omit` の展開が済んだか（finalizeDerived）。
+	state       lowerState
+	decl        building
+	synthesized []building // この宣言が合成したインライン model（IR では直後に置く）
 	derivedDone bool
-	// overloads は、表に残ったデコレータの宣言（名前の表の側）が持つ、同じ名前で付け先ごとに並べた宣言の列（自分を先頭に含む）。並べた宣言がなければ nil。
+	// overloads は同名でターゲットが重ならないデコレータ宣言の列（自身を先頭に含む）。
 	overloads []*symbol
 }
 
-// buildTable はすべてのファイルから名前空間の表を作る。
-// 先に、語彙のファイルが宣言した名前空間を集める（RES_REQ8 が、ファイルの順によらないように）。
+// buildTable は全ファイルから名前空間表を構築する。
+// RES_REQ8 がファイル順に依存しないよう、先に語彙ファイルの名前空間を収集する。
 func (a *analyzer) buildTable() {
 	a.vocabNS = map[string]source.FileID{}
 	for _, f := range a.files {
@@ -98,7 +87,6 @@ func (a *analyzer) buildTable() {
 	}
 }
 
-// collectVocabNamespaces は、語彙のファイルの namespace のブロックの FQN を、vocabNS に足す（入れ子も）。
 func (a *analyzer) collectVocabNamespaces(prefix string, decls []ast.Decl, file source.FileID) {
 	for _, d := range decls {
 		n, ok := d.(*ast.NamespaceDecl)
@@ -116,8 +104,6 @@ func (a *analyzer) collectVocabNamespaces(prefix string, decls []ast.Decl, file 
 	}
 }
 
-// vocabOwner は、名前空間 fqn が、語彙の名前空間か、その下なら、いちばん外側の、語彙の名前空間の FQN を返す。
-// そうでなければ ""。
 func (a *analyzer) vocabOwner(fqn string) string {
 	owner := ""
 	for v := range a.vocabNS {
@@ -128,8 +114,7 @@ func (a *analyzer) vocabOwner(fqn string) string {
 	return owner
 }
 
-// collectDecls は宣言の列を名前空間 ns に登録する。namespace は再帰、bind は Binds に足す。
-// closed は、外側の namespace のブロックが、もう RES_REQ8 を報告したか（内側のブロックで、重ねて報告しない）。
+// collectDecls は宣言列を ns に登録する。closed は外側ブロックで RES_REQ8 を報告済みか（内側での重複報告を抑止）。
 func (a *analyzer) collectDecls(ns *namespace, decls []ast.Decl, file source.FileID, closed bool) {
 	for _, d := range decls {
 		switch d := d.(type) {
@@ -137,8 +122,7 @@ func (a *analyzer) collectDecls(ns *namespace, decls []ast.Decl, file source.Fil
 		case *ast.NamespaceDecl:
 			child := a.declareNamespace(ns, d, file)
 			inner := closed
-			// RES_REQ8: 語彙の名前空間と、その下には、仕様から、宣言も、名前空間も、足せない。
-			// 宣言は、表には登録する（その宣言を使う所に、RES_REQ1 を重ねない）
+			// RES_REQ8: 語彙の名前空間配下への追加を報告する。連鎖 RES_REQ1 を防ぐため表登録は続行する。
 			if !closed && !a.isVocab(file) {
 				if owner := a.vocabOwner(child.fqn); owner != "" {
 					where := "の名前空間"
@@ -158,7 +142,7 @@ func (a *analyzer) collectDecls(ns *namespace, decls []ast.Decl, file source.Fil
 	}
 }
 
-// declareNamespace は `namespace a.b { }` を表に登録し、その名前空間を返す（NS_REQ2: 同じ FQN は一つにする）。
+// declareNamespace は同 FQN の名前空間を併合して返す（NS_REQ2）。説明は自プロジェクトを外部より優先し最初のものを採用する。
 func (a *analyzer) declareNamespace(parent *namespace, d *ast.NamespaceDecl, file source.FileID) *namespace {
 	ns := parent
 	for _, seg := range d.Name.Segments {
@@ -167,7 +151,6 @@ func (a *analyzer) declareNamespace(parent *namespace, d *ast.NamespaceDecl, fil
 	if !ns.declared {
 		ns.declared = true
 	}
-	// 説明は、最初のもの。読む側のブロックの説明は、別のプロジェクトから読んだブロックの説明より、先に取る
 	if d.Doc != nil && (ns.description == nil || ns.borrowed && !a.external(file)) {
 		ns.description = a.lowerDoc(d.Doc, docContext{ns: ns, span: d.Name.Span})
 		ns.borrowed = a.external(file)
@@ -175,7 +158,6 @@ func (a *analyzer) declareNamespace(parent *namespace, d *ast.NamespaceDecl, fil
 	return ns
 }
 
-// child は ns の子の名前空間を返す。なければ作る（出現順の列にも足す）。
 func (a *analyzer) child(ns *namespace, name string) *namespace {
 	if c, ok := ns.children[name]; ok {
 		return c
@@ -191,7 +173,6 @@ func (a *analyzer) child(ns *namespace, name string) *namespace {
 	return c
 }
 
-// declare は一つの宣言を表に登録する。重複は RES_REQ6（両方が語彙なら NS_REQ3）。
 func (a *analyzer) declare(ns *namespace, d ast.Decl, file source.FileID) {
 	kind, name, ok := declInfo(d)
 	if !ok {
@@ -237,8 +218,7 @@ func (a *analyzer) declare(ns *namespace, d ast.Decl, file source.FileID) {
 	}
 }
 
-// overloadable は、同じ名前の宣言 s を、表に残った prev（と、それに並べた宣言）に並べられるか（Rule.RES_REQ6）:
-// どちらもデコレータの宣言で、名前付きのデコレータでなく、付け先が、並べたどの宣言とも、一つも重ならない。
+// overloadable は同名デコレータのターゲット非重複オーバーロード可否を判定する（RES_REQ6）。
 func (a *analyzer) overloadable(prev, s *symbol) bool {
 	if prev.kind != kindDecorator || s.kind != kindDecorator || prev.external != s.external || prev.vocab != s.vocab {
 		return false
@@ -265,8 +245,6 @@ func (a *analyzer) overloadable(prev, s *symbol) bool {
 	return true
 }
 
-// astTargets は、デコレータの宣言の付け先の種類の集合（Rule.RES_REQ6 の比べ方: read と read fn、effect と effect fn は同じ種類。
-// 分類のケースは、絞りによらず一つの種類）。decorator fn と、for のない宣言は op。名前付きのデコレータは、付け先を持たない（ok が false）。
 func astTargets(node ast.Decl) (map[string]bool, bool) {
 	d, ok := node.(*ast.DecoratorDecl)
 	if !ok || d.Alias != nil {
@@ -285,7 +263,7 @@ func astTargets(node ast.Decl) (map[string]bool, bool) {
 	return out, true
 }
 
-// rank は、同じ名前の宣言が二つあるときに、表に残す側を決める順: 語彙、別のプロジェクトから読んだ宣言、読む側の宣言の順に、残す。
+// rank は重複宣言時に表に残す優先度（語彙 > 外部プロジェクト > 自プロジェクト）。
 func (s *symbol) rank() int {
 	switch {
 	case s.vocab:
@@ -296,8 +274,6 @@ func (s *symbol) rank() int {
 	return 0
 }
 
-// errorAtDecl は、宣言 s についての診断を出す。位置は、s の名前。s が、別のプロジェクトから読んだ宣言なら、設定のファイル
-// で、Related は持たない。
 func (a *analyzer) errorAtDecl(code string, s, other *symbol, format string, args ...any) {
 	if s.external {
 		a.diags = append(a.diags, diag.Diagnostic{Severity: diag.Error, Code: code, File: a.opts.ConfigFile,
@@ -308,7 +284,6 @@ func (a *analyzer) errorAtDecl(code string, s, other *symbol, format string, arg
 	d.Related = append(d.Related, diag.Related{Span: other.nameSpan, Message: "もう一方の宣言"})
 }
 
-// projectDir は、別のプロジェクトから読んだ宣言 s の、相手のディレクトリ（Program.Projects の dir）。そうでない宣言なら、そのファイル。
 func (a *analyzer) projectDir(s *symbol) string {
 	if s.external && s.project < len(a.opts.Projects) {
 		return a.opts.Projects[s.project].Dir
@@ -316,8 +291,7 @@ func (a *analyzer) projectDir(s *symbol) string {
 	return a.fs.Path(s.file)
 }
 
-// checkNearDuplicate は、RES_REQ11 と、その断り方の例外
-// DeclarationNamesDifferOnlyByCase。どちらの宣言も、表に残す。
+// checkNearDuplicate は同スコープ内で大文字小文字と _ のみ異なる宣言を検査する（RES_REQ11）。双方を表に残す。
 func (a *analyzer) checkNearDuplicate(ns *namespace, s *symbol) {
 	folded := foldName(s.name)
 	for _, prev := range ns.order {
@@ -333,18 +307,14 @@ func (a *analyzer) checkNearDuplicate(ns *namespace, s *symbol) {
 	}
 }
 
-// foldName は、名前から _ を除き、小文字にしたもの（RES_REQ11 の比べ方）。
 func foldName(name string) string {
 	return strings.ToLower(strings.ReplaceAll(name, "_", ""))
 }
 
-// reportDuplicate は RES_REQ6 / NS_REQ3。位置はユーザーのファイルの側、両方ユーザーなら後の方。
-// 読む側の宣言と、別のプロジェクトから読んだ宣言なら、読む側の宣言。二つの相手から読んだ宣言なら、設定のファイル（errorAtDecl）。
-// 報告した側を落とし、もう一方を表に残す。
+// reportDuplicate は重複宣言を報告し（RES_REQ6 / NS_REQ3）、優先度の低い側を落としてもう一方を表に残す。
 func (a *analyzer) reportDuplicate(prev, s *symbol) {
 	loser := s
 	if prev.rank() < s.rank() {
-		// 残す側（語彙か、別のプロジェクトから読んだ宣言）が、後から来た: 先に登録されていた側を報告する
 		loser = prev
 		a.replaceSymbol(prev, s)
 	}
@@ -361,7 +331,6 @@ func (a *analyzer) reportDuplicate(prev, s *symbol) {
 	a.errorAtDecl(code, loser, other, msg, loser.fqn, loser.kind)
 }
 
-// replaceSymbol は表の prev を s に差し替える。s はファイルの順で後に来たものなので、出現順の列では prev を除いて末尾に足す。
 func (a *analyzer) replaceSymbol(prev, s *symbol) {
 	prev.ns.syms[s.name] = s
 	a.syms[s.fqn] = s
@@ -374,7 +343,6 @@ func (a *analyzer) replaceSymbol(prev, s *symbol) {
 	prev.ns.order = append(order, s)
 }
 
-// vocabSource は語彙のファイルの出どころ（どのプラグインか）。hozoc が同梱する語彙は、ない。
 func (a *analyzer) vocabSource(f source.FileID) string {
 	p := a.fs.Path(f)
 	if strings.HasPrefix(p, "hozo:plugin/") {
@@ -387,13 +355,10 @@ func (a *analyzer) vocabSource(f source.FileID) string {
 	return "語彙のファイル " + p
 }
 
-// collectBind は bind を解決して Binds に足す。
-// 表がそろってから解決するので、ここでは順番だけを記録し lowerAll で解決する。
 func (a *analyzer) collectBind(ns *namespace, d *ast.BindDecl, file source.FileID) {
 	a.pendingBinds = append(a.pendingBinds, pendingBind{ns: ns, decl: d})
 }
 
-// declInfo は宣言の種類と名前。namespace / bind では ok が false。
 func declInfo(d ast.Decl) (declKind, ast.Ident, bool) {
 	switch d := d.(type) {
 	case *ast.ModelDecl:
@@ -422,8 +387,6 @@ func declInfo(d ast.Decl) (declKind, ast.Ident, bool) {
 	return 0, ast.Ident{}, false
 }
 
-// unionVariantOf はユニオンの種類を構文から決める。アームが一つでもあれば arms、そうでなければ set。
-// 混在は UNION_REQ1 として lowerUnion が報告する。
 func unionVariantOf(u *ast.UnionDecl) ir.UnionVariant {
 	for _, m := range u.Members {
 		if m.Arm != nil {
@@ -433,7 +396,6 @@ func unionVariantOf(u *ast.UnionDecl) ir.UnionVariant {
 	return ir.UnionSet
 }
 
-// qualify は名前空間の FQN と宣言名をつなぐ。グローバルなら宣言名だけ。
 func qualify(ns, name string) string {
 	if ns == "" {
 		return name
@@ -441,11 +403,9 @@ func qualify(ns, name string) string {
 	return ns + "." + name
 }
 
-// building は、解析の途中の宣言。組み立てている間は、ポインタ（*ir.Model など）で持って、後から書き込む。Program に入れるとき
-// （result）に、値にする（frozen）: Program の宣言は、値（union Decl のアーム）。
+// building は構築途中の IR 宣言ポインタ（*ir.Model 等）。Program 格納時に frozen で値型（ir.Decl）へ変換する。
 type building = any
 
-// frozen は、組み立て終えた宣言 b を、Program に入れる値にする。
 func frozen(b building) ir.Decl {
 	switch x := b.(type) {
 	case *ir.Model:
@@ -474,7 +434,6 @@ func frozen(b building) ir.Decl {
 	panic(fmt.Sprintf("sema: 組み立てた宣言でない値 %T", b))
 }
 
-// withProject は、Program に入れる宣言 d に、読んだ相手（Program.Projects の添字 idx）を付けたもの。
 func withProject(d ir.Decl, idx int64) ir.Decl {
 	switch x := d.(type) {
 	case ir.Model:
@@ -514,15 +473,12 @@ func withProject(d ir.Decl, idx int64) ir.Decl {
 	return d
 }
 
-// memberName は、Rule.RES_REQ12 が比べる名前の一つと、その位置。
 type memberName struct {
 	name string
 	span source.Span
 }
 
-// checkMemberNames は、RES_REQ12 と、その断り方の例外 MemberNamesDifferOnlyByCase を、
-// 一つの宣言の、同じ種類の名前の並びに当てる。what は、名前の種類（メッセージ用）。exact なら、まったく同じ名前も、ここで報告する
-// （ほかの要求が断る種類では false）。
+// checkMemberNames は同種メンバー名の衝突（RES_REQ12）を検査する。exact == false は完全一致を別規則に委ねる。
 func (a *analyzer) checkMemberNames(what string, names []memberName, exact bool) {
 	for i, n := range names {
 		for _, prev := range names[:i] {
@@ -533,7 +489,6 @@ func (a *analyzer) checkMemberNames(what string, names []memberName, exact bool)
 	}
 }
 
-// reportMemberName は、名前 n が、先にある名前 prev と当たれば、n の位置に RES_REQ12 を出す。
 func (a *analyzer) reportMemberName(what string, n, prev memberName, exact bool) bool {
 	if foldName(n.name) != foldName(prev.name) || (n.name == prev.name && !exact) {
 		return false
@@ -548,8 +503,6 @@ func (a *analyzer) reportMemberName(what string, n, prev memberName, exact bool)
 	return true
 }
 
-// checkDeclMemberNames は、一つの宣言の、引数どうし、アームどうし、ケースどうしに、Rule.RES_REQ12 を当てる。フィールドと、配線の中の
-// 名前は、reportMemberName と checkMemberNames の、ほかの呼び出し元が当てる。
 func (a *analyzer) checkDeclMemberNames(decl ast.Decl) {
 	opParams := func(ps []*ast.OpParam) {
 		var names []memberName
@@ -577,7 +530,7 @@ func (a *analyzer) checkDeclMemberNames(decl ast.Decl) {
 			}
 		}
 		a.checkMemberNames("引数", names, true)
-		// 包んだ関数の引数と、まったく同じ名前は DEC_REQ24
+		// 包んだ関数の引数との完全一致は DEC_REQ24 が担うため exact == false。
 		if d.Wrapped != nil {
 			w := memberName{d.Wrapped.Name.Name, d.Wrapped.Name.Span}
 			for _, n := range names {

@@ -7,28 +7,19 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// modelJob は model の本体を仕上げる仕事。宣言した model と、その場で書いた model
-// （ユニオンのアーム、例外の値）のどちらにも一つずつある。すべての宣言とデコレータの適用が下りてから
-// （finalizeModels）行う: 元の model のフィールドを、デコレータごと写すため。
+// modelJob は model 本体の仕上げ仕事。継承元フィールドをデコレータごと写すため、全宣言とデコレータ適用を下ろした後に実行する。
 type modelJob struct {
-	// sym は宣言。その場で書いた model なら nil。
-	sym   *symbol
-	model *ir.Model
-	body  *ast.ModelBody
-	// extends は `extends B` の名前。なければ nil。
-	extends *ast.QualifiedName
-	sc      *scope
-
-	// overrides は Override ごとの、下ろしたデコレータの置き場。body.Overrides と同じ並び。
-	overrides [][]ir.Application
-	// base は元の model の仕事。元を持たない（extends がない、解決できない、循環している）なら nil。
-	base *modelJob
-	// cyclic は extends が循環しているか（TYPE_REQ10 を出した）。本体の Override は重ねて報告しない。
-	cyclic bool
-	done   bool
+	sym       *symbol // インライン model では nil
+	model     *ir.Model
+	body      *ast.ModelBody
+	extends   *ast.QualifiedName
+	sc        *scope
+	overrides [][]ir.Application // body.Overrides と同じ順
+	base      *modelJob
+	cyclic    bool
+	done      bool
 }
 
-// addModelJob は model の仕事を登録し、Override に付いたデコレータを下ろす場所を用意する。
 func (a *analyzer) addModelJob(j *modelJob) {
 	if j.body != nil {
 		j.overrides = make([][]ir.Application, len(j.body.Overrides))
@@ -41,14 +32,12 @@ func (a *analyzer) addModelJob(j *modelJob) {
 	a.bodies = append(a.bodies, j)
 }
 
-// finalizeModels は、継承した model のフィールドを作り、
-// 本体に書けるものを確かめる（TYPE_REQ10、TYPE_REQ13、TYPE_REQ14、TYPE_REQ15）。
+// finalizeModels は model 継承を展開し、循環・override・フィールド衝突を検査する（TYPE_REQ10 / TYPE_REQ13 / TYPE_REQ14 / TYPE_REQ15）。
 func (a *analyzer) finalizeModels() {
 	byName := map[string]*modelJob{}
 	for _, j := range a.bodies {
 		byName[j.model.Name] = j
 	}
-	// 元の model を解決する
 	for _, j := range a.bodies {
 		if j.extends == nil || j.sym == nil {
 			continue
@@ -58,13 +47,12 @@ func (a *analyzer) finalizeModels() {
 			continue
 		}
 		j.base = byName[r.sym.fqn]
-		// インデックスの model は、元の model になれない
 		if j.base != nil && j.base.model.Index != nil {
 			a.errorf("TYPE_REQ10", j.extends.Span, "model %s の extends の元 %s は、インデックスの model で、継承できない", j.model.Name, j.base.model.Name)
 			j.base = nil
 		}
 	}
-	// 循環（TYPE_REQ10）: extends を辿って自分に戻る model は、元の model を持たないものとして続ける
+	// extends が循環する model は継承元なしとして続行し、後続の override エラーを重ねない。
 	for _, j := range a.bodies {
 		for b, steps := j.base, 0; b != nil && steps <= len(a.bodies); b, steps = b.base, steps+1 {
 			if b == j {
@@ -88,7 +76,6 @@ func (a *analyzer) finalizeModels() {
 	}
 }
 
-// finalizeModel は一つの model を仕上げる。元の model を先に仕上げる。
 func (a *analyzer) finalizeModel(j *modelJob) {
 	if j.done {
 		return
@@ -103,7 +90,6 @@ func (a *analyzer) finalizeModel(j *modelJob) {
 	own := j.model.Fields
 	name := j.model.Name
 
-	// 1. 元の model のフィールドを、元の並びのまま写す
 	fields := make([]ir.Field, len(base.Fields))
 	for i, f := range base.Fields {
 		f.Decorators = append([]ir.Application(nil), f.Decorators...)
@@ -114,7 +100,6 @@ func (a *analyzer) finalizeModel(j *modelJob) {
 		spans[f.Name] = a.fields[base.Name][f.Name]
 	}
 
-	// 2. Override を当てる
 	ext := &ir.ModelExtends{Base: base.Name}
 	touched := map[string]source.Span{}
 	for i, o := range j.body.Overrides {
@@ -146,7 +131,6 @@ func (a *analyzer) finalizeModel(j *modelJob) {
 			continue
 		}
 		f := &fields[at]
-		// changed は型が変わったか。bad は型を当てられなかったか（解決できない、変えられない型）。
 		changed, bad := false, false
 		if o.Type != nil {
 			t, ok := a.lowerType(o.Type, j.sc)
@@ -180,7 +164,7 @@ func (a *analyzer) finalizeModel(j *modelJob) {
 			continue
 		}
 		a.appendOverrideDecorators(f, o, j.overrides[i])
-		// 説明は、override に書いたものに置き換える（書いていなければ、説明なしになる）
+		// 説明は override 側の記述で置き換える（未記載なら消える）。
 		f.Description = nil
 		if o.Doc != nil {
 			f.Description = a.lowerDoc(o.Doc, docContext{ns: j.sc.ns, span: o.Name.Span})
@@ -190,7 +174,6 @@ func (a *analyzer) finalizeModel(j *modelJob) {
 		ext.Overridden = append(ext.Overridden, o.Name.Name)
 	}
 
-	// 3. 足すフィールドを、書かれた順に末尾に足す
 	inherited := len(fields)
 	for _, f := range own {
 		if findField(base, f.Name) != nil {
@@ -198,7 +181,7 @@ func (a *analyzer) finalizeModel(j *modelJob) {
 			a.errorf("TYPE_REQ13", span, "フィールド %s は元の model %s にある。元のフィールドに触れるときは override を書く（override %s ...）", f.Name, base.Name, f.Name)
 			continue
 		}
-		// 受け継いだフィールドと、大文字・小文字と _ だけが違う（Rule.RES_REQ12）。まったく同じ名前は、上の TYPE_REQ13
+		// 継承フィールドとの大文字小文字・_ のみの違いを検査する（RES_REQ12）。
 		for _, bf := range fields[:inherited] {
 			if a.reportMemberName("フィールド", memberName{f.Name, a.fields[name][f.Name]}, memberName{bf.Name, spans[bf.Name]}, false) {
 				break
@@ -212,8 +195,6 @@ func (a *analyzer) finalizeModel(j *modelJob) {
 	a.fields[name] = spans
 }
 
-// rejectOverrides は TYPE_REQ10 の「元の model を持たない model に書いた override」。extends のない model と、
-// その場で書いた model に当たる。循環に入った model の Override は重ねて報告しない。
 func (a *analyzer) rejectOverrides(j *modelJob) {
 	if j.body == nil || j.cyclic {
 		return
@@ -230,8 +211,7 @@ func (a *analyzer) rejectOverrides(j *modelJob) {
 	}
 }
 
-// appendOverrideDecorators は Override に付けたデコレータを、受け継いだものの後ろに書かれた順に足す。
-// 同じデコレータを重ねれば DEC_REQ13。
+// appendOverrideDecorators は override のデコレータを継承元の後ろに追加する（重複は DEC_REQ13）。
 func (a *analyzer) appendOverrideDecorators(f *ir.Field, o *ast.Override, apps []ir.Application) {
 	inherited := map[string]bool{}
 	for _, app := range f.Decorators {
@@ -246,7 +226,6 @@ func (a *analyzer) appendOverrideDecorators(f *ir.Field, o *ast.Override, apps [
 	}
 }
 
-// decoratorSpan は、下ろした適用 app に当たるデコレータの名前の位置。
 func (a *analyzer) decoratorSpan(decos []*ast.Decorator, app ir.Application) source.Span {
 	for _, d := range decos {
 		if a.irSpan(d.Span) == app.Span {
@@ -268,42 +247,35 @@ func fieldIndex(fields []ir.Field, name string) int {
 	return -1
 }
 
-// changeable は 元の型 o を n に変えられるか。widened は、変更が「広げる」（規則 2）を
-// 含むか。
+// changeable は override で型 o を n に変更できるかを返す（widened は union への拡張を含むか）。
 func (a *analyzer) changeable(o, n ir.Type) (widened, ok bool) {
-	// 1. 等しい
 	if ir.TypeEqual(o, n) {
 		return false, true
 	}
 	return a.changeableStrict(o, n)
 }
 
-// changeableStrict は規則 2〜6（等しいだけでは通さない）。
 func (a *analyzer) changeableStrict(o, n ir.Type) (widened, ok bool) {
-	// 2. 広げる: n が union（arms）への ref で、そのアームのどれかの型が o と等しい
 	if a.armOf(n, o) {
 		return true, true
 	}
-	// 3. 差し替える: n が o を継承している
 	if a.inherits(n, o) {
 		return false, true
 	}
 	switch ov := o.(type) {
-	case ir.OptionalType: // 4
+	case ir.OptionalType:
 		if nv, isOpt := n.(ir.OptionalType); isOpt {
 			return a.changeableStrict(ov.Of, nv.Of)
 		}
-	case ir.ArrayType: // 5
+	case ir.ArrayType:
 		if nv, isArr := n.(ir.ArrayType); isArr {
 			return a.changeableStrict(ov.Of, nv.Of)
 		}
-		// 6 は欠番（Record<K, V> の値の型を変える規則だった）
 	}
 	return false, false
 }
 
-// inherits は 「継承している」: x と y が model で、x の元の model を一回以上辿ると
-// y に着く。または x が scalar で、x の extends を一回以上辿ると y（scalar か核の型）に着く。等しいときは含まない。
+// inherits は x が y を 1 段以上継承しているかを返す（model / scalar 継承。同一型は含まない）。
 func (a *analyzer) inherits(x, y ir.Type) bool {
 	xr, ok := x.(ir.RefType)
 	if !ok {
@@ -341,7 +313,6 @@ func (a *analyzer) inherits(x, y ir.Type) bool {
 	return false
 }
 
-// modelJobOf は FQN の model の仕事。
 func (a *analyzer) modelJobOf(fqn string) *modelJob {
 	for _, j := range a.bodies {
 		if j.model.Name == fqn {

@@ -8,42 +8,30 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// exprKind は式の型の種類（Type に加えて none の型とレコードリテラルの型、「値がない」、「返らない」と、解決できなかったことを表す unknown）。
 type exprKind int
 
 const (
-	// etUnknown は解決できなかった式。どの位置にも渡せる扱いにし、連鎖した診断を出さない。
+	// etUnknown は解決失敗した式。連鎖診断を防ぐためどの位置にも渡せる扱いにする。
 	etUnknown exprKind = iota
-	// etValue は型 typ の値。
 	etValue
-	// etNoValue は「値がない」（void の op の呼び出し）。
-	etNoValue
-	// etNone は none の型。
+	etNoValue // void の呼び出し
 	etNone
-	// etLiteral はリテラル。typ はその核の型。
-	etLiteral
-	// etRecord はレコードリテラル。当てはめる先が決まるまで型は未定。
-	etRecord
-	// etList は並びのリテラル。typ は、要素から決めた型（決まらなければ nil）。
-	// 当てはめる先があれば、その型になる（assignList）。
-	etList
-	// etNever は「返らない」（never を返す op の呼び出し、アームの本体の throw、すべてのアームが返らない match）。
-	etNever
+	etLiteral // typ は核の型、lit はリテラル値
+	etRecord  // 当てはめ先が決まるまで型未定
+	etList    // typ は要素から推論した型（未定なら nil）
+	etNever   // never 呼び出し・throw・全アーム非復帰の match
 )
 
-// exprType は式の型。
 type exprType struct {
 	kind exprKind
 	typ  ir.Type
 	rec  *recordVal
 	list *listVal
-	// lit は etLiteral のときの、リテラルの値（リテラルの型の位置に渡せるかを、値で比べる）。
-	lit ir.Literal
+	lit  ir.Literal
 }
 
 func unknownType() exprType { return exprType{kind: etUnknown} }
 
-// valueType は型 t の値。t が nil（解決できなかった型）なら unknown。
 func valueType(t ir.Type) exprType {
 	if t == nil {
 		return unknownType()
@@ -54,7 +42,6 @@ func noValue() exprType   { return exprType{kind: etNoValue} }
 func noneType() exprType  { return exprType{kind: etNone} }
 func neverType() exprType { return exprType{kind: etNever} }
 
-// callType は呼び出しの式の型: returns が null なら「値がない」、never なら「返らない」。
 func callType(returns ir.Type) exprType {
 	switch {
 	case returns == nil:
@@ -65,7 +52,6 @@ func callType(returns ir.Type) exprType {
 	return valueType(returns)
 }
 
-// literalType はリテラルの式の型。typ は、対応する核の型で、lit は、その値。
 func literalType(k ast.LiteralKind, lit ir.Literal) exprType {
 	return exprType{kind: etLiteral, typ: literalCore(k), lit: lit}
 }
@@ -86,7 +72,6 @@ func literalCore(k ast.LiteralKind) ir.Type {
 	return nil
 }
 
-// typeName は診断に出す型の名前。
 func typeName(t ir.Type) string {
 	if t == nil {
 		return "void"
@@ -94,7 +79,6 @@ func typeName(t ir.Type) string {
 	return ir.Text(t)
 }
 
-// exprName は診断に出す式の型の名前。
 func exprName(e exprType) string {
 	switch e.kind {
 	case etValue:
@@ -118,7 +102,6 @@ func exprName(e exprType) string {
 	return "不明"
 }
 
-// findField は model のフィールドを名前で引く。
 func findField(m *ir.Model, name string) *ir.Field {
 	for i := range m.Fields {
 		if m.Fields[i].Name == name {
@@ -128,7 +111,6 @@ func findField(m *ir.Model, name string) *ir.Field {
 	return nil
 }
 
-// lowerLiteral は ast.Literal を IR のリテラルにする（`5m` → ナノ秒）。LIT_REQ1 も確かめる。
 func (a *analyzer) lowerLiteral(l *ast.Literal) ir.Literal {
 	a.checkLiteralRange(l)
 	switch l.Kind {
@@ -146,9 +128,6 @@ func (a *analyzer) lowerLiteral(l *ast.Literal) ir.Literal {
 	return nil
 }
 
-// --- 型の下ろし（AST → IR） ---
-
-// lowerType は型の位置の型を IR にする。解決できなければ ok は false。
 func (a *analyzer) lowerType(t ast.Type, sc *scope) (ir.Type, bool) {
 	switch t := t.(type) {
 	case nil:
@@ -172,9 +151,8 @@ func (a *analyzer) lowerType(t ast.Type, sc *scope) (ir.Type, bool) {
 		if !ok {
 			return nil, false
 		}
-		return ir.Optional(elem), true // T?? → T?
+		return ir.Optional(elem), true
 	case *ast.ShapeType:
-		// 形の語は型の別の書き方: list<T> は T[]、nullable<T> は T?、single<T> は T。
 		elem, ok := a.lowerType(t.Elem, sc)
 		if !ok {
 			return nil, false
@@ -194,14 +172,13 @@ func (a *analyzer) lowerType(t ast.Type, sc *scope) (ir.Type, bool) {
 	return nil, false
 }
 
-// isStringLike は string か、継承を辿った元が string の scalar か（TYPE_REQ11）。
+// isStringLike は string または string 系の scalar かを返す（TYPE_REQ11）。
 func (a *analyzer) isStringLike(t ir.Type) bool {
 	base := a.scalarBase(t)
 	c, ok := base.(ir.CoreType)
 	return ok && c.Name == ir.CoreString
 }
 
-// lowerNamedType は名前の型（ref）。classify のケースは、そのままでは型にならない（絞り込んだ型は T on C.K: lowerOnType）。
 func (a *analyzer) lowerNamedType(t *ast.NamedType, sc *scope) (ir.Type, bool) {
 	r, ok := a.resolve(t.Name, sc, acTypePos)
 	if !ok {
@@ -214,10 +191,8 @@ func (a *analyzer) lowerNamedType(t *ast.NamedType, sc *scope) (ir.Type, bool) {
 	return ir.Ref(r.sym.fqn), true
 }
 
-// lowerOnType は絞り込んだ型 T on C.K | C.K2。C は値の分類か op の分類で、
-// どの名前空間のものでもよい。対象のない分類なら RES_REQ4。TYPE_REQ12: 並べたケースが
-// 一つの分類のものでない、同じケースが二度ある。状態の分類（RES_REQ4）と、対象の型との照合（TYPE_REQ12）は、すべての宣言が
-// 下りてから行う（checkPendingCaseTypes）。
+// lowerOnType は絞り込み型 "T on C.K | C.K2" を下ろす（RES_REQ4 / TYPE_REQ12）。
+// 対象型との照合は classify と op の相互参照を許すため checkPendingCaseTypes に先送りする。
 func (a *analyzer) lowerOnType(t *ast.OnType, sc *scope) (ir.Type, bool) {
 	of, ok := a.lowerType(t.Of, sc)
 	var classify *symbol
@@ -261,7 +236,6 @@ func (a *analyzer) lowerOnType(t *ast.OnType, sc *scope) (ir.Type, bool) {
 	return ir.Case(classify.fqn, cases, of), true
 }
 
-// pendingCaseType は、宣言が下りてから確かめる、絞り込んだ型 T on C.Ks。
 type pendingCaseType struct {
 	classify *symbol
 	of       ir.Type
@@ -269,8 +243,6 @@ type pendingCaseType struct {
 	argSpan  source.Span
 }
 
-// checkPendingCaseTypes は、型の位置の、絞り込んだ型を確かめる。分類の対象は op でありうる（op の分類）ので、
-// 分類と op が互いを参照していても確かめられるように、すべての宣言が下りてから行う。
 func (a *analyzer) checkPendingCaseTypes() {
 	for _, p := range a.pendingCaseTypes {
 		a.checkCaseType(p)
@@ -278,7 +250,6 @@ func (a *analyzer) checkPendingCaseTypes() {
 	a.pendingCaseTypes = nil
 }
 
-// checkCaseType は RES_REQ4（C が状態の分類）と TYPE_REQ12（T on C.Ks の T が C の対象の型に渡せない）。
 func (a *analyzer) checkCaseType(p pendingCaseType) {
 	c, ok := a.lower(p.classify).(*ir.Classify)
 	if !ok || c.Subject == nil {
@@ -301,5 +272,4 @@ func nsName(ns *namespace) string {
 	return ns.fqn
 }
 
-// durationOf は int64 のナノ秒を time.Duration にする（Go の time.Duration と同じ単位）。
 func durationOf(ns int64) time.Duration { return time.Duration(ns) }

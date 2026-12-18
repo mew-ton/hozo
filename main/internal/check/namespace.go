@@ -4,16 +4,14 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// checkNamespaces は「名前空間」の表のうち、計算結果が要る DOC_REQ1 の @throws。
-// DOC_REQ1 の @param / @see、DOC_REQ2、NAME_REQ1、NS_REQ*、UNION_REQ1 は解決と正規化の側で出る。
+// checkNamespaces は計算結果が必要な DOC_REQ1（@throws）を検査する。
 func checkNamespaces(c *computer, r *reporter) {
 	for _, o := range c.ix.ops {
 		checkDoc1Throws(c, o, r)
 	}
 }
 
-// checkDoc1Throws は DOC_REQ1: op の @throws の例外が Signature.exceptions（Sig(O, ns(O))）にも、
-// O に付いたデコレータの outer throws にもない。
+// checkDoc1Throws は DOC_REQ1（@throws の例外が Signature.exceptions にも outer throws にもない）。
 func checkDoc1Throws(c *computer, o *ir.Op, r *reporter) {
 	if o.Description == nil {
 		return
