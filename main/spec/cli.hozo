@@ -16,8 +16,8 @@ namespace hozo.compiler {
    * 担い手は、していることで分ける。道具（エディタ、CLI、MCP サーバー、IDE）は、入口で、担い手ではない。
    * 設計する人が使う操作と、画面は、main/spec/ide.hozo
    */
-  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
-  classify Actor of never {
+  @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
+  export classify Actor of never {
     /** 仕様（.hozo）の文面を書く AI。文面を書くのは、主に AI */
     @prd.actor.ai Agent;
     /** 仕様の文面と、中身のコードを、自分のエディタで、直に書くエンジニア。エディタと言語サーバー、CLI は、道具（入口）で、担い手ではない */
@@ -32,7 +32,7 @@ namespace hozo.compiler {
    * 要求: hozoc が満たすこと。どの宣言が、どの要求のためのものかは、@prd.satisfies が言う
    * （spec/requirements.hozo「ただ一つの正」「もとの考えと、Hozo が守るもの」「品質の要件」、main/spec/lsp.hozo「機能と、本体への前提条件」）
    */
-  classify Requirement of never {
+  export classify Requirement of never {
     /** ただ一つの正: 設計を言うものは、仕様（.hozo）だけ。生成するコードの枠と、テストは、仕様から作る */
     SingleSource;
     /** 共有: 検査だけの実行と、言語サーバーの診断は、同じ検査器の、同じ呼び出しで作る。同じ入力に対する診断が、二つの入口で食い違わない */
@@ -150,11 +150,11 @@ namespace hozo.compiler {
    * プラグインが異常終了した（WASM の実行環境で、0 と 2 のほかの終了コードで終わった、途中で止まった、起動できなかった。plugins/language/spec/plugin-protocol.hozo「起動」）。
    * 外部プロセスを起動する語彙 proc は、なくしたので、この名前空間の例外として宣言する（MalformedOutput も同じ）
    */
-  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
+  @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
   export exception Crashed;
 
   /** プラグインの出力が、約束した形（JSON）でなかった（plugins/language/spec/plugin-protocol.hozo「応答の形」） */
-  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
+  @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
   export exception MalformedOutput;
 
   /** 検査の結果（誤りではない指摘） */
@@ -184,7 +184,7 @@ namespace hozo.compiler {
    * 環境変数（HOZO_PLUGIN_PATH、HOZO_CACHE_DIR）も、コマンドの入力のフィールドとして受け取り、ここまで配線で渡す。葉の op の実装は、
    * プロセスの環境を自分で読まない（CONTRIBUTING.md「環境からの独立」）
    */
-  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
+  @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
   model CheckInput {
     /** 設定ファイルの場所 */
     config: Path?;
@@ -294,7 +294,7 @@ namespace hozo.compiler {
    * @see verify
    */
   @prd.satisfies(Requirement.SharedDiagnostics, Requirement.NamedOmission)
-  @adr.decided(hozo.decisions.Decision100.MAIN_ADR139, hozo.decisions.Decision000.MAIN_ADR1)
+  @adr.decided(hozo.decisions.main.Decision100.MAIN_ADR139, hozo.decisions.main.Decision000.MAIN_ADR1)
   fn check(in: CheckInput): CheckResult
     throws CheckFailed, ConfigInvalid, LanguageMismatch
     throws Crashed, MalformedOutput;
@@ -338,7 +338,7 @@ namespace hozo.compiler {
    */
   @prd.usecase.of(Actor.Agent, Actor.Engineer, Actor.Ci)
   @prd.satisfies(Requirement.SharedDiagnostics)
-  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
+  @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
   export fn verify(in: EmitInput): BuildResult {
     val checked = check({ config: in.config, pluginPath: in.pluginPath, cacheDir: in.cacheDir });
     return verifyOutputs(in, checked);
@@ -361,7 +361,7 @@ namespace hozo.compiler {
    * @see write
    */
   @prd.usecase.of(Actor.Agent, Actor.Engineer)
-  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
+  @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
   export fn preview(in: EmitInput): BuildResult {
     val checked = check({ config: in.config, pluginPath: in.pluginPath, cacheDir: in.cacheDir });
     val plan = collectOutputs(in, checked);
@@ -425,7 +425,7 @@ namespace hozo.compiler {
    */
   @prd.usecase.of(Actor.Agent, Actor.Engineer)
   @prd.satisfies(Requirement.SingleSource, Requirement.Deterministic)
-  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1, hozo.decisions.Decision000.MAIN_ADR17)
+  @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1, hozo.decisions.main.Decision000.MAIN_ADR17)
   export fn write(in: EmitInput): BuildResult
     effects syncOutputs
     throws CheckFailed, ConfigInvalid, LanguageMismatch, OutputConflict, UnknownNamespace prevents effects
@@ -451,7 +451,7 @@ namespace hozo.compiler {
    * @throws CoverageUnusable 置き場の出力が今の仕様からのものと違う、または、カバレッジを読めない
    * @throws Crashed カバレッジを読むプラグインが異常終了した
    */
-  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
+  @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
   fn matchTests(in: CoverageInput, checked: CheckResult): TestsResult
     throws ConfigInvalid, OutputConflict, TestsNotRun, CoverageUnusable
     throws Crashed, MalformedOutput;
@@ -494,7 +494,7 @@ namespace hozo.compiler {
    */
   @prd.usecase.of(Actor.Agent, Actor.Engineer, Actor.Ci)
   @prd.satisfies(Requirement.RequiredTestsRan)
-  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
+  @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
   export fn confirmTests(in: CoverageInput): TestsResult {
     val checked = check({ config: in.config, pluginPath: in.pluginPath, cacheDir: in.cacheDir });
     return matchTests(in, checked);
@@ -508,14 +508,14 @@ namespace hozo.compiler {
    */
   @prd.usecase.of(Actor.Engineer)
   @prd.satisfies(Requirement.SharedDiagnostics, Requirement.SingleBinary)
-  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
+  @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
   export fn serve(in: ServeInput);
 
   /**
    * プラグインの起動のしかた（plugins/language/spec/plugin-protocol.hozo「起動」）。wasm は、プラグインの本体（WASM）のファイル。
    * プラグインは、hozoc の中のサンドボックスで動き、作業ディレクトリも、引数も、渡さないので、名前と WASM の場所だけを持つ
    */
-  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
+  @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
   model Plugin { name: string; wasm: Path; }
 
   /** 仕様: IR の、出力に依らない部分（plugins/language/spec/ir-spec.hozo「まとめた形」の Spec）。中身はこの仕様では書かない */
@@ -596,7 +596,7 @@ namespace hozo.cli {
    * build は、これで、--no-emit と --dry-run を見て、入るユースケースを分ける: フラグの値から、ユースケースへの対応は、
    * 人が書く述語ではなく、下の二つの op の配線が、言う。
    */
-  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
+  @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
   classify Flag of boolean {
     /** 付いている */
     On: boolean as true;
@@ -624,7 +624,7 @@ namespace hozo.cli {
    * @see tests
    */
   @cli.command("build")
-  @adr.decided(hozo.decisions.Decision100.MAIN_ADR139, hozo.decisions.Decision000.MAIN_ADR1)
+  @adr.decided(hozo.decisions.main.Decision100.MAIN_ADR139, hozo.decisions.main.Decision000.MAIN_ADR1)
   export fn build(in: BuildInput): hozo.compiler.BuildResult {
     return match (in.noEmit by Flag) {
       On => hozo.compiler.verify({ config: in.config, namespaces: in.namespaces, pluginPath: in.pluginPath, cacheDir: in.cacheDir });
@@ -638,7 +638,7 @@ namespace hozo.cli {
    *
    * @param in コマンドの入力
    */
-  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
+  @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
   fn writeOrPreview(in: BuildInput): hozo.compiler.BuildResult {
     return match (in.dryRun by Flag) {
       On => hozo.compiler.preview({ config: in.config, namespaces: in.namespaces, pluginPath: in.pluginPath, cacheDir: in.cacheDir });

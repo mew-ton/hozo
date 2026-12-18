@@ -1,10 +1,10 @@
-// 相乗りのプラグイン rust-cli の決定の記録（1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 相乗りのプラグイン rust-cli の決定の記録（1〜99 番台）。名前空間 hozo.decisions.rust_cli。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
-namespace hozo.decisions {
+namespace hozo.decisions.rust_cli {
   /** 相乗りのプラグイン rust-cli の決定（1〜99 番台） */
-  classify Decision000 of never {
+  export classify Decision000 of never {
     /**
      * `rust-cli` は解釈・表示の共通処理を `hozo_runtime::cli` へ集約し、生成コードでは型名を書かずに `Draft::build` とモジュール内トレイト `Carried` を通して入出力する。
      *

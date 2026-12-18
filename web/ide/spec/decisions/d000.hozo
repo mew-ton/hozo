@@ -1,10 +1,10 @@
-// IDE のフロントエンド web/ide の決定の記録（1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// IDE のフロントエンド web/ide の決定の記録（1〜99 番台）。名前空間 hozo.decisions.web_ide。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
-namespace hozo.decisions {
+namespace hozo.decisions.web_ide {
   /** IDE のフロントエンドの設計の決定（1〜99 番台） */
-  classify Decision000 of never {
+  export classify Decision000 of never {
     /**
      * IDE の画面の場は担い手によらず「記述の場（`authoring`）」と「レビューの場（`review`）」の 2 概念へ分離し、1 つの場に仕様変更と出力閲覧を兼ねさせない。
      *

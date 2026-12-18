@@ -9,7 +9,7 @@ namespace hozo.language {
    * hozoc 側実装は `main/internal/plugin`、Go SDK は `plugins/language/go/{plugin,sdk}`。
    */
   @spec.contract
-  classify PluginProtocol of never {
+  export classify PluginProtocol of never {
     /**
      * プラグイン・トランスパイラ・語彙のプラグインの用語定義と責務境界。
      *

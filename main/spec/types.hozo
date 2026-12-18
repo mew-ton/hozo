@@ -7,7 +7,7 @@ namespace hozo.types {
    * 型の種類・形の省略記法・等価と互換・継承 model・インデックス model・有限性・絞り込み・式/呼び出し/デコレータ引数の型規則。
    */
   @spec.contract
-  classify TypesSpec of never {
+  export classify TypesSpec of never {
     /**
      * IR の型に加えて式にのみ存在する 4 種と、特殊型（`never`・`unknown`・`ambient`・絞り込み型・リテラル型）。
      *

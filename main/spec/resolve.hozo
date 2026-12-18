@@ -7,7 +7,7 @@ namespace hozo.resolve {
    * 表面構文の名前（`QualifiedName`・`Path`・`Ident`）を IR の FQN・引数・束縛・状態へ解決する規則と名前空間併合・重複検査。
    */
   @spec.contract
-  classify ResolveSpec of never {
+  export classify ResolveSpec of never {
     /**
      * スコープの階層と有効範囲（外側の自動探索は「現在の名前空間 → グローバル」の 1 段のみ）。
      *

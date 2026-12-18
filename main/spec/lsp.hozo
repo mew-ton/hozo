@@ -545,7 +545,7 @@ namespace hozo.lsp {
  */
 namespace hozo.lsp.server {
   /** 要求: 言語サーバーの、通信、プロジェクト、診断、定義へジャンプ、ホバー、ドキュメントのシンボル */
-  classify Requirement of never {
+  export classify Requirement of never {
     /**
      * 通信。
      *

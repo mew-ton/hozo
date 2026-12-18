@@ -1,10 +1,10 @@
-// 語彙のプラグイン valid の決定の記録（1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン valid の決定の記録（1〜99 番台）。名前空間 hozo.decisions.valid。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
-namespace hozo.decisions {
+namespace hozo.decisions.valid {
   /** 語彙のプラグイン valid の決定（1〜99 番台） */
-  classify Decision000 of never {
+  export classify Decision000 of never {
     /**
      * 語彙 `valid` の 6 制約（`min` / `max` / `length` / `pattern` / `format` / `formatBy`）と、名前空間の閉鎖・配列要素制約・充足性検査を定める。
      *

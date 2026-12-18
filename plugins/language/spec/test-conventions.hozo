@@ -9,7 +9,7 @@ namespace hozo.language {
    * Hozo が仕様から求めるテストの言語非依存な規約（何を担保し、各段で誰が何を作り誰が何を書くか）。
    */
   @spec.contract
-  classify TestConventions of never {
+  export classify TestConventions of never {
     /**
      * 基本原則と段の対応（決定 REPO_ADR45、LANG_ADR39）。
      *

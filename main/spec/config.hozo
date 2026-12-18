@@ -7,7 +7,7 @@ namespace hozo.config {
    * hozoc 本体は特定言語を知らず、すべての出力は単位に並べるトランスパイラが担う。
    */
   @spec.contract
-  classify ConfigSpec of never {
+  export classify ConfigSpec of never {
     /**
      * `hozo.toml` の探索順とプロジェクトルート。
      *

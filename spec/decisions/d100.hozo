@@ -1,10 +1,10 @@
-// リポジトリ全体の決定の記録（100〜199 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（100〜199 番台）。名前空間 hozo.decisions.repo。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
-namespace hozo.decisions {
+namespace hozo.decisions.repo {
   /** リポジトリ全体の決定（100〜199 番台） */
-  classify Decision100 of never {
+  export classify Decision100 of never {
     /**
      * 言語と実装の事実のうち、検査できる約束（要求、検査の規則と診断、コマンドの振る舞い、プラグイン出力の約束）の持ち主は、各プロジェクトの `spec/` に置く Hozo の仕様（`.hozo`）とする。
      *

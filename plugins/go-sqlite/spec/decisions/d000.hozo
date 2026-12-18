@@ -1,10 +1,10 @@
-// 相乗りのプラグイン go-sqlite の決定の記録（1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 相乗りのプラグイン go-sqlite の決定の記録（1〜99 番台）。名前空間 hozo.decisions.go_sqlite。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
-namespace hozo.decisions {
+namespace hozo.decisions.go_sqlite {
   /** 相乗りのプラグイン go-sqlite の決定（1〜99 番台） */
-  classify Decision000 of never {
+  export classify Decision000 of never {
     /**
      * `go-sqlite` の型比較規則・型非依存の生成補助・`<状態>Table` 構成・行遷移の扱い・`@db.ref` 一意性を定める。
      *

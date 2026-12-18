@@ -9,7 +9,7 @@ namespace hozo.check {
    * 解析・解決・正規化で誤りがあるファイルでも構築できた部分に対して検査を行い、見つかる誤りをすべて報告する。
    */
   @spec.contract
-  classify CheckSpec of never {
+  export classify CheckSpec of never {
     /**
      * 状態の形・状態の分類・効果と `read` の宛先（決定 LANG_ADR195、LANG_ADR187、LANG_ADR259）。
      *
