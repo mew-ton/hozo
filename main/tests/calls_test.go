@@ -22,7 +22,7 @@ func TestCallsCorpusIR(t *testing.T) {
 	raw := decodeJSON(t, data)
 
 	t.Run("ir.md 版", func(t *testing.T) {
-		expectJSON(t, "Program.version", raw["version"], `"0.39"`)
+		expectJSON(t, "Program.version", raw["version"], `"0.40"`)
 	})
 
 	t.Run("ir.md op の Op.implicit、read の Read.implicit、効果の Effect.implicit", func(t *testing.T) {

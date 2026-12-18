@@ -368,7 +368,7 @@ func fakePlugin(t *testing.T, dir, name, lang, extra, result string, exit int, t
 	fakeplugin.Install(t, pluginDir)
 	write(t, filepath.Join(pluginDir, "response.json"), result)
 	write(t, filepath.Join(pluginDir, "exit"), string(rune('0'+exit)))
-	manifest := "name = \"" + name + "\"\nwasm = " + fakeplugin.WasmTOML + "\nprotocol = \"0.39\"\n" + extra
+	manifest := "name = \"" + name + "\"\nwasm = " + fakeplugin.WasmTOML + "\nprotocol = \"0.40\"\n" + extra
 	for _, tr := range transpilers {
 		manifest += "\n[[transpiler]]\nname = \"" + tr + "\"\nlanguage = \"" + lang + "\"\n"
 	}
@@ -554,7 +554,7 @@ func TestPluginAnswersPerOutput(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  fn f();\n}\nnamespace b {\n  fn g();\n}\n")
 	fakePlugin(t, dir, "chk", "go", "", `{"files":[{"path":"@DIR@/@T@.txt","content":"@NS@"}],"warnings":[]}`, 0)
-	m := "name = \"chk\"\nwasm = " + fakeplugin.WasmTOML + "\nprotocol = \"0.39\"\n" +
+	m := "name = \"chk\"\nwasm = " + fakeplugin.WasmTOML + "\nprotocol = \"0.40\"\n" +
 		"\n[[transpiler]]\nname = \"chk\"\nlanguage = \"go\"\n\n[[transpiler]]\nname = \"chk2\"\nlanguage = \"go\"\nrequires = [\"chk\"]\n"
 	write(t, filepath.Join(dir, "plugins", "chk", "hozo-plugin.toml"), m)
 
@@ -654,7 +654,7 @@ func (c *cancelAfterFirst) Err() error {
 // （name と language のほかの行: requires、seams など）を、トランスパイラの名前 → 行で。
 func manifest(t *testing.T, dir, name string, transpilers ...[2]string) {
 	t.Helper()
-	m := "name = \"" + name + "\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.39\"\n"
+	m := "name = \"" + name + "\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.40\"\n"
 	for _, tr := range transpilers {
 		lang := "go"
 		if strings.HasPrefix(tr[0], "ts") {
@@ -934,7 +934,7 @@ func TestDiscoveryEnvironmentComesFromCaller(t *testing.T) {
 	envDir, home := t.TempDir(), t.TempDir()
 	// env-t と home-t は、基底 t に相乗りする（一つの単位は、基底をちょうど一つ持つ）
 	manifest := func(name, transpiler string) string {
-		return "name = \"" + name + "\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.39\"\n\n[[transpiler]]\nname = \"" + transpiler + "\"\nlanguage = \"go\"\nrequires = [\"t\"]\n"
+		return "name = \"" + name + "\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.40\"\n\n[[transpiler]]\nname = \"" + transpiler + "\"\nlanguage = \"go\"\nrequires = [\"t\"]\n"
 	}
 	write(t, filepath.Join(envDir, "from-env", "hozo-plugin.toml"), manifest("from-env", "env-t"))
 	write(t, filepath.Join(envDir, "t", "hozo-plugin.toml"), "name = \n") // plugin_dirs の t が先なので読まない
@@ -983,13 +983,13 @@ func TestManifestDiagnosticsOfInstalledPlugins(t *testing.T) {
 	// 読めないマニフェストと name の違うマニフェストは、使っていなくても報告する
 	write(t, filepath.Join(dir, "hozo.toml"), pluginDirs+unit("a", "gen/a"))
 	write(t, filepath.Join(dir, "plugins", "broken", "hozo-plugin.toml"), "name = \n")
-	write(t, filepath.Join(dir, "plugins", "renamed", "hozo-plugin.toml"), "name = \"other\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.39\"\n")
+	write(t, filepath.Join(dir, "plugins", "renamed", "hozo-plugin.toml"), "name = \"other\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.40\"\n")
 	p = Load(dir, "", nil)
 	if got := strings.Join(codes(p.Diags), ","); got != "MAN_REQ3,MAN_REQ2" {
 		t.Fatalf("codes = %v, want [MAN_REQ3 MAN_REQ2]\n%s", got, text(p))
 	}
 	// なくした書き方 command のマニフェスト（MAN_REQ5）も、使っていなくても報告する。メッセージは、新しい書き方（wasm）を示す
-	write(t, filepath.Join(dir, "plugins", "legacy", "hozo-plugin.toml"), "name = \"legacy\"\ncommand = [\"go\", \"run\", \"example.com/legacy\"]\nwasm = \"plugin.wasm\"\nprotocol = \"0.39\"\n")
+	write(t, filepath.Join(dir, "plugins", "legacy", "hozo-plugin.toml"), "name = \"legacy\"\ncommand = [\"go\", \"run\", \"example.com/legacy\"]\nwasm = \"plugin.wasm\"\nprotocol = \"0.40\"\n")
 	p = Load(dir, "", nil)
 	if got := strings.Join(codes(p.Diags), ","); got != "MAN_REQ3,MAN_REQ5,MAN_REQ2" {
 		t.Fatalf("codes = %v, want [MAN_REQ3 MAN_REQ5 MAN_REQ2]\n%s", got, text(p))
@@ -1118,7 +1118,7 @@ func TestUninterpreted(t *testing.T) {
 func TestUnsupported(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "plugins", "t", "hozo-plugin.toml"),
-		"name = \"t\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.39\"\n\n[[transpiler]]\nname = \"t\"\nlanguage = \"go\"\nunsupported = [\"a.legacy\"]\n\n[[transpiler]]\nname = \"u\"\nlanguage = \"go\"\n")
+		"name = \"t\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.40\"\n\n[[transpiler]]\nname = \"t\"\nlanguage = \"go\"\nunsupported = [\"a.legacy\"]\n\n[[transpiler]]\nname = \"u\"\nlanguage = \"go\"\n")
 	// legacy は @hint: どのトランスパイラも解釈しないが、CFG_REQ19 は出ない（このテストが見るのは CFG_REQ2 だけ）
 	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  @hint decorator fn legacy();\n  @legacy fn f();\n}\n")
 	write(t, filepath.Join(dir, "b.hozo"), "namespace a {\n  @legacy fn g();\n}\n")
@@ -1842,6 +1842,66 @@ func TestProjectsUnits(t *testing.T) {
 	p = load(unit("a", "gen/a", "go"), "")
 	if got := strings.Join(located(p), ","); got != "CFG_REQ15@hozo.toml" {
 		t.Fatalf("located = %v, want [CFG_REQ15@hozo.toml]\n%s", got, text(p))
+	}
+}
+
+// TestVocabularyOwners は main/spec/config.hozo「型の置き場」（決定 LANG_ADR506）: 語彙を読むプラグインのディレクトリに hozo.toml が
+// あれば、その設定だけを読み、Program.vocabularyOwners に置く。namespaces は、その語彙が宣言する名前空間の単位の設定（持ち主の
+// 設定の順）で、out と dir は、読む側のルートからの相対パス。読む側の単位が使う語彙の型は、持ち主の、同じ基底の単位が出力していれば、
+// 読む側に単位がなくてよい。持ち主の設定に error があるか、プラグインのディレクトリが読む側のルートなら、持ち主として使わない。
+func TestVocabularyOwners(t *testing.T) {
+	top := t.TempDir()
+	dir := filepath.Join(top, "app")
+	manifest(t, top, "kit", [2]string{"go", ""}, [2]string{"go-b", ""})
+	vocabulary := func(name, units string) {
+		write(t, filepath.Join(top, "plugins", name, "hozo-plugin.toml"), "name = \""+name+"\"\nprotocol = \"0.40\"\nvocabulary = [\"v.hozo\"]\n")
+		write(t, filepath.Join(top, "plugins", name, "v.hozo"), "namespace "+name+" {\n  export model Thing { id: string; }\n}\nnamespace "+name+".inner {\n  export model Part { id: string; }\n}\n")
+		write(t, filepath.Join(top, "plugins", name, "own.hozo"), "namespace "+name+"own {\n  export model Kept { id: string; }\n}\n")
+		write(t, filepath.Join(top, "plugins", name, "hozo.toml"), "[hozo]\nsources = [\"own.hozo\"]\nplugin_dirs = [\"..\"]\nvocabularies = [\""+name+"\"]\n\n"+units)
+	}
+	vocabulary("owned", unit("owned", "out/first", "go-b")+unit("owned", "out/owned", "go")+unit("ownedown", "out/own", "go"))
+	// 単位の namespace がない（設定の error）
+	vocabulary("broken", "[[emit]]\ntranspilers = [\"go\"]\nout = \"gen\"\n")
+	load := func(vocabularies, spec string) *Project {
+		write(t, filepath.Join(dir, "hozo.toml"), "[hozo]\nplugin_dirs = [\"../plugins\"]\nvocabularies = ["+vocabularies+"]\n\n"+unit("a", "gen/a", "go"))
+		write(t, filepath.Join(dir, "a.hozo"), spec)
+		return LoadWith(Options{Root: dir, NoPlugins: true})
+	}
+	p := load(`"owned"`, "namespace a {\n  fn f(id: string): owned.Thing;\n  fn g(id: string): owned.inner.Part;\n}\n")
+	if len(p.Diags) != 0 {
+		t.Fatalf("diags:\n%s", text(p))
+	}
+	owners := p.Sema.Program.VocabularyOwners
+	if len(owners) != 1 || owners[0].Plugin != "owned" || owners[0].Dir != "../plugins/owned" {
+		t.Fatalf("Program.VocabularyOwners = %+v", owners)
+	}
+	// 語彙が宣言する名前空間だけ（持ち主の仕様の ownedown は入らない）。持ち主の設定の順
+	if len(owners[0].Namespaces) != 2 {
+		t.Errorf("VocabularyOwners[0].Namespaces のキーが owned と owned.inner の二つでない: %+v", owners[0].Namespaces)
+	}
+	confs := owners[0].Namespaces["owned"]
+	if len(confs) != 2 || confs[0].Base != "go-b" || confs[0].Out != "../plugins/owned/out/first" || confs[0].Dir != "../plugins/owned/out/first" ||
+		confs[1].Base != "go" || confs[1].Out != "../plugins/owned/out/owned" || confs[1].Dir != "../plugins/owned/out/owned" || int(confs[1].Index) != 2 {
+		t.Errorf("VocabularyOwners[0].Namespaces[owned] = %+v", confs)
+	}
+	if inner := owners[0].Namespaces["owned.inner"]; len(inner) != 2 || inner[1].Dir != "../plugins/owned/out/owned/inner" {
+		t.Errorf("VocabularyOwners[0].Namespaces[owned.inner] = %+v", inner)
+	}
+	// 持ち主の設定に error がある: 持ち主として使わず、読む側に単位がなければ CFG_REQ15
+	p = load(`"broken"`, "namespace a {\n  fn f(id: string): broken.Thing;\n}\n")
+	if got := strings.Join(located(p), ","); got != "CFG_REQ15@hozo.toml" {
+		t.Fatalf("located = %v, want [CFG_REQ15@hozo.toml]\n%s", got, text(p))
+	}
+	if len(p.Sema.Program.VocabularyOwners) != 0 {
+		t.Errorf("Program.VocabularyOwners = %+v（設定に error のある持ち主がある）", p.Sema.Program.VocabularyOwners)
+	}
+	// プラグインのディレクトリが、読む側のルート: 自分の単位が置き場
+	own := LoadWith(Options{Root: filepath.Join(top, "plugins", "owned"), NoPlugins: true})
+	if len(own.Diags) != 0 {
+		t.Fatalf("diags:\n%s", text(own))
+	}
+	if len(own.Sema.Program.VocabularyOwners) != 0 {
+		t.Errorf("Program.VocabularyOwners = %+v（読む側のルートのプラグインがある）", own.Sema.Program.VocabularyOwners)
 	}
 }
 

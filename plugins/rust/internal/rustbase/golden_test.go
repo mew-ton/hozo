@@ -90,6 +90,13 @@ var goldenFixtures = []struct {
 			{Dir: "base", Package: "hozo-base", SourceDir: "base/src"},
 			{Dir: "common", Package: "hozo-common", SourceDir: "common/src", Dependencies: []string{`hozo-base = { path = "../base" }`}},
 		}},
+	{name: "owners/app", req: "RUST_REQ2",
+		covers: "「モジュールとパス」の、語彙の持ち主の単位の出力（読む側に単位のない語彙の名前空間の型を、持ち主のプロジェクトの単位の出力のパスで指す: model のフィールド、op の引数と戻り値、型をそろえる clone、持ち主の分類の判定の関数と enum と述語の trait。語彙の宣言は、出力しない）",
+		root:   "app", others: map[string]string{"owners/plugins/common": "plugins/common"},
+		crates: []rusttest.Crate{
+			{Dir: "app", Package: "app", SourceDir: "app/src", Dependencies: []string{`hozo-common = { path = "../plugins/common" }`}},
+			{Dir: "plugins/common", Package: "hozo-common", SourceDir: "plugins/common/src"},
+		}},
 }
 
 // runFixtures は、要求のケース req の入力を走らせる: req を持つ入力は、ゴールデンとの比較と、コンパイルと、あれば振る舞いのテスト。
