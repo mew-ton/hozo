@@ -1,8 +1,4 @@
-// Package clivocab は、語彙 cliの、言語に依らない使い方の検査。
-//
-// 仕様（ir.Program）の、すべての名前空間の、`@cli.command` の付いた op（コマンドの op）と、その入力の model を読み、語彙 cli の使い方の決まり
-// （CLI_REQ*）に反したものを、診断で返す。読むのは、仕様だけ: 単位にも、言語にも、
-// 依らない。語彙のプラグイン cli（plugins/cli）は、ここの診断を、そのまま返す。
+// Package clivocab は語彙 cli の言語非依存な仕様検査（CLI_REQ*）を行う。
 package clivocab
 
 import (
@@ -14,10 +10,10 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
-// Namespace は、この語彙の名前空間（マニフェストの [read] の namespaces。plugins/cli/hozo-plugin.toml）。
+// Namespace は語彙 cli の名前空間。
 const Namespace = "cli"
 
-// 診断のコード（断る要求 Requirement.CLI_REQ1〜CLI_REQ10 の名前）。
+// 診断コード（CLI_REQ1〜CLI_REQ10）。
 const (
 	CodeParams      = "CLI_REQ1"  // @cli.command の op の引数が、0 個でも model 一つでもない
 	CodeSource      = "CLI_REQ2"  // 入力の model のフィールドに値の出どころ（@cli.arg、@cli.flag、@cli.env）がない、または @cli.arg と @cli.flag の両方がある
@@ -31,7 +27,6 @@ const (
 	CodeDefaultType = "CLI_REQ10" // @cli.default のリテラルが、フィールドの型に渡せない
 )
 
-// 読むデコレータ。
 const (
 	cliCommand  = "cli.command"
 	cliArg      = "cli.arg"
@@ -41,8 +36,7 @@ const (
 	cliDefault  = "cli.default"
 )
 
-// Check は、仕様 p の、語彙 cli の使い方の誤りを、診断で返す。並びは、名前空間の順、その中は op の宣言順で、op ごとに、op の診断、
-// その入力の model の診断（初めて見た model だけ）の順。同じ仕様からは、同じ並びを返す。
+// Check は仕様 p の全名前空間から @cli.command とその入力 model を検査する。
 func Check(p *ir.Program) []plugin.Diagnostic {
 	c := &checker{p: p, models: map[string]bool{}, seen: map[string]bool{}}
 	for i := range p.Namespaces {
@@ -51,7 +45,6 @@ func Check(p *ir.Program) []plugin.Diagnostic {
 	return c.errs
 }
 
-// checker は、一つの仕様の検査の状態。
 type checker struct {
 	p      *ir.Program
 	models map[string]bool // 確かめた入力の model（同じ model を使う op が複数でも、一度だけ確かめる）
@@ -69,7 +62,7 @@ func (c *checker) errorf(code, at, format string, args ...any) {
 	c.errs = append(c.errs, d)
 }
 
-// namespace は、名前空間 ns の、コマンドの op（宣言順）を確かめる。コマンドの名前の重なり（CLI_REQ5）は、この名前空間の中で比べる。
+// namespace は名前空間内のコマンド op を検査する（コマンド名重複 CLI_REQ5 は名前空間内）。
 func (c *checker) namespace(ns *ir.Namespace) {
 	taken := map[string]string{} // コマンド名 → 先に使った op
 	for _, d := range ns.Decls {
@@ -82,18 +75,15 @@ func (c *checker) namespace(ns *ir.Namespace) {
 			continue
 		}
 		name, _ := stringArg(app, "name")
-		// CLI_REQ6
 		if !op.Exported {
 			c.errorf(CodeExport, op.Name, "op %s に @%s が付いているが、export がない（コマンドの op は、名前空間の外から呼ばれる入口。サブコマンドを黙って飛ばすことはしない）",
 				op.Name, cliCommand)
 		}
-		// CLI_REQ5: コマンド名
 		if prev, dup := taken[name]; dup {
 			c.errorf(CodeDuplicate, op.Name, "コマンド名 %q が重複している: op %s と op %s", name, prev, op.Name)
 		} else {
 			taken[name] = op.Name
 		}
-		// CLI_REQ1
 		var decl *ir.Model
 		switch len(op.Params) {
 		case 0:
@@ -114,8 +104,7 @@ func (c *checker) namespace(ns *ir.Namespace) {
 	}
 }
 
-// model は、入力の model decl を確かめる: CLI_REQ2、CLI_REQ3、CLI_REQ5 のフラグ名、CLI_REQ8〜CLI_REQ10（フィールドの順）と、CLI_REQ7、
-// CLI_REQ4（位置）。位置は model。同じ model は、一度だけ確かめる。
+// model は入力 model を一度だけ検査する（CLI_REQ2〜5 / CLI_REQ7〜10）。
 func (c *checker) model(decl *ir.Model) {
 	if c.models[decl.Name] {
 		return
@@ -130,7 +119,6 @@ func (c *checker) model(decl *ir.Model) {
 		env := application(fd.Decorators, cliEnv)
 		required := application(fd.Decorators, cliRequired)
 		def := application(fd.Decorators, cliDefault)
-		// CLI_REQ2
 		if arg == nil && flag == nil && env == nil {
 			also := ""
 			if required != nil || def != nil {
@@ -142,7 +130,6 @@ func (c *checker) model(decl *ir.Model) {
 		if arg != nil && flag != nil {
 			c.errorf(CodeSource, decl.Name, "入力の model %s のフィールド %s が、@%s と @%s の両方を持つ（位置引数か、フラグか、どちらか一つ）", decl.Name, fd.Name, cliArg, cliFlag)
 		}
-		// CLI_REQ5: フラグ名
 		if flag != nil {
 			name := nameArg(flag, fd.Name)
 			if prev, dup := flags[name]; dup {
@@ -151,11 +138,9 @@ func (c *checker) model(decl *ir.Model) {
 				flags[name] = fd.Name
 			}
 		}
-		// CLI_REQ9
 		if required != nil && def != nil {
 			c.errorf(CodeBoth, decl.Name, "入力の model %s のフィールド %s が、@%s と @%s の両方を持つ（値が与えられなかったときの扱いは、どちらか一つ）", decl.Name, fd.Name, cliRequired, cliDefault)
 		}
-		// CLI_REQ3、CLI_REQ8、CLI_REQ10: 型についての決まり
 		s, accepted := c.checkType(decl, fd, arg != nil)
 		if arg != nil {
 			position, _ := intArg(arg, "position")
@@ -179,15 +164,13 @@ func (c *checker) model(decl *ir.Model) {
 	c.checkPositions(decl, args)
 }
 
-// placed は、@cli.arg の付いたフィールドと、その位置。array は、受け付けた型が array か（残りの位置引数をすべて受け取る）。
 type placed struct {
 	field    string
 	position int64
 	array    bool
 }
 
-// checkPositions は CLI_REQ7 と CLI_REQ4: @cli.arg の位置は、1 から、重なりも抜けもなく続く。array の @cli.arg は、いちばん後ろの
-// 位置の一つだけ。
+// checkPositions は @cli.arg の位置連番（CLI_REQ7）と末尾配列制約（CLI_REQ4）を検査する。
 func (c *checker) checkPositions(decl *ir.Model, args []placed) {
 	taken := map[int64]string{} // 位置 → 先に使ったフィールド
 	var last int64
@@ -214,7 +197,6 @@ func (c *checker) checkPositions(decl *ir.Model, args []placed) {
 	if len(missing) > 0 {
 		c.errorf(CodePosition, decl.Name, "入力の model %s の @%s の位置が、1 から %d まで続いていない: 位置 %s がない", decl.Name, cliArg, last, strings.Join(missing, "、"))
 	}
-	// CLI_REQ4
 	for _, a := range args {
 		if a.array && a.position >= 1 && a.position != last {
 			c.errorf(CodeArrayArg, decl.Name, "入力の model %s の array の @%s(%d) のフィールド %s が、いちばん後ろの位置（%d）でない（array は、残りの位置引数をすべて受け取るので、いちばん後ろの一つだけ）",
@@ -223,17 +205,15 @@ func (c *checker) checkPositions(decl *ir.Model, args []placed) {
 	}
 }
 
-// shape は、受け付けたフィールドの型の形。
 type shape struct {
 	core     ir.CoreName // 値（array なら要素）の、元の核の型: string / boolean / int / float
 	array    bool        // string（か string の scalar）の array。@cli.arg だけ
 	optional bool        // 型が省略可能
 }
 
-// acceptedTypes は、受け付ける型の一覧（CLI_REQ3 のメッセージ用）。
 const acceptedTypes = "string / boolean / int / float、元がこれらの scalar、その省略可能、@cli.arg に限り string の array"
 
-// checkType は、フィールド fd の型を確かめる（CLI_REQ3）。arg は、@cli.arg が付いているか。受け付けなければ CLI_REQ3 を報告して false。
+// checkType はフィールド型が受け付け可能か検査する（CLI_REQ3）。
 func (c *checker) checkType(decl *ir.Model, fd *ir.Field, arg bool) (shape, bool) {
 	reject := func(reason string) (shape, bool) {
 		c.errorf(CodeFieldType, decl.Name, "入力の model %s のフィールド %s の型 %s は受け付けられない: %s（受け付けるのは、%s）",
@@ -270,8 +250,7 @@ func (c *checker) checkType(decl *ir.Model, fd *ir.Field, arg bool) (shape, bool
 	return s, true
 }
 
-// checkDefault は CLI_REQ10: @cli.default（適用 def）のリテラルが、フィールドの型（scalar は元の核の型）に渡せること
-// （整数のリテラルは float にも渡せる。array のフィールドに渡せるリテラルはない）。
+// checkDefault は @cli.default のリテラルがフィールド型に渡せるか検査する（CLI_REQ10。整数は float 可、array 不可）。
 func (c *checker) checkDefault(decl *ir.Model, fd *ir.Field, def *ir.Application, s shape) {
 	lit := literalArg(def, "value")
 	if lit == nil {
@@ -296,7 +275,6 @@ func (c *checker) checkDefault(decl *ir.Model, fd *ir.Field, def *ir.Application
 	}
 }
 
-// coreOf は、型 t の元の核の型（scalar は、その継承を辿る）。string / boolean / int / float を元に持たなければ false。
 func (c *checker) coreOf(t ir.Type) (ir.CoreName, bool) {
 	for depth := 0; depth < 64; depth++ {
 		switch x := t.(type) {
@@ -319,7 +297,6 @@ func (c *checker) coreOf(t ir.Type) (ir.CoreName, bool) {
 	return nil, false
 }
 
-// display は、メッセージに書く、型（綴り）。
 func display(t ir.Type) string {
 	if t == nil {
 		return ""
@@ -327,7 +304,6 @@ func display(t ir.Type) string {
 	return ir.Text(t)
 }
 
-// application は、apps のうち、デコレータ decorator（FQN）の適用。なければ nil。名前付きデコレータは展開済み。
 func application(apps []ir.Application, decorator string) *ir.Application {
 	for i := range apps {
 		if apps[i].Decorator == decorator {
@@ -337,7 +313,6 @@ func application(apps []ir.Application, decorator string) *ir.Application {
 	return nil
 }
 
-// literalArg は、適用 app の引数 param のリテラル。なければ nil。
 func literalArg(app *ir.Application, param string) ir.Literal {
 	for _, a := range app.Args {
 		if a.Param == param {
@@ -349,19 +324,16 @@ func literalArg(app *ir.Application, param string) ir.Literal {
 	return nil
 }
 
-// stringArg は、適用 app の引数 param の文字列のリテラル。
 func stringArg(app *ir.Application, param string) (string, bool) {
 	s, ok := literalArg(app, param).(ir.StringLiteral)
 	return s.Value, ok
 }
 
-// intArg は、適用 app の引数 param の整数のリテラル。
 func intArg(app *ir.Application, param string) (int64, bool) {
 	n, ok := literalArg(app, param).(ir.IntLiteral)
 	return n.Value, ok
 }
 
-// nameArg は、名前を取るデコレータ（@cli.flag、@cli.env）の適用 app の名前: 引数 name。省いていれば、フィールドの名前。
 func nameArg(app *ir.Application, fieldName string) string {
 	if name, ok := stringArg(app, "name"); ok {
 		return name

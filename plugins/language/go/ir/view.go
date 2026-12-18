@@ -2,9 +2,6 @@ package ir
 
 import "strings"
 
-// このファイルは、その名前空間から見た IR（View）を、引く関数と、まとめた形（Spec と OutputView）への分け方、合わせ方。
-
-// Entry は、op fqn の Entry。なければ nil。
 func (v *View) Entry(fqn string) *Entry {
 	for i := range v.Entries {
 		if v.Entries[i].Op == fqn {
@@ -14,7 +11,7 @@ func (v *View) Entry(fqn string) *Entry {
 	return nil
 }
 
-// Signature は op の FQN から viewer から見た関数の型を引く。なければ nil。戻り値は、写しを指す。
+// Signature は viewer から見た op の ViewedSignature の写しを返す。なければ nil。
 func (v *View) Signature(op string) *ViewedSignature {
 	if v == nil {
 		return nil
@@ -25,8 +22,7 @@ func (v *View) Signature(op string) *ViewedSignature {
 	return nil
 }
 
-// InUnit は、FQN fqn が viewer の名前空間の宣言で、この View の単位の対象か:
-// 宣言の Span.File が Files にある。viewer の宣言でなければ false。
+// InUnit は fqn が viewer 名前空間に属し、かつ Files に含まれる宣言か返す。
 func (v *View) InUnit(fqn string) bool {
 	if v == nil {
 		return false
@@ -50,9 +46,7 @@ func (v *View) InUnit(fqn string) bool {
 	return false
 }
 
-// Split は、View v を、出力に依らない部分と、出力ごとの部分に分ける。Synthesized は、viewer の
-// Namespace.Decls の末尾に並ぶ、ops の params が合成した model（FQN が `<viewer>.<op 名>$<パス>`）で、Spec の Program は、それを除いたもの
-// （v.Program は、変えない）。同じ仕様の View の Spec は、どれも、同じ中身になる。
+// Split は View を出力非依存の Spec と出力固有の OutputView（合成 model 群）に分ける（v.Program は変更しない）。
 func (v *View) Split() (*Spec, *OutputView) {
 	spec := &Spec{Version: v.Version, Namespaces: v.Namespaces, Program: v.Program}
 	out := &OutputView{Viewer: v.Viewer, Config: v.Config, Files: v.Files, Synthesized: []Decl{}, Entries: v.Entries, Ops: v.Ops}
@@ -63,8 +57,7 @@ func (v *View) Split() (*Spec, *OutputView) {
 		}
 		n := len(ns.Decls)
 		for n > 0 {
-			// ops の params が合成した model の FQN は、`<viewer>.<op 名>$<パス>`。
-			// その場で書いた model（SynthesizedFrom を持つが、名前に `$` がない）は、仕様のもの
+			// ops の params が合成した model は名前に `$` を持つ（インライン model は `$` を持たず仕様の一部）
 			m, isModel := ns.Decls[n-1].(Model)
 			if !isModel || m.SynthesizedFrom == nil || !strings.Contains(m.Name, "$") {
 				break
@@ -82,9 +75,7 @@ func (v *View) Split() (*Spec, *OutputView) {
 	return spec, out
 }
 
-// View は、Spec s と、出力ごとの部分 o を合わせた View: Program は、s.Program の、
-// viewer の Namespace.Decls の末尾に、o.Synthesized を足したもの。s.Program は、変えない（名前空間の並びを写して、viewer の
-// ものだけを差し替える）。
+// View は Spec と OutputView を結合した View を返す（s.Program は変更しない）。
 func (s *Spec) View(o *OutputView) *View {
 	v := &View{Version: s.Version, Viewer: o.Viewer, Config: o.Config, Files: o.Files, Namespaces: s.Namespaces,
 		Program: s.Program, Entries: o.Entries, Ops: o.Ops}
@@ -100,12 +91,10 @@ func (s *Spec) View(o *OutputView) *View {
 	return v
 }
 
-// Signature は、viewer から見た関数の型 s の、Signature の部分（params と bound を除いたもの）。
 func (s ViewedSignature) Signature() Signature {
 	return Signature{Exceptions: s.Exceptions, Effects: s.Effects, Relations: s.Relations, SuccessEffects: s.SuccessEffects, Reads: s.Reads, Pure: s.Pure}
 }
 
-// Viewed は、関数の型 sig に、viewer から見た引数 params と、取り除いた位置 bound を足した ViewedSignature。
 func Viewed(sig Signature, params []OpParam, bound []BoundPosition) ViewedSignature {
 	return ViewedSignature{Exceptions: sig.Exceptions, Effects: sig.Effects, Relations: sig.Relations, SuccessEffects: sig.SuccessEffects,
 		Reads: sig.Reads, Pure: sig.Pure, Params: params, Bound: bound}

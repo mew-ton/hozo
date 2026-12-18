@@ -1,9 +1,6 @@
 package ir
 
-// このファイルは、宣言（状態、効果、分類、デコレータ、op）の、決まった名前と、読む補助。
-
-// 標準の分類のケース名。基底の状態の組み込みの分類は、これを状態に当てたもの。
-// 名前は、形ごとに違う: list は Empty / HasItems、nullable は None / Some。
+// 標準の分類（および状態の組み込み分類）のケース名。
 const (
 	CaseEmpty    = "Empty"
 	CaseHasItems = "HasItems"
@@ -11,17 +8,15 @@ const (
 	CaseSome     = "Some"
 )
 
-// 標準の分類の名前。Match.Classify に、FQN の代わりに置く。
+// 標準の分類の名前（Match.Classify に FQN の代わりに置く）。
 const (
 	ClassifyList     = "list"
 	ClassifyNullable = "nullable"
 )
 
-// IsStandardClassify は name が標準の分類の名前（"list" か "nullable"）か。
 func IsStandardClassify(name string) bool { return name == ClassifyList || name == ClassifyNullable }
 
-// StandardCases は、標準の分類 name（"list" か "nullable"）のケース名の列: 値や要素がない側、ある側の順
-// （list は Empty、HasItems。nullable は None、Some）。標準の分類の名前でなければ nil。毎回新しい列を返す。
+// StandardCases は標準の分類 name のケース名（ない側、ある側の順）の新しいスライスを返す。
 func StandardCases(name string) []string {
 	switch name {
 	case ClassifyList:
@@ -32,8 +27,7 @@ func StandardCases(name string) []string {
 	return nil
 }
 
-// ShapeOf は状態の型から形と要素を決める: 最も外側が array なら list、
-// optional なら nullable、それ以外は single。list と nullable の要素は of、single は型そのもの。
+// ShapeOf は状態の型から StateShape と要素型を返す。
 func ShapeOf(t Type) (StateShape, Type) {
 	switch x := t.(type) {
 	case ArrayType:
@@ -44,21 +38,15 @@ func ShapeOf(t Type) (StateShape, Type) {
 	return StateSingle, t
 }
 
-// HasBuiltinClassify は、この形の状態が組み込みの分類を持つか（list と nullable）。
-// single は常に一列なので持たない。
+// HasBuiltinClassify は組み込み分類を持つ状態の形（list / nullable）か。
 func HasBuiltinClassify(s StateShape) bool { return s == StateList || s == StateNullable }
 
-// BuiltinCases は、この形の状態の、組み込みの分類のケース名の列（[StandardCases] と同じ順）。組み込みの分類を
-// 持たない形（single）なら nil。
 func BuiltinCases(s StateShape) []string { return StandardCases(Text(s)) }
 
-// AnyCase は `any`（どのケースでも）を表す CaseSet。
 func AnyCase() CaseSet { return AnyCases{} }
 
-// Cases はケース名の列の CaseSet。
 func Cases(names ...string) CaseSet { return ListedCases{Cases: names} }
 
-// CaseNames は、ケースの集まり s の、ケース名の列と、どのケースでも（any）か。any なら、列は nil。
 func CaseNames(s CaseSet) (names []string, any bool) {
 	switch x := s.(type) {
 	case AnyCases:
@@ -69,17 +57,14 @@ func CaseNames(s CaseSet) (names []string, any bool) {
 	return nil, false
 }
 
-// IsSubjectless は、対象のない分類（`classify C of never`）か。
 func (c *Classify) IsSubjectless() bool { return c.DecidedBy == DecidedNone }
 
-// IsExceptionClass は、例外の分類（`classify C of any exception`）か。
 func (c *Classify) IsExceptionClass() bool {
 	_, ok := c.Subject.(ExceptionSubject)
 	return ok
 }
 
-// CaseOfException は、例外の分類 c で、例外 x（FQN）が当たるケースの名前: x を並べたケース。なければ、残りのケース
-// （`any exception as else`）。それもなければ ok が false。
+// CaseOfException は例外の分類 c で例外 x が当たるケース名（なければ else ケース）を返す。
 func (c *Classify) CaseOfException(x string) (name string, ok bool) {
 	rest := ""
 	for _, cs := range c.Cases {
@@ -95,8 +80,7 @@ func (c *Classify) CaseOfException(x string) (name string, ok bool) {
 	return rest, rest != ""
 }
 
-// SubjectType は値の分類と op の分類の対象の型（op の分類ならその op の returns）。
-// 状態の分類か、対象が決まっていなければ nil。
+// SubjectType は値の分類・op の分類の対象の型を返す（状態の分類や未定なら nil）。
 func (c *Classify) SubjectType() Type {
 	switch s := c.Subject.(type) {
 	case TypeSubject:
@@ -107,13 +91,11 @@ func (c *Classify) SubjectType() Type {
 	return nil
 }
 
-// SubjectOp は op の分類の対象の op の FQN。op の分類でなければ ok が false。
 func (c *Classify) SubjectOp() (op string, ok bool) {
 	s, ok := c.Subject.(OpSubject)
 	return s.Op, ok
 }
 
-// Case はケースを名前で引く。なければ nil。
 func (c *Classify) Case(name string) *ClassifyCase {
 	for i := range c.Cases {
 		if c.Cases[i].Name == name {
@@ -123,7 +105,6 @@ func (c *Classify) Case(name string) *ClassifyCase {
 	return nil
 }
 
-// ElseCase は残りのケース（`対象 as else`）。なければ nil。
 func (c *Classify) ElseCase() *ClassifyCase {
 	for i := range c.Cases {
 		if c.Cases[i].IsElse() {
@@ -133,13 +114,11 @@ func (c *Classify) ElseCase() *ClassifyCase {
 	return nil
 }
 
-// SubjectStates は状態の分類の対象の基底の状態の FQN。値の分類か op の分類なら ok が false。
 func (c *Classify) SubjectStates() (states []string, ok bool) {
 	s, ok := c.Subject.(StatesSubject)
 	return s.States, ok
 }
 
-// IsElse は、残りのケース（`対象 as else`）か。
 func (c ClassifyCase) IsElse() bool {
 	for _, as := range c.As {
 		if as.By == NarrowElse {
@@ -149,8 +128,7 @@ func (c ClassifyCase) IsElse() bool {
 	return false
 }
 
-// Matches は、分類 c のケースが、この絞りに合うか。分類の名前なら、その分類。
-// 対象の型なら、値の分類で、対象の型が、その型と等しいもの。絞りがなければ、どの分類でも。
+// Matches は分類 c のケースがこの絞り（CaseKind）に適合するか返す。
 func (k CaseKind) Matches(c *Classify) bool {
 	if c == nil {
 		return false
@@ -165,16 +143,12 @@ func (k CaseKind) Matches(c *Classify) bool {
 	return true
 }
 
-// DirectReads は葉の op が直に読むもの: Reads の後ろに Carried.Reads を並べ、重複を最初の出現に寄せたもの。
-// 配線の op が読むものは、本体が行き着くものを含む
-// Signature.Reads にあり、これでは求まらない。直に読む状態は [Program.ReadStates] で求める。
+// DirectReads は Reads に Carried.Reads を続けた重複なしの列を返す（配線全体は Signature.Reads）。
 func (o *Op) DirectReads() []ReadRef { return mergeUnique(o.Reads, o.Carried.Reads) }
 
-// DirectEffects は葉の op が直に持つ効果: Effects の後ろに Carried.Effects を並べ、重複を最初の出現に寄せたもの。
-// 配線の op の効果は Signature.Effects にある。デコレータの halts の効果は含まない。
+// DirectEffects は Effects に Carried.Effects を続けた重複なしの列を返す（halts は含まない）。
 func (o *Op) DirectEffects() []EffectRef { return mergeUnique(o.Effects, o.Carried.Effects) }
 
-// mergeUnique は二つの列を順に並べ、重複を最初の出現に寄せる。
 func mergeUnique[T comparable](a, b []T) []T {
 	var out []T
 	seen := map[T]bool{}

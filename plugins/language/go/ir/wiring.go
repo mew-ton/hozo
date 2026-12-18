@@ -1,12 +1,6 @@
 package ir
 
-// このファイルは、配線（文、式、呼び出し、match）を、辿る関数と、読む補助。
-
-// WalkStatements は、文を、辿る順に、fn に渡す: 書いた順で、中のブロックにも入る。
-// for は、文そのものの後に、ブロックの文を上から。disjoint は、文そのものの後に、アームを書いた順に、アームの中の文を上から。
-// try は、文そのものの後に、try のブロックの文、catch のブロックの文の順。match（文の式の match。値を返すアームの値の式の match も）は、
-// 文そのものの後に、アームを書いた順に、アームのブロックの文を上から。値を返すアームのブロックの値の式は、ブロックの最後の文として、
-// [ArmValueStmt] で渡す。
+// WalkStatements は配線の文を記述順に走査する（ブロック内に入り、値アームの式は末尾の ArmValueStmt として渡す）。
 func WalkStatements(stmts []Statement, fn func(st Statement)) {
 	for _, st := range stmts {
 		fn(st)
@@ -31,8 +25,7 @@ func WalkStatements(stmts []Statement, fn func(st Statement)) {
 	}
 }
 
-// ArmValueStmt は、値を返す match のアームのブロックの、値の式（BlockBody.value）を、
-// 辿るときに、ブロックの最後の文として渡すためのもの。IR の文ではない（JSON には、出てこない）。Span は、そのアームの位置。
+// ArmValueStmt は値アームの BlockBody.Value を走査時に文として扱うための疑似文（JSON には現れない）。
 type ArmValueStmt struct {
 	Expr Expr
 	Span Span
@@ -40,14 +33,12 @@ type ArmValueStmt struct {
 
 func (ArmValueStmt) isStatement() {}
 
-// ArmBlock は、match のアームのブロック一つ（StatementArmBlocks の要素）: Match は、そのアームを持つ match、Arm は、アームの番号。
 type ArmBlock struct {
 	Match *Match
 	Arm   int
 	Body  BlockBody
 }
 
-// ValueStmt は、ブロックの値の式を、[ArmValueStmt] にしたもの。値の式がなければ ok は偽。
 func (b ArmBlock) ValueStmt() (Statement, bool) {
 	if b.Body.Value == nil {
 		return nil, false
@@ -55,8 +46,7 @@ func (b ArmBlock) ValueStmt() (Statement, bool) {
 	return ArmValueStmt{Expr: b.Body.Value, Span: b.Match.Arms[b.Arm].Span}, true
 }
 
-// StatementArmBlocks は、文の式（StatementExpr）が match なら、そのアームのうち、本体がブロックのもの（アームの順）。
-// 中のブロックの中の match のアームは、含まない（辿る側が、中の文で、もう一度呼ぶ）。
+// StatementArmBlocks は文の式が match のときブロック本体を持つアームを返す（入れ子内は含まない）。
 func StatementArmBlocks(st Statement) []ArmBlock {
 	e, ok := StatementExpr(st)
 	if !ok {
@@ -76,8 +66,7 @@ func StatementArmBlocks(st Statement) []ArmBlock {
 	return out
 }
 
-// StatementExpr は、文の式。式を持たない文（空の val、disjoint、for、try、throw）は ok が偽。
-// 呼び出しの文と match の文は、その呼び出しと match を、式にして返す。[ArmValueStmt] は、その式。
+// StatementExpr は文が持つ式を返す（空 val / disjoint / for / try / throw は false）。
 func StatementExpr(st Statement) (expr Expr, ok bool) {
 	switch s := st.(type) {
 	case ValStmt:
@@ -98,10 +87,9 @@ func StatementExpr(st Statement) (expr Expr, ok bool) {
 	return nil, false
 }
 
-// DirectEffectParam は、直に呼ぶ組み込みの効果の、値を取る操作の引数名。
+// DirectEffectParam は直接呼び出す組み込み効果の引数名。
 const DirectEffectParam = "value"
 
-// CalledOp は呼び出し先が op なら、その FQN。read か効果の呼び出し（と、解決できなかった呼び出し）なら ""。
 func (c Call) CalledOp() string {
 	if o, ok := c.Callee.(OpCallee); ok {
 		return o.Op
@@ -109,22 +97,17 @@ func (c Call) CalledOp() string {
 	return ""
 }
 
-// String は "proceed"。
 func (ProceedCallee) String() string { return "proceed" }
 
-// IsProceed は、呼び出しが 包んだ関数の呼び出し か。
 func (c Call) IsProceed() bool {
 	_, ok := c.Callee.(ProceedCallee)
 	return ok
 }
 
-// String は op の FQN。
 func (c OpCallee) String() string { return c.Op }
 
-// String は read の宣言の FQN。
 func (c ReadCallee) String() string { return c.Read }
 
-// String は効果の表示（[EffectRef] の String）。
 func (c EffectCallee) String() string {
 	if c.Effect == nil {
 		return ""
@@ -132,7 +115,6 @@ func (c EffectCallee) String() string {
 	return Text(c.Effect)
 }
 
-// SubjectAtom は値を対象にした match の対象の Atom。状態の分類での match なら nil。
 func (m Match) SubjectAtom() Atom {
 	if s, ok := m.Subject.(ValueSubject); ok {
 		return s.Atom
@@ -140,10 +122,9 @@ func (m Match) SubjectAtom() Atom {
 	return nil
 }
 
-// Builtin は標準の分類での match（`by list` / `by nullable`）か。
 func (m Match) Builtin() bool { return IsStandardClassify(m.Classify) }
 
-// SubjectState は、対象が状態そのもの（[StateAtom] でパスが空。`match token by nullable`）なら、その状態の FQN。
+// SubjectState は対象が状態そのもの（パス空の StateAtom）ならその状態 FQN を返す。
 func (m Match) SubjectState() (state string, ok bool) {
 	a, ok := m.SubjectAtom().(StateAtom)
 	if !ok || len(a.Path) > 0 {

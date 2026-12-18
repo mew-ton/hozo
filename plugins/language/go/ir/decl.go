@@ -2,10 +2,9 @@ package ir
 
 import "fmt"
 
-// このファイルは、宣言（union Decl のアーム）を、Program から引く口。Program の宣言は、値（Model、Op など）で、ポインタではない
-// （union Decl）。取り出した宣言は、写し: 書き換えても、Program には、反映しない。
+// Program 内の宣言は値保持（union Decl）のため、取り出した値の書き換えは Replace で戻す。
 
-// Base は、宣言 d の、すべての宣言に共通の部分（名前、説明、デコレータ、位置、読んだ相手のプロジェクト）。
+// Base は宣言の共通フィールドを返す。
 func Base(d Decl) DeclBase {
 	switch x := d.(type) {
 	case Model:
@@ -34,7 +33,6 @@ func Base(d Decl) DeclBase {
 	panic(fmt.Sprintf("ir: 宣言でない値 %T（宣言は、値で持つ。ポインタは、入れない）", d))
 }
 
-// NameOf は、宣言 d の FQN。
 func NameOf(d Decl) string {
 	switch x := d.(type) {
 	case Model:
@@ -63,7 +61,7 @@ func NameOf(d Decl) string {
 	panic(fmt.Sprintf("ir: 宣言でない値 %T（宣言は、値で持つ。ポインタは、入れない）", d))
 }
 
-// As は、宣言 d が、種類 T（Model、Op など）なら、その写しへのポインタと true。そうでなければ（d が nil でも）nil と false。
+// As は宣言 d が種類 T なら、その写しへのポインタを返す。
 func As[T Decl](d Decl) (*T, bool) {
 	if v, ok := d.(T); ok {
 		return &v, true
@@ -71,13 +69,13 @@ func As[T Decl](d Decl) (*T, bool) {
 	return nil, false
 }
 
-// Must は、宣言 d（種類 T）の、写しへのポインタ。種類が違えば、panic する。
+// Must は宣言 d が種類 T の写しへのポインタを返す（不一致なら panic）。
 func Must[T Decl](d Decl) *T {
 	v := d.(T)
 	return &v
 }
 
-// Lookup は FQN の宣言を引く。なければ nil。戻り値は、値（Model、Op など）。
+// Lookup は FQN の宣言（値）を引く。なければ nil。
 func (p *Program) Lookup(fqn string) Decl {
 	if p == nil {
 		return nil
@@ -92,8 +90,7 @@ func (p *Program) Lookup(fqn string) Decl {
 	return nil
 }
 
-// Namespace は FQN の名前空間を引く。グローバルは ""。
-// なければ nil。戻り値は Namespaces の要素を指す。
+// Namespace は FQN の名前空間へのポインタを返す（グローバルは ""）。
 func (p *Program) Namespace(fqn string) *Namespace {
 	if p == nil {
 		return nil
@@ -106,8 +103,7 @@ func (p *Program) Namespace(fqn string) *Namespace {
 	return nil
 }
 
-// IndexOf は、型 t が、インデックスの modelへの ref なら、そのインデックス。
-// そうでなければ nil（optional、array、case の中は見ない: 見るのは、その型そのもの）。
+// IndexOf は型 t 自身がインデックス model への ref ならその ModelIndex を返す（optional / array / case 内は辿らない）。
 func (p *Program) IndexOf(t Type) *ModelIndex {
 	r, ok := t.(RefType)
 	if !ok {
@@ -119,8 +115,7 @@ func (p *Program) IndexOf(t Type) *ModelIndex {
 	return nil
 }
 
-// Replace は、Program の、d と同じ FQN の宣言を、d に置き換える。その FQN の宣言がなければ、何もせず、false。
-// 取り出した宣言（写し）に書いたことを、Program に反映するには、これで戻す。
+// Replace は d と同じ FQN の宣言を置き換える。
 func (p *Program) Replace(d Decl) bool {
 	name := NameOf(d)
 	for i := range p.Namespaces {
@@ -134,9 +129,7 @@ func (p *Program) Replace(d Decl) bool {
 	return false
 }
 
-// ShapeFields は、例外 e の形のフィールド: 形（Exception.shape）を持てば、その model の
-// フィールド。形と本体を省いた例外なら、引数を、同じ名前と型のフィールドにしたもの。値を運ばない例外なら、空。
-// 受けた側が読む値と、通信に載る値（HTTP_REQ5）は、この形。
+// ShapeFields は例外 e の形のフィールド列を返す（shape があればその model、なければ引数をフィールド化したもの。HTTP_REQ5）。
 func (p *Program) ShapeFields(e *Exception) []Field {
 	if e.Shape != nil {
 		if m, ok := As[Model](p.Lookup(*e.Shape)); ok {

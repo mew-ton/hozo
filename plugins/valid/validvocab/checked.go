@@ -2,14 +2,7 @@ package validvocab
 
 import "github.com/mew-ton/hozo/plugins/language/go/ir"
 
-// このファイルは、確かめる型の規則の写し。規則の文は、そちらを読む。制約を確かめるコードを
-// 出すトランスパイラ（go-valid と、govalid.HasValidate を通して go-http、go-cli。rust-valid）は、規則を自分で計算せず、ここを使う。
-
-// Checked は、プログラム p の scalar、model、union（arms）のうち、確かめる型（Check.Targets）の FQN の集合。コードに特有の点:
-//   - 「`@valid.*`」は Applied で見る。フィールドの型は Through で通して見る。
-//   - 同じ FQN の宣言が二度あれば、最初のものだけを見る。
-//   - View が見る側のために合成した model は、synthesizedFrom が op の FQN であることで見分ける。
-//   - p が nil なら、空。
+// Checked は検証が必要な scalar / model / union（arms）の FQN 集合を不動点計算で求める。
 func Checked(p *ir.Program) map[string]bool {
 	has := map[string]bool{}
 	if p == nil {
@@ -29,7 +22,7 @@ func Checked(p *ir.Program) map[string]bool {
 			order = append(order, d)
 		}
 	}
-	// 1 と 3: 自分に付いた制約で決まるもの
+	// 自身に直接付いた制約
 	for _, d := range order {
 		switch x := d.(type) {
 		case ir.Scalar:
@@ -47,7 +40,7 @@ func Checked(p *ir.Program) map[string]bool {
 			}
 		}
 	}
-	// 2、4、5: 当たるものがなくなるまで繰り返す
+	// 継承・フィールド・union アーム経由の伝播を不動点まで繰り返す
 	for changed := true; changed; {
 		changed = false
 		for _, d := range order {
@@ -81,7 +74,6 @@ func Checked(p *ir.Program) map[string]bool {
 	return has
 }
 
-// armChecked は、union u（arms）のアームの型のどれかが、確かめる scalar か model（has）への ref か（Check.Targets の 5）。
 func armChecked(u ir.Union, decls map[string]ir.Decl, has map[string]bool) bool {
 	if u.Variant != ir.UnionArms {
 		return false
@@ -99,7 +91,6 @@ func armChecked(u ir.Union, decls map[string]ir.Decl, has map[string]bool) bool 
 	return false
 }
 
-// constrained は、decorators に `@valid.*`（標準の制約と、標準でない valid の制約。Applied）があるか。
 func constrained(decorators []ir.Application) bool {
 	for _, app := range decorators {
 		if Applied(app.Decorator) {
@@ -109,9 +100,7 @@ func constrained(decorators []ir.Application) bool {
 	return false
 }
 
-// Through は、フィールドの型を、optional、array と、インデックスの model の値を通して見た型（`T?`、`T[]`、
-// `model Items { [name: string]: T; }` の Items から T。Check.Targets の 4）。インデックスの model だけを辿って、同じ model に戻ったら
-// （値を持たない循環）、その ref を返す。
+// Through は optional / array / インデックス model の値型を剥がした型を返す（循環時はその ref で止める）。
 func Through(p *ir.Program, t ir.Type) ir.Type {
 	seen := map[string]bool{}
 	for {
@@ -135,7 +124,7 @@ func Through(p *ir.Program, t ir.Type) ir.Type {
 	}
 }
 
-// viewSynthesized は、model m が、View が見る側のために合成した model か（synthesizedFrom が op の FQN）。
+// viewSynthesized は View が合成した model（synthesizedFrom が op FQN）か返す。
 func viewSynthesized(m *ir.Model, decls map[string]ir.Decl) bool {
 	if m.SynthesizedFrom == nil {
 		return false

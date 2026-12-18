@@ -1,6 +1,4 @@
-// Command valid は、語彙 validの、語彙のプラグイン: 仕様を受け取り、
-// その語彙の、言語に依らない決まりの診断（VALID_REQ*）を返す。読み解きの中身は、公開のライブラリ plugins/valid/validvocab
-// （valid の制約を読む、ほかのプラグインと、同じもの）。
+// Command valid は語彙 valid の仕様検査（VALID_REQ*）を返す語彙プラグイン。
 package main
 
 import (
@@ -12,11 +10,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
-// reader は、このプラグインの sdk.Reader。
 type reader struct{}
 
-// Read は、仕様の、すべての名前空間の scalar と model のフィールドに付いた制約を読み解いて、診断を返す。
-// warning は、返さない。
 func (reader) Read(req *plugin.ReadRequest) (*plugin.ReadResponse, error) {
 	return &plugin.ReadResponse{Errors: validvocab.Check(&req.Spec.Program)}, nil
 }

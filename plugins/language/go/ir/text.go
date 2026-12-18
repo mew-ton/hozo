@@ -7,9 +7,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
-// このファイルは、IR の値と、文字列の行き来: 決まった値の文字列（Text、Parse）、union の印（KindOf）、省略可能な文字列の項目（Opt、Val）。
-
-// KindOf は、印 kind で見分ける union の値 v（宣言、呼び出し先、リテラル）の、JSON での印（"model"、"op"、"string" など）。
+// KindOf は union 値の JSON での kind 文字列を返す。
 func KindOf(v any) string {
 	switch v.(type) {
 	case Model:
@@ -56,10 +54,10 @@ func KindOf(v any) string {
 	panic(fmt.Sprintf("ir: KindOf が知らない値 %T", v))
 }
 
-// Text は、値 v の文字列: 決まった値（CoreString など）は、JSON での値。型（Type）、reads と effects の要素、呼び出し先は、その表示。
+// Text は IR 値の文字列表現を返す。
 func Text(v any) string { return v.(fmt.Stringer).String() }
 
-// Opt は、文字列 s を、省略可能な項目に入れる形にする: 空なら、ない（nil）。
+// Opt は空文字列を nil、非空をポインタにして返す。
 func Opt(s string) *string {
 	if s == "" {
 		return nil
@@ -67,7 +65,6 @@ func Opt(s string) *string {
 	return &s
 }
 
-// Val は、省略可能な文字列の項目 p の値。なければ ""。
 func Val(p *string) string {
 	if p == nil {
 		return ""
@@ -75,13 +72,13 @@ func Val(p *string) string {
 	return *p
 }
 
-// Parse は、文字列 s を、決まった値の集まり T（CoreName、Operation など）の値にする。その値がなければ ok は偽。
+// Parse は文字列 s をリテラル union 型 T の値に変換する。
 func Parse[T any](s string) (v T, ok bool) {
 	err := runtime.UnmarshalJSON([]byte(strconv.Quote(s)), &v)
 	return v, err == nil
 }
 
-// MustParse は、文字列 s を、決まった値の集まり T の値にする。その値がなければ、panic する（文法が、値を決めている所で使う）。
+// MustParse は Parse して失敗時に panic する。
 func MustParse[T any](s string) T {
 	v, ok := Parse[T](s)
 	if !ok {

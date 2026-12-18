@@ -1,15 +1,6 @@
-// Command irschema は ir パッケージと plugin パッケージの Go の型から
-// plugins/language/schema/ir.schema.json（JSON Schema draft 2020-12）を生成する
-// （CONTRIBUTING.md「生成するもの」）。
-//
-// 構造体のフィールド（名前、省略可能か、型）は reflect で機械的に写す。
-// union のアームの一覧、決まった値の集まりの値、印（kind）の値は、仕様から生成した型が登録した表
-// （パッケージ runtime の JSONUnionOf、JSONConstsOf。plugins/language/spec/ir.hozo から）を読む: 手で持つ表は、ない。
-// 手で持つのは、要求の protocol / direction の定数（overrides）と、$defs の説明（descriptions）だけ。
-// 表に登録のない interface が現れたら、生成は失敗する。
-//
-// 使い方（plugins/language で）: go run ./internal/tools/irschema -o schema/ir.schema.json
-// （schema/generate.go の go:generate が同じことをする）。
+// Command irschema は ir / plugin パッケージの Go 型と runtime の登録表から
+// plugins/language/schema/ir.schema.json（JSON Schema draft 2020-12）を生成する。
+// 未登録の interface が現れたら失敗する。
 package main
 
 import (
@@ -43,7 +34,7 @@ func main() {
 	}
 }
 
-// Generate はスキーマの JSON を返す。キーは辞書順、2 スペースのインデント、末尾に改行。
+// Generate は整形済み JSON Schema を返す。
 func Generate() ([]byte, error) {
 	root, err := Schema()
 	if err != nil {
@@ -56,7 +47,6 @@ func Generate() ([]byte, error) {
 	return append(b, '\n'), nil
 }
 
-// Schema はスキーマをマップの木として組む。
 func Schema() (map[string]any, error) {
 	g := &gen{defs: map[string]any{}, types: map[string]reflect.Type{}}
 	if err := g.build(); err != nil {
@@ -74,21 +64,17 @@ func Schema() (map[string]any, error) {
 	}, nil
 }
 
-// ---- 手で持つ表 ----
-
-// overrides はフィールドごとの手書きのスキーマ。キーは "<Go の型名>.<JSON のフィールド名>"。
+// overrides は "<型名>.<JSON フィールド名>" 単位の手書きスキーマ上書き。
 var overrides = map[string]any{
-	// version はこの文書の版。
-	"Program.version": map[string]any{"const": ir.Version},
-	"View.version":    map[string]any{"const": ir.Version},
-	// protocol は IR の version と同じ値（direction の値は、仕様の、決まった値の項目から出る）。
+	"Program.version":          map[string]any{"const": ir.Version},
+	"View.version":             map[string]any{"const": ir.Version},
 	"EmitRequest.protocol":     map[string]any{"const": ir.Version},
 	"ReadRequest.protocol":     map[string]any{"const": ir.Version},
 	"ImportRequest.protocol":   map[string]any{"const": ir.Version},
 	"CoverageRequest.protocol": map[string]any{"const": ir.Version},
 }
 
-// descriptions は $defs の説明。docs の見出しを指す。
+// descriptions は $defs の説明。
 var descriptions = map[string]string{
 	"Program":              "IR 全体（plugins/language/spec/ir-spec.hozo「Program」）。namespaces の先頭はグローバル（name \"\"）。",
 	"Namespace":            "一つの名前空間（plugins/language/spec/ir-spec.hozo「Program」）。name は FQN。decls は出現順。",
@@ -208,7 +194,7 @@ var descriptions = map[string]string{
 	"PluginError":          "終了コード 2 のときの標準出力（plugins/language/spec/plugin-protocol.hozo「起動」）。",
 }
 
-// roots は $defs に置く起点。到達できる型をすべて写す。
+// roots は $defs 生成の起点となる型一覧。
 var roots = []reflect.Type{
 	typeOf[ir.Program](), typeOf[ir.View](),
 	typeOf[plugin.EmitRequest](), typeOf[plugin.EmitResponse](),
@@ -217,8 +203,6 @@ var roots = []reflect.Type{
 	typeOf[plugin.CoverageRequest](), typeOf[plugin.CoverageResponse](),
 	typeOf[plugin.TestMap](),
 }
-
-// ---- 生成 ----
 
 type gen struct {
 	defs  map[string]any
@@ -231,7 +215,6 @@ func (g *gen) build() error {
 			return err
 		}
 	}
-	// 手で足す定義。
 	g.defs["PluginError"] = describe("PluginError", object(map[string]any{
 		"error": object(map[string]any{
 			"code":    map[string]any{"type": "string", "enum": []string{"protocol", "unsupported"}},
@@ -241,7 +224,7 @@ func (g *gen) build() error {
 	return nil
 }
 
-// unionDef は、union の型 t の定義: アームが、決まった値（リテラルの型）なら、その値の enum。model なら、アームの定義への oneOf。
+// unionDef はリテラル union なら enum、model union なら oneOf 定義を返す。
 func (g *gen) unionDef(t reflect.Type, arms []runtime.JSONArm) (map[string]any, error) {
 	var values []any
 	var refs []any
@@ -269,8 +252,7 @@ func (g *gen) unionDef(t reflect.Type, arms []runtime.JSONArm) (map[string]any, 
 	return nil, fmt.Errorf("%s: 決まった値のアームと、model のアームが、混ざっている", t.Name())
 }
 
-// claim は $defs の名前 name を型 t のものにする。ir と plugin で同じ名前の型があれば誤り
-// （$defs は名前で引くので、黙って混ざるのを防ぐ）。すでに同じ型のものなら false。
+// claim は $defs 名を型 t に割り当てる（ir と plugin の同名衝突を防ぐ）。
 func (g *gen) claim(name string, t reflect.Type) (bool, error) {
 	if prev, ok := g.types[name]; ok {
 		if prev != t {
@@ -282,11 +264,9 @@ func (g *gen) claim(name string, t reflect.Type) (bool, error) {
 	return true, nil
 }
 
-// schemaOf は型 t のスキーマ（$ref か、その場のスキーマ）を返す。
-// fieldKey は "<型名>.<フィールド名>" で、overrides を引くのに使う（フィールドでなければ ""）。
 func (g *gen) schemaOf(t reflect.Type, fieldKey string) (any, error) {
 	if o, ok := overrides[fieldKey]; ok {
-		// 手書きのスキーマが $ref する定義も写しておく（Op.body の Wiring など）。
+		// 手書き上書きが $ref する定義（Op.body の Wiring 等）も出力に含める
 		if _, err := g.schemaOf(t, ""); err != nil {
 			return nil, err
 		}
@@ -298,7 +278,7 @@ func (g *gen) schemaOf(t reflect.Type, fieldKey string) (any, error) {
 	switch t.Kind() {
 	case reflect.Interface:
 		if t.Name() == "" && t.NumMethod() == 0 {
-			// any: 形を決めない値（NamespaceConfig.options のテーブルの値）
+			// any（NamespaceConfig.options 等）
 			return map[string]any{}, nil
 		}
 		arms, ok := runtime.JSONUnionOf(t)
@@ -336,7 +316,7 @@ func (g *gen) schemaOf(t reflect.Type, fieldKey string) (any, error) {
 		}
 		return arrayOf(items), nil
 	case reflect.Array:
-		// 長さの決まった配列（行の範囲の [始まり, 終わり]）: 要素の数を、長さに固定する
+		// 固定長配列（行範囲 [start, end] 等）
 		items, err := g.schemaOf(t.Elem(), "")
 		if err != nil {
 			return nil, err
@@ -366,9 +346,7 @@ func (g *gen) schemaOf(t reflect.Type, fieldKey string) (any, error) {
 	return nil, fmt.Errorf("unsupported type %s", t)
 }
 
-// structDef は構造体 t のオブジェクトのスキーマ。埋め込んだ構造体のフィールドは平らにする。
-// omitempty も omitzero もないフィールドは required（Go は常に書く。空の列も []）。
-// 仕様で、決まった値を持つ項目（印 kind など）は、その定数を足す。
+// structDef は構造体の JSON オブジェクトスキーマを返す（omitempty/omitzero なしは required、定数項目は const 付与）。
 func (g *gen) structDef(t reflect.Type, name string) (map[string]any, error) {
 	props := map[string]any{}
 	var required []string
@@ -417,8 +395,6 @@ func (g *gen) structDef(t reflect.Type, name string) (map[string]any, error) {
 	}
 	return describe(name, object(props, required...)), nil
 }
-
-// ---- 小さな道具 ----
 
 func typeOf[T any]() reflect.Type { return reflect.TypeOf((*T)(nil)).Elem() }
 
