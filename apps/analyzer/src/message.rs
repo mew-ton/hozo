@@ -24,7 +24,6 @@ fn order_message(expected: &str, found: &Token) -> String {
     format!("字句の順序が、文法と違う。来るはずのもの: {expected}。来たもの: {came}")
 }
 
-/// 規則 `rule` の誤り一つ。
 pub(crate) fn error(rule: Rule, file: &str, at: Token, message: String) -> ParseError {
     ParseError {
         code: rule.name().to_string(),
@@ -40,7 +39,7 @@ pub(crate) fn misplaced(file: &str, expected: &str, found: Token) -> ParseError 
     error(Rule::SynReq3, file, found, message)
 }
 
-/// 構文の段の誤り: 順序の違反と読めない字句は SYN_REQ3、範囲を超えるリテラルは LIT_REQ1。
+/// 構文の段の誤り（ANALYZER_REQ1〜ANALYZER_REQ3）。
 pub(crate) fn mistake(file: &str, failure: Failure) -> ParseError {
     match failure {
         Failure::Order { expected, found } => misplaced(file, &expected, found),

@@ -371,7 +371,7 @@ namespace hozo.decisions.analyzer {
      *
      * | 置き場 | 置くもの |
      * |---|---|
-     * | 配線と、仕様の型 | 段の境と、段の間を流れる値の型。外に見せる値（op `parse`、`references`、`trees` の引数と戻り値）。誤りの型と、規則の分類と、どの判定の葉が、どの規則の誤りを返すか（決定 ANALYZER_ADR17）。誤りを、診断（重さ、コード、位置）にすること。診断を並べる順。段の結果の場合分け |
+     * | 配線と、仕様の型 | 段の境と、段の間を流れる値の型。外に見せる値（op `parse`、`references`、`trees` の引数と戻り値）。誤りの型と、規則の分類と、どの判定の葉が、どの規則の誤りを返すか。誤りを、診断（重さ、コード、位置）にすること。診断を並べる順。段の結果の場合分け |
      * | 葉（Rust の実装） | 字句を一つずつ読む位置の操作と、先読み。再帰と繰り返しのある読み（型の式、デコレータの適用、配線の本体の入れ子）。字句の役目の問い（予約語か、名前か、範囲の境目か、宣言の種類）。宣言の表と、名前空間の索引。名前の探し方。性能の工夫。メッセージの文 |
      *
      * - **段は、三つと、名前の段。** 仕様のファイルと、語彙のファイルを、それぞれ、三つの段で読み、二つを合わせて、名前の段で読む。
@@ -389,7 +389,7 @@ namespace hozo.decisions.analyzer {
      * - **構文の誤りは、例外にせず、段の結果に入れる。** 段 3 の結果は、前の段の結果を含み、葉 `mistakes` が、三つの段の誤りを、
      *   段ごとのフィールドを持つ model `Mistakes`（`scopes`、`heads`、`bodies`）で返す。
      * - **名前の誤りの問い**（同じ名前、核の型と形の名前、語彙の名前空間、似た名前、宣言の中の名前の重なり、見つからない名前、
-     *   曖昧な名前）は、問いごとの判定の葉が、葉 `indexed` の作った索引（`Names`）を読んで返す（決定 ANALYZER_ADR17）。
+     *   曖昧な名前）は、問いごとの判定の葉が、葉 `indexed` の作った索引（`Names`）を読んで返す。
      * - **宣言の木の形**（`main/spec/grammar.hozo` の生成規則の写し方）の持ち主は、`ambient` の型 `Tree` を実装する Rust の型。仕様は、
      *   op `trees` の振る舞い（並び、範囲、誤りのある単位が木から欠けること、文と式の読み方）を、要求 ANALYZER_REQ8、
      *   ANALYZER_REQ13〜ANALYZER_REQ15 で言う。
@@ -402,11 +402,11 @@ namespace hozo.decisions.analyzer {
      *
      * | 決定 | 名指ししているもの | この決定での置き場 |
      * |---|---|---|
-     * | ANALYZER_ADR4、ANALYZER_ADR10 | 葉 `duplicates`、`coreNamed`、`chunks`、配線 `duplicateMistakes`、`coreNameMistakes`、`fileRead`、`filesRead`、`declarationsOf`、型 `Entry`、`Declaration` | 問いは、判定の葉 `validUnique`、`validVocabularyUnique`、`validCoreNames`。宣言の表は、段 2 の結果 `Headed` の中。ファイルを読む配線は `readFiles` |
+     * | ANALYZER_ADR4、ANALYZER_ADR10 | 葉 `duplicates`、`coreNamed`、`chunks`、配線 `duplicateMistakes`、`coreNameMistakes`、`fileRead`、`filesRead`、`declarationsOf`、型 `Entry`、`Declaration` | 問いは、名前の段の判定の葉。宣言の表は、段 2 の結果 `Headed` の中。ファイルを読む配線は `readFiles` |
      * | ANALYZER_ADR7 | 木の型のすべてに `export` が付くこと、配線 `declarationsRead`、`Declaration.namespace` | `export` は、`ambient` の型 `Tree` と、model `Token`、`Declared`、`Reference`。op `parse` と op `trees` は、同じ配線 `readFiles` で読む |
-     * | ANALYZER_ADR11 | 葉 `scopes` が返す `Heading`、型 `Space`、`FileRead.spaces`、葉 `claimed`、`outermost`、`similar`、`folded`、分類 `Group` | 名前空間のブロックは、段 1 の結果 `Scoped` の中。問いは、判定の葉 `validBlocks`、`validSimilar` |
-     * | ANALYZER_ADR12 | 葉 `rivals`、`folded`、型 `Rival`、分類 `Rivalry` | 判定の葉 `validMembers` の中身 |
-     * | ANALYZER_ADR13、ANALYZER_ADR14 | 葉 `uses`、`lookup`、分類 `Outcome`、型 `Placed`、`FileRead.trees`、宣言の木の型と、そのフィールド | 判定の葉 `validFound`、`validUnambiguous` と、葉 `resolved` の中身。木の型は、`Tree` を実装する Rust の型 |
+     * | ANALYZER_ADR11 | 葉 `scopes` が返す `Heading`、型 `Space`、`FileRead.spaces`、葉 `claimed`、`outermost`、`similar`、`folded`、分類 `Group` | 名前空間のブロックは、段 1 の結果 `Scoped` の中。問いは、名前の段の判定の葉 |
+     * | ANALYZER_ADR12 | 葉 `rivals`、`folded`、型 `Rival`、分類 `Rivalry` | 名前の段の判定の葉の中身 |
+     * | ANALYZER_ADR13、ANALYZER_ADR14 | 葉 `uses`、`lookup`、分類 `Outcome`、型 `Placed`、`FileRead.trees`、宣言の木の型と、そのフィールド | 名前の段の判定の葉と、葉 `resolved` の中身。木の型は、`Tree` を実装する Rust の型 |
      * | ANALYZER_ADR15 | 宣言の木の型 `ScalarDecl`、分類 `Kind` のケース `AmbientScalar`、`Group` | `ScalarDecl` は、`Tree` を実装する Rust の型。宣言の種類は、葉 `headed` の中身 |
      *
      * @adr.context 仕様は、字句の役目（分類 `Role`、`Word`、`Boundary`、`Kind`）、読んでいる位置（型 `Cursor`、`Step`、`Chunk`）、
@@ -452,7 +452,7 @@ namespace hozo.decisions.analyzer {
      *   |---|---|---|
      *   | 1 | `validScope` | `list<ParseError on Rule.SYN_REQ3>` |
      *   | 2、3 | `validHead`、`validBody` | `list<ParseError on Rule.SYN_REQ3 \| Rule.LIT_REQ1>` |
-     *   | 名前 | 問いごとに一つ（`validUnique`、`validVocabularyUnique`、`validCoreNames`、`validBlocks`、`validSimilar`、`validMembers`、`validFound`、`validUnambiguous`） | 問いの規則一つで絞り込んだ並び（`list<ParseError on Rule.RES_REQ6>` など） |
+     *   | 名前 | 問いごとに一つ（`validUnique` など） | 問いの規則一つで絞り込んだ並び（`list<ParseError on Rule.RES_REQ6>` など） |
      *
      * - **構文の段の判定の葉は、誤りを閉じ込める単位（要求 ANALYZER_REQ4）一つを受け取る。** 受け取る単位は、`ambient` の型 `Code`
      *   （単位の字句と、ファイルのパスと、単位の種類）で、作るのは段の葉。段の葉は、判定の葉への依存を `calls` で宣言する（`calls` の op。
@@ -490,9 +490,9 @@ namespace hozo.decisions.analyzer {
      *   （`code: "SYN_REQ3"`）と、`Linked` のフィールドとコードの対応表にあり、どの判定がどの規則の誤りを出すかは、名前の段では
      *   宣言から読めなかった。
      * @adr.consequence 判定の葉のシグネチャだけで、出しうる規則が読める。誤りの型が一つになり、種類ごとの model と、判定の結果の
-     *   union と分類（`ScopeError`、`CodeError`、`SyntaxError` と、その分類）と、`Named`、`Linked`、`Coded` は、なくなる。分類 `Rule`
-     *   の述語は、人が書く。絞り込みは、検査のための情報で、生成する Rust の型は `ParseError` のままなので、判定の葉が、絞り込みに
-     *   ない規則の誤りを返しても、コンパイルエラーにはならず、要求ごとのテストが見張る。名前の段の問いは、判定の葉ごとに、索引
+     *   union と分類（`ScopeError`、`CodeError`、`SyntaxError` と、その分類）と、`Named`、`Linked`、`Coded` は、なくなる。
+     *   絞り込みは、検査のための情報で、生成する Rust の型は `ParseError` のままなので、判定の葉が、絞り込みに
+     *   ない規則の誤りを返しても、コンパイルエラーにはならず、葉の単体テストが見張る。名前の段の問いは、判定の葉ごとに、索引
      *   `Names` を読み直す。
      * @adr.alternative 誤りの種類ごとに model を置き、判定の結果を、その model をアームに持つ union と分類で返す: 分類のケースは型で
      *   分かれるので、規則の数だけ model とアームとケースが要る。誤りのないことのアームも要る

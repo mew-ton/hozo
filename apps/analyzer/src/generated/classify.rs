@@ -7,25 +7,25 @@ use super::*;
 /// Rule は IR 生成が出す規則: ケース名がエラーコードで、誤りのコードが、そのケース名か
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Rule {
-    /// 生成規則の順序でない字句（`Requirement.ANALYZER_REQ1`）と、字句として読めない文字の並び（`Requirement.ANALYZER_REQ2`）
+    /// `Requirement.ANALYZER_REQ1`、`Requirement.ANALYZER_REQ2`
     SynReq3,
-    /// 型の範囲を超えるリテラル（`Requirement.ANALYZER_REQ3`）
+    /// `Requirement.ANALYZER_REQ3`
     LitReq1,
-    /// 前の仕様の宣言か、語彙の宣言と、同じ名前の、仕様の宣言（`Requirement.ANALYZER_REQ5`）
+    /// `Requirement.ANALYZER_REQ5`
     ResReq6,
-    /// 前の語彙の宣言と、同じ名前の、語彙の宣言（`Requirement.ANALYZER_REQ16`）
+    /// `Requirement.ANALYZER_REQ16`
     NsReq3,
-    /// 核の型と形の名前の、型と分類の宣言（`Requirement.ANALYZER_REQ6`）
+    /// `Requirement.ANALYZER_REQ6`
     ResReq7,
-    /// 語彙の名前空間に、仕様が書いたブロック（`Requirement.ANALYZER_REQ18`）
+    /// `Requirement.ANALYZER_REQ18`
     ResReq8,
-    /// 似た名前の宣言（`Requirement.ANALYZER_REQ19`）
+    /// `Requirement.ANALYZER_REQ19`
     ResReq11,
-    /// 宣言の中で、相手と重なる名前（`Requirement.ANALYZER_REQ20`）
+    /// `Requirement.ANALYZER_REQ20`
     ResReq12,
-    /// 指す宣言が見つからない名前（`Requirement.ANALYZER_REQ21`）
+    /// `Requirement.ANALYZER_REQ21`
     ResReq1,
-    /// 名前空間でも、宣言でもある所を通る名前（`Requirement.ANALYZER_REQ22`）
+    /// `Requirement.ANALYZER_REQ22`
     ResReq2,
 }
 

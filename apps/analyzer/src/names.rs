@@ -12,7 +12,7 @@ use crate::rivals::clashing;
 use crate::table::{claimed, core_named, duplicates, similar, Space};
 use crate::wired::{Placed, Wired};
 
-/// 名前の段の材料（`Names`）。木と表は、段 3 の結果を写さずに共有する。
+/// 名前の段の材料（`Names`）。木と表は、段 3 の結果を写さずに共有し、索引は、宣言を写して持つ。
 #[derive(Clone)]
 pub struct Names {
     spec: Wired,
@@ -91,7 +91,7 @@ fn each(rule: Rule, chosen: Vec<&Entry>, say: fn(&str) -> String) -> Vec<ParseEr
         .collect()
 }
 
-/// RES_REQ6: 前の仕様の宣言か、語彙の宣言と、同じ名前の、仕様の宣言（ANALYZER_REQ5）。
+/// ANALYZER_REQ5
 pub(crate) fn valid_unique(names: &Names) -> Vec<ParseError> {
     each(
         Rule::ResReq6,
@@ -100,7 +100,7 @@ pub(crate) fn valid_unique(names: &Names) -> Vec<ParseError> {
     )
 }
 
-/// NS_REQ3: 前の語彙の宣言と、同じ名前の、語彙の宣言（ANALYZER_REQ16）。
+/// ANALYZER_REQ16
 pub(crate) fn valid_vocabulary_unique(names: &Names) -> Vec<ParseError> {
     each(
         Rule::NsReq3,
@@ -109,7 +109,7 @@ pub(crate) fn valid_vocabulary_unique(names: &Names) -> Vec<ParseError> {
     )
 }
 
-/// RES_REQ7: 核の型と形の名前の、型と分類の宣言（ANALYZER_REQ6）。
+/// ANALYZER_REQ6
 pub(crate) fn valid_core_names(names: &Names) -> Vec<ParseError> {
     let say = |name: &str| format!("核の型と形の名前は、型と分類の宣言の名前にできない: {name}");
     let mut found = each(Rule::ResReq7, core_named(&entries(&names.spec)), say);
@@ -121,7 +121,7 @@ pub(crate) fn valid_core_names(names: &Names) -> Vec<ParseError> {
     found
 }
 
-/// RES_REQ8: 語彙の名前空間に、仕様が書いたブロック。位置は、ブロックに書いた名前（ANALYZER_REQ18）。
+/// ANALYZER_REQ18
 pub(crate) fn valid_blocks(names: &Names) -> Vec<ParseError> {
     claimed(&spaces(&names.spec), &spaces(&names.vocabulary))
         .into_iter()
@@ -136,7 +136,7 @@ pub(crate) fn valid_blocks(names: &Names) -> Vec<ParseError> {
         .collect()
 }
 
-/// RES_REQ11: 似た名前の宣言（ANALYZER_REQ19）。
+/// ANALYZER_REQ19
 pub(crate) fn valid_similar(names: &Names) -> Vec<ParseError> {
     let say = |name: &str| {
         format!("同じスコープに、大文字と小文字と `_` だけが違う名前の宣言が、前にある: {name}")
@@ -148,7 +148,7 @@ pub(crate) fn valid_similar(names: &Names) -> Vec<ParseError> {
     found
 }
 
-/// RES_REQ12: 宣言の中で、相手と重なる名前（ANALYZER_REQ20）。
+/// ANALYZER_REQ20
 pub(crate) fn valid_members(names: &Names) -> Vec<ParseError> {
     names
         .trees()
@@ -164,7 +164,7 @@ pub(crate) fn valid_members(names: &Names) -> Vec<ParseError> {
         .collect()
 }
 
-/// RES_REQ1: 指す宣言が見つからない名前（ANALYZER_REQ21）。
+/// ANALYZER_REQ21
 pub(crate) fn valid_found(names: &Names) -> Vec<ParseError> {
     names
         .lookups()
@@ -177,7 +177,7 @@ pub(crate) fn valid_found(names: &Names) -> Vec<ParseError> {
         .collect()
 }
 
-/// RES_REQ2: 名前空間でも、宣言でもある所を通る名前（ANALYZER_REQ22）。
+/// ANALYZER_REQ22
 pub(crate) fn valid_unambiguous(names: &Names) -> Vec<ParseError> {
     names
         .lookups()
@@ -190,7 +190,7 @@ pub(crate) fn valid_unambiguous(names: &Names) -> Vec<ParseError> {
         .collect()
 }
 
-/// 指す宣言が見つかった名前の参照（ANALYZER_REQ23）。
+/// ANALYZER_REQ23
 pub(crate) fn resolved(names: &Names) -> Vec<Reference> {
     names
         .lookups()

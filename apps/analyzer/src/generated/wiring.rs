@@ -36,7 +36,7 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// ownership_diagnostics は名前を持てるかの誤りの診断: 前の宣言と同じ名前、前の語彙の宣言と同じ名前、核の型と形の名前、語彙の名前空間に書いたブロックの順
+    /// ownership_diagnostics は名前を持てるかの誤りの診断
     pub(crate) fn ownership_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let unique: Vec<ParseError> = self.valid_unique(&names)?;
         let vocabulary_unique: Vec<ParseError> = self.valid_vocabulary_unique(&names)?;
@@ -51,7 +51,7 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// resolution_diagnostics は名前を見分けられるかの誤りの診断: 似た名前の宣言、宣言の中で重なる名前、見つからない名前、曖昧な名前の順
+    /// resolution_diagnostics は名前を見分けられるかの誤りの診断
     pub(crate) fn resolution_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let similar: Vec<ParseError> = self.valid_similar(&names)?;
         let members: Vec<ParseError> = self.valid_members(&names)?;
@@ -73,8 +73,8 @@ impl Impl {
         let resolution: Vec<hozo_common::generated::Diagnostic> = self.resolution_diagnostics(&names)?;
         let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
         for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&ownership), <Vec<hozo_common::generated::Diagnostic>>::clone(&resolution)].iter() {
-            for error in part.iter() {
-                diagnostics.push(<hozo_common::generated::Diagnostic>::clone(&error));
+            for found in part.iter() {
+                diagnostics.push(<hozo_common::generated::Diagnostic>::clone(&found));
             }
         }
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));

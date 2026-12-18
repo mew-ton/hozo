@@ -5,8 +5,6 @@
  * - 字句と構文の決まりの持ち主は、`main/spec/grammar.hozo`。名前の決まりの持ち主は、`main/spec/resolve.hozo`。
  * - 配線と葉の線引き（決定 ANALYZER_ADR16、ANALYZER_ADR17）: この仕様が持つのは、段の境、段の間を流れる値、外に見せる値、誤りの
  *   判定と、判定ごとに出しうる規則、誤りを診断にすること。字句の読み方、宣言の木の形、宣言の表と、名前の探し方は、葉の実装が持つ。
- * - 誤りは、どれも model `ParseError`。規則は、その分類 `Rule`（ケース名がエラーコード）。判定の葉が出しうる規則は、戻り値の型の
- *   絞り込み（`list<ParseError on Rule.SYN_REQ3>`）で言う。
  * - 仕様のファイルと、語彙のファイルを、それぞれ、三つの段で読み（配線 `readFiles`）、二つを合わせて、名前の段で読む。段 3 の結果は、
  *   前の段の結果と、見つけた誤りを持ち、誤りは、葉 `mistakes` が、段ごとの並び（`Mistakes`）で返す。
  * - 構文の段の葉は、`calls` の op: 本体を持たず、その段の判定の葉（`valid` で始まる名前）だけを呼ぶ。判定の葉は、誤りを閉じ込める
@@ -375,25 +373,25 @@ namespace hozo.analyzer {
 
   /** IR 生成が出す規則: ケース名がエラーコードで、誤りのコードが、そのケース名か */
   classify Rule of ParseError {
-    /** 生成規則の順序でない字句（`Requirement.ANALYZER_REQ1`）と、字句として読めない文字の並び（`Requirement.ANALYZER_REQ2`） */
+    /** `Requirement.ANALYZER_REQ1`、`Requirement.ANALYZER_REQ2` */
     SYN_REQ3;
-    /** 型の範囲を超えるリテラル（`Requirement.ANALYZER_REQ3`） */
+    /** `Requirement.ANALYZER_REQ3` */
     LIT_REQ1;
-    /** 前の仕様の宣言か、語彙の宣言と、同じ名前の、仕様の宣言（`Requirement.ANALYZER_REQ5`） */
+    /** `Requirement.ANALYZER_REQ5` */
     RES_REQ6;
-    /** 前の語彙の宣言と、同じ名前の、語彙の宣言（`Requirement.ANALYZER_REQ16`） */
+    /** `Requirement.ANALYZER_REQ16` */
     NS_REQ3;
-    /** 核の型と形の名前の、型と分類の宣言（`Requirement.ANALYZER_REQ6`） */
+    /** `Requirement.ANALYZER_REQ6` */
     RES_REQ7;
-    /** 語彙の名前空間に、仕様が書いたブロック（`Requirement.ANALYZER_REQ18`） */
+    /** `Requirement.ANALYZER_REQ18` */
     RES_REQ8;
-    /** 似た名前の宣言（`Requirement.ANALYZER_REQ19`） */
+    /** `Requirement.ANALYZER_REQ19` */
     RES_REQ11;
-    /** 宣言の中で、相手と重なる名前（`Requirement.ANALYZER_REQ20`） */
+    /** `Requirement.ANALYZER_REQ20` */
     RES_REQ12;
-    /** 指す宣言が見つからない名前（`Requirement.ANALYZER_REQ21`） */
+    /** `Requirement.ANALYZER_REQ21` */
     RES_REQ1;
-    /** 名前空間でも、宣言でもある所を通る名前（`Requirement.ANALYZER_REQ22`） */
+    /** `Requirement.ANALYZER_REQ22` */
     RES_REQ2;
   }
 
@@ -516,8 +514,9 @@ namespace hozo.analyzer {
   // ---- 名前 ----
 
   /**
-   * 名前の段の材料: 仕様と語彙の、宣言の表、名前空間のブロック、宣言の木と、それらから作った、名前の索引。どの並びも、仕様のファイル、
-   * 語彙のファイルの順で、その中は、ファイルの順と、ファイルの中で `Requirement.ANALYZER_REQ8` の宣言の並びと同じ順
+   * 名前の段の材料: 仕様と語彙の、宣言の表、名前空間のブロック、宣言の木と、それらから作った、名前の索引。これを読む判定の葉が
+   * 返す並びは、仕様のファイル、語彙のファイルの順で、その中は、ファイルの順と、ファイルの中で `Requirement.ANALYZER_REQ8` の
+   * 宣言の並びと同じ順
    */
   ambient scalar Names;
 
@@ -586,9 +585,7 @@ namespace hozo.analyzer {
     return found;
   }
 
-  /**
-   * 名前を持てるかの誤りの診断: 前の宣言と同じ名前、前の語彙の宣言と同じ名前、核の型と形の名前、語彙の名前空間に書いたブロックの順
-   */
+  /** 名前を持てるかの誤りの診断 */
   @prd.satisfies(Requirement.ANALYZER_REQ5, Requirement.ANALYZER_REQ6, Requirement.ANALYZER_REQ16, Requirement.ANALYZER_REQ18)
   fn ownershipDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val unique = validUnique(names);
@@ -604,7 +601,7 @@ namespace hozo.analyzer {
     return diagnostics;
   }
 
-  /** 名前を見分けられるかの誤りの診断: 似た名前の宣言、宣言の中で重なる名前、見つからない名前、曖昧な名前の順 */
+  /** 名前を見分けられるかの誤りの診断 */
   @prd.satisfies(Requirement.ANALYZER_REQ19, Requirement.ANALYZER_REQ20, Requirement.ANALYZER_REQ21, Requirement.ANALYZER_REQ22)
   fn resolutionDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val similar = validSimilar(names);
@@ -627,8 +624,8 @@ namespace hozo.analyzer {
     val resolution = resolutionDiagnostics(names);
     val diagnostics: hozo.common.Diagnostic[];
     for (val part of [ownership, resolution]) {
-      for (val error of part) {
-        diagnostics collect error;
+      for (val found of part) {
+        diagnostics collect found;
       }
     }
     return diagnostics;
