@@ -1,0 +1,101 @@
+// Hozo そのものの業務フロー（概念水準。コード生成しない）。
+// `hozo.usecases` のユースケースを、プロダクト開発での一連の使われ方として配線で結ぶ。
+
+/** プロダクト開発における Hozo の一連の使われ方 */
+namespace hozo.flows {
+  /**
+   * 試す・学ぶ流れ: 導入前や学習時に、Hozo の仕組みや設計手法を試して学ぶ。
+   *
+   * @param topic 試したい題材や設計テーマ
+   * @returns 試行を通して得た学び
+   */
+  @prd.business.flow
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
+  export fn learnAndTry(topic: hozo.usecases.Product): hozo.usecases.Learning {
+    return hozo.usecases.learnAndTry(topic);
+  }
+
+  /**
+   * 新規に作って検証する流れ: 新しいプロダクトや機能の設計を起こし、
+   * レビューで合意してから実装の土台を生成し、実装が仕様どおりか確かめる。
+   *
+   * @param product 対象のプロダクトや機能の構想・要件
+   * @param implementation 実装の土台に沿って用意した実装とテスト
+   * @returns 検証結果
+   */
+  @prd.business.flow
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
+  export fn buildFromScratch(
+    product: hozo.usecases.Product,
+    implementation: hozo.usecases.Implementation
+  ): hozo.usecases.Verification {
+    val proposal = hozo.usecases.createDesign(product);
+    val agreed = hozo.usecases.reviewDesign(proposal);
+    val scaffold = hozo.usecases.generateScaffold(agreed);
+    return hozo.usecases.verifyImplementation(agreed, scaffold, implementation);
+  }
+
+  /**
+   * 設計を変更して検証する流れ: 現行の設計を理解したうえで変更案を作り、
+   * レビューで合意してから実装の土台を更新し、実装が仕様どおりか確かめる。
+   *
+   * @param spec 現行の設計仕様
+   * @param implementation 更新した土台に沿って用意した実装とテスト
+   * @returns 検証結果
+   */
+  @prd.business.flow
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
+  export fn evolveDesign(
+    spec: hozo.usecases.Spec,
+    implementation: hozo.usecases.Implementation
+  ): hozo.usecases.Verification {
+    val understanding = hozo.usecases.understandDesign(spec);
+    val proposal = hozo.usecases.changeDesign(spec, understanding);
+    val agreed = hozo.usecases.reviewDesign(proposal);
+    val scaffold = hozo.usecases.generateScaffold(agreed);
+    return hozo.usecases.verifyImplementation(agreed, scaffold, implementation);
+  }
+
+  /**
+   * 既存プロダクトを取り込み・分析・改善する流れ: 既存のシステムや文書を仕様として取り込み、
+   * 構造や課題を分析して改善案を作り、レビュー・合意したうえで実装の土台と検証へつなげる。
+   *
+   * @param product 既存のプロダクト
+   * @param implementation 改善後の土台に沿って用意した実装とテスト
+   * @returns 検証結果
+   */
+  @prd.business.flow
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
+  export fn modernizeProduct(
+    product: hozo.usecases.Product,
+    implementation: hozo.usecases.Implementation
+  ): hozo.usecases.Verification {
+    val imported = hozo.usecases.importProduct(product);
+    val analysis = hozo.usecases.analyzeDesign(imported);
+    val proposal = hozo.usecases.improveDesign(imported, analysis);
+    val agreed = hozo.usecases.reviewDesign(proposal);
+    val scaffold = hozo.usecases.generateScaffold(agreed);
+    return hozo.usecases.verifyImplementation(agreed, scaffold, implementation);
+  }
+
+  /**
+   * 語彙や出力先を広げて適用する流れ: プロジェクト固有の語彙や出力先を組み込み、
+   * 実装の土台を生成して実装が仕様どおりか確かめる。
+   *
+   * @param spec 現行の設計仕様
+   * @param extension 追加・適用する語彙や出力先
+   * @param implementation 土台に沿って用意した実装とテスト
+   * @returns 検証結果
+   */
+  @prd.business.flow
+  @adr.decided(hozo.decisions.repo.Decision100.REPO_ADR181)
+  export fn adoptExtension(
+    spec: hozo.usecases.Spec,
+    extension: hozo.usecases.Extension,
+    implementation: hozo.usecases.Implementation
+  ): hozo.usecases.Verification {
+    val extended = hozo.usecases.extendHozo(spec, extension);
+    val scaffold = hozo.usecases.generateScaffold(extended);
+    return hozo.usecases.verifyImplementation(extended, scaffold, implementation);
+  }
+}
