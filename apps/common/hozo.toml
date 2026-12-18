@@ -1,8 +1,7 @@
-# 作り直す hozoc のツールどうしが使う型（決定 REPO_ADR174）。ディレクトリの形は、決定 REPO_ADR175
+# Rust 版 hozoc のツール間共有型
 [hozo]
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = ["../../plugins"]
-# 決定を書く語彙 adr（プラグイン design）
 vocabularies = ["design"]
 
 [options.rust]

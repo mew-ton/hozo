@@ -1,15 +1,12 @@
-# Go の基底 go 自身の要求（plugins/go/spec/go.hozo）。このディレクトリを、一つの Hozo のプロジェクトにする
+# プラグイン go の要求と ADR
 [hozo]
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = [".."]
-# 言語の基底への約束（plugins/language/spec/language.hozo の language.contracts.Base）を、読む
 vocabularies = ["language"]
 
-# Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
 [options.go]
 module = "github.com/mew-ton/hozo/plugins/go"
 
-# 要求ごとの、テストの入れ物の口は go-design
 [[emit]]
 namespace   = "hozo.gobase"
 transpilers = ["go", "go-design"]

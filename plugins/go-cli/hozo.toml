@@ -1,15 +1,12 @@
-# go-cli 自身の要求（plugins/go-cli/spec/go-cli.hozo）。このディレクトリを、一つの Hozo のプロジェクトにする
+# プラグイン go-cli の要求と ADR
 [hozo]
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = [".."]
-# 語彙 cli の、言語に依らない約束（plugins/cli/spec/cli.hozo の cli.contracts.Run）と、デコレータ error（plugins/language/spec/error.hozo）を読む
 vocabularies = ["cli", "language"]
 
-# Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
 [options.go]
 module = "github.com/mew-ton/hozo/plugins/go-cli"
 
-# 要求ごとの、テストの入れ物の口は go-design
 [[emit]]
 namespace   = "hozo.gocli"
 transpilers = ["go", "go-design"]

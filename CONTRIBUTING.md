@@ -25,17 +25,17 @@
 | `tools/secretlint/` | CI の秘密検出（SecretLint）設定 |
 | `tests/` | リポジトリ横断テスト（依存境界・`go.mod`・生成物・ADR・サンプル `tests/samples/`・プラグイン診断 E2E） |
 
-- **仕様の配置**: 仕様を持つ Hozo プロジェクトは `spec/` 配下に仕様を置き（`sources = ["spec/**/*.hozo"]`）、決定は持ち主ごとの `spec/decisions/` に置きます（決定 REPO_ADR118）。語彙プラグイン（`http`・`db`・`valid`・`cli`）は自身の語彙を `vocabularies` で読み込み、`sources` には `spec/requirements.hozo` と `spec/decisions/` を並べます。
+- **仕様の配置**: 仕様を持つ Hozo プロジェクトは `spec/` 配下に仕様を置き（`sources = ["spec/**/*.hozo"]`）、決定は持ち主ごとの `spec/decisions/` に置きます。語彙プラグイン（`http`・`db`・`valid`・`cli`）は自身の語彙を `vocabularies` で読み込み、`sources` には `spec/requirements.hozo` と `spec/decisions/` を並べます。
 - **パッケージ詳細**: 各 Go パッケージの責務と API は二重管理を避けるため個別 `packages.md` を置かず、各パッケージの `doc.go` とソースコメント（`go doc`）を正本とします。
 
 ### Go モジュール
 
-リポジトリのルートは Go モジュールではありません（`go.mod` を持たない）。Go モジュールは `main`、Go 実装を持つ各 `plugins/<名前>`、`plugins/go/runtime`、`tests`、`tools/selfgen` ごとに独立しています（決定 REPO_ADR121）。
+リポジトリのルートは Go モジュールではありません（`go.mod` を持たない）。Go モジュールは `main`、Go 実装を持つ各 `plugins/<名前>`、`plugins/go/runtime`、`tests`、`tools/selfgen` ごとに独立しています。
 
 - **全モジュール一括実行**: `Makefile` の `MODULES` に対して `make build` / `make vet` / `make test` / `make tidy` を実行します（全モジュール漏れは `tests/deps_test.go` の `TestModulesInMakefile` が検証）。単一モジュール確認はそのディレクトリ配下で `go test ./...` を実行します。
 - **`go.mod` の `replace` 規約**: リポジトリ内の別モジュールを `require`（`v0.0.0`）するときは、間接依存も含めて同一 `go.mod` に相対パス `replace` を書きます（`tests/deps_test.go` の `TestModuleRequires` が検証）。
 - **`go.work` は置かない**: `.gitignore` 済みであり、`Makefile` は `GOWORK=off` で実行します（`go.mod` 単体でビルド可能であることを保証するため）。
-- **テスト専用外部依存**: プラグインの単体テストで生成コードを実行するための外部依存（例: `go-sqlite` の SQLite ドライバ）はテスト配下に隔離します（決定 REPO_ADR132）。サンプル（`tests/samples/<名前>/`）は `example.com/...` の独立モジュールとし、`make` の対象外とします。
+- **テスト専用外部依存**: プラグインの単体テストで生成コードを実行するための外部依存（例: `go-sqlite` の SQLite ドライバ）はテスト配下に隔離します。サンプル（`tests/samples/<名前>/`）は `example.com/...` の独立モジュールとし、`make` の対象外とします。
 - **`plugins/go/runtime` を分離する理由**: 生成 Go コードと `plugins/language` が利用するため、`plugins/go` との循環依存および利用者アプリへのトランスパイラ混入を防ぎます。
 
 ### Rust クレート
@@ -44,13 +44,13 @@
 
 | ディレクトリ | クレート | 役割 |
 |---|---|---|
-| `plugins/rust/runtime` | `hozo-runtime` | 生成 Rust コード用ランタイム（`serde` / `serde_json` / `regex` 依存）。独立 `Cargo.toml` / `Cargo.lock` と空 `[workspace]` を持ち、ルート `Cargo.toml` の `exclude` に指定（決定 REPO_ADR178） |
+| `plugins/rust/runtime` | `hozo-runtime` | 生成 Rust コード用ランタイム（`serde` / `serde_json` / `regex` 依存）。独立 `Cargo.toml` / `Cargo.lock` と空 `[workspace]` を持ち、ルート `Cargo.toml` の `exclude` に指定 |
 | `cli` | `hozoc` | 作り直し中の Rust 版 CLI（OS に触れるのはここだけ） |
-| `apps/common` | `hozo-common` | Rust 再構築ツール間の共有型（決定 REPO_ADR174） |
+| `apps/common` | `hozo-common` | Rust 再構築ツール間の共有型 |
 | `apps/config` | `hozo-config` | 設定読み込み（`hozo.toml`・マニフェスト・語彙選択） |
 | `apps/analyzer` | `hozo-analyzer` | 字句・構文解析・名前解決・IR 生成 |
 
-- `apps/*` のクレートは単体で `wasm32-unknown-unknown` へビルドできる状態を保ちます（決定 REPO_ADR166、`make build` で検証）。
+- `apps/*` のクレートは単体で `wasm32-unknown-unknown` へビルドできる状態を保ちます（`make build` で検証）。
 - `target/` はコミットしません。サンプルの `Cargo.toml` は `TestSamples` で検証します。
 
 ---
@@ -60,7 +60,7 @@
 Go パッケージ間の実際の import 一覧と以下の境界ルールは、`tests/deps_test.go`（`TestDocumentedDependencies`・`TestDependencyRules`・`TestModuleRequires`）で自動検証します。新しい import を追加する際は、以下の境界に違反しないことを確認したうえで `tests/deps_test.go` の `expectedImports` を更新してください。
 
 - **本体内部の隔離**: `main/internal/` は `main/` 配下からのみ参照します。外部モジュール（プラグイン・ルート `tests/`）が `main/` から import してよいのはテストファイルからの `main/hozotest` のみです。
-- **プラグイン公開パッケージ**: `plugins/<名前>/` 配下で `internal/` 外に置いたパッケージ（`plugins/language/go/*`、`plugins/go/{golang,runtime}`、`plugins/rust/{rustlang,rusttest}`、`plugins/go-valid/govalid`、`plugins/{http,valid,db,cli}/*vocab`）は他プラグインから参照可能ですが、互換性約束のない見本 SDK 扱いです（外部契約はプロトコルと `ir.schema.json` のみ、決定 LANG_ADR76）。
+- **プラグイン公開パッケージ**: `plugins/<名前>/` 配下で `internal/` 外に置いたパッケージ（`plugins/language/go/*`、`plugins/go/{golang,runtime}`、`plugins/rust/{rustlang,rusttest}`、`plugins/go-valid/govalid`、`plugins/{http,valid,db,cli}/*vocab`）は他プラグインから参照可能ですが、互換性約束のない見本 SDK 扱いです（外部契約はプロトコルと `ir.schema.json` のみ）。
 - **プラグイン間の `requires` 境界**: プラグインが別プラグインの公開パッケージを import / `require` してよいのは、マニフェストの `requires` に記載した相手、および `plugins/language/go/*`・`plugins/go/runtime` のみです（残存例外は `tests/deps_test.go` の `knownUnrequired`、作業: #249）。
 - **本体の言語・語彙非依存**: `hozoc` 本体（`main/cmd/hozoc-old`・`main/internal/`、生成物 `main/internal/gen/` を除く）が `plugins/` から import してよいのは `plugins/language/go/*` のみです。
 - **本体内部の責務分離**: `main/internal/project`（および LSP）はプラグインの `emit` を起動せず、書き出しは `main/internal/app` が担います。`main/internal/sema` は `main/internal/config` に依存しません。
@@ -73,7 +73,7 @@ Go パッケージ間の実際の import 一覧と以下の境界ルールは、
 
 ### 置き場と読む順
 
-仕様と設計文書は持ち主のディレクトリに置きます（決定 REPO_ADR124）。参照はリポジトリルートからのパスと見出し（または `.hozo` の宣言名）で書きます。
+仕様と設計文書は持ち主のディレクトリに置きます。仕様間の依存はデコレータで表現し、文書から参照する場合はリポジトリルートからのパスまたは宣言名で書きます。
 
 | 置き場 | 置くもの |
 |---|---|
@@ -87,15 +87,16 @@ Go パッケージ間の実際の import 一覧と以下の境界ルールは、
 ### 書き方の規約
 
 - **仕様は `.hozo` で構造化する**: 仕様・契約・推奨指針・段階を `.hozo` に書くときは、`plugins/design/spec/spec.hozo` の語彙 `spec`（分類に `@spec.contract` / `@spec.guideline` / `@spec.roadmap`、項目に `@spec.rule` / `@spec.rationale` / `@spec.scope` / `@spec.example`）を使って構造化します。
-- **依存はデコレータで下位 → 上位へ書く（決定 DESIGN_ADR33）**: 設計・仕様から要件を満たす関係は `@prd.satisfies(…)`、仕様・契約へ従う関係は `@spec.follows(…)`、決定に依存する関係は `@adr.decided(…)` を使い、自然言語リンクの代わりに静的検査で閉じます。
+- **依存はデコレータで下位 → 上位へ書く**: 設計・仕様から要件を満たす関係は `@prd.satisfies(…)`、仕様・契約へ従う関係は `@spec.follows(…)`、決定に依存する関係は `@adr.decided(…)` を使い、自然言語リンクの代わりに静的検査で閉じます。
+- **実装・設定ファイルのコメントは What / Why のみに絞る**: ソースコードやビルド・設定ファイルのコメントには「何であるか」「なぜそうしたか」と要求・診断 ID（`*_REQ*`）のみを書き、`.hozo` パス・見出し名・`決定 *_ADR*`・利用箇所列挙・履歴差分・自明な言い換えは書きません。
 - **1 事実 = 1 持ち主**: 他の文書・`.hozo`・コードが正本を持つ事実は書き写さず、デコレータまたは宣言名で参照します。
 - **簡潔な散文**: 1 段落に 1 つの主張を簡潔に書き、決定の背景（Why）は持ち主の `spec/decisions/` に置きます。
-- **未決事項は GitHub Issue**: 未決事項の議論を文書に書かず、持ち主の箇所に `未決: #N` だけを置いて Issue で管理します（決定 REPO_ADR131）。
+- **未決事項は GitHub Issue**: 未決事項の議論を文書に書かず、持ち主の箇所に `未決: #N` だけを置いて Issue で管理します。
   - 1 論点 = 1 Issue とし、本文だけで未決事項・選択肢・推奨案が完結するよう書きます。
   - クローズ条件ラベル（`要るもの: 判断` / `要るもの: 設計` / `要るもの: 確かめ` / `要るもの: 作業`）をちょうど 1 つ付けます。現行スコープ外は `将来の機能` を付けます。
   - 決定後は持ち主の `spec/decisions/` へ ADR を追加（または既存仕様へ反映）し、文書の `未決: #N` を消して Issue を閉じます（承認済み ADR 内の `未決: #N` の扱いは未決: #554）。
 - **要求コード（エラーコード）は再利用しない**: `RES_REQ1`・`GOSQL_REQ13` 等は廃止しても再利用せず、ケースに `@prd.retired` を付けます。
-- **`mew-ton/drafts` を参照しない**: 外部リポジトリ `mew-ton/drafts` は初期アイデア集であり仕様の正本ではないため、文書・コード・診断メッセージから参照しません（決定 REPO_ADR18）。
+- **`mew-ton/drafts` を参照しない**: 外部リポジトリ `mew-ton/drafts` は初期アイデア集であり仕様の正本ではないため、文書・コード・診断メッセージから参照しません。
 
 ---
 
@@ -180,17 +181,17 @@ make generate && git diff --exit-code
 | `main/tests/` | 本体の振る舞い（`rules/` 規則テスト、`corpus/` コーパス、自己検査、`View`、診断コード一致） |
 | `plugins/<名前>/` | プラグイン単体・統合テスト（`requirements_test.go`、テストファイルのみ `main/hozotest` を import 可） |
 | `tests/`（ルート） | リポジトリ横断規約（依存表・`go.mod`・生成物・ADR・サンプル・プラグイン診断 E2E） |
-| `cli/tests/`、`apps/<ツール>/tests/` | Rust 再構築クレートの要求テスト（`requirements.rs`）・規則テスト（`apps/analyzer/tests/rules.rs`）。Rust 移行に伴い `rules/`・`corpus/`・`fakeplugin` は該当クレート配下へ段階移行する（決定 REPO_ADR152、REPO_ADR175） |
+| `cli/tests/`、`apps/<ツール>/tests/` | Rust 再構築クレートの要求テスト（`requirements.rs`）・規則テスト（`apps/analyzer/tests/rules.rs`）。Rust 移行に伴い `rules/`・`corpus/`・`fakeplugin` は該当クレート配下へ段階移行する |
 
-- 移行期間中は `hozoc-old`（Go）と `hozoc`（Rust）を分けて運用し、Go ハーネスのサブテスト先頭にコマンド名（例: `TestRules/hozoc-old/...`）を付けます（決定 REPO_ADR139）。
+- 移行期間中は `hozoc-old`（Go）と `hozoc`（Rust）を分けて運用し、Go ハーネスのサブテスト先頭にコマンド名（例: `TestRules/hozoc-old/...`）を付けます。
 
 ### テストの種類とルール
 
 - **テストを飛ばさない・ゆるめない**: 失敗時は原因を修正します。`t.Skip` や期待値緩和は禁止です（唯一の例外は `tests/samples/README.md`「飛ばす条件」の未実装プラグイン・未対応版スキップのみ）。
-- **検出力の確認（決定 REPO_ADR7）**:
+- **検出力の確認**:
   1. **先に落ちるのを見る**: 実装前にテストを書き、求める振る舞いの不在で落ちることを確認する。
   2. **壊して落ちるのを見る**: 実装後に振る舞いを 1 つずつ意図的に壊してテストが落ちることを確認し、戻してから PR 本文へ確認内容を記す（Hozo 生成の単体テスト口がコンパイルで網羅保証する部分は省略可、手書き `then` と口外テストは必須。変異テスト自動化は未決: #559）。
-- **規則テスト（`main/tests/rules/<エラーコード>/`）**: 各規則に `ok_*.hozo` と `ng_*.hozo` を置き、診断行末に `// ERROR: <コード>` / `// WARN: <コード>` を書きます。`TestRules` が一時プロジェクトで `hozoc-old build --no-emit --format json` の診断集合を厳密比較します。Rust 側（`apps/analyzer/tests/rules.rs`）は `passing!` 一覧の規則ごとに `hozo.analyzer.parse` を直接検証します（決定 REPO_ADR176）。
+- **規則テスト（`main/tests/rules/<エラーコード>/`）**: 各規則に `ok_*.hozo` と `ng_*.hozo` を置き、診断行末に `// ERROR: <コード>` / `// WARN: <コード>` を書きます。`TestRules` が一時プロジェクトで `hozoc-old build --no-emit --format json` の診断集合を厳密比較します。Rust 側（`apps/analyzer/tests/rules.rs`）は `passing!` 一覧の規則ごとに `hozo.analyzer.parse` を直接検証します。
 - **コーパスとゴールデン（`main/tests/corpus/<名前>/`）**: `design`・`state`・`units`・`view`・`model`・`calls` の各コーパスで `check.txt` / `emit/` ゴールデンと生成 Go の `go vet`、および `hozoc build --no-emit` と LSP `publishDiagnostics` の一致を検証します。ゴールデン更新は対象モジュールで `go test ./... -update` を実行し、差分を仕様に照らしてレビューします。
 - **文書とコードの一致**:
   - 規則テスト網羅（`main/tests/rules_test.go`）
@@ -207,11 +208,11 @@ make generate && git diff --exit-code
 
 ## 6. 決定（ADR）の運用規約
 
-決定（ADR）の置き場・番号・指し方・更新方針の正本です（決定 REPO_ADR127）。語彙 `adr` の書式は `plugins/design/spec/adr.hozo`（決定 DESIGN_ADR20）を参照してください。
+決定（ADR）の置き場・番号・指し方・更新方針の正本です。語彙 `adr` の書式は `plugins/design/spec/adr.hozo` を参照してください。
 
 ### 持ち主と置き場
 
-決定はその判断が効く持ち主のプロジェクト配下 `spec/decisions/` に `.hozo` の対象のない `export` 分類（名前空間 `hozo.decisions.<持ち主>`、ハイフンは `_` に置換。出力単位の対象外。決定 DESIGN_ADR33）として置きます。
+決定はその判断が効く持ち主のプロジェクト配下 `spec/decisions/` に `.hozo` の対象のない `export` 分類（名前空間 `hozo.decisions.<持ち主>`、ハイフンは `_` に置換。出力単位の対象外）として置きます。
 
 | 持ち主 | 決めているもの | 置き場 |
 |---|---|---|
@@ -258,9 +259,9 @@ make generate && git diff --exit-code
 
 | 場所 | 書き方 | 例 |
 |---|---|---|
-| 文書・コメント・ADR 本文 | 背景（Why）を引く意味がある箇所だけ決定名をそのまま書く | `決定 GO_ADR12`、`LANG_ADR187` |
-| 同一持ち主内の印（`@adr.decided` 等） | 分類とケース | `hozo.decisions.Decision000.GO_ADR12` |
-| 別持ち主の決定との関係 | プロジェクトが異なるため説明に 1 行で記す | `形を決めた、ほかの持ち主の決定: HTTP_ADR22` |
+| 同一持ち主内の `.hozo` 仕様（`@adr.decided` 等） | 名前空間付きの分類とケース | `hozo.decisions.go.Decision000.GO_ADR12` |
+| ADR 本文・別持ち主からの参照 | プロジェクトが異なるため背景（Why）を引く意味がある箇所だけ決定名を書く | `GO_ADR12`、`LANG_ADR187` |
+| 実装コード・ビルド/設定ファイルのコメント | 書かない（What・Why・`*_REQ*` のみ） | — |
 
 - `tests/decisions_test.go` が、リポジトリ内の `<大文字>_ADR<数字>` がすべて実在することと、接頭語なしの旧番号（`旧 D479` を除く）が残っていないことを検証します。
 - 初期の通し番号（旧 D1〜旧 D844、旧 S1〜旧 S30）の対応表は残さず、必要時は git 履歴を参照します。
