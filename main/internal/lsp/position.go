@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/main/internal/source"
 )
 
-// encoding は位置のエンコーディング（`general.positionEncodings` に `utf-8` があればutf-8、なければ utf-16）。IR の Pos はコードポイントで数えるので、どちらにも変換が要る。
+// encoding は LSP の位置エンコーディング（utf-8 優先、既定 utf-16）。
 type encoding string
 
 const (
@@ -15,7 +15,6 @@ const (
 	encUTF8  encoding = protocol.PositionEncodingUTF8
 )
 
-// negotiate はクライアントの positionEncodings から使うエンコーディングを決める。
 func negotiate(offered []string) encoding {
 	for _, e := range offered {
 		if e == protocol.PositionEncodingUTF8 {
@@ -25,7 +24,6 @@ func negotiate(offered []string) encoding {
 	return encUTF16
 }
 
-// units は s の長さをエンコーディングの単位で数える。utf-8 ならバイト、utf-16 なら 16 ビットの単位。
 func (e encoding) units(s []byte) int {
 	if e == encUTF8 {
 		return len(s)
@@ -43,7 +41,6 @@ func (e encoding) units(s []byte) int {
 	return n
 }
 
-// lineStart は content の中で off を含む行の先頭のオフセット。
 func lineStart(content []byte, off int) int {
 	if off > len(content) {
 		off = len(content)
@@ -54,8 +51,6 @@ func lineStart(content []byte, off int) int {
 	return off
 }
 
-// toPosition はバイトのオフセットを LSP の Position（0 始まりの行、エンコーディングの単位の桁）にする。
-// 行は FileSet.Position（main/internal/source）で、桁は行頭から off までの内容を数える。
 func (e encoding) toPosition(fs *source.FileSet, id source.FileID, off source.Offset) protocol.Position {
 	content := fs.Content(id)
 	o := int(off)
@@ -70,13 +65,12 @@ func (e encoding) toPosition(fs *source.FileSet, id source.FileID, off source.Of
 	return protocol.Position{Line: pos.Line - 1, Character: e.units(content[ls:o])}
 }
 
-// toRange はバイトの範囲を LSP の Range にする。End は含まないのでそのまま。
 func (e encoding) toRange(fs *source.FileSet, sp source.Span) protocol.Range {
 	return protocol.Range{Start: e.toPosition(fs, sp.File, sp.Start), End: e.toPosition(fs, sp.File, sp.End)}
 }
 
-// toOffset は LSP の Position をバイトのオフセットにする。行がなければ内容の終わり、桁が行より長ければ行の終わり。
-// 桁がコードポイントの途中（utf-16 のサロゲートの間、utf-8 の多バイトの間）を指せば、そのコードポイントの先頭。
+// toOffset は LSP の Position をバイトオフセットに変換する。
+// 範囲外は末尾・行末に丸め、コードポイントの途中を指す桁はそのコードポイント先頭に戻す。
 func (e encoding) toOffset(content []byte, pos protocol.Position) source.Offset {
 	ls := 0
 	for line := 0; line < pos.Line; line++ {
@@ -115,8 +109,7 @@ func indexByte(b []byte, from int, c byte) int {
 	return -1
 }
 
-// applyChange は didChange の一つの変更を text に適用する。Range が nil なら全文の置き換え
-// （capabilities は Full だが、範囲付きで送るクライアントにも耐える）。
+// applyChange は didChange の変更を適用する（capabilities は Full だが範囲付き変更にも対応する）。
 func (e encoding) applyChange(text []byte, change protocol.TextDocumentContentChangeEvent) []byte {
 	if change.Range == nil {
 		return []byte(change.Text)

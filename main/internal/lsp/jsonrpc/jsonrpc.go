@@ -1,10 +1,4 @@
 // Package jsonrpc は Content-Length ヘッダ付きの JSON-RPC 2.0 の読み書き。
-// 外部のモジュールに頼らず自前で書く（CONTRIBUTING.md「依存の向き」）。
-//
-// 一つのメッセージは、`Content-Length: <バイト数>\r\n`（と任意の `Content-Type`）のヘッダ、空行 `\r\n`、
-// その長さの JSON の本体からなる。[Reader] がそれを [Message] に、[Writer] が [Message] をそれに直す。
-// 要求（ID と Method）、通知（Method だけ）、応答（ID と Result か Error）は同じ [Message] で表し、
-// [Message.IsRequest] などで見分ける。`$/cancelRequest` の扱いはサーバー側（main/internal/lsp）で、ここは運ぶだけ。
 package jsonrpc
 
 import (
@@ -19,65 +13,48 @@ import (
 	"sync"
 )
 
-// JSON-RPC 2.0 と LSP 3.17 の誤りのコード。
+// JSON-RPC 2.0 と LSP 3.17 のエラーコード。
 const (
-	// CodeParseError は JSON として読めない。
-	CodeParseError = -32700
-	// CodeInvalidRequest は JSON-RPC の形でない。
-	CodeInvalidRequest = -32600
-	// CodeMethodNotFound は知らないメソッドの要求。
-	CodeMethodNotFound = -32601
-	// CodeInvalidParams は params が読めない。
-	CodeInvalidParams = -32602
-	// CodeInternalError はサーバーの内部の誤り。
-	CodeInternalError = -32603
-	// CodeServerNotInitialized は initialize の前に届いた要求（LSP）。
+	CodeParseError           = -32700
+	CodeInvalidRequest       = -32600
+	CodeMethodNotFound       = -32601
+	CodeInvalidParams        = -32602
+	CodeInternalError        = -32603
 	CodeServerNotInitialized = -32002
-	// CodeRequestCancelled は取り消された要求（LSP）。
-	CodeRequestCancelled = -32800
-	// CodeContentModified は内容が変わって答えが無効になった要求（LSP）。
-	CodeContentModified = -32801
+	CodeRequestCancelled     = -32800
+	CodeContentModified      = -32801
 )
 
-// Error は応答の error。
 type Error struct {
 	Code    int             `json:"code"`
 	Message string          `json:"message"`
 	Data    json.RawMessage `json:"data,omitempty"`
 }
 
-// Error は error の実装。
 func (e *Error) Error() string { return fmt.Sprintf("jsonrpc: %d %s", e.Code, e.Message) }
 
-// NewError は Error を作る。
 func NewError(code int, format string, args ...any) *Error {
 	return &Error{Code: code, Message: fmt.Sprintf(format, args...)}
 }
 
-// ID は要求の id。数値でも文字列でもよいので、JSON のまま持つ。
+// ID は要求の id。数値・文字列の両方を区別して保持するため生 JSON のまま持つ。
 type ID struct {
 	raw json.RawMessage
 }
 
-// NumberID は数値の id を作る。
 func NumberID(n int64) ID { return ID{raw: json.RawMessage(strconv.FormatInt(n, 10))} }
 
-// StringID は文字列の id を作る。
 func StringID(s string) ID {
 	b, _ := json.Marshal(s)
 	return ID{raw: b}
 }
 
-// IsZero は id がないこと（通知）。
 func (id ID) IsZero() bool { return len(id.raw) == 0 }
 
-// String は id の JSON の表記。
 func (id ID) String() string { return string(id.raw) }
 
-// Equal は同じ id か。数値と文字列は区別する。
 func (id ID) Equal(o ID) bool { return bytes.Equal(id.raw, o.raw) }
 
-// MarshalJSON は json.Marshaler の実装。
 func (id ID) MarshalJSON() ([]byte, error) {
 	if id.IsZero() {
 		return []byte("null"), nil
@@ -85,7 +62,6 @@ func (id ID) MarshalJSON() ([]byte, error) {
 	return id.raw, nil
 }
 
-// UnmarshalJSON は json.Unmarshaler の実装。数値か文字列だけを受け付ける。null は id なしとして扱う。
 func (id *ID) UnmarshalJSON(data []byte) error {
 	data = bytes.TrimSpace(data)
 	if bytes.Equal(data, []byte("null")) {
@@ -99,7 +75,7 @@ func (id *ID) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// Message は要求・通知・応答のどれか。
+// Message は要求・通知・応答のいずれかを表す。
 type Message struct {
 	JSONRPC string          `json:"jsonrpc"`
 	ID      ID              `json:"id,omitempty"`
@@ -108,20 +84,16 @@ type Message struct {
 	Result  json.RawMessage `json:"result,omitempty"`
 	Error   *Error          `json:"error,omitempty"`
 
-	// hasID は読んだメッセージに id のキーがあったか（応答の `"result": null` と区別するため）。
+	// hasID は id キーの存在記録（応答の `"result": null` と区別するため）。
 	hasID bool
 }
 
-// IsRequest は id と method を持つメッセージ。
 func (m *Message) IsRequest() bool { return m.Method != "" && !m.ID.IsZero() }
 
-// IsNotification は method を持ち id を持たないメッセージ。
 func (m *Message) IsNotification() bool { return m.Method != "" && m.ID.IsZero() }
 
-// IsResponse は method を持たないメッセージ（result か error）。
 func (m *Message) IsResponse() bool { return m.Method == "" }
 
-// UnmarshalParams は params を v に読む。params がなければ何もしない。
 func (m *Message) UnmarshalParams(v any) error {
 	if len(m.Params) == 0 || bytes.Equal(bytes.TrimSpace(m.Params), []byte("null")) {
 		return nil
@@ -129,7 +101,6 @@ func (m *Message) UnmarshalParams(v any) error {
 	return json.Unmarshal(m.Params, v)
 }
 
-// NewRequest は要求を作る。params は JSON にする。
 func NewRequest(id ID, method string, params any) (*Message, error) {
 	raw, err := marshalParams(params)
 	if err != nil {
@@ -138,7 +109,6 @@ func NewRequest(id ID, method string, params any) (*Message, error) {
 	return &Message{JSONRPC: "2.0", ID: id, Method: method, Params: raw}, nil
 }
 
-// NewNotification は通知を作る。
 func NewNotification(method string, params any) (*Message, error) {
 	raw, err := marshalParams(params)
 	if err != nil {
@@ -147,7 +117,6 @@ func NewNotification(method string, params any) (*Message, error) {
 	return &Message{JSONRPC: "2.0", Method: method, Params: raw}, nil
 }
 
-// NewResponse は成功の応答を作る。result が nil なら `"result": null`。
 func NewResponse(id ID, result any) (*Message, error) {
 	raw, err := json.Marshal(result)
 	if err != nil {
@@ -156,7 +125,6 @@ func NewResponse(id ID, result any) (*Message, error) {
 	return &Message{JSONRPC: "2.0", ID: id, Result: raw}, nil
 }
 
-// NewErrorResponse は誤りの応答を作る。
 func NewErrorResponse(id ID, e *Error) *Message {
 	return &Message{JSONRPC: "2.0", ID: id, Error: e}
 }
@@ -168,7 +136,7 @@ func marshalParams(params any) (json.RawMessage, error) {
 	return json.Marshal(params)
 }
 
-// marshal は応答の result が null でも省かれないように、Message を手で組み立てる。
+// marshal は応答の `"result": null` が omitempty で落ちないよう手で JSON を組み立てる。
 func (m *Message) marshal() ([]byte, error) {
 	var buf bytes.Buffer
 	buf.WriteString(`{"jsonrpc":"2.0"`)
@@ -203,22 +171,18 @@ func (m *Message) marshal() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// Reader は Content-Length で区切られたメッセージを読む。
 type Reader struct {
 	r *bufio.Reader
 }
 
-// NewReader は r から読む Reader を作る。
 func NewReader(r io.Reader) *Reader {
 	return &Reader{r: bufio.NewReaderSize(r, 64*1024)}
 }
 
-// ErrInvalidHeader はヘッダが読めないこと。
 var ErrInvalidHeader = errors.New("jsonrpc: invalid header")
 
-// ReadMessage は次のメッセージを読む。入力の終わりなら io.EOF。ヘッダが壊れていれば ErrInvalidHeader
-// （これ以上読み進められないので、呼び手は接続を閉じる）。本体が JSON として読めなければ *Error
-// （CodeParseError）を返し、次のメッセージへ進める。
+// ReadMessage は次のメッセージを読む。
+// EOF なら io.EOF、ヘッダ破損なら回復不能な ErrInvalidHeader、本体 JSON 不正なら *Error（CodeParseError）を返す。
 func (rd *Reader) ReadMessage() (*Message, error) {
 	length := -1
 	for {
@@ -247,7 +211,6 @@ func (rd *Reader) ReadMessage() (*Message, error) {
 			}
 			length = n
 		}
-		// Content-Type などほかのヘッダは読み飛ばす
 	}
 	body := make([]byte, length)
 	if _, err := io.ReadFull(rd.r, body); err != nil {
@@ -256,7 +219,6 @@ func (rd *Reader) ReadMessage() (*Message, error) {
 	return Decode(body)
 }
 
-// Decode は一つのメッセージの JSON を読む。
 func Decode(body []byte) (*Message, error) {
 	var probe struct {
 		JSONRPC string          `json:"jsonrpc"`
@@ -282,16 +244,14 @@ func Decode(body []byte) (*Message, error) {
 	return m, nil
 }
 
-// Writer はメッセージを Content-Length 付きで書く。複数の goroutine から使える。
+// Writer は Content-Length 付きでメッセージを書き出す（複数 goroutine から安全）。
 type Writer struct {
 	mu sync.Mutex
 	w  io.Writer
 }
 
-// NewWriter は w に書く Writer を作る。
 func NewWriter(w io.Writer) *Writer { return &Writer{w: w} }
 
-// WriteMessage は一つのメッセージを書く。
 func (wr *Writer) WriteMessage(m *Message) error {
 	body, err := m.marshal()
 	if err != nil {
@@ -306,7 +266,6 @@ func (wr *Writer) WriteMessage(m *Message) error {
 	return err
 }
 
-// Encode はテスト向けに、メッセージをヘッダ付きのバイト列にする。
 func Encode(m *Message) ([]byte, error) {
 	var buf bytes.Buffer
 	if err := NewWriter(&buf).WriteMessage(m); err != nil {
