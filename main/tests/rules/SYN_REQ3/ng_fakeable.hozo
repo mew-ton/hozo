@@ -1,0 +1,29 @@
+// SYN_REQ3（main/spec/grammar.hozo「decorator の宣言」の CoreMark）: 核の印 @fakeable は、デコレータの宣言の直前にだけ書け、
+// 引数を取らず、一度まで。別名の形、ほかの種類の宣言、フィールド、export の後ろ、デコレータの適用の前には書けない
+namespace a {
+  model M { id: string; }
+  state rows: list<M>;
+  @hint decorator note(text: string) for decorator;
+  @fakeable                                      // ERROR: SYN_REQ3
+  model N { id: string; }
+  @fakeable()                                    // ERROR: SYN_REQ3
+  decorator fn withArgs();
+  @fakeable @fakeable                            // ERROR: SYN_REQ3
+  decorator fn twice();
+  @fakeable @repeatable @fakeable                // ERROR: SYN_REQ3
+  decorator twiceFor for read;
+  decorator plain(column: string) for read;
+  @fakeable                                      // ERROR: SYN_REQ3
+  decorator alias = plain("id");
+  @fakeable                                      // ERROR: SYN_REQ3
+  read fn marked(): M[] reads rows;
+  @fakeable                                      // ERROR: SYN_REQ3
+  fn opened();
+  model F { @fakeable x: int; }                  // ERROR: SYN_REQ3
+  fn byParam(@fakeable id: string): M?;          // ERROR: SYN_REQ3
+  export @fakeable decorator fn late();          // ERROR: SYN_REQ3
+  @fakeable @note("x")                           // ERROR: SYN_REQ3
+  decorator fn before();
+  @fakeable decorator fn ok();
+  @ok fn all();
+}

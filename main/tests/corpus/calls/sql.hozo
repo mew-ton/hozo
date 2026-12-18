@@ -13,9 +13,10 @@ namespace sql {
   /** 条件を足す（引数に付ける形） */
   decorator where(column: string) for param: implicit calls sql.internal.where;
 
-  // plugins/language/spec/ir-spec.hozo「op」の CarriedCall の state（implicit read fn に、付けた先の Read.state を当てはめる）
+  // plugins/language/spec/ir-spec.hozo「op」の CarriedCall の state（implicit read fn に、付けた先の Read.state を当てはめる）。
+  // 核の印 @fakeable（main/spec/grammar.hozo「decorator の宣言」の CoreMark）は、Decorator.fakeable
   /** 行を並べる */
-  decorator list for read fn: implicit calls sql.internal.list;
+  @fakeable decorator list for read fn: implicit calls sql.internal.list;
 
   // CarriedCall の target と writes（implicit effect fn に、付けた先の Effect.target と Effect.writes を当てはめる）
   /** 行を足す */
