@@ -1,0 +1,7 @@
+[hozo]
+plugin_dirs  = [".."]
+vocabularies = ["broken"]
+
+[[emit]]
+transpilers = ["go"]
+out         = "gen"

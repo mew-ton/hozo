@@ -1,0 +1,4 @@
+# テストの fixture: 語彙 broken を配るが、同じディレクトリの hozo.toml に error がある（単位の namespace がない）
+name       = "broken"
+protocol   = "0.40"
+vocabulary = ["o.hozo"]

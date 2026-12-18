@@ -1,5 +1,5 @@
 {
-  "version": "0.39",
+  "version": "0.40",
   "viewer": "web",
   "config": {
     "index": 2,
@@ -74,7 +74,7 @@
     ]
   },
   "program": {
-    "version": "0.39",
+    "version": "0.40",
     "namespaces": [
       {
         "name": "",
@@ -19135,7 +19135,8 @@
         }
       }
     ],
-    "projects": []
+    "projects": [],
+    "vocabularyOwners": []
   },
   "entries": [],
   "ops": {
