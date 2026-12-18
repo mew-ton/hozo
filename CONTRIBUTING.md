@@ -13,7 +13,7 @@
 | パス | 役割 |
 |---|---|
 | `CLAUDE.md` / `CONTRIBUTING.md` | AI セッション規約 / リポジトリ運用規約（この文書） |
-| `hozo.toml`、`spec/decisions/` | リポジトリ全体の決定の記録（ADR） |
+| `hozo.toml`、`spec/` | リポジトリ全体の設計原則・ユースケース・業務フローと決定の記録（ADR） |
 | `Cargo.toml`、`cli/`、`apps/<ツール>/` | 作り直し中の Rust 版 `hozoc` workspace（`cli`・`common`・`config`・`analyzer`）。各プロジェクトの仕様は `spec/*.hozo`、生成物は `src/generated/`、手書きコードは `src/`・`tests/` |
 | `main/` | 現行 Go 版本体 `hozoc-old`（`cmd/hozoc-old/`・`internal/`・`hozotest/`・`spec/`・`tests/`） |
 | `plugins/<名前>/` | 語彙・言語基底・相乗りプラグイン（Go 実装は WASM ビルド対象、`spec/` に仕様・語彙・ADR、`internal/spec/` に要求テスト口） |
@@ -77,7 +77,7 @@ Go パッケージ間の実際の import 一覧と以下の境界ルールは、
 
 | 置き場 | 置くもの |
 |---|---|
-| `spec/` | リポジトリ全体の設計原則・指針・段階（`requirements.hozo`）と ADR（`decisions/`） |
+| `spec/` | リポジトリ全体の設計原則・指針・段階（`requirements.hozo`）、Hozo 自身のユースケース・業務フロー（`usecases.hozo`・`flows.hozo`）、ADR（`decisions/`） |
 | `main/spec/` | 現行 Go 版本体の `.hozo` 仕様（`grammar.hozo`・`resolve.hozo`・`types.hozo`・`check.hozo`・`config.hozo`・`vocab.hozo`・`cli.hozo`・`lsp.hozo`・`diagnostics.hozo`・`diagnostics/{rule,hozoc}.hozo` 等）と ADR |
 | `cli/spec/`、`apps/<ツール>/spec/` | 作り直し中の Rust 版 `hozoc` の仕様（`*.hozo`）と ADR |
 | `plugins/language/spec/` | 本体とプラグインの契約（`ir.hozo`・`ir-spec.hozo`・`plugin.hozo`・`plugin-protocol.hozo`・`language.hozo`・`plugin-requirements.hozo`・`test-conventions.hozo`） |
