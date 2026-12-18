@@ -33,7 +33,7 @@ use crate::ranges::{chunks, kind, model_member, Chunk, Kind, ModelMember};
 use crate::scoped::Scoped;
 use crate::valid::{judge_comments, Calling, Judge, MemberKind, Unit};
 
-/// 段 2 の結果（`spec/analyzer.hozo` の `ambient` の型 `Headed`）: 段 1 の結果と、ファイルごとの、宣言の木と、宣言の表と、誤り。
+/// 段 2 の結果（`ambient` の型 `Headed`）: 段 1 の結果と、ファイルごとの、宣言の木と、宣言の表と、誤り。
 #[derive(Debug, Clone)]
 pub struct Headed {
     pub(crate) scoped: Scoped,
@@ -78,7 +78,7 @@ pub(crate) struct Entry {
     pub(crate) targets: Option<Vec<String>>,
 }
 
-/// デコレータの宣言 `tree` の付け先の種類（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ6`）: `decorator fn` は `op`。`for` の形は、
+/// デコレータの宣言 `tree` の付け先の種類（RES_REQ6）: `decorator fn` は `op`。`for` の形は、
 /// `for` の後ろの種類で、`read fn` は `read`、`effect fn` は `effect`、分類のケースは、絞りによらず `case`。名前付きのデコレータと、
 /// ほかの宣言は、ない。
 fn targets(tree: &Tree) -> Option<Vec<String>> {
@@ -213,7 +213,7 @@ fn member_tail(tail: &Cursor) -> Checked {
 
 // ---- 宣言の名前 ----
 
-/// デコレータの宣言の名前（`main/spec/grammar.hozo`「識別子」の `DecoratorName`）: 命名か、`fn` でない予約語。`decorator` の直後の
+/// デコレータの宣言の名前: 命名か、`fn` でない予約語。`decorator` の直後の
 /// `fn` は、いつも、`decorator fn` の形の頭で、名前は、その次の字句（`decorator fn for model;` の名前は、`for`。`decorator fn();`
 /// は、名前の位置が `(` で、`decorator fn fn();` は、名前の位置が `fn` で、どちらも、順序の違反）。
 fn decorator_name<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {

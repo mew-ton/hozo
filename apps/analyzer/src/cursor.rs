@@ -29,7 +29,7 @@ impl Listing {
 /// 読んでいる位置: 並び `code` の、添字 `from` から `to` の前まで。
 ///
 /// 並びの終わりを表す字句（[`Cursor::end`]）は、`to` の字句の位置にある、文字を持たない字句: 字句が足りない所の位置
-/// （`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ1`）。
+/// （ANALYZER_REQ1）。
 #[derive(Debug, Clone)]
 pub(crate) struct Cursor {
     code: Rc<Listing>,

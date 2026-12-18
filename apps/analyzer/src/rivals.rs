@@ -1,4 +1,4 @@
-//! 宣言の中で宣言する名前のうち、比べる相手と重なるもの（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ20`）。
+//! 宣言の中で宣言する名前のうち、比べる相手と重なるもの（ANALYZER_REQ20）。
 
 use std::collections::{HashMap, HashSet};
 

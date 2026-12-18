@@ -25,7 +25,7 @@ use generated::{CodeError, HeadedCalls, Linked, Mistakes, ScopeError, ScopedCall
 #[rustfmt::skip]
 pub mod generated;
 
-/// `ambient` の型の置き場（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「ambient の型」）。
+/// `ambient` の型の置き場（RUST_REQ4）。
 pub mod ambient {
     /// 名前空間 `hozo`。
     pub mod hozo {

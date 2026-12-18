@@ -18,7 +18,7 @@ use crate::generated::Token;
 use crate::lexeme::{elements, is_qualified_name, is_reserved, lexeme, out_of_range, Lexeme};
 use crate::ranges::{first_token, model_member, Chunk, ModelMember};
 
-/// 構文の誤り一つ（`spec/analyzer.hozo` の分類 `SyntaxErrorKind` の三つの種類）。ファイルのパスと、メッセージは、まだ持たない。
+/// 構文の誤り一つ（分類 `SyntaxErrorKind` の三つの種類）。ファイルのパスと、メッセージは、まだ持たない。
 #[derive(Debug, Clone)]
 pub(crate) enum Failure {
     /// 順序の違反: `expected` の来る位置に、`found` が来た
@@ -29,7 +29,7 @@ pub(crate) enum Failure {
     Range(Token),
 }
 
-/// 字句 `first` の始まりから、字句 `last` の終わりまで（`spec/analyzer.hozo` の `Requirement.ANALYZER_REQ8`「範囲」）。
+/// 字句 `first` の始まりから、字句 `last` の終わりまで（ANALYZER_REQ8）。
 pub(crate) fn span(first: &Token, last: &Token) -> Range {
     Range {
         start: first.range.start.clone(),
@@ -269,7 +269,7 @@ pub(crate) fn separated(at: &Cursor) -> Vec<Cursor> {
     items
 }
 
-// ---- 型（`main/spec/grammar.hozo`「型」） ----
+// ---- 型 ----
 
 /// 形の語。
 const FORMS: &[&str] = &["list", "nullable", "single"];
@@ -363,7 +363,7 @@ pub(crate) fn return_type(r: &mut Reader<'_>) -> Checked<TypeOrKeyword> {
     }
 }
 
-// ---- デコレータの適用（`main/spec/grammar.hozo`「デコレータの適用」） ----
+// ---- デコレータの適用 ----
 
 /// 核の印（`CoreMark`）の名前。
 const CORE_MARKS: &[&str] = &["repeatable", "entry", "hint"];
@@ -486,7 +486,7 @@ fn tail(chunk: &Chunk, texts: &[&str]) -> Checked {
     r.done()
 }
 
-// ---- 関数の型と節（`main/spec/grammar.hozo`「op」「decorator の宣言」） ----
+// ---- 関数の型と節 ----
 
 /// `,` で区切った名前（`QualifiedName`）の並び: `ExcRef`、`ReadElem`、`EffectElem`。
 fn names(r: &mut Reader<'_>) -> Checked<Vec<Token>> {
@@ -589,7 +589,7 @@ pub(crate) fn op_type(r: &mut Reader<'_>, at: ClauseAt) -> Checked<FnType> {
     })
 }
 
-// ---- effect（`main/spec/grammar.hozo`「exception / effect / read」） ----
+// ---- effect ----
 
 /// 状態の操作（`StateOp`）。
 const STATE_OPS: &[&str] = &["post", "put", "delete"];
@@ -688,7 +688,7 @@ pub(crate) fn implicit_effect_type(at: &Cursor) -> Checked<EffectType> {
     })
 }
 
-// ---- classify（`main/spec/grammar.hozo`「classify」） ----
+// ---- classify ----
 
 /// 分類の対象（`ClassifyDecl` の、名前の後ろ）: `of`、対象、`{`。並びは、そこで終わる。
 pub(crate) fn classify_subject(at: &Cursor) -> Checked<ClassifySubject> {
@@ -765,7 +765,7 @@ pub(crate) fn case_typings(at: &Cursor) -> Checked<Vec<CaseTyping>> {
     Ok(found)
 }
 
-// ---- decorator の宣言（`main/spec/grammar.hozo`「decorator の宣言」） ----
+// ---- decorator の宣言 ----
 
 /// デコレータの宣言の形。
 #[derive(Clone, Copy, PartialEq, Eq)]

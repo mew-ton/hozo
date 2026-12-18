@@ -1,4 +1,4 @@
-//! 誤りのメッセージの文と、誤り（`spec/analyzer.hozo` の `Misplaced`、`SyntaxError`、`Named`）の組み立て。
+//! 誤りのメッセージの文と、誤り（`SyntaxError`、`Named`）の組み立て。
 
 use crate::generated::{Misplaced, Named, OutOfRange, SyntaxError, Token, Unreadable};
 use crate::grammar::Failure;

@@ -11,7 +11,7 @@ use crate::headed::{Headed, HeadedFile};
 use crate::valid::{Calling, Code};
 use crate::wiring::wiring_body;
 
-/// 段 3 の結果（`spec/analyzer.hozo` の `ambient` の型 `Wired`）: 段 2 の結果と、ファイルごとの、配線の本体まで読んだ宣言の木と、
+/// 段 3 の結果（`ambient` の型 `Wired`）: 段 2 の結果と、ファイルごとの、配線の本体まで読んだ宣言の木と、
 /// 配線の本体の中の誤り。
 #[derive(Debug, Clone)]
 pub struct Wired {

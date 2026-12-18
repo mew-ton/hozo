@@ -1,5 +1,5 @@
-//! 段 1（葉 `scoped`）: ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出す。名前空間の頭（`main/spec/grammar.hozo`
-//! 「ファイルと宣言」の `NamespaceDecl`）と、名前空間の説明のコメントを、判定の葉 `validScope` で確かめ、違反（`Misplaced`）を
+//! 段 1（葉 `scoped`）: ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出す。名前空間の頭
+//! と、名前空間の説明のコメントを、判定の葉 `validScope` で確かめ、違反（`Misplaced`）を
 //! 集める。
 //!
 //! - 名前空間の入れ子は、ほどく: 名前空間の中の名前空間は、別の [`Scope`] になる。ファイルの直下も、`Scope` 一つ。
@@ -18,7 +18,7 @@ use crate::lexeme::{empty_token, end_before, lexeme, tokens, Lexeme};
 use crate::ranges::{boundary, skip_modifiers, Boundary};
 use crate::valid::{scope_error, Code, Unit};
 
-/// 段 1 の結果（`spec/analyzer.hozo` の `ambient` の型 `Scoped`）: ファイルごとの、名前空間の直下のコードと、名前空間のブロック。
+/// 段 1 の結果（`ambient` の型 `Scoped`）: ファイルごとの、名前空間の直下のコードと、名前空間のブロック。
 #[derive(Debug, Clone)]
 pub struct Scoped {
     pub(crate) files: Rc<[ScopedFile]>,

@@ -1,4 +1,4 @@
-//! 実行ファイル `hozoc`: `hozoc::run` を呼ぶだけ（決定 CLI_ADR7）。
+//! 実行ファイル `hozoc`: `hozoc::run` を呼ぶだけ。
 
 use std::io::Write;
 use std::rc::Rc;

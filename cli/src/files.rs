@@ -1,4 +1,4 @@
-//! 状態 `hozo.cli.files` の単位: 作業ディレクトリの下の、普通のファイル（`spec/cli.hozo`。決定 CLI_ADR6）。
+//! 状態 `hozo.cli.files` の単位: 作業ディレクトリの下の、普通のファイル。
 
 use std::fs;
 use std::io;
@@ -11,7 +11,7 @@ use hozo_runtime::Error;
 
 use crate::generated::FilesState;
 
-/// 設定のファイルの名前（決定 CLI_ADR9）。
+/// 設定のファイルの名前。
 const CONFIG: &str = "hozo.toml";
 
 /// プラグインのマニフェストのファイルの名前。
@@ -30,7 +30,7 @@ impl Files {
     }
 
     /// 作業ディレクトリの下の、普通のファイルのパス（作業ディレクトリからの相対。区切りは `/`）。パスの辞書順。
-    /// シンボリックリンクは、ファイルに数えず、リンクのディレクトリの中には入らない（`main/spec/config.hozo`「形」）。
+    /// シンボリックリンクは、ファイルに数えず、リンクのディレクトリの中には入らない。
     fn paths(&self) -> io::Result<Vec<String>> {
         let mut paths = Vec::new();
         walk(&self.root, "", &mut paths)?;
@@ -95,7 +95,7 @@ impl FilesState for Files {
     }
 
     /// glob のどれかに合うファイルのうち、`excluded` のディレクトリの下にないものを、中身と一緒に返す。パスの辞書順で、
-    /// 二つの glob に合うファイルも、一度だけ（`main/spec/config.hozo`「形」の glob の決まり）。
+    /// 二つの glob に合うファイルも、一度だけ。
     /// `excluded` のディレクトリは、書いたとおりに、作業ディレクトリからの相対パスとして読む。
     fn source_files(
         &self,
@@ -190,14 +190,14 @@ fn absent(e: &io::Error) -> bool {
     )
 }
 
-/// glob の照らし方（`main/spec/config.hozo`「形」）: `*`、`?`、`[…]` は `/` を越えず、名前が `.` で始まるものにも合う。
+/// glob の照らし方: `*`、`?`、`[…]` は `/` を越えず、名前が `.` で始まるものにも合う。
 const OPTIONS: MatchOptions = MatchOptions {
     case_sensitive: true,
     require_literal_separator: true,
     require_literal_leading_dot: false,
 };
 
-/// glob の `./` と、余分な `/` と、`a/..` を畳む（`main/spec/config.hozo`「形」）。作業ディレクトリの下のファイルに合うことのない
+/// glob の `./` と、余分な `/` と、`a/..` を畳む。作業ディレクトリの下のファイルに合うことのない
 /// glob（`/` で始まるもの、畳んだ後に、何も残らないもの）は、`None`。
 fn folded(pattern: &str) -> Option<String> {
     if pattern.starts_with('/') {

@@ -15,7 +15,7 @@ use generated::{Loaded, Manifest, Transpiler, VocabularyFile};
 pub struct Config;
 
 impl generated::Leaves for Config {
-    /// 設定のファイルを読む（`spec/config.hozo` の `Requirement.CONFIG_REQ1`〜`CONFIG_REQ6`）。
+    /// 設定のファイルを読む（`Requirement.CONFIG_REQ1`〜`CONFIG_REQ6`）。
     fn load(&self, file: &Option<SourceFile>) -> Result<Loaded, Error> {
         let Some(file) = file else {
             return Ok(defaults(None, vec![]));
@@ -276,7 +276,7 @@ pub fn ops() -> generated::Impl {
 /// マニフェストのファイルの名前。
 const MANIFEST: &str = "hozo-plugin.toml";
 
-/// `sources` の既定の値（`main/spec/config.hozo`「形」の鍵 `sources`）。
+/// `sources` の既定の値（鍵 `sources`）。
 fn default_sources() -> Vec<String> {
     vec!["**/*.hozo".to_string()]
 }

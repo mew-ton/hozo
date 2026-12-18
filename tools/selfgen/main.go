@@ -12,8 +12,7 @@
 //     rust、rust-cli、rust-design）を、WASM にビルドして、それぞれのディレクトリの plugin.wasm に置く（CONTRIBUTING.md「プラグインの WASM」）。
 //  2. プロジェクトごとに、別の一時ディレクトリに、リポジトリの中身を、置き場への道の上のディレクトリだけを本物にし、仕様の置き場
 //     （main/spec、plugins/<名前>/spec）は複製し、ほかをシンボリックリンクで足して（mirror）、そのプロジェクトのルートで hozoc build を
-//     走らせる。生成されるコードの import パスは、hozo.toml の [options.go] の module から決まる（plugins/go/spec/go.hozo の
-//     Requirement.GO_REQ2 の「パッケージと import パス」）ので、リポジトリで生成したときと同じになる。
+//     走らせる。生成されるコードの import パスは、hozo.toml の [options.go] の module から決まる（GO_REQ2）ので、リポジトリで生成したときと同じになる。
 //  3. 生成した置き場の中身を、その一時ディレクトリで vet に通し、次に、リポジトリの今のものの代わりに置いたつもりで（go の -overlay）、
 //     それを使うパッケージごと、使う側の Go のモジュールで、ビルドする。
 //  4. 通ったときだけ、リポジトリの置き場を生成したものに置き換える。通らなければ何も変えず、
@@ -46,7 +45,7 @@ var (
 	// mainDir は、本体のプロジェクトのルート（main/hozo.toml。Go のモジュールのルートでもある）。
 	mainDir = "main"
 	// genDirs は、本体の仕様からの生成物の置き場（main/hozo.toml の三つの単位の out）。三つ目は、言語サーバー自身の要求
-	// （main/spec/lsp.hozo の hozo.lsp.server.Requirement）の、テストの入れ物の口。はじめの二つは main/spec/cli.hozo から: 名前空間
+	// の、テストの入れ物の口。はじめの二つは main/spec/cli.hozo から: 名前空間
 	// hozo.compiler（ユースケース）の出力（入口、内側の inner）と、名前空間 hozo.cli（コマンドの行）の出力（入口、go-cli の cli）。
 	genDirs = []string{filepath.Join(mainDir, "internal", "gen", "hozo", "compiler"), filepath.Join(mainDir, "internal", "gen", "hozo", "cli"), filepath.Join(mainDir, "internal", "gen", "hozo", "lsp", "server")}
 	// mixed は、置き場（リポジトリのルートからの相対パス）のうち、手で書いたファイルも置いてあるもの → その置き場の、プロジェクトの
@@ -70,7 +69,7 @@ var (
 	// languageUsers は、language の生成物を置き換えたつもりでビルドする、Go のモジュール（リポジトリのルートからの相対パス）:
 	// language が外へ出すパッケージを require するもの、全部。
 	languageUsers = []string{"plugins/language", "plugins/go", "plugins/rust", "plugins/valid", "plugins/db", "plugins/http", "plugins/cli", "plugins/go-valid", "plugins/go-sqlite", "plugins/go-http", "plugins/go-cli", "plugins/go-design", "plugins/rust-valid", "plugins/rust-design", "plugins/rust-cli", mainDir}
-	// rustProjects は、作り直す hozoc のプロジェクトのルート（決定 REPO_ADR177）。仕様は <ルート>/spec、置き場は <ルート>/src/generated。
+	// rustProjects は、作り直す hozoc のプロジェクトのルート。仕様は <ルート>/spec、置き場は <ルート>/src/generated。
 	// 並びは、設定の projects で読まれる側が先。
 	rustProjects = []string{filepath.Join("apps", "common"), filepath.Join("apps", "config"), filepath.Join("apps", "analyzer"), "cli"}
 )
@@ -283,10 +282,10 @@ func places(dirs []string) string {
 }
 
 // isolatedEnv は、生成のために hozoc を走らせるときの環境変数: 今の環境から、プラグインの探索が見る場所
-// （plugins/language/spec/plugin-protocol.hozo「探索」の HOZO_PLUGIN_PATH とホーム）を外したもの。生成物が、実行する人の環境に入っている
+// （HOZO_PLUGIN_PATH とホーム）を外したもの。生成物が、実行する人の環境に入っている
 // プラグインに左右されないようにする（使うのは hozo.toml の plugin_dirs のものだけ）。ホームを空のディレクトリ home に
 // 向けるので、ホームから決まるキャッシュの場所は、今の値を明示して渡す: go のものと、hozoc が、プラグインの WASM を、機械の
-// 言葉に直したものを覚える置き場（HOZO_CACHE_DIR。plugins/language/spec/plugin-protocol.hozo「起動」。答えは、変わらない）。
+// 言葉に直したものを覚える置き場（HOZO_CACHE_DIR。答えは、変わらない）。
 func isolatedEnv(repo, home string) ([]string, error) {
 	if err := os.MkdirAll(home, 0o755); err != nil {
 		return nil, err

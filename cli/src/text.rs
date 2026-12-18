@@ -1,4 +1,4 @@
-//! 結果と例外の表示: `main/spec/diagnostics.hozo`「表示」の「text」（`spec/cli.hozo` の `Requirement.CLI_REQ13`）。
+//! 結果と例外のテキスト表示（CLI_REQ13）。
 
 use std::io::{Result, Write};
 

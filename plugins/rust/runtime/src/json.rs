@@ -4,17 +4,17 @@
 //! 基底は、model、scalar、union ごとに、[`Json`] の `impl` を出す。このモジュールは、基底が出さない型の `impl` と、
 //! 生成した `impl` が呼ぶ関数と、読み書きの入口（[`to_string`]、[`to_vec`]、[`from_str`]、[`from_slice`]）を持つ。
 //!
-//! JSON を何で読むか（`Requirement.RUST_REQ5` の「何で読むか」。決定 LANG_ADR80、RUST_ADR14）: 読み手は、`serde_json`。
+//! JSON を何で読むか（`Requirement.RUST_REQ5` の「何で読むか」）: 読み手は、`serde_json`。
 //! 文字列の中の、字にならない並び（片方だけのサロゲート、UTF-8 として正しくないバイト）と、入れ子の深さの上限は、`serde_json` の
 //! 扱い。同じキーを二度持つオブジェクトは、後の値を読む: model、インデックスの model、`unknown`、union のアームを決める印のキーと
 //! 決め手のキーの、どれも。model とインデックスの model は、キーが出るたびに、値を、その位置の型で読むので、前の値も、型に
 //! 合わなければ（リテラルの型のフィールドなら、値が違えば）、読めない値。`unknown` は、`serde_json::Value` と同じく、前の値を捨てる。
 //!
 //! キー `$serde_json::private::Number` で始まるオブジェクトは、`serde_json` が、数を渡すのに使う形（feature
-//! `arbitrary_precision`）なので、JSON の字に書いてあっても、数として読む（決定 RUST_ADR14）: `unknown` の位置では、値が数の字の
+//! `arbitrary_precision`）なので、JSON の字に書いてあっても、数として読む: `unknown` の位置では、値が数の字の
 //! 文字列で、キーがそれ一つなら、その数、そうでなければ、読めない値。整数の位置では、値が整数の字なら、その整数。そのほかの
 //! 型の位置では、その型の読み方のまま。union の値の中では、どの位置でも、先に `unknown` として読む。最初のキーでなければ、
-//! ほかのオブジェクトと同じ。位置ごとの読み方の全体は、`plugins/rust/spec/decisions/d000.hozo` の決定 RUST_ADR14。
+//! ほかのオブジェクトと同じ。
 
 use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::ser::{SerializeMap, SerializeSeq, Serializer};
@@ -117,7 +117,7 @@ macro_rules! plain {
 
 plain!(String, bool);
 
-/// `float`: 数でない値（`NaN`、無限）は、書けない（誤りを返す。約束 `Base.JSON`。決定 LANG_ADR80）。
+/// `float`: 数でない値（`NaN`、無限）は、書けない（誤りを返す。約束 `Base.JSON`）。
 impl Json for f64 {
     fn write<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         if !self.is_finite() {
@@ -131,7 +131,7 @@ impl Json for f64 {
     }
 }
 
-/// `int`: 整数の形の数（小数点も指数も持たない数）だけを、64 ビットの範囲で読む。`-0` は 0（約束 `Base.JSON`。決定 LANG_ADR80）。
+/// `int`: 整数の形の数（小数点も指数も持たない数）だけを、64 ビットの範囲で読む。`-0` は 0（約束 `Base.JSON`）。
 impl Json for i64 {
     fn write<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         s.serialize_i64(*self)
@@ -155,8 +155,7 @@ impl Json for i64 {
                 i64::try_from(v).map_err(|_| de::Error::invalid_value(de::Unexpected::Unsigned(v), &self))
             }
 
-            // キー `$serde_json::private::Number` 一つのオブジェクト（値は数の字。以下、数の表。`serde_json` の feature
-            // `arbitrary_precision`。決定 RUST_ADR14）: 64 ビットに入らない整数、`-0`、小数点か指数を持つ数が、この形で届く。
+            // キー `$serde_json::private::Number` 一つのオブジェクト（値は数の字。以下、数の表。`serde_json` の feature`arbitrary_precision`）: 64 ビットに入らない整数、`-0`、小数点か指数を持つ数が、この形で届く。
             // 整数の形の字だけを読む
             fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<i64, A::Error> {
                 if a.next_key::<String>()?.as_deref() != Some(NUMBER_KEY) {
@@ -346,8 +345,7 @@ fn literal(json: &str) -> Option<serde_json::Value> {
     serde_json::from_str(json).ok()
 }
 
-// 値が、リテラルと同じか。数は、10 進の数の値として、丸めずに比べる（[`number_key`]。約束 `Base.JSON` の、リテラルの型の行。
-// 決定 LANG_ADR80）: `2` は、`2.0` とも `2e0` とも同じで、`2.0000000000000001` とは違う。
+// 値が、リテラルと同じか。数は、10 進の数の値として、丸めずに比べる（[`number_key`]。約束 `Base.JSON` の、リテラルの型の行）: `2` は、`2.0` とも `2e0` とも同じで、`2.0000000000000001` とは違う。
 fn same(v: &serde_json::Value, json: &str) -> bool {
     let Some(want) = literal(json) else {
         return false;
@@ -579,8 +577,8 @@ impl Tree {
                 let mut entries = Vec::new();
                 while let Some(key) = a.next_key::<String>()? {
                     if entries.is_empty() && key == NUMBER_KEY {
-                        // `serde_json` の feature `arbitrary_precision`（決定 RUST_ADR14）: 数が、このキー一つの表として届く。
-                        // 数に戻す（`serde_json::Value` の読み方と、同じ。決定 RUST_ADR14）
+                        // `serde_json` の feature `arbitrary_precision`: 数が、このキー一つの表として届く。
+                        // 数に戻す（`serde_json::Value` の読み方と、同じ）
                         let text: String = a.next_value()?;
                         return match text.parse::<serde_json::Number>() {
                             Ok(n) => Ok(Tree::Leaf(serde_json::Value::Number(n))),
@@ -620,7 +618,7 @@ impl Tree {
     }
 }
 
-// `serde_json` の feature `arbitrary_precision`（決定 RUST_ADR14）で、数が届く表の、キー。
+// `serde_json` の feature `arbitrary_precision`で、数が届く表の、キー。
 const NUMBER_KEY: &str = "$serde_json::private::Number";
 
 struct TreeSeed;
@@ -645,7 +643,7 @@ macro_rules! leaf_as_value {
     )*};
 }
 
-// 預かった値から、読む。`serde_json::Value` から読むときと、同じ値に読める（決定 RUST_ADR14）: 違うのは、オブジェクトが、
+// 預かった値から、読む。`serde_json::Value` から読むときと、同じ値に読める: 違うのは、オブジェクトが、
 // 同じキーを二度持てること（[`TreeEntries`] が、書いてあった順に、すべて渡す）だけ。
 impl<'de> Deserializer<'de> for &'de Tree {
     type Error = serde_json::Error;
@@ -711,7 +709,7 @@ impl<'de> Deserializer<'de> for &'de Tree {
 }
 
 // 預かった数を、`serde_json` が、JSON の文字列から読むときと、同じ頼み方で渡す: 64 ビットに入る整数の形（`-0` を除く）は、
-// 整数として、ほかは、字の並びのまま、数の表として（決定 RUST_ADR14）。`serde_json::Number` の読み方に任せると、`-0` が `0` に、
+// 整数として、ほかは、字の並びのまま、数の表として。`serde_json::Number` の読み方に任せると、`-0` が `0` に、
 // 範囲を超える整数が 128 ビットの整数になり、字の並びが変わる。
 fn number_any<'de, V: Visitor<'de>>(n: &serde_json::Number, v: V) -> Result<V::Value, serde_json::Error> {
     let text = n.to_string();
@@ -829,7 +827,7 @@ macro_rules! key_as_number {
     )*};
 }
 
-// 預かったオブジェクトのキー。`serde_json::Value` のオブジェクトのキーと、同じに読める（決定 RUST_ADR14）: 文字列のほか、
+// 預かったオブジェクトのキー。`serde_json::Value` のオブジェクトのキーと、同じに読める: 文字列のほか、
 // 数、真偽、省略可能、一つの値を包む構造体、enum（ヴァリアントの名前）として読む頼みに、答える。
 struct TreeKey<'de>(&'de str);
 
@@ -984,7 +982,7 @@ mod tests {
         }
     }
 
-    // 約束 `Base.JSON` の `datetime` の行（決定 LANG_ADR80）: RFC 3339 でない形と、小文字の `t`、`z`、秒の `60` は、読めない値。
+    // 約束 `Base.JSON` の `datetime` の行: RFC 3339 でない形と、小文字の `t`、`z`、秒の `60` は、読めない値。
     // plugins/go/runtime の json_test.go の TestUnmarshalJSONDatetimeForm と、同じ値
     #[test]
     fn datetime_outside_the_form_is_unreadable() {
@@ -1000,7 +998,7 @@ mod tests {
         }
     }
 
-    // 約束 `Base.JSON` の `float` の行（決定 LANG_ADR80）。plugins/go/runtime の json_test.go の TestJSONNonFiniteFloats と、同じ値
+    // 約束 `Base.JSON` の `float` の行。plugins/go/runtime の json_test.go の TestJSONNonFiniteFloats と、同じ値
     #[test]
     fn non_finite_floats_cannot_be_written() {
         for f in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
@@ -1170,7 +1168,7 @@ mod tests {
         assert!(!same(&serde_json::json!(9007199254740993i64), "9007199254740992"));
     }
 
-    // 約束 `Base.JSON` の、リテラルの型の行（決定 LANG_ADR80）。plugins/go/runtime の json_test.go の
+    // 約束 `Base.JSON` の、リテラルの型の行。plugins/go/runtime の json_test.go の
     // TestJSONSameComparesNumbersExactly と、同じ値
     #[test]
     fn literal_numbers_are_compared_exactly() {
@@ -1379,8 +1377,7 @@ mod tests {
 
     const LINE: &str = r#"{"kind":"line","id":7}"#;
 
-    // 同じキーを二度持つオブジェクトは、後の値を読む（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ5 の「何で読むか」。
-    // 決定 RUST_ADR14）: 前の値を消した JSON と、同じ値に読む。型に照らして読むオブジェクトの、どれでも。plugins/go/runtime の
+    // 同じキーを二度持つオブジェクトは、後の値を読む（RUST_REQ5）: 前の値を消した JSON と、同じ値に読む。型に照らして読むオブジェクトの、どれでも。plugins/go/runtime の
     // json_test.go の TestUnmarshalJSONDuplicateKeys と、同じ場合（入力は、読む型に合わせて違う。前の値が型に合わない場合は、
     // 基底によって違い、このテストの終わりで、別に確かめる）
     #[test]
@@ -1455,7 +1452,7 @@ mod tests {
             assert!(e.contains(want), "{text}: {e}");
         }
         // 前の値も、その位置の型で読む: 型に合わなければ（リテラルの型のフィールドなら、値が違えば）、読めない値。基底 go は、
-        // 前の値を読まずに捨てるので、ここは、基底によって違う（決定 RUST_ADR14）
+        // 前の値を読まずに捨てるので、ここは、基底によって違う
         for text in [r#"{"kind":"line","id":"x","id":7}"#, r#"{"kind":"other","kind":"line","id":7}"#] {
             assert!(from_str::<Line>(text).is_err(), "{text}");
             assert!(from_str::<Tagged>(text).is_err(), "{text}");
@@ -1772,7 +1769,7 @@ mod tests {
     }
 
     // JSON の字に書いてある、キー `$serde_json::private::Number` で始まるオブジェクトは、`serde_json` の読み方のまま、数として
-    // 読む（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ5 の「何で読むか」。決定 RUST_ADR14）
+    // 読む（RUST_REQ5）
     #[test]
     fn an_object_starting_with_the_number_key_reads_as_a_number() {
         let one = r#"{"$serde_json::private::Number":"1.5"}"#;
@@ -1839,7 +1836,7 @@ mod tests {
         );
     }
 
-    // 数は、どこから読んでも、数（`serde_json` の feature `arbitrary_precision` で、数の表として届いても。決定 RUST_ADR14）:
+    // 数は、どこから読んでも、数（`serde_json` の feature `arbitrary_precision` で、数の表として届いても）:
     // `unknown` に読んだ値は、`serde_json` が、じかに読んだ値と、同じ。
     #[test]
     fn numbers_stay_numbers() {
@@ -1873,7 +1870,7 @@ mod tests {
         );
     }
 
-    // 約束 `Base.JSON` の `int` と `duration` の行（決定 LANG_ADR80）。union が預かった値からも、確かめる。plugins/go/runtime の
+    // 約束 `Base.JSON` の `int` と `duration` の行。union が預かった値からも、確かめる。plugins/go/runtime の
     // json_test.go の TestUnmarshalJSONIntegers と、同じ値
     #[test]
     fn integers_read_only_the_integer_form() {
@@ -1910,7 +1907,7 @@ mod tests {
         }
     }
 
-    // 約束 `Base.JSON` の `unknown` の行（決定 LANG_ADR80）。union が預かった値の中でも、確かめる
+    // 約束 `Base.JSON` の `unknown` の行。union が預かった値の中でも、確かめる
     #[test]
     fn unknown_numbers_keep_their_digits() {
         let exponent = |s: &str| s.replace('E', "e").replace("e+", "e");
