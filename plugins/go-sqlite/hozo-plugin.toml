@@ -1,7 +1,7 @@
 # Go 相乗りトランスパイラ go-sqlite のマニフェスト（オプションなし: GOSQL_REQ15）
 name     = "go-sqlite"
 wasm     = "plugin.wasm"
-protocol = "0.38"
+protocol = "0.39"
 
 [[transpiler]]
 name     = "go-sqlite"

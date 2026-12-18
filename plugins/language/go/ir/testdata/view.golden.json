@@ -1,5 +1,5 @@
 {
-  "version": "0.38",
+  "version": "0.39",
   "viewer": "browser",
   "config": {
     "index": 1,
@@ -133,7 +133,7 @@
     ]
   },
   "program": {
-    "version": "0.38",
+    "version": "0.39",
     "namespaces": [
       {
         "name": "",
@@ -2000,6 +2000,7 @@
             "entry": false,
             "hint": false,
             "repeatable": false,
+            "fakeable": false,
             "throws": [
               {
                 "exceptions": [
@@ -2071,6 +2072,7 @@
             "entry": false,
             "hint": false,
             "repeatable": false,
+            "fakeable": false,
             "throws": [],
             "outerThrows": [],
             "catches": [],
@@ -2138,6 +2140,7 @@
             "entry": false,
             "hint": false,
             "repeatable": false,
+            "fakeable": false,
             "throws": [],
             "outerThrows": [],
             "catches": [],
@@ -2185,6 +2188,7 @@
             "entry": false,
             "hint": false,
             "repeatable": true,
+            "fakeable": false,
             "throws": [],
             "outerThrows": [],
             "catches": [],
@@ -2237,6 +2241,7 @@
             "entry": false,
             "hint": false,
             "repeatable": false,
+            "fakeable": false,
             "throws": [],
             "outerThrows": [],
             "catches": [],
@@ -2293,6 +2298,7 @@
             "entry": false,
             "hint": false,
             "repeatable": false,
+            "fakeable": false,
             "throws": [],
             "outerThrows": [],
             "catches": [],

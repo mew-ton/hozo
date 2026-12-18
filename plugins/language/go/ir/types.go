@@ -355,7 +355,7 @@ type EntryTargetKindClassify struct{}
 
 // Program は IR 全体（plugins/language/spec/ir-spec.hozo「Program」）。namespaces の先頭はグローバル（name が ""）の Namespace。並びは plugins/language/spec/ir-spec.hozo「原則」の「宣言の順序は出現順」に従う
 type Program struct {
-	// この文書の版（今は "0.38"）
+	// この文書の版
 	Version string `json:"version"`
 	// 名前空間の列。グローバルは name "" として先頭
 	Namespaces []Namespace `json:"namespaces"`
@@ -898,6 +898,8 @@ type Decorator struct {
 	Hint bool `json:"hint"`
 	// 宣言に `@repeatable` が付いているか。偽なら、一つの宣言に一度だけ付けられる（DEC_REQ13）
 	Repeatable bool `json:"repeatable"`
+	// 宣言に `@fakeable` が付いているか（意味は LANG_ADR281）
+	Fakeable bool `json:"fakeable"`
 	// `throws` の節（包むことで、その fn が投げる）
 	Throws []ThrowsClause `json:"throws"`
 	// `outer throws` の節（fn の外で起きる例外。境界の外から見たときだけ、加わる: DEC_REQ10）。書かれた順

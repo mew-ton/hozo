@@ -459,17 +459,27 @@ func (p *parser) parseLeadingDoc() *ast.DocComment {
 	return doc
 }
 
-// coreMarks はデコレータ適用の列から分離した核の印（@repeatable / @entry / @hint / @extern）。
+// coreMarks はデコレータ適用の列から分離した核の印。
 type coreMarks struct {
 	repeatable *source.Span
 	entry      *source.Span
 	hint       *source.Span
+	fakeable   *source.Span
 	// external は旧 @external 移行エラー用（throws を outer throws 扱いで回復する）。
 	external *source.Span
 	extern   *ast.ExternMark
 }
 
-var coreMarkNames = map[string]bool{"repeatable": true, "entry": true, "hint": true, "external": true}
+// decoratorMarks はデコレータの宣言にだけ付く核の印（SYN_REQ3）。並びは診断を出す順。
+var decoratorMarks = []string{"repeatable", "entry", "hint", "fakeable"}
+
+var coreMarkNames = func() map[string]bool {
+	names := map[string]bool{"external": true}
+	for _, mark := range decoratorMarks {
+		names[mark] = true
+	}
+	return names
+}()
 
 func (m *coreMarks) slot(mark string) **source.Span {
 	switch mark {
@@ -479,12 +489,14 @@ func (m *coreMarks) slot(mark string) **source.Span {
 		return &m.entry
 	case "hint":
 		return &m.hint
+	case "fakeable":
+		return &m.fakeable
 	}
 	return &m.external
 }
 
 func (m *coreMarks) each(f func(mark string, span source.Span)) {
-	for _, mark := range []string{"repeatable", "entry", "hint", "external"} {
+	for _, mark := range append(decoratorMarks[:len(decoratorMarks):len(decoratorMarks)], "external") {
 		if sp := *m.slot(mark); sp != nil {
 			f(mark, *sp)
 		}
@@ -1295,17 +1307,18 @@ func (p *parser) parseDecoratorDecl(start source.Offset, doc *ast.DocComment, de
 		d.Repeatable = true
 		d.RepeatableSpan = *marks.repeatable
 	}
+	d.Fakeable = marks.fakeable != nil
 	if p.at(token.Assign) {
 		if d.Fn {
 			p.errorAt(d.FnSpan, "名前付きのデコレータに fn は書かない（decorator 名前 = 元(…); と書く。main/spec/grammar.hozo「decorator の宣言」）")
 			d.Fn, d.FnSpan = false, source.Span{}
 		}
-		for _, mark := range []string{"repeatable", "entry", "hint"} {
+		for _, mark := range decoratorMarks {
 			if sp := *marks.slot(mark); sp != nil {
 				p.errorAt(*sp, "名前付きのデコレータに @"+mark+" は付けられない（main/spec/grammar.hozo「decorator の宣言」）")
 			}
 		}
-		d.Entry, d.EntrySpan, d.Hint, d.HintSpan = false, source.Span{}, false, source.Span{}
+		d.Entry, d.EntrySpan, d.Hint, d.HintSpan, d.Fakeable = false, source.Span{}, false, source.Span{}, false
 		aliasStart := p.advance().Span.Start
 		alias := &ast.DecoratorAlias{Name: p.parseDecoratorRef()}
 		alias.Args = p.parseArgs()

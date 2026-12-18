@@ -1,5 +1,5 @@
 # 語彙プラグイン fs（語彙配布のみ・実行本体なし）
 name     = "fs"
-protocol = "0.38"
+protocol = "0.39"
 
 vocabulary = ["spec/fs.hozo"]

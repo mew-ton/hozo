@@ -11,9 +11,7 @@ import (
 // callsCorpus は main/tests/corpus/calls（その README.md に見出し → 構文の対応がある）。
 const callsCorpus = "corpus/calls"
 
-// TestCallsCorpusIR は、calls の op、implicit の付いた関数、デコレータの implicit calls、引数のデコレータ、付け先ごとに重ねたデコレータ、op の核の印 @extern
-// （決定 LANG_ADR430、LANG_ADR281、LANG_ADR444、LANG_ADR76）が、IR（plugins/language/spec/ir-spec.hozo の版 0.38）に載る形を、
-// main/tests/corpus/calls で確かめる。期待は、文書から手で書いた JSON で、宣言の JSON のうち、名指しした項目だけを、項目の順によらず比べる
+// TestCallsCorpusIR は、calls コーパスの宣言が IR に載る形を確かめる。期待は、文書から手で書いた JSON で、宣言の JSON のうち、名指しした項目だけを、項目の順によらず比べる
 // （位置 span は、比べない）。サブテストの名前は main/tests/corpus/calls/README.md の「見出し → 構文」の表の見出し。
 func TestCallsCorpusIR(t *testing.T) {
 	p := loadClean(t, callsCorpus)
@@ -24,7 +22,7 @@ func TestCallsCorpusIR(t *testing.T) {
 	raw := decodeJSON(t, data)
 
 	t.Run("ir.md 版", func(t *testing.T) {
-		expectJSON(t, "Program.version", raw["version"], `"0.38"`)
+		expectJSON(t, "Program.version", raw["version"], `"0.39"`)
 	})
 
 	t.Run("ir.md op の Op.implicit、read の Read.implicit、効果の Effect.implicit", func(t *testing.T) {
@@ -232,6 +230,11 @@ func TestCallsCorpusIR(t *testing.T) {
 				"pure": false}`,
 		})
 		expectAbsent(t, sync, "shop.legacySync", "body")
+	})
+
+	t.Run("ir.md decorator の Decorator.fakeable", func(t *testing.T) {
+		expectKeys(t, programDecl(t, raw, "sql", "sql.list"), map[string]string{"fakeable": `true`})
+		expectKeys(t, programDecls(t, raw, "sql", "sql.where")[0], map[string]string{"fakeable": `false`})
 	})
 }
 

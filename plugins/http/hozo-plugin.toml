@@ -1,7 +1,7 @@
 # 語彙プラグイン http（語彙配布と静的検証のみ・トランスパイラなし）
 name     = "http"
 wasm     = "plugin.wasm"
-protocol = "0.38"
+protocol = "0.39"
 
 # プラグイン自身の要求ファイルは配布しない
 vocabulary = ["spec/http.hozo"]
