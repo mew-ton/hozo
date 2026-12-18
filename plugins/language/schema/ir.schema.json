@@ -3119,13 +3119,20 @@
         },
         "version": {
           "const": "0.39"
+        },
+        "vocabularyOwners": {
+          "items": {
+            "$ref": "#/$defs/VocabularyOwner"
+          },
+          "type": "array"
         }
       },
       "required": [
         "version",
         "namespaces",
         "binds",
-        "projects"
+        "projects",
+        "vocabularyOwners"
       ],
       "type": "object"
     },
@@ -4315,6 +4322,32 @@
         "pure",
         "params",
         "bound"
+      ],
+      "type": "object"
+    },
+    "VocabularyOwner": {
+      "additionalProperties": false,
+      "properties": {
+        "dir": {
+          "type": "string"
+        },
+        "namespaces": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/NamespaceConfig"
+            },
+            "type": "array"
+          },
+          "type": "object"
+        },
+        "plugin": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "plugin",
+        "dir",
+        "namespaces"
       ],
       "type": "object"
     },
