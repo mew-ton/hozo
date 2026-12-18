@@ -1,4 +1,4 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: 言語の基底への約束（plugins/language/spec/language.hozo の
+// 生成したコードの振る舞いのテスト（CONTRIBUTING.md「単体テスト」の `plugins/go`）: 言語の基底への約束（plugins/language/spec/language.hozo の
 // language.contracts.Base）。基底が出した型の値を、パッケージ runtime の MarshalJSON と UnmarshalJSON で、JSON に書き、JSON から読む。
 //
 //   - Base.JSON: 値の JSON の形（TestValues。整数は TestIntegers、数でない float は TestNonFiniteFloats）、リテラルの型のフィールド（TestLiteralFields。数のリテラルとの比べは TestLiteralNumbers）、元が日時の scalar（TestScalars。datetime の小数部は TestDatetimeFraction、形は TestDatetimeForm）、
@@ -74,7 +74,7 @@ func TestValues(t *testing.T) {
 		t.Errorf("読んだ値 = %#v\nwant %#v", got, want)
 	}
 
-	// unknown の中の数は、json.Number: float64 が正確に持てない整数も、読んで書くと、変わらない（決定 GO_ADR90）
+	// unknown の中の数は、json.Number: float64 が正確に持てない整数も、読んで書くと、変わらない（決定 GO_ADR64）
 	big := strings.Replace(text, `"data":{"k":[1,"a"]}`, `"data":{"k":[9007199254740993,"a"]}`, 1)
 	var exact app.Drawing
 	if err := runtime.UnmarshalJSON([]byte(big), &exact); err != nil {
@@ -278,7 +278,7 @@ func TestDatetimeFraction(t *testing.T) {
 	}
 }
 
-// 約束 Base.JSON の datetime の行（決定 LANG_ADR161）: RFC 3339 でない形と、小文字の t、z、秒の 60 は、読めない値。
+// 約束 Base.JSON の datetime の行（決定 LANG_ADR80）: RFC 3339 でない形と、小文字の t、z、秒の 60 は、読めない値。
 // plugins/rust の入力 types の behavior.rs の datetime_outside_the_form_is_unreadable と、同じ値
 func TestDatetimeForm(t *testing.T) {
 	_, whole := drawing()
@@ -294,7 +294,7 @@ func TestDatetimeForm(t *testing.T) {
 	}
 }
 
-// 約束 Base.JSON の float の行（決定 LANG_ADR159）。plugins/rust の入力 types の behavior.rs の non_finite_floats_cannot_be_written
+// 約束 Base.JSON の float の行（決定 LANG_ADR80）。plugins/rust の入力 types の behavior.rs の non_finite_floats_cannot_be_written
 // と、同じ値
 func TestNonFiniteFloats(t *testing.T) {
 	d, whole := drawing()
@@ -327,7 +327,7 @@ func TestUnknown(t *testing.T) {
 	}
 }
 
-// 約束 Base.JSON の int の行（決定 LANG_ADR158）。plugins/rust の入力 types の behavior.rs の integers_read_only_the_integer_form と、
+// 約束 Base.JSON の int の行（決定 LANG_ADR80）。plugins/rust の入力 types の behavior.rs の integers_read_only_the_integer_form と、
 // 同じ値
 func TestIntegers(t *testing.T) {
 	for in, want := range map[string]int64{`-0`: 0, `0`: 0, `9223372036854775807`: 9223372036854775807, `-9223372036854775808`: -9223372036854775808} {
@@ -353,7 +353,7 @@ func TestIntegers(t *testing.T) {
 }
 
 // unknown の中の数は、読んで書いても、字の並びが変わらない。変わってよいのは、指数の書き方（E と e、指数の前の +）だけ
-// （決定 LANG_ADR157）。plugins/rust の入力 types の behavior.rs の unknown_numbers_keep_their_digits と、同じ値
+// （決定 LANG_ADR80）。plugins/rust の入力 types の behavior.rs の unknown_numbers_keep_their_digits と、同じ値
 func TestUnknownNumbers(t *testing.T) {
 	_, whole := drawing()
 	exponent := func(s string) string { return strings.ReplaceAll(strings.ReplaceAll(s, "E", "e"), "e+", "e") }
@@ -371,7 +371,7 @@ func TestUnknownNumbers(t *testing.T) {
 	}
 }
 
-// 約束 Base.JSON の、リテラルの型の行（決定 LANG_ADR160）。plugins/rust の入力 unions の behavior.rs の
+// 約束 Base.JSON の、リテラルの型の行（決定 LANG_ADR80）。plugins/rust の入力 unions の behavior.rs の
 // literal_numbers_are_compared_exactly と、同じ値
 func TestLiteralNumbers(t *testing.T) {
 	_, whole := drawing()

@@ -1,4 +1,4 @@
-// CLS_REQ3（main/docs/check.md「classify / match」）: 同じ状態が二度ある
+// CLS_REQ3（main/spec/check.hozo「classify / match」）: 同じ状態が二度ある
 namespace a {
   state carts: list<string>;
   state orders: list<string>;

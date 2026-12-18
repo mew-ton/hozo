@@ -17,7 +17,7 @@ type Requirements interface {
 	//   - フローも要求もない単位のファイルは `Requirement.RUSTDESIGN_REQ2`（出力）、warning の条件は `Requirement.RUSTDESIGN_REQ8`（rust-design を並べた単位は、
 	//     フローか、要求を持つ）。
 	//
-	// 決めた決定: RUSTDESIGN_ADR1、RUSTDESIGN_ADR7、DESIGN_ADR42、DESIGN_ADR43。
+	// 決めた決定: RUSTDESIGN_ADR7。
 	// 指している設計: なし
 	RUSTDESIGN_REQ1(t *testing.T)
 	// RUSTDESIGN_REQ2 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ2: 出力: 何を、どこに出すか。
@@ -70,7 +70,7 @@ type Requirements interface {
 	//     要求があれば、`Requirements`、`run_requirements`（形は `Requirement.RUSTDESIGN_REQ3`（要求の、テストの入れ物の口））。宣言の間は、一行空ける。
 	//   - 足す公開の名前は、`<Op>FlowCase`、`FlowCases`、`run_flows`、`Requirements`、`run_requirements`。相乗りのファイルは、自分のモジュールなので、基底の
 	//     名前とも、ほかの相乗りの名前とも、当たらない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「相乗りのファイル」）。`<Op>FlowCase` どうしは、
-	//     当たらない（決定 RUSTDESIGN_ADR8）。人のコードは、`<N のパス>::rust_design::run_flows` の
+	//     当たらない（決定 RUSTDESIGN_ADR7）。人のコードは、`<N のパス>::rust_design::run_flows` の
 	//     ように書く。
 	//   - 名前は、どれも、完全なパスで書く（`hozo_runtime::testing::Suite`、N の入口の口 `crate::flows::Ops`、型 `crate::shop::Order`）。`use` は、書かない。
 	//     パスの作り方は、基底と同じ（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「モジュールとパス」）で、`rustlang.Types` で求める。
@@ -84,15 +84,15 @@ type Requirements interface {
 	//     宣言に `#[rustfmt::skip]` を付けるので、人が `cargo fmt` を走らせても、変わらない。clippy の lint は、基底の `mod.rs` が、名前空間の
 	//     モジュール全体に、許す（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「mod.rs」）。Rust のコンパイラの warning が出ないコードを
 	//     書く。
-	//   - 出すコードは、宣言だけから作る（`plugins/language/docs/requirements.md`「出力を推論しない」）: フローの op の名前、引数と戻り値の型、説明。
-	//     要求のケースの名前と説明、`prd.ref` の引数。
+	//   - 出すコードは、宣言だけから作る（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）: フローの op の名前、引数と戻り値の型、説明。
+	//     要求のケースの名前と説明、`prd.satisfies` の引数。
 	//   - 同じ `View` から、同じバイト列を返す。読むのは `View` だけ（ファイルも、環境変数も、読まない）。
 	//
-	// 決めた決定: RUSTDESIGN_ADR1、RUSTDESIGN_ADR3、RUSTDESIGN_ADR7。
+	// 決めた決定: RUSTDESIGN_ADR7。
 	// 指している設計: なし
 	RUSTDESIGN_REQ2(t *testing.T)
 	// RUSTDESIGN_REQ3 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ3: 要求の、テストの入れ物の口: 要求ごとに、テストの入れ物を一つ受け取る口と、それを走らせる関数を出す。Hozo が担保するのは、要求を足したら、
-	// 入れ物が要ることと、その中のテストが、通っていること（確かめる所は `docs/test-conventions.md`「担保すること」）。
+	// 入れ物が要ることと、その中のテストが、通っていること（確かめる所は `plugins/language/spec/test-conventions.hozo`「担保すること」）。
 	//
 	// ```rust
 	// /// Requirements は、要求ごとの、テストの入れ物。要求（design.Req のケース）ごとに、メソッド一つ（分類の順、その中は宣言順）。中身は、人か AI が書く。
@@ -145,7 +145,7 @@ type Requirements interface {
 	//     「語」「予約語」「数字で始まる識別子」と、表の関数の形。`PRD_001` → `prd_001`、予約語 `Move` → `move_`）。語を持たない名前と、
 	//     名前が当たる仕様は、基底の要求ではなく、`Requirement.RUSTDESIGN_REQ6`（Requirements のメソッドの名前は、語を持ち、当たらない）が断る。
 	//     並びは、`requirements` に書いた分類の順、その中は、ケースの宣言順。
-	//   - **テストの名前**（ラベル）は、要求の名前: `<分類の FQN>.<ケース>`（`design.Requirement.PRD_001`。`docs/test-conventions.md`
+	//   - **テストの名前**（ラベル）は、要求の名前: `<分類の FQN>.<ケース>`（`design.Requirement.PRD_001`。`plugins/language/spec/test-conventions.hozo`
 	//     「要求のテスト」）。
 	//   - **走らせる側**は、要求ごとに、`s.case("<要求の名前>", || { … });` を一つ。クロージャの本体は、この三行: 新しい `Suite` を作る、入れ物を
 	//     呼ぶ、その `Suite` の `finish` を呼ぶ。入れ物の中のケースが一つでも落ちれば、`finish` が `panic!` し、その要求のケースが落ちる。
@@ -156,10 +156,10 @@ type Requirements interface {
 	//   - メソッドのコメントの一行目は、`/// <メソッド名> は、要求 <要求の名前>: <説明>`（説明が二行以上なら、二行目から先は、行ごとに `/// ` を付けて
 	//     続ける。空の行は `///`）。説明がなければ、`/// <メソッド名> は、要求 <要求の名前>。`。その後ろに、指している設計の一行
 	//     （`Requirement.RUSTDESIGN_REQ4`（指している設計））。説明の中のコードブロックを、rustdoc がコードとして読むことへの備えは、基底と同じく、
-	//     決めていない（未決: #427）。
+	//     決めていない（未決: #740）。
 	//   - `run_requirements` の中の名前（`c`、`s`、`t`）は、仕様の名前と当たらない: 仕様の名前は、`c.` の後ろと、文字列のリテラルの中にだけ書く。
 	//
-	// 決めた決定: RUSTDESIGN_ADR2。
+	// 決めた決定: RUSTDESIGN_ADR7。
 	// 指している設計: なし
 	RUSTDESIGN_REQ3(t *testing.T)
 	// RUSTDESIGN_REQ4 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ4: 指している設計: 要求のメソッドのコメントに、その要求を指している設計を、一行で書く。
@@ -168,7 +168,7 @@ type Requirements interface {
 	//   - コメントの一行は、`/// 指している設計: <宣言の FQN を「、」で>`。指している設計がなければ、`/// 指している設計: なし`
 	//     （`Requirement.RUSTDESIGN_REQ9`（要求は、どれかの設計から指される）が、warning で知らせる）。入れ物の口は、指されていなくても、出す。
 	//
-	// 決めた決定: DESIGN_ADR42。
+	// 決めた決定: DESIGN_ADR7。
 	// 指している設計: なし
 	RUSTDESIGN_REQ4(t *testing.T)
 	// RUSTDESIGN_REQ5 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ5: 設定 `[emit.options.rust-design]` のキーは、`requirements` だけで、その値は、対象のない分類の FQN を、一度ずつ並べた、文字列の配列。
@@ -189,7 +189,7 @@ type Requirements interface {
 	// ここで断る）。ほかの `_` で始まる名前は、それだけでは断らない: メソッドの名前は、関数の形にする（`_R` → `r`）。
 	// `Requirements` と `run_requirements` が、ほかの名前と当たらないことは、`Requirement.RUSTDESIGN_REQ2`（出力）。
 	//
-	// 決めた決定: RUSTDESIGN_ADR6。
+	// 決めた決定: RUSTDESIGN_ADR7。
 	// 指している設計: hozo.rustdesign.RequirementMethodCollision
 	RUSTDESIGN_REQ6(t *testing.T)
 	// RUSTDESIGN_REQ8 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ8: rust-design を並べた単位は、フローか、要求を持つ。
@@ -206,7 +206,7 @@ type Requirements interface {
 	// 指している設計: hozo.rustdesign.UnreferencedRequirement
 	RUSTDESIGN_REQ9(t *testing.T)
 	// RUSTDESIGN_REQ10 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ10: E2E テストの口: フロー（`prd.business.flow` の付いた、単位の対象の op）ごとに、E2E テストのケースを一つ受け取る口と、それを走らせる関数を出す。
-	// Hozo が担保するのは、フローごとに、ケースが用意されていて、通っていること（確かめる所は `docs/test-conventions.md`「担保すること」）。
+	// Hozo が担保するのは、フローごとに、ケースが用意されていて、通っていること（確かめる所は `plugins/language/spec/test-conventions.hozo`「担保すること」）。
 	// ケースの数、テストの名前（ラベル）、given、フローの呼び出しと正常の確かめ、then の順と振る舞い、一つの入口の口をすべてのフローで使うことは、
 	// 約束 `prd.contracts.FlowTests.Run`（`plugins/design/spec/prd.hozo`）。ここが言うのは、その Rust の形。
 	//
@@ -289,7 +289,7 @@ type Requirements interface {
 	//   - `run_flows` の中の名前（`ops`、`c`、`s`、`k`、`got`、`given`、`then`、`err`）は、仕様の名前と当たらない: 仕様の名前は、`c.`、`ops.`、`k.` の後ろと、
 	//     文字列のリテラルの中にだけ書く。
 	//
-	// 決めた決定: RUSTDESIGN_ADR7、DESIGN_ADR43。
+	// 決めた決定: RUSTDESIGN_ADR7。
 	// 指している設計: なし
 	RUSTDESIGN_REQ10(t *testing.T)
 	// RUSTDESIGN_REQ11 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ11: フローの op は、`export` を持つ。
@@ -316,9 +316,9 @@ type Requirements interface {
 	// Selection は、要求 prd.contracts.RequirementTests.Selection: どのケースが要求か。
 	//
 	//   - 要求は、単位のトランスパイラのオプション `requirements`（文字列の配列。既定は、空）に並べた分類のケース。並べるのは、対象のない分類
-	//     （`classify … of never`。main/docs/check.md「分類」の「対象のない分類」）の FQN。分類は、どの名前空間のものでもよい（単位を置かない名前空間のものも）。
+	//     （`classify … of never`。main/spec/check.hozo「分類」の「対象のない分類」）の FQN。分類は、どの名前空間のものでもよい（単位を置かない名前空間のものも）。
 	//   - 語彙の印（ケースか、分類に付けるデコレータ）にしないのは、同じ、対象のない分類のケースでも、担い手（`prd.actor` の付いたケース）は、要求で
-	//     ないから: `prd.ref` が指した分類を、要求と見なす決め方では、どこからも指されていない要求の分類が、見えなくなる。要求かどうかは、
+	//     ないから: `prd.satisfies` が指した分類を、要求と見なす決め方では、どこからも指されていない要求の分類が、見えなくなる。要求かどうかは、
 	//     出力の話なので、出力の設定に置く。
 	//   - 口の並びは、`requirements` に書いた分類の順、その中は、ケースの宣言順。
 	//   - 印 `prd.retired` の付いたケース（なくした要求）は、要求に数えない: 口を持たず、`RequirementTests.Unreferenced` の warning の対象にもならない。
@@ -331,11 +331,11 @@ type Requirements interface {
 	Selection(t *testing.T)
 	// Traces は、要求 prd.contracts.RequirementTests.Traces: 指している設計。
 	//
-	//   - 要求を指している設計は、`prd.ref` の引数に、その要求（分類とケース）を持つ宣言（op、model、状態、効果、read、例外）。仕様の全体から
+	//   - 要求を満たす設計は、`prd.satisfies` の引数に、その要求（分類とケース）を持つ宣言・フィールド・ケース（決定 DESIGN_ADR33）。仕様の全体から
 	//     集める: 単位の対象かどうかにも、名前空間が単位を持つかどうかにも、依らない。
-	//   - 並びは、名前空間の FQN の辞書順、その中は、宣言順。同じ宣言は、一度だけ。
+	//   - 並びは、名前空間の FQN の辞書順、その中は、宣言順。同じ設計は、一度だけ。
 	//   - トランスパイラは、要求ごとの口のそばに、指している設計の一覧を書く（指している設計がなければ、ないと書く）。入れ物の口は、指されていなくても、出す。
-	//   - `prd.ref` は、辿るための印で、テストの中身は、そこから作らない（決定 DESIGN_ADR17）。
+	//   - `prd.satisfies` は、辿るための印で、テストの中身は、そこから作らない（決定 DESIGN_ADR7）。
 	//
 	// 指している設計: なし
 	Traces(t *testing.T)
@@ -351,13 +351,13 @@ type Requirements interface {
 	// Unreferenced は、要求 prd.contracts.RequirementTests.Unreferenced: どこからも指されていない要求。
 	//
 	// 要求のうち、指している設計（`RequirementTests.Traces`）が一つもないものごとに、断らずに、warning を一つ返す。辿る先のない要求は、穴
-	// （docs/test-conventions.md「要求のテスト」）。error にしないのは、要求を先に書いて、設計を後から足す順を、止めないため。
+	// （plugins/language/spec/test-conventions.hozo「要求のテスト」）。error にしないのは、要求を先に書いて、設計を後から足す順を、止めないため。
 	// トランスパイラが、仕様を断る error を一つでも返すときは、この warning を返さない。
 	// 指している設計: なし
 	Unreferenced(t *testing.T)
 	// Flows は、要求 prd.contracts.FlowTests.Flows: どの op がフローか。
 	//
-	// フローは、N の、単位の対象の op（main/docs/config.md「in」）のうち、印 `prd.business.flow` の付いたもの。並びは、宣言順。フローを持つ単位の
+	// フローは、N の、単位の対象の op（main/spec/config.hozo「in」）のうち、印 `prd.business.flow` の付いたもの。並びは、宣言順。フローを持つ単位の
 	// warning の扱いは、約束 `RequirementTests.Empty`。
 	// 指している設計: なし
 	Flows(t *testing.T)
@@ -374,7 +374,7 @@ type Requirements interface {
 	//     渡す）。例外の道は、ここでは確かめない。
 	//   - フローは、走らせる関数が受け取る、N の入口の口一つから呼び、その口を、すべてのフローで使う: フローの間で、状態は、引き継がれる
 	//     （前のフローの状態に依らないようにするのは、Given の役目）。入口の口を、どう組み立てるかは、人が書く。
-	//   - 出すコードは、宣言だけから作る（plugins/language/docs/requirements.md「出力を推論しない」）: フローの op の名前と、引数と戻り値の型と、
+	//   - 出すコードは、宣言だけから作る（plugins/language/spec/plugin-requirements.hozo「出力を推論しない」）: フローの op の名前と、引数と戻り値の型と、
 	//     説明。型で、形を変えるのは、フローが値を返すかどうかだけ。
 	//
 	// 指している設計: なし

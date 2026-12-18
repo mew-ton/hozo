@@ -15,17 +15,17 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは plugins/go-design/docs/plugin-go-design.md のテスト: テストのパッケージの design.go の中身（ゴールデン）と、生成した口を、一時のモジュールで
+// このファイルは plugins/go-design/spec/go-design.hozo のテスト: テストのパッケージの design.go の中身（ゴールデン）と、生成した口を、一時のモジュールで
 // 動かしたときの振る舞いと、診断（GODESIGN_REQ6〜GODESIGN_REQ12）と、warning。入力と、ゴールデンの比べ方は fixtures_test.go。
 
-// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる plugins/go-design/docs/plugin-go-design.md の見出し。
+// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる plugins/go-design/spec/go-design.hozo の見出し。
 var goldenFixtures = []struct {
 	name   string
 	covers string
 }{
 	{name: "flows", covers: "hozo.godesign.Requirement.GODESIGN_REQ2（出力）、Requirement.GODESIGN_REQ3（E2E テストの口）、Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口）: 値を返すフローと、返さないフロー、引数のないフロー、説明のないフロー、" +
 		"Given・Then と当たる引数の名前、match・for・disjoint の中から操作の op を呼ぶフロー、二つの要求の分類、説明のない要求、どこからも" +
-		"指されていない要求、op のほかの宣言からの @prd.ref、要求だけの単位、並べた分類のケースが、どれもなくした要求の単位、フローだけの単位、基底が、テストのパッケージを作る出力と、作らない出力"},
+		"指されていない要求、op のほかの宣言からの @prd.satisfies、要求だけの単位、並べた分類のケースが、どれもなくした要求の単位、フローだけの単位、基底が、テストのパッケージを作る出力と、作らない出力"},
 }
 
 // TestGolden は、入力ごとに、出力がゴールデン testdata/<名前>/expected/ とバイト単位で同じこと、go/format を通した形で
@@ -71,7 +71,7 @@ func writeFlows(t *testing.T, tests ...string) string {
 }
 
 // behavior は、生成した口を、一時のモジュールで、基底の出力に当てて走らせる（testdata/flows/behavior_test.go。確かめることは、
-// そのファイルの頭）: run に合うテストを走らせ、names のテスト（ラベルは、フローの FQN と、要求の名前。docs/test-conventions.md）が、
+// そのファイルの頭）: run に合うテストを走らせ、names のテスト（ラベルは、フローの FQN と、要求の名前。plugins/language/spec/test-conventions.hozo）が、
 // どれも通ること。
 func behavior(t *testing.T, run string, names ...string) {
 	t.Parallel()
@@ -409,7 +409,7 @@ func warnUnreferenced(t *testing.T) {
 	}
 }
 
-// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-design/docs/plugin-go-design.md「前の ID」）と、
+// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-design/spec/go-design.hozo「前の ID」）と、
 // そのコード。期待する診断は testdata/<名前>/expected/errors.txt
 // （一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 var diagnosticFixtures = []struct{ name, code string }{
@@ -430,7 +430,7 @@ var warningFixtures = []struct{ name, viewer, code string }{
 }
 
 // TestErrorCodes は、go-design が返すエラーコードと重さが、仕様（plugins/go-design/spec/go-design.hozo）の、デコレータ error の付いた例外が
-// 指す要求のコードと重さと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にない
+// 指す要求のコードと重さと、ちょうど同じであること（plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）: 仕様にない
 // コードを返さず、仕様の例外のどれもが、入力（diagnosticFixtures と warningFixtures）を一つ持つ。重さが error の例外のコードは、
 // 入力が、応答の errors で返し（断る要求のテストの rejects が確かめる）、warning の例外のコードは、入力が、応答の warnings の
 // 要素の code で返す（errors は、空）。
@@ -591,7 +591,7 @@ func TestNoModule(t *testing.T) {
 	}
 }
 
-// unitTargets は、hozo.godesign.Requirement.GODESIGN_REQ1（対象）: フローは、単位の対象の op（View.files にあるファイルの op。main/docs/config.md「in」）だけ。
+// unitTargets は、hozo.godesign.Requirement.GODESIGN_REQ1（対象）: フローは、単位の対象の op（View.files にあるファイルの op。main/spec/config.hozo「in」）だけ。
 // 単位の対象でない op は、@prd.business.flow が付いていても、フローにならない。
 func unitTargets(t *testing.T) {
 	var flows *ir.View
@@ -640,7 +640,7 @@ func TestBrokenView(t *testing.T) {
 }
 
 // TestHandler は、プラグインの入口（Handler）: 要求の View から出力し、診断は応答の errors で返す
-// （plugins/language/docs/plugin-protocol.md「emit」）。import は持たない。
+// （plugins/language/spec/plugin-protocol.hozo「emit」）。import は持たない。
 func TestHandler(t *testing.T) {
 	var view *ir.View
 	for _, v := range loadViews(t, "flows") {

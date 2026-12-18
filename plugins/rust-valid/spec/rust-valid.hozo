@@ -14,14 +14,14 @@
  *
  * rust-valid は、語彙 valid（plugins/valid/spec/valid.hozo）の制約を確かめる Rust のコードを出す、標準の検証のトランスパイラ。Rust の基底 rust
  * （plugins/rust/spec/rust.hozo）に相乗りする。名前と置き場は、基底の規則の写し plugins/rust/rustlang で求める（基底の出力は見ない。
- * plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
+ * plugins/language/spec/plugin-protocol.hozo「相乗りが基底の形を知る方法」）。
  *
  * rust-valid が出すのは、**確かめるコード**だけ。**いつ確かめるか**（HTTP の request を受けたとき、コマンドの引数を読んだとき）は、境界を持つ相乗りが
  * 決め、失敗を、その語彙の形で伝える。rust-valid の出したメソッドは、基底の確かめる口（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 の
  * 「確かめる口」）から呼ばれる。
  *
  * - 語彙のプラグイン valid の検査（VALID_REQ*）を通っていない仕様を受け取ったら、診断にせず、異常終了する（`Crashed`。
- *   plugins/language/docs/plugin-protocol.md「起動」）。hozoc からは、起きない: 語彙のプラグイン valid が error を返せば、emit は頼まれない。
+ *   plugins/language/spec/plugin-protocol.hozo「起動」）。hozoc からは、起きない: 語彙のプラグイン valid が error を返せば、emit は頼まれない。
  * - 基底の置き場の決まり（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ17、RUST_REQ20）に反した設定で、出力 (U, N) の置き場を求められないときは、
  *   ファイルを返さず、基底の診断を、重ねて返さない。置き場を求められないので、Requirement.RUSTVALID_REQ7 は、確かめない。ほかの診断は、そのときも返す。
  * - 生成器の不具合（View が欠けている）は、診断にせず、異常終了する。
@@ -31,7 +31,7 @@
 namespace hozo.rustvalid {
   /**
    * 要求: 生成したコードの形と振る舞い（RUSTVALID_REQ1〜RUSTVALID_REQ6）と、仕様を断る決まり（RUSTVALID_REQ7〜。書き方は
-   * plugins/language/docs/requirements.md「誤りは、要求に反した例外」）
+   * plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）
    */
   classify Requirement of never {
     /**
@@ -43,10 +43,10 @@ namespace hozo.rustvalid {
      * `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」）の `impl` は、基底が出し、このメソッドを呼ぶ。
      *
      * - **確かめる型**（`plugins/valid/spec/valid.hozo` の `Check.Targets`（確かめる型））のメソッドは、その型の制約を確かめる（`Requirement.RUSTVALID_REQ3`
-     *   （scalar の validate）、`Requirement.RUSTVALID_REQ4`（model と union の validate））。規則の写しは、`plugins/valid/validvocab` の `Checked`（決定 VALID_ADR8）。
+     *   （scalar の validate）、`Requirement.RUSTVALID_REQ4`（model と union の validate））。規則の写しは、`plugins/valid/validvocab` の `Checked`（決定 VALID_ADR5）。
      * - 確かめる型でない型のメソッドは、`Ok(())` を返す（`Requirement.RUSTVALID_REQ2`（出力するファイル））。
      * - union の形は、`Requirement.RUSTVALID_REQ4`（model と union の validate）の「union」。確かめる scalar か model への `ref` でないアームの
-     *   中に、確かめる型がある仕様は、`Requirement.RUSTVALID_REQ8` が断る（断る範囲は、未決: #522）。
+     *   中に、確かめる型がある仕様は、`Requirement.RUSTVALID_REQ8` が断る（断る範囲は、未決: #738）。
      * - `View` が見る側のために合成した model（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ1`）は、確かめる型に数えない（`Check.Targets`）。
      *   Rust の型にもならず、メソッドも出さない。
      */
@@ -82,7 +82,7 @@ namespace hozo.rustvalid {
      * - `impl` の一行目は `impl super::<型の名前> {`。型の名前は、基底の名前（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ3`）で、N の名前は `super::` で引く。前の行に、コメント `/// <型の FQN> の制約を確かめる。`（union は `/// union <型の FQN> の、値が当たっているアームの制約を確かめる。`。確かめる型でなければ `/// <型の FQN> は、確かめるものを持たない。`）。
      * - メソッドは、`pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError>` 一つ（基底の `impl` が呼ぶので、N のモジュールから見える）。違反の列（`plugins/valid/spec/valid.hozo` の `Check.Order`（確かめる順と、違反の列））が空なら `Ok(())`。確かめる型でない型のメソッドの本体は、`Ok(())` の一行。
      * - **型の検証を呼ぶ式**は、どの型の値でも、`hozo_runtime::Validate::validate(<参照>)`（トレイトの関数を、パスで呼ぶ）。値の型が `Box<T>` でも、同じ（`hozo-runtime` が、`Box<T>` に `impl` を持つ）。
-     * - **別の名前空間の型**の検証は、その型の `impl` を呼ぶ。その `impl` と、中身のメソッドを出すのは、その名前空間の型の置き場（`main/docs/config.md`「型の置き場」）の出力なので、その単位も、`transpilers` に `rust-valid` を並べていなければならない（並べなければ、基底の `impl` は、何も確かめない）。並べていない仕様は、`Requirement.RUSTVALID_REQ7` が断る（黙って確かめずに済ませない）。
+     * - **別の名前空間の型**の検証は、その型の `impl` を呼ぶ。その `impl` と、中身のメソッドを出すのは、その名前空間の型の置き場（`main/spec/config.hozo`「型の置き場」）の出力なので、その単位も、`transpilers` に `rust-valid` を並べていなければならない（並べなければ、基底の `impl` は、何も確かめない）。並べていない仕様は、`Requirement.RUSTVALID_REQ7` が断る（黙って確かめずに済ませない）。別のプロジェクトから読んだ型は、未決: #740。
      * - 確かめる型でない型のメソッドの例:
      *
      *   ```rust
@@ -93,7 +93,7 @@ namespace hozo.rustvalid {
      *       }
      *   }
      *   ```
-     * - **正規表現を作れることのテスト**: `pattern` の変数を一つでも出すファイルは、終わりに、空行を挟んで、テストのモジュールを一つ持つ（決定 RUSTVALID_ADR10）。テストは、変数を、出した順に、一行ずつ、空の文字列に当てる。`Pattern` は、初めて使うときに、正規表現を作るので、クレート `regex` が作れない正規表現（`Requirement.RUSTVALID_REQ5`（制約の条件の、Rust の式）の「pattern」の「正規表現を、何で作るか」の上限を超えるもの）があれば、利用者の `cargo test` で、このテストが、正規表現を名指しして落ちる。人は、このテストを、呼ばなくてよい。テストの対応表（`plugins/language/docs/plugin-protocol.md`「テストの対応表」）には、載せない: 人が書く中身を、持たない。
+     * - **正規表現を作れることのテスト**: `pattern` の変数を一つでも出すファイルは、終わりに、空行を挟んで、テストのモジュールを一つ持つ（決定 RUSTVALID_ADR4）。テストは、変数を、出した順に、一行ずつ、空の文字列に当てる。`Pattern` は、初めて使うときに、正規表現を作るので、クレート `regex` が作れない正規表現（`Requirement.RUSTVALID_REQ5`（制約の条件の、Rust の式）の「pattern」の「正規表現を、何で作るか」の上限を超えるもの）があれば、利用者の `cargo test` で、このテストが、正規表現を名指しして落ちる。人は、このテストを、呼ばなくてよい。テストの対応表（`plugins/language/spec/plugin-protocol.hozo`「テストの対応表」）には、載せない: 人が書く中身を、持たない。
      *
      *   ```rust
      *   #[cfg(test)]
@@ -165,7 +165,7 @@ namespace hozo.rustvalid {
      *
      * | フィールドの型 | 形 |
      * |---|---|
-     * | `optional(T)` | `if let Some(x<n>) = <参照> { … }` の中で、`x<n>` を確かめる値として、1 と 2（フィールドの型そのものが `optional` なら、2 も、この中。型が `T[]?` のフィールドに値がないとき、`length` も確かめない: 決定 VALID_ADR9） |
+     * | `optional(T)` | `if let Some(x<n>) = <参照> { … }` の中で、`x<n>` を確かめる値として、1 と 2（フィールドの型そのものが `optional` なら、2 も、この中。型が `T[]?` のフィールドに値がないとき、`length` も確かめない: 決定 VALID_ADR5） |
      * | `array(T)` | `for (i<n>, x<n>) in <受け手>.iter().enumerate() { … }` の中で、要素 `x<n>` について 1。道は `&format!("<フィールド名>[{i<n>}]")`（入れ子の配列は `[{i0}][{i1}]`）。その後に、配列のフィールドに付いた `@valid.length` を、2 として |
      * | インデックスの model への `ref`（値の型が T） | `for (k<n>, x<n>) in &<受け手>.0 { … }` の中で、値 `x<n>` について 1。道は `&format!("<フィールド名>[{k<n>}]")`。キーの型が scalar なら、`&format!("<フィールド名>[{}]", k<n>.0)`（元が scalar なら、核の型まで `.0` を重ねる）。基底の表（`std::collections::BTreeMap`）は、キーの順（キーの文字列の、バイトの辞書順）に回る |
      *
@@ -203,7 +203,7 @@ namespace hozo.rustvalid {
     /**
      * 制約の条件の、Rust の式。
      *
-     * どの制約が、何に付けられるかの持ち主は `plugins/valid/docs/plugin-valid.md`「制約」、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類
+     * どの制約が、何に付けられるかの持ち主は `plugins/valid/spec/requirements.hozo`、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類
      * `valid.contracts.Constraint`。このケースは、その条件を、Rust の式にしたもの。「値」と「参照」は、`Requirement.RUSTVALID_REQ4`（model と union の validate）
      * の表の言うもの（scalar の自分の値は、値 `self.0`、参照 `&self.0`）。
      *
@@ -247,7 +247,7 @@ namespace hozo.rustvalid {
      *   | どの文字にも当たらない文字クラス | `[^\x{0}-\x{10FFFF}]` |
      *
      * - `Pattern::is_match` が真のときが、`Constraint.VALID_REQ1`（通す値と、違反の名前）の `pattern` の行の「当たる」。
-     * - **正規表現を、何で作るか**（決定 RUSTVALID_ADR10）: クレート `regex`（Rust の標準ライブラリは、正規表現を持たない。`regex` は、Rust のプロジェクト（rust-lang）が保守するクレート）。作れる正規表現の上限は、二つあり、どちらも、`regex` の既定に任せる: 作った後の大きさ（10 MiB）と、正規表現の木の入れ子の深さ（250。括弧のほか、繰り返し、連接、選択、角括弧の文字の集まりも、段に数える）。rust-valid は、上限を変えず、自分では測らない。RE2 の文法を読む、ほかの実装（Go の `regexp` など）で作れても、どちらかを超える正規表現は、`Pattern` が初めて使われたときに、パニックする。それを、利用者のテストで見つけるのが、`Requirement.RUSTVALID_REQ2`（出力するファイル）の「正規表現を作れることのテスト」。
+     * - **正規表現を、何で作るか**（決定 RUSTVALID_ADR4）: クレート `regex`（Rust の標準ライブラリは、正規表現を持たない。`regex` は、Rust のプロジェクト（rust-lang）が保守するクレート）。作れる正規表現の上限は、二つあり、どちらも、`regex` の既定に任せる: 作った後の大きさ（10 MiB）と、正規表現の木の入れ子の深さ（250。括弧のほか、繰り返し、連接、選択、角括弧の文字の集まりも、段に数える）。rust-valid は、上限を変えず、自分では測らない。RE2 の文法を読む、ほかの実装（Go の `regexp` など）で作れても、どちらかを超える正規表現は、`Pattern` が初めて使われたときに、パニックする。それを、利用者のテストで見つけるのが、`Requirement.RUSTVALID_REQ2`（出力するファイル）の「正規表現を作れることのテスト」。
      */
     RUSTVALID_REQ5;
 
@@ -256,7 +256,7 @@ namespace hozo.rustvalid {
      *
      * rust-valid の出力が使う `hozo-runtime`（`plugins/rust/runtime/`）の名前のうち、rust-valid の出力だけが使うもの。確かめる口の名前（`Validate`、
      * `ValidationError`、`Violation`、`valid::append`、`valid::finish`）の形の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の
-     * 「確かめる口」（決定 RUST_ADR80）。rust-valid の出力の `Violation` の `path` は、違反の道（`Check.Path`）で、`ValidationError` の `violations` は、
+     * 「確かめる口」（決定 RUST_ADR7）。rust-valid の出力の `Violation` の `path` は、違反の道（`Check.Path`）で、`ValidationError` の `violations` は、
      * 違反の列（`Check.Order`）。
      *
      * ```rust
@@ -271,7 +271,7 @@ namespace hozo.rustvalid {
      *
      * - rust-valid の出力は、`append` の `path` に、`plugins/valid/spec/valid.hozo` の `Check.Path`（違反の道）の、その値への道（配列の添字とキーを含む）を書く。前置の決まりは、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」。
      * - `Pattern` は、正規表現を、初めて `is_match` を呼んだときに、一度だけ作る。作れなければ、正規表現を名指しして、パニックする（rust-valid が書く正規表現は、クレート `regex` の文法に合う。作れないのは、`regex` の上限（作った後の大きさ、木の入れ子の深さ）を超えるとき。`Requirement.RUSTVALID_REQ5`（制約の条件の、Rust の式）の「pattern」の「正規表現を、何で作るか」）。
-     * - `check_format` の四つの形式は、`Constraint.VALID_REQ2`（形式）の表の文を、そのまま実装する（決定 RUSTVALID_ADR7。`uri` と `date-time` の表の文が決め切っていない所: 未決: #518）。
+     * - `check_format` の四つの形式は、`Constraint.VALID_REQ2`（形式）の表の文を、そのまま実装する（決定 RUSTVALID_ADR4。`uri` と `date-time` の表の文が決め切っていない所: 未決: #738）。
      */
     RUSTVALID_REQ6;
 
@@ -279,7 +279,7 @@ namespace hozo.rustvalid {
      * 別の名前空間の確かめる型を使うなら、その型の置き場の単位は、rust-valid を並べている。
      *
      * 別の名前空間 M の確かめる型（`Requirement.RUSTVALID_REQ1`）を、フィールドの型（通して見たもの）に持つか、scalar の元の型にするか、union のアームの型にする仕様は、M の型の
-     * 置き場の単位（`main/docs/config.md`「型の置き場」）が rust-valid を並べていなければ、断る: その型の `impl` を出すのは、その単位の基底で、
+     * 置き場の単位（`main/spec/config.hozo`「型の置き場」）が rust-valid を並べていなければ、断る: その型の `impl` を出すのは、その単位の基底で、
      * その単位に rust-valid がなければ、`impl` は何も確かめない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」）。
      */
     RUSTVALID_REQ7;
@@ -289,7 +289,7 @@ namespace hozo.rustvalid {
      *
      * union で、確かめる型であるもの（N の宣言）か、model のフィールドの型（`optional`、`array`、インデックスの model の値を通して見たもの）であるものの、
      * アームの型が、`ref` でないか（`optional`、`array`）、インデックスの model か、別の union への `ref` で、その中（同じに、通して見たもの。union なら、
-     * そのアームも）に確かめる型がある仕様は、断る（断る範囲は、未決: #522）: その形のアームを確かめる書き方が、まだない。確かめられる形のアームは、確かめる型の
+     * そのアームも）に確かめる型がある仕様は、断る（断る範囲は、未決: #738）: その形のアームを確かめる書き方が、まだない。確かめられる形のアームは、確かめる型の
      * scalar か model への `ref`（`Requirement.RUSTVALID_REQ4`（model と union の validate）の「union」）。
      */
     RUSTVALID_REQ8;
@@ -298,9 +298,9 @@ namespace hozo.rustvalid {
      * 確かめる制約は、語彙 `valid` の、標準の五つだけ。
      *
      * 標準でない `valid` の制約（ほかのプラグインの語彙のファイルが、名前空間 `valid` に足したデコレータ）が付いた仕様は、断る: 中身を人が書く制約に、
-     * 実装を渡す形が、まだない（未決: #355）。
+     * 実装を渡す形が、まだない（未決: #738）。
      *
-     * 名前空間 `valid` に、デコレータを足せるのが、ほかのプラグインの語彙のファイルだけであることは、ほかの持ち主の決定 VALID_ADR2。
+     * 名前空間 `valid` に、デコレータを足せるのが、ほかのプラグインの語彙のファイルだけであることは、ほかの持ち主の決定 VALID_ADR1。
      */
     RUSTVALID_REQ9;
 
@@ -312,25 +312,25 @@ namespace hozo.rustvalid {
     RUSTVALID_REQ10;
   }
 
-  // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/docs/requirements.md「誤りは、要求に反した例外」。
+  // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** メッセージに、rust-valid を並べていない単位（何番目の `[[emit]]` か）を示す。位置は、その型を使う宣言（model、scalar、union） */
-  @prd.ref(Requirement.RUSTVALID_REQ7)
+  @prd.satisfies(Requirement.RUSTVALID_REQ7)
   @error(Requirement.RUSTVALID_REQ7)
   exception ValidateHomeWithoutRustValid;
 
   /** 位置は、model か union */
-  @prd.ref(Requirement.RUSTVALID_REQ8)
+  @prd.satisfies(Requirement.RUSTVALID_REQ8)
   @error(Requirement.RUSTVALID_REQ8)
   exception UncheckableArm;
 
   /** 位置は、制約の付いた scalar か model */
-  @prd.ref(Requirement.RUSTVALID_REQ9)
+  @prd.satisfies(Requirement.RUSTVALID_REQ9)
   @error(Requirement.RUSTVALID_REQ9)
   exception CustomConstraint;
 
   /** 位置なし */
-  @prd.ref(Requirement.RUSTVALID_REQ10)
+  @prd.satisfies(Requirement.RUSTVALID_REQ10)
   @error(Requirement.RUSTVALID_REQ10)
   exception UnknownOption;
 }

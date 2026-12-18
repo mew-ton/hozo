@@ -1,4 +1,4 @@
-// REL_REQ1: throws の全節を通して同じ例外が二度ある（main/docs/check.md「throws」）
+// REL_REQ1: throws の全節を通して同じ例外が二度ある（main/spec/check.hozo「throws」）
 namespace a {
   exception E;
   exception F;

@@ -1,0 +1,18 @@
+// SYN_REQ3（main/spec/grammar.hozo「op」の OpMark）: 核の印 @extern は、op の宣言の頭の直前に置き、デコレータの適用は、その前に書く。
+// export があれば export の前に置く。本体、calls、reads、effects、throws の節は書ける
+namespace a {
+  export model M { id: string; }
+  state rows: list<M>;
+  exception Gone;
+  @hint decorator fn plain();
+  @extern("legacy/rows.go:Find")
+  fn find(id: string): M? throws Gone reads rows;
+  @plain
+  @extern("legacy/rows.go:Save")
+  export fn save(m: M): effects rows.post;
+  @extern("legacy/rows.go:Show")
+  fn show(id: string): M? {
+    return find(id);
+  }
+  @plain @extern("legacy/rows.go:Store") fn store(m: M): calls save;
+}

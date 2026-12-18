@@ -53,7 +53,7 @@ type Requirements interface {
 	// HTTP_REQ13 は、要求 hozo.http.Requirement.HTTP_REQ13: 経路のパスは、`/` で始まる、決まった文字列。
 	//
 	// `/` で始まらないパスと、`{` か `}` を含むパス（パスの中の値）のある仕様は、断る: パスの中の値を、入力のフィールドに結ぶ語彙が、
-	// まだない（未決: #272）。
+	// まだない（未決: #738）。
 	// 指している設計: hozo.http.BadPath
 	HTTP_REQ13(t *testing.T)
 	// HTTP_REQ14 は、要求 hozo.http.Requirement.HTTP_REQ14: 一つの名前空間の中の経路は、メソッドとパスの組が、どれも違う。
@@ -96,7 +96,7 @@ type Requirements interface {
 	// HTTP_REQ20 は、要求 hozo.http.Requirement.HTTP_REQ20: `@http.default` のリテラルは、フィールドの型に渡せる。
 	//
 	// フィールドの型（scalar は、元の核の型）に渡せないリテラルのある仕様は、断る: サーバーが、その値を、フィールドに入れられない。
-	// 渡せるかどうかは、`main/docs/types.md`「互換」の 10（整数のリテラルは、`float` にも渡せる）。見るのは、入力の model のフィールドと、
+	// 渡せるかどうかは、`main/spec/types.hozo`「互換」の 10（整数のリテラルは、`float` にも渡せる）。見るのは、入力の model のフィールドと、
 	// 全体の形で受け取る model のフィールド。
 	// 指している設計: hozo.http.DefaultOfWrongType
 	HTTP_REQ20(t *testing.T)
@@ -104,14 +104,14 @@ type Requirements interface {
 	//
 	// 制約は、`@valid.*` の、フィールドに付いたものと、型の scalar に付いたもの。合わない仕様は、断る: 書いたものどうしの矛盾で、実行時の
 	// 検査に任せると、その項目のない request が、いつも 400 になる。サーバーが、入力の制約を確かめる設定かどうかに、よらない。確かめ方の
-	// 持ち主は `plugins/valid/docs/plugin-valid.md`「値一つを確かめる」。リテラルが、型に渡せないフィールド（`Requirement.HTTP_REQ20`
+	// 持ち主は `plugins/valid/spec/requirements.hozo`。リテラルが、型に渡せないフィールド（`Requirement.HTTP_REQ20`
 	// （`@http.default` のリテラルは、フィールドの型に渡せる）に反したもの）は、見ない。
 	// 指している設計: hozo.http.DefaultAgainstConstraint
 	HTTP_REQ21(t *testing.T)
 	// HTTP_REQ22 は、要求 hozo.http.Requirement.HTTP_REQ22: 本文の項目のフィールドの型は、リテラルの型そのものでない。
 	//
 	// 本文の項目（`@http.body`）のフィールドの型が、リテラルの型そのものの仕様は、断る: 入力の model の項目を、リテラルの型で読む形を、
-	// まだ決めていない（未決: #129）。リテラルの型のフィールドを持つ model を、本文の全体（`@http.bodyObj`）か、
+	// まだ決めていない（未決: #739）。リテラルの型のフィールドを持つ model を、本文の全体（`@http.bodyObj`）か、
 	// 項目の型にすることは、できる。
 	// 指している設計: hozo.http.LiteralBodyItem
 	HTTP_REQ22(t *testing.T)

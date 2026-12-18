@@ -6,15 +6,14 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// shown は、export の宣言が見せている宣言一つの、見せ方（NS_REQ6 のメッセージに使う）。
+// shown は export 宣言が公開している相手の見せ方（NS_REQ6）。
 type shown struct {
 	by  string // 見せている export の宣言（種類と FQN）
 	how string // 見せ方（「引数の型」など）
 }
 
-// checkExports は NS_REQ6（main/docs/check.md「op の宣言と本体」の「export」）: export の宣言が見せる宣言に、export がない。
-// 診断は、export のない宣言ごとに一つで、位置は、その宣言。メッセージには、最初に見つけた見せ方を示す。
-func checkExports(ix *index, r *reporter) {
+// checkExports は NS_REQ6（export 宣言が見せる宣言に export がない。未 export 宣言ごとに一件）。
+func checkExports(ix *index, comp *computer, r *reporter) {
 	need := map[string]shown{}
 	add := func(fqn, by, how string) {
 		if _, ok := need[fqn]; !ok && fqn != "" {
@@ -25,7 +24,7 @@ func checkExports(ix *index, r *reporter) {
 	addType = func(t ir.Type, by, how string) {
 		switch x := t.(type) {
 		case ir.RefType:
-			// その場で書いた model は、持ち主の宣言の一部: そのフィールドの型を、持ち主が見せる宣言に数える
+			// その場で書いた model は持ち主の一部としてフィールドの型を数える
 			if m := ix.model(x.Target); m != nil && m.SynthesizedFrom != nil {
 				for _, f := range m.Fields {
 					addType(f.Type, by, how+"の、フィールド "+f.Name+" の型")
@@ -47,11 +46,86 @@ func checkExports(ix *index, r *reporter) {
 			addType(s.Type, by, how)
 		}
 	}
+	addEffects := func(effects []ir.EffectRef, by string) {
+		for _, e := range effects {
+			for _, s := range ix.effectWrites(e) {
+				addState(s, by, "効果が書き込む状態 "+s+" の型")
+			}
+			n, ok := e.(ir.NamedEffect)
+			if !ok {
+				continue
+			}
+			eff := ix.effect(n.Effect)
+			if eff == nil {
+				continue
+			}
+			if t, ok := eff.Target.(ir.TransitionTarget); ok {
+				add(t.Of, by, "効果 "+n.Effect+" の遷移の分類")
+			}
+			if eff.Row != nil {
+				if eff.Row.Classify != nil {
+					add(*eff.Row.Classify, by, "効果 "+n.Effect+" の行の遷移の分類")
+				}
+				for _, prm := range eff.Params {
+					if prm.Name == eff.Row.Param {
+						addType(prm.Type, by, "効果 "+n.Effect+" の行の引数の型")
+					}
+				}
+			}
+		}
+	}
+	addRead := func(name, by string) {
+		if rd, ok := ir.As[ir.Read](ix.decls[name]); ok {
+			for _, prm := range rd.Params {
+				addType(prm.Type, by, "read "+name+" の引数 "+prm.Name+" の型")
+			}
+			addType(rd.Returns, by, "read "+name+" の結果の型")
+			addState(ir.Val(rd.State), by, "read "+name+" が読む状態 "+ir.Val(rd.State)+" の型")
+		}
+	}
+	addBody := func(refs BodyRefs, by string) {
+		for _, o := range refs.Ops {
+			add(o, by, "本体が呼ぶ op")
+		}
+		addEffects(refs.Effects, by)
+		for _, ef := range refs.Effects {
+			if n, ok := ef.(ir.NamedEffect); ok {
+				if eff := ix.effect(n.Effect); eff != nil {
+					for _, prm := range eff.Params {
+						addType(prm.Type, by, "本体が呼ぶ効果 "+n.Effect+" の引数 "+prm.Name+" の型")
+					}
+				}
+			}
+		}
+		for _, name := range refs.Reads {
+			addRead(name, by)
+		}
+		for _, s := range refs.States {
+			addState(s, by, "本体が触れる状態 "+s+" の型")
+		}
+		for _, e := range refs.Exceptions {
+			add(e, by, "本体が名指しする例外")
+		}
+		for _, c := range refs.Classifies {
+			add(c, by, "本体の match / catch の分類")
+		}
+		for _, u := range refs.Unions {
+			add(u, by, "本体が、アームの値を作る union")
+		}
+		for _, a := range refs.Ambients {
+			if amb, ok := ir.As[ir.Ambient](ix.decls[a]); ok {
+				addType(amb.Type, by, "本体が読む ambient "+a+" の型")
+			}
+		}
+		for _, t := range refs.Types {
+			addType(t, by, "本体の値の型")
+		}
+	}
 	for _, ns := range ix.p.Namespaces {
 		for _, d := range ns.Decls {
 			switch x := d.(type) {
 			case ir.Op:
-				// 宣言の写し x ではなく、計算した Signature を持つ op（index が持つ）を見る
+				// 宣言の写し x ではなく、計算済み Signature を持つ index の op を見る
 				if o := ix.op(x.Name); o != nil && o.Exported {
 					by := "op " + o.Name
 					for _, p := range o.Params {
@@ -61,18 +135,11 @@ func checkExports(ix *index, r *reporter) {
 					for _, e := range o.Signature.Exceptions {
 						add(e, by, "例外")
 					}
-					for _, e := range o.Signature.Effects {
-						for _, s := range ix.effectWrites(e) {
-							addState(s, by, "効果が書き込む状態 "+s+" の型")
-						}
-						if n, ok := e.(ir.NamedEffect); ok {
-							if eff := ix.effect(n.Effect); eff != nil {
-								if t, ok := eff.Target.(ir.TransitionTarget); ok {
-									add(t.Of, by, "効果 "+n.Effect+" の遷移の分類")
-								}
-							}
-						}
+					// 名前空間の外から見た署名が足す例外（デコレータの outer throws）
+					for _, e := range comp.signature(o, ix.namespaceOf(o.Name)+"\x00").Exceptions {
+						add(e, by, "外から見た例外")
 					}
+					addEffects(o.Signature.Effects, by)
 					for _, s := range o.Signature.Reads {
 						addState(s, by, "読む状態 "+s+" の型")
 					}
@@ -110,6 +177,10 @@ func checkExports(ix *index, r *reporter) {
 					for _, p := range x.Params {
 						addType(p.Type, "exception "+x.Name, "引数 "+p.Name+" の型")
 					}
+					if x.Shape != nil {
+						addType(ir.RefType{Target: *x.Shape}, "exception "+x.Name, "形の型")
+					}
+					addBody(DirectRefs(x.Body), "exception "+x.Name)
 				}
 			case ir.Classify:
 				if x.Exported {
@@ -127,6 +198,9 @@ func checkExports(ix *index, r *reporter) {
 					for _, c := range x.Cases {
 						for _, as := range c.As {
 							addType(as.Type, by, "ケース "+c.Name+" の as の型")
+						}
+						for _, exc := range c.Exceptions {
+							add(exc, by, "ケース "+c.Name+" の例外")
 						}
 					}
 				}
@@ -169,6 +243,16 @@ func checkExports(ix *index, r *reporter) {
 							add(e, by, "catches の例外")
 						}
 					}
+					addEffects(x.Effects, by)
+					for _, s := range ix.readStates(x.Reads) {
+						addState(s, by, "読む状態 "+s+" の型")
+					}
+					for _, ref := range x.Reads {
+						if n, ok := ref.(ir.NamedRead); ok {
+							addRead(n.Read, by)
+						}
+					}
+					addBody(DirectRefs(x.Body), by)
 					if x.Alias != nil {
 						add(x.Alias.Target, by, "別名が指すデコレータ")
 					}
@@ -184,7 +268,7 @@ func checkExports(ix *index, r *reporter) {
 				continue
 			}
 			kind, span, exported, counted := exportState(d)
-			// 語彙の宣言（Span.file が hozo: で始まる）は、数えない
+			// 語彙の宣言（hozo:）は対象外
 			if !counted || exported || strings.HasPrefix(span.File, "hozo:") {
 				continue
 			}
@@ -194,8 +278,144 @@ func checkExports(ix *index, r *reporter) {
 	}
 }
 
-// exportState は、宣言の種類の語、位置、export の有無を返す。counted が偽なら、NS_REQ6 が数えない宣言
-// （export を付けられない宣言と、その場で書いた model: 持ち主の宣言の一部）。
+// BodyRefs はデコレータ本体が直接参照する宣言の集合（記述順・重複なし）。
+type BodyRefs struct {
+	Ops        []string       // 呼ぶ op の FQN
+	Effects    []ir.EffectRef // 呼ぶ効果（名前を付けた効果と、状態.操作(…)）
+	Reads      []string       // 呼ぶ read の FQN
+	States     []string       // 値として書いた状態の FQN
+	Exceptions []string       // throw の例外と、例外を受ける文が受けた例外の FQN
+	Classifies []string       // match と catch の分類の FQN
+	Unions     []string       // アームの値を作る union の FQN
+	Ambients   []string       // 読む ambient の FQN
+	Types      []ir.Type      // val と for の変数、並びのリテラル、??、アームの絞り込みの型
+}
+
+// DirectRefs はデコレータ本体が直接参照する宣言を返す（包んだ関数の呼び出しと推移先は含まない）。
+func DirectRefs(w *ir.Wiring) BodyRefs {
+	var refs BodyRefs
+	if w == nil {
+		return refs
+	}
+	typ := func(t ir.Type) {
+		if t != nil {
+			refs.Types = append(refs.Types, t)
+		}
+	}
+	arm := func(a *ir.ArmRef) {
+		if a != nil {
+			refs.Unions = appendUnique(refs.Unions, a.Union)
+		}
+	}
+	var atom func(a ir.Atom)
+	atom = func(a ir.Atom) {
+		switch x := a.(type) {
+		case ir.StateAtom:
+			refs.States = appendUnique(refs.States, x.State)
+		case ir.AmbientAtom:
+			refs.Ambients = appendUnique(refs.Ambients, x.Ambient)
+		case ir.CaughtAtom:
+			for _, e := range x.Exceptions {
+				refs.Exceptions = appendUnique(refs.Exceptions, e)
+			}
+		case ir.RecordAtom:
+			for _, f := range x.Fields {
+				atom(f.Value)
+				arm(f.Arm)
+			}
+		case ir.ListAtom:
+			typ(x.Type)
+			for _, it := range x.Items {
+				atom(it.Value)
+				arm(it.Arm)
+			}
+		case ir.CoalesceAtom:
+			atom(x.Value)
+			atom(x.Fallback)
+			arm(x.Arm)
+			typ(x.Type)
+		}
+	}
+	args := func(list []ir.CallArg) {
+		for _, a := range list {
+			atom(a.Value)
+			arm(a.Arm)
+		}
+	}
+	throw := func(t ir.ThrowBody) {
+		if t.Exception != "" {
+			refs.Exceptions = appendUnique(refs.Exceptions, t.Exception)
+		}
+		args(t.Args)
+	}
+	call := func(c ir.Call) {
+		args(c.Args)
+		switch callee := c.Callee.(type) {
+		case ir.OpCallee:
+			refs.Ops = appendUnique(refs.Ops, callee.Op)
+		case ir.ReadCallee:
+			refs.Reads = appendUnique(refs.Reads, callee.Read)
+		case ir.EffectCallee:
+			if callee.Effect != nil {
+				refs.Effects = appendUnique(refs.Effects, callee.Effect)
+			}
+		}
+	}
+	walkStmts(w.Statements, func(st ir.Statement, _ []int) {
+		switch s := st.(type) {
+		case ir.ForStmt:
+			typ(s.VarType)
+			atom(s.Of)
+			return
+		case ir.ThrowStmt:
+			throw(s.Throw)
+			return
+		case ir.ValStmt:
+			typ(s.Type)
+			arm(s.Arm)
+		case ir.AssignStmt:
+			arm(s.Arm)
+		case ir.CollectStmt:
+			arm(s.Arm)
+		case ir.ReturnStmt:
+			arm(s.Arm)
+		}
+		e, _, ok := stmtExpr(st)
+		if !ok {
+			return
+		}
+		switch x := e.(type) {
+		case ir.CallExpr:
+			call(x.Call)
+		case ir.AtomExpr:
+			atom(x.Atom)
+		case ir.MatchExpr:
+			if x.Match.Classify != "" {
+				refs.Classifies = appendUnique(refs.Classifies, x.Match.Classify)
+			}
+			if a := x.Match.SubjectAtom(); a != nil {
+				atom(a)
+			}
+			for _, ma := range x.Match.Arms {
+				arm(ma.Arm)
+				for _, n := range ma.Narrowed {
+					typ(n.Type)
+				}
+				switch body := ma.Body.(type) {
+				case ir.CallExpr:
+					call(body.Call)
+				case ir.AtomExpr:
+					atom(body.Atom)
+				case ir.ThrowBody:
+					throw(body)
+				}
+			}
+		}
+	})
+	return refs
+}
+
+// exportState は宣言の種類・位置・export 有無・NS_REQ6 対象かを返す。
 func exportState(d ir.Decl) (kind string, span ir.Span, exported, counted bool) {
 	switch x := d.(type) {
 	case ir.Op:

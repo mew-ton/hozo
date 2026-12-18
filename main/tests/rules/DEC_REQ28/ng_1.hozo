@@ -1,0 +1,35 @@
+// DEC_REQ28（main/spec/check.hozo「デコレータが運ぶ `implicit calls`」の「計算への伝わり方」）: read fn（か、その引数）に付けたデコレータの
+// implicit calls の相手は、例外も効果も持たない。effect fn（か、その引数）に付けたデコレータの相手は、読む状態も効果も持たない。
+// 運ばれた呼び出しごとに、一件。位置は、そのデコレータの適用
+namespace a {
+  model M { id: string; }
+  exception Broken;
+  state rows: list<M>;
+  state logs: list<M>;
+  effect fn log(m: M): effects logs.post;
+  read fn latest(): M[] reads logs;
+  implicit fn check(): throws Broken;
+  // 例外を持つ相手（throws）、効果を持つ相手（計算した効果）
+  fn logged(m: M) {
+    log(m);
+  }
+  decorator checked for read fn, effect fn, param: implicit calls check;
+  decorator logging for read fn, effect fn, param: implicit calls logged;
+  decorator peeking for read fn, effect fn, param: implicit calls latest;
+  @checked                             // ERROR: DEC_REQ28
+  @logging                             // ERROR: DEC_REQ28
+  @peeking
+  read fn all(): M[] reads rows;
+  @peeking                             // ERROR: DEC_REQ28
+  @logging                             // ERROR: DEC_REQ28
+  @checked
+  effect fn add(m: M): effects rows.post;
+  read fn byId(
+    @checked                           // ERROR: DEC_REQ28
+    id: string
+  ): M? reads rows;
+  effect fn put(
+    @peeking                           // ERROR: DEC_REQ28
+    m: M
+  ): effects rows.put;
+}

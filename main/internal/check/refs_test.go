@@ -6,11 +6,11 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// reads と effects の要素の、二つの書き方（main/docs/check.md「節に書く要素」）: 読む状態は書き方によらず、効果は書き方ごとに別。
+// reads と effects の要素の、二つの書き方（main/spec/check.hozo「節に書く要素」）: 読む状態は書き方によらず、効果は書き方ごとに別。
 
 // readDecl は read の宣言。
 func readDecl(fqn, state string) *ir.Read {
-	return &ir.Read{Name: fqn, Span: sp(fqn), State: state}
+	return &ir.Read{Name: fqn, Span: sp(fqn), State: &state}
 }
 
 // refsProgram は、read の宣言と、直に書いた要素を持つ store。

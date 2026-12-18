@@ -11,7 +11,6 @@ import (
 	"github.com/mew-ton/hozo/main/internal/syntax/token"
 )
 
-// lexer は main/docs/grammar.md「字句」の字句解析器。ファイル全体を字句の列にする。
 type lexer struct {
 	file  source.FileID
 	src   []byte
@@ -20,7 +19,7 @@ type lexer struct {
 	diags []diag.Diagnostic
 }
 
-// lex はファイルを字句に分ける。最後は必ず EOF。読めなかった字句は Illegal にして SYN_REQ3 を出す。
+// lex はファイルを字句列にする（末尾は必ず EOF）。不正な字句は Illegal にして SYN_REQ3 を出す。
 func lex(file source.FileID, src []byte) ([]token.Token, []diag.Diagnostic) {
 	l := &lexer{file: file, src: src}
 	for {
@@ -56,7 +55,6 @@ func (l *lexer) hasPrefix(s string) bool {
 	return strings.HasPrefix(string(l.src[l.pos:min(l.pos+len(s), len(l.src))]), s)
 }
 
-// next は空白とコメントを飛ばし、字句を一つ足す。
 func (l *lexer) next() {
 	l.skipSpaceAndComments()
 	start := l.pos
@@ -80,8 +78,6 @@ func (l *lexer) next() {
 	}
 }
 
-// skipSpaceAndComments は空白・改行・LineComment・BlockComment を捨てる（main/docs/grammar.md「空白とコメント」）。
-// "/**" で始まるものは DocComment なので飛ばさない。
 func (l *lexer) skipSpaceAndComments() {
 	for l.pos < len(l.src) {
 		switch {
@@ -108,7 +104,6 @@ func (l *lexer) skipSpaceAndComments() {
 	}
 }
 
-// lexDocComment は "/**" から "*/" までを DocComment にする。Text は中身。
 func (l *lexer) lexDocComment() {
 	start := l.pos
 	end := strings.Index(string(l.src[l.pos+3:]), "*/")
@@ -125,11 +120,9 @@ func (l *lexer) lexDocComment() {
 	})
 }
 
-// lexName は識別子・予約語・QualifiedName を読む（main/docs/grammar.md「識別子」「予約語」）。
-// "." の直後に識別子の形が続く間はつなげて一つの QualifiedName にする（server.User、sessions.post）。
-// 先頭が予約語なら、その予約語だけを字句にする。二つ目以降の要素は予約語でもつなげる（res.op）:
-// 値のパスのフィールド名には予約語を書けるので（main/docs/grammar.md「識別子」の FieldName と Path）、
-// 予約語を含む名前を受けるか（Path）誤りにするか（QualifiedName）は構文解析が位置で決める。
+// lexName は識別子・予約語・QualifiedName を読む。
+// フィールド名位置（res.op 等）で予約語を許すため、2 セグメント目以降は予約語でも QualifiedName に連結し、
+// 許否の判定は構文解析側に委ねる。
 func (l *lexer) lexName() {
 	start := l.pos
 	segments := 0
@@ -156,7 +149,7 @@ func (l *lexer) lexName() {
 	}
 }
 
-// durationUnits は Duration の単位（main/docs/grammar.md「リテラル」「決めたこと」）。値はナノ秒。
+// durationUnits は期間の単位（ナノ秒）。
 var durationUnits = map[string]int64{
 	"ms": 1_000_000,
 	"s":  1_000_000_000,
@@ -165,7 +158,6 @@ var durationUnits = map[string]int64{
 	"d":  24 * 60 * 60 * 1_000_000_000,
 }
 
-// lexNumber は Int / Float / Duration を読む（main/docs/grammar.md「リテラル」）。
 func (l *lexer) lexNumber() {
 	start := l.pos
 	negative := l.src[l.pos] == '-'
@@ -203,7 +195,6 @@ func (l *lexer) lexNumber() {
 	l.illegal(start, l.pos, "数値のリテラルではない: %s（期間の単位は ms / s / m / h / d）", l.src[start:l.pos])
 }
 
-// checkTrailingLetters は数字の直後に英字が続いていたら Illegal にする（1.5x など）。
 func (l *lexer) checkTrailingLetters(start int, kind token.Kind) {
 	if l.pos < len(l.src) && isIdentChar(l.src[l.pos]) {
 		for l.pos < len(l.src) && isIdentChar(l.src[l.pos]) {
@@ -215,10 +206,9 @@ func (l *lexer) checkTrailingLetters(start int, kind token.Kind) {
 	l.emit(kind, start, l.pos)
 }
 
-// lexString は String を読む（main/docs/grammar.md「リテラル」）。エスケープの正しさもここで確かめる。
 func (l *lexer) lexString() {
 	start := l.pos
-	l.pos++ // 開きの "
+	l.pos++
 	for l.pos < len(l.src) {
 		switch l.src[l.pos] {
 		case '"':
@@ -239,11 +229,9 @@ func (l *lexer) lexString() {
 	l.illegal(start, l.pos, "文字列が閉じていない")
 }
 
-// lexTextBlock は複数行の文字列 TextBlock を読む（main/docs/grammar.md「リテラル」）。
-// 字句は、エスケープしない最初の """ で終わる。行の形と字下げの正しさは unquoteTextBlock が確かめる。
 func (l *lexer) lexTextBlock() {
 	start := l.pos
-	l.pos += 3 // 開きの """
+	l.pos += 3
 	for l.pos < len(l.src) {
 		switch {
 		case l.hasPrefix(`"""`):
@@ -264,7 +252,6 @@ func (l *lexer) lexTextBlock() {
 	l.illegal(start, l.pos, "複数行の文字列が閉じていない")
 }
 
-// unquote は引用符で囲まれた字句からエスケープを戻した値を返す（main/docs/grammar.md「リテラル」の Quoted と TextBlock）。
 func unquote(text string) (string, error) {
 	if strings.HasPrefix(text, `"""`) {
 		return unquoteTextBlock(text)
@@ -275,8 +262,7 @@ func unquote(text string) (string, error) {
 	return unescape(text[1 : len(text)-1])
 }
 
-// unquoteTextBlock は TextBlock の字句から値を作る: 閉じの """ の前の空白を字下げとして各行から取り除き、
-// 行を改行でつなぎ、エスケープを戻す（main/docs/grammar.md「リテラル」）。
+// unquoteTextBlock は閉じ """ の字下げを各行から除いて複数行文字列を復元する。
 func unquoteTextBlock(text string) (string, error) {
 	if len(text) < 6 || !strings.HasSuffix(text, `"""`) {
 		return "", fmt.Errorf("複数行の文字列が閉じていない")
@@ -305,12 +291,10 @@ func unquoteTextBlock(text string) (string, error) {
 	return unescape(strings.Join(content, "\n"))
 }
 
-// isBlank は s がスペースとタブだけからなるかを返す。
 func isBlank(s string) bool {
 	return strings.Trim(s, " \t") == ""
 }
 
-// unescape は文字列の中身のエスケープを戻す（main/docs/grammar.md「リテラル」の Escape）。
 func unescape(body string) (string, error) {
 	var b strings.Builder
 	for i := 0; i < len(body); i++ {
@@ -359,7 +343,6 @@ func unescape(body string) (string, error) {
 	return b.String(), nil
 }
 
-// parseDuration は Duration の字句をナノ秒にする。
 func parseDuration(text string) (int64, error) {
 	i := 0
 	for i < len(text) && isDigit(text[i]) {
@@ -379,7 +362,7 @@ func parseDuration(text string) (int64, error) {
 	return n * unit, nil
 }
 
-// lexSymbol は記号を読む（main/docs/grammar.md「記号」）。">>" は一つの記号にしない（list<list<string>> のため）。
+// lexSymbol は記号を読む。">>" は一つの記号にしない（list<list<string>> のため）。
 func (l *lexer) lexSymbol() {
 	start := l.pos
 	c := l.src[l.pos]
@@ -409,7 +392,6 @@ func (l *lexer) lexSymbol() {
 		kind = token.Comma
 	case '.':
 		if l.peekByte(1) == '.' && l.peekByte(2) == '.' {
-			// "..." はデコレータの宣言の残りの引数でだけ使う（main/docs/grammar.md「記号」）
 			l.pos += 3
 			l.emit(token.Ellipsis, start, l.pos)
 			return
@@ -447,7 +429,7 @@ func (l *lexer) lexSymbol() {
 	default:
 		r, size := utf8.DecodeRune(l.src[l.pos:])
 		l.pos += size
-		l.illegal(start, l.pos, "使えない文字: %q（識別子は ASCII の英数字と _。main/docs/grammar.md「決めたこと」）", r)
+		l.illegal(start, l.pos, "使えない文字: %q（識別子は ASCII の英数字と _。main/spec/grammar.hozo「決めたこと」）", r)
 		return
 	}
 	l.pos++

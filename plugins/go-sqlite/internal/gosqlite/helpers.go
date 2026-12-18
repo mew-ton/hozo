@@ -2,12 +2,8 @@ package gosqlite
 
 import "strings"
 
-// このファイルは db.go の末尾の補助（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ9（補助））。列ごと、メソッドごとに出すコードは同じ形で、値で変わること
-// （値がなければ NULL、列の値への変え方と、その逆）と、文を実行する先（トランザクションか、db か）は、ここにある共通のコードが、
-// 実行時に決める。テキストは、サンプル tests/samples/shop-server の gen/go/store/db.go の通り（dbInt、dbFloat、dbBool は、サンプルが
-// 使わないので、単体テストのゴールデンが固定する）。
+// db.go 末尾の型非依存ランタイム補助テンプレート（GOSQL_REQ9）。
 
-// helperText は、補助一つ: 名前、それが宣言する非公開の名前（メソッドの引数の局所の名前が避ける）、それが import する標準ライブラリ、テキスト。
 type helperText struct {
 	name    string
 	names   []string
@@ -15,7 +11,7 @@ type helperText struct {
 	text    string
 }
 
-// helperTexts は、補助のすべて（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ9（補助） の表の順。使うものだけを、この順で出す）。dbOption、dbNullable、dbCol は、一緒に、いつも出す。
+// helperTexts は使用されたもののみ出力する全補助一覧（dbOption / dbNullable / dbCol は常に出力）。
 var helperTexts = []helperText{
 	{name: helperRow, names: []string{helperRow}, text: `// dbRow は *sql.Row と *sql.Rows が共に持つ読み出し。
 type dbRow interface {
@@ -328,8 +324,7 @@ func dbList[R any](ctx context.Context, db *sql.DB, scan func(dbRow) (R, error),
 `},
 }
 
-// helpers は補助（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ9（補助） の表の順）。使ったものだけを出す。dbOption、dbNullable、dbCol は、いつも出す。
-// dbString は、それを使うしまい方の補助（dbText、dbDatetime、dbDate、dbTime、dbJSON）を出すときに出す。
+// helpers は使用された補助を固定順で出力する（dbString はそれを呼ぶ格納補助使用時のみ）。
 func (f *fileGen) helpers() {
 	f.used[helperCol] = true
 	if f.used["dbText"] || f.used["dbDatetime"] || f.used["dbDate"] || f.used["dbTime"] || f.used["dbJSON"] {

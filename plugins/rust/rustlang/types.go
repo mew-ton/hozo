@@ -6,10 +6,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、型の書き方（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 の表と、Requirement.RUST_REQ2 の「モジュールとパス」の、
-// 別の名前空間の型の完全なパス）。
-
-// coreTypes は、核の型の Rust の型（Requirement.RUST_REQ4 の表）。
+// coreTypes は核の型の Rust 型対応（RUST_REQ4）。
 var coreTypes = map[ir.CoreName]string{
 	ir.CoreString:   "String",
 	ir.CoreBoolean:  "bool",
@@ -22,22 +19,19 @@ var coreTypes = map[ir.CoreName]string{
 	ir.CoreUnknown:  "serde_json::Value",
 }
 
-// CoreType は、核の型 name の Rust の型。知らない名前なら ""。
 func CoreType(name ir.CoreName) string { return coreTypes[name] }
 
-// Types は、一つの出力 (U, N) のファイルから、型を書く道具。N の型は、修飾なし（基底のファイルは `use super::*;` で引く。相乗りの
-// ファイルは、自分で `use super::*;` を書くか、Module(N) で修飾する）。別の名前空間の型は、その型の置き場の出力のパスで、完全なパス。
+// Types は出力 (U, N) から Rust 型パスを解決する（N の型は無修飾、他名前空間・別プロジェクトは完全パス）。
 type Types struct {
-	view   *ir.View
-	own    *Layout
-	declNS map[string]string // 宣言の FQN → 宣言した名前空間
-	// qualified なら、N の型も、完全なパスで書く（Qualified）。
+	view      *ir.View
+	own       *Layout
+	declNS    map[string]string // 宣言の FQN → 宣言した名前空間
+	decls     map[string]ir.Decl
 	qualified bool
 }
 
-// NewTypes は、view の出力（置き場 own）のファイルから、型を書く道具。
 func NewTypes(view *ir.View, own *Layout) *Types {
-	ty := &Types{view: view, own: own, declNS: map[string]string{}}
+	ty := &Types{view: view, own: own, declNS: map[string]string{}, decls: map[string]ir.Decl{}}
 	p := &view.Program
 	for i := range p.Namespaces {
 		for _, d := range p.Namespaces[i].Decls {
@@ -46,27 +40,26 @@ func NewTypes(view *ir.View, own *Layout) *Types {
 			}
 			if _, dup := ty.declNS[ir.NameOf(d)]; !dup {
 				ty.declNS[ir.NameOf(d)] = p.Namespaces[i].Name
+				ty.decls[ir.NameOf(d)] = d
 			}
 		}
 	}
 	return ty
 }
 
-// Qualified は、N の型も、完全なパス（この出力の Path）で書く道具: テストのモジュールのファイルが使う（Requirement.RUST_REQ12 の
-// 「テストのモジュール」）。
+// Qualified は自名前空間 N の型も完全パスで書く Types（テストモジュール用: RUST_REQ12）を返す。
 func (ty *Types) Qualified() *Types {
 	c := *ty
 	c.qualified = true
 	return &c
 }
 
-// Namespace は、宣言 fqn を宣言した名前空間。宣言がなければ、ok は偽。
 func (ty *Types) Namespace(fqn string) (ns string, ok bool) {
 	ns, ok = ty.declNS[fqn]
 	return ns, ok
 }
 
-// Module は、名前空間 namespace の、型の置き場の出力のパス（N なら、この出力の Path）。置き場がなければ ErrNoHome、パスを書けなければ *Error。
+// Module は名前空間 namespace の型置き場パスを返す。
 func (ty *Types) Module(namespace string) (string, error) {
 	if namespace == ty.view.Viewer {
 		return ty.own.Path(), nil
@@ -78,25 +71,52 @@ func (ty *Types) Module(namespace string) (string, error) {
 	return home.PathFrom(ty.own)
 }
 
-// Ref は、宣言 fqn の型の書き方: N の型は、修飾なしの名前。別の名前空間 M の型は、M の型の置き場の出力のパスで、完全なパス
-// （`crate::type_::User`）。宣言がなければ誤り。
+// Home は宣言 fqn の型置き場 Layout を返す（別プロジェクト宣言は相手単位）。
+func (ty *Types) Home(fqn string) (*Layout, error) {
+	m, known := ty.declNS[fqn]
+	if !known {
+		return nil, fmt.Errorf("型 %s の宣言がない", fqn)
+	}
+	if m == ty.view.Viewer && !ty.foreign(fqn) {
+		return ty.own, nil
+	}
+	return HomeOfDecl(ty.view, m, ty.decls[fqn])
+}
+
+func (ty *Types) foreign(fqn string) bool {
+	d, known := ty.decls[fqn]
+	return known && ir.Base(d).Project != nil
+}
+
+// ModuleOf は宣言 fqn の型置き場パスを返す。
+func (ty *Types) ModuleOf(fqn string) (string, error) {
+	home, err := ty.Home(fqn)
+	if err != nil {
+		return "", err
+	}
+	if home == ty.own {
+		return ty.own.Path(), nil
+	}
+	return home.PathFrom(ty.own)
+}
+
+// Ref は宣言 fqn の Rust 型参照を返す。
 func (ty *Types) Ref(fqn string) (string, error) {
 	m, known := ty.declNS[fqn]
 	if !known {
 		return TypeName(fqn, ""), fmt.Errorf("型 %s の宣言がない", fqn)
 	}
-	if m == ty.view.Viewer && !ty.qualified {
+	if m == ty.view.Viewer && !ty.qualified && !ty.foreign(fqn) {
 		return TypeName(fqn, m), nil
 	}
-	path, err := ty.Module(m)
+	path, err := ty.ModuleOf(fqn)
 	if err != nil {
 		return "crate::" + TypeName(fqn, m), err
 	}
 	return path + "::" + TypeName(fqn, m), nil
 }
 
-// Type は、型 t の書き方（Requirement.RUST_REQ4 の表）: 核の型、宣言への ref（Ref）、`Option<T>`、`Vec<T>`、case は、その of。
-// リテラルの型と never は、型の位置に書けない（誤り）。型の輪の `Box`（同「型の輪」）は、書かない: 置く位置を知る、基底が足す。
+// Type は IR 型の Rust 型表記を返す（循環型用の `Box` は基底側で付与する: RUST_REQ4）。
 func (ty *Types) Type(t ir.Type) (string, error) {
 	switch x := t.(type) {
 	case ir.CoreType:

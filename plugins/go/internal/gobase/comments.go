@@ -7,9 +7,6 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、コメントのテキスト（plugins/go/spec/go.hozo の Requirement.GO_REQ14）。
-
-// comment は text の行ごとに `// ` を付ける（空の行は `//`）。末尾に改行を一つ付ける。text が空なら ""。
 func comment(text string) string {
 	if text == "" {
 		return ""
@@ -26,7 +23,6 @@ func comment(text string) string {
 	return b.String()
 }
 
-// indent は、コメントのテキスト c（comment の結果）の各行の頭にタブを一つ足す。
 func indent(c string) string {
 	if c == "" {
 		return ""
@@ -34,7 +30,6 @@ func indent(c string) string {
 	return "\t" + strings.ReplaceAll(strings.TrimRight(c, "\n"), "\n", "\n\t") + "\n"
 }
 
-// body は説明の全文（description.body）。なければ ""。
 func body(d *ir.Doc) string {
 	if d == nil {
 		return ""
@@ -42,8 +37,7 @@ func body(d *ir.Doc) string {
 	return strings.TrimSpace(d.Body)
 }
 
-// wa は「<名前> は<説明>」の形にする。説明が ASCII の文字で始まるなら、「は」の後ろに空白を一つ置く
-// （`// FindUser は email からユーザーを引く`）。
+// wa は「<name> は<description>」を作る（description が ASCII 開始なら空白を挟む）。
 func wa(name, description string) string {
 	if description != "" && description[0] < 0x80 && description[0] != ' ' {
 		return name + " は " + description
@@ -51,7 +45,6 @@ func wa(name, description string) string {
 	return name + " は" + description
 }
 
-// describe は「<名前> は<説明>」。説明がなければ「<名前> は<fallback>」（fallback は `model type.User。` のような、説明がないときの文）。
 func describe(name string, d *ir.Doc, fallback string) string {
 	if b := body(d); b != "" {
 		return wa(name, b)
@@ -59,9 +52,7 @@ func describe(name string, d *ir.Doc, fallback string) string {
 	return wa(name, fallback)
 }
 
-// opFacts は、op のコメントの、説明の後ろの段（plugins/go/spec/go.hozo の Requirement.GO_REQ14 の「op のコメント」）: `引数:` の段と、
-// Throws / Reads / Effects の行。純粋かどうか（Signature.pure）は、書かない。sig は、その op の計算した結果（Op.signature か、
-// 見る側から見た View.ops の値）。
+// opFacts は op コメントの引数・Throws・Reads・Effects 段を組み立てる（GO_REQ14）。
 func opFacts(o *ir.Op, sig *ir.Signature) []string {
 	var sections []string
 	if o.Description != nil && len(o.Description.Params) > 0 {
@@ -91,15 +82,11 @@ func opFacts(o *ir.Op, sig *ir.Signature) []string {
 	return sections
 }
 
-// opComment は、op のコメント（Ops、Leaves のメソッド、配線の本体）: 一行目は「<メソッド名> は<説明>」。説明がなければ
-// 「<メソッド名> は op <FQN>。」。説明の段と次の段の間は、空の行で空ける。
 func opComment(o *ir.Op) string {
 	first := describe(golang.MethodName(o.Name), o.Description, "op "+o.Name+"。")
 	return comment(strings.Join(append([]string{first}, opFacts(o, &o.Signature)...), "\n\n"))
 }
 
-// depComment は、別の名前空間の口 `<M>Ops` のメソッドのコメント: 一行目は「<メソッド名> は op <FQN>: <説明>」。
-// Throws などは、見る側から見た値（View.ops[<FQN>]）。
 func depComment(o *ir.Op, viewed *ir.ViewedSignature) string {
 	first := golang.MethodName(o.Name) + " は op " + o.Name
 	if b := body(o.Description); b != "" {
@@ -115,7 +102,6 @@ func depComment(o *ir.Op, viewed *ir.ViewedSignature) string {
 	return comment(strings.Join(append([]string{first}, opFacts(o, sig)...), "\n\n"))
 }
 
-// caseSet は遷移のケースの集合の書き方: `any` か `A, B`。
 func caseSet(s ir.CaseSet) string {
 	names, any := ir.CaseNames(s)
 	if any {
@@ -124,9 +110,7 @@ func caseSet(s ir.CaseSet) string {
 	return strings.Join(names, ", ")
 }
 
-// effectTarget は、効果の宛先の書き方（状態の単位の命令のコメント、effect の定数のコメント）: 組み込みの効果なら
-// `<状態の FQN>.<post / put / delete>`（行の遷移を持つなら、その後ろに空白一つと、行の遷移の表示）、遷移なら
-// `<宛先の FQN> as <前> -> <後>`（仕様の宣言の綴りと同じ。plugins/go/spec/go.hozo の Requirement.GO_REQ14）。
+// effectTarget はコメント用の効果宛先表記を返す（GO_REQ14）。
 func effectTarget(e *ir.Effect) string {
 	switch t := e.Target.(type) {
 	case ir.BuiltinTarget:
@@ -140,5 +124,4 @@ func effectTarget(e *ir.Effect) string {
 	return ""
 }
 
-// joinJa は名前を「、」でつなぐ。
 func joinJa(names []string) string { return strings.Join(names, "、") }

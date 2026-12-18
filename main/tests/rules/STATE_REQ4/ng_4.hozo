@@ -1,4 +1,4 @@
-// STATE_REQ4（main/docs/check.md「状態と効果」）: 前と後のどちらかのケースの並びに重複がある
+// STATE_REQ4（main/spec/check.hozo「状態と効果」）: 前と後のどちらかのケースの並びに重複がある
 namespace a {
   state carts: list<string>;
   state orders: list<string>;

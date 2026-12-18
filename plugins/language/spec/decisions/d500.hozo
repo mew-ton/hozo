@@ -1,0 +1,126 @@
+// language（言語と、本体とプラグインの間の約束）の決定の記録（500〜599 番台）。名前空間 hozo.decisions.language。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions.language {
+  /** language（言語と、本体とプラグインの間の約束）の決定（500〜599 番台） */
+  export classify Decision500 of never {
+    /**
+     * `match` と `catch` の `by` の後ろは、構文では、修飾できる名前一つ。どの語かでは、構文エラーにしない
+     *
+     * `match (x by 名前)`、`match (by 名前)`、`catch (e by 名前)` の `by` の後ろに、構文が求めるのは、修飾できる名前
+     * （`main/spec/grammar.hozo`「識別子」の `QualifiedName`）が一つあること、だけ。`single`、`list`、`nullable` も、ここでは、
+     * 名前の字句で、構文は、どの語かを見ない。
+     *
+     * その名前が、その位置に書ける分類かは、名前の解決と、検査が決める。
+     *
+     * - `match` の `by` の後ろの、要素が一つの `list` と `nullable` は、標準の分類（`main/spec/resolve.hozo`「位置ごとに受け付ける
+     *   種類」、`main/spec/check.hozo`「分類」の「標準の分類」）。
+     * - `catch (e by list)`、`catch (e by nullable)` は、MATCH_REQ7: 受けた例外の `match` に書ける分類は、例外の分類だけ
+     *   （`main/spec/check.hozo`「分類」の「例外の分類」）。
+     * - `single` は、分類の名前にならない（同じ名前の型と分類は、宣言できない: RES_REQ7）ので、`match (x by single)` と
+     *   `catch (e by single)` は、名前の解決の診断になる。どのコードかは、未決: #733。
+     *
+     * @adr.context `main/spec/grammar.hozo`「型」は、`match` の `by` の後ろの `single` を、構文エラー（SYN_REQ3）と決めていた。
+     *   `single` は、予約語ではなく、はじめから宣言されている型の名前で、字句としては、ふつうの名前（決定 LANG_ADR259）。`by` の
+     *   後ろの名前が、分類を指すか、その `match` に書ける種類の分類かは、名前の解決（`main/spec/resolve.hozo`「位置ごとに受け付ける
+     *   種類」の `match (x by C)` の行）と、検査（MATCH_REQ7）が、決めている。`catch (e by 分類)` の `by` の後ろについては、
+     *   どの語を構文で落とすかを、どの文書も、言っていなかった。
+     * @adr.consequence `main/spec/grammar.hozo`「型」の「`single` は、書けない（SYN_REQ3）」は、当たらない。`match (x by single)` は、
+     *   構文の木になり、SYN_REQ3 は、出ない。`by` の後ろに、名前でない字句（リテラル、予約語）を書けば、これまでと同じに、
+     *   SYN_REQ3。
+     * @adr.alternative 構文が、`by` の後ろの語を見て、書けない語（`single`。`catch` の後ろの `list` と `nullable`）を、構文エラーに
+     *   する: 名前が、その位置に合うかを決める所が、構文と、名前の解決の、二つになる。分類でない名前のうち、はじめから宣言されて
+     *   いる型の名前だけが、構文エラーで、利用者が宣言した型の名前は、名前の解決の診断になり、同じ誤りに、二つのコードが出る
+     */
+    @adr.proposed
+    LANG_ADR500;
+
+    /**
+     * `ambient` の型（`ambient scalar 名前;`。決定 LANG_ADR456）の、書き方と、書ける所の細部は、次のとおり。
+     *
+     * - **`export`**: `ambient` の型は、型の宣言で、`export` を書ける。`export` は、`ambient` の前に書く（`export ambient scalar Element;`）。
+     *   `ambient` の値の宣言（`main/spec/grammar.hozo`「ambient」の `AmbientDecl`）には、書けない。
+     * - **`extends`**: `ambient` を書かない scalar は、`extends` を省けない（`scalar X;` は、構文エラー SYN_REQ3）。`ambient` でない
+     *   scalar は、`ambient` の型を元にできない（TYPE_REQ9）。
+     * - **`unknown`**: `ambient` の型の値と、その並び（`Element[]`）の値は、`unknown` の位置に渡せない（`main/spec/types.hozo`「互換」の
+     *   規則 15）。
+     * - **書けない位置**（TYPE_REQ24）: 決定 LANG_ADR456 の、model のフィールド、状態、union のアーム、例外の運ぶ値（例外の引数）に
+     *   加えて、`override` の型、インデックスの model の値の型、値の分類の対象。`T?` と `T[]` の中に書いても、同じ。
+     * - **標準の分類**: `Tree?` を `nullable` で、`Tree[]` を `list` で分けることは、書ける。
+     * - **デコレータの引数**: デコレータの宣言の引数の型に、`ambient` の型を書くことは、断らない。
+     * - **境界の語彙**（HTTP の本文と場所、DB、CLI の入力）: 語彙は、model のフィールドから値を読み書きするので、`ambient` の型は、
+     *   TYPE_REQ24 で届かない。語彙ごとの、`ambient` の型を断る規則は、置かない。
+     *
+     * ```
+     * namespace html {
+     *   export ambient scalar Element;
+     *   ambient scalar AnchorElement extends Element;
+     *   fn linkOf(page: string): AnchorElement;
+     *   fn elementOf(page: string): Element;
+     * }
+     * ```
+     *
+     * @adr.context 決定 LANG_ADR456 は、`ambient` の型の、できること（受け取る、渡す）、できないこと（リテラル、比較、`match`、変換）、
+     *   置けない所（model のフィールド、状態、union のアーム、例外の運ぶ値、境界の語彙）と、`extends` に書けるのが別の `ambient` の
+     *   型だけであることを決めていた。`export` を書けるか、`ambient` でない scalar の元にできるか、`unknown` の位置に渡せるか、
+     *   `override` の型、インデックスの model の値、値の分類の対象、デコレータの引数に書けるか、標準の分類で分けられるか、境界の
+     *   語彙が、どの規則で断るかは、決めていなかった。
+     * @adr.consequence `main/spec/grammar.hozo` の `ScalarDecl` が、`[ "export" ] "ambient" "scalar" Ident [ "extends" Type ] ";"` の形を持つ。
+     *   検査の要求 TYPE_REQ9 が、`ambient` でない scalar の元を見る。要求 TYPE_REQ24 が、書けない位置を断る。`main/spec/types.hozo`「互換」の
+     *   規則 15 は、`ambient` の型を除く。HTTP、DB、CLI の語彙は、`ambient` の型のための規則を持たない。
+     * @adr.alternative `ambient` の型に、`export` を書かせない: 別のプロジェクトが、同じ外のもの（ブラウザの要素など）を、それぞれ別の型として
+     *   宣言することになり、プロジェクトの間で、値を渡せない
+     * @adr.alternative `ambient` でない scalar の元に、`ambient` の型を許す（例: `scalar Link extends AnchorElement;`）: 設計の外の型で
+     *   あることが、`ambient` を書かない宣言にも及び、書かないことで言うことになる
+     * @adr.alternative `ambient` の型の値を、`unknown` の位置に渡せる: `unknown` の値は、通信の上で JSON の値で、`ambient` の型の値は、
+     *   書き出せない
+     * @adr.alternative 標準の分類 `nullable`、`list` でも、`ambient` の型の値を分けさせない: 分けるのは、値があるか、並びが空かで、
+     *   `ambient` の型の中を見ない。省略可能な値を受けた配線が、値のないときの道を書けなくなる
+     * @adr.alternative デコレータの引数の型に、`ambient` の型を書かせない: デコレータの宣言は、関数の宣言と同じ形で、関数の引数には
+     *   書ける。断る理由になる、書き出しも、中身で分けることもない
+     * @adr.alternative 境界の語彙ごとに、`ambient` の型を断る規則を置く: 語彙は、model のフィールドから読むので、言語の規則と同じ
+     *   ことを、語彙の数だけ言うことになる
+     */
+    @adr.amends(Decision400.LANG_ADR456)
+    @adr.proposed
+    LANG_ADR501;
+
+    /**
+     * 核の印 `extern` のない `calls` の op（決定 LANG_ADR444）の中身は、単体テストの対象で、葉の op と同じく、結果ごとにケースを求める。
+     * ケース一つは、中身に渡す引数と一緒に、`calls` に書いた相手を引き受ける口の実装を持ち、走らせる関数は、その口を中身に渡す。
+     *
+     * - 結果は、正常と、その op が `throws` に書いた例外ごと（`Op.throws`）。`calls` の相手から計算した例外（`Op.signature.exceptions`）は、
+     *   数えない。
+     * - 口の実装は、人か AI が、そのケースの結果になるように書く（相手ごとに、何を返すか、何を投げるか）。
+     * - 走らせる関数は、中身を直に呼ぶ: 継ぎ目も、ほかの op も、通らない（葉の op と同じ）。
+     * - 出力の対象（約束 `language.contracts.Base.Targets`）: 単位の対象の `calls` の op は、中身と口を出す。単位の対象でない `calls` の op は、
+     *   単位の対象の配線か `calls` の op が呼んでいれば、本体のない op として、口のない葉にする。`implicit fn`、`implicit read fn`、
+     *   `implicit effect fn` は、基底は何も出さない（本物は、プラグインのランタイムが持つ。決定 LANG_ADR430）。
+     *
+     * ```hozo
+     * fn checkout(cart: Cart): Order throws Declined calls priceOf, orders.post;
+     * ```
+     *
+     * この op には、結果 `OK` と `Declined` の二つのケースを求める。ケース `Declined` は、`Declined` になる引数と、`priceOf` と
+     * `orders.post` を引き受ける口の実装（例: `priceOf` は、上限を超える値を返す）を持つ。
+     *
+     * @adr.context 約束 `language.contracts.Base.UnitTests` は、葉の op（本体のない op）に、結果ごとのケースを求め、走らせる関数が、葉を直に
+     *   呼び、ほかの op を通らない、と決めていた。約束 `language.contracts.Base.Targets` と `Base.UnitTests` は、`calls` の op に触れて
+     *   いなかった。決定 LANG_ADR444 は、核の印 `extern` のない `calls` の op を、人が中身を書く op とし、言語の基底が、`calls` に宣言した
+     *   相手だけを渡す口を作る、とした。中身は、口から相手を呼ぶので、葉と同じに直に呼ぶには、口に、何かを渡す必要があった。
+     * @adr.consequence `calls` の op の中身は、相手の本物も、状態も用意せずに、結果ごとに試せる。相手の振る舞いは、ケースごとに、口の実装で
+     *   決める。`calls` を書き換えると、口の形が変わり、ケースの口の実装も、書き直しになる。基底は、ケースが口の実装を持てる形を、それぞれの
+     *   言語で決める。
+     * @adr.alternative `calls` の op を、単体テストの対象にしない: 人が書く中身が、どの結果になるかを、確かめる口がない
+     * @adr.alternative 走らせる関数が、本物の相手（生成した実装）を口に渡す: 相手の先の op と状態が要り、ほかの op を通らない、という
+     *   決まりが崩れる。相手の結果を、ケースごとに選べない
+     * @adr.alternative 走らせる関数が、基底の出すにせものを口に渡し、ケースは、にせものに言うことだけを書く: にせものの形が、基底ごとの
+     *   テストの道具に縛られ、ケースの形が、葉と大きく違う
+     * @adr.alternative 結果に、`calls` の相手から計算した例外を数える: 計算した例外は、中身が中で受ける例外も含む上限（決定 LANG_ADR444）で、
+     *   起きないケースを求めることになる
+     */
+    @adr.proposed
+    LANG_ADR505;
+  }
+}

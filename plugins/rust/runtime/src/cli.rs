@@ -1,12 +1,7 @@
-//! コマンドラインの骨組み（トランスパイラ `rust-cli` が出したコード `rust_cli.rs` が使うもの）。
+//! コマンドライン引数の解釈・表示・終了コード処理（RUSTCLI_REQ6）。
 //!
-//! 名前と形の持ち主は、`plugins/rust-cli/spec/rust-cli.hozo` の `Requirement.RUSTCLI_REQ6`。言語に依らない振る舞い（引数の解釈、
-//! 終了コード、表示、使い方）の持ち主は、語彙 cli の約束 `plugins/cli/spec/cli.hozo` の `cli.contracts.Run`。
-//!
-//! 生成したコードは、コマンドごとに、入力のフィールドと、それに付いたデコレータの行を [`Line`] に並べ、[`Line::read`] で、
-//! 引数の並びを一度に解釈する。フィールドの値の型は、[`Line::field`] の型引数で受け取り、値を取らないフラグか（真偽値）、
-//! 残りの位置引数を受け取るか（`Vec`）、文字列をどう読むかは、その型の [`Json::read`] が求める読み方から、実行時に見る
-//! （決定 RUSTCLI_ADR3）。
+//! フィールドごとの読み方（真偽フラグか、残り位置引数の `Vec` か、文字列の解釈方法）は
+//! 型の [`Json::read`] をプローブして実行時に判定する。
 
 use std::any::Any;
 use std::cell::Cell;
@@ -18,25 +13,19 @@ use serde::de::{self, DeserializeSeed, Deserializer, SeqAccess, Visitor};
 
 use crate::{json, Json};
 
-/// 使い方の誤りの終了コード。
+/// 使い方誤りの終了コード。
 const USAGE: i32 = 64;
-/// 例外と、表示の失敗の終了コード。
+/// 例外・表示失敗の終了コード。
 const SOFTWARE: i32 = 70;
 
-/// コマンド一つ: 名前と、一行の説明と、引数を解釈して op を呼ぶ関数。
+/// サブコマンド定義。
 pub struct Command<O: ?Sized> {
-    /// コマンドの名前（`@cli.command` の引数）。
     pub name: &'static str,
-    /// 全体の使い方に出す、一行の説明。
     pub summary: &'static str,
-    /// 残りの引数を解釈して op を呼び、終了コードを返す関数。
     pub run: fn(&O, &dyn Presenter, &mut Io<'_>) -> i32,
 }
 
-/// 初めの引数でコマンドを選び、その `run` を、残りの引数で呼ぶ。終了コードを返す。
-///
-/// 引数がなければ、全体の使い方を標準エラーに出して 64。初めの引数が `help`、`--help`、`-h` なら、全体の使い方を標準出力に出して 0。
-/// 当たるコマンドがなければ、使い方の誤り（64）。
+/// 先頭引数でコマンドを選んで実行し、終了コードを返す（引数なし・不明は 64、`help`/`--help`/`-h` は 0）。
 pub fn main<O: ?Sized>(ops: &O, p: &dyn Presenter, io: &mut Io<'_>, commands: &[Command<O>]) -> i32 {
     let usage = overall_usage(&io.prog, commands);
     let Some(first) = io.args.first() else {
@@ -55,7 +44,6 @@ pub fn main<O: ?Sized>(ops: &O, p: &dyn Presenter, io: &mut Io<'_>, commands: &[
     io.usage_error(&message, &usage)
 }
 
-/// 全体の使い方。
 fn overall_usage<O: ?Sized>(prog: &str, commands: &[Command<O>]) -> String {
     let mut b = format!("usage: {prog} <command> [flags]\n\ncommands:\n");
     let width = commands.iter().map(|c| c.name.len()).max().unwrap_or(0);
@@ -65,7 +53,7 @@ fn overall_usage<O: ?Sized>(prog: &str, commands: &[Command<O>]) -> String {
     b
 }
 
-/// 表の一行: 左の欄を、幅 `width` に空白三つを足した幅にそろえる。右の欄が空なら、左の欄だけ。
+/// 左欄を `width + 3` 幅に揃えた 1 行（右欄が空なら左欄のみ）。
 fn row(b: &mut String, left: &str, right: &str, width: usize) {
     b.push_str("  ");
     b.push_str(left);
@@ -76,7 +64,7 @@ fn row(b: &mut String, left: &str, right: &str, width: usize) {
     b.push('\n');
 }
 
-/// 一度の実行の、引数と、環境変数と、標準出力と標準エラー。
+/// 一度の実行の引数・環境変数・標準出力・標準エラー。
 pub struct Io<'a> {
     args: &'a [String],
     start: usize,
@@ -87,8 +75,7 @@ pub struct Io<'a> {
 }
 
 impl<'a> Io<'a> {
-    /// `args` は、プログラム名を含まない引数の並び。`env` は、環境変数の値を返す関数。使い方に出すプログラム名は、
-    /// `std::env::args_os()` の初めの要素の、ファイルの名前（なければ `program`）。
+    /// `args` はプログラム名を含まない。表示用プログラム名は `args_os()` 先頭のファイル名（なければ `program`）。
     pub fn new(
         args: &'a [String],
         env: &'a dyn Fn(&str) -> Option<String>,
@@ -109,12 +96,7 @@ impl<'a> Io<'a> {
         }
     }
 
-    /// 入力を下書きから仕上げた結果（基底が出す `<型>::build` の戻り値）。違反があれば、`<prog>: invalid input: <違反>; <違反>` を
-    /// 標準エラーに出して `Err(64)`。なければ、仕上げた値。
-    ///
-    /// # Errors
-    ///
-    /// 違反があれば、終了コード 64。
+    /// 入力検証結果を確認し、違反があれば標準エラーへ出して `Err(64)` を返す。
     pub fn validate<T>(&mut self, built: Result<T, crate::ValidationError>) -> Result<T, i32> {
         let invalid = match built {
             Ok(value) => return Ok(value),
@@ -125,7 +107,7 @@ impl<'a> Io<'a> {
         Err(USAGE)
     }
 
-    /// 成功を `p` で標準出力に表示して 0。表示が失敗すれば、`<prog>: <誤り>` を標準エラーに出して 70。
+    /// 成功を標準出力に表示して 0 を返す（表示失敗時は 70）。
     pub fn present(&mut self, p: &dyn Presenter, command: &str, input: Option<&dyn Shown>, result: Option<&dyn Shown>) -> i32 {
         match p.present(self.stdout, command, input, result) {
             Ok(()) => 0,
@@ -133,8 +115,7 @@ impl<'a> Io<'a> {
         }
     }
 
-    /// op の誤りを `p` で標準エラーに表示し、終了コードを返す。`thrown` を前から見て、初めに当たった例外の終了コード。
-    /// どれにも当たらなければ 70。表示が失敗すれば、`<prog>: <誤り>` を標準エラーに出して 70。
+    /// 例外を標準エラーに表示し、`thrown` の先頭一致の終了コード（未一致・表示失敗時は 70）を返す。
     pub fn fail(&mut self, p: &dyn Presenter, command: &str, input: Option<&dyn Shown>, error: &crate::Error, thrown: &[Thrown]) -> i32 {
         let mut fields = Fields::default();
         let mut failure = Failure {
@@ -157,25 +138,23 @@ impl<'a> Io<'a> {
         }
     }
 
-    // 表示の失敗を、標準エラーに出して 70。
     fn broken(&mut self, e: &std::io::Error) -> i32 {
         let _ = writeln!(self.stderr, "{}: {e}", self.prog);
         SOFTWARE
     }
 
-    // 使い方の誤りを、標準エラーに出して 64。
     fn usage_error(&mut self, message: &str, usage: &str) -> i32 {
         let _ = write!(self.stderr, "{}: {message}\n\n{usage}", self.prog);
         USAGE
     }
 
-    // 環境変数の値。空なら、ない。
+    // 環境変数の値（空文字列は未設定扱い）。
     fn lookup(&self, name: &str) -> Option<String> {
         (self.env)(name).filter(|v| !v.is_empty())
     }
 }
 
-/// 入力のフィールド一つの行を指す。値の型 `T` を持つ。
+/// 入力フィールド 1 つを指す型付きハンドル。
 pub struct Slot<T>(usize, PhantomData<fn() -> T>);
 
 impl<T> Clone for Slot<T> {
@@ -186,7 +165,6 @@ impl<T> Clone for Slot<T> {
 
 impl<T> Copy for Slot<T> {}
 
-// 値一つの読み方。
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Kind {
     Text,
@@ -196,7 +174,6 @@ enum Kind {
 }
 
 impl Kind {
-    // 誤りの文言に出す、型の名前。
     fn name(self) -> &'static str {
         match self {
             Kind::Text => "string",
@@ -207,10 +184,9 @@ impl Kind {
     }
 }
 
-// 与えられた文字列を、フィールドの型の値にする関数。`None` なら、零値。
+// 引数文字列をフィールド型の値へ変換する関数（`None` は零値）。
 type Decode = fn(Option<&[String]>, &str, bool) -> Result<Box<dyn Any>, String>;
 
-// 入力のフィールド一つと、それに並べた行。
 struct Field {
     name: &'static str,
     summary: &'static str,
@@ -219,17 +195,15 @@ struct Field {
     position: usize,
     required: bool,
     fallback: Option<&'static str>,
-    // 値を取らないフラグ（値一つの読み方が、真偽値）
     kind: Kind,
-    // 残りの位置引数をすべて受け取る（Vec）
+    // 残りの位置引数をすべて受け取る `Vec` か。
     rest: bool,
-    // 使い方のフラグに出す、型の名前
     type_label: &'static str,
     decode: Decode,
 }
 
 impl Field {
-    // 位置引数の表示名: フィールドの名前を、大文字と _ にしたもの（dryRun は DRY_RUN）。
+    // 位置引数の表示名（camelCase を大文字スネークケースへ変換）。
     fn label(&self) -> String {
         let mut b = String::new();
         for (i, c) in self.name.chars().enumerate() {
@@ -241,7 +215,6 @@ impl Field {
         b
     }
 
-    // 誤りの文言で、値の出どころを指す言葉。
     fn source(&self) -> String {
         if self.position > 0 {
             format!("argument {}", self.label())
@@ -252,7 +225,6 @@ impl Field {
         }
     }
 
-    // 使い方の、位置引数の左の欄。
     fn shown(&self) -> String {
         if self.rest {
             format!("{}...", self.label())
@@ -262,8 +234,7 @@ impl Field {
     }
 }
 
-/// コマンドライン一つを、入力のフィールドに読む。フィールドごとに [`Line::field`] で行を足し、デコレータごとの行を並べてから、
-/// [`Line::read`] で、引数の並びを一度に解釈する。
+/// コマンドライン引数の定義と解釈。
 pub struct Line {
     command: &'static str,
     summary: &'static str,
@@ -271,7 +242,6 @@ pub struct Line {
 }
 
 impl Line {
-    /// コマンド `command`（一行の説明 `summary`）の行。
     pub fn new(command: &'static str, summary: &'static str) -> Line {
         Line {
             command,
@@ -280,8 +250,7 @@ impl Line {
         }
     }
 
-    /// 入力のフィールド `name`（一行の説明 `summary`）を、型 `T` の値として読む行を足す。`type_name` は、使い方のフラグに出す、
-    /// フィールドの宣言の型の名前（`?` と `[]` を外したもの）。
+    /// 型 `T` の入力フィールドを追加する（`type_name` は `?`・`[]` を外した表示用の型名）。
     pub fn field<T: Json + 'static>(&mut self, name: &'static str, summary: &'static str, type_name: &'static str) -> Slot<T> {
         let (kind, rest) = probe::<T>();
         self.fields.push(Field {
@@ -300,37 +269,32 @@ impl Line {
         Slot(self.fields.len() - 1, PhantomData)
     }
 
-    /// `@cli.flag`: フラグ `--<name>` の値を読む。
+    /// `@cli.flag`: `--<name>` フラグとして読む。
     pub fn flag<T>(&mut self, field: Slot<T>, name: &'static str) {
         self.fields[field.0].flag = Some(name);
     }
 
-    /// `@cli.env`: フラグも位置引数も与えられなければ、環境変数 `name` の値（空でなければ）を読む。
+    /// `@cli.env`: フラグ・位置引数未指定時に環境変数 `name`（非空）から読む。
     pub fn env<T>(&mut self, field: Slot<T>, name: &'static str) {
         self.fields[field.0].env = Some(name);
     }
 
-    /// `@cli.arg`: `position` 番目（1 から数える）の位置引数を読む。
+    /// `@cli.arg`: `position` 番目（1 始まり）の位置引数として読む。
     pub fn arg<T>(&mut self, field: Slot<T>, position: usize) {
         self.fields[field.0].position = position;
     }
 
-    /// `@cli.required`: 値が与えられなければ、使い方の誤り。
+    /// `@cli.required`: 未指定を使い方誤りとする。
     pub fn required<T>(&mut self, field: Slot<T>) {
         self.fields[field.0].required = true;
     }
 
-    /// `@cli.default`: 値が与えられなければ、`value` を、与えられた値と同じ読み方で読む。
+    /// `@cli.default`: 未指定時に `value` を同一の読み方で解釈する。
     pub fn or_default<T>(&mut self, field: Slot<T>, value: &'static str) {
         self.fields[field.0].fallback = Some(value);
     }
 
-    /// 並べた行に従って、`io` の残りの引数を解釈する。`--help` か `-h` があれば、使い方を標準出力に出して `Err(0)`。
-    /// 使い方の誤りは、文言と使い方を標準エラーに出して `Err(64)`。
-    ///
-    /// # Errors
-    ///
-    /// 使い方を出したときと、使い方の誤りのときの、終了コード。
+    /// 引数を解釈する（`--help`/`-h` は `Err(0)`、使い方誤りは `Err(64)`）。
     pub fn read(self, io: &mut Io<'_>) -> Result<Read, i32> {
         match self.parse(io) {
             Ok(Some(values)) => Ok(Read { values }),
@@ -345,7 +309,6 @@ impl Line {
         }
     }
 
-    // 引数の並びを一度に解釈する。使い方を求められたら `None`。
     fn parse(&self, io: &Io<'_>) -> Result<Option<Values>, String> {
         let args = &io.args[io.start..];
         let most = self.fields.iter().map(|f| f.position).max().unwrap_or(0);
@@ -412,7 +375,7 @@ impl Line {
         Ok(Some(values))
     }
 
-    // コマンドの使い方: 一行目、コマンドの説明、位置引数（位置の順）、フラグ、環境変数だけのフィールド。
+    // コマンドの使い方（書式・説明・位置引数・フラグ・環境変数のみのフィールド）。
     fn usage(&self, prog: &str) -> String {
         let mut args: Vec<&Field> = self.fields.iter().filter(|f| f.position > 0).collect();
         args.sort_by_key(|f| f.position);
@@ -447,7 +410,6 @@ impl Line {
     }
 }
 
-// 使い方の節一つ: 左の欄と、説明と付記（required、default、env）。
 fn section(b: &mut String, title: &str, fields: &[&Field], left: impl Fn(&Field) -> String) {
     if fields.is_empty() {
         return;
@@ -477,36 +439,30 @@ fn section(b: &mut String, title: &str, fields: &[&Field], left: impl Fn(&Field)
     }
 }
 
-/// 解釈した値。[`Read::take`] で、フィールドごとに一度、取り出す。
+/// 解釈済みの入力値。
 pub struct Read {
     values: Values,
 }
 
-// フィールドごとの、解釈した値。取り出したら `None`。
 type Values = Vec<Option<Box<dyn Any>>>;
 
 impl Read {
-    /// フィールド `field` の値を取り出す。
-    ///
-    /// # Panics
-    ///
-    /// 同じフィールドを二度取り出すか、別の [`Line`] の `field` を渡したとき。
+    /// フィールドの値を取り出す（二重取得や別 [`Line`] のスロットは panic）。
     pub fn take<T: 'static>(&mut self, field: Slot<T>) -> T {
         let value = self.values[field.0].take().expect("フィールドの値を、二度取り出した");
         *value.downcast::<T>().expect("フィールドの値の型が、行の型と違う")
     }
 }
 
-/// 例外 `E` を見分けて、その運ぶ値を書く（[`thrown`] が作る）。
+/// 例外 `E` の照合と終了コード・ペイロード JSON の生成。
 pub struct Thrown {
     code: i32,
     value: Box<Match>,
 }
 
-// 誤りが例外なら、運ぶ値を書いて、例外の FQN を返す。
 type Match = dyn Fn(&crate::Error, &mut Fields) -> Option<&'static str>;
 
-/// 誤りが例外 `E` なら、終了コード `code` で終わり、`value` で例外の運ぶ値を書く。
+/// 例外 `E` に対する終了コードとペイロード書き出し定義を作る。
 pub fn thrown<E: crate::Exception>(code: i32, value: fn(&E, &mut Fields)) -> Thrown {
     Thrown {
         code,
@@ -518,16 +474,16 @@ pub fn thrown<E: crate::Exception>(code: i32, value: fn(&E, &mut Fields)) -> Thr
     }
 }
 
-/// 例外の運ぶ値: 引数の名前をキーにした JSON のオブジェクト。
+/// 例外ペイロードの JSON オブジェクトビルダー。
 #[derive(Default)]
 pub struct Fields {
     entries: Vec<(&'static str, String)>,
-    // `field` を、一度でも呼んだか（例外が、引数を持つか）
+    // `field` が一度でも呼ばれたか（引数を持つ例外か）。
     called: bool,
 }
 
 impl Fields {
-    /// 引数 `name` の値を書く。値の JSON が `null` なら、書かない。
+    /// 引数値を追加する（JSON が `null` なら省略）。
     pub fn field<T: Json>(&mut self, name: &'static str, value: &T) {
         self.called = true;
         if let Ok(text) = json::to_string_pretty(value) {
@@ -537,8 +493,7 @@ impl Fields {
         }
     }
 
-    // 書いた値の、JSON のオブジェクト（二つの空白で字下げ）。`field` を一度も呼ばなければ（引数のない例外）`None`。呼んだなら、書いた値が
-    // 一つもなくても（省略可能な引数のどれにも値がない例外）`{}`（plugins/rust-cli/spec/rust-cli.hozo の Requirement.RUSTCLI_REQ4）。
+    // 引数なし例外は `None`、引数ありで全フィールド省略時は `{}`（RUSTCLI_REQ4）。
     fn object(&self) -> Option<String> {
         if !self.called {
             return None;
@@ -551,53 +506,34 @@ impl Fields {
     }
 }
 
-// 文字列の JSON。
 fn quote(s: &str) -> String {
     serde_json::Value::String(s.to_string()).to_string()
 }
 
-// 二行目からを、二つの空白で字下げする。
+// 2 行目以降を空白 2 つで字下げする。
 fn indent(s: &str) -> String {
     s.replace('\n', "\n  ")
 }
 
-/// 結果と例外の表示。
 pub trait Presenter {
-    /// 成功の結果を `w`（標準出力）に出す。`input` は入力（入力のないコマンドは `None`）、`result` は op の結果（値を返さない op は `None`）。
-    ///
-    /// # Errors
-    ///
-    /// 書けなかったとき。
+    /// 成功結果を `w`（標準出力）へ出す。
     fn present(&self, w: &mut dyn Write, command: &str, input: Option<&dyn Shown>, result: Option<&dyn Shown>) -> std::io::Result<()>;
 
-    /// 例外を `w`（標準エラー）に出す。
-    ///
-    /// # Errors
-    ///
-    /// 書けなかったとき。
+    /// 例外を `w`（標準エラー）へ出す。
     fn present_error(&self, w: &mut dyn Write, command: &str, input: Option<&dyn Shown>, failure: &Failure<'_>) -> std::io::Result<()>;
 }
 
-/// 例外の内容。`name` は例外の FQN、`value` は運ぶ値の JSON（引数を持たない例外は `None`）、`error` は op が返した誤りそのもの。
-/// 宣言にない誤りなら、`name` も `value` も `None`。
+/// 例外の表示内容（宣言外の誤りでは `name`・`value` とも `None`）。
 pub struct Failure<'a> {
-    /// 例外の FQN。
     pub name: Option<&'static str>,
-    /// 運ぶ値の JSON のオブジェクト。
     pub value: Option<String>,
-    /// op が返した誤り。
     pub error: &'a crate::Error,
 }
 
-/// 表示する値: JSON にでき、元の型に取り出せる。
+/// JSON 出力と元の型へのダウンキャストが可能な表示対象。
 pub trait Shown: Any {
-    /// 値の JSON（二つの空白で字下げ）。
-    ///
-    /// # Errors
-    ///
-    /// JSON に書けない値のとき。
+    /// 空白 2 つ字下げの JSON 文字列へ変換する。
     fn to_json(&self) -> Result<String, serde_json::Error>;
-    /// 元の型に取り出すための、`Any`。
     fn as_any(&self) -> &dyn Any;
 }
 
@@ -611,7 +547,7 @@ impl<T: Json + Any> Shown for T {
     }
 }
 
-/// 結果と例外を JSON で出す、既定の [`Presenter`]。
+/// JSON 形式で出力する既定の [`Presenter`]。
 pub struct JsonPresenter;
 
 impl Presenter for JsonPresenter {
@@ -640,9 +576,6 @@ impl Presenter for JsonPresenter {
     }
 }
 
-// ---- 型から、読み方を見る（決定 RUSTCLI_ADR3）
-
-// 読み方を見る間と、文字列を読む間の誤り。
 #[derive(Debug)]
 struct Problem(String);
 
@@ -660,11 +593,10 @@ impl de::Error for Problem {
     }
 }
 
-// `T::read` に渡して、`T` が求める読み方を覚える読み手。値は持たない。
+// `T::read` に渡して要求する型と `Vec` の有無を判定するプローブ用 Deserializer。
 struct Probe<'a> {
     kind: &'a Cell<Option<Kind>>,
     rest: &'a Cell<bool>,
-    // 並びの要素の中
     element: bool,
 }
 
@@ -680,7 +612,7 @@ impl Probe<'_> {
 impl<'de> Deserializer<'de> for Probe<'_> {
     type Error = Problem;
 
-    // 並び（Vec）か整数（i64）: 並びとして渡し、要素を求められたら並び、求められなければ整数。
+    // `Vec` か `i64` かを判別するためシーケンスとして渡し、要素要求があれば `Vec`、なければ `i64` とみなす。
     fn deserialize_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, Problem> {
         let asked = Cell::new(false);
         if !self.element {
@@ -730,7 +662,6 @@ impl<'de> Deserializer<'de> for Probe<'_> {
     }
 }
 
-// 並びとして渡したときの、要素の読み手。
 struct ProbeItems<'p, 'a> {
     probe: &'p Probe<'a>,
     asked: &'p Cell<bool>,
@@ -750,7 +681,6 @@ impl<'de> SeqAccess<'de> for ProbeItems<'_, '_> {
     }
 }
 
-// 型 `T` の、値一つの読み方と、残りの位置引数を受け取るか。
 fn probe<T: Json>() -> (Kind, bool) {
     let kind = Cell::new(None);
     let rest = Cell::new(false);
@@ -762,18 +692,15 @@ fn probe<T: Json>() -> (Kind, bool) {
     (kind.get().unwrap_or(Kind::Text), rest.get())
 }
 
-// 与えられた文字列（`None` なら、零値）を、型 `T` の値にする。`from` は、誤りの文言に出す、値の出どころ。
 fn decode<T: Json + 'static>(values: Option<&[String]>, from: &str, rest: bool) -> Result<Box<dyn Any>, String> {
     T::read(Feed { values, from, rest })
         .map(|v| Box::new(v) as Box<dyn Any>)
         .map_err(|e| e.0)
 }
 
-// `T::read` に、コマンドラインの文字列を渡す読み手。
 struct Feed<'a> {
     values: Option<&'a [String]>,
     from: &'a str,
-    // 残りの位置引数の並び
     rest: bool,
 }
 
@@ -795,7 +722,6 @@ impl Feed<'_> {
 impl<'de> Deserializer<'de> for Feed<'_> {
     type Error = Problem;
 
-    // 並び（Vec）か整数（i64）。
     fn deserialize_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, Problem> {
         if self.rest {
             return v.visit_seq(FeedItems {
@@ -843,7 +769,6 @@ impl<'de> Deserializer<'de> for Feed<'_> {
     }
 }
 
-// 残りの位置引数の、要素ごとの読み手。
 struct FeedItems<'a> {
     values: std::slice::Iter<'a, String>,
     from: &'a str,
@@ -895,8 +820,7 @@ mod tests {
         assert_eq!(probe::<crate::Date>(), (Kind::Text, false));
     }
 
-    // フラグの型の名前は、行に渡した宣言の型の名前（Rust の型の名前から求めない。plugins/rust-cli/spec/rust-cli.hozo の
-    // Requirement.RUSTCLI_REQ3 の「行」）
+    // フラグの型の名前は、行に渡した宣言の型の名前（Rust の型の名前から求めない。RUSTCLI_REQ3）
     #[test]
     fn flags_show_the_declared_type_name() {
         let mut line = Line::new("run", "");
@@ -909,8 +833,7 @@ mod tests {
         assert!(usage.contains("--id <Name>"), "{usage}");
     }
 
-    // 仕上げた値は、そのまま返す。違反は、標準エラーに一行と、終了コード 64（plugins/rust-cli/spec/rust-cli.hozo の
-    // Requirement.RUSTCLI_REQ6）
+    // 仕上げた値は、そのまま返す。違反は、標準エラーに一行と、終了コード 64（RUSTCLI_REQ6）
     #[test]
     fn validate_passes_the_built_value_or_ends_with_64() {
         let args: Vec<String> = Vec::new();

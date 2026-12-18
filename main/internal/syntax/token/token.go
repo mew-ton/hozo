@@ -1,4 +1,4 @@
-// Package token は .hozo の字句の種類（main/docs/grammar.md「字句」）。
+// Package token は .hozo の字句の種類。
 package token
 
 import "github.com/mew-ton/hozo/main/internal/source"
@@ -6,26 +6,20 @@ import "github.com/mew-ton/hozo/main/internal/source"
 // Kind は字句の種類。
 type Kind int
 
-// 字句の種類。予約語は main/docs/grammar.md「予約語」の表の順。
 const (
-	// EOF はファイルの終わり。
 	EOF Kind = iota
-	// Illegal は字句として読めなかったもの。字句解析器が SYN_REQ3 を出している。
+	// Illegal は字句として読めなかったもの（字句解析器が SYN_REQ3 を出す）。
 	Illegal
-	// Ident は識別子（main/docs/grammar.md「識別子」）。文脈キーワードもこれになる。
+	// Ident は識別子。文脈キーワードや組み込み型名も字句としてはこれになる。
 	Ident
 	// QualifiedName は "." でつないだ識別子（server.User）。
 	QualifiedName
 	// DocComment は /** ... */。
 	DocComment
 
-	// String は文字列リテラル。Text は引用符とエスケープを含む元の字句。
 	String
-	// Int は整数リテラル。負の数を含む。
 	Int
-	// Float は小数リテラル。負の数を含む。
 	Float
-	// Duration は期間リテラル（5m、30s）。
 	Duration
 
 	// 宣言の頭。
@@ -44,7 +38,7 @@ const (
 	Bind
 	Ambient
 
-	// 修飾（宣言やフィールドの前に置く）。
+	// 修飾。
 	Export
 	Override
 
@@ -59,6 +53,7 @@ const (
 	Effects
 	Reads
 	Throws
+	Calls
 	Prevents
 	Keeps
 	Catches
@@ -85,7 +80,7 @@ const (
 	True
 	False
 
-	// 記号（main/docs/grammar.md「記号」）。
+	// 記号。
 	LBrace    // {
 	RBrace    // }
 	LParen    // (
@@ -109,8 +104,7 @@ const (
 	Ellipsis  // ...
 )
 
-// Keywords は予約語から Kind への表（main/docs/grammar.md「予約語」）。
-// docs/testing.md「予約語の一致」のテストの元。
+// Keywords は予約語から Kind への対応。
 var Keywords = map[string]Kind{
 	"namespace": Namespace,
 	"model":     Model,
@@ -140,6 +134,7 @@ var Keywords = map[string]Kind{
 	"effects":  Effects,
 	"reads":    Reads,
 	"throws":   Throws,
+	"calls":    Calls,
 	"prevents": Prevents,
 	"keeps":    Keeps,
 	"catches":  Catches,
@@ -165,35 +160,27 @@ var Keywords = map[string]Kind{
 	"false": False,
 }
 
-// 核の型と形の名前（main/docs/grammar.md「予約語」「型」）。予約語ではなく、はじめから宣言されている、型の名前で、字句としては Ident。
-// 型の位置でだけ、その型になる。同じ名前の型と分類は、宣言できない（main/docs/resolve.md「診断」の RES_REQ7）。
+// 組み込みの型名と形の語。予約語ではなく字句としては Ident で、型の位置でだけ意味を持つ（同名の型・分類は RES_REQ7 で禁止）。
 const (
-	// VoidName は、値を返さない op の、戻り値の位置の語。
-	VoidName = "void"
-	// NeverName は、値が一つもない型の語。
+	VoidName  = "void"
 	NeverName = "never"
 )
 
-// CoreTypeNames は、核の型の名前（main/docs/grammar.md「型」の CoreType）。
 var CoreTypeNames = []string{"string", "boolean", "int", "float", "datetime", "date", "time", "duration", "unknown"}
 
-// ShapeNames は、形の語（main/docs/grammar.md「型」の TypePrefix: list<T>、nullable<T>、single<T>）。
 var ShapeNames = []string{"list", "nullable", "single"}
 
-// TypeNames は、核の型と形の名前の 14 語を、main/docs/grammar.md「予約語」の順に返す。
+// TypeNames は組み込みの型名と形の語（14 語）を順に返す。
 func TypeNames() []string {
 	names := append([]string(nil), CoreTypeNames...)
 	names = append(names, VoidName, NeverName)
 	return append(names, ShapeNames...)
 }
 
-// IsCoreTypeName は s が核の型の名前かを返す。
 func IsCoreTypeName(s string) bool { return contains(CoreTypeNames, s) }
 
-// IsShapeName は s が形の語かを返す。
 func IsShapeName(s string) bool { return contains(ShapeNames, s) }
 
-// IsTypeName は s が核の型と形の名前（14 語のどれか）かを返す。
 func IsTypeName(s string) bool {
 	return s == VoidName || s == NeverName || IsCoreTypeName(s) || IsShapeName(s)
 }
@@ -207,11 +194,9 @@ func contains(words []string, s string) bool {
 	return false
 }
 
-// Contextual は文脈キーワード（main/docs/grammar.md「予約語」の二つ目の表）。
-// 決まった位置でだけ意味を持ち、字句としては Ident。
-var Contextual = []string{"outer", "field", "variant", "post", "put", "delete"}
+// Contextual は文脈キーワード。決まった位置でだけ意味を持ち、字句としては Ident。
+var Contextual = []string{"outer", "implicit", "field", "variant", "param", "post", "put", "delete"}
 
-// IsContextual は s が文脈キーワードかを返す。
 func IsContextual(s string) bool { return contains(Contextual, s) }
 
 var symbols = map[Kind]string{
@@ -230,7 +215,7 @@ func invert(m map[string]Kind) map[Kind]string {
 	return r
 }
 
-// String は診断に使う名前。予約語と記号はその字句そのもの、それ以外は種類の名前。
+// String は診断表示用の字句名。予約語・記号はその綴り、それ以外は種類の名前を返す。
 func (k Kind) String() string {
 	if s, ok := keywordNames[k]; ok {
 		return s
@@ -261,13 +246,11 @@ func (k Kind) String() string {
 	return "不明な字句"
 }
 
-// IsKeyword は k が予約語かを返す。
 func (k Kind) IsKeyword() bool {
 	_, ok := keywordNames[k]
 	return ok
 }
 
-// IsLiteral は k がリテラル（String、Int、Float、Duration、true、false）かを返す。
 func (k Kind) IsLiteral() bool {
 	switch k {
 	case String, Int, Float, Duration, True, False:
@@ -276,11 +259,9 @@ func (k Kind) IsLiteral() bool {
 	return false
 }
 
-// Token は一つの字句。
+// Token は一つの字句。Text は元の綴り（DocComment のみ /** と */ を除いた中身）。
 type Token struct {
 	Kind Kind
-	// Text は元の字句。予約語・記号・識別子はその文字列、リテラルは引用符やエスケープを含む元の形、
-	// DocComment は /** と */ を除いた中身。
 	Text string
 	Span source.Span
 }

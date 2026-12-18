@@ -50,7 +50,7 @@ type Requirements interface {
 	//   - **整形**: 自分の決まり（字下げは空白四つ）で書き、`rustfmt` は、呼ばない。基底の `mod.rs` が、相乗りのモジュールの宣言に `#[rustfmt::skip]` を
 	//     付けるので、人が `cargo fmt` を走らせても、変わらない。clippy の lint は、基底の `mod.rs` が、名前空間のモジュール全体に、許す
 	//     （`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「mod.rs」）。Rust のコンパイラの warning が出ないコードを書く。
-	//   - コメントは、ヘッダの一行だけ（決定 LANG_ADR137: 出すコードのコメントは、生成の印と、宣言の説明の写しだけ）。
+	//   - コメントは、ヘッダの一行だけ（決定 LANG_ADR22: 出すコードのコメントは、生成の印と、宣言の説明の写しだけ）。
 	//   - 同じ `View` から、同じバイト列を返す。読むのは `View` だけ（ファイルも、環境変数も、読まない）。
 	//
 	// 指している設計: なし
@@ -62,17 +62,17 @@ type Requirements interface {
 	//     フィールドの位置（`Requirement.RUSTCLI_REQ3`（コマンドごとの関数）の `read.take(f<n>)`）から決める。
 	//   - 値を取らないフラグか（`T` が `bool` か、それを読む型か）、残りの位置引数を受け取るか（`T` が `Vec` か）は、
 	//     補助が、実行時に、`T` の JSON の読み方（`hozo_runtime::Json` の `read`）に、値を持たない読み手を渡して、`T` が求める読み方から見る
-	//     （決定 RUSTCLI_ADR3）。`T` が `Option` かは、見ない: 値が与えられなければ、`T` の読み方が、読むときに `None` を作る。
+	//     （決定 RUSTCLI_ADR2）。`T` が `Option` かは、見ない: 値が与えられなければ、`T` の読み方が、読むときに `None` を作る。
 	//   - 値の変換: 読み手が、`T::read` に、コマンドラインの文字列を渡す。`string` は、そのまま。`int` は `str::parse::<i64>`、`float` は
 	//     `str::parse::<f64>`、`boolean` は `str::parse::<bool>`（`true` と `false` だけ）。scalar は、元の型で読んでから、scalar の型にする
-	//     （基底の `Json` の `impl` が、そうする）。綴りを約束でそろえるかは、未決: #526。
+	//     （基底の `Json` の `impl` が、そうする）。綴りを約束でそろえるかは、未決: #738。
 	//   - `@cli.default(<リテラル>)` の値は、リテラルを文字列にしたもの（`Requirement.RUSTCLI_REQ3` の「補う値の文字列」）を、コマンドラインの値と同じ読み方で、
 	//     フィールドの型に読む。
 	//   - 値が与えられず、`@cli.required` も `@cli.default` もないフィールドは、零値: `Option` は `None`、`Vec` は空、`String` は空、`i64` は 0、`f64` は 0、
 	//     `bool` は `false`（scalar は、元の型の零値を、scalar の型にしたもの）。
 	//   - 解釈した入力の制約を確かめる: 入力を持つどのコマンドも、入力を、基底 `rust` が出す下書き `<入力の model>Draft` に入れ、`<入力の model>::build` で
 	//     仕上げる（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「下書きと仕上げ」）。`build` が何を確かめるかは、入力の型の置き場の単位に並べた、
-	//     確かめる口を埋める相乗り（`rust-valid`）が決める。`rust-cli` は、確かめを呼ばず、入力の型が何を確かめるかを知らない（決定 RUSTCLI_ADR11）。
+	//     確かめる口を埋める相乗り（`rust-valid`）が決める。`rust-cli` は、確かめを呼ばず、入力の型が何を確かめるかを知らない（決定 RUSTCLI_ADR2）。
 	//     違反のメッセージは、`Violation` の `path` と `constraint` を `<path>: <constraint>` にし、`; ` でつないだもの（`path` が空なら `constraint` だけ）。
 	//
 	// 指している設計: なし
@@ -112,7 +112,7 @@ type Requirements interface {
 	// ```
 	//
 	// 中は、フィールドの型と、例外が引数を持つかどうかによらず、同じ形。細部のテキストは、rust-cli の統合テストのゴールデンが固定する
-	// （docs/testing.md「プラグインの統合テスト」）。
+	// （CONTRIBUTING.md「プラグインの統合テスト」）。
 	//
 	//   - 名前は `run_<op>`。`<op>` は、op の名前の関数の形（`rustlang.FuncForm`。`dryRun` は `dry_run`）。引数は `ops`、`p`、`io` の三つで、どのコマンドも同じ。
 	//   - **行**: 入力のフィールドごとに、`let f<n> = line.field("<フィールドの名前>", "<一行の説明>", "<型の名前>");` を一行（`n` は、フィールドの順に 0 から。
@@ -161,7 +161,7 @@ type Requirements interface {
 	// ```
 	//
 	//   - **例外の運ぶ値**: ファイルの中だけのトレイト `Carried`（メソッド `carry(&self, v: &mut hozo_runtime::cli::Fields)`）を一つと、コマンドが
-	//     投げうる例外の型ごとに一つ、`impl Carried for <例外の型>` を出す（決定 RUSTCLI_ADR12）。`<例外の型>` は、`Requirement.RUSTCLI_REQ1` の「名前」の
+	//     投げうる例外の型ごとに一つ、`impl Carried for <例外の型>` を出す（決定 RUSTCLI_ADR2）。`<例外の型>` は、`Requirement.RUSTCLI_REQ1` の「名前」の
 	//     パス。例外は型で区別するので、別の名前空間の、同じ名前の例外（`super::Busy` と `crate::fail::Busy`）も、別の `impl` になる。`carry` の中は、
 	//     例外の引数ごとに、宣言の順に一行の `v.field("<引数の名前>", &self.<フィールド>);`（`<フィールド>` は、基底の例外の構造体のフィールドの名前。
 	//     `rustlang.Ident`）。引数のない例外は、中が空で、引数の名前は `_`。
@@ -177,7 +177,7 @@ type Requirements interface {
 	//   - **既定の表示** `hozo_runtime::cli::JsonPresenter`: `present` は、`result` があれば、その JSON を、二つの空白で字下げして出し、改行を一つ足す。
 	//     なければ、何も出さない。`present_error` は、`name` があれば `{"error": "<name>", "value": <value>}`（`value` が `None` なら、キー `value` を
 	//     省く）を、なければ `{"error": "<誤りの Display>"}` を、同じ字下げで出す。値の JSON の形は、基底の `Json` の `impl` が決める（約束
-	//     `language.contracts.Base.JSON` に合わせるのは、未決: #294。小数は、整数の値でも `104.0` と書く）。
+	//     `language.contracts.Base.JSON` に合わせるのは、未決: #739。小数は、整数の値でも `104.0` と書く）。
 	//
 	// 指している設計: なし
 	RUSTCLI_REQ4(t *testing.T)
@@ -268,25 +268,25 @@ type Requirements interface {
 	RUSTCLI_REQ8(t *testing.T)
 	// RUSTCLI_REQ9 は、要求 hozo.rustcli.Requirement.RUSTCLI_REQ9: コマンドが投げうる例外の `@cli.exitCode` の値は、`i32` に入る（-2147483648 から 2147483647）。
 	//
-	// 入らない仕様は、断る（決定 RUSTCLI_ADR8）。コマンドが投げない例外の `@cli.exitCode` は、見ない。
+	// 入らない仕様は、断る（決定 RUSTCLI_ADR6）。コマンドが投げない例外の `@cli.exitCode` は、見ない。
 	// 指している設計: hozo.rustcli.ExitCodeOutOfRange
 	RUSTCLI_REQ9(t *testing.T)
 	// Arguments は、要求 cli.contracts.Run.Arguments: 引数の解釈。
 	//
 	// コマンドラインは `<prog> <command> [flags] [args]`。
 	//
-	//   - `<command>` がなければ（未決: #534）、使い方を標準エラーに出して（未決: #536）、終了コード 64（op は呼ばない。決定 CLI_ADR6）。
+	//   - `<command>` がなければ（未決: #738）、使い方を標準エラーに出して（未決: #738）、終了コード 64（op は呼ばない。決定 CLI_ADR1）。
 	//     `help`、`--help`、`-h` なら、使い方を標準出力に出して、0。
-	//     `<command> --help`（`-h` も）は、そのコマンドの使い方（`Run.Usage`（使い方の表示））を標準出力に出して、0（決定 CLI_ADR3）。
-	//     `<command>` の後ろで `--help` と `-h` を受け付ける位置は、決まっていない（未決: #533）。
-	//     使い方を出して 0 で終わるときは、op を呼ばず、標準エラーに何も出さない（決定 CLI_ADR5）。
-	//   - フラグは `--name value`、`--name=value`。フィールドの型が `boolean`（元が `boolean` の scalar と、その省略可能を含む。決定 CLI_ADR3）の
+	//     `<command> --help`（`-h` も）は、そのコマンドの使い方（`Run.Usage`（使い方の表示））を標準出力に出して、0（決定 CLI_ADR1）。
+	//     `<command>` の後ろで `--help` と `-h` を受け付ける位置は、決まっていない（未決: #738）。
+	//     使い方を出して 0 で終わるときは、op を呼ばず、標準エラーに何も出さない（決定 CLI_ADR1）。
+	//   - フラグは `--name value`、`--name=value`。フィールドの型が `boolean`（元が `boolean` の scalar と、その省略可能を含む。決定 CLI_ADR1）の
 	//     フラグは、`--name` で true で、値を取らない（`--name=false` は取れる）。同じフラグが二度あれば、後のものが勝つ。`-x` の形は、フラグではなく
-	//     位置引数（`-h` を除く。負の数を渡せるようにするため）。`-h` を位置引数として読まない範囲は、決まっていない（未決: #533）。
+	//     位置引数（`-h` を除く。負の数を渡せるようにするため）。`-h` を位置引数として読まない範囲は、決まっていない（未決: #738）。
 	//     `--` 以降は、位置引数。
-	//   - 次のときは、使い方を標準エラーに出して（未決: #536）、64（op は呼ばない）: 知らないコマンド（決定 CLI_ADR3）、
+	//   - 次のときは、使い方を標準エラーに出して（未決: #738）、64（op は呼ばない）: 知らないコマンド（決定 CLI_ADR1）、
 	//     知らないフラグ、フラグの値がない、値を型に読めない（`int` に `"x"`）、必須のフィールド（`@cli.required` の付いたもの）に
-	//     値が与えられない、位置引数が多い。知らないコマンドを除く、これらの誤りと `--help`、`-h` との順は、決まっていない（未決: #533）。
+	//     値が与えられない、位置引数が多い。知らないコマンドを除く、これらの誤りと `--help`、`-h` との順は、決まっていない（未決: #738）。
 	//   - `@cli.arg(n)` は、n 番目の位置引数を受け取る。型が `array` のフィールドは、その位置から後ろの残りすべて（0 個でもよい）。
 	//   - `@cli.env` は、フラグ（`@cli.arg` と一緒なら、その位置引数）が与えられなかったときに、環境変数の値を使う（フラグと位置引数が優先）。
 	//     環境変数が空文字列なら、「ない」とみなす。残りを受け取る `array` のフィールドに、環境変数から値が与えられたときは、その値一つだけを
@@ -296,11 +296,11 @@ type Requirements interface {
 	//     位置引数が一つは要る。`@cli.default(v)` なら、値を v にする。どちらもなければ、零値のまま（省略可能なフィールドは、値がない。
 	//     足りない位置引数も同じ）。
 	//   - 値の読み方: `string` は、そのまま。`int` は、十進の整数（64 ビット）。`float` は、数。`boolean` は、真偽。scalar は、元の型で読んで
-	//     から、scalar の型にする。読める文字列の細目（符号、指数、真偽の綴り）は、トランスパイラの仕様が決め、決まるまで、トランスパイラごとに違ってよい（未決: #526）。
+	//     から、scalar の型にする。読める文字列の細目（符号、指数、真偽の綴り）は、トランスパイラの仕様が決め、決まるまで、トランスパイラごとに違ってよい（未決: #738）。
 	//   - 解釈した入力は、op を呼ぶ前に、制約（`@valid.*`）で確かめる。確かめるのは、入力が、確かめる型（`plugins/valid/spec/valid.hozo` の
 	//     `valid.contracts.Check.Targets`（確かめる型））のときだけ。違反があれば、64。メッセージに、違反ごとの道（`valid.contracts.Check.Path`
 	//     （違反の道））と、違反の名前（`valid.contracts.Constraint.VALID_REQ1`）を出す。使い方は、出さない。制約の違反と `--help`、`-h` との順は、
-	//     決まっていない（未決: #533）。
+	//     決まっていない（未決: #738）。
 	//
 	// 指している設計: なし
 	Arguments(t *testing.T)
@@ -319,7 +319,7 @@ type Requirements interface {
 	//     例外は、`value` を省く。形は、語彙 `http` の失敗の応答と同じ（`plugins/http/spec/http.hozo` の `http.contracts.Wire.HTTP_REQ5`（失敗の応答））。
 	//     宣言の例外に当たらない誤りは `{"error": "<誤りのメッセージ>"}`。
 	//   - 値の JSON の形は、言語の基底への約束 `plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`。
-	//     合わせる作業（未決: #294）が済むまで、トランスパイラごとに違ってよい。
+	//     合わせる作業（未決: #739）が済むまで、トランスパイラごとに違ってよい。
 	//
 	// 指している設計: なし
 	Outcome(t *testing.T)
@@ -332,7 +332,7 @@ type Requirements interface {
 	//   - 位置引数の名前は、フィールドの名前を大文字と `_` にしたもの（`dryRun` は `DRY_RUN`）。残りを受け取る位置引数は `<名前>...`。
 	//     値を取らないフラグは `--name` だけ、ほかは `--name <型の名前>`。
 	//   - `<prog>` は、実行したプログラムのパスの、最後の要素。
-	//   - 見出し、括弧、付記の書き方と、コマンドの一行の説明の整え方の持ち主は、未決: #557。
+	//   - 見出し、括弧、付記の書き方と、コマンドの一行の説明の整え方の持ち主は、未決: #738。
 	//
 	// 指している設計: なし
 	Usage(t *testing.T)

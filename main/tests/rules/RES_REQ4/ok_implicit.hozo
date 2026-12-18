@@ -1,0 +1,20 @@
+// RES_REQ4（main/spec/resolve.hozo「位置ごとに受け付ける種類」）: implicit の付いた関数は、デコレータの implicit calls に書ける
+// （名前空間をまたいでも、export がなくても）
+namespace b {
+  implicit fn note(text: string);
+}
+namespace a {
+  model M { id: string; }
+  state rows: list<M>;
+  implicit read fn pick(): M[];
+  implicit effect fn put(row: M);
+  decorator fn noting(): implicit calls b.note;
+  decorator listed for read fn: implicit calls pick, b.note;
+  decorator stored for effect fn: implicit calls put;
+  @noting
+  fn f(m: M);
+  @listed
+  read fn all(): M[] reads rows;
+  @stored
+  effect fn add(m: M): effects rows.post;
+}

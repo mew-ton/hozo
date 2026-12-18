@@ -1,0 +1,42 @@
+// NS_REQ6: export のデコレータの本体が名指しする、例外（throw）、分類（match … by、catch (e by …)）、ambient の型に、export がない。
+// export の例外の本体が読む ambient の型、デコレータの reads の節が名指しする read の、引数と結果の型、
+// export の、例外の分類のケースの例外も
+namespace a {
+  exception Denied;                                      // ERROR: NS_REQ6
+  classify Size of int { Small; Large; }                 // ERROR: NS_REQ6
+  classify Failure of any exception { Soft: any exception as Broken; Rest: any exception as else; }   // ERROR: NS_REQ6
+  model Limits { max: int; }                             // ERROR: NS_REQ6
+  export exception Broken;
+  ambient bounds: Limits;
+  export fn count(): int;
+  export fn send(): throws Broken;
+  export fn note(max: int);
+  model Fallback { text: string; }                       // ERROR: NS_REQ6
+  model Key { id: string; }                              // ERROR: NS_REQ6
+  model Hit { id: string; }                              // ERROR: NS_REQ6
+  exception Lost;                                        // ERROR: NS_REQ6
+  export classify Loss of any exception { Known: any exception as Lost; Rest: any exception as else; }
+  export model Shape { note: string; }
+  ambient fallback: Fallback;
+  state names: list<string>;
+  read fn find(key: Key): Hit[] reads names;
+  export exception Gone: Shape {
+    return { note: fallback.text };
+  }
+  export decorator fn found(): reads find;
+
+  export decorator fn sized(next: fn) {
+    note(bounds.max);
+    try {
+      send();
+    } catch (e by Failure) {
+      Soft => note(1);
+      Rest => throw e;
+    }
+    val n = count();
+    match (n by Size) {
+      Small => next();
+      Large => throw Denied;
+    }
+  }
+}

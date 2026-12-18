@@ -1,4 +1,4 @@
-// TYPE_REQ9: scalar の extends の先が核の型でも scalar でもない、継承の循環（main/docs/types.md「診断」）
+// TYPE_REQ9: scalar の extends の先が核の型でも scalar でもない、継承の循環（main/spec/types.hozo「診断」）
 namespace a {
   model M { id: string; }
   scalar Bad extends M;                // ERROR: RES_REQ4

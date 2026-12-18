@@ -9,49 +9,33 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ5（read の中身）、Requirement.GOSQL_REQ6（効果の中身）、Requirement.GOSQL_REQ7（列と引数の型）、Requirement.GOSQL_REQ4（状態ごとの型）: read と効果に付けた db の語彙の
-// デコレータの言うことと、それを、どの型のメソッドにするか。read と効果は op ではないので、中身は、宣言の全体（on の状態、引数の
-// 名前と型、結果の型）から作る。デコレータが言うのは、宣言が言っていないことだけ（plugins/language/docs/requirements.md「出力を推論しない」）。
-// デコレータと宣言の読み解きと、その食い違いの検査（DB_REQ*）は、語彙の読み解き（plugins/db/dbvocab。plugins/db/docs/plugin-db.md「read」「効果」）。
-// ここは、その結果を、このトランスパイラの表と列に結ぶ。しまい方に依る検査は GOSQL_REQ18、このトランスパイラが出せないものは GOSQL_REQ20。
+// dbvocab の read / effect 解析結果を SQLite の表・列・状態単位型（`<状態>Table`）に結び付ける（GOSQL_REQ4〜7 / GOSQL_REQ18 / GOSQL_REQ20）。
 
-// condition は、条件一つ: 列 column が、引数 param（read か、@db.delete の効果の引数）か、リテラル literal（@db.where）と同じ。
 type condition struct {
 	column  *column
 	param   *ir.OpParam // 引数の条件。@db.where なら nil
 	literal ir.Literal  // @db.where のリテラル。引数の条件なら nil
 }
 
-// read は、db のデコレータを付けた read 一つと、そのデコレータの言うこと。
 type read struct {
-	decl *ir.Read
-	// apps は、付いた db のデコレータ（コメントに書く順: @db.find / @db.list、@db.where、@db.latest。@db.where は一度だけ）。
-	apps []ir.Application
-	// kind は @db.find か @db.list の FQN。
-	kind  string
-	table *table
-	// conds は条件（引数を宣言の順に、その後ろに @db.where を書いた順に）。latest は @db.latest の列（付いていなければ nil）。
+	decl   *ir.Read
+	apps   []ir.Application
+	kind   string
+	table  *table
 	conds  []condition
 	latest *column
-	// ok は、食い違いがない（メソッドにできる）か。
-	ok bool
+	ok     bool
 }
 
-// effect は、db のデコレータを付けた効果一つと、そのデコレータの言うこと。
 type effect struct {
-	decl *ir.Effect
-	// kind は、ただ一つの効果のデコレータ（@db.insert / @db.update / @db.delete）の FQN。
-	kind  string
-	table *table
-	// conds は、@db.delete の条件（引数を宣言の順に）。
-	conds []condition
-	// conflict は、@db.conflict が名指しした例外の FQN（一意の制約に当たったら、返す）。付けていなければ ""。
+	decl     *ir.Effect
+	kind     string
+	table    *table
+	conds    []condition
 	conflict string
-	// ok は、食い違いがない（メソッドにできる）か。
-	ok bool
+	ok       bool
 }
 
-// conditions は、語彙の読み解きの条件 conds を、表 t の列に結んだもの。
 func conditions(t *table, conds []dbvocab.Condition) []condition {
 	var out []condition
 	for _, c := range conds {
@@ -60,9 +44,7 @@ func conditions(t *table, conds []dbvocab.Condition) []condition {
 	return out
 }
 
-// collectReads は、N の read のうち、@db.find か @db.list を付けたもの（語彙の読み解きの Reads）を、このトランスパイラの表と列に
-// 結ぶ（e.reads）。宣言順に、GOSQL_REQ18 を確かめる: @db.latest の列のしまい方が、新しい順に並べられるものでない（位置は read）。
-// 付けていない read には、何も出さない（warning も出さない）。
+// collectReads は db デコレータ付き read を収集し @db.latest の格納型制約（GOSQL_REQ18）を検査する。
 func (e *emitter) collectReads() {
 	for _, d := range e.ns.Decls {
 		decl, ok := ir.As[ir.Read](d)
@@ -87,8 +69,7 @@ func (e *emitter) collectReads() {
 	}
 }
 
-// goLiteral は、@db.where のリテラル lit の Go での書き方（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の表の literal の行と同じ）。@db.float の列に
-// 渡した整数のリテラルは、小数のリテラルで書く（`1.0`）。
+// goLiteral は @db.where リテラルの Go 表記を返す（@db.float 列の整数は `1.0` 形式）。
 func goLiteral(lit ir.Literal, c *column) string {
 	float := func(v float64) string {
 		s := strconv.FormatFloat(v, 'g', -1, 64)
@@ -113,9 +94,7 @@ func goLiteral(lit ir.Literal, c *column) string {
 	return "nil"
 }
 
-// collectEffects は、N の効果のうち、効果のデコレータ（@db.insert / @db.update / @db.delete）を付けたもの（語彙の読み解きの Effects）を、
-// このトランスパイラの表と列に結ぶ（e.effects。配線が呼んでいない効果も、同じ）。宣言順に、GOSQL_REQ20 を確かめる: 効果の throws に、
-// @db.conflict が名指ししていない例外がある（このトランスパイラは、それを投げるコードを出せない。位置は効果）。
+// collectEffects は db デコレータ付き効果を収集し @db.conflict 外の throws 例外（GOSQL_REQ20）を検査する。
 func (e *emitter) collectEffects() {
 	for _, d := range e.ns.Decls {
 		decl, ok := ir.As[ir.Effect](d)
@@ -139,28 +118,23 @@ func (e *emitter) collectEffects() {
 	}
 }
 
-// unit は、出す型一つ（<状態>Table）: 表の状態の単位（基底の <状態>State）のメソッドのうち、形で決まるもの（IsEmpty、Get、単位に
-// あれば Post）と、db の語彙のデコレータを付けた read と効果を、メソッドに持つ（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ4（状態ごとの型））。
+// unit は生成する `<状態>Table` 型の構成（GOSQL_REQ4）。
 type unit struct {
-	goName string // 型の名前
-	fqn    string // 状態の FQN
-	iface  string // 基底の口の名前（<状態>State）
-	table  *table
-	// builtins は、形で決まる命令の操作（基底の単位の並び。表の状態は list なので、現れるのは post だけ）。
+	goName   string // 型の名前
+	fqn      string // 状態の FQN
+	iface    string // 基底の口の名前（<状態>State）
+	table    *table
 	builtins []string
-	// reads と effects は、メソッドにする read と効果（基底の単位の並び）。missing は、デコレータを付けていない read と効果の FQN
-	// （単位の並び: read、効果の順）。
+	// missing は db デコレータ未付与で自動生成できない read / effect の FQN。
 	reads   []*read
 	effects []*effect
 	missing []string
 }
 
-// complete は、その型が、基底の口のメソッドをすべて持つか（var _ を出すか）。
+// complete は基底状態単位の全メソッドを実装するか（`var _` 出力判定）。
 func (u *unit) complete() bool { return len(u.missing) == 0 }
 
-// collectUnits は、出す型（e.units）を、基底の状態の単位の並び（宣言順）で作る。どの read と効果が、どの単位のメソッドか（read は
-// reads の状態の単位、効果は宛先の単位）と、メソッドの並びは、基底が決める（golang.ShapeOf(view).States の Builtins、Reads、Effects）。
-// 表の状態でない状態の単位と、述語で決まる状態の分類の単位の型は、出さない（人が書く）。
+// collectUnits は基底の表状態単位に対応する生成型一覧を構築する（非表状態・述語状態分類は人手実装）。
 func (e *emitter) collectUnits() {
 	for _, su := range e.shape.States {
 		t := e.byState[su.FQN]

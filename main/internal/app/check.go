@@ -10,24 +10,7 @@ import (
 	"github.com/mew-ton/hozo/main/internal/source"
 )
 
-// Check は main/spec/cli.hozo の op check（手順は、その説明）。compiler.Leaves のメソッド。main/internal/project.LoadWith が 1〜4 を行い、ここは 5:
-// error が一つでもあれば例外（値は error と warning のすべて）、なければ CheckResult（warning）。
-// 解析した Project は CollectOutputs のために a.checked に置く。
-//
-// hozo.toml が見つからず、--config / HOZO_CONFIG の指定もなければ「設定なし」で検査する（main/docs/config.md「置き場と探し方」）:
-// 作業ディレクトリがルート、sources は既定で、CFG_REQ* は出ない（main/internal/project が除く）。例外になるかどうかは
-// 残りの診断だけで決まる。指定されたファイルが読めないときは設定なしではなく CFG_REQ3（ConfigInvalid）。
-//
-// プラグインを探す場所のうちプロジェクトの外のもの（plugins/language/docs/plugin-protocol.md「探索」の 2 と 3）は、入力の pluginPath
-// （HOZO_PLUGIN_PATH）と a.Home。プロセスの環境は読まない。
-//
-// 例外の選び方（main/spec/cli.hozo の check の手順の 5、main/docs/config.md「診断」の最後の段落、main/docs/diagnostics.md「終了コード」）:
-// error の中に CFG_REQ*（CFG_REQ1 以外）か MAN_REQ* があれば設定の誤りで、それらがすべて CFG_REQ9 なら LanguageMismatch、
-// そうでなければ ConfigInvalid。設定の誤りがなければ CheckFailed。
-// プラグインの check が異常終了すれば compiler.Crashed / compiler.MalformedOutput（asProc）。
-//
-// プラグインは、受け取った ctx で起動する: ctx が中断されていれば、次のプラグインを起動せずに、その error を返す。
-// main/cmd/hozoc-old が渡す ctx は context.Background() で、中断されることはない。
+// Check はプロジェクトを解析し、error があれば種別に応じた例外、なければ warning を返す。
 func (a *App) Check(ctx context.Context, in compiler.CheckInput) (compiler.CheckResult, error) {
 	if err := ctx.Err(); err != nil {
 		return compiler.CheckResult{}, err
@@ -48,7 +31,7 @@ func (a *App) Check(ctx context.Context, in compiler.CheckInput) (compiler.Check
 	return compiler.CheckResult{Warnings: toDiagnostics(diags, p.Files)}, nil
 }
 
-// classify は診断の列から例外を決める。error がなければ nil。
+// classify は診断列に error があれば例外種別（LanguageMismatch / ConfigInvalid / CheckFailed）へ振り分ける。
 func classify(diags []diag.Diagnostic, fs *source.FileSet) error {
 	errs, _ := diag.Count(diags)
 	if errs == 0 {
@@ -73,7 +56,7 @@ func classify(diags []diag.Diagnostic, fs *source.FileSet) error {
 	return checkFailed(diags, fs)
 }
 
-// isConfigCode は設定とマニフェストの診断のコードか（CFG_REQ*、MAN_REQ*）。CFG_REQ1 は OutputConflict なので除く。
+// isConfigCode は設定・マニフェスト系エラーか返す（CFG_REQ1 は OutputConflict 扱いなので除外）。
 func isConfigCode(code string) bool {
 	if code == "CFG_REQ1" {
 		return false

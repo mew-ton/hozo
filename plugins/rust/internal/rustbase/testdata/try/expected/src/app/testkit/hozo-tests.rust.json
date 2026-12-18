@@ -1,0 +1,20 @@
+{
+  "tests": [
+    {"name": "app.send/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 131, "end": 138}},
+    {"name": "app.send/Refused", "file": "src/app/testkit/leaves.rs", "lines": {"start": 141, "end": 150}},
+    {"name": "app.send/Lost", "file": "src/app/testkit/leaves.rs", "lines": {"start": 153, "end": 162}},
+    {"name": "app.send/Broken", "file": "src/app/testkit/leaves.rs", "lines": {"start": 165, "end": 174}},
+    {"name": "app.soft/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 177, "end": 184}},
+    {"name": "app.soft/Refused", "file": "src/app/testkit/leaves.rs", "lines": {"start": 187, "end": 196}},
+    {"name": "app.soft/Lost", "file": "src/app/testkit/leaves.rs", "lines": {"start": 199, "end": 208}},
+    {"name": "app.check/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 211, "end": 218}},
+    {"name": "app.check/Refused", "file": "src/app/testkit/leaves.rs", "lines": {"start": 221, "end": 230}},
+    {"name": "app.check/Lost", "file": "src/app/testkit/leaves.rs", "lines": {"start": 233, "end": 242}},
+    {"name": "app.check/Stale", "file": "src/app/testkit/leaves.rs", "lines": {"start": 245, "end": 254}},
+    {"name": "app.load/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 257, "end": 264}},
+    {"name": "app.load/Refused", "file": "src/app/testkit/leaves.rs", "lines": {"start": 267, "end": 276}},
+    {"name": "app.fallback/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 279, "end": 286}},
+    {"name": "app.note/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 289, "end": 296}},
+    {"name": "app.count/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 299, "end": 306}}
+  ]
+}

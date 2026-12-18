@@ -13,14 +13,6 @@ import (
 	"github.com/mew-ton/hozo/main/internal/source"
 )
 
-// このファイルは、main/spec/cli.hozo の状態 sources、config、outputs の単位の実装（パッケージの説明の表）。どれも、形で決まる
-// 問い合わせ（IsEmpty と Get）を持つ。生成した配線は、それを呼ばない（main/spec/cli.hozo の配線は、状態を名前で読まない）: テストが、
-// 効果の結果の判定に使うためのもの。値は、作業ディレクトリから探した設定で、ディスクから読む。呼ぶたびに読み直す。
-// outputs の単位は、read outputChanges（ユースケース write の配線が呼ぶ）も持つ。
-
-// load は、作業ディレクトリから hozo.toml を探して解析する（Check と同じ解析。入力の config は取らない）。plugins が偽なら、
-// プラグインは、起動しない（状態の単位が、仕様と設定を読み直すだけの呼び出し）。真なら、Check と同じに、プラグインに頼み、
-// 答えを受け取る（生成し直して比べるとき。[App.collect] が、その答えを使う）。error の診断は、check と同じ例外で返す。
 func (a *App) load(plugins bool) (*project.Project, error) {
 	p := project.LoadWith(project.Options{Root: a.Dir, Stderr: a.Stderr, CacheDir: a.cacheDir, PluginPath: a.pluginPath, Home: a.Home, NoPlugins: !plugins})
 	if p.RunErr != nil {
@@ -32,14 +24,12 @@ func (a *App) load(plugins bool) (*project.Project, error) {
 	return p, nil
 }
 
-// Sources は、状態 sources（仕様のファイル。`@fs.files("**/*.hozo")`）の単位の実装: 設定の sources の glob に合うファイル。
-// compiler.New の引数 sources に渡す（[App.Ops]）。
+// Sources は状態 sources の単位実装を返す。
 func (a *App) Sources() compiler.SourcesState { return sourcesState{a} }
 
 type sourcesState struct{ a *App }
 
-// Get は、sources の glob に合うファイル（ルートからの相対パスと内容）を、パスの辞書順に返す。語彙のファイルは含まない。
-// 仕様に誤りがあっても、ファイルは返す（読むだけで、検査の結果は見ない）。
+// Get は sources の glob に一致する仕様ファイルを語彙ファイル除外・パス昇順で返す（構文エラー時も返す）。
 func (s sourcesState) Get(ctx context.Context) ([]compiler.SourceFile, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -61,20 +51,16 @@ func (s sourcesState) Get(ctx context.Context) ([]compiler.SourceFile, error) {
 	return out, nil
 }
 
-// IsEmpty は、sources の glob に合うファイルが一つもなければ true。
 func (s sourcesState) IsEmpty(ctx context.Context) (bool, error) {
 	files, err := s.Get(ctx)
 	return len(files) == 0, err
 }
 
-// Config は、状態 config（プロジェクトの設定。`@fs.files("hozo.toml")`）の単位の実装: 作業ディレクトリから親へ向かって探した
-// hozo.toml（main/docs/config.md「置き場と探し方」）。compiler.New の引数 config に渡す（[App.Ops]）。
+// Config は状態 config の単位実装を返す。
 func (a *App) Config() compiler.ConfigState { return configState{a} }
 
 type configState struct{ a *App }
 
-// Get は、hozo.toml（パスは、そのディレクトリ = プロジェクトのルートからの相対パス "hozo.toml"）。見つからなければ
-// （設定なし）nil。
 func (s configState) Get(ctx context.Context) (*compiler.SourceFile, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -94,22 +80,18 @@ func (s configState) Get(ctx context.Context) (*compiler.SourceFile, error) {
 	return &compiler.SourceFile{Path: config.FileName, Content: string(content)}, nil
 }
 
-// IsEmpty は、hozo.toml が見つからなければ true。
 func (s configState) IsEmpty(ctx context.Context) (bool, error) {
 	file, err := s.Get(ctx)
 	return file == nil, err
 }
 
-// Outputs は、状態 outputs（生成したファイル）の単位の実装: 出力先ごとの記録（.hozoc-outputs.json。main/spec/cli.hozo の write の手順の 5 と 7）に
-// 載っているファイルと、それに触れる read outputChanges。compiler.New の引数 outputs に渡す（[App.Ops]）。
+// Outputs は状態 outputs の単位実装を返す。
 func (a *App) Outputs() compiler.OutputsState { return outputsState{a} }
 
 type outputsState struct{ a *App }
 
-// Get は、すべての単位の対象の名前空間の Dir(U, N) の記録に載っているファイル（ルートからの相対パスと内容）を、単位の設定の順、
-// 名前空間の IR の順、記録の順（パスの辞書順）に返す。記録のパスに従うのは、SyncOutputs と同じく、その記録の持ち主の
-// Dir(U, N) の下のものだけ。記録にあってもディスクにないファイルは、返さない。設定なしなら、空。
-// 置き場（単位と、その対象の名前空間）は仕様から決まるので、仕様や設定に誤りがあれば、その例外を返す（check と同じもの）。
+// Get は各出力先の .hozoc-outputs.json に記録されディスク上に存在する生成ファイルを返す。
+// 出力先ディレクトリ外を指す記録パスは安全のため無視する。
 func (s outputsState) Get(ctx context.Context) ([]compiler.OutputFile, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -146,21 +128,13 @@ func (s outputsState) Get(ctx context.Context) ([]compiler.OutputFile, error) {
 	return out, nil
 }
 
-// IsEmpty は、記録に載っているファイルが一つもなければ true。
 func (s outputsState) IsEmpty(ctx context.Context) (bool, error) {
 	files, err := s.Get(ctx)
 	return len(files) == 0, err
 }
 
-// OutputChanges は main/spec/cli.hozo の read outputChanges（on outputs。main/spec/cli.hozo の write の手順の 4〜7 の、書くファイルと消すファイルを決める
-// ところ）: 書き出す予定 plan を、今の生成したファイルと比べる。読むだけで、何も変えない（書き出すのは、効果 syncOutputs。
-// [outputsSync.SyncOutputs]）。ユースケース write の配線が、collectOutputs の後、syncOutputs の前に呼び、その結果を返す。plan は、
-// 直前の CollectOutputs が返したもの（置き場は [App.plannedFor] から取る）。
-//
-//   - Warnings は、予定の warning（check の warning に、トランスパイラの warning を足したもの）。
-//   - Written は、書く予定のファイル（パスの辞書順）。内容が同じで書き直さないものも入れる（同 6）。
-//   - Removed は、消すファイル: 対象の各出力の記録にあって、今回は書かないパスのうち、ディスクにあるもの（[outputPlan.stale]）。
-//     パスの辞書順。
+// OutputChanges は出力予定と既存ディスク状態の差分（書き出し予定と削除予定）を副作用なしで計算する。
+// Written には内容同一でスキップされるファイルも含める。
 func (s outputsState) OutputChanges(ctx context.Context, plan compiler.EmitPlan) (compiler.BuildResult, error) {
 	if err := ctx.Err(); err != nil {
 		return compiler.BuildResult{}, err

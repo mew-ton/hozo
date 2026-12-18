@@ -1,4 +1,4 @@
-// 語彙のプラグイン db 自身の要求（決定 LANG_ADR111）。名前空間 hozo.db。**持ち主は、このファイル**: 語彙 db を使う仕様が守る、使い方の決まり
+// 語彙のプラグイン db 自身の要求（決定 LANG_ADR109）。名前空間 hozo.db。**持ち主は、このファイル**: 語彙 db を使う仕様が守る、使い方の決まり
 // （要求の分類 hozo.db.Requirement のケース）と、反した仕様の断り方（例外）。確かめるのは、語彙のプラグイン db 自身（読み解きのコードは
 // plugins/db/dbvocab）。このファイルは、配らない: 語彙のファイル（plugins/db/spec/db.hozo）と違って、マニフェストの vocabulary に並べないので、
 // 語彙 db を使うプロジェクトは、読まない。
@@ -13,20 +13,21 @@
 /**
  * 語彙 db を使う仕様が、守ること。
  *
- * 語彙のプラグイン db は、仕様の、すべての名前空間を、一つずつ見て、表の状態（`@db.table` の付いた状態）と、表の model のフィールドの
- * `@db.ref` と、`db` のデコレータの付いた `read` と効果を読み、ここの要求に反した仕様を断る。何を見るかと、言葉（表の状態、表の model、
- * 条件）の持ち主は plugins/db/docs/plugin-db.md「対象」「表」「read」「効果」。
+ * 語彙のプラグイン db は、出力の単位の有無によらず全名前空間を一つずつ検査し、表の状態（`@db.table`）・`@db.ref`・`db` デコレータ付きの
+ * `read` と効果の論理整合（DB_REQ11〜）を `read` の `errors` で断る（決定 DB_ADR5、DB_ADR10。しまい方と `@db.transaction` は対象外、warning は返さない）。
+ * 列と引数の型比較規則は「引数の型は列の型と等しいか、列が union（`T?` を含む）ならその一部であること」（決定 GOSQL_ADR1）。
+ * 診断順は IR の名前空間順（内側は表の状態→`@db.ref`→`read`→効果の宣言順）で、同じ食い違いの連鎖報告は抑止する。`spec` を欠く要求は異常終了（Crashed）。
  */
 namespace hozo.db {
   /**
-   * 要求: 語彙 db の、使い方の決まり（DB_REQ11〜。どれも、反した仕様を断る。書き方は plugins/language/docs/requirements.md
+   * 要求: 語彙 db の、使い方の決まり（DB_REQ11〜。どれも、反した仕様を断る。書き方は plugins/language/spec/plugin-requirements.hozo
    * 「誤りは、要求に反した例外」）
    */
   classify Requirement of never {
     /**
      * `@db.table` の付いた状態の要素の型は、フィールドを持つ model。
      *
-     * 要素の型が、model でないか、インデックスの model（フィールドを持たない。`main/docs/types.md`「インデックスの model」）の仕様は、断る:
+     * 要素の型が、model でないか、インデックスの model（フィールドを持たない。`main/spec/types.hozo`「インデックスの model」）の仕様は、断る:
      * 列にするフィールドが、ない。
      *
      * 形を決めた、ほかの持ち主の決定: LANG_ADR57
@@ -36,7 +37,7 @@ namespace hozo.db {
     /**
      * `@db.table` の付いた状態の形は、`list`。
      *
-     * `nullable` か `single` の状態に付けた仕様は、断る: 一行だけの表の形を、まだ決めていない（未決: #339）。
+     * `nullable` か `single` の状態に付けた仕様は、断る: 一行だけの表の形を、まだ決めていない（未決: #738）。
      */
     DB_REQ12;
 
@@ -59,7 +60,7 @@ namespace hozo.db {
      * `read` と効果の引数は、デコレータの言うものに合う。
      *
      * 条件の引数（`read` の引数と、`@db.delete` の効果の引数）の型は、名前の同じ列の型に合う（合うかどうかの決まりの持ち主は
-     * `plugins/db/docs/plugin-db.md`「列と引数の型」: 列の型と等しいか、列の型が union なら、その一部）。`@db.insert` と `@db.update` の
+     * `plugins/db/spec/requirements.hozo`: 列の型と等しいか、列の型が union なら、その一部）。`@db.insert` と `@db.update` の
      * 効果の引数は、表の model の行一つ（引数は一つで、型は、表の model M そのものか、M を分類のケースで絞り込んだ型 `M on C.K`）。
      * 合わない仕様は、断る: 条件に合う行、足す行、書き換える行が、宣言から決まらない。
      */
@@ -99,7 +100,7 @@ namespace hozo.db {
      * 2. 条件の列が、`@db.unique` のフィールドを、一つ以上含む。
      * 3. `@db.latest` が付いている（条件に合う行のうち、いちばん新しい一行に決まる。条件がなくてもよい）。
      *
-     * 条件は、引数と `@db.where`（`plugins/db/docs/plugin-db.md`「read」）。
+     * 条件は、引数と `@db.where`（`plugins/db/spec/requirements.hozo`）。
      */
     DB_REQ19;
 
@@ -145,7 +146,7 @@ namespace hozo.db {
      * `@db.where` のリテラルは、列の型に渡せる。
      *
      * 列のフィールドの型（scalar は、元の核の型。省略可能は、外して見る）に渡せないリテラルのある仕様は、断る: 列の値と、比べられない。
-     * 渡せるかどうかは、`main/docs/types.md`「互換」の 10（整数のリテラルは、`float` にも渡せる）。型が `datetime`、`date`、`time`、
+     * 渡せるかどうかは、`main/spec/types.hozo`「互換」の 10（整数のリテラルは、`float` にも渡せる）。型が `datetime`、`date`、`time`、
      * `duration`、`array`、model の列には、渡せるリテラルがない。
      */
     DB_REQ25;
@@ -154,14 +155,14 @@ namespace hozo.db {
      * `@db.delete` の効果は、引数を一つ以上持つ。
      *
      * 引数のない仕様は、断る: 「引数がなければ、すべての行」は、`@db.list` では決めたが、消す方では、まだ決めていない（書き忘れた引数が、
-     * 表を空にする）。どの行かの条件は、デコレータが言い切る（決定 DB_ADR32。条件のデコレータの並びを決める作業: #333）。
+     * 表を空にする）。どの行かの条件は、デコレータが言い切る（決定 DB_ADR10。条件のデコレータの並びを決める作業: #738）。
      */
     DB_REQ26;
 
     /**
      * `@db.update` を付けた効果の、行の遷移の後のケースは、行の引数の型が言う、前のケースの並びにある。
      *
-     * 行の遷移（`Effect.row`。`main/docs/check.md`「行の遷移」）を持つ効果の、行の引数の型が、同じ分類で絞り込んだ型（`Order on
+     * 行の遷移（`Effect.row`。`main/spec/check.hozo`「行の遷移」）を持つ効果の、行の引数の型が、同じ分類で絞り込んだ型（`Order on
      * Stage.Accepted`）で、後のケース（`as Stage.InProduction`）が、その並びにない仕様は、断る: `@db.update` は、渡された行を、そのまま書く
      * ので、書いた後の行も、前のケースのままで、宣言した後のケースにならない。行を、後のケースにする書き方（どの列を、何に変えるか）は、
      * 宣言から決まらないので、その効果は、人が書く。付けられるのは、行の引数を、その分類で絞り込んでいない形、後のケースが、前のケースの
@@ -184,100 +185,100 @@ namespace hozo.db {
     DB_REQ29;
   }
 
-  // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/docs/requirements.md「誤りは、要求に反した例外」。
+  // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** メッセージに、要素の型を示す。位置は状態 */
-  @prd.ref(Requirement.DB_REQ11)
+  @prd.satisfies(Requirement.DB_REQ11)
   @error(Requirement.DB_REQ11)
   exception TableOfNonModel;
 
   /** メッセージに、状態の形を示す。位置は状態 */
-  @prd.ref(Requirement.DB_REQ12)
+  @prd.satisfies(Requirement.DB_REQ12)
   @error(Requirement.DB_REQ12)
   exception TableNotList;
 
   /** メッセージに、名指しした状態を示す。位置は、その `read` か効果 */
-  @prd.ref(Requirement.DB_REQ13)
+  @prd.satisfies(Requirement.DB_REQ13)
   @error(Requirement.DB_REQ13)
   exception NotATable;
 
   /** メッセージに、フィールドにない名前と、表の model を示す。位置は、その `read` か効果 */
-  @prd.ref(Requirement.DB_REQ14)
+  @prd.satisfies(Requirement.DB_REQ14)
   @error(Requirement.DB_REQ14)
   exception UnknownColumn;
 
   /** メッセージに、引数と、その型と、合うはずの型を示す。位置は、その `read` か効果 */
-  @prd.ref(Requirement.DB_REQ15)
+  @prd.satisfies(Requirement.DB_REQ15)
   @error(Requirement.DB_REQ15)
   exception MismatchedParams;
 
   /** メッセージに、結果の型と、デコレータの言う型を示す。位置は `read` */
-  @prd.ref(Requirement.DB_REQ16)
+  @prd.satisfies(Requirement.DB_REQ16)
   @error(Requirement.DB_REQ16)
   exception MismatchedResult;
 
   /** メッセージに、デコレータと、宛先を示す。位置は効果 */
-  @prd.ref(Requirement.DB_REQ17)
+  @prd.satisfies(Requirement.DB_REQ17)
   @error(Requirement.DB_REQ17)
   exception MismatchedTarget;
 
   /** メッセージに、付いているデコレータを示す。位置は効果 */
-  @prd.ref(Requirement.DB_REQ18)
+  @prd.satisfies(Requirement.DB_REQ18)
   @error(Requirement.DB_REQ18)
   exception SeveralEffectDecorators;
 
   /** 位置は `read` */
-  @prd.ref(Requirement.DB_REQ19)
+  @prd.satisfies(Requirement.DB_REQ19)
   @error(Requirement.DB_REQ19)
   exception FindNotSingle;
 
   /** メッセージに、表の model と、持たないもの（キーか、キーでない列）を示す。位置は効果 */
-  @prd.ref(Requirement.DB_REQ20)
+  @prd.satisfies(Requirement.DB_REQ20)
   @error(Requirement.DB_REQ20)
   exception UnupdatableTable;
 
   /** メッセージに、フィールドと、指す先が決まらない理由を示す。位置は、表の model */
-  @prd.ref(Requirement.DB_REQ21)
+  @prd.satisfies(Requirement.DB_REQ21)
   @error(Requirement.DB_REQ21)
   exception AmbiguousRef;
 
   /** 位置は `read` */
-  @prd.ref(Requirement.DB_REQ22)
+  @prd.satisfies(Requirement.DB_REQ22)
   @error(Requirement.DB_REQ22)
   exception FindAndList;
 
   /** メッセージに、付いているデコレータを示す。位置は `read` */
-  @prd.ref(Requirement.DB_REQ23)
+  @prd.satisfies(Requirement.DB_REQ23)
   @error(Requirement.DB_REQ23)
   exception ConditionWithoutFindOrList;
 
   /** メッセージに、二度名指しした列を示す。列ごとに、一つ。位置は `read` */
-  @prd.ref(Requirement.DB_REQ24)
+  @prd.satisfies(Requirement.DB_REQ24)
   @error(Requirement.DB_REQ24)
   exception ColumnNamedTwice;
 
   /** メッセージに、列、リテラル、型を示す。位置は `read` */
-  @prd.ref(Requirement.DB_REQ25)
+  @prd.satisfies(Requirement.DB_REQ25)
   @error(Requirement.DB_REQ25)
   exception WhereOfWrongType;
 
   /** 位置は効果 */
-  @prd.ref(Requirement.DB_REQ26)
+  @prd.satisfies(Requirement.DB_REQ26)
   @error(Requirement.DB_REQ26)
   exception DeleteWithoutParams;
 
   /** メッセージに、行の引数の型と、後のケースを示す。位置は効果 */
-  @prd.ref(Requirement.DB_REQ27)
+  @prd.satisfies(Requirement.DB_REQ27)
   @error(Requirement.DB_REQ27)
   exception UpdateAcrossTransition;
 
   /** 位置は効果 */
-  @prd.ref(Requirement.DB_REQ28)
+  @prd.satisfies(Requirement.DB_REQ28)
   @error(Requirement.DB_REQ28)
   exception ConflictWithoutInsertOrUpdate;
 
   /** メッセージに、例外と、使えない理由（`throws` にない。引数を持つ）を示す。位置は効果 */
-  @prd.ref(Requirement.DB_REQ29)
+  @prd.satisfies(Requirement.DB_REQ29)
   @error(Requirement.DB_REQ29)
   exception UnusableConflictException;
 }

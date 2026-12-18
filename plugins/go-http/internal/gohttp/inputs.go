@@ -8,30 +8,21 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、入力の model のフィールドの読み方（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の「入力の読み方」）。読み解くのは、語彙のプラグインと同じ
-// ライブラリ plugins/http/httpvocab（plugins/http/docs/plugin-http.md「対象」）で、ここは、その結果を、出力を作る形に写すだけ。
-// input は、デコレータの引数（と、フィールドの名前）だけを運び、出力は、そこからだけ作る（plugins/language/docs/requirements.md「出力を推論しない」）。
+// httpvocab.Input をコード生成用の入力表現へ写す（デコレータ引数とフィールド名のみ保持）。
 
-// inBody は、通信の上の場所の、本文。
 const inBody = httpvocab.InBody
 
-// input は、入力の model のフィールド一つの読み方。中身は、フィールドに付いたデコレータが言ったことだけ（httpvocab.Input の写し）。
 type input struct {
-	field *ir.Field
-	// decorator は、場所のデコレータの FQN（http.query）。place は場所、whole は全体の形か。
+	field     *ir.Field
 	decorator string
 	place     httpvocab.Place
 	whole     bool
-	// name は、項目の形の、項目の名前: デコレータの引数。省いていれば、フィールドの名前。全体の形では ""。
-	name string
-	// required は @http.required が付いているか。def は @http.default のリテラル（なければ nil）。
-	required bool
-	def      ir.Literal
-	// where は、通信の上の場所（location）。
-	where string
+	name      string
+	required  bool
+	def       ir.Literal
+	where     string
 }
 
-// inputsOf は、httpvocab が読み解いた読み方を、input の並びに写す（フィールドの順）。
 func inputsOf(read []httpvocab.Input) []input {
 	out := make([]input, len(read))
 	for i := range read {
@@ -42,11 +33,9 @@ func inputsOf(read []httpvocab.Input) []input {
 	return out
 }
 
-// location は、通信の上の場所（httpPlace の二つ目と、違反の path の先頭）: 項目の形は `<場所>.<名前>`、全体の形は `<場所>`。
 func (in *input) location() string { return in.where }
 
-// literalBody は、リテラルの、Go での書き方のうち、型を書かない部分（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の表の literal の行）:
-// 文字列は strconv.Quote、整数は 10 進、小数は 'g'（. も e も含まなければ .0 を足す）、真偽値は true / false、期間はナノ秒。
+// literalBody は型名を省いたリテラルの Go 表記を返す（期間はナノ秒）。
 func literalBody(lit ir.Literal) string {
 	switch x := lit.(type) {
 	case ir.StringLiteral:

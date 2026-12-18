@@ -23,10 +23,10 @@ import (
 //   - 引数 code を持つ補助関数（errorf、warnf、errorAt、warnAt、report、codedError、その場の errorf := func(code, ...)）の
 //     呼び出しの、その位置の引数。重さは、引数 sev があればその値、なければ関数の名前（error / warn）から。
 //   - それ以外の場所に書かれた、要求のケースの名前の形（`CFG_REQ9`）の文字列リテラル（比較、代入など）。重さは分からない。
-//   - 文字列の頭の `PLG_REQ1: ` の形。診断ではなく例外のメッセージに書くエラーコード（plugins/language/docs/plugin-protocol.md「診断」）。
+//   - 文字列の頭の `PLG_REQ1: ` の形。診断ではなく例外のメッセージに書くエラーコード（plugins/language/spec/plugin-protocol.hozo「診断」）。
 //
 // プラグイン（plugins/）のコードは、ここでは見ない: そのプラグインの統合テスト（TestErrorCodes）が、自分の仕様の例外と突き合わせる
-// （plugins/language/docs/requirements.md「誤りは、要求に反した例外」）。
+// （plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）。
 //
 // 仕様の側は、名前空間 hozo.diagnostics の、要求の分類のケースと、断り方の例外（main/tests/diagspec_test.go の specDiagnostics）。
 // 重さは、例外のデコレータ error。例外を持たないケースは、診断を出さない要求。
@@ -278,13 +278,13 @@ type docCode struct {
 	doc string
 }
 
-// docTables は、文書（docs/、main/docs/、plugins/<名前>/docs/、editors/<名前>/docs/ の *.md）の、先頭の列が ID の表のうち、診断の表（「重さ」の列を持つもの withSeverity と、「意味」か「手続き」の列を
+// docTables は、文書（CONTRIBUTING.md）の、先頭の列が ID の表のうち、診断の表（「重さ」の列を持つもの withSeverity と、「意味」か「手続き」の列を
 // 持つのに「重さ」の列を持たないもの noSeverity）の場所（<文書>:<行>）を集める。ほかの ID の表（対応の表など）は数えない。
 func docTables(t *testing.T) (all, noSeverity, withSeverity []string) {
 	t.Helper()
-	// 文書の置き場（docs/README.md「読む順」）: リポジトリ全体のもの、本体、プラグインごと、エディタ
+	// 文書の置き場（CONTRIBUTING.md「置き場と読む順」）: 運用規約
 	var paths []string
-	for _, pattern := range []string{"docs/*.md", "main/docs/*.md", "plugins/*/docs/*.md", "editors/*/docs/*.md"} {
+	for _, pattern := range []string{"CONTRIBUTING.md"} {
 		found, err := filepath.Glob(filepath.Join(repoRoot, filepath.FromSlash(pattern)))
 		if err != nil || len(found) == 0 {
 			t.Fatalf("%s を読めない: %v", pattern, err)
@@ -406,8 +406,8 @@ func TestDiagnosticCodesAreDocumented(t *testing.T) {
 }
 
 // TestMessagesDoNotCiteDraft は、Go のコードの文字列リテラル（診断のメッセージを含む、利用者に見える文言）が「設計書」を
-// 引いていないことを確かめる。「設計書」は、出発点のアイデア集の呼び名で、仕様の持ち主ではない（docs/README.md
-// 「設計書という呼び名」）ので、利用者に見せる根拠にならない。コメントは、考えの出どころを指すために「§n」を書いてよい
+// 引いていないことを確かめる。「設計書」は、出発点のアイデア集の呼び名で、仕様の持ち主ではない（決定 REPO_ADR18）ので、
+// 利用者に見せる根拠にならない。コメントは、考えの出どころを指すために「§n」を書いてよい
 // （コメントは構文木の文字列リテラルではないので、ここでは見ない）。読むソースは collectCodeUses と同じ。
 func TestMessagesDoNotCiteDraft(t *testing.T) {
 	fset := token.NewFileSet()
@@ -437,7 +437,7 @@ func TestMessagesDoNotCiteDraft(t *testing.T) {
 					return true
 				}
 				if s, err := strconv.Unquote(lit.Value); err == nil && strings.Contains(s, "設計書") {
-					t.Errorf("%s: 文字列 %q が「設計書」を引いている（docs/README.md「設計書という呼び名」）", fset.Position(lit.Pos()), s)
+					t.Errorf("%s: 文字列 %q が「設計書」を引いている（決定 REPO_ADR18）", fset.Position(lit.Pos()), s)
 				}
 				return true
 			})

@@ -1,4 +1,4 @@
-# WIRE_REQ6 の閾値を 2 にする（main/docs/config.md「形」の max_bindings）
+# WIRE_REQ6 の閾値を 2 にする（main/spec/config.hozo「形」の max_bindings）
 
 [hozo]
 max_bindings = 2

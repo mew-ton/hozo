@@ -1,0 +1,1 @@
+RUST_REQ20		名前空間 shop が型を使う名前空間 common の、型の置き場（別のプロジェクト ../common の、1 番目の [[emit]]）は、source_dir（../common/src）が、この出力（1 番目の [[emit]]）の source_dir（src）と違う、別のクレートなのに、オプション crate がない（別のクレートの型は、その単位の crate で始まるパスで指す）

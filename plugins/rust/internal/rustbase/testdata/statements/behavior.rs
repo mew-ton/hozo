@@ -264,7 +264,7 @@ fn disjoint_arms_run_in_the_written_order() {
 fn an_op_of_another_namespace_is_called_through_its_trait() {
     let (memory, app) = build();
     // 渡されていない省略可能な引数 limit は None
-    assert_eq!(app.calls(&id("x")).unwrap(), None);
+    assert_eq!(app.invoke(&id("x")).unwrap(), None);
     assert_eq!(*memory.rows.borrow(), vec![row("x", 99)]);
     assert_eq!(log(&memory), vec!["ping", "page None"]);
 }

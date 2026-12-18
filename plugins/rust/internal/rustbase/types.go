@@ -11,13 +11,9 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/languagevocab"
 )
 
-// このファイルは types.rs（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4、Requirement.RUST_REQ5）: model、scalar、union、exception、
-// effect を、宣言の順に一つずつ。model、scalar、union は、すぐ後ろに、JSON の読み書きの impl。フィールドのない model は、まだ実装して
-// いない（checkUnimplemented が断る）。
+// types.rs（model / scalar / union / exception / effect と JSON・Validate・Draft）の生成（RUST_REQ4 / RUST_REQ5）。
 
-// rustType は型 t の、基底のファイルでの Rust の型（Requirement.RUST_REQ4 の表。書き方の持ち主は rustlang.Types）。N の型は、修飾なし。
-// 別の名前空間の型は、完全なパス（typePath）。リテラルの型は、型の位置に出ない（先に、checkLiteralTypes が断る）。never は、op の戻り値に
-// だけ出て、opReturn が書く。at は診断の位置。
+// rustType は基底ファイル内での IR 型の Rust 型表記を返す（RUST_REQ4）。
 func (e *emitter) rustType(t ir.Type, at string) string {
 	switch x := t.(type) {
 	case ir.CoreType:
@@ -37,9 +33,7 @@ func (e *emitter) rustType(t ir.Type, at string) string {
 	return "()"
 }
 
-// typePath は、宣言 fqn の型の書き方（rustlang.Types の Ref）: N の型は、修飾なしの名前（`use super::*;` で引く）。別の名前空間 M の型は、
-// M の型の置き場の出力のパスで、完全なパス（`crate::type_::User`。別のクレートなら `hozo_common::type_::User`。Requirement.RUST_REQ2 の
-// 「モジュールとパス」）。
+// typePath は宣言 fqn の Rust 型パスを返す（自名前空間は無修飾、他名前空間は完全パス: RUST_REQ2）。
 func (e *emitter) typePath(fqn, at string) string {
 	if _, known := e.declNS[fqn]; !known {
 		e.errorf(codeInternal, at, "%s が使う型 %s の宣言がない（検査を通った IR には来ないはずの形）", at, fqn)
@@ -53,8 +47,16 @@ func (e *emitter) typePath(fqn, at string) string {
 	return ref
 }
 
-// homePath は、別の名前空間 m の、型の置き場の出力のパス（`crate::type_`。rustlang.Types の Module）。置き場の source_dir が、この出力の
-// ものと違えば RUST_REQ20（rustlang の誤り）。
+func (e *emitter) declHome(fqn, at string) string {
+	path, err := e.types.ModuleOf(fqn)
+	e.pathError(err, at)
+	if err != nil {
+		return "crate"
+	}
+	e.checkHidden(path)
+	return path
+}
+
 func (e *emitter) homePath(m, at string) string {
 	path, err := e.types.Module(m)
 	e.pathError(err, at)
@@ -65,9 +67,7 @@ func (e *emitter) homePath(m, at string) string {
 	return path
 }
 
-// checkHidden は RUST_REQ20 の最後の行: 完全なパス p が、別のクレートの名前で始まり、mod.rs が、同じ名前のモジュール（相乗りのモジュール、
-// 子孫の名前空間の、最初のディレクトリ）を宣言すれば、断る（基底のファイルは `use super::*;` で、そのモジュールを引き、クレートが隠れる）。
-// 基底のファイルの名前は、オプション crate にできない（rustlang.CrateNameProblem）。位置なし。
+// checkHidden は別クレート名が mod.rs 内のモジュール宣言に隠される RUST_REQ20 を検査する（基底ファイルは `use super::*;` を持つため）。
 func (e *emitter) checkHidden(p string) {
 	first, _, qualified := strings.Cut(p, "::")
 	if !qualified || first == "crate" {
@@ -79,8 +79,7 @@ func (e *emitter) checkHidden(p string) {
 	}
 }
 
-// pathError は、型の置き場の出力のパスを書けなかった誤り err を、診断にする: rustlang の *Error は、そのコードで（位置なし）、置き場が
-// ないことは、生成器の不具合（CFG_REQ15 が通したはずのもの）。
+// pathError は rustlang のパス解決エラーを診断（*Error はそのまま、ErrNoHome は RUST-INTERNAL）へ変換する。
 func (e *emitter) pathError(err error, at string) {
 	if err == nil {
 		return
@@ -94,7 +93,6 @@ func (e *emitter) pathError(err error, at string) {
 	e.errorf(codeInternal, at, "%s が使う型の置き場を求められない: %v（CFG_REQ15 が通したはずのもの）", at, err)
 }
 
-// scalarCore は、scalar s の extends を、核の型までたどった先。たどれなければ ok は偽。
 func (e *emitter) scalarCore(s *ir.Scalar) (ir.CoreName, bool) {
 	base := s.Base
 	for i := 0; i < 64; i++ {
@@ -114,8 +112,6 @@ func (e *emitter) scalarCore(s *ir.Scalar) (ir.CoreName, bool) {
 	return nil, false
 }
 
-// structFields は、構造体のフィールドの並び（`    pub <名前>: <型>,`）。types は、フィールドの Rust の型。説明があれば、フィールドの前の行の
-// コメント。
 func structFields(b *strings.Builder, names, types []string, docs []*ir.Doc) {
 	for i, name := range names {
 		b.WriteString(doc(body(docs[i]), "    "))
@@ -123,8 +119,7 @@ func structFields(b *strings.Builder, names, types []string, docs []*ir.Doc) {
 	}
 }
 
-// fieldType は、model m のフィールド f の Rust の型（Requirement.RUST_REQ4 の「型の輪」）: 省略可能なフィールドの中身から、辿る辺だけで、
-// m に戻れるなら、`Option<Box<T>>`。ほかは、型の表のまま。
+// fieldType は循環辺を含む optional フィールドを `Option<Box<T>>` にする（RUST_REQ4）。
 func (e *emitter) fieldType(m *ir.Model, f *ir.Field) string {
 	if o, optional := stripCase(f.Type).(ir.OptionalType); optional && e.reaches(o.Of, m.Name, map[string]bool{}) {
 		return "Option<Box<" + e.rustType(o.Of, m.Name) + ">>"
@@ -132,8 +127,7 @@ func (e *emitter) fieldType(m *ir.Model, f *ir.Field) string {
 	return e.rustType(f.Type, m.Name)
 }
 
-// armType は、union u のアーム a のヴァリアントが持つ値の Rust の型（同「union」「型の輪」）: アームの型から、辿る辺だけで、u に戻れるなら、
-// `Box<T>`。リテラルの型のアームは、値を持たない（呼ぶ側が、先に分ける）。
+// armType は循環辺を含む union アームを `Box<T>` にする（RUST_REQ4）。
 func (e *emitter) armType(u *ir.Union, a *ir.UnionArm) string {
 	if e.reaches(a.Type, u.Name, map[string]bool{}) {
 		return "Box<" + e.rustType(a.Type, u.Name) + ">"
@@ -141,8 +135,7 @@ func (e *emitter) armType(u *ir.Union, a *ir.UnionArm) string {
 	return e.rustType(a.Type, u.Name)
 }
 
-// literalJSON は、リテラル lit の JSON を、Rust の文字列リテラルで書いたもの（Requirement.RUST_REQ5 の「リテラルの JSON」）: `"core"` は
-// `"\"core\""`、`2` は `"2"`。文字列のリテラルは、先に、JSON の文字列にする（`"`、`\`、制御文字を、JSON の逃がし方で）。
+// literalJSON はリテラルの JSON 表現を Rust 文字列リテラルで返す（RUST_REQ5）。
 func literalJSON(lit ir.Literal) string {
 	s, isString := lit.(ir.StringLiteral)
 	if !isString {
@@ -172,7 +165,6 @@ func literalJSON(lit ir.Literal) string {
 	return rustlang.RustString(b.String())
 }
 
-// genTypes は types.rs の本体。出す宣言がなければ ""。
 func (e *emitter) genTypes() string {
 	var blocks []string
 	for _, d := range e.ns.Decls {
@@ -180,13 +172,15 @@ func (e *emitter) genTypes() string {
 			continue
 		}
 		switch x := d.(type) {
-		// model、scalar、union は、JSON の読み書きの impl の後ろに、確かめる口の impl（Requirement.RUST_REQ4 の「確かめる口」）。
-		// model は、その後ろに、下書きと、仕上げる関数（同「下書きと仕上げ」）
 		case ir.Model:
 			blocks = append(blocks, e.genModel(&x)...)
 			blocks = append(blocks, validateImpl(e.typeName(x.Name), e.fillers))
 			blocks = append(blocks, e.genDraft(&x)...)
 		case ir.Scalar:
+			if isAmbient(&x) {
+				blocks = append(blocks, e.genAmbient(&x)...)
+				continue
+			}
 			blocks = append(blocks, e.genScalar(&x)...)
 			blocks = append(blocks, validateImpl(e.typeName(x.Name), e.fillers))
 		case ir.Union:
@@ -197,7 +191,6 @@ func (e *emitter) genTypes() string {
 		case ir.Effect:
 			name := rustlang.EffectConst(x.Name)
 			text := describe(name, x.Description, "effect "+x.Name+"。")
-			// 宛先が分類の遷移の効果と、行の遷移を持つ効果は、末尾に一行（Requirement.RUST_REQ14 の表の「effect」）
 			if _, transition := x.Target.(ir.TransitionTarget); transition {
 				text += "\neffects " + effectTarget(&x)
 			} else if x.Row != nil {
@@ -214,8 +207,7 @@ func (e *emitter) genTypes() string {
 	return strings.Join(blocks, "\n")
 }
 
-// genDraft は、model の下書きの構造体と、下書きから値を仕上げる関数 build（Requirement.RUST_REQ4 の「下書きと仕上げ」）。インデックスの
-// model は、持たない。下書きのフィールドは、model の構造体のフィールド（リテラルの型のフィールドを除く）と、同じ名前、型、並び。
+// genDraft は非インデックス model の `<Type>Draft` と `build` を生成する（RUST_REQ4）。
 func (e *emitter) genDraft(m *ir.Model) []string {
 	if m.Index != nil {
 		return nil
@@ -251,7 +243,6 @@ func (e *emitter) genDraft(m *ir.Model) []string {
 	return []string{head, build}
 }
 
-// modelComment は model のコメントのテキスト: 「<型名> は<説明>」と、継承した model なら、継承の一行（Requirement.RUST_REQ14）。
 func (e *emitter) modelComment(m *ir.Model) string {
 	text := describe(e.typeName(m.Name), m.Description, "model "+m.Name+"。")
 	if x := m.Extends; x != nil {
@@ -286,8 +277,7 @@ func (e *emitter) modelComment(m *ir.Model) string {
 	return text
 }
 
-// wrapperJSON は、値を一つ包む構造体 name（scalar と、インデックスの model）の、JSON の読み書きの impl: 包んでいる値を、そのまま、
-// 読み書きする（Requirement.RUST_REQ5 の「scalar と、インデックスの model」）。
+// wrapperJSON は単一値ラッパー（scalar / インデックス model）の JSON impl を生成する（RUST_REQ5）。
 func wrapperJSON(name string) string {
 	return "impl hozo_runtime::Json for " + name + " {\n" +
 		"    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {\n" +
@@ -298,10 +288,7 @@ func wrapperJSON(name string) string {
 		"    }\n}\n"
 }
 
-// genModel は、model の構造体と、JSON の読み書きの impl 二つ（hozo_runtime::Json と hozo_runtime::json::Object。Requirement.RUST_REQ5 の
-// 「model」）。並びは、どこも、Model.fields の順（リテラルの型のフィールドを含む）。読むときの変数は、その順の通し番号で f0、f1、…。
-// リテラルの型のフィールドは、構造体に、フィールドを持たない（代わりの、コメントの行）。インデックスの model は、表を一つ包む構造体と、
-// 包んでいる値を、そのまま読み書きする impl 一つ。
+// genModel は model 構造体と `Json` / `Object` impl を生成する（リテラル型フィールドはコメントのみ: RUST_REQ5）。
 func (e *emitter) genModel(m *ir.Model) []string {
 	name := e.typeName(m.Name)
 	head := doc(e.modelComment(m), "") + "#[derive(Debug, Clone, PartialEq)]\npub struct " + name
@@ -360,7 +347,6 @@ func (e *emitter) genModel(m *ir.Model) []string {
 		"    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {\n" +
 		"        " + rt + "read_object(d)\n" +
 		"    }\n}\n"
-	// フィールドのない model は、変数も match も持たない: キーがある間、値を読み飛ばす（決定 RUST_ADR65）
 	loop := "        while " + rt + "next_key(&mut a)?.is_some() {\n" +
 		"            " + rt + "skip(&mut a)?;\n" +
 		"        }\n"
@@ -383,9 +369,7 @@ func (e *emitter) genModel(m *ir.Model) []string {
 	return []string{def.String(), json, object}
 }
 
-// genUnion は、union（arms）の enum と、JSON の読み書きの impl（Requirement.RUST_REQ4 の「union」、Requirement.RUST_REQ5 の「union」）。
-// アームは、どこも、宣言の順。アームの見分け方（印か、決め手）は、languagevocab.Analyze が求めたものを、並びに書くだけ。JSON から
-// 読めない union（Base.UnionJSON の条件を満たさない）は、read の本体が、hozo_runtime::json::unreadable の一行。
+// genUnion は union enum と `Json` impl を生成する（JSON 判別不可時は `unreadable`: RUST_REQ4 / RUST_REQ5）。
 func (e *emitter) genUnion(u *ir.Union) []string {
 	name := e.typeName(u.Name)
 	fqn := rustlang.RustString(u.Name)
@@ -442,7 +426,6 @@ func (e *emitter) genUnion(u *ir.Union) []string {
 	return []string{def.String(), json}
 }
 
-// stripCase は、絞り込んだ型 `T on C.K` の、絞り込まれる前の型（Rust では、同じ型）。ほかは、そのまま。
 func stripCase(t ir.Type) ir.Type {
 	for {
 		c, ok := t.(ir.CaseType)
@@ -453,8 +436,7 @@ func stripCase(t ir.Type) ir.Type {
 	}
 }
 
-// genScalar は、scalar の構造体（元の型を一つ包む）と、JSON の読み書きの impl（包んでいる値を、そのまま、読み書きする）。derive は、
-// extends を、核の型までたどった先が、float でも unknown でもなければ、Eq、PartialOrd、Ord、Hash も。
+// genScalar は scalar タプル構造体と `Json` impl を生成する（float / unknown 以外は Eq / Ord / Hash も derive）。
 func (e *emitter) genScalar(s *ir.Scalar) []string {
 	name := e.typeName(s.Name)
 	derive := "Debug, Clone, PartialEq"
@@ -466,7 +448,26 @@ func (e *emitter) genScalar(s *ir.Scalar) []string {
 	return []string{def, wrapperJSON(name)}
 }
 
-// genException は、例外の構造体（引数ごとに、フィールド一つ）と、impl hozo_runtime::Exception（fqn が、例外の FQN を返す）。
+func isAmbient(s *ir.Scalar) bool { return s.Ambient != nil && *s.Ambient }
+
+// genAmbient は ambient 型の `pub use` と Clone / From 制約のコンパイル時検証を生成する（RUST_REQ4）。
+func (e *emitter) genAmbient(s *ir.Scalar) []string {
+	name := e.typeName(s.Name)
+	def := doc(describe(name, s.Description, "ambient scalar "+s.Name+"。"), "") +
+		"pub use " + rustlang.AmbientPath(e.declNS[s.Name], name) + ";\n"
+	var check strings.Builder
+	check.WriteString("const _: fn() = || {\n    fn ambient<T: Clone>() {}\n")
+	if s.Base != nil {
+		check.WriteString("    fn extends<B: From<T>, T>() {}\n")
+	}
+	check.WriteString("    ambient::<" + name + ">();\n")
+	if s.Base != nil {
+		check.WriteString("    extends::<" + e.rustType(s.Base, s.Name) + ", " + name + ">();\n")
+	}
+	check.WriteString("};\n")
+	return []string{def, check.String()}
+}
+
 func (e *emitter) genException(x *ir.Exception) []string {
 	name := e.typeName(x.Name)
 	first := name + " は exception " + x.Name + "。"

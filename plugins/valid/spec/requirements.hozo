@@ -1,4 +1,4 @@
-// 語彙のプラグイン valid 自身の要求（決定 LANG_ADR111）。名前空間 hozo.valid。**持ち主は、このファイル**: 語彙 valid を使う仕様が守る、使い方の決まり
+// 語彙のプラグイン valid 自身の要求（決定 LANG_ADR109）。名前空間 hozo.valid。**持ち主は、このファイル**: 語彙 valid を使う仕様が守る、使い方の決まり
 // （要求の分類 hozo.valid.Requirement のケース）と、反した仕様の断り方（例外）。確かめるのは、語彙のプラグイン valid 自身（読み解きのコードは
 // plugins/valid/validvocab）。このファイルは、配らない: 語彙のファイル（plugins/valid/spec/valid.hozo）と違って、マニフェストの vocabulary に並べないので、
 // 語彙 valid を使うプロジェクトは、読まない。
@@ -13,13 +13,14 @@
 /**
  * 語彙 valid を使う仕様が、守ること。
  *
- * 語彙のプラグイン valid は、仕様の、すべての名前空間の scalar と、model のフィールドに付いた、標準の制約（`@valid.min`、`@valid.max`、
- * `@valid.length`、`@valid.pattern`、`@valid.format`）を読み、ここの要求に反した仕様を断る。何を見るかと、元の型の決め方の持ち主は
- * plugins/valid/docs/plugin-valid.md「対象」「制約」。
+ * 語彙のプラグイン valid は、出力の単位の有無によらず全名前空間の scalar と model のフィールド（継承展開済み）に付いた標準制約を読み、
+ * ここの要求（VALID_REQ3〜）に反した仕様を `read` の `errors` で断る（決定 VALID_ADR1、VALID_ADR5。warning は返さない）。
+ * 元の型は scalar なら継承を辿った核の型、フィールドなら `?` を外した型。`@http.default` / `@cli.default` の値検証は `validvocab.CheckLiteral` が
+ * 元 scalar → 自 scalar → フィールドの順で確かめる。診断順は IR の名前空間順→宣言順→フィールド順→制約順。`spec` を欠く要求は異常終了（Crashed）。
  */
 namespace hozo.valid {
   /**
-   * 要求: 語彙 valid の、使い方の決まり（VALID_REQ3〜。どれも、反した仕様を断る。書き方は plugins/language/docs/requirements.md
+   * 要求: 語彙 valid の、使い方の決まり（VALID_REQ3〜。どれも、反した仕様を断る。書き方は plugins/language/spec/plugin-requirements.hozo
    * 「誤りは、要求に反した例外」）
    */
   classify Requirement of never {
@@ -27,7 +28,7 @@ namespace hozo.valid {
      * 制約は、付けられる先に付ける。
      *
      * 付けられる先は、`min` と `max` が、元の型が `int` か `float` のもの、`length` が、元の型が `string` のものと、型が配列（`T[]`、`T[]?`）のフィールド、
-     * `pattern` と `format` が、元の型が `string` のもの（元の型の決め方は `plugins/valid/docs/plugin-valid.md`「制約」）。先に合わない制約の
+     * `pattern` と `format` が、元の型が `string` のもの（元の型の決め方は `plugins/valid/spec/requirements.hozo`）。先に合わない制約の
      * ある仕様は、断る: その先の値を、その制約で確かめる方法が、ない。配列のフィールドに付いた、`length` のほかの制約と、インデックスの
      * model を型に持つフィールドに付いた制約（制約を付けるのは、値の型）も、先に合わない制約。
      *
@@ -49,7 +50,7 @@ namespace hozo.valid {
      * 解釈できない仕様は、断る: 値に当てる正規表現が、ない。正規表現の文法を RE2 に決めているのは、`plugins/valid/spec/valid.hozo` の
      * `valid.contracts.Constraint.VALID_REQ1`（通す値と、違反の名前）。
      *
-     * 未決: #601
+     * 未決: #738
      */
     VALID_REQ5;
 
@@ -62,25 +63,25 @@ namespace hozo.valid {
     VALID_REQ6;
   }
 
-  // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/docs/requirements.md「誤りは、要求に反した例外」。
+  // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** メッセージに、制約と、付けた先と、その元の型を示す。位置は、制約の付いた scalar か、フィールドを持つ model */
-  @prd.ref(Requirement.VALID_REQ3)
+  @prd.satisfies(Requirement.VALID_REQ3)
   @error(Requirement.VALID_REQ3)
   exception MisplacedConstraint;
 
   /** メッセージに、制約と、合わない引数を示す。位置は、制約の付いた scalar か、フィールドを持つ model */
-  @prd.ref(Requirement.VALID_REQ4)
+  @prd.satisfies(Requirement.VALID_REQ4)
   @error(Requirement.VALID_REQ4)
   exception BadConstraintArgument;
 
   /** メッセージに、正規表現と、解釈できない理由を示す。位置は、制約の付いた scalar か、フィールドを持つ model */
-  @prd.ref(Requirement.VALID_REQ5)
+  @prd.satisfies(Requirement.VALID_REQ5)
   @error(Requirement.VALID_REQ5)
   exception UnparsablePattern;
 
   /** メッセージに、名前と、四つの形式の名前を示す。位置は、制約の付いた scalar か、フィールドを持つ model */
-  @prd.ref(Requirement.VALID_REQ6)
+  @prd.satisfies(Requirement.VALID_REQ6)
   @error(Requirement.VALID_REQ6)
   exception UnknownFormat;
 }

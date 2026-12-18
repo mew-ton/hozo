@@ -9,11 +9,6 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは states.go（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「状態の単位」）: 状態の単位（基底の状態と、述語で決まる状態の分類を、宣言順に）。
-// 単位は、その状態に触れるもののすべて: 形で決まるメソッドと、その状態の read と、その状態を宛先にする効果。
-// 定義のパッケージのもの（genStates）と、分けた出力の入口の再公開（genEntryStates）。
-
-// unitComment は、状態の単位の型のコメント（plugins/go/spec/go.hozo の Requirement.GO_REQ14）。
 func (e *emitter) unitComment(u golang.StateUnit) string {
 	var first string
 	switch d := e.lookup(u.FQN).(type) {
@@ -26,9 +21,7 @@ func (e *emitter) unitComment(u golang.StateUnit) string {
 	return comment(first + "実装は New の引数 " + u.Param + " に渡す。\n" + commentMissing)
 }
 
-// unitMethodComment は、状態の単位の read と効果のメソッドのコメント（plugins/go/spec/go.hozo の Requirement.GO_REQ14 の「状態の単位のメソッド」）:
-// 「<head>: <説明>」。説明がなければ「<head>。」。説明が二行以上なら、二行目から先は、行ごとに続ける。
-// 「は」の後ろの空白の規則は、ここでは使わない（説明の前は `: `）。
+// unitMethodComment は状態単位メソッドのコメントを整形する（説明の前は `: ` で区切る: GO_REQ14）。
 func unitMethodComment(head string, d *ir.Doc) string {
 	if b := body(d); b != "" {
 		return comment(head + ": " + b)
@@ -36,14 +29,10 @@ func unitMethodComment(head string, d *ir.Doc) string {
 	return comment(head + "。")
 }
 
-// readComment は、read のメソッドのコメント: 「<メソッド名> は問い合わせ（read <read の FQN>）: <説明>」。
 func readComment(r *ir.Read) string {
 	return unitMethodComment(golang.MethodName(r.Name)+" は問い合わせ（read "+r.Name+"）", r.Description)
 }
 
-// effectMethodComment は、効果のメソッドのコメント: 「<メソッド名> は命令（効果 <効果の FQN>、effects <宛先>）: <説明>」。
-// 例外を投げる効果（Effect.throws）は、effects の前に「throws <例外の FQN を「, 」で>、」を置く（plugins/go/spec/go.hozo の Requirement.GO_REQ14 の
-// 「状態の単位のメソッド」）。
 func effectMethodComment(x *ir.Effect) string {
 	throws := ""
 	if len(x.Throws) > 0 {
@@ -56,7 +45,7 @@ func effectMethodComment(x *ir.Effect) string {
 	return unitMethodComment(golang.MethodName(x.Name)+" は命令（効果 "+x.Name+"、"+narrowed+throws+"effects "+effectTarget(x)+"）", x.Description)
 }
 
-// genStates は定義のパッケージの states.go。状態の単位がなければ nil。
+// genStates は定義パッケージの states.go（状態単位インターフェースと入口検証ラッパー）を生成する（GO_REQ7）。
 func (e *emitter) genStates() *fileGen {
 	s := e.shape
 	if len(s.States) == 0 {
@@ -67,7 +56,6 @@ func (e *emitter) genStates() *fileGen {
 	for _, u := range s.States {
 		f.print(e.unitComment(u))
 		f.printf("type %s interface {\n", u.TypeName)
-		// 形で決まる問い合わせと、形で決まる命令（基底の状態）か、ケースごとの述語（状態の分類）
 		if st, ok := ir.As[ir.State](e.lookup(u.FQN)); ok {
 			get := f.goType(st.Type)
 			switch st.Shape {
@@ -80,7 +68,6 @@ func (e *emitter) genStates() *fileGen {
 			default:
 				f.printf("\t// Get は問い合わせ（形 single で決まる）: %s の値。\n\tGet(%s) (%s, error)\n", u.FQN, ctx, get)
 			}
-			// 形で決まる命令: 単位の対象の配線が直に呼んでいる操作だけ（Post、Put、Delete の順）
 			for _, operation := range u.Builtins {
 				name := golang.BuiltinMethod(operation)
 				params, results := golang.BuiltinSignature(st, operation, f.im)
@@ -90,7 +77,6 @@ func (e *emitter) genStates() *fileGen {
 		for _, c := range u.Predicates {
 			f.printf("\t// %s は問い合わせ: ケース %s の述語。\n\t%s(%s) (bool, error)\n", golang.Capitalize(c), c, golang.Capitalize(c), ctx)
 		}
-		// read（宣言順）、効果（宣言順）。配線が呼んでいるかによらず、N のすべて
 		for _, fqn := range u.Reads {
 			r := e.read(fqn)
 			params, results := golang.ReadSignature(r, f.im, e.reserved)
@@ -109,7 +95,6 @@ func (e *emitter) genStates() *fileGen {
 	return f
 }
 
-// checkedEffects は、単位 u の効果のうち、入口で確かめる引数を持つもの（宣言順。plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「効果の入口の確かめ」）。
 func (e *emitter) checkedEffects(u golang.StateUnit) []*ir.Effect {
 	var out []*ir.Effect
 	for _, fqn := range u.Effects {
@@ -120,7 +105,6 @@ func (e *emitter) checkedEffects(u golang.StateUnit) []*ir.Effect {
 	return out
 }
 
-// checkedClassifies は、単位 u の入口の確かめが使う分類の FQN（辞書順）: 包む型のフィールドの並びで、New が包むときの引数の並び。
 func (e *emitter) checkedClassifies(u golang.StateUnit) []string {
 	seen := map[string]bool{}
 	var out []string
@@ -136,8 +120,6 @@ func (e *emitter) checkedClassifies(u golang.StateUnit) []string {
 	return out
 }
 
-// caseNames は、分類 c のケースの名前を、Go の文字列のリテラルの並びにしたもの（列挙の定数と同じ順）。確かめの失敗に、判定関数が
-// 返したケースの名前を入れるのに使う: `[...]string{<これ>}[kind]`。
 func caseNames(c *ir.Classify) string {
 	var names []string
 	for _, cs := range c.Cases {
@@ -146,8 +128,7 @@ func caseNames(c *ir.Classify) string {
 	return strings.Join(names, ", ")
 }
 
-// classifyArg は、分類 c の判定関数に渡す式: 値 v（Go の型が vType）を、分類の対象の型にそろえたもの。対象の型が optional(T) で、
-// v の型が T なら `&v`（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「効果の入口の確かめ」）。at は診断の位置。
+// classifyArg は分類判定関数へ渡す引数を対象型に揃える（T → optional(T) なら `&v`: GO_REQ7）。
 func (e *emitter) classifyArg(f *fileGen, c *ir.Classify, v, vType, at string) string {
 	subject := f.goType(c.SubjectType())
 	switch {
@@ -160,8 +141,7 @@ func (e *emitter) classifyArg(f *fileGen, c *ir.Classify, v, vType, at string) s
 	return v
 }
 
-// genChecked は、単位 u を包む型と、そのメソッド（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「効果の入口の確かめ」）: 絞り込んだ引数を持つ効果の入口で、
-// 引数が、言ったとおりのケースにあるかを確かめてから、包んだ単位を呼ぶ。確かめる効果がなければ、何も出さない。
+// genChecked は絞り込み引数を持つ効果の入口検証ラッパー型とメソッドを生成する（GO_REQ7）。
 func (e *emitter) genChecked(f *fileGen, u golang.StateUnit) {
 	effects := e.checkedEffects(u)
 	if len(effects) == 0 {
@@ -179,7 +159,7 @@ func (e *emitter) genChecked(f *fileGen, u golang.StateUnit) {
 		f.printf("\t%s %s%sCases\n", e.fields.classify[fqn], f.im.Qualifier(e.declNS[fqn]), e.typeName(fqn))
 	}
 	f.print("}\n\n")
-	// メソッドの引数の名前は、このファイルが import するパッケージの名前も避ける（本体が、別の名前空間の判定関数を呼ぶ）
+	// 他名前空間の判定関数を呼ぶため import 名もメソッド引数名から除外する
 	reserved := map[string]bool{}
 	for n := range e.reserved {
 		reserved[n] = true
@@ -226,7 +206,6 @@ func (e *emitter) genChecked(f *fileGen, u golang.StateUnit) {
 	}
 }
 
-// genEntryStates は、分けた出力の入口の states.go: 状態の単位の別名。なければ nil。
 func (e *emitter) genEntryStates() *fileGen {
 	s := e.shape
 	if len(s.States) == 0 {

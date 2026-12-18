@@ -294,7 +294,7 @@ namespace app {
   }
 
   // 絞り込んだ型のアーム（Text の contact は string on Contact.Text）と、リテラルのアームが並ぶ match: match の型は、絞り込みを捨てた型
-  // （string。main/docs/types.md「match の型」の 6）。val に受ける形と、return の形
+  // （string。main/spec/types.hozo「match の型」の 6）。val に受ける形と、return の形
   export fn textOf(contact: string?): string
   {
     val first = match (contact by Contact) {
@@ -330,7 +330,7 @@ namespace app {
     return held;
   }
 
-  // 左が、分類で絞り込んだ省略可能な型の ??（アームの中の対象を、左に書く。main/docs/types.md「??」の 1）: 左は、絞り込んだ値の式
+  // 左が、分類で絞り込んだ省略可能な型の ??（アームの中の対象を、左に書く。main/spec/types.hozo「??」の 1）: 左は、絞り込んだ値の式
   // （Known なら (*Email)(addr)、Odd なら addr のまま）。右が T（?? の型は T）と、右が none（?? の型は T?）
   export fn orElse(addr: string?, spare: Email): string
   {
@@ -453,7 +453,7 @@ namespace app {
   }
 
   // 述語で決まる状態の分類のアームは、絞り込んだ状態を、枝の頭で一度読む。アームの中の効果（clearDraft）が状態を変えても、
-  // 後ろの文は、読み直さず、その値を使う（決定 GO_ADR88）
+  // 後ろの文は、読み直さず、その値を使う（決定 GO_ADR23）
   export fn sendDraft(): string
   {
     return match (by DraftKind) {
@@ -478,7 +478,7 @@ namespace app {
     };
   }
 
-  // 絞り込んだ対象を、絞り込む前の型の分類で、もう一度分ける: 判定関数に渡す対象を、分類の対象の型にそろえる（決定 GO_ADR89）
+  // 絞り込んだ対象を、絞り込む前の型の分類で、もう一度分ける: 判定関数に渡す対象を、分類の対象の型にそろえる（決定 GO_ADR23）
   export fn label(addr: string): string
   {
     return match (addr by Address) {

@@ -32,8 +32,9 @@ var goldenFixtures = []struct {
 	{name: "unknown", req: "GO_REQ4", covers: "「型」の、unknown の行（any）と、「値」の「型をそろえる」の、unknown に入れる行（そのまま、リテラル、並び、T? から unknown?）", behavior: true},
 	{name: "json", req: "GO_REQ5", covers: "「JSON の表」: union（決め手、印、リテラルの型のアーム、包む型、JSON から読めないもの）、リテラルの型のフィールドを持つ model、元が日時の核の型の scalar の登録。別の名前空間の型は、その名前空間の出力が登録する"},
 	{name: "types", req: "GO_REQ4", also: []string{"GO_REQ1", "GO_REQ14", "Targets"}, covers: "「型」（model、scalar、union、exception、effect）と「コメント」、予約語の名前空間のパッケージ名、op のない名前空間の状態の単位、「分類」の、対象のない分類（何も出さない）"},
+	{name: "ambient", req: "GO_REQ4", also: []string{"GO_REQ8"}, covers: "「型」の「scalar」のうち、ambient の型（元のない型の any、ambient の型を元にした型、別の名前空間の ambient の型を元にした型）。ambient の型を返す op と受け取る op、「値」の「型をそろえる」の、二段上の元の型の位置に渡す行、「呼び出し」の失敗の扱いの、ambient の型の零値 nil"},
 	{name: "names", req: "GO_REQ3", also: []string{"GO_REQ13"}, covers: "「名前」の局所の名前、「パッケージと import パス」の import の名前、「New」の引数の名前、「別の名前空間の op」"},
-	{name: "pkgnames", req: "GO_REQ2", also: []string{"GO_REQ13"}, covers: "「パッケージと import パス」の import の名前のうち、名前空間のパッケージ名が、基底が決まった名前で使う識別子（ops、ptr、o、ctx、err）や、途中の値（v0、k0）と同じとき。「New」の引数の名前 ops"},
+	{name: "pkgnames", req: "GO_REQ2", also: []string{"GO_REQ13"}, covers: "「パッケージと import パス」の import の名前のうち、名前空間のパッケージ名が、基底が決まった名前で使う識別子（ops、ptr、o、ctx、err）や、途中の値（v0、k0）と同じとき。「New」の引数の名前 ops。「内側のフォルダと入口」の、calls の op の口 <Op>Calls の別名"},
 	{name: "statements", req: "GO_REQ8", covers: "「呼び出し」「文」の表の各行（空の val、値を入れる文、集める文、for、disjoint を含む）、「match」の x = match と xs collect match、失敗の扱いの零値"},
 	{name: "values", req: "GO_REQ8", covers: "「値」の表の各行、「型をそろえる」、「省略可能を通るパス」"},
 	{name: "newforms", req: "GO_REQ8", also: []string{"GO_REQ4"}, covers: "「値」の list、coalesce、ambient、caught の行と、受ける側の型が union の match、値を捨てる呼び出しの文。「型」の exception の、形と本体を持つ例外と、作る関数", behavior: true},
@@ -47,11 +48,12 @@ var goldenFixtures = []struct {
 	{name: "matchclosed", req: "GO_REQ8", covers: "「match」の、二つに分ける形の「分類の誤りの枝」（残りのケースを書かない presence の分類）と、else のアーム（受けるケースを名前で並べたアームと同じコード）", behavior: true},
 	{name: "rowstate", req: "GO_REQ7", also: []string{"GO_REQ14"}, covers: "「effect」「状態の単位」「コメント」の、行の遷移を持つ効果（メソッドの形は変わらず、コメントに行の遷移の表示。行の引数を絞り込んだ効果は「効果の入口の確かめ」）と、「分類」の、ない側のケース（述語を持たない。判定関数が、値がないことで決める）、「match」の、ない側のケースを as none で書いた presence の分類", behavior: true},
 	{name: "throws", req: "GO_REQ8", covers: "「exception」（引数ごとにフィールド一つ）と、「match」のアームの本体の throw E(<値>, …)、例外を投げる効果（「状態の単位」と、単位のメソッドのコメントの throws）", behavior: true},
-	{name: "armblock", req: "GO_REQ8", covers: "「match」の「アームの本体」の、ブロックの行（return match、val x = match、文の match。最後が throw のブロック。ブロックの中の、値を返す match。return の式が「返らない」呼び出しのブロックと、どのアームも「返らない」match のブロック。その match の内側のアームがブロックの形を、val x = match、x = match、xs collect match で。決定 LANG_ADR144、GO_ADR81）と、disjoint のアームの中の try（決定 LANG_ADR421）", behavior: true},
+	{name: "armblock", req: "GO_REQ8", covers: "「match」の「アームの本体」の、ブロックの行（return match、val x = match、文の match。最後が throw のブロック。ブロックの中の、値を返す match。return の式が「返らない」呼び出しのブロックと、どのアームも「返らない」match のブロック。その match の内側のアームがブロックの形を、val x = match、x = match、xs collect match で。決定 LANG_ADR76、GO_ADR23）と、disjoint のアームの中の try（決定 LANG_ADR224）", behavior: true},
 	{name: "try", req: "GO_REQ8", covers: "「例外を受ける文」の各行（try のブロックの関数、catch (e)、throw e、throw 例外(値)、空の catch、catch (e by 分類) の型の switch と default、try と catch が入れる val、for の中の try、入れ子、本体のあるデコレータの try { next(); }）", behavior: true},
 	{name: "seams", req: "GO_REQ10", also: []string{"GO_REQ2", "GO_REQ9"}, covers: "「継ぎ目」の各行、「内側のフォルダと入口」", behavior: true},
 	{name: "wraps", req: "GO_REQ11", also: []string{"GO_REQ9", "GO_REQ12", "DecoratorTests"}, covers: "「本体のあるデコレータ」の各行（外側のメソッド、包んだ関数の呼び出しの式、値を返す op の result、値の引数、別の名前空間の op と分類の述語、継ぎ目との入れ子、包んだ関数の呼び出しのアームを持つ match の後ろの文、never を返す op）と、「デコレータのテストの口」の、関係ごとの確かめと、「受けるケース」（名前空間 desk: ignores、recovers、halts、引数で渡した例外、残りの引数、ユニオン、同じデコレータを二度、当たる名前、受けた例外が throws にもあるもの、op の例外にない例外）", behavior: true},
 	{name: "typespkg", req: "GO_REQ2", also: []string{"GO_REQ13"}, covers: "「型のパッケージ」（関数を持つ名前空間の型を、types/ に置く。定義のパッケージの再公開。別の名前空間は、型のパッケージを import する。型だけの名前空間は、分けない）と、「パッケージと import パス」（互いの型を使う二つの名前空間が、輪にならない）", behavior: true},
+	{name: "calls", req: "GO_REQ7", also: []string{"GO_REQ12", "UnitTests"}, covers: "「calls の op」（Leaves のメソッドの口、<Op>Calls と実装の型、ops のメソッド、口のメソッドの形と名前とコメント、別の名前空間の op と組み込みの効果を、配線と同じに数えること）、implicit fn と、デコレータが運ぶ呼び出し（何も出さない）、「単体テストの口」の、calls の op の <Op>Case（Calls と、引数 Calls の Calls_）と、にせものの葉（口を覚えない）、GO_REQ1 の、核の印 extern の付いた op（本体と calls の有無によらず、何も出さない）と、単位の対象でない calls の op（口を取らない葉）", behavior: true},
 	{name: "unittest", req: "GO_REQ12", also: []string{"GO_REQ7", "UnitTests"}, covers: "「単体テストの口」（葉の op の結果ごとのケース、当たる結果の名前、Then_、絞り込んだ戻り値の確かめ、分類の判定の例、口を持たないもの）と、「効果の入口の確かめ」（包む型、New が包むこと、別の名前空間の分類の述語）", behavior: true},
 }
 
@@ -125,7 +127,7 @@ func writeHandwritten(t *testing.T, name, root string) {
 	}
 }
 
-// behave は、生成したコードを一時のモジュールで実際に動かす（docs/testing.md「プラグインの統合テスト」）: 入力 name の
+// behave は、生成したコードを一時のモジュールで実際に動かす（CONTRIBUTING.md「プラグインの統合テスト」）: 入力 name の
 // behavior_test.go を、生成したコードのモジュールのルートに置いて、go test を走らせる。確かめることは、それぞれのファイルの頭。
 func behave(t *testing.T, name string) { t.Helper(); behaveOnly(t, name, "") }
 
@@ -187,7 +189,7 @@ func sameNamespaceOtherDir(t *testing.T) {
 	}
 }
 
-// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go/docs/plugin-go.md「前の ID」）。期待する診断は
+// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go/spec/go.hozo「前の ID」）。期待する診断は
 // testdata/<名前>/expected/errors.txt（一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 // 走らせるのは、断る要求のテスト（requirements_test.go の GO_REQ16〜GO_REQ24 の rejects）。
 var diagnosticFixtures = []struct{ name, code string }{
@@ -202,7 +204,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 }
 
 // TestErrorCodes は、go が返す、仕様を断るエラーコードが、仕様（plugins/go/spec/go.hozo）の、デコレータ error の付いた例外が指す
-// 要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを
+// 要求のコードと、ちょうど同じであること（plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）: 仕様にないコードを
 // 返さず、仕様の例外のどれもが、確かめる入力を一つ持つ（diagnosticFixtures。入力のディレクトリを持たない GO_REQ22 は、noModule）。
 // go の例外は、どれも、失敗にする重さ。go では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
 // 生成器の不具合のコード GO-INTERNAL（codeInternal）は、仕様の誤りではないので、仕様に例外を持たず、ここでは見ない（TestInternal）。
@@ -309,7 +311,7 @@ func unknownKeyBesideModule(t *testing.T) {
 	}
 }
 
-// readsNothing は、プラグインが、ファイルも、環境変数も、読まないこと（決定 LANG_ADR64、
+// readsNothing は、プラグインが、ファイルも、環境変数も、読まないこと（決定 LANG_ADR60、
 // plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」）: go.mod のない、空の作業ディレクトリで、環境変数を空にしても、出力が同じ。
 func readsNothing(t *testing.T) {
 	views := loadViews(t, "statements")
@@ -344,7 +346,7 @@ func TestInternal(t *testing.T) {
 }
 
 // TestHandler は、プラグインの入口（Handler）: 要求の View から出力し、診断は応答の errors で返す
-// （plugins/language/docs/plugin-protocol.md「emit」）。import は持たない。
+// （plugins/language/spec/plugin-protocol.hozo「emit」）。import は持たない。
 func TestHandler(t *testing.T) {
 	view := loadViews(t, "statements")[0]
 	h := Handler{}

@@ -1,5 +1,5 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: match のアームのブロック
-// （plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「アームの本体」、main/docs/check.md「値を返すアーム」）と、
+// 生成したコードの振る舞いのテスト（CONTRIBUTING.md「単体テスト」の `plugins/go`）: match のアームのブロック
+// （plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「アームの本体」、main/spec/check.hozo「値を返すアーム」）と、
 // disjoint のアームの中の try。plugins/go の TestBehavior が、生成したコードのモジュールのルートに置いて走らせる。
 package behavior
 
@@ -196,7 +196,7 @@ func TestNeverMatchValue(t *testing.T) {
 }
 
 // 「返らない」match を値に持つブロックの、内側のアームがブロック: 内側のブロックの文を行い、その「返らない」式で終わる
-// （val x = match、x = match、xs collect match。決定 GO_ADR81）。零値のまま、先へ進まない
+// （val x = match、x = match、xs collect match。決定 GO_ADR23）。零値のまま、先へ進まない
 func TestNeverMatchWithBlockArms(t *testing.T) {
 	ctx := context.Background()
 	for name, run := range map[string]func(app.Ops, app.Order) (int64, error){

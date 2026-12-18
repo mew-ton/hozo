@@ -2,40 +2,40 @@
 
 #![allow(dead_code)]
 
-/// FindPaymentCases は、葉 app.findPayment の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// FindPaymentCases は、op app.findPayment の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait FindPaymentCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> FindPaymentCase;
 }
 
-/// FindPaymentCase は、葉 app.findPayment の、ケース一つ: 渡す引数と、足りない確かめ。
+/// FindPaymentCase は、op app.findPayment の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct FindPaymentCase {
     pub id: String,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Option<crate::app::Payment>, hozo_runtime::Error>)>>,
 }
 
-/// FindPaymentsCases は、葉 app.findPayments の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// FindPaymentsCases は、op app.findPayments の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait FindPaymentsCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> FindPaymentsCase;
 }
 
-/// FindPaymentsCase は、葉 app.findPayments の、ケース一つ: 渡す引数と、足りない確かめ。
+/// FindPaymentsCase は、op app.findPayments の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct FindPaymentsCase {
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Option<Vec<crate::app::Payment>>, hozo_runtime::Error>)>>,
 }
 
-/// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+/// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
     fn find_payment(&self) -> &dyn FindPaymentCases;
     fn find_payments(&self) -> &dyn FindPaymentsCases;
 }
 
-/// run_leaves は、葉ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
-/// ケースの名前は、<op の FQN>/<結果>。ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、then を呼ぶ。
+/// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<op の FQN>/<結果>。ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、then を呼ぶ。
 pub fn run_leaves(leaves: &dyn crate::app::Leaves, c: &dyn LeafCases) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("app.findPayment/OK", || {

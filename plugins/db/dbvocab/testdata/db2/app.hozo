@@ -1,4 +1,4 @@
-// DB_REQ12（plugins/db/docs/plugin-db.md「表」）: @db.table の付いた状態の形が list でない（nullable、single）。位置は状態。
+// DB_REQ12（plugins/db/spec/requirements.hozo）: @db.table の付いた状態の形が list でない（nullable、single）。位置は状態。
 
 namespace app {
   export model Row { @db.key @db.text id: string; }

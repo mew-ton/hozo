@@ -1,0 +1,8 @@
+// NS_REQ6: export の op に付けたデコレータの outer throws の例外（op の名前空間の外から見たときに足される）に、export がない
+namespace a {
+  exception Gone;                      // ERROR: NS_REQ6
+  decorator fn door(): outer throws Gone;
+
+  @door                                // WARN: CFG_REQ19
+  export fn get(): string;
+}

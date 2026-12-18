@@ -6,18 +6,8 @@ import (
 	"time"
 )
 
-// CheckFormat は valid.format(name) の、Go の実装（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6）。四つの形式が、何を通すかの持ち主は
-// plugins/valid/spec/valid.hozo の Constraint.VALID_REQ2（形式） で、下の箇条は、その写し。
-// name は "email" / "uri" / "uuid" / "date-time" のどれかで、v がその形なら true。
-// 知らない name は false を返す（生成の時点で診断になるので、ここに来るのは生成器の不具合）。
-//
-//   - "email": `local@domain`。local は RFC 5322 の dot-atom（atext を `.` でつないだもの。先頭・末尾・連続の `.` は不可）、
-//     domain は `.` でつないだ 2 つ以上のラベル（英数字とハイフン。先頭・末尾のハイフンは不可、各 63 文字以内）。
-//     引用した local（`"a b"@x.y`）とアドレスリテラル（`@[1.2.3.4]`）は受け付けない。
-//   - "uri": RFC 3986 の絶対 URI。scheme を持ち、ASCII の可視文字だけ。相対参照（`/a/b`）は不可。
-//   - "uuid": RFC 4122 の文字列の形（8-4-4-4-12 の 16 進。大文字小文字は問わない）。版は確かめない。
-//   - "date-time": RFC 3339 の date-time。`T` と `Z` は小文字でもよく、閏秒（秒が 60）も受け付ける。
-//     時刻帯は必須（`2024-01-02T03:04:05` だけでは false）。
+// CheckFormat は @valid.format(name) の Go 実装（GOVALID_REQ6 / VALID_REQ2）。
+// 受け付ける name は "email" / "uri" / "uuid" / "date-time" で、未知の name は false を返す。
 func CheckFormat(name, v string) bool {
 	switch name {
 	case "email":
@@ -44,7 +34,7 @@ func checkEmail(v string) bool {
 	return isHostname(domain, true)
 }
 
-// isDotAtom は RFC 5322 の dot-atom-text か。
+// isDotAtom は RFC 5322 の dot-atom-text か返す。
 func isDotAtom(s string) bool {
 	if s == "" || s[0] == '.' || s[len(s)-1] == '.' || strings.Contains(s, "..") {
 		return false
@@ -59,7 +49,7 @@ func isDotAtom(s string) bool {
 	return true
 }
 
-// isHostname は `.` でつないだラベルの列か。requireDot なら 2 つ以上のラベルを求める。
+// isHostname は `.` 区切りのホスト名ラベル列か返す（requireDot 時は 2 ラベル以上）。
 func isHostname(s string, requireDot bool) bool {
 	if s == "" || len(s) > 253 {
 		return false

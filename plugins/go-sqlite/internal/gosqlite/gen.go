@@ -13,19 +13,11 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは db.go のテキスト（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ1（出力するファイル）、Requirement.GOSQL_REQ4（状態ごとの型）、Requirement.GOSQL_REQ5（read の中身）、Requirement.GOSQL_REQ6（効果の中身）、Requirement.GOSQL_REQ8（トランザクション）
-// plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ9（補助） 「メソッドの形とコメント」）。並びは: Schema、CreateTables、Querier、Conn、表の状態ごとの型（型、New…、あれば var _、
-// メソッド）、DbSeams（型、NewDbSeams、あれば var _、メソッド）、表の model ごとの dbArgs<Model> と dbScan<Model>、補助（使うものだけ）。
-//
-// 表のメソッド（read、効果、形で決まるもの）は、宣言の全体から作る。列ごと、メソッドごとに出すコードは同じ形で、値で変わる振る舞い
-// （値がなければ NULL）は、補助が実行時に決める。継ぎ目のメソッドは op のデコレータの分なので、op の中身に触れず、型にも依らない:
-// 本体の形は、戻り値の有無の二つだけ（plugins/language/docs/requirements.md「出力を推論しない」）。メソッドの名前と形は、基底の規則の写し
-// （plugins/go/golang）から求める。
+// db.go のコード生成（GOSQL_REQ1 / GOSQL_REQ4〜6 / GOSQL_REQ8〜10）。
 
-// runtimePath は、生成したコードが import する runtime パッケージ（トランザクションの鍵 runtime.DBTxKey）。
 const runtimePath = "github.com/mew-ton/hozo/plugins/go/runtime"
 
-// 補助の名前（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ9（補助） の表の順）。しまい方の補助（dbText など）は storages（tables.go）。
+// ランタイム補助名（GOSQL_REQ9）。格納補助名は tables.go の storages。
 const (
 	helperRow         = "dbRow"
 	helperOption      = "dbOption"
@@ -42,9 +34,7 @@ const (
 	helperList        = "dbList"
 )
 
-// generate は db.go の内容を作る。import の名前と、局所の名前が避ける名前を決めるために、二度作る（基底と同じ。
-// plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の「import の名前」）: 一度目で import の集まりを知り、名前を文書の順で決め直してから、
-// その名前でもう一度作る。go/format で整形する。
+// generate は 2 パスで import 別名を正規化してから db.go を生成・整形する（GO_REQ2）。
 func (e *emitter) generate() (string, error) {
 	im := golang.NewImports(e.view, e.layout, false)
 	e.build(im)
@@ -65,20 +55,16 @@ func (e *emitter) generate() (string, error) {
 	return string(src), nil
 }
 
-// fileGen は db.go を一度作る間の状態。
 type fileGen struct {
 	e  *emitter
 	im *golang.Imports
 	b  strings.Builder
-	// imports は、このファイルが import するパッケージの名前。private は、このファイルの非公開の名前。
-	// どちらも、メソッドの引数の局所の名前が避ける（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ9（補助） の末尾）。
+	// imports / private はメソッド引数の局所名から除外する識別子（GOSQL_REQ9）。
 	imports, private map[string]bool
-	// used は、使った補助（末尾に、使ったものだけを出す）。
-	used map[string]bool
+	used             map[string]bool
 }
 
-// build は、db.go の本体（import より後ろ）を一通り作る。標準ライブラリと runtime の名前は、そのまま書く（import の名前を決め直した
-// 二度目でも、その名前は変わらない。plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の「import の名前」）。
+// build は db.go 本体を作る（標準ライブラリと runtime は 2 パス目でも別名不変のため固定名で書く: GO_REQ2）。
 func (e *emitter) build(im *golang.Imports) string {
 	f := &fileGen{e: e, im: im, imports: map[string]bool{}, private: map[string]bool{}, used: map[string]bool{}}
 	im.Add("context", "context")
@@ -103,7 +89,6 @@ func (e *emitter) build(im *golang.Imports) string {
 	f.printf("const Schema = `%s`\n\n", e.schema())
 	f.printf("// CreateTables は db に、@db.table の状態の表を作る（Schema を実行する）。すでにある表には触れない。\n")
 	if e.hasRefs() {
-		// 外部キー（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ2（表））: 効いていなければ、表を作らずにエラー
 		f.printf("%s", foreignKeysText)
 	} else {
 		f.printf("func CreateTables(ctx context.Context, db *sql.DB) error {\n\t_, err := db.ExecContext(ctx, Schema)\n\treturn err\n}\n\n")
@@ -125,8 +110,6 @@ func (e *emitter) build(im *golang.Imports) string {
 	return f.b.String()
 }
 
-// foreignKeysText は、Schema が外部キー（REFERENCES）を持つときの CreateTables の、コメントの二行目からの残り
-// （plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ2（表）、Requirement.GOSQL_REQ10（メソッドの形とコメント））。
 const foreignKeysText = `// Schema は外部キーを持つので、先に、db の接続で PRAGMA foreign_keys が効いているかを確かめ、効いていなければ、表を作らずにエラーを返す（接続ごとの設定なので、ドライバの DSN で効かせる）。
 func CreateTables(ctx context.Context, db *sql.DB) error {
 	var on bool
@@ -142,7 +125,6 @@ func CreateTables(ctx context.Context, db *sql.DB) error {
 
 `
 
-// connText は Querier と Conn（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8（トランザクション））。いつも出す。
 const connText = `// Querier は *sql.DB と *sql.Tx が共に持つ、文の実行。
 type Querier interface {
 	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
@@ -163,17 +145,14 @@ func Conn(ctx context.Context, db *sql.DB) Querier {
 
 func (f *fileGen) printf(format string, args ...any) { fmt.Fprintf(&f.b, format, args...) }
 
-// use は、補助 name を使ったことを覚えて、その名前を返す。
 func (f *fileGen) use(name string) string {
 	f.used[name] = true
 	return name
 }
 
-// goType は型 t の、このファイルでの Go の型。
 func (f *fileGen) goType(t ir.Type) string { return golang.GoType(t, f.im) }
 
-// col は、列 c の値一つを読み書きする式: 列のしまい方の補助で、Go の値の式 expr を包む。列のフィールドが省略可能なら、dbNullable を
-// 足す（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ9（補助））。scalar か核の型かでは、書き分けない。
+// col は列の格納補助と optional 時の dbNullable で値式を包む（GOSQL_REQ9）。
 func (f *fileGen) col(c *column, expr string) string {
 	f.used[c.store.helper] = true
 	if c.nullable {
@@ -182,8 +161,6 @@ func (f *fileGen) col(c *column, expr string) string {
 	return c.store.helper + "(" + expr + ")"
 }
 
-// reserved は、メソッドの引数の局所の名前が避ける名前（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ9（補助） の末尾）: 表のメソッドのレシーバ t、継ぎ目の
-// メソッドのレシーバ s、ctx、args、err、import するパッケージの名前、このファイルの非公開の名前。呼ぶたびに新しい集まりを返す。
 func (f *fileGen) reserved() map[string]bool {
 	out := map[string]bool{"t": true, "s": true, "ctx": true, "args": true, "err": true}
 	for n := range f.imports {
@@ -195,8 +172,7 @@ func (f *fileGen) reserved() map[string]bool {
 	return out
 }
 
-// unit は、型一つ（<状態>Table）と、そのメソッド（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ4（状態ごとの型）、Requirement.GOSQL_REQ10（メソッドの形とコメント））。メソッドの
-// 並びは、基底の単位と同じ: 形で決まる問い合わせ、形で決まる命令、read、効果。
+// unit は `<状態>Table` 型とメソッド群を生成する（GOSQL_REQ4 / GOSQL_REQ10）。
 func (f *fileGen) unit(u *unit) {
 	clause := "この単位では、すべて"
 	if len(u.missing) > 0 {
@@ -221,11 +197,10 @@ func (f *fileGen) unit(u *unit) {
 	f.printf("// New%s は db の表 %s の上の %s を返す。表は CreateTables が作る。\n", name, tbl, name)
 	f.printf("func New%s(db *sql.DB) %s { return %s{db: db} }\n\n", name, name, name)
 	if u.complete() {
-		// 基底のメソッドをすべて持つ型だけ（持たなければ、基底の New に渡す行がコンパイルできず、人が、埋め込んで書き足す）
+		// 全メソッドを満たす場合のみ var _ を出す（不足時は人が埋め込んで補う前提）
 		f.printf("var _ %s = %s{}\n\n", u.iface, name)
 	}
 
-	// 形で決まるメソッド（list）。状態の宣言の形から決まるもので、デコレータは要らない
 	f.printf("// IsEmpty は形で決まる問い合わせ: 表 %s に行が一つもなければ true。\n", tbl)
 	f.printf("func (t %s) IsEmpty(ctx context.Context) (bool, error) {\n\treturn %s(ctx, t.db, `SELECT COUNT(*) FROM %s`)\n}\n\n",
 		name, f.use(helperIsEmpty), tbl)
@@ -233,7 +208,7 @@ func (f *fileGen) unit(u *unit) {
 	f.printf("func (t %s) Get(ctx context.Context) ([]%s, error) {\n\treturn %s(ctx, t.db, %s,\n\t\t`SELECT %s FROM %s ORDER BY rowid`)\n}\n\n",
 		name, f.goType(ir.Ref(m.decl.Name)), f.use(helperList), m.scanName, columnList(m), tbl)
 	for _, op := range u.builtins {
-		// 表の状態は list なので、単位に現れる形で決まる命令は Post だけ（list の put と delete は、直には呼べない。STATE_REQ6）
+		// 表状態は list のため直接呼べる組み込み命令は Post のみ（STATE_REQ6）
 		params, results := golang.BuiltinSignature(u.table.state, op, f.im)
 		method := golang.BuiltinMethod(op)
 		f.printf("// %s は形で決まる命令: 表 %s に、引数 %s の行を足す。\n", method, tbl, ir.DirectEffectParam)
@@ -248,9 +223,7 @@ func (f *fileGen) unit(u *unit) {
 	}
 }
 
-// rowExec は、行を受け取るメソッド（@db.insert、@db.update、Post）の本体: 先に、行の値を列の形にして（できなければ、文を実行
-// しない）、文を dbExec で実行する。閉じる波括弧まで書く。
-// conflict が、例外の値の式（@db.conflict の例外）なら、dbExec の呼び出しを、dbConflict で包む: 一意の制約に当たったら、その例外を返す。
+// rowExec は行を受け取る INSERT / UPDATE / Post の実行本体を生成する。
 func (f *fileGen) rowExec(m *model, local, query, conflict string) {
 	f.printf("\targs, err := %s(%s)\n\tif err != nil {\n\t\treturn err\n\t}\n", m.argsName, local)
 	if conflict != "" {
@@ -260,13 +233,11 @@ func (f *fileGen) rowExec(m *model, local, query, conflict string) {
 	f.printf("\treturn %s(ctx, t.db,\n\t\t`%s`, args...)\n}\n\n", f.use(helperExec), query)
 }
 
-// insertSQL は、表 t に行を足す文（@db.insert の効果と、形で決まる Post が同じ文を使う）。
 func insertSQL(t *table) string {
 	return "INSERT INTO " + quote(t.name) + " (" + columnList(t.model) + ") VALUES (" + placeholders(len(t.model.cols)) + ")"
 }
 
-// updateSQL は、表 t の、キーが引数の行と同じ行を書き換える文。キーでない列を SET に、キーの列を WHERE に。プレースホルダの番号は、
-// 列の順（値は dbArgs<Model> の、列の順のまま渡す）。条件は、型によらず、いつも `"c" IS ?n`（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ7（列と引数の型））。
+// updateSQL は列順のプレースホルダと `"c" IS ?n` で UPDATE 文を組み立てる（GOSQL_REQ7）。
 func updateSQL(t *table) string {
 	var set, where []string
 	for i, c := range t.model.cols {
@@ -279,7 +250,6 @@ func updateSQL(t *table) string {
 	return "UPDATE " + quote(t.name) + " SET " + strings.Join(set, ", ") + " WHERE " + strings.Join(where, " AND ")
 }
 
-// placeholders は ?1, ?2, …, ?n。
 func placeholders(n int) string {
 	ps := make([]string, n)
 	for i := range ps {
@@ -288,8 +258,6 @@ func placeholders(n int) string {
 	return strings.Join(ps, ", ")
 }
 
-// where は、条件 conds の SQL（` WHERE "a" IS ?1 AND "b" IS ?2`。条件がなければ ""）と、文に渡す値の式（条件の順。`, dbText(a), …`）と、
-// コメントの `<条件>`（`"a" が引数 a と同じで、"b" が "x" と同じ`）。local は、引数の局所の名前。
 func (f *fileGen) where(conds []condition, local func(ir.OpParam) string) (sql, args, comment string) {
 	var clauses, texts []string
 	for i, c := range conds {
@@ -308,8 +276,7 @@ func (f *fileGen) where(conds []condition, local func(ir.OpParam) string) (sql, 
 	return sql, args, strings.Join(texts, "で、")
 }
 
-// read は、@db.find か @db.list を付けた read のメソッド（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ5（read の中身）、Requirement.GOSQL_REQ10（メソッドの形とコメント））。
-// 名前と形は、基底のメソッドのまま（golang.MethodName、golang.ReadSignature）。
+// read は @db.find / @db.list のメソッドを生成する（GOSQL_REQ5 / GOSQL_REQ10）。
 func (f *fileGen) read(u *unit, r *read) {
 	decl, m, tbl := r.decl, r.table.model, quote(r.table.name)
 	reserved := f.reserved()
@@ -351,8 +318,7 @@ func (f *fileGen) read(u *unit, r *read) {
 	f.printf("\treturn %s(ctx, t.db, %s,\n\t\t`SELECT %s FROM %s%s%s`%s)\n}\n\n", helper, m.scanName, columnList(m), tbl, where, order, args)
 }
 
-// effect は、効果のデコレータを付けた効果のメソッド（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ6（効果の中身）、Requirement.GOSQL_REQ10（メソッドの形とコメント））。
-// 名前と形は、基底のメソッドのまま（golang.MethodName、golang.EffectSignature）。
+// effect は @db.insert / @db.update / @db.delete のメソッドを生成する（GOSQL_REQ6 / GOSQL_REQ10）。
 func (f *fileGen) effect(u *unit, x *effect) {
 	decl, tbl := x.decl, quote(x.table.name)
 	reserved := f.reserved()
@@ -360,7 +326,6 @@ func (f *fileGen) effect(u *unit, x *effect) {
 	local := func(p ir.OpParam) string { return golang.LocalName(p.Name, reserved) }
 	name := golang.MethodName(decl.Name)
 	head := "// " + name + " は効果 " + decl.Name + "（@" + x.kind
-	// @db.conflict を付けた効果は、効果の句の後ろに、例外を返すことを言う一文を足し、文の実行を dbConflict で包む
 	open, conflict := "", ""
 	if x.conflict != "" {
 		head += "、@" + decoratorConflict
@@ -368,7 +333,6 @@ func (f *fileGen) effect(u *unit, x *effect) {
 		conflict = f.goType(ir.Ref(x.conflict)) + "{}"
 	}
 	head += "）: "
-	// 行の遷移を持つ効果は、効果の句の後ろに、確かめないことを言う一文を足す（SQL は変わらない）
 	if row := golang.RowDisplay(decl); row != "" {
 		if narrowed := golang.NarrowedParamsDisplay(decl); narrowed != "" {
 			row = narrowed + "、" + row
@@ -390,9 +354,7 @@ func (f *fileGen) effect(u *unit, x *effect) {
 	}
 }
 
-// locals は、補助と継ぎ目のメソッドの中の局所の名前 names を、このファイルが import するパッケージの名前と当たれば、当たらなくなるまで
-// 末尾に _ を足したもの（その名前のパッケージの型を、本体が書けなくなるのを防ぐ。相乗りのファイルは、自分の局所の名前の方を変える。
-// plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の「import の名前」）。
+// locals は import 名と衝突しない局所変数名を返す（相乗り側が自身の局所名を変える: GO_REQ2）。
 func (f *fileGen) locals(names ...string) []string {
 	out := make([]string, len(names))
 	for i, n := range names {
@@ -404,10 +366,7 @@ func (f *fileGen) locals(names ...string) []string {
 	return out
 }
 
-// seams は DbSeams: @db.transaction の継ぎ目の実装（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8（トランザクション））。メソッドは、基底の Seams の
-// メソッドのうち、このトランスパイラが宣言した継ぎ目のもの。並びも、名前と形（golang.SeamSignature）も、基底のまま。
-// op のデコレータの分なので、op の中身は決めない: 本体は、受け取った引数を、そのまま body に渡し、body の戻り値を、そのまま返す。
-// 形は、戻り値の有無の二つだけで、op の引数と戻り値の型のほかに、変わるところはない。
+// seams は @db.transaction 用の DbSeams 型と継ぎ目メソッドを生成する（GOSQL_REQ8）。
 func (f *fileGen) seams() {
 	f.printf("// DbSeams は、@db.transaction の継ぎ目（Seams のメソッドのうち、このデコレータの分）の、db の上の実装。New の引数 seams に渡す。\n")
 	f.printf("// トランザクションに入るのは、中身が、受け取った ctx で、同じ db に、Conn を通してすること（このファイルの型のメソッドは、どれもそう）。\n")
@@ -415,7 +374,7 @@ func (f *fileGen) seams() {
 	f.printf("// NewDbSeams は db の上の DbSeams を返す。状態の単位の実装（New<状態>Table）に渡したのと同じ db を渡す。\n")
 	f.printf("func NewDbSeams(db *sql.DB) DbSeams { return DbSeams{db: db} }\n\n")
 	if f.e.allSeams {
-		// 基底の Seams のメソッドが、すべて、このトランスパイラのもの（そうでなければ、人が、それぞれの型を一つの構造体に埋め込む）
+		// 全継ぎ目が go-sqlite 担当の場合のみ var _ Seams を出す
 		f.printf("var _ Seams = DbSeams{}\n\n")
 	}
 	transaction := f.use(helperTransaction)
@@ -424,8 +383,7 @@ func (f *fileGen) seams() {
 		if op == nil {
 			continue
 		}
-		// 本体が、戻り値の型を書く（関数リテラル）ので、このメソッドの局所の名前（レシーバ s、ctx、err、body）は、import する
-		// パッケージの名前を避ける: 当たれば、当たらなくなるまで末尾に _（引数の局所の名前とも当たらないように）
+		// 本体クロージャが戻り値型を書くため s / ctx / err / body も import 名を避ける
 		reserved := f.reserved()
 		params, results := golang.SeamSignature(op, f.im, reserved)
 		taken := map[string]bool{}
@@ -446,7 +404,6 @@ func (f *fileGen) seams() {
 		base := golang.SeamBodyParam(op, reserved)
 		body := pick(base)
 		call = append([]string{ctx}, call...)
-		// 基底の形（golang.SeamSignature）の ctx と body を、このメソッドの局所の名前に（当たる名前がなければ、基底の形のまま）
 		params = ctx + strings.TrimPrefix(params, "ctx")
 		if i := strings.LastIndex(params, ", "+base+" func("); i >= 0 && body != base {
 			params = params[:i] + ", " + body + params[i+len(", "+base):]
@@ -463,8 +420,7 @@ func (f *fileGen) seams() {
 	}
 }
 
-// argsFunc は dbArgs<Model>: model を、列の順の値にする（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ9（補助））。フィールドごとに、しまい方の補助の
-// 呼び出し一つ。省略可能なフィールドは、dbNullable を足す。
+// argsFunc は dbArgs<Model> を生成する（GOSQL_REQ9）。
 func (f *fileGen) argsFunc(m *model) {
 	row := f.locals("row")[0]
 	typ := f.goType(ir.Ref(m.decl.Name))
@@ -476,8 +432,7 @@ func (f *fileGen) argsFunc(m *model) {
 	f.printf("func %s(%s %s) ([]any, error) {\n\treturn %s(%s)\n}\n\n", m.argsName, row, typ, f.use(helperArgs), strings.Join(values, ", "))
 }
 
-// scanFunc は dbScan<Model>: 列の順の値を model に読む（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ9（補助））。フィールドごとに、しまい方の補助の
-// 呼び出し一つ。省略可能なフィールドは、dbNullable を足す。
+// scanFunc は dbScan<Model> を生成する（GOSQL_REQ9）。
 func (f *fileGen) scanFunc(m *model) {
 	names := f.locals("r", "row", "err")
 	r, row, err := names[0], names[1], names[2]

@@ -8,10 +8,6 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、コメントのテキスト。文の持ち主は、plugins/rust/spec/rust.hozo の Requirement.RUST_REQ14 の表（決定 RUST_ADR11）。
-
-// comment は text の行ごとに、字下げ indent と、印 mark（`///`、`//!`）と、空白を付ける（空の行は、印だけ）。末尾に改行を一つ付ける。
-// text が空なら ""。
 func comment(mark, text, indent string) string {
 	if text == "" {
 		return ""
@@ -28,10 +24,8 @@ func comment(mark, text, indent string) string {
 	return b.String()
 }
 
-// doc は、宣言のコメント（`///`）。
 func doc(text, indent string) string { return comment("///", text, indent) }
 
-// body は説明の全文（description.body）。なければ ""。
 func body(d *ir.Doc) string {
 	if d == nil {
 		return ""
@@ -39,8 +33,7 @@ func body(d *ir.Doc) string {
 	return strings.TrimSpace(d.Body)
 }
 
-// wa は「<名前> は<説明>」の形にする。説明が ASCII の文字で始まるなら、「は」の後ろに空白を一つ置く
-// （`/// find_user は email からユーザーを引く`）。
+// wa は「<name> は<description>」を作る（description が ASCII 開始なら空白を挟む）。
 func wa(name, description string) string {
 	if description != "" && description[0] < 0x80 && description[0] != ' ' {
 		return name + " は " + description
@@ -48,7 +41,6 @@ func wa(name, description string) string {
 	return name + " は" + description
 }
 
-// describe は「<名前> は<説明>」。説明がなければ「<名前> は<fallback>」（fallback は `model type.User。` のような、説明がないときの文）。
 func describe(name string, d *ir.Doc, fallback string) string {
 	if b := body(d); b != "" {
 		return wa(name, b)
@@ -56,9 +48,7 @@ func describe(name string, d *ir.Doc, fallback string) string {
 	return wa(name, fallback)
 }
 
-// opComment は、op のコメントのテキスト（Requirement.RUST_REQ14 の「op のコメント」）: 一行目は「<メソッド名> は<説明>」。説明がなければ
-// 「<メソッド名> は op <FQN>。」。`引数:` の段は、@param があるときだけ。Throws / Reads / Effects の行は、Op.signature の、それぞれが
-// 空でないときだけ。説明の段と次の段の間は、空の行で空ける。
+// opComment は op の doc コメント（説明・引数・Throws / Reads / Effects）を組み立てる（RUST_REQ14）。
 func opComment(o *ir.Op) string {
 	sections := []string{describe(rustlang.Ident(short(o.Name)), o.Description, "op "+o.Name+"。")}
 	if o.Description != nil && len(o.Description.Params) > 0 {
@@ -89,8 +79,6 @@ func opComment(o *ir.Op) string {
 	return strings.Join(sections, "\n\n")
 }
 
-// typeDisplay は、コメントの中の型の書き方（Requirement.RUST_REQ14 の「型の表示」）: 核の型は名前、ref は FQN、optional(T) は `T?`、
-// array(T) は `T[]`、case はその of。
 func typeDisplay(t ir.Type) string {
 	switch x := t.(type) {
 	case ir.CoreType:
@@ -111,8 +99,6 @@ func typeDisplay(t ir.Type) string {
 	return ""
 }
 
-// narrowedParams は、コメントの中の、絞り込んだ引数の書き方（Requirement.RUST_REQ14 の「絞り込んだ引数の表示」）: 効果の引数のうち、
-// 型が case のものを、宣言の順に、「、」でつなぐ。一つは `<仕様の引数名> on <分類の FQN>.<ケース名>`（いくつかのケースは " | " でつなぐ）。
 func narrowedParams(x *ir.Effect) string {
 	var parts []string
 	for _, p := range x.Params {
@@ -129,5 +115,4 @@ func narrowedParams(x *ir.Effect) string {
 	return strings.Join(parts, "、")
 }
 
-// joinJa は名前を「、」でつなぐ。
 func joinJa(names []string) string { return strings.Join(names, "、") }

@@ -1,0 +1,12 @@
+# shared/ の下に .hozo はない → CFG_REQ24
+# ERROR: CFG_REQ24
+[hozo]
+sources     = ["a.hozo"]
+plugin_dirs = ["plugins"]
+imports     = ["shared/*.hozo"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/a"
+

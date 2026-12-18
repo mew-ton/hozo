@@ -31,7 +31,7 @@ func (requirements) VALID_REQ5(t *testing.T) { rejects(t, "VALID_REQ5") }
 func (requirements) VALID_REQ6(t *testing.T) { rejects(t, "VALID_REQ6") }
 
 // diagnosticFixtures は、断られる入力（testdata/<名前>/。その要求だけに反した仕様）と、そのエラーコード。期待は、診断のゴールデン
-// testdata/<名前>/expected/errors.txt。入力の名前の数字は、前の ID の番号（plugins/valid/docs/plugin-valid.md「前の ID」）。
+// testdata/<名前>/expected/errors.txt。入力の名前の数字は、前の ID の番号（plugins/valid/spec/requirements.hozo「前の ID」）。
 var diagnosticFixtures = []struct{ name, code string }{
 	{"valid1", CodeTarget},   // 制約が、付けた先に合わない
 	{"valid2", CodeArgument}, // 制約の引数が、足りないか、先に合わない
@@ -51,7 +51,7 @@ func requirementsSpec(t *testing.T) *ir.Spec {
 }
 
 // TestErrorCodes は、語彙のプラグイン valid が返すエラーコードが、仕様（plugins/valid/spec/requirements.hozo）の、デコレータ error の付いた例外が
-// 指す要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを
+// 指す要求のコードと、ちょうど同じであること（plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）: 仕様にないコードを
 // 返さず、仕様の例外のどれもが、入力（diagnosticFixtures）を一つ持つ。valid の例外は、どれも、失敗にする重さ。
 // valid では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
 func TestErrorCodes(t *testing.T) {

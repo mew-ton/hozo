@@ -1,4 +1,4 @@
-// RES_REQ11（main/docs/resolve.md「名前空間の併合と重複」）: 二つの組の、どの種類の宣言も、比べる。
+// RES_REQ11（main/spec/resolve.hozo「名前空間の併合と重複」）: 二つの組の、どの種類の宣言も、比べる。
 // 三つが当たれば、後の二つが、それぞれ一度ずつ
 namespace a {
   // 型の位置の名前の組

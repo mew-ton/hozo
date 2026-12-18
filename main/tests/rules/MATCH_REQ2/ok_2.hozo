@@ -1,4 +1,4 @@
-// MATCH_REQ2（main/docs/check.md「classify / match」）: 標準の分類のケースは、list が Empty / HasItems、nullable が None / Some。
+// MATCH_REQ2（main/spec/check.hozo「classify / match」）: 標準の分類のケースは、list が Empty / HasItems、nullable が None / Some。
 // 状態の分類は値の分類と同じ（すべてのケースを名前で並べるか、最後の else のアームが残りを受ける）
 namespace a {
   state carts: list<string>;

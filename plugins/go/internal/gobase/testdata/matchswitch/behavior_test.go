@@ -1,4 +1,4 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: 述語で決まる分類の判定
+// 生成したコードの振る舞いのテスト（CONTRIBUTING.md「単体テスト」の `plugins/go`）: 述語で決まる分類の判定
 // （plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「分類」）と、それで分ける配線、型で決まる分類の「分類の誤りの枝」（同「match」）。
 // plugins/go の TestBehavior が、生成したコードのモジュールのルートに置いて走らせる。
 package behavior
@@ -560,7 +560,7 @@ func TestNarrowedStateInBlockArm(t *testing.T) {
 		t.Errorf("MemoMail(Mailable) = %q, %v", got, err)
 	}
 	if !reflect.DeepEqual(l.shown, []string{"sent m@example.com"}) || m.reads != 1 {
-		t.Errorf("shown = %v、状態を読んだ回数 = %d（枝の頭で一度。決定 GO_ADR88）", l.shown, m.reads)
+		t.Errorf("shown = %v、状態を読んだ回数 = %d（枝の頭で一度。決定 GO_ADR23）", l.shown, m.reads)
 	}
 	kept := "kept:x"
 	m.value = &kept
@@ -705,7 +705,7 @@ func newOpsWithBoxes(l *leaves, draft, ticket *box) app.Ops {
 }
 
 // アームの中の、絞り込んだ状態の値は、枝の頭で一度読んだ値: アームの中の効果が状態を消しても、後ろの文は、読み直さない
-// （決定 GO_ADR88。Rust の基底の入力 predicates の、同じ仕様の sendDraft と、同じ結果）
+// （決定 GO_ADR23。Rust の基底の入力 predicates の、同じ仕様の sendDraft と、同じ結果）
 func TestNarrowedStateIsReadOnceInArm(t *testing.T) {
 	ctx := context.Background()
 	mail := "m@example.com"
@@ -742,7 +742,7 @@ func TestSubjectStateIsNotReadAgainInBlockArm(t *testing.T) {
 	}
 }
 
-// 絞り込んだ対象を、絞り込む前の型の分類で、もう一度分ける（決定 GO_ADR89）。一つの文が、絞り込んだ並びを二度使う
+// 絞り込んだ対象を、絞り込む前の型の分類で、もう一度分ける（決定 GO_ADR23）。一つの文が、絞り込んだ並びを二度使う
 func TestClassifyNarrowedSubjectAgain(t *testing.T) {
 	ctx := context.Background()
 	o := newOpsWithBoxes(&leaves{}, &box{}, &box{})
@@ -781,7 +781,7 @@ func (d *emptyDraft) ClearDraft(context.Context) error    { d.cleared = true; re
 
 // 述語が、絞り込んだ型に、値の形で当たらない値に、そのケースを返したら、アームの頭で、Go の実行時の例外（panic）で止まる。
 // error では返らず、アームの本体の効果（clearDraft）は、動かない（plugins/language/spec/language.hozo の約束
-// language.contracts.Base.PredicateMismatch。決定 LANG_ADR145、GO_ADR92）
+// language.contracts.Base.PredicateMismatch。決定 LANG_ADR102、GO_ADR23）
 func TestPredicateMismatchPanics(t *testing.T) {
 	draft := &emptyDraft{}
 	o := app.New(&leaves{}, stage{}, nil, nil, nil, draft, &box{}, nil, liar{}, &checkout{}, addresses{}, &contacts{}, counts{}, deeps{}, lengths{}, manys{}, maybeManys{}, optsCases{}, replies{}, sizes{}, stocks{})

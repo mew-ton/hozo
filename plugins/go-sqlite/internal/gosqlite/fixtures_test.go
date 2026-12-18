@@ -20,7 +20,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは、統合テストの入力と、ゴールデンの比べ方（docs/testing.md「プラグインの統合テスト」の `plugins/go-sqlite`）。
+// このファイルは、統合テストの入力と、ゴールデンの比べ方（CONTRIBUTING.md「プラグインの統合テスト」の `plugins/go-sqlite`）。
 //
 // 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。このパッケージは、.hozo を自分では解析しない:
 // 本体の、テストの補助（main/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（loadViews）。
@@ -94,7 +94,7 @@ func writeFile(t *testing.T, path, content string) {
 }
 
 // loadViews は、入力 name（testdata/<name>/ の hozo.toml と .hozo）を解析して、hozoc がトランスパイラに渡すのと同じ View の列（単位の順、
-// その中は名前空間の辞書順）を返す（docs/testing.md「プラグインの統合テスト」）。プラグインは、リポジトリの plugins/ から探す。
+// その中は名前空間の辞書順）を返す（CONTRIBUTING.md「プラグインの統合テスト」）。プラグインは、リポジトリの plugins/ から探す。
 func loadViews(t *testing.T, name string) []*ir.View {
 	t.Helper()
 	return hozotest.Views(t, filepath.Join("testdata", name), hozotest.Options{PluginDirs: []string{filepath.Join(repoRoot(t), "plugins")}})
@@ -118,7 +118,7 @@ func ours(t *testing.T, views []*ir.View) []*ir.View {
 	return out
 }
 
-// request は、hozoc が go-sqlite に送る emit の要求（plugins/language/docs/plugin-protocol.md「emit」）。
+// request は、hozoc が go-sqlite に送る emit の要求（plugins/language/spec/plugin-protocol.hozo「emit」）。
 func request(view *ir.View) *sdk.TranspileRequest {
 	return &sdk.TranspileRequest{Protocol: ir.Version, Transpiler: TranspilerName, View: view}
 }
@@ -373,7 +373,7 @@ func basePlugin(t *testing.T) string {
 }
 
 // baseFiles は、views のすべての出力の、基底 go のファイル（パス → 内容）。基底のプラグインを、hozoc と同じ約束
-// （標準入力に要求、標準出力に応答。plugins/language/docs/plugin-protocol.md「起動」）で、View ごとに起動する。
+// （標準入力に要求、標準出力に応答。plugins/language/spec/plugin-protocol.hozo「起動」）で、View ごとに起動する。
 func baseFiles(t *testing.T, root string, views []*ir.View) map[string]string {
 	t.Helper()
 	bin := basePlugin(t)
@@ -432,7 +432,7 @@ func vet(t *testing.T, root, name string, files map[string]string) {
 }
 
 // noModule は、views の写しで、どの出力の設定も、基底へのオプション module を持たないもの（基底が GO_REQ22 を返す設定。
-// plugins/go/docs/plugin-go.md「診断」）。
+// plugins/go/spec/go.hozo）。
 func noModule(views []*ir.View) []*ir.View {
 	strip := func(c ir.NamespaceConfig) ir.NamespaceConfig {
 		options := ir.TranspilerOptions{}

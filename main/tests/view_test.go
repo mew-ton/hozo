@@ -24,7 +24,7 @@ import (
 const viewCorpus = "corpus/view"
 
 // entryDecorator はテスト用の印のデコレータ（main/tests/corpus/view/t.hozo）。SDK の plugin.OpsWith が、このデコレータの付いた、
-// 単位の対象の op を返すことを確かめるのに使う（相乗りが自分の対象を探す道具。plugins/language/docs/plugin-protocol.md「選択をなくしたこと」）。
+// 単位の対象の op を返すことを確かめるのに使う（相乗りが自分の対象を探す道具。plugins/language/spec/plugin-protocol.hozo「選択をなくしたこと」）。
 const entryDecorator = "t.entry"
 
 // loadViewCorpus はコーパスを main/internal/project で解析し、web から見た View を返す。error があれば失敗。
@@ -61,24 +61,24 @@ func viewsOf(p *project.Project) map[string]*ir.View {
 }
 
 // TestViewFromEntry は、main/tests/corpus/view（起点は @t.entry の付いた web の op）から hozoc が作る View
-// （plugins/language/docs/ir.md「その名前空間から見た IR」）が文書の要求どおりであることを確かめる。
+// （plugins/language/spec/ir-spec.hozo「その名前空間から見た IR」）が文書の要求どおりであることを確かめる。
 // 全体はゴールデン main/tests/corpus/view/testdata/expected/view.web.json と比べ（-update で更新）、
 // 要求ごとの期待値はサブテスト（名前はその要求の文書の見出し）で明示する。
 func TestViewFromEntry(t *testing.T) {
 	p, v := loadViewCorpus(t)
 	prog := &v.Program
 
-	t.Run("plugins/language/docs/packages.md sdk/OpsWith", func(t *testing.T) {
+	t.Run("plugins/language/go/sdk OpsWith", func(t *testing.T) {
 		// viewer の op のうち @t.entry が付いたもの。配線（openUser）と、ignores を持つ void の配線（signOut）
 		expect(t, "@t.entry の付いた op", entryOps(v), []string{"web.openUser", "web.signOut"})
-		// SDK の OpsWith（plugins/language/docs/packages.md「`plugins/language/go/plugin` と `plugins/language/go/sdk`（外へ出す）」）も同じものを返す。相乗りは、これで自分の対象を探す
+		// SDK の OpsWith（plugins/language/go/sdk）も同じものを返す。相乗りは、これで自分の対象を探す
 		expect(t, "plugin.OpsWith", sdk.OpsWith(v, entryDecorator), []string{"web.openUser", "web.signOut"})
 	})
 
 	t.Run("golden", func(t *testing.T) {
 		got := marshalView(t, v)
 		compareGolden(t, filepath.Join(goldenDir("view"), "view.web.json"), got)
-		// plugins/language/docs/ir.md「JSON」: 同じ入力から同じバイト列。読み戻して書いても同じになる
+		// plugins/language/spec/ir-spec.hozo「JSON」: 同じ入力から同じバイト列。読み戻して書いても同じになる
 		var back ir.View
 		if err := ir.Unmarshal(got, &back); err != nil {
 			t.Fatalf("View の JSON を読み戻せない: %v", err)
@@ -96,7 +96,7 @@ func TestViewFromEntry(t *testing.T) {
 		// files は、単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル。web の単位は in を省いているので、
 		// 読み込んだすべてのファイル（ユーザーのファイルを辞書順に、その後に語彙のファイルを辞書順に）
 		expect(t, "files", v.Files, []string{"api.hozo", "t.hozo", "web.hozo",
-			"hozo:plugin/browser/spec/browser.hozo", "hozo:plugin/db/spec/db.hozo", "hozo:plugin/design/spec/adr.hozo", "hozo:plugin/design/spec/prd.hozo", "hozo:plugin/fs/spec/fs.hozo", "hozo:plugin/http/spec/http.hozo"})
+			"hozo:plugin/browser/spec/browser.hozo", "hozo:plugin/db/spec/db.hozo", "hozo:plugin/design/spec/adr.hozo", "hozo:plugin/design/spec/prd.hozo", "hozo:plugin/design/spec/spec.hozo", "hozo:plugin/fs/spec/fs.hozo", "hozo:plugin/http/spec/http.hozo"})
 		expect(t, "InUnit（viewer の宣言で、span.file が files にある）", []bool{v.InUnit("web.openUser"), v.InUnit("api.getUser"), v.InUnit("web.nope")}, []bool{true, false, false})
 		// namespaces は出力のあるすべての名前空間（viewer を含む）。値は、その名前空間を出力する単位ごとの設定。
 		// t はどの単位の対象でもないので入らない。page は、web が使う語彙の型（browser.page.Route）の置き場の単位が出力する
@@ -127,14 +127,14 @@ func TestViewFromEntry(t *testing.T) {
 		}
 		// グローバルが先頭、ユーザーのファイル（api.hozo、t.hozo、web.hozo）の順、その後に語彙のファイルの、パスの辞書順
 		// （設定の vocabularies で読んだ、語彙のプラグインの hozo:plugin/<プラグインの名前>/…）
-		expect(t, "名前空間の順", names, []string{"", "api", "t", "web", "browser", "browser.page", "db", "db.contracts", "adr", "prd", "prd.actor", "prd.usecase", "prd.business", "prd.contracts", "fs", "http", "http.contracts"})
-		// nullable<api.Token>: 空になりうることは形が持ち、要素の型は optional にならない（plugins/language/docs/ir.md「state / exception / effect」）
+		expect(t, "名前空間の順", names, []string{"", "api", "t", "web", "browser", "browser.page", "db", "db.contracts", "adr", "prd", "prd.actor", "prd.usecase", "prd.business", "prd.contracts", "spec", "fs", "http", "http.contracts"})
+		// nullable<api.Token>: 空になりうることは形が持ち、要素の型は optional にならない（plugins/language/spec/ir-spec.hozo「state / exception / effect」）
 		expect(t, "web.token の要素（別の名前空間の scalar は FQN）", typeStr(ir.Must[ir.State](declOf(t, prog, "web.token")).Element), "api.Token")
 		expect(t, "web.location の要素（語彙の型は FQN）", typeStr(ir.Must[ir.State](declOf(t, prog, "web.location")).Element), "browser.page.Route")
 		expect(t, "fetchUser が呼ぶ op（修飾なしの参照も FQN）", renderBody(opOf(t, prog, "web.openUser").Body)[0], "val user = web.fetchUser(q: {id: id})")
 		expect(t, "web.goLogin の宛先（状態は FQN）", ir.Must[ir.Effect](declOf(t, prog, "web.goLogin")).Target, ir.EffectTarget(ir.BuiltinTarget{State: "web.location", Operation: ir.OpPut}))
 		expect(t, "web.goLogin が書き込む状態", ir.Must[ir.Effect](declOf(t, prog, "web.goLogin")).Writes, []string{"web.location"})
-		// 空にするのは delete（決定 LANG_ADR388）
+		// 空にするのは delete（決定 LANG_ADR195）
 		expect(t, "web.removeToken の宛先", ir.Must[ir.Effect](declOf(t, prog, "web.removeToken")).Target, ir.EffectTarget(ir.BuiltinTarget{State: "web.token", Operation: ir.OpDelete}))
 		// 複数回の `namespace web { }` は一つの Namespace。二つ目のブロックの宣言（LoginForm、login）は一つ目の末尾に続く
 		expect(t, "web は一つの Namespace", countNamespaces(prog, "web"), 1)
@@ -146,7 +146,7 @@ func TestViewFromEntry(t *testing.T) {
 		expect(t, "api.getUser の Span.file（hozo.toml からの相対パス）", opOf(t, prog, "api.getUser").Span.File, "api.hozo")
 		expect(t, "web.openUser の Span.file", opOf(t, prog, "web.openUser").Span.File, "web.hozo")
 		expect(t, "browser.page.Route の Span.file（プラグインの語彙）", ir.Base(declOf(t, prog, "browser.page.Route")).Span.File, "hozo:plugin/browser/spec/browser.hozo")
-		// 宣言の位置はデコレータから（main/docs/grammar.md「ファイルと宣言」の Decl = [DocComment] {Decorator} Declaration。DocComment は含まない）
+		// 宣言の位置はデコレータから（main/spec/grammar.hozo「ファイルと宣言」の Decl = [DocComment] {Decorator} Declaration。DocComment は含まない）
 		expect(t, "web.openUser の Span の行は最初のデコレータの行", int(opOf(t, prog, "web.openUser").Span.Start.Line), lineOf(t, "web.hozo", "@t.entry"))
 		expect(t, "web.greet の Span の行は op の行", int(opOf(t, prog, "web.greet").Span.Start.Line), lineOf(t, "web.hozo", "fn greet("))
 		expect(t, "位置は 1 始まり", int(opOf(t, prog, "web.openUser").Span.Start.Col), 3)
@@ -172,10 +172,10 @@ func TestViewFromEntry(t *testing.T) {
 			See:    []string{"api.getUser"},
 		})
 		expect(t, "api.getUser の @see", opOf(t, prog, "api.getUser").Description.See, []string{"api.PublicUser"})
-		// main/docs/check.md「名前空間」DOC_REQ1、決定 LANG_ADR177: external なデコレータの例外（Signature.exceptions にはない）も @throws に書ける
+		// main/spec/check.hozo「名前空間」DOC_REQ1、決定 LANG_ADR272: external なデコレータの例外（Signature.exceptions にはない）も @throws に書ける
 		expect(t, "api.getUser の @throws（external の Timeout を含む）", opOf(t, prog, "api.getUser").Description.Throws, []ir.DocThrows{
 			{Exception: "api.NotFound", Text: "識別子のユーザーがいない"},
-			{Exception: "api.Timeout", Text: "応答が返らない（external の例外も @throws に書ける。main/docs/check.md DOC_REQ1）"},
+			{Exception: "api.Timeout", Text: "応答が返らない（external の例外も @throws に書ける。main/spec/check.hozo DOC_REQ1）"},
 		})
 		expect(t, "フィールドの説明", docOf(fieldOf(t, prog, "api.User", "secret").Description), "表に出さない")
 		expect(t, "ユニオンのアームの説明", docOf(ir.Must[ir.Union](declOf(t, prog, "web.UserPage")).Arms[0].Description), "表示できる")
@@ -286,7 +286,7 @@ func TestViewFromEntry(t *testing.T) {
 			}
 			return out
 		}
-		// 値の分類と op の分類のアームは、いつも case(C, Ks, B)（main/docs/types.md「アームの中の対象の型」の 3）
+		// 値の分類と op の分類のアームは、いつも case(C, Ks, B)（main/spec/types.hozo「アームの中の対象の型」の 3）
 		expect(t, "as のケースのアームでは、対象は、書いた型を、そのケースに絞り込んだ型", narrowed(arms("api.currentName")[0].Narrowed), []string{"api.User on api.Lookup.Found"})
 		expect(t, "値がない側の残りのケースを受ける else のアームは、もとの型が外のまま", narrowed(arms("api.currentName")[1].Narrowed), []string{"api.User? on api.Lookup.Missing"})
 		expect(t, "by nullable の Some だけのアームで T", narrowed(arms("api.tokenOrNone")[0].Narrowed), []string{"api.Token"})
@@ -346,7 +346,7 @@ func TestViewFromEntry(t *testing.T) {
 		expect(t, "web.goLogin の params は []", len(ir.Must[ir.Effect](declOf(t, prog, "web.goLogin")).Params), 0)
 		// read: 引数、結果の型、宛先の状態。付けたデコレータ（対象 read）と、何度も付けた @repeatable の適用（書かれた順）
 		read := ir.Must[ir.Read](declOf(t, prog, "api.userById"))
-		expect(t, "api.userById の params / returns / state", []string{strings.Join(renderOpParams(read.Params), ", "), typeStr(read.Returns), read.State},
+		expect(t, "api.userById の params / returns / state", []string{strings.Join(renderOpParams(read.Params), ", "), typeStr(read.Returns), ir.Val(read.State)},
 			[]string{"id: api.UserId", "api.User?", "api.users"})
 		expect(t, "api.userById の decorators", renderApplications(read.Decorators), []string{"@db.find"})
 		expect(t, "api.sessionsOf の decorators", renderApplications(ir.Base(declOf(t, prog, "api.sessionsOf")).Decorators), []string{
@@ -428,13 +428,13 @@ func TestViewFromEntry(t *testing.T) {
 	})
 
 	t.Run("ir.md classify/閉じた分類", func(t *testing.T) {
-		// 二つに分かれる分類も、両側がケース（main/docs/check.md「閉じた分類」）
+		// 二つに分かれる分類も、両側がケース（main/spec/check.hozo「閉じた分類」）
 		c := ir.Must[ir.Classify](declOf(t, prog, "web.Verified"))
 		expect(t, "二つに分かれる分類の cases", caseNames(c), []string{"Verified", "Unverified"})
 		expect(t, "二つに分かれる分類の subject", c.Subject, ir.ClassifySubject(ir.TypeSubject{Type: ir.Ref("api.PublicUser")}))
 		k := ir.Must[ir.Classify](declOf(t, prog, "web.UserKind"))
 		expect(t, "classify の cases", caseNames(k), []string{"Admin", "Member"})
-		// 残りのケースを書かない分類も、型で決まる（main/docs/check.md「ケースの判定」）
+		// 残りのケースを書かない分類も、型で決まる（main/spec/check.hozo「ケースの判定」）
 		a := ir.Must[ir.Classify](declOf(t, prog, "api.Arrival"))
 		expect(t, "Arrival の cases と decidedBy", []any{caseNames(a), a.DecidedBy}, []any{[]string{"Arrived"}, ir.DecidedType})
 	})
@@ -455,7 +455,7 @@ func TestViewFromEntry(t *testing.T) {
 		s := armsOf("api.standingName")
 		expect(t, "standingName のアーム", []any{s[0].Cases, s[0].Else, s[1].Cases, s[1].Else},
 			[]any{[]string{"Closed"}, false, []string{"Fresh", "Active", "Idle", "Dormant"}, true})
-		// 受けるケースが二つ以上の else のアームは、受けるケースに絞り込んだ型で、もとの型は変えない（main/docs/types.md「アームの中の対象の型」の 3.1）
+		// 受けるケースが二つ以上の else のアームは、受けるケースに絞り込んだ型で、もとの型は変えない（main/spec/types.hozo「アームの中の対象の型」の 3.1）
 		expect(t, "standingName の else のアームの narrowed", narrowed(s[1]), []string{"api.User on api.Standing.Fresh | api.Standing.Active | api.Standing.Idle | api.Standing.Dormant"})
 		expect(t, "standingName の本体", renderBody(opOf(t, prog, "api.standingName").Body), []string{
 			"return match (user by api.Standing) { Closed => throw api.NotFound; else(Fresh, Active, Idle, Dormant) => api.nameOf(user: user) }",
@@ -514,7 +514,7 @@ func TestViewFromEntry(t *testing.T) {
 	})
 
 	t.Run("ir.md 正規化/リテラル", func(t *testing.T) {
-		// フィールドの既定値は書けない（main/docs/grammar.md「model」）ので、リテラルはデコレータの引数で確かめる
+		// フィールドの既定値は書けない（main/spec/grammar.hozo「model」）ので、リテラルはデコレータの引数で確かめる
 		expect(t, "Query に付けたデコレータの引数（int、duration はナノ秒、boolean）", renderApplications(ir.Base(declOf(t, prog, "web.Query")).Decorators), []string{
 			"@web.limits(page: 1, timeout: 30000000000ns, strict: false)",
 		})
@@ -875,7 +875,7 @@ func TestViewFromEntry(t *testing.T) {
 // stateCorpus は main/tests/corpus/state（その README.md に見出し → 構文の対応がある）。
 const stateCorpus = "corpus/state"
 
-// TestStateCorpusIR は、状態を分類で表す決定（決定 LANG_ADR387〜LANG_ADR391）の構文が、文書どおりの形で
+// TestStateCorpusIR は、状態を分類で表す決定（決定 LANG_ADR195）の構文が、文書どおりの形で
 // IR（main/internal/project の Load → Sema.Program）に載ることを確かめる。サブテストの名前は要求の文書の見出し。
 // このコーパスは check だけを確かめる（emit は main/tests/corpus/state/README.md「emit のゴールデンがない理由」）。
 func TestStateCorpusIR(t *testing.T) {
@@ -917,7 +917,7 @@ func TestStateCorpusIR(t *testing.T) {
 		// 状態の分類: 基底の状態の FQN（書かれた順）
 		expect(t, "Checkout の subject", classify("shop.Checkout").Subject, ir.ClassifySubject(ir.StatesSubject{States: []string{"shop.carts", "shop.orders"}}))
 		expect(t, "Checkout の cases", caseNames(classify("shop.Checkout")), []string{"Shopping", "Ordered"})
-		// 二つに分かれる状態の分類も、両側がケース（main/docs/check.md「閉じた分類」）
+		// 二つに分かれる状態の分類も、両側がケース（main/spec/check.hozo「閉じた分類」）
 		loggedIn := classify("shop.LoggedIn")
 		expect(t, "LoggedIn の subject", loggedIn.Subject, ir.ClassifySubject(ir.StatesSubject{States: []string{"shop.token"}}))
 		expect(t, "LoggedIn の cases と decidedBy", []any{caseNames(loggedIn), loggedIn.DecidedBy}, []any{[]string{"LoggedIn", "LoggedOut"}, ir.DecidedPredicate})
@@ -926,7 +926,7 @@ func TestStateCorpusIR(t *testing.T) {
 	})
 
 	t.Run("ir.md state / exception / effect/Effect.target builtin", func(t *testing.T) {
-		// 組み込みの効果: 書き込むのはその基底の状態（main/docs/check.md「状態の形」の「効果が書き込む状態」）
+		// 組み込みの効果: 書き込むのはその基底の状態（main/spec/check.hozo「状態の形」の「効果が書き込む状態」）
 		for _, tt := range []struct {
 			name, state string
 			op          ir.Operation
@@ -1011,7 +1011,7 @@ func TestStateCorpusIR(t *testing.T) {
 			return jsonDecl(t, shop, op)["body"].(map[string]any)["statements"].([]any)[i].(map[string]any)
 		}
 		byNullable := stmt("shop.openTop", 0)["match"].(map[string]any)
-		// 状態を名前で書いた対象は、value の atom が state（plugins/language/docs/ir.md「版」の 0.3）
+		// 状態を名前で書いた対象は、value の atom が state（plugins/language/spec/ir-spec.hozo「版」の 0.3）
 		subject := byNullable["subject"].(map[string]any)
 		expect(t, "Match.subject（value）の kind", subject["kind"], "value")
 		atom := subject["atom"].(map[string]any)
@@ -1044,7 +1044,7 @@ func TestStateCorpusIR(t *testing.T) {
 		expect(t, "openCart の Signature", sigOf(opOf(t, prog, "shop.openCart").Signature), sig{
 			E: []string{}, F: []string{"shop.clearCart"}, Rel: []string{}, Succ: []string{"shop.clearCart = unknown"},
 		})
-		// 遷移の効果も、組み込みの効果と同じく伝播する（検査器は遷移を行をまたいで追わない。main/docs/check.md「状態の形」）
+		// 遷移の効果も、組み込みの効果と同じく伝播する（検査器は遷移を行をまたいで追わない。main/spec/check.hozo「状態の形」）
 		expect(t, "checkout の Signature", sigOf(opOf(t, prog, "shop.checkout").Signature), sig{
 			E: []string{"shop.EmptyCart"}, F: []string{"shop.placeOrder"},
 			Rel:  []string{"shop.EmptyCart / shop.placeOrder = prevented"},
@@ -1078,7 +1078,7 @@ func TestStateCorpusIR(t *testing.T) {
 	})
 }
 
-// TestViewDeliveredToPlugin は、`hozoc` の実行ファイル（docs/testing.md「走らせる hozoc」）の `hozoc build` が
+// TestViewDeliveredToPlugin は、`hozoc` の実行ファイル（CONTRIBUTING.md「走らせる hozoc」）の `hozoc build` が
 // view-dump プラグイン（main/tests/corpus/view/plugins/view-dump）に渡す View が、main/internal/project の web の View と
 // 同じであることを確かめる。プラグインは受け取った view を <view.config.dir>/view.json に書き出すので、それを読み戻して比べる。
 // コーパスは一時ディレクトリに写してモジュールのルートにする（copyCorpusAsModule）。
@@ -1107,7 +1107,7 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 	if gotJSON := marshalView(t, &got); !bytes.Equal(gotJSON, wantJSON) {
 		t.Errorf("プラグインが受け取った View が、internal/project が作った web の View と違う:\n%s", firstDiff(string(wantJSON), string(gotJSON)))
 	}
-	// プラグインが書いたバイト列そのもの（SDK の ir.View を 2 スペースで書き直したもの）も同じになる（plugins/language/docs/ir.md「JSON」の決定性）
+	// プラグインが書いたバイト列そのもの（SDK の ir.View を 2 スペースで書き直したもの）も同じになる（plugins/language/spec/ir-spec.hozo「JSON」の決定性）
 	if !bytes.Equal(data, wantJSON) {
 		t.Errorf("プラグインが書いた view.json のバイト列が web の View の JSON と違う:\n%s", firstDiff(string(wantJSON), string(data)))
 	}
@@ -1120,7 +1120,7 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 	expect(t, "view.namespaces のキー", keysOf(got.Namespaces), []string{"api", "browser.page", "web"})
 	expect(t, "@t.entry の付いた op", entryOps(&got), []string{"web.openUser", "web.signOut"})
 
-	// plugins/language/docs/plugin-protocol.md「emit」: 応答は files と warnings だけ（select はない）。hozoc 本体はコードを出力しないので、
+	// plugins/language/spec/plugin-protocol.hozo「emit」: 応答は files と warnings だけ（select はない）。hozoc 本体はコードを出力しないので、
 	// 書き出されるのは、トランスパイラが返した view.json と、出力先ごとの記録だけ。api と page の単位も、同じ基底で出力を持つ
 	t.Run("plugin-protocol.md emit/応答", func(t *testing.T) {
 		name, wasm := viewDumpBuilt(t, root)
@@ -1145,7 +1145,7 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 		expect(t, "hozoc build が書いたファイル", written, []string{"gen/api/view.json", "gen/page/view.json", "gen/web/view.json"})
 	})
 
-	// plugins/language/docs/plugin-protocol.md「要求と応答」: protocol が合わなければ code "protocol"（MAN_REQ1）、direction か、頼まれたトランスパイラを
+	// plugins/language/spec/plugin-protocol.hozo「要求と応答」: protocol が合わなければ code "protocol"（MAN_REQ1）、direction か、頼まれたトランスパイラを
 	// 実装していなければ code "unsupported"（MAN_REQ4）で、どちらも終了コード 2。同じプラグインを main/internal/plugin.Runner で直接起動して確かめる。
 	// 動かすのは、マニフェストの wasm（hozoc が起動するものと同じ）。
 	t.Run("plugin-protocol.md 要求と応答/protocol", func(t *testing.T) {
@@ -1197,7 +1197,7 @@ func viewDumpBuilt(t *testing.T, root string) (name, wasm string) {
 
 // ---- 期待値の書き方 ----
 
-// expect は got と want を比べ、違えば両方を JSON で示す。比較も JSON で行う（plugins/language/docs/ir.md「JSON」の形が等しいこと。
+// expect は got と want を比べ、違えば両方を JSON で示す。比較も JSON で行う（plugins/language/spec/ir-spec.hozo「JSON」の形が等しいこと。
 // nil の列と空の列の違いは見ない）。
 func expect(t *testing.T, what string, got, want any) {
 	t.Helper()
@@ -1216,7 +1216,7 @@ func show(v any) string {
 	return string(b)
 }
 
-// sig は Signature を読みやすい形にしたもの（main/docs/check.md「Sig(O, v)」の E / F / rel / succ）。
+// sig は Signature を読みやすい形にしたもの（main/spec/check.hozo「Sig(O, v)」の E / F / rel / succ）。
 type sig struct {
 	E, F []string
 	Rel  []string // "X / e = state"（E の順、F の順）
@@ -1602,7 +1602,7 @@ func renderMatch(m ir.Match) string {
 	return renderMatchHead(m) + " { " + strings.Join(arms, "; ") + " }"
 }
 
-// renderMatchHead は match の頭を、対象の形（plugins/language/docs/ir.md「配線」の Match.subject）ごとに書く。
+// renderMatchHead は match の頭を、対象の形（plugins/language/spec/ir-spec.hozo「配線」の Match.subject）ごとに書く。
 func renderMatchHead(m ir.Match) string {
 	switch s := m.Subject.(type) {
 	case ir.ValueSubject:
@@ -1741,7 +1741,7 @@ func jsonKeysInOrder(t *testing.T, data []byte, key string) []string {
 	return nil
 }
 
-// TestViewSplitRoundTrip は plugins/language/docs/ir.md「まとめた形」: View を、出力に依らない部分（Spec）と、出力ごとの部分（OutputView）に分けて
+// TestViewSplitRoundTrip は plugins/language/spec/ir-spec.hozo「まとめた形」: View を、出力に依らない部分（Spec）と、出力ごとの部分（OutputView）に分けて
 // 送っても、合わせれば、もとの View と同じ。コーパスの web は、bind で埋まる位置から合成した model を持つ（Spec の Program には
 // 入らず、OutputView の synthesized に入る）。
 func TestViewSplitRoundTrip(t *testing.T) {

@@ -1,4 +1,4 @@
-// WIRE_REQ3（main/docs/check.md「配線」）: returns が null なのに return がある。internal/sema/testdata/rules/WIRE_REQ3.hozo から
+// WIRE_REQ3（main/spec/check.hozo「配線」）: returns が null なのに return がある。internal/sema/testdata/rules/WIRE_REQ3.hozo から
 namespace a {
   model M { id: string; }
   fn value(): M;

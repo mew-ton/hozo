@@ -35,7 +35,7 @@ var goldenFixtures = []struct {
 }
 
 // golden は、要求のケース req の入力（goldenFixtures の req と also）ごとに、出力（db.go と warning）がゴールデン testdata/<名前>/expected/ と
-// バイト単位で同じこと、go/format を通した形であること、同じ View から同じバイト列を返すこと（plugins/language/docs/plugin-protocol.md「emit」の決定性）、
+// バイト単位で同じこと、go/format を通した形であること、同じ View から同じバイト列を返すこと（plugins/language/spec/plugin-protocol.hozo「emit」の決定性）、
 // 生成したコードが、基底の出力と合わせてコンパイルできる（一時のモジュールで go vet を通る）ことを確かめる。
 func golden(t *testing.T, req string) {
 	t.Helper()
@@ -77,7 +77,7 @@ func golden(t *testing.T, req string) {
 	}
 }
 
-// seamsUniform は「型に依らない形の確かめ」（docs/testing.md「プラグインの統合テスト」、plugins/language/docs/requirements.md「出力を推論しない」の、op を包む側）:
+// seamsUniform は「型に依らない形の確かめ」（CONTRIBUTING.md「プラグインの統合テスト」、plugins/language/spec/plugin-requirements.hozo「出力を推論しない」の、op を包む側）:
 // @db.transaction の継ぎ目のメソッドは、op のデコレータの分なので、op の中身にも、型にも依らない。入力 transaction の bank の継ぎ目の
 // メソッド（引数と戻り値の型が、どれも違う: model、省略可能な model、配列、scalar、省略可能な値、別の名前空間の model。配線と葉）は、
 // 名前と、基底の形の写しである引数と戻り値の型のほかは、同じテキスト。本体の形は、戻り値の有無の二つだけ。
@@ -194,7 +194,7 @@ func otherDir(t *testing.T) {
 	}
 }
 
-// diagnosticFixtures は、error を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-sqlite/docs/plugin-go-sqlite.md「前の ID」）。
+// diagnosticFixtures は、error を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-sqlite/spec/go-sqlite.hozo「前の ID」）。
 // 期待する診断は testdata/<名前>/expected/errors.txt（一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 // db の語彙の、言語にも保存先にも依らない検査（DB_REQ*。前の ID の、GOSQL の 19 個）の入力は、plugins/db/dbvocab/testdata にある。
 var diagnosticFixtures = []struct{ name, code string }{
@@ -218,7 +218,7 @@ var warningFixtures = []struct{ name, viewer, code string }{
 const noTablesFixture = "none"
 
 // TestErrorCodes は、go-sqlite が返すエラーコードと重さが、仕様（plugins/go-sqlite/spec/go-sqlite.hozo）の、デコレータ error の付いた例外が
-// 指す要求のコードと重さと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にない
+// 指す要求のコードと重さと、ちょうど同じであること（plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）: 仕様にない
 // コードを返さず、仕様の例外のどれもが、入力（diagnosticFixtures と warningFixtures）を一つ持つ。重さが error の例外のコードは、
 // 入力が、応答の errors で返し、warning の例外のコードは、入力が、応答の warnings の要素の code で返す（errors は、空）。
 // go-sqlite では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
@@ -326,7 +326,7 @@ func TestDiagnosedOutputsOnly(t *testing.T) {
 	}
 }
 
-// TestUncheckedSpec は plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」: db の語彙の、書いたものの整合の検査（DB_REQ*。plugins/db/docs/plugin-db.md「診断」）は、語彙のプラグイン db が、
+// TestUncheckedSpec は plugins/go-sqlite/spec/go-sqlite.hozo: db の語彙の、書いたものの整合の検査（DB_REQ*。plugins/db/spec/requirements.hozo）は、語彙のプラグイン db が、
 // 先に断る。その検査を通っていない仕様（ここでは、表の状態の形を single に変えた View: DB_REQ12。read の結果の型を変えた
 // View: DB_REQ16）を受け取ったら、go-sqlite は、診断にせず、error で終わる
 // （hozoc からは hozo.compiler.Crashed）。
@@ -364,7 +364,7 @@ func TestUncheckedSpec(t *testing.T) {
 	}
 }
 
-// TestNoModule は、基底のオプション module がないとき: 報告するのは基底（GO_REQ22。plugins/go/docs/plugin-go.md「診断」）で、go-sqlite は、
+// TestNoModule は、基底のオプション module がないとき: 報告するのは基底（GO_REQ22。plugins/go/spec/go.hozo）で、go-sqlite は、
 // ファイルも診断も返さない（型のパッケージの import パスを求められないので、何も出せない）。
 func TestNoModule(t *testing.T) {
 	res := emitViews(t, "", noModule(ours(t, loadViews(t, "reads"))))
@@ -374,7 +374,7 @@ func TestNoModule(t *testing.T) {
 }
 
 // TestMalformedView は、View が欠けている（Program がない、viewer の名前空間が Program にない）とき: 利用者の仕様の誤りではないので、
-// 診断ではなく誤りを返す（プラグインは終了コード 1 で終わる。plugins/language/docs/plugin-protocol.md「起動」）。
+// 診断ではなく誤りを返す（プラグインは終了コード 1 で終わる。plugins/language/spec/plugin-protocol.hozo「起動」）。
 func TestMalformedView(t *testing.T) {
 	view := ours(t, loadViews(t, "reads"))[0]
 	for name, v := range map[string]*ir.View{
@@ -388,7 +388,7 @@ func TestMalformedView(t *testing.T) {
 }
 
 // TestHandler は、プラグインの入口（Handler）: 要求の View から出力し、診断は応答の errors で、warning は
-// warnings で返す（plugins/language/docs/plugin-protocol.md「emit」）。import は持たない。
+// warnings で返す（plugins/language/spec/plugin-protocol.hozo「emit」）。import は持たない。
 func TestHandler(t *testing.T) {
 	root := newRoot(t)
 	h := Handler{}

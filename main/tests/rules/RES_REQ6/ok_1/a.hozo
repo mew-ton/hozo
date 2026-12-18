@@ -1,4 +1,4 @@
-// RES_REQ6（main/docs/resolve.md「名前空間の併合と重複」）: 同じ名前空間を二つのファイルに分けて書いても、名前が違えば一つに併合される（NS_REQ2）
+// RES_REQ6（main/spec/resolve.hozo「名前空間の併合と重複」）: 同じ名前空間を二つのファイルに分けて書いても、名前が違えば一つに併合される（NS_REQ2）
 namespace a {
   model X { id: string; }
   fn f(): X;

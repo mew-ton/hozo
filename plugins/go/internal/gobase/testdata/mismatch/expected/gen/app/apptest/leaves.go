@@ -9,127 +9,127 @@ import (
 	app "example.com/app/gen/app"
 )
 
-// SendCases は、葉 app.send の、結果ごとのケース。結果の数だけ、メソッドがある。
+// SendCases は、op app.send の、結果ごとのケース。結果の数だけ、メソッドがある。
 type SendCases interface {
 	// OK は、正常に終わるケース。
 	OK() SendCase
 }
 
-// SendCase は、葉 app.send の、ケース一つ: 渡す引数と、足りない確かめ。
+// SendCase は、op app.send の、ケース一つ: 渡す引数と、足りない確かめ。
 type SendCase struct {
 	Addr app.Email
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got string, err error)
 }
 
-// SendAllCases は、葉 app.sendAll の、結果ごとのケース。結果の数だけ、メソッドがある。
+// SendAllCases は、op app.sendAll の、結果ごとのケース。結果の数だけ、メソッドがある。
 type SendAllCases interface {
 	// OK は、正常に終わるケース。
 	OK() SendAllCase
 }
 
-// SendAllCase は、葉 app.sendAll の、ケース一つ: 渡す引数と、足りない確かめ。
+// SendAllCase は、op app.sendAll の、ケース一つ: 渡す引数と、足りない確かめ。
 type SendAllCase struct {
 	Addrs []app.Email
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got int64, err error)
 }
 
-// TitleOfCases は、葉 app.titleOf の、結果ごとのケース。結果の数だけ、メソッドがある。
+// TitleOfCases は、op app.titleOf の、結果ごとのケース。結果の数だけ、メソッドがある。
 type TitleOfCases interface {
 	// OK は、正常に終わるケース。
 	OK() TitleOfCase
 }
 
-// TitleOfCase は、葉 app.titleOf の、ケース一つ: 渡す引数と、足りない確かめ。
+// TitleOfCase は、op app.titleOf の、ケース一つ: 渡す引数と、足りない確かめ。
 type TitleOfCase struct {
 	Ready app.Title
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got string, err error)
 }
 
-// DescribeCases は、葉 app.describe の、結果ごとのケース。結果の数だけ、メソッドがある。
+// DescribeCases は、op app.describe の、結果ごとのケース。結果の数だけ、メソッドがある。
 type DescribeCases interface {
 	// OK は、正常に終わるケース。
 	OK() DescribeCase
 }
 
-// DescribeCase は、葉 app.describe の、ケース一つ: 渡す引数と、足りない確かめ。
+// DescribeCase は、op app.describe の、ケース一つ: 渡す引数と、足りない確かめ。
 type DescribeCase struct {
 	Page app.Page
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got string, err error)
 }
 
-// CountCases は、葉 app.count の、結果ごとのケース。結果の数だけ、メソッドがある。
+// CountCases は、op app.count の、結果ごとのケース。結果の数だけ、メソッドがある。
 type CountCases interface {
 	// OK は、正常に終わるケース。
 	OK() CountCase
 }
 
-// CountCase は、葉 app.count の、ケース一つ: 渡す引数と、足りない確かめ。
+// CountCase は、op app.count の、ケース一つ: 渡す引数と、足りない確かめ。
 type CountCase struct {
 	Lines []string
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got int64, err error)
 }
 
-// TotalCases は、葉 app.total の、結果ごとのケース。結果の数だけ、メソッドがある。
+// TotalCases は、op app.total の、結果ごとのケース。結果の数だけ、メソッドがある。
 type TotalCases interface {
 	// OK は、正常に終わるケース。
 	OK() TotalCase
 }
 
-// TotalCase は、葉 app.total の、ケース一つ: 渡す引数と、足りない確かめ。
+// TotalCase は、op app.total の、ケース一つ: 渡す引数と、足りない確かめ。
 type TotalCase struct {
 	Scores app.Scores
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got int64, err error)
 }
 
-// NoteCases は、葉 app.note の、結果ごとのケース。結果の数だけ、メソッドがある。
+// NoteCases は、op app.note の、結果ごとのケース。結果の数だけ、メソッドがある。
 type NoteCases interface {
 	// OK は、正常に終わるケース。
 	OK() NoteCase
 }
 
-// NoteCase は、葉 app.note の、ケース一つ: 渡す引数と、足りない確かめ。
+// NoteCase は、op app.note の、ケース一つ: 渡す引数と、足りない確かめ。
 type NoteCase struct {
 	Addr  app.Email
 	Draft *string
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got string, err error)
 }
 
-// CountNotedCases は、葉 app.countNoted の、結果ごとのケース。結果の数だけ、メソッドがある。
+// CountNotedCases は、op app.countNoted の、結果ごとのケース。結果の数だけ、メソッドがある。
 type CountNotedCases interface {
 	// OK は、正常に終わるケース。
 	OK() CountNotedCase
 }
 
-// CountNotedCase は、葉 app.countNoted の、ケース一つ: 渡す引数と、足りない確かめ。
+// CountNotedCase は、op app.countNoted の、ケース一つ: 渡す引数と、足りない確かめ。
 type CountNotedCase struct {
 	Lines []string
 	Draft *string
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got int64, err error)
 }
 
-// CountDescribedCases は、葉 app.countDescribed の、結果ごとのケース。結果の数だけ、メソッドがある。
+// CountDescribedCases は、op app.countDescribed の、結果ごとのケース。結果の数だけ、メソッドがある。
 type CountDescribedCases interface {
 	// OK は、正常に終わるケース。
 	OK() CountDescribedCase
 }
 
-// CountDescribedCase は、葉 app.countDescribed の、ケース一つ: 渡す引数と、足りない確かめ。
+// CountDescribedCase は、op app.countDescribed の、ケース一つ: 渡す引数と、足りない確かめ。
 type CountDescribedCase struct {
 	Lines []string
 	Page  app.Page
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got int64, err error)
 }
 
-// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 // メソッドが一つでも足りない値は、RunLeaves に渡すところでコンパイルできない。
 type LeafCases interface {
 	Send() SendCases
@@ -143,8 +143,8 @@ type LeafCases interface {
 	CountDescribed() CountDescribedCases
 }
 
-// RunLeaves は、葉ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
-// ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
+// RunLeaves は、op ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
+// ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
 func RunLeaves(t *testing.T, leaves app.Leaves, c LeafCases) {
 	t.Run("app.send", func(t *testing.T) {
 		cases := c.Send()

@@ -1,0 +1,33 @@
+// TYPE_REQ24（main/spec/types.hozo「型の種類」の「ambient の型」）: 標準の分類 nullable と list で、ambient の型の T? と T[] を分けられる。
+// extends で書いた型の値は、元の型の位置に渡せる（「互換」の 11）
+namespace a {
+  ambient scalar Element;
+  ambient scalar Anchor extends Element;
+  fn show(element: Element): string;
+  fn showAll(elements: Element[]): string;
+  fn linkOf(url: string): Anchor;
+  fn widen(link: Anchor): Element {
+    return link;
+  }
+  fn describe(url: string): string {
+    val link = linkOf(url);
+    val element: Element = link;
+    return show(element);
+  }
+  fn describeLink(url: string): string {
+    val link = linkOf(url);
+    return show(link);
+  }
+  fn maybe(link: Anchor?): string {
+    return match (link by nullable) {
+      Some => show(link);
+      None => "none";
+    };
+  }
+  fn every(elements: Element[]): string {
+    return match (elements by list) {
+      Empty => "empty";
+      HasItems => showAll(elements);
+    };
+  }
+}

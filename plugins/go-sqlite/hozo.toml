@@ -1,15 +1,12 @@
-# go-sqlite 自身の要求（spec/go-sqlite.hozo）。このディレクトリを、一つの Hozo のプロジェクトにする
+# プラグイン go-sqlite の要求と ADR
 [hozo]
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = [".."]
-# 語彙 db の、言語にも保存先にも依らない約束（plugins/db/spec/db.hozo の db.contracts.Storage）を読む。language は、例外に付ける @error を読むため
 vocabularies = ["db", "language"]
 
-# Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
 [options.go]
 module = "github.com/mew-ton/hozo/plugins/go-sqlite"
 
-# 要求ごとの、テストの入れ物の口は go-design
 [[emit]]
 namespace   = "hozo.gosqlite"
 transpilers = ["go", "go-design"]

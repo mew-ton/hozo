@@ -14,13 +14,12 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// sourceDir は、このファイルのディレクトリ（plugins/rust/rusttest）。
 func sourceDir() string {
 	_, file, _, _ := runtime.Caller(0)
 	return filepath.Dir(file)
 }
 
-// basePlugin は、基底 rust のプラグインの実行ファイル（テストのプロセスの間に、一度だけビルドする。置き場は、OS の一時ディレクトリの下）。
+// basePlugin はプロセス内で 1 度だけビルドする基底 rust プラグインバイナリのキャッシュ。
 var basePlugin struct {
 	once sync.Once
 	dir  string
@@ -28,16 +27,14 @@ var basePlugin struct {
 	err  error
 }
 
-// Cleanup は、BaseFiles がビルドした実行ファイルを消す。BaseFiles を使うテストのパッケージは、TestMain で、m.Run の後に呼ぶ。
+// Cleanup は BaseFiles がビルドした一時バイナリを削除する（TestMain から呼ぶ）。
 func Cleanup() {
 	if basePlugin.dir != "" {
 		os.RemoveAll(basePlugin.dir)
 	}
 }
 
-// BaseFiles は、views のそれぞれについて、基底 rust の実行ファイルを hozoc と同じに起動し（要求を標準入力に、応答を標準出力から。
-// plugins/language/docs/plugin-protocol.md「起動」）、返ったファイルを集める（パス → 内容）。相乗りの出力と合わせて、コンパイルできることを
-// 確かめるためのもの。基底が診断を返せば、t を落とす。実行ファイルは、Go の道具で、リポジトリの plugins/rust から、ビルドする。
+// BaseFiles は基底 rust プラグインをビルド・実行し、views に対する生成ファイル群を返す。
 func BaseFiles(t testing.TB, views []*ir.View) map[string]string {
 	t.Helper()
 	goBin := Tool(t, "go")

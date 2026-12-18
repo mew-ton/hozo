@@ -1,0 +1,39 @@
+// `hozoc build` コマンドのユースケース（概念水準。コード生成しない）。
+
+/** `hozoc build`（検査・予定確認・生成）のユースケース */
+namespace hozo.usecases.cli.build {
+  /**
+   * 仕様を検査する（`--no-emit`）: ファイルを書き出さず、仕様・設定・プラグインの整合性を確かめる。
+   * 手元での確認や CI での変更チェックに使う。
+   *
+   * @param workspace 対象の Hozo プロジェクト
+   * @returns 検査で見つかった診断結果
+   */
+  @prd.usecase.of(hozo.usecases.Actor.Builder)
+  @prd.satisfies(hozo.spec.Principle.ModelFirst, hozo.spec.Principle.CompletenessAndHarness)
+  @adr.decided(hozo.decisions.hozoc.Decision000.CLI_ADR12)
+  export fn checkSpec(workspace: hozo.usecases.cli.Workspace): hozo.usecases.cli.Diagnostics;
+
+  /**
+   * 生成予定を確認する（`--dry-run`）: 仕様を検査し、書き出さずに生成・更新・削除される予定のファイルを確かめる。
+   *
+   * @param workspace 対象の Hozo プロジェクト
+   * @returns 生成予定ファイルと変更内容
+   */
+  @prd.usecase.of(hozo.usecases.Actor.Builder)
+  @prd.satisfies(hozo.spec.Principle.SingleSourceAndValue)
+  @adr.decided(hozo.decisions.hozoc.Decision000.CLI_ADR12)
+  export fn previewOutputs(workspace: hozo.usecases.cli.Workspace): hozo.usecases.cli.OutputPlan;
+
+  /**
+   * コードの骨格とテストの口を生成する: 仕様を検査したうえでプラグインから出力を集め、
+   * 最新の生成物を書き出して不要になった旧生成物を整理する。
+   *
+   * @param workspace 対象の Hozo プロジェクト
+   * @returns 書き出した生成物とテスト対応表
+   */
+  @prd.usecase.of(hozo.usecases.Actor.Builder)
+  @prd.satisfies(hozo.spec.Principle.SingleSourceAndValue, hozo.spec.Principle.CompletenessAndHarness)
+  @adr.decided(hozo.decisions.hozoc.Decision000.CLI_ADR12)
+  export fn generateOutputs(workspace: hozo.usecases.cli.Workspace): hozo.usecases.cli.GeneratedFiles;
+}

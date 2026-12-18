@@ -1,0 +1,19 @@
+// RES_REQ6（main/spec/diagnostics/rule.hozo の Rule.RES_REQ6。決定 LANG_ADR281）: 同じ名前のデコレータの宣言は、付け先が一つでも
+// 重なれば、断る。read と read fn、effect と effect fn は同じ種類。分類のケースは、絞りによらず一つの種類。名前付きのデコレータは、
+// 同じ名前のほかの宣言と並べられない。デコレータとほかの種類の宣言が同じ名前なら、付け先によらず断る
+namespace a {
+  model M { id: string; }
+  classify Size of M { Small; Large; }
+  decorator byOp for op, param;
+  decorator fn byOp();                 // ERROR: RES_REQ6
+  decorator byRead for read;
+  decorator byRead for read fn;        // ERROR: RES_REQ6
+  decorator byEffect for effect fn, state;
+  decorator byEffect for effect;       // ERROR: RES_REQ6
+  decorator byCase for case of never;
+  decorator byCase for case of Size;   // ERROR: RES_REQ6
+  decorator base(name: string) for model;
+  decorator aliased for field;
+  decorator aliased = base("x");       // ERROR: RES_REQ6
+  decorator M for param;               // ERROR: RES_REQ6
+}

@@ -9,10 +9,10 @@ import (
 	"testing"
 )
 
-// TestKeywordsMatchGrammar は token.Keywords と main/docs/grammar.md「予約語」の表が同じ集合であることを確かめる
-// （docs/testing.md「予約語の一致」）。
+// TestKeywordsMatchGrammar は token.Keywords と main/spec/grammar.hozo「Keywords」の予約語・文脈キーワードが同じ集合であることを確かめる
+// （CONTRIBUTING.md「文書とコードの一致」）。
 func TestKeywordsMatchGrammar(t *testing.T) {
-	reserved, contextual := readKeywordTables(t, "../../../docs/grammar.md")
+	reserved, contextual := readKeywordTables(t, "../../../spec/grammar.hozo")
 	got := make([]string, 0, len(Keywords))
 	for k := range Keywords {
 		got = append(got, k)
@@ -20,60 +20,45 @@ func TestKeywordsMatchGrammar(t *testing.T) {
 	sort.Strings(got)
 	sort.Strings(reserved)
 	if strings.Join(got, " ") != strings.Join(reserved, " ") {
-		t.Errorf("Keywords と main/docs/grammar.md「予約語」が違う\n Keywords: %v\n grammar:  %v", got, reserved)
+		t.Errorf("Keywords と main/spec/grammar.hozo「Keywords」が違う\n Keywords: %v\n grammar:  %v", got, reserved)
 	}
 	c := append([]string(nil), Contextual...)
 	sort.Strings(c)
 	sort.Strings(contextual)
 	if strings.Join(c, " ") != strings.Join(contextual, " ") {
-		t.Errorf("Contextual と main/docs/grammar.md「予約語」の文脈キーワードが違う\n Contextual: %v\n grammar:    %v", c, contextual)
+		t.Errorf("Contextual と main/spec/grammar.hozo「Keywords」の文脈キーワードが違う\n Contextual: %v\n grammar:    %v", c, contextual)
 	}
 }
 
-// readKeywordTables は「### 予約語」の節の一つ目の表の 2 列目と、二つ目の表の 1 列目の、バッククォートの語を拾う。
+// readKeywordTables は main/spec/grammar.hozo の @spec.rule 行から、予約語と文脈キーワードのバッククォートの語を拾う。
 func readKeywordTables(t *testing.T, path string) (reserved, contextual []string) {
 	t.Helper()
 	f, err := os.Open(path)
 	if err != nil {
-		t.Fatalf("main/docs/grammar.md を開けない: %v", err)
+		t.Fatalf("main/spec/grammar.hozo を開けない: %v", err)
 	}
 	defer f.Close()
 	code := regexp.MustCompile("`([^`]+)`")
-	inSection, table := false, 0
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
 		line := sc.Text()
-		if strings.HasPrefix(line, "### ") {
-			if inSection {
-				break
+		switch {
+		case strings.Contains(line, "@spec.rule 予約語（"):
+			_, rest, ok := strings.Cut(line, ":")
+			if !ok {
+				continue
 			}
-			inSection = line == "### 予約語"
-			continue
-		}
-		if !inSection {
-			continue
-		}
-		if !strings.HasPrefix(line, "|") {
-			if table == 1 || table == 3 {
-				table++ // 表が終わった
-			}
-			continue
-		}
-		if table == 0 || table == 2 {
-			table++ // 表が始まった（見出しの行）
-			continue
-		}
-		cells := strings.Split(strings.Trim(line, "|"), "|")
-		if strings.HasPrefix(strings.TrimSpace(cells[0]), "---") {
-			continue
-		}
-		switch table {
-		case 1:
-			for _, m := range code.FindAllStringSubmatch(cells[1], -1) {
+			for _, m := range code.FindAllStringSubmatch(rest, -1) {
 				reserved = append(reserved, m[1])
 			}
-		case 3:
-			for _, m := range code.FindAllStringSubmatch(cells[0], -1) {
+		case strings.Contains(line, "@spec.rule 文脈キーワード:"):
+			_, rest, ok := strings.Cut(line, ":")
+			if !ok {
+				continue
+			}
+			// 括弧内の説明（例: `outer throws`、`for`/`any`）を除き、項目として列挙された語だけを拾う。
+			cleaned := regexp.MustCompile(`（[^）]*）`).ReplaceAllString(rest, "")
+			for _, m := range code.FindAllStringSubmatch(cleaned, -1) {
 				contextual = append(contextual, m[1])
 			}
 		}
@@ -82,7 +67,7 @@ func readKeywordTables(t *testing.T, path string) (reserved, contextual []string
 		t.Fatal(err)
 	}
 	if len(reserved) == 0 || len(contextual) == 0 {
-		t.Fatalf("main/docs/grammar.md「予約語」の表が読めない: reserved=%d contextual=%d", len(reserved), len(contextual))
+		t.Fatalf("main/spec/grammar.hozo「Keywords」の行が読めない: reserved=%d contextual=%d", len(reserved), len(contextual))
 	}
 	return reserved, contextual
 }
@@ -127,8 +112,8 @@ func TestKindPredicates(t *testing.T) {
 	}
 }
 
-// TestTypeNames は、核の型と形の名前（main/docs/grammar.md「予約語」の 14 語）が、予約語でも、文脈キーワードでもなく、
-// 文書の段落に並ぶ語と、同じ集合であることを確かめる。
+// TestTypeNames は、核の型と形の名前（main/spec/grammar.hozo「Keywords」の 14 語）が、予約語でも、文脈キーワードでもなく、
+// 仕様の行に並ぶ語と、同じ集合であることを確かめる。
 func TestTypeNames(t *testing.T) {
 	names := TypeNames()
 	if len(names) != 14 {
@@ -145,12 +130,12 @@ func TestTypeNames(t *testing.T) {
 	if IsTypeName("fn") || IsTypeName("Time") || !IsCoreTypeName("time") || IsCoreTypeName("list") || !IsShapeName("single") || IsShapeName("never") {
 		t.Error("IsTypeName / IsCoreTypeName / IsShapeName")
 	}
-	data, err := os.ReadFile("../../../docs/grammar.md")
+	data, err := os.ReadFile("../../../spec/grammar.hozo")
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := "`" + strings.Join(names, "` `") + "` の 14 語は"
 	if !strings.Contains(string(data), want) {
-		t.Errorf("main/docs/grammar.md「予約語」に、TypeNames の並びがない: %s", want)
+		t.Errorf("main/spec/grammar.hozo「Keywords」に、TypeNames の並びがない: %s", want)
 	}
 }

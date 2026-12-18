@@ -1,4 +1,4 @@
-// DEC_REQ7: any effect on の性質と、ユニオンのメンバーの照合（main/docs/types.md「デコレータの引数」）
+// DEC_REQ7: any effect on の性質と、ユニオンのメンバーの照合（main/spec/types.hozo「デコレータの引数」）
 namespace a {
   state s: single<string>;
   state t: list<string>;

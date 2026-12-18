@@ -14,7 +14,7 @@ type Ops interface {
 	Hurry(ctx context.Context, weight int64) (ship.Label, error)
 }
 
-// DeskOps は名前空間 desk の op のうち、この名前空間の配線が呼ぶもの。実装は New の引数 desk に渡す。
+// DeskOps は名前空間 desk の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は New の引数 desk に渡す。
 // メソッドの形は相手の op の宣言だけで決まる（どの名前空間から見ても同じ）ので、desk の出力の Ops は、そのまま渡せる。
 type DeskOps interface {
 	// Rush は op desk.rush: 荷物を作って、大きさで分けて、送り状を買う

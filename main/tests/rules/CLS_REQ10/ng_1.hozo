@@ -1,4 +1,4 @@
-// CLS_REQ10（main/docs/check.md「分類」の「例外の分類」）: 例外の分類のケースの書き方が、合わない
+// CLS_REQ10（main/spec/check.hozo「分類」の「例外の分類」）: 例外の分類のケースの書き方が、合わない
 namespace a {
   exception Failed;
   exception Broken;

@@ -1,13 +1,4 @@
-// Package godesign は、設計の図の語彙からテストを受け取る口を出すトランスパイラ go-design の中身（plugins/go-design/docs/plugin-go-design.md）。
-//
-// Handler が sdk.Handler を実装し、View（出力ごとに一つ。見る側は出力する名前空間 N）から、N のテストのパッケージの design.go を
-// 作る: `@prd.business.flow` の付いた op（フロー）ごとの、E2E テストのケースを受け取る口と、オプション requirements に並べた分類の
-// ケース（要求）ごとの、テストの入れ物を受け取る口と、それぞれを走らせる関数。置き場と名前は公開の SDK plugins/go/golang で求める
-// （基底の出力は見ない。plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
-//
-// 出すコードは、宣言だけから作る（plugins/language/docs/requirements.md「出力を推論しない」）: フローの op の引数と戻り値の型、名前、説明。
-// 要求のケースの名前と説明、`@prd.ref` の引数。フローの配線を見るのは、書いたものの整合の検査（emit.go の GODESIGN_REQ8）だけで、
-// 食い違いは、診断（GODESIGN_REQ6〜GODESIGN_REQ12）で、知らせるだけのことは、warning（GODESIGN_REQ13、GODESIGN_REQ14）で返す。
+// Package godesign は go-design トランスパイラのコード生成と検査（GODESIGN_REQ*）を実装する。
 package godesign
 
 import (
@@ -18,18 +9,15 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// TranspilerName は、このプラグインが提供するただ一つのトランスパイラの名前（plugins/go-design/hozo-plugin.toml）。
+// TranspilerName はこのプラグインが提供するトランスパイラ名。
 const TranspilerName = "go-design"
 
-// Handler は go-design の sdk.Handler。emit と、emit と同じ検査で答える check を実装する。
+// Handler は go-design の sdk.Handler。
 type Handler struct {
 }
 
 var _ sdk.Handler = Handler{}
 
-// Emit は View.viewer の名前空間の、テストのパッケージの design.go を作る（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ2（出力））。診断（GODESIGN_REQ6〜GODESIGN_REQ12）が
-// あれば Files も Warnings も空で、Errors にそれを入れる。フローがなく、要求が一つもなければ、warning を一つ返す（requirements が空なら、ファイルも出さない）。
-// 要求の transpiler が [TranspilerName] でなければ sdk.ErrUnsupported（code "unsupported"）。
 func (h Handler) Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	if req == nil || req.View == nil {
 		return nil, fmt.Errorf("emit: request has no view")
@@ -47,12 +35,10 @@ func (h Handler) Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, erro
 	return &plugin.TranspilerResult{Files: out.Files, Warnings: out.Warnings}, nil
 }
 
-// Import は実装しない。
 func (Handler) Import(*plugin.ImportRequest) (*plugin.ImportResponse, error) {
 	return nil, sdk.ErrUnsupported
 }
 
-// Coverage は実装しない（カバレッジを読むのは、基底）。
 func (Handler) Coverage(*plugin.CoverageRequest) (*plugin.CoverageResponse, error) {
 	return nil, sdk.ErrUnsupported
 }

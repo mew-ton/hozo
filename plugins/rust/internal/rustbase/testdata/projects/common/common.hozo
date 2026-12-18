@@ -1,0 +1,12 @@
+// 入力 projects/app が読む、相手のプロジェクトの仕様: export の型、例外、述語で決まる分類、op。型 Money と op convert は、このプロジェクトが
+// 読む、別のプロジェクト ../base の型を使う（入力 projects/app から見ると、じかに読んでいない相手の型）。
+
+/** 共通の型 */
+namespace common {
+  export model Money { amount: int; currency: base.Currency; }
+  export exception Refused(reason: string);
+  /** 額の大きさ */
+  export classify Size of Money { Big; Small; }
+  /** 両替する */
+  export fn convert(money: Money, currency: base.Currency): Money throws Refused;
+}

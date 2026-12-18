@@ -127,3 +127,20 @@ namespace c.wires {
 namespace c.tests {
   fn leaf();
 }
+
+// calls の op の口の名前（Requirement.RUST_REQ7 の「calls の op」）: 口 <Op>Calls と model。口の中の、呼ぶ先どうし（op priceOf と、
+// 別の名前空間の op c.portsdep.priceOf。状態 orders の組み込みの効果 post と、op ordersPost）。Leaves のメソッドの、口 calls と、引数 Calls
+namespace c.portsdep {
+  export fn priceOf(): int;
+}
+
+namespace c.ports {
+  model CheckoutCalls { x: int; }
+  model Row { id: string; }
+  state orders: list<Row>;
+  fn priceOf(): int;
+  fn ordersPost(row: Row);
+  fn checkout(): int calls priceOf, c.portsdep.priceOf;
+  fn store(): calls orders.post, ordersPost;
+  fn batch(Calls: int): calls priceOf;
+}

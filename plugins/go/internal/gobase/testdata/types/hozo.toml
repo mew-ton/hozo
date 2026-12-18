@@ -1,13 +1,13 @@
 [options.go]
 module = "example.com/app"
 
-# plugins/go の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go/spec/go.hozo の Requirement.GO_REQ4（model、scalar、union、exception、effect）と「コメント」。
+# plugins/go の単体テストの入力（CONTRIBUTING.md「単体テスト」）: plugins/go/spec/go.hozo の Requirement.GO_REQ4（model、scalar、union、exception、effect）と「コメント」。
 [[emit]]
 namespace   = "app"
 transpilers = ["go"]
 out         = "gen/app"
 
-# app が使う型の置き場（main/docs/config.md「型の置き場」）。名前空間の名前が Go の予約語（パッケージ名は pkgtype）
+# app が使う型の置き場（main/spec/config.hozo「型の置き場」）。名前空間の名前が Go の予約語（パッケージ名は pkgtype）
 [[emit]]
 namespace   = "type"
 transpilers = ["go"]

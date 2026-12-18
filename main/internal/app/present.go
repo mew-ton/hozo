@@ -11,33 +11,15 @@ import (
 	"github.com/mew-ton/hozo/main/internal/gen/hozo/compiler"
 )
 
-// Presenter は結果と例外の表示（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ4）。
-// go-cli が生成した cli.Presenter の実装で、cli.Main が結果を標準出力に、例外を標準エラーに出すときに呼ぶ。
-//
-// 形式は input（コマンドの入力 hozo.cli の BuildInput / TestsInput）の format で選ぶ（main/docs/diagnostics.md「表示」）。なければ text。
-// 表示は、コマンドの行の側の仕事なので、フラグ（format、noEmit）は、ここで、コマンドの入力から読む。
-//
-//   - text: CheckResult は診断（warning）の一覧と件数。EmitResult は warning があればその一覧と件数、続けて
-//     `written: <path>` と `removed: <path>` を一行ずつ。TestsResult は warning があればその一覧と件数、続けて
-//     `ran: <トランスパイラの名前>: <テストの名前>` を一行ずつと、最後に件数（`3 tests ran`）。診断を運ぶ例外はその一覧と件数。それ以外の例外は
-//     `hozoc: <メッセージ>`（Failure.Err のメッセージ。なければ例外の FQN）。
-//   - json: CheckResult は {"warnings": [...]}、EmitResult は {"warnings": [...], "written": [...], "removed": [...]}、
-//     TestsResult は {"warnings": [...], "ran": [...]}。
-//     例外は {"error": "<FQN>", "value": {...}} で、診断を運ぶ例外の value は main/docs/diagnostics.md「表示」の json
-//     （{"diagnostics", "errors", "warnings"}）。例外の引数の名前は、表示に出さない。それ以外は cli.JSONPresenter と同じ。
-//
-// 診断の text と json の形は main/internal/diag が持つ（diag.Rendered、diag.WriteRenderedText、diag.Report）。ここは、
-// main/spec/cli.hozo の model Diagnostic をその形に写して呼び、結果と例外ごとの包み（warnings / written / removed、error / value）
-// だけを書く。
+// Presenter は CLI の結果・例外を format 指定（text / json）に従って整形出力する（GOCLI_REQ4）。
 type Presenter struct{}
 
 var _ cli.Presenter = Presenter{}
 
-// Present は成功の結果を w に出す。知らない result（void の nil を含む）は cli.JSONPresenter に委ねる（nil なら何も出さない）。
+// Present は成功結果を w へ書き出す。未対応型は cli.JSONPresenter に委譲する。
 func (Presenter) Present(w io.Writer, command string, input any, result any) error {
 	switch r := result.(type) {
 	case compiler.BuildResult:
-		// 検査だけ（hozoc build --no-emit）: 検査の結果だけを出す（main/spec/cli.hozo の build の説明の「--no-emit の表示」）
 		if in, ok := input.(hozocli.BuildInput); ok && in.NoEmit {
 			if isJSON(input) {
 				return writeJSON(w, struct {
@@ -96,9 +78,8 @@ func (Presenter) Present(w io.Writer, command string, input any, result any) err
 	return cli.JSONPresenter{}.Present(w, command, input, result)
 }
 
-// PresentError は例外を w に出す。
+// PresentError は例外を w へ書き出す（GOCLI_REQ3）。
 func (Presenter) PresentError(w io.Writer, command string, input any, f cli.Failure) error {
-	// f.Value は、引数を持つ例外の、値そのもの（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ3）。診断を運ぶ例外かどうかは carriedBy が見る
 	diags, carries := carriedBy(f.Value)
 	if isJSON(input) {
 		if !carries {
@@ -120,7 +101,6 @@ func (Presenter) PresentError(w io.Writer, command string, input any, f cli.Fail
 	return err
 }
 
-// isJSON は入力の format が json か（main/spec/cli.hozo の hozo.cli の BuildInput / TestsInput の format。lsp にはない）。
 func isJSON(input any) bool {
 	switch in := input.(type) {
 	case hozocli.BuildInput:
@@ -131,8 +111,6 @@ func isJSON(input any) bool {
 	return false
 }
 
-// rendered は main/spec/cli.hozo の model Diagnostic の列を、表示する形（main/internal/diag.Rendered）に写す。位置は既に行と列なので
-// 写すだけ。text と json の形そのものは main/internal/diag が持つ（main/docs/packages.md「`main/internal/diag`」）。
 func rendered(diags []compiler.Diagnostic) []diag.Rendered {
 	out := make([]diag.Rendered, 0, len(diags))
 	for i := range diags {
@@ -170,7 +148,6 @@ func orEmpty(paths []compiler.Path) []compiler.Path {
 	return paths
 }
 
-// writeJSON は json.MarshalIndent（cli.JSONPresenter と同じ形）で w に出す。
 func writeJSON(w io.Writer, v any) error {
 	b, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {

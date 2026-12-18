@@ -1,4 +1,4 @@
-// TYPE_REQ6（main/docs/types.md「当てはまる」）: フィールドは一度ずつ
+// TYPE_REQ6（main/spec/types.hozo「当てはまる（レコードリテラルを model T に）」）: フィールドは一度ずつ
 namespace a {
   model In { id: string; }
   fn take(in: In): void;

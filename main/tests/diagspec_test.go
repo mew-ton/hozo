@@ -12,7 +12,7 @@ import (
 )
 
 // このファイルは、本体の規則の持ち主（仕様の名前空間 hozo.diagnostics の、要求の分類のケースと、断り方の例外。
-// main/spec/diagnostics.hozo と main/spec/diagnostics/ の下。書き方は plugins/language/docs/requirements.md「誤りは、要求に反した例外」）を
+// main/spec/diagnostics.hozo と main/spec/diagnostics/ の下。書き方は plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）を
 // 読む。main/tests/codes_test.go と main/tests/rules_test.go が、ここからエラーコードと重さを引く。
 
 // diagnosticsNamespace は、本体の規則を、要求として持つ名前空間。
@@ -37,7 +37,7 @@ var (
 )
 
 // specDiagnostics は、main/ の仕様を読んで、hozo.diagnostics の要求の分類のケースを、宣言順に返す。途中で、書き方の決まりを確かめる:
-// ケースの名前は <接頭語>_REQ<番号> の形で、分類をまたいで重ならない。例外は、どれも、デコレータ prd.ref と error を一つずつ持ち、
+// ケースの名前は <接頭語>_REQ<番号> の形で、分類をまたいで重ならない。例外は、どれも、デコレータ prd.satisfies と error を一つずつ持ち、
 // 二つは、同じ要求のケースを指す。一つのケースを指す例外は、一つまで。
 func specDiagnostics(t *testing.T) []specDiagnostic {
 	t.Helper()
@@ -72,7 +72,7 @@ func specDiagnostics(t *testing.T) []specDiagnostic {
 								continue
 							}
 							switch {
-							case app.Decorator == "prd.ref":
+							case app.Decorator == "prd.satisfies":
 								refs = append(refs, v.Classify+"."+v.Case)
 							case app.Decorator == "error" && a.Param == "requirement":
 								errs = append(errs, v.Classify+"."+v.Case)
@@ -83,7 +83,7 @@ func specDiagnostics(t *testing.T) []specDiagnostic {
 					}
 				}
 				if len(refs) != 1 || len(errs) != 1 || refs[0] != errs[0] {
-					problems = append(problems, "例外 "+e.Name+" は、@prd.ref と @error を一つずつ持ち、同じ要求のケースを指す（今は @prd.ref "+strings.Join(refs, ",")+"、@error "+strings.Join(errs, ",")+"）")
+					problems = append(problems, "例外 "+e.Name+" は、@prd.satisfies と @error を一つずつ持ち、同じ要求のケースを指す（今は @prd.satisfies "+strings.Join(refs, ",")+"、@error "+strings.Join(errs, ",")+"）")
 					continue
 				}
 				if _, dup := sevOf[errs[0]]; dup {
@@ -144,11 +144,11 @@ func specDiagnostics(t *testing.T) []specDiagnostic {
 	return specDiagnosticsList
 }
 
-// requirementNameRE は、要求のケースの名前の形（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）。
+// requirementNameRE は、要求のケースの名前の形（plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）。
 var requirementNameRE = regexp.MustCompile(`^[A-Z]+_REQ[1-9][0-9]*$`)
 
 // TestDocsHaveNoDiagnosticTables は、文書（docs/）が、診断の条件と重さの表を持たないこと: 持ち主は、仕様のケース
-// （決定 LANG_ADR384）で、文書に表を足せば、持ち主が二つになる。
+// （決定 LANG_ADR109）で、文書に表を足せば、持ち主が二つになる。
 func TestDocsHaveNoDiagnosticTables(t *testing.T) {
 	_, noSeverity, withSeverity := docTables(t)
 	for _, at := range append(withSeverity, noSeverity...) {

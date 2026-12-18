@@ -86,7 +86,7 @@ namespace staff {
   }
 
   /** そのトークンでログインしているか。セッションの行がないことが、「ログインしていない」という状態 */
-  classify Login of Session? {
+  export classify Login of Session? {
     LoggedIn: Session? as Session;
     LoggedOut: Session? as none;
   }

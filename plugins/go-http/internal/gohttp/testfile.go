@@ -12,27 +12,20 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは、テストのパッケージの http.go（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口））: 経路の op ごとの、結果ごとの
-// インテグレーションテストを受け取る口と、それを、HTTP の層を通して走らせる関数。検査（emit.go、inputs.go）を通った入力だけを描く。
-// 期待する出力の実物は、サンプル tests/samples/shop-server/ の gen/go/server/servertest/http.go。
-//
-// 入口ごと、結果ごと、フィールドごとに出す行は、デコレータの引数（と、フィールドの名前）と、op が投げうる例外の集まりだけから作る
-// （plugins/language/docs/requirements.md「出力を推論しない」）。型を書くのは、口の宣言（入力の model と、結果の型）と、例外の見分けの型引数だけ。
+// テストパッケージの http.go（HTTP インテグレーションテスト口と RunHTTP）を生成する（GOHTTP_REQ4）。
 
-// TestFileName は、このトランスパイラが、N のテストのパッケージに出すファイルの名前（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「相乗りのファイル」）。
+// TestFileName はテストパッケージに出力するファイル名（GO_REQ2）。
 const TestFileName = "http.go"
 
-// テストのパッケージに足す、決まった公開の名前（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口）の「置き場と名前」）。
+// テストパッケージに足す固定公開識別子（GOHTTP_REQ4）。
 const (
 	casesName = "HTTPCases" // 入口のケースのまとめ。入口ごとの口は <Op>HTTPCases、ケース一つは <Op>HTTPCase
 	runName   = "RunHTTP"   // 走らせる関数
 )
 
-// testBodyNames は、テストのパッケージの http.go の関数の本体が、決まった名前で使う識別子（同「置き場と名前」）。import の名前に使わない。
+// testBodyNames はテスト http.go 内で固定使用するため import 名から除外する識別子。
 var testBodyNames = []string{"t", "c", "k", "f", "cases", "send", "force", "call", "res", "got", "method", "path"}
 
-// group は、入口が投げうる例外一つと、その出どころ（同「必要なケース」）。name は、例外の名前で、テストの名前の <例外の名前>。
-// status は、@http.status を持つか（持てば、code が、そのステータス）。
 type group struct {
 	name, exception string
 	status          bool
@@ -40,34 +33,28 @@ type group struct {
 	sources         []source
 }
 
-// source は、例外の出どころ一つ。made は、Hozo が、ケースを作るか。作らないなら、method が、口のメソッドの名前。
 type source struct {
 	golang.ThrowSource
 	made   bool
 	method string
 }
 
-// entry は、入口一つ: 経路の op と、その経路（書かれた順）と、テスト（正常、op を呼ぶ前の失敗、例外の出どころごと）。
 type entry struct {
 	op     *ir.Op
 	routes []*route
 	hasOK  bool // 正常のケースがある（never を返す op には、ない）
 	hasBad bool // op を呼ぶ前の失敗のケースがある
 	groups []group
-	// caught は、受ける道（main/docs/check.md「入口ごとの、求めるケース」の「受ける道」）: 例外の名前（group.name と同じ決まり）と、出どころ。
 	caught []caught
 }
 
-// caught は、受ける道一つ: 出どころが投げた例外を、流れの中の catch が受けて、正常に終わる。name は、例外の名前。
 type caught struct {
 	name string
 	source
 }
 
-// humanCase は、人か AI が書くケース一つ（<Op>HTTPCases のメソッド）: 名前と、コメントの文。
 type humanCase struct{ name, comment string }
 
-// human は、入口 e の、人か AI が書くケース（口のメソッドの順）: 正常、op を呼ぶ前の失敗、Hozo が作らない出どころ。
 func (e *entry) human() []humanCase {
 	var out []humanCase
 	if e.hasOK {
@@ -100,17 +87,13 @@ func (e *entry) human() []humanCase {
 	return out
 }
 
-// method は、op のメソッドの名前。口の名前 <Op>HTTPCases と <Op>HTTPCase の <Op>。
 func (e *entry) method() string { return golang.MethodName(e.op.Name) }
 
-// model と inputs は、入力の model と、そのフィールドの読み方（どの経路も同じ: 入力は、op のもの）。
 func (e *entry) model() *ir.Model { return e.routes[0].model }
 func (e *entry) inputs() []input  { return e.routes[0].inputs }
 
-// hasValue は、op が、値を返すか（戻り値のない op と、never を返す op は、返さない）。
 func (e *entry) hasValue() bool { return e.op.Returns != nil && !ir.IsNever(e.op.Returns) }
 
-// entries は、経路 routes を、op ごとにまとめる（op の宣言順。routes は、op ごとに続いて並んでいる）。
 func (g *generator) entries(routes []route) []entry {
 	var out []entry
 	for i := range routes {
@@ -127,11 +110,7 @@ func (g *generator) entries(routes []route) []entry {
 	return out
 }
 
-// tests は、入口 e のテストを決める（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口）の「必要なケース」）: 正常（never を返す op には、
-// ない）。op を呼ぶ前の失敗（入力が、本文のデコレータのフィールドか、@http.required の付いたフィールドを、一つでも持つ op だけ。
-// 型は見ない）。op が投げうる例外（Op.signature.exceptions の順。デコレータが運ぶ例外を含む）の、出どころごと（golang.ThrowSources）。
-// 例外の名前は、宣言の名前。その op の中で名前が当たるもの（別の名前空間の、同じ名前の例外。例外 OK、BadRequest）は、名前空間の
-// セグメントを先頭大文字にして前に付ける（基底の、葉の op の口と同じ決まり）。
+// tests は入口 e に必要なケース（正常・前段失敗・各例外発生元・捕捉経路）を構築する（GOHTTP_REQ4）。
 func (g *generator) tests(e *entry) {
 	count := map[string]int{}
 	if !ir.IsNever(e.op.Returns) {
@@ -157,7 +136,7 @@ func (g *generator) tests(e *entry) {
 		gr.code, gr.status = statusOf(x)
 		for _, s := range sources {
 			if s.Exception == fqn {
-				// Hozo が作るのは、作れる出どころで、正常のケースがあり、にせものに言うことがあるなら、Fakes があるとき
+				// 自動生成できるのは正常ケースが存在し、差し替え手順があるなら Fakes があるときのみ
 				made := s.Made && e.hasOK && (len(s.Steps) == 0 || g.kit.HasFakes())
 				gr.sources = append(gr.sources, source{ThrowSource: s, made: made})
 			}
@@ -178,7 +157,6 @@ func (g *generator) tests(e *entry) {
 			gr.sources[j].method = gr.name + gr.sources[j].Ident
 		}
 	}
-	// 受ける道: 正常のケースがある入口だけ（受けて終われば、正常の応答）。例外の名前は、宣言の名前（当たれば、名前空間を前に付ける）
 	if e.hasOK {
 		list := golang.CaughtSources(g.view, g.kit, e.op.Name)
 		names := map[string]string{} // 例外の名前 → FQN（当たるかを見る）
@@ -202,7 +180,7 @@ func (g *generator) tests(e *entry) {
 			made := s.Made && (len(s.Steps) == 0 || g.kit.HasFakes())
 			e.caught = append(e.caught, caught{name: name, source: source{ThrowSource: s, made: made, method: "Caught" + name + s.Ident}})
 		}
-		// 同じ例外の名前のものを、続けて並べる（例外の名前が、テストの名前の段。順は、その名前が、最初に出た順）
+		// 同一例外名の出どころを初出順のグループにまとめる
 		first := map[string]int{}
 		for i, c := range e.caught {
 			if _, ok := first[c.name]; !ok {
@@ -213,7 +191,6 @@ func (g *generator) tests(e *entry) {
 	}
 }
 
-// statusOf は、例外 x の @http.status のステータス。持たなければ false。
 func statusOf(x *ir.Exception) (int64, bool) {
 	for i := range x.Decorators {
 		app := &x.Decorators[i]
@@ -229,8 +206,7 @@ func statusOf(x *ir.Exception) (int64, bool) {
 	return 0, false
 }
 
-// inputField は、<Op>HTTPCase の、入力のフィールドの名前: op の引数の名前を、フィールド名と同じ決まりで。Given、Request、Then と
-// 当たれば、末尾に _。
+// inputField は `<Op>HTTPCase` の入力フィールド名を返す（Given / Request / Then 衝突時は `_` 付与）。
 func inputField(e *entry) string {
 	name := golang.FieldName(e.op.Params[0].Name)
 	switch name {
@@ -240,9 +216,7 @@ func inputField(e *entry) string {
 	return name
 }
 
-// checkTestNames は GOHTTP_REQ14: テストのパッケージに足す公開の名前が、そのパッケージの、基底の公開の名前（golang.PublicTestNames）か、
-// 自分のほかの名前と当たる。<Op>HTTPCases のメソッドの名前（結果の名前）どうしが当たるときも。位置は、当たった自分の名前を生んだ
-// 経路の op。決まった名前（HTTPCases、RunHTTP）が当たったなら、相手の名前を生んだ宣言。
+// checkTestNames はテストパッケージの公開識別子・メソッド名衝突を検査する（GOHTTP_REQ14）。
 func (g *generator) checkTestNames(entries []entry) {
 	type owner struct{ what, decl string }
 	taken := map[string]owner{}
@@ -270,7 +244,6 @@ func (g *generator) checkTestNames(entries []entry) {
 		m := e.method()
 		add(m+casesName, TranspilerName+" の、op "+e.op.Name+" のケースの口 "+m+casesName, e.op.Name)
 		add(m+"HTTPCase", TranspilerName+" の、op "+e.op.Name+" のケース "+m+"HTTPCase", e.op.Name)
-		// 例外の名前（テストの名前の段）どうし
 		groups := map[string]string{}
 		for _, gr := range e.groups {
 			if prev, dup := groups[gr.name]; dup {
@@ -292,9 +265,7 @@ func (g *generator) checkTestNames(entries []entry) {
 	}
 }
 
-// checkTestDir は GOHTTP_REQ15: テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間 N.<テストのパッケージの名前> の
-// 出力先と重なる。基底が、同じことを GO_REQ18 で返す出力（基底も、テストのパッケージを作る）では、返さない。位置は、最初の経路の op。
-// 置き場が要るので、module がない（layout が nil）ときは、見ない（基底が GO_REQ22 を返し、何も書き出されない）。
+// checkTestDir はテストパッケージのディレクトリ衝突を検査する（基底が GO_REQ18 を出す場合は重複報告しない: GOHTTP_REQ15）。
 func (g *generator) checkTestDir(entries []entry) {
 	if g.layout == nil || len(golang.PublicTestNames(g.view)) > 0 {
 		return
@@ -310,15 +281,13 @@ func (g *generator) checkTestDir(entries []entry) {
 	}
 }
 
-// testFile は、描いている途中の、テストのパッケージの http.go。
 type testFile struct {
 	g  *generator
 	im *golang.Imports
-	// renamed は、決まった名前で書くパッケージ（helperPackages）が、別の名前で import されたもの（あれば、生成器の不具合）。
+	// renamed は固定名パッケージが別名化された際の記録（生成器不具合検出用）。
 	renamed []string
 }
 
-// use は、決まった名前で書くパッケージ path を import に足し、その名前を返す。
 func (f *testFile) use(path string) string {
 	want := helperPackages[path]
 	if got := f.im.Add(path, want); got != want {
@@ -327,8 +296,7 @@ func (f *testFile) use(path string) string {
 	return want
 }
 
-// renderTest は、テストのパッケージの http.go の全体を作り、go/format で整形する。import の名前を文書の決まりの順で決めるために、
-// 二度描く（render と同じ手順）。
+// renderTest は 2 パスで import 別名を正規化してからテスト用 http.go を生成・整形する。
 func (g *generator) renderTest(entries []entry) (string, error) {
 	where := g.layout.TestName + "/" + TestFileName
 	im := golang.NewTestImports(g.view, g.layout)
@@ -350,7 +318,6 @@ func (g *generator) renderTest(entries []entry) (string, error) {
 	return string(src), nil
 }
 
-// draw は、ファイルのテキスト（整形前）を作る: ヘッダ、package 節、import、入口ごとの口、まとめ、走らせる関数、補助。
 func (f *testFile) draw(entries []entry) string {
 	var body strings.Builder
 	for i := range entries {
@@ -368,8 +335,7 @@ func (f *testFile) draw(entries []entry) string {
 	return b.String()
 }
 
-// cases は、入口一つの口（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口）の「口の形」）: 人か AI が書くケースごとのメソッドを持つ
-// <Op>HTTPCases と、ケース一つの <Op>HTTPCase。
+// cases は `<Op>HTTPCases` と `<Op>HTTPCase` を生成する（GOHTTP_REQ4）。
 func (f *testFile) cases(e *entry) string {
 	m := e.method()
 	fakes := f.g.kit.HasFakes()
@@ -414,7 +380,6 @@ func (f *testFile) cases(e *entry) string {
 	return b.String()
 }
 
-// all は、入口のケースのまとめ HTTPCases: 入口ごとに、メソッド一つ（宣言順）。
 func (f *testFile) all(entries []entry) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "// %s は、@http.get / @http.post の付いた op の、インテグレーションテストのケース。入口ごとに、メソッド一つ（宣言順）。\n"+
@@ -427,8 +392,6 @@ func (f *testFile) all(entries []entry) string {
 	return b.String()
 }
 
-// reals は、RunHTTP が受け取る、人が書いたもの（NewOps が取るもの）の、引数（`<名前> <型>`）と、名前。名前は、このファイルの
-// import の名前と、本体が決まった名前で使う識別子を避ける。
 func (f *testFile) reals() (params, names []string) {
 	taken := map[string]bool{}
 	for _, n := range testBodyNames {
@@ -443,7 +406,7 @@ func (f *testFile) reals() (params, names []string) {
 			name += "_"
 		}
 		taken[name] = true
-		// Qualifier は、import を足す。使う方の名前空間にだけ、呼ぶ
+		// Qualifier は import を追加するため、実際に使う名前空間に対してのみ呼ぶ
 		var typ string
 		if r.Kind == golang.KitClassify {
 			ns := f.g.declNS[r.Classify]
@@ -457,8 +420,7 @@ func (f *testFile) reals() (params, names []string) {
 	return params, names
 }
 
-// run は、走らせる関数 RunHTTP（同「口の形」）: 入口ごと、結果ごとに、t.Run を重ねる。例外は、その下に、出どころごと。経路を二つ以上
-// 持つ op は、テスト一つの下に、経路ごとの段を足す。
+// run は `RunHTTP`（入口→結果→発生元→複数経路の入れ子 t.Run）を生成する。
 func (f *testFile) run(entries []entry) string {
 	testing, httptest := f.use("testing"), f.use("net/http/httptest")
 	entryPkg := f.im.Qualifier(f.g.view.Viewer)
@@ -479,7 +441,6 @@ func (f *testFile) run(entries []entry) string {
 	}
 	for i := range entries {
 		if len(entries[i].caught) > 0 {
-			// 受ける道を持つ入口が、一つでもあるときだけ、その名前を言う
 			b.WriteString("// 受ける道（流れの中の catch が、例外を受けて、正常に終わる道）は、出どころごとに、<op の FQN>/caught/<例外>/<出どころ>。\n")
 			break
 		}
@@ -490,7 +451,6 @@ func (f *testFile) run(entries []entry) string {
 		m := e.method()
 		single := len(e.routes) == 1
 		fmt.Fprintf(&b, "t.Run(%s, func(t *%s.T) {\ncases := c.%s()\n", strconv.Quote(e.op.Name), testing, m)
-		// 組み立てと、要求の組み立て（同「request の組み立て」）: フィールドごとに、デコレータと、その引数（か、フィールドの名前）だけで決まる一行
 		args, call := "k "+m+"HTTPCase", "httpCall{method: "+strconv.Quote(e.routes[0].method)+", path: "+strconv.Quote(e.routes[0].path)+"}"
 		if !single {
 			args, call = "method, path string, "+args, "httpCall{method: method, path: path}"
@@ -516,7 +476,6 @@ func (f *testFile) run(entries []entry) string {
 		} else {
 			fmt.Fprintf(&b, "return call.send(t, %s, k.Request)\n}\n", handler)
 		}
-		// test は、テスト一つ（か、経路ごとの段）を書く。body は、送る式の前半（"send(t, " か "send(t, <メソッド>, <パス>, "）から、中身を作る
 		test := func(name string, body func(sendHead string) string) {
 			fmt.Fprintf(&b, "t.Run(%s, func(t *%s.T) {\n", strconv.Quote(name), testing)
 			if single {
@@ -561,7 +520,6 @@ func (f *testFile) run(entries []entry) string {
 			b.WriteString("})\n")
 		}
 		if len(e.caught) > 0 {
-			// 受ける道: <op の FQN>/caught/<例外>/<出どころ>。応答は、正常のケースのもの
 			fmt.Fprintf(&b, "t.Run(\"caught\", func(t *%s.T) {\n", testing)
 			for ci := 0; ci < len(e.caught); {
 				cj := ci
@@ -589,7 +547,6 @@ func (f *testFile) run(entries []entry) string {
 	return b.String()
 }
 
-// wantOK は、正常のケースの確かめの行。
 func (f *testFile) wantOK(e *entry) string {
 	if e.hasValue() {
 		return "httpWantResult(t, res, &got)\n"
@@ -597,8 +554,6 @@ func (f *testFile) wantOK(e *entry) string {
 	return "httpWantResult(t, res, nil)\n"
 }
 
-// written は、人か AI が書いたケース method のテストの中: ケースを取り、送り、応答が、そのケースのものであること（want の行）を確かめ、
-// Then を呼ぶ。head は、送る式の前半。
 func (f *testFile) written(e *entry, method, want, head string) string {
 	fakes := f.g.kit.HasFakes()
 	var b strings.Builder
@@ -621,8 +576,6 @@ func (f *testFile) written(e *entry, method, want, head string) string {
 	return b.String()
 }
 
-// made は、Hozo が作るケースのテストの中: 正常のケースを取り、その用意の後に、にせものに言い（出どころの Steps を、一行ずつ）、
-// 応答が、その例外のものであること（want の行）を確かめる。Then は、呼ばない。
 func (f *testFile) made(s *source, want, head string) string {
 	var b strings.Builder
 	b.WriteString("k := cases.OK()\n")
@@ -639,7 +592,6 @@ func (f *testFile) made(s *source, want, head string) string {
 	return b.String()
 }
 
-// steps は、出どころ s の Steps を、にせものに言う行（一つずつ）にしたもの。
 func (f *testFile) steps(s *source) string {
 	var b strings.Builder
 	for _, st := range s.Steps {
@@ -660,8 +612,7 @@ func (f *testFile) steps(s *source) string {
 	return b.String()
 }
 
-// madeCaught は、Hozo が作る、受ける道のテストの中: 正常のケースの用意の後に、にせものに言い、応答が、正常のケースのもので
-// あることを確かめる。Then は、呼ばない（正常のケースの確かめは、受ける道では、成り立つとは、限らない）。
+// madeCaught は捕捉経路の自動生成テストを書く（正常ケースの Then は捕捉経路で成立するとは限らないため呼ばない）。
 func (f *testFile) madeCaught(e *entry, s *source, head string) string {
 	var b strings.Builder
 	b.WriteString("k := cases.OK()\n")
@@ -680,8 +631,6 @@ func (f *testFile) madeCaught(e *entry, s *source, head string) string {
 	return b.String()
 }
 
-// helpers は、RunHTTP の後ろの補助（同「テストの補助」）: 決まった順で、使うものだけを出す。どれを使うかは、入口の入力の
-// デコレータと、結果の種類だけで決まる。
 func (f *testFile) helpers(entries []entry) string {
 	var header, query, body, headerObj, queryObj, bodyObj bool
 	var badRequest, thrown, internal bool
@@ -711,7 +660,6 @@ func (f *testFile) helpers(entries []entry) string {
 			}
 		}
 	}
-	// 全体の形は、項目の形のメソッドで、項目を一つずつ足す
 	header, query = header || headerObj, query || queryObj
 
 	unions := f.g.codec()

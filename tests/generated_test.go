@@ -13,7 +13,7 @@ import (
 	"testing"
 )
 
-// generatedDirs は、本体の仕様（main/spec/）からの生成物の置き場（main/hozo.toml の三つの単位 [[emit]] の out。docs/packages.md「生成するもの」）:
+// generatedDirs は、本体の仕様（main/spec/）からの生成物の置き場（main/hozo.toml の三つの単位 [[emit]] の out。CONTRIBUTING.md「生成するもの」）:
 // 名前空間 hozo.compiler（ユースケース）、hozo.cli（コマンドの行）、hozo.lsp.server（言語サーバー自身の要求）の出力。
 var generatedDirs = []string{"main/internal/gen/hozo/compiler", "main/internal/gen/hozo/cli", "main/internal/gen/hozo/lsp/server"}
 
@@ -23,7 +23,7 @@ var generatedDirs = []string{"main/internal/gen/hozo/compiler", "main/internal/g
 const languageMixed = "go/ir"
 
 // TestGeneratedLanguageUpToDate は、コミットされた plugins/language/go/ir の生成物（types.go、doc.go）と、plugins/language/go/plugin/** が、
-// 仕様 plugins/language/spec/ から遅れていないこと（docs/testing.md「生成物の一致」）。組み立ては、TestGeneratedPluginSpecsUpToDate と同じ。
+// 仕様 plugins/language/spec/ から遅れていないこと（CONTRIBUTING.md「生成物の一致」）。組み立ては、TestGeneratedPluginSpecsUpToDate と同じ。
 func TestGeneratedLanguageUpToDate(t *testing.T) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("go がない")
@@ -34,7 +34,7 @@ func TestGeneratedLanguageUpToDate(t *testing.T) {
 	}
 	dirs := []string{"plugins/language/" + languageMixed, "plugins/language/go/plugin"}
 	root := t.TempDir()
-	if err := mirrorDir(repo, root, ".", dirs, []string{"plugins/language/spec"}); err != nil {
+	if err := mirrorDir(repo, root, ".", dirs, []string{"spec", "plugins/design/spec", "plugins/language/spec"}); err != nil {
 		t.Skipf("一時ディレクトリに写せない: %v", err)
 	}
 	var stdout, stderr bytes.Buffer
@@ -47,7 +47,7 @@ func TestGeneratedLanguageUpToDate(t *testing.T) {
 
 // TestGeneratedUpToDate は、コミットされた main/internal/gen/hozo/compiler/** と main/internal/gen/hozo/cli/**（main/spec/cli.hozo から）と、
 // main/internal/gen/hozo/lsp/server/**（main/spec/lsp.hozo の、言語サーバー自身の要求から）が、仕様から遅れていないこと
-// （docs/testing.md「生成物の一致」、docs/requirements.md「段階」の 3）。`make test` だけで分かるように、
+// （CONTRIBUTING.md「生成物の一致」、spec/requirements.hozo「段階」の 3）。`make test` だけで分かるように、
 // CI の `make generate && git diff --exit-code` と同じことをここでも確かめる。
 //
 // リポジトリを一時ディレクトリに写し（mirrorDir。プラグインの WASM と、hozoc の実行ファイルは、TestMain がビルドしたもの）、写した先の
@@ -62,7 +62,7 @@ func TestGeneratedUpToDate(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := t.TempDir()
-	if err := mirrorDir(repo, root, ".", generatedDirs, []string{"main/spec"}); err != nil {
+	if err := mirrorDir(repo, root, ".", generatedDirs, []string{"spec", "plugins/design/spec", "plugins/language/spec", "main/spec"}); err != nil {
 		t.Skipf("一時ディレクトリに写せない: %v", err)
 	}
 	var stdout, stderr bytes.Buffer
@@ -92,7 +92,7 @@ var pluginProjects = map[string]string{
 }
 
 // TestGeneratedPluginSpecsUpToDate は、プラグインのプロジェクトごとに、コミットされた plugins/<名前>/internal/spec/** が、
-// そのプラグイン自身の要求の仕様（pluginProjects）から遅れていないこと（docs/testing.md「生成物の一致」）。
+// そのプラグイン自身の要求の仕様（pluginProjects）から遅れていないこと（CONTRIBUTING.md「生成物の一致」）。
 // リポジトリの中身を一時ディレクトリに、置き場への道の上のディレクトリだけを本物にし、仕様の置き場 plugins/<名前>/spec は複製し、
 // ほかをシンボリックリンクで足して（mirrorDir。置き場そのものは足さない）、その plugins/<名前> で hozoc build を走らせ、出た置き場の中身を、コミット済みのものとバイト単位で比べる。
 func TestGeneratedPluginSpecsUpToDate(t *testing.T) {
@@ -115,6 +115,41 @@ func TestGeneratedPluginSpecsUpToDate(t *testing.T) {
 				t.Fatalf("plugins/%s で hozoc build の終了コード %d\n%s%s", name, code, stdout.String(), stderr.String())
 			}
 			compareGenerated(t, repo, root, dirs, "plugins/"+name+"/spec/"+source)
+		})
+	}
+}
+
+// rustProjects は、作り直す hozoc のプロジェクトのルート（決定 REPO_ADR177。tools/selfgen の rustProjects と同じ）。仕様は <ルート>/spec、
+// 置き場は <ルート>/src/generated。
+var rustProjects = []string{"apps/common", "apps/config", "apps/analyzer", "cli"}
+
+// TestGeneratedRustProjectsUpToDate は、作り直す hozoc のプロジェクトごとに、コミットされた <ルート>/src/generated/** が、その
+// プロジェクトの仕様 <ルート>/spec/ から遅れていないこと（CONTRIBUTING.md「生成物の一致」）。組み立ては、
+// TestGeneratedPluginSpecsUpToDate と同じ。プロジェクトは、設定の projects で、互いの仕様を読むので、どのプロジェクトの仕様も、複製する。
+func TestGeneratedRustProjectsUpToDate(t *testing.T) {
+	if _, err := exec.LookPath("go"); err != nil {
+		t.Skip("go がない")
+	}
+	repo, err := filepath.Abs("..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	specs := []string{"spec"}
+	for _, project := range rustProjects {
+		specs = append(specs, project+"/spec")
+	}
+	for _, project := range rustProjects {
+		t.Run(project, func(t *testing.T) {
+			dirs := []string{project + "/src/generated"}
+			root := t.TempDir()
+			if err := mirrorDir(repo, root, ".", dirs, specs); err != nil {
+				t.Skipf("一時ディレクトリに写せない: %v", err)
+			}
+			var stdout, stderr bytes.Buffer
+			if code := hozocMainIn(t, filepath.Join(root, filepath.FromSlash(project)), []string{"build"}, &stdout, &stderr); code != 0 {
+				t.Fatalf("%s で hozoc build の終了コード %d\n%s%s", project, code, stdout.String(), stderr.String())
+			}
+			compareGenerated(t, repo, root, dirs, project+"/spec/")
 		})
 	}
 }
@@ -189,7 +224,7 @@ func compareMixed(t *testing.T, repo, root, project, in, source string) {
 // mirrorDir は、repo の dir（"/" 区切りの相対パス）を、root に足す: 置き場（outs）への道の上のディレクトリは、本物の
 // ディレクトリにして中を同じに足し、置き場そのものは足さない（hozoc build が書く）。仕様のファイルの置き場（copies）は、
 // 中のファイルを複製する（hozo.toml の sources の glob は、シンボリックリンクに合わない）。ほかは、シンボリックリンク
-// （docs/packages.md「自己生成の手順」の 2。tools/selfgen の mirror と同じ）。
+// （CONTRIBUTING.md「自己生成の手順」の 2。tools/selfgen の mirror と同じ）。
 func mirrorDir(repo, root, dir string, outs, copies []string) error {
 	onPath := dir == "."
 	for _, c := range copies {

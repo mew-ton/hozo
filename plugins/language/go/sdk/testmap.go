@@ -9,19 +9,15 @@ import (
 	"strings"
 )
 
-// テストの対応表（plugins/language/docs/plugin-protocol.md「テストの対応表」）の型（TestMap、RequiredTest）は、仕様から生成したもの（types/）。
-// ここは、ファイルの名前と、中身の書き方。
-
-// testMapPrefix と testMapSuffix は、対応表のファイルの名前の、トランスパイラの名前の前と後ろ。
 const (
 	testMapPrefix = "hozo-tests."
 	testMapSuffix = ".json"
 )
 
-// TestMapName は、トランスパイラ transpiler の対応表のファイルの名前（hozo-tests.<transpiler>.json）。
+// TestMapName は対応表ファイル名（hozo-tests.<transpiler>.json）を返す。
 func TestMapName(transpiler string) string { return testMapPrefix + transpiler + testMapSuffix }
 
-// TestMapTranspiler は、パス p のファイルの名前が対応表のもの（hozo-tests.<名前>.json）なら、その <名前> を返す。
+// TestMapTranspiler はパスが対応表ファイル名ならトランスパイラ名を返す。
 func TestMapTranspiler(p string) (string, bool) {
 	base := path.Base(p)
 	if !strings.HasPrefix(base, testMapPrefix) || !strings.HasSuffix(base, testMapSuffix) || len(base) < len(testMapPrefix)+len(testMapSuffix) {
@@ -30,8 +26,7 @@ func TestMapTranspiler(p string) (string, bool) {
 	return base[len(testMapPrefix) : len(base)-len(testMapSuffix)], true
 }
 
-// TestMapFile は、dir の下に置く、トランスパイラ transpiler の対応表のファイル。テスト一つを一行に書く
-// （書き方は plugins/language/docs/plugin-protocol.md「テストの対応表」）。tests は空でないこと（口を出さない応答は、対応表を出さない）。
+// TestMapFile はテスト 1 件 1 行の対応表ファイルを生成する（tests は非空前提）。
 func TestMapFile(dir, transpiler string, tests []plugin.RequiredTest) plugin.File {
 	var b bytes.Buffer
 	b.WriteString("{\n  \"tests\": [\n")
@@ -46,7 +41,6 @@ func TestMapFile(dir, transpiler string, tests []plugin.RequiredTest) plugin.Fil
 	return plugin.File{Path: path.Join(dir, TestMapName(transpiler)), Content: b.String()}
 }
 
-// jsonString は s を JSON の文字列にする（HTML のための置き換えはしない）。
 func jsonString(s string) string {
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)

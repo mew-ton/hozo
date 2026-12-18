@@ -7,27 +7,21 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// armCall は、disjoint のアーム（か、disjoint for のブロック）の中の、呼び出し一つと、その Sc。
 type armCall struct {
 	ref callRef
 	sig *sigState
 }
 
-// armInfo は、アーム一つについて集めたもの（main/docs/check.md「disjoint」の「検査」の E、F、W、R）。
+// armInfo は disjoint アーム一つの例外・効果・読み書きの集計。
 type armInfo struct {
-	// throwing は、例外を出しうる呼び出し（Sc.exceptions が空でない。アームの本体の throw を含む）。
-	throwing []armCall
-	// effectful は、効果を持つ呼び出し（Sc.effects が空でない）。
+	throwing  []armCall
 	effectful []armCall
-	// writes は、効果が書き込む状態から、その状態に書く呼び出し（出現順）。states は、その状態の出現順。
-	writes map[string][]armCall
-	states []string
-	// reads は、アームが読む状態。
-	reads []string
+	writes    map[string][]armCall
+	states    []string
+	reads     []string
 }
 
-// checkDisjoint は DISJ_REQ1〜DISJ_REQ3（main/docs/check.md「disjoint」の「検査」）。同じ disjoint の、別々のアームのすべての組と、
-// disjoint for のブロック（回どうしを、アームと見る）を確かめる。位置は、disjoint の文。当たった二つの呼び出しを Related に示す。
+// checkDisjoint は DISJ_REQ1〜DISJ_REQ3（disjoint のアーム間と disjoint for の回間の競合）を検査する。
 func checkDisjoint(ix *index, c *computer, r *reporter) {
 	for _, o := range ix.ops {
 		if o.Body == nil || c.cyclic[o.Name] {
@@ -59,9 +53,7 @@ func checkDisjoint(ix *index, c *computer, r *reporter) {
 	}
 }
 
-// rethrowSigs は、op の配線の本体の、受けた例外を投げ直す throw e（位置で引く）の Sc: 受けた例外のうち、
-// 受けた例外の match のアームなら、そのアームのケースに当たるもの（「Sig(O, v)」の手順 0）。アームの文の並びだけからは、
-// 囲んでいる try が見えないので、本体全体の計算から引く。
+// rethrowSigs は本体内の `throw e` の Sc を位置で引ける表を返す（アーム単独では囲む try が見えないため）。
 func (c *computer) rethrowSigs(o *ir.Op, ns string) map[ir.Span]*sigState {
 	info := c.blockStep(o.Body, ns, newSigState(), declared(o), o.Throws)
 	out := map[ir.Span]*sigState{}
@@ -75,8 +67,7 @@ func (c *computer) rethrowSigs(o *ir.Op, ns string) map[ir.Span]*sigState {
 	return out
 }
 
-// armInfo は、アームの文の並び（中の for、disjoint、try、match のアームのブロックも含む）から、E、F、W、R を集める。throw e の Sc は、
-// rethrown から引く。E は、アームの外へ出ていく例外: アームの中の try のブロックの中の呼び出しは、入れない。
+// armInfo はアームの文列から E / F / W / R を集める（アーム内の try で受ける例外は E に入れない）。
 func (c *computer) armInfo(stmts []ir.Statement, ns string, rethrown map[ir.Span]*sigState) armInfo {
 	info := armInfo{writes: map[string][]armCall{}}
 	for _, row := range rowsOf(&ir.Wiring{Statements: stmts}) {
@@ -89,7 +80,6 @@ func (c *computer) armInfo(stmts []ir.Statement, ns string, rethrown map[ir.Span
 				continue
 			}
 			ac := armCall{ref: cr, sig: sig}
-			// アームの中の try のブロックの中の呼び出しの例外は、その try が受ける（アームの外へ、出ていかない）
 			if len(sig.E) > 0 && row.catcher() < 0 {
 				info.throwing = append(info.throwing, ac)
 			}
@@ -121,7 +111,6 @@ func containsCall(list []armCall, ac armCall) bool {
 	return false
 }
 
-// effectWrites は、効果が書き込む基底の状態（main/docs/check.md「効果の宛先」の「効果が書き込む状態」）。
 func (ix *index) effectWrites(e ir.EffectRef) []string {
 	switch x := e.(type) {
 	case ir.NamedEffect:
@@ -134,10 +123,8 @@ func (ix *index) effectWrites(e ir.EffectRef) []string {
 	return nil
 }
 
-// checkArmPair は、アーム a、b（a ≠ b）の組を確かめる。loopVar が空でなければ、disjoint for のブロック（a と b は同じもの）で、
-// loopVar は、その for の変数。first は、対称な規則（DISJ_REQ3）を、組ごとに一度だけ報告するための印。
+// checkArmPair はアーム組（disjoint for では同一アーム）を検査する。first は対称規則 DISJ_REQ3 の重複報告を防ぐ。
 func (c *computer) checkArmPair(a, b *armInfo, first bool, at ir.Span, loopVar string, r *reporter) {
-	// DISJ_REQ1: E(a) が空でなく、F(b) が空でない
 	if len(a.throwing) > 0 && len(b.effectful) > 0 {
 		x, e := a.throwing[0], b.effectful[0]
 		msg := "disjoint に、例外を出しうるアームと、効果を持つ、別のアームがある（順を入れ替えると、例外のときに、起きている効果が変わる。直列に書く）"
@@ -149,7 +136,6 @@ func (c *computer) checkArmPair(a, b *armInfo, first bool, at ir.Span, loopVar s
 			{span: e.ref.call.Span, msg: sprintf("効果を持つ: %s", joinEffects(e.sig.F))},
 		}, nil)
 	}
-	// DISJ_REQ2: W(a) と R(b) に、同じ状態がある
 	for _, state := range a.states {
 		if !contains(b.reads, state) {
 			continue
@@ -162,7 +148,6 @@ func (c *computer) checkArmPair(a, b *armInfo, first bool, at ir.Span, loopVar s
 			{span: a.writes[state][0].ref.call.Span, msg: sprintf("%s に書く", state)},
 		}, nil)
 	}
-	// DISJ_REQ3: W(a) と W(b) に、同じ状態 s があり、行で見て、通らない
 	if !first {
 		return
 	}
@@ -188,9 +173,7 @@ func joinEffects(es []ir.EffectRef) string {
 	return strings.Join(names, ", ")
 }
 
-// rowConflict は、状態 state に書く呼び出し as（アーム a）と bs（アーム b）を、行で見る（main/docs/check.md「disjoint」の「検査」）。
-// 通れば理由は空。通らなければ、理由と、示す呼び出しの位置。loopVar が空でなければ、disjoint for のブロックで、通るのは、
-// どの呼び出しも、行を受け取り、渡した値が、loopVar から始まる Atom のとき。
+// rowConflict は同一状態への書き込みが行単位で衝突するか検査する（disjoint for では全呼び出しが loopVar 由来の行を受け取る必要がある）。
 func (c *computer) rowConflict(state string, as, bs []armCall, loopVar string) (string, ir.Span) {
 	st := c.ix.state(state)
 	if st == nil || st.Shape != ir.StateList || st.Element == nil {
@@ -230,11 +213,7 @@ func (c *computer) rowConflict(state string, as, bs []armCall, loopVar string) (
 	return "", ir.Span{}
 }
 
-// rowArg は、呼び出しが、状態の行（要素の型 elem）を受け取る引数に、渡した値。行を受け取らない呼び出しなら ok が偽。
-//   - 効果（宣言）の呼び出し: 引数のうち、型が、elem と等しいか、elem を絞り込んだ型（case）のものが、ちょうど一つ
-//     （「行の遷移」の「結びつき」の、行の引数と、同じ決まり）。
-//   - 直に呼ぶ組み込みの効果: 値の引数。型が elem と等しいとき。
-//   - op の呼び出し: 引数のうち、型が、elem と等しいか、elem を絞り込んだ型（case）のものが、ちょうど一つ。
+// rowArg は呼び出しが状態の行（要素型 elem またはその絞り込み型）を受け取る引数に渡した値を返す。
 func (c *computer) rowArg(call ir.Call, elem ir.Type) (ir.Atom, bool) {
 	var names []string
 	switch callee := call.Callee.(type) {
@@ -251,8 +230,7 @@ func (c *computer) rowArg(call ir.Call, elem ir.Type) (ir.Atom, bool) {
 				}
 			}
 		case ir.DirectEffect:
-			// 値を取る操作の引数名は "value"（plugins/language/docs/ir.md「配線」の Call）。型は、渡した値から決まらないので、
-			// 行の並び（post の一覧）でなければ、行と見る
+			// 値を取る操作の引数名は "value"。型は渡した値から決まらないので行の並びでなければ行と見る
 			if e.Operation == ir.OpDelete {
 				return nil, false
 			}
@@ -280,7 +258,6 @@ func (c *computer) rowArg(call ir.Call, elem ir.Type) (ir.Atom, bool) {
 	return nil, false
 }
 
-// stripCase は、絞り込んだ型（case）なら、絞り込みを捨てた型。そうでなければ t。
 func stripCase(t ir.Type) ir.Type {
 	if ct, ok := t.(ir.CaseType); ok {
 		return ct.Of
@@ -288,8 +265,7 @@ func stripCase(t ir.Type) ir.Type {
 	return t
 }
 
-// sameAtom は、渡した値が同じか: 同じ名前（val、引数、for の変数）の、同じパスか、同じ状態の、同じパス。
-// リテラルと、レコードリテラルは、どの値とも、同じでない。
+// sameAtom は二つの Atom が同じ変数・状態の同じパスを指すか（リテラルとレコードリテラルは常に false）。
 func sameAtom(x, y ir.Atom) bool {
 	switch a := x.(type) {
 	case ir.NameAtom:
@@ -302,7 +278,7 @@ func sameAtom(x, y ir.Atom) bool {
 	return false
 }
 
-// sameType は、二つの型が等しいか（main/docs/types.md「等しい」）。型は、正規化した後なので、表示の文字列で比べる。
+// sameType は正規化済みの二つの型を表示文字列で比較する。
 func sameType(a, b ir.Type) bool {
 	return a != nil && b != nil && ir.Text(a) == ir.Text(b)
 }

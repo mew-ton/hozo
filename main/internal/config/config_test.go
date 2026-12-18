@@ -11,11 +11,13 @@ import (
 	"github.com/mew-ton/hozo/main/internal/diag"
 )
 
-// main/docs/config.md「形」の例。
+// main/spec/config.hozo「形」の例。
 const example = `
 [hozo]
 sources      = ["**/*.hozo"]
 plugin_dirs  = ["plugins"]
+projects     = ["../apps/analyzer"]
+imports      = ["../shared/*.hozo"]
 max_bindings = 5
 
 [[emit]]
@@ -58,7 +60,7 @@ func TestLoadExample(t *testing.T) {
 	if cfg.Root != filepath.Dir(p) || cfg.Path != p {
 		t.Errorf("Root=%q Path=%q", cfg.Root, cfg.Path)
 	}
-	wantHozo := HozoTable{Sources: []string{"**/*.hozo"}, PluginDirs: []string{"plugins"}, Vocabularies: []string{}, MaxBindings: 5, MaxNesting: 3}
+	wantHozo := HozoTable{Sources: []string{"**/*.hozo"}, PluginDirs: []string{"plugins"}, Vocabularies: []string{}, Projects: []string{"../apps/analyzer"}, Imports: []string{"../shared/*.hozo"}, MaxBindings: 5, MaxNesting: 3}
 	if !reflect.DeepEqual(cfg.Hozo, wantHozo) {
 		t.Errorf("Hozo = %+v, want %+v", cfg.Hozo, wantHozo)
 	}
@@ -82,7 +84,7 @@ func TestLoadDefaults(t *testing.T) {
 	if len(diags) != 0 {
 		t.Fatalf("unexpected diagnostics: %+v", diags)
 	}
-	if !reflect.DeepEqual(cfg.Hozo.Sources, DefaultSources) || len(cfg.Hozo.PluginDirs) != 0 || cfg.Hozo.MaxBindings != DefaultMaxBindings {
+	if !reflect.DeepEqual(cfg.Hozo.Sources, DefaultSources) || len(cfg.Hozo.PluginDirs) != 0 || cfg.Hozo.Projects == nil || len(cfg.Hozo.Projects) != 0 || cfg.Hozo.Imports == nil || len(cfg.Hozo.Imports) != 0 || cfg.Hozo.MaxBindings != DefaultMaxBindings {
 		t.Errorf("defaults: %+v", cfg.Hozo)
 	}
 	if len(cfg.Units) != 1 || cfg.Units[0].In != nil {
@@ -104,7 +106,7 @@ func units(pairs ...string) string {
 	return b.String()
 }
 
-// main/docs/config.md「単位の対象」の手続き（CFG_REQ6）。
+// main/spec/config.hozo「単位の対象」の手続き（CFG_REQ6）。
 func TestCovering(t *testing.T) {
 	// 0: server、1: browser、2: server（同じ名前空間の二つ目の単位）、3: server.admin（子孫を名指しする単位）
 	cfg, diags := Load(write(t, units("server", "gen/api", "browser", "gen/web", "server", "gen/cli", "server.admin", "gen/admin")))
@@ -137,7 +139,7 @@ func TestCovering(t *testing.T) {
 	}
 }
 
-// main/docs/config.md「単位の対象」の Dir(U, N)。
+// main/spec/config.hozo「単位の対象」の Dir(U, N)。
 func TestDir(t *testing.T) {
 	cfg, diags := Load(write(t, units("server", "internal/gen", "server.admin", "./internal/admin/", "server", "cmd/gen")))
 	if len(diags) != 0 {
@@ -192,6 +194,8 @@ func TestDiagnostics(t *testing.T) {
 		{"in wrong type", unit + "in = \"*.hozo\"\n", []string{"CFG_REQ3"}, 0},
 		{"sources wrong type", "[hozo]\nsources = \"**/*.hozo\"\n", []string{"CFG_REQ3"}, 0},
 		{"plugin_dirs wrong type", "[hozo]\nplugin_dirs = [1]\n", []string{"CFG_REQ3"}, 0},
+		{"projects wrong type", "[hozo]\nprojects = \"../b\"\n", []string{"CFG_REQ3"}, 0},
+		{"imports wrong type", "[hozo]\nimports = [1]\n", []string{"CFG_REQ3"}, 0},
 		{"max_bindings wrong type", "[hozo]\nmax_bindings = \"5\"\n", []string{"CFG_REQ3"}, 0},
 		{"max_bindings negative", "[hozo]\nmax_bindings = -1\n", []string{"CFG_REQ3"}, 0},
 		{"max_nesting wrong type", "[hozo]\nmax_nesting = \"3\"\n", []string{"CFG_REQ3"}, 0},
@@ -306,7 +310,7 @@ func TestDefault(t *testing.T) {
 	}
 }
 
-// main/docs/config.md「オプション」: [emit.options.<名前>] は直前の [[emit]] の単位に付き、値は JSON にそのまま写せるもの。
+// main/spec/config.hozo「オプション」: [emit.options.<名前>] は直前の [[emit]] の単位に付き、値は JSON にそのまま写せるもの。
 func TestLoadOptions(t *testing.T) {
 	p := write(t, `
 [[emit]]
@@ -352,7 +356,7 @@ out         = "gen/type"
 	}
 }
 
-// main/docs/config.md「診断」の CFG_REQ14: [emit.options.<名前>] の <名前> が、その単位の transpilers にない。単位は使う。
+// main/spec/config.hozo「診断」の CFG_REQ14: [emit.options.<名前>] の <名前> が、その単位の transpilers にない。単位は使う。
 func TestOptionsUnknownTranspiler(t *testing.T) {
 	cfg, diags := Load(write(t, `
 [[emit]]
@@ -383,7 +387,7 @@ validate = true
 	}
 }
 
-// main/docs/config.md「オプション」「診断」の CFG_REQ3: options がテーブルのテーブルでない、オプションの値が日時。その単位は使わない。
+// main/spec/config.hozo「オプション」「診断」の CFG_REQ3: options がテーブルのテーブルでない、オプションの値が日時。その単位は使わない。
 func TestOptionsShape(t *testing.T) {
 	head := "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen\"\n"
 	for name, body := range map[string]string{
@@ -406,7 +410,7 @@ func TestOptionsShape(t *testing.T) {
 	}
 }
 
-// main/docs/config.md「プロジェクト全体のオプション」: [options.<名前>] は、そのトランスパイラを並べた、どの単位にも渡る。単位が同じキーを
+// main/spec/config.hozo「プロジェクト全体のオプション」: [options.<名前>] は、そのトランスパイラを並べた、どの単位にも渡る。単位が同じキーを
 // 書いていれば、単位の値（キーごと。テーブルの中は合わせない）。並べていない単位には、渡らない。
 func TestProjectOptions(t *testing.T) {
 	cfg, diags := Load(write(t, `
@@ -452,7 +456,7 @@ out         = "gen/web"
 	}
 }
 
-// main/docs/config.md「診断」の CFG_REQ17: [options.<名前>] の <名前> が、どの単位の transpilers にもない。単位のない設定でも。
+// main/spec/config.hozo「診断」の CFG_REQ17: [options.<名前>] の <名前> が、どの単位の transpilers にもない。単位のない設定でも。
 // 形の決まりは、単位のオプションと同じ（CFG_REQ3）。
 func TestProjectOptionsDiagnostics(t *testing.T) {
 	unit := "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen\"\n"

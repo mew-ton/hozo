@@ -1,0 +1,431 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8 の「例外を受ける文」の箇条を、一か所ずつ使う。各 op の上のコメントが、その op が確かめる箇条。
+// 葉（send、soft、check、load、fallback、note、count）と、状態 myLog の単位（効果 remember、stamp）は、人が書く。
+
+/** 例外を受ける配線 */
+namespace app {
+  /** 断られた */
+  export exception Refused;
+  /** 届かなかった */
+  export exception Lost(code: int);
+  /** 壊れた */
+  export exception Broken;
+  /** 古くなった */
+  export exception Stale(code: int, note: string);
+
+  /** 失敗の分け方（残りのケースがある） */
+  classify Failure of any exception {
+    Soft: any exception as Refused | Lost;
+    Hard: any exception as else;
+  }
+  /** 失敗の分け方（残りのケースがない） */
+  classify Closed of any exception {
+    Soft: any exception as Refused;
+    Lossy: any exception as Lost;
+  }
+  /** 番号を持つ失敗と、ほか */
+  classify Coded of any exception {
+    Numbered: any exception as Lost | Stale;
+    Plain: any exception as else;
+  }
+  /** 失敗の重さ（ケースが三つ。残りのケースがある） */
+  classify Graded of any exception {
+    Soft: any exception as Refused;
+    Lossy: any exception as Lost;
+    Hard: any exception as else;
+  }
+  /** 印 */
+  export model Tag { kind: "x"; name: string; }
+  /** 印の付いた失敗 */
+  export exception Tagged(tag: Tag);
+  /** 印の付いた失敗と、ほか */
+  classify Marked of any exception {
+    Labeled: any exception as Tagged;
+    Unlabeled: any exception as else;
+  }
+
+  /** 覚えた行 */
+  state myLog: list<string>;
+  effect fn remember(text: string):
+    throws Tagged
+    effects myLog.post;
+  effect fn stamp(code: int, lines: string[]): effects myLog.post;
+
+  fn send(text: string):
+    throws Refused, Lost, Broken;
+  fn soft(text: string):
+    throws Refused, Lost;
+  fn check(text: string):
+    throws Refused, Lost, Stale;
+  fn load(id: string): string
+    throws Refused;
+  fn fallback(id: string): string;
+  fn note(text: string);
+  fn count(code: int);
+
+  // try のブロックは、その場で呼ぶクロージャ。catch (e) は、仕様の例外だけを受ける。throw e は、受けた失敗を、そのまま返す
+  export fn relay(text: string) {
+    try {
+      send(text);
+    } catch (e) {
+      note("failed");
+      throw e;
+    }
+  }
+
+  // 空の catch のブロック: 受けて、何もしない
+  export fn quiet(text: string) {
+    try {
+      send(text);
+    } catch (e) {
+    }
+  }
+
+  // catch のブロックの throw 例外(値): 別の例外に替える
+  export fn replace(text: string) {
+    try {
+      send(text);
+    } catch (e) {
+      throw Lost(7);
+    }
+  }
+
+  // try が入れ、catch も入れた val（一つ）: クロージャが、値を返し、外で入れる。catch は、そのまま入れる
+  export fn either(id: string): string {
+    val x;
+    try {
+      x = load(id);
+    } catch (e) {
+      x = fallback(id);
+    }
+    return x;
+  }
+
+  // 「名前」途中の値の名前 v<n> は、受けた例外の名前（v0）を飛ばす
+  export fn skip(id: string): string {
+    val x;
+    try {
+      x = load(id);
+    } catch (v0) {
+      x = fallback(id);
+    }
+    return x;
+  }
+
+  // try だけが入れ、catch のブロックは「返らない」: try が入れた val は、抜けた後、済んでいる
+  export fn only(id: string): string {
+    val x;
+    try {
+      x = load(id);
+      note(x);
+    } catch (e) {
+      note(id);
+      throw e;
+    }
+    return x;
+  }
+
+  // 外へ返す val が二つ: タプルで返す（並びは、val の宣言の順）。try のブロックの中の val は、クロージャの中だけ
+  export fn pair(id: string): string[] {
+    val a, b;
+    try {
+      val first = load(id);
+      b = load(first);
+      a = first;
+    } catch (e) {
+      a = fallback(id);
+      b = fallback(a);
+    }
+    return [a, b];
+  }
+
+  // try だけが入れ、catch は入れず、返る: クロージャは、val を返し、Ok のアームが、外の変数に入れる。抜けた後は、読めないので、入れた直後に let _ = &x;
+  export fn inside(id: string) {
+    val x;
+    try {
+      x = load(id);
+      note(x);
+    } catch (e) {
+      note(id);
+    }
+  }
+
+  // 抜けた後、読まれていない val（WIRE_REQ8）: 外で入れた直後に let _ = &x;
+  export fn unread(id: string) {
+    val x;
+    try {
+      x = load(id);
+    } catch (e) {
+      x = fallback(id);
+    }
+  }
+
+  // for の中の try と catch のブロックの、集める文: 集める先は、クロージャが、そのまま足す（返さない）
+  export fn gather(ids: string[]): string[] {
+    val got: string[];
+    for (val id of ids) {
+      try {
+        got collect load(id);
+      } catch (e) {
+        got collect fallback(id);
+      }
+    }
+    return got;
+  }
+
+  // for の中の try: try のブロックの中の val と、集める文。catch (e) のブロックの中の、match (e by 分類) の文
+  export fn each(ids: string[]): string[] {
+    val got: string[];
+    for (val id of ids) {
+      try {
+        val one = load(id);
+        got collect one;
+      } catch (e) {
+        match (e by Closed) {
+          Soft => note(id);
+          Lossy => throw e;
+        }
+      }
+    }
+    return got;
+  }
+
+  // 入れ子: 内側が投げ直したものを、外側が受ける。内側の try が入れた val を、外側のクロージャも、返す
+  export fn nested(id: string): string {
+    val x;
+    try {
+      try {
+        x = load(id);
+      } catch (inner) {
+        note("inner");
+        throw inner;
+      }
+    } catch (outer) {
+      note("outer");
+      x = fallback(id);
+    }
+    return x;
+  }
+
+  // catch (e by 分類): if の並び。残りのケースを受けるアームは else。アームの本体の throw e
+  export fn sorted(text: string) {
+    try {
+      send(text);
+    } catch (e by Failure) {
+      Soft => note("soft");
+      Hard => throw e;
+    }
+  }
+
+  // 残りのケースがない分類: 最後の else は、受けた失敗を、そのまま返す。none のアームと、else のアーム
+  export fn closed(text: string) {
+    try {
+      soft(text);
+    } catch (e by Closed) {
+      Soft => none;
+      else => note("lost");
+    }
+  }
+
+  // 値を返す match (e by 分類): 値を入れる文（残りのケースがある分類）と、val（残りのケースがない分類）
+  export fn pick(id: string): string {
+    val x;
+    try {
+      x = load(id);
+      send(id);
+    } catch (e) {
+      x = match (e by Failure) {
+        Soft => fallback(id);
+        Hard => throw e;
+      };
+    }
+    return x;
+  }
+  export fn label(text: string): string {
+    val out: string;
+    try {
+      soft(text);
+      out = "sent";
+    } catch (e) {
+      val why = match (e by Closed) {
+        Soft => "refused";
+        Lossy => "lost";
+      };
+      note(why);
+      out = why;
+    }
+    return out;
+  }
+
+  // 受けた例外の値（でありうる例外が一つ）: 値のアーム
+  export fn code(text: string): int {
+    val n: int;
+    try {
+      soft(text);
+      n = 0;
+    } catch (e) {
+      n = match (e by Closed) {
+        Soft => 1;
+        Lossy => e.code;
+      };
+    }
+    return n;
+  }
+
+  // 受けた例外の値（でありうる例外が二つ）: 呼び出しのアームの引数
+  export fn codes(text: string) {
+    try {
+      check(text);
+    } catch (e by Coded) {
+      Numbered => count(e.code);
+      Plain => throw e;
+    }
+  }
+
+  // 受けた例外の値を、別の例外の引数に: throw 例外(値) のアーム
+  export fn recode(text: string) {
+    try {
+      check(text);
+    } catch (e by Coded) {
+      Numbered => throw Lost(e.code);
+      Plain => throw e;
+    }
+  }
+
+  // 「読まれていない外の変数」: try の文の後ろで読まれない val を、catch のブロックだけが読む。Ok のアームは、入れた直後に let _ = &x;。catch のブロックの、値を入れる文には、足さない
+  export fn mended(id: string) {
+    val x;
+    try {
+      x = load(id);
+    } catch (e) {
+      x = fallback(id);
+      note(x);
+    }
+  }
+
+  // 「読まれていない外の変数」: try のブロックの中と、catch のブロックの中だけで読む val。try のブロックの中の読みは、クロージャの中の変数を読む
+  export fn noted(id: string) {
+    val x;
+    try {
+      x = load(id);
+      note(x);
+    } catch (e) {
+      x = fallback(id);
+      note(x);
+    }
+  }
+
+  // 受けた例外の名前が、Rust の予約語: 末尾に _
+  export fn reserved(text: string) {
+    try {
+      send(text);
+    } catch (self) {
+      note("failed");
+      throw self;
+    }
+  }
+
+  // try のブロックの中の disjoint が、外の val に入れる: クロージャが、どちらも返す
+  export fn apart(id: string): string[] {
+    val a, b;
+    try {
+      disjoint {
+        a = load(id);
+        b = fallback(id);
+      }
+    } catch (e) {
+      a = fallback(id);
+      b = fallback(a);
+    }
+    return [a, b];
+  }
+
+  // アームを、分類の宣言と違う順に書いた、受けた例外の match: 並びは、分類のケースの宣言の順。残りのケースを受けるアームは、最後
+  export fn swapped(text: string) {
+    try {
+      send(text);
+    } catch (e by Graded) {
+      Hard => throw e;
+      Lossy => note("lossy");
+      Soft => note("soft");
+    }
+  }
+
+  // 残りのケースと、ほかのケースを、一つのアームが受ける: 条件のない else。コメントは、ケースの名前を、宣言の順に
+  export fn lumped(text: string) {
+    try {
+      send(text);
+    } catch (e by Graded) {
+      Soft => note("soft");
+      Lossy, Hard => note("hard");
+    }
+  }
+
+  // 一つのアームが、残りのケースを含む、すべてのケースを受ける: 条件を持たない、ブロックだけ。文の match と、値を返す match
+  export fn whole(text: string) {
+    try {
+      send(text);
+    } catch (e by Failure) {
+      Soft, Hard => note("whole");
+    }
+  }
+  export fn wholeValue(id: string): string {
+    val x;
+    try {
+      x = load(id);
+    } catch (e) {
+      x = match (e by Failure) {
+        Soft, Hard => fallback(id);
+      };
+    }
+    return x;
+  }
+
+  // 受けた例外の値が、リテラルの型のフィールドに着く: 束ねる名前を使わないので、条件は .is_some()。その先のフィールドは、束ねた名前から読む
+  export fn kind(text: string) {
+    try {
+      remember(text);
+    } catch (e by Marked) {
+      Labeled => {
+        note(e.tag.kind);
+        note(e.tag.name);
+      };
+      Unlabeled => throw e;
+    }
+  }
+
+  // 「状態の参照」catch のブロックの文が読む状態の名前は、受けた例外の名前（my_log）を避ける: 読んだ値は my_log_
+  export fn renamed(text: string) {
+    try {
+      send(text);
+    } catch (my_log) {
+      stamp(2, myLog);
+    }
+  }
+
+  // 一つの文が、状態と、受けた例外の値を読む: 状態を読む let が先、受けた例外の値の let が後
+  export fn stamped(text: string) {
+    try {
+      check(text);
+    } catch (e by Coded) {
+      Numbered => stamp(e.code, myLog);
+      Plain => throw e;
+    }
+  }
+
+  // 「状態の参照」match の前に読んだ状態の名前は、アームの中の、受けた例外の名前（my_log）を避ける: 読んだ値は my_log_。try のブロックのクロージャも、読んだ値を、そのまま読む
+  export fn shadowed(text: string) {
+    match (myLog by list) {
+      Empty => none;
+      HasItems => {
+        try {
+          stamp(1, myLog);
+          send(text);
+        } catch (my_log) {
+          for (val line of myLog) {
+            note(line);
+          }
+        }
+      };
+    }
+  }
+}

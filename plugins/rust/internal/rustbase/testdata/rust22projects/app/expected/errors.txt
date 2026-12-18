@@ -1,0 +1,1 @@
+RUST_REQ22	common.Money	model common.Money は、別のプロジェクト ../common から読んだ宣言（出力する名前空間 common にある）。トランスパイラ rust は、まだ、その Rust の形を持たない

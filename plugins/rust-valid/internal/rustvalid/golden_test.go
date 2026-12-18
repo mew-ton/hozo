@@ -239,7 +239,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 }
 
 // TestErrorCodes は、rust-valid が返すエラーコードが、仕様（plugins/rust-valid/spec/rust-valid.hozo）の、デコレータ error の付いた例外が指す
-// 要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを返さず、
+// 要求のコードと、ちょうど同じであること（plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）: 仕様にないコードを返さず、
 // 仕様の例外のどれもが、入力（diagnosticFixtures）を一つ持つ。rust-valid の例外は、どれも、失敗にする重さ。
 func TestErrorCodes(t *testing.T) {
 	spec := hozotest.Spec(t, filepath.Join("..", "..", "spec"), hozotest.Options{
@@ -364,7 +364,7 @@ func TestBrokenView(t *testing.T) {
 	}
 }
 
-// TestHandler は、プラグインの入口（Handler）: 要求の View から出力し、診断は応答の errors で返す（plugins/language/docs/plugin-protocol.md
+// TestHandler は、プラグインの入口（Handler）: 要求の View から出力し、診断は応答の errors で返す（plugins/language/spec/plugin-protocol.hozo
 // 「emit」）。ほかのトランスパイラの名前の要求と、import、coverage は、unsupported。
 func TestHandler(t *testing.T) {
 	view := loadViews(t, "constraints")[0]

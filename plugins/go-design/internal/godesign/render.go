@@ -11,28 +11,20 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは、テストのパッケージの design.go（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ2（出力）、Requirement.GODESIGN_REQ3（E2E テストの口）、Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））を
-// 描く。検査（emit.go）を通った入力だけを描く。期待する出力の実物は、サンプル tests/samples/shop-server/ の
-// gen/flows/flowstest/design.go。
-//
-// フローごと、要求ごとに出す行は、宣言（op の名前、引数、戻り値の型、説明。ケースの名前、説明。@prd.ref の引数）だけから作る
-// （plugins/language/docs/requirements.md「出力を推論しない」）。型で、形を変えるのは、フローが値を返すかどうかだけ。
+// テストパッケージの design.go を生成する（GODESIGN_REQ2〜GODESIGN_REQ4）。
 
-// bodyNames は、design.go の関数の本体が、決まった名前で使う識別子（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ2（出力））。import の名前に使わない。
+// bodyNames は design.go 内で固定使用するため import 名から除外する識別子（GODESIGN_REQ2）。
 var bodyNames = []string{"t", "c", "k", "ops", "ctx", "got", "err"}
 
-// stdPackages は、design.go が、決まった名前で書く、標準ライブラリのパッケージ（import パス → 名前）。
 var stdPackages = map[string]string{"context": "context", "testing": "testing"}
 
-// file は、描いている途中の design.go。
 type file struct {
 	g  *generator
 	im *golang.Imports
-	// renamed は、決まった名前で書くパッケージ（stdPackages）が、別の名前で import されたもの（あれば、生成器の不具合）。
+	// renamed は固定名標準パッケージが別名化された際の記録（生成器不具合検出用）。
 	renamed []string
 }
 
-// use は、決まった名前で書くパッケージ path を import に足し、その名前を返す。
 func (f *file) use(path string) string {
 	want := stdPackages[path]
 	if got := f.im.Add(path, want); got != want {
@@ -41,8 +33,7 @@ func (f *file) use(path string) string {
 	return want
 }
 
-// render は、design.go の全体を作り、go/format で整形する。import の名前を文書の決まりの順で決めるために、二度描く
-// （plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の「import の名前」。基底と同じ手順）。
+// render は 2 パスで import 別名を正規化してから design.go を生成・整形する（GO_REQ2）。
 func (g *generator) render(flows []flow, classes []class) (string, error) {
 	where := g.layout.TestName + "/" + FileName
 	im := golang.NewTestImports(g.view, g.layout)
@@ -64,8 +55,6 @@ func (g *generator) render(flows []flow, classes []class) (string, error) {
 	return string(src), nil
 }
 
-// draw は、ファイルのテキスト（整形前）を作る: ヘッダ、package 節、import、フローごとのケース、まとめ、走らせる関数、
-// 要求ごとの入れ物、走らせる関数。
 func (f *file) draw(flows []flow, classes []class) string {
 	var body strings.Builder
 	if len(flows) > 0 {
@@ -88,7 +77,6 @@ func (f *file) draw(flows []flow, classes []class) string {
 	return b.String()
 }
 
-// docLines は、説明 doc の全文を、行ごとに分ける。説明がなければ nil。
 func docLines(doc *ir.Doc) []string {
 	if doc == nil || doc.Body == "" {
 		return nil
@@ -96,7 +84,6 @@ func docLines(doc *ir.Doc) []string {
 	return strings.Split(doc.Body, "\n")
 }
 
-// continued は、説明の二行目から先を、行ごとに `// ` を付けて続ける（空の行は `//`）。
 func continued(b *strings.Builder, lines []string) {
 	for _, line := range lines {
 		if line == "" {
@@ -107,7 +94,7 @@ func continued(b *strings.Builder, lines []string) {
 	}
 }
 
-// flowCase は、フロー一つのケースの型 <Op>FlowCase（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ3（E2E テストの口））: フローの引数、Given、Then。
+// flowCase は `<Op>FlowCase` 型を生成する（GODESIGN_REQ3）。
 func (f *file) flowCase(fl *flow) string {
 	name := fl.method() + flowCaseSuffix
 	var b strings.Builder
@@ -133,7 +120,6 @@ func (f *file) flowCase(fl *flow) string {
 	return b.String()
 }
 
-// flowCases は、フローのケースのまとめ FlowCases: フローごとに、メソッド一つ（宣言順）。
 func (f *file) flowCases(flows []flow) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "// %s は、@%s の付いた op の、E2E テストのケース。フローごとに、メソッド一つ（宣言順）。\n"+
@@ -146,8 +132,7 @@ func (f *file) flowCases(flows []flow) string {
 	return b.String()
 }
 
-// runFlows は、走らせる関数 RunFlows（同）: フローごとに、t.Run を一つ。Given、フロー、正常に終わったことの確かめ、
-// Then の順。行の形は、フローが値を返すかどうかだけで決まる。
+// runFlows は `RunFlows` を生成する（GODESIGN_REQ3）。
 func (f *file) runFlows(flows []flow) string {
 	testing, context := f.use("testing"), f.use("context")
 	var b strings.Builder
@@ -177,8 +162,7 @@ func (f *file) runFlows(flows []flow) string {
 	return b.String()
 }
 
-// requirements は、要求ごとの、テストの入れ物 Requirements（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））:
-// 要求ごとに、メソッド一つ（requirements に書いた分類の順、その中は、ケースの宣言順）。
+// requirements は `Requirements` インターフェースを生成する（GODESIGN_REQ4）。
 func (f *file) requirements(classes []class) string {
 	testing := f.use("testing")
 	names := make([]string, len(classes))
@@ -209,7 +193,7 @@ func (f *file) requirements(classes []class) string {
 	return b.String()
 }
 
-// runRequirements は、走らせる関数 RunRequirements（同）: 要求ごとに、t.Run を一つ。テストの名前は、要求の名前。
+// runRequirements は `RunRequirements` を生成する（GODESIGN_REQ4）。
 func (f *file) runRequirements(classes []class) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "// %s は、要求ごとに、入れ物を一つ走らせる。テストの名前は、要求の名前（<分類の FQN>.<ケース>）。\n"+
@@ -217,7 +201,7 @@ func (f *file) runRequirements(classes []class) string {
 	for _, c := range classes {
 		for i := range c.cases {
 			k := &c.cases[i]
-			// その場の関数で包む: RunRequirements の中に、要求ごとの行を持つ（テストの対応表が、その行を指す）
+			// 無名関数で包むことで TestMap が要求ごとの行範囲を対応付けられるようにする
 			fmt.Fprintf(&b, "t.Run(%s, func(t *%s.T) {\nc.%s(t)\n})\n", strconv.Quote(k.label), f.use("testing"), k.method)
 		}
 	}

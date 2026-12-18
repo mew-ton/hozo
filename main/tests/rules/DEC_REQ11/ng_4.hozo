@@ -1,4 +1,4 @@
-// DEC_REQ11（main/docs/types.md「デコレータの引数」）: 残りの引数には、名前では渡せない。残りの引数のほかの必須の Param は要る。
+// DEC_REQ11（main/spec/types.hozo「デコレータの引数」）: 残りの引数には、名前では渡せない。残りの引数のほかの必須の Param は要る。
 // 残りの引数のほかの Param に二度渡せない
 namespace a {
   state s: list<string>;

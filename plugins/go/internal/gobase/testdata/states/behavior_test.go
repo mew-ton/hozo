@@ -1,4 +1,4 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: 状態を通る配線と、read と効果と、直に呼ぶ
+// 生成したコードの振る舞いのテスト（CONTRIBUTING.md「単体テスト」の `plugins/go`）: 状態を通る配線と、read と効果と、直に呼ぶ
 // 組み込みの効果を呼ぶ配線（呼ぶ先が、宛先の状態の単位のメソッドであること）、葉の op の置き場
 // （plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「op の置き場」、Requirement.GO_REQ7 の「状態の単位」、Requirement.GO_REQ8 の「呼び出し」、Requirement.GO_REQ8 の「状態の参照」）。plugins/go の TestBehavior が、生成したコードの
 // モジュールのルートに置いて走らせる。

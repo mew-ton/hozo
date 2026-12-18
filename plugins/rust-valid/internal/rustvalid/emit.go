@@ -11,7 +11,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
-// 診断のコード（plugins/rust-valid/spec/rust-valid.hozo の、デコレータ error の付いた例外が指す要求）。
+// 診断コード（RUSTVALID_REQ7〜RUSTVALID_REQ10）。
 const (
 	codeValidHome   = "RUSTVALID_REQ7"  // 別の名前空間の確かめる型の置き場の単位が、rust-valid を並べていない
 	codeValidUnion  = "RUSTVALID_REQ8"  // union のアームの中に、確かめられない形の、確かめる型がある
@@ -19,12 +19,9 @@ const (
 	codeValidOption = "RUSTVALID_REQ10" // [emit.options.rust-valid] に、知らないキーがある
 )
 
-// vocabulary は、制約のデコレータを持つ語彙の名前空間。
 const vocabulary = "valid"
 
-// Emit は、要求の View の出力 (U, N) の rust_valid.rs を作る（Requirement.RUSTVALID_REQ2）。読むのは、要求だけ（ファイルも、環境変数も、
-// 読まない）。診断があれば、ファイルは返さない。出力の置き場を求められなければ（基底が RUST_REQ17、RUST_REQ20 で断る設定）、ファイルを返さず、
-// 置き場によらない診断だけを返す。戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、語彙 valid の検査を通っていない）。
+// Emit は出力 (U, N) の rust_valid.rs を生成する（配置エラー時はファイルなしで診断のみ返す: RUSTVALID_REQ2）。
 func Emit(req *sdk.TranspileRequest) ([]plugin.File, []plugin.Diagnostic, error) {
 	view := req.View
 	if view == nil || view.Program.Namespace(view.Viewer) == nil {
@@ -37,7 +34,7 @@ func Emit(req *sdk.TranspileRequest) ([]plugin.File, []plugin.Diagnostic, error)
 	g := &generator{view: view, p: &view.Program, ns: view.Program.Namespace(view.Viewer)}
 	g.prepare()
 
-	// RUSTVALID_REQ10: オプションはない
+	// RUSTVALID_REQ10: オプションは未定義
 	var none struct{}
 	unknown, err := sdk.Options(req, &none)
 	if err != nil {
@@ -48,7 +45,7 @@ func Emit(req *sdk.TranspileRequest) ([]plugin.File, []plugin.Diagnostic, error)
 			int(view.Config.Index), TranspilerName, key, TranspilerName)
 	}
 
-	// 置き場。求められなければ、基底が RUST_REQ17、RUST_REQ20 を返すので、重ねて返さない
+	// 配置エラーは基底が RUST_REQ17 / RUST_REQ20 を返すため重ね報告しない
 	layout, layoutErr := rustlang.LayoutOf(view)
 	if layoutErr != nil {
 		if len(rustlang.Errors(layoutErr)) == 0 {
@@ -71,7 +68,6 @@ func Emit(req *sdk.TranspileRequest) ([]plugin.File, []plugin.Diagnostic, error)
 	return []plugin.File{{Path: layout.PiggybackFile(TranspilerName), Content: g.render(targets)}}, nil, nil
 }
 
-// generator は一つの出力 (U, N) の rust_valid.rs を作る状態。
 type generator struct {
 	view   *ir.View
 	p      *ir.Program
@@ -100,7 +96,6 @@ func (g *generator) errorf(code, at, format string, args ...any) {
 	g.errs = append(g.errs, d)
 }
 
-// prepare は、View から、検査と生成の間ずっと使う表を作る。
 func (g *generator) prepare() {
 	g.declNS, g.vocab = map[string]string{}, map[string]bool{}
 	for i := range g.p.Namespaces {
@@ -119,7 +114,6 @@ func (g *generator) prepare() {
 	g.has = validvocab.Checked(g.p)
 }
 
-// validated は、宣言 fqn が、確かめる型の scalar か model か（Requirement.RUSTVALID_REQ1: 確かめる型の scalar と model）。
 func (g *generator) validated(fqn string) bool {
 	switch g.p.Lookup(fqn).(type) {
 	case ir.Scalar, ir.Model:
@@ -128,13 +122,11 @@ func (g *generator) validated(fqn string) bool {
 	return false
 }
 
-// unionValidated は、宣言 fqn が、確かめる型の union か（Requirement.RUSTVALID_REQ1: 確かめる型の union）。
 func (g *generator) unionValidated(fqn string) bool {
 	_, isUnion := ir.As[ir.Union](g.p.Lookup(fqn))
 	return isUnion && g.has[fqn]
 }
 
-// checked は、型 t（フィールドの型を、通して見たもの）が、確かめる型（scalar、model、union）への ref か。
 func (g *generator) checked(t ir.Type) (string, bool) {
 	r, ok := t.(ir.RefType)
 	if !ok || !g.has[r.Target] {
@@ -143,7 +135,7 @@ func (g *generator) checked(t ir.Type) (string, bool) {
 	return r.Target, true
 }
 
-// target は、確かめるメソッドを出す型一つ: N の scalar か model か union（arms）。checked は、確かめる型か（validated）。
+// target は rust_valid_validate を生成する型（scalar / model / arms union）。
 type target struct {
 	scalar  *ir.Scalar
 	model   *ir.Model
@@ -151,7 +143,6 @@ type target struct {
 	checked bool
 }
 
-// fqn は、型の FQN。
 func (t target) fqn() string {
 	switch {
 	case t.scalar != nil:
@@ -162,8 +153,7 @@ func (t target) fqn() string {
 	return t.union.Name
 }
 
-// check は、N の scalar、model、union を宣言順に見て、診断（RUSTVALID_REQ7〜RUSTVALID_REQ9）を集め、確かめるメソッドを出す型（基底が
-// 型を出すもののすべて。Requirement.RUSTVALID_REQ1）を返す。
+// check は N の宣言を検査して（RUSTVALID_REQ7〜9）メソッド生成対象を返す（RUSTVALID_REQ1）。
 func (g *generator) check() []target {
 	var targets []target
 	for _, d := range g.ns.Decls {
@@ -174,14 +164,14 @@ func (g *generator) check() []target {
 		case ir.Model:
 			if x.SynthesizedFrom != nil {
 				if _, isOp := ir.As[ir.Op](g.p.Lookup(ir.Val(x.SynthesizedFrom))); isOp {
-					continue // View が見る側のために合成した model は、Rust の型にならない（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ1）
+					continue // View が見る側のために合成した model は、Rust の型にならない（RUST_REQ1）
 				}
 			}
 			g.checkModel(&x)
 			targets = append(targets, target{model: &x, checked: g.has[x.Name]})
 		case ir.Union:
 			if x.Variant != ir.UnionArms {
-				continue // arms でない union は、Rust の型にならない（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4）
+				continue // arms でない union は、Rust の型にならない（RUST_REQ4）
 			}
 			if g.has[x.Name] {
 				g.checkArms(&x, x.Name, "union "+x.Name, true)
@@ -192,29 +182,26 @@ func (g *generator) check() []target {
 	return targets
 }
 
-// unchecked は、制約の使い方の誤り problems（VALID_REQ*）を見つけたとき: 語彙のプラグイン valid の検査を通っていない仕様なので、
-// 診断にせず、異常終了にする（plugins/rust-valid/spec/rust-valid.hozo の Requirement の説明）。
+// unchecked は語彙検査（VALID_REQ*）未通過の仕様を受け取った際に異常終了とする。
 func (g *generator) unchecked(problems []validvocab.Problem) {
 	if len(problems) > 0 && g.fatal == nil {
 		g.fatal = fmt.Errorf("valid の語彙の検査（%s）を通っていない仕様を受け取った: %s", problems[0].Code, problems[0].Message)
 	}
 }
 
-// scalarConstraints は、scalar s に付いた valid の標準の制約（書かれた順）。
 func (g *generator) scalarConstraints(s *ir.Scalar) []validvocab.Constraint {
 	cons, problems := validvocab.Scalar(g.p, s)
 	g.unchecked(problems)
 	return cons
 }
 
-// fieldConstraints は、model m のフィールド f に付いた valid の標準の制約（書かれた順）。配列のフィールドに付けた length は、要素の数に掛かる。
 func (g *generator) fieldConstraints(m *ir.Model, f *ir.Field) []validvocab.Constraint {
 	cons, problems := validvocab.Field(g.p, m, f)
 	g.unchecked(problems)
 	return cons
 }
 
-// checkScalar は scalar s の診断: 自分に付いた、標準でない制約（RUSTVALID_REQ9）と、元の scalar の置き場（RUSTVALID_REQ7）。
+// checkScalar は非標準制約（RUSTVALID_REQ9）と親 scalar 置き場（RUSTVALID_REQ7）を検査する。
 func (g *generator) checkScalar(s *ir.Scalar) {
 	for i := range s.Decorators {
 		g.custom(&s.Decorators[i], s.Name, "scalar "+s.Name)
@@ -225,7 +212,6 @@ func (g *generator) checkScalar(s *ir.Scalar) {
 	}
 }
 
-// custom は RUSTVALID_REQ9: app が、標準でない valid の制約なら、at（subject）に付いていることを断る。
 func (g *generator) custom(app *ir.Application, at, subject string) {
 	if !g.vocab[app.Decorator] || validvocab.Standard(app.Decorator) {
 		return
@@ -234,8 +220,7 @@ func (g *generator) custom(app *ir.Application, at, subject string) {
 		subject, vocabulary, app.Decorator, vocabulary)
 }
 
-// checkModel は model m の診断を、フィールドの順に: フィールドに付いた、標準でない制約（RUSTVALID_REQ9）、フィールドの型
-// （RUSTVALID_REQ7、RUSTVALID_REQ8）。
+// checkModel はフィールドの制約と型を検査する（RUSTVALID_REQ7〜9）。
 func (g *generator) checkModel(m *ir.Model) {
 	for i := range m.Fields {
 		f := &m.Fields[i]
@@ -257,9 +242,7 @@ func (g *generator) checkModel(m *ir.Model) {
 	}
 }
 
-// checkArms は、union u の、アームの診断（at は位置、subject はメッセージに書く、その union）: 確かめられない形のアーム（RUSTVALID_REQ8）。
-// homes なら、アームの型が、確かめる型の scalar か model への ref のとき、その型の置き場（RUSTVALID_REQ7）も: u が、確かめるメソッドを出す N の
-// union のとき（フィールドの型の union のメソッドは、その union の名前空間の出力が持ち、アームの型の確かめを呼ぶのも、その出力）。
+// checkArms は union アームの検証可否（RUSTVALID_REQ8）と、自名前空間 union 時はアーム型の置き場（RUSTVALID_REQ7）を検査する。
 func (g *generator) checkArms(u *ir.Union, at, subject string, homes bool) {
 	for _, a := range u.Arms {
 		if r, isRef := a.Type.(ir.RefType); isRef && g.validated(r.Target) {
@@ -275,8 +258,6 @@ func (g *generator) checkArms(u *ir.Union, at, subject string, homes bool) {
 	}
 }
 
-// validatedIn は、型 t（アームの型）の中（optional、array、インデックスの model の値を通して見たもの。union なら、そのアームも）に、
-// 確かめる型の scalar か model があれば、その FQN。
 func (g *generator) validatedIn(t ir.Type, visited map[string]bool) (string, bool) {
 	r, ok := validvocab.Through(g.p, t).(ir.RefType)
 	if !ok {
@@ -296,9 +277,7 @@ func (g *generator) validatedIn(t ir.Type, visited map[string]bool) (string, boo
 	return "", false
 }
 
-// checkHome は RUSTVALID_REQ7: 確かめる型 fqn が別の名前空間 M のものなら、M の型の置き場（main/docs/config.md「型の置き場」）の
-// 単位が、transpilers に rust-valid を並べていなければならない（その型の確かめるメソッドを出すのは、その単位）。at は診断の位置、what は、その型を
-// 使う場所（メッセージ用）。置き場を求められなければ（この出力か、M の型の置き場の設定が、基底の決まりに反する）、確かめない。
+// checkHome は検証対象となる他名前空間型の置き場単位に rust-valid があるか検査する（RUSTVALID_REQ7）。
 func (g *generator) checkHome(fqn, at, what string) {
 	m := g.declNS[fqn]
 	if m == g.view.Viewer || g.layout == nil {

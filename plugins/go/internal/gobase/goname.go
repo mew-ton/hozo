@@ -3,21 +3,12 @@ package gobase
 import (
 	"strings"
 
+	"github.com/mew-ton/hozo/plugins/go/golang"
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// checkGoNames は plugins/go/spec/go.hozo の Requirement.GO_REQ24: 名前空間 N の仕様が、Go の名前を作る位置に、Go の名前にならない名前を
-// 持てば、断る。
-//
-//   - 公開の名前を作る位置（同じ要求の表）の名前が、英字で始まらない（`_` で始まる）: 先頭を大文字にしても、Go が、パッケージの外に
-//     見せる名前にならない（決定 GO_ADR86）。
-//   - 単位の対象の配線と、単位の対象の op に付けた、本体のあるデコレータの本体の、val、for、catch の変数の名前が `_` だけ: Go では、
-//     値を束ねない名前（決定 GO_ADR87）。
-//
-// 診断は、宣言順。配線とデコレータの本体が呼ぶ、別の名前空間と、その op は、最初に呼ぶ op に、一度だけ。本体のあるデコレータの本体の
-// 中のものは、そのデコレータを付けた、最初の op に、一度だけ。
+// checkGoNames は GO_REQ24（`_` 始まりの公開識別子、または `_` のみの val / for / catch 変数）を検査する。
 func (e *emitter) checkGoNames() {
-	// public は、宣言 d の、位置 what（「の名前」「のフィールド x 」のように、宣言の名前に続ける言い方）の名前 name を見る
 	public := func(d ir.Decl, what, name string) {
 		if strings.HasPrefix(name, "_") {
 			e.errorf(codeNoGoName, ir.Base(d).Name, "%s %s%sは、英字で始まらない（Go の公開の名前を作れない）", ir.KindOf(d), ir.Base(d).Name, what)
@@ -86,7 +77,7 @@ func (e *emitter) checkGoNames() {
 				e.checkBodyNames(d, " の", "配線", x.Body.Statements, called, public)
 			}
 			for _, dec := range seams[x.Name] {
-				// 見るのは、FQN の先頭のセグメント: 名前空間の中のデコレータなら、名前空間の名前。外のデコレータなら、デコレータの名前
+				// 先頭セグメントが公開名先頭になるためそこを検査する
 				what := " の継ぎ目のデコレータ " + dec + " の名前"
 				if strings.Contains(dec, ".") {
 					what = " の継ぎ目のデコレータ " + dec + " の名前空間の名前"
@@ -94,7 +85,7 @@ func (e *emitter) checkGoNames() {
 				public(d, what, dec)
 			}
 			for _, app := range x.Decorators {
-				dec, ok := ir.As[ir.Decorator](e.lookup(app.Decorator))
+				dec, ok := golang.OpDecorator(e.p, app.Decorator)
 				if !ok || dec.Body == nil || bodied[dec.Name] {
 					continue
 				}
@@ -105,9 +96,7 @@ func (e *emitter) checkGoNames() {
 	}
 }
 
-// checkBodyNames は checkGoNames のうち、単位の対象の op の配線か、その op に付けた、本体のあるデコレータの本体（文の並び stmts）の中:
-// 呼ぶ、別の名前空間の名前（口のインターフェース <M>Ops を作る。見るのは、先頭のセグメント）と、その op の名前（口のメソッド）、val、
-// for、catch の変数。d は、その op。where は、op の名前に続ける言い方（「 の」「 に付けたデコレータ D の」）、body は「配線」か「本体」。
+// checkBodyNames は配線・デコレータ本体内の他名前空間呼び出し名と val / for / catch 変数名を検査する。
 func (e *emitter) checkBodyNames(d ir.Decl, where, body string, stmts []ir.Statement, called map[string]bool, public func(d ir.Decl, what, name string)) {
 	blank := func(what, name string) {
 		if name == "_" {

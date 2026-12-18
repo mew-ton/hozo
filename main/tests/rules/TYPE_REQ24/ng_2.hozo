@@ -1,0 +1,14 @@
+// TYPE_REQ24（main/spec/types.hozo「型の種類」の「ambient の型」）: ambient の型は、状態の型、union のアームの型、例外の引数の型、
+// 値の分類の対象に書けない。T? と T[] の中も、同じ
+namespace a {
+  ambient scalar Tree;
+  model Broken { reason: string; }
+  state trees: Tree[];                                 // ERROR: TYPE_REQ24
+  state current: Tree?;                                // ERROR: TYPE_REQ24
+  union Parsed { Ok: Tree; Failed: Broken; }           // ERROR: TYPE_REQ24
+  union Pieces { Ok: Tree[]; Failed: Broken; }         // ERROR: TYPE_REQ24
+  exception Unreadable(tree: Tree, reason: string);    // ERROR: TYPE_REQ24
+  exception Missing(tree: Tree?);                      // ERROR: TYPE_REQ24
+  classify Size of Tree { Big; Small; }                // ERROR: TYPE_REQ24
+  classify Count of Tree[] { Few; Lots; }              // ERROR: TYPE_REQ24
+}

@@ -1,4 +1,4 @@
-// 状態を分類で表す決定（決定 LANG_ADR387〜LANG_ADR391、LANG_ADR393）のサンプル。
+// 状態を分類で表す決定（決定 LANG_ADR195、LANG_ADR187）のサンプル。
 // 各ブロックの `// docs/...「見出し」` は、その構文が確かめる文書の見出し。見出し → 構文の対応は README.md。
 
 /** カートと注文を持つ店 */
@@ -8,19 +8,19 @@ namespace shop {
   model Line { item: string; count: int; }
   model Order { id: string; }
 
-  // main/docs/check.md「状態の形」基底の状態: 形は列数の範囲。list は 0 以上、nullable は 0 か 1、single はちょうど 1
+  // main/spec/check.hozo「状態の形」基底の状態: 形は列数の範囲。list は 0 以上、nullable は 0 か 1、single はちょうど 1
   /** カートの行 */
   state carts: list<Line>;
   /** 注文 */
   state orders: list<Order>;
-  // main/docs/grammar.md「state」: 空になりうる状態は nullable<T> とだけ書く（single<T?> は STATE_REQ3）
+  // main/spec/grammar.hozo「state」: 空になりうる状態は nullable<T> とだけ書く（single<T?> は STATE_REQ3）
   /** 手元のトークン。空ならログインしていない */
   state token: nullable<Token>;
   /** 店の名前。常に一つある */
   state title: single<string>;
 
-  // main/docs/check.md「状態の形」状態の分類: classify は一つ以上の基底の状態を対象にして、その場合に名前を付ける
-  // plugins/language/docs/ir.md「classify」: subject は { kind: "states", states: [FQN]（書かれた順） }
+  // main/spec/check.hozo「状態の形」状態の分類: classify は一つ以上の基底の状態を対象にして、その場合に名前を付ける
+  // plugins/language/spec/ir-spec.hozo「classify」: subject は { kind: "states", states: [FQN]（書かれた順） }
   /** 買い物の進み具合 */
   classify Checkout of carts, orders {
     /** カートに入れている途中 */
@@ -28,7 +28,7 @@ namespace shop {
     /** 注文を出した */
     Ordered;
   }
-  // main/docs/grammar.md「classify」: 二つに分かれる状態の分類も、両側に名前を付ける（main/docs/check.md「閉じた分類」）
+  // main/spec/grammar.hozo「classify」: 二つに分かれる状態の分類も、両側に名前を付ける（main/spec/check.hozo「閉じた分類」）
   /** ログインしているか */
   classify LoggedIn of token { LoggedIn; LoggedOut; }
   // 値の分類（§10.1）は今まで通り。subject は { kind: "type", type }
@@ -38,18 +38,18 @@ namespace shop {
     Bulk;
   }
 
-  // main/docs/check.md「状態の形」効果の宛先: 基底の状態の組み込みの効果。書き込むのはその状態
-  // plugins/language/docs/ir.md「state / exception / effect」: target は { kind: "builtin", state, operation }
+  // main/spec/check.hozo「状態の形」効果の宛先: 基底の状態の組み込みの効果。書き込むのはその状態
+  // plugins/language/spec/ir-spec.hozo「state / exception / effect」: target は { kind: "builtin", state, operation }
   /** カートに行を足す */
   effect fn addLine(line: Line): effects carts.post;
   /** 店の名前を変える */
   effect fn rename(): effects title.put;
-  // 空にするのは delete（決定 LANG_ADR388）
+  // 空にするのは delete（決定 LANG_ADR195）
   /** 手元のトークンを消す */
   effect fn removeToken(): effects token.delete;
 
-  // main/docs/grammar.md「exception / effect / read」Transition: 状態の分類の遷移。書き込むのは分類の対象のすべての基底の状態
-  // plugins/language/docs/ir.md「state / exception / effect」: target は { kind: "transition", of, from, to }
+  // main/spec/grammar.hozo「exception / effect / read」Transition: 状態の分類の遷移。書き込むのは分類の対象のすべての基底の状態
+  // plugins/language/spec/ir-spec.hozo「state / exception / effect」: target は { kind: "transition", of, from, to }
   /** 注文を確定する */
   effect fn placeOrder(): effects Checkout as Shopping -> Ordered;
   // CaseSet: any と、ケースの和
@@ -61,7 +61,7 @@ namespace shop {
   /** ログインする */
   effect fn signIn(): effects LoggedIn as any -> LoggedIn;
 
-  // main/docs/grammar.md「exception / effect / read」Transition: 基底の状態の組み込みの分類の遷移（ケースは、list が Empty / HasItems、nullable が None / Some）。
+  // main/spec/grammar.hozo「exception / effect / read」Transition: 基底の状態の組み込みの分類の遷移（ケースは、list が Empty / HasItems、nullable が None / Some）。
   // 書き込むのはその状態
   /** カートを空にする */
   effect fn clearCart(): effects carts as HasItems -> Empty;
@@ -71,10 +71,10 @@ namespace shop {
   /** カートが空 */
   exception EmptyCart;
 
-  // main/docs/check.md「配線からの呼び出し」: 効果を呼ぶ配線。効果の宛先が組み込みの効果でも遷移でも、呼び方は同じ。
+  // main/spec/check.hozo「配線からの呼び出し」: 効果を呼ぶ配線。効果の宛先が組み込みの効果でも遷移でも、呼び方は同じ。
   // 書いた effects は、本体が行う効果に足される（照合は、しない）
   fn addToCart(line: Line): effects addLine { addLine(line); }
-  // main/docs/check.md「葉の op」: 葉は状態に触れない（注文を作るだけ）。効果は、それを呼ぶ配線が行う
+  // main/spec/check.hozo「葉の op」: 葉は状態に触れない（注文を作るだけ）。効果は、それを呼ぶ配線が行う
   fn newOrder(): Order throws EmptyCart;
   fn submitOrder(): Order effects placeOrder throws EmptyCart prevents effects {
     val order = newOrder();
@@ -93,15 +93,15 @@ namespace shop {
   fn packSingle(line: Line on LineKind.Single): Line;
   fn packBulk(line: Line): Line;
 
-  // main/docs/check.md「計算」手順 0（配線）: F は呼び出しの effects を行の順に連結したもの（saveToken、signIn）
+  // main/spec/check.hozo「計算」手順 0（配線）: F は呼び出しの effects を行の順に連結したもの（saveToken、signIn）
   fn login(token: Token)
   {
     storeToken(token);
     markLoggedIn();
   }
 
-  // main/docs/grammar.md「配線」の表: 基底の状態の、組み込みの分類での match（by nullable）
-  // plugins/language/docs/ir.md「配線」: subject は { kind: "state", state }、classify は "nullable"
+  // main/spec/grammar.hozo「配線」の表: 基底の状態の、組み込みの分類での match（by nullable）
+  // plugins/language/spec/ir-spec.hozo「配線」: subject は { kind: "state", state }、classify は "nullable"
   fn openTop()
   {
     match (token by nullable) {
@@ -111,7 +111,7 @@ namespace shop {
   }
 
   // 同じく by list。ケースは Empty / HasItems（MATCH_REQ2）
-  // main/docs/check.md「計算」手順 0（配線）: 一部のアームにしかない効果（clearCart）は succ が unknown
+  // main/spec/check.hozo「計算」手順 0（配線）: 一部のアームにしかない効果（clearCart）は succ が unknown
   fn openCart()
   {
     match (carts by list) {
@@ -120,9 +120,9 @@ namespace shop {
     };
   }
 
-  // main/docs/grammar.md「配線」の表: 状態の分類での match。対象は書かない（分類の宣言が持つ）
-  // plugins/language/docs/ir.md「配線」: subject は { kind: "classify" }、classify は分類の FQN
-  // main/docs/types.md「式の型」: 状態の match も値の match と同じ決め方（none のアームがあれば optional）
+  // main/spec/grammar.hozo「配線」の表: 状態の分類での match。対象は書かない（分類の宣言が持つ）
+  // plugins/language/spec/ir-spec.hozo「配線」: subject は { kind: "classify" }、classify は分類の FQN
+  // main/spec/types.hozo「式の型」: 状態の match も値の match と同じ決め方（none のアームがあれば optional）
   fn checkout(): Order?
     throws EmptyCart
   {

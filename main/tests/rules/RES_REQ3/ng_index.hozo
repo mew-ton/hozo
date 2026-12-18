@@ -1,4 +1,4 @@
-// RES_REQ3（main/docs/types.md「インデックスの model」）: インデックスの model は、フィールドを持たない。キーの名前も、フィールドではない
+// RES_REQ3（main/spec/types.hozo「インデックスの model」）: インデックスの model は、フィールドを持たない。キーの名前も、フィールドではない
 namespace a {
   model Labels { [name: string]: string; }
   model Holder { labels: Labels; }

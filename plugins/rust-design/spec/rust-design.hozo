@@ -1,4 +1,4 @@
-// rust-design 自身の要求（決定 RUSTDESIGN_ADR1）。名前空間 hozo.rustdesign。**持ち主は、このファイル**: rust-design が出す Rust のコード（フローの
+// rust-design 自身の要求（決定 RUSTDESIGN_ADR7）。名前空間 hozo.rustdesign。**持ち主は、このファイル**: rust-design が出す Rust のコード（フローの
 // E2E テストの口と、要求ごとの、テストの入れ物の口）の形と振る舞い、仕様を断る決まりと、warning で知らせる決まりは、ここのケースの説明が言う。形を、なぜ、そう決めたかの持ち主は、
 // 決定（plugins/rust-design/spec/decisions/）。
 //
@@ -9,15 +9,15 @@
 /**
  * rust-design が、出したコードについて、満たし続けること。
  *
- * rust-design は、設計の図の語彙（plugins/design/spec/prd.hozo「設計の図の語彙」）のうち、prd.business.flow、prd.usecase.of、prd.ref、prd.retired を
+ * rust-design は、設計の図の語彙（plugins/design/spec/prd.hozo「設計の図の語彙」）のうち、prd.business.flow、prd.usecase.of、prd.satisfies、prd.retired を
  * 読んで、テストを受け取る口を、Rust で出すトランスパイラ: フローごとの E2E テストを受け取る口（Requirement.RUSTDESIGN_REQ10（E2E テストの口））と、
  * 要求ごとの、テストの入れ物を受け取る口（Requirement.RUSTDESIGN_REQ3（要求の、テストの入れ物の口））。Rust の基底 rust（plugins/rust/spec/rust.hozo）に相乗りする。名前と置き場は、基底の規則の写し plugins/rust/rustlang で求める
- * （基底の出力は見ない。plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
+ * （基底の出力は見ない。plugins/language/spec/plugin-protocol.hozo「相乗りが基底の形を知る方法」）。
  *
- * 言語によらない決まり（何を担保するか、誰が何を書くか、ラベル）の持ち主は docs/test-conventions.md「E2E テスト」「要求のテスト」で、
+ * 言語によらない決まり（何を担保するか、誰が何を書くか、ラベル）の持ち主は plugins/language/spec/test-conventions.hozo「E2E テスト」「要求のテスト」で、
  * 口を出すトランスパイラが言語に依らず守ることの持ち主は、語彙 prd の約束（plugins/design/spec/prd.hozo）: 要求のテストの入れ物（どのケースが要求か、
- * 指している設計、二つの warning）は prd.contracts.RequirementTests（決定 DESIGN_ADR42）、フローの E2E テスト（どの op がフローか、口の振る舞い、
- * フローを断る条件）は prd.contracts.FlowTests（決定 DESIGN_ADR43）。ここは、その Rust の形。
+ * 指している設計、二つの warning）は prd.contracts.RequirementTests（決定 DESIGN_ADR7）、フローの E2E テスト（どの op がフローか、口の振る舞い、
+ * フローを断る条件）は prd.contracts.FlowTests（決定 DESIGN_ADR7）。ここは、その Rust の形。
  *
  * 出すのは、口と、それを走らせる関数だけ。フローの配線のコードは、基底が作る（フローの op は、ふつうの配線の op）。テストの中身（given、then、
  * 要求の入れ物の中）は、人か AI が書く。人が書くのは、口を満たす型と、走らせる関数を呼ぶ、テスト
@@ -26,14 +26,14 @@
  * - 基底の置き場の決まり（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ17、RUST_REQ20）に反した設定で、出力 (U, N) の置き場を求められないときは、
  *   ファイルを返さず、基底の診断を、重ねて返さない。ほかの診断と warning は、そのときも返す。
  * - 生成器の不具合（View が欠けている、出したテキストからテストの対応表を作れない）は、診断にせず、異常終了する（`Crashed`。
- *   plugins/language/docs/plugin-protocol.md「起動」）。
+ *   plugins/language/spec/plugin-protocol.hozo「起動」）。
  *
  * ケースの説明の「N」は、出力する名前空間（View.viewer）、「U」は、その単位。
  */
 namespace hozo.rustdesign {
   /**
    * 要求: 出したコードの形と振る舞い（RUSTDESIGN_REQ1〜RUSTDESIGN_REQ4、RUSTDESIGN_REQ10）と、仕様を断る決まりと、warning で知らせる決まり
-   * （RUSTDESIGN_REQ5、RUSTDESIGN_REQ6、RUSTDESIGN_REQ8、RUSTDESIGN_REQ9、RUSTDESIGN_REQ11〜。書き方は plugins/language/docs/requirements.md「誤りは、
+   * （RUSTDESIGN_REQ5、RUSTDESIGN_REQ6、RUSTDESIGN_REQ8、RUSTDESIGN_REQ9、RUSTDESIGN_REQ11〜。書き方は plugins/language/spec/plugin-requirements.hozo「誤りは、
    * 要求に反した例外」）。欠番は、`@prd.retired` の付いたケース。断る決まりは、どれも、書いたものの整合の検査で、出力を、黙って変えない。
    */
   classify Requirement of never {
@@ -48,7 +48,7 @@ namespace hozo.rustdesign {
      * - フローも要求もない単位のファイルは `Requirement.RUSTDESIGN_REQ2`（出力）、warning の条件は `Requirement.RUSTDESIGN_REQ8`（rust-design を並べた単位は、
      *   フローか、要求を持つ）。
      *
-     * 決めた決定: RUSTDESIGN_ADR1、RUSTDESIGN_ADR7、DESIGN_ADR42、DESIGN_ADR43。
+     * 決めた決定: RUSTDESIGN_ADR7。
      */
     RUSTDESIGN_REQ1;
 
@@ -97,7 +97,7 @@ namespace hozo.rustdesign {
      *   要求があれば、`Requirements`、`run_requirements`（形は `Requirement.RUSTDESIGN_REQ3`（要求の、テストの入れ物の口））。宣言の間は、一行空ける。
      * - 足す公開の名前は、`<Op>FlowCase`、`FlowCases`、`run_flows`、`Requirements`、`run_requirements`。相乗りのファイルは、自分のモジュールなので、基底の
      *   名前とも、ほかの相乗りの名前とも、当たらない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「相乗りのファイル」）。`<Op>FlowCase` どうしは、
-     *   当たらない（決定 RUSTDESIGN_ADR8）。人のコードは、`<N のパス>::rust_design::run_flows` の
+     *   当たらない（決定 RUSTDESIGN_ADR7）。人のコードは、`<N のパス>::rust_design::run_flows` の
      *   ように書く。
      * - 名前は、どれも、完全なパスで書く（`hozo_runtime::testing::Suite`、N の入口の口 `crate::flows::Ops`、型 `crate::shop::Order`）。`use` は、書かない。
      *   パスの作り方は、基底と同じ（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「モジュールとパス」）で、`rustlang.Types` で求める。
@@ -111,17 +111,17 @@ namespace hozo.rustdesign {
      *   宣言に `#[rustfmt::skip]` を付けるので、人が `cargo fmt` を走らせても、変わらない。clippy の lint は、基底の `mod.rs` が、名前空間の
      *   モジュール全体に、許す（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「mod.rs」）。Rust のコンパイラの warning が出ないコードを
      *   書く。
-     * - 出すコードは、宣言だけから作る（`plugins/language/docs/requirements.md`「出力を推論しない」）: フローの op の名前、引数と戻り値の型、説明。
-     *   要求のケースの名前と説明、`prd.ref` の引数。
+     * - 出すコードは、宣言だけから作る（`plugins/language/spec/plugin-requirements.hozo`「出力を推論しない」）: フローの op の名前、引数と戻り値の型、説明。
+     *   要求のケースの名前と説明、`prd.satisfies` の引数。
      * - 同じ `View` から、同じバイト列を返す。読むのは `View` だけ（ファイルも、環境変数も、読まない）。
      *
-     * 決めた決定: RUSTDESIGN_ADR1、RUSTDESIGN_ADR3、RUSTDESIGN_ADR7。
+     * 決めた決定: RUSTDESIGN_ADR7。
      */
     RUSTDESIGN_REQ2;
 
     /**
      * 要求の、テストの入れ物の口: 要求ごとに、テストの入れ物を一つ受け取る口と、それを走らせる関数を出す。Hozo が担保するのは、要求を足したら、
-     * 入れ物が要ることと、その中のテストが、通っていること（確かめる所は `docs/test-conventions.md`「担保すること」）。
+     * 入れ物が要ることと、その中のテストが、通っていること（確かめる所は `plugins/language/spec/test-conventions.hozo`「担保すること」）。
      *
      * ```rust
      * /// Requirements は、要求ごとの、テストの入れ物。要求（design.Req のケース）ごとに、メソッド一つ（分類の順、その中は宣言順）。中身は、人か AI が書く。
@@ -169,7 +169,7 @@ namespace hozo.rustdesign {
      *   「語」「予約語」「数字で始まる識別子」と、表の関数の形。`PRD_001` → `prd_001`、予約語 `Move` → `move_`）。語を持たない名前と、
      *   名前が当たる仕様は、基底の要求ではなく、`Requirement.RUSTDESIGN_REQ6`（Requirements のメソッドの名前は、語を持ち、当たらない）が断る。
      *   並びは、`requirements` に書いた分類の順、その中は、ケースの宣言順。
-     * - **テストの名前**（ラベル）は、要求の名前: `<分類の FQN>.<ケース>`（`design.Requirement.PRD_001`。`docs/test-conventions.md`
+     * - **テストの名前**（ラベル）は、要求の名前: `<分類の FQN>.<ケース>`（`design.Requirement.PRD_001`。`plugins/language/spec/test-conventions.hozo`
      *   「要求のテスト」）。
      * - **走らせる側**は、要求ごとに、`s.case("<要求の名前>", || { … });` を一つ。クロージャの本体は、この三行: 新しい `Suite` を作る、入れ物を
      *   呼ぶ、その `Suite` の `finish` を呼ぶ。入れ物の中のケースが一つでも落ちれば、`finish` が `panic!` し、その要求のケースが落ちる。
@@ -180,10 +180,10 @@ namespace hozo.rustdesign {
      * - メソッドのコメントの一行目は、`/// <メソッド名> は、要求 <要求の名前>: <説明>`（説明が二行以上なら、二行目から先は、行ごとに `/// ` を付けて
      *   続ける。空の行は `///`）。説明がなければ、`/// <メソッド名> は、要求 <要求の名前>。`。その後ろに、指している設計の一行
      *   （`Requirement.RUSTDESIGN_REQ4`（指している設計））。説明の中のコードブロックを、rustdoc がコードとして読むことへの備えは、基底と同じく、
-     *   決めていない（未決: #427）。
+     *   決めていない（未決: #740）。
      * - `run_requirements` の中の名前（`c`、`s`、`t`）は、仕様の名前と当たらない: 仕様の名前は、`c.` の後ろと、文字列のリテラルの中にだけ書く。
      *
-     * 決めた決定: RUSTDESIGN_ADR2。
+     * 決めた決定: RUSTDESIGN_ADR7。
      */
     RUSTDESIGN_REQ3;
 
@@ -194,7 +194,7 @@ namespace hozo.rustdesign {
      * - コメントの一行は、`/// 指している設計: <宣言の FQN を「、」で>`。指している設計がなければ、`/// 指している設計: なし`
      *   （`Requirement.RUSTDESIGN_REQ9`（要求は、どれかの設計から指される）が、warning で知らせる）。入れ物の口は、指されていなくても、出す。
      *
-     * 決めた決定: DESIGN_ADR42。
+     * 決めた決定: DESIGN_ADR7。
      */
     RUSTDESIGN_REQ4;
 
@@ -219,14 +219,14 @@ namespace hozo.rustdesign {
      * ここで断る）。ほかの `_` で始まる名前は、それだけでは断らない: メソッドの名前は、関数の形にする（`_R` → `r`）。
      * `Requirements` と `run_requirements` が、ほかの名前と当たらないことは、`Requirement.RUSTDESIGN_REQ2`（出力）。
      *
-     * 決めた決定: RUSTDESIGN_ADR6。
+     * 決めた決定: RUSTDESIGN_ADR7。
      */
     RUSTDESIGN_REQ6;
 
     /**
      * rust-design が、まだ Rust の形を持たないフローは、出力しない（欠番。フローの E2E テストの口は、`Requirement.RUSTDESIGN_REQ10` が出す。決定 RUSTDESIGN_ADR7）。
      *
-     * フローを持つ単位を、断っていた: フローの E2E テストの口の Rust の形を、決めていなかった（決定 RUSTDESIGN_ADR4）。
+     * フローを持つ単位を、断っていた: フローの E2E テストの口の Rust の形を、決めていなかった（決定 RUSTDESIGN_ADR7）。
      */
     @prd.retired(Requirement.RUSTDESIGN_REQ10)
     RUSTDESIGN_REQ7;
@@ -250,7 +250,7 @@ namespace hozo.rustdesign {
 
     /**
      * E2E テストの口: フロー（`prd.business.flow` の付いた、単位の対象の op）ごとに、E2E テストのケースを一つ受け取る口と、それを走らせる関数を出す。
-     * Hozo が担保するのは、フローごとに、ケースが用意されていて、通っていること（確かめる所は `docs/test-conventions.md`「担保すること」）。
+     * Hozo が担保するのは、フローごとに、ケースが用意されていて、通っていること（確かめる所は `plugins/language/spec/test-conventions.hozo`「担保すること」）。
      * ケースの数、テストの名前（ラベル）、given、フローの呼び出しと正常の確かめ、then の順と振る舞い、一つの入口の口をすべてのフローで使うことは、
      * 約束 `prd.contracts.FlowTests.Run`（`plugins/design/spec/prd.hozo`）。ここが言うのは、その Rust の形。
      *
@@ -327,7 +327,7 @@ namespace hozo.rustdesign {
      * - `run_flows` の中の名前（`ops`、`c`、`s`、`k`、`got`、`given`、`then`、`err`）は、仕様の名前と当たらない: 仕様の名前は、`c.`、`ops.`、`k.` の後ろと、
      *   文字列のリテラルの中にだけ書く。
      *
-     * 決めた決定: RUSTDESIGN_ADR7、DESIGN_ADR43。
+     * 決めた決定: RUSTDESIGN_ADR7。
      */
     RUSTDESIGN_REQ10;
 
@@ -361,7 +361,7 @@ namespace hozo.rustdesign {
     RUSTDESIGN_REQ14;
 
     /**
-     * フローのケースの型の名前は、当たらない（欠番。決定 RUSTDESIGN_ADR8）。
+     * フローのケースの型の名前は、当たらない（欠番。決定 RUSTDESIGN_ADR7）。
      *
      * 二つのフローの `<Op>FlowCase`（`Requirement.RUSTDESIGN_REQ10`（E2E テストの口））が、同じ名前になる仕様を、断っていた。
      */
@@ -369,45 +369,45 @@ namespace hozo.rustdesign {
     RUSTDESIGN_REQ15;
   }
 
-  // ---- 仕様を断るときと、warning で知らせるときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/docs/requirements.md「誤りは、要求に反した例外」。
+  // ---- 仕様を断るときと、warning で知らせるときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** メッセージに、何番目の `[[emit]]` かと、当たったキーか値を示す。位置なし */
-  @prd.ref(Requirement.RUSTDESIGN_REQ5)
+  @prd.satisfies(Requirement.RUSTDESIGN_REQ5)
   @error(Requirement.RUSTDESIGN_REQ5)
   exception InvalidOption;
 
   /** メッセージに、当たった二つの要求と、メソッドの名前を示す（語のない名前なら、その要求を示す）。位置は、後に並んだ要求の分類（語のない名前なら、その要求の分類） */
-  @prd.ref(Requirement.RUSTDESIGN_REQ6)
+  @prd.satisfies(Requirement.RUSTDESIGN_REQ6)
   @error(Requirement.RUSTDESIGN_REQ6)
   exception RequirementMethodCollision;
 
   /** 位置は、名前空間 N */
-  @prd.ref(Requirement.RUSTDESIGN_REQ8)
+  @prd.satisfies(Requirement.RUSTDESIGN_REQ8)
   @error(Requirement.RUSTDESIGN_REQ8, error.Severity.Warning)
   exception NothingToTest;
 
   /** メッセージに、その要求を示す。位置は、その要求の分類 */
-  @prd.ref(Requirement.RUSTDESIGN_REQ9)
+  @prd.satisfies(Requirement.RUSTDESIGN_REQ9)
   @error(Requirement.RUSTDESIGN_REQ9, error.Severity.Warning)
   exception UnreferencedRequirement;
 
   /** 位置は、その op */
-  @prd.ref(Requirement.RUSTDESIGN_REQ11)
+  @prd.satisfies(Requirement.RUSTDESIGN_REQ11)
   @error(Requirement.RUSTDESIGN_REQ11)
   exception FlowWithoutExport;
 
   /** メッセージに、本体を持たないのか、`never` を返すのか（`never` を返す op は、本体も持たないので、`never` の方）を示す。位置は、その op */
-  @prd.ref(Requirement.RUSTDESIGN_REQ12)
+  @prd.satisfies(Requirement.RUSTDESIGN_REQ12)
   @error(Requirement.RUSTDESIGN_REQ12)
   exception FlowWithoutWiring;
 
   /** メッセージに、呼んだ先を示す。位置は、フローの op */
-  @prd.ref(Requirement.RUSTDESIGN_REQ13)
+  @prd.satisfies(Requirement.RUSTDESIGN_REQ13)
   @error(Requirement.RUSTDESIGN_REQ13)
   exception FlowCallsNonUsecase;
 
   /** メッセージに、その名前空間の、最初のフローを示す。位置は、`@prd.usecase.of` の付いた op */
-  @prd.ref(Requirement.RUSTDESIGN_REQ14)
+  @prd.satisfies(Requirement.RUSTDESIGN_REQ14)
   @error(Requirement.RUSTDESIGN_REQ14)
   exception UsecaseBesideFlow;
 }

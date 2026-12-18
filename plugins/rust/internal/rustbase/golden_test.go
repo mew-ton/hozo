@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -26,15 +27,23 @@ var goldenFixtures = []struct {
 	// sourceDir は、入力の hozo.toml の、オプション source_dir（書いていなければ、既定の src）。
 	sourceDir string
 	covers    string
-	// behavior は、生成したコードを動かすテスト testdata/<名前>/behavior.rs を持つもの。入力が、相乗りのモジュールの代わりのファイル
-	// （人が書く。testdata/<名前>/piggyback/ の下に、クレートのルートからのパスで）を持てば、それも、クレートに足す。
+	// behavior は、生成したコードを動かすテスト testdata/<名前>/behavior.rs を持つもの。入力が、人が書くファイル（相乗りのモジュールの
+	// 代わりのファイルと、ambient の型を書く、クレートのルートのファイル lib.rs。testdata/<名前>/piggyback/ の下に、クレートのルートからの
+	// パスで）を持てば、それも、クレートに足す。
 	behavior bool
 	// crates は、出力を、二つ以上のクレートのワークスペースに組む入力の、クレート（sourceDir の代わり）。Cargo.lock は、
 	// testdata/<名前>/Cargo.lock（人が書く）。
 	crates []rusttest.Crate
+	// root は、crates を持つ入力のうち、設定 projects で、別のプロジェクトを読むものの、ワークスペースの中での、自分のルート
+	// （出力のパスの前に付ける）。others は、読む相手のプロジェクトの入力（testdata/<名前>/）と、そのルート: 相手の出力も、同じ
+	// ワークスペースに組む（ゴールデンとは、比べない）。
+	root   string
+	others map[string]string
 }{
 	{name: "types", req: "RUST_REQ4", also: []string{"RUST_REQ1", "RUST_REQ2", "RUST_REQ3", "RUST_REQ5", "RUST_REQ14", "Targets"}, sourceDir: "src",
 		covers: "「型」（model、scalar、exception、effect）と「JSON の読み書き」の impl、「名前」（型の形、関数の形、定数の形、予約語）、「コメント」、「モジュールとパス」（別の名前空間の型の完全なパス、既定の source_dir）、op のない名前空間の状態の単位", behavior: true},
+	{name: "ambient", req: "RUST_REQ4", also: []string{"RUST_REQ8", "RUST_REQ14"}, sourceDir: "src",
+		covers: "「型」の「ambient の型」（人の型の置き場 crate::ambient::<N のパス> の出し直しと、Clone と From を確かめる const _。元のない型、ambient の型を元にした型、別の名前空間の ambient の型を元にした型。JSON の読み書き、確かめる口、下書きは、出さない）、「配線の本体」の「型をそろえる」の、ambient の型を元の型に渡す行（return と、呼び出しの引数）と、それを array と optional の行で要素と中身に当てるもの（AnchorElement[] を Element[] に、AnchorElement? を Element? に）、「コメント」の、ambient の型の種類", behavior: true},
 	{name: "unions", req: "RUST_REQ5", also: []string{"RUST_REQ4"}, sourceDir: "src",
 		covers: "「型」の「union」（決め手、印、リテラルの型のアーム、JSON から読めない union、別の名前空間とその場で書いた model のアーム）、「model」のインデックスの model とリテラルの型のフィールドとフィールドのない model、「型の輪」（Option<Box<…>> と、ヴァリアントの Box<…>）と、それらの「JSON の読み書き」の impl", behavior: true},
 	{name: "states", req: "RUST_REQ7", also: []string{"RUST_REQ1", "RUST_REQ6", "RUST_REQ8", "RUST_REQ9", "RUST_REQ14", "Targets"}, sourceDir: ".",
@@ -45,6 +54,8 @@ var goldenFixtures = []struct {
 		covers: "「配線の本体」の「値」（名前、パス、none、リテラル、レコード、並び、coalesce）、「型をそろえる」（T を T? に、scalar を元の型に、省略可能どうし、array の要素、型の輪の中の位置）、「union に入れる」、「リテラルの型のフィールド」、「省略可能を通るパス」、状態の値のパス、「名前」の、途中の値の名前、別の名前空間の型（完全なパス）、整数のリテラルの型の値を float に、リテラルの型のフィールドだけを読む状態", behavior: true},
 	{name: "matches", req: "RUST_REQ8", also: []string{"RUST_REQ14"}, sourceDir: "src",
 		covers: "「配線の本体」の「match」のうち、標準の分類（nullable、list）と、型で決まる分類（presence、variant、literal、状態の分類）の「分け方」、分類の誤りのアーム、「絞り込んだ値」（束ねる名前、リテラルの型のアーム、Box の中の値を束ねた名前）、「アームの本体」（呼び出し、「返らない」呼び出し、値、none、throw、ブロック）、使われ方（val、値を入れる文、集める文、return、文、どのアームも返らない match）、名前でもパスでもない対象と、省略可能を通るパスの対象、「状態の参照」の、match の対象の状態と、アームの本体だけが使う状態、読んだ値の名前が、アームの中の val を避けること", behavior: true},
+	{name: "try", req: "RUST_REQ8", also: []string{"RUST_REQ14"}, sourceDir: "src",
+		covers: "「配線の本体」の「例外を受ける文」（try のブロックのクロージャ、catch のブロックと、仕様の例外でない失敗の素通し、throw e、空の catch、throw 例外、外の val を返すクロージャ: 一つ、二つ、catch が「返らない」、抜けた後に済んでいない val、読まれていない外の変数: どこも読まない val、catch のブロックだけが読む val、try と catch のブロックの中だけで読む val、集める先、for の中の try、入れ子の try、try の中の disjoint、受けた例外の名前を飛ばす v<n>、予約語の、受けた例外の名前）、「受けた例外の match」（残りのケースを持つ分類と、持たない分類、none のアームと else のアーム、値を返す match、宣言と違う順に書いたアーム、残りのケースとほかのケースを受けるアーム、すべてのケースを受けるアーム一つ）、「受けた例外の値」（でありうる例外が一つ、二つ、throw の引数、リテラルの型のフィールド、状態と一緒に読む文）、「状態の参照」の、読んだ値の名前が、受けた例外の名前を避けること（catch のブロックの文が読む状態、match の前に読む状態）", behavior: true},
 	{name: "predicates", req: "RUST_REQ8", also: []string{"RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
 		covers: "「配線の本体」の「match」のうち、述語で決まる分類（値の分類、op の分類、状態の分類、別の名前空間の分類）の「分け方」、「絞り込んだ値」の「述語で決まる分類のアームの絞り込み」（let … else、Some とヴァリアントのパターン、当たらない場合のないパターン、scalar に絞り込む、リテラルの型、使わない対象、状態の分類のアームが読む状態、対象の状態が二つの分類、Box の中の値を束ねた名前、Option<Box<Union>> の対象の .as_deref()、絞り込んだ型のアームとリテラルのアームが並ぶ match、絞り込んだ対象が左の ??）、省略可能を通るパスの対象、対象を先に受ける let（Box の有無、名前でもパスでもない対象）、「Impl」の、配線の match が使う分類の述語の引数", behavior: true},
 	{name: "leaves", req: "RUST_REQ6", also: []string{"RUST_REQ1", "RUST_REQ7", "RUST_REQ14", "Targets"}, sourceDir: "src",
@@ -55,6 +66,8 @@ var goldenFixtures = []struct {
 		covers: "「効果の入口の確かめ」（包む型 Checked<状態>State と、その impl。ケースを二つ言う引数、すべてのケースを言う引数、確かめる引数を二つ持つ効果、別の名前空間の分類、対象の型が optional の分類と、その中が、型の引数を持つ型のもの、状態の分類の単位）、「Impl」（分類の述語の引数と、new が単位を包むこと）", behavior: true},
 	{name: "seams", req: "RUST_REQ10", also: []string{"RUST_REQ2", "RUST_REQ3", "RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
 		covers: "「継ぎ目」（Seams、外側と中身の二層: 配線、never を返す op、葉。二つの継ぎ目の入れ子、body と当たる引数の名前、内部の op の外側のコメント、継ぎ目を宣言したトランスパイラを並べない単位）、「Impl」の引数 seams と、状態 seams と当たるときの seams_、mod.rs の相乗りのモジュール", behavior: true},
+	{name: "calls", req: "RUST_REQ7", also: []string{"RUST_REQ6", "RUST_REQ12", "RUST_REQ13", "UnitTests", "Targets"}, sourceDir: "src",
+		covers: "「calls の op」（Leaves のメソッドの口 calls: &dyn <Op>Calls、trait <Op>Calls と impl <Op>Calls for Impl、Impl のメソッド、口のメソッドの形と名前とコメント、別の名前空間の op と組み込みの効果を、配線と同じに数えること）、implicit fn と、デコレータが運ぶ呼び出し（何も出さない）、「単体テストの口」の、calls の op の <Op>Case（calls: Box<dyn …>）、にせものの葉（口を覚えない）、RUST_REQ1 の、核の印 extern の付いた op（本体と calls の有無によらず、何も出さない）と、単位の対象でない calls の op（口を取らない葉）", behavior: true},
 	{name: "testkit", req: "RUST_REQ12", also: []string{"RUST_REQ2", "RUST_REQ13", "UnitTests", "DecoratorTests"}, sourceDir: "src",
 		covers: "「テストのモジュール」（mod.rs の段、完全なパス）、「葉の op」（結果、名前の当たる例外、引数 then、戻り値を絞り込んだ葉と、対象が optional の分類）、「分類の判定」（値の分類、ない側のケース、op の分類）、「継ぎ目のテストの口」（prevents と keeps、受けるケースの recovers と ignores、<Op>Call を持たない op、引数を持つ例外の値、never を返す op の継ぎ目）、「テストの対応表」、「にせもの」（葉、状態の単位、分類の述語、別の名前空間、継ぎ目）と Fakes と new_ops、相乗りのモジュールから testkit を引く", behavior: true},
 	{name: "validate", req: "RUST_REQ4", also: []string{"RUST_REQ2"}, sourceDir: "src",
@@ -68,6 +81,14 @@ var goldenFixtures = []struct {
 		crates: []rusttest.Crate{
 			{Dir: "crates/app", Package: "app", SourceDir: "crates/app/src", Dependencies: []string{`hozo-common = { path = "../common" }`}},
 			{Dir: "crates/common", Package: "hozo-common", SourceDir: "crates/common/src"},
+		}},
+	{name: "projects/app", req: "RUST_REQ2",
+		covers: "「モジュールとパス」の、別のプロジェクトから読んだ宣言（相手の単位の出力のパスで指す: model のフィールド、op の引数と戻り値、相手の分類の判定の関数と enum と述語の trait、効果の入口の確かめ、葉の戻り値を絞り込む分類、じかに読んでいない相手の型。相手の op は、口 <M>Ops。相手の宣言は、出力しない）",
+		root:   "app", others: map[string]string{"projects/common": "common", "projects/base": "base"},
+		crates: []rusttest.Crate{
+			{Dir: "app", Package: "app", SourceDir: "app/src", Dependencies: []string{`hozo-base = { path = "../base" }`, `hozo-common = { path = "../common" }`}},
+			{Dir: "base", Package: "hozo-base", SourceDir: "base/src"},
+			{Dir: "common", Package: "hozo-common", SourceDir: "common/src", Dependencies: []string{`hozo-base = { path = "../base" }`}},
 		}},
 }
 
@@ -99,6 +120,18 @@ func runFixtures(t *testing.T, req string) {
 				lock, err := os.ReadFile(filepath.Join("testdata", fx.name, "Cargo.lock"))
 				if err != nil {
 					t.Fatal(err)
+				}
+				if fx.root != "" {
+					own := files
+					files = map[string]string{}
+					for p, content := range own {
+						files[path.Join(fx.root, p)] = content
+					}
+					for other, root := range fx.others {
+						for p, content := range emitFixture(t, other) {
+							files[path.Join(root, p)] = content
+						}
+					}
 				}
 				if out, err := rusttest.Build(t, rusttest.Project{Crates: fx.crates, Files: files, Extra: extra, Lock: string(lock)}, args...); err != nil {
 					t.Errorf("生成したコードが cargo %s を通らない: %v\n%s", strings.Join(args, " "), err, out)
@@ -176,7 +209,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 }
 
 // TestErrorCodes は、rust が返す、仕様を断るエラーコードが、仕様（plugins/rust/spec/rust.hozo）の、デコレータ error の付いた例外が指す
-// 要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを
+// 要求のコードと、ちょうど同じであること（plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）: 仕様にないコードを
 // 返さず、仕様の例外のどれもが、確かめる入力を一つ持つ（diagnosticFixtures）。rust の例外は、どれも、失敗にする重さ。
 // コード RUST-INTERNAL（codeInternal: 生成器の不具合と、まだ実装していない形）は、仕様の誤りではないので、仕様に例外を持たず、
 // ここでは見ない（検査を通る仕様で、「まだ実装していない」の診断になる形は、ない。unimplemented.go の頭のコメント）。

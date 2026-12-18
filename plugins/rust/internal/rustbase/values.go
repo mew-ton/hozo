@@ -9,28 +9,25 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、配線の本体の値（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8 の「値」）: Atom を Rust の式にする規則、型をそろえる式、
-// union に入れる値、リテラルの型のフィールド、省略可能を通るパス。式は、どの位置に置いても同じ形になる（決定 RUST_ADR24）。
+// 配線本体の Atom・型揃え・union ラップ・リテラルフィールド・optional パスの式生成（RUST_REQ8）。
 
-// value は、書いている途中の式一つ。
 type value struct {
 	code string
 	typ  ir.Type // 仕様の型
-	// place は、名前かパス（写さずに `&` で渡せる。値を置く位置では、写す）。
+	// place は `&` で参照渡し可能な左辺値（値位置では clone する）。
 	place bool
-	// boxed は、型の輪の中の、省略可能なフィールド（Rust の型が Option<Box<T>>）。
+	// boxed は型循環で `Option<Box<T>>` となるフィールドか。
 	boxed bool
-	// coalesce は、`match … { … }` の式（メソッドの受け手にするとき、丸かっこで囲む）。
+	// coalesce はメソッドレシーバ時に括弧が必要な match 式か。
 	coalesce bool
-	// detached は、頭の名前を読まない式（リテラルの型のフィールドを読む式は、そのリテラルの式）。
+	// detached は先頭変数を評価しない式（リテラル型フィールド参照）か。
 	detached bool
-	// boxref は、Box の中の値を束ねた名前（`&Box<T>`。同「絞り込んだ値」）: match の対象と、.as_ref() の受け手では、Box を外して書く。
+	// boxref は `&Box<T>` を束縛した変数か（match 対象や `.as_ref()` で外す）。
 	boxref bool
-	// through は、省略可能を通るパスの式（値を作る式。同「省略可能を通るパス」）: match の対象にするときは、先に、名前に受ける。
+	// through は optional 経由パスで生成した一時値か（match 対象時は先に束縛する）。
 	through bool
 }
 
-// receiver は、式 v を、メソッドの受け手にする書き方。
 func (v value) receiver() string {
 	if v.coalesce {
 		return "(" + v.code + ")"
@@ -38,7 +35,6 @@ func (v value) receiver() string {
 	return v.code
 }
 
-// unboxed は、式 v を、`.as_ref()` の受け手にする書き方: Box の中の値を束ねた名前は `(**v<n>)`。
 func (v value) unboxed() string {
 	if v.boxref {
 		return "(**" + v.code + ")"
@@ -46,7 +42,6 @@ func (v value) unboxed() string {
 	return v.receiver()
 }
 
-// subject は、式 v を、match の対象にする書き方（`&` から）: Box の中の値を束ねた名前は `&**v<n>`。
 func (v value) subject() string {
 	if v.boxref {
 		return "&**" + v.code
@@ -54,7 +49,6 @@ func (v value) subject() string {
 	return "&" + v.code
 }
 
-// literalType は、リテラル l の、対応する核の型。
 func literalType(l ir.Literal) ir.Type {
 	switch l.(type) {
 	case ir.StringLiteral:
@@ -69,8 +63,7 @@ func literalType(l ir.Literal) ir.Type {
 	return ir.CoreType{Name: ir.CoreDuration}
 }
 
-// rtype は、配線の本体の中の、型 t の Rust の型: リテラルの型は、対応する核の型（Requirement.RUST_REQ8 の「リテラルの型のフィールド」）。
-// ほかは、型の表のまま（rustType）。
+// rtype は配線本体内での Rust 型表記を返す（リテラル型は対応核型: RUST_REQ8）。
 func (w *wiringBody) rtype(t ir.Type) string {
 	switch x := t.(type) {
 	case ir.LiteralType:
@@ -85,7 +78,6 @@ func (w *wiringBody) rtype(t ir.Type) string {
 	return w.e.rustType(t, w.o.Name)
 }
 
-// position は、型 t の位置の Rust の型。boxed は、その位置が、型の輪の中の、省略可能なフィールド。
 func (w *wiringBody) position(t ir.Type, boxed bool) string {
 	if o, optional := stripCase(t).(ir.OptionalType); optional && boxed {
 		return "Option<Box<" + w.rtype(o.Of) + ">>"
@@ -93,7 +85,6 @@ func (w *wiringBody) position(t ir.Type, boxed bool) string {
 	return w.rtype(t)
 }
 
-// own は、式 v を、値を置く位置に書く式（同「写す」）: 名前とパスは `<<型>>::clone(&<式>)`。ほかは、もう、値。
 func (w *wiringBody) own(v value) string {
 	if v.place {
 		return "<" + w.position(v.typ, v.boxed) + ">::clone(&" + v.code + ")"
@@ -101,7 +92,6 @@ func (w *wiringBody) own(v value) string {
 	return v.code
 }
 
-// literal は、リテラル l の式（同「値」の literal）。float は、当てはめる型が float（整数のリテラルを、小数の形で書く）。
 func literal(l ir.Literal, float bool) string {
 	switch x := l.(type) {
 	case ir.StringLiteral:
@@ -125,7 +115,6 @@ func literal(l ir.Literal, float bool) string {
 	return "()"
 }
 
-// innermost は、型 t から、case と optional を外した型。
 func innermost(t ir.Type) ir.Type {
 	for {
 		t = stripCase(t)
@@ -137,7 +126,6 @@ func innermost(t ir.Type) ir.Type {
 	}
 }
 
-// isInt は、型 t が、int か、整数のリテラルの型か。
 func isInt(t ir.Type) bool {
 	switch x := t.(type) {
 	case ir.CoreType:
@@ -154,8 +142,6 @@ func isFloat(t ir.Type) bool {
 	return ok && c.Name == ir.CoreFloat
 }
 
-// value は、値 a を、型 to の位置に置く式（その位置の Rust の型の、値）。boxed は、その位置が、型の輪の中の、省略可能なフィールド。
-// arm は、その位置が、union に入れる位置なら、そのアーム（同「union に入れる」）。
 func (w *wiringBody) value(a ir.Atom, to ir.Type, boxed bool, arm *ir.ArmRef) string {
 	if arm != nil {
 		return w.inArm(arm, to, boxed, func(armType ir.Type) string { return w.value(a, armType, false, nil) })
@@ -166,7 +152,6 @@ func (w *wiringBody) value(a ir.Atom, to ir.Type, boxed bool, arm *ir.ArmRef) st
 	return w.align(w.atom(a, to), to, boxed)
 }
 
-// from は、式 v を、型 to の位置に置く式。boxed と arm は、value と同じ。
 func (w *wiringBody) from(v value, to ir.Type, boxed bool, arm *ir.ArmRef) string {
 	if arm != nil {
 		return w.inArm(arm, to, boxed, func(armType ir.Type) string { return w.align(v, armType, false) })
@@ -174,7 +159,6 @@ func (w *wiringBody) from(v value, to ir.Type, boxed bool, arm *ir.ArmRef) strin
 	return w.align(v, to, boxed)
 }
 
-// argument は、値 a を、型 to の引数に渡す式（`&` から。同「写す」: `&` のすぐ後ろが、名前かパスなら、写さない）。
 func (w *wiringBody) argument(a ir.Atom, to ir.Type, arm *ir.ArmRef) string {
 	if arm != nil {
 		return "&" + w.value(a, to, false, arm)
@@ -187,13 +171,13 @@ func (w *wiringBody) argument(a ir.Atom, to ir.Type, arm *ir.ArmRef) string {
 		w.noForm(v.typ, to)
 		return "&()"
 	}
-	// 名前かパスが、そのまま（scalar は、.0 を付けて）、引数の型になるなら、写さない
+	// 名前やパスが（scalar の `.0` 経由を含め）そのまま引数型に合うなら clone せず参照渡しする
 	for cur := v; cur.place; {
 		if w.position(cur.typ, cur.boxed) == w.rtype(to) {
 			return "&" + cur.code
 		}
 		sc := w.scalar(cur.typ)
-		if sc == nil {
+		if sc == nil || isAmbient(sc) {
 			break
 		}
 		cur = value{code: cur.code + ".0", typ: sc.Base, place: true}
@@ -201,7 +185,6 @@ func (w *wiringBody) argument(a ir.Atom, to ir.Type, arm *ir.ArmRef) string {
 	return "&" + w.align(v, to, false)
 }
 
-// scalar は、型 t が scalar なら、その宣言。
 func (w *wiringBody) scalar(t ir.Type) *ir.Scalar {
 	ref, isRef := stripCase(t).(ir.RefType)
 	if !isRef {
@@ -211,9 +194,7 @@ func (w *wiringBody) scalar(t ir.Type) *ir.Scalar {
 	return sc
 }
 
-// inArm は、アーム arm の型の式（inner が、アームの型を当てはめる型にして書く）を、ヴァリアントで包んだ式（同「union に入れる」）:
-// `<Union>::<アーム>(<式>)`。型の輪の中のアームは Box::new で包み、リテラルの型のアームは、式を書かない。位置の型 to が、省略可能なら、
-// さらに Some で包む。
+// inArm は式を union ヴァリアントで包む（循環アームは `Box::new`、リテラルアームは値なし、optional は `Some`）。
 func (w *wiringBody) inArm(arm *ir.ArmRef, to ir.Type, boxed bool, inner func(armType ir.Type) string) string {
 	u, isUnion := ir.As[ir.Union](w.e.lookup(arm.Union))
 	if !isUnion {
@@ -247,7 +228,6 @@ func (w *wiringBody) inArm(arm *ir.ArmRef, to ir.Type, boxed bool, inner func(ar
 	return code
 }
 
-// align は、式 v を、型 to の位置の値にする式（同「型をそろえる」の表）。Rust の型が同じなら、写すだけ。
 func (w *wiringBody) align(v value, to ir.Type, boxed bool) string {
 	if alignsToUnknown(v.typ, to) {
 		w.noForm(v.typ, to)
@@ -263,7 +243,6 @@ func (w *wiringBody) align(v value, to ir.Type, boxed bool) string {
 	from, target := stripCase(v.typ), stripCase(to)
 	if t, optional := target.(ir.OptionalType); optional {
 		if f, fromOptional := from.(ir.OptionalType); fromOptional {
-			// 省略可能どうしで、中身をそろえるか、片方だけが、型の輪の中の位置
 			name, _ := w.temp()
 			inner := w.align(value{code: name, typ: f.Of, place: true}, t.Of, false)
 			if boxed {
@@ -285,22 +264,24 @@ func (w *wiringBody) align(v value, to ir.Type, boxed bool) string {
 		}
 	}
 	if isFloat(target) && isInt(from) {
-		// 整数のリテラルの型の値を、float に（規則 10。リテラルの型のフィールドを読む式は、path が、小数の形のリテラルで書く）
+		// 整数リテラル型から float への変換
 		if v.place {
 			return w.own(v) + " as f64"
 		}
 		return v.receiver() + " as f64"
 	}
-	if sc := w.scalar(from); sc != nil {
-		// scalar を、その元の型に（規則 11）
+	if sc := w.scalar(from); sc != nil && isAmbient(sc) && sc.Base != nil {
+		// ambient 型から基底型への変換は手書き From を使う
+		return w.align(value{code: "<" + w.rtype(sc.Base) + ">::from(" + w.own(v) + ")", typ: sc.Base}, to, boxed)
+	}
+	if sc := w.scalar(from); sc != nil && !isAmbient(sc) {
 		return w.align(value{code: v.receiver() + ".0", typ: sc.Base, place: v.place}, to, boxed)
 	}
 	w.internal("%s: %s を %s にそろえる Rust の形がない", w.where, typeDisplay(v.typ), typeDisplay(to))
 	return "()"
 }
 
-// atom は、値 a の式と、その型（同「値」の表）。hint は、当てはめる型（リテラル、レコード、並びが、読む）。none は、ここに来ない
-// （value と argument が、先に書く）。
+// atom は Atom の式と型を返す（none は value / argument で先行処理済み）。
 func (w *wiringBody) atom(a ir.Atom, hint ir.Type) value {
 	switch x := a.(type) {
 	case ir.NameAtom:
@@ -313,7 +294,7 @@ func (w *wiringBody) atom(a ir.Atom, hint ir.Type) value {
 		}
 		v := w.path(value{code: l.rust, typ: l.typ, place: true, detached: true}, x.Path[1:], isFloat(innermost(hint)))
 		if !v.detached || len(x.Path) == 1 {
-			w.read[l.id] = true
+			w.use(l.id)
 		}
 		v.detached = false
 		return v
@@ -324,7 +305,7 @@ func (w *wiringBody) atom(a ir.Atom, hint ir.Type) value {
 		name, read := w.states[x.State]
 		st, isState := ir.As[ir.State](w.e.lookup(x.State))
 		if isState && !read && w.e.detachedPath(st.Type, x.Path) {
-			// リテラルの型のフィールドだけを読む式は、状態の値を使わない（その状態は、読んでいない）
+			// リテラル型フィールド参照は状態値を使わないため状態読み出し不要
 			v := w.path(value{typ: st.Type}, x.Path, isFloat(innermost(hint)))
 			v.detached = false
 			return v
@@ -364,6 +345,8 @@ func (w *wiringBody) atom(a ir.Atom, hint ir.Type) value {
 			items[i] = w.value(it.Value, array.Of, false, it.Arm)
 		}
 		return value{code: "vec![" + strings.Join(items, ", ") + "]", typ: array}
+	case ir.CaughtAtom:
+		return w.caughtValue(x, hint)
 	case ir.CoalesceAtom:
 		left := w.atom(x.Value, nil)
 		of, optional := stripCase(left.typ).(ir.OptionalType)
@@ -386,9 +369,7 @@ func (w *wiringBody) atom(a ir.Atom, hint ir.Type) value {
 	return value{code: "()"}
 }
 
-// path は、式 v から、フィールドのパス path を辿った式（同「値」の name のパス、「リテラルの型のフィールド」、「省略可能を通るパス」）。
-// v.detached は、ここまでの式が、頭の名前を読んでいないこと（呼ぶ側が、真で渡す）: 戻り値の detached は、辿った先が、頭の名前を
-// 読まない式（リテラルの型のフィールド）になったこと。float は、当てはめる型が float（整数のリテラルの型のフィールドを、小数の形で書く）。
+// path はフィールドパス参照式を組み立てる（detached は先頭変数を読まないリテラル参照に到達したか）。
 func (w *wiringBody) path(v value, path []string, float bool) value {
 	if len(path) == 0 {
 		v.detached = false
@@ -396,7 +377,6 @@ func (w *wiringBody) path(v value, path []string, float bool) value {
 	}
 	t := stripCase(v.typ)
 	if o, optional := t.(ir.OptionalType); optional {
-		// 省略可能な model を通る: クロージャの中で、残りのパスを辿る
 		name, release := w.temp()
 		inner := w.path(value{code: name, typ: o.Of, place: true, detached: true}, path, float)
 		method := "map"
@@ -422,7 +402,6 @@ func (w *wiringBody) path(v value, path []string, float bool) value {
 			continue
 		}
 		if lt, isLiteral := stripCase(f.Type).(ir.LiteralType); isLiteral {
-			// リテラルの型のフィールドを読む式は、そのリテラルの式
 			if _, isInt := lt.Literal.(ir.IntLiteral); isInt && float {
 				return value{code: literal(lt.Literal, true), typ: ir.CoreType{Name: ir.CoreFloat}, detached: true}
 			}
@@ -435,8 +414,7 @@ func (w *wiringBody) path(v value, path []string, float bool) value {
 	return value{code: "()"}
 }
 
-// record は、レコードのリテラル r の式（同「値」の record）: 当てはめる model の構造体のリテラル。並びは model のフィールドの順で、
-// フィールドごとに、行を分ける。書かれていないフィールドは None。リテラルの型のフィールドは、書かない。
+// record はレコードリテラルを model 構造体リテラルへ展開する（未指定は None、リテラル型フィールドは省略）。
 func (w *wiringBody) record(r ir.RecordAtom, hint ir.Type) value {
 	t := innermost(hint)
 	if isUnknown(t) {
@@ -473,8 +451,7 @@ func (w *wiringBody) record(r ir.RecordAtom, hint ir.Type) value {
 	return value{code: b.String(), typ: ref}
 }
 
-// detachedPath は、型 t の値から、フィールドのパス path を辿る式が、その値を使わない式（省略可能を通らずに、リテラルの型の
-// フィールドに着くパス。Requirement.RUST_REQ8 の「リテラルの型のフィールド」）か。
+// detachedPath は optional を通らずリテラル型フィールドに到達し元値を使わないパスか返す（RUST_REQ8）。
 func (e *emitter) detachedPath(t ir.Type, path []string) bool {
 	for _, name := range path {
 		ref, isRef := stripCase(t).(ir.RefType)

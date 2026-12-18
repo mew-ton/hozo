@@ -21,7 +21,7 @@ import (
 
 // このファイルは、サンプル（tests/samples/<名前>/。持ち主は tests/samples/README.md）を確かめる。サンプルは
 // 「仕様（.hozo と hozo.toml）と、手で書いた完成したコード」の組で、トランスパイラのブラックボックスのテストの
-// 仕様になる（docs/testing.md「トランスパイラのテスト」）。
+// 仕様になる（CONTRIBUTING.md「トランスパイラのテスト」）。
 //
 // テストは最後の形で書いてある。サンプルは、まだないトランスパイラと、今の hozoc がまだ読めない設定で書かれて
 // いてよい。まだないトランスパイラは、ファイルを返さない代役（sampleProject.standIns）に置き換えて、あるトランスパイラの分だけを
@@ -32,7 +32,7 @@ import (
 // 確かめるのは check だけ。出力についてのサブテスト（files、go、transpilers）は、当てはまらないので、作らない
 // （tests/samples/README.md「仕様だけのサンプル」）。
 //
-// サンプルは、設計文書の版の言語と出力で書く。文書の版（plugins/language/docs/ir.md「版」）が、今の hozoc の版より先にある間
+// サンプルは、設計文書の版の言語と出力で書く。文書の版（plugins/language/spec/ir-spec.hozo「版」）が、今の hozoc の版より先にある間
 // （sampleProject.ahead）は、今の hozoc はサンプルの仕様を読めず、文書の通りの出力も作れないので、hozoc を走らせる
 // サブテスト（check と transpilers/*）を、二つの版を名指しして飛ばす（tests/samples/README.md「飛ばす条件」）。
 
@@ -50,7 +50,7 @@ const transpilersAll = "all"
 
 // sampleProject はサンプル一つ。
 type sampleProject struct {
-	hozoc string // 走らせる hozoc の実行ファイル（TestSamples が、コマンドごとに入れる。docs/testing.md「走らせる hozoc」）
+	hozoc string // 走らせる hozoc の実行ファイル（TestSamples が、コマンドごとに入れる。CONTRIBUTING.md「走らせる hozoc」）
 	name  string
 	dir   string // サンプルのルート（tests/ からの相対パス）
 
@@ -96,14 +96,14 @@ type sampleTests struct {
 	Missing []string `json:"missing"`
 }
 
-// irDoc は、IR の版の持ち主の文書（tests/ からの相対パス）。
-var irDoc = filepath.Join("..", "plugins", "language", "docs", "ir.md")
+// irDoc は、IR の版の持ち主の仕様ファイル（tests/ からの相対パス）。
+var irDoc = filepath.Join("..", "plugins", "language", "spec", "ir-spec.hozo")
 
-// docVersion は、plugins/language/docs/ir.md「版」の「今の版は `"<版>"`」。
+// docVersion は、plugins/language/spec/ir-spec.hozo（IRSpec.Versioning）の「今の版は `"<版>"`」。
 var docVersion = regexp.MustCompile("今の版は `\"([^\"]+)\"`")
 
-// docsAhead は、設計文書の版（plugins/language/docs/ir.md「版」）が、今の hozoc の版（main/hozotest の Protocol）と違えば、その理由を返す。
-// 文書とサンプルは、実装より先に書く（docs/testing.md「トランスパイラのテスト」）。言語や IR を変える決定では、文書の版が
+// docsAhead は、仕様の版（plugins/language/spec/ir-spec.hozo の IRSpec.Versioning）が、今の hozoc の版（main/hozotest の Protocol）と違えば、その理由を返す。
+// 仕様とサンプルは、実装より先に書く（CONTRIBUTING.md「テストの種類とルール」）。言語や IR を変える決定では、仕様の版が
 // 先に上がり、サンプルは、その版の言語と出力で書かれる。同じなら ""。
 func docsAhead(t *testing.T) string {
 	t.Helper()
@@ -116,8 +116,8 @@ func docsAhead(t *testing.T) string {
 		t.Fatalf("%s に「今の版は `\"<版>\"`」がない", irDoc)
 	}
 	if doc := string(m[1]); doc != hozotest.Protocol {
-		return fmt.Sprintf("設計文書の版（plugins/language/docs/ir.md「版」）は %s、今の hozoc の版は %s: 文書とサンプルが、実装より先にある。"+
-			"サンプルは文書の版の言語と出力で書いてあるので、今の hozoc では、仕様を読めず、文書の通りの出力も作れない", doc, hozotest.Protocol)
+		return fmt.Sprintf("仕様の版（plugins/language/spec/ir-spec.hozo）は %s、今の hozoc の版は %s: 仕様とサンプルが、実装より先にある。"+
+			"サンプルは仕様の版の言語と出力で書いてあるので、今の hozoc では、仕様を読めず、仕様の通りの出力も作れない", doc, hozotest.Protocol)
 	}
 	return ""
 }
@@ -246,7 +246,7 @@ func (s *sampleProject) requireNoOutputs(t *testing.T) {
 	}
 }
 
-// pluginDirs は、hozoc がこのサンプルのプラグインを探す場所（plugins/language/docs/plugin-protocol.md「探索」の順）: サンプルの
+// pluginDirs は、hozoc がこのサンプルのプラグインを探す場所（plugins/language/spec/plugin-protocol.hozo「探索」の順）: サンプルの
 // hozo.toml の plugin_dirs（サンプルの中のプラグイン）と、リポジトリの plugins/（HOZO_PLUGIN_PATH として渡す）。
 // tests/ からの相対パス。
 func (s *sampleProject) pluginDirs() []string {
@@ -271,7 +271,7 @@ func (s *sampleProject) findTranspilers(t *testing.T) {
 	provided := map[string]*hozotest.Transpiler{} // 動かせるトランスパイラ
 	unimplemented := map[string]string{}          // 実装のないプラグインのトランスパイラ → マニフェスト（サンプルのルートからの相対パス）
 	unimplementedPlugin := map[string]string{}    // 同じく → プラグインのディレクトリ（理由に書く）
-	seen := map[string]bool{}                     // プラグインの名前。近い場所のものを優先する（plugins/language/docs/plugin-protocol.md「探索」）
+	seen := map[string]bool{}                     // プラグインの名前。近い場所のものを優先する（plugins/language/spec/plugin-protocol.hozo「探索」）
 	for _, dir := range s.pluginDirs() {
 		manifests, err := filepath.Glob(filepath.Join(dir, "*", hozotest.ManifestFile))
 		if err != nil {
@@ -355,7 +355,7 @@ func (s *sampleProject) findTranspilers(t *testing.T) {
 }
 
 // unitBase は、単位の out が名指しする、その単位の基底の名前: out は gen/<その単位の基底の名前>/ の下にある
-// （tests/samples/README.md「置き方」。決定 REPO_ADR159）。その形でなければ ""。
+// （tests/samples/README.md「置き方」。決定 REPO_ADR160）。その形でなければ ""。
 func unitBase(u hozotest.Unit) string {
 	parts := strings.Split(path.Clean(filepath.ToSlash(u.Out)), "/")
 	if len(parts) < 3 || parts[0] != "gen" || !containsString(u.Transpilers, parts[1]) {
@@ -404,8 +404,8 @@ func (s *sampleProject) placeStandIns(t *testing.T, root, dir string) {
 }
 
 // pluginImplemented は、マニフェスト m のプラグインに、動かすものがあるか。サンプルは、マニフェストと語彙と期待する出力を、
-// プラグインの実装より先に書く（docs/testing.md「サンプル」）。マニフェストのディレクトリ（main パッケージの置き場。
-// docs/packages.md「plugins/<名前>」）に、テストでない Go のファイル（TestMain が、WASM にビルドする）か、マニフェストの wasm の
+// プラグインの実装より先に書く（CONTRIBUTING.md「サンプル」）。マニフェストのディレクトリ（main パッケージの置き場。
+// CONTRIBUTING.md「plugins/<名前>」）に、テストでない Go のファイル（TestMain が、WASM にビルドする）か、マニフェストの wasm の
 // ファイルがあれば、実装があるとする。
 func pluginImplemented(t *testing.T, m *hozotest.Manifest, dir string) bool {
 	t.Helper()
@@ -581,7 +581,7 @@ func pluginPathEnv(dir string) func(string) string {
 }
 
 // hozocMainEnv は、dir を作業ディレクトリにして、hozoc の実行ファイル bin（TestMain がビルドしたもの）を走らせ、終了コードを返す。環境変数は、
-// env が返すものだけを渡す（プロセスの環境の HOZO_* は、渡さない。ホームは、空のディレクトリ: docs/testing.md「環境からの独立」）。
+// env が返すものだけを渡す（プロセスの環境の HOZO_* は、渡さない。ホームは、空のディレクトリ: CONTRIBUTING.md「環境からの独立」）。
 func hozocMainEnv(bin, dir string, env func(string) string, args []string, stdout, stderr io.Writer) int {
 	return hozocRun(bin, dir, []string{"HOZO_PLUGIN_PATH=" + env(hozotest.PluginPathEnv), "HOZO_CONFIG=" + env("HOZO_CONFIG")}, args, stdout, stderr)
 }
@@ -606,7 +606,7 @@ func pathUnder(a, dir string) bool {
 }
 
 // project は、サンプルの入力を一時ディレクトリに写し、そのルートと、hozoc に渡す環境（リポジトリの plugins/ を
-// HOZO_PLUGIN_PATH に持つ。plugins/language/docs/plugin-protocol.md「探索」の 2）を返す。hozo.toml は本物のまま。まだ動かせないトランスパイラが
+// HOZO_PLUGIN_PATH に持つ。plugins/language/spec/plugin-protocol.hozo「探索」の 2）を返す。hozo.toml は本物のまま。まだ動かせないトランスパイラが
 // あれば、代役を置く（placeStandIns）: 代役のプラグインのディレクトリは、HOZO_PLUGIN_PATH の、リポジトリの plugins/ の後ろ。
 func (s *sampleProject) project(t *testing.T) (string, func(string) string) {
 	t.Helper()
@@ -687,7 +687,7 @@ func TestSamples(t *testing.T) {
 //
 // 本物の hozo.toml を今の hozoc が読めない（blocked）間は、**言語の検査だけ**に落とす: すべての .hozo（サンプルの中の
 // プラグインの語彙を含む）だけを写し、設定なしで hozoc build --no-emit を通す（hozo.toml がなければ、hozoc は設定の検査 CFG_REQ* を
-// しない。main/docs/config.md「置き場と探し方」）。落としたことと、足りないものは、ログに書く。足りないものがそろえば、本物の設定での
+// しない。main/spec/config.hozo「置き場と探し方」）。落としたことと、足りないものは、ログに書く。足りないものがそろえば、本物の設定での
 // 検査に戻る。
 func (s *sampleProject) testCheck(t *testing.T) {
 	s.skipIfAhead(t, "hozoc build --no-emit を、このサンプルに掛けられない")
@@ -713,7 +713,7 @@ func (s *sampleProject) testCheck(t *testing.T) {
 // testFiles は、hozoc を動かさずに確かめられること: 期待する出力のファイルと、sample.json と、hozo.toml と、
 // 出力先ごとの記録（.hozoc-outputs.json）が合っている。
 //
-//   - 単位の out は、どれも gen/<その単位のトランスパイラの名前の一つ>/ の下（tests/samples/README.md「置き方」。決定 REPO_ADR159）。
+//   - 単位の out は、どれも gen/<その単位のトランスパイラの名前の一つ>/ の下（tests/samples/README.md「置き方」。決定 REPO_ADR160）。
 //   - 基底が rust の単位（out が gen/rust/ の下）があることと、サンプルのルートに Cargo.toml があることが、同じ。
 //   - 単位に書いたトランスパイラは、どれも sample.json にあり、sample.json のトランスパイラは、どれかの単位が使っている。
 //   - sample.json のファイルは、どれもあり、どれかの単位の out の下にある。
@@ -730,7 +730,7 @@ func (s *sampleProject) testFiles(t *testing.T) {
 	used := map[string]bool{}
 	outs := s.outs()
 	for _, u := range s.cfg.Units {
-		// 単位の out は、gen/<言語>/ の下（tests/samples/README.md「置き方」。決定 REPO_ADR159）。<言語> は、単位の基底の名前だが、
+		// 単位の out は、gen/<言語>/ の下（tests/samples/README.md「置き方」。決定 REPO_ADR160）。<言語> は、単位の基底の名前だが、
 		// 基底かどうかは、プラグインがまだないと分からないので、その単位のトランスパイラの名前の一つであることだけを見る。
 		if unitBase(u) == "" {
 			t.Errorf("%s: %d 番目の [[emit]] の out %q が、gen/<その単位の基底の名前>/ の下にない", hozotest.ConfigFile, u.Index, u.Out)
@@ -875,7 +875,7 @@ func (s *sampleProject) testRust(t *testing.T) {
 	t.Logf("cargo test --locked:\n%s", out)
 }
 
-// testMaps は、期待する出力のうち、テストの対応表（plugins/language/docs/plugin-protocol.md「テストの対応表」）のパス（辞書順）。
+// testMaps は、期待する出力のうち、テストの対応表（plugins/language/spec/plugin-protocol.hozo「テストの対応表」）のパス（辞書順）。
 func (s *sampleProject) testMaps() []string {
 	var out []string
 	for p := range s.owner {
@@ -1023,7 +1023,7 @@ func (s *sampleProject) testTests(t *testing.T) {
 	})
 }
 
-// testTranspilers は、トランスパイラのブラックボックスのテスト（docs/testing.md「トランスパイラのテスト」）:
+// testTranspilers は、トランスパイラのブラックボックスのテスト（CONTRIBUTING.md「トランスパイラのテスト」）:
 // サンプルの入力を一時ディレクトリに写し、本物の hozo.toml のまま、サンプルの中のプラグインと、リポジトリの plugins/ の
 // プラグインのトランスパイラで、hozoc build を一度だけ走らせる。書き出されたファイルを、サブテストが分けて、
 // サンプルの期待する出力とバイト単位で比べる。
@@ -1034,7 +1034,7 @@ func (s *sampleProject) testTests(t *testing.T) {
 //     ファイルが、すべて書かれている。出力先ごとの記録が同じ。
 //
 // まだないトランスパイラ（absent）は、ファイルを返さない代役に置き換えて、hozoc build を走らせる（どのトランスパイラも、自分の
-// 出力の View だけから応答を作るので、あるトランスパイラの出力は、代役がいても変わらない。plugins/language/docs/plugin-protocol.md「起動」）。
+// 出力の View だけから応答を作るので、あるトランスパイラの出力は、代役がいても変わらない。plugins/language/spec/plugin-protocol.hozo「起動」）。
 // その transpilers/<名前> は、足りないものを名指しして飛ばし、transpilers/all は、トランスパイラがそろった単位の出力先だけを比べる
 // （completeOuts。そろった単位がなければ、飛ばす）。本物の hozo.toml で走らせられない（blocked）か、
 // 動かせるトランスパイラが一つもなければ、どのサブテストも飛ばす。期待する出力が仕様なので、-update では書き直さない。

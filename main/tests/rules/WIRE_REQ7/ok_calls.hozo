@@ -1,0 +1,10 @@
+// WIRE_REQ7（決定 LANG_ADR444）: calls の要素が一方向なら、循環ではない
+namespace a {
+  fn leaf();
+  fn g(): calls leaf;
+  fn f(): calls g, leaf;
+  fn wired() {
+    f();
+    g();
+  }
+}

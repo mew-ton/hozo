@@ -1,20 +1,11 @@
-# 語彙のプラグイン valid のマニフェスト（決定 VALID_ADR5。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
-# 語彙 valid の、言語に依らない決まり（plugins/valid/docs/plugin-valid.md）を確かめる。トランスパイラは、提供しない: ファイルを出さず、
-# 単位の transpilers に書く名前を持たない。
+# 語彙プラグイン valid（語彙配布と静的検証のみ・トランスパイラなし）
 name     = "valid"
 wasm     = "plugin.wasm"
-protocol = "0.35"
+protocol = "0.39"
 
-# 語彙 valid のファイル: 宣言（デコレータ）と解説（名前空間 valid）と、実装するトランスパイラが満たす約束（名前空間 valid.contracts）。
-# 読むのは、valid を requires に書いたトランスパイラを並べたプロジェクトと、設定の [hozo].vocabularies に valid と書いたプロジェクト
-# （main/docs/vocab.md「読み込み」）
-# 同じ spec/ の requirements.hozo（このプラグイン自身の要求: 語彙 valid の、使い方の決まり。決定 LANG_ADR111）は、ここに並べない: 配らない
+# プラグイン自身の要求ファイルは配布しない
 vocabulary = ["spec/valid.hozo"]
-# 約束の名前空間: どの単位の対象にもならない（単位の namespace = "valid" が、下の名前空間も対象にしても、出力されない。
-# main/docs/config.md「単位の対象」）
 contracts  = ["valid.contracts"]
 
-# 読み解くのは、語彙 valid。頼まれるのは、仕様のどこかに valid のデコレータが付いているとき（plugins/language/docs/plugin-protocol.md
-# 「語彙のプラグイン」）。出力の単位は、要らない
 [read]
 namespaces = ["valid"]

@@ -1,0 +1,14 @@
+# Rust 版 hozoc の設定読み込みクレート
+[package]
+name = "hozo-config"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+hozo-common = { path = "../common" }
+# 生成コードが参照するランタイムと serde
+hozo-runtime = { path = "../../plugins/rust/runtime" }
+serde = "1"
+# hozo.toml の読み取り専用
+toml = { version = "0.9", default-features = false, features = ["parse", "serde", "std"] }

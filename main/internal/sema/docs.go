@@ -8,19 +8,14 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// docContext は DocComment を下ろす場所。
 type docContext struct {
-	ns *namespace
-	// span は付いた先の名前の位置（@throws の所属など、後の検査の位置に使う）。
-	span source.Span
-	// params は @param が指せる名前（op の引数名、デコレータの Param 名）。hasParams が false なら @param は常に DOC_REQ1。
+	ns        *namespace
+	span      source.Span
 	params    map[string]bool
 	hasParams bool
 }
 
-// lowerDoc は DocComment → Doc（plugins/language/docs/ir.md「Doc」）。summary は最初の段落、body は全文（タグの行を含まない）。
-// タグ: @param は引数名に（DOC_REQ1）、@throws は例外の FQN に（解決できなければ DOC_REQ1。Signature.exceptions に含まれるかは
-// main/internal/check が確かめる）、@see はどの宣言でも（DOC_REQ1）。同じ @param 名・同じ @throws 例外が二度あれば DOC_REQ2。
+// lowerDoc は DocComment を ir.Doc に下ろし、@param / @throws / @see を解決する（DOC_REQ1 / DOC_REQ2）。
 func (a *analyzer) lowerDoc(dc *ast.DocComment, ctx docContext) *ir.Doc {
 	doc := &ir.Doc{Body: dc.Body, Summary: firstParagraph(dc.Body)}
 	seenParam := map[string]bool{}
@@ -34,6 +29,9 @@ func (a *analyzer) lowerDoc(dc *ast.DocComment, ctx docContext) *ir.Doc {
 			a.lowerDocThrows(tag, ctx, doc, seenThrows)
 		case ast.DocSee:
 			if r, err := a.resolveName(tag.Name, &scope{ns: ctx.ns}, acAnyDecl); err != nil {
+				if a.external(tag.Name.Span.File) {
+					continue // 外部プロジェクトの未読み込み宣言を指すタグは無視する
+				}
 				a.errorf("DOC_REQ1", tag.Name.Span, "@see の %s を解決できない: %s", tag.Name.String(), err.msg)
 			} else {
 				doc.See = append(doc.See, r.sym.fqn)
@@ -43,10 +41,12 @@ func (a *analyzer) lowerDoc(dc *ast.DocComment, ctx docContext) *ir.Doc {
 	return doc
 }
 
-// lowerDocParam は DOC_REQ1 / DOC_REQ2（main/docs/check.md「名前空間」）の @param。
 func (a *analyzer) lowerDocParam(tag *ast.DocTag, ctx docContext, doc *ir.Doc, seen map[string]bool) {
 	name := tag.Name.String()
 	if !ctx.hasParams || !ctx.params[name] {
+		if a.external(tag.Name.Span.File) {
+			return // 外部プロジェクトの effect は引数を取り込まないため無視する
+		}
 		a.errorf("DOC_REQ1", tag.Name.Span, "@param の %s は引数名にない", name)
 		return
 	}
@@ -58,11 +58,13 @@ func (a *analyzer) lowerDocParam(tag *ast.DocTag, ctx docContext, doc *ir.Doc, s
 	doc.Params = append(doc.Params, ir.DocParam{Name: name, Text: tag.Text})
 }
 
-// lowerDocThrows は @throws。例外の名前の解決だけを行う。その op の Signature.exceptions に含まれるか（DOC_REQ1 の後半）は
-// Signature を要するので main/internal/check が確かめる。
+// lowerDocThrows は @throws の例外名のみ解決する（op の Signature.exceptions との照合は check 側で行う）。
 func (a *analyzer) lowerDocThrows(tag *ast.DocTag, ctx docContext, doc *ir.Doc, seen map[string]bool) {
 	r, err := a.resolveName(tag.Name, &scope{ns: ctx.ns}, acException)
 	if err != nil {
+		if a.external(tag.Name.Span.File) {
+			return // 外部プロジェクトの未読み込み宣言を指すタグは無視する
+		}
 		a.errorf("DOC_REQ1", tag.Name.Span, "@throws の %s は例外として解決できない: %s", tag.Name.String(), err.msg)
 		return
 	}
@@ -74,7 +76,6 @@ func (a *analyzer) lowerDocThrows(tag *ast.DocTag, ctx docContext, doc *ir.Doc, 
 	doc.Throws = append(doc.Throws, ir.DocThrows{Exception: r.sym.fqn, Text: tag.Text})
 }
 
-// firstParagraph は Markdown の最初の段落（最初の空行まで）。
 func firstParagraph(body string) string {
 	body = strings.Trim(body, "\n")
 	for _, sep := range []string{"\n\n", "\n\r\n"} {

@@ -1,0 +1,31 @@
+// SYN_REQ3（main/spec/grammar.hozo「op」の OpMark）: 核の印 @extern は、op の宣言の頭（export があれば export、なければ fn）の直前にだけ書け、
+// 引数は文字列一つ。op の宣言の上のほか（implicit fn、ほかの種類の宣言、引数、フィールド）、export の後ろ、デコレータの適用の前に書けば、誤り。
+// 同じ op に二度書いても、誤り
+namespace a {
+  model M { id: string; }
+  state rows: list<M>;
+  @hint decorator fn plain();
+  @extern("legacy/m.go:M")                       // ERROR: SYN_REQ3
+  model N { id: string; }
+  @extern("legacy/rows.go:All")                  // ERROR: SYN_REQ3
+  read fn all(): M[] reads rows;
+  @extern("legacy/rows.go:Add")                  // ERROR: SYN_REQ3
+  effect fn add(m: M): effects rows.post;
+  @extern("legacy/where.go:Where")               // ERROR: SYN_REQ3
+  implicit fn where(column: string);
+  @extern("legacy/plain.go:Plain")               // ERROR: SYN_REQ3
+  decorator marked for op;
+  fn byParam(@extern("legacy/id.go:Id") id: string): M?;   // ERROR: SYN_REQ3
+  model F { @extern("legacy/f.go:X") x: int; }   // ERROR: SYN_REQ3
+  export @extern("legacy/late.go:Late") fn late();          // ERROR: SYN_REQ3
+  @extern("legacy/before.go:Before")
+  @plain fn before();                            // ERROR: SYN_REQ3
+  @extern("legacy/twice.go:A") @extern("legacy/twice.go:B")   // ERROR: SYN_REQ3
+  fn twice();
+  @extern fn noArg();                            // ERROR: SYN_REQ3
+  @extern(1) fn number();                        // ERROR: SYN_REQ3
+  @extern("legacy/a.go:A", "legacy/b.go:B") fn two();   // ERROR: SYN_REQ3
+  @extern(location: "legacy/named.go:Named") fn named(); // ERROR: SYN_REQ3
+  @plain @extern("legacy/ok.go:Ok")
+  export fn ok();
+}

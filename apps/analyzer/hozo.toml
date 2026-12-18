@@ -1,0 +1,17 @@
+# Rust 版 hozoc の IR 生成ツール
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = ["../../plugins"]
+vocabularies = ["design"]
+projects     = ["../common"]
+
+[options.rust]
+crate = "hozo_analyzer"
+
+[[emit]]
+namespace   = "hozo.analyzer"
+transpilers = ["rust", "rust-design"]
+out         = "src/generated"
+
+[emit.options.rust-design]
+requirements = ["hozo.analyzer.Requirement"]

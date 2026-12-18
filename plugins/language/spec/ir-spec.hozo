@@ -1,0 +1,84 @@
+// IR（中間表現）の原則・正規化・View 組み立て・JSON・版の方針（旧 plugins/language/docs/ir.md の正本を移行）。
+// IR の型とフィールド定義の正本は plugins/language/spec/ir.hozo（名前空間 language.ir。決定 LANG_ADR76）。
+// 語彙ファイル（plugins/language/hozo-plugin.toml の vocabulary）には含めず、plugins/language/hozo.toml のプロジェクト仕様として検査する。
+// 語彙 spec の書き方は plugins/design/spec/spec.hozo。
+
+namespace hozo.language {
+  /**
+   * IR（中間表現）の原則・正規化・View・JSON・版の仕様。
+   * 型定義の正本は `plugins/language/spec/ir.hozo`（生成 Go 型は `plugins/language/go/ir/types.go`、JSON Schema は `plugins/language/schema/ir.schema.json`）。
+   */
+  @spec.contract
+  export classify IRSpec of never {
+    /**
+     * IR の基本原則。表面の構文は糖衣を許すが、IR は一つの正規形にする。
+     *
+     * @spec.rule 参照はすべて完全修飾名（FQN）とする（例: `server.User`、グローバルは宣言名のみ）
+     * @spec.rule 宣言の順序は出現順とし、ファイル順はユーザーファイルをパス辞書順、次に語彙ファイル（`Span.file` が `hozo:`）をパス辞書順に並べる（決定性のため全列を順序付きとする）
+     * @spec.rule すべての宣言は言語サーバーと診断のために位置（`span`）を持ち JSON にも出力する
+     * @spec.rule 例外集合・効果集合・読む状態・純粋性・`bind` 位置・状態の形・分類判定方式・絞り込み型などの計算結果を IR に含め、プラグイン側の再計算を不要にする
+     */
+    Principles;
+
+    /**
+     * `plugins/language/spec/ir.hozo` の型定義に対する意味の補足。
+     *
+     * @spec.rule グローバル名前空間は `name: ""` の `Namespace` として `Program.namespaces` 先頭に置く。`Pos` は 1 始まりで `col` は Unicode コードポイント数
+     * @spec.rule デコレータのコメントタグは `Doc.body` ではなく宣言の `decorators` に適用として入れる
+     * @spec.rule `void` は型ではなく `Op.returns` の欠落。`never` が IR に現れるのは `Op.returns`・`Classify.subject.type`（対象なし分類）・`CaseKind.subject` のみ（`override f: never;` は `Model.extends.removed` に入る）
+     * @spec.rule `RowTransition` は状態と操作・行の引数・分類・後のケースを持つ。`row` を持たない効果の意味は操作から決まる
+     * @spec.rule 付け先（`targets`）が重ならない同名 `Decorator` は複数並びうる。`Application.decorator` の解決先は適用位置の `kind` で一意に決まり、`DeclBase.decorators` は記述順（`@repeatable` は入れ子にせず列挙、実行時順序は `language.contracts.Base.DecoratorOrder`）
+     */
+    @adr.decided(hozo.decisions.language.Decision200.LANG_ADR281)
+    StructureNotes;
+
+    /**
+     * 表面構文から IR への正規化規則（一つの意味は一つの形にする）。
+     *
+     * @spec.rule 名前空間の入れ子・分割は FQN 1 つに併合し `decls` を出現順連結。修飾なし参照は FQN 化。戻り値省略は `returns` なし。`T??` は `T?`
+     * @spec.rule 形の語 `list<T>` / `nullable<T>` / `single<T>` は `array(T)` / `optional(T)` / `T` へ展開し、`state` は正規化型から `shape` と `element` を決める
+     * @spec.rule `model D extends B` は `B.fields` を複写して `Override` を適用し追加フィールドを末尾に連結、`extends` に `base` / `removed` / `overridden` を記録（デコレータ・説明も継承）
+     * @spec.rule `export` は `exported: true`（付けられない宣言は持たない）。`reads` / `effects` / `throws` / ユニオンメンバーのユニオンは平らに展開し、`reads` 重複は最初の出現へ寄せる
+     * @spec.rule `val a, b: T;` は名前ごとの `val` 文に分解。`disjoint` の単文アームは `block: false`、ブロックアームは `block: true`。`{ item }` は `{ item: item }`。位置引数は呼び出し先 `param` 名へ対応付け。`5m` はナノ秒整数へ変換
+     * @spec.rule `X as else` は `by: "else"`、`X as none` は `by: "none"` かつ `Classify.absent` に記録。`match` の `else =>` は残余ケースを宣言順に `cases` へ展開し `else: true`。アーム本体 `none` は `body: none`
+     * @spec.rule ユニオン内インライン model `Ready: { ... }` は `<ユニオン FQN>.Ready`（`synthesizedFrom` 付き）としてユニオン直後に合成しアーム型を `ref` にする。名前付きデコレータ適用は元デコレータへ展開し `via` を記録。残りの引数は `list` 値 1 件へまとめる
+     * @spec.rule デコレータの `reads` / `effects` 節は `$param:` を置換して `Op.carried` に置き、`Op.reads` / `Op.effects` には足さない。複数行 `throws` は節ごとに `Relation` が異なるためまとめない
+     * @spec.scope 正規化しないもの: op の引数並び（そのまま保持）、デコレータの `throws` / `catches` 節順（差し引き結果は `Signature` に保持）
+     */
+    Normalization;
+
+    /**
+     * その名前空間から見た IR（`View`）とプラグイン送信用分割形（`Spec` + `OutputView`）。
+     *
+     * @spec.rule `View` は単位と出力対象名前空間の組ごとに作成し、`Program` 全体に加えて `viewer`・`config`（単位設定とマニフェスト由来の `seams` / `languageOptions`）・`files`・`namespaces`・`ops`（`Sig(O, viewer)` と `viewer` 側 `bind` 反映済み `ViewedSignature`）・`entries` を持つ
+     * @spec.rule `namespaces[M]` の他名前空間の型置き場は `config.index` 一致、なければ `config.base` 一致の先頭を選ぶ。`ops` は `export` 有無によらず全 op を持ち、`Entry` / `EntrySource` / `EntryStep` のフィールドは省略しない
+     * @spec.rule `emit` 要求では複数出力で重複する `Spec`（`version`・`program`・`namespaces`）と出力ごとの `OutputView`（`viewer`・`config`・`files`・`entries`・`ops`・`synthesized`）へ分けて送り、SDK が `viewer` の `decls` 末尾へ `synthesized` を連結して `View` を復元する
+     * @spec.scope 正本型は `plugins/language/spec/ir.hozo` の `View`・`Spec`・`OutputView` 等
+     */
+    @adr.decided(hozo.decisions.language.Decision000.LANG_ADR58)
+    ViewAndSplitting;
+
+    /**
+     * IR の JSON 表現規則。
+     *
+     * @spec.rule フィールド名は `ir.hozo` の lowerCamelCase、`kind` を判別子とし、読み書きは `language.contracts.Base.JSON` / `UnionJSON` に従う
+     * @spec.rule 省略可能（`?`）フィールドは値なしならキーごと省略し、空の列は `[]` で出力して `null` は出さない（読み取り側は `null` をキーなしと同等に扱う）
+     * @spec.rule `duration` はナノ秒整数、`int` は 64 ビット範囲（`LIT_REQ1`）、列順は決定的に保ち `ops` キーは FQN 辞書順とする
+     */
+    @adr.decided(hozo.decisions.language.Decision000.LANG_ADR80)
+    JsonFormat;
+
+    /**
+     * IR の版と互換性方針。
+     *
+     * @spec.rule `Program.version` と `View.version` は同じ値で、今の版は `"0.39"` とする
+     * @spec.rule `Program` / `View` 構造、プラグインとのやり取りの形、プラグインが分岐に使う IR 固定名（核の型名・標準分類ケース名）、マニフェストのキー、配布語彙宣言が変わったときに版を上げる（構造が変わらない意味変更では上げない）
+     * @spec.rule 0.x の間はあらゆる変更で版を上げ、hozoc とプラグインの版を完全一致させる
+     * @spec.rule 1.0 以降は `<major>.<minor>` 形式とし、追加のみはマイナー版、破壊的変更はメジャー版を上げる
+     * @spec.scope 版の照合手順は `plugins/language/spec/plugin-protocol.hozo`「版の合わせ方」。過去の版履歴は git 履歴に委ねる
+     */
+    @spec.follows(PluginProtocol.Versioning)
+    @adr.decided(hozo.decisions.language.Decision000.LANG_ADR63)
+    Versioning;
+  }
+}

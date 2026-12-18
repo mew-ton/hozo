@@ -2,15 +2,15 @@
 
 // Package rustdesign は rust-design が、出したコードについて、満たし続けること。
 //
-// rust-design は、設計の図の語彙（plugins/design/spec/prd.hozo「設計の図の語彙」）のうち、prd.business.flow、prd.usecase.of、prd.ref、prd.retired を
+// rust-design は、設計の図の語彙（plugins/design/spec/prd.hozo「設計の図の語彙」）のうち、prd.business.flow、prd.usecase.of、prd.satisfies、prd.retired を
 // 読んで、テストを受け取る口を、Rust で出すトランスパイラ: フローごとの E2E テストを受け取る口（Requirement.RUSTDESIGN_REQ10（E2E テストの口））と、
 // 要求ごとの、テストの入れ物を受け取る口（Requirement.RUSTDESIGN_REQ3（要求の、テストの入れ物の口））。Rust の基底 rust（plugins/rust/spec/rust.hozo）に相乗りする。名前と置き場は、基底の規則の写し plugins/rust/rustlang で求める
-// （基底の出力は見ない。plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
+// （基底の出力は見ない。plugins/language/spec/plugin-protocol.hozo「相乗りが基底の形を知る方法」）。
 //
-// 言語によらない決まり（何を担保するか、誰が何を書くか、ラベル）の持ち主は docs/test-conventions.md「E2E テスト」「要求のテスト」で、
+// 言語によらない決まり（何を担保するか、誰が何を書くか、ラベル）の持ち主は plugins/language/spec/test-conventions.hozo「E2E テスト」「要求のテスト」で、
 // 口を出すトランスパイラが言語に依らず守ることの持ち主は、語彙 prd の約束（plugins/design/spec/prd.hozo）: 要求のテストの入れ物（どのケースが要求か、
-// 指している設計、二つの warning）は prd.contracts.RequirementTests（決定 DESIGN_ADR42）、フローの E2E テスト（どの op がフローか、口の振る舞い、
-// フローを断る条件）は prd.contracts.FlowTests（決定 DESIGN_ADR43）。ここは、その Rust の形。
+// 指している設計、二つの warning）は prd.contracts.RequirementTests（決定 DESIGN_ADR7）、フローの E2E テスト（どの op がフローか、口の振る舞い、
+// フローを断る条件）は prd.contracts.FlowTests（決定 DESIGN_ADR7）。ここは、その Rust の形。
 //
 // 出すのは、口と、それを走らせる関数だけ。フローの配線のコードは、基底が作る（フローの op は、ふつうの配線の op）。テストの中身（given、then、
 // 要求の入れ物の中）は、人か AI が書く。人が書くのは、口を満たす型と、走らせる関数を呼ぶ、テスト
@@ -19,7 +19,7 @@
 //   - 基底の置き場の決まり（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ17、RUST_REQ20）に反した設定で、出力 (U, N) の置き場を求められないときは、
 //     ファイルを返さず、基底の診断を、重ねて返さない。ほかの診断と warning は、そのときも返す。
 //   - 生成器の不具合（View が欠けている、出したテキストからテストの対応表を作れない）は、診断にせず、異常終了する（`Crashed`。
-//     plugins/language/docs/plugin-protocol.md「起動」）。
+//     plugins/language/spec/plugin-protocol.hozo「起動」）。
 //
 // ケースの説明の「N」は、出力する名前空間（View.viewer）、「U」は、その単位。
 package rustdesign

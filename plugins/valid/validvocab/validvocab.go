@@ -1,11 +1,4 @@
-// Package validvocab は、語彙 valid（plugins/valid/spec/valid.hozo）の、言語に依らない読み解き（plugins/valid/docs/plugin-valid.md）。
-//
-// 仕様（ir.Program）から、scalar と、model のフィールドに付いた標準の制約を読み、書いたものの整合の検査（VALID_REQ*。同「診断」）を返す。
-// 値一つを制約で確かめる関数（CheckLiteral。同「値一つを確かめる」）も、ここに置く。読むのは、仕様だけ: 単位にも、言語にも、依らない。
-//
-// 語彙のプラグイン valid（plugins/valid）は、ここの診断を、そのまま返す。制約を読むプラグイン（plugins/go-valid、plugins/go-cli、
-// 語彙のプラグイン http の plugins/http/httpvocab）は、同じ読み解きの結果を使う（決定 LANG_ADR66: 同じ読み解きを、
-// 語彙のプラグインと、言語のプラグインで、分け合うのは、ライブラリで行う）。
+// Package validvocab は語彙 valid の言語非依存な読み解き・検査（VALID_REQ*）・リテラル検証を行う。
 package validvocab
 
 import (
@@ -20,10 +13,9 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// Namespace は、この語彙の名前空間（マニフェストの [read] の namespaces。plugins/valid/hozo-plugin.toml）。
+// Namespace は語彙 valid の名前空間。
 const Namespace = "valid"
 
-// 標準の制約（デコレータの FQN。plugins/valid/docs/plugin-valid.md「対象」）。
 const (
 	Min     = "valid.min"
 	Max     = "valid.max"
@@ -32,7 +24,7 @@ const (
 	Format  = "valid.format"
 )
 
-// 診断の ID（plugins/valid/docs/plugin-valid.md「診断」）。
+// 診断コード（VALID_REQ3〜VALID_REQ6）。
 const (
 	CodeTarget   = "VALID_REQ3" // 制約が、付けた先に合わない
 	CodeArgument = "VALID_REQ4" // 制約の引数が、足りないか、先に合わない
@@ -40,27 +32,24 @@ const (
 	CodeFormat   = "VALID_REQ6" // format の name が、四つの形式のどれでもない
 )
 
-// NameCount は、配列のフィールドに付けた length の、違反の名前（plugins/valid/docs/plugin-valid.md「制約」。ほかの違反の名前は、デコレータの名前）。
+// NameCount は配列フィールドへの @valid.length の違反名。
 const NameCount = "count"
 
-// standard は valid の標準の制約。
 var standard = map[string]bool{Min: true, Max: true, Length: true, Pattern: true, Format: true}
 
-// Standard は、decorator（汎用デコレータの FQN。Application.Decorator）が valid の標準の制約
-// （min / max / length / pattern / format）か。標準でない valid の制約（ほかのプラグインの語彙が足したもの）は false。
+// Standard は decorator が valid の標準制約（min / max / length / pattern / format）か返す。
 func Standard(decorator string) bool { return standard[decorator] }
 
-// Applied は、decorator が valid の語彙のデコレータ（`@valid.*`）か: 名前空間 valid に宣言されたもの。標準のものも、
-// 利用者が足したものも数える。子の名前空間（valid.sub.x）のものは数えない。
+// Applied は decorator が名前空間 valid 直下のデコレータ（`@valid.*`）か返す。
 func Applied(decorator string) bool {
 	name, ok := strings.CutPrefix(decorator, Namespace+".")
 	return ok && name != "" && !strings.Contains(name, ".")
 }
 
-// formats は、format の name（plugins/valid/spec/valid.hozo の Constraint.VALID_REQ2（形式） の四つ）。
+// formats は @valid.format が受け付ける形式名（VALID_REQ2）。
 var formats = []string{"email", "uri", "uuid", "date-time"}
 
-// Formats は、format の name として書ける名前（plugins/valid/spec/valid.hozo の Constraint.VALID_REQ2（形式） の表の順）。
+// Formats は @valid.format の有効な形式名一覧を返す（VALID_REQ2）。
 func Formats() []string { return append([]string(nil), formats...) }
 
 func knownFormat(name string) bool {
@@ -72,32 +61,25 @@ func knownFormat(name string) bool {
 	return false
 }
 
-// Constraint は、scalar かフィールドに付いた、valid の標準の制約一つを、読んだもの（plugins/valid/docs/plugin-valid.md「制約」の表の一行）。
+// Constraint は解析済みの標準制約 1 件。
 type Constraint struct {
-	// Decorator は、デコレータの FQN（valid.min）。Name は、違反の名前（min。配列のフィールドに付けた length は count）。
 	Decorator, Name string
-	// Core は、付いた先の元の型（核の型）。配列のフィールドに付けた length（Count が true）では、意味を持たない。
-	Core ir.CoreName
-	// Bound は、元の型が float の先の min / max の value。IntBound は、元の型が int の先の value（丸めずに読む。
-	// 整数の小数のリテラルも、整数にする）。BoundText は、その書かれたままの形。
-	Bound     float64
-	IntBound  int64
-	BoundText string
-	// HasMin、HasMax、Min、Max は length の引数。
+	Core            ir.CoreName
+	// Bound は float 用の境界値、IntBound は int 用の非丸め整数境界値、BoundText は元の表記。
+	Bound          float64
+	IntBound       int64
+	BoundText      string
 	HasMin, HasMax bool
 	Min, Max       int64
-	// Regex は pattern の引数。
-	Regex string
-	// Format は format の引数。
-	Format string
-	// Count は、配列のフィールドに付けた length（要素の数に掛かる）。
+	Regex          string
+	Format         string
+	// Count は配列要素数に対する length 制約か。
 	Count bool
 }
 
-// Problem は、制約の使い方の誤り一つ（plugins/valid/docs/plugin-valid.md「診断」）: エラーコードと、メッセージ。
 type Problem struct{ Code, Message string }
 
-// CoreOf は、型 t の元の型（plugins/valid/docs/plugin-valid.md「制約」: scalar ならその継承を辿った核の型）。核の型を元に持たなければ false。
+// CoreOf は型 t の基底となる核型を返す（scalar 継承を辿る）。
 func CoreOf(p *ir.Program, t ir.Type) (ir.CoreName, bool) {
 	for depth := 0; depth < 64 && p != nil; depth++ {
 		switch x := t.(type) {
@@ -119,7 +101,6 @@ func CoreOf(p *ir.Program, t ir.Type) (ir.CoreName, bool) {
 	return nil, false
 }
 
-// unwrap は、フィールドの型から、optional を外した型（制約が付く値の型）。
 func unwrap(t ir.Type) ir.Type {
 	for {
 		switch x := t.(type) {
@@ -133,8 +114,7 @@ func unwrap(t ir.Type) ir.Type {
 	}
 }
 
-// Scalar は、scalar s に付いた標準の制約（書かれた順）と、使い方の誤り。誤りのある制約は、cons に入らない。
-// 標準でない valid の制約は、読まない（plugins/valid/docs/plugin-valid.md「対象」）。
+// Scalar は scalar に付いた標準制約と誤りを返す（誤りのある制約は cons から除く）。
 func Scalar(p *ir.Program, s *ir.Scalar) (cons []Constraint, problems []Problem) {
 	core, ok := CoreOf(p, s.Base)
 	subject := "scalar " + s.Name
@@ -153,9 +133,7 @@ func Scalar(p *ir.Program, s *ir.Scalar) (cons []Constraint, problems []Problem)
 	return cons, problems
 }
 
-// Field は、model m のフィールド f に付いた標準の制約（書かれた順）と、使い方の誤り。誤りのある制約は、cons に入らない。
-// 配列のフィールドに付けた length は、要素の数に掛かる（Count が true で、Name は count）。
-// 標準でない valid の制約は、読まない（plugins/valid/docs/plugin-valid.md「対象」）。
+// Field はフィールドに付いた標準制約と誤りを返す（配列への length は Count=true, Name="count"）。
 func Field(p *ir.Program, m *ir.Model, f *ir.Field) (cons []Constraint, problems []Problem) {
 	subject := fmt.Sprintf("model %s のフィールド %s", m.Name, f.Name)
 	value := unwrap(f.Type)
@@ -166,7 +144,6 @@ func Field(p *ir.Program, m *ir.Model, f *ir.Field) (cons []Constraint, problems
 			continue
 		}
 		if _, isArray := value.(ir.ArrayType); isArray {
-			// 配列のフィールドに付けられるのは、length だけ: 要素の数に掛かる
 			if app.Decorator != Length {
 				problems = append(problems, Problem{CodeTarget, fmt.Sprintf("@%s が、配列（%s）に付いている（配列のフィールドに付けられるのは @%s だけで、要素の数に掛かる。要素に掛けるなら、要素の型に付ける）", app.Decorator, subject, Length)})
 				continue
@@ -194,9 +171,7 @@ func Field(p *ir.Program, m *ir.Model, f *ir.Field) (cons []Constraint, problems
 	return cons, problems
 }
 
-// parse は、適用 app（valid の標準の制約）を読む。core は付いた先の元の型で、coreOK が false なら、付いた先は核の型を元に
-// 持たない（model、union など）。subject は、メッセージに書く、付いた先（「scalar type.Email」）。
-// plugins/valid/docs/plugin-valid.md「制約」に合わなければ、その誤りを返す。
+// parse は標準制約 1 件を解析・検証する（VALID_REQ3〜VALID_REQ6）。
 func parse(app *ir.Application, core ir.CoreName, coreOK bool, subject string) (Constraint, *Problem) {
 	c := Constraint{Decorator: app.Decorator, Name: short(app.Decorator), Core: core}
 	at := "@" + app.Decorator
@@ -294,9 +269,7 @@ func parse(app *ir.Application, core ir.CoreName, coreOK bool, subject string) (
 	return c, nil
 }
 
-// Check は、仕様 p の、すべての名前空間の scalar と model のフィールドに付いた標準の制約を読み解いた診断（VALID_REQ*。
-// plugins/valid/docs/plugin-valid.md「診断」）。順は、名前空間の IR の順、その中は、宣言順、フィールドの順、制約の書かれた順。
-// 位置は、制約の付いた scalar か、フィールドを持つ model の FQN。同じ診断は、一度だけ。
+// Check は全名前空間の scalar と model フィールドの標準制約診断（VALID_REQ*）を重複なしで返す。
 func Check(p *ir.Program) []plugin.Diagnostic {
 	if p == nil {
 		return nil
@@ -329,7 +302,6 @@ func Check(p *ir.Program) []plugin.Diagnostic {
 	return out
 }
 
-// argLiteral は、適用 app の引数 param のリテラル。書かれていない（省略可能な引数を省いた）か、リテラルでなければ false。
 func argLiteral(app *ir.Application, param string) (ir.Literal, bool) {
 	for _, a := range app.Args {
 		if a.Param == param {
@@ -340,7 +312,6 @@ func argLiteral(app *ir.Application, param string) (ir.Literal, bool) {
 	return nil, false
 }
 
-// literalText は、リテラルの書き方（メッセージに書く。小数は、小数点を必ず持つ）。
 func literalText(l ir.Literal) string {
 	switch x := l.(type) {
 	case ir.StringLiteral:
@@ -361,7 +332,6 @@ func literalText(l ir.Literal) string {
 	return "?"
 }
 
-// short は FQN の最後のセグメント。
 func short(fqn string) string {
 	if i := strings.LastIndexByte(fqn, '.'); i >= 0 {
 		return fqn[i+1:]

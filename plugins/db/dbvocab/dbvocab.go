@@ -1,11 +1,4 @@
-// Package dbvocab は、語彙 db（plugins/db/spec/db.hozo）の、言語にも保存先にも依らない読み解き（plugins/db/docs/plugin-db.md）。
-//
-// 仕様（ir.Program）の名前空間一つから、表の状態、表の model の列、db のデコレータを付けた read と効果を読み、書いたものの
-// 整合の検査（DB_REQ*。同「診断」）を返す。しまい方（列に、どうしまうか）は、読まない: 語彙を出すプラグインが読む。読むのは、仕様だけ: 単位にも、言語にも、保存先にも、依らない。
-//
-// 語彙のプラグイン db（plugins/db）は、ここの診断を、そのまま返す。db の語彙を出すプラグイン（plugins/go-sqlite）は、同じ
-// 読み解きの結果（Reading）から、出力を作る（決定 LANG_ADR66: 同じ読み解きを、語彙のプラグインと、
-// 言語のプラグインで、分け合うのは、ライブラリで行う）。
+// Package dbvocab は語彙 db の言語・保存先非依存な読み解きと検査（DB_REQ*）を行う。
 package dbvocab
 
 import (
@@ -18,10 +11,9 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// Namespace は、この語彙の名前空間（マニフェストの [read] の namespaces。plugins/db/hozo-plugin.toml）。
+// Namespace は語彙 db の名前空間。
 const Namespace = "db"
 
-// 語彙のデコレータの FQN（plugins/db/spec/db.hozo）。
 const (
 	Table       = "db.table"
 	Text        = "db.text"
@@ -46,7 +38,7 @@ const (
 	Transaction = "db.transaction"
 )
 
-// 診断の ID（plugins/db/docs/plugin-db.md「診断」）。
+// 診断コード（DB_REQ11〜DB_REQ29）。
 const (
 	CodeElement     = "DB_REQ11" // @db.table の状態の要素の型が、model でないか、インデックスの model
 	CodeShape       = "DB_REQ12" // @db.table の状態の形が list でない
@@ -69,27 +61,21 @@ const (
 	CodeConflictExc = "DB_REQ29" // @db.conflict の例外が、効果の throws にないか、引数を持つ
 )
 
-// Column は列一つ: 表の model のフィールド一つ（plugins/db/docs/plugin-db.md「表」「キーと参照」）。しまい方（@db.text など）は、持たない:
-// 読むのは、語彙を出すトランスパイラ（同「しまい方」）。Model.Decl.Fields の、同じ位置のフィールドが、そのデコレータを持つ。
+// Column は表の model の列情報（格納表現デコレータは保持せず元フィールドを参照する）。
 type Column struct {
-	// Name は、列の名前（= フィールドの名前）。Type は、フィールドの型（省略可能なら optional のまま）。
-	Name string
-	Type ir.Type
-	// Nullable は、フィールドの型が省略可能（T?）: 列は、値がなくてよい。
-	Nullable bool
-	// Key と Unique は、@db.key と @db.unique。
+	Name        string
+	Type        ir.Type
+	Nullable    bool
 	Key, Unique bool
-	// Ref は、@db.ref の指す model の FQN（なければ ""）。RefTable と RefColumn は、その指す先の表と列（決まらなければ ""。DB_REQ21）。
+	// Ref は @db.ref の対象 model FQN、RefTable / RefColumn は解決先の表と列（未解決時は "": DB_REQ21）。
 	Ref, RefTable, RefColumn string
 }
 
-// Model は、表の model 一つ。
 type Model struct {
 	Decl    *ir.Model
 	Columns []*Column
 }
 
-// Keys は @db.key の付いた列（フィールドの順）。
 func (m *Model) Keys() []*Column {
 	var out []*Column
 	for _, c := range m.Columns {
@@ -100,7 +86,6 @@ func (m *Model) Keys() []*Column {
 	return out
 }
 
-// Column は、名前が name の列。なければ nil。
 func (m *Model) Column(name string) *Column {
 	for _, c := range m.Columns {
 		if c.Name == name {
@@ -110,63 +95,50 @@ func (m *Model) Column(name string) *Column {
 	return nil
 }
 
-// TableState は、表の状態一つ（plugins/db/docs/plugin-db.md「表」）: 表の名前は、状態の名前。
 type TableState struct {
 	State *ir.State
 	Name  string
 	Model *Model
 }
 
-// Condition は、条件一つ: 列 Column が、引数 Param（read か、@db.delete の効果の引数）か、リテラル Literal（@db.where）と同じ。
+// Condition は列に対する引数または @db.where リテラルの一致条件。
 type Condition struct {
 	Column  *Column
 	Param   *ir.OpParam // 引数の条件。@db.where なら nil
 	Literal ir.Literal  // @db.where のリテラル。引数の条件なら nil
 }
 
-// ReadDecl は、@db.find か @db.list を付けた read 一つと、そのデコレータの言うこと（plugins/db/docs/plugin-db.md「read」）。
+// ReadDecl は @db.find / @db.list を持つ read の解析結果。
 type ReadDecl struct {
-	Decl *ir.Read
-	// Apps は、付いた db のデコレータ（@db.find / @db.list、@db.where、@db.latest の順。@db.where は一度だけ）。
-	Apps []ir.Application
-	// Kind は @db.find か @db.list の FQN。
-	Kind  string
-	Table *TableState
-	// Conds は条件（引数を宣言の順に、その後ろに @db.where を書いた順に）。Latest は @db.latest の列（付いていなければ nil）。
+	Decl   *ir.Read
+	Apps   []ir.Application
+	Kind   string
+	Table  *TableState
 	Conds  []Condition
 	Latest *Column
-	// OK は、食い違いがないか。
-	OK bool
+	OK     bool
 }
 
-// EffectDecl は、効果のデコレータ（@db.insert / @db.update / @db.delete）を、ちょうど一つ付けた効果と、その言うこと（plugins/db/docs/plugin-db.md「効果」）。
+// EffectDecl は @db.insert / @db.update / @db.delete を持つ効果の解析結果。
 type EffectDecl struct {
-	Decl *ir.Effect
-	// Kind は、ただ一つの効果のデコレータの FQN。
-	Kind  string
-	Table *TableState
-	// Conds は、@db.delete の条件（引数を宣言の順に）。
-	Conds []Condition
-	// Conflict は、@db.conflict が名指しした例外の FQN。付けていないか、使えなければ ""。
+	Decl     *ir.Effect
+	Kind     string
+	Table    *TableState
+	Conds    []Condition
 	Conflict string
-	// OK は、食い違いがないか。
-	OK bool
+	OK       bool
 }
 
-// Reading は、名前空間一つの読み解き（plugins/db/docs/plugin-db.md「対象」の N）。
+// Reading は名前空間 1 つ分の読み解き結果。
 type Reading struct {
-	// Name は、名前空間 N の名前。
 	Name string
-	// Marked は、@db.table の付いた N の状態の数（診断を返して、表にならなかったものを含む）。
-	Marked int
-	// Tables は、表の状態（宣言順）。Models は、表の model（表の状態の順。同じ model は一度）。
-	Tables []*TableState
-	Models []*Model
-	// Reads と Effects は、db のデコレータの言うことが決まった read と効果（FQN → 読んだもの）。
+	// Marked は @db.table 付き状態の数（診断により表にならなかったものも含む）。
+	Marked  int
+	Tables  []*TableState
+	Models  []*Model
 	Reads   map[string]*ReadDecl
 	Effects map[string]*EffectDecl
-	// Errors は、この名前空間の診断（DB_REQ*）。
-	Errors []plugin.Diagnostic
+	Errors  []plugin.Diagnostic
 
 	p       *ir.Program
 	byState map[string]*TableState
@@ -174,18 +146,15 @@ type Reading struct {
 	marked  map[string]bool
 }
 
-// TableOf は、FQN が state の、表の状態。表の状態でなければ nil。
 func (r *Reading) TableOf(state string) *TableState { return r.byState[state] }
 
-// ModelOf は、FQN が model の、表の model。表の model でなければ nil。
 func (r *Reading) ModelOf(model string) *Model { return r.byModel[model] }
 
 func (r *Reading) errorf(code, at, format string, args ...any) {
 	r.Errors = append(r.Errors, plugin.Diagnostic{Code: code, At: ir.Opt(at), Message: fmt.Sprintf(format, args...)})
 }
 
-// Check は、仕様 p の、すべての名前空間の読み解きの診断（DB_REQ*。plugins/db/docs/plugin-db.md「診断」）。順は、名前空間の IR の順、その中は
-// ReadNamespace の順。同じ診断は、一度だけ。
+// Check は全名前空間の db 検査診断（DB_REQ*）を重複なしで返す。
 func Check(p *ir.Program) []plugin.Diagnostic {
 	if p == nil {
 		return nil
@@ -203,8 +172,7 @@ func Check(p *ir.Program) []plugin.Diagnostic {
 	return out
 }
 
-// ReadNamespace は、仕様 p の名前空間 name を読み解く（plugins/db/docs/plugin-db.md「対象」）。診断の順は、表の状態（宣言順。状態、その表の
-// model のフィールドの順）、@db.ref、read（宣言順）、効果（宣言順）。名前空間がなければ、空の読み解き。
+// ReadNamespace は指定名前空間の表・参照・read・効果を読み解く。
 func ReadNamespace(p *ir.Program, name string) *Reading {
 	r := &Reading{
 		Name: name, p: p,
@@ -224,7 +192,6 @@ func ReadNamespace(p *ir.Program, name string) *Reading {
 	return r
 }
 
-// applications は、適用の並び apps のうち、デコレータが names のどれかであるもの。書かれた順。
 func applications(apps []ir.Application, names ...string) []ir.Application {
 	var out []ir.Application
 	for _, a := range apps {
@@ -238,7 +205,6 @@ func applications(apps []ir.Application, names ...string) []ir.Application {
 	return out
 }
 
-// decoratorNames は、適用の並び apps のデコレータの名前を、`@db.find、@db.list` の形でつないだもの。
 func decoratorNames(apps []ir.Application) string {
 	names := make([]string, len(apps))
 	for i, a := range apps {
@@ -247,7 +213,6 @@ func decoratorNames(apps []ir.Application) string {
 	return strings.Join(names, "、")
 }
 
-// refsArg は、適用 a の引数 param に渡した宣言の FQN の並び（any exception の引数は、ユニオンを展開した並びで渡ることがある）。
 func refsArg(a ir.Application, param string) []string {
 	for _, arg := range a.Args {
 		if arg.Param != param {
@@ -263,7 +228,6 @@ func refsArg(a ir.Application, param string) []string {
 	return nil
 }
 
-// literalArg は、適用 a の引数 param に渡したリテラル。渡していないか、リテラルでなければ nil。
 func literalArg(a ir.Application, param string) ir.Literal {
 	for _, arg := range a.Args {
 		if l, ok := arg.Value.(ir.LiteralValue); ok && arg.Param == param {
@@ -273,7 +237,6 @@ func literalArg(a ir.Application, param string) ir.Literal {
 	return nil
 }
 
-// stringArg は、適用 a の引数 param に渡した文字列。渡していないか、文字列でなければ ""。
 func stringArg(a ir.Application, param string) string {
 	if s, ok := literalArg(a, param).(ir.StringLiteral); ok {
 		return s.Value
@@ -281,7 +244,6 @@ func stringArg(a ir.Application, param string) string {
 	return ""
 }
 
-// short は FQN の最後のセグメント。
 func short(fqn string) string {
 	if i := strings.LastIndexByte(fqn, '.'); i >= 0 {
 		return fqn[i+1:]
@@ -289,7 +251,6 @@ func short(fqn string) string {
 	return fqn
 }
 
-// display は、メッセージに書く、型（main/docs/grammar.md「型」の綴り）。
 func display(t ir.Type) string {
 	if t == nil {
 		return ""
@@ -297,10 +258,9 @@ func display(t ir.Type) string {
 	return ir.Text(t)
 }
 
-// tables は、N の @db.table の付いた状態から、表の状態と、表の model を作る（plugins/db/docs/plugin-db.md「表」）。形が list でなければ DB_REQ12、
-// 要素の型が、フィールドを持つ model でなければ DB_REQ11。
+// tables は @db.table 状態から表と model を構築する（DB_REQ11 / DB_REQ12）。
 func (r *Reading) tables(ns *ir.Namespace) {
-	// perModel は、model の FQN → それを要素に持つ、@db.table の付いた N の状態の数（診断を返したものを含む。DB_REQ21 が重ねて出ないように）
+	// 診断で落とした状態も含めて数え、DB_REQ21 の重複報告を抑止する
 	perModel := map[string]int{}
 	for _, d := range ns.Decls {
 		st, ok := ir.As[ir.State](d)
@@ -348,7 +308,6 @@ func (r *Reading) tables(ns *ir.Namespace) {
 	r.refs(perModel)
 }
 
-// columns は、表の model m のフィールドから列を作る（plugins/db/docs/plugin-db.md「表」「キーと参照」）。しまい方のデコレータは、読まない。
 func (r *Reading) columns(m *Model) {
 	for i := range m.Decl.Fields {
 		f := &m.Decl.Fields[i]
@@ -370,8 +329,7 @@ func (r *Reading) columns(m *Model) {
 	}
 }
 
-// ClassOf は、型 t（省略可能を外したもの）の種類（plugins/db/docs/plugin-db.md「read」の、@db.where のリテラルを渡せる型）: 核の型の名前
-// （scalar は、元の核の型まで辿る）、"array"、"model"（インデックスの model を含む）。どれでもなければ ""。
+// ClassOf は optional を外した型の種類（核型名・"array"・"model"）を返す。
 func ClassOf(p *ir.Program, t ir.Type) string {
 	for depth := 0; depth < 64 && p != nil; depth++ {
 		switch x := t.(type) {
@@ -396,9 +354,7 @@ func ClassOf(p *ir.Program, t ir.Type) string {
 	return ""
 }
 
-// refs は、@db.ref(M2) の指す先（plugins/db/docs/plugin-db.md「キーと参照」）: 要素の型が M2 の表の状態が N にちょうど一つあり、M2 が @db.key を
-// ちょうど一つ持つとき、その表のその列。そうでなければ DB_REQ21（位置は model）。perModel は、model を要素に持つ、@db.table の付いた
-// N の状態の数（診断を返して、表にならなかったものを含む）。
+// refs は @db.ref(M2) の参照先を一意な表・単一 @db.key 列に解決する（DB_REQ21）。
 func (r *Reading) refs(perModel map[string]int) {
 	tablesOf := map[string][]*TableState{}
 	for _, t := range r.Tables {
@@ -434,8 +390,7 @@ func (r *Reading) refs(perModel map[string]int) {
 	}
 }
 
-// tableOf は、状態 state の表。N の表の状態でなければ DB_REQ13（位置は、デコレータを付けた宣言 at。what は、その種類と、状態の言い方）。
-// @db.table は付いているが、表にならなかった状態（DB_REQ11 か DB_REQ12 を返している）は、重ねて報告しない。
+// tableOf は状態 state の表を返す（未登録は DB_REQ13、既に DB_REQ11/12 済みの状態は重ねない）。
 func (r *Reading) tableOf(state, what, at string) *TableState {
 	if t := r.byState[state]; t != nil {
 		return t
@@ -446,7 +401,6 @@ func (r *Reading) tableOf(state, what, at string) *TableState {
 	return nil
 }
 
-// columnOf は、表 t の model の、名前が name の列。なければ DB_REQ14（位置は、デコレータを付けた宣言 at。what は、列を名指ししたものの言い方）。
 func (r *Reading) columnOf(t *TableState, name, what, at string) *Column {
 	if c := t.Model.Column(name); c != nil {
 		return c
@@ -455,8 +409,7 @@ func (r *Reading) columnOf(t *TableState, name, what, at string) *Column {
 	return nil
 }
 
-// paramConditions は、引数の条件（plugins/db/docs/plugin-db.md「read」「効果」の @db.delete）: 引数ごとに、その名前の列が、引数の値と同じ。
-// 名前のフィールドがなければ DB_REQ14、型が列に合わなければ DB_REQ15（同「列と引数の型」）。
+// paramConditions は引数を列条件に対応付ける（DB_REQ14 / DB_REQ15）。
 func (r *Reading) paramConditions(t *TableState, params []ir.OpParam, what, at string) []Condition {
 	var out []Condition
 	for i := range params {
@@ -478,8 +431,7 @@ func (r *Reading) paramConditions(t *TableState, params []ir.OpParam, what, at s
 	return out
 }
 
-// reads は、N の read のうち、db のデコレータ（@db.find、@db.list、@db.where、@db.latest）を付けたものについて、宣言とデコレータの
-// 言うことを確かめる（plugins/db/docs/plugin-db.md「read」）。どの診断も、位置は read。付けていない read は、見ない。
+// reads は db デコレータ付き read を検証する。
 func (r *Reading) reads(ns *ir.Namespace) {
 	for _, d := range ns.Decls {
 		decl, ok := ir.As[ir.Read](d)
@@ -514,13 +466,12 @@ func (r *Reading) reads(ns *ir.Namespace) {
 		r.Reads[fqn] = x
 		before := len(r.Errors)
 		what := "read " + fqn
-		x.Table = r.tableOf(decl.State, what+" の reads の状態", fqn)
+		x.Table = r.tableOf(ir.Val(decl.State), what+" の reads の状態", fqn)
 		if x.Table == nil {
 			continue
 		}
 		m := x.Table.Model
 
-		// 条件: 引数（宣言の順）の後ろに、@db.where（書いた順）
 		x.Conds = r.paramConditions(x.Table, decl.Params, what, fqn)
 		named := len(decl.Params) + len(wheres) // 条件が名指しした列の数（フィールドになかったものを含む）
 		for _, w := range wheres {
@@ -535,7 +486,6 @@ func (r *Reading) reads(ns *ir.Namespace) {
 					fqn, name, LiteralText(lit), display(c.Type), r.literalHint(c))
 			}
 		}
-		// DB_REQ24: 一つの列を、二つの条件に書けない
 		seen, twice := map[*Column]bool{}, map[*Column]bool{}
 		for _, cond := range x.Conds {
 			if seen[cond.Column] && !twice[cond.Column] {
@@ -545,13 +495,11 @@ func (r *Reading) reads(ns *ir.Namespace) {
 			seen[cond.Column] = true
 		}
 
-		// 並べ方: @db.latest の列（新しい順に並べられるしまい方かは、語彙を出すトランスパイラが確かめる）
 		if len(latests) > 0 {
 			name := stringArg(latests[0], "column")
 			x.Latest = r.columnOf(x.Table, name, what+" の @db.latest の列 "+strconv.Quote(name), fqn)
 		}
 
-		// 引くもの: @db.find は M?、@db.list は M[]
 		row := ir.Ref(m.Decl.Name)
 		want := ir.Type(ir.ArrayType{Of: row})
 		if x.Kind == Find {
@@ -561,7 +509,7 @@ func (r *Reading) reads(ns *ir.Namespace) {
 			r.errorf(CodeReturns, fqn, "read %s の結果の型 %s が、@%s の言うもの（%s。表 %s の model の行）でない", fqn, display(decl.Returns), x.Kind, display(want), x.Table.State.Name)
 		}
 
-		// DB_REQ19: @db.find は、一行に決まる。条件の列がフィールドになかった（DB_REQ14 を返した）なら、決まるかどうかは言えない
+		// DB_REQ19: 条件列に未解決（DB_REQ14）がある場合は行の一意性を重ねて報告しない
 		if x.Kind == Find && len(latests) == 0 && len(x.Conds) == named && !single(m, seen) {
 			r.errorf(CodeSingle, fqn, "read %s（@db.find）が、一行に決まらない: 条件の列が、model %s の @db.key のすべても、@db.unique の列も含まず、@db.latest もない（並びを引くなら @db.list）",
 				fqn, m.Decl.Name)
@@ -570,8 +518,7 @@ func (r *Reading) reads(ns *ir.Namespace) {
 	}
 }
 
-// single は、条件の列 cols が、model m の行を一つに決めるか（plugins/db/docs/plugin-db.md「read」の 1 と 2）: m の @db.key のフィールドを
-// すべて含む（m が @db.key を一つ以上持つとき）か、@db.unique のフィールドを一つ以上含む。
+// single は条件列が全 @db.key または任意の @db.unique を含むか返す。
 func single(m *Model, cols map[*Column]bool) bool {
 	keys := m.Keys()
 	all := len(keys) > 0
@@ -589,8 +536,7 @@ func single(m *Model, cols map[*Column]bool) bool {
 	return false
 }
 
-// literalFits は、@db.where のリテラル lit を、列 c の型に渡せるか（plugins/db/docs/plugin-db.md「read」）: 列のフィールドの型（scalar は元の
-// 核の型。省略可能は外して見る）に、main/docs/types.md「互換」の 10 で渡せる（整数のリテラルは float にも）。
+// literalFits は @db.where リテラルが列の型（scalar は元核型、optional は外す）に渡せるか返す。
 func (r *Reading) literalFits(lit ir.Literal, c *Column) bool {
 	class := r.columnClass(c)
 	switch lit.(type) {
@@ -614,7 +560,6 @@ func (r *Reading) columnClass(c *Column) string {
 	return ClassOf(r.p, inner)
 }
 
-// literalHint は、列 c に渡せるリテラルの言い方（DB_REQ25 のメッセージ用）。
 func (r *Reading) literalHint(c *Column) string {
 	switch r.columnClass(c) {
 	case "string":
@@ -629,8 +574,7 @@ func (r *Reading) literalHint(c *Column) string {
 	return "この型の列に渡せるリテラルはない"
 }
 
-// LiteralText は、リテラル lit の、仕様での書き方（main/docs/grammar.md「リテラル」）。診断のメッセージと、生成するコードのコメントに書く。
-// IR が持つのは値なので、値から書き直す: 文字列は `"…"`（`"` と `\` と改行などはエスケープ）、整数は 10 進、小数は、いつも小数点を持つ形。
+// LiteralText はリテラルの hozo 表記を返す（小数は常に小数点付き）。
 func LiteralText(lit ir.Literal) string {
 	switch l := lit.(type) {
 	case ir.StringLiteral:
@@ -671,8 +615,7 @@ func LiteralText(lit ir.Literal) string {
 	return "?"
 }
 
-// effects は、N の効果のうち、db の効果のデコレータ（@db.insert / @db.update / @db.delete、@db.conflict）を付けたものについて、
-// 宣言とデコレータの言うことを確かめる（plugins/db/docs/plugin-db.md「効果」）。どの診断も、位置は効果。
+// effects は db デコレータ付き効果を検証する。
 func (r *Reading) effects(ns *ir.Namespace) {
 	for _, d := range ns.Decls {
 		decl, ok := ir.As[ir.Effect](d)
@@ -682,7 +625,6 @@ func (r *Reading) effects(ns *ir.Namespace) {
 		apps := applications(decl.Decorators, Insert, Update, Delete)
 		fqn := decl.Name
 		conflicts := applications(decl.Decorators, Conflict)
-		// DB_REQ28: @db.conflict は、@db.insert か @db.update と一緒に付ける
 		if len(conflicts) > 0 && len(applications(decl.Decorators, Insert, Update)) == 0 {
 			r.errorf(CodeConflictOn, fqn, "効果 %s の @db.conflict は、@db.insert か @db.update と一緒に付ける（一意の制約に当たりうるのは、行を足す文と、書き換える文だけ）", fqn)
 			continue
@@ -700,7 +642,6 @@ func (r *Reading) effects(ns *ir.Namespace) {
 		what := "効果 " + fqn
 		r.conflict(x, conflicts)
 
-		// DB_REQ17: 宛先は、組み込みの効果で、操作が、デコレータと合う
 		target, builtin := decl.Target.(ir.BuiltinTarget)
 		if !builtin {
 			r.errorf(CodeTarget, fqn, "効果 %s の @%s が、効果の宛先と合わない: 宛先が、分類の遷移（どの表に何をするかが、宣言から決まらない。この効果は、デコレータを付けずに、人が書く）", fqn, x.Kind)
@@ -718,19 +659,16 @@ func (r *Reading) effects(ns *ir.Namespace) {
 
 		switch x.Kind {
 		case Delete:
-			// 引数は、条件。一つ以上
 			if len(decl.Params) == 0 {
 				r.errorf(CodeDeleteAll, fqn, "効果 %s（@db.delete）が、引数を一つも持たない（すべての行を消す形は、まだ決めていない。消す行を、引数の名前の列で選ぶ）", fqn)
 			}
 			x.Conds = r.paramConditions(x.Table, decl.Params, what, fqn)
 		default:
-			// 引数は、表の model の行一つ（型は、model そのものか、それを分類のケースで絞り込んだ型）
 			if len(decl.Params) != 1 || !ir.TypeEqual(uncase(decl.Params[0].Type), ir.Ref(m.Decl.Name)) {
 				r.errorf(CodeParams, fqn, "効果 %s の引数（%s）が、@%s の受け取るもの（表 %s の model %s の行一つ）でない", fqn, paramsDisplay(decl.Params), x.Kind, x.Table.State.Name, m.Decl.Name)
 			}
 		}
 
-		// DB_REQ20: 書き換える行は @db.key で選び、キーでない列を書き換える
 		if x.Kind == Update {
 			switch keys := len(m.Keys()); {
 			case keys == 0:
@@ -739,8 +677,7 @@ func (r *Reading) effects(ns *ir.Namespace) {
 				r.errorf(CodeUpdate, fqn, "効果 %s の @db.update の表 %s の model %s が、キーでない列を一つも持たない（書き換えるものがない）", fqn, x.Table.State.Name, m.Decl.Name)
 			}
 		}
-		// DB_REQ27: @db.update は、渡った行を、そのまま書く。渡る行は、行の引数の型が言う、前のケースにあるので、後のケースが
-		// 前のケースの並びになければ、書いた後の行は、宣言した後のケースにならない
+		// DB_REQ27: @db.update は渡った行をそのまま書くため、後のケースは前のケースの並びに含まれる必要がある
 		if row := decl.Row; x.Kind == Update && row != nil && row.To != nil {
 			if from, ok := rowParamCases(decl); ok && !contains(from, ir.Val(row.To)) {
 				r.errorf(CodeRow, fqn, "効果 %s の @db.update が、行の遷移（%s、%s）と合わない: 渡る行は、前のケースにあり、@db.update は、その行を、そのまま書くので、書いた後の行は %s.%s にならない（行をそのケースにする書き方は、宣言から決まらない。この効果は、デコレータを付けずに、人が書く）",
@@ -751,7 +688,6 @@ func (r *Reading) effects(ns *ir.Namespace) {
 	}
 }
 
-// uncase は、絞り込んだ型（case）なら、もとの型。それ以外は、そのまま。
 func uncase(t ir.Type) ir.Type {
 	if c, ok := t.(ir.CaseType); ok {
 		return c.Of
@@ -759,8 +695,7 @@ func uncase(t ir.Type) ir.Type {
 	return t
 }
 
-// rowParamCases は、効果の、行の引数の型が、行の遷移の分類で絞り込んだ型（case）なら、そのケースの並び（効果の前のケース）。
-// 絞り込んでいなければ（どのケースの行でも受け取る）ok は false。
+// rowParamCases は行の引数が絞り込んだケース列を返す（未絞り込みなら false）。
 func rowParamCases(decl *ir.Effect) ([]string, bool) {
 	for _, p := range decl.Params {
 		if p.Name != decl.Row.Param {
@@ -773,8 +708,6 @@ func rowParamCases(decl *ir.Effect) ([]string, bool) {
 	return nil, false
 }
 
-// narrowedParams は、効果の引数のうち、型が case のものを、宣言の順に、「、」でつないだもの。一つは `<引数名> on <分類の FQN>.<ケース名>`
-// （いくつかのケースは " | " でつなぐ）。
 func narrowedParams(e *ir.Effect) string {
 	var parts []string
 	for _, p := range e.Params {
@@ -791,8 +724,7 @@ func narrowedParams(e *ir.Effect) string {
 	return strings.Join(parts, "、")
 }
 
-// conflict は、効果 x の @db.conflict（conflicts は、その適用。なければ空）を確かめ、x.Conflict を決める（plugins/db/docs/plugin-db.md「効果」）。
-// DB_REQ29: 名指しした例外が、効果の throws にないか、引数を持つ。
+// conflict は @db.conflict の例外を検証して x.Conflict を決める（DB_REQ29）。
 func (r *Reading) conflict(x *EffectDecl, conflicts []ir.Application) {
 	if len(conflicts) == 0 {
 		return
@@ -821,7 +753,6 @@ func contains(list []string, name string) bool {
 	return false
 }
 
-// paramsDisplay は、引数の並びの、メッセージ用の書き方（`a: T, b: U`。なければ「なし」）。
 func paramsDisplay(params []ir.OpParam) string {
 	if len(params) == 0 {
 		return "なし"

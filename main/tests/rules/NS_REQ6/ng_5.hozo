@@ -1,0 +1,15 @@
+// NS_REQ6: export の op が行う効果の、行の遷移（as）の分類と、行の引数の型を絞り込む分類に、export がない
+namespace a {
+  export model Order { id: string; }
+  classify Stage of Order { Accepted; InProduction; }   // ERROR: NS_REQ6
+  classify Paid of Order { Yes; No; }                    // ERROR: NS_REQ6
+  state orders: list<Order>;
+
+  effect fn start(order: Order on Paid.Yes): effects orders.put as Stage.InProduction;
+
+  fn pick(id: string): Order on Paid.Yes;
+  export fn begin(id: string) {
+    val order = pick(id);
+    start(order);
+  }
+}

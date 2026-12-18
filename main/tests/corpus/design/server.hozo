@@ -300,7 +300,7 @@ namespace server {
   fn newPasswordReset(email: Email): PasswordReset
     throws RateLimited;
 
-  /** 再設定の依頼。http の語彙の入口は、入力の model を、一つ、受け取る（plugins/http/docs/plugin-http.md。README.md の表の 11） */
+  /** 再設定の依頼。http の語彙の入口は、入力の model を、一つ、受け取る（plugins/http/spec/requirements.hozo。README.md の表の 11） */
   export model PasswordResetInput {
     /** 再設定するアカウントのメールアドレス */
     @http.body email: Email;
@@ -342,7 +342,7 @@ namespace server {
   }
 
   // ---- 追加: client（§10.2、§11）が呼ぶ server の op ----
-  // §11.1 の fetchMe に付く @redirectToLogin がスコープ外（決定 REPO_ADR115）なので、
+  // §11.1 の fetchMe に付く @redirectToLogin がスコープ外なので、
   // getMe / getOrders には @requiresAuth を付けない（付ければ client.fetchMe の例外が増える。README.md）。
 
   /** 自分の情報を取る入力 */

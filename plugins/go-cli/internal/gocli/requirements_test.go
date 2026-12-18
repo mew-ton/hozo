@@ -50,7 +50,7 @@ func (requirements) GOCLI_REQ5(t *testing.T) {
 }
 
 // ---- 仕様を断る要求。入力は、診断のゴールデン（testdata/<名前>/expected/errors.txt）。欠番の要求（GOCLI_REQ6〜GOCLI_REQ11、
-// GOCLI_REQ15〜GOCLI_REQ18。語彙のプラグイン cli に移した: 決定 CLI_ADR2）は、口を持たない
+// GOCLI_REQ15〜GOCLI_REQ18。語彙のプラグイン cli に移した: 決定 CLI_ADR1）は、口を持たない
 
 func (requirements) GOCLI_REQ12(t *testing.T) { rejects(t, "cli7", codeCLIDir) }
 func (requirements) GOCLI_REQ13(t *testing.T) { rejects(t, "cli8", codeCLIOption) }

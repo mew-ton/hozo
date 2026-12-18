@@ -20,3 +20,7 @@ RUST_REQ16	c.seams.twice	trait Seams のメソッドの名前 twice_c_seams_tagg
 RUST_REQ16	c.wires.CFarOps	モジュール crate::c::wires の型の名前 CFarOps が当たる: 名前空間 c.far の口 と model c.wires.CFarOps（直すのは仕様の名前）
 RUST_REQ16	c.wires.post	trait RowsState のメソッドの名前 post が当たる: 形で決まる命令 post と read c.wires.post（直すのは仕様の名前）
 RUST_REQ16	c.tests.leaf	モジュール crate::c::tests::testkit の型の名前 LeafCases が当たる: 葉 c.tests.leaf のケースの trait と 基底の trait LeafCases（直すのは仕様の名前）
+RUST_REQ16	c.ports.CheckoutCalls	モジュール crate::c::ports の型の名前 CheckoutCalls が当たる: op c.ports.checkout の calls の口 と model c.ports.CheckoutCalls（直すのは仕様の名前）
+RUST_REQ16	c.ports.checkout	trait CheckoutCalls のメソッドの名前 price_of が当たる: op c.ports.priceOf と op c.portsdep.priceOf（直すのは仕様の名前）
+RUST_REQ16	c.ports.store	trait StoreCalls のメソッドの名前 orders_post が当たる: 組み込みの効果 c.ports.orders.post と op c.ports.ordersPost（直すのは仕様の名前）
+RUST_REQ16	c.ports.batch	trait Leaves のメソッド batch の引数の名前 calls が当たる: calls の口 と 引数 Calls（直すのは仕様の名前）

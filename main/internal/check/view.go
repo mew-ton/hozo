@@ -7,24 +7,20 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// Unit は、設定の外で決まる単位の情報（main/docs/config.md「単位」「基底と相乗り」「継ぎ目」「in」）。cfg.Units と同じ順に並べて
-// Views と CheckHomes に渡す。
+// Unit はマニフェスト等から決まる単位の情報（cfg.Units と同じ順）。
 type Unit struct {
-	// Language は単位の言語（単位の基底の language。マニフェストから）。
 	Language string
-	// Base は単位の基底のトランスパイラの名前（マニフェストから）。基底が決まらない単位（CFG_REQ13）では ""。
+	// Base は単位の基底トランスパイラ名（未定 CFG_REQ13 なら ""）。
 	Base string
-	// Seams は単位の継ぎ目: 継ぎ目を持つデコレータの FQN → それを宣言した単位のトランスパイラの名前（マニフェストの seams から）。
+	// Seams は継ぎ目デコレータの FQN → 宣言元のトランスパイラ名。
 	Seams map[string]string
-	// LanguageOptions は単位の言語固有のオプション: トランスパイラの名前 → そのマニフェストの表 language_options（書いたものだけ）。
+	// LanguageOptions はトランスパイラ名 → マニフェストの language_options。
 	LanguageOptions map[string]map[string]any
-	// Files は単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（Span.File と同じ形で、ユーザーのファイルを
-	// 辞書順に、その後に語彙のファイルを辞書順に）。in を省いた単位なら、読み込んだすべてのファイル。
+	// Files は単位の対象ファイル（ユーザーファイルを辞書順、次に語彙ファイルを辞書順）。
 	Files []string
 }
 
-// outputs は、単位ごと（cfg.Units と同じ順）の、その単位が出力する名前空間（Program の順）: 単位の対象の名前空間
-// （main/docs/config.md「単位の対象」）のうち、Files のファイルに宣言を一つでも持つもの（同「in」）。
+// outputs は単位ごとに出力する名前空間一覧（Files に宣言を一つでも持つもの）。
 func outputs(p *ir.Program, cfg *config.Config, units []Unit) [][]string {
 	out := make([][]string, len(cfg.Units))
 	for ni := range p.Namespaces {
@@ -41,14 +37,13 @@ func outputs(p *ir.Program, cfg *config.Config, units []Unit) [][]string {
 	return out
 }
 
-// Views は、単位ごと（cfg.Units と同じ順）の、その単位が出力する名前空間 → View
-// （plugins/language/docs/ir.md「その名前空間から見た IR」）。単位が出力する名前空間は、単位の対象の名前空間（main/docs/config.md「単位の対象」）の
-// うち、Files のファイルに宣言を一つでも持つもの（同「in」）。
-// 計算（Compute）を行ってから作る。program は全体そのままに、params が合成する model を見る側の
-// Namespace.decls の末尾に足したもの。ops はすべての op について Sig(O, viewer) と、bind で埋まる位置を取り除いた引数。
-// config は、単位の番号、言語、基底、out、Dir(U, N)、transpilers、options（cfg から）、seams（units から）。
-// units が cfg.Units より短ければ、足りない単位はどの名前空間も出力しない。
+// Views は Compute を実行したうえで、単位ごと・出力名前空間ごとの View を作る（bind で埋まる引数を除き合成 model を追加する）。
 func Views(p *ir.Program, cfg *config.Config, units []Unit) []map[string]*ir.View {
+	return Checker{}.Views(p, cfg, units)
+}
+
+// Views は ck.Outer を使って別プロジェクト op の外向き署名を反映する Views。
+func (ck Checker) Views(p *ir.Program, cfg *config.Config, units []Unit) []map[string]*ir.View {
 	if cfg == nil {
 		cfg = config.Default("")
 	}
@@ -59,26 +54,10 @@ func Views(p *ir.Program, cfg *config.Config, units []Unit) []map[string]*ir.Vie
 	if p == nil {
 		return views
 	}
-	// 単位 i が出力する名前空間（Program の順）と、その設定
 	outs := outputs(p, cfg, units)
-	namespaces := map[string][]ir.NamespaceConfig{}
-	confs := make([]map[string]ir.NamespaceConfig, len(cfg.Units))
-	for i := range cfg.Units {
-		confs[i] = map[string]ir.NamespaceConfig{}
-		for _, name := range outs[i] {
-			confs[i][name] = namespaceConfig(cfg, i, name, units[i])
-		}
-	}
-	for ni := range p.Namespaces { // namespaces[N] は設定の順
-		name := p.Namespaces[ni].Name
-		for i := range cfg.Units {
-			if conf, ok := confs[i][name]; ok {
-				namespaces[name] = append(namespaces[name], conf)
-			}
-		}
-	}
+	namespaces, confs := namespaceConfigs(p, cfg, units, outs)
 	ix := newIndex(p)
-	c := newComputer(ix, &reporter{})
+	c := newComputer(ix, &reporter{}, ck.Outer)
 	c.computeAll()
 	base := map[string]*ir.View{} // viewer → 単位によらない部分
 	for i := range cfg.Units {
@@ -102,7 +81,35 @@ func Views(p *ir.Program, cfg *config.Config, units []Unit) []map[string]*ir.Vie
 	return views
 }
 
-// namespaceConfig は単位 i（cfg.Units の添字）での名前空間 name の設定（plugins/language/docs/ir.md「その名前空間から見た IR」の NamespaceConfig）。
+// NamespaceConfigs は出力のある全名前空間の単位ごとの設定を返す。
+func NamespaceConfigs(p *ir.Program, cfg *config.Config, units []Unit) ir.NamespaceConfigs {
+	if p == nil || cfg == nil {
+		return ir.NamespaceConfigs{}
+	}
+	namespaces, _ := namespaceConfigs(p, cfg, units, outputs(p, cfg, units))
+	return namespaces
+}
+
+func namespaceConfigs(p *ir.Program, cfg *config.Config, units []Unit, outs [][]string) (ir.NamespaceConfigs, []map[string]ir.NamespaceConfig) {
+	namespaces := ir.NamespaceConfigs{}
+	confs := make([]map[string]ir.NamespaceConfig, len(cfg.Units))
+	for i := range cfg.Units {
+		confs[i] = map[string]ir.NamespaceConfig{}
+		for _, name := range outs[i] {
+			confs[i][name] = namespaceConfig(cfg, i, name, units[i])
+		}
+	}
+	for ni := range p.Namespaces { // namespaces[N] は設定の順
+		name := p.Namespaces[ni].Name
+		for i := range cfg.Units {
+			if conf, ok := confs[i][name]; ok {
+				namespaces[name] = append(namespaces[name], conf)
+			}
+		}
+	}
+	return namespaces, confs
+}
+
 func namespaceConfig(cfg *config.Config, i int, name string, u Unit) ir.NamespaceConfig {
 	cu := &cfg.Units[i]
 	conf := ir.NamespaceConfig{
@@ -129,7 +136,6 @@ func namespaceConfig(cfg *config.Config, i int, name string, u Unit) ir.Namespac
 	return conf
 }
 
-// declaredIn は、名前空間 ns が files のファイルに宣言を一つでも持つか。
 func declaredIn(ns *ir.Namespace, files []string) bool {
 	for _, d := range ns.Decls {
 		if d != nil && contains(files, ir.Base(d).Span.File) {
@@ -139,7 +145,7 @@ func declaredIn(ns *ir.Namespace, files []string) bool {
 	return false
 }
 
-// view は viewer から見た View のうち、単位によらない部分（version、viewer、program、ops）を作る。
+// view は viewer から見た View の単位非依存部分を作る。
 func (c *computer) view(viewer string) *ir.View {
 	ix := c.ix
 	v := &ir.View{
@@ -172,8 +178,7 @@ func (c *computer) view(viewer string) *ir.View {
 	return v
 }
 
-// viewedParams は bind で埋まる位置を取り除いた引数。[p] が埋まる引数は除く。model のフィールドが埋まる引数は、
-// そのフィールドを除いた model を `<viewer>.<op 名>$<パスを $ でつないだもの>`（synthesizedFrom は op の FQN）で合成し、ref にする。
+// viewedParams は bind で埋まる位置を除いた引数列を返す（フィールドが埋まる model は `<viewer>.<op>$<path>` を合成）。
 func (c *computer) viewedParams(viewer string, o *ir.Op, bound []ir.BoundPosition, synthesized []ir.Decl) ([]ir.OpParam, []ir.Decl) {
 	params := make([]ir.OpParam, 0, len(o.Params))
 	for _, p := range o.Params {
@@ -192,8 +197,7 @@ func (c *computer) viewedParams(viewer string, o *ir.Op, bound []ir.BoundPositio
 	return params, synthesized
 }
 
-// synthesize は型 typ（model への ref か、その optional）から bound の位置を除いた model を合成し、その ref を返す。
-// 位置が下にないか、model でなければ typ のまま。
+// synthesize は typ から bound 位置を除いた model を合成して ref を返す。
 func (c *computer) synthesize(viewer string, o *ir.Op, path []string, typ ir.Type, span ir.Span, bound []ir.BoundPosition, synthesized []ir.Decl, visiting map[string]bool) (ir.Type, []ir.Decl) {
 	m := c.ix.modelOf(typ)
 	if m == nil || visiting[m.Name] || !hasPathBelow(bound, path) {
@@ -226,7 +230,6 @@ func (c *computer) synthesize(viewer string, o *ir.Op, path []string, typ ir.Typ
 	return out, synthesized
 }
 
-// hasPathBelow は path より下（真に長い）の位置が bound にあるか。
 func hasPathBelow(bound []ir.BoundPosition, path []string) bool {
 	for _, b := range bound {
 		if len(b.Path) > len(path) && pathEqual(b.Path[:len(path)], path) {

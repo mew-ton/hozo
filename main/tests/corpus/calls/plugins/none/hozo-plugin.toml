@@ -1,0 +1,12 @@
+# テスト用のプラグイン。トランスパイラ none は、requires を持たない、テストのための基底で、ファイルを返さない
+# （emit の応答は、頼まれたトランスパイラごとに、空の files と warnings の答え）。中身は、にせもののプラグイン
+# （main/internal/fakeplugin）の WASM で、テストが、wasm の場所に置く（CONTRIBUTING.md「環境からの独立」）。
+# interprets は、sql.hozo の、本体のないデコレータ（なければ、付けた所ごとに CFG_REQ19）。
+name     = "none"
+wasm     = "plugin.wasm"
+protocol = "0.39"
+
+[[transpiler]]
+name       = "none"
+language   = "go"
+interprets = ["sql.where", "sql.list", "sql.insert", "sql.guarded", "sql.guardedEffect"]

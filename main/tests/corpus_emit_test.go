@@ -12,14 +12,14 @@ import (
 	"testing"
 )
 
-// update はゴールデンを書き直す（docs/testing.md「コーパス」: `go test ./... -update`）。
-var update = flag.Bool("update", false, "update golden files (docs/testing.md「コーパス」)")
+// update はゴールデンを書き直す（CONTRIBUTING.md「コーパス」: `go test ./... -update`）。
+var update = flag.Bool("update", false, "update golden files (CONTRIBUTING.md「コーパス」)")
 
-// corpora はゴールデンを持つコーパス（docs/testing.md「コーパス」）。needsGo は、出力の Go を、go の道具で確かめるもの。
+// corpora はゴールデンを持つコーパス（CONTRIBUTING.md「コーパス」）。needsGo は、出力の Go を、go の道具で確かめるもの。
 // noOutput は、emit が何も書かないもの（emit のゴールデンは持たない）。noGoOutput は、書き出すものに Go のファイルがないもの
 // （書き出した Go の go vet をしない）。
 //
-// 書き出すファイルは、どれもトランスパイラが返したもの（plugins/language/docs/plugin-protocol.md「この文書が決めること」）。design / state / units の
+// 書き出すファイルは、どれもトランスパイラが返したもの（plugins/language/spec/plugin-protocol.hozo「この文書が決めること」）。design / state / units の
 // 単位のトランスパイラは、リポジトリの plugins/ の本物の基底 go で、テストが HOZO_PLUGIN_PATH として渡す（hozocCorpus）。
 // view は、コーパスの plugins/view-dump。emit のゴールデンは、実装が書いたものを -update で置き、差分をレビューで見る、
 // 後戻りの検出のためのもの（サンプルの期待する出力とは役目が違う）。
@@ -33,11 +33,14 @@ var corpora = []struct {
 	// plugins/view-dump（テストのための基底）が、受け取った View を view.json に書き出す
 	{name: "view", needsGo: true, noGoOutput: true},
 	{name: "state", needsGo: true}, // 状態の分類・遷移の効果・状態での match
-	// 単位: 同じ名前空間の二つの単位、in、子孫を名指しする単位、単位をまたぐ一方向の import（main/docs/config.md「単位」）
+	// 単位: 同じ名前空間の二つの単位、in、子孫を名指しする単位、単位をまたぐ一方向の import（main/spec/config.hozo「単位」）
 	{name: "units", needsGo: true},
 	// モデルが先: 出力しない名前空間、宣言に付けた印のデコレータ。単位のトランスパイラ none（テストのための基底。中身は、にせもののプラグイン）は
 	// ファイルを返さないので、emit は何も書かない
 	{name: "model", noOutput: true},
+	// calls の op、implicit の付いた関数、デコレータの implicit calls、引数のデコレータ、付け先ごとに重ねたデコレータ。単位のトランスパイラは
+	// model と同じ none（emit は何も書かない）
+	{name: "calls", noOutput: true},
 }
 
 // repoPlugins は、リポジトリの plugins/ の絶対パス（HOZO_PLUGIN_PATH として渡す）。
@@ -50,8 +53,8 @@ func repoPlugins(t *testing.T) string {
 	return plugins
 }
 
-// hozocCorpus は、コーパス（か、それを写したディレクトリ）dir で hozoc-old を走らせる（hozocCorpusWith）。コマンドごとのサブテストを持たないテスト（docs/testing.md「走らせる hozoc」）が使う。リポジトリの plugins/ を HOZO_PLUGIN_PATH として
-// 渡す（docs/testing.md「コーパス」: 単位のトランスパイラは、リポジトリの plugins/ の本物）。ほかの環境は渡さない。
+// hozocCorpus は、コーパス（か、それを写したディレクトリ）dir で hozoc-old を走らせる（hozocCorpusWith）。コマンドごとのサブテストを持たないテスト（CONTRIBUTING.md「走らせる hozoc」）が使う。リポジトリの plugins/ を HOZO_PLUGIN_PATH として
+// 渡す（CONTRIBUTING.md「コーパス」: 単位のトランスパイラは、リポジトリの plugins/ の本物）。ほかの環境は渡さない。
 func hozocCorpus(t *testing.T, dir string, args []string, stdout, stderr io.Writer) int {
 	t.Helper()
 	return hozocCorpusWith(t, hozocOld, dir, args, stdout, stderr)
@@ -67,12 +70,12 @@ func hozocCorpusWith(t *testing.T, c *hozocCommand, dir string, args []string, s
 // corpusDir はコーパス name のディレクトリ（tests/ からの相対パス）。
 func corpusDir(name string) string { return filepath.Join("corpus", name) }
 
-// goldenDir はコーパス name のゴールデンの置き場 `main/tests/corpus/<名前>/testdata/expected/`（docs/testing.md「コーパス」）。
+// goldenDir はコーパス name のゴールデンの置き場 `main/tests/corpus/<名前>/testdata/expected/`（CONTRIBUTING.md「コーパス」）。
 // ゴールデンの .go を `go build ./...` / `go vet ./...` がパッケージとして拾わないように、Go が無視する testdata の下に置く。
 func goldenDir(name string) string { return filepath.Join(corpusDir(name), "testdata", "expected") }
 
 // TestCorpusCheckGolden は各コーパスの `hozoc build --no-emit` の text 出力（warning を含む）がゴールデン
-// `main/tests/corpus/<名前>/testdata/expected/check.txt` と一致すること（docs/testing.md「コーパス」）。error が出れば失敗。
+// `main/tests/corpus/<名前>/testdata/expected/check.txt` と一致すること（CONTRIBUTING.md「コーパス」）。error が出れば失敗。
 func TestCorpusCheckGolden(t *testing.T) {
 	for _, h := range hozocCommands {
 		if !h.corpusCheck {
@@ -95,7 +98,7 @@ func TestCorpusCheckGolden(t *testing.T) {
 }
 
 // TestCorpusEmitGolden は各コーパスの `hozoc build` が書き出すファイルの木が、ゴールデン `main/tests/corpus/<名前>/testdata/expected/emit/`
-// とバイト単位で一致すること（docs/testing.md「コーパス」）。コーパスを一時ディレクトリに写して emit し
+// とバイト単位で一致すること（CONTRIBUTING.md「コーパス」）。コーパスを一時ディレクトリに写して emit し
 // （copyCorpusAsModule）、新しくできたファイルをすべて比べる。差分はファイルごとに示す。更新は `cd main && go test ./tests -update`。
 func TestCorpusEmitGolden(t *testing.T) {
 	for _, h := range hozocCommands {

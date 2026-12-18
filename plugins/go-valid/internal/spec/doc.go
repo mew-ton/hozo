@@ -3,10 +3,11 @@
 // Package govalid は go-valid が、生成したコードについて、満たし続けること。
 //
 // go-valid は、valid の語彙（plugins/valid/spec/valid.hozo）の制約を確かめる Go の関数を出す、標準の検証のトランスパイラ。Go の基底 go
-// （plugins/go/spec/go.hozo）に相乗りする。ほかの相乗りが使う規則の写しは、公開の plugins/go-valid/govalid（plugins/go-valid/docs/packages.md）。期待する出力の実物は、
+// （plugins/go/spec/go.hozo）に相乗りする。ほかの相乗りが使う規則の写しは、公開の plugins/go-valid/govalid。期待する出力の実物は、
 // サンプル tests/samples/shop-server/ の gen/go/type/validate.go と gen/go/server/inner/validate.go。
 //
 // go-valid が出すのは、**確かめる関数**だけ。**いつ確かめるか**（HTTP の request を受けたとき、コマンドの引数を読んだとき）は、境界を持つ
-// 相乗り（plugins/go-http/spec/go-http.hozo、plugins/go-cli/spec/go-cli.hozo）が決め、失敗をその語彙の形で伝える（相乗りが守ることは
-// plugins/go-valid/docs/plugin-go-valid.md「ほかの相乗りとの約束」）。語彙ごとに制約のデコレータを持つ形（http.valid の下のデコレータ）は採らない。
+// 相乗り（plugins/go-http/spec/go-http.hozo、plugins/go-cli/spec/go-cli.hozo）が決め、失敗をその語彙の形で伝える。Validate を呼ぶ相乗りは
+// requires に go-valid を書き、相手の型が Validate を持つかで出力コードを変えず実行時インターフェース検査で呼び、別名前空間の型が go-valid 未設定の
+// 漏れは govalid.Unlisted で自身の診断にする。語彙ごとに制約のデコレータを持つ形（http.valid の下のデコレータ）は採らない。
 package govalid

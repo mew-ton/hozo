@@ -1,0 +1,12 @@
+# other/ の解析に error がある → CFG_REQ22（一つだけ。相手の診断は、出ない）
+# ERROR: CFG_REQ22
+[hozo]
+sources     = ["a.hozo"]
+plugin_dirs = ["plugins"]
+projects    = ["other"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/a"
+

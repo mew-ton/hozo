@@ -1,4 +1,4 @@
-// MATCH_REQ8（main/docs/check.md「classify / match」「アームが受けるケース」）: else のアームが受けるケースが一つもない
+// MATCH_REQ8（main/spec/check.hozo「classify / match」「アームが受けるケース」）: else のアームが受けるケースが一つもない
 // （ほかのアームが、分類のすべてのケースを並べている）。位置は else のアーム
 namespace a {
   model M { id: string; }

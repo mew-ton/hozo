@@ -37,7 +37,7 @@ func (requirements) CLI_REQ9(t *testing.T)  { rejects(t, CodeBoth) }
 func (requirements) CLI_REQ10(t *testing.T) { rejects(t, CodeDefaultType) }
 
 // diagnosticFixtures は、断られる入力（testdata/<名前>/。その要求だけに反した仕様）と、そのエラーコード。期待は、診断のゴールデン
-// testdata/<名前>/expected/errors.txt。入力の名前の数字は、前の ID の番号（plugins/go-cli/docs/plugin-go-cli.md「診断」の「前の ID」）。
+// testdata/<名前>/expected/errors.txt。入力の名前の数字は、前の ID の番号（plugins/go-cli/spec/go-cli.hozoの「前の ID」）。
 var diagnosticFixtures = []struct{ name, code string }{
 	{"cli1", CodeParams},       // @cli.command の op の引数が、0 個でも model 一つでもない
 	{"cli2", CodeSource},       // 入力の model のフィールドに値の出どころがない、または @cli.arg と @cli.flag の両方がある
@@ -63,7 +63,7 @@ func requirementsSpec(t *testing.T) *ir.Spec {
 }
 
 // TestErrorCodes は、語彙のプラグイン cli が返すエラーコードが、仕様（plugins/cli/spec/requirements.hozo）の、デコレータ error の付いた例外が
-// 指す要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを
+// 指す要求のコードと、ちょうど同じであること（plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）: 仕様にないコードを
 // 返さず、仕様の例外のどれもが、入力（diagnosticFixtures）を一つ持つ。cli の例外は、どれも、失敗にする重さ。
 // cli では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
 func TestErrorCodes(t *testing.T) {

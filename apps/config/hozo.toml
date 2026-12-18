@@ -1,0 +1,17 @@
+# Rust 版 hozoc の設定読み込みツール
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = ["../../plugins"]
+vocabularies = ["design"]
+projects     = ["../common"]
+
+[options.rust]
+crate = "hozo_config"
+
+[[emit]]
+namespace   = "hozo.config"
+transpilers = ["rust", "rust-design"]
+out         = "src/generated"
+
+[emit.options.rust-design]
+requirements = ["hozo.config.Requirement"]

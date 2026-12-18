@@ -1,0 +1,10 @@
+[hozo]
+sources     = ["a.hozo"]
+plugin_dirs = ["plugins"]
+projects    = ["other"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/a"
+

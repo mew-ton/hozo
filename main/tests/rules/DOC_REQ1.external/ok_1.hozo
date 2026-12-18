@@ -1,5 +1,5 @@
-// DOC_REQ1（main/docs/check.md「名前空間」）: 「O に付いた external なデコレータの throws」の例外も @throws に書ける
-// （外から見たときだけ起きる例外も書けるようにするため）。@http.get は語彙の external なデコレータ（main/docs/vocab.md）
+// DOC_REQ1（main/spec/check.hozo「名前空間」）: 「O に付いた external なデコレータの throws」の例外も @throws に書ける
+// （外から見たときだけ起きる例外も書けるようにするため）。@http.get は語彙の external なデコレータ（main/spec/vocab.hozo）
 namespace a {
   model M { id: string; }
   /**

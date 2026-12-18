@@ -1,4 +1,4 @@
-// TYPE_REQ3: return の値の型が op の returns に渡せない（main/docs/types.md「診断」）
+// TYPE_REQ3: return の値の型が op の returns に渡せない（main/spec/types.hozo「診断」）
 namespace a {
   model User { id: string; hash: string; }
   model PublicUser extends User { override hash: never; }

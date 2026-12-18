@@ -12,9 +12,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/rust/rustlang"
 )
 
-// エラーコード: 仕様（plugins/rust-design/spec/rust-design.hozo）の、断る要求と、warning で知らせる要求のケースの名前。条件の持ち主は、その要求。
-// warning のコード（RUSTDESIGN_REQ8、RUSTDESIGN_REQ9）は、応答の warnings の要素の code で返す。返してよいコードが、仕様の例外（デコレータ error）の
-// 指す要求と、ちょうど同じであることは、golden_test.go の TestErrorCodes が確かめる。
+// 診断コード（RUSTDESIGN_REQ5〜6 / RUSTDESIGN_REQ11〜14、warning は RUSTDESIGN_REQ8〜9。TestErrorCodes で仕様と照合）。
 const (
 	codeOption       = "RUSTDESIGN_REQ5"  // [emit.options.rust-design] に、知らないキーか、型の違う値か、要求の分類でない FQN がある
 	codeMethod       = "RUSTDESIGN_REQ6"  // Requirements のメソッドの名前が、語を持たないか、当たる
@@ -26,31 +24,26 @@ const (
 	codeFlowHome     = "RUSTDESIGN_REQ14" // フローを持つ名前空間に、@prd.usecase.of の付いた op がある
 )
 
-// 読む語彙（plugins/rust-design/hozo-plugin.toml の interprets）。
 const (
 	businessFlow = "prd.business.flow"
 	usecaseOf    = "prd.usecase.of"
-	prdRef       = "prd.ref"
+	prdRef       = "prd.satisfies"
 	prdRetired   = "prd.retired"
 )
 
-// options は [emit.options.rust-design]（Requirement.RUSTDESIGN_REQ1（対象））。
+// options は [emit.options.rust-design]（RUSTDESIGN_REQ1）。
 type options struct {
-	// Requirements は、要求の分類の FQN（書かれた順）。
 	Requirements []string `json:"requirements"`
 }
 
-// Output は、一つの出力 (U, N) についての応答の中身。Errors が一つでもあれば、Files も Warnings も空。
+// Output は出力 (U, N) の生成結果（Errors 非空時は Files / Warnings とも空）。
 type Output struct {
 	Files    []plugin.File
 	Warnings []plugin.Warning
 	Errors   []plugin.Diagnostic
 }
 
-// Emit は、要求の View の出力 (U, N) の rust_design.rs と、テストの対応表を作る（Requirement.RUSTDESIGN_REQ2（出力））。読むのは、要求の View だけ
-// （ファイルも、環境変数も、読まない）。診断があれば、ファイルも warning も返さない。出力の置き場を求められなければ（基底が RUST_REQ17、
-// RUST_REQ20 で断る設定）、ファイルを返さず、置き場によらない診断と warning だけを返す。
-// 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、出したテキストからテストの対応表を作れない）。
+// Emit は rust_design.rs とテスト対応表を生成する（配置エラー時はファイルなしで診断・warning のみ返す: RUSTDESIGN_REQ2）。
 func Emit(req *sdk.TranspileRequest) (*Output, error) {
 	view := req.View
 	if view == nil || view.Program.Namespace(view.Viewer) == nil {
@@ -92,7 +85,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 		}
 	}
 
-	// 置き場。求められなければ、基底が RUST_REQ17、RUST_REQ20 を返すので、重ねて返さない
+	// 配置エラーは基底が RUST_REQ17 / RUST_REQ20 を返すため重ね報告しない
 	layout, err := rustlang.LayoutOf(view)
 	if err != nil {
 		if len(rustlang.Errors(err)) == 0 {
@@ -118,7 +111,6 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 	return &Output{Files: files, Warnings: warnings}, nil
 }
 
-// generator は一つの出力 (U, N) の検査の状態。
 type generator struct {
 	view *ir.View
 	p    *ir.Program
@@ -141,31 +133,24 @@ func (g *generator) errorf(code, at, format string, args ...any) {
 	g.errs = append(g.errs, d)
 }
 
-// class は、要求の分類一つ（オプション requirements の項目）と、そのケース（宣言順。なくした要求を除く）。
 type class struct {
 	decl  *ir.Classify
 	cases []requirement
 }
 
-// requirement は、要求一つ: 要求の分類のケース。
 type requirement struct {
-	// method は、Requirements のメソッドの名前: ケースの名前の関数の形（rustlang.Ident。決まりは plugins/rust/spec/rust.hozo の Requirement.RUST_REQ3）。
-	method string
-	// label は、要求の名前（<分類の FQN>.<ケース>）。テストの名前でもある。
-	label string
-	doc   *ir.Doc
-	// designs は、この要求を指している設計の FQN。名前空間の FQN の辞書順、その中は宣言順。
+	method  string
+	label   string
+	doc     *ir.Doc
 	designs []string
 }
 
-// requirementClasses は、オプション requirements を読み、要求の分類と、そのケースと、指している設計を返す（Requirement.RUSTDESIGN_REQ1（対象））。
-// 断る設定（Requirement.RUSTDESIGN_REQ5）を集める。
+// requirementClasses はオプション requirements を解析して要求分類一覧を返す（RUSTDESIGN_REQ1 / RUSTDESIGN_REQ5）。
 func (g *generator) requirementClasses(req *sdk.TranspileRequest) []class {
 	var opts options
 	index := int(g.view.Config.Index)
 	unknown, err := sdk.Options(req, &opts)
 	if err != nil {
-		// オプションは requirements だけなので、型の違う値は、その値
 		opts = options{}
 		value, _ := json.Marshal(g.view.Config.Options[TranspilerName]["requirements"])
 		g.errorf(codeOption, "", "%d 番目の [[emit]] の [emit.options.%s] の requirements の値 %s が、文字列の配列でない", index, TranspilerName, value)
@@ -208,7 +193,6 @@ func (g *generator) requirementClasses(req *sdk.TranspileRequest) []class {
 	return classes
 }
 
-// retired は、ケース k が、なくした要求か: 印 prd.retired が付いている（plugins/design/spec/prd.hozo）。
 func retired(k *ir.ClassifyCase) bool {
 	for i := range k.Decorators {
 		if k.Decorators[i].Decorator == prdRetired {
@@ -218,8 +202,7 @@ func retired(k *ir.ClassifyCase) bool {
 	return false
 }
 
-// designs は、要求の名前（<分類の FQN>.<ケース>）→ それを指している設計（@prd.ref の引数に、その要求を持つ宣言の FQN）。仕様の全体から
-// 集める。並びは、名前空間の FQN の辞書順、その中は宣言順。同じ宣言は、一度だけ（Requirement.RUSTDESIGN_REQ4（指している設計））。
+// designs は全仕様から要求名 → `@prd.satisfies` で指す設計 FQN 一覧を収集する（RUSTDESIGN_REQ4）。
 func (g *generator) designs() map[string][]string {
 	namespaces := make([]*ir.Namespace, 0, len(g.p.Namespaces))
 	for i := range g.p.Namespaces {
@@ -227,26 +210,39 @@ func (g *generator) designs() map[string][]string {
 	}
 	sort.SliceStable(namespaces, func(i, j int) bool { return namespaces[i].Name < namespaces[j].Name })
 	out := map[string][]string{}
+	collect := func(name string, decos []ir.Application) {
+		pointed := map[string]bool{}
+		for i := range decos {
+			app := &decos[i]
+			if app.Decorator != prdRef {
+				continue
+			}
+			for _, arg := range app.Args {
+				for _, c := range caseValues(arg.Value) {
+					label := c.Classify + "." + c.Case
+					if !pointed[label] {
+						pointed[label] = true
+						out[label] = append(out[label], name)
+					}
+				}
+			}
+		}
+	}
 	for _, ns := range namespaces {
 		for _, d := range ns.Decls {
 			if d == nil {
 				continue
 			}
 			base := ir.Base(d)
-			pointed := map[string]bool{}
-			for i := range base.Decorators {
-				app := &base.Decorators[i]
-				if app.Decorator != prdRef {
-					continue
+			collect(base.Name, base.Decorators)
+			if m, ok := ir.As[ir.Model](d); ok {
+				for i := range m.Fields {
+					collect(base.Name+"."+m.Fields[i].Name, m.Fields[i].Decorators)
 				}
-				for _, arg := range app.Args {
-					for _, c := range caseValues(arg.Value) {
-						label := c.Classify + "." + c.Case
-						if !pointed[label] {
-							pointed[label] = true
-							out[label] = append(out[label], base.Name)
-						}
-					}
+			}
+			if c, ok := ir.As[ir.Classify](d); ok {
+				for i := range c.Cases {
+					collect(base.Name+"."+c.Cases[i].Name, c.Cases[i].Decorators)
 				}
 			}
 		}
@@ -254,7 +250,6 @@ func (g *generator) designs() map[string][]string {
 	return out
 }
 
-// caseValues は、デコレータの引数の値 v が指す、分類のケース（列の中のものも）。
 func caseValues(v ir.ArgValue) []ir.CaseValue {
 	switch x := v.(type) {
 	case ir.CaseValue:
@@ -269,8 +264,7 @@ func caseValues(v ir.ArgValue) []ir.CaseValue {
 	return nil
 }
 
-// checkMethods は RUSTDESIGN_REQ6: Requirements のメソッドの名前が、語を持たない（位置は、その要求の分類）か、ほかの要求のメソッドの名前と
-// 当たる（位置は、後に並んだ要求の分類）。
+// checkMethods は Requirements メソッド名の空語・衝突を検査する（RUSTDESIGN_REQ6）。
 func (g *generator) checkMethods(classes []class) {
 	methods := map[string]string{}
 	for _, c := range classes {
@@ -290,7 +284,6 @@ func (g *generator) checkMethods(classes []class) {
 	}
 }
 
-// has は、宣言 d に、デコレータ decorator が付いているか。
 func has(d ir.DeclBase, decorator string) bool {
 	for i := range d.Decorators {
 		if d.Decorators[i].Decorator == decorator {
@@ -300,25 +293,19 @@ func has(d ir.DeclBase, decorator string) bool {
 	return false
 }
 
-// flow は、フロー一つ: @prd.business.flow の付いた、単位の対象の op。
 type flow struct {
 	op *ir.Op
 }
 
-// name は、op の名前（FQN の最後のセグメント）。
 func (f *flow) name() string { return f.op.Name[strings.LastIndex(f.op.Name, ".")+1:] }
 
-// method は、FlowCases のメソッドの名前: フローの Ops のメソッドの名前（rustlang.Ident）。
 func (f *flow) method() string { return rustlang.Ident(f.name()) }
 
-// caseType は、<Op>FlowCase の名前（<Op> は、op 名の型の形）。
 func (f *flow) caseType() string { return rustlang.TypeForm(f.name()) + "FlowCase" }
 
-// hasValue は、フローが、値を返すか（never を返すフローは、RUSTDESIGN_REQ12 が断る）。
 func (f *flow) hasValue() bool { return f.op.Returns != nil && !ir.IsNever(f.op.Returns) }
 
-// fields は、<Op>FlowCase の、フローの引数のフィールドの名前（Op.params の順）: Ops のメソッドの引数の名前。given か then と当たれば、
-// 当たらなくなるまで、末尾に _（Requirement.RUSTDESIGN_REQ10（E2E テストの口））。
+// fields は `<Op>FlowCase` の引数フィールド名を返す（given / then 衝突時は `_` 付与: RUSTDESIGN_REQ10）。
 func (f *flow) fields() []string {
 	names := make([]string, len(f.op.Params))
 	for i, p := range f.op.Params {
@@ -330,8 +317,7 @@ func (f *flow) fields() []string {
 	return names
 }
 
-// flows は、N の単位の対象の op を宣言順に見て、フローを集め（約束 prd.contracts.FlowTests.Flows）、診断（コードは、このファイルの頭の code… の定数）を
-// 集める。
+// flows は単位対象のフロー op を集め RUSTDESIGN_REQ11〜RUSTDESIGN_REQ14 を検査する。
 func (g *generator) flows() []flow {
 	files := map[string]bool{}
 	for _, f := range g.view.Files {
@@ -345,18 +331,15 @@ func (g *generator) flows() []flow {
 		}
 		f := flow{op: op}
 		flows = append(flows, f)
-		// RUSTDESIGN_REQ11
 		if !op.Exported {
 			g.errorf(codeFlowExport, op.Name, "op %s に @%s が付いているが、export がない（run_flows は、入口の Ops のメソッドとして、フローを呼ぶ）", op.Name, businessFlow)
 		}
-		// RUSTDESIGN_REQ12
 		switch {
 		case ir.IsNever(op.Returns):
 			g.errorf(codeFlowShape, op.Name, "フローの op %s が、never を返す（正常に終わる道がないので、E2E テストのケースを、書けない）", op.Name)
 		case op.Body == nil:
 			g.errorf(codeFlowShape, op.Name, "フローの op %s が、本体を持たない（フローは、操作の op を、順に呼ぶ配線）", op.Name)
 		}
-		// RUSTDESIGN_REQ13
 		if op.Body != nil {
 			g.checkCalls(op)
 		}
@@ -364,7 +347,7 @@ func (g *generator) flows() []flow {
 	if len(flows) == 0 {
 		return nil
 	}
-	// RUSTDESIGN_REQ14: N の op のすべて（単位の対象でないものも）
+	// RUSTDESIGN_REQ14 は単位対象外を含む N の全 op を対象とする
 	for _, d := range g.ns.Decls {
 		if op, ok := ir.As[ir.Op](d); ok && has(ir.Base(*op), usecaseOf) {
 			g.errorf(codeFlowHome, op.Name, "op %s に @%s が付いているが、名前空間 %s は、フロー（%s）を持つ（操作の op は、フローとは、別の名前空間に置く）",
@@ -374,8 +357,7 @@ func (g *generator) flows() []flow {
 	return flows
 }
 
-// checkCalls は RUSTDESIGN_REQ13（約束 prd.contracts.FlowTests.Calls）: フローの配線の呼び出し（文と、match のアームの本体。for と disjoint の
-// 中も）の先が、どれも、@prd.usecase.of の付いた op であること。呼んだ先ごとに、診断を一つ（同じ先を二度呼んでも、一つ: errorf が重ねない）。
+// checkCalls はフロー配線が @prd.usecase.of 付きの op 以外を呼んでいないか検査する（RUSTDESIGN_REQ13）。
 func (g *generator) checkCalls(op *ir.Op) {
 	check := func(call ir.Call) {
 		switch c := call.Callee.(type) {
@@ -408,8 +390,7 @@ func (g *generator) checkCalls(op *ir.Op) {
 	})
 }
 
-// renderFlows は、rust_design.rs の、フローの部分のテキスト（Requirement.RUSTDESIGN_REQ10（E2E テストの口））: フローごとの <Op>FlowCase、
-// FlowCases、run_flows。宣言の間は、一行空ける。型と N の入口の口は、完全なパスで書く（rustlang.Types の Qualified）。
+// renderFlows は `<Op>FlowCase` / `FlowCases` / `run_flows` を生成する（RUSTDESIGN_REQ10）。
 func renderFlows(view *ir.View, layout *rustlang.Layout, flows []flow) (string, error) {
 	types := rustlang.NewTypes(view, layout).Qualified()
 	const errType = "hozo_runtime::Error"
@@ -491,7 +472,6 @@ func renderFlows(view *ir.View, layout *rustlang.Layout, flows []flow) (string, 
 	return b.String(), nil
 }
 
-// docLines は、text の行ごとの `///` のコメント（字下げ indent）。空の行は `///`、行の終わりの空白は落とす。
 func docLines(indent, text string) string {
 	var b strings.Builder
 	for _, line := range strings.Split(text, "\n") {
@@ -505,8 +485,7 @@ func docLines(indent, text string) string {
 	return b.String()
 }
 
-// render は、rust_design.rs のテキスト（Requirement.RUSTDESIGN_REQ2（出力）、RUSTDESIGN_REQ3（要求の、テストの入れ物の口））。flowPart は、
-// フローの部分（renderFlows。フローがなければ空）、n は、要求の数。
+// render は rust_design.rs 全体を生成する（RUSTDESIGN_REQ2 / RUSTDESIGN_REQ3）。
 func render(flowPart string, classes []class, n int) string {
 	var b strings.Builder
 	b.WriteString("// Code generated by hozoc " + TranspilerName + " " + sdk.Version + "; DO NOT EDIT.\n")
@@ -555,8 +534,6 @@ func render(flowPart string, classes []class, n int) string {
 	return b.String()
 }
 
-// methodComment は、要求のメソッドのコメント（字下げ四つの `///`）: 一行目は「<メソッド名> は、要求 <要求の名前>: <説明>」（説明がなければ
-// 「<メソッド名> は、要求 <要求の名前>。」）。説明の二行目から先は、行ごとに続け、空の行は `///`。最後に、指している設計の一行。
 func methodComment(k *requirement) string {
 	text := k.method + " は、要求 " + k.label + "。"
 	if k.doc != nil && strings.TrimSpace(k.doc.Body) != "" {

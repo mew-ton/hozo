@@ -23,7 +23,7 @@ func inTestPackage(path, pkg string) bool {
 }
 
 // exceptionCtor は、name が、ファイル f の、形と本体を持つ例外（定義した型 `type <例外> <形>`）の、作る関数（New<例外>）か、その内側の
-// 関数（new<例外>）か（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」。決定 GO_ADR70）。
+// 関数（new<例外>）か（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」。決定 GO_ADR20）。
 func exceptionCtor(f *ast.File, name string) bool {
 	var exc string
 	switch {

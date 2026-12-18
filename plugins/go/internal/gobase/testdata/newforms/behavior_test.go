@@ -1,4 +1,4 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: 形と本体を持つ例外の作る関数（?? の既定、列挙の
+// 生成したコードの振る舞いのテスト（CONTRIBUTING.md「単体テスト」の `plugins/go`）: 形と本体を持つ例外の作る関数（?? の既定、列挙の
 // アームの値、ambient、並びのリテラル）、受けた例外の値と、受ける側の型が union の match、値を捨てる呼び出しの文、並びのリテラルの引数
 // （plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」、Requirement.GO_REQ8 の「値」）。
 // plugins/go の TestBehavior が、生成したコードのモジュールのルートに置いて走らせる。ambient の値は handwritten/gen/app/types/ambient.go。

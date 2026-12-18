@@ -278,7 +278,7 @@ func writeRoutes(t *testing.T, tests ...string) string {
 
 // httpCases は、生成した口を、一時のモジュールで、同じ入力のハンドラに当てて走らせる（testdata/routes/httpcases_test.go。確かめる
 // ことは、そのファイルの頭）: すべてのケースを満たす型を RunHTTP に渡せば、通る。テストの名前（ラベル）は、<op の FQN>/<結果>で、経路を
-// 二つ持つ op は、その下に、経路ごとの段（docs/test-conventions.md）。
+// 二つ持つ op は、その下に、経路ごとの段（plugins/language/spec/test-conventions.hozo）。
 func httpCases(t *testing.T) {
 	t.Parallel()
 	root := writeRoutes(t, "behavior_test.go", "httpcases_test.go")
@@ -464,7 +464,7 @@ func blockedComposition(t *testing.T) {
 	if ir.Val(warnings[0].Code) != codeHTTPTestKit || ir.Val(warnings[0].At) != "app" || warnings[0].Message != want {
 		t.Errorf("warning = %+v, want コードが %s、At が app、文面が %q", warnings[0], codeHTTPTestKit, want)
 	}
-	// 応答でも、warning（コードは GOHTTP_REQ17: plugins/go-http/docs/plugin-go-http.md「診断」）で、errors は、ない
+	// 応答でも、warning（コードは GOHTTP_REQ17: plugins/go-http/spec/go-http.hozo）で、errors は、ない
 	resp, err := Handler{}.Emit(request(app, TranspilerName))
 	if err != nil {
 		t.Fatal(err)

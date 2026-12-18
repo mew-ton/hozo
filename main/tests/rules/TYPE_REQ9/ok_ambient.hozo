@@ -1,0 +1,8 @@
+// TYPE_REQ9（main/spec/types.hozo「型の種類」の「ambient の型」）: ambient の scalar は、元を省けて、書くなら、別の ambient の scalar を継ぐ
+namespace a {
+  ambient scalar Element;
+  ambient scalar Anchor extends Element;
+  ambient scalar Button extends Element;
+  ambient scalar Submit extends Button;
+  fn submitOf(url: string): Submit;
+}

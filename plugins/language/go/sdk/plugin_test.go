@@ -60,9 +60,9 @@ type refusal struct {
 	} `json:"error"`
 }
 
-// specJSON は、要求の spec（plugins/language/docs/ir.md「まとめた形」の Spec）。program は、名前空間を持たない。
+// specJSON は、要求の spec（plugins/language/spec/ir-spec.hozo「まとめた形」の Spec）。program は、名前空間を持たない。
 func specJSON() string {
-	return fmt.Sprintf(`{"version":%q,"namespaces":{},"program":{"version":%q,"namespaces":[],"binds":[]}}`, ir.Version, ir.Version)
+	return fmt.Sprintf(`{"version":%q,"namespaces":{},"program":{"version":%q,"namespaces":[],"binds":[],"projects":[]}}`, ir.Version, ir.Version)
 }
 
 // outputJSON は、要求の outputs の要素一つ: 見る側が viewer の出力で、頼むトランスパイラが transpilers。
@@ -72,7 +72,7 @@ func outputJSON(viewer string, transpilers ...string) string {
 		names, viewer)
 }
 
-// emitJSON は、direction "emit" の要求（plugins/language/docs/plugin-protocol.md「emit」）: 仕様を一度と、出力の並び。
+// emitJSON は、direction "emit" の要求（plugins/language/spec/plugin-protocol.hozo「emit」）: 仕様を一度と、出力の並び。
 func emitJSON(outputs ...string) string {
 	return fmt.Sprintf(`{"protocol":%q,"direction":"emit","spec":%s,"outputs":[%s]}`, ir.Version, specJSON(), strings.Join(outputs, ","))
 }
@@ -92,7 +92,7 @@ func TestEmit(t *testing.T) {
 		t.Fatalf("code = %d, stderr = %q", code, errOut)
 	}
 	// 応答は、出力ごと、トランスパイラごとの答えの並び。warnings は空でも []、errors は省く。select は、ない
-	// （版 0.4 でなくした。plugins/language/docs/plugin-protocol.md「選択をなくしたこと」）
+	// （版 0.4 でなくした。plugins/language/spec/plugin-protocol.hozo「選択をなくしたこと」）
 	want := `{"outputs":[{"results":[{"files":[{"path":"cli/cli.go","content":"package cli\n"}],"warnings":[]}]}]}` + "\n"
 	if out != want {
 		t.Errorf("stdout = %s\nwant %s", out, want)
@@ -103,14 +103,14 @@ func TestEmit(t *testing.T) {
 	}
 }
 
-// TestRunEmitBatch は plugins/language/docs/plugin-protocol.md「emit」の「SDK が、並びを回す」: 要求の outputs の順、その中は transpilers の順に、
+// TestRunEmitBatch は plugins/language/spec/plugin-protocol.hozo「emit」の「SDK が、並びを回す」: 要求の outputs の順、その中は transpilers の順に、
 // Handler.Emit を呼び、答えを、同じ並びで応答に置く。Emit に渡る View は、spec と、その出力の view を合わせたもの
-// （plugins/language/docs/ir.md「まとめた形」）: program は、spec のものに、その出力の synthesized を、viewer の名前空間の末尾に足したもの。
+// （plugins/language/spec/ir-spec.hozo「まとめた形」）: program は、spec のものに、その出力の synthesized を、viewer の名前空間の末尾に足したもの。
 // 出力のない要求には、空の outputs を返す。transpilers が空の出力には、空の results。
 func TestRunEmitBatch(t *testing.T) {
 	spec := fmt.Sprintf(`{"version":%q,"namespaces":{"a":[],"b":[]},"program":{"version":%q,"namespaces":[`+
 		`{"name":"a","decls":[{"kind":"model","name":"a.M","exported":false,"span":{"file":"a.hozo","start":{"line":1,"col":1},"end":{"line":1,"col":2}},"decorators":[],"fields":[]}]},`+
-		`{"name":"b","decls":[]}],"binds":[]}}`, ir.Version, ir.Version)
+		`{"name":"b","decls":[]}],"binds":[],"projects":[]}}`, ir.Version, ir.Version)
 	view := func(viewer, synthesized string) string {
 		return fmt.Sprintf(`{"viewer":%q,"config":{"index":1,"language":"go","base":"go","out":"gen","dir":"gen/%s","transpilers":["go","cli"],"options":{},"seams":{},"languageOptions":{}},"files":["a.hozo"],"synthesized":[%s],"entries":[],"ops":{}}`,
 			viewer, viewer, synthesized)
@@ -170,7 +170,7 @@ func TestRunEmitBatch(t *testing.T) {
 	}
 }
 
-// TestRunIgnoresUnknownFields は plugins/language/docs/plugin-protocol.md「要求と応答」: プラグインは、要求の、知らない項目を、どの階層でも、
+// TestRunIgnoresUnknownFields は plugins/language/spec/plugin-protocol.hozo「要求と応答」: プラグインは、要求の、知らない項目を、どの階層でも、
 // 無視する（決定 LANG_ADR63）。知らない項目を足した要求への応答は、足さない要求への応答と、同じ。
 func TestRunIgnoresUnknownFields(t *testing.T) {
 	decl := func(extra string) string {
@@ -179,7 +179,7 @@ func TestRunIgnoresUnknownFields(t *testing.T) {
 	}
 	request := func(extra string) string {
 		config := `{"index":1,"language":"go","base":"go","out":"gen","dir":"gen/a","transpilers":["go"],"options":{"go":{"module":"example.com/app"}},"seams":{},"languageOptions":{}` + extra + `}`
-		return fmt.Sprintf(`{"protocol":%q,"direction":"emit"%s,"spec":{"version":%q,"namespaces":{"a":[%s]},"program":{"version":%q,"namespaces":[{"name":"a","decls":[%s]%s}],"binds":[]%s}%s},`+
+		return fmt.Sprintf(`{"protocol":%q,"direction":"emit"%s,"spec":{"version":%q,"namespaces":{"a":[%s]},"program":{"version":%q,"namespaces":[{"name":"a","decls":[%s]%s}],"binds":[],"projects":[]%s}%s},`+
 			`"outputs":[{"transpilers":["go"],"view":{"viewer":"a","config":%s,"files":["a.hozo"],"synthesized":[],"entries":[],"ops":{}%s}%s}]}`,
 			ir.Version, extra, ir.Version, config, ir.Version, decl(extra), extra, extra, extra, config, extra, extra)
 	}
@@ -205,7 +205,7 @@ func TestRunIgnoresUnknownFields(t *testing.T) {
 	}
 }
 
-// plugins/language/docs/packages.md「`plugins/language/go/plugin` と `plugins/language/go/sdk`（外へ出す）」の Options: req.View.Config.Options[req.Transpiler] を、json タグで結んだ構造体に読む。
+// sdk.Options: req.View.Config.Options[req.Transpiler] を、json タグで結んだ構造体に読む。
 // 書かれていなければ into はそのまま。戻り値は into にないキー（辞書順）。型の違う値は error。
 func TestOptions(t *testing.T) {
 	type opts struct {
@@ -265,14 +265,14 @@ func TestOptions(t *testing.T) {
 	})
 }
 
-// Version は、このリポジトリのプラグインの版（plugins/language/docs/packages.md「`plugins/language/go/plugin` と `plugins/language/go/sdk`（外へ出す）」）。生成したファイルのヘッダに書く。
+// Version は、このリポジトリのプラグインの版。生成したファイルのヘッダに書く。
 func TestVersion(t *testing.T) {
 	if Version != "0.0.0-dev" {
 		t.Errorf("Version = %q", Version)
 	}
 }
 
-// plugins/language/docs/packages.md「`plugins/language/go/plugin` と `plugins/language/go/sdk`（外へ出す）」の OpsWith: viewer の op のうち、単位の対象（span.file が View.files にある）で、
+// sdk.OpsWith: viewer の op のうち、単位の対象（span.file が View.files にある）で、
 // そのデコレータが付いたもの（via も見る）を宣言の順で。
 func TestOpsWith(t *testing.T) {
 	app := func(decorator, via string) ir.Application {
@@ -310,7 +310,7 @@ func TestOpsWith(t *testing.T) {
 	}
 }
 
-// warning の code は、省ける（plugins/language/docs/plugin-protocol.md「emit」）: 付けなければ、応答に、項目 code を書かない。
+// warning の code は、省ける（plugins/language/spec/plugin-protocol.hozo「emit」）: 付けなければ、応答に、項目 code を書かない。
 func TestEmitErrorsAndWarnings(t *testing.T) {
 	h := &fake{emit: func(r *TranspileRequest) (*plugin.TranspilerResult, error) {
 		return &plugin.TranspilerResult{
@@ -369,7 +369,7 @@ func TestProtocolMismatch(t *testing.T) {
 }
 
 // TestRequestHead は testdata/request_head.json の表: 要求の protocol と direction の読み方と終了コード
-// （plugins/language/docs/plugin-protocol.md「要求と応答」「起動」）。文字列でない protocol は「合わない」で code "protocol"（終了コード 2）、
+// （plugins/language/spec/plugin-protocol.hozo「要求と応答」「起動」）。文字列でない protocol は「合わない」で code "protocol"（終了コード 2）、
 // 文字列でない direction は実装していない direction と同じ。
 func TestRequestHead(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("testdata", "request_head.json"))
@@ -427,7 +427,7 @@ func (f *fake) Coverage(r *plugin.CoverageRequest) (*plugin.CoverageResponse, er
 	return f.cov(r)
 }
 
-// coverage（plugins/language/docs/plugin-protocol.md「coverage」）: 要求の coverage と files が届き、応答の files と lines は、空でも [] で出る。
+// coverage（plugins/language/spec/plugin-protocol.hozo「coverage」）: 要求の coverage と files が届き、応答の files と lines は、空でも [] で出る。
 func TestCoverage(t *testing.T) {
 	h := &fake{cov: func(r *plugin.CoverageRequest) (*plugin.CoverageResponse, error) {
 		if r.Coverage.Path != "/p/cover.out" || r.Coverage.Content != "mode: set\n" || len(r.Files) != 2 || r.Files[0] != "gen/a.go" {
@@ -454,7 +454,7 @@ func TestCoverage(t *testing.T) {
 	}
 }
 
-// テストの対応表のファイル（書き方は plugins/language/docs/plugin-protocol.md「テストの対応表」）。
+// テストの対応表のファイル（書き方は plugins/language/spec/plugin-protocol.hozo「テストの対応表」）。
 func TestTestMapFile(t *testing.T) {
 	f := TestMapFile("gen/server/servertest", "go-http", []plugin.RequiredTest{
 		{Name: "server.login/OK", File: "gen/server/servertest/http.go", Lines: plugin.LineRange{Start: 216, End: 222}},
@@ -527,7 +527,7 @@ func TestUnsupportedDirection(t *testing.T) {
 	}
 }
 
-// 知らないトランスパイラは、ErrUnsupported を包んで返す（plugins/language/docs/plugin-protocol.md「要求と応答」）。包んだ文がメッセージになる。
+// 知らないトランスパイラは、ErrUnsupported を包んで返す（plugins/language/spec/plugin-protocol.hozo「要求と応答」）。包んだ文がメッセージになる。
 func TestWrappedErrUnsupported(t *testing.T) {
 	h := &fake{emit: func(r *TranspileRequest) (*plugin.TranspilerResult, error) {
 		return nil, fmt.Errorf("transpiler %q: %w", r.Transpiler, ErrUnsupported)
@@ -624,7 +624,7 @@ func (f *readFake) Read(r *plugin.ReadRequest) (*plugin.ReadResponse, error) {
 	return f.resp, f.err
 }
 
-// TestRunRead は direction "read"（plugins/language/docs/plugin-protocol.md「read」）: Reader を満たす Handler に、要求の spec を渡し、答えを、
+// TestRunRead は direction "read"（plugins/language/spec/plugin-protocol.hozo「read」）: Reader を満たす Handler に、要求の spec を渡し、答えを、
 // errors と warnings（空でも []）で返す。Reader を満たさない Handler と、read だけの Handler へのほかの direction は、code "unsupported"。
 func TestRunRead(t *testing.T) {
 	input := fmt.Sprintf(`{"protocol":%q,"direction":"read","spec":%s,"later":1}`, ir.Version, specJSON())

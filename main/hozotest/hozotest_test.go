@@ -38,7 +38,7 @@ func TestViews(t *testing.T) {
 }
 
 // TestSpec は、Spec が、ディレクトリの直下の .hozo を、単位のないプロジェクトとして読み、語彙のプラグインの語彙を使えること。単位が
-// ないので、spec の namespaces は、空（plugins/language/docs/plugin-protocol.md「read」）。ディレクトリの hozo.toml は、読まない。
+// ないので、spec の namespaces は、空（plugins/language/spec/plugin-protocol.hozo「read」）。ディレクトリの hozo.toml は、読まない。
 func TestSpec(t *testing.T) {
 	dir := t.TempDir()
 	write := func(name, content string) {
@@ -84,12 +84,12 @@ func TestSpecSources(t *testing.T) {
 }
 
 // TestErrorCodes は、ErrorCodes が、デコレータ error の付いた例外から、エラーコード（指した要求のケースの名前）と、重さを引くこと
-// （plugins/language/docs/requirements.md「誤りは、要求に反した例外」）。error のない例外と、ほかの名前空間の例外は、入らない。
+// （plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）。error のない例外と、ほかの名前空間の例外は、入らない。
 func TestErrorCodes(t *testing.T) {
 	dir := t.TempDir()
 	src := `namespace app {
   classify Requirement of never { APP_REQ1; APP_REQ2; }
-  @prd.ref(Requirement.APP_REQ1)
+  @prd.satisfies(Requirement.APP_REQ1)
   @error(Requirement.APP_REQ1)
   exception Bad;
   @error(Requirement.APP_REQ2, error.Severity.Warning)

@@ -9,7 +9,7 @@ import "testing"
 type Requirements interface {
 	// DB_REQ11 は、要求 hozo.db.Requirement.DB_REQ11: `@db.table` の付いた状態の要素の型は、フィールドを持つ model。
 	//
-	// 要素の型が、model でないか、インデックスの model（フィールドを持たない。`main/docs/types.md`「インデックスの model」）の仕様は、断る:
+	// 要素の型が、model でないか、インデックスの model（フィールドを持たない。`main/spec/types.hozo`「インデックスの model」）の仕様は、断る:
 	// 列にするフィールドが、ない。
 	//
 	// 形を決めた、ほかの持ち主の決定: LANG_ADR57
@@ -17,7 +17,7 @@ type Requirements interface {
 	DB_REQ11(t *testing.T)
 	// DB_REQ12 は、要求 hozo.db.Requirement.DB_REQ12: `@db.table` の付いた状態の形は、`list`。
 	//
-	// `nullable` か `single` の状態に付けた仕様は、断る: 一行だけの表の形を、まだ決めていない（未決: #339）。
+	// `nullable` か `single` の状態に付けた仕様は、断る: 一行だけの表の形を、まだ決めていない（未決: #738）。
 	// 指している設計: hozo.db.TableNotList
 	DB_REQ12(t *testing.T)
 	// DB_REQ13 は、要求 hozo.db.Requirement.DB_REQ13: `db` のデコレータを付けた `read` の `reads` の状態と、効果の宛先の状態は、同じ名前空間の、表の状態。
@@ -34,7 +34,7 @@ type Requirements interface {
 	// DB_REQ15 は、要求 hozo.db.Requirement.DB_REQ15: `read` と効果の引数は、デコレータの言うものに合う。
 	//
 	// 条件の引数（`read` の引数と、`@db.delete` の効果の引数）の型は、名前の同じ列の型に合う（合うかどうかの決まりの持ち主は
-	// `plugins/db/docs/plugin-db.md`「列と引数の型」: 列の型と等しいか、列の型が union なら、その一部）。`@db.insert` と `@db.update` の
+	// `plugins/db/spec/requirements.hozo`: 列の型と等しいか、列の型が union なら、その一部）。`@db.insert` と `@db.update` の
 	// 効果の引数は、表の model の行一つ（引数は一つで、型は、表の model M そのものか、M を分類のケースで絞り込んだ型 `M on C.K`）。
 	// 合わない仕様は、断る: 条件に合う行、足す行、書き換える行が、宣言から決まらない。
 	// 指している設計: hozo.db.MismatchedParams
@@ -66,7 +66,7 @@ type Requirements interface {
 	// 2. 条件の列が、`@db.unique` のフィールドを、一つ以上含む。
 	// 3. `@db.latest` が付いている（条件に合う行のうち、いちばん新しい一行に決まる。条件がなくてもよい）。
 	//
-	// 条件は、引数と `@db.where`（`plugins/db/docs/plugin-db.md`「read」）。
+	// 条件は、引数と `@db.where`（`plugins/db/spec/requirements.hozo`）。
 	// 指している設計: hozo.db.FindNotSingle
 	DB_REQ19(t *testing.T)
 	// DB_REQ20 は、要求 hozo.db.Requirement.DB_REQ20: `@db.update` の表の model は、`@db.key` を一つ以上と、キーでない列を一つ以上持つ。
@@ -100,19 +100,19 @@ type Requirements interface {
 	// DB_REQ25 は、要求 hozo.db.Requirement.DB_REQ25: `@db.where` のリテラルは、列の型に渡せる。
 	//
 	// 列のフィールドの型（scalar は、元の核の型。省略可能は、外して見る）に渡せないリテラルのある仕様は、断る: 列の値と、比べられない。
-	// 渡せるかどうかは、`main/docs/types.md`「互換」の 10（整数のリテラルは、`float` にも渡せる）。型が `datetime`、`date`、`time`、
+	// 渡せるかどうかは、`main/spec/types.hozo`「互換」の 10（整数のリテラルは、`float` にも渡せる）。型が `datetime`、`date`、`time`、
 	// `duration`、`array`、model の列には、渡せるリテラルがない。
 	// 指している設計: hozo.db.WhereOfWrongType
 	DB_REQ25(t *testing.T)
 	// DB_REQ26 は、要求 hozo.db.Requirement.DB_REQ26: `@db.delete` の効果は、引数を一つ以上持つ。
 	//
 	// 引数のない仕様は、断る: 「引数がなければ、すべての行」は、`@db.list` では決めたが、消す方では、まだ決めていない（書き忘れた引数が、
-	// 表を空にする）。どの行かの条件は、デコレータが言い切る（決定 DB_ADR32。条件のデコレータの並びを決める作業: #333）。
+	// 表を空にする）。どの行かの条件は、デコレータが言い切る（決定 DB_ADR10。条件のデコレータの並びを決める作業: #738）。
 	// 指している設計: hozo.db.DeleteWithoutParams
 	DB_REQ26(t *testing.T)
 	// DB_REQ27 は、要求 hozo.db.Requirement.DB_REQ27: `@db.update` を付けた効果の、行の遷移の後のケースは、行の引数の型が言う、前のケースの並びにある。
 	//
-	// 行の遷移（`Effect.row`。`main/docs/check.md`「行の遷移」）を持つ効果の、行の引数の型が、同じ分類で絞り込んだ型（`Order on
+	// 行の遷移（`Effect.row`。`main/spec/check.hozo`「行の遷移」）を持つ効果の、行の引数の型が、同じ分類で絞り込んだ型（`Order on
 	// Stage.Accepted`）で、後のケース（`as Stage.InProduction`）が、その並びにない仕様は、断る: `@db.update` は、渡された行を、そのまま書く
 	// ので、書いた後の行も、前のケースのままで、宣言した後のケースにならない。行を、後のケースにする書き方（どの列を、何に変えるか）は、
 	// 宣言から決まらないので、その効果は、人が書く。付けられるのは、行の引数を、その分類で絞り込んでいない形、後のケースが、前のケースの

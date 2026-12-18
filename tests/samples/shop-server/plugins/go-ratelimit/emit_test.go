@@ -25,7 +25,7 @@ import (
 // gen/go/server/ratelimit.go で行う。ここは、サンプルが使わない場合を、小さな入力とゴールデンで確かめる。
 //
 // 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。プラグインは .hozo を自分では解析しない: 本体の、テストの補助
-// （main/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（docs/testing.md「プラグインの統合テスト」）。
+// （main/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（CONTRIBUTING.md「プラグインの統合テスト」）。
 // 期待する出力は testdata/<名前>/expected/。置き直すのは、このディレクトリで `GOTOOLCHAIN=local go test . -update`。
 //
 // ゴールデンとの比較は、基底を起動せず、View だけを入力にする。生成したコードをコンパイルして動かすテストだけは、基底の
@@ -91,7 +91,7 @@ func writeFile(t *testing.T, path, content string) {
 }
 
 // loadViews は、入力 name（testdata/<name>/ の hozo.toml と .hozo）を解析して、hozoc がトランスパイラに渡すのと同じ View の列（単位の順、
-// その中は名前空間の辞書順）を返す（docs/testing.md「プラグインの統合テスト」）。プラグインは、リポジトリの plugins/（基底 go。runtime の
+// その中は名前空間の辞書順）を返す（CONTRIBUTING.md「プラグインの統合テスト」）。プラグインは、リポジトリの plugins/（基底 go。runtime の
 // モジュールの置き場 plugins/go/runtime から、二つ上）と、このサンプルの plugins/（go-ratelimit 自身）から探す。
 func loadViews(t *testing.T, name string) []*ir.View {
 	t.Helper()
@@ -117,7 +117,7 @@ func ours(t *testing.T, views []*ir.View) []*ir.View {
 	return out
 }
 
-// request は、hozoc が go-ratelimit に送る emit の要求（plugins/language/docs/plugin-protocol.md「emit」）。
+// request は、hozoc が go-ratelimit に送る emit の要求（plugins/language/spec/plugin-protocol.hozo「emit」）。
 func request(view *ir.View) *sdk.TranspileRequest {
 	return &sdk.TranspileRequest{Protocol: ir.Version, Transpiler: TranspilerName, View: view}
 }
@@ -289,7 +289,7 @@ func basePlugin(t *testing.T) string {
 }
 
 // writeProject は、入力 name のすべての出力（基底のファイルと、go-ratelimit のファイル files）を root に書く。基底のプラグインは、
-// hozoc と同じ約束（標準入力に要求、標準出力に応答。plugins/language/docs/plugin-protocol.md「起動」）で、View ごとに起動する。
+// hozoc と同じ約束（標準入力に要求、標準出力に応答。plugins/language/spec/plugin-protocol.hozo「起動」）で、View ごとに起動する。
 func writeProject(t *testing.T, root, name string, files map[string]string) {
 	t.Helper()
 	bin := basePlugin(t)
@@ -460,7 +460,7 @@ func TestHandler(t *testing.T) {
 }
 
 // noModule は、views の写しで、どの出力の設定も、基底へのオプション module を持たないもの（基底が GO_REQ22 を返す設定。
-// plugins/go/docs/plugin-go.md「診断」）。
+// plugins/go/spec/go.hozo）。
 func noModule(views []*ir.View) []*ir.View {
 	strip := func(c ir.NamespaceConfig) ir.NamespaceConfig {
 		options := ir.TranspilerOptions{}

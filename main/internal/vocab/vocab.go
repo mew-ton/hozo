@@ -1,8 +1,4 @@
-// Package vocab は、プラグインの語彙の読み込み（main/docs/vocab.md「読み込み」）。hozoc が同梱する語彙は、ない（決定 MAIN_ADR294）。
-//
-// パスの形は plugins/language/docs/ir.md「Program」の Span.file: "hozo:plugin/<プラグイン名>/<マニフェストからの相対パス>"。
-//
-// main/internal/source には依存しない。FileSet への追加は AddPluginTo に fs.Add を包んだ関数を渡す。
+// Package vocab はプラグイン配布の語彙ファイル読み込みと仮想パス（"hozo:plugin/<名前>/<相対パス>"）生成を担う。
 package vocab
 
 import (
@@ -13,31 +9,26 @@ import (
 	"strings"
 )
 
-// Prefix は語彙のファイルのパスに共通の接頭辞。IR の原則（plugins/language/docs/ir.md「原則」）は
-// Span.file がこの接頭辞で始まるファイルを語彙のファイルとして、ユーザーのファイルの後ろに並べる。
-const Prefix = "hozo:"
+const (
+	Prefix       = "hozo:"
+	PluginPrefix = Prefix + "plugin/"
+)
 
-// PluginPrefix はプラグインの語彙のパスの接頭辞 "hozo:plugin/"。
-const PluginPrefix = Prefix + "plugin/"
-
-// File は語彙のファイル一つ。Path は Span.file の形。
+// File は仮想パスと内容の組。
 type File struct {
 	Path    string
 	Content []byte
 }
 
-// PluginPath はプラグインの語彙の Span.file の形 "hozo:plugin/<プラグイン名>/<マニフェストからの相対パス>" を作る。
-// 相対パスの区切りは OS に関わらず "/" に正規化する。
+// PluginPath は語彙ファイルの仮想パス "hozo:plugin/<plugin>/<rel>" を返す。
 func PluginPath(plugin, rel string) string {
 	return PluginPrefix + plugin + "/" + path.Clean(filepath.ToSlash(rel))
 }
 
-// IsVocab は p が語彙のファイル（標準かプラグイン）のパスかどうか。
+// IsVocab は p が語彙ファイルの仮想パスかを返す。
 func IsVocab(p string) bool { return strings.HasPrefix(p, Prefix) }
 
-// PluginFiles はプラグインのマニフェストの vocabulary（plugins/language/docs/plugin-protocol.md「マニフェスト」）の .hozo を読む。
-// plugin はプラグインの名前、dir はマニフェストのディレクトリ、rels はマニフェストからの相対パス。
-// パスは "hozo:plugin/<プラグイン名>/<相対パス>"。ディレクトリの外に出る相対パスはエラー。
+// PluginFiles は dir 配下の語彙ファイルを読み込む（dir 外を指す相対パスはエラー）。
 func PluginFiles(plugin, dir string, rels []string) ([]File, error) {
 	var files []File
 	for _, rel := range rels {
@@ -54,7 +45,7 @@ func PluginFiles(plugin, dir string, rels []string) ([]File, error) {
 	return files, nil
 }
 
-// AddPluginTo は PluginFiles の結果を add に渡す。
+// AddPluginTo は PluginFiles で読み込んだ語彙ファイルを add へ渡す。
 func AddPluginTo(add func(path string, content []byte), plugin, dir string, rels []string) error {
 	files, err := PluginFiles(plugin, dir, rels)
 	if err != nil {

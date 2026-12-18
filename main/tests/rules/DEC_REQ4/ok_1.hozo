@@ -1,4 +1,4 @@
-// DEC_REQ4（main/docs/check.md「デコレータ」）: ignores は値を返さない op にだけ付けられる
+// DEC_REQ4（main/spec/check.hozo「デコレータ」）: ignores は値を返さない op にだけ付けられる
 namespace a {
   exception E;
   decorator fn ignoreE(): catches E ignores;

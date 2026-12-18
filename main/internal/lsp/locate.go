@@ -10,26 +10,22 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// declEntry は宣言（とその中身）の名前のトークンの位置。宣言の名前の上でのホバーと、名前空間のブロックの位置に使う。
-// sema の Ref は参照の側だけを持つ（main/docs/packages.md「`main/internal/sema`」）ので、宣言の側は構文木から引く。
+// declEntry は宣言側の名前トークン位置。sema.Ref は参照側しか持たないため構文木から引く。
 type declEntry struct {
-	// span は名前のトークン。
-	span source.Span
-	// target は sema.Ref と同じ形の解決先（Span は span）。
+	span   source.Span
 	target sema.Target
 }
 
-// fileAST は FileID の構文木。解析ごとに一度だけ構文解析し直す（Project は構文木を持たない）。
+// fileAST は FileID の構文木を解析ごとにキャッシュする（Project は構文木を保持しないため）。
 func (s *server) fileAST(id source.FileID) *ast.File {
 	if f, ok := s.asts[id]; ok {
 		return f
 	}
-	f, _ := syntax.Parse(s.proj.Files, id) // 診断は Project.Diags に出ている
+	f, _ := syntax.Parse(s.proj.Files, id)
 	s.asts[id] = f
 	return f
 }
 
-// declIndex は FileID の宣言の名前の索引。
 func (s *server) declIndex(id source.FileID) []declEntry {
 	if e, ok := s.declIdx[id]; ok {
 		return e
@@ -39,9 +35,7 @@ func (s *server) declIndex(id source.FileID) []declEntry {
 		t.Span = span
 		entries = append(entries, declEntry{span: span, target: t})
 	}
-	// docTags はドキュメンテーションコメントの @param / @throws / @see の名前（main/spec/lsp.hozo の Requirement.Definition の表）を
-	// 取り置く。sema の Ref には入らない（docs.go は resolveName で解決し、Ref を残さない）ので、ここで構文木と IR から
-	// 引く。@throws / @see の解決は宣言の索引が要るので、索引を納めた後に docRefIndex が行う。
+	// DocComment のタグは sema.Ref に残らないためここで収集し、@throws / @see は索引構築後に解決する。
 	var tags []pendingTag
 	docTags := func(doc *ast.DocComment, ns, owner string, params map[string]source.Span, paramKind sema.TargetKind) {
 		if doc == nil {
@@ -59,8 +53,6 @@ func (s *server) declIndex(id source.FileID) []declEntry {
 			}
 		}
 	}
-	// declWithParams は引数を持つ宣言（exception、effect、read）の名前と引数の名前。引数は op の引数と同じ種類の
-	// 解決先（sema.TargetOpParam。Decl は持ち主の宣言の FQN）にし、@param の名前もそこへ結ぶ。
 	declWithParams := func(ns string, name ast.Ident, ps []*ast.OpParam, doc *ast.DocComment) {
 		fqn := joinNS(ns, name.Name)
 		add(name.Span, sema.Target{Kind: sema.TargetDecl, Decl: fqn})
@@ -80,7 +72,6 @@ func (s *server) declIndex(id source.FileID) []declEntry {
 			switch d := d.(type) {
 			case *ast.NamespaceDecl:
 				fqn := joinNS(ns, d.Name.String())
-				// 各セグメントは、そこまでの名前空間
 				prefix := ns
 				for _, seg := range d.Name.Segments {
 					prefix = joinNS(prefix, seg.Name)
@@ -88,7 +79,7 @@ func (s *server) declIndex(id source.FileID) []declEntry {
 				}
 				walk(d.Decls, fqn)
 			case *ast.BindDecl:
-				// bind は宣言ではない（名前は状態への参照で、Refs にある）
+				// bind の名前は状態参照であり sema.Refs に含まれる。
 			case *ast.ModelDecl:
 				docTags(d.Doc, ns, "", nil, sema.TargetDecl)
 				fqn := joinNS(ns, d.Name.Name)
@@ -109,7 +100,6 @@ func (s *server) declIndex(id source.FileID) []declEntry {
 					if m.Arm != nil {
 						add(m.Arm.Span, sema.Target{Kind: sema.TargetArm, Decl: fqn, Name: m.Arm.Name})
 						if m.Type != nil && m.Type.Body != nil {
-							// その場で書いた model のフィールド（plugins/language/docs/ir.md「正規化」: <ユニオン>.<アーム> の Model）
 							inline := fqn + "." + m.Arm.Name
 							for _, f := range m.Type.Body.Fields {
 								add(f.Name.Span, sema.Target{Kind: sema.TargetField, Decl: inline, Name: f.Name.Name})
@@ -142,7 +132,7 @@ func (s *server) declIndex(id source.FileID) []declEntry {
 					params[p.Name.Name] = p.Name.Span
 				}
 				if wp := d.Wrapped; wp != nil {
-					// 包んだ関数の引数（main/docs/grammar.md「デコレータの本体」）。@param では、指せない（付ける側が書く引数では、ない）
+					// 包んだ関数の引数は適用側が書く引数ではないため @param の解決対象には入れない。
 					add(wp.Name.Span, sema.Target{Kind: sema.TargetDecoratorParam, Decl: fqn, Name: wp.Name.Name})
 				}
 				docTags(d.Doc, ns, fqn, params, sema.TargetDecoratorParam)
@@ -195,7 +185,6 @@ func (s *server) declIndex(id source.FileID) []declEntry {
 	return entries
 }
 
-// pendingTag は docRefIndex が解決するドキュメンテーションコメントのタグ。target があれば解決済み（@param）。
 type pendingTag struct {
 	span   source.Span
 	target *sema.Target
@@ -203,7 +192,6 @@ type pendingTag struct {
 	name   string
 }
 
-// docRefIndex は FileID のドキュメンテーションコメントの @param / @throws / @see の名前から解決先への対応。
 func (s *server) docRefIndex(id source.FileID) []declEntry {
 	if e, ok := s.docRefIdx[id]; ok {
 		return e
@@ -223,7 +211,6 @@ func (s *server) docRefIndex(id source.FileID) []declEntry {
 	return entries
 }
 
-// joinNS は名前空間の FQN に名前をつなぐ。グローバル（""）ならそのまま。
 func joinNS(ns, name string) string {
 	if ns == "" {
 		return name
@@ -231,20 +218,19 @@ func joinNS(ns, name string) string {
 	return ns + "." + name
 }
 
-// contains は off が範囲の中か。終わりの位置（トークンの直後）も含める（カーソルは文字の間にあるため）。
+// contains は off が範囲内かを返す。カーソルは文字間にあるため End も含める。
 func contains(sp source.Span, off source.Offset) bool {
 	return sp.Start <= off && off <= sp.End
 }
 
-// targetAt はカーソル位置のトークンの解決先。参照（sema の Ref。main/spec/lsp.hozo の Requirement.Definition）を先に、
-// 次にドキュメンテーションコメントのタグ（docRefIndex）、なければ宣言の名前（declIndex）を見る。同じ位置に複数あれば最も短い範囲のもの。
+// targetAt はカーソル位置の解決先を参照 → Doc タグ → 宣言名の優先順で探し、同一階層では範囲内・最短範囲を優先する。
 func (s *server) targetAt(id source.FileID, off source.Offset) (sema.Target, source.Span, bool) {
 	var best *sema.Ref
 	consider := func(r sema.Ref) {
 		if r.Span.File != id || !contains(r.Span, off) {
 			return
 		}
-		// 終わりの位置だけで触れているものより、中にあるものを優先
+		// 末尾境界だけで触れているものより、内部にあるものを優先する。
 		if best != nil {
 			bestInside := off < best.Span.End
 			inside := off < r.Span.End
@@ -279,8 +265,6 @@ func (s *server) targetAt(id source.FileID, off source.Offset) (sema.Target, sou
 	return best.Target, best.Span, true
 }
 
-// namespaceAt はカーソルを囲む名前空間の FQN（ホバーの「見ている名前空間」。main/spec/lsp.hozo の Requirement.Hover）。
-// 名前空間の外ならグローバル（""）。
 func (s *server) namespaceAt(id source.FileID, off source.Offset) string {
 	var find func(decls []ast.Decl, ns string) string
 	find = func(decls []ast.Decl, ns string) string {
@@ -298,9 +282,7 @@ func (s *server) namespaceAt(id source.FileID, off source.Offset) string {
 	return find(f.Decls, "")
 }
 
-// namespaceBlock は名前空間 fqn の最初のブロックの名前の位置（main/spec/lsp.hozo の Requirement.Definition の
-// 「名前空間なら、その名前空間の最初のブロックの名前」）。ファイルの順（plugins/language/docs/ir.md「原則」）に探す。
-// `namespace a.b { }` は a と a.b のどちらのブロックでもあり、a なら a のセグメントを返す。
+// namespaceBlock は名前空間 fqn の最初の宣言セグメント位置を返す。
 func (s *server) namespaceBlock(fqn string) (source.Span, bool) {
 	var find func(decls []ast.Decl, ns string) (source.Span, bool)
 	find = func(decls []ast.Decl, ns string) (source.Span, bool) {
@@ -337,7 +319,6 @@ func (s *server) namespaceBlock(fqn string) (source.Span, bool) {
 	return source.Span{}, false
 }
 
-// namespaceIndex は宣言の FQN → 宣言した名前空間の FQN（ホバーの修飾に使う）。
 func namespaceIndex(res *sema.Result) map[string]string {
 	idx := map[string]string{}
 	if res == nil || res.Program == nil {
@@ -354,9 +335,7 @@ func namespaceIndex(res *sema.Result) map[string]string {
 	return idx
 }
 
-// resolveDocName はドキュメンテーションコメントの @throws / @see の名前を、名前空間 ns から見て宣言の FQN と
-// 名前の位置にする。修飾なしなら ns の宣言、次にグローバル（main/docs/resolve.md「手続き」の 1.5 / 1.6）。修飾ありなら
-// FQN そのもの、次に ns の下。
+// resolveDocName は @throws / @see の名前を名前空間 ns から解決する（修飾なしは ns → グローバル、修飾ありは FQN → ns 配下）。
 func (s *server) resolveDocName(ns, name string) (string, source.Span, bool) {
 	candidates := []string{joinNS(ns, name), name}
 	if strings.Contains(name, ".") {
@@ -373,8 +352,7 @@ func (s *server) resolveDocName(ns, name string) (string, source.Span, bool) {
 	return "", source.Span{}, false
 }
 
-// declSpan は宣言 fqn の名前のトークンの位置。IR の Span（行・列）ではなくバイトの範囲が要るので、
-// 宣言のあるファイルの索引（declIndex）から引く。
+// declSpan は宣言 fqn の名前トークンのバイト範囲を返す（IR の行・列ではなくバイト範囲が必要なため declIndex から引く）。
 func (s *server) declSpan(fqn string) (source.Span, bool) {
 	d := s.proj.Sema.Program.Lookup(fqn)
 	if d == nil {

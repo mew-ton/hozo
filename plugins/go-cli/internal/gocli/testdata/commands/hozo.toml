@@ -1,4 +1,4 @@
-# plugins/go-cli の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ1、Requirement.GOCLI_REQ2、Requirement.GOCLI_REQ3、Requirement.GOCLI_REQ4、Requirement.GOCLI_REQ5 の各行。
+# plugins/go-cli の単体テストの入力（CONTRIBUTING.md「単体テスト」）: plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ1、Requirement.GOCLI_REQ2、Requirement.GOCLI_REQ3、Requirement.GOCLI_REQ4、Requirement.GOCLI_REQ5 の各行。
 
 [options.go]
 module = "example.com/app"
@@ -17,7 +17,7 @@ namespace   = "demo"
 transpilers = ["go", "go-valid", "go-cli"]
 out         = "gen/demo"
 
-# 3: tool の op が投げる例外の型の置き場（main/docs/config.md「型の置き場」）
+# 3: tool の op が投げる例外の型の置き場（main/spec/config.hozo「型の置き場」）
 [[emit]]
 namespace   = "fail"
 transpilers = ["go"]

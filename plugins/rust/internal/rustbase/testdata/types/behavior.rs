@@ -107,7 +107,7 @@ fn datetime_fractions_have_at_most_nine_digits() {
     }
 }
 
-// 約束 Base.JSON の datetime の行（決定 LANG_ADR161）: RFC 3339 でない形と、小文字の t、z、秒の 60 は、読めない値。
+// 約束 Base.JSON の datetime の行（決定 LANG_ADR80）: RFC 3339 でない形と、小文字の t、z、秒の 60 は、読めない値。
 // plugins/go の入力 json の behavior_test.go の TestDatetimeForm と、同じ値
 #[test]
 fn datetime_outside_the_form_is_unreadable() {
@@ -125,7 +125,7 @@ fn datetime_outside_the_form_is_unreadable() {
     }
 }
 
-// 約束 Base.JSON の float の行（決定 LANG_ADR159）。plugins/go の入力 json の behavior_test.go の TestNonFiniteFloats と、同じ値
+// 約束 Base.JSON の float の行（決定 LANG_ADR80）。plugins/go の入力 json の behavior_test.go の TestNonFiniteFloats と、同じ値
 #[test]
 fn non_finite_floats_cannot_be_written() {
     for f in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
@@ -140,7 +140,7 @@ fn non_finite_floats_cannot_be_written() {
     }
 }
 
-// 約束 Base.JSON の int と duration の行（決定 LANG_ADR158）。plugins/go の入力 json の behavior_test.go の TestIntegers と、同じ値
+// 約束 Base.JSON の int と duration の行（決定 LANG_ADR80）。plugins/go の入力 json の behavior_test.go の TestIntegers と、同じ値
 #[test]
 fn integers_read_only_the_integer_form() {
     let with = |value: &str| {
@@ -173,7 +173,7 @@ fn integers_read_only_the_integer_form() {
 }
 
 // unknown の中の数は、読んで書いても、字の並びが変わらない。変わってよいのは、指数の書き方（E と e、指数の前の +）だけ
-// （決定 LANG_ADR157）。plugins/go の入力 json の behavior_test.go の TestUnknownNumbers と、同じ値
+// （決定 LANG_ADR80）。plugins/go の入力 json の behavior_test.go の TestUnknownNumbers と、同じ値
 #[test]
 fn unknown_numbers_keep_their_digits() {
     let exponent = |s: &str| s.replace('E', "e").replace("e+", "e");

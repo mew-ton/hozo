@@ -1,0 +1,3 @@
+[hozo]
+sources  = ["b.hozo"]
+projects = [".."]

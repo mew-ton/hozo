@@ -17,7 +17,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/rust/rusttest"
 )
 
-// このファイルは、統合テストの入力と、ゴールデンの比べ方（docs/testing.md「プラグインの統合テスト」の `plugins/rust-design`）。形は、rust-valid の
+// このファイルは、統合テストの入力と、ゴールデンの比べ方（CONTRIBUTING.md「プラグインの統合テスト」の `plugins/rust-design`）。形は、rust-valid の
 // テスト（plugins/rust-valid/internal/rustvalid/fixtures_test.go）と同じで、応答の warning も集める。
 //
 // 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。このパッケージは、.hozo を自分では解析しない: 本体の、テストの補助
@@ -63,7 +63,7 @@ func loadViews(t *testing.T, name string) []*ir.View {
 	return hozotest.Views(t, filepath.Join("testdata", name), hozotest.Options{PluginDirs: []string{filepath.Join(repoRoot(t), "plugins")}})
 }
 
-// request は、hozoc がトランスパイラ transpiler に送る emit の要求（plugins/language/docs/plugin-protocol.md「emit」）。
+// request は、hozoc がトランスパイラ transpiler に送る emit の要求（plugins/language/spec/plugin-protocol.hozo「emit」）。
 func request(view *ir.View, transpiler string) *sdk.TranspileRequest {
 	return &sdk.TranspileRequest{Protocol: ir.Version, Transpiler: transpiler, View: view}
 }

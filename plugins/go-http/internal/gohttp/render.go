@@ -11,29 +11,19 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは http.go のテキスト（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）、Requirement.GOHTTP_REQ2（出力）の「入力の読み方」、Requirement.GOHTTP_REQ2（出力）の「補助」）。検査（emit.go、inputs.go）を通った入力だけを
-// 描く。期待する出力の実物は、サンプル tests/samples/shop-server/ の gen/go/server/http.go。
-//
-// 経路ごと、フィールドごとに出す行は、デコレータの引数（と、フィールドの名前）だけから作る: ここでは、フィールドの型も、戻り値の型も、
-// 例外の引数（数も、名前も、型も）も、入力が Validate を持つかも、見ない（plugins/language/docs/requirements.md「出力を推論しない」）。見るのは、呼ぶ相手の、基底の
-// メソッドの形（引数と戻り値を持つか）だけ（「出力」のハンドラの中の 4）。
+// 入口パッケージの http.go を生成する（型・例外引数に依存せずデコレータ引数と基底メソッド有無のみから出力: GOHTTP_REQ2）。
 
-// runtimePath は、生成したコードが import する runtime パッケージ（*runtime.ValidationError、runtime.Exception。
-// plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6、パッケージ runtime の説明（plugins/go/runtime/doc.go））。
 const runtimePath = "github.com/mew-ton/hozo/plugins/go/runtime"
 
-// file は、描いている途中の http.go。
 type file struct {
-	g  *generator
-	im *golang.Imports
-	// reserved は、このファイルが import するパッケージの名前（一度目に描いて決めたもの）。局所の名前が避ける。
+	g        *generator
+	im       *golang.Imports
 	reserved map[string]bool
-	// renamed は、補助が決まった名前で書くパッケージ（helperPackages）が、別の名前で import されたもの（あれば、生成器の不具合）。
+	// renamed は固定名パッケージが別名化された際の記録（生成器不具合検出用）。
 	renamed []string
 }
 
-// local は、関数の中の局所の名前。このファイルが import するパッケージの名前と当たれば、当たらなくなるまで末尾に _ を足す
-// （plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）。plugins/go/spec/go.hozo の Requirement.GO_REQ3 の「局所の名前」と同じ扱い）。
+// local は import パッケージ名と衝突しない局所変数名を返す（GO_REQ3）。
 func (f *file) local(name string) string {
 	for f.reserved[name] {
 		name += "_"
@@ -41,7 +31,6 @@ func (f *file) local(name string) string {
 	return name
 }
 
-// use は、補助が決まった名前で書くパッケージ path を import に足し、その名前を返す。
 func (f *file) use(path string) string {
 	want := helperPackages[path]
 	if got := f.im.Add(path, want); got != want {
@@ -50,11 +39,9 @@ func (f *file) use(path string) string {
 	return want
 }
 
-// http は net/http のパッケージの名前。
 func (f *file) http() string { return f.use("net/http") }
 
-// render は http.go の全体を作り、go/format で整形する。import の名前を文書の決まりの順で決めるために、二度描く
-// （plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の「import の名前」。基底と同じ手順）。
+// render は 2 パスで import 別名を正規化してから http.go を生成・整形する（GO_REQ2）。
 func (g *generator) render(routes []route) (string, error) {
 	first := &file{g: g, im: golang.NewImports(g.view, g.layout, false)}
 	first.draw(routes)
@@ -76,7 +63,6 @@ func (g *generator) render(routes []route) (string, error) {
 	return string(src), nil
 }
 
-// draw は、ファイルのテキスト（整形前）を作る: ヘッダ、package 節、import、NewHandler、補助。
 func (f *file) draw(routes []route) string {
 	handler := f.handler(routes)
 	helpers := f.helpers(routes)
@@ -90,8 +76,7 @@ func (f *file) draw(routes []route) string {
 	return b.String()
 }
 
-// pattern は、経路 r の http.ServeMux のパターン: `<メソッド> <パス>`。`/` で終わるパスは、ServeMux ではその下のすべてのパスに
-// 合うので、そのパスだけに合うように `{$}` を足す（パスは、決まった文字列。plugins/go-http/docs/plugin-go-http.md「対象」）。
+// pattern は http.ServeMux パターンを返す（`/` 終端は部分木一致を防ぐため `{$}` を付与）。
 func pattern(r *route) string {
 	p := r.method + " " + r.path
 	if strings.HasSuffix(r.path, "/") {
@@ -100,17 +85,15 @@ func pattern(r *route) string {
 	return p
 }
 
-// locals は、NewHandler とハンドラの中の局所の名前（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力））。
 type locals struct {
 	ops, opts, o, mux, w, r, in, req, out, err string
 }
 
-// handler は NewHandler（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力））: コメント（経路の一覧）と、経路ごとの mux.HandleFunc。
+// handler は NewHandler / HandlerOption / WithInternalError を生成する（GOHTTP_REQ2）。
 func (f *file) handler(routes []route) string {
 	l := locals{ops: f.local("ops"), opts: f.local("opts"), o: f.local("o"), mux: f.local("mux"), w: f.local("w"), r: f.local("r"),
 		in: f.local("in"), req: f.local("req"), out: f.local("out"), err: f.local("err")}
 	var b strings.Builder
-	// 設定（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力））: HandlerOption と WithInternalError。中身は、出力によらない（net/http の名前だけ）
 	fmt.Fprintf(&b, "// %s は、%s の設定。\ntype %s func(*httpOptions)\n\n", optionName, handlerName, optionName)
 	fmt.Fprintf(&b, "// %s は、ハンドラが 500（{\"error\":\"internal\"}）を返す前に、f を、その要求と、op が返したエラーで呼ぶ。\n", internalName)
 	b.WriteString("// 応答は変えない（エラーの中身は、応答に出さない）。記録や通知は、f が決める。\n")
@@ -141,21 +124,17 @@ func (f *file) handler(routes []route) string {
 	return b.String()
 }
 
-// route は、経路一つのハンドラの中（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の 1〜5）。1、2、3、5 の行は、入力の model の宣言と、フィールドの
-// 型と、戻り値の型によらず、同じ形。4 だけが、呼ぶ相手の、基底のメソッドの形（引数と戻り値を持つか）を写した二つの形を持つ。
+// route は 1 経路のハンドラ本体を生成する（GOHTTP_REQ2）。
 func (f *file) route(r *route, l *locals) string {
 	var b strings.Builder
 	if r.model != nil {
-		// 1: 入力を置く。どのフィールドも零値で始まる
 		ns := f.g.declNS[r.model.Name]
 		fmt.Fprintf(&b, "var %s %s%s\n", l.in, f.im.Qualifier(ns), golang.TypeName(r.model.Name, ns))
-		// 2: 入力を読む。フィールドの順に、フィールドごとに一行
 		fmt.Fprintf(&b, "%s := httpRequest{r: %s}\n", l.req, l.r)
 		for i := range r.inputs {
 			b.WriteString(f.read(&r.inputs[i], l))
 		}
 		fmt.Fprintf(&b, "if !%s.ok(%s) {\nreturn\n}\n", l.req, l.w)
-		// 3: 制約の検査。入力が Validate を持つかどうかは、補助が実行時に見る
 		if f.g.opts.Validate {
 			fmt.Fprintf(&b, "if !httpValidate(%s, %s, %s, %s", l.w, l.r, l.o, l.in)
 			for i := range r.inputs {
@@ -164,7 +143,6 @@ func (f *file) route(r *route, l *locals) string {
 			b.WriteString(") {\nreturn\n}\n")
 		}
 	}
-	// 4: op を呼ぶ。行の形は、基底のメソッドの形（plugins/go/golang の Signature: 引数と戻り値を持つか）の写しで、振る舞いを運ばない
 	call := fmt.Sprintf("%s.%s(%s.Context()", l.ops, golang.MethodName(r.op.Name), l.r)
 	if r.model != nil {
 		call += ", " + l.in
@@ -178,14 +156,11 @@ func (f *file) route(r *route, l *locals) string {
 	} else {
 		fmt.Fprintf(&b, "if %s := %s; %s != nil {\n%s}\n", l.err, call, l.err, fail)
 	}
-	// 5: 成功を返す。ステータスも、本文も、ここには書かない（補助が、実行時に、渡された値で決める）
 	fmt.Fprintf(&b, "httpWriteResult(%s, %s)\n", l.w, result)
 	return b.String()
 }
 
-// read は、入力のフィールド一つを読む一行（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の「入力の読み方」の二つの表）。デコレータと、その引数（か、
-// フィールドの名前）だけで決まる: メソッドはデコレータの名前、項目の形は最初の引数に項目の名前、@http.required と @http.default は
-// 最後の引数。フィールドの型で変わるものは、何も足さない。
+// read は入力フィールド 1 件の読み取り呼び出しを生成する。
 func (f *file) read(x *input, l *locals) string {
 	method := strings.TrimPrefix(x.decorator, "http.")
 	var args []string
@@ -202,8 +177,7 @@ func (f *file) read(x *input, l *locals) string {
 	return fmt.Sprintf("%s.%s(%s)\n", l.req, method, strings.Join(args, ", "))
 }
 
-// literal は、@http.default のリテラルの、Go での書き方（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の表の literal の行。基底と同じ）。
-// Duration は time.Duration(<ナノ秒>)。フィールドの型への変換は書かない（補助が、実行時に、読む先の型に変える）。
+// literal は @http.default の Go リテラル表記を返す（型変換は実行時補助が行う）。
 func (f *file) literal(lit ir.Literal) string {
 	if _, ok := lit.(ir.DurationLiteral); ok {
 		return f.im.Add("time", "time") + ".Duration(" + literalBody(lit) + ")"
@@ -211,10 +185,8 @@ func (f *file) literal(lit ir.Literal) string {
 	return literalBody(lit)
 }
 
-// helpers は、NewHandler の後ろの補助（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の「補助」）: 使うものだけを、決まった順で出す。どれを使うかは、経路の
-// 入力のデコレータと、単位のオプションだけで決まる。
+// helpers は使用されたランタイム補助を固定順で出力する（GOHTTP_REQ2）。
 func (f *file) helpers(routes []route) string {
-	// ハンドラが呼ぶ httpRequest のメソッド
 	var input, header, query, body, headerObj, queryObj, bodyObj bool
 	for i := range routes {
 		input = input || routes[i].model != nil
@@ -235,7 +207,7 @@ func (f *file) helpers(routes []route) string {
 			}
 		}
 	}
-	// 全体の形は、項目の形のメソッドで、項目を一つずつ読む
+	// 全体形は内部で項目形メソッドを使って各フィールドを読む
 	header, query = header || headerObj, query || queryObj
 	text := header || query
 	missing := text || body
@@ -282,11 +254,7 @@ func (f *file) helpers(routes []route) string {
 	return strings.TrimSuffix(b.String(), "\n")
 }
 
-// writeError は補助 httpWriteError（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の「補助」）: @http.status を持つ例外を、最初に現れた順に、例外ごとに一行
-// `case httpThrown[<例外の型>](w, err, <code>):`。引数を持つ例外も、持たない例外も、同じ形で、引数の数と型は、行を変えない
-// （例外の値をどう応答にするかは、補助 httpThrown が、実行時に見る）。
-// 一つもなければ、switch を書かず、いつも 500（補助 httpInternal）。引数の名前（w、r、err、o）は、例外の名前空間のパッケージの名前と
-// 当たれば、末尾に _ を足す。
+// writeError は httpWriteError を生成する（@http.status 例外がなければ switch なしの 500 返却）。
 func (f *file) writeError(statuses []status) string {
 	w, r, err, o := f.local("w"), f.local("r"), f.local("err"), f.local("o")
 	var b strings.Builder

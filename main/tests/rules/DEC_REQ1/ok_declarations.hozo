@@ -1,4 +1,4 @@
-// DEC_REQ1 に当たらない（main/docs/check.md「デコレータ」、main/docs/grammar.md「decorator の宣言」、決定 D476）:
+// DEC_REQ1 に当たらない（main/spec/check.hozo「デコレータ」、main/spec/grammar.hozo「decorator の宣言」、決定 D476）:
 // 付ける先に union / classify / decorator を書いたデコレータは、それぞれの宣言に付けられる。
 // デコレータの宣言に付けた印は、その宣言に付くだけ。自分の宣言に付ける、互いの宣言に付ける、も書ける。
 namespace a {

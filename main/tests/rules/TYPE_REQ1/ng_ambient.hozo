@@ -1,0 +1,9 @@
+// TYPE_REQ1（main/spec/types.hozo「型の種類」の「ambient の型」）: ambient の型の位置に、リテラルと核の型の値は渡せない（ambient の型も scalar）
+namespace a {
+  ambient scalar Element;
+  fn take(element: Element): void;
+  fn f(text: string): void {
+    take("<a>");                       // ERROR: TYPE_REQ1
+    take(text);                        // ERROR: TYPE_REQ1
+  }
+}

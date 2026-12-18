@@ -78,7 +78,7 @@ namespace payment {
    *   recordSettled          : Held, Prepaid -> Settled
    *   recordReleased         : Held -> Released
    */
-  classify Standing of Payment {
+  export classify Standing of Payment {
     /** 支払いの画面を開いた。客は、まだ同意していない */
     Pending;
     /** 客が同意して、枠を確保した。請求は、まだ確定していない */
@@ -298,7 +298,7 @@ namespace payment {
    */
   fn markSecured(payment: Payment on Standing.Pending, event: psp.Event on psp.Meaning.Secured, now: datetime): type.OrderId {
     // 請求のしかたは、別の名前で分ける: match の対象は、アームの中で、その分類のケースに絞り込んだ型になり、
-    // Standing.Pending の絞り込みを、持たなくなる（main/docs/types.md「アームの中の対象の型」）
+    // Standing.Pending の絞り込みを、持たなくなる（main/spec/types.hozo「アームの中の対象の型」）
     val billed = payment;
     match (billed by Billing) {
       Deferred  => holdSecured(payment, event.holdExpiresAt, now);

@@ -12,11 +12,12 @@ import (
 	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
-// LeavesFake は、人が実装する葉の op（split.Leaves）のにせもの。葉ごとに、フィールド一つ。
-// 言われていない葉は、本物（NewOps に渡したもの）を呼ぶ。
+// LeavesFake は、人が実装する op（split.Leaves）のにせもの。op ごとに、フィールド一つ。
+// 言われていない op は、本物（NewOps に渡したもの）を呼ぶ。
 type LeavesFake struct {
 	Pick runtime.Fake[struct{ Job ops2.Job }, ptr2.Ref]
 	Keep runtime.FakeVoid[struct{ Target *ptr2.Target }]
+	Redo runtime.Fake[struct{ Job ops2.Job }, ops2.Job]
 }
 
 // leavesFake は、LeavesFake を、split.Leaves にする。
@@ -33,6 +34,10 @@ func (o leavesFake) Pick(ctx context.Context, job ops2.Job) (ptr2.Ref, error) {
 
 func (o leavesFake) Keep(ctx context.Context, target *ptr2.Target) error {
 	return o.f.Keep.Call(struct{ Target *ptr2.Target }{target}, func() error { return o.impl.Keep(ctx, target) })
+}
+
+func (o leavesFake) Redo(ctx context.Context, calls split.RedoCalls, job ops2.Job) (ops2.Job, error) {
+	return o.f.Redo.Call(struct{ Job ops2.Job }{job}, func() (ops2.Job, error) { return o.impl.Redo(ctx, calls, job) })
 }
 
 // TargetStateFake は、状態 split.target の単位（split.TargetState）のにせもの。メソッドごとに、フィールド一つ。
@@ -57,7 +62,7 @@ func (o targetStateFake) Get(ctx context.Context) (*ptr2.Target, error) {
 
 // Fakes は、名前空間 split の、テストの中の組み立て（NewOps）に使う、にせもの。フィールドは、New の引数の順。零値のまま、使える。
 type Fakes struct {
-	// Leaves は、葉のにせもの。言われていない葉は、本物を呼ぶ。
+	// Leaves は、人が実装する op のにせもの。言われていない op は、本物を呼ぶ。
 	Leaves LeavesFake
 	// Target は、状態 split.target の単位のにせもの。
 	Target TargetStateFake

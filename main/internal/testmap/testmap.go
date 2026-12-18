@@ -1,8 +1,4 @@
-// Package testmap は、テストの対応表（plugins/language/docs/plugin-protocol.md「テストの対応表」）の形の確かめと、カバレッジの
-// 「実行された行」との突き合わせ（main/spec/cli.hozo の confirmTests の手順の 2 と 5）。
-//
-// 言語も、カバレッジの形も、知らない: 対応表は、トランスパイラが emit の応答に足したファイルで、実行された行は、基底の
-// プラグインが direction "coverage" で返したもの。診断は作らない（main/internal/app が、結果から作る）。
+// Package testmap はテスト対応表（hozo-tests.<transpiler>.json）の構文検証と実行行カバレッジの突き合わせを担う。
 package testmap
 
 import (
@@ -17,17 +13,13 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// IsMap は、パス path のファイルの名前が、対応表のもの（hozo-tests.<…>.json）か。
+// IsMap は path がテスト対応表ファイル名（hozo-tests.<…>.json）かを返す。
 func IsMap(path string) bool {
 	_, ok := sdk.TestMapTranspiler(path)
 	return ok
 }
 
-// Parse は、emit の応答のファイル file を、トランスパイラ transpiler の対応表として読む。files は、同じ応答の files の
-// path の集まり。約束の形（plugins/language/docs/plugin-protocol.md「テストの対応表」）でなければ error（PLG_REQ3 の文面。ID は付けない）:
-// 名前のトランスパイラが違う、JSON のオブジェクトでない、tests が配列でない、要素に name / file / lines のどれかがない、
-// 型が違う、lines が行の範囲（start と end。1 以上の整数で、始まり ≦ 終わり）でない、name が空か重なる、file が files にない。
-// 知らない項目は、読まない。
+// Parse はテスト対応表 JSON を検証して読み込む（規約違反時は PLG_REQ3 用の理由を返す。未知キーは無視）。
 func Parse(file protocol.File, transpiler string, files map[string]bool) (*protocol.TestMap, error) {
 	if name, _ := sdk.TestMapTranspiler(file.Path); name != transpiler {
 		return nil, fmt.Errorf("対応表の名前のトランスパイラ %q が、起動したトランスパイラ %q でない", name, transpiler)
@@ -91,8 +83,6 @@ func Parse(file protocol.File, transpiler string, files map[string]bool) (*proto
 
 func isNull(raw []byte) bool { return bytes.Equal(bytes.TrimSpace(raw), []byte("null")) }
 
-// lineRange は raw を、行の範囲（{ "start": 始まり, "end": 終わり }。どちらも 1 以上の整数で、始まり ≦ 終わり）として読む。
-// 文字列に書いた数（"1"）は、整数ではない。知らない項目は、読まない。
 func lineRange(raw json.RawMessage) (protocol.LineRange, bool) {
 	var obj map[string]json.RawMessage
 	if json.Unmarshal(raw, &obj) != nil || obj == nil {
@@ -106,30 +96,24 @@ func lineRange(raw json.RawMessage) (protocol.LineRange, bool) {
 	return protocol.LineRange{Start: int64(int(start)), End: int64(int(end))}, true
 }
 
-// Test は、求めるテスト一つ: どのトランスパイラの対応表の、どのテストか。
+// Test は求めるテスト 1 件と出力元トランスパイラ名の組。
 type Test struct {
 	Transpiler string
 	protocol.RequiredTest
 }
 
-// Label は、テストを名指す文字列 `<トランスパイラの名前>: <テストの名前>`（main/spec/cli.hozo の confirmTests）。
 func (t Test) Label() string { return t.Transpiler + ": " + t.Name }
 
-// Status は、求めるテスト一つの、突き合わせの結果。
+// Status はカバレッジとの突き合わせ結果。
 type Status int
 
 const (
-	// Ran は、走った: そのファイルの実行された行の範囲のどれかが、テストの行の範囲と、一行でも重なる。
 	Ran Status = iota
-	// NotRun は、カバレッジがそのファイルを測っているが、テストの行の範囲と重なる、実行された行がない。
 	NotRun
-	// Unmeasured は、カバレッジが、そのファイルを測っていない（実行された行の一覧に、そのファイルがない）。
 	Unmeasured
 )
 
-// Match は、求めるテスト tests を、実行された行 covered と突き合わせる（main/spec/cli.hozo の confirmTests の手順の 5）。戻り値は tests と
-// 同じ長さ、同じ順。covered に、どのテストのものでもないファイルがあっても、何も言わない。同じ path が二度あれば、
-// 行の範囲を合わせて見る。
+// Match は tests の各項目を covered と突き合わせ、同じ順序の Status 列を返す。
 func Match(tests []Test, covered []protocol.CoveredFile) []Status {
 	lines := map[string][]protocol.LineRange{}
 	measured := map[string]bool{}
@@ -151,7 +135,6 @@ func Match(tests []Test, covered []protocol.CoveredFile) []Status {
 	return out
 }
 
-// overlaps は、ranges のどれかが、範囲 r と、一行でも重なるか。
 func overlaps(ranges []protocol.LineRange, r protocol.LineRange) bool {
 	for _, x := range ranges {
 		if int(x.Start) <= int(r.End) && int(r.Start) <= int(x.End) {

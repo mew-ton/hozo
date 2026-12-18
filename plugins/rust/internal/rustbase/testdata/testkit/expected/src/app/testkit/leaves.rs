@@ -2,7 +2,7 @@
 
 #![allow(dead_code)]
 
-/// CheckPasswordCases は、葉 app.checkPassword の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// CheckPasswordCases は、op app.checkPassword の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait CheckPasswordCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> CheckPasswordCase;
@@ -14,55 +14,55 @@ pub trait CheckPasswordCases {
     fn t_busy(&self) -> CheckPasswordCase;
 }
 
-/// CheckPasswordCase は、葉 app.checkPassword の、ケース一つ: 渡す引数と、足りない確かめ。
+/// CheckPasswordCase は、op app.checkPassword の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct CheckPasswordCase {
     pub name: String,
     pub password: crate::app::Password,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<(), hozo_runtime::Error>)>>,
 }
 
-/// PriceCases は、葉 app.price の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// PriceCases は、op app.price の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait PriceCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> PriceCase;
 }
 
-/// PriceCase は、葉 app.price の、ケース一つ: 渡す引数と、足りない確かめ。
+/// PriceCase は、op app.price の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct PriceCase {
     pub item: crate::app::Item,
     pub then_: i64,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<i64, hozo_runtime::Error>)>>,
 }
 
-/// PickCases は、葉 app.pick の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// PickCases は、op app.pick の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait PickCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> PickCase;
 }
 
-/// PickCase は、葉 app.pick の、ケース一つ: 渡す引数と、足りない確かめ。
+/// PickCase は、op app.pick の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct PickCase {
     pub id: String,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<crate::app::Item, hozo_runtime::Error>)>>,
 }
 
-/// FindCases は、葉 app.find の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// FindCases は、op app.find の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait FindCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> FindCase;
 }
 
-/// FindCase は、葉 app.find の、ケース一つ: 渡す引数と、足りない確かめ。
+/// FindCase は、op app.find の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct FindCase {
     pub id: String,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<crate::app::Item, hozo_runtime::Error>)>>,
 }
 
-/// FetchCases は、葉 app.fetch の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// FetchCases は、op app.fetch の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait FetchCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> FetchCase;
@@ -70,14 +70,14 @@ pub trait FetchCases {
     fn down(&self) -> FetchCase;
 }
 
-/// FetchCase は、葉 app.fetch の、ケース一つ: 渡す引数と、足りない確かめ。
+/// FetchCase は、op app.fetch の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct FetchCase {
     pub id: String,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<Option<crate::app::Item>, hozo_runtime::Error>)>>,
 }
 
-/// PingCases は、葉 app.ping の、結果ごとのケース。結果の数だけ、メソッドがある。
+/// PingCases は、op app.ping の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait PingCases {
     /// ok は、正常に終わるケース。
     fn ok(&self) -> PingCase;
@@ -85,14 +85,14 @@ pub trait PingCases {
     fn cut(&self) -> PingCase;
 }
 
-/// PingCase は、葉 app.ping の、ケース一つ: 渡す引数と、足りない確かめ。
+/// PingCase は、op app.ping の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct PingCase {
     pub host: String,
-    /// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<(), hozo_runtime::Error>)>>,
 }
 
-/// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+/// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
     fn check_password(&self) -> &dyn CheckPasswordCases;
@@ -103,8 +103,8 @@ pub trait LeafCases {
     fn ping(&self) -> &dyn PingCases;
 }
 
-/// run_leaves は、葉ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
-/// ケースの名前は、<op の FQN>/<結果>。ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、then を呼ぶ。
+/// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<op の FQN>/<結果>。ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、then を呼ぶ。
 pub fn run_leaves(leaves: &dyn crate::app::Leaves, band: &dyn crate::app::BandCases, shelf: &dyn crate::app::ShelfCases, c: &dyn LeafCases) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("app.checkPassword/OK", || {

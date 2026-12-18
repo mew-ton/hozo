@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// hozocCommand は、テストが走らせる hozoc のコマンド一つ（docs/testing.md「走らせる hozoc」の表の一行。決定 REPO_ADR154）。
+// hozocCommand は、テストが走らせる hozoc のコマンド一つ（CONTRIBUTING.md「走らせる hozoc」の表の一行。決定 REPO_ADR139）。
 type hozocCommand struct {
 	name    string // コマンドの名前。ハーネスのテストの、サブテストの名前の頭
 	module  string // main パッケージのある Go のモジュール（リポジトリのルートからの相対パス）
@@ -22,17 +22,17 @@ type hozocCommand struct {
 // hozocOld は、今の実装のコマンド hozoc-old。
 var hozocOld = &hozocCommand{name: "hozoc-old", module: "main", pkg: "./cmd/hozoc-old", samples: true}
 
-// hozocCommands は、docs/testing.md「走らせる hozoc」の表のうち、当てるハーネスのあるコマンド。作り直した hozoc は、段（決定
+// hozocCommands は、CONTRIBUTING.md「走らせる hozoc」の表のうち、当てるハーネスのあるコマンド。作り直した hozoc は、段（決定
 // REPO_ADR152）が終わったら、足す（Rust なので、ビルドの仕方も、そのときに足す）。
 var hozocCommands = []*hozocCommand{hozocOld}
 
 // hozocBin は、コマンドごとのサブテストを持たないテスト（生成物の一致、プラグインの診断）が走らせる、hozoc-old の実行ファイル。このパッケージは、
 // 本体（main/）とは別の Go のモジュールで、本体の中
-// （main/internal）を import できない: 本体を使うときは、利用者と同じく、実行ファイルを通す（docs/testing.md「テストの置き場」）。
+// （main/internal）を import できない: 本体を使うときは、利用者と同じく、実行ファイルを通す（CONTRIBUTING.md「テストの置き場」）。
 var hozocBin string
 
 // TestMain は、テストの初めに、hozocCommands のコマンドを実行ファイルに、このリポジトリのプラグインを WASM に、ビルドする
-// （docs/testing.md「プラグインの WASM」）。hozoc が起動するのは WASM だけで、WASM はリポジトリに入れない。
+// （CONTRIBUTING.md「プラグインの WASM」）。hozoc が起動するのは WASM だけで、WASM はリポジトリに入れない。
 func TestMain(m *testing.M) {
 	os.Exit(run(m))
 }
@@ -77,7 +77,7 @@ func run(m *testing.M) int {
 		if _, err := os.Stat(filepath.Join(dir, "main.go")); err != nil {
 			continue // 宣言だけのプラグイン（実装がない）
 		}
-		// マニフェストの wasm は、どれも plugin.wasm（plugins/language/docs/plugin-protocol.md「マニフェスト」）
+		// マニフェストの wasm は、どれも plugin.wasm（plugins/language/spec/plugin-protocol.hozo「マニフェスト」）
 		wasm := []string{"GOOS=wasip1", "GOARCH=wasm", "CGO_ENABLED=0"}
 		if out, err := goBuild(dir, wasm, filepath.Join(dir, "plugin.wasm"), "."); err != nil {
 			fmt.Fprintf(os.Stderr, "プラグイン %s を WASM にビルドできない: %v\n%s", filepath.Base(dir), err, out)
@@ -96,7 +96,7 @@ func goBuild(dir string, env []string, out, pkg string) ([]byte, error) {
 }
 
 // hozocMainIn は、dir を作業ディレクトリ（hozo.toml を探し始める場所）にして、hozoc の実行ファイルを走らせ、終了コードを返す。
-// プラグインの探索が見る、プロジェクトの外の場所（plugins/language/docs/plugin-protocol.md「探索」の HOZO_PLUGIN_PATH とホーム）は、渡さない: 使うのは、
+// プラグインの探索が見る、プロジェクトの外の場所（plugins/language/spec/plugin-protocol.hozo「探索」の HOZO_PLUGIN_PATH とホーム）は、渡さない: 使うのは、
 // hozo.toml の plugin_dirs のプラグインだけ。
 func hozocMainIn(t *testing.T, dir string, args []string, stdout, stderr io.Writer) int {
 	t.Helper()

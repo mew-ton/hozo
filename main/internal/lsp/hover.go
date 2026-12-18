@@ -11,8 +11,6 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// hover は textDocument/hover（main/spec/lsp.hozo の Requirement.Hover）。カーソル位置のトークンの解決先について Markdown を返す。
-// 解決できなければ nil。
 func (s *server) hover(p protocol.TextDocumentPositionParams) *protocol.Hover {
 	id, ok := s.fileOf(p.TextDocument.URI)
 	if !ok {
@@ -32,16 +30,13 @@ func (s *server) hover(p protocol.TextDocumentPositionParams) *protocol.Hover {
 	return &protocol.Hover{Contents: protocol.MarkupContent{Kind: protocol.Markdown, Value: md}, Range: &rng}
 }
 
-// renderer は IR からホバーの Markdown を組み立てる。名前は viewer（見ている名前空間）から見た修飾にする
-// （main/spec/lsp.hozo の Requirement.Hover の 1: 同じ名前空間なら修飾なし）。
+// renderer は IR からホバー用 Markdown を組み立てる。名前は viewer（カーソル位置の名前空間）基準で修飾を省く。
 type renderer struct {
 	prog   *ir.Program
 	declNS map[string]string
 	viewer string
 }
 
-// hover は解決先ごとの Markdown。main/spec/lsp.hozo の Requirement.Hover の順: 1 宣言の見出し（コードブロック）、2 description.body、
-// 3 op なら throws / effects、4 デコレータの適用なら宣言の 1〜2 と固定した引数。
 func (r *renderer) hover(t sema.Target) (string, bool) {
 	var b strings.Builder
 	code := func(lines ...string) {
@@ -79,7 +74,6 @@ func (r *renderer) hover(t sema.Target) (string, bool) {
 			b.WriteString(r.signature(&d))
 		case ir.Decorator:
 			if d.Alias != nil {
-				// 4: 名前付きデコレータは、汎用デコレータの宣言の 1〜2 と固定した引数
 				if g, ok := ir.As[ir.Decorator](r.prog.Lookup(d.Alias.Target)); ok {
 					b.WriteString("\n")
 					code(r.head(*g))
@@ -143,12 +137,11 @@ func (r *renderer) hover(t sema.Target) (string, bool) {
 			}
 		}
 		if d.Body != nil {
-			// Decorator.params にない名前は、包んだ関数の引数（IR には、渡らない。main/spec/lsp.hozo の Requirement.Hover）
+			// Decorator.Params にない名前は包んだ関数の引数（IR には載らない）。
 			code(r.head(*d), "  "+t.Name+": fn")
 			return b.String(), true
 		}
 	case sema.TargetOpParam:
-		// op のほか、exception、effect、read の引数も同じ形（plugins/language/docs/ir.md の OpParam）
 		owner := r.prog.Lookup(t.Decl)
 		var params []ir.OpParam
 		switch d := owner.(type) {
@@ -205,7 +198,6 @@ func (r *renderer) hover(t sema.Target) (string, bool) {
 				}
 				code(r.head(*op), line+" of …)")
 			case ir.TryStmt:
-				// catch が受けた例外の名前（main/spec/lsp.hozo の Requirement.Definition）
 				if c.Catch.Name != t.Name {
 					return
 				}
@@ -220,7 +212,6 @@ func (r *renderer) hover(t sema.Target) (string, bool) {
 	return "", false
 }
 
-// paramDoc は @param の説明（Doc.params）を書く。
 func (r *renderer) paramDoc(b *strings.Builder, d *ir.Doc, name string) {
 	if d == nil {
 		return
@@ -234,8 +225,6 @@ func (r *renderer) paramDoc(b *strings.Builder, d *ir.Doc, name string) {
 	}
 }
 
-// signature は main/spec/lsp.hozo の Requirement.Hover の 3: Signature の throws と effects の一覧。例外ごとに、効果の状態
-// （relations）が unknown でないものを添える。続けて、reads が空でなければその一覧、純粋なら「純粋」の一行。
 func (r *renderer) signature(op *ir.Op) string {
 	var b strings.Builder
 	sig := op.Signature
@@ -292,15 +281,13 @@ func (r *renderer) signature(op *ir.Op) string {
 	return b.String()
 }
 
-// rel は FQN を見ている名前空間から見た形にする: 宣言した名前空間が viewer と同じなら修飾を落とす。
-// デコレータの引数の参照 "$param:名前" は名前だけ。
+// rel は FQN を viewer 名前空間基準の相対名に短縮する（"$param:" は引数名のみ返す）。
 func (r *renderer) rel(fqn string) string {
 	if strings.HasPrefix(fqn, "$param:") {
 		return strings.TrimPrefix(fqn, "$param:")
 	}
 	ns, ok := r.declNS[fqn]
 	if !ok {
-		// IR にない名前（解決できなかったものなど）は "." の前を名前空間とみなす
 		if i := strings.LastIndex(fqn, "."); i >= 0 {
 			ns = fqn[:i]
 		}
@@ -314,7 +301,6 @@ func (r *renderer) rel(fqn string) string {
 	return fqn
 }
 
-// head は main/spec/lsp.hozo の Requirement.Hover の 1: Hozo の構文で書いた宣言の見出し。
 func (r *renderer) head(d ir.Decl) string {
 	s := r.plainHead(d)
 	switch d := d.(type) {
@@ -332,7 +318,6 @@ func (r *renderer) head(d ir.Decl) string {
 	return s
 }
 
-// exportHead は、export の宣言の見出しの頭に、export を付ける（op と decorator は、plainHead が付ける）。
 func exportHead(exported bool, s string) string {
 	if exported {
 		return "export " + s
@@ -340,7 +325,6 @@ func exportHead(exported bool, s string) string {
 	return s
 }
 
-// plainHead は、model、scalar、union、exception、classify なら export を除いた見出し、ほかの宣言なら見出しの全部（op と decorator は、export を含む）。
 func (r *renderer) plainHead(d ir.Decl) string {
 	name := r.rel(ir.Base(d).Name)
 	switch d := d.(type) {
@@ -350,19 +334,23 @@ func (r *renderer) plainHead(d ir.Decl) string {
 			s += " extends " + r.rel(d.Extends.Base)
 		}
 		if d.Index != nil {
-			// インデックスの model は、インデックスまで出す（main/spec/lsp.hozo の Requirement.Hover）
 			s += " { [" + d.Index.Name + ": " + r.typ(d.Index.Key) + "]: " + r.typ(d.Index.Value) + " }"
 		}
 		return s
 	case ir.Scalar:
-		return "scalar " + name + " extends " + r.typ(d.Base)
+		s := "scalar " + name
+		if d.Ambient != nil && *d.Ambient {
+			s = "ambient " + s
+		}
+		if d.Base != nil {
+			s += " extends " + r.typ(d.Base)
+		}
+		return s
 	case ir.Union:
 		return "union " + name
 	case ir.State:
-		// 状態の見出しだけは、形の語で書く（main/spec/lsp.hozo の Requirement.Hover）
 		return "state " + name + ": " + ir.Text(d.Shape) + "<" + r.typ(d.Element) + ">"
 	case ir.Exception:
-		// 引数のない例外は括弧を書かない（main/docs/grammar.md「exception / effect / read」）
 		if len(d.Params) == 0 {
 			return "exception " + name
 		}
@@ -370,14 +358,13 @@ func (r *renderer) plainHead(d ir.Decl) string {
 	case ir.Effect:
 		return "effect fn " + name + r.params(d.Params) + r.effectTarget(&d) + r.rowTransition(&d)
 	case ir.Read:
-		// 「)」の後ろは、「:」で始める、関数の型: 戻り値と、reads の節（main/docs/grammar.md「関数の宣言」）
 		s := "read fn " + name + r.params(d.Params)
 		var parts []string
 		if d.Returns != nil {
 			parts = append(parts, r.typ(d.Returns))
 		}
-		if d.State != "" {
-			parts = append(parts, "reads "+r.rel(d.State))
+		if ir.Val(d.State) != "" {
+			parts = append(parts, "reads "+r.rel(ir.Val(d.State)))
 		}
 		if len(parts) > 0 {
 			s += ": " + strings.Join(parts, " ")
@@ -400,7 +387,6 @@ func (r *renderer) plainHead(d ir.Decl) string {
 	return name
 }
 
-// params は引数の並び `(a: T, b: U)`（op、exception、effect、read の見出し）。
 func (r *renderer) params(ps []ir.OpParam) string {
 	var params []string
 	for _, p := range ps {
@@ -428,7 +414,6 @@ func (r *renderer) decoratorHead(name string, d *ir.Decorator) string {
 		b.WriteString("@hint ")
 	}
 	if d.Fn {
-		// 関数に付けるデコレータ: decorator fn 名前(引数): 節（main/docs/grammar.md「decorator の宣言」）。本体は、出さない
 		var ps []string
 		for _, p := range d.Params {
 			ps = append(ps, r.param(p))
@@ -451,7 +436,6 @@ func (r *renderer) decoratorHead(name string, d *ir.Decorator) string {
 		var ts []string
 		cases := 0
 		for _, t := range d.Targets {
-			// 分類のケースは、絞り（Decorator.caseTargets。Targets の "case" と、同じ順）ごとに書く
 			if t == ir.TargetCase && cases < len(d.CaseTargets) {
 				ts = append(ts, r.caseKind(d.CaseTargets[cases]))
 				cases++
@@ -464,7 +448,6 @@ func (r *renderer) decoratorHead(name string, d *ir.Decorator) string {
 	return b.String()
 }
 
-// decoratorClauses は、decorator fn の節（頭に空白を付けて、書かれた種類の順: throws、catches、reads、effects）。なければ空。
 func (r *renderer) decoratorClauses(d *ir.Decorator) string {
 	var b strings.Builder
 	for _, c := range d.Throws {
@@ -479,7 +462,6 @@ func (r *renderer) decoratorClauses(d *ir.Decorator) string {
 			b.WriteString(" " + r.rel(ir.Val(c.Halts)))
 		}
 	}
-	// デコレータが op に運ぶ reads / effects の節（main/docs/grammar.md「decorator の宣言」）。要素と区切りは op の節と同じ
 	if len(d.Reads) > 0 {
 		var reads []string
 		for _, rd := range d.Reads {
@@ -497,8 +479,6 @@ func (r *renderer) decoratorClauses(d *ir.Decorator) string {
 	return b.String()
 }
 
-// effectRef は effects の要素を Hozo の構文で書く（main/docs/grammar.md「op」の EffectElem）: 名前で書いた効果は、見ている
-// 名前空間から見た名前。直に書いた効果は `状態.操作`。
 func (r *renderer) effectRef(e ir.EffectRef) string {
 	if d, ok := e.(ir.DirectEffect); ok {
 		return r.rel(d.State) + "." + ir.Text(d.Operation)
@@ -506,7 +486,6 @@ func (r *renderer) effectRef(e ir.EffectRef) string {
 	return r.rel(ir.Text(e))
 }
 
-// param はデコレータの引数の宣言。残りの引数は `...名前: 型`（main/docs/grammar.md「decorator の宣言」の RestParam）。
 func (r *renderer) param(p ir.Param) string {
 	s := p.Name + ": " + r.paramType(p)
 	if p.Rest {
@@ -515,7 +494,6 @@ func (r *renderer) param(p ir.Param) string {
 	return s
 }
 
-// throwsClause は `throws A, B prevents effects` の形。
 func (r *renderer) throwsClause(c ir.ThrowsClause) string {
 	s := "throws " + r.rels(c.Exceptions)
 	for _, rel := range c.Relations {
@@ -524,7 +502,6 @@ func (r *renderer) throwsClause(c ir.ThrowsClause) string {
 	return s
 }
 
-// caseKind は、デコレータの宣言の、分類のケース（main/docs/grammar.md「decorator の宣言」の CaseKind）。もとの形（case of …）で書く。
 func (r *renderer) caseKind(k ir.CaseKind) string {
 	switch {
 	case k.Classify != nil:
@@ -535,7 +512,6 @@ func (r *renderer) caseKind(k ir.CaseKind) string {
 	return "case of any"
 }
 
-// rels は節の並び（throws / catches の例外）を Hozo の構文で書く。区切りは `,`（main/docs/grammar.md「op」）。
 func (r *renderer) rels(fqns []string) string {
 	var out []string
 	for _, f := range fqns {
@@ -544,12 +520,10 @@ func (r *renderer) rels(fqns []string) string {
 	return strings.Join(out, ", ")
 }
 
-// field は `name: Type`。省略可能は型の `?` で書く（main/docs/grammar.md「model」）。
 func (r *renderer) field(f ir.Field) string {
 	return f.Name + ": " + r.typ(f.Type)
 }
 
-// paramType はデコレータの引数の型（main/docs/grammar.md「decorator の宣言」の ParamType）。
 func (r *renderer) paramType(p ir.Param) string {
 	s := ""
 	switch t := p.Type.(type) {
@@ -576,7 +550,6 @@ func (r *renderer) paramType(p ir.Param) string {
 	return s
 }
 
-// typ は型を Hozo の構文で書く（main/docs/grammar.md「型」）。参照は viewer から見た修飾。
 func (r *renderer) typ(t ir.Type) string {
 	switch t := t.(type) {
 	case nil:
@@ -586,7 +559,7 @@ func (r *renderer) typ(t ir.Type) string {
 	case ir.RefType:
 		return r.rel(t.Target)
 	case ir.OptionalType:
-		// on の後ろに ? と [] は続けられないので、絞り込んだ型を包む形は、nullable<…>、list<…>
+		// on の後ろには ? / [] を続けられないため、CaseType を包む形は nullable<…> / list<…> にする。
 		if _, narrowed := t.Of.(ir.CaseType); narrowed {
 			return "nullable<" + r.typ(t.Of) + ">"
 		}
@@ -597,14 +570,12 @@ func (r *renderer) typ(t ir.Type) string {
 		}
 		return r.typ(t.Of) + "[]"
 	case ir.CaseType:
-		// 絞り込んだ型は、仕様の綴りで（main/docs/grammar.md「型」の OnType）: T on C.K | C.K2
 		cases := make([]string, len(t.Cases))
 		for i, c := range t.Cases {
 			cases[i] = r.rel(t.Classify) + "." + c
 		}
 		return r.typ(t.Of) + " on " + strings.Join(cases, " | ")
 	case ir.LiteralType:
-		// リテラルの型は、仕様の綴りで（main/docs/grammar.md「型」の LiteralType）: "error"、3、0.5、true
 		return ir.LiteralString(t.Literal)
 	case ir.NeverType:
 		return "never"
@@ -612,12 +583,8 @@ func (r *renderer) typ(t ir.Type) string {
 	return ir.Text(t)
 }
 
-// caseLine は分類のケースを Hozo の構文で書く。as を持つケースなら `Registered: findUser as type.User`、残りのケースなら
-// `Unregistered: findUser as else`（main/spec/lsp.hozo の Requirement.Hover）。as の前は、値の分類なら対象の型、op の分類ならその op、
-// 状態の分類ならその状態。
 func (r *renderer) caseLine(c *ir.Classify, cs ir.ClassifyCase) string {
 	if c.IsExceptionClass() {
-		// 例外の分類のケース: `K: any exception as E1 | E2`、`R: any exception as else`
 		if cs.Rest != nil && *cs.Rest {
 			return cs.Name + ": any exception as else"
 		}
@@ -642,7 +609,6 @@ func (r *renderer) caseLine(c *ir.Classify, cs ir.ClassifyCase) string {
 			subject = r.rel(ir.Val(as.State))
 		}
 		if as.By == ir.NarrowElse || as.By == ir.NarrowNone {
-			// 残りのケースと、ない側のケースは、型を書いていない（as.Type は、そのケースでの対象の型）
 			parts = append(parts, subject+" as "+ir.Text(as.By))
 			continue
 		}
@@ -651,7 +617,6 @@ func (r *renderer) caseLine(c *ir.Classify, cs ir.ClassifyCase) string {
 	return cs.Name + ": " + strings.Join(parts, ", ")
 }
 
-// argValue はデコレータの引数の値（plugins/language/docs/ir.md「デコレータの適用」の ArgValue）。
 func (r *renderer) argValue(v ir.ArgValue) string {
 	switch v := v.(type) {
 	case ir.LiteralValue:
@@ -661,7 +626,6 @@ func (r *renderer) argValue(v ir.ArgValue) string {
 	case ir.CaseValue:
 		return r.rel(v.Classify) + "." + v.Case
 	case ir.RefsValue:
-		// 一つの引数に渡した宣言の集合の区切りは `|`（main/docs/grammar.md「デコレータの適用」）
 		names := make([]string, len(v.Targets))
 		for i, t := range v.Targets {
 			names[i] = r.rel(t)
@@ -679,10 +643,7 @@ func (r *renderer) argValue(v ir.ArgValue) string {
 	return "?"
 }
 
-// effectTarget は効果の宛先を Hozo の構文で書く（main/spec/lsp.hozo の Requirement.Hover: `effect fn createSession(session: Session): effects sessions.post`、
-// `effect fn placeOrder(): effects Checkout as Shopping -> Ordered` の「:」から後ろ）。宛先が決まっていなければ空。
 func (r *renderer) effectTarget(e *ir.Effect) string {
-	// 投げる例外（Effect.throws）は、effects の前に書く（main/docs/grammar.md「関数の宣言」）
 	head := ": "
 	if len(e.Throws) > 0 {
 		head += "throws " + r.rels(e.Throws) + " "
@@ -696,9 +657,6 @@ func (r *renderer) effectTarget(e *ir.Effect) string {
 	return ""
 }
 
-// rowTransition は行の遷移を Hozo の構文で書く（main/spec/lsp.hozo の Requirement.Hover: `… effects orders.put as Stage.InProduction` の
-// as から後ろ。頭に空白を一つ置く）。後のケースがあれば `as <分類>.<ケース>`、なければ `as else`。前のケースは、引数の型に出る。
-// 分類の名前は、見ている名前空間から見た修飾。行の遷移を持たない効果は空。
 func (r *renderer) rowTransition(e *ir.Effect) string {
 	if _, ok := e.Target.(ir.BuiltinTarget); !ok || e.Row == nil {
 		return ""
@@ -717,8 +675,6 @@ func caseSet(c ir.CaseSet) string {
 	return strings.Join(names, ", ")
 }
 
-// classifySubject は分類の対象を Hozo の構文で書く（`classify WarrantyKind of server.Item`、
-// `classify Registration of findUser`、`classify Checkout of carts, orders`）。対象が決まっていなければ "?"。
 func (r *renderer) classifySubject(s ir.ClassifySubject) string {
 	switch s := s.(type) {
 	case ir.ExceptionSubject:
@@ -737,12 +693,11 @@ func (r *renderer) classifySubject(s ir.ClassifySubject) string {
 	return "?"
 }
 
-// matchHead は match の頭を Hozo の構文で書く（main/docs/grammar.md「配線」の三つの形）。
 func (r *renderer) matchHead(m ir.Match) string {
 	switch s := m.Subject.(type) {
 	case ir.ValueSubject:
 		if m.Builtin() {
-			return "match (" + r.atom(s.Atom) + " by " + m.Classify + ")" // 標準の分類。classify は "list" か "nullable"
+			return "match (" + r.atom(s.Atom) + " by " + m.Classify + ")"
 		}
 		return "match (" + r.atom(s.Atom) + " by " + r.rel(m.Classify) + ")"
 	case ir.ClassifyOwnedSubject:
@@ -753,7 +708,6 @@ func (r *renderer) matchHead(m ir.Match) string {
 	return "match (by " + r.rel(m.Classify) + ")"
 }
 
-// expr は配線の式を短く書く（束縛のホバー）。
 func (r *renderer) expr(e ir.Expr) string {
 	switch e := e.(type) {
 	case ir.CallExpr:
@@ -774,7 +728,6 @@ func (r *renderer) call(c ir.Call) string {
 	return r.callee(c.Callee) + "(" + strings.Join(args, ", ") + ")"
 }
 
-// callee は呼び出し先の名前: op、read、効果の宣言は見ている名前空間から見た名前、直に呼ぶ組み込みの効果は「状態.操作」。
 func (r *renderer) callee(c ir.Callee) string {
 	switch c := c.(type) {
 	case ir.OpCallee:
@@ -809,7 +762,6 @@ func (r *renderer) atom(a ir.Atom) string {
 	return "?"
 }
 
-// literal はリテラルを Hozo の構文で書く（main/docs/grammar.md「リテラル」）。
 func literal(l ir.Literal) string {
 	switch l := l.(type) {
 	case ir.StringLiteral:
@@ -826,7 +778,7 @@ func literal(l ir.Literal) string {
 	return "?"
 }
 
-// duration はナノ秒の期間を、割り切れる最も大きい単位で書く（5m、30s、500ms）。
+// duration はナノ秒の期間を割り切れる最大の単位でフォーマットする。
 func duration(d time.Duration) string {
 	units := []struct {
 		unit time.Duration

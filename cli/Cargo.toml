@@ -1,0 +1,16 @@
+# Rust 版 hozoc CLI クレート
+[package]
+name = "hozoc"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+hozo-analyzer = { path = "../apps/analyzer" }
+hozo-common = { path = "../apps/common" }
+hozo-config = { path = "../apps/config" }
+# 生成コードが参照するランタイムと serde
+hozo-runtime = { path = "../plugins/rust/runtime" }
+serde = "1"
+# sources の glob 照合用
+glob = "0.3"

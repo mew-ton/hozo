@@ -1,4 +1,4 @@
-// WIRE_REQ18（main/docs/check.md「入れ子の深さ」。warning）: 点数が、既定の上限 3 を超える。
+// WIRE_REQ18（main/spec/check.hozo「入れ子の深さ」。warning）: 点数が、既定の上限 3 を超える。
 // match の中の match（4 点）、disjoint の中の try（4 点）、disjoint の中の match（4 点）
 namespace a {
   model M { id: string; }

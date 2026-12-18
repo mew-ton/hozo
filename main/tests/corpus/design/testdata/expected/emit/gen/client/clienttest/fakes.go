@@ -11,8 +11,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
-// LeavesFake は、人が実装する葉の op（client.Leaves）のにせもの。葉ごとに、フィールド一つ。
-// 言われていない葉は、本物（NewOps に渡したもの）を呼ぶ。
+// LeavesFake は、人が実装する op（client.Leaves）のにせもの。op ごとに、フィールド一つ。
+// 言われていない op は、本物（NewOps に渡したもの）を呼ぶ。
 type LeavesFake struct {
 	AskYamadaWarranty      runtime.Fake[struct{ Item server.Item }, server.PlanId]
 	ChooseStandardWarranty runtime.Fake[struct {
@@ -252,7 +252,7 @@ func (o serverOpsFake) AttachWarranty(ctx context.Context, in server.AttachWarra
 
 // Fakes は、名前空間 client の、テストの中の組み立て（NewOps）に使う、にせもの。フィールドは、New の引数の順。零値のまま、使える。
 type Fakes struct {
-	// Leaves は、葉のにせもの。言われていない葉は、本物を呼ぶ。
+	// Leaves は、人が実装する op のにせもの。言われていない op は、本物を呼ぶ。
 	Leaves LeavesFake
 	// Token は、状態 client.token の単位のにせもの。
 	Token TokenStateFake

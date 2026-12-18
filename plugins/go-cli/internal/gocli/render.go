@@ -12,32 +12,19 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは cli.go のテキスト（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ1、Requirement.GOCLI_REQ2、Requirement.GOCLI_REQ3、Requirement.GOCLI_REQ4、Requirement.GOCLI_REQ5）。検査（emit.go）を
-// 通った入力だけを描く。
-//
-// cli.go は自分のパッケージ（cli）なので、非公開の名前に前置きの決まりはない（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「相乗りのファイル」）。ただし、
-// import する名前空間のパッケージの名前（小文字と数字だけ）と当たらないように、パッケージの非公開の名前は、どれも大文字を含む形に
-// する: コマンドごとの run<Op> / fail<Op> / usage<Op> と、補助の cli<名前>（コマンドごとの名前と当たらないように、前置きを分ける）。
-//
-// コマンドごと、フィールドごと、例外ごとに出すテキストは、名前と、デコレータの引数と、説明だけから作る（どの型でも同じ形）。型で変わる
-// 振る舞いは、補助（helpers）の中にあり、実行時に決める（plugins/language/docs/requirements.md「出力を推論しない」）。
+// cli.go のコード生成（GOCLI_REQ1〜GOCLI_REQ5）。
+// import する小文字パッケージ名と衝突しないよう、非公開関数には大文字を含む接頭辞（run/fail/usage/cli*）を使う。
 
-// runtimePath は、生成したコードが import する runtime パッケージ（*runtime.ValidationError。plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6）。
 const runtimePath = "github.com/mew-ton/hozo/plugins/go/runtime"
 
-// file は、描いている途中の cli.go。
 type file struct {
-	g  *generator
-	im *golang.Imports
-	// entry は、N の入口のパッケージを修飾する名前。
-	entry string
-	// reserved は、このファイルが import するパッケージの名前（一度目に描いて決めたもの）。局所の名前が避ける。
+	g        *generator
+	im       *golang.Imports
+	entry    string
 	reserved map[string]bool
-	// std は、使った標準ライブラリと runtime の import パス。spaces は、型を書いた別の名前空間。
-	std    map[string]bool
-	spaces map[string]bool
-	// 補助のうち、コマンドが使ったもの（使うものだけを出す）: cliLine の行のメソッド（デコレータごと）、入力の制約の検査（入力を持つ
-	// コマンドがある）、例外の見分け（例外を持つコマンドがある）。どれも、デコレータと op の宣言の有無で決まり、型では決まらない。
+	std      map[string]bool
+	spaces   map[string]bool
+	// 実際に使われた補助のみ出力するための使用フラグ。
 	usesLine                 map[string]bool
 	usesValidate, usesThrown bool
 }
@@ -47,8 +34,7 @@ func (g *generator) newFile() *file {
 		usesLine: map[string]bool{}}
 }
 
-// local は、関数の中の局所の名前。このファイルが import するパッケージの名前と当たれば、当たらなくなるまで末尾に _ を足す
-// （plugins/go/spec/go.hozo の Requirement.GO_REQ3 の「局所の名前」と同じ扱い）。
+// local は import パッケージ名と衝突しない局所変数名を返す（GO_REQ3）。
 func (f *file) local(name string) string {
 	for f.reserved[name] {
 		name += "_"
@@ -56,14 +42,11 @@ func (f *file) local(name string) string {
 	return name
 }
 
-// pkg は、標準ライブラリか runtime のパッケージを import に足して、その名前を返す（名前は変わらない。
-// plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」）。
 func (f *file) pkg(importPath string) string {
 	f.std[importPath] = true
 	return f.im.Add(importPath, path.Base(importPath))
 }
 
-// ns は、N の入口のパッケージを修飾する名前。
 func (f *file) ns() string {
 	if f.entry == "" {
 		f.entry = f.im.Add(f.g.layout.EntryPath, f.g.layout.EntryName)
@@ -71,8 +54,6 @@ func (f *file) ns() string {
 	return f.entry
 }
 
-// decl は、宣言 fqn（型、例外）を、このファイルから書く名前: N のものは入口のパッケージで、別の名前空間のものは、その型の置き場の
-// 入口のパッケージで修飾する。
 func (f *file) decl(fqn string) string {
 	space := f.g.declNS[fqn]
 	name := golang.TypeName(fqn, space)
@@ -83,9 +64,7 @@ func (f *file) decl(fqn string) string {
 	return f.im.Qualifier(space) + name
 }
 
-// render は cli.go の全体を作り、go/format で整形する。import の名前を文書の決まりの順で決めるために、二度描く
-// （plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の「import の名前」）: 一度目で、使う import の集まりを知り、二度目は、標準ライブラリと
-// runtime を先に、その後に名前空間のパッケージ（N の入口を含む）を FQN の辞書順に足した名前で描く。
+// render は 2 パスで import 別名を正規化してから cli.go を生成・整形する（GO_REQ2）。
 func (g *generator) render(commands []command) (string, error) {
 	first := g.newFile()
 	first.draw(commands)
@@ -124,8 +103,6 @@ func (g *generator) render(commands []command) (string, error) {
 	return string(src), nil
 }
 
-// draw は、ファイルのテキスト（整形前）を作る: ヘッダ、パッケージのコメント、package 節、import、Presenter と JSONPresenter、
-// Main と全体の使い方、コマンドごとの関数、補助。
 func (f *file) draw(commands []command) string {
 	presenter := f.presenter()
 	main := f.main(commands)
@@ -150,7 +127,6 @@ func (f *file) draw(commands []command) string {
 	return b.String()
 }
 
-// presenter は Presenter、Failure、JSONPresenter（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ1、Requirement.GOCLI_REQ4）。
 func (f *file) presenter() string {
 	io, json, fmt_ := f.pkg("io"), f.pkg("encoding/json"), f.pkg("fmt")
 	return `// Presenter は結果と例外の表示。既定は JSON（JSONPresenter）。
@@ -211,14 +187,12 @@ func (JSONPresenter) PresentError(w ` + io + `.Writer, command string, input any
 `
 }
 
-// signature は、Main と run<Op> が共有する引数の名前（局所の名前）。
 type signature struct{ ctx, ops, p, prog, args, env, stdout, stderr string }
 
 func (f *file) signature() signature {
 	return signature{f.local("ctx"), f.local("ops"), f.local("p"), f.local("prog"), f.local("args"), f.local("env"), f.local("stdout"), f.local("stderr")}
 }
 
-// main は Main と、全体の使い方（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ1、Requirement.GOCLI_REQ2、Requirement.GOCLI_REQ5）。
 func (f *file) main(commands []command) string {
 	s := f.signature()
 	context, io, fmt_ := f.pkg("context"), f.pkg("io"), f.pkg("fmt")
@@ -230,7 +204,7 @@ func (f *file) main(commands []command) string {
 		s.ctx, context, s.ops, f.ns(), s.p, s.args, s.env, s.stdout, s.stderr, io)
 	fmt.Fprintf(&b, "%s := cliProgramName()\n", s.prog)
 	fmt.Fprintf(&b, "if len(%s) == 0 {\n%s.Fprint(%s, cliUsage(%s))\nreturn 64\n}\n", s.args, fmt_, s.stderr, s.prog)
-	// help は、コマンドの名前より先に見る（help という名前のコマンドがあっても、使い方を出す）
+	// help は同名コマンドより優先して使い方を表示する
 	fmt.Fprintf(&b, "if %s[0] == \"help\" || %s[0] == \"--help\" || %s[0] == \"-h\" {\n%s.Fprint(%s, cliUsage(%s))\nreturn 0\n}\n", s.args, s.args, s.args, fmt_, s.stdout, s.prog)
 	fmt.Fprintf(&b, "switch %s[0] {\n", s.args)
 	for i := range commands {
@@ -252,8 +226,7 @@ func (f *file) main(commands []command) string {
 	return b.String()
 }
 
-// command は、サブコマンド一つの run<Op>、fail<Op>、usage<Op>（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ3、Requirement.GOCLI_REQ4）。
-// 中は、フィールドの型と、例外が引数を持つかどうかによらず、同じ形: 出すテキストは、名前と、デコレータの引数と、説明だけから作る。
+// command はサブコマンド 1 件分の run<Op> / fail<Op> / usage<Op> を生成する（GOCLI_REQ3 / GOCLI_REQ4）。
 func (f *file) command(c *command) string {
 	s := f.signature()
 	context, io, fmt_ := f.pkg("context"), f.pkg("io"), f.pkg("fmt")
@@ -265,7 +238,6 @@ func (f *file) command(c *command) string {
 	fmt.Fprintf(&b, "func run%s(%s %s.Context, %s %s.Ops, %s Presenter, %s string, %s []string, %s func(string) string, %s, %s %s.Writer) int {\n",
 		c.method, s.ctx, context, s.ops, f.ns(), s.p, s.prog, s.args, s.env, s.stdout, s.stderr, io)
 
-	// 入力を置き、フィールドに付いた cli のデコレータごとに一行を並べてから、引数の並びを一度に解釈する
 	input := "nil"
 	if m != nil {
 		input = in
@@ -289,13 +261,12 @@ func (f *file) command(c *command) string {
 		}
 	}
 	fmt.Fprintf(&b, "if %s, %s := %s.read(%s, usage%s(), %s, %s); %s {\nreturn %s\n}\n", code, done, line, s.prog, c.method, s.stdout, s.stderr, done, code)
-	// 制約の検査: 入力を持つどのコマンドにも、同じ補助の呼び出し一つ（入力が Validate を持つかは、補助が実行時に見る）
+	// 入力が Validate を持つかは実行時補助で判定する
 	if m != nil {
 		f.usesValidate = true
 		fmt.Fprintf(&b, "if !cliValidate(%s, %s, %s) {\nreturn 64\n}\n", s.stderr, s.prog, in)
 	}
 
-	// op を呼んで、結果を表示する。行の形が二つあるのは、呼ぶ相手の、基底のメソッドの形（結果の値を持つか）を写しているから
 	call := fmt.Sprintf("%s.%s(%s", s.ops, c.method, s.ctx)
 	if m != nil {
 		call += ", " + in
@@ -317,9 +288,7 @@ func (f *file) command(c *command) string {
 	return b.String()
 }
 
-// fail は fail<Op>（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ4 の 3 と 4）: 例外を、Signature.exceptions の順に、例外ごとに一行の同じ形
-// （型引数に例外の型を、引数に終了コードを渡す cliThrown）で見分けて Failure を作り、終了コードを決めてから、p.PresentError を呼ぶ。
-// 引数を持つ例外かどうかは、書かない（補助が、実行時に見る）。
+// fail は fail<Op> を生成する（例外の引数有無は実行時補助 cliThrown で判定する: GOCLI_REQ4）。
 func (f *file) fail(c *command, s signature) string {
 	io, fmt_ := f.pkg("io"), f.pkg("fmt")
 	input, err, fl, code := f.local("input"), f.local("err"), f.local("f"), f.local("code")
@@ -340,9 +309,7 @@ func (f *file) fail(c *command, s signature) string {
 	return b.String()
 }
 
-// usage は usage<Op>（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ5）: 使い方に出す説明だけを返す。コマンドの名前と一行の説明と、
-// 入力のフィールドの順に、フィールドの名前と一行の説明。フラグ、位置引数、環境変数の並びは、補助 cliLine が、並べた行から
-// 実行時に作る（値を取らないフラグか、残りの位置引数かは、読む先の型で決まるので、ここには書かない）。
+// usage は usage<Op>（コマンドとフィールドの説明のみ。フラグ・引数の整形は実行時に cliLine が行う: GOCLI_REQ5）。
 func (f *file) usage(c *command) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "// usage%s は %s の使い方に出す説明: コマンドの名前と一行の説明と、入力のフィールドの順に、フィールドの名前と一行の説明。\n", c.method, c.name)
@@ -358,7 +325,6 @@ func (f *file) usage(c *command) string {
 	return b.String()
 }
 
-// lineMethods は、cliLine の行のメソッド（デコレータごとに一つ）。出す順。使うものだけを出す。
 var lineMethods = []struct{ name, text string }{
 	{lineFlag, `// flag は @cli.flag の行: フラグ --name の値を dst に読む。
 func (l *cliLine) flag(name string, dst any) { l.field(dst).flag = name }
@@ -382,12 +348,9 @@ func (l *cliLine) orDefault(dst any, value any) { l.field(dst).fallback = value 
 `},
 }
 
-// helpers は、コマンドごとの関数の後ろの補助。cliProgramName、cliUsageError、cliHelp、cliField、cliLine（と read、parse、usage）は
-// いつも、ほかは使うものだけを出す。型で変わる振る舞い（値を取らないフラグか、残りの位置引数か、省略可能か、文字列の読み方、
-// 入力が Validate を持つか、例外が引数を持つか）は、どれもここにあり、実行時に決める（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ3）。
+// helpers は使用されたランタイム補助関数を出力する（型依存の解釈は実行時に解決する: GOCLI_REQ3）。
 func (f *file) helpers() string {
-	// 補助のテキストは、標準ライブラリと runtime のパッケージを、その名前のまま書く: 最後に描くとき（render の二度目）は、それらを
-	// 先に import に足すので、名前は変わらない（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の「import の名前」）。
+	// 標準ライブラリと runtime は 2 パス目で先頭登録され別名が変わらないため固定名で書く（GO_REQ2）
 	for _, p := range []string{"os", "path/filepath", "strings", "fmt", "io", "reflect", "strconv", "sort"} {
 		f.pkg(p)
 	}
@@ -799,7 +762,6 @@ func cliThrown[E runtime.Exception](err error, exit int, f *Failure, code *int) 
 	return b.String()
 }
 
-// writeRows は「  <左>   <右>」の表を書く。左の幅をそろえる。右が空の行は、左だけ（行末に空白を残さない）。
 func writeRows(b *strings.Builder, rows [][2]string) {
 	width := 0
 	for _, r := range rows {

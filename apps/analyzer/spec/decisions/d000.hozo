@@ -1,0 +1,513 @@
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR16）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions.analyzer {
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR16 */
+  export classify Decision000 of never {
+    /**
+     * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
+     * 診断の並び（`hozo.common.Diagnostic`）で返す。例外は、投げない。
+     *
+     * - 構文の決まりの持ち主は、`main/spec/grammar.hozo`。
+     * - 診断のコードは、今の実装と同じ、分野のコード（`SYN_REQ3` など）。
+     *
+     * @adr.context 作り直す hozoc の、IR 生成のツールの、最初の op の形を、決める必要があった。受け入れのハーネスの、規則ごとの
+     *   テスト（決定 REPO_ADR139）は、診断を、ファイル、行、重さ、エラーコードの組で比べる（決定 REPO_ADR152）。ツールは、
+     *   ファイルに触れない（決定 REPO_ADR166）。
+     * @adr.consequence 規則ごとのテストの例の注釈（今のエラーコード）を、書き換えずに、当てられる。構文の誤りがあっても、op は、
+     *   正常に終わる: 誤りがあったかは、呼ぶ側が、診断を見て決める。
+     * @adr.alternative 構文の誤りを、例外にする: 一つの呼び出しが、見つけた誤りを、すべて返す形にならず、呼ぶ側が、ファイルごとに
+     *   呼んで、例外を受けることになる
+     * @adr.alternative 作り直す hozoc の持ち主の接頭語で、新しいエラーコードを振る（例: `ANALYZER_REQ1`）: 規則ごとのテストの例と、
+     *   文書が名指しするコードを、すべて書き換えることになる
+     */
+    @adr.proposed
+    ANALYZER_ADR1;
+
+    /**
+     * op `hozo.analyzer.parse` は、すべてのファイルの宣言を、一つの**宣言の表**（行 `Entry` の並び）に集め、名前の誤りを、診断にする。
+     *
+     * | 誤り | 問い（葉） | 診断 |
+     * |---|---|---|
+     * | 同じスコープに、同じ名前の、前の宣言がある | `duplicates` | `RES_REQ6`。位置は、後の宣言の名前 |
+     * | 型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前が、核の型と形の名前（`main/spec/grammar.hozo`「予約語」の 14 語） | `coreNamed` | `RES_REQ7`。位置は、その宣言の名前 |
+     *
+     * - **表の行**（`Entry`）は、葉 `chunks` が作る宣言の組（`Declaration`: 名前空間の名前、宣言の名前、`export` の有無、範囲）に、
+     *   ファイルのパスと、宣言の名前（表に入る宣言は、名前を必ず持つ）を添えたもの。スコープは、名前空間の名前（`Declaration.namespace`。グローバルは、空）で、同じ名前の
+     *   名前空間は、ファイルが分かれていても、一つのスコープ。
+     * - **表に入る宣言**は、名前の読めた宣言（`Declaration.name` がある）。配線 `entryOf` が決める。頭や本体に、構文の誤りが
+     *   あっても、入る。`bind`（`bind s to ns.*` の `s` は、すでにある状態を指し、名前を宣言しない）と、どの種類でもない宣言
+     *   （分類 `Kind` のケース `Unknown`）は、入らない。
+     * - **表の順**は、op `parse` に渡したファイルの順で、同じファイルの中では、書いた順。「前の宣言」「後の宣言」は、この順。
+     * - **問いは、葉**: 葉 `duplicates` と `coreNamed` は、表を受け取り、当たる行を返す。どの名前を同じと見るか、どの語が核の型と
+     *   形の名前かは、葉の実装が持つ。配線（`duplicateMistakes`、`coreNameMistakes`）は、返った行を、診断にする。
+     * - **配線 `parse` の流れ**: ファイルごとに、字句と構文の誤りの診断と、表の行を作り（配線 `fileRead`）、すべてのファイルの分を
+     *   並べ（配線 `filesRead`）、表から、名前の誤りの診断を作って、足す。葉 `chunks` を呼ぶのは、ファイルごとに、一度（配線
+     *   `declarationsOf`）で、構文の確かめと、表は、同じ宣言の並びを読む。
+     *
+     * @adr.context 葉 `chunks` が返す宣言の組（`Declaration`）の、名前空間の名前、宣言の名前、`export` の有無は、どの配線も
+     *   読んでいなかった。op `parse` が返す診断は、字句と構文の誤り（`SYN_REQ3`、`LIT_REQ1`）だけだった。
+     *   `main/spec/resolve.hozo`「名前空間の併合と重複」の決まりのうち、同じスコープの同じ名前（`RES_REQ6`）と、核の型と形の名前
+     *   （`RES_REQ7`）は、プロジェクトの仕様のファイルの、宣言の名前と種類だけで言える。
+     * @adr.consequence 構文の誤りのあるファイルでも、名前の読めた宣言は、表に入るので、その宣言を使う所に、後の解析が、
+     *   「見つからない」の診断を重ねない。頭に構文の誤りのある宣言が、ほかの宣言と同じ名前なら、構文の誤りと、`RES_REQ6` の、
+     *   両方が出る。配線 `scoped`（名前空間一つの宣言を確かめる）は、ない: 宣言ごとの確かめは、配線 `declarationMistakes`。
+     *   語彙（プラグインと、標準の語彙）の宣言と、別のプロジェクトから読んだ宣言は、表に入らない: それらの宣言が要る決まり（語彙の宣言との
+     *   重なりの `RES_REQ6` と `NS_REQ3`、語彙の名前空間に宣言を足せない `RES_REQ8`）は、診断にならない。大文字・小文字と `_` だけ違う名前（`RES_REQ11`）も、診断にならない。
+     *   `export` の有無（`Declaration.exported`）は、読まない。
+     * @adr.alternative 表を、ファイルごとの構文の解析と別に、字句から作り直す（表を作る配線が、葉 `tokens`、`scopes`、`chunks` を、
+     *   もう一度呼ぶ）: 同じファイルを、二度、字句に分けることになる
+     * @adr.alternative 頭に構文の誤りのある宣言を、表に入れない: 宣言の頭を確かめる配線（`confined`）が、頭の誤りの有無を、
+     *   診断の並びと別に、返すことになる。その宣言を使う所は、名前が読めているのに、「見つからない」になる
+     * @adr.alternative 名前の突き合わせを、配線で書く（行を一つずつ回し、前の行と比べる）: 配線の繰り返しは、並びの要素ごとの
+     *   `for` だけで、「これより前の行」を持てない
+     * @adr.alternative 葉 `chunks` が、ファイルのパスを受け取り、宣言の組に入れる: 葉 `chunks` は、名前空間一つのコードを分ける
+     *   葉で、ファイルを知らない。パスは、診断を作る配線が、持っている
+     */
+    @adr.proposed
+    ANALYZER_ADR4;
+
+    /**
+     * 解決の前の木は、`export` の op `hozo.analyzer.trees` が返す: 仕様のファイル一つ（`hozo.common.SourceFile`）を受け取り、
+     * 頭に誤りのなかった宣言の木（`Tree`）を並べて返す。並びは、ファイルの直下の宣言が先で、その後ろに、名前空間ごとの宣言が、
+     * 名前空間の始まりの順。その中では、書いた順。
+     *
+     * - 木の型（`Tree` と、それが持つ型。`Token` を含む）は、`export`。
+     * - 木と、`main/spec/grammar.hozo` の生成規則との対応を言う要求（`Requirement.ANALYZER_REQ8`〜`Requirement.ANALYZER_REQ12`）は、
+     *   この op の戻り値で言う。
+     * - op `trees` は、診断を返さない。誤りの診断は、op `parse` が返し（決定 ANALYZER_ADR1）、op `parse` は、木を返さない。
+     * - 二つの op は、同じ配線（`declarationsRead`）で、宣言を読む。
+     * - 木は、宣言のある名前空間の名前と、ファイルのパスを、持たない: 木の型は、`main/spec/grammar.hozo` の、宣言の生成規則の
+     *   写しで、名前空間は、宣言の外側の生成規則（`NamespaceDecl`）、パスは、op `trees` に渡すファイル（`SourceFile.path`）が持つ。
+     *
+     * @adr.context 基底 `rust` は、配線を、クレートの中だけから呼べる関数（`pub(crate)`）で出す。クレートの外のテスト（要求ごとの
+     *   テスト `apps/analyzer/tests/requirements.rs`）が呼べるのは、`export` の op と、葉と、分類の述語だけ。決定 ANALYZER_ADR16
+     *   では、model の宣言の木を返すのは、配線 `modelDecl` だけで、op `parse` は、診断だけを返したので、木が、文法のとおりかを、
+     *   確かめるテストを、書けなかった。
+     * @adr.consequence 決定 ANALYZER_ADR16 の「配線 `declared` は、`modelDecl` が返した木を、読まない」は、当たらない: 木は、op
+     *   `trees` まで運ばれる。木の型のすべてに、`export` が付き、ほかのプロジェクトから、読める。同じファイルを、op `parse` と
+     *   op `trees` の両方に渡すと、二度、字句に分ける。op `trees` の戻り値からは、宣言が、どの名前空間のものかを、
+     *   得られない: 名前空間の名前を持つのは、宣言の範囲の組（`Declaration.namespace`）で、op `trees` は、それを返さない。op
+     *   `trees` を呼ぶ op は、プロジェクト `apps/analyzer` の仕様の中に、ない。
+     * @adr.alternative op `parse` が、診断と、木の、両方を返す: op `parse` は、すべてのファイルを受け取り、宣言の表の診断も返す
+     *   ので、規則ごとのテストと、コマンドラインが使う口の形が、木を確かめるために変わる
+     * @adr.alternative 宣言一つの範囲（`Chunk`）を受け取り、その木を返す op を、`export` にする: 範囲と、位置（`Cursor`）の型も、
+     *   `export` になり、テストが、範囲を、自分で作るか、葉 `chunks` の結果から取り出すことになる
+     * @adr.alternative 宣言を読む配線を、葉にする: 宣言の頭の、字句の順序が、仕様から読めなくなる
+     * @adr.alternative 木を、クレートの中の単体テストだけで確かめる: 要求ごとのテストの口（相乗り `rust-design` が出す
+     *   `Requirements`）は、クレートの外のテストで、配線を呼べない
+     */
+    @adr.amends(Decision000.ANALYZER_ADR16)
+    @adr.proposed
+    ANALYZER_ADR7;
+
+    /**
+     * op `hozo.analyzer.parse` は、仕様のファイルと、語彙のファイルを、別の引数（どちらも `hozo.common.SourceFile` の並び）で
+     * 受け取り、語彙のファイルも、仕様のファイルと同じに読む。
+     *
+     * - **構文**: 語彙のファイルの、字句と構文の誤りは、仕様のファイルと同じコードの診断になる。診断のファイルは、渡された
+     *   `SourceFile.path`（`hozo:plugin/…`）。
+     * - **宣言の表**は、二つ: 仕様のファイルの宣言の並びと、語彙のファイルの宣言の並び。表の行（`Entry`）は、どちらの表の行かを、
+     *   持たない。
+     * - **名前の重なり**は、葉 `duplicates(table, known)` 一つが見つける: `table` の行のうち、同じスコープに、同じ名前の、
+     *   `table` の前の行か、`known` の行があるもの。
+     *   - 仕様の宣言: `duplicates(仕様の表, 語彙の表)` を、`RES_REQ6` にする。位置は、仕様の宣言の名前。
+     *   - 語彙の宣言: `duplicates(語彙の表, [])` を、`NS_REQ3` にする。位置は、後の語彙の宣言の名前。
+     * - **核の型と形の名前**（`RES_REQ7`）は、二つの表の、どちらにも当てる。
+     * - **ファイルの順**は、渡された順。語彙のファイルを、どの順に並べるかは、呼ぶ側が決める。
+     * - op `trees` は、変わらない: ファイル一つの宣言の木を返す。
+     *
+     * @adr.context op `hozo.analyzer.parse` が受け取るのは、仕様のファイルの並び一つで（決定 ANALYZER_ADR1）、宣言の表は、
+     *   すべてのファイルの宣言を、一つの並びに集めたものだった（決定 ANALYZER_ADR4）。語彙（プラグインが配る `.hozo`）は、
+     *   読まなかった。名前の重なりの診断は、相手で、コードと位置が違う: 仕様の宣言どうしと、仕様の宣言と語彙の宣言は
+     *   `RES_REQ6` で、位置は、仕様の側。語彙の宣言どうしは `NS_REQ3` で、位置は、後の語彙の側。読む語彙のファイルは、
+     *   設定のツールが選ぶ（決定 CONFIG_ADR3）。
+     * @adr.consequence 語彙のファイルを渡さない呼び方（`parse(files, [])`）の結果は、引数が一つだったときと同じ。葉 `duplicates`
+     *   の引数は、二つ。同じプラグインの、語彙の宣言どうしの名前の重なりも、`NS_REQ3` になる。語彙の宣言と名前の重なる仕様の
+     *   宣言が、二つあれば、どちらも `RES_REQ6` になる。語彙の宣言を使う所の解決（`RES_REQ1`）、語彙が配る名前空間に、仕様が
+     *   宣言を足すこと（`RES_REQ8`）、大文字・小文字と `_` だけが違う名前（`RES_REQ11`）は、確かめない。
+     * @adr.alternative 仕様のファイルと、語彙のファイルを、一つの並びで受け取り、パスの頭（`hozo:plugin/`）で見分ける: 語彙か
+     *   どうかが、パスの書き方の約束に入り、型に出ない
+     * @adr.alternative 表を一つにして、行に、語彙の宣言かどうかの印を持たせる: 重なりを見つける葉が、印の組み合わせ（仕様と
+     *   仕様、仕様と語彙、語彙と語彙）ごとに、どちらの行を返すかを、中で決めることになり、仕様から読めない
+     * @adr.alternative 語彙のファイルを、構文を確かめずに、宣言の表にだけ入れる: 語彙の書き違いが、診断にならず、その宣言が、
+     *   表から、黙って落ちる
+     * @adr.alternative 語彙のファイルを、解析した宣言の並びで受け取る（別の op が、語彙を解析する）: 語彙を解析する op と、
+     *   その結果の型を、ツールの外に見せることになる
+     */
+    @adr.amends(Decision000.ANALYZER_ADR1, Decision000.ANALYZER_ADR4)
+    @adr.proposed
+    ANALYZER_ADR10;
+
+    /**
+     * op `hozo.analyzer.parse` は、語彙の名前空間に、仕様が書いたブロック（`RES_REQ8`）と、似た名前の宣言（`RES_REQ11`）を、
+     * 診断にする。
+     *
+     * - **名前空間のブロック**は、葉 `scopes` が、頭（`Heading`）で返す: 名前空間の名前、外側のブロックの名前、ブロックに書いた
+     *   名前の位置。頭に違反のあるブロックは、返さない。ファイルのパスを添えたもの（`Space`）を、仕様のファイルと、語彙の
+     *   ファイルで、別の並びに集める。
+     * - **語彙の名前空間**は、語彙のファイルのブロックの名前の、すべて。入れ子のブロックと、中身が空のブロックの名前も、入る。
+     *   `namespace acme.auth { }` が入れるのは `acme.auth` で、`acme` は、入らない。
+     * - **`RES_REQ8`** は、仕様のブロックのうち、名前が、語彙の名前空間と同じか、その下で（葉 `claimed`）、外側のブロックが、
+     *   そうでないもの（葉 `outermost`）。ブロックごとに、一つ。位置は、ブロックに書いた名前。中の宣言は、宣言の表に入り、
+     *   `RES_REQ6` と `RES_REQ11` も、ほかの宣言と同じに出る。
+     * - **`RES_REQ11`** は、宣言の表の行のうち、同じスコープの、同じ組に、畳んだ名前が同じで、名前の違う、前の行があるもの
+     *   （葉 `similar`）。位置は、その宣言の名前。
+     *   - 組（分類 `Group`）は、二つ: 型の位置に書く名前（model、scalar、union、exception、classify）と、呼ぶ、付ける、読む
+     *     名前（state、ambient、op、read、effect、decorator）。組の違う宣言は、比べない。
+     *   - 畳んだ名前（葉 `folded`）は、大文字を小文字にし、`_` を除いた名前。
+     *   - 仕様の宣言は、前の仕様の宣言と、語彙の宣言と比べ、位置は、仕様の側（`similar(仕様の表, 語彙の表)`）。語彙の宣言は、
+     *     前の語彙の宣言と比べ、位置は、後の語彙の側（`similar(語彙の表, [])`）。
+     *   - 同じ名前の、前の宣言がある宣言（葉 `duplicates` が返す行。`RES_REQ6` か `NS_REQ3` になる）には、重ねない。
+     *
+     * @adr.context op `hozo.analyzer.parse` は、仕様のファイルと、語彙のファイルを読み、宣言の表を、二つ作る
+     *   （決定 ANALYZER_ADR10）。名前の診断は、同じ名前の宣言（`RES_REQ6`、`NS_REQ3`）と、核の型と形の名前（`RES_REQ7`）の、
+     *   三つだった。葉 `scopes` は、名前空間ごとに、名前と、直下のコード（`Scope`）を返し、ブロックに書いた名前の位置と、
+     *   ブロックの入れ子は、返さなかった: 語彙のファイルが、どの名前空間を宣言したかは、宣言のある名前空間からしか分からず、
+     *   中身が空のブロックは、どこにも残らなかった。
+     * @adr.consequence `Scoping` は、ブロックの頭の並び（`headings`）を、`FileRead` は、ブロックの並び（`spaces`）を持つ。今の実装
+     *   `hozoc-old` と、次の中身で、診断が違う。
+     *
+     *   - `RES_REQ11`: 同じ名前の宣言（`RES_REQ6` になる宣言）とも、比べる。`model Order`、`fn Order`、`fn ORDER` の順に書けば、
+     *     `fn ORDER` は、`fn Order` と比べて、診断になる（今の実装は、`RES_REQ6` になった宣言を、比べる相手にしない）。
+     *   - `RES_REQ11`: 語彙の宣言 `decorator gMark` と似た名前の、仕様の宣言 `decorator g_mark` は、同じ仕様に、語彙の宣言と
+     *     同じ名前の宣言（`model gMark`）があっても、診断になる（今の実装は、そのとき、診断にしない）。
+     *   - `RES_REQ11`: 頭に誤りがあって、名前は読める宣言も、比べる相手になる: 名前の読めた宣言は、宣言の表に入る
+     *     （決定 ANALYZER_ADR16）。今の実装は、その宣言を、宣言の表に数えず、比べる相手にしない。
+     *   - `RES_REQ8`: 対の `}` のない、仕様の名前空間のブロックは、診断にならない: 葉 `scopes` が、頭に違反のあるブロックとして、
+     *     ブロックの頭（`Heading`）を返さない。今の実装は、診断にする。
+     *
+     *   フィールド、union のアーム、分類のケース、引数の、似た名前（`RES_REQ12`）は、op `hozo.analyzer.parse` は、診断にしない。
+     *   op `trees` は、名前空間のブロックの並びを、返さない。
+     * @adr.alternative 語彙の名前空間を、語彙の宣言の表（`Entry` の `Declaration.namespace`）から集める: 中身が空のブロックと、
+     *   中に名前空間だけを持つブロックの名前が、落ちる
+     * @adr.alternative ブロックに、囲むブロックへの参照を持たせ、いちばん外側かを、参照をたどって決める: 入れ子の形の型が要る。
+     *   語彙の名前空間かどうかは、名前だけで決まるので、外側のブロックの名前で、足りる
+     * @adr.alternative 似た名前を、葉 `duplicates` に、比べ方の引数を足して見つける: 同じ名前は、組を見ず、似た名前は、組を見る
+     *   ので、一つの葉の中に、二つの比べ方が入る
+     * @adr.alternative `RES_REQ6` になった宣言を、似た名前の比べる相手から外す: 比べる相手が、宣言の順と、別の診断の結果で
+     *   変わり、同じ二つの宣言の診断が、間に書いた宣言で変わる
+     */
+    @adr.amends(Decision000.ANALYZER_ADR10)
+    @adr.proposed
+    ANALYZER_ADR11;
+
+    /**
+     * op `hozo.analyzer.parse` は、一つの宣言の中で宣言する名前どうしの重なり（`RES_REQ12`）を、診断にする。
+     *
+     * - **名前と、比べる相手**は、葉 `rivals` が、宣言の木（`Tree`）一つから取り出す（`Rival`）: 名前の字句と、同じ宣言の中の、
+     *   前に書いた名前。相手は、二つに分かれる: 同じ名前も、重なりに数える相手（`peers`）と、同じ名前を、重なりに数えない
+     *   相手（`guarded`）。
+     *   - フィールド: 相手は、同じ本体（model の本体か、union のアームに、その場で書いた model 一つ）の、前のフィールド。
+     *     `peers`。
+     *   - 引数（op、`read`、効果、例外、デコレータ。残りの引数も）: 相手は、同じ宣言の、前の引数。`peers`。`decorator fn` の、
+     *     包んだ関数の引数（`next: fn` の `next`）は、`guarded`。
+     *   - union のアーム（`:` と型のあるメンバー）: 相手は、同じ union の、前のアーム。`guarded`。
+     *   - 分類のケース: 相手は、同じ分類の、前のケース。`guarded`。
+     * - **重なる**（分類 `Rivalry` の `Clashing`）のは、`peers` に、畳んだ名前（葉 `folded`: 大文字を小文字にし、`_` を除く）の
+     *   同じものがあるか、`guarded` に、畳んだ名前が同じで、名前の違うものがあるとき。
+     * - **`RES_REQ12`** は、重なる名前ごとに、一つ。位置は、その名前（後に書いた方）。仕様のファイルの宣言にも、語彙の
+     *   ファイルの宣言にも、出す。
+     * - 種類の違う名前どうし（アームの名前と、そのアームに書いた model のフィールド）と、別の宣言の名前どうしは、比べない。
+     *
+     * @adr.context op `hozo.analyzer.parse` は、宣言の名前どうしの、同じ名前（`RES_REQ6`、`NS_REQ3`）と、似た名前
+     *   （`RES_REQ11`）を、宣言の表（`Entry`）から診断にし、宣言の中の名前（フィールド、引数、アーム、ケース）どうしは、
+     *   比べなかった（決定 ANALYZER_ADR11）。言語の要求のうち、まったく同じ名前のアームは `UNION_REQ1` が、ケースは
+     *   `CLS_REQ1` が、包んだ関数の引数と同じ名前の引数は `DEC_REQ24` が、断る中身。同じ名前のフィールドどうしと、
+     *   引数どうしを断る要求は、`RES_REQ12` のほかに、ない。
+     * @adr.consequence `model M { id: string; id: int; }` の二つ目の `id` と、`fn f(a: int, a: int)` の二つ目の `a` は、
+     *   `RES_REQ12` になる。`union U { A: 1; A: 2; }` の二つ目の `A` は、`RES_REQ12` にならない。`union U { A: 1; a: 2; A: 3; }` の
+     *   三つ目の `A` は、`a` と比べて `RES_REQ12` になる（前の `A` と同じ名前であることは、`UNION_REQ1` が断る中身）。
+     *   op `hozo.analyzer.parse` は、`UNION_REQ1`、`CLS_REQ1`、`DEC_REQ24` を、診断にしない。宣言の木に入らない要素
+     *   （誤りのあるフィールド、アーム、ケース）の名前は、比べない。今の実装 `hozoc-old` と、次の中身で、診断が違う。
+     *
+     *   - `RES_REQ12`: `extends` で継いだフィールドとは、比べない。`model Base { createdAt: string; }` を継ぐ model の
+     *     `created_at` は、診断にならない（今の実装は、診断にする）。
+     *   - `RES_REQ12`: op、例外、`decorator fn` の本体の中で宣言する名前（`val`、`for` の変数、`catch` が受ける名前）は、
+     *     比べない。引数 `userId` のある op の本体の `val user_id` は、診断にならない（今の実装は、そこで見えている引数と
+     *     `val` と比べて、診断にする）。
+     *   - `RES_REQ12`: 同じ名前の、前の宣言がある宣言（`RES_REQ6` になる宣言）の中の名前も、比べる（今の実装は、比べない）。
+     *   - `RES_REQ12`: 宣言の木にならなかった宣言（本体に構文の誤りのある model など）の中の名前は、比べない（今の実装は、
+     *     比べることがある）。
+     * @adr.alternative フィールド、引数、アーム、ケースの並びを、種類ごとの型で返し、種類ごとに、比べ方の配線を持つ: 同じ
+     *   比べ方（畳んだ名前が同じ）が、種類の数だけ並び、包んだ関数の引数のための形が、もう一つ要る
+     * @adr.alternative まったく同じ名前のアームとケースも、`RES_REQ12` にする: 同じ名前を二つ書いただけで（似た名前が
+     *   なくても）、その一つの誤りに、`UNION_REQ1` か `CLS_REQ1` と、`RES_REQ12` の、二つの要求が当たる
+     * @adr.alternative 宣言の表（`Entry`）に、フィールドや引数の行を足し、葉 `similar` で比べる: 表のスコープ（名前空間）と、
+     *   宣言の中の名前の範囲（宣言一つ）が、一つの表に混ざる
+     */
+    @adr.amends(Decision000.ANALYZER_ADR11)
+    @adr.proposed
+    ANALYZER_ADR12;
+
+    /**
+     * 名前の解決は、宣言の木（`Tree`）を変えず、木に書いた名前ごとに、指す宣言を、参照の並び（`Reference`）に持つ。
+     *
+     * - **参照**（`Reference`）は、名前を書いたファイル、書いた名前の字句、指す宣言（`Declared`: ファイル、名前空間、名前の
+     *   字句）。木の中の名前とは、ファイルと、字句の位置で、対になる。op `hozo.analyzer.references` が返す。
+     * - **解決する名前**は、葉 `uses` が、木一つから取り出す: 型の式の名前、`extends` の後ろの名前、union の名前だけの
+     *   メンバー。核の型と形の名前は、入らない。
+     * - **探し方**は、葉 `lookup` が持ち、結果は、分類 `Outcome` の五つ: 宣言を指す（`Found`）、見つからない（`Missing`）、
+     *   名前空間でも宣言でもある所を通る（`Ambiguous`）（未決: #734）、名前空間を指す（`Namespace`）、宣言の先を辿る（`Member`: 最後の要素の前までが、宣言を指す）。
+     *   - 修飾しない名前は、書いた所の名前空間の宣言。なければ、ファイルの直下の宣言。外側の名前空間の宣言は、探さない。
+     *   - 修飾した名前は、最後の要素の前までが、名前空間の名前で、いちばん外側から読む。書いた所の名前空間からの、相対の
+     *     名前は、ない。
+     *   - 仕様の宣言と、語彙の宣言は、分けない。語彙のファイルに書いた名前も、同じに探す。`export` は、見ない。
+     *   - 同じ名前空間に、同じ名前の宣言が二つあれば（`RES_REQ6`）、宣言の表（仕様、語彙の順）で、先にある宣言を指す。
+     *   - 名前空間の名前は、名前空間のブロックの名前（`Space` の `Heading.name`）。`namespace a.b { }` だけがあるとき、`a` は、
+     *     名前空間の名前でない。
+     *   - `Member` の、最後の要素の前までが指す宣言は、名前そのものと同じに探す。
+     *   - 二つ以上のケースに当たる名前は、`Ambiguous`、`Found`、`Namespace`、`Member`、`Missing` の順で、最初に当たるもの。
+     *     `Missing` は、ほかの、どれでもない名前。
+     * - **診断**は、`Missing` が `RES_REQ1`、`Ambiguous` が `RES_REQ2`。位置は、書いた名前の字句（未決: #734）。`Namespace`（未決: #734）と `Member` は、診断にも、
+     *   参照にも、ならない。
+     * - **木と名前空間**: 配線は、宣言の木に、ファイルと名前空間を添えて運ぶ（`Placed`）。op `hozo.analyzer.trees` が返すのは、
+     *   木だけ。
+     *
+     * @adr.context 宣言の木は、名前を、書いたままの字句で持ち、どの宣言を指すかは、決めていなかった（決定 ANALYZER_ADR16）。
+     *   木は、宣言のある名前空間を持たず（決定 ANALYZER_ADR7）、宣言の表（`Entry`）と、名前空間のブロック（`Space`）は、名前の
+     *   重なりの診断にだけ使っていた（決定 ANALYZER_ADR10、ANALYZER_ADR11）。名前が指す宣言は、後の段（型、IR）が使う。
+     * @adr.consequence `FileRead.trees` は、`Placed` の並び。指す宣言が、型の位置に書けない種類（op、例外など）でも、参照に
+     *   なる: 位置ごとに受け付ける種類（`RES_REQ4`）は、確かめない。葉 `uses` が返さない名前（節、効果と `read` の宛先、分類の
+     *   対象とケース、デコレータの `case of` の後ろの型、デコレータの適用、説明のコメントのタグ、`bind` の相手、配線の本体の中の名前）は、解決せず、診断にも、
+     *   参照にも、ならない。宣言の先を辿る名前（`T on C.Case` のケース、型の位置に書いた `M.field` や `V.Case`）も、同じ。木のない宣言（頭に誤りのある宣言）に書いた
+     *   名前は、解決しない。頭に誤りがあって、名前の読めた宣言を指す名前は、`Found` になる（宣言の表に入る。決定
+     *   ANALYZER_ADR16）。
+     * @adr.alternative 解決した後の木の型を、もう一組持ち、指す宣言を、木に埋める: 名前を持つ木の型と、それを含む型が、
+     *   二組になる。見つからない名前のある木の形を、決める必要も生じる
+     * @adr.alternative 指す宣言を、完全修飾名の文字列で持つ: 同じ名前の宣言が二つあるとき（`RES_REQ6`）に、どちらを指すかが、
+     *   落ちる
+     * @adr.alternative 名前を書いた所の種類（型、`extends`、節など）を、参照に持たせる: 種類を使うのは、位置ごとに受け付ける
+     *   種類を確かめる所で、参照を読む側は、木の中の位置から、種類が分かる
+     */
+    @adr.amends(Decision000.ANALYZER_ADR16, Decision000.ANALYZER_ADR7)
+    @adr.proposed
+    ANALYZER_ADR13;
+
+    /**
+     * 名前の解決（決定 ANALYZER_ADR13）が解決する名前（葉 `uses`）は、宣言の木の、型のほかの位置に書いた名前も含む。探し方
+     * （葉 `lookup`）と、結果の分け方（分類 `Outcome`）は、どの位置の名前も、同じ。
+     *
+     * | 位置 | 木の中の所 |
+     * |---|---|
+     * | 節と、効果の `throws` | `Clause` の、例外の名前、`halts` の後ろの名前、`reads` と `effects` の要素。`EffectType.throws` |
+     * | 宛先 | `ReadType.target`、`BuiltinEffect.target`、`Transition.subject`、`AnyType.on` |
+     * | 分類と、デコレータの `case of` | `ClassifySubject.Types`、`ValueTyping`、`ExceptionTyping.exceptions`、`CaseKind.subject` の、型の式の名前と、例外の名前 |
+     * | デコレータ | `Decorator.name`（宣言と、本体の要素の前の適用。名前付きのデコレータの宣言の、`=` の後ろ）と、修飾の説明のコメント（`Modifiers.doc`）の中の、文章のあるデコレータのタグの名前 |
+     * | `bind` | `BindDecl.name`（状態の名前） |
+     *
+     * - **核の型と形の名前**を、解決する名前から外すのは、型の式の名前だけ。節やデコレータの適用に書いた `string` は、解決し、
+     *   指す宣言がないので、`Missing`。
+     * - **`decorator fn` の節**に書いた名前のうち、その宣言の引数の名前（`decorator fn d(error: any exception): catches error
+     *   recovers;` の `error`）は、宣言を指さないので、解決しない。同じ名前の宣言があっても、引数。引数の名前で始まる名前
+     *   （引数 `table` に対する `effects table.put`）も、解決しない。包む相手を受ける引数（`next: fn` の `next`）は、ここで言う
+     *   引数に数えず、節に書いた `next` は、解決する。
+     * - **修飾した名前の、先頭の要素**一つだけが、名前空間の名前でもあり、宣言の名前でもあるとき（ファイルの直下の
+     *   `decorator error` と、`namespace error` があるときの `error.Severity`）は、`Ambiguous` にせず、名前空間として読む
+     *   （未決: #734）。二つ目の要素から先は、決定 ANALYZER_ADR13 のとおり、`Ambiguous`。
+     * - **デコレータのタグ**（`.` を含む名前のタグ。`@adr.context 文章`）の名前は、説明のコメントの字句の中の、名前の部分を、
+     *   字句一つ（`Token`: 文字の並びと、位置）にする。診断と参照の位置は、その名前。文章のないタグ（構文の誤り）と、
+     *   デコレータを付けられない所（union のアーム）のコメントのタグは、解決しない。
+     * - **状態の名前と操作**を、字句一つで書いた名前（`orders.put`: `BuiltinEffect.target`、`effects` の節の要素、`AnyType.on`）
+     *   は、字句のまま探す。状態があれば、`Member`（宣言の先を辿る名前）で、診断にも、参照にも、ならない。状態も、
+     *   名前空間も、なければ、`Missing`。操作の名前（`put`）は、確かめない。
+     *
+     * @adr.context 葉 `uses` が返すのは、型の式の名前、`extends` の後ろの名前、union の名前だけのメンバーで、分類の対象と
+     *   ケースの型、デコレータの `case of` の後ろの型、節、宛先、デコレータの適用とタグ、`bind` に書いた名前は、解決して
+     *   いなかった（決定 ANALYZER_ADR13）。そこに書いた、宣言のない名前は、診断にならず、後の段（型、IR）が使う参照も、
+     *   なかった。
+     * @adr.consequence 表の位置に書いた名前は、指す宣言がなければ `RES_REQ1`、名前空間でも宣言でもある所を通れば `RES_REQ2`、
+     *   見つかれば、参照一つ。位置ごとに受け付ける種類は、確かめない: `throws` に書いた model も、`bind` に書いた、書いた所の
+     *   名前空間のものでない状態（名前空間の中の `bind` に書いた、ファイルの直下の状態）も、参照になる（今の実装は、
+     *   `RES_REQ4`）。節に書いた、状態にない操作の名前（`reads rows.zap`）と、`decorator fn` の引数から辿れない名前
+     *   （`table.zap`）は、診断にならない（今の実装は、`RES_REQ3`）。効果の宛先の操作は、文法が `post`、`put`、`delete` に
+     *   限る（`SYN_REQ3`。今の実装も同じ）。ほかの名前空間の状態を宛先にした効果と `read` も、参照になる
+     *   （今の実装は、`RES_REQ5`）。タグが指すデコレータを、説明のコメントに書けるか（`DEC_REQ25`）も、確かめない。
+     *   解決しない名前は、五つ: `bind` の `to` の後ろの、名前空間の名前（`BindDecl.target`。未決: #734）、デコレータの適用の引数に書いた
+     *   名前（`ArgValue.Terms`。未決: #734）、遷移と行のケースの名前（`Transition.before`、`Transition.after`、`BuiltinEffect.row`）、
+     *   絞り込みのケースの名前（`TypeExpr.cases`）、配線の本体の中の名前。説明のコメントの、言語のタグ（`@throws`、`@see`）の
+     *   名前も、解決しない（今の実装は、`DOC_REQ1`）。
+     * @adr.alternative 位置の種類ごとに、名前を取り出す葉と、探す葉を持つ（例: 節の名前の葉、デコレータの名前の葉）: 探し方は、
+     *   位置で変わらないので、同じ決まりを言う葉が、位置の数だけ並ぶ
+     * @adr.alternative デコレータのタグの名前を、字句でなく、コメントの字句と、その中の位置の組で持つ: 参照（`Reference.name`）と
+     *   診断が、名前の形を、二つ扱うことになる
+     * @adr.alternative 状態の名前と操作を書いた名前を、状態の名前だけの字句にして探し、状態への参照にする: 参照の名前が、木の
+     *   中の字句（`BuiltinEffect.target`）と、位置で対にならない。宣言の先を辿る、ほかの名前（`M.field`）と、扱いが分かれる
+     */
+    @adr.amends(Decision000.ANALYZER_ADR13)
+    @adr.proposed
+    ANALYZER_ADR14;
+
+    /**
+     * `ambient` の型の宣言（`ambient scalar Tree;`、`ambient scalar AnchorElement extends Element;`。決定 LANG_ADR456）は、宣言の木では、
+     * ほかの scalar と同じ型 `ScalarDecl`（`Tree` のアーム `Scalar`）で、`ScalarDecl.ambient` に、`ambient` の字句を持つ。`extends` を
+     * 書いていなければ、`ScalarDecl.base` は、ない。宣言の種類（分類 `Kind`）は、`ambient` の形だけの、ケース `AmbientScalar`: 頭の語
+     * `ambient` の次の字句が、`scalar` のもの。`ambient` の値の宣言（`main/spec/grammar.hozo`「ambient」の `AmbientDecl`）は、`Kind.Ambient`。
+     *
+     * - 宣言の表では、`ambient` の型も、型の位置に書く名前（分類 `Group` の `Typed`）で、核の型と形の名前（葉 `coreNamed`）も、
+     *   ほかの scalar と同じに見る。
+     * - 名前の解決（決定 ANALYZER_ADR13）は、`ambient` の型も、ほかの宣言と同じに探す。`ScalarDecl.base` があれば、その中の名前を
+     *   解決する。`extends` に書けるのが、別の `ambient` の型だけであること（TYPE_REQ9）は、宣言の木と、名前の解決では、確かめない。
+     *
+     * @adr.context 宣言の木の `ScalarDecl` は、いつも `extends` の後ろの型を持ち、宣言の種類は、先端の頭の語一つで決まっていた。
+     *   `ambient` で始まる宣言は、値の宣言（`main/spec/grammar.hozo`「ambient」の `AmbientDecl`）だけだった。決定 LANG_ADR456 で、`ambient` の型が加わり、`main/spec/grammar.hozo`
+     *   の `ScalarDecl` に、`ambient` で始まり、`extends` を省ける形が加わった。
+     * @adr.consequence `ScalarDecl.base` を読む葉 `uses` は、`base` のない木を扱う。分類 `Kind` の述語は、`ambient` の次の
+     *   字句も見る。IR の scalar の `ambient` と、省ける `base`（決定 LANG_ADR76）は、`ScalarDecl.ambient` と `ScalarDecl.base` から、
+     *   そのまま決まる。
+     * @adr.alternative `ambient` の型に、別の木の型（例: `AmbientScalarDecl`）と、`Tree` の別のアームを持たせる: IR では、同じ scalar で、
+     *   `ambient` の印だけが違う。宣言の表と名前の解決が、同じものを、二つの型で扱うことになる
+     * @adr.alternative 宣言の種類は `Kind.Scalar` 一つにし、名前までの読み方を、字句の分類 `Word` に `ambient` のケースを足して分ける:
+     *   宣言の種類で分かれている読み方が、種類の中で、もう一度、分かれる
+     */
+    @adr.amends(Decision000.ANALYZER_ADR16)
+    @adr.proposed
+    ANALYZER_ADR15;
+
+    /**
+     * IR 生成のツールの仕様（`apps/analyzer/spec/analyzer.hozo`）は、配線と葉を、次の線で分ける。この線は、ツールに後から足す段
+     * （型の検査、IR を作る段）にも使う。
+     *
+     * | 置き場 | 置くもの |
+     * |---|---|
+     * | 配線と、仕様の型 | 段の境と、段の間を流れる値の型。外に見せる値（op `parse`、`references`、`trees` の引数と戻り値）。誤りの型と、規則の分類と、どの判定の葉が、どの規則の誤りを返すか。誤りを、診断（重さ、コード、位置）にすること。診断を並べる順。段の結果の場合分け |
+     * | 葉（Rust の実装） | 字句を一つずつ読む位置の操作と、先読み。再帰と繰り返しのある読み（型の式、デコレータの適用、配線の本体の入れ子）。字句の役目の問い（予約語か、名前か、範囲の境目か、宣言の種類）。宣言の表と、名前空間の索引。名前の探し方。性能の工夫。メッセージの文 |
+     *
+     * - **段は、三つと、名前の段。** 仕様のファイルと、語彙のファイルを、それぞれ、三つの段で読み、二つを合わせて、名前の段で読む。
+     *
+     *   | 段 | 葉 | 結果（`ambient` の型） | 読むもの |
+     *   |---|---|---|---|
+     *   | 1 | `scoped` | `Scoped` | ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出す。名前空間の頭と、名前空間の説明のコメントの中のタグを確かめる |
+     *   | 2 | `headed` | `Headed` | 宣言ごとに、説明のコメントの中のタグ、宣言の頭、model、union、classify の本体の要素を読み、配線の本体のない木と、宣言の表にする |
+     *   | 3 | `wired` | `Wired` | 段 2 が木にした宣言の、配線の本体（op、例外、`decorator fn` の本体）を読み、木に入れる |
+     *   | 名前 | `indexed` | `Names` | 宣言の頭の木と、宣言の表と、名前空間のブロックから、名前の索引を作る。配線の本体の中の名前は、読まない |
+     *
+     * - **段の間を流れる値と、宣言の木は、`ambient` の型**（`main/spec/types.hozo`「ambient の型」）: `Scoped`、`Headed`、`Wired`、
+     *   `Names`、`export` の `Tree`。中の形（字句の並び、範囲、宣言の木の型）は、葉の実装が持つ。`ambient` の型は、model のフィールドに
+     *   書けない（TYPE_REQ24）ので、段の結果から値を取り出すのは、葉（`mistakes`、`treesOf`）。
+     * - **構文の誤りは、例外にせず、段の結果に入れる。** 段 3 の結果は、前の段の結果を含み、葉 `mistakes` が、三つの段の誤りを、
+     *   段ごとのフィールドを持つ model `Mistakes`（`scopes`、`heads`、`bodies`）で返す。
+     * - **名前の誤りの問い**（同じ名前、核の型と形の名前、語彙の名前空間、似た名前、宣言の中の名前の重なり、見つからない名前、
+     *   曖昧な名前）は、問いごとの判定の葉が、葉 `indexed` の作った索引（`Names`）を読んで返す。
+     * - **宣言の木の形**（`main/spec/grammar.hozo` の生成規則の写し方）の持ち主は、`ambient` の型 `Tree` を実装する Rust の型。仕様は、
+     *   op `trees` の振る舞い（並び、範囲、誤りのある単位が木から欠けること、文と式の読み方）を、要求 ANALYZER_REQ8、
+     *   ANALYZER_REQ13〜ANALYZER_REQ15 で言う。
+     * - **宣言の表に入る宣言**は、宣言の頭の、名前までが読めた宣言（`bind` を除く）。名前の後ろの頭や、修飾や、本体に誤りがあっても、
+     *   入る（要求 ANALYZER_REQ5）。宣言の頭は、名前までを読んでから、その後ろを読み、名前までに誤りがあれば、その宣言の診断は、
+     *   その誤り（要求 ANALYZER_REQ4）。
+     *
+     * 次の決定が名指しする葉、配線、型は、仕様にない。それらの決定が決めた振る舞い（診断のコード、比べる相手、探し方、宣言の木が
+     * 持つもの）は、変わらない。
+     *
+     * | 決定 | 名指ししているもの | この決定での置き場 |
+     * |---|---|---|
+     * | ANALYZER_ADR4、ANALYZER_ADR10 | 葉 `duplicates`、`coreNamed`、`chunks`、配線 `duplicateMistakes`、`coreNameMistakes`、`fileRead`、`filesRead`、`declarationsOf`、型 `Entry`、`Declaration` | 問いは、名前の段の判定の葉。宣言の表は、段 2 の結果 `Headed` の中。ファイルを読む配線は `readFiles` |
+     * | ANALYZER_ADR7 | 木の型のすべてに `export` が付くこと、配線 `declarationsRead`、`Declaration.namespace` | `export` は、`ambient` の型 `Tree` と、model `Token`、`Declared`、`Reference`。op `parse` と op `trees` は、同じ配線 `readFiles` で読む |
+     * | ANALYZER_ADR11 | 葉 `scopes` が返す `Heading`、型 `Space`、`FileRead.spaces`、葉 `claimed`、`outermost`、`similar`、`folded`、分類 `Group` | 名前空間のブロックは、段 1 の結果 `Scoped` の中。問いは、名前の段の判定の葉 |
+     * | ANALYZER_ADR12 | 葉 `rivals`、`folded`、型 `Rival`、分類 `Rivalry` | 名前の段の判定の葉の中身 |
+     * | ANALYZER_ADR13、ANALYZER_ADR14 | 葉 `uses`、`lookup`、分類 `Outcome`、型 `Placed`、`FileRead.trees`、宣言の木の型と、そのフィールド | 名前の段の判定の葉と、葉 `resolved` の中身。木の型は、`Tree` を実装する Rust の型 |
+     * | ANALYZER_ADR15 | 宣言の木の型 `ScalarDecl`、分類 `Kind` のケース `AmbientScalar`、`Group` | `ScalarDecl` は、`Tree` を実装する Rust の型。宣言の種類は、葉 `headed` の中身 |
+     *
+     * @adr.context 仕様は、字句の役目（分類 `Role`、`Word`、`Boundary`、`Kind`）、読んでいる位置（型 `Cursor`、`Step`、`Chunk`）、
+     *   字句一つを確かめる配線（`colon`、`bracketOpen` など）、宣言の木の約 70 の型まで書いていて、3,500 行を超え、配線と葉が約 140、
+     *   型が約 90 あった。字句の順序の違反は、仕様の例外（`OutOfOrder`、`Unreadable`、`OutOfRange`。仕様の model `Unreadable`、`OutOfRange` とは別の宣言）で、名前が `confined` で始まる配線が
+     *   受けて、診断にしていた（以前の決定）。
+     *   仕様が、プログラムの細部まで写すと、仕様が、実装と同じ量になり、設計として読む価値がなくなる。決定 LANG_ADR456 で、仕様が中を
+     *   知らない型（`ambient` の型）を、op の引数と戻り値に書けるようになった。
+     * @adr.consequence 以前の決定 は、この決定に置き換わる。
+     *   字句の順序が、生成規則のとおりかは、仕様からは読めず、葉の実装と、要求ごとのテスト（`apps/analyzer/tests/requirements.rs`）が
+     *   持つ。要求 ANALYZER_REQ7、ANALYZER_REQ9〜ANALYZER_REQ12（宣言の木の型と、生成規則の対応の表）は、欠番。宣言の木の型を、
+     *   ほかのクレートが使うときは、クレート `hozo_analyzer` の、人が書いた型を使う。op `parse` の診断の並びは、仕様のファイルの、段 1、
+     *   段 2、段 3 の誤り（どれも、ファイルの順）、語彙のファイルの同じもの、名前の誤り（問いごと）の順で、宣言の中の名前の重なり
+     *   （`RES_REQ12`）は、ファイルごとでなく、名前の誤りの中に出る。op `references` も、配線の本体まで読む。
+     * @adr.alternative 構文の誤りを、例外のまま、段の配線が受ける: 一つの例外は、一つの誤りで、段の葉一つが、すべての単位の誤りを
+     *   返せない。受ける配線が、閉じ込める単位の数だけ要る
+     * @adr.alternative 段の間を流れる値を、フィールドのない model にする: model は、JSON に書き出せる値で、基底が、読み書きと、
+     *   確かめる口を出す。中身を持つ値を、中身のない型で言うことになる
+     * @adr.alternative 宣言の木の型を、仕様に残す: 木の型は、生成規則の写しで、約 70 の型と、それを説明する要求の表が、
+     *   `main/spec/grammar.hozo` と同じことを、もう一度言う
+     * @adr.alternative 段ごとに、誤りを取り出す葉を置く（例: 段 1 の結果を受け取る `scopedMistakes`）: 配線は、`ambient` の値と、
+     *   診断の並びを、一緒に返せない（`ambient` の型は、model のフィールドに書けない）ので、op `parse` が、二つのファイルの並びの、
+     *   三つの段の結果を、すべて持つことになる
+     * @adr.alternative ファイルを受け取り、木と診断を返す葉一つにする: どの段が、どの誤りを返すかと、名前の段が、どの値を読むかが、
+     *   仕様から読めない
+     */
+    @adr.amends(Decision000.ANALYZER_ADR4, Decision000.ANALYZER_ADR7, Decision000.ANALYZER_ADR10, Decision000.ANALYZER_ADR11, Decision000.ANALYZER_ADR12, Decision000.ANALYZER_ADR13, Decision000.ANALYZER_ADR14, Decision000.ANALYZER_ADR15)
+    @adr.proposed
+    ANALYZER_ADR16;
+
+    /**
+     * IR 生成のツールの仕様（`apps/analyzer/spec/analyzer.hozo`）は、誤りを一つの model にし、規則をその分類にして、判定の葉が出しうる
+     * 規則を、判定の戻り値の型で言う。
+     *
+     * - **誤りは、model `ParseError` 一つ**（エラーコード、ファイルのパス、位置の字句、メッセージ）。どの段のどの判定の誤りも、
+     *   この型で返す。
+     * - **規則は、`ParseError` の値の分類 `Rule`。** ケース名がエラーコード（`SYN_REQ3`、`RES_REQ6` など）で、ケースの中身は、誤りの
+     *   コードがそのケース名かを見る、人が書く述語。
+     * - **判定の葉は、名前を `valid` で始め、見つけた誤りを、出しうる規則で絞り込んだ並びで返す**（`main/spec/types.hozo` の
+     *   絞り込み型）。誤りがなければ、空の並び。
+     *
+     *   | 段 | 判定の葉 | 戻り値 |
+     *   |---|---|---|
+     *   | 1 | `validScope` | `list<ParseError on Rule.SYN_REQ3>` |
+     *   | 2、3 | `validHead`、`validBody` | `list<ParseError on Rule.SYN_REQ3 \| Rule.LIT_REQ1>` |
+     *   | 名前 | 問いごとに一つ（`validUnique` など） | 問いの規則一つで絞り込んだ並び（`list<ParseError on Rule.RES_REQ6>` など） |
+     *
+     * - **構文の段の判定の葉は、誤りを閉じ込める単位（要求 ANALYZER_REQ4）一つを受け取る。** 受け取る単位は、`ambient` の型 `Code`
+     *   （単位の字句と、ファイルのパスと、単位の種類）で、作るのは段の葉。段の葉は、判定の葉への依存を `calls` で宣言する（`calls` の op。
+     *   決定 LANG_ADR444）。判定の葉は、読んだもの（宣言の木など）を返さない。
+     * - **名前の段は、配線。** 葉 `indexed` が、宣言の表と、名前空間の索引を、`ambient` の型 `Names` にして一度作り、問いごとの判定の
+     *   葉が、それを読む。木に書いた名前を解決するのは、葉 `resolved`。
+     * - **判定の葉は、誤りの判定だけ。** 字句に分ける、宣言の木を作る、宣言の表を作る、名前を探す、のような、判定でない手続きは、
+     *   葉の中身で、仕様に宣言しない。
+     * - **誤りを診断にするのは、配線 `diagnostic` 一つ。** コードは、誤りのコード。重さは、どれも error。
+     *
+     * ```hozo
+     * namespace hozo.analyzer {
+     *   model ParseError {
+     *     code: string;
+     *     file: string;
+     *     at: Token;
+     *     message: string;
+     *   }
+     *   classify Rule of ParseError {
+     *     SYN_REQ3;
+     *     RES_REQ6;
+     *   }
+     *   ambient scalar Code;
+     *   ambient scalar Scoped;
+     *   fn validScope(code: Code): list<ParseError on Rule.SYN_REQ3>;
+     *   fn scoped(files: hozo.common.SourceFile[]): Scoped calls validScope;
+     *   ambient scalar Names;
+     *   fn validUnique(names: Names): list<ParseError on Rule.RES_REQ6>;
+     * }
+     * ```
+     *
+     * @adr.context 決定 ANALYZER_ADR16 は、段の葉を本体のない葉にし、構文の誤りを、種類ごとの model（`Misplaced`、`Unreadable`、
+     *   `OutOfRange`）と、それをアームに持つ union と、その分類で返していた。名前の段は、葉 `linked` 一つが、すべての問いを中で判断し、
+     *   問いごとのフィールドを持つ model `Linked` で返していた。どの誤りがどのコードの診断になるかは、診断にする配線の中の文字列
+     *   （`code: "SYN_REQ3"`）と、`Linked` のフィールドとコードの対応表にあり、どの判定がどの規則の誤りを出すかは、名前の段では
+     *   宣言から読めなかった。
+     * @adr.consequence 判定の葉のシグネチャだけで、出しうる規則が読める。誤りの型が一つになり、種類ごとの model と、判定の結果の
+     *   union と分類（`ScopeError`、`CodeError`、`SyntaxError` と、その分類）と、`Named`、`Linked`、`Coded` は、なくなる。
+     *   絞り込みは、検査のための情報で、生成する Rust の型は `ParseError` のままなので、判定の葉が、絞り込みに
+     *   ない規則の誤りを返しても、コンパイルエラーにはならず、葉の単体テストが見張る。名前の段の問いは、判定の葉ごとに、索引
+     *   `Names` を読み直す。
+     * @adr.alternative 誤りの種類ごとに model を置き、判定の結果を、その model をアームに持つ union と分類で返す: 分類のケースは型で
+     *   分かれるので、規則の数だけ model とアームとケースが要る。誤りのないことのアームも要る
+     * @adr.alternative 規則を、エラーコードの `scalar` の分類にする: 絞り込み型は、分類の対象の型にしか付けられない（TYPE_REQ12）ので、
+     *   誤りの model を、規則で絞り込めない。リテラルのケース（`as "SYN_REQ3"`）も、閉じた型でない `scalar` には書けない（CLS_REQ11）
+     * @adr.alternative 判定の葉が、誤りを例外で投げる（例: `fn validHead(code: Code): void throws OutOfOrder, Unreadable;`）:
+     *   `calls` の op の例外は、呼ぶ先の例外の和で、中で受けた例外も入る（決定 LANG_ADR444）ので、段の葉と、それを呼ぶ op `parse` などの
+     *   例外に、外へ出ない誤りが並ぶ。一つの例外は一つの誤りで、名前の段の問いは、誤りを幾つも返す
+     * @adr.alternative 名前の段を、葉一つのままにし、問いごとのフィールドの型を絞り込む（`duplicates: list<ParseError on Rule.RES_REQ6>`）:
+     *   どの問いが、どの規則を出すかは読めるが、問いが、宣言に名前を持たない
+     * @adr.alternative 判定の葉が、誤りのあるときだけ値を返す（例: `fn validHead(code: Code): ParseError?;`）: 構文の段では、単位
+     *   一つの誤りは一つまでだが、名前の段の問いは、誤りを幾つも返す。並びにそろえれば、診断にする配線は、どの判定の結果も同じに集められる
+     */
+    @adr.amends(Decision000.ANALYZER_ADR16)
+    @adr.proposed
+    ANALYZER_ADR17;
+  }
+}

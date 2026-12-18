@@ -1,0 +1,91 @@
+// 語彙 spec（仕様・契約・指針の語彙。決定 DESIGN_ADR32）。**持ち主は、このファイル**: 語彙のプラグイン design が、
+// マニフェストの vocabulary で配る（読み込みの規則は main/spec/vocab.hozo「読み込み」）。仕様を書くプロジェクトは、
+// 設定の [hozo].vocabularies に design と書く（design を requires に書いたトランスパイラを並べていれば、書かなくてよい）。
+//
+// ## 仕様の書き方
+//
+// 仕様の分類（classify … of never）に種別の印を 1 つ付け、各項目のケースの説明コメントに構造化タグを書く。
+// 設計手法ごとに名前空間を分ける方針（決定 DESIGN_ADR18）と、文章項目はタグ・種別や関係はデコレータで書く方針
+// （決定 DESIGN_ADR20）に倣う。
+//
+//   種別（分類に付ける印）:
+//     規範仕様・契約       → @spec.contract
+//     推奨指針（非強制）   → @spec.guideline
+//     段階・未実装要件     → @spec.roadmap
+//
+//   関係（宣言・ケースに付ける印）:
+//     仕様・契約に従う     → @spec.follows(…)
+//
+//   項目（ケースの説明コメント内タグ）:
+//     要点・定義           → ケースの説明の本文
+//     規則・条件           → @spec.rule（一つずつ、複数可）
+//     理由・背景           → @spec.rationale
+//     適用範囲・対象外     → @spec.scope
+//     例                   → @spec.example（一つずつ、複数可）
+
+/**
+ * 仕様・契約・指針の語彙。`prd`（要求・図）・`adr`（決定の記録）と並列に、現在有効な仕様・契約・推奨指針を
+ * 構造化して記述するための印とタグを提供する。いずれも解釈されなくてよい印（@hint）。
+ */
+namespace spec {
+  // ---- 種別（classify に付ける印） ----
+
+  /** 規範仕様・契約: 実装・プロトコル・出力形式など、守らなければならない仕様 */
+  @hint
+  decorator contract for classify;
+
+  /** 推奨指針: 仕様の書き方や設計上の推奨（言語規則・静的検査の対象外） */
+  @hint
+  decorator guideline for classify;
+
+  /** 段階・未実装要件: 開発段階・未実装の要件・残件の一覧 */
+  @hint
+  decorator roadmap for classify;
+
+  // ---- 関係（宣言・ケースに付ける印） ----
+
+  /**
+   * この宣言・仕様項目が従う／依存する仕様・契約のケース（決定 DESIGN_ADR33）。
+   *
+   * @param specs 従う・依存する仕様・契約（対象のない分類のケース）
+   */
+  @hint
+  decorator follows(...specs: any case of never)
+    for op, model, state, effect, read, exception, scalar, field, union, classify, decorator, case;
+
+  // ---- 項目タグ（ケースの説明コメント内に書くタグ） ----
+
+  /**
+   * 守るべき規則・条件・要件（箇条ごとに一つ）
+   *
+   * @param text 規則・条件の文章
+   */
+  @hint
+  @repeatable
+  decorator rule(text: string) for case of never;
+
+  /**
+   * 理由・背景: なぜその仕様・指針になっているか
+   *
+   * @param text 理由・背景の文章
+   */
+  @hint
+  decorator rationale(text: string) for case of never;
+
+  /**
+   * 適用範囲・対象外・正本の参照先
+   *
+   * @param text 範囲・参照先の文章
+   */
+  @hint
+  decorator scope(text: string) for case of never;
+
+  /**
+   * 具体例・入出力フォーマット例（例ごとに一つ）
+   *
+   * @param text 例の文章
+   */
+  @hint
+  @repeatable
+  decorator example(text: string) for case of never;
+}

@@ -11,46 +11,33 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// Result は Analyze の結果（main/docs/packages.md「`main/internal/sema`」）。
+// Result は Analyze の結果。
 type Result struct {
-	// Program は正規化した IR。誤りがあっても作る。Op.Signature と Call.Bound は零値（main/internal/check が埋める）。
+	// Program は正規化した IR（Op.Signature と Call.Bound は零値のまま）。
 	Program *ir.Program
-	// Refs は解決した参照。定義へジャンプとホバーが使う。解決した名前の節（セグメント）ごとに一つ。
-	Refs []Ref
-	// Diags は解決・型・正規化の診断。main/docs/diagnostics.md「順序」で並べ替え済み。
+	// Refs は解決した参照（解決した名前のセグメントごとに 1 件）。
+	Refs  []Ref
 	Diags []diag.Diagnostic
 }
 
-// Ref はトークンの範囲から解決先への対応。
 type Ref struct {
 	Span   source.Span
 	Target Target
 }
 
-// TargetKind は解決先の種類。
 type TargetKind int
 
-// 解決先の種類（main/docs/packages.md「`main/internal/sema`」の Target）。
 const (
-	// TargetDecl は宣言。Decl がその FQN。
 	TargetDecl TargetKind = iota
-	// TargetField は model のフィールド。Decl は model の FQN、Name はフィールド名。
 	TargetField
-	// TargetArm はユニオンのアーム。Decl はユニオンの FQN、Name はアーム名。
 	TargetArm
-	// TargetCase は classify のケース。Decl は classify の FQN、Name はケース名。
 	TargetCase
-	// TargetDecoratorParam はデコレータの Param。Decl はデコレータの FQN、Name は引数名。
 	TargetDecoratorParam
-	// TargetBinding は配線の束縛。Decl は op の FQN、Name は束縛名。
 	TargetBinding
-	// TargetOpParam は op の引数。Decl は op の FQN、Name は引数名。
 	TargetOpParam
-	// TargetNamespace は名前空間（修飾の先頭と bind の対象）。Decl はその FQN。
 	TargetNamespace
 )
 
-// String は種類の名前。
 func (k TargetKind) String() string {
 	switch k {
 	case TargetDecl:
@@ -73,32 +60,49 @@ func (k TargetKind) String() string {
 	return "?"
 }
 
-// Target は解決先。
 type Target struct {
 	Kind TargetKind
-	// Decl は宣言の FQN（TargetDecl ならそれ自身、ほかは持ち主）。TargetNamespace なら名前空間の FQN。
+	// Decl は対象（またはその持ち主）の宣言 FQN、TargetNamespace では名前空間の FQN。
 	Decl string
-	// Name はフィールド・アーム・ケース・引数・束縛の名前。TargetDecl / TargetNamespace では空。
+	// Name はメンバー・引数・束縛の名前（TargetDecl / TargetNamespace では空）。
 	Name string
-	// Span は定義の位置（名前のトークン）。
+	// Span は定義側名前トークンの範囲。
 	Span source.Span
 }
 
-// Analyze は構文木の列から IR を作る（main/docs/packages.md「`main/internal/sema`」）。
-//
-// files の順は plugins/language/docs/ir.md「原則」に従って並べ直す（ユーザーのファイルをパスの辞書順、その後に "hozo:" のファイルを辞書順）。
-// 語彙のファイルもほかのファイルと同じ規則で扱う（main/docs/vocab.md「読み込み」）。設定は見ない
-// （CFG_REQ* は main/internal/config、main/internal/check、main/internal/project）。
+// Analyze は構文木列から IR を構築する。ファイルはユーザーファイル辞書順 → "hozo:" 語彙辞書順に並べ替える。
 func Analyze(fs *source.FileSet, files []*ast.File) *Result {
 	return analyze(fs, files).result()
 }
 
-// analyze は Analyze の中身。テストが analyzer の表と互換の判定に触るために分けてある。
+// Options は別プロジェクトから読み込んだ宣言の扱い（零値ならすべて自プロジェクト扱い）。
+type Options struct {
+	// External は別プロジェクト由来ファイル → Projects の添字。
+	External map[source.FileID]int
+	// Hidden は外部宣言のうち自プロジェクトから直接参照できない FQN（外部ファイル内からは参照可）。
+	Hidden   map[string]bool
+	Projects []ir.Project
+	// ConfigFile は外部プロジェクト間の名前衝突（RES_REQ6）に付ける設定ファイルパス。
+	ConfigFile string
+}
+
+// AnalyzeWith は外部プロジェクト情報（Options）付きで解析し、外部宣言に IR の project を付与する。
+func AnalyzeWith(fs *source.FileSet, files []*ast.File, opts Options) *Result {
+	return analyzeWith(fs, files, opts).result()
+}
+
+// analyze はテストから analyzer の内部状態を参照するために分けている。
 func analyze(fs *source.FileSet, files []*ast.File) *analyzer {
+	return analyzeWith(fs, files, Options{})
+}
+
+func analyzeWith(fs *source.FileSet, files []*ast.File, opts Options) *analyzer {
 	a := newAnalyzer(fs, files)
+	a.opts = opts
 	a.buildTable()
 	a.lowerAll()
 	a.lowerApplications()
+	a.lowerCarriedCalls()
 	a.finalizeModels()
 	a.checkFiniteTypes()
 	a.checkNeverOps()
@@ -107,37 +111,36 @@ func analyze(fs *source.FileSet, files []*ast.File) *analyzer {
 	return a
 }
 
-// analyzer は一度の解析の状態。
 type analyzer struct {
+	opts      Options
 	fs        *source.FileSet
 	files     []*ast.File
 	fileOrder map[source.FileID]int
 
 	global  *namespace
 	nss     map[string]*namespace // FQN → 名前空間（暗黙の親を含む）
-	nsOrder []*namespace          // 出現順。先頭はグローバル
-	// vocabNS は、語彙のファイルが宣言した名前空間の FQN → はじめに宣言した語彙のファイル（RES_REQ8）。
+	nsOrder []*namespace          // 出現順（先頭はグローバル）
+	// vocabNS は語彙が宣言した名前空間 FQN → 最初に宣言した語彙ファイル（RES_REQ8）。
 	vocabNS map[string]source.FileID
 	syms    map[string]*symbol   // FQN → 表に残った宣言
-	models  map[string]*ir.Model // すべての model（合成したものを含む）
+	models  map[string]*ir.Model // 合成 model を含む全 model
 	fields  map[string]map[string]source.Span
 
-	pendingBinds []pendingBind
-	binds        []ir.Bind
-	sites        []*appSite
-	wirings      []*wiringJob
-	bodies       []*modelJob
-	neverOps     []*neverOp
-	// carriers は、op ごとの、reads か effects を運んだデコレータの適用（書かれた順）。
+	pendingBinds     []pendingBind
+	binds            []ir.Bind
+	sites            []*appSite
+	wirings          []*wiringJob
+	bodies           []*modelJob
+	neverOps         []*neverOp
 	carriers         map[*ir.Op][]carrier
+	callCarriers     []*callCarrier
 	pendingCaseTypes []pendingCaseType
 
-	// callArgs は、評価している呼び出しの引数の深さ。レコードリテラルの必須のフィールド（BIND_REQ4）は、呼び出しの引数の中なら、
-	// bind を見る main/internal/check が確かめ、外なら、ここ（fitRecord）が確かめる（main/docs/check.md「必須の入力」）。
+	// callArgs は呼び出し引数の評価深さ（引数内の BIND_REQ4 は bind を解決する check 側で検査する）。
 	callArgs int
-	// listTypes は、当てはめた並びのリテラルの型（IR の span → 型）。配線を下ろした後、fixLists が IR に書く。
+	// listTypes は当てはめた並びリテラルの型（配線後に fixLists で IR へ反映する）。
 	listTypes map[ir.Span]ir.Type
-	// records は、当てはめているレコードリテラルの深さ（fitRecord の入れ子）。BIND_REQ4 は、いちばん外のリテラルで、一度に報告する。
+	// records は fitRecord の入れ子深さ（BIND_REQ4 は最外リテラルでまとめて報告する）。
 	records int
 
 	diags []diag.Diagnostic
@@ -165,7 +168,6 @@ func newAnalyzer(fs *source.FileSet, files []*ast.File) *analyzer {
 	return a
 }
 
-// sortFiles は plugins/language/docs/ir.md「原則」のファイルの順に並べた複製を返す。nil のファイルは除く。
 func sortFiles(fs *source.FileSet, files []*ast.File) []*ast.File {
 	out := make([]*ast.File, 0, len(files))
 	for _, f := range files {
@@ -179,9 +181,8 @@ func sortFiles(fs *source.FileSet, files []*ast.File) []*ast.File {
 	return out
 }
 
-// result は Program を組み立て、診断と参照を並べ替えて返す。
 func (a *analyzer) result() *Result {
-	p := &ir.Program{Version: ir.Version, Binds: a.binds}
+	p := &ir.Program{Version: ir.Version, Binds: a.binds, Projects: append([]ir.Project{}, a.opts.Projects...)}
 	for _, ns := range a.nsOrder {
 		if !ns.declared && ns != a.global {
 			continue
@@ -189,10 +190,10 @@ func (a *analyzer) result() *Result {
 		n := ir.Namespace{Name: ns.fqn, Description: ns.description}
 		for _, s := range ns.order {
 			if s.decl != nil {
-				n.Decls = append(n.Decls, frozen(s.decl))
+				n.Decls = append(n.Decls, a.placed(s, s.decl))
 			}
 			for _, m := range s.synthesized {
-				n.Decls = append(n.Decls, frozen(m))
+				n.Decls = append(n.Decls, a.placed(s, m))
 			}
 		}
 		p.Namespaces = append(p.Namespaces, n)
@@ -208,8 +209,6 @@ func (a *analyzer) result() *Result {
 	return &Result{Program: p, Refs: a.refs, Diags: a.diags}
 }
 
-// --- 診断と位置 ---
-
 func (a *analyzer) report(sev diag.Severity, code string, span source.Span, format string, args ...any) *diag.Diagnostic {
 	s := span
 	a.diags = append(a.diags, diag.Diagnostic{Severity: sev, Code: code, Message: fmt.Sprintf(format, args...), Span: &s})
@@ -224,7 +223,6 @@ func (a *analyzer) warnf(code string, span source.Span, format string, args ...a
 	return a.report(diag.Warning, code, span, format, args...)
 }
 
-// irSpan はバイトの範囲を IR の行・列の位置にする（plugins/language/docs/ir.md「Program」の Span）。
 func (a *analyzer) irSpan(s source.Span) ir.Span {
 	return ir.Span{
 		File:  a.fs.Path(s.File),
@@ -235,17 +233,31 @@ func (a *analyzer) irSpan(s source.Span) ir.Span {
 
 func irPos(p source.Pos) ir.Pos { return ir.Pos{Line: int64(p.Line), Col: int64(p.Col)} }
 
-// isVocab は語彙のファイル（Span.file が "hozo:" で始まる。plugins/language/docs/ir.md「Program」）かどうか。
+func (a *analyzer) external(f source.FileID) bool {
+	_, ok := a.opts.External[f]
+	return ok
+}
+
+func (a *analyzer) visible(s *symbol, from source.FileID) bool {
+	return !s.hidden || a.external(from)
+}
+
+func (a *analyzer) placed(s *symbol, b building) ir.Decl {
+	d := frozen(b)
+	if !s.external {
+		return d
+	}
+	return withProject(d, int64(s.project))
+}
+
 func (a *analyzer) isVocab(f source.FileID) bool {
 	return strings.HasPrefix(a.fs.Path(f), "hozo:")
 }
 
-// addRef は解決した参照を記録する。
 func (a *analyzer) addRef(span source.Span, t Target) {
 	a.refs = append(a.refs, Ref{Span: span, Target: t})
 }
 
-// text は範囲の元の文字列（診断に、書かれたままの形を出すため）。
 func (a *analyzer) text(s source.Span) string {
 	content := a.fs.Content(s.File)
 	if int(s.Start) < 0 || int(s.End) > len(content) || s.Start > s.End {
@@ -254,5 +266,4 @@ func (a *analyzer) text(s source.Span) string {
 	return string(content[s.Start:s.End])
 }
 
-// join は FQN の表示用に名前の列をつなぐ。
 func join(parts []string) string { return strings.Join(parts, ", ") }

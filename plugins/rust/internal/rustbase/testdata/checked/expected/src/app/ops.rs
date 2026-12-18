@@ -54,7 +54,7 @@ pub trait Ops {
     fn find(&self, id: &String) -> Result<Option<Payment>, hozo_runtime::Error>;
 }
 
-/// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
+/// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
 /// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
 #[allow(unused_variables)]
 pub trait Leaves {

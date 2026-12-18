@@ -46,6 +46,8 @@ namespace split {
     keep(target);
     return ops.run(job);
   }
+  // 内部の calls の op: 口 RedoCalls を、入口で、内側の別名にする（Requirement.GO_REQ2 の「内側のフォルダと入口」）
+  fn redo(job: ops.Job): ops.Job calls ops.run;
 }
 
 // 関数の本体の中で、基底が決まった名前で使う識別子と同じ名前のパッケージ。本体がそのパッケージの型を書くと、局所の名前に隠れて

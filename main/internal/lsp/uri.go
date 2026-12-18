@@ -8,9 +8,7 @@ import (
 	"github.com/mew-ton/hozo/main/internal/vocab"
 )
 
-// pathToURI はプロジェクトのファイルのパス（plugins/language/docs/ir.md「Program」の Span.file の三つの形）を URI にする。
-// 語彙のファイル（"hozo:" で始まる）はそのまま URI（main/spec/lsp.hozo の Requirement.Project）。ユーザーのファイルはルートからの
-// 相対パスなので root と合わせて file: の URI にする。絶対パス（ルートの外のマニフェストなど）もそのまま file: にする。
+// pathToURI はプロジェクト内パスを URI に変換する（"hozo:" 語彙パスはそのまま、それ以外は file: URI）。
 func pathToURI(root, path string) string {
 	if vocab.IsVocab(path) {
 		return path
@@ -22,7 +20,6 @@ func pathToURI(root, path string) string {
 	return fileURI(abs)
 }
 
-// fileURI は絶対パスを file: の URI にする。
 func fileURI(abs string) string {
 	p := filepath.ToSlash(abs)
 	if !strings.HasPrefix(p, "/") {
@@ -32,8 +29,7 @@ func fileURI(abs string) string {
 	return u.String()
 }
 
-// uriToPath は URI をプロジェクトのファイルのパスにする。"hozo:" の URI はそのまま、file: の URI は root からの
-// 相対パス（"/" 区切り）にする。ルートの外なら絶対パス。読めない URI なら空文字列と false。
+// uriToPath は URI をプロジェクト内パスに変換する（"hozo:" はそのまま、root 配下は "/" 区切り相対パス、ルート外は絶対パス）。
 func uriToPath(root, uri string) (string, bool) {
 	if vocab.IsVocab(uri) {
 		return uri, true
@@ -49,7 +45,6 @@ func uriToPath(root, uri string) (string, bool) {
 	return filepath.ToSlash(rel), true
 }
 
-// uriToFilePath は file: の URI を OS の絶対パスにする。
 func uriToFilePath(uri string) (string, bool) {
 	u, err := url.Parse(uri)
 	if err != nil || u.Scheme != "file" {

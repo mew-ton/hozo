@@ -145,7 +145,7 @@ namespace inventory {
   }
 
   /** 取り置きを、もう棚から出したか */
-  classify Picking of Reservation {
+  export classify Picking of Reservation {
     /** まだ棚にある */
     OnShelf;
     /** 棚から出した */

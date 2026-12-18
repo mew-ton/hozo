@@ -6,11 +6,9 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、入口ごとの、求めるケース（main/docs/check.md「入口ごとの、求めるケース」）: 入口の op から、流れを辿って、
-// 例外の出どころと、そこへ、差し替えで入らせる方法と、受ける道を、求める。言語には、依らない: 差し替えを、その言語で、
-// できるかは、プラグインが決める。見るのは、View が持つもの（program、config、files、namespaces）だけ。
+// 入口 op ごとに制御フローを辿り、例外の出どころ・差し替え手順・受ける道を求める（言語非依存）。
 
-// viewEntries は、View v の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（op の宣言順）。
+// viewEntries は単位の対象の入口 op（@entry）ごとの Entry を宣言順で返す。
 func viewEntries(v *ir.View) []ir.Entry {
 	if v == nil {
 		return nil
@@ -31,7 +29,6 @@ func viewEntries(v *ir.View) []ir.Entry {
 	return out
 }
 
-// fileSet は、op が、files のファイルに宣言されているか（単位の対象か）を答える関数。
 func fileSet(files []string) func(*ir.Op) bool {
 	set := make(map[string]bool, len(files))
 	for _, f := range files {
@@ -40,7 +37,6 @@ func fileSet(files []string) func(*ir.Op) bool {
 	return func(o *ir.Op) bool { return set[o.Span.File] }
 }
 
-// isEntry は、op o が、入口のデコレータ（@entry）を、一つでも持つか。
 func isEntry(p *ir.Program, o *ir.Op) bool {
 	for i := range o.Decorators {
 		if dec, ok := ir.As[ir.Decorator](p.Lookup(o.Decorators[i].Decorator)); ok && dec.Entry {
@@ -50,7 +46,6 @@ func isEntry(p *ir.Program, o *ir.Op) bool {
 	return false
 }
 
-// entryOf は、入口 root の、求めるケース。
 func entryOf(v *ir.View, root *ir.Op) ir.Entry {
 	p := &v.Program
 	w := &entryWalker{v: v, p: p, root: root, declNS: map[string]string{}, index: map[string]int{}, caughtIndex: map[string]bool{}, stack: map[string]bool{}}
@@ -87,7 +82,7 @@ func entryOf(v *ir.View, root *ir.Op) ir.Entry {
 	}
 	for _, s := range w.caught {
 		if _, also := w.index[s.Exception+"\x00"+s.Label]; also && s.Why == "" {
-			// 同じ出どころが、受ける文の外でも、呼ばれる: 差し替えは、どの呼び出しにも、効くので、受ける道だけを、通せない
+			// 同じ出どころが受ける文の外でも呼ばれると、差し替えが全呼び出しに効いて受ける道だけを通せない
 			s.Steps, s.Why = nil, "同じ出どころが、受ける文の外でも、呼ばれる"
 		}
 		e.Caught = append(e.Caught, s)
@@ -95,8 +90,7 @@ func entryOf(v *ir.View, root *ir.Op) ir.Entry {
 	return e
 }
 
-// entryUnit は、辿っている出力: 名前空間と、その単位の設定と、単位の対象かを答える関数。via は、入口の名前空間から、ここまでに
-// 通った名前空間。
+// entryUnit は辿っている出力単位と通過した名前空間（via）。
 type entryUnit struct {
 	ns  string
 	cfg ir.NamespaceConfig
@@ -104,7 +98,7 @@ type entryUnit struct {
 	via []string
 }
 
-// entryCond は、そこまで届くための条件: 差し替えに言うこと（steps）か、入れない理由（why）。
+// entryCond はそこへ到達するための差し替え手順（steps）または不能理由（why）。
 type entryCond struct {
 	steps []ir.EntryStep
 	why   string
@@ -120,14 +114,12 @@ func (c entryCond) with(steps []ir.EntryStep, why string) entryCond {
 	return entryCond{steps: append(append([]ir.EntryStep(nil), c.steps...), steps...)}
 }
 
-// entryFrame は、辿っている op 一つ。
 type entryFrame struct {
 	unit   entryUnit
 	op     *ir.Op
 	call   *ir.Call // 呼んだ側の呼び出し（入口なら nil）
 	parent *entryFrame
-	// deco は、op に付いた、本体のあるデコレータの本体を辿っているときの、そのデコレータ。そのとき、body は、その本体の文で、
-	// proceed は、包んだ関数の呼び出しの先（内側の層）を辿る関数。op の配線を辿っているときは nil。
+	// deco は本体のあるデコレータ内を辿っているとき非 nil（proceed で内側層へ進む）。
 	deco    *ir.Decorator
 	body    []ir.Statement
 	proceed func(c entryCond)
@@ -154,13 +146,11 @@ type entryWalker struct {
 	caughtIndex map[string]bool
 	stack       map[string]bool
 	blocked     string
-	// capture は、try のブロックを辿っている間の、出どころの受け皿。nil でなければ、add は、found ではなく、ここに足す。
+	// capture は try ブロック走査中の出どころ受け皿（非 nil なら found でなくここへ積む）。
 	capture *[]heldEntry
-	// catches は、今、中にいる catch のブロック（外から内へ）。
 	catches []caughtEntries
 }
 
-// heldEntry は、try のブロックの中で見つけて、取っておいた出どころ（add の引数のまま）。
 type heldEntry struct {
 	fr  *entryFrame
 	s   ir.EntrySource
@@ -174,8 +164,7 @@ type caughtEntries struct {
 	sources []heldEntry
 }
 
-// through は、出力 u から見た、別の名前空間 m: 同じ単位が m も出力するなら、それ。なければ、同じ基底の単位が、ちょうど一つなら、それ。
-// n は、同じ基底の単位の数（同じ単位のものがあれば 1）。
+// through は出力 u から見た別名前空間 m の出力設定（同一単位優先、なければ同じ基底の単位が 1 つのとき）。
 func (w *entryWalker) through(u entryUnit, m string) (cfg *ir.NamespaceConfig, n int) {
 	list := w.v.Namespaces[m]
 	for i := range list {
@@ -195,7 +184,6 @@ func (w *entryWalker) through(u entryUnit, m string) (cfg *ir.NamespaceConfig, n
 	return cfg, 1
 }
 
-// enterNS は、出力 u から、別の名前空間 m の、通す出力へ入った entryUnit。
 func (w *entryWalker) enterNS(u entryUnit, m string, cfg *ir.NamespaceConfig) entryUnit {
 	in := func(*ir.Op) bool { return true }
 	if int(cfg.Index) == int(w.v.Config.Index) {
@@ -214,8 +202,7 @@ func (w *entryWalker) throws(u entryUnit, kind ir.EntryTargetKind, name, excepti
 	return []ir.EntryStep{s}
 }
 
-// rethrow は、`throw e`（受けた例外 name を、そのまま投げ直す）の出どころ: try のブロックの中の出どころを、そのまま、出どころにする。
-// keep が nil でなければ、keep が真の例外だけ。why が空でなければ、その理由で、入れない。
+// rethrow は `throw e` の出どころとして try 内の出どころを引き継ぐ。
 func (w *entryWalker) rethrow(fr *entryFrame, name string, keep func(exception string) bool, why string) {
 	for i := len(w.catches) - 1; i >= 0; i-- {
 		if w.catches[i].fr != fr || w.catches[i].name != name {
@@ -235,8 +222,7 @@ func (w *entryWalker) rethrow(fr *entryFrame, name string, keep func(exception s
 	}
 }
 
-// catchCond は、catch のブロック（cases が nil でなければ、受けた例外の match の、そのケースを受けるアーム）に、入るための条件:
-// try のブロックの中の、差し替えで起こせる、最初の出どころに、投げさせる。なければ、入れない。
+// catchCond は catch（または例外 match アーム）に入るため、try 内の差し替え可能な最初の出どころに投げさせる条件を返す。
 func (w *entryWalker) catchCond(held []heldEntry, keep func(exception string) bool) entryCond {
 	for _, h := range held {
 		if keep != nil && !keep(h.s.Exception) {
@@ -249,7 +235,6 @@ func (w *entryWalker) catchCond(held []heldEntry, keep func(exception string) bo
 	return entryCond{why: "例外を受けた後の道にあり、そこへ入らせる出どころを、差し替えで、起こせない"}
 }
 
-// addCaught は、受ける道を足す: try のブロックの中の出どころ h が投げた例外を、catch が受けて、投げずに終わる。
 func (w *entryWalker) addCaught(h heldEntry) {
 	s := h.s
 	c := h.c.with(h.own, "")
@@ -265,8 +250,7 @@ func (w *entryWalker) addCaught(h heldEntry) {
 	w.caught = append(w.caught, s)
 }
 
-// thrown は、catch のブロックの `throw 例外`（文か、受けた例外の match のアームの本体）の出どころ。名前は `<配線の op の FQN>.catch`
-// （デコレータの本体なら `<op の FQN>@<デコレータの FQN>.catch`）。アームなら、後ろに `.<ケース>`。
+// thrown は catch 内の `throw 例外` の出どころを作る（名前は `<op>[@<deco>].catch[.<case>]`）。
 func (w *entryWalker) thrown(fr *entryFrame, body *ir.ThrowBody, cases []string, c entryCond) {
 	s := ir.EntrySource{Exception: body.Exception, Kind: ir.SourceArm, Name: fr.op.Name, Catch: true, Cases: append([]string(nil), cases...)}
 	s.Label = fr.op.Name
@@ -281,7 +265,7 @@ func (w *entryWalker) thrown(fr *entryFrame, body *ir.ThrowBody, cases []string,
 	w.add(fr, s, c, nil)
 }
 
-// add は、出どころを足す。入口まで伝わらない例外（途中の op の signature にないもの）は、足さない。
+// add は出どころを追加する（途中の op の signature にない入口まで届かない例外は除く）。
 func (w *entryWalker) add(fr *entryFrame, s ir.EntrySource, c entryCond, own []ir.EntryStep) {
 	if w.capture != nil {
 		*w.capture = append(*w.capture, heldEntry{fr: fr, s: s, c: c, own: own})
@@ -311,14 +295,13 @@ func (w *entryWalker) add(fr *entryFrame, s ir.EntrySource, c entryCond, own []i
 	w.found = append(w.found, s)
 }
 
-// op は、出力 u の中で、op fqn が呼ばれたときの、出どころを足す。caller は、呼んだ側（入口なら nil）。
 func (w *entryWalker) op(caller *entryFrame, u entryUnit, fqn string, call *ir.Call, c entryCond) {
 	o, _ := ir.As[ir.Op](w.p.Lookup(fqn))
 	if o == nil {
 		return
 	}
 	if ns := w.declNS[fqn]; ns != u.ns {
-		// 別の名前空間: 境界の op（入口のデコレータを持つ）と、通す出力のない名前空間の op は、流れの端。そうでなければ、その中へ
+		// 境界の op（@entry）や通す出力のない別名前空間の op は流れの端とする
 		cfg, n := w.through(u, ns)
 		if n > 1 {
 			if w.blocked == "" {
@@ -339,8 +322,7 @@ func (w *entryWalker) op(caller *entryFrame, u entryUnit, fqn string, call *ir.C
 	w.layer(fr, w.layers(u, o), 0, c, map[string]bool{})
 }
 
-// boundary は、別の名前空間から呼んだ op o の、境界の出どころ: o に付いたデコレータの outer throws（main/docs/grammar.md「decorator の宣言」）。
-// 差し替える相手は、その op（流れの端として、にせものにできる言語では、そのにせものが、投げる）。
+// boundary は別名前空間の op の境界出どころ（outer throws）を足す。
 func (w *entryWalker) boundary(caller *entryFrame, u entryUnit, o *ir.Op, c entryCond) {
 	for i := range o.Decorators {
 		dec, _ := ir.As[ir.Decorator](w.p.Lookup(o.Decorators[i].Decorator))
@@ -359,13 +341,12 @@ func (w *entryWalker) boundary(caller *entryFrame, u entryUnit, o *ir.Op, c entr
 	}
 }
 
-// entryLayer は、op の中身を包むデコレータ一つ（書かれた順。外と内の順は、約束 language.contracts.Base.DecoratorOrder）。
+// entryLayer は op を包むデコレータ層（記述順）。
 type entryLayer struct {
 	dec *ir.Decorator
 }
 
-// layers は、出力 u の op o の層: 単位の対象の op に付いた、デコレータ（書かれた順。同じデコレータは、一度）のうち、本体のあるものと、
-// 本体がなく、throws の節を持つもの。
+// layers は単位対象の op に付いた本体ありまたは throws ありのデコレータ層（重複は最初のみ）。
 func (w *entryWalker) layers(u entryUnit, o *ir.Op) []entryLayer {
 	if !u.in(o) {
 		return nil
@@ -385,8 +366,7 @@ func (w *entryWalker) layers(u entryUnit, o *ir.Op) []entryLayer {
 	return out
 }
 
-// layer は、op の層 i（0 が、いちばん外。len(layers) が、op の中身）から内側の、出どころを足す。本体のないデコレータは、
-// 中身の前に、デコレータが投げる。本体のあるデコレータは、本体を、配線として辿り、包んだ関数の呼び出しの所で、内側の層へ進む。
+// layer は層 i から内側を辿る（本体なしデコレータは中身の前に投げ、本体ありは proceed で内側層へ進む）。
 func (w *entryWalker) layer(fr *entryFrame, layers []entryLayer, i int, c entryCond, byDecorator map[string]bool) {
 	o, u, fqn := fr.op, fr.unit, fr.op.Name
 	if i < len(layers) {
@@ -414,7 +394,6 @@ func (w *entryWalker) layer(fr *entryFrame, layers []entryLayer, i int, c entryC
 	}
 	switch {
 	case u.in(o) && o.Body != nil:
-		// 単位の対象の配線
 		if w.stack[fqn] {
 			return
 		}
@@ -428,7 +407,6 @@ func (w *entryWalker) layer(fr *entryFrame, layers []entryLayer, i int, c entryC
 			}
 		}
 	default:
-		// 葉（本体を持たない op）と、単位の対象でない配線
 		for _, x := range leafExceptions(o) {
 			if byDecorator[x] {
 				continue
@@ -438,8 +416,7 @@ func (w *entryWalker) layer(fr *entryFrame, layers []entryLayer, i int, c entryC
 	}
 }
 
-// leafExceptions は、葉として扱う op o が、自分で投げうる例外: 本体を持たない op は、節に書いた例外（葉の op は、節が、定義）。
-// 単位の対象でない配線は、計算した例外（Op.signature.exceptions）。
+// leafExceptions は葉（節の例外）または単位対象外の配線（計算済み例外）が投げうる例外を返す。
 func leafExceptions(o *ir.Op) []string {
 	if o.Body != nil {
 		return o.Signature.Exceptions
@@ -485,8 +462,7 @@ func (w *entryWalker) stmts(fr *entryFrame, list []ir.Statement, c entryCond) {
 	}
 }
 
-// try は、例外を受ける文。try のブロックの中の出どころは、取っておく: catch のブロックの throw e が、そのまま、出どころにし、
-// 投げずに終わる道が、受ける道にする。
+// try は try 内の出どころを一時収集し、catch の throw e や受ける道に振り分ける。
 func (w *entryWalker) try(fr *entryFrame, s *ir.TryStmt, c entryCond) {
 	var held []heldEntry
 	saved := w.capture
@@ -494,8 +470,7 @@ func (w *entryWalker) try(fr *entryFrame, s *ir.TryStmt, c entryCond) {
 	w.stmts(fr, s.Body, c)
 	w.capture = saved
 	w.catches = append(w.catches, caughtEntries{fr: fr, name: s.Catch.Name, sources: held})
-	// catch のブロックに、受けた例外の match（`catch (e by C)` か、`match (e by C)` の文）があれば、アームごとに決める。
-	// なければ、ブロックの全体が、すべての例外を受ける
+	// catch に受けた例外の match があればアームごとに、なければブロック全体で全例外を受ける
 	classified := false
 	for _, st := range s.Catch.Body {
 		if e, ok := ir.StatementExpr(st); ok {
@@ -539,7 +514,6 @@ func (w *entryWalker) call(fr *entryFrame, call *ir.Call, c entryCond) {
 	}
 }
 
-// held は、今いる catch のブロック（fr の、受けた例外 name）の、try のブロックの中の出どころ。
 func (w *entryWalker) held(fr *entryFrame, name string) []heldEntry {
 	for i := len(w.catches) - 1; i >= 0; i-- {
 		if w.catches[i].fr == fr && w.catches[i].name == name {
@@ -551,7 +525,6 @@ func (w *entryWalker) held(fr *entryFrame, name string) []heldEntry {
 
 func (w *entryWalker) match(fr *entryFrame, m *ir.Match, c entryCond) {
 	if cs, caught := m.Subject.(ir.CaughtSubject); caught {
-		// 受けた例外の match: アームは、そのアームが受けるケースの例外だけを、受ける
 		cl, _ := ir.As[ir.Classify](w.p.Lookup(m.Classify))
 		held := w.held(fr, cs.Name)
 		for i := range m.Arms {
@@ -574,7 +547,6 @@ func (w *entryWalker) match(fr *entryFrame, m *ir.Match, c entryCond) {
 					w.thrown(fr, &body, arm.Cases, w.catchCond(held, keep))
 				}
 			default:
-				// 投げないアーム: そのケースの例外は、受けられて、投げずに終わる
 				if call, ok := arm.Body.(ir.CallExpr); ok {
 					w.call(fr, &call.Call, w.catchCond(held, keep))
 				}
@@ -598,7 +570,7 @@ func (w *entryWalker) match(fr *entryFrame, m *ir.Match, c entryCond) {
 		switch body := arm.Body.(type) {
 		case ir.ThrowBody:
 			if body.Caught != nil {
-				// catch のブロックの中の、ほかの match のアームの throw e: そのアームに入る用意は、作らない
+				// catch 内の他 match アームの throw e ではアーム突入の用意を作らない
 				w.rethrow(fr, ir.Val(body.Caught), nil, "例外を受けた後の道の、match のアームにある")
 				continue
 			}
@@ -606,7 +578,6 @@ func (w *entryWalker) match(fr *entryFrame, m *ir.Match, c entryCond) {
 			s := ir.EntrySource{Exception: body.Exception, Kind: ir.SourceArm, Name: fr.op.Name, Cases: append([]string(nil), arm.Cases...)}
 			s.Label = fr.op.Name
 			if fr.deco != nil {
-				// デコレータの本体のアーム: <op の FQN>@<デコレータの FQN>.<ケース>
 				s.Decorator = fr.deco.Name
 				s.Label += "@" + fr.deco.Name
 			}
@@ -615,7 +586,6 @@ func (w *entryWalker) match(fr *entryFrame, m *ir.Match, c entryCond) {
 		case ir.CallExpr:
 			cc := c
 			if nonThrow > 1 {
-				// 正常のケースが、このアームを通るとは、限らない: 差し替えで、入らせる
 				cc = c.with(w.enter(fr, m, arm))
 			}
 			w.call(fr, &body.Call, cc)
@@ -623,7 +593,7 @@ func (w *entryWalker) match(fr *entryFrame, m *ir.Match, c entryCond) {
 	}
 }
 
-// enter は、match m のアーム arm に、差し替えで、入らせる方法。入らせられなければ、理由。
+// enter は match アームへ差し替えで入らせる手順（または不能理由）を返す。
 func (w *entryWalker) enter(fr *entryFrame, m *ir.Match, arm *ir.MatchArm) ([]ir.EntryStep, string) {
 	if len(arm.Cases) == 0 {
 		return nil, "アームが、ケースを受けない"
@@ -639,7 +609,6 @@ func (w *entryWalker) enter(fr *entryFrame, m *ir.Match, arm *ir.MatchArm) ([]ir
 		none = ir.Val(cl.Absent)
 	}
 	if len(arm.Cases) == 1 && arm.Cases[0] == none && none != "" {
-		// 値がない（か、空）ことで、入るアーム: 値の出どころを辿る
 		if _, owned := m.Subject.(ir.ClassifyOwnedSubject); !owned {
 			return w.none(fr, m.SubjectAtom(), 0)
 		}
@@ -662,7 +631,6 @@ func (w *entryWalker) enter(fr *entryFrame, m *ir.Match, arm *ir.MatchArm) ([]ir
 	return []ir.EntryStep{st}, ""
 }
 
-// noneable は、型 t の値に、「ない」を返せるか: 省略可能な型か、並び。
 func noneable(t ir.Type) bool {
 	switch t.(type) {
 	case ir.OptionalType, ir.ArrayType:
@@ -671,7 +639,7 @@ func noneable(t ir.Type) bool {
 	return false
 }
 
-// none は、fr の配線の中の atom の値を、「ない」にする方法: 値の出どころを辿り、差し替えに、「ない」を返させる。
+// none は atom の値を「ない」にする差し替え手順を値の出どころを辿って求める。
 func (w *entryWalker) none(fr *entryFrame, atom ir.Atom, depth int) ([]ir.EntryStep, string) {
 	if depth > 16 {
 		return nil, "値の出どころを、辿りきれない"
@@ -708,7 +676,6 @@ func (w *entryWalker) none(fr *entryFrame, atom ir.Atom, depth int) ([]ir.EntryS
 			}
 			return nil, "引数 " + name + " の値を、辿れない"
 		}
-		// 束縛を探す: 値と一緒に宣言した val が、一つだけ
 		var bound ir.Expr
 		n := 0
 		ir.WalkStatements(fr.statements(), func(st ir.Statement) {
@@ -755,7 +722,6 @@ func (w *entryWalker) noneExpr(fr *entryFrame, e ir.Expr, depth int) ([]ir.Entry
 	return nil, "値の出どころを、辿れない"
 }
 
-// noneOp は、fr の配線が呼ぶ op fqn の戻り値を、「ない」にする方法。
 func (w *entryWalker) noneOp(fr *entryFrame, fqn string, call *ir.Call, depth int) ([]ir.EntryStep, string) {
 	o, _ := ir.As[ir.Op](w.p.Lookup(fqn))
 	if o == nil || !noneable(o.Returns) {
@@ -775,7 +741,6 @@ func (w *entryWalker) noneOp(fr *entryFrame, fqn string, call *ir.Call, depth in
 	in := &entryFrame{unit: u, op: o, call: call, parent: fr}
 	switch {
 	case u.in(o) && o.Body != nil:
-		// 配線の op: return の式を、辿る（return が、一つだけのとき）
 		var ret ir.Expr
 		n := 0
 		ir.WalkStatements(o.Body.Statements, func(st ir.Statement) {

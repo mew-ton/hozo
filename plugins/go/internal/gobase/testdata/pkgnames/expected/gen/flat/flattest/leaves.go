@@ -12,42 +12,42 @@ import (
 	ptr2 "example.com/app/gen/ptr"
 )
 
-// PickCases は、葉 flat.pick の、結果ごとのケース。結果の数だけ、メソッドがある。
+// PickCases は、op flat.pick の、結果ごとのケース。結果の数だけ、メソッドがある。
 type PickCases interface {
 	// OK は、正常に終わるケース。
 	OK() PickCase
 }
 
-// PickCase は、葉 flat.pick の、ケース一つ: 渡す引数と、足りない確かめ。
+// PickCase は、op flat.pick の、ケース一つ: 渡す引数と、足りない確かめ。
 type PickCase struct {
 	Job ops3.Job
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got ptr2.Ref, err error)
 }
 
-// KeepCases は、葉 flat.keep の、結果ごとのケース。結果の数だけ、メソッドがある。
+// KeepCases は、op flat.keep の、結果ごとのケース。結果の数だけ、メソッドがある。
 type KeepCases interface {
 	// OK は、正常に終わるケース。
 	OK() KeepCase
 }
 
-// KeepCase は、葉 flat.keep の、ケース一つ: 渡す引数と、足りない確かめ。
+// KeepCase は、op flat.keep の、ケース一つ: 渡す引数と、足りない確かめ。
 type KeepCase struct {
 	Target *ptr2.Target
 	Step   ops2.Step
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 // メソッドが一つでも足りない値は、RunLeaves に渡すところでコンパイルできない。
 type LeafCases interface {
 	Pick() PickCases
 	Keep() KeepCases
 }
 
-// RunLeaves は、葉ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
-// ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
+// RunLeaves は、op ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
+// ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
 func RunLeaves(t *testing.T, leaves flat.Leaves, c LeafCases) {
 	t.Run("flat.pick", func(t *testing.T) {
 		cases := c.Pick()

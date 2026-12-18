@@ -12,114 +12,114 @@ import (
 	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
-// LoadCases は、葉 app.load の、結果ごとのケース。結果の数だけ、メソッドがある。
+// LoadCases は、op app.load の、結果ごとのケース。結果の数だけ、メソッドがある。
 type LoadCases interface {
 	// OK は、正常に終わるケース。
 	OK() LoadCase
 }
 
-// LoadCase は、葉 app.load の、ケース一つ: 渡す引数と、足りない確かめ。
+// LoadCase は、op app.load の、ケース一つ: 渡す引数と、足りない確かめ。
 type LoadCase struct {
 	Id app.Id
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got app.Item, err error)
 }
 
-// SaveCases は、葉 app.save の、結果ごとのケース。結果の数だけ、メソッドがある。
+// SaveCases は、op app.save の、結果ごとのケース。結果の数だけ、メソッドがある。
 type SaveCases interface {
 	// OK は、正常に終わるケース。
 	OK() SaveCase
 }
 
-// SaveCase は、葉 app.save の、ケース一つ: 渡す引数と、足りない確かめ。
+// SaveCase は、op app.save の、ケース一つ: 渡す引数と、足りない確かめ。
 type SaveCase struct {
 	Item app.Item
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// TouchCases は、葉 app.touch の、結果ごとのケース。結果の数だけ、メソッドがある。
+// TouchCases は、op app.touch の、結果ごとのケース。結果の数だけ、メソッドがある。
 type TouchCases interface {
 	// OK は、正常に終わるケース。
 	OK() TouchCase
 }
 
-// TouchCase は、葉 app.touch の、ケース一つ: 渡す引数と、足りない確かめ。
+// TouchCase は、op app.touch の、ケース一つ: 渡す引数と、足りない確かめ。
 type TouchCase struct {
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// FindCases は、葉 app.find の、結果ごとのケース。結果の数だけ、メソッドがある。
+// FindCases は、op app.find の、結果ごとのケース。結果の数だけ、メソッドがある。
 type FindCases interface {
 	// OK は、正常に終わるケース。
 	OK() FindCase
 }
 
-// FindCase は、葉 app.find の、ケース一つ: 渡す引数と、足りない確かめ。
+// FindCase は、op app.find の、ケース一つ: 渡す引数と、足りない確かめ。
 type FindCase struct {
 	Id    app.Id
 	Limit *int64
 	Tag   *string
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got *app.Item, err error)
 }
 
-// MakeCases は、葉 app.make の、結果ごとのケース。結果の数だけ、メソッドがある。
+// MakeCases は、op app.make の、結果ごとのケース。結果の数だけ、メソッドがある。
 type MakeCases interface {
 	// OK は、正常に終わるケース。
 	OK() MakeCase
 }
 
-// MakeCase は、葉 app.make の、ケース一つ: 渡す引数と、足りない確かめ。
+// MakeCase は、op app.make の、ケース一つ: 渡す引数と、足りない確かめ。
 type MakeCase struct {
 	Id app.Id
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got app.Item, err error)
 }
 
-// NoteCases は、葉 app.note の、結果ごとのケース。結果の数だけ、メソッドがある。
+// NoteCases は、op app.note の、結果ごとのケース。結果の数だけ、メソッドがある。
 type NoteCases interface {
 	// OK は、正常に終わるケース。
 	OK() NoteCase
 }
 
-// NoteCase は、葉 app.note の、ケース一つ: 渡す引数と、足りない確かめ。
+// NoteCase は、op app.note の、ケース一つ: 渡す引数と、足りない確かめ。
 type NoteCase struct {
 	Item app.Item
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// PickCases は、葉 app.pick の、結果ごとのケース。結果の数だけ、メソッドがある。
+// PickCases は、op app.pick の、結果ごとのケース。結果の数だけ、メソッドがある。
 type PickCases interface {
 	// OK は、正常に終わるケース。
 	OK() PickCase
 }
 
-// PickCase は、葉 app.pick の、ケース一つ: 渡す引数と、足りない確かめ。
+// PickCase は、op app.pick の、ケース一つ: 渡す引数と、足りない確かめ。
 type PickCase struct {
 	A *app.Item
 	B *app.Item
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got *app.Item, err error)
 }
 
-// KeepCases は、葉 app.keep の、結果ごとのケース。結果の数だけ、メソッドがある。
+// KeepCases は、op app.keep の、結果ごとのケース。結果の数だけ、メソッドがある。
 type KeepCases interface {
 	// OK は、正常に終わるケース。
 	OK() KeepCase
 }
 
-// KeepCase は、葉 app.keep の、ケース一つ: 渡す引数と、足りない確かめ。
+// KeepCase は、op app.keep の、ケース一つ: 渡す引数と、足りない確かめ。
 type KeepCase struct {
 	Items []*app.Item
 	Ids   []app.Id
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// ParseCases は、葉 app.parse の、結果ごとのケース。結果の数だけ、メソッドがある。
+// ParseCases は、op app.parse の、結果ごとのケース。結果の数だけ、メソッドがある。
 type ParseCases interface {
 	// OK は、正常に終わるケース。
 	OK() ParseCase
@@ -127,158 +127,158 @@ type ParseCases interface {
 	Broken() ParseCase
 }
 
-// ParseCase は、葉 app.parse の、ケース一つ: 渡す引数と、足りない確かめ。
+// ParseCase は、op app.parse の、ケース一つ: 渡す引数と、足りない確かめ。
 type ParseCase struct {
 	Text string
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got app.Id, err error)
 }
 
-// AsTimeCases は、葉 app.asTime の、結果ごとのケース。結果の数だけ、メソッドがある。
+// AsTimeCases は、op app.asTime の、結果ごとのケース。結果の数だけ、メソッドがある。
 type AsTimeCases interface {
 	// OK は、正常に終わるケース。
 	OK() AsTimeCase
 }
 
-// AsTimeCase は、葉 app.asTime の、ケース一つ: 渡す引数と、足りない確かめ。
+// AsTimeCase は、op app.asTime の、ケース一つ: 渡す引数と、足りない確かめ。
 type AsTimeCase struct {
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got time.Time, err error)
 }
 
-// AsDurationCases は、葉 app.asDuration の、結果ごとのケース。結果の数だけ、メソッドがある。
+// AsDurationCases は、op app.asDuration の、結果ごとのケース。結果の数だけ、メソッドがある。
 type AsDurationCases interface {
 	// OK は、正常に終わるケース。
 	OK() AsDurationCase
 }
 
-// AsDurationCase は、葉 app.asDuration の、ケース一つ: 渡す引数と、足りない確かめ。
+// AsDurationCase は、op app.asDuration の、ケース一つ: 渡す引数と、足りない確かめ。
 type AsDurationCase struct {
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got time.Duration, err error)
 }
 
-// AsDateCases は、葉 app.asDate の、結果ごとのケース。結果の数だけ、メソッドがある。
+// AsDateCases は、op app.asDate の、結果ごとのケース。結果の数だけ、メソッドがある。
 type AsDateCases interface {
 	// OK は、正常に終わるケース。
 	OK() AsDateCase
 }
 
-// AsDateCase は、葉 app.asDate の、ケース一つ: 渡す引数と、足りない確かめ。
+// AsDateCase は、op app.asDate の、ケース一つ: 渡す引数と、足りない確かめ。
 type AsDateCase struct {
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got runtime.Date, err error)
 }
 
-// AsClockCases は、葉 app.asClock の、結果ごとのケース。結果の数だけ、メソッドがある。
+// AsClockCases は、op app.asClock の、結果ごとのケース。結果の数だけ、メソッドがある。
 type AsClockCases interface {
 	// OK は、正常に終わるケース。
 	OK() AsClockCase
 }
 
-// AsClockCase は、葉 app.asClock の、ケース一つ: 渡す引数と、足りない確かめ。
+// AsClockCase は、op app.asClock の、ケース一つ: 渡す引数と、足りない確かめ。
 type AsClockCase struct {
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got runtime.TimeOfDay, err error)
 }
 
-// AsIdCases は、葉 app.asId の、結果ごとのケース。結果の数だけ、メソッドがある。
+// AsIdCases は、op app.asId の、結果ごとのケース。結果の数だけ、メソッドがある。
 type AsIdCases interface {
 	// OK は、正常に終わるケース。
 	OK() AsIdCase
 }
 
-// AsIdCase は、葉 app.asId の、ケース一つ: 渡す引数と、足りない確かめ。
+// AsIdCase は、op app.asId の、ケース一つ: 渡す引数と、足りない確かめ。
 type AsIdCase struct {
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got app.Id, err error)
 }
 
-// AsCountCases は、葉 app.asCount の、結果ごとのケース。結果の数だけ、メソッドがある。
+// AsCountCases は、op app.asCount の、結果ごとのケース。結果の数だけ、メソッドがある。
 type AsCountCases interface {
 	// OK は、正常に終わるケース。
 	OK() AsCountCase
 }
 
-// AsCountCase は、葉 app.asCount の、ケース一つ: 渡す引数と、足りない確かめ。
+// AsCountCase は、op app.asCount の、ケース一つ: 渡す引数と、足りない確かめ。
 type AsCountCase struct {
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got app.Count, err error)
 }
 
-// AsFloatCases は、葉 app.asFloat の、結果ごとのケース。結果の数だけ、メソッドがある。
+// AsFloatCases は、op app.asFloat の、結果ごとのケース。結果の数だけ、メソッドがある。
 type AsFloatCases interface {
 	// OK は、正常に終わるケース。
 	OK() AsFloatCase
 }
 
-// AsFloatCase は、葉 app.asFloat の、ケース一つ: 渡す引数と、足りない確かめ。
+// AsFloatCase は、op app.asFloat の、ケース一つ: 渡す引数と、足りない確かめ。
 type AsFloatCase struct {
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got float64, err error)
 }
 
-// AsBoolCases は、葉 app.asBool の、結果ごとのケース。結果の数だけ、メソッドがある。
+// AsBoolCases は、op app.asBool の、結果ごとのケース。結果の数だけ、メソッドがある。
 type AsBoolCases interface {
 	// OK は、正常に終わるケース。
 	OK() AsBoolCase
 }
 
-// AsBoolCase は、葉 app.asBool の、ケース一つ: 渡す引数と、足りない確かめ。
+// AsBoolCase は、op app.asBool の、ケース一つ: 渡す引数と、足りない確かめ。
 type AsBoolCase struct {
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got bool, err error)
 }
 
-// AsItemsCases は、葉 app.asItems の、結果ごとのケース。結果の数だけ、メソッドがある。
+// AsItemsCases は、op app.asItems の、結果ごとのケース。結果の数だけ、メソッドがある。
 type AsItemsCases interface {
 	// OK は、正常に終わるケース。
 	OK() AsItemsCase
 }
 
-// AsItemsCase は、葉 app.asItems の、ケース一つ: 渡す引数と、足りない確かめ。
+// AsItemsCase は、op app.asItems の、ケース一つ: 渡す引数と、足りない確かめ。
 type AsItemsCase struct {
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got []app.Item, err error)
 }
 
-// AsTableCases は、葉 app.asTable の、結果ごとのケース。結果の数だけ、メソッドがある。
+// AsTableCases は、op app.asTable の、結果ごとのケース。結果の数だけ、メソッドがある。
 type AsTableCases interface {
 	// OK は、正常に終わるケース。
 	OK() AsTableCase
 }
 
-// AsTableCase は、葉 app.asTable の、ケース一つ: 渡す引数と、足りない確かめ。
+// AsTableCase は、op app.asTable の、ケース一つ: 渡す引数と、足りない確かめ。
 type AsTableCase struct {
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got app.Counts, err error)
 }
 
-// AsOptionalCases は、葉 app.asOptional の、結果ごとのケース。結果の数だけ、メソッドがある。
+// AsOptionalCases は、op app.asOptional の、結果ごとのケース。結果の数だけ、メソッドがある。
 type AsOptionalCases interface {
 	// OK は、正常に終わるケース。
 	OK() AsOptionalCase
 }
 
-// AsOptionalCase は、葉 app.asOptional の、ケース一つ: 渡す引数と、足りない確かめ。
+// AsOptionalCase は、op app.asOptional の、ケース一つ: 渡す引数と、足りない確かめ。
 type AsOptionalCase struct {
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got *app.Item, err error)
 }
 
-// AsShapeCases は、葉 app.asShape の、結果ごとのケース。結果の数だけ、メソッドがある。
+// AsShapeCases は、op app.asShape の、結果ごとのケース。結果の数だけ、メソッドがある。
 type AsShapeCases interface {
 	// OK は、正常に終わるケース。
 	OK() AsShapeCase
 }
 
-// AsShapeCase は、葉 app.asShape の、ケース一つ: 渡す引数と、足りない確かめ。
+// AsShapeCase は、op app.asShape の、ケース一つ: 渡す引数と、足りない確かめ。
 type AsShapeCase struct {
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got app.Shape, err error)
 }
 
-// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 // メソッドが一つでも足りない値は、RunLeaves に渡すところでコンパイルできない。
 type LeafCases interface {
 	Load() LoadCases
@@ -304,8 +304,8 @@ type LeafCases interface {
 	AsShape() AsShapeCases
 }
 
-// RunLeaves は、葉ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
-// ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
+// RunLeaves は、op ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
+// ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
 func RunLeaves(t *testing.T, leaves app.Leaves, c LeafCases) {
 	t.Run("app.load", func(t *testing.T) {
 		cases := c.Load()

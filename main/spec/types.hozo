@@ -1,0 +1,85 @@
+// 型システム・互換・継承・絞り込み・式と引数の型規則。
+// 診断コード・条件・重さの正本は `hozo.diagnostics.Rule`。
+
+namespace hozo.types {
+  /**
+   * 型の種類・形の省略記法・等価と互換・継承 model・インデックス model・有限性・絞り込み・式/呼び出し/デコレータ引数の型規則。
+   */
+  @spec.contract
+  export classify TypesSpec of never {
+    /**
+     * IR の型に加えて式にのみ存在する 4 種と、特殊型（`never`・`unknown`・`ambient`・絞り込み型・リテラル型）。
+     *
+     * @spec.rule 式専用の 4 型（IR `Type` にはならない）: `none` の型（全 `optional` に渡せる）、レコードリテラルの型（model 照合で確定）、「値がない」（void op・効果・デコレータ本体の `next()`）、「返らない」（`never` 戻り値 op・`throw`・全アーム返らない `match`。任意型の `return` に置けるが `val`/`=`/`collect` 不可、文位置はブロック末尾のみ `WIRE_REQ2`/`WIRE_REQ9`）
+     * @spec.rule `never`: 値が 0 個の型。記述可は 4 箇所のみ: 戻り値、`override f: never;`、`classify C of never`、`case of never`
+     * @spec.rule `unknown`: 形を知らない値の型。`ambient` 型とその並び以外すべてを受け、渡せる先は `unknown` のみ。フィールド参照不可（`RES_REQ3`）・`for` 不可（`TYPE_REQ16`）。`scalar` 元・値分類対象・`union(arms)` アームには記述不可（`TYPE_REQ20`、性質ベース化は作業 #736、一般アプリでの扱いは未決: #736）
+     * @spec.rule `ambient` の型（`ambient scalar`）: 受け渡し専用の固有型（`extends` は別 `ambient` 型のみ、`TYPE_REQ9`）。`model` フィールド・インデックス値・`state`・`union(arms)` アーム・例外引数・値分類対象には入れ子 `T?`/`T[]` 内含め記述不可（`TYPE_REQ24`）。標準分類 `nullable`/`list` での分岐は可
+     * @spec.rule 絞り込み型 `T on C.K1 | C.K2`（IR `case(C, Ks, T)`）: 検査用情報で出力言語では `T`。ケースは同一の値/op 分類 `C` で重複不可、`T` は `C` 対象型に渡せること（違反 `TYPE_REQ12`）。`optional`/`array` 内は `nullable<T on C.K>` / `list<T on C.K>` で表記
+     * @spec.rule リテラル型: 文字列・整数・小数・真偽の 4 種（`duration` リテラルは式専用）。対応核型は `string`/`int`/`float`/`boolean`/`duration`。`scalar` 元には不可（`TYPE_REQ9`）。同一 `union(arms)` 内の重複リテラル型アームは `UNION_REQ2`。リテラル型分類は閉じた型（`boolean`・`union(arms)`）のみ（`CLS_REQ11`）
+     */
+    @spec.follows(hozo.grammar.GrammarSpec.TypeSyntax, hozo.language.IRSpec.StructureNotes)
+    @adr.decided(hozo.decisions.language.Decision100.LANG_ADR187, hozo.decisions.language.Decision200.LANG_ADR259, hozo.decisions.language.Decision400.LANG_ADR456, hozo.decisions.language.Decision100.LANG_ADR190, hozo.decisions.language.Decision200.LANG_ADR297)
+    TypeKinds;
+
+    /**
+     * 形の書き方（`single<T>` / `nullable<T>` / `list<T>`）と構造等価。
+     *
+     * @spec.rule `single<T>` = `T`、`nullable<T>` = `T?`（`optional(T)`）、`list<T>` = `T[]`（`array(T)`）とし、`T??` は `T?` へ正規化する。デコレータ引数の `?` も同じ省略。表示は `T?`/`T[]`（状態見出しのみ形の語）
+     * @spec.rule 等価: 構造一致で判定。`ref` は FQN 一致、`case` は分類・ケース集合・`of` 一致、`literal` は種別と値の一致（整数 `1` と小数 `1.0` は不一致）
+     */
+    @spec.follows(hozo.language.IRSpec.Normalization)
+    @adr.decided(hozo.decisions.language.Decision200.LANG_ADR259)
+    ShapesAndEquality;
+
+    /**
+     * 型の互換規則（S の値を T の位置へ渡せる条件。番号 1〜16 は他仕様・コード参照のため再利用しない）。
+     *
+     * @spec.rule 規則 1〜6: (1) S と T が等しい。(2) `T = optional(T')` かつ S→T'。(3) S が `none` 型かつ T が `optional`。(4) `S = case(C, cases, of)` かつ `T = of`（絞り込み破棄）。(5) `S = case(C, s, of)`・`T = case(C, t, of)` かつ `s ⊆ t`。(6) `S = array(S')`・`T = array(T')` かつ S'→T'。（7・8 は欠番）
+     * @spec.rule 規則 9〜13: (9) S がレコードリテラル・T が `model`（または `optional(model)`）で当てはまる（全フィールド存在 `TYPE_REQ5`・必須または `bind` 充足 `BIND_REQ4`・重複なし `TYPE_REQ6`）。(10) S がリテラル型・T が対応核型（`int`→`float` 含む）。(11) S が `scalar` かつ `S.base`→T。(12) `S = optional(S')`・`T = optional(T')` かつ S'→T'。(13) S が整数リテラル型・T が同値の小数リテラル型
+     * @spec.rule 規則 14（union に入れる）: T（または `optional(T)` 内）が `union(arms)` で、S が宣言順でちょうど 1 つのアーム型に規則 1〜13 で渡せる（2 つ以上は `TYPE_REQ19`、0 個は位置別診断、規則 14 は再帰せず `array`/`optional` 要素へも広げない、IR の `arm` へ記録）。型固定位置全般で適用し、型推論・絞り込み検査では使わない
+     * @spec.rule 規則 15（unknown に入れる）: `T = unknown` かつ S が `optional`・レコードリテラル・`ambient` 型・`ambient` 要素の並びのいずれでもない。規則 16（並びリテラル）: S が並びリテラル・T が `array(T')`（またはその `optional`）で全要素が T' へ渡せる（規則 1〜15）
+     * @spec.rule 明示的に渡せないもの: 別 model 間（継承関係含む、自動射影なし）、核型/リテラル型→`scalar`（`TYPE_REQ1`）、核型→リテラル型・異値リテラル間、別 `scalar` 間、`unknown`→非 `unknown`、`T?`→`unknown`、`ambient`/その並び→`unknown`、`union(set)` の型利用（`RES_REQ4`）
+     */
+    @spec.follows(hozo.check.CheckSpec.BindAndRequiredInputs)
+    @adr.decided(hozo.decisions.language.Decision200.LANG_ADR297, hozo.decisions.language.Decision200.LANG_ADR259, hozo.decisions.language.Decision500.LANG_ADR501)
+    Compatibility;
+
+    /**
+     * 継承した model・インデックスの model・有限に作れない型。
+     *
+     * @spec.rule 継承 `model D extends B`: D と B は別型で非互換。展開順は B フィールド複写→`Override` 適用（`never` で除去、型差し替え、デコレータ末尾追加・重複 `DEC_REQ13`、`Override` 説明置換）→追加 `Field` 末尾追加。model 説明・デコレータは非継承。既存名 `Field` は `TYPE_REQ13`、元不在/循環は `TYPE_REQ10`、重複・無変更・`never` への修飾付与は `TYPE_REQ15`
+     * @spec.rule `override` で変えられる型 O→N（違反 `TYPE_REQ14`）: (1) 等しい、(2) 広げる（N が O をアームに持つ `union(arms)`）、(3) 差し替える（N が O を継承する model/`scalar`）、(4) `optional(O')`→`optional(N')`（2〜5 再帰）、(5) `array(O')`→`array(N')`（2〜5 再帰）。（6 は欠番）
+     * @spec.rule インデックス model: キー型は `string` または元 `string` の `scalar`（違反 `TYPE_REQ11`）、値型は任意（`ambient` 除く）。フィールド・`for`・`by list`・継承不可（元指定 `TYPE_REQ10`、継承本体記述 `SYN_REQ3`）。空レコードリテラル `{}` のみ適合
+     * @spec.rule 有限に作れない型（`TYPE_REQ18`）: 核型/`scalar`/`T?`/`T[]`/インデックス model は有限値可、model は全必須フィールド可なら可、`union(arms)` は 1 アーム可なら可、絞り込み型は元型可なら可とし最小不動点で判定（名前空間横断、SCC ごとに先頭宣言位置へ 1 回報告し最短経路を提示、輪外の連鎖宣言には重複報告しない）
+     */
+    @spec.follows(hozo.grammar.GrammarSpec.TypeDeclarations, hozo.language.IRSpec.Normalization)
+    @adr.decided(hozo.decisions.language.Decision200.LANG_ADR259)
+    ModelsAndFiniteness;
+
+    /**
+     * 分類ケースの絞り込みと `match` アーム内の型決定。
+     *
+     * @spec.rule 絞り込める型 S→T（違反 `CLS_REQ6`）: (1) T→S が互換、または (2) S（`optional` 除去後）が `union(arms)` で T がそのいずれかのアーム型と等しい。リテラル型 T は S が閉じた型であること（`CLS_REQ11`）
+     * @spec.rule 型で決まる絞り込み（`CaseTyping.by`）: `presence`（`S = optional(T)`）、`variant`（S が `union(arms)` で T がアーム型）、`literal`（S の `optional` 除去後が `boolean` で T が `true`/`false`）。それ以外は `predicate`。`as else` は `by: "else"`、`as none` は `by: "none"`。残りのケース/`as none` での型は `variant` かつ残りアーム 1 個のときのみそのアーム型、他は S のまま
+     * @spec.rule `match` アーム内の対象型（外型 X、受けるケース列 Ks、先勝ち）: (1) 標準分類は `by nullable` の `Some` のみで `optional(T)`→`T`、他は X。(2) 状態分類は全ケースが同一 `as` 型 T なら T（X→T なら X）。(3) 値/op 分類は `case(C, Ks, B)`（X の絞り込み除去後を X' とし、2 ケース以上の `else` は X'、全ケース同一 `as` 型 T なら T（X'→T なら X'、T 自身が絞り込み型ならそのまま T）、他は X'）。前分類の絞り込みは引き継がない（同時保持は未決: #736）。対象 `Atom` とその長いパスへ適用（リテラル・`bind` 位置除く）、`Match.arms[].narrowed` へ記録
+     * @spec.rule ケースが分かっている値: `case(C, Ks, ...)` 型を持つ値のみ（行またぎ追跡はしない）。ネスト `match` では内側絞り込みを重ねる
+     */
+    @spec.follows(hozo.check.CheckSpec.Classifications)
+    @adr.decided(hozo.decisions.language.Decision100.LANG_ADR190)
+    Narrowing;
+
+    /**
+     * 式・並びリテラル・`??`・`val`・`match`・呼び出し引数・デコレータ引数の型決定。
+     *
+     * @spec.rule 式の型: `for` 変数は `list<T>` の `T`（非 `list` は `TYPE_REQ16`）; 状態は `State.type`; `x.f` は `model` ならフィールド型・`optional(model)` なら `optional(フィールド型)`（他 `RES_REQ3`）; 列挙アームはリテラル型; `e.f` は全候補例外共通フィールド型; レコードリテラルは型固定位置で確定（未定は `TYPE_REQ7`）; 並びリテラルは当てはめ先があれば規則 16、なければ `match` 規則 5〜7 で要素型を揃えて `T[]`（決定不可は `TYPE_REQ7`）
+     * @spec.rule `a ?? b`: `a` は `optional(T)`（絞り込み型は絞り込み除去、非 `optional` は `TYPE_REQ22`）、`b` は `T` または `T?` に互換（違反 `TYPE_REQ22`）、結果型は `b`→`T` なら `T`、そうでなければ `T?`。右結合
+     * @spec.rule `val` の型: 型明記は `T`（代入互換、`collect` は `T = list<U>` かつ要素互換、違反 `TYPE_REQ16`）。型省略は入る全経路の型が厳密に「等しい」こと（レコードリテラル `TYPE_REQ7`、`none` `TYPE_REQ23`、不一致 `TYPE_REQ16`、`collect` はリテラル式のみ対応核型へ写した要素型の一致、空 `val` は `WIRE_REQ12`）
+     * @spec.rule `match` の型（手順 1〜8）: (1) 各アーム本体型決定。(2)「返らない」除外（残 0 なら「返らない」）。(3) 値あり 0 なら「値がない」。(4) 値ありと「値がない」混在は `TYPE_REQ8`。(5) 揃え型 `T` 決定: 5.1 確定型群から他全型が渡せる型（アーム順先頭、なければ絞り込み・配列要素内絞り込みを除去して再探索、`optional` 内絞り込みは維持）; 5.2 同種リテラル群なら対応核型; 5.3 レコード/`none` のみなら `return`/型明記 `val` 先から `optional` 除去（不可は `TYPE_REQ7`）。(6) リテラル/レコード本体を `T` へ照合（5.1 の絞り込み型・配列で失敗時は絞り込み除去して再判定、違反 `TYPE_REQ8`/`TYPE_REQ1`）。(7) `none` なし→`T`、`T` が `optional`→`T`、`T` が絞り込み `optional`→絞り込み除去 `U?`、他→`optional(T)`。(8) 受け側 `P`（`optional` 除去後）が `union(arms)` なら 5〜7 を使わず各本体を規則 14 で `P` へ入れ型は `P`
+     * @spec.rule 呼び出し引数（op/`read`/効果/組み込み効果/`throw`）: 位置対応で過多・型不一致は `TYPE_REQ4`（`scalar` へ核型は `TYPE_REQ1`、アーム対象そのままは `MATCH_REQ4`）、必須不足は `BIND_REQ4`（`bind` 充足は op 引数のみ）
+     * @spec.rule デコレータ引数: `ParamType`（`type`/`any exception`/`any effect`/`any effect on s.op`/`any state`/`any op`/`any model`/`any variant`/`any case [of ...]`/集合ユニオン）ごとに照合し違反は `DEC_REQ7`（`scalar` へリテラルは `TYPE_REQ1`）。必須欠落・未知引数・位置過多・残り引数への名前渡し・重複は `DEC_REQ11`
+     */
+    @spec.follows(hozo.resolve.ResolveSpec.Procedure, hozo.check.CheckSpec.OpDeclarationsAndWiring, hozo.check.CheckSpec.BindAndRequiredInputs)
+    @adr.decided(hozo.decisions.language.Decision200.LANG_ADR297, hozo.decisions.language.Decision200.LANG_ADR280, hozo.decisions.language.Decision400.LANG_ADR478)
+    ExpressionsAndArguments;
+  }
+}

@@ -1,0 +1,14 @@
+# plugins/rust の単体テストの入力（CONTRIBUTING.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4（型）の
+# 「ambient の型」（決定 RUST_ADR87）。元のない型、ambient の型を元にした型、別の名前空間の ambient の型を元にした型の出し直しと確かめ。
+# Requirement.RUST_REQ8（配線の本体）の「型をそろえる」の、ambient の型を元の型に渡す行（return と、呼び出しの引数）と、それを、array と
+# optional の行で、要素と中身に当てるもの。
+# 人の型は、piggyback/src/lib.rs のモジュール ambient に書く。
+[[emit]]
+namespace   = "html"
+transpilers = ["rust"]
+out         = "src/html"
+
+[[emit]]
+namespace   = "page"
+transpilers = ["rust"]
+out         = "src/page"

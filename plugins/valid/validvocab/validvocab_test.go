@@ -14,10 +14,10 @@ import (
 )
 
 // このファイルと requirements_test.go は、valid の語彙の、使い方の決まり（plugins/valid/spec/requirements.hozo の要求 hozo.valid.Requirement）と、制約の読み方
-// （plugins/valid/docs/plugin-valid.md「制約」）の統合テスト（docs/testing.md「プラグインの統合テスト」の `plugins/valid/validvocab`）。
+// （plugins/valid/spec/requirements.hozo）の統合テスト（CONTRIBUTING.md「プラグインの統合テスト」の `plugins/valid/validvocab`）。
 //
 // 入力は testdata/<名前>/ の .hozo。このパッケージは、.hozo を自分では解析しない: 本体の、テストの補助
-// （main/hozotest の Spec）に解析させて、hozoc が語彙のプラグインに渡すのと同じ仕様（plugins/language/docs/plugin-protocol.md「read」の spec）を得る（loadSpec）。
+// （main/hozotest の Spec）に解析させて、hozoc が語彙のプラグインに渡すのと同じ仕様（plugins/language/spec/plugin-protocol.hozo「read」の spec）を得る（loadSpec）。
 // 期待する診断は testdata/<名前>/expected/errors.txt（一行に、コード、位置、メッセージをタブで区切って。返した順）。
 
 // program は、名前空間を order の順に持つ仕様。
@@ -30,7 +30,7 @@ func program(namespaces map[string][]ir.Decl, order ...string) *ir.Program {
 }
 
 // loadSpec は、入力 name（testdata/<name>/ の .hozo）を、単位のないプロジェクトとして解析して、hozoc が語彙のプラグインに渡すのと同じ
-// 仕様を返す（docs/testing.md「プラグインの統合テスト」）。語彙は、リポジトリの plugins/ の、語彙のプラグインのもの。
+// 仕様を返す（CONTRIBUTING.md「プラグインの統合テスト」）。語彙は、リポジトリの plugins/ の、語彙のプラグインのもの。
 func loadSpec(t *testing.T, name string) *ir.Spec {
 	t.Helper()
 	spec := hozotest.Spec(t, filepath.Join("testdata", name), hozotest.Options{
@@ -45,7 +45,7 @@ func loadSpec(t *testing.T, name string) *ir.Spec {
 
 // addCustom は、入力 clean の IR に、標準でない valid の制約 @valid.checkDigit を足す: scalar app.Jan と、app.Form / app.More の
 // フィールド code（受け継いだ、展開済みのフィールドにも）。標準でない valid の制約は、ほかのプラグインの語彙のファイルが、valid に
-// 足したもので、仕様（.hozo）からは、足せない（main/docs/vocab.md「語彙の名前空間」。RES_REQ8）ので、読んだ後の IR に足す。
+// 足したもので、仕様（.hozo）からは、足せない（main/spec/vocab.hozo「語彙の名前空間」。RES_REQ8）ので、読んだ後の IR に足す。
 func addCustom(t *testing.T, p *ir.Program) {
 	t.Helper()
 	custom := ir.Application{Decorator: "valid.checkDigit"}

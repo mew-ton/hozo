@@ -1,0 +1,14 @@
+# Rust 版 hozoc CLI
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = ["../plugins"]
+vocabularies = ["cli", "design"]
+projects     = ["..", "../apps/common", "../apps/config", "../apps/analyzer"]
+
+[[emit]]
+namespace   = "hozo.cli"
+transpilers = ["rust", "rust-cli", "rust-design"]
+out         = "src/generated"
+
+[emit.options.rust-design]
+requirements = ["hozo.cli.Requirement"]

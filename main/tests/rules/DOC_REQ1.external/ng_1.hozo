@@ -1,4 +1,4 @@
-// DOC_REQ1（main/docs/check.md「名前空間」）: @throws の例外が Signature.exceptions にも、external なデコレータの throws にもない
+// DOC_REQ1（main/spec/check.hozo「名前空間」）: @throws の例外が Signature.exceptions にも、external なデコレータの throws にもない
 namespace a {
   model M { id: string; }
   exception Other;

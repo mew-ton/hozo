@@ -8,14 +8,9 @@ import (
 	"github.com/mew-ton/hozo/main/internal/source"
 )
 
-// Rendered は表示する形にした診断一件: 位置を 1 始まりの行と列に直し、重さを名前にしたもの。
-// JSON にすると main/docs/diagnostics.md「表示」の json の diagnostics の要素になる（位置のないものは start / end を省き、
-// ファイルもなければ file も省く。related と data は、なければ省く）。
-//
-// 表示（text と json）はこの形の上にだけ書く。FileSet を持つ側（WriteText / WriteJSON）は [Render] でこの形にし、
-// 行と列に直した診断しか持たない側（main/internal/app の Presenter。main/spec/cli.hozo の model Diagnostic）は自分でこの形に写す。
+// Rendered は位置を 1 始まりの行・列へ解決した表示・JSON 出力用の診断 1 件。
 type Rendered struct {
-	Severity string            `json:"severity"` // "error" か "warning"
+	Severity string            `json:"severity"`
 	Code     string            `json:"code"`
 	Message  string            `json:"message"`
 	File     string            `json:"file,omitempty"`
@@ -25,13 +20,12 @@ type Rendered struct {
 	Data     map[string]any    `json:"data,omitempty"`
 }
 
-// RenderedPos は表示する位置（1 始まりの行と、コードポイントで数えた 1 始まりの列。main/docs/diagnostics.md「位置」）。
+// RenderedPos は 1 始まりの行番号とコードポイント単位の列番号。
 type RenderedPos struct {
 	Line int `json:"line"`
 	Col  int `json:"col"`
 }
 
-// RenderedRelated は表示する形にした関連する位置。
 type RenderedRelated struct {
 	File    string      `json:"file"`
 	Start   RenderedPos `json:"start"`
@@ -39,14 +33,14 @@ type RenderedRelated struct {
 	Message string      `json:"message"`
 }
 
-// Report は main/docs/diagnostics.md「表示」の json の全体: 診断の一覧と件数。
+// Report は JSON 出力用の診断一覧と件数。
 type Report struct {
 	Diagnostics []Rendered `json:"diagnostics"`
 	Errors      int        `json:"errors"`
 	Warnings    int        `json:"warnings"`
 }
 
-// Render は診断の列を表示する形にする（位置は fs で行と列に直す）。nil でも空の列（JSON で []）を返す。
+// Render は診断列を Rendered へ変換する（空でも非 nil スライスを返す）。
 func Render(diags []Diagnostic, fs *source.FileSet) []Rendered {
 	out := make([]Rendered, 0, len(diags))
 	for i := range diags {
@@ -71,7 +65,7 @@ func renderSpan(fs *source.FileSet, s source.Span) (start, end RenderedPos) {
 	return RenderedPos{Line: sp.Line, Col: sp.Col}, RenderedPos{Line: ep.Line, Col: ep.Col}
 }
 
-// NewReport は表示する形の診断の列に件数を添える。
+// NewReport は Rendered 列から件数付き Report を組み立てる。
 func NewReport(diags []Rendered) Report {
 	r := Report{Diagnostics: diags}
 	if r.Diagnostics == nil {
@@ -81,7 +75,7 @@ func NewReport(diags []Rendered) Report {
 	return r
 }
 
-// CountRendered は表示する形の診断の error と warning の数を返す。
+// CountRendered は Rendered 列の error と warning 件数を返す。
 func CountRendered(diags []Rendered) (errors, warnings int) {
 	for i := range diags {
 		switch diags[i].Severity {
@@ -94,18 +88,12 @@ func CountRendered(diags []Rendered) (errors, warnings int) {
 	return errors, warnings
 }
 
-// WriteText は main/docs/diagnostics.md「表示」の text の形で書く（[Render] して [WriteRenderedText]）。
+// WriteText は診断を text 形式で w へ書き出す。
 func WriteText(w io.Writer, diags []Diagnostic, fs *source.FileSet) error {
 	return WriteRenderedText(w, Render(diags, fs))
 }
 
-// WriteRenderedText は main/docs/diagnostics.md「表示」の text の形で書く。
-//
-//	ファイル:行:列: 重さ[コード]: メッセージ
-//	  ファイル:行:列: note: 関連のメッセージ
-//	N errors, M warnings
-//
-// 位置がなければ「ファイル: 」、ファイルもなければ「hozoc: 」で始める。色は付けない。
+// WriteRenderedText は Rendered 列を色なし text 形式で w へ書き出す。
 func WriteRenderedText(w io.Writer, diags []Rendered) error {
 	for i := range diags {
 		d := &diags[i]
@@ -123,7 +111,6 @@ func WriteRenderedText(w io.Writer, diags []Rendered) error {
 	return err
 }
 
-// location は一行目の頭。「ファイル:行:列: 」か「ファイル: 」か「hozoc: 」。
 func location(d *Rendered) string {
 	switch {
 	case d.Start != nil:
@@ -141,8 +128,7 @@ func plural(n int, unit string) string {
 	return fmt.Sprintf("%d %ss", n, unit)
 }
 
-// WriteJSON は main/docs/diagnostics.md「表示」の json の形で書く（[Render] して [NewReport]）。
-// 位置のないものは start / end を省き、ファイルもなければ file も省く。
+// WriteJSON は診断を JSON 形式で w へ書き出す。
 func WriteJSON(w io.Writer, diags []Diagnostic, fs *source.FileSet) error {
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")

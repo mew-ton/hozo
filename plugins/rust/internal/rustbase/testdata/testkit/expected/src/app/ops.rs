@@ -43,7 +43,7 @@ pub trait Ops {
     fn rest(&self) -> Result<(), hozo_runtime::Error>;
 }
 
-/// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
+/// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
 /// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
 #[allow(unused_variables)]
 pub trait Leaves {
@@ -84,7 +84,7 @@ pub trait Leaves {
     }
 }
 
-/// MailOps は名前空間 mail の op のうち、この名前空間の配線が呼ぶもの。実装は Impl::new の引数 mail に渡す。
+/// MailOps は名前空間 mail の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は Impl::new の引数 mail に渡す。
 pub trait MailOps {
     /// send は op mail.send: 知らせる
     ///

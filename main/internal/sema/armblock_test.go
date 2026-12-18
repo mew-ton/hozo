@@ -6,8 +6,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// TestArmBlockNeverValue は、値を返す match のアームのブロックの IR（plugins/language/docs/ir.md「配線」の MatchArm の body kind "block"。
-// 決定 LANG_ADR112、LANG_ADR144）: 最後の `return 式;` の式は、「返らない」式でも value にあり、never は、ブロックが「返らない」とき真。
+// TestArmBlockNeverValue は、値を返す match のアームのブロックの IR（plugins/language/spec/ir-spec.hozo「配線」の MatchArm の body kind "block"。
+// 決定 LANG_ADR76）: 最後の `return 式;` の式は、「返らない」式でも value にあり、never は、ブロックが「返らない」とき真。
 // 文で終わる「返らない」ブロックは、value を持たない。
 func TestArmBlockNeverValue(t *testing.T) {
 	res, _ := analyzeProject(t, project{"a.hozo": `namespace a {

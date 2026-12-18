@@ -20,14 +20,14 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは、統合テストの入力と、ゴールデンの比べ方（docs/testing.md「プラグインの統合テスト」の `plugins/go-cli`）。
+// このファイルは、統合テストの入力と、ゴールデンの比べ方（CONTRIBUTING.md「プラグインの統合テスト」の `plugins/go-cli`）。
 //
 // 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。このパッケージは、.hozo を自分では解析しない:
 // 本体の、テストの補助（main/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（loadViews）。
 // 期待する出力は testdata/<名前>/expected/（プロジェクトのルートからの相対パスの木）。置き直すのは
 // `cd plugins/go-cli && go test ./... -update`。
 //
-// go-cli の出力は、View だけから作る（基底と go-valid の応答を受け取らない。plugins/language/docs/plugin-protocol.md「起動」）。出力がコンパイル
+// go-cli の出力は、View だけから作る（基底と go-valid の応答を受け取らない。plugins/language/spec/plugin-protocol.hozo「起動」）。出力がコンパイル
 // できることと、振る舞いを確かめるときだけ、基底 go と go-valid の実行ファイルを、hozoc と同じに（標準入出力の JSON で）起動し、
 // その出力と合わせる: 相乗りが、依存するトランスパイラと同じ置き場と名前を、自分で求められていることの確かめになる。
 
@@ -66,7 +66,7 @@ func writeFile(t *testing.T, path, content string) {
 }
 
 // loadViews は、入力 name（testdata/<name>/ の hozo.toml と .hozo）を解析して、hozoc がトランスパイラに渡すのと同じ View の列（単位の順、
-// その中は名前空間の辞書順）を返す（docs/testing.md「プラグインの統合テスト」）。プラグインは、リポジトリの plugins/ から探す。
+// その中は名前空間の辞書順）を返す（CONTRIBUTING.md「プラグインの統合テスト」）。プラグインは、リポジトリの plugins/ から探す。
 func loadViews(t *testing.T, name string) []*ir.View {
 	t.Helper()
 	return hozotest.Views(t, filepath.Join("testdata", name), hozotest.Options{PluginDirs: []string{filepath.Join(repoRoot(t), "plugins")}})
@@ -84,7 +84,7 @@ func viewOf(t *testing.T, name, viewer string) *ir.View {
 	return nil
 }
 
-// request は、hozoc がトランスパイラ transpiler に送る emit の要求（plugins/language/docs/plugin-protocol.md「emit」）。
+// request は、hozoc がトランスパイラ transpiler に送る emit の要求（plugins/language/spec/plugin-protocol.hozo「emit」）。
 func request(view *ir.View, transpiler string) *sdk.TranspileRequest {
 	return &sdk.TranspileRequest{Protocol: ir.Version, Transpiler: transpiler, View: view}
 }
@@ -307,7 +307,7 @@ func TestMain(m *testing.M) {
 }
 
 // dependencyFiles は、views のそれぞれについて、単位に並んだ依存するトランスパイラ（基底 go と go-valid）の実行ファイルを、hozoc と
-// 同じに起動し（要求を標準入力に、応答を標準出力から。plugins/language/docs/plugin-protocol.md「起動」）、返ったファイルを集める。go-cli の出力と
+// 同じに起動し（要求を標準入力に、応答を標準出力から。plugins/language/spec/plugin-protocol.hozo「起動」）、返ったファイルを集める。go-cli の出力と
 // 合わせて、コンパイルできることを確かめるためのもの。
 func dependencyFiles(t *testing.T, root string, views []*ir.View) map[string]string {
 	t.Helper()
@@ -391,7 +391,7 @@ func vet(t *testing.T, root string, views []*ir.View, files map[string]string) {
 }
 
 // noModule は、views の写しで、どの出力の設定も、基底へのオプション module を持たないもの（基底が GO_REQ22 を返す設定。
-// plugins/go/docs/plugin-go.md「診断」）。
+// plugins/go/spec/go.hozo）。
 func noModule(views []*ir.View) []*ir.View {
 	strip := func(c ir.NamespaceConfig) ir.NamespaceConfig {
 		options := ir.TranspilerOptions{}

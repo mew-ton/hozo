@@ -7,10 +7,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは plugins/go/spec/go.hozo の Requirement.GO_REQ16: 生成する名前が当たる。当たった二つの宣言を
-// メッセージに示し、位置は後ろの宣言。直すのは仕様の名前。
-
-// nameSet は、一つの場所（パッケージ、構造体、インターフェース）の名前と、それを生んだ宣言。
+// nameSet は 1 スコープ内の生成識別子と元宣言の対応（GO_REQ16 検出用）。
 type nameSet struct {
 	e     *emitter
 	where string
@@ -22,8 +19,7 @@ func (e *emitter) names(where string) *nameSet {
 	return &nameSet{e: e, where: where, owner: map[string]string{}, at: map[string]string{}}
 }
 
-// add は、名前 name を足す。owner は、それを生んだもの（メッセージ用）、at は診断の位置（宣言の FQN。生成したコードが決めた
-// 名前なら ""）。当たれば GO_REQ16 で、位置は後ろの宣言（後ろが宣言でなければ、前の宣言）。
+// add は識別子を登録し、衝突時は後ろの宣言位置で GO_REQ16 を報告する。
 func (s *nameSet) add(name, owner, at string) {
 	if prev, taken := s.owner[name]; taken {
 		if prev != owner {
@@ -41,17 +37,15 @@ func (s *nameSet) add(name, owner, at string) {
 	s.owner[name], s.at[name] = owner, at
 }
 
-// checkNames は GO_REQ16。
+// checkNames はパッケージ・構造体・インターフェース内の生成名衝突（GO_REQ16）を検査する。
 func (e *emitter) checkNames() {
 	s := e.shape
-	// 定義のパッケージの公開の名前どうし（一覧は、相乗りと共有する golang.PublicNames）
 	pkg := e.names("定義のパッケージ（" + e.layout.DefDir + "）")
 	for _, n := range golang.PublicNames(e.view) {
 		pkg.add(n.Name, n.What, n.Decl)
 	}
 
-	// 一つの構造体のフィールドどうし（例外の引数を含む）。フィールドどうしが当たる仕様は、ここに届かない（plugins/go/spec/go.hozo の
-	// Requirement.GO_REQ16 の、Rule.RES_REQ12 の段落）
+	// 構造体フィールドの衝突（通常は RES_REQ12 で前段拒否済み）
 	for _, d := range e.ns.Decls {
 		switch x := d.(type) {
 		case ir.Model:
@@ -76,14 +70,12 @@ func (e *emitter) checkNames() {
 		}
 	}
 
-	// 一つのインターフェースのメソッドどうし: Ops。op の名前どうしが当たる仕様は、ここに届かない（plugins/go/spec/go.hozo の
-	// Requirement.GO_REQ16 の、Rule.RES_REQ11 の段落）
+	// Ops メソッドの衝突（通常は RES_REQ11 で前段拒否済み）
 	ops := e.names("インターフェース Ops")
 	for _, o := range s.Ops {
 		ops.add(o.Method, "op "+o.FQN, o.FQN)
 	}
-	// 構造体 ops の、非公開のメソッドどうし: 中身の名前（<op>Body）と、本体のあるデコレータの外側（plugins/go/spec/go.hozo の Requirement.GO_REQ11
-	// ）
+	// ops 非公開メソッド（`<op>Body` と本体付きデコレータ外側: GO_REQ11）
 	private := e.names("構造体 ops の、非公開のメソッド")
 	for _, o := range s.Ops {
 		if o.Body != "" {
@@ -95,8 +87,6 @@ func (e *emitter) checkNames() {
 			}
 		}
 	}
-	// 状態の単位: 形で決まるメソッド（IsEmpty / Get と、出す Post / Put / Delete）、ケースの述語と、その単位の read と効果の名前を
-	// 先頭大文字にしたもの
 	for _, u := range s.States {
 		methods := e.names("状態の単位 " + u.TypeName)
 		switch u.Shape {
@@ -119,19 +109,26 @@ func (e *emitter) checkNames() {
 			methods.add(golang.MethodName(fqn), "effect "+fqn, fqn)
 		}
 	}
-	// Seams（op loginRate の @limited と、op login の @rate.limited）
 	seams := e.names("インターフェース Seams")
 	for _, sm := range s.Seams {
 		seams.add(sm.Method, fmt.Sprintf("op %s の @%s", sm.Op, sm.Decorator), sm.Op)
 	}
-	// 別の名前空間の口
 	for _, d := range s.Deps {
 		methods := e.names("インターフェース " + d.TypeName)
 		for _, fqn := range d.Ops {
 			methods.add(golang.MethodName(fqn), "op "+fqn, fqn)
 		}
 	}
-	// 構造体 ops のフィールドと、中身のメソッド（状態 loginBody と、継ぎ目を持つ op login）
+	for _, os := range s.Ops {
+		if !os.Calls {
+			continue
+		}
+		o := e.op(os.FQN)
+		methods := e.names("インターフェース " + golang.CallsTypeName(os.FQN) + "（op " + os.FQN + " の calls）")
+		for _, c := range o.Calls {
+			methods.add(golang.CallsMethod(c), calleeKind(c), os.FQN)
+		}
+	}
 	members := e.names("構造体 ops")
 	for i, p := range s.New {
 		members.add(p.Name, "New の "+fmt.Sprint(i+1)+" 番目の引数 "+p.Name, "")

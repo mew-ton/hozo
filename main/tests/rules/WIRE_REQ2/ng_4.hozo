@@ -1,4 +1,4 @@
-// WIRE_REQ2（main/docs/check.md「配線」）: 「返らない」式は束縛できない
+// WIRE_REQ2（main/spec/check.hozo「配線」）: 「返らない」式は束縛できない
 namespace a {
   model M { id: string; }
   exception E;

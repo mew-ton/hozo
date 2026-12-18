@@ -1,15 +1,8 @@
 package gohttp
 
-// このファイルは、テストのパッケージの http.go の補助のテキスト（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口）の「テストの補助」）。
-// 中身は、サンプル tests/samples/shop-server/ の gen/go/server/servertest/http.go の通りで、型にも、仕様にも依らない（どの出力でも、同じ
-// テキスト）。出力ごとに変わるのは、どれを出すか（使うものだけ。testfile.go の helpers）だけ。値で変わる振る舞い（値がなければ送らない、
-// 文字列の形、204 でもよい結果）は、この補助が、実行時に決める（plugins/language/docs/requirements.md「出力を推論しない」）。
-//
-// 補助の中のパッケージの名前（bytes、context、json、http、httptest、url、reflect、strconv、strings、testing、runtime）は、そのまま書く
-// （helpers.go の先頭のコメントと同じ）。
+// テストパッケージの http.go 用ランタイム補助テンプレート（GOHTTP_REQ4）。
 
 var (
-	// 送る要求一つと、本文の項目一つ
 	testHelperCall = helper{imports: []string{"net/http", "net/url"}, text: `// httpCall は、送る要求一つ。入口の入力から、通信の上の形（plugins/http/spec/http.hozo の Wire.HTTP_REQ1（request））で組み立てる。
 type httpCall struct {
 	method, path string
@@ -27,7 +20,6 @@ type httpItem struct {
 }
 
 `}
-	// httpCall のメソッド: 「request の組み立て」の表の一行
 	testHelperHeader = helper{imports: []string{"net/http"}, text: `// header は、ヘッダの項目一つ（@http.header）。値がない（省略可能で、ない）なら、送らない。
 func (c *httpCall) header(name string, v any) {
 	if text, ok := httpText(v); ok {
@@ -75,7 +67,6 @@ func (c *httpCall) bodyObj(v any) {
 }
 
 `}
-	// 要求を組み立て、given、edit の順に呼んでから、handler に送る
 	testHelperSend = helper{imports: []string{"bytes", "encoding/json", "net/http", "net/http/httptest", "testing"}, text: `// send は、要求を組み立てて handler に送り、応答を返す。送る前に、edit（要求の手直し）を呼ぶ（nil なら、呼ばない）。
 func (c *httpCall) send(t *testing.T, handler http.Handler, edit func(r *http.Request)) *httptest.ResponseRecorder {
 	t.Helper()
@@ -124,7 +115,6 @@ func (c *httpCall) send(t *testing.T, handler http.Handler, edit func(r *http.Re
 }
 
 `}
-	// ヘッダとクエリの値の文字列
 	testHelperText = helper{imports: []string{"reflect", "strconv"}, text: `// httpText は、ヘッダとクエリの値の文字列。形は、実行時に、v の型で決める: 文字列はそのまま、整数は 10 進、小数は strconv の 'g'、
 // 真偽値は true / false。値がない（nil のポインタ）なら false。
 func httpText(v any) (string, bool) {
@@ -147,7 +137,6 @@ func httpText(v any) (string, bool) {
 }
 
 `}
-	// 全体の形の model のフィールドの一つずつを、項目にする
 	testHelperFields = helper{imports: []string{"reflect", "strings"}, text: `// httpFields は、全体の形の model（構造体）v のフィールドの一つずつを、その json タグの名前の項目として、item に渡す。
 func httpFields(v any, item func(name string, v any)) {
 	x := reflect.ValueOf(v)
@@ -158,7 +147,6 @@ func httpFields(v any, item func(name string, v any)) {
 }
 
 `}
-	// 応答が、結果のものであることの確かめ
 	testHelperWantResult = helper{imports: []string{"bytes", "net/http", "net/http/httptest", "reflect", runtimePath, "testing"}, text: `// httpWantResult は、応答 res が、成功の応答（plugins/http/spec/http.hozo の Wire.HTTP_REQ4）であることを確かめ、返った値を dst に読む。
 // 返す値がない（dst が nil: 値を返さない op。dst の指す先がポインタ: 省略可能な結果）なら、204 で本文なし。
 // あれば、200 と、dst に読める JSON（null は、値ではない）。

@@ -4,7 +4,7 @@ package types
 
 import "github.com/mew-ton/hozo/plugins/go/runtime"
 
-// Path はファイルのパス。相対パスの基準は使う場所が決める（main/docs/config.md「置き場と探し方」など）
+// Path はファイルのパス。相対パスの基準は使う場所が決める
 type Path string
 
 // SourceFile は読み込むファイル
@@ -25,14 +25,14 @@ type Position struct {
 	Col  int64 `json:"col"`
 }
 
-// DiagnosticData は指摘の、機械が読む補足（項目は、断り方の例外の引数: main/docs/diagnostics.md「構造」）。項目の名前から、値の並びを引く。
+// DiagnosticData は指摘の、機械が読む補足（項目は断り方の例外の引数）。項目の名前から、値の並びを引く。
 type DiagnosticData map[string][]string
 
-// Diagnostic は検査やプラグインが報告する一件の指摘（main/docs/diagnostics.md）
+// Diagnostic は検査やプラグインが報告する一件の指摘（`hozo.diagnostics`）
 type Diagnostic struct {
 	// error か warning
 	Severity string `json:"severity"`
-	// エラーコード: 破られた要求のケースの名前（main/docs/diagnostics.md「構造」）
+	// エラーコード: 破られた要求のケースの名前
 	Code    string        `json:"code"`
 	Message string        `json:"message"`
 	File    *Path         `json:"file,omitempty"`
@@ -61,7 +61,7 @@ func (CheckFailed) HozoException() string { return "hozo.compiler.CheckFailed" }
 
 var _ runtime.Exception = CheckFailed{}
 
-// ConfigInvalid: hozo.toml がない、または設定が誤っている（main/docs/config.md の CFG_REQ*）
+// ConfigInvalid: hozo.toml がない、または設定が誤っている（CFG_REQ*）
 type ConfigInvalid struct {
 	Diagnostics []Diagnostic `json:"diagnostics"`
 }
@@ -91,7 +91,7 @@ func (OutputConflict) HozoException() string { return "hozo.compiler.OutputConfl
 
 var _ runtime.Exception = OutputConflict{}
 
-// TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（main/docs/cli.md「診断」の TESTS_REQ1）
+// TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（TESTS_REQ1）
 type TestsNotRun struct {
 	Diagnostics []Diagnostic `json:"diagnostics"`
 }
@@ -101,7 +101,7 @@ func (TestsNotRun) HozoException() string { return "hozo.compiler.TestsNotRun" }
 
 var _ runtime.Exception = TestsNotRun{}
 
-// CoverageUnusable: カバレッジを、求めるテストと突き合わせられない（main/docs/cli.md「診断」の TESTS_REQ2、TESTS_REQ3）
+// CoverageUnusable: カバレッジを、求めるテストと突き合わせられない（TESTS_REQ2・TESTS_REQ3）
 type CoverageUnusable struct {
 	Diagnostics []Diagnostic `json:"diagnostics"`
 }
@@ -119,7 +119,7 @@ func (UnknownNamespace) HozoException() string { return "hozo.compiler.UnknownNa
 
 var _ runtime.Exception = UnknownNamespace{}
 
-// Crashed: プラグインが異常終了した（WASM の実行環境で、0 と 2 のほかの終了コードで終わった、途中で止まった、起動できなかった。plugins/language/docs/plugin-protocol.md「起動」）。
+// Crashed: プラグインが異常終了した（WASM の実行環境で、0 と 2 のほかの終了コードで終わった、途中で止まった、起動できなかった）。
 // 外部プロセスを起動する語彙 proc は、なくしたので、この名前空間の例外として宣言する（MalformedOutput も同じ）
 type Crashed struct{}
 
@@ -128,7 +128,7 @@ func (Crashed) HozoException() string { return "hozo.compiler.Crashed" }
 
 var _ runtime.Exception = Crashed{}
 
-// MalformedOutput: プラグインの出力が、約束した形（JSON）でなかった（plugins/language/docs/plugin-protocol.md「応答の形」）
+// MalformedOutput: プラグインの出力が、約束した形（JSON）でなかった
 type MalformedOutput struct{}
 
 func (MalformedOutput) Error() string         { return "hozo.compiler.MalformedOutput" }
@@ -160,7 +160,7 @@ type TestsResult struct {
 
 // CheckInput は検査（check）の入力。ユースケースの入力（EmitInput、CoverageInput）から、配線が作る。
 // 環境変数（HOZO_PLUGIN_PATH、HOZO_CACHE_DIR）も、コマンドの入力のフィールドとして受け取り、ここまで配線で渡す。葉の op の実装は、
-// プロセスの環境を自分で読まない（docs/testing.md「環境からの独立」）
+// プロセスの環境を自分で読まない
 type CheckInput struct {
 	// 設定ファイルの場所
 	Config *Path `json:"config,omitempty"`
@@ -216,26 +216,26 @@ type EmitPlan struct {
 // effects hozo.compiler.OutputsSync as any -> UpToDate
 const EffectSyncOutputs runtime.Effect = "hozo.compiler.syncOutputs"
 
-// Plugin はプラグインの起動のしかた（plugins/language/docs/plugin-protocol.md「起動」）。wasm は、プラグインの本体（WASM）のファイル。
+// Plugin はプラグインの起動のしかた。wasm は、プラグインの本体（WASM）のファイル。
 // プラグインは、hozoc の中のサンドボックスで動き、作業ディレクトリも、引数も、渡さないので、名前と WASM の場所だけを持つ
 type Plugin struct {
 	Name string `json:"name"`
 	Wasm Path   `json:"wasm"`
 }
 
-// Spec は仕様: IR の、出力に依らない部分（plugins/language/docs/ir.md「まとめた形」の Spec）。中身はこの仕様では書かない
+// Spec は仕様: IR の、出力に依らない部分（`language.ir.Spec`）。中身はこの仕様では書かない
 type Spec struct{}
 
 // OutputView は IR の、出力ごとの部分（同 OutputView）。中身はこの仕様では書かない
 type OutputView struct{}
 
-// EmitOutput はプラグインが受け持つ出力一つ（plugins/language/docs/plugin-protocol.md「emit」の要求の outputs の要素）。transpilers は、その出力で頼むトランスパイラの名前。単位のオプションは view の中にある
+// EmitOutput はプラグインが受け持つ出力一つ（`emit` 要求の `outputs` 要素）。transpilers は、その出力で頼むトランスパイラの名前。単位のオプションは view の中にある
 type EmitOutput struct {
 	Transpilers []string   `json:"transpilers"`
 	View        OutputView `json:"view"`
 }
 
-// EmitRequest は展開のときのプラグインへの入力（同「emit」の要求）。仕様を一度と、プラグインが受け持つ出力の並び。形を決めた、ほかの持ち主の決定: LANG_ADR58
+// EmitRequest は展開のときのプラグインへの入力（同「emit」の要求）。仕様を一度と、プラグインが受け持つ出力の並び
 type EmitRequest struct {
 	Protocol  string       `json:"protocol"`
 	Direction string       `json:"direction"`

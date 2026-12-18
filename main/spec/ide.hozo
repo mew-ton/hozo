@@ -1,29 +1,25 @@
-// Hozo 自身の仕様（決定 REPO_ADR51）。IDE と、MCP サーバー: 画面（入口）の名前空間 hozo.ide、AI の道具（入口）の
-// 名前空間 hozo.mcp、二つの入口から入る操作（hozo.operation の続き。はじめの分は main/spec/lsp.hozo）。
-// **写し。持ち主だった文書（ide/docs/tools.md、ide/docs/ide-screens.md）は、消した。** IDE の設計は、web/ide/spec/ で作り直している。
-// このファイルの ide/docs/ の名指しは、写した出どころの記録で、もう開けない。どの単位の対象でもない: コードには、ならない。
-// IDE も、MCP サーバーも、実装は、まだ、ない。文書も、設計の案の段階（ide/docs/tools.md「IDE の設計の段階」）: 文書が決めていない所は、
-// 書かずに、「決めていない」とコメントにしてある。
+// IDE（`hozo.ide`）・MCP サーバー（`hozo.mcp`）・共通操作（`hozo.operation`）の構想仕様（コード生成対象外）。
+// Web IDE の最新設計は `web/ide/spec/` で進めており、ここは未実装の案の段階（未定箇所はコメントで記載）。
 //
-// 分け方（同 MAIN_ADR161〜MAIN_ADR163）:
-//   hozo.operation  操作（ide/docs/tools.md「操作」: 道具は、同じ操作への、別々の口）。担い手（設計する人、AI）は、ここに結ぶ
+// 名前空間の分け方:
+//   hozo.operation  操作（各入口が共有する操作）。担い手（設計する人、AI）は、ここに結ぶ
 //   hozo.ide        入口。IDE の画面と、画面の上の操作（語彙 browser.page）
 //   hozo.mcp        入口。AI が呼ぶ道具と、資料
 //
 // 書けなかった所（下の「穴 24」などは、この一覧の番号。下のコメントが、番号で指す）:
-//   穴 24: 一つの画面に、いくつもの場が、同時に並ぶこと（いつも出ている場と、呼び出す場）を、語彙 browser.page で言えない（未決: #346）
-//   穴 25: 画面の中身（自由なキャンバス、図形、線、選んでいるもの、重ね）を、語彙 browser.page で言えない（未決: #346）
+//   穴 24: 一つの画面に、いくつもの場が、同時に並ぶこと（いつも出ている場と、呼び出す場）を、語彙 browser.page で言えない（未決: #744）
+//   穴 25: 画面の中身（自由なキャンバス、図形、線、選んでいるもの、重ね）を、語彙 browser.page で言えない（未決: #744）
 //   穴 26: 形が、まだ決まっていない値（見せるデータ）を、「決まっていない」と言う書き方が、ない（空の model で、代えた）。注記のデコレータで
-//          言うと決めた（決定 DESIGN_ADR23）。実装は、まだ（#134）
-//   穴 27: 経路（URL）が、決まっていないページを、ページとして宣言できない（@browser.page.route は、path を要る。未決: #346）
+//          表現する方針（未実装: #737）
+//   穴 27: 経路（URL）が、決まっていないページを、ページとして宣言できない（@browser.page.route は、path を要る。未決: #744）
 //   穴 28: 入口の名前空間から、仕様のファイルを書き換える効果を、書けない（効果は、状態の持ち主の名前空間に宣言する）。文面を書く op を
-//          hozo.compiler に置くか（未決: #176）
-//   ほかに当たったもの: 運び方（画面と hozoc の間の、WebSocket の JSON。MCP。未決: #337）、裏で走る処理（ファイルの変化を見張って、
-//   画面を追従させる。決まりは、人が書く実装が持ち、語彙を作るかは、IDE を作りながら決める）。もう解けたもの: 列挙（差の種類。リテラルの型: 決定 LANG_ADR297）
+//          hozo.compiler に置くか（未決: #735）
+//   ほかに当たったもの: 運び方（画面と hozoc の間の、WebSocket の JSON。MCP。未決: #738）、裏で走る処理（ファイルの変化を見張って、
+//   画面を追従させる。決まりは、人が書く実装が持ち、語彙を作るかは、IDE を作りながら決める）。
 
-/** 入口から入る操作（ide/docs/tools.md「操作」）。IDE と、MCP サーバーの分。言語サーバーの分は main/spec/lsp.hozo */
+/** IDE・MCP サーバーから入る操作（言語サーバー分は `hozo.lsp` 側で定義） */
 namespace hozo.operation {
-  // 形を、文書が、まだ決めていない値（ide/docs/tools.md「IDE の設計の段階」の段 6: hozoc との口の設計は、まだ、ない）。
+  // 形を、文書が、まだ決めていない値（hozoc との口は未設計）。
   // 項目は、書かない（穴 26）。何を持つかは、説明に書く。
 
   /** アプリの全体: どんな概念（名前空間）と、担い手があり、何が、外から起きるか（入口の一覧） */
@@ -47,7 +43,7 @@ namespace hozo.operation {
   }
 
   /**
-   * 見せるデータを導く: 全体（ide/docs/tools.md「ユースケース」の「全体をつかむ」）。IR から導く。
+   * 見せるデータを導く: 全体。IR から導く。
    *
    * @param in プロジェクト
    */
@@ -81,7 +77,7 @@ namespace hozo.operation {
   export fn promises(in: Workspace): Promise[];
 
   /**
-   * 差の種類（ide/docs/tools.md「変更を読む」の表）
+   * 差の種類
    */
   export union ChangeKind {
     Entry: "entry"; Procedure: "procedure"; Exceptions: "exceptions"; Lifecycle: "lifecycle"; Promise: "promise";
@@ -98,7 +94,7 @@ namespace hozo.operation {
   }
 
   /**
-   * 変更を比べる: 二つの版の IR の差を、設計の言葉で言う（ide/docs/tools.md「変更を読む」）。
+   * 変更を比べる: 二つの版の IR の差を、設計の言葉で言う。
    * 基準の版（何と比べるか）は、決めていない（git の版か、IDE が覚えている「最後に受け入れた版」）: 引数に、書いていない。
    *
    * @param in プロジェクト（今の版）
@@ -107,7 +103,7 @@ namespace hozo.operation {
   export fn compare(in: Workspace): Change[];
 
   /**
-   * 足りない宣言を足す: 検査が名指しした、足りない宣言を、診断の Data から、足す文面にする（ide/docs/tools.md「操作」）。
+   * 足りない宣言を足す: 検査が名指しした、足りない宣言を、診断の Data から、足す文面にする。
    * 設計する人のボタン、AI の道具、エンジニアのコードアクションが、同じ文面を足す。
    *
    * @param in プロジェクト
@@ -117,7 +113,7 @@ namespace hozo.operation {
   export fn fill(in: Workspace, diagnostic: hozo.compiler.Diagnostic): TextEdit[];
 
   /**
-   * 要素を直す: 要素への操作を、文面の書き換えにする（docs/requirements.md「UI での手直し」、ide/docs/tools.md「ユースケース」の「画面で直す」）。
+   * 要素を直す: 要素への操作を、文面の書き換えにする。
    * AI は、使わない（文面を、直に書く）。
    *
    * @param in プロジェクト
@@ -127,7 +123,7 @@ namespace hozo.operation {
   export fn amend(in: Workspace, edit: ElementEdit): TextEdit[];
 
   /**
-   * 文面を見る: 画面の要素に当たる、.hozo の文面の場所（ide/docs/tools.md「操作」の「位置を引く」の、要素から文面へ）。
+   * 文面を見る: 画面の要素に当たる、.hozo の文面の場所。
    *
    * @param in プロジェクト
    * @param element 要素
@@ -136,7 +132,7 @@ namespace hozo.operation {
   export fn sourceOf(in: Workspace, element: Element): Place?;
 
   /**
-   * ハーネスの状況（ide/docs/tools.md「ハーネスの状況」）: 設計する人が、「中身が、仕様どおりか」を、コードを読まずに知るためのもの
+   * ハーネスの状況: 設計する人が、「中身が、仕様どおりか」を、コードを読まずに知るためのもの
    */
   export model HarnessStatus {
     /** 検査: 仕様の中の、error の数 */
@@ -159,7 +155,7 @@ namespace hozo.operation {
   export fn harness(in: Workspace): HarnessStatus;
 
   /**
-   * 言語の手引きを引く: 文法、検査の規則、書き方の指針（AI の「言語を知る」）。持ち主は、設計文書（docs/README.md「文書の置き場」）で、配るだけ。
+   * 言語の手引きを引く: 文法、検査の規則、書き方の指針（AI の「言語を知る」）。持ち主は、設計文書で、配るだけ。
    *
    * @param topic 引くもの
    */
@@ -167,7 +163,7 @@ namespace hozo.operation {
   export fn guide(topic: string): string?;
 }
 
-/** hozoc の外: チャットの AI。IDE が AI を持つか、利用者が持っているエージェントをつなぐかは、決めていない（ide/docs/tools.md「IDE の形」） */
+/** hozoc の外: チャットの AI。IDE が AI を持つか、利用者が持っているエージェントをつなぐかは、決めていない */
 namespace hozo.assistant {
   /**
    * 作ること、直すことを、言葉で頼む。選んでいる要素を、添えられる。AI は、MCP サーバー（hozo.mcp）を通して、仕様を扱い、文面を書く。
@@ -179,8 +175,8 @@ namespace hozo.assistant {
 }
 
 /**
- * MCP サーバーの入口（ide/docs/tools.md「AI（MCP サーバー）」）。AI の側（IDE のチャット、外のエージェント）が起動する。道具の呼び出しごとに、
- * 今のファイルで答える。道具の名前と、引数の形は、決めていない（まだ、ない: docs/requirements.md「作るもの」）
+ * MCP サーバーの入口」）。AI の側（IDE のチャット、外のエージェント）が起動する。道具の呼び出しごとに、
+ * 今のファイルで答える。道具の名前と、引数の形は、決めていない（未実装）
  */
 namespace hozo.mcp {
   /** AI が呼ぶ道具（tool）の入口 */
@@ -197,7 +193,7 @@ namespace hozo.mcp {
     return hozo.operation.guide(topic);
   }
 
-  /** 仕様を読む: プロジェクトの宣言と、その関係を、文面を全部読まずに引く（宣言を引く）。op の名前を read にできない（read は予約語: 決定 LANG_ADR292） */
+  /** 仕様を読む: プロジェクトの宣言と、その関係を、文面を全部読まずに引く（宣言を引く）。op の名前を read にできない（`read` は予約語のため） */
   @tool
   export fn readSpec(in: hozo.operation.Workspace, at: hozo.operation.Cursor): hozo.operation.Description? {
     return hozo.operation.describe(in, at);
@@ -241,10 +237,10 @@ namespace hozo.mcp {
 }
 
 /**
- * IDE の入口（ide/docs/tools.md「設計する人（IDE）」「IDE の画面」「IDE の形」、ide/docs/ide-screens.md）。設計する人の、ただ一つの場所。
+ * IDE の入口。設計する人の、ただ一つの場所。
  * 画面は、hozoc が、手元のポートで配る（hozoc ide <フォルダ>。案）。殻（Tauri 2）は、フォルダを選び、hozoc を起動し、画面を出すだけ。
  *
- * 場の一覧（ide/docs/ide-screens.md「ノート」「ノートのほかの場」）。いつも出ている場と、選んでいる間だけの場は、ページとして、書けていない（穴 24）:
+ * 場の一覧。いつも出ている場と、選んでいる間だけの場は、ページとして、書けていない（穴 24）:
  *   ノート（設計の場。自由なキャンバス）、ノートの一覧（いつも）、詳しく見るところ（選んでいるものがあれば）、AI とのやり取り（いつも）、
  *   状況（いつも）、アウトライン（いつも）、変更、欠けと決めごと、仕様の図、中身の状況、文面（この五つは、呼び出したとき）
  * 経路（URL）は、文書が、決めていない: 下の path は、場の名前から、こちらが付けた、仮のもの（穴 27）。
@@ -260,13 +256,13 @@ namespace hozo.ide {
   @browser.page.query
   state query: single<browser.page.Query>;
 
-  /** 選んでいるもの。場を移っても、変わらない（ide/docs/ide-screens.md「移り方」）。置き場（URL か、画面の中か）は、決めていない */
+  /** 選んでいるもの。場を移っても、変わらない。置き場（URL か、画面の中か）は、決めていない */
   state selection: nullable<hozo.operation.Element>;
 
   /** 開いているプロジェクト。hozoc ide <フォルダ> が、決める */
   state project: single<hozo.operation.Workspace>;
 
-  /** ノート。一つにつき、一つのファイルで、プロジェクトのルートの .hozo/ の下（ide/docs/ide-screens.md「ノートのファイル」）。ファイルの形は、決めていない */
+  /** ノート。一つにつき、一つのファイルで、プロジェクトのルートの .hozo/ の下。ファイルの形は、決めていない */
   export model Note {
     name: string;
     // 結ばれた図形の配置（どの要素を、どの図形で、どこに置いたか）と、自由な図形の中身。形は、決めていない（穴 25、穴 26）
@@ -311,7 +307,7 @@ namespace hozo.ide {
   }
 
   /**
-   * アウトラインから、要素を、ノートへ引いて、図形として置く（ide/docs/ide-screens.md「アウトライン」）。仕様は、変わらない: 変わるのは、ノート。
+   * アウトラインから、要素を、ノートへ引いて、図形として置く。仕様は、変わらない: 変わるのは、ノート。
    * 置いた位置と、図形の種類は、Note の、まだ決めていない中身（穴 25）。
    */
   @browser.page.interaction(page: openNote, when: NotePage.Ready)
@@ -322,7 +318,7 @@ namespace hozo.ide {
   }
 
   /**
-   * 画面で直す: 図形の欄を直すと、文面が書き換わる（ide/docs/tools.md「ユースケース」の「画面で直す」）。
+   * 画面で直す: 図形の欄を直すと、文面が書き換わる。
    * 書き換えを、ファイルに書く効果は、書けていない: 仕様のファイル（hozo.compiler の状態 sources）は、別の名前空間の状態で、
    * hozo.compiler に、書く op が、ない（穴 28）。返すのは、書き換えの案まで。
    */
@@ -365,7 +361,7 @@ namespace hozo.ide {
     moveTo(note);
   }
 
-  // 受け入れる、戻す、一部だけ戻す: 基準の版が、決まっていない（ide/docs/tools.md「変更を読む」）ので、op に、していない
+  // 受け入れる、戻す、一部だけ戻す: 基準の版が、決まっていないので、op に、していない
 
   // ---- 欠けと決めごと（代表の三つ目） ----
 
@@ -414,7 +410,7 @@ namespace hozo.ide {
     return hozo.operation.harness(in);
   }
 
-  /** 文面: .hozo と hozo.toml のファイルと、文面。直に直せる（「文面を見る」）。この部分は、言語サーバーのクライアント（main/spec/lsp.hozo の入口を使う） */
+  /** 文面: .hozo と hozo.toml のファイルと、文面。直に直せる（「文面を見る」）。この部分は、言語サーバーのクライアント（`hozo.lsp` の入口を使う） */
   export model SourceQuery { element: hozo.operation.Element; }
   @browser.page.route("/source", from: query)
   export fn openSource(query: SourceQuery): hozo.operation.Place? {

@@ -1,8 +1,8 @@
 // plugins/go/spec/go.hozo の Requirement.GO_REQ16 の条件を、名前空間ごとに一つずつ。どれも hozoc の検査は通る
 // （NAME_REQ1 は warning）。直すのは仕様の名前。
 
-// 葉の op は reads / effects の節を書けない（main/docs/check.md「葉の op」）ので、葉が状態に触れることは、運ぶ節を持つデコレータで言う
-// （main/docs/check.md「デコレータが運ぶ reads と effects」）
+// 葉の op は reads / effects の節を書けない（main/spec/check.hozo「葉の op」）ので、葉が状態に触れることは、運ぶ節を持つデコレータで言う
+// （main/spec/check.hozo「デコレータが運ぶ reads と effects」）
 decorator fn reading(...tables: any state): reads tables;
 decorator fn doing(...targets: any effect): effects targets;
 
@@ -101,7 +101,7 @@ namespace c.seams {
   }
 }
 
-// 公開の名前どうし: ambient の名前（人が ambient.go に書く名前）と、型の名前。形と本体を持つ例外の作る関数と、型の名前（決定 GO_ADR71）
+// 公開の名前どうし: ambient の名前（人が ambient.go に書く名前）と、型の名前。形と本体を持つ例外の作る関数と、型の名前（決定 GO_ADR20）
 namespace c.given {
   model Limits { max: int; }
   ambient limits: Limits;
@@ -113,4 +113,16 @@ namespace c.given {
 // テストのパッケージの公開の名前どうし: 葉 leaf の、ケースの口 LeafCases と、まとめ LeafCases
 namespace c.tests {
   fn leaf(): int;
+}
+
+// calls の op の口（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「calls の op」）: 一つの口の中のメソッドどうし（同じ名前空間の op
+// priceOf と、別の名前空間の op c.portsdep.priceOf。どちらも PriceOf）と、公開の名前どうし（calls の op checkout の口 CheckoutCalls と、
+// model CheckoutCalls）
+namespace c.ports {
+  model CheckoutCalls { x: int; }
+  export fn priceOf(): int;
+  export fn checkout(): int calls priceOf, c.portsdep.priceOf;
+}
+namespace c.portsdep {
+  export fn priceOf(): int;
 }

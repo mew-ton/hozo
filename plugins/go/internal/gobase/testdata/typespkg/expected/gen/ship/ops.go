@@ -13,14 +13,14 @@ type Ops interface {
 	Send(ctx context.Context, weight int64) (Label, error)
 }
 
-// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
+// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
 // 実装は New の引数 leaves に渡す。メソッドが一つでも足りない値は、渡すところでコンパイルできない。
 type Leaves interface {
 	// Pack は荷物を作る（人が書く）
 	Pack(ctx context.Context, weight int64) (Parcel, error)
 }
 
-// CarryOps は名前空間 carry の op のうち、この名前空間の配線が呼ぶもの。実装は New の引数 carry に渡す。
+// CarryOps は名前空間 carry の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は New の引数 carry に渡す。
 // メソッドの形は相手の op の宣言だけで決まる（どの名前空間から見ても同じ）ので、carry の出力の Ops は、そのまま渡せる。
 type CarryOps interface {
 	// Book は op carry.book: 送り状を買う。引数と戻り値が、ship の型

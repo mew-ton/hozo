@@ -4,10 +4,10 @@ package types
 
 import compiler "github.com/mew-ton/hozo/main/internal/gen/hozo/compiler/types"
 
-// OutputFormat は表示の形式。text か json。json は、診断を機械が読むためのもの（main/docs/diagnostics.md「json」）
+// OutputFormat は表示の形式。text か json。json は、診断を機械が読むためのもの
 type OutputFormat string
 
-// BuildInput は build の入力。フラグ（noEmit、dryRun）は、省略可能でない boolean で、付いていなければ偽（plugins/cli/spec/cli.hozo の cli.contracts.Run.Arguments）
+// BuildInput は build の入力。フラグ（noEmit、dryRun）は、省略可能でない boolean で、付いていなければ偽（`cli.contracts.Run.Arguments`）
 type BuildInput struct {
 	// 設定ファイルの場所
 	Config *compiler.Path `json:"config,omitempty"`

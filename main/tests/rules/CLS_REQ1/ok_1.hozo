@@ -1,4 +1,4 @@
-// CLS_REQ1（main/docs/check.md「classify / match」）: ケース名は一度ずつ
+// CLS_REQ1（main/spec/check.hozo「classify / match」）: ケース名は一度ずつ
 namespace a {
   model M { id: string; }
   classify Ok of M { A; B; C; }

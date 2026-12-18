@@ -1,4 +1,4 @@
-// DEC_REQ13（main/docs/check.md「デコレータ」）: 違うデコレータなら何個でも付けられる
+// DEC_REQ13（main/spec/check.hozo「デコレータ」）: 違うデコレータなら何個でも付けられる
 namespace a {
   decorator fn d(code: int);
   decorator fn e();

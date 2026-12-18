@@ -8,10 +8,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、テストのモジュールの fakes.rs（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ13（テストのにせもの）。決定 RUST_ADR76）:
-// Impl::new の引数ごとの、にせものの型（引数の順）、Fakes、new_ops。
+// testkit/fakes.rs（フェイク型・Fakes・new_ops）の生成（RUST_REQ13）。
 
-// fakeMethod は、にせものの型の、口のメソッド一つ。
 type fakeMethod struct {
 	sig     string   // `fn` から戻り値まで
 	name    string   // メソッドの名前（= にせもののフィールドの名前）
@@ -21,7 +19,6 @@ type fakeMethod struct {
 	real    string   // 本物を呼ぶ式（なければ ""）
 }
 
-// fakeField は、にせもののフィールドの型: 値を返すなら Fake<A, R>、返さないなら FakeVoid<A>。
 func (m fakeMethod) fakeField() string {
 	tuple := "()"
 	switch len(m.types) {
@@ -37,7 +34,6 @@ func (m fakeMethod) fakeField() string {
 	return "hozo_runtime::testing::Fake<" + tuple + ", " + m.returns + ">"
 }
 
-// call は、メソッドの本体: self.<recv>.call("<型>.<フィールド>", (<引数の写し>), <本物>)。recv は、フィールドへの道（self から）。
 func (m fakeMethod) call(recv, typ string) string {
 	clones := make([]string, len(m.args))
 	for i, a := range m.args {
@@ -54,7 +50,7 @@ func (m fakeMethod) call(recv, typ string) string {
 	return "        self." + recv + m.name + ".call(" + rustlang.RustString(typ+"."+m.name) + ", " + tuple + ", " + real + ")\n"
 }
 
-// opFakeMethods は、op の並び ops の、口のメソッド（Leaves、<M>Ops）。real が真なら、本物 self.real.<メソッド> を呼ぶ。
+// opFakeMethods は Leaves / `<M>Ops` のフェイクメソッド一覧を返す（calls 口は記録せず本物へ渡す: RUST_REQ13）。
 func (e *emitter) opFakeMethods(ops []*ir.Op, real bool) []fakeMethod {
 	var out []fakeMethod
 	for _, o := range ops {
@@ -64,14 +60,18 @@ func (e *emitter) opFakeMethods(ops []*ir.Op, real bool) []fakeMethod {
 			m.types = append(m.types, e.rustType(p.Type, o.Name))
 		}
 		if real {
-			m.real = "self.real." + m.name + "(" + strings.Join(m.args, ", ") + ")"
+			args := m.args
+			if e.hasCalls(o) {
+				m.sig = e.leafSignature(o, e.homePath(e.view.Viewer, "")+"::")
+				args = append([]string{"calls"}, args...)
+			}
+			m.real = "self.real." + m.name + "(" + strings.Join(args, ", ") + ")"
 		}
 		out = append(out, m)
 	}
 	return out
 }
 
-// fakeStruct は、にせものの型の定義と、口の impl。impl の対象は target（With<…> なら、その型）、recv は、フィールドへの道。
 func fakeStruct(head, typ, iface, target, recv string, methods []fakeMethod) []string {
 	var def strings.Builder
 	def.WriteString(head + "#[derive(Default)]\npub struct " + typ + " {\n")
@@ -86,20 +86,17 @@ func fakeStruct(head, typ, iface, target, recv string, methods []fakeMethod) []s
 	return []string{def.String(), "impl " + iface + " for " + target + " {\n" + strings.Join(impls, "\n") + "}\n"}
 }
 
-// withName は、にせもの fake と本物を包む型の名前 With<fake>。前に字が付くので、数字で始まる語になる名前の `_` を除く（CheckedUnitName と同じ）。
+// withName は `With<fake>` を返す（`With` が前置されるため先頭 `_` を除く）。
 func withName(fake string) string { return "With" + strings.TrimPrefix(fake, "_") }
 
-// withStruct は、にせもの fake と本物を、口 iface にする、ファイルの中だけの型 With<fake>。
 func withStruct(fake, iface string) string {
 	return doc(withName(fake)+" は、"+fake+" と本物を、"+iface+" にする。", "") +
 		"struct " + withName(fake) + " {\n    fake: std::rc::Rc<" + fake + ">,\n    real: std::rc::Rc<dyn " + iface + ">,\n}\n"
 }
 
-// genTestFakes は fakes.rs の本体。
 func (e *emitter) genTestFakes() string {
 	home := e.homePath(e.view.Viewer, "")
 	var blocks []string
-	// fields は、Fakes のフィールド（名前、型、コメント）。args は、Impl::new の引数の式。humans は、new_ops の、人が書いたものの引数
 	type field struct{ name, typ, comment string }
 	var fields []field
 	var args, humans []string
@@ -115,10 +112,10 @@ func (e *emitter) genTestFakes() string {
 
 	if leaves := e.leaves(); len(leaves) > 0 {
 		iface := home + "::Leaves"
-		blocks = append(blocks, fakeStruct(doc("LeavesFake は、人が実装する葉の op（"+iface+"）のにせもの。葉ごとに、フィールド一つ。\n言われていない葉は、本物（new_ops に渡したもの）を呼ぶ。", ""),
+		blocks = append(blocks, fakeStruct(doc("LeavesFake は、人が実装する op（"+iface+"）のにせもの。op ごとに、フィールド一つ。\n言われていない op は、本物（new_ops に渡したもの）を呼ぶ。", ""),
 			"LeavesFake", iface, "WithLeavesFake", "fake.", e.opFakeMethods(leaves, true))...)
 		blocks = append(blocks[:len(blocks)-1], withStruct("LeavesFake", iface), blocks[len(blocks)-1])
-		fields = append(fields, field{"leaves", "LeavesFake", "leaves は、葉のにせもの。言われていない葉は、本物を呼ぶ。"})
+		fields = append(fields, field{"leaves", "LeavesFake", "leaves は、人が実装する op のにせもの。言われていない op は、本物を呼ぶ。"})
 		param := human("leaves")
 		humans = append(humans, param+": std::rc::Rc<dyn "+iface+">")
 		args = append(args, "std::rc::Rc::new(WithLeavesFake {\n            fake: f.leaves.clone(),\n            real: "+param+",\n        })")

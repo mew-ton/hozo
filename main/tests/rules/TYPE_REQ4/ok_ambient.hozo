@@ -1,0 +1,26 @@
+// TYPE_REQ4（main/spec/types.hozo「互換」の規則 11 を、再帰的に）: ambient の型を二段たどり、extends で書いた型の値を、途中の型の位置と、
+// 一番上の元の型の位置に渡せる。T? と T[] の中も
+namespace a {
+  ambient scalar Element;
+  ambient scalar Button extends Element;
+  ambient scalar Submit extends Button;
+  fn submitOf(url: string): Submit;
+  fn submitsOf(url: string): Submit[];
+  fn takeElement(element: Element): void;
+  fn takeButton(button: Button): void;
+  fn takeMaybe(element: Element?): void;
+  fn takeAll(elements: Element[]): void;
+  fn widen(submit: Submit): Element {
+    return submit;
+  }
+  fn pass(url: string): void {
+    val submit = submitOf(url);
+    val submits = submitsOf(url);
+    val element: Element = submit;
+    takeElement(submit);
+    takeButton(submit);
+    takeMaybe(submit);
+    takeAll(submits);
+    takeElement(element);
+  }
+}

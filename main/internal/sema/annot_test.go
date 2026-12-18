@@ -18,14 +18,14 @@ import (
 	"github.com/mew-ton/hozo/main/internal/vocab/vocabtest"
 )
 
-// このファイルは `// ERROR: ID` / `// WARN: ID` の注釈（docs/testing.md「規則ごとのテスト」）で期待を書いた .hozo を
+// このファイルは `// ERROR: ID` / `// WARN: ID` の注釈（CONTRIBUTING.md「規則ごとのテスト」）で期待を書いた .hozo を
 // 解析し、診断の集合を「ファイル、行、重さ、ID」の組で比べる道具。ほかのパッケージのテストからも使えるように、
 // Analyze 以外に依存しない形にしてある。
 
 // project はテストの入力: パス → 中身。
 type project map[string]string
 
-// parseProject は project を FileSet に足して構文解析する。withVocab なら、語彙のプラグインの語彙も足す（main/docs/vocab.md「読み込み」）。
+// parseProject は project を FileSet に足して構文解析する。withVocab なら、語彙のプラグインの語彙も足す（main/spec/vocab.hozo「読み込み」）。
 // 構文エラーがあればテストを失敗させる（規則のテストの対象は解決・型・正規化だけ）。
 func parseProject(t testing.TB, p project, withVocab bool) (*source.FileSet, []*ast.File) {
 	t.Helper()
@@ -115,7 +115,7 @@ func actual(fs *source.FileSet, diags []diag.Diagnostic) map[expectation]bool {
 	return out
 }
 
-// checkAnnotations は注釈と診断を比べる。期待にない診断、出なかった期待はどちらも失敗（docs/testing.md「規則ごとのテスト」）。
+// checkAnnotations は注釈と診断を比べる。期待にない診断、出なかった期待はどちらも失敗（CONTRIBUTING.md「規則ごとのテスト」）。
 func checkAnnotations(t testing.TB, fs *source.FileSet, p project, diags []diag.Diagnostic) {
 	t.Helper()
 	want := expectations(p)
@@ -180,7 +180,7 @@ func loadDir(t testing.TB, dir string) project {
 }
 
 // TestRules は testdata/rules の各 .hozo（一つで一つのプロジェクト）と、各サブディレクトリ（複数ファイルのプロジェクト）を
-// 注釈と比べる。規則ごとの落ちる例と通る例（docs/testing.md「規則ごとのテスト」の形）。
+// 注釈と比べる。規則ごとの落ちる例と通る例（CONTRIBUTING.md「規則ごとのテスト」の形）。
 func TestRules(t *testing.T) {
 	entries, err := os.ReadDir("testdata/rules")
 	if err != nil {

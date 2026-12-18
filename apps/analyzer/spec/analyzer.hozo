@@ -1,0 +1,696 @@
+/**
+ * IR 生成: 仕様のファイルと、語彙のファイルを読み、解析する。
+ *
+ * - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。語彙のファイルは、仕様のファイルと別の引数（決定 ANALYZER_ADR10）。
+ * - 字句と構文の決まりの持ち主は、`main/spec/grammar.hozo`。名前の決まりの持ち主は、`main/spec/resolve.hozo`。
+ * - 配線と葉の線引き（決定 ANALYZER_ADR16、ANALYZER_ADR17）: この仕様が持つのは、段の境、段の間を流れる値、外に見せる値、誤りの
+ *   判定と、判定ごとに出しうる規則、誤りを診断にすること。字句の読み方、宣言の木の形、宣言の表と、名前の探し方は、葉の実装が持つ。
+ * - 仕様のファイルと、語彙のファイルを、それぞれ、三つの段で読み（配線 `readFiles`）、二つを合わせて、名前の段で読む。段 3 の結果は、
+ *   前の段の結果と、見つけた誤りを持ち、誤りは、葉 `mistakes` が、段ごとの並び（`Mistakes`）で返す。
+ * - 構文の段の葉は、`calls` の op: 本体を持たず、その段の判定の葉（`valid` で始まる名前）だけを呼ぶ。判定の葉は、誤りを閉じ込める
+ *   単位（`Requirement.ANALYZER_REQ4`）一つを確かめ、見つけた誤りを返す。
+ * - 名前の段は、配線: 葉 `indexed` が、宣言の表と、名前空間の索引を作り、問いごとの判定の葉が、それを読む。
+ *
+ *   | 段 | 葉 | 読むもの | 判定の葉 |
+ *   |---|---|---|---|
+ *   | 1 | `scoped` | ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出す。名前空間の頭と、名前空間の説明のコメントの中のタグを確かめる | `validScope` |
+ *   | 2 | `headed` | 宣言ごとに、説明のコメントの中のタグ、宣言の頭、model、union、classify の本体の要素を読み、宣言の木と、宣言の表にする。配線の本体は、読まずに残す | `validHead` |
+ *   | 3 | `wired` | 段 2 が木にした宣言の、配線の本体（op、例外、`decorator fn` の本体）を読み、木に入れる | `validBody` |
+ *   | 名前 | `indexed` | 仕様と語彙の、宣言の頭の木と、宣言の表と、名前空間のブロックから、名前の索引を作る | 問いごとに一つ（`validUnique` など） |
+ */
+namespace hozo.analyzer {
+  /** 要求: IR 生成のツールが、満たし続けること */
+  classify Requirement of never {
+    /**
+     * 字句の並びが、`main/spec/grammar.hozo` の生成規則の順序でない所は、診断にする: 重さは error、コードは `SYN_REQ3`、
+     * 位置は、順序を外した字句。
+     *
+     * - 字句が足りない所の位置は、足りない所の、すぐ後ろの字句（`x: ;` の `;`）。後ろに字句がなければ、ファイルの終わり: 中身の、最後の文字の
+     *   後ろ（最後の字句の後ろに、空白やコメントがあれば、その後ろ）。
+     * - 本体の中の、要素の並びの違反（`else` のアームの後ろのアームなど）の位置は、並びを外した要素の、最初の字句。
+     * - 説明のコメントの中の、タグの違反の位置は、そのタグ。
+     */
+    ANALYZER_REQ1;
+
+    /**
+     * 字句として読めない文字の並び（`main/spec/grammar.hozo`「字句」）は、診断にする: 重さは error、コードは `SYN_REQ3`、
+     * 位置は、その文字の並び。
+     */
+    ANALYZER_REQ2;
+
+    /**
+     * 型の範囲を超えるリテラルは、診断にする: 重さは error、コードは `LIT_REQ1`、位置は、そのリテラル。名前空間の頭にあるものは、
+     * 順序の違反（`SYN_REQ3`。`Mistakes.scopes`）。
+     *
+     * - 整数のリテラル（`main/spec/grammar.hozo`「リテラル」の `Int`）の範囲は、64 ビット符号付きの整数: -9223372036854775808 から
+     *   9223372036854775807 まで。
+     * - `duration` のリテラル（同 `Duration`）の範囲は、ナノ秒に直した値が、同じ範囲に収まること。
+     */
+    ANALYZER_REQ3;
+
+    /**
+     * 誤りは、次の単位のうち、それを含む、いちばん内側のものに閉じ込める: 一つの単位が出す診断は、一つまでで、ほかの単位の解析は、
+     * 誤りがないときと同じに進む。
+     *
+     * | 単位 | 読む段 | 誤りがあれば |
+     * |---|---|---|
+     * | 名前空間の頭（デコレータの適用が前にないこと、`namespace`、名前、`{`、対の `}`） | 段 1（葉 `scoped`） | その名前空間の中は、中の名前空間も含めて、解析しない |
+     * | 説明のコメント一つ（中のタグ） | 名前空間のコメントは段 1。宣言と、本体の要素のコメントは段 2（葉 `headed`） | そのコメントの付いた名前空間、宣言、要素は、解析する |
+     * | 宣言と、model、union、classify の本体の中の要素の、頭（修飾、先端、終端） | 段 2 | その宣言、要素の本体は、解析しない。model の本体（`ModelBody`）の、要素の並びの誤りは、その本体を持つ宣言か要素の、頭の誤りに数える |
+     * | 配線の本体（op、例外、`decorator fn` の `Block`）の中の、文一つと、アーム一つの頭（その文、アームの、修飾、先端、終端。中のブロックは、含まない）。`try` の文は、`try` とそのブロックの頭、`catch` とそのブロックの頭の、二つの単位 | 段 3（葉 `wired`） | 中のブロックと、ほかの要素は、読む |
+     * | 配線のブロック一つの、要素の並び（文の並び、`match` と `CatchArms` のアームの並び、`disjoint` のアームの並び） | 段 3 | 要素は、読む |
+     *
+     * - 宣言の頭の、頭の語と名前（名前まで）に誤りがあれば、その宣言の診断は、その誤り。修飾にも誤りがあっても、同じ（未決: #733）。
+     * - 誤りのある単位が、木から欠ける決まりは、`Requirement.ANALYZER_REQ8`（宣言と、本体の要素）と、`Requirement.ANALYZER_REQ13`（配線の本体）。
+     */
+    ANALYZER_REQ4;
+
+    /**
+     * 仕様の宣言のうち、同じスコープに、同じ名前の、前の仕様の宣言か、語彙の宣言があるものは、診断にする: 重さは error、
+     * コードは `RES_REQ6`、位置は、その宣言の名前。
+     *
+     * - スコープは、名前空間か、グローバル（ファイルの直下）。同じ名前の名前空間は、ファイルが分かれていても、一つのスコープ。
+     * - 宣言の種類が違っても、名前が同じなら、当たる（`model X` と `fn X`）。ただし、デコレータの宣言どうしは、付け先が一つも
+     *   重ならなければ、当たらない。付け先の比べ方の持ち主は `main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ6`。付け先の読めない宣言は、未決: #734。
+     * - 宣言の順は、op `parse` に渡した、仕様のファイルの順で、同じファイルの中では、書いた順。
+     * - 比べるのは、名前の読めた宣言: 宣言の頭の、名前までに誤りのない宣言。名前の後ろの頭や、修飾や、本体に誤りがあっても、
+     *   比べる。`bind`（名前を宣言しない）と、頭に違反のある名前空間の中の宣言は、比べない。`export` の有無は、比べない。
+     */
+    ANALYZER_REQ5;
+
+    /**
+     * 型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前が、核の型と形の名前（`main/spec/grammar.hozo`
+     * 「予約語」の 14 語）なら、診断にする（`main/spec/resolve.hozo`「名前空間の併合と重複」）: 重さは error、コードは `RES_REQ7`、
+     * 位置は、その宣言の名前。どのスコープでも、同じ。語彙の宣言も、同じ。
+     */
+    ANALYZER_REQ6;
+
+    /** 型の式の、解決の前の木の形（欠番。木の形は、`ambient` の型 `Tree` を実装する型が持つ。決定 ANALYZER_ADR16） */
+    @prd.retired
+    ANALYZER_REQ7;
+
+    /**
+     * op `trees` は、ファイル一つの宣言を、宣言ごとの、解決の前の木（`Tree`）にして返す。並びは、ファイルの直下の宣言が先
+     * （名前空間の後ろに書いたものも）で、その後ろに、名前空間ごとの宣言が、名前空間の始まりの順。その中では、書いた順。名前空間は、
+     * 木にならない: 中の宣言が、並ぶ。
+     *
+     * - 木は、`main/spec/grammar.hozo` の、宣言の生成規則（「ファイルと宣言」の `Declaration` と `BindDecl`）を写し、書いたままの
+     *   字句（文字と位置）を持つ。名前は、修飾した名前も、字句一つ。名前が指すもの、型、例外と効果は、決めない: 後ろの段が、
+     *   木から読む。
+     * - 木になるのは、誤りのなかった単位だけ（`Requirement.ANALYZER_REQ4`）。頭に誤りのある宣言と、頭に誤りのある名前空間の中の
+     *   宣言は、並びに入らない。本体の要素（model の本体の要素、union のメンバー、classify のケース）は、頭に誤りのある要素だけが、
+     *   欠ける。配線の本体は、`Requirement.ANALYZER_REQ13`。
+     * - 説明のコメントの中のタグの誤りは、木には、出ない。
+     *
+     * 範囲: 木の中の、位置を持つ所（`plugins/language/spec/ir-spec.hozo` が位置（`span`）を持たせるものに当たる所）の位置は、その所に
+     * 読んだ字句のうち、最初の字句の始まりから、最後の字句の終わりまで。空白と、説明のコメントでないコメント（`//` で始まる、
+     * 行の終わりのコメントなど）は、字句でないので、始まりにも、終わりにも、ならない。
+     *
+     * - 宣言と、本体の要素（フィールド、`override`、インデックス、union のメンバー、分類のケース）の位置は、その宣言か要素の、
+     *   修飾、先端、本体、終端の、すべての字句にわたる。修飾の並びが、文法の順と違っても、誤りがあっても、同じ。
+     *   - 説明のコメントに続く `@m export model M { a: T; } // c` は、説明のコメントの始まりから、`}` の終わりまで。
+     *   - 終端の字句がない宣言（ファイルの終わりの `state s: T`）は、最後の字句（`T`）の終わりまで。
+     *   - 誤りがあって、木から欠けた要素を持つ宣言の位置も、欠けた要素の字句を、含む。
+     * - デコレータの適用は、`@` から、名前か `)` まで。名前付きのデコレータの宣言の、`=` の後ろの適用は、`@` がなく、名前から。
+     * - 引数（`OpParam`）は、名前から、型の最後の字句まで。分類のケースの型付け（`CaseTyping`）は、最初の字句から、`as` の後ろの、
+     *   最後の字句まで。
+     * - 型の式は、型の式に入る字句（頭、後ろに付く `[]` と `?`、絞り込みのケース）と、その間の字句（`<`、`>`、`]`、`on` など）。
+     *   型の式に入らない字句は、入らない: `any case of M?` の `?` は、引数を省ける印で、`M` の位置は、`M` だけ。
+     */
+    ANALYZER_REQ8;
+
+    /** 修飾とデコレータの適用の、解決の前の木の形（欠番。決定 ANALYZER_ADR16） */
+    @prd.retired
+    ANALYZER_REQ9;
+
+    /** `model`、`scalar`、`union`、`state`、`ambient` の、解決の前の木の形（欠番。決定 ANALYZER_ADR16） */
+    @prd.retired
+    ANALYZER_REQ10;
+
+    /** 関数の宣言と、例外の宣言の、解決の前の木の形（欠番。決定 ANALYZER_ADR16） */
+    @prd.retired
+    ANALYZER_REQ11;
+
+    /** `classify`、`decorator`、`bind` の、解決の前の木の形（欠番。決定 ANALYZER_ADR16） */
+    @prd.retired
+    ANALYZER_REQ12;
+
+    /**
+     * op `trees` が返す木の、配線の本体（`main/spec/grammar.hozo`「配線」の `Block`）は、文、アーム、式を、生成規則のとおりに
+     * 入れ子にした木で、本体を書いた宣言（op、例外、`decorator fn`）の木が持つ。`;` で終わる宣言は、持たない。例外は、型と本体の、
+     * 二つとも持つか、二つとも持たない。
+     *
+     * - 木が持つのは、書いたままの字句と、位置。後ろの段（`main/spec/resolve.hozo`、`main/spec/types.hozo`、`main/spec/check.hozo`、
+     *   `plugins/language/spec/ir-spec.hozo`「配線」）は、木から、名前を書いた所と作る所、式、文の種類と順、ブロックの入れ子、欠けた所、
+     *   位置を読む。リテラルの種類と値、名前の要素（`.` で分けたもの）は、字句の文字から、読む側が作る。
+     * - 位置を持つのは、文、ブロック、呼び出し、`throw`、`match`、アーム、レコードリテラル、並びのリテラル、`catch` の部分。位置の
+     *   決まりは、`Requirement.ANALYZER_REQ8` の「範囲」。
+     *
+     * 誤りは、要求 `Requirement.ANALYZER_REQ4` の単位ごとに、木から欠ける。ブロックは、文の並び（`Block`、`ArmBlock`、`CatchBlock`）、
+     * `match` と `CatchArms` のアームの並び、`disjoint` のアームの並び。要素は、文と、アーム。
+     *
+     * - **頭に誤りのある要素**は、木に入らない。その要素の中のブロックも、木にならない（中の誤りは、診断になる）。`try` の文は、
+     *   二つの単位のどちらかに誤りがあれば、木に入らない。
+     * - 頭に誤りのある要素の、中のブロックの種類は、その要素の先端の字句から決めて、読む。上から、最初に当たるもの: 頭の字句が
+     *   `catch` で、先端に `by` があれば、アームの並び。頭の字句が `catch` なら、最後に `throw` の文を書ける、文の並び。先端に
+     *   `match` があれば、アームの並び。頭の字句が `disjoint` で、次の字句が `{` なら、`disjoint` のアームの並び。先端に `=>` が
+     *   あれば、最後に `throw` の文を書ける、文の並び。ほかは、文の並び。
+     * - **並びを外した要素**は、木に入らない。並びを外した要素は、次のもの。
+     *   - 文の並びの、`throw` の文で、`ArmBlock` か `CatchBlock` の最後の文でないもの（`Block` の中の `throw` の文は、どれも）。
+     *   - 文の並びの、すぐ後ろが `catch` でない `try` と、すぐ前が `try` でない `catch`。
+     *   - アームの並びの、`else` のアームの後ろのアームと、前に `else` でないアームのない `else` のアーム。
+     * - **要素の数が足りないブロックを持つ文**は、木に入らない: アームを一つも書いていない `match`（それを値に持つ `val`、
+     *   値を入れる文、集める文、`return` も）と `CatchArms`（その `try` の文）、アームが二つより少ない `disjoint`。数えるのは、
+     *   書いたアームで、頭に誤りのあるアームも、数える。
+     * - **欠けた所の印**: 木に入らなかった要素の、最初の字句は、その要素のあるブロックの木が、書いた順に持つ。最初の字句は、
+     *   修飾（説明のコメント、デコレータの適用）があれば、修飾の最初の字句。なければ、先端の最初の字句。`try` の文は、`try` の
+     *   範囲の、最初の字句（修飾がなければ、`try` の字句）一つ。誤りのないブロックの印は、空。
+     * - 修飾のある文とアームの、頭の誤りの位置は、修飾の最初の字句。
+     * - ほかの要素は、木に入る: 中のブロックに誤りのある要素も（アームの一つに誤りのある `match` の文は、ほかのアームと、欠けた
+     *   所の印を持って、木に入る）、並びを外した要素のあるブロックの、ほかの要素も。
+     * - 並びの誤りの診断は、ブロック一つにつき、一つ: 最初の、並びを外した要素のもの。位置は、その要素の、最初の字句。ただし、
+     *   すぐ後ろが `catch` でない `try` では、`catch` が足りない所: `try` のブロックを閉じる `}` の、すぐ後ろの字句（次の要素の、
+     *   最初の字句。次の要素がなければ、囲むブロックを閉じる `}`）。要素の数が足りないときは、ブロックを閉じる `}`。
+     * - 並びの誤りの診断の位置になる字句が、読めない字句か、範囲を超えるリテラルなら、並びの誤りの診断は、出さない: その字句を
+     *   持つ要素の、頭の誤りが、その字句を言う。その要素が、木に入らず、欠けた所の印になることは、同じ。
+     * - 文の終わりの `;`（`End`）と、アームの終わりの `;` は、木に持たない。文とアームの位置には、入る。入らない所は、二つ: `ArmBlock`
+     *   と `CatchBlock` の最後の `throw` の文の `;`（`throw` の位置は、名前か `)` まで）と、`disjoint` のブロックのアームの後ろの
+     *   `;`（ブロックの位置は、`}` まで）。
+     */
+    ANALYZER_REQ13;
+
+    /**
+     * op `trees` が返す木の、配線の文は、`main/spec/grammar.hozo`「配線」の `Stmt` を写す。文の位置は、文の終わりの `;` まで。
+     * `;` を省いていれば、最後の `}` まで。
+     *
+     * 文の種類は、先端の頭の字句で決まる。
+     *
+     * - `val`、`return`、`match`、`for`、`try` は、その文。
+     * - `disjoint` は、次の字句が `for` なら、前に `disjoint` を書いた `For`、ほかは `Disjoint`。
+     * - 修飾しない名前（`Ident`）で、次の字句が `=` なら `Assign`、`collect` なら `Collect`。
+     * - ほかの名前は `Call`。
+     * - 頭の字句が `const` で、次の字句が名前（なくした書き方 `const 名前 = 式;`）なら、その文の頭の誤りで、来た字句は、`const`
+     *   の字句。
+     * - `disjoint` のアームは、頭の字句が `{` なら、ブロックのアーム（`Block End`）、ほかは、文のアーム（`ArmStmt`）。文のアームに
+     *   書けない文（`val`、`return`、`try`、`catch`、`throw`）は、そのアームの頭の誤りで、来た字句は、その頭の語。
+     * - `catch` の丸括弧の中に `by` を書いていれば、波括弧の中は、アーム（`CatchArms`）。書いていなければ、文（`CatchBlock`）。
+     *   `catch` の部分の位置は、`catch` の字句から、その波括弧を閉じる `}` まで。
+     * - `val` の文で、最初の `ValName` の後ろが `=` なら、二つ目の形（`"val" Ident [ ":" Type ] "=" Expr`）。`,` で名前を並べた
+     *   後ろの `=` は、順序の違反。
+     * - `throw` の文は、`ArmBlock` と `CatchBlock` の最後の文としてだけ、木に入る（`Requirement.ANALYZER_REQ13`）。
+     * - 文と、アームは、修飾（説明のコメントと、デコレータの適用）を持てない: 書いてあれば、その要素の頭の誤り。
+     * - 文の終わりの `;` を省けるのは、すぐ前の字句が `}` のときだけ。`try` のブロックの `}` と `catch` の間に、`;` は、書けない。
+     */
+    ANALYZER_REQ14;
+
+    /**
+     * op `trees` が返す木の、配線の式と、`match` と、アームは、`main/spec/grammar.hozo`「配線」の `Expr`、`Match`、`Throw` を写す。
+     *
+     * - `Atom` は、`??` で区切った `Primary` の並び（書いた順）で、右へ結ぶ: 後ろの項は、その前の項に値がないときの値（`a ?? b ?? c` は、
+     *   `a ?? (b ?? c)`）。`??` は、字句一つ。
+     * - 名前の字句のすぐ後ろが `(` なら `Call`、そうでなければ、名前の値（`Primary` の `QualifiedName`）。どちらの名前も、字句一つ。`Call` の
+     *   名前と、`Throw` の名前の、二つ目から後ろの要素に、予約語は、書けない。名前の値の、二つ目から後ろの要素（`FieldName`）には、
+     *   書ける（`res.op`）。
+     * - リテラルの字句（`true` と `false` も）は、リテラルの値。`none` は、値のないこと。
+     * - `RecordField` は、名前のすぐ後ろが `:` なら、名前（予約語も書ける）と値。ほかは、値を省いた形で、名前は、修飾しない名前
+     *   （`Ident`）。値を省いた `{ item }` の `item` は、名前の値と同じに解決する。
+     * - `RecordLit` と `ListLit` の、最後の要素の後ろの `,` は、木に持たない。
+     * - `match` と `CatchArms` の分類（`by` の後ろ）は、修飾できる名前（`QualifiedName`）の字句一つ。どの語かでは、順序の違反に
+     *   しない（決定 LANG_ADR500）: `list`、`nullable`、`single` も、その字句で、木に入る。その位置に書ける分類かは、ここでは、
+     *   決めない。
+     * - `match` の丸括弧のすぐ後ろが `by` なら、`match` は、対象を持たない。
+     * - `match` を式に書けるのは、`ValDecl`、`Assign`、`Collect`、`return` の、値の位置。`Call` の引数と、アームの本体
+     *   （`ArmBody`）には、`match` を、書けない。
+     * - アームの `=>` の次が `{` のとき: その次の字句が `}` か、名前（予約語も）とその後ろの `:`、`,`、`}` なら、レコードリテラル。
+     *   ほかは、`ArmBlock`。
+     * - `else` のアームは、`else` でないアームの並びと別に、アームの並びの最後のアームとして持つ。
+     * - `throw` の後ろの丸括弧は、引数を一つ以上持つ（`throw X()` は、順序の違反）。`Call` の丸括弧は、空でもよい。
+     * - 位置: 呼び出しは、名前から `)` まで（引数を書いていなければ、名前）。レコードリテラルは `{` から `}` まで。並びのリテラルは
+     *   `[` から `]` まで。`match` は、`match` から、波括弧を閉じる `}` まで。アームは、最初のケースの名前（`else` のアームは、
+     *   `else`）から、アームの終わりの `;` まで。`throw` は、`throw` から、名前か `)` まで。
+     */
+    ANALYZER_REQ15;
+
+    /**
+     * 語彙の宣言のうち、同じスコープに、同じ名前の、前の語彙の宣言があるものは、診断にする: 重さは error、コードは `NS_REQ3`、
+     * 位置は、その宣言の名前。スコープと、比べる宣言は、`Requirement.ANALYZER_REQ5` と同じ。宣言の順は、op `parse` に渡した、
+     * 語彙のファイルの順。
+     */
+    ANALYZER_REQ16;
+
+    /** 語彙のファイルも、仕様のファイルと同じに読む: 字句と構文の誤りは、同じコードの診断になる */
+    ANALYZER_REQ17;
+
+    /**
+     * 仕様の名前空間のブロックのうち、名前が、語彙の名前空間と同じか、その下にあり、外側のブロックが、そうでないものは、
+     * ブロックごとに、診断にする: 重さは error、コードは `RES_REQ8`、位置は、ブロックに書いた名前（`namespace a.b { }` の `a.b`）。
+     *
+     * - 語彙の名前空間は、語彙のファイルのブロックに書いた名前の、すべて。入れ子のブロックと、中身が空のブロックの名前も、入る。
+     *   `namespace acme.auth { }` が入れるのは `acme.auth` で、`acme` は、入らない。
+     * - 下は、`.` で区切った要素の並びの、前が同じこと（`acme.auth.x` は、`acme.auth` の下。`acme` と `acme.authx` は、下でない）。
+     * - 頭に違反のあるブロック（`Requirement.ANALYZER_REQ4`）は、仕様のものも、語彙のものも、数えない。
+     * - 中の宣言の数に、よらない。中の宣言は、ほかの宣言と同じに、比べる（`Requirement.ANALYZER_REQ5`、`Requirement.ANALYZER_REQ19`）。
+     */
+    ANALYZER_REQ18;
+
+    /**
+     * 宣言のうち、同じスコープの、同じ組に、畳んだ名前が同じで、名前の違う、前の宣言があるものは、診断にする: 重さは error、
+     * コードは `RES_REQ11`、位置は、その宣言の名前。
+     *
+     * - 組は、二つ: 型の位置に書く名前（`model`、`scalar`（`ambient` の型も）、`union`、`exception`、`classify`）と、呼ぶ、付ける、
+     *   読む名前（`state`、`ambient` の値、op、`read`、効果、`decorator`）。組の違う宣言は、比べない。
+     * - 畳んだ名前は、名前の、大文字を小文字にし、`_` を除いたもの。
+     * - 仕様の宣言は、前の仕様の宣言と、語彙の宣言と比べる。語彙の宣言は、前の語彙の宣言と比べる。比べる宣言は、
+     *   `Requirement.ANALYZER_REQ5` と同じ。
+     * - 同じ名前の、前の宣言がある宣言（`Requirement.ANALYZER_REQ5`、`Requirement.ANALYZER_REQ16` の診断になる宣言）には、重ねない。
+     *   比べる相手には、なる。
+     *
+     * 未決: #734
+     */
+    ANALYZER_REQ19;
+
+    /**
+     * 宣言の中で宣言する名前のうち、比べる相手と重なるものは、診断にする: 重さは error、コードは `RES_REQ12`、位置は、その名前。
+     * 語彙のファイルの宣言も、同じ。
+     *
+     * | 名前 | 畳んだ名前（`Requirement.ANALYZER_REQ19`）が同じなら、重なる相手 | 畳んだ名前が同じで、名前が違えば、重なる相手 |
+     * |---|---|---|
+     * | フィールド | 同じ本体（model の本体か、union のアームに、その場で書いた model 一つ）の、前のフィールド | なし |
+     * | 引数（op、`read`、効果、例外、デコレータ。残りの引数も） | 同じ宣言の、前の引数 | `decorator fn` の、包んだ関数の引数（`next: fn` の `next`） |
+     * | union のアーム（`:` と型のあるメンバー） | なし | 同じ union の、前のアーム |
+     * | 分類のケース | なし | 同じ分類の、前のケース |
+     *
+     * - ほかの名前（`override` と、インデックスの名前、名前だけの union のメンバー、配線の本体の中の名前）は、比べず、相手にもしない。
+     * - 木から欠けた宣言と要素（`Requirement.ANALYZER_REQ8`）の名前は、比べない。
+     *
+     * 未決: #734
+     */
+    ANALYZER_REQ20;
+
+    /**
+     * 宣言の木に書いた、宣言を指す名前のうち、指す宣言が見つからないものは、診断にする: 重さは error、コードは `RES_REQ1`、
+     * 位置は、その名前（未決: #734）。語彙のファイルに書いた名前も、同じ。
+     *
+     * - 解決する名前は、宣言の名前を書く位置の字句: 型、節と効果の `throws`、宛先、デコレータの適用と、説明のコメントの、文章の
+     *   あるデコレータのタグ、`bind` の状態（`calls` と `implicit calls` の相手は、未決: #734）。配線の本体の
+     *   中の名前は、解決しない。型の式の、核の型と形の名前は、解決しない。
+     * - `decorator fn` の節の、その宣言の引数の名前（`catches error` の `error`）と、引数の名前で始まる名前（`table.put`）は、解決
+     *   しない。包む相手を受ける引数（`next`）は、ここで言う引数に、数えない。
+     * - 仕様の宣言と、語彙の宣言は、分けず、`export` は、見ない。同じ名前空間に、同じ名前の宣言が二つあれば、仕様、語彙の順で、
+     *   先にある宣言を指す（付け先ごとに重ねたデコレータの宣言は、未決: #734）。
+     * - 修飾しない名前は、書いた所の名前空間の宣言。なければ、ファイルの直下の宣言。外側の名前空間の宣言は、探さない。
+     * - 修飾した名前は、最後の要素の前までが、名前空間の名前で、最後の要素が、その名前空間の宣言。名前空間の名前は、書いた所に
+     *   よらず、いちばん外側から読む。名前空間の名前は、名前空間のブロックに書いた名前: `namespace a.b { }` だけがあるとき、`a` は、
+     *   名前空間の名前でない。
+     * - 名前空間を指す名前（未決: #734）と、宣言の先を辿る名前（最後の要素の前までが、宣言を指す: `M.field`、`V.Case`、
+     *   `orders.put`）は、診断にも、参照にも、ならない。最後の要素の前までが指す宣言は、名前そのものと同じに探す。
+     * - 二つ以上に当たる名前は、`Requirement.ANALYZER_REQ22`、見つかった名前（`Requirement.ANALYZER_REQ23`）、名前空間を指す名前、
+     *   宣言の先を辿る名前、見つからない名前の順で、最初に当たるもの。
+     */
+    ANALYZER_REQ21;
+
+    /**
+     * 宣言の木に書いた名前（`Requirement.ANALYZER_REQ21`）のうち、修飾した名前の、途中までか、全体が、名前空間の名前でもあり、
+     * 宣言の名前でもある所を通るものは、診断にする: 重さは error、コードは `RES_REQ2`、位置は、その名前（未決: #734）。先頭の要素
+     * 一つだけが、そうであるとき（`error.Severity` の `error`）は、当たらない: 先頭の要素は、名前空間として読む（未決: #734）。
+     */
+    ANALYZER_REQ22;
+
+    /**
+     * 指す宣言が見つかった名前（`Requirement.ANALYZER_REQ21`）は、名前ごとに、参照（`Reference`）一つになる。op `references` が、
+     * 仕様のファイルの名前、語彙のファイルの名前の順に、ファイルの中では
+     * `Requirement.ANALYZER_REQ8` の宣言の並びと同じ順で返す。
+     */
+    ANALYZER_REQ23;
+  }
+
+  // ---- 外に見せる値 ----
+
+  /** 字句一つ */
+  export model Token {
+    /** ソースに書いてある文字の並び */
+    text: string;
+    /** ファイルの中の位置 */
+    range: hozo.common.Range;
+  }
+
+  /**
+   * 宣言一つの、解決の前の木（`Requirement.ANALYZER_REQ8`）。形は、`main/spec/grammar.hozo` の、宣言の生成規則の写しで、この型を
+   * 実装する型が持つ。
+   */
+  export ambient scalar Tree;
+
+  /** 名前が指す宣言: 宣言のあるファイル、名前空間、宣言の名前の字句 */
+  export model Declared {
+    file: string;
+    /** 名前空間の名前。入れ子の名前空間は、外側の名前を `.` でつないだ名前。ファイルの直下は、空 */
+    namespace: string;
+    name: Token;
+  }
+
+  /** 参照一つ: 木に書いた名前と、それが指す宣言。木の中の名前とは、ファイルと、字句の位置で、対になる */
+  export model Reference {
+    /** 名前を書いたファイル */
+    file: string;
+    /** 書いた名前の字句 */
+    name: Token;
+    target: Declared;
+  }
+
+  // ---- 誤りと規則 ----
+
+  /** 見つけた誤り一つ */
+  model ParseError {
+    /** エラーコード: 規則（`Rule`）のケース名 */
+    code: string;
+    /** 字句のあるファイルのパス */
+    file: string;
+    /** 誤りの位置の字句。足りない所では、すぐ後ろの字句か、ファイルの終わりの、長さのない字句 */
+    at: Token;
+    /** メッセージ。文は、見つけた葉が書く */
+    message: string;
+  }
+
+  /** IR 生成が出す規則: ケース名がエラーコードで、誤りのコードが、そのケース名か */
+  classify Rule of ParseError {
+    /** `Requirement.ANALYZER_REQ1`、`Requirement.ANALYZER_REQ2` */
+    SYN_REQ3;
+    /** `Requirement.ANALYZER_REQ3` */
+    LIT_REQ1;
+    /** `Requirement.ANALYZER_REQ5` */
+    RES_REQ6;
+    /** `Requirement.ANALYZER_REQ16` */
+    NS_REQ3;
+    /** `Requirement.ANALYZER_REQ6` */
+    RES_REQ7;
+    /** `Requirement.ANALYZER_REQ18` */
+    RES_REQ8;
+    /** `Requirement.ANALYZER_REQ19` */
+    RES_REQ11;
+    /** `Requirement.ANALYZER_REQ20` */
+    RES_REQ12;
+    /** `Requirement.ANALYZER_REQ21` */
+    RES_REQ1;
+    /** `Requirement.ANALYZER_REQ22` */
+    RES_REQ2;
+  }
+
+  /**
+   * ファイルの並びの、構文の誤り: 段ごとの並び。どの並びも、ファイルの順で、その中は、`Requirement.ANALYZER_REQ8` の宣言の並びと
+   * 同じ順（ファイルの直下が先、その後ろに名前空間の始まりの順）
+   */
+  model Mistakes {
+    /** 段 1（葉 `scoped`）: 名前空間の頭（名前空間一つにつき、一つまで）と、名前空間の説明のコメントの中のタグ（コメント一つにつき、一つまで） */
+    scopes: list<ParseError on Rule.SYN_REQ3>;
+    /** 段 2（葉 `headed`）: 宣言と、本体の要素の、説明のコメントの中のタグと、頭 */
+    heads: list<ParseError on Rule.SYN_REQ3 | Rule.LIT_REQ1>;
+    /** 段 3（葉 `wired`）: 配線の本体の中の、単位ごとの誤り */
+    bodies: list<ParseError on Rule.SYN_REQ3 | Rule.LIT_REQ1>;
+  }
+
+  // ---- 構文の誤りの判定 ----
+
+  /**
+   * 誤りを閉じ込める単位（`Requirement.ANALYZER_REQ4` の表の一行）一つ: その単位の字句と、単位を含むファイルのパスと、単位の種類。
+   * 作るのは、段の葉
+   */
+  ambient scalar Code;
+
+  /**
+   * 段 1 の単位一つ（名前空間の頭（`main/spec/grammar.hozo`「ファイルと宣言」の `NamespaceDecl`）か、名前空間の説明のコメント一つ）を
+   * 確かめる。
+   *
+   * @param code 段 1 の単位一つ
+   */
+  @prd.satisfies(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4)
+  fn validScope(code: Code): list<ParseError on Rule.SYN_REQ3>;
+
+  /**
+   * 段 2 の単位一つ（宣言の頭、model、union、classify の本体の要素一つの頭、説明のコメント一つ）を確かめる。宣言の頭の、頭の語と名前
+   * （名前まで）に誤りがあれば、結果は、その誤り。model の本体の、要素の並びの誤りは、その本体を持つ宣言か要素の、頭の誤り。
+   *
+   * @param code 段 2 の単位一つ
+   */
+  @prd.satisfies(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4)
+  fn validHead(code: Code): list<ParseError on Rule.SYN_REQ3 | Rule.LIT_REQ1>;
+
+  /**
+   * 段 3 の単位一つ（配線の本体の、文一つかアーム一つの頭、ブロック一つの要素の並び）を確かめる。ブロックの要素の並びの結果は、
+   * 最初の、並びを外した要素（`Requirement.ANALYZER_REQ13`）。
+   *
+   * @param code 段 3 の単位一つ
+   */
+  @prd.satisfies(
+    Requirement.ANALYZER_REQ1,
+    Requirement.ANALYZER_REQ2,
+    Requirement.ANALYZER_REQ3,
+    Requirement.ANALYZER_REQ4,
+    Requirement.ANALYZER_REQ13,
+    Requirement.ANALYZER_REQ14,
+    Requirement.ANALYZER_REQ15
+  )
+  fn validBody(code: Code): list<ParseError on Rule.SYN_REQ3 | Rule.LIT_REQ1>;
+
+  // ---- 段 ----
+
+  /**
+   * 段 1 の結果: ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出したもの。ファイルの直下（どの名前空間の中でもない
+   * 所）も、一つの名前空間と同じに切り出す。名前空間のブロック（名前と、ブロックに書いた名前の位置）も持つ
+   */
+  ambient scalar Scoped;
+
+  /**
+   * 段 1: ファイルごとに、字句に分け、名前空間ごとに、直下のコードを切り出す。名前空間の頭と、名前空間の説明のコメントを、
+   * `validScope` で確かめる。頭に違反のある名前空間は、中の名前空間も含めて、切り出さない。
+   *
+   * @param files 読むファイル。並びは、渡された順
+   */
+  @prd.satisfies(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ4)
+  fn scoped(files: hozo.common.SourceFile[]): Scoped calls validScope;
+
+  /**
+   * 段 2 の結果: 宣言ごとの、配線の本体のない木と、宣言の表（名前の読めた宣言と、その名前空間）。読まなかった配線の本体を持つ
+   */
+  ambient scalar Headed;
+
+  /**
+   * 段 2: 名前空間の直下のコードを、宣言ごとに分け、宣言の、説明のコメント、頭、model、union、classify の本体の要素を、`validHead`
+   * で確かめて読む。宣言の頭は、名前までを読んでから、その後ろを読む: 名前まで読めた宣言は、宣言の表に入る（`Requirement.ANALYZER_REQ5`）。
+   *
+   * 読み方の未決: op の節の `outer`（`fn f(): outer throws E;` の `outer` は、戻り値の型の名前。未決: #733）、`any case …` の後ろの
+   * `on 状態.操作`（未決: #733）、`any case of M? on K.A` の `?`（未決: #733）。
+   */
+  @prd.satisfies(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3, Requirement.ANALYZER_REQ4, Requirement.ANALYZER_REQ8)
+  fn headed(scoped: Scoped): Headed calls validHead;
+
+  /** 段 3 の結果: 配線の本体まで読んだ、宣言の木と、宣言の表。段 1 と段 2 の結果も持つ */
+  ambient scalar Wired;
+
+  /** 段 3: 段 2 が木にした宣言の、配線の本体を、入れ子の中のブロックまで、`validBody` で確かめて一度読み、宣言の木に入れる */
+  @prd.satisfies(
+    Requirement.ANALYZER_REQ1,
+    Requirement.ANALYZER_REQ2,
+    Requirement.ANALYZER_REQ3,
+    Requirement.ANALYZER_REQ4,
+    Requirement.ANALYZER_REQ13,
+    Requirement.ANALYZER_REQ14,
+    Requirement.ANALYZER_REQ15
+  )
+  fn wired(headed: Headed): Wired calls validBody;
+
+  /** 三つの段が見つけた、構文の誤り */
+  fn mistakes(wired: Wired): Mistakes;
+
+  /** 宣言の木の並び: ファイルの順、その中は `Requirement.ANALYZER_REQ8` の並び */
+  fn treesOf(wired: Wired): Tree[];
+
+  /** ファイルの並びを、三つの段で読む */
+  fn readFiles(files: hozo.common.SourceFile[]): Wired {
+    val cut = scoped(files);
+    val heads = headed(cut);
+    return wired(heads);
+  }
+
+  // ---- 名前 ----
+
+  /**
+   * 名前の段の材料: 仕様と語彙の、宣言の表、名前空間のブロック、宣言の木と、それらから作った、名前の索引。これを読む判定の葉が
+   * 返す並びは、仕様のファイル、語彙のファイルの順で、その中は、ファイルの順と、ファイルの中で `Requirement.ANALYZER_REQ8` の
+   * 宣言の並びと同じ順
+   */
+  ambient scalar Names;
+
+  /**
+   * 仕様のファイルと、語彙のファイルを読んだものから、名前の段の材料を作る。配線の本体の中の名前は、読まない。
+   *
+   * @param spec 仕様のファイルを読んだもの
+   * @param vocabulary 語彙のファイルを読んだもの
+   */
+  fn indexed(spec: Wired, vocabulary: Wired): Names;
+
+  /** 前の仕様の宣言か、語彙の宣言と、同じ名前の、仕様の宣言を探す。位置は、その宣言の名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ5)
+  fn validUnique(names: Names): list<ParseError on Rule.RES_REQ6>;
+
+  /** 前の語彙の宣言と、同じ名前の、語彙の宣言を探す。位置は、その宣言の名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ16)
+  fn validVocabularyUnique(names: Names): list<ParseError on Rule.NS_REQ3>;
+
+  /** 核の型と形の名前の、型と分類の宣言を探す。位置は、その宣言の名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ6)
+  fn validCoreNames(names: Names): list<ParseError on Rule.RES_REQ7>;
+
+  /** 語彙の名前空間に、仕様が書いたブロックを探す。位置は、ブロックに書いた名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ18)
+  fn validBlocks(names: Names): list<ParseError on Rule.RES_REQ8>;
+
+  /** 似た名前の宣言を探す。位置は、その宣言の名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ19)
+  fn validSimilar(names: Names): list<ParseError on Rule.RES_REQ11>;
+
+  /** 宣言の中で、相手と重なる名前を探す。位置は、その名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ20)
+  fn validMembers(names: Names): list<ParseError on Rule.RES_REQ12>;
+
+  /** 指す宣言が見つからない名前を探す。位置は、その名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ21)
+  fn validFound(names: Names): list<ParseError on Rule.RES_REQ1>;
+
+  /** 名前空間でも、宣言でもある所を通る名前を探す。位置は、その名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ22)
+  fn validUnambiguous(names: Names): list<ParseError on Rule.RES_REQ2>;
+
+  /** 木に書いた名前を解決する */
+  @prd.satisfies(Requirement.ANALYZER_REQ23)
+  fn resolved(names: Names): Reference[];
+
+  // ---- 診断 ----
+
+  /** 誤り一つの診断: 重さは error。位置は、誤りの字句 */
+  fn diagnostic(error: ParseError): hozo.common.Diagnostic {
+    return { severity: hozo.common.Severity.Error, code: error.code, message: error.message, file: error.file, range: error.at.range };
+  }
+
+  /** 構文の誤りの診断: 仕様のファイル、語彙のファイルの順。その中は、段の順 */
+  @prd.satisfies(Requirement.ANALYZER_REQ1, Requirement.ANALYZER_REQ2, Requirement.ANALYZER_REQ3)
+  fn syntaxDiagnostics(spec: Wired, vocabulary: Wired): hozo.common.Diagnostic[] {
+    val own = mistakes(spec);
+    val supplied = mistakes(vocabulary);
+    val found: hozo.common.Diagnostic[];
+    for (val part of [own.scopes, own.heads, own.bodies, supplied.scopes, supplied.heads, supplied.bodies]) {
+      for (val error of part) {
+        found collect diagnostic(error);
+      }
+    }
+    return found;
+  }
+
+  /** 名前を持てるかの誤りの診断 */
+  @prd.satisfies(Requirement.ANALYZER_REQ5, Requirement.ANALYZER_REQ6, Requirement.ANALYZER_REQ16, Requirement.ANALYZER_REQ18)
+  fn ownershipDiagnostics(names: Names): hozo.common.Diagnostic[] {
+    val unique = validUnique(names);
+    val vocabularyUnique = validVocabularyUnique(names);
+    val coreNames = validCoreNames(names);
+    val blocks = validBlocks(names);
+    val diagnostics: hozo.common.Diagnostic[];
+    for (val part of [unique, vocabularyUnique, coreNames, blocks]) {
+      for (val error of part) {
+        diagnostics collect diagnostic(error);
+      }
+    }
+    return diagnostics;
+  }
+
+  /** 名前を見分けられるかの誤りの診断 */
+  @prd.satisfies(Requirement.ANALYZER_REQ19, Requirement.ANALYZER_REQ20, Requirement.ANALYZER_REQ21, Requirement.ANALYZER_REQ22)
+  fn resolutionDiagnostics(names: Names): hozo.common.Diagnostic[] {
+    val similar = validSimilar(names);
+    val members = validMembers(names);
+    val found = validFound(names);
+    val unambiguous = validUnambiguous(names);
+    val diagnostics: hozo.common.Diagnostic[];
+    for (val part of [similar, members, found, unambiguous]) {
+      for (val error of part) {
+        diagnostics collect diagnostic(error);
+      }
+    }
+    return diagnostics;
+  }
+
+  /** 名前の誤りの診断: 名前を持てるか、名前を見分けられるかの順 */
+  fn nameDiagnostics(spec: Wired, vocabulary: Wired): hozo.common.Diagnostic[] {
+    val names = indexed(spec, vocabulary);
+    val ownership = ownershipDiagnostics(names);
+    val resolution = resolutionDiagnostics(names);
+    val diagnostics: hozo.common.Diagnostic[];
+    for (val part of [ownership, resolution]) {
+      for (val found of part) {
+        diagnostics collect found;
+      }
+    }
+    return diagnostics;
+  }
+
+  // ---- 外に見せる op ----
+
+  /**
+   * 仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、構文の誤り（配線 `syntaxDiagnostics`）、
+   * 名前の誤り（配線 `nameDiagnostics`）。
+   *
+   * @param files 仕様のファイル
+   * @param vocabulary 語彙のファイル。`SourceFile.path` は、診断に書くパス（`hozo:plugin/…`）
+   */
+  @prd.satisfies(
+    Requirement.ANALYZER_REQ1,
+    Requirement.ANALYZER_REQ2,
+    Requirement.ANALYZER_REQ3,
+    Requirement.ANALYZER_REQ4,
+    Requirement.ANALYZER_REQ5,
+    Requirement.ANALYZER_REQ6,
+    Requirement.ANALYZER_REQ16,
+    Requirement.ANALYZER_REQ17,
+    Requirement.ANALYZER_REQ18,
+    Requirement.ANALYZER_REQ19,
+    Requirement.ANALYZER_REQ20,
+    Requirement.ANALYZER_REQ21,
+    Requirement.ANALYZER_REQ22
+  )
+  export fn parse(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): hozo.common.Diagnostic[] {
+    val spec = readFiles(files);
+    val supplied = readFiles(vocabulary);
+    val syntax = syntaxDiagnostics(spec, supplied);
+    val names = nameDiagnostics(spec, supplied);
+    val found: hozo.common.Diagnostic[];
+    for (val part of [syntax, names]) {
+      for (val mistake of part) {
+        found collect mistake;
+      }
+    }
+    return found;
+  }
+
+  /**
+   * 仕様のファイルと、語彙のファイルの、木に書いた名前が指す宣言を返す。誤りの診断は、返さない（op `parse` が返す）。
+   *
+   * @param files 仕様のファイル
+   * @param vocabulary 語彙のファイル
+   */
+  @prd.satisfies(Requirement.ANALYZER_REQ23)
+  export fn references(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): Reference[] {
+    val spec = readFiles(files);
+    val supplied = readFiles(vocabulary);
+    val names = indexed(spec, supplied);
+    return resolved(names);
+  }
+
+  /**
+   * 仕様のファイル一つの宣言を、解決の前の木にして返す。誤りの診断は、返さない（op `parse` が返す）。
+   *
+   * @param file 仕様のファイル
+   */
+  @prd.satisfies(Requirement.ANALYZER_REQ8, Requirement.ANALYZER_REQ13, Requirement.ANALYZER_REQ14, Requirement.ANALYZER_REQ15)
+  export fn trees(file: hozo.common.SourceFile): Tree[] {
+    val all = readFiles([file]);
+    return treesOf(all);
+  }
+}

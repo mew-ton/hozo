@@ -16,7 +16,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる plugins/go-cli/docs/plugin-go-cli.md の見出し。
+// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる plugins/go-cli/spec/go-cli.hozo の見出し。
 // behavior は、生成したコードを動かすテスト testdata/<名前>/behavior_test.go を持つもの。
 var goldenFixtures = []struct {
 	name     string
@@ -24,7 +24,7 @@ var goldenFixtures = []struct {
 	behavior bool
 }{
 	{name: "commands", covers: "hozo.gocli.Requirement.GOCLI_REQ1、Requirement.GOCLI_REQ2、Requirement.GOCLI_REQ3、Requirement.GOCLI_REQ4、Requirement.GOCLI_REQ5 と、cli.contracts.Run の各行", behavior: true},
-	{name: "shapes", covers: "hozo.gocli.Requirement.GOCLI_REQ3: フィールドの型と、例外が引数を持つかどうかによらず、同じ形（docs/testing.md「プラグインの統合テスト」の「型に依らない形の確かめ」）", behavior: true},
+	{name: "shapes", covers: "hozo.gocli.Requirement.GOCLI_REQ3: フィールドの型と、例外が引数を持つかどうかによらず、同じ形（CONTRIBUTING.md「プラグインの統合テスト」の「型に依らない形の確かめ」）", behavior: true},
 	{name: "locals", covers: "名前空間のパッケージの名前が、生成したコードの局所の名前や、標準ライブラリのパッケージの名前と当たるとき（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の import の名前）", behavior: true},
 }
 
@@ -239,7 +239,7 @@ func functionHelpers(t *testing.T) {
 	}
 }
 
-// functionSameShape は、型に依らない形の確かめ（docs/testing.md「プラグインの統合テスト」、plugins/language/docs/requirements.md「出力を推論しない」）: 入力 shapes の
+// functionSameShape は、型に依らない形の確かめ（CONTRIBUTING.md「プラグインの統合テスト」、plugins/language/spec/plugin-requirements.hozo「出力を推論しない」）: 入力 shapes の
 // 二つの名前空間は、宣言の名前と cli のデコレータが同じで、型だけが違う（核の型と scalar、省略可能とそうでないもの、文字列と真偽値、
 // 一つの値と array、引数を持つ例外と持たない例外、戻り値と省略可能な戻り値、制約を持つ入力と持たない入力）。出る cli.go は、
 // 名前空間の名前のほかは、同じテキスト。違いが実行時に出ることは、testdata/shapes/behavior_test.go が確かめる。
@@ -270,7 +270,7 @@ func outputNoCommands(t *testing.T) {
 	}
 }
 
-// TestUnitTargets は「対象」: サブコマンドにするのは、単位の対象の op（View.files にあるファイルの op。main/docs/config.md「in」）だけ。
+// TestUnitTargets は「対象」: サブコマンドにするのは、単位の対象の op（View.files にあるファイルの op。main/spec/config.hozo「in」）だけ。
 // 単位の対象でない op は、@cli.command が付いていても、サブコマンドにならない。
 func TestUnitTargets(t *testing.T) {
 	var demo *ir.View
@@ -314,7 +314,7 @@ func outputDir(t *testing.T) {
 	}
 }
 
-// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-cli/docs/plugin-go-cli.md「前の ID」）。期待する診断は testdata/<名前>/expected/errors.txt
+// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-cli/spec/go-cli.hozo「前の ID」）。期待する診断は testdata/<名前>/expected/errors.txt
 // （一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 var diagnosticFixtures = []struct{ name, code string }{
 	{"cli7", codeCLIDir},      // ディレクトリ cli が、同じ単位が出力する子の名前空間 N.cli の出力先と重なる
@@ -329,7 +329,7 @@ var warningFixtures = []struct{ name, viewer, code string }{
 }
 
 // TestErrorCodes は、go-cli が返すエラーコードと重さが、仕様（plugins/go-cli/spec/go-cli.hozo）の、デコレータ error の付いた例外が
-// 指す要求のコードと重さと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にない
+// 指す要求のコードと重さと、ちょうど同じであること（plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）: 仕様にない
 // コードを返さず、仕様の例外のどれもが、入力（diagnosticFixtures と warningFixtures）を一つ持つ。重さが error の例外のコードは、
 // 入力が、応答の errors で返し（断る要求のテストの rejects が確かめる）、warning の例外のコードは、入力が、応答の warnings の
 // 要素の code で返す（errors は、空）。
@@ -492,7 +492,7 @@ func TestBrokenView(t *testing.T) {
 }
 
 // TestHandler は、プラグインの入口（Handler）: 要求の View から出力し、診断は応答の errors で返す
-// （plugins/language/docs/plugin-protocol.md「emit」）。提供するトランスパイラは go-cli の一つ。import は持たない。
+// （plugins/language/spec/plugin-protocol.hozo「emit」）。提供するトランスパイラは go-cli の一つ。import は持たない。
 func TestHandler(t *testing.T) {
 	view := loadViews(t, "commands")[0]
 	root := newRoot(t)
@@ -530,7 +530,7 @@ func TestHandler(t *testing.T) {
 	}
 }
 
-// TestProtocol は、JSON の要求を sdk.Run に通したときの応答の形（plugins/language/docs/plugin-protocol.md「emit」「要求と応答」）。
+// TestProtocol は、JSON の要求を sdk.Run に通したときの応答の形（plugins/language/spec/plugin-protocol.hozo「emit」「要求と応答」）。
 func TestProtocol(t *testing.T) {
 	h := Handler{}
 	run := func(view *ir.View) string {
@@ -562,7 +562,7 @@ func TestProtocol(t *testing.T) {
 	if want := `{"outputs":[{"results":[{"files":[],"warnings":[],"errors":[{"code":"GOCLI_REQ14","at":"app.a","message":`; !strings.HasPrefix(out, want) {
 		t.Errorf("応答 = %s\nwant 先頭が %s", out, want)
 	}
-	// 実装しない direction。check は、なくした direction（plugins/language/docs/plugin-protocol.md「検査のための頼みごとを、なくしたこと」）
+	// 実装しない direction。check は、なくした direction（plugins/language/spec/plugin-protocol.hozo「検査のための頼みごとを、なくしたこと」）
 	// （import の要求は、省略可能でない項目 format と files を持つ。欠けた要求は、読めない要求で、終了コード 1）
 	for dir, rest := range map[string]string{"import": `,"format":"openapi","files":[]`, "check": ``} {
 		var o, e bytes.Buffer
@@ -574,7 +574,7 @@ func TestProtocol(t *testing.T) {
 }
 
 // TestPluginBinary は、プラグインの main を、ふつうの Go のプログラムとして（go run で）動かし、標準入出力で一往復する
-// （plugins/language/docs/plugin-protocol.md「要求と応答」）。hozoc が起動する形（WASM）は、tests のサンプルと、生成物の一致が確かめる。
+// （plugins/language/spec/plugin-protocol.hozo「要求と応答」）。hozoc が起動する形（WASM）は、tests のサンプルと、生成物の一致が確かめる。
 func TestPluginBinary(t *testing.T) {
 	goBin := goTool(t)
 	root := newRoot(t)

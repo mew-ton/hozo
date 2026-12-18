@@ -213,7 +213,7 @@ func TestUnmarshalJSONOptional(t *testing.T) {
 }
 
 // 省略可能な配列とインデックスの model の、値がないこと（nil）と、空の値（長さ 0 の nil でない値）は、別の値（約束
-// language.contracts.Base.JSON の「値がないことと、空の値」。決定 GO_ADR95）: MarshalJSON は、nil のキーだけを省き、空の値は、
+// language.contracts.Base.JSON の「値がないことと、空の値」。決定 GO_ADR20）: MarshalJSON は、nil のキーだけを省き、空の値は、
 // キーと [] と {} を書く。読むと、同じ値に戻る
 func TestMarshalJSONKeepsEmptyOptional(t *testing.T) {
 	base := jsonObject(jsonOrderFields, "", "", "")
@@ -337,10 +337,10 @@ func TestUnmarshalJSONKeys(t *testing.T) {
 	}
 }
 
-// 同じキーを二度持つオブジェクトは、後の値を読む（plugins/go/spec/go.hozo の Requirement.GO_REQ5 の「何で読むか」。決定 GO_ADR97）:
+// 同じキーを二度持つオブジェクトは、後の値を読む（plugins/go/spec/go.hozo の Requirement.GO_REQ5 の「何で読むか」。決定 GO_ADR64）:
 // 前の値を消した JSON と、同じ値に読む。型に照らして読むオブジェクトの、どれでも。plugins/rust/runtime の src/json.rs の
 // duplicate_keys_read_the_later_value と、同じ場合（入力は、読む型に合わせて違う）。前の値は、型で読まずに捨てるので、前の値が
-// 型に合わなくても、読める（基底 rust は、前の値も型で読み、読めない値にする。決定 GO_ADR97、RUST_ADR84）
+// 型に合わなくても、読める（基底 rust は、前の値も型で読み、読めない値にする。決定 GO_ADR64、RUST_ADR14）
 func TestUnmarshalJSONDuplicateKeys(t *testing.T) {
 	order := func(replace, with string) string { return jsonObject(jsonOrderFields, "", replace, with) }
 	withExtra := func(extra string) string { o := order("", ""); return o[:len(o)-1] + "," + extra + "}" }
@@ -424,7 +424,7 @@ func TestUnmarshalJSONSplitsLikeEncodingJSON(t *testing.T) {
 		`{"\u00e9":1,"é2":2,"\ud83d\ude00":3,"a\\b":4,"a\/b":5,"":6,"\"":7,"\\\"":8}`,
 		`{"a":{"a":{"a":[{"a":1},{"a":2}]}},"b":[[[]],[{}]]}`,
 	} {
-		// 比べる相手は、数を json.Number で読む encoding/json（unknown の中の数の読み方。決定 GO_ADR90）
+		// 比べる相手は、数を json.Number で読む encoding/json（unknown の中の数の読み方。決定 GO_ADR64）
 		var want map[string]any
 		dec := json.NewDecoder(strings.NewReader(in))
 		dec.UseNumber()
@@ -443,7 +443,7 @@ func TestUnmarshalJSONSplitsLikeEncodingJSON(t *testing.T) {
 }
 
 // unknown（any）の位置の数は、json.Number で読む（plugins/go/spec/go.hozo の Requirement.GO_REQ5 の「unknown の値の Go の形」。決定
-// GO_ADR90）: float64 が正確に持てない数（2^53 を超える整数）も、読んで書くと、同じ字の並びに戻る
+// GO_ADR64）: float64 が正確に持てない数（2^53 を超える整数）も、読んで書くと、同じ字の並びに戻る
 func TestUnknownNumbersAreExact(t *testing.T) {
 	in := `{"big":9007199254740993,"neg":-9223372036854775808,"wide":123456789012345678901234567890,"dec":0.1000000000000000055,"exp":1e400,"in":[9007199254740993,{"n":9007199254740993}],"s":"9007199254740993","t":true}`
 	var data any
@@ -499,7 +499,7 @@ func TestMarshalJSONOfHandMadeNumber(t *testing.T) {
 	}
 }
 
-// 約束 Base.JSON の int と duration の行（決定 LANG_ADR158）。plugins/rust/runtime の src/json.rs の
+// 約束 Base.JSON の int と duration の行（決定 LANG_ADR80）。plugins/rust/runtime の src/json.rs の
 // integers_read_only_the_integer_form と、同じ値
 func TestUnmarshalJSONIntegers(t *testing.T) {
 	for in, want := range map[string]int64{`-0`: 0, `0`: 0, `7`: 7, `9223372036854775807`: 9223372036854775807, `-9223372036854775808`: -9223372036854775808} {
@@ -553,7 +553,7 @@ func TestUnmarshalJSONDatetimeFraction(t *testing.T) {
 	}
 }
 
-// 約束 Base.JSON の datetime の行（決定 LANG_ADR161）: RFC 3339 でない形と、小文字の t、z、秒の 60 は、読めない値
+// 約束 Base.JSON の datetime の行（決定 LANG_ADR80）: RFC 3339 でない形と、小文字の t、z、秒の 60 は、読めない値
 // （time.Time と、元が datetime の scalar）。plugins/rust/runtime の src/json.rs の datetime_outside_the_form_is_unreadable と、同じ値
 func TestUnmarshalJSONDatetimeForm(t *testing.T) {
 	for _, in := range []string{`"2024-01-02T03:04:05,5Z"`, `"2024-01-02T3:04:05Z"`, `"2024-01-02T03:04:05+09:60"`, `"2024-01-02T03:04:05+24:00"`, `"2024-01-02t03:04:05z"`, `"2024-01-02T03:04:60Z"`} {
@@ -568,7 +568,7 @@ func TestUnmarshalJSONDatetimeForm(t *testing.T) {
 	}
 }
 
-// 約束 Base.JSON の float の行（決定 LANG_ADR159）。plugins/rust/runtime の src/json.rs の non_finite_floats_cannot_be_written と、
+// 約束 Base.JSON の float の行（決定 LANG_ADR80）。plugins/rust/runtime の src/json.rs の non_finite_floats_cannot_be_written と、
 // 同じ値
 func TestJSONNonFiniteFloats(t *testing.T) {
 	for _, f := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
@@ -591,7 +591,7 @@ func TestJSONNonFiniteFloats(t *testing.T) {
 	}
 }
 
-// 約束 Base.JSON の、リテラルの型の行（決定 LANG_ADR160）。plugins/rust/runtime の src/json.rs の
+// 約束 Base.JSON の、リテラルの型の行（決定 LANG_ADR80）。plugins/rust/runtime の src/json.rs の
 // literal_numbers_are_compared_exactly と、同じ値
 func TestJSONSameComparesNumbersExactly(t *testing.T) {
 	for _, c := range [][2]string{{`2`, `2`}, {`2.0`, `2`}, {`2e0`, `2`}, {`20e-1`, `2`}, {`0.50`, `0.5`}, {`5E-1`, `0.5`}, {`-0`, `0`}, {`0e99999999999999999999`, `0`}, {`9007199254740993`, `9007199254740993`}, {`123456789012345678901234567890`, `123456789012345678901234567890`}} {

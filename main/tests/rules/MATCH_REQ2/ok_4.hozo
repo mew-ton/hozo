@@ -1,4 +1,4 @@
-// MATCH_REQ2（main/docs/check.md「classify / match」「残りのケース」）: 残りのケース（as else）も、ほかのケースと同じ。アームに名前で並べるか、
+// MATCH_REQ2（main/spec/check.hozo「classify / match」「残りのケース」）: 残りのケース（as else）も、ほかのケースと同じ。アームに名前で並べるか、
 // else のアームが受ける
 namespace a {
   model M { id: string; }

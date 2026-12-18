@@ -14,7 +14,7 @@ namespace shop {
   @db.table state orders: list<Order>;
 
   /** 注文の段階。startedAt があるかどうかで決まる（述語は、人が書く） */
-  classify Stage of Order { Accepted; InProduction; }
+  export classify Stage of Order { Accepted; InProduction; }
 
   /** 注文が、あるか */
   classify Life of Order? {

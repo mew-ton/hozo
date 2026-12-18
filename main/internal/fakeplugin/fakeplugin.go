@@ -1,5 +1,4 @@
-// Package fakeplugin は、テストが使う、にせもののプラグインの置き方（docs/testing.md「環境からの独立」）。にせものの中身は
-// cmd/fakeplugin（WASM に、一度だけビルドする）で、振る舞いは、プラグインのディレクトリのファイルで決める（そのコマンドの説明）。
+// Package fakeplugin はテスト用のダミー WASM プラグイン（cmd/fakeplugin）をビルド・配置する。
 package fakeplugin
 
 import (
@@ -23,8 +22,7 @@ var (
 	buildErr  error
 )
 
-// Wasm は、にせもののプラグインの WASM のファイルのパス。はじめて呼ばれたときに、OS の一時ディレクトリ（リポジトリの
-// 置き場ごとに、決まった場所）にビルドする。中身が変わっていなければ、作り直さない。
+// Wasm はダミー WASM のパスを返す（初回のみ一時ディレクトリへビルド）。
 func Wasm(t testing.TB) string {
 	t.Helper()
 	path, err := Build()
@@ -34,7 +32,7 @@ func Wasm(t testing.TB) string {
 	return path
 }
 
-// Build は、Wasm と同じ（テストの外から呼ぶ形: TestMain）。
+// Build はダミー WASM をビルドし出力パスを返す。
 func Build() (string, error) {
 	buildOnce.Do(func() {
 		_, self, _, _ := runtime.Caller(0)
@@ -46,15 +44,12 @@ func Build() (string, error) {
 	return wasm, buildErr
 }
 
-// WasmFile は、Install が置く、にせものの WASM の、ファイルの名前。マニフェストの wasm には、これを書く
-// （マニフェストのディレクトリからの相対パス。plugins/language/docs/plugin-protocol.md「マニフェスト」）。
-const WasmFile = "plugin.wasm"
+const (
+	WasmFile = "plugin.wasm"
+	WasmTOML = `"` + WasmFile + `"`
+)
 
-// WasmTOML は、マニフェストの wasm に書く TOML の値。
-const WasmTOML = `"` + WasmFile + `"`
-
-// Install は、プラグインのディレクトリ pluginDir に、にせものの WASM（WasmFile）を置き、そのディレクトリを、にせものに見せる
-// （振る舞いを決めるファイルと、記録の置き場。main/internal/plugin の MountForTest。テストが終われば、取り消す）。
+// Install は pluginDir へダミー WASM を配置し、そのディレクトリをテスト用マウントとして登録する。
 func Install(t testing.TB, pluginDir string) {
 	t.Helper()
 	if err := os.MkdirAll(pluginDir, 0o755); err != nil {
@@ -65,8 +60,7 @@ func Install(t testing.TB, pluginDir string) {
 	t.Cleanup(hostplugin.MountForTest(path, pluginDir))
 }
 
-// Place は、にせものの WASM を、path に置く（見せるディレクトリは、ない: にせものは、頼まれたトランスパイラごとに、ファイルを
-// 返さない答えを返す）。実装のないプラグインの代役に使う。
+// Place はダミー WASM を path へ配置する（マウントなし＝空応答スタブとして動作）。
 func Place(t testing.TB, path string) {
 	t.Helper()
 	if err := PlaceAt(path); err != nil {
@@ -74,7 +68,7 @@ func Place(t testing.TB, path string) {
 	}
 }
 
-// PlaceAt は、Place と同じ（テストの外から呼ぶ形: TestMain）。
+// PlaceAt はダミー WASM を path へハードリンクまたは複製する。
 func PlaceAt(path string) error {
 	src, err := Build()
 	if err != nil {
@@ -103,11 +97,8 @@ func PlaceAt(path string) error {
 	return out.Close()
 }
 
-// DesignDecorators は、設計書のコーパス（main/tests/corpus/design）が、単位の対象の宣言に付ける、本体のない、@hint でないデコレータの FQN。
-// コーパスの .hozo を、にせもののトランスパイラだけの設定で使うテストが、にせものの [[transpiler]] の interprets に書く（[Interprets]）:
-// 書かなければ、付けた所ごとに CFG_REQ19（解釈するトランスパイラがいない。main/docs/config.md「解釈するトランスパイラ」）が出て、
-// そのテストが見たい診断に、混ざる。コーパスに、新しいデコレータを足したら、ここに足す（足し忘れは、CFG_REQ19 が、テストに出て分かる）。
-// コーパス自身の設定（基底 go だけ）での CFG_REQ19 は、ゴールデン main/tests/corpus/design/testdata/expected/check.txt が持つ。
+// DesignDecorators は設計コーパス（main/tests/corpus/design）で使われる非 @hint・本体なしデコレータ FQN 一覧。
+// ダミートランスパイラ実行時に CFG_REQ19 が混ざるのを避けるため interprets に渡す。
 var DesignDecorators = []string{
 	"client.ignoreFailure", "client.unavailableOnFailure",
 	"db.key", "db.ref", "db.table", "db.unique",
@@ -118,7 +109,7 @@ var DesignDecorators = []string{
 	"valid.format", "valid.length", "valid.min", "valid.pattern",
 }
 
-// Interprets は、マニフェストの [[transpiler]] に足す一行: interprets = [fqns...]（plugins/language/docs/plugin-protocol.md「マニフェスト」）。
+// Interprets は [[transpiler]] 用の `interprets = [...]` 行を返す。
 func Interprets(fqns ...string) string {
 	quoted := make([]string, len(fqns))
 	for i, f := range fqns {

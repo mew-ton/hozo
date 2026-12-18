@@ -1,4 +1,4 @@
-// REL_REQ1（main/docs/check.md「throws」）: ユニオン（set）の展開で同じ例外が二度
+// REL_REQ1（main/spec/check.hozo「throws」）: ユニオン（set）の展開で同じ例外が二度
 namespace a {
   exception E;
   exception F;

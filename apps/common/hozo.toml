@@ -1,0 +1,13 @@
+# Rust 版 hozoc のツール間共有型
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = ["../../plugins"]
+vocabularies = ["design"]
+
+[options.rust]
+crate = "hozo_common"
+
+[[emit]]
+namespace   = "hozo.common"
+transpilers = ["rust"]
+out         = "src/generated"

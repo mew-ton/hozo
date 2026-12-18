@@ -7,31 +7,21 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、テストのパッケージの fakes.go（plugins/go/spec/go.hozo の Requirement.GO_REQ13）: 実装を受け取る口のにせものと、
-// にせものの上に、この名前空間の Ops を組み立てる NewOps。形（何を、にせものにし、何を、本物で通すか）は、golang.TestKitOf が
-// 決める（その組み立てを使う相乗りと、同じ値）。
-
 const fileFakes = "fakes.go"
 
-// fakeBodyNames は、fakes.go の本体が、決まった名前で使う識別子（plugins/go/spec/go.hozo の Requirement.GO_REQ13 の「出すとき」）。
-// import の名前に使わない。
+// fakeBodyNames は fakes.go 内で固定使用するため import 名から除外する識別子（GO_REQ13）。
 var fakeBodyNames = []string{"f", "o", "ctx", "k", "body"}
 
-// hasFakes は、fakes.go を出すか（plugins/go/spec/go.hozo の Requirement.GO_REQ13 の「出すとき」）。
 func (e *emitter) hasFakes() bool { return e.kit.HasFakes() }
 
-// fakeMethod は、にせものにする口のメソッド一つ: 名前、引数（ctx を除く。フィールドの名前、局所の名前、Go の型）、戻り値の型
-// （値を返さなければ ""）、口のメソッドの「名前(引数) 戻り値」。
 type fakeMethod struct {
 	name    string
 	params  []ir.OpParam
 	returns string
 	sig     string
-	// args は、本物を呼ぶときの引数の並び（ctx と、局所の名前）。
-	args string
+	args    string
 }
 
-// fakeArgs は、呼ばれた引数を覚える、名前のない構造体の型と、その値: `struct{ User pkgtype.User }` と `struct{ User pkgtype.User }{user}`。
 func (f *fileGen) fakeArgs(m fakeMethod, reserved map[string]bool) (typ, value string) {
 	if len(m.params) == 0 {
 		return "struct{}", "struct{}{}"
@@ -45,7 +35,6 @@ func (f *fileGen) fakeArgs(m fakeMethod, reserved map[string]bool) (typ, value s
 	return typ, typ + "{" + strings.Join(values, ", ") + "}"
 }
 
-// fakeField は、にせものの型のフィールドの型: 値を返すなら runtime.Fake[A, R]、返さないなら runtime.FakeVoid[A]。
 func (f *fileGen) fakeField(m fakeMethod, reserved map[string]bool) string {
 	rt := f.im.Add(runtimePath, "runtime")
 	a, _ := f.fakeArgs(m, reserved)
@@ -55,7 +44,6 @@ func (f *fileGen) fakeField(m fakeMethod, reserved map[string]bool) string {
 	return rt + ".Fake[" + a + ", " + m.returns + "]"
 }
 
-// opMethod は、op o のメソッド（葉、別の名前空間の op）を、にせものにするメソッドにする。
 func (e *emitter) opMethod(f *fileGen, o *ir.Op, reserved map[string]bool) fakeMethod {
 	params, results := golang.Signature(o, f.im, reserved)
 	m := fakeMethod{name: golang.MethodName(o.Name), params: o.Params, sig: method(golang.MethodName(o.Name), params, results)}
@@ -70,7 +58,6 @@ func (e *emitter) opMethod(f *fileGen, o *ir.Op, reserved map[string]bool) fakeM
 	return m
 }
 
-// unitMethods は、状態の単位 u のメソッド（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「状態の単位」の並び）。
 func (e *emitter) unitMethods(f *fileGen, u golang.StateUnit, reserved map[string]bool) []fakeMethod {
 	ctx := "ctx " + f.im.Add("context", "context") + ".Context"
 	var out []fakeMethod
@@ -107,7 +94,6 @@ func (e *emitter) unitMethods(f *fileGen, u golang.StateUnit, reserved map[strin
 	return out
 }
 
-// lowerFirst は、名前の先頭を小文字にする（口を満たす、非公開の型の名前）。
 func lowerFirst(s string) string {
 	if s == "" {
 		return s
@@ -115,9 +101,7 @@ func lowerFirst(s string) string {
 	return strings.ToLower(s[:1]) + s[1:]
 }
 
-// genFakeType は、にせものの型と、口を満たす非公開の型と、その確かめと、メソッドを書く。thing は「<もの>」、iface は、口の
-// Go の型、fields は「<フィールドの言い方>」、unsaid は、言われていないときの振る舞いの文。wraps は、本物（impl）を包むか。
-// impl は、メソッド m の、本物を呼ぶ式（包まないなら、使わない）。
+// genFakeType はフェイク構造体とインターフェース実装ラッパーを生成する。
 func (e *emitter) genFakeType(f *fileGen, fake, thing, iface, fields, unsaid string, wraps bool, ms []fakeMethod, reserved map[string]bool, impl func(m fakeMethod) string) {
 	f.print(comment(fake + " は、" + thing + "（" + iface + "）のにせもの。" + fields + "。\n" + unsaid))
 	f.printf("type %s struct {\n", fake)
@@ -147,7 +131,7 @@ func (e *emitter) genFakeType(f *fileGen, fake, thing, iface, fields, unsaid str
 	}
 }
 
-// genTestFakes はテストのパッケージの fakes.go。出さない出力（plugins/go/spec/go.hozo の Requirement.GO_REQ13 の「出すとき」）なら nil。
+// genTestFakes はテストパッケージの fakes.go を生成する（GO_REQ13）。
 func (e *emitter) genTestFakes() *fileGen {
 	if !e.hasFakes() {
 		return nil
@@ -156,7 +140,6 @@ func (e *emitter) genTestFakes() *fileGen {
 	s := e.shape
 	f := e.newTestFile(fileFakes, fakeBodyNames)
 	entry := f.im.Qualifier(e.view.Viewer)
-	// 局所の名前が避ける名前: レシーバ o、ctx と、このファイルが import するパッケージの名前
 	reserved := map[string]bool{"o": true, "ctx": true}
 	for _, n := range f.im.Names() {
 		reserved[n] = true
@@ -175,9 +158,27 @@ func (e *emitter) genTestFakes() *fileGen {
 		case golang.KitLeaves:
 			var ms []fakeMethod
 			for _, fqn := range s.Leaves {
-				ms = append(ms, e.opMethod(f, e.op(fqn), reserved))
+				o := e.op(fqn)
+				m := e.opMethod(f, o, reserved)
+				if e.ops[fqn].Calls {
+					// calls op の口はフェイクに記録せず本物呼び出しにのみ渡す（GO_REQ13）
+					params, results := golang.Signature(o, f.im, reserved)
+					ctx, rest, _ := strings.Cut(params, ", ")
+					port := golang.CallsParam
+					params = ctx + ", " + port + " " + entry + golang.CallsTypeName(fqn)
+					if rest != "" {
+						params += ", " + rest
+					}
+					m.sig = method(m.name, params, results)
+					a, r, _ := strings.Cut(m.args, ", ")
+					m.args = a + ", " + port
+					if r != "" {
+						m.args += ", " + r
+					}
+				}
+				ms = append(ms, m)
 			}
-			e.genFakeType(f, p.Fake, "人が実装する葉の op", entry+"Leaves", "葉ごとに、フィールド一つ", "言われていない葉は、本物（NewOps に渡したもの）を呼ぶ。", true, ms, reserved,
+			e.genFakeType(f, p.Fake, "人が実装する op", entry+"Leaves", "op ごとに、フィールド一つ", "言われていない op は、本物（NewOps に渡したもの）を呼ぶ。", true, ms, reserved,
 				func(m fakeMethod) string { return "o.impl." + m.name + "(" + m.args + ")" })
 		case golang.KitState:
 			u := units[p.FQN]
@@ -211,7 +212,6 @@ func (e *emitter) genTestFakes() *fileGen {
 		}
 	}
 
-	// Fakes
 	f.print(comment("Fakes は、名前空間 " + e.view.Viewer + " の、テストの中の組み立て（NewOps）に使う、にせもの。フィールドは、New の引数の順。零値のまま、使える。"))
 	f.print("type Fakes struct {\n")
 	testPkg := func(u *golang.TestKit) string { return f.im.Add(u.Layout.TestPath, u.Layout.TestName) }
@@ -221,7 +221,7 @@ func (e *emitter) genTestFakes() *fileGen {
 		}
 		switch p.Kind {
 		case golang.KitLeaves:
-			f.printf("\t// %s は、葉のにせもの。言われていない葉は、本物を呼ぶ。\n\t%s %s\n", p.Field, p.Field, p.Fake)
+			f.printf("\t// %s は、人が実装する op のにせもの。言われていない op は、本物を呼ぶ。\n\t%s %s\n", p.Field, p.Field, p.Fake)
 		case golang.KitState:
 			f.printf("\t// %s は、状態 %s の単位のにせもの。\n\t%s %s\n", p.Field, p.FQN, p.Field, p.Fake)
 		case golang.KitClassify:
@@ -240,7 +240,6 @@ func (e *emitter) genTestFakes() *fileGen {
 	}
 	f.print("}\n\n")
 
-	// NewOps。人が書いたものの引数の名前は、このファイルの import の名前を避ける
 	taken := map[string]bool{"f": true}
 	for _, n := range f.im.Names() {
 		taken[n] = true
@@ -256,7 +255,7 @@ func (e *emitter) genTestFakes() *fileGen {
 		taken[name] = true
 		realName[r.Name] = name
 		names = append(names, name)
-		// Qualifier は、import を足す。使う方の名前空間にだけ、呼ぶ（分類の述語は、分類の名前空間。葉は、その葉の名前空間）
+		// Qualifier は import を追加するため、実際に使う名前空間に対してのみ呼ぶ
 		var typ string
 		if r.Kind == golang.KitClassify {
 			typ = f.im.Qualifier(e.declNS[r.Classify]) + e.typeName(r.Classify) + "Cases"
@@ -295,7 +294,7 @@ func (e *emitter) genTestFakes() *fileGen {
 	return f
 }
 
-// genCasesFake は、分類の述語のにせもの（plugins/go/spec/go.hozo の Requirement.GO_REQ13 の <C>CasesFake）: メソッド Is と、本物を包む、口を満たす型。
+// genCasesFake は分類述語のフェイク `<C>CasesFake` を生成する（GO_REQ13）。
 func (e *emitter) genCasesFake(f *fileGen, p golang.KitParam) {
 	c, _ := ir.As[ir.Classify](e.lookup(p.FQN))
 	q := f.im.Qualifier(e.declNS[p.FQN])

@@ -7,23 +7,19 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// Compute は main/docs/check.md「計算」を行い、すべての op の Op.Signature（= Sig(O, ns(O))。例外・効果・読む状態・
-// 純粋さ）とすべての呼び出しの Call.Bound を埋める。計算は呼び出しの依存の順に行い、循環に含まれる op は
-// 本体を無視して葉として計算する（WIRE_REQ7）。
+// Compute は全 op の Op.Signature（Sig(O, ns(O))）と全呼び出しの Call.Bound を計算する（循環 op は葉扱い: WIRE_REQ7）。
 func Compute(p *ir.Program) {
 	ix := newIndex(p)
-	c := newComputer(ix, &reporter{})
+	c := newComputer(ix, &reporter{}, nil)
 	c.computeAll()
 }
 
-// sigKey は Sig(O, v) のメモのキー。
 type sigKey struct{ op, viewer string }
 
-// sigState は Sig(O, v) の値（main/docs/check.md「Sig(O, v)」）のうち、見る側によるもの。
-// R と pure は見る側によらないので、computer が op ごとに持つ（computer.reads、computer.pure）。
+// sigState は Sig(O, v) の見る側依存部分（R と pure は見る側非依存のため computer が保持）。
 type sigState struct {
 	E    []string                                   // 例外の列
-	F    []ir.EffectRef                             // 効果の列（効果の数え方は main/docs/check.md「節に書く要素」）
+	F    []ir.EffectRef                             // 効果の列
 	rel  map[string]map[ir.EffectRef]ir.EffectState // rel[X][e]。ないものは unknown
 	succ map[ir.EffectRef]ir.EffectState            // succ[e]。ないものは kept
 }
@@ -32,7 +28,6 @@ func newSigState() *sigState {
 	return &sigState{rel: map[string]map[ir.EffectRef]ir.EffectState{}, succ: map[ir.EffectRef]ir.EffectState{}}
 }
 
-// clone は s の写し（デコレータの本体の 包んだ関数の呼び出しの Sc にする。main/docs/check.md「デコレータの本体」）。
 func (s *sigState) clone() *sigState {
 	out := newSigState()
 	out.E = append([]string(nil), s.E...)
@@ -91,8 +86,7 @@ func (s *sigState) succOf(e ir.EffectRef) ir.EffectState {
 	return ir.Kept
 }
 
-// signature は ir.Signature にする。relations は E × F のすべての組を E の順、F の順に、
-// successEffects は F の順に並べる。
+// signature は relations を E×F 順、successEffects を F 順に並べて ir.Signature に変換する。
 func (s *sigState) signature() ir.Signature {
 	sig := ir.Signature{Exceptions: append([]string{}, s.E...), Effects: append([]ir.EffectRef{}, s.F...)}
 	sig.Relations = make([]ir.SignatureRelation, 0, len(s.E)*len(s.F))
@@ -108,10 +102,7 @@ func (s *sigState) signature() ir.Signature {
 	return sig
 }
 
-// relationState は ThrowsClause の relations から、例外 x のときの効果の状態を決める（葉の rel の規則）。
-// x を含む節に prevents があれば prevented、keeps があれば kept、どちらもなければ unknown、両方あれば
-// unknown（REL_REQ4 は main/internal/sema が別に出す）。目的語は常にその op のすべての効果（`effects`）なので、
-// 状態は効果によらない。
+// relationState は ThrowsClause の relations から例外 x 時の効果状態を決める（prevents / keeps 混在は unknown。REL_REQ4 は sema が報告）。
 func relationState(clauses []ir.ThrowsClause, x string, subst func(string) []string) ir.EffectState {
 	prevents, keeps := false, false
 	for _, cl := range clauses {
@@ -147,7 +138,6 @@ func relationState(clauses []ir.ThrowsClause, x string, subst func(string) []str
 
 func identity(s string) []string { return []string{s} }
 
-// declared は Declared(O): Op.throws の例外を出現順に重複なく集めたもの。
 func declared(o *ir.Op) []string {
 	var out []string
 	for _, cl := range o.Throws {
@@ -158,17 +148,14 @@ func declared(o *ir.Op) []string {
 	return out
 }
 
-// callRef は配線の本体の一つの呼び出し（op、read、効果）。アームの本体の `throw X` も、例外が X だけで効果を持たない
-// 呼び出しとして数える（main/docs/check.md「手順 0」）。そのときは throw に X が入り、call は Callee が nil で、Args が
-// その throw の引数、Span がその throw の位置。
+// callRef は配線の呼び出し（アーム本体の throw も例外のみの呼び出しとして扱う）。
 type callRef struct {
 	row   int     // 行（0 始まり）
 	arm   int     // match のアーム（アームでなければ -1）
 	call  ir.Call // 呼び出し（写し）
 	throw string  // アームの本体の throw の例外。呼び出しなら空
 	stmt  ir.Span // 行の位置
-	// rethrow は、`throw e`（受けた例外を、そのまま投げ直す）の e。そのとき throw は空で、call は Callee が nil。
-	// 受けた例外の match のアームの本体なら、classify が、その分類、cases が、そのアームが受けるケース（投げ直すのは、当たる例外だけ）。
+	// rethrow は `throw e` の e（例外 match アーム内なら classify / cases で当たる例外に絞る）。
 	rethrow  string
 	classify string
 	cases    []string
@@ -176,23 +163,18 @@ type callRef struct {
 
 // row は配線の本体の一行。
 type row struct {
-	calls   []callRef
-	isMatch bool
-	// loops は、この文を囲んでいる for の番号（外から内へ）。
-	loops []int
-	// armBodies は match のアームごとの本体（アームの順）。呼び出しを持たないアーム（値、none）も含む。
+	calls     []callRef
+	isMatch   bool
+	loops     []int
 	armBodies []ir.ArmBody
-	// regions は、この文を囲んでいる、例外を受ける文のブロック（外から内へ）。
-	regions []region
-	// caught は、受けた例外の match（`match (e by C)`）の行なら、その e。classify は、その分類、span は、その match。
-	caught   string
-	classify string
-	span     ir.Span
-	// match は、この行の match が、アームのブロックを持つなら、その match の番号（region.match）。なければ -1。
-	match int
+	regions   []region
+	caught    string
+	classify  string
+	span      ir.Span
+	match     int
 }
 
-// catcher は、この行の例外を受ける、例外を受ける文の番号: 囲んでいるブロックの、いちばん内側の、try のブロック。なければ -1。
+// catcher はこの行の例外を受ける最内 try の番号（なければ -1）。
 func (r row) catcher() int {
 	for k := len(r.regions) - 1; k >= 0; k-- {
 		if !r.regions[k].isArm() && !r.regions[k].catch {
@@ -202,7 +184,7 @@ func (r row) catcher() int {
 	return -1
 }
 
-// tryOf は、この行から見える、受けた例外 name の、例外を受ける文の番号（囲んでいる catch のブロックの、いちばん内側）。なければ -1。
+// tryOf はこの行から見える受けた例外 name の最内 catch の try 番号（なければ -1）。
 func (r row) tryOf(name string, tries []tryInfo) int {
 	for k := len(r.regions) - 1; k >= 0; k-- {
 		if !r.regions[k].isArm() && r.regions[k].catch && tries[r.regions[k].try].name == name {
@@ -212,15 +194,12 @@ func (r row) tryOf(name string, tries []tryInfo) int {
 	return -1
 }
 
-// rowsOf は配線の本体を、式を持つ文ごとの呼び出しに分ける（main/docs/check.md「手順 0」の「文 i の呼び出し」）。
-// 並びは、文を辿る順（walkStmts）。空の val、disjoint、for は、行にならない（中の文が、行になる）。
+// rowsOf は配線の文を式を持つ行に分解する（空 val / disjoint / for 自体は行にならない）。
 func rowsOf(w *ir.Wiring) []row {
 	rows, _ := rowsAndTries(w)
 	return rows
 }
 
-// throwRef は、throw（アームの本体か、catch のブロックの最後の文）を、呼び出しとして数えたもの。例外を持たない throw
-// （解決できなかったもの）は ok が false。
 func throwRef(i, arm int, body ir.ThrowBody, stmt ir.Span) (callRef, bool) {
 	cr := callRef{row: i, arm: arm, call: ir.Call{Args: body.Args, Span: body.Span}, stmt: stmt}
 	switch {
@@ -234,7 +213,6 @@ func throwRef(i, arm int, body ir.ThrowBody, stmt ir.Span) (callRef, bool) {
 	return cr, true
 }
 
-// rowsAndTries は、rowsOf に、辿った、例外を受ける文を足したもの。catch のブロックの最後の throw の文も、行になる。
 func rowsAndTries(w *ir.Wiring) ([]row, []tryInfo) {
 	if w == nil {
 		return nil, nil
@@ -283,7 +261,6 @@ func rowsAndTries(w *ir.Wiring) ([]row, []tryInfo) {
 	return rows, tries
 }
 
-// mapCalls は配線のすべての呼び出しに fn を適用し、変更を本体に書き戻す（Call.Bound を埋めるため）。
 func mapCalls(w *ir.Wiring, fn func(c *ir.Call)) {
 	if w == nil {
 		return
@@ -317,33 +294,30 @@ func mapCalls(w *ir.Wiring, fn func(c *ir.Call)) {
 	mapStmts(w.Statements, mapStmt)
 }
 
-// source は例外の出どころ（行 i, 呼び出し c）。
 type exSource struct {
 	ref callRef
 	sig *sigState // Sc
 }
 
-// bodyInfo は手順 0 で集めた配線の情報（行と、その Sc、本体から出る例外と、その出どころ）。
+// bodyInfo は配線本体の行・Sc・例外と出どころの集計。
 type bodyInfo struct {
 	rows    []row
 	sigs    [][]*sigState         // rows と同じ並びの Sc
 	thrown  []string              // ∪ Sc.exceptions（出現順）
 	sources map[string][]exSource // 例外 → 出どころ
-	// tries は、本体の、例外を受ける文。caught は、その文ごとの、受ける例外の集まり（main/docs/check.md「Sig(O, v)」の「例外を受ける文」）。
-	tries  []tryInfo
-	caught [][]string
-	// unclassified は、受けた例外の match で、分類のどのケースにも当たらない例外があったもの（MATCH_REQ9）。
+	tries   []tryInfo
+	caught  [][]string
+	// unclassified は例外 match でどのケースにも当たらない例外（MATCH_REQ9）。
 	unclassified []unclassified
 }
 
-// unclassified は、MATCH_REQ9 の一件: 受けた例外の match（span）と、その分類、当たらない例外。
 type unclassified struct {
 	span       ir.Span
 	classify   string
 	exceptions []string
 }
 
-// computer は Sig(O, v) をメモしながら計算する。診断は v = ns(O) の計算のときにだけ出す。
+// computer は Sig(O, v) をメモしながら計算する（診断は v = ns(O) のみで報告）。
 type computer struct {
 	ix     *index
 	r      *reporter
@@ -351,43 +325,44 @@ type computer struct {
 	cyclic map[string]bool // 循環に含まれる op（本体を無視する）
 	bodies map[string]*bodyInfo
 	binds  *bindTable
-	// reads と pure は op ごとの R と pure（main/docs/check.md「reads」「純粋」）。見る側によらない。
-	reads map[string][]string
-	pure  map[string]bool
-	// proceed は、今、計算しているデコレータの本体の 包んだ関数の呼び出しの Sc（包んだ op の、そこまでの Sig）。本体の外では nil。
+	reads  map[string][]string
+	pure   map[string]bool
+	// proceed はデコレータ本体計算中の、包んだ op のそこまでの Sig。
 	proceed *sigState
+	outer   map[string]ir.Signature
 }
 
-func newComputer(ix *index, r *reporter) *computer {
+func newComputer(ix *index, r *reporter, outer map[string]ir.Signature) *computer {
 	c := &computer{
-		ix: ix, r: r, memo: map[sigKey]*sigState{}, cyclic: map[string]bool{}, bodies: map[string]*bodyInfo{},
+		ix: ix, r: r, outer: outer, memo: map[sigKey]*sigState{}, cyclic: map[string]bool{}, bodies: map[string]*bodyInfo{},
 		reads: map[string][]string{}, pure: map[string]bool{},
 	}
 	c.binds = newBindTable(ix)
 	return c
 }
 
-// computeAll は WIRE_REQ7 の検出、全呼び出しの Call.Bound、全 op の Signature を順に行う。
-// Call.Bound を先に埋めるのは、読む状態（R）が bind で埋まる位置の状態を含むため（main/docs/check.md「reads」の 2.2）。
+// computeAll は WIRE_REQ7 検出・Call.Bound・Signature を順に計算する（R が bind 状態を含むため Call.Bound を先に埋める）。
 func (c *computer) computeAll() {
 	c.detectCycles()
 	c.fillBound()
+	c.carryToDecls()
 	for i, o := range c.ix.ops {
 		o.Signature = c.signature(o, c.ix.opsNS[i])
 		c.ix.store(i)
 	}
 }
 
-// signature は Sig(O, viewer) を ir.Signature にする。reads と pure は見る側によらない。
 func (c *computer) signature(o *ir.Op, viewer string) ir.Signature {
+	if o.Project != nil {
+		return c.carried(o, viewer)
+	}
 	sig := c.sig(o, viewer).signature()
 	sig.Reads = append([]string{}, c.readsOf(o)...)
 	sig.Pure = c.pureOf(o)
 	return sig
 }
 
-// detectCycles は配線の呼び出しのグラフの強連結成分を出現順に求め、循環（二つ以上の op、または自分を呼ぶ op）を
-// WIRE_REQ7 にして、その op を葉として扱う印を付ける。
+// detectCycles は呼び出しグラフの強連結成分から循環を検出して WIRE_REQ7 を出し、循環 op を葉扱いとする。
 func (c *computer) detectCycles() {
 	ix := c.ix
 	index := map[string]int{}
@@ -402,7 +377,6 @@ func (c *computer) detectCycles() {
 			return nil
 		}
 		bodies := []*ir.Wiring{o.Body}
-		// 本体のあるデコレータの呼び出しは、付けた op の呼び出しとして数える（main/docs/check.md「デコレータの本体」）
 		for _, d := range ix.bodiedDecorators(o) {
 			bodies = append(bodies, d.Body)
 		}
@@ -413,6 +387,11 @@ func (c *computer) detectCycles() {
 						out = appendUnique(out, name)
 					}
 				}
+			}
+		}
+		for _, callee := range o.Calls {
+			if oc, ok := callee.(ir.OpCallee); ok && ix.op(oc.Op) != nil {
+				out = appendUnique(out, oc.Op)
 			}
 		}
 		return out
@@ -458,8 +437,6 @@ func (c *computer) detectCycles() {
 	}
 }
 
-// reportCycle は WIRE_REQ7 を出し、循環上の op に葉として扱う印を付ける。位置は循環上で出現順に最初の op、
-// Related に循環上のすべての op。
 func (c *computer) reportCycle(scc []string) {
 	var members []*ir.Op
 	for _, o := range c.ix.ops {
@@ -471,29 +448,61 @@ func (c *computer) reportCycle(scc []string) {
 	checkWire7(members, c.r)
 }
 
-// sig は Sig(O, v)（main/docs/check.md「Sig(O, v)」）。
 func (c *computer) sig(o *ir.Op, viewer string) *sigState {
 	key := sigKey{o.Name, viewer}
 	if s, ok := c.memo[key]; ok {
+		return s
+	}
+	if o.Project != nil {
+		s := carriedSig(c.carried(o, viewer))
+		c.memo[key] = s
 		return s
 	}
 	ns := c.ix.namespaceOf(o.Name)
 	emit := viewer == ns
 	s := newSigState()
 	c.memo[key] = s // 循環の保険。detectCycles が循環を葉にしているので、ここには戻らない
-	if o.Body == nil || c.cyclic[o.Name] {
+	switch {
+	case c.cyclic[o.Name] || o.Body == nil && len(o.Calls) == 0:
 		c.leafStep0(o, s)
-	} else {
+	case o.Body == nil:
+		c.callsStep0(o, ns, s, emit)
+	default:
 		c.wiringStep0(o, ns, s, emit)
 	}
 	c.decoratorSteps(o, ns, viewer, s, emit)
 	return s
 }
 
-// leafStep0 は手順 0（葉の op）。E = Declared(O)、F = O が直に持つ効果（デコレータが運ぶ Op.carried.effects。
-// STATE_REQ5 に当たった葉は、節に書いた Op.effects を前に並べる。main/docs/check.md「デコレータが運ぶ reads と effects」）、
-// rel は Op.throws の relations、succ は kept。
-// 呼び出しが循環している op（WIRE_REQ7）も、節を書いた葉と同じ: F = Op.effects（節に書いたもの）の後ろに、運ばれたもの。
+// carried は別プロジェクト op の署名（内向きは Op.Signature、外向きは Checker.Outer）。
+func (c *computer) carried(o *ir.Op, viewer string) ir.Signature {
+	if viewer != c.ix.namespaceOf(o.Name) {
+		if sig, ok := c.outer[o.Name]; ok {
+			return sig
+		}
+	}
+	return o.Signature
+}
+
+// carriedSig は別プロジェクト op の計算済み Signature をそのまま sigState に復元する（再計算しない）。
+func carriedSig(sig ir.Signature) *sigState {
+	s := newSigState()
+	for _, x := range sig.Exceptions {
+		s.addE(x)
+	}
+	for _, e := range sig.Effects {
+		s.addF(e)
+	}
+	for _, r := range sig.Relations {
+		s.setRel(r.Exception, r.Effect, r.State)
+	}
+	for _, e := range sig.SuccessEffects {
+		s.succ[e.Effect] = e.State
+	}
+	return s
+}
+
+// leafStep0 は葉 op（および循環 op: WIRE_REQ7）の初期 Sig を計算する（STATE_REQ5 の葉は Op.effects も含める）。
 func (c *computer) leafStep0(o *ir.Op, s *sigState) {
 	for _, x := range declared(o) {
 		s.addE(x)
@@ -510,11 +519,10 @@ func (c *computer) leafStep0(o *ir.Op, s *sigState) {
 		s.succ[e] = ir.Kept
 	}
 	c.addCarriedThrows(o, s)
+	c.addCarriedCalls(o, s)
 }
 
-// wiringStep0 は手順 0（配線の op）。本体の行を順に見て E / F / rel / succ を計算し、その後ろに、運ばれた効果を足す
-// （addCarried）。
-// inCases は、例外 x が、例外の分類 classify で当たるケースが、cases にあるか。
+// inCases は例外 x が例外分類 classify の cases に当たるか。
 func (c *computer) inCases(classify string, cases []string, x string) bool {
 	cl, ok := ir.As[ir.Classify](c.ix.decls[classify])
 	if !ok {
@@ -524,8 +532,7 @@ func (c *computer) inCases(classify string, cases []string, x string) bool {
 	return hit && contains(cases, name)
 }
 
-// reportUnclassified は MATCH_REQ9（main/docs/check.md「分類」の「例外の分類」）: 受けた例外の match で、try のブロックが投げうる例外に、
-// 分類のどのケースにも当たらないものがある。app が nil でなければ、デコレータの本体の try で、位置は、その適用。
+// reportUnclassified は MATCH_REQ9（例外 match で分類のどのケースにも当たらない例外）。
 func (c *computer) reportUnclassified(info *bodyInfo, o *ir.Op, app *ir.Application) {
 	for _, u := range info.unclassified {
 		data := map[string]any{"unclassified": u.exceptions}
@@ -551,17 +558,13 @@ func (c *computer) wiringStep0(o *ir.Op, ns string, s *sigState, emit bool) {
 	}
 }
 
-// blockStep は、文の並び一つ（op の配線の本体か、デコレータの本体）の、手順 0 の計算: 行を順に見て、E / F / rel / succ を
-// s に入れる。written は、節に書いた例外（Declared）、throws は、その節（出どころのない例外の rel を決める）。
-// デコレータの本体では、包んだ関数の呼び出しの Sc が、c.proceed（包んだ op の、そこまでの Sig）。
+// blockStep は配線本体またはデコレータ本体の文列から E / F / rel / succ を計算する。
 func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []string, throws []ir.ThrowsClause) *bodyInfo {
 	info := &bodyInfo{sources: map[string][]exSource{}}
 	info.rows, info.tries = rowsAndTries(body)
 	info.caught = make([][]string, len(info.tries))
 	info.sigs = make([][]*sigState, len(info.rows))
-	// 行の順に、Sc を決める。try のブロックの中の例外は、その文が受ける（受ける例外の集まり）。throw e の Sc は、受けた例外
-	// （受けた例外の match のアームなら、そのアームが受けるケースに当たるものだけ）。try のブロックの行は、catch のブロックの行より
-	// 先に来るので、throw e を見るときには、集まりは、もう、決まっている。
+	// try の行が catch の行より先に来るため、throw e を見る時点で受ける例外集合は確定している
 	for i, r := range info.rows {
 		for _, cr := range r.calls {
 			var sc *sigState
@@ -585,7 +588,6 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 			}
 		}
 		if r.caught != "" {
-			// 受けた例外の match の漏れ（MATCH_REQ9）
 			if cl, ok := ir.As[ir.Classify](c.ix.decls[r.classify]); ok && cl.IsExceptionClass() {
 				if t := r.tryOf(r.caught, info.tries); t >= 0 {
 					var missing []string
@@ -601,7 +603,6 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 			}
 		}
 	}
-	// F: 各 Sc.effects を行の順、アームの順に連結し、重複を最初の出現に寄せる
 	for i := range info.rows {
 		for _, sc := range info.sigs[i] {
 			if sc == nil {
@@ -612,7 +613,6 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 			}
 		}
 	}
-	// E: 各 Sc.exceptions の和に Declared(O) を足す。出どころを集める
 	for i, r := range info.rows {
 		if r.catcher() >= 0 {
 			continue // try のブロックの中: 出どころにならない
@@ -631,7 +631,6 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 	for _, x := range written {
 		s.addE(x)
 	}
-	// 文 j が、e を持つ呼び出しを持つか
 	rowHas := func(e ir.EffectRef, j int) bool {
 		for _, sc := range info.sigs[j] {
 			if sc != nil && sc.hasF(e) {
@@ -640,12 +639,8 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 		}
 		return false
 	}
-	// 出どころ（文 i）での e の状態の、1・3・4（main/docs/check.md「Sig(O, v)」の手順 0）。
-	// 1: e を持つ呼び出しが、文 j < i にあり、それを囲む for が、どれも、文 i も囲んでいる → kept（必ず、先に動いている）
-	// 3: e を持つ呼び出しが、文 j < i にあり、それを囲む for に、文 i を囲まないものがある → unknown（0 回かもしれない）
-	// 4: e を持つ呼び出しと、文 i を、ともに囲む for がある → unknown（前の回で、起きたかもしれない）
-	// tryRel は、文 j の呼び出しを、文 i から見たときの、例外を受ける文による扱い（同「例外を受ける文」の表）:
-	// ranSurely（囲まれていないのと同じ）、ranMaybe（3 と同じ）、ranNever（ないものとする）。
+	// tryRel は文 j の呼び出しを文 i から見た実行確実性（ranSurely / ranMaybe / ranNever）を返す。
+	// 文 j < i でも囲む for が文 i を囲まない場合や共通の for を持つ場合は ranMaybe（unknown）になる。
 	const (
 		ranSurely = iota
 		ranMaybe
@@ -655,8 +650,7 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 		res := ranSurely
 		for _, rg := range info.rows[j].regions {
 			if rg.isArm() {
-				// match のアームのブロック（main/docs/check.md「Sig(O, v)」の「match のアームのブロック」）: 文 i が、同じ match の
-				// 別のアームの中なら、通らない。同じアームの中か、match の外なら、囲まれていないのと同じ
+				// 同じ match の別アームは通らない
 				for _, ri := range info.rows[i].regions {
 					if ri.isArm() && ri.match == rg.match && ri.arm != rg.arm {
 						return ranNever
@@ -675,13 +669,11 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 			}
 			switch {
 			case same:
-				// 同じ文の、同じブロック
 			case sameTry:
 				res = ranMaybe // try のブロックと、catch のブロック
 			case info.tries[rg.try].never && rg.catch:
 				return ranNever // catch が動けば、文 i には、来ない
 			case info.tries[rg.try].never:
-				// try のブロックは、終わりまで動いている
 			default:
 				res = ranMaybe
 			}
@@ -714,7 +706,6 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 		}
 		return false
 	}
-	// rel
 	for _, x := range s.E {
 		srcs := info.sources[x]
 		for _, e := range s.F {
@@ -746,8 +737,7 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 			s.setRel(x, e, state)
 		}
 	}
-	// succ。本体が「返らない」アーム（throw、never を返す op の呼び出し）は、成功しないので数えない
-	// matchRows は、アームのブロックを持つ match の番号から、その行
+	// 返らないアーム（throw / never op）は成功しないため succ から除外する
 	matchRows := map[int]int{}
 	for i, r := range info.rows {
 		if r.match >= 0 {
@@ -757,7 +747,6 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 	for _, e := range s.F {
 		kept, prevented, other := 0, 0, 0
 		partial := false
-		// armsWith は、match の行ごとの、e を持つ呼び出しを、本体か、ブロックの中に持つアーム（「返らない」呼び出しは、数えない）
 		armsWith := map[int]map[int]bool{}
 		markArm := func(i, arm int) {
 			if armsWith[i] == nil {
@@ -766,8 +755,7 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 			armsWith[i][arm] = true
 		}
 		for i, r := range info.rows {
-			// 例外を受ける文の中の呼び出し: 「返らない」catch のブロックの中なら prevented（成功したなら、動いていない）。
-			// 「返らない」でない catch を持つ文の、try か catch のブロックの中なら unknown
+			// 返らない catch 内なら成功時に動かないため prevented、通常 catch の try/catch 内は unknown
 			inFailing, inUnsure := false, false
 			for _, rg := range r.regions {
 				if rg.isArm() {
@@ -801,7 +789,6 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 					continue
 				}
 				if len(r.loops) > 0 {
-					// for の中の呼び出しは、0 回かもしれない
 					other++
 					continue
 				}
@@ -834,13 +821,17 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 	return info
 }
 
-// effectsWithoutClause は、配線の op O が、effects の節を書かなかったものとして計算した、Sig(O, ns(O)) の F
-// （main/docs/check.md「状態と効果」の EFF_REQ2 の「計算した分」）。メモ（memo、bodies）は、変えない。
+// effectsWithoutClause は effects 節を除いて計算した F を返す（EFF_REQ2。メモは変えない）。
 func (c *computer) effectsWithoutClause(o *ir.Op, ns string) []ir.EffectRef {
 	bare := *o
 	bare.Effects = nil
 	saved, had := c.bodies[o.Name]
 	s := newSigState()
+	if o.Body == nil {
+		c.callsStep0(&bare, ns, s, false)
+		c.decoratorSteps(&bare, ns, ns, s, false)
+		return s.F
+	}
 	c.wiringStep0(&bare, ns, s, false)
 	if had {
 		c.bodies[o.Name] = saved
@@ -851,10 +842,7 @@ func (c *computer) effectsWithoutClause(o *ir.Op, ns string) []ir.EffectRef {
 	return s.F
 }
 
-// addWritten は手順 0（配線の op）の「節に書いた効果」（main/docs/check.md「Sig(O, v)」）: Op.effects の効果 e のうち、本体が
-// 行き着いていないものを、F の末尾に足す。rel と succ は、葉の op と同じ値（rel は Op.throws の relations から、succ は kept）:
-// 本体は e を行わないので、行の順からは決まらない。本体が、もう行き着いている e は、何も変えない（節に書くのは、その関数が、
-// 自分で足す分。同「状態に触れるもの」の「節に書く要素」）。
+// addWritten は本体が行き着かない Op.effects の効果を末尾に足す（本体に既にある効果は変えない）。
 func (c *computer) addWritten(o *ir.Op, s *sigState) {
 	for _, e := range o.Effects {
 		if s.hasF(e) {
@@ -868,10 +856,7 @@ func (c *computer) addWritten(o *ir.Op, s *sigState) {
 	}
 }
 
-// addCarried は手順 0（配線の op）の「運ばれた効果」（main/docs/check.md「Sig(O, v)」）: Op.carried.effects の効果 e を、
-// 本体から決めた F / rel / succ に足す。e のデコレータの分は、葉の op と同じ値（rel は Op.throws の relations から、
-// succ は kept）: デコレータの処理が、本体のどの行の前後で起きるかを、言語は決めない。本体が行き着かない e は F の末尾に
-// 足して、デコレータの分をそのまま持つ。本体も行き着く e は、位置を変えず、本体から決めた状態とデコレータの分が違えば unknown。
+// addCarried は Op.carried.effects を足す（デコレータの発火位置は未規定のため、本体と状態が違えば unknown）。
 func (c *computer) addCarried(o *ir.Op, s *sigState) {
 	for _, e := range o.Carried.Effects {
 		inBody := s.hasF(e)
@@ -890,9 +875,9 @@ func (c *computer) addCarried(o *ir.Op, s *sigState) {
 		}
 	}
 	c.addCarriedThrows(o, s)
+	c.addCarriedCalls(o, s)
 }
 
-// effectThrows は、効果 e が投げうる例外（Effect.throws）。直に書いた効果（状態.操作）と、引けない効果には、ない。
 func (c *computer) effectThrows(e ir.EffectRef) []string {
 	named, ok := e.(ir.NamedEffect)
 	if !ok {
@@ -904,10 +889,7 @@ func (c *computer) effectThrows(e ir.EffectRef) []string {
 	return nil
 }
 
-// addThrown は、効果 thrower が投げる例外 x を、E に足す（main/docs/check.md「Sig(O, v)」の「運ばれた効果が投げる例外」と、
-// halts の項）。この出どころでの状態は、thrower が prevented（own が true のとき。投げたとき、その効果は、起きていない）、
-// ほかの効果は unknown（デコレータの処理が、本体のどの行の前後で起きるかを、言語は決めない）。x が、ここで初めて E に
-// 入るなら、その状態。もう E にあれば、同じならその状態、違えば unknown。
+// addThrown は効果 thrower が投げる例外 x を E に足す（own なら thrower は prevented、他効果は発火順未規定のため unknown）。
 func (s *sigState) addThrown(x string, thrower ir.EffectRef, own bool) {
 	existed := s.hasE(x)
 	s.addE(x)
@@ -923,8 +905,7 @@ func (s *sigState) addThrown(x string, thrower ir.EffectRef, own bool) {
 	}
 }
 
-// addCarriedThrows は、運ばれた効果（Op.carried.effects）が投げる例外を、E と rel に足す（葉でも、配線でも）。
-// op が throws に書いていなくてよい（デコレータの throws と同じ）。
+// addCarriedThrows は運ばれた効果が投げる例外を E と rel に足す（op の throws 記載は不要）。
 func (c *computer) addCarriedThrows(o *ir.Op, s *sigState) {
 	for _, e := range o.Carried.Effects {
 		for _, x := range c.effectThrows(e) {
@@ -933,9 +914,7 @@ func (c *computer) addCarriedThrows(o *ir.Op, s *sigState) {
 	}
 }
 
-// callSig は手順 0 の表の Sc: 配線の呼び出し一つの、例外・効果・rel・succ（main/docs/check.md「Sig(O, v)」）。
-// op の呼び出しは Sig(callee, ns)。効果の呼び出しは、効果がその効果一つで、succ は kept。例外は、宣言した効果の throws
-// （直に呼んだ組み込みの効果には、ない）で、rel は、どれも prevented。read の呼び出しは何も持たない。アームの本体の throw X は、例外が X だけ。呼び出し先が引けなければ nil。
+// callSig は呼び出し一つの例外・効果・rel・succ を返す（read は空、throw は例外のみ）。
 func (c *computer) callSig(cr callRef, ns string) *sigState {
 	if cr.throw != "" {
 		sc := newSigState()
@@ -952,7 +931,6 @@ func (c *computer) callSig(cr callRef, ns string) *sigState {
 			sc := newSigState()
 			sc.addF(callee.Effect)
 			sc.succ[callee.Effect] = ir.Kept
-			// 宣言した効果が投げる例外（Effect.throws）: 投げたとき、その効果は、起きていない
 			for _, x := range c.effectThrows(callee.Effect) {
 				sc.addE(x)
 				sc.setRel(x, callee.Effect, ir.Prevented)
@@ -962,13 +940,12 @@ func (c *computer) callSig(cr callRef, ns string) *sigState {
 	case ir.ReadCallee:
 		return newSigState()
 	case ir.ProceedCallee:
-		// デコレータの本体の 包んだ関数の呼び出し: 包んだ op の、そこまでの Sig（main/docs/check.md「デコレータの本体」）
 		return c.proceed
 	}
 	return nil
 }
 
-// decoratorSteps は手順 i = 1..n。Op.decorators の末尾から順に（外と内の順は、約束 language.contracts.Base.DecoratorOrder）、catches の節、次に throws の節を適用する。
+// decoratorSteps は Op.decorators を末尾から順に適用する（catches → throws）。
 func (c *computer) decoratorSteps(o *ir.Op, ns, viewer string, s *sigState, emit bool) {
 	for i := len(o.Decorators) - 1; i >= 0; i-- {
 		app := &o.Decorators[i]
@@ -980,7 +957,6 @@ func (c *computer) decoratorSteps(o *ir.Op, ns, viewer string, s *sigState, emit
 			args = app.Args
 		}
 		subst := substituter(args)
-		// applyThrows は、throws の節（か、outer throws の節）を、手順 i のとおりに適用する。
 		applyThrows := func(clauses []ir.ThrowsClause) {
 			for _, cl := range clauses {
 				for _, raw := range cl.Exceptions {
@@ -999,8 +975,7 @@ func (c *computer) decoratorSteps(o *ir.Op, ns, viewer string, s *sigState, emit
 			}
 		}
 		if d.Body != nil {
-			// 本体のあるデコレータ: 付けた所で、広げたものとして計算する（main/docs/check.md「デコレータの本体」）。
-			// 本体を、配線として手順 0 と同じに計算し、包んだ関数の呼び出しの Sc を、ここまでの Sig にする。
+			// 本体のあるデコレータは適用箇所で展開した扱いとし、包んだ関数の呼び出しにここまでの Sig を渡す
 			inner, outer := s.clone(), c.proceed
 			*s = *newSigState()
 			c.proceed = inner
@@ -1054,7 +1029,6 @@ func (c *computer) decoratorSteps(o *ir.Op, ns, viewer string, s *sigState, emit
 								}
 								s.succ[h] = ir.Prevented
 							}
-							// h が投げる例外は、E に加わる。h を、ここで足したなら、h は prevented。それ以外は、どの効果も unknown
 							for _, z := range c.effectThrows(h) {
 								s.addThrown(z, h, added)
 							}
@@ -1063,7 +1037,7 @@ func (c *computer) decoratorSteps(o *ir.Op, ns, viewer string, s *sigState, emit
 				}
 			}
 		}
-		// throws の節、次に outer throws の節。DEC_REQ10: outer throws の例外（fn の外で起きる）は、境界の外から見たときだけ
+		// DEC_REQ10: outer throws は名前空間の外から見たときだけ適用する
 		applyThrows(d.Throws)
 		if viewer != ns {
 			applyThrows(d.OuterThrows)
@@ -1071,9 +1045,7 @@ func (c *computer) decoratorSteps(o *ir.Op, ns, viewer string, s *sigState, emit
 	}
 }
 
-// substituter は `$param:名前` をデコレータの適用の引数で置き換える関数を返す。
-// ref は一つ、refs と list は複数に展開する。渡されていない引数（省略された省略可能な引数）は空。
-// それ以外の名前はそのまま一つ。
+// substituter は `$param:名前` をデコレータ適用の引数で展開する関数を返す。
 func substituter(args []ir.Arg) func(string) []string {
 	return func(name string) []string {
 		if !strings.HasPrefix(name, "$param:") {
@@ -1089,7 +1061,6 @@ func substituter(args []ir.Arg) func(string) []string {
 	}
 }
 
-// refTargets は引数の値が指す宣言の FQN の列。op の引数（"$param:"）とリテラル・バリアントは含めない。
 func refTargets(v ir.ArgValue) []string {
 	switch x := v.(type) {
 	case ir.RefValue:
@@ -1117,8 +1088,7 @@ func refTargets(v ir.ArgValue) []string {
 	return nil
 }
 
-// decoratorSets は O に付いたデコレータの ∪Catches(dᵢ)、∪Throws(dᵢ, ns(O))（throws の節）、
-// outer throws の節の例外（main/docs/check.md「名前空間」の DOC_REQ1 が使う）。`$param:` は置き換え済み。
+// decoratorSets は op に付いたデコレータの catches / throws / outer throws の例外集合を返す（DOC_REQ1 用）。
 func (c *computer) decoratorSets(o *ir.Op) (catches, throws, outerThrows []string) {
 	for _, app := range o.Decorators {
 		d, args := c.ix.decorator(app.Decorator)
@@ -1154,7 +1124,6 @@ func (c *computer) decoratorSets(o *ir.Op) (catches, throws, outerThrows []strin
 	return catches, throws, outerThrows
 }
 
-// fillBound はすべての配線の呼び出しの Call.Bound を埋める（main/docs/check.md「bind」の Call.bound）。
 func (c *computer) fillBound() {
 	for i, o := range c.ix.ops {
 		if o.Body == nil {
@@ -1167,8 +1136,6 @@ func (c *computer) fillBound() {
 	}
 }
 
-// neverReturns は呼び出し（か throw）が「返らない」か: アームの本体の throw と、never を返す op の呼び出し
-// （main/docs/types.md「式の型」）。
 func (c *computer) neverReturns(cr callRef) bool {
 	if cr.throw != "" || cr.rethrow != "" {
 		return true
@@ -1177,7 +1144,6 @@ func (c *computer) neverReturns(cr callRef) bool {
 	return callee != nil && ir.IsNever(callee.Returns)
 }
 
-// returningArms は match の行の、本体が「返らない」でないアームの数（値と none のアームを含む）。
 func (c *computer) returningArms(r row) int {
 	n := 0
 	for _, body := range r.armBodies {
@@ -1198,15 +1164,14 @@ func (c *computer) returningArms(r row) int {
 	return n
 }
 
-// readsOf は op が読む状態 R（main/docs/check.md「reads」）。基底の状態の FQN の列で、デコレータが R に足すのは、reads の節が
-// 運ぶものだけ（throws / catches の節は R を変えない）。葉の op は直に読む状態（デコレータが運ぶ Op.carried.reads の、
-// 要素ごとの状態。read の宣言は、その宛先の状態として数える。STATE_REQ5 に当たった葉は、節に書いた Op.reads を前に並べる）。
-// 呼び出しが循環している op も、葉として同じ（Op.reads の要素の状態の後ろに、運ばれた状態）。
-// 配線の op は、本体を行の順に見て集め（名前で書いた状態、bind で埋まる位置の状態、呼んだ read の宛先の状態、
-// 呼んだ op の R）、その後ろに、節に書いた状態（Op.reads）、運ばれた状態を並べる。
+// readsOf は op が読む状態 R を返す（デコレータからは reads 節のみ反映。循環 op は葉扱い）。
 func (c *computer) readsOf(o *ir.Op) []string {
 	if r, ok := c.reads[o.Name]; ok {
 		return r
+	}
+	if o.Project != nil {
+		c.reads[o.Name] = o.Signature.Reads
+		return o.Signature.Reads
 	}
 	c.reads[o.Name] = nil // 循環の保険。detectCycles が循環を葉にしているので、ここには戻らない
 	var out []string
@@ -1217,23 +1182,34 @@ func (c *computer) readsOf(o *ir.Op) []string {
 			}
 		}
 	}
-	if o.Body == nil || c.cyclic[o.Name] {
+	switch {
+	case c.cyclic[o.Name] || o.Body == nil && len(o.Calls) == 0:
 		add(c.ix.readStates(o.DirectReads())...)
+		add(c.carriedCallReads(o)...)
+		c.reads[o.Name] = out
+		return out
+	case o.Body == nil:
+		for _, callee := range o.Calls {
+			add(c.calleeReads(callee, nil)...)
+		}
+		add(c.ix.readStates(o.Reads)...)
+		add(c.ix.readStates(o.Carried.Reads)...)
+		add(c.carriedCallReads(o)...)
 		c.reads[o.Name] = out
 		return out
 	}
 	add(c.stmtReads(o.Body.Statements)...)
 	for _, d := range c.ix.bodiedDecorators(o) {
-		add(c.stmtReads(d.Body.Statements)...) // 本体のあるデコレータが読む状態（main/docs/check.md「デコレータの本体」）
+		add(c.stmtReads(d.Body.Statements)...) // 本体のあるデコレータが読む状態
 	}
-	add(c.ix.readStates(o.Reads)...) // 節に書いた状態は、計算した分に足す（main/docs/check.md「reads」）
+	add(c.ix.readStates(o.Reads)...) // 節に書いた状態は、計算した分に足す
 	add(c.ix.readStates(o.Carried.Reads)...)
+	add(c.carriedCallReads(o)...)
 	c.reads[o.Name] = out
 	return out
 }
 
-// readsWithoutClause は、配線の op O が、reads の節を書かなかったものとして計算した R（main/docs/check.md「状態と効果」の
-// READS_REQ2 の「計算した分」）: 本体が読む状態、本体のあるデコレータが読む状態、運ばれた状態。
+// readsWithoutClause は reads 節を除いて計算した R を返す（READS_REQ2）。
 func (c *computer) readsWithoutClause(o *ir.Op) []string {
 	var out []string
 	add := func(states ...string) {
@@ -1243,16 +1219,22 @@ func (c *computer) readsWithoutClause(o *ir.Op) []string {
 			}
 		}
 	}
-	add(c.stmtReads(o.Body.Statements)...)
-	for _, d := range c.ix.bodiedDecorators(o) {
-		add(c.stmtReads(d.Body.Statements)...)
+	if o.Body == nil {
+		for _, callee := range o.Calls {
+			add(c.calleeReads(callee, nil)...)
+		}
+	} else {
+		add(c.stmtReads(o.Body.Statements)...)
+		for _, d := range c.ix.bodiedDecorators(o) {
+			add(c.stmtReads(d.Body.Statements)...)
+		}
 	}
 	add(c.ix.readStates(o.Carried.Reads)...)
+	add(c.carriedCallReads(o)...)
 	return out
 }
 
-// stmtReads は、文の並びが読む状態（main/docs/check.md「reads」の 1、2。出現順。重複は最初の出現に寄せる）。
-// 配線の本体の全体にも、disjoint のアームや、for のブロックにも、使う。
+// stmtReads は文列が読む状態を出現順・重複なしで返す。
 func (c *computer) stmtReads(stmts []ir.Statement) []string {
 	var out []string
 	add := func(states ...string) {
@@ -1263,8 +1245,6 @@ func (c *computer) stmtReads(stmts []ir.Statement) []string {
 		}
 	}
 	call := func(call ir.Call) {
-		// 2.1 引数の Atom が参照する状態、2.2 Call.bound の状態、2.3 呼び出し先が op ならその R、read ならその宛先の状態
-		// （効果は何も足さない）
 		for _, a := range call.Args {
 			add(atomStates(a.Value)...)
 		}
@@ -1278,7 +1258,7 @@ func (c *computer) stmtReads(stmts []ir.Statement) []string {
 			}
 		case ir.ReadCallee:
 			if rd, ok := ir.As[ir.Read](c.ix.decls[callee.Read]); ok {
-				add(rd.State)
+				add(ir.Val(rd.State))
 			}
 		}
 	}
@@ -1289,7 +1269,6 @@ func (c *computer) stmtReads(stmts []ir.Statement) []string {
 		case ir.AtomExpr:
 			add(atomStates(x.Atom)...)
 		case ir.MatchExpr:
-			// 1. match の対象が読む状態
 			m := x.Match
 			if atom := m.SubjectAtom(); atom != nil {
 				add(atomStates(atom)...)
@@ -1297,7 +1276,6 @@ func (c *computer) stmtReads(stmts []ir.Statement) []string {
 				states, _ := cl.SubjectStates()
 				add(states...)
 			}
-			// 2. アームの順に、各アームの本体
 			for _, arm := range m.Arms {
 				switch body := arm.Body.(type) {
 				case ir.CallExpr:
@@ -1305,7 +1283,6 @@ func (c *computer) stmtReads(stmts []ir.Statement) []string {
 				case ir.AtomExpr:
 					add(atomStates(body.Atom)...)
 				case ir.ThrowBody:
-					// throw の引数の Atom が参照する状態
 					for _, a := range body.Args {
 						add(atomStates(a.Value)...)
 					}
@@ -1315,12 +1292,10 @@ func (c *computer) stmtReads(stmts []ir.Statement) []string {
 	}
 	walkStmts(stmts, func(st ir.Statement, _ []int) {
 		if f, ok := st.(ir.ForStmt); ok {
-			// for の頭の並びが参照する状態
 			add(atomStates(f.Of)...)
 			return
 		}
 		if t, ok := st.(ir.ThrowStmt); ok {
-			// catch のブロックの最後の throw の引数の Atom が参照する状態
 			for _, a := range t.Throw.Args {
 				add(atomStates(a.Value)...)
 			}
@@ -1333,7 +1308,6 @@ func (c *computer) stmtReads(stmts []ir.Statement) []string {
 	return out
 }
 
-// atomStates は Atom が参照する状態（書かれた順）。レコードリテラルの中の値も見る。
 func atomStates(a ir.Atom) []string {
 	switch x := a.(type) {
 	case ir.StateAtom:
@@ -1348,11 +1322,14 @@ func atomStates(a ir.Atom) []string {
 	return nil
 }
 
-// pureOf は op が純粋か（main/docs/check.md「純粋」）: デコレータが付いていない、R が空、F が空、配線なら本体の呼び出し先が
-// すべて純粋。呼び出しが循環している op は、葉としてはじめの三つだけで決める。
+// pureOf はデコレータなし・R 空・F 空・全呼び出し先が純粋かを返す（循環 op は前の三条件のみ）。
 func (c *computer) pureOf(o *ir.Op) bool {
 	if p, ok := c.pure[o.Name]; ok {
 		return p
+	}
+	if o.Project != nil {
+		c.pure[o.Name] = o.Signature.Pure
+		return o.Signature.Pure
 	}
 	c.pure[o.Name] = false // 循環の保険
 	pure := len(o.Decorators) == 0 && len(c.readsOf(o)) == 0 && len(c.sig(o, c.ix.namespaceOf(o.Name)).F) == 0
@@ -1360,6 +1337,15 @@ func (c *computer) pureOf(o *ir.Op) bool {
 		for _, r := range rowsOf(o.Body) {
 			for _, cr := range r.calls {
 				if callee := c.ix.op(cr.call.CalledOp()); callee != nil && !c.pureOf(callee) {
+					pure = false
+				}
+			}
+		}
+	}
+	if pure && !c.cyclic[o.Name] {
+		for _, callee := range o.Calls {
+			if oc, ok := callee.(ir.OpCallee); ok {
+				if op := c.ix.op(oc.Op); op != nil && !c.pureOf(op) {
 					pure = false
 				}
 			}

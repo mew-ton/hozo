@@ -1,4 +1,4 @@
-// WIRE_REQ12（main/docs/check.md「値の入れ物」）: 空で宣言した val には、値を入れる文か、集める文がある
+// WIRE_REQ12（main/spec/check.hozo「値の入れ物」）: 空で宣言した val には、値を入れる文か、集める文がある
 namespace a {
   model M { id: string; }
   fn one(m: M): M;

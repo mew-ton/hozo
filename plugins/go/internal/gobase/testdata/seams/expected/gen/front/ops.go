@@ -16,7 +16,7 @@ type Ops interface {
 	Order(ctx context.Context, id string) (shop.Item, error)
 }
 
-// ShopOps は名前空間 shop の op のうち、この名前空間の配線が呼ぶもの。実装は New の引数 shop に渡す。
+// ShopOps は名前空間 shop の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は New の引数 shop に渡す。
 // メソッドの形は相手の op の宣言だけで決まる（どの名前空間から見ても同じ）ので、shop の出力の Ops は、そのまま渡せる。
 type ShopOps interface {
 	// Buy は op shop.buy: 品物を買う

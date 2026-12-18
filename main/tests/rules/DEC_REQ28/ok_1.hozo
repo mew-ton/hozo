@@ -1,0 +1,21 @@
+// DEC_REQ28（main/spec/check.hozo「デコレータが運ぶ `implicit calls`」の「計算への伝わり方」）: effect fn に運ばれた相手の例外は、
+// その効果の throws に加わる（断らない）。read fn に運ばれた相手は、例外も効果も持たないもの。op に付いたときは、どの相手でもよい
+namespace a {
+  model M { id: string; }
+  exception Broken;
+  state rows: list<M>;
+  state logs: list<M>;
+  effect fn log(m: M): effects logs.post;
+  read fn latest(): M[] reads logs;
+  implicit fn check(): throws Broken;
+  implicit fn tag(text: string): string;
+  decorator checked for effect fn, param: implicit calls check;
+  decorator tagged for read fn, effect fn, param: implicit calls tag;
+  decorator fn logging(): implicit calls log, latest, check;
+  @tagged
+  read fn all(@tagged id: string): M[] reads rows;
+  @checked @tagged
+  effect fn add(@checked m: M): effects rows.post;
+  @logging
+  fn f(m: M);
+}

@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// bindFixture は §5.3 の形: client.token（nullable<server.Token>。決定 LANG_ADR388）を
+// bindFixture は §5.3 の形: client.token（nullable<server.Token>。決定 LANG_ADR195）を
 // server.* に bind する。
 func bindFixture(serverOps []ir.Decl, browserOps []ir.Decl, binds ...ir.Bind) *ir.Program {
 	server := []ir.Decl{
@@ -73,7 +73,7 @@ func TestBindPositions(t *testing.T) {
 	wantPaths(t, "server.** reaches server.admin", positionsOf(t, p, 1, "server.admin.x"), "t")
 }
 
-// TestBindShapes は main/docs/check.md「bind」2〜3: bind できるのは single と nullable で、どちらも τ は状態の element。
+// TestBindShapes は main/spec/check.hozo「bind」2〜3: bind できるのは single と nullable で、どちらも τ は状態の element。
 // 位置は型が τ か optional(τ) のところ。list は位置を持たない（BIND_REQ6）。
 func TestBindShapes(t *testing.T) {
 	ops := []ir.Decl{

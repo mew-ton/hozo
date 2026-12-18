@@ -10,7 +10,7 @@ import (
 	compiler "github.com/mew-ton/hozo/main/internal/gen/hozo/compiler"
 )
 
-// CheckCases は、葉 hozo.compiler.check の、結果ごとのケース。結果の数だけ、メソッドがある。
+// CheckCases は、op hozo.compiler.check の、結果ごとのケース。結果の数だけ、メソッドがある。
 type CheckCases interface {
 	// OK は、正常に終わるケース。
 	OK() CheckCase
@@ -26,14 +26,14 @@ type CheckCases interface {
 	MalformedOutput() CheckCase
 }
 
-// CheckCase は、葉 hozo.compiler.check の、ケース一つ: 渡す引数と、足りない確かめ。
+// CheckCase は、op hozo.compiler.check の、ケース一つ: 渡す引数と、足りない確かめ。
 type CheckCase struct {
 	In compiler.CheckInput
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got compiler.CheckResult, err error)
 }
 
-// CollectOutputsCases は、葉 hozo.compiler.collectOutputs の、結果ごとのケース。結果の数だけ、メソッドがある。
+// CollectOutputsCases は、op hozo.compiler.collectOutputs の、結果ごとのケース。結果の数だけ、メソッドがある。
 type CollectOutputsCases interface {
 	// OK は、正常に終わるケース。
 	OK() CollectOutputsCase
@@ -47,15 +47,15 @@ type CollectOutputsCases interface {
 	MalformedOutput() CollectOutputsCase
 }
 
-// CollectOutputsCase は、葉 hozo.compiler.collectOutputs の、ケース一つ: 渡す引数と、足りない確かめ。
+// CollectOutputsCase は、op hozo.compiler.collectOutputs の、ケース一つ: 渡す引数と、足りない確かめ。
 type CollectOutputsCase struct {
 	In      compiler.EmitInput
 	Checked compiler.CheckResult
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got compiler.EmitPlan, err error)
 }
 
-// VerifyOutputsCases は、葉 hozo.compiler.verifyOutputs の、結果ごとのケース。結果の数だけ、メソッドがある。
+// VerifyOutputsCases は、op hozo.compiler.verifyOutputs の、結果ごとのケース。結果の数だけ、メソッドがある。
 type VerifyOutputsCases interface {
 	// OK は、正常に終わるケース。
 	OK() VerifyOutputsCase
@@ -67,28 +67,28 @@ type VerifyOutputsCases interface {
 	MalformedOutput() VerifyOutputsCase
 }
 
-// VerifyOutputsCase は、葉 hozo.compiler.verifyOutputs の、ケース一つ: 渡す引数と、足りない確かめ。
+// VerifyOutputsCase は、op hozo.compiler.verifyOutputs の、ケース一つ: 渡す引数と、足りない確かめ。
 type VerifyOutputsCase struct {
 	In      compiler.EmitInput
 	Checked compiler.CheckResult
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got compiler.BuildResult, err error)
 }
 
-// PlannedChangesCases は、葉 hozo.compiler.plannedChanges の、結果ごとのケース。結果の数だけ、メソッドがある。
+// PlannedChangesCases は、op hozo.compiler.plannedChanges の、結果ごとのケース。結果の数だけ、メソッドがある。
 type PlannedChangesCases interface {
 	// OK は、正常に終わるケース。
 	OK() PlannedChangesCase
 }
 
-// PlannedChangesCase は、葉 hozo.compiler.plannedChanges の、ケース一つ: 渡す引数と、足りない確かめ。
+// PlannedChangesCase は、op hozo.compiler.plannedChanges の、ケース一つ: 渡す引数と、足りない確かめ。
 type PlannedChangesCase struct {
 	Plan compiler.EmitPlan
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got compiler.BuildResult, err error)
 }
 
-// MatchTestsCases は、葉 hozo.compiler.matchTests の、結果ごとのケース。結果の数だけ、メソッドがある。
+// MatchTestsCases は、op hozo.compiler.matchTests の、結果ごとのケース。結果の数だけ、メソッドがある。
 type MatchTestsCases interface {
 	// OK は、正常に終わるケース。
 	OK() MatchTestsCase
@@ -106,28 +106,28 @@ type MatchTestsCases interface {
 	MalformedOutput() MatchTestsCase
 }
 
-// MatchTestsCase は、葉 hozo.compiler.matchTests の、ケース一つ: 渡す引数と、足りない確かめ。
+// MatchTestsCase は、op hozo.compiler.matchTests の、ケース一つ: 渡す引数と、足りない確かめ。
 type MatchTestsCase struct {
 	In      compiler.CoverageInput
 	Checked compiler.CheckResult
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got compiler.TestsResult, err error)
 }
 
-// ServeCases は、葉 hozo.compiler.serve の、結果ごとのケース。結果の数だけ、メソッドがある。
+// ServeCases は、op hozo.compiler.serve の、結果ごとのケース。結果の数だけ、メソッドがある。
 type ServeCases interface {
 	// OK は、正常に終わるケース。
 	OK() ServeCase
 }
 
-// ServeCase は、葉 hozo.compiler.serve の、ケース一つ: 渡す引数と、足りない確かめ。
+// ServeCase は、op hozo.compiler.serve の、ケース一つ: 渡す引数と、足りない確かめ。
 type ServeCase struct {
 	In compiler.ServeInput
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, err error)
 }
 
-// RunEmitCases は、葉 hozo.compiler.runEmit の、結果ごとのケース。結果の数だけ、メソッドがある。
+// RunEmitCases は、op hozo.compiler.runEmit の、結果ごとのケース。結果の数だけ、メソッドがある。
 type RunEmitCases interface {
 	// OK は、正常に終わるケース。
 	OK() RunEmitCase
@@ -137,15 +137,15 @@ type RunEmitCases interface {
 	MalformedOutput() RunEmitCase
 }
 
-// RunEmitCase は、葉 hozo.compiler.runEmit の、ケース一つ: 渡す引数と、足りない確かめ。
+// RunEmitCase は、op hozo.compiler.runEmit の、ケース一つ: 渡す引数と、足りない確かめ。
 type RunEmitCase struct {
 	Plugin compiler.Plugin
 	Req    compiler.EmitRequest
-	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、op が返した値、err は、op が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got compiler.EmitResponse, err error)
 }
 
-// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。
+// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 // メソッドが一つでも足りない値は、RunLeaves に渡すところでコンパイルできない。
 type LeafCases interface {
 	Check() CheckCases
@@ -157,8 +157,8 @@ type LeafCases interface {
 	RunEmit() RunEmitCases
 }
 
-// RunLeaves は、葉ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
-// ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
+// RunLeaves は、op ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。
+// ケースごとに、leaves の op を呼び、結果が、そのケースのものであることを確かめてから、Then を呼ぶ。
 func RunLeaves(t *testing.T, leaves compiler.Leaves, c LeafCases) {
 	t.Run("hozo.compiler.check", func(t *testing.T) {
 		cases := c.Check()

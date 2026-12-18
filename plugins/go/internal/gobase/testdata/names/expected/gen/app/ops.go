@@ -39,7 +39,7 @@ type Ops interface {
 	Bindings(ctx context.Context) (pkgtype.Token, error)
 }
 
-// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
+// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
 // 実装は New の引数 leaves に渡す。メソッドが一つでも足りない値は、渡すところでコンパイルできない。
 type Leaves interface {
 	// Both は op app.both。
@@ -54,28 +54,28 @@ type Leaves interface {
 	ShowToken(ctx context.Context, token pkgtype.Token) error
 }
 
-// AUtilOps は名前空間 a.util の op のうち、この名前空間の配線が呼ぶもの。実装は New の引数 aUtil に渡す。
+// AUtilOps は名前空間 a.util の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は New の引数 aUtil に渡す。
 // メソッドの形は相手の op の宣言だけで決まる（どの名前空間から見ても同じ）ので、a.util の出力の Ops は、そのまま渡せる。
 type AUtilOps interface {
 	// Make は op a.util.make。
 	Make(ctx context.Context) (util.Box, error)
 }
 
-// BUtilOps は名前空間 b.util の op のうち、この名前空間の配線が呼ぶもの。実装は New の引数 bUtil に渡す。
+// BUtilOps は名前空間 b.util の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は New の引数 bUtil に渡す。
 // メソッドの形は相手の op の宣言だけで決まる（どの名前空間から見ても同じ）ので、b.util の出力の Ops は、そのまま渡せる。
 type BUtilOps interface {
 	// Make は op b.util.make。
 	Make(ctx context.Context) (util2.Box, error)
 }
 
-// ContextOps は名前空間 context の op のうち、この名前空間の配線が呼ぶもの。実装は New の引数 context に渡す。
+// ContextOps は名前空間 context の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は New の引数 context に渡す。
 // メソッドの形は相手の op の宣言だけで決まる（どの名前空間から見ても同じ）ので、context の出力の Ops は、そのまま渡せる。
 type ContextOps interface {
 	// Info は op context.info。
 	Info(ctx context.Context) (context2.Info, error)
 }
 
-// TypeOps は名前空間 type の op のうち、この名前空間の配線が呼ぶもの。実装は New の引数 type_ に渡す。
+// TypeOps は名前空間 type の op のうち、この名前空間の配線と calls の op が呼ぶもの。実装は New の引数 type_ に渡す。
 // メソッドの形は相手の op の宣言だけで決まる（どの名前空間から見ても同じ）ので、type の出力の Ops は、そのまま渡せる。
 type TypeOps interface {
 	// Issue は op type.issue。

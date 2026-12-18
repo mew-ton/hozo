@@ -1,0 +1,22 @@
+# calls の op、implicit の付いた関数、デコレータの implicit calls、引数のデコレータ、付け先ごとに重ねたデコレータのコーパス
+# （CONTRIBUTING.md「コーパス」、README.md）。出力したい名前空間は shop。shop が使う例外（sql.Denied）と、calls が呼ぶ別の名前空間の op
+# （billing.charge）の置き場として、sql と billing にも単位を置く（main/spec/config.hozo「型の置き場」）。
+# 単位のトランスパイラ none（plugins/none。テストのための基底。中身は、にせもののプラグインの WASM）はファイルを返さないので、どの単位も何も出力しない。
+
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "shop"
+transpilers = ["none"]
+out         = "gen/shop"
+
+[[emit]]
+namespace   = "sql"
+transpilers = ["none"]
+out         = "gen/sql"
+
+[[emit]]
+namespace   = "billing"
+transpilers = ["none"]
+out         = "gen/billing"

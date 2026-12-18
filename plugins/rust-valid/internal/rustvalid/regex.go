@@ -8,12 +8,9 @@ import (
 	"unicode"
 )
 
-// このファイルは、pattern の正規表現の書き直し（plugins/rust-valid/spec/rust-valid.hozo の Requirement.RUSTVALID_REQ5 の「pattern」の表。
-// 決定 RUSTVALID_ADR4）: 仕様の正規表現を、RE2 の文法（Go の regexp/syntax の Perl の解釈）で木に読み、その木を、クレート regex の文法で、
-// 同じ意味になる形だけで書き直す。
+// RE2 正規表現 AST を Rust regex クレートと等価な構文へ書き換える（RUSTVALID_REQ5）。
 
-// rustRegex は、RE2 の正規表現 re を、クレート regex の文法で書き直したもの。re は、語彙のプラグイン valid の検査（VALID_REQ5）を通った
-// もの: 読めなければ、生成器の不具合として、パニックする。
+// rustRegex は VALID_REQ5 通過済みの RE2 正規表現を Rust regex 構文へ変換する。
 func rustRegex(re string) string {
 	tree, err := syntax.Parse(re, syntax.Perl)
 	if err != nil {
@@ -22,10 +19,8 @@ func rustRegex(re string) string {
 	return render(tree)
 }
 
-// meta は、regex のメタ文字（前に \ を置いて、文字そのものにする）。
 const meta = `\.+*?()|[]{}^$#&-~`
 
-// char は、文字 r の書き方: ASCII の ! から ~ のうちメタ文字は前に \。ほかの ! から ~ は、そのまま。それ以外は \x{<十六進の大文字>}。
 func char(r rune) string {
 	switch {
 	case r >= '!' && r <= '~' && strings.ContainsRune(meta, r):
@@ -36,7 +31,7 @@ func char(r rune) string {
 	return fmt.Sprintf(`\x{%X}`, r)
 }
 
-// fold は、大文字と小文字を区別しない文字 r: 単純な畳み込みの輪の文字を、小さい順に並べた文字クラス。輪が r だけなら、r。
+// fold は大文字小文字同一視の単純畳み込み輪を文字クラスへ展開する。
 func fold(r rune) string {
 	orbit := []rune{r}
 	for f := unicode.SimpleFold(r); f != r; f = unicode.SimpleFold(f) {
@@ -55,14 +50,13 @@ func fold(r rune) string {
 	return b.String()
 }
 
-// 符号位置の端。サロゲート（0xD800 から 0xDFFF）は、文字列の文字にならない（regex は、文字クラスの端に書けない）。
+// Rust regex はサロゲート（0xD800..=0xDFFF）を文字クラス端に書けないため除外する。
 const (
 	maxRune        = unicode.MaxRune
 	surrogateFirst = 0xD800
 	surrogateLast  = 0xDFFF
 )
 
-// scalars は、範囲の列 ranges（lo, hi, lo, hi, …。小さい順）から、サロゲートを除いたもの。
 func scalars(ranges []rune) []rune {
 	var out []rune
 	for i := 0; i+1 < len(ranges); i += 2 {
@@ -85,8 +79,7 @@ func scalars(ranges []rune) []rune {
 	return out
 }
 
-// class は、文字クラス（範囲の列）の書き方。範囲が U+0000 から始まり U+10FFFF で終わるなら、間の文字の [^…]。どの文字にも当たらなければ
-// [^\x{0}-\x{10FFFF}]。
+// class は文字クラスを出力する（全範囲なら補集合、空なら `[^\x{0}-\x{10FFFF}]`）。
 func class(ranges []rune) string {
 	ranges = scalars(ranges)
 	if len(ranges) == 0 {
@@ -94,7 +87,6 @@ func class(ranges []rune) string {
 	}
 	negate := ranges[0] == 0 && ranges[len(ranges)-1] == maxRune
 	if negate {
-		// 間の文字（サロゲートの両側だけが間なら、どの文字にも当たる）
 		var gaps []rune
 		for i := 1; i+1 < len(ranges); i += 2 {
 			gaps = append(gaps, ranges[i]+1, ranges[i+1]-1)
@@ -119,7 +111,6 @@ func class(ranges []rune) string {
 	return b.String()
 }
 
-// atomic は、re の書き方が、そのまま繰り返せる一つのもの（文字一つ、文字クラス、. と、括弧で囲んだ形）か。
 func atomic(re *syntax.Regexp) bool {
 	switch re.Op {
 	case syntax.OpLiteral:
@@ -131,7 +122,6 @@ func atomic(re *syntax.Regexp) bool {
 	return false
 }
 
-// group は、re の書き方。atomic でなければ (?:…) で囲む。
 func group(re *syntax.Regexp) string {
 	if atomic(re) {
 		return render(re)
@@ -139,7 +129,6 @@ func group(re *syntax.Regexp) string {
 	return "(?:" + render(re) + ")"
 }
 
-// render は、木 re の、regex の書き方。
 func render(re *syntax.Regexp) string {
 	switch re.Op {
 	case syntax.OpNoMatch:

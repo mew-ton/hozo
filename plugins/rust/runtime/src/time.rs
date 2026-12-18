@@ -1,18 +1,17 @@
-//! 日付と時刻の型（仕様の核の型 `duration`、`date`、`time`、`datetime`）。
+//! 日付・時刻・時間の核の型（`duration`・`date`・`time`・`datetime`）。
 //!
-//! 暦について持つのは、文字列の形を読み書きするのに要る分だけ（月の日数と、日数と年月日の換算）。足し引き、曜日、
-//! 時刻帯の規則は、持たない（決定 RUST_ADR15）。
+//! 暦計算は文字列の読み書きに必要な範囲のみを持ち、加減算・曜日・タイムゾーン規則は扱わない。
 
 use std::fmt;
 
 const NANOS_PER_SECOND: i64 = 1_000_000_000;
 const SECONDS_PER_DAY: i64 = 86_400;
 
-/// 時間の長さ（仕様の核の型 `duration`）。値は、ナノ秒。
+/// 時間の長さ（ナノ秒）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Duration(pub i64);
 
-/// 暦の一日（仕様の核の型 `date`）。時刻帯を持たない。文字列の形は `2026-11-21`。
+/// タイムゾーンなしの日付（`YYYY-MM-DD`）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Date {
     year: i32,
@@ -21,7 +20,7 @@ pub struct Date {
 }
 
 impl Date {
-    /// 年（0〜9999）・月（1〜12）・日の日付。その日がなければ `None`（2 月 30 日など）。
+    /// 年（0〜9999）・月・日の日付。存在しない日は `None`。
     pub fn new(year: i32, month: u8, day: u8) -> Option<Date> {
         if !(0..=9999).contains(&year) || !(1..=12).contains(&month) || day < 1 || day > days_in_month(year, month) {
             return None;
@@ -29,7 +28,7 @@ impl Date {
         Some(Date { year, month, day })
     }
 
-    /// `2026-11-21` の形の文字列を読む。
+    /// `YYYY-MM-DD` 形式を読む。
     pub fn parse(s: &str) -> Option<Date> {
         let b = s.as_bytes();
         if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
@@ -38,17 +37,14 @@ impl Date {
         Date::new(digits(&b[0..4])? as i32, digits(&b[5..7])? as u8, digits(&b[8..10])? as u8)
     }
 
-    /// 年。
     pub fn year(self) -> i32 {
         self.year
     }
 
-    /// 月（1〜12）。
     pub fn month(self) -> u8 {
         self.month
     }
 
-    /// 日（1〜31）。
     pub fn day(self) -> u8 {
         self.day
     }
@@ -60,15 +56,14 @@ impl fmt::Display for Date {
     }
 }
 
-/// 一日の中の時刻（仕様の核の型 `time`）。時刻帯を持たない。文字列の形は `09:30:00` で、秒より細かい部分は、小数部。
+/// タイムゾーンなしの時刻（`HH:MM:SS[.fff...]`）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TimeOfDay {
-    // 0 時からのナノ秒
     nanos: i64,
 }
 
 impl TimeOfDay {
-    /// 時（0〜23）・分（0〜59）・秒（0〜59）・ナノ秒（0〜999999999）の時刻。範囲の外なら `None`。
+    /// 範囲外の値は `None`。
     pub fn new(hour: u8, minute: u8, second: u8, nanosecond: u32) -> Option<TimeOfDay> {
         if hour > 23 || minute > 59 || second > 59 || i64::from(nanosecond) >= NANOS_PER_SECOND {
             return None;
@@ -79,7 +74,7 @@ impl TimeOfDay {
         })
     }
 
-    /// `09:30:00` の形の文字列を読む。小数部は、0 桁から 9 桁。
+    /// `HH:MM:SS`（小数部 0〜9 桁）を読む。
     pub fn parse(s: &str) -> Option<TimeOfDay> {
         let b = s.as_bytes();
         if b.len() < 8 {
@@ -89,27 +84,22 @@ impl TimeOfDay {
         TimeOfDay::new(clock.0, clock.1, clock.2, nanosecond)
     }
 
-    /// 時（0〜23）。
     pub fn hour(self) -> u8 {
         (self.nanos / (3600 * NANOS_PER_SECOND)) as u8
     }
 
-    /// 分（0〜59）。
     pub fn minute(self) -> u8 {
         (self.nanos / (60 * NANOS_PER_SECOND) % 60) as u8
     }
 
-    /// 秒（0〜59）。
     pub fn second(self) -> u8 {
         (self.nanos / NANOS_PER_SECOND % 60) as u8
     }
 
-    /// 秒より細かい部分（0〜999999999）。
     pub fn nanosecond(self) -> u32 {
         (self.nanos % NANOS_PER_SECOND) as u32
     }
 
-    /// 0 時からの長さ。
     pub fn since_midnight(self) -> Duration {
         Duration(self.nanos)
     }
@@ -122,22 +112,16 @@ impl fmt::Display for TimeOfDay {
     }
 }
 
-/// 時刻（仕様の核の型 `datetime`）。時の一点と、書くときの時刻帯（UTC からのずれ）。文字列の形は RFC 3339。
-///
-/// 比べるのは、時の一点と、ずれの両方: 同じ一点でも、ずれが違えば、等しくない（JSON に書いた形が、違う）。
-/// 一点だけを比べるなら、[`DateTime::unix_seconds`] と [`DateTime::nanosecond`]。
+/// 時刻と UTC オフセット（RFC 3339）。同値比較はオフセットの違いも区別する（JSON 表現が異なるため）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct DateTime {
-    // 1970-01-01T00:00:00Z からの秒と、秒より細かい部分
     seconds: i64,
     nanos: u32,
-    // UTC からのずれ（分）
     offset: i16,
 }
 
 impl DateTime {
-    /// 1970-01-01T00:00:00Z からの秒・ナノ秒（0〜999999999）と、UTC からのずれ（分。-1439〜1439）の時刻。
-    /// 範囲の外か、その時刻帯での年が 0〜9999 でなければ `None`。
+    /// Unix 秒・ナノ秒・UTC オフセット（分、-1439〜1439）から構築する。ローカル年が 0〜9999 外なら `None`。
     pub fn from_unix(seconds: i64, nanosecond: u32, offset_minutes: i16) -> Option<DateTime> {
         if i64::from(nanosecond) >= NANOS_PER_SECOND || !(-1439..=1439).contains(&offset_minutes) {
             return None;
@@ -154,7 +138,7 @@ impl DateTime {
         })
     }
 
-    /// 今の時刻（UTC）。
+    /// 現在時刻（UTC）。
     pub fn now() -> DateTime {
         let since = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -166,8 +150,7 @@ impl DateTime {
         }
     }
 
-    /// RFC 3339 の文字列（`2026-11-21T09:30:00Z`、`2026-11-21T18:30:00.5+09:00`）を読む。小数部は、0 桁から 9 桁。
-    /// 時刻帯は、`Z` か `±hh:mm` だけ（小文字の `t`、`z`、秒の `60` は、読まない）。
+    /// RFC 3339 文字列を読む（小数部 0〜9 桁。小文字の `t`/`z` と閏秒 `60` は不可）。
     pub fn parse(s: &str) -> Option<DateTime> {
         let b = s.as_bytes();
         if b.len() < 20 || b[10] != b'T' {
@@ -206,22 +189,18 @@ impl DateTime {
         })
     }
 
-    /// 1970-01-01T00:00:00Z からの秒。
     pub fn unix_seconds(self) -> i64 {
         self.seconds
     }
 
-    /// 秒より細かい部分（0〜999999999）。
     pub fn nanosecond(self) -> u32 {
         self.nanos
     }
 
-    /// UTC からのずれ（分）。
     pub fn offset_minutes(self) -> i16 {
         self.offset
     }
 
-    /// その時刻帯での日付。
     pub fn date(self) -> Date {
         let (year, month, day) = civil_from_days(self.local().div_euclid(SECONDS_PER_DAY));
         Date {
@@ -231,7 +210,6 @@ impl DateTime {
         }
     }
 
-    /// その時刻帯での、一日の中の時刻。
     pub fn time_of_day(self) -> TimeOfDay {
         TimeOfDay {
             nanos: self.local().rem_euclid(SECONDS_PER_DAY) * NANOS_PER_SECOND + i64::from(self.nanos),
@@ -254,7 +232,6 @@ impl fmt::Display for DateTime {
     }
 }
 
-// 数字だけの並びを、数として読む。
 fn digits(b: &[u8]) -> Option<u32> {
     if b.is_empty() || !b.iter().all(u8::is_ascii_digit) {
         return None;
@@ -262,7 +239,6 @@ fn digits(b: &[u8]) -> Option<u32> {
     Some(b.iter().fold(0, |n, c| n * 10 + u32::from(c - b'0')))
 }
 
-// `hh:mm:ss` を読む（範囲は、見ない）。
 fn clock(b: &[u8]) -> Option<(u8, u8, u8)> {
     if b.len() != 8 || b[2] != b':' || b[5] != b':' {
         return None;
@@ -270,7 +246,6 @@ fn clock(b: &[u8]) -> Option<(u8, u8, u8)> {
     Some((digits(&b[0..2])? as u8, digits(&b[3..5])? as u8, digits(&b[6..8])? as u8))
 }
 
-// 小数部（空か、`.` と 1〜9 桁の数字）を、ナノ秒として読む。
 fn fraction(b: &[u8]) -> Option<u32> {
     match b {
         [] => Some(0),
@@ -279,7 +254,6 @@ fn fraction(b: &[u8]) -> Option<u32> {
     }
 }
 
-// 小数部を、末尾の 0 を除いて書く。0 なら、書かない。
 fn write_fraction(f: &mut fmt::Formatter<'_>, nanosecond: u32) -> fmt::Result {
     if nanosecond == 0 {
         return Ok(());
@@ -297,7 +271,6 @@ fn days_in_month(year: i32, month: u8) -> u8 {
     }
 }
 
-// 1970-01-01 からの日数（グレゴリオ暦を、過去にも延ばしたもの）。
 fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
     let year = if month <= 2 { year - 1 } else { year };
     let era = year.div_euclid(400);
@@ -307,7 +280,6 @@ fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
     era * 146_097 + day_of_era - 719_468
 }
 
-// days_from_civil の逆。
 fn civil_from_days(days: i64) -> (i64, i64, i64) {
     let days = days + 719_468;
     let era = days.div_euclid(146_097);

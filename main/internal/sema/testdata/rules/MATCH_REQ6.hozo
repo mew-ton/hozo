@@ -1,4 +1,4 @@
-// MATCH_REQ6: subject の型が Classify.subject に渡せない（main/docs/check.md「classify / match」）
+// MATCH_REQ6: subject の型が Classify.subject に渡せない（main/spec/check.hozo「classify / match」）
 namespace a {
   model M { id: string; }
   model N { name: string; }

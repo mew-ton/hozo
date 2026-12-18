@@ -15,37 +15,20 @@ jobs:
         with:
           go-version-file: main/go.mod
           cache-dependency-path: "**/go.sum"
-      # Rust の道具（cargo、rustfmt、clippy）は、ランナーに入っているものを使う（docs/testing.md「CI」）。版を、ログに残す
+      # ランナー既定の Rust ツールチェーン版をログに残す
       - run: cargo --version && cargo fmt --version && cargo clippy --version
-      # カバレッジの道具（docs/testing.md「CI」の「Rust のクレート」。決定 REPO_ADR164）: 基底 rust のテストが、cargo llvm-cov の LCOV を読む
+      # rust 基底テストのカバレッジ検証用
       - run: rustup component add llvm-tools-preview && cargo install cargo-llvm-cov --version 0.9.4 --locked && cargo llvm-cov --version
-      # Go のモジュールごとに回す（Makefile の MODULES。docs/packages.md「モジュール」）。GOWORK=off: モジュールが、自分の go.mod だけで
-      # ビルドできることを、確かめる。make vet と make test は、Rust のクレート（Makefile の CRATES）も回す
+      # apps/* の WASM ビルド確認用
+      - run: rustup target add wasm32-unknown-unknown
+      # Go 各モジュールは go.mod 単体ビルド検証のため GOWORK=off（make 内で Rust クレートも検証）
       - run: make build
       - run: make vet
       - run: make test
-      # 生成物の一致（docs/testing.md「生成物の一致」）: docs/packages.md「生成するもの」の表を生成し直して差分がないこと。
-      # make generate は、モジュールごとの go generate（IR の JSON スキーマ plugins/language/schema/ir.schema.json と、TextMate の文法
-      # editors/vscode/syntaxes）と、自己生成（docs/packages.md「自己生成の手順」）
+      # IR スキーマおよび自己生成物の一致確認
       - run: make generate
       - run: git diff --exit-code
-  node:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: editors/vscode
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: editors/vscode/package-lock.json
-      - run: npm ci
-      - run: npm run build
-      # TextMate の文法で実物の .hozo を字句に分け、scope を確かめる（editors/vscode/docs/editors.md「TextMate の文法」）
-      - run: npm test
-  # 秘密の検出（docs/testing.md「CI」）: リポジトリのすべてのファイルを SecretLint で調べる。版は tools/secretlint の package-lock.json
+  # 全ファイルの SecretLint 検査
   secretlint:
     runs-on: ubuntu-latest
     steps:

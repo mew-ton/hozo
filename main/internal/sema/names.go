@@ -9,18 +9,15 @@ import (
 	syntoken "github.com/mew-ton/hozo/main/internal/syntax/token"
 )
 
-// typeName は、宣言の名前が、型の位置の名前か。そうでなければ、実行・適用されるものの名前（二つの組の持ち主は、
-// main/spec/diagnostics/rule.hozo の Rule.RES_REQ11）。
+// typeName は型の位置に現れる宣言種別か（RES_REQ11 の名前空間分離に対応）。
 func (k declKind) typeName() bool {
 	return k == kindModel || k == kindScalar || k == kindException || k == kindUnion || k == kindClassify
 }
 
-// checkName は NAME_REQ1（main/docs/check.md「名前空間」。warning）: model / scalar / exception / union / classify の名前は
-// 先頭が大文字、state / op / effect / read / decorator は先頭が小文字。`_` で始まる名前も警告。語彙は対象外。
+// checkName は組み込み型名衝突（RES_REQ7）と命名規約（NAME_REQ1、語彙は対象外）を検査する。
 func (a *analyzer) checkName(s *symbol) {
 	upper := s.kind.typeName()
-	// RES_REQ7（main/docs/resolve.md「名前空間の併合と重複」）: 核の型と形の名前は、型と分類の宣言の名前にできない。
-	// 型の位置と match の by の位置は、この名前を、解決せずに読む（main/docs/grammar.md「型」）ので、宣言しても、名前だけでは指せない
+	// 型の位置と match by では組み込み型名を名前解決せず読むため宣言を禁じる（RES_REQ7）。
 	if upper && syntoken.IsTypeName(s.name) {
 		a.errorf("RES_REQ7", s.nameSpan, "%s の名前に %s は使えない（はじめから宣言されている、型の名前。型の位置では、いつも、その型として読む）", s.kind, s.name)
 	}
@@ -30,7 +27,6 @@ func (a *analyzer) checkName(s *symbol) {
 	a.checkCase(s.name, s.nameSpan, upper, s.kind.String())
 }
 
-// checkCaseName は NAME_REQ1 の classify のケース名（先頭が大文字）。
 func (a *analyzer) checkCaseName(s *symbol, name ast.Ident) {
 	if s.vocab {
 		return

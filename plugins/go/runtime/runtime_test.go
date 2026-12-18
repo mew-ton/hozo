@@ -154,7 +154,7 @@ func mismatchOf(f func()) (recovered any) {
 }
 
 // MustNarrow と MustNarrowTo は、確かめが真なら、何もせず、偽なら、*PredicateMismatchError で panic する（plugins/go/spec/go.hozo の
-// Requirement.GO_REQ8 の「絞り込んだ値」の「述語が、宣言と食い違うケースを返したとき」。決定 GO_ADR92）
+// Requirement.GO_REQ8 の「絞り込んだ値」の「述語が、宣言と食い違うケースを返したとき」。決定 GO_ADR23）
 func TestMustNarrow(t *testing.T) {
 	type title struct{ Title string }
 	type problem struct{ Reason string }

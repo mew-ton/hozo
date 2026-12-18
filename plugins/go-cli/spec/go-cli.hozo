@@ -1,10 +1,8 @@
-// go-cli 自身の要求（決定 REPO_ADR118、GOCLI_ADR4、CLI_ADR1、CLI_ADR2）。名前空間 hozo.gocli。**持ち主は、このファイル**: go-cli が生成する CLI の骨組みの
-// Go での形と、go-cli が断る仕様は、ここのケースの説明が言う。生成した CLI の、言語に依らない振る舞い（引数の解釈、終了コード、表示、使い方）は、
-// 語彙 cli の約束で、持ち主は plugins/cli/spec/cli.hozo の分類 cli.contracts.Run。語彙 cli の、言語に依らない使い方の決まり（反した仕様を断る）は、
-// 語彙のプラグイン cli の要求 plugins/cli/spec/requirements.hozo の hozo.cli.Requirement（決定 CLI_ADR2。go-cli がその診断を返さない理由は、
-// plugins/go-cli/docs/plugin-go-cli.md「この文書が決めること」）。
-// go-cli のほかのことの持ち主は、
-// plugins/go-cli/docs/plugin-go-cli.md「この文書が決めること」が並べる。
+// go-cli 自身の要求（決定 REPO_ADR118、GOCLI_ADR1）。名前空間 hozo.gocli。**持ち主は、このファイル**: go-cli が生成する CLI の骨組みの
+// Go での形と、go-cli が断る仕様（GOCLI_REQ12〜GOCLI_REQ14、GOCLI_REQ19）・warning（GOCLI_REQ20）は、ここのケースの説明が言う（マニフェストは plugins/go-cli/hozo-plugin.toml）。
+// 生成した CLI の言語に依らない振る舞いは語彙 cli の約束（plugins/cli/spec/cli.hozo の cli.contracts.Run）、言語に依らない使い方の検査は語彙のプラグイン cli（plugins/cli/spec/requirements.hozo。
+// 語彙プラグインが error を返した実行では emit が呼ばれないため go-cli は重複検査しない）。入力 model の GOCLI_REQ19 は複数サブコマンドで共有しても一度だけ返す。
+// 基底のオプション module がないときはファイルを返さず、GO_REQ22 も重ねて返さない（ほかの診断は返す）。生成器の不具合（View 欠落、go/format 不能）は異常終了（Crashed）。
 //
 // plugins/go-cli/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（plugins/go-cli/internal/spec/goclitest の
 // Requirements と RunRequirements）を作る: ここの hozo.gocli.Requirement と、語彙 cli の約束 cli.contracts.Run（設定の vocabularies で読む）の、
@@ -15,20 +13,20 @@
 /**
  * go-cli が、生成した CLI の骨組み（cli/cli.go）について、満たし続けること。
  *
- * 出すコードは、型に依らない（plugins/language/docs/requirements.md「出力を推論しない」）: コマンドごと、フィールドごと、例外ごとに出すコードは、
+ * 出すコードは、型に依らない（plugins/language/spec/plugin-requirements.hozo「出力を推論しない」）: コマンドごと、フィールドごと、例外ごとに出すコードは、
  * デコレータの引数だけから作り、どの型でも同じ形（同じ補助の呼び出し）にする。値を取らないフラグかどうか、文字列の読み方は、
  * 共通の補助が、実行時に決める（Requirement.GOCLI_REQ3（コマンドごとの関数））。値が与えられなかったときの扱い（誤りにする、決まった値を入れる）は、
  * デコレータ（@cli.required、@cli.default）が言う（plugins/cli/spec/cli.hozo の cli.contracts.Run.Arguments（引数の解釈））。型は、出力を変えない。
  * 型で仕様を断るのは、語彙のプラグイン cli（plugins/cli/spec/requirements.hozo）。
  *
- * N のパッケージと、その型とメソッドの名前と形は、plugins/go/golang（plugins/go/docs/packages.md「`plugins/go/golang`（外へ出す）」）で求める。基底の規則は、
- * ここに書き写さない（plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
+ * N のパッケージと、その型とメソッドの名前と形は、plugins/go/golangで求める。基底の規則は、
+ * ここに書き写さない（plugins/language/spec/plugin-protocol.hozo「相乗りが基底の形を知る方法」）。
  */
 namespace hozo.gocli {
   /**
    * 要求: 生成した CLI の骨組みの、Go での形（GOCLI_REQ1〜GOCLI_REQ5。言語に依らない振る舞いは、約束 cli.contracts.Run）と、Go にしかない、仕様を断る決まりと、
-   * warning で知らせる決まり（GOCLI_REQ12〜。書き方は plugins/language/docs/requirements.md「誤りは、要求に反した例外」）。GOCLI_REQ6〜GOCLI_REQ11 と
-   * GOCLI_REQ15〜GOCLI_REQ18 は、欠番（語彙のプラグイン cli の要求に移した。決定 CLI_ADR2）
+   * warning で知らせる決まり（GOCLI_REQ12〜。書き方は plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）。GOCLI_REQ6〜GOCLI_REQ11 と
+   * GOCLI_REQ15〜GOCLI_REQ18 は、欠番（語彙のプラグイン cli の要求に移した。決定 CLI_ADR1）
    */
   classify Requirement of never {
     /**
@@ -73,7 +71,7 @@ namespace hozo.gocli {
      * - 値を取らないフラグかどうかは、補助が、実行時に、読む先の Go の型が真偽値（か、そのポインタ）かどうかで見る。残りを受け取るかどうかは、
      *   補助が、実行時に、読む先がスライスかどうかで見る。
      * - 値の変換: int は strconv.ParseInt(v, 10, 64)、float は ParseFloat、boolean は ParseBool。scalar は、元の型で変換してから、
-     *   scalar の型にする（読む綴りを約束でそろえるか: 未決: #526）。
+     *   scalar の型にする（読む綴りを約束でそろえるか: 未決: #738）。
      * - 値が与えられず、@cli.required も @cli.default もないフィールドは、読む先に何も書かない（Go の零値のまま）。
      * - 解釈した入力の制約を確かめる。入力が Validate を持つかどうかで、出すコードを変えない: 入力を持つどのコマンドにも、同じ補助の
      *   呼び出しを出し、補助が、実行時に、入力が Validate() error を持つかを見る（持たなければ、確かめるものがない）。違反のメッセージは、
@@ -84,7 +82,7 @@ namespace hozo.gocli {
 
     /**
      * コマンドごとの関数: run<Op> と fail<Op> の中は、フィールドの型と、例外が引数を持つかどうかによらず、同じ形。細部のテキストは、
-     * go-cli の統合テストのゴールデンと、hozoc 自身の生成物（main/internal/gen/hozo/cli/cli/cli.go）が固定する（docs/testing.md「プラグインの統合テスト」
+     * go-cli の統合テストのゴールデンと、hozoc 自身の生成物（main/internal/gen/hozo/cli/cli/cli.go）が固定する（CONTRIBUTING.md「プラグインの統合テスト」
      * 「生成物の一致」）。
      *
      *     func runEmit(ctx context.Context, ops hozoc.Ops, p Presenter, prog string, args []string, env func(string) string, stdout, stderr io.Writer) int {
@@ -130,7 +128,7 @@ namespace hozo.gocli {
      * JSONPresenter（既定の表示）:
      *
      * - Present: result を json.MarshalIndent(result, "", "  ") で標準出力に。nil なら、何も出さない。値の JSON の形は、Go の型から encoding/json が決める
-     *   （cli.contracts.Run.Outcome が言う language.contracts.Base.JSON の形に合わせるのは、未決: #294）。
+     *   （cli.contracts.Run.Outcome が言う language.contracts.Base.JSON の形に合わせるのは、未決: #739）。
      * - PresentError: Name があれば {"error": "<Name>", "value": <Value>}（Value が nil なら value を省く）を、なければ
      *   {"error": "<Err.Error()>"} を標準エラーに。
      */
@@ -148,37 +146,37 @@ namespace hozo.gocli {
     GOCLI_REQ5;
 
     /**
-     * `@cli.command` の op の引数は、0 個か、model 一つ（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ1。決定 CLI_ADR2）。
+     * `@cli.command` の op の引数は、0 個か、model 一つ（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ1。決定 CLI_ADR1）。
      */
     @prd.retired
     GOCLI_REQ6;
 
     /**
-     * 入力の model のフィールドは、値の出どころを持ち、位置引数とフラグは、どちらか一つ（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ2。決定 CLI_ADR2）。
+     * 入力の model のフィールドは、値の出どころを持ち、位置引数とフラグは、どちらか一つ（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ2。決定 CLI_ADR1）。
      */
     @prd.retired
     GOCLI_REQ7;
 
     /**
-     * 入力の model のフィールドの型は、コマンドラインの文字列から読めるものだけ（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ3。決定 CLI_ADR2）。
+     * 入力の model のフィールドの型は、コマンドラインの文字列から読めるものだけ（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ3。決定 CLI_ADR1）。
      */
     @prd.retired
     GOCLI_REQ8;
 
     /**
-     * `array` の `@cli.arg` は、いちばん後ろの位置の一つだけ（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ4。決定 CLI_ADR2）。
+     * `array` の `@cli.arg` は、いちばん後ろの位置の一つだけ（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ4。決定 CLI_ADR1）。
      */
     @prd.retired
     GOCLI_REQ9;
 
     /**
-     * フラグの名前とコマンドの名前は、重ならない（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ5。決定 CLI_ADR2）。
+     * フラグの名前とコマンドの名前は、重ならない（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ5。決定 CLI_ADR1）。
      */
     @prd.retired
     GOCLI_REQ10;
 
     /**
-     * `@cli.command` の付いた op は、`export` を持つ（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ6。決定 CLI_ADR2）。
+     * `@cli.command` の付いた op は、`export` を持つ（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ6。決定 CLI_ADR1）。
      */
     @prd.retired
     GOCLI_REQ11;
@@ -202,7 +200,7 @@ namespace hozo.gocli {
      * `Validate` を持つ、別の名前空間の入力の model を使うなら、その型の置き場の単位は、go-valid を並べている。
      *
      * 入力の model（plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ1（コマンドの op の引数））が、別の名前空間 M のもので、`Validate` を持つ型（`govalid.HasValidate`。plugins/go-valid/spec/go-valid.hozo の
-     * `Requirement.GOVALID_REQ1`（Validate を持つ型））なのに、M の型の置き場（`main/docs/config.md`「型の置き場」）の単位が、`transpilers` に
+     * `Requirement.GOVALID_REQ1`（Validate を持つ型））なのに、M の型の置き場（`main/spec/config.hozo`「型の置き場」）の単位が、`transpilers` に
      * `go-valid` を並べていない仕様は、断る: `Validate` のメソッドが出ないので、入力が、確かめられないまま op に渡る（`cli.go` は、どの入力
      * にも同じ補助を呼び、補助は、入力が `Validate` を持つかを実行時に見るので、コンパイルはできてしまう。`Requirement.GOCLI_REQ2`
      * （引数の解釈の、Go での書き方））。確かめ方は、go-valid と同じ `govalid.Unlisted`。N の model は、自分の単位が `go-valid` を並べている（CFG_REQ12）。
@@ -211,25 +209,25 @@ namespace hozo.gocli {
     GOCLI_REQ14;
 
     /**
-     * `@cli.arg` の位置は、1 から、重なりも抜けもなく続く（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ7。決定 CLI_ADR2）。
+     * `@cli.arg` の位置は、1 から、重なりも抜けもなく続く（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ7。決定 CLI_ADR1）。
      */
     @prd.retired
     GOCLI_REQ15;
 
     /**
-     * `@cli.required` と `@cli.default` は、省略可能でないフィールドにだけ付く（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ8。決定 CLI_ADR2）。
+     * `@cli.required` と `@cli.default` は、省略可能でないフィールドにだけ付く（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ8。決定 CLI_ADR1）。
      */
     @prd.retired
     GOCLI_REQ16;
 
     /**
-     * 一つのフィールドに付く、`@cli.required` と `@cli.default` は、どちらか一つ（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ9。決定 CLI_ADR2）。
+     * 一つのフィールドに付く、`@cli.required` と `@cli.default` は、どちらか一つ（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ9。決定 CLI_ADR1）。
      */
     @prd.retired
     GOCLI_REQ17;
 
     /**
-     * `@cli.default` のリテラルは、フィールドの型に渡せる（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ10。決定 CLI_ADR2）。
+     * `@cli.default` のリテラルは、フィールドの型に渡せる（欠番。語彙のプラグイン cli に移した: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ10。決定 CLI_ADR1）。
      */
     @prd.retired
     GOCLI_REQ18;
@@ -238,7 +236,7 @@ namespace hozo.gocli {
      * `@cli.default` の値は、フィールドの制約（`@valid.*`。フィールドに付いたものと、型の scalar に付いたもの）に合う。
      *
      * 合わない仕様は、断る: そのフィールドを与えない呼び出しが、いつも誤りになる。生成するときに確かめる。確かめ方の持ち主は
-     * `plugins/valid/docs/plugin-valid.md`「値一つを確かめる」。
+     * `plugins/valid/spec/requirements.hozo`。
      */
     GOCLI_REQ19;
 
@@ -252,30 +250,30 @@ namespace hozo.gocli {
     GOCLI_REQ20;
   }
 
-  // ---- 仕様を断るときと、warning で知らせるときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/docs/requirements.md「誤りは、要求に反した例外」。
+  // ---- 仕様を断るときと、warning で知らせるときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** 位置なし */
-  @prd.ref(Requirement.GOCLI_REQ12)
+  @prd.satisfies(Requirement.GOCLI_REQ12)
   @error(Requirement.GOCLI_REQ12)
   exception DirectoryOverlap;
 
   /** 位置なし */
-  @prd.ref(Requirement.GOCLI_REQ13)
+  @prd.satisfies(Requirement.GOCLI_REQ13)
   @error(Requirement.GOCLI_REQ13)
   exception UnknownOption;
 
   /** メッセージに、go-valid を並べていない単位（何番目の `[[emit]]` か）を示す。位置は op */
-  @prd.ref(Requirement.GOCLI_REQ14)
+  @prd.satisfies(Requirement.GOCLI_REQ14)
   @error(Requirement.GOCLI_REQ14)
   exception InputValidateHomeWithoutGoValid;
 
   /** メッセージに、フィールドの名前と、合わなかった制約を示す。位置は model */
-  @prd.ref(Requirement.GOCLI_REQ19)
+  @prd.satisfies(Requirement.GOCLI_REQ19)
   @error(Requirement.GOCLI_REQ19)
   exception DefaultViolatesConstraint;
 
   /** 位置は、名前空間 N */
-  @prd.ref(Requirement.GOCLI_REQ20)
+  @prd.satisfies(Requirement.GOCLI_REQ20)
   @error(Requirement.GOCLI_REQ20, error.Severity.Warning)
   exception NoCommands;
 }

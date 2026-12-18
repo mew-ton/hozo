@@ -12,15 +12,13 @@ import (
 	"github.com/mew-ton/hozo/plugins/rust/rustlang"
 )
 
-// 診断のコード（plugins/rust-cli/spec/rust-cli.hozo の、デコレータ error の付いた例外が指す要求）。warning のコードは、応答の warnings の
-// 要素の code で返す。
+// 診断コード（RUSTCLI_REQ7 / RUSTCLI_REQ9、warning は RUSTCLI_REQ8）。
 const (
 	codeOption     = "RUSTCLI_REQ7" // [emit.options.rust-cli] に、知らないキーがある
 	codeNoCommands = "RUSTCLI_REQ8" // warning: N の単位の対象に、@cli.command の付いた op が一つもない
 	codeExitCode   = "RUSTCLI_REQ9" // コマンドが投げうる例外の @cli.exitCode の値が、i32 に入らない
 )
 
-// 読む語彙（plugins/cli/spec/cli.hozo。plugins/rust-cli/hozo-plugin.toml の interprets）。
 const (
 	cliCommand  = "cli.command"
 	cliArg      = "cli.arg"
@@ -31,19 +29,17 @@ const (
 	cliExitCode = "cli.exitCode"
 )
 
-// defaultExitCode は、@cli.exitCode のない例外の終了コード（plugins/cli/spec/cli.hozo の cli.contracts.Run.Outcome）。
+// defaultExitCode は @cli.exitCode 未指定例外の終了コード。
 const defaultExitCode = 70
 
-// Output は、一つの出力 (U, N) についての応答の中身。Errors が一つでもあれば、Files も Warnings も空。
+// Output は出力 (U, N) の生成結果（Errors 非空時は Files / Warnings とも空）。
 type Output struct {
 	Files    []plugin.File
 	Warnings []plugin.Warning
 	Errors   []plugin.Diagnostic
 }
 
-// Emit は、要求の View の出力 (U, N) の rust_cli.rs を作る（Requirement.RUSTCLI_REQ1）。読むのは、要求だけ（ファイルも、環境変数も、読まない）。
-// 診断があれば、ファイルも warning も返さない。出力の置き場を求められなければ（基底が RUST_REQ17、RUST_REQ20 で断る設定）、ファイルを返さず、
-// 置き場によらない診断と warning だけを返す。戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、語彙 cli の検査を通っていない）。
+// Emit は出力 (U, N) の rust_cli.rs を生成する（配置エラー時はファイルなしで診断・warning のみ返す: RUSTCLI_REQ1）。
 func Emit(req *sdk.TranspileRequest) (Output, error) {
 	view := req.View
 	if view == nil || view.Program.Namespace(view.Viewer) == nil {
@@ -55,7 +51,7 @@ func Emit(req *sdk.TranspileRequest) (Output, error) {
 	}
 	g := &generator{view: view, p: &view.Program}
 
-	// RUSTCLI_REQ7: オプションはない
+	// RUSTCLI_REQ7: オプションは未定義
 	var none struct{}
 	unknown, err := sdk.Options(req, &none)
 	if err != nil {
@@ -66,7 +62,7 @@ func Emit(req *sdk.TranspileRequest) (Output, error) {
 			int(view.Config.Index), TranspilerName, key, TranspilerName)
 	}
 
-	// 置き場。求められなければ、基底が RUST_REQ17、RUST_REQ20 を返すので、重ねて返さない
+	// 配置エラーは基底が RUST_REQ17 / RUST_REQ20 を返すため重ね報告しない
 	layout, layoutErr := rustlang.LayoutOf(view)
 	if layoutErr != nil {
 		if len(rustlang.Errors(layoutErr)) == 0 {
@@ -99,7 +95,6 @@ func Emit(req *sdk.TranspileRequest) (Output, error) {
 	return out, nil
 }
 
-// generator は一つの出力 (U, N) の rust_cli.rs を作る状態。
 type generator struct {
 	view  *ir.View
 	p     *ir.Program
@@ -122,7 +117,6 @@ func (g *generator) errorf(code, at, format string, args ...any) {
 	g.errs = append(g.errs, d)
 }
 
-// command は、コマンド一つ: @cli.command の付いた op。
 type command struct {
 	name    string // @cli.command の name
 	op      *ir.Op
@@ -133,14 +127,12 @@ type command struct {
 	thrown  []exception
 }
 
-// model は、入力の model。
 type model struct {
 	fqn    string
 	fields []field // フィールドの順
 }
 
-// field は、入力の model のフィールド一つについて、rust_cli.rs に書くもの: 名前と、説明と、cli のデコレータごとの一行。
-// フィールドの型は、ここに持たない: 出すコードは、デコレータの引数だけから作る（plugins/language/docs/requirements.md「出力を推論しない」）。
+// field は入力フィールドの生成情報（型ごとの解釈はランタイム補助に委ね、デコレータ引数のみ保持する）。
 type field struct {
 	name     string // 仕様の名前
 	ident    string // 基底の構造体のフィールドの名前
@@ -149,14 +141,12 @@ type field struct {
 	lines    []string // デコレータを書いた順の、`line.<method>(f<n>…)` の、f<n> の後ろ（`, "count")` など）とメソッドの名前
 }
 
-// exception は、op が投げうる例外一つ（Signature.exceptions の順）。
 type exception struct {
 	fqn      string
 	exitCode int64
 }
 
-// commands は、対象の op（@cli.command の付いた、単位の対象の op。宣言順）を、コマンドにする。op と入力の model は、語彙のプラグイン cli の
-// 決まり（plugins/cli/spec/requirements.hozo の CLI_REQ*）を通っている。通っていなければ、error（Requirement の説明）。
+// commands は対象 op をコマンド一覧に変換する（cli 語彙検査未通過時は error）。
 func (g *generator) commands(targets []string) ([]command, error) {
 	var commands []command
 	for _, fqn := range targets {
@@ -192,7 +182,7 @@ func (g *generator) commands(targets []string) ([]command, error) {
 			if app := application(ex.Decorators, cliExitCode); app != nil {
 				if code, ok := intArg(app, "code"); ok {
 					e.exitCode = code
-					// RUSTCLI_REQ9: 終了コードは、Rust の i32 で返す
+					// RUSTCLI_REQ9: 終了コードは Rust の i32 範囲内
 					if code < math.MinInt32 || code > math.MaxInt32 {
 						g.errorf(codeExitCode, ex.Name, "例外 %s の @cli.exitCode の値 %d は、i32 に入らない（%d から %d。終了コードは、Rust の i32 で返す）",
 							ex.Name, code, math.MinInt32, math.MaxInt32)
@@ -206,8 +196,7 @@ func (g *generator) commands(targets []string) ([]command, error) {
 	return commands, nil
 }
 
-// typeName は、行に書く、フィールドの宣言の型 t の名前（Requirement.RUSTCLI_REQ3 の「行」）: `?` と `[]` を外した型が、核の型なら、その名前、
-// 宣言への参照なら、その宣言の名前（名前空間を付けない）。
+// typeName は使い方表示用の型名（`?` と `[]` を外した核型名または宣言名）を返す（RUSTCLI_REQ3）。
 func typeName(t ir.Type) string {
 	for {
 		switch x := t.(type) {
@@ -223,7 +212,6 @@ func typeName(t ir.Type) string {
 	}
 }
 
-// model は、op の引数の型 t（入力の model への参照）の、フィールドごとの行。
 func (g *generator) model(op *ir.Op, t ir.Type) (*model, error) {
 	var decl *ir.Model
 	if r, isRef := t.(ir.RefType); isRef {
@@ -267,7 +255,6 @@ func (g *generator) model(op *ir.Op, t ir.Type) (*model, error) {
 	return m, nil
 }
 
-// application は、apps のうち、デコレータ decorator（FQN）の適用。なければ nil。名前付きデコレータは展開済み。
 func application(apps []ir.Application, decorator string) *ir.Application {
 	for i := range apps {
 		if apps[i].Decorator == decorator {
@@ -277,7 +264,6 @@ func application(apps []ir.Application, decorator string) *ir.Application {
 	return nil
 }
 
-// literalArg は、適用 app の引数 param のリテラル。なければ nil。
 func literalArg(app *ir.Application, param string) ir.Literal {
 	for _, a := range app.Args {
 		if a.Param == param {
@@ -289,20 +275,16 @@ func literalArg(app *ir.Application, param string) ir.Literal {
 	return nil
 }
 
-// stringArg は、適用 app の引数 param の文字列のリテラル。
 func stringArg(app *ir.Application, param string) (string, bool) {
 	s, ok := literalArg(app, param).(ir.StringLiteral)
 	return s.Value, ok
 }
 
-// intArg は、適用 app の引数 param の整数のリテラル。
 func intArg(app *ir.Application, param string) (int64, bool) {
 	n, ok := literalArg(app, param).(ir.IntLiteral)
 	return n.Value, ok
 }
 
-// nameArg は、名前を取るデコレータ（@cli.flag、@cli.env）の適用 app の名前: 引数 name。省いていれば、フィールドの名前
-// （plugins/cli/spec/cli.hozo）。
 func nameArg(app *ir.Application, fieldName string) string {
 	if name, ok := stringArg(app, "name"); ok {
 		return name
@@ -310,8 +292,7 @@ func nameArg(app *ir.Application, fieldName string) string {
 	return fieldName
 }
 
-// defaultText は、@cli.default のリテラル l を文字列にしたもの（Requirement.RUSTCLI_REQ3 の「補う値の文字列」）: 文字列はそのまま、整数は十進、
-// 小数は strconv.FormatFloat(v, 'g', -1, 64)、真偽は true か false。
+// defaultText は @cli.default のリテラルをランタイムへ渡す文字列にする（RUSTCLI_REQ3）。
 func defaultText(l ir.Literal) string {
 	switch x := l.(type) {
 	case ir.StringLiteral:
@@ -326,7 +307,6 @@ func defaultText(l ir.Literal) string {
 	return ""
 }
 
-// oneLine は、summary を使い方の一行にする: 改行と連続する空白を一つの空白にし、末尾の句点を落とす。
 func oneLine(s string) string {
 	s = strings.Join(strings.Fields(s), " ")
 	s = strings.TrimSuffix(s, "。")

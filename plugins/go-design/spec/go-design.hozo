@@ -1,5 +1,6 @@
-// go-design 自身の要求（決定 REPO_ADR118、GODESIGN_ADR10）。名前空間 hozo.godesign。**持ち主は、このファイル**: go-design が出す、テストを受け取る口の
-// 形と振る舞いは、ここのケースの説明が言う。go-design のほかのことの持ち主は、plugins/go-design/docs/plugin-go-design.md「この文書が決めること」が並べる。
+// go-design 自身の要求（決定 REPO_ADR118、GODESIGN_ADR1）。名前空間 hozo.godesign。**持ち主は、このファイル**: go-design が出すテスト受け取り口の
+// 形と振る舞い、仕様を断る決まり（GODESIGN_REQ6〜GODESIGN_REQ12）、warning（GODESIGN_REQ13、GODESIGN_REQ14）は、ここのケースの説明が言う（マニフェストは plugins/go-design/hozo-plugin.toml）。
+// 基底のオプション module がないときはファイルを返さず、GO_REQ22 も重ねて返さず、GODESIGN_REQ12 は確かめない（ほかの診断と warning は返す）。生成器の不具合（View 欠落、go/format 不能）は異常終了（Crashed）。
 //
 // plugins/go-design/hozo.toml の単位が、go-design 自身で、要求ごとの、テストの入れ物の口（plugins/go-design/internal/spec/godesigntest の
 // Requirements と RunRequirements）を作る。満たすのは、go-design の単体テスト（plugins/go-design/internal/godesign/requirements_test.go）。
@@ -9,12 +10,12 @@
 /**
  * go-design が、出した口（テストのパッケージの design.go）について、満たし続けること。
  *
- * go-design は、設計の図の語彙（plugins/design/spec/prd.hozo「設計の図の語彙」）のうち、prd.business.flow、prd.usecase.of、prd.ref を読んで、テストを
+ * go-design は、設計の図の語彙（plugins/design/spec/prd.hozo「設計の図の語彙」）のうち、prd.business.flow、prd.usecase.of、prd.satisfies を読んで、テストを
  * 受け取る口を出す: フローごとの E2E テストを受け取る口（Requirement.GODESIGN_REQ3（E2E テストの口））と、要求ごとの、テストの入れ物を受け取る口
- * （Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。言語によらない決まり（何を担保するか、誰が何を書くか）の持ち主は docs/test-conventions.md
+ * （Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。言語によらない決まり（何を担保するか、誰が何を書くか）の持ち主は plugins/language/spec/test-conventions.hozo
  * 「E2E テスト」「要求のテスト」で、口を出すトランスパイラが言語に依らず守ることの持ち主は、語彙 prd の約束（plugins/design/spec/prd.hozo）: 要求の
- * テストの入れ物（どのケースが要求か、指している設計、二つの warning）は prd.contracts.RequirementTests（決定 DESIGN_ADR42）、フローの E2E テスト
- * （どの op がフローか、口の振る舞い、フローを断る条件）は prd.contracts.FlowTests（決定 DESIGN_ADR43）。ここは、その Go の形。期待する出力の実物は、サンプル tests/samples/shop-server/ の
+ * テストの入れ物（どのケースが要求か、指している設計、二つの warning）は prd.contracts.RequirementTests（決定 DESIGN_ADR7）、フローの E2E テスト
+ * （どの op がフローか、口の振る舞い、フローを断る条件）は prd.contracts.FlowTests（決定 DESIGN_ADR7）。ここは、その Go の形。期待する出力の実物は、サンプル tests/samples/shop-server/ の
  * gen/flows/flowstest/design.go。
  *
  * 出すのは、口と、それを走らせる関数だけ。フローの配線のコードは、基底が作る（フローの op は、ふつうの配線の op）。テストの中身
@@ -24,7 +25,7 @@
 namespace hozo.godesign {
   /**
    * 要求: 出した口の形と振る舞い（GODESIGN_REQ1〜GODESIGN_REQ5）と、仕様を断る決まりと、warning で知らせる決まり（GODESIGN_REQ6〜。書き方は
-   * plugins/language/docs/requirements.md「誤りは、要求に反した例外」）。断る決まりは、どれも、書いたものの整合の検査で、出力を、黙って
+   * plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）。断る決まりは、どれも、書いたものの整合の検査で、出力を、黙って
    * 変えない。
    */
   classify Requirement of never {
@@ -41,7 +42,7 @@ namespace hozo.godesign {
      * - フローの名前空間は、テスト用の単位だけの対象にする（plugins/design/spec/prd.hozo「担い手の種類と、フローの名前空間」）。go-design を並べる単位が、その
      *   テスト用の単位。
      *
-     * 決めた決定: GODESIGN_ADR5、DESIGN_ADR43。
+     * 決めた決定: GODESIGN_ADR5、DESIGN_ADR7。
      */
     GODESIGN_REQ1;
     /**
@@ -63,16 +64,16 @@ namespace hozo.godesign {
      *   パッケージは、いつも、名前を書いて import する）。import の名前に使わないのは、このファイルの関数の本体が、決まった名前で使う
      *   識別子: t、c、k、ops、ctx、got、err。
      * - 失敗の文面（t.Fatalf）は、英語で書く（基底と同じ）。
-     * - 出すコードは、宣言だけから作る（plugins/language/docs/requirements.md「出力を推論しない」）: フローの op の引数と戻り値の型、名前、説明。要求の
-     *   ケースの名前と説明、prd.ref の引数。型で、形を変えるのは、フローが値を返すかどうかだけ。
+     * - 出すコードは、宣言だけから作る（plugins/language/spec/plugin-requirements.hozo「出力を推論しない」）: フローの op の引数と戻り値の型、名前、説明。要求の
+     *   ケースの名前と説明、prd.satisfies の引数。型で、形を変えるのは、フローが値を返すかどうかだけ。
      * - 継ぎ目は宣言しない。基底の出力（配線、Ops、New）は、変えない。
      *
-     * 決めた決定: GODESIGN_ADR2。
+     * 決めた決定: GODESIGN_ADR1。
      */
     GODESIGN_REQ2;
     /**
      * E2E テストの口: prd.business.flow の付いた op（フロー）ごとに、E2E テストのケースを一つ受け取る口と、それを走らせる関数を出す。
-     * Hozo が担保するのは、フローごとに、ケースが用意されていて、通っていること（確かめる所は docs/test-conventions.md
+     * Hozo が担保するのは、フローごとに、ケースが用意されていて、通っていること（確かめる所は plugins/language/spec/test-conventions.hozo
      * 「担保すること」）。
      *
      * 出すのは、フローごとの構造体 <Op>FlowCase、フローごとにメソッド一つ（宣言順）を持つインターフェース FlowCases、関数
@@ -91,15 +92,15 @@ namespace hozo.godesign {
      *   Requirement.GOHTTP_REQ4（インテグレーションテストの口））が、確かめる。
      * - Then（nil なら、呼ばない）は、値を返すフローなら func(t *testing.T, got <結果の型>)、返さないフローなら func(t *testing.T)。
      * - RunFlows の引数は、t、ops（N の入口の Ops。New の戻り値）、c（FlowCases）。ops を、どう組み立てるか（操作の op の名前空間と、機能入口の
-     *   名前空間を、どうつなぐか）は、人が書く（HTTP の層を通して走らせる道: 未決: #351）。
+     *   名前空間を、どうつなぐか）は、人が書く（HTTP の層を通して走らせる道: 未決: #742）。
      * - ケースを取り出すメソッド（c.SignInAndOrder()）は、そのテストの中で、呼ぶ。
      *
-     * 決めた決定: DESIGN_ADR16、GODESIGN_ADR1、GODESIGN_ADR3、GODESIGN_ADR4、GODESIGN_ADR6、GODESIGN_ADR8、DESIGN_ADR43。
+     * 決めた決定: DESIGN_ADR1、GODESIGN_ADR1、GODESIGN_ADR5、DESIGN_ADR7。
      */
     GODESIGN_REQ3;
     /**
      * 要求の、テストの入れ物の口: 要求ごとに、テストの入れ物を一つ受け取る口と、それを走らせる関数を出す。Hozo が担保するのは、要求を
-     * 足したら、入れ物が要ることと、その中のテストが、通っていること（確かめる所は docs/test-conventions.md「担保すること」）。
+     * 足したら、入れ物が要ることと、その中のテストが、通っていること（確かめる所は plugins/language/spec/test-conventions.hozo「担保すること」）。
      *
      * 要求の分類:
      *
@@ -118,14 +119,14 @@ namespace hozo.godesign {
      *   design.go の行ではないので、包まなければ、テストの対応表（Requirement.GODESIGN_REQ2（出力））が、要求ごとの行を指せない。
      * - メソッドの名前は、ケースの名前の、先頭を大文字にしたもの（PRD_001、prd1 → Prd1）。並びは、約束 prd.contracts.RequirementTests.Selection の
      *   口の並び。印 prd.retired の付いたケースは、メソッドを持たない（同じ約束のケース）。
-     * - Requirements のコメントの括弧の中は、requirements の分類の FQN を、書いた順に「、」でつないだもの（未決: #552）。
+     * - Requirements のコメントの括弧の中は、requirements の分類の FQN を、書いた順に「、」でつないだもの（未決: #739）。
      * - メソッドのコメントの一行目は、`// <メソッド名> は、要求 <要求の名前>: <説明>`（説明が二行以上なら、二行目から先は、行ごとに `// ` を
      *   付けて続ける）。説明がなければ、`// <メソッド名> は、要求 <要求の名前>。`。その後ろに、指している設計の一行（Requirement.GODESIGN_REQ5（指している設計））。
      * - RunRequirements の引数は、t と、c（Requirements）。どの設計（入口、フロー）を通して確かめるかは、書く人が、要求ごとに選ぶので、
      *   走らせる側は、アプリの口を、受け取らない。
-     * - 要求を、それを確かめる内部の op と、規則の例に結ぶ形: 未決: #176
+     * - 要求を、それを確かめる内部の op と、規則の例に結ぶ形: 未決: #735
      *
-     * 決めた決定: DESIGN_ADR17、GODESIGN_ADR5、GODESIGN_ADR8、GODESIGN_ADR9、GODESIGN_ADR12、DESIGN_ADR42。
+     * 決めた決定: DESIGN_ADR7、GODESIGN_ADR5、DESIGN_ADR7。
      */
     GODESIGN_REQ4;
     /**
@@ -137,7 +138,7 @@ namespace hozo.godesign {
      * - どこからも指されていない要求は、コメントの一行が `// 指している設計: なし` になる（Requirement.GODESIGN_REQ14（要求は、どれかの設計から指される）が、warning で
      *   知らせる）。入れ物の口は、指されていなくても、出す。
      *
-     * 決めた決定: GODESIGN_ADR5、GODESIGN_ADR6、DESIGN_ADR42。
+     * 決めた決定: GODESIGN_ADR5、DESIGN_ADR7。
      */
     GODESIGN_REQ5;
 
@@ -228,30 +229,30 @@ namespace hozo.godesign {
     GODESIGN_REQ14;
   }
 
-  // ---- 仕様を断るときと、warning で知らせるときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/docs/requirements.md「誤りは、要求に反した例外」。
+  // ---- 仕様を断るときと、warning で知らせるときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** 位置は、その op */
-  @prd.ref(Requirement.GODESIGN_REQ6)
+  @prd.satisfies(Requirement.GODESIGN_REQ6)
   @error(Requirement.GODESIGN_REQ6)
   exception FlowWithoutExport;
 
   /** メッセージに、本体を持たないのか、`never` を返すのか（`never` を返す op は、本体も持たないので、`never` の方）を示す。位置は、その op */
-  @prd.ref(Requirement.GODESIGN_REQ7)
+  @prd.satisfies(Requirement.GODESIGN_REQ7)
   @error(Requirement.GODESIGN_REQ7)
   exception FlowWithoutWiring;
 
   /** メッセージに、呼んだ先を示す。位置は、フローの op */
-  @prd.ref(Requirement.GODESIGN_REQ8)
+  @prd.satisfies(Requirement.GODESIGN_REQ8)
   @error(Requirement.GODESIGN_REQ8)
   exception FlowCallsNonUsecase;
 
   /** メッセージに、その名前空間の、最初のフローを示す。位置は、`@prd.usecase.of` の付いた op */
-  @prd.ref(Requirement.GODESIGN_REQ9)
+  @prd.satisfies(Requirement.GODESIGN_REQ9)
   @error(Requirement.GODESIGN_REQ9)
   exception UsecaseBesideFlow;
 
   /** メッセージに、何番目の `[[emit]]` かと、当たったキーか値を示す。位置なし */
-  @prd.ref(Requirement.GODESIGN_REQ10)
+  @prd.satisfies(Requirement.GODESIGN_REQ10)
   @error(Requirement.GODESIGN_REQ10)
   exception InvalidOption;
 
@@ -260,22 +261,22 @@ namespace hozo.godesign {
    * メッセージに、当たった二つの名前の出どころを示す。位置は、当たった自分の名前を生んだフローの op か、要求の分類。決まった名前
    * （`FlowCases`、`RunFlows`、`Requirements`、`RunRequirements`）が当たったなら、相手の名前を生んだ宣言
    */
-  @prd.ref(Requirement.GODESIGN_REQ11)
+  @prd.satisfies(Requirement.GODESIGN_REQ11)
   @error(Requirement.GODESIGN_REQ11)
   exception UnusableTestName;
 
   /** メッセージに、テストのパッケージのディレクトリと、子の名前空間を示す。位置は、最初のフローの op。フローがなければ、最初の要求の分類 */
-  @prd.ref(Requirement.GODESIGN_REQ12)
+  @prd.satisfies(Requirement.GODESIGN_REQ12)
   @error(Requirement.GODESIGN_REQ12)
   exception TestPackageOverlap;
 
   /** 位置は、名前空間 N */
-  @prd.ref(Requirement.GODESIGN_REQ13)
+  @prd.satisfies(Requirement.GODESIGN_REQ13)
   @error(Requirement.GODESIGN_REQ13, error.Severity.Warning)
   exception NothingToTest;
 
   /** メッセージに、その要求を示す。位置は、その要求の分類 */
-  @prd.ref(Requirement.GODESIGN_REQ14)
+  @prd.satisfies(Requirement.GODESIGN_REQ14)
   @error(Requirement.GODESIGN_REQ14, error.Severity.Warning)
   exception UnreferencedRequirement;
 }

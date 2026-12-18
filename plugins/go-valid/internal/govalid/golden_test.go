@@ -168,11 +168,11 @@ func none(t *testing.T) {
 	}
 }
 
-// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-valid/docs/plugin-go-valid.md「前の ID」）。期待する診断は testdata/<名前>/expected/errors.txt
+// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-valid/spec/go-valid.hozo「前の ID」）。期待する診断は testdata/<名前>/expected/errors.txt
 // （一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 var diagnosticFixtures = []struct{ name, code string }{
 	// 前の ID の GOVALID-1 は、なくなった（制約の使い方の誤りは、語彙のプラグイン valid の VALID_REQ3〜VALID_REQ6 に移した。入力も、plugins/valid/validvocab/testdata に移した）
-	// GOVALID-2 は欠番（フィールドの既定値を言語からなくした。plugins/go-valid/docs/plugin-go-valid.md「前の ID」）。番号は使い回さない
+	// GOVALID-2 は欠番（フィールドの既定値を言語からなくした。plugins/go-valid/spec/go-valid.hozo「前の ID」）。番号は使い回さない
 	{"govalid3", codeValidHome},   // Validate を持つ別の名前空間の型の置き場の単位が、go-valid を並べていない
 	{"govalid4", codeValidUnion},  // フィールドの型が union で、そのアームの型が、Validate を持つ型そのものでなく、その中に Validate を持つ型がある
 	{"govalid5", codeValidCustom}, // 標準でない valid の制約が付いている
@@ -181,7 +181,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 }
 
 // TestErrorCodes は、go-valid が返すエラーコードが、仕様（plugins/go-valid/spec/go-valid.hozo）の、デコレータ error の付いた例外が指す
-// 要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを
+// 要求のコードと、ちょうど同じであること（plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」）: 仕様にないコードを
 // 返さず、仕様の例外のどれもが、入力（diagnosticFixtures）を一つ持つ。go-valid の例外は、どれも、失敗にする重さ。
 // go-valid では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
 func TestErrorCodes(t *testing.T) {
@@ -275,7 +275,7 @@ func TestNoModule(t *testing.T) {
 	}
 }
 
-// TestUncheckedSpec は plugins/go-valid/docs/plugin-go-valid.md「診断」: 制約の使い方の誤り（VALID_REQ*。plugins/valid/docs/plugin-valid.md「診断」）は、語彙のプラグイン valid が、先に断る。
+// TestUncheckedSpec は plugins/go-valid/spec/go-valid.hozo: 制約の使い方の誤り（VALID_REQ*。plugins/valid/spec/requirements.hozo）は、語彙のプラグイン valid が、先に断る。
 // その検査を通っていない仕様（ここでは、scalar と、model のフィールドに、min も max もない @valid.length を足した View: VALID_REQ3 か VALID_REQ4）を
 // 受け取ったら、go-valid は、診断にせず、error で終わる（hozoc からは hozo.compiler.Crashed）。
 func TestUncheckedSpec(t *testing.T) {
@@ -323,7 +323,7 @@ func TestBrokenView(t *testing.T) {
 }
 
 // TestHandler は、プラグインの入口（Handler）: 要求の View から出力し、診断は応答の errors で返す
-// （plugins/language/docs/plugin-protocol.md「emit」）。import は持たない。
+// （plugins/language/spec/plugin-protocol.hozo「emit」）。import は持たない。
 func TestHandler(t *testing.T) {
 	view := loadViews(t, "constraints")[0]
 	root := newRoot(t)

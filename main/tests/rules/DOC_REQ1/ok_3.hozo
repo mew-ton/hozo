@@ -1,4 +1,4 @@
-// DOC_REQ1（main/docs/check.md「名前空間」）: 効果の @throws は、その効果の throws の例外を、指せる
+// DOC_REQ1（main/spec/check.hozo「名前空間」）: 効果の @throws は、その効果の throws の例外を、指せる
 namespace a {
   model M { id: string; }
   state rows: list<M>;

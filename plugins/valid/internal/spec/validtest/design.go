@@ -10,7 +10,7 @@ type Requirements interface {
 	// VALID_REQ3 は、要求 hozo.valid.Requirement.VALID_REQ3: 制約は、付けられる先に付ける。
 	//
 	// 付けられる先は、`min` と `max` が、元の型が `int` か `float` のもの、`length` が、元の型が `string` のものと、型が配列（`T[]`、`T[]?`）のフィールド、
-	// `pattern` と `format` が、元の型が `string` のもの（元の型の決め方は `plugins/valid/docs/plugin-valid.md`「制約」）。先に合わない制約の
+	// `pattern` と `format` が、元の型が `string` のもの（元の型の決め方は `plugins/valid/spec/requirements.hozo`）。先に合わない制約の
 	// ある仕様は、断る: その先の値を、その制約で確かめる方法が、ない。配列のフィールドに付いた、`length` のほかの制約と、インデックスの
 	// model を型に持つフィールドに付いた制約（制約を付けるのは、値の型）も、先に合わない制約。
 	//
@@ -28,7 +28,7 @@ type Requirements interface {
 	// 解釈できない仕様は、断る: 値に当てる正規表現が、ない。正規表現の文法を RE2 に決めているのは、`plugins/valid/spec/valid.hozo` の
 	// `valid.contracts.Constraint.VALID_REQ1`（通す値と、違反の名前）。
 	//
-	// 未決: #601
+	// 未決: #738
 	// 指している設計: hozo.valid.UnparsablePattern
 	VALID_REQ5(t *testing.T)
 	// VALID_REQ6 は、要求 hozo.valid.Requirement.VALID_REQ6: `format` の `name` は、決まった四つの形式の名前のどれか。

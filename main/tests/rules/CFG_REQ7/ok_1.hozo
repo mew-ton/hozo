@@ -1,4 +1,4 @@
-// CFG_REQ7（main/docs/config.md「診断」）: 入っているプラグイン std がトランスパイラ go と go-b を提供している（ok_1.toml）
+// CFG_REQ7（main/spec/config.hozo「診断」）: 入っているプラグイン std がトランスパイラ go と go-b を提供している（ok_1.toml）
 namespace a {
   fn f();
 }

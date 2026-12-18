@@ -6,27 +6,20 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、通信に出る型の中に、union、リテラルの型のフィールドを持つ model、元が日時の核の型の scalar が、あるかを求める:
-// あれば、補助が JSON に書く所を、基底の型の値の書き方（パッケージ runtime の MarshalJSON。plugins/go/spec/go.hozo の Requirement.GO_REQ5）に
-// 替える。JSON から読む所は、いつも、パッケージ runtime の UnmarshalJSON で、補助のテキストに、そのまま書いてある（決定 GOHTTP_ADR29）。
-// どの union が、通信に出せるか（HTTP_REQ11）を求めるのは、plugins/http/httpvocab。
+// 通信型に union / リテラル付き model / 日時系 scalar が含まれるかを判定する（GO_REQ5）。
+// 該当時は JSON 出力を runtime.MarshalJSON へ切り替える（読み取りは常に runtime.UnmarshalJSON）。
 
-// wireScalar は、通信に出る、元が日時の核の型（datetime、date、time）の scalar 一つと、その元の核の型。
 type wireScalar struct {
 	decl *ir.Scalar
 	core ir.CoreName
 }
 
-// codec は、補助が JSON に書く所を、パッケージ runtime の MarshalJSON に替えるか（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の「補助」の
-// 「union の読み書き」）: 通信に出る型の中に、union か、リテラルの型のフィールドを持つ model か、元が日時の核の型の scalar があるとき。
+// codec は補助の JSON 出力を runtime.MarshalJSON へ切り替えるべきか返す（GOHTTP_REQ2）。
 func (g *generator) codec() bool {
 	return g.unions || g.consts || len(g.scalars) > 0
 }
 
-// wireScalars は、経路 routes の、本文（@http.body、@http.bodyObj のフィールド）、結果、@http.status を持つ例外の引数の型の中の、
-// 元が日時の核の型の scalar を、最初に現れた順に g.scalars に足す（optional、array、model のフィールドとインデックスの値、union の
-// アームの型を辿る。union の辿り方と同じ）。scalar は、宣言されたもの（何段の scalar を経ても）だけで、核の型そのものは載せない
-// （基底は、核の型を、JSON の読み書きを持つ Go の型で出す）。
+// wireScalars は通信型内の日時系 scalar（核型自身は除く）を初出順で収集する。
 func (g *generator) wireScalars(routes []route) {
 	visited := map[string]bool{}
 	for i := range routes {
@@ -38,7 +31,6 @@ func (g *generator) wireScalars(routes []route) {
 		g.scalarsIn(routes[i].op.Returns, visited)
 	}
 	for _, st := range g.statuses(routes) {
-		// 例外の value は、例外の形（plugins/http/spec/http.hozo の Wire.HTTP_REQ5。形と本体を省いた例外は、引数）
 		for _, f := range g.p.ShapeFields(st.exception) {
 			g.scalarsIn(f.Type, visited)
 		}
@@ -78,7 +70,6 @@ func (g *generator) scalarsIn(t ir.Type, visited map[string]bool) {
 	}
 }
 
-// timeCore は、scalar s の元の核の型（scalar の並びを辿った先）が、日時の核の型（datetime、date、time）なら、それ。
 func (g *generator) timeCore(s *ir.Scalar) (ir.CoreName, bool) {
 	seen := map[string]bool{}
 	for base := s.Base; ; {
@@ -102,8 +93,7 @@ func (g *generator) timeCore(s *ir.Scalar) (ir.CoreName, bool) {
 	}
 }
 
-// withUnions は、補助 h の中の、encoding/json で JSON に書く所を、基底の型の値の書き方（パッケージ runtime の MarshalJSON。
-// plugins/go/spec/go.hozo の Requirement.GO_REQ5）に替えたもの: union、リテラルの型のフィールド、元が日時の scalar を、書ける。
+// withUnions は補助内の encoding/json.Marshal を runtime.MarshalJSON に差し替える（GO_REQ5）。
 func withUnions(h helper) helper {
 	text := h.text
 	for _, r := range [][2]string{

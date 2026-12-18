@@ -1,0 +1,19 @@
+// WIRE_REQ19（main/spec/check.hozo「`calls` を持つ op」）: op は、calls の節と本体を、両方は持たない。位置は calls の節の頭の calls
+// （節が二つ以上なら、最初のもの）
+namespace a {
+  model M { id: string; }
+  state rows: list<M>;
+  effect fn add(m: M): effects rows.post;
+  fn price(n: int): int;
+  fn total(n: int): int
+    calls price                        // ERROR: WIRE_REQ19
+  {
+    return price(n);
+  }
+  fn save(m: M):
+    calls add                          // ERROR: WIRE_REQ19
+    calls rows.post
+  {
+    add(m);
+  }
+}

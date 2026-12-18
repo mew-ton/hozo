@@ -1,4 +1,4 @@
-// TYPE_REQ11: model のインデックスのキーの型が string でも、元が string の scalar でもない（main/docs/types.md「診断」）
+// TYPE_REQ11: model のインデックスのキーの型が string でも、元が string の scalar でもない（main/spec/types.hozo「診断」）
 namespace a {
   scalar Key extends string;
   scalar Num extends int;

@@ -1,0 +1,26 @@
+{
+  "tests": [
+    {"name": "hozo.config.load/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 258, "end": 265}},
+    {"name": "hozo.config.nearest/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 268, "end": 275}},
+    {"name": "hozo.config.manifest/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 278, "end": 285}},
+    {"name": "hozo.config.unreadableMessage/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 288, "end": 295}},
+    {"name": "hozo.config.strayingMessage/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 298, "end": 305}},
+    {"name": "hozo.config.used/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 308, "end": 315}},
+    {"name": "hozo.config.required/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 318, "end": 325}},
+    {"name": "hozo.config.plugin/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 328, "end": 335}},
+    {"name": "hozo.config.namedMessage/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 338, "end": 345}},
+    {"name": "hozo.config.repeatedMessage/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 348, "end": 355}},
+    {"name": "hozo.config.repeated/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 358, "end": 365}},
+    {"name": "hozo.config.distinct/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 368, "end": 375}},
+    {"name": "hozo.config.once/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 378, "end": 385}},
+    {"name": "hozo.config.filesOf/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 388, "end": 395}},
+    {"name": "hozo.config.inPathOrder/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 398, "end": 405}},
+    {"name": "hozo.config.unread/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 408, "end": 415}},
+    {"name": "hozo.config.unreadMessage/OK", "file": "src/generated/testkit/leaves.rs", "lines": {"start": 418, "end": 425}},
+    {"name": "hozo.config.Paths/Confined", "file": "src/generated/testkit/classify.rs", "lines": {"start": 19, "end": 23}},
+    {"name": "hozo.config.Paths/Straying", "file": "src/generated/testkit/classify.rs", "lines": {"start": 26, "end": 30}},
+    {"name": "hozo.config.Named/Absent", "file": "src/generated/testkit/classify.rs", "lines": {"start": 49, "end": 53}},
+    {"name": "hozo.config.Named/Silent", "file": "src/generated/testkit/classify.rs", "lines": {"start": 56, "end": 60}},
+    {"name": "hozo.config.Named/Supplying", "file": "src/generated/testkit/classify.rs", "lines": {"start": 63, "end": 67}}
+  ]
+}

@@ -1,4 +1,4 @@
-# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ17（出力先の
+# plugins/rust の単体テストの入力（CONTRIBUTING.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ17（出力先の
 # ディレクトリの名前は、Rust のモジュールの名前になる）。source_dir（既定の src）より下の、どのディレクトリも見る。
 # 1: 大文字を含む
 [[emit]]
@@ -23,3 +23,15 @@ out         = "src/serde/_"
 namespace   = "a"
 transpilers = ["rust"]
 out         = "src/type_/v2_x"
+
+# 5: source_dir のすぐ下の ambient（人が ambient の型を書く、クレートのルートのモジュールの名前）
+[[emit]]
+namespace   = "a"
+transpilers = ["rust"]
+out         = "src/ambient"
+
+# 6: 断らない（source_dir のすぐ下でない ambient）
+[[emit]]
+namespace   = "a"
+transpilers = ["rust"]
+out         = "src/kit/ambient"

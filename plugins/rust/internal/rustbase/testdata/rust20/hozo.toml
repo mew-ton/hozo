@@ -1,4 +1,4 @@
-# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ20（出力先は、
+# plugins/rust の単体テストの入力（CONTRIBUTING.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ20（出力先は、
 # source_dir の下）。4 から: オプション crate が、Rust のクレートの名前にできない（出力先は、ほかの単位と重ならないように、別の source_dir の下）。
 [options.rust]
 source_dir = "crate/src"

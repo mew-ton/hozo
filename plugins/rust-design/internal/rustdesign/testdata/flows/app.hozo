@@ -36,7 +36,7 @@ namespace act {
 namespace flows {
   /** 買って、控えを受け取る */
   @prd.business.flow
-  @prd.ref(design.Req.R1)
+  @prd.satisfies(design.Req.R1)
   export fn checkout(item: string, count: int): act.Receipt {
     act.touch();
     return act.buy(item, count);
