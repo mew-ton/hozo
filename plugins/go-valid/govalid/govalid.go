@@ -1,7 +1,4 @@
-// Package govalid は、検証のトランスパイラ go-validの形の規則の写し。go-valid と、Validate を呼ぶ相乗り
-// （go-http、go-cli）が共有する: 呼ぶ側は、go-valid の出力を見ずに、ここの関数で、どの型が Validate を持つかを求める。
-//
-// 規則の持ち主は GOVALID_REQ1 。
+// Package govalid は go-valid がどの型に Validate を生成するかの共通判定を提供する（GOVALID_REQ1）。
 package govalid
 
 import (
@@ -9,9 +6,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
-// HasValidate は、宣言 typeFQN（scalar か model）が Validate を持つか（GOVALID_REQ1）:
-// 確かめる型（規則の写しは validvocab.Checked）のうち、scalar と model。union は、確かめる型でも、
-// Validate を持たない（union のインターフェースには、メソッドを足せない）。scalar でも model でもない宣言、Program にない FQN は false。
+// HasValidate は typeFQN（scalar または model）が Validate を持つか返す（union はインターフェースのため非対象: GOVALID_REQ1）。
 func HasValidate(p *ir.Program, typeFQN string) bool {
 	if p == nil {
 		return false
@@ -23,16 +18,11 @@ func HasValidate(p *ir.Program, typeFQN string) bool {
 	return false
 }
 
-// Transpiler は、Validate を出すトランスパイラの名前（plugins/go-valid/hozo-plugin.toml）。
+// Transpiler は go-valid のトランスパイラ名。
 const Transpiler = "go-valid"
 
-// Unlisted は、view の単位から見た、名前空間 namespace の型の置き場の単位が、transpilers に
-// go-valid を並べていなければ、その単位が何番目の [[emit]] か（1 始まり）と true を返す。並べていれば、または置き場がなければ
-// （CFG_REQ15 が通したはずのもの）、0 と false。
-//
-// Validate は、型の定義のパッケージにしか書けないので、別の名前空間の型の Validate を呼ぶコードは、その型の置き場の単位が go-valid を
-// 並べているときにだけコンパイルできる。呼ぶ側（go-valid の GOVALID_REQ7、go-http の GOHTTP_REQ12、go-cli の GOCLI_REQ14）は、これが true なら
-// 診断にする。置き場は View だけから求まる（View.namespaces の要素のうち、index がconfig.index と同じもの、なければ base が config.base と同じ最初のもの）。namespace が view.Viewer なら、View.config を見る。
+// Unlisted は名前空間 namespace の型置き場単位が go-valid を並べていない場合、その単位番号（1 始まり）と true を返す。
+// Validate は型定義パッケージにしか書けないため、他名前空間の Validate を呼ぶコードの整合検査（GOVALID_REQ7 / GOHTTP_REQ12 / GOCLI_REQ14）に使う。
 func Unlisted(view *ir.View, namespace string) (unit int, ok bool) {
 	if view == nil {
 		return 0, false

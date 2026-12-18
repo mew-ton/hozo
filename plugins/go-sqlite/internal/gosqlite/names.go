@@ -2,18 +2,14 @@ package gosqlite
 
 import "github.com/mew-ton/hozo/plugins/go/golang"
 
-// このファイルは GOSQL_REQ14: このトランスパイラの公開の名前（Schema、CreateTables、Querier、Conn、
-// <状態>Table、New<状態>Table、出すなら DbSeams、NewDbSeams）が、N の定義のパッケージの名前（GO_REQ3）と、
-// または互いに当たる。db.go は入口のパッケージに置くが、入口は定義のすべての名前を再公開するので、当たる相手は定義のパッケージの名前。
+// 生成する公開識別子同士および基底公開名との衝突検査（GOSQL_REQ14）。
 
-// owned は、パッケージの名前一つと、それを生んだもの。
 type owned struct {
 	what string // メッセージに書く、生んだもの（「model store.Schema」）
 	at   string // 診断の位置にする宣言の FQN（宣言が生んだ名前でなければ ""）
 	ours bool   // このトランスパイラの名前か（そうでなければ、基底の名前）
 }
 
-// baseNames は、基底 go が N の定義のパッケージに出す公開の名前（Requirement.GO_REQ3 の「名前が当たれば GO_REQ16」が並べるもの。一覧は、基底と共有する golang.PublicNames）。同じ名前が二つあれば、先のもの。
 func (e *emitter) baseNames() map[string]owned {
 	names := map[string]owned{}
 	for _, n := range golang.PublicNames(e.view) {
@@ -24,8 +20,7 @@ func (e *emitter) baseNames() map[string]owned {
 	return names
 }
 
-// checkNames は GOSQL_REQ14。位置は、当たった宣言: 基底の名前を生んだ宣言。このトランスパイラの名前どうしなら、後ろの宣言
-// （型を出させた状態。DbSeams と NewDbSeams は、それを出させた最初の op）。
+// checkNames は公開識別子衝突を検査し、衝突元宣言の位置で GOSQL_REQ14 を報告する。
 func (e *emitter) checkNames() {
 	if len(e.units) == 0 {
 		return

@@ -1,5 +1,4 @@
-// Command go-design は、設計の図の語彙から、テストを受け取る口を出すプラグイン。
-// トランスパイラ go-design を提供し、Go の基底 go に相乗りする。中身は internal/godesign。
+// Command go-design は設計語彙から E2E・要求テスト口（design.go）を生成するトランスパイラプラグイン。
 package main
 
 import (
