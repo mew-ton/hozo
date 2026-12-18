@@ -141,12 +141,12 @@ func run(repo string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	sets := []project{{root: mainDir, dirs: genDirs, specs: []string{filepath.Join(mainDir, "spec")}, users: []user{{mainDir, mainUsers}}}}
+	sets := []project{{root: mainDir, dirs: genDirs, specs: []string{"spec", filepath.Join("plugins", "design", "spec"), filepath.Join("plugins", "language", "spec"), filepath.Join(mainDir, "spec")}, users: []user{{mainDir, mainUsers}}}}
 	for _, name := range pluginProjects {
 		root := filepath.Join("plugins", name)
 		sets = append(sets, project{root: root, dirs: []string{filepath.Join(root, "internal", "spec")}, specs: []string{filepath.Join(root, "spec")}, users: []user{{root, []string{"./..."}}}})
 	}
-	language := project{root: filepath.Join("plugins", "language"), dirs: languageDirs, specs: []string{filepath.Join("plugins", "language", "spec")}}
+	language := project{root: filepath.Join("plugins", "language"), dirs: languageDirs, specs: []string{"spec", filepath.Join("plugins", "design", "spec"), filepath.Join("plugins", "language", "spec")}}
 	for _, dir := range languageUsers {
 		language.users = append(language.users, user{dir, []string{"./..."}})
 	}

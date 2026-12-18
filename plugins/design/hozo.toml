@@ -3,5 +3,6 @@
 [hozo]
 sources      = ["spec/decisions/**/*.hozo"]
 plugin_dirs  = [".."]
+projects     = ["../.."]
 # 決定を書く語彙 adr（プラグイン design。plugins/design/spec/adr.hozo）
 vocabularies = ["design"]
