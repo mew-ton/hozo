@@ -1,10 +1,10 @@
-// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR11。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR11。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127）。名前空間 hozo.decisions.hozoc。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
-namespace hozo.decisions {
+namespace hozo.decisions.hozoc {
   /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR11。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR127 */
-  classify Decision000 of never {
+  export classify Decision000 of never {
     /**
      * コマンドライン（`cli/`）の要求のコード（`CLI_REQ` と番号）は、語彙のプラグイン `cli`（`plugins/cli/spec/requirements.hozo`）の
      * 要求のコードと、番号の並びを、一つ、分け合う: どちらに足す要求も、番号は、二つの持ち主の `CLI_REQ` のうち、いちばん大きい

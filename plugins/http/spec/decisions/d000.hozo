@@ -1,10 +1,10 @@
-// 語彙のプラグイン http の決定の記録（1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン http の決定の記録（1〜99 番台）。名前空間 hozo.decisions.http。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
-namespace hozo.decisions {
+namespace hozo.decisions.http {
   /** 語彙のプラグイン http の決定（1〜99 番台） */
-  classify Decision000 of never {
+  export classify Decision000 of never {
     /**
      * 語彙 `http` の言語非依存契約と検査規則の正本は `plugins/http/spec/http.hozo`（`Wire` 等）と語彙プラグイン `http` が持ち、検査は出力単位の有無によらず名前空間ごとに一律適用する。
      *

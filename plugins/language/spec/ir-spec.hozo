@@ -9,7 +9,7 @@ namespace hozo.language {
    * 型定義の正本は `plugins/language/spec/ir.hozo`（生成 Go 型は `plugins/language/go/ir/types.go`、JSON Schema は `plugins/language/schema/ir.schema.json`）。
    */
   @spec.contract
-  classify IRSpec of never {
+  export classify IRSpec of never {
     /**
      * IR の基本原則。表面の構文は糖衣を許すが、IR は一つの正規形にする。
      *

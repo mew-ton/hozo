@@ -6,7 +6,7 @@
 namespace hozo.language {
   /** プラグインの要件・実行原則・要求と例外の書き方 */
   @spec.contract
-  classify PluginRequirements of never {
+  export classify PluginRequirements of never {
     /**
      * 役割の分離: 一つの事実は一か所だけが持つ（決定 LANG_ADR57、LANG_ADR113）。
      *
@@ -80,7 +80,7 @@ namespace hozo.language {
 
   /** プラグイン出力の推奨方針 */
   @spec.guideline
-  classify PluginGuidelines of never {
+  export classify PluginGuidelines of never {
     /**
      * 出力コードに Hozo 固有の概念名を出さない方針（決定 LANG_ADR22）。
      *

@@ -1,10 +1,10 @@
-// 作り直す hozoc のツールどうしが使う型（apps/common）の決定の記録（COMMON_ADR1）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc のツールどうしが使う型（apps/common）の決定の記録（COMMON_ADR1）。名前空間 hozo.decisions.common。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
-namespace hozo.decisions {
+namespace hozo.decisions.common {
   /** 作り直す hozoc のツールどうしが使う型（apps/common）の決定。COMMON_ADR1 */
-  classify Decision000 of never {
+  export classify Decision000 of never {
     /**
      * 診断（`hozo.common.Diagnostic`）は、位置を、1 から数えた行と列の範囲（`range`。始まりと、終わり）で持つ。ファイルの中の
      * バイトのオフセットは、持たない。

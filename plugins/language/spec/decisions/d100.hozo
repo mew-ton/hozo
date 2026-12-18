@@ -1,10 +1,10 @@
-// language（言語と、本体とプラグインの間の約束）の決定の記録（100〜199 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// language（言語と、本体とプラグインの間の約束）の決定の記録（100〜199 番台）。名前空間 hozo.decisions.language。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
-namespace hozo.decisions {
+namespace hozo.decisions.language {
   /** language（言語と、本体とプラグインの間の約束）の決定（100〜199 番台） */
-  classify Decision100 of never {
+  export classify Decision100 of never {
     /**
      * 言語の基底トランスパイラ（`go`、`rust` 等）がどの出力言語でも共通に守るべき実行時振る舞いと出力規約の正本は、`language.contracts.Base`（`plugins/language/spec/language.hozo`）に集約する。
      *

@@ -4,7 +4,7 @@
 
 namespace hozo.diagnostics {
   /** 言語と設定の規則のほかに、hozoc 自身が守らせること: マニフェスト、プラグインの応答、hozoc tests、言語サーバー、構文、ファイルの読み込み */
-  classify Hozoc of never {
+  export classify Hozoc of never {
     // plugins/language/spec/plugin-protocol.hozo「診断」が説明する規則
 
     /**

@@ -26,7 +26,7 @@ namespace hozo.diagnostics {
    *
    * @param ops ユースケースの op
    */
-  @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
+  @adr.decided(hozo.decisions.main.Decision000.MAIN_ADR1)
   @hint
   decorator checkedBy(...ops: any op) for case of never;
 }
@@ -38,7 +38,7 @@ namespace hozo.diagnostics.format {
    * Go の実装型は `main/internal/diag`、Rust 再構築側の共有型は `apps/common/spec/common.hozo` の `hozo.common.Diagnostic`。
    */
   @spec.contract
-  classify Format of never {
+  export classify Format of never {
     /**
      * 診断 1 件の構造（`Severity` / `Code` / `Message` / `Span` / `File` / `Related` / `Data`）。
      *

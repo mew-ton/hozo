@@ -1,10 +1,10 @@
-// 語彙のプラグイン browser の決定の記録（1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン browser の決定の記録（1〜99 番台）。名前空間 hozo.decisions.browser。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
-namespace hozo.decisions {
+namespace hozo.decisions.browser {
   /** 語彙のプラグイン browser の決定（1〜99 番台） */
-  classify Decision000 of never {
+  export classify Decision000 of never {
     /**
      * ブラウザ画面設計の語彙は技術境界に沿って `browser`（URL・履歴・保存）と `html`（描画要素・DOM イベント）の 2 つへ分け、プラグイン `browser` が両方を提供する。
      *

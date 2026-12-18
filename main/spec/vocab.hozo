@@ -7,7 +7,7 @@ namespace hozo.vocab {
    * hozoc は語彙を同梱せず（決定 MAIN_ADR1）、語彙の宣言と解説の正本は各語彙プラグインが配布するファイルとする。
    */
   @spec.contract
-  classify VocabSpec of never {
+  export classify VocabSpec of never {
     /**
      * 語彙ファイルの読み込み対象と条件（決定 MAIN_ADR307、LANG_ADR57、MAIN_ADR1）。
      *

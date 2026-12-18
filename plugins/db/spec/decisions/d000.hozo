@@ -1,10 +1,10 @@
-// 語彙のプラグイン db の決定の記録（1〜99 番台）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン db の決定の記録（1〜99 番台）。名前空間 hozo.decisions.db。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
-namespace hozo.decisions {
+namespace hozo.decisions.db {
   /** 語彙のプラグイン db の決定（1〜99 番台） */
-  classify Decision000 of never {
+  export classify Decision000 of never {
     /**
      * 語彙 `db` の表・しまい方・検査分担・言語/製品非依存契約（`plugins/db/spec/db.hozo` の `db.contracts.Storage`）を定める。
      *

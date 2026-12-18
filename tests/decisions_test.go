@@ -50,18 +50,20 @@ var decisionOwners = map[string]decisionOwner{
 var (
 	decisionCase  = regexp.MustCompile(`(?m)^\s+(\w+);\s*$`)
 	decisionFile  = regexp.MustCompile(`^d(\d*00)\.hozo$`)
-	decisionClass = regexp.MustCompile(`(?m)^\s*classify (\w+) of never \{`)
+	decisionNS    = regexp.MustCompile(`(?m)^namespace (hozo\.decisions\.[a-z0-9_]+) \{`)
+	decisionClass = regexp.MustCompile(`(?m)^\s*export classify (\w+) of never \{`)
 )
 
 // decisionNames は、ある決定の名前（REPO_ADR5 の形）の集まりと、接頭語ごとの、いちばん大きい番号を返す。途中で、番号とファイルの
 // 決まり（CONTRIBUTING.md「番号とファイル」）を確かめる: ケースの名前は <接頭語>_ADR<番号> で、番号は、持ち主のファイルの
-// 並びで大きくなる（欠番は、通す）。ファイル d<百の位>.hozo が、分類 Decision<百の位> 一つに、その百の位の決定を持つ。同じ名前の
-// 決定は、二つの持ち主にない（接頭語を分け合う持ち主: 決定 REPO_ADR127）。
+// 並びで大きくなる（欠番は、通す）。ファイル d<百の位>.hozo が、名前空間 hozo.decisions.<持ち主> の export 分類 Decision<百の位> 一つに、
+// その百の位の決定を持つ。同じ名前の決定は、二つの持ち主にない（接頭語を分け合う持ち主: 決定 REPO_ADR127、DESIGN_ADR33）。
 func decisionNames(t *testing.T) (map[string]bool, map[string]int) {
 	t.Helper()
 	names := map[string]bool{}
 	counts := map[string]int{}
 	for owner, o := range decisionOwners {
+		wantNS := "hozo.decisions." + strings.ReplaceAll(owner, "-", "_")
 		files, err := filepath.Glob(filepath.Join("..", o.dir, "spec", "decisions", "*.hozo"))
 		if err != nil {
 			t.Fatal(err)
@@ -85,9 +87,13 @@ func decisionNames(t *testing.T) (map[string]bool, map[string]int) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			nss := decisionNS.FindAllSubmatch(data, -1)
+			if len(nss) != 1 || string(nss[0][1]) != wantNS {
+				t.Errorf("%s: 名前空間は %s 一つのはず", f, wantNS)
+			}
 			classes := decisionClass.FindAllSubmatch(data, -1)
 			if wantClass := fmt.Sprintf("Decision%03d", hundred); len(classes) != 1 || string(classes[0][1]) != wantClass {
-				t.Errorf("%s: 分類は、%s 一つのはず", f, wantClass)
+				t.Errorf("%s: 分類は、export classify %s of never 一つのはず", f, wantClass)
 			}
 			for _, m := range decisionCase.FindAllSubmatch(data, -1) {
 				name := string(m[1])

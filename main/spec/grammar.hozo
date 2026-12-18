@@ -8,7 +8,7 @@ namespace hozo.grammar {
    * 意味検査は `main/spec/check.hozo`・`main/spec/types.hozo`・`main/spec/resolve.hozo` が担う。
    */
   @spec.contract
-  classify GrammarSpec of never {
+  export classify GrammarSpec of never {
     /**
      * 空白・コメント・識別子・リテラル・記号の字句規則。
      *

@@ -6,7 +6,7 @@
 namespace hozo.spec {
   /** Hozo が守る設計原則 */
   @spec.contract
-  classify Principle of never {
+  export classify Principle of never {
     /**
      * 設計の正本は仕様（`.hozo`）のみとする（ただ一つの正 / SSOT、決定 REPO_ADR25）。
      *
@@ -65,7 +65,7 @@ namespace hozo.spec {
 
   /** 仕様（`.hozo`）の書き方の推奨指針（言語規則ではなく静的検査しない） */
   @spec.guideline
-  classify Guideline of never {
+  export classify Guideline of never {
     /**
      * 配線・関数粒度の指針。
      *
@@ -103,7 +103,7 @@ namespace hozo.spec {
 
   /** 実装の段階・未実装要件・品質要件の補足 */
   @spec.roadmap
-  classify Roadmap of never {
+  export classify Roadmap of never {
     /**
      * 段階と実装言語。
      *
