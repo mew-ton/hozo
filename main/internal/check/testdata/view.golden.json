@@ -1,5 +1,5 @@
 {
-  "version": "0.38",
+  "version": "0.39",
   "viewer": "client",
   "config": {
     "index": 2,
@@ -78,7 +78,7 @@
     ]
   },
   "program": {
-    "version": "0.38",
+    "version": "0.39",
     "namespaces": [
       {
         "name": "http",
@@ -159,6 +159,7 @@
             "entry": true,
             "hint": false,
             "repeatable": false,
+            "fakeable": false,
             "throws": [],
             "outerThrows": [
               {
@@ -214,6 +215,7 @@
             "entry": true,
             "hint": false,
             "repeatable": false,
+            "fakeable": false,
             "throws": [],
             "outerThrows": [
               {
@@ -853,6 +855,7 @@
             "entry": false,
             "hint": false,
             "repeatable": false,
+            "fakeable": false,
             "throws": [],
             "outerThrows": [],
             "catches": [

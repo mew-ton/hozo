@@ -509,6 +509,7 @@ type DecoratorDecl struct {
 	HintSpan       source.Span
 	Repeatable     bool
 	RepeatableSpan source.Span
+	Fakeable       bool
 	// Name は DecoratorName（予約語も可）。
 	Name     Ident
 	Implicit bool

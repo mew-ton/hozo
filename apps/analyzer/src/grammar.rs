@@ -328,7 +328,7 @@ pub(crate) fn return_type(r: &mut Reader<'_>) -> Checked<TypeOrKeyword> {
     }
 }
 
-const CORE_MARKS: &[&str] = &["repeatable", "entry", "hint"];
+const CORE_MARKS: &[&str] = &["repeatable", "entry", "hint", "fakeable"];
 
 /// 最後の要素のみ予約語を許すデコレータ名。
 fn decorator_ref<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {

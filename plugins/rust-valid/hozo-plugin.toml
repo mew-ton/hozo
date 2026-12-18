@@ -1,7 +1,7 @@
 # Rust 相乗りトランスパイラ rust-valid のマニフェスト（オプションなし: RUSTVALID_REQ10）
 name     = "rust-valid"
 wasm     = "plugin.wasm"
-protocol = "0.38"
+protocol = "0.39"
 
 [[transpiler]]
 name     = "rust-valid"

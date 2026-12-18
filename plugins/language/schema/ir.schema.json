@@ -1088,7 +1088,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.38"
+          "const": "0.39"
         }
       },
       "required": [
@@ -1699,7 +1699,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.38"
+          "const": "0.39"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -2089,7 +2089,7 @@
           "type": "string"
         },
         "protocol": {
-          "const": "0.38"
+          "const": "0.39"
         }
       },
       "required": [
@@ -3118,7 +3118,7 @@
           "type": "array"
         },
         "version": {
-          "const": "0.38"
+          "const": "0.39"
         }
       },
       "required": [
@@ -3243,7 +3243,7 @@
           "const": "read"
         },
         "protocol": {
-          "const": "0.38"
+          "const": "0.39"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -4238,7 +4238,7 @@
           "$ref": "#/$defs/Program"
         },
         "version": {
-          "const": "0.38"
+          "const": "0.39"
         },
         "viewer": {
           "type": "string"
