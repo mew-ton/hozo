@@ -9,18 +9,11 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、テストのパッケージ（GO_REQ12）: 人か AI が中身を書く関数に出す、結果ごとの単体テストを
-// 受け取る口と、それを走らせる関数。葉の op（leaves.go）と、述語で決まる値の分類・op の分類の判定（classify.go）。
-// テストのパッケージは、N の入口のパッケージを import する。
-
-// テストのパッケージのファイル名（GO_REQ2）。doc.go と classify.go は、定義のパッケージと同じ名前。
 const fileLeaves = "leaves.go"
 
-// testBodyNames は、テストのパッケージの関数の本体が、決まった名前で使う識別子（GO_REQ12）。import の名前に使わない。
+// testBodyNames はテストパッケージ内で固定使用するため import 名から除外する識別子（GO_REQ12）。
 var testBodyNames = []string{"t", "c", "x", "k", "cases", "leaves", "got", "err", "want", "kind", "none"}
 
-// newTestFile は、テストのパッケージのファイル name を作り始める。reserved は、そのファイルの本体が、決まった名前で使う識別子
-// （import の名前に使わない）。
 func (e *emitter) newTestFile(name string, reserved []string) *fileGen {
 	f := &fileGen{e: e, name: name, inTest: true, pkg: e.layout.TestName, key: "test/" + name}
 	f.im = e.imports[f.key]
@@ -32,7 +25,6 @@ func (e *emitter) newTestFile(name string, reserved []string) *fileGen {
 	return f
 }
 
-// testClassifies は、判定の口を出す分類: N が宣言した、述語で決まる値の分類と op の分類（宣言順）。状態の分類には、出さない。
 func (e *emitter) testClassifies() []*ir.Classify {
 	var out []*ir.Classify
 	for _, c := range e.predicateClassifies() {
@@ -43,21 +35,15 @@ func (e *emitter) testClassifies() []*ir.Classify {
 	return out
 }
 
-// hasTests は、テストのパッケージを作るか: 葉の op か、判定の口を出す分類か、デコレータのテストの口の対象が、一つでもあるか、
-// fakes.go を出す。
 func (e *emitter) hasTests() bool {
 	return len(e.shape.Leaves) > 0 || len(e.testClassifies()) > 0 || len(e.shape.Seams) > 0 || e.hasFakes()
 }
 
-// leafResult は、葉の結果一つ（GO_REQ12）: 正常か、例外一つ。name は、<Op>Cases の
-// メソッドの名前で、テストの名前の <結果> でもある。exception は、例外の FQN（正常なら ""）。
 type leafResult struct {
 	name, exception string
 }
 
-// leafResults は、葉 o の結果: 正常（OK）と、o が throws に書いた例外ごと（書かれた順。同じ例外は、一度だけ）。名前は、例外の
-// 宣言の名前。その op の中で名前が当たるもの（別の名前空間の、同じ名前の例外。例外 OK）は、名前空間のセグメントを先頭大文字に
-// して前に付ける。
+// leafResults は葉 op のテスト結果一覧（OK + throws 例外。同名衝突時は名前空間接頭辞を付与）を返す（GO_REQ12）。
 func (e *emitter) leafResults(o *ir.Op) []leafResult {
 	out := []leafResult{{name: "OK"}}
 	seen := map[string]bool{}
@@ -86,7 +72,6 @@ func (e *emitter) leafResults(o *ir.Op) []leafResult {
 	return out
 }
 
-// caseField は、<Op>Case の、引数 name のフィールドの名前: フィールド名と同じ決まり。Then と当たれば Then_。
 func caseField(name string) string {
 	if f := golang.FieldName(name); f != "Then" {
 		return f
@@ -94,8 +79,7 @@ func caseField(name string) string {
 	return "Then_"
 }
 
-// opCaseField は、op の <Op>Case の、引数 name のフィールドの名前。calls の op（calls が真）は、フィールド Calls を持つので、
-// フィールド名が Calls になる引数（Calls）は Calls_（GO_REQ12）。
+// opCaseField は `<Op>Case` の引数フィールド名を返す（calls op は Calls フィールドとの衝突を避け Calls_ にする: GO_REQ12）。
 func opCaseField(name string, calls bool) string {
 	f := caseField(name)
 	if calls && f == "Calls" {
@@ -104,10 +88,8 @@ func opCaseField(name string, calls bool) string {
 	return f
 }
 
-// hasValue は、op o が、値を返すか（戻り値のない op と、never を返す op は、返さない）。
 func hasValue(o *ir.Op) bool { return o.Returns != nil && !ir.IsNever(o.Returns) }
 
-// leafClassifies は、葉の戻り値の確かめに使う分類の FQN（辞書順）: 戻り値の型が、そのまま、述語で決まる分類で絞り込んだ型の葉のもの。
 func (e *emitter) leafClassifies() []string {
 	seen := map[string]bool{}
 	var out []string
@@ -121,7 +103,6 @@ func (e *emitter) leafClassifies() []string {
 	return out
 }
 
-// genTestDoc はテストのパッケージの doc.go。口が一つもなければ nil。
 func (e *emitter) genTestDoc() *fileGen {
 	if !e.hasTests() {
 		return nil
@@ -132,8 +113,7 @@ func (e *emitter) genTestDoc() *fileGen {
 	return f
 }
 
-// genTestLeaves はテストのパッケージの leaves.go: 葉ごとの <Op>Cases と <Op>Case、まとめの LeafCases、走らせる RunLeaves。
-// 葉が一つもなければ nil。
+// genTestLeaves はテストパッケージの leaves.go を生成する（GO_REQ12）。
 func (e *emitter) genTestLeaves() *fileGen {
 	s := e.shape
 	if len(s.Leaves) == 0 {
@@ -174,7 +154,6 @@ func (e *emitter) genTestLeaves() *fileGen {
 		f.print("}\n\n")
 	}
 
-	// LeafCases
 	f.print(comment("LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。\n" +
 		"メソッドが一つでも足りない値は、RunLeaves に渡すところでコンパイルできない。"))
 	f.print("type LeafCases interface {\n")
@@ -184,7 +163,6 @@ func (e *emitter) genTestLeaves() *fileGen {
 	}
 	f.print("}\n\n")
 
-	// RunLeaves。述語の引数の名前は、本体が使う名前と、このファイルが import するパッケージの名前を避ける
 	taken := map[string]bool{}
 	for _, n := range testBodyNames {
 		taken[n] = true
@@ -243,8 +221,7 @@ func (e *emitter) genTestLeaves() *fileGen {
 	return f
 }
 
-// genLeafNarrowing は、葉 o の、正常のケースの、戻り値の確かめ: 戻り値の型が、述語で決まる分類 classify のケース ks で絞り込んだ
-// 型なら、判定関数を呼び、返ったケースが、ks のどれかであることを確かめる。pred は、述語の引数の名前。
+// genLeafNarrowing は葉 op の戻り値絞り込みを判定関数で検証するコードを生成する。
 func (e *emitter) genLeafNarrowing(f *fileGen, o *ir.Op, classify string, ks []string, pred, ctx string) {
 	cl, _ := ir.As[ir.Classify](e.lookup(classify))
 	q := f.im.Qualifier(e.declNS[classify])
@@ -259,7 +236,7 @@ func (e *emitter) genLeafNarrowing(f *fileGen, o *ir.Op, classify string, ks []s
 		q, tn, ctx, pred, v, strings.Join(ks, " or "), classify, strings.Join(conds, " && "), strings.Join(ks, " or "), classify, caseNames(cl))
 }
 
-// genTestClassify はテストのパッケージの classify.go: 分類ごとの <C>Examples と Run<C>。判定の口を出す分類がなければ nil。
+// genTestClassify はテストパッケージの classify.go を生成する（GO_REQ12）。
 func (e *emitter) genTestClassify() *fileGen {
 	cs := e.testClassifies()
 	if len(cs) == 0 {
@@ -290,7 +267,6 @@ func (e *emitter) genTestClassify() *fileGen {
 			f.printf("t.Run(%s, func(t *%s.T) {\n", strconv.Quote(cs.Name), testing)
 			value := "x." + golang.Capitalize(cs.Name) + "()"
 			if cs.Name == ir.Val(c.Absent) {
-				// ない側のケース: 値がないことを渡す
 				f.printf("var none %s\n", subject)
 				value = "none"
 			}
@@ -302,8 +278,7 @@ func (e *emitter) genTestClassify() *fileGen {
 	return f
 }
 
-// checkTestNames は GO_REQ16 のうち、テストのパッケージの分: 公開の名前どうし。公開の名前の一覧は、
-// このパッケージにファイルを足す相乗りと共有する golang.PublicTestNames。
+// checkTestNames はテストパッケージの公開識別子衝突（GO_REQ16）を検査する。
 func (e *emitter) checkTestNames() {
 	if !e.hasTests() {
 		return
@@ -312,7 +287,7 @@ func (e *emitter) checkTestNames() {
 	for _, n := range golang.PublicTestNames(e.view) {
 		pkg.add(n.Name, n.What, n.Decl)
 	}
-	// <Op>Case のフィールドどうしが当たる仕様は、ここに届かない（Requirement.GO_REQ16 の、Rule.RES_REQ12 の段落）
+	// `<Op>Case` フィールド衝突（通常は RES_REQ12 で前段拒否済み）
 	for _, fqn := range e.shape.Leaves {
 		fields := e.names("op " + fqn + " のケースの構造体")
 		fields.add("Then", "足りない確かめ Then", "")
@@ -326,8 +301,7 @@ func (e *emitter) checkTestNames() {
 	}
 }
 
-// checkTestDir は GO_REQ18 のうち、テストのパッケージの分: テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間
-// N.<テストのパッケージの名前> の出力先と重なる。位置は、口を持つ最初の宣言。
+// checkTestDir はテストパッケージのディレクトリが子名前空間出力先と衝突する GO_REQ18 を検査する。
 func (e *emitter) checkTestDir() {
 	if !e.hasTests() {
 		return

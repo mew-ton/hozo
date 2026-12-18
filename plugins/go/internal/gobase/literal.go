@@ -6,15 +6,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// checkLiteralTypes は GO_REQ23: 名前空間 N の宣言が、基底が、まだ Go の形を持たない、リテラルの型の
-// 使い方をしていれば、その宣言を断る。形を当て推量して、コードを出さない。断るのは、次の二つ。
-//
-//   - リテラルの型（ir.LiteralType）を、Go の形のない位置に使う: op・read・効果・デコレータの引数と戻り値、例外の引数、状態の型、
-//     optional と array の中、インデックスの model のキーと値、分類の対象。
-//   - literal の絞り込み（ir.NarrowLiteral）を持つ分類の対象が、型 boolean か boolean? の値でない（状態の分類）。
-//
-// 断らないのは、Go の形のあるもの: model のフィールドの型そのもの、union のアームの型そのもの、
-// 分類のケースの as の型（型を作らない）。配線の本体の中の型は、見ない。
+// checkLiteralTypes は GO_REQ23（Go 表現を持たない位置でのリテラル型、および非 boolean/boolean? 対象の literal 絞り込み）を検査する。
+// model フィールド・union アーム・分類ケースの as 自体は許容し、配線本体内は対象外とする。
 func (e *emitter) checkLiteralTypes() {
 	const tail = "。トランスパイラ go は、まだ、その Go の形を持たない"
 	for _, d := range e.ns.Decls {
@@ -29,7 +22,6 @@ func (e *emitter) checkLiteralTypes() {
 	}
 }
 
-// hasLiteralNarrowing は、分類 c が、literal の絞り込みのケースを持つか。
 func hasLiteralNarrowing(c *ir.Classify) bool {
 	for _, cs := range c.Cases {
 		for _, as := range cs.As {
@@ -41,7 +33,6 @@ func hasLiteralNarrowing(c *ir.Classify) bool {
 	return false
 }
 
-// isBooleanOrOptional は、型 t が、核の型 boolean か、その optional か（絞り込んだ型でない）。値の分類と op の分類でなければ、t は nil。
 func isBooleanOrOptional(t ir.Type) bool {
 	if o, ok := t.(ir.OptionalType); ok {
 		t = o.Of
@@ -58,10 +49,7 @@ var (
 	unionArmType    = reflect.TypeOf(ir.UnionArm{})
 )
 
-// usesLiteralType は、値 v の中（構造体の項目、並び、ポインタとインターフェースの先）に、Go の形のない位置の、リテラルの型があるか。
-// 見ないもの: 配線の本体（ir.Wiring）、分類のケースの as の型（ir.CaseTyping。型を作らない）、型がリテラルの型そのものの、
-// model のフィールド（ir.Field）と union のアーム（ir.UnionArm）。
-// IR は木（宣言は、ほかの宣言を、FQN の文字列で指す）なので、辿り切れる。
+// usesLiteralType はリフレクションで Go 表現を持たない位置の ir.LiteralType を探索する（IR は FQN 参照の木のため循環しない）。
 func usesLiteralType(v reflect.Value) bool {
 	switch v.Kind() {
 	case reflect.Interface, reflect.Pointer:

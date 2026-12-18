@@ -6,76 +6,57 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、テストのにせものと、テストの中の組み立て（GO_REQ13）の形。基底は、ここから fakes.go を
-// 作り、その組み立てを使う相乗り（GOHTTP_REQ4）は、同じ値から、名前と並びを求める。
+// テスト用フェイク群（fakes.go）とテスト内配線組み立て（NewOps）の構成（GO_REQ13 / GOHTTP_REQ4）。
 
-// KitKind は、New の引数の種類（GO_REQ7）。
+// KitKind は New の引数のテスト時供給種別（GO_REQ7）。
 type KitKind int
 
 const (
-	// KitLeaves は、人が実装する葉。にせもの LeavesFake が、本物を包む。
 	KitLeaves KitKind = iota + 1
-	// KitState は、状態の単位。にせもの `<状態>StateFake`。
 	KitState
-	// KitClassify は、分類の述語。にせもの `<C>CasesFake` が、本物を包む。
 	KitClassify
-	// KitExternal は、同じ基底の単位がない、別の名前空間。にせもの `<M>OpsFake`。
 	KitExternal
-	// KitUnit は、本物を通す、別の名前空間の出力。
 	KitUnit
-	// KitSeams は、継ぎ目。にせもの SeamsFake。
 	KitSeams
 )
 
-// TestKit は、一つの出力 (U, N) の、テストのにせものと、テストの中の組み立て（GO_REQ13）。
+// TestKit は出力 (U, N) のフェイク構成（GO_REQ13）。
 type TestKit struct {
-	// Namespace は、出力する名前空間 N の FQN。Dir は Dir(U, N)。
 	Namespace, Dir string
-	// Shape は、その出力の、op と口。別の単位の出力なら、その単位の in を省いたものとして求めた形。
-	Shape *Shape
-	// Layout は、その出力の置き場。設定に module がない出力では nil。
+	// Shape は対象出力の形（別単位では in 省略前提）。
+	Shape  *Shape
 	Layout *Layout
-	// Blocked は、テストの中の組み立てを、作れない理由（日本語の句。作れるなら ""）。作れない出力は、fakes.go を持たない。
+	// Blocked は組み立て不可の理由（空でなければ fakes.go を生成しない）。
 	Blocked string
-	// Params は、New の引数ごとの、渡すもの（New の引数の順）。
-	Params []KitParam
-	// Reals は、NewOps が、f の後ろに取る引数: 人が書いたもの（この出力の葉と、分類の述語。その後ろに、本物を通す出力のもの）。
+	Params  []KitParam
+	// Reals は NewOps が f の後に受け取る実装（自出力と透過先出力の葉・分類述語）。
 	Reals []KitReal
 }
 
-// KitParam は、New の引数一つに、NewOps が渡すもの。
+// KitParam は New の引数 1 つに NewOps が渡す対象。
 type KitParam struct {
 	Kind KitKind
-	// Param は、New の引数の名前。Field は、Fakes のフィールドの名前（Param の先頭を大文字にしたもの）。本物を通す出力が、
-	// fakes.go を持たない（New が、引数を取らない）なら ""。
+	// Param は New 引数名、Field は Fakes フィールド名（fakes.go を持たない透過先では ""）。
 	Param, Field string
-	// FQN は、状態（か、状態の分類）、分類、別の名前空間の FQN。葉と継ぎ目なら ""。
-	FQN string
-	// Fake は、にせものの型の名前（`LeavesFake`、`UsersStateFake`、`StandingCasesFake`、`MailerOpsFake`、`SeamsFake`）。KitUnit なら ""。
-	Fake string
-	// Unit は、KitUnit のとき、本物を通す出力。
-	Unit *TestKit
-	// Entry は、KitExternal が、通す出力のある名前空間の、入口の op の並びか（呼ぶ op が、どれも、入口。相手の入口は、流れの端）。
+	FQN          string
+	Fake         string
+	Unit         *TestKit
+	// Entry は透過先のある名前空間でも呼び出し先がすべて @entry 境界のためフェイク化するか。
 	Entry bool
 }
 
-// KitReal は、NewOps が受け取る、人が書いたもの一つ。
+// KitReal は NewOps が受け取る実装引数 1 件。
 type KitReal struct {
-	// Name は、引数の名前（先に並んだ名前と f を避けたもの。import の名前は、書く側が避ける）。
-	Name string
-	// Kind は KitLeaves か KitClassify。
-	Kind KitKind
-	// Namespace は、その口を持つ出力の名前空間（葉なら、Leaves の入口のパッケージの名前空間）。Classify は、分類の FQN（葉なら ""）。
+	Name                string
+	Kind                KitKind
 	Namespace, Classify string
 }
 
-// HasFakes は、その出力が fakes.go（にせものの型、Fakes、NewOps）を持つか: New があり（N に op が一つでもある）、引数を一つでも
-// 取り、組み立てを作れる。
+// HasFakes は fakes.go を生成すべき出力か返す。
 func (k *TestKit) HasFakes() bool {
 	return k != nil && k.Blocked == "" && len(k.Shape.Ops) > 0 && len(k.Shape.New) > 0
 }
 
-// Fakes は、その出力が持つ、にせものの型の Param（Kind が KitUnit でないもの。New の引数の順）。
 func (k *TestKit) Fakes() []KitParam {
 	var out []KitParam
 	for _, p := range k.Params {
@@ -86,8 +67,7 @@ func (k *TestKit) Fakes() []KitParam {
 	return out
 }
 
-// TestKitOf は、view の出力 (U, N) の、テストのにせものと組み立て。置き場 Layout を求められない出力（設定に module がない）では、
-// その Layout は nil のままで、最初の誤り（LayoutOf と同じ。ErrNoModule を包む）を、一緒に返す（TestKit は、そのときも返す）。
+// TestKitOf は view の出力に対する TestKit を構築する（module 未設定でも TestKit と ErrNoModule を返す）。
 func TestKitOf(view *ir.View) (*TestKit, error) {
 	if view == nil {
 		return &TestKit{Shape: &Shape{}}, nil
@@ -106,8 +86,7 @@ type kitBuilder struct {
 
 func kitKey(ns string, index int) string { return ns + "\x00" + strconv.Itoa(index) }
 
-// throughUnit は、単位 cfg の出力から見て、別の名前空間 m の、本物を通す出力: cfg と同じ単位が m も出力するなら、それ。
-// なければ、同じ基底の単位が、ちょうど一つなら、それ。n は、同じ基底の単位の数（同じ単位のものがあれば 1）。
+// throughUnit は別名前空間 m の透過先出力（自単位優先、なければ同基底の単一単位）を返す。
 func (b *kitBuilder) throughUnit(cfg ir.NamespaceConfig, m string) (unit *ir.NamespaceConfig, n int) {
 	list := b.view.Namespaces[m]
 	for i := range list {
@@ -189,8 +168,7 @@ func (b *kitBuilder) kit(ns string, cfg ir.NamespaceConfig, inUnit func(*ir.Op) 
 	for _, d := range s.Deps {
 		name := next()
 		unit, n := b.throughUnit(cfg, d.Namespace)
-		// 呼ぶ op が、どれも、入口（@entry のデコレータを持つ op）の名前空間は、相手の入口の並びで、流れの端: 通す出力があっても、
-		// にせものにする（GO_REQ13）
+		// 呼び出し先がすべて @entry なら境界端として透過せずフェイク化する（GO_REQ13）
 		entry := n == 1 && allEntries(p, d.Ops)
 		switch {
 		case n == 0 || entry:
@@ -235,7 +213,6 @@ func (b *kitBuilder) kit(ns string, cfg ir.NamespaceConfig, inUnit func(*ir.Op) 
 	return k
 }
 
-// allEntries は、op の並び ops が、空でなく、どれも、入口のデコレータ（@entry）を持つか。
 func allEntries(p *ir.Program, ops []string) bool {
 	for _, fqn := range ops {
 		o, _ := ir.As[ir.Op](p.Lookup(fqn))
@@ -255,8 +232,7 @@ func allEntries(p *ir.Program, ops []string) bool {
 	return len(ops) > 0
 }
 
-// TestFakeNames は、view の出力 (U, N) の fakes.go の、公開の名前（GO_REQ13）: にせものの型（New の引数の順）、
-// `Fakes`、`NewOps`。fakes.go を持たない出力では、空。
+// TestFakeNames は fakes.go の公開識別子一覧を返す（GO_REQ13）。
 func TestFakeNames(view *ir.View) []TestName {
 	k, _ := TestKitOf(view)
 	if !k.HasFakes() {

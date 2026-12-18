@@ -8,16 +8,11 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、デコレータのテストの口（GO_REQ12）: 単位の継ぎ目にあるデコレータの、結果ごとの
-// ケース（<D>Cases、<D>Case）、まとめの SeamCases、走らせる RunSeams。例外を受けるデコレータ（catches）の継ぎ目には、RunSeams が、
-// 受ける例外ごとのテストを足す。
-
 const fileSeams = "seams.go"
 
-// seamBodyNames は、seams.go の関数の本体が、決まった名前で使う識別子。import の名前に使わない。
+// seamBodyNames は seams.go 内で固定使用するため import 名から除外する識別子。
 var seamBodyNames = []string{"t", "c", "k", "cases", "calls", "err", "want", "ctx", "caught"}
 
-// seamRelation は、デコレータ d の throws の節が、例外 x に付けた関係: "prevents" か "keeps"。関係がない、両方ある、は ""。
 func seamRelation(d *ir.Decorator, x string) string {
 	prevents, keeps := false, false
 	for _, c := range d.Throws {
@@ -44,8 +39,7 @@ func seamRelation(d *ir.Decorator, x string) string {
 	return ""
 }
 
-// seamResults は、デコレータ d の結果: 正常（OK）と、宣言の throws の例外ごと（書かれた順。同じ例外は、一度だけ。引数の名前で
-// 書いた例外は、入れない）。名前の決まりは、葉の op の結果と同じ（leafResults）。
+// seamResults はデコレータ d のテスト結果一覧（OK + 宣言 throws、`$param:` 除く）を返す。
 func (e *emitter) seamResults(d *ir.Decorator) []leafResult {
 	var clauses []ir.ThrowsClause
 	for _, c := range d.Throws {
@@ -60,14 +54,11 @@ func (e *emitter) seamResults(d *ir.Decorator) []leafResult {
 	return e.leafResults(&ir.Op{Throws: clauses})
 }
 
-// seamCatch は、継ぎ目一つが、受ける例外一つ: 例外の FQN と、それを受けた節の扱い。
 type seamCatch struct {
 	exception string
 	mode      ir.CatchMode
 }
 
-// argTargets は、デコレータの適用の引数の値が指す宣言の FQN の列（ref は一つ、refs と list は、複数。ユニオンは、IR で展開済み）。
-// op の引数名（"$param:"）と、リテラルなどは、含めない。
 func argTargets(v ir.ArgValue) []string {
 	var out []string
 	switch x := v.(type) {
@@ -89,10 +80,7 @@ func argTargets(v ir.ArgValue) []string {
 	return out
 }
 
-// seamCatches は、op o への、デコレータ d（FQN は fqn）の適用のすべてについて、受ける例外（catches の節の例外。節の順。
-// 同じ例外は、一度だけで、扱いは、最初に出てきた節のもの）と、デコレータが投げうる例外（throws の節の例外。書かれた順。
-// 同じ例外は、一度だけ）。デコレータの引数の名前（"$param:名前"）は、その適用が渡した例外で置き換える
-// （GO_REQ12）。Program にない例外は、入れない。
+// seamCatches は op o へのデコレータ適用群から `$param:` を展開した catches / throws 例外一覧を返す（GO_REQ12）。
 func (e *emitter) seamCatches(o *ir.Op, fqn string, d *ir.Decorator) (catches []seamCatch, throws []string) {
 	seenCatch, seenThrow := map[string]bool{}, map[string]bool{}
 	for _, app := range o.Decorators {
@@ -137,13 +125,13 @@ func (e *emitter) seamCatches(o *ir.Op, fqn string, d *ir.Decorator) (catches []
 	return catches, throws
 }
 
-// genTestSeams はテストのパッケージの seams.go。対象のデコレータが一つもなければ nil。
+// genTestSeams はテストパッケージの seams.go を生成する（GO_REQ12）。
 func (e *emitter) genTestSeams() *fileGen {
 	decorators := golang.SeamDecorators(e.shape)
 	if len(decorators) == 0 {
 		return nil
 	}
-	// 受けるケースの、投げうる例外の変数（want0、want1、…）も、import の名前に使わない
+	// 受けるケースの want0 / want1 / ... も import 名から除外する
 	names, catching := append([]string{}, seamBodyNames...), false
 	for _, sm := range e.shape.Seams {
 		o, _ := ir.As[ir.Op](e.lookup(sm.Op))
@@ -260,9 +248,7 @@ func (e *emitter) genTestSeams() *fileGen {
 	return f
 }
 
-// genSeamCatches は、継ぎ目一つの、受ける例外ごとのテスト（GO_REQ12）:
-// t.Run("catches", …) の中に、例外ごとの t.Run。受ける例外がなければ、何も出さない。head は、継ぎ目を呼ぶ式の、にせものの中身の
-// return の手前まで。
+// genSeamCatches は継ぎ目 1 件の catches テスト群を生成する（GO_REQ12）。
 func (e *emitter) genSeamCatches(f *fileGen, o *ir.Op, fqn string, d *ir.Decorator, head, testing string) {
 	catches, throws := e.seamCatches(o, fqn, d)
 	if len(catches) == 0 {

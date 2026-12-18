@@ -6,54 +6,41 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、入口ごとの、求めるケースを、Go のにせものに、当てる
-// （GO_REQ13）。出どころと、そこへ入らせる方法を求めるのは、
-// 本体で（View.entries）、ここは、差し替えに言うこと（ir.EntryStep）を、テストの中の組み立て（TestKit）の、にせもののフィールドに、
-// 直すだけ。入口のデコレータの相乗り（GOHTTP_REQ4）が、ケースを作るのに使う。
+// View.entries の差し替え手順（ir.EntryStep）を Go テスト用フェイク（TestKit）の操作列へ変換する（GO_REQ13 / GOHTTP_REQ4）。
 
-// StepVerb は、にせものに言うことの種類。
+// StepVerb はフェイクへの指示の種類。
 type StepVerb int
 
 const (
-	// StepThrows は、`<にせもの>.Throws(<例外>{})`。
 	StepThrows StepVerb = iota + 1
-	// StepReturnsNone は、`<にせもの>.Returns(nil)`: 値がない（か、空の並び）を返す。
 	StepReturnsNone
-	// StepReturnsBool は、`<にせもの>.Returns(<真偽>)`: 状態の分類の述語。
 	StepReturnsBool
-	// StepIs は、`<にせもの>.Is(<ケースの定数>)`: 値の分類・op の分類の述語。
 	StepIs
 )
 
-// FakeStep は、正常のケースの用意の後に、にせものに言うこと一つ。
+// FakeStep は正常ケース用意後にフェイクへ与える設定 1 件。
 type FakeStep struct {
-	// Path は、入口の出力の Fakes から、にせもの（のフィールド）までの、フィールドの名前（`Store`、`Sessions`、`SessionByToken`）。
-	Path []string
-	Verb StepVerb
-	// Exception は、StepThrows の、例外の FQN。Bool は、StepReturnsBool の値。Classify と Case は、StepIs の、分類の FQN とケース名。
+	// Path は入口 Fakes から対象フェイクまでのフィールド経路。
+	Path           []string
+	Verb           StepVerb
 	Exception      string
 	Bool           bool
 	Classify, Case string
 }
 
-// ThrowSource は、入口の op の、出どころ一つ（か、受ける道一つ）を、Go のにせものに、当てたもの。
+// ThrowSource は入口 op の例外発生元または捕捉経路を Go フェイク手順へ変換した結果。
 type ThrowSource struct {
-	// Exception は、例外の FQN（受ける道なら、受けられる例外）。
 	Exception string
 	Kind      ir.EntrySourceKind
-	// Label は、テストの名前の <出どころ>（ir.EntrySource.Label）。unknown は ""。
-	Label string
-	// Ident は、口のメソッドの名前の、出どころの部分（Go の識別子）。unknown は ""。
-	Ident string
-	// Made は、Hozo が、そのケースを作れるか: 差し替えで入れて、その差し替えを、どれも、Go のにせものに、言える。作れるなら、
-	// Steps が、正常のケースの用意の後に、にせものに言うこと（順に）。作れないなら、Why が、その理由（日本語の句）。
+	Label     string
+	Ident     string
+	// Made は全差し替え手順を Go フェイクで表現できたか（不可時は Why に理由）。
 	Made  bool
 	Steps []FakeStep
 	Why   string
 }
 
-// ThrowSources は、view の出力の入口 entry が投げうる例外の、出どころ（View.entries の、その入口の sources の順）。
-// 入口が、View.entries になければ nil。
+// ThrowSources は入口 entry の例外発生元一覧を Go フェイク手順付きで返す。
 func ThrowSources(view *ir.View, kit *TestKit, entry string) []ThrowSource {
 	e := entryOf(view, kit, entry)
 	if e == nil {
@@ -62,7 +49,7 @@ func ThrowSources(view *ir.View, kit *TestKit, entry string) []ThrowSource {
 	return mapSources(&view.Program, kit, e.Sources)
 }
 
-// CaughtSources は、view の出力の入口 entry の、受ける道（View.entries の、その入口の caught の順）。
+// CaughtSources は入口 entry の捕捉経路一覧を Go フェイク手順付きで返す。
 func CaughtSources(view *ir.View, kit *TestKit, entry string) []ThrowSource {
 	e := entryOf(view, kit, entry)
 	if e == nil {
@@ -94,9 +81,7 @@ func mapSources(p *ir.Program, kit *TestKit, list []ir.EntrySource) []ThrowSourc
 	return out
 }
 
-// sourceIdent は、出どころ s の、口のメソッドの名前の部分: 葉・効果・流れの端の op・never を返す op は、その名前。境界と、本体のない
-// デコレータは、op の名前に、デコレータの名前を続けたもの。アームは、配線の op の名前（デコレータの本体の中なら、デコレータの名前を
-// 続けたもの）に、catch の中なら Catch、その後ろに、ケースの名前。
+// sourceIdent は出どころに対応するテスト口メソッド名部分を返す。
 func sourceIdent(s ir.EntrySource) string {
 	switch s.Kind {
 	case ir.SourceUnknown:
@@ -119,7 +104,6 @@ func sourceIdent(s ir.EntrySource) string {
 	return MethodName(s.Name)
 }
 
-// fakeSteps は、差し替えに言うこと steps を、kit の出力の Fakes の、にせものに言うことに、直す。言えないものが、一つでもあれば、理由。
 func fakeSteps(p *ir.Program, kit *TestKit, steps []ir.EntryStep) ([]FakeStep, string) {
 	var out []FakeStep
 	for _, st := range steps {
@@ -173,7 +157,6 @@ func fakeSteps(p *ir.Program, kit *TestKit, steps []ir.EntryStep) ([]FakeStep, s
 				return nil, "分類 " + st.Name + " が、見つからない"
 			}
 			if _, isState := cl.SubjectStates(); isState {
-				// 述語で決まる状態の分類: 状態の単位の述語が、そのケースだけ、真を返す
 				unit, ok := kitParam(k, KitState, st.Name)
 				if !ok {
 					return nil, "分類 " + st.Name + " の単位が、この出力にない"
@@ -198,7 +181,6 @@ func fakeSteps(p *ir.Program, kit *TestKit, steps []ir.EntryStep) ([]FakeStep, s
 	return out, ""
 }
 
-// kitAt は、kit の出力から、名前空間 via を、順に通った先の、出力と、そこまでの、Fakes のフィールドの名前。
 func kitAt(kit *TestKit, via []string) (k *TestKit, prefix []string, why string) {
 	k = kit
 	for _, ns := range via {
@@ -230,7 +212,6 @@ func kitParam(k *TestKit, kind KitKind, fqn string) (KitParam, bool) {
 	return KitParam{}, false
 }
 
-// kitUnitOf は、kit の出力の、read か効果 fqn を、メソッドに持つ状態の単位の Param。
 func kitUnitOf(kit *TestKit, fqn string) (KitParam, bool) {
 	for _, u := range kit.Shape.States {
 		if contains(u.Reads, fqn) || contains(u.Effects, fqn) {
@@ -240,7 +221,6 @@ func kitUnitOf(kit *TestKit, fqn string) (KitParam, bool) {
 	return KitParam{}, false
 }
 
-// hasSeam は、kit の出力の op が、デコレータ decorator の継ぎ目を持つか。
 func hasSeam(kit *TestKit, op, decorator string) bool {
 	for i := range kit.Shape.Ops {
 		if kit.Shape.Ops[i].FQN != op {

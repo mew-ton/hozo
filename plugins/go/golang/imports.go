@@ -10,21 +10,14 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// Imports は、生成する一つのファイルの import の集まり（GO_REQ2）。
-// GoType / Zero / Signature が、必要な import を足す。Render が import のブロックを出す。
-//
-// 名前の決め方: パッケージは、その `package` 節の名前で import する。名前が import パスの最後の要素と違えば、名前を書く
-// （`pkgtype "example.com/shop-server/gen/type"`）。一つのファイルの中で名前が当たれば、後から足した方に 2、3、… を付ける。
-// 文書の決まり（標準ライブラリ、runtime、内側のパッケージ inner の名前は変えず、名前空間のパッケージは、名前空間の FQN の
-// 辞書順に名前を決める）のとおりにするには、足す順をそろえる: Canonical が、同じ import の集まりを、その順で足し直したものを返す。
-// 基底は、ファイルを一度作って import の集まりを知り、Canonical の Imports でもう一度作る。
+// Imports は生成ファイル 1 つ分の import 集合を管理する（GO_REQ2）。
+// 名前衝突時は 2, 3, ... を付与し、Canonical で足す順序に依存しない決定的な別名付けを行う。
 type Imports struct {
-	view   *ir.View
-	layout *Layout
-	inDef  bool
-	// inTypes は、書くファイルが、型のパッケージ（GO_REQ2）のものか。
+	view    *ir.View
+	layout  *Layout
+	inDef   bool
 	inTypes bool
-	// outside は、書くファイルが、出力の外のパッケージ（テストのパッケージ）のものか。そのとき、N の宣言も、入口のパッケージで修飾する。
+	// outside はテストパッケージなど出力外パッケージ用（自名前空間 N も入口パッケージで修飾する）。
 	outside bool
 
 	paths    map[string]string // import パス → 使う名前
@@ -38,29 +31,20 @@ type Imports struct {
 	err      error
 }
 
-// basePrivateNames は、基底が定義のパッケージに宣言する非公開の名前のうち、パッケージ名になりうるもの（小文字と数字だけの名前）:
-// New が返す構造体 ops と、値をポインタにする補助 ptr（GO_REQ7、Requirement.GO_REQ8 の「値」）。Go では、パッケージの宣言と、その
-// パッケージのどのファイルの import の名前も、同じ名前ならコンパイルできないので、どのファイルの import も、この名前を使わない。
+// basePrivateNames は定義パッケージに生成する小文字非公開名（import 名との衝突をコンパイルエラー回避のため禁止する: GO_REQ7 / GO_REQ8）。
 var basePrivateNames = []string{"ops", "ptr"}
 
-// NewImports は、view の出力の一つのファイルの import を作る。layout は、その出力の置き場（LayoutOf(view)）、
-// inDef は、書くファイルが定義のパッケージのものか。入口のパッケージのファイル（分けた出力の
-// 入口の再公開と、相乗りのファイル）なら false で、そのとき、内側のパッケージ `inner` の名前は、ほかの import に使わせない。
-// どちらでも、N の型は修飾なしの名前になる（入口は、定義のすべての型の別名を持つ）。
+// NewImports は定義または入口パッケージのファイル用 Imports を作る（inDef=false では inner を予約する）。
 func NewImports(view *ir.View, layout *Layout, inDef bool) *Imports {
 	return &Imports{view: view, layout: layout, inDef: inDef}
 }
 
-// NewTypesImports は、view の出力の、型のパッケージ（GO_REQ2）の、一つのファイルの import を作る。
-// N の型は、修飾なしの名前になる。型のパッケージを分けない出力（Layout.HasTypes が偽）では、NewImports(…, true) と同じ。
+// NewTypesImports は型パッケージ用 Imports を作る（HasTypes=false では NewImports(..., true) と同じ: GO_REQ2）。
 func NewTypesImports(view *ir.View, layout *Layout) *Imports {
 	return &Imports{view: view, layout: layout, inDef: true, inTypes: true}
 }
 
-// NewTestImports は、view の出力の、テストのパッケージ（GO_REQ12）の、一つの
-// ファイルの import を作る。テストのパッケージは、N の入口のパッケージを import するので、N の型も、入口のパッケージの名前で
-// 修飾する（Qualifier(N) が、入口を import して `<名前>.` を返す）。その import は、名前がパスの最後の要素と同じでも、名前を書く
-// （出力先のディレクトリの名前で、ファイルの中身が変わらないように）。
+// NewTestImports はテストパッケージ用 Imports を作る（N の入口パッケージを常に明示別名付きで import する: GO_REQ12）。
 func NewTestImports(view *ir.View, layout *Layout) *Imports {
 	return &Imports{view: view, layout: layout, outside: true}
 }
@@ -71,7 +55,6 @@ func (im *Imports) init() {
 	}
 	im.paths, im.names, im.pkgNames, im.nsOf = map[string]string{}, map[string]string{}, map[string]string{}, map[string]string{}
 	im.named = map[string]bool{}
-	// 基底が定義のパッケージに宣言する非公開の名前は、import の名前に使わせない（当たれば、名前空間のパッケージに 2、3、… が付く）
 	for _, name := range basePrivateNames {
 		im.names[name] = ""
 	}
@@ -79,19 +62,14 @@ func (im *Imports) init() {
 		im.names[name] = ""
 	}
 	if im.layout != nil && im.layout.HasInner && !im.inDef {
-		// 入口のファイルでは、inner は内側のパッケージの名前（「標準ライブラリ、runtime、inner の名前は変えない」）
 		im.names[innerDir] = im.layout.DefPath
 	}
 	if im.layout != nil && im.layout.HasTypes && !im.inTypes && !im.outside {
-		// 定義と入口のファイルでは、types は、型のパッケージの名前（inner と同じに、変えない）
 		im.names[typesDir] = im.layout.TypesPath
 	}
 }
 
-// Reserve は、names を、このファイルの import の名前に使わせない名前に足す: パッケージ名がそれと同じ名前空間は、2、3、… を付けて
-// import される（GO_REQ2）。ファイルを書くトランスパイラが、関数の本体の
-// 中で決まった名前で使う識別子（基底の、メソッドのレシーバ o、ctx、err など）を渡す。その名前の局所の変数が、同じ名前のパッケージを
-// 隠して、本体がそのパッケージの型を書けなくなるのを防ぐ。import を一つも足していないうちに呼ぶ。Canonical にも引き継ぐ。
+// Reserve は関数本体内の固定識別子（o / ctx / err 等）がパッケージ名を隠すのを防ぐため import 名から除外する（GO_REQ2）。
 func (im *Imports) Reserve(names ...string) {
 	im.reserved = append(im.reserved, names...)
 	if im.paths != nil {
@@ -103,8 +81,7 @@ func (im *Imports) Reserve(names ...string) {
 	}
 }
 
-// Add は pkgPath を import に足し、そのパッケージを修飾するのに使う名前を返す。pkgName はそのパッケージの `package` 節の名前。
-// すでに別のパスが同じ名前を使っていれば、2、3、… を付ける（`store2`）。同じパスを二度足しても同じ名前を返す。
+// Add は pkgPath を追加し、その修飾名を返す（衝突時は末尾に 2, 3, ... を付与）。
 func (im *Imports) Add(pkgPath, pkgName string) string {
 	im.init()
 	if name, ok := im.paths[pkgPath]; ok {
@@ -123,7 +100,6 @@ func (im *Imports) Add(pkgPath, pkgName string) string {
 	return name
 }
 
-// Name は pkgPath を修飾するのに使う名前（Add の戻り値）。足していなければ ""。
 func (im *Imports) Name(pkgPath string) string {
 	if im == nil {
 		return ""
@@ -131,7 +107,6 @@ func (im *Imports) Name(pkgPath string) string {
 	return im.paths[pkgPath]
 }
 
-// Paths は import パスを辞書順で返す。
 func (im *Imports) Paths() []string {
 	if im == nil {
 		return nil
@@ -144,8 +119,7 @@ func (im *Imports) Paths() []string {
 	return ps
 }
 
-// Names は、このファイルが import するパッケージを修飾するのに使う名前（辞書順）。局所の名前が避ける名前
-// （GO_REQ3）を作るのに使う。
+// Names は import 修飾名一覧を辞書順で返す（局所名回避用: GO_REQ3）。
 func (im *Imports) Names() []string {
 	if im == nil {
 		return nil
@@ -158,8 +132,7 @@ func (im *Imports) Names() []string {
 	return ns
 }
 
-// Render は import のブロックを返す: 標準ライブラリ（パスの先頭の要素に `.` がない）、空行、それ以外の順で、それぞれパスの
-// 辞書順。名前がパスの最後の要素と違えば、名前を書く（テストのパッケージから見た、N の入口のパッケージは、いつも書く）。一つなら `import "time"` の一行、なければ ""。末尾に改行を一つ付ける。
+// Render は標準ライブラリ・空行・外部パッケージの順で import ブロックを整形して返す。
 func (im *Imports) Render() string {
 	ps := im.Paths()
 	if len(ps) == 0 {
@@ -197,9 +170,7 @@ func (im *Imports) Render() string {
 	return b.String()
 }
 
-// Canonical は、同じ import の集まりを、文書の決まりの順で足し直した Imports を返す（GO_REQ2）: 名前空間のパッケージでないもの（標準ライブラリ、runtime、内側のパッケージなど）をパスの辞書順に、
-// その後に、名前空間のパッケージを、名前空間の FQN の辞書順に。名前が当たれば、後の方に 2、3、… が付く。
-// ファイルを一度作って import の集まりを知り、返った Imports で作り直せば、名前は、足した順（型を書いた順）によらない。
+// Canonical は非名前空間パッケージ→名前空間パッケージ（FQN 辞書順）の順で登録し直した Imports を返す（GO_REQ2）。
 func (im *Imports) Canonical() *Imports {
 	out := &Imports{view: im.view, layout: im.layout, inDef: im.inDef, inTypes: im.inTypes, outside: im.outside, declNS: im.declNS, homes: im.homes,
 		reserved: append([]string(nil), im.reserved...)}
@@ -224,10 +195,7 @@ func (im *Imports) Canonical() *Imports {
 	return out
 }
 
-// Qualifier は、名前空間 namespace の宣言（型、例外、述語で決まる分類の名前）を、このファイルから書くときの前置き:
-// 見る側の名前空間 N なら ""（修飾なし。テストのパッケージのファイルでは、N の入口のパッケージを import して `<名前>.`）、
-// 別の名前空間なら、その型の置き場の入口のパッケージを import して `<名前>.`。
-// 置き場がなければ "" を返し、Err がそれを報告する。
+// Qualifier は名前空間の宣言を修飾する前置き（`<pkg>.` または ""）を返す。置き場未解決時は Err に記録する。
 func (im *Imports) Qualifier(namespace string) string {
 	if im == nil || im.view == nil {
 		return ""
@@ -236,7 +204,6 @@ func (im *Imports) Qualifier(namespace string) string {
 		if !im.outside || im.layout == nil {
 			return ""
 		}
-		// テストのパッケージから見た N: 入口のパッケージ
 		im.init()
 		name := im.Add(im.layout.EntryPath, im.layout.EntryName)
 		im.nsOf[im.layout.EntryPath] = namespace
@@ -248,8 +215,7 @@ func (im *Imports) Qualifier(namespace string) string {
 		return ""
 	}
 	im.init()
-	// 別の名前空間の型と分類は、型のパッケージから（GO_REQ2）。テストのパッケージのファイルは、
-	// 入口から（入口は、型のすべての別名を持つ）
+	// 他名前空間の型・分類は型パッケージから参照する（テストパッケージのみ入口から: GO_REQ2）
 	pkgPath := home.TypesPath
 	if im.outside {
 		pkgPath = home.EntryPath
@@ -259,8 +225,7 @@ func (im *Imports) Qualifier(namespace string) string {
 	return name + "."
 }
 
-// Err は、GoType / Zero / Qualifier が、型の置き場を求められなかった名前空間があれば、その誤り（最初の一つ）。なければ nil。
-// 置き場があることは hozoc が確かめている（CFG_REQ15）ので、基底は GO-INTERNAL にする。module がないとき（ErrNoModule）もここに出る。
+// Err は型置き場未解決（CFG_REQ15 通過後の内部異常）または ErrNoModule の最初のエラーを返す。
 func (im *Imports) Err() error {
 	if im == nil {
 		return nil
@@ -268,7 +233,6 @@ func (im *Imports) Err() error {
 	return im.err
 }
 
-// program は view の Program。なければ nil。
 func (im *Imports) program() *ir.Program {
 	if im == nil || im.view == nil {
 		return nil
@@ -276,7 +240,6 @@ func (im *Imports) program() *ir.Program {
 	return &im.view.Program
 }
 
-// namespaceOf は宣言 fqn を宣言した名前空間。Program にない宣言は、FQN の形から推測する。
 func (im *Imports) namespaceOf(fqn string) string {
 	if p := im.program(); p != nil {
 		if im.declNS == nil {
@@ -299,7 +262,6 @@ func (im *Imports) namespaceOf(fqn string) string {
 	return guessNamespace(fqn)
 }
 
-// home は名前空間 namespace の型の置き場（HomeOf）。なければ nil で、誤りを覚える。
 func (im *Imports) home(namespace string) *Layout {
 	if l, ok := im.homes[namespace]; ok {
 		return l
@@ -324,7 +286,6 @@ func (im *Imports) home(namespace string) *Layout {
 	return l
 }
 
-// ref は ref の FQN を、このファイルから書く Go の型の名前にする（GoType の説明）。
 func (im *Imports) ref(fqn string) string {
 	if im == nil || im.view == nil {
 		return TypeName(fqn, guessNamespace(fqn))

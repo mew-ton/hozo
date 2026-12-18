@@ -10,10 +10,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
-// Coverage は direction "coverage" の中身（GO_REQ12）。カバレッジが go test -coverprofile の形で
-// なければ Recognized が false。形の違う行があれば error。応答の Files は、要求の Files のうち、カバレッジに行があるもの
-// （要求の順）。モジュールの名前は、要求の Outputs から取る（ファイルは、読まない）: ファイルのディレクトリか、その上にある dir の
-// うち、いちばん深い出力の、オプション module。そういう出力がない、module がないファイルは、測られていないものとして、出さない。
+// Coverage は coverprofile から要求ファイルの実行済み行範囲を抽出する（GO_REQ12）。
+// モジュール名は要求の Outputs から最も深い一致 dir の option module を引き、ファイル自体は読まない。
 func Coverage(req *plugin.CoverageRequest) (*plugin.CoverageResponse, error) {
 	profile, recognized, err := golang.ReadCoverProfile(req.Coverage.Content)
 	if err != nil {
@@ -38,8 +36,7 @@ func Coverage(req *plugin.CoverageRequest) (*plugin.CoverageResponse, error) {
 	return resp, nil
 }
 
-// moduleFor は、ディレクトリ dir（プロジェクトのルートからの相対パス）のファイルを出した出力の、モジュールの名前: outputs のうち、
-// dir そのものか、その上にある Dir の、いちばん深いものの、オプション module。そういう出力がない、module がないなら false。
+// moduleFor は dir を含む最も深い出力設定から option module を返す。
 func moduleFor(outputs []ir.NamespaceConfig, dir string) (string, bool) {
 	best := -1
 	for i := range outputs {
