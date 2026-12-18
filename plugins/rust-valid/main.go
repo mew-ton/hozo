@@ -1,5 +1,4 @@
-// Command rust-valid は、valid の語彙の制約を確かめる Rust のコードを出すプラグイン。
-// トランスパイラ rust-valid を提供し、Rust の基底 rust に相乗りする。中身は internal/rustvalid。
+// Command rust-valid は語彙 valid の制約から Rust の検証コード（rust_valid.rs）を生成するプラグイン。
 package main
 
 import (

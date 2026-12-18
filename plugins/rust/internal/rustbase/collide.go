@@ -8,38 +8,10 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは RUST_REQ16（生成する名前は、当たらない）。基底は、名前を付け替えない:
-// 当たる仕様を、断る。
-//
-// **数える名前の一覧**（持ち主は、ここ）: 数えるのは、実装が、いま出す名前だけ。
-//
-//   - N のモジュールの直下の、型の名前: model、scalar、union、exception の型。model（インデックスの model を除く）の下書き `<型>Draft`。状態の単位 `<状態>State`（基底の状態と、述語で決まる状態の
-//     分類）と、入口の確かめを持つ単位を包む型 `Checked<状態>State`。述語で決まる分類の enum `<C>` と、値の分類と op の分類の、述語の trait `<C>Cases`。ops.rs を作る名前空間（N の op が
-//     一つでもある）でだけ、`Ops` と `Impl`。Leaves に置く op があるときだけ、`Leaves`。継ぎ目を持つ op があるときだけ、`Seams`。単位の対象の配線が呼ぶ、別の名前空間の口 `<M>Ops`。Rust が初めから見せている名前（rustlang.PreludeNames）と、予約語 `Self`
-//   - N のモジュールの直下の、値の名前: 効果の定数、述語で決まる分類の、判定の関数 `classify_<c>`。値の名前どうしが当たる仕様は、ここに届かない
-//     （Requirement.RUST_REQ16 の、Rule.RES_REQ11 の段落）
-//   - 一つの構造体のフィールド（model のフィールドのうち、リテラルの型でないもの、例外の引数）。フィールドどうしが当たる仕様は、ここに
-//     届かない（Requirement.RUST_REQ16 の、Rule.RES_REQ12 の段落）
-//   - 一つの enum のヴァリアント（union のアーム、述語で決まる分類のケース）と、予約語 `Self`。ヴァリアントどうしが当たる仕様は、ここに
-//     届かない（Requirement.RUST_REQ16 の、Rule.RES_REQ12 の段落）
-//   - 一つの状態の単位のメソッド: その単位に出す、形で決まる問い合わせ（`is_empty`、`get`）と、形で決まる命令（`post`、`put`、`delete` の
-//     うち、単位の対象の配線が、直に呼んでいるもの）と、read と、効果。状態の分類の単位では、ケースの述語と、効果
-//   - 一つの述語の trait `<C>Cases` のメソッド（ない側のケースを除く、ケースの述語）。ケースの述語どうしが当たる仕様は、ここに届かない
-//     （Requirement.RUST_REQ16 の、Rule.RES_REQ12 の段落）
-//   - `Ops` のメソッド（export の op）。`Leaves` のメソッド。一つの `<M>Ops` のメソッド。`Seams` のメソッド。`Impl` のメソッド（op と `new` と、継ぎ目を持つ op の、
-//     基底が出す中身 `<op>_body`）
-//   - 一つのメソッドの引数（op、read、効果）。引数どうしが当たる仕様は、ここに届かない（Requirement.RUST_REQ16 の、Rule.RES_REQ12 の段落）
-//   - 単位の対象の配線のメソッドの、引数と、見えている val と、for の変数と、受けた例外の名前（checkLocals）。これらが当たる仕様は、ここに届かない
-//     （Requirement.RUST_REQ16 の、Rule.RES_REQ12 の段落）
-//   - テストのモジュール testkit の、型の名前どうしと、関数の名前どうし（作るファイルの名前だけ: 葉の `<Op>Cases`、`<Op>Case`、
-//     `LeafCases`、`run_leaves`。分類の `<C>Examples`、`run_<c>`。継ぎ目の `<D>Cases`、`<D>Case`、`<Op>Call`、`SeamCases`、`run_seams`。
-//     にせものの型と `With<…>`、`Fakes`、`new_ops`）。一つの trait のメソッドどうし（`<Op>Cases`、`<C>Examples`、`<D>Cases`、
-//     `SeamCases`）（checkTestNames）。`<C>Examples` のメソッドどうしが当たる仕様は、ここに届かない（Requirement.RUST_REQ16 の、Rule.RES_REQ12 の段落）
-//
-// 配線の本体の、途中の値の名前（`v<n>`）と、状態を読んだ値の名前は、数えない: 基底が、当たらない名前を選ぶ（Requirement.RUST_REQ8 の
-// 「名前」「状態の参照」）。
+// 生成する識別子の衝突検査（RUST_REQ16）。基底はリネームせず衝突する仕様を断る。
+// 配線の一時変数 `v<n>` と状態読み出し変数は生成側で衝突回避するため対象外（RUST_REQ8）。
 
-// nameSet は、一つの場所（モジュール、構造体、trait、メソッド）の名前と、それを生んだ宣言。
+// nameSet は 1 スコープ内の生成識別子と元宣言の対応。
 type nameSet struct {
 	e     *emitter
 	where string
@@ -51,8 +23,7 @@ func (e *emitter) names(where string) *nameSet {
 	return &nameSet{e: e, where: where, owner: map[string]string{}, at: map[string]string{}}
 }
 
-// add は、名前 name を足す。owner は、それを生んだもの、at は、診断の位置（宣言の FQN。基底が決めた名前なら ""）。当たれば RUST_REQ16 で、
-// 位置は、後ろの宣言（後ろが宣言でなければ、前の宣言）。
+// add は識別子を登録し、衝突時は後ろの宣言位置で RUST_REQ16 を報告する。
 func (s *nameSet) add(name, owner, at string) {
 	if prev, taken := s.owner[name]; taken {
 		if prev != owner {
@@ -66,10 +37,9 @@ func (s *nameSet) add(name, owner, at string) {
 	s.owner[name], s.at[name] = owner, at
 }
 
-// checkNames は RUST_REQ16。
+// checkNames はモジュール・構造体・enum・trait・メソッド・局所変数・testkit 内の衝突（RUST_REQ16）を検査する。
 func (e *emitter) checkNames() {
 	defer e.checkTestNames() // テストのモジュールの名前は、ほかの名前の後ろに（ほかの名前の当たりから、続いて当たることが多い）
-	// N のモジュールの直下の、型の名前どうし。Rust が初めから見せている名前と、予約語 Self
 	types := e.names("モジュール " + e.modulePath() + " の型")
 	for _, name := range rustlang.PreludeNames {
 		types.add(name, "Rust が初めから見せている名前 "+name, "")
@@ -134,7 +104,6 @@ func (e *emitter) checkNames() {
 		}
 	}
 
-	// 一つの構造体のフィールドどうし（例外の引数を含む）
 	for _, d := range e.ns.Decls {
 		switch x := d.(type) {
 		case ir.Model:
@@ -164,7 +133,6 @@ func (e *emitter) checkNames() {
 		}
 	}
 
-	// 一つの trait のメソッドどうしと、一つのメソッドの引数どうし
 	for _, u := range e.units {
 		methods := e.names("trait " + u.typeName + " のメソッド")
 		if c := u.classify; c != nil {
@@ -208,7 +176,7 @@ func (e *emitter) checkNames() {
 		}
 		impl.add(rustlang.Ident(short(o.Name)), "op "+o.Name, o.Name)
 		for i, sm := range e.seamsOf(o) {
-			// 同じデコレータを、一つの op に二度付けていれば、メソッドの名前が当たる
+			// 同一 op に同一デコレータを重複適用した場合はメソッド名が衝突する
 			seams.add(sm.method, fmt.Sprintf("op %s の %d 番目の継ぎ目 @%s", o.Name, i+1, sm.decorator), o.Name)
 			if i == 0 && e.place(o) != placeLeaf {
 				impl.add(bodyMethod(o), "op "+o.Name+" の中身のメソッド", o.Name)
@@ -225,7 +193,6 @@ func (e *emitter) checkNames() {
 			methods.add(rustlang.Ident(short(o.Name)), "op "+o.Name, o.Name)
 		}
 	}
-	// calls の op の口（Requirement.RUST_REQ7 の「calls の op」）: 口の中の、呼ぶ先どうしと、Leaves のメソッドの、口 calls と op の引数 calls
 	for _, o := range e.leaves() {
 		if !e.hasCalls(o) {
 			continue
@@ -242,8 +209,7 @@ func (e *emitter) checkNames() {
 	}
 }
 
-// checkLocals は、配線 o のメソッドの、引数と、見えている val と、for の変数と、受けた例外の名前（catch (e) の e）どうし。引数どうしは、
-// checkParams が見る。
+// checkLocals は配線内の引数・val・for 変数・catch 例外名の衝突を検査する。
 func (e *emitter) checkLocals(o *ir.Op) {
 	var block func(stmts []ir.Statement, outer *nameSet)
 	inner := func(outer *nameSet) *nameSet {
@@ -255,8 +221,7 @@ func (e *emitter) checkLocals(o *ir.Op) {
 	}
 	block = func(stmts []ir.Statement, names *nameSet) {
 		for _, st := range stmts {
-			// match のアームのブロックの中の名前は、そのブロックの中でだけ、見える（ブロックの値の式の match のアームも）。match を入れる
-			// val の名前は、アームの中からは、まだ、見えない
+			// match アームブロック内の名前はブロック局所で、代入先 val 名はアーム内から見えない
 			for _, b := range ir.StatementArmBlocks(st) {
 				body := b.Body.Statements
 				if v, ok := b.ValueStmt(); ok {
@@ -292,7 +257,6 @@ func (e *emitter) checkLocals(o *ir.Op) {
 	block(o.Body.Statements, names)
 }
 
-// checkParams は、一つのメソッドの、引数どうし。
 func (e *emitter) checkParams(kind, fqn string, ps []ir.OpParam) {
 	params := e.names(kind + " " + fqn + " のメソッドの引数")
 	for _, p := range ps {
@@ -300,10 +264,9 @@ func (e *emitter) checkParams(kind, fqn string, ps []ir.OpParam) {
 	}
 }
 
-// modulePath は、N のモジュールのパス（crate から）。
 func (e *emitter) modulePath() string { return e.layout.Path() }
 
-// checkTestNames は、テストのモジュールの名前（Requirement.RUST_REQ16 の「テストのモジュール」の行）。
+// checkTestNames は testkit モジュール内の型・関数・trait メソッドの衝突を検査する（RUST_REQ16）。
 func (e *emitter) checkTestNames() {
 	where := "モジュール " + e.modulePath() + "::" + rustlang.TestModule
 	types, values := e.names(where+" の型"), e.names(where+" の関数")

@@ -1,5 +1,4 @@
-// Command rust は Rust の基底のプラグイン。トランスパイラ rust を提供する: 語彙を知らなくても、仕様と設定だけから
-// 決まるもの（型、op の形、実装を受け取る口、配線の本体、Impl）を出す。中身は internal/rustbase。
+// Command rust は Rust の基底トランスパイラプラグイン。
 package main
 
 import (

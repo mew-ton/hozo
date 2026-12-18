@@ -8,17 +8,12 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは states.rs（RUST_REQ7）: 基底の状態と、述語で決まる状態の分類
-// ごとに、trait `<状態>State`（宣言順）。基底の状態の単位のメソッドは、形で決まる問い合わせ、形で決まる命令（配線が直に呼ぶものだけ）、read（宣言順）、効果（宣言順）。状態の分類の
-// 単位のメソッドは、ケースごとの述語（宣言順）、効果（宣言順）。メソッドの間は、空けない（同 Requirement.RUST_REQ2 の「整形」）。
-// 入口の確かめを持つ単位は、trait のすぐ後ろに、包む型（genChecked）。
+// states.rs（状態単位 trait `<状態>State` と入口検証ラッパー `Checked<状態>State`）の生成（RUST_REQ7）。
 
 const resultOf = "Result<%s, hozo_runtime::Error>"
 
-// result は、op の形の戻り値（Requirement.RUST_REQ6）: いつも `Result<T, hozo_runtime::Error>`。
 func result(t string) string { return strings.Replace(resultOf, "%s", t, 1) }
 
-// params は、op の形の引数（Requirement.RUST_REQ6）: `&self` と、ps の並びのまま `<名前>: &<型>`。
 func (e *emitter) params(ps []ir.OpParam, at string) string {
 	parts := []string{"&self"}
 	for _, p := range ps {
@@ -27,8 +22,6 @@ func (e *emitter) params(ps []ir.OpParam, at string) string {
 	return strings.Join(parts, ", ")
 }
 
-// unitMethodComment は、状態の単位の read と効果のメソッドのコメントのテキスト（Requirement.RUST_REQ14 の「状態の単位」）:
-// 「<head>: <説明>」。説明がなければ「<head>。」。
 func unitMethodComment(head string, d *ir.Doc) string {
 	if b := body(d); b != "" {
 		return head + ": " + b
@@ -36,8 +29,6 @@ func unitMethodComment(head string, d *ir.Doc) string {
 	return head + "。"
 }
 
-// effectComment は、効果のメソッドのコメントのテキスト: 「<メソッド名> は命令（効果 <効果の FQN>、effects <宛先>）: <説明>」。効果が
-// throws を持てば、effects の前に「throws <例外の FQN を「, 」で>、」。絞り込んだ型の引数を持てば、その前に「絞り込んだ引数の表示」と「、」。
 func effectComment(x *ir.Effect) string {
 	narrowed := ""
 	if n := narrowedParams(x); n != "" {
@@ -50,8 +41,6 @@ func effectComment(x *ir.Effect) string {
 	return unitMethodComment(rustlang.Ident(short(x.Name))+" は命令（効果 "+x.Name+"、"+narrowed+throws+"effects "+effectTarget(x)+"）", x.Description)
 }
 
-// effectTarget は、コメントの中の、効果 x の宛先の書き方（Requirement.RUST_REQ14 の「状態の単位」の「効果」）: 組み込みの効果なら
-// `<状態の FQN>.<post / put / delete>`、行の遷移を持つなら、その後ろに、空白一つと「行の遷移の表示」。遷移なら `<宛先の FQN> as <前> -> <後>`。
 func effectTarget(x *ir.Effect) string {
 	switch t := x.Target.(type) {
 	case ir.BuiltinTarget:
@@ -66,7 +55,6 @@ func effectTarget(x *ir.Effect) string {
 	return ""
 }
 
-// rowDisplay は「行の遷移の表示」: to があれば `as <分類の FQN>.<ケース名>`、なければ `as else`。
 func rowDisplay(r *ir.RowTransition) string {
 	if r.To == nil {
 		return "as else"
@@ -74,7 +62,6 @@ func rowDisplay(r *ir.RowTransition) string {
 	return "as " + ir.Val(r.Classify) + "." + *r.To
 }
 
-// caseSet は、遷移の、ケースの集合の書き方: `any` か、ケース名を「, 」でつないだもの。
 func caseSet(s ir.CaseSet) string {
 	if l, listed := s.(ir.ListedCases); listed {
 		return strings.Join(l.Cases, ", ")
@@ -82,7 +69,6 @@ func caseSet(s ir.CaseSet) string {
 	return "any"
 }
 
-// unitMethod は、状態の単位の trait のメソッド一つ。
 type unitMethod struct {
 	comment string // コメントのテキスト
 	sig     string // `fn` から戻り値まで
@@ -93,9 +79,7 @@ type unitMethod struct {
 	effect  *ir.Effect // 効果のメソッドなら、その効果
 }
 
-// unitMethods は、単位 u の trait のメソッド（trait の順）: 基底の状態の単位は、形で決まる問い合わせ、形で決まる命令（単位の対象の配線が、
-// 直に呼んでいる操作だけ。post、put、delete の順）、read（宣言順）、効果（宣言順）。
-// 状態の分類の単位は、ケースごとの述語（宣言順）、効果（宣言順）。
+// unitMethods は状態単位 trait のメソッド一覧（組み込み→read→effect、状態分類は述語→effect）を返す。
 func (e *emitter) unitMethods(u *unit) []unitMethod {
 	var out []unitMethod
 	query := func(name, comment, returns string) {
@@ -165,7 +149,6 @@ func (e *emitter) unitMethods(u *unit) []unitMethod {
 	return out
 }
 
-// genStates は states.rs の本体。状態の単位がなければ ""。
 func (e *emitter) genStates() string {
 	var blocks []string
 	for _, u := range e.units {
@@ -191,9 +174,7 @@ func (e *emitter) genStates() string {
 	return strings.Join(blocks, "\n")
 }
 
-// genChecked は、入口の確かめを持つ単位 u を包む型 `Checked<状態>State` と、その impl（Requirement.RUST_REQ7 の「効果の入口の確かめ」）。
-// impl は、単位のメソッドを、trait の順に、すべて持つ: 確かめる引数を持つ効果は、引数ごとに、判定の関数を呼び、言ったケースでなければ
-// hozo_runtime::CaseError を返す。ほかは、包んだ単位を、そのまま呼ぶ。コメントは、型にだけ書く。
+// genChecked は絞り込み引数を持つ効果の入口検証ラッパー `Checked<状態>State` を生成する（RUST_REQ7）。
 func (e *emitter) genChecked(u *unit, methods []unitMethod) []string {
 	name := rustlang.CheckedUnitName(u.owner())
 	var def strings.Builder
@@ -224,11 +205,9 @@ func (e *emitter) genChecked(u *unit, methods []unitMethod) []string {
 	return []string{def.String(), "impl " + u.typeName + " for " + name + " {\n" + strings.Join(members, "\n") + "}\n"}
 }
 
-// caseCheck は、効果 x の、確かめる引数 p（型 ct、分類 cl）の、入口の確かめの match。
 func (e *emitter) caseCheck(u *unit, x *ir.Effect, p ir.OpParam, ct ir.CaseType, cl *ir.Classify) string {
 	fn, enum := "super::"+rustlang.ClassifyFunc(cl.Name), e.typeName(cl.Name)
 	if m := e.declNS[cl.Name]; m != e.view.Viewer {
-		// 別の名前空間の分類は、判定の関数と enum を、完全なパスで書く
 		fn, enum = e.declHome(cl.Name, x.Name)+"::"+rustlang.ClassifyFunc(cl.Name), e.typePath(cl.Name, x.Name)
 	}
 	field := ""
@@ -237,7 +216,6 @@ func (e *emitter) caseCheck(u *unit, x *ir.Effect, p ir.OpParam, ct ir.CaseType,
 			field = c.field
 		}
 	}
-	// 判定の関数に渡す値は、引数そのもの。分類の対象の型が optional(T) で、引数の型が &T なら、&Some(<<T>>::clone(<引数>))
 	value := rustlang.Ident(p.Name)
 	if _, optional := cl.SubjectType().(ir.OptionalType); optional {
 		if _, same := stripCase(p.Type).(ir.OptionalType); !same {
@@ -252,7 +230,7 @@ func (e *emitter) caseCheck(u *unit, x *ir.Effect, p ir.OpParam, ct ir.CaseType,
 	}
 	var b strings.Builder
 	b.WriteString("        match " + fn + "(&*self." + field + ", " + value + ")? {\n            " + strings.Join(patterns, " | ") + " => {}\n")
-	// 引数の型が、分類のすべてのケースを言っていれば、got のアームは、書かない（Rust が、届かないと知らせる）
+	// 全ケースを網羅する引数型では到達不能アーム警告を避けるため got 枝を出さない
 	if len(said) < len(cl.Cases) {
 		b.WriteString("            got => {\n                return Err(hozo_runtime::CaseError {\n" +
 			"                    effect: " + rustlang.RustString(x.Name) + ",\n" +

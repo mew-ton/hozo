@@ -10,19 +10,16 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
-// このファイルは、カバレッジを読む（RUST_REQ12）:
-// LCOV の形（cargo llvm-cov --lcov が書くもの）から、要求のファイルの、実行された行を取り出す。
+// LCOV（cargo llvm-cov --lcov）から要求ファイルの実行済み行範囲を抽出する（RUST_REQ12）。
 
-// lcovTag は、LCOV の、ほかの記録の行（FN、FNDA、BRDA、LF など。読まない）: `<大文字の名前>:<…>`。
 var lcovTag = regexp.MustCompile(`^[A-Z]+:`)
 
-// lcovRecord は、SF の記録一つ: パスと、行 → 回数。
 type lcovRecord struct {
 	path  string
 	lines map[int64]int64
 }
 
-// readLCOV は、LCOV のテキストを読む。空行を除いた最初の行が TN: か SF: で始まらなければ、recognized は偽。形の誤りは、行の番号を言う。
+// readLCOV は LCOV 形式を解析する（先頭非空行が TN: / SF: でなければ recognized=false）。
 func readLCOV(content string) (records []*lcovRecord, recognized bool, err error) {
 	lines := strings.Split(strings.ReplaceAll(content, "\r\n", "\n"), "\n")
 	first := true
@@ -59,7 +56,6 @@ func readLCOV(content string) (records []*lcovRecord, recognized bool, err error
 		case line == "end_of_record":
 			cur = nil
 		case lcovTag.MatchString(line):
-			// 読まない記録
 		default:
 			return nil, true, fmt.Errorf("%d 行目: LCOV の行でない: %s", i+1, line)
 		}
@@ -67,8 +63,7 @@ func readLCOV(content string) (records []*lcovRecord, recognized bool, err error
 	return records, !first, nil
 }
 
-// Coverage は、LCOV の形のカバレッジから、要求のファイルの、実行された行を取り出す。ファイルは、SF のパスが、そのファイルと同じか、
-// `/<ファイル>` で終わる記録（当たる記録が二つ以上なら、合わせる）。当たる記録がなければ、そのファイルは、測られていない。
+// Coverage は SF パスが一致または `/<file>` で終わる記録を統合して実行行範囲を返す。
 func Coverage(req *plugin.CoverageRequest) (*plugin.CoverageResponse, error) {
 	records, recognized, err := readLCOV(req.Coverage.Content)
 	if err != nil {

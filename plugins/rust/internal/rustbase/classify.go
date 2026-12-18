@@ -8,11 +8,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは classify.rs（RUST_REQ7）: 述語で決まる分類ごとに（宣言順）、enum と
-// `name`、述語の trait `<C>Cases`、判定の関数 `classify_<c>`。状態の分類は、述語の trait を持たない（述語は、状態の単位 `<C>State` の
-// メソッド。states.go）。対象のない分類と、型で決まる分類は、何も出さない。
+// classify.rs の生成（述語分類ごとの enum / name / `<C>Cases` / `classify_<c>`: RUST_REQ7）。
 
-// predicateClassifies は、N の、述語で決まる分類（宣言順）。
 func (e *emitter) predicateClassifies() []*ir.Classify {
 	var out []*ir.Classify
 	for _, d := range e.ns.Decls {
@@ -23,10 +20,8 @@ func (e *emitter) predicateClassifies() []*ir.Classify {
 	return out
 }
 
-// absentCase は、分類 c の、ない側のケースの名前（Classify.absent）。なければ ""。
 func absentCase(c *ir.Classify) string { return ir.Val(c.Absent) }
 
-// genClassify は classify.rs の本体。述語で決まる分類がなければ ""。
 func (e *emitter) genClassify() string {
 	var blocks []string
 	for _, c := range e.predicateClassifies() {
@@ -34,7 +29,6 @@ func (e *emitter) genClassify() string {
 		fqn := rustlang.RustString(c.Name)
 		_, ofStates := c.SubjectStates()
 
-		// enum と name
 		var def, names strings.Builder
 		def.WriteString(doc(describe(name, c.Description, "classify "+c.Name+"。"), ""))
 		def.WriteString("#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum " + name + " {\n")
@@ -47,7 +41,6 @@ func (e *emitter) genClassify() string {
 		blocks = append(blocks, def.String(), "impl "+name+" {\n    /// name は、ケースの、仕様での名前。\n    pub fn name(self) -> &'static str {\n        match self {\n"+
 			names.String()+"        }\n    }\n}\n")
 
-		// 述語の trait（値の分類と op の分類）と、判定の関数
 		fn := rustlang.ClassifyFunc(c.Name)
 		var head string
 		var results []string
@@ -92,8 +85,7 @@ func (e *emitter) genClassify() string {
 	return strings.Join(blocks, "\n")
 }
 
-// caseHits は、値の分類か op の分類 c のケース cs が、型で決まる絞り込みの as を持つとき、判定の関数の中で、値 v が、その型に当たるかの式
-// （Requirement.RUST_REQ7 の「分類」の「ケースの結果の式」の `<当たる>`）。as を持たないか、述語の要る絞り込みなら ""。
+// caseHits は型ベースの絞り込み as を持つケースの事前判定式を返す（述語絞り込み・as なしは "": RUST_REQ7）。
 func (e *emitter) caseHits(c *ir.Classify, cs *ir.ClassifyCase) string {
 	if len(cs.As) == 0 {
 		return ""
@@ -108,7 +100,6 @@ func (e *emitter) caseHits(c *ir.Classify, cs *ir.ClassifyCase) string {
 		if !isRef || !isUnion {
 			break
 		}
-		// 型が T のアームを、union の宣言の順に `|` でつなぐ（リテラルの型のアームは、値を持たないヴァリアント）
 		enum := e.typePath(u.Name, c.Name)
 		var patterns []string
 		for _, a := range u.Arms {

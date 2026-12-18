@@ -13,11 +13,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは、テストのモジュール testkit（Requirement.RUST_REQ12（単体テストの口）とRequirement.RUST_REQ13（テストのにせもの））: leaves.rs（葉の op）、classify.rs（分類の判定）、
-// seams.rs（継ぎ目のテストの口）、fakes.rs（にせものと new_ops）、mod.rs、テストの対応表 hozo-tests.rust.json。
-// N の名前は、完全なパスで書く（e.types を、genTestkit の間だけ、rustlang.Types.Qualified にする）。
+// testkit モジュール（leaves.rs / classify.rs / seams.rs / fakes.rs / mod.rs / 対応表）の生成（RUST_REQ12 / RUST_REQ13）。
 
-// テストのモジュールのファイル名。
 const (
 	fileTestLeaves   = "leaves.rs"
 	fileTestClassify = "classify.rs"
@@ -25,14 +22,11 @@ const (
 	fileTestFakes    = "fakes.rs"
 )
 
-// testResult は、結果ごとのケース一つ: ラベルの <結果>（name）、trait のメソッドの名前（method）、例外の FQN（正常なら ""）。
 type testResult struct {
 	name, method, exception string
 }
 
-// testResults は、結果（規則の持ち主は language.contracts.Base.UnitTests の「葉の op」。
-// Requirement.RUST_REQ12 の「葉の op」が名指す）: 正常の OK と、clauses の例外。Program にない例外と、デコレータの引数の名前は、入れない。
-// withOK が偽なら、OK を入れない（受けるケースのラベル）。
+// testResults は OK と throws 例外（未登録例外・`$param:` 除く）のテスト結果一覧を返す（RUST_REQ12）。
 func (e *emitter) testResults(clauses []ir.ThrowsClause, withOK bool) []testResult {
 	var out []testResult
 	if withOK {
@@ -67,19 +61,16 @@ func (e *emitter) testResults(clauses []ir.ThrowsClause, withOK bool) []testResu
 	return out
 }
 
-// leafTest は、葉一つの、テストの口。
 type leafTest struct {
 	op      *ir.Op
 	method  string // Leaves のメソッドの名前（= LeafCases のメソッドの名前）
 	typ     string // <Op>
 	results []testResult
 	fields  []string // <Op>Case の、引数ごとのフィールドの名前（Op.params の順）
-	// refined は、戻り値を絞り込んだ、述語で決まる分類（なければ nil）と、その型。
 	refined *ir.Classify
 	ct      ir.CaseType
 }
 
-// refinedReturn は、op o の戻り値の型が、そのまま、述語で決まる値の分類か op の分類で絞り込んだ型なら、その型と分類。
 func (e *emitter) refinedReturn(o *ir.Op) (ir.CaseType, *ir.Classify) {
 	ct, isCase := o.Returns.(ir.CaseType)
 	if !isCase {
@@ -92,7 +83,6 @@ func (e *emitter) refinedReturn(o *ir.Op) (ir.CaseType, *ir.Classify) {
 	return ct, cl
 }
 
-// leafTests は、葉ごとの、テストの口（Leaves の並び）。
 func (e *emitter) leafTests() []leafTest {
 	var out []leafTest
 	for _, o := range e.leaves() {
@@ -110,14 +100,12 @@ func (e *emitter) leafTests() []leafTest {
 	return out
 }
 
-// leafPredicate は、run_leaves の、戻り値の確かめに使う分類の述語の引数一つ。
 type leafPredicate struct {
 	classify *ir.Classify
 	param    string
 }
 
-// leafPredicates は、run_leaves の、分類の述語の引数（分類の FQN の辞書順）。名前は、Impl::new の、その分類の引数と同じ決まりで、
-// 走らせる関数の中の名前と当たれば、末尾に _。
+// leafPredicates は run_leaves が受け取る戻り値検証用の述語分類引数一覧を返す。
 func (e *emitter) leafPredicates(tests []leafTest) []leafPredicate {
 	seen := map[string]*ir.Classify{}
 	var fqns []string
@@ -141,7 +129,6 @@ func (e *emitter) leafPredicates(tests []leafTest) []leafPredicate {
 	return out
 }
 
-// classifyTests は、分類の判定の口を持つ分類（Requirement.RUST_REQ12 の「分類の判定」: N が宣言した、述語で決まる値の分類と op の分類。宣言順）。
 func (e *emitter) classifyTests() []*ir.Classify {
 	var out []*ir.Classify
 	for _, c := range e.predicateClassifies() {
@@ -152,19 +139,16 @@ func (e *emitter) classifyTests() []*ir.Classify {
 	return out
 }
 
-// runName は、分類 c を走らせる関数の名前 run_<c>。
 func runName(c *ir.Classify) string {
 	return "run_" + strings.TrimPrefix(rustlang.ClassifyFunc(c.Name), "classify_")
 }
 
-// seamCatch は、継ぎ目一つが、受ける例外一つ: 例外の FQN と、それを受けた節の扱い。
 type seamCatch struct {
 	exception string
 	mode      ir.CatchMode
 	name      string // ラベルの <例外の名前>
 }
 
-// seamTest は、継ぎ目一つの、テスト。
 type seamTest struct {
 	op      *ir.Op
 	seam    seam
@@ -174,7 +158,6 @@ type seamTest struct {
 	throws  []string // デコレータが投げうる例外（受けるケースの確かめ）
 }
 
-// seamTestSet は、継ぎ目のテストの口（Requirement.RUST_REQ12 の「継ぎ目のテストの口」）の、名前の表。
 type seamTestSet struct {
 	tests      []seamTest
 	decorators []string            // 対象のデコレータの FQN（最初に出てくる継ぎ目の順）
@@ -183,10 +166,8 @@ type seamTestSet struct {
 	caught     []string            // 人が値を書く、受けさせる例外の FQN（最初に出てくる継ぎ目の順）
 }
 
-// hasValue は、op o が、値を返すか（戻り値のない op と、never を返す op は、返さない）。
 func hasValue(o *ir.Op) bool { return o.Returns != nil && !ir.IsNever(o.Returns) }
 
-// seamTests は、継ぎ目のテストの口の対象（Seams の並び。never を返す op の継ぎ目は、除く）。
 func (e *emitter) seamTests() *seamTestSet {
 	set := &seamTestSet{callFields: map[string][]string{}}
 	seenDec, seenCaught, seenCall := map[string]bool{}, map[string]bool{}, map[string]bool{}
@@ -233,7 +214,6 @@ func (e *emitter) seamTests() *seamTestSet {
 	return set
 }
 
-// seamRelation は、デコレータ d の throws の節が、例外 x に付けた関係: "prevents" か "keeps"。関係がない、両方ある、は ""。
 func seamRelation(d *ir.Decorator, x string) string {
 	prevents, keeps := false, false
 	for _, c := range d.Throws {
@@ -260,7 +240,6 @@ func seamRelation(d *ir.Decorator, x string) string {
 	return ""
 }
 
-// argTargets は、デコレータの適用の引数の値が指す宣言の FQN の列（ref は一つ、refs と list は、複数）。op の引数名と、リテラルは、含めない。
 func argTargets(v ir.ArgValue) []string {
 	var out []string
 	switch x := v.(type) {
@@ -282,9 +261,7 @@ func argTargets(v ir.ArgValue) []string {
 	return out
 }
 
-// seamCatches は、op o への、デコレータ d（FQN は fqn）の適用のすべてについて、受ける例外（catches の節の例外。節の順。同じ例外は、
-// 一度だけで、扱いは、最初の節のもの）と、デコレータが投げうる例外（throws の節の例外。書かれた順。同じ例外は、一度だけ）。デコレータの
-// 引数の名前は、その適用が渡した例外で置き換える（規則の持ち主は language.contracts.Base.DecoratorTests の「受けるケース」）。Program にない例外は、入れない。
+// seamCatches は op o へのデコレータ適用群から `$param:` を展開した catches / throws 例外一覧を返す（RUST_REQ12）。
 func (e *emitter) seamCatches(o *ir.Op, fqn string, d *ir.Decorator) (catches []seamCatch, throws []string) {
 	seenCatch, seenThrow := map[string]bool{}, map[string]bool{}
 	for _, app := range o.Decorators {
@@ -326,7 +303,6 @@ func (e *emitter) seamCatches(o *ir.Op, fqn string, d *ir.Decorator) (catches []
 			}
 		}
 	}
-	// ラベルの名前の決まりは、結果と同じ
 	var clause ir.ThrowsClause
 	for _, c := range catches {
 		clause.Exceptions = append(clause.Exceptions, c.exception)
@@ -337,7 +313,6 @@ func (e *emitter) seamCatches(o *ir.Op, fqn string, d *ir.Decorator) (catches []
 	return catches, throws
 }
 
-// decoratorType は、デコレータ fqn の <D>: FQN のセグメントを、それぞれ型の形にして連結したもの（t.traced → TTraced）。
 func decoratorType(fqn string) string {
 	var b strings.Builder
 	for i, seg := range strings.Split(fqn, ".") {
@@ -350,7 +325,6 @@ func decoratorType(fqn string) string {
 	return b.String()
 }
 
-// caughtMethod は、受けさせる例外 x の値を返す SeamCases のメソッドの名前 caught_<セグメントの関数の形を _ で>。
 func caughtMethod(x string) string {
 	segs := strings.Split(x, ".")
 	for i, s := range segs {
@@ -359,7 +333,7 @@ func caughtMethod(x string) string {
 	return "caught_" + strings.Join(segs, "_")
 }
 
-// fakesWanted は、fakes.rs を出すか（Requirement.RUST_REQ13 の「出すとき」: Impl::new が、引数を一つでも取る）。
+// fakesWanted は fakes.rs を生成するか返す（Impl::new が引数を 1 つ以上持つとき: RUST_REQ13）。
 func (e *emitter) fakesWanted() bool {
 	if len(e.ops) == 0 {
 		return false
@@ -367,12 +341,10 @@ func (e *emitter) fakesWanted() bool {
 	return len(e.leaves()) > 0 || len(e.units) > 0 || len(e.predicates) > 0 || len(e.deps) > 0 || e.seamsParam != ""
 }
 
-// testkitWanted は、テストのモジュールを作るか。
 func (e *emitter) testkitWanted() bool {
 	return len(e.leaves()) > 0 || len(e.classifyTests()) > 0 || len(e.seamTests().tests) > 0 || e.fakesWanted()
 }
 
-// genTestkit は、テストのモジュールのファイル（作らなければ nil）。
 func (e *emitter) genTestkit() []plugin.File {
 	if !e.testkitWanted() {
 		return nil
@@ -424,17 +396,14 @@ func (e *emitter) genTestkit() []plugin.File {
 	return files
 }
 
-// classifyCall は、分類 cl の判定の関数の、完全なパス。
 func (e *emitter) classifyCall(cl *ir.Classify) string {
 	return e.declHome(cl.Name, cl.Name) + "::" + rustlang.ClassifyFunc(cl.Name)
 }
 
-// thenType は、<Op>Case の then の型。
 func (e *emitter) thenType(o *ir.Op) string {
 	return "Option<Box<dyn Fn(&" + result(e.opReturn(o)) + ")>>"
 }
 
-// exceptionMatch は、got が、例外 x の失敗であることを確かめる match（字下げ indent）。
 func (e *emitter) exceptionMatch(x, at, indent string) string {
 	return indent + "match &got {\n" +
 		indent + "    Err(err) if err.downcast_ref::<" + e.typePath(x, at) + ">().is_some() => {}\n" +
@@ -445,7 +414,6 @@ func (e *emitter) exceptionMatch(x, at, indent string) string {
 
 const noErrorCheck = "        if let Err(err) = &got {\n            panic!(\"want no error, got {}\", err);\n        }\n"
 
-// genTestLeaves は leaves.rs の本体。葉がなければ ""。
 func (e *emitter) genTestLeaves() string {
 	tests := e.leafTests()
 	if len(tests) == 0 {
@@ -529,7 +497,6 @@ func (e *emitter) genTestLeaves() string {
 	return strings.Join(blocks, "\n")
 }
 
-// refinedCheck は、戻り値を絞り込んだ葉の、正常のケースの、判定の関数の確かめ。pred は、述語の引数の名前。
 func (e *emitter) refinedCheck(lt leafTest, pred string) string {
 	cl, ct := lt.refined, lt.ct
 	enum := e.typePath(cl.Name, lt.op.Name)
@@ -552,7 +519,6 @@ func (e *emitter) refinedCheck(lt leafTest, pred string) string {
 		"            }\n        }\n"
 }
 
-// genTestClassify は classify.rs の本体。対象の分類がなければ ""。
 func (e *emitter) genTestClassify() string {
 	var blocks []string
 	for _, c := range e.classifyTests() {
@@ -592,7 +558,6 @@ func (e *emitter) genTestClassify() string {
 	return strings.Join(blocks, "\n")
 }
 
-// genTestSeams は seams.rs の本体。対象の継ぎ目がなければ ""。
 func (e *emitter) genTestSeams() string {
 	set := e.seamTests()
 	if len(set.tests) == 0 {
@@ -757,7 +722,6 @@ func (e *emitter) genTestSeams() string {
 	return strings.Join(blocks, "\n")
 }
 
-// calledOnce は、中身が、ちょうど一度呼ばれたことの確かめ。note は、文面の補い。
 func calledOnce(note string) string {
 	return "        if calls.get() != 1 {\n            panic!(\"want the body called once" + note + ", got {}\", calls.get());\n        }\n"
 }
