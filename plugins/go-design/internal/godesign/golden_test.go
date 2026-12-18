@@ -25,7 +25,7 @@ var goldenFixtures = []struct {
 }{
 	{name: "flows", covers: "hozo.godesign.Requirement.GODESIGN_REQ2（出力）、Requirement.GODESIGN_REQ3（E2E テストの口）、Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口）: 値を返すフローと、返さないフロー、引数のないフロー、説明のないフロー、" +
 		"Given・Then と当たる引数の名前、match・for・disjoint の中から操作の op を呼ぶフロー、二つの要求の分類、説明のない要求、どこからも" +
-		"指されていない要求、op のほかの宣言からの @prd.ref、要求だけの単位、並べた分類のケースが、どれもなくした要求の単位、フローだけの単位、基底が、テストのパッケージを作る出力と、作らない出力"},
+		"指されていない要求、op のほかの宣言からの @prd.satisfies、要求だけの単位、並べた分類のケースが、どれもなくした要求の単位、フローだけの単位、基底が、テストのパッケージを作る出力と、作らない出力"},
 }
 
 // TestGolden は、入力ごとに、出力がゴールデン testdata/<名前>/expected/ とバイト単位で同じこと、go/format を通した形で

@@ -23,7 +23,7 @@ namespace hozo.decisions {
      * `go-design` の要求テスト（`Requirements` インターフェースと `RunRequirements`）の収集範囲・未参照警告・検査境界を定める。
      *
      * - **対象要求と仕様全体からのトレース収集**: オプション `requirements` に並べた分類から `@prd.retired` を除いた各ケースごとに `Requirements` のメソッド（先頭大文字化、同名衝突はエラー）と `RunRequirements` 内の `t.Run(..., func(t *testing.T) { ... })` 行を生成する（カバレッジ追跡のため行単位で包む）。要求を指す設計は出力単位の有無によらず仕様全体から FQN 辞書順・宣言順で収集する。
-     * - **警告と検査境界**: どこからも指されていない要求や、フローも `requirements` も空の単位はエラーではなく warning に留め、要求先行で書き進められるようにする。担い手や `prd.actor` の詳細、`@prd.ref` が `requirements` 外を指すこと自体は `go-design` の検査対象外とする。
+     * - **警告と検査境界**: どこからも指されていない要求や、フローも `requirements` も空の単位はエラーではなく warning に留め、要求先行で書き進められるようにする。担い手や `prd.actor` の詳細、`@prd.satisfies` が `requirements` 外を指すこと自体は `go-design` の検査対象外とする。
      *
      * @adr.context 未参照の要求をエラーにすると「要求を先に書き設計を後から足す」自然な開発順序が止まってしまう。また、要求ごとに `RunRequirements` 内に独立行がないと `hozoc tests` のカバレッジ対応づけができない。
      * @adr.consequence 要求駆動の段階的な記述を妨げずに未参照漏れを警告でき、仕様全体の設計トレースがテストコメントへ一貫して反映される。

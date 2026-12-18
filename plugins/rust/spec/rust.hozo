@@ -2116,42 +2116,42 @@ namespace hozo.rustbase {
   // 生成器の不具合（コード RUST-INTERNAL）は、仕様の誤りではないので、要求も例外も持たない。
 
   /** メッセージに、当たった二つの宣言（か、宣言と、Rust の名前）を示す。位置は、後ろの宣言（後ろが宣言でなければ、前の宣言） */
-  @prd.ref(Requirement.RUST_REQ16)
+  @prd.satisfies(Requirement.RUST_REQ16)
   @error(Requirement.RUST_REQ16)
   exception NameCollision;
 
   /** メッセージに、出力先のディレクトリと、モジュールの名前にできないディレクトリの名前を示す。位置なし */
-  @prd.ref(Requirement.RUST_REQ17)
+  @prd.satisfies(Requirement.RUST_REQ17)
   @error(Requirement.RUST_REQ17)
   exception InvalidModuleName;
 
   /** メッセージに、重なる名前と、子孫の名前空間を示す。位置なし */
-  @prd.ref(Requirement.RUST_REQ18)
+  @prd.satisfies(Requirement.RUST_REQ18)
   @error(Requirement.RUST_REQ18)
   exception ModuleOverlap;
 
   /** メッセージに、知らないキーを示す。位置なし */
-  @prd.ref(Requirement.RUST_REQ19)
+  @prd.satisfies(Requirement.RUST_REQ19)
   @error(Requirement.RUST_REQ19)
   exception UnknownOption;
 
   /** メッセージに、使えないオプションの値（`source_dir`、`crate`）と、出力先のディレクトリか、型の置き場の名前空間を示す。位置なし。出力先の誤りだけでなく、`crate` の誤り（Requirement.RUST_REQ20 の `crate` の箇条）も、この例外で返す（名前は、出力先の誤りだけを返していたときのもの） */
-  @prd.ref(Requirement.RUST_REQ20)
+  @prd.satisfies(Requirement.RUST_REQ20)
   @error(Requirement.RUST_REQ20)
   exception OutputOutsideSourceDir;
 
   /** 位置は、その宣言。宣言ごとに一つ */
-  @prd.ref(Requirement.RUST_REQ21)
+  @prd.satisfies(Requirement.RUST_REQ21)
   @error(Requirement.RUST_REQ21)
   exception LiteralTypeWithoutRustForm;
 
   /** メッセージに、形を持たないものの種類を示す。位置は、その宣言（デコレータなら、付けた op。`bind` なら、埋める状態）。宣言ごとに一つ。別のプロジェクトから読んだ宣言は、出力ごとに一つで、位置は、宣言順で最初のもの */
-  @prd.ref(Requirement.RUST_REQ22)
+  @prd.satisfies(Requirement.RUST_REQ22)
   @error(Requirement.RUST_REQ22)
   exception DeclarationWithoutRustForm;
 
   /** メッセージに、名前と、その位置の種類（宣言の名前、フィールド、引数、アーム、ケース、`val`、`for` の変数、配線が呼ぶ名前空間のセグメント）を示す。位置は、その名前を持つ宣言（呼ぶ名前空間の名前なら、その名前空間の op を呼ぶ、宣言順で最初の op）。名前ごとに一つ */
-  @prd.ref(Requirement.RUST_REQ23)
+  @prd.satisfies(Requirement.RUST_REQ23)
   @error(Requirement.RUST_REQ23)
   exception NameWithoutWord;
 }

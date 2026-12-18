@@ -41,19 +41,19 @@ namespace design {
   }
 }
 
-/** 指している設計: op のほかの宣言からの @prd.ref */
+/** 指している設計: op のほかの宣言からの @prd.satisfies */
 namespace data {
-  @prd.ref(design.Req.R1, design.Req.R2)
+  @prd.satisfies(design.Req.R1, design.Req.R2)
   model Row { name: string; }
 
-  // 同じ要求を、一つの @prd.ref に二度書いても、指している設計には、一度だけ
-  @prd.ref(design.Req.R2, design.Req.R2, design.Extra.X1)
+  // 同じ要求を、一つの @prd.satisfies に二度書いても、指している設計には、一度だけ
+  @prd.satisfies(design.Req.R2, design.Req.R2, design.Extra.X1)
   state rows: list<Row>;
 
-  @prd.ref(design.Extra.UnionJSON)
+  @prd.satisfies(design.Extra.UnionJSON)
   exception Missing;
 
-  @prd.ref(design.Req.R2)
+  @prd.satisfies(design.Req.R2)
   read fn first(): Row? reads rows;
 }
 
@@ -63,7 +63,7 @@ namespace app {
   model Receipt { item: string; count: int; }
 
   /** 買う */
-  @prd.ref(design.Req.R1, design.Req.Move)
+  @prd.satisfies(design.Req.R1, design.Req.Move)
   fn buy(item: string, count: int): Receipt;
 }
 
@@ -74,7 +74,7 @@ namespace bare {
 
 /** 名前の頭に _ を持つ要求の分類を並べる単位 */
 namespace names {
-  @prd.ref(design.Names._Y, design.Names._1)
+  @prd.satisfies(design.Names._Y, design.Names._1)
   model Note { text: string; }
 }
 

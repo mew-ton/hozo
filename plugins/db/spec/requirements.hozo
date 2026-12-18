@@ -188,97 +188,97 @@ namespace hozo.db {
   // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** メッセージに、要素の型を示す。位置は状態 */
-  @prd.ref(Requirement.DB_REQ11)
+  @prd.satisfies(Requirement.DB_REQ11)
   @error(Requirement.DB_REQ11)
   exception TableOfNonModel;
 
   /** メッセージに、状態の形を示す。位置は状態 */
-  @prd.ref(Requirement.DB_REQ12)
+  @prd.satisfies(Requirement.DB_REQ12)
   @error(Requirement.DB_REQ12)
   exception TableNotList;
 
   /** メッセージに、名指しした状態を示す。位置は、その `read` か効果 */
-  @prd.ref(Requirement.DB_REQ13)
+  @prd.satisfies(Requirement.DB_REQ13)
   @error(Requirement.DB_REQ13)
   exception NotATable;
 
   /** メッセージに、フィールドにない名前と、表の model を示す。位置は、その `read` か効果 */
-  @prd.ref(Requirement.DB_REQ14)
+  @prd.satisfies(Requirement.DB_REQ14)
   @error(Requirement.DB_REQ14)
   exception UnknownColumn;
 
   /** メッセージに、引数と、その型と、合うはずの型を示す。位置は、その `read` か効果 */
-  @prd.ref(Requirement.DB_REQ15)
+  @prd.satisfies(Requirement.DB_REQ15)
   @error(Requirement.DB_REQ15)
   exception MismatchedParams;
 
   /** メッセージに、結果の型と、デコレータの言う型を示す。位置は `read` */
-  @prd.ref(Requirement.DB_REQ16)
+  @prd.satisfies(Requirement.DB_REQ16)
   @error(Requirement.DB_REQ16)
   exception MismatchedResult;
 
   /** メッセージに、デコレータと、宛先を示す。位置は効果 */
-  @prd.ref(Requirement.DB_REQ17)
+  @prd.satisfies(Requirement.DB_REQ17)
   @error(Requirement.DB_REQ17)
   exception MismatchedTarget;
 
   /** メッセージに、付いているデコレータを示す。位置は効果 */
-  @prd.ref(Requirement.DB_REQ18)
+  @prd.satisfies(Requirement.DB_REQ18)
   @error(Requirement.DB_REQ18)
   exception SeveralEffectDecorators;
 
   /** 位置は `read` */
-  @prd.ref(Requirement.DB_REQ19)
+  @prd.satisfies(Requirement.DB_REQ19)
   @error(Requirement.DB_REQ19)
   exception FindNotSingle;
 
   /** メッセージに、表の model と、持たないもの（キーか、キーでない列）を示す。位置は効果 */
-  @prd.ref(Requirement.DB_REQ20)
+  @prd.satisfies(Requirement.DB_REQ20)
   @error(Requirement.DB_REQ20)
   exception UnupdatableTable;
 
   /** メッセージに、フィールドと、指す先が決まらない理由を示す。位置は、表の model */
-  @prd.ref(Requirement.DB_REQ21)
+  @prd.satisfies(Requirement.DB_REQ21)
   @error(Requirement.DB_REQ21)
   exception AmbiguousRef;
 
   /** 位置は `read` */
-  @prd.ref(Requirement.DB_REQ22)
+  @prd.satisfies(Requirement.DB_REQ22)
   @error(Requirement.DB_REQ22)
   exception FindAndList;
 
   /** メッセージに、付いているデコレータを示す。位置は `read` */
-  @prd.ref(Requirement.DB_REQ23)
+  @prd.satisfies(Requirement.DB_REQ23)
   @error(Requirement.DB_REQ23)
   exception ConditionWithoutFindOrList;
 
   /** メッセージに、二度名指しした列を示す。列ごとに、一つ。位置は `read` */
-  @prd.ref(Requirement.DB_REQ24)
+  @prd.satisfies(Requirement.DB_REQ24)
   @error(Requirement.DB_REQ24)
   exception ColumnNamedTwice;
 
   /** メッセージに、列、リテラル、型を示す。位置は `read` */
-  @prd.ref(Requirement.DB_REQ25)
+  @prd.satisfies(Requirement.DB_REQ25)
   @error(Requirement.DB_REQ25)
   exception WhereOfWrongType;
 
   /** 位置は効果 */
-  @prd.ref(Requirement.DB_REQ26)
+  @prd.satisfies(Requirement.DB_REQ26)
   @error(Requirement.DB_REQ26)
   exception DeleteWithoutParams;
 
   /** メッセージに、行の引数の型と、後のケースを示す。位置は効果 */
-  @prd.ref(Requirement.DB_REQ27)
+  @prd.satisfies(Requirement.DB_REQ27)
   @error(Requirement.DB_REQ27)
   exception UpdateAcrossTransition;
 
   /** 位置は効果 */
-  @prd.ref(Requirement.DB_REQ28)
+  @prd.satisfies(Requirement.DB_REQ28)
   @error(Requirement.DB_REQ28)
   exception ConflictWithoutInsertOrUpdate;
 
   /** メッセージに、例外と、使えない理由（`throws` にない。引数を持つ）を示す。位置は効果 */
-  @prd.ref(Requirement.DB_REQ29)
+  @prd.satisfies(Requirement.DB_REQ29)
   @error(Requirement.DB_REQ29)
   exception UnusableConflictException;
 }

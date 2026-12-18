@@ -29,7 +29,7 @@ namespace hozo.compiler {
   }
 
   /**
-   * 要求: hozoc が満たすこと。どの宣言が、どの要求のためのものかは、@prd.ref が言う
+   * 要求: hozoc が満たすこと。どの宣言が、どの要求のためのものかは、@prd.satisfies が言う
    * （spec/requirements.hozo「ただ一つの正」「もとの考えと、Hozo が守るもの」「品質の要件」、main/spec/lsp.hozo「機能と、本体への前提条件」）
    */
   classify Requirement of never {
@@ -293,7 +293,7 @@ namespace hozo.compiler {
    * @throws Crashed プラグインが異常終了した
    * @see verify
    */
-  @prd.ref(Requirement.SharedDiagnostics, Requirement.NamedOmission)
+  @prd.satisfies(Requirement.SharedDiagnostics, Requirement.NamedOmission)
   @adr.decided(hozo.decisions.Decision100.MAIN_ADR139, hozo.decisions.Decision000.MAIN_ADR1)
   fn check(in: CheckInput): CheckResult
     throws CheckFailed, ConfigInvalid, LanguageMismatch
@@ -337,7 +337,7 @@ namespace hozo.compiler {
    * @see write
    */
   @prd.usecase.of(Actor.Agent, Actor.Engineer, Actor.Ci)
-  @prd.ref(Requirement.SharedDiagnostics)
+  @prd.satisfies(Requirement.SharedDiagnostics)
   @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   export fn verify(in: EmitInput): BuildResult {
     val checked = check({ config: in.config, pluginPath: in.pluginPath, cacheDir: in.cacheDir });
@@ -424,7 +424,7 @@ namespace hozo.compiler {
    * @see preview
    */
   @prd.usecase.of(Actor.Agent, Actor.Engineer)
-  @prd.ref(Requirement.SingleSource, Requirement.Deterministic)
+  @prd.satisfies(Requirement.SingleSource, Requirement.Deterministic)
   @adr.decided(hozo.decisions.Decision000.MAIN_ADR1, hozo.decisions.Decision000.MAIN_ADR17)
   export fn write(in: EmitInput): BuildResult
     effects syncOutputs
@@ -493,7 +493,7 @@ namespace hozo.compiler {
    * 形を決めた、ほかの持ち主の決定: LANG_ADR39
    */
   @prd.usecase.of(Actor.Agent, Actor.Engineer, Actor.Ci)
-  @prd.ref(Requirement.RequiredTestsRan)
+  @prd.satisfies(Requirement.RequiredTestsRan)
   @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   export fn confirmTests(in: CoverageInput): TestsResult {
     val checked = check({ config: in.config, pluginPath: in.pluginPath, cacheDir: in.cacheDir });
@@ -507,7 +507,7 @@ namespace hozo.compiler {
    * @param in ユースケースの入力
    */
   @prd.usecase.of(Actor.Engineer)
-  @prd.ref(Requirement.SharedDiagnostics, Requirement.SingleBinary)
+  @prd.satisfies(Requirement.SharedDiagnostics, Requirement.SingleBinary)
   @adr.decided(hozo.decisions.Decision000.MAIN_ADR1)
   export fn serve(in: ServeInput);
 

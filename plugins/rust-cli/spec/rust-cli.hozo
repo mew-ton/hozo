@@ -305,17 +305,17 @@ namespace hozo.rustcli {
   // ---- 仕様を断るときと、warning で知らせるときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** 位置なし */
-  @prd.ref(Requirement.RUSTCLI_REQ7)
+  @prd.satisfies(Requirement.RUSTCLI_REQ7)
   @error(Requirement.RUSTCLI_REQ7)
   exception UnknownOption;
 
   /** 位置は、名前空間 N */
-  @prd.ref(Requirement.RUSTCLI_REQ8)
+  @prd.satisfies(Requirement.RUSTCLI_REQ8)
   @error(Requirement.RUSTCLI_REQ8, error.Severity.Warning)
   exception NoCommands;
 
   /** メッセージに、値と、範囲を示す。位置は、その例外 */
-  @prd.ref(Requirement.RUSTCLI_REQ9)
+  @prd.satisfies(Requirement.RUSTCLI_REQ9)
   @error(Requirement.RUSTCLI_REQ9)
   exception ExitCodeOutOfRange;
 }

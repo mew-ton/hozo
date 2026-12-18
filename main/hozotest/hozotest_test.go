@@ -89,7 +89,7 @@ func TestErrorCodes(t *testing.T) {
 	dir := t.TempDir()
 	src := `namespace app {
   classify Requirement of never { APP_REQ1; APP_REQ2; }
-  @prd.ref(Requirement.APP_REQ1)
+  @prd.satisfies(Requirement.APP_REQ1)
   @error(Requirement.APP_REQ1)
   exception Bad;
   @error(Requirement.APP_REQ2, error.Severity.Warning)

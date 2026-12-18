@@ -37,7 +37,7 @@ var (
 )
 
 // specDiagnostics は、main/ の仕様を読んで、hozo.diagnostics の要求の分類のケースを、宣言順に返す。途中で、書き方の決まりを確かめる:
-// ケースの名前は <接頭語>_REQ<番号> の形で、分類をまたいで重ならない。例外は、どれも、デコレータ prd.ref と error を一つずつ持ち、
+// ケースの名前は <接頭語>_REQ<番号> の形で、分類をまたいで重ならない。例外は、どれも、デコレータ prd.satisfies と error を一つずつ持ち、
 // 二つは、同じ要求のケースを指す。一つのケースを指す例外は、一つまで。
 func specDiagnostics(t *testing.T) []specDiagnostic {
 	t.Helper()
@@ -72,7 +72,7 @@ func specDiagnostics(t *testing.T) []specDiagnostic {
 								continue
 							}
 							switch {
-							case app.Decorator == "prd.ref":
+							case app.Decorator == "prd.satisfies":
 								refs = append(refs, v.Classify+"."+v.Case)
 							case app.Decorator == "error" && a.Param == "requirement":
 								errs = append(errs, v.Classify+"."+v.Case)
@@ -83,7 +83,7 @@ func specDiagnostics(t *testing.T) []specDiagnostic {
 					}
 				}
 				if len(refs) != 1 || len(errs) != 1 || refs[0] != errs[0] {
-					problems = append(problems, "例外 "+e.Name+" は、@prd.ref と @error を一つずつ持ち、同じ要求のケースを指す（今は @prd.ref "+strings.Join(refs, ",")+"、@error "+strings.Join(errs, ",")+"）")
+					problems = append(problems, "例外 "+e.Name+" は、@prd.satisfies と @error を一つずつ持ち、同じ要求のケースを指す（今は @prd.satisfies "+strings.Join(refs, ",")+"、@error "+strings.Join(errs, ",")+"）")
 					continue
 				}
 				if _, dup := sevOf[errs[0]]; dup {

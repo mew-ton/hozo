@@ -12,7 +12,7 @@ namespace design {
 }
 
 namespace app {
-  @prd.ref(design.Req.R1, design.Req.Dup, design.Other.R1, design.Other.dup, design.Hidden._R, design.Hidden._, design.More.R, design.More.__)
+  @prd.satisfies(design.Req.R1, design.Req.Dup, design.Other.R1, design.Other.dup, design.Hidden._R, design.Hidden._, design.More.R, design.More.__)
   model Order { id: string; }
 }
 

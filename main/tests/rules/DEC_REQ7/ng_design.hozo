@@ -7,6 +7,6 @@ namespace a {
   fn f();
   @prd.usecase.of(Actor.Customer, Size.Large)   // ERROR: DEC_REQ7
   fn g();
-  @prd.ref(Size.Small)                 // ERROR: DEC_REQ7
+  @prd.satisfies(Size.Small)                 // ERROR: DEC_REQ7
   fn h();
 }

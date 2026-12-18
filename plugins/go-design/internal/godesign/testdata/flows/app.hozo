@@ -38,21 +38,21 @@ namespace design {
   }
 }
 
-/** 状態と、read と、効果と、例外: op のほかの宣言からの @prd.ref */
+/** 状態と、read と、効果と、例外: op のほかの宣言からの @prd.satisfies */
 namespace data {
-  @prd.ref(design.Req.R2)
+  @prd.satisfies(design.Req.R2)
   model Row { name: string; }
 
-  @prd.ref(design.Req.R2)
+  @prd.satisfies(design.Req.R2)
   state rows: list<Row>;
 
-  @prd.ref(design.Req.R2, design.Extra.X1)
+  @prd.satisfies(design.Req.R2, design.Extra.X1)
   read fn first(): Row? reads rows;
 
-  @prd.ref(design.Req.R2)
+  @prd.satisfies(design.Req.R2)
   effect fn add(row: Row): effects rows.post;
 
-  @prd.ref(design.Req.R2)
+  @prd.satisfies(design.Req.R2)
   exception Missing;
 }
 
@@ -63,7 +63,7 @@ namespace act {
 
   /** 買う */
   @prd.usecase.of(design.Actor.User)
-  @prd.ref(design.Req.R1)
+  @prd.satisfies(design.Req.R1)
   export fn buy(item: string, count: int): Receipt;
 
   @prd.usecase.of(design.Actor.User, design.Actor.Timer)
@@ -75,9 +75,9 @@ namespace act {
   @prd.usecase.of()
   export fn find(name: string): string?;
 
-  // 同じ要求を、一つの @prd.ref に二度書いても、指している設計には、一度だけ
+  // 同じ要求を、一つの @prd.satisfies に二度書いても、指している設計には、一度だけ
   @prd.usecase.of(design.Actor.Timer)
-  @prd.ref(design.Req.R1, design.Req.R1)
+  @prd.satisfies(design.Req.R1, design.Req.R1)
   export fn count(items: string[]): int;
 
   @prd.usecase.of(design.Actor.User)
@@ -88,7 +88,7 @@ namespace act {
 namespace flows {
   /** 買って、控えを受け取る */
   @prd.business.flow
-  @prd.ref(design.Req.R1, design.Extra.X1)
+  @prd.satisfies(design.Req.R1, design.Extra.X1)
   export fn checkout(item: string, count: int): act.Receipt {
     act.touch();
     return act.buy(item, count);

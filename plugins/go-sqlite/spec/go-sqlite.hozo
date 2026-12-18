@@ -627,7 +627,7 @@ namespace hozo.gosqlite {
   // ---- 仕様を断るときと、warning で知らせるときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** メッセージに、フィールドと、その型を示す。位置は、表の model */
-  @prd.ref(Requirement.GOSQL_REQ13)
+  @prd.satisfies(Requirement.GOSQL_REQ13)
   @error(Requirement.GOSQL_REQ13)
   exception UnionColumn;
 
@@ -635,47 +635,47 @@ namespace hozo.gosqlite {
    * メッセージに、入口のパッケージと、当たった名前と、当たった二つを示す。位置は、当たった宣言（基底の名前を生んだ宣言。go-sqlite の
    * 名前どうしなら、後ろの状態）
    */
-  @prd.ref(Requirement.GOSQL_REQ14)
+  @prd.satisfies(Requirement.GOSQL_REQ14)
   @error(Requirement.GOSQL_REQ14)
   exception NameCollision;
 
   /** メッセージに、単位（何番目の `[[emit]]` か）と、知らないキーを示す。位置なし */
-  @prd.ref(Requirement.GOSQL_REQ15)
+  @prd.satisfies(Requirement.GOSQL_REQ15)
   @error(Requirement.GOSQL_REQ15)
   exception UnknownOption;
 
   /** メッセージに、フィールドと、二つ以上なら、持っているしまい方を示す。位置は、表の model */
-  @prd.ref(Requirement.GOSQL_REQ16)
+  @prd.satisfies(Requirement.GOSQL_REQ16)
   @error(Requirement.GOSQL_REQ16)
   exception StorageCount;
 
   /** メッセージに、フィールド、しまい方、型と、そのしまい方に合う型を示す。位置は、表の model */
-  @prd.ref(Requirement.GOSQL_REQ17)
+  @prd.satisfies(Requirement.GOSQL_REQ17)
   @error(Requirement.GOSQL_REQ17)
   exception StorageMismatch;
 
   /** メッセージに、列と、そのしまい方を示す。位置は `read` */
-  @prd.ref(Requirement.GOSQL_REQ18)
+  @prd.satisfies(Requirement.GOSQL_REQ18)
   @error(Requirement.GOSQL_REQ18)
   exception UnorderedLatest;
 
   /** 位置は op */
-  @prd.ref(Requirement.GOSQL_REQ19)
+  @prd.satisfies(Requirement.GOSQL_REQ19)
   @error(Requirement.GOSQL_REQ19)
   exception TransactionWithoutTable;
 
   /** メッセージに、その例外を示す。位置は効果 */
-  @prd.ref(Requirement.GOSQL_REQ20)
+  @prd.satisfies(Requirement.GOSQL_REQ20)
   @error(Requirement.GOSQL_REQ20)
   exception UnthrowableException;
 
   /** メッセージに、フィールドと、その型を示す。位置は、表の model */
-  @prd.ref(Requirement.GOSQL_REQ21)
+  @prd.satisfies(Requirement.GOSQL_REQ21)
   @error(Requirement.GOSQL_REQ21)
   exception LiteralFieldColumn;
 
   /** 位置は、名前空間 N */
-  @prd.ref(Requirement.GOSQL_REQ22)
+  @prd.satisfies(Requirement.GOSQL_REQ22)
   @error(Requirement.GOSQL_REQ22, error.Severity.Warning)
   exception NoTables;
 }

@@ -8,7 +8,7 @@
 // Requirements と RunRequirements）を作る: ここの hozo.gohttp.Requirement と、語彙 http の約束 http.contracts.Wire（設定の vocabularies で読む）の、
 // ケースごとに一つ。満たすのは、go-http の単体テスト（plugins/go-http/internal/gohttp/requirements_test.go）。go-http を使う人は、これらの
 // テストを書かない。振る舞いを足すか変えるときは、先に、ここのケースを直す。
-// 仕様が持つのは、要求の分類と、仕様を断るときの例外（prd.ref と error で、断る要求に結ぶ）。生成したコードの形と振る舞いの要求を結ぶ
+// 仕様が持つのは、要求の分類と、仕様を断るときの例外（prd.satisfies と error で、断る要求に結ぶ）。生成したコードの形と振る舞いの要求を結ぶ
 // 宣言は、持たない: go-http の振る舞いを決める宣言は、仕様の外（語彙 http の宣言）にあり、写した宣言を置けば、何からも使われない形が、
 // 仕様に残る（要求を、本物の宣言に結べる形を考えるか: 未決: #184）。
 // ケースの説明が、ファイルの名前なしに Requirement.<ケース> と書けば、このファイルのケース。Go の基底のケースは、plugins/go/spec/go.hozo を前に書く。
@@ -561,22 +561,22 @@ namespace hozo.gohttp {
   // ---- 仕様を断るときと、warning で知らせるときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** 位置なし */
-  @prd.ref(Requirement.GOHTTP_REQ10)
+  @prd.satisfies(Requirement.GOHTTP_REQ10)
   @error(Requirement.GOHTTP_REQ10)
   exception InvalidOption;
 
   /** 位置は、当たった宣言 */
-  @prd.ref(Requirement.GOHTTP_REQ11)
+  @prd.satisfies(Requirement.GOHTTP_REQ11)
   @error(Requirement.GOHTTP_REQ11)
   exception HandlerNameCollision;
 
   /** メッセージに、go-valid を並べていない単位（何番目の `[[emit]]` か）と、入力の model を示す。位置は op */
-  @prd.ref(Requirement.GOHTTP_REQ12)
+  @prd.satisfies(Requirement.GOHTTP_REQ12)
   @error(Requirement.GOHTTP_REQ12)
   exception InputValidateHomeWithoutGoValid;
 
   /** 位置は op */
-  @prd.ref(Requirement.GOHTTP_REQ13)
+  @prd.satisfies(Requirement.GOHTTP_REQ13)
   @error(Requirement.GOHTTP_REQ13)
   exception OptionalCollectionResult;
 
@@ -584,22 +584,22 @@ namespace hozo.gohttp {
    * 位置は、当たった自分の名前を生んだ経路の op。決まった名前（`HTTPCases`、`RunHTTP`）が当たったなら、相手の名前を生んだ宣言
    * （葉の op か、分類）
    */
-  @prd.ref(Requirement.GOHTTP_REQ14)
+  @prd.satisfies(Requirement.GOHTTP_REQ14)
   @error(Requirement.GOHTTP_REQ14)
   exception TestNameCollision;
 
   /** 位置は、最初の経路の op */
-  @prd.ref(Requirement.GOHTTP_REQ15)
+  @prd.satisfies(Requirement.GOHTTP_REQ15)
   @error(Requirement.GOHTTP_REQ15)
   exception TestPackageOverlap;
 
   /** 位置は、名前空間 N */
-  @prd.ref(Requirement.GOHTTP_REQ16)
+  @prd.satisfies(Requirement.GOHTTP_REQ16)
   @error(Requirement.GOHTTP_REQ16, error.Severity.Warning)
   exception NoRoutes;
 
   /** メッセージに、出さない口と、作れない理由を示す。位置は、名前空間 N */
-  @prd.ref(Requirement.GOHTTP_REQ17)
+  @prd.satisfies(Requirement.GOHTTP_REQ17)
   @error(Requirement.GOHTTP_REQ17, error.Severity.Warning)
   exception TestCompositionBlocked;
 }

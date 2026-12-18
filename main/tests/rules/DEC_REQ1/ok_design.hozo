@@ -16,15 +16,18 @@ namespace design {
   }
 }
 namespace a {
-  @prd.ref(design.Requirement.PRD_001)
+  @prd.satisfies(design.Requirement.PRD_001)
+  scalar OrderId extends string;
+  @prd.satisfies(design.Requirement.PRD_001)
+  @spec.follows(design.Requirement.PRD_001)
   export model Order { id: string; }
-  @prd.ref(design.Requirement.PRD_001)
+  @prd.satisfies(design.Requirement.PRD_001)
   state orders: list<Order>;
-  @prd.ref(design.Requirement.PRD_002)
+  @prd.satisfies(design.Requirement.PRD_002)
   read fn orderById(id: string): Order? reads orders;
-  @prd.ref(design.Requirement.PRD_001)
+  @prd.satisfies(design.Requirement.PRD_001)
   effect fn createOrder(order: Order): effects orders.post;
-  @prd.ref(design.Requirement.PRD_001, design.Requirement.PRD_002)
+  @prd.satisfies(design.Requirement.PRD_001, design.Requirement.PRD_002)
   export fn confirm(order: Order) { createOrder(order); }
   export fn find(id: string): Order? { return orderById(id); }
 }

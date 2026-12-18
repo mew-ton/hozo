@@ -45,7 +45,7 @@
 // namespace web {
 //   /** 客が、注文を確定する */
 //   @prd.usecase.of(design.Actor.Customer)
-//   @prd.ref(design.Requirement.PRD_001)
+//   @prd.satisfies(design.Requirement.PRD_001)
 //   export fn order(): Order { … }
 // }
 //
@@ -60,7 +60,7 @@
 // - **`prd.usecase.of`** は、op に付ける。担い手は、一つのユースケースに、いくつでも書ける。
 // - **`prd.business.flow`** は、op に付ける。その op の配線が呼べるのは、操作の op（`@prd.usecase.of` を付けた op）だけ、という決まりは、検査器は見ない。見るのは、フローの E2E テストの口を出すトランスパイラ（約束 `prd.contracts.FlowTests.Calls`）。
 // - **`prd.retired`** は、なくした要求のケースに付ける（決定 DESIGN_ADR7）。
-// - **`prd.ref`** は、op、model、状態、効果、`read`、例外に付ける（例外は、決定 DESIGN_ADR7）。辿るための印で、テストの中身は、ここから作らない（決定 DESIGN_ADR7）。
+// - **`prd.satisfies`** は、op、model、状態、効果、`read`、例外に付ける（例外は、決定 DESIGN_ADR7）。辿るための印で、テストの中身は、ここから作らない（決定 DESIGN_ADR7）。
 // - 使う人は、`prd` と、その下の名前空間に、宣言を足せない（main/spec/vocab.hozo「語彙の名前空間」。RES_REQ8）。要求に関する、自前の印は、自分の名前空間に宣言する（サンプル `order-app` の `@pact.promise`）。
 // - 決めていないこと: 「やらない、と決めた」ことを言う語彙（未決: #276）。イベントストーミングの語彙 `prd.eventstorming`（未決: #280）。
 //   `prd.actor` の置き場と、それを読んで確かめる者（未決: #284）。要求を、それを確かめる内部の op と、規則の例に結ぶ形（未決: #176）。
@@ -79,12 +79,13 @@
 /** 製品の要求（PRD）の語彙: 要求を指す印と、担い手（prd.actor）、ユースケース（prd.usecase）、業務フロー（prd.business） */
 namespace prd {
   /**
-   * この宣言は、この要求のためのもの（要求の文書、要求トレーサビリティマトリクス）。要求は、対象のない分類のケース。
+   * この宣言・項目は、この要求を満たす（要求の文書、要求トレーサビリティマトリクス。決定 DESIGN_ADR33）。要求は、対象のない分類のケース。
    *
-   * @param requirements 指す要求。対象のない分類のケース
+   * @param requirements 満たす要求。対象のない分類のケース
    */
   @hint
-  decorator ref(...requirements: any case of never) for op, model, state, effect, read, exception;
+  decorator satisfies(...requirements: any case of never)
+    for op, model, state, effect, read, exception, scalar, field, union, classify, decorator, case;
 
   /**
    * なくした要求。番号（ケースの名前）は、別の意味に、使い回さない: 要求をなくすときは、ケースを消さずに、この印を付け、説明に、
@@ -146,7 +147,7 @@ namespace prd {
        * - 要求は、単位のトランスパイラのオプション `requirements`（文字列の配列。既定は、空）に並べた分類のケース。並べるのは、対象のない分類
        *   （`classify … of never`。main/spec/check.hozo「分類」の「対象のない分類」）の FQN。分類は、どの名前空間のものでもよい（単位を置かない名前空間のものも）。
        * - 語彙の印（ケースか、分類に付けるデコレータ）にしないのは、同じ、対象のない分類のケースでも、担い手（`prd.actor` の付いたケース）は、要求で
-       *   ないから: `prd.ref` が指した分類を、要求と見なす決め方では、どこからも指されていない要求の分類が、見えなくなる。要求かどうかは、
+       *   ないから: `prd.satisfies` が指した分類を、要求と見なす決め方では、どこからも指されていない要求の分類が、見えなくなる。要求かどうかは、
        *   出力の話なので、出力の設定に置く。
        * - 口の並びは、`requirements` に書いた分類の順、その中は、ケースの宣言順。
        * - 印 `prd.retired` の付いたケース（なくした要求）は、要求に数えない: 口を持たず、`RequirementTests.Unreferenced` の warning の対象にもならない。
@@ -160,11 +161,11 @@ namespace prd {
       /**
        * 指している設計。
        *
-       * - 要求を指している設計は、`prd.ref` の引数に、その要求（分類とケース）を持つ宣言（op、model、状態、効果、read、例外）。仕様の全体から
+       * - 要求を満たす設計は、`prd.satisfies` の引数に、その要求（分類とケース）を持つ宣言・フィールド・ケース（決定 DESIGN_ADR33）。仕様の全体から
        *   集める: 単位の対象かどうかにも、名前空間が単位を持つかどうかにも、依らない。
-       * - 並びは、名前空間の FQN の辞書順、その中は、宣言順。同じ宣言は、一度だけ。
+       * - 並びは、名前空間の FQN の辞書順、その中は、宣言順。同じ設計は、一度だけ。
        * - トランスパイラは、要求ごとの口のそばに、指している設計の一覧を書く（指している設計がなければ、ないと書く）。入れ物の口は、指されていなくても、出す。
-       * - `prd.ref` は、辿るための印で、テストの中身は、そこから作らない（決定 DESIGN_ADR7）。
+       * - `prd.satisfies` は、辿るための印で、テストの中身は、そこから作らない（決定 DESIGN_ADR7）。
        */
       Traces;
 

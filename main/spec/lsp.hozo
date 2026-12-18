@@ -77,7 +77,7 @@ namespace hozo.operation {
    * @returns 診断（error と warning）
    */
   @prd.usecase.of(hozo.compiler.Actor.Engineer, hozo.compiler.Actor.Designer, hozo.compiler.Actor.Agent)
-  @prd.ref(hozo.compiler.Requirement.SharedDiagnostics, hozo.compiler.Requirement.NamedOmission)
+  @prd.satisfies(hozo.compiler.Requirement.SharedDiagnostics, hozo.compiler.Requirement.NamedOmission)
   export fn diagnose(in: Workspace): hozo.compiler.Diagnostic[];
 
   /**
@@ -89,7 +89,7 @@ namespace hozo.operation {
    * @returns 診断（error と warning）
    */
   @prd.usecase.of(hozo.compiler.Actor.Engineer)
-  @prd.ref(hozo.compiler.Requirement.SharedDiagnostics)
+  @prd.satisfies(hozo.compiler.Requirement.SharedDiagnostics)
   export fn diagnoseWithPlugins(in: Workspace): hozo.compiler.Diagnostic[];
 
   /**
@@ -352,7 +352,7 @@ namespace hozo.lsp {
    * 解析し直して、hozoc 自身の診断を、エディタに送る（main/spec/lsp.hozo の Requirement.Project）。プラグインは、起動しない。
    * 前回と同じ内容なら送らない、などの、送るファイルの決め方は、葉 publications の中（条件は、流れではなく、中身）。
    */
-  @prd.ref(hozo.lsp.server.Requirement.Diagnostics)
+  @prd.satisfies(hozo.lsp.server.Requirement.Diagnostics)
   fn publish() {
     val open = openDocuments();
     val workspace = workspaceOf(open);
@@ -389,7 +389,7 @@ namespace hozo.lsp {
 
   /** ワークスペースを決め、許しを読み、capabilities を返す（main/spec/lsp.hozo の Requirement.Lifecycle） */
   @request("initialize")
-  @prd.ref(hozo.lsp.server.Requirement.Lifecycle, hozo.lsp.server.Requirement.Transport, hozo.lsp.server.Requirement.Permission)
+  @prd.satisfies(hozo.lsp.server.Requirement.Lifecycle, hozo.lsp.server.Requirement.Transport, hozo.lsp.server.Requirement.Permission)
   export fn initialize(params: InitializeParams): InitializeResult {
     val session = sessionOf(params);
     startSession(session);
@@ -406,25 +406,25 @@ namespace hozo.lsp {
 
   /** 開いているファイルがなくても、プロジェクト全体の診断を、一度、発行する */
   @notification("initialized")
-  @prd.ref(hozo.lsp.server.Requirement.Lifecycle)
+  @prd.satisfies(hozo.lsp.server.Requirement.Lifecycle)
   export fn initialized() {
     publish();
   }
 
   /** 終了の用意。走っている、プラグインの check を、やめさせる（穴 22） */
   @request("shutdown")
-  @prd.ref(hozo.lsp.server.Requirement.Lifecycle)
+  @prd.satisfies(hozo.lsp.server.Requirement.Lifecycle)
   export fn shutdown();
 
   /** 終了。終了コードは、いつも 0 */
   @notification("exit")
-  @prd.ref(hozo.lsp.server.Requirement.Lifecycle, hozo.lsp.server.Requirement.PluginDiagnostics)
+  @prd.satisfies(hozo.lsp.server.Requirement.Lifecycle, hozo.lsp.server.Requirement.PluginDiagnostics)
   export fn exit();
 
   // ---- 文書の同期 ----
 
   @notification("textDocument/didOpen")
-  @prd.ref(hozo.lsp.server.Requirement.Project, hozo.lsp.server.Requirement.PluginDiagnostics)
+  @prd.satisfies(hozo.lsp.server.Requirement.Project, hozo.lsp.server.Requirement.PluginDiagnostics)
   export fn didOpen(params: DidOpenTextDocumentParams) {
     val doc = opened(params.textDocument);
     openDocument(doc);
@@ -434,7 +434,7 @@ namespace hozo.lsp {
 
   /** 最後の変更から 150 ミリ秒待って、まとめる（穴 22）。打鍵では、プラグインの check を、走らせない */
   @notification("textDocument/didChange")
-  @prd.ref(hozo.lsp.server.Requirement.Project)
+  @prd.satisfies(hozo.lsp.server.Requirement.Project)
   export fn didChange(params: DidChangeTextDocumentParams) {
     val doc = changed(params);
     replaceDocument(doc);
@@ -442,7 +442,7 @@ namespace hozo.lsp {
   }
 
   @notification("textDocument/didClose")
-  @prd.ref(hozo.lsp.server.Requirement.Project)
+  @prd.satisfies(hozo.lsp.server.Requirement.Project)
   export fn didClose(params: DidCloseTextDocumentParams) {
     val file = fileOf(params.textDocument.uri);
     closeDocument(file);
@@ -451,7 +451,7 @@ namespace hozo.lsp {
 
   /** 保存: 解析し直し、プラグインの check を、いつも、走らせる */
   @notification("textDocument/didSave")
-  @prd.ref(hozo.lsp.server.Requirement.Project, hozo.lsp.server.Requirement.PluginDiagnostics)
+  @prd.satisfies(hozo.lsp.server.Requirement.Project, hozo.lsp.server.Requirement.PluginDiagnostics)
   export fn didSave(params: DidSaveTextDocumentParams) {
     publish();
     publishWithPlugins();
@@ -459,7 +459,7 @@ namespace hozo.lsp {
 
   /** hozo.toml と .hozo の、ディスクの上の変更 */
   @notification("workspace/didChangeWatchedFiles")
-  @prd.ref(hozo.lsp.server.Requirement.Project, hozo.lsp.server.Requirement.PluginDiagnostics)
+  @prd.satisfies(hozo.lsp.server.Requirement.Project, hozo.lsp.server.Requirement.PluginDiagnostics)
   export fn didChangeWatchedFiles(params: DidChangeWatchedFilesParams) {
     publish();
     publishWithPlugins();
@@ -467,7 +467,7 @@ namespace hozo.lsp {
 
   /** 動いている間に、許しが変わった（settings.hozo.pluginChecks が、真偽値のときだけ） */
   @notification("workspace/didChangeConfiguration")
-  @prd.ref(hozo.lsp.server.Requirement.Permission)
+  @prd.satisfies(hozo.lsp.server.Requirement.Permission)
   export fn didChangeConfiguration(params: DidChangeConfigurationParams) {
     match (params by Reconfigured) {
       Granted => grant();
@@ -494,7 +494,7 @@ namespace hozo.lsp {
   // ---- 文面の中を移る ----
 
   @request("textDocument/definition")
-  @prd.ref(hozo.lsp.server.Requirement.Definition)
+  @prd.satisfies(hozo.lsp.server.Requirement.Definition)
   export fn definition(params: TextDocumentPositionParams): Location? {
     val open = openDocuments();
     val workspace = workspaceOf(open);
@@ -504,7 +504,7 @@ namespace hozo.lsp {
   }
 
   @request("textDocument/hover")
-  @prd.ref(hozo.lsp.server.Requirement.Hover)
+  @prd.satisfies(hozo.lsp.server.Requirement.Hover)
   export fn hover(params: TextDocumentPositionParams): Hover? {
     val open = openDocuments();
     val workspace = workspaceOf(open);
@@ -514,7 +514,7 @@ namespace hozo.lsp {
   }
 
   @request("textDocument/documentSymbol")
-  @prd.ref(hozo.lsp.server.Requirement.DocumentSymbols)
+  @prd.satisfies(hozo.lsp.server.Requirement.DocumentSymbols)
   export fn documentSymbol(params: DocumentSymbolParams): DocumentSymbol[] {
     val open = openDocuments();
     val workspace = workspaceOf(open);
@@ -525,7 +525,7 @@ namespace hozo.lsp {
 
   /** 語彙のファイルの内容（hozo: の URI を、クライアントが開けるように） */
   @request("hozo/vocabulary")
-  @prd.ref(hozo.lsp.server.Requirement.Project)
+  @prd.satisfies(hozo.lsp.server.Requirement.Project)
   export fn vocabulary(params: VocabularyParams): VocabularyResult? {
     val open = openDocuments();
     val workspace = workspaceOf(open);

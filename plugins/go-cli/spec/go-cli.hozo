@@ -253,27 +253,27 @@ namespace hozo.gocli {
   // ---- 仕様を断るときと、warning で知らせるときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/spec/plugin-requirements.hozo「誤りは、要求に反した例外」。
 
   /** 位置なし */
-  @prd.ref(Requirement.GOCLI_REQ12)
+  @prd.satisfies(Requirement.GOCLI_REQ12)
   @error(Requirement.GOCLI_REQ12)
   exception DirectoryOverlap;
 
   /** 位置なし */
-  @prd.ref(Requirement.GOCLI_REQ13)
+  @prd.satisfies(Requirement.GOCLI_REQ13)
   @error(Requirement.GOCLI_REQ13)
   exception UnknownOption;
 
   /** メッセージに、go-valid を並べていない単位（何番目の `[[emit]]` か）を示す。位置は op */
-  @prd.ref(Requirement.GOCLI_REQ14)
+  @prd.satisfies(Requirement.GOCLI_REQ14)
   @error(Requirement.GOCLI_REQ14)
   exception InputValidateHomeWithoutGoValid;
 
   /** メッセージに、フィールドの名前と、合わなかった制約を示す。位置は model */
-  @prd.ref(Requirement.GOCLI_REQ19)
+  @prd.satisfies(Requirement.GOCLI_REQ19)
   @error(Requirement.GOCLI_REQ19)
   exception DefaultViolatesConstraint;
 
   /** 位置は、名前空間 N */
-  @prd.ref(Requirement.GOCLI_REQ20)
+  @prd.satisfies(Requirement.GOCLI_REQ20)
   @error(Requirement.GOCLI_REQ20, error.Severity.Warning)
   exception NoCommands;
 }
