@@ -1,5 +1,4 @@
-// Package plugin はプラグインのホスト側。マニフェスト hozo-plugin.toml の読み込み、
-// 探索（「探索」）、起動と JSON のやり取り（「起動」）。プラグインの側の SDK は plugin（Go）。
+// Package plugin はプラグインのマニフェスト読み込み・探索・WASM サンドボックス実行を担う。
 package plugin
 
 import (
@@ -17,68 +16,54 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// ManifestFileName はマニフェストのファイル名。
-const ManifestFileName = "hozo-plugin.toml"
+const (
+	ManifestFileName = "hozo-plugin.toml"
+	Protocol         = ir.Version
+)
 
-// Protocol は hozoc が対応する IR の version（ir.Version）。要求の protocol はこの値。マニフェストの protocol は、
-// この値と合わなければ MAN_REQ1（ir.VersionAccepts）。
-const Protocol = ir.Version
-
-// Manifest は hozo-plugin.toml。プラグイン（入れるもの）一つ分。
+// Manifest は hozo-plugin.toml 1 件分の内容。
 type Manifest struct {
 	Name        string
-	Wasm        string // プラグインの本体（WASM）のファイル。マニフェストのディレクトリからの相対パス（スラッシュ区切り）
+	Wasm        string // マニフェストディレクトリからの `/` 区切り相対パス
 	Protocol    string
-	Vocabulary  []string     // マニフェストからの相対パス。省略時は []
-	Contracts   []string     // 約束の名前空間: どの単位の対象にもならない。省略時は []
-	Transpilers []Transpiler // [[transpiler]]。書いた順。一つもなければ emit を持たない
-	Read        Read         // [read]。Namespaces が空でなければ、語彙のプラグイン
+	Vocabulary  []string
+	Contracts   []string // どの出力単位の対象にもならない約束名前空間
+	Transpilers []Transpiler
+	Read        Read
 	Import      Import
 	Coverage    Coverage
 }
 
-// Transpiler は [[transpiler]] 一つ: プラグインが提供する、名前の付いた変換。
-// hozo.toml の単位が transpilers に Name を書いて選ぶ。
+// Transpiler は [[transpiler]] 1 件。
 type Transpiler struct {
-	Name     string // hozo.toml の transpilers に書く名前
-	Language string // 出力する言語。空でない文字列（名前は基底が決め、hozoc は中身を見ない）
-	// Requires は、依存するトランスパイラの名前（出力の形を前提にする相手）。空なら基底、空でなければ相乗り。
-	// マニフェストを読んだ直後は、requires に書いた名前のすべて。入っているプラグインがそろってから、ResolveRequires が、プラグインへの
-	// 依存を RequiresPlugins に分ける（名前が、トランスパイラか、プラグインかは、相手のマニフェストが提供するもので決まる）
+	Name     string
+	Language string
+	// Requires は依存トランスパイラ名（空なら基底）。ResolveRequires 実行前はプラグイン依存名も含む。
 	Requires    []string
-	Unsupported []string // 意味を保てない記法（デコレータの FQN）。使われていれば CFG_REQ2
-	Seams       []string // 継ぎ目を要るデコレータの FQN
-	// Interprets は、解釈するデコレータの FQN。Seams のものは、入っていない
-	// （解釈するものに数えるのは、Interprets と Seams の両方: [Transpiler.Interpreted]）
-	Interprets []string
-	// RequiresPlugins は、依存するプラグインの名前（requires に書いた名前のうち、トランスパイラでないもの）。
-	// 入っていなければ CFG_REQ18。入っていれば、その語彙を読む。ResolveRequires が埋める
+	Unsupported []string // CFG_REQ2 対象デコレータ FQN
+	Seams       []string
+	Interprets  []string // Seams は含めない（両方の合算は Interpreted）
+	// RequiresPlugins は ResolveRequires で振り分けられたプラグイン依存名（CFG_REQ18）。
 	RequiresPlugins []string
-	// LanguageOptions は、表 language_options（言語の基底への申告）。
-	// hozoc は中身を見ず、そのまま View.config.languageOptions に渡す。書いていなければ nil（空の表なら、空の map）
+	// LanguageOptions は基底言語向けの不透明テーブル（そのまま View.config.languageOptions へ渡す）。
 	LanguageOptions map[string]any
 }
 
-// Interpreted は、このトランスパイラが解釈するデコレータの FQN（Interprets と Seams）。
+// Interpreted はこのトランスパイラが解釈する全デコレータ FQN（Interprets + Seams）を返す。
 func (t *Transpiler) Interpreted() []string {
 	out := make([]string, 0, len(t.Interprets)+len(t.Seams))
 	out = append(out, t.Interprets...)
 	return append(out, t.Seams...)
 }
 
-// IsBase は、このトランスパイラが基底か（requires に、トランスパイラがない）。
 func (t *Transpiler) IsBase() bool { return len(t.Requires) == 0 }
 
-// Read は [read] テーブル。Namespaces は、読み解く語彙の名前空間の FQN。
-// テーブルがなければ、空（語彙のプラグインではない）。
 type Read struct {
 	Namespaces []string
 }
 
-// HasRead は、決まりを確かめる語彙のプラグインか（[read] を持つ）。
 func (m *Manifest) HasRead() bool { return len(m.Read.Namespaces) > 0 }
 
-// Reads は、このプラグインが、語彙の名前空間 namespace を読み解くか。
 func (m *Manifest) Reads(namespace string) bool {
 	for _, n := range m.Read.Namespaces {
 		if n == namespace {
@@ -88,20 +73,16 @@ func (m *Manifest) Reads(namespace string) bool {
 	return false
 }
 
-// Coverage は [coverage] テーブル。Enabled なら hozoc tests で direction "coverage" を呼ぶ。
 type Coverage struct {
 	Enabled bool
 }
 
-// Import は [import] テーブル。Formats が空なら import を持たない。
 type Import struct {
 	Formats []string
 }
 
-// HasEmit は emit を持つかどうか（トランスパイラを一つでも提供するか）。
 func (m *Manifest) HasEmit() bool { return len(m.Transpilers) > 0 }
 
-// Transpiler は名前 name のトランスパイラ。なければ nil。
 func (m *Manifest) Transpiler(name string) *Transpiler {
 	for i := range m.Transpilers {
 		if m.Transpilers[i].Name == name {
@@ -111,10 +92,8 @@ func (m *Manifest) Transpiler(name string) *Transpiler {
 	return nil
 }
 
-// HasImport は import を持つかどうか。
 func (m *Manifest) HasImport() bool { return len(m.Import.Formats) > 0 }
 
-// rawManifest は TOML の形。知らないキーは MetaData.Undecoded で拾う（MAN_REQ3）。
 type rawManifest struct {
 	Name       string         `toml:"name"`
 	Wasm       toml.Primitive `toml:"wasm"`
@@ -123,14 +102,13 @@ type rawManifest struct {
 	Vocabulary []string       `toml:"vocabulary"`
 	Contracts  []string       `toml:"contracts"`
 	Transpiler []struct {
-		Name        string   `toml:"name"`
-		Language    *string  `toml:"language"`
-		Requires    []string `toml:"requires"`
-		Unsupported []string `toml:"unsupported"`
-		Seams       []string `toml:"seams"`
-		Interprets  []string `toml:"interprets"`
-		Vocabulary  []string `toml:"requires_vocabulary"`
-		// LanguageOptions は、表であることだけを、あとで確かめる（中身は基底が読む）
+		Name            string         `toml:"name"`
+		Language        *string        `toml:"language"`
+		Requires        []string       `toml:"requires"`
+		Unsupported     []string       `toml:"unsupported"`
+		Seams           []string       `toml:"seams"`
+		Interprets      []string       `toml:"interprets"`
+		Vocabulary      []string       `toml:"requires_vocabulary"`
 		LanguageOptions toml.Primitive `toml:"language_options"`
 	} `toml:"transpiler"`
 	Read *struct {
@@ -144,14 +122,8 @@ type rawManifest struct {
 	} `toml:"coverage"`
 }
 
-// LoadManifest は path のマニフェストを読む。診断は MAN_REQ5（なくした書き方 command がある）と、MAN_REQ6（なくした鍵 requires_vocabulary がある）と、
-// MAN_REQ3（TOML の誤り、知らないキー、wasm がない・空・文字列でない・相対パスでない・ディレクトリの外に出る、値の型違い、
-// [[transpiler]] に name か language がない、language が空、requires に自分の名前か同じ名前が二度ある、
-// seams に空の文字列か同じ FQN が二度ある、interprets に空の文字列か同じ FQN が二度ある、同じ FQN が seams と interprets の両方にある、
-// requires に空の文字列がある、同じ名前の [[transpiler]] が二つ、
-// [read] の namespaces がない・空・空の文字列がある・同じ名前が二度ある）と
-// MAN_REQ1（protocol が Protocol と合わない: ir.VersionAccepts）。MAN_REQ3 か MAN_REQ5 なら Manifest は nil（MAN_REQ6 のトランスパイラは、入れない）。MAN_REQ1 だけなら Manifest も返す。
-// 設計書 §4.6 の [emit]（decorate / entry / stop）とトップレベルの language は持たないので、書いてあれば知らないキー（MAN_REQ3）。
+// LoadManifest は hozo-plugin.toml を読み込み、MAN_REQ1 / MAN_REQ3 / MAN_REQ5 / MAN_REQ6 を検査する。
+// MAN_REQ3 / MAN_REQ5 がある場合は Manifest を nil とし、MAN_REQ1 のみの場合は Manifest も返す。
 func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 	var diags []diag.Diagnostic
 	errorf := func(code, format string, args ...any) {

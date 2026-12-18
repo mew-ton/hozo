@@ -6,20 +6,15 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// ErrorCode は、仕様が、誤りとして断る決まり一つ: デコレータ error の付いた例外。
+// ErrorCode は @error デコレータが付いた仕様例外のメタデータ。
 type ErrorCode struct {
-	// Exception は、例外の FQN。
-	Exception string
-	// Code は、表示するエラーコード: error が指す要求のケースの名前（"GOVALID_REQ8"）。
-	Code string
-	// Requirement は、error が指す要求のケースの FQN。
+	Exception   string
+	Code        string
 	Requirement string
-	// Warning は、重さが error.Severity.Warning（知らせるだけ）か。書いていなければ、偽（失敗にする）。
-	Warning bool
+	Warning     bool
 }
 
-// ErrorCodes は、仕様 spec の、名前空間 namespace（と、その下）の例外のうち、デコレータ error の付いたものを、宣言順に返す。
-// プラグインの統合テストが、自分の仕様（Spec で読んだもの）から、返してよいエラーコードを引くのに使う。
+// ErrorCodes は namespace 配下の例外から @error 付きのものを宣言順で返す。
 func ErrorCodes(spec *ir.Spec, namespace string) []ErrorCode {
 	var out []ErrorCode
 	for _, ns := range spec.Program.Namespaces {

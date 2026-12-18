@@ -7,11 +7,10 @@ import (
 	"github.com/mew-ton/hozo/main/internal/source"
 )
 
-// FileOrder はファイルの順。a が先なら負、同じなら 0、b が先なら正を返す。
+// FileOrder はファイルパスの比較関数（a < b なら負、等しければ 0、a > b なら正）。
 type FileOrder func(a, b string) int
 
-// PathOrder は ファイルの順。
-// ユーザーのファイルをパスの辞書順に並べ、その後に語彙のファイル（"hozo:" で始まるもの）を辞書順に並べる。
+// PathOrder はユーザーファイルを辞書順、その後に語彙ファイル（"hozo:" 始まり）を辞書順で並べる。
 func PathOrder(a, b string) int {
 	av, bv := strings.HasPrefix(a, "hozo:"), strings.HasPrefix(b, "hozo:")
 	if av != bv {
@@ -23,7 +22,7 @@ func PathOrder(a, b string) int {
 	return strings.Compare(a, b)
 }
 
-// FileSetOrder は FileSet に足した順を返す FileOrder。FileSet にないパスは、あるパスの後ろに辞書順で並べる。
+// FileSetOrder は FileSet 登録順で並べ、未登録パスを後方に辞書順で並べる FileOrder を返す。
 func FileSetOrder(fs *source.FileSet) FileOrder {
 	index := make(map[string]int, fs.Len())
 	for i := 0; i < fs.Len(); i++ {
@@ -47,10 +46,8 @@ func FileSetOrder(fs *source.FileSet) FileOrder {
 	}
 }
 
-// Sort は 順に並べ替える。
-// ファイルの順（ファイルのない診断はすべての先頭）、同じファイルでは位置のないものが先、
-// 次に Start の順、Code の辞書順、Message の辞書順。
-// order が nil なら PathOrder を使う。fs は Span のファイルのパスを引くのに使う。
+// Sort は診断をファイル順（ファイルなし先頭）→ 位置なし先頭 → Start → Code → Message の順で安定ソートする。
+// order が nil なら PathOrder を使う。
 func Sort(diags []Diagnostic, fs *source.FileSet, order FileOrder) {
 	if order == nil {
 		order = PathOrder

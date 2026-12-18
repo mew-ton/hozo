@@ -24,67 +24,41 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// Project は一度の解析のすべて。
+// Project はプロジェクト 1 回分の解析・検査・プラグイン実行結果。
 type Project struct {
-	// Root はプロジェクトのルート（絶対パス）。hozo.toml のあるディレクトリ。
-	// 設定がなければ Load に渡された root。
-	Root string
-	// Config は設定。設定なしなら既定値（config.Default）で、NoConfig が true。
-	Config *config.Config
-	// NoConfig は hozo.toml が見つからなかった（--config もなかった）こと。
-	NoConfig bool
-	// Files はすべてのファイル。ユーザーのファイルはルートからの相対パス（"/" 区切り。設定の imports で読んだ、ルートの外のファイルは
-	// "../" で始まる）、語彙は "hozo:" のパス。設定の projects で読んだ相手のファイル（相手から読んだ宣言のあるものだけ）も、ルートからの
-	// 相対パスで入る。
-	Files *source.FileSet
-	// Sources はユーザーのファイルのパス（Files と同じ形）: 設定の sources と imports で読んだもの。辞書順。projects で読んだ相手の
-	// ファイルは、入らない。
+	Root     string
+	Config   *config.Config
+	NoConfig bool // hozo.toml 不在時の既定動作か
+	Files    *source.FileSet
+	// Sources は [hozo].sources と imports で読み込んだ自プロジェクトのソース（辞書順、projects 由来は含まない）。
 	Sources []string
-	// Sema は解決・正規化の結果。Program は検査の計算（Signature、Call.Bound）も済んでいる。
-	Sema *sema.Result
-	// Diags は解析・解決・検査・設定と、プラグインの診断（emit の errors と warnings）のすべて。並べ替え済み。
-	Diags []diag.Diagnostic
-	// Plugins は入っているプラグイン（探した順）。設定なしなら空。
+	Sema    *sema.Result
+	Diags   []diag.Diagnostic
 	Plugins []*hostplugin.Plugin
-	// Units は解決した単位（Config.Units と同じ順）: 言語、基底、解決できたトランスパイラ、単位の継ぎ目、in に合ったファイル。
-	Units []Unit
-	// Readers は、頼む語彙のプラグイン: 入っているプラグインのうち、[read] の
-	// namespaces のどれかの名前空間のデコレータが、仕様のどこかに付いているもの。名前の辞書順。protocol の合わないもの（MAN_REQ1 を
-	// 報告して、起動しない）も含む。設定なしなら空。
+	Units   []Unit
+	// Readers は仕様内で使用されている語彙に対する [read] プラグイン一覧（名前辞書順、MAN_REQ1 不一致分も含む）。
 	Readers []*hostplugin.Plugin
-	// Answers は、プラグインから受け取った答え: トランスパイラ一つの、
-	// 出力一つへの答え。単位の設定の順、名前空間の IR の順、transpilers に書いた順。プラグインを起動しなかったとき
-	// （Options.NoPlugins、1〜3 に error がある、設定なし）は、空。途中で止まったとき（RunErr）は、そこまでの分。
+	// Answers はプラグインから得た出力ごとの応答（設定順・IR 順・transpilers 順）。
 	Answers []Answer
-	// RunErr はプラグインが hozo.compiler.Crashed / hozo.compiler.MalformedOutput（main/internal/plugin の ErrCrashed /
-	// ErrMalformedOutput）で終わったときのその誤り。最初の一つで止め、以降のプラグインは呼ばない。なければ nil。
-	// Options.Context で、やめさせたときは、Context の誤り。
+	// RunErr はプラグインの異常終了・応答不正・Context 中断エラー（最初の 1 件で停止）。
 	RunErr error
 
-	// others は、設定の projects で読んだ相手。Sema.Program.Projects と同じ並び。
-	others []*other
-	// external は、相手から読んだ宣言のファイル → others の添字。
+	others   []*other
 	external map[source.FileID]int
-	// cycles は、このプロジェクトから projects をたどって見つけた輪（CFG_REQ23）: ルートの絶対パスの並びで、最初と最後が同じ。
-	cycles [][]string
-	// outer は、相手から読んだ op の、その op の名前空間の外から見た署名（check.Checker.Outer。carrySignatures が置く）。
-	outer map[string]ir.Signature
-	// shown は、このプロジェクトの export の op の、外から見た署名（outerSignatures が、最初に求められたときに作る）。
-	shown map[string]ir.Signature
+	cycles   [][]string // projects の循環経路（CFG_REQ23）
+	outer    map[string]ir.Signature
+	shown    map[string]ir.Signature
 }
 
-// Answer は、トランスパイラ一つの、出力一つへの答え。
+// Answer は 1 出力に対する 1 トランスパイラの応答。
 type Answer struct {
-	// Unit は単位（Project.Units の添字）、Namespace は、その単位が出力する名前空間。
-	Unit      int
-	Namespace string
-	// Transpiler は、答えたトランスパイラ。
+	Unit       int
+	Namespace  string
 	Transpiler Transpiler
-	// Response は、その答え（files、warnings、errors）。
-	Response *protocol.TranspilerResult
+	Response   *protocol.TranspilerResult
 }
 
-// Answer は、単位 unit（Units の添字）の、名前空間 namespace の出力への、トランスパイラ transpiler の答え。なければ nil。
+// Answer は指定の単位・名前空間・トランスパイラに対応する応答を返す（なければ nil）。
 func (p *Project) Answer(unit int, namespace, transpiler string) *protocol.TranspilerResult {
 	for i := range p.Answers {
 		if a := &p.Answers[i]; a.Unit == unit && a.Namespace == namespace && a.Transpiler.Name == transpiler {
@@ -94,78 +68,47 @@ func (p *Project) Answer(unit int, namespace, transpiler string) *protocol.Trans
 	return nil
 }
 
-// Unit は解決した単位。設定の単位に、マニフェストと読んだファイルから決まるものを足したもの。
+// Unit はマニフェスト解決と対象ファイル照合を終えた出力単位。
 type Unit struct {
 	*config.Unit
-	// Language は単位の言語（単位の基底の language）。基底が決まらなければ、解決できた最初の
-	// トランスパイラの language。一つも解決できなければ ""。
-	Language string
-	// Base は単位の基底のトランスパイラの名前（requires に、トランスパイラへの依存がない、ただ一つのトランスパイラ）。決まらなければ（CFG_REQ13。
-	// CFG_REQ7 / CFG_REQ8 のある単位も）""。
-	Base string
-	// Transpilers は transpilers の名前のうち解決できたもの（書いた順）。
-	Transpilers []Transpiler
-	// Seams は単位の継ぎ目: 継ぎ目を持つデコレータの FQN → それをマニフェストの seams で宣言した
-	// 単位のトランスパイラの名前。二つ以上が宣言していれば（CFG_REQ16）、設定の順で最初のもの。なければ空（nil ではない）。
-	Seams map[string]string
-	// LanguageOptions は単位の言語固有のオプション:
-	// 単位のトランスパイラ（解決できたもの）のうち、マニフェストに表 language_options を書いたものの名前 → その表。なければ空（nil ではない）。
+	Language        string
+	Base            string // 解決できた唯一の基底トランスパイラ名（未確定時は空）
+	Transpilers     []Transpiler
+	Seams           map[string]string // デコレータ FQN → seams 宣言元トランスパイラ名（非 nil）
 	LanguageOptions map[string]map[string]any
-	// Files は in に合ったユーザーのファイル（Project.Sources の形、辞書順）と、その後に、読み込んだすべての語彙のファイル
-	// （辞書順）。in を省いた単位なら、読み込んだすべてのファイル。
+	// Files は in に一致したソース（辞書順）の後ろに全語彙ファイル（辞書順）を並べた一覧。
 	Files []string
 }
 
-// Transpiler は単位が選んだトランスパイラ一つと、それを提供するプラグイン。
 type Transpiler struct {
 	Name   string
 	Plugin *hostplugin.Plugin
 	Decl   *hostplugin.Transpiler
 }
 
-// Options は Load の入力のうち、Load の引数にないもの。
+// Options は LoadWith の実行オプション。プロセス環境変数は直接読まずここへ渡す。
 type Options struct {
-	// Root は hozo.toml を探し始めるディレクトリ。設定がなければプロジェクトのルートにもなる。空なら作業ディレクトリ。
-	Root string
-	// ConfigPath は --config / HOZO_CONFIG の hozo.toml。相対パスなら Root からの相対。空なら Root から親へ探す。
+	Root       string
 	ConfigPath string
-	// Overlay はディスクの代わりに使う内容（言語サーバーの開いている文書）。キーはルートからの相対パスか絶対パス。
-	// ディスクにないファイルも足せる。sources の glob に合うものだけを読む。
-	Overlay map[string][]byte
-	// Stderr はプラグインの標準エラーを流す先。nil なら os.Stderr。
-	Stderr io.Writer
-	// CacheDir は、プラグインの WASM を、機械の言葉に直したものを、覚える置き場（HOZO_CACHE_DIR の値）。"" なら、利用者ごとの、ふだんの置き場。
-	CacheDir string
-	// PluginPath は HOZO_PLUGIN_PATH の値。空なら探さない。
+	// Overlay はディスクに優先するメモリ上のファイル内容（未保存ファイル追加可）。
+	Overlay    map[string][]byte
+	Stderr     io.Writer
+	CacheDir   string
 	PluginPath string
-	// Home はホームディレクトリ（同 3 の <ホーム>/.hozo/plugins）。空なら探さない。
-	// このパッケージは PluginPath も Home もプロセスの環境から読まない。hozoc と言語サーバーが渡す（main/internal/app）。
-	Home string
-	// NoPlugins は、プラグインを、起動しない（check の手順の 4 を、しない）。仕様を読むだけの呼び出し（状態の単位が、
-	// 設定とソースを読み直すとき）と、言語サーバーの解析が、真にする。
-	NoPlugins bool
-	// Context は、プラグインの起動を、やめさせる口（言語サーバーの、裏の check）。nil なら、
-	// やめさせない。動いているプラグインも、その場で止まる。やめたら、そこで止めて、
-	// RunErr が、Context の誤り（診断には、しない）。
-	Context context.Context
+	Home       string
+	NoPlugins  bool
+	Context    context.Context
 
-	// loading は、設定の projects をたどって、今、解析している途中のプロジェクトのルート（絶対パス。外から内へ）。輪（CFG_REQ23）を
-	// 見つけるのに使う。
-	loading []string
-	// loaded は、projects で読んだプロジェクト（ルートの絶対パス → 解析の結果）。二つの道で届くプロジェクトを、一度だけ解析する。
-	loaded map[string]*Project
+	loading []string // projects 循環検出用の現在解決中ルート列（CFG_REQ23）
+	loaded  map[string]*Project
 }
 
-// Load は root から hozo.toml を探して（configPath があればそれを読んで）プロジェクトを解析する
-// hozo.toml がなければ既定の設定で解析し、CFG_REQ* の診断を除く。
-// overlay の内容はディスクの内容より優先し、ディスクにないファイルも足せる。
-// プラグインを探すのは [hozo].plugin_dirs だけ（HOZO_PLUGIN_PATH とホームは LoadWith の Options で渡す）。プラグインは、起動しない
-// （check の手順の 1〜3 だけ。4 を含めるのは LoadWith）。
+// Load はプラグインを起動せずにプロジェクトを解析する（NoPlugins: true）。
 func Load(root, configPath string, overlay map[string][]byte) *Project {
 	return LoadWith(Options{Root: root, ConfigPath: configPath, Overlay: overlay, NoPlugins: true})
 }
 
-// LoadWith は Load の本体。
+// LoadWith は設定読込・構文/意味解析・検査・プラグイン実行までを通して Project を返す。
 func LoadWith(opts Options) *Project {
 	p := &Project{Files: source.NewFileSet()}
 	var diags []diag.Diagnostic
@@ -917,10 +860,7 @@ func (p *Project) Spec() *ir.Spec {
 	return spec
 }
 
-// runReaders は、頼む語彙のプラグイン（p.Readers のうち、protocol の合うもの）ごとに一回、direction "read" を送り、その診断を返す。
-// errors は error の診断、warnings は warning の診断（code がなければ、コードは PLG_REQ4 で、メッセージの先頭に、
-// プラグインの名前）。code "protocol" / "unsupported" の応答は MAN_REQ1 / MAN_REQ4 の診断。hozo.compiler.Crashed / hozo.compiler.MalformedOutput なら、
-// そこで止めて、その誤りを返す。add は、同じ診断を、一度だけ足す口（emit の診断と、共有する）。
+// runReaders は対象語彙プラグインごとに direction "read" を実行し、診断を add へ集める。
 func (p *Project) runReaders(opts Options, runner hostplugin.Runner, add func(diag.Diagnostic)) error {
 	var spec *ir.Spec
 	for _, pl := range p.Readers {
@@ -954,14 +894,8 @@ func (p *Project) runReaders(opts Options, runner hostplugin.Runner, add func(di
 	return nil
 }
 
-// runPlugins は、はじめに、語彙のプラグインに direction "read" を送り（runReaders）、その応答に error がなければ、
-// 使うプラグインごとに一回、direction "emit" を送り、返った答えを p.Answers に置いて、その診断を返す。
-// 一つの要求に、仕様を一度と、そのプラグインが受け持つ
-// 出力を並べる。errors は error の診断、warnings は warning の診断（コードは、warning の code。なければ PLG_REQ4）。重さ、code、位置、メッセージが、すべて同じ診断は、最初の
-// 一つだけを残す（同じ名前空間を、二つの単位が出力しているとき）。
-// code "protocol" / "unsupported" の応答は MAN_REQ1 / MAN_REQ4 の診断（そのプラグインの答えは、ない）。hozo.compiler.Crashed /
-// hozo.compiler.MalformedOutput なら、そこで止めて、その誤りを返す。応答の outputs と results の数が、要求と合わないのも、
-// hozo.compiler.MalformedOutput。
+// runPlugins は語彙プラグイン（read）→ トランスパイラプラグイン（emit）の順で起動し、応答を p.Answers へ保存する。
+// 複数単位から重複して返る同一診断は初出のみ残す。
 func (p *Project) runPlugins(opts Options) ([]diag.Diagnostic, error) {
 	var diags []diag.Diagnostic
 	runner := hostplugin.Runner{Stderr: opts.Stderr, Context: opts.Context, CacheDir: opts.CacheDir}

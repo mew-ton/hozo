@@ -21,53 +21,40 @@ import (
 	"github.com/tetratelabs/wazero/sys"
 )
 
-// engine は、機械の言葉に直したものの置き場と、途中で止められる形かどうかの組ごとに、
-// プロセスに一つ。runMu が守る。
+// engine はキャッシュ配置先と途中中断可否の組ごとにプロセス内で共有される（runMu が保護）。
 //
-// 置き場の下は、WASM の内容ごとのディレクトリに分ける（最後に使った時刻を、hozoc が、ディレクトリの変更の時刻として持てる
-// ように: wazero の置き場のファイルの名前は、外から求められない）。wazero の置き場は、実行環境一つに一つなので、WASM の内容
-// ごとに、実行環境を一つ作る。
-//
-// 途中で止められる形（wazero の WithCloseOnContextDone）は、WASM の中に、止まったかを見る点を入れるので、遅い。なので、
-// 止める口（Context）を渡した起動だけが、その形を使う。二つの形は、機械の言葉が違うので、置き場も、分ける: wazero の
-// 置き場は、形の違いを、鍵に入れていない。
+// wazero のコンパイルキャッシュはファイル名から最終使用時刻を取れないため、WASM 内容ハッシュごとにディレクトリと
+// Runtime を分ける。また WithCloseOnContextDone の有無で生成機械語が変わるにもかかわらず wazero 側のキャッシュキーに
+// 含まれないため、stoppable=true（中断可能だが低速）のキャッシュは別ディレクトリへ分離する。
 type engine struct {
-	place     string // 置き場（"" は、覚えない）
+	place     string // "" の場合はディスクキャッシュ無効
 	stoppable bool
-	loaded    map[[sha256.Size]byte]*loaded // WASM の内容 → 機械の言葉に直したもの
-	files     map[string]wasmFile           // WASM のファイルのパス → 前に読んだときの内容の鍵
+	loaded    map[[sha256.Size]byte]*loaded
+	files     map[string]wasmFile
 }
 
-// loaded は、WASM の内容一つの、実行環境と、機械の言葉に直したもの。
 type loaded struct {
 	rt       wazero.Runtime
 	compiled wazero.CompiledModule
 }
 
-// wasmFile は、前に読んだ WASM のファイルの、大きさと、変更の時刻と、内容の鍵。同じなら、読み直さない。
 type wasmFile struct {
 	size    int64
 	modTime int64
 	key     [sha256.Size]byte
 }
 
-// engineKey は、engine の鍵: 置き場（"" は、覚えない）と、途中で止められる形か。
 type engineKey struct {
 	place     string
 	stoppable bool
 }
 
-// engines は、鍵ごとの engine。runMu が守る。
-var engines = map[engineKey]*engine{}
+var (
+	engines           = map[engineKey]*engine{}
+	cacheLimit  int64 = 1 << 30
+	usedEntries       = map[string]bool{} // このプロセスで使用したキャッシュエントリ（上限超過時も削除対象外）
+)
 
-// cacheLimit は、置き場の大きさの上限（バイト）。変えるのは、テストだけ。
-var cacheLimit int64 = 1 << 30
-
-// usedEntries は、このプロセスが使った、置き場のもの（WASM の内容のディレクトリ）のパス。上限を超えても、消さない。runMu が守る。
-var usedEntries = map[string]bool{}
-
-// cachePlace は、機械の言葉に直したものの置き場: cacheDir（HOZO_CACHE_DIR）が "" でなければ、その下、"" なら、
-// os.UserCacheDir の下の hozo の下の、wasm（途中で止められる形は wasm-stoppable）。決められなければ ""。
 func cachePlace(cacheDir string, stoppable bool) string {
 	if cacheDir == "" {
 		base, err := os.UserCacheDir()
@@ -82,7 +69,6 @@ func cachePlace(cacheDir string, stoppable bool) string {
 	return filepath.Join(cacheDir, "wasm")
 }
 
-// engineFor は、cacheDir の engine。stoppable なら、途中で止められる形。
 func engineFor(cacheDir string, stoppable bool) *engine {
 	key := engineKey{cachePlace(cacheDir, stoppable), stoppable}
 	if e := engines[key]; e != nil {
@@ -93,7 +79,6 @@ func engineFor(cacheDir string, stoppable bool) *engine {
 	return e
 }
 
-// module は、WASM のファイル path を、機械の言葉に直したものと、その実行環境。同じ内容は、プロセスの中で、一度だけ直す。
 func (e *engine) module(path string) (*loaded, error) {
 	info, err := os.Stat(path)
 	if err != nil {
@@ -121,7 +106,6 @@ func (e *engine) module(path string) (*loaded, error) {
 	if err != nil {
 		return nil, fmt.Errorf("WASM の実行環境を作れない: %w", err)
 	}
-	// 機械の言葉に直すのは、関数ごとに、並べて行える（はじめての実行を、速くする）
 	m, err := rt.CompileModule(experimental.WithCompilationWorkers(context.Background(), runtime.GOMAXPROCS(0)), data)
 	if err != nil {
 		_ = rt.Close(context.Background())
@@ -130,7 +114,6 @@ func (e *engine) module(path string) (*loaded, error) {
 	l := &loaded{rt: rt, compiled: m}
 	e.loaded[key] = l
 	if entry != "" {
-		// 最後に使った時刻を、今にして、上限を超えた分を、消す
 		usedEntries[entry] = true
 		now := time.Now()
 		_ = os.Chtimes(entry, now, now)
@@ -139,7 +122,6 @@ func (e *engine) module(path string) (*loaded, error) {
 	return l, nil
 }
 
-// runtime は、WASM の内容一つのための実行環境。entry（WASM の内容のディレクトリ）が "" か、作れなければ、覚えない。
 func (e *engine) runtime(entry string) (wazero.Runtime, error) {
 	var cache wazero.CompilationCache
 	if entry != "" {
@@ -159,16 +141,13 @@ func (e *engine) runtime(entry string) (wazero.Runtime, error) {
 	return rt, nil
 }
 
-// cacheEntry は、置き場のもの一つ: パス、大きさ、最後に使った時刻。
 type cacheEntry struct {
 	path    string
 	size    int64
 	modTime time.Time
 }
 
-// trimCache は、base（HOZO_CACHE_DIR か、ふだんの置き場）の下の wasm/ と wasm-stoppable/ の、ものの大きさの合計が、
-// cacheLimit を超えていれば、最後に使った時刻の古いものから消して、上限の内に戻す。
-// このプロセスが使ったものと、消せないものは、飛ばす。誤りは、返さない。
+// trimCache は wasm / wasm-stoppable キャッシュ合計が cacheLimit を超えた場合に古いエントリから削除する。
 func trimCache(base string) {
 	var entries []cacheEntry
 	var total int64
@@ -218,13 +197,7 @@ func trimCache(base string) {
 	}
 }
 
-// runWasm は、WASM のファイル path を、サンドボックスの中で、一度動かす（WASI の _start）。終了コードを返す。誤りは、起動の
-// 失敗（ファイルがない、WASM として読めない）、WASM の罠、ctx で止めたとき。途中で止められるのは、ctx が、止める口を
-// 持つとき（ctx.Done() が nil でない）だけ。
-//
-// サンドボックス: 渡すのは、標準入力、標準出力、標準エラーだけ。wazero の ModuleConfig は、
-// 言わなければ、ファイルも、環境変数も、引数も、渡さず、時計は、決まった値から、読むたびに、決まった幅で進む、にせもの、乱数は、
-// 決まった並び、眠りは、待たない。ネットワークは、WASI preview 1 に、つなぐ口がなく、待ち受けるソケットも、渡していない。
+// runWasm は path の WASI _start をサンドボックス（stdio と決定的な疑似時計・乱数のみ）で実行し終了コードを返す。
 func runWasm(ctx context.Context, cacheDir, path string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
@@ -256,15 +229,12 @@ func runWasm(ctx context.Context, cacheDir, path string, stdin io.Reader, stdout
 	return 0, err
 }
 
-// testMounts は、テストが、にせもののプラグインに見せるディレクトリ: WASM のファイルの絶対パス → ディレクトリ。
 var (
 	testMountsMu sync.Mutex
 	testMounts   = map[string]string{}
 )
 
-// MountForTest は、テストだけの口: WASM のファイル wasm のプラグインを動かすとき、ディレクトリ dir を、その中の "/" として
-// 見せる（CONTRIBUTING.md「環境からの独立」: にせもののプラグインが、振る舞いを決めるファイルと、記録を、読み書きする）。
-// 返す関数で、取り消す。テストのプロセスでなければ panic する。マニフェストからも、設定からも、コマンドからも、ここには届かない。
+// MountForTest はテスト実行中のみ wasm に対して dir を "/" としてマウントする（非テスト時は panic）。
 func MountForTest(wasm, dir string) (undo func()) {
 	if !testing.Testing() {
 		panic("plugin.MountForTest は、テストの中でだけ呼べる")

@@ -1,6 +1,4 @@
-// Package wasmbuild は、このリポジトリのプラグインを、WASM にビルドする（CONTRIBUTING.md「プラグインの WASM」）。hozoc が
-// 起動するのは WASM だけで、WASM はリポジトリに入れないので、テストが、
-// これで、自分で作る。hozoc 本体は、このパッケージを使わない。
+// Package wasmbuild はテスト実行時にプラグインの Go 実装を WASI preview 1 の WASM へビルドする。
 package wasmbuild
 
 import (
@@ -16,9 +14,8 @@ import (
 	hostplugin "github.com/mew-ton/hozo/main/internal/plugin"
 )
 
-// Build は、ディレクトリ pkgDir の main パッケージを、WASM（WASI preview 1 の、コマンドの形）にビルドして、out に置く。
-// 中身が変わっていなければ、go build は、作り直さない。テストのパッケージは、並んで走るので、同じ out を、同時には作らない
-// （鍵のファイルで、順にする）。
+// Build は pkgDir を WASI preview 1 の WASM として out へビルドする。
+// 並列テスト間での同一出力先の競合を防ぐためファイルロックで直列化する。
 func Build(pkgDir, out string) error {
 	out, err := filepath.Abs(out)
 	if err != nil {
@@ -41,8 +38,7 @@ func Build(pkgDir, out string) error {
 	return nil
 }
 
-// Repo は、root の下の、マニフェスト（hozo-plugin.toml）のあるディレクトリのうち、テストでない Go のファイルを持つもの
-// すべてを、WASM にビルドして、それぞれのマニフェストの wasm の場所に置く。
+// Repo は root 配下の Go 実装付きプラグインすべてをそれぞれのマニフェスト指定先へ WASM ビルドする。
 func Repo(root string) error {
 	type target struct{ dir, out string }
 	var targets []target
@@ -90,7 +86,6 @@ func Repo(root string) error {
 	return errors.Join(errs...)
 }
 
-// hasGoSources は、dir に、テストでない Go のファイルがあるか（プラグインの実装がある: main パッケージの置き場）。
 func hasGoSources(dir string) bool {
 	sources, _ := filepath.Glob(filepath.Join(dir, "*.go"))
 	for _, f := range sources {
@@ -101,5 +96,5 @@ func hasGoSources(dir string) bool {
 	return false
 }
 
-// HasGoSources は、プラグインのディレクトリ dir に、ビルドする実装（テストでない Go のファイル）があるか。
+// HasGoSources は dir にビルド対象の非テスト Go ファイルが存在するかを返す。
 func HasGoSources(dir string) bool { return hasGoSources(dir) }

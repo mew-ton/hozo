@@ -14,18 +14,16 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// ErrCrashed はプラグインの異常終了（例外 hozo.compiler.Crashed。「それ以外」の終了コード、WASM の罠、または起動できなかった）。*CrashedError が Unwrap する。
-var ErrCrashed = errors.New("hozo.compiler.Crashed")
+var (
+	ErrCrashed         = errors.New("hozo.compiler.Crashed")
+	ErrMalformedOutput = errors.New("hozo.compiler.MalformedOutput")
+)
 
-// ErrMalformedOutput はプラグインの出力が約束した形（JSON）でなかった（例外 hozo.compiler.MalformedOutput）。
-// *MalformedOutputError が Unwrap する。
-var ErrMalformedOutput = errors.New("hozo.compiler.MalformedOutput")
-
-// CrashedError は hozo.compiler.Crashed の中身。
+// CrashedError はプラグイン起動失敗・WASM トラップ・非想定終了コードを表す。
 type CrashedError struct {
 	Plugin   string
-	ExitCode int   // 起動できなかったときと、終了コードなしに止まったときは -1
-	Err      error // 起動の失敗、WASM の罠など。なければ nil
+	ExitCode int // 起動失敗・終了コードなしの場合は -1
+	Err      error
 }
 
 func (e *CrashedError) Error() string {
@@ -37,7 +35,7 @@ func (e *CrashedError) Error() string {
 
 func (e *CrashedError) Unwrap() error { return ErrCrashed }
 
-// MalformedOutputError は hozo.compiler.MalformedOutput の中身。
+// MalformedOutputError はプラグイン出力がプロトコル JSON 規約を満たさないエラー。
 type MalformedOutputError struct {
 	Plugin   string
 	ExitCode int
@@ -55,14 +53,12 @@ func (e *MalformedOutputError) Error() string {
 
 func (e *MalformedOutputError) Unwrap() error { return ErrMalformedOutput }
 
-// ErrorCode は終了コード 2 の応答 { "error": { "code": ..., "message": ... } } の code。
 const (
 	CodeProtocol    = "protocol"    // MAN_REQ1
 	CodeUnsupported = "unsupported" // MAN_REQ4
 )
 
-// PluginError は終了コード 2 で返った { "error": { "code", "message" } }。
-// code は CodeProtocol か CodeUnsupported。ほかの code は MalformedOutputError になる。
+// PluginError は終了コード 2 で返されたプロトコル拒否応答（protocol / unsupported）。
 type PluginError struct {
 	Plugin  string
 	Code    string
@@ -73,8 +69,7 @@ func (e *PluginError) Error() string {
 	return fmt.Sprintf("プラグイン %s: %s: %s", e.Plugin, e.Code, e.Message)
 }
 
-// Diagnostic はこのエラーの診断。code "protocol" は MAN_REQ1、"unsupported" は MAN_REQ4。
-// file はマニフェストのパス（診断の File）。
+// Diagnostic は PluginError を MAN_REQ1 / MAN_REQ4 の診断へ変換する。
 func (e *PluginError) Diagnostic(file string) diag.Diagnostic {
 	code := "MAN_REQ4"
 	msg := fmt.Sprintf("プラグイン %s はこの direction かトランスパイラを実装していない: %s", e.Plugin, e.Message)
@@ -85,7 +80,6 @@ func (e *PluginError) Diagnostic(file string) diag.Diagnostic {
 	return diag.Diagnostic{Severity: diag.Error, Code: code, Message: msg, File: file}
 }
 
-// errorResponse は終了コード 2 の応答の形。
 type errorResponse struct {
 	Error *struct {
 		Code    string `json:"code"`
@@ -93,30 +87,21 @@ type errorResponse struct {
 	} `json:"error"`
 }
 
-// Runner はプラグインを起動する側の設定。
+// Runner はプラグイン WASM の実行設定。
 type Runner struct {
-	// Stderr はプラグインの標準エラーを流す先。nil なら os.Stderr。各行の先頭に "[<プラグイン名>] " を付ける。
+	// Stderr はプラグイン標準エラーの出力先（nil なら os.Stderr、行頭に "[<名前>] " を付与）。
 	Stderr io.Writer
-	// Context は、動いているプラグインを、途中で止める口。nil なら、止めない。止めたとき、Run は、Context の誤りを返す。
-	// 止める口を持つ Context（Done が nil でない）を渡した起動は、途中で止められる形の WASM を使い、その分、遅い。
+	// Context は途中中断用のコンテキスト。中断可能な Context を渡すと割込対応 WASM 実行を使うため低速になる。
 	Context context.Context
-	// CacheDir は、WASM を、機械の言葉に直したものを、覚える置き場（HOZO_CACHE_DIR の値）。"" なら、os.UserCacheDir の下の
-	// hozo。どちらも、その下の wasm/ を使う。決められない・作れないときは、覚えずに動く。
+	// CacheDir は WASM コンパイルキャッシュのベースディレクトリ（空なら os.UserCacheDir/hozo）。
 	CacheDir string
 }
 
-// runMu は起動を直列にする（並列には起動しない）。engines と、その中身も、これが守る。
+// runMu はプラグイン起動の直列化と engines キャッシュの排他を兼ねる。
 var runMu sync.Mutex
 
-// Run は、WASM のファイル wasm のプラグイン（名前 name）を、サンドボックスの中で一度動かし、req を JSON にして標準入力に渡し、
-// 標準出力の JSON を resp に読む。プラグインに渡すのは、標準入力、標準出力、標準エラーと、
-// 決まった値の時計と乱数だけ: ファイル、ネットワーク、環境変数、引数は、渡さない。
-//
-// 終了コードと返すエラー: 0 で JSON が読め、形が合えば nil。0 で JSON でない・形が違えば *MalformedOutputError
-// （形を確かめるのは、resp が *sdk.EmitResponse か *sdk.CoverageResponse のとき。shape.go）。
-// 2 で { "error": { "code": "protocol" | "unsupported" } } なら *PluginError。2 でそれ以外なら *MalformedOutputError。
-// ほかの終了コードと、WASM の罠と、起動の失敗（ファイルがない、WASM として読めない）は *CrashedError。
-// Context で止めたときは、Context の誤り。
+// Run は wasm をサンドボックス（stdio・固定時計・固定乱数のみ、FS/通信/環境変数なし）で実行し、
+// req を JSON で渡して標準出力を resp へ読み込む。
 func (r Runner) Run(name, wasm string, req any, resp any) error {
 	runMu.Lock()
 	defer runMu.Unlock()
@@ -148,8 +133,7 @@ func (r Runner) Run(name, wasm string, req any, resp any) error {
 	}
 	switch exitCode {
 	case 0:
-		// JSON として一つ読めること。次に、形（必須の項目と型。shape.go）。形を先に確かめてから resp に読むのは、
-		// encoding/json が、ない項目と null を黙って零値にするため。
+		// encoding/json は欠損キーや null を黙って零値にするため、Unmarshal 前に JSON の形を検証する。
 		var raw json.RawMessage
 		if err := decodeOne(stdout.Bytes(), &raw); err != nil {
 			return &MalformedOutputError{Plugin: name, ExitCode: 0, Reason: "標準出力を応答の JSON として読めない", Err: err}
@@ -177,7 +161,7 @@ func (r Runner) Run(name, wasm string, req any, resp any) error {
 	}
 }
 
-// decodeOne は data を一つの JSON の値として v に読む。後ろに空白以外があれば誤り。
+// decodeOne は data を単一の JSON 値として読み、後続に余分なトークンがあればエラーにする。
 func decodeOne(data []byte, v any) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	if err := dec.Decode(v); err != nil {
@@ -193,8 +177,6 @@ func decodeOne(data []byte, v any) error {
 	return nil
 }
 
-// prefixWriter は、書かれたものを、行ごとに、先頭に prefix を付けて w に書く。行の途中は、改行が来るまで持ち、flush で、
-// 改行を足して書く。
 type prefixWriter struct {
 	w      io.Writer
 	prefix string
