@@ -126,6 +126,10 @@ pub(crate) fn valid_union_members(names: &Names) -> Vec<ParseError> {
         .iter()
         .map(|written| {
             let pointed = written.decl.members.iter().map(|member| {
+                // アームの名前は、宣言を指さない
+                if member.type_.is_some() {
+                    return None;
+                }
                 let entry = target(names, &member.name, written.namespace, Place::Member)?;
                 match entry.sort? {
                     Sort::Exception => Some(Pointed::Exception),
@@ -200,7 +204,7 @@ pub(crate) fn distinct_literal_arms(names: &Names) -> Vec<ParseError> {
             let TypePrefix::Literal(token) = &expr.prefix else {
                 continue;
             };
-            if !expr.suffixes.is_empty() {
+            if !expr.suffixes.is_empty() || !expr.cases.is_empty() {
                 continue;
             }
             let value = literal(token);
