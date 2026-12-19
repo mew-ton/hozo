@@ -9931,7 +9931,7 @@ impl Requirements for Analyzer {
                 assert!(!found[0].exported);
             },
         );
-        let shapes: [(&str, &str); 8] = [
+        let shapes: [(&str, &str); 11] = [
             ("M", "M"),
             ("n.M", "n.M"),
             ("S", MISSING_MODEL),
@@ -9940,10 +9940,13 @@ impl Requirements for Analyzer {
             ("Nope", MISSING_MODEL),
             ("M?", MISSING_MODEL),
             ("single<M>", MISSING_MODEL),
+            ("M[]", MISSING_MODEL),
+            ("\"x\"", MISSING_MODEL),
+            ("M on K.A", MISSING_MODEL),
         ];
         for (written, shape) in shapes {
             t.case(&format!("`shape`: exception X: {written}"), || {
-                let got = ir(&format!("model M {{ }}\nscalar S extends string;\nunion U {{ A: M; }}\nnamespace n {{ model M {{ }} }}\nexception X: {written} {{ return {{ }}; }}\n"));
+                let got = ir(&format!("model M {{ }}\nclassify K of M {{ A; B; }}\nscalar S extends string;\nunion U {{ A: M; }}\nnamespace n {{ model M {{ }} }}\nexception X: {written} {{ return {{ }}; }}\n"));
                 let found = exceptions(&got, "");
                 assert_eq!(found.len(), 1, "{found:?}");
                 assert_eq!(found[0].shape.as_deref(), Some(shape));
@@ -9952,11 +9955,10 @@ impl Requirements for Analyzer {
         t.case(
             "同じ名前の宣言が、いくつもあれば、形の名前の指す宣言は、先頭に書いたもの",
             || {
-                let got = ir("union M { A: int; }\nmodel M { }\nexception X: M { return { }; }\n");
-                assert_eq!(
-                    exceptions(&got, "")[0].shape.as_deref(),
-                    Some(MISSING_MODEL)
-                );
+                let got = ir("union M { A: int; }\nmodel M { }\nexception X: M { return { }; }\nmodel N { }\nunion N { A: int; }\nexception Y: N { return { }; }\n");
+                let found = exceptions(&got, "");
+                assert_eq!(found[0].shape.as_deref(), Some(MISSING_MODEL));
+                assert_eq!(found[1].shape.as_deref(), Some("N"));
             },
         );
         t.case(
@@ -9998,7 +10000,53 @@ impl Requirements for Analyzer {
                     &[(PATH, "exception Other;\nexception X: Nope { return { }; }\nexception Y: Other { return { }; }\nexception Z: Nope2[] { return []; }\nexception W: single<Nope3> { return { }; }\n")],
                     &[],
                 );
-                assert_eq!(codes(&got), [MISSING, MISSING, MISSING, REJECTED, SHAPED, SHAPED]);
+                let found: Vec<(&str, i64)> = got
+                    .iter()
+                    .map(|d| (d.code.as_str(), d.range.as_ref().expect("a range").start.line))
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        (MISSING, 2),
+                        (MISSING, 4),
+                        (MISSING, 5),
+                        (REJECTED, 3),
+                        (SHAPED, 4),
+                        (SHAPED, 5),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "`on` の付いた形は、名前だけでない。修飾した名前の形は、位置が、修飾した名前の全体",
+            || {
+                let got = parse_with(
+                    &[(PATH, "model M { }\nclassify K of M { A; B; }\nnamespace n { scalar S extends string; }\nexception X: M on K.A { return { }; }\nexception Y: n.S { return \"x\"; }\n")],
+                    &[],
+                );
+                let found: Vec<(i64, i64, i64)> = got
+                    .iter()
+                    .filter(|d| d.code == SHAPED)
+                    .map(|d| {
+                        let range = d.range.as_ref().expect("a range");
+                        (range.start.line, range.start.col, range.end.col)
+                    })
+                    .collect();
+                assert_eq!(found, [(4, 14, 15), (5, 14, 17)]);
+            },
+        );
+        t.case(
+            "一つのファイルの中の、診断の並びは、ファイルの直下の宣言、名前空間の中の宣言の順",
+            || {
+                let got = parse_with(
+                    &[(PATH, "namespace a { exception P: string { return \"x\"; } }\nexception Q: int { return 1; }\n")],
+                    &[],
+                );
+                let found: Vec<i64> = got
+                    .iter()
+                    .map(|d| d.range.as_ref().expect("a range").start.line)
+                    .collect();
+                assert_eq!(found, [2, 1]);
             },
         );
         t.case("同じ名前の宣言が、いくつもあれば、形の名前の指す宣言は、先頭に書いたもの", || {
