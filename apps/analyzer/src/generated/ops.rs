@@ -187,6 +187,16 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.distinctLiteralArms"))
     }
 
+    /// valid_override_types は `override` で当てた型のうち、元の型から変えられないものを探す
+    fn valid_override_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validOverrideTypes"))
+    }
+
+    /// valid_override_shapes は形の誤った `override` を探す
+    fn valid_override_shapes(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validOverrideShapes"))
+    }
+
     /// built は IR を組む
     fn built(&self, names: &Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.built"))
@@ -373,6 +383,16 @@ impl Impl {
     /// distinct_literal_arms は等しいリテラルの型のアームを探す
     pub(crate) fn distinct_literal_arms(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.distinct_literal_arms(names)
+    }
+
+    /// valid_override_types は `override` で当てた型のうち、元の型から変えられないものを探す
+    pub(crate) fn valid_override_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_override_types(names)
+    }
+
+    /// valid_override_shapes は形の誤った `override` を探す
+    pub(crate) fn valid_override_shapes(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_override_shapes(names)
     }
 
     /// built は IR を組む

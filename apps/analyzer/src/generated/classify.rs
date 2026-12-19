@@ -37,6 +37,10 @@ pub enum Rule {
     TypeReq11,
     /// `Requirement.ANALYZER_REQ33`
     TypeReq13,
+    /// `Requirement.ANALYZER_REQ37`
+    TypeReq14,
+    /// `Requirement.ANALYZER_REQ38`
+    TypeReq15,
     /// `Requirement.ANALYZER_REQ35`
     UnionReq1,
     /// `Requirement.ANALYZER_REQ36`
@@ -62,6 +66,8 @@ impl Rule {
             Rule::TypeReq10 => "TYPE_REQ10",
             Rule::TypeReq11 => "TYPE_REQ11",
             Rule::TypeReq13 => "TYPE_REQ13",
+            Rule::TypeReq14 => "TYPE_REQ14",
+            Rule::TypeReq15 => "TYPE_REQ15",
             Rule::UnionReq1 => "UNION_REQ1",
             Rule::UnionReq2 => "UNION_REQ2",
         }
@@ -132,6 +138,14 @@ pub trait RuleCases {
     fn type_req13(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.TYPE_REQ13"))
     }
+    /// type_req14 はケース TYPE_REQ14 の述語。
+    fn type_req14(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.TYPE_REQ14"))
+    }
+    /// type_req15 はケース TYPE_REQ15 の述語。
+    fn type_req15(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.TYPE_REQ15"))
+    }
     /// union_req1 はケース UNION_REQ1 の述語。
     fn union_req1(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.UNION_REQ1"))
@@ -162,6 +176,8 @@ pub fn classify_rule(c: &dyn RuleCases, v: &ParseError) -> Result<Rule, hozo_run
             ("TYPE_REQ10", Rule::TypeReq10, c.type_req10(v)),
             ("TYPE_REQ11", Rule::TypeReq11, c.type_req11(v)),
             ("TYPE_REQ13", Rule::TypeReq13, c.type_req13(v)),
+            ("TYPE_REQ14", Rule::TypeReq14, c.type_req14(v)),
+            ("TYPE_REQ15", Rule::TypeReq15, c.type_req15(v)),
             ("UNION_REQ1", Rule::UnionReq1, c.union_req1(v)),
             ("UNION_REQ2", Rule::UnionReq2, c.union_req2(v)),
         ],

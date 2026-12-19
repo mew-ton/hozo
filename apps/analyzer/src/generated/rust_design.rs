@@ -471,6 +471,43 @@ pub trait Requirements {
     ///   `Requirement.ANALYZER_REQ35` の診断の後ろ。
     /// 指している設計: hozo.analyzer.distinctLiteralArms、hozo.analyzer.unionDiagnostics、hozo.analyzer.parse
     fn analyzer_req36(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req37 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ37: 元のフィールドを受け継ぐ model（`Requirement.ANALYZER_REQ30`）が、`override f: T` で当てた型 `T`（`never` でないもの）が、元の
+    /// model の `fields` の `f` の型から、変えられる型でなければ、診断にする: 重さは error、コードは `TYPE_REQ14`、位置は、`T` の
+    /// 型の式の、最初の字句。
+    ///
+    /// 元の型 `O` から、`T` の型 `N`（どちらも、`Requirement.ANALYZER_REQ28` の表で写した IR の型）へ変えられるのは、次のどれか。
+    ///
+    /// | 変え方 | 条件 |
+    /// |---|---|
+    /// | 変えない | `N` が、`O` と等しい |
+    /// | 広げる | `N` が、`O` と等しい型のアームを持つ union（`Requirement.ANALYZER_REQ34`）を指す |
+    /// | 差し替える（model） | `N` の指す model から、フィールドを受け継ぐ元を、一つ以上辿ると、`O` の指す model に着く |
+    /// | 差し替える（scalar） | `N` の指す scalar から、`base` を、一つ以上辿ると、`O` と等しい型に着く。辿るのは、`base` が scalar を指す間 |
+    /// | 中を変える | `O` と `N` が、どちらも `OptionalType` か、どちらも `ArrayType` で、中の型が、広げるか、差し替えるか、中を変えるに当たる |
+    ///
+    /// - 見るのは、当てた `override`（`Requirement.ANALYZER_REQ30`）だけ。元の `fields` にない名前の `override` と、同じ名前への
+    ///   二度目からの `override` は、見ない。
+    /// - `O` か `N` が、代わり（`language.IRSpec.Missing`）を含むか、見たアームの型か、辿った scalar の `base` が、代わりを含めば、
+    ///   診断にしない。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
+    ///   `Requirement.ANALYZER_REQ36` の診断の後ろ。一つの model の中は、`override` を書いた順。
+    /// 指している設計: hozo.analyzer.validOverrideTypes、hozo.analyzer.overrideDiagnostics、hozo.analyzer.parse
+    fn analyzer_req37(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req38 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ38: 元のフィールドを受け継ぐ model（`Requirement.ANALYZER_REQ30`）の、元の model の `fields` にある名前への `override` が、次の
+    /// どれかに当たれば、診断にする: 重さは error、コードは `TYPE_REQ15`、位置は、`override` したフィールドの名前。
+    ///
+    /// | 誤り | 当たる `override` |
+    /// |---|---|
+    /// | 二度書いた | 同じ名前への、二度目からの `override` |
+    /// | なくすフィールドに、足した | 最初の `override f: never` で、デコレータか、説明のコメントを付けたもの |
+    /// | 何も変えない | `never` でない最初の `override` で、デコレータを付けず、型を書かないか、書いた型が、元の型と等しいもの。説明のコメントだけを付けたものを含む |
+    ///
+    /// - 型が等しいかは、`Requirement.ANALYZER_REQ28` の表で写した IR の型で比べる。どちらかが、代わり
+    ///   （`language.IRSpec.Missing`）を含めば、「何も変えない」には、しない。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
+    ///   `Requirement.ANALYZER_REQ37` の診断の後ろ。一つの model の中は、`override` を書いた順。
+    /// 指している設計: hozo.analyzer.validOverrideShapes、hozo.analyzer.overrideDiagnostics、hozo.analyzer.parse
+    fn analyzer_req38(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -625,6 +662,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ36", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req36(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ37", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req37(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ38", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req38(&mut t);
         t.finish();
     });
     s.finish();

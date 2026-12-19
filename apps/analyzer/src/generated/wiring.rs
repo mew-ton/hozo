@@ -132,15 +132,41 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// all_diagnostics は見つけた誤りの診断: 構文の誤り（配線 `syntaxDiagnostics`）、名前の誤り（配線 `nameDiagnostics`）、型の誤り（配線 `typeDiagnostics`）、
-    /// union の誤り（配線 `unionDiagnostics`）の順
+    /// override_diagnostics は `override` の誤りの診断: 型、形の順
+    pub(crate) fn override_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let types: Vec<ParseError> = self.valid_override_types(&names)?;
+        let shapes: Vec<ParseError> = self.valid_override_shapes(&names)?;
+        let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<ParseError>>::clone(&types), <Vec<ParseError>>::clone(&shapes)].iter() {
+            for error in part.iter() {
+                diagnostics.push(self.diagnostic(&error)?);
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
+    }
+
+    /// decl_diagnostics は宣言の誤りの診断: 型の誤り（配線 `typeDiagnostics`）、union の誤り（配線 `unionDiagnostics`）、`override` の誤り（配線 `overrideDiagnostics`）の順
+    pub(crate) fn decl_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let typed: Vec<hozo_common::generated::Diagnostic> = self.type_diagnostics(&names)?;
+        let unions: Vec<hozo_common::generated::Diagnostic> = self.union_diagnostics(&names)?;
+        let overrides: Vec<hozo_common::generated::Diagnostic> = self.override_diagnostics(&names)?;
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&typed), <Vec<hozo_common::generated::Diagnostic>>::clone(&unions), <Vec<hozo_common::generated::Diagnostic>>::clone(&overrides)].iter() {
+            for mistake in part.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// all_diagnostics は見つけた誤りの診断: 構文の誤り（配線 `syntaxDiagnostics`）、名前の誤り（配線 `nameDiagnostics`）、宣言の誤り（配線 `declDiagnostics`）
+    /// の順
     pub(crate) fn all_diagnostics(&self, spec: &Wired, vocabulary: &Wired, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let syntax: Vec<hozo_common::generated::Diagnostic> = self.syntax_diagnostics(&spec, &vocabulary)?;
         let named: Vec<hozo_common::generated::Diagnostic> = self.name_diagnostics(&names)?;
-        let typed: Vec<hozo_common::generated::Diagnostic> = self.type_diagnostics(&names)?;
-        let unions: Vec<hozo_common::generated::Diagnostic> = self.union_diagnostics(&names)?;
+        let declared: Vec<hozo_common::generated::Diagnostic> = self.decl_diagnostics(&names)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&syntax), <Vec<hozo_common::generated::Diagnostic>>::clone(&named), <Vec<hozo_common::generated::Diagnostic>>::clone(&typed), <Vec<hozo_common::generated::Diagnostic>>::clone(&unions)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&syntax), <Vec<hozo_common::generated::Diagnostic>>::clone(&named), <Vec<hozo_common::generated::Diagnostic>>::clone(&declared)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }
