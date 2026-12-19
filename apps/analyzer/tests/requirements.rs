@@ -1426,32 +1426,35 @@ impl Requirements for Analyzer {
             t.case(
                 &format!("名前までに誤りのある宣言の診断は、名前の位置の字句: {kind}"),
                 || {
-                    assert_diagnostics(
-                        &format!("{declaration}\n{declaration}\n"),
-                        &[spans(SYN, 1, col, 1), spans(SYN, 2, col, 1)],
-                    );
+                    assert_diagnostics(&format!("{declaration}\n"), &[spans(SYN, 1, col, 1)]);
                 },
             );
         }
         t.case("effect: effect の後ろは、fn", || {
-            assert_diagnostics(
-                "effect X(): effects rows.post;\nstate X: int;\n",
-                &[spans(SYN, 1, 8, 1)],
-            );
+            assert_diagnostics("effect X(): effects rows.post;\n", &[spans(SYN, 1, 8, 1)]);
         });
         t.case(
             "fn は、デコレータの宣言の名前にならない: 診断の位置は、二つ目の fn",
             || {
-                assert_diagnostics(
-                    "decorator fn fn();\ndecorator fn fn();\n",
-                    &[spans(SYN, 1, 14, 2), spans(SYN, 2, 14, 2)],
-                );
+                assert_diagnostics("decorator fn fn();\n", &[spans(SYN, 1, 14, 2)]);
             },
         );
         t.case(
             "修飾の後ろの、宣言の頭の語でない語: 診断の位置は、その語",
             || {
-                assert_diagnostics("export widget X;\nstate X: int;\n", &[spans(SYN, 1, 8, 6)]);
+                assert_diagnostics("export widget X;\n", &[spans(SYN, 1, 8, 6)]);
+            },
+        );
+        t.case(
+            "decorator fn の後ろに、名前がなければ、名前までの誤り",
+            || {
+                assert_diagnostics("decorator fn();\n", &[spans(SYN, 1, 13, 1)]);
+            },
+        );
+        t.case(
+            "decorator fn の後ろの名前付きの形は、decorator fn の形として読む: 診断は「=」",
+            || {
+                assert_diagnostics("decorator fn m = @x;\n", &[spans(SYN, 1, 16, 1)]);
             },
         );
     }
@@ -1486,12 +1489,9 @@ impl Requirements for Analyzer {
             assert_diagnostics("effect fn $(): effects users.post;", &[at(SYN, "$")]);
         });
         t.case(
-            "デコレータの宣言の名前の位置の、読めない文字: 表に入らない",
+            "デコレータの宣言の名前の位置の、読めない文字",
             || {
-                assert_diagnostics(
-                    "decorator $ for model;\ndecorator $ for model;\n",
-                    &[spans(SYN, 1, 11, 1), spans(SYN, 2, 11, 1)],
-                );
+                assert_diagnostics("decorator $ for model;\n", &[spans(SYN, 1, 11, 1)]);
             },
         );
         t.case(
@@ -1993,10 +1993,7 @@ impl Requirements for Analyzer {
         t.case(
             "修飾と、名前の後ろの、両方に誤りのある宣言の診断は、一つ",
             || {
-                assert_diagnostics(
-                    "export export model X extends { }\nstate X: int;\n",
-                    &[on_line(SYN, 1)],
-                );
+                assert_diagnostics("export export model X extends { }\n", &[on_line(SYN, 1)]);
             },
         );
         t.case(
@@ -2127,14 +2124,13 @@ impl Requirements for Analyzer {
             },
         );
 
-        // 比べる宣言: 名前の読めた宣言（`Requirement.ANALYZER_REQ5`）。
         t.case("bind は、表に入らない", || {
             assert_diagnostics(
                 "namespace a {\n  state orders: int;\n  bind orders to store.*;\n  bind orders to other.*;\n}\n",
                 &[],
             );
         });
-        // 表に入る宣言（`Requirement.ANALYZER_REQ5`、決定 ANALYZER_ADR16）: 一行目の宣言 `X` と、二行目の `state X: int;` が、同じ名前の宣言になるかで、確かめる。
+        // どの種類の宣言も、比べる: 一行目の宣言 `X` と、二行目の `state X: int;` が、同じ名前の宣言になるかで、確かめる。
         let clash = spans(DUP, 2, 7, 1);
         // 三つ目は、宣言に書いた、宣言のない名前の診断（`RES_REQ1`）。
         let valid: [(&str, &str, &[Want]); 13] = [
@@ -2216,21 +2212,6 @@ impl Requirements for Analyzer {
                 assert_diagnostics(
                     "decorator effects for op, model;\ndecorator fn effects();\n",
                     &[spans(DUP, 2, 14, 7)],
-                );
-            },
-        );
-        t.case(
-            "decorator fn の後ろに、名前がなければ、名前までの誤り",
-            || {
-                assert_diagnostics("decorator fn();\n", &[spans(SYN, 1, 13, 1)]);
-            },
-        );
-        t.case(
-            "decorator fn の後ろの名前付きの形は、decorator fn の形として読む: 診断は「=」",
-            || {
-                assert_diagnostics(
-                    "decorator fn m = @x;\nstate m: int;\n",
-                    &[spans(SYN, 1, 16, 1)],
                 );
             },
         );
@@ -6777,19 +6758,6 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "頭に誤りがあって、名前の読めた宣言を指す名前も、参照になる",
-            || {
-                assert_references(
-                    &[(PATH, "union Target extends X { }\nmodel M { t: Target; }\n")],
-                    &[],
-                    &[reference(
-                        (PATH, "Target", 2, 14),
-                        (PATH, "", "Target", 1, 7),
-                    )],
-                );
-            },
-        );
-        t.case(
             "同じ名前空間に、同じ名前の宣言が二つあれば、先にある宣言を指す: 同じファイル",
             || {
                 assert_references(
@@ -7112,7 +7080,17 @@ impl Requirements for Analyzer {
             assert_diagnostics("model A { }\nmodel B { a: A; }\n", &[]);
         });
         t.case(
-            "op references は、打ち切らない: 構文の誤りがあっても、読めた宣言の参照を返す",
+            "仕様のファイルに構文の誤りがあれば、語彙の名前の誤りも、返さない",
+            || {
+                assert_with(
+                    &[(PATH, "model B { x: ; }\n")],
+                    &[(HTTP, "namespace http {\n  model M { }\n  model M { }\n}\n")],
+                    &[on_line(SYN, 1)],
+                );
+            },
+        );
+        t.case(
+            "構文の誤りがあれば、op references は、参照を返さない",
             || {
                 assert_references(
                     &[(
@@ -7120,7 +7098,26 @@ impl Requirements for Analyzer {
                         "model A { id: string; }\nmodel B { a: A; }\nmodel C { x: ; }\n",
                     )],
                     &[],
-                    &[reference((PATH, "A", 2, 14), (PATH, "", "A", 1, 7))],
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "語彙のファイルにだけ構文の誤りがあっても、op references は、参照を返さない",
+            || {
+                assert_references(
+                    &[(PATH, "model A { id: string; }\nmodel B { a: A; }\n")],
+                    &[(HTTP, "namespace http {\n  model M { x: ; }\n}\n")],
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "op trees は、打ち切らない: 構文の誤りがあっても、誤りのない宣言の木を返す",
+            || {
+                assert_trees(
+                    "model A { id: string; }\nmodel B extends { }\n",
+                    &["Model: A { id: string; }"],
                 );
             },
         );

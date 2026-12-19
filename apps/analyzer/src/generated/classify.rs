@@ -115,9 +115,9 @@ pub fn classify_rule(c: &dyn RuleCases, v: &ParseError) -> Result<Rule, hozo_run
 /// Stage は段一つの診断から見た、その段の結果
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stage {
-    /// 通った: 重さが error の診断が、一つもない
+    /// 通った: 診断が、一つもない
     Passed,
-    /// 通らなかった: 重さが error の診断が、一つ以上ある
+    /// 通らなかった: 診断が、一つ以上ある
     Rejected,
 }
 

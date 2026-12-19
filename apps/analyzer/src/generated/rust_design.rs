@@ -46,7 +46,7 @@ pub trait Requirements {
     ///
     /// - スコープは、名前空間か、グローバル（ファイルの直下）。同じ名前の名前空間は、ファイルが分かれていても、一つのスコープ。
     /// - 宣言の種類が違っても、名前が同じなら、当たる（`model X` と `fn X`）。ただし、デコレータの宣言どうしは、付け先が一つも
-    ///   重ならなければ、当たらない。付け先の比べ方の持ち主は `main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ6`。付け先の読めない宣言は、未決: #734。
+    ///   重ならなければ、当たらない。付け先の比べ方の持ち主は `main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ6`。
     /// - 宣言の順は、op `parse` に渡した、仕様のファイルの順で、同じファイルの中では、書いた順。
     /// - `bind`（名前を宣言しない）は、比べない。`export` の有無は、比べない。
     /// 指している設計: hozo.analyzer.validUnique、hozo.analyzer.ownershipDiagnostics、hozo.analyzer.parse
@@ -250,13 +250,15 @@ pub trait Requirements {
     /// `Requirement.ANALYZER_REQ8` の宣言の並びと同じ順で返す。
     /// 指している設計: hozo.analyzer.resolved、hozo.analyzer.references
     fn analyzer_req23(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req24 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ24: op `parse` は、段の順（構文、名前）に、誤りを探し、通らなかった最初の段の診断だけを返す。後ろの段の診断は、返さない。
+    /// analyzer_req24 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ24: 名前の段は、構文の段が通ったときだけ、走らせる。
     ///
-    /// - 段が通るのは、その段の診断に、重さが error のものが、一つもないとき（分類 `Stage`）。
-    /// - 構文の段は、仕様のファイルと、語彙のファイルの、両方。語彙のファイルにだけ構文の誤りがあっても、名前の段の診断は、返さない。
-    /// - どの段も通れば、返す診断は、ない。
-    /// - op `references` と op `trees` は、打ち切らない: 構文の誤りがあっても、読めた単位から、参照と木を返す。
-    /// 指している設計: hozo.analyzer.parse
+    /// - 段が通るのは、その段の診断が、一つもないとき（分類 `Stage`）。
+    /// - 構文の段は、仕様のファイルと、語彙のファイルの、両方: どちらかに構文の誤りがあれば、通らない。
+    /// - op `parse` は、構文の段が通らなければ、構文の診断だけを返す。通れば、名前の診断を返す。
+    /// - op `references` は、構文の段が通らなければ、参照を、一つも返さない。
+    /// - op `trees` は、構文の段の結果を返すので、打ち切らない: 構文の誤りがあっても、誤りのない単位の木を返す
+    ///   （`Requirement.ANALYZER_REQ8`）。
+    /// 指している設計: hozo.analyzer.parse、hozo.analyzer.references、hozo.analyzer.trees
     fn analyzer_req24(&self, t: &mut hozo_runtime::testing::Suite);
 }
 

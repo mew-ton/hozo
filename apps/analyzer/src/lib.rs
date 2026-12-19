@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use hozo_common::generated::{Diagnostic, Severity, SourceFile};
+use hozo_common::generated::{Diagnostic, SourceFile};
 use hozo_runtime::Error;
 
 use ambient::hozo::analyzer::{Code, Headed, Names, Scoped, Tree, Wired};
@@ -170,50 +170,15 @@ impl generated::RuleCases for Analyzer {
     }
 }
 
-/// 重さが error の診断が、あるか。
-fn faulty(diagnostics: &[Diagnostic]) -> bool {
-    diagnostics
-        .iter()
-        .any(|found| found.severity == Severity::Error)
-}
-
 impl generated::StageCases for Analyzer {
     fn passed(&self, v: &Vec<Diagnostic>) -> Result<bool, Error> {
-        Ok(!faulty(v))
+        Ok(v.is_empty())
     }
     fn rejected(&self, v: &Vec<Diagnostic>) -> Result<bool, Error> {
-        Ok(faulty(v))
+        Ok(!v.is_empty())
     }
 }
 
 pub fn ops() -> generated::Impl {
     generated::Impl::new(Rc::new(Analyzer), Rc::new(Analyzer))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use generated::StageCases;
-
-    fn diagnostic(severity: Severity) -> Diagnostic {
-        Diagnostic {
-            severity,
-            code: "X".to_string(),
-            message: String::new(),
-            file: None,
-            range: None,
-        }
-    }
-
-    #[test]
-    fn stage_is_rejected_only_by_an_error() {
-        let warnings = vec![diagnostic(Severity::Warning)];
-        assert!(Analyzer.passed(&warnings).unwrap());
-        assert!(!Analyzer.rejected(&warnings).unwrap());
-        let mixed = vec![diagnostic(Severity::Warning), diagnostic(Severity::Error)];
-        assert!(!Analyzer.passed(&mixed).unwrap());
-        assert!(Analyzer.rejected(&mixed).unwrap());
-        assert!(Analyzer.passed(&Vec::new()).unwrap());
-        assert!(!Analyzer.rejected(&Vec::new()).unwrap());
-    }
 }

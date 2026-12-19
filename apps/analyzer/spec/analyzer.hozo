@@ -7,10 +7,10 @@
  *   判定と、判定ごとに出しうる規則、誤りを診断にすること。字句の読み方、宣言の木の形、宣言の表と、名前の探し方は、葉の実装が持つ。
  * - 仕様のファイルと、語彙のファイルを、それぞれ、三つの段で読み（配線 `readFiles`）、二つを合わせて、名前の段で読む。段 3 の結果は、
  *   前の段の結果と、見つけた誤りを持ち、誤りは、葉 `mistakes` が、段ごとの並び（`Mistakes`）で返す。
+ * - 段ごとに打ち切る（`Requirement.ANALYZER_REQ24`）: 構文の段が通らなければ、名前の段は、走らせない。
  * - 構文の段の葉は、`calls` の op: 本体を持たず、その段の判定の葉（`valid` で始まる名前）だけを呼ぶ。判定の葉は、誤りを閉じ込める
  *   単位（`Requirement.ANALYZER_REQ4`）一つを確かめ、見つけた誤りを返す。
  * - 名前の段は、配線: 葉 `indexed` が、宣言の表と、名前空間の索引を作り、問いごとの判定の葉が、それを読む。
- * - 誤りの診断は、段ごとに打ち切る（`Requirement.ANALYZER_REQ24`）: 構文の段が通らなければ、名前の段の診断は、出さない。
  *
  *   | 段 | 葉 | 読むもの | 判定の葉 |
  *   |---|---|---|---|
@@ -72,7 +72,7 @@ namespace hozo.analyzer {
      *
      * - スコープは、名前空間か、グローバル（ファイルの直下）。同じ名前の名前空間は、ファイルが分かれていても、一つのスコープ。
      * - 宣言の種類が違っても、名前が同じなら、当たる（`model X` と `fn X`）。ただし、デコレータの宣言どうしは、付け先が一つも
-     *   重ならなければ、当たらない。付け先の比べ方の持ち主は `main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ6`。付け先の読めない宣言は、未決: #734。
+     *   重ならなければ、当たらない。付け先の比べ方の持ち主は `main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ6`。
      * - 宣言の順は、op `parse` に渡した、仕様のファイルの順で、同じファイルの中では、書いた順。
      * - `bind`（名前を宣言しない）は、比べない。`export` の有無は、比べない。
      */
@@ -322,12 +322,14 @@ namespace hozo.analyzer {
     ANALYZER_REQ23;
 
     /**
-     * op `parse` は、段の順（構文、名前）に、誤りを探し、通らなかった最初の段の診断だけを返す。後ろの段の診断は、返さない。
+     * 名前の段は、構文の段が通ったときだけ、走らせる。
      *
-     * - 段が通るのは、その段の診断に、重さが error のものが、一つもないとき（分類 `Stage`）。
-     * - 構文の段は、仕様のファイルと、語彙のファイルの、両方。語彙のファイルにだけ構文の誤りがあっても、名前の段の診断は、返さない。
-     * - どの段も通れば、返す診断は、ない。
-     * - op `references` と op `trees` は、打ち切らない: 構文の誤りがあっても、読めた単位から、参照と木を返す。
+     * - 段が通るのは、その段の診断が、一つもないとき（分類 `Stage`）。
+     * - 構文の段は、仕様のファイルと、語彙のファイルの、両方: どちらかに構文の誤りがあれば、通らない。
+     * - op `parse` は、構文の段が通らなければ、構文の診断だけを返す。通れば、名前の診断を返す。
+     * - op `references` は、構文の段が通らなければ、参照を、一つも返さない。
+     * - op `trees` は、構文の段の結果を返すので、打ち切らない: 構文の誤りがあっても、誤りのない単位の木を返す
+     *   （`Requirement.ANALYZER_REQ8`）。
      */
     ANALYZER_REQ24;
   }
@@ -483,7 +485,7 @@ namespace hozo.analyzer {
 
   /**
    * 段 2: 名前空間の直下のコードを、宣言ごとに分け、宣言の、説明のコメント、頭、model、union、classify の本体の要素を、`validHead`
-   * で確かめて読む。宣言の頭は、名前までを読んでから、その後ろを読む: 名前まで読めた宣言は、宣言の表に入る（`Requirement.ANALYZER_REQ5`）。
+   * で確かめて読む。
    *
    * 読み方の未決: op の節の `outer`（`fn f(): outer throws E;` の `outer` は、戻り値の型の名前。未決: #733）、`any case …` の後ろの
    * `on 状態.操作`（未決: #733）、`any case of M? on K.A` の `?`（未決: #733）。
@@ -643,9 +645,9 @@ namespace hozo.analyzer {
 
   /** 段一つの診断から見た、その段の結果 */
   classify Stage of hozo.common.Diagnostic[] {
-    /** 通った: 重さが error の診断が、一つもない */
+    /** 通った: 診断が、一つもない */
     Passed;
-    /** 通らなかった: 重さが error の診断が、一つ以上ある */
+    /** 通らなかった: 診断が、一つ以上ある */
     Rejected;
   }
 
@@ -691,17 +693,28 @@ namespace hozo.analyzer {
   }
 
   /**
-   * 仕様のファイルと、語彙のファイルの、木に書いた名前が指す宣言を返す。誤りの診断は、返さない（op `parse` が返す）。
+   * 仕様のファイルと、語彙のファイルの、木に書いた名前が指す宣言を返す。構文の段が通らなければ、空。誤りの診断は、返さない
+   * （op `parse` が返す）。
    *
    * @param files 仕様のファイル
    * @param vocabulary 語彙のファイル
    */
-  @prd.satisfies(Requirement.ANALYZER_REQ23)
+  @prd.satisfies(Requirement.ANALYZER_REQ23, Requirement.ANALYZER_REQ24)
   export fn references(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): Reference[] {
     val spec = readFiles(files);
     val supplied = readFiles(vocabulary);
-    val names = indexed(spec, supplied);
-    return resolved(names);
+    val syntax = syntaxDiagnostics(spec, supplied);
+    val found: Reference[];
+    match (syntax by Stage) {
+      Rejected => {
+        found = [];
+      };
+      Passed => {
+        val names = indexed(spec, supplied);
+        found = resolved(names);
+      };
+    }
+    return found;
   }
 
   /**
@@ -709,7 +722,13 @@ namespace hozo.analyzer {
    *
    * @param file 仕様のファイル
    */
-  @prd.satisfies(Requirement.ANALYZER_REQ8, Requirement.ANALYZER_REQ13, Requirement.ANALYZER_REQ14, Requirement.ANALYZER_REQ15)
+  @prd.satisfies(
+    Requirement.ANALYZER_REQ8,
+    Requirement.ANALYZER_REQ13,
+    Requirement.ANALYZER_REQ14,
+    Requirement.ANALYZER_REQ15,
+    Requirement.ANALYZER_REQ24
+  )
   export fn trees(file: hozo.common.SourceFile): Tree[] {
     val all = readFiles([file]);
     return treesOf(all);

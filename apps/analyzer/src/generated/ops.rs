@@ -14,7 +14,8 @@ pub trait Ops {
     ///   - vocabulary: 語彙のファイル。`SourceFile.path` は、診断に書くパス（`hozo:plugin/…`）
     fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 
-    /// references は仕様のファイルと、語彙のファイルの、木に書いた名前が指す宣言を返す。誤りの診断は、返さない（op `parse` が返す）。
+    /// references は仕様のファイルと、語彙のファイルの、木に書いた名前が指す宣言を返す。構文の段が通らなければ、空。誤りの診断は、返さない
+    /// （op `parse` が返す）。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
@@ -69,7 +70,7 @@ pub trait Leaves {
     }
 
     /// headed は段 2: 名前空間の直下のコードを、宣言ごとに分け、宣言の、説明のコメント、頭、model、union、classify の本体の要素を、`validHead`
-    /// で確かめて読む。宣言の頭は、名前までを読んでから、その後ろを読む: 名前まで読めた宣言は、宣言の表に入る（`Requirement.ANALYZER_REQ5`）。
+    /// で確かめて読む。
     ///
     /// 読み方の未決: op の節の `outer`（`fn f(): outer throws E;` の `outer` は、戻り値の型の名前。未決: #733）、`any case …` の後ろの
     /// `on 状態.操作`（未決: #733）、`any case of M? on K.A` の `?`（未決: #733）。
@@ -220,7 +221,7 @@ impl Impl {
     }
 
     /// headed は段 2: 名前空間の直下のコードを、宣言ごとに分け、宣言の、説明のコメント、頭、model、union、classify の本体の要素を、`validHead`
-    /// で確かめて読む。宣言の頭は、名前までを読んでから、その後ろを読む: 名前まで読めた宣言は、宣言の表に入る（`Requirement.ANALYZER_REQ5`）。
+    /// で確かめて読む。
     ///
     /// 読み方の未決: op の節の `outer`（`fn f(): outer throws E;` の `outer` は、戻り値の型の名前。未決: #733）、`any case …` の後ろの
     /// `on 状態.操作`（未決: #733）、`any case of M? on K.A` の `?`（未決: #733）。
