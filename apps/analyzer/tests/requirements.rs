@@ -42,7 +42,7 @@ const ALIKE: &str = "RES_REQ11";
 const MISSING: &str = "RES_REQ1";
 /// 名前空間でも、宣言でもある所を通る名前の診断のコード（`Requirement.ANALYZER_REQ22`）。
 const AMBIGUOUS: &str = "RES_REQ2";
-/// `Requirement.ANALYZER_REQ25` の診断のコード。
+/// 書いた位置が受け付けない種類の宣言を指す名前の診断のコード（`Requirement.ANALYZER_REQ25`）。
 const REJECTED: &str = "RES_REQ4";
 /// 宣言の中の、相手と重なる名前の診断のコード（`Requirement.ANALYZER_REQ20`）。
 const RIVAL: &str = "RES_REQ12";
@@ -103,9 +103,25 @@ fn starts(code: &'static str, needle: &'static str) -> Want {
     }
 }
 
-/// 宣言の種類ごとに一つずつの宣言（15 行）を持つ名前空間 `a` の頭に、`rest`（16 行目から。名前空間を閉じる `}` まで）を続けた仕様。
+/// `RES_REQ4` が分ける種類ごとの宣言（15 行）を持つ名前空間 `a` の頭に、`rest`（16 行目から。名前空間を閉じる `}` まで）を続けた仕様。
 fn kinds(rest: &str) -> String {
-    const HEAD: &str = "namespace a {\n  model M { id: string; }\n  scalar S extends string;\n  ambient scalar AS;\n  union V { Ready: M; }\n  exception E;\n  union XU { E; }\n  union EU { }\n  state sl: list<M>;\n  effect fn eff(m: M): effects sl.post;\n  union FU { eff; }\n  fn op1(m: M): M;\n  read fn rd(): M[] reads sl;\n  classify CV of M { A; B; }\n  decorator fn deco();\n";
+    const HEAD: &str = concat!(
+        "namespace a {\n",
+        "  model M { id: string; }\n",
+        "  scalar S extends string;\n",
+        "  ambient scalar AS;\n",
+        "  union V { Ready: M; }\n",
+        "  exception E;\n",
+        "  union XU { E; }\n",
+        "  union EU { }\n",
+        "  state sl: list<M>;\n",
+        "  effect fn eff(m: M): effects sl.post;\n",
+        "  union FU { eff; }\n",
+        "  fn op1(m: M): M;\n",
+        "  read fn rd(): M[] reads sl;\n",
+        "  classify CV of M { A; B; }\n",
+        "  decorator fn deco();\n",
+    );
     format!("{HEAD}{rest}")
 }
 
@@ -7437,7 +7453,7 @@ impl Requirements for Analyzer {
     }
 
     fn analyzer_req25(&self, t: &mut Suite) {
-        t.case("型の式: model、scalar、アームを持つ union でない宣言を指す", || {
+        t.case("型の式: model、scalar、アームを持つ union でない宣言を指す名前は、RES_REQ4", || {
             assert_diagnostics(&kinds("  model T { a: E; b: sl; c: XU; d: CV; e: op1; f: deco; g: EU; h: FU; i: rd; j: eff; }\n}\n"), &[spans(REJECTED, 16, 16, 1), spans(REJECTED, 16, 22, 2), spans(REJECTED, 16, 29, 2), spans(REJECTED, 16, 36, 2), spans(REJECTED, 16, 43, 3), spans(REJECTED, 16, 51, 4), spans(REJECTED, 16, 60, 2), spans(REJECTED, 16, 67, 2), spans(REJECTED, 16, 74, 2), spans(REJECTED, 16, 81, 3)]);
         });
         t.case(
@@ -7462,10 +7478,10 @@ impl Requirements for Analyzer {
                 );
             },
         );
-        t.case("op、read、効果の引数と戻り値、状態の型、union のアーム、index の値、override、例外の引数も、型の式", || {
+        t.case("op と read の引数と戻り値、効果の引数、状態の型、union のアーム、index の値、override、例外の引数も、型の式", || {
             assert_diagnostics(&kinds("  fn t(x: E): E;\n  read fn r(x: E): E reads sl;\n  effect fn e2(x: E): effects sl.post;\n  state st: nullable<E>;\n  union W { A: E; B: { x: E; }; }\n  model I { [k: S]: E; }\n  model D extends M { override id: E; }\n  exception X(e: E);\n}\n"), &[spans(REJECTED, 16, 11, 1), spans(REJECTED, 16, 15, 1), spans(REJECTED, 17, 16, 1), spans(REJECTED, 17, 20, 1), spans(REJECTED, 18, 19, 1), spans(REJECTED, 19, 22, 1), spans(REJECTED, 20, 16, 1), spans(REJECTED, 20, 27, 1), spans(REJECTED, 21, 21, 1), spans(REJECTED, 22, 36, 1), spans(REJECTED, 23, 18, 1)]);
         });
-        t.case("scalar の extends の先: scalar だけ（ambient の scalar を含む）", || {
+        t.case("scalar の extends の先に、名前だけを書いたもの: scalar だけ（ambient の scalar を含む）", || {
             assert_diagnostics(&kinds("  scalar T1 extends M;\n  scalar T2 extends V;\n  scalar T3 extends E;\n  scalar T4 extends S;\n  scalar T5 extends AS;\n  ambient scalar T6 extends M;\n  ambient scalar T7 extends AS;\n}\n"), &[spans(REJECTED, 16, 21, 1), spans(REJECTED, 17, 21, 1), spans(REJECTED, 18, 21, 1), spans(REJECTED, 21, 29, 1)]);
         });
         t.case("model の extends の先: model だけ", || {
@@ -7492,8 +7508,8 @@ impl Requirements for Analyzer {
         t.case("read の reads の先と、bind の状態: 状態だけ", || {
             assert_diagnostics(&kinds("  read fn t1(): M[] reads M;\n  read fn t2(): M[] reads E;\n  read fn t3(): M[] reads sl;\n  bind M to a.*;\n  bind sl to a.*;\n}\n"), &[spans(REJECTED, 16, 27, 1), spans(REJECTED, 17, 27, 1), spans(REJECTED, 19, 8, 1)]);
         });
-        t.case("見ない位置: 効果の戻り値、classify の対象とケース、デコレータの宣言の引数の型と付け先、遷移の対象", || {
-            assert_diagnostics(&kinds("  effect fn t1(): E effects sl.post;\n  classify T2 of E { A; }\n  classify T3 of M { A: M as E; B; }\n  decorator fn t4(x: sl);\n  decorator t5 for case of E;\n  effect fn t6(): effects M as A -> B;\n}\n"), &[]);
+        t.case("見ない位置: 効果の戻り値、遷移の対象、classify の対象とケース、デコレータの宣言の引数の型と付け先、scalar の extends の先の、形の中", || {
+            assert_diagnostics(&kinds("  effect fn t1(): E effects sl.post;\n  classify T2 of E { A; }\n  classify T3 of M { A: M as E; B; }\n  decorator fn t4(x: sl);\n  decorator t5 for case of E;\n  effect fn t6(): effects M as A -> B;\n  decorator fn t7(x: any case of E);\n  scalar T8 extends M[];\n  scalar T9 extends list<M>;\n  scalar T10 extends M?;\n}\n"), &[]);
         });
         t.case("index のキー、ambient の型、例外の形も、型の式", || {
             assert_diagnostics(
@@ -7501,6 +7517,54 @@ impl Requirements for Analyzer {
                 &[spans(REJECTED, 16, 17, 1), spans(REJECTED, 17, 18, 1), spans(REJECTED, 18, 16, 1)],
             );
         });
+        t.case(
+            "名前だけの union を受け付ける位置は、メンバーの種類を、見ない",
+            || {
+                assert_diagnostics(
+                    &kinds("  fn t1(): void throws FU;\n  fn t2(): void effects XU { }\n}\n"),
+                    &[],
+                );
+            },
+        );
+        t.case("read と効果は、implicit の付いたものを含む", || {
+            assert_diagnostics(
+                &kinds("  implicit read fn ird(): M[];\n  implicit effect fn ieff(m: M);\n  fn t1(): void reads ird effects ieff { }\n  union T2 { ieff; }\n}\n"),
+                &[],
+            );
+        });
+        t.case("ambient の値を指す名前は、型の式でも、reads の節でも、RES_REQ4", || {
+            assert_diagnostics(
+                &kinds("  ambient amb: M;\n  model T { x: amb; }\n  fn t1(): void reads amb { }\n}\n"),
+                &[spans(REJECTED, 17, 16, 3), spans(REJECTED, 18, 23, 3)],
+            );
+        });
+        t.case(
+            "頭に誤りがあって欠けたメンバーは、union の種類に、数えない",
+            || {
+                let got = parse_with(
+                    &[(
+                        PATH,
+                        "exception E;\nunion U { A: ; E; }\nmodel T { u: U; }\n",
+                    )],
+                    &[],
+                );
+                let rejected: Vec<_> = got.iter().filter(|found| found.code == REJECTED).collect();
+                assert_eq!(rejected.len(), 1, "{got:?}");
+                assert_eq!(
+                    rejected[0].range.as_ref().map(|range| range.start.line),
+                    Some(3)
+                );
+            },
+        );
+        t.case(
+            "効果の宛先は、宣言を指していても、見ない",
+            || {
+                assert_diagnostics(
+                "namespace q {\n  model post { id: string; }\n}\neffect fn e(): effects q.post;\n",
+                &[],
+            );
+            },
+        );
         t.case("`any effect on` の後ろの名前は、宣言を指していても、見ない", || {
             assert_diagnostics(
                 "namespace q {\n  model post { id: string; }\n}\ndecorator fn d(e: any effect on q.post);\n",
