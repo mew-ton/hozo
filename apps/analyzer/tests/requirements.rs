@@ -9782,7 +9782,17 @@ impl Requirements for Analyzer {
         );
         let m = || ref_type("M");
         let missing = || ref_type(MISSING_TYPE);
-        let shapes: [(&str, Type, StateShape, Type); 14] = [
+        let shapes: [(&str, Type, StateShape, Type); 19] = [
+            ("single<M[]>", array_type(m()), StateShape::List, m()),
+            ("single<M?>", optional_type(m()), StateShape::Nullable, m()),
+            (
+                "nullable<M?>",
+                optional_type(m()),
+                StateShape::Nullable,
+                m(),
+            ),
+            ("M[] on K.A", array_type(m()), StateShape::List, m()),
+            ("E[]", array_type(missing()), StateShape::List, missing()),
             ("M[]", array_type(m()), StateShape::List, m()),
             ("list<M>", array_type(m()), StateShape::List, m()),
             (
@@ -9830,7 +9840,7 @@ impl Requirements for Analyzer {
         ];
         for (written, type_, shape, element) in shapes {
             t.case(&format!("形の表: state s: {written};"), || {
-                let got = ir(&format!("model M {{ }}\nstate s: {written};\n"));
+                let got = ir(&format!("model M {{ }}\nexception E;\nclassify K of M {{ A; B; }}\nstate s: {written};\n"));
                 let found = states(&got, "");
                 assert_eq!(found.len(), 1, "{found:?}");
                 assert_eq!(
