@@ -1,0 +1,502 @@
+// Hozo ワイヤリング図のユースケース（作図と技術語彙の境界は決定 WEBIDE_ADR9、2 図構成・2 モード切替は決定 WEBIDE_ADR10、ボード配置は決定 WEBIDE_ADR2、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// ユースケース図の次段として、Hozo タイプモデリング図（`hozo-type-modeling.hozo`）と並行して編集する。
+// 前段（境界・契約モード）で設計者がユースケース `fn` へ直書きの `reads`/`effects`/`throws` を設定し、後段（内部配線モード）で開発者・AI が内部 `fn` 群へ説明的に分解し終端に `read fn`/`effect fn` を繋ぐ。
+
+/** 記述の場（Hozo ワイヤリング図のボード配置・モード切替。UI 上の操作） */
+namespace hozo.ide.authoring.hozo_wiring.board {
+  /** ボードの表示・編集モードを切り替える（境界（契約）モード / 内部配線モード） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn switchMode(board: hozo.ide.authoring.board.Board, mode: hozo.ide.authoring.hozo_wiring.Mode);
+
+  /** ユースケース図で作ったユースケース（op）を、Hozo ワイヤリング図のボード上へ配置して開く */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn placeUsecase(
+    board: hozo.ide.authoring.board.Board,
+    usecase: hozo.ide.authoring.uml_usecase.Usecase
+  ): hozo.ide.authoring.hozo_wiring.Function;
+
+  /** 新しい処理（`fn`：公開操作や分解後の内部補助処理）を作ってボードに置く */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn addFunction(
+    board: hozo.ide.authoring.board.Board,
+    name: string,
+    boundary: hozo.ide.authoring.uml_usecase.Boundary?
+  ): hozo.ide.authoring.hozo_wiring.Function;
+
+  /** 記憶の置き場を読む終端操作（`read fn`）を作ってボードに置く（内部配線モード） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn addRead(
+    board: hozo.ide.authoring.board.Board,
+    name: string,
+    store: hozo.ide.authoring.hozo_type_modeling.Store,
+    boundary: hozo.ide.authoring.uml_usecase.Boundary
+  ): hozo.ide.authoring.hozo_wiring.ReadOp;
+
+  /** 記憶の置き場へ副作用・行状態遷移を起こす終端操作（`effect fn`）を作ってボードに置く（内部配線モード） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn addEffect(
+    board: hozo.ide.authoring.board.Board,
+    name: string,
+    store: hozo.ide.authoring.hozo_type_modeling.Store,
+    boundary: hozo.ide.authoring.uml_usecase.Boundary
+  ): hozo.ide.authoring.hozo_wiring.EffectOp;
+
+  /** 作成済みの操作（`fn` / `read fn` / `effect fn`）をこのボードにも配置する（複数ボードへの配置を許す） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn placeOperation(
+    board: hozo.ide.authoring.board.Board,
+    operation: hozo.ide.authoring.hozo_wiring.Operation
+  );
+
+  /** あるボード上の操作の配置を、別のボードへ移す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn moveOperation(
+    operation: hozo.ide.authoring.hozo_wiring.Operation,
+    from: hozo.ide.authoring.board.Board,
+    destination: hozo.ide.authoring.board.Board
+  );
+
+  /** 指定したボードから操作の配置だけを外す（他ボードの配置と設計の正本は残る） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn removeOperationFromBoard(
+    board: hozo.ide.authoring.board.Board,
+    operation: hozo.ide.authoring.hozo_wiring.Operation
+  );
+
+  /** 操作が配置されているボードの一覧を参照する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn boardsOfOperation(
+    operation: hozo.ide.authoring.hozo_wiring.Operation
+  ): hozo.ide.authoring.board.Board[];
+
+  /** どのボードにも配置されていない設計（`fn` / `read fn` / `effect fn`）を、Hozo ワイヤリング図の要素としてボードに描く */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn drawFromDesign(
+    board: hozo.ide.authoring.board.Board,
+    element: hozo.ide.authoring.DesignElement
+  ): hozo.ide.authoring.hozo_wiring.Operation;
+}
+
+/** 記述の場（Hozo ワイヤリング図の編集、検索・参照、MCP 経由の起案） */
+namespace hozo.ide.authoring.hozo_wiring {
+  /** 編集モード（境界（契約）モード / 内部配線モード） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar Mode;
+
+  /** この図に配置・参照される操作の総称（`Function` / `ReadOp` / `EffectOp`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar Operation;
+
+  /** 処理（`fn`）。ユースケース図の `Usecase` と正本を共有し、葉 op の契約設定から内部配線への分解までを段階的に育てる */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar Function;
+
+  /** 記憶の置き場を読む終端操作（`read fn`。特定製品・実装固有の属性は持たない） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar ReadOp;
+
+  /** 記憶の置き場へ副作用・行状態遷移を起こす終端操作（`effect fn`。特定製品・実装固有の属性は持たない） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar EffectOp;
+
+  /** 操作が受け取る 1 引数 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar Param;
+
+  /** 処理へ直書きする記憶の読み書き契約（`reads` / `effects` 節） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar StateAccess;
+
+  /** 記憶に対する操作の種類（読み取り・追加 `post`・更新 `put`・削除 `delete` 等） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar StateAction;
+
+  /** 処理へ直書きする例外契約（`throws` 節） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar ThrowsClause;
+
+  /** 例外発生時の副作用関係（`prevents effects` / `keeps effects` 等） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar EffectRelation;
+
+  /** 内部配線内の 1 手順（別操作の呼び出し・値の受け渡し） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar WireStep;
+
+  /** 分類による条件分岐（`match ... by ...`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar Branch;
+
+  /** 繰り返し（`for`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar Loop;
+
+  /** 並行して行う手順（`disjoint`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar Parallel;
+
+  /** 例外捕捉・回復（`try` / `catch`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar ErrorHandling;
+
+  /** 例外の明示的な送出（`throw`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar ThrowStep;
+
+  // ---- 境界（契約）モード: ユースケース `fn` への直書き契約設定（UI: Designer） ----
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn renameFunction(func: Function, name: string): Function;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn editFunctionDescription(func: Function, description: string): Function;
+
+  /** 操作の所属視点（`Boundary` = `namespace`）を設定・移動する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn assignToBoundary(operation: Operation, boundary: hozo.ide.authoring.uml_usecase.Boundary);
+
+  /** 他視点（別 `namespace`）へ公開（`export`）するかどうかを切り替える */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn setFunctionExported(func: Function, exported: boolean);
+
+  /** 処理の正本を削除し、すべてのボード上の配置も消す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn removeFunction(func: Function);
+
+  /** 処理へ引数を追加する（概念設計時は型未定 `unknown` や概念 `Model` で置ける） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn addParam(operation: Operation, name: string, typeExpr: hozo.ide.authoring.hozo_type_modeling.TypeExpr?): Param;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn setParamType(param: Param, typeExpr: hozo.ide.authoring.hozo_type_modeling.TypeExpr): Param;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn removeParam(param: Param);
+
+  /** 処理または読取操作の戻り値の型を設定・解除する（`none` は戻り値なし） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn setReturnType(operation: Operation, typeExpr: hozo.ide.authoring.hozo_type_modeling.TypeExpr?);
+
+  /** 処理へ直書きの記憶読取契約（`reads`）を設定する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn addContractRead(func: Function, store: hozo.ide.authoring.hozo_type_modeling.Store): StateAccess;
+
+  /** 処理へ直書きの記憶副作用契約（`effects`：どの `state` へどの操作・状態遷移を行うか）を設定する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn addContractEffect(
+    func: Function,
+    store: hozo.ide.authoring.hozo_type_modeling.Store,
+    action: StateAction,
+    targetCase: hozo.ide.authoring.hozo_type_modeling.StateCase?
+  ): StateAccess;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn removeContractAccess(func: Function, access: StateAccess);
+
+  /** 処理へ直書きの例外契約（`throws` と、例外発生時の副作用関係）を設定する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn addContractThrows(
+    func: Function,
+    fault: hozo.ide.authoring.hozo_type_modeling.Exception,
+    relation: EffectRelation?
+  ): ThrowsClause;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn removeContractThrows(func: Function, clause: ThrowsClause);
+
+  // ---- 内部配線モード: 内部処理への分解・配線と終端 `read` / `effect`（UI: Designer / Developer） ----
+
+  /** 処理の内部配線へ、別操作（`fn` / `read fn` / `effect fn`）の呼び出し手順を追加する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn addCallStep(func: Function, callee: Operation): WireStep;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn reorderStep(func: Function, step: WireStep, position: int);
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn removeStep(step: WireStep);
+
+  /** 配線内の手順群を、説明的な内部 `fn` として切り出して呼び出し配線へ置き換える */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn extractSubFunction(func: Function, steps: WireStep[], name: string): Function;
+
+  /** 分類による条件分岐（`match ... by ...`）を配線へ追加する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn addBranch(func: Function, classification: hozo.ide.authoring.hozo_type_modeling.Classification): Branch;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn removeBranch(branch: Branch);
+
+  /** 繰り返し（`for`）を配線へ追加する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn addLoop(func: Function): Loop;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn removeLoop(loop: Loop);
+
+  /** 並行手順（`disjoint`）を配線へ追加する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn addParallel(func: Function): Parallel;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn removeParallel(parallel: Parallel);
+
+  /** 例外捕捉・回復（`try` / `catch`）を配線へ追加する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn addErrorHandling(func: Function, fault: hozo.ide.authoring.hozo_type_modeling.Exception): ErrorHandling;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn removeErrorHandling(handling: ErrorHandling);
+
+  /** 例外の明示的な送出（`throw`）を配線へ追加する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn addThrowStep(func: Function, fault: hozo.ide.authoring.hozo_type_modeling.Exception): ThrowStep;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn removeThrowStep(throwStep: ThrowStep);
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn renameRead(readOp: ReadOp, name: string): ReadOp;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn editReadDescription(readOp: ReadOp, description: string): ReadOp;
+
+  /** 読取操作が読む記憶の置き場（`reads`）を変更する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn setReadStore(readOp: ReadOp, store: hozo.ide.authoring.hozo_type_modeling.Store): ReadOp;
+
+  /** 読取操作の正本を削除し、すべてのボード上の配置も消す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn removeRead(readOp: ReadOp);
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn renameEffect(effectOp: EffectOp, name: string): EffectOp;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn editEffectDescription(effectOp: EffectOp, description: string): EffectOp;
+
+  /** 副作用操作の対象置き場・操作種別・遷移先状態（`effects ... as ...`）を設定・変更する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn setEffectTarget(
+    effectOp: EffectOp,
+    store: hozo.ide.authoring.hozo_type_modeling.Store,
+    action: StateAction,
+    targetCase: hozo.ide.authoring.hozo_type_modeling.StateCase?
+  ): EffectOp;
+
+  /** 副作用操作が投げうる例外（競合など）を追加・削除する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn addEffectThrows(effectOp: EffectOp, fault: hozo.ide.authoring.hozo_type_modeling.Exception): EffectOp;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn removeEffectThrows(effectOp: EffectOp, fault: hozo.ide.authoring.hozo_type_modeling.Exception): EffectOp;
+
+  /** 副作用操作の正本を削除し、すべてのボード上の配置も消す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn removeEffect(effectOp: EffectOp);
+
+  // ---- 検索・一覧・関連へのジャンプ（UI の人 ＋ MCP 経由の AI） ----
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn listFunctions(scope: hozo.ide.review.Scope): Function[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn searchFunctions(scope: hozo.ide.review.Scope, query: string): Function[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn listReads(scope: hozo.ide.review.Scope): ReadOp[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn listEffects(scope: hozo.ide.review.Scope): EffectOp[];
+
+  /** 処理が内部で呼び出している操作一覧を取得する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn calleesOf(func: Function): Operation[];
+
+  /** ある操作を呼び出している処理一覧を取得する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn callersOf(operation: Operation): Function[];
+
+  /** 指定した記憶の置き場（`state`）を読む・書き換える操作一覧を取得する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn operationsTouchingStore(store: hozo.ide.authoring.hozo_type_modeling.Store): Operation[];
+
+  /** 指定した異常（`exception`）を投げる・伝播しうる操作一覧を取得する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn operationsThrowing(fault: hozo.ide.authoring.hozo_type_modeling.Exception): Operation[];
+
+  /** 操作に紐づく設計要素へジャンプ・参照する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn toDesign(operation: Operation): hozo.ide.authoring.DesignElement[];
+
+  /** 設計図から関連する操作へジャンプする（UI 操作） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn toOperations(diagram: hozo.ide.authoring.DesignDiagram): Operation[];
+
+  // ---- MCP 経由の仕様変更起案（Assistant → Proposal） ----
+
+  /** 新しい処理（`fn`）追加の案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn proposeAddFunction(
+    name: string,
+    description: string,
+    boundary: hozo.ide.authoring.uml_usecase.Boundary?,
+    exported: boolean?
+  ): hozo.ide.authoring.drafting.Proposal;
+
+  /** 処理の契約（入出力・直書き `reads` / `effects` / `throws`・説明・公開設定）を編集する案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn proposeEditFunctionContract(
+    func: Function,
+    description: string?,
+    readStores: hozo.ide.authoring.hozo_type_modeling.Store[]?,
+    effectAccesses: StateAccess[]?,
+    throwsList: ThrowsClause[]?,
+    exported: boolean?
+  ): hozo.ide.authoring.drafting.Proposal;
+
+  /** 契約だけの葉 `fn`（または既存 `fn`）を、説明的な内部 `fn` 群・制御構造・終端 `read`/`effect` へ分解・再配線する案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn proposeWireFunction(
+    func: Function,
+    callees: Operation[]
+  ): hozo.ide.authoring.drafting.Proposal;
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeRemoveFunction(func: Function): hozo.ide.authoring.drafting.Proposal;
+
+  /** 終端の読取操作（`read fn`）追加・編集・削除の案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn proposeAddRead(
+    name: string,
+    description: string,
+    store: hozo.ide.authoring.hozo_type_modeling.Store,
+    returnType: hozo.ide.authoring.hozo_type_modeling.TypeExpr,
+    boundary: hozo.ide.authoring.uml_usecase.Boundary
+  ): hozo.ide.authoring.drafting.Proposal;
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeRemoveRead(readOp: ReadOp): hozo.ide.authoring.drafting.Proposal;
+
+  /** 終端の副作用操作（`effect fn`）追加・編集・削除の案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn proposeAddEffect(
+    name: string,
+    description: string,
+    store: hozo.ide.authoring.hozo_type_modeling.Store,
+    action: StateAction,
+    targetCase: hozo.ide.authoring.hozo_type_modeling.StateCase?,
+    boundary: hozo.ide.authoring.uml_usecase.Boundary
+  ): hozo.ide.authoring.drafting.Proposal;
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeRemoveEffect(effectOp: EffectOp): hozo.ide.authoring.drafting.Proposal;
+}
+
+/** レビューの場（全体俯瞰・シーケンス図・アクティビティ図・未配線や契約不整合の検出） */
+namespace hozo.ide.review.hozo_wiring {
+  /** 操作から伝播しうる例外とその出どころ・副作用関係の追跡結果 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar ExceptionTrace;
+
+  /** スコープ内の処理と終端操作の配線全体を俯瞰図として見る */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn overview(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
+
+  /** 名前空間をライフライン、呼び出しをメッセージとしたシーケンス図として出力・閲覧する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn sequenceDiagram(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
+
+  /** 処理内の分岐・繰り返し・並行・例外経路をアクティビティ図として出力・閲覧する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn activityDiagram(func: hozo.ide.authoring.hozo_wiring.Function): hozo.ide.review.ReviewDiagram;
+
+  /** 処理から伝播しうる例外の出どころと副作用関係（`prevents` / `keeps`）を追跡する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn traceExceptions(func: hozo.ide.authoring.hozo_wiring.Function): ExceptionTrace[];
+
+  /** 契約だけ置かれて中身がまだ未配線（葉のまま）の `fn` を一覧取得する（開発者・AI の具体化対象） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn findUnwiredFunctions(scope: hozo.ide.review.Scope): hozo.ide.authoring.hozo_wiring.Function[];
+
+  /** どの入口・業務フロー・他操作からも呼ばれていない孤立した内部 `fn` / `read fn` / `effect fn` を探す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn findUnusedOperations(scope: hozo.ide.review.Scope): hozo.ide.authoring.hozo_wiring.Operation[];
+
+  /** 直書き契約（`reads` / `effects` / `throws`）と内部配線・終端操作の計算結果に食い違いがある処理を探す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn findContractMismatches(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];
+}

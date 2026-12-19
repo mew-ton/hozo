@@ -1,23 +1,23 @@
-// ユースケース図のユースケース（範囲は決定 WEBIDE_ADR6、ボード配置は決定 WEBIDE_ADR2、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// UML ユースケース図のユースケース（範囲は決定 WEBIDE_ADR6、ボード配置は決定 WEBIDE_ADR2、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
 // 担い手（`Actor`）との紐づけ操作は `actors.hozo` が担う。
 
-/** 記述の場（ユースケース図のボード配置。UI 上の図形配置操作） */
-namespace hozo.ide.authoring.usecase.board {
+/** 記述の場（UML ユースケース図のボード配置。UI 上の図形配置操作） */
+namespace hozo.ide.authoring.uml_usecase.board {
   /** ユースケース（操作の op）を新しく作ってボードに置く。初めは配線のない葉 op として置ける */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn addUsecase(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.usecase.Usecase;
+  export fn addUsecase(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.uml_usecase.Usecase;
 
   /** 作成済みのユースケースをこのボードにも配置する（複数ボードへの配置を許す） */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn placeUsecase(board: hozo.ide.authoring.board.Board, usecase: hozo.ide.authoring.usecase.Usecase);
+  export fn placeUsecase(board: hozo.ide.authoring.board.Board, usecase: hozo.ide.authoring.uml_usecase.Usecase);
 
   /** あるボード上のユースケースの配置を、別のボードへ移す */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn moveUsecase(
-    usecase: hozo.ide.authoring.usecase.Usecase,
+    usecase: hozo.ide.authoring.uml_usecase.Usecase,
     from: hozo.ide.authoring.board.Board,
     destination: hozo.ide.authoring.board.Board
   );
@@ -25,12 +25,12 @@ namespace hozo.ide.authoring.usecase.board {
   /** 指定したボードからユースケースの配置だけを外す（他ボードの配置と設計の正本は残る） */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn removeUsecaseFromBoard(board: hozo.ide.authoring.board.Board, usecase: hozo.ide.authoring.usecase.Usecase);
+  export fn removeUsecaseFromBoard(board: hozo.ide.authoring.board.Board, usecase: hozo.ide.authoring.uml_usecase.Usecase);
 
   /** ユースケースが配置されているボードの一覧を参照する */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn boardsOfUsecase(usecase: hozo.ide.authoring.usecase.Usecase): hozo.ide.authoring.board.Board[];
+  export fn boardsOfUsecase(usecase: hozo.ide.authoring.uml_usecase.Usecase): hozo.ide.authoring.board.Board[];
 
   /** どのボードにも配置されていない操作の op を、ユースケースとしてボードに描く */
   @prd.usecase.of(hozo.ide.Actor.Designer)
@@ -38,23 +38,23 @@ namespace hozo.ide.authoring.usecase.board {
   export fn drawFromDesign(
     board: hozo.ide.authoring.board.Board,
     element: hozo.ide.authoring.DesignElement
-  ): hozo.ide.authoring.usecase.Usecase;
+  ): hozo.ide.authoring.uml_usecase.Usecase;
 
   /** システム境界（`namespace` と 1 対 1 の枠）を新しく作ってボードに置く */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn addBoundary(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.usecase.Boundary;
+  export fn addBoundary(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.uml_usecase.Boundary;
 
   /** 作成済みのシステム境界をこのボードにも配置する（同じ `namespace` の枠を複数ボードへ置ける） */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn placeBoundary(board: hozo.ide.authoring.board.Board, boundary: hozo.ide.authoring.usecase.Boundary);
+  export fn placeBoundary(board: hozo.ide.authoring.board.Board, boundary: hozo.ide.authoring.uml_usecase.Boundary);
 
   /** あるボード上のシステム境界の配置を、別のボードへ移す */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn moveBoundary(
-    boundary: hozo.ide.authoring.usecase.Boundary,
+    boundary: hozo.ide.authoring.uml_usecase.Boundary,
     from: hozo.ide.authoring.board.Board,
     destination: hozo.ide.authoring.board.Board
   );
@@ -62,16 +62,16 @@ namespace hozo.ide.authoring.usecase.board {
   /** 指定したボードからシステム境界の配置だけを外す（他ボードの配置と `namespace` の正本は残る） */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn removeBoundaryFromBoard(board: hozo.ide.authoring.board.Board, boundary: hozo.ide.authoring.usecase.Boundary);
+  export fn removeBoundaryFromBoard(board: hozo.ide.authoring.board.Board, boundary: hozo.ide.authoring.uml_usecase.Boundary);
 
   /** システム境界が配置されているボードの一覧を参照する */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn boardsOfBoundary(boundary: hozo.ide.authoring.usecase.Boundary): hozo.ide.authoring.board.Board[];
+  export fn boardsOfBoundary(boundary: hozo.ide.authoring.uml_usecase.Boundary): hozo.ide.authoring.board.Board[];
 }
 
-/** 記述の場（ユースケース・システム境界の編集、検索・参照、MCP 経由の起案） */
-namespace hozo.ide.authoring.usecase {
+/** 記述の場（UML ユースケース図の編集、検索・参照、MCP 経由の起案） */
+namespace hozo.ide.authoring.uml_usecase {
   /** 担い手の、一つの操作の op（`@prd.usecase.of` が付く op） */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6)
   export ambient scalar Usecase;
@@ -193,8 +193,8 @@ namespace hozo.ide.authoring.usecase {
   export fn proposeRemoveBoundary(boundary: Boundary): hozo.ide.authoring.drafting.Proposal;
 }
 
-/** レビューの場（ユースケースの全体像・境界/配線/フロー/要求の抜け漏れ検出） */
-namespace hozo.ide.review.usecase {
+/** レビューの場（UML ユースケース図の全体像・境界/配線/フロー/要求の抜け漏れ検出） */
+namespace hozo.ide.review.uml_usecase {
   /** スコープ内のアクター・システム境界・ユースケースの対応を一覧図として見る */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
@@ -203,20 +203,20 @@ namespace hozo.ide.review.usecase {
   /** どのシステム境界（`namespace`）にも属していないユースケースを探す */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn findWithoutBoundary(scope: hozo.ide.review.Scope): hozo.ide.authoring.usecase.Usecase[];
+  export fn findWithoutBoundary(scope: hozo.ide.review.Scope): hozo.ide.authoring.uml_usecase.Usecase[];
 
   /** まだ配線・中身につながっていないユースケース（葉のままの op）を探す */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn findUnwired(scope: hozo.ide.review.Scope): hozo.ide.authoring.usecase.Usecase[];
+  export fn findUnwired(scope: hozo.ide.review.Scope): hozo.ide.authoring.uml_usecase.Usecase[];
 
   /** どの業務フローにも現れないユースケースを探す */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn findWithoutFlow(scope: hozo.ide.review.Scope): hozo.ide.authoring.usecase.Usecase[];
+  export fn findWithoutFlow(scope: hozo.ide.review.Scope): hozo.ide.authoring.uml_usecase.Usecase[];
 
   /** どの要求（`@prd.satisfies`）とも結ばれていないユースケースを探す */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn findWithoutRequirement(scope: hozo.ide.review.Scope): hozo.ide.authoring.usecase.Usecase[];
+  export fn findWithoutRequirement(scope: hozo.ide.review.Scope): hozo.ide.authoring.uml_usecase.Usecase[];
 }

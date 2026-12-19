@@ -1,0 +1,617 @@
+// Hozo タイプモデリング図のユースケース（作図と技術語彙の境界は決定 WEBIDE_ADR9、2 図構成・2 モード切替は決定 WEBIDE_ADR10、ボード配置は決定 WEBIDE_ADR2、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// ユースケース図の次段として、Hozo ワイヤリング図（`hozo-wiring.hozo`）と並行して編集する。`read fn` / `effect fn` はHozo ワイヤリング図側が担う。
+// 状態遷移の網羅編集は `statetable.hozo` と同じ分類正本で連動する。
+
+/** 記述の場（Hozo タイプモデリング図のボード配置・モード切替。UI 上の操作） */
+namespace hozo.ide.authoring.hozo_type_modeling.board {
+  /** ボードの表示・編集モードを切り替える（概念モード / 型定義モード） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn switchMode(board: hozo.ide.authoring.board.Board, mode: hozo.ide.authoring.hozo_type_modeling.Mode);
+
+  /** 概念（`model`）を新しく作ってボードに置く（概念モード） */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn addModel(
+    board: hozo.ide.authoring.board.Board,
+    name: string,
+    boundary: hozo.ide.authoring.uml_usecase.Boundary?
+  ): hozo.ide.authoring.hozo_type_modeling.Model;
+
+  /** 概念や置き場に対する状態・見方の分類（`classify`）を新しく作ってボードに置く（概念モード） */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn addClassification(
+    board: hozo.ide.authoring.board.Board,
+    name: string,
+    target: hozo.ide.authoring.hozo_type_modeling.ModelingElement?,
+    boundary: hozo.ide.authoring.uml_usecase.Boundary?
+  ): hozo.ide.authoring.hozo_type_modeling.Classification;
+
+  /** 概念上で起こりうる異常（`exception`）を新しく作ってボードに置く（概念モード） */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn addException(
+    board: hozo.ide.authoring.board.Board,
+    name: string,
+    boundary: hozo.ide.authoring.uml_usecase.Boundary?
+  ): hozo.ide.authoring.hozo_type_modeling.Exception;
+
+  /** 記憶の置き場（Hozo コアの `state`、特定製品・実装非依存）を新しく作ってボードに置く（概念モードから置け、Hozo ワイヤリング図の契約で参照できる） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn addStore(
+    board: hozo.ide.authoring.board.Board,
+    name: string,
+    boundary: hozo.ide.authoring.uml_usecase.Boundary
+  ): hozo.ide.authoring.hozo_type_modeling.Store;
+
+  /** 値型（`scalar` / `ambient scalar`）を新しく作ってボードに置く（型定義モード） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn addScalar(
+    board: hozo.ide.authoring.board.Board,
+    name: string,
+    boundary: hozo.ide.authoring.uml_usecase.Boundary?
+  ): hozo.ide.authoring.hozo_type_modeling.Scalar;
+
+  /** 和型・集合（`union`）を新しく作ってボードに置く（型定義モード） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn addUnion(
+    board: hozo.ide.authoring.board.Board,
+    name: string,
+    boundary: hozo.ide.authoring.uml_usecase.Boundary?
+  ): hozo.ide.authoring.hozo_type_modeling.Union;
+
+  /** 作成済みのモデリング要素をこのボードにも配置する（複数視点のボードへ同じ元概念・置き場を並べる多対多配置） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn placeElement(
+    board: hozo.ide.authoring.board.Board,
+    element: hozo.ide.authoring.hozo_type_modeling.ModelingElement
+  );
+
+  /** あるボード上のモデリング要素の配置を、別のボードへ移す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn moveElement(
+    element: hozo.ide.authoring.hozo_type_modeling.ModelingElement,
+    from: hozo.ide.authoring.board.Board,
+    destination: hozo.ide.authoring.board.Board
+  );
+
+  /** 指定したボードからモデリング要素の配置だけを外す（他ボードの配置と設計の正本は残る） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn removeElementFromBoard(
+    board: hozo.ide.authoring.board.Board,
+    element: hozo.ide.authoring.hozo_type_modeling.ModelingElement
+  );
+
+  /** モデリング要素が配置されているボードの一覧を参照する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn boardsOfElement(
+    element: hozo.ide.authoring.hozo_type_modeling.ModelingElement
+  ): hozo.ide.authoring.board.Board[];
+
+  /** どのボードにも配置されていない設計（型・分類・異常・置き場）を、モデリング要素としてボードに描く */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn drawFromDesign(
+    board: hozo.ide.authoring.board.Board,
+    element: hozo.ide.authoring.DesignElement
+  ): hozo.ide.authoring.hozo_type_modeling.ModelingElement;
+}
+
+/** 記述の場（Hozo タイプモデリング図の編集、検索・参照、MCP 経由の起案） */
+namespace hozo.ide.authoring.hozo_type_modeling {
+  /** 編集モード（概念モード / 型定義モード） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar Mode;
+
+  /** この図に配置・参照される設計要素（`Model` / `Classification` / `Exception` / `Store` / `Scalar` / `Union` の総称） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar ModelingElement;
+
+  /** 概念・構造体（`model`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar Model;
+
+  /** 概念の 1 項目（フィールド）。概念モードでは型を `unknown` とし説明だけを付け、型定義モードで具体的な型と制約へ直す */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar Field;
+
+  /** 概念や置き場に対する状態・見方の分類（`classify`）。状態遷移表（`statetable.StateMachine`）と同じ正本を共有する */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar Classification;
+
+  /** 分類の 1 ケース（状態・見方の区分） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar StateCase;
+
+  /** 概念上で起こりうる異常（`exception`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar Exception;
+
+  /** 異常が運ぶ引数 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar ExceptionParam;
+
+  /** 記憶の置き場（Hozo コアの `state`：`single<T>` / `nullable<T>` / `list<T>`。特定製品・実装固有の属性は持たない） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar Store;
+
+  /** 置き場の多重度・形（`single` / `nullable` / `list` と要素型） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar StoreShape;
+
+  /** 意味を持つ値型（`scalar` / `ambient scalar`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar Scalar;
+
+  /** 型の和・集合（`union`） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar Union;
+
+  /** 項目・引数・和型へ指定する型表現（基礎型・`scalar`・`model`・`union`・`[]`・`?`・`on` 絞り込み等） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar TypeExpr;
+
+  /** 値の制約（バリデータ。例: 長さ・範囲・形式・パターン） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export ambient scalar Validator;
+
+  // ---- 概念モード: 概念・状態・異常・記憶の置き場の設計（UI: Designer） ----
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn renameModel(concept: Model, name: string): Model;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn editModelDescription(concept: Model, description: string): Model;
+
+  /** 概念の正本を削除し、すべてのボード上の配置も消す */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn removeModel(concept: Model);
+
+  /** モデリング要素の所属視点（`Boundary` = `namespace`）を設定・移動する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn assignToBoundary(element: ModelingElement, boundary: hozo.ide.authoring.uml_usecase.Boundary);
+
+  /** 概念に項目を型未定（`unknown`）＋説明だけで追加する（概念設計の初手） */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn addConceptField(concept: Model, name: string, description: string): Field;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn renameField(field: Field, name: string): Field;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn editFieldDescription(field: Field, description: string): Field;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn removeField(field: Field);
+
+  /** 概念同士の関連（参照・包含）を項目として結ぶ */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn linkConcept(source: Model, fieldName: string, target: Model, multiple: boolean, optional: boolean): Field;
+
+  /** 概念の継承元（`extends`）を設定・解除する（`none` で解除） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn setModelBase(concept: Model, base: Model?): Model;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn renameClassification(classification: Classification, name: string): Classification;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn editClassificationDescription(classification: Classification, description: string): Classification;
+
+  /** 状態・見方の分類が対象とする概念または置き場を設定・変更する（他視点の公開概念も指定できる） */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn setClassificationTarget(classification: Classification, target: ModelingElement): Classification;
+
+  /** 分類の正本を削除し、すべてのボード上の配置も消す */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn removeClassification(classification: Classification);
+
+  /** 状態・見方の分類に 1 つの状態（ケース）を追加する */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn addStateCase(classification: Classification, name: string, description: string): StateCase;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn renameStateCase(standing: StateCase, name: string): StateCase;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn editStateCaseDescription(standing: StateCase, description: string): StateCase;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn removeStateCase(standing: StateCase);
+
+  /** この分類の状態遷移を状態遷移表（`statetable.Table`）で開いて網羅編集する */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR4, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn openStateTable(classification: Classification): hozo.ide.authoring.statetable.Table;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn renameException(fault: Exception, name: string): Exception;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn editExceptionDescription(fault: Exception, description: string): Exception;
+
+  /** 異常の正本を削除し、すべてのボード上の配置も消す */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn removeException(fault: Exception);
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn renameStore(store: Store, name: string): Store;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn editStoreDescription(store: Store, description: string): Store;
+
+  /** 記憶の置き場の形（`single<T>` / `nullable<T>` / `list<T>`）を設定・変更する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn setStoreShape(store: Store, shape: StoreShape): Store;
+
+  /** 記憶の置き場の正本を削除し、すべてのボード上の配置も消す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn removeStore(store: Store);
+
+  // ---- 型定義モード: 型・バリデータ・識別子・一意性・公開の具体化（UI: Designer / Developer） ----
+
+  /** `unknown` だった項目（または既存項目）に具体的な型を設定・変更する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn setFieldType(field: Field, typeExpr: TypeExpr): Field;
+
+  /** 継承元の項目をこの概念側で型上書き（`override`）する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn overrideFieldType(concept: Model, fieldName: string, typeExpr: TypeExpr): Field;
+
+  /** 継承元の項目をこの視点のモデルから取り除く（`override f: never;` による射影） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn omitInheritedField(concept: Model, fieldName: string);
+
+  /** 概念を一意に識別する項目（主キー相当の設計上の識別子。特定製品・実装非依存）として設定・解除する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn setFieldIdentity(field: Field, identity: boolean): Field;
+
+  /** 項目に設計上の一意性制約（重複不可。特定製品・実装非依存）を設定・解除する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn setFieldUnique(field: Field, unique: boolean): Field;
+
+  /** 項目に値のバリデータ制約を付ける */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn addFieldValidator(field: Field, constraint: Validator): Field;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn removeFieldValidator(field: Field, constraint: Validator): Field;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn renameScalar(valueType: Scalar, name: string): Scalar;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn editScalarDescription(valueType: Scalar, description: string): Scalar;
+
+  /** 値型の元になる型（`extends`）を設定・変更する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn setScalarBase(valueType: Scalar, base: TypeExpr?): Scalar;
+
+  /** 受け渡し専用固有型（`ambient scalar`）かどうかを切り替える */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn setScalarAmbient(valueType: Scalar, isAmbient: boolean): Scalar;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn addScalarValidator(valueType: Scalar, constraint: Validator): Scalar;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn removeScalarValidator(valueType: Scalar, constraint: Validator): Scalar;
+
+  /** 値型の正本を削除し、すべてのボード上の配置も消す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn removeScalar(valueType: Scalar);
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn renameUnion(sumType: Union, name: string): Union;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn editUnionDescription(sumType: Union, description: string): Union;
+
+  /** 和型・集合（`union`）のメンバー一覧を設定する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn setUnionMembers(sumType: Union, members: TypeExpr[]): Union;
+
+  /** 和型・集合の正本を削除し、すべてのボード上の配置も消す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn removeUnion(sumType: Union);
+
+  /** 異常に引数を追加する（初期は `unknown` または具体型） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn addExceptionParam(fault: Exception, name: string, typeExpr: TypeExpr?): ExceptionParam;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn setExceptionParamType(param: ExceptionParam, typeExpr: TypeExpr): ExceptionParam;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn removeExceptionParam(param: ExceptionParam);
+
+  /** 他視点（別 `namespace`）へ公開（`export`）するかどうかを切り替える（`state` は常に名前空間内非公開） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn setExported(element: ModelingElement, exported: boolean);
+
+  // ---- 検索・一覧・関連へのジャンプ（UI の人 ＋ MCP 経由の AI） ----
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn listModels(scope: hozo.ide.review.Scope): Model[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn searchModels(scope: hozo.ide.review.Scope, query: string): Model[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn fieldsOf(concept: Model): Field[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn listClassifications(scope: hozo.ide.review.Scope): Classification[];
+
+  /** ある概念または置き場に貼られている全視点の分類一覧を取得する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn classificationsOf(target: ModelingElement): Classification[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn casesOf(classification: Classification): StateCase[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn listExceptions(scope: hozo.ide.review.Scope): Exception[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn listStores(scope: hozo.ide.review.Scope): Store[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn listScalars(scope: hozo.ide.review.Scope): Scalar[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn listUnions(scope: hozo.ide.review.Scope): Union[];
+
+  /** モデリング要素を参照・利用している設計要素へジャンプ・参照する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn toDesign(element: ModelingElement): hozo.ide.authoring.DesignElement[];
+
+  /** 設計図から関連するモデリング要素へジャンプする（UI 操作） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn toModelingElements(diagram: hozo.ide.authoring.DesignDiagram): ModelingElement[];
+
+  // ---- MCP 経由の仕様変更起案（Assistant → Proposal） ----
+
+  /** 概念（`model`）追加の案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn proposeAddModel(
+    name: string,
+    description: string,
+    boundary: hozo.ide.authoring.uml_usecase.Boundary?
+  ): hozo.ide.authoring.drafting.Proposal;
+
+  /** 概念の改名・説明・継承元・公開設定変更の案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn proposeEditModel(
+    concept: Model,
+    name: string?,
+    description: string?,
+    base: Model?,
+    exported: boolean?
+  ): hozo.ide.authoring.drafting.Proposal;
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeRemoveModel(concept: Model): hozo.ide.authoring.drafting.Proposal;
+
+  /** 概念へ項目を追加する案を作る（型省略時は `unknown`） */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn proposeAddField(
+    concept: Model,
+    name: string,
+    description: string,
+    typeExpr: TypeExpr?
+  ): hozo.ide.authoring.drafting.Proposal;
+
+  /** `unknown` 項目の型具体化・バリデータ付与・識別子・一意性・説明変更の案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn proposeRefineField(
+    field: Field,
+    typeExpr: TypeExpr?,
+    validators: Validator[]?,
+    identity: boolean?,
+    unique: boolean?,
+    description: string?
+  ): hozo.ide.authoring.drafting.Proposal;
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeRemoveField(field: Field): hozo.ide.authoring.drafting.Proposal;
+
+  /** 状態・見方の分類とケース追加の案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn proposeAddClassification(
+    name: string,
+    description: string,
+    target: ModelingElement?,
+    boundary: hozo.ide.authoring.uml_usecase.Boundary?
+  ): hozo.ide.authoring.drafting.Proposal;
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn proposeAddStateCase(
+    classification: Classification,
+    name: string,
+    description: string
+  ): hozo.ide.authoring.drafting.Proposal;
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeRemoveClassification(classification: Classification): hozo.ide.authoring.drafting.Proposal;
+
+  /** 異常（`exception`）追加・編集の案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn proposeAddException(
+    name: string,
+    description: string,
+    boundary: hozo.ide.authoring.uml_usecase.Boundary?
+  ): hozo.ide.authoring.drafting.Proposal;
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn proposeEditException(
+    fault: Exception,
+    name: string?,
+    description: string?,
+    exported: boolean?
+  ): hozo.ide.authoring.drafting.Proposal;
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeRemoveException(fault: Exception): hozo.ide.authoring.drafting.Proposal;
+
+  /** 記憶の置き場（Hozo コアの `state`、特定製品・実装非依存）追加・変更・削除の案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn proposeAddStore(
+    name: string,
+    description: string,
+    shape: StoreShape,
+    boundary: hozo.ide.authoring.uml_usecase.Boundary
+  ): hozo.ide.authoring.drafting.Proposal;
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn proposeEditStore(
+    store: Store,
+    name: string?,
+    description: string?,
+    shape: StoreShape?
+  ): hozo.ide.authoring.drafting.Proposal;
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeRemoveStore(store: Store): hozo.ide.authoring.drafting.Proposal;
+
+  /** 値型（`scalar` / `ambient scalar`）追加・制約付与の案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn proposeAddScalar(
+    name: string,
+    description: string,
+    base: TypeExpr?,
+    isAmbient: boolean,
+    validators: Validator[]?,
+    boundary: hozo.ide.authoring.uml_usecase.Boundary?
+  ): hozo.ide.authoring.drafting.Proposal;
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn proposeAddUnion(
+    name: string,
+    description: string,
+    members: TypeExpr[],
+    boundary: hozo.ide.authoring.uml_usecase.Boundary?
+  ): hozo.ide.authoring.drafting.Proposal;
+}
+
+/** レビューの場（全体俯瞰・UML データモデル図 / 論理 ER 図出力・`unknown` 未確定項目や抜け漏れの検出） */
+namespace hozo.ide.review.hozo_type_modeling {
+  /** スコープ内の概念・状態・異常・置き場の全体像を Hozo タイプモデリング図として見る */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn overview(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
+
+  /** 外部共有・レビュー向けに UML データモデル図（クラス図）として出力・閲覧する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn umlDataModel(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
+
+  /** 設計語彙（識別子・一意性・参照・多重度・置き場）に基づき、特定 DB 製品に依存しない論理 ER 図として出力・閲覧する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn erDiagram(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
+
+  /** まだ型未定（`unknown`）のまま残っている概念項目を一覧取得する（開発者・AI の具体化対象） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn findUntypedFields(scope: hozo.ide.review.Scope): hozo.ide.authoring.hozo_type_modeling.Field[];
+
+  /** 項目が 1 つも定義されていない空の概念（`model`）を探す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn findEmptyModels(scope: hozo.ide.review.Scope): hozo.ide.authoring.hozo_type_modeling.Model[];
+
+  /** どの概念・置き場・操作からも参照されていない孤立した型を探す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn findUnusedTypes(scope: hozo.ide.review.Scope): hozo.ide.authoring.hozo_type_modeling.ModelingElement[];
+
+  /** どの操作からも投げられていない異常（`exception`）を探す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
+  export fn findUnusedExceptions(scope: hozo.ide.review.Scope): hozo.ide.authoring.hozo_type_modeling.Exception[];
+}
