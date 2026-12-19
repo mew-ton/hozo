@@ -182,14 +182,14 @@ impl Impl {
     }
 
     /// all_diagnostics は見つけた誤りの診断: 構文の誤り（配線 `syntaxDiagnostics`）、名前の誤り（配線 `nameDiagnostics`）、宣言の誤り（配線 `declDiagnostics`）、
-    /// exception の誤り（配線 `exceptionDiagnostics`）の順
+    /// exception の形の誤り（配線 `exceptionDiagnostics`）の順
     pub(crate) fn all_diagnostics(&self, spec: &Wired, vocabulary: &Wired, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let syntax: Vec<hozo_common::generated::Diagnostic> = self.syntax_diagnostics(&spec, &vocabulary)?;
         let named: Vec<hozo_common::generated::Diagnostic> = self.name_diagnostics(&names)?;
         let declared: Vec<hozo_common::generated::Diagnostic> = self.decl_diagnostics(&names)?;
-        let thrown: Vec<hozo_common::generated::Diagnostic> = self.exception_diagnostics(&names)?;
+        let shaped: Vec<hozo_common::generated::Diagnostic> = self.exception_diagnostics(&names)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&syntax), <Vec<hozo_common::generated::Diagnostic>>::clone(&named), <Vec<hozo_common::generated::Diagnostic>>::clone(&declared), <Vec<hozo_common::generated::Diagnostic>>::clone(&thrown)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&syntax), <Vec<hozo_common::generated::Diagnostic>>::clone(&named), <Vec<hozo_common::generated::Diagnostic>>::clone(&declared), <Vec<hozo_common::generated::Diagnostic>>::clone(&shaped)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }
