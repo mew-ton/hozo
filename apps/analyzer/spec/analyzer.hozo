@@ -326,6 +326,32 @@ namespace hozo.analyzer {
     /** 構文の段が通らなければ、名前の段を走らせない（欠番。決定 ANALYZER_ADR18 は、採らなかった） */
     @prd.retired
     ANALYZER_REQ24;
+
+    /**
+     * 指す宣言が見つかった名前（`Requirement.ANALYZER_REQ21`）のうち、書いた位置が受け付けない種類の宣言を指すものは、診断にする:
+     * 重さは error、コードは `RES_REQ4`、位置は、その名前。
+     *
+     * | 名前を書いた位置 | 受け付ける宣言の種類 |
+     * |---|---|
+     * | 型の式（下の行の位置と、見ない位置を除く） | model、scalar、アームを持つ union |
+     * | `scalar` の `extends` の先 | scalar |
+     * | `model` の `extends` の先 | model |
+     * | `throws` の節、効果の `throws`、`catches` の例外、例外の分類のケースの `as` の先 | 例外、名前だけの union |
+     * | `catches` の `halts` の先 | 効果 |
+     * | `effects` の節 | 効果、名前だけの union |
+     * | `reads` の節 | read、状態 |
+     * | デコレータの適用、説明のコメントの、文章のあるデコレータのタグ、名前付きデコレータの元 | デコレータ |
+     * | 名前だけの union のメンバー | 例外、効果、名前だけの union |
+     * | `read` の `reads` の先、`bind` の状態 | 状態 |
+     *
+     * - scalar は、`ambient` の scalar を含む。read と効果は、`implicit` の付いたものを含む。
+     * - 名前だけの union は、型を持つメンバー（アーム）が一つもない union。メンバーのない union も、名前だけの union。
+     * - 見ない位置（未決: #734）: 効果の戻り値、`classify` の対象と、値の分類のケース（`X as T`）、デコレータの宣言の引数の型と
+     *   付け先、状態の遷移の対象（`effects X as A -> B` の `X`）、アームと、名前だけのメンバーが混ざった union の、名前だけのメンバー。
+     * - 頭に誤りのある宣言（`Requirement.ANALYZER_REQ8`）を指す名前は、診断にしない。
+     * - 名前だけの union を受け付ける位置は、その union のメンバーの種類を、見ない（未決: #734）。
+     */
+    ANALYZER_REQ25;
   }
 
   // ---- 外に見せる値 ----
@@ -397,6 +423,8 @@ namespace hozo.analyzer {
     RES_REQ1;
     /** `Requirement.ANALYZER_REQ22` */
     RES_REQ2;
+    /** `Requirement.ANALYZER_REQ25` */
+    RES_REQ4;
   }
 
   /**
@@ -564,6 +592,10 @@ namespace hozo.analyzer {
   @prd.satisfies(Requirement.ANALYZER_REQ22)
   fn validUnambiguous(names: Names): list<ParseError on Rule.RES_REQ2>;
 
+  /** 書いた位置が受け付けない種類の宣言を指す名前を探す。位置は、その名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ25)
+  fn validAccepted(names: Names): list<ParseError on Rule.RES_REQ4>;
+
   /** 木に書いた名前を解決する */
   @prd.satisfies(Requirement.ANALYZER_REQ23)
   fn resolved(names: Names): Reference[];
@@ -605,18 +637,35 @@ namespace hozo.analyzer {
     return diagnostics;
   }
 
-  /** 名前を見分けられるかの誤りの診断 */
-  @prd.satisfies(Requirement.ANALYZER_REQ19, Requirement.ANALYZER_REQ20, Requirement.ANALYZER_REQ21, Requirement.ANALYZER_REQ22)
-  fn resolutionDiagnostics(names: Names): hozo.common.Diagnostic[] {
-    val similar = validSimilar(names);
-    val members = validMembers(names);
+  /** 名前が指す先の誤りの診断: 見つからない、名前空間でも宣言でもある、位置が受け付けない種類、の順 */
+  @prd.satisfies(Requirement.ANALYZER_REQ21, Requirement.ANALYZER_REQ22, Requirement.ANALYZER_REQ25)
+  fn targetDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val found = validFound(names);
     val unambiguous = validUnambiguous(names);
+    val accepted = validAccepted(names);
     val diagnostics: hozo.common.Diagnostic[];
-    for (val part of [similar, members, found, unambiguous]) {
+    for (val part of [found, unambiguous, accepted]) {
       for (val error of part) {
         diagnostics collect diagnostic(error);
       }
+    }
+    return diagnostics;
+  }
+
+  /** 名前を見分けられるかの誤りの診断: 似た名前、宣言の中で重なる名前、名前が指す先（配線 `targetDiagnostics`）の順 */
+  @prd.satisfies(Requirement.ANALYZER_REQ19, Requirement.ANALYZER_REQ20)
+  fn resolutionDiagnostics(names: Names): hozo.common.Diagnostic[] {
+    val similar = validSimilar(names);
+    val members = validMembers(names);
+    val targets = targetDiagnostics(names);
+    val diagnostics: hozo.common.Diagnostic[];
+    for (val part of [similar, members]) {
+      for (val error of part) {
+        diagnostics collect diagnostic(error);
+      }
+    }
+    for (val found of targets) {
+      diagnostics collect found;
     }
     return diagnostics;
   }
@@ -657,7 +706,8 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ19,
     Requirement.ANALYZER_REQ20,
     Requirement.ANALYZER_REQ21,
-    Requirement.ANALYZER_REQ22
+    Requirement.ANALYZER_REQ22,
+    Requirement.ANALYZER_REQ25
   )
   export fn parse(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): hozo.common.Diagnostic[] {
     val spec = readFiles(files);

@@ -561,10 +561,10 @@ namespace hozo.decisions.analyzer {
      * ```hozo
      * model Broken { x: ; }
      * model Order { buyer: Custmer; }
-     * scalar Price extends Order;
+     * scalar Price extends string[];
      * ```
      *
-     * - 診断は、三つ。返す順は、構文、名前、型: `x: ;` の `SYN_REQ3`、`Custmer` の `RES_REQ1`、`scalar Price extends Order` の
+     * - 診断は、三つ。返す順は、構文、名前、型: `x: ;` の `SYN_REQ3`、`Custmer` の `RES_REQ1`、`scalar Price extends string[]` の
      *   `TYPE_REQ9`。
      * - IR は、`Broken`（フィールドなし）、`Order`（`buyer` の型は `$missing:type`）、`Price` を持つ。
      *
