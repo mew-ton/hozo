@@ -545,8 +545,8 @@ pub trait Requirements {
     /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`state` のうち、最初に書いた字句から、終わりの `;` まで。説明のコメントは、入らない |
     /// | `type` | 状態の型の式（`Requirement.ANALYZER_REQ28` の表） |
     /// | `shape`、`element` | `type` から決まる（形の表） |
-    /// | `description`、`project` | 持たない |
-    /// | `decorators` | 空 |
+    /// | `project` | 持たない |
+    /// | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
     ///
     /// 形の表:
     ///
@@ -554,7 +554,7 @@ pub trait Requirements {
     /// |---|---|---|
     /// | `ArrayType` | `list` | 中の型。中の型が `OptionalType` なら、その中の型 |
     /// | `OptionalType` | `nullable` | 中の型 |
-    /// | ほかの型（代わり（`language.IRSpec.Missing`）を含む） | `single` | `type` |
+    /// | ほかの型。代わり（`language.IRSpec.Missing`）の `RefType` も、ここ | `single` | `type` |
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req40(&self, t: &mut hozo_runtime::testing::Suite);
 }
