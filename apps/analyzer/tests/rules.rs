@@ -51,6 +51,9 @@ passing! {
     res_req11 => "RES_REQ11",
     res_req2 => "RES_REQ2",
     type_req9 => "TYPE_REQ9",
+    type_req10 => "TYPE_REQ10",
+    type_req11 => "TYPE_REQ11",
+    type_req13 => "TYPE_REQ13",
 }
 
 /// 比べる組: ファイル、行、重さ、エラーコード。ファイルか位置を持たない診断は、その所が `None`。

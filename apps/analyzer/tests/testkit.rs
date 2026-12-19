@@ -518,6 +518,42 @@ impl ValidScalarBasesCases for Cases {
     }
 }
 
+impl ValidModelBasesCases for Cases {
+    /// 元の model にないフィールドの `override`: そのフィールドの名前が、TYPE_REQ10。
+    fn ok(&self) -> ValidModelBasesCase {
+        ValidModelBasesCase {
+            names: names(
+                "model B { id: string; }\nmodel D extends B { override nope: never; }\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "TYPE_REQ10", PATH)), (2, "nope"))),
+        }
+    }
+}
+
+impl ValidIndexKeysCases for Cases {
+    /// `string` でないキーの型: その型の式の最初の字句が、TYPE_REQ11。
+    fn ok(&self) -> ValidIndexKeysCase {
+        ValidIndexKeysCase {
+            names: names("model M { [k: int]: string; }\n", ""),
+            then: then(|got| assert_eq!(place(only(got, "TYPE_REQ11", PATH)), (1, "int"))),
+        }
+    }
+}
+
+impl ValidAddedFieldsCases for Cases {
+    /// 元の model にある名前のフィールド: その名前が、TYPE_REQ13。
+    fn ok(&self) -> ValidAddedFieldsCase {
+        ValidAddedFieldsCase {
+            names: names(
+                "model B { id: string; }\nmodel D extends B { id: int; }\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "TYPE_REQ13", PATH)), (2, "id"))),
+        }
+    }
+}
+
 /// 名前空間一つの、scalar の宣言の名前と `base`。
 type Bases<'a> = Vec<(&'a str, Option<&'a Type>)>;
 
@@ -625,6 +661,15 @@ impl LeafCases for Cases {
     fn valid_scalar_bases(&self) -> &dyn ValidScalarBasesCases {
         self
     }
+    fn valid_model_bases(&self) -> &dyn ValidModelBasesCases {
+        self
+    }
+    fn valid_index_keys(&self) -> &dyn ValidIndexKeysCases {
+        self
+    }
+    fn valid_added_fields(&self) -> &dyn ValidAddedFieldsCases {
+        self
+    }
     fn built(&self) -> &dyn BuiltCases {
         self
     }
@@ -671,6 +716,15 @@ impl RuleExamples for Cases {
     }
     fn type_req9(&self) -> ParseError {
         error("TYPE_REQ9")
+    }
+    fn type_req10(&self) -> ParseError {
+        error("TYPE_REQ10")
+    }
+    fn type_req11(&self) -> ParseError {
+        error("TYPE_REQ11")
+    }
+    fn type_req13(&self) -> ParseError {
+        error("TYPE_REQ13")
     }
 }
 
