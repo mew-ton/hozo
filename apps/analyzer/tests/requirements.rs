@@ -78,6 +78,10 @@ const KEY: &str = "TYPE_REQ11";
 /// 元の model にある名前のフィールドの診断のコード（`Requirement.ANALYZER_REQ33`）。
 const ADDED: &str = "TYPE_REQ13";
 
+/// `override` で変えられない型の診断のコード（`Requirement.ANALYZER_REQ37`）。
+const CHANGE: &str = "TYPE_REQ14";
+/// `override` の形の誤りの診断のコード（`Requirement.ANALYZER_REQ38`）。
+const SHAPE: &str = "TYPE_REQ15";
 /// union のメンバーの誤りの診断のコード（`Requirement.ANALYZER_REQ35`）。
 const MEMBER: &str = "UNION_REQ1";
 /// 等しいリテラルの型のアームの診断のコード（`Requirement.ANALYZER_REQ36`）。
@@ -6224,8 +6228,8 @@ impl Requirements for Analyzer {
                 assert_diagnostics("model order { Order: int; }\nfn place(Place: int);\n", &[]);
             },
         );
-        t.case("override の名前は、比べない（元にない名前は、TYPE_REQ10）", || {
-            assert_diagnostics("model A { first: int; }\nmodel B extends A {\n  second: int;\n  override Second;\n  override first;\n  override First: never;\n}\n", &[spans(INHERIT, 4, 12, 6), spans(INHERIT, 6, 12, 5)]);
+        t.case("override の名前は、比べない（元にない名前は、TYPE_REQ10。何も変えない override は、TYPE_REQ15）", || {
+            assert_diagnostics("model A { first: int; }\nmodel B extends A {\n  second: int;\n  override Second;\n  override first;\n  override First: never;\n}\n", &[spans(INHERIT, 4, 12, 6), spans(SHAPE, 5, 12, 5), spans(INHERIT, 6, 12, 5)]);
         });
         t.case("extends で継いだフィールドとは、比べない（同じ名前は、TYPE_REQ13）", || {
             assert_diagnostics("model Base { createdAt: string; }\nmodel Child extends Base {\n  created_at: string;\n}\nmodel Other extends Base {\n  createdAt: string;\n}\n", &[spans(ADDED, 6, 3, 9)]);
@@ -8831,11 +8835,11 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "元の model の `fields` にある名前の `override` は、誤りでない: 受け継いだフィールド、二度目の `override` を含む",
+            "元の model の `fields` にある名前の `override` は、TYPE_REQ10 でない: 受け継いだフィールド、二度目の `override`（TYPE_REQ15）を含む",
             || {
                 assert_diagnostics(
                     "model User { id: string; hash: string; }\nmodel Q extends User { override hash: never; extra: int; }\nmodel R extends Q { override id: never; override extra: never; override id: never; }\nmodel Admin extends User { }\n",
-                    &[],
+                    &[spans(SHAPE, 3, 73, 2)],
                 );
             },
         );
@@ -9318,6 +9322,176 @@ impl Requirements for Analyzer {
                 assert_eq!(got.len(), 1, "{got:?}");
                 assert_eq!(got[0].severity, Severity::Error);
                 assert_eq!(got[0].code, LITERAL);
+                assert!(!got[0].message.is_empty());
+            },
+        );
+    }
+    fn analyzer_req37(&self, t: &mut Suite) {
+        t.case(
+            "元の型から変えられない型: 位置は、型の式の、最初の字句",
+            || {
+                assert_diagnostics(
+                    "scalar Email extends string;\nscalar Token extends string;\nmodel Other { name: string; }\nmodel Profile { nick: string; }\nmodel Wide extends Profile { }\nunion Status { Active: Profile; Pending: Other; }\nmodel User {\n  id: string;\n  email: Email;\n  profile: Profile;\n  nick: string?;\n  tags: string[];\n  status: Status;\n  wide: Wide;\n}\nmodel D extends User {\n  override id: int;\n  override email: Token;\n  override profile: Profile?;\n  override nick: string;\n  override tags: string;\n  override status: Profile;\n  override wide: Profile;\n}\nmodel D2 extends User {\n  override id: Status;\n  override email: string;\n  override profile: Other;\n  override tags: int[];\n  override nick: Email;\n}\n",
+                    &[
+                        spans(CHANGE, 17, 16, 3),
+                        spans(CHANGE, 18, 19, 5),
+                        spans(CHANGE, 19, 21, 7),
+                        spans(CHANGE, 20, 18, 6),
+                        spans(CHANGE, 21, 18, 6),
+                        spans(CHANGE, 22, 20, 7),
+                        spans(CHANGE, 23, 18, 7),
+                        spans(CHANGE, 26, 16, 6),
+                        spans(CHANGE, 27, 19, 6),
+                        spans(CHANGE, 28, 21, 5),
+                        spans(CHANGE, 29, 18, 3),
+                        spans(CHANGE, 30, 18, 5),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "変えられる型: 変えない、広げる、差し替える（model と scalar。一つ以上辿る）、中を変える",
+            || {
+                assert_diagnostics(
+                    "decorator fn tag();\nscalar Email extends string;\nscalar WorkEmail extends Email;\nmodel Other { name: string; }\nmodel Profile { nick: string; }\nmodel Wide extends Profile { extra: string; }\nmodel Wider extends Wide { }\nunion Status { Active: Profile; Pending: Other; }\nunion IdOrEmail { Id: string; Mail: Email; }\nunion Maybe { Some: Profile?; None: Other; }\nmodel User { id: string; email: Email; profile: Profile; maybe: Profile?; list1: Profile[]; name: string; nested: Profile[]?; }\nmodel D extends User {\n  override id: IdOrEmail;\n  override profile: Status;\n  override email: WorkEmail;\n  override maybe: Wide?;\n  override list1: Wider[];\n  override name: WorkEmail;\n  override nested: Status[]?;\n}\nmodel E extends User {\n  override maybe: Maybe;\n  override list1: Status[];\n  @tag() override id: string;\n  override profile: Wide;\n}\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "フィールドを受け継がない model（インデックスの model が元、継承が循環）は、差し替えにならない",
+            || {
+                let got = parse_with(
+                    &[(PATH, "model Attrs { [k: string]: int; }\nmodel More extends Attrs { }\nmodel S extends T { }\nmodel T extends S { }\nmodel U { a: Attrs; t: T; }\nmodel D extends U {\n  override a: More;\n  override t: S;\n}\n")],
+                    &[],
+                );
+                assert_eq!(codes(&got), [INHERIT, INHERIT, INHERIT, CHANGE, CHANGE]);
+            },
+        );
+        t.case(
+            "見るのは、当てた `override` だけ: 元にない名前、二度目からの `override`、受け継がない model の `override` は、見ない",
+            || {
+                let got = parse_with(
+                    &[(PATH, "decorator fn tag();\nmodel U { a: string; }\nmodel D extends U { override nope: int; @tag() override a; override a: int; }\nmodel P { override a: int; }\n")],
+                    &[],
+                );
+                assert_eq!(codes(&got), [INHERIT, INHERIT, SHAPE]);
+            },
+        );
+        t.case(
+            "元の型か、書いた型か、見たアームの型か、辿った scalar の元が、代わりを含めば、診断にしない",
+            || {
+                let got = parse_with(
+                    &[(PATH, "model U { a: string; b: Nope; c: string; d: string; }\nscalar Z extends Gone;\nunion W { X: Nope2; Y: int; }\nmodel D extends U {\n  override a: Missing1[];\n  override b: int;\n  override c: Z;\n  override d: W;\n}\n")],
+                    &[],
+                );
+                assert_eq!(codes(&got), [MISSING, MISSING, MISSING, MISSING]);
+            },
+        );
+        t.case(
+            "語彙のファイルの model も、見る。診断の並びは、union の診断の後ろで、ファイルの順と、宣言の順。一つの model の中は、書いた順",
+            || {
+                let got = parse_with(
+                    &[(PATH, "model U { a: string; b: string; }\nunion L { X: 1; Y: 1; }\nmodel D extends U {\n  override a: int;\n  override b: int;\n}\nmodel E extends U { override a; }\n")],
+                    &[(HTTP, "namespace http { model V { v: string; } model W extends V { override v: int; } model X extends V { override v; } }\n")],
+                );
+                let found: Vec<(&str, Option<&str>, i64)> = got
+                    .iter()
+                    .map(|d| (d.code.as_str(), d.file.as_deref(), d.range.as_ref().expect("a range").start.line))
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        (LITERAL, Some(PATH), 2),
+                        (CHANGE, Some(PATH), 4),
+                        (CHANGE, Some(PATH), 5),
+                        (CHANGE, Some(HTTP), 1),
+                        (SHAPE, Some(PATH), 7),
+                        (SHAPE, Some(HTTP), 1),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "診断は、重さが error で、メッセージを持つ",
+            || {
+                let got = parse_with(
+                    &[(
+                        PATH,
+                        "model U { a: string; }\nmodel D extends U { override a: int; }\n",
+                    )],
+                    &[],
+                );
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert_eq!(got[0].severity, Severity::Error);
+                assert_eq!(got[0].code, CHANGE);
+                assert!(!got[0].message.is_empty());
+            },
+        );
+    }
+
+    fn analyzer_req38(&self, t: &mut Suite) {
+        t.case(
+            "二度書いた、なくすフィールドに足した、何も変えない: 位置は、`override` したフィールドの名前",
+            || {
+                assert_diagnostics(
+                    "decorator fn mark();\nscalar Email extends string;\nmodel User {\n  id: string;\n  email: Email;\n  name: string;\n  hash: string;\n  salt: string;\n}\nmodel D extends User {\n  override id;\n  override email: Email;\n  /** 新しい説明 */\n  override name;\n  @mark()\n  override hash: never;\n  /** もう要らない */\n  override salt: never;\n}\nmodel D2 extends User {\n  /** 説明だけ */\n  override name: string;\n  @mark() override id;\n  override id: Email;\n  override hash: never;\n  override hash: never;\n  override email: single<Email>;\n}\n",
+                    &[
+                        spans(SHAPE, 11, 12, 2),
+                        spans(SHAPE, 12, 12, 5),
+                        spans(SHAPE, 14, 12, 4),
+                        spans(SHAPE, 16, 12, 4),
+                        spans(SHAPE, 18, 12, 4),
+                        spans(SHAPE, 22, 12, 4),
+                        spans(SHAPE, 24, 12, 2),
+                        spans(SHAPE, 26, 12, 4),
+                        spans(SHAPE, 27, 12, 5),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "誤りでない形: デコレータを足す、型を変える（説明のコメントを付けてもよい）、何も付けずになくす",
+            || {
+                assert_diagnostics(
+                    "decorator fn mark();\nscalar Email extends string;\nmodel User { id: string; email: string; name: string; hash: string; }\nmodel D extends User {\n  @mark() override id;\n  /** 連絡先 */\n  override email: Email;\n  /** 表示名 */\n  @mark() override name: string;\n  override hash: never;\n}\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "見るのは、元の model の `fields` にある名前への `override` だけ",
+            || {
+                let got = parse_with(
+                    &[(PATH, "model U { a: string; }\nmodel D extends U { override nope; override nope; }\nmodel P { override a; }\nmodel C extends Gone { override a; }\n")],
+                    &[],
+                );
+                assert_eq!(codes(&got), [MISSING, INHERIT, INHERIT, INHERIT]);
+            },
+        );
+        t.case(
+            "元の型か、書いた型が、代わりを含めば、「何も変えない」には、しない。変えられない型（TYPE_REQ14）も、「何も変えない」でない",
+            || {
+                let got = parse_with(
+                    &[(PATH, "model U { a: Nope; b: string; }\nmodel D extends U { override a: Nope; override b: int; }\n")],
+                    &[],
+                );
+                assert_eq!(codes(&got), [MISSING, MISSING, CHANGE]);
+            },
+        );
+        t.case(
+            "診断は、重さが error で、メッセージを持つ",
+            || {
+                let got = parse_with(
+                    &[(
+                        PATH,
+                        "model U { a: string; }\nmodel D extends U { override a; }\n",
+                    )],
+                    &[],
+                );
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert_eq!(got[0].severity, Severity::Error);
+                assert_eq!(got[0].code, SHAPE);
                 assert!(!got[0].message.is_empty());
             },
         );
