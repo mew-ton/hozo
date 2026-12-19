@@ -2,18 +2,36 @@
 
 /** 記述の場（業務フロー図のボード配置。UI 上の図形配置操作） */
 namespace hozo.ide.authoring.businessflow.board {
+  /** 業務フローを新しく作ってボードに置く */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn addFlow(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.businessflow.Flow;
 
+  /** 作成済みの業務フローをこのボードにも配置する（複数ボードへの配置を許す） */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn placeFlow(board: hozo.ide.authoring.board.Board, flow: hozo.ide.authoring.businessflow.Flow);
+
+  /** あるボード上の業務フローの配置を、別のボードへ移す */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn moveFlow(
     flow: hozo.ide.authoring.businessflow.Flow,
+    from: hozo.ide.authoring.board.Board,
     destination: hozo.ide.authoring.board.Board
   );
 
-  /** どのボードにも属さない設計（`@prd.business.flow` の op）を、業務フロー図としてボードに描く */
+  /** 指定したボードから業務フローの配置だけを外す（他ボードの配置と設計の正本は残る） */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn removeFlowFromBoard(board: hozo.ide.authoring.board.Board, flow: hozo.ide.authoring.businessflow.Flow);
+
+  /** 業務フローが配置されているボードの一覧を参照する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn boardsOfFlow(flow: hozo.ide.authoring.businessflow.Flow): hozo.ide.authoring.board.Board[];
+
+  /** どのボードにも配置されていない設計（`@prd.business.flow` の op）を、業務フロー図としてボードに描く */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn drawFromDesign(
@@ -58,10 +76,10 @@ namespace hozo.ide.authoring.businessflow {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn editFlowDescription(flow: Flow, description: string): Flow;
 
-  /** 作図の情報は消える。図が表していたフローの設計も消すかは、選ぶ */
+  /** 業務フローの正本を削除し、すべてのボード上の配置も消す */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn removeFlow(flow: Flow, withDesign: boolean);
+  export fn removeFlow(flow: Flow);
 
   /** フローにユースケースの呼び出し手順を足す */
   @prd.usecase.of(hozo.ide.Actor.Designer)

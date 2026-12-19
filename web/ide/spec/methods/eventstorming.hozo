@@ -2,15 +2,36 @@
 
 /** 記述の場（イベントストーミングのボード配置。UI 上の図形配置操作） */
 namespace hozo.ide.authoring.eventstorming.board {
+  /** 起きたことを新しく作ってボードに置く */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn addEvent(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.eventstorming.Event;
 
+  /** 作成済みの起きたことをこのボードにも配置する（複数ボードへの配置を許す） */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn moveEvent(event: hozo.ide.authoring.eventstorming.Event, destination: hozo.ide.authoring.board.Board);
+  export fn placeEvent(board: hozo.ide.authoring.board.Board, event: hozo.ide.authoring.eventstorming.Event);
 
-  /** どのボードにも属さない設計（起きたことにあたる、分類のケース）を、起きたこととして、ボードに描く */
+  /** あるボード上の起きたことの配置を、別のボードへ移す */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn moveEvent(
+    event: hozo.ide.authoring.eventstorming.Event,
+    from: hozo.ide.authoring.board.Board,
+    destination: hozo.ide.authoring.board.Board
+  );
+
+  /** 指定したボードから起きたことの配置だけを外す（他ボードの配置と設計の正本は残る） */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn removeEventFromBoard(board: hozo.ide.authoring.board.Board, event: hozo.ide.authoring.eventstorming.Event);
+
+  /** 起きたことが配置されているボードの一覧を参照する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn boardsOfEvent(event: hozo.ide.authoring.eventstorming.Event): hozo.ide.authoring.board.Board[];
+
+  /** どのボードにも配置されていない設計（起きたことにあたる、分類のケース）を、起きたこととして、ボードに描く */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn drawFromDesign(
@@ -41,10 +62,10 @@ namespace hozo.ide.authoring.eventstorming {
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn editEventDescription(event: Event, description: string): Event;
 
-  /** 作図の情報は消える。図が表していた設計も消すかは、選ぶ */
+  /** 起きたことの正本を削除し、すべてのボード上の配置も消す */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2)
-  export fn removeEvent(event: Event, withDesign: boolean);
+  export fn removeEvent(event: Event);
 
   /** 起きたことが運ぶ値の型を選ぶ */
   @prd.usecase.of(hozo.ide.Actor.Designer)

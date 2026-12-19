@@ -2,19 +2,36 @@
 
 /** 記述の場（状態遷移図のボード配置。UI 上の図形配置操作） */
 namespace hozo.ide.authoring.statetable.board {
-  /** 状態を持つもの（型か、置き場の状態）は、決めずに作れる（決定 DESIGN_ADR34） */
+  /** 状態を持つもの（型か、置き場の状態）は、決めずに新しく作ってボードに置ける（決定 DESIGN_ADR34） */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR4, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn addStateMachine(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.statetable.StateMachine;
 
+  /** 作成済みの状態遷移図をこのボードにも配置する（複数ボードへの配置を許す） */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn placeStateMachine(board: hozo.ide.authoring.board.Board, machine: hozo.ide.authoring.statetable.StateMachine);
+
+  /** あるボード上の状態遷移図の配置を、別のボードへ移す */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn moveStateMachine(
     machine: hozo.ide.authoring.statetable.StateMachine,
+    from: hozo.ide.authoring.board.Board,
     destination: hozo.ide.authoring.board.Board
   );
 
-  /** どのボードにも属さない設計（状態の分類）を、状態遷移図として、ボードに描く */
+  /** 指定したボードから状態遷移図の配置だけを外す（他ボードの配置と設計の正本は残る） */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn removeStateMachineFromBoard(board: hozo.ide.authoring.board.Board, machine: hozo.ide.authoring.statetable.StateMachine);
+
+  /** 状態遷移図が配置されているボードの一覧を参照する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn boardsOfStateMachine(machine: hozo.ide.authoring.statetable.StateMachine): hozo.ide.authoring.board.Board[];
+
+  /** どのボードにも配置されていない設計（状態の分類）を、状態遷移図として、ボードに描く */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR4, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn drawFromDesign(
@@ -55,10 +72,10 @@ namespace hozo.ide.authoring.statetable {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR4, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn setTarget(machine: StateMachine, target: hozo.ide.authoring.DesignElement): StateMachine;
 
-  /** 作図の情報は消える。図が表していた設計も消すかは、選ぶ */
+  /** 状態遷移（分類と遷移）の正本を削除し、すべてのボード上の配置も消す */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn removeStateMachine(machine: StateMachine, withDesign: boolean);
+  export fn removeStateMachine(machine: StateMachine);
 
   @prd.usecase.of(hozo.ide.Actor.Designer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR4, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
