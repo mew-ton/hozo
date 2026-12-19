@@ -92,8 +92,7 @@ impl Impl {
     }
 
     /// name_diagnostics は名前の誤りの診断: 名前を持てるか、名前を見分けられるかの順
-    pub(crate) fn name_diagnostics(&self, spec: &Wired, vocabulary: &Wired) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        let names: Names = self.indexed(&spec, &vocabulary)?;
+    pub(crate) fn name_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let ownership: Vec<hozo_common::generated::Diagnostic> = self.ownership_diagnostics(&names)?;
         let resolution: Vec<hozo_common::generated::Diagnostic> = self.resolution_diagnostics(&names)?;
         let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
@@ -105,8 +104,31 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、構文の誤り（配線 `syntaxDiagnostics`）、
-    /// 名前の誤り（配線 `nameDiagnostics`）。
+    /// type_diagnostics は型の誤りの診断
+    pub(crate) fn type_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let bases: Vec<ParseError> = self.valid_scalar_bases(&names)?;
+        let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for error in bases.iter() {
+            diagnostics.push(self.diagnostic(&error)?);
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
+    }
+
+    /// all_diagnostics は見つけた誤りの診断: 構文の誤り（配線 `syntaxDiagnostics`）、名前の誤り（配線 `nameDiagnostics`）、型の誤り（配線 `typeDiagnostics`）の順
+    pub(crate) fn all_diagnostics(&self, spec: &Wired, vocabulary: &Wired, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let syntax: Vec<hozo_common::generated::Diagnostic> = self.syntax_diagnostics(&spec, &vocabulary)?;
+        let named: Vec<hozo_common::generated::Diagnostic> = self.name_diagnostics(&names)?;
+        let typed: Vec<hozo_common::generated::Diagnostic> = self.type_diagnostics(&names)?;
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&syntax), <Vec<hozo_common::generated::Diagnostic>>::clone(&named), <Vec<hozo_common::generated::Diagnostic>>::clone(&typed)].iter() {
+            for mistake in part.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、配線 `allDiagnostics`。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
@@ -114,15 +136,25 @@ impl Impl {
     pub fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let spec: Wired = self.read_files(&files)?;
         let supplied: Wired = self.read_files(&vocabulary)?;
-        let syntax: Vec<hozo_common::generated::Diagnostic> = self.syntax_diagnostics(&spec, &supplied)?;
-        let names: Vec<hozo_common::generated::Diagnostic> = self.name_diagnostics(&spec, &supplied)?;
-        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&syntax), <Vec<hozo_common::generated::Diagnostic>>::clone(&names)].iter() {
-            for mistake in part.iter() {
-                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
-            }
-        }
-        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+        let names: Names = self.indexed(&spec, &supplied)?;
+        return self.all_diagnostics(&spec, &supplied, &names);
+    }
+
+    /// analyze は仕様のファイルと、語彙のファイルを解析し、IR と、見つけた誤りの診断を返す。
+    ///
+    /// 引数:
+    ///   - files: 仕様のファイル
+    ///   - vocabulary: 語彙のファイル。`SourceFile.path` は、診断と、IR の位置に書くパス（`hozo:plugin/…`）
+    pub fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Analysis, hozo_runtime::Error> {
+        let spec: Wired = self.read_files(&files)?;
+        let supplied: Wired = self.read_files(&vocabulary)?;
+        let names: Names = self.indexed(&spec, &supplied)?;
+        let program: hozo_ir::generated::Program = self.built(&names)?;
+        let diagnostics: Vec<hozo_common::generated::Diagnostic> = self.all_diagnostics(&spec, &supplied, &names)?;
+        return Ok(Analysis {
+            program: <hozo_ir::generated::Program>::clone(&program),
+            diagnostics: <Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics),
+        });
     }
 
     /// references は仕様のファイルと、語彙のファイルの、木に書いた名前が指す宣言を返す。誤りの診断は、返さない（op `parse` が返す）。

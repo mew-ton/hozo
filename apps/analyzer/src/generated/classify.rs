@@ -29,6 +29,8 @@ pub enum Rule {
     ResReq2,
     /// `Requirement.ANALYZER_REQ25`
     ResReq4,
+    /// `Requirement.ANALYZER_REQ29`
+    TypeReq9,
 }
 
 impl Rule {
@@ -46,6 +48,7 @@ impl Rule {
             Rule::ResReq1 => "RES_REQ1",
             Rule::ResReq2 => "RES_REQ2",
             Rule::ResReq4 => "RES_REQ4",
+            Rule::TypeReq9 => "TYPE_REQ9",
         }
     }
 }
@@ -98,6 +101,10 @@ pub trait RuleCases {
     fn res_req4(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.RES_REQ4"))
     }
+    /// type_req9 はケース TYPE_REQ9 の述語。
+    fn type_req9(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.TYPE_REQ9"))
+    }
 }
 
 /// classify_rule は v を hozo.analyzer.Rule で分類する。すべての述語を呼び、真になった数を数える。
@@ -116,6 +123,7 @@ pub fn classify_rule(c: &dyn RuleCases, v: &ParseError) -> Result<Rule, hozo_run
             ("RES_REQ1", Rule::ResReq1, c.res_req1(v)),
             ("RES_REQ2", Rule::ResReq2, c.res_req2(v)),
             ("RES_REQ4", Rule::ResReq4, c.res_req4(v)),
+            ("TYPE_REQ9", Rule::TypeReq9, c.type_req9(v)),
         ],
     )
 }

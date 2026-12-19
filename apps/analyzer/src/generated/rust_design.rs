@@ -282,6 +282,66 @@ pub trait Requirements {
     /// - 名前だけの union を受け付ける位置は、その union のメンバーの種類を、見ない（未決: #734）。
     /// 指している設計: hozo.analyzer.validAccepted、hozo.analyzer.targetDiagnostics、hozo.analyzer.parse
     fn analyzer_req25(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req26 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ26: op `analyze` は、仕様に誤りがあっても、IR（`language.ir.Program`）と、診断を返す（決定 ANALYZER_ADR19）。診断は、op
+    /// `parse` が返すものと同じ（決定 ANALYZER_ADR20）。
+    /// 指している設計: hozo.analyzer.analyze
+    fn analyzer_req26(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req27 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ27: IR の全体（`language.ir.Program`）は、次のとおりに組む。
+    ///
+    /// - `version` は、IR の今の版（`"0.40"`）。
+    /// - `namespaces` の先頭は、グローバル（`name` が空）。宣言がなくても、ある。
+    /// - その後ろは、名前空間のブロックに書いた名前の名前空間。並びは、ブロックを、仕様のファイル、語彙のファイルの順に、
+    ///   ファイルの中では書いた順（外側のブロックが先）に見て、名前の、前からの要素の並び（`a.b` なら `a`、`a.b`）が、
+    ///   最初に現れた順。ブロックに書いていない名前（`namespace a.b { }` だけがあるときの `a`）は、入らない。同じ名前の
+    ///   ブロックは、一つの名前空間になる。
+    /// - 頭に誤りのある名前空間（`Requirement.ANALYZER_REQ4`）は、入らない。
+    /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar の宣言。並びは、op `trees` と
+    ///   同じ順を、仕様のファイル、語彙のファイルの順に続けたもの。
+    /// - 名前空間の `description` は、持たない。`binds`、`projects`、`vocabularyOwners` は、空。
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req27(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req28 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ28: scalar の宣言は、IR の `language.ir.Scalar` 一つになる。
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `name` | 名前空間の名前と、宣言の名前を `.` でつないだ名前。ファイルの直下の宣言は、宣言の名前 |
+    /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか `export` か頭の語から、終わりの `;` まで。説明のコメントは、入らない |
+    /// | `exported` | `export` を書いたか |
+    /// | `ambient` | `ambient scalar` なら、真。ほかは、持たない |
+    /// | `base` | `extends` の先の型の式（下の表）。`extends` を書かなければ、持たない |
+    /// | `description`、`project` | 持たない |
+    /// | `decorators` | 空 |
+    ///
+    /// 型の式は、`language.ir.Type` に、次のとおりに写す。
+    ///
+    /// | 型の式 | IR の型 |
+    /// |---|---|
+    /// | 核の型の名前 | `CoreType` |
+    /// | 宣言を指す名前 | `RefType`。`target` は、指す宣言の、`name` と同じ作りの名前 |
+    /// | 指す宣言が一つに決まらない名前（`RES_REQ1`、`RES_REQ2`、`RES_REQ4` の診断のある名前と、名前空間を指す名前、宣言の先を辿る名前） | `RefType`。`target` は、代わり（`language.IRSpec.Missing`）: `extends` の先に名前だけを書いたものは `$missing:scalar`、ほかは `$missing:type` |
+    /// | リテラル | `LiteralType` |
+    /// | `T[]`、`list<T>` | `ArrayType` |
+    /// | `T?`、`nullable<T>` | `OptionalType`。`T` が `OptionalType` なら、重ねない |
+    /// | `single<T>` | `T` を写したもの |
+    ///
+    /// - 頭に誤りのある宣言を指す名前（`Requirement.ANALYZER_REQ25`）は、`RES_REQ4` の診断がなくても、代わりに写す。
+    /// - `on` の付いた型の式は、`on` の前の型の式を写す（絞り込みは、未決: #734）。
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req28(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req29 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ29: scalar の `extends` の先が、次のどれかなら、診断にする: 重さは error、コードは `TYPE_REQ9`、位置は、`extends` の先の型の式。
+    ///
+    /// | 宣言 | 誤りになる `extends` の先 |
+    /// |---|---|
+    /// | `ambient` でない scalar | 名前だけでない型の式（リテラル、`[]`、`?`、形）、`ambient` の scalar |
+    /// | `ambient` の scalar | 名前だけでない型の式、核の型、`ambient` でない scalar |
+    /// | どちらも | 継承が循環する scalar |
+    ///
+    /// - 継承の循環は、宣言を、IR の並び（`Requirement.ANALYZER_REQ27`）の順に見て、まだ辿っていない scalar から、`extends` の先を
+    ///   辿って探す。辿っている途中の scalar に戻る `extends` を書いた宣言が、診断になる。循環一つにつき、診断は、一つ。
+    /// - 代わり（`Requirement.ANALYZER_REQ28`）に写る `extends` の先は、診断にしない。
+    /// - 誤りのある `extends` の先も、`Requirement.ANALYZER_REQ28` のとおり、IR に写る。
+    /// 指している設計: hozo.analyzer.validScalarBases、hozo.analyzer.typeDiagnostics、hozo.analyzer.parse
+    fn analyzer_req29(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -381,6 +441,26 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ25", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req25(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ26", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req26(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ27", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req27(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ28", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req28(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ29", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req29(&mut t);
         t.finish();
     });
     s.finish();

@@ -25,6 +25,8 @@ pub struct LeavesFake {
     pub valid_unambiguous: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_accepted: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub resolved: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::Reference>>,
+    pub valid_scalar_bases: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub built: hozo_runtime::testing::Fake<(crate::generated::Names,), hozo_ir::generated::Program>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -108,6 +110,14 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn resolved(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::Reference>, hozo_runtime::Error> {
         self.fake.resolved.call("LeavesFake.resolved", (<crate::generated::Names>::clone(names),), Some(&|| self.real.resolved(names)))
+    }
+
+    fn valid_scalar_bases(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_scalar_bases.call("LeavesFake.valid_scalar_bases", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_scalar_bases(names)))
+    }
+
+    fn built(&self, names: &crate::generated::Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {
+        self.fake.built.call("LeavesFake.built", (<crate::generated::Names>::clone(names),), Some(&|| self.real.built(names)))
     }
 }
 
