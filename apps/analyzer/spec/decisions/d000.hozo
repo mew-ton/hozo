@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR18）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR19）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.analyzer {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR18 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR19 */
   export classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -547,5 +547,37 @@ namespace hozo.decisions.analyzer {
      */
     @adr.rejected
     ANALYZER_ADR18;
+
+    /**
+     * IR 生成は、誤りのある仕様からも、IR（`language.ir.Program`）を組む。仕様の全体を、打ち切ることは、しない。
+     *
+     * | 誤り | IR にするとき |
+     * |---|---|
+     * | 構文の誤り | 誤りのある単位（要求 ANALYZER_REQ4）だけを、読み飛ばす。ほかの単位は、IR になる |
+     * | 指す宣言が一つに決まらない参照 | 参照を、代わり（決定 LANG_ADR507）に置き換える。参照を書いた要素は、IR になる |
+     * | 構文の誤りで IR に入らなかった宣言を指す参照 | 同じく、代わりに置き換える |
+     * | 型の誤り | そのまま、IR になる |
+     *
+     * ```hozo
+     * model Broken { x: ; }
+     * model Order { buyer: Custmer; }
+     * scalar Price extends Order;
+     * ```
+     *
+     * - 診断は、三つ。返す順は、構文、名前、型: `x: ;` の `SYN_REQ3`、`Custmer` の `RES_REQ1`、`scalar Price extends Order` の
+     *   `TYPE_REQ9`。
+     * - IR は、`Broken`（フィールドなし）、`Order`（`buyer` の型は `$missing:type`）、`Price` を持つ。
+     *
+     * 本体の要素が欠けた宣言（例の `Broken`）に触れる検査が出す診断の扱いは、未決: #734。
+     *
+     * @adr.context IR を受け取るリンター（決定 LINT_ADR1）に、誤りのある仕様の IR を渡すかを、決める必要があった。構文として
+     *   正しいかと、参照として正しいかは、別のこと: 構文の誤りは、その部分を読めないが、参照の誤りは、読めたうえで、指す先がない。
+     * @adr.consequence 構文、名前、型、リンターの診断が、一度に見える。リンターは、代わりを含む IR を読む。
+     * @adr.alternative 通らなかった最初の段で、仕様の全体を打ち切る（決定 ANALYZER_ADR18）: 一つの誤りで、ほかの所の診断が、
+     *   すべて見えなくなる
+     * @adr.alternative 名前か型の誤りがあれば、IR を組まない: リンターの診断が、名前と型の誤りを直すまで、見えない
+     */
+    @adr.proposed
+    ANALYZER_ADR19;
   }
 }

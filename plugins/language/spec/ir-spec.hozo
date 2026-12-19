@@ -80,5 +80,35 @@ namespace hozo.language {
     @spec.follows(PluginProtocol.Versioning)
     @adr.decided(hozo.decisions.language.Decision000.LANG_ADR63)
     Versioning;
+
+    /**
+     * 代わり: 指す宣言が一つに決まらない参照（見つからない、二つ以上に当たる、その位置が受けない種類の宣言を指す）に、IR が当てる、
+     * 決め打ちの名前。
+     *
+     * | FQN の位置が持つ宣言の種類 | 代わり | 中身 |
+     * |---|---|---|
+     * | 型（`RefType.target`） | `$missing:type` | どの型にも渡せ、どの型からも受ける型。フィールドや要素を辿った先の型も、`$missing:type` |
+     * | `model` の `extends` の先 | `$missing:model` | どの名前のフィールドも持つ model。フィールドの型は `$missing:type` |
+     * | `scalar` の `extends` の先 | `$missing:scalar` | 元が `$missing:type` の scalar |
+     * | 呼び出しと、`calls`、`implicit calls` の相手 | `$missing:fn` | 引数を幾つでも受け、`$missing:type` を返す op。読む状態、効果、例外は、何でもありうる |
+     * | `reads` の節の read か状態 | `$missing:read` | 引数を幾つでも受け、`$missing:type` を返す read。読む状態は `$missing:state` |
+     * | `effects` の節の効果 | `$missing:effect` | 引数を幾つでも受ける効果。書く状態は `$missing:state` |
+     * | デコレータの適用と、名前付きデコレータの元 | `$missing:decorator` | 引数を幾つでも受け、どの宣言にも、重ねて付くデコレータ。運ぶ読む状態、効果、例外は、何でもありうる |
+     * | 状態 | `$missing:state` | 型が `$missing:type` で、どの形の操作も受ける状態 |
+     * | 分類 | `$missing:classify` | 対象が `$missing:type` で、どの名前もケースの分類。`match` は、書いたアームで、網羅になる |
+     * | 例外 | `$missing:exception` | 引数を幾つでも受ける例外。形は `$missing:model` |
+     *
+     * @spec.rule 代わりは、宣言の FQN を書く位置に、その FQN の代わりに書く
+     * @spec.rule 当てる代わりは、その位置が持つ宣言の種類で決まる。参照に書いた名前には、よらない
+     * @spec.rule 代わりは、`Namespace.decls` に宣言を持たない。中身は、この表で決まる
+     * @spec.rule 代わりの綴りは `$missing:` で始まり、宣言の FQN と重ならない: 仕様に書ける名前は、`$` と `:` を含まない
+     * @spec.rule 参照を書いた要素（フィールド、文、デコレータの適用、節、宣言）は、IR に残す。代わりに置き換えるのは、参照だけ
+     * @spec.rule 代わりを含む IR は、プラグインに渡さない
+     * @spec.rule 二つ以上の種類の宣言を持つ位置（式の中の名前、デコレータの引数、union の名前だけのメンバー、遷移の対象、説明の
+     *   `@see`）に当てる代わりと、代わりの「何でもありうる」と「幾つでも受ける引数」を、計算した結果（`Signature`）と、引数の
+     *   対応付け（`CallArg.param`）に書く形は、未決: #736
+     */
+    @adr.decided(hozo.decisions.language.Decision500.LANG_ADR507)
+    Missing;
   }
 }
