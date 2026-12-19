@@ -16,11 +16,11 @@ import (
 	"github.com/mew-ton/hozo/main/internal/vocab/vocabtest"
 )
 
-// このファイルは CONTRIBUTING.md「規則ごとのテスト」をリポジトリの段で行う。
+// このファイルは CONTRIBUTING.md「テストの種類とルール」をリポジトリの段で行う。
 //
 // apps/lint/tests/rules/<エラーコード>/ に、その規則が通る例 ok_* と落ちる例 ng_* を置く。例は一つの .hozo（ok_1.hozo）か、
 // 複数のファイルが要るときはディレクトリ（ng_2/ の中に .hozo と、あれば hozo.toml）。例ごとに一時ディレクトリに
-// プロジェクトを組み、そこで hozoc の実行ファイルを `hozoc build --no-emit --format json` で走らせ（CONTRIBUTING.md「走らせる hozoc」）、
+// プロジェクトを組み、そこで hozoc の実行ファイルを `hozoc build --no-emit --format json` で走らせ、
 // 診断の集合を「ファイル、行、重さ、エラーコード」の組で注釈と比べる。期待にない診断、出なかった期待はどちらも失敗。
 // ok の例は注釈を持たず、診断が一つも出ないこと（その規則の診断だけでなく、ほかの診断も失敗）。
 //
@@ -43,7 +43,7 @@ import (
 // 残しておくため。中身は理由と TODO(bug)）。ディレクトリの名前は <エラーコード> か <エラーコード>.<補足>（DOC_REQ1.external）で、
 // 補足は同じ規則の例を分けて skip できるようにするためのもの。
 
-const rulesDir = "../../apps/lint/tests/rules"
+var rulesDir = filepath.Join(repoRoot, "apps", "lint", "tests", "rules")
 
 // annotRE は `// ERROR: A, B` / `// WARN: A` / `// ERROR(-1): A`（相対の行）/ `// ERROR(hozo:plugin/vocplug2/v.hozo:2): A`
 // （別のファイルの行。注釈を書けない語彙のファイルに出る診断のため）。hozo.toml では `#` で始める。
@@ -306,7 +306,7 @@ func ruleID(dirName string) string {
 	return dirName
 }
 
-// grammarClosed は「文法で閉じる」規則。例は構文エラー（SYN_REQ3）で確かめる（CONTRIBUTING.md「規則ごとのテスト」）。
+// grammarClosed は「文法で閉じる」規則。例は構文エラー（SYN_REQ3）で確かめる（CONTRIBUTING.md「テストの種類とルール」）。
 var grammarClosed = map[string]bool{
 	"SYN_REQ1": true, "SYN_REQ2": true, "DEC_REQ2": true, "DEC_REQ3": true, "DEC_REQ8": true,
 	"WIRE_REQ1": true, "WIRE_REQ5": true, "MATCH_REQ1": true, "MATCH_REQ3": true,
@@ -371,7 +371,7 @@ func runSample(t *testing.T, h *hozocCommand, s *sample, ok bool, code string) b
 	return seen
 }
 
-// TestRules は apps/lint/tests/rules/<エラーコード>/ の各例を、コマンドごとに（CONTRIBUTING.md「走らせる hozoc」）、hozoc の実行ファイルに通して注釈と比べる。
+// TestRules は apps/lint/tests/rules/<エラーコード>/ の各例を、コマンドごとに、hozoc の実行ファイルに通して注釈と比べる。
 func TestRules(t *testing.T) {
 	entries, err := os.ReadDir(rulesDir)
 	if err != nil {
@@ -438,7 +438,7 @@ func TestRules(t *testing.T) {
 }
 
 // notTestable は .hozo と hozo.toml だけでは起こせない、または診断を持たない規則と、その理由。
-// CONTRIBUTING.md「規則ごとのテスト」の「文法で閉じている規則（— のもの）は … SYN_REQ3 で確かめる」に従い、
+// CONTRIBUTING.md「テストの種類とルール」の「文法で閉じている規則（— のもの）は … SYN_REQ3 で確かめる」に従い、
 // 文法で閉じる規則はここに入れず、SYN_REQ3 の例を置く。
 var notTestable = map[string]string{
 	"PAGE_REQ1":   "hozoc は検査しない。語彙 browser.page のプラグインの受け持ち（main/spec/check.hozo「語彙に固有の規則」）。診断なし",
@@ -455,7 +455,7 @@ var notTestable = map[string]string{
 	"CFG_REQ1":    "書き出すファイルの衝突は emit でしか起きない（.hozo と hozo.toml だけでは出ない。internal/app のテスト）",
 }
 
-// ruleClass は、言語と設定の規則の分類（main/spec/diagnostics/rule.hozo の hozo.diagnostics.Rule）。CONTRIBUTING.md「規則ごとのテスト」の対象。
+// ruleClass は、言語と設定の規則の分類（main/spec/diagnostics/rule.hozo の hozo.diagnostics.Rule）。CONTRIBUTING.md「テストの種類とルール」の対象。
 const ruleClass = "Rule"
 
 // specRuleIDs は、仕様の分類 Rule の、要求のケースの名前（エラーコード）を集める: live は、なくした要求（印 prd.retired を付けたケース）を

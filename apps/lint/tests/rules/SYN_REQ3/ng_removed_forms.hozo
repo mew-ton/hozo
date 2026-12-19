@@ -53,7 +53,7 @@ namespace removedWiring {
 }
 
 // デコレータの宣言の classify … case と、引数の種類の、分類そのもの（main/spec/grammar.hozo「decorator の宣言」）。
-// 付ける先の、分類そのもの（for classify）は、書ける（tests/rules/DEC_REQ1/ok_declarations.hozo）
+// 付ける先の、分類そのもの（for classify）は、書ける（apps/lint/tests/rules/DEC_REQ1/ok_declarations.hozo）
 namespace removedCaseKind {
   decorator a for classify case;                     // ERROR: SYN_REQ3
   decorator b for classify of never case;            // ERROR: SYN_REQ3
