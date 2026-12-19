@@ -229,5 +229,20 @@ namespace hozo.decisions.web_ide {
     @adr.amends(Decision000.WEBIDE_ADR5)
     @adr.accepted
     WEBIDE_ADR14;
+
+    /**
+     * 画面とその遷移の設計は、Web（URL ルート）に限定しないプラットフォーム非依存の独立手法「UI フロー（`methods/ui-flow.hozo`、`hozo.ide.authoring.ui_flow` / `hozo.ide.review.ui_flow`）」として定義する。設計者からは「画面・表示状態・画面上の操作・ダイアログ・外部画面・遷移・戻り遷移・例外時フォールバック」として扱いつつ、内部的にはナビゲーション状態・画面 `union` アーム・操作 `fn` による状態モデリングとして Hozo 仕様へ写像する。
+     *
+     * - **プラットフォーム非依存の汎用モデル**: Web アプリ（URL）・モバイルネイティブアプリ（Flutter / iOS / Android）・デスクトップ／ウィンドウアプリ・インストーラー等、画面と遷移を持つ UI 全般に共通する語彙（`Screen` / `ViewState` / `Interaction` / `Dialog` / `ExternalScreen` / `Transition` / `ExternalReturn` / `Fallback`）を扱う。URL パス・クエリ・`localStorage` 等のプラットフォーム固有属性は語彙カスタム設定（決定 WEBIDE_ADR14）へ委ねる。
+     * - **外部画面への離脱とコールバック戻り遷移**: OAuth 認証（例: Google アカウントでのログイン・登録）や決済業者のカード入力・3D セキュア確認画面のように自社外へ一時離脱するフローは、`ExternalScreen`（C4 の `ExternalSystem` と連動）への遷移と、結果別（成功・新規／既存・キャンセル・失敗等）に自社画面へ戻る `ExternalReturn` として表現し、戻り遷移漏れ（`findExternalScreensWithoutReturn`）をレビューで検出する。
+     * - **ユースケース・業務フロー（E2E）・UI デザインとの連動**: 画面上の操作（`Interaction`：描画・入力・Submit 等）は UML ユースケース図の `Usecase` および Hozo ワイヤリング図の `Function` と紐づけ、レビューの場で業務フローから E2E テスト用の画面操作経路を逆算（`traceBusinessFlow`）できる。また各表示状態へ外部 UI デザイン参照（`UiDesignRef`）を紐づけ、空状態やエラー画面のデザイン漏れ（`findStatesWithoutDesignRef`）も検出できる。
+     *
+     * @adr.context 設計者は「画面」を状態機械とは認識せず画面と操作・遷移として考える一方、内部構造としては URL やナビゲーション状態・画面表示状態 `union` を遷移させる一種の状態モデリングである。また実プロダクトでは自社画面だけでなく OAuth 認証や決済・3D セキュア確認など外部画面への離脱とコールバック戻りが頻出する。画面別の操作をユースケース・業務フロー（E2E テスト）および UI デザインと結びつけて管理する需要は Web に限らず多くの UI アプリに共通する。
+     * @adr.consequence 状態遷移表（`statetable`）と責務を混ぜずに、自社画面・外部画面（OAuth／決済等）・表示状態・ユーザー操作（ユースケース）・ダイアログ／フォールバックを 1 枚の UI フローとして設計でき、業務フローからの E2E 導線検証と UI デザインフォローまで一貫して繋げられる。
+     * @adr.alternative UI フローを Web 専用の「Web ページ遷移図（`@browser.page.*` 直結）」として作る: ネイティブアプリやデスクトップ／ウィンドウアプリ・インストーラーへ流用できず、技術固有の境界が混ざる
+     * @adr.alternative 独立した UI フロー手法を作らず状態遷移表＋Hozo タイプモデリング図＋`vocabulary.hozo` のみで表現する: 画面×表示状態アーム×ユースケース操作×外部画面離脱／戻り×ダイアログ／フォールバックの全体像を設計・E2E 逆算する専用ビューが欠ける
+     */
+    @adr.accepted
+    WEBIDE_ADR15;
   }
 }
