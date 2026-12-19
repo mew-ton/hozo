@@ -21,7 +21,7 @@ use hozo_analyzer::generated::{
     Token, Tree, Wired, WiredCalls,
 };
 use hozo_analyzer::{ops, Analyzer};
-use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
+use hozo_common::generated::{Position, Range, SourceFile};
 use hozo_runtime::Error;
 
 /// 渡すファイルのパス。
@@ -590,27 +590,6 @@ impl RuleExamples for Cases {
     fn res_req2(&self) -> ParseError {
         error("RES_REQ2")
     }
-}
-
-impl StageExamples for Cases {
-    fn passed(&self) -> Vec<Diagnostic> {
-        Vec::new()
-    }
-    fn rejected(&self) -> Vec<Diagnostic> {
-        vec![Diagnostic {
-            severity: Severity::Error,
-            code: "SYN_REQ3".to_string(),
-            message: String::new(),
-            file: None,
-            range: None,
-        }]
-    }
-}
-
-/// 分類 `Stage`: 診断のない段は通り、診断のある段は通らない。
-#[test]
-fn stages() {
-    run_stage(&Analyzer, &Cases);
 }
 
 /// 分類 `Rule`: 誤りは、コードと同じ名前のケースだけに当たる。

@@ -545,8 +545,7 @@ namespace hozo.decisions.analyzer {
      * @adr.alternative 診断だけを打ち切り、参照は、構文の誤りがあっても、読めた所から返す: 名前の段に、誤りのある宣言を、指す先に
      *   するか、そこに書いた名前を解決するかの決まりが、残る
      */
-    @adr.amends(Decision000.ANALYZER_ADR4, Decision000.ANALYZER_ADR11, Decision000.ANALYZER_ADR13, Decision000.ANALYZER_ADR16)
-    @adr.proposed
+    @adr.rejected
     ANALYZER_ADR18;
   }
 }
