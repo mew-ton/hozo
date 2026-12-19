@@ -132,7 +132,7 @@ namespace hozo.decisions.web_ide {
      * @adr.alternative MySQL の物理型など個別製品・実装固有の概念までそのまま作図で編集できるようにする: 実装プラグインが増えるたびに作図側の責務が際限なく膨らみ、設計の境界が崩れる
      * @adr.alternative 特定の技術領域に関する設計手法（ER 図など）もすべて設計作図から除外する: 一般的設計手法で扱う設計語彙まで作図で表現できなくなる
      */
-    @adr.proposed
+    @adr.accepted
     WEBIDE_ADR9;
 
     /**
