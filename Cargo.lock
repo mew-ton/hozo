@@ -67,6 +67,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "hozo-lint"
+version = "0.0.0"
+dependencies = [
+ "hozo-common",
+ "hozo-ir",
+ "hozo-runtime",
+ "serde",
+]
+
+[[package]]
 name = "hozo-runtime"
 version = "0.0.0"
 dependencies = [
