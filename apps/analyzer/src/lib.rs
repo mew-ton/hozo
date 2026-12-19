@@ -21,6 +21,7 @@ pub mod ambient {
 
 mod built;
 mod cursor;
+mod finite;
 mod grammar;
 mod headed;
 mod lexeme;
@@ -164,6 +165,10 @@ impl generated::Leaves for Analyzer {
         Ok(models::valid_override_shapes(names))
     }
 
+    fn valid_finite_decls(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(finite::valid_finite_decls(names))
+    }
+
     fn valid_union_members(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
         Ok(unions::valid_union_members(names))
     }
@@ -233,6 +238,9 @@ impl generated::RuleCases for Analyzer {
     }
     fn type_req15(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq15)
+    }
+    fn type_req18(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::TypeReq18)
     }
     fn union_req1(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::UnionReq1)

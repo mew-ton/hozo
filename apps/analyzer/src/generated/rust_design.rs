@@ -510,6 +510,33 @@ pub trait Requirements {
     ///   `Requirement.ANALYZER_REQ37` の診断の後ろ。一つの model の中は、`override` を書いた順。
     /// 指している設計: hozo.analyzer.validOverrideShapes、hozo.analyzer.overrideDiagnostics、hozo.analyzer.parse
     fn analyzer_req38(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req39 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ39: 値を、有限に作れない model と、アームを持つ union の循環は、循環ごとに、診断にする: 重さは error、コードは `TYPE_REQ18`、
+    /// 位置は、循環の宣言のうち、宣言の順で、先頭に来るものの名前。
+    ///
+    /// 値を、有限に作れる宣言は、二つの表を、当たるものがなくなるまで、繰り返し当てて決める。残った model と union が、作れない宣言。
+    ///
+    /// | 宣言（IR） | 作れる条件 |
+    /// |---|---|
+    /// | model（`Requirement.ANALYZER_REQ30`。その場で書いた model は、`Requirement.ANALYZER_REQ34`） | `fields` のどの型も、作れる。`fields` が空の model（インデックスを書いた model を含む）は、作れる |
+    /// | union（`Requirement.ANALYZER_REQ34`） | `arms` のどれかの型が、作れる |
+    ///
+    /// | 型（`Requirement.ANALYZER_REQ28`） | 作れる条件 |
+    /// |---|---|
+    /// | `OptionalType`、`ArrayType`、`CoreType`、`LiteralType` | いつも |
+    /// | scalar を指す `RefType`、代わり（`language.IRSpec.Missing`） | いつも |
+    /// | model か union を指す `RefType` | 指す宣言が、作れる |
+    ///
+    /// - 循環は、作れない宣言から、その `fields` か `arms` の型が指す、作れない宣言を辿って、互いに着く宣言の集まり。
+    /// - 循環に入らず、循環の宣言を持つだけの宣言は、診断にしない。
+    /// - 同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。
+    /// - その場で書いた model を指すのは、それを書いたアームだけ。IR の `name` が、その model と同じ宣言があっても、そのアームが
+    ///   指すのは、その場で書いた model で、ほかの型が指すのは、その宣言。
+    /// - 宣言の順は、仕様のファイル、語彙のファイルの順（どちらも、渡した順）で、その中は、op `trees`
+    ///   （`Requirement.ANALYZER_REQ8`）と同じ順: ファイルの直下の宣言が、名前空間の中の宣言より、先。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの宣言。
+    /// - 診断の並びは、循環の先頭の宣言の順で、`Requirement.ANALYZER_REQ38` の診断の後ろ。
+    /// 指している設計: hozo.analyzer.validFiniteDecls、hozo.analyzer.finitenessDiagnostics、hozo.analyzer.parse
+    fn analyzer_req39(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -674,6 +701,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ38", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req38(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ39", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req39(&mut t);
         t.finish();
     });
     s.finish();

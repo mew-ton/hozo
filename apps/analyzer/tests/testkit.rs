@@ -567,6 +567,16 @@ impl ValidOverrideTypesCases for Cases {
     }
 }
 
+impl ValidFiniteDeclsCases for Cases {
+    /// 自分を、省略できないフィールドに持つ model: その名前が、TYPE_REQ18。
+    fn ok(&self) -> ValidFiniteDeclsCase {
+        ValidFiniteDeclsCase {
+            names: names("model A { n: int; }\nmodel B { b: B; }\n", ""),
+            then: then(|got| assert_eq!(place(only(got, "TYPE_REQ18", PATH)), (2, "B"))),
+        }
+    }
+}
+
 impl ValidOverrideShapesCases for Cases {
     /// 何も変えない `override`: そのフィールドの名前が、TYPE_REQ15。
     fn ok(&self) -> ValidOverrideShapesCase {
@@ -719,6 +729,9 @@ impl LeafCases for Cases {
     fn valid_override_types(&self) -> &dyn ValidOverrideTypesCases {
         self
     }
+    fn valid_finite_decls(&self) -> &dyn ValidFiniteDeclsCases {
+        self
+    }
     fn valid_override_shapes(&self) -> &dyn ValidOverrideShapesCases {
         self
     }
@@ -789,6 +802,9 @@ impl RuleExamples for Cases {
     }
     fn type_req15(&self) -> ParseError {
         error("TYPE_REQ15")
+    }
+    fn type_req18(&self) -> ParseError {
+        error("TYPE_REQ18")
     }
     fn union_req1(&self) -> ParseError {
         error("UNION_REQ1")

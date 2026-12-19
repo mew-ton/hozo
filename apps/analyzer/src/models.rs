@@ -354,6 +354,14 @@ impl<'a> Models<'a> {
     }
 }
 
+/// model の宣言の、並びの番号、ファイル、名前。
+pub(crate) fn heads(names: &Names) -> Vec<(usize, &str, &Token)> {
+    written(names, model_of)
+        .into_iter()
+        .map(|written| (written.order, written.file, &written.decl.name))
+        .collect()
+}
+
 /// model の宣言の IR と、宣言の並びの番号、名前空間。
 pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
     let models = Models::new(names);

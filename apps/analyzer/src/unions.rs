@@ -25,6 +25,15 @@ fn armed(decl: &UnionDecl) -> bool {
     decl.members.iter().any(|member| member.type_.is_some())
 }
 
+/// アームを持つ union の宣言の、並びの番号、ファイル、名前。
+pub(crate) fn heads(names: &Names) -> Vec<(usize, &str, &Token)> {
+    written(names, union_of)
+        .into_iter()
+        .filter(|written| armed(written.decl))
+        .map(|written| (written.order, written.file, &written.decl.name))
+        .collect()
+}
+
 /// union の宣言と、アームにその場で書いた model の IR、宣言の並びの番号、名前空間。
 pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
     let mut found = Vec::new();

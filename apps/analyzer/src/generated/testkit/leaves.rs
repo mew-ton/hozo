@@ -357,6 +357,19 @@ pub struct ValidOverrideShapesCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
 }
 
+/// ValidFiniteDeclsCases は、op hozo.analyzer.validFiniteDecls の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidFiniteDeclsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidFiniteDeclsCase;
+}
+
+/// ValidFiniteDeclsCase は、op hozo.analyzer.validFiniteDecls の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidFiniteDeclsCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
 /// BuiltCases は、op hozo.analyzer.built の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait BuiltCases {
     /// ok は、正常に終わるケース。
@@ -400,6 +413,7 @@ pub trait LeafCases {
     fn distinct_literal_arms(&self) -> &dyn DistinctLiteralArmsCases;
     fn valid_override_types(&self) -> &dyn ValidOverrideTypesCases;
     fn valid_override_shapes(&self) -> &dyn ValidOverrideShapesCases;
+    fn valid_finite_decls(&self) -> &dyn ValidFiniteDeclsCases;
     fn built(&self) -> &dyn BuiltCases;
 }
 
@@ -670,6 +684,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.validOverrideShapes/OK", || {
         let k = c.valid_override_shapes().ok();
         let got = leaves.valid_override_shapes(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validFiniteDecls/OK", || {
+        let k = c.valid_finite_decls().ok();
+        let got = leaves.valid_finite_decls(&k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
