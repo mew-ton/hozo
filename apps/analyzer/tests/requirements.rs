@@ -22,7 +22,7 @@ use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
 use hozo_ir::generated::{
     ArrayType, BooleanLiteral, CoreName, CoreType, Decl, Field, FloatLiteral, IntLiteral, Literal,
     LiteralType, Model, ModelExtends, ModelIndex, Namespace, OptionalType, Pos, Program, RefType,
-    Scalar, Span, StringLiteral, Type, Union, UnionArm, UnionVariant,
+    Scalar, Span, State, StateShape, StringLiteral, Type, Union, UnionArm, UnionVariant,
 };
 use hozo_runtime::testing::Suite;
 
@@ -114,7 +114,22 @@ fn decl_names<'a>(program: &'a Program, namespace: &str) -> Vec<&'a str> {
             Decl::Scalar(scalar) => scalar.name.as_str(),
             Decl::Model(model) => model.name.as_str(),
             Decl::Union(union) => union.name.as_str(),
-            other => panic!("want a scalar, a model or a union, got {other:?}"),
+            Decl::State(state) => state.name.as_str(),
+            other => panic!("want a scalar, a model, a union or a state, got {other:?}"),
+        })
+        .collect()
+}
+
+/// IR の、名前空間 `namespace` の state の宣言（IR の順）。
+fn states<'a>(program: &'a Program, namespace: &str) -> Vec<&'a State> {
+    program
+        .namespaces
+        .iter()
+        .filter(|space| space.name == namespace)
+        .flat_map(|space| &space.decls)
+        .filter_map(|decl| match decl {
+            Decl::State(state) => Some(state),
+            _ => None,
         })
         .collect()
 }
@@ -8041,10 +8056,10 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`decls` は、scalar と model と、アームを持つ union の宣言だけ。並びは、書いた順。その場で書いた model は、union のすぐ後ろ",
+            "`decls` は、scalar と model と state と、アームを持つ union の宣言だけ。並びは、書いた順。その場で書いた model は、union のすぐ後ろ",
             || {
-                let got = ir("model A { }\nscalar S extends string;\nexception E;\nunion Names { E; }\nunion U { X: { x: int; }; Y: { y: int; }; }\nfn f(): void;\nmodel B { }\n");
-                assert_eq!(decl_names(&got, ""), ["A", "S", "U", "U.X", "U.Y", "B"]);
+                let got = ir("model A { }\nscalar S extends string;\nexception E;\nunion Names { E; }\nstate all: A[];\nunion U { X: { x: int; }; Y: { y: int; }; }\nfn f(): void;\nmodel B { }\n");
+                assert_eq!(decl_names(&got, ""), ["A", "S", "all", "U", "U.X", "U.Y", "B"]);
             },
         );
         t.case(
@@ -9730,6 +9745,110 @@ impl Requirements for Analyzer {
                 assert!(!got[0].message.is_empty());
             },
         );
+    }
+
+    fn analyzer_req40(&self, t: &mut Suite) {
+        t.case(
+            "state: `name`、`span`、`type`、`shape`、`element`。`decorators` は、空で、`description`、`project` は、持たない",
+            || {
+                let state = "@tag()\n  state orders: M[];";
+                let content = format!("decorator fn tag();\nnamespace a {{\n  model M {{ id: string; }}\n  /** 説明 */\n  {state}\n}}\n");
+                let got = ir(&content);
+                assert_eq!(
+                    states(&got, "a"),
+                    [&State {
+                        name: "a.orders".to_string(),
+                        description: None,
+                        decorators: vec![],
+                        span: span_of(PATH, &content, state),
+                        project: None,
+                        type_: array_type(ref_type("a.M")),
+                        shape: StateShape::List,
+                        element: ref_type("a.M"),
+                    }]
+                );
+            },
+        );
+        t.case(
+            "デコレータのない state の `span` は、`state` から、終わりの `;` まで",
+            || {
+                let content = "model M { }\n/** 説明 */\nstate one: M;\n";
+                let got = ir(content);
+                assert_eq!(
+                    states(&got, "")[0].span,
+                    span_of(PATH, content, "state one: M;")
+                );
+            },
+        );
+        let m = || ref_type("M");
+        let missing = || ref_type(MISSING_TYPE);
+        let shapes: [(&str, Type, StateShape, Type); 14] = [
+            ("M[]", array_type(m()), StateShape::List, m()),
+            ("list<M>", array_type(m()), StateShape::List, m()),
+            (
+                "M?[]",
+                array_type(optional_type(m())),
+                StateShape::List,
+                m(),
+            ),
+            (
+                "list<M?>",
+                array_type(optional_type(m())),
+                StateShape::List,
+                m(),
+            ),
+            (
+                "M[][]",
+                array_type(array_type(m())),
+                StateShape::List,
+                array_type(m()),
+            ),
+            ("M?", optional_type(m()), StateShape::Nullable, m()),
+            ("nullable<M>", optional_type(m()), StateShape::Nullable, m()),
+            (
+                "M[]?",
+                optional_type(array_type(m())),
+                StateShape::Nullable,
+                array_type(m()),
+            ),
+            ("M", m(), StateShape::Single, m()),
+            ("single<M>", m(), StateShape::Single, m()),
+            (
+                "string",
+                core_type(CoreName::String),
+                StateShape::Single,
+                core_type(CoreName::String),
+            ),
+            ("Nope", missing(), StateShape::Single, missing()),
+            ("Nope[]", array_type(missing()), StateShape::List, missing()),
+            (
+                "Nope?",
+                optional_type(missing()),
+                StateShape::Nullable,
+                missing(),
+            ),
+        ];
+        for (written, type_, shape, element) in shapes {
+            t.case(&format!("形の表: state s: {written};"), || {
+                let got = ir(&format!("model M {{ }}\nstate s: {written};\n"));
+                let found = states(&got, "");
+                assert_eq!(found.len(), 1, "{found:?}");
+                assert_eq!(
+                    (&found[0].type_, &found[0].shape, &found[0].element),
+                    (&type_, &shape, &element)
+                );
+            });
+        }
+        t.case("語彙のファイルの state も、IR に入る", || {
+            let got = analyzed(
+                &[(PATH, "model M { }\nstate own: M;\n")],
+                &[(HTTP, "namespace http { state hits: string[]; }\n")],
+            );
+            assert_eq!(got.diagnostics, []);
+            assert_eq!(decl_names(&got.program, ""), ["M", "own"]);
+            assert_eq!(decl_names(&got.program, "http"), ["http.hits"]);
+            assert_eq!(states(&got.program, "http")[0].span.file, HTTP);
+        });
     }
 }
 
