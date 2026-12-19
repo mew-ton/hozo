@@ -156,6 +156,14 @@ impl generated::Leaves for Analyzer {
         Ok(models::valid_added_fields(names))
     }
 
+    fn valid_override_types(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(models::valid_override_types(names))
+    }
+
+    fn valid_override_shapes(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(models::valid_override_shapes(names))
+    }
+
     fn valid_union_members(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
         Ok(unions::valid_union_members(names))
     }
@@ -219,6 +227,12 @@ impl generated::RuleCases for Analyzer {
     }
     fn type_req13(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq13)
+    }
+    fn type_req14(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::TypeReq14)
+    }
+    fn type_req15(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::TypeReq15)
     }
     fn union_req1(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::UnionReq1)

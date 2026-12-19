@@ -1,19 +1,22 @@
-//! model の宣言の IR（ANALYZER_REQ30）と、継承・インデックスのキー・足したフィールドの判定（ANALYZER_REQ31〜ANALYZER_REQ33）。
+//! model の宣言の IR（ANALYZER_REQ30）と、継承・インデックスのキー・足したフィールド・`override` の判定（ANALYZER_REQ31〜ANALYZER_REQ33、ANALYZER_REQ37、ANALYZER_REQ38）。
 
-use hozo_ir::generated::{Decl, Field, Model, ModelExtends, ModelIndex};
+use std::collections::HashMap;
+
+use hozo_ir::generated::{Decl, Field, Model, ModelExtends, ModelIndex, Type};
 
 use crate::ambient::hozo::analyzer::{
     ArmType, Field as FieldTree, Index, Member, ModelDecl, Override, Tree, TypeExpr, TypeOrKeyword,
 };
 use crate::built::{
-    core, first_token, firsts, fqn, lowered, ordered, span, target, written, Scalars, Written,
-    MISSING_MODEL, MISSING_TYPE,
+    core, first_token, firsts, fqn, lowered, ordered, scalar_bases, span, target, written, Scalars,
+    Written, MISSING_MODEL, MISSING_PREFIX, MISSING_TYPE,
 };
 use crate::generated::{ParseError, Rule, Token};
 use crate::headed::Sort;
 use crate::message::error;
 use crate::names::Names;
 use crate::resolve::{bare, Place};
+use crate::unions::arm_types;
 
 fn model_of(tree: &Tree) -> Option<&ModelDecl> {
     match tree {
@@ -62,7 +65,7 @@ pub(crate) struct Body<'a> {
 }
 
 impl Body<'_> {
-    fn typed(&self, expr: &TypeExpr) -> hozo_ir::generated::Type {
+    fn typed(&self, expr: &TypeExpr) -> Type {
         lowered(self.names, expr, self.namespace, Place::Type, MISSING_TYPE)
     }
 
@@ -95,6 +98,15 @@ impl Body<'_> {
     }
 }
 
+/// 元の model の `fields` にある名前への `override` 一つ。
+struct Touched<'a> {
+    tree: &'a Override,
+    /// 元の model のフィールド。
+    base: &'a Field,
+    /// 同じ名前への、最初の `override` か。
+    first: bool,
+}
+
 /// 展開したフィールドの並びと、当てた `override` の名前。
 #[derive(Clone, Default)]
 struct Expanded {
@@ -106,6 +118,8 @@ struct Expanded {
 struct Models<'a> {
     names: &'a Names,
     decls: Vec<Written<'a, ModelDecl>>,
+    /// model の `name` から、宣言の番号へ。
+    first: HashMap<String, usize>,
     bases: Vec<Base>,
     /// 継承が循環する model か。
     cyclic: Vec<bool>,
@@ -144,6 +158,7 @@ impl<'a> Models<'a> {
         let mut models = Models {
             names,
             decls,
+            first,
             bases,
             cyclic,
             expanded: Vec::new(),
@@ -159,10 +174,53 @@ impl<'a> Models<'a> {
     /// フィールドを受け継ぐ元の model。
     fn inherited(&self, at: usize) -> Option<usize> {
         match self.bases[at] {
-            // インデックスの model は、フィールドを持たないので、元にしても、受け継ぐものがない
-            Base::Model(base) if !self.cyclic[at] => Some(base),
+            Base::Model(base)
+                if !self.cyclic[at] && index(&self.decls[base].decl.members).is_none() =>
+            {
+                Some(base)
+            }
             _ => None,
         }
+    }
+
+    /// 元の model の `fields` にある名前への `override`（書いた順）。
+    fn touched(&self, at: usize) -> Vec<Touched<'_>> {
+        let Some(base) = self.inherited(at) else {
+            return Vec::new();
+        };
+        let mut seen: Vec<&str> = Vec::new();
+        let mut found = Vec::new();
+        for tree in overrides(&self.decls[at].decl.members) {
+            let name = tree.name.text.as_str();
+            let known = self.expanded[base]
+                .fields
+                .iter()
+                .find(|field| field.name == name);
+            if let Some(base) = known {
+                found.push(Touched {
+                    tree,
+                    base,
+                    first: !seen.contains(&name),
+                });
+                seen.push(name);
+            }
+        }
+        found
+    }
+
+    /// model `new` から、フィールドを受け継ぐ元を、一つ以上辿ると、model `old` に着くか。
+    fn descends(&self, new: &str, old: &str) -> bool {
+        let (Some(&start), Some(&goal)) = (self.first.get(new), self.first.get(old)) else {
+            return false;
+        };
+        let mut at = start;
+        while let Some(base) = self.inherited(at) {
+            if base == goal {
+                return true;
+            }
+            at = base;
+        }
+        false
     }
 
     fn body(&self, at: usize) -> Body<'a> {
@@ -353,6 +411,163 @@ pub(crate) fn valid_model_bases(names: &Names) -> Vec<ParseError> {
                     union.name.text, member.name.text
                 );
                 found.push((order, type_req10(file, &overridden.name, message)));
+            }
+        }
+    }
+    ordered(found)
+}
+
+/// `override` で、元の型から変えられるか。
+#[derive(Clone, Copy, PartialEq)]
+enum Change {
+    Allowed,
+    Refused,
+    /// 代わりに触れたので、決めない。
+    Undecided,
+}
+
+/// 代わりを含む型か。
+fn missing(type_: &Type) -> bool {
+    match type_ {
+        Type::Ref(named) => named.target.starts_with(MISSING_PREFIX),
+        Type::Optional(inner) => missing(&inner.of),
+        Type::Array(inner) => missing(&inner.of),
+        _ => false,
+    }
+}
+
+/// 型どうしの関係を引く表。
+struct Kinship<'a> {
+    models: &'a Models<'a>,
+    scalars: HashMap<String, Option<Type>>,
+    unions: HashMap<String, Vec<Type>>,
+}
+
+impl<'a> Kinship<'a> {
+    fn new(models: &'a Models<'a>) -> Kinship<'a> {
+        Kinship {
+            models,
+            scalars: scalar_bases(models.names),
+            unions: arm_types(models.names),
+        }
+    }
+
+    fn change(&self, old: &Type, new: &Type) -> Change {
+        if missing(old) || missing(new) {
+            Change::Undecided
+        } else if old == new {
+            Change::Allowed
+        } else {
+            self.replaced(old, new)
+        }
+    }
+
+    /// 等しくない型への、広げる・差し替える・中を変える。
+    fn replaced(&self, old: &Type, new: &Type) -> Change {
+        let mut undecided = false;
+        if let Type::Ref(named) = new {
+            for arm in self.unions.get(&named.target).into_iter().flatten() {
+                if missing(arm) {
+                    undecided = true;
+                } else if arm == old {
+                    return Change::Allowed;
+                }
+            }
+            if let Type::Ref(base) = old {
+                if self.models.descends(&named.target, &base.target) {
+                    return Change::Allowed;
+                }
+            }
+            let mut at = &named.target;
+            // 輪の長さは宣言の数を超えない
+            for _ in 0..self.scalars.len() {
+                let Some(Some(base)) = self.scalars.get(at) else {
+                    break;
+                };
+                if missing(base) {
+                    undecided = true;
+                } else if base == old {
+                    return Change::Allowed;
+                }
+                let Type::Ref(next) = base else {
+                    break;
+                };
+                at = &next.target;
+            }
+        }
+        let inner = match (old, new) {
+            (Type::Optional(old), Type::Optional(new)) => self.replaced(&old.of, &new.of),
+            (Type::Array(old), Type::Array(new)) => self.replaced(&old.of, &new.of),
+            _ => Change::Refused,
+        };
+        match inner {
+            Change::Refused if undecided => Change::Undecided,
+            decided => decided,
+        }
+    }
+}
+
+/// ANALYZER_REQ37
+pub(crate) fn valid_override_types(names: &Names) -> Vec<ParseError> {
+    let models = Models::new(names);
+    let kinship = Kinship::new(&models);
+    let mut found = Vec::new();
+    for (at, written) in models.decls.iter().enumerate() {
+        for touched in models.touched(at) {
+            let (true, Some(TypeOrKeyword::Typed(expr))) = (touched.first, &touched.tree.type_)
+            else {
+                continue;
+            };
+            let new = models.body(at).typed(expr);
+            if kinship.change(&touched.base.type_, &new) == Change::Refused {
+                let message = format!(
+                    "フィールド {} の型を、元の型から変えられない型にしている。変えられるのは、元の型をアームに持つ union か、元の型を継いだ型",
+                    touched.tree.name.text
+                );
+                let error = error(
+                    Rule::TypeReq14,
+                    written.file,
+                    first_token(expr).clone(),
+                    message,
+                );
+                found.push((written.order, error));
+            }
+        }
+    }
+    ordered(found)
+}
+
+/// ANALYZER_REQ38
+pub(crate) fn valid_override_shapes(names: &Names) -> Vec<ParseError> {
+    let models = Models::new(names);
+    let mut found = Vec::new();
+    for (at, written) in models.decls.iter().enumerate() {
+        for touched in models.touched(at) {
+            let tree = touched.tree;
+            let name = &tree.name.text;
+            let adorned = !tree.modifiers.decorators.is_empty();
+            let message = if !touched.first {
+                Some(format!("フィールド {name} への override が、二度ある"))
+            } else {
+                match &tree.type_ {
+                    Some(TypeOrKeyword::Keyword(_)) => (adorned || tree.modifiers.doc.is_some())
+                        .then(|| format!("なくすフィールド {name} には、デコレータも説明も付けられない")),
+                    _ if adorned => None,
+                    Some(TypeOrKeyword::Typed(expr)) => {
+                        let new = models.body(at).typed(expr);
+                        let old = &touched.base.type_;
+                        (!missing(old) && !missing(&new) && old == &new).then(|| {
+                            format!("フィールド {name} への override は、何も変えない。元と等しい型の override には、デコレータが要る")
+                        })
+                    }
+                    None => Some(format!(
+                        "フィールド {name} への override は、何も変えない。型を書かない override には、デコレータが要る"
+                    )),
+                }
+            };
+            if let Some(message) = message {
+                let error = error(Rule::TypeReq15, written.file, tree.name.clone(), message);
+                found.push((written.order, error));
             }
         }
     }
