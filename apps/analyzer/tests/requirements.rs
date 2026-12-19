@@ -8035,19 +8035,10 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`decls` は、scalar と model の宣言だけ。並びは、書いた順",
+            "`decls` は、scalar と model と、アームを持つ union の宣言だけ。並びは、書いた順。その場で書いた model は、union のすぐ後ろ",
             || {
-                let got = ir("model A { }\nscalar S extends string;\nexception E;\nfn f(): void;\nmodel B { }\n");
-                let found: Vec<&str> = got.namespaces[0]
-                    .decls
-                    .iter()
-                    .map(|decl| match decl {
-                        Decl::Scalar(scalar) => scalar.name.as_str(),
-                        Decl::Model(model) => model.name.as_str(),
-                        other => panic!("want a scalar or a model, got {other:?}"),
-                    })
-                    .collect();
-                assert_eq!(found, ["A", "S", "B"]);
+                let got = ir("model A { }\nscalar S extends string;\nexception E;\nunion Names { E; }\nunion U { X: { x: int; }; Y: { y: int; }; }\nfn f(): void;\nmodel B { }\n");
+                assert_eq!(decl_names(&got, ""), ["A", "S", "U", "U.X", "U.Y", "B"]);
             },
         );
         t.case(
@@ -9133,7 +9124,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "アームと、名前だけのメンバーが、混ざる union: 位置は、union の名前。名前だけのメンバーは、辿らない",
+            "アームと、名前だけのメンバーが、混ざる union: 位置は、union の名前。名前だけのメンバーが、自分を指しても、循環にしない",
             || {
                 assert_diagnostics(
                     "exception E;\nunion Mixed {\n  Ready: string;\n  E;\n  Mixed;\n}\n",
@@ -9200,13 +9191,30 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "代わりに写る名前のメンバーは、辿らず、例外にも、効果にも、数えない",
+            "同じ名前の宣言が、いくつもあれば、メンバーが指すのは、先頭に書いたもの",
+            || {
+                let got = parse_with(
+                    &[(PATH, "model M { id: string; }\nexception E;\nstate s: list<M>;\neffect fn e(): effects s.post;\nunion U { E; }\nunion U { e; }\nunion V { U; e; }\nunion W { U; E; }\n")],
+                    &[],
+                );
+                assert_eq!(codes(&got), [DUP, MEMBER]);
+                assert_eq!(got[1].range.as_ref().expect("a range").start.line, 7);
+            },
+        );
+        t.case(
+            "指す宣言が決まらないメンバーと、例外でも、効果でも、名前だけの union でもない宣言を指すメンバーは、辿らず、例外にも、効果にも、数えない",
             || {
                 let got = parse_with(
                     &[(PATH, "model M { id: string; }\nexception E;\nstate s: list<M>;\neffect fn e(): effects s.post;\nunion Arms { A: string; }\nunion Gone { Nope; e; }\nunion Rejected { Arms; M; E; }\nunion Both { Nope; E; e; }\nunion Armed { A: string; Back; }\nunion Back { Armed; }\n")],
                     &[],
                 );
                 assert_eq!(codes(&got), [MISSING, MISSING, REJECTED, REJECTED, REJECTED, MEMBER, MEMBER]);
+                let members: Vec<i64> = got
+                    .iter()
+                    .filter(|d| d.code == MEMBER)
+                    .map(|d| d.range.as_ref().expect("a range").start.line)
+                    .collect();
+                assert_eq!(members, [8, 9]);
             },
         );
         t.case(
@@ -9217,7 +9225,7 @@ impl Requirements for Analyzer {
                         (PATH, "namespace a { union X { A: string; A: int; } }\nmodel B { id: int; }\nmodel D extends B { id: int; }\nunion U { A: string; A: int; }\nunion L { X: 1; Y: 1; }\n"),
                         ("spec/b.hozo", "union W { A: string; A: int; }\n"),
                     ],
-                    &[(HTTP, "namespace http { union V { A: string; A: int; } }\n")],
+                    &[(HTTP, "namespace http { union V { A: string; A: int; } union K { X: 1; Y: 1; } }\n")],
                 );
                 let found: Vec<(&str, Option<&str>, i64)> = got
                     .iter()
@@ -9232,6 +9240,7 @@ impl Requirements for Analyzer {
                         (MEMBER, Some("spec/b.hozo"), 1),
                         (MEMBER, Some(HTTP), 1),
                         (LITERAL, Some(PATH), 5),
+                        (LITERAL, Some(HTTP), 1),
                     ]
                 );
             },
@@ -9275,10 +9284,10 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`?` や `[]` の付いた型の式は、比べない",
+            "`?` や `[]`、`on` の付いた型の式は、比べない",
             || {
                 assert_diagnostics(
-                    "union L { A: \"x\"; B: \"x\"?; C: \"x\"?; D: \"x\"[]; E: \"x\"[]; }\n",
+                    "model M { id: string; }\nclassify C of M { X; Y; }\nunion L { A: \"x\"; B: \"x\"?; C: \"x\"?; D: \"x\"[]; E: \"x\"[]; F: \"x\" on C.X; G: \"x\" on C.X; }\n",
                     &[],
                 );
             },
