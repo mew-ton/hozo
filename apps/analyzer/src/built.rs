@@ -10,6 +10,7 @@ use hozo_ir::generated::{
 };
 
 use crate::ambient::hozo::analyzer::{ScalarDecl, StateDecl, Tree, TypeExpr, TypePrefix};
+use crate::classifies;
 use crate::exceptions;
 use crate::generated::{ParseError, Rule, Token};
 use crate::headed::Entry;
@@ -157,6 +158,16 @@ fn base(names: &Names, expr: &TypeExpr, namespace: &str) -> Type {
     }
 }
 
+/// 代わりを含む型か。
+pub(crate) fn missing(type_: &Type) -> bool {
+    match type_ {
+        Type::Ref(named) => named.target.starts_with(MISSING_PREFIX),
+        Type::Optional(inner) => missing(&inner.of),
+        Type::Array(inner) => missing(&inner.of),
+        _ => false,
+    }
+}
+
 /// IR に入る宣言一つ。
 pub(crate) struct Written<'a, D> {
     /// 仕様、語彙の順に、ファイルの順と宣言の並びで数えた番号。
@@ -201,7 +212,7 @@ fn scalar(names: &Names, written: &Written<'_, ScalarDecl>) -> Scalar {
     }
 }
 
-fn state_of(tree: &Tree) -> Option<&StateDecl> {
+pub(crate) fn state_of(tree: &Tree) -> Option<&StateDecl> {
     match tree {
         Tree::State(decl) => Some(decl),
         _ => None,
@@ -209,7 +220,7 @@ fn state_of(tree: &Tree) -> Option<&StateDecl> {
 }
 
 /// ANALYZER_REQ40
-fn state(names: &Names, written: &Written<'_, StateDecl>) -> State {
+pub(crate) fn state(names: &Names, written: &Written<'_, StateDecl>) -> State {
     let decl = written.decl;
     let type_ = lowered(
         names,
@@ -320,6 +331,7 @@ pub(crate) fn built(names: &Names) -> Program {
         (written.order, written.namespace, decl)
     }));
     decls.extend(exceptions::built(names));
+    decls.extend(classifies::built(names));
     decls.extend(models::built(names));
     decls.extend(unions::built(names));
     decls.sort_by_key(|(order, ..)| *order);

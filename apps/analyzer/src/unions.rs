@@ -13,7 +13,7 @@ use crate::models::Body;
 use crate::names::Names;
 use crate::resolve::Place;
 
-fn union_of(tree: &Tree) -> Option<&UnionDecl> {
+pub(crate) fn union_of(tree: &Tree) -> Option<&UnionDecl> {
     match tree {
         Tree::Union(decl) => Some(decl),
         _ => None,

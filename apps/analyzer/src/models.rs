@@ -9,8 +9,8 @@ use crate::ambient::hozo::analyzer::{
     TypePrefix,
 };
 use crate::built::{
-    core, first_token, firsts, fqn, lowered, ordered, scalar_bases, span, target, written, Scalars,
-    Written, MISSING_MODEL, MISSING_PREFIX, MISSING_TYPE,
+    core, first_token, firsts, fqn, lowered, missing, ordered, scalar_bases, span, target, written,
+    Scalars, Written, MISSING_MODEL, MISSING_TYPE,
 };
 use crate::generated::{ParseError, Rule, Token};
 use crate::headed::Sort;
@@ -465,16 +465,6 @@ enum Change {
     Refused,
     /// 代わりに触れたので、決めない。
     Undecided,
-}
-
-/// 代わりを含む型か。
-fn missing(type_: &Type) -> bool {
-    match type_ {
-        Type::Ref(named) => named.target.starts_with(MISSING_PREFIX),
-        Type::Optional(inner) => missing(&inner.of),
-        Type::Array(inner) => missing(&inner.of),
-        _ => false,
-    }
 }
 
 /// 型どうしの関係を引く表。
