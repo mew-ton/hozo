@@ -1,14 +1,12 @@
 //! model の宣言の IR（ANALYZER_REQ30）と、継承・インデックスのキー・足したフィールドの判定（ANALYZER_REQ31〜ANALYZER_REQ33）。
 
-use std::collections::HashMap;
-
 use hozo_ir::generated::{Decl, Field, Model, ModelExtends, ModelIndex};
 
 use crate::ambient::hozo::analyzer::{
     ArmType, Field as FieldTree, Index, Member, ModelDecl, Override, Tree, TypeExpr, TypeOrKeyword,
 };
 use crate::built::{
-    core, first_token, fqn, lowered, ordered, span, target, written, Scalars, Written,
+    core, first_token, firsts, fqn, lowered, ordered, span, target, written, Scalars, Written,
     MISSING_MODEL, MISSING_TYPE,
 };
 use crate::generated::{ParseError, Rule, Token};
@@ -75,13 +73,7 @@ struct Models<'a> {
 impl<'a> Models<'a> {
     fn new(names: &'a Names) -> Models<'a> {
         let decls = written(names, model_of);
-        // 同じ名前の宣言は、先頭だけが、名前の指す先
-        let mut first: HashMap<String, usize> = HashMap::new();
-        for (at, written) in decls.iter().enumerate() {
-            first
-                .entry(fqn(written.namespace, &written.decl.name.text))
-                .or_insert(at);
-        }
+        let first = firsts(&decls, |decl| &decl.name);
         let bases: Vec<Base> = decls
             .iter()
             .map(|written| {
@@ -125,7 +117,7 @@ impl<'a> Models<'a> {
     /// フィールドを受け継ぐ元の model。
     fn inherited(&self, at: usize) -> Option<usize> {
         match self.bases[at] {
-            // インデックスの model は、フィールドを持たないので、分けない
+            // インデックスの model は、フィールドを持たないので、元にしても、受け継ぐものがない
             Base::Model(base) if !self.cyclic[at] => Some(base),
             _ => None,
         }
@@ -304,10 +296,14 @@ pub(crate) fn valid_model_bases(names: &Names) -> Vec<ParseError> {
         for overridden in overrides(&decl.members) {
             let field = &overridden.name;
             if !known.contains(&field.text.as_str()) {
-                let message = format!(
-                    "model {name} の元の model に、フィールド {} がないので、override できない",
-                    field.text
-                );
+                let message = if decl.base.is_some() {
+                    format!(
+                        "model {name} の元の model に、フィールド {} がないので、override できない",
+                        field.text
+                    )
+                } else {
+                    format!("model {name} には、元の model がないので、override できない")
+                };
                 found.push((written.order, type_req10(written.file, field, message)));
             }
         }

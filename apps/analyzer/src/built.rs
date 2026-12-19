@@ -286,6 +286,20 @@ pub(crate) fn built(names: &Names) -> Program {
     }
 }
 
+/// 名前から、その名前の宣言の番号へ。同じ名前の宣言は、先頭だけが、名前の指す先。
+pub(crate) fn firsts<D>(
+    decls: &[Written<'_, D>],
+    name: fn(&D) -> &Token,
+) -> HashMap<String, usize> {
+    let mut first = HashMap::new();
+    for (at, written) in decls.iter().enumerate() {
+        first
+            .entry(fqn(written.namespace, &name(written.decl).text))
+            .or_insert(at);
+    }
+    first
+}
+
 /// scalar の宣言と、名前だけの元が指す scalar の宣言。
 pub(crate) struct Scalars<'a> {
     pub(crate) decls: Vec<Written<'a, ScalarDecl>>,
@@ -297,12 +311,7 @@ pub(crate) struct Scalars<'a> {
 impl<'a> Scalars<'a> {
     pub(crate) fn new(names: &'a Names) -> Scalars<'a> {
         let decls = scalars(names);
-        let mut first: HashMap<String, usize> = HashMap::new();
-        for (at, written) in decls.iter().enumerate() {
-            first
-                .entry(fqn(written.namespace, &written.decl.name.text))
-                .or_insert(at);
-        }
+        let first = firsts(&decls, |decl| &decl.name);
         let parents = decls
             .iter()
             .map(|written| {
