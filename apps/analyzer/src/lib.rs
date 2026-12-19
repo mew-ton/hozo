@@ -127,6 +127,10 @@ impl generated::Leaves for Analyzer {
         Ok(names::valid_unambiguous(names))
     }
 
+    fn valid_accepted(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(names::valid_accepted(names))
+    }
+
     fn resolved(&self, names: &Names) -> Result<Vec<Reference>, Error> {
         Ok(names::resolved(names))
     }
@@ -167,6 +171,9 @@ impl generated::RuleCases for Analyzer {
     }
     fn res_req2(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::ResReq2)
+    }
+    fn res_req4(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::ResReq4)
     }
 }
 

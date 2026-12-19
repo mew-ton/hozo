@@ -464,6 +464,16 @@ impl ValidFoundCases for Cases {
     }
 }
 
+impl ValidAcceptedCases for Cases {
+    /// 型の式に書いた、例外の名前: その名前が、RES_REQ4。
+    fn ok(&self) -> ValidAcceptedCase {
+        ValidAcceptedCase {
+            names: names("exception E;\nmodel M { x: E; }\n", ""),
+            then: then(|got| assert_eq!(place(only(got, "RES_REQ4", PATH)), (2, "E"))),
+        }
+    }
+}
+
 impl ValidUnambiguousCases for Cases {
     /// 名前空間の名前でも、宣言の名前でもある所を通る名前: その名前が、RES_REQ2。
     fn ok(&self) -> ValidUnambiguousCase {
@@ -549,6 +559,9 @@ impl LeafCases for Cases {
     fn valid_unambiguous(&self) -> &dyn ValidUnambiguousCases {
         self
     }
+    fn valid_accepted(&self) -> &dyn ValidAcceptedCases {
+        self
+    }
     fn resolved(&self) -> &dyn ResolvedCases {
         self
     }
@@ -589,6 +602,9 @@ impl RuleExamples for Cases {
     }
     fn res_req2(&self) -> ParseError {
         error("RES_REQ2")
+    }
+    fn res_req4(&self) -> ParseError {
+        error("RES_REQ4")
     }
 }
 

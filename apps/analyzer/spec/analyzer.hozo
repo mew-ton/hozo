@@ -291,9 +291,10 @@ namespace hozo.analyzer {
      * 宣言の木に書いた、宣言を指す名前のうち、指す宣言が見つからないものは、診断にする: 重さは error、コードは `RES_REQ1`、
      * 位置は、その名前（未決: #734）。語彙のファイルに書いた名前も、同じ。
      *
-     * - 解決する名前は、宣言の名前を書く位置の字句: 型、節と効果の `throws`、宛先、デコレータの適用と、説明のコメントの、文章の
-     *   あるデコレータのタグ、`bind` の状態（`calls` と `implicit calls` の相手は、未決: #734）。配線の本体の
-     *   中の名前は、解決しない。型の式の、核の型と形の名前は、解決しない。
+     * - 解決する名前は、宣言の名前を書く位置の字句: 型の式、`extends` の先、節と効果の `throws`、`read` の `reads` の先、効果の
+     *   宛先、union の名前だけのメンバー、デコレータの適用と、説明のコメントの、文章のあるデコレータのタグ、名前付きデコレータの元、
+     *   `bind` の状態（`calls` と `implicit calls` の相手は、未決: #734）。配線の本体の中の名前は、解決しない。型の式の、
+     *   核の型と形の名前は、解決しない。
      * - `decorator fn` の節の、その宣言の引数の名前（`catches error` の `error`）と、引数の名前で始まる名前（`table.put`）は、解決
      *   しない。包む相手を受ける引数（`next`）は、ここで言う引数に、数えない。
      * - 仕様の宣言と、語彙の宣言は、分けず、`export` は、見ない。同じ名前空間に、同じ名前の宣言が二つあれば、仕様、語彙の順で、
@@ -326,6 +327,36 @@ namespace hozo.analyzer {
     /** 構文の段が通らなければ、名前の段を走らせない（欠番。決定 ANALYZER_ADR18 は、採らなかった） */
     @prd.retired
     ANALYZER_REQ24;
+
+    /**
+     * 指す宣言が見つかった名前（`Requirement.ANALYZER_REQ21`）のうち、書いた位置が受け付けない種類の宣言を指すものは、診断にする:
+     * 重さは error、コードは `RES_REQ4`、位置は、その名前。その名前も、参照（`Requirement.ANALYZER_REQ23`）には、なる。
+     *
+     * | 名前を書いた位置 | 受け付ける宣言の種類 |
+     * |---|---|
+     * | 型の式（下の行の位置と、見ない位置を除く） | model、scalar、アームを持つ union |
+     * | `scalar` の `extends` の先（名前だけを書いたもの） | scalar |
+     * | `model` の `extends` の先 | model |
+     * | `throws` の節、効果の `throws`、`catches` の例外、例外の分類のケースの `as` の先 | 例外、名前だけの union |
+     * | `catches` の `halts` の先 | 効果 |
+     * | `effects` の節 | 効果、名前だけの union |
+     * | `reads` の節 | read、状態 |
+     * | デコレータの適用、説明のコメントの、文章のあるデコレータのタグ、名前付きデコレータの元 | デコレータ |
+     * | 名前だけの union のメンバー | 例外、効果、名前だけの union |
+     * | `read` の `reads` の先、`bind` の状態 | 状態 |
+     *
+     * - scalar は、`ambient` の scalar を含む。read と効果は、`implicit` の付いたものを含む。
+     * - 名前だけの union は、型を持つメンバー（アーム）が一つもない union。メンバーのない union も、名前だけの union。頭に誤りが
+     *   あって欠けたメンバー（`Requirement.ANALYZER_REQ8`）は、数えない。
+     * - 見ない位置（未決: #734）: 効果の戻り値、効果の宛先（`effects 状態.操作` と、`effects X as A -> B` の `X`）、`classify` の
+     *   対象と、値の分類のケース（`X as T`）、デコレータの宣言の引数の型（`any … on` の後ろを含む）と付け先、`scalar` の
+     *   `extends` の先に書いた、形や `[]`、`?` の付いた型の式の中の名前。
+     * - アームと、名前だけのメンバーが混ざった union の、名前だけのメンバーは、見ない: 混ざった union は、それ自体が誤り
+     *   （`UNION_REQ1`）。
+     * - 頭に誤りのある宣言（`Requirement.ANALYZER_REQ8`）を指す名前は、診断にしない。
+     * - 名前だけの union を受け付ける位置は、その union のメンバーの種類を、見ない（未決: #734）。
+     */
+    ANALYZER_REQ25;
   }
 
   // ---- 外に見せる値 ----
@@ -397,6 +428,8 @@ namespace hozo.analyzer {
     RES_REQ1;
     /** `Requirement.ANALYZER_REQ22` */
     RES_REQ2;
+    /** `Requirement.ANALYZER_REQ25` */
+    RES_REQ4;
   }
 
   /**
@@ -564,6 +597,10 @@ namespace hozo.analyzer {
   @prd.satisfies(Requirement.ANALYZER_REQ22)
   fn validUnambiguous(names: Names): list<ParseError on Rule.RES_REQ2>;
 
+  /** 書いた位置が受け付けない種類の宣言を指す名前を探す。位置は、その名前 */
+  @prd.satisfies(Requirement.ANALYZER_REQ25)
+  fn validAccepted(names: Names): list<ParseError on Rule.RES_REQ4>;
+
   /** 木に書いた名前を解決する */
   @prd.satisfies(Requirement.ANALYZER_REQ23)
   fn resolved(names: Names): Reference[];
@@ -605,17 +642,43 @@ namespace hozo.analyzer {
     return diagnostics;
   }
 
-  /** 名前を見分けられるかの誤りの診断 */
-  @prd.satisfies(Requirement.ANALYZER_REQ19, Requirement.ANALYZER_REQ20, Requirement.ANALYZER_REQ21, Requirement.ANALYZER_REQ22)
-  fn resolutionDiagnostics(names: Names): hozo.common.Diagnostic[] {
-    val similar = validSimilar(names);
-    val members = validMembers(names);
+  /** 名前が指す先の誤りの診断: 見つからない、名前空間でも宣言でもある、位置が受け付けない種類、の順 */
+  @prd.satisfies(Requirement.ANALYZER_REQ21, Requirement.ANALYZER_REQ22, Requirement.ANALYZER_REQ25)
+  fn targetDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val found = validFound(names);
     val unambiguous = validUnambiguous(names);
+    val accepted = validAccepted(names);
     val diagnostics: hozo.common.Diagnostic[];
-    for (val part of [similar, members, found, unambiguous]) {
+    for (val part of [found, unambiguous, accepted]) {
       for (val error of part) {
         diagnostics collect diagnostic(error);
+      }
+    }
+    return diagnostics;
+  }
+
+  /** 宣言どうしで紛れる名前の誤りの診断: 似た名前、宣言の中で重なる名前の順 */
+  @prd.satisfies(Requirement.ANALYZER_REQ19, Requirement.ANALYZER_REQ20)
+  fn distinctnessDiagnostics(names: Names): hozo.common.Diagnostic[] {
+    val similar = validSimilar(names);
+    val members = validMembers(names);
+    val diagnostics: hozo.common.Diagnostic[];
+    for (val part of [similar, members]) {
+      for (val error of part) {
+        diagnostics collect diagnostic(error);
+      }
+    }
+    return diagnostics;
+  }
+
+  /** 名前を見分けられるかの誤りの診断: 宣言どうしで紛れる名前、名前が指す先の順 */
+  fn resolutionDiagnostics(names: Names): hozo.common.Diagnostic[] {
+    val distinctness = distinctnessDiagnostics(names);
+    val targets = targetDiagnostics(names);
+    val diagnostics: hozo.common.Diagnostic[];
+    for (val part of [distinctness, targets]) {
+      for (val found of part) {
+        diagnostics collect found;
       }
     }
     return diagnostics;
@@ -657,7 +720,8 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ19,
     Requirement.ANALYZER_REQ20,
     Requirement.ANALYZER_REQ21,
-    Requirement.ANALYZER_REQ22
+    Requirement.ANALYZER_REQ22,
+    Requirement.ANALYZER_REQ25
   )
   export fn parse(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): hozo.common.Diagnostic[] {
     val spec = readFiles(files);

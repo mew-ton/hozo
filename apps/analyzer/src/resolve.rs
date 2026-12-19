@@ -8,79 +8,153 @@ use crate::ambient::hozo::analyzer::{
     TypePrefix,
 };
 use crate::generated::Token;
-use crate::headed::Entry;
+use crate::headed::{Entry, Sort};
 use crate::table::CORE_NAMES;
 use crate::tags;
 
-/// 宣言の木に現れる宣言参照名（書いた順。配線本体内は含まない）。
-pub(crate) fn uses(tree: &Tree) -> Vec<Token> {
-    let mut found = Vec::new();
+/// 名前を書いた位置（RES_REQ4 の受け付ける種類を分ける単位）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Place {
+    Type,
+    ScalarBase,
+    ModelBase,
+    Thrown,
+    Halted,
+    Effect,
+    Read,
+    Decorator,
+    Member,
+    State,
+    /// 受け付ける種類を判定しない位置。
+    Unjudged,
+}
+
+impl Place {
+    pub(crate) fn accepts(self, sort: Sort) -> bool {
+        match self {
+            Place::Type => matches!(sort, Sort::Model | Sort::Scalar | Sort::Arms),
+            Place::ScalarBase => sort == Sort::Scalar,
+            Place::ModelBase => sort == Sort::Model,
+            Place::Thrown => matches!(sort, Sort::Exception | Sort::Names),
+            Place::Halted => sort == Sort::Effect,
+            Place::Effect => matches!(sort, Sort::Effect | Sort::Names),
+            Place::Read => matches!(sort, Sort::Read | Sort::State),
+            Place::Decorator => sort == Sort::Decorator,
+            Place::Member => matches!(sort, Sort::Exception | Sort::Effect | Sort::Names),
+            Place::State => sort == Sort::State,
+            Place::Unjudged => true,
+        }
+    }
+}
+
+pub(crate) struct Use {
+    pub(crate) name: Token,
+    pub(crate) place: Place,
+}
+
+struct Found(Vec<Use>);
+
+impl Found {
+    fn push(&mut self, name: &Token, place: Place) {
+        self.0.push(Use {
+            name: name.clone(),
+            place,
+        });
+    }
+
+    fn extend<'a>(&mut self, names: impl IntoIterator<Item = &'a Token>, place: Place) {
+        for name in names {
+            self.push(name, place);
+        }
+    }
+}
+
+/// 宣言の木に現れる宣言参照名と位置（書いた順。配線本体内は含まない）。
+pub(crate) fn uses(tree: &Tree) -> Vec<Use> {
+    let mut found = Found(Vec::new());
     match tree {
         Tree::Model(model) => {
             modifiers(&model.modifiers, &mut found);
-            found.extend(model.base.clone());
+            found.extend(&model.base, Place::ModelBase);
             members(&model.members, &mut found);
         }
         Tree::Scalar(scalar) => {
             modifiers(&scalar.modifiers, &mut found);
             if let Some(base) = &scalar.base {
-                typed(base, &mut found);
+                // 形や後置の付いた元は TYPE_REQ9 の対象
+                let bare = matches!(base.prefix, TypePrefix::Named(_)) && base.suffixes.is_empty();
+                let place = if bare {
+                    Place::ScalarBase
+                } else {
+                    Place::Unjudged
+                };
+                typed(base, place, &mut found);
             }
         }
         Tree::Union(union) => {
             modifiers(&union.modifiers, &mut found);
+            // アームと混ざった union はそれ自体が UNION_REQ1 の誤り
+            let mixed = union.members.iter().any(|member| member.type_.is_some());
+            let bare = if mixed {
+                Place::Unjudged
+            } else {
+                Place::Member
+            };
             for member in &union.members {
                 match &member.type_ {
-                    None => found.push(member.name.clone()),
-                    Some(ArmType::Typed(expr)) => typed(expr, &mut found),
+                    None => found.push(&member.name, bare),
+                    Some(ArmType::Typed(expr)) => typed(expr, Place::Type, &mut found),
                     Some(ArmType::Inline(inner)) => members(inner, &mut found),
                 }
             }
         }
         Tree::State(state) => {
             modifiers(&state.modifiers, &mut found);
-            typed(&state.type_, &mut found);
+            typed(&state.type_, Place::Type, &mut found);
         }
         Tree::Ambient(ambient) => {
             modifiers(&ambient.modifiers, &mut found);
-            typed(&ambient.type_, &mut found);
+            typed(&ambient.type_, Place::Type, &mut found);
         }
         Tree::Op(op) => {
             modifiers(&op.modifiers, &mut found);
             params(&op.params, &mut found);
             if let Some(type_) = &op.type_ {
-                returned(type_.returns.as_ref(), &mut found);
+                returned(type_.returns.as_ref(), Place::Type, &mut found);
                 clauses(&type_.clauses, &[], &mut found);
             }
         }
         Tree::Read(read) => {
             modifiers(&read.modifiers, &mut found);
             params(&read.params, &mut found);
-            returned(read.type_.returns.as_ref(), &mut found);
-            found.extend(read.type_.target.clone());
+            returned(read.type_.returns.as_ref(), Place::Type, &mut found);
+            found.extend(&read.type_.target, Place::State);
         }
         Tree::Effect(effect) => {
             modifiers(&effect.modifiers, &mut found);
             params(&effect.params, &mut found);
-            returned(effect.type_.returns.as_ref(), &mut found);
-            found.extend(effect.type_.throws.iter().cloned());
-            found.extend(effect.type_.target.as_ref().map(|target| match target {
-                EffectTarget::Builtin(builtin) => builtin.target.clone(),
-                EffectTarget::Transition(transition) => transition.subject.clone(),
-            }));
+            returned(effect.type_.returns.as_ref(), Place::Unjudged, &mut found);
+            found.extend(&effect.type_.throws, Place::Thrown);
+            if let Some(target) = &effect.type_.target {
+                let name = match target {
+                    EffectTarget::Builtin(builtin) => &builtin.target,
+                    EffectTarget::Transition(transition) => &transition.subject,
+                };
+                found.push(name, Place::Unjudged);
+            }
         }
         Tree::Exception(exception) => {
             modifiers(&exception.modifiers, &mut found);
             params(&exception.params, &mut found);
             if let Some(shape) = &exception.shape {
-                typed(shape, &mut found);
+                typed(shape, Place::Type, &mut found);
             }
         }
         Tree::Classify(classify) => {
             modifiers(&classify.modifiers, &mut found);
             if let ClassifySubject::Types(types) = &classify.subject {
                 for expr in types {
-                    typed(expr, &mut found);
+                    typed(expr, Place::Unjudged, &mut found);
                 }
             }
             for case in &classify.cases {
@@ -88,11 +162,11 @@ pub(crate) fn uses(tree: &Tree) -> Vec<Token> {
                 for typing in &case.typings {
                     match typing {
                         CaseTyping::Value(value) => {
-                            typed(&value.subject, &mut found);
-                            returned(Some(&value.type_), &mut found);
+                            typed(&value.subject, Place::Unjudged, &mut found);
+                            returned(Some(&value.type_), Place::Unjudged, &mut found);
                         }
                         CaseTyping::Exception(exception) => {
-                            found.extend(exception.exceptions.iter().cloned());
+                            found.extend(&exception.exceptions, Place::Thrown);
                         }
                     }
                 }
@@ -114,42 +188,45 @@ pub(crate) fn uses(tree: &Tree) -> Vec<Token> {
         }
         Tree::Decorator(DecoratorDecl::Alias(alias)) => {
             modifiers(&alias.modifiers, &mut found);
-            found.push(alias.target.name.clone());
+            found.push(&alias.target.name, Place::Decorator);
         }
-        Tree::Bind(bind) => found.push(bind.name.clone()),
+        Tree::Bind(bind) => found.push(&bind.name, Place::State),
     }
-    found
+    found.0
 }
 
 /// 修飾内の名前（説明コメント内のデコレータタグ名とデコレータ適用名）。
-fn modifiers(modifiers: &Modifiers, found: &mut Vec<Token>) {
+fn modifiers(modifiers: &Modifiers, found: &mut Found) {
     if let Some(doc) = &modifiers.doc {
-        found.extend(tags::decorator_names(doc));
+        found.extend(&tags::decorator_names(doc), Place::Decorator);
     }
     let applied = modifiers.decorators.iter();
-    found.extend(applied.map(|decorator| decorator.name.clone()));
+    found.extend(applied.map(|decorator| &decorator.name), Place::Decorator);
 }
 
 /// 節内の名前（宣言自身の引数名で始まるものと、`ANALYZER_REQ21` 対象外の `calls`・`implicit calls` は除く）。
-fn clauses(clauses: &[Clause], own: &[&str], found: &mut Vec<Token>) {
-    let mut names: Vec<&Token> = Vec::new();
+fn clauses(clauses: &[Clause], own: &[&str], found: &mut Found) {
+    let mut names: Vec<(&Token, Place)> = Vec::new();
     for clause in clauses {
-        match clause {
-            Clause::Throws(throws) => names.extend(&throws.exceptions),
+        let (tokens, place): (&[Token], Place) = match clause {
+            Clause::Throws(throws) => (&throws.exceptions, Place::Thrown),
             Clause::Catches(catches) => {
-                names.extend(&catches.exceptions);
-                names.extend(&catches.target);
+                let halted = catches.target.iter().map(|name| (name, Place::Halted));
+                names.extend(catches.exceptions.iter().map(|name| (name, Place::Thrown)));
+                names.extend(halted);
+                continue;
             }
-            Clause::Reads(elements) | Clause::Effects(elements) => names.extend(elements),
-            Clause::Calls(_) | Clause::ImplicitCalls(_) => {}
+            Clause::Reads(elements) => (elements, Place::Read),
+            Clause::Effects(elements) => (elements, Place::Effect),
+            Clause::Calls(_) | Clause::ImplicitCalls(_) => continue,
+        };
+        names.extend(tokens.iter().map(|name| (name, place)));
+    }
+    for (name, place) in names {
+        if !own.contains(&first(&name.text)) {
+            found.push(name, place);
         }
     }
-    found.extend(
-        names
-            .into_iter()
-            .filter(|name| !own.contains(&first(&name.text)))
-            .cloned(),
-    );
 }
 
 fn first(name: &str) -> &str {
@@ -157,74 +234,70 @@ fn first(name: &str) -> &str {
 }
 
 /// 型の式内の宣言参照名（形の語・リテラル・核の型は除く）。
-fn typed(expr: &TypeExpr, found: &mut Vec<Token>) {
+fn typed(expr: &TypeExpr, place: Place, found: &mut Found) {
     match &expr.prefix {
         TypePrefix::Named(name) => {
             if !CORE_NAMES.contains(&name.text.as_str()) {
-                found.push(name.clone());
+                found.push(name, place);
             }
         }
         TypePrefix::Literal(_) => {}
-        TypePrefix::Shaped(shaped) => typed(&shaped.inner, found),
+        TypePrefix::Shaped(shaped) => typed(&shaped.inner, place, found),
     }
 }
 
-fn returned(returns: Option<&TypeOrKeyword>, found: &mut Vec<Token>) {
+fn returned(returns: Option<&TypeOrKeyword>, place: Place, found: &mut Found) {
     if let Some(TypeOrKeyword::Typed(expr)) = returns {
-        typed(expr, found);
+        typed(expr, place, found);
     }
 }
 
-fn members(members: &[Member], found: &mut Vec<Token>) {
+fn members(members: &[Member], found: &mut Found) {
     for member in members {
         match member {
             Member::Field(field) => {
                 modifiers(&field.modifiers, found);
-                typed(&field.type_, found);
+                typed(&field.type_, Place::Type, found);
             }
             Member::Override(overridden) => {
                 modifiers(&overridden.modifiers, found);
-                returned(overridden.type_.as_ref(), found);
+                returned(overridden.type_.as_ref(), Place::Type, found);
             }
             Member::Index(index) => {
-                typed(&index.key, found);
-                typed(&index.value, found);
+                typed(&index.key, Place::Type, found);
+                typed(&index.value, Place::Type, found);
             }
         }
     }
 }
 
-fn params(params: &[Param], found: &mut Vec<Token>) {
+fn params(params: &[Param], found: &mut Found) {
     for param in params {
-        found.extend(
-            param
-                .decorators
-                .iter()
-                .map(|decorator| decorator.name.clone()),
-        );
-        typed(&param.type_, found);
+        let applied = param.decorators.iter();
+        found.extend(applied.map(|decorator| &decorator.name), Place::Decorator);
+        typed(&param.type_, Place::Type, found);
     }
 }
 
-fn decorator_params<'a>(params: impl Iterator<Item = &'a DecoratorParam>, found: &mut Vec<Token>) {
+fn decorator_params<'a>(params: impl Iterator<Item = &'a DecoratorParam>, found: &mut Found) {
     for param in params {
         match &param.type_ {
             ParamType::Types(types) => {
                 for expr in types {
-                    typed(expr, found);
+                    typed(expr, Place::Unjudged, found);
                 }
             }
             ParamType::Any(AnyType { kind: of, on, .. }) => {
                 kind(of, found);
-                found.extend(on.clone());
+                found.extend(on, Place::Unjudged);
             }
         }
     }
 }
 
-fn kind(kind: &KindRef, found: &mut Vec<Token>) {
+fn kind(kind: &KindRef, found: &mut Found) {
     if let KindRef::Case(case) = kind {
-        returned(case.subject.as_ref(), found);
+        returned(case.subject.as_ref(), Place::Unjudged, found);
     }
 }
 
