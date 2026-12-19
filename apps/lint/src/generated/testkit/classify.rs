@@ -13,12 +13,14 @@ pub trait RuleExamples {
     fn doc_req2(&self) -> crate::generated::LintError;
     /// ns_req6 は、ケース NS_REQ6 に当たる値。
     fn ns_req6(&self) -> crate::generated::LintError;
+    /// ns_req4 は、ケース NS_REQ4 に当たる値。
+    fn ns_req4(&self) -> crate::generated::LintError;
     /// dec_req1 は、ケース DEC_REQ1 に当たる値。
     fn dec_req1(&self) -> crate::generated::LintError;
-    /// dec_req7 は、ケース DEC_REQ7 に当たる値。
-    fn dec_req7(&self) -> crate::generated::LintError;
     /// dec_req11 は、ケース DEC_REQ11 に当たる値。
     fn dec_req11(&self) -> crate::generated::LintError;
+    /// dec_req7 は、ケース DEC_REQ7 に当たる値。
+    fn dec_req7(&self) -> crate::generated::LintError;
     /// dec_req13 は、ケース DEC_REQ13 に当たる値。
     fn dec_req13(&self) -> crate::generated::LintError;
     /// dec_req25 は、ケース DEC_REQ25 に当たる値。
@@ -47,14 +49,8 @@ pub trait RuleExamples {
     fn cls_req10(&self) -> crate::generated::LintError;
     /// cls_req11 は、ケース CLS_REQ11 に当たる値。
     fn cls_req11(&self) -> crate::generated::LintError;
-    /// dec_req2 は、ケース DEC_REQ2 に当たる値。
-    fn dec_req2(&self) -> crate::generated::LintError;
-    /// dec_req3 は、ケース DEC_REQ3 に当たる値。
-    fn dec_req3(&self) -> crate::generated::LintError;
     /// dec_req6 は、ケース DEC_REQ6 に当たる値。
     fn dec_req6(&self) -> crate::generated::LintError;
-    /// dec_req8 は、ケース DEC_REQ8 に当たる値。
-    fn dec_req8(&self) -> crate::generated::LintError;
     /// dec_req12 は、ケース DEC_REQ12 に当たる値。
     fn dec_req12(&self) -> crate::generated::LintError;
     /// dec_req15 は、ケース DEC_REQ15 に当たる値。
@@ -75,10 +71,14 @@ pub trait RuleExamples {
     fn dec_req26(&self) -> crate::generated::LintError;
     /// dec_req27 は、ケース DEC_REQ27 に当たる値。
     fn dec_req27(&self) -> crate::generated::LintError;
-    /// state_req1 は、ケース STATE_REQ1 に当たる値。
-    fn state_req1(&self) -> crate::generated::LintError;
+    /// rel_req1 は、ケース REL_REQ1 に当たる値。
+    fn rel_req1(&self) -> crate::generated::LintError;
+    /// rel_req4 は、ケース REL_REQ4 に当たる値。
+    fn rel_req4(&self) -> crate::generated::LintError;
     /// state_req3 は、ケース STATE_REQ3 に当たる値。
     fn state_req3(&self) -> crate::generated::LintError;
+    /// state_req1 は、ケース STATE_REQ1 に当たる値。
+    fn state_req1(&self) -> crate::generated::LintError;
     /// state_req4 は、ケース STATE_REQ4 に当たる値。
     fn state_req4(&self) -> crate::generated::LintError;
     /// state_req7 は、ケース STATE_REQ7 に当たる値。
@@ -95,10 +95,10 @@ pub trait RuleExamples {
     fn bind_req6(&self) -> crate::generated::LintError;
     /// wire_req19 は、ケース WIRE_REQ19 に当たる値。
     fn wire_req19(&self) -> crate::generated::LintError;
-    /// state_req2 は、ケース STATE_REQ2 に当たる値。
-    fn state_req2(&self) -> crate::generated::LintError;
     /// state_req5 は、ケース STATE_REQ5 に当たる値。
     fn state_req5(&self) -> crate::generated::LintError;
+    /// state_req2 は、ケース STATE_REQ2 に当たる値。
+    fn state_req2(&self) -> crate::generated::LintError;
     /// reads_req1 は、ケース READS_REQ1 に当たる値。
     fn reads_req1(&self) -> crate::generated::LintError;
     /// eff_req2 は、ケース EFF_REQ2 に当たる値。
@@ -107,14 +107,10 @@ pub trait RuleExamples {
     fn reads_req2(&self) -> crate::generated::LintError;
     /// throws_req1 は、ケース THROWS_REQ1 に当たる値。
     fn throws_req1(&self) -> crate::generated::LintError;
-    /// rel_req1 は、ケース REL_REQ1 に当たる値。
-    fn rel_req1(&self) -> crate::generated::LintError;
     /// rel_req2 は、ケース REL_REQ2 に当たる値。
     fn rel_req2(&self) -> crate::generated::LintError;
     /// rel_req3 は、ケース REL_REQ3 に当たる値。
     fn rel_req3(&self) -> crate::generated::LintError;
-    /// rel_req4 は、ケース REL_REQ4 に当たる値。
-    fn rel_req4(&self) -> crate::generated::LintError;
     /// dec_req4 は、ケース DEC_REQ4 に当たる値。
     fn dec_req4(&self) -> crate::generated::LintError;
     /// dec_req5 は、ケース DEC_REQ5 に当たる値。
@@ -127,16 +123,12 @@ pub trait RuleExamples {
     fn dec_req21(&self) -> crate::generated::LintError;
     /// dec_req23 は、ケース DEC_REQ23 に当たる値。
     fn dec_req23(&self) -> crate::generated::LintError;
-    /// wire_req1 は、ケース WIRE_REQ1 に当たる値。
-    fn wire_req1(&self) -> crate::generated::LintError;
     /// wire_req2 は、ケース WIRE_REQ2 に当たる値。
     fn wire_req2(&self) -> crate::generated::LintError;
     /// wire_req3 は、ケース WIRE_REQ3 に当たる値。
     fn wire_req3(&self) -> crate::generated::LintError;
     /// wire_req4 は、ケース WIRE_REQ4 に当たる値。
     fn wire_req4(&self) -> crate::generated::LintError;
-    /// wire_req5 は、ケース WIRE_REQ5 に当たる値。
-    fn wire_req5(&self) -> crate::generated::LintError;
     /// wire_req6 は、ケース WIRE_REQ6 に当たる値。
     fn wire_req6(&self) -> crate::generated::LintError;
     /// wire_req7 は、ケース WIRE_REQ7 に当たる値。
@@ -163,20 +155,14 @@ pub trait RuleExamples {
     fn wire_req18(&self) -> crate::generated::LintError;
     /// wire_req20 は、ケース WIRE_REQ20 に当たる値。
     fn wire_req20(&self) -> crate::generated::LintError;
-    /// ns_req4 は、ケース NS_REQ4 に当たる値。
-    fn ns_req4(&self) -> crate::generated::LintError;
     /// ns_req5 は、ケース NS_REQ5 に当たる値。
     fn ns_req5(&self) -> crate::generated::LintError;
     /// state_req6 は、ケース STATE_REQ6 に当たる値。
     fn state_req6(&self) -> crate::generated::LintError;
     /// bind_req4 は、ケース BIND_REQ4 に当たる値。
     fn bind_req4(&self) -> crate::generated::LintError;
-    /// match_req1 は、ケース MATCH_REQ1 に当たる値。
-    fn match_req1(&self) -> crate::generated::LintError;
     /// match_req2 は、ケース MATCH_REQ2 に当たる値。
     fn match_req2(&self) -> crate::generated::LintError;
-    /// match_req3 は、ケース MATCH_REQ3 に当たる値。
-    fn match_req3(&self) -> crate::generated::LintError;
     /// match_req4 は、ケース MATCH_REQ4 に当たる値。
     fn match_req4(&self) -> crate::generated::LintError;
     /// match_req6 は、ケース MATCH_REQ6 に当たる値。
@@ -227,6 +213,13 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Err(err) => panic!("want case NS_REQ6, got error {}", err),
         }
     });
+    s.case("hozo.lint.Rule/NS_REQ4", || {
+        match crate::generated::classify_rule(cases, &x.ns_req4()) {
+            Ok(crate::generated::Rule::NsReq4) => {}
+            Ok(kind) => panic!("want case NS_REQ4, got {}", kind.name()),
+            Err(err) => panic!("want case NS_REQ4, got error {}", err),
+        }
+    });
     s.case("hozo.lint.Rule/DEC_REQ1", || {
         match crate::generated::classify_rule(cases, &x.dec_req1()) {
             Ok(crate::generated::Rule::DecReq1) => {}
@@ -234,18 +227,18 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Err(err) => panic!("want case DEC_REQ1, got error {}", err),
         }
     });
-    s.case("hozo.lint.Rule/DEC_REQ7", || {
-        match crate::generated::classify_rule(cases, &x.dec_req7()) {
-            Ok(crate::generated::Rule::DecReq7) => {}
-            Ok(kind) => panic!("want case DEC_REQ7, got {}", kind.name()),
-            Err(err) => panic!("want case DEC_REQ7, got error {}", err),
-        }
-    });
     s.case("hozo.lint.Rule/DEC_REQ11", || {
         match crate::generated::classify_rule(cases, &x.dec_req11()) {
             Ok(crate::generated::Rule::DecReq11) => {}
             Ok(kind) => panic!("want case DEC_REQ11, got {}", kind.name()),
             Err(err) => panic!("want case DEC_REQ11, got error {}", err),
+        }
+    });
+    s.case("hozo.lint.Rule/DEC_REQ7", || {
+        match crate::generated::classify_rule(cases, &x.dec_req7()) {
+            Ok(crate::generated::Rule::DecReq7) => {}
+            Ok(kind) => panic!("want case DEC_REQ7, got {}", kind.name()),
+            Err(err) => panic!("want case DEC_REQ7, got error {}", err),
         }
     });
     s.case("hozo.lint.Rule/DEC_REQ13", || {
@@ -346,32 +339,11 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Err(err) => panic!("want case CLS_REQ11, got error {}", err),
         }
     });
-    s.case("hozo.lint.Rule/DEC_REQ2", || {
-        match crate::generated::classify_rule(cases, &x.dec_req2()) {
-            Ok(crate::generated::Rule::DecReq2) => {}
-            Ok(kind) => panic!("want case DEC_REQ2, got {}", kind.name()),
-            Err(err) => panic!("want case DEC_REQ2, got error {}", err),
-        }
-    });
-    s.case("hozo.lint.Rule/DEC_REQ3", || {
-        match crate::generated::classify_rule(cases, &x.dec_req3()) {
-            Ok(crate::generated::Rule::DecReq3) => {}
-            Ok(kind) => panic!("want case DEC_REQ3, got {}", kind.name()),
-            Err(err) => panic!("want case DEC_REQ3, got error {}", err),
-        }
-    });
     s.case("hozo.lint.Rule/DEC_REQ6", || {
         match crate::generated::classify_rule(cases, &x.dec_req6()) {
             Ok(crate::generated::Rule::DecReq6) => {}
             Ok(kind) => panic!("want case DEC_REQ6, got {}", kind.name()),
             Err(err) => panic!("want case DEC_REQ6, got error {}", err),
-        }
-    });
-    s.case("hozo.lint.Rule/DEC_REQ8", || {
-        match crate::generated::classify_rule(cases, &x.dec_req8()) {
-            Ok(crate::generated::Rule::DecReq8) => {}
-            Ok(kind) => panic!("want case DEC_REQ8, got {}", kind.name()),
-            Err(err) => panic!("want case DEC_REQ8, got error {}", err),
         }
     });
     s.case("hozo.lint.Rule/DEC_REQ12", || {
@@ -444,11 +416,18 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Err(err) => panic!("want case DEC_REQ27, got error {}", err),
         }
     });
-    s.case("hozo.lint.Rule/STATE_REQ1", || {
-        match crate::generated::classify_rule(cases, &x.state_req1()) {
-            Ok(crate::generated::Rule::StateReq1) => {}
-            Ok(kind) => panic!("want case STATE_REQ1, got {}", kind.name()),
-            Err(err) => panic!("want case STATE_REQ1, got error {}", err),
+    s.case("hozo.lint.Rule/REL_REQ1", || {
+        match crate::generated::classify_rule(cases, &x.rel_req1()) {
+            Ok(crate::generated::Rule::RelReq1) => {}
+            Ok(kind) => panic!("want case REL_REQ1, got {}", kind.name()),
+            Err(err) => panic!("want case REL_REQ1, got error {}", err),
+        }
+    });
+    s.case("hozo.lint.Rule/REL_REQ4", || {
+        match crate::generated::classify_rule(cases, &x.rel_req4()) {
+            Ok(crate::generated::Rule::RelReq4) => {}
+            Ok(kind) => panic!("want case REL_REQ4, got {}", kind.name()),
+            Err(err) => panic!("want case REL_REQ4, got error {}", err),
         }
     });
     s.case("hozo.lint.Rule/STATE_REQ3", || {
@@ -456,6 +435,13 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::StateReq3) => {}
             Ok(kind) => panic!("want case STATE_REQ3, got {}", kind.name()),
             Err(err) => panic!("want case STATE_REQ3, got error {}", err),
+        }
+    });
+    s.case("hozo.lint.Rule/STATE_REQ1", || {
+        match crate::generated::classify_rule(cases, &x.state_req1()) {
+            Ok(crate::generated::Rule::StateReq1) => {}
+            Ok(kind) => panic!("want case STATE_REQ1, got {}", kind.name()),
+            Err(err) => panic!("want case STATE_REQ1, got error {}", err),
         }
     });
     s.case("hozo.lint.Rule/STATE_REQ4", || {
@@ -514,18 +500,18 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Err(err) => panic!("want case WIRE_REQ19, got error {}", err),
         }
     });
-    s.case("hozo.lint.Rule/STATE_REQ2", || {
-        match crate::generated::classify_rule(cases, &x.state_req2()) {
-            Ok(crate::generated::Rule::StateReq2) => {}
-            Ok(kind) => panic!("want case STATE_REQ2, got {}", kind.name()),
-            Err(err) => panic!("want case STATE_REQ2, got error {}", err),
-        }
-    });
     s.case("hozo.lint.Rule/STATE_REQ5", || {
         match crate::generated::classify_rule(cases, &x.state_req5()) {
             Ok(crate::generated::Rule::StateReq5) => {}
             Ok(kind) => panic!("want case STATE_REQ5, got {}", kind.name()),
             Err(err) => panic!("want case STATE_REQ5, got error {}", err),
+        }
+    });
+    s.case("hozo.lint.Rule/STATE_REQ2", || {
+        match crate::generated::classify_rule(cases, &x.state_req2()) {
+            Ok(crate::generated::Rule::StateReq2) => {}
+            Ok(kind) => panic!("want case STATE_REQ2, got {}", kind.name()),
+            Err(err) => panic!("want case STATE_REQ2, got error {}", err),
         }
     });
     s.case("hozo.lint.Rule/READS_REQ1", || {
@@ -556,13 +542,6 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Err(err) => panic!("want case THROWS_REQ1, got error {}", err),
         }
     });
-    s.case("hozo.lint.Rule/REL_REQ1", || {
-        match crate::generated::classify_rule(cases, &x.rel_req1()) {
-            Ok(crate::generated::Rule::RelReq1) => {}
-            Ok(kind) => panic!("want case REL_REQ1, got {}", kind.name()),
-            Err(err) => panic!("want case REL_REQ1, got error {}", err),
-        }
-    });
     s.case("hozo.lint.Rule/REL_REQ2", || {
         match crate::generated::classify_rule(cases, &x.rel_req2()) {
             Ok(crate::generated::Rule::RelReq2) => {}
@@ -575,13 +554,6 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::RelReq3) => {}
             Ok(kind) => panic!("want case REL_REQ3, got {}", kind.name()),
             Err(err) => panic!("want case REL_REQ3, got error {}", err),
-        }
-    });
-    s.case("hozo.lint.Rule/REL_REQ4", || {
-        match crate::generated::classify_rule(cases, &x.rel_req4()) {
-            Ok(crate::generated::Rule::RelReq4) => {}
-            Ok(kind) => panic!("want case REL_REQ4, got {}", kind.name()),
-            Err(err) => panic!("want case REL_REQ4, got error {}", err),
         }
     });
     s.case("hozo.lint.Rule/DEC_REQ4", || {
@@ -626,13 +598,6 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Err(err) => panic!("want case DEC_REQ23, got error {}", err),
         }
     });
-    s.case("hozo.lint.Rule/WIRE_REQ1", || {
-        match crate::generated::classify_rule(cases, &x.wire_req1()) {
-            Ok(crate::generated::Rule::WireReq1) => {}
-            Ok(kind) => panic!("want case WIRE_REQ1, got {}", kind.name()),
-            Err(err) => panic!("want case WIRE_REQ1, got error {}", err),
-        }
-    });
     s.case("hozo.lint.Rule/WIRE_REQ2", || {
         match crate::generated::classify_rule(cases, &x.wire_req2()) {
             Ok(crate::generated::Rule::WireReq2) => {}
@@ -652,13 +617,6 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::WireReq4) => {}
             Ok(kind) => panic!("want case WIRE_REQ4, got {}", kind.name()),
             Err(err) => panic!("want case WIRE_REQ4, got error {}", err),
-        }
-    });
-    s.case("hozo.lint.Rule/WIRE_REQ5", || {
-        match crate::generated::classify_rule(cases, &x.wire_req5()) {
-            Ok(crate::generated::Rule::WireReq5) => {}
-            Ok(kind) => panic!("want case WIRE_REQ5, got {}", kind.name()),
-            Err(err) => panic!("want case WIRE_REQ5, got error {}", err),
         }
     });
     s.case("hozo.lint.Rule/WIRE_REQ6", || {
@@ -752,13 +710,6 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Err(err) => panic!("want case WIRE_REQ20, got error {}", err),
         }
     });
-    s.case("hozo.lint.Rule/NS_REQ4", || {
-        match crate::generated::classify_rule(cases, &x.ns_req4()) {
-            Ok(crate::generated::Rule::NsReq4) => {}
-            Ok(kind) => panic!("want case NS_REQ4, got {}", kind.name()),
-            Err(err) => panic!("want case NS_REQ4, got error {}", err),
-        }
-    });
     s.case("hozo.lint.Rule/NS_REQ5", || {
         match crate::generated::classify_rule(cases, &x.ns_req5()) {
             Ok(crate::generated::Rule::NsReq5) => {}
@@ -780,25 +731,11 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Err(err) => panic!("want case BIND_REQ4, got error {}", err),
         }
     });
-    s.case("hozo.lint.Rule/MATCH_REQ1", || {
-        match crate::generated::classify_rule(cases, &x.match_req1()) {
-            Ok(crate::generated::Rule::MatchReq1) => {}
-            Ok(kind) => panic!("want case MATCH_REQ1, got {}", kind.name()),
-            Err(err) => panic!("want case MATCH_REQ1, got error {}", err),
-        }
-    });
     s.case("hozo.lint.Rule/MATCH_REQ2", || {
         match crate::generated::classify_rule(cases, &x.match_req2()) {
             Ok(crate::generated::Rule::MatchReq2) => {}
             Ok(kind) => panic!("want case MATCH_REQ2, got {}", kind.name()),
             Err(err) => panic!("want case MATCH_REQ2, got error {}", err),
-        }
-    });
-    s.case("hozo.lint.Rule/MATCH_REQ3", || {
-        match crate::generated::classify_rule(cases, &x.match_req3()) {
-            Ok(crate::generated::Rule::MatchReq3) => {}
-            Ok(kind) => panic!("want case MATCH_REQ3, got {}", kind.name()),
-            Err(err) => panic!("want case MATCH_REQ3, got error {}", err),
         }
     });
     s.case("hozo.lint.Rule/MATCH_REQ4", || {

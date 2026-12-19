@@ -21,9 +21,9 @@ impl Impl {
     }
 
     /// op_errors は op の段の誤り: 段 `signed`、`wired`、`branched` の順
-    pub(crate) fn op_errors(&self, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
+    pub(crate) fn op_errors(&self, program: &hozo_ir::generated::Program, limits: &Limits) -> Result<Vec<LintError>, hozo_runtime::Error> {
         let heads: Vec<LintError> = self.signed(&program)?;
-        let bodies: Vec<LintError> = self.wired(&program)?;
+        let bodies: Vec<LintError> = self.wired(&program, &limits)?;
         let branches: Vec<LintError> = self.branched(&program)?;
         let mut errors: Vec<LintError> = Vec::new();
         for part in vec![<Vec<LintError>>::clone(&heads), <Vec<LintError>>::clone(&bodies), <Vec<LintError>>::clone(&branches)].iter() {
@@ -38,10 +38,11 @@ impl Impl {
     ///
     /// 引数:
     ///   - program: 確かめる IR
+    ///   - limits: 配線の本体の上限
     ///   - settings: 規則の重さの設定
-    pub fn lint(&self, program: &hozo_ir::generated::Program, settings: &Vec<Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+    pub fn lint(&self, program: &hozo_ir::generated::Program, limits: &Limits, settings: &Vec<Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let declarations: Vec<LintError> = self.declaration_errors(&program)?;
-        let ops: Vec<LintError> = self.op_errors(&program)?;
+        let ops: Vec<LintError> = self.op_errors(&program, &limits)?;
         let mut errors: Vec<LintError> = Vec::new();
         for part in vec![<Vec<LintError>>::clone(&declarations), <Vec<LintError>>::clone(&ops)].iter() {
             for error in part.iter() {

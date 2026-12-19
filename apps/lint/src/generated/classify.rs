@@ -4,16 +4,17 @@
 
 use super::*;
 
-/// Rule はリンターが確かめる規則: ケース名がエラーコードで、誤りのコードが、そのケース名か
+/// Rule はリンターが確かめる規則: ケース名がエラーコードで、誤りのコードが、そのケース名か。並びは、その規則を、最初に確かめる段の順
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Rule {
     NameReq1,
     DocReq1,
     DocReq2,
     NsReq6,
+    NsReq4,
     DecReq1,
-    DecReq7,
     DecReq11,
+    DecReq7,
     DecReq13,
     DecReq25,
     DecReq28,
@@ -28,10 +29,7 @@ pub enum Rule {
     ClsReq9,
     ClsReq10,
     ClsReq11,
-    DecReq2,
-    DecReq3,
     DecReq6,
-    DecReq8,
     DecReq12,
     DecReq15,
     DecReq16,
@@ -42,8 +40,10 @@ pub enum Rule {
     DecReq24,
     DecReq26,
     DecReq27,
-    StateReq1,
+    RelReq1,
+    RelReq4,
     StateReq3,
+    StateReq1,
     StateReq4,
     StateReq7,
     StateReq8,
@@ -52,27 +52,23 @@ pub enum Rule {
     BindReq5,
     BindReq6,
     WireReq19,
-    StateReq2,
     StateReq5,
+    StateReq2,
     ReadsReq1,
     EffReq2,
     ReadsReq2,
     ThrowsReq1,
-    RelReq1,
     RelReq2,
     RelReq3,
-    RelReq4,
     DecReq4,
     DecReq5,
     DecReq14,
     DecReq20,
     DecReq21,
     DecReq23,
-    WireReq1,
     WireReq2,
     WireReq3,
     WireReq4,
-    WireReq5,
     WireReq6,
     WireReq7,
     WireReq8,
@@ -86,13 +82,10 @@ pub enum Rule {
     WireReq17,
     WireReq18,
     WireReq20,
-    NsReq4,
     NsReq5,
     StateReq6,
     BindReq4,
-    MatchReq1,
     MatchReq2,
-    MatchReq3,
     MatchReq4,
     MatchReq6,
     MatchReq7,
@@ -111,9 +104,10 @@ impl Rule {
             Rule::DocReq1 => "DOC_REQ1",
             Rule::DocReq2 => "DOC_REQ2",
             Rule::NsReq6 => "NS_REQ6",
+            Rule::NsReq4 => "NS_REQ4",
             Rule::DecReq1 => "DEC_REQ1",
-            Rule::DecReq7 => "DEC_REQ7",
             Rule::DecReq11 => "DEC_REQ11",
+            Rule::DecReq7 => "DEC_REQ7",
             Rule::DecReq13 => "DEC_REQ13",
             Rule::DecReq25 => "DEC_REQ25",
             Rule::DecReq28 => "DEC_REQ28",
@@ -128,10 +122,7 @@ impl Rule {
             Rule::ClsReq9 => "CLS_REQ9",
             Rule::ClsReq10 => "CLS_REQ10",
             Rule::ClsReq11 => "CLS_REQ11",
-            Rule::DecReq2 => "DEC_REQ2",
-            Rule::DecReq3 => "DEC_REQ3",
             Rule::DecReq6 => "DEC_REQ6",
-            Rule::DecReq8 => "DEC_REQ8",
             Rule::DecReq12 => "DEC_REQ12",
             Rule::DecReq15 => "DEC_REQ15",
             Rule::DecReq16 => "DEC_REQ16",
@@ -142,8 +133,10 @@ impl Rule {
             Rule::DecReq24 => "DEC_REQ24",
             Rule::DecReq26 => "DEC_REQ26",
             Rule::DecReq27 => "DEC_REQ27",
-            Rule::StateReq1 => "STATE_REQ1",
+            Rule::RelReq1 => "REL_REQ1",
+            Rule::RelReq4 => "REL_REQ4",
             Rule::StateReq3 => "STATE_REQ3",
+            Rule::StateReq1 => "STATE_REQ1",
             Rule::StateReq4 => "STATE_REQ4",
             Rule::StateReq7 => "STATE_REQ7",
             Rule::StateReq8 => "STATE_REQ8",
@@ -152,27 +145,23 @@ impl Rule {
             Rule::BindReq5 => "BIND_REQ5",
             Rule::BindReq6 => "BIND_REQ6",
             Rule::WireReq19 => "WIRE_REQ19",
-            Rule::StateReq2 => "STATE_REQ2",
             Rule::StateReq5 => "STATE_REQ5",
+            Rule::StateReq2 => "STATE_REQ2",
             Rule::ReadsReq1 => "READS_REQ1",
             Rule::EffReq2 => "EFF_REQ2",
             Rule::ReadsReq2 => "READS_REQ2",
             Rule::ThrowsReq1 => "THROWS_REQ1",
-            Rule::RelReq1 => "REL_REQ1",
             Rule::RelReq2 => "REL_REQ2",
             Rule::RelReq3 => "REL_REQ3",
-            Rule::RelReq4 => "REL_REQ4",
             Rule::DecReq4 => "DEC_REQ4",
             Rule::DecReq5 => "DEC_REQ5",
             Rule::DecReq14 => "DEC_REQ14",
             Rule::DecReq20 => "DEC_REQ20",
             Rule::DecReq21 => "DEC_REQ21",
             Rule::DecReq23 => "DEC_REQ23",
-            Rule::WireReq1 => "WIRE_REQ1",
             Rule::WireReq2 => "WIRE_REQ2",
             Rule::WireReq3 => "WIRE_REQ3",
             Rule::WireReq4 => "WIRE_REQ4",
-            Rule::WireReq5 => "WIRE_REQ5",
             Rule::WireReq6 => "WIRE_REQ6",
             Rule::WireReq7 => "WIRE_REQ7",
             Rule::WireReq8 => "WIRE_REQ8",
@@ -186,13 +175,10 @@ impl Rule {
             Rule::WireReq17 => "WIRE_REQ17",
             Rule::WireReq18 => "WIRE_REQ18",
             Rule::WireReq20 => "WIRE_REQ20",
-            Rule::NsReq4 => "NS_REQ4",
             Rule::NsReq5 => "NS_REQ5",
             Rule::StateReq6 => "STATE_REQ6",
             Rule::BindReq4 => "BIND_REQ4",
-            Rule::MatchReq1 => "MATCH_REQ1",
             Rule::MatchReq2 => "MATCH_REQ2",
-            Rule::MatchReq3 => "MATCH_REQ3",
             Rule::MatchReq4 => "MATCH_REQ4",
             Rule::MatchReq6 => "MATCH_REQ6",
             Rule::MatchReq7 => "MATCH_REQ7",
@@ -225,17 +211,21 @@ pub trait RuleCases {
     fn ns_req6(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.NS_REQ6"))
     }
+    /// ns_req4 はケース NS_REQ4 の述語。
+    fn ns_req4(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.NS_REQ4"))
+    }
     /// dec_req1 はケース DEC_REQ1 の述語。
     fn dec_req1(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ1"))
     }
-    /// dec_req7 はケース DEC_REQ7 の述語。
-    fn dec_req7(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ7"))
-    }
     /// dec_req11 はケース DEC_REQ11 の述語。
     fn dec_req11(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ11"))
+    }
+    /// dec_req7 はケース DEC_REQ7 の述語。
+    fn dec_req7(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ7"))
     }
     /// dec_req13 はケース DEC_REQ13 の述語。
     fn dec_req13(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
@@ -293,21 +283,9 @@ pub trait RuleCases {
     fn cls_req11(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.CLS_REQ11"))
     }
-    /// dec_req2 はケース DEC_REQ2 の述語。
-    fn dec_req2(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ2"))
-    }
-    /// dec_req3 はケース DEC_REQ3 の述語。
-    fn dec_req3(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ3"))
-    }
     /// dec_req6 はケース DEC_REQ6 の述語。
     fn dec_req6(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ6"))
-    }
-    /// dec_req8 はケース DEC_REQ8 の述語。
-    fn dec_req8(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ8"))
     }
     /// dec_req12 はケース DEC_REQ12 の述語。
     fn dec_req12(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
@@ -349,13 +327,21 @@ pub trait RuleCases {
     fn dec_req27(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ27"))
     }
-    /// state_req1 はケース STATE_REQ1 の述語。
-    fn state_req1(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.STATE_REQ1"))
+    /// rel_req1 はケース REL_REQ1 の述語。
+    fn rel_req1(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.REL_REQ1"))
+    }
+    /// rel_req4 はケース REL_REQ4 の述語。
+    fn rel_req4(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.REL_REQ4"))
     }
     /// state_req3 はケース STATE_REQ3 の述語。
     fn state_req3(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.STATE_REQ3"))
+    }
+    /// state_req1 はケース STATE_REQ1 の述語。
+    fn state_req1(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.STATE_REQ1"))
     }
     /// state_req4 はケース STATE_REQ4 の述語。
     fn state_req4(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
@@ -389,13 +375,13 @@ pub trait RuleCases {
     fn wire_req19(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.WIRE_REQ19"))
     }
-    /// state_req2 はケース STATE_REQ2 の述語。
-    fn state_req2(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.STATE_REQ2"))
-    }
     /// state_req5 はケース STATE_REQ5 の述語。
     fn state_req5(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.STATE_REQ5"))
+    }
+    /// state_req2 はケース STATE_REQ2 の述語。
+    fn state_req2(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.STATE_REQ2"))
     }
     /// reads_req1 はケース READS_REQ1 の述語。
     fn reads_req1(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
@@ -413,10 +399,6 @@ pub trait RuleCases {
     fn throws_req1(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.THROWS_REQ1"))
     }
-    /// rel_req1 はケース REL_REQ1 の述語。
-    fn rel_req1(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.REL_REQ1"))
-    }
     /// rel_req2 はケース REL_REQ2 の述語。
     fn rel_req2(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.REL_REQ2"))
@@ -424,10 +406,6 @@ pub trait RuleCases {
     /// rel_req3 はケース REL_REQ3 の述語。
     fn rel_req3(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.REL_REQ3"))
-    }
-    /// rel_req4 はケース REL_REQ4 の述語。
-    fn rel_req4(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.REL_REQ4"))
     }
     /// dec_req4 はケース DEC_REQ4 の述語。
     fn dec_req4(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
@@ -453,10 +431,6 @@ pub trait RuleCases {
     fn dec_req23(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.DEC_REQ23"))
     }
-    /// wire_req1 はケース WIRE_REQ1 の述語。
-    fn wire_req1(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.WIRE_REQ1"))
-    }
     /// wire_req2 はケース WIRE_REQ2 の述語。
     fn wire_req2(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.WIRE_REQ2"))
@@ -468,10 +442,6 @@ pub trait RuleCases {
     /// wire_req4 はケース WIRE_REQ4 の述語。
     fn wire_req4(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.WIRE_REQ4"))
-    }
-    /// wire_req5 はケース WIRE_REQ5 の述語。
-    fn wire_req5(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.WIRE_REQ5"))
     }
     /// wire_req6 はケース WIRE_REQ6 の述語。
     fn wire_req6(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
@@ -525,10 +495,6 @@ pub trait RuleCases {
     fn wire_req20(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.WIRE_REQ20"))
     }
-    /// ns_req4 はケース NS_REQ4 の述語。
-    fn ns_req4(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.NS_REQ4"))
-    }
     /// ns_req5 はケース NS_REQ5 の述語。
     fn ns_req5(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.NS_REQ5"))
@@ -541,17 +507,9 @@ pub trait RuleCases {
     fn bind_req4(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.BIND_REQ4"))
     }
-    /// match_req1 はケース MATCH_REQ1 の述語。
-    fn match_req1(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.MATCH_REQ1"))
-    }
     /// match_req2 はケース MATCH_REQ2 の述語。
     fn match_req2(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.MATCH_REQ2"))
-    }
-    /// match_req3 はケース MATCH_REQ3 の述語。
-    fn match_req3(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.MATCH_REQ3"))
     }
     /// match_req4 はケース MATCH_REQ4 の述語。
     fn match_req4(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
@@ -596,9 +554,10 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
             ("DOC_REQ1", Rule::DocReq1, c.doc_req1(v)),
             ("DOC_REQ2", Rule::DocReq2, c.doc_req2(v)),
             ("NS_REQ6", Rule::NsReq6, c.ns_req6(v)),
+            ("NS_REQ4", Rule::NsReq4, c.ns_req4(v)),
             ("DEC_REQ1", Rule::DecReq1, c.dec_req1(v)),
-            ("DEC_REQ7", Rule::DecReq7, c.dec_req7(v)),
             ("DEC_REQ11", Rule::DecReq11, c.dec_req11(v)),
+            ("DEC_REQ7", Rule::DecReq7, c.dec_req7(v)),
             ("DEC_REQ13", Rule::DecReq13, c.dec_req13(v)),
             ("DEC_REQ25", Rule::DecReq25, c.dec_req25(v)),
             ("DEC_REQ28", Rule::DecReq28, c.dec_req28(v)),
@@ -613,10 +572,7 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
             ("CLS_REQ9", Rule::ClsReq9, c.cls_req9(v)),
             ("CLS_REQ10", Rule::ClsReq10, c.cls_req10(v)),
             ("CLS_REQ11", Rule::ClsReq11, c.cls_req11(v)),
-            ("DEC_REQ2", Rule::DecReq2, c.dec_req2(v)),
-            ("DEC_REQ3", Rule::DecReq3, c.dec_req3(v)),
             ("DEC_REQ6", Rule::DecReq6, c.dec_req6(v)),
-            ("DEC_REQ8", Rule::DecReq8, c.dec_req8(v)),
             ("DEC_REQ12", Rule::DecReq12, c.dec_req12(v)),
             ("DEC_REQ15", Rule::DecReq15, c.dec_req15(v)),
             ("DEC_REQ16", Rule::DecReq16, c.dec_req16(v)),
@@ -627,8 +583,10 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
             ("DEC_REQ24", Rule::DecReq24, c.dec_req24(v)),
             ("DEC_REQ26", Rule::DecReq26, c.dec_req26(v)),
             ("DEC_REQ27", Rule::DecReq27, c.dec_req27(v)),
-            ("STATE_REQ1", Rule::StateReq1, c.state_req1(v)),
+            ("REL_REQ1", Rule::RelReq1, c.rel_req1(v)),
+            ("REL_REQ4", Rule::RelReq4, c.rel_req4(v)),
             ("STATE_REQ3", Rule::StateReq3, c.state_req3(v)),
+            ("STATE_REQ1", Rule::StateReq1, c.state_req1(v)),
             ("STATE_REQ4", Rule::StateReq4, c.state_req4(v)),
             ("STATE_REQ7", Rule::StateReq7, c.state_req7(v)),
             ("STATE_REQ8", Rule::StateReq8, c.state_req8(v)),
@@ -637,27 +595,23 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
             ("BIND_REQ5", Rule::BindReq5, c.bind_req5(v)),
             ("BIND_REQ6", Rule::BindReq6, c.bind_req6(v)),
             ("WIRE_REQ19", Rule::WireReq19, c.wire_req19(v)),
-            ("STATE_REQ2", Rule::StateReq2, c.state_req2(v)),
             ("STATE_REQ5", Rule::StateReq5, c.state_req5(v)),
+            ("STATE_REQ2", Rule::StateReq2, c.state_req2(v)),
             ("READS_REQ1", Rule::ReadsReq1, c.reads_req1(v)),
             ("EFF_REQ2", Rule::EffReq2, c.eff_req2(v)),
             ("READS_REQ2", Rule::ReadsReq2, c.reads_req2(v)),
             ("THROWS_REQ1", Rule::ThrowsReq1, c.throws_req1(v)),
-            ("REL_REQ1", Rule::RelReq1, c.rel_req1(v)),
             ("REL_REQ2", Rule::RelReq2, c.rel_req2(v)),
             ("REL_REQ3", Rule::RelReq3, c.rel_req3(v)),
-            ("REL_REQ4", Rule::RelReq4, c.rel_req4(v)),
             ("DEC_REQ4", Rule::DecReq4, c.dec_req4(v)),
             ("DEC_REQ5", Rule::DecReq5, c.dec_req5(v)),
             ("DEC_REQ14", Rule::DecReq14, c.dec_req14(v)),
             ("DEC_REQ20", Rule::DecReq20, c.dec_req20(v)),
             ("DEC_REQ21", Rule::DecReq21, c.dec_req21(v)),
             ("DEC_REQ23", Rule::DecReq23, c.dec_req23(v)),
-            ("WIRE_REQ1", Rule::WireReq1, c.wire_req1(v)),
             ("WIRE_REQ2", Rule::WireReq2, c.wire_req2(v)),
             ("WIRE_REQ3", Rule::WireReq3, c.wire_req3(v)),
             ("WIRE_REQ4", Rule::WireReq4, c.wire_req4(v)),
-            ("WIRE_REQ5", Rule::WireReq5, c.wire_req5(v)),
             ("WIRE_REQ6", Rule::WireReq6, c.wire_req6(v)),
             ("WIRE_REQ7", Rule::WireReq7, c.wire_req7(v)),
             ("WIRE_REQ8", Rule::WireReq8, c.wire_req8(v)),
@@ -671,13 +625,10 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
             ("WIRE_REQ17", Rule::WireReq17, c.wire_req17(v)),
             ("WIRE_REQ18", Rule::WireReq18, c.wire_req18(v)),
             ("WIRE_REQ20", Rule::WireReq20, c.wire_req20(v)),
-            ("NS_REQ4", Rule::NsReq4, c.ns_req4(v)),
             ("NS_REQ5", Rule::NsReq5, c.ns_req5(v)),
             ("STATE_REQ6", Rule::StateReq6, c.state_req6(v)),
             ("BIND_REQ4", Rule::BindReq4, c.bind_req4(v)),
-            ("MATCH_REQ1", Rule::MatchReq1, c.match_req1(v)),
             ("MATCH_REQ2", Rule::MatchReq2, c.match_req2(v)),
-            ("MATCH_REQ3", Rule::MatchReq3, c.match_req3(v)),
             ("MATCH_REQ4", Rule::MatchReq4, c.match_req4(v)),
             ("MATCH_REQ6", Rule::MatchReq6, c.match_req6(v)),
             ("MATCH_REQ7", Rule::MatchReq7, c.match_req7(v)),

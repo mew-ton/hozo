@@ -10,15 +10,16 @@ pub trait Ops {
     ///
     /// 引数:
     ///   - program: 確かめる IR
+    ///   - limits: 配線の本体の上限
     ///   - settings: 規則の重さの設定
-    fn lint(&self, program: &hozo_ir::generated::Program, settings: &Vec<Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+    fn lint(&self, program: &hozo_ir::generated::Program, limits: &Limits, settings: &Vec<Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する op: 本体のない op。状態には、直に触れない。export の有無によらない。
 /// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
 #[allow(unused_variables)]
 pub trait Leaves {
-    /// valid_naming は名前の、大文字と小文字の書き方が、宣言の種類に合わない名前を探す
+    /// valid_naming は書き方が、宣言の種類に合わない名前を探す
     fn valid_naming(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validNaming"))
     }
@@ -36,6 +37,11 @@ pub trait Leaves {
     /// valid_exported は `export` の宣言が、別のプロジェクトに見せる宣言のうち、`export` のないものを探す
     fn valid_exported(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validExported"))
+    }
+
+    /// valid_exported_arguments は付けたデコレータの引数に渡した op のうち、別の名前空間の、`export` のないものを探す
+    fn valid_exported_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.validExportedArguments"))
     }
 
     /// valid_targets は付けたデコレータのうち、宣言が決める付け先に、この宣言が当たらないものを探す
@@ -133,24 +139,9 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.classified"))
     }
 
-    /// valid_clause_holder は関数に付けるデコレータ（`decorator fn`）でない宣言の、振る舞いを言う節を探す
-    fn valid_clause_holder(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validClauseHolder"))
-    }
-
-    /// valid_catch_modes は受けた後のこと（`recovers`、`halts`、`ignores`）を書いていない `catches` を探す
-    fn valid_catch_modes(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validCatchModes"))
-    }
-
     /// valid_net_throws は `throws` と `catches` が、打ち消し合う例外を探す
     fn valid_net_throws(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validNetThrows"))
-    }
-
-    /// valid_alias_form は名前付きのデコレータのうち、汎用のデコレータに引数を固定した別名でないものを探す
-    fn valid_alias_form(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validAliasForm"))
     }
 
     /// valid_alias_target は別名のうち、相手が別名のものと、引数が、相手の引数に合わないものを探す
@@ -203,6 +194,16 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validImplicitKinds"))
     }
 
+    /// valid_decorator_throws_once は `throws` の節に、二度書いた例外を探す
+    fn valid_decorator_throws_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.validDecoratorThrowsOnce"))
+    }
+
+    /// valid_decorator_relation_kind は `prevents` と `keeps` を、両方持つ、例外の節を探す
+    fn valid_decorator_relation_kind(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.validDecoratorRelationKind"))
+    }
+
     /// decorated は段: デコレータの宣言ごとに、節、別名、本体を確かめる
     fn decorated(&self, calls: &dyn DecoratedCalls, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.decorated"))
@@ -218,7 +219,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validTargetOperation"))
     }
 
-    /// valid_transition_cases は遷移の前と後のケースのうち、宛先の分類のケースでないものと、重なるものを探す
+    /// valid_transition_cases は遷移のうち、前と後のケースが、宛先の分類のケースを、重ねずに並べたものでないものを探す
     fn valid_transition_cases(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validTransitionCases"))
     }
@@ -231,6 +232,11 @@ pub trait Leaves {
     /// valid_row_form は行の遷移のうち、形が、操作に合わないものを探す
     fn valid_row_form(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validRowForm"))
+    }
+
+    /// valid_effect_throws_once は `throws` に、二度書いた例外を探す
+    fn valid_effect_throws_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.lint.validEffectThrowsOnce"))
     }
 
     /// valid_bind_position は埋める位置を、一つの op に、二つ以上持つ `bind` を探す
@@ -253,7 +259,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validBindShape"))
     }
 
-    /// stated は段: 状態、効果、`bind` の宣言ごとに、状態の形と操作、行の遷移、`bind` が埋める位置を確かめる。順は、状態、効果、`bind`
+    /// stated は段: 状態、効果、`bind` の宣言ごとに、状態の形と操作、行の遷移、効果の例外、`bind` が埋める位置を確かめる
     fn stated(&self, calls: &dyn StatedCalls, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.stated"))
     }
@@ -348,12 +354,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.signed"))
     }
 
-    /// valid_statements は配線に書けない文を探す
-    fn valid_statements(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validStatements"))
-    }
-
-    /// valid_value_calls は値を返さない（か、決して返らない）呼び出しのうち、`val` に受けたものと、`return` したものを探す
+    /// valid_value_calls は値の位置に書いた式のうち、値のないものを探す
     fn valid_value_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validValueCalls"))
     }
@@ -363,22 +364,17 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validReturns"))
     }
 
-    /// valid_val_names は `val` と、`for` の変数の名前のうち、見えている名前と重なるものと、定義の前に使った名前を探す
+    /// valid_val_names は `val` と、`for` の変数の名前のうち、見えている名前と重なるものを探す
     fn valid_val_names(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validValNames"))
     }
 
-    /// valid_flat_arguments は呼び出しの引数に書いた、呼び出しを探す
-    fn valid_flat_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validFlatArguments"))
-    }
-
-    /// valid_val_count は `val` の数が、上限を超える本体を探す
-    fn valid_val_count(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
+    /// valid_val_count は `val` の数が、上限（`Limits.maxBindings`）を超える本体を探す
+    fn valid_val_count(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op, limits: &Limits) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validValCount"))
     }
 
-    /// valid_acyclic は配線の呼び出しの循環のうち、この op を通るものを探す
+    /// valid_acyclic は呼び出し（配線の本体の呼び出しと、`calls` の節の要素）の循環のうち、この op を通るものを探す
     fn valid_acyclic(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validAcyclic"))
     }
@@ -388,7 +384,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validValsRead"))
     }
 
-    /// valid_never_place は「返らない」式の文のうち、ブロックの最後でないものを探す
+    /// valid_never_place は書けない所に書いた、「返らない」式の文を探す
     fn valid_never_place(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validNeverPlace"))
     }
@@ -428,17 +424,17 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validExceptionBody"))
     }
 
-    /// valid_nesting は入れ子の点数が、上限を超える本体を探す
-    fn valid_nesting(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
+    /// valid_nesting は入れ子の点数が、上限（`Limits.maxNesting`）を超える本体を探す
+    fn valid_nesting(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op, limits: &Limits) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validNesting"))
     }
 
-    /// valid_extern_calls は核の印 `extern` のない op の、`extern` の付いた op の呼び出しを探す
+    /// valid_extern_calls は核の印 `extern` のない op の、本体の呼び出しと、`calls` の節の要素のうち、`extern` の付いた op を指すものを探す
     fn valid_extern_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validExternCalls"))
     }
 
-    /// valid_exported_calls は別の名前空間の、`export` のない op の呼び出しを探す
+    /// valid_exported_calls は呼び出しのうち、相手が、別の名前空間の、`export` のない op のものを探す
     fn valid_exported_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validExportedCalls"))
     }
@@ -463,24 +459,14 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validFilled"))
     }
 
-    /// wired は段: op と例外ごとに、配線の本体の、文、名前、呼び出しを確かめる。順は、宣言の順
-    fn wired(&self, calls: &dyn WiredCalls, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
+    /// wired は段: op と例外ごとに、配線の本体と `calls` の節の、文、名前、呼び出しを確かめる
+    fn wired(&self, calls: &dyn WiredCalls, program: &hozo_ir::generated::Program, limits: &Limits) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.wired"))
-    }
-
-    /// valid_match_subject は `match` のうち、対象の有無が、分類の種類に合わないものを探す
-    fn valid_match_subject(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validMatchSubject"))
     }
 
     /// valid_exhaustive は分類のケースのうち、受けるアームが、ちょうど一つでないものを探す
     fn valid_exhaustive(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validExhaustive"))
-    }
-
-    /// valid_arm_bodies はアームの本体のうち、書ける形（呼び出し一つ、値一つ、`throw` 一つ、ブロック一つ）でないものを探す
-    fn valid_arm_bodies(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validArmBodies"))
     }
 
     /// valid_narrowed はアームの中の、対象の使い方のうち、絞り込まれた型に合わないものを探す
@@ -544,6 +530,8 @@ pub trait DeclaredCalls {
     fn valid_doc_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_exported は op hozo.lint.validExported を呼ぶ。
     fn valid_exported(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
+    /// valid_exported_arguments は op hozo.lint.validExportedArguments を呼ぶ。
+    fn valid_exported_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_targets は op hozo.lint.validTargets を呼ぶ。
     fn valid_targets(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_arguments は op hozo.lint.validArguments を呼ぶ。
@@ -586,14 +574,8 @@ pub trait ClassifiedCalls {
 
 /// DecoratedCalls は、op hozo.lint.decorated の calls に書いた相手。Leaves::decorated の中身が呼べるのは、これだけ。Impl が実装する。
 pub trait DecoratedCalls {
-    /// valid_clause_holder は op hozo.lint.validClauseHolder を呼ぶ。
-    fn valid_clause_holder(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_catch_modes は op hozo.lint.validCatchModes を呼ぶ。
-    fn valid_catch_modes(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_net_throws は op hozo.lint.validNetThrows を呼ぶ。
     fn valid_net_throws(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_alias_form は op hozo.lint.validAliasForm を呼ぶ。
-    fn valid_alias_form(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_alias_target は op hozo.lint.validAliasTarget を呼ぶ。
     fn valid_alias_target(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_proceed_place は op hozo.lint.validProceedPlace を呼ぶ。
@@ -614,6 +596,10 @@ pub trait DecoratedCalls {
     fn valid_implicit_holder(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_implicit_kinds は op hozo.lint.validImplicitKinds を呼ぶ。
     fn valid_implicit_kinds(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
+    /// valid_decorator_throws_once は op hozo.lint.validDecoratorThrowsOnce を呼ぶ。
+    fn valid_decorator_throws_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
+    /// valid_decorator_relation_kind は op hozo.lint.validDecoratorRelationKind を呼ぶ。
+    fn valid_decorator_relation_kind(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
 }
 
 /// StatedCalls は、op hozo.lint.stated の calls に書いた相手。Leaves::stated の中身が呼べるのは、これだけ。Impl が実装する。
@@ -628,6 +614,8 @@ pub trait StatedCalls {
     fn valid_row_binding(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_row_form は op hozo.lint.validRowForm を呼ぶ。
     fn valid_row_form(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error>;
+    /// valid_effect_throws_once は op hozo.lint.validEffectThrowsOnce を呼ぶ。
+    fn valid_effect_throws_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_bind_position は op hozo.lint.validBindPosition を呼ぶ。
     fn valid_bind_position(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_bind_optional は op hozo.lint.validBindOptional を呼ぶ。
@@ -678,18 +666,14 @@ pub trait SignedCalls {
 
 /// WiredCalls は、op hozo.lint.wired の calls に書いた相手。Leaves::wired の中身が呼べるのは、これだけ。Impl が実装する。
 pub trait WiredCalls {
-    /// valid_statements は op hozo.lint.validStatements を呼ぶ。
-    fn valid_statements(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_value_calls は op hozo.lint.validValueCalls を呼ぶ。
     fn valid_value_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_returns は op hozo.lint.validReturns を呼ぶ。
     fn valid_returns(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_val_names は op hozo.lint.validValNames を呼ぶ。
     fn valid_val_names(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_flat_arguments は op hozo.lint.validFlatArguments を呼ぶ。
-    fn valid_flat_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_val_count は op hozo.lint.validValCount を呼ぶ。
-    fn valid_val_count(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
+    fn valid_val_count(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op, limits: &Limits) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_acyclic は op hozo.lint.validAcyclic を呼ぶ。
     fn valid_acyclic(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_vals_read は op hozo.lint.validValsRead を呼ぶ。
@@ -711,7 +695,7 @@ pub trait WiredCalls {
     /// valid_exception_body は op hozo.lint.validExceptionBody を呼ぶ。
     fn valid_exception_body(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Exception) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_nesting は op hozo.lint.validNesting を呼ぶ。
-    fn valid_nesting(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
+    fn valid_nesting(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op, limits: &Limits) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_extern_calls は op hozo.lint.validExternCalls を呼ぶ。
     fn valid_extern_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_exported_calls は op hozo.lint.validExportedCalls を呼ぶ。
@@ -728,12 +712,8 @@ pub trait WiredCalls {
 
 /// BranchedCalls は、op hozo.lint.branched の calls に書いた相手。Leaves::branched の中身が呼べるのは、これだけ。Impl が実装する。
 pub trait BranchedCalls {
-    /// valid_match_subject は op hozo.lint.validMatchSubject を呼ぶ。
-    fn valid_match_subject(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_exhaustive は op hozo.lint.validExhaustive を呼ぶ。
     fn valid_exhaustive(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_arm_bodies は op hozo.lint.validArmBodies を呼ぶ。
-    fn valid_arm_bodies(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_narrowed は op hozo.lint.validNarrowed を呼ぶ。
     fn valid_narrowed(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_subject_type は op hozo.lint.validSubjectType を呼ぶ。
@@ -767,7 +747,7 @@ impl Impl {
         }
     }
 
-    /// valid_naming は名前の、大文字と小文字の書き方が、宣言の種類に合わない名前を探す
+    /// valid_naming は書き方が、宣言の種類に合わない名前を探す
     pub(crate) fn valid_naming(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_naming(program, unit)
     }
@@ -785,6 +765,11 @@ impl Impl {
     /// valid_exported は `export` の宣言が、別のプロジェクトに見せる宣言のうち、`export` のないものを探す
     pub(crate) fn valid_exported(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_exported(program, unit)
+    }
+
+    /// valid_exported_arguments は付けたデコレータの引数に渡した op のうち、別の名前空間の、`export` のないものを探す
+    pub(crate) fn valid_exported_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.leaves.valid_exported_arguments(program, unit)
     }
 
     /// valid_targets は付けたデコレータのうち、宣言が決める付け先に、この宣言が当たらないものを探す
@@ -882,24 +867,9 @@ impl Impl {
         self.leaves.classified(self, program)
     }
 
-    /// valid_clause_holder は関数に付けるデコレータ（`decorator fn`）でない宣言の、振る舞いを言う節を探す
-    pub(crate) fn valid_clause_holder(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_clause_holder(program, unit)
-    }
-
-    /// valid_catch_modes は受けた後のこと（`recovers`、`halts`、`ignores`）を書いていない `catches` を探す
-    pub(crate) fn valid_catch_modes(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_catch_modes(program, unit)
-    }
-
     /// valid_net_throws は `throws` と `catches` が、打ち消し合う例外を探す
     pub(crate) fn valid_net_throws(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_net_throws(program, unit)
-    }
-
-    /// valid_alias_form は名前付きのデコレータのうち、汎用のデコレータに引数を固定した別名でないものを探す
-    pub(crate) fn valid_alias_form(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_alias_form(program, unit)
     }
 
     /// valid_alias_target は別名のうち、相手が別名のものと、引数が、相手の引数に合わないものを探す
@@ -952,6 +922,16 @@ impl Impl {
         self.leaves.valid_implicit_kinds(program, unit)
     }
 
+    /// valid_decorator_throws_once は `throws` の節に、二度書いた例外を探す
+    pub(crate) fn valid_decorator_throws_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.leaves.valid_decorator_throws_once(program, unit)
+    }
+
+    /// valid_decorator_relation_kind は `prevents` と `keeps` を、両方持つ、例外の節を探す
+    pub(crate) fn valid_decorator_relation_kind(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.leaves.valid_decorator_relation_kind(program, unit)
+    }
+
     /// decorated は段: デコレータの宣言ごとに、節、別名、本体を確かめる
     pub(crate) fn decorated(&self, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.decorated(self, program)
@@ -967,7 +947,7 @@ impl Impl {
         self.leaves.valid_target_operation(program, unit)
     }
 
-    /// valid_transition_cases は遷移の前と後のケースのうち、宛先の分類のケースでないものと、重なるものを探す
+    /// valid_transition_cases は遷移のうち、前と後のケースが、宛先の分類のケースを、重ねずに並べたものでないものを探す
     pub(crate) fn valid_transition_cases(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_transition_cases(program, unit)
     }
@@ -980,6 +960,11 @@ impl Impl {
     /// valid_row_form は行の遷移のうち、形が、操作に合わないものを探す
     pub(crate) fn valid_row_form(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_row_form(program, unit)
+    }
+
+    /// valid_effect_throws_once は `throws` に、二度書いた例外を探す
+    pub(crate) fn valid_effect_throws_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.leaves.valid_effect_throws_once(program, unit)
     }
 
     /// valid_bind_position は埋める位置を、一つの op に、二つ以上持つ `bind` を探す
@@ -1002,7 +987,7 @@ impl Impl {
         self.leaves.valid_bind_shape(program, unit)
     }
 
-    /// stated は段: 状態、効果、`bind` の宣言ごとに、状態の形と操作、行の遷移、`bind` が埋める位置を確かめる。順は、状態、効果、`bind`
+    /// stated は段: 状態、効果、`bind` の宣言ごとに、状態の形と操作、行の遷移、効果の例外、`bind` が埋める位置を確かめる
     pub(crate) fn stated(&self, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.stated(self, program)
     }
@@ -1097,12 +1082,7 @@ impl Impl {
         self.leaves.signed(self, program)
     }
 
-    /// valid_statements は配線に書けない文を探す
-    pub(crate) fn valid_statements(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_statements(program, unit)
-    }
-
-    /// valid_value_calls は値を返さない（か、決して返らない）呼び出しのうち、`val` に受けたものと、`return` したものを探す
+    /// valid_value_calls は値の位置に書いた式のうち、値のないものを探す
     pub(crate) fn valid_value_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_value_calls(program, unit)
     }
@@ -1112,22 +1092,17 @@ impl Impl {
         self.leaves.valid_returns(program, unit)
     }
 
-    /// valid_val_names は `val` と、`for` の変数の名前のうち、見えている名前と重なるものと、定義の前に使った名前を探す
+    /// valid_val_names は `val` と、`for` の変数の名前のうち、見えている名前と重なるものを探す
     pub(crate) fn valid_val_names(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_val_names(program, unit)
     }
 
-    /// valid_flat_arguments は呼び出しの引数に書いた、呼び出しを探す
-    pub(crate) fn valid_flat_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_flat_arguments(program, unit)
+    /// valid_val_count は `val` の数が、上限（`Limits.maxBindings`）を超える本体を探す
+    pub(crate) fn valid_val_count(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op, limits: &Limits) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.leaves.valid_val_count(program, unit, limits)
     }
 
-    /// valid_val_count は `val` の数が、上限を超える本体を探す
-    pub(crate) fn valid_val_count(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_val_count(program, unit)
-    }
-
-    /// valid_acyclic は配線の呼び出しの循環のうち、この op を通るものを探す
+    /// valid_acyclic は呼び出し（配線の本体の呼び出しと、`calls` の節の要素）の循環のうち、この op を通るものを探す
     pub(crate) fn valid_acyclic(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_acyclic(program, unit)
     }
@@ -1137,7 +1112,7 @@ impl Impl {
         self.leaves.valid_vals_read(program, unit)
     }
 
-    /// valid_never_place は「返らない」式の文のうち、ブロックの最後でないものを探す
+    /// valid_never_place は書けない所に書いた、「返らない」式の文を探す
     pub(crate) fn valid_never_place(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_never_place(program, unit)
     }
@@ -1177,17 +1152,17 @@ impl Impl {
         self.leaves.valid_exception_body(program, unit)
     }
 
-    /// valid_nesting は入れ子の点数が、上限を超える本体を探す
-    pub(crate) fn valid_nesting(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_nesting(program, unit)
+    /// valid_nesting は入れ子の点数が、上限（`Limits.maxNesting`）を超える本体を探す
+    pub(crate) fn valid_nesting(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op, limits: &Limits) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.leaves.valid_nesting(program, unit, limits)
     }
 
-    /// valid_extern_calls は核の印 `extern` のない op の、`extern` の付いた op の呼び出しを探す
+    /// valid_extern_calls は核の印 `extern` のない op の、本体の呼び出しと、`calls` の節の要素のうち、`extern` の付いた op を指すものを探す
     pub(crate) fn valid_extern_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_extern_calls(program, unit)
     }
 
-    /// valid_exported_calls は別の名前空間の、`export` のない op の呼び出しを探す
+    /// valid_exported_calls は呼び出しのうち、相手が、別の名前空間の、`export` のない op のものを探す
     pub(crate) fn valid_exported_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_exported_calls(program, unit)
     }
@@ -1212,24 +1187,14 @@ impl Impl {
         self.leaves.valid_filled(program, unit)
     }
 
-    /// wired は段: op と例外ごとに、配線の本体の、文、名前、呼び出しを確かめる。順は、宣言の順
-    pub(crate) fn wired(&self, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.wired(self, program)
-    }
-
-    /// valid_match_subject は `match` のうち、対象の有無が、分類の種類に合わないものを探す
-    pub(crate) fn valid_match_subject(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_match_subject(program, unit)
+    /// wired は段: op と例外ごとに、配線の本体と `calls` の節の、文、名前、呼び出しを確かめる
+    pub(crate) fn wired(&self, program: &hozo_ir::generated::Program, limits: &Limits) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.leaves.wired(self, program, limits)
     }
 
     /// valid_exhaustive は分類のケースのうち、受けるアームが、ちょうど一つでないものを探す
     pub(crate) fn valid_exhaustive(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_exhaustive(program, unit)
-    }
-
-    /// valid_arm_bodies はアームの本体のうち、書ける形（呼び出し一つ、値一つ、`throw` 一つ、ブロック一つ）でないものを探す
-    pub(crate) fn valid_arm_bodies(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_arm_bodies(program, unit)
     }
 
     /// valid_narrowed はアームの中の、対象の使い方のうち、絞り込まれた型に合わないものを探す
@@ -1284,8 +1249,8 @@ impl Impl {
 }
 
 impl Ops for Impl {
-    fn lint(&self, program: &hozo_ir::generated::Program, settings: &Vec<Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        Impl::lint(self, program, settings)
+    fn lint(&self, program: &hozo_ir::generated::Program, limits: &Limits, settings: &Vec<Setting>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        Impl::lint(self, program, limits, settings)
     }
 }
 
@@ -1304,6 +1269,10 @@ impl DeclaredCalls for Impl {
 
     fn valid_exported(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_exported(program, unit)
+    }
+
+    fn valid_exported_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.valid_exported_arguments(program, unit)
     }
 
     fn valid_targets(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
@@ -1378,20 +1347,8 @@ impl ClassifiedCalls for Impl {
 }
 
 impl DecoratedCalls for Impl {
-    fn valid_clause_holder(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_clause_holder(program, unit)
-    }
-
-    fn valid_catch_modes(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_catch_modes(program, unit)
-    }
-
     fn valid_net_throws(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_net_throws(program, unit)
-    }
-
-    fn valid_alias_form(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_alias_form(program, unit)
     }
 
     fn valid_alias_target(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
@@ -1433,6 +1390,14 @@ impl DecoratedCalls for Impl {
     fn valid_implicit_kinds(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_implicit_kinds(program, unit)
     }
+
+    fn valid_decorator_throws_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.valid_decorator_throws_once(program, unit)
+    }
+
+    fn valid_decorator_relation_kind(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.valid_decorator_relation_kind(program, unit)
+    }
 }
 
 impl StatedCalls for Impl {
@@ -1454,6 +1419,10 @@ impl StatedCalls for Impl {
 
     fn valid_row_form(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_row_form(program, unit)
+    }
+
+    fn valid_effect_throws_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.valid_effect_throws_once(program, unit)
     }
 
     fn valid_bind_position(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Bind) -> Result<Vec<LintError>, hozo_runtime::Error> {
@@ -1544,10 +1513,6 @@ impl SignedCalls for Impl {
 }
 
 impl WiredCalls for Impl {
-    fn valid_statements(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_statements(program, unit)
-    }
-
     fn valid_value_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_value_calls(program, unit)
     }
@@ -1560,12 +1525,8 @@ impl WiredCalls for Impl {
         self.valid_val_names(program, unit)
     }
 
-    fn valid_flat_arguments(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_flat_arguments(program, unit)
-    }
-
-    fn valid_val_count(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_val_count(program, unit)
+    fn valid_val_count(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op, limits: &Limits) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.valid_val_count(program, unit, limits)
     }
 
     fn valid_acyclic(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
@@ -1608,8 +1569,8 @@ impl WiredCalls for Impl {
         self.valid_exception_body(program, unit)
     }
 
-    fn valid_nesting(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_nesting(program, unit)
+    fn valid_nesting(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op, limits: &Limits) -> Result<Vec<LintError>, hozo_runtime::Error> {
+        self.valid_nesting(program, unit, limits)
     }
 
     fn valid_extern_calls(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
@@ -1638,16 +1599,8 @@ impl WiredCalls for Impl {
 }
 
 impl BranchedCalls for Impl {
-    fn valid_match_subject(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_match_subject(program, unit)
-    }
-
     fn valid_exhaustive(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_exhaustive(program, unit)
-    }
-
-    fn valid_arm_bodies(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_arm_bodies(program, unit)
     }
 
     fn valid_narrowed(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {

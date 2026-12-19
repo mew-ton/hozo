@@ -74,6 +74,68 @@ impl LintError {
     }
 }
 
+/// Limits は配線の本体の上限。値を決めるのは、設定（`main/spec/config.hozo`「形」の鍵 `max_bindings`、`max_nesting`）
+#[derive(Debug, Clone, PartialEq)]
+pub struct Limits {
+    /// 本体の `val` の数の上限
+    pub max_bindings: i64,
+    /// 本体の、入れ子の点数の上限
+    pub max_nesting: i64,
+}
+
+impl hozo_runtime::Json for Limits {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "maxBindings", &self.max_bindings)?;
+        hozo_runtime::json::write_field(&mut m, "maxNesting", &self.max_nesting)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Limits {
+    const NAME: &'static str = "hozo.lint.Limits";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "maxBindings" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "maxNesting" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            max_bindings: hozo_runtime::json::required(f0, "maxBindings")?,
+            max_nesting: hozo_runtime::json::required(f1, "maxNesting")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Limits {}
+
+/// Limits の下書き。値を入れてから、Limits::build で仕上げる。
+pub struct LimitsDraft {
+    pub max_bindings: i64,
+    pub max_nesting: i64,
+}
+
+impl Limits {
+    /// 下書きから Limits を仕上げる。
+    pub fn build(draft: LimitsDraft) -> Result<Limits, hozo_runtime::ValidationError> {
+        let value = Limits {
+            max_bindings: draft.max_bindings,
+            max_nesting: draft.max_nesting,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Level は規則の重さ
 #[derive(Debug, Clone, PartialEq)]
 pub enum Level {

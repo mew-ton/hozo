@@ -21,8 +21,11 @@ pub trait Requirements {
     /// - 診断のコード、メッセージ、位置は、誤りのもの。
     /// 指している設計: hozo.lint.reported、hozo.lint.lint
     fn lint_req2(&self, t: &mut hozo_runtime::testing::Suite);
-    /// lint_req3 は、要求 hozo.lint.Requirement.LINT_REQ3: 診断の並びは、段の順（配線 `declarationErrors`、`opErrors` が、段を呼ぶ順）。段の中は、IR の単位の順（名前空間の順、その中は、宣言の順）で、
-    /// 一つの単位の中は、段の `calls` に書いた、判定の順。
+    /// lint_req3 は、要求 hozo.lint.Requirement.LINT_REQ3: 診断の並びは、段の順（配線 `declarationErrors`、`opErrors` が、段を呼ぶ順）。段の中は、IR の単位の順で、一つの単位の中は、
+    /// 段の `calls` に書いた、判定の順。
+    ///
+    /// - 単位の順は、名前空間の順（`Program.namespaces`）で、その中は、宣言の順（`Namespace.decls`）。種類の違う単位を持つ段でも、同じ。
+    /// - `bind` は、どの宣言よりも後ろで、`Program.binds` の順。
     /// 指している設計: hozo.lint.declared、hozo.lint.classified、hozo.lint.decorated、hozo.lint.stated、hozo.lint.signed、hozo.lint.wired、hozo.lint.branched、hozo.lint.declarationErrors、hozo.lint.opErrors、hozo.lint.lint
     fn lint_req3(&self, t: &mut hozo_runtime::testing::Suite);
 }

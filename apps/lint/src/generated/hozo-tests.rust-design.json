@@ -1,7 +1,7 @@
 {
   "tests": [
-    {"name": "hozo.lint.Requirement.LINT_REQ1", "file": "src/generated/rust_design.rs", "lines": {"start": 35, "end": 37}},
-    {"name": "hozo.lint.Requirement.LINT_REQ2", "file": "src/generated/rust_design.rs", "lines": {"start": 40, "end": 42}},
-    {"name": "hozo.lint.Requirement.LINT_REQ3", "file": "src/generated/rust_design.rs", "lines": {"start": 45, "end": 47}}
+    {"name": "hozo.lint.Requirement.LINT_REQ1", "file": "src/generated/rust_design.rs", "lines": {"start": 38, "end": 40}},
+    {"name": "hozo.lint.Requirement.LINT_REQ2", "file": "src/generated/rust_design.rs", "lines": {"start": 43, "end": 45}},
+    {"name": "hozo.lint.Requirement.LINT_REQ3", "file": "src/generated/rust_design.rs", "lines": {"start": 48, "end": 50}}
   ]
 }
