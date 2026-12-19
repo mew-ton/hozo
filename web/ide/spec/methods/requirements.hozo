@@ -1,0 +1,99 @@
+// 要求の一覧・トレーサビリティのユースケース（決定 WEBIDE_ADR5）。
+
+/** 記述の場（要求の一覧） */
+namespace hozo.ide.authoring.requirements {
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+  export ambient scalar Requirement;
+
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+  export ambient scalar RequirementList;
+
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+  export ambient scalar Category;
+
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+  export ambient scalar DesignSummary;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addRequirement(list: RequirementList, text: string): Requirement;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editRequirement(requirement: Requirement, text: string): Requirement;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editRequirementDescription(requirement: Requirement, description: string): Requirement;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn retireRequirement(requirement: Requirement, replacedBy: Requirement[]);
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn linkToRequirement(requirement: Requirement, element: hozo.ide.authoring.DesignElement);
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn unlinkFromRequirement(requirement: Requirement, element: hozo.ide.authoring.DesignElement);
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addCategory(list: RequirementList, name: string): Category;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn renameCategory(category: Category, name: string): Category;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editCategoryDescription(category: Category, description: string): Category;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn moveToCategory(requirement: Requirement, category: Category);
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn searchRequirements(list: RequirementList, query: string): Requirement[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn toDesign(requirement: Requirement): hozo.ide.authoring.DesignElement[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn toRequirement(diagram: hozo.ide.authoring.DesignDiagram): Requirement[];
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn summarizeDesign(requirement: Requirement): DesignSummary;
+
+  /** 言葉が違っても、意味で探す */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn askRequirements(list: RequirementList, question: string): Requirement[];
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn findSimilar(requirement: Requirement): Requirement[];
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn findConflicts(list: RequirementList): Requirement[][];
+
+  /** あいまいな言葉、確かめられない言い方を指摘する */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn reviewWording(requirement: Requirement): hozo.ide.review.Finding[];
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestCategory(requirement: Requirement): Category[];
+
+  /** 要求を満たしそうな設計の要素の候補 */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestLinks(requirement: Requirement): hozo.ide.authoring.DesignElement[];
+}
+
+/** レビューの場（要求のトレーサビリティ・テスト状況） */
+namespace hozo.ide.review.requirements {
+  /** 要求ごとの、指している設計と、要求のテストの入れ物 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+  export ambient scalar Traceability;
+
+  /** 入れ物の中のテストが、走ったか、通ったか */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+  export ambient scalar RequirementTestStatus;
+
+  @prd.usecase.of(hozo.ide.Actor.Reviewer)
+  export fn trace(scope: hozo.ide.review.Scope): Traceability;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn findUnreferenced(scope: hozo.ide.review.Scope): hozo.ide.authoring.requirements.Requirement[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn testStatus(scope: hozo.ide.review.Scope): RequirementTestStatus;
+}
