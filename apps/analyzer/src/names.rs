@@ -7,7 +7,7 @@ use std::rc::Rc;
 use crate::generated::{Declared, ParseError, Reference, Rule, Token};
 use crate::headed::Entry;
 use crate::message::named;
-use crate::resolve::{uses, Index, Lookup};
+use crate::resolve::{uses, Index, Lookup, Use};
 use crate::rivals::clashing;
 use crate::table::{claimed, core_named, duplicates, similar, Space};
 use crate::wired::{Placed, Wired};
@@ -73,14 +73,20 @@ impl Names {
             })
     }
 
-    /// 木に書いた名前と、その引き当て（書いた順）。
-    fn lookups(&self) -> impl Iterator<Item = (&str, Token, Lookup<'_>)> {
+    /// 木に書いた名前と位置と、その引き当て（書いた順）。
+    fn placed_lookups(&self) -> impl Iterator<Item = (&str, Use, Lookup<'_>)> {
         self.trees().flat_map(move |(path, placed)| {
-            uses(&placed.tree).into_iter().map(move |name| {
-                let found = self.index.lookup(&name, &placed.namespace);
-                (path, name, found)
+            uses(&placed.tree).into_iter().map(move |used| {
+                let found = self.index.lookup(&used.name, &placed.namespace);
+                (path, used, found)
             })
         })
+    }
+
+    /// 木に書いた名前と、その引き当て（書いた順）。
+    fn lookups(&self) -> impl Iterator<Item = (&str, Token, Lookup<'_>)> {
+        self.placed_lookups()
+            .map(|(path, used, found)| (path, used.name, found))
     }
 }
 
@@ -185,6 +191,22 @@ pub(crate) fn valid_unambiguous(names: &Names) -> Vec<ParseError> {
         .map(|(path, name, _)| {
             named(Rule::ResReq2, path, &name, |name| {
                 format!("{name} は、名前空間の名前でも、宣言でもある所を通り、曖昧")
+            })
+        })
+        .collect()
+}
+
+/// ANALYZER_REQ25
+pub(crate) fn valid_accepted(names: &Names) -> Vec<ParseError> {
+    names
+        .placed_lookups()
+        .filter(|(_, used, found)| match found {
+            Lookup::Found(entry) => entry.sort.is_some_and(|sort| !used.place.accepts(sort)),
+            _ => false,
+        })
+        .map(|(path, used, _)| {
+            named(Rule::ResReq4, path, &used.name, |name| {
+                format!("{name} は、この位置で受け付けない種類の宣言を指す")
             })
         })
         .collect()

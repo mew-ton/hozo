@@ -60,6 +60,50 @@ pub(crate) struct Entry {
     pub(crate) kind: Kind,
     /// デコレータ宣言の付け先（該当しないか頭に誤りがあれば `None`＝全宣言と重なる扱い）。
     pub(crate) targets: Option<Vec<String>>,
+    /// 参照先としての種類（頭に誤りがあれば `None`）。
+    pub(crate) sort: Option<Sort>,
+}
+
+/// 参照先としての宣言の種類（RES_REQ4）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Sort {
+    Model,
+    Scalar,
+    /// アームを持つ union。
+    Arms,
+    /// 名前だけの union（メンバーなしを含む）。
+    Names,
+    State,
+    Ambient,
+    Op,
+    Read,
+    Effect,
+    Exception,
+    Classify,
+    Decorator,
+}
+
+fn sort(tree: &Tree) -> Option<Sort> {
+    Some(match tree {
+        Tree::Model(_) => Sort::Model,
+        Tree::Scalar(_) => Sort::Scalar,
+        Tree::Union(union) => {
+            if union.members.iter().any(|member| member.type_.is_some()) {
+                Sort::Arms
+            } else {
+                Sort::Names
+            }
+        }
+        Tree::State(_) => Sort::State,
+        Tree::Ambient(_) => Sort::Ambient,
+        Tree::Op(_) => Sort::Op,
+        Tree::Read(_) => Sort::Read,
+        Tree::Effect(_) => Sort::Effect,
+        Tree::Exception(_) => Sort::Exception,
+        Tree::Classify(_) => Sort::Classify,
+        Tree::Decorator(_) => Sort::Decorator,
+        Tree::Bind(_) => return None,
+    })
 }
 
 /// デコレータ宣言の付け先種類（RES_REQ6）。
@@ -818,6 +862,7 @@ fn headed_file(
                     name: named.token.clone(),
                     kind: of,
                     targets: tree.as_ref().and_then(targets),
+                    sort: tree.as_ref().and_then(sort),
                 });
             }
             let Some(tree) = tree else {
