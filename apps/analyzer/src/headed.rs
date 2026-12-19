@@ -1,6 +1,6 @@
 //! 段 2（`headed`）: 宣言の頭と model・union・classify 本体の要素を読み、構文木と宣言表を作る。
 //!
-//! 木になった宣言は `bind` を除き宣言表に入れる。誤りは `ANALYZER_REQ4` の単位に閉じ込め、
+//! 名前まで読めた宣言は `bind` を除き宣言表に入れる。誤りは `ANALYZER_REQ4` の単位に閉じ込め、
 //! 配線の本体（op・例外・`decorator fn`）は未読の範囲のまま残す。
 
 use std::rc::Rc;
@@ -58,7 +58,7 @@ pub(crate) struct Entry {
     pub(crate) namespace: String,
     pub(crate) name: Token,
     pub(crate) kind: Kind,
-    /// デコレータ宣言の付け先（デコレータ宣言でなければ `None`＝全宣言と重なる扱い）。
+    /// デコレータ宣言の付け先（該当しないか頭に誤りがあれば `None`＝全宣言と重なる扱い）。
     pub(crate) targets: Option<Vec<String>>,
 }
 
@@ -798,7 +798,11 @@ fn headed_file(
         for chunk in chunks(&scope.code) {
             judge_comments(&mut judge, &chunk.modifiers, false);
             let of = kind(&chunk);
-            let named = declared_name(&chunk, of).ok();
+            let named = if unclosed_application(&chunk).is_none() {
+                declared_name(&chunk, of).ok()
+            } else {
+                None
+            };
             let verdict = judge.judge(Unit::Declaration(chunk.clone()));
             if let Some(mistake) = verdict.clone() {
                 judge.record(mistake);
@@ -807,18 +811,18 @@ fn headed_file(
                 (Some(named), None) => declared(&chunk, named, of, &mut judge).ok(),
                 _ => None,
             };
-            let Some(tree) = tree else {
-                continue;
-            };
             if let Some(named) = named.as_ref().filter(|_| of != Kind::Bind) {
                 entries.push(Entry {
                     file: path.to_string(),
                     namespace: scope.name.clone(),
                     name: named.token.clone(),
                     kind: of,
-                    targets: targets(&tree),
+                    targets: tree.as_ref().and_then(targets),
                 });
             }
+            let Some(tree) = tree else {
+                continue;
+            };
             let wired = matches!(of, Kind::Op | Kind::Exception | Kind::Decorator);
             declarations.push(Pending {
                 namespace: scope.name.clone(),

@@ -24,7 +24,7 @@ pub(crate) const CORE_NAMES: &[&str] = &[
     "never", "list", "nullable", "single",
 ];
 
-/// 付け先が重なるか（いずれかがデコレータ宣言でなければ重なる）。
+/// 付け先が重なるか（いずれかが付け先を持たない場合は重なる）。
 fn overlaps(one: &Entry, other: &Entry) -> bool {
     match (&one.targets, &other.targets) {
         (Some(one), Some(other)) => one.iter().any(|target| other.contains(target)),
