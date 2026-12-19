@@ -219,7 +219,7 @@ fn state(names: &Names, written: &Written<'_, StateDecl>) -> State {
     );
     let (shape, element) = match &type_ {
         Type::Array(list) => match &list.of {
-            // 列は、値を持つ
+            // 列の行は、値を持つので、optional を外す
             Type::Optional(row) => (StateShape::List, row.of.clone()),
             row => (StateShape::List, row.clone()),
         },
@@ -304,7 +304,7 @@ pub(crate) fn scalar_bases(names: &Names) -> HashMap<String, Option<Type>> {
     found
 }
 
-/// ANALYZER_REQ27・ANALYZER_REQ28
+/// ANALYZER_REQ27
 pub(crate) fn built(names: &Names) -> Program {
     let mut decls: Vec<(usize, &str, Decl)> = scalars(names)
         .iter()
