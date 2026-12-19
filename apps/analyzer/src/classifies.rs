@@ -50,7 +50,7 @@ fn equal(left: &Type, right: &Type) -> bool {
 }
 
 /// 宣言の `name` から、その名前の、先頭の宣言へ。
-fn firsts<'a, D>(
+fn first_named<'a, D>(
     decls: Vec<Written<'a, D>>,
     name: fn(&D) -> &Token,
 ) -> HashMap<String, Written<'a, D>> {
@@ -91,11 +91,17 @@ impl<'a> Subjects<'a> {
         }
         Subjects {
             names,
-            ops: firsts(written(names, op_of), |decl| &decl.name),
-            unions: firsts(written(names, union_of), |decl| &decl.name),
+            ops: first_named(written(names, op_of), |decl| &decl.name),
+            unions: first_named(written(names, union_of), |decl| &decl.name),
             states,
             arms: arm_types(names),
         }
+    }
+
+    /// `name` の指す宣言が、アームを持つ union なら、そのアームの型。
+    fn arms(&self, name: &str) -> Option<&Vec<Type>> {
+        let armed = self.names.index().sort(name) == Some(Sort::Arms);
+        self.arms.get(name).filter(|_| armed)
     }
 
     /// 名前だけの型の式が指す、種類 `sort` の宣言。
@@ -148,10 +154,8 @@ impl<'a> Subjects<'a> {
             tree::ClassifySubject::Never(_) => {
                 let never = Type::Never(NeverType {});
                 return (
-                    ClassifySubject::Type(TypeSubject {
-                        type_: never.clone(),
-                    }),
-                    never,
+                    ClassifySubject::Type(TypeSubject { type_: never }),
+                    stand_in(),
                 );
             }
             tree::ClassifySubject::AnyException(_) => {
@@ -221,7 +225,7 @@ impl<'a> Subjects<'a> {
             return NarrowBy::Presence;
         }
         if let Type::Ref(named) = subject {
-            let arms = self.arms.get(&named.target);
+            let arms = self.arms(&named.target);
             if arms.is_some_and(|arms| arms.iter().any(|arm| equal(arm, to))) {
                 return NarrowBy::Variant;
             }
@@ -285,7 +289,7 @@ impl<'a> Subjects<'a> {
         let Type::Ref(named) = &typed.subject else {
             return None;
         };
-        let mut left = self.arms.get(&named.target)?.iter().filter(|arm| {
+        let mut left = self.arms(&named.target)?.iter().filter(|arm| {
             !all.iter().any(|other| {
                 other.typing.by == NarrowBy::Variant
                     && other.typing.state == typed.typing.state
