@@ -125,9 +125,8 @@ impl<'a> Models<'a> {
     /// フィールドを受け継ぐ元の model。
     fn inherited(&self, at: usize) -> Option<usize> {
         match self.bases[at] {
-            Base::Model(base) if !self.cyclic[at] && index(self.decls[base].decl).is_none() => {
-                Some(base)
-            }
+            // インデックスの model は、フィールドを持たないので、分けない
+            Base::Model(base) if !self.cyclic[at] => Some(base),
             _ => None,
         }
     }
@@ -172,7 +171,8 @@ impl<'a> Models<'a> {
         };
         for overridden in overrides(&decl.members) {
             let name = &overridden.name.text;
-            if found.removed.contains(name) || found.overridden.contains(name) {
+            // なくした名前は、並びにないので、下で飛ばす
+            if found.overridden.contains(name) {
                 continue;
             }
             let Some(target) = found.fields.iter().position(|field| &field.name == name) else {
@@ -364,7 +364,7 @@ fn keyed_by_string(
         if let Some(core) = core(&name.text) {
             return Some(core == hozo_ir::generated::CoreName::String);
         }
-        target(names, name, written.namespace, Place::ScalarBase)?;
+        // 元が scalar を指さなければ、代わりに写る
         at = scalars.parents[at]?;
     }
     Some(false)
