@@ -181,7 +181,7 @@ func TestWrittenEffects(t *testing.T) {
 
 // TestState2 は STATE_REQ2 のうち、このパッケージが出す分: デコレータの halts の効果が、付けた op の名前空間と違う。
 // 葉の op が直に持つ効果（自分で書いたものと、デコレータが運ぶもの）の分は、名前の位置を持つ main/internal/sema が出す
-// （main/internal/sema の testdata/rules/STATE_REQ2.hozo と main/tests/rules/STATE_REQ2 が確かめる）ので、ここでは重ねて出さない。
+// （main/internal/sema の testdata/rules/STATE_REQ2.hozo と apps/lint/tests/rules/STATE_REQ2 が確かめる）ので、ここでは重ねて出さない。
 func TestState2(t *testing.T) {
 	foreign := leaf("client.l", nil)
 	foreign.Effects = ir.NamedEffects("server.e1")

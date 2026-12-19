@@ -1,4 +1,4 @@
-//! 規則ごとのテストの例（`main/tests/rules/<エラーコード>/`）を、IR 生成のクレートに当てる（決定 REPO_ADR176、REPO_ADR179）。
+//! 規則ごとのテストの例（`apps/lint/tests/rules/<エラーコード>/`）を、IR 生成のクレートに当てる（決定 REPO_ADR176、REPO_ADR179）。
 //!
 //! - 通すエラーコードの一覧は、`passing!`。一覧のコードごとに、テストが一つで、その中のケースが、例一つ
 //!   （ケースの名前は `<エラーコード>/<例の名前>`）。
@@ -9,7 +9,7 @@
 //!   op `hozo.config.vocabulary` に渡し、選ばれたファイルのうち、読めたものを、選ばれた順に、`parse` の二つ目の引数に渡す
 //!   （渡すパスは、`VocabularyFile.path`）。
 //! - 例の設定は、ディレクトリの例の中の `hozo.toml`、例の隣の `<名前>.toml`、規則のディレクトリの `hozo.toml`、
-//!   `main/tests/rules/hozo.toml` のうち、この順で、最初にあるもの。
+//!   `apps/lint/tests/rules/hozo.toml` のうち、この順で、最初にあるもの。
 //! - 例のプロジェクトの `plugins/` は、三つの置き場を重ねたもの（`plugin_roots`）。
 //! - 返った診断を、例の注釈と、「ファイル、行、重さ、エラーコード」の組の集合で比べる。一覧にないコードの組は、どちらからも
 //!   外す。
@@ -57,7 +57,7 @@ type Found = (Option<String>, Option<i64>, &'static str, String);
 
 /// 規則ごとのテストの例の置き場。
 fn rules_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../main/tests/rules")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../lint/tests/rules")
 }
 
 /// リポジトリのルート。
@@ -90,7 +90,7 @@ fn config_of(candidates: &[PathBuf]) -> Option<String> {
 
 /// エラーコード `code` の例のプロジェクトの `plugins/<名前>/` になるディレクトリ（名前と場所。名前の順）。
 ///
-/// 重ねる順は、既定の fixture（`main/tests/rules/plugins/`）、語彙を配るだけのプラグイン（`VOCABULARY_PLUGINS`）、
+/// 重ねる順は、既定の fixture（`apps/lint/tests/rules/plugins/`）、語彙を配るだけのプラグイン（`VOCABULARY_PLUGINS`）、
 /// 規則のディレクトリの `plugins/`。同じ名前は、後のものが勝つ。
 fn plugin_roots(code: &str) -> Vec<(String, PathBuf)> {
     let mut roots = BTreeMap::new();

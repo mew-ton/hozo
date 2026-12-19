@@ -1074,7 +1074,7 @@ func userFiles(files []string) string {
 // TestUninterpreted は CFG_REQ19（main/spec/config.hozo「解釈するトランスパイラ」）: 本体のない、@hint でないデコレータが、単位の対象の宣言に
 // 付いているが、設定のどの単位のトランスパイラも、解釈しない。見るのは、設定の全体（別の単位のトランスパイラが解釈していれば、
 // 出ない）。同じ宣言を二つの単位が対象にしていても一度だけ。in の外の宣言と、単位のない設定には、出ない。
-// 場合ごとの例は main/tests/rules/CFG_REQ19。
+// 場合ごとの例は apps/lint/tests/rules/CFG_REQ19。
 func TestUninterpreted(t *testing.T) {
 	dir := t.TempDir()
 	manifest(t, dir, "kit", [2]string{"plain", ""}, [2]string{"reads", "requires = [\"plain\"]\ninterprets = [\"a.mark\"]\nseams = [\"a.wrap\"]\n"})
