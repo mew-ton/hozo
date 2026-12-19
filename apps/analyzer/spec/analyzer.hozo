@@ -400,7 +400,7 @@ namespace hozo.analyzer {
      * |---|---|
      * | 核の型の名前 | `CoreType` |
      * | その位置が受け付ける種類（`Requirement.ANALYZER_REQ25`）の宣言を指す名前 | `RefType`。`target` は、指す宣言の、`name` と同じ作りの名前 |
-     * | 指す宣言が一つに決まらない名前（`language.IRSpec.Missing`。`RES_REQ1`、`RES_REQ2`、`RES_REQ4` の診断のある名前）と、名前空間を指す名前、宣言の先を辿る名前 | `RefType`。`target` は、代わり（`language.IRSpec.Missing`）: `extends` の先に名前だけを書いたものは `$missing:scalar`、ほかは `$missing:type` |
+     * | 指す宣言が一つに決まらない名前（`language.IRSpec.Missing`。`RES_REQ1`、`RES_REQ2`、`RES_REQ4` の診断のある名前）と、名前空間を指す名前、宣言の先を辿る名前 | `RefType`。`target` は、代わり（`language.IRSpec.Missing`）: scalar の `extends` の先に名前だけを書いたものは `$missing:scalar`、ほかは `$missing:type` |
      * | リテラル | `LiteralType`。値は、`main/spec/grammar.hozo` のリテラルと `TextBlock` の決まりで読んだ値 |
      * | `T[]`、`list<T>` | `ArrayType` |
      * | `T?`、`nullable<T>` | `OptionalType`。`T` が `OptionalType` なら、重ねない |
@@ -441,7 +441,7 @@ namespace hozo.analyzer {
      * | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`export`、`model` のうち、最初に書いた字句から、終わりの `}` まで。説明のコメントは、入らない |
      * | `fields` | フィールドの並び（下）。インデックスを書いた model は、空 |
      * | `index` | インデックスを書いた model だけが持つ。`name` は、キーの名前。`key` と `value` は、キーと値の型の式（`Requirement.ANALYZER_REQ28` の表）。`span` は、`[` から、終わりの `;` まで |
-     * | `extends` | `extends` を書いた model だけが持つ。`base` は、元の model の `name`。元が、model を一つ指さない名前（`Requirement.ANALYZER_REQ28` の表の、代わりに写す名前）なら、代わり `$missing:model`（`language.IRSpec.Missing`）。`removed` と `overridden` は、下 |
+     * | `extends` | `extends` を書いた model だけが持つ。`base` は、元の model の `name`（同じ名前の model が、いくつもあれば、元は、先頭に書いたもの）。元が、model を一つ指さない名前（`Requirement.ANALYZER_REQ28` の表の、代わりに写す名前）なら、代わり `$missing:model`（`language.IRSpec.Missing`）。`removed` と `overridden` は、下 |
      * | `description`、`project`、`synthesizedFrom` | 持たない |
      * | `decorators` | 空 |
      *
@@ -475,9 +475,11 @@ namespace hozo.analyzer {
      * | `extends` を書かない model と、union のアームに、その場で書いた model の `override` | `override` したフィールドの名前 |
      * | 元の model の `fields`（`Requirement.ANALYZER_REQ30`）にない名前の `override` | `override` したフィールドの名前 |
      *
-     * - `extends` の先が、代わりに写る model と、上の二つの行に当たる model の `override` は、診断にしない。
+     * - `extends` の先が、代わりに写る model、継承が循環する model、インデックスを書いた model を元にした model の `override` は、
+     *   診断にしない。
      * - 循環の中の model を元にした、循環の外の model は、誤りでない。
-     * - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まり。
+     * - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と
+     *   同じ決まりで、`Requirement.ANALYZER_REQ29` の診断の後ろ。
      */
     ANALYZER_REQ31;
 
@@ -485,10 +487,11 @@ namespace hozo.analyzer {
      * model のインデックスのキーの型が、`string` でも、元を辿ると `string` に着く scalar でもなければ、診断にする: 重さは error、コードは
      * `TYPE_REQ11`、位置は、キーの型の式の、最初の字句。
      *
-     * - 元を辿るのは、`ambient` でない scalar の、名前だけを書いた `extends` の先（`Requirement.ANALYZER_REQ29` の循環と同じ辿り方）。
+     * - 元を辿るのは、`ambient` でない scalar の、名前だけを書いた `extends` の先。
      *   `string` でない核の型、名前だけでない型の式、循環に着けば、誤り。
      * - キーの型か、辿った先が、代わりに写る名前（`Requirement.ANALYZER_REQ28`）なら、診断にしない。
-     * - 見る宣言と、診断の並びは、`Requirement.ANALYZER_REQ31` と同じ。
+     * - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
+     *   `Requirement.ANALYZER_REQ31` の診断の後ろ。
      */
     ANALYZER_REQ32;
 
@@ -497,7 +500,8 @@ namespace hozo.analyzer {
      * 診断にする: 重さは error、コードは `TYPE_REQ13`、位置は、フィールドの名前。
      *
      * - 同じ本体の `override` でなくした名前でも、誤り。
-     * - 見る宣言と、診断の並びは、`Requirement.ANALYZER_REQ31` と同じ。
+     * - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
+     *   `Requirement.ANALYZER_REQ32` の診断の後ろ。
      */
     ANALYZER_REQ33;
   }
@@ -575,8 +579,11 @@ namespace hozo.analyzer {
     RES_REQ4;
     /** `Requirement.ANALYZER_REQ29` */
     TYPE_REQ9;
+    /** `Requirement.ANALYZER_REQ31` */
     TYPE_REQ10;
+    /** `Requirement.ANALYZER_REQ32` */
     TYPE_REQ11;
+    /** `Requirement.ANALYZER_REQ33` */
     TYPE_REQ13;
   }
 

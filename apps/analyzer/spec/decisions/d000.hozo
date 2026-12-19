@@ -594,8 +594,8 @@ namespace hozo.decisions.analyzer {
     ANALYZER_ADR20;
 
     /**
-     * フィールドを受け継げない model の `override` と、本体のフィールドは、診断にしない。受け継げないのは、`extends` の先が、代わりに写る
-     * model、継承が循環する model、インデックスを書いた model を元にした model（要求 ANALYZER_REQ30）。
+     * `extends` を書いたのに、元のフィールドを受け継がない model（要求 ANALYZER_REQ30）の `override` は `TYPE_REQ10` に、本体の
+     * フィールドは `TYPE_REQ13` に、しない。
      *
      * ```hozo
      * model Admin extends Usr { override hash: never; }
@@ -611,7 +611,7 @@ namespace hozo.decisions.analyzer {
      *
      * @adr.context 元の model が決まらないとき、`override` の先のフィールドがあるかは、決められない。代わりに触れる検査は、
      *   診断を出さない（決定 ANALYZER_ADR19、決定 LANG_ADR507）。
-     * @adr.consequence 一つの誤りに、診断は、一つ。元の誤りを直すと、`override` と、本体のフィールドの誤りが、見えるようになる。
+     * @adr.consequence 元の誤りの診断に、`override` と、本体のフィールドの診断が、重ならない。元の誤りを直すと、`override` と、本体のフィールドの誤りが、見えるようになる。
      * @adr.alternative 元が決まらない model の `override` を、すべて `TYPE_REQ10` にする: 直す所は、`extends` の先の一か所なのに、
      *   `override` の数だけ、診断が出る
      */
