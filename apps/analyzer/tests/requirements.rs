@@ -82,6 +82,7 @@ const ADDED: &str = "TYPE_REQ13";
 const CHANGE: &str = "TYPE_REQ14";
 /// `override` の形の誤りの診断のコード（`Requirement.ANALYZER_REQ38`）。
 const SHAPE: &str = "TYPE_REQ15";
+/// 値を、有限に作れない宣言の循環の診断のコード（`Requirement.ANALYZER_REQ39`）。
 const FINITE: &str = "TYPE_REQ18";
 /// union のメンバーの誤りの診断のコード（`Requirement.ANALYZER_REQ35`）。
 const MEMBER: &str = "UNION_REQ1";
@@ -9606,16 +9607,17 @@ impl Requirements for Analyzer {
 
     fn analyzer_req39(&self, t: &mut Suite) {
         t.case(
-            "自分に戻る model: 位置は、輪の宣言のうち、先頭に来るものの名前。輪ごとに、一つ。輪の宣言を持つだけの宣言は、診断にしない。別の輪の宣言を持つ輪も、診断にする",
+            "作れない model の循環: 位置は、循環の宣言のうち、先頭に来るものの名前。循環ごとに、一つ（回り道が、いくつあっても）。循環の宣言を持つだけの宣言は、診断にしない。別の循環の宣言を持つ循環も、診断にする",
             || {
                 assert_diagnostics(
-                    "model A { a: A; }\nmodel B { c: C; n: int; }\nmodel C { b: B; }\nmodel D { a: A; label: string; }\nmodel E { next: E; prev: E?; all: E[]; }\nclassify Kind of G { Odd; Even; }\nmodel F { g: G on Kind.Odd; }\nmodel G { f: single<F>; }\nmodel H { d: D; }\nmodel I { i: I; a: A; }\n",
+                    "model A { a: A; }\nmodel B { c: C; n: int; }\nmodel C { b: B; }\nmodel D { a: A; label: string; }\nmodel E { next: E; prev: E?; all: E[]; }\nclassify Kind of G { Odd; Even; }\nmodel F { g: G on Kind.Odd; }\nmodel G { f: single<F>; }\nmodel H { d: D; }\nmodel I { i: I; a: A; }\nmodel J { k: K; l: L; }\nmodel K { j: J; }\nmodel L { j: J; }\n",
                     &[
                         spans(FINITE, 1, 7, 1),
                         spans(FINITE, 2, 7, 1),
                         spans(FINITE, 5, 7, 1),
                         spans(FINITE, 7, 7, 1),
                         spans(FINITE, 10, 7, 1),
+                        spans(FINITE, 11, 7, 1),
                     ],
                 );
             },
@@ -9634,7 +9636,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "作れる宣言: 省略できる型、並びの型、インデックスの model、作れるアームのある union、切れている輪、輪のない入れ子",
+            "作れる宣言: 省略できる型、並びの型、インデックスの model、フィールドのない model、作れるアームのある union、切れている循環、循環のない入れ子",
             || {
                 assert_diagnostics(
                     "model Comment { body: string; replyTo: Comment?; }\nmodel Category { name: string; children: Category[]; }\nmodel Folder { name: string; entries: Entries; }\nmodel Entries { [name: string]: Folder; }\nunion Tree {\n  Leaf: {};\n  Fork: { left: Tree; right: Tree; };\n}\nmodel Forest { root: Tree; }\nmodel Parent { child: Child; }\nmodel Child { parent: Parent?; }\nmodel Outer { inner: Inner; }\nmodel Inner { leaf: Leaf; }\nmodel Leaf { n: int; }\nunion Lit { A: \"a\"; B: Lit; }\nmodel Self2 { me: nullable<Self2>; all: list<Self2>; }\n",
@@ -9643,7 +9645,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "作れるアームを辿っても、輪にしない: 作れない union は、アームの指す先が、どれも作れない",
+            "作れる union は、循環に入らない: 作れない宣言を指すアームがあっても、辿らない",
             || {
                 assert_diagnostics(
                     "union U {\n  A: M;\n  B: int;\n}\nmodel M { u: U; m: M2; }\nmodel M2 { m: M; }\n",
@@ -9652,17 +9654,17 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "model の `fields` は、受け継いだフィールドを含む。なくしたフィールドは、辿らない",
+            "model の `fields` は、受け継いだフィールドを含む。なくしたフィールドと、`override` で替える前の型は、辿らない",
             || {
                 let got = parse_with(
-                    &[(PATH, "model Base { next: Kept; }\nmodel Kept extends Base { }\nmodel Cut extends Base { override next: never; }\nmodel Opt extends Base { override next: Opts?; }\nunion Opts { A: Kept?; B: int; }\n")],
+                    &[(PATH, "model Base { next: Kept; }\nmodel Kept extends Base { }\nmodel Cut extends Base { override next: never; }\nmodel Opt extends Base { override next: Opts; }\nunion Opts { A: Kept; B: int; }\n")],
                     &[],
                 );
                 let found: Vec<(&str, i64)> = got
                     .iter()
                     .map(|d| (d.code.as_str(), d.range.as_ref().expect("a range").start.line))
                     .collect();
-                assert_eq!(found, [(CHANGE, 4), (FINITE, 2)]);
+                assert_eq!(found, [(FINITE, 2)]);
             },
         );
         t.case(
@@ -9681,10 +9683,25 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "名前空間を、またぐ輪も、見る。語彙のファイルの宣言も、見る。診断の並びは、`override` の診断の後ろで、ファイルの順と、宣言の順",
+            "その場で書いた model を指すのは、それを書いたアームだけ: IR の名前が同じ宣言があっても、取り違えない。名前だけのメンバーは、作れるアームに数えない",
             || {
                 let got = parse_with(
-                    &[(PATH, "namespace a {\n  model X { y: b.Y; }\n}\nnamespace b {\n  model Y { x: a.X; }\n}\nmodel Late { late: Late; }\nmodel U { a: string; }\nmodel D extends U { override a; }\n")],
+                    &[(PATH, "union Loop {\n  One: Loop;\n  Two: { again: Loop; };\n}\nunion Fine {\n  One: int;\n  Two: { n: int; };\n}\nnamespace Loop { scalar Two extends string; }\nnamespace Fine { model Two { me: Fine.Two; } }\nexception Bad;\nunion Mixed {\n  Again: Mixed;\n  Bad;\n}\n")],
+                    &[],
+                );
+                let found: Vec<(&str, i64)> = got
+                    .iter()
+                    .filter(|d| d.code == FINITE)
+                    .map(|d| (d.code.as_str(), d.range.as_ref().expect("a range").start.line))
+                    .collect();
+                assert_eq!(found, [(FINITE, 1), (FINITE, 12), (FINITE, 10)]);
+            },
+        );
+        t.case(
+            "名前空間を、またぐ循環も、見る。語彙のファイルの宣言も、見る。診断の並びは、`override` の診断の後ろで、循環の先頭の宣言の順: ファイルの直下の宣言が、名前空間の中の宣言より、先",
+            || {
+                let got = parse_with(
+                    &[(PATH, "namespace a {\n  model X { y: b.Y; }\n}\nnamespace b {\n  model Y { x: a.X; }\n  model Z { top: Top; }\n}\nmodel Late { late: Late; }\nmodel Top { z: b.Z; }\nmodel U { a: string; }\nmodel D extends U { override a; }\n")],
                     &[(HTTP, "namespace http { model V { v: V; } }\n")],
                 );
                 let found: Vec<(&str, Option<&str>, i64)> = got
@@ -9694,8 +9711,9 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     found,
                     [
-                        (SHAPE, Some(PATH), 9),
-                        (FINITE, Some(PATH), 7),
+                        (SHAPE, Some(PATH), 11),
+                        (FINITE, Some(PATH), 8),
+                        (FINITE, Some(PATH), 9),
                         (FINITE, Some(PATH), 2),
                         (FINITE, Some(HTTP), 1),
                     ]
