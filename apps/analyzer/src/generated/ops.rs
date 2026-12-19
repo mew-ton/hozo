@@ -162,6 +162,21 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validScalarBases"))
     }
 
+    /// valid_model_bases は model の継承の誤りを探す
+    fn valid_model_bases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validModelBases"))
+    }
+
+    /// valid_index_keys は model のインデックスのキーの型の誤りを探す
+    fn valid_index_keys(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validIndexKeys"))
+    }
+
+    /// valid_added_fields は元の model にある名前のフィールドを探す
+    fn valid_added_fields(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validAddedFields"))
+    }
+
     /// built は IR を組む
     fn built(&self, names: &Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.built"))
@@ -323,6 +338,21 @@ impl Impl {
     /// valid_scalar_bases は scalar の `extends` の先の誤りを探す。位置は、`extends` の先の型の式の、最初の字句
     pub(crate) fn valid_scalar_bases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_scalar_bases(names)
+    }
+
+    /// valid_model_bases は model の継承の誤りを探す
+    pub(crate) fn valid_model_bases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_model_bases(names)
+    }
+
+    /// valid_index_keys は model のインデックスのキーの型の誤りを探す
+    pub(crate) fn valid_index_keys(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_index_keys(names)
+    }
+
+    /// valid_added_fields は元の model にある名前のフィールドを探す
+    pub(crate) fn valid_added_fields(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_added_fields(names)
     }
 
     /// built は IR を組む

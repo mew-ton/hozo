@@ -266,6 +266,45 @@ pub struct ValidScalarBasesCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
 }
 
+/// ValidModelBasesCases は、op hozo.analyzer.validModelBases の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidModelBasesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidModelBasesCase;
+}
+
+/// ValidModelBasesCase は、op hozo.analyzer.validModelBases の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidModelBasesCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
+/// ValidIndexKeysCases は、op hozo.analyzer.validIndexKeys の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidIndexKeysCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidIndexKeysCase;
+}
+
+/// ValidIndexKeysCase は、op hozo.analyzer.validIndexKeys の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidIndexKeysCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
+/// ValidAddedFieldsCases は、op hozo.analyzer.validAddedFields の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidAddedFieldsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidAddedFieldsCase;
+}
+
+/// ValidAddedFieldsCase は、op hozo.analyzer.validAddedFields の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidAddedFieldsCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
 /// BuiltCases は、op hozo.analyzer.built の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait BuiltCases {
     /// ok は、正常に終わるケース。
@@ -302,6 +341,9 @@ pub trait LeafCases {
     fn valid_accepted(&self) -> &dyn ValidAcceptedCases;
     fn resolved(&self) -> &dyn ResolvedCases;
     fn valid_scalar_bases(&self) -> &dyn ValidScalarBasesCases;
+    fn valid_model_bases(&self) -> &dyn ValidModelBasesCases;
+    fn valid_index_keys(&self) -> &dyn ValidIndexKeysCases;
+    fn valid_added_fields(&self) -> &dyn ValidAddedFieldsCases;
     fn built(&self) -> &dyn BuiltCases;
 }
 
@@ -502,6 +544,36 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.validScalarBases/OK", || {
         let k = c.valid_scalar_bases().ok();
         let got = leaves.valid_scalar_bases(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validModelBases/OK", || {
+        let k = c.valid_model_bases().ok();
+        let got = leaves.valid_model_bases(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validIndexKeys/OK", || {
+        let k = c.valid_index_keys().ok();
+        let got = leaves.valid_index_keys(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validAddedFields/OK", || {
+        let k = c.valid_added_fields().ok();
+        let got = leaves.valid_added_fields(&k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
