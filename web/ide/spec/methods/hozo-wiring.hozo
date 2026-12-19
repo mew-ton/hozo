@@ -248,6 +248,15 @@ namespace hozo.ide.authoring.hozo_wiring {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
   export fn extractSubFunction(func: Function, steps: WireStep[], name: string): Function;
 
+  /** 1 つの処理（`usecase fn` 等）を境界の前段（呼び出し側）と後段（受け側の境界 `fn`）へ分割して配線する（フロント → HTTP API → バックエンド等の段階的細分化） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+  export fn splitAcrossBoundary(
+    func: Function,
+    downstreamName: string,
+    targetBoundary: hozo.ide.authoring.uml_usecase.Boundary?
+  ): Function;
+
   /** 分類による条件分岐（`match ... by ...`）を配線へ追加する */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
@@ -421,6 +430,15 @@ namespace hozo.ide.authoring.hozo_wiring {
   export fn proposeWireFunction(
     func: Function,
     callees: Operation[]
+  ): hozo.ide.authoring.drafting.Proposal;
+
+  /** 1 つの処理を境界の前段（呼び出し側）と後段（受け側の境界 `fn`）へ分割する案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+  export fn proposeSplitAcrossBoundary(
+    func: Function,
+    downstreamName: string,
+    targetBoundary: hozo.ide.authoring.uml_usecase.Boundary?
   ): hozo.ide.authoring.drafting.Proposal;
 
   @prd.usecase.of(hozo.ide.Actor.Assistant)

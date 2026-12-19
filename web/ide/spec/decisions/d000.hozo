@@ -209,5 +209,25 @@ namespace hozo.decisions.web_ide {
      */
     @adr.accepted
     WEBIDE_ADR13;
+
+    /**
+     * `http`・`cli` のような「`fn` の境界になりうる概念」をはじめ、語彙プラグインが持つデコレータの設定は独自の作図手法を持たず、各語彙プラグインが `fn`・`model` 等の設計要素に対するカスタム設定仕様を必須で定義し、IDE 側は作図の種類に依存せずどの画面からでも設定・参照・MCP 起案・レビュー検証できる共通基盤（`web/ide/spec/vocabulary.hozo`）として提供する。
+     *
+     * - **語彙プラグイン側の責務（設計必須）**: 何をどの対象要素へどう設定させるか（入力スキーマ・対応デコレータ・必須項目・整合検査・一覧／OpenAPI 等のレビュー出力）は、各語彙プラグイン自身の仕様として必須で設計する。
+     * - **IDE 側の責務（画面非依存の共通属性口）**: UML ユースケース図・Hozo タイプモデリング図・Hozo ワイヤリング図・C4 モデル・ER 図など、作図の種類によらずどの画面からでも対象要素（`fn` / `model` / `field` / `exception` / `state` 等）を選んで語彙カスタム設定を付与・更新・削除できる（`applyOption` / `updateOption` / `removeOption`）。
+     * - **ユースケース `fn` からの段階的細分化手順**:
+     *   1. 設計者が `usecase fn`（直書きの `reads` / `effects` / `throws` 付き）を置く。
+     *   2. Hozo ワイヤリング図で論理処理へ分解し、C4 モデルで実行コンテナ境界（例: Web フロントエンド / バックエンド API / DB）を切る（未分解なら `splitAcrossBoundary` で境界の前後へ分割する）。
+     *   3. コンテナ境界をまたぐ受け側 `fn` へ HTTP API 等の語彙カスタム設定を付与し、ユーザー起点へイベント／CLI 等の入口設定を付与することで、`usecase fn -> user event fn -> (フロント論理 fn) -> http api fn -> (バックエンド論理 fn) -> db effect/read fn` の多層配線へ落とし込む。
+     *   4. 境界設定により伝播する通信例外（`outer throws`）への対処や、語彙ごとの設定漏れ・未設定の C4 境界またぎ（`findIncompleteOptions` / `findUnconfiguredBoundaryCrossings`）をレビューの場と検査器で詰める。
+     *
+     * @adr.context HTTP API や CLI コマンドなどはそれ単独で作図する概念ではなく、`fn` や `model` に境界・制約・メタデータを付与する設定である。これらを個別の作図手法ファイルとして IDE コアへ抱え込むと、語彙プラグインが増えるたびに IDE 側を個別改修する羽目になり拡張性が失われる。
+     * @adr.consequence IDE コアを肥大化させずに任意の語彙プラグイン（`http`・`cli`・`browser`・`valid`・将来の `grpc` や `queue` 等）のデコレータ設定を全画面共通で扱え、単一の `usecase fn` から多層構成への段階的細分化も一貫した手順で支えられる。
+     * @adr.alternative `http-api.hozo`・`cli-command.hozo` のように語彙ごとに IDE 側へ個別手法ファイルを増やし続ける: 語彙プラグイン追加のたびに IDE 本体の画面・仕様改修が必要になり、プラグイン設計の責務が分散する
+     * @adr.alternative 語彙デコレータの設定を Hozo ワイヤリング図など特定の 1 画面だけに限定する: C4 やタイプモデリング図・ER 図上から対象要素の語彙属性を直接編集できない
+     */
+    @adr.amends(Decision000.WEBIDE_ADR5)
+    @adr.accepted
+    WEBIDE_ADR14;
   }
 }

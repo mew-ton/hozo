@@ -1,0 +1,125 @@
+// 語彙プラグインによる要素属性（カスタム設定）の共通ユースケース（方針は決定 WEBIDE_ADR14、作図と技術語彙の境界は決定 WEBIDE_ADR9、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// `http`・`cli` などの「`fn` の境界になりうる概念」をはじめ、語彙プラグインが提供するデコレータ設定は独自の作図（ボード配置）を持たず、
+// 各語彙プラグイン側で「何をどう設定するか」を必須で設計したうえで、作図の種類に依存せずどの画面からも `fn` / `model` 等の `DesignElement` に対する属性として設定できる。
+
+namespace hozo.ide {
+  /** 記述の場（語彙プラグインによる `fn` / `model` 等へのカスタム属性設定、検索・参照、MCP 経由の起案） */
+  namespace authoring.vocabulary {
+    /** プロジェクトで有効になっている語彙プラグイン 1 つ（例: `http` / `cli` / `browser` / `valid` / `db` / `c4` 等） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+    export ambient scalar Vocabulary;
+
+    /** 語彙プラグイン側で設計が必須となるカスタム設定スキーマ（対象要素・入力項目・対応デコレータを定義する） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+    export ambient scalar OptionSchema;
+
+    /** カスタム設定へ入力する設定値（対応する語彙デコレータの引数へ写像される） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+    export ambient scalar OptionValue;
+
+    /** 設計要素（`fn` / `model` / `field` / `exception` / `state` 等）へ適用済みの語彙カスタム設定（＝対応するデコレータ群） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+    export ambient scalar AppliedOption;
+
+    // ---- どの画面からも行える属性設定操作（UI: Designer / Developer） ----
+
+    /** 作図の種類によらず、設計要素（`fn` / `model` 等）へ語彙プラグインのカスタム設定を付与して対応デコレータを反映する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+    export fn applyOption(
+      element: hozo.ide.authoring.DesignElement,
+      schema: OptionSchema,
+      value: OptionValue
+    ): AppliedOption;
+
+    /** 設計要素へ設定済みの語彙カスタム設定を変更する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+    export fn updateOption(applied: AppliedOption, value: OptionValue): AppliedOption;
+
+    /** 設計要素から語彙カスタム設定と対応デコレータを外す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+    export fn removeOption(applied: AppliedOption);
+
+    // ---- 検索・一覧・スキーマ参照（UI の人 ＋ MCP 経由の AI） ----
+
+    /** スコープ内で有効な語彙プラグインの一覧を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+    export fn listVocabularies(scope: hozo.ide.review.Scope): Vocabulary[];
+
+    /** 指定した語彙プラグインが提供するカスタム設定スキーマ一覧を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+    export fn schemasOf(vocabulary: Vocabulary): OptionSchema[];
+
+    /** 指定した設計要素（`fn` / `model` 等）に対して、どの画面からでも設定可能な語彙カスタム設定スキーマ一覧を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+    export fn availableSchemasFor(element: hozo.ide.authoring.DesignElement): OptionSchema[];
+
+    /** 指定した設計要素へ現在設定されている語彙カスタム設定の一覧を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+    export fn appliedOptionsOf(element: hozo.ide.authoring.DesignElement): AppliedOption[];
+
+    /** 指定した語彙カスタム設定（例: HTTP エンドポイント・CLI サブコマンド）が付いている設計要素一覧を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+    export fn elementsWithOption(
+      scope: hozo.ide.review.Scope,
+      schema: OptionSchema
+    ): hozo.ide.authoring.DesignElement[];
+
+    // ---- MCP 経由の仕様変更起案（Assistant → Proposal） ----
+
+    /** 設計要素（`fn` / `model` 等）へ語彙カスタム設定を付与する案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+    export fn proposeApplyOption(
+      element: hozo.ide.authoring.DesignElement,
+      schema: OptionSchema,
+      value: OptionValue
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    /** 設計要素の語彙カスタム設定を変更する案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+    export fn proposeUpdateOption(
+      applied: AppliedOption,
+      value: OptionValue
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    /** 設計要素から語彙カスタム設定を外す案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+    export fn proposeRemoveOption(applied: AppliedOption): hozo.ide.authoring.drafting.Proposal;
+  }
+
+  /** レビューの場（語彙プラグイン固有の一覧・仕様出力および設定漏れ・境界未設定の検出） */
+  namespace review.vocabulary {
+    /** 語彙プラグインが定義する一覧・仕様出力（例: HTTP エンドポイント表 / OpenAPI、CLI コマンド一覧）を閲覧する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+    export fn vocabularyView(
+      scope: hozo.ide.review.Scope,
+      vocabulary: hozo.ide.authoring.vocabulary.Vocabulary
+    ): hozo.ide.review.ReviewDiagram;
+
+    /** 語彙プラグインが定める必須設定の抜け漏れ・整合違反（例: HTTP ステータス未設定、入力読み取り位置未指定、ルート衝突、CLI 引数抜け）を検出する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+    export fn findIncompleteOptions(
+      scope: hozo.ide.review.Scope,
+      vocabulary: hozo.ide.authoring.vocabulary.Vocabulary
+    ): hozo.ide.review.Finding[];
+
+    /** C4 のコンテナ境界またぎ呼び出しのうち、受け側 `fn` へ境界となる語彙オプション（HTTP 等）がまだ設定されていない箇所を探す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR14)
+    export fn findUnconfiguredBoundaryCrossings(
+      scope: hozo.ide.review.Scope
+    ): hozo.ide.review.c4_model.BoundaryCrossing[];
+  }
+}
