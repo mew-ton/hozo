@@ -1,4 +1,4 @@
-// Hozo ワイヤリング図のユースケース（プラグイン非依存原則は決定 WEBIDE_ADR9、2 図構成・2 モード切替は決定 WEBIDE_ADR10、ボード配置は決定 WEBIDE_ADR2、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// Hozo ワイヤリング図のユースケース（作図と技術語彙の境界は決定 WEBIDE_ADR9、2 図構成・2 モード切替は決定 WEBIDE_ADR10、ボード配置は決定 WEBIDE_ADR2、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
 // ユースケース図の次段として、Hozo タイプモデリング図（`hozo-type-modeling.hozo`）と並行して編集する。
 // 前段（境界・契約モード）で設計者がユースケース `fn` へ直書きの `reads`/`effects`/`throws` を設定し、後段（内部配線モード）で開発者・AI が内部 `fn` 群へ説明的に分解し終端に `read fn`/`effect fn` を繋ぐ。
 
@@ -101,11 +101,11 @@ namespace hozo.ide.authoring.hozo_wiring {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
   export ambient scalar Function;
 
-  /** 記憶の置き場を読む終端操作（`read fn`。DB 等の実装向けプラグイン属性は持たない） */
+  /** 記憶の置き場を読む終端操作（`read fn`。特定製品・実装固有の属性は持たない） */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
   export ambient scalar ReadOp;
 
-  /** 記憶の置き場へ副作用・行状態遷移を起こす終端操作（`effect fn`。DB 等の実装向けプラグイン属性は持たない） */
+  /** 記憶の置き場へ副作用・行状態遷移を起こす終端操作（`effect fn`。特定製品・実装固有の属性は持たない） */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
   export ambient scalar EffectOp;
 
