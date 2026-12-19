@@ -410,7 +410,7 @@ const _: fn() = || {
 pub struct Analysis {
     /// 仕様と語彙の IR
     pub program: hozo_ir::generated::Program,
-    /// 見つけた誤りの診断。op `parse` が返すものと同じ
+    /// 見つけた誤りの診断
     pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
 }
 
