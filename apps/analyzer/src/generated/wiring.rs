@@ -51,16 +51,41 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// resolution_diagnostics は名前を見分けられるかの誤りの診断
-    pub(crate) fn resolution_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        let similar: Vec<ParseError> = self.valid_similar(&names)?;
-        let members: Vec<ParseError> = self.valid_members(&names)?;
+    /// target_diagnostics は名前が指す先の誤りの診断: 見つからない、名前空間でも宣言でもある、位置が受け付けない種類、の順
+    pub(crate) fn target_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let found: Vec<ParseError> = self.valid_found(&names)?;
         let unambiguous: Vec<ParseError> = self.valid_unambiguous(&names)?;
+        let accepted: Vec<ParseError> = self.valid_accepted(&names)?;
         let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<ParseError>>::clone(&similar), <Vec<ParseError>>::clone(&members), <Vec<ParseError>>::clone(&found), <Vec<ParseError>>::clone(&unambiguous)].iter() {
+        for part in vec![<Vec<ParseError>>::clone(&found), <Vec<ParseError>>::clone(&unambiguous), <Vec<ParseError>>::clone(&accepted)].iter() {
             for error in part.iter() {
                 diagnostics.push(self.diagnostic(&error)?);
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
+    }
+
+    /// distinctness_diagnostics は宣言どうしで紛れる名前の誤りの診断: 似た名前、宣言の中で重なる名前の順
+    pub(crate) fn distinctness_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let similar: Vec<ParseError> = self.valid_similar(&names)?;
+        let members: Vec<ParseError> = self.valid_members(&names)?;
+        let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<ParseError>>::clone(&similar), <Vec<ParseError>>::clone(&members)].iter() {
+            for error in part.iter() {
+                diagnostics.push(self.diagnostic(&error)?);
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
+    }
+
+    /// resolution_diagnostics は名前を見分けられるかの誤りの診断: 宣言どうしで紛れる名前、名前が指す先の順
+    pub(crate) fn resolution_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let distinctness: Vec<hozo_common::generated::Diagnostic> = self.distinctness_diagnostics(&names)?;
+        let targets: Vec<hozo_common::generated::Diagnostic> = self.target_diagnostics(&names)?;
+        let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&distinctness), <Vec<hozo_common::generated::Diagnostic>>::clone(&targets)].iter() {
+            for found in part.iter() {
+                diagnostics.push(<hozo_common::generated::Diagnostic>::clone(&found));
             }
         }
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));

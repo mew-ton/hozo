@@ -23,6 +23,7 @@ pub struct LeavesFake {
     pub valid_members: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_found: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_unambiguous: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_accepted: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub resolved: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::Reference>>,
 }
 
@@ -99,6 +100,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_unambiguous(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_unambiguous.call("LeavesFake.valid_unambiguous", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_unambiguous(names)))
+    }
+
+    fn valid_accepted(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_accepted.call("LeavesFake.valid_accepted", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_accepted(names)))
     }
 
     fn resolved(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::Reference>, hozo_runtime::Error> {

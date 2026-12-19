@@ -205,7 +205,7 @@ pub trait Requirements {
     ///   比べる相手には、なる。
     ///
     /// 未決: #734
-    /// 指している設計: hozo.analyzer.validSimilar、hozo.analyzer.resolutionDiagnostics、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validSimilar、hozo.analyzer.distinctnessDiagnostics、hozo.analyzer.parse
     fn analyzer_req19(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req20 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ20: 宣言の中で宣言する名前のうち、比べる相手と重なるものは、診断にする: 重さは error、コードは `RES_REQ12`、位置は、その名前。
     /// 語彙のファイルの宣言も、同じ。
@@ -221,7 +221,7 @@ pub trait Requirements {
     /// - 木から欠けた宣言と要素（`Requirement.ANALYZER_REQ8`）の名前は、比べない。
     ///
     /// 未決: #734
-    /// 指している設計: hozo.analyzer.validMembers、hozo.analyzer.resolutionDiagnostics、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validMembers、hozo.analyzer.distinctnessDiagnostics、hozo.analyzer.parse
     fn analyzer_req20(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req21 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ21: 宣言の木に書いた、宣言を指す名前のうち、指す宣言が見つからないものは、診断にする: 重さは error、コードは `RES_REQ1`、
     /// 位置は、その名前（未決: #734）。語彙のファイルに書いた名前も、同じ。
@@ -241,18 +241,42 @@ pub trait Requirements {
     ///   `orders.put`）は、診断にも、参照にも、ならない。最後の要素の前までが指す宣言は、名前そのものと同じに探す。
     /// - 二つ以上に当たる名前は、`Requirement.ANALYZER_REQ22`、見つかった名前（`Requirement.ANALYZER_REQ23`）、名前空間を指す名前、
     ///   宣言の先を辿る名前、見つからない名前の順で、最初に当たるもの。
-    /// 指している設計: hozo.analyzer.validFound、hozo.analyzer.resolutionDiagnostics、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validFound、hozo.analyzer.targetDiagnostics、hozo.analyzer.parse
     fn analyzer_req21(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req22 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ22: 宣言の木に書いた名前（`Requirement.ANALYZER_REQ21`）のうち、修飾した名前の、途中までか、全体が、名前空間の名前でもあり、
     /// 宣言の名前でもある所を通るものは、診断にする: 重さは error、コードは `RES_REQ2`、位置は、その名前（未決: #734）。先頭の要素
     /// 一つだけが、そうであるとき（`error.Severity` の `error`）は、当たらない: 先頭の要素は、名前空間として読む（未決: #734）。
-    /// 指している設計: hozo.analyzer.validUnambiguous、hozo.analyzer.resolutionDiagnostics、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validUnambiguous、hozo.analyzer.targetDiagnostics、hozo.analyzer.parse
     fn analyzer_req22(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req23 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ23: 指す宣言が見つかった名前（`Requirement.ANALYZER_REQ21`）は、名前ごとに、参照（`Reference`）一つになる。op `references` が、
     /// 仕様のファイルの名前、語彙のファイルの名前の順に、ファイルの中では
     /// `Requirement.ANALYZER_REQ8` の宣言の並びと同じ順で返す。
     /// 指している設計: hozo.analyzer.resolved、hozo.analyzer.references
     fn analyzer_req23(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req25 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ25: 指す宣言が見つかった名前（`Requirement.ANALYZER_REQ21`）のうち、書いた位置が受け付けない種類の宣言を指すものは、診断にする:
+    /// 重さは error、コードは `RES_REQ4`、位置は、その名前。
+    ///
+    /// | 名前を書いた位置 | 受け付ける宣言の種類 |
+    /// |---|---|
+    /// | 型の式（下の行の位置と、見ない位置を除く） | model、scalar、アームを持つ union |
+    /// | `scalar` の `extends` の先 | scalar |
+    /// | `model` の `extends` の先 | model |
+    /// | `throws` の節、効果の `throws`、`catches` の例外、例外の分類のケースの `as` の先 | 例外、名前だけの union |
+    /// | `catches` の `halts` の先 | 効果 |
+    /// | `effects` の節 | 効果、名前だけの union |
+    /// | `reads` の節 | read、状態 |
+    /// | デコレータの適用、説明のコメントの、文章のあるデコレータのタグ、名前付きデコレータの元 | デコレータ |
+    /// | 名前だけの union のメンバー | 例外、効果、名前だけの union |
+    /// | `read` の `reads` の先、`bind` の状態 | 状態 |
+    ///
+    /// - scalar は、`ambient` の scalar を含む。read と効果は、`implicit` の付いたものを含む。
+    /// - 名前だけの union は、型を持つメンバー（アーム）が一つもない union。メンバーのない union も、名前だけの union。
+    /// - 見ない位置（未決: #734）: 効果の戻り値、`classify` の対象と、値の分類のケース（`X as T`）、デコレータの宣言の引数の型と
+    ///   付け先、状態の遷移の対象（`effects X as A -> B` の `X`）、アームと、名前だけのメンバーが混ざった union の、名前だけのメンバー。
+    /// - 頭に誤りのある宣言（`Requirement.ANALYZER_REQ8`）を指す名前は、診断にしない。
+    /// - 名前だけの union を受け付ける位置は、その union のメンバーの種類を、見ない（未決: #734）。
+    /// 指している設計: hozo.analyzer.validAccepted、hozo.analyzer.targetDiagnostics、hozo.analyzer.parse
+    fn analyzer_req25(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -347,6 +371,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ23", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req23(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ25", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req25(&mut t);
         t.finish();
     });
     s.finish();

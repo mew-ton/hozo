@@ -141,6 +141,11 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validUnambiguous"))
     }
 
+    /// valid_accepted は書いた位置が受け付けない種類の宣言を指す名前を探す。位置は、その名前
+    fn valid_accepted(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validAccepted"))
+    }
+
     /// resolved は木に書いた名前を解決する
     fn resolved(&self, names: &Names) -> Result<Vec<Reference>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.resolved"))
@@ -287,6 +292,11 @@ impl Impl {
     /// valid_unambiguous は名前空間でも、宣言でもある所を通る名前を探す。位置は、その名前
     pub(crate) fn valid_unambiguous(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_unambiguous(names)
+    }
+
+    /// valid_accepted は書いた位置が受け付けない種類の宣言を指す名前を探す。位置は、その名前
+    pub(crate) fn valid_accepted(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_accepted(names)
     }
 
     /// resolved は木に書いた名前を解決する
