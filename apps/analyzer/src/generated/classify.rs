@@ -31,8 +31,11 @@ pub enum Rule {
     ResReq4,
     /// `Requirement.ANALYZER_REQ29`
     TypeReq9,
+    /// `Requirement.ANALYZER_REQ31`
     TypeReq10,
+    /// `Requirement.ANALYZER_REQ32`
     TypeReq11,
+    /// `Requirement.ANALYZER_REQ33`
     TypeReq13,
 }
 
