@@ -22,6 +22,7 @@ use hozo_analyzer::generated::{
 };
 use hozo_analyzer::{ops, Analyzer};
 use hozo_common::generated::{Position, Range, SourceFile};
+use hozo_ir::generated::{Decl, Program, RefType, Type};
 use hozo_runtime::Error;
 
 /// 渡すファイルのパス。
@@ -507,6 +508,62 @@ impl ResolvedCases for Cases {
     }
 }
 
+impl ValidScalarBasesCases for Cases {
+    /// 型の式が、名前だけでない `extends` の先: 型の式の最初の字句が、TYPE_REQ9。
+    fn ok(&self) -> ValidScalarBasesCase {
+        ValidScalarBasesCase {
+            names: names("scalar S extends string;\nscalar L extends S[];\n", ""),
+            then: then(|got| assert_eq!(place(only(got, "TYPE_REQ9", PATH)), (2, "S"))),
+        }
+    }
+}
+
+/// 名前空間一つの、scalar の宣言の名前と `base`。
+type Bases<'a> = Vec<(&'a str, Option<&'a Type>)>;
+
+impl BuiltCases for Cases {
+    /// 仕様と語彙の scalar: 名前空間は、グローバル、仕様のもの、語彙のものの順。見つからない元は、代わり。
+    fn ok(&self) -> BuiltCase {
+        BuiltCase {
+            names: names(
+                "namespace a { scalar S extends Nope; }\n",
+                "namespace v { ambient scalar V; }\n",
+            ),
+            then: then(|got: &Got<Program>| {
+                let program = value(got);
+                let found: Vec<(&str, Bases<'_>)> = program
+                    .namespaces
+                    .iter()
+                    .map(|space| {
+                        let decls = space
+                            .decls
+                            .iter()
+                            .map(|decl| match decl {
+                                Decl::Scalar(scalar) => {
+                                    (scalar.name.as_str(), scalar.base.as_ref())
+                                }
+                                other => panic!("want a scalar, got {other:?}"),
+                            })
+                            .collect();
+                        (space.name.as_str(), decls)
+                    })
+                    .collect();
+                let missing = Type::Ref(RefType {
+                    target: "$missing:scalar".to_string(),
+                });
+                assert_eq!(
+                    found,
+                    [
+                        ("", vec![]),
+                        ("a", vec![("a.S", Some(&missing))]),
+                        ("v", vec![("v.V", None)]),
+                    ]
+                );
+            }),
+        }
+    }
+}
+
 impl LeafCases for Cases {
     fn valid_scope(&self) -> &dyn ValidScopeCases {
         self
@@ -565,6 +622,12 @@ impl LeafCases for Cases {
     fn resolved(&self) -> &dyn ResolvedCases {
         self
     }
+    fn valid_scalar_bases(&self) -> &dyn ValidScalarBasesCases {
+        self
+    }
+    fn built(&self) -> &dyn BuiltCases {
+        self
+    }
 }
 
 #[test]
@@ -605,6 +668,9 @@ impl RuleExamples for Cases {
     }
     fn res_req4(&self) -> ParseError {
         error("RES_REQ4")
+    }
+    fn type_req9(&self) -> ParseError {
+        error("TYPE_REQ9")
     }
 }
 

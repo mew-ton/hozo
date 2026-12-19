@@ -17,8 +17,12 @@ mod common;
 use common::{no_range, shown, unranged};
 use hozo_analyzer::ambient::hozo::analyzer::{ShapedType, TypeExpr, TypePrefix};
 use hozo_analyzer::generated::rust_design::{run_requirements, Requirements};
-use hozo_analyzer::generated::{Declared, Reference, Token, Tree};
+use hozo_analyzer::generated::{Analysis, Declared, Reference, Token, Tree};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
+use hozo_ir::generated::{
+    ArrayType, BooleanLiteral, CoreName, CoreType, Decl, FloatLiteral, IntLiteral, Literal,
+    LiteralType, Namespace, OptionalType, Pos, Program, RefType, Scalar, Span, StringLiteral, Type,
+};
 use hozo_runtime::testing::Suite;
 
 /// 渡すファイルのパス。
@@ -59,6 +63,126 @@ const CORE_NAMES: [&str; 14] = [
 const SYN: &str = "SYN_REQ3";
 /// 範囲を超えるリテラルのコード。
 const LIT: &str = "LIT_REQ1";
+
+/// scalar の `extends` の先の誤りの診断のコード（`Requirement.ANALYZER_REQ29`）。
+const BASE: &str = "TYPE_REQ9";
+/// 指す宣言が一つに決まらない名前の代わり（`plugins/language/spec/ir-spec.hozo` の `IRSpec.Missing`）。
+const MISSING_SCALAR: &str = "$missing:scalar";
+const MISSING_TYPE: &str = "$missing:type";
+
+/// 仕様のファイル `files` と、語彙のファイル `vocabulary` から、op `analyze` が返すもの。
+fn analyzed(files: &[(&str, &str)], vocabulary: &[(&str, &str)]) -> Analysis {
+    match hozo_analyzer::ops().analyze(&source_files(files), &source_files(vocabulary)) {
+        Ok(analysis) => analysis,
+        Err(err) => panic!("want the analysis, got {err}"),
+    }
+}
+
+/// 仕様のファイル一つ（`PATH`）の IR。
+fn ir(content: &str) -> Program {
+    analyzed(&[(PATH, content)], &[]).program
+}
+
+/// IR の名前空間の名前（IR の順）。
+fn spaces(program: &Program) -> Vec<&str> {
+    program
+        .namespaces
+        .iter()
+        .map(|space| space.name.as_str())
+        .collect()
+}
+
+/// IR の、名前空間 `namespace` の scalar の宣言（IR の順）。
+fn scalars<'a>(program: &'a Program, namespace: &str) -> Vec<&'a Scalar> {
+    let found: Vec<&Namespace> = program
+        .namespaces
+        .iter()
+        .filter(|space| space.name == namespace)
+        .collect();
+    assert_eq!(found.len(), 1, "namespace {namespace:?}: {program:?}");
+    found[0]
+        .decls
+        .iter()
+        .map(|decl| match decl {
+            Decl::Scalar(scalar) => scalar,
+            other => panic!("want a scalar, got {other:?}"),
+        })
+        .collect()
+}
+
+/// 仕様のファイル一つの、グローバルの scalar の宣言の `base`（IR の順）。
+fn bases(content: &str) -> Vec<Option<Type>> {
+    scalars(&ir(content), "")
+        .into_iter()
+        .map(|scalar| scalar.base.clone())
+        .collect()
+}
+
+/// `content` の中の、ちょうど一度だけ現れる `needle` の範囲の、IR の位置。
+fn span_of(file: &str, content: &str, needle: &str) -> Span {
+    let range = range_of(content, needle);
+    Span {
+        file: file.to_string(),
+        start: Pos {
+            line: range.start.line,
+            col: range.start.col,
+        },
+        end: Pos {
+            line: range.end.line,
+            col: range.end.col,
+        },
+    }
+}
+
+/// `export` も `ambient` もない scalar の宣言の IR。
+fn plain_scalar(name: &str, span: Span, base: Option<Type>) -> Scalar {
+    Scalar {
+        name: name.to_string(),
+        description: None,
+        decorators: vec![],
+        span,
+        project: None,
+        exported: false,
+        ambient: None,
+        base,
+    }
+}
+
+fn core_type(name: CoreName) -> Type {
+    Type::Core(CoreType { name })
+}
+
+fn ref_type(target: &str) -> Type {
+    Type::Ref(RefType {
+        target: target.to_string(),
+    })
+}
+
+fn array_type(of: Type) -> Type {
+    Type::Array(Box::new(ArrayType { of }))
+}
+
+fn optional_type(of: Type) -> Type {
+    Type::Optional(Box::new(OptionalType { of }))
+}
+
+fn literal_type(literal: Literal) -> Type {
+    Type::Literal(LiteralType { literal })
+}
+
+fn string_literal(value: &str) -> Type {
+    literal_type(Literal::String(StringLiteral {
+        value: value.to_string(),
+    }))
+}
+
+/// 診断のコード（返した順）。
+fn codes(diagnostics: &[Diagnostic]) -> Vec<&str> {
+    diagnostics
+        .iter()
+        .map(|found| found.code.as_str())
+        .collect()
+}
 
 /// 期待する診断一つ。重さは error。
 #[derive(Clone, Copy)]
@@ -7481,8 +7605,8 @@ impl Requirements for Analyzer {
         t.case("op と read の引数と戻り値、効果の引数、状態の型、union のアーム、index の値、override、例外の引数も、型の式", || {
             assert_diagnostics(&kinds("  fn t(x: E): E;\n  read fn r(x: E): E reads sl;\n  effect fn e2(x: E): effects sl.post;\n  state st: nullable<E>;\n  union W { A: E; B: { x: E; }; }\n  model I { [k: S]: E; }\n  model D extends M { override id: E; }\n  exception X(e: E);\n}\n"), &[spans(REJECTED, 16, 11, 1), spans(REJECTED, 16, 15, 1), spans(REJECTED, 17, 16, 1), spans(REJECTED, 17, 20, 1), spans(REJECTED, 18, 19, 1), spans(REJECTED, 19, 22, 1), spans(REJECTED, 20, 16, 1), spans(REJECTED, 20, 27, 1), spans(REJECTED, 21, 21, 1), spans(REJECTED, 22, 36, 1), spans(REJECTED, 23, 18, 1)]);
         });
-        t.case("scalar の extends の先に、名前だけを書いたもの: scalar だけ（ambient の scalar を含む）", || {
-            assert_diagnostics(&kinds("  scalar T1 extends M;\n  scalar T2 extends V;\n  scalar T3 extends E;\n  scalar T4 extends S;\n  scalar T5 extends AS;\n  ambient scalar T6 extends M;\n  ambient scalar T7 extends AS;\n}\n"), &[spans(REJECTED, 16, 21, 1), spans(REJECTED, 17, 21, 1), spans(REJECTED, 18, 21, 1), spans(REJECTED, 21, 29, 1)]);
+        t.case("scalar の extends の先に、名前だけを書いたもの: scalar だけ（ambient の scalar を含む）。ambient の違いは、TYPE_REQ9", || {
+            assert_diagnostics(&kinds("  scalar T1 extends M;\n  scalar T2 extends V;\n  scalar T3 extends E;\n  scalar T4 extends S;\n  scalar T5 extends AS;\n  ambient scalar T6 extends M;\n  ambient scalar T7 extends AS;\n}\n"), &[spans(REJECTED, 16, 21, 1), spans(REJECTED, 17, 21, 1), spans(REJECTED, 18, 21, 1), spans(BASE, 20, 21, 2), spans(REJECTED, 21, 29, 1)]);
         });
         t.case("model の extends の先: model だけ", || {
             assert_diagnostics(&kinds("  model T1 extends S { x: string; }\n  model T2 extends V { x: string; }\n  model T3 extends E { x: string; }\n  model T4 extends M { x: string; }\n}\n"), &[spans(REJECTED, 16, 20, 1), spans(REJECTED, 17, 20, 1), spans(REJECTED, 18, 20, 1)]);
@@ -7508,8 +7632,8 @@ impl Requirements for Analyzer {
         t.case("read の reads の先と、bind の状態: 状態だけ", || {
             assert_diagnostics(&kinds("  read fn t1(): M[] reads M;\n  read fn t2(): M[] reads E;\n  read fn t3(): M[] reads sl;\n  bind M to a.*;\n  bind sl to a.*;\n}\n"), &[spans(REJECTED, 16, 27, 1), spans(REJECTED, 17, 27, 1), spans(REJECTED, 19, 8, 1)]);
         });
-        t.case("見ない位置: 効果の戻り値、遷移の対象、classify の対象とケース、デコレータの宣言の引数の型と付け先、scalar の extends の先の、形の中", || {
-            assert_diagnostics(&kinds("  effect fn t1(): E effects sl.post;\n  classify T2 of E { A; }\n  classify T3 of M { A: M as E; B; }\n  decorator fn t4(x: sl);\n  decorator t5 for case of E;\n  effect fn t6(): effects M as A -> B;\n  decorator fn t7(x: any case of E);\n  scalar T8 extends M[];\n  scalar T9 extends list<M>;\n  scalar T10 extends M?;\n}\n"), &[]);
+        t.case("見ない位置: 効果の戻り値、遷移の対象、classify の対象とケース、デコレータの宣言の引数の型と付け先、scalar の extends の先の、形の中（型の式そのものは、TYPE_REQ9）", || {
+            assert_diagnostics(&kinds("  effect fn t1(): E effects sl.post;\n  classify T2 of E { A; }\n  classify T3 of M { A: M as E; B; }\n  decorator fn t4(x: sl);\n  decorator t5 for case of E;\n  effect fn t6(): effects M as A -> B;\n  decorator fn t7(x: any case of E);\n  scalar T8 extends M[];\n  scalar T9 extends list<M>;\n  scalar T10 extends M?;\n}\n"), &[spans(BASE, 23, 21, 1), spans(BASE, 24, 21, 4), spans(BASE, 25, 22, 1)]);
         });
         t.case("index のキー、ambient の型、例外の形も、型の式", || {
             assert_diagnostics(
@@ -7597,6 +7721,13 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "scalar の `extends` の先に書いた、`on` の付いた型の式の中の名前は、見ない",
+            || {
+                let got = parse_with(&[(PATH, &kinds("  scalar K extends M on CV.A;\n}\n"))], &[]);
+                assert_eq!(codes(&got), [BASE]);
+            },
+        );
+        t.case(
             "頭に誤りのある宣言を指す名前は、診断にしない",
             || {
                 let got = parse_with(&[(PATH, "exception B(;\nmodel T { x: B; }\n")], &[]);
@@ -7622,6 +7753,708 @@ impl Requirements for Analyzer {
                 assert_eq!(got.len(), 1, "{got:?}");
                 assert_eq!(got[0].severity, Severity::Error);
                 assert_eq!(got[0].code, REJECTED);
+                assert_eq!(got[0].file.as_deref(), Some(PATH));
+                assert!(!got[0].message.is_empty());
+            },
+        );
+    }
+    fn analyzer_req26(&self, t: &mut Suite) {
+        t.case(
+            "誤りのない仕様: IR と、空の診断を返す",
+            || {
+                let content = "scalar S extends string;\n";
+                let got = analyzed(&[(PATH, content)], &[]);
+                assert_eq!(got.diagnostics, []);
+                assert_eq!(
+                    scalars(&got.program, ""),
+                    [&plain_scalar(
+                        "S",
+                        span_of(PATH, content, "scalar S extends string;"),
+                        Some(core_type(CoreName::String)),
+                    )]
+                );
+            },
+        );
+        t.case(
+            "構文の誤りのある宣言があっても、IR を返す: ほかの宣言は、IR に入る",
+            || {
+                let got = analyzed(
+                    &[(PATH, "scalar A extends ;\nscalar B extends string;\n")],
+                    &[],
+                );
+                assert_eq!(codes(&got.diagnostics), [SYN]);
+                let program = got.program;
+                let names: Vec<&str> = scalars(&program, "")
+                    .iter()
+                    .map(|s| s.name.as_str())
+                    .collect();
+                assert_eq!(names, ["B"]);
+            },
+        );
+        t.case(
+            "名前の誤りと、型の誤りがあっても、IR を返す: 誤りのある宣言も、IR に入る",
+            || {
+                let got = analyzed(
+                    &[(PATH, "scalar A extends Nope;\nscalar B extends string[];\n")],
+                    &[],
+                );
+                assert_eq!(codes(&got.diagnostics), [MISSING, BASE]);
+                let program = got.program;
+                let names: Vec<&str> = scalars(&program, "")
+                    .iter()
+                    .map(|s| s.name.as_str())
+                    .collect();
+                assert_eq!(names, ["A", "B"]);
+            },
+        );
+        t.case("診断は、op `parse` が返すものと同じ", || {
+            let vocabulary = [(HTTP, "namespace http {\n  scalar V extends Gone;\n}\n")];
+            for content in [
+                "",
+                "scalar S extends string;\n",
+                "scalar A extends ;\nmodel M { x: Nope; }\nscalar B extends B;\nexception E;\nmodel T { e: E; }\nmodel T { }\n",
+            ] {
+                let files = [(PATH, content)];
+                assert_eq!(
+                    analyzed(&files, &vocabulary).diagnostics,
+                    parse_with(&files, &vocabulary),
+                    "{content}"
+                );
+            }
+        });
+    }
+
+    fn analyzer_req27(&self, t: &mut Suite) {
+        t.case(
+            "ファイルのない入力: 版と、宣言のないグローバルだけを持つ",
+            || {
+                let got = analyzed(&[], &[]).program;
+                assert_eq!(
+                    got,
+                    Program {
+                        version: "0.40".to_string(),
+                        namespaces: vec![Namespace {
+                            name: String::new(),
+                            description: None,
+                            decls: vec![],
+                        }],
+                        binds: vec![],
+                        projects: vec![],
+                        vocabulary_owners: vec![],
+                    }
+                );
+            },
+        );
+        t.case(
+            "名前空間の並び: グローバルが先頭。後ろは、名前の、前からの要素の並びが、最初に現れた順",
+            || {
+                let got = ir("namespace b { }\nnamespace a.c { }\nnamespace a { }\nscalar S extends string;\n");
+                assert_eq!(spaces(&got), ["", "b", "a", "a.c"]);
+            },
+        );
+        t.case(
+            "ブロックに書いていない名前は、入らない",
+            || {
+                let got = ir("namespace b { }\nnamespace a.c.d { }\nnamespace a.c { }\n");
+                assert_eq!(spaces(&got), ["", "b", "a.c", "a.c.d"]);
+            },
+        );
+        t.case("入れ子のブロック: 外側が先", || {
+            let got =
+                ir("namespace a {\n  namespace b { }\n  namespace c.d { }\n}\nnamespace z { }\n");
+            assert_eq!(spaces(&got), ["", "a", "a.b", "a.c.d", "z"]);
+        });
+        t.case(
+            "同じ名前のブロックは、一つの名前空間になる",
+            || {
+                let got =
+                    ir("namespace a { scalar X extends string; }\nnamespace b { }\nnamespace a { scalar Y extends string; }\n");
+                assert_eq!(spaces(&got), ["", "a", "b"]);
+                let names: Vec<&str> = scalars(&got, "a").iter().map(|s| s.name.as_str()).collect();
+                assert_eq!(names, ["a.X", "a.Y"]);
+            },
+        );
+        t.case(
+            "ファイルの順: 仕様のファイルが、渡した順に先。語彙のファイルが、その後ろ",
+            || {
+                let got = analyzed(
+                    &[
+                        (
+                            PATH,
+                            "namespace s1 { scalar A extends string; }\nnamespace both { scalar B extends string; }\n",
+                        ),
+                        (
+                            "spec/b.hozo",
+                            "namespace s2 { }\nnamespace both { scalar C extends string; }\nscalar G2 extends string;\n",
+                        ),
+                    ],
+                    &[(
+                        HTTP,
+                        "namespace http { scalar V extends string; }\nscalar G3 extends string;\n",
+                    )],
+                );
+                assert_eq!(got.diagnostics, []);
+                let got = got.program;
+                assert_eq!(spaces(&got), ["", "s1", "both", "s2", "http"]);
+                let names = |namespace: &str| -> Vec<String> {
+                    scalars(&got, namespace)
+                        .iter()
+                        .map(|s| s.name.clone())
+                        .collect()
+                };
+                assert_eq!(names(""), ["G2", "G3"]);
+                assert_eq!(names("both"), ["both.B", "both.C"]);
+                assert_eq!(names("s2"), [] as [&str; 0]);
+                assert_eq!(names("http"), ["http.V"]);
+            },
+        );
+        t.case(
+            "語彙のファイルだけにある名前空間も、入る",
+            || {
+                let got = analyzed(
+                    &[],
+                    &[(HTTP, "namespace http { scalar V extends string; }\n")],
+                )
+                .program;
+                assert_eq!(spaces(&got), ["", "http"]);
+                assert_eq!(scalars(&got, "http")[0].span.file, HTTP);
+            },
+        );
+        t.case(
+            "頭に誤りのある名前空間は、入らない",
+            || {
+                let got = analyzed(
+                    &[(
+                        PATH,
+                        "namespace a. { scalar Z extends string; }\nnamespace b { scalar S extends string; }\n",
+                    )],
+                    &[],
+                );
+                assert_eq!(codes(&got.diagnostics), [SYN]);
+                assert_eq!(spaces(&got.program), ["", "b"]);
+                assert!(scalars(&got.program, "").is_empty());
+            },
+        );
+        t.case(
+            "`decls` は、scalar の宣言だけ。並びは、書いた順",
+            || {
+                let got = ir("model M { id: string; }\nscalar B extends string;\nexception E;\nambient scalar A;\nfn f(): void;\nscalar C extends B;\n");
+                let names: Vec<&str> = scalars(&got, "").iter().map(|s| s.name.as_str()).collect();
+                assert_eq!(names, ["B", "A", "C"]);
+            },
+        );
+        t.case(
+            "同じ名前の scalar の宣言は、どちらも入る",
+            || {
+                let got = analyzed(
+                    &[(PATH, "scalar D extends string;\nscalar D extends int;\n")],
+                    &[],
+                );
+                assert_eq!(codes(&got.diagnostics), [DUP]);
+                assert_eq!(
+                    bases("scalar D extends string;\nscalar D extends int;\n"),
+                    [
+                        Some(core_type(CoreName::String)),
+                        Some(core_type(CoreName::Int))
+                    ]
+                );
+            },
+        );
+        t.case(
+            "名前空間の `description` は、持たない。`binds`、`projects`、`vocabularyOwners` は、空",
+            || {
+                let got = ir("/** 注文 */\nnamespace a {\n  scalar S extends string;\n}\n");
+                assert!(got
+                    .namespaces
+                    .iter()
+                    .all(|space| space.description.is_none()));
+                assert!(got.binds.is_empty());
+                assert!(got.projects.is_empty());
+                assert!(got.vocabulary_owners.is_empty());
+                assert_eq!(got.version, "0.40");
+            },
+        );
+    }
+
+    fn analyzer_req28(&self, t: &mut Suite) {
+        t.case(
+            "`name`: 名前空間の名前と、宣言の名前を `.` でつなぐ。ファイルの直下は、宣言の名前",
+            || {
+                let got =
+                    ir("scalar G extends string;\nnamespace a {\n  scalar S extends string;\n  namespace b.c { scalar T extends string; }\n}\n");
+                assert_eq!(scalars(&got, "")[0].name, "G");
+                assert_eq!(scalars(&got, "a")[0].name, "a.S");
+                assert_eq!(scalars(&got, "a.b.c")[0].name, "a.b.c.T");
+            },
+        );
+        t.case(
+            "`span`: 頭の語から、終わりの `;` まで。ファイルは、宣言を書いたファイル",
+            || {
+                let content = "\n  scalar S extends\n    string;\n";
+                let got = ir(content);
+                assert_eq!(
+                    scalars(&got, "")[0].span,
+                    Span {
+                        file: PATH.to_string(),
+                        start: Pos { line: 2, col: 3 },
+                        end: Pos { line: 3, col: 12 },
+                    }
+                );
+            },
+        );
+        t.case(
+            "`span`: 最初のデコレータか、`export`、`ambient` から。説明のコメントは、入らない",
+            || {
+                let content = "decorator fn tag();\n/** 説明 */\n@tag()\nexport scalar S extends string;\n/** 説明 */ export ambient scalar A;\n/** 説明 */\n  ambient scalar C;\n";
+                let got = ir(content);
+                let found = scalars(&got, "");
+                assert_eq!(found[0].span, span_of(PATH, content, "@tag()\nexport scalar S extends string;"));
+                assert_eq!(found[1].span, span_of(PATH, content, "export ambient scalar A;"));
+                assert_eq!(found[2].span, span_of(PATH, content, "ambient scalar C;"));
+            },
+        );
+        t.case("`exported` と `ambient`", || {
+            let got =
+                ir("scalar A extends string;\nexport scalar B extends string;\nambient scalar C;\nexport ambient scalar D;\n");
+            let found: Vec<(bool, Option<bool>)> = scalars(&got, "")
+                .iter()
+                .map(|s| (s.exported, s.ambient))
+                .collect();
+            assert_eq!(
+                found,
+                [
+                    (false, None),
+                    (true, None),
+                    (false, Some(true)),
+                    (true, Some(true))
+                ]
+            );
+        });
+        t.case(
+            "`extends` を書かなければ、`base` を持たない。`description`、`project` は、持たず、`decorators` は、空",
+            || {
+                let content = "decorator fn tag();\n/** 説明 */\n@tag()\nambient scalar S;\n";
+                let got = ir(content);
+                assert_eq!(
+                    scalars(&got, ""),
+                    [&Scalar {
+                        ambient: Some(true),
+                        ..plain_scalar("S", span_of(PATH, content, "@tag()\nambient scalar S;"), None)
+                    }]
+                );
+            },
+        );
+        t.case("核の型の名前は、`CoreType`", || {
+            let cores = [
+                ("string", CoreName::String),
+                ("boolean", CoreName::Boolean),
+                ("int", CoreName::Int),
+                ("float", CoreName::Float),
+                ("datetime", CoreName::Datetime),
+                ("date", CoreName::Date),
+                ("time", CoreName::Time),
+                ("duration", CoreName::Duration),
+                ("unknown", CoreName::Unknown),
+            ];
+            for (text, name) in cores {
+                assert_eq!(
+                    bases(&format!("scalar S extends {text};\n")),
+                    [Some(core_type(name))],
+                    "{text}"
+                );
+            }
+        });
+        t.case(
+            "宣言を指す名前は、`RefType`。`target` は、指す宣言の、`name` と同じ作りの名前",
+            || {
+                let got = ir("scalar G extends string;\nscalar G2 extends G;\nscalar G3 extends a.S;\nnamespace a {\n  scalar S extends string;\n  scalar T extends S;\n  scalar U extends G;\n  scalar V extends a.b.W;\n  namespace b { scalar W extends string; scalar X extends W; }\n}\n");
+                let base = |namespace: &str, at: usize| scalars(&got, namespace)[at].base.clone();
+                assert_eq!(base("", 1), Some(ref_type("G")));
+                assert_eq!(base("", 2), Some(ref_type("a.S")));
+                assert_eq!(base("a", 1), Some(ref_type("a.S")));
+                assert_eq!(base("a", 2), Some(ref_type("G")));
+                assert_eq!(base("a", 3), Some(ref_type("a.b.W")));
+                assert_eq!(base("a.b", 1), Some(ref_type("a.b.W")));
+            },
+        );
+        t.case("語彙の宣言を指す名前も、`RefType`", || {
+            let got = analyzed(
+                &[(PATH, "scalar S extends http.V;\n")],
+                &[(HTTP, "namespace http { scalar V extends string; }\n")],
+            );
+            assert_eq!(got.diagnostics, []);
+            assert_eq!(scalars(&got.program, "")[0].base, Some(ref_type("http.V")));
+        });
+        t.case(
+            "`extends` の先に名前だけを書いた、指す宣言が一つに決まらない名前は、`$missing:scalar`",
+            || {
+                let content = "namespace n {\n  scalar S extends string;\n  model X { id: string; }\n  namespace X { scalar Y extends string; }\n}\nmodel M { id: string; }\nscalar A extends Nope;\nscalar B extends n.X.Y;\nscalar C extends M;\nscalar D extends n;\nscalar E extends n.S.x;\n";
+                let got = analyzed(&[(PATH, content)], &[]);
+                assert_eq!(codes(&got.diagnostics), [MISSING, AMBIGUOUS, REJECTED]);
+                let found: Vec<Option<Type>> = scalars(&got.program, "")
+                    .iter()
+                    .map(|s| s.base.clone())
+                    .collect();
+                assert_eq!(found, vec![Some(ref_type(MISSING_SCALAR)); 5]);
+            },
+        );
+        t.case(
+            "名前だけでない型の式の中の、指す宣言が一つに決まらない名前は、`$missing:type`",
+            || {
+                assert_eq!(
+                    bases("scalar A extends Nope[];\nscalar B extends list<Nope>;\nscalar C extends Nope?;\n"),
+                    [
+                        Some(array_type(ref_type(MISSING_TYPE))),
+                        Some(array_type(ref_type(MISSING_TYPE))),
+                        Some(optional_type(ref_type(MISSING_TYPE))),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "名前だけでない型の式の中の名前: 型の式が受け付ける種類の宣言は、`RefType`。受け付けない種類は、診断がなくても、`$missing:type`",
+            || {
+                let content = "model M { id: string; }\nunion V { Ready: M; }\nexception E;\nfn f(): void;\nscalar A extends M[];\nscalar B extends V[];\nscalar C extends E[];\nscalar D extends f[];\n";
+                let got = analyzed(&[(PATH, content)], &[]);
+                assert_eq!(codes(&got.diagnostics), [BASE, BASE, BASE, BASE]);
+                let found: Vec<Option<Type>> = scalars(&got.program, "")
+                    .iter()
+                    .map(|s| s.base.clone())
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        Some(array_type(ref_type("M"))),
+                        Some(array_type(ref_type("V"))),
+                        Some(array_type(ref_type(MISSING_TYPE))),
+                        Some(array_type(ref_type(MISSING_TYPE))),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "頭に誤りのある宣言を指す名前は、`RES_REQ4` の診断がなくても、代わりに写す",
+            || {
+                let got = analyzed(
+                    &[(
+                        PATH,
+                        "exception B(;\nscalar S extends B;\nscalar T extends B[];\n",
+                    )],
+                    &[],
+                );
+                assert_eq!(codes(&got.diagnostics), [SYN, BASE]);
+                let found = scalars(&got.program, "");
+                assert_eq!(found[0].base, Some(ref_type(MISSING_SCALAR)));
+                assert_eq!(found[1].base, Some(array_type(ref_type(MISSING_TYPE))));
+            },
+        );
+        t.case(
+            "代わりは、宣言にならず、仕様の宣言の名前と重ならない",
+            || {
+                let content = "scalar missing extends string;\nmodel MissingScalar { id: string; }\nnamespace missing { scalar Scalar extends string; }\nscalar A extends missing;\nscalar B extends missing.Scalar;\nscalar C extends Nope;\n";
+                let got = analyzed(&[(PATH, content)], &[]);
+                assert_eq!(codes(&got.diagnostics), [MISSING]);
+                let found = scalars(&got.program, "");
+                assert_eq!(found[1].base, Some(ref_type("missing")));
+                assert_eq!(found[2].base, Some(ref_type("missing.Scalar")));
+                assert_eq!(found[3].base, Some(ref_type(MISSING_SCALAR)));
+                let declared: Vec<&str> = got
+                    .program
+                    .namespaces
+                    .iter()
+                    .flat_map(|space| scalars(&got.program, &space.name))
+                    .map(|s| s.name.as_str())
+                    .collect();
+                assert_eq!(declared, ["missing", "A", "B", "C", "missing.Scalar"]);
+            },
+        );
+        t.case(
+            "代わりの名前は、仕様に書けない: 書いた宣言は、構文の誤りで、IR に入らない",
+            || {
+                let got = analyzed(
+                    &[(
+                        PATH,
+                        "scalar A extends $missing:scalar;\nscalar B extends string;\n",
+                    )],
+                    &[],
+                );
+                assert!(
+                    got.diagnostics.iter().all(|found| found.code == SYN),
+                    "{:?}",
+                    got.diagnostics
+                );
+                assert!(!got.diagnostics.is_empty());
+                let names: Vec<&str> = scalars(&got.program, "")
+                    .iter()
+                    .map(|s| s.name.as_str())
+                    .collect();
+                assert_eq!(names, ["B"]);
+            },
+        );
+        t.case("リテラルは、`LiteralType`", || {
+            assert_eq!(
+                bases("scalar A extends \"fixed\";\nscalar B extends 10;\nscalar C extends -3;\nscalar D extends 1.5;\nscalar E extends true;\nscalar F extends false;\nscalar Z extends \"\";\nscalar G extends \"a\\n\\t\\r\\\"\\\\\\u{3042}b\";\nscalar H extends \"\"\"\n    一行目\n  \n      二行目\\n\r\n    \"\"\";\n"),
+                [
+                    Some(string_literal("fixed")),
+                    Some(literal_type(Literal::Int(IntLiteral { value: 10 }))),
+                    Some(literal_type(Literal::Int(IntLiteral { value: -3 }))),
+                    Some(literal_type(Literal::Float(FloatLiteral { value: 1.5 }))),
+                    Some(literal_type(Literal::Boolean(BooleanLiteral { value: true }))),
+                    Some(literal_type(Literal::Boolean(BooleanLiteral { value: false }))),
+                    Some(string_literal("")),
+                    Some(string_literal("a\n\t\r\"\\あb")),
+                    Some(string_literal("一行目\n\n  二行目\n")),
+                ]
+            );
+        });
+        t.case("`T[]`、`list<T>` は、`ArrayType`。`T?`、`nullable<T>` は、`OptionalType`。`single<T>` は、`T`", || {
+            let string = || core_type(CoreName::String);
+            assert_eq!(
+                bases("scalar S extends string;\nscalar A extends string[];\nscalar B extends list<S>;\nscalar C extends string?;\nscalar D extends nullable<S>;\nscalar E extends single<string>;\nscalar F extends string[]?;\nscalar G extends string?[];\nscalar H extends list<string[]>[];\nscalar I extends single<S>[];\n")[1..],
+                [
+                    Some(array_type(string())),
+                    Some(array_type(ref_type("S"))),
+                    Some(optional_type(string())),
+                    Some(optional_type(ref_type("S"))),
+                    Some(string()),
+                    Some(optional_type(array_type(string()))),
+                    Some(array_type(optional_type(string()))),
+                    Some(array_type(array_type(array_type(string())))),
+                    Some(array_type(ref_type("S"))),
+                ]
+            );
+        });
+        t.case("`OptionalType` は、重ねない", || {
+            let once = || Some(optional_type(core_type(CoreName::String)));
+            assert_eq!(
+                bases("scalar A extends string??;\nscalar B extends nullable<string?>;\nscalar C extends nullable<string>?;\nscalar D extends nullable<nullable<string>>;\nscalar E extends single<string?>?;\n"),
+                [once(), once(), once(), once(), once()]
+            );
+        });
+        t.case("`on` の付いた型の式は、`on` の前の型の式を写す", || {
+            assert_eq!(
+                bases("scalar S extends string;\nclassify X of S { y; z; }\nscalar A extends S on X.y;\nscalar B extends S[] on X.y | X.z;\n")[1..],
+                [Some(ref_type("S")), Some(array_type(ref_type("S")))]
+            );
+        });
+        t.case("`TYPE_REQ9` の誤りのある `extends` の先も、同じに写す", || {
+            let got = analyzed(
+                &[(PATH, "scalar A extends B;\nscalar B extends A;\nambient scalar T extends string;\nscalar L extends string[];\n")],
+                &[],
+            );
+            assert_eq!(codes(&got.diagnostics), [BASE, BASE, BASE]);
+            let found: Vec<Option<Type>> = scalars(&got.program, "")
+                .iter()
+                .map(|s| s.base.clone())
+                .collect();
+            assert_eq!(
+                found,
+                [
+                    Some(ref_type("B")),
+                    Some(ref_type("A")),
+                    Some(core_type(CoreName::String)),
+                    Some(array_type(core_type(CoreName::String))),
+                ]
+            );
+        });
+    }
+
+    fn analyzer_req29(&self, t: &mut Suite) {
+        t.case(
+            "`ambient` でない scalar: 名前だけでない型の式は、TYPE_REQ9。位置は、型の式の、最初の字句",
+            || {
+                assert_diagnostics(
+                    "scalar S extends string;\nclassify X of S { y; z; }\nscalar A extends \"fixed\";\nscalar B extends string[];\nscalar C extends S?;\nscalar D extends list<S>;\nscalar E extends S on X.y;\nscalar F extends 10;\nscalar G extends nullable<string>;\nscalar H extends single<string>;\n",
+                    &[
+                        spans(BASE, 3, 18, 7),
+                        spans(BASE, 4, 18, 6),
+                        spans(BASE, 5, 18, 1),
+                        spans(BASE, 6, 18, 4),
+                        spans(BASE, 7, 18, 1),
+                        spans(BASE, 8, 18, 2),
+                        spans(BASE, 9, 18, 8),
+                        spans(BASE, 10, 18, 6),
+                    ],
+                );
+            },
+        );
+        t.case("`ambient` でない scalar: `ambient` の scalar は、TYPE_REQ9", || {
+            assert_diagnostics(
+                "namespace a {\n  ambient scalar Element;\n  scalar Link extends Element;\n  scalar Far extends a.Element;\n}\n",
+                &[spans(BASE, 3, 23, 7), spans(BASE, 4, 22, 9)],
+            );
+        });
+        t.case(
+            "`ambient` でない scalar: 核の型と、`ambient` でない scalar は、誤りでない",
+            || {
+                assert_diagnostics(
+                    "scalar A extends string;\nscalar B extends A;\nscalar C extends B;\nscalar D extends string;\nscalar E extends datetime;\nnamespace n { scalar F extends A; scalar G extends n.F; }\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "`ambient` でない scalar の `extends unknown` は、この診断にしない",
+            || {
+                assert_diagnostics("scalar U extends unknown;\n", &[]);
+            },
+        );
+        t.case(
+            "`ambient` の scalar: 名前だけでない型の式、核の型、`ambient` でない scalar は、TYPE_REQ9",
+            || {
+                assert_diagnostics(
+                    "scalar Email extends string;\nambient scalar Text extends string;\nambient scalar Address extends Email;\nambient scalar Many extends Text[];\nambient scalar Any extends unknown;\nambient scalar Lit extends \"x\";\n",
+                    &[
+                        spans(BASE, 2, 29, 6),
+                        spans(BASE, 3, 32, 5),
+                        spans(BASE, 4, 29, 4),
+                        spans(BASE, 5, 28, 7),
+                        spans(BASE, 6, 28, 3),
+                    ],
+                );
+            },
+        );
+        t.case("`ambient` の scalar: `ambient` の scalar と、`extends` のないものは、誤りでない", || {
+            assert_diagnostics(
+                "ambient scalar Node;\nambient scalar Element extends Node;\nambient scalar Button extends Element;\n",
+                &[],
+            );
+        });
+        t.case(
+            "継承の循環: 辿っている途中の scalar に戻る `extends` を書いた宣言が、TYPE_REQ9。循環一つにつき、一つ",
+            || {
+                assert_diagnostics(
+                    "scalar A extends B;\nscalar B extends A;\nscalar C extends C;\nscalar D1 extends D2;\nscalar D2 extends D3;\nscalar D3 extends D1;\nambient scalar Head extends Tail;\nambient scalar Tail extends Head;\n",
+                    &[
+                        spans(BASE, 2, 18, 1),
+                        spans(BASE, 3, 18, 1),
+                        spans(BASE, 6, 19, 2),
+                        spans(BASE, 8, 29, 4),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "継承の循環: 循環に入るだけの scalar が、循環の前にあっても、後ろにあっても、診断は、循環を閉じる宣言一つ",
+            || {
+                assert_diagnostics(
+                    "scalar In extends L1;\nscalar L1 extends L2;\nscalar L2 extends L1;\nscalar After extends In;\n",
+                    &[spans(BASE, 3, 19, 2)],
+                );
+                assert_diagnostics(
+                    "scalar L2 extends L1;\nscalar L1 extends L2;\nscalar In extends L1;\n",
+                    &[spans(BASE, 2, 19, 2)],
+                );
+            },
+        );
+        t.case(
+            "継承の循環: 名前空間をまたぐ循環は、名前空間の並び（グローバルが先）の順に辿る",
+            || {
+                assert_diagnostics(
+                    "namespace a { scalar X extends Y; }\nscalar Y extends a.X;\n",
+                    &[spans(BASE, 1, 32, 1)],
+                );
+            },
+        );
+        t.case(
+            "継承の循環: ファイルをまたいでも、名前空間の並び（グローバルが先）の順に辿る。診断の並びは、ファイルの順",
+            || {
+                let got = parse_with(
+                    &[
+                        (PATH, "namespace a { scalar X extends Y; scalar L extends string[]; }\n"),
+                        ("spec/b.hozo", "\nscalar Y extends a.X;\n\nscalar K extends int?;\n"),
+                    ],
+                    &[],
+                );
+                let found: Vec<(Option<&str>, i64, i64)> = got
+                    .iter()
+                    .map(|d| {
+                        assert_eq!(d.code, BASE);
+                        let start = &d.range.as_ref().expect("a range").start;
+                        (d.file.as_deref(), start.line, start.col)
+                    })
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        (Some(PATH), 1, 32),
+                        (Some(PATH), 1, 52),
+                        (Some("spec/b.hozo"), 4, 18),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "継承の循環: 名前だけでない `extends` の先は、辿らない",
+            || {
+                assert_diagnostics(
+                    "scalar A extends B;\nscalar B extends C[];\nscalar C extends A;\n",
+                    &[spans(BASE, 2, 18, 1)],
+                );
+            },
+        );
+        t.case(
+            "`ambient` と、そうでない scalar の循環: 診断は、宣言一つにつき、一つ",
+            || {
+                assert_diagnostics(
+                    "scalar A extends B;\nambient scalar B extends A;\n",
+                    &[spans(BASE, 1, 18, 1), spans(BASE, 2, 26, 1)],
+                );
+            },
+        );
+        t.case(
+            "名前だけを書いた `extends` の先が、代わりに写るなら、診断にしない",
+            || {
+                let content = "model M { id: string; }\nexception B(;\nscalar P extends Nope;\nscalar Q extends P;\nscalar R extends M;\nscalar S extends B;\nambient scalar T extends Nope;\n";
+                let got = parse_with(&[(PATH, content)], &[]);
+                assert_eq!(codes(&got), [SYN, MISSING, MISSING, REJECTED]);
+            },
+        );
+        t.case(
+            "同じ名前の宣言の、後ろのものは、名前の指す先にならない: 自分の名前を書いても、循環でない",
+            || {
+                let got = parse_with(&[(PATH, "scalar D extends string;\nscalar D extends D;\n")], &[]);
+                assert_eq!(codes(&got), [DUP]);
+            },
+        );
+        t.case(
+            "語彙のファイルの scalar も、見る。ファイルは、宣言を書いたファイル",
+            || {
+                let got = parse_with(
+                    &[(PATH, "scalar S extends http.V;\n")],
+                    &[(
+                        HTTP,
+                        "namespace http {\n  scalar V extends string[];\n  ambient scalar W;\n}\n",
+                    )],
+                );
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert_eq!(got[0].code, BASE);
+                assert_eq!(got[0].file.as_deref(), Some(HTTP));
+                assert_eq!(
+                    got[0].range.as_ref().map(|r| (r.start.line, r.start.col)),
+                    Some((2, 20))
+                );
+            },
+        );
+        t.case(
+            "診断の並びは、名前の誤りの後ろ。その中は、op `trees` と同じ順（ファイルの直下が先）",
+            || {
+                let got = parse_with(
+                    &[(PATH, "namespace a { scalar X extends string[]; }\nscalar Y extends int?;\nmodel M { n: Nope; }\n")],
+                    &[],
+                );
+                assert_eq!(codes(&got), [MISSING, BASE, BASE]);
+                assert_eq!(got[1].range.as_ref().map(|r| r.start.line), Some(2));
+                assert_eq!(got[2].range.as_ref().map(|r| r.start.line), Some(1));
+            },
+        );
+        t.case(
+            "診断は、重さが error で、メッセージを持つ",
+            || {
+                let got = parse_with(&[(PATH, "scalar L extends string[];\n")], &[]);
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert_eq!(got[0].severity, Severity::Error);
+                assert_eq!(got[0].code, BASE);
                 assert_eq!(got[0].file.as_deref(), Some(PATH));
                 assert!(!got[0].message.is_empty());
             },

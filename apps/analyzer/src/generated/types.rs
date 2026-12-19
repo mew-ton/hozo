@@ -404,3 +404,65 @@ const _: fn() = || {
     fn ambient<T: Clone>() {}
     ambient::<Names>();
 };
+
+/// Analysis は op `analyze` が返すもの
+#[derive(Debug, Clone, PartialEq)]
+pub struct Analysis {
+    /// 仕様と語彙の IR
+    pub program: hozo_ir::generated::Program,
+    /// 見つけた誤りの診断
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+}
+
+impl hozo_runtime::Json for Analysis {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_field(&mut m, "program", &self.program)?;
+        hozo_runtime::json::write_field(&mut m, "diagnostics", &self.diagnostics)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Analysis {
+    const NAME: &'static str = "hozo.analyzer.Analysis";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "program" => f0 = Some(hozo_runtime::json::read_field(&mut a)?),
+                "diagnostics" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            program: hozo_runtime::json::required(f0, "program")?,
+            diagnostics: hozo_runtime::json::required(f1, "diagnostics")?,
+        })
+    }
+}
+
+impl hozo_runtime::Validate for Analysis {}
+
+/// Analysis の下書き。値を入れてから、Analysis::build で仕上げる。
+pub struct AnalysisDraft {
+    pub program: hozo_ir::generated::Program,
+    pub diagnostics: Vec<hozo_common::generated::Diagnostic>,
+}
+
+impl Analysis {
+    /// 下書きから Analysis を仕上げる。
+    pub fn build(draft: AnalysisDraft) -> Result<Analysis, hozo_runtime::ValidationError> {
+        let value = Analysis {
+            program: draft.program,
+            diagnostics: draft.diagnostics,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}

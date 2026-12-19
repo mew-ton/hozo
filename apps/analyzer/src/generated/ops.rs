@@ -6,13 +6,19 @@ use super::*;
 
 /// Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。Impl が実装する。
 pub trait Ops {
-    /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、構文の誤り（配線 `syntaxDiagnostics`）、
-    /// 名前の誤り（配線 `nameDiagnostics`）。
+    /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、配線 `allDiagnostics`。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
     ///   - vocabulary: 語彙のファイル。`SourceFile.path` は、診断に書くパス（`hozo:plugin/…`）
     fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error>;
+
+    /// analyze は仕様のファイルと、語彙のファイルを解析し、IR と、見つけた誤りの診断を返す。
+    ///
+    /// 引数:
+    ///   - files: 仕様のファイル
+    ///   - vocabulary: 語彙のファイル。`SourceFile.path` は、診断と、IR の位置に書くパス（`hozo:plugin/…`）
+    fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Analysis, hozo_runtime::Error>;
 
     /// references は仕様のファイルと、語彙のファイルの、木に書いた名前が指す宣言を返す。誤りの診断は、返さない（op `parse` が返す）。
     ///
@@ -149,6 +155,16 @@ pub trait Leaves {
     /// resolved は木に書いた名前を解決する
     fn resolved(&self, names: &Names) -> Result<Vec<Reference>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.resolved"))
+    }
+
+    /// valid_scalar_bases は scalar の `extends` の先の誤りを探す。位置は、`extends` の先の型の式の、最初の字句
+    fn valid_scalar_bases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validScalarBases"))
+    }
+
+    /// built は IR を組む
+    fn built(&self, names: &Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.built"))
     }
 }
 
@@ -303,11 +319,25 @@ impl Impl {
     pub(crate) fn resolved(&self, names: &Names) -> Result<Vec<Reference>, hozo_runtime::Error> {
         self.leaves.resolved(names)
     }
+
+    /// valid_scalar_bases は scalar の `extends` の先の誤りを探す。位置は、`extends` の先の型の式の、最初の字句
+    pub(crate) fn valid_scalar_bases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_scalar_bases(names)
+    }
+
+    /// built は IR を組む
+    pub(crate) fn built(&self, names: &Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {
+        self.leaves.built(names)
+    }
 }
 
 impl Ops for Impl {
     fn parse(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         Impl::parse(self, files, vocabulary)
+    }
+
+    fn analyze(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Analysis, hozo_runtime::Error> {
+        Impl::analyze(self, files, vocabulary)
     }
 
     fn references(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<Reference>, hozo_runtime::Error> {

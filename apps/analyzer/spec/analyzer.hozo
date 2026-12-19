@@ -350,13 +350,87 @@ namespace hozo.analyzer {
      *   あって欠けたメンバー（`Requirement.ANALYZER_REQ8`）は、数えない。
      * - 見ない位置（未決: #734）: 効果の戻り値、効果の宛先（`effects 状態.操作` と、`effects X as A -> B` の `X`）、`classify` の
      *   対象と、値の分類のケース（`X as T`）、デコレータの宣言の引数の型（`any … on` の後ろを含む）と付け先、`scalar` の
-     *   `extends` の先に書いた、形や `[]`、`?` の付いた型の式の中の名前。
+     *   `extends` の先に書いた、形や `[]`、`?`、`on` の付いた型の式の中の名前。
      * - アームと、名前だけのメンバーが混ざった union の、名前だけのメンバーは、見ない: 混ざった union は、それ自体が誤り
      *   （`UNION_REQ1`）。
      * - 頭に誤りのある宣言（`Requirement.ANALYZER_REQ8`）を指す名前は、診断にしない。
      * - 名前だけの union を受け付ける位置は、その union のメンバーの種類を、見ない（未決: #734）。
      */
     ANALYZER_REQ25;
+
+    /**
+     * op `analyze` は、仕様に誤りがあっても、IR（`language.ir.Program`）と、診断を返す（決定 ANALYZER_ADR19）。診断は、op
+     * `parse` が返すものと同じ（決定 ANALYZER_ADR20）。
+     */
+    ANALYZER_REQ26;
+
+    /**
+     * IR の全体（`language.ir.Program`）は、次のとおりに組む。
+     *
+     * - `version` は、IR の今の版（`language.IRSpec.Versioning`）。
+     * - `namespaces` の先頭は、グローバル（`name` が空）。宣言がなくても、ある。
+     * - その後ろは、名前空間のブロックに書いた名前の名前空間。並びは、ブロックを、仕様のファイル、語彙のファイルの順（どちらも、
+     *   渡した順）に、ファイルの中では書いた順（外側のブロックが先）に見て、名前の、前からの要素の並び（`a.b` なら `a`、`a.b`）が、
+     *   最初に現れた順。ブロックに書いていない名前（`namespace a.b { }` だけがあるときの `a`）は、入らない。同じ名前の
+     *   ブロックは、一つの名前空間になる。
+     * - 頭に誤りのある名前空間（`Requirement.ANALYZER_REQ4`）は、入らない。
+     * - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar の宣言。並びは、op `trees` と
+     *   同じ順を、仕様のファイル、語彙のファイルの順（どちらも、渡した順）に続けたもの。ほかの種類の宣言の IR は、
+     *   未決: #734。
+     * - 名前空間の `description` は、持たない。`binds`、`projects`、`vocabularyOwners` は、空。
+     */
+    ANALYZER_REQ27;
+
+    /**
+     * scalar の宣言は、IR の `language.ir.Scalar` 一つになる。
+     *
+     * | 項目 | 中身 |
+     * |---|---|
+     * | `name` | 名前空間の名前と、宣言の名前を `.` でつないだ名前。ファイルの直下の宣言は、宣言の名前 |
+     * | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`export`、`ambient`、`scalar` のうち、最初に書いた字句から、終わりの `;` まで。説明のコメントは、入らない |
+     * | `exported` | `export` を書いたか |
+     * | `ambient` | `ambient scalar` なら、真。ほかは、持たない |
+     * | `base` | `extends` の先の型の式（下の表）。`extends` を書かなければ、持たない |
+     * | `description`、`project` | 持たない |
+     * | `decorators` | 空 |
+     *
+     * 型の式は、`language.ir.Type` に、次のとおりに写す。
+     *
+     * | 型の式 | IR の型 |
+     * |---|---|
+     * | 核の型の名前 | `CoreType` |
+     * | その位置が受け付ける種類（`Requirement.ANALYZER_REQ25`）の宣言を指す名前 | `RefType`。`target` は、指す宣言の、`name` と同じ作りの名前 |
+     * | 指す宣言が一つに決まらない名前（`language.IRSpec.Missing`。`RES_REQ1`、`RES_REQ2`、`RES_REQ4` の診断のある名前）と、名前空間を指す名前、宣言の先を辿る名前 | `RefType`。`target` は、代わり（`language.IRSpec.Missing`）: `extends` の先に名前だけを書いたものは `$missing:scalar`、ほかは `$missing:type` |
+     * | リテラル | `LiteralType`。値は、`main/spec/grammar.hozo` のリテラルと `TextBlock` の決まりで読んだ値 |
+     * | `T[]`、`list<T>` | `ArrayType` |
+     * | `T?`、`nullable<T>` | `OptionalType`。`T` が `OptionalType` なら、重ねない |
+     * | `single<T>` | `T` を写したもの |
+     *
+     * - 頭に誤りのある宣言を指す名前（`Requirement.ANALYZER_REQ25`）は、`RES_REQ4` の診断がなくても、代わりに写す。
+     * - `extends` の先の、名前だけでない型の式の中の名前は、「型の式」の位置が受け付ける種類（`Requirement.ANALYZER_REQ25`）の
+     *   宣言を指さなければ、`RES_REQ4` の診断がなくても、代わりに写す。
+     * - `on` の付いた型の式は、`on` の前の型の式を写す（絞り込みは、未決: #734）。
+     */
+    ANALYZER_REQ28;
+
+    /**
+     * scalar の `extends` の先が、次のどれかなら、診断にする: 重さは error、コードは `TYPE_REQ9`、位置は、`extends` の先の型の式の、最初の字句。
+     *
+     * | 宣言 | 誤りになる `extends` の先 |
+     * |---|---|
+     * | `ambient` でない scalar | 名前だけでない型の式（リテラル、`[]`、`?`、形、`on` の付いたもの）、`ambient` の scalar |
+     * | `ambient` の scalar | 名前だけでない型の式、核の型、`ambient` でない scalar |
+     * | どちらも | 継承が循環する scalar |
+     *
+     * - 見るのは、仕様のファイルと、語彙のファイルの scalar。
+     * - 継承の循環は、宣言を、IR の名前空間の並びの順に、その中は `decls` の順（`Requirement.ANALYZER_REQ27`）に見て、まだ
+     *   辿っていない scalar から、`extends` の先を辿って探す。辿るのは、名前だけを書いた、scalar を指す `extends` の先。
+     *   辿っている途中の scalar に戻る `extends` を書いた宣言が、診断になる。循環一つにつき、診断は、一つ。
+     * - 診断の並びは、仕様のファイル、語彙のファイルの順（どちらも、渡した順）で、その中は、op `trees` と同じ順。
+     * - 名前だけを書いた `extends` の先が、代わり（`Requirement.ANALYZER_REQ28`）に写るなら、診断にしない。
+     * - `ambient` でない scalar の `extends unknown` は、この診断にしない（`TYPE_REQ20` の扱いは、未決: #734）。
+     */
+    ANALYZER_REQ29;
   }
 
   // ---- 外に見せる値 ----
@@ -430,6 +504,8 @@ namespace hozo.analyzer {
     RES_REQ2;
     /** `Requirement.ANALYZER_REQ25` */
     RES_REQ4;
+    /** `Requirement.ANALYZER_REQ29` */
+    TYPE_REQ9;
   }
 
   /**
@@ -685,8 +761,7 @@ namespace hozo.analyzer {
   }
 
   /** 名前の誤りの診断: 名前を持てるか、名前を見分けられるかの順 */
-  fn nameDiagnostics(spec: Wired, vocabulary: Wired): hozo.common.Diagnostic[] {
-    val names = indexed(spec, vocabulary);
+  fn nameDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val ownership = ownershipDiagnostics(names);
     val resolution = resolutionDiagnostics(names);
     val diagnostics: hozo.common.Diagnostic[];
@@ -698,11 +773,53 @@ namespace hozo.analyzer {
     return diagnostics;
   }
 
+  // ---- 型と IR ----
+
+  /** scalar の `extends` の先の誤りを探す。位置は、`extends` の先の型の式の、最初の字句 */
+  @prd.satisfies(Requirement.ANALYZER_REQ29)
+  fn validScalarBases(names: Names): list<ParseError on Rule.TYPE_REQ9>;
+
+  /** 型の誤りの診断 */
+  @prd.satisfies(Requirement.ANALYZER_REQ29)
+  fn typeDiagnostics(names: Names): hozo.common.Diagnostic[] {
+    val bases = validScalarBases(names);
+    val diagnostics: hozo.common.Diagnostic[];
+    for (val error of bases) {
+      diagnostics collect diagnostic(error);
+    }
+    return diagnostics;
+  }
+
+  /** IR を組む */
+  @prd.satisfies(Requirement.ANALYZER_REQ27, Requirement.ANALYZER_REQ28)
+  fn built(names: Names): language.ir.Program;
+
+  /** 見つけた誤りの診断: 構文の誤り（配線 `syntaxDiagnostics`）、名前の誤り（配線 `nameDiagnostics`）、型の誤り（配線 `typeDiagnostics`）の順 */
+  fn allDiagnostics(spec: Wired, vocabulary: Wired, names: Names): hozo.common.Diagnostic[] {
+    val syntax = syntaxDiagnostics(spec, vocabulary);
+    val named = nameDiagnostics(names);
+    val typed = typeDiagnostics(names);
+    val found: hozo.common.Diagnostic[];
+    for (val part of [syntax, named, typed]) {
+      for (val mistake of part) {
+        found collect mistake;
+      }
+    }
+    return found;
+  }
+
   // ---- 外に見せる op ----
 
+  /** op `analyze` が返すもの */
+  export model Analysis {
+    /** 仕様と語彙の IR */
+    program: language.ir.Program;
+    /** 見つけた誤りの診断 */
+    diagnostics: hozo.common.Diagnostic[];
+  }
+
   /**
-   * 仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、構文の誤り（配線 `syntaxDiagnostics`）、
-   * 名前の誤り（配線 `nameDiagnostics`）。
+   * 仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、配線 `allDiagnostics`。
    *
    * @param files 仕様のファイル
    * @param vocabulary 語彙のファイル。`SourceFile.path` は、診断に書くパス（`hozo:plugin/…`）
@@ -721,20 +838,30 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ20,
     Requirement.ANALYZER_REQ21,
     Requirement.ANALYZER_REQ22,
-    Requirement.ANALYZER_REQ25
+    Requirement.ANALYZER_REQ25,
+    Requirement.ANALYZER_REQ29
   )
   export fn parse(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): hozo.common.Diagnostic[] {
     val spec = readFiles(files);
     val supplied = readFiles(vocabulary);
-    val syntax = syntaxDiagnostics(spec, supplied);
-    val names = nameDiagnostics(spec, supplied);
-    val found: hozo.common.Diagnostic[];
-    for (val part of [syntax, names]) {
-      for (val mistake of part) {
-        found collect mistake;
-      }
-    }
-    return found;
+    val names = indexed(spec, supplied);
+    return allDiagnostics(spec, supplied, names);
+  }
+
+  /**
+   * 仕様のファイルと、語彙のファイルを解析し、IR と、見つけた誤りの診断を返す。
+   *
+   * @param files 仕様のファイル
+   * @param vocabulary 語彙のファイル。`SourceFile.path` は、診断と、IR の位置に書くパス（`hozo:plugin/…`）
+   */
+  @prd.satisfies(Requirement.ANALYZER_REQ26, Requirement.ANALYZER_REQ27, Requirement.ANALYZER_REQ28)
+  export fn analyze(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): Analysis {
+    val spec = readFiles(files);
+    val supplied = readFiles(vocabulary);
+    val names = indexed(spec, supplied);
+    val program = built(names);
+    val diagnostics = allDiagnostics(spec, supplied, names);
+    return { program: program, diagnostics: diagnostics };
   }
 
   /**

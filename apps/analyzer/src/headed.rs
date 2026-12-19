@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use hozo_common::generated::Range;
+use hozo_common::generated::{Position, Range};
 
 use crate::ambient::hozo::analyzer::{
     AmbientDecl, ArmType, BindDecl, ClassifyCase, ClassifyDecl, DecoratorDecl, EffectDecl,
@@ -47,6 +47,8 @@ pub(crate) struct HeadedFile {
 #[derive(Debug)]
 pub(crate) struct Pending {
     pub(crate) namespace: String,
+    /// 説明のコメントを除く、最初の字句の始まり。
+    pub(crate) start: Position,
     pub(crate) tree: Tree,
     /// 配線の本体を持てる宣言の未読範囲。
     pub(crate) body: Option<Chunk>,
@@ -869,8 +871,15 @@ fn headed_file(
                 continue;
             };
             let wired = matches!(of, Kind::Op | Kind::Exception | Kind::Decorator);
+            let lead = chunk.modifiers.rest().iter().chain(chunk.head.rest());
+            let start = lead
+                .filter(|token| lexeme(&token.text) != Lexeme::DocComment)
+                .map(|token| token.range.start.clone())
+                .next()
+                .unwrap_or_else(|| chunk.range.start.clone());
             declarations.push(Pending {
                 namespace: scope.name.clone(),
+                start,
                 tree,
                 body: wired.then_some(chunk),
             });

@@ -69,6 +69,11 @@ impl Found {
     }
 }
 
+/// 名前だけを書いた型の式か。
+pub(crate) fn bare(expr: &TypeExpr) -> bool {
+    matches!(expr.prefix, TypePrefix::Named(_)) && expr.suffixes.is_empty() && expr.cases.is_empty()
+}
+
 /// 宣言の木に現れる宣言参照名と位置（書いた順。配線本体内は含まない）。
 pub(crate) fn uses(tree: &Tree) -> Vec<Use> {
     let mut found = Found(Vec::new());
@@ -81,9 +86,8 @@ pub(crate) fn uses(tree: &Tree) -> Vec<Use> {
         Tree::Scalar(scalar) => {
             modifiers(&scalar.modifiers, &mut found);
             if let Some(base) = &scalar.base {
-                // 形や後置の付いた元は TYPE_REQ9 の対象
-                let bare = matches!(base.prefix, TypePrefix::Named(_)) && base.suffixes.is_empty();
-                let place = if bare {
+                // 名前だけでない元は TYPE_REQ9 の対象
+                let place = if bare(base) {
                     Place::ScalarBase
                 } else {
                     Place::Unjudged
