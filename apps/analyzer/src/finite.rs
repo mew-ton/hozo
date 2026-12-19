@@ -1,8 +1,8 @@
-//! 値を、有限に作れない宣言の輪の判定（ANALYZER_REQ39）。
+//! 値を、有限に作れない宣言の循環の判定（ANALYZER_REQ39）。
 
 use std::collections::HashMap;
 
-use hozo_ir::generated::{Decl, Type};
+use hozo_ir::generated::{Decl, Model, Type, Union};
 
 use crate::generated::{ParseError, Rule};
 use crate::headed::Sort;
@@ -14,64 +14,69 @@ use crate::unions;
 /// model か、アームを持つ union の宣言一つ。
 struct Node {
     order: usize,
-    name: String,
     /// アームを持つ union か。
     union: bool,
-    /// model の `fields` の型か、union の `arms` の型。
-    types: Vec<Type>,
+    /// model の `fields` の型か、union の `arms` の型が指す、model か union の宣言。ほかの型は、いつも作れるので `None`。
+    pointed: Vec<Option<usize>>,
 }
 
-/// 宣言の並びと、名前から、その名前の指す宣言の番号へ。
-struct Graph<'a> {
-    names: &'a Names,
+struct Graph {
     nodes: Vec<Node>,
-    first: HashMap<String, usize>,
 }
 
-impl Graph<'_> {
-    fn new(names: &Names) -> Graph<'_> {
+impl Graph {
+    fn new(names: &Names) -> Graph {
         let mut decls = models::built(names);
         decls.extend(unions::built(names));
         // 診断は、この並びの順に出る
         decls.sort_by_key(|(order, ..)| *order);
-        let nodes: Vec<Node> = decls
-            .into_iter()
+        let mut declared = HashMap::new();
+        let mut inline = HashMap::new();
+        for (at, (_, _, decl)) in decls.iter().enumerate() {
+            match decl {
+                Decl::Model(model) if model.synthesized_from.is_some() => {
+                    inline.insert(model.name.as_str(), at);
+                }
+                Decl::Model(Model { name, .. }) | Decl::Union(Union { name, .. }) => {
+                    declared.entry(name.as_str()).or_insert(at);
+                }
+                _ => {}
+            }
+        }
+        // 代わりは、宣言の表にないので、どの宣言も指さない
+        let pointed = |type_: &Type| {
+            let Type::Ref(named) = type_ else {
+                return None;
+            };
+            let sort = names.index().sort(&named.target)?;
+            let at = declared.get(named.target.as_str()).copied();
+            at.filter(|_| matches!(sort, Sort::Model | Sort::Arms))
+        };
+        let nodes = decls
+            .iter()
             .filter_map(|(order, _, decl)| match decl {
                 Decl::Model(model) => Some(Node {
-                    order,
-                    name: model.name,
+                    order: *order,
                     union: false,
-                    types: model.fields.into_iter().map(|field| field.type_).collect(),
+                    pointed: model.fields.iter().map(|f| pointed(&f.type_)).collect(),
                 }),
                 Decl::Union(union) => Some(Node {
-                    order,
-                    name: union.name,
+                    order: *order,
                     union: true,
-                    types: union.arms.into_iter().map(|arm| arm.type_).collect(),
+                    pointed: union
+                        .arms
+                        .iter()
+                        .map(|arm| {
+                            let written = format!("{}.{}", union.name, arm.name);
+                            let inline = inline.get(written.as_str()).copied();
+                            inline.or_else(|| pointed(&arm.type_))
+                        })
+                        .collect(),
                 }),
                 _ => None,
             })
             .collect();
-        let mut first = HashMap::new();
-        for (at, node) in nodes.iter().enumerate() {
-            first.entry(node.name.clone()).or_insert(at);
-        }
-        Graph {
-            names,
-            nodes,
-            first,
-        }
-    }
-
-    /// 型が指す、model か union の宣言。ほかの型は、いつも作れるので `None`。
-    fn pointed(&self, type_: &Type) -> Option<usize> {
-        let Type::Ref(named) = type_ else {
-            return None;
-        };
-        let declared = self.names.index().sort(&named.target);
-        // その場で書いた model は、宣言の表にない。代わりは、表にも、宣言の並びにもない
-        let pointed = matches!(declared, Some(Sort::Model | Sort::Arms) | None);
-        self.first.get(&named.target).copied().filter(|_| pointed)
+        Graph { nodes }
     }
 
     /// 作れる宣言。
@@ -83,11 +88,11 @@ impl Graph<'_> {
                 if finite[at] {
                     continue;
                 }
-                let made = |type_: &Type| self.pointed(type_).is_none_or(|to| finite[to]);
+                let made = |to: &Option<usize>| to.is_none_or(|to| finite[to]);
                 let now = if node.union {
-                    node.types.iter().any(made)
+                    node.pointed.iter().any(made)
                 } else {
-                    node.types.iter().all(made)
+                    node.pointed.iter().all(made)
                 };
                 if now {
                     finite[at] = true;
@@ -105,13 +110,10 @@ impl Graph<'_> {
         let mut seen = vec![false; self.nodes.len()];
         let mut waiting = vec![from];
         while let Some(at) = waiting.pop() {
-            for type_ in &self.nodes[at].types {
-                match self.pointed(type_) {
-                    Some(to) if !finite[to] && !seen[to] => {
-                        seen[to] = true;
-                        waiting.push(to);
-                    }
-                    _ => {}
+            for to in self.nodes[at].pointed.iter().flatten() {
+                if !finite[*to] && !seen[*to] {
+                    seen[*to] = true;
+                    waiting.push(*to);
                 }
             }
         }
@@ -136,7 +138,7 @@ pub(crate) fn valid_finite_decls(names: &Names) -> Vec<ParseError> {
         if finite[at] || !reached[at][at] {
             continue;
         }
-        // 輪の宣言は、番号の小さいものが、先頭
+        // 循環の宣言は、番号の小さいものが、先頭
         let leads = (0..at).all(|other| !(reached[at][other] && reached[other][at]));
         let head = heads.iter().find(|(order, ..)| *order == node.order);
         if let (true, Some((_, file, name))) = (leads, head) {
