@@ -174,5 +174,45 @@ namespace hozo.decisions.language {
      */
     @adr.proposed
     LANG_ADR506;
+
+    /**
+     * 名前が指す宣言の見つからない参照に、IR は、決め打ちの名前（代わり）を当てる。代わりは、宣言を持たず、`$missing:` で始まる
+     * 綴りで、宣言の FQN を書く位置に書く。一覧と中身は、`plugins/language/spec/ir-spec.hozo` の `IRSpec.Missing`。
+     *
+     * ```hozo
+     * namespace shop {
+     *   model Order {
+     *     id: string;
+     *     buyer: Custmer;
+     *   }
+     *
+     *   fn total(order: Order): int {
+     *     val sum = sumUp(order);
+     *     return sum;
+     *   }
+     * }
+     * ```
+     *
+     * - `Custmer` と `sumUp` は、宣言がない。どちらにも、診断（`RES_REQ1`）が出る。
+     * - IR のフィールド `buyer` の型は、`$missing:type` への参照。呼び出しの相手は、`$missing:fn`。フィールドと、呼び出しの文は、
+     *   IR に残る。
+     * - `$missing:fn` は、引数を幾つでも受け、`$missing:type` を返すので、`sumUp(order)` と `return sum` に、型の診断は、出ない。
+     *
+     * @adr.context 宣言のない名前を書いた仕様からも、IR を組み、リンターを走らせたい（決定 ANALYZER_ADR19）。IR は、参照を、宣言の
+     *   FQN で持つので、宣言のない名前には、書くものがない。参照に触れる検査（型が合うか、引数の数、節との過不足、ケースの網羅）は、
+     *   指す宣言の中身を読む。
+     * @adr.consequence 参照に触れる検査は、代わりの中身を、ふつうの宣言と同じに読めば、通る: 検査ごとに「見つからない参照は、
+     *   見ない」と書かない。IR の型（`plugins/language/spec/ir.hozo`）は、変わらない。IR を読む側は、`$missing:` で始まる FQN を、
+     *   宣言の並びから探さず、名前から中身を決める。プラグインは、代わりを見ない。IR の版は、上げない。
+     * @adr.alternative 見つからない参照を持つ要素を、IR から落とす: 落とした適用や節が運ぶはずの効果と例外が消え、節との過不足の
+     *   検査が、にせの診断を出す
+     * @adr.alternative 宣言の種類に「解決できなかった宣言」を足し、型の種類に「何にでも合う型」を足す: 公開の型である IR に、誤りの
+     *   ある仕様のためだけの形が増える
+     * @adr.alternative 代わりの宣言を、種類ごとに合成して、宣言の並びに置く: 代わりの中身（幾つでも受ける引数、何でもありうる効果、
+     *   数え切れないケース）を表す形を、IR の型に足すことになり、合成した宣言を、宣言の規則の対象から外す印も要る
+     * @adr.alternative 代わりに、仕様に書ける綴りの名前（`MissingType` など）を使う: 同じ名前の宣言を書いた仕様と、取り違える
+     */
+    @adr.proposed
+    LANG_ADR507;
   }
 }

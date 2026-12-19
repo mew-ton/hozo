@@ -80,5 +80,32 @@ namespace hozo.language {
     @spec.follows(PluginProtocol.Versioning)
     @adr.decided(hozo.decisions.language.Decision000.LANG_ADR63)
     Versioning;
+
+    /**
+     * 代わり: 名前が指す宣言の見つからない参照に、IR が当てる、決め打ちの名前。
+     *
+     * | 名前を書いた位置 | 代わり | 中身 |
+     * |---|---|---|
+     * | 型 | `$missing:type` | どの型にも渡せ、どの型からも受ける型。先を辿った型も、同じ |
+     * | `model` の `extends` の先 | `$missing:model` | どの名前のフィールドも持つ model。フィールドの型は `$missing:type` |
+     * | `scalar` の `extends` の先 | `$missing:scalar` | 元が `$missing:type` の scalar |
+     * | 呼び出しと、`calls` の相手 | `$missing:fn` | 引数を幾つでも受け、`$missing:type` を返す op。読む状態、効果、例外は、何でもありうる |
+     * | `reads` の read | `$missing:read` | 引数を幾つでも受け、`$missing:type` を返す read。読む状態は `$missing:state` |
+     * | `effects` の効果と、union の名前だけのメンバー | `$missing:effect` | 引数を幾つでも受ける効果。書く状態は `$missing:state` |
+     * | デコレータの適用 | `$missing:decorator` | 引数を幾つでも受け、どの宣言にも、重ねて付くデコレータ。運ぶ読む状態、効果、例外は、何でもありうる |
+     * | 状態 | `$missing:state` | 型が `$missing:type` で、どの形の操作も受ける状態 |
+     * | 分類 | `$missing:classify` | 対象が `$missing:type` で、どの名前もケースの分類。ケースは、数え切れない |
+     * | 例外 | `$missing:exception` | 引数を幾つでも受ける例外。形は `$missing:model` |
+     *
+     * @spec.rule 代わりは、宣言の FQN を書く位置に、その FQN の代わりに書く。型の位置では、`RefType.target` に書く
+     * @spec.rule 当てる代わりは、名前を書いた位置で決まる。見つからなかった名前が、どの種類の宣言だったかには、よらない
+     * @spec.rule 代わりは、`Namespace.decls` に宣言を持たない。中身は、上の表で決まる
+     * @spec.rule 代わりの綴りは `$` で始まり、宣言の FQN と重ならない: 仕様に書ける名前は、`$` と `:` を含まない
+     * @spec.rule 参照を書いた要素（フィールド、文、デコレータの適用、節、宣言）は、IR に残す。代わりに置き換えるのは、参照だけ
+     * @spec.rule 代わりを含む IR は、プラグインに渡さない: 代わりを当てた参照には、重さ error の診断があり、error の診断が
+     *   あれば、出力しない
+     */
+    @adr.decided(hozo.decisions.language.Decision500.LANG_ADR507)
+    Missing;
   }
 }
