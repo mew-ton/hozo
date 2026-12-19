@@ -54,6 +54,8 @@ passing! {
     type_req10 => "TYPE_REQ10",
     type_req11 => "TYPE_REQ11",
     type_req13 => "TYPE_REQ13",
+    union_req1 => "UNION_REQ1",
+    union_req2 => "UNION_REQ2",
 }
 
 /// 比べる組: ファイル、行、重さ、エラーコード。ファイルか位置を持たない診断は、その所が `None`。

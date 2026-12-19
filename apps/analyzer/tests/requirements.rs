@@ -22,7 +22,7 @@ use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
 use hozo_ir::generated::{
     ArrayType, BooleanLiteral, CoreName, CoreType, Decl, Field, FloatLiteral, IntLiteral, Literal,
     LiteralType, Model, ModelExtends, ModelIndex, Namespace, OptionalType, Pos, Program, RefType,
-    Scalar, Span, StringLiteral, Type,
+    Scalar, Span, StringLiteral, Type, Union, UnionArm, UnionVariant,
 };
 use hozo_runtime::testing::Suite;
 
@@ -77,6 +77,51 @@ const INHERIT: &str = "TYPE_REQ10";
 const KEY: &str = "TYPE_REQ11";
 /// 元の model にある名前のフィールドの診断のコード（`Requirement.ANALYZER_REQ33`）。
 const ADDED: &str = "TYPE_REQ13";
+
+/// union のメンバーの誤りの診断のコード（`Requirement.ANALYZER_REQ35`）。
+const MEMBER: &str = "UNION_REQ1";
+/// 等しいリテラルの型のアームの診断のコード（`Requirement.ANALYZER_REQ36`）。
+const LITERAL: &str = "UNION_REQ2";
+
+/// IR の、名前空間 `namespace` の union の宣言（IR の順）。
+fn unions<'a>(program: &'a Program, namespace: &str) -> Vec<&'a Union> {
+    program
+        .namespaces
+        .iter()
+        .filter(|space| space.name == namespace)
+        .flat_map(|space| &space.decls)
+        .filter_map(|decl| match decl {
+            Decl::Union(union) => Some(union),
+            _ => None,
+        })
+        .collect()
+}
+
+/// IR の、名前空間 `namespace` の宣言の `name`（IR の順）。
+fn decl_names<'a>(program: &'a Program, namespace: &str) -> Vec<&'a str> {
+    program
+        .namespaces
+        .iter()
+        .filter(|space| space.name == namespace)
+        .flat_map(|space| &space.decls)
+        .map(|decl| match decl {
+            Decl::Scalar(scalar) => scalar.name.as_str(),
+            Decl::Model(model) => model.name.as_str(),
+            Decl::Union(union) => union.name.as_str(),
+            other => panic!("want a scalar, a model or a union, got {other:?}"),
+        })
+        .collect()
+}
+
+/// 説明のないアームの IR。
+fn arm(name: &str, type_: Type, span: Span) -> UnionArm {
+    UnionArm {
+        name: name.to_string(),
+        type_,
+        description: None,
+        span,
+    }
+}
 
 /// IR の、名前空間 `namespace` の model の宣言（IR の順）。
 fn models<'a>(program: &'a Program, namespace: &str) -> Vec<&'a Model> {
@@ -739,7 +784,7 @@ struct Analyzer;
 impl Requirements for Analyzer {
     fn analyzer_req1(&self, t: &mut Suite) {
         t.case(
-            "生成規則のとおりの並びに、字句と構文の診断はない: 診断は、宣言のない名前 db.table、Base、db.key、shop.Offline と、型の式に書いた例外 Broken だけ",
+            "生成規則のとおりの並びに、字句と構文の診断はない: 診断は、宣言のない名前 db.table、Base、db.key、shop.Offline と、型の式に書いた例外 Broken、アームと名前だけのメンバーの混ざった union Result だけ",
             || {
                 assert_diagnostics(
                     WELL_FORMED,
@@ -747,6 +792,7 @@ impl Requirements for Analyzer {
                         at(MISSING, "db.table"),
                         spans(MISSING, 5, 30, 4),
                         at(MISSING, "db.key"),
+                        spans(MEMBER, 16, 9, 6),
                         spans(REJECTED, 19, 13, 6),
                         at(MISSING, "shop.Offline"),
                     ],
@@ -6070,9 +6116,12 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "union の、同じ名前のアームに、RES_REQ12 はない",
+            "union の、同じ名前のアームに、RES_REQ12 はない（UNION_REQ1 になる）",
             || {
-                assert_diagnostics("union U {\n  A: 1;\n  A: 2;\n}\n", &[]);
+                assert_diagnostics(
+                    "union U {\n  A: 1;\n  A: 2;\n}\n",
+                    &[spans(MEMBER, 3, 3, 1)],
+                );
             },
         );
         t.case(
@@ -6091,7 +6140,7 @@ impl Requirements for Analyzer {
             );
         });
         t.case("union のアームは、前に、同じ名前のアームがあっても、名前の違う、似たアームがあれば、診断になる", || {
-            assert_diagnostics("union U {\n  A: 1;\n  a: 2;\n  A: 3;\n}\n", &[spans(RIVAL, 3, 3, 1), spans(RIVAL, 4, 3, 1)]);
+            assert_diagnostics("union U {\n  A: 1;\n  a: 2;\n  A: 3;\n}\n", &[spans(RIVAL, 3, 3, 1), spans(RIVAL, 4, 3, 1), spans(MEMBER, 4, 3, 1)]);
         });
         t.case(
             "union の、名前だけのメンバーどうしは、比べない",
@@ -6111,7 +6160,7 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "union U {\n  Ready;\n  ready: int;\n}\n",
-                    &[spans(MISSING, 2, 3, 5)],
+                    &[spans(MEMBER, 1, 7, 1), spans(MISSING, 2, 3, 5)],
                 );
             },
         );
@@ -7677,7 +7726,7 @@ impl Requirements for Analyzer {
             assert_diagnostics(&kinds("  @M fn t1(): void;\n  @deco fn t2(): void;\n  @E model T3 { @sl id: string; }\n  fn t4(@M x: string): void;\n  decorator t5 = M();\n  decorator t6 = deco();\n  /**\n   * 説明\n   * @a.M 文章\n   */\n  fn t7(): void;\n}\n"), &[spans(REJECTED, 16, 4, 1), spans(REJECTED, 18, 4, 1), spans(REJECTED, 18, 18, 2), spans(REJECTED, 19, 10, 1), spans(REJECTED, 20, 18, 1), spans(REJECTED, 24, 7, 3)]);
         });
         t.case("名前だけの union のメンバー: 例外、効果、名前だけの union。アームと混ざった union の、名前だけのメンバーは、見ない", || {
-            assert_diagnostics(&kinds("  union T1 { M; sl; op1; V; }\n  union T2 { E; XU; EU; }\n  union T3 { eff; FU; }\n  union T4 { A: M; sl; }\n}\n"), &[spans(REJECTED, 16, 14, 1), spans(REJECTED, 16, 17, 2), spans(REJECTED, 16, 21, 3), spans(REJECTED, 16, 26, 1)]);
+            assert_diagnostics(&kinds("  union T1 { M; sl; op1; V; }\n  union T2 { E; XU; EU; }\n  union T3 { eff; FU; }\n  union T4 { A: M; sl; }\n}\n"), &[spans(REJECTED, 16, 14, 1), spans(REJECTED, 16, 17, 2), spans(REJECTED, 16, 21, 3), spans(REJECTED, 16, 26, 1), spans(MEMBER, 19, 9, 2)]);
         });
         t.case("read の reads の先と、bind の状態: 状態だけ", || {
             assert_diagnostics(&kinds("  read fn t1(): M[] reads M;\n  read fn t2(): M[] reads E;\n  read fn t3(): M[] reads sl;\n  bind M to a.*;\n  bind sl to a.*;\n}\n"), &[spans(REJECTED, 16, 27, 1), spans(REJECTED, 17, 27, 1), spans(REJECTED, 19, 8, 1)]);
@@ -8972,6 +9021,295 @@ impl Requirements for Analyzer {
                 assert_eq!(found, [(KEY, Some(PATH)), (ADDED, Some(PATH)), (ADDED, Some(HTTP))]);
                 assert_eq!(got[1].severity, Severity::Error);
                 assert!(!got[1].message.is_empty());
+            },
+        );
+    }
+
+    fn analyzer_req34(&self, t: &mut Suite) {
+        t.case(
+            "アームを持つ union: `name`、`span`、`exported`、`variant`、`arms`。`members` と `decorators` は、空で、`description`、`project` は、持たない。その場で書いた model は、union のすぐ後ろ",
+            || {
+                let union = "@tag()\n  export union Page {\n    /** 説明 */\n    Ready: M;\n    Empty: { x: M; override y: never; };\n    Many: Nope[];\n  }";
+                let content = format!("decorator fn tag();\nnamespace a {{\n  model M {{ id: string; }}\n  /** 説明 */\n  {union}\n}}\n");
+                let got = ir(&content);
+                let space = got.namespaces.iter().find(|space| space.name == "a").expect("namespace a");
+                assert_eq!(
+                    space.decls[1..],
+                    [
+                        Decl::Union(Union {
+                            name: "a.Page".to_string(),
+                            description: None,
+                            decorators: vec![],
+                            span: span_of(PATH, &content, union),
+                            project: None,
+                            exported: true,
+                            variant: UnionVariant::Arms,
+                            arms: vec![
+                                arm("Ready", ref_type("a.M"), span_of(PATH, &content, "Ready: M;")),
+                                arm("Empty", ref_type("a.Page.Empty"), span_of(PATH, &content, "Empty: { x: M; override y: never; };")),
+                                arm("Many", array_type(ref_type(MISSING_TYPE)), span_of(PATH, &content, "Many: Nope[];")),
+                            ],
+                            members: vec![],
+                        }),
+                        Decl::Model(Model {
+                            name: "a.Page.Empty".to_string(),
+                            description: None,
+                            decorators: vec![],
+                            span: span_of(PATH, &content, "{ x: M; override y: never; }"),
+                            project: None,
+                            exported: false,
+                            fields: vec![field("x", ref_type("a.M"), span_of(PATH, &content, "x: M;"))],
+                            index: None,
+                            extends: None,
+                            synthesized_from: Some("a.Page".to_string()),
+                        }),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "`span` は、`union` からも、`export` からも始まる。`exported` は、`export` を書いたか",
+            || {
+                let content = "/** 説明 */\nunion U { A: string; }\n";
+                let got = ir(content);
+                assert_eq!(
+                    unions(&got, "")[0].span,
+                    span_of(PATH, content, "union U { A: string; }")
+                );
+                assert!(!unions(&got, "")[0].exported);
+                let content = "/** 説明 */\nexport union U { A: string; }\n";
+                let got = ir(content);
+                assert_eq!(
+                    unions(&got, "")[0].span,
+                    span_of(PATH, content, "export union U { A: string; }")
+                );
+                assert!(unions(&got, "")[0].exported);
+            },
+        );
+        t.case(
+            "名前だけの union と、メンバーのない union は、`decls` に入らない。語彙のファイルの union は、入る",
+            || {
+                let got = analyzed(
+                    &[(PATH, "exception E;\nunion Errs { E; }\nunion Empty { }\nunion U { A: string; }\n")],
+                    &[(HTTP, "namespace http { union V { A: string; } }\n")],
+                );
+                assert_eq!(got.diagnostics, []);
+                assert_eq!(decl_names(&got.program, ""), ["U"]);
+                assert_eq!(decl_names(&got.program, "http"), ["http.V"]);
+            },
+        );
+        t.case(
+            "名前だけのメンバーが混ざった union: `arms` は、型を持つメンバーだけ。`members` は、空",
+            || {
+                let got = ir("exception E;\nunion Mixed { Ready: string; E; Other: int; }\n");
+                let found = unions(&got, "")[0];
+                let names: Vec<&str> = found.arms.iter().map(|arm| arm.name.as_str()).collect();
+                assert_eq!(names, ["Ready", "Other"]);
+                assert!(found.members.is_empty());
+            },
+        );
+        t.case(
+            "その場で書いた model は、union のすぐ後ろに、アームの順に入る。同じ名前のアームは、どちらも入る",
+            || {
+                let got = ir("union U { A: { a: int; }; B: string; C: { c: int; }; A: { again: int; }; }\nmodel Next { }\n");
+                assert_eq!(decl_names(&got, ""), ["U", "U.A", "U.C", "U.A", "Next"]);
+                let names: Vec<&str> = unions(&got, "")[0].arms.iter().map(|arm| arm.name.as_str()).collect();
+                assert_eq!(names, ["A", "B", "C", "A"]);
+                let found = models(&got, "");
+                assert_eq!(field_names(found[0]), ["a"]);
+                assert_eq!(field_names(found[2]), ["again"]);
+            },
+        );
+    }
+
+    fn analyzer_req35(&self, t: &mut Suite) {
+        t.case(
+            "同じ名前のアームが、前にあるアーム: 位置は、そのアームの名前。後ろのアームそれぞれが、診断",
+            || {
+                assert_diagnostics(
+                    "union Dup {\n  Ready: string;\n  Ready: int;\n  Other: int;\n  Ready: { x: int; };\n}\n",
+                    &[spans(MEMBER, 3, 3, 5), spans(MEMBER, 5, 3, 5)],
+                );
+            },
+        );
+        t.case(
+            "アームと、名前だけのメンバーが、混ざる union: 位置は、union の名前。名前だけのメンバーは、辿らない",
+            || {
+                assert_diagnostics(
+                    "exception E;\nunion Mixed {\n  Ready: string;\n  E;\n  Mixed;\n}\n",
+                    &[spans(MEMBER, 2, 7, 5)],
+                );
+            },
+        );
+        t.case(
+            "名前だけの union の、メンバーを辿った先に、例外と効果の、両方がある: 位置は、union の名前",
+            || {
+                assert_diagnostics(
+                    "model M { id: string; }\nexception E;\nstate s: list<M>;\neffect fn e(): effects s.post;\nunion Mix { E; e; }\nunion ExcOnly { E; }\nunion Deep { ExcOnly; e; }\nunion Fine { ExcOnly; E; }\nunion Effs { e; e; }\nunion Empty { }\n",
+                    &[spans(MEMBER, 5, 7, 3), spans(MEMBER, 7, 7, 4)],
+                );
+            },
+        );
+        t.case(
+            "メンバーを辿ると、自分に戻るメンバー: 循環の中の union それぞれが、診断。位置は、そのメンバーの名前。循環の外の union は、誤りでない",
+            || {
+                assert_diagnostics(
+                    "exception E;\nunion A { B; E; }\nunion B { A; }\nunion Self { Self; }\nunion Out { A; }\nnamespace n {\n  union C1 { C2; }\n  union C2 { n.C3; }\n  union C3 { C1; E; }\n}\n",
+                    &[
+                        spans(MEMBER, 2, 11, 1),
+                        spans(MEMBER, 3, 11, 1),
+                        spans(MEMBER, 4, 14, 4),
+                        spans(MEMBER, 7, 14, 2),
+                        spans(MEMBER, 8, 14, 4),
+                        spans(MEMBER, 9, 14, 2),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "循環を辿っても、例外と効果は、数える",
+            || {
+                assert_diagnostics(
+                    "model M { id: string; }\nexception E;\nstate s: list<M>;\neffect fn e(): effects s.post;\nunion A { B; E; }\nunion B { A; e; }\nunion Out { A; }\n",
+                    &[
+                        spans(MEMBER, 5, 7, 1),
+                        spans(MEMBER, 5, 11, 1),
+                        spans(MEMBER, 6, 7, 1),
+                        spans(MEMBER, 6, 11, 1),
+                        spans(MEMBER, 7, 7, 3),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "一つの union の中は、アームの名前、union の名前、メンバーの名前の順",
+            || {
+                let got = parse_with(
+                    &[(PATH, "model M { id: string; }\nexception E;\nstate s: list<M>;\neffect fn e(): effects s.post;\nunion U { A: string; E; A: int; }\nunion\n  Loop { Loop; E; e; }\n")],
+                    &[],
+                );
+                let found: Vec<(i64, i64)> = got
+                    .iter()
+                    .map(|d| {
+                        let start = &d.range.as_ref().expect("a range").start;
+                        (start.line, start.col)
+                    })
+                    .collect();
+                assert_eq!(codes(&got), [MEMBER, MEMBER, MEMBER, MEMBER]);
+                assert_eq!(found, [(5, 25), (5, 7), (7, 3), (7, 10)]);
+            },
+        );
+        t.case(
+            "代わりに写る名前のメンバーは、辿らず、例外にも、効果にも、数えない",
+            || {
+                let got = parse_with(
+                    &[(PATH, "model M { id: string; }\nexception E;\nstate s: list<M>;\neffect fn e(): effects s.post;\nunion Arms { A: string; }\nunion Gone { Nope; e; }\nunion Rejected { Arms; M; E; }\nunion Both { Nope; E; e; }\nunion Armed { A: string; Back; }\nunion Back { Armed; }\n")],
+                    &[],
+                );
+                assert_eq!(codes(&got), [MISSING, MISSING, REJECTED, REJECTED, REJECTED, MEMBER, MEMBER]);
+            },
+        );
+        t.case(
+            "語彙のファイルの union も、見る。診断の並びは、足したフィールドの診断の後ろで、ファイルの順と、宣言の順",
+            || {
+                let got = parse_with(
+                    &[
+                        (PATH, "namespace a { union X { A: string; A: int; } }\nmodel B { id: int; }\nmodel D extends B { id: int; }\nunion U { A: string; A: int; }\nunion L { X: 1; Y: 1; }\n"),
+                        ("spec/b.hozo", "union W { A: string; A: int; }\n"),
+                    ],
+                    &[(HTTP, "namespace http { union V { A: string; A: int; } }\n")],
+                );
+                let found: Vec<(&str, Option<&str>, i64)> = got
+                    .iter()
+                    .map(|d| (d.code.as_str(), d.file.as_deref(), d.range.as_ref().expect("a range").start.line))
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        (ADDED, Some(PATH), 3),
+                        (MEMBER, Some(PATH), 4),
+                        (MEMBER, Some(PATH), 1),
+                        (MEMBER, Some("spec/b.hozo"), 1),
+                        (MEMBER, Some(HTTP), 1),
+                        (LITERAL, Some(PATH), 5),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "診断は、重さが error で、メッセージを持つ",
+            || {
+                let got = parse_with(&[(PATH, "union U { A: string; A: int; }\n")], &[]);
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert_eq!(got[0].severity, Severity::Error);
+                assert_eq!(got[0].code, MEMBER);
+                assert!(!got[0].message.is_empty());
+            },
+        );
+    }
+
+    fn analyzer_req36(&self, t: &mut Suite) {
+        t.case(
+            "前のアームと、種類も値も等しいリテラルの型: 位置は、後ろのアームの、型の式の最初の字句。後ろのアームそれぞれが、診断",
+            || {
+                assert_diagnostics(
+                    "union Severity {\n  Error: \"error\";\n  Fatal: \"error\";\n}\nunion Count { Zero: 0; None: 0; Also: 0; }\nunion Flag { On: true; Yes: true; }\nunion Ratio { Half: 0.5; Same: 0.50; }\nunion Gap { A: 1; B: 2; C: 1; }\n",
+                    &[
+                        spans(LITERAL, 3, 10, 7),
+                        spans(LITERAL, 5, 30, 1),
+                        spans(LITERAL, 5, 39, 1),
+                        spans(LITERAL, 6, 29, 4),
+                        spans(LITERAL, 7, 32, 4),
+                        spans(LITERAL, 8, 28, 1),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "値か、種類が違えば、誤りでない: 整数の `1` と、小数の `1.0` は、種類が違う。リテラルでない型は、比べない",
+            || {
+                assert_diagnostics(
+                    "model M { id: string; }\nunion Mixed { One: 1; OneAndZero: 1.0; Text: \"1\"; Yes: true; No: false; }\nunion Page { Ready: M; Stale: M; Raw: string; Text: string; }\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "`?` や `[]` の付いた型の式は、比べない",
+            || {
+                assert_diagnostics(
+                    "union L { A: \"x\"; B: \"x\"?; C: \"x\"?; D: \"x\"[]; E: \"x\"[]; }\n",
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "比べるのは、読んだ値: 書き方が違っても、値が等しければ、誤り",
+            || {
+                assert_diagnostics(
+                    "union E {\n  A: \"a\";\n  B: \"\\u{61}\";\n}\n",
+                    &[spans(LITERAL, 3, 6, 8)],
+                );
+            },
+        );
+        t.case(
+            "名前だけのメンバーが混ざった union のアームも、比べる。別の union のアームとは、比べない",
+            || {
+                let got = parse_with(
+                    &[(PATH, "exception E;\nunion Mixed { A: 1; E; B: 1; }\nunion Other { C: 1; }\n")],
+                    &[],
+                );
+                assert_eq!(codes(&got), [MEMBER, LITERAL]);
+            },
+        );
+        t.case(
+            "診断は、重さが error で、メッセージを持つ",
+            || {
+                let got = parse_with(&[(PATH, "union L { X: 1; Y: 1; }\n")], &[]);
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert_eq!(got[0].severity, Severity::Error);
+                assert_eq!(got[0].code, LITERAL);
+                assert!(!got[0].message.is_empty());
             },
         );
     }
