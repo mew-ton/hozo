@@ -295,7 +295,7 @@ pub trait Requirements {
     ///   最初に現れた順。ブロックに書いていない名前（`namespace a.b { }` だけがあるときの `a`）は、入らない。同じ名前の
     ///   ブロックは、一つの名前空間になる。
     /// - 頭に誤りのある名前空間（`Requirement.ANALYZER_REQ4`）は、入らない。
-    /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar と model と state と exception の宣言と、
+    /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar と model と state と exception と classify の宣言と、
     ///   アームを持つ union の宣言（`Requirement.ANALYZER_REQ34`）。並びは、op `trees` と同じ順を、仕様のファイル、語彙のファイルの順（どちらも、
     ///   渡した順）に続けたもの。union のアームに、その場で書いた model は、その union のすぐ後ろに、アームの順に入る。名前だけの
     ///   union の IR は、`Requirement.ANALYZER_REQ34`。ほかの種類の宣言の IR は、未決: #734。
@@ -589,6 +589,77 @@ pub trait Requirements {
     ///   `Requirement.ANALYZER_REQ39` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validExceptionShapes、hozo.analyzer.exceptionDiagnostics、hozo.analyzer.parse
     fn analyzer_req42(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req43 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ43: classify の宣言は、IR の `language.ir.Classify` 一つになる。
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `name`、`exported` | scalar の宣言（`Requirement.ANALYZER_REQ28`）と同じ |
+    /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`export`、`classify` のうち、最初に書いた字句から、終わりの `}` まで。説明のコメントは、入らない |
+    /// | `subject` | 対象の表 |
+    /// | `cases` | ケースを、書いた順に（ケースの表）。同じ名前のケースは、どちらも入る |
+    /// | `decidedBy` | 判定の表 |
+    /// | `absent` | `as none` を書いた、最初のケースの名前。なければ、持たない |
+    /// | `project` | 持たない |
+    /// | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
+    ///
+    /// 対象の表。上の行が、先:
+    ///
+    /// | `of` の後ろ | `subject` | 対象の型 |
+    /// |---|---|---|
+    /// | `never` | `TypeSubject`。`type` は `NeverType` | `NeverType` |
+    /// | `any exception` | `ExceptionSubject` | 代わり `$missing:type` の `RefType` |
+    /// | 型の式が一つで、名前だけ（`Requirement.ANALYZER_REQ41`）で、`fn` の宣言を指す | `OpSubject`。`op` は、その宣言の `name`。`type` は、対象の型 | その宣言の、戻り値の型の式を写した型（`Requirement.ANALYZER_REQ28` の表）。戻り値を書かない宣言と、戻り値が `void`、`never` の宣言は、代わり `$missing:type` の `RefType` |
+    /// | 型の式が一つで、名前だけで、state を指す。または、型の式が二つ以上 | `StatesSubject`。`states` は、型の式ごとに、書いた順に: 名前だけで、state を指せば、その state の `name`。ほかは、代わり `$missing:state` | state ごとに、その state の `type`（`Requirement.ANALYZER_REQ40`）。代わり `$missing:state` は、代わり `$missing:type` の `RefType` |
+    /// | ほかの、型の式一つ | `TypeSubject`。`type` は、型の式を写した型 | その `type` |
+    ///
+    /// ケースの表（`language.ir.ClassifyCase`）:
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `name` | ケースの名前 |
+    /// | `span` | 最初のデコレータか、名前のうち、最初に書いた字句から、終わりの `;` まで |
+    /// | `as` | `X as T`、`X as else`、`X as none` を、書いた順に（絞り込みの表）。`any exception as …` は、入らない |
+    /// | `exceptions` | `subject` が `ExceptionSubject` のケースだけが持つ。`any exception as A \| B` に書いた名前ごとに、書いた順に: 例外を指せば、その例外の `name`。名前だけの union（`Requirement.ANALYZER_REQ25`）を指せば、そのメンバーを、書いた順に、同じ決まりで辿った先の例外。ほかは、代わり `$missing:exception` |
+    /// | `rest` | `subject` が `ExceptionSubject` のケースだけが持つ。`any exception as else` を書いたか |
+    /// | `description`、`decorators` | 持たない、空（未決: #734） |
+    ///
+    /// 絞り込みの表（`language.ir.CaseTyping`）。`S` は、その `X` の、対象の型:
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `state` | `subject` が `StatesSubject` のときだけ持つ。`X` が、名前だけで、state を指せば、その state の `name`。ほかは、代わり `$missing:state`。`S` は、対象の表の、state ごとの型。`subject` の `states` にない state も、ここに入る |
+    /// | `by`、`type` | 下の表 |
+    /// | `span` | `X` の最初の字句から、`T`、`else`、`none` の終わりまで |
+    ///
+    /// | 書いたもの | `by` | `type` |
+    /// |---|---|---|
+    /// | `as else` | `else` | 残りの型 |
+    /// | `as none` | `none` | 残りの型 |
+    /// | `as T` で、`S` が `OptionalType` で、その中の型が、`T` と等しい | `presence` | `T` を写した型 |
+    /// | `as T` で、`S` が、アームを持つ union（`Requirement.ANALYZER_REQ34`）を指す `RefType` で、`T` が、そのアームのどれかの型と等しい | `variant` | `T` を写した型 |
+    /// | `as T` で、`S` か、`S` が `OptionalType` なら、その中の型が、`boolean` の `CoreType` で、`T` が、`true` か `false` の `LiteralType` | `literal` | `T` を写した型 |
+    /// | ほかの `as T` | `predicate` | `T` を写した型 |
+    ///
+    /// - 残りの型は、`S` が、アームを持つ union を指す `RefType` で、その union のアームのうち、型が、その分類の、同じ `S` の `by`
+    ///   が `variant` の `type` のどれとも等しくないものが、ちょうど一つなら、そのアームの型。ほかは、`S`。
+    /// - `subject` が `StatesSubject` でないとき、`S` は、対象の表の、対象の型。`X` は、IR に持たない（`X` が、対象と合うかを、
+    ///   確かめる所は、未決: #734）。
+    ///
+    /// 判定の表。上の行が、先:
+    ///
+    /// | 分類 | `decidedBy` |
+    /// |---|---|
+    /// | `of never` | `none` |
+    /// | `of any exception` | `type` |
+    /// | 次の三つを、すべて満たす: 対象が一つ（`StatesSubject` は、`states` が一つ）。どのケースも、`as` を一つ以上持ち、どの `by` も `predicate` でない。`as T` の `type` が、別のケースの `as T` の `type` と、等しくない | `type` |
+    /// | ほか | `predicate` |
+    ///
+    /// - 型が等しいかは、`Requirement.ANALYZER_REQ38` と同じ決まり: 代わりを含む型は、どの型とも、等しいとしない。
+    /// - 同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。
+    /// - 名前だけの union のメンバーを辿るとき、同じ union は、書いた名前一つにつき、一度だけ辿る。指す宣言が一つに決まらない
+    ///   メンバーと、例外でも、名前だけの union でもない宣言を指すメンバーは、入らない（未決: #736）。
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req43(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -773,6 +844,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ42", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req42(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ43", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req43(&mut t);
         t.finish();
     });
     s.finish();
