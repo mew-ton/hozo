@@ -10338,11 +10338,16 @@ impl Requirements for Analyzer {
                 vec![vec![(None, NarrowBy::Predicate, m())], vec![(None, NarrowBy::Else, missing())]],
             ),
             (
-                "対象のない分類の `S` は、`NeverType`",
+                "戻り値が `never` の op の分類の `S` は、代わり",
+                "classify C of gone { A: gone as else; }",
+                vec![vec![(None, NarrowBy::Else, missing())]],
+            ),
+            (
+                "対象のない分類の `S` は、代わり",
                 "classify C of never { A: M? as M; B: M as else; }",
                 vec![
                     vec![(None, NarrowBy::Predicate, m())],
-                    vec![(None, NarrowBy::Else, Type::Never(NeverType {}))],
+                    vec![(None, NarrowBy::Else, missing())],
                 ],
             ),
             (
@@ -10391,7 +10396,7 @@ impl Requirements for Analyzer {
                 ],
             ),
             (
-                "残りの型: `variant` でない `as` の型は、アームを減らさない",
+                "残りの型: `variant` でない `as` があっても、残りのアームは、`variant` の `as` で数える",
                 "classify C of Page { A: Page as M; B: Page as N; D: Page as string; R: Page as else; }",
                 vec![
                     vec![(None, NarrowBy::Variant, m())],
@@ -10401,7 +10406,7 @@ impl Requirements for Analyzer {
                 ],
             ),
             (
-                "残りの型: 残りのアームは、同じ `S` の `as` だけで数える",
+                "残りの型: 状態の分類の、残りのアームは、`state` が同じ `as` だけで数える",
                 "classify C of p, q { A: p as M, q as M; B: p as N; R: p as else, q as else; }",
                 vec![
                     vec![(Some("a.p"), NarrowBy::Variant, m()), (Some("a.q"), NarrowBy::Variant, m())],
@@ -10470,6 +10475,13 @@ impl Requirements for Analyzer {
                 vec![(vec!["a.Failed", "a.Lost"], true)],
             ),
         ];
+        t.case("`exceptions`: メンバーのない、名前だけの union は、何も足さない。同じ名前の宣言が、いくつもあれば、先頭に書いたものを指す", || {
+            let got = ir("union Empty { }\nexception E;\nmodel E { }\nmodel F { }\nexception F;\nunion U { E; }\nmodel U { }\nclassify C of any exception { A: any exception as Empty | E | F | U; }\n");
+            assert_eq!(
+                classify_named(&got, "C").cases[0].exceptions.as_deref(),
+                Some(&["E".to_string(), MISSING_EXCEPTION.to_string(), "E".to_string()][..])
+            );
+        });
         for (name, written, want) in thrown {
             t.case(name, || {
                 let got = ir(&classified(written));
@@ -10576,12 +10588,34 @@ impl Requirements for Analyzer {
                 DecidedBy::Type,
                 Some("A"),
             ),
+            (
+                "classify C of token { A: token as string; B: other as string; }",
+                DecidedBy::Predicate,
+                None,
+            ),
         ];
         t.case("`decidedBy`: 等しいかを比べるのは、`as T` の `type` だけ。`as else` の `type` は、比べない", || {
             let got = ir(&classified("union Rec { Again: Rec; Other: M; More: N; }\n  classify C of Rec { A: Rec as Rec; R: Rec as else; }\n  classify D of Rec { R: Rec as else; A: Rec as Rec; }"));
             assert_eq!(typings(classify_named(&got, "a.C"))[1], [(None, NarrowBy::Else, ref_type("a.Rec"))]);
             assert_eq!(classify_named(&got, "a.C").decided_by, DecidedBy::Type);
             assert_eq!(classify_named(&got, "a.D").decided_by, DecidedBy::Type);
+        });
+        t.case("同じ名前の宣言が、いくつもあれば、`S` の指す宣言は、先頭に書いたもの: 先頭が model なら、後ろの union のアームは、見ない", || {
+            let got = ir("model M { }\nmodel N { }\nmodel Page { }\nunion Page { Ready: M; Missing: N; }\nclassify C of Page { A: Page as M; R: Page as else; }\n");
+            assert_eq!(
+                typings(classify_named(&got, "C")),
+                [
+                    [(None, NarrowBy::Predicate, ref_type("M"))],
+                    [(None, NarrowBy::Else, ref_type("Page"))]
+                ]
+            );
+        });
+        t.case("`export` だけを書いた classify の `span` は、`export` から。`X as none` の `span` は、`none` まで", || {
+            let content = "model M { }\nexport classify C of M? { A: M? as none; }\n";
+            let got = ir(content);
+            let found = classify_named(&got, "C");
+            assert_eq!(found.span, span_of(PATH, content, "export classify C of M? { A: M? as none; }"));
+            assert_eq!(found.cases[0].as_[0].span, span_of(PATH, content, "M? as none"));
         });
         t.case("同じ名前の state が、いくつもあれば、`S` は、先頭に書いたものの `type`", || {
             let got = ir("model M { }\nstate s: nullable<string>;\nstate s: single<M>;\nclassify C of s { A: s as string; }\n");
@@ -10590,13 +10624,38 @@ impl Requirements for Analyzer {
                 [[(Some("s"), NarrowBy::Presence, core_type(CoreName::String))]]
             );
         });
-        for (written, decided_by, absent) in decided {
-            t.case(&format!("`decidedBy` と `absent`: {written}"), || {
-                let got = ir(&classified(written));
-                let found = classify_named(&got, "a.C");
-                assert_eq!(found.decided_by, decided_by);
-                assert_eq!(found.absent.as_deref(), absent);
-            });
+        let labels = [
+            "対象のない分類は、`none`",
+            "対象のない分類は、`as` を書いても、`none`",
+            "例外の分類は、`type`",
+            "三つの条件を満たす（`presence` と `none`）",
+            "三つの条件を満たす（`presence` と `else`）",
+            "三つの条件を満たす（`variant`）",
+            "一つのケースの中の、等しい `type` は、かまわない",
+            "三つの条件を満たす（op の分類）",
+            "三つの条件を満たす（state が一つの、状態の分類）",
+            "三つの条件を満たす（`literal`）",
+            "どのケースにも、`as` がない",
+            "`as` のないケースが、一つある",
+            "`predicate` の `as` がある",
+            "別のケースに、等しい `type` がある",
+            "離れたケースに、等しい `type` がある",
+            "対象の state が、二つ",
+            "対象が、二つ（一つは、代わり）",
+            "`as none` が二つ: `absent` は、最初のケース",
+            "`state` が違っても、別のケースに、等しい `type` がある",
+        ];
+        assert_eq!(decided.len(), labels.len());
+        for ((written, decided_by, absent), label) in decided.into_iter().zip(labels) {
+            t.case(
+                &format!("`decidedBy` と `absent`: {label}: {written}"),
+                || {
+                    let got = ir(&classified(written));
+                    let found = classify_named(&got, "a.C");
+                    assert_eq!(found.decided_by, decided_by);
+                    assert_eq!(found.absent.as_deref(), absent);
+                },
+            );
         }
         t.case(
             "同じ名前のケースは、どちらも入る。ケースは、書いた順",
