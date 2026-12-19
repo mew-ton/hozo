@@ -121,7 +121,7 @@ func TestGeneratedPluginSpecsUpToDate(t *testing.T) {
 
 // rustProjects は、作り直す hozoc のプロジェクトのルート（決定 REPO_ADR177。tools/selfgen の rustProjects と同じ）。仕様は <ルート>/spec、
 // 置き場は <ルート>/src/generated。
-var rustProjects = []string{"apps/common", "apps/config", "apps/analyzer", "cli"}
+var rustProjects = []string{"apps/common", "apps/config", "apps/analyzer", "apps/lint", "cli"}
 
 // TestGeneratedRustProjectsUpToDate は、作り直す hozoc のプロジェクトごとに、コミットされた <ルート>/src/generated/** が、その
 // プロジェクトの仕様 <ルート>/spec/ から遅れていないこと（CONTRIBUTING.md「生成物の一致」）。組み立ては、
