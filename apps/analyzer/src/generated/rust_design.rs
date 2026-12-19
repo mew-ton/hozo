@@ -295,8 +295,8 @@ pub trait Requirements {
     ///   最初に現れた順。ブロックに書いていない名前（`namespace a.b { }` だけがあるときの `a`）は、入らない。同じ名前の
     ///   ブロックは、一つの名前空間になる。
     /// - 頭に誤りのある名前空間（`Requirement.ANALYZER_REQ4`）は、入らない。
-    /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar と model の宣言と、アームを持つ union の
-    ///   宣言（`Requirement.ANALYZER_REQ34`）。並びは、op `trees` と同じ順を、仕様のファイル、語彙のファイルの順（どちらも、
+    /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar と model と state の宣言と、
+    ///   アームを持つ union の宣言（`Requirement.ANALYZER_REQ34`）。並びは、op `trees` と同じ順を、仕様のファイル、語彙のファイルの順（どちらも、
     ///   渡した順）に続けたもの。union のアームに、その場で書いた model は、その union のすぐ後ろに、アームの順に入る。名前だけの
     ///   union の IR は、`Requirement.ANALYZER_REQ34`。ほかの種類の宣言の IR は、未決: #734。
     /// - 名前空間の `description` は、持たない。`binds`、`projects`、`vocabularyOwners` は、空。
@@ -537,6 +537,26 @@ pub trait Requirements {
     /// - 診断の並びは、循環の先頭の宣言の順で、`Requirement.ANALYZER_REQ38` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validFiniteDecls、hozo.analyzer.finitenessDiagnostics、hozo.analyzer.parse
     fn analyzer_req39(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req40 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ40: state の宣言は、IR の `language.ir.State` 一つになる。
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `name` | scalar の宣言（`Requirement.ANALYZER_REQ28`）と同じ |
+    /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`state` のうち、最初に書いた字句から、終わりの `;` まで。説明のコメントは、入らない |
+    /// | `type` | 状態の型の式（`Requirement.ANALYZER_REQ28` の表） |
+    /// | `shape`、`element` | `type` から決まる（形の表） |
+    /// | `project` | 持たない |
+    /// | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
+    ///
+    /// 形の表:
+    ///
+    /// | `type` | `shape` | `element` |
+    /// |---|---|---|
+    /// | `ArrayType` | `list` | 中の型。中の型が `OptionalType` なら、その中の型 |
+    /// | `OptionalType` | `nullable` | 中の型 |
+    /// | ほかの型。代わり（`language.IRSpec.Missing`）の `RefType` も、ここ | `single` | `type` |
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req40(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -706,6 +726,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ39", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req39(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ40", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req40(&mut t);
         t.finish();
     });
     s.finish();
