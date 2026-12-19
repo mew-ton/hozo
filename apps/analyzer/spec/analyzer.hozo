@@ -584,10 +584,10 @@ namespace hozo.analyzer {
      * | 差し替える（scalar） | `N` の指す scalar から、`base` を、一つ以上辿ると、`O` と等しい型に着く。辿るのは、`base` が scalar を指す間 |
      * | 中を変える | `O` と `N` が、どちらも `OptionalType` か、どちらも `ArrayType` で、中の型が、広げるか、差し替えるか、中を変えるに当たる |
      *
-     * - 見るのは、当てた `override`（`Requirement.ANALYZER_REQ30`）だけ。元の `fields` にない名前の `override` と、同じ名前への
-     *   二度目からの `override` は、見ない。
-     * - `O` か `N` が、代わり（`language.IRSpec.Missing`）を含むか、見たアームの型か、辿った scalar の `base` が、代わりを含めば、
-     *   診断にしない。
+     * - 見るのは、当てた `override`（`Requirement.ANALYZER_REQ30`）のうち、`never` でない型を書いたもの。
+     * - 同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。
+     * - `O` か `N` が、代わり（`language.IRSpec.Missing`）を含むか、見たアームの型か、辿った scalar の `base` が、代わりを含むか、
+     *   辿った model の `extends` の先が、代わりに写れば、診断にしない。
      * - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
      *   `Requirement.ANALYZER_REQ36` の診断の後ろ。一つの model の中は、`override` を書いた順。
      */
@@ -603,8 +603,10 @@ namespace hozo.analyzer {
      * | なくすフィールドに、足した | 最初の `override f: never` で、デコレータか、説明のコメントを付けたもの |
      * | 何も変えない | `never` でない最初の `override` で、デコレータを付けず、型を書かないか、書いた型が、元の型と等しいもの。説明のコメントだけを付けたものを含む |
      *
-     * - 型が等しいかは、`Requirement.ANALYZER_REQ28` の表で写した IR の型で比べる。どちらかが、代わり
-     *   （`language.IRSpec.Missing`）を含めば、「何も変えない」には、しない。
+     * - 型が等しいかは、`Requirement.ANALYZER_REQ28` の表で写した IR の型で比べる。代わり（`language.IRSpec.Missing`）を含む
+     *   型は、どの型とも、等しいとしない。
+     * - 元の model の `fields` の、そのフィールドの型を書いた型の式か、`override` に書いた型の式に、`on` が付けば、「何も変えない」
+     *   には、しない（絞り込みは、未決: #734）。
      * - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
      *   `Requirement.ANALYZER_REQ37` の診断の後ろ。一つの model の中は、`override` を書いた順。
      */
