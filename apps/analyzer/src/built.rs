@@ -1,14 +1,15 @@
-//! IR の組み立て（ANALYZER_REQ27・ANALYZER_REQ28）と、scalar の元の判定（ANALYZER_REQ29）。model は [`crate::models`]。
+//! IR の組み立て（ANALYZER_REQ27・ANALYZER_REQ28・ANALYZER_REQ40）と、scalar の元の判定（ANALYZER_REQ29）。model は [`crate::models`]。
 
 use std::collections::HashMap;
 
 use hozo_common::generated::Position;
 use hozo_ir::generated::{
     ArrayType, BooleanLiteral, CoreName, CoreType, Decl, FloatLiteral, IntLiteral, Literal,
-    LiteralType, Namespace, OptionalType, Pos, Program, RefType, Scalar, Span, StringLiteral, Type,
+    LiteralType, Namespace, OptionalType, Pos, Program, RefType, Scalar, Span, State, StateShape,
+    StringLiteral, Type,
 };
 
-use crate::ambient::hozo::analyzer::{ScalarDecl, Tree, TypeExpr, TypePrefix};
+use crate::ambient::hozo::analyzer::{ScalarDecl, StateDecl, Tree, TypeExpr, TypePrefix};
 use crate::generated::{ParseError, Rule, Token};
 use crate::headed::Entry;
 use crate::literal::unquoted;
@@ -199,6 +200,44 @@ fn scalar(names: &Names, written: &Written<'_, ScalarDecl>) -> Scalar {
     }
 }
 
+fn state_of(tree: &Tree) -> Option<&StateDecl> {
+    match tree {
+        Tree::State(decl) => Some(decl),
+        _ => None,
+    }
+}
+
+/// ANALYZER_REQ40
+fn state(names: &Names, written: &Written<'_, StateDecl>) -> State {
+    let decl = written.decl;
+    let type_ = lowered(
+        names,
+        &decl.type_,
+        written.namespace,
+        Place::Type,
+        MISSING_TYPE,
+    );
+    let (shape, element) = match &type_ {
+        Type::Array(list) => match &list.of {
+            // 列は、値を持つ
+            Type::Optional(row) => (StateShape::List, row.of.clone()),
+            row => (StateShape::List, row.clone()),
+        },
+        Type::Optional(row) => (StateShape::Nullable, row.of.clone()),
+        row => (StateShape::Single, row.clone()),
+    };
+    State {
+        name: fqn(written.namespace, &decl.name.text),
+        description: None,
+        decorators: Vec::new(),
+        span: span(written.file, written.start, &decl.range.end),
+        project: None,
+        type_,
+        shape,
+        element,
+    }
+}
+
 /// ブロックに書いた名前空間の名前（グローバルを先頭に、名前の要素の並びが最初に現れた順）。
 fn namespaces(names: &Names) -> Vec<String> {
     let written: Vec<&str> = names.headings().collect();
@@ -274,6 +313,11 @@ pub(crate) fn built(names: &Names) -> Program {
             (written.order, written.namespace, decl)
         })
         .collect();
+    let states = written(names, state_of);
+    decls.extend(states.iter().map(|written| {
+        let decl = Decl::State(state(names, written));
+        (written.order, written.namespace, decl)
+    }));
     decls.extend(models::built(names));
     decls.extend(unions::built(names));
     decls.sort_by_key(|(order, ..)| *order);
