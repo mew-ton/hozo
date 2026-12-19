@@ -726,7 +726,7 @@ Hozo は未公開の 0.x であり、バージョン間の互換性はまだ保�
     - **Go 向け**: 基底 `go`、相乗り `go-valid` / `go-sqlite` / `go-http` / `go-cli` / `go-design`
     - **Rust 向け**: 基底 `rust`、相乗り `rust-valid` / `rust-cli` / `rust-design`、ランタイム `hozo-runtime`
     - **語彙**: `language` / `valid` / `db` / `http` / `cli` / `design` / `browser` / `fs`
-  - **進行中**: Rust による `hozoc` 本体の再構築（`cli/` および単体で `wasm32-unknown-unknown` へビルド可能な `apps/common` / `apps/config` / `apps/analyzer`）
+  - **進行中**: Rust による `hozoc` 本体の再構築（`cli/` および単体で `wasm32-unknown-unknown` へビルド可能な `apps/common` / `apps/config` / `apps/analyzer` / `apps/lint`）
 - **まだないもの**:
   - 設計を描いてレビュー・手直しし、`.hozo` へ書き戻す Web IDE（`web/ide/` で設計中）
   - AI エージェントから仕様を扱う MCP サーバー（`apps/mcp/` を予定）

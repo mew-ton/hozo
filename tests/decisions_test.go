@@ -45,6 +45,7 @@ var decisionOwners = map[string]decisionOwner{
 	"common":      {"COMMON", "apps/common"},
 	"config":      {"CONFIG", "apps/config"},
 	"analyzer":    {"ANALYZER", "apps/analyzer"},
+	"lint":        {"LINT", "apps/lint"},
 }
 
 var (
