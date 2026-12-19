@@ -20,7 +20,7 @@
 | `plugins/language/` | 本体とプラグインの契約（`spec/{ir,plugin,language}.hozo`、`go/{ir,plugin,sdk,languagevocab}`、`schema/ir.schema.json`） |
 | `plugins/go/runtime/` | 生成 Go コードが依存する独立 Go モジュール（標準ライブラリのみ依存） |
 | `plugins/rust/runtime/` | 生成 Rust コードが依存する独立クレート `hozo-runtime` |
-| `web/ide/` | Web IDE フロントエンドの設計（`spec/ide.hozo`・`spec/decisions/`） |
+| `web/ide/` | Web IDE フロントエンドの設計（`spec/*.hozo`・`spec/methods/*.hozo`・`spec/decisions/`） |
 | `tools/selfgen/` | 自己生成ツール（`make generate`、独立 Go モジュール） |
 | `tools/secretlint/` | CI の秘密検出（SecretLint）設定 |
 | `tests/` | リポジトリ横断テスト（依存境界・`go.mod`・生成物・ADR・サンプル `tests/samples/`・プラグイン診断 E2E） |
@@ -84,7 +84,7 @@ Go パッケージ間の実際の import 一覧と以下の境界ルールは、
 | `cli/spec/`、`apps/<ツール>/spec/` | 作り直し中の Rust 版 `hozoc` の仕様（`*.hozo`）と ADR |
 | `plugins/language/spec/` | 本体とプラグインの契約（`ir.hozo`・`ir-spec.hozo`・`plugin.hozo`・`plugin-protocol.hozo`・`language.hozo`・`plugin-requirements.hozo`・`test-conventions.hozo`） |
 | `plugins/<名前>/spec/` | 各プラグインの語彙・要求・仕様（`*.hozo`）と ADR |
-| `web/ide/spec/` | Web IDE フロントエンドの設計（`ide.hozo`）と ADR |
+| `web/ide/spec/` | Web IDE フロントエンドの設計（`ide.hozo`・`board.hozo`・`drafting.hozo`・`methods/*.hozo`）と ADR |
 
 ### 書き方の規約
 

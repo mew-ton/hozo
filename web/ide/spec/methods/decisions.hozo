@@ -1,0 +1,105 @@
+// 決定（ADR）の一覧・履歴のユースケース（決定 WEBIDE_ADR5）。
+
+/** 記述の場（決定の一覧） */
+namespace hozo.ide.authoring.decisions {
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+  export ambient scalar Decision;
+
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+  export ambient scalar DecisionList;
+
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+  export ambient scalar Alternative;
+
+  /** 提案の状態で入る */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addDecision(list: DecisionList, text: string): Decision;
+
+  /** 提案の間だけ、直せる */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editDecision(decision: Decision, text: string): Decision;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editContext(decision: Decision, context: string): Decision;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editConsequence(decision: Decision, consequence: string): Decision;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addAlternative(decision: Decision, text: string): Alternative;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editAlternative(alternative: Alternative, text: string): Alternative;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removeAlternative(alternative: Alternative);
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn accept(decision: Decision): Decision;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn reject(decision: Decision): Decision;
+
+  /** 認めた、却下した言葉がある所（Slack の会話など、読む人の開ける所）の URL を貼る */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn attachDiscussion(decision: Decision, url: string): Decision;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn deprecate(decision: Decision): Decision;
+
+  /** 決定を覆す: 新しい決定を足し、古い決定を置き換え済みにする */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn supersede(decision: Decision, text: string): Decision;
+
+  /** 決定の一部を直す新しい決定を足す。古い決定は、直された部分のほかは効いたまま */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn amend(decision: Decision, text: string): Decision;
+
+  /** 決定をケースごと消し、それを指す所をなくす */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removeDecision(decision: Decision);
+
+  /** 宣言の形を決めた決定として結ぶ */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn linkToDecision(decision: Decision, element: hozo.ide.authoring.DesignElement);
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn unlinkFromDecision(decision: Decision, element: hozo.ide.authoring.DesignElement);
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn searchDecisions(list: DecisionList, query: string): Decision[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn toDesign(decision: Decision): hozo.ide.authoring.DesignElement[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn toDecision(diagram: hozo.ide.authoring.DesignDiagram): Decision[];
+
+  /** 言葉が違っても、意味で探す */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn askDecisions(list: DecisionList, question: string): Decision[];
+
+  /** 経緯や当時の作業を知らない人が、それだけで読めるかを指摘する */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn reviewDecisionText(decision: Decision): hozo.ide.review.Finding[];
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn findConflictingDecisions(list: DecisionList): Decision[][];
+
+  /** 新しい決定が、置き換えるか、一部を直しそうな決定の候補 */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestSuperseded(decision: Decision): Decision[];
+
+  /** 決定が効きそうな設計の要素の候補 */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestLinks(decision: Decision): hozo.ide.authoring.DesignElement[];
+}
+
+/** レビューの場（未承認決定の検出・変遷履歴） */
+namespace hozo.ide.review.decisions {
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn findProposed(scope: hozo.ide.review.Scope): hozo.ide.authoring.decisions.Decision[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn history(decision: hozo.ide.authoring.decisions.Decision): hozo.ide.authoring.decisions.Decision[];
+}

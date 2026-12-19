@@ -1,0 +1,102 @@
+// 状態遷移図・状態遷移表のユースケース（対象未定時の表現は決定 DESIGN_ADR34、表示と編集の分離は決定 WEBIDE_ADR4、ボード配置は決定 WEBIDE_ADR2）。
+
+/** 記述の場（状態遷移図のボード配置） */
+namespace hozo.ide.authoring.statetable.board {
+  /** 状態を持つもの（型か、置き場の状態）は、決めずに作れる（決定 DESIGN_ADR34） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR4)
+  export fn addStateMachine(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.statetable.StateMachine;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2)
+  export fn moveStateMachine(
+    machine: hozo.ide.authoring.statetable.StateMachine,
+    destination: hozo.ide.authoring.board.Board
+  );
+
+  /** どのボードにも属さない設計（状態の分類）を、状態遷移図として、ボードに描く */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR4)
+  export fn drawFromDesign(
+    board: hozo.ide.authoring.board.Board,
+    element: hozo.ide.authoring.DesignElement
+  ): hozo.ide.authoring.statetable.StateMachine;
+}
+
+/** 記述の場（状態遷移図・状態遷移表） */
+namespace hozo.ide.authoring.statetable {
+  /** 一つの状態の分類と、その遷移。ボードでは状態遷移図で見て、編集のあいだは表で開く */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR4, hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+  export ambient scalar StateMachine;
+
+  /** 状態遷移図を編集する表: 行は状態、列は遷移 */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR4, hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+  export ambient scalar Table;
+
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+  export ambient scalar State;
+
+  /** どの状態から、どの状態へ、何という名前で移るか。初めの状態へ入る遷移には、移る前の状態がない */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+  export ambient scalar Transition;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn renameStateMachine(machine: StateMachine, name: string): StateMachine;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn editStateMachineDescription(machine: StateMachine, description: string): StateMachine;
+
+  /** 状態を持つもの（型か、置き場の状態）を決める、替える。決めると、遷移は、効果の宣言に書き直される（決定 DESIGN_ADR34） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR4)
+  export fn setTarget(machine: StateMachine, target: hozo.ide.authoring.DesignElement): StateMachine;
+
+  /** 作図の情報は消える。図が表していた設計も消すかは、選ぶ */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2)
+  export fn removeStateMachine(machine: StateMachine, withDesign: boolean);
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR4)
+  export fn openAsTable(machine: StateMachine): Table;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn addState(table: Table, name: string): State;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn renameState(standing: State, name: string): State;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn editStateDescription(standing: State, description: string): State;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn removeState(standing: State);
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn addTransition(table: Table, before: State[], after: State, name: string): Transition;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn removeTransition(transition: Transition);
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn toDesign(standing: State): hozo.ide.authoring.DesignElement[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn toStateMachines(diagram: hozo.ide.authoring.DesignDiagram): StateMachine[];
+}
+
+/** レビューの場（状態遷移の到達性・出口・対象未定の検出） */
+namespace hozo.ide.review.statetable {
+  /** 入る遷移のない状態 */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn findUnreachable(machine: hozo.ide.authoring.statetable.StateMachine): hozo.ide.authoring.statetable.State[];
+
+  /** 出る遷移のない状態。終わりの状態か、遷移の書き忘れ */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn findWithoutExit(machine: hozo.ide.authoring.statetable.StateMachine): hozo.ide.authoring.statetable.State[];
+
+  /** 状態を持つものを、まだ決めていない状態遷移図 */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR4)
+  export fn findWithoutTarget(scope: hozo.ide.review.Scope): hozo.ide.authoring.statetable.StateMachine[];
+}
