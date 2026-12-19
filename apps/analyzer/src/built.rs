@@ -10,6 +10,7 @@ use hozo_ir::generated::{
 };
 
 use crate::ambient::hozo::analyzer::{ScalarDecl, StateDecl, Tree, TypeExpr, TypePrefix};
+use crate::exceptions;
 use crate::generated::{ParseError, Rule, Token};
 use crate::headed::Entry;
 use crate::literal::unquoted;
@@ -318,6 +319,7 @@ pub(crate) fn built(names: &Names) -> Program {
         let decl = Decl::State(state(names, written));
         (written.order, written.namespace, decl)
     }));
+    decls.extend(exceptions::built(names));
     decls.extend(models::built(names));
     decls.extend(unions::built(names));
     decls.sort_by_key(|(order, ..)| *order);
