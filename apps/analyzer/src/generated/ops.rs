@@ -6,8 +6,8 @@ use super::*;
 
 /// Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。Impl が実装する。
 pub trait Ops {
-    /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、構文の誤り（配線 `syntaxDiagnostics`）、
-    /// 名前の誤り（配線 `nameDiagnostics`）。
+    /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。構文の段（配線 `syntaxDiagnostics`）が通らなければ、
+    /// その診断を返し、通れば、名前の段（配線 `nameDiagnostics`）の診断を返す。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
@@ -168,15 +168,18 @@ pub trait WiredCalls {
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
 pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
+    pub(super) stage: std::rc::Rc<dyn StageCases>,
 }
 
 impl Impl {
-    /// new は Impl を組み立てる。引数の並びは、leaves。
+    /// new は Impl を組み立てる。引数の並びは、leaves、分類の述語（FQN の辞書順）。
     pub fn new(
         leaves: std::rc::Rc<dyn Leaves>,
+        stage: std::rc::Rc<dyn StageCases>,
     ) -> Impl {
         Impl {
             leaves,
+            stage,
         }
     }
 

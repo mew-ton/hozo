@@ -106,23 +106,66 @@ impl crate::generated::Leaves for WithLeavesFake {
     }
 }
 
+/// StageCasesFake は、分類 hozo.analyzer.Stage の述語（crate::generated::StageCases）のにせもの。メソッド is で、判定のケースを決める。
+/// 言われていなければ、本物の述語（new_ops に渡したもの）を呼ぶ。
+#[derive(Default)]
+pub struct StageCasesFake {
+    kind: std::cell::Cell<Option<crate::generated::Stage>>,
+}
+
+impl StageCasesFake {
+    /// is は、これからの判定が、値によらず、ケース k になるようにする。
+    pub fn is(&self, k: crate::generated::Stage) {
+        self.kind.set(Some(k));
+    }
+}
+
+/// WithStageCasesFake は、StageCasesFake と本物を、crate::generated::StageCases にする。
+struct WithStageCasesFake {
+    fake: std::rc::Rc<StageCasesFake>,
+    real: std::rc::Rc<dyn crate::generated::StageCases>,
+}
+
+impl crate::generated::StageCases for WithStageCasesFake {
+    fn passed(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Stage::Passed),
+            None => self.real.passed(v),
+        }
+    }
+
+    fn rejected(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        match self.fake.kind.get() {
+            Some(k) => Ok(k == crate::generated::Stage::Rejected),
+            None => self.real.rejected(v),
+        }
+    }
+}
+
 /// Fakes は、名前空間 hozo.analyzer の、テストの中の組み立て（new_ops）に使う、にせもの。フィールドは、Impl::new の引数の順。Default で作る。
 #[derive(Default)]
 pub struct Fakes {
     /// leaves は、人が実装する op のにせもの。言われていない op は、本物を呼ぶ。
     pub leaves: std::rc::Rc<LeavesFake>,
+    /// stage は、分類 hozo.analyzer.Stage の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+    pub stage: std::rc::Rc<StageCasesFake>,
 }
 
 /// new_ops は、にせもの f の上に、名前空間 hozo.analyzer の Impl を組み立てる: 配線は、本物。
-/// 人が書いたもの（leaves）は、引数で受け取り、にせものが包む。
+/// 人が書いたもの（leaves、stage）は、引数で受け取り、にせものが包む。
 pub fn new_ops(
     f: &Fakes,
     leaves: std::rc::Rc<dyn crate::generated::Leaves>,
+    stage: std::rc::Rc<dyn crate::generated::StageCases>,
 ) -> crate::generated::Impl {
     crate::generated::Impl::new(
         std::rc::Rc::new(WithLeavesFake {
             fake: f.leaves.clone(),
             real: leaves,
+        }),
+        std::rc::Rc::new(WithStageCasesFake {
+            fake: f.stage.clone(),
+            real: stage,
         }),
     )
 }

@@ -27,6 +27,8 @@
     {"name": "hozo.analyzer.Rule/RES_REQ11", "file": "src/generated/testkit/classify.rs", "lines": {"start": 77, "end": 81}},
     {"name": "hozo.analyzer.Rule/RES_REQ12", "file": "src/generated/testkit/classify.rs", "lines": {"start": 84, "end": 88}},
     {"name": "hozo.analyzer.Rule/RES_REQ1", "file": "src/generated/testkit/classify.rs", "lines": {"start": 91, "end": 95}},
-    {"name": "hozo.analyzer.Rule/RES_REQ2", "file": "src/generated/testkit/classify.rs", "lines": {"start": 98, "end": 102}}
+    {"name": "hozo.analyzer.Rule/RES_REQ2", "file": "src/generated/testkit/classify.rs", "lines": {"start": 98, "end": 102}},
+    {"name": "hozo.analyzer.Stage/Passed", "file": "src/generated/testkit/classify.rs", "lines": {"start": 121, "end": 125}},
+    {"name": "hozo.analyzer.Stage/Rejected", "file": "src/generated/testkit/classify.rs", "lines": {"start": 128, "end": 132}}
   ]
 }

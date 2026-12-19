@@ -253,6 +253,14 @@ pub trait Requirements {
     /// `Requirement.ANALYZER_REQ8` の宣言の並びと同じ順で返す。
     /// 指している設計: hozo.analyzer.resolved、hozo.analyzer.references
     fn analyzer_req23(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req24 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ24: op `parse` は、段の順（構文、名前）に、誤りを探し、通らなかった最初の段の診断だけを返す。後ろの段の診断は、返さない。
+    ///
+    /// - 段が通るのは、その段の診断に、重さが error のものが、一つもないとき（分類 `Stage`）。
+    /// - 構文の段は、仕様のファイルと、語彙のファイルの、両方。語彙のファイルにだけ構文の誤りがあっても、名前の段の診断は、返さない。
+    /// - どの段も通れば、返す診断は、ない。
+    /// - op `references` と op `trees` は、打ち切らない: 構文の誤りがあっても、読めた単位から、参照と木を返す。
+    /// 指している設計: hozo.analyzer.parse
+    fn analyzer_req24(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -347,6 +355,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ23", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req23(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ24", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req24(&mut t);
         t.finish();
     });
     s.finish();
