@@ -8814,7 +8814,7 @@ impl Requirements for Analyzer {
             || {
                 let got = parse_with(
                     &[
-                        (PATH, "namespace a { model X { override x: never; } }\nunion U { Arm: { override u: never; }; }\nmodel Y { override y: never; }\nscalar L extends string[];\n"),
+                        (PATH, "namespace a { model X { override x: never; } }\nmodel Y { override y: never; }\nmodel W { override w: never; }\nunion U { Arm: { override u: never; }; }\nscalar L extends string[];\n"),
                         ("spec/b.hozo", "model Z extends Z { }\n"),
                     ],
                     &[(HTTP, "namespace http { model V { override v: never; } }\n")],
@@ -8826,9 +8826,10 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     found,
                     [
-                        (BASE, Some(PATH), 4),
+                        (BASE, Some(PATH), 5),
                         (INHERIT, Some(PATH), 2),
                         (INHERIT, Some(PATH), 3),
+                        (INHERIT, Some(PATH), 4),
                         (INHERIT, Some(PATH), 1),
                         (INHERIT, Some("spec/b.hozo"), 1),
                         (INHERIT, Some(HTTP), 1),
@@ -8876,13 +8877,13 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "辿った先が、循環か、名前だけでない型の式なら、TYPE_REQ11",
+            "辿った先が、循環か、名前だけでない型の式か、`ambient` の scalar なら、TYPE_REQ11",
             || {
                 let got = parse_with(
-                    &[(PATH, "scalar X1 extends X2;\nscalar X2 extends X1;\nscalar Y extends string[];\nscalar Y2 extends Y;\nmodel A { [k: X1]: int; }\nmodel B { [k: Y2]: int; }\n")],
+                    &[(PATH, "scalar X1 extends X2;\nscalar X2 extends X1;\nscalar Y extends string[];\nscalar Y2 extends Y;\nambient scalar Amb extends string;\nmodel A { [k: X1]: int; }\nmodel B { [k: Y2]: int; }\nmodel C { [k: Amb]: int; }\n")],
                     &[],
                 );
-                assert_eq!(codes(&got), [BASE, BASE, KEY, KEY]);
+                assert_eq!(codes(&got), [BASE, BASE, BASE, KEY, KEY, KEY]);
             },
         );
         t.case(
