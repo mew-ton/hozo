@@ -331,6 +331,32 @@ pub struct DistinctLiteralArmsCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
 }
 
+/// ValidOverrideTypesCases は、op hozo.analyzer.validOverrideTypes の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidOverrideTypesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidOverrideTypesCase;
+}
+
+/// ValidOverrideTypesCase は、op hozo.analyzer.validOverrideTypes の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidOverrideTypesCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
+/// ValidOverrideShapesCases は、op hozo.analyzer.validOverrideShapes の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidOverrideShapesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidOverrideShapesCase;
+}
+
+/// ValidOverrideShapesCase は、op hozo.analyzer.validOverrideShapes の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidOverrideShapesCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
 /// BuiltCases は、op hozo.analyzer.built の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait BuiltCases {
     /// ok は、正常に終わるケース。
@@ -372,6 +398,8 @@ pub trait LeafCases {
     fn valid_added_fields(&self) -> &dyn ValidAddedFieldsCases;
     fn valid_union_members(&self) -> &dyn ValidUnionMembersCases;
     fn distinct_literal_arms(&self) -> &dyn DistinctLiteralArmsCases;
+    fn valid_override_types(&self) -> &dyn ValidOverrideTypesCases;
+    fn valid_override_shapes(&self) -> &dyn ValidOverrideShapesCases;
     fn built(&self) -> &dyn BuiltCases;
 }
 
@@ -622,6 +650,26 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.distinctLiteralArms/OK", || {
         let k = c.distinct_literal_arms().ok();
         let got = leaves.distinct_literal_arms(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validOverrideTypes/OK", || {
+        let k = c.valid_override_types().ok();
+        let got = leaves.valid_override_types(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validOverrideShapes/OK", || {
+        let k = c.valid_override_shapes().ok();
+        let got = leaves.valid_override_shapes(&k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

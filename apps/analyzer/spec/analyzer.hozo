@@ -568,6 +568,49 @@ namespace hozo.analyzer {
      *   `Requirement.ANALYZER_REQ35` の診断の後ろ。
      */
     ANALYZER_REQ36;
+
+    /**
+     * 元のフィールドを受け継ぐ model（`Requirement.ANALYZER_REQ30`）が、`override f: T` で当てた型 `T`（`never` でないもの）が、元の
+     * model の `fields` の `f` の型から、変えられる型でなければ、診断にする: 重さは error、コードは `TYPE_REQ14`、位置は、`T` の
+     * 型の式の、最初の字句。
+     *
+     * 元の型 `O` から、`T` の型 `N`（どちらも、`Requirement.ANALYZER_REQ28` の表で写した IR の型）へ変えられるのは、次のどれか。
+     *
+     * | 変え方 | 条件 |
+     * |---|---|
+     * | 変えない | `N` が、`O` と等しい |
+     * | 広げる | `N` が、`O` と等しい型のアームを持つ union（`Requirement.ANALYZER_REQ34`）を指す |
+     * | 差し替える（model） | `N` の指す model から、フィールドを受け継ぐ元を、一つ以上辿ると、`O` の指す model に着く |
+     * | 差し替える（scalar） | `N` の指す scalar から、`base` を、一つ以上辿ると、`O` と等しい型に着く。辿るのは、`base` が scalar を指す間 |
+     * | 中を変える | `O` と `N` が、どちらも `OptionalType` か、どちらも `ArrayType` で、中の型が、広げるか、差し替えるか、中を変えるに当たる |
+     *
+     * - 見るのは、当てた `override`（`Requirement.ANALYZER_REQ30`）のうち、`never` でない型を書いたもの。
+     * - 同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。
+     * - `O` か `N` が、代わり（`language.IRSpec.Missing`）を含むか、見たアームの型か、辿った scalar の `base` が、代わりを含むか、
+     *   辿った model の `extends` の先が、代わりに写れば、診断にしない。
+     * - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
+     *   `Requirement.ANALYZER_REQ36` の診断の後ろ。一つの model の中は、`override` を書いた順。
+     */
+    ANALYZER_REQ37;
+
+    /**
+     * 元のフィールドを受け継ぐ model（`Requirement.ANALYZER_REQ30`）の、元の model の `fields` にある名前への `override` が、次の
+     * どれかに当たれば、診断にする: 重さは error、コードは `TYPE_REQ15`、位置は、`override` したフィールドの名前。
+     *
+     * | 誤り | 当たる `override` |
+     * |---|---|
+     * | 二度書いた | 同じ名前への、二度目からの `override` |
+     * | なくすフィールドに、足した | 最初の `override f: never` で、デコレータか、説明のコメントを付けたもの |
+     * | 何も変えない | `never` でない最初の `override` で、デコレータを付けず、型を書かないか、書いた型が、元の型と等しいもの。説明のコメントだけを付けたものを含む |
+     *
+     * - 型が等しいかは、`Requirement.ANALYZER_REQ28` の表で写した IR の型で比べる。代わり（`language.IRSpec.Missing`）を含む
+     *   型は、どの型とも、等しいとしない。
+     * - 元の model の `fields` の、そのフィールドの型を書いた型の式か、`override` に書いた型の式に、`on` が付けば、「何も変えない」
+     *   には、しない（絞り込みは、未決: #734）。
+     * - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
+     *   `Requirement.ANALYZER_REQ37` の診断の後ろ。一つの model の中は、`override` を書いた順。
+     */
+    ANALYZER_REQ38;
   }
 
   // ---- 外に見せる値 ----
@@ -649,6 +692,10 @@ namespace hozo.analyzer {
     TYPE_REQ11;
     /** `Requirement.ANALYZER_REQ33` */
     TYPE_REQ13;
+    /** `Requirement.ANALYZER_REQ37` */
+    TYPE_REQ14;
+    /** `Requirement.ANALYZER_REQ38` */
+    TYPE_REQ15;
     /** `Requirement.ANALYZER_REQ35` */
     UNION_REQ1;
     /** `Requirement.ANALYZER_REQ36` */
@@ -981,6 +1028,28 @@ namespace hozo.analyzer {
     return diagnostics;
   }
 
+  /** `override` で当てた型のうち、元の型から変えられないものを探す */
+  @prd.satisfies(Requirement.ANALYZER_REQ37)
+  fn validOverrideTypes(names: Names): list<ParseError on Rule.TYPE_REQ14>;
+
+  /** 形の誤った `override` を探す */
+  @prd.satisfies(Requirement.ANALYZER_REQ38)
+  fn validOverrideShapes(names: Names): list<ParseError on Rule.TYPE_REQ15>;
+
+  /** `override` の誤りの診断: 型、形の順 */
+  @prd.satisfies(Requirement.ANALYZER_REQ37, Requirement.ANALYZER_REQ38)
+  fn overrideDiagnostics(names: Names): hozo.common.Diagnostic[] {
+    val types = validOverrideTypes(names);
+    val shapes = validOverrideShapes(names);
+    val diagnostics: hozo.common.Diagnostic[];
+    for (val part of [types, shapes]) {
+      for (val error of part) {
+        diagnostics collect diagnostic(error);
+      }
+    }
+    return diagnostics;
+  }
+
   /** IR を組む */
   @prd.satisfies(
     Requirement.ANALYZER_REQ27,
@@ -990,17 +1059,30 @@ namespace hozo.analyzer {
   )
   fn built(names: Names): language.ir.Program;
 
+  /** 宣言の誤りの診断: 型の誤り（配線 `typeDiagnostics`）、union の誤り（配線 `unionDiagnostics`）、`override` の誤り（配線 `overrideDiagnostics`）の順 */
+  fn declDiagnostics(names: Names): hozo.common.Diagnostic[] {
+    val typed = typeDiagnostics(names);
+    val unions = unionDiagnostics(names);
+    val overrides = overrideDiagnostics(names);
+    val found: hozo.common.Diagnostic[];
+    for (val part of [typed, unions, overrides]) {
+      for (val mistake of part) {
+        found collect mistake;
+      }
+    }
+    return found;
+  }
+
   /**
-   * 見つけた誤りの診断: 構文の誤り（配線 `syntaxDiagnostics`）、名前の誤り（配線 `nameDiagnostics`）、型の誤り（配線 `typeDiagnostics`）、
-   * union の誤り（配線 `unionDiagnostics`）の順
+   * 見つけた誤りの診断: 構文の誤り（配線 `syntaxDiagnostics`）、名前の誤り（配線 `nameDiagnostics`）、宣言の誤り（配線 `declDiagnostics`）
+   * の順
    */
   fn allDiagnostics(spec: Wired, vocabulary: Wired, names: Names): hozo.common.Diagnostic[] {
     val syntax = syntaxDiagnostics(spec, vocabulary);
     val named = nameDiagnostics(names);
-    val typed = typeDiagnostics(names);
-    val unions = unionDiagnostics(names);
+    val declared = declDiagnostics(names);
     val found: hozo.common.Diagnostic[];
-    for (val part of [syntax, named, typed, unions]) {
+    for (val part of [syntax, named, declared]) {
       for (val mistake of part) {
         found collect mistake;
       }
@@ -1044,7 +1126,9 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ32,
     Requirement.ANALYZER_REQ33,
     Requirement.ANALYZER_REQ35,
-    Requirement.ANALYZER_REQ36
+    Requirement.ANALYZER_REQ36,
+    Requirement.ANALYZER_REQ37,
+    Requirement.ANALYZER_REQ38
   )
   export fn parse(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): hozo.common.Diagnostic[] {
     val spec = readFiles(files);

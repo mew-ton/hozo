@@ -554,6 +554,32 @@ impl ValidAddedFieldsCases for Cases {
     }
 }
 
+impl ValidOverrideTypesCases for Cases {
+    /// 元の型から変えられない型: その型の式の最初の字句が、TYPE_REQ14。
+    fn ok(&self) -> ValidOverrideTypesCase {
+        ValidOverrideTypesCase {
+            names: names(
+                "model B { id: string; }\nmodel D extends B { override id: int; }\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "TYPE_REQ14", PATH)), (2, "int"))),
+        }
+    }
+}
+
+impl ValidOverrideShapesCases for Cases {
+    /// 何も変えない `override`: そのフィールドの名前が、TYPE_REQ15。
+    fn ok(&self) -> ValidOverrideShapesCase {
+        ValidOverrideShapesCase {
+            names: names(
+                "model B { id: string; }\nmodel D extends B { override id; }\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "TYPE_REQ15", PATH)), (2, "id"))),
+        }
+    }
+}
+
 impl ValidUnionMembersCases for Cases {
     /// 同じ名前のアームが、前にあるアーム: その名前が、UNION_REQ1。
     fn ok(&self) -> ValidUnionMembersCase {
@@ -690,6 +716,12 @@ impl LeafCases for Cases {
     fn valid_added_fields(&self) -> &dyn ValidAddedFieldsCases {
         self
     }
+    fn valid_override_types(&self) -> &dyn ValidOverrideTypesCases {
+        self
+    }
+    fn valid_override_shapes(&self) -> &dyn ValidOverrideShapesCases {
+        self
+    }
     fn valid_union_members(&self) -> &dyn ValidUnionMembersCases {
         self
     }
@@ -751,6 +783,12 @@ impl RuleExamples for Cases {
     }
     fn type_req13(&self) -> ParseError {
         error("TYPE_REQ13")
+    }
+    fn type_req14(&self) -> ParseError {
+        error("TYPE_REQ14")
+    }
+    fn type_req15(&self) -> ParseError {
+        error("TYPE_REQ15")
     }
     fn union_req1(&self) -> ParseError {
         error("UNION_REQ1")

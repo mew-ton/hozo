@@ -1,5 +1,7 @@
 //! アームを持つ union の宣言の IR（ANALYZER_REQ34）と、メンバー・リテラルの型のアームの判定（ANALYZER_REQ35・ANALYZER_REQ36）。
 
+use std::collections::HashMap;
+
 use hozo_ir::generated::{Decl, Model, RefType, Type, Union, UnionArm, UnionVariant};
 
 use crate::ambient::hozo::analyzer::{ArmType, Tree, TypePrefix, UnionDecl};
@@ -84,6 +86,18 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
         found.push((written.order, written.namespace, Decl::Union(union)));
         let models = inline.into_iter().map(Decl::Model);
         found.extend(models.map(|model| (written.order, written.namespace, model)));
+    }
+    found
+}
+
+/// アームを持つ union の `name` から、アームの型へ。同じ名前の union は、先頭だけ。
+pub(crate) fn arm_types(names: &Names) -> HashMap<String, Vec<Type>> {
+    let mut found = HashMap::new();
+    for (_, _, decl) in built(names) {
+        if let Decl::Union(union) = decl {
+            let arms = union.arms.into_iter().map(|arm| arm.type_).collect();
+            found.entry(union.name).or_insert(arms);
+        }
     }
     found
 }
