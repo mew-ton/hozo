@@ -9372,20 +9372,20 @@ impl Requirements for Analyzer {
             "見るのは、当てた `override` だけ: 元にない名前、二度目からの `override`、受け継がない model の `override` は、見ない",
             || {
                 let got = parse_with(
-                    &[(PATH, "decorator fn tag();\nmodel U { a: string; }\nmodel D extends U { override nope: int; @tag() override a; override a: int; }\nmodel P { override a: int; }\n")],
+                    &[(PATH, "decorator fn tag();\nmodel U { a: string; }\nmodel D extends U { override nope: int; @tag() override a; override a: int; }\nmodel P { override a: int; }\nmodel S extends T { s: string; override t: int; }\nmodel T extends S { t: string; override s: int; }\n")],
                     &[],
                 );
-                assert_eq!(codes(&got), [INHERIT, INHERIT, SHAPE]);
+                assert_eq!(codes(&got), [INHERIT, INHERIT, INHERIT, INHERIT, SHAPE]);
             },
         );
         t.case(
             "元の型か、書いた型か、見たアームの型か、辿った scalar の元が、代わりを含めば、診断にしない",
             || {
                 let got = parse_with(
-                    &[(PATH, "model U { a: string; b: Nope; c: string; d: string; }\nscalar Z extends Gone;\nunion W { X: Nope2; Y: int; }\nmodel D extends U {\n  override a: Missing1[];\n  override b: int;\n  override c: Z;\n  override d: W;\n}\n")],
+                    &[(PATH, "model U { a: string; b: Nope; c: string; d: string; e: string; }\nscalar Z extends Gone;\nunion W { X: Nope2; Y: int; }\nmodel D extends U {\n  override a: Missing1[];\n  override b: int;\n  override c: Z;\n  override d: W;\n  override e: Missing2?;\n}\n")],
                     &[],
                 );
-                assert_eq!(codes(&got), [MISSING, MISSING, MISSING, MISSING]);
+                assert_eq!(codes(&got), [MISSING, MISSING, MISSING, MISSING, MISSING]);
             },
         );
         t.case(
