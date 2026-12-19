@@ -350,7 +350,7 @@ namespace hozo.analyzer {
      *   あって欠けたメンバー（`Requirement.ANALYZER_REQ8`）は、数えない。
      * - 見ない位置（未決: #734）: 効果の戻り値、効果の宛先（`effects 状態.操作` と、`effects X as A -> B` の `X`）、`classify` の
      *   対象と、値の分類のケース（`X as T`）、デコレータの宣言の引数の型（`any … on` の後ろを含む）と付け先、`scalar` の
-     *   `extends` の先に書いた、形や `[]`、`?` の付いた型の式の中の名前。
+     *   `extends` の先に書いた、形や `[]`、`?`、`on` の付いた型の式の中の名前。
      * - アームと、名前だけのメンバーが混ざった union の、名前だけのメンバーは、見ない: 混ざった union は、それ自体が誤り
      *   （`UNION_REQ1`）。
      * - 頭に誤りのある宣言（`Requirement.ANALYZER_REQ8`）を指す名前は、診断にしない。
@@ -406,6 +406,8 @@ namespace hozo.analyzer {
      * | `single<T>` | `T` を写したもの |
      *
      * - 頭に誤りのある宣言を指す名前（`Requirement.ANALYZER_REQ25`）は、`RES_REQ4` の診断がなくても、代わりに写す。
+     * - `extends` の先の、名前だけでない型の式の中の名前は、「型の式」の位置が受け付ける種類（`Requirement.ANALYZER_REQ25`）の
+     *   宣言を指さなければ、`RES_REQ4` の診断がなくても、代わりに写す。
      * - `on` の付いた型の式は、`on` の前の型の式を写す（絞り込みは、未決: #734）。
      */
     ANALYZER_REQ28;
@@ -415,13 +417,14 @@ namespace hozo.analyzer {
      *
      * | 宣言 | 誤りになる `extends` の先 |
      * |---|---|
-     * | `ambient` でない scalar | 名前だけでない型の式（リテラル、`[]`、`?`、形）、`ambient` の scalar |
+     * | `ambient` でない scalar | 名前だけでない型の式（リテラル、`[]`、`?`、形、`on` の付いたもの）、`ambient` の scalar |
      * | `ambient` の scalar | 名前だけでない型の式、核の型、`ambient` でない scalar |
      * | どちらも | 継承が循環する scalar |
      *
      * - 継承の循環は、宣言を、IR の並び（`Requirement.ANALYZER_REQ27`）の順に見て、まだ辿っていない scalar から、`extends` の先を
      *   辿って探す。辿っている途中の scalar に戻る `extends` を書いた宣言が、診断になる。循環一つにつき、診断は、一つ。
-     * - 代わり（`Requirement.ANALYZER_REQ28`）に写る `extends` の先は、診断にしない。
+     * - 名前だけを書いた `extends` の先が、代わり（`Requirement.ANALYZER_REQ28`）に写るなら、診断にしない。
+     * - `ambient` でない scalar の `extends unknown` は、この診断にしない（`TYPE_REQ20` の扱いは、未決: #734）。
      * - 誤りのある `extends` の先も、`Requirement.ANALYZER_REQ28` のとおり、IR に写る。
      */
     ANALYZER_REQ29;
