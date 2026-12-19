@@ -554,23 +554,25 @@ namespace hozo.decisions.analyzer {
      * | 誤り | IR にするとき |
      * |---|---|
      * | 構文の誤り | 誤りのある単位（要求 ANALYZER_REQ4）だけを、読み飛ばす。ほかの単位は、IR になる |
-     * | 名前が指す宣言の見つからない参照 | 参照を、代わり（決定 LANG_ADR507）に置き換える。参照を書いた要素は、IR になる |
+     * | 指す宣言が一つに決まらない参照 | 参照を、代わり（決定 LANG_ADR507）に置き換える。参照を書いた要素は、IR になる |
+     * | 構文の誤りで IR に入らなかった宣言を指す参照 | 同じく、代わりに置き換える |
      * | 型の誤り | そのまま、IR になる |
      *
      * ```hozo
-     * model Order { buyer: Custmer; }
      * model Broken { x: ; }
+     * model Order { buyer: Custmer; }
      * scalar Price extends Order;
      * ```
      *
-     * - 診断は、三つ: `Custmer` の `RES_REQ1`、`x: ;` の `SYN_REQ3`、`scalar Price extends Order` の `TYPE_REQ9`。
-     * - IR は、`Order`（`buyer` の型は `$missing:type`）、`Broken`（フィールドなし）、`Price` を持つ。
-     * - 返す診断は、構文、名前、型の順。
+     * - 診断は、三つ。返す順は、構文、名前、型: `x: ;` の `SYN_REQ3`、`Custmer` の `RES_REQ1`、`scalar Price extends Order` の
+     *   `TYPE_REQ9`。
+     * - IR は、`Broken`（フィールドなし）、`Order`（`buyer` の型は `$missing:type`）、`Price` を持つ。
+     *
+     * 本体の要素が欠けた宣言（例の `Broken`）に触れる検査が出す診断の扱いは、未決: #734。
      *
      * @adr.context IR を受け取るリンター（決定 LINT_ADR1）に、誤りのある仕様の IR を渡すかを、決める必要があった。構文として
      *   正しいかと、参照として正しいかは、別のこと: 構文の誤りは、その部分を読めないが、参照の誤りは、読めたうえで、指す先がない。
-     * @adr.consequence 構文、名前、型、リンターの診断が、一度に見える。リンターは、代わりを含む IR を読む。型の検査と、リンターの
-     *   判定は、代わりの中身を、ふつうの宣言と同じに読む。コードの出力は、error の診断があれば、しない。
+     * @adr.consequence 構文、名前、型、リンターの診断が、一度に見える。リンターは、代わりを含む IR を読む。
      * @adr.alternative 通らなかった最初の段で、仕様の全体を打ち切る（決定 ANALYZER_ADR18）: 一つの誤りで、ほかの所の診断が、
      *   すべて見えなくなる
      * @adr.alternative 名前か型の誤りがあれば、IR を組まない: リンターの診断が、名前と型の誤りを直すまで、見えない
