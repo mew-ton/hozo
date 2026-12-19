@@ -1,4 +1,4 @@
-//! IR の組み立て（ANALYZER_REQ27・ANALYZER_REQ28）と、scalar の元の判定（ANALYZER_REQ29）。
+//! IR の組み立て（ANALYZER_REQ27・ANALYZER_REQ28）と、scalar の元の判定（ANALYZER_REQ29）。model は [`crate::models`]。
 
 use std::collections::HashMap;
 
@@ -10,19 +10,21 @@ use hozo_ir::generated::{
 
 use crate::ambient::hozo::analyzer::{ScalarDecl, Tree, TypeExpr, TypePrefix};
 use crate::generated::{ParseError, Rule, Token};
-use crate::headed::{Entry, Sort};
+use crate::headed::Entry;
 use crate::literal::unquoted;
 use crate::message::error;
+use crate::models;
 use crate::names::Names;
 use crate::resolve::{bare, Lookup, Place};
 
 const VERSION: &str = "0.40";
 
 /// 指す宣言が一つに決まらない名前の代わり。`$` と `:` は識別子に書けないので、宣言の名前と重ならない。
-const MISSING_TYPE: &str = "$missing:type";
+pub(crate) const MISSING_TYPE: &str = "$missing:type";
 const MISSING_SCALAR: &str = "$missing:scalar";
+pub(crate) const MISSING_MODEL: &str = "$missing:model";
 
-fn fqn(namespace: &str, name: &str) -> String {
+pub(crate) fn fqn(namespace: &str, name: &str) -> String {
     if namespace.is_empty() {
         name.to_string()
     } else {
@@ -37,7 +39,7 @@ fn pos(at: &Position) -> Pos {
     }
 }
 
-fn span(file: &str, start: &Position, end: &Position) -> Span {
+pub(crate) fn span(file: &str, start: &Position, end: &Position) -> Span {
     Span {
         file: file.to_string(),
         start: pos(start),
@@ -45,7 +47,7 @@ fn span(file: &str, start: &Position, end: &Position) -> Span {
     }
 }
 
-fn core(name: &str) -> Option<CoreName> {
+pub(crate) fn core(name: &str) -> Option<CoreName> {
     Some(match name {
         "string" => CoreName::String,
         "boolean" => CoreName::Boolean,
@@ -80,7 +82,12 @@ fn literal(token: &Token) -> Literal {
 }
 
 /// 名前が指す、その位置で受け付ける宣言。
-fn target<'a>(names: &'a Names, name: &Token, namespace: &str, place: Place) -> Option<&'a Entry> {
+pub(crate) fn target<'a>(
+    names: &'a Names,
+    name: &Token,
+    namespace: &str,
+    place: Place,
+) -> Option<&'a Entry> {
     match names.index().lookup(name, namespace) {
         Lookup::Found(entry) if entry.sort.is_some_and(|sort| place.accepts(sort)) => Some(entry),
         _ => None,
@@ -98,7 +105,13 @@ fn array(of: Type) -> Type {
     Type::Array(Box::new(ArrayType { of }))
 }
 
-fn lowered(names: &Names, expr: &TypeExpr, namespace: &str, place: Place, missing: &str) -> Type {
+pub(crate) fn lowered(
+    names: &Names,
+    expr: &TypeExpr,
+    namespace: &str,
+    place: Place,
+    missing: &str,
+) -> Type {
     let mut found = match &expr.prefix {
         TypePrefix::Named(name) => match core(&name.text) {
             Some(name) => Type::Core(CoreType { name }),
@@ -140,17 +153,31 @@ fn base(names: &Names, expr: &TypeExpr, namespace: &str) -> Type {
     }
 }
 
-/// IR に入る scalar の宣言一つ。
-struct Written<'a> {
+/// IR に入る宣言一つ。
+pub(crate) struct Written<'a, D> {
     /// 仕様、語彙の順に、ファイルの順と宣言の並びで数えた番号。
-    order: usize,
-    file: &'a str,
-    namespace: &'a str,
-    start: &'a Position,
-    decl: &'a ScalarDecl,
+    pub(crate) order: usize,
+    pub(crate) file: &'a str,
+    pub(crate) namespace: &'a str,
+    pub(crate) start: &'a Position,
+    pub(crate) decl: &'a D,
 }
 
-fn scalar(names: &Names, written: &Written<'_>) -> Scalar {
+/// 型の式の、最初の字句。
+pub(crate) fn first_token(expr: &TypeExpr) -> &Token {
+    match &expr.prefix {
+        TypePrefix::Named(token) | TypePrefix::Literal(token) => token,
+        TypePrefix::Shaped(shaped) => &shaped.shape,
+    }
+}
+
+/// 誤りを、仕様、語彙の順に、ファイルの順と宣言の並びにする。
+pub(crate) fn ordered(mut found: Vec<(usize, ParseError)>) -> Vec<ParseError> {
+    found.sort_by_key(|(order, _)| *order);
+    found.into_iter().map(|(_, error)| error).collect()
+}
+
+fn scalar(names: &Names, written: &Written<'_, ScalarDecl>) -> Scalar {
     let Written {
         order: _,
         file,
@@ -189,33 +216,54 @@ fn namespaces(names: &Names) -> Vec<String> {
     seen
 }
 
-/// scalar の宣言（IR の並び）。
-fn scalars(names: &Names) -> Vec<Written<'_>> {
+/// `pick` が選ぶ宣言（IR の並び）。
+pub(crate) fn written<'a, D>(
+    names: &'a Names,
+    pick: fn(&'a Tree) -> Option<&'a D>,
+) -> Vec<Written<'a, D>> {
     let spaces = namespaces(names);
-    let mut found: Vec<(usize, Written<'_>)> = names
+    let mut found: Vec<(usize, Written<'a, D>)> = names
         .trees()
         .enumerate()
-        .filter_map(|(order, (file, placed))| match &placed.tree {
-            Tree::Scalar(decl) => {
-                let at = spaces.iter().position(|name| name == &placed.namespace)?;
-                let written = Written {
-                    order,
-                    file,
-                    namespace: placed.namespace.as_str(),
-                    start: &placed.start,
-                    decl,
-                };
-                Some((at, written))
-            }
-            _ => None,
+        .filter_map(|(order, (file, placed))| {
+            let decl = pick(&placed.tree)?;
+            let at = spaces.iter().position(|name| name == &placed.namespace)?;
+            let written = Written {
+                order,
+                file,
+                namespace: placed.namespace.as_str(),
+                start: &placed.start,
+                decl,
+            };
+            Some((at, written))
         })
         .collect();
     found.sort_by_key(|(at, _)| *at);
     found.into_iter().map(|(_, written)| written).collect()
 }
 
+fn scalar_of(tree: &Tree) -> Option<&ScalarDecl> {
+    match tree {
+        Tree::Scalar(decl) => Some(decl),
+        _ => None,
+    }
+}
+
+pub(crate) fn scalars(names: &Names) -> Vec<Written<'_, ScalarDecl>> {
+    written(names, scalar_of)
+}
+
 /// ANALYZER_REQ27・ANALYZER_REQ28
 pub(crate) fn built(names: &Names) -> Program {
+    let mut decls: Vec<(usize, &str, Decl)> = scalars(names)
+        .iter()
+        .map(|written| {
+            let decl = Decl::Scalar(scalar(names, written));
+            (written.order, written.namespace, decl)
+        })
+        .collect();
+    decls.extend(models::built(names));
+    decls.sort_by_key(|(order, ..)| *order);
     let mut spaces: Vec<Namespace> = namespaces(names)
         .into_iter()
         .map(|name| Namespace {
@@ -224,12 +272,9 @@ pub(crate) fn built(names: &Names) -> Program {
             decls: Vec::new(),
         })
         .collect();
-    for written in scalars(names) {
-        let owner = spaces
-            .iter_mut()
-            .find(|space| space.name == written.namespace);
-        if let Some(space) = owner {
-            space.decls.push(Decl::Scalar(scalar(names, &written)));
+    for (_, namespace, decl) in decls {
+        if let Some(space) = spaces.iter_mut().find(|space| space.name == namespace) {
+            space.decls.push(decl);
         }
     }
     Program {
@@ -238,6 +283,51 @@ pub(crate) fn built(names: &Names) -> Program {
         binds: Vec::new(),
         projects: Vec::new(),
         vocabulary_owners: Vec::new(),
+    }
+}
+
+/// scalar の宣言と、名前だけの元が指す scalar の宣言。
+pub(crate) struct Scalars<'a> {
+    pub(crate) decls: Vec<Written<'a, ScalarDecl>>,
+    /// 同じ名前の宣言は、先頭だけが、名前の指す先。
+    first: HashMap<String, usize>,
+    pub(crate) parents: Vec<Option<usize>>,
+}
+
+impl<'a> Scalars<'a> {
+    pub(crate) fn new(names: &'a Names) -> Scalars<'a> {
+        let decls = scalars(names);
+        let mut first: HashMap<String, usize> = HashMap::new();
+        for (at, written) in decls.iter().enumerate() {
+            first
+                .entry(fqn(written.namespace, &written.decl.name.text))
+                .or_insert(at);
+        }
+        let parents = decls
+            .iter()
+            .map(|written| {
+                let expr = written.decl.base.as_ref().filter(|expr| bare(expr))?;
+                let entry = target(
+                    names,
+                    first_token(expr),
+                    written.namespace,
+                    Place::ScalarBase,
+                )?;
+                first.get(&fqn(&entry.namespace, &entry.name.text)).copied()
+            })
+            .collect();
+        Scalars {
+            decls,
+            first,
+            parents,
+        }
+    }
+
+    /// 宣言の表の scalar が指す、宣言の番号。
+    pub(crate) fn at(&self, entry: &Entry) -> Option<usize> {
+        self.first
+            .get(&fqn(&entry.namespace, &entry.name.text))
+            .copied()
     }
 }
 
@@ -250,27 +340,7 @@ enum Walk {
 
 /// ANALYZER_REQ29
 pub(crate) fn valid_scalar_bases(names: &Names) -> Vec<ParseError> {
-    let decls = scalars(names);
-    // 同じ名前の宣言は、先頭だけが、名前の指す先
-    let mut first: HashMap<String, usize> = HashMap::new();
-    for (at, written) in decls.iter().enumerate() {
-        first
-            .entry(fqn(written.namespace, &written.decl.name.text))
-            .or_insert(at);
-    }
-    // 名前だけの元が指す scalar の宣言
-    let parents: Vec<Option<usize>> = decls
-        .iter()
-        .map(|written| {
-            let expr = written.decl.base.as_ref().filter(|expr| bare(expr))?;
-            let TypePrefix::Named(name) = &expr.prefix else {
-                return None;
-            };
-            let entry = target(names, name, written.namespace, Place::ScalarBase)?;
-            (entry.sort == Some(Sort::Scalar))
-                .then(|| first.get(&fqn(&entry.namespace, &entry.name.text)).copied())?
-        })
-        .collect();
+    let Scalars { decls, parents, .. } = Scalars::new(names);
 
     let mut state = vec![Walk::Unseen; decls.len()];
     let mut cyclic = vec![false; decls.len()];
@@ -291,7 +361,7 @@ pub(crate) fn valid_scalar_bases(names: &Names) -> Vec<ParseError> {
         }
     }
 
-    let mut found: Vec<(usize, ParseError)> = decls
+    let found: Vec<(usize, ParseError)> = decls
         .iter()
         .enumerate()
         .filter_map(|(at, written)| {
@@ -308,10 +378,7 @@ pub(crate) fn valid_scalar_bases(names: &Names) -> Vec<ParseError> {
                         .is_some_and(|parent| decls[parent].decl.ambient.is_some() != ambient),
                 }
             };
-            let at_token = match &expr.prefix {
-                TypePrefix::Named(token) | TypePrefix::Literal(token) => token,
-                TypePrefix::Shaped(shaped) => &shaped.shape,
-            };
+            let at_token = first_token(expr);
             wrong.then(|| {
                 let name = &decl.name.text;
                 let message = if cyclic[at] {
@@ -328,6 +395,5 @@ pub(crate) fn valid_scalar_bases(names: &Names) -> Vec<ParseError> {
             })
         })
         .collect();
-    found.sort_by_key(|(order, _)| *order);
-    found.into_iter().map(|(_, error)| error).collect()
+    ordered(found)
 }

@@ -1,0 +1,420 @@
+//! model の宣言の IR（ANALYZER_REQ30）と、継承・インデックスのキー・足したフィールドの判定（ANALYZER_REQ31〜ANALYZER_REQ33）。
+
+use std::collections::HashMap;
+
+use hozo_ir::generated::{Decl, Field, Model, ModelExtends, ModelIndex};
+
+use crate::ambient::hozo::analyzer::{
+    ArmType, Field as FieldTree, Index, Member, ModelDecl, Override, Tree, TypeExpr, TypeOrKeyword,
+};
+use crate::built::{
+    core, first_token, fqn, lowered, ordered, span, target, written, Scalars, Written,
+    MISSING_MODEL, MISSING_TYPE,
+};
+use crate::generated::{ParseError, Rule, Token};
+use crate::headed::Sort;
+use crate::message::error;
+use crate::names::Names;
+use crate::resolve::{bare, Place};
+
+fn model_of(tree: &Tree) -> Option<&ModelDecl> {
+    match tree {
+        Tree::Model(decl) => Some(decl),
+        _ => None,
+    }
+}
+
+/// `extends` の先。
+#[derive(Clone, Copy, PartialEq)]
+enum Base {
+    /// `extends` を書いていない。
+    Unwritten,
+    /// 代わりに写る。
+    Missing,
+    Model(usize),
+}
+
+fn fields(decl: &ModelDecl) -> impl Iterator<Item = &FieldTree> {
+    decl.members.iter().filter_map(|member| match member {
+        Member::Field(field) => Some(field),
+        _ => None,
+    })
+}
+
+fn overrides(members: &[Member]) -> impl Iterator<Item = &Override> {
+    members.iter().filter_map(|member| match member {
+        Member::Override(overridden) => Some(overridden),
+        _ => None,
+    })
+}
+
+fn index(decl: &ModelDecl) -> Option<&Index> {
+    decl.members.iter().find_map(|member| match member {
+        Member::Index(index) => Some(index),
+        _ => None,
+    })
+}
+
+/// 展開したフィールドの並びと、当てた `override` の名前。
+#[derive(Clone, Default)]
+struct Expanded {
+    fields: Vec<Field>,
+    removed: Vec<String>,
+    overridden: Vec<String>,
+}
+
+struct Models<'a> {
+    names: &'a Names,
+    decls: Vec<Written<'a, ModelDecl>>,
+    bases: Vec<Base>,
+    /// 継承が循環する model か。
+    cyclic: Vec<bool>,
+    expanded: Vec<Expanded>,
+}
+
+impl<'a> Models<'a> {
+    fn new(names: &'a Names) -> Models<'a> {
+        let decls = written(names, model_of);
+        // 同じ名前の宣言は、先頭だけが、名前の指す先
+        let mut first: HashMap<String, usize> = HashMap::new();
+        for (at, written) in decls.iter().enumerate() {
+            first
+                .entry(fqn(written.namespace, &written.decl.name.text))
+                .or_insert(at);
+        }
+        let bases: Vec<Base> = decls
+            .iter()
+            .map(|written| {
+                let Some(name) = &written.decl.base else {
+                    return Base::Unwritten;
+                };
+                target(names, name, written.namespace, Place::ModelBase)
+                    .and_then(|entry| first.get(&fqn(&entry.namespace, &entry.name.text)))
+                    .map_or(Base::Missing, |at| Base::Model(*at))
+            })
+            .collect();
+        let cyclic = (0..decls.len())
+            .map(|start| {
+                let mut at = start;
+                // 輪の長さは宣言の数を超えない
+                for _ in 0..decls.len() {
+                    match bases[at] {
+                        Base::Model(next) if next == start => return true,
+                        Base::Model(next) => at = next,
+                        _ => return false,
+                    }
+                }
+                false
+            })
+            .collect();
+        let mut models = Models {
+            names,
+            decls,
+            bases,
+            cyclic,
+            expanded: Vec::new(),
+        };
+        let mut done: Vec<Option<Expanded>> = vec![None; models.decls.len()];
+        for at in 0..models.decls.len() {
+            models.expand(at, &mut done);
+        }
+        models.expanded = done.into_iter().map(Option::unwrap_or_default).collect();
+        models
+    }
+
+    /// フィールドを受け継ぐ元の model。
+    fn inherited(&self, at: usize) -> Option<usize> {
+        match self.bases[at] {
+            Base::Model(base) if !self.cyclic[at] && index(self.decls[base].decl).is_none() => {
+                Some(base)
+            }
+            _ => None,
+        }
+    }
+
+    fn typed(&self, at: usize, expr: &TypeExpr) -> hozo_ir::generated::Type {
+        let namespace = self.decls[at].namespace;
+        lowered(self.names, expr, namespace, Place::Type, MISSING_TYPE)
+    }
+
+    fn field(&self, at: usize, field: &FieldTree) -> Field {
+        let start = match field.modifiers.decorators.first() {
+            Some(decorator) => &decorator.range.start,
+            None => &field.name.range.start,
+        };
+        Field {
+            name: field.name.text.clone(),
+            description: None,
+            type_: self.typed(at, &field.type_),
+            decorators: Vec::new(),
+            span: span(self.decls[at].file, start, &field.range.end),
+        }
+    }
+
+    fn expand(&self, at: usize, done: &mut Vec<Option<Expanded>>) {
+        if done[at].is_some() {
+            return;
+        }
+        let decl = self.decls[at].decl;
+        let own = fields(decl).map(|field| self.field(at, field));
+        let Some(base) = self.inherited(at) else {
+            done[at] = Some(Expanded {
+                fields: own.collect(),
+                ..Expanded::default()
+            });
+            return;
+        };
+        self.expand(base, done);
+        let inherited = done[base].clone().unwrap_or_default().fields;
+        let mut found = Expanded {
+            fields: inherited.clone(),
+            ..Expanded::default()
+        };
+        for overridden in overrides(&decl.members) {
+            let name = &overridden.name.text;
+            if found.removed.contains(name) || found.overridden.contains(name) {
+                continue;
+            }
+            let Some(target) = found.fields.iter().position(|field| &field.name == name) else {
+                continue;
+            };
+            let start = match overridden.modifiers.decorators.first() {
+                Some(decorator) => &decorator.range.start,
+                None => &overridden.keyword.range.start,
+            };
+            match &overridden.type_ {
+                Some(TypeOrKeyword::Keyword(_)) => {
+                    found.fields.remove(target);
+                    found.removed.push(name.clone());
+                }
+                written => {
+                    let field = &mut found.fields[target];
+                    field.span = span(self.decls[at].file, start, &overridden.range.end);
+                    if let Some(TypeOrKeyword::Typed(expr)) = written {
+                        field.type_ = self.typed(at, expr);
+                    }
+                    found.overridden.push(name.clone());
+                }
+            }
+        }
+        let added = own.filter(|field| !inherited.iter().any(|base| base.name == field.name));
+        found.fields.extend(added);
+        done[at] = Some(found);
+    }
+
+    fn model(&self, at: usize) -> Model {
+        let Written {
+            file,
+            namespace,
+            start,
+            decl,
+            ..
+        } = &self.decls[at];
+        let expanded = &self.expanded[at];
+        let index = index(decl).map(|index| ModelIndex {
+            name: index.name.text.clone(),
+            key: self.typed(at, &index.key),
+            value: self.typed(at, &index.value),
+            span: span(file, &index.range.start, &index.range.end),
+        });
+        let extends = decl.base.as_ref().map(|_| ModelExtends {
+            base: match self.bases[at] {
+                Base::Model(base) => {
+                    let base = &self.decls[base];
+                    fqn(base.namespace, &base.decl.name.text)
+                }
+                _ => MISSING_MODEL.to_string(),
+            },
+            removed: expanded.removed.clone(),
+            overridden: expanded.overridden.clone(),
+        });
+        Model {
+            name: fqn(namespace, &decl.name.text),
+            description: None,
+            decorators: Vec::new(),
+            span: span(file, start, &decl.range.end),
+            project: None,
+            exported: decl.modifiers.exported.is_some(),
+            fields: expanded.fields.clone(),
+            index,
+            extends,
+            synthesized_from: None,
+        }
+    }
+}
+
+/// model の宣言の IR と、宣言の並びの番号、名前空間。
+pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
+    let models = Models::new(names);
+    (0..models.decls.len())
+        .map(|at| {
+            let written = &models.decls[at];
+            (
+                written.order,
+                written.namespace,
+                Decl::Model(models.model(at)),
+            )
+        })
+        .collect()
+}
+
+fn type_req10(file: &str, at: &Token, message: String) -> ParseError {
+    error(Rule::TypeReq10, file, at.clone(), message)
+}
+
+/// ANALYZER_REQ31
+pub(crate) fn valid_model_bases(names: &Names) -> Vec<ParseError> {
+    let models = Models::new(names);
+    let mut found: Vec<(usize, ParseError)> = Vec::new();
+    for (at, written) in models.decls.iter().enumerate() {
+        let decl = written.decl;
+        let name = &decl.name.text;
+        let broken = match (&decl.base, models.bases[at]) {
+            (Some(base), Base::Model(_)) if models.cyclic[at] => {
+                Some((base, format!("model {name} の extends が、循環している")))
+            }
+            (Some(base), Base::Model(target)) if index(models.decls[target].decl).is_some() => {
+                Some((
+                    base,
+                    format!(
+                        "model {name} の extends の先は、インデックスの model で、継承できない"
+                    ),
+                ))
+            }
+            _ => None,
+        };
+        if let Some((base, message)) = broken {
+            found.push((written.order, type_req10(written.file, base, message)));
+            continue;
+        }
+        let known: Option<Vec<&str>> = match models.bases[at] {
+            Base::Unwritten => Some(Vec::new()),
+            Base::Missing => None,
+            Base::Model(base) => Some(
+                models.expanded[base]
+                    .fields
+                    .iter()
+                    .map(|field| field.name.as_str())
+                    .collect(),
+            ),
+        };
+        let Some(known) = known else {
+            continue;
+        };
+        for overridden in overrides(&decl.members) {
+            let field = &overridden.name;
+            if !known.contains(&field.text.as_str()) {
+                let message = format!(
+                    "model {name} の元の model に、フィールド {} がないので、override できない",
+                    field.text
+                );
+                found.push((written.order, type_req10(written.file, field, message)));
+            }
+        }
+    }
+    // union のアームに、その場で書いた model は、元を持たない
+    for (order, (file, placed)) in names.trees().enumerate() {
+        let Tree::Union(union) = &placed.tree else {
+            continue;
+        };
+        for member in &union.members {
+            let Some(ArmType::Inline(members)) = &member.type_ else {
+                continue;
+            };
+            for overridden in overrides(members) {
+                let message = format!(
+                    "その場で書いた model {}.{} には、元の model がないので、override できない",
+                    union.name.text, member.name.text
+                );
+                found.push((order, type_req10(file, &overridden.name, message)));
+            }
+        }
+    }
+    ordered(found)
+}
+
+/// キーの型が、`string` か、元を辿ると `string` に着く scalar か。代わりに写る名前に着けば `None`。
+fn keyed_by_string(
+    names: &Names,
+    scalars: &Scalars<'_>,
+    key: &TypeExpr,
+    namespace: &str,
+) -> Option<bool> {
+    if !bare(key) {
+        return Some(false);
+    }
+    let name = first_token(key);
+    if let Some(core) = core(&name.text) {
+        return Some(core == hozo_ir::generated::CoreName::String);
+    }
+    let entry = target(names, name, namespace, Place::Type)?;
+    if entry.sort != Some(Sort::Scalar) {
+        return Some(false);
+    }
+    let mut at = scalars.at(entry)?;
+    // 輪の長さは宣言の数を超えない
+    for _ in 0..scalars.decls.len() {
+        let written = &scalars.decls[at];
+        let decl = written.decl;
+        let base = match &decl.base {
+            Some(base) if decl.ambient.is_none() && bare(base) => base,
+            _ => return Some(false),
+        };
+        let name = first_token(base);
+        if let Some(core) = core(&name.text) {
+            return Some(core == hozo_ir::generated::CoreName::String);
+        }
+        target(names, name, written.namespace, Place::ScalarBase)?;
+        at = scalars.parents[at]?;
+    }
+    Some(false)
+}
+
+/// ANALYZER_REQ32
+pub(crate) fn valid_index_keys(names: &Names) -> Vec<ParseError> {
+    let scalars = Scalars::new(names);
+    let found = written(names, model_of)
+        .iter()
+        .filter_map(|written| {
+            let key = &index(written.decl)?.key;
+            if keyed_by_string(names, &scalars, key, written.namespace)? {
+                return None;
+            }
+            let message = format!(
+                "model {} のインデックスのキーの型は、string か、元が string の scalar だけ",
+                written.decl.name.text
+            );
+            let found = error(
+                Rule::TypeReq11,
+                written.file,
+                first_token(key).clone(),
+                message,
+            );
+            Some((written.order, found))
+        })
+        .collect();
+    ordered(found)
+}
+
+/// ANALYZER_REQ33
+pub(crate) fn valid_added_fields(names: &Names) -> Vec<ParseError> {
+    let models = Models::new(names);
+    let mut found = Vec::new();
+    for (at, written) in models.decls.iter().enumerate() {
+        let Some(base) = models.inherited(at) else {
+            continue;
+        };
+        let inherited = &models.expanded[base].fields;
+        for field in fields(written.decl) {
+            if inherited.iter().any(|known| known.name == field.name.text) {
+                let message = format!(
+                    "フィールド {} は、元の model にある。元のフィールドを変えるには、override を書く",
+                    field.name.text
+                );
+                let found_error = error(Rule::TypeReq13, written.file, field.name.clone(), message);
+                found.push((written.order, found_error));
+            }
+        }
+    }
+    ordered(found)
+}

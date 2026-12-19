@@ -26,6 +26,7 @@ mod headed;
 mod lexeme;
 mod literal;
 mod message;
+mod models;
 mod names;
 mod ranges;
 mod resolve;
@@ -142,6 +143,18 @@ impl generated::Leaves for Analyzer {
         Ok(built::valid_scalar_bases(names))
     }
 
+    fn valid_model_bases(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(models::valid_model_bases(names))
+    }
+
+    fn valid_index_keys(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(models::valid_index_keys(names))
+    }
+
+    fn valid_added_fields(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(models::valid_added_fields(names))
+    }
+
     fn built(&self, names: &Names) -> Result<Program, Error> {
         Ok(built::built(names))
     }
@@ -188,6 +201,15 @@ impl generated::RuleCases for Analyzer {
     }
     fn type_req9(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq9)
+    }
+    fn type_req10(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::TypeReq10)
+    }
+    fn type_req11(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::TypeReq11)
+    }
+    fn type_req13(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::TypeReq13)
     }
 }
 
