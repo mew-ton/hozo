@@ -510,14 +510,14 @@ pub trait Requirements {
     ///   `Requirement.ANALYZER_REQ37` の診断の後ろ。一つの model の中は、`override` を書いた順。
     /// 指している設計: hozo.analyzer.validOverrideShapes、hozo.analyzer.overrideDiagnostics、hozo.analyzer.parse
     fn analyzer_req38(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req39 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ39: 値を、有限に作れない model と、アームを持つ union のうち、作れない宣言だけを辿って、自分に戻るものは、輪ごとに、診断にする:
-    /// 重さは error、コードは `TYPE_REQ18`、位置は、輪の宣言のうち、`Requirement.ANALYZER_REQ29` の診断の並びで、先頭に来るものの名前。
+    /// analyzer_req39 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ39: 値を、有限に作れない model と、アームを持つ union の循環は、循環ごとに、診断にする: 重さは error、コードは `TYPE_REQ18`、
+    /// 位置は、循環の宣言のうち、宣言の順で、先頭に来るものの名前。
     ///
-    /// 値を、有限に作れる宣言は、次の表を、当たるものがなくなるまで、繰り返し当てて決める。残った model と union が、作れない宣言。
+    /// 値を、有限に作れる宣言は、二つの表を、当たるものがなくなるまで、繰り返し当てて決める。残った model と union が、作れない宣言。
     ///
     /// | 宣言（IR） | 作れる条件 |
     /// |---|---|
-    /// | model（`Requirement.ANALYZER_REQ30`。その場で書いた model は、`Requirement.ANALYZER_REQ34`） | `fields` のどの型も、作れる |
+    /// | model（`Requirement.ANALYZER_REQ30`。その場で書いた model は、`Requirement.ANALYZER_REQ34`） | `fields` のどの型も、作れる。`fields` が空の model（インデックスを書いた model を含む）は、作れる |
     /// | union（`Requirement.ANALYZER_REQ34`） | `arms` のどれかの型が、作れる |
     ///
     /// | 型（`Requirement.ANALYZER_REQ28`） | 作れる条件 |
@@ -526,11 +526,15 @@ pub trait Requirements {
     /// | scalar を指す `RefType`、代わり（`language.IRSpec.Missing`） | いつも |
     /// | model か union を指す `RefType` | 指す宣言が、作れる |
     ///
-    /// - 辿る先は、作れない model の、`fields` の型が指す、作れない宣言と、作れない union の、`arms` の型が指す宣言。輪は、
-    ///   辿って互いに着く宣言の集まり。輪に入らず、輪の宣言を持つだけの宣言は、診断にしない。
-    /// - 同じ名前の宣言が、いくつもあれば、名前の指す宣言は、先頭に書いたもの。先頭でない宣言は、見ない。
-    /// - 見るのは、仕様のファイルと、語彙のファイルの宣言。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
-    ///   `Requirement.ANALYZER_REQ38` の診断の後ろ。
+    /// - 循環は、作れない宣言から、その `fields` か `arms` の型が指す、作れない宣言を辿って、互いに着く宣言の集まり。
+    /// - 循環に入らず、循環の宣言を持つだけの宣言は、診断にしない。
+    /// - 同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。
+    /// - その場で書いた model を指すのは、それを書いたアームだけ。IR の `name` が、その model と同じ宣言があっても、そのアームが
+    ///   指すのは、その場で書いた model で、ほかの型が指すのは、その宣言。
+    /// - 宣言の順は、仕様のファイル、語彙のファイルの順（どちらも、渡した順）で、その中は、op `trees`
+    ///   （`Requirement.ANALYZER_REQ8`）と同じ順: ファイルの直下の宣言が、名前空間の中の宣言より、先。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの宣言。
+    /// - 診断の並びは、循環の先頭の宣言の順で、`Requirement.ANALYZER_REQ38` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validFiniteDecls、hozo.analyzer.finitenessDiagnostics、hozo.analyzer.parse
     fn analyzer_req39(&self, t: &mut hozo_runtime::testing::Suite);
 }

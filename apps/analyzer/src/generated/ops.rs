@@ -197,7 +197,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validOverrideShapes"))
     }
 
-    /// valid_finite_decls は値を、有限に作れない宣言の輪を探す
+    /// valid_finite_decls は値を、有限に作れない宣言の循環を探す
     fn valid_finite_decls(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validFiniteDecls"))
     }
@@ -400,7 +400,7 @@ impl Impl {
         self.leaves.valid_override_shapes(names)
     }
 
-    /// valid_finite_decls は値を、有限に作れない宣言の輪を探す
+    /// valid_finite_decls は値を、有限に作れない宣言の循環を探す
     pub(crate) fn valid_finite_decls(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_finite_decls(names)
     }
