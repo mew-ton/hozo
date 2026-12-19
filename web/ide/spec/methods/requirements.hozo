@@ -1,6 +1,6 @@
-// 要求の一覧・トレーサビリティのユースケース（決定 WEBIDE_ADR5）。
+// 要求の一覧・トレーサビリティのユースケース（分割は決定 WEBIDE_ADR5、AI の口は決定 WEBIDE_ADR8）。
 
-/** 記述の場（要求の一覧） */
+/** 記述の場（要求の一覧の編集、検索・参照、MCP 経由の起案） */
 namespace hozo.ide.authoring.requirements {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
   export ambient scalar Requirement;
@@ -11,8 +11,7 @@ namespace hozo.ide.authoring.requirements {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
   export ambient scalar Category;
 
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar DesignSummary;
+  // ---- UI 上の編集操作（Designer） ----
 
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn addRequirement(list: RequirementList, text: string): Requirement;
@@ -44,38 +43,63 @@ namespace hozo.ide.authoring.requirements {
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn moveToCategory(requirement: Requirement, category: Category);
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  // ---- 検索・一覧・関連へのジャンプ（UI の人 ＋ MCP 経由の AI） ----
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn listRequirements(list: RequirementList): Requirement[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn listCategories(list: RequirementList): Category[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn searchRequirements(list: RequirementList, query: string): Requirement[];
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn toDesign(requirement: Requirement): hozo.ide.authoring.DesignElement[];
 
+  /** 設計要素から関連する要求を引く */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn requirementsForDesign(element: hozo.ide.authoring.DesignElement): Requirement[];
+
+  /** 設計図から関連する要求へジャンプする（UI 操作） */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn toRequirement(diagram: hozo.ide.authoring.DesignDiagram): Requirement[];
 
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  export fn summarizeDesign(requirement: Requirement): DesignSummary;
-
-  /** 言葉が違っても、意味で探す */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  export fn askRequirements(list: RequirementList, question: string): Requirement[];
+  // ---- MCP 経由の仕様変更起案（Assistant → Proposal） ----
 
   @prd.usecase.of(hozo.ide.Actor.Assistant)
-  export fn findSimilar(requirement: Requirement): Requirement[];
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeAddRequirement(list: RequirementList, text: string, description: string?, category: Category?): hozo.ide.authoring.drafting.Proposal;
 
   @prd.usecase.of(hozo.ide.Actor.Assistant)
-  export fn findConflicts(list: RequirementList): Requirement[][];
-
-  /** あいまいな言葉、確かめられない言い方を指摘する */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  export fn reviewWording(requirement: Requirement): hozo.ide.review.Finding[];
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeEditRequirement(requirement: Requirement, text: string?, description: string?): hozo.ide.authoring.drafting.Proposal;
 
   @prd.usecase.of(hozo.ide.Actor.Assistant)
-  export fn suggestCategory(requirement: Requirement): Category[];
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeRetireRequirement(requirement: Requirement, replacedBy: Requirement[]): hozo.ide.authoring.drafting.Proposal;
 
-  /** 要求を満たしそうな設計の要素の候補 */
   @prd.usecase.of(hozo.ide.Actor.Assistant)
-  export fn suggestLinks(requirement: Requirement): hozo.ide.authoring.DesignElement[];
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeLinkToRequirement(requirement: Requirement, element: hozo.ide.authoring.DesignElement): hozo.ide.authoring.drafting.Proposal;
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeUnlinkFromRequirement(requirement: Requirement, element: hozo.ide.authoring.DesignElement): hozo.ide.authoring.drafting.Proposal;
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeAddCategory(list: RequirementList, name: string, description: string?): hozo.ide.authoring.drafting.Proposal;
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeMoveToCategory(requirement: Requirement, category: Category): hozo.ide.authoring.drafting.Proposal;
 }
 
 /** レビューの場（要求のトレーサビリティ・テスト状況） */
@@ -88,12 +112,15 @@ namespace hozo.ide.review.requirements {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
   export ambient scalar RequirementTestStatus;
 
-  @prd.usecase.of(hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn trace(scope: hozo.ide.review.Scope): Traceability;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn findUnreferenced(scope: hozo.ide.review.Scope): hozo.ide.authoring.requirements.Requirement[];
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn testStatus(scope: hozo.ide.review.Scope): RequirementTestStatus;
 }

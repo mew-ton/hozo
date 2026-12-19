@@ -1,0 +1,183 @@
+// ユースケース図のユースケース（範囲は決定 WEBIDE_ADR6、ボード配置は決定 WEBIDE_ADR2、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// 担い手（`Actor`）との紐づけ操作は `actors.hozo` が担う。
+
+/** 記述の場（ユースケース図のボード配置。UI 上の図形配置操作） */
+namespace hozo.ide.authoring.usecase.board {
+  /** ユースケース（操作の op）をボードに置く。初めは配線のない葉 op として置ける */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn addUsecase(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.usecase.Usecase;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn moveUsecase(
+    usecase: hozo.ide.authoring.usecase.Usecase,
+    destination: hozo.ide.authoring.board.Board
+  );
+
+  /** どのボードにも属さない操作の op を、ユースケースとしてボードに描く */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn drawFromDesign(
+    board: hozo.ide.authoring.board.Board,
+    element: hozo.ide.authoring.DesignElement
+  ): hozo.ide.authoring.usecase.Usecase;
+
+  /** システム境界（`namespace` と 1 対 1 の枠）をボードに置く */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn addBoundary(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.usecase.Boundary;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn moveBoundary(
+    boundary: hozo.ide.authoring.usecase.Boundary,
+    destination: hozo.ide.authoring.board.Board
+  );
+}
+
+/** 記述の場（ユースケース・システム境界の編集、検索・参照、MCP 経由の起案） */
+namespace hozo.ide.authoring.usecase {
+  /** 担い手の、一つの操作の op（`@prd.usecase.of` が付く op） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6)
+  export ambient scalar Usecase;
+
+  /** ユースケース図上のシステム境界（Hozo の `namespace` と 1 対 1 に対応） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6)
+  export ambient scalar Boundary;
+
+  // ---- UI 上の編集操作（Designer） ----
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn renameUsecase(usecase: Usecase, name: string): Usecase;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn editUsecaseDescription(usecase: Usecase, description: string): Usecase;
+
+  /** 作図の情報は消える。図が表していた設計（op）も消すかは、選ぶ */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn removeUsecase(usecase: Usecase, withDesign: boolean);
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn renameBoundary(boundary: Boundary, name: string): Boundary;
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn editBoundaryDescription(boundary: Boundary, description: string): Boundary;
+
+  /** 作図の情報は消える。境界が表していた名前空間の設計も消すかは、選ぶ */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn removeBoundary(boundary: Boundary, withDesign: boolean);
+
+  /** ユースケースを境界（`namespace`）の中へ入れる、または別の境界へ移す */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn assignToBoundary(usecase: Usecase, boundary: Boundary);
+
+  /** ユースケースを境界の外（未所属）へ移す */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn unassignFromBoundary(usecase: Usecase);
+
+  // ---- 検索・一覧・関連へのジャンプ（UI の人 ＋ MCP 経由の AI） ----
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn listUsecases(scope: hozo.ide.review.Scope): Usecase[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn listBoundaries(scope: hozo.ide.review.Scope): Boundary[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn searchUsecases(scope: hozo.ide.review.Scope, query: string): Usecase[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn usecasesInBoundary(boundary: Boundary): Usecase[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn toBoundary(usecase: Usecase): Boundary?;
+
+  /** ユースケースに紐づく設計要素へジャンプ・参照する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn toDesign(usecase: Usecase): hozo.ide.authoring.DesignElement[];
+
+  /** 設計図から関連するユースケースへジャンプする（UI 操作） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn toUsecases(diagram: hozo.ide.authoring.DesignDiagram): Usecase[];
+
+  // ---- MCP 経由の仕様変更起案（Assistant → Proposal） ----
+
+  /** ユースケース追加の案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeAddUsecase(name: string, description: string, boundary: Boundary?): hozo.ide.authoring.drafting.Proposal;
+
+  /** ユースケースの改名・説明変更の案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeEditUsecase(usecase: Usecase, name: string?, description: string?): hozo.ide.authoring.drafting.Proposal;
+
+  /** ユースケースの所属境界を変える案を作る（`none` は境界外への移動） */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeMoveUsecaseBoundary(usecase: Usecase, boundary: Boundary?): hozo.ide.authoring.drafting.Proposal;
+
+  /** ユースケース削除の案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeRemoveUsecase(usecase: Usecase): hozo.ide.authoring.drafting.Proposal;
+
+  /** システム境界（`namespace`）追加の案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeAddBoundary(name: string, description: string): hozo.ide.authoring.drafting.Proposal;
+
+  /** システム境界の改名・説明変更の案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeEditBoundary(boundary: Boundary, name: string?, description: string?): hozo.ide.authoring.drafting.Proposal;
+
+  /** システム境界削除の案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeRemoveBoundary(boundary: Boundary): hozo.ide.authoring.drafting.Proposal;
+}
+
+/** レビューの場（ユースケースの全体像・境界/配線/フロー/要求の抜け漏れ検出） */
+namespace hozo.ide.review.usecase {
+  /** スコープ内のアクター・システム境界・ユースケースの対応を一覧図として見る */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn overview(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
+
+  /** どのシステム境界（`namespace`）にも属していないユースケースを探す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn findWithoutBoundary(scope: hozo.ide.review.Scope): hozo.ide.authoring.usecase.Usecase[];
+
+  /** まだ配線・中身につながっていないユースケース（葉のままの op）を探す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn findUnwired(scope: hozo.ide.review.Scope): hozo.ide.authoring.usecase.Usecase[];
+
+  /** どの業務フローにも現れないユースケースを探す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn findWithoutFlow(scope: hozo.ide.review.Scope): hozo.ide.authoring.usecase.Usecase[];
+
+  /** どの要求（`@prd.satisfies`）とも結ばれていないユースケースを探す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn findWithoutRequirement(scope: hozo.ide.review.Scope): hozo.ide.authoring.usecase.Usecase[];
+}
