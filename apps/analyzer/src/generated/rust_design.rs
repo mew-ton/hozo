@@ -330,7 +330,7 @@ pub trait Requirements {
     /// - `on` の付いた型の式は、`on` の前の型の式を写す（絞り込みは、未決: #734）。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req28(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req29 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ29: scalar の `extends` の先が、次のどれかなら、診断にする: 重さは error、コードは `TYPE_REQ9`、位置は、`extends` の先の型の式。
+    /// analyzer_req29 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ29: scalar の `extends` の先が、次のどれかなら、診断にする: 重さは error、コードは `TYPE_REQ9`、位置は、`extends` の先の型の式の、最初の字句。
     ///
     /// | 宣言 | 誤りになる `extends` の先 |
     /// |---|---|

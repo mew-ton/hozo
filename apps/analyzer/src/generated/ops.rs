@@ -157,7 +157,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.resolved"))
     }
 
-    /// valid_scalar_bases は scalar の `extends` の先の誤りを探す。位置は、`extends` の先の型の式
+    /// valid_scalar_bases は scalar の `extends` の先の誤りを探す。位置は、`extends` の先の型の式の、最初の字句
     fn valid_scalar_bases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validScalarBases"))
     }
@@ -320,7 +320,7 @@ impl Impl {
         self.leaves.resolved(names)
     }
 
-    /// valid_scalar_bases は scalar の `extends` の先の誤りを探す。位置は、`extends` の先の型の式
+    /// valid_scalar_bases は scalar の `extends` の先の誤りを探す。位置は、`extends` の先の型の式の、最初の字句
     pub(crate) fn valid_scalar_bases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_scalar_bases(names)
     }
