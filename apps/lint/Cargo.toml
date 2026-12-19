@@ -1,0 +1,13 @@
+# Rust 版 hozoc のリンターのクレート
+[package]
+name = "hozo-lint"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+hozo-common = { path = "../common" }
+hozo-ir = { path = "../../plugins/language/rust" }
+# 生成コードが参照するランタイムと serde
+hozo-runtime = { path = "../../plugins/rust/runtime" }
+serde = "1"

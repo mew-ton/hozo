@@ -1,0 +1,120 @@
+// 作り直す hozoc の、リンター（apps/lint）の決定の記録（LINT_ADR1〜LINT_ADR3）。名前空間 hozo.decisions.lint。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions.lint {
+  /** 作り直す hozoc の、リンター（apps/lint）の決定。LINT_ADR1〜LINT_ADR3 */
+  export classify Decision000 of never {
+    /**
+     * リンターの op `hozo.lint.lint` は、IR（`language.ir.Program`）と、配線の本体の上限（`hozo.lint.Limits`）と、規則の重さの設定
+     * （`hozo.lint.Setting` の並び）を受け取り、規則に反する所を、診断の並び（`hozo.common.Diagnostic`）で返す。例外は、投げない。
+     *
+     * - 確かめるのは、IR から読める規則: 宣言の規則と、配線の本体の規則。
+     * - 文法で閉じる規則（反した仕様は、`SYN_REQ3`）と、型の規則（`TYPE_REQ*`、`UNION_REQ*`、`LIT_REQ1`）と、名前の規則
+     *   （`RES_REQ*`、`NS_REQ1`〜`NS_REQ3`）は、確かめない: IR を作る側が、構文を読み、型を付け、名前を解決するときに、確かめる。
+     * - リンターが確かめる規則に反する仕様からも、IR を作れることが、要る: IR は、規則に反する所（数の合わない引数、重なる
+     *   ケース名など）を、書いたままに持つ。
+     * - 上限の値と、規則の重さを、設定のファイルから読むのは、設定のツール。
+     *
+     * ```hozo
+     * namespace hozo.lint {
+     *   export fn lint(program: language.ir.Program, limits: Limits, settings: Setting[]): hozo.common.Diagnostic[];
+     * }
+     * ```
+     *
+     * @adr.context リンターが、何を読んで規則を確かめるかを、決める必要があった。IR の型（`plugins/language/spec/ir.hozo`）は、
+     *   プラグインにも渡す、公開の型で、宣言と、配線の本体と、位置（`Span`）を持つ。IR 生成（`apps/analyzer`）の、解決の前の木の形は、
+     *   そのツールの葉の実装が持つ。ツールは、ファイルに触れない（決定 REPO_ADR166）。
+     * @adr.consequence リンターが依るのは、IR の型のクレートと、ツールどうしが渡し合う型（`apps/common`）だけ。リンターは、手で組んだ
+     *   IR で、単体で確かめられる。型と名前の規則は、IR 生成の仕様に足す。
+     * @adr.alternative IR 生成の、解決の済んだ木を受け取り、型付けから、リンターが持つ: リンターが、IR 生成の中の木の形に依り、
+     *   IR を作る処理が、別に要る
+     * @adr.alternative 仕様のファイルを受け取り、リンターが、IR 生成を呼ぶ: リンターを確かめるのに、いつも、解析を通すことになり、
+     *   呼ぶ側（コマンドライン）は、IR を、二度作るか、リンターから受け取ることになる
+     */
+    @adr.proposed
+    LINT_ADR1;
+
+    /**
+     * リンターの誤りは、model `hozo.lint.LintError` 一つで、規則は、その分類 `hozo.lint.Rule`（ケース名がエラーコード）。規則ごとに、
+     * 判定の葉を一つ置き、判定の葉の戻り値の型は、その規則で絞り込んだ、誤りの並び。
+     *
+     * - **判定の葉は、IR の単位一つを受け取る。** 単位は、IR の型（宣言一つの `language.ir.Decl`、`language.ir.Classify`、
+     *   `language.ir.Op` など）で、引数の型が、その規則が何を確かめるかを言う。二つの種類の単位に掛かる規則は、単位ごとに、
+     *   判定の葉を持つ。
+     * - **段の葉は、単位の種類ごとの、`calls` の op。** IR から、その段の単位を取り出し、単位ごとに、判定の葉を呼ぶ。段の葉の
+     *   戻り値の型は、呼ぶ判定の規則の、すべてで絞り込んだ並び。
+     * - **規則の条件は、リンターの仕様に書かない。** 持ち主は、要求 `hozo.lint.Requirement.LINT_REQ1` が名指しする。判定の葉の
+     *   説明は、探すものを、一文で言う。
+     * - **誤りを診断にするのは、葉 `reported` 一つ。**
+     *
+     * ```hozo
+     * namespace hozo.lint {
+     *   model LintError {
+     *     code: string;
+     *     at: language.ir.Span;
+     *     message: string;
+     *   }
+     *   classify Rule of LintError {
+     *     CLS_REQ1;
+     *     CLS_REQ2;
+     *   }
+     *   fn validCaseNames(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ1>;
+     *   fn validCaseCount(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ2>;
+     *   fn classified(program: language.ir.Program): list<LintError on Rule.CLS_REQ1 | Rule.CLS_REQ2>
+     *     calls validCaseNames, validCaseCount;
+     * }
+     * ```
+     *
+     * @adr.context リンターの規則は、八十を超える。どの判定が、どの規則の誤りを出すかと、その判定が、何を確かめるかを、宣言から
+     *   読めることが、要る。絞り込み型（`T on C.K`）は、分類の対象の型に渡せる型にだけ、付けられる
+     *   （`main/spec/diagnostics/rule.hozo` の `Rule.TYPE_REQ12`）。配線の本体の `val` の数には、上限がある（同 `Rule.WIRE_REQ6`）。
+     * @adr.consequence 判定の葉のシグネチャだけで、出しうる規則と、確かめる単位が読める。段の `calls` から、段が出しうる規則を
+     *   たどれる。絞り込みは、検査のための情報で、生成する Rust の型は `LintError` のままなので、判定の葉が、絞り込みにない規則の
+     *   誤りを返しても、コンパイルエラーにはならず、葉の単体テストが見張る。IR の歩き方は、段の葉の実装が持つ。
+     * @adr.alternative 単位の種類ごとに、判定の葉を一つ置き、戻り値を、その単位の規則のすべてで絞り込む: 判定の数は、段の数で
+     *   済むが、規則ごとの問いが、宣言に名前を持たない
+     * @adr.alternative 判定の葉が、IR の全体だけを受け取る: 判定が、何を確かめるかが、引数の型に出ず、判定ごとに、IR を歩き直す
+     * @adr.alternative 段を、配線にする: 判定の数だけ `val` が要り、`val` の数の上限を超えないように、規則の中身と関わりのない
+     *   配線に、細かく分けることになる
+     * @adr.alternative 誤りの種類ごとに model を置き、判定の結果を、その model をアームに持つ union と分類で返す: 規則の数だけ、
+     *   model とアームとケースが要る
+     */
+    @adr.proposed
+    LINT_ADR2;
+
+    /**
+     * 設定で重さを変えられる規則は、既定の重さが warning の規則で、分類 `hozo.lint.Rule` のケースに、デコレータ
+     * `@hozo.lint.configurable(鍵, 既定の重さ)` を付ける。付いていない規則の重さは、error で、変えられない。鍵は、規則の中身を
+     * 言う、小文字と `-` の名前。
+     *
+     * - 重さは、`off`（診断にしない）、`warning`、`error` の三つ（`hozo.lint.Level`）。
+     * - `@configurable` は、`@hint`: コードを出さない。鍵と既定の重さから、規則の重さを決めるのは、葉 `reported` の実装。
+     * - 設定のファイルの、どこに、どう書くかと、当たる規則のない鍵の扱いは、設定のツールが決める。リンターは、読み終えた設定
+     *   （`hozo.lint.Setting` の並び）を受け取る。
+     *
+     * ```hozo
+     * namespace hozo.lint {
+     *   @hint decorator configurable(key: string, level: string) for case of LintError;
+     *   classify Rule of LintError {
+     *     @configurable("unused-val", "warning")
+     *     WIRE_REQ8;
+     *     WIRE_REQ10;
+     *   }
+     * }
+     * ```
+     *
+     * @adr.context 規則のテストの例（`main/tests/rules/`）で、重さが warning の規則は、切っても、IR が壊れない規則（書き方の勧めと、
+     *   多めに書いた節）。重さが error の規則には、反したままでは、プラグインが出力を作れないものがある。
+     * @adr.consequence 利用者は、プロジェクトごとに、勧めの規則を、切るか、error に上げられる。変えられる規則は、規則の分類の
+     *   宣言から読める。鍵と規則の対応は、`@configurable` と、葉 `reported` の実装の二か所にあり、合っていることは、
+     *   葉の単体テストが見張る。
+     * @adr.alternative すべての規則を、変えられるようにする: error の規則を切ると、壊れた IR が、プラグインに渡る
+     * @adr.alternative 鍵を、エラーコード（`WIRE_REQ8`）にする: 設定を読んでも、何の規則かが、分からない
+     * @adr.alternative `@configurable` を解釈して、鍵と規則の表を出すプラグインを作る: 表は、十行で、プラグイン一つと、その
+     *   仕様とテストが増える
+     */
+    @adr.proposed
+    LINT_ADR3;
+  }
+}

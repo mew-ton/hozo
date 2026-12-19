@@ -1,0 +1,7 @@
+{
+  "tests": [
+    {"name": "hozo.lint.Requirement.LINT_REQ1", "file": "src/generated/rust_design.rs", "lines": {"start": 38, "end": 40}},
+    {"name": "hozo.lint.Requirement.LINT_REQ2", "file": "src/generated/rust_design.rs", "lines": {"start": 43, "end": 45}},
+    {"name": "hozo.lint.Requirement.LINT_REQ3", "file": "src/generated/rust_design.rs", "lines": {"start": 48, "end": 50}}
+  ]
+}
