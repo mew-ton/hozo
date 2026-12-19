@@ -7986,11 +7986,19 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`decls` は、scalar の宣言だけ。並びは、書いた順",
+            "`decls` は、scalar と model の宣言だけ。並びは、書いた順",
             || {
-                let got = ir("model M { id: string; }\nscalar B extends string;\nexception E;\nambient scalar A;\nfn f(): void;\nscalar C extends B;\n");
-                let names: Vec<&str> = scalars(&got, "").iter().map(|s| s.name.as_str()).collect();
-                assert_eq!(names, ["B", "A", "C"]);
+                let got = ir("model A { }\nscalar S extends string;\nexception E;\nfn f(): void;\nmodel B { }\n");
+                let found: Vec<&str> = got.namespaces[0]
+                    .decls
+                    .iter()
+                    .map(|decl| match decl {
+                        Decl::Scalar(scalar) => scalar.name.as_str(),
+                        Decl::Model(model) => model.name.as_str(),
+                        other => panic!("want a scalar or a model, got {other:?}"),
+                    })
+                    .collect();
+                assert_eq!(found, ["A", "S", "B"]);
             },
         );
         t.case(
@@ -8538,7 +8546,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`span` は、`model` からも始まる。`exported` は、`export` を書いたか",
+            "`span` は、`model` からも、`export` からも始まる。`exported` は、`export` を書いたか",
             || {
                 let content = "/** 説明 */\nmodel M { }\n";
                 let got = ir(content);
@@ -8547,23 +8555,13 @@ impl Requirements for Analyzer {
                     span_of(PATH, content, "model M { }")
                 );
                 assert!(!models(&got, "")[0].exported);
-                assert!(models(&got, "")[0].fields.is_empty());
-            },
-        );
-        t.case(
-            "`decls` は、scalar と model を、書いた順に持つ",
-            || {
-                let got = ir("model A { }\nscalar S extends string;\nexception E;\nmodel B { }\n");
-                let found: Vec<&str> = got.namespaces[0]
-                    .decls
-                    .iter()
-                    .map(|decl| match decl {
-                        Decl::Scalar(scalar) => scalar.name.as_str(),
-                        Decl::Model(model) => model.name.as_str(),
-                        other => panic!("want a scalar or a model, got {other:?}"),
-                    })
-                    .collect();
-                assert_eq!(found, ["A", "S", "B"]);
+                let content = "/** 説明 */\nexport model N { }\n";
+                let got = ir(content);
+                assert_eq!(
+                    models(&got, "")[0].span,
+                    span_of(PATH, content, "export model N { }")
+                );
+                assert!(models(&got, "")[0].exported);
             },
         );
         t.case(
@@ -8703,9 +8701,9 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "継承が循環する model と、インデックスを書いた model を元にした model: `base` は、元の `name`。本体のフィールドだけを並べる",
+            "継承が循環する model と、インデックスを書いた model を元にした model: `base` は、元の `name`。本体のフィールドだけを並べ、`override` は、関わらない。`extends` を書かない model も、同じ",
             || {
-                let got = ir("model S extends T { s: int; override t: never; }\nmodel T extends S { t: int; }\nmodel Tail extends S { tail: int; }\nmodel Attrs { [k: string]: int; }\nmodel More extends Attrs { more: int; }\n");
+                let got = ir("model S extends T { s: int; override t: never; }\nmodel T extends S { t: int; }\nmodel Tail extends S { tail: int; }\nmodel Attrs { [k: string]: int; }\nmodel More extends Attrs { more: int; override k: never; }\nmodel Plain { id: string; override id: never; }\n");
                 let found = models(&got, "");
                 assert_eq!(field_names(found[0]), ["s"]);
                 assert_eq!(found[0].extends, Some(extends("T", &[], &[])));
@@ -8713,6 +8711,8 @@ impl Requirements for Analyzer {
                 assert_eq!(field_names(found[2]), ["s", "tail"]);
                 assert_eq!(field_names(found[4]), ["more"]);
                 assert_eq!(found[4].extends, Some(extends("Attrs", &[], &[])));
+                assert_eq!(field_names(found[5]), ["id"]);
+                assert_eq!(found[5].extends, None);
             },
         );
         t.case(
