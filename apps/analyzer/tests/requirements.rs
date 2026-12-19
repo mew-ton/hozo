@@ -8191,7 +8191,7 @@ impl Requirements for Analyzer {
         );
         t.case("リテラルは、`LiteralType`", || {
             assert_eq!(
-                bases("scalar A extends \"fixed\";\nscalar B extends 10;\nscalar C extends -3;\nscalar D extends 1.5;\nscalar E extends true;\nscalar F extends false;\nscalar G extends \"a\\n\\t\\r\\\"\\\\\\u{3042}b\";\nscalar H extends \"\"\"\n    一行目\n\n      二行目\\n\n    \"\"\";\n"),
+                bases("scalar A extends \"fixed\";\nscalar B extends 10;\nscalar C extends -3;\nscalar D extends 1.5;\nscalar E extends true;\nscalar F extends false;\nscalar G extends \"a\\n\\t\\r\\\"\\\\\\u{3042}b\";\nscalar H extends \"\"\"\n    一行目\n  \n      二行目\\n\r\n    \"\"\";\n"),
                 [
                     Some(string_literal("fixed")),
                     Some(literal_type(Literal::Int(IntLiteral { value: 10 }))),
@@ -8330,6 +8330,39 @@ impl Requirements for Analyzer {
                 assert_diagnostics(
                     "namespace a { scalar X extends Y; }\nscalar Y extends a.X;\n",
                     &[spans(BASE, 1, 32, 1)],
+                );
+            },
+        );
+        t.case(
+            "継承の循環: ファイルをまたいでも、IR の並び（グローバルが先）の順に辿る。診断の並びも、IR の並び",
+            || {
+                let got = parse_with(
+                    &[
+                        (PATH, "namespace a { scalar X extends Y; scalar L extends string[]; }\n"),
+                        ("spec/b.hozo", "scalar Y extends a.X;\nscalar K extends int?;\n"),
+                    ],
+                    &[],
+                );
+                let found: Vec<(&str, Option<&str>, Option<i64>)> = got
+                    .iter()
+                    .map(|d| (d.code.as_str(), d.file.as_deref(), d.range.as_ref().map(|r| r.start.col)))
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        (BASE, Some("spec/b.hozo"), Some(18)),
+                        (BASE, Some(PATH), Some(32)),
+                        (BASE, Some(PATH), Some(52)),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "継承の循環: 名前だけでない `extends` の先は、辿らない",
+            || {
+                assert_diagnostics(
+                    "scalar A extends B;\nscalar B extends C[];\nscalar C extends A;\n",
+                    &[spans(BASE, 2, 18, 1)],
                 );
             },
         );
