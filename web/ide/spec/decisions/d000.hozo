@@ -120,5 +120,59 @@ namespace hozo.decisions.web_ide {
      */
     @adr.accepted
     WEBIDE_ADR8;
+
+    /**
+     * 設計作図の場（記述の場）は設計のための作図に振り切り、特定技術・コード生成向けの実装プラグインデコレータ（物理カラム型・クエリ生成印 `@db.find` / `@db.insert`・`@http.*`・`@cli.*` 等）を直接サポートしない。
+     *
+     * - 主キー（識別子）・一意性・参照関係・多重度・値の制約（バリデータ）など、特定 DB 製品や実装技術に依存しない設計上の抽象概念は、設計語彙のデコレータとして扱う。
+     * - ER 図（概念・論理 ER モデル）は特定 DB 技術に依存しない一般的な設計手法であるため責務外とはせず、上記の設計語彙（識別子・一意性・参照・置き場）に基づいて出力・活用できるようにする。
+     *
+     * @adr.context 作図の場に特定 DB や HTTP/CLI 向けの実装プラグインデコレータを直接持ち込むと、多様な実装プラグインごとに作図側の責務が際限なく膨らみ、設計と実装の境界が壊れる。一方、ER 図や主キー・一意性・参照関係といった概念自体は特定の永続化技術に依存しない設計手法そのものである。
+     * @adr.consequence 作図手法は特定技術・実装プラグインから独立した純粋な設計に集中しつつ、ER 図を含むデータ設計の概念を抽象語彙デコレータとして一貫して表現し、下流の実装プラグインへ落とせる。
+     * @adr.alternative モデリング図で物理 DB・HTTP・CLI 等の実装プラグインデコレータを直接編集できるようにする: 実装プラグインが増えるたびに作図側の責務が際限なく膨らみ、設計の境界が崩れる
+     * @adr.alternative ER 図や主キー・一意性の概念ごと設計作図から除外する: 技術非依存の論理データ設計まで作図で扱えなくなる
+     */
+    @adr.accepted
+    WEBIDE_ADR9;
+
+    /**
+     * ユースケース図の次段となるコア作図は、UML クラス図や既存の一般作図手法と衝突しない Hozo 独自の 2 図構成（「Hozo タイプモデリング図 `hozo-type-modeling.hozo`」と「Hozo ワイヤリング図 `hozo-wiring.hozo`」）とし、2 図を並行して 2 段階（設計者の前段 → 開発者・AI の後段）で育てる。
+     *
+     * - **Hozo タイプモデリング図（`hozo-type-modeling.hozo`）**: 概念（`model`）・状態分類（`classify`）・異常（`exception`）・Hozo コアの記憶の置き場（`state`: `single` / `nullable` / `list`）・型（`scalar` / `union`）・設計上の抽象制約（識別子・一意性・値制約）を 2 モード切替で段階的に育てる。
+     *   - **概念モード（設計者向け）**: 視点（`Boundary` = `namespace`）ごとの概念と、型未定（`unknown`）＋説明だけの項目、概念間の関連、その概念が取りうる状態分類（遷移の網羅編集は `statetable` の状態遷移表と正本共有で連動）、異常、記憶の置き場（`state`）をセットで描く。
+     *   - **型定義モード（開発者 / AI 向け）**: `unknown` 項目を具体的な型・`scalar`（`ambient scalar` 含む）・`union`・値制約（バリデータ）・識別子（主キー相当）・一意性・継承の上書き／引き算（`override` / `never`）・`export` 公開・異常の引数へ具体化する。
+     *   - `read fn` / `effect fn` はここには置かず Hozo ワイヤリング図へ委譲し、特定技術向けの実装プラグインデコレータも持ち込まない（決定 WEBIDE_ADR9）。
+     *   - レビューの場では、自前図の全体俯瞰・外部共有用の UML データモデル図出力および設計語彙ベースの論理 ER 図出力に加え、まだ `unknown` のまま残っている項目を機械的に検出（`findUntypedFields`）する。
+     * - **Hozo ワイヤリング図（`hozo-wiring.hozo`）**: ユースケース図で作られた操作（`fn`）の契約設定から内部処理の分解・終端 `read fn` / `effect fn` の接続までを 2 モード切替で段階的に育てる。
+     *   - **境界（契約）モード（設計者向け）**: ユースケースの `fn`（葉 op）に対し、入出力・どの `state` を読み書きするか（直書き `reads` / `effects`）・異常時に起こりうる例外（直書き `throws` と例外時の副作用関係）を直接設定する。
+     *   - **内部配線モード（開発者 / AI 向け）**: 契約を置いた葉 `fn` を説明的な内部 `fn` 群と制御構造（`match` / `for` / `disjoint` / `try`-`catch` / `throw`）へ分解・再配線し、終端に `read fn` / `effect fn` を配置して `state` へ繋ぐ。
+     *   - レビューの場では、自前図の全体俯瞰・シーケンス図出力・アクティビティ図出力に加え、契約だけ置かれ中身が未配線の葉 `fn`（`findUnwiredFunctions`）・孤立操作・例外伝播経路・契約と内部配線の不整合を機械的に検出する。
+     *
+     * @adr.context 設計者（PdM 等）が初期段階から厳密な値型・バリデータ・内部関数分解・`read`/`effect` まで書くのは現実的でなく、「ユースケース図の次段として、Hozo タイプモデリング図（概念・状態・異常・置き場）と Hozo ワイヤリング図（ユースケース `fn` への直書き契約）を並行して設計 → 開発者や AI が両図を並行して具体化（型定義と内部配線＋終端 `read`/`effect`）」という流れが最も自然。また「ドメインモデル図」のような既存手法名と衝突させず Hozo 独自の作図であることを明示する必要がある。
+     * @adr.consequence 両図の「前段の仮置き（`unknown` 項目 / 未配線の葉 `fn`）」がレビューの場と MCP から機械的に一覧化でき、人と AI が仕様の一貫性を保ったまま段階的に詳細化できる。
+     * @adr.alternative 概念モデリングと状態モデリングを別図に分離する: 概念設計でオブジェクトと状態をセットで考える流れが分断される
+     * @adr.alternative 1 モードのまま最初から型・バリデータ・内部配線・`read`/`effect` まで並べる: 上流の設計者にとってノイズが大きく、概念設計と詳細具体化の責務が混線する
+     * @adr.alternative UML クラス図や既存の「ドメインモデル図」の名称・記法を記述の場として採用する: `scalar`・`union`・`exception`・`classify`・`state`・`unknown` 段階詳細化を表現できず、既存手法の定義とも衝突する
+     */
+    @adr.accepted
+    WEBIDE_ADR10;
+
+    /**
+     * 作図手法に明確な系統（ネームスペース：`UML`・`Hozo`・`C4` 等）がある場合は、表記名・ファイル名（ハイフン繋ぎ）・名前空間名（スネークケース）に系統の prefix を統一して付与し、特定の系統を持たない手法には prefix を付けない。
+     *
+     * - 系統 prefix ありの例:
+     *   - **UML ユースケース図**: `methods/uml-usecase.hozo`（`hozo.ide.authoring.uml_usecase` / `hozo.ide.review.uml_usecase`、旧 `usecase.hozo` から改名）
+     *   - **Hozo タイプモデリング図**: `methods/hozo-type-modeling.hozo`（`hozo.ide.authoring.hozo_type_modeling` / `hozo.ide.review.hozo_type_modeling`）
+     *   - **Hozo ワイヤリング図**: `methods/hozo-wiring.hozo`（`hozo.ide.authoring.hozo_wiring` / `hozo.ide.review.hozo_wiring`）
+     *   - 将来の C4 系作図も同様に `c4-*` として揃える。
+     * - 系統 prefix なしの例: `requirements.hozo`・`decisions.hozo`・`actors.hozo`・`eventstorming.hozo`・`businessflow.hozo`・`statetable.hozo`。
+     *
+     * @adr.context Hozo 独自のモデリング手法に `Hozo` prefix を付ける一方で、既存の標準系統に属する「ユースケース図」だけ prefix なしだと、どの図がどの体系（UML・Hozo・C4）に属するかが一貫しなくなる。また単語区切りをファイル名ではハイフン繋ぎ（`uml-usecase` / `hozo-type-modeling`）、Hozo 識別子である名前空間ではスネークケース（`uml_usecase` / `hozo_type_modeling`）に揃えることで視認性と名前解決の安全性（入れ子 `hozo` によるシャドーイング回避）を両立する。
+     * @adr.consequence 既存の一般作図名との衝突を防ぎつつ、IDE 上の手法一覧と `web/ide/spec/methods/` の構成が一目で系統別に整理される。
+     * @adr.alternative Hozo 独自の図にだけ `hozo-` prefix を付け UML や C4 には付けない: 手法一覧の中で系統の表記ルールが不揃いになる
+     */
+    @adr.amends(Decision000.WEBIDE_ADR5, Decision000.WEBIDE_ADR6)
+    @adr.accepted
+    WEBIDE_ADR11;
   }
 }
