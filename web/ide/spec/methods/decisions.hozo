@@ -1,6 +1,6 @@
-// 決定（ADR）の一覧・履歴のユースケース（決定 WEBIDE_ADR5）。
+// 決定（ADR）の一覧・履歴のユースケース（分割は決定 WEBIDE_ADR5、AI の口は決定 WEBIDE_ADR8）。
 
-/** 記述の場（決定の一覧） */
+/** 記述の場（決定の一覧の編集、検索・参照、MCP 経由の起案） */
 namespace hozo.ide.authoring.decisions {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
   export ambient scalar Decision;
@@ -10,6 +10,8 @@ namespace hozo.ide.authoring.decisions {
 
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
   export ambient scalar Alternative;
+
+  // ---- UI 上の編集・承認操作（Designer） ----
 
   /** 提案の状態で入る */
   @prd.usecase.of(hozo.ide.Actor.Designer)
@@ -66,40 +68,74 @@ namespace hozo.ide.authoring.decisions {
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn unlinkFromDecision(decision: Decision, element: hozo.ide.authoring.DesignElement);
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  // ---- 検索・一覧・関連へのジャンプ（UI の人 ＋ MCP 経由の AI） ----
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn listDecisions(list: DecisionList): Decision[];
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn searchDecisions(list: DecisionList, query: string): Decision[];
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn toDesign(decision: Decision): hozo.ide.authoring.DesignElement[];
 
+  /** 設計要素の形を決めた決定を引く */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn decisionsForDesign(element: hozo.ide.authoring.DesignElement): Decision[];
+
+  /** 設計図から関連する決定へジャンプする（UI 操作） */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn toDecision(diagram: hozo.ide.authoring.DesignDiagram): Decision[];
 
-  /** 言葉が違っても、意味で探す */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  export fn askDecisions(list: DecisionList, question: string): Decision[];
+  // ---- MCP 経由の仕様変更起案（Assistant → Proposal。承認・却下は人の操作のみ） ----
 
-  /** 経緯や当時の作業を知らない人が、それだけで読めるかを指摘する */
+  /** 新しい決定を提案状態で追加する案を作る */
   @prd.usecase.of(hozo.ide.Actor.Assistant)
-  export fn reviewDecisionText(decision: Decision): hozo.ide.review.Finding[];
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeAddDecision(list: DecisionList, text: string, context: string?, consequence: string?): hozo.ide.authoring.drafting.Proposal;
+
+  /** 提案状態の決定を修正する案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeEditDecision(decision: Decision, text: string?, context: string?, consequence: string?): hozo.ide.authoring.drafting.Proposal;
+
+  /** 既存決定を置き換える新しい決定の案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeSupersede(decision: Decision, text: string): hozo.ide.authoring.drafting.Proposal;
+
+  /** 既存決定の一部を直す新しい決定の案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeAmend(decision: Decision, text: string): hozo.ide.authoring.drafting.Proposal;
+
+  /** 決定を廃止する案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeDeprecate(decision: Decision): hozo.ide.authoring.drafting.Proposal;
+
+  /** 決定と設計要素を結ぶ案を作る */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeLinkToDecision(decision: Decision, element: hozo.ide.authoring.DesignElement): hozo.ide.authoring.drafting.Proposal;
 
   @prd.usecase.of(hozo.ide.Actor.Assistant)
-  export fn findConflictingDecisions(list: DecisionList): Decision[][];
-
-  /** 新しい決定が、置き換えるか、一部を直しそうな決定の候補 */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  export fn suggestSuperseded(decision: Decision): Decision[];
-
-  /** 決定が効きそうな設計の要素の候補 */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  export fn suggestLinks(decision: Decision): hozo.ide.authoring.DesignElement[];
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn proposeUnlinkFromDecision(decision: Decision, element: hozo.ide.authoring.DesignElement): hozo.ide.authoring.drafting.Proposal;
 }
 
 /** レビューの場（未承認決定の検出・変遷履歴） */
 namespace hozo.ide.review.decisions {
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn findProposed(scope: hozo.ide.review.Scope): hozo.ide.authoring.decisions.Decision[];
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn history(decision: hozo.ide.authoring.decisions.Decision): hozo.ide.authoring.decisions.Decision[];
 }

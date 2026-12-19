@@ -1,23 +1,29 @@
-// 議事録やメモなどからの起案と採否のユースケース（決定 WEBIDE_ADR3）。
+// AI による起案（`Proposal`）の確認・採否・取り下げのユースケース（決定 WEBIDE_ADR3、WEBIDE_ADR8）。
+// 各手法ごとの具体的な起案口（`propose*`）は `methods/*.hozo` に定義する。
 
-/** 記述の場（自然言語からの起案と採否） */
+/** 記述の場（起案の一覧・採否・取り下げ） */
 namespace hozo.ide.authoring.drafting {
-  /** 設計に足す案の一つ: 要求、決定、担い手、設計図のどれか */
+  /** 設計に加える案の一つ: 要求、決定、担い手、ユースケース、業務フロー、イベント、状態遷移などの追加・変更・削除案 */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
   export ambient scalar Proposal;
 
-  /** 議事録やメモから、設計の案を起こす */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3)
-  export fn draft(source: string): Proposal[];
+  /** 保留中の案を一覧する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn listProposals(scope: hozo.ide.review.Scope): Proposal[];
 
-  /** 案を採り、設計に入れる */
+  /** 案を採り、設計へ反映する */
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn acceptProposal(proposal: Proposal);
 
   /** 案を採らずに退ける */
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn rejectProposal(proposal: Proposal);
+
+  /** 保留中の案を取り下げる */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn withdrawProposal(proposal: Proposal);
 }

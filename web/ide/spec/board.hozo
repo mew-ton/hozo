@@ -1,8 +1,9 @@
-// ボードとフォルダのユースケース（決定 WEBIDE_ADR2）。
+// ボードとフォルダのユースケース（決定 WEBIDE_ADR2、UI 操作の分離は決定 WEBIDE_ADR8）。
+// ボードは見た目上・管理上の利便性として作図を物理的に区切るだけの入れ物であり、設計要素は複数ボードへ配置できる。
 
-/** 記述の場（ボード・フォルダ管理） */
+/** 記述の場（ボード・フォルダ管理。UI 上の整理操作） */
 namespace hozo.ide.authoring.board {
-  /** 作図する、一枚の場。図は、ちょうど一つのボードの中にある */
+  /** 作図する、一枚の場。設計要素を配置して見るための物理的な区切り */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
   export ambient scalar Board;
 
@@ -10,52 +11,53 @@ namespace hozo.ide.authoring.board {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
   export ambient scalar Folder;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2)
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn addBoard(folder: Folder, name: string): Board;
 
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn openBoard(board: Board): Board;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2)
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn renameBoard(board: Board, name: string): Board;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2)
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn editBoardDescription(board: Board, description: string): Board;
 
-  /** 中の図は、作図の情報（作図のデコレータ）ごと消える。図が表していた設計も消すかは、選ぶ。残した設計は、どのボードにも属さない */
+  /** ボードとその上の配置情報を消す。設計の正本（`.hozo`）は消えず、どのボードにも配置されなくなった設計はボード外として残る */
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2)
-  export fn removeBoard(board: Board, withDesign: boolean);
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn removeBoard(board: Board);
 
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn searchBoards(query: string): Board[];
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2)
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn addFolder(parent: Folder, name: string): Folder;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2)
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn renameFolder(folder: Folder, name: string): Folder;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2)
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn moveBoard(board: Board, destination: Folder);
 
+  /** フォルダとその配下のボード・配置情報を消す。設計の正本（`.hozo`）は消えない */
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2)
-  export fn removeFolder(folder: Folder, withDesign: boolean);
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+  export fn removeFolder(folder: Folder);
 }
 
 /** レビューの場（ボード外の設計の検出） */
 namespace hozo.ide.review.board {
-  /** どのボードにも属さない設計を探す */
+  /** どのボードにも配置されていない設計を探す */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
   export fn findOffBoard(scope: hozo.ide.review.Scope): hozo.ide.authoring.DesignElement[];
 }
