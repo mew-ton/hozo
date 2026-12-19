@@ -108,7 +108,7 @@ pub(crate) fn uses(tree: &Tree) -> Vec<Use> {
                 match &member.type_ {
                     None => found.push(&member.name, bare),
                     Some(ArmType::Typed(expr)) => typed(expr, Place::Type, &mut found),
-                    Some(ArmType::Inline(inner)) => members(inner, &mut found),
+                    Some(ArmType::Inline(inline)) => members(&inline.members, &mut found),
                 }
             }
         }

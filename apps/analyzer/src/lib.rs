@@ -34,6 +34,7 @@ mod rivals;
 mod scoped;
 mod table;
 mod tags;
+mod unions;
 mod valid;
 mod wired;
 mod wiring;
@@ -155,6 +156,14 @@ impl generated::Leaves for Analyzer {
         Ok(models::valid_added_fields(names))
     }
 
+    fn valid_union_members(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(unions::valid_union_members(names))
+    }
+
+    fn distinct_literal_arms(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(unions::distinct_literal_arms(names))
+    }
+
     fn built(&self, names: &Names) -> Result<Program, Error> {
         Ok(built::built(names))
     }
@@ -210,6 +219,12 @@ impl generated::RuleCases for Analyzer {
     }
     fn type_req13(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq13)
+    }
+    fn union_req1(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::UnionReq1)
+    }
+    fn union_req2(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::UnionReq2)
     }
 }
 

@@ -32,8 +32,8 @@ enum Base {
     Model(usize),
 }
 
-fn fields(decl: &ModelDecl) -> impl Iterator<Item = &FieldTree> {
-    decl.members.iter().filter_map(|member| match member {
+fn fields(members: &[Member]) -> impl Iterator<Item = &FieldTree> {
+    members.iter().filter_map(|member| match member {
         Member::Field(field) => Some(field),
         _ => None,
     })
@@ -46,11 +46,53 @@ fn overrides(members: &[Member]) -> impl Iterator<Item = &Override> {
     })
 }
 
-fn index(decl: &ModelDecl) -> Option<&Index> {
-    decl.members.iter().find_map(|member| match member {
+fn index(members: &[Member]) -> Option<&Index> {
+    members.iter().find_map(|member| match member {
         Member::Index(index) => Some(index),
         _ => None,
     })
+}
+
+/// model の本体一つ（宣言の本体か、union のアームに、その場で書いた本体）。
+pub(crate) struct Body<'a> {
+    pub(crate) names: &'a Names,
+    pub(crate) file: &'a str,
+    pub(crate) namespace: &'a str,
+    pub(crate) members: &'a [Member],
+}
+
+impl Body<'_> {
+    fn typed(&self, expr: &TypeExpr) -> hozo_ir::generated::Type {
+        lowered(self.names, expr, self.namespace, Place::Type, MISSING_TYPE)
+    }
+
+    /// 本体に書いたフィールド（書いた順）。
+    pub(crate) fn fields(&self) -> Vec<Field> {
+        fields(self.members)
+            .map(|field| {
+                let start = match field.modifiers.decorators.first() {
+                    Some(decorator) => &decorator.range.start,
+                    None => &field.name.range.start,
+                };
+                Field {
+                    name: field.name.text.clone(),
+                    description: None,
+                    type_: self.typed(&field.type_),
+                    decorators: Vec::new(),
+                    span: span(self.file, start, &field.range.end),
+                }
+            })
+            .collect()
+    }
+
+    fn index(&self) -> Option<ModelIndex> {
+        index(self.members).map(|index| ModelIndex {
+            name: index.name.text.clone(),
+            key: self.typed(&index.key),
+            value: self.typed(&index.value),
+            span: span(self.file, &index.range.start, &index.range.end),
+        })
+    }
 }
 
 /// 展開したフィールドの並びと、当てた `override` の名前。
@@ -123,22 +165,12 @@ impl<'a> Models<'a> {
         }
     }
 
-    fn typed(&self, at: usize, expr: &TypeExpr) -> hozo_ir::generated::Type {
-        let namespace = self.decls[at].namespace;
-        lowered(self.names, expr, namespace, Place::Type, MISSING_TYPE)
-    }
-
-    fn field(&self, at: usize, field: &FieldTree) -> Field {
-        let start = match field.modifiers.decorators.first() {
-            Some(decorator) => &decorator.range.start,
-            None => &field.name.range.start,
-        };
-        Field {
-            name: field.name.text.clone(),
-            description: None,
-            type_: self.typed(at, &field.type_),
-            decorators: Vec::new(),
-            span: span(self.decls[at].file, start, &field.range.end),
+    fn body(&self, at: usize) -> Body<'a> {
+        Body {
+            names: self.names,
+            file: self.decls[at].file,
+            namespace: self.decls[at].namespace,
+            members: &self.decls[at].decl.members,
         }
     }
 
@@ -147,7 +179,8 @@ impl<'a> Models<'a> {
             return;
         }
         let decl = self.decls[at].decl;
-        let own = fields(decl).map(|field| self.field(at, field));
+        let body = self.body(at);
+        let own = body.fields().into_iter();
         let Some(base) = self.inherited(at) else {
             done[at] = Some(Expanded {
                 fields: own.collect(),
@@ -183,7 +216,7 @@ impl<'a> Models<'a> {
                     let field = &mut found.fields[target];
                     field.span = span(self.decls[at].file, start, &overridden.range.end);
                     if let Some(TypeOrKeyword::Typed(expr)) = written {
-                        field.type_ = self.typed(at, expr);
+                        field.type_ = body.typed(expr);
                     }
                     found.overridden.push(name.clone());
                 }
@@ -203,12 +236,7 @@ impl<'a> Models<'a> {
             ..
         } = &self.decls[at];
         let expanded = &self.expanded[at];
-        let index = index(decl).map(|index| ModelIndex {
-            name: index.name.text.clone(),
-            key: self.typed(at, &index.key),
-            value: self.typed(at, &index.value),
-            span: span(file, &index.range.start, &index.range.end),
-        });
+        let index = self.body(at).index();
         let extends = decl.base.as_ref().map(|_| ModelExtends {
             base: match self.bases[at] {
                 Base::Model(base) => {
@@ -265,7 +293,9 @@ pub(crate) fn valid_model_bases(names: &Names) -> Vec<ParseError> {
             (Some(base), Base::Model(_)) if models.cyclic[at] => {
                 Some((base, format!("model {name} の extends が、循環している")))
             }
-            (Some(base), Base::Model(target)) if index(models.decls[target].decl).is_some() => {
+            (Some(base), Base::Model(target))
+                if index(&models.decls[target].decl.members).is_some() =>
+            {
                 Some((
                     base,
                     format!(
@@ -314,10 +344,10 @@ pub(crate) fn valid_model_bases(names: &Names) -> Vec<ParseError> {
             continue;
         };
         for member in &union.members {
-            let Some(ArmType::Inline(members)) = &member.type_ else {
+            let Some(ArmType::Inline(inline)) = &member.type_ else {
                 continue;
             };
-            for overridden in overrides(members) {
+            for overridden in overrides(&inline.members) {
                 let message = format!(
                     "その場で書いた model {}.{} には、元の model がないので、override できない",
                     union.name.text, member.name.text
@@ -372,7 +402,7 @@ pub(crate) fn valid_index_keys(names: &Names) -> Vec<ParseError> {
     let found = written(names, model_of)
         .iter()
         .filter_map(|written| {
-            let key = &index(written.decl)?.key;
+            let key = &index(&written.decl.members)?.key;
             if keyed_by_string(names, &scalars, key, written.namespace)? {
                 return None;
             }
@@ -401,7 +431,7 @@ pub(crate) fn valid_added_fields(names: &Names) -> Vec<ParseError> {
             continue;
         };
         let inherited = &models.expanded[base].fields;
-        for field in fields(written.decl) {
+        for field in fields(&written.decl.members) {
             if inherited.iter().any(|known| known.name == field.name.text) {
                 let message = format!(
                     "フィールド {} は、元の model にある。元のフィールドを変えるには、override を書く",

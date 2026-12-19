@@ -9,9 +9,9 @@ use hozo_common::generated::{Position, Range};
 
 use crate::ambient::hozo::analyzer::{
     AmbientDecl, ArmType, BindDecl, ClassifyCase, ClassifyDecl, DecoratorDecl, EffectDecl,
-    ExceptionDecl, Field, Index, KindRef, Member, ModelDecl, Modifiers, OpDecl, Override, Param,
-    ReadDecl, ReadType, ScalarDecl, StateDecl, Tree, TypeExpr, TypeOrKeyword, UnionDecl,
-    UnionMember,
+    ExceptionDecl, Field, Index, InlineModel, KindRef, Member, ModelDecl, Modifiers, OpDecl,
+    Override, Param, ReadDecl, ReadType, ScalarDecl, StateDecl, Tree, TypeExpr, TypeOrKeyword,
+    UnionDecl, UnionMember,
 };
 use hozo_runtime::Error;
 
@@ -466,9 +466,12 @@ pub(crate) fn union_member(chunk: &Chunk, judge: &mut dyn Judge) -> Checked<Unio
             } else {
                 r.expect(":")?;
                 Some(if r.look()?.text == "{" {
-                    r.bump()?;
+                    let open = r.bump()?.range.clone();
                     r.done()?;
-                    ArmType::Inline(Vec::new())
+                    ArmType::Inline(InlineModel {
+                        members: Vec::new(),
+                        range: open,
+                    })
                 } else {
                     ArmType::Typed(last_type(&mut r)?)
                 })
@@ -483,7 +486,13 @@ pub(crate) fn union_member(chunk: &Chunk, judge: &mut dyn Judge) -> Checked<Unio
     member_tail(&chunk.tail)?;
     member_sequence(chunk)?;
     let type_ = match type_ {
-        Some(ArmType::Inline(_)) => Some(ArmType::Inline(model_body(&chunk.body, judge))),
+        Some(ArmType::Inline(opened)) => Some(ArmType::Inline(InlineModel {
+            members: model_body(&chunk.body, judge),
+            range: Range {
+                start: opened.range.start,
+                end: Reader::new(&chunk.tail).look()?.range.end.clone(),
+            },
+        })),
         other => other,
     };
     Ok(UnionMember {

@@ -1,0 +1,220 @@
+//! アームを持つ union の宣言の IR（ANALYZER_REQ34）と、メンバー・リテラルの型のアームの判定（ANALYZER_REQ35・ANALYZER_REQ36）。
+
+use hozo_ir::generated::{Decl, Model, RefType, Type, Union, UnionArm, UnionVariant};
+
+use crate::ambient::hozo::analyzer::{ArmType, Tree, TypePrefix, UnionDecl};
+use crate::built::{firsts, fqn, literal, lowered, ordered, span, target, written, MISSING_TYPE};
+use crate::generated::{ParseError, Rule, Token};
+use crate::headed::Sort;
+use crate::message::error;
+use crate::models::Body;
+use crate::names::Names;
+use crate::resolve::Place;
+
+fn union_of(tree: &Tree) -> Option<&UnionDecl> {
+    match tree {
+        Tree::Union(decl) => Some(decl),
+        _ => None,
+    }
+}
+
+/// アームを持つ union か。
+fn armed(decl: &UnionDecl) -> bool {
+    decl.members.iter().any(|member| member.type_.is_some())
+}
+
+/// union の宣言と、アームにその場で書いた model の IR、宣言の並びの番号、名前空間。
+pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
+    let mut found = Vec::new();
+    for written in written(names, union_of) {
+        let decl = written.decl;
+        if !armed(decl) {
+            continue;
+        }
+        let name = fqn(written.namespace, &decl.name.text);
+        let mut arms = Vec::new();
+        let mut inline = Vec::new();
+        for member in &decl.members {
+            let type_ = match &member.type_ {
+                None => continue,
+                Some(ArmType::Typed(expr)) => {
+                    lowered(names, expr, written.namespace, Place::Type, MISSING_TYPE)
+                }
+                Some(ArmType::Inline(model)) => {
+                    let body = Body {
+                        names,
+                        file: written.file,
+                        namespace: written.namespace,
+                        members: &model.members,
+                    };
+                    let target = format!("{name}.{}", member.name.text);
+                    inline.push(Model {
+                        name: target.clone(),
+                        description: None,
+                        decorators: Vec::new(),
+                        span: span(written.file, &model.range.start, &model.range.end),
+                        project: None,
+                        exported: false,
+                        fields: body.fields(),
+                        index: None,
+                        extends: None,
+                        synthesized_from: Some(name.clone()),
+                    });
+                    Type::Ref(RefType { target })
+                }
+            };
+            arms.push(UnionArm {
+                name: member.name.text.clone(),
+                type_,
+                description: None,
+                span: span(written.file, &member.name.range.start, &member.range.end),
+            });
+        }
+        let union = Union {
+            name,
+            description: None,
+            decorators: Vec::new(),
+            span: span(written.file, written.start, &decl.range.end),
+            project: None,
+            exported: decl.modifiers.exported.is_some(),
+            variant: UnionVariant::Arms,
+            arms,
+            members: Vec::new(),
+        };
+        found.push((written.order, written.namespace, Decl::Union(union)));
+        let models = inline.into_iter().map(Decl::Model);
+        found.extend(models.map(|model| (written.order, written.namespace, model)));
+    }
+    found
+}
+
+/// 名前だけの union のメンバーが指すもの。
+#[derive(Clone, Copy, PartialEq)]
+enum Pointed {
+    Exception,
+    Effect,
+    /// 名前だけの union の、宣言の番号。
+    Union(usize),
+}
+
+/// `start` から辿れる、名前だけの union（`start` を含む）。
+fn reached(members: &[Vec<Option<Pointed>>], start: usize) -> Vec<usize> {
+    let mut seen = vec![start];
+    let mut next = 0;
+    while let Some(&at) = seen.get(next) {
+        next += 1;
+        for pointed in members[at].iter().flatten() {
+            if let Pointed::Union(to) = pointed {
+                if !seen.contains(to) {
+                    seen.push(*to);
+                }
+            }
+        }
+    }
+    seen
+}
+
+fn union_req1(file: &str, at: &Token, message: String) -> ParseError {
+    error(Rule::UnionReq1, file, at.clone(), message)
+}
+
+/// ANALYZER_REQ35
+pub(crate) fn valid_union_members(names: &Names) -> Vec<ParseError> {
+    let decls = written(names, union_of);
+    let first = firsts(&decls, |decl| &decl.name);
+    let members: Vec<Vec<Option<Pointed>>> = decls
+        .iter()
+        .map(|written| {
+            let pointed = written.decl.members.iter().map(|member| {
+                let entry = target(names, &member.name, written.namespace, Place::Member)?;
+                match entry.sort? {
+                    Sort::Exception => Some(Pointed::Exception),
+                    Sort::Effect => Some(Pointed::Effect),
+                    _ => first
+                        .get(&fqn(&entry.namespace, &entry.name.text))
+                        .map(|to| Pointed::Union(*to)),
+                }
+            });
+            pointed.collect()
+        })
+        .collect();
+
+    let mut found = Vec::new();
+    for (at, written) in decls.iter().enumerate() {
+        let decl = written.decl;
+        let name = &decl.name.text;
+        let mut push = |token: &Token, message: String| {
+            found.push((written.order, union_req1(written.file, token, message)));
+        };
+        let mut seen: Vec<&str> = Vec::new();
+        for member in decl.members.iter().filter(|member| member.type_.is_some()) {
+            if seen.contains(&member.name.text.as_str()) {
+                let message = format!("union {name} に、アーム {} が、二度ある", member.name.text);
+                push(&member.name, message);
+            }
+            seen.push(&member.name.text);
+        }
+        if armed(decl) {
+            if decl.members.iter().any(|member| member.type_.is_none()) {
+                let message = format!(
+                    "union {name} に、アーム（A: T）と、名前だけのメンバー（X;）が、混ざっている"
+                );
+                push(&decl.name, message);
+            }
+            continue;
+        }
+        let kinds: Vec<Pointed> = reached(&members, at)
+            .into_iter()
+            .flat_map(|union| members[union].iter().flatten().copied())
+            .collect();
+        if kinds.contains(&Pointed::Exception) && kinds.contains(&Pointed::Effect) {
+            push(
+                &decl.name,
+                format!("union {name} に、例外と効果が、混ざっている"),
+            );
+        }
+        for (member, pointed) in decl.members.iter().zip(&members[at]) {
+            if let Some(Pointed::Union(to)) = pointed {
+                if reached(&members, *to).contains(&at) {
+                    let message = format!(
+                        "union {name} のメンバー {} を辿ると、union {name} に戻る",
+                        member.name.text
+                    );
+                    push(&member.name, message);
+                }
+            }
+        }
+    }
+    ordered(found)
+}
+
+/// ANALYZER_REQ36
+pub(crate) fn distinct_literal_arms(names: &Names) -> Vec<ParseError> {
+    let mut found = Vec::new();
+    for written in written(names, union_of) {
+        let mut seen = Vec::new();
+        for member in &written.decl.members {
+            let Some(ArmType::Typed(expr)) = &member.type_ else {
+                continue;
+            };
+            let TypePrefix::Literal(token) = &expr.prefix else {
+                continue;
+            };
+            if !expr.suffixes.is_empty() {
+                continue;
+            }
+            let value = literal(token);
+            let earlier = seen.iter().find(|(_, known)| known == &value);
+            if let Some((earlier, _)) = earlier {
+                let message = format!(
+                    "union {} のアーム {earlier} と {} が、等しいリテラルの型 {} を持つ",
+                    written.decl.name.text, member.name.text, token.text
+                );
+                let error = error(Rule::UnionReq2, written.file, token.clone(), message);
+                found.push((written.order, error));
+            }
+            seen.push((member.name.text.as_str(), value));
+        }
+    }
+    ordered(found)
+}

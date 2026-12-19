@@ -132,8 +132,15 @@ pub struct ScalarDecl {
 #[derive(Debug, Clone, PartialEq)]
 pub enum ArmType {
     Typed(TypeExpr),
-    /// インライン model 本体の要素。
-    Inline(Vec<Member>),
+    Inline(InlineModel),
+}
+
+/// union のアームに、その場で書いた model。
+#[derive(Debug, Clone, PartialEq)]
+pub struct InlineModel {
+    pub members: Vec<Member>,
+    /// `{` から `}` まで。
+    pub range: hozo_common::generated::Range,
 }
 
 #[derive(Debug, Clone, PartialEq)]
