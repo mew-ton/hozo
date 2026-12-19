@@ -10,6 +10,7 @@
  * - 構文の段の葉は、`calls` の op: 本体を持たず、その段の判定の葉（`valid` で始まる名前）だけを呼ぶ。判定の葉は、誤りを閉じ込める
  *   単位（`Requirement.ANALYZER_REQ4`）一つを確かめ、見つけた誤りを返す。
  * - 名前の段は、配線: 葉 `indexed` が、宣言の表と、名前空間の索引を作り、問いごとの判定の葉が、それを読む。
+ * - 誤りの診断は、段ごとに打ち切る（`Requirement.ANALYZER_REQ24`）: 構文の段が通らなければ、名前の段の診断は、出さない。
  *
  *   | 段 | 葉 | 読むもの | 判定の葉 |
  *   |---|---|---|---|
@@ -322,6 +323,16 @@ namespace hozo.analyzer {
      * `Requirement.ANALYZER_REQ8` の宣言の並びと同じ順で返す。
      */
     ANALYZER_REQ23;
+
+    /**
+     * op `parse` は、段の順（構文、名前）に、誤りを探し、通らなかった最初の段の診断だけを返す。後ろの段の診断は、返さない。
+     *
+     * - 段が通るのは、その段の診断に、重さが error のものが、一つもないとき（分類 `Stage`）。
+     * - 構文の段は、仕様のファイルと、語彙のファイルの、両方。語彙のファイルにだけ構文の誤りがあっても、名前の段の診断は、返さない。
+     * - どの段も通れば、返す診断は、ない。
+     * - op `references` と op `trees` は、打ち切らない: 構文の誤りがあっても、読めた単位から、参照と木を返す。
+     */
+    ANALYZER_REQ24;
   }
 
   // ---- 外に見せる値 ----
@@ -631,11 +642,21 @@ namespace hozo.analyzer {
     return diagnostics;
   }
 
+  // ---- 段の打ち切り ----
+
+  /** 段一つの診断から見た、その段の結果 */
+  classify Stage of hozo.common.Diagnostic[] {
+    /** 通った: 重さが error の診断が、一つもない */
+    Passed;
+    /** 通らなかった: 重さが error の診断が、一つ以上ある */
+    Rejected;
+  }
+
   // ---- 外に見せる op ----
 
   /**
-   * 仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、構文の誤り（配線 `syntaxDiagnostics`）、
-   * 名前の誤り（配線 `nameDiagnostics`）。
+   * 仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。構文の段（配線 `syntaxDiagnostics`）が通らなければ、
+   * その診断を返し、通れば、名前の段（配線 `nameDiagnostics`）の診断を返す。
    *
    * @param files 仕様のファイル
    * @param vocabulary 語彙のファイル。`SourceFile.path` は、診断に書くパス（`hozo:plugin/…`）
@@ -653,18 +674,21 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ19,
     Requirement.ANALYZER_REQ20,
     Requirement.ANALYZER_REQ21,
-    Requirement.ANALYZER_REQ22
+    Requirement.ANALYZER_REQ22,
+    Requirement.ANALYZER_REQ24
   )
   export fn parse(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): hozo.common.Diagnostic[] {
     val spec = readFiles(files);
     val supplied = readFiles(vocabulary);
     val syntax = syntaxDiagnostics(spec, supplied);
-    val names = nameDiagnostics(spec, supplied);
     val found: hozo.common.Diagnostic[];
-    for (val part of [syntax, names]) {
-      for (val mistake of part) {
-        found collect mistake;
-      }
+    match (syntax by Stage) {
+      Rejected => {
+        found = syntax;
+      };
+      Passed => {
+        found = nameDiagnostics(spec, supplied);
+      };
     }
     return found;
   }

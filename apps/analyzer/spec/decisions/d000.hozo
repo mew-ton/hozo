@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR16）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR18）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.analyzer {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR16 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR18 */
   export classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -509,5 +509,33 @@ namespace hozo.decisions.analyzer {
     @adr.amends(Decision000.ANALYZER_ADR16)
     @adr.proposed
     ANALYZER_ADR17;
+
+    /**
+     * IR 生成は、段の順（構文、名前、型）に、誤りを探し、通らなかった最初の段で、打ち切る: 返すのは、その段の診断だけで、後ろの段は、
+     * 走らせない。IR（`language.ir.Program`）を組むのは、どの段も通ったときだけ。
+     *
+     * | 通らなかった段 | 返る診断 | IR |
+     * |---|---|---|
+     * | 構文 | 構文の診断だけ | 組まない |
+     * | 名前 | 名前の診断だけ | 組まない |
+     * | 型 | 型の診断だけ | 組まない |
+     * | なし | なし | 組む |
+     *
+     * - 段が通るのは、その段の診断に、重さが error のものが、一つもないとき。
+     * - 参照と、解決の前の木を返す op（`references`、`trees`）は、診断を返さないので、打ち切らない。
+     *
+     * @adr.context IR を受け取るリンター（決定 LINT_ADR1）と、プラグインに、IR が何を約束するかを、決める必要があった。構文の誤りが
+     *   あっても、誤りのない単位だけで名前の段まで進む形では、後ろの段が、欠けた宣言のある木を読むので、型の段と、IR を組む段に、
+     *   「前の段の誤りを抱えた入力」の決まりが、段ごとに要る。
+     * @adr.consequence IR は、いつも、構文、名前、型の規則を通った仕様のもの。後ろの段の判定は、前の段を通った入力だけを読む。
+     *   直すたびに、次の段の診断が出る: 一度に見える診断は、一つの段のものだけ。規則ごとのテストの例のうち、二つ以上の段の診断を
+     *   期待するものは、いちばん前の段の診断だけが返る。
+     * @adr.alternative 誤りがあっても、いつも IR を返す: 誤りのある所を IR がどう持つかを、単位ごとに決めることになり、欠けた所の
+     *   せいで出る、にせの診断を防ぐ決まりも要る
+     * @adr.alternative 構文の誤りだけで打ち切り、名前と型の誤りは、一緒に返す: 解決できない名前を含む宣言と式に、型の段がどう
+     *   当たるかの決まりが要る
+     */
+    @adr.proposed
+    ANALYZER_ADR18;
   }
 }
