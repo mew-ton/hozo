@@ -206,6 +206,11 @@ pub trait Leaves {
     fn built(&self, names: &Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.built"))
     }
+
+    /// valid_exception_shapes は形が model への参照でない exception を探す
+    fn valid_exception_shapes(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validExceptionShapes"))
+    }
 }
 
 /// ScopedCalls は、op hozo.analyzer.scoped の calls に書いた相手。Leaves::scoped の中身が呼べるのは、これだけ。Impl が実装する。
@@ -408,6 +413,11 @@ impl Impl {
     /// built は IR を組む
     pub(crate) fn built(&self, names: &Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {
         self.leaves.built(names)
+    }
+
+    /// valid_exception_shapes は形が model への参照でない exception を探す
+    pub(crate) fn valid_exception_shapes(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_exception_shapes(names)
     }
 }
 

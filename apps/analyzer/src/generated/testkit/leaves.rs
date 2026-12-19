@@ -383,6 +383,19 @@ pub struct BuiltCase {
     pub then: Option<Box<dyn Fn(&Result<hozo_ir::generated::Program, hozo_runtime::Error>)>>,
 }
 
+/// ValidExceptionShapesCases は、op hozo.analyzer.validExceptionShapes の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidExceptionShapesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidExceptionShapesCase;
+}
+
+/// ValidExceptionShapesCase は、op hozo.analyzer.validExceptionShapes の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidExceptionShapesCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -415,6 +428,7 @@ pub trait LeafCases {
     fn valid_override_shapes(&self) -> &dyn ValidOverrideShapesCases;
     fn valid_finite_decls(&self) -> &dyn ValidFiniteDeclsCases;
     fn built(&self) -> &dyn BuiltCases;
+    fn valid_exception_shapes(&self) -> &dyn ValidExceptionShapesCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -704,6 +718,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.built/OK", || {
         let k = c.built().ok();
         let got = leaves.built(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validExceptionShapes/OK", || {
+        let k = c.valid_exception_shapes().ok();
+        let got = leaves.valid_exception_shapes(&k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

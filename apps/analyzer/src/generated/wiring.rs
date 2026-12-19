@@ -171,14 +171,25 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// all_diagnostics は見つけた誤りの診断: 構文の誤り（配線 `syntaxDiagnostics`）、名前の誤り（配線 `nameDiagnostics`）、宣言の誤り（配線 `declDiagnostics`）
-    /// の順
+    /// exception_diagnostics は exception の誤りの診断
+    pub(crate) fn exception_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let shapes: Vec<ParseError> = self.valid_exception_shapes(&names)?;
+        let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for error in shapes.iter() {
+            diagnostics.push(self.diagnostic(&error)?);
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
+    }
+
+    /// all_diagnostics は見つけた誤りの診断: 構文の誤り（配線 `syntaxDiagnostics`）、名前の誤り（配線 `nameDiagnostics`）、宣言の誤り（配線 `declDiagnostics`）、
+    /// exception の形の誤り（配線 `exceptionDiagnostics`）の順
     pub(crate) fn all_diagnostics(&self, spec: &Wired, vocabulary: &Wired, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let syntax: Vec<hozo_common::generated::Diagnostic> = self.syntax_diagnostics(&spec, &vocabulary)?;
         let named: Vec<hozo_common::generated::Diagnostic> = self.name_diagnostics(&names)?;
         let declared: Vec<hozo_common::generated::Diagnostic> = self.decl_diagnostics(&names)?;
+        let shaped: Vec<hozo_common::generated::Diagnostic> = self.exception_diagnostics(&names)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&syntax), <Vec<hozo_common::generated::Diagnostic>>::clone(&named), <Vec<hozo_common::generated::Diagnostic>>::clone(&declared)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&syntax), <Vec<hozo_common::generated::Diagnostic>>::clone(&named), <Vec<hozo_common::generated::Diagnostic>>::clone(&declared), <Vec<hozo_common::generated::Diagnostic>>::clone(&shaped)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }

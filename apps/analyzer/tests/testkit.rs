@@ -567,6 +567,19 @@ impl ValidOverrideTypesCases for Cases {
     }
 }
 
+impl ValidExceptionShapesCases for Cases {
+    /// 形が scalar の exception: その形の名前が、TYPE_REQ21。
+    fn ok(&self) -> ValidExceptionShapesCase {
+        ValidExceptionShapesCase {
+            names: names(
+                "model M { }\nscalar S extends string;\nexception A: M { return { }; }\nexception B: S { return \"x\"; }\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "TYPE_REQ21", PATH)), (4, "S"))),
+        }
+    }
+}
+
 impl ValidFiniteDeclsCases for Cases {
     /// 自分を、省略できないフィールドに持つ model: その名前が、TYPE_REQ18。
     fn ok(&self) -> ValidFiniteDeclsCase {
@@ -729,6 +742,9 @@ impl LeafCases for Cases {
     fn valid_override_types(&self) -> &dyn ValidOverrideTypesCases {
         self
     }
+    fn valid_exception_shapes(&self) -> &dyn ValidExceptionShapesCases {
+        self
+    }
     fn valid_finite_decls(&self) -> &dyn ValidFiniteDeclsCases {
         self
     }
@@ -805,6 +821,9 @@ impl RuleExamples for Cases {
     }
     fn type_req18(&self) -> ParseError {
         error("TYPE_REQ18")
+    }
+    fn type_req21(&self) -> ParseError {
+        error("TYPE_REQ21")
     }
     fn union_req1(&self) -> ParseError {
         error("UNION_REQ1")
