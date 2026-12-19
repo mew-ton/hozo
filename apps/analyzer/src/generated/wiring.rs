@@ -119,13 +119,28 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// all_diagnostics は見つけた誤りの診断: 構文の誤り（配線 `syntaxDiagnostics`）、名前の誤り（配線 `nameDiagnostics`）、型の誤り（配線 `typeDiagnostics`）の順
+    /// union_diagnostics は union の誤りの診断: メンバー、リテラルの型のアームの順
+    pub(crate) fn union_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let members: Vec<ParseError> = self.valid_union_members(&names)?;
+        let literals: Vec<ParseError> = self.distinct_literal_arms(&names)?;
+        let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<ParseError>>::clone(&members), <Vec<ParseError>>::clone(&literals)].iter() {
+            for error in part.iter() {
+                diagnostics.push(self.diagnostic(&error)?);
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
+    }
+
+    /// all_diagnostics は見つけた誤りの診断: 構文の誤り（配線 `syntaxDiagnostics`）、名前の誤り（配線 `nameDiagnostics`）、型の誤り（配線 `typeDiagnostics`）、
+    /// union の誤り（配線 `unionDiagnostics`）の順
     pub(crate) fn all_diagnostics(&self, spec: &Wired, vocabulary: &Wired, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let syntax: Vec<hozo_common::generated::Diagnostic> = self.syntax_diagnostics(&spec, &vocabulary)?;
         let named: Vec<hozo_common::generated::Diagnostic> = self.name_diagnostics(&names)?;
         let typed: Vec<hozo_common::generated::Diagnostic> = self.type_diagnostics(&names)?;
+        let unions: Vec<hozo_common::generated::Diagnostic> = self.union_diagnostics(&names)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&syntax), <Vec<hozo_common::generated::Diagnostic>>::clone(&named), <Vec<hozo_common::generated::Diagnostic>>::clone(&typed)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&syntax), <Vec<hozo_common::generated::Diagnostic>>::clone(&named), <Vec<hozo_common::generated::Diagnostic>>::clone(&typed), <Vec<hozo_common::generated::Diagnostic>>::clone(&unions)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }

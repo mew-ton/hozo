@@ -35,6 +35,10 @@ pub trait RuleExamples {
     fn type_req11(&self) -> crate::generated::ParseError;
     /// type_req13 は、ケース TYPE_REQ13 に当たる値。
     fn type_req13(&self) -> crate::generated::ParseError;
+    /// union_req1 は、ケース UNION_REQ1 に当たる値。
+    fn union_req1(&self) -> crate::generated::ParseError;
+    /// union_req2 は、ケース UNION_REQ2 に当たる値。
+    fn union_req2(&self) -> crate::generated::ParseError;
 }
 
 /// run_rule は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -144,6 +148,20 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::TypeReq13) => {}
             Ok(kind) => panic!("want case TYPE_REQ13, got {}", kind.name()),
             Err(err) => panic!("want case TYPE_REQ13, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/UNION_REQ1", || {
+        match crate::generated::classify_rule(cases, &x.union_req1()) {
+            Ok(crate::generated::Rule::UnionReq1) => {}
+            Ok(kind) => panic!("want case UNION_REQ1, got {}", kind.name()),
+            Err(err) => panic!("want case UNION_REQ1, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/UNION_REQ2", || {
+        match crate::generated::classify_rule(cases, &x.union_req2()) {
+            Ok(crate::generated::Rule::UnionReq2) => {}
+            Ok(kind) => panic!("want case UNION_REQ2, got {}", kind.name()),
+            Err(err) => panic!("want case UNION_REQ2, got error {}", err),
         }
     });
     s.finish();

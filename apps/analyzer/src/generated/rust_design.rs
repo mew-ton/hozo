@@ -295,9 +295,10 @@ pub trait Requirements {
     ///   最初に現れた順。ブロックに書いていない名前（`namespace a.b { }` だけがあるときの `a`）は、入らない。同じ名前の
     ///   ブロックは、一つの名前空間になる。
     /// - 頭に誤りのある名前空間（`Requirement.ANALYZER_REQ4`）は、入らない。
-    /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar と model の宣言。並びは、op `trees` と
-    ///   同じ順を、仕様のファイル、語彙のファイルの順（どちらも、渡した順）に続けたもの。ほかの種類の宣言の IR は、
-    ///   未決: #734。
+    /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar と model の宣言と、アームを持つ union の
+    ///   宣言（`Requirement.ANALYZER_REQ34`）。並びは、op `trees` と同じ順を、仕様のファイル、語彙のファイルの順（どちらも、
+    ///   渡した順）に続けたもの。union のアームに、その場で書いた model は、その union のすぐ後ろに、アームの順に入る。ほかの
+    ///   種類の宣言の IR は、未決: #734。
     /// - 名前空間の `description` は、持たない。`binds`、`projects`、`vocabularyOwners` は、空。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req27(&self, t: &mut hozo_runtime::testing::Suite);
@@ -376,7 +377,7 @@ pub trait Requirements {
     ///   - 並びにない名前の `override` と、同じ名前への二度目からの `override` は、当てない。`removed` にも `overridden` にも
     ///     入らない。
     ///   - 元の model の `fields` にある名前のフィールド（`Requirement.ANALYZER_REQ33`）は、足さない。
-    /// - union のアームに、その場で書いた model の IR は、未決: #734。
+    /// - union のアームに、その場で書いた model の IR は、`Requirement.ANALYZER_REQ34`。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req30(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req31 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ31: model の継承が、次のどれかに当たれば、診断にする: 重さは error、コードは `TYPE_REQ10`。
@@ -413,6 +414,61 @@ pub trait Requirements {
     ///   `Requirement.ANALYZER_REQ32` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validAddedFields、hozo.analyzer.typeDiagnostics、hozo.analyzer.parse
     fn analyzer_req33(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req34 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ34: アームを持つ union（型を持つメンバーが、一つでもある union）の宣言は、IR の `language.ir.Union` 一つになる。名前だけの union
+    /// （`Requirement.ANALYZER_REQ25`）の IR は、未決: #736。
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `name`、`exported` | scalar の宣言（`Requirement.ANALYZER_REQ28`）と同じ |
+    /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`export`、`union` のうち、最初に書いた字句から、終わりの `}` まで。説明のコメントは、入らない |
+    /// | `variant` | `arms` |
+    /// | `arms` | 型を持つメンバーを、書いた順に。名前だけのメンバー（`UNION_REQ1` の誤り。`Requirement.ANALYZER_REQ35`）は、入らない。同じ名前のアームは、どちらも入る |
+    /// | `members` | 空 |
+    /// | `description`、`project` | 持たない |
+    /// | `decorators` | 空 |
+    ///
+    /// アーム（`language.ir.UnionArm`）の `name` は、アームの名前。`span` は、名前から、終わりの `;` まで。`description` は、持たない。
+    /// `type` は、型の式（`Requirement.ANALYZER_REQ28` の表）。その場で書いた model のアームは、その model を指す `RefType`。
+    ///
+    /// アームに、その場で書いた model は、IR の `language.ir.Model` 一つになる。
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `name` | union の `name` に、`.` と、アームの名前を続けたもの |
+    /// | `synthesizedFrom` | union の `name` |
+    /// | `span` | 本体の `{` から `}` まで |
+    /// | `exported` | `false` |
+    /// | `fields` | `extends` を書かない model（`Requirement.ANALYZER_REQ30`）と同じ |
+    /// | `index`、`extends`、`description`、`project` | 持たない |
+    /// | `decorators` | 空 |
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req34(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req35 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ35: union のメンバーが、次のどれかに当たれば、診断にする: 重さは error、コードは `UNION_REQ1`。
+    ///
+    /// | 誤り | 位置 |
+    /// |---|---|
+    /// | 同じ名前のアームが、前にあるアーム | そのアームの名前 |
+    /// | アームと、名前だけのメンバーが、混ざる union | union の名前 |
+    /// | 名前だけの union の、メンバーを辿った先に、例外と効果の、両方がある | union の名前 |
+    /// | 名前だけの union の、メンバーを辿ると、自分に戻るメンバー（循環の中の union それぞれ） | そのメンバーの名前 |
+    ///
+    /// - メンバーを辿るのは、名前だけの union を指すメンバーから、その union のメンバーへ。同じ union は、一度だけ辿る。
+    /// - 代わりに写る名前（`Requirement.ANALYZER_REQ28`）のメンバーは、辿らず、例外にも、効果にも、数えない。
+    /// - アームと混ざった、名前だけのメンバーは、辿らない。
+    /// - 循環の中の union を指す、循環の外の union は、循環の誤りでない。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの union。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
+    ///   `Requirement.ANALYZER_REQ33` の診断の後ろ。一つの union の中は、アームの名前、union の名前、メンバーの名前の順。
+    /// 指している設計: hozo.analyzer.validUnionMembers、hozo.analyzer.unionDiagnostics、hozo.analyzer.parse
+    fn analyzer_req35(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req36 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ36: union のアームの型が、リテラルの型で、前のアームのリテラルの型と、種類も値も等しければ、診断にする: 重さは error、コードは
+    /// `UNION_REQ2`、位置は、後ろのアームの、型の式の最初の字句。
+    ///
+    /// - 比べるのは、リテラルだけを書いた型の式。`?` や `[]` の付いた型の式は、比べない。
+    /// - 値は、`Requirement.ANALYZER_REQ28` の `LiteralType` の値。整数の `1` と、小数の `1.0` は、種類が違う。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの union。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
+    ///   `Requirement.ANALYZER_REQ35` の診断の後ろ。
+    /// 指している設計: hozo.analyzer.distinctLiteralArms、hozo.analyzer.unionDiagnostics、hozo.analyzer.parse
+    fn analyzer_req36(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -552,6 +608,21 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ33", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req33(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ34", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req34(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ35", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req35(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ36", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req36(&mut t);
         t.finish();
     });
     s.finish();
