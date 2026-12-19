@@ -6,18 +6,19 @@ namespace hozo.decisions.lint {
   /** 作り直す hozoc の、リンター（apps/lint）の決定。LINT_ADR1〜LINT_ADR3 */
   export classify Decision000 of never {
     /**
-     * リンターの op `hozo.lint.lint` は、IR（`language.ir.Program`）と、規則の重さの設定（`hozo.lint.Setting` の並び）を受け取り、
-     * 規則に反する所を、診断の並び（`hozo.common.Diagnostic`）で返す。例外は、投げない。
+     * リンターの op `hozo.lint.lint` は、IR（`language.ir.Program`）と、配線の本体の上限（`hozo.lint.Limits`）と、規則の重さの設定
+     * （`hozo.lint.Setting` の並び）を受け取り、規則に反する所を、診断の並び（`hozo.common.Diagnostic`）で返す。例外は、投げない。
      *
      * - 確かめるのは、IR から読める規則: 宣言の規則と、配線の本体の規則。
-     * - 型の規則（`TYPE_REQ*`、`UNION_REQ*`）と、名前の規則（`RES_REQ*`、`NS_REQ1`〜`NS_REQ3`）は、確かめない: IR を作る側が、
-     *   型を付け、名前を解決するときに、確かめる。
-     * - 規則に反する仕様からも、IR を作れることが、要る: IR は、規則に反する所（数の合わない引数、重なるケース名など）を、
-     *   書いたままに持つ。
+     * - 文法で閉じる規則（反した仕様は、`SYN_REQ3`）と、型の規則（`TYPE_REQ*`、`UNION_REQ*`、`LIT_REQ1`）と、名前の規則
+     *   （`RES_REQ*`、`NS_REQ1`〜`NS_REQ3`）は、確かめない: IR を作る側が、構文を読み、型を付け、名前を解決するときに、確かめる。
+     * - リンターが確かめる規則に反する仕様からも、IR を作れることが、要る: IR は、規則に反する所（数の合わない引数、重なる
+     *   ケース名など）を、書いたままに持つ。
+     * - 上限の値と、規則の重さを、設定のファイルから読むのは、設定のツール。
      *
      * ```hozo
      * namespace hozo.lint {
-     *   export fn lint(program: language.ir.Program, settings: Setting[]): hozo.common.Diagnostic[];
+     *   export fn lint(program: language.ir.Program, limits: Limits, settings: Setting[]): hozo.common.Diagnostic[];
      * }
      * ```
      *
@@ -43,8 +44,8 @@ namespace hozo.decisions.lint {
      *   判定の葉を持つ。
      * - **段の葉は、単位の種類ごとの、`calls` の op。** IR から、その段の単位を取り出し、単位ごとに、判定の葉を呼ぶ。段の葉の
      *   戻り値の型は、呼ぶ判定の規則の、すべてで絞り込んだ並び。
-     * - **規則の条件は、この仕様に書かない。** 持ち主は、`main/spec/diagnostics/rule.hozo` の、同じ名前のケース。判定の葉の説明は、
-     *   探すものを、一文で言う。
+     * - **規則の条件は、リンターの仕様に書かない。** 持ち主は、要求 `hozo.lint.Requirement.LINT_REQ1` が名指しする。判定の葉の
+     *   説明は、探すものを、一文で言う。
      * - **誤りを診断にするのは、葉 `reported` 一つ。**
      *
      * ```hozo
@@ -65,7 +66,7 @@ namespace hozo.decisions.lint {
      * }
      * ```
      *
-     * @adr.context リンターの規則は、九十を超える。どの判定が、どの規則の誤りを出すかと、その判定が、何を確かめるかを、宣言から
+     * @adr.context リンターの規則は、八十を超える。どの判定が、どの規則の誤りを出すかと、その判定が、何を確かめるかを、宣言から
      *   読めることが、要る。絞り込み型（`T on C.K`）は、分類の対象の型に渡せる型にだけ、付けられる
      *   （`main/spec/diagnostics/rule.hozo` の `Rule.TYPE_REQ12`）。配線の本体の `val` の数には、上限がある（同 `Rule.WIRE_REQ6`）。
      * @adr.consequence 判定の葉のシグネチャだけで、出しうる規則と、確かめる単位が読める。段の `calls` から、段が出しうる規則を
@@ -84,25 +85,13 @@ namespace hozo.decisions.lint {
 
     /**
      * 設定で重さを変えられる規則は、既定の重さが warning の規則で、分類 `hozo.lint.Rule` のケースに、デコレータ
-     * `@hozo.lint.configurable(鍵, 既定の重さ)` を付ける。付いていない規則の重さは、error で、変えられない。
+     * `@hozo.lint.configurable(鍵, 既定の重さ)` を付ける。付いていない規則の重さは、error で、変えられない。鍵は、規則の中身を
+     * 言う、小文字と `-` の名前。
      *
      * - 重さは、`off`（診断にしない）、`warning`、`error` の三つ（`hozo.lint.Level`）。
      * - `@configurable` は、`@hint`: コードを出さない。鍵と既定の重さから、規則の重さを決めるのは、葉 `reported` の実装。
      * - 設定のファイルの、どこに、どう書くかと、当たる規則のない鍵の扱いは、設定のツールが決める。リンターは、読み終えた設定
      *   （`hozo.lint.Setting` の並び）を受け取る。
-     *
-     * | 規則 | 鍵 |
-     * |---|---|
-     * | `NAME_REQ1` | `naming` |
-     * | `DEC_REQ5` | `unknown-effect-recovery` |
-     * | `DEC_REQ6` | `cancelling-catch` |
-     * | `DEC_REQ14` | `unthrown-catch` |
-     * | `EFF_REQ2` | `extra-effect` |
-     * | `READS_REQ2` | `extra-read` |
-     * | `REL_REQ2` | `relation-without-effect` |
-     * | `WIRE_REQ6` | `val-count` |
-     * | `WIRE_REQ8` | `unused-val` |
-     * | `WIRE_REQ18` | `nesting` |
      *
      * ```hozo
      * namespace hozo.lint {
