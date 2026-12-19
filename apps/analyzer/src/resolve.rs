@@ -81,12 +81,19 @@ pub(crate) fn uses(tree: &Tree) -> Vec<Use> {
         Tree::Scalar(scalar) => {
             modifiers(&scalar.modifiers, &mut found);
             if let Some(base) = &scalar.base {
-                typed(base, Place::ScalarBase, &mut found);
+                // 形や後置の付いた元は TYPE_REQ9 の対象
+                let bare = matches!(base.prefix, TypePrefix::Named(_)) && base.suffixes.is_empty();
+                let place = if bare {
+                    Place::ScalarBase
+                } else {
+                    Place::Unjudged
+                };
+                typed(base, place, &mut found);
             }
         }
         Tree::Union(union) => {
             modifiers(&union.modifiers, &mut found);
-            // アームと混ざった名前だけのメンバーは別規則（UNION_REQ1）の対象
+            // アームと混ざった union はそれ自体が UNION_REQ1 の誤り
             let mixed = union.members.iter().any(|member| member.type_.is_some());
             let bare = if mixed {
                 Place::Unjudged
