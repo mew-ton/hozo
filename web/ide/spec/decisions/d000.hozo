@@ -33,7 +33,7 @@ namespace hozo.decisions.web_ide {
      * @adr.alternative ボードや図の削除時に `withDesign` フラグで設計ごと消すか選ぶ: 複数ボードに配置された要素の削除挙動が曖昧になり、レイアウト整理と仕様削除の境界が濁る
      * @adr.alternative ボード自体をシステム境界や名前空間の単位として使う: 見た目・管理上の都合でボードを分ける行為と設計上の境界分割が衝突する
      */
-    @adr.proposed
+    @adr.accepted
     WEBIDE_ADR2;
 
     /**
@@ -43,7 +43,7 @@ namespace hozo.decisions.web_ide {
      * @adr.consequence 起案の高速化と「人が仕様の責任を持つ」境界を両立でき、1 回の指示で出た複数候補を個別に採否・取り下げできる。
      * @adr.alternative 起案結果をそのまま仕様へ反映し後から差分ロールバックする: 意図しない設計変更が一度正本へ混入し、レビュー前の境界が曖昧になる
      */
-    @adr.proposed
+    @adr.accepted
     WEBIDE_ADR3;
 
     /**
@@ -55,7 +55,7 @@ namespace hozo.decisions.web_ide {
      * @adr.consequence 俯瞰（ボード上の状態遷移図）と網羅編集（状態遷移表）の長所を両立でき、状態を持つ対象が未定の初期設計から段階的に具体化できる。
      * @adr.alternative ボード上の状態遷移図だけで直接編集する: 状態数が増えると遷移の抜け漏れを見落としやすく、複雑な矢印操作が必要になる
      */
-    @adr.proposed
+    @adr.accepted
     WEBIDE_ADR4;
 
     /**
@@ -69,7 +69,7 @@ namespace hozo.decisions.web_ide {
      * @adr.alternative `authoring/` と `review/` の 2 ディレクトリに分け各配下へ手法ファイルを置く: 1 手法の変更で常に 2 ファイルを跨ぐことになる
      * @adr.alternative 概念型を空 `model {}` のまま維持する: フィールド 0 個のモデルと形未定の概念が仕様上で区別できない
      */
-    @adr.proposed
+    @adr.accepted
     WEBIDE_ADR5;
 
     /**
@@ -87,7 +87,7 @@ namespace hozo.decisions.web_ide {
      * @adr.alternative システム境界を置かずボードで代用する: 見た目上のボード分割と名前空間の設計が混線する
      * @adr.alternative ユースケース図の場で入出力の型や例外まで編集する: 上流の俯瞰図が重くなり API 設計・データモデル設計と責務が重複する
      */
-    @adr.proposed
+    @adr.accepted
     WEBIDE_ADR6;
 
     /**
@@ -102,7 +102,7 @@ namespace hozo.decisions.web_ide {
      * @adr.alternative 業務フローのボード上でスイムレーンを手動配置・編集する: アクター一覧や `@prd.usecase.of` の変更と乖離しやすくなる
      * @adr.alternative 業務フロー図で繰り返し・並行を省き手順と分岐のみ扱う: Hozo の配線構文で表現できる業務フローの一部が図上で編集できなくなる
      */
-    @adr.proposed
+    @adr.accepted
     WEBIDE_ADR7;
 
     /**
@@ -118,7 +118,7 @@ namespace hozo.decisions.web_ide {
      * @adr.alternative `suggest*` や `findSimilar` のような推論タスクをそのまま `Assistant` の op として定義する: MCP ツールとして実装すべき機械的な口と AI 側の推論が混ざる
      * @adr.alternative AI 向けの口を最初から別プロジェクト `apps/mcp/spec/` に分離する: 手法ごとに UI 操作と MCP 操作を見比べながら設計する見通しが落ちる
      */
-    @adr.proposed
+    @adr.accepted
     WEBIDE_ADR8;
   }
 }
