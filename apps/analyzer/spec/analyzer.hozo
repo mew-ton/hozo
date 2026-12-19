@@ -652,20 +652,29 @@ namespace hozo.analyzer {
     return diagnostics;
   }
 
-  /** 名前を見分けられるかの誤りの診断: 似た名前、宣言の中で重なる名前、名前が指す先（配線 `targetDiagnostics`）の順 */
+  /** 宣言どうしで紛れる名前の誤りの診断: 似た名前、宣言の中で重なる名前の順 */
   @prd.satisfies(Requirement.ANALYZER_REQ19, Requirement.ANALYZER_REQ20)
-  fn resolutionDiagnostics(names: Names): hozo.common.Diagnostic[] {
+  fn distinctnessDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val similar = validSimilar(names);
     val members = validMembers(names);
-    val targets = targetDiagnostics(names);
     val diagnostics: hozo.common.Diagnostic[];
     for (val part of [similar, members]) {
       for (val error of part) {
         diagnostics collect diagnostic(error);
       }
     }
-    for (val found of targets) {
-      diagnostics collect found;
+    return diagnostics;
+  }
+
+  /** 名前を見分けられるかの誤りの診断: 宣言どうしで紛れる名前、名前が指す先の順 */
+  fn resolutionDiagnostics(names: Names): hozo.common.Diagnostic[] {
+    val distinctness = distinctnessDiagnostics(names);
+    val targets = targetDiagnostics(names);
+    val diagnostics: hozo.common.Diagnostic[];
+    for (val part of [distinctness, targets]) {
+      for (val found of part) {
+        diagnostics collect found;
+      }
     }
     return diagnostics;
   }
