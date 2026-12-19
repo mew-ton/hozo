@@ -811,7 +811,7 @@ type Classify struct {
 	Project *int64 `json:"project,omitempty"`
 	// `export` が付いているか（main/spec/check.hozo「export」）
 	Exported bool `json:"exported"`
-	// 対象。値の分類なら型（TypeSubject）、op の分類なら op（OpSubject）、状態の分類なら基底の状態（StatesSubject）
+	// 対象。値の分類なら型（TypeSubject）、op の分類なら op（OpSubject）、状態の分類なら基底の状態（StatesSubject）、例外の分類なら ExceptionSubject
 	Subject ClassifySubject `json:"subject"`
 	// 宣言したケースのすべて（宣言順）。分類は閉じていて、名前のないケースはない（main/spec/check.hozo「閉じた分類」）
 	Cases []ClassifyCase `json:"cases"`
@@ -861,7 +861,7 @@ type ClassifyCase struct {
 	Description *Doc   `json:"description,omitempty"`
 	// ケースの前に書いたデコレータ（書かれた順）。なければ空（JSON では []）
 	Decorators []Application `json:"decorators"`
-	// `対象 as T` と `対象 as else` の並び（書かれた順）。なければ空（JSON では []）
+	// `対象 as T`、`対象 as else`、`対象 as none` の並び（書かれた順）。なければ空（JSON では []）
 	As []CaseTyping `json:"as"`
 	// 例外の分類のケースに当たる例外の FQN（書かれた順。例外のユニオンは、展開済み）。ほかの分類では持たない
 	Exceptions []string `json:"exceptions,omitempty"`
