@@ -413,7 +413,7 @@ namespace hozo.analyzer {
     ANALYZER_REQ28;
 
     /**
-     * scalar の `extends` の先が、次のどれかなら、診断にする: 重さは error、コードは `TYPE_REQ9`、位置は、`extends` の先の型の式。
+     * scalar の `extends` の先が、次のどれかなら、診断にする: 重さは error、コードは `TYPE_REQ9`、位置は、`extends` の先の型の式の、最初の字句。
      *
      * | 宣言 | 誤りになる `extends` の先 |
      * |---|---|
@@ -772,7 +772,7 @@ namespace hozo.analyzer {
 
   // ---- 型と IR ----
 
-  /** scalar の `extends` の先の誤りを探す。位置は、`extends` の先の型の式 */
+  /** scalar の `extends` の先の誤りを探す。位置は、`extends` の先の型の式の、最初の字句 */
   @prd.satisfies(Requirement.ANALYZER_REQ29)
   fn validScalarBases(names: Names): list<ParseError on Rule.TYPE_REQ9>;
 
