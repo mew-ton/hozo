@@ -618,9 +618,9 @@ impl Shown {
                 self.put(": ");
                 self.type_expr(expr);
             }
-            Some(ArmType::Inline(members)) => {
+            Some(ArmType::Inline(inline)) => {
                 self.put(": ");
-                self.block(members, Shown::member);
+                self.block(&inline.members, Shown::member);
             }
             None => {}
         }

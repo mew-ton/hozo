@@ -35,8 +35,8 @@ pub(crate) fn clashing(tree: &Tree) -> Vec<&Token> {
                     continue;
                 };
                 distinct(&member.name, &mut arms, &mut found);
-                if let ArmType::Inline(members) = typed {
-                    fields(members, &mut found);
+                if let ArmType::Inline(inline) = typed {
+                    fields(&inline.members, &mut found);
                 }
             }
         }

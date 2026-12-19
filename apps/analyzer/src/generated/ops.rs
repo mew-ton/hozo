@@ -177,6 +177,16 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validAddedFields"))
     }
 
+    /// valid_union_members は union のメンバーの誤りを探す
+    fn valid_union_members(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validUnionMembers"))
+    }
+
+    /// distinct_literal_arms は等しいリテラルの型のアームを探す
+    fn distinct_literal_arms(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.distinctLiteralArms"))
+    }
+
     /// built は IR を組む
     fn built(&self, names: &Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.built"))
@@ -353,6 +363,16 @@ impl Impl {
     /// valid_added_fields は元の model にある名前のフィールドを探す
     pub(crate) fn valid_added_fields(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_added_fields(names)
+    }
+
+    /// valid_union_members は union のメンバーの誤りを探す
+    pub(crate) fn valid_union_members(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_union_members(names)
+    }
+
+    /// distinct_literal_arms は等しいリテラルの型のアームを探す
+    pub(crate) fn distinct_literal_arms(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.distinct_literal_arms(names)
     }
 
     /// built は IR を組む

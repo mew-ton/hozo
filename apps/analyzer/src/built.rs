@@ -16,6 +16,7 @@ use crate::message::error;
 use crate::models;
 use crate::names::Names;
 use crate::resolve::{bare, Lookup, Place};
+use crate::unions;
 
 const VERSION: &str = "0.40";
 
@@ -62,7 +63,7 @@ pub(crate) fn core(name: &str) -> Option<CoreName> {
     })
 }
 
-fn literal(token: &Token) -> Literal {
+pub(crate) fn literal(token: &Token) -> Literal {
     let text = token.text.as_str();
     if text.starts_with('"') {
         return Literal::String(StringLiteral {
@@ -263,6 +264,7 @@ pub(crate) fn built(names: &Names) -> Program {
         })
         .collect();
     decls.extend(models::built(names));
+    decls.extend(unions::built(names));
     decls.sort_by_key(|(order, ..)| *order);
     let mut spaces: Vec<Namespace> = namespaces(names)
         .into_iter()

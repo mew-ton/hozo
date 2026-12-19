@@ -554,6 +554,26 @@ impl ValidAddedFieldsCases for Cases {
     }
 }
 
+impl ValidUnionMembersCases for Cases {
+    /// 同じ名前のアームが、前にあるアーム: その名前が、UNION_REQ1。
+    fn ok(&self) -> ValidUnionMembersCase {
+        ValidUnionMembersCase {
+            names: names("union U { A: string;\n  A: int; }\n", ""),
+            then: then(|got| assert_eq!(place(only(got, "UNION_REQ1", PATH)), (2, "A"))),
+        }
+    }
+}
+
+impl DistinctLiteralArmsCases for Cases {
+    /// 前のアームと等しいリテラルの型: 後ろのアームの型が、UNION_REQ2。
+    fn ok(&self) -> DistinctLiteralArmsCase {
+        DistinctLiteralArmsCase {
+            names: names("union L { X: 1;\n  Y: 1; }\n", ""),
+            then: then(|got| assert_eq!(place(only(got, "UNION_REQ2", PATH)), (2, "1"))),
+        }
+    }
+}
+
 /// 名前空間一つの、scalar の宣言の名前と `base`。
 type Bases<'a> = Vec<(&'a str, Option<&'a Type>)>;
 
@@ -670,6 +690,12 @@ impl LeafCases for Cases {
     fn valid_added_fields(&self) -> &dyn ValidAddedFieldsCases {
         self
     }
+    fn valid_union_members(&self) -> &dyn ValidUnionMembersCases {
+        self
+    }
+    fn distinct_literal_arms(&self) -> &dyn DistinctLiteralArmsCases {
+        self
+    }
     fn built(&self) -> &dyn BuiltCases {
         self
     }
@@ -725,6 +751,12 @@ impl RuleExamples for Cases {
     }
     fn type_req13(&self) -> ParseError {
         error("TYPE_REQ13")
+    }
+    fn union_req1(&self) -> ParseError {
+        error("UNION_REQ1")
+    }
+    fn union_req2(&self) -> ParseError {
+        error("UNION_REQ2")
     }
 }
 

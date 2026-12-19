@@ -29,6 +29,8 @@ pub struct LeavesFake {
     pub valid_model_bases: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_index_keys: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_added_fields: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_union_members: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub distinct_literal_arms: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub built: hozo_runtime::testing::Fake<(crate::generated::Names,), hozo_ir::generated::Program>,
 }
 
@@ -129,6 +131,14 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_added_fields(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_added_fields.call("LeavesFake.valid_added_fields", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_added_fields(names)))
+    }
+
+    fn valid_union_members(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_union_members.call("LeavesFake.valid_union_members", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_union_members(names)))
+    }
+
+    fn distinct_literal_arms(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.distinct_literal_arms.call("LeavesFake.distinct_literal_arms", (<crate::generated::Names>::clone(names),), Some(&|| self.real.distinct_literal_arms(names)))
     }
 
     fn built(&self, names: &crate::generated::Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {
