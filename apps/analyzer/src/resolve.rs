@@ -86,7 +86,7 @@ pub(crate) fn uses(tree: &Tree) -> Vec<Use> {
         Tree::Scalar(scalar) => {
             modifiers(&scalar.modifiers, &mut found);
             if let Some(base) = &scalar.base {
-                // 形や後置の付いた元は TYPE_REQ9 の対象
+                // 名前だけでない元は TYPE_REQ9 の対象
                 let place = if bare(base) {
                     Place::ScalarBase
                 } else {

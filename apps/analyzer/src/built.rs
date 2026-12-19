@@ -18,7 +18,7 @@ use crate::resolve::{bare, Lookup, Place};
 
 const VERSION: &str = "0.40";
 
-/// 指す宣言が一つに決まらない名前の代わり（LANG_ADR507）。`$` と `:` は識別子に書けないので、宣言の名前と重ならない。
+/// 指す宣言が一つに決まらない名前の代わり。`$` と `:` は識別子に書けないので、宣言の名前と重ならない。
 const MISSING_TYPE: &str = "$missing:type";
 const MISSING_SCALAR: &str = "$missing:scalar";
 
@@ -142,6 +142,8 @@ fn base(names: &Names, expr: &TypeExpr, namespace: &str) -> Type {
 
 /// IR に入る scalar の宣言一つ。
 struct Written<'a> {
+    /// 仕様、語彙の順に、ファイルの順と宣言の並びで数えた番号。
+    order: usize,
     file: &'a str,
     namespace: &'a str,
     start: &'a Position,
@@ -150,6 +152,7 @@ struct Written<'a> {
 
 fn scalar(names: &Names, written: &Written<'_>) -> Scalar {
     let Written {
+        order: _,
         file,
         namespace,
         start,
@@ -188,13 +191,15 @@ fn namespaces(names: &Names) -> Vec<String> {
 
 /// scalar の宣言（IR の並び）。
 fn scalars(names: &Names) -> Vec<Written<'_>> {
-    let order = namespaces(names);
+    let spaces = namespaces(names);
     let mut found: Vec<(usize, Written<'_>)> = names
         .trees()
-        .filter_map(|(file, placed)| match &placed.tree {
+        .enumerate()
+        .filter_map(|(order, (file, placed))| match &placed.tree {
             Tree::Scalar(decl) => {
-                let at = order.iter().position(|name| name == &placed.namespace)?;
+                let at = spaces.iter().position(|name| name == &placed.namespace)?;
                 let written = Written {
+                    order,
                     file,
                     namespace: placed.namespace.as_str(),
                     start: &placed.start,
@@ -209,7 +214,7 @@ fn scalars(names: &Names) -> Vec<Written<'_>> {
     found.into_iter().map(|(_, written)| written).collect()
 }
 
-/// ANALYZER_REQ27
+/// ANALYZER_REQ27・ANALYZER_REQ28
 pub(crate) fn built(names: &Names) -> Program {
     let mut spaces: Vec<Namespace> = namespaces(names)
         .into_iter()
@@ -286,7 +291,7 @@ pub(crate) fn valid_scalar_bases(names: &Names) -> Vec<ParseError> {
         }
     }
 
-    decls
+    let mut found: Vec<(usize, ParseError)> = decls
         .iter()
         .enumerate()
         .filter_map(|(at, written)| {
@@ -303,20 +308,26 @@ pub(crate) fn valid_scalar_bases(names: &Names) -> Vec<ParseError> {
                         .is_some_and(|parent| decls[parent].decl.ambient.is_some() != ambient),
                 }
             };
-            let at = match &expr.prefix {
+            let at_token = match &expr.prefix {
                 TypePrefix::Named(token) | TypePrefix::Literal(token) => token,
                 TypePrefix::Shaped(shaped) => &shaped.shape,
             };
             wrong.then(|| {
-                let allowed = if decl.ambient.is_some() {
-                    "別の ambient の scalar だけ"
-                } else {
-                    "核の型か、ambient でない scalar だけ"
-                };
                 let name = &decl.name.text;
-                let message = format!("scalar {name} の extends の先に書けるのは、{allowed}");
-                error(Rule::TypeReq9, written.file, at.clone(), message)
+                let message = if cyclic[at] {
+                    format!("scalar {name} の継承が、循環している")
+                } else if decl.ambient.is_some() {
+                    format!("scalar {name} の extends の先に書けるのは、別の ambient の scalar だけ")
+                } else {
+                    format!(
+                        "scalar {name} の extends の先に書けるのは、核の型か、ambient でない scalar だけ"
+                    )
+                };
+                let found = error(Rule::TypeReq9, written.file, at_token.clone(), message);
+                (written.order, found)
             })
         })
-        .collect()
+        .collect();
+    found.sort_by_key(|(order, _)| *order);
+    found.into_iter().map(|(_, error)| error).collect()
 }

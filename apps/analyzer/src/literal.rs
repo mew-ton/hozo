@@ -1,4 +1,4 @@
-//! 文字列リテラルの値。字句として読めた並び（閉じていて、エスケープが正しいもの）だけを受ける。
+//! 文字列リテラルの値（ANALYZER_REQ28）。字句として読めた並び（閉じていて、エスケープが正しいもの）だけを受ける。
 
 fn is_blank(line: &str) -> bool {
     line.trim_matches([' ', '\t']).is_empty()
@@ -51,10 +51,11 @@ fn text_block(body: &str) -> String {
 pub(crate) fn unquoted(text: &str) -> String {
     match text.strip_prefix("\"\"\"") {
         Some(rest) => text_block(rest.strip_suffix("\"\"\"").unwrap_or(rest)),
-        None => unescaped(
-            text.trim_start_matches('"')
-                .strip_suffix('"')
-                .unwrap_or(text),
-        ),
+        None => {
+            let inner = text
+                .strip_prefix('"')
+                .and_then(|rest| rest.strip_suffix('"'));
+            unescaped(inner.unwrap_or(text))
+        }
     }
 }
