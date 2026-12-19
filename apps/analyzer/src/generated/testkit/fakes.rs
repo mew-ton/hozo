@@ -35,6 +35,7 @@ pub struct LeavesFake {
     pub valid_override_shapes: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_finite_decls: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub built: hozo_runtime::testing::Fake<(crate::generated::Names,), hozo_ir::generated::Program>,
+    pub valid_exception_shapes: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -158,6 +159,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn built(&self, names: &crate::generated::Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {
         self.fake.built.call("LeavesFake.built", (<crate::generated::Names>::clone(names),), Some(&|| self.real.built(names)))
+    }
+
+    fn valid_exception_shapes(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_exception_shapes.call("LeavesFake.valid_exception_shapes", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_exception_shapes(names)))
     }
 }
 

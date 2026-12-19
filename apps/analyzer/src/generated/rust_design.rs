@@ -295,7 +295,7 @@ pub trait Requirements {
     ///   最初に現れた順。ブロックに書いていない名前（`namespace a.b { }` だけがあるときの `a`）は、入らない。同じ名前の
     ///   ブロックは、一つの名前空間になる。
     /// - 頭に誤りのある名前空間（`Requirement.ANALYZER_REQ4`）は、入らない。
-    /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar と model と state の宣言と、
+    /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar と model と state と exception の宣言と、
     ///   アームを持つ union の宣言（`Requirement.ANALYZER_REQ34`）。並びは、op `trees` と同じ順を、仕様のファイル、語彙のファイルの順（どちらも、
     ///   渡した順）に続けたもの。union のアームに、その場で書いた model は、その union のすぐ後ろに、アームの順に入る。名前だけの
     ///   union の IR は、`Requirement.ANALYZER_REQ34`。ほかの種類の宣言の IR は、未決: #734。
@@ -557,6 +557,37 @@ pub trait Requirements {
     /// | ほかの型。代わり（`language.IRSpec.Missing`）の `RefType` も、ここ | `single` | `type` |
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req40(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req41 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ41: exception の宣言は、IR の `language.ir.Exception` 一つになる。
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `name`、`exported` | scalar の宣言（`Requirement.ANALYZER_REQ28`）と同じ |
+    /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`export`、`exception` のうち、最初に書いた字句から、終わりの `;` か、本体の終わりの `}` まで。説明のコメントは、入らない |
+    /// | `params` | 引数を、書いた順に（引数の表） |
+    /// | `shape` | 形（`exception X(…): T { … }` の `T`）を書かなければ、持たない。形の型の式が、名前だけで、model を指せば、その model の `name`。ほかは、model の代わり（`language.IRSpec.Missing`） |
+    /// | `body` | 持たない（本体の IR は、未決: #734） |
+    /// | `project` | 持たない |
+    /// | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
+    ///
+    /// 引数の表（`language.ir.OpParam`）:
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `name` | 引数の名前 |
+    /// | `type` | 引数の型の式（`Requirement.ANALYZER_REQ28` の表） |
+    /// | `span` | 最初のデコレータか、名前のうち、最初に書いた字句から、型の式の終わりまで |
+    /// | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req41(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req42 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ42: exception の形（`exception X(…): T { … }` の `T`）の型の式が、model への参照でなければ、診断にする: 重さは error、コードは
+    /// `TYPE_REQ21`、位置は、形の型の式の、最初の字句。
+    ///
+    /// - model への参照は、名前だけの型の式で、その名前が、model を指すもの。
+    /// - 名前だけの型の式が、代わり（`Requirement.ANALYZER_REQ28`）に写るなら、診断にしない。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの exception。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
+    ///   `Requirement.ANALYZER_REQ39` の診断の後ろ。
+    /// 指している設計: hozo.analyzer.validExceptionShapes、hozo.analyzer.exceptionDiagnostics、hozo.analyzer.parse
+    fn analyzer_req42(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -731,6 +762,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ40", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req40(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ41", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req41(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ42", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req42(&mut t);
         t.finish();
     });
     s.finish();
