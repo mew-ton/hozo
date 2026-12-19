@@ -295,7 +295,7 @@ pub trait Requirements {
     ///   最初に現れた順。ブロックに書いていない名前（`namespace a.b { }` だけがあるときの `a`）は、入らない。同じ名前の
     ///   ブロックは、一つの名前空間になる。
     /// - 頭に誤りのある名前空間（`Requirement.ANALYZER_REQ4`）は、入らない。
-    /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar の宣言。並びは、op `trees` と
+    /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar と model の宣言。並びは、op `trees` と
     ///   同じ順を、仕様のファイル、語彙のファイルの順（どちらも、渡した順）に続けたもの。ほかの種類の宣言の IR は、
     ///   未決: #734。
     /// - 名前空間の `description` は、持たない。`binds`、`projects`、`vocabularyOwners` は、空。
@@ -319,7 +319,7 @@ pub trait Requirements {
     /// |---|---|
     /// | 核の型の名前 | `CoreType` |
     /// | その位置が受け付ける種類（`Requirement.ANALYZER_REQ25`）の宣言を指す名前 | `RefType`。`target` は、指す宣言の、`name` と同じ作りの名前 |
-    /// | 指す宣言が一つに決まらない名前（`language.IRSpec.Missing`。`RES_REQ1`、`RES_REQ2`、`RES_REQ4` の診断のある名前）と、名前空間を指す名前、宣言の先を辿る名前 | `RefType`。`target` は、代わり（`language.IRSpec.Missing`）: `extends` の先に名前だけを書いたものは `$missing:scalar`、ほかは `$missing:type` |
+    /// | 指す宣言が一つに決まらない名前（`language.IRSpec.Missing`。`RES_REQ1`、`RES_REQ2`、`RES_REQ4` の診断のある名前）と、名前空間を指す名前、宣言の先を辿る名前 | `RefType`。`target` は、代わり（`language.IRSpec.Missing`）: scalar の `extends` の先に名前だけを書いたものは `$missing:scalar`、ほかは `$missing:type` |
     /// | リテラル | `LiteralType`。値は、`main/spec/grammar.hozo` のリテラルと `TextBlock` の決まりで読んだ値 |
     /// | `T[]`、`list<T>` | `ArrayType` |
     /// | `T?`、`nullable<T>` | `OptionalType`。`T` が `OptionalType` なら、重ねない |
@@ -348,6 +348,71 @@ pub trait Requirements {
     /// - `ambient` でない scalar の `extends unknown` は、この診断にしない（`TYPE_REQ20` の扱いは、未決: #734）。
     /// 指している設計: hozo.analyzer.validScalarBases、hozo.analyzer.typeDiagnostics、hozo.analyzer.parse
     fn analyzer_req29(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req30 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ30: model の宣言は、IR の `language.ir.Model` 一つになる。
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `name`、`exported` | scalar の宣言（`Requirement.ANALYZER_REQ28`）と同じ |
+    /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`export`、`model` のうち、最初に書いた字句から、終わりの `}` まで。説明のコメントは、入らない |
+    /// | `fields` | フィールドの並び（下）。インデックスを書いた model は、空 |
+    /// | `index` | インデックスを書いた model だけが持つ。`name` は、キーの名前。`key` と `value` は、キーと値の型の式（`Requirement.ANALYZER_REQ28` の表）。`span` は、`[` から、終わりの `;` まで |
+    /// | `extends` | `extends` を書いた model だけが持つ。`base` は、元の model の `name`（同じ名前の model が、いくつもあれば、元は、先頭に書いたもの）。元が、model を一つ指さない名前（`Requirement.ANALYZER_REQ28` の表の、代わりに写す名前）なら、代わり `$missing:model`（`language.IRSpec.Missing`）。`removed` と `overridden` は、下 |
+    /// | `description`、`project`、`synthesizedFrom` | 持たない |
+    /// | `decorators` | 空 |
+    ///
+    /// フィールド（`language.ir.Field`）の `name` は、フィールドの名前。`type` は、型の式（`Requirement.ANALYZER_REQ28` の表）。`span` は、
+    /// 最初のデコレータか、名前（`override` なら `override`）から、終わりの `;` まで。`description` は、持たず、`decorators` は、空。
+    ///
+    /// フィールドの並びは、次のとおりに作る。
+    ///
+    /// - 元のフィールドを受け継がない model は、本体に書いたフィールドを、書いた順に並べる。`override` は、並びに関わらない。受け継がない
+    ///   のは、`extends` を書かない model と、`extends` の先が、代わりに写る model、継承が循環する model、インデックスを書いた model を
+    ///   元にした model（循環と、インデックスの元は、`Requirement.ANALYZER_REQ31`）。
+    /// - ほかの model は、元の model の `fields` を写し、本体の `override` を、書いた順に当て、その後ろに、本体に書いたフィールドを、
+    ///   書いた順に足す。
+    ///   - `override f: never` は、`f` を、並びから除く。`f` は、`extends.removed` に入る。
+    ///   - ほかの `override f` は、`f` の `span` を、その `override` のものに替え、型を書いていれば、`type` も替える。`f` は、
+    ///     `extends.overridden` に入る。
+    ///   - 並びにない名前の `override` と、同じ名前への二度目からの `override` は、当てない。`removed` にも `overridden` にも
+    ///     入らない。
+    ///   - 元の model の `fields` にある名前のフィールド（`Requirement.ANALYZER_REQ33`）は、足さない。
+    /// - union のアームに、その場で書いた model の IR は、未決: #734。
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req30(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req31 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ31: model の継承が、次のどれかに当たれば、診断にする: 重さは error、コードは `TYPE_REQ10`。
+    ///
+    /// | 誤り | 位置 |
+    /// |---|---|
+    /// | `extends` を辿ると、自分に戻る model（循環の中の model それぞれ） | `extends` の先の名前 |
+    /// | `extends` の先が、インデックスを書いた model | `extends` の先の名前 |
+    /// | `extends` を書かない model と、union のアームに、その場で書いた model の `override` | `override` したフィールドの名前 |
+    /// | 元の model の `fields`（`Requirement.ANALYZER_REQ30`）にない名前の `override` | `override` したフィールドの名前 |
+    ///
+    /// - `extends` の先が、代わりに写る model、継承が循環する model、インデックスを書いた model を元にした model の `override` は、
+    ///   診断にしない。
+    /// - 循環の中の model を元にした、循環の外の model は、誤りでない。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と
+    ///   同じ決まりで、`Requirement.ANALYZER_REQ29` の診断の後ろ。
+    /// 指している設計: hozo.analyzer.validModelBases、hozo.analyzer.typeDiagnostics、hozo.analyzer.parse
+    fn analyzer_req31(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req32 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ32: model のインデックスのキーの型が、`string` でも、元を辿ると `string` に着く scalar でもなければ、診断にする: 重さは error、コードは
+    /// `TYPE_REQ11`、位置は、キーの型の式の、最初の字句。
+    ///
+    /// - 元を辿るのは、`ambient` でない scalar の、名前だけを書いた `extends` の先。
+    ///   `string` でない核の型、名前だけでない型の式、循環に着けば、誤り。
+    /// - キーの型か、辿った先が、代わりに写る名前（`Requirement.ANALYZER_REQ28`）なら、診断にしない。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
+    ///   `Requirement.ANALYZER_REQ31` の診断の後ろ。
+    /// 指している設計: hozo.analyzer.validIndexKeys、hozo.analyzer.typeDiagnostics、hozo.analyzer.parse
+    fn analyzer_req32(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req33 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ33: 元のフィールドを受け継ぐ model（`Requirement.ANALYZER_REQ30`）の本体に書いたフィールドの名前が、元の model の `fields` にあれば、
+    /// 診断にする: 重さは error、コードは `TYPE_REQ13`、位置は、フィールドの名前。
+    ///
+    /// - 同じ本体の `override` でなくした名前でも、誤り。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
+    ///   `Requirement.ANALYZER_REQ32` の診断の後ろ。
+    /// 指している設計: hozo.analyzer.validAddedFields、hozo.analyzer.typeDiagnostics、hozo.analyzer.parse
+    fn analyzer_req33(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -467,6 +532,26 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ29", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req29(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ30", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req30(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ31", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req31(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ32", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req32(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ33", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req33(&mut t);
         t.finish();
     });
     s.finish();

@@ -87,6 +87,8 @@ pub struct Field {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Override {
     pub modifiers: Modifiers,
+    /// `override` の字句。
+    pub keyword: Token,
     pub name: Token,
     /// `:` 以降の型または `never`。省略時は `None`。
     pub type_: Option<TypeOrKeyword>,

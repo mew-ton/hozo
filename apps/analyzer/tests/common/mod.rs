@@ -578,7 +578,8 @@ impl Shown {
             Member::Override(overridden) => {
                 self.span("Override", &overridden.range);
                 self.modifiers(&overridden.modifiers);
-                self.put("override ");
+                self.token(&overridden.keyword);
+                self.put(" ");
                 self.token(&overridden.name);
                 if let Some(type_) = &overridden.type_ {
                     self.put(": ");

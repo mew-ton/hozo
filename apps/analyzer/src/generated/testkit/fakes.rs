@@ -26,6 +26,9 @@ pub struct LeavesFake {
     pub valid_accepted: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub resolved: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::Reference>>,
     pub valid_scalar_bases: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_model_bases: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_index_keys: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_added_fields: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub built: hozo_runtime::testing::Fake<(crate::generated::Names,), hozo_ir::generated::Program>,
 }
 
@@ -114,6 +117,18 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_scalar_bases(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_scalar_bases.call("LeavesFake.valid_scalar_bases", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_scalar_bases(names)))
+    }
+
+    fn valid_model_bases(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_model_bases.call("LeavesFake.valid_model_bases", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_model_bases(names)))
+    }
+
+    fn valid_index_keys(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_index_keys.call("LeavesFake.valid_index_keys", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_index_keys(names)))
+    }
+
+    fn valid_added_fields(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_added_fields.call("LeavesFake.valid_added_fields", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_added_fields(names)))
     }
 
     fn built(&self, names: &crate::generated::Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {

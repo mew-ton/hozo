@@ -287,7 +287,7 @@ pub(crate) fn member(chunk: &Chunk) -> Checked<Member> {
         ModelMember::Override => {
             let modifiers = decorated(&chunk.modifiers)?;
             let mut r = Reader::new(&chunk.head);
-            r.bump()?;
+            let keyword = r.bump()?.clone();
             let name = field_name(&mut r)?.clone();
             let type_ = if at_end(&r)? {
                 None
@@ -304,6 +304,7 @@ pub(crate) fn member(chunk: &Chunk) -> Checked<Member> {
             terminated(&chunk.tail)?;
             Ok(Member::Override(Override {
                 modifiers,
+                keyword,
                 name,
                 type_,
                 range: chunk.range.clone(),

@@ -104,12 +104,17 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// type_diagnostics は型の誤りの診断
+    /// type_diagnostics は型の誤りの診断: scalar の元、model の継承、インデックスのキー、足したフィールドの順
     pub(crate) fn type_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
-        let bases: Vec<ParseError> = self.valid_scalar_bases(&names)?;
+        let scalars: Vec<ParseError> = self.valid_scalar_bases(&names)?;
+        let models: Vec<ParseError> = self.valid_model_bases(&names)?;
+        let keys: Vec<ParseError> = self.valid_index_keys(&names)?;
+        let added: Vec<ParseError> = self.valid_added_fields(&names)?;
         let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for error in bases.iter() {
-            diagnostics.push(self.diagnostic(&error)?);
+        for part in vec![<Vec<ParseError>>::clone(&scalars), <Vec<ParseError>>::clone(&models), <Vec<ParseError>>::clone(&keys), <Vec<ParseError>>::clone(&added)].iter() {
+            for error in part.iter() {
+                diagnostics.push(self.diagnostic(&error)?);
+            }
         }
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }

@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR20）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR21）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.analyzer {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR20 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR21 */
   export classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -592,5 +592,30 @@ namespace hozo.decisions.analyzer {
      */
     @adr.proposed
     ANALYZER_ADR20;
+
+    /**
+     * `extends` を書いたのに、元のフィールドを受け継がない model（要求 ANALYZER_REQ30）の `override` は `TYPE_REQ10` に、本体の
+     * フィールドは `TYPE_REQ13` に、しない。
+     *
+     * ```hozo
+     * model Admin extends Usr { override hash: never; }
+     * model Attrs { [name: string]: string; }
+     * model More extends Attrs { override name: never; }
+     * ```
+     *
+     * - 診断は、二つ: `Usr` の `RES_REQ1` と、`extends Attrs` の `TYPE_REQ10`。
+     * - `override hash` と `override name` は、診断にしない: 元の誤りを直すまで、元のフィールドの並びが、決まらない。
+     *
+     * インデックスのキーの型も、同じ: キーの型か、`extends` を辿った先が、代わりに写る名前なら、`TYPE_REQ11` にしない
+     * （要求 ANALYZER_REQ32）。
+     *
+     * @adr.context 元の model が決まらないとき、`override` の先のフィールドがあるかは、決められない。代わりに触れる検査は、
+     *   診断を出さない（決定 ANALYZER_ADR19、決定 LANG_ADR507）。
+     * @adr.consequence 元の誤りの診断に、`override` と、本体のフィールドの診断が、重ならない。元の誤りを直すと、`override` と、本体のフィールドの誤りが、見えるようになる。
+     * @adr.alternative 元が決まらない model の `override` を、すべて `TYPE_REQ10` にする: 直す所は、`extends` の先の一か所なのに、
+     *   `override` の数だけ、診断が出る
+     */
+    @adr.proposed
+    ANALYZER_ADR21;
   }
 }
