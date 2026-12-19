@@ -20,9 +20,10 @@ use hozo_analyzer::generated::rust_design::{run_requirements, Requirements};
 use hozo_analyzer::generated::{Analysis, Declared, Reference, Token, Tree};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
 use hozo_ir::generated::{
-    ArrayType, BooleanLiteral, CoreName, CoreType, Decl, Field, FloatLiteral, IntLiteral, Literal,
-    LiteralType, Model, ModelExtends, ModelIndex, Namespace, OptionalType, Pos, Program, RefType,
-    Scalar, Span, State, StateShape, StringLiteral, Type, Union, UnionArm, UnionVariant,
+    ArrayType, BooleanLiteral, CoreName, CoreType, Decl, Exception, Field, FloatLiteral,
+    IntLiteral, Literal, LiteralType, Model, ModelExtends, ModelIndex, Namespace, OpParam,
+    OptionalType, Pos, Program, RefType, Scalar, Span, State, StateShape, StringLiteral, Type,
+    Union, UnionArm, UnionVariant,
 };
 use hozo_runtime::testing::Suite;
 
@@ -70,6 +71,7 @@ const BASE: &str = "TYPE_REQ9";
 /// 指す宣言が一つに決まらない名前の代わり（`plugins/language/spec/ir-spec.hozo` の `IRSpec.Missing`）。
 const MISSING_SCALAR: &str = "$missing:scalar";
 const MISSING_TYPE: &str = "$missing:type";
+const MISSING_MODEL: &str = "$missing:model";
 
 /// model の継承の誤りの診断のコード（`Requirement.ANALYZER_REQ31`）。
 const INHERIT: &str = "TYPE_REQ10";
@@ -84,6 +86,8 @@ const CHANGE: &str = "TYPE_REQ14";
 const SHAPE: &str = "TYPE_REQ15";
 /// 値を、有限に作れない宣言の循環の診断のコード（`Requirement.ANALYZER_REQ39`）。
 const FINITE: &str = "TYPE_REQ18";
+/// model への参照でない exception の形の診断のコード（`Requirement.ANALYZER_REQ42`）。
+const SHAPED: &str = "TYPE_REQ21";
 /// union のメンバーの誤りの診断のコード（`Requirement.ANALYZER_REQ35`）。
 const MEMBER: &str = "UNION_REQ1";
 /// 等しいリテラルの型のアームの診断のコード（`Requirement.ANALYZER_REQ36`）。
@@ -115,7 +119,10 @@ fn decl_names<'a>(program: &'a Program, namespace: &str) -> Vec<&'a str> {
             Decl::Model(model) => model.name.as_str(),
             Decl::Union(union) => union.name.as_str(),
             Decl::State(state) => state.name.as_str(),
-            other => panic!("want a scalar, a model, a union or a state, got {other:?}"),
+            Decl::Exception(exception) => exception.name.as_str(),
+            other => {
+                panic!("want a scalar, a model, a union, a state or an exception, got {other:?}")
+            }
         })
         .collect()
 }
@@ -129,6 +136,20 @@ fn states<'a>(program: &'a Program, namespace: &str) -> Vec<&'a State> {
         .flat_map(|space| &space.decls)
         .filter_map(|decl| match decl {
             Decl::State(state) => Some(state),
+            _ => None,
+        })
+        .collect()
+}
+
+/// IR の、名前空間 `namespace` の exception の宣言（IR の順）。
+fn exceptions<'a>(program: &'a Program, namespace: &str) -> Vec<&'a Exception> {
+    program
+        .namespaces
+        .iter()
+        .filter(|space| space.name == namespace)
+        .flat_map(|space| &space.decls)
+        .filter_map(|decl| match decl {
+            Decl::Exception(exception) => Some(exception),
             _ => None,
         })
         .collect()
@@ -8056,10 +8077,10 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`decls` は、scalar と model と state と、アームを持つ union の宣言だけ。並びは、書いた順。その場で書いた model は、union のすぐ後ろ",
+            "`decls` は、scalar と model と state と exception と、アームを持つ union の宣言だけ。並びは、書いた順。その場で書いた model は、union のすぐ後ろ",
             || {
                 let got = ir("model A { }\nscalar S extends string;\nexception E;\nunion Names { E; }\nstate all: A[];\nunion U { X: { x: int; }; Y: { y: int; }; }\nfn f(): void;\nmodel B { }\n");
-                assert_eq!(decl_names(&got, ""), ["A", "S", "all", "U", "U.X", "U.Y", "B"]);
+                assert_eq!(decl_names(&got, ""), ["A", "S", "E", "all", "U", "U.X", "U.Y", "B"]);
             },
         );
         t.case(
@@ -9106,7 +9127,7 @@ impl Requirements for Analyzer {
                     &[(HTTP, "namespace http { union V { A: string; } }\n")],
                 );
                 assert_eq!(got.diagnostics, []);
-                assert_eq!(decl_names(&got.program, ""), ["U"]);
+                assert_eq!(decl_names(&got.program, ""), ["E", "U"]);
                 assert_eq!(decl_names(&got.program, "http"), ["http.V"]);
             },
         );
@@ -9859,6 +9880,188 @@ impl Requirements for Analyzer {
             assert_eq!(decl_names(&got.program, "http"), ["http.hits"]);
             assert_eq!(states(&got.program, "http")[0].span.file, HTTP);
         });
+    }
+
+    fn analyzer_req41(&self, t: &mut Suite) {
+        t.case(
+            "exception: `name`、`span`、`exported`、`params`、`shape`。`decorators` は、空で、`description`、`project`、`body` は、持たない",
+            || {
+                let exception = "@tag()\n  export exception Gone(@tag() id: string, rest: Nope[]): M { return { id: id }; }";
+                let content = format!("decorator fn tag();\nnamespace a {{\n  model M {{ id: string; }}\n  /** 説明 */\n  {exception}\n}}\n");
+                let got = ir(&content);
+                assert_eq!(
+                    exceptions(&got, "a"),
+                    [&Exception {
+                        name: "a.Gone".to_string(),
+                        description: None,
+                        decorators: vec![],
+                        span: span_of(PATH, &content, exception),
+                        project: None,
+                        exported: true,
+                        params: vec![
+                            OpParam {
+                                name: "id".to_string(),
+                                type_: core_type(CoreName::String),
+                                decorators: vec![],
+                                span: span_of(PATH, &content, "@tag() id: string"),
+                            },
+                            OpParam {
+                                name: "rest".to_string(),
+                                type_: array_type(ref_type(MISSING_TYPE)),
+                                decorators: vec![],
+                                span: span_of(PATH, &content, "rest: Nope[]"),
+                            },
+                        ],
+                        shape: Some("a.M".to_string()),
+                        body: None,
+                    }]
+                );
+            },
+        );
+        t.case(
+            "引数も形もない exception: `span` は、`exception` から `;` まで。`params` は、空で、`shape` は、持たない。`exported` は、偽",
+            || {
+                let content = "/** 説明 */\nexception Plain;\n";
+                let got = ir(content);
+                let found = exceptions(&got, "");
+                assert_eq!(found.len(), 1, "{found:?}");
+                assert_eq!(found[0].span, span_of(PATH, content, "exception Plain;"));
+                assert!(found[0].params.is_empty());
+                assert_eq!(found[0].shape, None);
+                assert!(!found[0].exported);
+            },
+        );
+        let shapes: [(&str, &str); 8] = [
+            ("M", "M"),
+            ("n.M", "n.M"),
+            ("S", MISSING_MODEL),
+            ("U", MISSING_MODEL),
+            ("string", MISSING_MODEL),
+            ("Nope", MISSING_MODEL),
+            ("M?", MISSING_MODEL),
+            ("single<M>", MISSING_MODEL),
+        ];
+        for (written, shape) in shapes {
+            t.case(&format!("`shape`: exception X: {written}"), || {
+                let got = ir(&format!("model M {{ }}\nscalar S extends string;\nunion U {{ A: M; }}\nnamespace n {{ model M {{ }} }}\nexception X: {written} {{ return {{ }}; }}\n"));
+                let found = exceptions(&got, "");
+                assert_eq!(found.len(), 1, "{found:?}");
+                assert_eq!(found[0].shape.as_deref(), Some(shape));
+            });
+        }
+        t.case(
+            "同じ名前の宣言が、いくつもあれば、形の名前の指す宣言は、先頭に書いたもの",
+            || {
+                let got = ir("union M { A: int; }\nmodel M { }\nexception X: M { return { }; }\n");
+                assert_eq!(
+                    exceptions(&got, "")[0].shape.as_deref(),
+                    Some(MISSING_MODEL)
+                );
+            },
+        );
+        t.case(
+            "語彙のファイルの exception も、IR に入る",
+            || {
+                let got = analyzed(
+                    &[(PATH, "exception Own;\n")],
+                    &[(HTTP, "namespace http { exception Refused(code: int); }\n")],
+                );
+                assert_eq!(got.diagnostics, []);
+                assert_eq!(decl_names(&got.program, ""), ["Own"]);
+                assert_eq!(decl_names(&got.program, "http"), ["http.Refused"]);
+                assert_eq!(exceptions(&got.program, "http")[0].span.file, HTTP);
+            },
+        );
+    }
+
+    fn analyzer_req42(&self, t: &mut Suite) {
+        t.case(
+            "model への参照でない形: 位置は、形の型の式の、最初の字句",
+            || {
+                assert_diagnostics(
+                    "model M { id: string; }\nscalar S extends string;\nunion U { A: M; }\nexception A(id: string): M { return { id: id }; }\nexception B(id: string): S { return id; }\nexception C(id: string): M? { return none; }\nexception D(id: string): M[] { return []; }\nexception E: string { return \"x\"; }\nexception F: single<M> { return { id: \"x\" }; }\nexception G: U { return { id: \"x\" }; }\nexception H;\nexception I(id: string);\n",
+                    &[
+                        spans(SHAPED, 5, 26, 1),
+                        spans(SHAPED, 6, 26, 1),
+                        spans(SHAPED, 7, 26, 1),
+                        spans(SHAPED, 8, 14, 6),
+                        spans(SHAPED, 9, 14, 6),
+                        spans(SHAPED, 10, 14, 1),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "名前だけの型の式が、代わりに写るなら、診断にしない。名前だけでない型の式は、中の名前が見つからなくても、診断にする",
+            || {
+                let got = parse_with(
+                    &[(PATH, "exception Other;\nexception X: Nope { return { }; }\nexception Y: Other { return { }; }\nexception Z: Nope2[] { return []; }\nexception W: single<Nope3> { return { }; }\n")],
+                    &[],
+                );
+                assert_eq!(codes(&got), [MISSING, MISSING, MISSING, REJECTED, SHAPED, SHAPED]);
+            },
+        );
+        t.case("同じ名前の宣言が、いくつもあれば、形の名前の指す宣言は、先頭に書いたもの", || {
+            let got = parse_with(
+                &[(PATH, "union M { A: int; }\nmodel M { }\nexception X: M { return { }; }\nmodel N { }\nunion N { A: int; }\nexception Y: N { return { }; }\n")],
+                &[],
+            );
+            let found: Vec<(&str, i64)> = got
+                .iter()
+                .filter(|d| d.code == SHAPED)
+                .map(|d| (d.code.as_str(), d.range.as_ref().expect("a range").start.line))
+                .collect();
+            assert_eq!(found, [(SHAPED, 3)]);
+        });
+        t.case(
+            "語彙のファイルの exception も、見る。診断の並びは、値を作れない宣言の診断の後ろで、ファイルの順と、宣言の順",
+            || {
+                let got = parse_with(
+                    &[(PATH, "exception A: string { return \"x\"; }\nmodel Loop { me: Loop; }\nexception B: int { return 1; }\n")],
+                    &[(HTTP, "namespace http { exception V: string { return \"x\"; } }\n")],
+                );
+                let found: Vec<(&str, Option<&str>, i64)> = got
+                    .iter()
+                    .map(|d| (d.code.as_str(), d.file.as_deref(), d.range.as_ref().expect("a range").start.line))
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        (FINITE, Some(PATH), 2),
+                        (SHAPED, Some(PATH), 1),
+                        (SHAPED, Some(PATH), 3),
+                        (SHAPED, Some(HTTP), 1),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "仕様のファイルが、いくつもあれば、診断の並びは、渡した順",
+            || {
+                let got = parse_with(
+                    &[
+                        (
+                            PATH,
+                            "namespace a { exception P: string { return \"x\"; } }\n",
+                        ),
+                        ("spec/b.hozo", "exception Q: int { return 1; }\n"),
+                    ],
+                    &[],
+                );
+                let found: Vec<Option<&str>> = got.iter().map(|d| d.file.as_deref()).collect();
+                assert_eq!(found, [Some(PATH), Some("spec/b.hozo")]);
+            },
+        );
+        t.case(
+            "診断は、重さが error で、メッセージを持つ",
+            || {
+                let got = parse_with(&[(PATH, "exception A: string { return \"x\"; }\n")], &[]);
+                assert_eq!(got.len(), 1, "{got:?}");
+                assert_eq!(got[0].severity, Severity::Error);
+                assert_eq!(got[0].code, SHAPED);
+                assert!(!got[0].message.is_empty());
+            },
+        );
     }
 }
 
