@@ -145,13 +145,25 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// decl_diagnostics は宣言の誤りの診断: 型の誤り（配線 `typeDiagnostics`）、union の誤り（配線 `unionDiagnostics`）、`override` の誤り（配線 `overrideDiagnostics`）の順
+    /// finiteness_diagnostics は値を、有限に作れない宣言の診断
+    pub(crate) fn finiteness_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let loops: Vec<ParseError> = self.valid_finite_decls(&names)?;
+        let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for error in loops.iter() {
+            diagnostics.push(self.diagnostic(&error)?);
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
+    }
+
+    /// decl_diagnostics は宣言の誤りの診断: 型の誤り（配線 `typeDiagnostics`）、union の誤り（配線 `unionDiagnostics`）、`override` の誤り（配線
+    /// `overrideDiagnostics`）、値を作れない宣言（配線 `finitenessDiagnostics`）の順
     pub(crate) fn decl_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let typed: Vec<hozo_common::generated::Diagnostic> = self.type_diagnostics(&names)?;
         let unions: Vec<hozo_common::generated::Diagnostic> = self.union_diagnostics(&names)?;
         let overrides: Vec<hozo_common::generated::Diagnostic> = self.override_diagnostics(&names)?;
+        let finite: Vec<hozo_common::generated::Diagnostic> = self.finiteness_diagnostics(&names)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&typed), <Vec<hozo_common::generated::Diagnostic>>::clone(&unions), <Vec<hozo_common::generated::Diagnostic>>::clone(&overrides)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&typed), <Vec<hozo_common::generated::Diagnostic>>::clone(&unions), <Vec<hozo_common::generated::Diagnostic>>::clone(&overrides), <Vec<hozo_common::generated::Diagnostic>>::clone(&finite)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }
