@@ -671,7 +671,7 @@ namespace hozo.analyzer {
      * | `name`、`exported` | scalar の宣言（`Requirement.ANALYZER_REQ28`）と同じ |
      * | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`export`、`exception` のうち、最初に書いた字句から、終わりの `;` か、本体の終わりの `}` まで。説明のコメントは、入らない |
      * | `params` | 引数を、書いた順に（引数の表） |
-     * | `shape` | 形（`exception X(…): T { … }` の `T`）を書かなければ、持たない。形の型の式が、名前だけで、model を指せば、その model の `name`。ほかは、model の代わり（`language.IRSpec.Missing`） |
+     * | `shape` | 形（`language.ir.Exception.shape`）を書かなければ、持たない。形の型の式が、名前だけ（リテラル、`[]`、`?`、形、`on` の付かない名前）で、model を指せば、その model の `name`。同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。ほかは、参照でない型の式も、代わり `$missing:model`（`language.IRSpec.Missing`） |
      * | `body` | 持たない（本体の IR は、未決: #734） |
      * | `project` | 持たない |
      * | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
@@ -688,11 +688,12 @@ namespace hozo.analyzer {
     ANALYZER_REQ41;
 
     /**
-     * exception の形（`exception X(…): T { … }` の `T`）の型の式が、model への参照でなければ、診断にする: 重さは error、コードは
+     * exception の `shape` が、model の `name` にならない形（`Requirement.ANALYZER_REQ41`）を、診断にする: 重さは error、コードは
      * `TYPE_REQ21`、位置は、形の型の式の、最初の字句。
      *
-     * - model への参照は、名前だけの型の式で、その名前が、model を指すもの。
-     * - 名前だけの型の式が、代わり（`Requirement.ANALYZER_REQ28`）に写るなら、診断にしない。
+     * - 形の型の式が、名前だけで、その名前を、型の式（`Requirement.ANALYZER_REQ28` の表）として写すと、代わりの `RefType` に
+     *   なるなら、診断にしない: 見つからない名前と、型の式の位置が受け付けない種類の宣言を指す名前は、`RES_*` の診断が持つ。
+     *   scalar と、アームを持つ union を指す名前は、代わりに写らないので、診断にする。
      * - 見るのは、仕様のファイルと、語彙のファイルの exception。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
      *   `Requirement.ANALYZER_REQ39` の診断の後ろ。
      */
@@ -1201,15 +1202,15 @@ namespace hozo.analyzer {
 
   /**
    * 見つけた誤りの診断: 構文の誤り（配線 `syntaxDiagnostics`）、名前の誤り（配線 `nameDiagnostics`）、宣言の誤り（配線 `declDiagnostics`）、
-   * exception の誤り（配線 `exceptionDiagnostics`）の順
+   * exception の形の誤り（配線 `exceptionDiagnostics`）の順
    */
   fn allDiagnostics(spec: Wired, vocabulary: Wired, names: Names): hozo.common.Diagnostic[] {
     val syntax = syntaxDiagnostics(spec, vocabulary);
     val named = nameDiagnostics(names);
     val declared = declDiagnostics(names);
-    val thrown = exceptionDiagnostics(names);
+    val shaped = exceptionDiagnostics(names);
     val found: hozo.common.Diagnostic[];
-    for (val part of [syntax, named, declared, thrown]) {
+    for (val part of [syntax, named, declared, shaped]) {
       for (val mistake of part) {
         found collect mistake;
       }

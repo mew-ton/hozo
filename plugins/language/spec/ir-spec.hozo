@@ -88,7 +88,7 @@ namespace hozo.language {
      * | FQN の位置が持つ宣言の種類 | 代わり | 中身 |
      * |---|---|---|
      * | 型（`RefType.target`） | `$missing:type` | どの型にも渡せ、どの型からも受ける型。フィールドや要素を辿った先の型も、`$missing:type` |
-     * | `model` の `extends` の先 | `$missing:model` | どの名前のフィールドも持つ model。フィールドの型は `$missing:type` |
+     * | `model` の `extends` の先と、例外の形（`Exception.shape`） | `$missing:model` | どの名前のフィールドも持つ model。フィールドの型は `$missing:type` |
      * | `scalar` の `extends` の先 | `$missing:scalar` | 元が `$missing:type` の scalar |
      * | 呼び出しと、`calls`、`implicit calls` の相手 | `$missing:fn` | 引数を幾つでも受け、`$missing:type` を返す op。読む状態、効果、例外は、何でもありうる |
      * | `reads` の節の read か状態 | `$missing:read` | 引数を幾つでも受け、`$missing:type` を返す read。読む状態は `$missing:state` |
