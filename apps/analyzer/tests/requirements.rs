@@ -9389,6 +9389,70 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの",
+            || {
+                let got = parse_with(
+                    &[(PATH, "model X { }\nunion X { A: string; }\nunion Y { A: int; }\nmodel Y extends P { }\nmodel Z { }\nscalar Z extends string;\nmodel P { }\nmodel U { id: string; p: P; n: int; }\nmodel D extends U {\n  override id: X;\n  override p: Y;\n  override n: Y;\n}\nmodel E extends U { override id: Z; }\n")],
+                    &[],
+                );
+                let found: Vec<(&str, i64)> = got
+                    .iter()
+                    .filter(|d| d.code == CHANGE)
+                    .map(|d| (d.code.as_str(), d.range.as_ref().expect("a range").start.line))
+                    .collect();
+                assert_eq!(found, [(CHANGE, 10), (CHANGE, 11), (CHANGE, 14)]);
+            },
+        );
+        t.case(
+            "辿った model の `extends` の先が、代わりに写れば、診断にしない",
+            || {
+                let got = parse_with(
+                    &[(PATH, "model Profile { }\nmodel Mid extends Gone { }\nmodel Wide extends Mid { }\nmodel U { profile: Profile; other: Profile; }\nmodel D extends U {\n  override profile: Wide;\n  override other: Mid;\n}\n")],
+                    &[],
+                );
+                assert_eq!(codes(&got), [MISSING]);
+            },
+        );
+        t.case(
+            "広げる: union をアームに持つ union、リテラルをアームに持つ union、名前だけのメンバーの混ざった union のアーム",
+            || {
+                let got = parse_with(
+                    &[(PATH, "exception Bad;\nunion Inner { A: string; B: int; }\nunion Outer { I: Inner; O: boolean; }\nunion Lit { A: \"a\"; B: \"b\"; }\nunion Mixed { A: string; Bad; }\nmodel U { inner: Inner; lit: \"a\"; text: string; }\nmodel D extends U {\n  override inner: Outer;\n  override lit: Lit;\n  override text: Mixed;\n}\n")],
+                    &[],
+                );
+                assert_eq!(codes(&got), [MEMBER]);
+            },
+        );
+        t.case(
+            "差し替える（scalar）: `base` が、名前でない型でも、元の型と等しければ、着く。循環する scalar は、着かない",
+            || {
+                let got = parse_with(
+                    &[(PATH, "scalar Tags extends string[];\nscalar Deep extends Tags;\nscalar A extends B;\nscalar B extends A;\nmodel U { tags: string[]; deep: string[]; text: string; other: string; }\nmodel D extends U {\n  override tags: Tags;\n  override deep: Deep;\n  override text: A;\n  override other: Deep;\n}\n")],
+                    &[],
+                );
+                let found: Vec<(&str, i64)> = got
+                    .iter()
+                    .filter(|d| d.code == CHANGE)
+                    .map(|d| (d.code.as_str(), d.range.as_ref().expect("a range").start.line))
+                    .collect();
+                assert_eq!(found, [(CHANGE, 9), (CHANGE, 10)]);
+            },
+        );
+        t.case(
+            "どの変え方にも当たらない型: 元の型のリテラル、形の違う型。位置は、`list` や、リテラルの字句",
+            || {
+                assert_diagnostics(
+                    "model U { text: string; n: int; maybe: string??; items: list<string>; }\nmodel D extends U {\n  override text: \"a\";\n  override n: list<int>;\n  override maybe: nullable<string>;\n  override items: string[];\n}\n",
+                    &[
+                        spans(CHANGE, 3, 18, 3),
+                        spans(CHANGE, 4, 15, 4),
+                        spans(SHAPE, 5, 12, 5),
+                        spans(SHAPE, 6, 12, 5),
+                    ],
+                );
+            },
+        );
+        t.case(
             "語彙のファイルの model も、見る。診断の並びは、union の診断の後ろで、ファイルの順と、宣言の順。一つの model の中は、書いた順",
             || {
                 let got = parse_with(
@@ -9460,23 +9524,65 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "見るのは、元の model の `fields` にある名前への `override` だけ",
+            "見るのは、元のフィールドを受け継ぐ model の、元の model の `fields` にある名前への `override` だけ",
             || {
                 let got = parse_with(
-                    &[(PATH, "model U { a: string; }\nmodel D extends U { override nope; override nope; }\nmodel P { override a; }\nmodel C extends Gone { override a; }\n")],
+                    &[(PATH, "model U { a: string; }\nmodel D extends U { override nope; override nope; }\nmodel P { override a; }\nmodel C extends Gone { override a; }\nmodel Attrs { [k: string]: int; }\nmodel More extends Attrs { override k; }\nmodel S extends T { s: string; override t; }\nmodel T extends S { t: string; override s; }\n")],
                     &[],
                 );
-                assert_eq!(codes(&got), [MISSING, INHERIT, INHERIT, INHERIT]);
+                assert_eq!(
+                    codes(&got),
+                    [MISSING, INHERIT, INHERIT, INHERIT, INHERIT, INHERIT, INHERIT]
+                );
             },
         );
         t.case(
-            "元の型か、書いた型が、代わりを含めば、「何も変えない」には、しない。変えられない型（TYPE_REQ14）も、「何も変えない」でない",
+            "代わりを含む型は、どの型とも、等しいとしない",
             || {
                 let got = parse_with(
-                    &[(PATH, "model U { a: Nope; b: string; }\nmodel D extends U { override a: Nope; override b: int; }\n")],
+                    &[(
+                        PATH,
+                        "model U { a: Nope; }\nmodel D extends U { override a: Nope; }\n",
+                    )],
                     &[],
                 );
-                assert_eq!(codes(&got), [MISSING, MISSING, CHANGE]);
+                assert_eq!(codes(&got), [MISSING, MISSING]);
+            },
+        );
+        t.case(
+            "元のフィールドの型の式か、書いた型の式に、`on` が付けば、「何も変えない」には、しない",
+            || {
+                let got = parse_with(
+                    &[(PATH, "classify Stage of Order { Open; Closed; }\nmodel Order { }\nmodel U { a: Order; b: Order on Stage.Open; c: list<Order on Stage.Open>; d: Order; f: Order on Stage.Open; }\nmodel D extends U {\n  override a: Order on Stage.Open;\n  override b: Order;\n  override c: list<Order>;\n  override d: Order;\n  e: Order on Stage.Open;\n}\nmodel E extends D {\n  override a: Order;\n  override b: Order;\n  override e: Order;\n  override f: Order;\n}\n")],
+                    &[],
+                );
+                let found: Vec<(&str, i64)> = got
+                    .iter()
+                    .map(|d| (d.code.as_str(), d.range.as_ref().expect("a range").start.line))
+                    .collect();
+                assert_eq!(found, [(SHAPE, 8), (SHAPE, 13)]);
+            },
+        );
+        t.case(
+            "語彙のファイルの model も、見る。診断の並びは、TYPE_REQ14 の診断の後ろで、ファイルの順と、宣言の順。一つの model の中は、書いた順",
+            || {
+                let got = parse_with(
+                    &[(PATH, "model U { a: string; b: string; }\nmodel D extends U {\n  override b;\n  override a;\n}\nmodel E extends U { override a: int; }\n")],
+                    &[(HTTP, "namespace http { model V { v: string; } model X extends V { override v; } }\n")],
+                );
+                let found: Vec<(&str, Option<&str>, i64)> = got
+                    .iter()
+                    .map(|d| (d.code.as_str(), d.file.as_deref(), d.range.as_ref().expect("a range").start.line))
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        (CHANGE, Some(PATH), 6),
+                        (SHAPE, Some(PATH), 3),
+                        (SHAPE, Some(PATH), 4),
+                        (SHAPE, Some(HTTP), 1),
+                    ]
+                );
             },
         );
         t.case(

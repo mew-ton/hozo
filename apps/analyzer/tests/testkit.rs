@@ -555,7 +555,7 @@ impl ValidAddedFieldsCases for Cases {
 }
 
 impl ValidOverrideTypesCases for Cases {
-    /// 元の型から変えられない型: その型の式が、TYPE_REQ14。
+    /// 元の型から変えられない型: その型の式の最初の字句が、TYPE_REQ14。
     fn ok(&self) -> ValidOverrideTypesCase {
         ValidOverrideTypesCase {
             names: names(
