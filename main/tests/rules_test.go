@@ -16,11 +16,11 @@ import (
 	"github.com/mew-ton/hozo/main/internal/vocab/vocabtest"
 )
 
-// このファイルは CONTRIBUTING.md「規則ごとのテスト」をリポジトリの段で行う。
+// このファイルは CONTRIBUTING.md「テストの種類とルール」をリポジトリの段で行う。
 //
-// main/tests/rules/<エラーコード>/ に、その規則が通る例 ok_* と落ちる例 ng_* を置く。例は一つの .hozo（ok_1.hozo）か、
+// apps/lint/tests/rules/<エラーコード>/ に、その規則が通る例 ok_* と落ちる例 ng_* を置く。例は一つの .hozo（ok_1.hozo）か、
 // 複数のファイルが要るときはディレクトリ（ng_2/ の中に .hozo と、あれば hozo.toml）。例ごとに一時ディレクトリに
-// プロジェクトを組み、そこで hozoc の実行ファイルを `hozoc build --no-emit --format json` で走らせ（CONTRIBUTING.md「走らせる hozoc」）、
+// プロジェクトを組み、そこで hozoc の実行ファイルを `hozoc build --no-emit --format json` で走らせ、
 // 診断の集合を「ファイル、行、重さ、エラーコード」の組で注釈と比べる。期待にない診断、出なかった期待はどちらも失敗。
 // ok の例は注釈を持たず、診断が一つも出ないこと（その規則の診断だけでなく、ほかの診断も失敗）。
 //
@@ -28,8 +28,8 @@ import (
 // hozo.toml の側の期待（CFG_REQ*）が例ごとに違うため。
 //
 // 設定は、例の隣の <名前>.toml（ng_1.hozo なら ng_1.toml）、なければ規則のディレクトリの hozo.toml、なければ
-// main/tests/rules/hozo.toml（既定: 名前空間 a を、トランスパイラ go で gen/a に出力する単位が一つ）。ディレクトリの例は中の
-// hozo.toml が最優先。プラグインの探索のための fixture は二段: main/tests/rules/plugins/（既定。トランスパイラ go / go-b / ts を
+// apps/lint/tests/rules/hozo.toml（既定: 名前空間 a を、トランスパイラ go で gen/a に出力する単位が一つ）。ディレクトリの例は中の
+// hozo.toml が最優先。プラグインの探索のための fixture は二段: apps/lint/tests/rules/plugins/（既定。トランスパイラ go / go-b / ts を
 // 提供する std）と、規則のディレクトリの plugins/（その規則のためのプラグイン）。どちらも各例のプロジェクトの plugins/ に写す
 // （[hozo].plugin_dirs = ["plugins"] と組み合わせて CFG_REQ2 / CFG_REQ7〜CFG_REQ9 / NS_REQ3 を起こす）。fixture は、マニフェストだけを持つ:
 // マニフェストの wasm の場所には、テストが、にせもののプラグイン（CONTRIBUTING.md「環境からの独立」）を置く（placeFakes）。
@@ -43,7 +43,7 @@ import (
 // 残しておくため。中身は理由と TODO(bug)）。ディレクトリの名前は <エラーコード> か <エラーコード>.<補足>（DOC_REQ1.external）で、
 // 補足は同じ規則の例を分けて skip できるようにするためのもの。
 
-const rulesDir = "rules"
+var rulesDir = filepath.Join(repoRoot, "apps", "lint", "tests", "rules")
 
 // annotRE は `// ERROR: A, B` / `// WARN: A` / `// ERROR(-1): A`（相対の行）/ `// ERROR(hozo:plugin/vocplug2/v.hozo:2): A`
 // （別のファイルの行。注釈を書けない語彙のファイルに出る診断のため）。hozo.toml では `#` で始める。
@@ -251,7 +251,7 @@ func buildSample(t testing.TB, ruleDir string, entry os.DirEntry) *sample {
 	name := strings.TrimSuffix(entry.Name(), ".hozo")
 	src := filepath.Join(ruleDir, entry.Name())
 
-	// プラグインの fixture: 既定のもの（main/tests/rules/plugins）と、規則のディレクトリのもの
+	// プラグインの fixture: 既定のもの（apps/lint/tests/rules/plugins）と、規則のディレクトリのもの
 	if err := os.Mkdir(filepath.Join(root, "plugins"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -306,7 +306,7 @@ func ruleID(dirName string) string {
 	return dirName
 }
 
-// grammarClosed は「文法で閉じる」規則。例は構文エラー（SYN_REQ3）で確かめる（CONTRIBUTING.md「規則ごとのテスト」）。
+// grammarClosed は「文法で閉じる」規則。例は構文エラー（SYN_REQ3）で確かめる（CONTRIBUTING.md「テストの種類とルール」）。
 var grammarClosed = map[string]bool{
 	"SYN_REQ1": true, "SYN_REQ2": true, "DEC_REQ2": true, "DEC_REQ3": true, "DEC_REQ8": true,
 	"WIRE_REQ1": true, "WIRE_REQ5": true, "MATCH_REQ1": true, "MATCH_REQ3": true,
@@ -371,7 +371,7 @@ func runSample(t *testing.T, h *hozocCommand, s *sample, ok bool, code string) b
 	return seen
 }
 
-// TestRules は main/tests/rules/<エラーコード>/ の各例を、コマンドごとに（CONTRIBUTING.md「走らせる hozoc」）、hozoc の実行ファイルに通して注釈と比べる。
+// TestRules は apps/lint/tests/rules/<エラーコード>/ の各例を、コマンドごとに、hozoc の実行ファイルに通して注釈と比べる。
 func TestRules(t *testing.T) {
 	entries, err := os.ReadDir(rulesDir)
 	if err != nil {
@@ -438,7 +438,7 @@ func TestRules(t *testing.T) {
 }
 
 // notTestable は .hozo と hozo.toml だけでは起こせない、または診断を持たない規則と、その理由。
-// CONTRIBUTING.md「規則ごとのテスト」の「文法で閉じている規則（— のもの）は … SYN_REQ3 で確かめる」に従い、
+// CONTRIBUTING.md「テストの種類とルール」の「文法で閉じている規則（— のもの）は … SYN_REQ3 で確かめる」に従い、
 // 文法で閉じる規則はここに入れず、SYN_REQ3 の例を置く。
 var notTestable = map[string]string{
 	"PAGE_REQ1":   "hozoc は検査しない。語彙 browser.page のプラグインの受け持ち（main/spec/check.hozo「語彙に固有の規則」）。診断なし",
@@ -455,7 +455,7 @@ var notTestable = map[string]string{
 	"CFG_REQ1":    "書き出すファイルの衝突は emit でしか起きない（.hozo と hozo.toml だけでは出ない。internal/app のテスト）",
 }
 
-// ruleClass は、言語と設定の規則の分類（main/spec/diagnostics/rule.hozo の hozo.diagnostics.Rule）。CONTRIBUTING.md「規則ごとのテスト」の対象。
+// ruleClass は、言語と設定の規則の分類（main/spec/diagnostics/rule.hozo の hozo.diagnostics.Rule）。CONTRIBUTING.md「テストの種類とルール」の対象。
 const ruleClass = "Rule"
 
 // specRuleIDs は、仕様の分類 Rule の、要求のケースの名前（エラーコード）を集める: live は、なくした要求（印 prd.retired を付けたケース）を
@@ -475,8 +475,8 @@ func specRuleIDs(t *testing.T) (live, all map[string]bool) {
 	return live, all
 }
 
-// TestRulesCoverDocs は、仕様の分類 Rule のすべてのケースに main/tests/rules/<エラーコード>/ があることを確かめる。
-// notTestable のものは除く（理由を持つ）。逆に、main/tests/rules のディレクトリの名前は、その分類のケースにあること。
+// TestRulesCoverDocs は、仕様の分類 Rule のすべてのケースに apps/lint/tests/rules/<エラーコード>/ があることを確かめる。
+// notTestable のものは除く（理由を持つ）。逆に、apps/lint/tests/rules のディレクトリの名前は、その分類のケースにあること。
 func TestRulesCoverDocs(t *testing.T) {
 	ids, all := specRuleIDs(t)
 	if len(ids) == 0 {
@@ -491,7 +491,7 @@ func TestRulesCoverDocs(t *testing.T) {
 		if e.IsDir() && e.Name() != "plugins" {
 			dirs[ruleID(e.Name())] = true
 			if _, exact := os.Stat(filepath.Join(rulesDir, ruleID(e.Name()))); exact != nil {
-				t.Errorf("tests/rules/%s があるのに tests/rules/%s がない（補足付きのディレクトリは本体の補助）", e.Name(), ruleID(e.Name()))
+				t.Errorf("apps/lint/tests/rules/%s があるのに apps/lint/tests/rules/%s がない（補足付きのディレクトリは本体の補助）", e.Name(), ruleID(e.Name()))
 			}
 		}
 	}
@@ -499,7 +499,7 @@ func TestRulesCoverDocs(t *testing.T) {
 	for id := range ids {
 		if _, excluded := notTestable[id]; excluded {
 			if dirs[id] {
-				t.Errorf("%s は notTestable にあるのに tests/rules/%s がある。どちらかを直す", id, id)
+				t.Errorf("%s は notTestable にあるのに apps/lint/tests/rules/%s がある。どちらかを直す", id, id)
 			}
 			continue
 		}
@@ -509,7 +509,7 @@ func TestRulesCoverDocs(t *testing.T) {
 	}
 	sort.Strings(missing)
 	for _, m := range missing {
-		t.Errorf("仕様の規則 %s に tests/rules のディレクトリがない", m)
+		t.Errorf("仕様の規則 %s に apps/lint/tests/rules のディレクトリがない", m)
 	}
 	for id := range notTestable {
 		if !ids[id] {
@@ -523,7 +523,7 @@ func TestRulesCoverDocs(t *testing.T) {
 	}
 	for id := range dirs {
 		if !known[id] {
-			t.Errorf("tests/rules/%s は、仕様の分類 %s にない規則", id, ruleClass)
+			t.Errorf("apps/lint/tests/rules/%s は、仕様の分類 %s にない規則", id, ruleClass)
 		}
 	}
 }

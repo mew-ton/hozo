@@ -104,7 +104,7 @@ namespace hozo.decisions.lint {
      * }
      * ```
      *
-     * @adr.context 規則のテストの例（`main/tests/rules/`）で、重さが warning の規則は、切っても、IR が壊れない規則（書き方の勧めと、
+     * @adr.context 規則のテストの例（`apps/lint/tests/rules/`）で、重さが warning の規則は、切っても、IR が壊れない規則（書き方の勧めと、
      *   多めに書いた節）。重さが error の規則には、反したままでは、プラグインが出力を作れないものがある。
      * @adr.consequence 利用者は、プロジェクトごとに、勧めの規則を、切るか、error に上げられる。変えられる規則は、規則の分類の
      *   宣言から読める。鍵と規則の対応は、`@configurable` と、葉 `reported` の実装の二か所にあり、合っていることは、

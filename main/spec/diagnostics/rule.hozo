@@ -2,7 +2,7 @@
 // エラーコードは要求ケース名。例外を持たないケースは診断を出さない要求。コード生成対象外。
 
 namespace hozo.diagnostics {
-  /** 言語と設定の規則（本体仕様、本体仕様、本体仕様、本体仕様 が説明する）。どのケースも、main/tests/rules/<エラーコード>/ に、通る例と落ちる例を持つ（持たないものと、その理由は main/tests/rules_test.go） */
+  /** 言語と設定の規則（本体仕様、本体仕様、本体仕様、本体仕様 が説明する）。どのケースも、apps/lint/tests/rules/<エラーコード>/ に、通る例と落ちる例を持つ（持たないものと、その理由は main/tests/rules_test.go） */
   export classify Rule of never {
     // 名前空間
 

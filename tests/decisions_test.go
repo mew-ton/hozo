@@ -166,7 +166,7 @@ var bareAllowed = struct {
 }{
 	prefixes: []string{
 		"tests/decisions_test.go",
-		"main/tests/rules/", "main/internal/sema/testdata/", "main/internal/syntax/testdata/",
+		"apps/lint/tests/rules/", "main/internal/sema/testdata/", "main/internal/syntax/testdata/",
 	},
 	lines: []string{
 		"{ D447; }", "Decision.D447", "Decision.D392", // docs/open.md の、当時の書き方の例

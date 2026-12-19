@@ -14,7 +14,7 @@ import (
 )
 
 // repoRoot は、リポジトリのルート（main/tests/ からの相対パス）。本体のテストが、本体の外で読むのは、文書（docs/）と、本体が起動する
-// プラグイン（plugins/）と、サンプル（tests/samples/）。
+// プラグイン（plugins/）と、サンプル（tests/samples/）と、規則ごとのテストの例（apps/lint/tests/rules/）。
 var repoRoot = filepath.Join("..", "..")
 
 // generatedDirs は、本体の仕様（main/spec/）からの生成物の置き場（main/hozo.toml の三つの単位の out。main/ からの相対パス）。
