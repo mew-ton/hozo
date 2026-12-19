@@ -376,8 +376,8 @@ namespace hozo.analyzer {
      * - 頭に誤りのある名前空間（`Requirement.ANALYZER_REQ4`）は、入らない。
      * - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar と model の宣言と、アームを持つ union の
      *   宣言（`Requirement.ANALYZER_REQ34`）。並びは、op `trees` と同じ順を、仕様のファイル、語彙のファイルの順（どちらも、
-     *   渡した順）に続けたもの。union のアームに、その場で書いた model は、その union のすぐ後ろに、アームの順に入る。ほかの
-     *   種類の宣言の IR は、未決: #734。
+     *   渡した順）に続けたもの。union のアームに、その場で書いた model は、その union のすぐ後ろに、アームの順に入る。名前だけの
+     *   union の IR は、`Requirement.ANALYZER_REQ34`。ほかの種類の宣言の IR は、未決: #734。
      * - 名前空間の `description` は、持たない。`binds`、`projects`、`vocabularyOwners` は、空。
      */
     ANALYZER_REQ27;
@@ -507,15 +507,15 @@ namespace hozo.analyzer {
     ANALYZER_REQ33;
 
     /**
-     * アームを持つ union（型を持つメンバーが、一つでもある union）の宣言は、IR の `language.ir.Union` 一つになる。名前だけの union
-     * （`Requirement.ANALYZER_REQ25`）の IR は、未決: #736。
+     * アームを持つ union（名前だけの union でない union。`Requirement.ANALYZER_REQ25`）の宣言は、IR の `language.ir.Union` 一つになる。
+     * 名前だけの union の IR は、未決: #736。
      *
      * | 項目 | 中身 |
      * |---|---|
      * | `name`、`exported` | scalar の宣言（`Requirement.ANALYZER_REQ28`）と同じ |
      * | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`export`、`union` のうち、最初に書いた字句から、終わりの `}` まで。説明のコメントは、入らない |
      * | `variant` | `arms` |
-     * | `arms` | 型を持つメンバーを、書いた順に。名前だけのメンバー（`UNION_REQ1` の誤り。`Requirement.ANALYZER_REQ35`）は、入らない。同じ名前のアームは、どちらも入る |
+     * | `arms` | 型を持つメンバーを、書いた順に。名前だけのメンバー（`Requirement.ANALYZER_REQ35`）は、入らない。同じ名前のアームは、どちらも入る |
      * | `members` | 空 |
      * | `description`、`project` | 持たない |
      * | `decorators` | 空 |
@@ -532,7 +532,8 @@ namespace hozo.analyzer {
      * | `span` | 本体の `{` から `}` まで |
      * | `exported` | `false` |
      * | `fields` | `extends` を書かない model（`Requirement.ANALYZER_REQ30`）と同じ |
-     * | `index`、`extends`、`description`、`project` | 持たない |
+     * | `index` | 持たない: その場で書いた model に、インデックスは、書けない（`SYN_REQ3`） |
+     * | `extends`、`description`、`project` | 持たない |
      * | `decorators` | 空 |
      */
     ANALYZER_REQ34;
@@ -548,8 +549,9 @@ namespace hozo.analyzer {
      * | 名前だけの union の、メンバーを辿ると、自分に戻るメンバー（循環の中の union それぞれ） | そのメンバーの名前 |
      *
      * - メンバーを辿るのは、名前だけの union を指すメンバーから、その union のメンバーへ。同じ union は、一度だけ辿る。
-     * - 代わりに写る名前（`Requirement.ANALYZER_REQ28`）のメンバーは、辿らず、例外にも、効果にも、数えない。
-     * - アームと混ざった、名前だけのメンバーは、辿らない。
+     * - 同じ名前の宣言が、いくつもあれば、メンバーが指すのは、先頭に書いたもの。
+     * - 指す宣言が一つに決まらないメンバーと、例外でも、効果でも、名前だけの union でもない宣言を指すメンバー（`RES_REQ1`、
+     *   `RES_REQ2`、`RES_REQ4` の診断のある名前。`Requirement.ANALYZER_REQ25`）は、辿らず、例外にも、効果にも、数えない。
      * - 循環の中の union を指す、循環の外の union は、循環の誤りでない。
      * - 見るのは、仕様のファイルと、語彙のファイルの union。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
      *   `Requirement.ANALYZER_REQ33` の診断の後ろ。一つの union の中は、アームの名前、union の名前、メンバーの名前の順。
@@ -560,7 +562,7 @@ namespace hozo.analyzer {
      * union のアームの型が、リテラルの型で、前のアームのリテラルの型と、種類も値も等しければ、診断にする: 重さは error、コードは
      * `UNION_REQ2`、位置は、後ろのアームの、型の式の最初の字句。
      *
-     * - 比べるのは、リテラルだけを書いた型の式。`?` や `[]` の付いた型の式は、比べない。
+     * - 比べるのは、リテラルだけを書いた型の式。`?` や `[]`、`on` の付いた型の式は、比べない。
      * - 値は、`Requirement.ANALYZER_REQ28` の `LiteralType` の値。整数の `1` と、小数の `1.0` は、種類が違う。
      * - 見るのは、仕様のファイルと、語彙のファイルの union。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
      *   `Requirement.ANALYZER_REQ35` の診断の後ろ。
