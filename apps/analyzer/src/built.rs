@@ -20,7 +20,7 @@ use crate::unions;
 
 const VERSION: &str = "0.40";
 
-/// 指す宣言が一つに決まらない名前の代わり。`$` と `:` は識別子に書けないので、宣言の名前と重ならない。
+/// 代わりの名前の頭。`$` と `:` は識別子に書けないので、宣言の名前と重ならない。
 pub(crate) const MISSING_PREFIX: &str = "$missing:";
 pub(crate) const MISSING_TYPE: &str = "$missing:type";
 const MISSING_SCALAR: &str = "$missing:scalar";
@@ -255,7 +255,7 @@ pub(crate) fn scalars(names: &Names) -> Vec<Written<'_, ScalarDecl>> {
     written(names, scalar_of)
 }
 
-/// scalar の `name` から `base` へ。同じ名前の宣言は、先頭だけ。
+/// scalar の `name` から `base` へ。同じ名前の scalar は、先頭だけ。
 pub(crate) fn scalar_bases(names: &Names) -> HashMap<String, Option<Type>> {
     let mut found = HashMap::new();
     for written in &scalars(names) {

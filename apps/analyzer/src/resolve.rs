@@ -357,6 +357,12 @@ impl Index {
         }
     }
 
+    /// 完全な名前の指す宣言の種類。
+    pub(crate) fn sort(&self, name: &str) -> Option<Sort> {
+        let (namespace, last) = name.rsplit_once('.').unwrap_or(("", name));
+        self.declared(namespace, last)?.sort
+    }
+
     pub(crate) fn lookup(&self, name: &Token, namespace: &str) -> Lookup<'_> {
         let text = name.text.as_str();
         let Some((outer, _)) = text.rsplit_once('.') else {

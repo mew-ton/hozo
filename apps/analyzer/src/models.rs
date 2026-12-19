@@ -6,6 +6,7 @@ use hozo_ir::generated::{Decl, Field, Model, ModelExtends, ModelIndex, Type};
 
 use crate::ambient::hozo::analyzer::{
     ArmType, Field as FieldTree, Index, Member, ModelDecl, Override, Tree, TypeExpr, TypeOrKeyword,
+    TypePrefix,
 };
 use crate::built::{
     core, first_token, firsts, fqn, lowered, ordered, scalar_bases, span, target, written, Scalars,
@@ -103,14 +104,27 @@ struct Touched<'a> {
     tree: &'a Override,
     /// 元の model のフィールド。
     base: &'a Field,
+    /// 元の model のフィールドの型を書いた型の式に、`on` が付くか。
+    narrowed: bool,
     /// 同じ名前への、最初の `override` か。
     first: bool,
+}
+
+/// `on` の付いた型の式か。
+fn narrowed(expr: &TypeExpr) -> bool {
+    !expr.cases.is_empty()
+        || match &expr.prefix {
+            TypePrefix::Shaped(shaped) => narrowed(&shaped.inner),
+            _ => false,
+        }
 }
 
 /// 展開したフィールドの並びと、当てた `override` の名前。
 #[derive(Clone, Default)]
 struct Expanded {
     fields: Vec<Field>,
+    /// `on` の付いた型の式で、型を書いたフィールドの名前。
+    narrowed: Vec<String>,
     removed: Vec<String>,
     overridden: Vec<String>,
 }
@@ -185,14 +199,14 @@ impl<'a> Models<'a> {
 
     /// 元の model の `fields` にある名前への `override`（書いた順）。
     fn touched(&self, at: usize) -> Vec<Touched<'_>> {
-        let Some(base) = self.inherited(at) else {
+        let Some(at_base) = self.inherited(at) else {
             return Vec::new();
         };
         let mut seen: Vec<&str> = Vec::new();
         let mut found = Vec::new();
         for tree in overrides(&self.decls[at].decl.members) {
             let name = tree.name.text.as_str();
-            let known = self.expanded[base]
+            let known = self.expanded[at_base]
                 .fields
                 .iter()
                 .find(|field| field.name == name);
@@ -200,6 +214,7 @@ impl<'a> Models<'a> {
                 found.push(Touched {
                     tree,
                     base,
+                    narrowed: self.expanded[at_base].narrowed.contains(&base.name),
                     first: !seen.contains(&name),
                 });
                 seen.push(name);
@@ -209,18 +224,21 @@ impl<'a> Models<'a> {
     }
 
     /// model `new` から、フィールドを受け継ぐ元を、一つ以上辿ると、model `old` に着くか。
-    fn descends(&self, new: &str, old: &str) -> bool {
+    fn descends(&self, new: &str, old: &str) -> Change {
         let (Some(&start), Some(&goal)) = (self.first.get(new), self.first.get(old)) else {
-            return false;
+            return Change::Refused;
         };
         let mut at = start;
         while let Some(base) = self.inherited(at) {
             if base == goal {
-                return true;
+                return Change::Allowed;
             }
             at = base;
         }
-        false
+        match self.bases[at] {
+            Base::Missing => Change::Undecided,
+            _ => Change::Refused,
+        }
     }
 
     fn body(&self, at: usize) -> Body<'a> {
@@ -239,17 +257,26 @@ impl<'a> Models<'a> {
         let decl = self.decls[at].decl;
         let body = self.body(at);
         let own = body.fields().into_iter();
+        let own_narrowed = fields(&decl.members)
+            .filter(|field| narrowed(&field.type_))
+            .map(|field| field.name.text.clone());
         let Some(base) = self.inherited(at) else {
             done[at] = Some(Expanded {
                 fields: own.collect(),
+                narrowed: own_narrowed.collect(),
                 ..Expanded::default()
             });
             return;
         };
         self.expand(base, done);
-        let inherited = done[base].clone().unwrap_or_default().fields;
+        let Expanded {
+            fields: inherited,
+            narrowed: inherited_narrowed,
+            ..
+        } = done[base].clone().unwrap_or_default();
         let mut found = Expanded {
             fields: inherited.clone(),
+            narrowed: inherited_narrowed,
             ..Expanded::default()
         };
         for overridden in overrides(&decl.members) {
@@ -275,6 +302,10 @@ impl<'a> Models<'a> {
                     field.span = span(self.decls[at].file, start, &overridden.range.end);
                     if let Some(TypeOrKeyword::Typed(expr)) = written {
                         field.type_ = body.typed(expr);
+                        found.narrowed.retain(|narrowed| narrowed != name);
+                        if narrowed(expr) {
+                            found.narrowed.push(name.clone());
+                        }
                     }
                     found.overridden.push(name.clone());
                 }
@@ -282,6 +313,8 @@ impl<'a> Models<'a> {
         }
         let added = own.filter(|field| !inherited.iter().any(|base| base.name == field.name));
         found.fields.extend(added);
+        let fresh = own_narrowed.filter(|name| !inherited.iter().any(|base| &base.name == name));
+        found.narrowed.extend(fresh);
         done[at] = Some(found);
     }
 
@@ -465,22 +498,35 @@ impl<'a> Kinship<'a> {
     /// 等しくない型への、広げる・差し替える・中を変える。
     fn replaced(&self, old: &Type, new: &Type) -> Change {
         let mut undecided = false;
+        let sort = |name: &str| self.models.names.index().sort(name);
         if let Type::Ref(named) = new {
-            for arm in self.unions.get(&named.target).into_iter().flatten() {
+            let sort = sort(&named.target);
+            let arms = self
+                .unions
+                .get(&named.target)
+                .filter(|_| sort == Some(Sort::Arms));
+            for arm in arms.into_iter().flatten() {
                 if missing(arm) {
                     undecided = true;
                 } else if arm == old {
                     return Change::Allowed;
                 }
             }
-            if let Type::Ref(base) = old {
-                if self.models.descends(&named.target, &base.target) {
-                    return Change::Allowed;
+            if let (Type::Ref(base), Some(Sort::Model)) = (old, sort) {
+                match self.models.descends(&named.target, &base.target) {
+                    Change::Allowed => return Change::Allowed,
+                    Change::Undecided => undecided = true,
+                    Change::Refused => {}
                 }
             }
             let mut at = &named.target;
             // 輪の長さは宣言の数を超えない
-            for _ in 0..self.scalars.len() {
+            let steps = if sort == Some(Sort::Scalar) {
+                self.scalars.len()
+            } else {
+                0
+            };
+            for _ in 0..steps {
                 let Some(Some(base)) = self.scalars.get(at) else {
                     break;
                 };
@@ -521,7 +567,7 @@ pub(crate) fn valid_override_types(names: &Names) -> Vec<ParseError> {
             let new = models.body(at).typed(expr);
             if kinship.change(&touched.base.type_, &new) == Change::Refused {
                 let message = format!(
-                    "フィールド {} の型を、元の型から変えられない型にしている。変えられるのは、元の型をアームに持つ union か、元の型を継いだ型",
+                    "フィールド {} の型を、元の型から変えられない型にしている。変えられるのは、元の型をアームに持つ union か、元の型を継いだ型。`?` と `[]` は、中の型を、そのように変えられる",
                     touched.tree.name.text
                 );
                 let error = error(
@@ -556,7 +602,8 @@ pub(crate) fn valid_override_shapes(names: &Names) -> Vec<ParseError> {
                     Some(TypeOrKeyword::Typed(expr)) => {
                         let new = models.body(at).typed(expr);
                         let old = &touched.base.type_;
-                        (!missing(old) && !missing(&new) && old == &new).then(|| {
+                        let narrowed = touched.narrowed || narrowed(expr);
+                        (!narrowed && !missing(old) && !missing(&new) && old == &new).then(|| {
                             format!("フィールド {name} への override は、何も変えない。元と等しい型の override には、デコレータが要る")
                         })
                     }

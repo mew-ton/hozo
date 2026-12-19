@@ -90,7 +90,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
     found
 }
 
-/// アームを持つ union の `name` から、アームの型へ。同じ名前の宣言は、先頭だけ。
+/// アームを持つ union の `name` から、アームの型へ。同じ名前の union は、先頭だけ。
 pub(crate) fn arm_types(names: &Names) -> HashMap<String, Vec<Type>> {
     let mut found = HashMap::new();
     for (_, _, decl) in built(names) {
