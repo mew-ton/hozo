@@ -46,10 +46,9 @@ pub trait Requirements {
     ///
     /// - スコープは、名前空間か、グローバル（ファイルの直下）。同じ名前の名前空間は、ファイルが分かれていても、一つのスコープ。
     /// - 宣言の種類が違っても、名前が同じなら、当たる（`model X` と `fn X`）。ただし、デコレータの宣言どうしは、付け先が一つも
-    ///   重ならなければ、当たらない。付け先の比べ方の持ち主は `main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ6`。付け先の読めない宣言は、未決: #734。
+    ///   重ならなければ、当たらない。付け先の比べ方の持ち主は `main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ6`。
     /// - 宣言の順は、op `parse` に渡した、仕様のファイルの順で、同じファイルの中では、書いた順。
-    /// - 比べるのは、名前の読めた宣言: 宣言の頭の、名前までに誤りのない宣言。名前の後ろの頭や、修飾や、本体に誤りがあっても、
-    ///   比べる。`bind`（名前を宣言しない）と、頭に違反のある名前空間の中の宣言は、比べない。`export` の有無は、比べない。
+    /// - `bind`（名前を宣言しない）は、比べない。`export` の有無は、比べない。
     /// 指している設計: hozo.analyzer.validUnique、hozo.analyzer.ownershipDiagnostics、hozo.analyzer.parse
     fn analyzer_req5(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req6 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ6: 型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前が、核の型と形の名前（`main/spec/grammar.hozo`
@@ -189,7 +188,6 @@ pub trait Requirements {
     /// - 語彙の名前空間は、語彙のファイルのブロックに書いた名前の、すべて。入れ子のブロックと、中身が空のブロックの名前も、入る。
     ///   `namespace acme.auth { }` が入れるのは `acme.auth` で、`acme` は、入らない。
     /// - 下は、`.` で区切った要素の並びの、前が同じこと（`acme.auth.x` は、`acme.auth` の下。`acme` と `acme.authx` は、下でない）。
-    /// - 頭に違反のあるブロック（`Requirement.ANALYZER_REQ4`）は、仕様のものも、語彙のものも、数えない。
     /// - 中の宣言の数に、よらない。中の宣言は、ほかの宣言と同じに、比べる（`Requirement.ANALYZER_REQ5`、`Requirement.ANALYZER_REQ19`）。
     /// 指している設計: hozo.analyzer.validBlocks、hozo.analyzer.ownershipDiagnostics、hozo.analyzer.parse
     fn analyzer_req18(&self, t: &mut hozo_runtime::testing::Suite);
@@ -218,7 +216,6 @@ pub trait Requirements {
     /// | 分類のケース | なし | 同じ分類の、前のケース |
     ///
     /// - ほかの名前（`override` と、インデックスの名前、名前だけの union のメンバー、配線の本体の中の名前）は、比べず、相手にもしない。
-    /// - 木から欠けた宣言と要素（`Requirement.ANALYZER_REQ8`）の名前は、比べない。
     ///
     /// 未決: #734
     /// 指している設計: hozo.analyzer.validMembers、hozo.analyzer.resolutionDiagnostics、hozo.analyzer.parse
@@ -253,6 +250,16 @@ pub trait Requirements {
     /// `Requirement.ANALYZER_REQ8` の宣言の並びと同じ順で返す。
     /// 指している設計: hozo.analyzer.resolved、hozo.analyzer.references
     fn analyzer_req23(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req24 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ24: 名前の段は、構文の段が通ったときだけ、走らせる。
+    ///
+    /// - 段が通るのは、その段の診断が、一つもないとき（分類 `Stage`）。
+    /// - 構文の段は、仕様のファイルと、語彙のファイルの、両方: どちらかに構文の誤りがあれば、通らない。
+    /// - op `parse` は、構文の段が通らなければ、構文の診断だけを返す。通れば、名前の診断を返す。
+    /// - op `references` は、構文の段が通らなければ、参照を、一つも返さない。
+    /// - op `trees` は、構文の段の結果を返すので、打ち切らない: 構文の誤りがあっても、誤りのない単位の木を返す
+    ///   （`Requirement.ANALYZER_REQ8`）。
+    /// 指している設計: hozo.analyzer.parse、hozo.analyzer.references、hozo.analyzer.trees
+    fn analyzer_req24(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -347,6 +354,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ23", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req23(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ24", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req24(&mut t);
         t.finish();
     });
     s.finish();

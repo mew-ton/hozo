@@ -80,8 +80,8 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。並びは、構文の誤り（配線 `syntaxDiagnostics`）、
-    /// 名前の誤り（配線 `nameDiagnostics`）。
+    /// parse は仕様のファイルと、語彙のファイルを解析し、見つけた誤りを、診断にして返す。構文の段（配線 `syntaxDiagnostics`）が通らなければ、
+    /// その診断を返し、通れば、名前の段（配線 `nameDiagnostics`）の診断を返す。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
@@ -90,17 +90,23 @@ impl Impl {
         let spec: Wired = self.read_files(&files)?;
         let supplied: Wired = self.read_files(&vocabulary)?;
         let syntax: Vec<hozo_common::generated::Diagnostic> = self.syntax_diagnostics(&spec, &supplied)?;
-        let names: Vec<hozo_common::generated::Diagnostic> = self.name_diagnostics(&spec, &supplied)?;
-        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&syntax), <Vec<hozo_common::generated::Diagnostic>>::clone(&names)].iter() {
-            for mistake in part.iter() {
-                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+        let found: Vec<hozo_common::generated::Diagnostic>;
+        // match (syntax by hozo.analyzer.Stage)
+        match super::classify_stage(&*self.stage, &syntax)? {
+            // Passed
+            Stage::Passed => {
+                found = self.name_diagnostics(&spec, &supplied)?;
+            }
+            // Rejected
+            Stage::Rejected => {
+                found = <Vec<hozo_common::generated::Diagnostic>>::clone(&syntax);
             }
         }
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// references は仕様のファイルと、語彙のファイルの、木に書いた名前が指す宣言を返す。誤りの診断は、返さない（op `parse` が返す）。
+    /// references は仕様のファイルと、語彙のファイルの、木に書いた名前が指す宣言を返す。構文の段が通らなければ、空。誤りの診断は、返さない
+    /// （op `parse` が返す）。
     ///
     /// 引数:
     ///   - files: 仕様のファイル
@@ -108,8 +114,21 @@ impl Impl {
     pub fn references(&self, files: &Vec<hozo_common::generated::SourceFile>, vocabulary: &Vec<hozo_common::generated::SourceFile>) -> Result<Vec<Reference>, hozo_runtime::Error> {
         let spec: Wired = self.read_files(&files)?;
         let supplied: Wired = self.read_files(&vocabulary)?;
-        let names: Names = self.indexed(&spec, &supplied)?;
-        return self.resolved(&names);
+        let syntax: Vec<hozo_common::generated::Diagnostic> = self.syntax_diagnostics(&spec, &supplied)?;
+        let found: Vec<Reference>;
+        // match (syntax by hozo.analyzer.Stage)
+        match super::classify_stage(&*self.stage, &syntax)? {
+            // Passed
+            Stage::Passed => {
+                let names: Names = self.indexed(&spec, &supplied)?;
+                found = self.resolved(&names)?;
+            }
+            // Rejected
+            Stage::Rejected => {
+                found = Vec::new();
+            }
+        }
+        return Ok(<Vec<Reference>>::clone(&found));
     }
 
     /// trees は仕様のファイル一つの宣言を、解決の前の木にして返す。誤りの診断は、返さない（op `parse` が返す）。

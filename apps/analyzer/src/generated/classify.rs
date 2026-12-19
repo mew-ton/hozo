@@ -111,3 +111,47 @@ pub fn classify_rule(c: &dyn RuleCases, v: &ParseError) -> Result<Rule, hozo_run
         ],
     )
 }
+
+/// Stage は段一つの診断から見た、その段の結果
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stage {
+    /// 通った: 診断が、一つもない
+    Passed,
+    /// 通らなかった: 診断が、一つ以上ある
+    Rejected,
+}
+
+impl Stage {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Stage::Passed => "Passed",
+            Stage::Rejected => "Rejected",
+        }
+    }
+}
+
+/// StageCases は分類 hozo.analyzer.Stage のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
+pub trait StageCases {
+    /// passed はケース Passed の述語。
+    fn passed(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Stage.Passed"))
+    }
+    /// rejected はケース Rejected の述語。
+    fn rejected(&self, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Stage.Rejected"))
+    }
+}
+
+/// classify_stage は v を hozo.analyzer.Stage で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_stage(c: &dyn StageCases, v: &Vec<hozo_common::generated::Diagnostic>) -> Result<Stage, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "hozo.analyzer.Stage",
+        [
+            ("Passed", Stage::Passed, c.passed(v)),
+            ("Rejected", Stage::Rejected, c.rejected(v)),
+        ],
+    )
+}

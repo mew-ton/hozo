@@ -834,7 +834,7 @@ impl Requirements for Analyzer {
         t.case("model: override の型に、void は書けない", || {
             assert_diagnostics(
                 "model B extends A { override f: void; }",
-                &[spans(MISSING, 1, 17, 1), at(SYN, "void")],
+                &[at(SYN, "void")],
             );
         });
         t.case(
@@ -842,26 +842,26 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "model B extends A { override first second; }",
-                    &[spans(MISSING, 1, 17, 1), at(SYN, "second")],
+                    &[at(SYN, "second")],
                 );
             },
         );
         t.case("並び: else のアームの後ろに、アームは書けない", || {
-            assert_diagnostics("fn f(m: M) {\n  match (m by K) {\n    A => g();\n    else => none;\n    B => h();\n  };\n}\n", &[spans(MISSING, 1, 9, 1), at(SYN, "B")]);
+            assert_diagnostics("fn f(m: M) {\n  match (m by K) {\n    A => g();\n    else => none;\n    B => h();\n  };\n}\n", &[at(SYN, "B")]);
         });
         t.case(
             "並び: else のアームだけの match は書けない",
             || {
                 assert_diagnostics(
                     "fn f(m: M) {\n  match (m by K) {\n    else => g();\n  };\n}\n",
-                    &[spans(MISSING, 1, 9, 1), at(SYN, "else")],
+                    &[at(SYN, "else")],
                 );
             },
         );
         t.case("classify: ケースの型の後ろは、as", || {
             assert_diagnostics(
                 "classify K of M {\n  Found: find Other;\n}\n",
-                &[spans(MISSING, 1, 15, 1), at(SYN, "Other")],
+                &[at(SYN, "Other")],
             );
         });
         t.case(
@@ -869,7 +869,7 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "classify K of M {\n  A;\n  default;\n}\n",
-                    &[spans(MISSING, 1, 15, 1), at(SYN, "default")],
+                    &[at(SYN, "default")],
                 );
             },
         );
@@ -997,7 +997,7 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "union U {\n  /**\n   * アーム\n   * @note.context 文章\n   */\n  X: M;\n}\n",
-                    &[starts(SYN, "@note.context"), spans(MISSING, 6, 6, 1)],
+                    &[starts(SYN, "@note.context")],
                 );
             },
         );
@@ -1006,7 +1006,7 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "union U {\n  /**\n   * アーム\n   * @note.mark\n   */\n  X: M;\n}\n",
-                    &[starts(SYN, "@note.mark"), spans(MISSING, 6, 6, 1)],
+                    &[starts(SYN, "@note.mark")],
                 );
             },
         );
@@ -1134,7 +1134,7 @@ impl Requirements for Analyzer {
                 );
             },
         );
-        // ケースの名前の後ろの型付け。分類の対象の M は、宣言がないので、RES_REQ1 も出る。
+        // ケースの名前の後ろの型付け。
         let typings: &[(&str, &str, Want)] = &[
             (
                 "classify: ケースの型付けの前は、「:」",
@@ -1164,7 +1164,7 @@ impl Requirements for Analyzer {
         ];
         for (name, content, want) in typings {
             t.case(name, || {
-                assert_diagnostics(content, &[spans(MISSING, 1, 15, 1), *want]);
+                assert_diagnostics(content, &[*want]);
             });
         }
         t.case(
@@ -1406,6 +1406,57 @@ impl Requirements for Analyzer {
         t.case("タグ: 名前のない @throws", || {
             assert_diagnostics("/**\n * @throws\n */\nfn f();\n", &[starts(SYN, "@throws")]);
         });
+        // 名前までに誤りのある宣言の診断の位置は、名前の位置の字句。
+        let before_name: [(&str, &str, i64); 13] = [
+            ("model", "model 1 { }", 7),
+            ("scalar", "scalar 1 extends string;", 8),
+            ("ambient scalar", "ambient scalar 1;", 16),
+            ("union", "union 1 { }", 7),
+            ("state", "state 1: int;", 7),
+            ("ambient", "ambient 1: string;", 9),
+            ("op", "fn 1();", 4),
+            ("read fn", "read fn 1(): int reads s;", 9),
+            ("effect fn", "effect fn 1(): effects rows.post;", 11),
+            ("exception", "exception 1;", 11),
+            ("classify", "classify 1 of M { A; }", 10),
+            ("decorator", "decorator 1 for model;", 11),
+            ("decorator fn", "decorator fn 1();", 14),
+        ];
+        for (kind, declaration, col) in before_name {
+            t.case(
+                &format!("名前までに誤りのある宣言の診断は、名前の位置の字句: {kind}"),
+                || {
+                    assert_diagnostics(&format!("{declaration}\n"), &[spans(SYN, 1, col, 1)]);
+                },
+            );
+        }
+        t.case("effect: effect の後ろは、fn", || {
+            assert_diagnostics("effect X(): effects rows.post;\n", &[spans(SYN, 1, 8, 1)]);
+        });
+        t.case(
+            "fn は、デコレータの宣言の名前にならない: 診断の位置は、二つ目の fn",
+            || {
+                assert_diagnostics("decorator fn fn();\n", &[spans(SYN, 1, 14, 2)]);
+            },
+        );
+        t.case(
+            "修飾の後ろの、宣言の頭の語でない語: 診断の位置は、その語",
+            || {
+                assert_diagnostics("export widget X;\n", &[spans(SYN, 1, 8, 6)]);
+            },
+        );
+        t.case(
+            "decorator fn の後ろに、名前がなければ、名前までの誤り",
+            || {
+                assert_diagnostics("decorator fn();\n", &[spans(SYN, 1, 13, 1)]);
+            },
+        );
+        t.case(
+            "decorator fn の後ろの名前付きの形は、decorator fn の形として読む: 診断は「=」",
+            || {
+                assert_diagnostics("decorator fn m = @x;\n", &[spans(SYN, 1, 16, 1)]);
+            },
+        );
     }
 
     fn analyzer_req2(&self, t: &mut Suite) {
@@ -1438,12 +1489,9 @@ impl Requirements for Analyzer {
             assert_diagnostics("effect fn $(): effects users.post;", &[at(SYN, "$")]);
         });
         t.case(
-            "デコレータの宣言の名前の位置の、読めない文字: 表に入らない",
+            "デコレータの宣言の名前の位置の、読めない文字",
             || {
-                assert_diagnostics(
-                    "decorator $ for model;\ndecorator $ for model;\n",
-                    &[spans(SYN, 1, 11, 1), spans(SYN, 2, 11, 1)],
-                );
+                assert_diagnostics("decorator $ for model;\n", &[spans(SYN, 1, 11, 1)]);
             },
         );
         t.case(
@@ -1455,10 +1503,7 @@ impl Requirements for Analyzer {
         t.case(
             "classify のケースの名前の位置の、読めない文字",
             || {
-                assert_diagnostics(
-                    "classify K of M {\n  $;\n}\n",
-                    &[spans(MISSING, 1, 15, 1), at(SYN, "$")],
-                );
+                assert_diagnostics("classify K of M {\n  $;\n}\n", &[at(SYN, "$")]);
             },
         );
         t.case("配線の文の中の、読めない文字", || {
@@ -1484,10 +1529,7 @@ impl Requirements for Analyzer {
         t.case(
             "classify のケースの型付けの、読めない文字",
             || {
-                assert_diagnostics(
-                    "classify K of M {\n  A: $ as M;\n}\n",
-                    &[spans(MISSING, 1, 15, 1), at(SYN, "$")],
-                );
+                assert_diagnostics("classify K of M {\n  A: $ as M;\n}\n", &[at(SYN, "$")]);
             },
         );
         t.case(
@@ -1681,7 +1723,7 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "classify K of M {\n  Big: 9223372036854775808 as M;\n}\n",
-                    &[spans(MISSING, 1, 15, 1), at(LIT, "9223372036854775808")],
+                    &[at(LIT, "9223372036854775808")],
                 );
             },
         );
@@ -1793,18 +1835,14 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "classify K of M {\n  A;\n  default;\n  B;\n  else;\n}\n",
-                    &[
-                        spans(MISSING, 1, 15, 1),
-                        at(SYN, "default"),
-                        at(SYN, "else"),
-                    ],
+                    &[at(SYN, "default"), at(SYN, "else")],
                 );
             },
         );
         t.case("アームの頭に誤りがあっても、アームのブロックの中の文は解析する", || {
             assert_diagnostics(
                 "fn f(m: M) {\n  match (m by K) {\n    A | B => {\n      val = g();\n    };\n    else => none;\n  };\n}\n",
-                &[spans(MISSING, 1, 9, 1), at(SYN, "|"), spans(SYN, 4, 11, 1)],
+                &[at(SYN, "|"), spans(SYN, 4, 11, 1)],
             );
         });
         t.case(
@@ -1819,7 +1857,7 @@ impl Requirements for Analyzer {
         t.case("並びを外した要素の頭の誤りは、並びの誤りと別に出る", || {
             assert_diagnostics(
                 "fn f(m: M) {\n  match (m by K) {\n    A => g();\n    else => none;\n    B | C => h();\n  };\n}\n",
-                &[spans(MISSING, 1, 9, 1), at(SYN, "B"), at(SYN, "|")],
+                &[at(SYN, "B"), at(SYN, "|")],
             );
         });
         t.case(
@@ -1851,7 +1889,7 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "fn f(xs: X) {\n  for (val of xs) {\n    val = g();\n  }\n}\n",
-                    &[spans(MISSING, 1, 10, 1), at(SYN, "of"), at(SYN, "=")],
+                    &[at(SYN, "of"), at(SYN, "=")],
                 );
             },
         );
@@ -1869,11 +1907,7 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "fn f(xs: X) {\n  throw A;\n  for (val x of xs) {\n    throw B;\n  }\n}\n",
-                    &[
-                        spans(MISSING, 1, 10, 1),
-                        spans(SYN, 2, 3, 5),
-                        spans(SYN, 4, 5, 5),
-                    ],
+                    &[spans(SYN, 2, 3, 5), spans(SYN, 4, 5, 5)],
                 );
             },
         );
@@ -1881,7 +1915,6 @@ impl Requirements for Analyzer {
             assert_diagnostics(
                 "exception Gone: HttpError {\n  val = g();\n  first second;\n}\ndecorator fn audited(next: fn) {\n  third fourth;\n  next();\n}\n",
                 &[
-                    spans(MISSING, 1, 17, 9),
                     at(SYN, "="),
                     at(SYN, "second"),
                     at(SYN, "fourth"),
@@ -1960,10 +1993,7 @@ impl Requirements for Analyzer {
         t.case(
             "修飾と、名前の後ろの、両方に誤りのある宣言の診断は、一つ",
             || {
-                assert_diagnostics(
-                    "export export model X extends { }\nstate X: int;\n",
-                    &[on_line(SYN, 1), spans(DUP, 2, 7, 1)],
-                );
+                assert_diagnostics("export export model X extends { }\n", &[on_line(SYN, 1)]);
             },
         );
         t.case(
@@ -2094,101 +2124,14 @@ impl Requirements for Analyzer {
             },
         );
 
-        // 比べる宣言: 名前の読めた宣言（`Requirement.ANALYZER_REQ5`）。
-        t.case(
-            "頭に構文の誤りのある宣言も、名前が読めれば、表に入る: 前の宣言",
-            || {
-                assert_diagnostics(
-                    "model X extends { }\nmodel X { id: string; }\n",
-                    &[spans(SYN, 1, 17, 1), spans(DUP, 2, 7, 1)],
-                );
-            },
-        );
-        t.case(
-            "頭に構文の誤りのある宣言も、名前が読めれば、表に入る: 後の宣言",
-            || {
-                assert_diagnostics(
-                    "model X { id: string; }\nmodel X extends { }\n",
-                    &[spans(DUP, 2, 7, 1), spans(SYN, 2, 17, 1)],
-                );
-            },
-        );
-        t.case(
-            "本体に構文の誤りのある宣言も、表に入る",
-            || {
-                assert_diagnostics(
-                    "model X { first second: int; }\nmodel X { id: string; }\n",
-                    &[spans(SYN, 1, 17, 6), spans(DUP, 2, 7, 1)],
-                );
-            },
-        );
         t.case("bind は、表に入らない", || {
             assert_diagnostics(
                 "namespace a {\n  state orders: int;\n  bind orders to store.*;\n  bind orders to other.*;\n}\n",
                 &[],
             );
         });
-        t.case(
-            "どの種類でもない宣言は、表に入らない",
-            || {
-                assert_diagnostics("model X { id: string; }\nwidget X;\n", &[at(SYN, "widget")]);
-            },
-        );
-        t.case(
-            "名前の読めない宣言は、表に入らない",
-            || {
-                assert_diagnostics(
-                    "model else { }\nmodel else { }\n",
-                    &[spans(SYN, 1, 7, 4), spans(SYN, 2, 7, 4)],
-                );
-            },
-        );
-        t.case("頭に誤りのある名前空間の中の宣言は、表に入らない", || {
-            assert_diagnostics(
-                "namespace a.namespace {\n  model X { id: string; }\n  model X { id: string; }\n}\n",
-                &[spans(SYN, 1, 11, 11)],
-            );
-        });
-        // 表に入る宣言（`Requirement.ANALYZER_REQ5`、決定 ANALYZER_ADR16）: 一行目の宣言 `X` と、二行目の `state X: int;` が、同じ名前の宣言になるかで、確かめる。
+        // どの種類の宣言も、比べる: 一行目の宣言 `X` と、二行目の `state X: int;` が、同じ名前の宣言になるかで、確かめる。
         let clash = spans(DUP, 2, 7, 1);
-        let after_name: [(&str, &str, Want); 13] = [
-            ("model", "model X extends { }", spans(SYN, 1, 17, 1)),
-            ("scalar", "scalar X int;", spans(SYN, 1, 10, 3)),
-            (
-                "ambient scalar",
-                "ambient scalar X int;",
-                spans(SYN, 1, 18, 3),
-            ),
-            ("union", "union X extends Y { }", spans(SYN, 1, 9, 7)),
-            ("state", "state X int;", spans(SYN, 1, 9, 3)),
-            ("ambient", "ambient X string;", spans(SYN, 1, 11, 6)),
-            ("op", "fn X: int;", spans(SYN, 1, 5, 1)),
-            ("read fn", "read fn X: int reads s;", spans(SYN, 1, 10, 1)),
-            (
-                "effect fn",
-                "effect fn X: effects rows.post;",
-                spans(SYN, 1, 12, 1),
-            ),
-            ("exception", "exception X Y;", on_line(SYN, 1)),
-            ("classify", "classify X M { A; }", spans(SYN, 1, 12, 1)),
-            (
-                "decorator",
-                "decorator X for namespace;",
-                spans(SYN, 1, 17, 9),
-            ),
-            ("decorator fn", "decorator fn X for model;", on_line(SYN, 1)),
-        ];
-        for (kind, declaration, mistake) in after_name {
-            t.case(
-                &format!("名前の後ろに誤りのある宣言は、表に入る: {kind}"),
-                || {
-                    assert_diagnostics(
-                        &format!("{declaration}\nstate X: int;\n"),
-                        &[mistake, clash],
-                    );
-                },
-            );
-        }
         // 三つ目は、宣言に書いた、宣言のない名前の診断（`RES_REQ1`）。
         let valid: [(&str, &str, &[Want]); 13] = [
             ("model", "model X { id: string; }", &[]),
@@ -2223,45 +2166,6 @@ impl Requirements for Analyzer {
                 || {
                     let mut wants = missing.to_vec();
                     wants.push(clash);
-                    assert_diagnostics(&format!("{declaration}\nstate X: int;\n"), &wants);
-                },
-            );
-            t.case(
-                &format!("修飾に誤りのある宣言は、表に入る: {kind}"),
-                || {
-                    assert_diagnostics(
-                        &format!("export export {declaration}\nstate X: int;\n"),
-                        &[on_line(SYN, 1), clash],
-                    );
-                },
-            );
-        }
-        // 三つ目は、宣言に書いた、宣言のない名前の診断（`RES_REQ1`）。位置は、本体の誤りより前。
-        let broken_body: [(&str, &str, &[Want]); 5] = [
-            ("union", "union X { B C: M; }", &[]),
-            (
-                "classify",
-                "classify X of M { default; }",
-                &[spans(MISSING, 1, 15, 1)],
-            ),
-            ("op", "fn X() { val = g(); }", &[]),
-            (
-                "exception",
-                "exception X: E { val = g(); }",
-                &[spans(MISSING, 1, 14, 1)],
-            ),
-            (
-                "decorator fn",
-                "decorator fn X(next: fn) { val = g(); }",
-                &[],
-            ),
-        ];
-        for (kind, declaration, missing) in broken_body {
-            t.case(
-                &format!("本体に誤りのある宣言は、表に入る: {kind}"),
-                || {
-                    let mut wants = missing.to_vec();
-                    wants.extend([on_line(SYN, 1), clash]);
                     assert_diagnostics(&format!("{declaration}\nstate X: int;\n"), &wants);
                 },
             );
@@ -2308,148 +2212,6 @@ impl Requirements for Analyzer {
                 assert_diagnostics(
                     "decorator effects for op, model;\ndecorator fn effects();\n",
                     &[spans(DUP, 2, 14, 7)],
-                );
-            },
-        );
-        t.case(
-            "予約語の名前の、名前の後ろに誤りのあるデコレータの宣言も、表に入る",
-            || {
-                assert_diagnostics(
-                    "decorator default for namespace;\ndecorator fn default();\n",
-                    &[spans(SYN, 1, 23, 9), spans(DUP, 2, 14, 7)],
-                );
-            },
-        );
-        // 名前までに誤りのある宣言: 同じ宣言を、二行に書いても、同じ名前の宣言にならない。位置は、名前の位置の字句。
-        let before_name: [(&str, &str, i64); 13] = [
-            ("model", "model 1 { }", 7),
-            ("scalar", "scalar 1 extends string;", 8),
-            ("ambient scalar", "ambient scalar 1;", 16),
-            ("union", "union 1 { }", 7),
-            ("state", "state 1: int;", 7),
-            ("ambient", "ambient 1: string;", 9),
-            ("op", "fn 1();", 4),
-            ("read fn", "read fn 1(): int reads s;", 9),
-            ("effect fn", "effect fn 1(): effects rows.post;", 11),
-            ("exception", "exception 1;", 11),
-            ("classify", "classify 1 of M { A; }", 10),
-            ("decorator", "decorator 1 for model;", 11),
-            ("decorator fn", "decorator fn 1();", 14),
-        ];
-        for (kind, declaration, col) in before_name {
-            t.case(
-                &format!("名前までに誤りのある宣言は、表に入らない: {kind}"),
-                || {
-                    assert_diagnostics(
-                        &format!("{declaration}\n{declaration}\n"),
-                        &[spans(SYN, 1, col, 1), spans(SYN, 2, col, 1)],
-                    );
-                },
-            );
-        }
-        t.case(
-            "fn のない read は、名前までの誤りで、表に入らない",
-            || {
-                assert_diagnostics(
-                    "read X(): int reads s;\nstate X: int;\n",
-                    &[spans(SYN, 1, 6, 1)],
-                );
-            },
-        );
-        t.case(
-            "fn のない effect は、名前までの誤りで、表に入らない",
-            || {
-                assert_diagnostics(
-                    "effect X(): effects rows.post;\nstate X: int;\n",
-                    &[spans(SYN, 1, 8, 1)],
-                );
-            },
-        );
-        t.case(
-            "decorator fn の後ろに、名前がなければ、名前までの誤り",
-            || {
-                assert_diagnostics("decorator fn();\n", &[spans(SYN, 1, 13, 1)]);
-            },
-        );
-        t.case(
-            "fn は、デコレータの宣言の名前にならない: 名前までの誤りで、位置は、二つ目の fn。表に入らない",
-            || {
-                assert_diagnostics(
-                    "decorator fn fn();\ndecorator fn fn();\n",
-                    &[spans(SYN, 1, 14, 2), spans(SYN, 2, 14, 2)],
-                );
-            },
-        );
-        t.case(
-            "decorator の直後の fn は、頭の語: decorator fn for model; の名前は for で、表に入る",
-            || {
-                assert_diagnostics(
-                    "decorator fn for model;\ndecorator for for model;\n",
-                    &[on_line(SYN, 1), spans(DUP, 2, 11, 3)],
-                );
-            },
-        );
-        t.case(
-            "decorator fn の後ろの名前付きの形は、decorator fn の形として読む: 診断は「=」で、表に入る",
-            || {
-                assert_diagnostics(
-                    "decorator fn m = @x;\nstate m: int;\n",
-                    &[spans(SYN, 1, 16, 1), spans(DUP, 2, 7, 1)],
-                );
-            },
-        );
-        t.case(
-            "名前の後ろに誤りのある bind も、表に入らない",
-            || {
-                assert_diagnostics("bind X other.*;\nstate X: int;\n", &[spans(SYN, 1, 8, 5)]);
-            },
-        );
-        t.case(
-            "どの種類でもない宣言は、前に書いても、表に入らない。診断の位置は、先端の、最初の字句",
-            || {
-                assert_diagnostics("export widget X;\nstate X: int;\n", &[spans(SYN, 1, 8, 6)]);
-            },
-        );
-        // 行のスコープ（`Declaration.namespace`）。
-        t.case(
-            "頭に誤りのある宣言の行のスコープ: 入れ子の名前空間",
-            || {
-                assert_diagnostics(
-                    "namespace a {\n  namespace b {\n    model X extends { }\n  }\n}\nnamespace a.b {\n  fn X();\n}\n",
-                    &[spans(SYN, 3, 21, 1), spans(DUP, 7, 6, 1)],
-                );
-            },
-        );
-        t.case(
-            "頭に誤りのある宣言の行のスコープ: 外の名前空間の、同じ名前の宣言とは、当たらない",
-            || {
-                assert_diagnostics(
-                    "namespace a {\n  model X { id: string; }\n  namespace b {\n    model X extends { }\n  }\n}\n",
-                    &[spans(SYN, 4, 21, 1)],
-                );
-            },
-        );
-        t.case(
-            "頭に誤りのある宣言の行のスコープ: ファイルの直下の宣言は、グローバル",
-            || {
-                assert_diagnostics(
-                    "model X extends { }\nnamespace a {\n  model X { id: string; }\n}\nfn X();\n",
-                    &[spans(SYN, 1, 17, 1), spans(DUP, 5, 4, 1)],
-                );
-            },
-        );
-        t.case(
-            "頭に誤りのある宣言の行のスコープ: ファイルが分かれた、同じ名前の名前空間",
-            || {
-                assert_files(
-                    &[
-                        ("spec/a.hozo", "namespace a {\n  model X extends { }\n}\n"),
-                        ("spec/b.hozo", "namespace a {\n  fn X();\n}\n"),
-                    ],
-                    &[
-                        in_file(spans(SYN, 2, 19, 1), "spec/a.hozo"),
-                        in_file(spans(DUP, 2, 6, 1), "spec/b.hozo"),
-                    ],
                 );
             },
         );
@@ -2554,20 +2316,6 @@ impl Requirements for Analyzer {
                     )],
                     &[http],
                     &[spans(DUP, 3, 9, 1)],
-                );
-            },
-        );
-        t.case(
-            "頭に誤りのある語彙の宣言も、名前が読めれば、仕様の宣言と当たる",
-            || {
-                assert_with(
-                    &[(PATH, "namespace web {\n  model Page { id: string; }\n}\n")],
-                    &[(WEB, "namespace web {\n  model Page extends { }\n}\n")],
-                    &[
-                        in_file(spans(SYN, 2, 22, 1), WEB),
-                        spans(CLAIM, 1, 11, 3),
-                        spans(DUP, 2, 9, 4),
-                    ],
                 );
             },
         );
@@ -2738,15 +2486,6 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "頭に構文の誤りのある宣言も、名前が読めれば、当たる",
-            || {
-                assert_diagnostics(
-                    "model time extends { }\n",
-                    &[spans(CORE, 1, 7, 4), spans(SYN, 1, 20, 1)],
-                );
-            },
-        );
-        t.case(
             "同じ名前の宣言にも当たれば、両方の診断",
             || {
                 assert_diagnostics(
@@ -2756,30 +2495,6 @@ impl Requirements for Analyzer {
                         spans(DUP, 2, 7, 3),
                         spans(CORE, 2, 7, 3),
                     ],
-                );
-            },
-        );
-        t.case(
-            "修飾に誤りのある宣言も、名前が読めれば、当たる",
-            || {
-                assert_diagnostics(
-                    "export export model int { x: string; }\n",
-                    &[spans(SYN, 1, 8, 6), spans(CORE, 1, 21, 3)],
-                );
-            },
-        );
-        t.case("本体に誤りのある宣言も、当たる", || {
-            assert_diagnostics(
-                "union list { B C: M; }\n",
-                &[spans(CORE, 1, 7, 4), on_line(SYN, 1)],
-            );
-        });
-        t.case(
-            "名前の後ろに誤りのある classify も、当たる",
-            || {
-                assert_diagnostics(
-                    "classify time M { A; }\n",
-                    &[spans(CORE, 1, 10, 4), spans(SYN, 1, 15, 1)],
                 );
             },
         );
@@ -3419,8 +3134,6 @@ impl Requirements for Analyzer {
                 assert_diagnostics(
                     source,
                     &[
-                        spans(MISSING, 2, 13, 3),
-                        spans(MISSING, 2, 40, 1),
                         at(SYN, "else"),
                     ],
                 );
@@ -3944,7 +3657,6 @@ impl Requirements for Analyzer {
                 assert_diagnostics(
                     "exception Gone: HttpError {\n  throw E;\n}\ndecorator fn audited(next: fn) {\n  next();\n  throw E;\n}\n",
                     &[
-                        spans(MISSING, 1, 17, 9),
                         spans(SYN, 2, 3, 5),
                         spans(SYN, 6, 3, 5),
                     ],
@@ -4898,22 +4610,6 @@ impl Requirements for Analyzer {
             );
         });
         t.case(
-            "頭に誤りのある語彙の宣言も、名前が読めれば、当たる",
-            || {
-                assert_with(
-                    &[],
-                    &[(
-                        HTTP,
-                        "namespace http {\n  model X extends { }\n  model X { id: string; }\n}\n",
-                    )],
-                    &[
-                        in_file(spans(SYN, 2, 19, 1), HTTP),
-                        in_file(spans(VOC, 3, 9, 1), HTTP),
-                    ],
-                );
-            },
-        );
-        t.case(
             "仕様の宣言と重なる語彙の宣言は、NS_REQ3 にならない: 診断は、仕様のブロックの RES_REQ8 と、仕様の宣言の RES_REQ6",
             || {
                 assert_with(
@@ -5039,12 +4735,26 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "返す並びは、仕様の構文の誤り、語彙の構文の誤り、名前の誤り（問いごとに、仕様、語彙の順）",
+            "返す並びは、構文の誤りの、仕様、語彙の順",
             || {
                 let got = parse_with(
-                    &[(PATH, "model list extends { }\nmodel list { x: int; }\n")],
+                    &[(PATH, "model list extends { }\n")],
+                    &[(HTTP, "namespace http {\n  model time extends { }\n}\n")],
+                );
+                let got: Vec<(&str, Option<&str>)> = got
+                    .iter()
+                    .map(|d| (d.code.as_str(), d.file.as_deref()))
+                    .collect();
+                assert_eq!(got, vec![(SYN, Some(PATH)), (SYN, Some(HTTP))]);
+            },
+        );
+        t.case(
+            "返す並びは、名前の誤りの、問いごとに、仕様、語彙の順",
+            || {
+                let got = parse_with(
+                    &[(PATH, "model list { w: int; }\nmodel list { x: int; }\n")],
                     &[
-                        (HTTP, "namespace http {\n  model time extends { }\n}\n"),
+                        (HTTP, "namespace http {\n  model time { w: int; }\n}\n"),
                         (WEB, "namespace http {\n  model time { x: int; }\n}\n"),
                     ],
                 );
@@ -5055,8 +4765,6 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     got,
                     vec![
-                        (SYN, Some(PATH)),
-                        (SYN, Some(HTTP)),
                         (DUP, Some(PATH)),
                         (VOC, Some(WEB)),
                         (CORE, Some(PATH)),
@@ -5280,56 +4988,6 @@ impl Requirements for Analyzer {
                     &[],
                     &[http, (WEB, "namespace http {\n  fn get();\n}\nnamespace http.sub { }\n")],
                     &[],
-                );
-            },
-        );
-        t.case(
-            "頭に違反のある、仕様のブロックは、頭の違反だけ",
-            || {
-                assert_with(
-                    &[(PATH, "export namespace http {\n  fn f();\n}\n")],
-                    &[http],
-                    &[anywhere(SYN)],
-                );
-            },
-        );
-        t.case(
-            "頭に違反のある、仕様のブロックの中のブロックも、頭の違反だけ",
-            || {
-                assert_with(
-                    &[(PATH, "export namespace c {\n  namespace inner { }\n}\n")],
-                    &[(WEB, "namespace c.inner { }\nnamespace inner { }\n")],
-                    &[spans(SYN, 1, 1, 6)],
-                );
-            },
-        );
-        t.case(
-            "対の「}」のない、仕様のブロックは、ファイルの終わりの違反だけ",
-            || {
-                assert_with(
-                    &[(PATH, "namespace http {\n  fn f();\n")],
-                    &[http],
-                    &[spans(SYN, 3, 1, 0)],
-                );
-            },
-        );
-        t.case(
-            "対の「}」のない、仕様のブロックの中のブロックも、ファイルの終わりの違反だけ",
-            || {
-                assert_with(
-                    &[(PATH, "namespace acme {\n  fn f();\n  namespace auth { }\n")],
-                    &[auth],
-                    &[spans(SYN, 4, 1, 0)],
-                );
-            },
-        );
-        t.case(
-            "頭に違反のある、語彙のブロックの名前は、語彙の名前空間にならない",
-            || {
-                assert_with(
-                    &[(PATH, "namespace web {\n  fn f();\n}\n")],
-                    &[(WEB, "export namespace web {\n  fn get();\n}\n")],
-                    &[in_file(anywhere(SYN), WEB)],
                 );
             },
         );
@@ -5985,24 +5643,6 @@ impl Requirements for Analyzer {
         t.case("配線の本体の中の名前は、引数とも、互いにも、比べない", || {
             assert_diagnostics("fn f(userId: int, xs: X) {\n  val user_id = g();\n  val User_Id = g();\n  for (val XS of xs) {\n    h();\n  }\n  try {\n    g();\n  } catch (UserId) {\n    h();\n  }\n}\n", &[spans(MISSING, 1, 23, 1)]);
         });
-        t.case(
-            "誤りのあるフィールドの名前は、比べない",
-            || {
-                assert_diagnostics(
-                    "model M {\n  id: int;\n  ID int;\n  name: string;\n}\n",
-                    &[on_line(SYN, 3)],
-                );
-            },
-        );
-        t.case(
-            "誤りのあるフィールドの後ろのフィールドは、前の、誤りのないフィールドと比べる",
-            || {
-                assert_diagnostics(
-                    "model M {\n  id: int;\n  first second: int;\n  Id: int;\n}\n",
-                    &[on_line(SYN, 3), spans(RIVAL, 4, 3, 2)],
-                );
-            },
-        );
         t.case("語彙のファイルの宣言の中の名前も、診断になる", || {
             assert_with(
                 &[],
@@ -6027,19 +5667,16 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "返す並びは、構文の誤り（仕様、語彙の順）の後ろに、名前の誤り（問いごとに、仕様、語彙の順）: 宣言の中の名前の重なりは、同じ名前の後ろ",
+            "返す並びは、構文の誤りの、仕様、語彙の順",
             || {
                 let got = parse_with(
                     &[
-                        (
-                            PATH,
-                            "model M { id: int; ID: int; }\nbind s other.*;\nmodel M { x: int; }\n",
-                        ),
-                        ("spec/b.hozo", "fn f(a: int, a: int);\nbind s other.*;\n"),
+                        (PATH, "model M { id: int; }\nbind s other.*;\n"),
+                        ("spec/b.hozo", "fn f(a: int);\nbind s other.*;\n"),
                     ],
                     &[(
                         HTTP,
-                        "namespace http {\n  fn get(a: int, A: int);\n  bind s other.*;\n  fn get();\n}\n",
+                        "namespace http {\n  fn get(a: int);\n  bind s other.*;\n}\n",
                     )],
                 );
                 let got: Vec<(&str, Option<&str>)> = got
@@ -6052,6 +5689,33 @@ impl Requirements for Analyzer {
                         (SYN, Some(PATH)),
                         (SYN, Some("spec/b.hozo")),
                         (SYN, Some(HTTP)),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "返す並びは、名前の誤りの、問いごとに、仕様、語彙の順: 宣言の中の名前の重なりは、同じ名前の後ろ",
+            || {
+                let got = parse_with(
+                    &[
+                        (
+                            PATH,
+                            "model M { id: int; ID: int; }\nmodel M { x: int; }\n",
+                        ),
+                        ("spec/b.hozo", "fn f(a: int, a: int);\n"),
+                    ],
+                    &[(
+                        HTTP,
+                        "namespace http {\n  fn get(a: int, A: int);\n  fn get();\n}\n",
+                    )],
+                );
+                let got: Vec<(&str, Option<&str>)> = got
+                    .iter()
+                    .map(|d| (d.code.as_str(), d.file.as_deref()))
+                    .collect();
+                assert_eq!(
+                    got,
+                    vec![
                         (DUP, Some(PATH)),
                         (VOC, Some(HTTP)),
                         (RIVAL, Some(PATH)),
@@ -6606,30 +6270,6 @@ impl Requirements for Analyzer {
                 );
             },
         );
-        t.case(
-            "頭に誤りのある宣言に書いた名前は、解決しない",
-            || {
-                assert_diagnostics("union U extends X {\n  A: Nope;\n}\n", &[on_line(SYN, 1)]);
-            },
-        );
-        t.case(
-            "誤りのあるフィールドに書いた名前は、解決しない",
-            || {
-                assert_diagnostics(
-                    "model M {\n  first second: Nope;\n  x: int;\n}\n",
-                    &[on_line(SYN, 2)],
-                );
-            },
-        );
-        t.case(
-            "頭に誤りがあって、名前の読めた宣言を指す名前に、RES_REQ1 はない",
-            || {
-                assert_diagnostics(
-                    "union Target extends X { }\nmodel M { t: Target; }\n",
-                    &[on_line(SYN, 1)],
-                );
-            },
-        );
         // 修飾した名前の診断の位置は、書いた名前の字句の全体。修飾した名前の、位置を比べる入力は、ここに集める。
         let qualified: &[(&str, &str, &[Want])] = &[
             (
@@ -7118,19 +6758,6 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "頭に誤りがあって、名前の読めた宣言を指す名前も、参照になる",
-            || {
-                assert_references(
-                    &[(PATH, "union Target extends X { }\nmodel M { t: Target; }\n")],
-                    &[],
-                    &[reference(
-                        (PATH, "Target", 2, 14),
-                        (PATH, "", "Target", 1, 7),
-                    )],
-                );
-            },
-        );
-        t.case(
             "同じ名前空間に、同じ名前の宣言が二つあれば、先にある宣言を指す: 同じファイル",
             || {
                 assert_references(
@@ -7423,6 +7050,78 @@ impl Requirements for Analyzer {
             },
         );
     }
+    fn analyzer_req24(&self, t: &mut Suite) {
+        t.case(
+            "構文の誤りがあれば、返すのは、構文の診断だけ: 名前の誤りは、返さない",
+            || {
+                assert_diagnostics(
+                    "model A { }\nmodel A { }\nmodel B { x: ; }\n",
+                    &[on_line(SYN, 3)],
+                );
+            },
+        );
+        t.case(
+            "語彙のファイルにだけ構文の誤りがあっても、名前の誤りは、返さない",
+            || {
+                assert_with(
+                    &[(PATH, "model A { }\nmodel A { }\n")],
+                    &[(HTTP, "namespace http {\n  model M { x: ; }\n}\n")],
+                    &[in_file(on_line(SYN, 2), HTTP)],
+                );
+            },
+        );
+        t.case(
+            "構文の段が通れば、名前の診断を返す",
+            || {
+                assert_diagnostics("model A { }\nmodel A { }\n", &[on_line(DUP, 2)]);
+            },
+        );
+        t.case("どの段も通れば、診断は、ない", || {
+            assert_diagnostics("model A { }\nmodel B { a: A; }\n", &[]);
+        });
+        t.case(
+            "仕様のファイルに構文の誤りがあれば、語彙の名前の誤りも、返さない",
+            || {
+                assert_with(
+                    &[(PATH, "model B { x: ; }\n")],
+                    &[(HTTP, "namespace http {\n  model M { }\n  model M { }\n}\n")],
+                    &[on_line(SYN, 1)],
+                );
+            },
+        );
+        t.case(
+            "構文の誤りがあれば、op references は、参照を返さない",
+            || {
+                assert_references(
+                    &[(
+                        PATH,
+                        "model A { id: string; }\nmodel B { a: A; }\nmodel C { x: ; }\n",
+                    )],
+                    &[],
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "語彙のファイルにだけ構文の誤りがあっても、op references は、参照を返さない",
+            || {
+                assert_references(
+                    &[(PATH, "model A { id: string; }\nmodel B { a: A; }\n")],
+                    &[(HTTP, "namespace http {\n  model M { x: ; }\n}\n")],
+                    &[],
+                );
+            },
+        );
+        t.case(
+            "op trees は、打ち切らない: 構文の誤りがあっても、誤りのない宣言の木を返す",
+            || {
+                assert_trees(
+                    "model A { id: string; }\nmodel B extends { }\n",
+                    &["Model: A { id: string; }"],
+                );
+            },
+        );
+    }
 }
 
 #[test]
@@ -7673,10 +7372,7 @@ fn modifier_trees() {
     t.case(
         "UnionMember の前のデコレータの適用は、SYN_REQ3",
         || {
-            assert_diagnostics(
-                "union U { @m C: M; D: M; }\n",
-                &[on_line(SYN, 1), spans(MISSING, 1, 23, 1)],
-            );
+            assert_diagnostics("union U { @m C: M; D: M; }\n", &[on_line(SYN, 1)]);
         },
     );
     tree_cases(

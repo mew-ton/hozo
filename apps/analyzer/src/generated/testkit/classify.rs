@@ -103,3 +103,33 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
     });
     s.finish();
 }
+
+/// StageExamples は、分類 hozo.analyzer.Stage の判定の、ケースごとの例: そのケースに当たる値。
+/// メソッドが一つでも足りない impl は、コンパイルできない。
+pub trait StageExamples {
+    /// passed は、ケース Passed に当たる値。
+    fn passed(&self) -> Vec<hozo_common::generated::Diagnostic>;
+    /// rejected は、ケース Rejected に当たる値。
+    fn rejected(&self) -> Vec<hozo_common::generated::Diagnostic>;
+}
+
+/// run_stage は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_stage に渡し、そのケースになることを確かめる。
+pub fn run_stage(cases: &dyn crate::generated::StageCases, x: &dyn StageExamples) {
+    let mut s = hozo_runtime::testing::Suite::new();
+    s.case("hozo.analyzer.Stage/Passed", || {
+        match crate::generated::classify_stage(cases, &x.passed()) {
+            Ok(crate::generated::Stage::Passed) => {}
+            Ok(kind) => panic!("want case Passed, got {}", kind.name()),
+            Err(err) => panic!("want case Passed, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Stage/Rejected", || {
+        match crate::generated::classify_stage(cases, &x.rejected()) {
+            Ok(crate::generated::Stage::Rejected) => {}
+            Ok(kind) => panic!("want case Rejected, got {}", kind.name()),
+            Err(err) => panic!("want case Rejected, got error {}", err),
+        }
+    });
+    s.finish();
+}

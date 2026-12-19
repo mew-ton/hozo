@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use hozo_common::generated::SourceFile;
+use hozo_common::generated::{Diagnostic, SourceFile};
 use hozo_runtime::Error;
 
 use ambient::hozo::analyzer::{Code, Headed, Names, Scoped, Tree, Wired};
@@ -170,6 +170,15 @@ impl generated::RuleCases for Analyzer {
     }
 }
 
+impl generated::StageCases for Analyzer {
+    fn passed(&self, v: &Vec<Diagnostic>) -> Result<bool, Error> {
+        Ok(v.is_empty())
+    }
+    fn rejected(&self, v: &Vec<Diagnostic>) -> Result<bool, Error> {
+        Ok(!v.is_empty())
+    }
+}
+
 pub fn ops() -> generated::Impl {
-    generated::Impl::new(Rc::new(Analyzer))
+    generated::Impl::new(Rc::new(Analyzer), Rc::new(Analyzer))
 }
