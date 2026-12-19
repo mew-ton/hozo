@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use hozo_common::generated::SourceFile;
+use hozo_ir::generated::Program;
 use hozo_runtime::Error;
 
 use ambient::hozo::analyzer::{Code, Headed, Names, Scoped, Tree, Wired};
@@ -18,10 +19,12 @@ pub mod ambient {
     }
 }
 
+mod built;
 mod cursor;
 mod grammar;
 mod headed;
 mod lexeme;
+mod literal;
 mod message;
 mod names;
 mod ranges;
@@ -134,6 +137,14 @@ impl generated::Leaves for Analyzer {
     fn resolved(&self, names: &Names) -> Result<Vec<Reference>, Error> {
         Ok(names::resolved(names))
     }
+
+    fn valid_scalar_bases(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(built::valid_scalar_bases(names))
+    }
+
+    fn built(&self, names: &Names) -> Result<Program, Error> {
+        Ok(built::built(names))
+    }
 }
 
 /// 誤りのコードが、ケース名と同じか。
@@ -174,6 +185,9 @@ impl generated::RuleCases for Analyzer {
     }
     fn res_req4(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::ResReq4)
+    }
+    fn type_req9(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::TypeReq9)
     }
 }
 

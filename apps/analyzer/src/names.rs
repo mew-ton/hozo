@@ -60,8 +60,23 @@ pub(crate) fn indexed(spec: &Wired, vocabulary: &Wired) -> Names {
 }
 
 impl Names {
+    pub(crate) fn index(&self) -> &Index {
+        &self.index
+    }
+
+    /// 頭に誤りのない名前空間のブロックの名前（仕様が先、書いた順）。
+    pub(crate) fn headings(&self) -> impl Iterator<Item = &str> {
+        self.spec
+            .headed
+            .scoped
+            .files
+            .iter()
+            .chain(self.vocabulary.headed.scoped.files.iter())
+            .flat_map(|file| file.headings.iter().map(|heading| heading.name.as_str()))
+    }
+
     /// 仕様と語彙の、ファイルごとの木（仕様が先）。
-    fn trees(&self) -> impl Iterator<Item = (&str, &Placed)> {
+    pub(crate) fn trees(&self) -> impl Iterator<Item = (&str, &Placed)> {
         self.spec
             .files
             .iter()

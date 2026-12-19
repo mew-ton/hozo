@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use hozo_common::generated::Position;
 use hozo_runtime::Error;
 
 use crate::ambient::hozo::analyzer::{DecoratorDecl, Tree};
@@ -27,6 +28,8 @@ pub(crate) struct WiredFile {
 #[derive(Debug)]
 pub(crate) struct Placed {
     pub(crate) namespace: String,
+    /// 説明のコメントを除く、最初の字句の始まり。
+    pub(crate) start: Position,
     pub(crate) tree: Tree,
 }
 
@@ -47,6 +50,7 @@ fn wired_file(calls: &dyn WiredCalls, file: &HeadedFile) -> Result<WiredFile, Er
         }
         trees.push(Placed {
             namespace: pending.namespace.clone(),
+            start: pending.start.clone(),
             tree,
         });
     }
