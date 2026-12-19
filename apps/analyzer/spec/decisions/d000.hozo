@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR19）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR20）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.analyzer {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR19 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR20 */
   export classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -579,5 +579,18 @@ namespace hozo.decisions.analyzer {
      */
     @adr.proposed
     ANALYZER_ADR19;
+
+    /**
+     * IR と診断は、op `hozo.analyzer.analyze` が、一度に返す（型 `Analysis`）。診断だけを返す op `hozo.analyzer.parse` は、残し、
+     * 二つの op の診断は、同じ配線（`allDiagnostics`）が作る。
+     *
+     * @adr.context IR を受け取るリンターと、コードの出力は、IR と診断の両方が要る。規則ごとのテストと、要求のテストの多くは、
+     *   診断だけを見る。
+     * @adr.consequence 診断の並び（構文、名前、型）は、二つの op で、同じ。型の規則を足すと、`parse` の診断にも、加わる。
+     * @adr.alternative IR を返す op と、診断を返す op を、呼ぶ側が、別々に呼ぶ: 同じファイルを、二度読む
+     * @adr.alternative `parse` をなくし、`analyze` だけにする: 診断だけが要る呼び出し側が、使わない IR を受け取る
+     */
+    @adr.proposed
+    ANALYZER_ADR20;
   }
 }
