@@ -29,9 +29,9 @@ use hozo_ir::generated::{
     ListedCases, Literal, LiteralType, LiteralValue, Model, ModelExtends, ModelIndex, NamedEffect,
     NamedRead, Namespace, NarrowBy, NeverType, Op, OpCallee, OpParam, OpSubject, Operation,
     OptionalType, Param, ParamType, Pos, Program, Read, ReadCallee, ReadRef, RefType, Relation,
-    RelationKind, Scalar, Signature, SignatureRelation, Span, State, StateShape, StatesSubject,
-    StringLiteral, SuccessEffect, ThrowsClause, TransitionTarget, Type, TypeParam, TypeSubject,
-    Union, UnionArm, UnionMember, UnionVariant,
+    RelationKind, RowTransition, Scalar, Signature, SignatureRelation, Span, State, StateShape,
+    StatesSubject, StringLiteral, SuccessEffect, ThrowsClause, TransitionTarget, Type, TypeParam,
+    TypeSubject, Union, UnionArm, UnionMember, UnionVariant,
 };
 use hozo_ir::generated::{
     ArmBody, Atom, Call, CallArg, Expr, Match, MatchSubject, Statement, ThrowBody,
@@ -1290,6 +1290,23 @@ fn clean_ir(content: &str) -> Program {
 /// 仕様のファイル一つ（`PATH`）の IR。
 fn ir(content: &str) -> Program {
     analyzed(&[(PATH, content)], &[]).program
+}
+
+/// 効果の `name` と `row`（IR の順）。
+fn rows<'a>(program: &'a Program, namespace: &str) -> Vec<(&'a str, Option<RowTransition>)> {
+    effects(program, namespace)
+        .into_iter()
+        .map(|effect| (effect.name.as_str(), effect.row.clone()))
+        .collect()
+}
+
+/// 行の遷移。`after` は、`classify` と `to`。
+fn row(param: &str, after: Option<(&str, &str)>) -> RowTransition {
+    RowTransition {
+        param: param.to_string(),
+        classify: after.map(|(classify, _)| classify.to_string()),
+        to: after.map(|(_, to)| to.to_string()),
+    }
 }
 
 /// IR の名前空間の名前（IR の順）。
@@ -13197,7 +13214,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "組み込みの効果: `operation` は、最後の要素。`state` は、修飾した名前も引く。行の遷移の `as` を続けても、同じで、`row` は、持たない",
+            "組み込みの効果: `operation` は、最後の要素。`state` は、修飾した名前も引く。行の遷移の `as` を続けても、同じ",
             || {
                 let got = ir("namespace b { state far: nullable<string>; }\nnamespace a {\n  model M { }\n  classify Stage of M { Draft; Sent; }\n  state rows: list<M>;\n  effect fn a(m: M): effects rows.put;\n  effect fn b(m: M): effects a.rows.delete;\n  effect fn c(): effects b.far.post;\n  effect fn d(m: M): effects rows.post as Stage.Draft;\n}\n");
                 let found: Vec<(Option<EffectTarget>, Option<Vec<String>>)> = effects(&got, "a")
@@ -13213,7 +13230,6 @@ impl Requirements for Analyzer {
                         builtin("a.rows", Operation::Post),
                     ]
                 );
-                assert!(effects(&got, "a").iter().all(|effect| effect.row.is_none()));
             },
         );
         t.case(
@@ -17212,6 +17228,66 @@ impl Requirements for Analyzer {
             "どの位置の値も見る: レコードの項目、並びの要素、`??` の左と右、`val`、`for` の `of`、`match` の対象、`return`。アームの中は、絞り込んだ型から辿る。受けた例外は、引数の型から辿る。辿れない要素の診断は、その値を中に持つ値と式の診断の前（`match` の対象も）。`for` の変数と、対象より長い要素の絞り込みも。診断にしない: 型を持たない名前、代わりを含む型の先、受けた例外の、型の決まらない引数",
             || {
                 assert_eq!(marked("namespace a {\n  model M { id: string; sub: N; opt: N?; subs: N[]; bad: Nope; }\n  model N { n: int; }\n  model Idx { [k: string]: N; }\n  scalar Email extends string;\n  ambient scalar Tree;\n  union U { One: M; Two: N; }\n  classify K of M { A; B; }\n  classify W of U { IsM: U as M; IsN: U as N; }\n  exception Lost(m: M);\n  exception Gone(m: M);\n  exception Odd(m: N);\n  classify Why of any exception { L: any exception as Lost | Gone; O: any exception as Lost | Odd; Rest: any exception as else; }\n  state rows: list<M>;\n  state cur: nullable<M>;\n  ambient root: M;\n  fn one(m: M): M;\n  fn bad(): Nope;\n  fn raw(): unknown;\n  fn tree(): Tree;\n  fn take(x: unknown): void;\n  fn takeO(x: unknown?): void;\n  fn three(a: unknown, s: string, b: unknown): void;\n  fn run(m: M, u: U, x: Nope): int {\n    take({ a: m.zz });\n    take([m.zz]);\n    take(m.zz ?? m.yy);\n    val y = m.zz;\n    for (val q of m.zz) {\n      take(q);\n    }\n    match (m.zz by K) {\n      A => none;\n      B => none;\n    };\n    match (u by W) {\n      IsM => take(u.id);\n      IsN => take(u.id);\n    };\n    take(x.zz);\n    take(m.bad.zz);\n    val v = bad();\n    take(v.zz);\n    take(y.zz);\n    try {\n      take(m);\n    } catch (ex by Why) {\n      L => take(ex.m.zz);\n      O => take(ex.m.zz);\n      Rest => take(ex.m.zz);\n    }\n    try {\n      take(m);\n    } catch (ex) {\n      match (ex by Why) {\n        L => take(ex.nope.zz);\n        O => none;\n        Rest => none;\n      };\n      take(ex.m.zz);\n    }\n    three(m.zz, 1, m.yy);\n    val k = match (m.zz by K) { A => 1; B => \"s\"; };\n    match (m.opt by nullable) {\n      Some => take(m.opt.zz);\n      None => take(m.opt.zz);\n    };\n    for (val each of m.subs) {\n      take(each.zz);\n    }\n    return m.zz;\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Nope"), ("RES_REQ1", "Nope"), ("RES_REQ3", "zz"), ("TYPE_REQ4", "{ a: m.zz }"), ("RES_REQ3", "zz"), ("TYPE_REQ4", "[m.zz]"), ("RES_REQ3", "zz"), ("RES_REQ3", "yy"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "id"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("TYPE_REQ4", "1"), ("RES_REQ3", "yy"), ("RES_REQ3", "zz"), ("TYPE_REQ8", "match (m.zz by K) { A => 1; B => \"s\"; }"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz")]));
+            },
+        );
+    }
+
+    fn analyzer_req80(&self, t: &mut Suite) {
+        t.case(
+            "`as` を書かなければ、`row` を持たない。`as else` は、`classify` と `to` を持たない。`as C.K` の `classify` は、`C` の指す classify（別の名前空間、名前空間から書いた名前、状態の分類、例外の分類も）で、`to` は、最後の要素（ケースでなくても）。classify を指さない `C`（ない名前、名前空間、model、先頭でない同じ名前の classify、頭に誤りのある classify）は、代わり",
+            || {
+                let got = ir("namespace a {\n  model Order { id: string; }\n  state orders: list<Order>;\n  state draft: nullable<Order>;\n  classify Stage of Order { Draft; Accepted; }\n  classify Fill of orders { Some; None; }\n  exception Failed;\n  classify Why of any exception { Soft: any exception as Failed; Rest: any exception as else; }\n  classify Twice of Order { A; }\n  model Twice { id: string; }\n  model First { id: string; }\n  classify First of Order { A; }\n  effect fn plain(order: Order): effects orders.put;\n  effect fn other(order: Order): effects orders.put as else;\n  effect fn into(order: Order): effects orders.post as Stage.Accepted;\n  effect fn far(order: Order): effects draft.post as b.Kind.Fresh;\n  effect fn full(order: Order): effects orders.delete as a.Stage.Draft;\n  effect fn stray(order: Order): effects orders.put as Stage.Nope;\n  effect fn filled(order: Order): effects orders.put as Fill.Some;\n  effect fn raised(order: Order): effects orders.put as Why.Soft;\n  effect fn lost(order: Order): effects orders.put as Nope.X;\n  effect fn shaped(order: Order): effects orders.put as Order.X;\n  effect fn twice(order: Order): effects orders.put as Twice.A;\n  effect fn first(order: Order): effects orders.put as First.A;\n  effect fn space(order: Order): effects orders.put as a.X;\n  classify Broken Order { A; }\n  effect fn broken(order: Order): effects orders.put as Broken.A;\n}\nnamespace b {\n  classify Kind of a.Order { Fresh; Old; }\n}\n");
+                assert_eq!(
+                    rows(&got, "a"),
+                    [
+                        ("a.plain", None),
+                        ("a.other", Some(row("order", None))),
+                        ("a.into", Some(row("order", Some(("a.Stage", "Accepted"))))),
+                        ("a.far", Some(row("order", Some(("b.Kind", "Fresh"))))),
+                        ("a.full", Some(row("order", Some(("a.Stage", "Draft"))))),
+                        ("a.stray", Some(row("order", Some(("a.Stage", "Nope"))))),
+                        ("a.filled", Some(row("order", Some(("a.Fill", "Some"))))),
+                        ("a.raised", Some(row("order", Some(("a.Why", "Soft"))))),
+                        ("a.lost", Some(row("order", Some(("$missing:classify", "X"))))),
+                        ("a.shaped", Some(row("order", Some(("$missing:classify", "X"))))),
+                        ("a.twice", Some(row("order", Some(("a.Twice", "A"))))),
+                        ("a.first", Some(row("order", Some(("$missing:classify", "A"))))),
+                        ("a.space", Some(row("order", Some(("$missing:classify", "X"))))),
+                        ("a.broken", Some(row("order", Some(("$missing:classify", "A"))))),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "`param` は、型が、state の `element` か、それを絞り込んだ型の、ただ一つの引数（model でない `element`、`single` の state、絞り込んだ型の `element`、先頭の同じ名前の state も）。そういう引数が、ないか、二つ以上なら、代わり: 並び、省略できる型、別の型、代わりの型の引数（`element` も、代わりの型のときも）、別のケースに絞り込んだ型の引数は、数えない。state が、代わりのときも",
+            || {
+                let got = ir("namespace a {\n  model Order { id: string; }\n  model Job { id: string; }\n  state orders: list<Order>;\n  state one: single<Order>;\n  state tags: list<string>;\n  state both: list<Order>;\n  state both: list<Job>;\n  classify Stage of Order { Draft; Accepted; }\n  classify Life of Order? { Open: Order? as Order; Absent: Order? as none; }\n  effect fn narrowed(reason: string, order: Order on Stage.Draft | Stage.Accepted): effects orders.put as Stage.Accepted;\n  effect fn alive(order: Order on Life.Open): effects orders.put as else;\n  effect fn zero(id: string): effects orders.put as else;\n  effect fn two(before: Order, after: Order on Stage.Draft): effects orders.put as else;\n  effect fn many(changed: Order[]): effects orders.put as else;\n  effect fn maybe(order: Order?): effects orders.put as else;\n  effect fn wrong(job: Job): effects orders.put as else;\n  effect fn text(n: int, tag: string): effects tags.put as else;\n  effect fn lone(order: Order): effects one.put as else;\n  effect fn nowhere(order: Order): effects nope.put as else;\n  effect fn untyped(order: Nope): effects orders.put as else;\n  effect fn leading(job: Job, order: Order): effects both.put as else;\n  state bad: list<Nope>;\n  effect fn unknown2(x: Nope): effects bad.put as else;\n  effect fn unknown3(x: Nope on Stage.Draft): effects bad.put as else;\n  state drafts: list<Order on Stage.Draft>;\n  effect fn kept(order: Order, draft: Order on Stage.Draft): effects drafts.put as else;\n  effect fn off(order: Order on Stage.Accepted): effects drafts.put as else;\n}\n");
+                let params: Vec<(&str, String)> = rows(&got, "a")
+                    .into_iter()
+                    .map(|(name, row)| (name, row.expect("row").param))
+                    .collect();
+                assert_eq!(
+                    params,
+                    [
+                        ("a.narrowed", "order"),
+                        ("a.alive", "order"),
+                        ("a.zero", "$missing:param"),
+                        ("a.two", "$missing:param"),
+                        ("a.many", "$missing:param"),
+                        ("a.maybe", "$missing:param"),
+                        ("a.wrong", "$missing:param"),
+                        ("a.text", "tag"),
+                        ("a.lone", "order"),
+                        ("a.nowhere", "$missing:param"),
+                        ("a.untyped", "$missing:param"),
+                        ("a.leading", "order"),
+                        ("a.unknown2", "$missing:param"),
+                        ("a.unknown3", "$missing:param"),
+                        ("a.kept", "draft"),
+                        ("a.off", "$missing:param"),
+                    ]
+                    .map(|(name, param)| (name, param.to_string()))
+                );
             },
         );
     }

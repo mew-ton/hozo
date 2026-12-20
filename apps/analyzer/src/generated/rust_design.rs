@@ -891,7 +891,7 @@ pub trait Requirements {
     /// | `throws` | `throws` に書いた名前ごとに、書いた順に、`Requirement.ANALYZER_REQ43` のケースの表の `exceptions` と同じ決まりで並べた、例外の `name`。`throws` を書かなければ、空。デコレータが運ぶ例外は、入らない（未決: #734） |
     /// | `target` | 宛先の表。`implicit` を書いた効果は、持たない |
     /// | `writes` | 宛先の表。`implicit` を書いた効果は、持たない |
-    /// | `row` | 持たない（行の遷移の IR は、未決: #736） |
+    /// | `row` | 行の遷移（`Requirement.ANALYZER_REQ80`） |
     /// | `carried` | デコレータが運ぶもの（`Requirement.ANALYZER_REQ63`） |
     /// | `project` | 持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
@@ -2043,6 +2043,26 @@ pub trait Requirements {
     ///   の、classify にないケース）の診断は、未決: #734。
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
     fn analyzer_req79(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req80 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ80: 効果の `row`（`Requirement.ANALYZER_REQ56`）は、宛先 `S.post`、`S.put`、`S.delete` に続けた `as` の節で決まる。
+    ///
+    /// | `as` の節 | `row` |
+    /// |---|---|
+    /// | 書かない | 持たない |
+    /// | `as else` | `RowTransition`。`classify` と `to` は、持たない |
+    /// | `as C.K`（`K` は、最後の要素） | `RowTransition`。`classify` は、`C` が classify（対象は、問わない）を指せば、その classify の `name`。ほかは、代わり `$missing:classify`（`language.IRSpec.Missing`）。`to` は、`K`（`C` のケースかは、問わない） |
+    ///
+    /// `RowTransition` の `param` は、行の引数の `name`。行の引数が、ちょうど一つでなければ、代わり `$missing:param`
+    /// （`language.IRSpec.Missing`）。
+    ///
+    /// `T` を、`target` の `state` が指す state の `element`（`Requirement.ANALYZER_REQ40`）とする。行の引数は、その効果の
+    /// `params` のうち、`type` が `T` と等しいものと、`type` が `CaseType` で、その `of` が `T` と等しいもの。型が等しいかは、
+    /// `Requirement.ANALYZER_REQ28`（代わりを含む型は、どの型とも、等しいとしない）。`state` が、代わり `$missing:state`
+    /// なら、行の引数は、ない。
+    ///
+    /// `C` の指す宣言は、`Requirement.ANALYZER_REQ56` の宛先の `X` と同じ決まり（先頭に書いた宣言。頭に誤りのある宣言は、
+    /// 指さない）。`C` の名前の診断は、未決: #734。
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req80(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -2412,6 +2432,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ79", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req79(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ80", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req80(&mut t);
         t.finish();
     });
     s.finish();

@@ -40,7 +40,7 @@ fn stand_in() -> Type {
 }
 
 /// 代わりを含む型は、どの型とも、等しいとしない。
-fn equal(left: &Type, right: &Type) -> bool {
+pub(crate) fn equal(left: &Type, right: &Type) -> bool {
     !missing(left) && !missing(right) && same(left, right)
 }
 
