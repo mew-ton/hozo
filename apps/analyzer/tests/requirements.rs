@@ -12751,14 +12751,15 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`span` は、最初のデコレータ、核の印、`export`、`decorator` のうち、最初の字句から、`;` まで。核の印と `exported` は、書いたとおり",
+            "`span` は、最初のデコレータ、核の印、`export`、`implicit`、`decorator` のうち、最初の字句から、`;` まで。核の印と `exported` は、書いたとおり",
             || {
                 let decorated = "@tag()\n@entry\ndecorator fn a();";
                 let marked = "@hint\n@fakeable\ndecorator b for model;";
                 let exported = "export decorator c for model;";
                 let plain = "decorator d = tag();";
+                let implicit = "implicit decorator fn e();";
                 let content = format!(
-                    "decorator fn tag();\n/** 説明 */\n{decorated}\n/** 説明 */\n{marked}\n/** 説明 */\n{exported}\n/** 説明 */\n{plain}\n"
+                    "decorator fn tag();\n/** 説明 */\n{decorated}\n/** 説明 */\n{marked}\n/** 説明 */\n{exported}\n/** 説明 */\n{plain}\n/** 説明 */\n{implicit}\n"
                 );
                 let got = ir(&content);
                 let found: Vec<(Span, bool, [bool; 4])> = decorators(&got, "")
@@ -12779,6 +12780,7 @@ impl Requirements for Analyzer {
                         (span_of(PATH, &content, marked), false, [false, true, false, true]),
                         (span_of(PATH, &content, exported), true, [false; 4]),
                         (span_of(PATH, &content, plain), false, [false; 4]),
+                        (span_of(PATH, &content, implicit), false, [false; 4]),
                     ]
                 );
             },
@@ -12786,7 +12788,7 @@ impl Requirements for Analyzer {
         t.case(
             "`targets` と `caseTargets`: `for` の後ろを、書いた順に。`read fn` は `read`、`effect fn` は `effect`、`case` は `case` で、絞りを `caseTargets` に",
             || {
-                let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  decorator one for op, field, state, exception, scalar, model, union, effect, read, param, classify, decorator;\n  decorator two for read fn, case of K, effect fn, case, case of any, case of never, case of M, case of M[], case of Nope, case of a.K, case of K[];\n}\n");
+                let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  state rows: list<M>;\n  classify S of rows { Empty; Full; }\n  decorator one for op, field, state, exception, scalar, model, union, effect, read, param, classify, decorator;\n  decorator two for read fn, case of K, effect fn, case, case of any, case of never, case of M, case of M[], case of Nope, case of a.K, case of K[], case of S;\n}\n");
                 let found = decorators(&got, "a");
                 assert!(!found[0].fn_);
                 assert_eq!(
@@ -12821,6 +12823,7 @@ impl Requirements for Analyzer {
                         case.clone(),
                         case.clone(),
                         case.clone(),
+                        case.clone(),
                         case,
                     ]
                 );
@@ -12836,6 +12839,7 @@ impl Requirements for Analyzer {
                         by_subject(ref_type(MISSING_TYPE)),
                         by_classify("a.K"),
                         by_subject(array_type(ref_type(MISSING_TYPE))),
+                        by_classify("a.S"),
                     ]
                 );
             },
@@ -12843,7 +12847,7 @@ impl Requirements for Analyzer {
         t.case(
             "引数の `any` の型: `of` は、`any` の後ろの語。`on` は、`状態.操作`。`case` は、ケースの絞り。`optional` は、末尾の `?`",
             || {
-                let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  state rows: list<M>;\n  decorator fn d(a: any exception, b: any effect?, c: any state, d: any op, e: any model, f: any variant, g: any effect on rows.put, h: any effect on nope.post?, n: any effect on M.delete, i: any case, j: any case of K?, k: any case of never, l: any case of M, ...m: any op);\n}\n");
+                let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  state rows: list<M>;\n  decorator fn d(a: any exception, b: any effect?, c: any state, d: any op, e: any model, f: any variant, g: any effect on rows.put, h: any effect on nope.post?, n: any effect on M.delete, o: any state on rows.put, i: any case, j: any case of K?, k: any case of never, l: any case of M, ...m: any op);\n}\n");
                 let found = decorators(&got, "a");
                 let any = |of: AnyOf| ParamType::Any(AnyParam { of, on: None, case: None });
                 let on = |state: &str, operation: Operation| {
@@ -12871,6 +12875,7 @@ impl Requirements for Analyzer {
                         ("g", on("a.rows", Operation::Put), false, false),
                         ("h", on(MISSING_STATE, Operation::Post), true, false),
                         ("n", on(MISSING_STATE, Operation::Delete), false, false),
+                        ("o", any(AnyOf::State), false, false),
                         ("i", case(CaseKind { classify: None, subject: None }), false, false),
                         ("j", case(by_classify("a.K")), true, false),
                         ("k", case(by_subject(Type::Never(NeverType {}))), false, false),
@@ -12904,9 +12909,9 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "節: `throws` と `outer throws` は、節ごとに。`catches` の `mode` と `halts`。`reads` は、寄せない。`implicit calls` は、最初の一つだけ。指す先のない名前は、代わり",
+            "節: `throws` と `outer throws` は、節ごとに。`catches` の `mode` と `halts`。`reads` と `implicit calls` は、最初の一つだけ。指す先のない名前は、代わり",
             || {
-                let got = ir("namespace a {\n  exception E;\n  exception F;\n  union Both { F; E; }\n  state rows: list<string>;\n  read fn all(): string[] reads rows;\n  effect fn add(): effects rows.post;\n  implicit fn hook(): void;\n  decorator fn d():\n    throws E prevents effects\n    outer throws Both keeps effects\n    throws Nope\n    outer throws F\n    catches E recovers\n    catches F, Nope ignores\n    catches Both halts add\n    catches E halts Nope\n    catches E halts rows\n    reads all, rows, all, Nope\n    reads rows\n    effects add, rows.put, Nope, add\n    implicit calls hook, Nope, hook, all;\n}\n");
+                let got = ir("namespace a {\n  exception E;\n  exception F;\n  union Both { F; E; }\n  state rows: list<string>;\n  read fn all(): string[] reads rows;\n  effect fn add(): effects rows.post;\n  implicit fn hook(): void;\n  decorator fn d():\n    throws E prevents effects\n    outer throws Both keeps effects\n    throws Nope\n    outer throws F\n    catches E recovers\n    catches F, Nope ignores\n    catches Both halts add\n    catches E halts Nope\n    catches E halts rows\n    reads all, rows, all, Nope\n    reads rows\n    effects add, rows.put, Nope, add\n    implicit calls hook, Nope, hook, all;\n  decorator tagged for model: implicit calls hook, all;\n}\n");
                 let found = decorators(&got, "a");
                 let d = found[0];
                 let clause = |exceptions: &[&str], relations: &[RelationKind]| ThrowsClause {
@@ -12931,10 +12936,7 @@ impl Requirements for Analyzer {
                     ]
                 );
                 let rows = ReadRef::Direct(DirectRead { state: "a.rows".to_string() });
-                assert_eq!(
-                    d.reads,
-                    [named_read("a.all"), rows.clone(), named_read("a.all"), named_read(MISSING_READ), rows]
-                );
+                assert_eq!(d.reads, [named_read("a.all"), rows, named_read(MISSING_READ)]);
                 assert_eq!(
                     d.effects,
                     [
@@ -12952,12 +12954,19 @@ impl Requirements for Analyzer {
                         Callee::Read(ReadCallee { read: "a.all".to_string() }),
                     ]
                 );
+                assert_eq!(
+                    found[1].implicit_calls,
+                    [
+                        Callee::Op(OpCallee { op: "a.hook".to_string() }),
+                        Callee::Read(ReadCallee { read: "a.all".to_string() }),
+                    ]
+                );
             },
         );
         t.case(
-            "節の名前の、最初の要素が、引数の名前なら、`$param:` の綴り。残りの引数も、同じ。包む相手を受ける引数と、宣言の名前は、引数に数えない",
+            "節の名前の、最初の要素が、引数の名前なら、`$param:` の綴り（二つ目から先の要素は、残らない）。残りの引数も、同じ。包む相手を受ける引数と、宣言の名前は、引数に数えない。`implicit calls` は、引数の名前でも、表を引く",
             || {
-                let got = ir("namespace a {\n  exception next;\n  state table: list<string>;\n  decorator fn d(next: fn, error: any exception, table: any state, write: any effect, ...more: any exception):\n    throws error, next, more\n    outer throws error\n    catches error halts write\n    catches more recovers\n    reads table, table.rows\n    effects write, table.put {\n    next();\n  }\n  decorator fn e(): throws error reads table;\n}\n");
+                let got = ir("namespace a {\n  exception next;\n  state table: list<string>;\n  implicit fn hook(): void;\n  implicit fn write(): void;\n  decorator fn d(next: fn, error: any exception, table: any state, write: any effect, ...more: any exception):\n    throws error, next, more\n    outer throws error\n    catches error halts write\n    catches more recovers\n    reads table, table.rows\n    effects write, table.put\n    implicit calls write, hook {\n    next();\n  }\n  decorator fn e(): throws error reads table;\n}\n");
                 let found = decorators(&got, "a");
                 let d = found[0];
                 assert_eq!(d.throws[0].exceptions, ["$param:error", "a.next", "$param:more"]);
@@ -12966,7 +12975,14 @@ impl Requirements for Analyzer {
                 assert_eq!(d.catches[0].halts.as_deref(), Some("$param:write"));
                 assert_eq!(d.catches[1].exceptions, ["$param:more"]);
                 let table = ReadRef::Direct(DirectRead { state: "$param:table".to_string() });
-                assert_eq!(d.reads, [table.clone(), table]);
+                assert_eq!(d.reads, [table]);
+                assert_eq!(
+                    d.implicit_calls,
+                    [
+                        Callee::Op(OpCallee { op: "a.write".to_string() }),
+                        Callee::Op(OpCallee { op: "a.hook".to_string() }),
+                    ]
+                );
                 assert_eq!(d.effects, [named_effect("$param:write"), named_effect("$param:table")]);
                 assert_eq!(found[1].throws[0].exceptions, [MISSING_EXCEPTION]);
                 assert_eq!(found[1].reads, [ReadRef::Direct(DirectRead { state: "a.table".to_string() })]);
