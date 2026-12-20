@@ -1245,7 +1245,7 @@ namespace hozo.analyzer {
 
     /**
      * デコレータの適用は、IR の `language.ir.Application` 一つになり、付けた要素の `decorators` に入る。適用は、要素の前の
-     * `@名前(…)` と、説明のコメントの、文章のあるデコレータのタグ。核の印（`@entry` など）は、適用でない。
+     * `@名前` か `@名前(…)` と、説明のコメントの、文章のあるデコレータのタグ。核の印（`@entry` など）は、適用でない。
      *
      * | `decorators` を持つ要素 | 付け先の種類 |
      * |---|---|
@@ -1268,8 +1268,8 @@ namespace hozo.analyzer {
      *
      * 適用の指す宣言は、適用の名前を `Requirement.ANALYZER_REQ21` の決まりで探した先の、名前空間と名前を持つ、デコレータの
      * 宣言のうち、付けた要素の、付け先の種類に当たる、先頭のもの。`decorator fn` と `decorator … for` は、`targets`
-     * （`Requirement.ANALYZER_REQ59`）に、その種類を持てば、当たる。名前付きデコレータは、どの種類にも当たる。頭に誤りのある
-     * 宣言（`Requirement.ANALYZER_REQ8`）は、当たらない。ケースの絞り（`caseTargets`）は、見ない（未決: #737）。
+     * （`Requirement.ANALYZER_REQ59`）に、その種類を持てば、当たる。名前付きデコレータは、どの種類にも当たる。名前が、
+     * 頭に誤りのある宣言を指せば（`Requirement.ANALYZER_REQ25`）、指す宣言は、ない。ケースの絞り（`caseTargets`）は、見ない（未決: #737）。
      *
      * 引数の表（`language.ir.Arg`）。「宣言の引数」は、適用の指す宣言の `params`。名前付きデコレータの `alias.args` では、
      * `=` の後ろの名前が指す、先頭のデコレータの宣言の `params`。
@@ -1281,7 +1281,7 @@ namespace hozo.analyzer {
      * | 位置の引数で、同じ位置か、それより前の宣言の引数が、残りの引数のもの | まとめて一つ。`param` は、残りの引数の `name`。`value` は、それぞれの値を、書いた順に並べた `ListValue` |
      * | 位置の引数で、同じ位置に、宣言の引数がないもの | 並べない |
      *
-     * - 並びは、書いた順。まとめた一つは、その最初の引数の所。
+     * - 並びは、書いた順。位置の引数は、名前を書いた引数より前に並ぶ（`main/spec/grammar.hozo`）。
      * - 引数の数と名前が、宣言の引数に合うかと、値が、宣言の引数の型に合うかは、見ない（未決: #737）。
      *
      * 値の表（`language.ir.ArgValue`）:
@@ -1291,7 +1291,7 @@ namespace hozo.analyzer {
      * | `[…]` | `ListValue`。`items` は、中の値を、書いた順に、この表で写したもの |
      * | リテラル一つ | `LiteralValue`。値は、`main/spec/grammar.hozo` のリテラルの決まりで読んだ値。`duration` は、ナノ秒の `DurationLiteral` |
      * | 名前一つ | 名前の表 |
-     * | `\|` でつないだ、二つ以上 | `RefsValue`。`targets` は、項ごとに、書いた順に: 名前だけの union を指す名前は、その union の `members` の `target`（`Requirement.ANALYZER_REQ55`）。ほかの宣言を指す名前は、その宣言の `name`。ほか（リテラルも）は、代わり `$missing:decl` |
+     * | `\|` でつないだ、二つ以上 | `RefsValue`。`targets` は、項ごとに、書いた順に: 名前だけの union を指す名前は、その union の `members` の `target`（`Requirement.ANALYZER_REQ55`）で、代わり `$missing:member` は、代わり `$missing:decl` にする。ほかの宣言を指す名前は、その宣言の `name`。ほか（リテラルも）は、代わり `$missing:decl` |
      *
      * 名前の表。上の行から、最初に当たるもの:
      *
