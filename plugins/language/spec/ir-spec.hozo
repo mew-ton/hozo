@@ -97,6 +97,7 @@ namespace hozo.language {
      * | 状態 | `$missing:state` | 型が `$missing:type` で、どの形の操作も受ける状態 |
      * | 分類 | `$missing:classify` | 対象が `$missing:type` で、どの名前もケースの分類。`match` は、書いたアームで、網羅になる |
      * | 例外 | `$missing:exception` | 引数を幾つでも受ける例外。形は `$missing:model` |
+     * | 名前だけの union のメンバー（`UnionMember.target`） | `$missing:member` | 例外とも、効果とも決まらないメンバー。union を、例外の並びに開く所では `$missing:exception`、効果の並びに開く所では `$missing:effect` になる |
      *
      * @spec.rule 代わりは、宣言の FQN を書く位置に、その FQN の代わりに書く
      * @spec.rule 当てる代わりは、その位置が持つ宣言の種類で決まる。参照に書いた名前には、よらない
