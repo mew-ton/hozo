@@ -1571,8 +1571,7 @@ pub trait Requirements {
     /// ほかの決まり:
     ///
     /// - 同じ名前の宣言が、いくつもあるときの、名前の指す宣言は、`Requirement.ANALYZER_REQ43` と同じ決まり。
-    /// - 型の誤りの診断（`TYPE_REQ1`、`TYPE_REQ4`、`TYPE_REQ5`、`TYPE_REQ6`、`TYPE_REQ7`、`TYPE_REQ19`、`BIND_REQ4`）は、
-    ///   未決: #736。
+    /// - 型の誤りの診断は、`Requirement.ANALYZER_REQ74`。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req67(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req68 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ68: 値の `match`（`MatchExpr`）の式の型は、アームの本体の型を、そろえた型。そろえ方は、`Requirement.ANALYZER_REQ67` の、
@@ -1821,6 +1820,51 @@ pub trait Requirements {
     ///   決まらない。成功の状態は、文の終わりまで進んだときの、今の状態。進まなければ、`prevented`。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req73(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req74 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ74: 配線の本体（`Requirement.ANALYZER_REQ64`）の、呼び出しの引数と、`return` の式は、受ける側の型に当てはまらなければ、診断に
+    /// する: 重さは error。言葉（受ける側の型、引数の表、入るアーム、当てはめる先、`P'`、`D'`、レコードの model、当てはまる）は、
+    /// `Requirement.ANALYZER_REQ67` のもの。
+    ///
+    /// | 確かめる位置 | 外れたときのコード |
+    /// |---|---|
+    /// | `CallArg.value`（`Call` と `ThrowBody` の引数）。アームの本体（`CallBody`、`ThrowBody`）の引数で、値が、その `match` の対象（`AtomSubject`）と、同じ名前を、同じ所まで辿る値 | `MATCH_REQ4` |
+    /// | ほかの `CallArg.value` | 受ける側の型が、scalar を指す `RefType`（`OptionalType` なら、その中の型）で、値が、`LiteralAtom` か、型が `CoreType` か `LiteralType` の値なら、`TYPE_REQ1`。ほかは、`TYPE_REQ4` |
+    /// | `ReturnStmt.expr` | `TYPE_REQ3` |
+    ///
+    /// 受ける側の型 `P` を持つ位置の、値か式を、上の行から当てる。位置は、どれも、その値か式:
+    ///
+    /// | 値か式 | 診断 |
+    /// |---|---|
+    /// | `P` に当てはまる | その位置の診断は、なし。中を確かめる |
+    /// | `P'` が、アームを持つ union を指す `RefType` で、二つ以上のアームの `type` に当てはまる | コードは `TYPE_REQ19` |
+    /// | `RecordAtom` で、`P'` が、model を指す `RefType` | その位置の診断は、なし。中を確かめる |
+    /// | ほか | コードは、外れたときのコード |
+    ///
+    /// 中を確かめる:
+    ///
+    /// - レコードの model を持つ `RecordAtom` は、項目ごとに、書いた順に、次の表。
+    /// - 当てはめる先の `D'` が `ArrayType` の `ListAtom` は、要素ごとに、その中の型を受ける側の型として、上の表。
+    /// - 中の位置の、外れたときのコードは、囲む位置が何でも、「ほかの `CallArg.value`」の行のもの。
+    ///
+    /// | 項目 | 診断 |
+    /// |---|---|
+    /// | 前に、同じ `name` の項目がある | コードは `TYPE_REQ6`、位置は、項目の名前 |
+    /// | レコードの model の `fields` に、同じ `name` のものがない | コードは `TYPE_REQ5`、位置は、項目の名前 |
+    /// | ほか | 項目の値を、その `type` を受ける側の型として、上の表 |
+    ///
+    /// 引数の数:
+    ///
+    /// - 引数の表が、引数を持つ呼び出し（「ほか」の行でないもの）で、書いた引数が、相手の引数より多ければ、診断にする:
+    ///   コードは `TYPE_REQ4`、位置は、多い分の、最初の引数の値。呼び出し一つにつき、一つ。
+    ///
+    /// ほかの決まり:
+    ///
+    /// - 受ける側の型を持たない位置と、型を持たない値と式（代わり `language.IRSpec.Missing` を含む型のものも）は、診断に
+    ///   しない。
+    /// - `ValStmt`、`AssignStmt`、`CollectStmt`、`CoalesceAtom`、値の `match` のアームの本体の位置の診断（`TYPE_REQ16`、
+    ///   `TYPE_REQ8`）と、型の決まらない値の診断（`TYPE_REQ7`）、足りない引数と項目の診断（`BIND_REQ4`）は、未決: #736。
+    /// - デコレータの適用の引数の診断は、未決: #737。
+    /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
+    fn analyzer_req74(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -2160,6 +2204,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ73", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req73(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ74", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req74(&mut t);
         t.finish();
     });
     s.finish();
