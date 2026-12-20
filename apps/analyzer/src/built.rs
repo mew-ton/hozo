@@ -5,12 +5,12 @@ use std::collections::HashMap;
 use hozo_common::generated::Position;
 use hozo_ir::generated::{
     Ambient, ArrayType, BooleanLiteral, CoreName, CoreType, Decl, FloatLiteral, IntLiteral,
-    Literal, LiteralType, Namespace, OptionalType, Pos, Program, RefType, Scalar, Span, State,
-    StateShape, StringLiteral, Type,
+    Literal, LiteralType, Namespace, OpParam, OptionalType, Pos, Program, RefType, Scalar, Span,
+    State, StateShape, StringLiteral, Type,
 };
 
 use crate::ambient::hozo::analyzer::{
-    AmbientDecl, ScalarDecl, StateDecl, Tree, TypeExpr, TypePrefix,
+    AmbientDecl, Param, ScalarDecl, StateDecl, Tree, TypeExpr, TypePrefix,
 };
 use crate::classifies;
 use crate::exceptions;
@@ -20,6 +20,7 @@ use crate::literal::unquoted;
 use crate::message::error;
 use crate::models;
 use crate::names::Names;
+use crate::reads;
 use crate::resolve::{bare, Lookup, Place};
 use crate::unions;
 
@@ -30,6 +31,7 @@ pub(crate) const MISSING_PREFIX: &str = "$missing:";
 pub(crate) const MISSING_TYPE: &str = "$missing:type";
 const MISSING_SCALAR: &str = "$missing:scalar";
 pub(crate) const MISSING_MODEL: &str = "$missing:model";
+pub(crate) const MISSING_STATE: &str = "$missing:state";
 
 pub(crate) fn fqn(namespace: &str, name: &str) -> String {
     if namespace.is_empty() {
@@ -150,6 +152,20 @@ pub(crate) fn lowered(
         };
     }
     found
+}
+
+/// 引数の IR（ANALYZER_REQ41）。
+pub(crate) fn op_param(names: &Names, file: &str, namespace: &str, param: &Param) -> OpParam {
+    let start = match param.decorators.first() {
+        Some(decorator) => &decorator.range.start,
+        None => &param.name.range.start,
+    };
+    OpParam {
+        name: param.name.text.clone(),
+        type_: lowered(names, &param.type_, namespace, Place::Type, MISSING_TYPE),
+        decorators: Vec::new(),
+        span: span(file, start, &param.range.end),
+    }
 }
 
 fn base(names: &Names, expr: &TypeExpr, namespace: &str) -> Type {
@@ -364,6 +380,7 @@ pub(crate) fn built(names: &Names) -> Program {
         (written.order, written.namespace, decl)
     }));
     decls.extend(exceptions::built(names));
+    decls.extend(reads::built(names));
     decls.extend(classifies::built(names));
     decls.extend(models::built(names));
     decls.extend(unions::built(names));

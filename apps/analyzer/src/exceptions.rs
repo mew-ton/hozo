@@ -1,10 +1,10 @@
 //! exception の宣言の IR（ANALYZER_REQ41）と、形の判定（ANALYZER_REQ42）。
 
-use hozo_ir::generated::{Decl, Exception, OpParam, Type};
+use hozo_ir::generated::{Decl, Exception, Type};
 
-use crate::ambient::hozo::analyzer::{ExceptionDecl, Param, Tree, TypeExpr, TypePrefix};
+use crate::ambient::hozo::analyzer::{ExceptionDecl, Tree, TypeExpr, TypePrefix};
 use crate::built::{
-    first_token, fqn, lowered, ordered, span, target, written, Written, MISSING_MODEL,
+    first_token, fqn, lowered, op_param, ordered, span, target, written, MISSING_MODEL,
     MISSING_PREFIX, MISSING_TYPE,
 };
 use crate::generated::{ParseError, Rule};
@@ -25,25 +25,6 @@ fn shaped<'a>(names: &'a Names, expr: &TypeExpr, namespace: &str) -> Option<&'a 
     match &expr.prefix {
         TypePrefix::Named(name) if bare(expr) => target(names, name, namespace, Place::ModelBase),
         _ => None,
-    }
-}
-
-fn param(names: &Names, written: &Written<'_, ExceptionDecl>, param: &Param) -> OpParam {
-    let start = match param.decorators.first() {
-        Some(decorator) => &decorator.range.start,
-        None => &param.name.range.start,
-    };
-    OpParam {
-        name: param.name.text.clone(),
-        type_: lowered(
-            names,
-            &param.type_,
-            written.namespace,
-            Place::Type,
-            MISSING_TYPE,
-        ),
-        decorators: Vec::new(),
-        span: span(written.file, start, &param.range.end),
     }
 }
 
@@ -70,7 +51,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
                 params: decl
                     .params
                     .iter()
-                    .map(|each| param(names, written, each))
+                    .map(|each| op_param(names, written.file, written.namespace, each))
                     .collect(),
                 shape,
                 body: None,
