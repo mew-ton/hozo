@@ -49,7 +49,7 @@ impl Sets<'_> {
             .as_ref()
     }
 
-    /// `entering` は、`whole` が union のとき、そのアームの型と比べてよいか（scalar の `base`、`CaseType` の `of`、配列の中の型は、比べない）。
+    /// `entering` は、`whole` が union のとき、そのアームの型と比べてよいか（scalar の `base`、`CaseType` の `of`、配列の中の型、`OptionalType` どうしの中の型は、比べない）。
     /// `steps` は、あと何度、scalar の `base` を辿れるか（輪を、回り続けない）。
     fn within(&self, part: &Type, whole: &Type, entering: bool, steps: usize) -> bool {
         if missing(part) || missing(whole) || same(part, whole) {

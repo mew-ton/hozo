@@ -435,7 +435,6 @@ pub(crate) fn scalar_bases(names: &Names) -> HashMap<String, Option<Type>> {
     found
 }
 
-/// ANALYZER_REQ27
 /// 本体と `signature` を入れる前の、IR の宣言（書いた順）。
 fn declared(names: &Names) -> Vec<(usize, &str, Decl)> {
     let mut decls: Vec<(usize, &str, Decl)> = scalars(names)
@@ -482,6 +481,7 @@ pub(crate) fn valid_placed_values(
     )
 }
 
+/// ANALYZER_REQ27
 pub(crate) fn built(calls: &dyn BuiltCalls, names: &Names) -> Result<Program, Error> {
     let mut decls = declared(names);
     let binds = decorators::binds(names);

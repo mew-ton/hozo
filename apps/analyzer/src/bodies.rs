@@ -156,6 +156,16 @@ enum Position {
 /// 型の関係 `subset` の答え。
 pub(crate) type Subset<'a> = &'a dyn Fn(&Type, &Type) -> Result<bool, Error>;
 
+/// state の型 `type_` の、state の値の型: 並びの中の、省略できる型は、その中の型。
+fn held(type_: &Type) -> Type {
+    match type_ {
+        Type::Array(rows) => Type::Array(Box::new(ArrayType {
+            of: bare(&rows.of).clone(),
+        })),
+        other => other.clone(),
+    }
+}
+
 /// 書いた値の、初めから終わりまでを、字句一つにしたもの。
 fn value_token(atom: &tree::Atom) -> Token {
     let text = |primary: &tree::Primary| match primary {
@@ -481,12 +491,7 @@ impl Body<'_> {
             }
             Atom::State(atom) => {
                 let type_ = match self.firsts.get(&atom.state) {
-                    Some(Decl::State(state)) => Some(match &state.type_ {
-                        Type::Array(rows) => Type::Array(Box::new(ArrayType {
-                            of: bare(&rows.of).clone(),
-                        })),
-                        other => other.clone(),
-                    }),
+                    Some(Decl::State(state)) => Some(held(&state.type_)),
                     _ => None,
                 };
                 Some((Root::State(atom.state.clone()), type_, &atom.path))
@@ -832,8 +837,7 @@ impl Body<'_> {
             match part {
                 Part::Typed(type_) | Part::Plain(type_) => types.push(type_),
                 Part::Absent => absent = true,
-                Part::Skipped => {}
-                Part::Record | Part::Untyped => return None,
+                Part::Record | Part::Untyped | Part::Skipped => return None,
             }
         }
         let found = self.widest(&types)?;
@@ -910,12 +914,10 @@ impl Body<'_> {
                     for item in &mut list.items {
                         self.place(&mut item.value, None);
                     }
-                    let parts = list.items.iter().map(|item| {
-                        match Self::part(&item.value, self.atom_type(&item.value)) {
-                            Part::Skipped => Part::Untyped,
-                            part => part,
-                        }
-                    });
+                    let parts = list
+                        .items
+                        .iter()
+                        .map(|item| Self::part(&item.value, self.atom_type(&item.value)));
                     let of = self.aligned(parts.collect());
                     let array = of.map(|of| Type::Array(Box::new(ArrayType { of })));
                     list.type_ = array.unwrap_or_else(missing_type);
@@ -1005,7 +1007,7 @@ impl Body<'_> {
                         continue;
                     };
                     let root = Root::State(state.clone());
-                    let Some(outer) = self.rooted(&root, Some(decl.type_.clone()), &[]) else {
+                    let Some(outer) = self.rooted(&root, Some(held(&decl.type_)), &[]) else {
                         continue;
                     };
                     let Some(type_) = aligned(Some(state)) else {
@@ -1196,12 +1198,9 @@ impl Body<'_> {
         taken: &dyn Fn(&str) -> Option<Type>,
         checked: bool,
     ) -> Vec<CallArg> {
-        if let (true, Some(extra)) = (checked, written.get(params.len())) {
-            let message = "引数が、相手の引数より多い";
-            self.mistake(Rule::TypeReq4, value_token(extra), message);
-        }
+        let extra = written.get(params.len());
         let mut params = params.iter();
-        written
+        let found = written
             .iter()
             .map(|written| {
                 let param = params.next();
@@ -1225,7 +1224,12 @@ impl Body<'_> {
                     arm,
                 }
             })
-            .collect()
+            .collect();
+        if let (true, Some(extra)) = (checked, extra) {
+            let message = "引数が、相手の引数より多い";
+            self.mistake(Rule::TypeReq4, value_token(extra), message);
+        }
+        found
     }
 
     /// 宣言 `name` の、引数 `param` の型。
@@ -1514,10 +1518,10 @@ impl Body<'_> {
             }
             (None, None) => (MatchSubject::Classify(ClassifyOwnedSubject {}), Over::Owned),
         };
-        let before: Vec<Option<Type>> = self
+        let before: Vec<(Option<Type>, bool, bool)> = self
             .locals
             .iter()
-            .map(|local| local.type_.clone())
+            .map(|local| (local.type_.clone(), local.gathered, local.mixed))
             .collect();
         let judged = self.mistakes.borrow().len();
         let (mut arms, bodies) = self.arms(&classify, &over, &written.body, valued, to);
@@ -1525,8 +1529,8 @@ impl Body<'_> {
         // 受ける側の型がなければ、式の型が、アームの本体の、受ける側の型: 式の型が決まってから、写し直す。
         if let (None, Some(type_)) = (to, &type_) {
             // アームの中で決めた `val` の型を、決める文より前の値に、見せない。
-            for (local, type_) in self.locals.iter_mut().zip(before) {
-                local.type_ = type_;
+            for (local, had) in self.locals.iter_mut().zip(before) {
+                (local.type_, local.gathered, local.mixed) = had;
             }
             self.mistakes.borrow_mut().truncate(judged);
             (arms, _) = self.arms(&classify, &over, &written.body, valued, Some(type_));
@@ -1872,8 +1876,7 @@ impl Body<'_> {
     }
 }
 
-/// 本体を書いた op、例外、`decorator fn` の宣言に、本体の IR を入れる。
-/// 本体の IR を、宣言に入れる。返すのは、引数と `return` の、型の誤り。
+/// 本体を書いた op、例外、`decorator fn` の宣言に、本体の IR を入れる。返すのは、引数と `return` の、型の誤り。
 pub(crate) fn wire(
     subset: Subset<'_>,
     names: &Names,
