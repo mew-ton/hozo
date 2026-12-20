@@ -1363,25 +1363,25 @@ impl Body<'_> {
         Ok(None)
     }
 
-    /// 宣言 `pointed` の先の、最初の要素 `first` が、辿れるか。`called` は、呼び出しの名前か。
-    fn stepped(&self, pointed: &Pointed, first: &str, called: bool) -> bool {
+    /// 宣言 `pointed` の先の、最初の要素 `first` が、辿れるか。
+    fn stepped(&self, pointed: &Pointed, first: &str) -> bool {
         match (pointed.sort, self.seen.get(&pointed.name)) {
             (Sort::Arms, Some(Seen::Arms(arms))) => arms.iter().any(|(arm, _)| arm == first),
             (Sort::Classify | Sort::Raised | Sort::States, Some(Seen::Classify(cases))) => {
                 cases.iter().any(|(case, _)| case == first)
             }
-            (Sort::State, _) => called && matches!(first, "post" | "put" | "delete"),
+            (Sort::State, _) => matches!(first, "post" | "put" | "delete"),
             _ => false,
         }
     }
 
     /// 宣言の部分の後ろ `rest` の、辿れない最初の要素の診断。返すのは、診断にしたか。
-    fn untraversed(&self, token: &Token, pointed: &Pointed, taken: usize, called: bool) -> bool {
+    fn untraversed(&self, token: &Token, pointed: &Pointed, taken: usize) -> bool {
         let rest = token.text.split('.').count() - taken;
         let first = token.text.split('.').nth(taken);
         let lost = match first {
             None => return false,
-            Some(first) if !self.stepped(pointed, first, called) => taken,
+            Some(first) if !self.stepped(pointed, first) => taken,
             Some(_) if rest > 1 => taken + 1,
             Some(_) => return false,
         };
@@ -1430,7 +1430,7 @@ impl Body<'_> {
             }
             _ => {}
         }
-        if self.untraversed(token, &pointed, taken, false) {
+        if self.untraversed(token, &pointed, taken) {
             return;
         }
         if let (Sort::Arms, Some(Seen::Arms(arms)), Some(last)) =
@@ -1459,10 +1459,8 @@ impl Body<'_> {
         }
         if self.local(&path[0]).is_some() {
             let atom = self.name_atom(token);
-            let before = self.mistakes.borrow().len();
             self.reach(token, &atom);
-            let reached = self.mistakes.borrow().len() == before;
-            if reached && self.atom_type(&atom).is_some_and(|found| !missing(&found)) {
+            if self.atom_type(&atom).is_some_and(|found| !missing(&found)) {
                 self.unaccepted(token);
             }
             return;
@@ -1472,12 +1470,12 @@ impl Body<'_> {
             Ok(None) => return self.unfound(token),
             Ok(Some(found)) => found,
         };
-        if self.untraversed(token, &pointed, taken, true) {
+        if self.untraversed(token, &pointed, taken) {
             return;
         }
         let rest = path.len() - taken;
         match pointed.sort {
-            Sort::Op | Sort::Read | Sort::Effect if rest == 0 => {
+            Sort::Op | Sort::Read | Sort::Effect => {
                 let implicit = match self.firsts.get(&pointed.name) {
                     Some(Decl::Op(decl)) => decl.implicit,
                     Some(Decl::Read(decl)) => decl.implicit,
