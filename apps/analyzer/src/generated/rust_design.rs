@@ -666,8 +666,6 @@ pub trait Requirements {
     ///   （`Requirement.ANALYZER_REQ8`）を指す名前は、どの種類の宣言も、指さない。
     /// - 対象と `T` の型の式の中の名前は、「型の式」の位置が受け付ける種類（`Requirement.ANALYZER_REQ25`）の宣言を指さなければ、
     ///   `RES_REQ4` の診断がなくても、代わりに写す。
-    /// - 名前だけの union のメンバーを辿るとき、同じ union は、書いた名前一つにつき、一度だけ辿る。指す宣言が一つに決まらない
-    ///   メンバーと、例外でも、名前だけの union でもない宣言を指すメンバーは、入らない（未決: #736）。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req43(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req44 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ44: classify の対象（`of` の後ろの型の式）のうち、次の表に当たるものを、診断にする: 重さは error、コードは `CLS_REQ3`、位置は、
@@ -850,8 +848,8 @@ pub trait Requirements {
     /// - 並べたメンバーの `span` は、どれも、この union に書いたメンバーの、名前から、終わりの `;` まで。`description` は、持たない。
     /// - 一つの union の `members` を並べる間、同じ union は、一度だけ辿る。その union 自身と、すでに辿った union を指す
     ///   メンバーは、何も並べない。
-    /// - 「ほか」は、指す宣言が一つに決まらない名前、例外でも、効果でも、名前だけの union でもない宣言を指す名前、頭に誤りの
-    ///   ある宣言を指す名前。
+    /// - 「ほか」は、指す宣言が一つに決まらない名前、名前空間を指す名前、宣言の先を辿る名前、例外でも、効果でも、名前だけの
+    ///   union でもない宣言を指す名前、頭に誤りのある宣言を指す名前。
     /// - 同じ名前の宣言が、いくつもあれば、メンバーが指すのは、種類を問わず、先頭に書いたもの。
     /// - 同じ `target` が、二度並んでも、どちらも入る。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
