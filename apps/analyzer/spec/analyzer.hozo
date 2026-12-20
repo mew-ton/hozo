@@ -438,7 +438,7 @@ namespace hozo.analyzer {
      *   辿っている途中の scalar に戻る `extends` を書いた宣言が、診断になる。循環一つにつき、診断は、一つ。
      * - 診断の並びは、仕様のファイル、語彙のファイルの順（どちらも、渡した順）で、その中は、op `trees` と同じ順。
      * - 名前だけを書いた `extends` の先が、代わり（`Requirement.ANALYZER_REQ28`）に写るなら、診断にしない。
-     * - `ambient` でない scalar の `extends unknown` は、この診断にしない（`TYPE_REQ20` の扱いは、未決: #734）。
+     * - `ambient` でない scalar の `extends unknown` は、この診断にしない（診断は、`Requirement.ANALYZER_REQ77`）。
      */
     ANALYZER_REQ29;
 
@@ -1652,8 +1652,8 @@ namespace hozo.analyzer {
      * - アームの中で見え始めた名前（`val` の名前、`for` の変数、`catch` の名前）は、同じ名前で始まる、外の対象の絞り込みを、
      *   隠す。
      * - 同じ名前の宣言が、いくつもあるときの、名前の指す宣言は、`Requirement.ANALYZER_REQ43` と同じ決まり。
-     * - 型の誤りの診断（`TYPE_REQ16`、`TYPE_REQ22`、`TYPE_REQ23`）は、`Requirement.ANALYZER_REQ75`。`RES_REQ3` と
-     *   `WIRE_REQ16` は、未決: #736。
+     * - 型の誤りの診断（`TYPE_REQ16`、`TYPE_REQ22`、`TYPE_REQ23`）は、`Requirement.ANALYZER_REQ75`。辿れない要素の診断
+     *   （`RES_REQ3`）は、`Requirement.ANALYZER_REQ79`。`WIRE_REQ16` は、未決: #736。
      */
     ANALYZER_REQ66;
 
@@ -2165,6 +2165,62 @@ namespace hozo.analyzer {
      *   書いた順。`match` の表の診断は、その `match` の、アームの中の診断の前。
      */
     ANALYZER_REQ76;
+
+    /**
+     * 次の表の位置に書いた型の式のうち、当たるものは、診断にする: 重さは error、コードは `TYPE_REQ20`、位置は、その型の式の、
+     * 最初の字句。
+     *
+     * | 位置 | 当たる型の式 |
+     * |---|---|
+     * | `ambient` でない scalar の `extends` の先 | 名前だけの `unknown` |
+     * | 型の式を一つ書いた `classify` の対象 | 写した型が、`unknown` の `CoreType` か、それを中に持つ `OptionalType` |
+     * | union のアームの型（その場で書いた model は、除く） | 上の行と同じ |
+     *
+     * - 写した型は、`Requirement.ANALYZER_REQ28` の表で写したもの。
+     * - 見るのは、仕様のファイルと、語彙のファイルの宣言。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
+     *   `Requirement.ANALYZER_REQ33` の診断の後ろ。一つの宣言の中は、位置の順。
+     */
+    ANALYZER_REQ77;
+
+    /**
+     * 次の位置に書いた型の式のうち、写した型が、ambient の型を含むものは、診断にする: 重さは error、コードは `TYPE_REQ24`、位置は、
+     * その型の式の、最初の字句。
+     *
+     * - model の本体のフィールドの型、`override` の型、インデックスの値の型（union のアームに、その場で書いた model のものも）
+     * - state の型
+     * - union のアームの型
+     * - 例外の引数の型
+     * - 型の式を一つ書いた `classify` の対象
+     *
+     * ambient の型を含む型は、`ambient` の scalar を指す `RefType` と、それを、中の型か `of` に持つ、`OptionalType`、`ArrayType`、
+     * `CaseType`（何重でも）。
+     *
+     * - 写した型は、`Requirement.ANALYZER_REQ28` の表で写したもの。
+     * - 見るのは、仕様のファイルと、語彙のファイルの宣言。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
+     *   `Requirement.ANALYZER_REQ77` の診断の後ろ。一つの宣言の中は、位置の順。
+     */
+    ANALYZER_REQ78;
+
+    /**
+     * 配線の本体の値のうち、要素を辿れないものは、診断にする: 重さは error、コードは `RES_REQ3`、位置は、辿れない、最初の要素。
+     *
+     * 見る値と、辿る要素（値の IR は、`Requirement.ANALYZER_REQ64` の、名前の表）:
+     *
+     * | 値 | 根の型 | 辿る要素 |
+     * |---|---|---|
+     * | 先頭の要素が、見えている名前の `NameAtom` | その名前の型 | `path` の、二つ目から後ろ |
+     * | `StateAtom`、`AmbientAtom` | `path` が空の、その値の型 | `path` のすべて |
+     * | `CaughtAtom` | `path` が、最初の要素だけの、その値の型 | `path` の、二つ目から後ろ |
+     *
+     * - 要素 `f` を辿れないのは、`f` の前までの値の型 `X` を持ち、`X` が、代わり（`language.IRSpec.Missing`）を含まず、`f` までの
+     *   値の型を持たないとき。値の型は、`Requirement.ANALYZER_REQ66` の、値の型の表と、アームの中の型の決まりのもの。
+     * - 診断は、値一つにつき、一つ。根の型を持たない値は、診断にしない。
+     * - 見るのは、仕様のファイルと、語彙のファイルの、本体。この要求の診断と、`Requirement.ANALYZER_REQ74`、
+     *   `Requirement.ANALYZER_REQ75`、`Requirement.ANALYZER_REQ76` の診断は、一つの本体の中で、合わせて、書いた順。
+     * - 宣言の部分の先を辿る名前の値（`M.id`、`U.Arm.x`）、呼び出しの名前、宣言の木に書いた名前（型の式の `S.x`、`T on C.K`
+     *   の、classify にないケース）の診断は、未決: #734。
+     */
+    ANALYZER_REQ79;
   }
 
   // ---- 外に見せる値 ----
@@ -2302,6 +2358,12 @@ namespace hozo.analyzer {
     TYPE_REQ23;
     /** `Requirement.ANALYZER_REQ76` */
     TYPE_REQ8;
+    /** `Requirement.ANALYZER_REQ77` */
+    TYPE_REQ20;
+    /** `Requirement.ANALYZER_REQ78` */
+    TYPE_REQ24;
+    /** `Requirement.ANALYZER_REQ79` */
+    RES_REQ3;
   }
 
   /**
@@ -2587,20 +2649,35 @@ namespace hozo.analyzer {
   @prd.satisfies(Requirement.ANALYZER_REQ33)
   fn validAddedFields(names: Names): list<ParseError on Rule.TYPE_REQ13>;
 
-  /** 型の誤りの診断: scalar の元、model の継承、インデックスのキー、足したフィールドの順 */
+  /** `unknown` を書けない位置の、`unknown` の型の式を探す */
+  @prd.satisfies(Requirement.ANALYZER_REQ77)
+  fn validKnownTypes(names: Names): list<ParseError on Rule.TYPE_REQ20>;
+
+  /** ambient の型を書けない位置の、ambient の型を含む型の式を探す */
+  @prd.satisfies(Requirement.ANALYZER_REQ78)
+  fn validInspectableTypes(names: Names): list<ParseError on Rule.TYPE_REQ24>;
+
+  /**
+   * 型の誤りの診断: scalar の元、model の継承、インデックスのキー、足したフィールド、書けない位置の `unknown`、書けない位置の
+   * ambient の型の順
+   */
   @prd.satisfies(
     Requirement.ANALYZER_REQ29,
     Requirement.ANALYZER_REQ31,
     Requirement.ANALYZER_REQ32,
-    Requirement.ANALYZER_REQ33
+    Requirement.ANALYZER_REQ33,
+    Requirement.ANALYZER_REQ77,
+    Requirement.ANALYZER_REQ78
   )
   fn typeDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val scalars = validScalarBases(names);
     val models = validModelBases(names);
     val keys = validIndexKeys(names);
     val added = validAddedFields(names);
+    val known = validKnownTypes(names);
+    val inspectable = validInspectableTypes(names);
     val diagnostics: hozo.common.Diagnostic[];
-    for (val part of [scalars, models, keys, added]) {
+    for (val part of [scalars, models, keys, added, known, inspectable]) {
       for (val error of part) {
         diagnostics collect diagnostic(error);
       }
@@ -2871,15 +2948,25 @@ namespace hozo.analyzer {
     return found;
   }
 
-  /** 配線の本体の、値と式の、型の誤りを探す */
-  @prd.satisfies(Requirement.ANALYZER_REQ74, Requirement.ANALYZER_REQ75, Requirement.ANALYZER_REQ76)
+  /** 配線の本体の、値と式の、型の誤りと、要素を辿れない値を探す */
+  @prd.satisfies(
+    Requirement.ANALYZER_REQ74,
+    Requirement.ANALYZER_REQ75,
+    Requirement.ANALYZER_REQ76,
+    Requirement.ANALYZER_REQ79
+  )
   fn validPlacedValues(names: Names): list<ParseError on
     Rule.TYPE_REQ1 | Rule.TYPE_REQ3 | Rule.TYPE_REQ4 | Rule.TYPE_REQ5 | Rule.TYPE_REQ6 | Rule.TYPE_REQ19 | Rule.MATCH_REQ4
-    | Rule.TYPE_REQ7 | Rule.TYPE_REQ8 | Rule.TYPE_REQ16 | Rule.TYPE_REQ22 | Rule.TYPE_REQ23>
+    | Rule.TYPE_REQ7 | Rule.TYPE_REQ8 | Rule.TYPE_REQ16 | Rule.TYPE_REQ22 | Rule.TYPE_REQ23 | Rule.RES_REQ3>
     calls subset;
 
   /** 配線の本体の誤りの診断 */
-  @prd.satisfies(Requirement.ANALYZER_REQ74, Requirement.ANALYZER_REQ75, Requirement.ANALYZER_REQ76)
+  @prd.satisfies(
+    Requirement.ANALYZER_REQ74,
+    Requirement.ANALYZER_REQ75,
+    Requirement.ANALYZER_REQ76,
+    Requirement.ANALYZER_REQ79
+  )
   fn wiringDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val placed = validPlacedValues(names);
     val diagnostics: hozo.common.Diagnostic[];
@@ -2977,7 +3064,10 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ65,
     Requirement.ANALYZER_REQ74,
     Requirement.ANALYZER_REQ75,
-    Requirement.ANALYZER_REQ76
+    Requirement.ANALYZER_REQ76,
+    Requirement.ANALYZER_REQ77,
+    Requirement.ANALYZER_REQ78,
+    Requirement.ANALYZER_REQ79
   )
   export fn parse(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): hozo.common.Diagnostic[] {
     val spec = readFiles(files);
@@ -3023,7 +3113,8 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ73,
     Requirement.ANALYZER_REQ74,
     Requirement.ANALYZER_REQ75,
-    Requirement.ANALYZER_REQ76
+    Requirement.ANALYZER_REQ76,
+    Requirement.ANALYZER_REQ79
   )
   export fn analyze(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): Analysis {
     val spec = readFiles(files);
