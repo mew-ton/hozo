@@ -448,9 +448,9 @@ type Doc struct {
 	Body string `json:"body"`
 	// タグ `@param` の並び。name は解決済み（op の引数名）
 	Params []DocParam `json:"params"`
-	// タグ `@throws` の並び。exception は FQN
+	// タグ `@throws` の並び。exception は FQN。例外を指さない名前は、代わり `$missing:exception`（plugins/language/spec/ir-spec.hozo「Missing」）
 	Throws []DocThrows `json:"throws"`
-	// タグ `@see` の FQN
+	// タグ `@see` の FQN。宣言を指さない名前は、代わり `$missing:decl`（plugins/language/spec/ir-spec.hozo「Missing」）
 	See []string `json:"see"`
 }
 
