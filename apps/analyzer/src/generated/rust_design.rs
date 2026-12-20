@@ -1377,7 +1377,8 @@ pub trait Requirements {
     ///
     /// - 名前の探し方と、名前空間の名前は、`Requirement.ANALYZER_REQ21`。同じ名前の宣言が、いくつもあるときと、頭に誤りのある
     ///   宣言を指すときの、名前の指す宣言は、`Requirement.ANALYZER_REQ58` と同じ。
-    /// - 本体の中の名前の診断は、`Requirement.ANALYZER_REQ81`。
+    /// - 本体の中の名前の診断は、`val` の型の式の名前が、`Requirement.ANALYZER_REQ21`。ほかは、
+    ///   `Requirement.ANALYZER_REQ81`。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req64(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req65 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ65: `on` の付いた型の式 `T on C.K1 | C.K2` は、次の表に当たれば、診断にする: 重さは error、コードは `TYPE_REQ12`。
