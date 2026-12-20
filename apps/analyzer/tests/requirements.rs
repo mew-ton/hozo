@@ -22,7 +22,7 @@ use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
 use hozo_ir::generated::{
     Ambient, AnyCases, AnyOf, AnyParam, Application, Arg, ArgValue, ArrayType, Bind, BindTarget,
     BooleanLiteral, BuiltinTarget, Callee, Carried, CarriedCall, CarriedCalls, CarriedFrom,
-    CaseKind, CaseSet, CaseTyping, CatchMode, CatchesClause, Classify, ClassifyCase,
+    CaseKind, CaseSet, CaseType, CaseTyping, CatchMode, CatchesClause, Classify, ClassifyCase,
     ClassifySubject, CoreName, CoreType, DecidedBy, Decl, Decorator, DecoratorTarget, DirectEffect,
     DirectRead, Doc, DocParam, DocThrows, Effect, EffectCallee, EffectOn, EffectRef, EffectTarget,
     Exception, ExceptionSubject, Field, FloatLiteral, IntLiteral, ListedCases, Literal,
@@ -100,6 +100,8 @@ const CHANGE: &str = "TYPE_REQ14";
 const SHAPE: &str = "TYPE_REQ15";
 /// 値を、有限に作れない宣言の循環の診断のコード（`Requirement.ANALYZER_REQ39`）。
 const FINITE: &str = "TYPE_REQ18";
+/// `Requirement.ANALYZER_REQ65`
+const NARROWING: &str = "TYPE_REQ12";
 /// model への参照でない exception の形の診断のコード（`Requirement.ANALYZER_REQ42`）。
 const SHAPED: &str = "TYPE_REQ21";
 /// `Requirement.ANALYZER_REQ54`
@@ -386,7 +388,7 @@ fn lines_of(content: &str, code: &str) -> Vec<i64> {
 }
 
 /// 型の組に使う宣言。
-const SETS: &str = "model M { id: string; } model N { id: string; } model Sub extends M { } scalar Email extends string; scalar Work extends Email; ambient scalar Element; ambient scalar Button extends Element; union Page { Ready: M; Missing: N; } union Word { Any: string; Fixed: \"x\"; } union Outer { In: Page; Other: N; } union Sev { E: \"error\"; W: \"warning\"; } union Mixed { Count: int; Items: string[]; } union Holed { A: Nope; B: N; } scalar Lost extends Nope; scalar Ring extends Loop; scalar Loop extends Ring;";
+const SETS: &str = "model M { id: string; } model N { id: string; } model Sub extends M { } scalar Email extends string; scalar Work extends Email; ambient scalar Element; ambient scalar Button extends Element; union Page { Ready: M; Missing: N; } union Word { Any: string; Fixed: \"x\"; } union Outer { In: Page; Other: N; } union Sev { E: \"error\"; W: \"warning\"; } union Mixed { Count: int; Items: string[]; } union Holed { A: Nope; B: N; } scalar Lost extends Nope; scalar Ring extends Loop; scalar Loop extends Ring; classify K of M { A; B; } classify L of M { A; X; } classify T of string { P; Q; } union Tagged { Hot: M on K.A | K.B; Plain: N; }";
 
 /// 組 `(S, T)` ごとに、`classify … of S { A: S as T; }` を書き、コード `code` の診断になった組の番号を返す。
 fn judged(pairs: &[(&str, &str)], code: &str) -> Vec<usize> {
@@ -934,6 +936,14 @@ fn ref_type(target: &str) -> Type {
 
 fn array_type(of: Type) -> Type {
     Type::Array(Box::new(ArrayType { of }))
+}
+
+fn case_type(classify: &str, cases: &[&str], of: Type) -> Type {
+    Type::Case(Box::new(CaseType {
+        classify: classify.to_string(),
+        cases: cases.iter().map(|case| case.to_string()).collect(),
+        of,
+    }))
 }
 
 fn optional_type(of: Type) -> Type {
@@ -9049,12 +9059,69 @@ impl Requirements for Analyzer {
                 [once(), once(), once(), once(), once()]
             );
         });
-        t.case("`on` の付いた型の式は、`on` の前の型の式を写す", || {
-            assert_eq!(
-                bases("scalar S extends string;\nclassify X of S { y; z; }\nscalar A extends S on X.y;\nscalar B extends S[] on X.y | X.z;\n")[1..],
-                [Some(ref_type("S")), Some(array_type(ref_type("S")))]
-            );
-        });
+        let s = || ref_type("S");
+        t.case(
+            "`on` の付いた型の式は、`CaseType`: `of` は、`on` の前の型の式。`cases` は、最後の要素を、書いた順に。形の中の型の式も",
+            || {
+                assert_eq!(
+                    bases("scalar S extends string;\nclassify X of S { y; z; }\nscalar A extends S on X.y;\nscalar B extends S[] on X.z | X.y;\nscalar C extends list<S on X.y>?;\n")[1..],
+                    [
+                        Some(case_type("X", &["y"], s())),
+                        Some(case_type("X", &["z", "y"], array_type(s()))),
+                        Some(optional_type(array_type(case_type("X", &["y"], s())))),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "`classify` は、最初のケースの、最後の要素の前までの名前が指す、値か op を対象にした classify の `name`。名前は、名前そのものと同じに探す",
+            || {
+                let got = ir("namespace a {\n  scalar S extends string;\n  fn find(): S?;\n  classify X of S { y; z; }\n  classify F of find { Hit; Miss; }\n  classify N of never { p; }\n  scalar A extends S on X.y;\n  scalar B extends S on F.Hit;\n  scalar C extends S on a.X.y;\n  scalar D extends S on N.p;\n}\nnamespace b { scalar E extends a.S on a.X.z | a.F.Hit; }\n");
+                let s = || ref_type("a.S");
+                let found: Vec<Option<Type>> =
+                    scalars(&got, "a")[1..].iter().map(|scalar| scalar.base.clone()).collect();
+                assert_eq!(
+                    found,
+                    [
+                        Some(case_type("a.X", &["y"], s())),
+                        Some(case_type("a.F", &["Hit"], s())),
+                        Some(case_type("a.X", &["y"], s())),
+                        Some(case_type("a.N", &["p"], s())),
+                    ]
+                );
+                assert_eq!(scalars(&got, "b")[0].base, Some(case_type("a.X", &["z", "Hit"], s())));
+            },
+        );
+        t.case(
+            "`classify` が、代わり: 何も指さない名前、状態の分類、例外の分類、classify でない宣言、頭に誤りのある classify。決めるのは、最初のケースだけ。`cases` は、書いたまま",
+            || {
+                assert_eq!(
+                    bases("scalar S extends string;\nstate rows: list<S>;\nexception Gone;\nclassify X of S { y; z; }\nclassify Rows of rows { Empty; Full; }\nclassify Failure of any exception { Soft: any exception as Gone; }\nclassify Broken of { q; }\nscalar A extends S on Nope.y;\nscalar B extends S on Rows.Full;\nscalar C extends S on Failure.Soft;\nscalar D extends S on S.y;\nscalar E extends S on Broken.q;\nscalar F extends S on Nope.a | X.y;\nscalar G extends S on X.y | Nope.a;\nscalar H extends S on X.nope | X.nope;\n")[1..],
+                    [
+                        Some(case_type(MISSING_CLASSIFY, &["y"], s())),
+                        Some(case_type(MISSING_CLASSIFY, &["Full"], s())),
+                        Some(case_type(MISSING_CLASSIFY, &["Soft"], s())),
+                        Some(case_type(MISSING_CLASSIFY, &["y"], s())),
+                        Some(case_type(MISSING_CLASSIFY, &["q"], s())),
+                        Some(case_type(MISSING_CLASSIFY, &["a", "y"], s())),
+                        Some(case_type("X", &["y", "a"], s())),
+                        Some(case_type("X", &["nope", "nope"], s())),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "同じ名前の宣言が、いくつもあれば、指すのは、先頭に書いたもの",
+            || {
+                assert_eq!(
+                    bases("scalar S extends string;\nmodel X { }\nclassify X of S { y; }\nclassify Y of S { y; }\nmodel Y { }\nscalar A extends S on X.y;\nscalar B extends S on Y.y;\n")[1..],
+                    [
+                        Some(case_type(MISSING_CLASSIFY, &["y"], s())),
+                        Some(case_type("Y", &["y"], s())),
+                    ]
+                );
+            },
+        );
         t.case("`TYPE_REQ9` の誤りのある `extends` の先も、同じに写す", || {
             let got = analyzed(
                 &[(PATH, "scalar A extends B;\nscalar B extends A;\nambient scalar T extends string;\nscalar L extends string[];\n")],
@@ -10034,7 +10101,7 @@ impl Requirements for Analyzer {
             "`?` や `[]`、`on` の付いた型の式は、比べない",
             || {
                 assert_diagnostics(
-                    "model M { id: string; }\nclassify C of M { X; Y; }\nunion L { A: \"x\"; B: \"x\"?; C: \"x\"?; D: \"x\"[]; E: \"x\"[]; F: \"x\" on C.X; G: \"x\" on C.X; }\n",
+                    "classify C of string { X; Y; }\nunion L { A: \"x\"; B: \"x\"?; C: \"x\"?; D: \"x\"[]; E: \"x\"[]; F: \"x\" on C.X; G: \"x\" on C.X; }\n",
                     &[],
                 );
             },
@@ -10088,6 +10155,20 @@ impl Requirements for Analyzer {
                         spans(CHANGE, 28, 21, 5),
                         spans(CHANGE, 29, 18, 3),
                         spans(CHANGE, 30, 18, 5),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "`CaseType` は、`on` の有無か、ケースの集まりが違えば、等しくない。代わりの `classify` を持つ型は、診断にしない",
+            || {
+                assert_diagnostics(
+                    "decorator fn tag();\nclassify Stage of Order { Open; Closed; }\nmodel Order { }\nunion Wide { Opened: Order on Stage.Open | Stage.Closed; Other: string; }\nmodel U { a: Order; b: Order on Stage.Open; c: Order on Stage.Open | Stage.Closed; }\nmodel D extends U {\n  override a: Order on Stage.Open;\n  override b: Order;\n  override c: Order on Stage.Open;\n}\nmodel E extends U {\n  override a: Order on Nope.Open;\n  override b: Order on Stage.Closed;\n  override c: Wide;\n}\nmodel F extends U {\n  @tag() override c: Order on Stage.Closed | Stage.Open;\n}\n",
+                    &[
+                        spans(CHANGE, 7, 15, 5),
+                        spans(CHANGE, 8, 15, 5),
+                        spans(CHANGE, 9, 15, 5),
+                        spans(CHANGE, 13, 15, 5),
                     ],
                 );
             },
@@ -10293,17 +10374,17 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "元のフィールドの型の式か、書いた型の式に、`on` が付けば、「何も変えない」には、しない",
+            "`CaseType` が等しいかは、`cases` の並びの順によらない。代わりの `classify` を持つ型は、どの型とも、等しいとしない",
             || {
                 let got = parse_with(
-                    &[(PATH, "classify Stage of Order { Open; Closed; }\nmodel Order { }\nmodel U { a: Order; b: Order on Stage.Open; c: list<Order on Stage.Open>; d: Order; f: Order on Stage.Open; }\nmodel D extends U {\n  override a: Order on Stage.Open;\n  override b: Order;\n  override c: list<Order>;\n  override d: Order;\n  e: Order on Stage.Open;\n}\nmodel E extends D {\n  override a: Order;\n  override b: Order;\n  override e: Order;\n  override f: Order;\n}\n")],
+                    &[(PATH, "classify Stage of Order { Open; Closed; }\nmodel Order { }\nmodel U { b: Order on Stage.Open; c: Order on Stage.Open | Stage.Closed; d: list<Order on Stage.Open>; e: Order on Nope.Open; }\nmodel D extends U {\n  override b: Order on Stage.Open;\n  override c: Order on Stage.Closed | Stage.Open;\n  override d: list<Order on Stage.Open>;\n  override e: Order on Nope.Open;\n}\n")],
                     &[],
                 );
                 let found: Vec<(&str, i64)> = got
                     .iter()
                     .map(|d| (d.code.as_str(), d.range.as_ref().expect("a range").start.line))
                     .collect();
-                assert_eq!(found, [(SHAPE, 8), (SHAPE, 13)]);
+                assert_eq!(found, [(SHAPE, 5), (SHAPE, 6), (SHAPE, 7)]);
             },
         );
         t.case(
@@ -10517,7 +10598,12 @@ impl Requirements for Analyzer {
                 StateShape::Nullable,
                 m(),
             ),
-            ("M[] on K.A", array_type(m()), StateShape::List, m()),
+            (
+                "M[] on K.A",
+                case_type("K", &["A"], array_type(m())),
+                StateShape::Single,
+                case_type("K", &["A"], array_type(m())),
+            ),
             ("E[]", array_type(missing()), StateShape::List, missing()),
             ("M[]", array_type(m()), StateShape::List, m()),
             ("list<M>", array_type(m()), StateShape::List, m()),
@@ -11947,6 +12033,43 @@ impl Requirements for Analyzer {
             (
                 "アームの型の部分集合でも、アームの型と等しくなければ、union の部分集合でない",
                 vec![("Outer", "M"), ("Sev", "\"info\""), ("Page", "Sub"), ("Word", "Email"), ("Word", "\"y\""), ("Mixed", "Email[]")],
+                false,
+            ),
+            (
+                "`CaseType` は、`of` が部分集合になる型の部分集合",
+                vec![("M", "M on K.A"), ("M?", "M on K.A"), ("unknown", "M on K.A"), ("string", "Email on T.P"), ("M[]", "list<M on K.A>")],
+                true,
+            ),
+            (
+                "`CaseType` どうし: `classify` が同じで、`cases` が、どれも、相手にあり、`of` が部分集合。アームの型とは、`cases` の順によらず、等しい",
+                vec![
+                    ("M on K.A | K.B", "M on K.A"),
+                    ("M on K.B | K.A", "M on K.A | K.B"),
+                    ("string on T.P | T.Q", "Email on T.P"),
+                    ("Tagged", "M on K.B | K.A"),
+                ],
+                true,
+            ),
+            (
+                "代わりの `classify` を持つ `CaseType` は、どちらの側でも、部分集合",
+                vec![("M on Nope.A", "N"), ("N", "M on Nope.A")],
+                true,
+            ),
+            (
+                "`CaseType` の部分集合でない: 絞り込まない型、相手にないケース、別の classify、`of` が部分集合でない型",
+                vec![
+                    ("M on K.A", "M"),
+                    ("M on K.A", "M on K.B"),
+                    ("M on K.A", "M on K.A | K.B"),
+                    ("M on L.A", "M on K.A"),
+                    ("Email on T.P", "string on T.P"),
+                    ("N", "M on K.A"),
+                ],
+                false,
+            ),
+            (
+                "`CaseType` の `of` には、union の行を使わない。アームの型と、ケースの集まりが違えば、union の部分集合でない",
+                vec![("Page", "M on K.A"), ("Tagged", "M on K.A")],
                 false,
             ),
             (
@@ -14935,6 +15058,160 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     fields,
                     [("a", Some("替えた")), ("b", Some("元 b")), ("c", None), ("d", Some("足した"))]
+                );
+            },
+        );
+    }
+
+    fn analyzer_req65(&self, t: &mut Suite) {
+        /// 診断の、コードと、始まりの行と列と、長さ（一行の中）。
+        fn found(content: &str) -> Vec<(String, i64, i64, i64)> {
+            parse_with(&[(PATH, content)], &[])
+                .iter()
+                .map(|d| {
+                    let range = d.range.as_ref().expect("a range");
+                    (
+                        d.code.clone(),
+                        range.start.line,
+                        range.start.col,
+                        range.end.col - range.start.col,
+                    )
+                })
+                .collect()
+        }
+        let at = |line, col, len| (NARROWING.to_string(), line, col, len);
+        const DECLS: &str = "namespace a {\n  model M { id: string; }\n  model N { id: string; }\n  scalar Id extends string;\n  classify K of M { A; B; }\n  classify L of M { A; X; }\n  classify S of string { P; Q; }\n  fn find(): M?;\n  classify F of find { Hit; Miss; }\n  state rows: list<M>;\n  classify Rows of rows { Empty; Full; }\n  exception Gone;\n  classify Failure of any exception { Soft: any exception as Gone; }\n";
+        t.case(
+            "`on` の前の型が、classify の対象の型の、部分集合でない: 位置は、その型の式の、最初の字句。op の分類の対象の型は、その op の戻り値の型",
+            || {
+                let content = format!("{DECLS}  fn f1(a: N on K.A, b: M[] on K.A, c: M? on K.A | K.B);\n  fn f2(a: M[] on F.Hit, b: a.N on F.Hit | F.Miss);\n  fn f3(a: string on S.P, b: list<N on K.A>);\n}}\n");
+                assert_eq!(
+                    found(&content),
+                    [
+                        at(14, 12, 1),
+                        at(14, 25, 1),
+                        at(14, 40, 1),
+                        at(15, 12, 1),
+                        at(15, 29, 3),
+                        at(16, 35, 1),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "部分集合になる型: 等しい型、scalar、リテラルの型、省略できる対象の型の、中の型、絞り込んだ型",
+            || {
+                let content = format!("{DECLS}  fn f(a: M on K.A | K.B, b: Id on S.P, c: \"x\" on S.Q, d: M? on F.Hit, e: M on F.Miss, g: list<M on K.A>[] on Nope.a);\n  classify Deep of M {{ X; }}\n  fn g(a: M on K.A on Deep.X);\n}}\n");
+                assert_eq!(found(&content), [("SYN_REQ3".to_string(), 16, 20, 2)]);
+            },
+        );
+        t.case(
+            "最初のケースと、別の classify のケース: 位置は、そのケース。ケースごとに、一つ。`on` の前の型は、見ない",
+            || {
+                let content = format!("{DECLS}  fn f(a: M on K.A | L.X, b: N on L.A | K.B | a.L.X | F.Hit);\n}}\n");
+                assert_eq!(found(&content), [at(14, 22, 3), at(14, 41, 3), at(14, 55, 5)]);
+            },
+        );
+        t.case(
+            "前に書いたケースと、classify も、名前も、同じケース: 位置は、そのケース。修飾の書き方が違っても、同じケース。別の classify の、同じ名前のケースは、別の classify の誤り",
+            || {
+                let content = format!("{DECLS}  fn f(a: M on K.A | K.A, b: N on K.B | K.A | a.K.B | K.B, c: M on K.A | L.A | K.A, d: M on K.B | L.A | K.A);\n}}\n");
+                assert_eq!(
+                    found(&content),
+                    [
+                        at(14, 22, 3),
+                        at(14, 47, 5),
+                        at(14, 55, 3),
+                        at(14, 74, 3),
+                        at(14, 80, 3),
+                        at(14, 99, 3)
+                    ]
+                );
+            },
+        );
+        t.case(
+            "診断にしない型の式: ケースのどれかの classify が、代わりになる（何も指さない名前、状態の分類、例外の分類）。ケースのどれかが、その classify にない名前",
+            || {
+                let content = format!("{DECLS}  fn f(a: N on Nope.A, b: N on K.A | Nope.B | K.A, c: N on Rows.Full, d: N on K.A | Failure.Soft, e: N on K.Zed, g: N on K.A | K.A | L.Zed);\n}}\n");
+                assert_eq!(found(&content), []);
+            },
+        );
+        t.case(
+            "対象の型が、代わりを含む classify のケースは、`on` の前の型を、見ない。`of never` の classify の対象の型は、`never`",
+            || {
+                assert_eq!(
+                    found("model M { }\nclassify D of never { A; }\nstate s: M on C.A;\nstate t: M on D.A;\nstate u: M on C.A | C.A;\nclassify C of Nope { A; }\n"),
+                    [
+                        ("RES_REQ1".to_string(), 6, 15, 4),
+                        at(4, 10, 1),
+                        at(5, 21, 3)
+                    ]
+                );
+            },
+        );
+        t.case(
+            "見る型の式: 宣言の木の型の式と、その中の型の式",
+            || {
+                let content = format!("{DECLS}  decorator fn wrap(next: fn, limit: list<N on K.A>, ...rest: list<N on K.A>);\n  decorator mark(limit: list<N on K.A>) for model;\n  model W {{ f: N on K.A; }}\n  model Ix {{ [key: N on K.A]: nullable<N on K.A>; }}\n  model V extends W {{ override f: N on K.A; }}\n  scalar Sc extends N on K.A;\n  union U {{ One: N on K.A; Two: {{ g: N on K.A; }}; }}\n  state st: N on K.A;\n  ambient amb: N on K.A;\n  fn run(p: N on K.A): N on K.A;\n  read fn rd(p: N on K.A): N on K.A reads st;\n  effect fn ef(p: N on K.A): N on K.A effects st.put;\n  exception Ex(p: N on K.A): N on K.A {{ return p; }}\n  classify Sub of N on K.A {{ Hit: N on K.A as N on K.A; }}\n}}\n");
+                let lines: Vec<i64> = found(&content)
+                    .iter()
+                    .filter(|(code, ..)| code == NARROWING)
+                    .map(|(_, line, ..)| *line)
+                    .collect();
+                assert_eq!(
+                    lines,
+                    [
+                        14, 14, 15, 16, 17, 17, 18, 19, 20, 20, 21, 22, 23, 23, 24, 24, 25, 25, 26, 26, 27,
+                        27
+                    ]
+                );
+            },
+        );
+        t.case(
+            "見ない型の式: classify のケースの `as` の前と、デコレータの `any case of` の後ろ",
+            || {
+                let content = format!("{DECLS}  decorator fn wrap(next: fn, c: any case of N on K.A);\n  decorator mark for case of N on K.A;\n  classify Sub of M {{ Hit: N on K.A as M; }}\n}}\n");
+                let narrowing = found(&content).into_iter().filter(|(code, ..)| code == NARROWING);
+                assert_eq!(narrowing.count(), 0);
+            },
+        );
+        t.case(
+            "配線の本体の `val` の型: 入れ子の文の中も。op、例外、`decorator fn` の本体",
+            || {
+                let content = format!("{DECLS}  fn one(m: M): M;\n  fn run(m: M, ms: M[]): M throws Gone {{\n    val a: N on K.A = one(m);\n    val b: N on K.A, c: N on K.B;\n    for (val each of ms) {{\n      val d: N on K.A = one(each);\n    }}\n    disjoint {{\n      {{ val e: N on K.A = one(m); }}\n      one(m);\n    }}\n    try {{\n      val g: N on K.A = one(m);\n    }} catch (e) {{\n      val h: N on K.A = one(m);\n    }}\n    try {{\n      one(m);\n    }} catch (e by Failure) {{\n      Soft => {{ val i: N on K.A = one(m); }};\n    }}\n    match (m by K) {{\n      A => {{ val j: N on K.A = one(m); }};\n      else => {{ val k: N on K.A = one(m); }};\n    }}\n    val l = match (m by K) {{\n      A => {{ val n: N on K.A = one(m); return n; }};\n      B => m;\n    }};\n    b = match (m by K) {{ A => {{ val o: N on K.A = one(m); return o; }}; B => m; }};\n    return match (m by K) {{ A => {{ val p: N on K.A = one(m); return p; }}; B => m; }};\n  }}\n  exception Ex(m: M): M {{\n    val q: N on K.A = m;\n    return q;\n  }}\n  decorator fn wrap(next: fn, m: M) {{\n    val r: N on K.A = m;\n    next();\n  }}\n}}\n");
+                let lines: Vec<i64> = found(&content)
+                    .iter()
+                    .filter(|(code, ..)| code == NARROWING)
+                    .map(|(_, line, ..)| *line)
+                    .collect();
+                assert_eq!(lines, [16, 17, 17, 19, 22, 26, 28, 33, 36, 37, 40, 43, 44, 47, 51]);
+            },
+        );
+        t.case(
+            "語彙のファイルの型の式も、見る。診断の並びは、classify のケースの診断の後ろで、read と効果の戻り値の診断の前。ファイルの順と、宣言の順。一つの宣言の中は、位置の順",
+            || {
+                let got = parse_with(
+                    &[(PATH, "model M { }\nmodel N { }\nclassify K of M { A; B; }\nread fn r(): void reads s;\nstate s: list<N on K.A | K.A> on K.B | K.B;\nfn f(a: N on K.A): N on K.B;\nclassify Bad of M? { Rest: M? as else; }\n")],
+                    &[(HTTP, "namespace http { model P { } model Q { } classify C of P { A; } state t: Q on C.A; }\n")],
+                );
+                let found: Vec<(&str, Option<&str>, i64, i64)> = got
+                    .iter()
+                    .map(|d| {
+                        let start = &d.range.as_ref().expect("a range").start;
+                        (d.code.as_str(), d.file.as_deref(), start.line, start.col)
+                    })
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        ("CLS_REQ7", Some(PATH), 7, 34),
+                        (NARROWING, Some(PATH), 5, 26),
+                        (NARROWING, Some(PATH), 5, 40),
+                        (NARROWING, Some(PATH), 6, 9),
+                        (NARROWING, Some(PATH), 6, 20),
+                        (NARROWING, Some(HTTP), 1, 74),
+                        (RESULT, Some(PATH), 4, 14),
+                    ]
                 );
             },
         );
