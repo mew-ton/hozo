@@ -74,9 +74,10 @@ impl<'a> Sets<'a> {
                 Sort::Exception => vec![(pointed, true)],
                 Sort::Effect => vec![(pointed, false)],
                 _ => match self.first.get(&pointed) {
-                    Some(to) if seen.contains(to) => Vec::new(),
-                    Some(to) => self.targets(*to, seen).into_iter().flatten().collect(),
-                    None => stand_in,
+                    Some(to) if !seen.contains(to) => {
+                        self.targets(*to, seen).into_iter().flatten().collect()
+                    }
+                    _ => Vec::new(),
                 },
             });
         }
@@ -200,9 +201,6 @@ pub(crate) fn arm_types(names: &Names) -> HashMap<String, Vec<Type>> {
     let mut found = HashMap::new();
     for (_, _, decl) in built(names) {
         if let Decl::Union(union) = decl {
-            if union.variant != UnionVariant::Arms {
-                continue;
-            }
             let arms = union.arms.into_iter().map(|arm| arm.type_).collect();
             found.entry(union.name).or_insert(arms);
         }
