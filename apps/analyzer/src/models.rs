@@ -12,6 +12,7 @@ use crate::built::{
     core, first_token, firsts, fqn, lowered, missing, ordered, scalar_bases, span, target, written,
     Scalars, Written, MISSING_MODEL, MISSING_TYPE,
 };
+use crate::docs::described;
 use crate::generated::{ParseError, Rule, Token};
 use crate::headed::Sort;
 use crate::message::error;
@@ -80,7 +81,7 @@ impl Body<'_> {
                 };
                 Field {
                     name: field.name.text.clone(),
-                    description: None,
+                    description: described(self.names, self.namespace, &field.modifiers),
                     type_: self.typed(&field.type_),
                     decorators: Vec::new(),
                     span: span(self.file, start, &field.range.end),
@@ -300,6 +301,10 @@ impl<'a> Models<'a> {
                 written => {
                     let field = &mut found.fields[target];
                     field.span = span(self.decls[at].file, start, &overridden.range.end);
+                    if let Some(doc) = described(self.names, body.namespace, &overridden.modifiers)
+                    {
+                        field.description = Some(doc);
+                    }
                     if let Some(TypeOrKeyword::Typed(expr)) = written {
                         field.type_ = body.typed(expr);
                         found.narrowed.retain(|narrowed| narrowed != name);
@@ -341,7 +346,7 @@ impl<'a> Models<'a> {
         });
         Model {
             name: fqn(namespace, &decl.name.text),
-            description: None,
+            description: described(self.names, namespace, &decl.modifiers),
             decorators: Vec::new(),
             span: span(file, start, &decl.range.end),
             project: None,

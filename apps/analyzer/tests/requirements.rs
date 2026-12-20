@@ -23,13 +23,14 @@ use hozo_ir::generated::{
     Ambient, AnyCases, AnyOf, AnyParam, ArrayType, Bind, BindTarget, BooleanLiteral, BuiltinTarget,
     Callee, Carried, CarriedCalls, CaseKind, CaseSet, CaseTyping, CatchMode, CatchesClause,
     Classify, ClassifyCase, ClassifySubject, CoreName, CoreType, DecidedBy, Decl, Decorator,
-    DecoratorTarget, DirectEffect, DirectRead, Effect, EffectCallee, EffectOn, EffectRef,
-    EffectTarget, Exception, ExceptionSubject, Field, FloatLiteral, IntLiteral, ListedCases,
-    Literal, LiteralType, Model, ModelExtends, ModelIndex, NamedEffect, NamedRead, Namespace,
-    NarrowBy, NeverType, Op, OpCallee, OpParam, OpSubject, Operation, OptionalType, Param,
-    ParamType, Pos, Program, Read, ReadCallee, ReadRef, RefType, Relation, RelationKind, Scalar,
-    Signature, Span, State, StateShape, StatesSubject, StringLiteral, ThrowsClause,
-    TransitionTarget, Type, TypeParam, TypeSubject, Union, UnionArm, UnionMember, UnionVariant,
+    DecoratorTarget, DirectEffect, DirectRead, Doc, DocParam, DocThrows, Effect, EffectCallee,
+    EffectOn, EffectRef, EffectTarget, Exception, ExceptionSubject, Field, FloatLiteral,
+    IntLiteral, ListedCases, Literal, LiteralType, Model, ModelExtends, ModelIndex, NamedEffect,
+    NamedRead, Namespace, NarrowBy, NeverType, Op, OpCallee, OpParam, OpSubject, Operation,
+    OptionalType, Param, ParamType, Pos, Program, Read, ReadCallee, ReadRef, RefType, Relation,
+    RelationKind, Scalar, Signature, Span, State, StateShape, StatesSubject, StringLiteral,
+    ThrowsClause, TransitionTarget, Type, TypeParam, TypeSubject, Union, UnionArm, UnionMember,
+    UnionVariant,
 };
 use hozo_runtime::testing::Suite;
 
@@ -81,6 +82,7 @@ const MISSING_MODEL: &str = "$missing:model";
 const MISSING_STATE: &str = "$missing:state";
 const MISSING_EXCEPTION: &str = "$missing:exception";
 const MISSING_MEMBER: &str = "$missing:member";
+const MISSING_DECL: &str = "$missing:decl";
 
 /// model の継承の誤りの診断のコード（`Requirement.ANALYZER_REQ31`）。
 const INHERIT: &str = "TYPE_REQ10";
@@ -463,6 +465,75 @@ fn analyzed(files: &[(&str, &str)], vocabulary: &[(&str, &str)]) -> Analysis {
         Ok(analysis) => analysis,
         Err(err) => panic!("want the analysis, got {err}"),
     }
+}
+
+/// IR の、名前空間 `namespace` の宣言の、`name` と `description`（IR の順）。
+fn descriptions<'a>(program: &'a Program, namespace: &str) -> Vec<(&'a str, Option<&'a Doc>)> {
+    program
+        .namespaces
+        .iter()
+        .filter(|space| space.name == namespace)
+        .flat_map(|space| &space.decls)
+        .map(|decl| match decl {
+            Decl::Scalar(decl) => (decl.name.as_str(), decl.description.as_ref()),
+            Decl::Model(decl) => (decl.name.as_str(), decl.description.as_ref()),
+            Decl::Union(decl) => (decl.name.as_str(), decl.description.as_ref()),
+            Decl::State(decl) => (decl.name.as_str(), decl.description.as_ref()),
+            Decl::Exception(decl) => (decl.name.as_str(), decl.description.as_ref()),
+            Decl::Classify(decl) => (decl.name.as_str(), decl.description.as_ref()),
+            Decl::Ambient(decl) => (decl.name.as_str(), decl.description.as_ref()),
+            Decl::Read(decl) => (decl.name.as_str(), decl.description.as_ref()),
+            Decl::Effect(decl) => (decl.name.as_str(), decl.description.as_ref()),
+            Decl::Op(decl) => (decl.name.as_str(), decl.description.as_ref()),
+            Decl::Decorator(decl) => (decl.name.as_str(), decl.description.as_ref()),
+        })
+        .collect()
+}
+
+/// IR の、名前空間 `namespace` の、`name` の宣言の `description`（同じ名前は、先頭）。
+fn described<'a>(program: &'a Program, namespace: &str, name: &str) -> Option<&'a Doc> {
+    let found = descriptions(program, namespace);
+    match found.iter().find(|(known, _)| *known == name) {
+        Some((_, doc)) => *doc,
+        None => panic!("want the declaration {name}, got {found:?}"),
+    }
+}
+
+/// `description` の `summary`（持たなければ、`None`）。
+fn summary(doc: Option<&Doc>) -> Option<&str> {
+    doc.map(|doc| doc.summary.as_str())
+}
+
+/// タグを持たない `Doc`。
+fn prose(summary: &str, body: &str) -> Doc {
+    Doc {
+        summary: summary.to_string(),
+        body: body.to_string(),
+        params: Vec::new(),
+        throws: Vec::new(),
+        see: Vec::new(),
+    }
+}
+
+fn doc_param(name: &str, text: &str) -> DocParam {
+    DocParam {
+        name: name.to_string(),
+        text: text.to_string(),
+    }
+}
+
+fn doc_throws(exception: &str, text: &str) -> DocThrows {
+    DocThrows {
+        exception: exception.to_string(),
+        text: text.to_string(),
+    }
+}
+
+/// 仕様のファイル一つ（`PATH`）の、診断のない IR。
+fn clean_ir(content: &str) -> Program {
+    let got = analyzed(&[(PATH, content)], &[]);
+    assert_eq!(codes(&got.diagnostics), Vec::<&str>::new());
+    got.program
 }
 
 /// 仕様のファイル一つ（`PATH`）の IR。
@@ -8390,13 +8461,9 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "名前空間の `description` は、持たない。`binds`、`projects`、`vocabularyOwners` は、空",
+            "`binds`、`projects`、`vocabularyOwners` は、空",
             || {
-                let got = ir("/** 注文 */\nnamespace a {\n  scalar S extends string;\n}\n");
-                assert!(got
-                    .namespaces
-                    .iter()
-                    .all(|space| space.description.is_none()));
+                let got = ir("namespace a {\n  scalar S extends string;\n}\n");
                 assert!(got.binds.is_empty());
                 assert!(got.projects.is_empty());
                 assert!(got.vocabulary_owners.is_empty());
@@ -8460,7 +8527,7 @@ impl Requirements for Analyzer {
             );
         });
         t.case(
-            "`extends` を書かなければ、`base` を持たない。`description`、`project` は、持たず、`decorators` は、空",
+            "`extends` を書かなければ、`base` を持たない。`project` は、持たず、`decorators` は、空",
             || {
                 let content = "decorator fn tag();\n/** 説明 */\n@tag()\nambient scalar S;\n";
                 let got = ir(content);
@@ -8468,6 +8535,7 @@ impl Requirements for Analyzer {
                     scalars(&got, ""),
                     [&Scalar {
                         ambient: Some(true),
+                        description: Some(prose("説明", "説明")),
                         ..plain_scalar("S", span_of(PATH, content, "@tag()\nambient scalar S;"), None)
                     }]
                 );
@@ -8892,7 +8960,7 @@ impl Requirements for Analyzer {
 
     fn analyzer_req30(&self, t: &mut Suite) {
         t.case(
-            "フィールドだけの model: `name`、`span`、`exported`、`fields`。`index`、`extends`、`description`、`project`、`synthesizedFrom` は、持たず、`decorators` は、空",
+            "フィールドだけの model: `name`、`span`、`exported`、`fields`。`index`、`extends`、`project`、`synthesizedFrom` は、持たず、`decorators` は、空",
             || {
                 let content = "decorator fn tag();\nnamespace a {\n  /** 説明 */\n  @tag()\n  export model M {\n    /** 説明 */\n    @tag() id: string;\n    name: Nope?;\n  }\n}\n";
                 let got = ir(content);
@@ -8900,13 +8968,13 @@ impl Requirements for Analyzer {
                     models(&got, "a"),
                     [&Model {
                         name: "a.M".to_string(),
-                        description: None,
+                        description: Some(prose("説明", "説明")),
                         decorators: vec![],
                         span: span_of(PATH, content, "@tag()\n  export model M {\n    /** 説明 */\n    @tag() id: string;\n    name: Nope?;\n  }"),
                         project: None,
                         exported: true,
                         fields: vec![
-                            field("id", core_type(CoreName::String), span_of(PATH, content, "@tag() id: string;")),
+                            Field { description: Some(prose("説明", "説明")), ..field("id", core_type(CoreName::String), span_of(PATH, content, "@tag() id: string;")) },
                             field("name", optional_type(ref_type(MISSING_TYPE)), span_of(PATH, content, "name: Nope?;")),
                         ],
                         index: None,
@@ -9005,7 +9073,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "ほかの `override` は、`span` を替え、型を書いていれば、`type` も替え、`overridden` に入れる。並びの場所は、元のまま",
+            "ほかの `override` は、`span` を替え、型を書いていれば、`type` も、説明のコメントを付けていれば、`description` も替え、`overridden` に入れる。並びの場所は、元のまま",
             || {
                 let content = "decorator fn tag();\nscalar Email extends string;\nmodel B { id: string; email: string; name: string; }\nmodel D extends B {\n  /** 説明 */\n  override name: Email;\n  @tag() override id;\n}\n";
                 let got = ir(content);
@@ -9015,7 +9083,7 @@ impl Requirements for Analyzer {
                     [
                         field("id", core_type(CoreName::String), span_of(PATH, content, "@tag() override id;")),
                         field("email", core_type(CoreName::String), span_of(PATH, content, "email: string;")),
-                        field("name", ref_type("Email"), span_of(PATH, content, "override name: Email;")),
+                        Field { description: Some(prose("説明", "説明")), ..field("name", ref_type("Email"), span_of(PATH, content, "override name: Email;")) },
                     ]
                 );
                 assert_eq!(found.extends, Some(extends("B", &[], &["name", "id"])));
@@ -9349,7 +9417,7 @@ impl Requirements for Analyzer {
 
     fn analyzer_req34(&self, t: &mut Suite) {
         t.case(
-            "アームを持つ union: `name`、`span`、`exported`、`variant`、`arms`。`members` と `decorators` は、空で、`description`、`project` は、持たない。その場で書いた model は、union のすぐ後ろ",
+            "アームを持つ union: `name`、`span`、`exported`、`variant`、`arms`。`members` と `decorators` は、空で、`project` は、持たない。その場で書いた model は、union のすぐ後ろ",
             || {
                 let union = "@tag()\n  export union Page {\n    /** 説明 */\n    Ready: M;\n    Empty: { x: M; override y: never; };\n    Many: Nope[];\n  }";
                 let content = format!("decorator fn tag();\nnamespace a {{\n  model M {{ id: string; }}\n  /** 説明 */\n  {union}\n}}\n");
@@ -9360,14 +9428,14 @@ impl Requirements for Analyzer {
                     [
                         Decl::Union(Union {
                             name: "a.Page".to_string(),
-                            description: None,
+                            description: Some(prose("説明", "説明")),
                             decorators: vec![],
                             span: span_of(PATH, &content, union),
                             project: None,
                             exported: true,
                             variant: UnionVariant::Arms,
                             arms: vec![
-                                arm("Ready", ref_type("a.M"), span_of(PATH, &content, "Ready: M;")),
+                                UnionArm { description: Some(prose("説明", "説明")), ..arm("Ready", ref_type("a.M"), span_of(PATH, &content, "Ready: M;")) },
                                 arm("Empty", ref_type("a.Page.Empty"), span_of(PATH, &content, "Empty: { x: M; override y: never; };")),
                                 arm("Many", array_type(ref_type(MISSING_TYPE)), span_of(PATH, &content, "Many: Nope[];")),
                             ],
@@ -10056,7 +10124,7 @@ impl Requirements for Analyzer {
 
     fn analyzer_req40(&self, t: &mut Suite) {
         t.case(
-            "state: `name`、`span`、`type`、`shape`、`element`。`decorators` は、空で、`description`、`project` は、持たない",
+            "state: `name`、`span`、`type`、`shape`、`element`。`decorators` は、空で、`project` は、持たない",
             || {
                 let state = "@tag()\n  state orders: M[];";
                 let content = format!("decorator fn tag();\nnamespace a {{\n  model M {{ id: string; }}\n  /** 説明 */\n  {state}\n}}\n");
@@ -10065,7 +10133,7 @@ impl Requirements for Analyzer {
                     states(&got, "a"),
                     [&State {
                         name: "a.orders".to_string(),
-                        description: None,
+                        description: Some(prose("説明", "説明")),
                         decorators: vec![],
                         span: span_of(PATH, &content, state),
                         project: None,
@@ -10170,7 +10238,7 @@ impl Requirements for Analyzer {
 
     fn analyzer_req41(&self, t: &mut Suite) {
         t.case(
-            "exception: `name`、`span`、`exported`、`params`、`shape`。`decorators` は、空で、`description`、`project`、`body` は、持たない",
+            "exception: `name`、`span`、`exported`、`params`、`shape`。`decorators` は、空で、`project`、`body` は、持たない",
             || {
                 let exception = "@tag()\n  export exception Gone(@tag() id: string, rest: Nope[]): M { return { id: id }; }";
                 let content = format!("decorator fn tag();\nnamespace a {{\n  model M {{ id: string; }}\n  /** 説明 */\n  {exception}\n}}\n");
@@ -10179,7 +10247,7 @@ impl Requirements for Analyzer {
                     exceptions(&got, "a"),
                     [&Exception {
                         name: "a.Gone".to_string(),
-                        description: None,
+                        description: Some(prose("説明", "説明")),
                         decorators: vec![],
                         span: span_of(PATH, &content, exception),
                         project: None,
@@ -10402,7 +10470,7 @@ impl Requirements for Analyzer {
         let missing = || ref_type(MISSING_TYPE);
         let m = || ref_type("a.M");
         t.case(
-            "classify: `name`、`span`、`exported`、`subject`、`cases`、`decidedBy`、`absent`。`decorators` は、空で、`description`、`project` は、持たない",
+            "classify: `name`、`span`、`exported`、`subject`、`cases`、`decidedBy`、`absent`。`decorators` は、空で、`project` は、持たない",
             || {
                 let classify = "@tag()\n  export classify Life of M? {\n    /** あり */\n    @tag() Has: M? as M;\n    Lacks: M? as none;\n  }";
                 let content = format!("decorator fn tag();\nnamespace a {{\n  model M {{ id: string; }}\n  /** 説明 */\n  {classify}\n}}\n");
@@ -10411,7 +10479,7 @@ impl Requirements for Analyzer {
                     classify_named(&got, "a.Life"),
                     &Classify {
                         name: "a.Life".to_string(),
-                        description: None,
+                        description: Some(prose("説明", "説明")),
                         decorators: vec![],
                         span: span_of(PATH, &content, classify),
                         project: None,
@@ -10420,7 +10488,7 @@ impl Requirements for Analyzer {
                         cases: vec![
                             ClassifyCase {
                                 name: "Has".to_string(),
-                                description: None,
+                                description: Some(prose("あり", "あり")),
                                 decorators: vec![],
                                 as_: vec![CaseTyping {
                                     state: None,
@@ -11733,7 +11801,7 @@ impl Requirements for Analyzer {
     }
     fn analyzer_req52(&self, t: &mut Suite) {
         t.case(
-            "`name`、`span`（説明のコメントは、入らない）、`type`。`decorators` は、空で、`description`、`project` は、持たない",
+            "`name`、`span`（説明のコメントは、入らない）、`type`。`decorators` は、空で、`project` は、持たない",
             || {
                 let ambient = "ambient limit: M?;";
                 let content = format!(
@@ -11744,7 +11812,7 @@ impl Requirements for Analyzer {
                     ambients(&got, "a"),
                     [&Ambient {
                         name: "a.limit".to_string(),
-                        description: None,
+                        description: Some(prose("説明", "説明")),
                         decorators: vec![],
                         span: span_of(PATH, &content, ambient),
                         project: None,
@@ -11791,7 +11859,7 @@ impl Requirements for Analyzer {
 
     fn analyzer_req53(&self, t: &mut Suite) {
         t.case(
-            "`name`、`span`（説明のコメントは、入らない）、`params`、`returns`、`state`。`carried.calls` と `decorators` は、空で、`description`、`project` は、持たない",
+            "`name`、`span`（説明のコメントは、入らない）、`params`、`returns`、`state`。`carried.calls` と `decorators` は、空で、`project` は、持たない",
             || {
                 let read = "read fn byId(key: string, @tag() row: M): M? reads rows;";
                 let content = format!(
@@ -11802,7 +11870,7 @@ impl Requirements for Analyzer {
                     reads(&got, "a"),
                     [&Read {
                         name: "a.byId".to_string(),
-                        description: None,
+                        description: Some(prose("説明", "説明")),
                         decorators: vec![],
                         span: span_of(PATH, &content, read),
                         project: None,
@@ -11965,7 +12033,7 @@ impl Requirements for Analyzer {
 
     fn analyzer_req55(&self, t: &mut Suite) {
         t.case(
-            "`name`、`exported`、`span`（説明のコメントは、入らない）、`variant`、`members`。`arms` と `decorators` は、空で、`description`、`project` は、持たない",
+            "`name`、`exported`、`span`（説明のコメントは、入らない）、`variant`、`members`。`arms` と `decorators` は、空で、`project` は、持たない",
             || {
                 let union = "export union Errors { a.NotFound; /** 説明 */ a.Gone; }";
                 let content = format!(
@@ -11976,7 +12044,7 @@ impl Requirements for Analyzer {
                     unions(&got, "a"),
                     [&Union {
                         name: "a.Errors".to_string(),
-                        description: None,
+                        description: Some(prose("説明", "説明")),
                         decorators: vec![],
                         span: span_of(PATH, &content, union),
                         project: None,
@@ -11991,7 +12059,7 @@ impl Requirements for Analyzer {
                             },
                             UnionMember {
                                 target: "a.Gone".to_string(),
-                                description: None,
+                                description: Some(prose("説明", "説明")),
                                 span: span_of(PATH, &content, "a.Gone;"),
                             },
                         ],
@@ -12098,7 +12166,7 @@ impl Requirements for Analyzer {
 
     fn analyzer_req56(&self, t: &mut Suite) {
         t.case(
-            "`name`、`span`（説明のコメントは、入らない）、`params`、`throws`、`target`、`writes`。`carried.calls` と `decorators` は、空で、`description`、`project`、`row` は、持たない",
+            "`name`、`span`（説明のコメントは、入らない）、`params`、`throws`、`target`、`writes`。`carried.calls` と `decorators` は、空で、`project`、`row` は、持たない",
             || {
                 let effect = "effect fn add(key: string, @tag() row: M): throws Gone effects rows.post;";
                 let content = format!(
@@ -12109,7 +12177,7 @@ impl Requirements for Analyzer {
                     effects(&got, "a"),
                     [&Effect {
                         name: "a.add".to_string(),
-                        description: None,
+                        description: Some(prose("説明", "説明")),
                         decorators: vec![],
                         span: span_of(PATH, &content, effect),
                         project: None,
@@ -12450,7 +12518,7 @@ impl Requirements for Analyzer {
 
     fn analyzer_req58(&self, t: &mut Suite) {
         t.case(
-            "`name`、`span`（説明のコメントは、入らない）、`params`、`returns`、節の並び。`carried` と `decorators` は、空で、`description`、`project`、`body` は、持たない。`signature` は、空で、`pure` が偽",
+            "`name`、`span`（説明のコメントは、入らない）、`params`、`returns`、節の並び。`carried` と `decorators` は、空で、`project`、`body` は、持たない。`signature` は、空で、`pure` が偽",
             || {
                 let op = "fn find(key: string, @tag() row: M): M throws Gone reads rows effects add calls leaf;";
                 let content = format!(
@@ -12461,7 +12529,7 @@ impl Requirements for Analyzer {
                     ops(&got, "a")[1],
                     &Op {
                         name: "a.find".to_string(),
-                        description: None,
+                        description: Some(prose("説明", "説明")),
                         decorators: vec![],
                         span: span_of(PATH, &content, op),
                         project: None,
@@ -12697,7 +12765,7 @@ impl Requirements for Analyzer {
 
     fn analyzer_req59(&self, t: &mut Suite) {
         t.case(
-            "`decorator fn`: `name`、`span`（説明のコメントは、入らない）、`fn`、`targets`、`params`、核の印、節の並び。`decorators` は、空で、`description`、`project`、`body`、`alias` は、持たない",
+            "`decorator fn`: `name`、`span`（説明のコメントは、入らない）、`fn`、`targets`、`params`、核の印、節の並び。`decorators` は、空で、`project`、`body`、`alias` は、持たない",
             || {
                 let decorator = "@repeatable\nexport decorator fn audited(next: fn, label: string?, ...more: string | int): outer throws Offline catches Gone halts stop reads counter effects step implicit calls hook {\n  next();\n}";
                 let content = format!(
@@ -12708,7 +12776,7 @@ impl Requirements for Analyzer {
                     decorators(&got, "a"),
                     [&Decorator {
                         name: "a.audited".to_string(),
-                        description: None,
+                        description: Some(prose("説明", "説明")),
                         decorators: vec![],
                         span: span_of(PATH, &content, decorator),
                         project: None,
@@ -13088,6 +13156,336 @@ impl Requirements for Analyzer {
                 let found: Vec<&str> = got.binds.iter().map(|bind| bind.target.namespace.as_str()).collect();
                 assert_eq!(found, ["one", "two", "three"]);
                 assert_eq!(decl_names(&got, "a"), ["a.s"]);
+            },
+        );
+    }
+    fn analyzer_req61(&self, t: &mut Suite) {
+        t.case(
+            "行ごとに、頭の空白、`*` 一つ、空白一つ、終わりの空白を除く。`body` は、頭と終わりの空の行を除き、`summary` は、最初の空の行より前。コメントを付けない宣言は、持たない",
+            || {
+                let got = clean_ir(concat!(
+                    "/**\n",
+                    " * 最初の  段落\n",
+                    " *   字下げ   \n",
+                    " *\n",
+                    " * 次の段落\n",
+                    " *\n",
+                    " */\n",
+                    "model M { }\n",
+                    "/** 一行 */\n",
+                    "model N { }\n",
+                    "/** */\n",
+                    "model O { }\n",
+                    "/**\n",
+                    "   星のない行\n",
+                    " *星の後ろに空白のない行\n",
+                    " */\n",
+                    "model P { }\n",
+                    "model Q { }\n",
+                ));
+                assert_eq!(
+                    descriptions(&got, ""),
+                    [
+                        ("M", Some(&prose("最初の  段落\n  字下げ", "最初の  段落\n  字下げ\n\n次の段落"))),
+                        ("N", Some(&prose("一行", "一行"))),
+                        ("O", Some(&prose("", ""))),
+                        ("P", Some(&prose("星のない行\n星の後ろに空白のない行", "星のない行\n星の後ろに空白のない行"))),
+                        ("Q", None),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "`params`、`throws`、`see` は、タグごとに、書いた順。タグの後ろの、タグでない行は、そのタグの続きで、`body` に入らない。例外を指さない `@throws` と、宣言を指さない `@see` は、代わり",
+            || {
+                let content = concat!(
+                    "namespace a {\n",
+                    "  exception E;\n",
+                    "  model M { }\n",
+                    "  /**\n",
+                    "   * 要約\n",
+                    "   *\n",
+                    "   * @param m 入力\n",
+                    "   *   続き\n",
+                    "   *\n",
+                    "   * @param n\n",
+                    "   * @throws E   失敗\n",
+                    "   * @throws M\n",
+                    "   * @throws g\n",
+                    "   * @throws Nope 文章\n",
+                    "   * @see g\n",
+                    "   * 本文ではない\n",
+                    "   * @see M\n",
+                    "   * @see Nope\n",
+                    "   */\n",
+                    "  fn f(m: M, n: M): M throws E;\n",
+                    "  fn g();\n",
+                    "}\n",
+                );
+                let got = ir(content);
+                assert_eq!(
+                    described(&got, "a", "a.f"),
+                    Some(&Doc {
+                        summary: "要約".to_string(),
+                        body: "要約".to_string(),
+                        params: vec![doc_param("m", "入力\n  続き"), doc_param("n", "")],
+                        throws: vec![
+                            doc_throws("a.E", "失敗"),
+                            doc_throws(MISSING_EXCEPTION, ""),
+                            doc_throws(MISSING_EXCEPTION, ""),
+                            doc_throws(MISSING_EXCEPTION, "文章"),
+                        ],
+                        see: vec!["a.g".to_string(), "a.M".to_string(), MISSING_DECL.to_string()],
+                    })
+                );
+            },
+        );
+        t.case(
+            "`@see` は、どの種類の宣言も指す。名前空間を指す名前、宣言の先を辿る名前、頭に誤りのある宣言の名前は、代わり",
+            || {
+                let got = analyzed(
+                    &[(
+                        PATH,
+                        concat!(
+                            "namespace a { model M { id: string; } decorator fn d(); }\n",
+                            "namespace b {\n",
+                            "  /**\n",
+                            "   * @see a.M\n",
+                            "   * @see a.d\n",
+                            "   * @see a\n",
+                            "   * @see a.M.id\n",
+                            "   * @see broken\n",
+                            "   */\n",
+                            "  model N { }\n",
+                            "  state broken list<N>;\n",
+                            "}\n",
+                        ),
+                    )],
+                    &[],
+                )
+                .program;
+                let doc = described(&got, "b", "b.N").expect("want the description of b.N");
+                assert_eq!(doc.see, ["a.M", "a.d", MISSING_DECL, MISSING_DECL, MISSING_DECL]);
+            },
+        );
+        t.case(
+            "誤りのあるタグと、デコレータのタグは、続きの行ごと、入らない",
+            || {
+                let got = analyzed(
+                    &[(
+                        PATH,
+                        concat!(
+                            "namespace x { decorator fn note(text: string); }\n",
+                            "/**\n",
+                            " * 本文\n",
+                            " *\n",
+                            " * @param\n",
+                            " *   誤りのあるタグの続き\n",
+                            " * @x.note 文章\n",
+                            " *   デコレータのタグの続き\n",
+                            " * @see f 余り\n",
+                            " * @throws\n",
+                            " * @param m 後ろのタグ\n",
+                            " */\n",
+                            "fn f(m: string);\n",
+                        ),
+                    )],
+                    &[],
+                )
+                .program;
+                assert_eq!(
+                    described(&got, "", "f"),
+                    Some(&Doc {
+                        params: vec![doc_param("m", "後ろのタグ")],
+                        ..prose("本文", "本文")
+                    })
+                );
+            },
+        );
+        t.case(
+            "除いた後も、頭に空白の残る行と、`*` を二つ書いた行は、タグの行でない。`@param` の名前は、引数になくても、書いたまま",
+            || {
+                let got = ir(concat!(
+                    "/**\n",
+                    " * 本文\n",
+                    " ** 星二つ\n",
+                    " *   @param m 字下げは、本文\n",
+                    " * @param nope 入力\n",
+                    " *   @see f 字下げは、続き\n",
+                    " */\n",
+                    "fn f(m: string);\n",
+                    "/** @param x 引数のない宣言 */\n",
+                    "model M { }\n",
+                ));
+                assert_eq!(
+                    described(&got, "", "f"),
+                    Some(&Doc {
+                        params: vec![doc_param("nope", "入力\n  @see f 字下げは、続き")],
+                        ..prose("本文\n* 星二つ\n  @param m 字下げは、本文", "本文\n* 星二つ\n  @param m 字下げは、本文")
+                    })
+                );
+                assert_eq!(
+                    described(&got, "", "M"),
+                    Some(&Doc { params: vec![doc_param("x", "引数のない宣言")], ..prose("", "") })
+                );
+            },
+        );
+        t.case(
+            "同じ名前の宣言は、先頭に書いたものを指す。頭に誤りのある宣言の名前と、名前空間でも宣言でもある所を通る名前は、代わり",
+            || {
+                let got = analyzed(
+                    &[(
+                        PATH,
+                        concat!(
+                            "model X { }\n",
+                            "exception X;\n",
+                            "exception Bad Bad;\n",
+                            "namespace a { model b { } }\n",
+                            "namespace a { namespace b { model c { } } }\n",
+                            "/**\n",
+                            " * @throws X\n",
+                            " * @throws Bad\n",
+                            " * @see X\n",
+                            " * @see a.b.c\n",
+                            " */\n",
+                            "fn f();\n",
+                        ),
+                    )],
+                    &[],
+                )
+                .program;
+                let doc = described(&got, "", "f").expect("want the description of f");
+                assert_eq!(doc.throws, [doc_throws(MISSING_EXCEPTION, ""), doc_throws(MISSING_EXCEPTION, "")]);
+                assert_eq!(doc.see, ["X", MISSING_DECL]);
+            },
+        );
+        t.case(
+            "名前空間のコメントのタグの名前は、ブロックを書いた所から探す。ファイルは、渡した順",
+            || {
+                let outer = "namespace b {\n  model X { }\n  /**\n   * @see X\n   * @see Y\n   */\n  namespace c { model Y { } }\n}\n";
+                let got = analyzed(&[(PATH, outer), ("spec/b.hozo", "/** 後 */\nnamespace n { }\n"), ("spec/c.hozo", "/** 先 */\nnamespace n { }\n")], &[]).program;
+                let found = |name: &str| {
+                    got.namespaces.iter().find(|space| space.name == name).and_then(|space| space.description.clone())
+                };
+                assert_eq!(found("b.c").map(|doc| doc.see), Some(vec!["b.X".to_string(), MISSING_DECL.to_string()]));
+                assert_eq!(found("n").map(|doc| doc.summary), Some("後".to_string()));
+            },
+        );
+        t.case(
+            "どの種類の宣言も、model のフィールド、union のアームと、名前だけのメンバー、classify のケースも、前のコメントを持つ。開いた union のメンバーは、この union に書いたメンバーのコメント",
+            || {
+                let got = clean_ir(concat!(
+                    "namespace a {\n",
+                    "  /** scalar */ scalar S extends string;\n",
+                    "  /** model */ model M { /** フィールド */ f: string; g: string; }\n",
+                    "  /** union */ union U { /** アーム */ A: M; B: S; }\n",
+                    "  /** 状態 */ state rows: list<M>;\n",
+                    "  /** 例外 */ exception E;\n",
+                    "  exception F;\n",
+                    "  /** 効果 */ effect fn e(m: M): effects rows.post;\n",
+                    "  /** 名前だけ */ union N { /** メンバー */ E; F; }\n",
+                    "  /** 開く */ union O { /** 開いた */ N; }\n",
+                    "  /** 読み取り */ read fn r(): M[] reads rows;\n",
+                    "  /** 分類 */ classify C of M { /** ケース */ X; Y; }\n",
+                    "  /** デコレータ */ decorator fn d();\n",
+                    "  /** 付け先 */ decorator k for model;\n",
+                    "  /** 別名 */ decorator al = d();\n",
+                    "  /** op */ fn o();\n",
+                    "  /** ambient */ ambient now: string;\n",
+                    "}\n",
+                ));
+                let found: Vec<(&str, Option<&str>)> =
+                    descriptions(&got, "a").into_iter().map(|(name, doc)| (name, summary(doc))).collect();
+                assert_eq!(
+                    found,
+                    [
+                        ("a.S", Some("scalar")),
+                        ("a.M", Some("model")),
+                        ("a.U", Some("union")),
+                        ("a.rows", Some("状態")),
+                        ("a.E", Some("例外")),
+                        ("a.F", None),
+                        ("a.e", Some("効果")),
+                        ("a.N", Some("名前だけ")),
+                        ("a.O", Some("開く")),
+                        ("a.r", Some("読み取り")),
+                        ("a.C", Some("分類")),
+                        ("a.d", Some("デコレータ")),
+                        ("a.k", Some("付け先")),
+                        ("a.al", Some("別名")),
+                        ("a.o", Some("op")),
+                        ("a.now", Some("ambient")),
+                    ]
+                );
+                let fields: Vec<Option<&str>> =
+                    models(&got, "a")[0].fields.iter().map(|field| summary(field.description.as_ref())).collect();
+                assert_eq!(fields, [Some("フィールド"), None]);
+                let arms: Vec<Option<&str>> =
+                    union_named(&got, "a.U").arms.iter().map(|arm| summary(arm.description.as_ref())).collect();
+                assert_eq!(arms, [Some("アーム"), None]);
+                let members = |name| -> Vec<Option<&str>> {
+                    union_named(&got, name).members.iter().map(|member| summary(member.description.as_ref())).collect()
+                };
+                assert_eq!(members("a.N"), [Some("メンバー"), None]);
+                assert_eq!(members("a.O"), [Some("開いた"), Some("開いた")]);
+                let cases: Vec<Option<&str>> = classify_named(&got, "a.C")
+                    .cases
+                    .iter()
+                    .map(|case| summary(case.description.as_ref()))
+                    .collect();
+                assert_eq!(cases, [Some("ケース"), None]);
+            },
+        );
+        t.case(
+            "名前空間は、コメントを付けたブロックのうち、仕様のファイル、語彙のファイルの順で、最初のもの。グローバルと、コメントを付けない名前空間は、持たない",
+            || {
+                let got = analyzed(
+                    &[(
+                        PATH,
+                        "namespace a { }\n/** 二つ目 */\nnamespace a { }\n/** 三つ目 */\nnamespace a { }\n/** 外 */\nnamespace b { /** 内 */ namespace c { } namespace e { } }\n",
+                    )],
+                    &[(HTTP, "/** 語彙 */\nnamespace a { }\n/** 語彙だけ */\nnamespace v { }\n")],
+                );
+                let found: Vec<(&str, Option<&str>)> = got
+                    .program
+                    .namespaces
+                    .iter()
+                    .map(|space| (space.name.as_str(), summary(space.description.as_ref())))
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        ("", None),
+                        ("a", Some("二つ目")),
+                        ("b", Some("外")),
+                        ("b.c", Some("内")),
+                        ("b.e", None),
+                        ("v", Some("語彙だけ")),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "元から写したフィールドは、元のフィールドのコメント。コメントを付けた `override` は、替える",
+            || {
+                let got = clean_ir(concat!(
+                    "decorator fn tag();\n",
+                    "model B { /** 元 a */ a: string; /** 元 b */ b: string; c: string; }\n",
+                    "model D extends B {\n",
+                    "  /** 替えた */ @tag() override a;\n",
+                    "  @tag() override b;\n",
+                    "  /** 足した */ d: string;\n",
+                    "}\n",
+                ));
+                let fields: Vec<(&str, Option<&str>)> = models(&got, "")[1]
+                    .fields
+                    .iter()
+                    .map(|field| (field.name.as_str(), summary(field.description.as_ref())))
+                    .collect();
+                assert_eq!(
+                    fields,
+                    [("a", Some("替えた")), ("b", Some("元 b")), ("c", None), ("d", Some("足した"))]
+                );
             },
         );
     }

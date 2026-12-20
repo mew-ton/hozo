@@ -45,6 +45,8 @@ pub(crate) struct Heading {
     pub(crate) outer: String,
     /// ブロックに書いた名前の字句。
     pub(crate) label: Token,
+    /// ブロックの前の説明コメント。
+    pub(crate) doc: Option<Token>,
 }
 
 fn is(token: &Token, text: &str) -> bool {
@@ -128,6 +130,10 @@ impl Scoper<'_> {
     /// 頭に違反があれば中身は読まず、判定単位はスキップ先と `{` 位置の後ろ側までとする。
     fn namespace(&mut self, from: usize, outer: &str) -> usize {
         let word = skip_modifiers(self.tokens, from);
+        let doc = self.tokens[from..word]
+            .iter()
+            .find(|token| lexeme(&token.text) == Lexeme::DocComment)
+            .cloned();
         for token in &self.tokens[from..word] {
             if lexeme(&token.text) == Lexeme::DocComment {
                 self.violated(Unit::Comment {
@@ -162,6 +168,7 @@ impl Scoper<'_> {
             name: full.clone(),
             outer: outer.to_string(),
             label,
+            doc,
         });
         let close = self.level(open + 1, &full, slot);
         if close == self.tokens.len() {

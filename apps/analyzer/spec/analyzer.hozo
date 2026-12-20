@@ -379,7 +379,7 @@ namespace hozo.analyzer {
      * - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、`bind` のほかの宣言。並びは、op `trees` と
      *   同じ順を、仕様のファイル、語彙のファイルの順（どちらも、渡した順）に続けたもの。union のアームに、その場で書いた model は、
      *   その union のすぐ後ろに、アームの順に入る。
-     * - 名前空間の `description` は、持たない。`binds` は、`Requirement.ANALYZER_REQ60`。`projects`、`vocabularyOwners` は、空。
+     * - 名前空間の `description` は、`Requirement.ANALYZER_REQ61`。`binds` は、`Requirement.ANALYZER_REQ60`。`projects`、`vocabularyOwners` は、空。
      */
     ANALYZER_REQ27;
 
@@ -393,7 +393,8 @@ namespace hozo.analyzer {
      * | `exported` | `export` を書いたか |
      * | `ambient` | `ambient scalar` なら、真。ほかは、持たない |
      * | `base` | `extends` の先の型の式（下の表）。`extends` を書かなければ、持たない |
-     * | `description`、`project` | 持たない |
+     * | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
+     * | `project` | 持たない |
      * | `decorators` | 空 |
      *
      * 型の式は、`language.ir.Type` に、次のとおりに写す。
@@ -444,11 +445,12 @@ namespace hozo.analyzer {
      * | `fields` | フィールドの並び（下）。インデックスを書いた model は、空 |
      * | `index` | インデックスを書いた model だけが持つ。`name` は、キーの名前。`key` と `value` は、キーと値の型の式（`Requirement.ANALYZER_REQ28` の表）。`span` は、`[` から、終わりの `;` まで |
      * | `extends` | `extends` を書いた model だけが持つ。`base` は、元の model の `name`（同じ名前の model が、いくつもあれば、元は、先頭に書いたもの）。元が、model を一つ指さない名前（`Requirement.ANALYZER_REQ28` の表の、代わりに写す名前）なら、代わり `$missing:model`（`language.IRSpec.Missing`）。`removed` と `overridden` は、下 |
-     * | `description`、`project`、`synthesizedFrom` | 持たない |
+     * | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
+     * | `project`、`synthesizedFrom` | 持たない |
      * | `decorators` | 空 |
      *
      * フィールド（`language.ir.Field`）の `name` は、フィールドの名前。`type` は、型の式（`Requirement.ANALYZER_REQ28` の表）。`span` は、
-     * 最初のデコレータか、名前（`override` なら `override`）から、終わりの `;` まで。`description` は、持たず、`decorators` は、空。
+     * 最初のデコレータか、名前（`override` なら `override`）から、終わりの `;` まで。`description` は、説明のコメント（`Requirement.ANALYZER_REQ61`）。`decorators` は、空。
      *
      * フィールドの並びは、次のとおりに作る。
      *
@@ -458,8 +460,8 @@ namespace hozo.analyzer {
      * - ほかの model は、元の model の `fields` を写し、本体の `override` を、書いた順に当て、その後ろに、本体に書いたフィールドを、
      *   書いた順に足す。
      *   - `override f: never` は、`f` を、並びから除く。`f` は、`extends.removed` に入る。
-     *   - ほかの `override f` は、`f` の `span` を、その `override` のものに替え、型を書いていれば、`type` も替える。`f` は、
-     *     `extends.overridden` に入る。
+     *   - ほかの `override f` は、`f` の `span` を、その `override` のものに替え、型を書いていれば、`type` も、説明のコメントを
+     *     付けていれば、`description` も替える。`f` は、`extends.overridden` に入る。
      *   - 並びにない名前の `override` と、同じ名前への二度目からの `override` は、当てない。`removed` にも `overridden` にも
      *     入らない。
      *   - 元の model の `fields` にある名前のフィールド（`Requirement.ANALYZER_REQ33`）は、足さない。
@@ -518,10 +520,12 @@ namespace hozo.analyzer {
      * | `variant` | `arms` |
      * | `arms` | 型を持つメンバーを、書いた順に。名前だけのメンバー（`Requirement.ANALYZER_REQ35`）は、入らない。同じ名前のアームは、どちらも入る |
      * | `members` | 空 |
-     * | `description`、`project` | 持たない |
+     * | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
+     * | `project` | 持たない |
      * | `decorators` | 空 |
      *
-     * アーム（`language.ir.UnionArm`）の `name` は、アームの名前。`span` は、名前から、終わりの `;` まで。`description` は、持たない。
+     * アーム（`language.ir.UnionArm`）の `name` は、アームの名前。`span` は、名前から、終わりの `;` まで。`description` は、説明のコメント
+     * （`Requirement.ANALYZER_REQ61`）。
      * `type` は、型の式（`Requirement.ANALYZER_REQ28` の表）。その場で書いた model のアームは、その model を指す `RefType`。
      *
      * アームに、その場で書いた model は、IR の `language.ir.Model` 一つになる。
@@ -652,7 +656,8 @@ namespace hozo.analyzer {
      * | `type` | 状態の型の式（`Requirement.ANALYZER_REQ28` の表） |
      * | `shape`、`element` | `type` から決まる（形の表） |
      * | `project` | 持たない |
-     * | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
+     * | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
+     * | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
      *
      * 形の表:
      *
@@ -675,7 +680,8 @@ namespace hozo.analyzer {
      * | `shape` | 形（`language.ir.Exception.shape`）を書かなければ、持たない。形の型の式が、名前だけ（リテラル、`[]`、`?`、形、`on` の付かない名前）で、model を指せば、その model の `name`。同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。ほかは、参照でない型の式も、代わり `$missing:model`（`language.IRSpec.Missing`） |
      * | `body` | 持たない（本体の IR は、未決: #734） |
      * | `project` | 持たない |
-     * | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
+     * | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
+     * | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
      *
      * 引数の表（`language.ir.OpParam`）:
      *
@@ -712,7 +718,8 @@ namespace hozo.analyzer {
      * | `decidedBy` | 判定の表 |
      * | `absent` | `as none` を書いた、最初のケースの名前。なければ、持たない |
      * | `project` | 持たない |
-     * | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
+     * | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
+     * | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
      *
      * 対象の表。上の行が、先:
      *
@@ -735,7 +742,8 @@ namespace hozo.analyzer {
      * | `as` | `X as T`、`X as else`、`X as none` を、書いた順に（絞り込みの表）。`any exception as …` は、入らない |
      * | `exceptions` | `subject` が `ExceptionSubject` の分類のケースだけが持つ。`any exception as A \| B` に書いた名前ごとに、書いた順に: 例外を指せば、その例外の `name`。名前だけの union（`Requirement.ANALYZER_REQ25`）を指せば、その union の IR の `members`（`Requirement.ANALYZER_REQ55`）の `target` を、並びの順に。そのうち、例外の `name` でないもの（効果の `name` と、代わり `$missing:member`）は、代わり `$missing:exception` にする。ほかは、代わり `$missing:exception` |
      * | `rest` | `subject` が `ExceptionSubject` の分類のケースだけが持つ。`any exception as else` を書いたか |
-     * | `description`、`decorators` | 持たない、空（未決: #734） |
+     * | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
+     * | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
      *
      * 絞り込みの表（`language.ir.CaseTyping`）。`S` は、`subject` が `StatesSubject` なら、`state` の state の、対象の表の型。
      * ほかは、対象の表の、対象の型:
@@ -925,7 +933,8 @@ namespace hozo.analyzer {
      * | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`ambient` のうち、最初に書いた字句から、終わりの `;` まで。説明のコメントは、入らない |
      * | `type` | 型の式（`Requirement.ANALYZER_REQ28` の表） |
      * | `project` | 持たない |
-     * | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
+     * | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
+     * | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
      */
     ANALYZER_REQ52;
 
@@ -942,7 +951,8 @@ namespace hozo.analyzer {
      * | `state` | `reads` の先が、state を指せば、その state の `name`。同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。ほかは、代わり `$missing:state`。`implicit` を書いた read は、持たない |
      * | `carried` | `calls` が、空（デコレータの適用の IR は、未決: #734） |
      * | `project` | 持たない |
-     * | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
+     * | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
+     * | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
      */
     ANALYZER_REQ53;
 
@@ -970,7 +980,8 @@ namespace hozo.analyzer {
      * | `variant` | `set` |
      * | `arms` | 空 |
      * | `members` | 書いたメンバーごとに、書いた順に、下の表のものを並べる |
-     * | `description`、`project` | 持たない |
+     * | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
+     * | `project` | 持たない |
      * | `decorators` | 空 |
      *
      * | メンバーが指す宣言 | 並べるもの（`language.ir.UnionMember`） |
@@ -979,7 +990,8 @@ namespace hozo.analyzer {
      * | 名前だけの union | その union に書いたメンバーを、書いた順に、この表で並べたもの |
      * | ほか | 一つ。`target` は、代わり `$missing:member`（`language.IRSpec.Missing`） |
      *
-     * - 並べたメンバーの `span` は、どれも、この union に書いたメンバーの、名前から、終わりの `;` まで。`description` は、持たない。
+     * - 並べたメンバーの `span` は、どれも、この union に書いたメンバーの、名前から、終わりの `;` まで。`description` は、
+     *   この union に書いたメンバーの、説明のコメント（`Requirement.ANALYZER_REQ61`）。
      * - 一つの union の `members` を並べる間、同じ union は、一度だけ辿る。その union 自身と、すでに辿った union を指す
      *   メンバーは、何も並べない。
      * - 「ほか」は、指す宣言が一つに決まらない名前、名前空間を指す名前、宣言の先を辿る名前、例外でも、効果でも、名前だけの
@@ -1004,7 +1016,8 @@ namespace hozo.analyzer {
      * | `row` | 持たない（行の遷移の IR は、未決: #736） |
      * | `carried` | `calls` が、空（デコレータの適用の IR は、未決: #734） |
      * | `project` | 持たない |
-     * | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
+     * | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
+     * | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
      *
      * 宛先の表。上の行が、先:
      *
@@ -1069,7 +1082,8 @@ namespace hozo.analyzer {
      * | `body` | 持たない（配線の IR は、未決: #736） |
      * | `signature` | `exceptions`、`effects`、`relations`、`successEffects`、`reads` が、空で、`pure` が、偽（計算は、未決: #736） |
      * | `project` | 持たない |
-     * | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
+     * | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
+     * | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
      *
      * 読むものの表:
      *
@@ -1128,7 +1142,8 @@ namespace hozo.analyzer {
      * | `body` | 持たない（配線の IR は、未決: #736） |
      * | `alias` | 名前付きデコレータだけが、持つ。`target` は、`=` の後ろの名前が、デコレータを指せば、その `name`。ほかは、代わり `$missing:decorator`。`args` は、空（デコレータの適用の IR は、未決: #734） |
      * | `project` | 持たない |
-     * | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
+     * | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
+     * | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
      *
      * 引数の表:
      *
@@ -1188,6 +1203,43 @@ namespace hozo.analyzer {
      * - 頭に誤りのある `bind`（`Requirement.ANALYZER_REQ8`）は、入らない。
      */
     ANALYZER_REQ60;
+
+    /**
+     * 説明のコメントは、IR の `language.ir.Doc` 一つになり、そのコメントを付けた要素の `description` に入る。コメントを
+     * 付けない要素は、`description` を持たない。
+     *
+     * | `description` を持つ要素 | 入るコメント |
+     * |---|---|
+     * | 名前空間（`language.ir.Namespace`） | その名前空間のブロックの前のコメント。コメントを付けたブロックが、いくつもあれば、仕様のファイル、語彙のファイルの順（どちらも、渡した順）で、最初に書いたもの。グローバルは、持たない。タグの名前は、ブロックを書いた所（外側の名前空間）から探す |
+     * | 宣言（`language.ir.Decl` のアーム） | 宣言の前のコメント |
+     * | model のフィールド、union のアームと、名前だけのメンバー、classify のケース | その要素の前のコメント |
+     *
+     * コメントは、行に分けて読む。最初の行は、始まりの印の後ろから、最後の行は、終わりの印の前まで。行ごとに、頭の空白、
+     * `*` 一つ、空白一つを、この順に除き、終わりの空白も除く。
+     *
+     * - タグの行は、除いた後の行が、`@param`、`@throws`、`@see` か、デコレータのタグ（`@` に、`.` を含む名前を続けた語）の語で
+     *   始まる行。除いた後も、頭に空白の残る行（`*` の後ろに、空白を二つ以上書いた行）は、タグの行でない。
+     * - タグの行の後ろに続く、タグでない行は、そのタグの続き。最初のタグの行より前の行が、本文。
+     *
+     * | 項目 | 中身 |
+     * |---|---|
+     * | `body` | 本文の行を、改行でつないだもの。頭と終わりの、空の行は、除く |
+     * | `summary` | `body` の、最初の空の行より前 |
+     * | `params` | `@param` のタグごとに、書いた順に。`name` は、タグの後ろの語。`text` は、その後ろの文章 |
+     * | `throws` | `@throws` のタグごとに、書いた順に。`exception` は、タグの後ろの名前が、例外を指せば、その例外の `name`。ほかは、代わり `$missing:exception`（`language.IRSpec.Missing`）。`text` は、その後ろの文章 |
+     * | `see` | `@see` のタグごとに、書いた順に。タグの後ろの名前が、宣言を指せば、その宣言の `name`。ほかは、代わり `$missing:decl` |
+     *
+     * - 文章は、タグの行の残りと、続きの行を、改行でつなぎ、頭と終わりの、空白と空の行を除いたもの。
+     * - 誤りのあるタグ（`Requirement.ANALYZER_REQ1`）と、デコレータのタグは、続きの行ごと、`Doc` に入らない（デコレータの
+     *   適用の IR は、未決: #734）。
+     * - 名前の探し方は、`Requirement.ANALYZER_REQ21` の決まり。同じ名前の宣言が、いくつもあれば、指すのは、先頭に書いたもの。
+     *   次の名前は、宣言を指さない: 宣言のない名前、頭に誤りのある宣言（`Requirement.ANALYZER_REQ8`）の名前、名前空間を指す
+     *   名前、宣言の先を辿る名前（`M.field`）、名前空間でも宣言でもある所を通る名前（`Requirement.ANALYZER_REQ22`）。
+     * - `@param` の名前が、その宣言の引数にあるかは、見ない。代わりになった `@throws` と `@see` の名前の診断と合わせて、
+     *   未決: #734。
+     * - 元から写したフィールド（`Requirement.ANALYZER_REQ30`）の `description` は、元のフィールドのもの。
+     */
+    ANALYZER_REQ61;
   }
 
   // ---- 外に見せる値 ----
@@ -1679,7 +1731,8 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ56,
     Requirement.ANALYZER_REQ58,
     Requirement.ANALYZER_REQ59,
-    Requirement.ANALYZER_REQ60
+    Requirement.ANALYZER_REQ60,
+    Requirement.ANALYZER_REQ61
   )
   fn built(names: Names): language.ir.Program;
 
@@ -1935,7 +1988,8 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ56,
     Requirement.ANALYZER_REQ58,
     Requirement.ANALYZER_REQ59,
-    Requirement.ANALYZER_REQ60
+    Requirement.ANALYZER_REQ60,
+    Requirement.ANALYZER_REQ61
   )
   export fn analyze(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): Analysis {
     val spec = readFiles(files);

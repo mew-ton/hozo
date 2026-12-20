@@ -868,7 +868,7 @@ impl VocabularyOwner {
 pub struct Namespace {
     /// FQN（"server.admin"）。グローバルは ""
     pub name: String,
-    /// namespace ブロックの直前の DocComment。複数あれば最初のもの
+    /// namespace ブロックの直前の DocComment。DocComment を付けたブロックが複数あれば、そのうち最初のもの
     pub description: Option<Doc>,
     /// 宣言の列（出現順）
     pub decls: Vec<Decl>,
@@ -1221,11 +1221,11 @@ pub struct Doc {
     pub summary: String,
     /// 全文（Markdown。summary を含む。タグの行は含まない）
     pub body: String,
-    /// タグ `@param` の並び。name は解決済み（op の引数名）
+    /// タグ `@param` の並び。name は、タグに書いた名前
     pub params: Vec<DocParam>,
-    /// タグ `@throws` の並び。exception は FQN
+    /// タグ `@throws` の並び。exception は FQN。例外を指さない名前は、代わり `$missing:exception`（plugins/language/spec/ir-spec.hozo「代わり」）
     pub throws: Vec<DocThrows>,
-    /// タグ `@see` の FQN
+    /// タグ `@see` の FQN。宣言を指さない名前は、代わり `$missing:decl`（plugins/language/spec/ir-spec.hozo「代わり」）
     pub see: Vec<String>,
 }
 
@@ -2100,7 +2100,7 @@ pub struct ModelExtends {
     pub base: String,
     /// `override f: never;` でなくしたフィールドの名前（書かれた順）
     pub removed: Vec<String>,
-    /// `override` で型を変えたか、デコレータを足したフィールドの名前（書かれた順）。これらのフィールドの説明は、`override` に書いたもの（なければなし）
+    /// `override` で型を変えたか、デコレータを足したフィールドの名前（書かれた順）。これらのフィールドの説明は、`override` に書いていれば、それ。なければ、元のフィールドの説明
     pub overridden: Vec<String>,
 }
 

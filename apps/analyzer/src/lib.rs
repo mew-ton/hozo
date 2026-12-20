@@ -27,6 +27,7 @@ mod built;
 mod classifies;
 mod cursor;
 mod decorators;
+mod docs;
 mod effects;
 mod exceptions;
 mod finite;

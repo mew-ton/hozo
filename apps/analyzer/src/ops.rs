@@ -8,6 +8,7 @@ use hozo_ir::generated::{
 
 use crate::ambient::hozo::analyzer::{Clause, OpDecl, Tree, TypeOrKeyword};
 use crate::built::{fqn, lowered, op_param, span, target, written, MISSING_TYPE};
+use crate::docs::described;
 use crate::effects::operated;
 use crate::generated::Token;
 use crate::headed::Sort;
@@ -156,7 +157,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
         }
         let op = Op {
             name: fqn(written.namespace, &decl.name.text),
-            description: None,
+            description: described(names, written.namespace, &decl.modifiers),
             decorators: Vec::new(),
             span: span(written.file, written.start, &decl.range.end),
             project: None,

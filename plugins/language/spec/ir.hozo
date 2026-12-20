@@ -159,7 +159,7 @@ namespace language.ir {
   export model Namespace {
     /** FQN（"server.admin"）。グローバルは "" */
     name: string;
-    /** namespace ブロックの直前の DocComment。複数あれば最初のもの */
+    /** namespace ブロックの直前の DocComment。DocComment を付けたブロックが複数あれば、そのうち最初のもの */
     description: Doc?;
     /** 宣言の列（出現順） */
     decls: Decl[];
@@ -213,11 +213,11 @@ namespace language.ir {
     summary: string;
     /** 全文（Markdown。summary を含む。タグの行は含まない） */
     body: string;
-    /** タグ `@param` の並び。name は解決済み（op の引数名） */
+    /** タグ `@param` の並び。name は、タグに書いた名前 */
     params: DocParam[];
-    /** タグ `@throws` の並び。exception は FQN */
+    /** タグ `@throws` の並び。exception は FQN。例外を指さない名前は、代わり `$missing:exception`（plugins/language/spec/ir-spec.hozo「代わり」） */
     throws: DocThrows[];
-    /** タグ `@see` の FQN */
+    /** タグ `@see` の FQN。宣言を指さない名前は、代わり `$missing:decl`（plugins/language/spec/ir-spec.hozo「代わり」） */
     see: string[];
   }
   /** Doc の @param 一つ（plugins/language/spec/ir-spec.hozo「Doc」の params） */
@@ -306,7 +306,7 @@ namespace language.ir {
     base: string;
     /** `override f: never;` でなくしたフィールドの名前（書かれた順） */
     removed: string[];
-    /** `override` で型を変えたか、デコレータを足したフィールドの名前（書かれた順）。これらのフィールドの説明は、`override` に書いたもの（なければなし） */
+    /** `override` で型を変えたか、デコレータを足したフィールドの名前（書かれた順）。これらのフィールドの説明は、`override` に書いていれば、それ。なければ、元のフィールドの説明 */
     overridden: string[];
   }
   /** model のフィールド（plugins/language/spec/ir-spec.hozo「model / scalar / union」の Field） */

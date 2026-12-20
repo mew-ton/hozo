@@ -15,6 +15,7 @@ use crate::built::{
     first_token, fqn, lowered, missing, ordered, span, state, state_of, target, written, Written,
     MISSING_STATE, MISSING_TYPE,
 };
+use crate::docs::described;
 use crate::generated::{ParseError, Rule, Token, ValidCaseTypesCalls};
 use crate::headed::{Entry, Sort};
 use crate::message::error;
@@ -375,7 +376,7 @@ impl<'a> Subjects<'a> {
                 });
                 ClassifyCase {
                     name: case.name.text.clone(),
-                    description: None,
+                    description: described(self.names, written.namespace, &case.modifiers),
                     decorators: Vec::new(),
                     as_: typings.into_iter().map(|typed| typed.typing).collect(),
                     exceptions,
@@ -386,7 +387,7 @@ impl<'a> Subjects<'a> {
             .collect();
         Classify {
             name: fqn(written.namespace, &decl.name.text),
-            description: None,
+            description: described(self.names, written.namespace, &decl.modifiers),
             decorators: Vec::new(),
             span: span(written.file, written.start, &decl.range.end),
             project: None,
