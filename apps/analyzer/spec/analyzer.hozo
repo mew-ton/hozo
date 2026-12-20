@@ -1530,7 +1530,8 @@ namespace hozo.analyzer {
      *
      * - 名前の探し方と、名前空間の名前は、`Requirement.ANALYZER_REQ21`。同じ名前の宣言が、いくつもあるときと、頭に誤りのある
      *   宣言を指すときの、名前の指す宣言は、`Requirement.ANALYZER_REQ58` と同じ。
-     * - 本体の中の名前の診断は、`Requirement.ANALYZER_REQ81`。
+     * - 本体の中の名前の診断は、`val` の型の式の名前が、`Requirement.ANALYZER_REQ21`。ほかは、
+     *   `Requirement.ANALYZER_REQ81`。
      */
     ANALYZER_REQ64;
 
@@ -2628,7 +2629,7 @@ namespace hozo.analyzer {
   ambient scalar Names;
 
   /**
-   * 仕様のファイルと、語彙のファイルを読んだものから、名前の段の材料を作る。配線の本体の中の名前は、読まない。
+   * 仕様のファイルと、語彙のファイルを読んだものから、名前の段の材料を作る。
    *
    * @param spec 仕様のファイルを読んだもの
    * @param vocabulary 語彙のファイルを読んだもの
