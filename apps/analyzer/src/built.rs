@@ -21,7 +21,7 @@ use crate::decorators;
 use crate::docs::{described, doc_of};
 use crate::effects::{self, MISSING_CLASSIFY};
 use crate::exceptions;
-use crate::generated::{BuiltCalls, ParseError, Rule, Token};
+use crate::generated::{BuiltCalls, ParseError, Rule, Token, ValidPlacedValuesCalls};
 use crate::headed::{Entry, Sort};
 use crate::lexeme::elements;
 use crate::literal::unquoted;
@@ -436,7 +436,8 @@ pub(crate) fn scalar_bases(names: &Names) -> HashMap<String, Option<Type>> {
 }
 
 /// ANALYZER_REQ27
-pub(crate) fn built(calls: &dyn BuiltCalls, names: &Names) -> Result<Program, Error> {
+/// 本体と `signature` を入れる前の、IR の宣言（書いた順）。
+fn declared(names: &Names) -> Vec<(usize, &str, Decl)> {
     let mut decls: Vec<(usize, &str, Decl)> = scalars(names)
         .iter()
         .map(|written| {
@@ -464,8 +465,28 @@ pub(crate) fn built(calls: &dyn BuiltCalls, names: &Names) -> Result<Program, Er
     decls.extend(unions::built(names));
     decls.sort_by_key(|(order, ..)| *order);
     carried::carry(&mut decls);
+    decls
+}
+
+/// 配線の本体の、引数と `return` の、型の誤り（ANALYZER_REQ74）。
+pub(crate) fn valid_placed_values(
+    calls: &dyn ValidPlacedValuesCalls,
+    names: &Names,
+) -> Result<Vec<ParseError>, Error> {
+    let subset = |part: &Type, whole: &Type| calls.subset(names, part, whole);
+    bodies::wire(
+        &subset,
+        names,
+        &decorators::binds(names),
+        &mut declared(names),
+    )
+}
+
+pub(crate) fn built(calls: &dyn BuiltCalls, names: &Names) -> Result<Program, Error> {
+    let mut decls = declared(names);
     let binds = decorators::binds(names);
-    bodies::wire(calls, names, &binds, &mut decls)?;
+    let subset = |part: &Type, whole: &Type| calls.subset(names, part, whole);
+    bodies::wire(&subset, names, &binds, &mut decls)?;
     signed::sign(&mut decls);
     let mut spaces: Vec<Namespace> = namespaces(names)
         .into_iter()
