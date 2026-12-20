@@ -9,8 +9,7 @@ use hozo_ir::generated::{
 };
 
 use crate::ambient::hozo::analyzer::{
-    self as tree, ClassifyDecl, OpDecl, Tree, TypeExpr, TypeOrKeyword, TypePrefix, UnionDecl,
-    ValueTyping,
+    self as tree, ClassifyDecl, OpDecl, Tree, TypeExpr, TypeOrKeyword, TypePrefix, ValueTyping,
 };
 use crate::built::{
     first_token, fqn, lowered, missing, ordered, span, state, state_of, target, written, Written,
@@ -21,7 +20,7 @@ use crate::headed::{Entry, Sort};
 use crate::message::error;
 use crate::names::Names;
 use crate::resolve::{bare, Lookup, Place};
-use crate::unions::{arm_types, union_of};
+use crate::unions::{arm_types, member_targets};
 use hozo_runtime::Error;
 
 const MISSING_EXCEPTION: &str = "$missing:exception";
@@ -69,7 +68,8 @@ fn first_named<'a, D>(
 struct Subjects<'a> {
     names: &'a Names,
     ops: HashMap<String, Written<'a, OpDecl>>,
-    unions: HashMap<String, Written<'a, UnionDecl>>,
+    /// 名前だけの union の `name` から、メンバーの `target` と、例外を指すか。
+    members: HashMap<String, Vec<(String, bool)>>,
     /// state の `name` から、その `type` へ。
     states: HashMap<String, Type>,
     /// アームを持つ union の `name` から、アームの型へ。
@@ -94,7 +94,7 @@ impl<'a> Subjects<'a> {
         Subjects {
             names,
             ops: first_named(written(names, op_of), |decl| &decl.name),
-            unions: first_named(written(names, union_of), |decl| &decl.name),
+            members: member_targets(names),
             states,
             arms: arm_types(names),
         }
@@ -198,30 +198,22 @@ impl<'a> Subjects<'a> {
         )
     }
 
-    /// 名前が指す例外。名前だけの union は、メンバーを辿る。
-    fn thrown(
-        &self,
-        name: &Token,
-        namespace: &str,
-        seen: &mut HashSet<String>,
-    ) -> Option<Vec<String>> {
+    /// 名前が指す例外。名前だけの union は、IR のメンバーを、例外の並びに開く。
+    fn thrown(&self, name: &Token, namespace: &str) -> Option<Vec<String>> {
         let entry = target(self.names, name, namespace, Place::Unjudged)?;
         let pointed = fqn(&entry.namespace, &entry.name.text);
         match entry.sort? {
             Sort::Exception => Some(vec![pointed]),
             Sort::Names => {
-                let mut found = Vec::new();
-                if !seen.insert(pointed.clone()) {
-                    return Some(found);
-                }
-                let union = self.unions.get(&pointed)?;
-                for member in &union.decl.members {
-                    found.extend(
-                        self.thrown(&member.name, union.namespace, seen)
-                            .unwrap_or_default(),
-                    );
-                }
-                Some(found)
+                let members = self.members.get(&pointed)?;
+                let opened = members.iter().map(|(target, exception)| {
+                    if *exception {
+                        target.clone()
+                    } else {
+                        MISSING_EXCEPTION.to_string()
+                    }
+                });
+                Some(opened.collect())
             }
             _ => None,
         }
@@ -404,7 +396,7 @@ impl<'a> Subjects<'a> {
                         })
                         .flatten()
                         .flat_map(|name| {
-                            self.thrown(name, written.namespace, &mut HashSet::new())
+                            self.thrown(name, written.namespace)
                                 .unwrap_or_else(|| vec![MISSING_EXCEPTION.to_string()])
                         })
                         .collect()

@@ -1,11 +1,13 @@
-//! アームを持つ union の宣言の IR（ANALYZER_REQ34）と、メンバー・リテラルの型のアームの判定（ANALYZER_REQ35・ANALYZER_REQ36）。
+//! union の宣言の IR（ANALYZER_REQ34・ANALYZER_REQ55）と、メンバー・リテラルの型のアームの判定（ANALYZER_REQ35・ANALYZER_REQ36）。
 
 use std::collections::HashMap;
 
-use hozo_ir::generated::{Decl, Model, RefType, Type, Union, UnionArm, UnionVariant};
+use hozo_ir::generated::{Decl, Model, RefType, Type, Union, UnionArm, UnionMember, UnionVariant};
 
 use crate::ambient::hozo::analyzer::{ArmType, Tree, TypePrefix, UnionDecl};
-use crate::built::{firsts, fqn, literal, lowered, ordered, span, target, written, MISSING_TYPE};
+use crate::built::{
+    firsts, fqn, literal, lowered, ordered, span, target, written, Written, MISSING_TYPE,
+};
 use crate::generated::{ParseError, Rule, Token};
 use crate::headed::Sort;
 use crate::message::error;
@@ -34,15 +36,109 @@ pub(crate) fn heads(names: &Names) -> Vec<(usize, &str, &Token)> {
         .collect()
 }
 
+const MISSING_MEMBER: &str = "$missing:member";
+
+/// 名前だけの union の、メンバーの並び（ANALYZER_REQ55）。
+struct Sets<'a> {
+    names: &'a Names,
+    decls: Vec<Written<'a, UnionDecl>>,
+    /// 同じ名前の宣言は、先頭だけが、名前の指す先。
+    first: HashMap<String, usize>,
+}
+
+impl<'a> Sets<'a> {
+    fn new(names: &'a Names) -> Sets<'a> {
+        let decls = written(names, union_of);
+        let first = firsts(&decls, |decl| &decl.name);
+        Sets {
+            names,
+            decls,
+            first,
+        }
+    }
+
+    /// union `at` のメンバーが並べる `target` と、例外を指すか。辿った union は、`seen` に入る。
+    fn targets(&self, at: usize, seen: &mut Vec<usize>) -> Vec<Vec<(String, bool)>> {
+        seen.push(at);
+        let union = &self.decls[at];
+        let mut found = Vec::new();
+        for member in &union.decl.members {
+            let stand_in = vec![(MISSING_MEMBER.to_string(), false)];
+            let entry = target(self.names, &member.name, union.namespace, Place::Member);
+            let Some((entry, sort)) = entry.and_then(|entry| Some((entry, entry.sort?))) else {
+                found.push(stand_in);
+                continue;
+            };
+            let pointed = fqn(&entry.namespace, &entry.name.text);
+            found.push(match sort {
+                Sort::Exception => vec![(pointed, true)],
+                Sort::Effect => vec![(pointed, false)],
+                _ => match self.first.get(&pointed) {
+                    Some(to) if seen.contains(to) => Vec::new(),
+                    Some(to) => self.targets(*to, seen).into_iter().flatten().collect(),
+                    None => stand_in,
+                },
+            });
+        }
+        found
+    }
+
+    fn members(&self, at: usize) -> Vec<UnionMember> {
+        let union = &self.decls[at];
+        let targets = self.targets(at, &mut Vec::new());
+        let mut found = Vec::new();
+        for (member, targets) in union.decl.members.iter().zip(targets) {
+            for (target, _) in targets {
+                found.push(UnionMember {
+                    target,
+                    description: None,
+                    span: span(union.file, &member.name.range.start, &member.range.end),
+                });
+            }
+        }
+        found
+    }
+}
+
+/// 名前だけの union の `name` から、メンバーの `target` と、例外を指すか。同じ名前の union は、先頭だけ。
+pub(crate) fn member_targets(names: &Names) -> HashMap<String, Vec<(String, bool)>> {
+    let sets = Sets::new(names);
+    let mut found = HashMap::new();
+    for (at, written) in sets.decls.iter().enumerate() {
+        if armed(written.decl) {
+            continue;
+        }
+        let name = fqn(written.namespace, &written.decl.name.text);
+        if sets.first.get(&name) == Some(&at) {
+            let targets = sets.targets(at, &mut Vec::new());
+            found.insert(name, targets.into_iter().flatten().collect());
+        }
+    }
+    found
+}
+
 /// union の宣言と、アームにその場で書いた model の IR、宣言の並びの番号、名前空間。
 pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
     let mut found = Vec::new();
-    for written in written(names, union_of) {
+    let sets = Sets::new(names);
+    for (at, written) in written(names, union_of).into_iter().enumerate() {
         let decl = written.decl;
+        let name = fqn(written.namespace, &decl.name.text);
         if !armed(decl) {
+            let union = Union {
+                name,
+                description: None,
+                decorators: Vec::new(),
+                span: span(written.file, written.start, &decl.range.end),
+                project: None,
+                exported: decl.modifiers.exported.is_some(),
+                variant: UnionVariant::Set,
+                arms: Vec::new(),
+                members: sets.members(at),
+            };
+            found.push((written.order, written.namespace, Decl::Union(union)));
             continue;
         }
-        let name = fqn(written.namespace, &decl.name.text);
         let mut arms = Vec::new();
         let mut inline = Vec::new();
         for member in &decl.members {
@@ -104,6 +200,9 @@ pub(crate) fn arm_types(names: &Names) -> HashMap<String, Vec<Type>> {
     let mut found = HashMap::new();
     for (_, _, decl) in built(names) {
         if let Decl::Union(union) = decl {
+            if union.variant != UnionVariant::Arms {
+                continue;
+            }
             let arms = union.arms.into_iter().map(|arm| arm.type_).collect();
             found.entry(union.name).or_insert(arms);
         }
