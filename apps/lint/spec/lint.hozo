@@ -123,7 +123,6 @@ namespace hozo.lint {
     // 段 `stated`
     STATE_REQ3;
     STATE_REQ1;
-    STATE_REQ4;
     STATE_REQ7;
     STATE_REQ8;
     BIND_REQ1;
@@ -309,9 +308,6 @@ namespace hozo.lint {
   /** 効果の宛先の操作のうち、状態の形にないものを探す */
   fn validTargetOperation(program: language.ir.Program, unit: language.ir.Effect): list<LintError on Rule.STATE_REQ1>;
 
-  /** 遷移のうち、前と後のケースが、宛先の分類のケースを、重ねずに並べたものでないものを探す */
-  fn validTransitionCases(program: language.ir.Program, unit: language.ir.Effect): list<LintError on Rule.STATE_REQ4>;
-
   /** 行の遷移（`as` の節）のうち、書き込む状態か、効果の引数に、結びつかないものを探す */
   fn validRowBinding(program: language.ir.Program, unit: language.ir.Effect): list<LintError on Rule.STATE_REQ7>;
 
@@ -336,9 +332,9 @@ namespace hozo.lint {
   /** 段: 状態、効果、`bind` の宣言ごとに、状態の形と操作、行の遷移、効果の例外、`bind` が埋める位置を確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
   fn stated(program: language.ir.Program): list<LintError on
-    Rule.STATE_REQ3 | Rule.STATE_REQ1 | Rule.STATE_REQ4 | Rule.STATE_REQ7 | Rule.STATE_REQ8 | Rule.REL_REQ1 | Rule.BIND_REQ1
+    Rule.STATE_REQ3 | Rule.STATE_REQ1 | Rule.STATE_REQ7 | Rule.STATE_REQ8 | Rule.REL_REQ1 | Rule.BIND_REQ1
     | Rule.BIND_REQ2 | Rule.BIND_REQ5 | Rule.BIND_REQ6>
-    calls validElement, validTargetOperation, validTransitionCases, validRowBinding, validRowForm, validEffectThrowsOnce,
+    calls validElement, validTargetOperation, validRowBinding, validRowForm, validEffectThrowsOnce,
       validBindPosition, validBindOptional, validBindOverlap, validBindShape;
 
   // ---- 段 `signed`: op 一つの頭 ----
