@@ -7847,7 +7847,7 @@ impl Requirements for Analyzer {
             "分類の対象とケースの型の、核の型の名前に、診断はない",
             || {
                 assert_diagnostics(
-                    "classify K of unknown {\n  A: unknown as int;\n  B: unknown as float;\n}\n",
+                    "classify K of float? {\n  A: float? as float;\n  B: float? as none;\n}\n",
                     &[],
                 );
             },
@@ -8876,8 +8876,8 @@ impl Requirements for Analyzer {
         });
         t.case("classify の対象の、名前だけでない型の式と、ケースの `X as T` の `T` は、型の式", || {
             assert_diagnostics(
-                &kinds("  classify T1 of sl? { A; }\n  classify T2 of unknown { A: unknown as E; B: unknown as sl[]; D: unknown as S; }\n}\n"),
-                &[spans(REJECTED, 16, 18, 2), spans(REJECTED, 17, 42, 1), spans(REJECTED, 17, 59, 2)],
+                &kinds("  classify T1 of sl? { A; }\n  classify T2 of string { A: string as E; B: string as sl[]; D: string as S; }\n}\n"),
+                &[spans(REJECTED, 16, 18, 2), spans(REJECTED, 17, 40, 1), spans(REJECTED, 17, 56, 2)],
             );
         });
         t.case(
@@ -9612,9 +9612,12 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`ambient` でない scalar の `extends unknown` は、この診断にしない",
+            "`ambient` でない scalar の `extends unknown` は、この診断にせず、TYPE_REQ20",
             || {
-                assert_diagnostics("scalar U extends unknown;\n", &[]);
+                assert_diagnostics(
+                    "scalar U extends unknown;\n",
+                    &[spans("TYPE_REQ20", 1, 18, 7)],
+                );
             },
         );
         t.case(
@@ -17176,6 +17179,39 @@ impl Requirements for Analyzer {
                 let content = format!("namespace a {{\n{A}\n  fn twin(m: M): void {{ add(m); leafB(); }}\n  fn twin(m: M): void {{ leafB(); add(m); }}\n}}\n");
                 let pairs = [pair("a.X2/a.add=kept", "a.add=kept"), pair("a.X2/a.add=prevented", "a.add=kept")];
                 assert_eq!(states_of(&ir(&content), "a", "a.twin"), pairs);
+            },
+        );
+    }
+
+    fn analyzer_req77(&self, t: &mut Suite) {
+        t.case(
+            "`unknown` を書けない位置は TYPE_REQ20（位置は、型の式の最初の字句）: `ambient` でない scalar の元、型の式一つの classify の対象、union のアームの型。`?` と `nullable`、`single` の付いたものも。並びと、その場で書いた model の中と、ほかの位置は、診断にしない。`ambient` の scalar の元は TYPE_REQ9",
+            || {
+                assert_eq!(marked("namespace a {\n  model M { id: string; x: unknown; y: unknown?; }\n  scalar R1 extends unknown;\n  scalar R2 extends string;\n  ambient scalar R3 extends unknown;\n  classify C1 of unknown { A; B; }\n  classify C2 of unknown? { A; B; }\n  classify C3 of nullable<unknown> { A; B; }\n  classify C4 of single<unknown> { A; B; }\n  classify C5 of unknown[] { A; B; }\n  union U1 { T: string; O: unknown; P: unknown?; }\n  union U2 { T: string; O: unknown[]; P: { x: unknown; }; }\n  state s: nullable<unknown>;\n  exception E(x: unknown);\n  fn f(x: unknown): unknown;\n}\nnamespace b {\n  union V { T: string; O: unknown; }\n}\n"), marks(&[("TYPE_REQ9", "unknown"), ("TYPE_REQ20", "unknown"), ("TYPE_REQ20", "unknown"), ("TYPE_REQ20", "unknown"), ("TYPE_REQ20", "nullable"), ("TYPE_REQ20", "single"), ("TYPE_REQ20", "unknown"), ("TYPE_REQ20", "unknown"), ("TYPE_REQ20", "unknown")]));
+            },
+        );
+    }
+
+    fn analyzer_req78(&self, t: &mut Suite) {
+        t.case(
+            "ambient の型を書けない位置は TYPE_REQ24（位置は、型の式の最初の字句）: model のフィールド、`override`、インデックスの値、その場で書いた model のフィールド、state、union のアーム、例外の引数、型の式一つの classify の対象。`?`、`[]`、`list`、`on` の中も。op の引数と戻り値、ambient の値、デコレータの引数、op を対象にした classify、代わりを含む型は、診断にしない",
+            || {
+                assert_eq!(marked("namespace a {\n  ambient scalar Tree;\n  ambient scalar Leaf extends Tree;\n  scalar S extends string;\n  model M { id: string; t: Tree; o: Tree?; l: list<Tree?>; s: S; n: Nope; }\n  model I { [k: string]: Leaf; }\n  model D extends M { override t: Leaf; }\n  model C { c: Tree on KT.A; }\n  classify KT of Tree { A; B; }\n  classify KL of Tree[] { A; B; }\n  fn g(): Tree;\n  classify KG of g { A; B; }\n  state s1: list<Tree>;\n  state s2: Tree?;\n  state s3: list<M>;\n  union U { A: Tree; B: { t: Tree[]; }; C: M; }\n  exception E(t: Tree, m: M);\n  fn h(t: Tree, ts: Tree[]): Tree?;\n  ambient root: Tree;\n  decorator fn d(t: Tree);\n}\n"), marks(&[("RES_REQ1", "Nope"), ("TYPE_REQ24", "Tree"), ("TYPE_REQ24", "Tree"), ("TYPE_REQ24", "list"), ("TYPE_REQ24", "Leaf"), ("TYPE_REQ24", "Leaf"), ("TYPE_REQ24", "Tree"), ("TYPE_REQ24", "Tree"), ("TYPE_REQ24", "Tree"), ("TYPE_REQ24", "list"), ("TYPE_REQ24", "Tree"), ("TYPE_REQ24", "Tree"), ("TYPE_REQ24", "Tree"), ("TYPE_REQ24", "Tree")]));
+            },
+        );
+    }
+
+    fn analyzer_req79(&self, t: &mut Suite) {
+        t.case(
+            "辿れない要素は RES_REQ3（位置は、辿れない最初の要素。値一つにつき、一つ）: model にないフィールド、model でない型（核の型、並び、scalar、union、インデックスの model、`unknown`、ambient の型）の先。省略できる model と、絞り込んだ型は、中の model から辿る。state と ambient の値、型を決めた `val` も",
+            || {
+                assert_eq!(marked("namespace a {\n  model M { id: string; sub: N; opt: N?; subs: N[]; bad: Nope; }\n  model N { n: int; }\n  model Idx { [k: string]: N; }\n  scalar Email extends string;\n  ambient scalar Tree;\n  union U { One: M; Two: N; }\n  classify K of M { A; B; }\n  classify W of U { IsM: U as M; IsN: U as N; }\n  exception Lost(m: M);\n  exception Gone(m: M);\n  classify Why of any exception { L: any exception as Lost | Gone; Rest: any exception as else; }\n  state rows: list<M>;\n  state cur: nullable<M>;\n  ambient root: M;\n  fn one(m: M): M;\n  fn bad(): Nope;\n  fn raw(): unknown;\n  fn tree(): Tree;\n  fn take(x: unknown): void;\n  fn takeO(x: unknown?): void;\n  fn three(a: unknown, s: string, b: unknown): void;\n  fn run(m: M, mo: M?, ms: M[], e: Email, u: U, i: Idx, ka: M on K.A): void {\n    take(m.sub.n);\n    takeO(mo.sub.n);\n    takeO(m.opt.n);\n    take(m.zz);\n    take(m.sub.zz);\n    take(m.id.zz);\n    take(m.zz.yy);\n    take(mo.zz);\n    take(ms.id);\n    take(e.zz);\n    take(u.id);\n    take(i.k);\n    take(ka.zz);\n    take(m.subs.n);\n    take(m.opt.zz);\n    takeO(cur.id);\n    take(cur.zz);\n    take(rows.zz);\n    take(a.rows.zz);\n    take(root.sub.n);\n    take(root.sub.zz);\n    val w = one(m);\n    take(w.zz);\n    val r = raw();\n    take(r.name);\n    val t = tree();\n    take(t.id);\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Nope"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "id"), ("RES_REQ3", "zz"), ("RES_REQ3", "id"), ("RES_REQ3", "k"), ("RES_REQ3", "zz"), ("RES_REQ3", "n"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "name"), ("RES_REQ3", "id")]));
+            },
+        );
+        t.case(
+            "どの位置の値も見る: レコードの項目、並びの要素、`??` の左と右、`val`、`for` の `of`、`match` の対象、`return`。アームの中は、絞り込んだ型から辿る。受けた例外は、引数の型から辿る。辿れない要素の診断は、その値を書いた位置の診断の前。診断にしない: 型を持たない名前、代わりを含む型の先、受けた例外の、型の決まらない引数",
+            || {
+                assert_eq!(marked("namespace a {\n  model M { id: string; sub: N; opt: N?; subs: N[]; bad: Nope; }\n  model N { n: int; }\n  model Idx { [k: string]: N; }\n  scalar Email extends string;\n  ambient scalar Tree;\n  union U { One: M; Two: N; }\n  classify K of M { A; B; }\n  classify W of U { IsM: U as M; IsN: U as N; }\n  exception Lost(m: M);\n  exception Gone(m: M);\n  classify Why of any exception { L: any exception as Lost | Gone; Rest: any exception as else; }\n  state rows: list<M>;\n  state cur: nullable<M>;\n  ambient root: M;\n  fn one(m: M): M;\n  fn bad(): Nope;\n  fn raw(): unknown;\n  fn tree(): Tree;\n  fn take(x: unknown): void;\n  fn takeO(x: unknown?): void;\n  fn three(a: unknown, s: string, b: unknown): void;\n  fn run(m: M, u: U, x: Nope): int {\n    take({ a: m.zz });\n    take([m.zz]);\n    take(m.zz ?? m.yy);\n    val y = m.zz;\n    for (val q of m.zz) {\n      take(q);\n    }\n    match (m.zz by K) {\n      A => none;\n      B => none;\n    };\n    match (u by W) {\n      IsM => take(u.id);\n      IsN => take(u.id);\n    };\n    take(x.zz);\n    take(m.bad.zz);\n    val v = bad();\n    take(v.zz);\n    take(y.zz);\n    try {\n      take(m);\n    } catch (ex by Why) {\n      L => take(ex.m.zz);\n      Rest => take(ex.m.zz);\n    }\n    try {\n      take(m);\n    } catch (ex) {\n      match (ex by Why) {\n        L => take(ex.nope.zz);\n        Rest => none;\n      };\n    }\n    three(m.zz, 1, m.yy);\n    return m.zz;\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Nope"), ("RES_REQ1", "Nope"), ("RES_REQ3", "zz"), ("TYPE_REQ4", "{ a: m.zz }"), ("RES_REQ3", "zz"), ("TYPE_REQ4", "[m.zz]"), ("RES_REQ3", "zz"), ("RES_REQ3", "yy"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "id"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("TYPE_REQ4", "1"), ("RES_REQ3", "yy"), ("RES_REQ3", "zz")]));
             },
         );
     }
