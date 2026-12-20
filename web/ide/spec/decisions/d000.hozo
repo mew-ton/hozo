@@ -271,5 +271,25 @@ namespace hozo.decisions.web_ide {
      */
     @adr.proposed
     WEBIDE_ADR16;
+
+    /**
+     * **ICONIX ロバストネス図**は独立した記述の場（明示的な作図手法）としては設けず、**Hozo ワイヤリング図（`methods/hozo-wiring.hozo`）のレビューの場（`hozo.ide.review.hozo_wiring`）における「`fn` の見え方の 1 つ（関数を通常の `f(x)` 表記で見せるか、ロバストネス図のアイコンで見せるかの見た目オプション＋構造検証）」** に留める。
+     *
+     * - **同一名前空間内の `fn` 構造からの自動分類（見た目の切替のみ・二重管理の排除）**: Hozo におけるバウンダリ・コントロール・エンティティの 3 役は、個別に作図・紐づけする別概念ではなく、同一名前空間内の `fn` 分類から自動的にアイコンへ写像される：
+     *   - **バウンダリ（Boundary）**: その名前空間内で **`export fn` または 始端の `fn`**（同一名前空間内の誰からも呼ばれていない入口 `fn`：UI 画面／操作・定期実行・Webhook 等。語彙デコレータ未付与でも構文・呼出グラフから自動判定でき、未接続の孤立内部 `fn` との切り分けには既存の `findUnusedOperations` を併用する）。
+     *   - **エンティティ（Entity）**: **`read fn` / `effect fn`**（およびその対象となる `state`）。
+     *   - **コントロール（Control）**: **それ以外の非 `export` 内部 `fn`**。
+     * - **表示範囲（旧 #308 の論点解決）**: シーケンス図（`sequenceDiagram`）・アクティビティ図（`activityDiagram`）と並び、スコープ全体／名前空間単位（`robustnessDiagram`）・1 ユースケース縦切り（`robustnessDiagramByUsecase`：中間の内部 `fn` の展開／畳み込み切替付き）・アクター起点（`robustnessDiagramByActor`）の 3 範囲でロバストネス図アイコン表現として閲覧できる。
+     * - **構造違反とバッドパターン警告の切り分け**:
+     *   - **構造違反（`findRobustnessViolations`）**: `export read fn` / `export effect fn` によるエンティティの外部直出し、外部プロトコル入口（`@http.*`・UI 等）から内部制御を介さない `state` 直結等を機械検出する。一方、ドメイン名前空間内の `export fn` → `read/effect fn`（薄い問い合わせ口等）や `export fn` → `export fn` は実コード上自然な構成として過剰にエラー化しない。
+     *   - **バッドパターン警告（`findRobustnessAntiPatterns`）**: 1 本の配線（呼び出し経路）上に**同一 C4 コンテナ**（C4 未配置なら**同一名前空間**）の外部プロトコル入口 `fn`（HTTP API 等）が 2 回以上あらわれる自己 API ループバック構成は、理論上組めるうえモノリス解体途中の暫定構成でもあり得るため禁止はせずレビュー警告として検出する（サードパーティ API や別コンテナ API を 1 配線上で複数経る構成、および同一 UI コンポーネント内の画面間遷移は正常扱い）。
+     *
+     * @adr.context 実アプリ仕様（`tests/samples/order-app` の `ordering` / `payment` / `shopApi` / `storefront`）で検証すると、Hozo では同一名前空間内の「`export` または始端の `fn`（Boundary）」「非 `export` 内部 `fn`（Control）」「`read fn` / `effect fn` ＋ `state`（Entity）」の 3 分類が言語構文と呼出構造だけでそのまま成り立っている。独立した記述の場を設けて専用ノードと後付け紐づけを持つと、Hozo ワイヤリング図・IFML・語彙カスタム設定との二重管理になるだけであるため、「関数を通常の関数表記（`f(x)`）で見せるか、ロバストネス図のアイコンとして見せるか」という見た目のオプション定義と構造検証に留めるのが最も簡潔で一貫する。
+     * @adr.consequence 記述の場や変換・紐づけコストを増やさず、既存の Hozo 配線から手作業ゼロで ICONIX ロバストネス図のアイコン表示（全体／ユースケース縦切り／アクター起点）と構造違反・自己 API ループバック警告を得られる。
+     * @adr.alternative 独立した記述の場（`methods/iconix-robustness.hozo`）を作り `BoundaryObject` / `Control` / `Entity` を別途作図して後から `fn`・`state`・IFML へ紐づける: Hozo の `fn` 分類から自動導出できる情報を二重管理することになり、編集口と同期コストが膨らむ
+     * @adr.alternative 1 配線上の複数 HTTP 境界や自己 API 呼び出しを一律に構文／規則エラーで禁止する: サードパーティ API 呼び出し等の実務構成を妨げ、また理論上組める自己呼び出しに対しても過度な制限になるため、複数コンテナ／外部 API 境界は正常扱い・同一コンテナ／名前空間への再突入は警告検出とする方が適切
+     */
+    @adr.accepted
+    WEBIDE_ADR17;
   }
 }

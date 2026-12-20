@@ -477,7 +477,7 @@ namespace hozo.ide.authoring.hozo_wiring {
   export fn proposeRemoveEffect(effectOp: EffectOp): hozo.ide.authoring.drafting.Proposal;
 }
 
-/** レビューの場（全体俯瞰・シーケンス図・アクティビティ図・未配線や契約不整合の検出） */
+/** レビューの場（全体俯瞰・シーケンス図・アクティビティ図・ICONIX ロバストネス図・分類逆算表・未配線や契約不整合／ロバストネス違反の検出） */
 namespace hozo.ide.review.hozo_wiring {
   /** 操作から伝播しうる例外とその出どころ・副作用関係の追跡結果 */
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
@@ -497,6 +497,24 @@ namespace hozo.ide.review.hozo_wiring {
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
   export fn activityDiagram(func: hozo.ide.authoring.hozo_wiring.Function): hozo.ide.review.ReviewDiagram;
+
+  /** 同一名前空間内の `fn` 分類（`export` または始端の `fn`＝バウンダリ、`read fn`／`effect fn` と対象 `state`＝エンティティ、それ以外の内部 `fn`＝コントロール）に基づき、関数を通常表記ではなく ICONIX ロバストネス図のアイコン表現へ切り替えてスコープ全体を閲覧する（`fn` 配線の見た目の表示オプション） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR17)
+  export fn robustnessDiagram(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
+
+  /** 1 ユースケースを縦に貫く ICONIX ロバストネス図として自動投影・閲覧する（`expandIntermediateControls` で中間の内部 `fn` の展開／畳み込みを切り替えられる） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR17)
+  export fn robustnessDiagramByUsecase(
+    usecase: hozo.ide.authoring.uml_usecase.Usecase,
+    expandIntermediateControls: boolean
+  ): hozo.ide.review.ReviewDiagram;
+
+  /** 特定のアクターが起点となる配線群を ICONIX ロバストネス図として自動投影・閲覧する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR17)
+  export fn robustnessDiagramByActor(actor: hozo.ide.authoring.actors.Actor): hozo.ide.review.ReviewDiagram;
 
   /** 既存の配線（モノリスから仮取り込みしたロジック寄りの乱雑な仮 `classify` や複数 `fn` の `match` 連鎖）の条件分岐・途中副作用・例外から、未正規の「分類逆算表（条件に対する配線の表）」を出力する（DMN 側での整理・決定表昇格の起点となる。詳細手順は未決: #777） */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
@@ -522,4 +540,14 @@ namespace hozo.ide.review.hozo_wiring {
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
   export fn findContractMismatches(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];
+
+  /** ロバストネス観点での構造違反（`export read fn` / `export effect fn` によるエンティティ直出し、外部プロトコル入口から制御を介さない `state` 直結等）を機械検出する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR17)
+  export fn findRobustnessViolations(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];
+
+  /** ロバストネス観点でのバッドパターン（1 本の配線上に同一 C4 コンテナ〔C4 未配置なら同一名前空間〕の外部プロトコル入口 `fn` が 2 回以上あらわれる自己 API ループバック等）をレビュー警告として検出する（サードパーティ API や別コンテナ API を複数経る構成は正常扱い） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR17)
+  export fn findRobustnessAntiPatterns(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];
 }
