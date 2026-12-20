@@ -298,7 +298,7 @@ pub trait Requirements {
     ///   ブロックは、一つの名前空間になる。
     /// - 頭に誤りのある名前空間（`Requirement.ANALYZER_REQ4`）は、入らない。
     /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar と model と union と state と
-    ///   `ambient` の値と exception と classify と read の宣言。並びは、op `trees` と同じ順を、仕様のファイル、語彙のファイルの順
+    ///   `ambient` の値と exception と classify と read と効果の宣言。並びは、op `trees` と同じ順を、仕様のファイル、語彙のファイルの順
     ///   （どちらも、渡した順）に続けたもの。union のアームに、その場で書いた model は、その union のすぐ後ろに、アームの順に入る。
     ///   ほかの種類の宣言の IR は、未決: #734。
     /// - 名前空間の `description` は、持たない。`binds`、`projects`、`vocabularyOwners` は、空。
@@ -854,6 +854,60 @@ pub trait Requirements {
     /// - 同じ `target` が、二度並んでも、どちらも入る。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req55(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req56 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ56: 効果の宣言（`effect fn`、`implicit effect fn`）は、IR の `language.ir.Effect` 一つになる。
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `name` | scalar の宣言（`Requirement.ANALYZER_REQ28`）と同じ |
+    /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`implicit`、`effect` のうち、最初に書いた字句から、終わりの `;` まで。説明のコメントは、入らない |
+    /// | `implicit` | `implicit` を書いたか |
+    /// | `params` | 引数を、書いた順に（`Requirement.ANALYZER_REQ41` の引数の表） |
+    /// | `throws` | `throws` に書いた名前ごとに、書いた順に、`Requirement.ANALYZER_REQ43` のケースの表の `exceptions` と同じ決まりで並べた、例外の `name`。`throws` を書かなければ、空 |
+    /// | `target` | 宛先の表。`implicit` を書いた効果は、持たない |
+    /// | `writes` | 宛先の表。`implicit` を書いた効果は、持たない |
+    /// | `row` | 持たない（行の遷移の IR は、未決: #736） |
+    /// | `carried` | `calls` が、空（デコレータの適用の IR は、未決: #734） |
+    /// | `project` | 持たない |
+    /// | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
+    ///
+    /// 宛先の表。上の行が、先:
+    ///
+    /// | `effects` の後ろ | `target` | `writes` |
+    /// |---|---|---|
+    /// | `S.post`、`S.put`、`S.delete`（行の遷移の `as` を続けたものを含む） | `BuiltinTarget`。`state` は、`S` が state を指せば、その state の `name`。ほかは、代わり `$missing:state`（`language.IRSpec.Missing`）。`operation` は、最後の要素 | `state` 一つ |
+    /// | `X as A -> B` で、`X` が、状態の分類（`Requirement.ANALYZER_REQ43`）を指す | `TransitionTarget`。`of` は、その分類の `name` | その分類の `subject` の `states` |
+    /// | `X as A -> B` で、`X` が、state を指す | `TransitionTarget`。`of` は、その state の `name` | その state の `name` 一つ |
+    /// | ほかの `X as A -> B` | `TransitionTarget`。`of` は、代わり `$missing:classify` | 代わり `$missing:state` 一つ |
+    ///
+    /// - `TransitionTarget` の `from` は、`as` と `->` の間、`to` は、`->` の後ろ。`any` は、`AnyCases`。ほかは、`ListedCases` で、
+    ///   `cases` は、書いた名前を、書いた順に。同じ名前を二度書いても、どちらも入る。
+    /// - 同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。頭に誤りのある宣言
+    ///   （`Requirement.ANALYZER_REQ8`）を指す名前は、どの種類の宣言も、指さない。
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req56(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req57 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ57: 効果の宛先 `X as A -> B`（`Requirement.ANALYZER_REQ56`）が、次のどれかに当たれば、診断にする: 重さは error、コードは
+    /// `STATE_REQ4`。
+    ///
+    /// | 誤り | 位置 |
+    /// |---|---|
+    /// | `X` が、`shape` が `single` の state | `X` |
+    /// | `A` か `B` に書いた名前が、`X` のケースでない | その名前 |
+    /// | `A` の中か、`B` の中で、前に書いた名前を、もう一度書いた（`X` のケースである名前） | 後ろに書いた名前 |
+    ///
+    /// `X` のケースは、次のとおり。
+    ///
+    /// | `X` | ケース |
+    /// |---|---|
+    /// | 状態の分類 | その分類の `cases` の `name` |
+    /// | `shape` が `list` の state | `Empty`、`HasItems` |
+    /// | `shape` が `nullable` の state | `None`、`Some` |
+    ///
+    /// - `X` が、`shape` が `single` の state なら、`A` と `B` は、見ない。
+    /// - `of` が、代わり `$missing:classify` の宛先は、見ない。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの効果。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
+    ///   `Requirement.ANALYZER_REQ54` の診断の後ろ。一つの効果の中は、`A` の名前、`B` の名前の順で、どちらも、書いた順。
+    /// 指している設計: hozo.analyzer.validTransitions、hozo.analyzer.transitionDiagnostics、hozo.analyzer.parse
+    fn analyzer_req57(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1103,6 +1157,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ55", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req55(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ56", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req56(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ57", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req57(&mut t);
         t.finish();
     });
     s.finish();

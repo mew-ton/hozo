@@ -43,6 +43,7 @@ pub struct LeavesFake {
     pub valid_case_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_remainder_cases: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_results: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_transitions: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -198,6 +199,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_results(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_results.call("LeavesFake.valid_results", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_results(names)))
+    }
+
+    fn valid_transitions(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_transitions.call("LeavesFake.valid_transitions", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_transitions(names)))
     }
 }
 

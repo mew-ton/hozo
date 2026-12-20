@@ -490,6 +490,19 @@ pub struct ValidResultsCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
 }
 
+/// ValidTransitionsCases は、op hozo.analyzer.validTransitions の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidTransitionsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidTransitionsCase;
+}
+
+/// ValidTransitionsCase は、op hozo.analyzer.validTransitions の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidTransitionsCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -530,6 +543,7 @@ pub trait LeafCases {
     fn valid_case_types(&self) -> &dyn ValidCaseTypesCases;
     fn valid_remainder_cases(&self) -> &dyn ValidRemainderCasesCases;
     fn valid_results(&self) -> &dyn ValidResultsCases;
+    fn valid_transitions(&self) -> &dyn ValidTransitionsCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -899,6 +913,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.validResults/OK", || {
         let k = c.valid_results().ok();
         let got = leaves.valid_results(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validTransitions/OK", || {
+        let k = c.valid_transitions().ok();
+        let got = leaves.valid_transitions(&k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
