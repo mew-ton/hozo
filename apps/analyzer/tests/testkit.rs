@@ -629,7 +629,7 @@ impl SubsetCases for Cases {
             names: names("model M { }\n", ""),
             part: model.clone(),
             whole: Type::Optional(Box::new(OptionalType { of: model })),
-            then: then(|got| assert!(*value(got))),
+            then: then(|got: &Got<bool>| assert!(*value(got))),
         }
     }
 }
