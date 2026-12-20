@@ -1424,7 +1424,7 @@ func (CaughtAtom) isAtom()   {}
 // NameAtom は名前の参照（plugins/language/spec/ir-spec.hozo「配線」の Atom kind "name"）
 type NameAtom struct {
 	// kind は、いつも "name"（Go の項目は、ない）
-	// ["query", "page"] のようなパス。先頭は束縛名か引数名
+	// ["query", "page"] のようなパス。先頭は束縛名か引数名。何も指さない名前と、値にならない宣言を指す名前は、書いた要素のまま
 	Path []string `json:"path"`
 	Span Span     `json:"span"`
 }

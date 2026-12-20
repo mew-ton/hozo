@@ -19,7 +19,7 @@ use crate::resolve::Place;
 use crate::unions::{Opened, MISSING_EFFECT};
 
 const MISSING_READ: &str = "$missing:read";
-const MISSING_FN: &str = "$missing:fn";
+pub(crate) const MISSING_FN: &str = "$missing:fn";
 
 pub(crate) fn op_of(tree: &Tree) -> Option<&OpDecl> {
     match tree {

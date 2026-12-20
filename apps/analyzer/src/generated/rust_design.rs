@@ -228,7 +228,8 @@ pub trait Requirements {
     ///
     /// - 解決する名前は、宣言の名前を書く位置の字句: 型の式、`extends` の先、節と効果の `throws`、`read` の `reads` の先、効果の
     ///   宛先、union の名前だけのメンバー、デコレータの適用と、説明のコメントの、文章のあるデコレータのタグ、名前付きデコレータの元、
-    ///   `bind` の状態（`calls` と `implicit calls` の相手は、未決: #734）。配線の本体の中の名前は、解決しない。型の式の、
+    ///   `bind` の状態（`calls` と `implicit calls` の相手は、未決: #734）。配線の本体の中の名前は、ここでは、解決しない（IR に写す
+    ///   決まりは、`Requirement.ANALYZER_REQ64`）。型の式の、
     ///   核の型と形の名前は、解決しない。
     /// - `decorator fn` の節の、その宣言の引数の名前（`catches error` の `error`）と、引数の名前で始まる名前（`table.put`）は、解決
     ///   しない。包む相手を受ける引数（`next`）は、ここで言う引数に、数えない。
@@ -573,7 +574,7 @@ pub trait Requirements {
     /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`export`、`exception` のうち、最初に書いた字句から、終わりの `;` か、本体の終わりの `}` まで。説明のコメントは、入らない |
     /// | `params` | 引数を、書いた順に（引数の表） |
     /// | `shape` | 形（`language.ir.Exception.shape`）を書かなければ、持たない。形の型の式が、名前だけ（リテラル、`[]`、`?`、形、`on` の付かない名前）で、model を指せば、その model の `name`。同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。ほかは、参照でない型の式も、代わり `$missing:model`（`language.IRSpec.Missing`） |
-    /// | `body` | 持たない（本体の IR は、未決: #734） |
+    /// | `body` | 本体を書いた宣言だけが、持つ（`Requirement.ANALYZER_REQ64`） |
     /// | `project` | 持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
     /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
@@ -940,7 +941,7 @@ pub trait Requirements {
     /// | `calls` | `calls` の節に書いた名前ごとに、節の順、書いた順に、呼び出し先の表の要素。中身の同じ要素は、最初の一つだけ |
     /// | `throws` | `throws` の節ごとに、書いた順に、`ThrowsClause` 一つ。`exceptions` は、節に書いた名前ごとに、書いた順に、`Requirement.ANALYZER_REQ43` のケースの表の `exceptions` と同じ決まりで並べた、例外の `name`。`relations` は、節に書いた `prevents` と `keeps` を、書いた順に |
     /// | `carried` | デコレータが運ぶもの（`Requirement.ANALYZER_REQ63`） |
-    /// | `body` | 持たない（配線の IR は、未決: #736） |
+    /// | `body` | 本体を書いた宣言だけが、持つ（`Requirement.ANALYZER_REQ64`） |
     /// | `signature` | `exceptions`、`effects`、`relations`、`successEffects`、`reads` が、空で、`pure` が、偽（計算は、未決: #736） |
     /// | `project` | 持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
@@ -998,7 +999,7 @@ pub trait Requirements {
     /// | `reads` | `reads` の節に書いた名前ごとに、節の順、書いた順に、`Requirement.ANALYZER_REQ58` の読むものの表の要素。中身の同じ要素は、最初の一つだけ |
     /// | `effects` | `effects` の節に書いた名前ごとに、節の順、書いた順に、`Requirement.ANALYZER_REQ58` の効果の表の要素 |
     /// | `implicitCalls` | `implicit calls` の節に書いた名前ごとに、節の順、書いた順に、`Requirement.ANALYZER_REQ58` の呼び出し先の表の要素。中身の同じ要素は、最初の一つだけ |
-    /// | `body` | 持たない（配線の IR は、未決: #736） |
+    /// | `body` | 本体を書いた宣言だけが、持つ（`Requirement.ANALYZER_REQ64`） |
     /// | `alias` | 名前付きデコレータだけが、持つ。`target` は、`=` の後ろの名前が、デコレータを指せば、その `name`。ほかは、代わり `$missing:decorator`。`args` は、`=` の後ろの適用の引数（`Requirement.ANALYZER_REQ62` の引数の表）。`target` が代わりなら、空 |
     /// | `project` | 持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
@@ -1212,6 +1213,156 @@ pub trait Requirements {
     ///   診断は、未決: #737。代わり `$missing:decorator` が運ぶものを、計算した結果に書く形は、未決: #736。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req63(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req64 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ64: 配線の本体（`Requirement.ANALYZER_REQ13`）は、IR の `language.ir.Wiring` 一つになり、本体を書いた op、例外、`decorator fn` の
+    /// 宣言の `body` に入る。`statements` は、本体のブロックの文を、文の表で写したもの。木から欠けた文とアームは、IR にも、ない。
+    ///
+    /// 型を計算して決める項目は、未決: #736。それまでは、次のとおり。
+    ///
+    /// - `ValStmt.type` は、型を書いた `val` だけが持つ: 型の式を、`Requirement.ANALYZER_REQ28` の表で写した型。
+    /// - `ForStmt.varType`、`ListAtom.type`、`CoalesceAtom.type` は、代わり `$missing:type`（`language.IRSpec.Missing`）を指す
+    ///   `RefType`。
+    /// - `arm`（`ArmRef`）は、どれも、持たない。`MatchArm.narrowed` と `Call.bound` は、空。
+    ///
+    /// 見えている名前は、次の四つ。同じ名前が、いくつも見えていれば、名前の指すものは、最も後ろに書いたもの。
+    ///
+    /// | 名前 | 見えている所 |
+    /// |---|---|
+    /// | 宣言の引数（op と例外の引数、`decorator fn` の引数と残りの引数。包む相手を受ける引数 `next` は、入らない） | 本体のすべて |
+    /// | `val` の名前 | その文の次の文から、その文のあるブロックの終わりまで（中のブロックも） |
+    /// | `for` の変数 | その `for` のブロック |
+    /// | `catch` の名前（`catch (e)` の `e`） | その `catch` の波括弧の中 |
+    ///
+    /// 文の表。ブロックの文は、書いた順に写す。木が、文の並びと別に持つ、アームのブロックと `catch` のブロックの最後の `throw`
+    /// の文（`Requirement.ANALYZER_REQ13`）は、その後ろに入れる:
+    ///
+    /// | 文 | IR |
+    /// |---|---|
+    /// | `val` | 名前ごとに、書いた順に、`ValStmt` 一つ。`name` は、その名前。`expr` は、書いた式（式の表）。`collected` は、式を持たず、その名前の見えている所に、その `val` を指す名前を左に書いた、集める文があるか |
+    /// | 値を入れる文、集める文 | `AssignStmt`、`CollectStmt`。`name` は、左に書いた名前。`expr` は、式の表 |
+    /// | `return` | `ReturnStmt`。`expr` は、式の表 |
+    /// | 呼び出しの文 | `CallStmt`。`call` は、呼び出しの表 |
+    /// | `match` の文 | `MatchStmt`。`match` は、`match` の表 |
+    /// | `disjoint` | `DisjointStmt`。`arms` は、アームごとに、書いた順に、`Arm` 一つ: `block` は、ブロックのアームか。`statements` は、ブロックの文か、文のアームの文一つを、この表で写したもの |
+    /// | `for` | `ForStmt`。`var` は、変数の名前。`of` は、並びの値（値の表）。`body` は、ブロックの文。`disjoint` は、前に `disjoint` を書いたか |
+    /// | `try` | `TryStmt`。`body` は、`try` のブロックの文。`catch` は、`Catch`: `name` は、`catch` の名前。`body` は、波括弧の中の文。`by` を書いた `catch` では、`MatchStmt` 一つで、その `match` は、`subject` が、その名前の `CaughtSubject`、`classify` と `arms` が、`match` の表 |
+    /// | `throw` | `ThrowStmt`。`throw` は、`throw` の表 |
+    ///
+    /// 式の表:
+    ///
+    /// | 式 | IR |
+    /// |---|---|
+    /// | 呼び出し | `CallExpr`。`call` は、呼び出しの表 |
+    /// | `match` | `MatchExpr`。`match` は、`match` の表 |
+    /// | 値 | `AtomExpr`。`atom` は、値の表 |
+    ///
+    /// 呼び出しの表（`language.ir.Call`）:
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `callee` | 呼び出し先の表 |
+    /// | `args` | 引数ごとに、書いた順に、`CallArg` 一つ。`value` は、値の表。`param` は、相手の引数のうち、同じ番号のものの `name`。その番号の引数がなければ、`$missing:param`（`language.IRSpec.Missing`） |
+    ///
+    /// 呼び出し先の表。上の行が、先:
+    ///
+    /// | 呼び出しの名前 | `callee` | 相手の引数 |
+    /// |---|---|---|
+    /// | `decorator fn` の本体で、包む相手を受ける引数の名前 | `ProceedCallee` | なし |
+    /// | 先頭の要素が、見えている名前 | `OpCallee`。`op` は、代わり `$missing:fn` | なし |
+    /// | op を指す | `OpCallee`。`op` は、その op の `name` | その op の `params` |
+    /// | read を指す | `ReadCallee`。`read` は、その read の `name` | その read の `params` |
+    /// | 効果を指す | `EffectCallee`。`effect` は、`NamedEffect` で、その効果の `name` | その効果の `params` |
+    /// | 最後の要素が、`post`、`put`、`delete` のどれかで、その前までの名前が、state を指す | `EffectCallee`。`effect` は、`DirectEffect`。`state` は、その state の `name`。`operation` は、最後の要素 | `post` と `put` は、`name` が `value` の引数一つ。`delete` は、なし |
+    /// | ほか | `OpCallee`。`op` は、代わり `$missing:fn` | なし |
+    ///
+    /// 値の表（`language.ir.Atom`）:
+    ///
+    /// | 値 | IR |
+    /// |---|---|
+    /// | `??` で区切った項が、二つ以上 | `CoalesceAtom`。`value` は、最初の項。`fallback` は、残りの項を、この表で写したもの |
+    /// | リテラル | `LiteralAtom`。`literal` は、`Requirement.ANALYZER_REQ28` の表のリテラルと同じ値。時間の長さのリテラルは、`DurationLiteral` |
+    /// | `none` | `NoneAtom` |
+    /// | レコードリテラル | `RecordAtom`。`fields` は、フィールドごとに、書いた順に、`RecordField` 一つ。`value` は、書いた値。値を省いたフィールドは、フィールドの名前を、名前の値として写したもの |
+    /// | 並びのリテラル | `ListAtom`。`items` は、要素ごとに、書いた順に、`ListItem` 一つ |
+    /// | 名前の値 | 名前の表 |
+    ///
+    /// 名前の表。要素は、名前を `.` で分けたもの。上の行が、先:
+    ///
+    /// | 名前の値 | IR |
+    /// |---|---|
+    /// | 先頭の要素が、見えている `catch` の名前を指し、要素が、二つ以上 | `CaughtAtom`。`name` は、先頭の要素。`path` は、二つ目から後ろの要素。`exceptions` は、受ける例外 |
+    /// | 先頭の要素が、見えている名前 | `NameAtom`。`path` は、要素のすべて |
+    /// | 宣言の部分が、state を指す | `StateAtom`。`state` は、その state の `name`。`path` は、残りの要素 |
+    /// | 宣言の部分が、ambient を指す | `AmbientAtom`。`ambient` は、その ambient の `name`。`path` は、残りの要素 |
+    /// | 宣言の部分が、アームを持つ union を指し、残りの要素が、一つで、その名前のアームの型が、`LiteralType` | `LiteralAtom`。`literal` は、そのアームの型の `literal` |
+    /// | ほか | `NameAtom`。`path` は、要素のすべて |
+    ///
+    /// - 宣言の部分は、先頭から続く要素（一つ以上。すべてでもよい）のうち、宣言を指す、最も短いもの。残りの要素は、その後ろ。
+    ///   要素が二つ以上の名前で、先頭の要素が、名前空間の名前なら、先頭の要素一つは、宣言の部分にしない。
+    /// - 受ける例外は、その `catch` の名前を対象にした `match`（`by` を書いた `catch` も）のアームのうち、値を囲む、最も内側のものが
+    ///   決める: その分類のケースのうち、アームの `cases` にあるものの `exceptions`（`Requirement.ANALYZER_REQ43`）を、分類の宣言の順に
+    ///   つないだもの。そのアームの外の値は、空。
+    ///
+    /// `match` の表（`language.ir.Match`）:
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `subject` | 対象を書かなければ、`ClassifyOwnedSubject`。対象が、項一つ、要素一つの名前の値で、見えている `catch` の名前を指せば、その名前の `CaughtSubject`。ほかは、`ValueSubject` で、`atom` は、値の表 |
+    /// | `classify` | `by` の後ろの名前が、`list` か `nullable` の一語なら、その語。classify を指せば、その classify の `name`。ほかは、代わり `$missing:classify` |
+    /// | `arms` | `else` でないアームごとに、書いた順に、`MatchArm` 一つ。その後ろに、`else` のアームの `MatchArm` |
+    ///
+    /// アームの表（`language.ir.MatchArm`）:
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `cases` | 書いたケースの名前を、書いた順に。`else` のアームは、分類のケースのうち、ほかのアームに書いていないものを、分類の宣言の順に。`list` のケースは、`Empty`、`HasItems`。`nullable` のケースは、`None`、`Some`。代わり `$missing:classify` のケースは、ない |
+    /// | `else` | `else` のアームか |
+    /// | `body` | 本体の表 |
+    ///
+    /// 本体の表（`language.ir.ArmBody`）:
+    ///
+    /// | アームの本体 | IR |
+    /// |---|---|
+    /// | 呼び出し | `CallExpr` |
+    /// | `none` 一つだけの値 | `NoneBody` |
+    /// | ほかの値 | `AtomExpr` |
+    /// | `throw` | `ThrowBody`（`throw` の表） |
+    /// | ブロック | `BlockBody`。`statements` は、ブロックの文。値の `match`（`val`、値を入れる文、集める文、`return` の式に書いた `match`）のアームで、ブロックの最後の文が `return` なら、その式（式の表）が `value` で、その `return` は、`statements` に入らない。ほかは、`value` を持たない |
+    ///
+    /// `throw` の表（`language.ir.ThrowBody`）:
+    ///
+    /// | `throw` の名前 | `exception` | `caught` | `args` の相手の引数 |
+    /// |---|---|---|---|
+    /// | 要素一つで、見えている `catch` の名前を指す | 空の文字列 | その名前 | なし |
+    /// | 例外を指す | その例外の `name` | 持たない | その例外の `params` |
+    /// | ほか | 代わり `$missing:exception` | 持たない | なし |
+    ///
+    /// `args` は、呼び出しの表の `args` と同じ決まり。`throw` の名前は、`catch` の名前でない、見えている名前には、隠れない:
+    /// 引数や `val` と同じ名前の例外は、例外を指す。
+    ///
+    /// 返らない式は、次の二つ。
+    ///
+    /// - 呼び出しで、`callee` が、`returns` が `NeverType` の op を指す `OpCallee`。
+    /// - `match` で、アームを一つ以上持ち、どのアームの本体も、`ThrowBody` か、返らない式の `CallExpr` か、`never` が真の
+    ///   `BlockBody`。
+    ///
+    /// `Catch.never` と、`value` を持たない `BlockBody` の `never` は、その文の並びの最後の文が、`ThrowStmt` か、返らない式の
+    /// `CallStmt` か `MatchStmt` のとき、真。`value` を持つ `BlockBody` の `never` は、`value` が返らない式のとき、真。
+    ///
+    /// `span` は、要素を書いたファイルと、次の範囲。上の行が、先:
+    ///
+    /// | IR | 範囲 |
+    /// |---|---|
+    /// | `ThrowStmt`、`ThrowBody` | `throw` の位置 |
+    /// | `Catch`。`by` を書いた `catch` の `MatchStmt` と `Match` | `catch` の部分の位置 |
+    /// | 文（`ValStmt` は、名前ごとに、同じ範囲）、`Arm`、`Call`、`Match`、`MatchArm`、`RecordAtom`、`ListAtom` | 木の位置（`Requirement.ANALYZER_REQ14`、`Requirement.ANALYZER_REQ15`） |
+    /// | `NameAtom`、`StateAtom`、`AmbientAtom`、`CaughtAtom`、`LiteralAtom`、`NoneAtom` | その字句 |
+    /// | `CoalesceAtom` | `value` の範囲の始まりから、`fallback` の範囲の終わりまで |
+    ///
+    /// - 名前の探し方と、名前空間の名前は、`Requirement.ANALYZER_REQ21`。同じ名前の宣言が、いくつもあるときと、頭に誤りのある
+    ///   宣言を指すときの、名前の指す宣言は、`Requirement.ANALYZER_REQ58` と同じ。
+    /// - 本体の中の名前の診断（見つからない名前、その位置が受けない種類の宣言、別の名前空間の状態と read と効果）は、未決: #734。
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req64(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1501,6 +1652,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ63", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req63(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ64", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req64(&mut t);
         t.finish();
     });
     s.finish();

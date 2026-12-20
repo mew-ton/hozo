@@ -21,7 +21,7 @@ use crate::names::Names;
 use crate::resolve::Place;
 use crate::unions::Opened;
 
-const MISSING_CLASSIFY: &str = "$missing:classify";
+pub(crate) const MISSING_CLASSIFY: &str = "$missing:classify";
 
 pub(crate) fn effect_of(tree: &Tree) -> Option<&EffectDecl> {
     match tree {
