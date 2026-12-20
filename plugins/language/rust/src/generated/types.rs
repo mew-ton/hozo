@@ -8078,7 +8078,7 @@ impl hozo_runtime::Validate for Atom {}
 #[derive(Debug, Clone, PartialEq)]
 pub struct NameAtom {
     // kind は、いつも "name"（Rust のフィールドは、ない）
-    /// ["query", "page"] のようなパス。先頭は束縛名か引数名
+    /// ["query", "page"] のようなパス。先頭は束縛名か引数名。何も指さない名前と、値にならない宣言を指す名前は、書いた要素のまま
     pub path: Vec<String>,
     pub span: Span,
 }
