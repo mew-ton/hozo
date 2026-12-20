@@ -15421,7 +15421,7 @@ impl Requirements for Analyzer {
             "入れる式: 式のない `val` は、その名前に、値を入れる文と、集める文の式のうち、型を持つ、最初のもの。集める文は、並びの型。どれも型を持たなければ、持たない",
             || {
                 assert_eq!(
-                    typed_run(DECLS, "m: M, k: M on K.A, ms: M[]", "    val a;\n    a = none;\n    a = k;\n    a = m;\n    val b;\n    val c;\n    val d;\n    for (val each of ms) {\n      b collect each;\n      c collect \"x\";\n      d collect none;\n    }\n    val e;\n    e = nothing(m);\n    val f, g;\n    g = m;\n    val h = none;\n    h = m;"),
+                    typed_run(DECLS, "m: M, k: M on K.A, ms: M[]", "    val a;\n    a = none;\n    a = k;\n    a = m;\n    val b;\n    val c;\n    val d;\n    for (val each of ms) {\n      b collect each;\n      c collect \"x\";\n      d collect none;\n    }\n    val e;\n    e = nothing(m);\n    val f, g;\n    g = m;\n    val h = none;\n    h = m;\n    val lit;\n    lit = 1;"),
                     [
                         "val a: (a.M on a.K[A])",
                         "val b: a.M[]",
@@ -15432,6 +15432,7 @@ impl Requirements for Analyzer {
                         "val f",
                         "val g: a.M",
                         "val h: a.M",
+                        "val lit: int",
                     ]
                 );
             },
@@ -15502,7 +15503,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "名前の型: `val` の名前は、型を決めた文の、次の文から。`for` の変数は、`varType`。`catch` の名前は、持たない。後ろに書いた、同じ名前が、先",
+            "名前の型: `val` の名前は、型を決めた文より、後ろから。`for` の変数は、`varType`。`catch` の名前は、持たない。後ろに書いた、同じ名前が、先",
             || {
                 assert_eq!(
                     typed_run(DECLS, "m: M, ms: M[]", "    val a;\n    val b = a;\n    a = m;\n    val c = a;\n    for (val each of ms) {\n      val d = each;\n      val m = each.id;\n      val e = m;\n    }\n    val f = m;\n    try {\n      nothing(m);\n    } catch (err) {\n      val g = err;\n    }"),
@@ -15636,15 +15637,17 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "アームの中の型: 状態の分類は、state ごとに、アームのどのケースも持つ、同じ `as` の型。対象の型と等しければ、持たない",
+            "アームの中の型: 状態の分類は、state ごとに、アームのどのケースも持つ、同じ `as` の型。state の型が、その部分集合なら、持たない。値を対象にした、状態の分類は、持たない",
             || {
                 assert_eq!(
-                    typed_run(&format!("{DECLS}\n  classify Both of cur, alt {{ Two: cur as M, alt as M; OneOnly: cur as M; Zero; }}\n  classify Kept of one {{ Same: one as M; Other; }}"), "m: M", "    match (by Both) { Two => nothing(m); OneOnly => nothing(m); Zero => nothing(m); };\n    match (by Both) { Two, OneOnly => nothing(m); Zero => nothing(m); };\n    match (by Both) { Two => nothing(m); else => nothing(m); };\n    match (by Kept) { Same => nothing(m); Other => nothing(m); };"),
+                    typed_run(&format!("{DECLS}\n  classify Both of cur, alt {{ Two: cur as M, alt as M; OneOnly: cur as M; Zero; }}\n  classify Kept of one {{ Same: one as M; Other; }}\n  classify Wide of one {{ Any: one as M?; Other; }}"), "m: M", "    match (by Both) { Two => nothing(m); OneOnly => nothing(m); Zero => nothing(m); };\n    match (by Both) { Two, OneOnly => nothing(m); Zero => nothing(m); };\n    match (by Both) { Two => nothing(m); else => nothing(m); };\n    match (by Kept) { Same => nothing(m); Other => nothing(m); };\n    match (by Wide) { Any => nothing(m); Other => nothing(m); };\n    match (cur by Both) { Two => nothing(m); else => nothing(m); };"),
                     [
                         "Two => a.cur: a.M, a.alt: a.M", "OneOnly => a.cur: a.M", "Zero =>",
                         "Two,OneOnly => a.cur: a.M", "Zero =>",
                         "Two => a.cur: a.M, a.alt: a.M", "OneOnly,Zero =>",
                         "Same =>", "Other =>",
+                        "Any =>", "Other =>",
+                        "Two =>", "OneOnly,Zero =>",
                     ]
                 );
             },
@@ -15718,6 +15721,33 @@ impl Requirements for Analyzer {
                         "val g: a.Sub?",
                         "val h: a.Sub",
                         "None =>",
+                    ]
+                );
+            },
+        );
+        t.case(
+            "型を書かない `val` の名前の型は、型を決めた文より、後ろに書いた値から（中のブロックと、ほかのアームの値も）。前の値は、持たない。`catch` の名前も、外の対象の絞り込みを、隠す。環境の値の `path` も、辿る",
+            || {
+                assert_eq!(
+                    typed_run(&format!("{DECLS}\n  ambient me: M;"), "m: M, ms: M[]", "    val a;\n    val z = a;\n    match (m by K) {\n      A => { a = m; val y = a; };\n      else => { val b = a; };\n    };\n    for (val each of ms) { val c = a; }\n    match (m.opt by nullable) {\n      Some => {\n        try {\n          nothing(m);\n        } catch (m) {\n          val k = m.opt;\n        }\n        val l = m.opt;\n      };\n      None => nothing(m);\n    };\n    val x = me.sub;\n    match (me.opt by nullable) { Some => { val w = me.opt.v; }; None => { val v = me.opt; }; };"),
+                    [
+                        "val a: (a.M on a.K[A])",
+                        "val z",
+                        "A => (a.M on a.K[A])",
+                        "val y: (a.M on a.K[A])",
+                        "B,C => (a.M on a.K[B,C])",
+                        "val b: (a.M on a.K[A])",
+                        "for each: a.M",
+                        "val c: (a.M on a.K[A])",
+                        "Some => a.Sub",
+                        "val k",
+                        "val l: a.Sub",
+                        "None =>",
+                        "val x: a.Sub",
+                        "Some => a.Sub",
+                        "val w: int",
+                        "None =>",
+                        "val v: a.Sub?",
                     ]
                 );
             },

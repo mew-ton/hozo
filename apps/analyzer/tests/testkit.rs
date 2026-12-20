@@ -1073,6 +1073,20 @@ fn subset_errors_are_returned() {
     assert!(Analyzer.built(&Refusing, &names(content, "")).is_err());
 }
 
+/// 状態の分類のアームは、`as` の型が、state の型と等しければ、部分集合の口の答えによらず、絞り込みを持たない。
+#[test]
+fn equal_state_types_are_not_narrowed() {
+    let content = |as_: &str| {
+        format!("model M {{ }}\nmodel N {{ }}\nstate one: single<M>;\nclassify K of one {{ A: one as {as_}; B; }}\nfn nothing(): void;\nfn f(): void {{\n  match (by K) {{ A => nothing(); else => nothing(); }};\n}}\n")
+    };
+    let narrowed = |as_: &str| {
+        let program = Analyzer.built(&Disjoint, &names(&content(as_), "")).expect("a program");
+        format!("{program:?}").contains("Narrowing {")
+    };
+    assert!(!narrowed("M"));
+    assert!(narrowed("N"));
+}
+
 /// 口が誤りを返したら、段の葉は、それより後ろの単位の判定を、求めない。
 #[test]
 fn judging_stops_at_a_judge_error() {
