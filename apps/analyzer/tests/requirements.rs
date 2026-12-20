@@ -12786,7 +12786,7 @@ impl Requirements for Analyzer {
         t.case(
             "`targets` と `caseTargets`: `for` の後ろを、書いた順に。`read fn` は `read`、`effect fn` は `effect`、`case` は `case` で、絞りを `caseTargets` に",
             || {
-                let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  decorator one for op, field, state, exception, scalar, model, union, effect, read, param, classify, decorator;\n  decorator two for read fn, case of K, effect fn, case, case of any, case of never, case of M, case of M[], case of Nope, case of a.K;\n}\n");
+                let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  decorator one for op, field, state, exception, scalar, model, union, effect, read, param, classify, decorator;\n  decorator two for read fn, case of K, effect fn, case, case of any, case of never, case of M, case of M[], case of Nope, case of a.K, case of K[];\n}\n");
                 let found = decorators(&got, "a");
                 assert!(!found[0].fn_);
                 assert_eq!(
@@ -12820,6 +12820,7 @@ impl Requirements for Analyzer {
                         case.clone(),
                         case.clone(),
                         case.clone(),
+                        case.clone(),
                         case,
                     ]
                 );
@@ -12834,6 +12835,7 @@ impl Requirements for Analyzer {
                         by_subject(array_type(ref_type("a.M"))),
                         by_subject(ref_type(MISSING_TYPE)),
                         by_classify("a.K"),
+                        by_subject(array_type(ref_type(MISSING_TYPE))),
                     ]
                 );
             },
@@ -12841,7 +12843,7 @@ impl Requirements for Analyzer {
         t.case(
             "引数の `any` の型: `of` は、`any` の後ろの語。`on` は、`状態.操作`。`case` は、ケースの絞り。`optional` は、末尾の `?`",
             || {
-                let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  state rows: list<M>;\n  decorator fn d(a: any exception, b: any effect?, c: any state, d: any op, e: any model, f: any variant, g: any effect on rows.put, h: any effect on nope.post?, i: any case, j: any case of K?, k: any case of never, l: any case of M, ...m: any op);\n}\n");
+                let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  state rows: list<M>;\n  decorator fn d(a: any exception, b: any effect?, c: any state, d: any op, e: any model, f: any variant, g: any effect on rows.put, h: any effect on nope.post?, n: any effect on M.delete, i: any case, j: any case of K?, k: any case of never, l: any case of M, ...m: any op);\n}\n");
                 let found = decorators(&got, "a");
                 let any = |of: AnyOf| ParamType::Any(AnyParam { of, on: None, case: None });
                 let on = |state: &str, operation: Operation| {
@@ -12868,6 +12870,7 @@ impl Requirements for Analyzer {
                         ("f", any(AnyOf::Variant), false, false),
                         ("g", on("a.rows", Operation::Put), false, false),
                         ("h", on(MISSING_STATE, Operation::Post), true, false),
+                        ("n", on(MISSING_STATE, Operation::Delete), false, false),
                         ("i", case(CaseKind { classify: None, subject: None }), false, false),
                         ("j", case(by_classify("a.K")), true, false),
                         ("k", case(by_subject(Type::Never(NeverType {}))), false, false),
@@ -12880,7 +12883,7 @@ impl Requirements for Analyzer {
         t.case(
             "引数の、ほかの型: `types` は、`|` で並べた型。`OptionalType` になる型は、中の型で、`optional` が真。名前だけの union は、その union。指す先のない名前は、代わり",
             || {
-                let got = ir("namespace a {\n  model M { }\n  exception E;\n  union Names { E; }\n  state rows: list<M>;\n  decorator fn d(a: int | float, b: M[]?, c: nullable<M> | string, d: Names, e: Nope, f: rows, g: \"x\" | \"y\");\n}\n");
+                let got = ir("namespace a {\n  model M { }\n  exception E;\n  union Names { E; }\n  state rows: list<M>;\n  decorator fn d(a: int | float, b: M[]?, c: nullable<M> | string, d: Names, e: Nope, f: rows, g: \"x\" | \"y\");\n  decorator fn e(...rest: nullable<M>);\n}\n");
                 let found = decorators(&got, "a");
                 let params: Vec<(ParamType, bool)> =
                     found[0].params.iter().map(|param| (param.type_.clone(), param.optional)).collect();
@@ -12896,6 +12899,8 @@ impl Requirements for Analyzer {
                         (typed(vec![string_literal("x"), string_literal("y")]), false),
                     ]
                 );
+                let rest = &found[1].params[0];
+                assert_eq!((rest.type_.clone(), rest.optional, rest.rest), (typed(vec![ref_type("a.M")]), false, true));
             },
         );
         t.case(
