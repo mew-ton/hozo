@@ -297,11 +297,10 @@ pub trait Requirements {
     ///   最初に現れた順。ブロックに書いていない名前（`namespace a.b { }` だけがあるときの `a`）は、入らない。同じ名前の
     ///   ブロックは、一つの名前空間になる。
     /// - 頭に誤りのある名前空間（`Requirement.ANALYZER_REQ4`）は、入らない。
-    /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar と model と union と state と
-    ///   `ambient` の値と exception と classify と read と効果と op の宣言。並びは、op `trees` と同じ順を、仕様のファイル、語彙のファイルの順
-    ///   （どちらも、渡した順）に続けたもの。union のアームに、その場で書いた model は、その union のすぐ後ろに、アームの順に入る。
-    ///   ほかの種類の宣言の IR は、未決: #734。
-    /// - 名前空間の `description` は、持たない。`binds`、`projects`、`vocabularyOwners` は、空。
+    /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、`bind` のほかの宣言。並びは、op `trees` と
+    ///   同じ順を、仕様のファイル、語彙のファイルの順（どちらも、渡した順）に続けたもの。union のアームに、その場で書いた model は、
+    ///   その union のすぐ後ろに、アームの順に入る。
+    /// - 名前空間の `description` は、持たない。`binds` は、`Requirement.ANALYZER_REQ60`。`projects`、`vocabularyOwners` は、空。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req27(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req28 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ28: scalar の宣言は、IR の `language.ir.Scalar` 一つになる。
@@ -964,6 +963,86 @@ pub trait Requirements {
     /// - 代わりになった名前のうち、`calls` の名前と、宣言の先を辿る名前（`M.put`、`rows.patch`）の診断は、未決: #734。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req58(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req59 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ59: デコレータの宣言（`decorator fn`、`decorator … for`、名前付きデコレータ `decorator X = Y(…)`）は、IR の
+    /// `language.ir.Decorator` 一つになる。同じ名前の宣言が、いくつあっても、宣言ごとに一つ。
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `name` | scalar の宣言（`Requirement.ANALYZER_REQ28`）と同じ |
+    /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、核の印、`export`、`implicit`、`decorator` のうち、最初に書いた字句から、終わりの `;` か、本体の `}` まで。説明のコメントは、入らない |
+    /// | `exported` | `export` を書いたか |
+    /// | `fn` | `decorator fn` か |
+    /// | `params` | 引数を、書いた順に、引数の表の `Param`。残りの引数（`...名前: 型`）は、最後。包む相手を受ける引数（`next: fn`）は、入らない |
+    /// | `targets` | `decorator fn` は、`op` 一つ。`for` の後ろの付け先を、書いた順に: `read fn` は `read`、`effect fn` は `effect`、`case`（`of` を続けたものを含む）は `case`、ほかは、書いた語 |
+    /// | `caseTargets` | 付け先の `case` ごとに、書いた順に、ケースの絞りの表の `CaseKind` |
+    /// | `entry`、`hint`、`repeatable`、`fakeable` | 核の印 `@entry`、`@hint`、`@repeatable`、`@fakeable` を書いたか |
+    /// | `throws` | `outer` のない `throws` の節ごとに、書いた順に、`ThrowsClause` 一つ（`Requirement.ANALYZER_REQ58` の `throws` と同じ） |
+    /// | `outerThrows` | `outer throws` の節ごとに、同じ |
+    /// | `catches` | `catches` の節ごとに、書いた順に、`CatchesClause` 一つ。`exceptions` は、`throws` の節と同じ。`mode` は、書いた語（`recovers`、`halts`、`ignores`）。`halts` は、`halts` の後ろの名前が、効果を指せば、その効果の `name`。ほかは、代わり `$missing:effect`（`language.IRSpec.Missing`）。`halts` を書かなければ、持たない |
+    /// | `reads` | `reads` の節に書いた名前ごとに、節の順、書いた順に、`Requirement.ANALYZER_REQ58` の読むものの表の要素。中身の同じ要素は、最初の一つだけ |
+    /// | `effects` | `effects` の節に書いた名前ごとに、節の順、書いた順に、`Requirement.ANALYZER_REQ58` の効果の表の要素 |
+    /// | `implicitCalls` | `implicit calls` の節に書いた名前ごとに、節の順、書いた順に、`Requirement.ANALYZER_REQ58` の呼び出し先の表の要素。中身の同じ要素は、最初の一つだけ |
+    /// | `body` | 持たない（配線の IR は、未決: #736） |
+    /// | `alias` | 名前付きデコレータだけが、持つ。`target` は、`=` の後ろの名前が、デコレータを指せば、その `name`。ほかは、代わり `$missing:decorator`。`args` は、空（デコレータの適用の IR は、未決: #734） |
+    /// | `project` | 持たない |
+    /// | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
+    ///
+    /// 引数の表:
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `name` | 引数の名前 |
+    /// | `type` | `any` で始まる型は、`AnyParam`（`any` の型の表）。ほかの型は、`TypeParam`（ほかの型の表） |
+    /// | `optional` | 末尾に `?` を書いた `any` の型か、`types` のどれかが、`OptionalType` になる型か。残りの引数は、偽 |
+    /// | `rest` | 残りの引数か |
+    ///
+    /// `any` の型の表:
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `of` | `any` の後ろの語。`case`（`of` を続けたものを含む）は、`case` |
+    /// | `on` | `any effect on 状態.操作` を書いたときだけ、持つ。`state` は、最後の要素の前までの名前が、state を指せば、その state の `name`。ほかは、代わり `$missing:state`。`operation` は、最後の要素。`effect` のほかの語に続けた `on` は、持たない（その誤りの診断は、未決: #737） |
+    /// | `case` | `of` が `case` のときだけ、持つ。ケースの絞りの表の `CaseKind` |
+    ///
+    /// ほかの型の表:
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `types` | `|` で並べた型の式ごとに、書いた順に、その型（`Requirement.ANALYZER_REQ28` の表）。`OptionalType` になる型は、その中の型。名前だけの union を指す名前は、その union の `RefType` |
+    ///
+    /// ケースの絞りの表。上の行が、先:
+    ///
+    /// | `case` の後ろ | `CaseKind` |
+    /// |---|---|
+    /// | 書かないか、`of any` | `classify` も `subject` も、持たない |
+    /// | `of never` | `subject` が、`NeverType` |
+    /// | `of X` で、`X` が、名前一つで、分類を指す | `classify` が、その分類の `name` |
+    /// | ほかの `of X` | `subject` が、`X` の型（`Requirement.ANALYZER_REQ28` の表） |
+    ///
+    /// - 節に書いた名前の、最初の要素が、その宣言の引数の名前（包む相手を受ける引数を、除く）なら、表を引かず、`$param:` に
+    ///   その引数の名前を続けた綴りを置く: `throws` と `catches` の `exceptions` と、`halts` は、その綴り。`reads` は、`state` が
+    ///   その綴りの `DirectRead`。`effects` は、`effect` がその綴りの `NamedEffect`。名前の、二つ目から先の要素（`table.put` の
+    ///   `put`）は、IR に残らず、引数の種類が、節に合うかは、見ない（未決: #737）。`implicit calls` の名前は、引数の名前で
+    ///   始まっても、呼び出し先の表を引く。
+    /// - `decorator fn` の前に書いた `implicit` は、`language.ir.Decorator` に項目がなく、IR に残らない。
+    /// - 名前付きデコレータは、`params`、`targets`、`caseTargets`、節の並びが、空で、`fn` と、核の印の四つが、偽。
+    /// - 名前の探し方と、同じ名前の宣言、頭に誤りのある宣言の扱いは、`Requirement.ANALYZER_REQ58` と同じ。
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req59(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req60 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ60: `bind` の宣言は、IR の `language.ir.Program` の `binds` の、`language.ir.Bind` 一つになる。
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `namespace` | `bind` を書いた名前空間の名前。ファイルの直下は、空の文字列 |
+    /// | `state` | `bind` の後ろの名前が、state を指せば、その state の `name`。ほかは、代わり `$missing:state`（`language.IRSpec.Missing`） |
+    /// | `target` | `namespace` は、`to` の後ろの、`.*` か `.**` の前までの名前を、書いたまま。`deep` は、`.**` を書いたか |
+    /// | `span` | 宣言を書いたファイルと、宣言の範囲: `bind` から、終わりの `;` まで |
+    ///
+    /// - 並びは、名前空間の `decls`（`Requirement.ANALYZER_REQ27`）と同じ決まり: 仕様のファイル、語彙のファイルの順で、書いた順。
+    /// - `to` の後ろの名前が、名前空間を指すかは、見ない（未決: #734）。
+    /// - 頭に誤りのある `bind`（`Requirement.ANALYZER_REQ8`）は、入らない。
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req60(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1228,6 +1307,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ58", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req58(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ59", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req59(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ60", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req60(&mut t);
         t.finish();
     });
     s.finish();

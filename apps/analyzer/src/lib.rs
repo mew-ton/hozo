@@ -26,6 +26,7 @@ pub mod ambient {
 mod built;
 mod classifies;
 mod cursor;
+mod decorators;
 mod effects;
 mod exceptions;
 mod finite;

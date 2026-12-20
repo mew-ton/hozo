@@ -27,6 +27,8 @@ pub(crate) enum Place {
     State,
     /// classify の対象に、名前だけを、一つ書いた位置。
     Subject,
+    /// デコレータの引数の型。
+    ParamType,
     /// 受け付ける種類を判定しない位置。
     Unjudged,
 }
@@ -48,6 +50,9 @@ impl Place {
                 sort,
                 Sort::Model | Sort::Scalar | Sort::Arms | Sort::Op | Sort::State | Sort::States
             ),
+            Place::ParamType => {
+                matches!(sort, Sort::Model | Sort::Scalar | Sort::Arms | Sort::Names)
+            }
             Place::Unjudged => true,
         }
     }
