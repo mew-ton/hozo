@@ -14125,7 +14125,7 @@ impl Requirements for Analyzer {
             "`collected` は、式を持たず、その名前の見えている所に、その `val` を指す名前を左に書いた、集める文があるか",
             || {
                 let got = wired(
-                    "val out, kept, later, shadow, inner, viaArm, viaElse, viaTry, viaCatch, viaCatchArm, hidden, viaDisjoint, viaSingle, viaValue, viaAssign, viaCollect, viaReturn;\nval full = m;\nval later;\nfor (val x of xs) {\n  out collect x;\n  later collect x;\n  val shadow;\n  shadow collect x;\n  full collect x;\n  viaCollect collect match (m by C) { A => { viaValue collect x; return x; }; else => x; };\n}\nfor (val inner of xs) { inner collect inner; }\nmatch (m by C) { A => { viaArm collect m; }; else => { viaElse collect m; }; };\ntry { viaTry collect m; } catch (e) { viaCatch collect m; }\ntry { add(m); } catch (hidden) { hidden collect m; }\ntry { add(m); } catch (e by X) { Mine => { viaCatchArm collect m; }; else => none; }\ndisjoint { viaSingle collect m; { viaDisjoint collect m; } }\nkept = match (m by C) { A => { viaAssign collect m; return m; }; else => m; };\nreturn match (m by C) { A => { viaReturn collect m; return m; }; else => m; };",
+                    "val out, kept, later, shadow, inner, viaArm, viaElse, viaTry, viaCatch, viaCatchArm, hidden, viaDisjoint, viaSingle, viaValue, viaAssign, viaCollect, viaReturn, viaVal;\nval full = m;\nval later;\nfor (val x of xs) {\n  out collect x;\n  later collect x;\n  val shadow;\n  shadow collect x;\n  full collect x;\n  viaCollect collect match (m by C) { A => { viaValue collect x; return x; }; else => x; };\n}\nfor (val inner of xs) { inner collect inner; }\nmatch (m by C) { A => { viaArm collect m; }; else => { viaElse collect m; }; };\ntry { viaTry collect m; } catch (e) { viaCatch collect m; }\ntry { add(m); } catch (hidden) { hidden collect m; }\ntry { add(m); } catch (e by X) { Mine => { viaCatchArm collect m; }; else => none; }\ndisjoint { viaSingle collect m; { viaDisjoint collect m; } }\nkept = match (m by C) { A => { viaAssign collect m; return m; }; else => m; };\nval held = match (m by C) { A => { viaVal collect m; return m; }; else => m; };\nreturn match (m by C) { A => { viaReturn collect m; return m; }; else => m; };",
                 );
                 let collected = |name: &str| -> Vec<bool> {
                     let head = format!("val {name}");
@@ -14137,7 +14137,7 @@ impl Requirements for Analyzer {
                 };
                 for name in [
                     "out", "viaArm", "viaElse", "viaTry", "viaCatch", "viaCatchArm", "viaDisjoint",
-                    "viaSingle", "viaValue", "viaAssign", "viaCollect", "viaReturn",
+                    "viaSingle", "viaValue", "viaAssign", "viaCollect", "viaReturn", "viaVal",
                 ] {
                     assert_eq!(collected(name), [true], "{name}");
                 }
@@ -14253,7 +14253,7 @@ impl Requirements for Analyzer {
         t.case(
             "宣言の部分は、宣言を指す、最も短い、先頭からの要素。要素が二つ以上で、先頭の要素が、名前空間の名前なら、先頭の要素一つは、宣言の部分にしない。頭に誤りのある宣言は、指さない",
             || {
-                let content = "state top: single<int>;\nnamespace b {\n  model M { id: string; }\n  state own: single<M>;\n}\nnamespace a {\n  state b: single<int>;\n  state bad list<int>;\n  fn o(): void {\n    val v1 = top;\n    val v2 = b.own.id;\n    val v3 = b;\n    val v4 = b.id;\n    val v5 = a.b.x;\n    val v6 = bad;\n  }\n}\n";
+                let content = "state top: single<int>;\nnamespace b {\n  model M { id: string; }\n  state own: single<M>;\n}\nnamespace first.sub {\n  state x: single<int>;\n}\nnamespace a {\n  state b: single<int>;\n  state first: single<int>;\n  state bad list<int>;\n  fn o(): void {\n    val v1 = top;\n    val v2 = b.own.id;\n    val v3 = b;\n    val v4 = b.id;\n    val v5 = a.b.x;\n    val v6 = bad;\n    val v7 = first.sub.x;\n  }\n}\n";
                 assert_eq!(
                     said(&body_of(&ir(content), "a.o")),
                     [
@@ -14263,6 +14263,7 @@ impl Requirements for Analyzer {
                         "val v4 = name b.id",
                         "val v5 = state a.b [x]",
                         "val v6 = name bad",
+                        "val v7 = state a.first [sub.x]",
                     ]
                 );
             },
@@ -14344,14 +14345,16 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`else` のアームの `cases` は、分類のケースのうち、ほかのアームに書いていないものを、分類の宣言の順に",
+            "`else` のアームの `cases` は、分類のケースのうち、ほかのアームに書いていないものを、分類の宣言の順に。`list` は、`Empty`、`HasItems`。`nullable` は、`None`、`Some`",
             || {
                 assert_eq!(
-                    wired("match (m by C) { D => none; else => none; };\nmatch (m by C) { B => none; Nope, A => none; else => none; };\nmatch (m by C) { A, B => none; D => none; else => none; };"),
+                    wired("match (m by C) { D => none; else => none; };\nmatch (m by C) { B => none; Nope, A => none; else => none; };\nmatch (m by C) { A, B => none; D => none; else => none; };\nmatch (xs by list) { Nope => none; else => none; };\nmatch (cur by nullable) { Nope => none; else => none; };"),
                     [
                         "match name m by a.C { D => none body | else A, B => none body }",
                         "match name m by a.C { B => none body | Nope, A => none body | else D => none body }",
                         "match name m by a.C { A, B => none body | D => none body | else  => none body }",
+                        "match name xs by list { Nope => none body | else Empty, HasItems => none body }",
+                        "match state a.cur [] by nullable { Nope => none body | else None, Some => none body }",
                     ]
                 );
             },
@@ -14375,13 +14378,14 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`match` の文と、`by` を書いた `catch` のアームのブロックの、最後の `return` は、`statements` に入り、`value` は、持たない",
+            "`match` の文と、`by` を書いた `catch` のアームのブロックの、最後の `return` は、`statements` に入り、`value` は、持たない。最後の文が `throw` のブロックの `return` も、同じ",
             || {
                 assert_eq!(
-                    wired("match (m by C) { A => { return m; }; else => none; };\ntry { add(m); } catch (e by X) { Mine => { return m; }; else => none; }"),
+                    wired("match (m by C) { A => { return m; }; else => none; };\ntry { add(m); } catch (e by X) { Mine => { return m; }; else => none; }\nval k = match (m by C) { A => { return m; throw F; }; else => m; };"),
                     [
                         "match name m by a.C { A => block { return name m } | else B, D => none body }",
                         "try { effect a.add(m: name m) } catch e { match caught e by a.X { Mine => block { return name m } | else Other, Rest => none body } }",
+                        "val k = match name m by a.C { A => block never { return name m; throw \"a.F\"() } | else B, D => name m }",
                     ]
                 );
             },
