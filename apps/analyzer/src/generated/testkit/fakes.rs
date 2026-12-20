@@ -29,6 +29,8 @@ pub struct LeavesFake {
     pub valid_model_bases: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_index_keys: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_added_fields: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_known_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_inspectable_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_union_members: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub distinct_literal_arms: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_override_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
@@ -145,6 +147,14 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_added_fields(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_added_fields.call("LeavesFake.valid_added_fields", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_added_fields(names)))
+    }
+
+    fn valid_known_types(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_known_types.call("LeavesFake.valid_known_types", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_known_types(names)))
+    }
+
+    fn valid_inspectable_types(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_inspectable_types.call("LeavesFake.valid_inspectable_types", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_inspectable_types(names)))
     }
 
     fn valid_union_members(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {

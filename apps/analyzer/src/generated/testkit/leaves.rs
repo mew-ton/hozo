@@ -305,6 +305,32 @@ pub struct ValidAddedFieldsCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
 }
 
+/// ValidKnownTypesCases は、op hozo.analyzer.validKnownTypes の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidKnownTypesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidKnownTypesCase;
+}
+
+/// ValidKnownTypesCase は、op hozo.analyzer.validKnownTypes の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidKnownTypesCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
+/// ValidInspectableTypesCases は、op hozo.analyzer.validInspectableTypes の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidInspectableTypesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidInspectableTypesCase;
+}
+
+/// ValidInspectableTypesCase は、op hozo.analyzer.validInspectableTypes の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidInspectableTypesCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
 /// ValidUnionMembersCases は、op hozo.analyzer.validUnionMembers の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ValidUnionMembersCases {
     /// ok は、正常に終わるケース。
@@ -558,6 +584,8 @@ pub trait LeafCases {
     fn valid_model_bases(&self) -> &dyn ValidModelBasesCases;
     fn valid_index_keys(&self) -> &dyn ValidIndexKeysCases;
     fn valid_added_fields(&self) -> &dyn ValidAddedFieldsCases;
+    fn valid_known_types(&self) -> &dyn ValidKnownTypesCases;
+    fn valid_inspectable_types(&self) -> &dyn ValidInspectableTypesCases;
     fn valid_union_members(&self) -> &dyn ValidUnionMembersCases;
     fn distinct_literal_arms(&self) -> &dyn DistinctLiteralArmsCases;
     fn valid_override_types(&self) -> &dyn ValidOverrideTypesCases;
@@ -804,6 +832,26 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.validAddedFields/OK", || {
         let k = c.valid_added_fields().ok();
         let got = leaves.valid_added_fields(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validKnownTypes/OK", || {
+        let k = c.valid_known_types().ok();
+        let got = leaves.valid_known_types(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validInspectableTypes/OK", || {
+        let k = c.valid_inspectable_types().ok();
+        let got = leaves.valid_inspectable_types(&k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

@@ -104,14 +104,17 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// type_diagnostics は型の誤りの診断: scalar の元、model の継承、インデックスのキー、足したフィールドの順
+    /// type_diagnostics は型の誤りの診断: scalar の元、model の継承、インデックスのキー、足したフィールド、書けない位置の `unknown`、書けない位置の
+    /// ambient の型の順
     pub(crate) fn type_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let scalars: Vec<ParseError> = self.valid_scalar_bases(&names)?;
         let models: Vec<ParseError> = self.valid_model_bases(&names)?;
         let keys: Vec<ParseError> = self.valid_index_keys(&names)?;
         let added: Vec<ParseError> = self.valid_added_fields(&names)?;
+        let known: Vec<ParseError> = self.valid_known_types(&names)?;
+        let inspectable: Vec<ParseError> = self.valid_inspectable_types(&names)?;
         let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<ParseError>>::clone(&scalars), <Vec<ParseError>>::clone(&models), <Vec<ParseError>>::clone(&keys), <Vec<ParseError>>::clone(&added)].iter() {
+        for part in vec![<Vec<ParseError>>::clone(&scalars), <Vec<ParseError>>::clone(&models), <Vec<ParseError>>::clone(&keys), <Vec<ParseError>>::clone(&added), <Vec<ParseError>>::clone(&known), <Vec<ParseError>>::clone(&inspectable)].iter() {
             for error in part.iter() {
                 diagnostics.push(self.diagnostic(&error)?);
             }
