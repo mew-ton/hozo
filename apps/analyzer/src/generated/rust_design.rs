@@ -1226,10 +1226,7 @@ pub trait Requirements {
     /// 宣言の `body` に入る。`statements` は、本体のブロックの文を、文の表で写したもの。木から欠けた文とアームは、IR にも、ない。
     ///
     /// `ValStmt.type`、`ForStmt.varType`、`CoalesceAtom.type`、`MatchArm.narrowed` は、`Requirement.ANALYZER_REQ66`。
-    /// 型を計算して決める、ほかの項目は、未決: #736。それまでは、次のとおり。
-    ///
-    /// - `ListAtom.type` は、代わり `$missing:type`（`language.IRSpec.Missing`）を指す `RefType`。
-    /// - `arm`（`ArmRef`）は、どれも、持たない。`Call.bound` は、空。
+    /// `ListAtom.type` と、`arm`（`ArmRef`）は、`Requirement.ANALYZER_REQ67`。`Call.bound` は、空（計算は、未決: #736）。
     ///
     /// 見えている名前は、次の四つ。同じ名前が、いくつも見えていれば、名前の指すものは、最も後ろに書いたもの。
     ///
@@ -1428,7 +1425,8 @@ pub trait Requirements {
     /// | `CaughtAtom` | 受ける例外を決めたアーム（`Requirement.ANALYZER_REQ64`）の `cases` に、例外の分類の、残りのケース（`rest` が真）がなく、`exceptions` が、一つ以上あり、どの例外も、`path` の最初の要素の名前の引数を持ち、その型が、どれも等しければ、その型から、`path` の残りを辿った型。ほかは、持たない |
     /// | `LiteralAtom` | そのリテラルの `LiteralType`。時間の長さは、`duration` の `CoreType` |
     /// | `CoalesceAtom` | その `type` |
-    /// | `NoneAtom`、`RecordAtom`、`ListAtom` | 持たない（未決: #736） |
+    /// | `ListAtom` | その `type`（`Requirement.ANALYZER_REQ67`）。それが、代わり `$missing:type` の `RefType` なら、持たない |
+    /// | `NoneAtom`、`RecordAtom` | 持たない |
     ///
     /// 名前の型の表:
     ///
@@ -1491,6 +1489,83 @@ pub trait Requirements {
     /// - 型の誤りの診断（`TYPE_REQ16`、`TYPE_REQ22`、`TYPE_REQ23`、`RES_REQ3`、`WIRE_REQ16`）は、未決: #736。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req66(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req67 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ67: 配線の本体（`Requirement.ANALYZER_REQ64`）の、値か式を書く位置は、受ける側の型を、一つ持つか、持たない。次の項目は、
+    /// その型で決まる。値と式の型は、`Requirement.ANALYZER_REQ66`。部分集合は、`Requirement.ANALYZER_REQ49`。
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `ValStmt.arm`、`AssignStmt.arm`、`CollectStmt.arm`、`ReturnStmt.arm`、`CallArg.arm`、`RecordField.arm`、`ListItem.arm`、`CoalesceAtom.arm`、`MatchArm.arm` | その位置の値か式の、入るアーム。なければ、持たない |
+    /// | `ListAtom.type` | 並びの型の表 |
+    ///
+    /// 受ける側の型の表:
+    ///
+    /// | 位置 | 受ける側の型 |
+    /// |---|---|
+    /// | `ValStmt.expr` | その `val` に書いた型。書かなければ、持たない |
+    /// | `AssignStmt.expr` | 左の名前の型（`Requirement.ANALYZER_REQ66` の、名前の型の表） |
+    /// | `CollectStmt.expr` | 左の名前の型が、`ArrayType` なら、その中の型 |
+    /// | `ReturnStmt.expr` | 本体を書いた宣言が、op なら、その `returns`。例外なら、その `shape` を指す `RefType`。`decorator fn` なら、持たない |
+    /// | `CallArg.value` | 引数の表の引数のうち、名前が `param` のものの型 |
+    /// | `RecordField.value` | そのレコードの model の `fields` の、`name` が同じものの `type` |
+    /// | `ListItem.value` | その並びが、並びの型の表の 1 行目に当たれば、その `type` の中の型 |
+    /// | `CoalesceAtom.fallback` | `Requirement.ANALYZER_REQ66` の `??` の表の `T` |
+    /// | 値の `match` のアームの本体（`AtomExpr`、`CallExpr`、`BlockBody.value`） | その `match` を書いた位置の、受ける側の型。入るアームは、`MatchArm.arm` に書く |
+    /// | ほか | 持たない |
+    ///
+    /// 引数の表:
+    ///
+    /// | 呼び出し | 引数 |
+    /// |---|---|
+    /// | `OpCallee`、`ReadCallee`、`NamedEffect` の `EffectCallee` の `Call` | 指す宣言の `params` |
+    /// | `DirectEffect` の `EffectCallee` の `Call` | 名前が `value` で、型が、その state の `element` の引数、一つ |
+    /// | `ThrowBody` | `exception` の指す例外の `params` |
+    /// | ほか | なし |
+    ///
+    /// 入るアーム。`P'` は、受ける側の型（`OptionalType` なら、その中の型）。`P'` が、アームを持つ union
+    /// （`Requirement.ANALYZER_REQ34`）を指す `RefType` で、その位置の値か式が、その union のアームのうち、ちょうど一つの
+    /// `type` に、当てはまれば、入るアームは、そのアーム: `union` が、その union の `name`、`arm` が、そのアームの `name`。
+    ///
+    /// - `NoneAtom`、`NoneBody`、`match` の式、型を持たない値と式（`RecordAtom` と `ListAtom` は、除く）は、入るアームを、持たない。
+    /// - 当てはめる先の型は、入るアームがあれば、そのアームの `type`。なければ、受ける側の型。`D'` は、当てはめる先の型
+    ///   （`OptionalType` なら、その中の型）。
+    /// - レコードの model は、`D'` が、model を指す `RefType` なら、その model。ほかは、持たない。
+    ///
+    /// 値か式が、型 `T` に当てはまる条件。`T'` は、`T`（`OptionalType` なら、その中の型）。上の行が、先:
+    ///
+    /// | 値か式 | 条件 |
+    /// |---|---|
+    /// | `NoneAtom` | `T` が、`OptionalType` |
+    /// | `RecordAtom` | `T'` が、model を指す `RefType` で、どの項目も、その model の `fields` に、同じ `name` のものがあり、項目の値が、その `type` に当てはまる。または、`T'` を受ける側の型として、入るアームを持つ |
+    /// | `ListAtom` | `T'` が、`ArrayType` で、どの要素も、その中の型に当てはまる |
+    /// | 型を持つ値と式 | その型が、`T` の部分集合。または、`T'` を受ける側の型として、入るアームを持つ |
+    /// | 型を持たない値と式 | 当てはまる |
+    ///
+    /// - 入るアームを決めるために、アームの `type` に当てはめるときは、表の「または」を、使わない（アームの中の union には、
+    ///   入れない）。
+    ///
+    /// 並びの型の表。上の行が、先:
+    ///
+    /// | 条件 | `type` |
+    /// |---|---|
+    /// | `D'` が、`ArrayType` | `D'` |
+    /// | 要素の型が、そろう | そろえた型を、中に持つ `ArrayType` |
+    /// | ほか | 代わり `$missing:type`（`language.IRSpec.Missing`）の `RefType` |
+    ///
+    /// 要素の型をそろえる:
+    ///
+    /// - 要素の型は、`LiteralAtom` なら、そのリテラルの核の型（`Requirement.ANALYZER_REQ66` の、入れる式の表と同じ）。ほかは、
+    ///   値の型。`NoneAtom` の要素は、数えない。
+    /// - 数える要素がないか、型を持たない要素があれば、そろわない。
+    /// - そろえた型 `T` は、書いた順に、最初の、ほかのどの要素の型も、その部分集合になる、要素の型。なければ、どの要素の型も、
+    ///   `CaseType` を、その `of` に替えて（`ArrayType` の中も）、同じ探し方。それでもなければ、そろわない。
+    /// - `NoneAtom` の要素があれば、そろえた型は、`T` が `OptionalType` なら、`T`。`T` が `CaseType` で、その `of` が
+    ///   `OptionalType` なら、その `of`。ほかは、`T` を中に持つ `OptionalType`。
+    ///
+    /// - 同じ名前の宣言が、いくつもあるときの、名前の指す宣言は、`Requirement.ANALYZER_REQ43` と同じ決まり。
+    /// - `match` の式の型と、型の誤りの診断（`TYPE_REQ1`、`TYPE_REQ4`、`TYPE_REQ5`、`TYPE_REQ6`、`TYPE_REQ7`、`TYPE_REQ8`、
+    ///   `TYPE_REQ19`、`BIND_REQ4`）は、未決: #736。
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req67(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1795,6 +1870,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ66", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req66(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ67", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req67(&mut t);
         t.finish();
     });
     s.finish();
