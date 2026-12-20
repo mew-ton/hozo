@@ -7648,10 +7648,10 @@ impl Requirements for Analyzer {
                         at(MISSING, "Nope3"),
                         at(MISSING, "Nope4"),
                         at(MISSING, "Nope5"),
+                        at(MISSING, "Nope9"),
                         at(MISSING, "Nope6"),
                         at(MISSING, "Nope7"),
                         at(MISSING, "Nope8"),
-                        at(MISSING, "Nope9"),
                     ],
                 );
             },
