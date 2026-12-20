@@ -204,17 +204,15 @@ impl Site<'_> {
                 terms => ArgValue::Refs(RefsValue {
                     targets: terms
                         .iter()
-                        .flat_map(
-                            |term| match self.pointed(term).filter(|_| !is_literal(term)) {
-                                Some(entry) if entry.sort == Some(Sort::Names) => {
-                                    let members = member_targets(self.names).remove(&named(entry));
-                                    let listed = members.unwrap_or_default().into_iter();
-                                    listed.map(|(target, _)| target).collect()
-                                }
-                                Some(entry) => vec![named(entry)],
-                                None => vec![MISSING_DECL.to_string()],
-                            },
-                        )
+                        .flat_map(|term| match self.pointed(term) {
+                            Some(entry) if entry.sort == Some(Sort::Names) => {
+                                let members = member_targets(self.names).remove(&named(entry));
+                                let listed = members.unwrap_or_default().into_iter();
+                                listed.map(|(target, _)| target).collect()
+                            }
+                            Some(entry) => vec![named(entry)],
+                            None => vec![MISSING_DECL.to_string()],
+                        })
                         .collect(),
                 }),
             },
