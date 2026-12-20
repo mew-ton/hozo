@@ -918,7 +918,7 @@ pub trait Requirements {
     /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`@extern`、`export`、`implicit`、`fn` のうち、最初に書いた字句から、終わりの `;` か、本体の `}` まで。説明のコメントは、入らない |
     /// | `exported` | `export` を書いたか |
     /// | `implicit` | `implicit` を書いたか |
-    /// | `extern` | `@extern` の引数の、文字列のリテラルの値。`@extern` を書かなければ、持たない |
+    /// | `extern` | `@extern` の引数の、文字列のリテラルの値（引用符は、入らない）。`@extern` を書かなければ、持たない |
     /// | `params` | 引数を、書いた順に（`Requirement.ANALYZER_REQ41` の引数の表） |
     /// | `returns` | 戻り値の型の式（`Requirement.ANALYZER_REQ28` の表）。`never` は、`NeverType`。戻り値を書かないか、`void` を書いたものは、持たない |
     /// | `reads` | `reads` の節に書いた名前ごとに、節の順、書いた順に、読むものの表の要素。中身の同じ要素は、最初の一つだけ |
@@ -957,8 +957,11 @@ pub trait Requirements {
     /// | 効果を指す | `EffectCallee`。`effect` は、`NamedEffect` で、その効果の `name` |
     /// | ほか | `OpCallee`。`op` は、代わり `$missing:fn` |
     ///
+    /// - 名前の探し方は、`Requirement.ANALYZER_REQ21`。表の「ほか」は、`Requirement.ANALYZER_REQ55` の「ほか」と同じ。
     /// - 同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。頭に誤りのある宣言
     ///   （`Requirement.ANALYZER_REQ8`）を指す名前は、どの種類の宣言も、指さない。
+    /// - `implicit` を書いた op は、文法が、`throws` のほかの節を受けないので、`reads`、`effects`、`calls` は、空。
+    /// - 代わりになった名前のうち、`calls` の名前と、宣言の先を辿る名前（`M.put`、`rows.patch`）の診断は、未決: #734。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req58(&self, t: &mut hozo_runtime::testing::Suite);
 }
