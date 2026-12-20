@@ -20,15 +20,16 @@ use hozo_analyzer::generated::rust_design::{run_requirements, Requirements};
 use hozo_analyzer::generated::{Analysis, Declared, Reference, Token, Tree};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
 use hozo_ir::generated::{
-    Ambient, AnyCases, ArrayType, BooleanLiteral, BuiltinTarget, Callee, Carried, CarriedCalls,
-    CaseSet, CaseTyping, Classify, ClassifyCase, ClassifySubject, CoreName, CoreType, DecidedBy,
-    Decl, DirectEffect, DirectRead, Effect, EffectCallee, EffectRef, EffectTarget, Exception,
-    ExceptionSubject, Field, FloatLiteral, IntLiteral, ListedCases, Literal, LiteralType, Model,
-    ModelExtends, ModelIndex, NamedEffect, NamedRead, Namespace, NarrowBy, NeverType, Op, OpCallee,
-    OpParam, OpSubject, Operation, OptionalType, Pos, Program, Read, ReadCallee, ReadRef, RefType,
-    Relation, RelationKind, Scalar, Signature, Span, State, StateShape, StatesSubject,
-    StringLiteral, ThrowsClause, TransitionTarget, Type, TypeSubject, Union, UnionArm, UnionMember,
-    UnionVariant,
+    Ambient, AnyCases, AnyOf, AnyParam, ArrayType, Bind, BindTarget, BooleanLiteral, BuiltinTarget,
+    Callee, Carried, CarriedCalls, CaseKind, CaseSet, CaseTyping, CatchMode, CatchesClause,
+    Classify, ClassifyCase, ClassifySubject, CoreName, CoreType, DecidedBy, Decl, Decorator,
+    DecoratorTarget, DirectEffect, DirectRead, Effect, EffectCallee, EffectOn, EffectRef,
+    EffectTarget, Exception, ExceptionSubject, Field, FloatLiteral, IntLiteral, ListedCases,
+    Literal, LiteralType, Model, ModelExtends, ModelIndex, NamedEffect, NamedRead, Namespace,
+    NarrowBy, NeverType, Op, OpCallee, OpParam, OpSubject, Operation, OptionalType, Param,
+    ParamType, Pos, Program, Read, ReadCallee, ReadRef, RefType, Relation, RelationKind, Scalar,
+    Signature, Span, State, StateShape, StatesSubject, StringLiteral, ThrowsClause,
+    TransitionTarget, Type, TypeParam, TypeSubject, Union, UnionArm, UnionMember, UnionVariant,
 };
 use hozo_runtime::testing::Suite;
 
@@ -104,6 +105,7 @@ const MISSING_CLASSIFY: &str = "$missing:classify";
 const MISSING_READ: &str = "$missing:read";
 const MISSING_EFFECT: &str = "$missing:effect";
 const MISSING_FN: &str = "$missing:fn";
+const MISSING_DECORATOR: &str = "$missing:decorator";
 /// `Requirement.ANALYZER_REQ44` の診断のコード
 const SUBJECT: &str = "CLS_REQ3";
 /// `Requirement.ANALYZER_REQ45` の診断のコード
@@ -173,11 +175,41 @@ fn decl_names<'a>(program: &'a Program, namespace: &str) -> Vec<&'a str> {
             Decl::Read(read) => read.name.as_str(),
             Decl::Effect(effect) => effect.name.as_str(),
             Decl::Op(op) => op.name.as_str(),
-            other => panic!(
-                "want a scalar, a model, a union, a state, an ambient, an exception, a classify, a read, an effect or an op, got {other:?}"
-            ),
+            Decl::Decorator(decorator) => decorator.name.as_str(),
         })
         .collect()
+}
+
+/// IR の、名前空間 `namespace` のデコレータの宣言（IR の順）。
+fn decorators<'a>(program: &'a Program, namespace: &str) -> Vec<&'a Decorator> {
+    program
+        .namespaces
+        .iter()
+        .filter(|space| space.name == namespace)
+        .flat_map(|space| &space.decls)
+        .filter_map(|decl| match decl {
+            Decl::Decorator(decorator) => Some(decorator),
+            _ => None,
+        })
+        .collect()
+}
+
+fn typed(types: Vec<Type>) -> ParamType {
+    ParamType::Type(TypeParam { types })
+}
+
+fn by_classify(classify: &str) -> CaseKind {
+    CaseKind {
+        classify: Some(classify.to_string()),
+        subject: None,
+    }
+}
+
+fn by_subject(subject: Type) -> CaseKind {
+    CaseKind {
+        classify: None,
+        subject: Some(subject),
+    }
 }
 
 /// IR の、名前空間 `namespace` の op の宣言（IR の順）。
@@ -12659,6 +12691,382 @@ impl Requirements for Analyzer {
                 )
                 .program;
                 assert_eq!(decl_names(&got, ""), ["y", "z"]);
+            },
+        );
+    }
+
+    fn analyzer_req59(&self, t: &mut Suite) {
+        t.case(
+            "`decorator fn`: `name`、`span`（説明のコメントは、入らない）、`fn`、`targets`、`params`、核の印、節の並び。`decorators` は、空で、`description`、`project`、`body`、`alias` は、持たない",
+            || {
+                let decorator = "@repeatable\nexport decorator fn audited(next: fn, label: string?, ...more: string | int): outer throws Offline catches Gone halts stop reads counter effects step implicit calls hook {\n  next();\n}";
+                let content = format!(
+                    "namespace a {{\n  exception Offline;\n  exception Gone;\n  state counter: single<int>;\n  effect fn step(): effects counter.put;\n  effect fn stop(): effects counter.put;\n  implicit fn hook(): void;\n  /** 説明 */\n  {decorator}\n}}\n"
+                );
+                let got = ir(&content);
+                assert_eq!(
+                    decorators(&got, "a"),
+                    [&Decorator {
+                        name: "a.audited".to_string(),
+                        description: None,
+                        decorators: vec![],
+                        span: span_of(PATH, &content, decorator),
+                        project: None,
+                        exported: true,
+                        params: vec![
+                            Param {
+                                name: "label".to_string(),
+                                type_: typed(vec![core_type(CoreName::String)]),
+                                optional: true,
+                                rest: false,
+                            },
+                            Param {
+                                name: "more".to_string(),
+                                type_: typed(vec![core_type(CoreName::String), core_type(CoreName::Int)]),
+                                optional: false,
+                                rest: true,
+                            },
+                        ],
+                        fn_: true,
+                        targets: vec![DecoratorTarget::Op],
+                        case_targets: vec![],
+                        entry: false,
+                        hint: false,
+                        repeatable: true,
+                        fakeable: false,
+                        throws: vec![],
+                        outer_throws: vec![ThrowsClause { exceptions: vec!["a.Offline".to_string()], relations: vec![] }],
+                        catches: vec![CatchesClause {
+                            exceptions: vec!["a.Gone".to_string()],
+                            mode: CatchMode::Halts,
+                            halts: Some("a.stop".to_string()),
+                        }],
+                        reads: vec![ReadRef::Direct(DirectRead { state: "a.counter".to_string() })],
+                        effects: vec![named_effect("a.step")],
+                        implicit_calls: vec![Callee::Op(OpCallee { op: "a.hook".to_string() })],
+                        body: None,
+                        alias: None,
+                    }]
+                );
+            },
+        );
+        t.case(
+            "`span` は、最初のデコレータ、核の印、`export`、`decorator` のうち、最初の字句から、`;` まで。核の印と `exported` は、書いたとおり",
+            || {
+                let decorated = "@tag()\n@entry\ndecorator fn a();";
+                let marked = "@hint\n@fakeable\ndecorator b for model;";
+                let exported = "export decorator c for model;";
+                let plain = "decorator d = tag();";
+                let content = format!(
+                    "decorator fn tag();\n/** 説明 */\n{decorated}\n/** 説明 */\n{marked}\n/** 説明 */\n{exported}\n/** 説明 */\n{plain}\n"
+                );
+                let got = ir(&content);
+                let found: Vec<(Span, bool, [bool; 4])> = decorators(&got, "")
+                    .iter()
+                    .skip(1)
+                    .map(|each| {
+                        (
+                            each.span.clone(),
+                            each.exported,
+                            [each.entry, each.hint, each.repeatable, each.fakeable],
+                        )
+                    })
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        (span_of(PATH, &content, decorated), false, [true, false, false, false]),
+                        (span_of(PATH, &content, marked), false, [false, true, false, true]),
+                        (span_of(PATH, &content, exported), true, [false; 4]),
+                        (span_of(PATH, &content, plain), false, [false; 4]),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "`targets` と `caseTargets`: `for` の後ろを、書いた順に。`read fn` は `read`、`effect fn` は `effect`、`case` は `case` で、絞りを `caseTargets` に",
+            || {
+                let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  decorator one for op, field, state, exception, scalar, model, union, effect, read, param, classify, decorator;\n  decorator two for read fn, case of K, effect fn, case, case of any, case of never, case of M, case of M[], case of Nope, case of a.K;\n}\n");
+                let found = decorators(&got, "a");
+                assert!(!found[0].fn_);
+                assert_eq!(
+                    found[0].targets,
+                    [
+                        DecoratorTarget::Op,
+                        DecoratorTarget::Field,
+                        DecoratorTarget::State,
+                        DecoratorTarget::Exception,
+                        DecoratorTarget::Scalar,
+                        DecoratorTarget::Model,
+                        DecoratorTarget::Union,
+                        DecoratorTarget::Effect,
+                        DecoratorTarget::Read,
+                        DecoratorTarget::Param,
+                        DecoratorTarget::Classify,
+                        DecoratorTarget::Decorator,
+                    ]
+                );
+                assert!(found[0].case_targets.is_empty());
+                let case = DecoratorTarget::Case;
+                assert_eq!(
+                    found[1].targets,
+                    [
+                        DecoratorTarget::Read,
+                        case.clone(),
+                        DecoratorTarget::Effect,
+                        case.clone(),
+                        case.clone(),
+                        case.clone(),
+                        case.clone(),
+                        case.clone(),
+                        case.clone(),
+                        case,
+                    ]
+                );
+                assert_eq!(
+                    found[1].case_targets,
+                    [
+                        by_classify("a.K"),
+                        CaseKind { classify: None, subject: None },
+                        CaseKind { classify: None, subject: None },
+                        by_subject(Type::Never(NeverType {})),
+                        by_subject(ref_type("a.M")),
+                        by_subject(array_type(ref_type("a.M"))),
+                        by_subject(ref_type(MISSING_TYPE)),
+                        by_classify("a.K"),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "引数の `any` の型: `of` は、`any` の後ろの語。`on` は、`状態.操作`。`case` は、ケースの絞り。`optional` は、末尾の `?`",
+            || {
+                let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  state rows: list<M>;\n  decorator fn d(a: any exception, b: any effect?, c: any state, d: any op, e: any model, f: any variant, g: any effect on rows.put, h: any effect on nope.post?, i: any case, j: any case of K?, k: any case of never, l: any case of M, ...m: any op);\n}\n");
+                let found = decorators(&got, "a");
+                let any = |of: AnyOf| ParamType::Any(AnyParam { of, on: None, case: None });
+                let on = |state: &str, operation: Operation| {
+                    ParamType::Any(AnyParam {
+                        of: AnyOf::Effect,
+                        on: Some(EffectOn { state: state.to_string(), operation }),
+                        case: None,
+                    })
+                };
+                let case = |case: CaseKind| ParamType::Any(AnyParam { of: AnyOf::Case, on: None, case: Some(case) });
+                let params: Vec<(&str, ParamType, bool, bool)> = found[0]
+                    .params
+                    .iter()
+                    .map(|param| (param.name.as_str(), param.type_.clone(), param.optional, param.rest))
+                    .collect();
+                assert_eq!(
+                    params,
+                    [
+                        ("a", any(AnyOf::Exception), false, false),
+                        ("b", any(AnyOf::Effect), true, false),
+                        ("c", any(AnyOf::State), false, false),
+                        ("d", any(AnyOf::Op), false, false),
+                        ("e", any(AnyOf::Model), false, false),
+                        ("f", any(AnyOf::Variant), false, false),
+                        ("g", on("a.rows", Operation::Put), false, false),
+                        ("h", on(MISSING_STATE, Operation::Post), true, false),
+                        ("i", case(CaseKind { classify: None, subject: None }), false, false),
+                        ("j", case(by_classify("a.K")), true, false),
+                        ("k", case(by_subject(Type::Never(NeverType {}))), false, false),
+                        ("l", case(by_subject(ref_type("a.M"))), false, false),
+                        ("m", any(AnyOf::Op), false, true),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "引数の、ほかの型: `types` は、`|` で並べた型。`OptionalType` になる型は、中の型で、`optional` が真。名前だけの union は、その union。指す先のない名前は、代わり",
+            || {
+                let got = ir("namespace a {\n  model M { }\n  exception E;\n  union Names { E; }\n  state rows: list<M>;\n  decorator fn d(a: int | float, b: M[]?, c: nullable<M> | string, d: Names, e: Nope, f: rows, g: \"x\" | \"y\");\n}\n");
+                let found = decorators(&got, "a");
+                let params: Vec<(ParamType, bool)> =
+                    found[0].params.iter().map(|param| (param.type_.clone(), param.optional)).collect();
+                assert_eq!(
+                    params,
+                    [
+                        (typed(vec![core_type(CoreName::Int), core_type(CoreName::Float)]), false),
+                        (typed(vec![array_type(ref_type("a.M"))]), true),
+                        (typed(vec![ref_type("a.M"), core_type(CoreName::String)]), true),
+                        (typed(vec![ref_type("a.Names")]), false),
+                        (typed(vec![ref_type(MISSING_TYPE)]), false),
+                        (typed(vec![ref_type(MISSING_TYPE)]), false),
+                        (typed(vec![string_literal("x"), string_literal("y")]), false),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "節: `throws` と `outer throws` は、節ごとに。`catches` の `mode` と `halts`。`reads` は、寄せない。`implicit calls` は、最初の一つだけ。指す先のない名前は、代わり",
+            || {
+                let got = ir("namespace a {\n  exception E;\n  exception F;\n  union Both { F; E; }\n  state rows: list<string>;\n  read fn all(): string[] reads rows;\n  effect fn add(): effects rows.post;\n  implicit fn hook(): void;\n  decorator fn d():\n    throws E prevents effects\n    outer throws Both keeps effects\n    throws Nope\n    outer throws F\n    catches E recovers\n    catches F, Nope ignores\n    catches Both halts add\n    catches E halts Nope\n    catches E halts rows\n    reads all, rows, all, Nope\n    reads rows\n    effects add, rows.put, Nope, add\n    implicit calls hook, Nope, hook, all;\n}\n");
+                let found = decorators(&got, "a");
+                let d = found[0];
+                let clause = |exceptions: &[&str], relations: &[RelationKind]| ThrowsClause {
+                    exceptions: exceptions.iter().map(|name| name.to_string()).collect(),
+                    relations: relations.iter().map(|kind| Relation { kind: kind.clone() }).collect(),
+                };
+                let catches = |exceptions: &[&str], mode: CatchMode, halts: Option<&str>| CatchesClause {
+                    exceptions: exceptions.iter().map(|name| name.to_string()).collect(),
+                    mode,
+                    halts: halts.map(str::to_string),
+                };
+                assert_eq!(d.throws, [clause(&["a.E"], &[RelationKind::Prevents]), clause(&[MISSING_EXCEPTION], &[])]);
+                assert_eq!(d.outer_throws, [clause(&["a.F", "a.E"], &[RelationKind::Keeps]), clause(&["a.F"], &[])]);
+                assert_eq!(
+                    d.catches,
+                    [
+                        catches(&["a.E"], CatchMode::Recovers, None),
+                        catches(&["a.F", MISSING_EXCEPTION], CatchMode::Ignores, None),
+                        catches(&["a.F", "a.E"], CatchMode::Halts, Some("a.add")),
+                        catches(&["a.E"], CatchMode::Halts, Some(MISSING_EFFECT)),
+                        catches(&["a.E"], CatchMode::Halts, Some(MISSING_EFFECT)),
+                    ]
+                );
+                let rows = ReadRef::Direct(DirectRead { state: "a.rows".to_string() });
+                assert_eq!(
+                    d.reads,
+                    [named_read("a.all"), rows.clone(), named_read("a.all"), named_read(MISSING_READ), rows]
+                );
+                assert_eq!(
+                    d.effects,
+                    [
+                        named_effect("a.add"),
+                        direct_effect("a.rows", Operation::Put),
+                        named_effect(MISSING_EFFECT),
+                        named_effect("a.add"),
+                    ]
+                );
+                assert_eq!(
+                    d.implicit_calls,
+                    [
+                        Callee::Op(OpCallee { op: "a.hook".to_string() }),
+                        Callee::Op(OpCallee { op: MISSING_FN.to_string() }),
+                        Callee::Read(ReadCallee { read: "a.all".to_string() }),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "節の名前の、最初の要素が、引数の名前なら、`$param:` の綴り。残りの引数も、同じ。包む相手を受ける引数と、宣言の名前は、引数に数えない",
+            || {
+                let got = ir("namespace a {\n  exception next;\n  state table: list<string>;\n  decorator fn d(next: fn, error: any exception, table: any state, write: any effect, ...more: any exception):\n    throws error, next, more\n    outer throws error\n    catches error halts write\n    catches more recovers\n    reads table, table.rows\n    effects write, table.put {\n    next();\n  }\n  decorator fn e(): throws error reads table;\n}\n");
+                let found = decorators(&got, "a");
+                let d = found[0];
+                assert_eq!(d.throws[0].exceptions, ["$param:error", "a.next", "$param:more"]);
+                assert_eq!(d.outer_throws[0].exceptions, ["$param:error"]);
+                assert_eq!(d.catches[0].exceptions, ["$param:error"]);
+                assert_eq!(d.catches[0].halts.as_deref(), Some("$param:write"));
+                assert_eq!(d.catches[1].exceptions, ["$param:more"]);
+                let table = ReadRef::Direct(DirectRead { state: "$param:table".to_string() });
+                assert_eq!(d.reads, [table.clone(), table]);
+                assert_eq!(d.effects, [named_effect("$param:write"), named_effect("$param:table")]);
+                assert_eq!(found[1].throws[0].exceptions, [MISSING_EXCEPTION]);
+                assert_eq!(found[1].reads, [ReadRef::Direct(DirectRead { state: "a.table".to_string() })]);
+            },
+        );
+        t.case(
+            "名前付きデコレータ: `alias` の `target` は、元のデコレータ。指さなければ、代わり。`args` と、ほかの並びは、空で、`fn` は、偽",
+            || {
+                let got = ir("namespace b { decorator far(name: string) for model; }\nnamespace a {\n  model M { }\n  decorator plain(name: string) for model;\n  decorator one = plain(\"x\");\n  decorator two = b.far(\"y\");\n  decorator three = Nope();\n  decorator four = M();\n}\n");
+                let found = decorators(&got, "a");
+                let targets: Vec<Option<&str>> = found
+                    .iter()
+                    .map(|each| each.alias.as_ref().map(|alias| alias.target.as_str()))
+                    .collect();
+                assert_eq!(
+                    targets,
+                    [None, Some("a.plain"), Some("b.far"), Some(MISSING_DECORATOR), Some(MISSING_DECORATOR)]
+                );
+                let one = found[1];
+                assert!(one.alias.as_ref().is_some_and(|alias| alias.args.is_empty()));
+                assert!(!one.fn_ && one.params.is_empty() && one.targets.is_empty());
+                assert!(one.case_targets.is_empty() && one.throws.is_empty());
+            },
+        );
+        t.case(
+            "同じ名前の宣言は、宣言ごとに、一つ。名前の指す宣言は、種類を問わず、先頭に書いたもの。頭に誤りのある宣言は、指さず、入らない",
+            || {
+                let got = ir("decorator twin for model;\ndecorator twin for state;\nmodel late { }\ndecorator late for model;\ndecorator broken model;\ndecorator a = twin();\ndecorator b = late();\ndecorator c = broken();\n");
+                let found = decorators(&got, "");
+                let names: Vec<&str> = found.iter().map(|each| each.name.as_str()).collect();
+                assert_eq!(names, ["twin", "twin", "late", "a", "b", "c"]);
+                assert_eq!(found[0].targets, [DecoratorTarget::Model]);
+                assert_eq!(found[1].targets, [DecoratorTarget::State]);
+                let targets: Vec<Option<&str>> = found[3..]
+                    .iter()
+                    .map(|each| each.alias.as_ref().map(|alias| alias.target.as_str()))
+                    .collect();
+                assert_eq!(targets, [Some("twin"), Some(MISSING_DECORATOR), Some(MISSING_DECORATOR)]);
+            },
+        );
+        t.case(
+            "IR の並びは、ほかの種類の宣言と合わせて、書いた順。語彙のファイルの宣言も入る",
+            || {
+                let got = analyzed(
+                    &[(
+                        PATH,
+                        "decorator a for model;\nmodel M { }\ndecorator fn b();\n",
+                    )],
+                    &[(HTTP, "decorator c for state;\n")],
+                )
+                .program;
+                assert_eq!(decl_names(&got, ""), ["a", "M", "b", "c"]);
+            },
+        );
+    }
+
+    fn analyzer_req60(&self, t: &mut Suite) {
+        t.case(
+            "`namespace`、`state`、`target`、`span`。`deep` は、`.**` を書いたか。`to` の後ろの名前は、書いたまま",
+            || {
+                let shallow = "bind orders to store.*;";
+                let deep = "bind far to a.store.inner.**;";
+                let content = format!(
+                    "namespace a {{\n  state orders: list<string>;\n  state far: list<string>;\n  {shallow}\n  {deep}\n}}\n"
+                );
+                let got = ir(&content);
+                assert_eq!(
+                    got.binds,
+                    [
+                        Bind {
+                            namespace: "a".to_string(),
+                            state: "a.orders".to_string(),
+                            target: BindTarget { namespace: "store".to_string(), deep: false },
+                            span: span_of(PATH, &content, shallow),
+                        },
+                        Bind {
+                            namespace: "a".to_string(),
+                            state: "a.far".to_string(),
+                            target: BindTarget { namespace: "a.store.inner".to_string(), deep: true },
+                            span: span_of(PATH, &content, deep),
+                        },
+                    ]
+                );
+            },
+        );
+        t.case(
+            "`state` が、state を指さなければ、代わり: 宣言のない名前、state でない宣言、頭に誤りのある state。ファイルの直下の `namespace` は、空",
+            || {
+                let got = ir("model M { }\nstate broken list<M>;\nbind nope to store.*;\nbind M to store.*;\nbind broken to store.*;\n");
+                let found: Vec<(&str, &str)> =
+                    got.binds.iter().map(|bind| (bind.namespace.as_str(), bind.state.as_str())).collect();
+                assert_eq!(found, [("", MISSING_STATE); 3]);
+            },
+        );
+        t.case(
+            "並びは、仕様のファイル、語彙のファイルの順で、書いた順（名前空間の順では、ない）。頭に誤りのある `bind` は、入らない。`decls` には、入らない",
+            || {
+                let got = analyzed(
+                    &[(PATH, "namespace a { state s: list<string>; }\nnamespace b { state t: list<string>; bind t to one.*; }\nnamespace a { bind s to two.*; bind s two.*; }\n")],
+                    &[(HTTP, "namespace a { bind s to three.*; }\n")],
+                )
+                .program;
+                let found: Vec<&str> = got.binds.iter().map(|bind| bind.target.namespace.as_str()).collect();
+                assert_eq!(found, ["one", "two", "three"]);
+                assert_eq!(decl_names(&got, "a"), ["a.s"]);
             },
         );
     }
