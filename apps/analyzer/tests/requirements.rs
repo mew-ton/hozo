@@ -11654,7 +11654,7 @@ impl Requirements for Analyzer {
         t.case(
             "`name`、`span`（説明のコメントは、入らない）、`params`、`returns`、`state`。`carried.calls` と `decorators` は、空で、`description`、`project` は、持たない",
             || {
-                let read = "read fn byId(key: string, @tag() limit: int): M? reads rows;";
+                let read = "read fn byId(key: string, @tag() row: M): M? reads rows;";
                 let content = format!(
                     "namespace a {{\n  decorator fn tag();\n  model M {{ id: string; }}\n  state rows: list<M>;\n  /** 説明 */\n  {read}\n}}\n"
                 );
@@ -11676,10 +11676,10 @@ impl Requirements for Analyzer {
                                 span: span_of(PATH, &content, "key: string"),
                             },
                             OpParam {
-                                name: "limit".to_string(),
-                                type_: core_type(CoreName::Int),
+                                name: "row".to_string(),
+                                type_: ref_type("a.M"),
                                 decorators: vec![],
-                                span: span_of(PATH, &content, "@tag() limit: int"),
+                                span: span_of(PATH, &content, "@tag() row: M"),
                             },
                         ],
                         returns: optional_type(ref_type("a.M")),
