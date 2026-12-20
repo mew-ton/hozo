@@ -831,6 +831,45 @@ namespace hozo.analyzer {
      * - 見る classify と、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。`Requirement.ANALYZER_REQ45` の診断の後ろ。
      */
     ANALYZER_REQ46;
+
+    /**
+     * classify のケースの `X as else`（残りのケース）は、その classify が、次の表のどれかに当たれば、診断にする: 重さは error、コードは
+     * `CLS_REQ7`、位置は、`else`。二つ以上の行に当たっても、診断は一つ。
+     *
+     * | 残りのケースを書けない classify |
+     * |---|
+     * | `subject` が `StatesSubject` で、対象の型の式が、二つ以上 |
+     * | ほかのケースが、一つもない |
+     * | `as none` を書いたケースがある |
+     * | ほかのケースに、`as` を一つも持たないものがある |
+     * | ほかのケースの `as T` に、`by` が `predicate` のものがある |
+     * | ほかのケースの二つが、`type` の等しい `as T` を持つ。`subject` が `StatesSubject` でなく、その `as T` の `by` が、どちらも `presence` なら、当たらない |
+     * | `S` が、アームを持つ union を指す `RefType` で、どのアームの型も、ほかのケースの、`by` が `variant` の `as T` の `type` のどれかと等しい |
+     * | `S` が、`boolean` の `CoreType` で、ほかのケースが、`true` の `as T` と、`false` の `as T` を、どちらも持つ |
+     *
+     * - ほかのケースは、`as else` も、`as none` も書かないケース。
+     * - `S`、`by`、`type` は、`Requirement.ANALYZER_REQ43` の、絞り込みの表と、`by` の表のもの。型が等しいかも、同じ決まり。
+     * - 次の classify は、見ない。
+     *   - 対象が、`never` か `any exception`。
+     *   - `S` か、どれかの `as T` の `type` が、代わり（`language.IRSpec.Missing`）を含む。
+     *   - `type` が `LiteralType` で、`by` が `predicate` の `as T` を持つ。
+     * - 見る classify と、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。一つの classify の中は、
+     *   `Requirement.ANALYZER_REQ48` の診断と合わせて、書いた順。`Requirement.ANALYZER_REQ46` の診断の後ろ。
+     */
+    ANALYZER_REQ47;
+
+    /**
+     * classify のケースの `X as none` は、その classify が、次のすべてを満たさなければ、診断にする: 重さは error、コードは `CLS_REQ8`、
+     * 位置は、`none`。
+     *
+     * - `subject` が、`TypeSubject` か `OpSubject`。
+     * - `S` が、`OptionalType`。
+     * - ほかのケースが、一つ以上ある。
+     * - ほかのケースは、どれも、`as T` を持ち、その `by` が、すべて `presence`。
+     *
+     * ほかのケース、`S`、`by`、見ない classify、見る classify、診断の並びは、`Requirement.ANALYZER_REQ47` と同じ決まり。
+     */
+    ANALYZER_REQ48;
   }
 
   // ---- 外に見せる値 ----
@@ -926,6 +965,10 @@ namespace hozo.analyzer {
     CLS_REQ4;
     /** `Requirement.ANALYZER_REQ46` */
     CLS_REQ5;
+    /** `Requirement.ANALYZER_REQ47` */
+    CLS_REQ7;
+    /** `Requirement.ANALYZER_REQ48` */
+    CLS_REQ8;
     /** `Requirement.ANALYZER_REQ35` */
     UNION_REQ1;
     /** `Requirement.ANALYZER_REQ36` */
@@ -1352,14 +1395,25 @@ namespace hozo.analyzer {
   @prd.satisfies(Requirement.ANALYZER_REQ46)
   fn validCaseSubjects(names: Names): list<ParseError on Rule.CLS_REQ5>;
 
-  /** classify の誤りの診断: 対象、対象の `fn`、ケースの `as` の前の順 */
-  @prd.satisfies(Requirement.ANALYZER_REQ44, Requirement.ANALYZER_REQ45, Requirement.ANALYZER_REQ46)
+  /** 書けない classify に書いた、残りのケース（`as else`）と、`as none` を探す */
+  @prd.satisfies(Requirement.ANALYZER_REQ47, Requirement.ANALYZER_REQ48)
+  fn validRemainderCases(names: Names): list<ParseError on Rule.CLS_REQ7 | Rule.CLS_REQ8>;
+
+  /** classify の誤りの診断: 対象、対象の `fn`、ケースの `as` の前、残りのケースと `as none` の順 */
+  @prd.satisfies(
+    Requirement.ANALYZER_REQ44,
+    Requirement.ANALYZER_REQ45,
+    Requirement.ANALYZER_REQ46,
+    Requirement.ANALYZER_REQ47,
+    Requirement.ANALYZER_REQ48
+  )
   fn classifyDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val subjects = validClassifySubjects(names);
     val ops = validOpSubjects(names);
     val cases = validCaseSubjects(names);
+    val remainders = validRemainderCases(names);
     val diagnostics: hozo.common.Diagnostic[];
-    for (val part of [subjects, ops, cases]) {
+    for (val part of [subjects, ops, cases, remainders]) {
       for (val error of part) {
         diagnostics collect diagnostic(error);
       }
@@ -1441,7 +1495,9 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ42,
     Requirement.ANALYZER_REQ44,
     Requirement.ANALYZER_REQ45,
-    Requirement.ANALYZER_REQ46
+    Requirement.ANALYZER_REQ46,
+    Requirement.ANALYZER_REQ47,
+    Requirement.ANALYZER_REQ48
   )
   export fn parse(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): hozo.common.Diagnostic[] {
     val spec = readFiles(files);
