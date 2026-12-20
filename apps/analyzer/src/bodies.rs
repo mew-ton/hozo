@@ -151,7 +151,7 @@ enum Position {
     /// アームの本体の呼び出しの引数で、値が、その `match` の対象。
     Subject,
     Return,
-    /// `val` に入れる式と、集める式。
+    /// 受ける側の型を持つ、`val` の式と、値を入れる文と、集める文の式。
     Entry,
     /// `??` の右。
     Fallback,
@@ -1677,7 +1677,7 @@ impl Body<'_> {
         let type_ = if valued { self.settled(bodies) } else { None };
         // 受ける側の型がなければ、式の型が、アームの本体の、受ける側の型: 式の型が決まってから、写し直す。
         if let (None, Some(type_)) = (to, &type_) {
-            // アームの中で決めた `val` の型を、決める文より前の値に、見せない。
+            // アームの中で変えた、見えている名前の型と、最初の比べる型を、戻す: 二度目に、同じ診断を、出さない。
             self.locals = before;
             self.mistakes.borrow_mut().truncate(judged);
             (arms, _) = self.arms(&classify, &over, &written.body, valued, Some(type_));
