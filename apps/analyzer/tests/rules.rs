@@ -13,6 +13,8 @@
 //! - 例のプロジェクトの `plugins/` は、三つの置き場を重ねたもの（`plugin_roots`）。
 //! - 返った診断を、例の注釈と、「ファイル、行、重さ、エラーコード」の組の集合で比べる。一覧にないコードの組は、どちらからも
 //!   外す。
+//! - 通すエラーコードの注釈のうち、まだ返らないものの一覧は、`PENDING`。一覧の注釈は、比べる前に、注釈の側から外す。
+//!   一覧の組が、どれも、例の注釈にあることは、`pending_annotations_exist` が確かめる。
 //! - 通る例（`ok_*`）は、一覧に依らず、規則のディレクトリのすべてのものを、`ok_examples_have_no_diagnostics` が、診断を一つも
 //!   返さないことで確かめる（決定 REPO_ADR181）。例の設定が表 `[hozo]` に鍵 `projects` か `imports` を書く例は、外す。
 //! - 例の注釈の書き方の持ち主は、`CONTRIBUTING.md`「規則ごとのテスト」。
@@ -70,7 +72,35 @@ passing! {
     cls_req11 => "CLS_REQ11",
     union_req1 => "UNION_REQ1",
     union_req2 => "UNION_REQ2",
+    type_req1 => "TYPE_REQ1",
+    type_req3 => "TYPE_REQ3",
+    type_req4 => "TYPE_REQ4",
+    type_req5 => "TYPE_REQ5",
+    type_req6 => "TYPE_REQ6",
+    type_req19 => "TYPE_REQ19",
+    match_req4 => "MATCH_REQ4",
 }
+
+/// 通すエラーコードの注釈のうち、まだ返らないもの: 例（`<エラーコード>/<例の名前>`）、行、エラーコード。
+const PENDING: &[(&str, i64, &str)] = &[
+    // デコレータの適用の引数（#737）
+    ("DEC_REQ12/ng_2.hozo", 5, "TYPE_REQ4"),
+    ("TYPE_REQ1/ng_1.hozo", 16, "TYPE_REQ1"),
+    ("TYPE_REQ19/ng_1.hozo", 27, "TYPE_REQ19"),
+    ("TYPE_REQ4/ng_2.hozo", 5, "TYPE_REQ4"),
+    ("TYPE_REQ4/ng_2.hozo", 8, "TYPE_REQ4"),
+    ("TYPE_REQ4/ng_2.hozo", 10, "TYPE_REQ4"),
+    ("TYPE_REQ4/ng_3.hozo", 18, "TYPE_REQ4"),
+    ("TYPE_REQ4/ng_3.hozo", 20, "TYPE_REQ4"),
+    ("TYPE_REQ4/ng_3.hozo", 22, "TYPE_REQ4"),
+    ("TYPE_REQ4/ng_3.hozo", 24, "TYPE_REQ4"),
+    ("TYPE_REQ4/ng_3.hozo", 28, "TYPE_REQ4"),
+    // 型を書いた `val` と、値の `match` のアームの本体（#736）
+    ("TYPE_REQ19/ng_1.hozo", 22, "TYPE_REQ19"),
+    ("TYPE_REQ8/ng_2.hozo", 47, "TYPE_REQ1"),
+    ("TYPE_REQ8/ng_2.hozo", 54, "TYPE_REQ5"),
+    ("TYPE_REQ8/ng_3.hozo", 24, "TYPE_REQ1"),
+];
 
 /// 比べる組: ファイル、行、重さ、エラーコード。ファイルか位置を持たない診断は、その所が `None`。
 type Found = (Option<String>, Option<i64>, &'static str, String);
@@ -259,6 +289,22 @@ fn passing_codes_match_in_every_rule() {
     suite.finish();
 }
 
+/// `PENDING` の組は、どれも、その例の注釈にある。
+#[test]
+fn pending_annotations_exist() {
+    for (example, line, code) in PENDING {
+        let (rule, name) = example.split_once('/').expect("a rule and an example");
+        let found = examples(rule).into_iter().find(|each| each.name == name);
+        let found = found.unwrap_or_else(|| panic!("{example}: no such example"));
+        let annotated = found
+            .files
+            .iter()
+            .flat_map(|(file, content)| annotations(file, content))
+            .any(|(_, at, _, found)| at == Some(*line) && found == *code);
+        assert!(annotated, "{example}:{line}: no annotation {code}");
+    }
+}
+
 /// 通る例の、外す鍵: 表 `[hozo]` の、別の場所の定義を読む鍵。テストは、その定義を `parse` に渡さない（#251）。
 const ELSEWHERE: &[&str] = &["projects", "imports"];
 
@@ -400,6 +446,17 @@ fn check_example(code: &str, example: &Example) {
         .flat_map(|(file, content)| annotations(file, content))
         .filter(|found| PASSING.contains(&found.3.as_str()))
         .collect();
+    let pending: BTreeSet<Found> = want
+        .iter()
+        .filter(|(_, line, _, found)| {
+            let listed = |(example, at, pending): &(&str, i64, &str)| {
+                *example == format!("{code}/{name}") && Some(*at) == *line && pending == found
+            };
+            PENDING.iter().any(listed)
+        })
+        .cloned()
+        .collect();
+    let want: BTreeSet<Found> = want.difference(&pending).cloned().collect();
     let files: Vec<SourceFile> = example
         .files
         .iter()

@@ -18,7 +18,8 @@ use std::rc::Rc;
 use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
     BuiltCalls, Code, Headed, HeadedCalls, Leaves, Mistakes, Names, ParseError, Reference, Scoped,
-    ScopedCalls, Token, Tree, ValidCaseTypesCalls, ValidNarrowedTypesCalls, Wired, WiredCalls,
+    ScopedCalls, Token, Tree, ValidCaseTypesCalls, ValidNarrowedTypesCalls, ValidPlacedValuesCalls,
+    Wired, WiredCalls,
 };
 use hozo_analyzer::{ops, Analyzer};
 use hozo_common::generated::{Position, Range, SourceFile};
@@ -706,6 +707,26 @@ impl ValidNarrowedTypesCases for Cases {
     }
 }
 
+impl ValidPlacedValuesCalls for Disjoint {
+    fn subset(&self, _: &Names, _: &Type, _: &Type) -> Result<bool, Error> {
+        Ok(false)
+    }
+}
+
+impl ValidPlacedValuesCases for Cases {
+    /// 口が、部分集合でないと答える: 葉は、引数の型と等しい型の値も、TYPE_REQ4 にする。
+    fn ok(&self) -> ValidPlacedValuesCase {
+        ValidPlacedValuesCase {
+            calls: Box::new(Disjoint),
+            names: names(
+                "model M { }\nfn take(m: M);\nfn f(m: M) {\n  take(m);\n}\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "TYPE_REQ4", PATH)), (4, "m"))),
+        }
+    }
+}
+
 impl ValidRemainderCasesCases for Cases {
     /// ほかのケースのない classify の、残りのケースと `as none`: `else` が CLS_REQ7、`none` が CLS_REQ8。
     fn ok(&self) -> ValidRemainderCasesCase {
@@ -915,6 +936,9 @@ impl LeafCases for Cases {
     fn valid_narrowed_types(&self) -> &dyn ValidNarrowedTypesCases {
         self
     }
+    fn valid_placed_values(&self) -> &dyn ValidPlacedValuesCases {
+        self
+    }
     fn valid_remainder_cases(&self) -> &dyn ValidRemainderCasesCases {
         self
     }
@@ -1006,6 +1030,27 @@ impl RuleExamples for Cases {
     }
     fn type_req21(&self) -> ParseError {
         error("TYPE_REQ21")
+    }
+    fn type_req1(&self) -> ParseError {
+        error("TYPE_REQ1")
+    }
+    fn type_req3(&self) -> ParseError {
+        error("TYPE_REQ3")
+    }
+    fn type_req4(&self) -> ParseError {
+        error("TYPE_REQ4")
+    }
+    fn type_req5(&self) -> ParseError {
+        error("TYPE_REQ5")
+    }
+    fn type_req6(&self) -> ParseError {
+        error("TYPE_REQ6")
+    }
+    fn type_req19(&self) -> ParseError {
+        error("TYPE_REQ19")
+    }
+    fn match_req4(&self) -> ParseError {
+        error("MATCH_REQ4")
     }
     fn cls_req3(&self) -> ParseError {
         error("CLS_REQ3")
