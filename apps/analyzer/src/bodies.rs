@@ -677,7 +677,7 @@ impl Body<'_> {
         same(&list.type_, &missing_type()) && list.items.iter().all(counted)
     }
 
-    /// 数えるアームの本体が、レコードの本体と、`none` の本体だけで、レコードの本体を持つか。
+    /// 数えるアームの本体が、レコードの本体と、並びの本体と、`none` の本体だけで、レコードか並びの本体を持つか。
     fn recorded(&self, found: &Match) -> bool {
         let mut records = false;
         for arm in &found.arms {
@@ -879,7 +879,7 @@ impl Body<'_> {
                 self.mistake(Rule::TypeReq22, at(), message);
             }
             Position::Body => {
-                let message = "アームの本体が、そろえた型に当てはまらない";
+                let message = "アームの本体が、受ける側の型に当てはまらない";
                 self.mistake(Rule::TypeReq8, at(), message);
             }
             Position::Arg => {
@@ -1782,7 +1782,7 @@ impl Body<'_> {
                 } else if self.valueless(&call.call) {
                     Part::Void
                 } else {
-                    if let (true, Some(to)) = (valued, to) {
+                    if let Some(to) = to {
                         let at = || Token {
                             text: written.name.text.clone(),
                             range: written.range.clone(),
@@ -1794,13 +1794,15 @@ impl Body<'_> {
                 (ArmBody::Call(call), arm, part)
             }
             tree::ArmBody::Atom(atom) => match atom.terms.as_slice() {
-                [tree::Primary::None(_)] => (ArmBody::None(NoneBody {}), None, Part::Absent),
+                [tree::Primary::None(_)] => {
+                    let (none, _) = self.put(atom, to);
+                    self.check(atom, &none, to, Position::Body);
+                    (ArmBody::None(NoneBody {}), None, Part::Absent)
+                }
                 _ => {
                     let written = atom;
                     let (atom, arm) = self.put(atom, to);
-                    if valued {
-                        self.check(written, &atom, to, Position::Body);
-                    }
+                    self.check(written, &atom, to, Position::Body);
                     let part = self.body_part(&atom, self.atom_type(&atom));
                     (ArmBody::Atom(AtomExpr { atom }), arm, part)
                 }
