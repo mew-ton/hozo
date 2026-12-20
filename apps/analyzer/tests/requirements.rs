@@ -20,16 +20,16 @@ use hozo_analyzer::generated::rust_design::{run_requirements, Requirements};
 use hozo_analyzer::generated::{Analysis, Declared, Reference, Token, Tree};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
 use hozo_ir::generated::{
-    Ambient, AnyCases, AnyOf, AnyParam, Application, Arg, ArgValue, ArrayType, Bind, BindTarget,
-    BooleanLiteral, BuiltinTarget, Callee, Carried, CarriedCall, CarriedCalls, CarriedFrom,
-    CaseKind, CaseSet, CaseType, CaseTyping, CatchMode, CatchesClause, Classify, ClassifyCase,
-    ClassifySubject, CoreName, CoreType, DecidedBy, Decl, Decorator, DecoratorTarget, DirectEffect,
-    DirectRead, Doc, DocParam, DocThrows, Effect, EffectCallee, EffectOn, EffectRef, EffectTarget,
-    Exception, ExceptionSubject, Field, FloatLiteral, IntLiteral, ListedCases, Literal,
-    LiteralType, LiteralValue, Model, ModelExtends, ModelIndex, NamedEffect, NamedRead, Namespace,
-    NarrowBy, NeverType, Op, OpCallee, OpParam, OpSubject, Operation, OptionalType, Param,
-    ParamType, Pos, Program, Read, ReadCallee, ReadRef, RefType, Relation, RelationKind, Scalar,
-    Signature, Span, State, StateShape, StatesSubject, StringLiteral, ThrowsClause,
+    Ambient, AnyCases, AnyOf, AnyParam, Application, Arg, ArgValue, ArmRef, ArrayType, Bind,
+    BindTarget, BooleanLiteral, BuiltinTarget, Callee, Carried, CarriedCall, CarriedCalls,
+    CarriedFrom, CaseKind, CaseSet, CaseType, CaseTyping, CatchMode, CatchesClause, Classify,
+    ClassifyCase, ClassifySubject, CoreName, CoreType, DecidedBy, Decl, Decorator, DecoratorTarget,
+    DirectEffect, DirectRead, Doc, DocParam, DocThrows, Effect, EffectCallee, EffectOn, EffectRef,
+    EffectTarget, Exception, ExceptionSubject, Field, FloatLiteral, IntLiteral, ListedCases,
+    Literal, LiteralType, LiteralValue, Model, ModelExtends, ModelIndex, NamedEffect, NamedRead,
+    Namespace, NarrowBy, NeverType, Op, OpCallee, OpParam, OpSubject, Operation, OptionalType,
+    Param, ParamType, Pos, Program, Read, ReadCallee, ReadRef, RefType, Relation, RelationKind,
+    Scalar, Signature, Span, State, StateShape, StatesSubject, StringLiteral, ThrowsClause,
     TransitionTarget, Type, TypeParam, TypeSubject, Union, UnionArm, UnionMember, UnionVariant,
 };
 use hozo_ir::generated::{
@@ -573,22 +573,17 @@ fn said_atom(atom: &Atom) -> String {
         })),
         Atom::None(_) => "none".to_string(),
         Atom::Record(atom) => {
-            let fields = atom.fields.iter().map(|field| {
-                assert_eq!(field.arm, None);
-                format!("{}: {}", field.name, said_atom(&field.value))
-            });
+            let fields = atom
+                .fields
+                .iter()
+                .map(|field| format!("{}: {}", field.name, said_atom(&field.value)));
             format!("{{{}}}", fields.collect::<Vec<_>>().join(", "))
         }
         Atom::List(atom) => {
-            assert_eq!(atom.type_, missing_type());
-            let items = atom.items.iter().map(|item| {
-                assert_eq!(item.arm, None);
-                said_atom(&item.value)
-            });
+            let items = atom.items.iter().map(|item| said_atom(&item.value));
             format!("[{}]", items.collect::<Vec<_>>().join(", "))
         }
         Atom::Coalesce(atom) => {
-            assert_eq!(atom.arm, None);
             format!(
                 "({} ?? {})",
                 said_atom(&atom.value),
@@ -599,10 +594,9 @@ fn said_atom(atom: &Atom) -> String {
 }
 
 fn said_args(args: &[CallArg]) -> String {
-    let args = args.iter().map(|arg| {
-        assert_eq!(arg.arm, None);
-        format!("{}: {}", arg.param, said_atom(&arg.value))
-    });
+    let args = args
+        .iter()
+        .map(|arg| format!("{}: {}", arg.param, said_atom(&arg.value)));
     args.collect::<Vec<_>>().join(", ")
 }
 
@@ -641,7 +635,6 @@ fn said_match(found: &Match) -> String {
         MatchSubject::Caught(subject) => format!("caught {}", subject.name),
     };
     let arms = found.arms.iter().map(|arm| {
-        assert_eq!(arm.arm, None);
         let body = match &arm.body {
             ArmBody::Call(body) => said_call(&body.call),
             ArmBody::Atom(body) => said_atom(&body.atom),
@@ -677,12 +670,11 @@ fn said_expr(expr: &Expr) -> String {
     }
 }
 
-/// 文の、短い書き方。位置と、`Requirement.ANALYZER_REQ66` の項目は、入らない。ほかの、型を計算して決める項目が、代わりか、
+/// 文の、短い書き方。位置と、`Requirement.ANALYZER_REQ66`、`Requirement.ANALYZER_REQ67` の項目は、入らない。`Call.bound` が、
 /// 空であることを、確かめる。
 fn said(statements: &[Statement]) -> Vec<String> {
     let each = |statement: &Statement| match statement {
         Statement::Val(found) => {
-            assert_eq!(found.arm, None);
             let expr = match &found.expr {
                 Some(expr) => format!(" = {}", said_expr(expr)),
                 None => String::new(),
@@ -691,15 +683,12 @@ fn said(statements: &[Statement]) -> Vec<String> {
             format!("val {}{expr}{collected}", found.name)
         }
         Statement::Assign(found) => {
-            assert_eq!(found.arm, None);
             format!("{} = {}", found.name, said_expr(&found.expr))
         }
         Statement::Collect(found) => {
-            assert_eq!(found.arm, None);
             format!("{} collect {}", found.name, said_expr(&found.expr))
         }
         Statement::Return(found) => {
-            assert_eq!(found.arm, None);
             format!("return {}", said_expr(&found.expr))
         }
         Statement::Call(found) => said_call(&found.call),
@@ -874,6 +863,134 @@ fn typings_in(statements: &[Statement]) -> Vec<String> {
     let mut found = Vec::new();
     typed_statements(statements, &mut found);
     found
+}
+
+/// 入るアームの、短い書き方。
+fn arm_said(at: &str, arm: &Option<ArmRef>, found: &mut Vec<String>) {
+    if let Some(arm) = arm {
+        found.push(format!("{at} -> {}.{}", arm.union, arm.arm));
+    }
+}
+
+fn placed_atom(atom: &Atom, found: &mut Vec<String>) {
+    match atom {
+        Atom::Record(atom) => {
+            for field in &atom.fields {
+                arm_said(&format!("field {}", field.name), &field.arm, found);
+                placed_atom(&field.value, found);
+            }
+        }
+        Atom::List(atom) => {
+            found.push(format!("[] {}", type_said(&atom.type_)));
+            for item in &atom.items {
+                arm_said("item", &item.arm, found);
+                placed_atom(&item.value, found);
+            }
+        }
+        Atom::Coalesce(atom) => {
+            arm_said("??", &atom.arm, found);
+            placed_atom(&atom.value, found);
+            placed_atom(&atom.fallback, found);
+        }
+        _ => {}
+    }
+}
+
+fn placed_args(args: &[CallArg], found: &mut Vec<String>) {
+    for arg in args {
+        arm_said(&format!("arg {}", arg.param), &arg.arm, found);
+        placed_atom(&arg.value, found);
+    }
+}
+
+fn placed_match(matched: &Match, found: &mut Vec<String>) {
+    if let MatchSubject::Value(subject) = &matched.subject {
+        placed_atom(&subject.atom, found);
+    }
+    for arm in &matched.arms {
+        arm_said(&format!("{} =>", arm.cases.join(",")), &arm.arm, found);
+        match &arm.body {
+            ArmBody::Call(body) => placed_args(&body.call.args, found),
+            ArmBody::Atom(body) => placed_atom(&body.atom, found),
+            ArmBody::None(_) => {}
+            ArmBody::Throw(body) => placed_args(&body.args, found),
+            ArmBody::Block(body) => {
+                placed_statements(&body.statements, found);
+                if let Some(value) = &body.value {
+                    placed_expr(value, found);
+                }
+            }
+        }
+    }
+}
+
+fn placed_expr(expr: &Expr, found: &mut Vec<String>) {
+    match expr {
+        Expr::Call(expr) => placed_args(&expr.call.args, found),
+        Expr::Match(expr) => placed_match(&expr.match_, found),
+        Expr::Atom(expr) => placed_atom(&expr.atom, found),
+    }
+}
+
+fn placed_statements(statements: &[Statement], found: &mut Vec<String>) {
+    for statement in statements {
+        match statement {
+            Statement::Val(statement) => {
+                arm_said(&format!("val {}", statement.name), &statement.arm, found);
+                if let Some(expr) = &statement.expr {
+                    placed_expr(expr, found);
+                }
+            }
+            Statement::Assign(statement) => {
+                arm_said(&format!("{} =", statement.name), &statement.arm, found);
+                placed_expr(&statement.expr, found);
+            }
+            Statement::Collect(statement) => {
+                arm_said(
+                    &format!("{} collect", statement.name),
+                    &statement.arm,
+                    found,
+                );
+                placed_expr(&statement.expr, found);
+            }
+            Statement::Return(statement) => {
+                arm_said("return", &statement.arm, found);
+                placed_expr(&statement.expr, found);
+            }
+            Statement::Call(statement) => placed_args(&statement.call.args, found),
+            Statement::Match(statement) => placed_match(&statement.match_, found),
+            Statement::Disjoint(statement) => {
+                for arm in &statement.arms {
+                    placed_statements(&arm.statements, found);
+                }
+            }
+            Statement::For(statement) => {
+                placed_atom(&statement.of, found);
+                placed_statements(&statement.body, found);
+            }
+            Statement::Try(statement) => {
+                placed_statements(&statement.body, found);
+                placed_statements(&statement.catch.body, found);
+            }
+            Statement::Throw(statement) => placed_args(&statement.throw.args, found),
+        }
+    }
+}
+
+/// 受ける側の型で決まる項目（`Requirement.ANALYZER_REQ67`）の、短い書き方を、書いた順に: 入るアームを持つ位置は、
+/// `位置 -> union.アーム`（位置は、`val 名前`、`名前 =`、`名前 collect`、`return`、`arg 引数`、`field 項目`、`item`、`??`、
+/// `ケース =>`）。並びのリテラルは、`[] 型`。
+fn placings_in(statements: &[Statement]) -> Vec<String> {
+    let mut found = Vec::new();
+    placed_statements(statements, &mut found);
+    found
+}
+
+/// 名前空間 `a` の宣言 `decls` の後ろに書いた、`returns` を返す op `run` の本体 `body` の、受ける側の型で決まる項目。
+fn placed_run(decls: &str, params: &str, returns: &str, body: &str) -> Vec<String> {
+    let content =
+        format!("namespace a {{\n{decls}\n  fn run({params}): {returns} {{\n{body}\n  }}\n}}\n");
+    placings_in(&body_of(&ir(&content), "a.run"))
 }
 
 /// 名前空間 `a` の宣言 `decls` の後ろに書いた op `run` の本体 `body` の、型で決まる項目。
@@ -15460,7 +15577,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "値の型: 名前の値は、見えている名前の型から、要素を辿る。state と ambient は、その `type` から。リテラルの型の引数とフィールドは、リテラルの型のまま。`none`、レコード、並び、見えていない名前は、持たない",
+            "値の型: 名前の値は、見えている名前の型から、要素を辿る。state と ambient は、その `type` から。リテラルの型の引数とフィールドは、リテラルの型のまま。`none`、レコード、見えていない名前は、持たない。並びは、その `type`",
             || {
                 assert_eq!(
                     typed_run(DECLS, "m: M, o: M?, k: M on K.A, lit: \"x\", u: unknown", "    val a = m.id;\n    val b = m.n;\n    val c = o.id;\n    val d = m.opt.v;\n    val e = o.opt.deep.v;\n    val f = k;\n    val g = k.id;\n    val h = m.tag;\n    val i = m.ids;\n    val j = lit;\n    val l = u;\n    val p = cur;\n    val q = cur.id;\n    val r = one.sub.v;\n    val s = rows;\n    val t = who;\n    val v = none;\n    val w = { id: \"x\" };\n    val x = [m, m];\n    val y = nope;\n    val z = nope.id;"),
@@ -15483,7 +15600,7 @@ impl Requirements for Analyzer {
                         "val t: a.Tok",
                         "val v",
                         "val w",
-                        "val x",
+                        "val x: a.M[]",
                         "val y",
                         "val z",
                     ]
@@ -15522,7 +15639,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`ForStmt.varType`: `of` の値の型が `ArrayType` なら、中の型。ほか（省略できる並び、絞り込んだ並び、並びでない型、型を持たない値）は、代わり",
+            "`ForStmt.varType`: `of` の値の型が `ArrayType` なら、中の型。ほか（省略できる並び、絞り込んだ並び、並びでない型、型を持たない値）は、代わり。並びのリテラルは、その `type`",
             || {
                 assert_eq!(
                     typed_run(&format!("{DECLS}\n  classify Size of M[] {{ Few; Lots; }}"), "m: M, ms: M[], ks: list<M on K.A>, os: M[]?, few: M[] on Size.Few", "    for (val a of ms) { nothing(a); }\n    for (val b of ks) { nothing(b); }\n    for (val c of rows) { nothing(c); }\n    for (val d of m.ids) { nothing(m); }\n    for (val e of os) { nothing(e); }\n    for (val f of few) { nothing(f); }\n    for (val g of m) { nothing(g); }\n    for (val h of nope) { nothing(h); }\n    for (val i of [m]) { nothing(i); }"),
@@ -15535,7 +15652,7 @@ impl Requirements for Analyzer {
                         format!("for f: {MISSING_TYPE}").as_str(),
                         format!("for g: {MISSING_TYPE}").as_str(),
                         format!("for h: {MISSING_TYPE}").as_str(),
-                        format!("for i: {MISSING_TYPE}").as_str(),
+                        "for i: a.M",
                     ]
                 );
             },
@@ -15580,7 +15697,7 @@ impl Requirements for Analyzer {
                         format!("val r: {MISSING_TYPE}").as_str(), format!("?? {MISSING_TYPE}").as_str(),
                         format!("val s: {MISSING_TYPE}").as_str(), format!("?? {MISSING_TYPE}").as_str(),
                         "?? a.M",
-                        "val t", "?? a.M",
+                        "val t: a.M[]", "?? a.M",
                         "val u", "?? a.M?",
                         "val v: a.M?", "?? a.M?", "?? a.M?",
                     ]
@@ -15764,6 +15881,193 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     typings_in(&body.statements),
                     ["val c: a.M", "val d: a.M?", "val f", "val g", "val h", "val i", "val j"]
+                );
+            },
+        );
+    }
+    fn analyzer_req67(&self, t: &mut Suite) {
+        const DECLS: &str = "  model M { id: string; }\n  model N { id: string; n: int; }\n  model P { id: int; }\n  model Box { s: Shape; so: Shape?; ss: Shape[]; c: Color; t: Txt; inner: M; }\n  scalar Id extends string;\n  union Shape { One: M; Two: N; }\n  union MP { One: M; Two: P; }\n  union Color { Red: \"red\"; Blue: \"blue\"; }\n  union Txt { Short: Id; Long: string; Num: int; }\n  union Deep { One: Box; Two: M; }\n  union Wide { Any: Shape; Other: P; }\n  classify K of M { A; B; }\n  state rows: list<Shape>;\n  state cur: nullable<Shape>;\n  exception Gone(s: Shape, ms: M[]);\n  fn take(s: Shape, so: Shape?, ss: Shape[]): void;\n  fn same(m: M): M;\n  fn nothing(m: M): void;\n  read fn find(s: Shape): M? reads rows;\n  effect fn put(s: Shape): effects rows.post;";
+        t.case(
+            "入るアーム: 受ける側の型（省略できる型なら、中の型）が、アームを持つ union で、値か式の型が、ちょうど一つのアームの型の部分集合なら、そのアーム。どのアームにも入らない値、二つのアームに入る値、型を持たない値、`none`、union でない位置は、持たない",
+            || {
+                assert_eq!(
+                    placed_run(DECLS, "m: M, n: N, k: M on K.A, mo: M?, ms: M[], id: Id, s: Shape", "Shape", "    val a: Shape = m;\n    val b: Shape? = n;\n    val c: Shape? = mo;\n    val d: Shape[] = ms;\n    val e: Shape = k;\n    val f: Shape = s;\n    val g: Shape = same(m);\n    val h: Shape? = none;\n    val t1: Txt = \"x\";\n    val t2: Txt = 1;\n    val t3: Txt = id;\n    val c1: Color = \"red\";\n    val c2: Color = Color.Blue;\n    val c3: Color = \"green\";\n    val u: Shape = nope;\n    val v: Shape = nope(m);\n    val w: M = m;\n    val x: Nope = m;\n    val w3: Wide = m;\n    val w4: Wide = s;\n    return m;"),
+                    [
+                        "val a -> a.Shape.One",
+                        "val b -> a.Shape.Two",
+                        "val e -> a.Shape.One",
+                        "val g -> a.Shape.One",
+                        "val t1 -> a.Txt.Long",
+                        "val t2 -> a.Txt.Num",
+                        "val c1 -> a.Color.Red",
+                        "val c2 -> a.Color.Blue",
+                        "val w3 -> a.Wide.Any",
+                        "val w4 -> a.Wide.Any",
+                        "return -> a.Shape.One",
+                    ]
+                );
+            },
+        );
+        t.case(
+            "受ける側の型: 値を入れる文は、左の名前の型（型を書いた `val`、型を決めた後の `val`、引数）。集める文は、左の名前の並びの型の、中の型。型を持たない名前は、持たない",
+            || {
+                assert_eq!(
+                    placed_run(DECLS, "m: M, n: N, ms: M[], s: Shape", "void", "    val l: Shape;\n    l = n;\n    val j: Shape[];\n    val z;\n    val y;\n    z = m;\n    z = s;\n    for (val each of ms) {\n      j collect each;\n      y collect s;\n      y collect m;\n      l collect m;\n    }\n    val q;\n    q = s;\n    q = m;\n    s = n;\n    nope = m;"),
+                    [
+                        "l = -> a.Shape.Two",
+                        "j collect -> a.Shape.One",
+                        "y collect -> a.Shape.One",
+                        "q = -> a.Shape.One",
+                        "s = -> a.Shape.Two",
+                    ]
+                );
+            },
+        );
+        t.case(
+            "受ける側の型: 呼び出しの引数は、相手（op、read、効果、組み込みの効果、例外）の、同じ名前の引数の型。組み込みの効果は、state の要素の型。相手のない呼び出しと、余った引数は、持たない",
+            || {
+                assert_eq!(
+                    placed_run(DECLS, "m: M, n: N, s: Shape", "void", "    take(m, n, [m, n]);\n    take(s, none, []);\n    find(n);\n    put(m);\n    rows.post(n);\n    cur.put(m);\n    nope(m);\n    take(s, s, [], m);\n    match (m by K) { A => throw Gone(n, [m]); B => take(n, m, []); };"),
+                    [
+                        "arg s -> a.Shape.One",
+                        "arg so -> a.Shape.Two",
+                        "[] a.Shape[]",
+                        "item -> a.Shape.One",
+                        "item -> a.Shape.Two",
+                        "[] a.Shape[]",
+                        "arg s -> a.Shape.Two",
+                        "arg s -> a.Shape.One",
+                        "arg value -> a.Shape.Two",
+                        "arg value -> a.Shape.One",
+                        "[] a.Shape[]",
+                        "arg s -> a.Shape.Two",
+                        "[] a.M[]",
+                        "arg s -> a.Shape.Two",
+                        "arg so -> a.Shape.One",
+                        "[] a.Shape[]",
+                    ]
+                );
+            },
+        );
+        t.case(
+            "レコード: 入るアームは、項目の名前と値が、ちょうど一つのアームの model に当てはまるもの。項目の受ける側の型は、レコードの model（入るアームがあれば、そのアームの model）の、同じ名前の項目の型。アームの中の union には、入れない",
+            || {
+                assert_eq!(
+                    placed_run(DECLS, "m: M, n: N, id: Id", "void", "    val g: Shape = { id: \"x\" };\n    val h: Shape = { id: \"x\", n: 1 };\n    val a: MP = { id: \"x\" };\n    val b: MP = { id: 1 };\n    val c: MP = { id: nope };\n    val bx: Box = { s: m, so: n, ss: [m, n], c: \"red\", t: id, inner: { id: \"y\" } };\n    val e: Deep = { s: { id: \"x\", n: 1 }, t: \"x\" };\n    val e2: Deep = { s: m, nope: m };\n    val f: Deep = { s: { id: 1 } };\n    val o: Box? = { s: n, nope: m };\n    val r: M? = { id: \"x\" };\n    val w: Wide = { id: 1 };\n    val w2: Wide = { id: \"x\", n: 1 };\n    val x = { s: m, ss: [m] };\n    val y: Shape = { id: \"x\", n: none };"),
+                    [
+                        "val h -> a.Shape.Two",
+                        "val a -> a.MP.One",
+                        "val b -> a.MP.Two",
+                        "field s -> a.Shape.One",
+                        "field so -> a.Shape.Two",
+                        "[] a.Shape[]",
+                        "item -> a.Shape.One",
+                        "item -> a.Shape.Two",
+                        "field c -> a.Color.Red",
+                        "val e -> a.Deep.One",
+                        "field s -> a.Shape.Two",
+                        "field t -> a.Txt.Long",
+                        "field s -> a.Shape.Two",
+                        "val w -> a.Wide.Other",
+                        "[] a.M[]",
+                    ]
+                );
+            },
+        );
+        t.case(
+            "`ListAtom.type`: 当てはめる先が、並びの型（省略できる型の中も）なら、その型。ほかは、要素の型をそろえた型の並び: 最初の、ほかのどの要素の型も、その部分集合になる型。なければ、絞り込みを外して探す。リテラルは、核の型。`none` があれば、省略できる型。そろわなければ、代わり",
+            || {
+                assert_eq!(
+                    placed_run(DECLS, "m: M, n: N, k: M on K.A, k2: M on K.B, mo: M?, ms: M[], id: Id, s: Shape", "void", "    val a = [m, m];\n    val b = [k, m];\n    val c = [k, k];\n    val c2 = [k, k2];\n    val d = [\"a\", \"b\"];\n    val e = [1, 1.5];\n    val f = [mo, m];\n    val g = [m, none];\n    val h = [mo, none];\n    val i = [[k], [m]];\n    val i2 = [[k], [k2]];\n    val j = [];\n    val l = [none];\n    val o = [{ id: \"x\" }];\n    val p = [m, n];\n    val p2 = [nope];\n    val q: M[]? = [m];\n    val r: M = [m];\n    val t: unknown = [m];\n    val u: Nope = [m];\n    val v: Shape[] = [s, m, { id: \"x\", n: 1 }];\n    val w: M[][] = [[k], []];\n    val y = [id, \"a\"];\n    val z = [ms, [m]];\n    for (val each of [m, m]) {\n      match ([each] by list) { Empty => nothing(m); HasItems => nothing(m); };\n    }"),
+                    [
+                        "[] a.M[]",
+                        "[] a.M[]",
+                        "[] (a.M on a.K[A])[]",
+                        "[] a.M[]",
+                        "[] string[]",
+                        format!("[] {MISSING_TYPE}").as_str(),
+                        "[] a.M?[]",
+                        "[] a.M?[]",
+                        "[] a.M?[]",
+                        "[] a.M[][]",
+                        "[] (a.M on a.K[A])[]",
+                        "[] a.M[]",
+                        "[] a.M[][]",
+                        "[] (a.M on a.K[A])[]",
+                        "[] (a.M on a.K[B])[]",
+                        format!("[] {MISSING_TYPE}").as_str(),
+                        format!("[] {MISSING_TYPE}").as_str(),
+                        format!("[] {MISSING_TYPE}").as_str(),
+                        format!("[] {MISSING_TYPE}").as_str(),
+                        format!("[] {MISSING_TYPE}").as_str(),
+                        "[] a.M[]",
+                        "[] a.M[]",
+                        "[] a.M[]",
+                        "[] a.M[]",
+                        "[] a.Shape[]",
+                        "item -> a.Shape.One",
+                        "item -> a.Shape.Two",
+                        "[] a.M[][]",
+                        "[] a.M[]",
+                        "[] a.M[]",
+                        "[] string[]",
+                        "[] a.M[][]",
+                        "[] a.M[]",
+                        "[] a.M[]",
+                        "[] a.M[]",
+                    ]
+                );
+            },
+        );
+        t.case(
+            "`CoalesceAtom.arm`: 右の受ける側の型は、左の、省略できる型の、中の型。左が、省略できる型でなければ、持たない",
+            || {
+                assert_eq!(
+                    placed_run(DECLS, "m: M, n: N, so: Shape?, mlo: M[]?, bo: Box?, s: Shape", "void", "    val f = so ?? m;\n    take(so ?? n, none, []);\n    val l = mlo ?? [m];\n    val t = bo ?? { s: m, inner: m };\n    val u = s ?? m;\n    val v = so ?? s;\n    val w = so ?? none;"),
+                    [
+                        "?? -> a.Shape.One",
+                        "?? -> a.Shape.Two",
+                        "[] a.Shape[]",
+                        "[] a.M[]",
+                        "field s -> a.Shape.One",
+                    ]
+                );
+            },
+        );
+        t.case(
+            "`MatchArm.arm`: 値の `match` のアームの本体（値、呼び出し、ブロックの最後の `return` の式）の受ける側の型は、その `match` を書いた位置の型。中の `match` にも、伝わる。`match` の式を書いた文、文の `match`、`none` の本体は、持たない",
+            || {
+                assert_eq!(
+                    placed_run(DECLS, "m: M, n: N", "Shape", "    val q: Shape = match (m by K) { A => m; B => n; };\n    val r: Shape = match (m by K) { A => { nothing(m); return m; }; B => same(m); };\n    val w: Shape? = match (m by K) { A => none; B => n; };\n    val z;\n    z = match (m by K) { A => m; B => m; };\n    val l: Shape;\n    l = match (m by K) { A => n; else => m; };\n    match (m by K) { A => take(m, none, []); B => nothing(m); };\n    return match (m by K) {\n      A => { return match (m by K) { A => m; else => n; }; };\n      B => { id: \"x\", n: 1 };\n    };"),
+                    [
+                        "A => -> a.Shape.One",
+                        "B => -> a.Shape.Two",
+                        "A => -> a.Shape.One",
+                        "B => -> a.Shape.One",
+                        "B => -> a.Shape.Two",
+                        "A => -> a.Shape.Two",
+                        "B => -> a.Shape.One",
+                        "arg s -> a.Shape.One",
+                        "[] a.Shape[]",
+                        "A => -> a.Shape.One",
+                        "B => -> a.Shape.Two",
+                        "B => -> a.Shape.Two",
+                    ]
+                );
+            },
+        );
+        t.case(
+            "`ReturnStmt.arm`: 例外の本体は、その形の model。`decorator fn` の本体の `return` は、受ける側の型を持たない（`val` と、呼び出しの引数は、持つ）",
+            || {
+                let got = ir(&format!("namespace a {{\n{DECLS}\n  exception Ex(m: M): Box {{\n    return {{ s: m }};\n  }}\n  decorator fn wrap(next: fn, m: M) {{\n    val a: Shape = m;\n    take(m, none, []);\n    next();\n    return m;\n  }}\n}}\n"));
+                let exception = exceptions(&got, "a").into_iter().find(|decl| decl.name == "a.Ex");
+                let body = exception.and_then(|decl| decl.body.clone()).expect("a body");
+                assert_eq!(placings_in(&body.statements), ["field s -> a.Shape.One"]);
+                let decorator = decorators(&got, "a").into_iter().find(|decl| decl.name == "a.wrap");
+                let body = decorator.and_then(|decl| decl.body.clone()).expect("a body");
+                assert_eq!(
+                    placings_in(&body.statements),
+                    ["val a -> a.Shape.One", "arg s -> a.Shape.One", "[] a.Shape[]"]
                 );
             },
         );
