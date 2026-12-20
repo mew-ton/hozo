@@ -1093,6 +1093,15 @@ impl RuleExamples for Cases {
     fn res_req3(&self) -> ParseError {
         error("RES_REQ3")
     }
+    fn res_req5(&self) -> ParseError {
+        error("RES_REQ5")
+    }
+    fn res_req9(&self) -> ParseError {
+        error("RES_REQ9")
+    }
+    fn res_req10(&self) -> ParseError {
+        error("RES_REQ10")
+    }
     fn type_req16(&self) -> ParseError {
         error("TYPE_REQ16")
     }

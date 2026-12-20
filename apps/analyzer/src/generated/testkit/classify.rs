@@ -97,6 +97,12 @@ pub trait RuleExamples {
     fn type_req24(&self) -> crate::generated::ParseError;
     /// res_req3 は、ケース RES_REQ3 に当たる値。
     fn res_req3(&self) -> crate::generated::ParseError;
+    /// res_req5 は、ケース RES_REQ5 に当たる値。
+    fn res_req5(&self) -> crate::generated::ParseError;
+    /// res_req9 は、ケース RES_REQ9 に当たる値。
+    fn res_req9(&self) -> crate::generated::ParseError;
+    /// res_req10 は、ケース RES_REQ10 に当たる値。
+    fn res_req10(&self) -> crate::generated::ParseError;
 }
 
 /// run_rule は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -423,6 +429,27 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::ResReq3) => {}
             Ok(kind) => panic!("want case RES_REQ3, got {}", kind.name()),
             Err(err) => panic!("want case RES_REQ3, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/RES_REQ5", || {
+        match crate::generated::classify_rule(cases, &x.res_req5()) {
+            Ok(crate::generated::Rule::ResReq5) => {}
+            Ok(kind) => panic!("want case RES_REQ5, got {}", kind.name()),
+            Err(err) => panic!("want case RES_REQ5, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/RES_REQ9", || {
+        match crate::generated::classify_rule(cases, &x.res_req9()) {
+            Ok(crate::generated::Rule::ResReq9) => {}
+            Ok(kind) => panic!("want case RES_REQ9, got {}", kind.name()),
+            Err(err) => panic!("want case RES_REQ9, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/RES_REQ10", || {
+        match crate::generated::classify_rule(cases, &x.res_req10()) {
+            Ok(crate::generated::Rule::ResReq10) => {}
+            Ok(kind) => panic!("want case RES_REQ10, got {}", kind.name()),
+            Err(err) => panic!("want case RES_REQ10, got error {}", err),
         }
     });
     s.finish();

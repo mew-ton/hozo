@@ -1836,33 +1836,48 @@ fn body_cases(t: &mut Suite, cases: &[(&str, &str, &str)]) {
     }
 }
 
-/// 一行の `source` の中の、`nth` 番目（0 から）の `needle` を指す、SYN_REQ3 の診断。
-fn at_nth(source: &str, needle: &str, nth: usize) -> Want {
+/// 一行の `source` の中の、`nth` 番目（0 から）の `needle` を指す、コード `code` の診断。
+fn at_nth(code: &'static str, source: &str, needle: &str, nth: usize) -> Want {
     let (offset, _) = source
         .match_indices(needle)
         .nth(nth)
         .unwrap_or_else(|| panic!("{source:?} has no {needle:?} #{nth}"));
     let col = source[..offset].chars().count() + 1;
     spans(
-        SYN,
+        code,
         1,
         i64::try_from(col).unwrap(),
         i64::try_from(needle.chars().count()).unwrap(),
     )
 }
 
-/// 診断のケース一つ: ケースの名前、op `f` の本体の中身、期待する診断が指す字句と、それが、ソースの中で何番目か（0 から）。
-type FaultCase<'a> = (&'a str, &'a str, &'a [(&'a str, usize)]);
+/// 診断のケース一つ: ケースの名前、op `f` の本体の中身、SYN_REQ3 の診断が指す字句、RES_REQ1 の診断が指す名前。字句と
+/// 名前は、それが、ソースの中で何番目か（0 から）を添える。
+type FaultCase<'a> = (
+    &'a str,
+    &'a str,
+    &'a [(&'a str, usize)],
+    &'a [(&'a str, usize)],
+);
 
-/// `cases` を、ケースにして走らせる。診断は、どれも SYN_REQ3 で、書いた順。
+/// `cases` を、ケースにして走らせる。期待する診断は、二つの並びを合わせて、位置、コードの順。
 fn fault_cases(t: &mut Suite, cases: &[FaultCase]) {
-    for (name, inner, wants) in cases {
+    for (name, inner, faults, missing) in cases {
         t.case(name, || {
             let source = op_source(inner);
-            let wants: Vec<Want> = wants
+            let mut wants: Vec<Want> = faults
                 .iter()
-                .map(|(needle, nth)| at_nth(&source, needle, *nth))
+                .map(|(needle, nth)| at_nth(SYN, &source, needle, *nth))
+                .chain(
+                    missing
+                        .iter()
+                        .map(|(needle, nth)| at_nth(MISSING, &source, needle, *nth)),
+                )
                 .collect();
+            wants.sort_by_key(|want| match want.at {
+                At::Span(_, col, _) => (col, want.code),
+                _ => unreachable!("at_nth は、At::Span を返す"),
+            });
             assert_diagnostics(&source, &wants);
         });
     }
@@ -2121,12 +2136,12 @@ impl Requirements for Analyzer {
             ),
             (
                 "並び: op の本体に、throw の文は書けない",
-                "fn f() {\n  g();\n  throw E;\n}\n",
+                "fn g();\nfn f() {\n  g();\n  throw E;\n}\n",
                 "throw",
             ),
             (
                 "並び: catch のブロックの throw の文は、最後にだけ書ける",
-                "fn f() {\n  try {\n    g();\n  } catch (e) {\n    throw e;\n    h();\n  }\n}\n",
+                "fn g();\nfn h();\nfn f() {\n  try {\n    g();\n  } catch (e) {\n    throw e;\n    h();\n  }\n}\n",
                 "throw",
             ),
             (
@@ -2234,14 +2249,18 @@ impl Requirements for Analyzer {
             },
         );
         t.case("並び: else のアームの後ろに、アームは書けない", || {
-            assert_diagnostics("fn f(m: M) {\n  match (m by K) {\n    A => g();\n    else => none;\n    B => h();\n  };\n}\n", &[spans(MISSING, 1, 9, 1), at(SYN, "B")]);
+            assert_diagnostics("fn f(m: M) {\n  match (m by K) {\n    A => g();\n    else => none;\n    B => h();\n  };\n}\n", &[spans(MISSING, 1, 9, 1), spans(MISSING, 2, 15, 1), spans(MISSING, 3, 10, 1), at(SYN, "B")]);
         });
         t.case(
             "並び: else のアームだけの match は書けない",
             || {
                 assert_diagnostics(
                     "fn f(m: M) {\n  match (m by K) {\n    else => g();\n  };\n}\n",
-                    &[spans(MISSING, 1, 9, 1), at(SYN, "else")],
+                    &[
+                        spans(MISSING, 1, 9, 1),
+                        spans(MISSING, 2, 15, 1),
+                        at(SYN, "else"),
+                    ],
                 );
             },
         );
@@ -2298,7 +2317,10 @@ impl Requirements for Analyzer {
         t.case(
             "戻り値の型の「??」の後ろの「{」は、本体の始まり",
             || {
-                assert_diagnostics("fn f(): M?? {\n  g();\n}\n", &[spans(MISSING, 1, 9, 1)]);
+                assert_diagnostics(
+                    "fn f(): M?? {\n  g();\n}\n",
+                    &[spans(MISSING, 1, 9, 1), spans(MISSING, 2, 3, 1)],
+                );
             },
         );
         t.case("op の戻り値の型に、void を書ける", || {
@@ -2353,7 +2375,7 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                 "fn f() {\n  try {\n    g();\n  } catch (e) {\n    h();\n    throw e;\n  }\n}\n",
-                &[],
+                &[spans(MISSING, 3, 5, 1), spans(MISSING, 5, 5, 1)],
             );
             },
         );
@@ -2882,14 +2904,22 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     &op_source("match (x by K) { A => $; C => g(); }"),
-                    &[at(SYN, "$")],
+                    &[
+                        spans(MISSING, 1, 17, 1),
+                        spans(MISSING, 1, 22, 1),
+                        at(SYN, "$"),
+                        spans(MISSING, 1, 40, 1),
+                    ],
                 );
             },
         );
         t.case(
             "配線の、disjoint のアームの、読めない文字",
             || {
-                assert_diagnostics(&op_source("disjoint { f($); g(); }"), &[at(SYN, "$")]);
+                assert_diagnostics(
+                    &op_source("disjoint { f($); g(); }"),
+                    &[at(SYN, "$"), spans(MISSING, 1, 27, 1)],
+                );
             },
         );
 
@@ -3092,20 +3122,32 @@ impl Requirements for Analyzer {
                 "名前付きのデコレータの宣言の、範囲を超える整数",
                 "decorator alias = plain(9223372036854775808);\n",
             ),
-            (
-                "配線の、アームの本体の、範囲を超える整数",
-                "fn f() {\n  match (x by K) {\n    A => 9223372036854775808;\n    C => g();\n  };\n}\n",
-            ),
-            (
-                "配線の、disjoint のアームの、範囲を超える整数",
-                "fn f() {\n  disjoint {\n    f(9223372036854775808);\n    g();\n  }\n}\n",
-            ),
         ];
         for (name, content) in more {
             t.case(name, || {
                 assert_diagnostics(content, &[at(LIT, "9223372036854775808")]);
             });
         }
+        t.case("配線の、アームの本体の、範囲を超える整数", || {
+            assert_diagnostics(
+                "fn f() {\n  match (x by K) {\n    A => 9223372036854775808;\n    C => g();\n  };\n}\n",
+                &[
+                    spans(MISSING, 2, 10, 1),
+                    spans(MISSING, 2, 15, 1),
+                    at(LIT, "9223372036854775808"),
+                    spans(MISSING, 4, 10, 1),
+                ],
+            );
+        });
+        t.case(
+            "配線の、disjoint のアームの、範囲を超える整数",
+            || {
+                assert_diagnostics(
+                    "fn f() {\n  disjoint {\n    f(9223372036854775808);\n    g();\n  }\n}\n",
+                    &[at(LIT, "9223372036854775808"), spans(MISSING, 4, 5, 1)],
+                );
+            },
+        );
         t.case(
             "範囲に収まる整数は、名前の位置にあれば、順序の違反",
             || {
@@ -3191,7 +3233,7 @@ impl Requirements for Analyzer {
         t.case("アームの頭に誤りがあっても、アームのブロックの中の文は解析する", || {
             assert_diagnostics(
                 "fn f(m: M) {\n  match (m by K) {\n    A | B => {\n      val = g();\n    };\n    else => none;\n  };\n}\n",
-                &[spans(MISSING, 1, 9, 1), at(SYN, "|"), spans(SYN, 4, 11, 1)],
+                &[spans(MISSING, 1, 9, 1), spans(MISSING, 2, 15, 1), at(SYN, "|"), spans(SYN, 4, 11, 1)],
             );
         });
         t.case(
@@ -3206,7 +3248,7 @@ impl Requirements for Analyzer {
         t.case("並びを外した要素の頭の誤りは、並びの誤りと別に出る", || {
             assert_diagnostics(
                 "fn f(m: M) {\n  match (m by K) {\n    A => g();\n    else => none;\n    B | C => h();\n  };\n}\n",
-                &[spans(MISSING, 1, 9, 1), at(SYN, "B"), at(SYN, "|")],
+                &[spans(MISSING, 1, 9, 1), spans(MISSING, 2, 15, 1), spans(MISSING, 3, 10, 1), at(SYN, "B"), at(SYN, "|")],
             );
         });
         t.case(
@@ -3220,7 +3262,7 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "fn f() {\n  val = g();\n  h();\n  first second;\n}\n",
-                    &[at(SYN, "="), at(SYN, "second")],
+                    &[at(SYN, "="), spans(MISSING, 3, 3, 1), at(SYN, "second")],
                 );
             },
         );
@@ -3247,7 +3289,7 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "fn f() {\n  throw A;\n  g();\n  throw B;\n}\n",
-                    &[spans(SYN, 2, 3, 5)],
+                    &[spans(SYN, 2, 3, 5), spans(MISSING, 3, 3, 1)],
                 );
             },
         );
@@ -4797,11 +4839,7 @@ impl Requirements for Analyzer {
                 let source = "namespace a {\n  /** d */ @m.k export model M extends B { x: string; }\n  fn f();\n  model else { }\n  fn g() { try { h(); } catch (e) { k({ a: 1 }); }; }\n}\n";
                 assert_trees(
                     source,
-                    &[
-                        "Model: /** d */ @m.k export M extends B { x: string; }",
-                        "Op: f()",
-                        "Op: g() { try { h(); } catch (e) { k(rec{a: lit(1)}); }; }",
-                    ],
+                    &["Model: /** d */ @m.k export M extends B { x: string; }", "Op: f()", "Op: g() { try { h(); } catch (e) { k(rec{a: lit(1)}); }; }"],
                 );
                 assert_diagnostics(
                     source,
@@ -4809,6 +4847,8 @@ impl Requirements for Analyzer {
                         spans(MISSING, 2, 13, 3),
                         spans(MISSING, 2, 40, 1),
                         at(SYN, "else"),
+                        spans(MISSING, 5, 18, 1),
+                        spans(MISSING, 5, 37, 1),
                     ],
                 );
             },
@@ -5098,32 +5138,32 @@ impl Requirements for Analyzer {
                 (
                     "並びの誤りの診断は、ブロック一つにつき、一つ: 最初の、並びを外した要素の、最初の字句",
                     "throw A; g(); throw B;",
-                    &[("throw", 0)],
+                    &[("throw", 0)], &[("g", 0)],
                 ),
                 (
                     "要素の数が足りない match の診断は、ブロックを閉じる「}」",
                     "match (m by K) { }",
-                    &[("}", 0)],
+                    &[("}", 0)], &[],
                 ),
                 (
                     "要素の数が足りない disjoint の診断は、ブロックを閉じる「}」",
                     "disjoint { g(); }",
-                    &[("}", 0)],
+                    &[("}", 0)], &[],
                 ),
                 (
                     "要素の数が足りない CatchArms の診断は、ブロックを閉じる「}」",
                     "try { g(); } catch (e by K) { }",
-                    &[("}", 1)],
+                    &[("}", 1)], &[],
                 ),
                 (
                     "頭に誤りのある文の中のブロックの誤りは、診断になる",
                     "for (val of xs) { val = g(); }",
-                    &[("of", 0), ("=", 0)],
+                    &[("of", 0), ("=", 0)], &[],
                 ),
                 (
                     "頭に誤りのあるアームを数えるので、アームの数の診断は、出ない",
                     "match (m by K) { A | B => g(); }",
-                    &[("|", 0)],
+                    &[("|", 0)], &[("K", 0), ("m", 1)],
                 ),
             ],
         );
@@ -5177,107 +5217,107 @@ impl Requirements for Analyzer {
                 (
                     "catch のない try の診断は、try のブロックを閉じる「}」の、すぐ後ろの字句: 次の要素の、最初の字句",
                     "try { g(); } k();",
-                    &[("k", 0)],
+                    &[("k", 0)], &[("k", 0)],
                 ),
                 (
                     "catch のない try の診断: 次の要素がなければ、囲むブロックを閉じる「}」",
                     "try { g(); }",
-                    &[("}", 1)],
+                    &[("}", 1)], &[],
                 ),
                 (
                     "catch のない try の診断: 入れ子のブロックでは、そのブロックを閉じる「}」",
                     "for (val x of xs) { try { g(x); } }",
-                    &[("}", 1)],
+                    &[("}", 1)], &[("xs", 0)],
                 ),
                 (
                     "修飾を持つ文の、頭の誤りの位置は、修飾の最初の字句: デコレータの適用",
                     "@m g(); k();",
-                    &[("@", 0)],
+                    &[("@", 0)], &[("k", 0)],
                 ),
                 (
                     "修飾を持つ文の、頭の誤りの位置は、修飾の最初の字句: 説明のコメント",
                     "k(); /** d */ g();",
-                    &[("/** d */", 0)],
+                    &[("/** d */", 0)], &[("k", 0)],
                 ),
                 (
                     "修飾を持つ try の文の、頭の誤りの位置は、修飾の最初の字句",
                     "/** d */ try { g(); } catch (e) { h(); }",
-                    &[("/** d */", 0)],
+                    &[("/** d */", 0)], &[],
                 ),
                 (
                     "修飾を持つアームの、頭の誤りの位置は、修飾の最初の字句",
                     "match (m by K) { /** d */ A => g(); B => h(); }",
-                    &[("/** d */", 0)],
+                    &[("/** d */", 0)], &[("K", 0), ("m", 1), ("h", 1)],
                 ),
                 (
                     "誤りのある要素の中のブロック: 頭が catch で、by があれば、アームの並び",
                     "try { g(); } catch (e by K extra) { A => h(); else => k(); }",
-                    &[("extra", 0)],
+                    &[("extra", 0)], &[],
                 ),
                 (
                     "誤りのある要素の中のブロック: by のある catch の、アームの並びの誤り",
                     "try { g(); } catch (e by K extra) { A => h(); else => k(); B => g(); }",
-                    &[("extra", 0), ("B", 0)],
+                    &[("extra", 0), ("B", 0)], &[],
                 ),
                 (
                     "誤りのある要素の中のブロック: 頭が catch なら、最後に throw の文を書ける",
                     "try { g(); } catch (e extra) { h(); throw e; }",
-                    &[("extra", 0)],
+                    &[("extra", 0)], &[],
                 ),
                 (
                     "誤りのある要素の中のブロック: 頭が catch でも、最後でない throw の文は、並びの誤り",
                     "try { g(); } catch (e extra) { throw e; h(); }",
-                    &[("extra", 0), ("throw", 0)],
+                    &[("extra", 0), ("throw", 0)], &[],
                 ),
                 (
                     "誤りのある要素の中のブロック: 先端に match があれば、アームの並び",
                     "val = match (m by K) { A => g(); B => h(); }",
-                    &[("=", 0)],
+                    &[("=", 0)], &[],
                 ),
                 (
                     "誤りのある要素の中のブロック: 先端に match があれば、アームの数も、数える",
                     "val = match (m by K) { }",
-                    &[("=", 0), ("}", 0)],
+                    &[("=", 0), ("}", 0)], &[],
                 ),
                 (
                     "誤りのある要素の中のブロック: 引数に書いた match の波括弧も、アームの並び",
                     "g(match (m by K) { A => 1; B => 2; }); k();",
-                    &[("match", 0)],
+                    &[("match", 0)], &[("k", 0)],
                 ),
                 (
                     "誤りのある要素の中のブロック: アームの本体に書いた match の波括弧も、アームの並び",
                     "match (m by K) { A => match (n by L) { B => g(); else => h(); }; C => h(); }",
-                    &[("match", 1)],
+                    &[("match", 1)], &[("K", 0), ("m", 1), ("h", 3)],
                 ),
                 (
                     "誤りのある要素の中のブロック: 頭が disjoint で、次が「{」なら、disjoint のアームの並び",
                     "@m disjoint { g(); return x; }",
-                    &[("@", 0), ("return", 0)],
+                    &[("@", 0), ("return", 0)], &[],
                 ),
                 (
                     "誤りのある要素の中のブロック: disjoint のアームの数も、数える",
                     "@m disjoint { g(); }",
-                    &[("@", 0), ("}", 0)],
+                    &[("@", 0), ("}", 0)], &[],
                 ),
                 (
                     "誤りのある要素の中のブロック: 先端に「=>」があれば、最後に throw の文を書ける",
                     "match (m by K) { A | B => { g(); throw E; }; C => h(); }",
-                    &[("|", 0)],
+                    &[("|", 0)], &[("K", 0), ("m", 1), ("h", 2)],
                 ),
                 (
                     "誤りのある要素の中のブロック: 先端に「=>」があっても、最後でない throw の文は、並びの誤り",
                     "match (m by K) { A | B => { throw E; g(); }; C => h(); }",
-                    &[("|", 0), ("throw", 0)],
+                    &[("|", 0), ("throw", 0)], &[("K", 0), ("m", 1), ("h", 2)],
                 ),
                 (
                     "誤りのある要素の中のブロック: ほかは、文の並び（for）",
                     "for (val of xs) { g(); throw E; }",
-                    &[("of", 0), ("throw", 0)],
+                    &[("of", 0), ("throw", 0)], &[],
                 ),
                 (
                     "誤りのある要素の中のブロック: ほかは、文の並び（try）",
                     "try now { g(); throw E; } catch (e) { h(); }",
-                    &[("now", 0), ("throw", 0)],
+                    &[("now", 0), ("throw", 0)], &[],
                 ),
             ],
         );
@@ -5286,7 +5326,13 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     &op_source("match (m by K) { A => g(); else => h(); $ => k(); }"),
-                    &[at(SYN, "$")],
+                    &[
+                        spans(MISSING, 1, 17, 1),
+                        spans(MISSING, 1, 22, 1),
+                        spans(MISSING, 1, 32, 1),
+                        spans(MISSING, 1, 45, 1),
+                        at(SYN, "$"),
+                    ],
                 );
             },
         );
@@ -5297,7 +5343,13 @@ impl Requirements for Analyzer {
                     &op_source(
                         "match (m by K) { A => g(); else => h(); 9223372036854775808 => k(); }",
                     ),
-                    &[at(LIT, "9223372036854775808")],
+                    &[
+                        spans(MISSING, 1, 17, 1),
+                        spans(MISSING, 1, 22, 1),
+                        spans(MISSING, 1, 32, 1),
+                        spans(MISSING, 1, 45, 1),
+                        at(LIT, "9223372036854775808"),
+                    ],
                 );
             },
         );
@@ -5415,41 +5467,49 @@ impl Requirements for Analyzer {
                     "throw の文だけの Block の診断は、その throw",
                     "throw E;",
                     &[("throw", 0)],
+                    &[],
                 ),
                 (
                     "すぐ前が try でない catch の診断は、その catch",
                     "g(); catch (e) { h(); }",
                     &[("catch", 0)],
+                    &[("g", 0)],
                 ),
                 (
                     "try のブロックの throw の文の診断",
                     "try { throw E; } catch (e) { g(); }",
                     &[("throw", 0)],
+                    &[("g", 0)],
                 ),
                 (
                     "disjoint の、ブロックのアームの throw の文の診断",
                     "disjoint { { throw E; } g(); }",
                     &[("throw", 0)],
+                    &[("g", 0)],
                 ),
                 (
                     "ArmBlock の、最後でない throw の文の診断",
                     "match (m by K) { A => { throw E; g(); }; }",
                     &[("throw", 0)],
+                    &[("K", 0), ("m", 1), ("g", 0)],
                 ),
                 (
                     "二つ目の else のアームの診断は、その else",
                     "match (m by K) { A => g(); else => h(); else => k(); }",
                     &[("else", 1)],
+                    &[("K", 0), ("m", 1), ("g", 0), ("h", 1)],
                 ),
                 (
                     "アームのない disjoint の診断は、ブロックを閉じる「}」",
                     "disjoint { }",
                     &[("}", 0)],
+                    &[],
                 ),
                 (
                     "外のブロックと、中のブロックの、頭に誤りのある文の診断は、それぞれ",
                     "val = g(); for (val i of xs) { val = h(); k(i); }",
                     &[("=", 0), ("=", 1)],
+                    &[("xs", 0), ("k", 0)],
                 ),
             ],
         );
@@ -5599,21 +5659,25 @@ impl Requirements for Analyzer {
                     "「,」で名前を並べた後ろの「=」の診断は、その「=」",
                     "val a, b = g();",
                     &[("=", 0)],
+                    &[],
                 ),
                 (
                     "Arm.Single に書けない文の診断は、その頭の語: val、return、throw",
                     "disjoint { g(); val x = h(); return x; throw E; }",
                     &[("val", 0), ("return", 0), ("throw", 0)],
+                    &[("g", 0)],
                 ),
                 (
                     "Arm.Single に書けない文の診断は、その頭の語: try、catch",
                     "disjoint { g(); h(); try { k(); } catch (e) { k(); } }",
                     &[("try", 0), ("catch", 0)],
+                    &[("g", 0), ("h", 0)],
                 ),
                 (
                     "「;」を省いた文の診断は、次の文の、最初の字句",
                     "g() k();",
                     &[("k", 0)],
+                    &[],
                 ),
             ],
         );
@@ -5774,52 +5838,67 @@ impl Requirements for Analyzer {
                     "なくした書き方 const 名前 = 式 の診断は、const",
                     "const x = g(); k();",
                     &[("const", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "レコードリテラルの中の「;」の診断は、その「;」一つ",
                     "val x = { a; b }; k();",
                     &[(";", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "丸括弧で終わる文の後ろの、次の文の頭",
                     "g({ a }) k();",
                     &[("k", 0)],
+                    &[],
                 ),
                 (
                     "名前で終わる文の後ろの、次の文の頭",
                     "val x = y k();",
                     &[("k", 0)],
+                    &[],
                 ),
                 (
                     "角括弧で終わる文の後ろの、次の文の頭",
                     "val x = [a] k();",
                     &[("k", 0)],
+                    &[],
                 ),
                 (
                     "アームの終わりの「;」がない所の診断は、次のアームの頭",
                     "match (m by K) { A => g() B => h(); }",
                     &[("B", 0)],
+                    &[("K", 0), ("m", 1)],
                 ),
-                ("修飾した名前の後ろの「=」", "a.b = g(); k();", &[("=", 0)]),
+                (
+                    "修飾した名前の後ろの「=」",
+                    "a.b = g(); k();",
+                    &[("=", 0)],
+                    &[("k", 0)],
+                ),
                 (
                     "修飾した名前の後ろの collect",
                     "a.b collect g(); k();",
                     &[("collect", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "val の後ろの、修飾した名前",
                     "val a.b = g(); k();",
                     &[("a.b", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "catch の丸括弧の中の、修飾した名前",
                     "try { g(); } catch (a.b) { h(); } k();",
                     &[("a.b", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "for の丸括弧の中の、val でない字句",
                     "for (x of xs) { g(); } k();",
                     &[("x", 0)],
+                    &[("k", 0)],
                 ),
             ],
         );
@@ -6016,31 +6095,37 @@ impl Requirements for Analyzer {
                     "throw の後ろの、空の丸括弧の診断は、その「)」",
                     "match (m by K) { A => throw X(); B => g(); }",
                     &[(")", 2)],
+                    &[("K", 0), ("m", 1), ("g", 0)],
                 ),
                 (
                     "Call の名前の、予約語の要素の診断は、その名前の字句",
                     "a.op(x); k();",
                     &[("a.op", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "Throw の名前の、予約語の要素の診断は、その名前の字句",
                     "match (m by K) { A => throw a.op; B => g(); }",
                     &[("a.op", 0)],
+                    &[("K", 0), ("m", 1), ("g", 0)],
                 ),
                 (
                     "Call の引数の呼び出しの診断は、名前の後ろの「(」",
                     "g(h(x)); k();",
                     &[("(", 2)],
+                    &[("k", 0)],
                 ),
                 (
                     "値を省いた RecordField の、予約語の名前の診断は、その名前",
                     "g({ op }); k();",
                     &[("op", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "間を空けた二つの「?」の診断は、一つ目の「?」",
                     "val x = a ? ? b; k();",
                     &[("?", 0)],
+                    &[("k", 0)],
                 ),
             ],
         );
@@ -6154,31 +6239,37 @@ impl Requirements for Analyzer {
                     "match の by の後ろの、リテラル",
                     "match (m by 1) { A => g(); } k();",
                     &[("1", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "match の by の後ろの、予約語",
                     "match (m by else) { A => g(); } k();",
                     &[("else", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "catch の by の後ろの、リテラル",
                     "try { g(); } catch (e by 1) { A => h(); } k();",
                     &[("1", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "catch の by の後ろの、予約語",
                     "try { g(); } catch (e by else) { A => h(); } k();",
                     &[("else", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "アームのケースの位置の、修飾した名前",
                     "match (m by K) { a.b => g(); C => h(); }",
                     &[("a.b", 0)],
+                    &[("K", 0), ("m", 1), ("h", 1)],
                 ),
                 (
                     "Call の引数の、最後の「,」の後ろの「)」",
                     "g(a,); k();",
                     &[(")", 1)],
+                    &[("k", 0)],
                 ),
             ],
         );
@@ -6187,7 +6278,11 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "fn f() {\n  match (x by K) { A => g() }\n}\n",
-                    &[spans(SYN, 2, 29, 1)],
+                    &[
+                        spans(MISSING, 2, 10, 1),
+                        spans(MISSING, 2, 15, 1),
+                        spans(SYN, 2, 29, 1),
+                    ],
                 );
             },
         );
@@ -7373,7 +7468,7 @@ impl Requirements for Analyzer {
             assert_diagnostics("model Base { createdAt: string; }\nmodel Child extends Base {\n  created_at: string;\n}\nmodel Other extends Base {\n  createdAt: string;\n}\n", &[spans(ADDED, 6, 3, 9)]);
         });
         t.case("配線の本体の中の名前は、引数とも、互いにも、比べない", || {
-            assert_diagnostics("fn f(userId: int, xs: X) {\n  val user_id = g();\n  val User_Id = g();\n  for (val XS of xs) {\n    h();\n  }\n  try {\n    g();\n  } catch (UserId) {\n    h();\n  }\n}\n", &[spans(MISSING, 1, 23, 1)]);
+            assert_diagnostics("fn f(userId: int, xs: X) {\n  val user_id = g();\n  val User_Id = g();\n  for (val XS of xs) {\n    h();\n  }\n  try {\n    g();\n  } catch (UserId) {\n    h();\n  }\n}\n", &[spans(MISSING, 1, 23, 1), spans(MISSING, 2, 17, 1), spans(MISSING, 3, 17, 1), spans(MISSING, 5, 5, 1), spans(MISSING, 8, 5, 1), spans(MISSING, 10, 5, 1)]);
         });
         t.case(
             "誤りのあるフィールドの名前は、比べない",
@@ -7742,14 +7837,7 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "fn f(): void throws Nope reads gone effects lost {\n  val x = g();\n  h(y);\n}\n@nope.mark\nstate s: int;\nbind s to store.*;\nread fn r(): int reads nowhere;\neffect fn e(): effects nothing.post;\n",
-                    &[
-                        spans(MISSING, 1, 21, 4),
-                        spans(MISSING, 1, 32, 4),
-                        spans(MISSING, 1, 45, 4),
-                        spans(MISSING, 5, 2, 9),
-                        spans(MISSING, 8, 24, 7),
-                        spans(MISSING, 9, 24, 12),
-                    ],
+                    &[spans(MISSING, 1, 21, 4), spans(MISSING, 1, 32, 4), spans(MISSING, 1, 45, 4), spans(MISSING, 2, 11, 1), spans(MISSING, 3, 3, 1), spans(MISSING, 3, 5, 1), spans(MISSING, 5, 2, 9), spans(MISSING, 8, 24, 7), spans(MISSING, 9, 24, 12)],
                 );
             },
         );
@@ -7758,7 +7846,7 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "model Order { }\nfn f(a: Order) {\n  val b = g();\n  for (val x of xs) {\n    h(x);\n  }\n  return b;\n}\n",
-                    &[],
+                    &[spans(MISSING, 3, 11, 1), spans(MISSING, 4, 17, 2), spans(MISSING, 5, 5, 1)],
                 );
             },
         );
@@ -17292,11 +17380,97 @@ impl Requirements for Analyzer {
         );
     }
 
+    fn analyzer_req81(&self, t: &mut Suite) {
+        t.case(
+            "値の位置の名前: 宣言の部分を持たない名前は RES_REQ1（名前の全体）。別の名前空間の state は RES_REQ5、ambient の値は RES_REQ10（宣言の部分）。辿れない要素は RES_REQ3。リテラルの型でないアームは RES_REQ9。ほかは RES_REQ4（名前の全体）。同じ名前空間の state と ambient、リテラルの型のアーム、見えている名前は、診断にしない。レコードの、名前だけの項目も見る。診断は、その名前を中に持つ値の診断の前",
+            || {
+                assert_eq!(marked("state shared: list<string>;\nnamespace b {\n  ambient label: string;\n  state far: list<string>;\n  model FarM { id: string; }\n}\nnamespace a {\n  model M { id: string; }\n  union Pet { D: M; Count: 1; }\n  exception E;\n  state s: list<string>;\n  ambient here: string;\n  classify K of M { A; B; }\n  fn take(x: unknown): void;\n  read fn rd(): string? reads s;\n  fn run(m: M, o: M?): void {\n    take(nope);\n    take(nope.x);\n    take(b.nope);\n    take(b);\n    take(M);\n    take(b.FarM);\n    take(take);\n    take(rd);\n    take(E);\n    take(K);\n    take(Pet);\n    take(K.A);\n    take(K.Zed);\n    take(K.A.x);\n    take(M.id);\n    take(E.x.y);\n    take(Pet.D);\n    take(Pet.Count);\n    take(Pet.Zed);\n    take(Pet.Count.x);\n    take(b.label);\n    take(b.far);\n    take(b.far.zz);\n    take(shared);\n    take(here);\n    take(s);\n    take(a.s);\n    take({ nope });\n    take(o ?? nope);\n    take(m);\n  }\n}\n"), marks(&[("RES_REQ1", "nope"), ("RES_REQ1", "nope.x"), ("RES_REQ1", "b.nope"), ("RES_REQ1", "b"), ("RES_REQ4", "M"), ("RES_REQ4", "b.FarM"), ("RES_REQ4", "take"), ("RES_REQ4", "rd"), ("RES_REQ4", "E"), ("RES_REQ4", "K"), ("RES_REQ4", "Pet"), ("RES_REQ4", "K.A"), ("RES_REQ3", "Zed"), ("RES_REQ3", "x"), ("RES_REQ3", "id"), ("RES_REQ3", "x"), ("RES_REQ9", "Pet.D"), ("RES_REQ3", "Zed"), ("RES_REQ3", "x"), ("RES_REQ10", "b.label"), ("RES_REQ5", "b.far"), ("RES_REQ5", "b.far"), ("RES_REQ3", "zz"), ("RES_REQ5", "shared"), ("RES_REQ1", "nope"), ("TYPE_REQ4", "{ nope }"), ("RES_REQ1", "nope")]));
+            },
+        );
+        t.case(
+            "呼び出しの名前: 見えている名前で始まるものは、辿れない要素が RES_REQ3、辿れた値が RES_REQ4（型を持たないか、代わりを含む型は、診断にしない）。宣言の部分を持たない名前は RES_REQ1。辿れない要素は RES_REQ3。`implicit` の op、read、効果と、呼べない宣言は RES_REQ4。別の名前空間の state の操作は RES_REQ5。op、read、効果、同じ名前空間の state の操作は、診断にしない",
+            || {
+                assert_eq!(marked("namespace b {\n  export fn pub(): string;\n  state far: list<string>;\n}\nnamespace a {\n  model M { id: string; n: N; bad: Nope; }\n  model N { v: int; }\n  union Pet { D: M; Count: 1; }\n  exception E;\n  state s: list<string>;\n  classify K of M { A; B; }\n  fn take(x: unknown): void;\n  implicit fn note(text: string);\n  implicit read fn pick(): M[];\n  implicit effect fn put(row: M);\n  read fn rd(): string? reads s;\n  effect fn ef(x: string): effects s.post;\n  fn run(m: M, x: Nope, rows: M[]): void {\n    nope(m);\n    b.nope();\n    m(m);\n    m.id(m);\n    m.zz(m);\n    m.n.zz(m);\n    rows.post(m);\n    x(m);\n    x.y(m);\n    m.bad.zz(m);\n    M(m);\n    s(m);\n    E(m);\n    K(m);\n    K.A();\n    Pet.D();\n    Pet.Count();\n    take.x(m);\n    b.pub.x();\n    s.zap(\"x\");\n    s.post.x(\"a\");\n    note(\"t\");\n    put(m);\n    pick();\n    b.far.post(\"x\");\n    take(m);\n    b.pub();\n    rd();\n    ef(\"x\");\n    s.post(\"x\");\n    a.s.delete();\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Nope"), ("RES_REQ1", "nope"), ("RES_REQ1", "b.nope"), ("RES_REQ4", "m"), ("RES_REQ4", "m.id"), ("RES_REQ3", "zz"), ("RES_REQ3", "zz"), ("RES_REQ3", "post"), ("RES_REQ4", "M"), ("RES_REQ4", "s"), ("RES_REQ4", "E"), ("RES_REQ4", "K"), ("RES_REQ4", "K.A"), ("RES_REQ4", "Pet.D"), ("RES_REQ4", "Pet.Count"), ("RES_REQ3", "x"), ("RES_REQ3", "x"), ("RES_REQ3", "zap"), ("RES_REQ3", "x"), ("RES_REQ4", "note"), ("RES_REQ4", "put"), ("RES_REQ4", "pick"), ("RES_REQ5", "b.far.post")]));
+            },
+        );
+        t.case(
+            "`throw` の名前と、`by` の後ろの名前: 宣言を指さなければ RES_REQ1（`catch` の名前でない、見えている名前も）。例外でない宣言の `throw` と、classify でない宣言の `by` は RES_REQ4。別の名前空間の状態の分類は RES_REQ5。`catch` の名前の `throw`、`list`、`nullable`、別の名前空間の値の分類は、診断にしない",
+            || {
+                assert_eq!(marked("namespace b {\n  exception FarE;\n  state far: list<string>;\n  classify FarS of far { Idle; Busy; }\n  model FarM { id: string; }\n  classify FarK of FarM { A; B; }\n}\nnamespace a {\n  model M { id: string; }\n  exception E;\n  union Names { E; }\n  state s: list<string>;\n  classify K of M { A; B; }\n  classify S of s { Idle; Busy; }\n  classify Why of any exception { L: any exception as E; Rest: any exception as else; }\n  fn take(x: unknown): void;\n  fn run(m: M, o: M?, f: b.FarM): void {\n    match (m by K) { A => throw Nope; B => throw M; };\n    match (m by K) { A => throw b.FarE; B => throw Names; };\n    match (m by K) { A => throw m; B => throw E; };\n    match (by b.FarS) { Idle => none; Busy => none; };\n    match (by S) { Idle => none; Busy => none; };\n    match (f by b.FarK) { A => none; B => none; };\n    match (m by Nope) { A => none; };\n    match (m by b.Nope) { A => none; };\n    match (m by M) { A => none; };\n    match (o by nullable) { Some => none; None => none; };\n    try { take(m); } catch (ex by Nope) { A => none; }\n    try { take(m); } catch (ex by E) { A => none; }\n    try { take(m); } catch (ex by Why) { L => throw ex; Rest => none; }\n    try { take(m); } catch (ex) { throw ex; }\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("RES_REQ4", "M"), ("RES_REQ4", "Names"), ("RES_REQ1", "m"), ("RES_REQ5", "b.FarS"), ("RES_REQ1", "Nope"), ("RES_REQ1", "b.Nope"), ("RES_REQ4", "M"), ("RES_REQ1", "Nope"), ("RES_REQ4", "E")]));
+            },
+        );
+        t.case(
+            "`decorator fn` の、包む相手を受ける引数の名前で始まる名前は、値の位置でも、呼び出しの名前でも、診断にしない。ほかの名前は、`decorator fn` の本体でも、診断にする",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  fn note(label: unknown): void;\n  decorator fn wrap(next: fn) {\n    note(next);\n    note(next.label);\n    next.run();\n    note(nope);\n    gone();\n    next();\n  }\n}\n"),
+                    marks(&[("RES_REQ1", "nope"), ("RES_REQ1", "gone")])
+                );
+            },
+        );
+        t.case(
+            "語彙のファイルの本体の名前も、診断にする",
+            || {
+                assert_with(
+                    &[],
+                    &[(
+                        HTTP,
+                        "namespace http {\n  fn run(): void {\n    gone();\n  }\n}\n",
+                    )],
+                    &[in_file(spans(MISSING, 3, 5, 4), HTTP)],
+                );
+            },
+        );
+        t.case(
+            "`by` の後ろの `list` と `nullable` は、宣言がなくても、診断にしない",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model M { id: string; }\n  fn run(ms: M[], o: M?): void {\n    match (ms by list) {\n      Empty => none;\n      else => none;\n    };\n    match (o by nullable) {\n      Some => none;\n      else => none;\n    };\n  }\n}\n"),
+                    marks(&[])
+                );
+            },
+        );
+        t.case(
+            "`throw` の名前と、`by` の後ろの名前も、名前空間の名前でも、宣言の名前でもある所を通れば、診断にしない",
+            || {
+                assert_eq!(
+                    marked("namespace b {\n  export model pub { id: string; }\n}\nnamespace b.pub {\n  export exception Lost;\n  export classify K of string { A; B; }\n}\nnamespace a {\n  fn run(s: string): void {\n    match (s by b.pub.K) {\n      A => throw b.pub.Lost;\n      else => none;\n    };\n  }\n}\n"),
+                    marks(&[])
+                );
+            },
+        );
+        t.case(
+            "修飾した名前の、最初の要素は、名前空間の名前として読む: 同じ名前の model の先を辿る RES_REQ3 に、ならない",
+            || {
+                assert_eq!(
+                    marked("namespace c {\n  export fn go(): string;\n}\nnamespace a {\n  model c { id: string; }\n  fn take(x: unknown): void;\n  fn run(): void {\n    c.go();\n    take(c.go);\n  }\n}\n"),
+                    marks(&[("RES_REQ4", "c.go")])
+                );
+            },
+        );
+        t.case(
+            "先頭の要素が、名前空間の名前でも、宣言の名前でもある名前は、名前空間の名前から読む。名前空間の名前でも、宣言の名前でもある所を通る名前は、診断にしない",
+            || {
+                assert_eq!(
+                    marked("namespace b {\n  export fn pub(): string;\n}\nnamespace b.pub {\n  fn deep(): string;\n}\nnamespace a {\n  model b { id: string; }\n  fn take(x: unknown): void;\n  fn run(): void {\n    b.pub();\n    b.pub.deep();\n    take(b.pub.deep);\n  }\n}\n"),
+                    marks(&[])
+                );
+            },
+        );
+        t.case(
+            "頭に誤りのある宣言を指す名前は、診断にしない",
+            || {
+                let found = marked("namespace a {\n  model M { id: string; }\n  classify Broken M { A; }\n  fn Odd(: void;\n  fn take(x: unknown): void;\n  fn run(m: M): void {\n    take(Odd);\n    Odd(m);\n    match (m by Broken) { A => none; };\n  }\n}\n");
+                assert!(found.iter().all(|(code, _)| !code.starts_with("RES_")), "{found:?}");
+            },
+        );
+    }
+
     fn analyzer_req76(&self, t: &mut Suite) {
         t.case(
             "`match` の診断は TYPE_REQ8（位置は、`match` の式）: 型を持つ本体の型が、そろわない。値のない本体（`returns` を持たない op、効果、値を返さないブロック）と、ほかの本体が、混ざる（受ける側の型を持つ位置も）。リテラルの本体の型が、等しくない。値のない本体だけ、型を持たない本体、返らない本体、受ける側の型を持つ位置は、診断にしない",
             || {
-                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  fn fail(m: M): never;\n  fn bad(m: M): Nope;\n  classify K3 of M { P; Q; R; }\n  state rows: list<M>;\n  read fn first(): M? reads rows;\n  fn run(m: M): void {\n    val a = match (m by K) { A => one(m); B => other(m); };\n    val b = match (m by K) { A => one(m); B => log(m); };\n    val c = match (m by K) { A => 1; B => \"x\"; };\n    val d = match (m by K) { A => none; B => log(m); };\n    val e = match (m by K) { A => log(m); B => log(m); };\n    val f = match (m by K) { A => one(m); B => nope(m); };\n    val g = match (m by K) { A => one(m); B => { log(m); }; };\n    val h: M = match (m by K) { A => one(m); B => log(m); };\n    val i: M? = match (m by K) { A => one(m); B => maybe(m); };\n    val j = match (m by K) { A => one(m); B => fail(m); };\n    val k = match (m by K) { A => 1; B => 1; };\n    val l: N = match (m by K) { A => other(m); B => other(m); };\n    val n = match (m by K3) { P => one(m); Q => other(m); R => nope(m); };\n    val o: M = match (m by K) { A => 1; B => log(m); };\n    val p = match (m by K) { A => one(m); B => bad(m); };\n    val q = match (m by K) { A => one(m); B => { return log(m); }; };\n    val r = match (m by K) { A => one(m); B => rows.post(m); };\n    val s = match (m by K) { A => first(); B => maybe(m); };\n    val t = match (m by K) { A => []; B => log(m); };\n    val u;\n    u = match (m by K) { A => one(m); B => log(m); };\n    val us;\n    us collect match (m by K) { A => one(m); B => log(m); };\n    val v = match (m by K) { A => { note(1); return one(m); }; B => log(m); };\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => other(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => 1; B => \"x\"; }"), ("TYPE_REQ8", "match (m by K) { A => none; B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => { log(m); }; }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => 1; B => log(m); }"), ("TYPE_REQ8", "1"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => { return log(m); }; }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => rows.post(m); }"), ("TYPE_REQ8", "match (m by K) { A => []; B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => { note(1); return one(m); }; B => log(m); }"), ("TYPE_REQ4", "1")]));
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  fn fail(m: M): never;\n  fn bad(m: M): Nope;\n  classify K3 of M { P; Q; R; }\n  state rows: list<M>;\n  read fn first(): M? reads rows;\n  fn run(m: M): void {\n    val a = match (m by K) { A => one(m); B => other(m); };\n    val b = match (m by K) { A => one(m); B => log(m); };\n    val c = match (m by K) { A => 1; B => \"x\"; };\n    val d = match (m by K) { A => none; B => log(m); };\n    val e = match (m by K) { A => log(m); B => log(m); };\n    val f = match (m by K) { A => one(m); B => nope(m); };\n    val g = match (m by K) { A => one(m); B => { log(m); }; };\n    val h: M = match (m by K) { A => one(m); B => log(m); };\n    val i: M? = match (m by K) { A => one(m); B => maybe(m); };\n    val j = match (m by K) { A => one(m); B => fail(m); };\n    val k = match (m by K) { A => 1; B => 1; };\n    val l: N = match (m by K) { A => other(m); B => other(m); };\n    val n = match (m by K3) { P => one(m); Q => other(m); R => nope(m); };\n    val o: M = match (m by K) { A => 1; B => log(m); };\n    val p = match (m by K) { A => one(m); B => bad(m); };\n    val q = match (m by K) { A => one(m); B => { return log(m); }; };\n    val r = match (m by K) { A => one(m); B => rows.post(m); };\n    val s = match (m by K) { A => first(); B => maybe(m); };\n    val t = match (m by K) { A => []; B => log(m); };\n    val u;\n    u = match (m by K) { A => one(m); B => log(m); };\n    val us;\n    us collect match (m by K) { A => one(m); B => log(m); };\n    val v = match (m by K) { A => { note(1); return one(m); }; B => log(m); };\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => other(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => 1; B => \"x\"; }"), ("TYPE_REQ8", "match (m by K) { A => none; B => log(m); }"), ("RES_REQ1", "nope"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => { log(m); }; }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("RES_REQ1", "nope"), ("TYPE_REQ8", "match (m by K) { A => 1; B => log(m); }"), ("TYPE_REQ8", "1"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => { return log(m); }; }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => rows.post(m); }"), ("TYPE_REQ8", "match (m by K) { A => []; B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => one(m); B => log(m); }"), ("TYPE_REQ8", "match (m by K) { A => { note(1); return one(m); }; B => log(m); }"), ("TYPE_REQ4", "1")]));
             },
         );
         t.case(
@@ -17317,7 +17491,7 @@ impl Requirements for Analyzer {
         t.case(
             "型を書かない `val` に入れる式: `none` は TYPE_REQ23。レコードと、型の決まらない並びと、レコードと並びと `none` だけの `match` は TYPE_REQ7。比べる型が、最初のものと等しくなければ TYPE_REQ16（リテラルは、リテラルの型で比べる）。型を持たない式は、比べない",
             || {
-                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  exception Lost(m: M);\n  fn fail(m: M): never;\n  fn bad(m: M): Nope;\n  fn run(m: M, ms: M[]): void {\n    val a = none;\n    val b = { id: \"x\" };\n    val c = [];\n    val d = [{ id: \"a\" }, none, [1, \"a\"]];\n    val e = [nope];\n    val f = match (m by K) { A => { id: \"a\" }; B => none; };\n    val g = match (m by K) { A => none; B => none; };\n    val h = match (m by K) { A => { id: \"a\" }; B => 1; };\n    val h2 = match (m by K) { A => { id: \"a\" }; B => log(m); };\n    val h3 = match (m by K) { A => { id: \"b\" }; B => fail(m); };\n    val h4 = match (m by K) { A => { id: \"c\" }; B => { throw Lost(m); }; };\n    val h5 = match (m by K) { A => { return [none]; }; B => none; };\n    val z;\n    z = bad(m);\n    z = one(m);\n    val x;\n    x = none;\n    x = one(m);\n    x = { id: \"a\" };\n    x = maybe(m);\n    x = log(m);\n    x = one(m);\n    val y = \"a\";\n    y = \"b\";\n    y = text(m);\n    y = \"a\";\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("TYPE_REQ23", "none"), ("TYPE_REQ7", "{ id: \"x\" }"), ("TYPE_REQ7", "[]"), ("TYPE_REQ7", "[{ id: \"a\" }, none, [1, \"a\"]]"), ("TYPE_REQ7", "match (m by K) { A => { id: \"a\" }; B => none; }"), ("TYPE_REQ8", "{ id: \"a\" }"), ("TYPE_REQ8", "match (m by K) { A => { id: \"a\" }; B => log(m); }"), ("TYPE_REQ7", "match (m by K) { A => { id: \"b\" }; B => fail(m); }"), ("TYPE_REQ7", "match (m by K) { A => { id: \"c\" }; B => { throw Lost(m); }; }"), ("TYPE_REQ7", "match (m by K) { A => { return [none]; }; B => none; }"), ("TYPE_REQ23", "none"), ("TYPE_REQ7", "{ id: \"a\" }"), ("TYPE_REQ16", "maybe(m)"), ("TYPE_REQ16", "\"b\""), ("TYPE_REQ16", "text(m)")]));
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  exception Lost(m: M);\n  fn fail(m: M): never;\n  fn bad(m: M): Nope;\n  fn run(m: M, ms: M[]): void {\n    val a = none;\n    val b = { id: \"x\" };\n    val c = [];\n    val d = [{ id: \"a\" }, none, [1, \"a\"]];\n    val e = [nope];\n    val f = match (m by K) { A => { id: \"a\" }; B => none; };\n    val g = match (m by K) { A => none; B => none; };\n    val h = match (m by K) { A => { id: \"a\" }; B => 1; };\n    val h2 = match (m by K) { A => { id: \"a\" }; B => log(m); };\n    val h3 = match (m by K) { A => { id: \"b\" }; B => fail(m); };\n    val h4 = match (m by K) { A => { id: \"c\" }; B => { throw Lost(m); }; };\n    val h5 = match (m by K) { A => { return [none]; }; B => none; };\n    val z;\n    z = bad(m);\n    z = one(m);\n    val x;\n    x = none;\n    x = one(m);\n    x = { id: \"a\" };\n    x = maybe(m);\n    x = log(m);\n    x = one(m);\n    val y = \"a\";\n    y = \"b\";\n    y = text(m);\n    y = \"a\";\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("TYPE_REQ23", "none"), ("TYPE_REQ7", "{ id: \"x\" }"), ("TYPE_REQ7", "[]"), ("TYPE_REQ7", "[{ id: \"a\" }, none, [1, \"a\"]]"), ("RES_REQ1", "nope"), ("TYPE_REQ7", "match (m by K) { A => { id: \"a\" }; B => none; }"), ("TYPE_REQ8", "{ id: \"a\" }"), ("TYPE_REQ8", "match (m by K) { A => { id: \"a\" }; B => log(m); }"), ("TYPE_REQ7", "match (m by K) { A => { id: \"b\" }; B => fail(m); }"), ("TYPE_REQ7", "match (m by K) { A => { id: \"c\" }; B => { throw Lost(m); }; }"), ("TYPE_REQ7", "match (m by K) { A => { return [none]; }; B => none; }"), ("TYPE_REQ23", "none"), ("TYPE_REQ7", "{ id: \"a\" }"), ("TYPE_REQ16", "maybe(m)"), ("TYPE_REQ16", "\"b\""), ("TYPE_REQ16", "text(m)")]));
             },
         );
         t.case(
@@ -17329,13 +17503,13 @@ impl Requirements for Analyzer {
         t.case(
             "`for` の `of`: 型の決まらない並びは TYPE_REQ7。並びでない型の値は TYPE_REQ16（省略できる並びも）。型を持たない値は、診断にしない",
             || {
-                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  fn run(m: M, ms: M[], opt: M[]?): void {\n    for (val i of m) {\n      use(i);\n    }\n    for (val i of opt) {\n      use(m);\n    }\n    for (val i of []) {\n      use(m);\n    }\n    for (val i of nope) {\n      use(m);\n    }\n    for (val i of [m]) {\n      use(i);\n    }\n  }\n}\n"), marks(&[("TYPE_REQ16", "m"), ("TYPE_REQ16", "opt"), ("TYPE_REQ7", "[]")]));
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  fn run(m: M, ms: M[], opt: M[]?): void {\n    for (val i of m) {\n      use(i);\n    }\n    for (val i of opt) {\n      use(m);\n    }\n    for (val i of []) {\n      use(m);\n    }\n    for (val i of nope) {\n      use(m);\n    }\n    for (val i of [m]) {\n      use(i);\n    }\n  }\n}\n"), marks(&[("TYPE_REQ16", "m"), ("TYPE_REQ16", "opt"), ("TYPE_REQ7", "[]"), ("RES_REQ1", "nope")]));
             },
         );
         t.case(
             "`??`: 左が、省略できる型でなければ TYPE_REQ22（位置は、左）。右が、左の中の型にも、その省略できる型にも当てはまらなければ TYPE_REQ22（位置は、右）。右の中も確かめる。左が型を持たなければ、診断にしない。並びは、外の左、中、外の右",
             || {
-                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  fn run(s: string, o: string?, n: int?, m: M, om: M?, w: Word?): void {\n    note(s ?? \"x\");\n    count(n ?? \"x\");\n    val a = o ?? none;\n    val b = o ?? o ?? \"z\";\n    val c = s ?? n ?? \"x\";\n    val d = om ?? { id: 1 };\n    val e = nope ?? 1;\n    val f = w ?? \"x\";\n    val g = n ?? o ?? 1;\n  }\n}\n"), marks(&[("TYPE_REQ22", "s"), ("TYPE_REQ22", "\"x\""), ("TYPE_REQ22", "s"), ("TYPE_REQ22", "\"x\""), ("TYPE_REQ4", "1"), ("TYPE_REQ19", "\"x\""), ("TYPE_REQ22", "1"), ("TYPE_REQ22", "o ?? 1")]));
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  fn run(s: string, o: string?, n: int?, m: M, om: M?, w: Word?): void {\n    note(s ?? \"x\");\n    count(n ?? \"x\");\n    val a = o ?? none;\n    val b = o ?? o ?? \"z\";\n    val c = s ?? n ?? \"x\";\n    val d = om ?? { id: 1 };\n    val e = nope ?? 1;\n    val f = w ?? \"x\";\n    val g = n ?? o ?? 1;\n  }\n}\n"), marks(&[("TYPE_REQ22", "s"), ("TYPE_REQ22", "\"x\""), ("TYPE_REQ22", "s"), ("TYPE_REQ22", "\"x\""), ("TYPE_REQ4", "1"), ("RES_REQ1", "nope"), ("TYPE_REQ19", "\"x\""), ("TYPE_REQ22", "1"), ("TYPE_REQ22", "o ?? 1")]));
             },
         );
         t.case(
@@ -17362,13 +17536,13 @@ impl Requirements for Analyzer {
         t.case(
             "診断にしない: 当てはまる値、型を持たない値、代わりを含む型の値、受ける側の型を持たない位置、代わりを含む受ける側の型、指す先のない呼び出し、包む相手の呼び出し、list の state の `put` と `delete`",
             || {
-                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  model Dog { name: string; }\n  model Cat { name: string; }\n  model Box { m: M; ms: M[]; e: Email; o: M?; }\n  model ABox { a: M on K.A; }\n  scalar Email extends string;\n  union Shape { One: M; Two: N; }\n  union Pet { D: Dog; C: Cat; }\n  union Num { I: int; F: float; }\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  exception Wrong(m: M on K.A);\n  state rows: list<M>;\n  state cur: nullable<M>;\n  fn takeM(m: M): void;\n  fn takeA(m: M on K.A): void;\n  fn takeEmail(e: Email): void;\n  fn takeOptEmail(e: Email?): void;\n  fn takeInt(n: int): void;\n  fn takeBox(b: Box): void;\n  fn takeABox(b: ABox): void;\n  fn takeMs(ms: M[]): void;\n  fn takeShape(s: Shape): void;\n  fn takePet(p: Pet): void;\n  fn takeNum(n: Num): void;\n  fn takeWord(w: Word): void;\n  fn make(): M;\n  fn other(): N;\n  read fn first(): M? reads rows;\n  effect fn add(m: M): effects rows.post;\n  fn takeNope(x: Nope): void;\n  fn run(m: M, n: N, x: Nope, e: Email, k: M on K.A): void {\n    takeM(m);\n    takeM(k);\n    takeA(k);\n    takeEmail(e);\n    takeOptEmail(none);\n    takeM(nope);\n    takeM(x);\n    takeNope(m);\n    takeNope({ id: 1 });\n    nope(m, m);\n    takeShape(n);\n    takeNum(1.5);\n    takeBox({ m: m, ms: [m, k], e: e, o: none });\n    takeBox({ m: nope });\n    rows.put(n);\n    rows.delete(m, m);\n    cur.put(m);\n    cur.delete();\n  }\n  decorator fn wrap(next: fn, m: M) {\n    next(m, m);\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Nope")]));
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  model Dog { name: string; }\n  model Cat { name: string; }\n  model Box { m: M; ms: M[]; e: Email; o: M?; }\n  model ABox { a: M on K.A; }\n  scalar Email extends string;\n  union Shape { One: M; Two: N; }\n  union Pet { D: Dog; C: Cat; }\n  union Num { I: int; F: float; }\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  exception Wrong(m: M on K.A);\n  state rows: list<M>;\n  state cur: nullable<M>;\n  fn takeM(m: M): void;\n  fn takeA(m: M on K.A): void;\n  fn takeEmail(e: Email): void;\n  fn takeOptEmail(e: Email?): void;\n  fn takeInt(n: int): void;\n  fn takeBox(b: Box): void;\n  fn takeABox(b: ABox): void;\n  fn takeMs(ms: M[]): void;\n  fn takeShape(s: Shape): void;\n  fn takePet(p: Pet): void;\n  fn takeNum(n: Num): void;\n  fn takeWord(w: Word): void;\n  fn make(): M;\n  fn other(): N;\n  read fn first(): M? reads rows;\n  effect fn add(m: M): effects rows.post;\n  fn takeNope(x: Nope): void;\n  fn run(m: M, n: N, x: Nope, e: Email, k: M on K.A): void {\n    takeM(m);\n    takeM(k);\n    takeA(k);\n    takeEmail(e);\n    takeOptEmail(none);\n    takeM(nope);\n    takeM(x);\n    takeNope(m);\n    takeNope({ id: 1 });\n    nope(m, m);\n    takeShape(n);\n    takeNum(1.5);\n    takeBox({ m: m, ms: [m, k], e: e, o: none });\n    takeBox({ m: nope });\n    rows.put(n);\n    rows.delete(m, m);\n    cur.put(m);\n    cur.delete();\n  }\n  decorator fn wrap(next: fn, m: M) {\n    next(m, m);\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Nope"), ("RES_REQ1", "nope"), ("RES_REQ1", "nope"), ("RES_REQ1", "nope")]));
             },
         );
         t.case(
             "`return` の式は TYPE_REQ3: 値も、呼び出しも（位置は、呼び出しの全体）、scalar の位置のリテラルも。`match` の式は、アームの本体を確かめる（TYPE_REQ8）。中の位置は、引数のコード",
             || {
-                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  model Dog { name: string; }\n  model Cat { name: string; }\n  model Box { m: M; ms: M[]; e: Email; o: M?; }\n  model ABox { a: M on K.A; }\n  scalar Email extends string;\n  union Shape { One: M; Two: N; }\n  union Pet { D: Dog; C: Cat; }\n  union Num { I: int; F: float; }\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  exception Wrong(m: M on K.A);\n  state rows: list<M>;\n  state cur: nullable<M>;\n  fn takeM(m: M): void;\n  fn takeA(m: M on K.A): void;\n  fn takeEmail(e: Email): void;\n  fn takeOptEmail(e: Email?): void;\n  fn takeInt(n: int): void;\n  fn takeBox(b: Box): void;\n  fn takeABox(b: ABox): void;\n  fn takeMs(ms: M[]): void;\n  fn takeShape(s: Shape): void;\n  fn takePet(p: Pet): void;\n  fn takeNum(n: Num): void;\n  fn takeWord(w: Word): void;\n  fn make(): M;\n  fn other(): N;\n  read fn first(): M? reads rows;\n  effect fn add(m: M): effects rows.post;\n  fn a(n: N): M {\n    return n;\n  }\n  fn b(): M {\n    return other();\n  }\n  fn c(): Email {\n    return \"a@b\";\n  }\n  fn d(): M {\n    return none;\n  }\n  fn e(m: M, n: N): M {\n    return match (m by K) { A => n; B => m; };\n  }\n  fn f(): Box {\n    return { m: { id: 1 }, e: \"x\" };\n  }\n  fn g(): M {\n    return make();\n  }\n  fn h(): M {\n    return nope();\n  }\n  fn i(e: string): Box {\n    return { e };\n  }\n}\n"), marks(&[("TYPE_REQ3", "n"), ("TYPE_REQ3", "other()"), ("TYPE_REQ3", "\"a@b\""), ("TYPE_REQ3", "none"), ("TYPE_REQ8", "n"), ("TYPE_REQ4", "1"), ("TYPE_REQ1", "\"x\""), ("TYPE_REQ1", "e")]));
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  model Dog { name: string; }\n  model Cat { name: string; }\n  model Box { m: M; ms: M[]; e: Email; o: M?; }\n  model ABox { a: M on K.A; }\n  scalar Email extends string;\n  union Shape { One: M; Two: N; }\n  union Pet { D: Dog; C: Cat; }\n  union Num { I: int; F: float; }\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  exception Wrong(m: M on K.A);\n  state rows: list<M>;\n  state cur: nullable<M>;\n  fn takeM(m: M): void;\n  fn takeA(m: M on K.A): void;\n  fn takeEmail(e: Email): void;\n  fn takeOptEmail(e: Email?): void;\n  fn takeInt(n: int): void;\n  fn takeBox(b: Box): void;\n  fn takeABox(b: ABox): void;\n  fn takeMs(ms: M[]): void;\n  fn takeShape(s: Shape): void;\n  fn takePet(p: Pet): void;\n  fn takeNum(n: Num): void;\n  fn takeWord(w: Word): void;\n  fn make(): M;\n  fn other(): N;\n  read fn first(): M? reads rows;\n  effect fn add(m: M): effects rows.post;\n  fn a(n: N): M {\n    return n;\n  }\n  fn b(): M {\n    return other();\n  }\n  fn c(): Email {\n    return \"a@b\";\n  }\n  fn d(): M {\n    return none;\n  }\n  fn e(m: M, n: N): M {\n    return match (m by K) { A => n; B => m; };\n  }\n  fn f(): Box {\n    return { m: { id: 1 }, e: \"x\" };\n  }\n  fn g(): M {\n    return make();\n  }\n  fn h(): M {\n    return nope();\n  }\n  fn i(e: string): Box {\n    return { e };\n  }\n}\n"), marks(&[("TYPE_REQ3", "n"), ("TYPE_REQ3", "other()"), ("TYPE_REQ3", "\"a@b\""), ("TYPE_REQ3", "none"), ("TYPE_REQ8", "n"), ("TYPE_REQ4", "1"), ("TYPE_REQ1", "\"x\""), ("RES_REQ1", "nope"), ("TYPE_REQ1", "e")]));
             },
         );
         t.case(
@@ -17392,7 +17566,7 @@ impl Requirements for Analyzer {
         t.case(
             "引数を確かめない `throw`: 指す例外のないものと、`catch` の名前を投げるもの",
             || {
-                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  union Word { Any: string; Fixed: \"x\"; }\n  model WBox { w: Word; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  fn takeM(m: M): void;\n  fn takeB(m: M on K.B): M;\n  fn takeInt(n: int): void;\n  fn takeMs(ms: M[]): void;\n  fn takeWord(w: Word): void;\n  fn takeOptWord(w: Word?): void;\n  fn takeWBox(b: WBox): void;\n  fn make(): M;\n  fn run(m: M): void {\n    match (m by K) {\n      A => throw Nope(1, 2);\n      B => none;\n    };\n    try {\n      takeM(m);\n    } catch (e) {\n      match (m by K) {\n        A => throw e(1);\n        B => none;\n      };\n    }\n  }\n}\n"), marks(&[]));
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  union Word { Any: string; Fixed: \"x\"; }\n  model WBox { w: Word; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  fn takeM(m: M): void;\n  fn takeB(m: M on K.B): M;\n  fn takeInt(n: int): void;\n  fn takeMs(ms: M[]): void;\n  fn takeWord(w: Word): void;\n  fn takeOptWord(w: Word?): void;\n  fn takeWBox(b: WBox): void;\n  fn make(): M;\n  fn run(m: M): void {\n    match (m by K) {\n      A => throw Nope(1, 2);\n      B => none;\n    };\n    try {\n      takeM(m);\n    } catch (e) {\n      match (m by K) {\n        A => throw e(1);\n        B => none;\n      };\n    }\n  }\n}\n"), marks(&[("RES_REQ1", "Nope")]));
             },
         );
         t.case(
