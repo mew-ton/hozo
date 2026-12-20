@@ -20,13 +20,15 @@ use hozo_analyzer::generated::rust_design::{run_requirements, Requirements};
 use hozo_analyzer::generated::{Analysis, Declared, Reference, Token, Tree};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
 use hozo_ir::generated::{
-    Ambient, AnyCases, ArrayType, BooleanLiteral, BuiltinTarget, CarriedCalls, CaseSet, CaseTyping,
-    Classify, ClassifyCase, ClassifySubject, CoreName, CoreType, DecidedBy, Decl, Effect,
-    EffectTarget, Exception, ExceptionSubject, Field, FloatLiteral, IntLiteral, ListedCases,
-    Literal, LiteralType, Model, ModelExtends, ModelIndex, Namespace, NarrowBy, NeverType, OpParam,
-    OpSubject, Operation, OptionalType, Pos, Program, Read, RefType, Scalar, Span, State,
-    StateShape, StatesSubject, StringLiteral, TransitionTarget, Type, TypeSubject, Union, UnionArm,
-    UnionMember, UnionVariant,
+    Ambient, AnyCases, ArrayType, BooleanLiteral, BuiltinTarget, Callee, Carried, CarriedCalls,
+    CaseSet, CaseTyping, Classify, ClassifyCase, ClassifySubject, CoreName, CoreType, DecidedBy,
+    Decl, DirectEffect, DirectRead, Effect, EffectCallee, EffectRef, EffectTarget, Exception,
+    ExceptionSubject, Field, FloatLiteral, IntLiteral, ListedCases, Literal, LiteralType, Model,
+    ModelExtends, ModelIndex, NamedEffect, NamedRead, Namespace, NarrowBy, NeverType, Op, OpCallee,
+    OpParam, OpSubject, Operation, OptionalType, Pos, Program, Read, ReadCallee, ReadRef, RefType,
+    Relation, RelationKind, Scalar, Signature, Span, State, StateShape, StatesSubject,
+    StringLiteral, ThrowsClause, TransitionTarget, Type, TypeSubject, Union, UnionArm, UnionMember,
+    UnionVariant,
 };
 use hozo_runtime::testing::Suite;
 
@@ -99,6 +101,9 @@ const RESULT: &str = "TYPE_REQ17";
 /// `Requirement.ANALYZER_REQ57`
 const TRANSITION: &str = "STATE_REQ4";
 const MISSING_CLASSIFY: &str = "$missing:classify";
+const MISSING_READ: &str = "$missing:read";
+const MISSING_EFFECT: &str = "$missing:effect";
+const MISSING_FN: &str = "$missing:fn";
 /// `Requirement.ANALYZER_REQ44` の診断のコード
 const SUBJECT: &str = "CLS_REQ3";
 /// `Requirement.ANALYZER_REQ45` の診断のコード
@@ -167,11 +172,45 @@ fn decl_names<'a>(program: &'a Program, namespace: &str) -> Vec<&'a str> {
             Decl::Ambient(ambient) => ambient.name.as_str(),
             Decl::Read(read) => read.name.as_str(),
             Decl::Effect(effect) => effect.name.as_str(),
+            Decl::Op(op) => op.name.as_str(),
             other => panic!(
-                "want a scalar, a model, a union, a state, an ambient, an exception, a classify, a read or an effect, got {other:?}"
+                "want a scalar, a model, a union, a state, an ambient, an exception, a classify, a read, an effect or an op, got {other:?}"
             ),
         })
         .collect()
+}
+
+/// IR の、名前空間 `namespace` の op の宣言（IR の順）。
+fn ops<'a>(program: &'a Program, namespace: &str) -> Vec<&'a Op> {
+    program
+        .namespaces
+        .iter()
+        .filter(|space| space.name == namespace)
+        .flat_map(|space| &space.decls)
+        .filter_map(|decl| match decl {
+            Decl::Op(op) => Some(op),
+            _ => None,
+        })
+        .collect()
+}
+
+fn named_read(read: &str) -> ReadRef {
+    ReadRef::Named(NamedRead {
+        read: read.to_string(),
+    })
+}
+
+fn named_effect(effect: &str) -> EffectRef {
+    EffectRef::Named(NamedEffect {
+        effect: effect.to_string(),
+    })
+}
+
+fn direct_effect(state: &str, operation: Operation) -> EffectRef {
+    EffectRef::Direct(DirectEffect {
+        state: state.to_string(),
+        operation,
+    })
 }
 
 /// IR の、名前空間 `namespace` の効果の宣言（IR の順）。
@@ -8295,10 +8334,10 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`decls` は、scalar と model と state と exception と union の宣言（`fn` は、入らない）。並びは、書いた順。その場で書いた model は、union のすぐ後ろ",
+            "`decls` は、scalar と model と state と exception と union と op の宣言（`bind` は、入らない）。並びは、書いた順。その場で書いた model は、union のすぐ後ろ",
             || {
-                let got = ir("model A { }\nscalar S extends string;\nexception E;\nunion Names { E; }\nstate all: A[];\nunion U { X: { x: int; }; Y: { y: int; }; }\nfn f(): void;\nmodel B { }\n");
-                assert_eq!(decl_names(&got, ""), ["A", "S", "E", "Names", "all", "U", "U.X", "U.Y", "B"]);
+                let got = ir("model A { }\nscalar S extends string;\nexception E;\nunion Names { E; }\nstate all: A[];\nunion U { X: { x: int; }; Y: { y: int; }; }\nfn f(): void;\nbind all to f.*;\nmodel B { }\n");
+                assert_eq!(decl_names(&got, ""), ["A", "S", "E", "Names", "all", "U", "U.X", "U.Y", "f", "B"]);
             },
         );
         t.case(
@@ -12373,6 +12412,230 @@ impl Requirements for Analyzer {
                         (TRANSITION, HTTP, 2, 24),
                     ]
                 );
+            },
+        );
+    }
+
+    fn analyzer_req58(&self, t: &mut Suite) {
+        t.case(
+            "`name`、`span`（説明のコメントは、入らない）、`params`、`returns`、節の並び。`carried` と `decorators` は、空で、`description`、`project`、`body` は、持たない。`signature` は、空で、`pure` が偽",
+            || {
+                let op = "fn find(key: string, @tag() row: M): M throws Gone reads rows effects add calls leaf;";
+                let content = format!(
+                    "namespace a {{\n  decorator fn tag();\n  model M {{ id: string; }}\n  exception Gone;\n  state rows: list<M>;\n  effect fn add(m: M): effects rows.post;\n  fn leaf(): void;\n  /** 説明 */\n  {op}\n}}\n"
+                );
+                let got = ir(&content);
+                assert_eq!(
+                    ops(&got, "a")[1],
+                    &Op {
+                        name: "a.find".to_string(),
+                        description: None,
+                        decorators: vec![],
+                        span: span_of(PATH, &content, op),
+                        project: None,
+                        exported: false,
+                        implicit: false,
+                        extern_: None,
+                        params: vec![
+                            OpParam {
+                                name: "key".to_string(),
+                                type_: core_type(CoreName::String),
+                                decorators: vec![],
+                                span: span_of(PATH, &content, "key: string"),
+                            },
+                            OpParam {
+                                name: "row".to_string(),
+                                type_: ref_type("a.M"),
+                                decorators: vec![],
+                                span: span_of(PATH, &content, "@tag() row: M"),
+                            },
+                        ],
+                        returns: Some(ref_type("a.M")),
+                        effects: vec![named_effect("a.add")],
+                        reads: vec![ReadRef::Direct(DirectRead { state: "a.rows".to_string() })],
+                        calls: vec![Callee::Op(OpCallee { op: "a.leaf".to_string() })],
+                        carried: Carried { reads: vec![], effects: vec![], calls: vec![] },
+                        throws: vec![ThrowsClause { exceptions: vec!["a.Gone".to_string()], relations: vec![] }],
+                        body: None,
+                        signature: Signature {
+                            exceptions: vec![],
+                            effects: vec![],
+                            relations: vec![],
+                            success_effects: vec![],
+                            reads: vec![],
+                            pure: false,
+                        },
+                    }
+                );
+            },
+        );
+        t.case(
+            "`span` は、最初のデコレータ、`@extern`、`export`、`implicit`、`fn` のうち、最初の字句から。`exported`、`implicit`、`extern` は、書いたとおり",
+            || {
+                let decorated = "@tag()\n@extern(\"lib/x.rs\") export fn a(): void;";
+                let located = "@extern(\"lib/y.rs\") fn b(): void;";
+                let exported = "export fn c(): void;";
+                let implicit = "implicit fn d(): void;";
+                let content = format!(
+                    "decorator fn tag();\n/** 説明 */\n{decorated}\n/** 説明 */\n{located}\n/** 説明 */\n{exported}\n/** 説明 */\n{implicit}\n"
+                );
+                let got = ir(&content);
+                let found: Vec<(Span, bool, bool, Option<&str>)> = ops(&got, "")
+                    .iter()
+                    .map(|op| (op.span.clone(), op.exported, op.implicit, op.extern_.as_deref()))
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        (span_of(PATH, &content, decorated), true, false, Some("lib/x.rs")),
+                        (span_of(PATH, &content, located), false, false, Some("lib/y.rs")),
+                        (span_of(PATH, &content, exported), true, false, None),
+                        (span_of(PATH, &content, implicit), false, true, None),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "本体を書いた op の `span` は、本体の `}` まで。`body` は、持たない",
+            || {
+                let op = "fn top(): void {\n  leaf();\n}";
+                let content = format!("fn leaf(): void;\n{op}\n");
+                let got = ir(&content);
+                let found = ops(&got, "");
+                assert_eq!(found[1].span, span_of(PATH, &content, op));
+                assert_eq!(found[1].body, None);
+            },
+        );
+        t.case(
+            "`returns`: 型の式は、その型。`never` は、`NeverType`。`void` と、書かないものは、持たない。指す先のない型は、代わり",
+            || {
+                let got = ir("namespace a {\n  model M { }\n  fn a(): M?;\n  fn b(): never;\n  fn c(): void;\n  fn d();\n  fn e(): Nope;\n}\n");
+                let found: Vec<Option<Type>> = ops(&got, "a").iter().map(|op| op.returns.clone()).collect();
+                assert_eq!(
+                    found,
+                    [
+                        Some(optional_type(ref_type("a.M"))),
+                        Some(Type::Never(NeverType {})),
+                        None,
+                        None,
+                        Some(ref_type(MISSING_TYPE)),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "`reads`: read は `NamedRead`、state は `DirectRead`、ほかは、代わり。節の順、書いた順で、中身の同じ要素は、最初の一つだけ",
+            || {
+                let got = ir("namespace b { state far: list<string>; }\nnamespace a {\n  model M { }\n  state rows: list<M>;\n  read fn byId(id: string): M? reads rows;\n  fn x(): void\n    reads byId, rows, Nope, M, b.far\n    reads a.rows, Gone, a.byId;\n  fn bare(): void;\n}\n");
+                let found = ops(&got, "a");
+                assert_eq!(
+                    found[0].reads,
+                    [
+                        named_read("a.byId"),
+                        ReadRef::Direct(DirectRead { state: "a.rows".to_string() }),
+                        named_read(MISSING_READ),
+                        ReadRef::Direct(DirectRead { state: "b.far".to_string() }),
+                    ]
+                );
+                assert!(found[1].reads.is_empty());
+            },
+        );
+        t.case(
+            "`effects`: 効果は `NamedEffect`、名前だけの union は、メンバーの順に開き、効果でないメンバーは、代わり。`状態.操作` は `DirectEffect`。ほかは、代わり。中身の同じ要素も、寄せない",
+            || {
+                let got = ir("namespace b { state far: nullable<string>; }\nnamespace a {\n  model M { }\n  exception Gone;\n  state rows: list<M>;\n  effect fn add(m: M): effects rows.post;\n  effect fn drop(m: M): effects rows.delete;\n  union Writes { drop; Gone; Nope; add; }\n  fn x(): void\n    effects add, Writes, rows.put, add\n    effects b.far.post, a.rows.delete, rows.put;\n  fn y(): void effects Nope, M, rows, nope.post, M.put, rows.patch;\n  fn bare(): void;\n}\n");
+                let found = ops(&got, "a");
+                assert_eq!(
+                    found[0].effects,
+                    [
+                        named_effect("a.add"),
+                        named_effect("a.drop"),
+                        named_effect(MISSING_EFFECT),
+                        named_effect(MISSING_EFFECT),
+                        named_effect("a.add"),
+                        direct_effect("a.rows", Operation::Put),
+                        named_effect("a.add"),
+                        direct_effect("b.far", Operation::Post),
+                        direct_effect("a.rows", Operation::Delete),
+                        direct_effect("a.rows", Operation::Put),
+                    ]
+                );
+                assert_eq!(found[1].effects, vec![named_effect(MISSING_EFFECT); 6]);
+                assert!(found[2].effects.is_empty());
+            },
+        );
+        t.case(
+            "`effects`: 効果の名前の最後の要素が、操作の語でも、効果を指せば、`NamedEffect`",
+            || {
+                let got = ir("namespace a {\n  state rows: list<string>;\n  effect fn post(m: string): effects rows.post;\n  fn x(): void effects a.post;\n}\n");
+                assert_eq!(ops(&got, "a")[0].effects, [named_effect("a.post")]);
+            },
+        );
+        t.case(
+            "`calls`: op は `OpCallee`、read は `ReadCallee`、効果は `EffectCallee`、ほかは、代わり。節の順、書いた順で、中身の同じ要素は、最初の一つだけ",
+            || {
+                let got = ir("namespace b { fn far(): void; }\nnamespace a {\n  model M { }\n  state rows: list<M>;\n  read fn byId(id: string): M? reads rows;\n  effect fn add(m: M): effects rows.post;\n  fn leaf(): void;\n  fn x(): void\n    calls leaf, byId, add, Nope, rows, b.far\n    calls a.leaf, M, a.add;\n  fn bare(): void;\n}\n");
+                let found = ops(&got, "a");
+                assert_eq!(
+                    found[1].calls,
+                    [
+                        Callee::Op(OpCallee { op: "a.leaf".to_string() }),
+                        Callee::Read(ReadCallee { read: "a.byId".to_string() }),
+                        Callee::Effect(EffectCallee { effect: named_effect("a.add") }),
+                        Callee::Op(OpCallee { op: MISSING_FN.to_string() }),
+                        Callee::Op(OpCallee { op: "b.far".to_string() }),
+                    ]
+                );
+                assert!(found[2].calls.is_empty());
+            },
+        );
+        t.case(
+            "`throws`: 節ごとに、一つ。`exceptions` は、名前だけの union を開き、例外でないものは、代わり。`relations` は、書いた語",
+            || {
+                let got = ir("namespace a {\n  exception E;\n  exception F;\n  union Both { F; Nope; E; }\n  model M { }\n  state rows: list<string>;\n  effect fn add(m: string): effects rows.post;\n  fn x(): void\n    throws E, Both prevents effects\n    throws M, Nope keeps effects\n    throws F\n    effects add;\n  fn bare(): void;\n}\n");
+                let found = ops(&got, "a");
+                let clause = |exceptions: &[&str], relations: &[RelationKind]| ThrowsClause {
+                    exceptions: exceptions.iter().map(|name| name.to_string()).collect(),
+                    relations: relations.iter().map(|kind| Relation { kind: kind.clone() }).collect(),
+                };
+                assert_eq!(
+                    found[0].throws,
+                    [
+                        clause(&["a.E", "a.F", MISSING_EXCEPTION, "a.E"], &[RelationKind::Prevents]),
+                        clause(&[MISSING_EXCEPTION, MISSING_EXCEPTION], &[RelationKind::Keeps]),
+                        clause(&["a.F"], &[]),
+                    ]
+                );
+                assert!(found[1].throws.is_empty());
+            },
+        );
+        t.case(
+            "同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。頭に誤りのある宣言は、指さない",
+            || {
+                let got = ir("state rows: list<string>;\nmodel twin { }\nfn twin(): void;\nfn leaf(): void;\nread fn leaf(): string reads rows;\nfn broken() void;\nfn x(): void calls twin, leaf, broken;\n");
+                let found = ops(&got, "");
+                assert_eq!(
+                    found.last().expect("an op").calls,
+                    [
+                        Callee::Op(OpCallee { op: MISSING_FN.to_string() }),
+                        Callee::Op(OpCallee { op: "leaf".to_string() }),
+                    ]
+                );
+            },
+        );
+        t.case("IR の並びは、ほかの種類の宣言と合わせて、書いた順", || {
+            let got = ir("fn a(): void;\nscalar S extends string;\nimplicit fn b(): void;\nmodel M { }\n");
+            assert_eq!(decl_names(&got, ""), ["a", "S", "b", "M"]);
+        });
+        t.case(
+            "語彙のファイルの宣言も入る。頭に誤りのある宣言は、入らない",
+            || {
+                let got = analyzed(
+                    &[(PATH, "fn x() void;\nfn y(): void;\n")],
+                    &[(HTTP, "implicit fn z(): void;\n")],
+                )
+                .program;
+                assert_eq!(decl_names(&got, ""), ["y", "z"]);
             },
         );
     }
