@@ -1846,7 +1846,7 @@ pub trait Requirements {
     /// | 確かめる位置 | 外れたときのコード |
     /// |---|---|
     /// | `CallArg.value`（`Call` と `ThrowBody` の引数）。アームの本体（`MatchArm.body`）が、`CallExpr` か `ThrowBody` で、その引数の、値が、その `match` の対象（`ValueSubject` の値）と、同じ値（`Requirement.ANALYZER_REQ66` の、アームの中の型の決まり） | `MATCH_REQ4` |
-    /// | ほかの `CallArg.value` | 受ける側の型が、scalar を指す `RefType`（`OptionalType` なら、その中の型）で、値が、`LiteralAtom` か、型が `CoreType` か `LiteralType` の値なら、`TYPE_REQ1`。ほかは、`TYPE_REQ4` |
+    /// | ほかの `CallArg.value` | 受ける側の型が、scalar を指す `RefType`（`OptionalType` なら、その中の型）で、値の型が、`CoreType` か `LiteralType` なら、`TYPE_REQ1`。ほかは、`TYPE_REQ4` |
     /// | `ReturnStmt.expr`（`MatchExpr` は、除く） | `TYPE_REQ3` |
     ///
     /// 受ける側の型 `P` を持つ位置の、値か式を、上の行から当てる。位置は、どれも、その値か式:
