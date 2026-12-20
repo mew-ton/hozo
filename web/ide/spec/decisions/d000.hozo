@@ -229,5 +229,29 @@ namespace hozo.decisions.web_ide {
     @adr.amends(Decision000.WEBIDE_ADR5)
     @adr.accepted
     WEBIDE_ADR14;
+
+    /**
+     * UI の構造・操作・遷移の設計には、OMG 標準の **IFML インタラクションフロー図**（`methods/ifml.hozo`、`hozo.ide.authoring.ifml` / `hozo.ide.review.ifml`）をプラットフォーム非依存の独立手法として採用する。従来の「画面遷移図」は IFML と同じ正本に対する上位スコープ（トップレベルの画面・ウィンドウ・外部画面の粒度）の連動ビューとして位置づけ、当面はレビュー出力（`screenTransitionDiagram`）として提供する（将来の簡易編集対応の余地は残しつつ、現時点では独立した記述の場を持たない）。
+     *
+     * - **Hozo の `state`・`classify`・`effect`・入場トリガ（`onEnter`）へのリアクティブ写像**:
+     *   - 画面の現在位置・モーダル／ドロワーの開閉＆ステップ・コンポーネントの部分状態・別ウィンドウの位置は、すべて Hozo の **`state` ＋ `classify <Container> of <state>`** として定義する（遷移制御と ViewModel を 1 つの巨大な `union` に混ぜない。表示データは `ViewComponent` の `Model` バインディングおよび入場トリガの戻り値へ分離する）。またパーツごとに強制的に `namespace` を切らず、同じ境界（`Boundary`）に属するコンテナは同一 `namespace` 内に配置する。
+     *   - 画面遷移・モーダル開閉・ステップ切替・外部画面離脱＆戻りは、すべて対象 `state` を変化させる **`effect fn`（`effects <分類> as A -> B`）** として表現する（`NavigationFlow`）。遷移 `effect` が遷移先ページ処理を直接呼び出すのではなく、`state` が該当分類値に入ったことを契機にフレームワークが入場トリガ（`onEnter`：Web なら `@browser.onOpen` 相当、モバイル／ウィンドウアプリなら `initState` / `Loaded` 等に相当）を自動発火するリアクティブ構造とする。
+     *   - **ユースケース `fn` との直結（`render*` 関数・`Action` 二重ノードの排除）**: 状態入場時にデータ取得・ViewModel 構築を行う `onEnter` 処理（例: `openOrderPage` のような閲覧系ユースケース、`bindEntryUsecase` / `bindEntryFunction`）も、状態上でのユーザー操作（`Event`、`linkEventToUsecase` / `linkEventToFunction`）も、どちらも UML ユースケース図のユースケース `fn`（および詳細化後の Hozo ワイヤリング図 `Function`）へ直接紐づける。内部配線分解は `hozo-wiring.hozo` に委ね、IFML 側に独立した `Action` ノードや人工的な `render*` 関数は持たない。
+     * - **モダン UI の階層・部分フロー・マルチウィンドウ対応**: IFML の入れ子可能な `ViewContainer`（`Screen` / `Window` / `Modal` / `Drawer` / `Region`、排他切替 `isXor`・初期表示 `isDefault`・常設ナビ `isLandmark`）と再利用部品（`Module` / `ModuleMount`）および `ViewComponent` により、モーダル／ドロワー内のステップ遷移・画面内コンポーネントの部分的フロー制御・別ウィンドウを開いた先での画面遷移を状態爆発させずに統一的に表現する。
+     * - **画面遷移図とのスコープ連動**: 画面遷移図と IFML は別モデルではなく、同一の正本モデルに対する粒度（トップレベル画面間 vs 入れ子・部品・遷移詳細）の違いとして連動する。初期は `review.ifml.screenTransitionDiagram` で大枠遷移を抽出し、必要になった段階でトップレベル粒度の書き込み操作へ拡張できる構造にしておく。
+     * - **プラットフォーム非依存の汎用モデル**: Web アプリ（URL）・モバイルネイティブアプリ（Flutter / iOS / Android）・デスクトップ／ウィンドウアプリ・インストーラー等の UI 全般を共通語彙で扱う。URL パス・クエリ・`localStorage`・ディープリンク等のプラットフォーム固有属性は語彙カスタム設定（決定 WEBIDE_ADR14）へ委ねる。
+     * - **外部画面への離脱とコールバック戻り遷移**: OAuth 認証（例: Google アカウントでのログイン・登録）や決済業者のカード入力・3D セキュア確認画面のように自社外へ一時離脱するフローは、`ExternalViewContainer`（C4 の `ExternalSystem` と連動）への遷移と、結果別（成功・新規／既存・キャンセル・失敗等）に自社コンテナ状態へ戻る `ExternalReturn`（受け口ユースケース／`Function` 連動）として表現し、戻り遷移漏れ（`findExternalContainersWithoutReturn`）をレビューで検出する。
+     * - **業務フロー（E2E）・例外フォールバック・UI デザインとの連動**: 操作ユースケース `fn` → 状態遷移 `effect fn` → 遷移先の入場トリガ（`onEnter`）ユースケース `fn` が 1 本のグラフで直結するため、レビューの場で業務フローから E2E テスト用の手順をそのまま逆算（`traceBusinessFlow`）でき、UI 未紐づけユースケース（`findUsecasesWithoutUiBinding`）・未処理例外（`findUnhandledUiExceptions`）・外部 UI デザイン参照漏れ（`findContainersWithoutDesignRef`）も機械的に検出できる。
+     *
+     * @adr.context 従来のフラットな画面遷移図は大枠のページ単位遷移しか扱えず、現代の Web・モバイル・デスクトップアプリで一般的なモーダル／ドロワー内フロー・コンポーネントの部分的フロー制御・別ウィンドウ内の画面遷移を破綻なく表現できない。また UI の現在位置・開閉・部分状態は本来すべて `state` であり、画面遷移や開閉は `state` を変える `effect` であり、遷移先に入ったときのデータ取得（例: `openOrderPage`）は遷移 `effect` から直接呼ばれるのではなく状態変化を契機に自動トリガされるユースケースである。ViewModel の巨大な `union` や人工的な `render*` 関数・`Action` 二重ノードを避け、Hozo 本来の `state` / `classify` / `effect` / ユースケース `fn` へ直接対応づけることで、URL 直打ち・戻るボタン・ウィンドウ起動・ドロワー起動まで統一的に扱え、E2E テスト構築とも完全に整合する。
+     * @adr.consequence モーダル・ドロワー・部分コンポーネント・別ウィンドウ・外部画面（OAuth／決済等）を含むモダン UI の全フローを、Hozo の `state` / `classify` / `effect` / ユースケース `fn` と矛盾しない IFML モデルで一貫設計・E2E 検証しつつ、画面遷移図を上位スコープの連動ビュー（当面は `screenTransitionDiagram` 出力、将来の書き込み拡張も正本を共有したまま可能）として位置づけられる。
+     * @adr.alternative 画面やドロワーの全ステップと ViewModel を 1 つの巨大な `union` に混ぜ、人工的な `render*` 関数や二重の `Action` ノードで結ぶ: データ構造と遷移制御が密結合して肥大化し、ユースケース `fn` との直接対応が失われて E2E テスト構築が煩雑になる
+     * @adr.alternative 遷移 `effect` の中から遷移先ページの読み込み関数を直接呼び出す構造にする: URL 直打ち・ブラウザの戻る／進む・ディープリンク・ウィンドウ起動といった状態変化トリガと経路が二重化し矛盾する
+     * @adr.alternative フラットな「画面遷移図（`Screen` と末端 `Dialog` のみ）」だけを記述の場として採用する: モーダル／ドロワー内遷移・コンポーネント部分フロー・別ウィンドウ内画面遷移が表現できず、状態爆発や設計の分断を招く
+     * @adr.alternative IFML と画面遷移図の両方に初期から別々の編集仕様を用意する: 同一正本に対する操作口が二重化し初期コストが増えるため、まずは IFML の記述の場＋画面遷移図の連動出力で始め、必要時に上位粒度の書き込みを追加する方が妥当
+     * @adr.alternative Web 専用の「Web ページ遷移図（`@browser.page.*` 直結）」として作る: ネイティブアプリやデスクトップ／ウィンドウアプリ・インストーラーへ流用できず、技術固有の境界が混ざる
+     */
+    @adr.accepted
+    WEBIDE_ADR15;
   }
 }
