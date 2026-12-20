@@ -3,9 +3,9 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::ambient::hozo::analyzer::{
-    AnyType, ArmType, CaseTyping, ClassifySubject, Clause, DecoratorDecl, DecoratorParam,
-    EffectTarget, KindRef, Member, Modifiers, Param, ParamType, Tree, TypeExpr, TypeOrKeyword,
-    TypePrefix,
+    AnyType, ArmType, CaseTyping, ClassifyDecl, ClassifySubject, Clause, DecoratorDecl,
+    DecoratorParam, EffectTarget, KindRef, Member, Modifiers, Param, ParamType, Tree, TypeExpr,
+    TypeOrKeyword, TypePrefix,
 };
 use crate::generated::Token;
 use crate::headed::{Entry, Sort};
@@ -46,7 +46,7 @@ impl Place {
             Place::State => sort == Sort::State,
             Place::Subject => matches!(
                 sort,
-                Sort::Model | Sort::Scalar | Sort::Arms | Sort::Op | Sort::State | Sort::Classify
+                Sort::Model | Sort::Scalar | Sort::Arms | Sort::Op | Sort::State | Sort::States
             ),
             Place::Unjudged => true,
         }
@@ -346,6 +346,40 @@ impl Index {
         Index {
             declarations,
             namespaces: namespaces.map(str::to_string).collect(),
+        }
+    }
+
+    /// classify の宣言が、その名前の先頭の宣言で、対象が、state か。
+    pub(crate) fn over_states(&self, file: &str, namespace: &str, decl: &ClassifyDecl) -> bool {
+        let first = self
+            .declared(namespace, &decl.name.text)
+            .is_some_and(|entry| {
+                entry.file == file && entry.name == decl.name && entry.sort == Some(Sort::Classify)
+            });
+        let ClassifySubject::Types(exprs) = &decl.subject else {
+            return false;
+        };
+        first
+            && match exprs.as_slice() {
+                [] => false,
+                [only] => match &only.prefix {
+                    TypePrefix::Named(name) if bare(only) => matches!(
+                        self.lookup(name, namespace),
+                        Lookup::Found(entry) if entry.sort == Some(Sort::State)
+                    ),
+                    _ => false,
+                },
+                _ => true,
+            }
+    }
+
+    /// 先頭の宣言の種類を、状態の分類にする。
+    pub(crate) fn restate(&mut self, namespace: &str, name: &str) {
+        if let Some(entry) = self
+            .declarations
+            .get_mut(&(namespace.to_string(), name.to_string()))
+        {
+            entry.sort = Some(Sort::States);
         }
     }
 
