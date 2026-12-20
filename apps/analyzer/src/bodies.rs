@@ -26,7 +26,7 @@ use crate::built::{fqn, literal, lowered, missing, same, span, target, MISSING_T
 use crate::effects::{operated, MISSING_CLASSIFY};
 use crate::generated::{ParseError, Rule, Token};
 use crate::headed::Sort;
-use crate::lexeme::{duration_nanos, elements, lexeme, Lexeme};
+use crate::lexeme::{duration_nanos, elements, lexeme, piece, Lexeme};
 use crate::message::error;
 use crate::names::Names;
 use crate::ops::MISSING_FN;
@@ -323,29 +323,6 @@ enum Rooted {
     /// 探す途中に、頭に誤りのある宣言を指すか、指す宣言が、一つに決まらない先頭がある。
     Unsettled,
     Nothing,
-}
-
-/// 名前 `token` の、要素 `from` から `to` の前まで。
-fn piece(token: &Token, from: usize, to: usize) -> Token {
-    let elements: Vec<&str> = token.text.split('.').collect();
-    let width = |parts: &[&str]| -> i64 {
-        parts
-            .iter()
-            .map(|each| each.chars().count() as i64 + 1)
-            .sum()
-    };
-    let start = hozo_common::generated::Position {
-        line: token.range.start.line,
-        col: token.range.start.col + width(&elements[..from]),
-    };
-    let end = hozo_common::generated::Position {
-        line: start.line,
-        col: start.col + width(&elements[from..to]) - 1,
-    };
-    Token {
-        text: elements[from..to].join("."),
-        range: Range { start, end },
-    }
 }
 
 /// 値の、根: 見えている名前（`locals` の番号）か、state か、ambient。

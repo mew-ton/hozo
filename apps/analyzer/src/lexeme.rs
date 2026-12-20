@@ -141,6 +141,29 @@ pub(crate) fn elements(text: &str) -> impl DoubleEndedIterator<Item = &str> {
     text.split('.')
 }
 
+/// 名前 `token` の、要素 `from` から `to` の前まで。
+pub(crate) fn piece(token: &Token, from: usize, to: usize) -> Token {
+    let elements: Vec<&str> = token.text.split('.').collect();
+    let width = |parts: &[&str]| -> i64 {
+        parts
+            .iter()
+            .map(|each| each.chars().count() as i64 + 1)
+            .sum()
+    };
+    let start = Position {
+        line: token.range.start.line,
+        col: token.range.start.col + width(&elements[..from]),
+    };
+    let end = Position {
+        line: start.line,
+        col: start.col + width(&elements[from..to]) - 1,
+    };
+    Token {
+        text: elements[from..to].join("."),
+        range: Range { start, end },
+    }
+}
+
 /// `QualifiedName` として有効か（どの要素も予約語でない）。
 pub(crate) fn is_qualified_name(text: &str) -> bool {
     match lexeme(text) {

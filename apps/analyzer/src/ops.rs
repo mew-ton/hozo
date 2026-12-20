@@ -77,9 +77,14 @@ impl Clauses<'_> {
             Some((Sort::Effect, effect)) => Callee::Effect(EffectCallee {
                 effect: EffectRef::Named(NamedEffect { effect }),
             }),
-            _ => Callee::Op(OpCallee {
-                op: MISSING_FN.to_string(),
-            }),
+            _ => match self.effects(name).as_slice() {
+                [direct @ EffectRef::Direct(_)] => Callee::Effect(EffectCallee {
+                    effect: direct.clone(),
+                }),
+                _ => Callee::Op(OpCallee {
+                    op: MISSING_FN.to_string(),
+                }),
+            },
         }
     }
 

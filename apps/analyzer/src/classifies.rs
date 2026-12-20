@@ -430,7 +430,7 @@ fn settled(names: &Names, expr: &TypeExpr, namespace: &str) -> bool {
         crate::built::core(&name.text).is_some()
             || match names.index().lookup(name, namespace) {
                 Lookup::Found(entry) => entry.sort.is_some(),
-                Lookup::Namespace | Lookup::Member => true,
+                Lookup::Namespace | Lookup::Member(..) => true,
                 Lookup::Missing | Lookup::Ambiguous => false,
             }
     })

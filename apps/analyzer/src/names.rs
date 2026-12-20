@@ -7,9 +7,10 @@ use std::rc::Rc;
 use crate::ambient::hozo::analyzer::Tree;
 use crate::applied::Decorations;
 use crate::generated::{Declared, ParseError, Reference, Rule, Token};
-use crate::headed::Entry;
-use crate::message::named;
-use crate::resolve::{uses, Index, Lookup, Use};
+use crate::headed::{Entry, Sort};
+use crate::lexeme::piece;
+use crate::message::{error, named};
+use crate::resolve::{uses, Index, Lookup, Place, Use};
 use crate::rivals::clashing;
 use crate::scoped::Heading;
 use crate::table::{claimed, core_named, duplicates, similar, Space};
@@ -245,12 +246,109 @@ pub(crate) fn valid_accepted(names: &Names) -> Vec<ParseError> {
     names
         .placed_lookups()
         .filter(|(_, used, found)| match found {
-            Lookup::Found(entry) => entry.sort.is_some_and(|sort| !used.place.accepts(sort)),
+            Lookup::Found(entry) => entry.sort.is_some_and(|sort| {
+                !used.place.accepts(sort) || (used.place == Place::Called && entry.implicit)
+            }),
             _ => false,
         })
         .map(|(path, used, _)| {
             named(Rule::ResReq4, path, &used.name, |name| {
                 format!("{name} は、この位置で受け付けない種類の宣言を指す")
+            })
+        })
+        .collect()
+}
+
+/// 宣言 `entry` の先の、最初の要素 `first` が、辿れるか。
+fn stepped(names: &Names, entry: &Entry, first: &str) -> bool {
+    if entry.sort == Some(Sort::State) {
+        return matches!(first, "post" | "put" | "delete");
+    }
+    let mut trees = names.trees().filter(|(path, _)| *path == entry.file);
+    trees.any(|(_, placed)| match &placed.tree {
+        Tree::Union(decl) if decl.name == entry.name => {
+            let mut arms = decl.members.iter().filter(|member| member.type_.is_some());
+            arms.any(|arm| arm.name.text == first)
+        }
+        Tree::Classify(decl) if decl.name == entry.name => {
+            decl.cases.iter().any(|case| case.name.text == first)
+        }
+        _ => false,
+    })
+}
+
+/// 宣言の先を辿る名前 `used` の診断: 規則、位置、文。
+fn reached(
+    names: &Names,
+    used: &Use,
+    entry: &Entry,
+    taken: usize,
+    namespace: &str,
+) -> Option<(Rule, Token, String)> {
+    let sort = entry.sort?;
+    if used.place == Place::Unjudged {
+        return None;
+    }
+    let name = &used.name;
+    let count = name.text.split('.').count();
+    let classified = matches!(sort, Sort::Classify | Sort::Raised | Sort::States);
+    if used.place == Place::Row && classified && count == taken + 1 {
+        return None;
+    }
+    let first = piece(name, taken, taken + 1);
+    let lost = if !stepped(names, entry, &first.text) {
+        Some(taken)
+    } else {
+        (count > taken + 1).then_some(taken + 1)
+    };
+    if let Some(lost) = lost {
+        let element = piece(name, lost, lost + 1);
+        let message = format!(
+            "{} の先に、要素 {} は、辿れない",
+            piece(name, 0, lost).text,
+            element.text
+        );
+        return Some((Rule::ResReq3, element, message));
+    }
+    let foreign = entry.namespace != namespace;
+    let stated = |at: Token| {
+        let message = format!("別の名前空間の state {} は、書けない", entry.name.text);
+        foreign.then_some((Rule::ResReq5, at, message))
+    };
+    match (used.place, sort) {
+        (Place::Case, Sort::Classify) => None,
+        (Place::Target, Sort::State) => stated(piece(name, 0, taken)),
+        (Place::Effect, Sort::State) => None,
+        (Place::Called, Sort::State) => stated(name.clone()),
+        _ => {
+            let message = format!("この位置に、{} は、書けない", name.text);
+            Some((Rule::ResReq4, name.clone(), message))
+        }
+    }
+}
+
+/// ANALYZER_REQ82
+pub(crate) fn valid_reached(names: &Names) -> Vec<ParseError> {
+    names
+        .trees()
+        .flat_map(|(path, placed)| {
+            uses(&placed.tree).into_iter().filter_map(move |used| {
+                let namespace = placed.namespace.as_str();
+                let (rule, at, message) = match names.index.lookup(&used.name, namespace) {
+                    Lookup::Member(entry, taken) => reached(names, &used, entry, taken, namespace)?,
+                    Lookup::Found(entry) if used.place == Place::Transition => {
+                        let held = matches!(entry.sort, Some(Sort::State | Sort::States));
+                        (held && entry.namespace != namespace).then(|| {
+                            let message = format!(
+                                "別の名前空間の状態 {} は、遷移の宛先に書けない",
+                                used.name.text
+                            );
+                            (Rule::ResReq5, used.name.clone(), message)
+                        })?
+                    }
+                    _ => return None,
+                };
+                Some(error(rule, path, at, message))
             })
         })
         .collect()
