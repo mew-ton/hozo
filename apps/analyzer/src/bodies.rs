@@ -167,7 +167,8 @@ fn core(literal: &Literal) -> Type {
     Type::Core(CoreType { name })
 }
 
-fn name_of(decl: &Decl) -> &String {
+/// 宣言の名前。
+pub(crate) fn name_of(decl: &Decl) -> &String {
     match decl {
         Decl::Op(decl) => &decl.name,
         Decl::Read(decl) => &decl.name,
@@ -184,7 +185,7 @@ fn name_of(decl: &Decl) -> &String {
 }
 
 /// 名前の指す宣言: 同じ名前の宣言のうち、先頭のもの。
-fn firsts(decls: &[(usize, &str, Decl)]) -> HashMap<String, Decl> {
+pub(crate) fn firsts(decls: &[(usize, &str, Decl)]) -> HashMap<String, Decl> {
     let mut firsts = HashMap::new();
     for (_, _, decl) in decls {
         let name = name_of(decl).clone();

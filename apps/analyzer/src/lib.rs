@@ -49,6 +49,7 @@ mod reads;
 mod resolve;
 mod rivals;
 mod scoped;
+mod signed;
 mod subsets;
 mod table;
 mod tags;
