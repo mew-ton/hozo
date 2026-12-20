@@ -169,11 +169,6 @@ fn state_of(states: &States, effect: &str) -> EffectState {
         .unwrap_or(EffectState::Prevented)
 }
 
-fn same_states(one: &States, other: &States) -> bool {
-    let mut effects = one.keys().chain(other.keys());
-    effects.all(|effect| state_of(one, effect) == state_of(other, effect))
-}
-
 fn meet_states(one: &States, other: &States) -> States {
     let effects = one.keys().chain(other.keys());
     effects
@@ -595,21 +590,12 @@ impl<'s> Paths<'s, '_, '_> {
                     now
                 }
                 Statement::For(statement) => {
-                    // 回の初めの状態は、変わらなくなるまで、合流させる。その間の出どころは、捨てる。
-                    let mut entry = now;
-                    loop {
-                        let marks: Vec<usize> = self.sinks.iter().map(Vec::len).collect();
-                        let end = self.statements(&statement.body, entry.clone());
-                        for (sink, mark) in self.sinks.iter_mut().zip(marks) {
-                            sink.truncate(mark);
-                        }
-                        let Some(end) = end else { break };
-                        let next = meet_states(&entry, &end);
-                        if same_states(&next, &entry) {
-                            break;
-                        }
-                        entry = next;
-                    }
+                    // 状態は、効果ごとに、一度の合流で、変わらなくなる。一度目の出どころは、二度目の
+                    // 出どころと合流しても、二度目の状態のまま。
+                    let entry = match self.statements(&statement.body, now.clone()) {
+                        Some(end) => meet_states(&now, &end),
+                        None => now,
+                    };
                     self.statements(&statement.body, entry.clone());
                     entry
                 }
