@@ -17601,7 +17601,7 @@ impl Requirements for Analyzer {
 
     fn analyzer_req83(&self, t: &mut Suite) {
         t.case(
-            "型を一つ書いた引数に、リテラル: 当てはまらなければ TYPE_REQ4、scalar の引数は TYPE_REQ1、union の二つ以上のアームに当てはまれば TYPE_REQ19。省略できる引数は、中の型に当てはめる",
+            "型を一つ書いた引数に、リテラル: 当てはまらなければ TYPE_REQ4、scalar の引数は TYPE_REQ1、union の二つ以上のアームに当てはまれば TYPE_REQ19。省略できる引数は、省略できる型に当てはめる",
             || {
                 assert_eq!(
                     marked("namespace a {\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  model M { id: string; }\n  decorator fn s(x: string);\n  decorator fn f(x: float);\n  decorator fn d(x: duration);\n  decorator fn e(x: Email);\n  decorator fn o(x: string?);\n  decorator fn w(x: Word);\n  decorator fn m(x: M);\n  @s(\"a\") @s(1) @f(1) @f(\"b\") @d(5s) @d(2) @e(\"c\") @o(\"e\") @o(3) @w(\"y\") @w(\"x\") @w(4) @m(\"g\")\n  fn t(): void;\n}\n"),
@@ -17631,7 +17631,7 @@ impl Requirements for Analyzer {
             "`|` でつないだ値: 型の引数は TYPE_REQ4（位置は、最初の項から、最後の項まで）。名前だけの union を指す型があれば、受ける。並びの中では、型を持たない値",
             || {
                 assert_eq!(
-                    marked("namespace a {\n  exception E;\n  exception F;\n  union Errors { E; F; }\n  union Word { Any: string; Fixed: \"x\"; }\n  decorator fn s(x: string);\n  decorator fn w(x: Word);\n  decorator fn er(x: Errors);\n  decorator fn ser(x: string | Errors);\n  decorator fn l(x: string[]);\n  @s(E | F) @w(E | F | E) @er(E | F) @ser(F | E) @er(\"x\") @l([E | F])\n  fn t(): void;\n}\n"),
+                    marked("namespace a {\n  exception E;\n  exception F;\n  union Errors { E; F; }\n  union Word { Any: string; Fixed: \"x\"; }\n  decorator fn s(x: string);\n  decorator fn w(x: Word);\n  decorator fn er(x: Errors);\n  decorator fn ser(x: string | Errors);\n  decorator fn oer(x: Errors?);\n  decorator fn l(x: string[]);\n  @s(E | F) @w(E | F | E) @er(E | F) @ser(F | E) @oer(E | F) @er(\"x\") @l([E | F])\n  fn t(): void;\n}\n"),
                     marks(&[("TYPE_REQ4", "E | F"), ("TYPE_REQ4", "E | F | E"), ("TYPE_REQ4", "\"x\"")]),
                 );
             },
@@ -17673,11 +17673,11 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "名前付きデコレータ: 宣言の `=` の後ろの適用の引数は、元の、先頭の宣言の引数に当てる。元が、名前付きデコレータなら、見ない。名前付きデコレータを指す適用に書いた引数も、見ない",
+            "名前付きデコレータ: 宣言の `=` の後ろの適用の引数は、元の、先頭の宣言の引数に当てる。元が、名前付きデコレータなら、受ける宣言の引数がないので、診断にしない。名前付きデコレータを指す適用に書いた引数は、見ない（同じ名前の `decorator fn` が後ろにあっても）",
             || {
                 assert_eq!(
-                    marked("namespace a {\n  decorator fn s(x: string);\n  decorator a1 = s(1);\n  decorator a2 = a1(2);\n  decorator a3 = s(\"ok\");\n  decorator a4 = nope(4);\n  @a1(3) @a3 @a2\n  fn t(): void;\n}\n"),
-                    marks(&[(MISSING, "nope"), ("TYPE_REQ4", "1")]),
+                    marked("namespace a {\n  decorator fn s(x: string);\n  decorator a1 = s(1);\n  decorator a2 = a1(2);\n  decorator a3 = s(\"ok\");\n  decorator a4 = nope(4);\n  decorator a5 = s(\"ok\");\n  decorator fn a5(x: int);\n  @a1(3) @a3 @a2 @a5(\"n\")\n  fn t(): void;\n}\n"),
+                    marks(&[("RES_REQ6", "a5"), (MISSING, "nope"), ("TYPE_REQ4", "1")]),
                 );
             },
         );
