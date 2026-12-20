@@ -7641,7 +7641,7 @@ impl Requirements for Analyzer {
             "配線の本体の `val` の型の式も、名前を解決する: op、例外、`decorator fn` の本体。中の型の式、二つ目の名前の型、`match` と `for` と `try` の中も",
             || {
                 assert_diagnostics(
-                    "namespace a {\n  model M { id: string; }\n  classify K of M { A; B; }\n  fn g(m: M): void;\n  fn f(m: M, ms: M[]) {\n    val a: Nope1 = m;\n    val b: list<Nope2> = ms;\n    val c: M, d: Nope3;\n    match (m by K) { A => { val e: Nope4 = m; }; else => g(m); };\n    for (val each of ms) { val h: Nope5 = each; }\n    try { g(m); } catch (x) { val i: Nope6 = m; }\n    val ok: M = m;\n  }\n  exception Gone: M { val j: Nope7 = 1; return { id: \"x\" }; }\n  decorator fn audited(next: fn) { val k: Nope8 = 1; next(); }\n}\n",
+                    "namespace a {\n  model M { id: string; }\n  classify K of M { A; B; }\n  fn g(m: M): void;\n  fn f(m: M, ms: M[]) {\n    val a: Nope1 = m;\n    val b: list<Nope2> = ms;\n    val c: M, d: Nope3;\n    match (m by K) { A => { val e: Nope4 = m; }; else => g(m); };\n    for (val each of ms) { val h: Nope5 = each; }\n    try { val z: Nope9 = m; g(m); } catch (x) { val i: Nope6 = m; }\n    val ok: M = m;\n  }\n  exception Gone: M { val j: Nope7 = 1; return { id: \"x\" }; }\n  decorator fn audited(next: fn) { val k: Nope8 = 1; next(); }\n}\n",
                     &[
                         at(MISSING, "Nope1"),
                         at(MISSING, "Nope2"),
@@ -7651,6 +7651,7 @@ impl Requirements for Analyzer {
                         at(MISSING, "Nope6"),
                         at(MISSING, "Nope7"),
                         at(MISSING, "Nope8"),
+                        at(MISSING, "Nope9"),
                     ],
                 );
             },
@@ -7866,7 +7867,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "節、宛先、デコレータの適用に書いた、宣言のない名前。配線の本体の中の名前は、解決しない",
+            "節、宛先、デコレータの適用に書いた、宣言のない名前。配線の本体の中の、宣言のない名前は、ANALYZER_REQ81 の診断",
             || {
                 assert_diagnostics(
                     "fn f(): void throws Nope reads gone effects lost {\n  val x = g();\n  h(y);\n}\n@nope.mark\nstate s: int;\nbind s to store.*;\nread fn r(): int reads nowhere;\neffect fn e(): effects nothing.post;\n",
@@ -7875,7 +7876,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "配線の本体の for の中の名前は、解決しない",
+            "配線の本体の for の中の、宣言のない名前も、ANALYZER_REQ81 の診断",
             || {
                 assert_diagnostics(
                     "model Order { }\nfn f(a: Order) {\n  val b = g();\n  for (val x of xs) {\n    h(x);\n  }\n  return b;\n}\n",
