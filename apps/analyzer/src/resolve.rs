@@ -25,6 +25,8 @@ pub(crate) enum Place {
     Decorator,
     Member,
     State,
+    /// classify の対象に、名前だけを、一つ書いた位置。
+    Subject,
     /// 受け付ける種類を判定しない位置。
     Unjudged,
 }
@@ -42,6 +44,10 @@ impl Place {
             Place::Decorator => sort == Sort::Decorator,
             Place::Member => matches!(sort, Sort::Exception | Sort::Effect | Sort::Names),
             Place::State => sort == Sort::State,
+            Place::Subject => matches!(
+                sort,
+                Sort::Model | Sort::Scalar | Sort::Arms | Sort::Op | Sort::State | Sort::Classify
+            ),
             Place::Unjudged => true,
         }
     }
@@ -157,8 +163,13 @@ pub(crate) fn uses(tree: &Tree) -> Vec<Use> {
         Tree::Classify(classify) => {
             modifiers(&classify.modifiers, &mut found);
             if let ClassifySubject::Types(types) = &classify.subject {
+                let place = match types.as_slice() {
+                    [only] if bare(only) => Place::Subject,
+                    [_] => Place::Type,
+                    _ => Place::Unjudged,
+                };
                 for expr in types {
-                    typed(expr, Place::Unjudged, &mut found);
+                    typed(expr, place, &mut found);
                 }
             }
             for case in &classify.cases {
@@ -167,7 +178,7 @@ pub(crate) fn uses(tree: &Tree) -> Vec<Use> {
                     match typing {
                         CaseTyping::Value(value) => {
                             typed(&value.subject, Place::Unjudged, &mut found);
-                            returned(Some(&value.type_), Place::Unjudged, &mut found);
+                            returned(Some(&value.type_), Place::Type, &mut found);
                         }
                         CaseTyping::Exception(exception) => {
                             found.extend(&exception.exceptions, Place::Thrown);

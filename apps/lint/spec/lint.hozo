@@ -21,8 +21,8 @@
  *
  * - `hozo.diagnostics.Rule` のケースのうち、分類 `Rule` にないものは、次のどれか。
  *   - 診断を出さない規則と、なくした規則。
- *   - 文法で閉じる規則（反した仕様は、`SYN_REQ3`）と、型の規則（`TYPE_REQ*`、`UNION_REQ*`、`LIT_REQ1`）と、名前の規則
- *     （`RES_REQ*`、`NS_REQ1`〜`NS_REQ3`）: IR 生成（`apps/analyzer`）が持つ（決定 LINT_ADR1）。
+ *   - 文法で閉じる規則（反した仕様は、`SYN_REQ3`）と、型を付け、名前を解決して見つかる矛盾の規則（`hozo.analyzer.Rule` の
+ *     ケース）: IR 生成（`apps/analyzer`）が持つ（決定 LINT_ADR1）。
  *   - 設定だけを見る規則（`CFG_REQ*` の残り）: 設定のツール（`apps/config`）が持つ。
  *   - 仕様と設定を突き合わせる規則（`CFG_REQ2`、`CFG_REQ4`、`CFG_REQ11`、`CFG_REQ15`、`CFG_REQ19`）: 未決: #732。
  *   - プラグインが見る規則（`PAGE_REQ*`）。
@@ -101,9 +101,6 @@ namespace hozo.lint {
     // 段 `classified`
     CLS_REQ1;
     CLS_REQ2;
-    CLS_REQ3;
-    CLS_REQ4;
-    CLS_REQ5;
     CLS_REQ6;
     CLS_REQ7;
     CLS_REQ8;
@@ -247,15 +244,6 @@ namespace hozo.lint {
   /** ケースを一つも持たない分類を探す */
   fn validCaseCount(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ2>;
 
-  /** 対象の並びが、書ける形（`never`、型一つ、op 一つ、今の名前空間の基底の状態の並び）のどれでもない分類を探す */
-  fn validSubjects(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ3>;
-
-  /** 対象の op が、値を返さない分類を探す */
-  fn validOpSubject(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ4>;
-
-  /** ケースの `as` の前に書いたもののうち、分類の対象でないものと、一つのケースに二度書いた対象を探す */
-  fn validCaseSubjects(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ5>;
-
   /** ケースの `as` の後ろの型のうち、対象の型から絞り込めないものを探す */
   fn validCaseTypes(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ6>;
 
@@ -274,13 +262,13 @@ namespace hozo.lint {
   /** ケースの `as` の後ろの、リテラルの型のうち、対象の型を分けられないものを探す */
   fn validLiteralCases(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ11>;
 
-  /** 段: 分類の宣言ごとに、対象とケースを確かめる */
+  /** 段: 分類の宣言ごとに、ケースを確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
   fn classified(program: language.ir.Program): list<LintError on
-    Rule.CLS_REQ1 | Rule.CLS_REQ2 | Rule.CLS_REQ3 | Rule.CLS_REQ4 | Rule.CLS_REQ5 | Rule.CLS_REQ6 | Rule.CLS_REQ7 | Rule.CLS_REQ8
-    | Rule.CLS_REQ9 | Rule.CLS_REQ10 | Rule.CLS_REQ11>
-    calls validCaseNames, validCaseCount, validSubjects, validOpSubject, validCaseSubjects, validCaseTypes, validRestCase,
-      validNoneCase, validBareCases, validExceptionCases, validLiteralCases;
+    Rule.CLS_REQ1 | Rule.CLS_REQ2 | Rule.CLS_REQ6 | Rule.CLS_REQ7 | Rule.CLS_REQ8 | Rule.CLS_REQ9 | Rule.CLS_REQ10
+    | Rule.CLS_REQ11>
+    calls validCaseNames, validCaseCount, validCaseTypes, validRestCase, validNoneCase, validBareCases, validExceptionCases,
+      validLiteralCases;
 
   // ---- 段 `decorated`: デコレータの宣言一つ ----
 

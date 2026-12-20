@@ -1,4 +1,4 @@
-//! classify の宣言の IR（ANALYZER_REQ43）。
+//! classify の宣言の IR（ANALYZER_REQ43）と、対象と、ケースの `as` の前の判定（ANALYZER_REQ44〜ANALYZER_REQ46）。
 
 use std::collections::{HashMap, HashSet};
 
@@ -13,12 +13,14 @@ use crate::ambient::hozo::analyzer::{
     ValueTyping,
 };
 use crate::built::{
-    fqn, lowered, missing, span, state, state_of, target, written, Written, MISSING_TYPE,
+    first_token, fqn, lowered, missing, ordered, span, state, state_of, target, written, Written,
+    MISSING_TYPE,
 };
-use crate::generated::Token;
+use crate::generated::{ParseError, Rule, Token};
 use crate::headed::{Entry, Sort};
+use crate::message::error;
 use crate::names::Names;
-use crate::resolve::{bare, Place};
+use crate::resolve::{bare, Lookup, Place};
 use crate::unions::{arm_types, union_of};
 
 const MISSING_STATE: &str = "$missing:state";
@@ -115,24 +117,29 @@ impl<'a> Subjects<'a> {
         }
     }
 
+    /// `fn` の宣言 `op` の、戻り値の型の式。`void` と `never` は、型の式でない。
+    fn value(&self, op: &str) -> Option<(&Written<'a, OpDecl>, &'a TypeExpr)> {
+        let written = self.ops.get(op)?;
+        match written.decl.type_.as_ref()?.returns.as_ref()? {
+            TypeOrKeyword::Typed(expr) => Some((written, expr)),
+            TypeOrKeyword::Keyword(_) => None,
+        }
+    }
+
+    fn valued(&self, op: &str) -> bool {
+        self.value(op).is_some()
+    }
+
     fn returned(&self, op: &str) -> Type {
-        let Some(written) = self.ops.get(op) else {
-            return stand_in();
-        };
-        match written
-            .decl
-            .type_
-            .as_ref()
-            .and_then(|type_| type_.returns.as_ref())
-        {
-            Some(TypeOrKeyword::Typed(expr)) => lowered(
+        match self.value(op) {
+            Some((written, expr)) => lowered(
                 self.names,
                 expr,
                 written.namespace,
                 Place::Type,
                 MISSING_TYPE,
             ),
-            _ => stand_in(),
+            None => stand_in(),
         }
     }
 
@@ -443,4 +450,173 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
             (written.order, written.namespace, Decl::Classify(classify))
         })
         .collect()
+}
+
+/// 型の式の頭の名前。形の語は、中の型の式の名前。
+fn head(expr: &TypeExpr) -> Option<&Token> {
+    match &expr.prefix {
+        TypePrefix::Named(name) => Some(name),
+        TypePrefix::Shaped(shaped) => head(&shaped.inner),
+        TypePrefix::Literal(_) => None,
+    }
+}
+
+/// 型の式の頭の名前が、何を指すかの決まった名前か。決まらないのは、見つからない名前、二つ以上に当たる名前、頭に誤りのある
+/// 宣言を指す名前。
+fn settled(names: &Names, expr: &TypeExpr, namespace: &str) -> bool {
+    head(expr).is_none_or(|name| {
+        crate::built::core(&name.text).is_some()
+            || match names.index().lookup(name, namespace) {
+                Lookup::Found(entry) => entry.sort.is_some(),
+                Lookup::Namespace | Lookup::Member => true,
+                Lookup::Missing | Lookup::Ambiguous => false,
+            }
+    })
+}
+
+fn subjects(decl: &ClassifyDecl) -> &[TypeExpr] {
+    match &decl.subject {
+        tree::ClassifySubject::Types(exprs) => exprs,
+        _ => &[],
+    }
+}
+
+/// ANALYZER_REQ44
+pub(crate) fn valid_classify_subjects(names: &Names) -> Vec<ParseError> {
+    let tables = Subjects::new(names);
+    let mut found = Vec::new();
+    for written in written(names, classify_of) {
+        let exprs = subjects(written.decl);
+        let many = exprs.len() > 1;
+        let mut seen = HashSet::new();
+        for expr in exprs {
+            if bare(expr) && !settled(names, expr, written.namespace) {
+                continue;
+            }
+            let state = tables.pointed(expr, written.namespace, Sort::State);
+            let reason = match state {
+                Some(entry) if entry.namespace != written.namespace => {
+                    Some("別の名前空間の state は、対象にできない")
+                }
+                Some(entry) if !seen.insert(fqn(&entry.namespace, &entry.name.text)) => {
+                    Some("同じ state を、二度、対象に書いている")
+                }
+                Some(_) => None,
+                None if many => Some("対象を、二つ以上並べられるのは、state だけ"),
+                None if tables
+                    .pointed(expr, written.namespace, Sort::Classify)
+                    .is_some() =>
+                {
+                    Some("classify は、対象にできない")
+                }
+                None => None,
+            };
+            if let Some(reason) = reason {
+                let message = format!("classify {} の対象: {reason}", written.decl.name.text);
+                let at = first_token(expr).clone();
+                found.push((
+                    written.order,
+                    error(Rule::ClsReq3, written.file, at, message),
+                ));
+            }
+        }
+    }
+    ordered(found)
+}
+
+/// ANALYZER_REQ45
+pub(crate) fn valid_op_subjects(names: &Names) -> Vec<ParseError> {
+    let tables = Subjects::new(names);
+    let mut found = Vec::new();
+    for written in written(names, classify_of) {
+        let [expr] = subjects(written.decl) else {
+            continue;
+        };
+        let Some(entry) = tables.pointed(expr, written.namespace, Sort::Op) else {
+            continue;
+        };
+        let op = fqn(&entry.namespace, &entry.name.text);
+        if tables.valued(&op) {
+            continue;
+        }
+        let message = format!(
+            "classify {} の対象の fn {op} は、値を返さない。対象にできるのは、値を返す fn",
+            written.decl.name.text
+        );
+        let at = first_token(expr).clone();
+        found.push((
+            written.order,
+            error(Rule::ClsReq4, written.file, at, message),
+        ));
+    }
+    ordered(found)
+}
+
+/// ANALYZER_REQ46
+pub(crate) fn valid_case_subjects(names: &Names) -> Vec<ParseError> {
+    let tables = Subjects::new(names);
+    let mut found = Vec::new();
+    for written in written(names, classify_of) {
+        if subjects(written.decl).is_empty() {
+            continue;
+        }
+        let namespace = written.namespace;
+        let (subject, _) = tables.subject(&written.decl.subject, namespace);
+        let broken = match &subject {
+            ClassifySubject::Type(of) => missing(&of.type_),
+            ClassifySubject::States(of) => of.states.iter().any(|state| state == MISSING_STATE),
+            _ => false,
+        };
+        if broken {
+            continue;
+        }
+        for case in &written.decl.cases {
+            let mut seen = HashSet::new();
+            for typing in &case.typings {
+                let tree::CaseTyping::Value(typing) = typing else {
+                    continue;
+                };
+                let expr = &typing.subject;
+                if !settled(names, expr, namespace) {
+                    continue;
+                }
+                // 同じ対象を見分ける鍵。state でない対象は、どの `X` も、同じ鍵
+                let key = match &subject {
+                    ClassifySubject::Type(of) => {
+                        let written = lowered(names, expr, namespace, Place::Type, MISSING_TYPE);
+                        (written == of.type_).then(String::new)
+                    }
+                    ClassifySubject::Op(of) => tables
+                        .pointed(expr, namespace, Sort::Op)
+                        .map(|entry| fqn(&entry.namespace, &entry.name.text))
+                        .filter(|op| op == &of.op)
+                        .map(|_| String::new()),
+                    ClassifySubject::States(of) => tables
+                        .pointed(expr, namespace, Sort::State)
+                        .map(|entry| fqn(&entry.namespace, &entry.name.text))
+                        .filter(|state| of.states.contains(state)),
+                    ClassifySubject::Exception(_) => continue,
+                };
+                let reason = match key {
+                    None => "その classify の対象でない",
+                    Some(key) => {
+                        if seen.insert(key) {
+                            continue;
+                        }
+                        "同じケースに、同じ対象を、二度書いている"
+                    }
+                };
+                let message = format!(
+                    "classify {} のケース {} の as の前: {reason}",
+                    written.decl.name.text, case.name.text
+                );
+                let at = first_token(expr).clone();
+                found.push((
+                    written.order,
+                    error(Rule::ClsReq5, written.file, at, message),
+                ));
+            }
+        }
+    }
+    ordered(found)
 }

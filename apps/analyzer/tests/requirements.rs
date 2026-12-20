@@ -91,6 +91,12 @@ const SHAPE: &str = "TYPE_REQ15";
 const FINITE: &str = "TYPE_REQ18";
 /// model への参照でない exception の形の診断のコード（`Requirement.ANALYZER_REQ42`）。
 const SHAPED: &str = "TYPE_REQ21";
+/// `Requirement.ANALYZER_REQ44` の診断のコード
+const SUBJECT: &str = "CLS_REQ3";
+/// `Requirement.ANALYZER_REQ45` の診断のコード
+const VALUELESS: &str = "CLS_REQ4";
+/// `Requirement.ANALYZER_REQ46` の診断のコード
+const STRAY: &str = "CLS_REQ5";
 /// union のメンバーの誤りの診断のコード（`Requirement.ANALYZER_REQ35`）。
 const MEMBER: &str = "UNION_REQ1";
 /// 等しいリテラルの型のアームの診断のコード（`Requirement.ANALYZER_REQ36`）。
@@ -195,7 +201,7 @@ fn typings(classify: &Classify) -> Vec<Vec<(Option<&str>, NarrowBy, Type)>> {
 /// 分類の宣言 `classifies` を、決まった宣言の後ろに書いた仕様。
 fn classified(classifies: &str) -> String {
     format!(
-        "namespace a {{\n  model M {{ id: string; }}\n  model N {{ id: string; }}\n  model O {{ id: string; }}\n  union Page {{ Ready: M; Missing: N; Broken: O; }}\n  state carts: list<M>;\n  state token: nullable<string>;\n  state other: nullable<string>;\n  state p: single<Page>;\n  state q: single<Page>;\n  fn find(): M?;\n  fn quiet();\n  fn gone(): never;\n  read fn peek(): string? reads token;\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  union Transport {{ Broken; Lost; }}\n  {classifies}\n}}\nnamespace b {{ fn lookup(): a.M; }}\n"
+        "namespace a {{\n  model M {{ id: string; }}\n  model N {{ id: string; }}\n  model O {{ id: string; }}\n  union Page {{ Ready: M; Missing: N; Broken: O; }}\n  state carts: list<M>;\n  state token: nullable<string>;\n  state other: nullable<string>;\n  state p: single<Page>;\n  state q: single<Page>;\n  fn find(): M?;\n  fn quiet();\n  fn gone(): never;\n  read fn peek(): string? reads token;\n  exception Failed;\n  exception Broken;\n  exception Lost;\n  union Transport {{ Broken; Lost; }}\n  {classifies}\n}}\nnamespace b {{ fn lookup(): a.M; state far: single<string>; }}\n"
     )
 }
 
@@ -7817,9 +7823,43 @@ impl Requirements for Analyzer {
         t.case("read の reads の先と、bind の状態: 状態だけ", || {
             assert_diagnostics(&kinds("  read fn t1(): M[] reads M;\n  read fn t2(): M[] reads E;\n  read fn t3(): M[] reads sl;\n  bind M to a.*;\n  bind sl to a.*;\n}\n"), &[spans(REJECTED, 16, 27, 1), spans(REJECTED, 17, 27, 1), spans(REJECTED, 19, 8, 1)]);
         });
-        t.case("見ない位置: 効果の戻り値、遷移の対象、classify の対象とケース、デコレータの宣言の引数の型と付け先、scalar の extends の先の、形の中（型の式そのものは、TYPE_REQ9）", || {
-            assert_diagnostics(&kinds("  effect fn t1(): E effects sl.post;\n  classify T2 of E { A; }\n  classify T3 of M { A: M as E; B; }\n  decorator fn t4(x: sl);\n  decorator t5 for case of E;\n  effect fn t6(): effects M as A -> B;\n  decorator fn t7(x: any case of E);\n  scalar T8 extends M[];\n  scalar T9 extends list<M>;\n  scalar T10 extends M?;\n}\n"), &[spans(BASE, 23, 21, 1), spans(BASE, 24, 21, 4), spans(BASE, 25, 22, 1)]);
+        t.case("見ない位置: 効果の戻り値、遷移の対象、デコレータの宣言の引数の型と付け先、scalar の extends の先の、形の中（型の式そのものは、TYPE_REQ9）", || {
+            assert_diagnostics(&kinds("  effect fn t1(): E effects sl.post;\n  decorator fn t4(x: sl);\n  decorator t5 for case of E;\n  effect fn t6(): effects M as A -> B;\n  decorator fn t7(x: any case of E);\n  scalar T8 extends M[];\n  scalar T9 extends list<M>;\n  scalar T10 extends M?;\n}\n"), &[spans(BASE, 21, 21, 1), spans(BASE, 22, 21, 4), spans(BASE, 23, 22, 1)]);
         });
+        t.case("classify の対象に、名前だけを、一つ書いた位置は、model、scalar、アームを持つ union、fn、state、classify を受け付ける", || {
+            assert_diagnostics(
+                &kinds("  classify T1 of M { A; }\n  classify T2 of S { A; }\n  classify T3 of V { A; }\n  classify T4 of op1 { A; }\n  classify T5 of sl { A; }\n  classify T6 of E { A; }\n  classify T7 of rd { A; }\n  classify T8 of eff { A; }\n  classify T9 of XU { A; }\n  classify T10 of deco { A; }\n  classify T11 of CV { A; }\n}\n"),
+                &[
+                    spans(REJECTED, 21, 18, 1),
+                    spans(REJECTED, 22, 18, 2),
+                    spans(REJECTED, 23, 18, 3),
+                    spans(REJECTED, 24, 18, 2),
+                    spans(REJECTED, 25, 19, 4),
+                    spans(SUBJECT, 26, 19, 2),
+                ],
+            );
+        });
+        t.case("classify の対象の、名前だけでない型の式と、ケースの `X as T` の `T` は、型の式", || {
+            assert_diagnostics(
+                &kinds("  classify T1 of sl? { A; }\n  classify T2 of M { A: M as E; B: M as sl[]; D: M as S; }\n}\n"),
+                &[spans(REJECTED, 16, 18, 2), spans(REJECTED, 17, 30, 1), spans(REJECTED, 17, 41, 2)],
+            );
+        });
+        t.case(
+            "見ない位置: classify の、二つ以上の対象と、ケースの `as` の前の `X`",
+            || {
+                let got = parse_with(
+                    &[(
+                        PATH,
+                        &kinds(
+                            "  classify T1 of sl, E { A; }\n  classify T2 of M { A: E as M; }\n  classify T3 of M { A: E as else; }\n  classify T4 of M { A: E as none; }\n}\n",
+                        ),
+                    )],
+                    &[],
+                );
+                assert!(got.iter().all(|d| d.code != REJECTED), "{got:?}");
+            },
+        );
         t.case("index のキー、ambient の型、例外の形も、型の式", || {
             assert_diagnostics(
                 &kinds("  model I { [k: E]: string; }\n  ambient label: E;\n  exception X: E { }\n}\n"),
@@ -10688,6 +10728,303 @@ impl Requirements for Analyzer {
                 assert_eq!(classify_named(&got.program, "http.Status").span.file, HTTP);
             },
         );
+    }
+
+    fn analyzer_req44(&self, t: &mut Suite) {
+        // 行ごとの、`code` の診断の、始まりの桁と、長さ
+        fn found(content: &str, code: &str) -> Vec<(i64, i64, i64)> {
+            parse_with(&[(PATH, content)], &[])
+                .iter()
+                .filter(|d| d.code == code)
+                .map(|d| {
+                    let range = d.range.as_ref().expect("a range");
+                    (
+                        range.start.line,
+                        range.start.col,
+                        range.end.col - range.start.col,
+                    )
+                })
+                .collect()
+        }
+        type Spots = Vec<(i64, i64, i64)>;
+        let cases: Vec<(&str, &str, Spots)> = vec![
+            (
+                "対象が二つ以上: state を指さない型の式それぞれ。位置は、最初の字句",
+                "classify C of carts, M, find, M[], list<M>, token { A; }",
+                vec![(19, 24, 1), (19, 27, 4), (19, 33, 1), (19, 38, 4)],
+            ),
+            (
+                "対象が二つ以上: 前に書いた型の式と、同じ state を指すもの",
+                "classify C of carts, token, carts, a.carts { A; }",
+                vec![(19, 31, 5), (19, 38, 7)],
+            ),
+            (
+                "対象が一つ: 名前だけで、classify を指すもの。state の分類でも、値の分類でも",
+                "classify V of M { A; }\n  classify S of carts { A; }\n  classify C of V { A; }\n  classify D of S { A; }\n  classify E of V? { A; }",
+                vec![(21, 17, 1), (22, 17, 1)],
+            ),
+            (
+                "別の名前空間の state は、対象が一つでも、二つ以上でも",
+                "classify C of b.far { A; }\n  classify D of carts, b.far { A; }",
+                vec![(19, 17, 5), (20, 24, 5)],
+            ),
+            (
+                "一つの型の式が、二つの行に当たっても、診断は一つ",
+                "classify C of b.far, b.far { A; }",
+                vec![(19, 17, 5), (19, 24, 5)],
+            ),
+            (
+                "対象が一つなら、state、型、fn は、診断にしない。`never` と `any exception` も",
+                "classify C of carts { A; }\n  classify D of M[] { A; }\n  classify E of find { A; }\n  classify F of never { A; }\n  classify G of any exception { A; }\n  classify H of carts, token { A; }",
+                vec![],
+            ),
+            (
+                "指す宣言が一つに決まらない名前だけの型の式は、診断にしない。名前だけでなければ、する",
+                "classify C of carts, Nope, Nope[] { A; }",
+                vec![(19, 30, 4)],
+            ),
+            (
+                "名前空間を指す名前と、宣言の先を辿る名前は、どの宣言も指さない名前として、表に当てる",
+                "classify C of carts, b, M.id { A; }",
+                vec![(19, 24, 1), (19, 27, 4)],
+            ),
+        ];
+        for (name, written, want) in cases {
+            t.case(name, || {
+                assert_eq!(found(&classified(written), SUBJECT), want);
+            });
+        }
+        t.case("頭に誤りのある宣言を指す名前だけの型の式は、診断にしない", || {
+            assert_eq!(
+                found("state ok: single<string>;\nstate broken single<string>;\nclassify C of ok, broken { A; }\n", SUBJECT),
+                []
+            );
+        });
+        t.case("`RES_REQ2` の診断のある名前だけの型の式は、診断にしない", || {
+            let spec = "namespace a {\n  fn x(): void;\n  namespace x { state Y: single<string>; }\n}\nnamespace b {\n  state t: single<string>;\n  classify C of t, a.x.Y { A; }\n}\n";
+            assert_eq!(found(spec, AMBIGUOUS), [(7, 20, 5)]);
+            assert_eq!(found(spec, SUBJECT), []);
+        });
+        t.case("ファイルの直下の state は、名前空間の classify と、違う所に書いた state", || {
+            assert_eq!(
+                found("state top: single<string>;\nnamespace a {\n  classify C of top { A; }\n}\nclassify D of top { A; }\n", SUBJECT),
+                [(3, 17, 3)]
+            );
+        });
+        t.case("同じ名前の宣言が、いくつもあれば、名前の指す宣言は、先頭に書いたもの", || {
+            assert_eq!(
+                found("state s: single<string>;\nmodel s { }\nmodel t { }\nstate t: single<string>;\nstate u: single<string>;\nclassify C of u, s, t { A; }\n", SUBJECT),
+                [(6, 21, 1)]
+            );
+        });
+        t.case(
+            "語彙のファイルの classify も、見る。診断の並びは、exception の形の診断の後ろで、ファイルの順、宣言の順、書いた順",
+            || {
+                let got = parse_with(
+                    &[(PATH, "model M { }\nmodel N { }\nnamespace a { classify P of M, N { A; } }\nclassify Q of N, M { A; }\nexception X: string { return \"x\"; }\n")],
+                    &[(HTTP, "namespace http { model R { } classify V of R, R { A; } }\n")],
+                );
+                let found: Vec<(&str, Option<&str>, i64, i64)> = got
+                    .iter()
+                    .map(|d| {
+                        let start = &d.range.as_ref().expect("a range").start;
+                        (d.code.as_str(), d.file.as_deref(), start.line, start.col)
+                    })
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        (SHAPED, Some(PATH), 5, 14),
+                        (SUBJECT, Some(PATH), 4, 15),
+                        (SUBJECT, Some(PATH), 4, 18),
+                        (SUBJECT, Some(PATH), 3, 29),
+                        (SUBJECT, Some(PATH), 3, 32),
+                        (SUBJECT, Some(HTTP), 1, 44),
+                        (SUBJECT, Some(HTTP), 1, 47),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "診断は、重さが error で、メッセージを持つ",
+            || {
+                let got = parse_with(
+                    &[(
+                        PATH,
+                        "model M { }\nmodel N { }\nclassify C of M, N { A; }\n",
+                    )],
+                    &[],
+                );
+                assert_eq!(got.len(), 2, "{got:?}");
+                assert!(got.iter().all(|d| d.severity == Severity::Error
+                    && d.code == SUBJECT
+                    && !d.message.is_empty()));
+            },
+        );
+    }
+
+    fn analyzer_req45(&self, t: &mut Suite) {
+        t.case("戻り値を書かない fn、戻り値が `void`、`never` の fn を対象にした classify: 位置は、対象の名前", || {
+            assert_diagnostics(
+                "exception E;\nfn run();\nfn run2(): void;\nfn fail(): never throws E;\nfn find(): string;\nnamespace b { fn quiet(); }\nclassify A1 of run { X; }\nclassify A2 of run2 { X; }\nclassify A3 of fail { X; }\nclassify A4 of b.quiet { X; }\nclassify A5 of find { X; }\n",
+                &[
+                    spans(VALUELESS, 7, 16, 3),
+                    spans(VALUELESS, 8, 16, 4),
+                    spans(VALUELESS, 9, 16, 4),
+                    spans(VALUELESS, 10, 16, 7),
+                ],
+            );
+        });
+        t.case("fn を、名前だけで、一つ書いた対象だけを見る", || {
+            let got = parse_with(
+                &[(PATH, "state s: single<string>;\nfn run();\nread fn peek(): void reads s;\nclassify A of run, s { X; }\nclassify B of run? { X; }\nclassify D of peek { X; }\n")],
+                &[],
+            );
+            assert!(got.iter().all(|d| d.code != "SYN_REQ3"), "{got:?}");
+            assert!(got.iter().all(|d| d.code != VALUELESS), "{got:?}");
+        });
+        t.case(
+            "頭に誤りのある fn を指す対象は、診断にしない",
+            || {
+                let got = parse_with(
+                    &[(PATH, "fn broken(: ;\nclassify A of broken { X; }\n")],
+                    &[],
+                );
+                assert!(got.iter().any(|d| d.code == "SYN_REQ3"), "{got:?}");
+                assert!(got.iter().all(|d| d.code != VALUELESS), "{got:?}");
+            },
+        );
+        t.case("同じ名前の宣言が、いくつもあれば、名前の指す宣言は、先頭に書いたもの", || {
+            let got = parse_with(
+                &[(PATH, "fn f(): string;\nfn f();\nfn g();\nfn g(): string;\nclassify A of f { X; }\nclassify B of g { X; }\n")],
+                &[],
+            );
+            let lines: Vec<i64> = got
+                .iter()
+                .filter(|d| d.code == VALUELESS)
+                .map(|d| d.range.as_ref().expect("a range").start.line)
+                .collect();
+            assert_eq!(lines, [6]);
+        });
+        t.case("診断の並びは、対象の診断の後ろ。重さは error で、メッセージを持つ", || {
+            let got = parse_with(
+                &[(PATH, "fn run();\nmodel M { }\nclassify A of run { X; }\nclassify B of M, M { X; }\n")],
+                &[],
+            );
+            assert_eq!(codes(&got), [SUBJECT, SUBJECT, VALUELESS]);
+            assert_eq!(got[2].severity, Severity::Error);
+            assert!(!got[2].message.is_empty());
+        });
+    }
+
+    fn analyzer_req46(&self, t: &mut Suite) {
+        // `CLS_REQ5` の診断の、行と、始まりの桁と、長さ
+        fn found(content: &str) -> Vec<(i64, i64, i64)> {
+            parse_with(&[(PATH, content)], &[])
+                .iter()
+                .filter(|d| d.code == STRAY)
+                .map(|d| {
+                    let range = d.range.as_ref().expect("a range");
+                    (
+                        range.start.line,
+                        range.start.col,
+                        range.end.col - range.start.col,
+                    )
+                })
+                .collect()
+        }
+        type Spots = Vec<(i64, i64, i64)>;
+        let cases: Vec<(&str, &str, Spots)> = vec![
+            (
+                "値の分類: `X` を写した型が、対象の型と等しくなければ、診断。位置は、`X` の最初の字句",
+                "classify C of M? { A: M as M; B: M? as M; D: nullable<M> as M; E: find as M; F: list<M> as M; }",
+                vec![(19, 25, 1), (19, 69, 4), (19, 83, 4)],
+            ),
+            (
+                "op の分類: `X` が、名前だけで、その op を指さなければ、診断",
+                "classify C of find { A: find as M; B: quiet as M; D: M? as M; E: a.find as M; F: find? as M; }",
+                vec![(19, 41, 5), (19, 56, 1), (19, 84, 4)],
+            ),
+            (
+                "状態の分類: `X` が、名前だけで、対象の state のどれかを指さなければ、診断",
+                "classify C of token, p { A: token as string, p as M; B: other as string; D: string? as string; E: a.p as M; F: token? as string; }",
+                vec![(19, 59, 5), (19, 79, 6), (19, 114, 5)],
+            ),
+            (
+                "`as else` と `as none` の `X` も、見る",
+                "classify C of find { A: find as M; B: quiet as else; }\n  classify D of M? { A: M? as M; B: M as none; }",
+                vec![(19, 41, 5), (20, 37, 1)],
+            ),
+            (
+                "同じケースの、前の、対象である `X` と、同じ対象なら、診断。別のケースは、数えない",
+                "classify C of find { A: find as M, find as M, find as else; B: find as M; }\n  classify D of M? { A: M? as M, nullable<M> as none; }",
+                vec![(19, 38, 4), (19, 49, 4), (20, 34, 8)],
+            ),
+            (
+                "状態の分類では、同じ state を指す `X` が、同じ対象",
+                "classify C of token, p { A: token as string, p as M, token as else, a.p as M; }",
+                vec![(19, 56, 5), (19, 71, 3)],
+            ),
+            (
+                "対象でない `X` は、前の `X` に数えない",
+                "classify C of find { A: quiet as M, find as M; }",
+                vec![(19, 27, 5)],
+            ),
+            (
+                "指す宣言が一つに決まらない名前の `X` は、診断にせず、前の `X` にも数えない",
+                "classify C of find { A: Nope as M, find as M; }\n  classify D of M? { A: Nope? as M, nullable<Nope> as M; }\n  classify E of token { A: Nope as string; }",
+                vec![],
+            ),
+            (
+                "対象の型が、代わりを含む値の分類の `X` は、診断にしない",
+                "classify C of Nope? { A: M as M; }\n  classify D of Failed { A: M as M; }",
+                vec![],
+            ),
+            (
+                "対象の state に、代わりのある状態の分類の `X` は、診断にしない",
+                "classify C of carts, M { A: M as M, find as M; }",
+                vec![],
+            ),
+            (
+                "名前空間を指す名前と、宣言の先を辿る名前の `X` は、対象でない",
+                "classify C of carts { A: M.id as M, b as M; }\n  classify D of M? { A: M.id as M; }",
+                vec![(19, 28, 4), (19, 39, 1), (20, 25, 4)],
+            ),
+            (
+                "対象が `never` か `any exception` の classify の `X` は、見ない",
+                "classify C of never { A: M as M; }\n  classify D of any exception { A: M as M; }",
+                vec![],
+            ),
+        ];
+        for (name, written, want) in cases {
+            t.case(name, || {
+                assert_eq!(found(&classified(written)), want);
+            });
+        }
+        t.case("頭に誤りのある宣言を指す名前の `X` は、診断にしない", || {
+            assert_eq!(
+                found("state ok: single<string>;\nstate broken single<string>;\nclassify C of ok { A: broken as string; }\n"),
+                []
+            );
+        });
+        t.case("診断の並びは、対象の fn の診断の後ろで、宣言の順、書いた順。重さは error で、メッセージを持つ", || {
+            let got = parse_with(
+                &[(PATH, "fn run();\nmodel M { }\nnamespace a { classify P of M { A: string as M; } }\nclassify A of run { X: M as M, string as M; }\n")],
+                &[],
+            );
+            let found: Vec<(&str, i64, i64)> = got
+                .iter()
+                .map(|d| {
+                    let start = &d.range.as_ref().expect("a range").start;
+                    (d.code.as_str(), start.line, start.col)
+                })
+                .collect();
+            assert_eq!(
+                found,
+                [(VALUELESS, 4, 15), (STRAY, 4, 24), (STRAY, 4, 32), (STRAY, 3, 36)]
+            );
+            assert!(got.iter().all(|d| d.severity == Severity::Error && !d.message.is_empty()));
+        });
     }
 }
 

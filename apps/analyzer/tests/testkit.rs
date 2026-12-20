@@ -580,6 +580,45 @@ impl ValidExceptionShapesCases for Cases {
     }
 }
 
+impl ValidClassifySubjectsCases for Cases {
+    /// 対象を二つ並べた classify の、state でない型の式: その最初の字句が、CLS_REQ3。
+    fn ok(&self) -> ValidClassifySubjectsCase {
+        ValidClassifySubjectsCase {
+            names: names(
+                "model M { }\nstate items: list<M>;\nclassify A of items { X; }\nclassify B of items, M { X; }\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "CLS_REQ3", PATH)), (4, "M"))),
+        }
+    }
+}
+
+impl ValidOpSubjectsCases for Cases {
+    /// 戻り値を書かない fn を対象にした classify: 対象の名前が、CLS_REQ4。
+    fn ok(&self) -> ValidOpSubjectsCase {
+        ValidOpSubjectsCase {
+            names: names(
+                "fn find(): string;\nfn run();\nclassify A of find { X; }\nclassify B of run { X; }\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "CLS_REQ4", PATH)), (4, "run"))),
+        }
+    }
+}
+
+impl ValidCaseSubjectsCases for Cases {
+    /// 対象と違う型を、`as` の前に書いたケース: その型の式の最初の字句が、CLS_REQ5。
+    fn ok(&self) -> ValidCaseSubjectsCase {
+        ValidCaseSubjectsCase {
+            names: names(
+                "model M { }\nclassify A of M? { Has: M? as M; }\nclassify B of M? { Has: M as M; }\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "CLS_REQ5", PATH)), (3, "M"))),
+        }
+    }
+}
+
 impl ValidFiniteDeclsCases for Cases {
     /// 自分を、省略できないフィールドに持つ model: その名前が、TYPE_REQ18。
     fn ok(&self) -> ValidFiniteDeclsCase {
@@ -745,6 +784,15 @@ impl LeafCases for Cases {
     fn valid_exception_shapes(&self) -> &dyn ValidExceptionShapesCases {
         self
     }
+    fn valid_classify_subjects(&self) -> &dyn ValidClassifySubjectsCases {
+        self
+    }
+    fn valid_op_subjects(&self) -> &dyn ValidOpSubjectsCases {
+        self
+    }
+    fn valid_case_subjects(&self) -> &dyn ValidCaseSubjectsCases {
+        self
+    }
     fn valid_finite_decls(&self) -> &dyn ValidFiniteDeclsCases {
         self
     }
@@ -824,6 +872,15 @@ impl RuleExamples for Cases {
     }
     fn type_req21(&self) -> ParseError {
         error("TYPE_REQ21")
+    }
+    fn cls_req3(&self) -> ParseError {
+        error("CLS_REQ3")
+    }
+    fn cls_req4(&self) -> ParseError {
+        error("CLS_REQ4")
+    }
+    fn cls_req5(&self) -> ParseError {
+        error("CLS_REQ5")
     }
     fn union_req1(&self) -> ParseError {
         error("UNION_REQ1")

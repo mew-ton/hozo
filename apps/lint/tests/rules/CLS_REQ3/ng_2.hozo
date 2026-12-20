@@ -1,4 +1,4 @@
-// CLS_REQ3（main/spec/check.hozo「classify / match」）: 型と状態が混ざっている
+// CLS_REQ3（ANALYZER_REQ44）: 型と状態が混ざっている
 namespace a {
   model M { id: string; }
   state carts: list<M>;

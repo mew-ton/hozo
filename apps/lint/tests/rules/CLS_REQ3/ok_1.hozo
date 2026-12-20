@@ -1,4 +1,4 @@
-// CLS_REQ3（main/spec/check.hozo「classify / match」）: classify / condition の対象は、型一つ（値の分類）か、
+// CLS_REQ3（ANALYZER_REQ44）: classify / condition の対象は、型一つ（値の分類）か、
 // 宣言した名前空間の基底の状態一つ以上（状態の分類）。状態の形は問わない
 namespace a {
   model M { id: string; }

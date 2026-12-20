@@ -396,6 +396,45 @@ pub struct ValidExceptionShapesCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
 }
 
+/// ValidClassifySubjectsCases は、op hozo.analyzer.validClassifySubjects の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidClassifySubjectsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidClassifySubjectsCase;
+}
+
+/// ValidClassifySubjectsCase は、op hozo.analyzer.validClassifySubjects の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidClassifySubjectsCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
+/// ValidOpSubjectsCases は、op hozo.analyzer.validOpSubjects の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidOpSubjectsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidOpSubjectsCase;
+}
+
+/// ValidOpSubjectsCase は、op hozo.analyzer.validOpSubjects の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidOpSubjectsCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
+/// ValidCaseSubjectsCases は、op hozo.analyzer.validCaseSubjects の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidCaseSubjectsCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidCaseSubjectsCase;
+}
+
+/// ValidCaseSubjectsCase は、op hozo.analyzer.validCaseSubjects の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidCaseSubjectsCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
 /// LeafCases は、人が実装する op の、単体テストのケース。op ごとに、メソッド一つ（Leaves と同じ並び）。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait LeafCases {
@@ -429,6 +468,9 @@ pub trait LeafCases {
     fn valid_finite_decls(&self) -> &dyn ValidFiniteDeclsCases;
     fn built(&self) -> &dyn BuiltCases;
     fn valid_exception_shapes(&self) -> &dyn ValidExceptionShapesCases;
+    fn valid_classify_subjects(&self) -> &dyn ValidClassifySubjectsCases;
+    fn valid_op_subjects(&self) -> &dyn ValidOpSubjectsCases;
+    fn valid_case_subjects(&self) -> &dyn ValidCaseSubjectsCases;
 }
 
 /// run_leaves は、op ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -728,6 +770,36 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.validExceptionShapes/OK", || {
         let k = c.valid_exception_shapes().ok();
         let got = leaves.valid_exception_shapes(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validClassifySubjects/OK", || {
+        let k = c.valid_classify_subjects().ok();
+        let got = leaves.valid_classify_subjects(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validOpSubjects/OK", || {
+        let k = c.valid_op_subjects().ok();
+        let got = leaves.valid_op_subjects(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validCaseSubjects/OK", || {
+        let k = c.valid_case_subjects().ok();
+        let got = leaves.valid_case_subjects(&k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

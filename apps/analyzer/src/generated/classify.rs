@@ -45,6 +45,12 @@ pub enum Rule {
     TypeReq18,
     /// `Requirement.ANALYZER_REQ42`
     TypeReq21,
+    /// `Requirement.ANALYZER_REQ44`
+    ClsReq3,
+    /// `Requirement.ANALYZER_REQ45`
+    ClsReq4,
+    /// `Requirement.ANALYZER_REQ46`
+    ClsReq5,
     /// `Requirement.ANALYZER_REQ35`
     UnionReq1,
     /// `Requirement.ANALYZER_REQ36`
@@ -74,6 +80,9 @@ impl Rule {
             Rule::TypeReq15 => "TYPE_REQ15",
             Rule::TypeReq18 => "TYPE_REQ18",
             Rule::TypeReq21 => "TYPE_REQ21",
+            Rule::ClsReq3 => "CLS_REQ3",
+            Rule::ClsReq4 => "CLS_REQ4",
+            Rule::ClsReq5 => "CLS_REQ5",
             Rule::UnionReq1 => "UNION_REQ1",
             Rule::UnionReq2 => "UNION_REQ2",
         }
@@ -160,6 +169,18 @@ pub trait RuleCases {
     fn type_req21(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.TYPE_REQ21"))
     }
+    /// cls_req3 はケース CLS_REQ3 の述語。
+    fn cls_req3(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.CLS_REQ3"))
+    }
+    /// cls_req4 はケース CLS_REQ4 の述語。
+    fn cls_req4(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.CLS_REQ4"))
+    }
+    /// cls_req5 はケース CLS_REQ5 の述語。
+    fn cls_req5(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.CLS_REQ5"))
+    }
     /// union_req1 はケース UNION_REQ1 の述語。
     fn union_req1(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.UNION_REQ1"))
@@ -194,6 +215,9 @@ pub fn classify_rule(c: &dyn RuleCases, v: &ParseError) -> Result<Rule, hozo_run
             ("TYPE_REQ15", Rule::TypeReq15, c.type_req15(v)),
             ("TYPE_REQ18", Rule::TypeReq18, c.type_req18(v)),
             ("TYPE_REQ21", Rule::TypeReq21, c.type_req21(v)),
+            ("CLS_REQ3", Rule::ClsReq3, c.cls_req3(v)),
+            ("CLS_REQ4", Rule::ClsReq4, c.cls_req4(v)),
+            ("CLS_REQ5", Rule::ClsReq5, c.cls_req5(v)),
             ("UNION_REQ1", Rule::UnionReq1, c.union_req1(v)),
             ("UNION_REQ2", Rule::UnionReq2, c.union_req2(v)),
         ],

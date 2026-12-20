@@ -20,9 +20,6 @@ pub enum Rule {
     DecReq28,
     ClsReq1,
     ClsReq2,
-    ClsReq3,
-    ClsReq4,
-    ClsReq5,
     ClsReq6,
     ClsReq7,
     ClsReq8,
@@ -113,9 +110,6 @@ impl Rule {
             Rule::DecReq28 => "DEC_REQ28",
             Rule::ClsReq1 => "CLS_REQ1",
             Rule::ClsReq2 => "CLS_REQ2",
-            Rule::ClsReq3 => "CLS_REQ3",
-            Rule::ClsReq4 => "CLS_REQ4",
-            Rule::ClsReq5 => "CLS_REQ5",
             Rule::ClsReq6 => "CLS_REQ6",
             Rule::ClsReq7 => "CLS_REQ7",
             Rule::ClsReq8 => "CLS_REQ8",
@@ -246,18 +240,6 @@ pub trait RuleCases {
     /// cls_req2 はケース CLS_REQ2 の述語。
     fn cls_req2(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.CLS_REQ2"))
-    }
-    /// cls_req3 はケース CLS_REQ3 の述語。
-    fn cls_req3(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.CLS_REQ3"))
-    }
-    /// cls_req4 はケース CLS_REQ4 の述語。
-    fn cls_req4(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.CLS_REQ4"))
-    }
-    /// cls_req5 はケース CLS_REQ5 の述語。
-    fn cls_req5(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.CLS_REQ5"))
     }
     /// cls_req6 はケース CLS_REQ6 の述語。
     fn cls_req6(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
@@ -563,9 +545,6 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
             ("DEC_REQ28", Rule::DecReq28, c.dec_req28(v)),
             ("CLS_REQ1", Rule::ClsReq1, c.cls_req1(v)),
             ("CLS_REQ2", Rule::ClsReq2, c.cls_req2(v)),
-            ("CLS_REQ3", Rule::ClsReq3, c.cls_req3(v)),
-            ("CLS_REQ4", Rule::ClsReq4, c.cls_req4(v)),
-            ("CLS_REQ5", Rule::ClsReq5, c.cls_req5(v)),
             ("CLS_REQ6", Rule::ClsReq6, c.cls_req6(v)),
             ("CLS_REQ7", Rule::ClsReq7, c.cls_req7(v)),
             ("CLS_REQ8", Rule::ClsReq8, c.cls_req8(v)),

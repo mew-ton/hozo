@@ -43,6 +43,12 @@ pub trait RuleExamples {
     fn type_req18(&self) -> crate::generated::ParseError;
     /// type_req21 は、ケース TYPE_REQ21 に当たる値。
     fn type_req21(&self) -> crate::generated::ParseError;
+    /// cls_req3 は、ケース CLS_REQ3 に当たる値。
+    fn cls_req3(&self) -> crate::generated::ParseError;
+    /// cls_req4 は、ケース CLS_REQ4 に当たる値。
+    fn cls_req4(&self) -> crate::generated::ParseError;
+    /// cls_req5 は、ケース CLS_REQ5 に当たる値。
+    fn cls_req5(&self) -> crate::generated::ParseError;
     /// union_req1 は、ケース UNION_REQ1 に当たる値。
     fn union_req1(&self) -> crate::generated::ParseError;
     /// union_req2 は、ケース UNION_REQ2 に当たる値。
@@ -184,6 +190,27 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::TypeReq21) => {}
             Ok(kind) => panic!("want case TYPE_REQ21, got {}", kind.name()),
             Err(err) => panic!("want case TYPE_REQ21, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/CLS_REQ3", || {
+        match crate::generated::classify_rule(cases, &x.cls_req3()) {
+            Ok(crate::generated::Rule::ClsReq3) => {}
+            Ok(kind) => panic!("want case CLS_REQ3, got {}", kind.name()),
+            Err(err) => panic!("want case CLS_REQ3, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/CLS_REQ4", || {
+        match crate::generated::classify_rule(cases, &x.cls_req4()) {
+            Ok(crate::generated::Rule::ClsReq4) => {}
+            Ok(kind) => panic!("want case CLS_REQ4, got {}", kind.name()),
+            Err(err) => panic!("want case CLS_REQ4, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/CLS_REQ5", || {
+        match crate::generated::classify_rule(cases, &x.cls_req5()) {
+            Ok(crate::generated::Rule::ClsReq5) => {}
+            Ok(kind) => panic!("want case CLS_REQ5, got {}", kind.name()),
+            Err(err) => panic!("want case CLS_REQ5, got error {}", err),
         }
     });
     s.case("hozo.analyzer.Rule/UNION_REQ1", || {

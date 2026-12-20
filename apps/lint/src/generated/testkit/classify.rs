@@ -31,12 +31,6 @@ pub trait RuleExamples {
     fn cls_req1(&self) -> crate::generated::LintError;
     /// cls_req2 は、ケース CLS_REQ2 に当たる値。
     fn cls_req2(&self) -> crate::generated::LintError;
-    /// cls_req3 は、ケース CLS_REQ3 に当たる値。
-    fn cls_req3(&self) -> crate::generated::LintError;
-    /// cls_req4 は、ケース CLS_REQ4 に当たる値。
-    fn cls_req4(&self) -> crate::generated::LintError;
-    /// cls_req5 は、ケース CLS_REQ5 に当たる値。
-    fn cls_req5(&self) -> crate::generated::LintError;
     /// cls_req6 は、ケース CLS_REQ6 に当たる値。
     fn cls_req6(&self) -> crate::generated::LintError;
     /// cls_req7 は、ケース CLS_REQ7 に当たる値。
@@ -274,27 +268,6 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::ClsReq2) => {}
             Ok(kind) => panic!("want case CLS_REQ2, got {}", kind.name()),
             Err(err) => panic!("want case CLS_REQ2, got error {}", err),
-        }
-    });
-    s.case("hozo.lint.Rule/CLS_REQ3", || {
-        match crate::generated::classify_rule(cases, &x.cls_req3()) {
-            Ok(crate::generated::Rule::ClsReq3) => {}
-            Ok(kind) => panic!("want case CLS_REQ3, got {}", kind.name()),
-            Err(err) => panic!("want case CLS_REQ3, got error {}", err),
-        }
-    });
-    s.case("hozo.lint.Rule/CLS_REQ4", || {
-        match crate::generated::classify_rule(cases, &x.cls_req4()) {
-            Ok(crate::generated::Rule::ClsReq4) => {}
-            Ok(kind) => panic!("want case CLS_REQ4, got {}", kind.name()),
-            Err(err) => panic!("want case CLS_REQ4, got error {}", err),
-        }
-    });
-    s.case("hozo.lint.Rule/CLS_REQ5", || {
-        match crate::generated::classify_rule(cases, &x.cls_req5()) {
-            Ok(crate::generated::Rule::ClsReq5) => {}
-            Ok(kind) => panic!("want case CLS_REQ5, got {}", kind.name()),
-            Err(err) => panic!("want case CLS_REQ5, got error {}", err),
         }
     });
     s.case("hozo.lint.Rule/CLS_REQ6", || {
