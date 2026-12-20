@@ -11798,10 +11798,10 @@ impl Requirements for Analyzer {
             );
         });
         t.case(
-            "並びは、仕様のファイル、語彙のファイルの順で、`ANALYZER_REQ51` の診断の後ろ",
+            "並びは、仕様のファイル、語彙のファイルの順で、`ANALYZER_REQ47` の診断の後ろ",
             || {
                 let got = parse_with(
-                    &[(PATH, "state rows: list<string>;\nread fn r(): void reads rows;\nclassify K of string { A: string as \"a\"; B: string as else; }\neffect fn e(): string effects rows.post;\n")],
+                    &[(PATH, "state rows: list<string>;\nread fn r(): void reads rows;\nmodel M { }\nclassify K of M { R: M as else; }\neffect fn e(): string effects rows.post;\n")],
                     &[(HTTP, "implicit read fn z(): void;\n")],
                 );
                 let found: Vec<(&str, &str, i64)> = got
@@ -11814,9 +11814,9 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     found,
                     [
-                        (UNDIVIDED, PATH, 3),
+                        (REST, PATH, 4),
                         (RESULT, PATH, 2),
-                        (RESULT, PATH, 4),
+                        (RESULT, PATH, 5),
                         (RESULT, HTTP, 1),
                     ]
                 );
