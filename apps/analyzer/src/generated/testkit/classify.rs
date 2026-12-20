@@ -89,6 +89,8 @@ pub trait RuleExamples {
     fn type_req22(&self) -> crate::generated::ParseError;
     /// type_req23 は、ケース TYPE_REQ23 に当たる値。
     fn type_req23(&self) -> crate::generated::ParseError;
+    /// type_req8 は、ケース TYPE_REQ8 に当たる値。
+    fn type_req8(&self) -> crate::generated::ParseError;
 }
 
 /// run_rule は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -387,6 +389,13 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::TypeReq23) => {}
             Ok(kind) => panic!("want case TYPE_REQ23, got {}", kind.name()),
             Err(err) => panic!("want case TYPE_REQ23, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/TYPE_REQ8", || {
+        match crate::generated::classify_rule(cases, &x.type_req8()) {
+            Ok(crate::generated::Rule::TypeReq8) => {}
+            Ok(kind) => panic!("want case TYPE_REQ8, got {}", kind.name()),
+            Err(err) => panic!("want case TYPE_REQ8, got error {}", err),
         }
     });
     s.finish();
