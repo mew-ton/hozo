@@ -8,9 +8,7 @@ use hozo_ir::generated::{
 };
 
 use crate::ambient::hozo::analyzer::{self as tree, EffectDecl, Transition, Tree};
-use crate::built::{
-    fqn, op_param, ordered, span, state, state_of, target, written, Written, MISSING_STATE,
-};
+use crate::built::{fqn, op_param, span, state, state_of, target, written, Written, MISSING_STATE};
 use crate::classifies;
 use crate::generated::{ParseError, Rule, Token};
 use crate::headed::Sort;
@@ -75,15 +73,13 @@ impl<'a> Targets<'a> {
             return Subject::Missing;
         };
         let pointed = fqn(&entry.namespace, &entry.name.text);
-        match entry.sort {
-            Some(Sort::States) => match self.classifies.get(&pointed) {
-                Some((states, cases)) => Subject::Classify(pointed, states.clone(), cases.clone()),
-                None => Subject::Missing,
-            },
-            Some(Sort::State) => match self.shapes.get(&pointed) {
-                Some(shape) => Subject::State(pointed, shape.clone()),
-                None => Subject::Missing,
-            },
+        let classify = self.classifies.get(&pointed);
+        let shape = self.shapes.get(&pointed);
+        match (entry.sort, classify, shape) {
+            (Some(Sort::States), Some((states, cases)), _) => {
+                Subject::Classify(pointed, states.clone(), cases.clone())
+            }
+            (Some(Sort::State), _, Some(shape)) => Subject::State(pointed, shape.clone()),
             _ => Subject::Missing,
         }
     }
@@ -135,7 +131,7 @@ impl<'a> Targets<'a> {
 }
 
 fn any(written: &[Token]) -> bool {
-    matches!(written, [only] if only.text == "any")
+    written.iter().any(|name| name.text == "any")
 }
 
 fn case_set(written: &[Token]) -> CaseSet {
@@ -249,7 +245,7 @@ pub(crate) fn valid_transitions(names: &Names) -> Vec<ParseError> {
                         );
                         let at = transition.subject.clone();
                         let error = error(Rule::StateReq4, written.file, at, message);
-                        found.push((written.order, error));
+                        found.push(error);
                         continue;
                     }
                 };
@@ -258,8 +254,7 @@ pub(crate) fn valid_transitions(names: &Names) -> Vec<ParseError> {
         };
         let before = stray(&written, &transition.before, &cases, "前", &of);
         let after = stray(&written, &transition.after, &cases, "後", &of);
-        let errors = before.into_iter().chain(after);
-        found.extend(errors.map(|error| (written.order, error)));
+        found.extend(before.into_iter().chain(after));
     }
-    ordered(found)
+    found
 }
