@@ -951,7 +951,7 @@ pub trait Requirements {
     /// | `throws` | `throws` の節ごとに、書いた順に、`ThrowsClause` 一つ。`exceptions` は、節に書いた名前ごとに、書いた順に、`Requirement.ANALYZER_REQ43` のケースの表の `exceptions` と同じ決まりで並べた、例外の `name`。`relations` は、節に書いた `prevents` と `keeps` を、書いた順に |
     /// | `carried` | デコレータが運ぶもの（`Requirement.ANALYZER_REQ63`） |
     /// | `body` | 本体を書いた宣言だけが、持つ（`Requirement.ANALYZER_REQ64`） |
-    /// | `signature` | `exceptions`、`effects`、`relations`、`successEffects`、`reads` が、空で、`pure` が、偽（計算は、未決: #736） |
+    /// | `signature` | `reads` は、`Requirement.ANALYZER_REQ70`。`exceptions`、`effects`、`relations`、`successEffects` は、空で、`pure` は、偽（計算は、未決: #736） |
     /// | `project` | 持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
     /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
@@ -1635,6 +1635,46 @@ pub trait Requirements {
     /// - `bind` の誤りの診断（`BIND_REQ1`、`BIND_REQ2`、`BIND_REQ3`、`BIND_REQ5`、`BIND_REQ6`）は、未決: #736。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req69(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req70 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ70: op の `signature.reads` は、その op が読む、基底の state の `name` の並び。同じ名前は、最初の一つだけ。代わり
+    /// （`language.IRSpec.Missing`）の名前は、入らない。
+    ///
+    /// | op | 読む state。この順 |
+    /// |---|---|
+    /// | 循環の op か、本体も `calls` も持たない op | 節の state、運ばれた state |
+    /// | ほかの、本体を持たない op | `calls` の順に、相手の読む state。節の state、運ばれた state |
+    /// | 本体を持つ op | 本体の文の読む state。`decorators` の順に、本体を持つデコレータの、本体の文の読む state。節の state、運ばれた state |
+    ///
+    /// - 循環の op は、呼び出しの辺を、一つ以上辿って、自分に戻る op。op `O` から op `P` への、呼び出しの辺は、`O` の本体か、
+    ///   `O` に付けた、本体を持つデコレータの本体の中に、`P` を呼ぶ `Call`（`OpCallee`）があるか、`O` の `calls` に、`P` の
+    ///   `OpCallee` があるとき。
+    /// - op に付けた、本体を持つデコレータは、`decorators` の `Application` の `decorator` の指す `Decorator` から、`alias` を
+    ///   持つ間、その `target` の指す `Decorator` へ辿った先が、`body` を持つもの。
+    /// - 節の state は、`Op.reads` の順に、その `ReadRef` の state。運ばれた state は、`carried.reads` の順に、その `ReadRef` の
+    ///   state、続けて、`carried.calls` の順に、その `callee` の読む state（read が `state` を持たなければ、その
+    ///   `CarriedCall` の `state`）。
+    ///
+    /// | `ReadRef` | state |
+    /// |---|---|
+    /// | `DirectRead` | その `state` |
+    /// | `NamedRead` | 指す read の `state`。持たなければ、なし |
+    ///
+    /// | 相手（`Callee`） | 読む state |
+    /// |---|---|
+    /// | `OpCallee` | 指す op の `signature.reads` |
+    /// | `ReadCallee` | 指す read の `state`。持たなければ、なし |
+    /// | ほか | なし |
+    ///
+    /// 文の読む state は、書いた順に、文と、その中のブロック（アームの本体も）の、次のものの読む state。
+    ///
+    /// | 書いたもの | 読む state。この順 |
+    /// |---|---|
+    /// | 値（`Atom`） | その値と、中の値（レコードの項目、並びの要素、`??` の値と代わりの値）の、`StateAtom` の `state` |
+    /// | `Call` | `args` の順に、その値。`bound` の順に、その `state`。`callee` の読む state |
+    /// | `ThrowBody` | `args` の順に、その値 |
+    /// | `Match` | `subject` が、値なら、その値。`ClassifyOwnedSubject` なら、`classify` の指す classify の `subject` が `StatesSubject` のとき、その `states`。続けて、アームの順に、その本体 |
+    /// | `ForStmt` | `of` の値。続けて、`body` |
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req70(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1954,6 +1994,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ69", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req69(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ70", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req70(&mut t);
         t.finish();
     });
     s.finish();
