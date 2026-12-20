@@ -42,6 +42,7 @@ macro_rules! passing {
 }
 
 passing! {
+    res_req4 => "RES_REQ4",
     res_req5 => "RES_REQ5",
     syn_req1 => "SYN_REQ1",
     syn_req2 => "SYN_REQ2",

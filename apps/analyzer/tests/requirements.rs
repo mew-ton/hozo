@@ -7638,6 +7638,37 @@ impl Requirements for Analyzer {
 
     fn analyzer_req21(&self, t: &mut Suite) {
         t.case(
+            "配線の本体の `val` の型の式も、名前を解決する: op、例外、`decorator fn` の本体。中の型の式、二つ目の名前の型、`match` と `for` と `try` の中も",
+            || {
+                assert_diagnostics(
+                    "namespace a {\n  model M { id: string; }\n  classify K of M { A; B; }\n  fn g(m: M): void;\n  fn f(m: M, ms: M[]) {\n    val a: Nope1 = m;\n    val b: list<Nope2> = ms;\n    val c: M, d: Nope3;\n    match (m by K) { A => { val e: Nope4 = m; }; else => g(m); };\n    for (val each of ms) { val h: Nope5 = each; }\n    try { g(m); } catch (x) { val i: Nope6 = m; }\n    val ok: M = m;\n  }\n  exception Gone: M { val j: Nope7 = 1; return { id: \"x\" }; }\n  decorator fn audited(next: fn) { val k: Nope8 = 1; next(); }\n}\n",
+                    &[
+                        at(MISSING, "Nope1"),
+                        at(MISSING, "Nope2"),
+                        at(MISSING, "Nope3"),
+                        at(MISSING, "Nope4"),
+                        at(MISSING, "Nope5"),
+                        at(MISSING, "Nope6"),
+                        at(MISSING, "Nope7"),
+                        at(MISSING, "Nope8"),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "語彙のファイルの、配線の本体の `val` の型の式も、同じ",
+            || {
+                assert_with(
+                    &[],
+                    &[(
+                        HTTP,
+                        "model M { id: string; }\nfn f(m: M) {\n  val a: Nope = m;\n}\n",
+                    )],
+                    &[in_file(spans(MISSING, 3, 10, 4), HTTP)],
+                );
+            },
+        );
+        t.case(
             "引数に付けたデコレータの適用も、名前を解決する",
             || {
                 assert_diagnostics(
@@ -8390,6 +8421,9 @@ impl Requirements for Analyzer {
     }
 
     fn analyzer_req22(&self, t: &mut Suite) {
+        t.case("配線の本体の `val` の型の式も、同じ", || {
+            assert_diagnostics("namespace a {\n  fn x(): void;\n  namespace x { model Y { id: string; } }\n}\nnamespace b {\n  fn f(n: int) {\n    val y: a.x.Y = n;\n  }\n}\n", &[spans(AMBIGUOUS, 7, 12, 5)]);
+        });
         t.case("修飾した名前の、途中までが、名前空間の名前でも、宣言でもある", || {
             assert_diagnostics("namespace a {\n  fn x(): void;\n  namespace x { model Y { id: string; } }\n}\nnamespace b {\n  fn f(): a.x.Y;\n}\n", &[spans(AMBIGUOUS, 6, 11, 5)]);
         });
@@ -8492,15 +8526,18 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "配線の本体の中の名前は、参照にならない: for の中も",
+            "配線の本体の中の名前は、`val` の型の式のほかは、参照にならない: for の中も",
             || {
                 assert_references(
                     &[(
                         PATH,
-                        "model Order { }\nmodel g { }\nfn f(a: Order) {\n  val b = g();\n  for (val x of Order) {\n    g(x);\n  }\n  return b;\n}\n",
+                        "model Order { }\nmodel g { }\nfn f(a: Order) {\n  val b = g();\n  for (val x of Order) {\n    g(x);\n  }\n  val c: list<Order> = [a];\n  return b;\n}\n",
                     )],
                     &[],
-                    &[reference((PATH, "Order", 3, 9), (PATH, "", "Order", 1, 7))],
+                    &[
+                        reference((PATH, "Order", 3, 9), (PATH, "", "Order", 1, 7)),
+                        reference((PATH, "Order", 8, 15), (PATH, "", "Order", 1, 7)),
+                    ],
                 );
             },
         );
@@ -8931,6 +8968,15 @@ impl Requirements for Analyzer {
     }
 
     fn analyzer_req25(&self, t: &mut Suite) {
+        t.case(
+            "配線の本体の `val` の型は、型の式の位置: state を指せば RES_REQ4。model は、受け付ける",
+            || {
+                assert_diagnostics(
+                    "model M { id: string; }\nstate s: M[];\nfn f(m: M) {\n  val a: s = m;\n  val b: M = m;\n}\n",
+                    &[spans(REJECTED, 4, 10, 1)],
+                );
+            },
+        );
         t.case("型の式: model、scalar、アームを持つ union でない宣言を指す名前は、RES_REQ4", || {
             assert_diagnostics(&kinds("  model T { a: E; b: sl; c: XU; d: CV; e: op1; f: deco; g: EU; h: FU; i: rd; j: eff; }\n}\n"), &[spans(REJECTED, 16, 16, 1), spans(REJECTED, 16, 22, 2), spans(REJECTED, 16, 29, 2), spans(REJECTED, 16, 36, 2), spans(REJECTED, 16, 43, 3), spans(REJECTED, 16, 51, 4), spans(REJECTED, 16, 60, 2), spans(REJECTED, 16, 67, 2), spans(REJECTED, 16, 74, 2), spans(REJECTED, 16, 81, 3)]);
         });
@@ -17554,6 +17600,15 @@ impl Requirements for Analyzer {
 
     fn analyzer_req82(&self, t: &mut Suite) {
         t.case(
+            "配線の本体の `val` の型の式の、宣言の先を辿る名前と、`on` の後ろのケースも、同じ",
+            || {
+                assert_diagnostics(
+                    "model M { id: string; }\nclassify K of M { A; B; }\nunion U { X: M; Y: string; }\nfn f() {\n  val q: M.id;\n  val r: M on K.Q;\n  val t: U.X;\n  val v: M on K.A;\n}\n",
+                    &[spans(REACH, 5, 12, 2), spans(REACH, 6, 17, 1), at(REJECTED, "U.X")],
+                );
+            },
+        );
+        t.case(
             "型の式、節、`extends` の先、名前だけの union のメンバー、デコレータの適用: 辿れない要素は RES_REQ3（位置は、辿れない、最初の要素。二つ目から後ろの要素は、辿れない）。辿れる要素一つは RES_REQ4（位置は、名前の全体）",
             || {
                 assert_eq!(
@@ -17716,7 +17771,7 @@ impl Requirements for Analyzer {
         t.case(
             "型を書いた `val` と、引数に入れる式が、その型に当てはまらなければ TYPE_REQ16: scalar の位置のリテラルも、呼び出しも。中の位置は、引数のコード。union の二つ以上のアームに当てはまれば TYPE_REQ19。`match` の式は、アームの本体を確かめる（TYPE_REQ8）。代わりを含む型の `val` は、確かめない",
             || {
-                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  fn run(m: M, s: string, p: M): void {\n    val a: M = maybe(m);\n    val b: N;\n    b = one(m);\n    val c: Email = \"x\";\n    val d: Box = { m: { id: 1 }, e: \"x\", zz: 1 };\n    val e: Nope = 1;\n    val f: M = match (m by K) { A => 1; B => 2; };\n    val g: Word = \"x\";\n    val h: M? = none;\n    p = other(m);\n    val i: M = one(m);\n  }\n}\n"), marks(&[("TYPE_REQ16", "maybe(m)"), ("TYPE_REQ16", "one(m)"), ("TYPE_REQ16", "\"x\""), ("TYPE_REQ4", "1"), ("TYPE_REQ1", "\"x\""), ("TYPE_REQ5", "zz"), ("TYPE_REQ8", "1"), ("TYPE_REQ8", "2"), ("TYPE_REQ19", "\"x\""), ("TYPE_REQ16", "other(m)")]));
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  fn run(m: M, s: string, p: M): void {\n    val a: M = maybe(m);\n    val b: N;\n    b = one(m);\n    val c: Email = \"x\";\n    val d: Box = { m: { id: 1 }, e: \"x\", zz: 1 };\n    val e: Nope = 1;\n    val f: M = match (m by K) { A => 1; B => 2; };\n    val g: Word = \"x\";\n    val h: M? = none;\n    p = other(m);\n    val i: M = one(m);\n  }\n}\n"), marks(&[(MISSING, "Nope"), ("TYPE_REQ16", "maybe(m)"), ("TYPE_REQ16", "one(m)"), ("TYPE_REQ16", "\"x\""), ("TYPE_REQ4", "1"), ("TYPE_REQ1", "\"x\""), ("TYPE_REQ5", "zz"), ("TYPE_REQ8", "1"), ("TYPE_REQ8", "2"), ("TYPE_REQ19", "\"x\""), ("TYPE_REQ16", "other(m)")]));
             },
         );
         t.case(
@@ -17728,7 +17783,7 @@ impl Requirements for Analyzer {
         t.case(
             "集める式: 並びでない型の先は TYPE_REQ16。並びの型の先は、中の型に当てはめる。型を書かない `val` は、`none` が TYPE_REQ23、レコードが TYPE_REQ7、比べる型（リテラルは、核の型の並び）が、最初のものと等しくなければ TYPE_REQ16（型を持たなくなった後ろも）",
             || {
-                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  fn run(m: M, ms: M[], p: M[]): void {\n    val xs: M;\n    val ys: N[];\n    val zs;\n    val ws: Nope;\n    for (val i of ms) {\n      xs collect one(i);\n      xs collect { id: \"d\" };\n      ys collect one(i);\n      ys collect { n: \"x\" };\n      zs collect none;\n      zs collect { id: \"c\" };\n      zs collect \"a\";\n      zs collect lit(i);\n      zs collect \"b\";\n      zs collect one(i);\n      ws collect one(i);\n      p collect other(i);\n      p collect one(i);\n    }\n  }\n}\n"), marks(&[("TYPE_REQ16", "one(i)"), ("TYPE_REQ16", "{ id: \"d\" }"), ("TYPE_REQ16", "one(i)"), ("TYPE_REQ4", "\"x\""), ("TYPE_REQ23", "none"), ("TYPE_REQ7", "{ id: \"c\" }"), ("TYPE_REQ16", "lit(i)"), ("TYPE_REQ16", "one(i)"), ("TYPE_REQ16", "other(i)")]));
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { n: int; }\n  model Box { m: M; e: Email; }\n  scalar Email extends string;\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  fn one(m: M): M;\n  fn other(m: M): N;\n  fn maybe(m: M): M?;\n  fn log(m: M): void;\n  fn text(m: M): string;\n  fn lit(m: M): \"a\";\n  fn use(m: M?): void;\n  fn note(s: string): void;\n  fn count(n: int): void;\n  fn run(m: M, ms: M[], p: M[]): void {\n    val xs: M;\n    val ys: N[];\n    val zs;\n    val ws: Nope;\n    for (val i of ms) {\n      xs collect one(i);\n      xs collect { id: \"d\" };\n      ys collect one(i);\n      ys collect { n: \"x\" };\n      zs collect none;\n      zs collect { id: \"c\" };\n      zs collect \"a\";\n      zs collect lit(i);\n      zs collect \"b\";\n      zs collect one(i);\n      ws collect one(i);\n      p collect other(i);\n      p collect one(i);\n    }\n  }\n}\n"), marks(&[(MISSING, "Nope"), ("TYPE_REQ16", "one(i)"), ("TYPE_REQ16", "{ id: \"d\" }"), ("TYPE_REQ16", "one(i)"), ("TYPE_REQ4", "\"x\""), ("TYPE_REQ23", "none"), ("TYPE_REQ7", "{ id: \"c\" }"), ("TYPE_REQ16", "lit(i)"), ("TYPE_REQ16", "one(i)"), ("TYPE_REQ16", "other(i)")]));
             },
         );
         t.case(
