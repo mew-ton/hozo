@@ -391,7 +391,7 @@ type VocabularyOwner struct {
 type Namespace struct {
 	// FQN（"server.admin"）。グローバルは ""
 	Name string `json:"name"`
-	// namespace ブロックの直前の DocComment。複数あれば最初のもの
+	// namespace ブロックの直前の DocComment。DocComment を付けたブロックが複数あれば、そのうち最初のもの
 	Description *Doc `json:"description,omitempty"`
 	// 宣言の列（出現順）
 	Decls []Decl `json:"decls"`
@@ -446,7 +446,7 @@ type Doc struct {
 	Summary string `json:"summary"`
 	// 全文（Markdown。summary を含む。タグの行は含まない）
 	Body string `json:"body"`
-	// タグ `@param` の並び。name は解決済み（op の引数名）
+	// タグ `@param` の並び。name は、タグに書いた名前
 	Params []DocParam `json:"params"`
 	// タグ `@throws` の並び。exception は FQN。例外を指さない名前は、代わり `$missing:exception`（plugins/language/spec/ir-spec.hozo「代わり」）
 	Throws []DocThrows `json:"throws"`
@@ -565,7 +565,7 @@ type ModelExtends struct {
 	Base string `json:"base"`
 	// `override f: never;` でなくしたフィールドの名前（書かれた順）
 	Removed []string `json:"removed"`
-	// `override` で型を変えたか、デコレータを足したフィールドの名前（書かれた順）。これらのフィールドの説明は、`override` に書いたもの（なければなし）
+	// `override` で型を変えたか、デコレータを足したフィールドの名前（書かれた順）。これらのフィールドの説明は、`override` に書いていれば、それ。なければ、元のフィールドの説明
 	Overridden []string `json:"overridden"`
 }
 
