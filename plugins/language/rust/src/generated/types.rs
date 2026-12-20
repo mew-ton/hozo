@@ -2558,7 +2558,7 @@ impl UnionArm {
 /// UnionMember は set のユニオンのメンバー（plugins/language/spec/ir-spec.hozo「model / scalar / union」の members）
 #[derive(Debug, Clone, PartialEq)]
 pub struct UnionMember {
-    /// 例外か効果の FQN
+    /// 例外か効果の FQN。どちらとも決まらないメンバーは、代わり `$missing:member`（plugins/language/spec/ir-spec.hozo「代わり」）
     pub target: String,
     pub description: Option<Doc>,
     pub span: Span,
