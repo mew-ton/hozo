@@ -434,12 +434,13 @@ impl Body<'_> {
     }
 
     fn never_match(&self, found: &Match) -> bool {
-        found.arms.iter().all(|arm| match &arm.body {
-            ArmBody::Throw(_) => true,
-            ArmBody::Call(body) => self.never_call(&body.call),
-            ArmBody::Block(body) => body.never,
-            ArmBody::Atom(_) | ArmBody::None(_) => false,
-        })
+        !found.arms.is_empty()
+            && found.arms.iter().all(|arm| match &arm.body {
+                ArmBody::Throw(_) => true,
+                ArmBody::Call(body) => self.never_call(&body.call),
+                ArmBody::Block(body) => body.never,
+                ArmBody::Atom(_) | ArmBody::None(_) => false,
+            })
     }
 
     fn never_expr(&self, expr: &Expr) -> bool {
@@ -604,7 +605,7 @@ impl Body<'_> {
         }
         let mut found = Vec::new();
         for (at, statement) in written.iter().enumerate() {
-            self.statement(statement, &written[at + 1..], &mut found);
+            self.statement(statement, &block.statements[at + 1..], &mut found);
         }
         let value = returned.map(|expr| self.expr(expr));
         if let Some(throw) = &block.closing {
