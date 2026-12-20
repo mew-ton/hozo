@@ -8463,7 +8463,7 @@ impl Requirements for Analyzer {
         t.case(
             "`binds`、`projects`、`vocabularyOwners` は、空",
             || {
-                let got = ir("/** 注文 */\nnamespace a {\n  scalar S extends string;\n}\n");
+                let got = ir("namespace a {\n  scalar S extends string;\n}\n");
                 assert!(got.binds.is_empty());
                 assert!(got.projects.is_empty());
                 assert!(got.vocabulary_owners.is_empty());
@@ -9073,7 +9073,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "ほかの `override` は、`span` を替え、型を書いていれば、`type` も替え、`overridden` に入れる。並びの場所は、元のまま",
+            "ほかの `override` は、`span` を替え、型を書いていれば、`type` も、説明のコメントを付けていれば、`description` も替え、`overridden` に入れる。並びの場所は、元のまま",
             || {
                 let content = "decorator fn tag();\nscalar Email extends string;\nmodel B { id: string; email: string; name: string; }\nmodel D extends B {\n  /** 説明 */\n  override name: Email;\n  @tag() override id;\n}\n";
                 let got = ir(content);
@@ -13198,7 +13198,7 @@ impl Requirements for Analyzer {
         t.case(
             "`params`、`throws`、`see` は、タグごとに、書いた順。タグの後ろの、タグでない行は、そのタグの続きで、`body` に入らない。例外を指さない `@throws` と、宣言を指さない `@see` は、代わり",
             || {
-                let got = clean_ir(concat!(
+                let content = concat!(
                     "namespace a {\n",
                     "  exception E;\n",
                     "  model M { }\n",
@@ -13211,6 +13211,7 @@ impl Requirements for Analyzer {
                     "   * @param n\n",
                     "   * @throws E   失敗\n",
                     "   * @throws M\n",
+                    "   * @throws g\n",
                     "   * @throws Nope 文章\n",
                     "   * @see g\n",
                     "   * 本文ではない\n",
@@ -13220,7 +13221,8 @@ impl Requirements for Analyzer {
                     "  fn f(m: M, n: M): M throws E;\n",
                     "  fn g();\n",
                     "}\n",
-                ));
+                );
+                let got = ir(content);
                 assert_eq!(
                     described(&got, "a", "a.f"),
                     Some(&Doc {
@@ -13229,6 +13231,7 @@ impl Requirements for Analyzer {
                         params: vec![doc_param("m", "入力\n  続き"), doc_param("n", "")],
                         throws: vec![
                             doc_throws("a.E", "失敗"),
+                            doc_throws(MISSING_EXCEPTION, ""),
                             doc_throws(MISSING_EXCEPTION, ""),
                             doc_throws(MISSING_EXCEPTION, "文章"),
                         ],
@@ -13297,6 +13300,75 @@ impl Requirements for Analyzer {
                         ..prose("本文", "本文")
                     })
                 );
+            },
+        );
+        t.case(
+            "除いた後も、頭に空白の残る行と、`*` を二つ書いた行は、タグの行でない。`@param` の名前は、引数になくても、書いたまま",
+            || {
+                let got = ir(concat!(
+                    "/**\n",
+                    " * 本文\n",
+                    " ** 星二つ\n",
+                    " *   @param m 字下げは、本文\n",
+                    " * @param nope 入力\n",
+                    " *   @see f 字下げは、続き\n",
+                    " */\n",
+                    "fn f(m: string);\n",
+                    "/** @param x 引数のない宣言 */\n",
+                    "model M { }\n",
+                ));
+                assert_eq!(
+                    described(&got, "", "f"),
+                    Some(&Doc {
+                        params: vec![doc_param("nope", "入力\n  @see f 字下げは、続き")],
+                        ..prose("本文\n* 星二つ\n  @param m 字下げは、本文", "本文\n* 星二つ\n  @param m 字下げは、本文")
+                    })
+                );
+                assert_eq!(
+                    described(&got, "", "M"),
+                    Some(&Doc { params: vec![doc_param("x", "引数のない宣言")], ..prose("", "") })
+                );
+            },
+        );
+        t.case(
+            "同じ名前の宣言は、先頭に書いたものを指す。頭に誤りのある宣言の名前と、名前空間でも宣言でもある所を通る名前は、代わり",
+            || {
+                let got = analyzed(
+                    &[(
+                        PATH,
+                        concat!(
+                            "model X { }\n",
+                            "exception X;\n",
+                            "exception Bad Bad;\n",
+                            "namespace a { model b { } }\n",
+                            "namespace a { namespace b { model c { } } }\n",
+                            "/**\n",
+                            " * @throws X\n",
+                            " * @throws Bad\n",
+                            " * @see X\n",
+                            " * @see a.b.c\n",
+                            " */\n",
+                            "fn f();\n",
+                        ),
+                    )],
+                    &[],
+                )
+                .program;
+                let doc = described(&got, "", "f").expect("want the description of f");
+                assert_eq!(doc.throws, [doc_throws(MISSING_EXCEPTION, ""), doc_throws(MISSING_EXCEPTION, "")]);
+                assert_eq!(doc.see, ["X", MISSING_DECL]);
+            },
+        );
+        t.case(
+            "名前空間のコメントのタグの名前は、ブロックを書いた所から探す。ファイルは、渡した順",
+            || {
+                let outer = "namespace b {\n  model X { }\n  /**\n   * @see X\n   * @see Y\n   */\n  namespace c { model Y { } }\n}\n";
+                let got = analyzed(&[(PATH, outer), ("spec/b.hozo", "/** 後 */\nnamespace n { }\n"), ("spec/c.hozo", "/** 先 */\nnamespace n { }\n")], &[]).program;
+                let found = |name: &str| {
+                    got.namespaces.iter().find(|space| space.name == name).and_then(|space| space.description.clone())
+                };
+                assert_eq!(found("b.c").map(|doc| doc.see), Some(vec!["b.X".to_string(), MISSING_DECL.to_string()]));
+                assert_eq!(found("n").map(|doc| doc.summary), Some("後".to_string()));
             },
         );
         t.case(
