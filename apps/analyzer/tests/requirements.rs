@@ -16650,7 +16650,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`throw e` は、その try の受ける例外。`match (e by C)` のアームの中（ブロックの中も）では、当たるケース（例外を持つ、先頭のケース。なければ、残りのケース）を、そのアームが受ける例外だけ。指す先のない classify では、なし",
+            "`throw e` は、その try の受ける例外。`match (e by C)` のアームの中（ブロックの中も。囲むアームのうち、最も内側のもの）では、当たるケース（例外を持つ、先頭のケース。なければ、残りのケース）を、そのアームが受ける例外だけ。指す先のない classify では、なし",
             || {
                 assert_eq!(own("  fn again(): void {\n    try { leafA(); } catch (e) { leafB(); throw e; }\n  }", "a.again"), pair("a.X2 a.X1", ""));
                 assert_eq!(
@@ -16664,6 +16664,10 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     own("  fn unknown(): void throws X3 {\n    try { leafA(); } catch (e by Nope) { A => throw e; }\n  }", "a.unknown"),
                     pair("a.X3", "")
+                );
+                assert_eq!(
+                    own("  fn narrow(): void {\n    try { leafA(); } catch (e by Fail) {\n      Hard => { match (e by Twice) { P => throw e; Q => leafB(); R => leafB(); }; };\n      Soft => leafB();\n    }\n  }", "a.narrow"),
+                    pair("a.X1 a.X2", "")
                 );
                 assert_eq!(
                     own("  fn hard(): void throws X3 {\n    try { leafA(); } catch (e by Fail) { Soft => { throw X4; }; Hard => { throw e; }; }\n  }", "a.hard"),
@@ -16700,13 +16704,15 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "本体を持たないデコレータの `catches`: 今の例外にある例外を、除く。`halts` は、除いたときだけ、その効果と、効果の宣言の `throws` を足す",
+            "本体を持たないデコレータの `catches`: 今の例外にある例外を、除く。`halts` は、除いたときだけ、その効果と、効果の宣言の `throws` を足す。足した例外も、後ろの節と、後ろの例外の対象",
             || {
-                let decls = "  decorator fn swallow(): catches X1 ignores;\n  decorator fn mend(): catches X2, X5 recovers;\n  decorator fn stop(): catches X2 halts risky;\n  @swallow fn sw(): void { leafA(); }\n  @mend fn me(): void { leafA(); }\n  @stop fn st(): void { leafA(); }\n  @stop fn idle(): void throws X1;";
+                let decls = "  decorator fn swallow(): catches X1 ignores;\n  decorator fn mend(): catches X2, X5 recovers;\n  decorator fn stop(): catches X2 halts risky;\n  decorator fn chain(): catches X2 halts risky catches X3 ignores;\n  decorator fn again(): catches X2, X3 halts risky;\n  @chain fn ch(): void throws X2;\n  @again fn ag(): void throws X2, X3;\n  @swallow fn sw(): void { leafA(); }\n  @mend fn me(): void { leafA(); }\n  @stop fn st(): void { leafA(); }\n  @stop fn idle(): void throws X1;";
                 assert_eq!(own(decls, "a.sw"), pair("a.X2", ""));
                 assert_eq!(own(decls, "a.me"), pair("a.X1", ""));
                 assert_eq!(own(decls, "a.st"), pair("a.X1 a.X3", "a.risky"));
                 assert_eq!(own(decls, "a.idle"), pair("a.X1", ""));
+                assert_eq!(own(decls, "a.ch"), pair("", "a.risky"));
+                assert_eq!(own(decls, "a.ag"), pair("a.X3", "a.risky"));
             },
         );
         t.case(
@@ -16728,24 +16734,28 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`outer throws` の節の例外は、op の名前空間の外から見るときだけ、足す。`signature` は、op の名前空間から",
+            "`outer throws` の節の例外は、op の名前空間の外から見るときだけ、足す。`signature` は、op の名前空間から。op の中の相手は、その op の名前空間から見る",
             || {
-                let decls = "  decorator fn gate(): outer throws X4;\n  decorator fn inside(next: fn): outer throws X5 { next(); }\n  @gate export fn open(): void throws X1;\n  @inside export fn held(): void throws X2;\n  fn near(): void { open(); held(); }";
-                let others = "  fn far(): void { a.open(); a.held(); }\n  fn listed(): void calls a.open;";
+                let decls = "  decorator fn gate(): outer throws X4;\n  decorator fn inside(next: fn): outer throws X5 { next(); }\n  @gate export fn open(): void throws X1;\n  @inside export fn held(): void throws X2;\n  export fn near(): void { open(); held(); }";
+                let others = "  fn far(): void { a.open(); a.held(); }\n  fn listed(): void calls a.open;\n  fn through(): void { a.near(); }";
                 assert_eq!(signed(decls, others, "a.open"), pair("a.X1", ""));
                 assert_eq!(signed(decls, others, "a.near"), pair("a.X1 a.X2", ""));
                 assert_eq!(signed(decls, others, "b.far"), pair("a.X1 a.X4 a.X2 a.X5", ""));
                 assert_eq!(signed(decls, others, "b.listed"), pair("a.X1 a.X4", ""));
+                assert_eq!(signed(decls, others, "b.through"), pair("a.X1 a.X2", ""));
             },
         );
         t.case(
             "本体を持つデコレータ: 例外と効果を、その本体の文の例外と効果に置き換える。包んだ関数の呼び出しは、置き換える前の例外と効果。続けて、`throws` の節の例外。`catches` は、見ない",
             || {
-                let decls = "  decorator fn wrap(next: fn): throws X4 { leafB(); next(); }\n  decorator fn guard(next: fn) {\n    try { next(); } catch (e by Fail) { Soft => leafB(); Hard => throw e; }\n  }\n  decorator fn logs(next: fn, m: M) { next(); log(m); }\n  @wrap fn wr(m: M): void { leafA(); add(m); }\n  @guard fn g(): void throws X1, X3;\n  @guard @wrap fn gw(m: M): void throws X1 effects add;\n  @wrap fn bare(): void;";
+                let decls = "  decorator fn wrap(next: fn): throws X4 { leafB(); next(); }\n  decorator fn guard(next: fn) {\n    try { next(); } catch (e by Fail) { Soft => leafB(); Hard => throw e; }\n  }\n  decorator fn logs(next: fn, m: M) { next(); log(m); }\n  decorator fn keep(next: fn): catches X1 ignores { next(); }\n  decorator fn named(next: fn, x: any exception): throws x { next(); }\n  @logs(m) fn lg(m: M): void effects add;\n  @keep fn kp(): void throws X1;\n  @named(X5) fn nm(): void;\n  @wrap fn wr(m: M): void { leafA(); add(m); }\n  @guard fn g(): void throws X1, X3;\n  @guard @wrap fn gw(m: M): void throws X1 effects add;\n  @wrap fn bare(): void;";
                 assert_eq!(own(decls, "a.wr"), pair("a.X2 a.X1 a.X4", "a.add"));
                 assert_eq!(own(decls, "a.g"), pair("a.X2 a.X3", ""));
                 assert_eq!(own(decls, "a.gw"), pair("a.X2 a.X4", "a.add"));
                 assert_eq!(own(decls, "a.bare"), pair("a.X2 a.X4", ""));
+                assert_eq!(own(decls, "a.lg"), pair("", "a.add a.log"));
+                assert_eq!(own(decls, "a.kp"), pair("a.X1", ""));
+                assert_eq!(own(decls, "a.nm"), pair("a.X5", ""));
             },
         );
         t.case(
@@ -16758,12 +16768,12 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "循環の op: 中身と、本体を持つデコレータを飛ばす。運ばれた呼び出しのうち、相手が循環の op のものを、飛ばす",
+            "循環の op: 中身と、本体を持つデコレータの置き換えを飛ばす（その `throws` の節は、足す）。運ばれた呼び出しのうち、相手が循環の op のものを、飛ばす",
             || {
                 let decls = "  decorator fn back(next: fn): throws X4 { next(); selfy(); }\n  decorator fn swallow(): catches X1 ignores;\n  decorator fn toMe(): implicit calls me, leafB;\n  fn r1(m: M): void throws X1 effects log { r2(); leafB(); add(m); }\n  fn r2(): void { r1(); }\n  @swallow @back fn selfy(): void throws X1, X3;\n  @toMe fn me(): void throws X5;\n  fn uses(m: M): void { r1(m); }";
                 assert_eq!(own(decls, "a.r1"), pair("a.X1", "a.log"));
                 assert_eq!(own(decls, "a.r2"), pair("", ""));
-                assert_eq!(own(decls, "a.selfy"), pair("a.X3", ""));
+                assert_eq!(own(decls, "a.selfy"), pair("a.X3 a.X4", ""));
                 assert_eq!(own(decls, "a.me"), pair("a.X5 a.X2", ""));
                 assert_eq!(own(decls, "a.uses"), pair("a.X1", "a.log"));
             },
@@ -16815,12 +16825,13 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "循環の op は、呼ぶ op を、問わない。同じ名前の、後ろの宣言は、循環の op でない",
+            "循環の op は、呼ぶ op を、問わない（デコレータ、読む state、効果は、問う）。同じ名前の、後ろの宣言は、循環の op でない",
             || {
-                let decls = "  fn p1(): void { p2(); tagged(); }\n  fn p2(): void { p1(); }\n  fn twin(): void { twin(); tagged(); }\n  fn twin(): void { twin(); tagged(); }";
+                let decls = "  fn p1(): void { p2(); tagged(); }\n  fn p2(): void { p1(); }\n  fn twin(): void { twin(); tagged(); }\n  fn twin(): void { twin(); tagged(); }\n  fn q(): void reads s1 { q(); }";
                 assert_eq!(pure(decls, "a.p1"), [true]);
                 assert_eq!(pure(decls, "a.p2"), [true]);
                 assert_eq!(pure(decls, "a.twin"), [true, false]);
+                assert_eq!(pure(decls, "a.q"), [false]);
             },
         );
     }
