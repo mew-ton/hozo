@@ -2151,11 +2151,12 @@ pub trait Requirements {
     /// | op の `calls` の節の名前で、宣言の部分が、state を指す | なし | |
     /// | ほか | `RES_REQ4` | 名前の全体 |
     ///
-    /// 効果の宛先 `effects X as A -> B` の `X` が、別の名前空間の state か、状態の分類を指せば、診断にする: 重さは error、コードは
-    /// `RES_REQ5`、位置は、その名前。
+    /// 効果の宛先 `effects X as A -> B` の `X` が、別の名前空間の、state か、状態の分類を指せば、診断にする: 重さは error、
+    /// コードは `RES_REQ5`、位置は、その名前。
     ///
     /// - 宣言の部分が、頭に誤りのある宣言（`Requirement.ANALYZER_REQ8`）を指す名前は、診断にしない。
-    /// - `Requirement.ANALYZER_REQ25` の、見ない位置の名前は、診断にしない。その位置の型の式の、`on` の後ろのケースは、見る。
+    /// - `Requirement.ANALYZER_REQ25` の、見ない位置の名前と、アームと混ざった union の、名前だけのメンバーは、診断にしない。
+    ///   見ない位置の型の式の、`on` の後ろのケースは、見る。
     /// - 語彙のファイルに書いた名前も、同じ。
     /// 指している設計: hozo.analyzer.validReached、hozo.analyzer.targetDiagnostics、hozo.analyzer.analyze
     fn analyzer_req82(&self, t: &mut hozo_runtime::testing::Suite);
