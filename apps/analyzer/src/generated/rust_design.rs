@@ -275,7 +275,7 @@ pub trait Requirements {
     /// - scalar は、`ambient` の scalar を含む。read と効果は、`implicit` の付いたものを含む。
     /// - 名前だけの union は、型を持つメンバー（アーム）が一つもない union。メンバーのない union も、名前だけの union。頭に誤りが
     ///   あって欠けたメンバー（`Requirement.ANALYZER_REQ8`）は、数えない。
-    /// - 見ない位置（未決: #734）: 効果の戻り値（`Requirement.ANALYZER_REQ54` が見る）、効果の宛先（`effects 状態.操作` と、`effects X as A -> B` の `X`。`Requirement.ANALYZER_REQ56` が見る）、`classify` の
+    /// - 見ない位置（未決: #734）: 効果の戻り値（`Requirement.ANALYZER_REQ54` が見る）、効果の宛先（`effects 状態.操作` と、`effects X as A -> B` の `X`。`Requirement.ANALYZER_REQ56` が見る）、行の遷移の `as C.K` の `C`（`Requirement.ANALYZER_REQ80` が見る）、`classify` の
     ///   対象が、型の式二つ以上のときの対象（`Requirement.ANALYZER_REQ44` が見る）と、ケースの `as` の前の `X`（`X as T`、
     ///   `X as else`、`X as none`。`Requirement.ANALYZER_REQ46` が見る）、デコレータの宣言の引数の型（`any … on` の後ろを含む）と付け先、`scalar` の
     ///   `extends` の先に書いた、形や `[]`、`?`、`on` の付いた型の式の中の名前。
@@ -891,7 +891,7 @@ pub trait Requirements {
     /// | `throws` | `throws` に書いた名前ごとに、書いた順に、`Requirement.ANALYZER_REQ43` のケースの表の `exceptions` と同じ決まりで並べた、例外の `name`。`throws` を書かなければ、空。デコレータが運ぶ例外は、入らない（未決: #734） |
     /// | `target` | 宛先の表。`implicit` を書いた効果は、持たない |
     /// | `writes` | 宛先の表。`implicit` を書いた効果は、持たない |
-    /// | `row` | 持たない（行の遷移の IR は、未決: #736） |
+    /// | `row` | 行の遷移（`Requirement.ANALYZER_REQ80`） |
     /// | `carried` | デコレータが運ぶもの（`Requirement.ANALYZER_REQ63`） |
     /// | `project` | 持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
@@ -2043,6 +2043,27 @@ pub trait Requirements {
     ///   の、classify にないケース）の診断は、未決: #734。
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
     fn analyzer_req79(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req80 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ80: 効果の `row`（`Requirement.ANALYZER_REQ56`）は、宛先 `S.post`、`S.put`、`S.delete` に続けた `as` の節で決まる。
+    ///
+    /// | `as` の節 | `row` |
+    /// |---|---|
+    /// | 書かない | 持たない |
+    /// | `as else` | `RowTransition`。`classify` と `to` は、持たない |
+    /// | `as C.K`（`K` は、最後の要素） | `RowTransition`。`classify` は、`C` が classify（対象は、問わない）を指せば、その classify の `name`。ほかは、代わり `$missing:classify`（`language.IRSpec.Missing`）。`to` は、`K`（`C` のケースかは、問わない） |
+    ///
+    /// `RowTransition` の `param` は、行の引数の `name`。行の引数が、ちょうど一つでなければ、代わり `$missing:param`
+    /// （`language.IRSpec.Missing`）。
+    ///
+    /// 行の引数は、その効果の `params` のうち、`type` が、次のどちらかのもの。`T` は、`target` の `state` が指す state の
+    /// `element`（`Requirement.ANALYZER_REQ40`）。
+    ///
+    /// - `T` と同じ型
+    /// - `of` が `T` と同じ型の `CaseType`
+    ///
+    /// - `state` が、代わり `$missing:state` なら、行の引数は、ない。
+    /// - 同じ名前の宣言が、いくつもあるときの、名前の指す宣言は、`Requirement.ANALYZER_REQ56` と同じ決まり。
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req80(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -2412,6 +2433,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ79", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req79(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ80", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req80(&mut t);
         t.finish();
     });
     s.finish();
