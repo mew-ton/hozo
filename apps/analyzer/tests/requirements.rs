@@ -1000,13 +1000,6 @@ fn typed_run(decls: &str, params: &str, body: &str) -> Vec<String> {
     typings_in(&body_of(&ir(&content), "a.run"))
 }
 
-/// 代わり `$missing:type` を指す型。
-fn missing_type() -> Type {
-    Type::Ref(RefType {
-        target: MISSING_TYPE.to_string(),
-    })
-}
-
 /// 引数の値の、短い書き方。
 fn told(value: &ArgValue) -> String {
     match value {
