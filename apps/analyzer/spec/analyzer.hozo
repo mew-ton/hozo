@@ -335,7 +335,7 @@ namespace hozo.analyzer {
      * | 名前を書いた位置 | 受け付ける宣言の種類 |
      * |---|---|
      * | 型の式（この表のほかの行の位置と、見ない位置を除く） | model、scalar、アームを持つ union |
-     * | `classify` の対象が、型の式一つで、名前だけ（`Requirement.ANALYZER_REQ41`）を書いたもの | model、scalar、アームを持つ union、`fn`、state、classify |
+     * | `classify` の対象が、型の式一つで、名前だけ（`Requirement.ANALYZER_REQ41`）を書いたもの | model、scalar、アームを持つ union、`fn`、state、状態の分類 |
      * | `scalar` の `extends` の先（名前だけを書いたもの） | scalar |
      * | `model` の `extends` の先 | model |
      * | `throws` の節、効果の `throws`、`catches` の例外、例外の分類のケースの `as` の先 | 例外、名前だけの union |
@@ -347,6 +347,7 @@ namespace hozo.analyzer {
      * | `read` の `reads` の先、`bind` の状態 | 状態 |
      *
      * - scalar は、`ambient` の scalar を含む。read と効果は、`implicit` の付いたものを含む。
+     * - 状態の分類は、`subject`（`Requirement.ANALYZER_REQ43`）が `StatesSubject` の classify。
      * - 名前だけの union は、型を持つメンバー（アーム）が一つもない union。メンバーのない union も、名前だけの union。頭に誤りが
      *   あって欠けたメンバー（`Requirement.ANALYZER_REQ8`）は、数えない。
      * - 見ない位置（未決: #734）: 効果の戻り値、効果の宛先（`effects 状態.操作` と、`effects X as A -> B` の `X`）、`classify` の
@@ -788,7 +789,7 @@ namespace hozo.analyzer {
      * |---|---|
      * | 二つ以上 | 名前だけ（`Requirement.ANALYZER_REQ41`）で state を指す型の式でないもの |
      * | 二つ以上 | 前に書いた型の式と、同じ state を指すもの |
-     * | 一つ | 名前だけで、classify を指すもの |
+     * | 一つ | 名前だけで、状態の分類（`Requirement.ANALYZER_REQ25`）を指すもの |
      * | 一つ以上 | 名前だけで、その classify と違う所に書いた state を指すもの。所は、名前空間か、ファイルの直下 |
      *
      * - 名前だけの型の式の名前が、`RES_REQ1` か `RES_REQ2` の診断のある名前か、頭に誤りのある宣言
@@ -851,7 +852,8 @@ namespace hozo.analyzer {
      * - `S`、`by`、`type` は、`Requirement.ANALYZER_REQ43` の、絞り込みの表と、`by` の表のもの。型が等しいかも、同じ決まり。
      * - 次の classify は、見ない。
      *   - 対象が、`never` か `any exception`。
-     *   - `S` か、どれかの `as T` の `type` が、代わり（`language.IRSpec.Missing`）を含む。
+     *   - 対象の型（`Requirement.ANALYZER_REQ43` の、対象の表）のどれかか、どれかの `as T` の `type` が、代わり
+     *     （`language.IRSpec.Missing`）を含む。
      *   - `type` が `LiteralType` で、`by` が `predicate` の `as T` を持つ。
      * - 見る classify と、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。一つの classify の中は、
      *   `Requirement.ANALYZER_REQ48` の診断と合わせて、書いた順。`Requirement.ANALYZER_REQ46` の診断の後ろ。
@@ -863,11 +865,10 @@ namespace hozo.analyzer {
      * 位置は、`none`。
      *
      * - `subject` が、`TypeSubject` か `OpSubject`。
-     * - `S` が、`OptionalType`。
      * - ほかのケースが、一つ以上ある。
-     * - ほかのケースは、どれも、`as T` を持ち、その `by` が、すべて `presence`。
+     * - ほかのケースは、どれも、`as T` を持ち、その `by` が、すべて `presence`（`S` が `OptionalType` のときだけ、そうなる）。
      *
-     * ほかのケース、`S`、`by`、見ない classify、見る classify、診断の並びは、`Requirement.ANALYZER_REQ47` と同じ決まり。
+     * ほかのケース、`by`、見ない classify、見る classify、診断の並びは、`Requirement.ANALYZER_REQ47` と同じ決まり。
      */
     ANALYZER_REQ48;
   }
