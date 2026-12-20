@@ -15531,7 +15531,7 @@ impl Requirements for Analyzer {
             "入れる式: 式のない `val` は、その名前に、値を入れる文と、集める文の式のうち、型を持つ、最初のもの。集める文は、並びの型。どれも型を持たなければ、持たない",
             || {
                 assert_eq!(
-                    typed_run(DECLS, "m: M, k: M on K.A, ms: M[]", "    val a;\n    a = none;\n    a = k;\n    a = m;\n    val b;\n    val c;\n    val d;\n    for (val each of ms) {\n      b collect each;\n      c collect \"x\";\n      d collect none;\n    }\n    val e;\n    e = nothing(m);\n    val f, g;\n    g = m;\n    val h = none;\n    h = m;\n    val lit;\n    lit = 1;"),
+                    typed_run(DECLS, "m: M, k: M on K.A, ms: M[]", "    val a;\n    a = none;\n    a = k;\n    a = m;\n    val b;\n    val c;\n    val d;\n    for (val each of ms) {\n      b collect each;\n      c collect \"x\";\n      d collect none;\n    }\n    val e;\n    e = nothing(m);\n    val f, g;\n    g = m;\n    val h = none;\n    h = m;\n    val lit;\n    lit = 1;\n    val mixed = [m, \"x\"];"),
                     [
                         "val a: (a.M on a.K[A])",
                         "val b: a.M[]",
@@ -15543,6 +15543,7 @@ impl Requirements for Analyzer {
                         "val g: a.M",
                         "val h: a.M",
                         "val lit: int",
+                        "val mixed",
                     ]
                 );
             },
@@ -15879,12 +15880,12 @@ impl Requirements for Analyzer {
         );
     }
     fn analyzer_req67(&self, t: &mut Suite) {
-        const DECLS: &str = "  model M { id: string; }\n  model N { id: string; n: int; }\n  model P { id: int; }\n  model Box { s: Shape; so: Shape?; ss: Shape[]; c: Color; t: Txt; inner: M; }\n  scalar Id extends string;\n  union Shape { One: M; Two: N; }\n  union MP { One: M; Two: P; }\n  union Color { Red: \"red\"; Blue: \"blue\"; }\n  union Txt { Short: Id; Long: string; Num: int; }\n  union Deep { One: Box; Two: M; }\n  union Wide { Any: Shape; Other: P; }\n  classify K of M { A; B; }\n  state rows: list<Shape>;\n  state cur: nullable<Shape>;\n  exception Gone(s: Shape, ms: M[]);\n  fn take(s: Shape, so: Shape?, ss: Shape[]): void;\n  fn same(m: M): M;\n  fn nothing(m: M): void;\n  read fn find(s: Shape): M? reads rows;\n  effect fn put(s: Shape): effects rows.post;";
+        const DECLS: &str = "  model M { id: string; }\n  model N { id: string; n: int; }\n  model P { id: int; }\n  model Box { s: Shape; so: Shape?; ss: Shape[]; c: Color; t: Txt; inner: M; }\n  scalar Id extends string;\n  union Shape { One: M; Two: N; }\n  union MP { One: M; Two: P; }\n  union Color { Red: \"red\"; Blue: \"blue\"; }\n  union Txt { Short: Id; Long: string; Num: int; }\n  union Deep { One: Box; Two: M; }\n  union Wide { Any: Shape; Other: P; }\n  model Q { id: string; opt: int?; }\n  union MQ { One: M; Two: Q; }\n  union Solo { Only: M; }\n  union Maybe { Has: M?; Not: P; }\n  classify Opt of M? { Present: M? as M; Absent: M? as none; }\n  classify K of M { A; B; }\n  state rows: list<Shape>;\n  state cur: nullable<Shape>;\n  exception Gone(s: Shape, ms: M[]);\n  fn take(s: Shape, so: Shape?, ss: Shape[]): void;\n  fn same(m: M): M;\n  fn nothing(m: M): void;\n  read fn find(s: Shape): M? reads rows;\n  effect fn put(s: Shape): effects rows.post;";
         t.case(
             "入るアーム: 受ける側の型（省略できる型なら、中の型）が、アームを持つ union で、値か式の型が、ちょうど一つのアームの型の部分集合なら、そのアーム。どのアームにも入らない値、二つのアームに入る値、型を持たない値、`none`、union でない位置は、持たない",
             || {
                 assert_eq!(
-                    placed_run(DECLS, "m: M, n: N, k: M on K.A, mo: M?, ms: M[], id: Id, s: Shape", "Shape", "    val a: Shape = m;\n    val b: Shape? = n;\n    val c: Shape? = mo;\n    val d: Shape[] = ms;\n    val e: Shape = k;\n    val f: Shape = s;\n    val g: Shape = same(m);\n    val h: Shape? = none;\n    val t1: Txt = \"x\";\n    val t2: Txt = 1;\n    val t3: Txt = id;\n    val c1: Color = \"red\";\n    val c2: Color = Color.Blue;\n    val c3: Color = \"green\";\n    val u: Shape = nope;\n    val v: Shape = nope(m);\n    val w: M = m;\n    val x: Nope = m;\n    val w3: Wide = m;\n    val w4: Wide = s;\n    return m;"),
+                    placed_run(DECLS, "m: M, n: N, k: M on K.A, mo: M?, ms: M[], id: Id, s: Shape", "Shape", "    val a: Shape = m;\n    val b: Shape? = n;\n    val c: Shape? = mo;\n    val d: Shape[] = ms;\n    val e: Shape = k;\n    val f: Shape = s;\n    val g: Shape = same(m);\n    val h: Shape? = none;\n    val t1: Txt = \"x\";\n    val t2: Txt = 1;\n    val t3: Txt = id;\n    val c1: Color = \"red\";\n    val c2: Color = Color.Blue;\n    val c3: Color = \"green\";\n    val u: Shape = nope;\n    val v: Shape = nope(m);\n    val w: M = m;\n    val x: Nope = m;\n    val w3: Wide = m;\n    val w4: Wide = s;\n    val s1: Solo = nope;\n    val s2: Solo = nope(m);\n    val s3: Maybe? = none;\n    val s4: Solo = m;\n    return m;"),
                     [
                         "val a -> a.Shape.One",
                         "val b -> a.Shape.Two",
@@ -15896,6 +15897,7 @@ impl Requirements for Analyzer {
                         "val c2 -> a.Color.Blue",
                         "val w3 -> a.Wide.Any",
                         "val w4 -> a.Wide.Any",
+                        "val s4 -> a.Solo.Only",
                         "return -> a.Shape.One",
                     ]
                 );
@@ -15946,7 +15948,7 @@ impl Requirements for Analyzer {
             "レコード: 入るアームは、項目の名前と値が、ちょうど一つのアームの model に当てはまるもの。項目の受ける側の型は、レコードの model（入るアームがあれば、そのアームの model）の、同じ名前の項目の型。アームの中の union には、入れない",
             || {
                 assert_eq!(
-                    placed_run(DECLS, "m: M, n: N, id: Id", "void", "    val g: Shape = { id: \"x\" };\n    val h: Shape = { id: \"x\", n: 1 };\n    val a: MP = { id: \"x\" };\n    val b: MP = { id: 1 };\n    val c: MP = { id: nope };\n    val bx: Box = { s: m, so: n, ss: [m, n], c: \"red\", t: id, inner: { id: \"y\" } };\n    val e: Deep = { s: { id: \"x\", n: 1 }, t: \"x\" };\n    val e2: Deep = { s: m, nope: m };\n    val f: Deep = { s: { id: 1 } };\n    val o: Box? = { s: n, nope: m };\n    val r: M? = { id: \"x\" };\n    val w: Wide = { id: 1 };\n    val w2: Wide = { id: \"x\", n: 1 };\n    val x = { s: m, ss: [m] };\n    val y: Shape = { id: \"x\", n: none };"),
+                    placed_run(DECLS, "m: M, n: N, id: Id", "void", "    val g: Shape = { id: \"x\" };\n    val h: Shape = { id: \"x\", n: 1 };\n    val a: MP = { id: \"x\" };\n    val b: MP = { id: 1 };\n    val c: MP = { id: nope };\n    val bx: Box = { s: m, so: n, ss: [m, n], c: \"red\", t: id, inner: { id: \"y\" } };\n    val e: Deep = { s: { id: \"x\", n: 1 }, t: \"x\" };\n    val e2: Deep = { s: m, nope: m };\n    val f: Deep = { s: { id: 1 } };\n    val o: Box? = { s: n, nope: m };\n    val r: M? = { id: \"x\" };\n    val w: Wide = { id: 1 };\n    val w2: Wide = { id: \"x\", n: 1 };\n    val x = { s: m, ss: [m] };\n    val y: Shape = { id: \"x\", n: none };\n    val y2: Shape = { id: nope, n: 1 };\n    val y3: MQ = { id: \"x\", opt: none };\n    val y4: Deep = { ss: [{ id: \"x\", n: 1 }] };\n    val y5: Deep = { ss: [{ id: 1 }] };\n    val y6: Shape = { id: [\"x\"], n: 1 };"),
                     [
                         "val h -> a.Shape.Two",
                         "val a -> a.MP.One",
@@ -15963,6 +15965,13 @@ impl Requirements for Analyzer {
                         "field s -> a.Shape.Two",
                         "val w -> a.Wide.Other",
                         "[] a.M[]",
+                        "val y2 -> a.Shape.Two",
+                        "val y3 -> a.MQ.Two",
+                        "val y4 -> a.Deep.One",
+                        "[] a.Shape[]",
+                        "item -> a.Shape.Two",
+                        format!("[] {MISSING_TYPE}").as_str(),
+                        "[] string[]",
                     ]
                 );
             },
@@ -15971,7 +15980,7 @@ impl Requirements for Analyzer {
             "`ListAtom.type`: 当てはめる先が、並びの型（省略できる型の中も）なら、その型。ほかは、要素の型をそろえた型の並び: 最初の、ほかのどの要素の型も、その部分集合になる型。なければ、絞り込みを外して探す。リテラルは、核の型。`none` があれば、省略できる型。そろわなければ、代わり",
             || {
                 assert_eq!(
-                    placed_run(DECLS, "m: M, n: N, k: M on K.A, k2: M on K.B, mo: M?, ms: M[], id: Id, s: Shape", "void", "    val a = [m, m];\n    val b = [k, m];\n    val c = [k, k];\n    val c2 = [k, k2];\n    val d = [\"a\", \"b\"];\n    val e = [1, 1.5];\n    val f = [mo, m];\n    val g = [m, none];\n    val h = [mo, none];\n    val i = [[k], [m]];\n    val i2 = [[k], [k2]];\n    val j = [];\n    val l = [none];\n    val o = [{ id: \"x\" }];\n    val p = [m, n];\n    val p2 = [nope];\n    val q: M[]? = [m];\n    val r: M = [m];\n    val t: unknown = [m];\n    val u: Nope = [m];\n    val v: Shape[] = [s, m, { id: \"x\", n: 1 }];\n    val w: M[][] = [[k], []];\n    val y = [id, \"a\"];\n    val z = [ms, [m]];\n    for (val each of [m, m]) {\n      match ([each] by list) { Empty => nothing(m); HasItems => nothing(m); };\n    }"),
+                    placed_run(DECLS, "m: M, n: N, k: M on K.A, k2: M on K.B, mo: M?, ms: M[], id: Id, s: Shape, ho: M? on Opt.Present", "void", "    val a = [m, m];\n    val b = [k, m];\n    val c = [k, k];\n    val c2 = [k, k2];\n    val d = [\"a\", \"b\"];\n    val e = [1, 1.5];\n    val f = [mo, m];\n    val g = [m, none];\n    val h = [mo, none];\n    val i = [[k], [m]];\n    val i2 = [[k], [k2]];\n    val j = [];\n    val l = [none];\n    val o = [{ id: \"x\" }];\n    val p = [m, n];\n    val p2 = [nope];\n    val q: M[]? = [m];\n    val r: M = [m];\n    val t: unknown = [m];\n    val u: Nope = [m];\n    val v: Shape[] = [s, m, { id: \"x\", n: 1 }];\n    val w: M[][] = [[k], []];\n    val y = [id, \"a\"];\n    val z = [ms, [m]];\n    val z2 = [m, nope];\n    val z3: Shape[]? = [m];\n    val z4 = [ho, none];\n    for (val each of [m, m]) {\n      match ([each] by list) { Empty => nothing(m); HasItems => nothing(m); };\n    }"),
                     [
                         "[] a.M[]",
                         "[] a.M[]",
@@ -16006,6 +16015,10 @@ impl Requirements for Analyzer {
                         "[] string[]",
                         "[] a.M[][]",
                         "[] a.M[]",
+                        format!("[] {MISSING_TYPE}").as_str(),
+                        "[] a.Shape[]",
+                        "item -> a.Shape.One",
+                        "[] a.M?[]",
                         "[] a.M[]",
                         "[] a.M[]",
                     ]
@@ -16016,13 +16029,14 @@ impl Requirements for Analyzer {
             "`CoalesceAtom.arm`: 右の受ける側の型は、左の、省略できる型の、中の型。左が、省略できる型でなければ、持たない",
             || {
                 assert_eq!(
-                    placed_run(DECLS, "m: M, n: N, so: Shape?, mlo: M[]?, bo: Box?, s: Shape", "void", "    val f = so ?? m;\n    take(so ?? n, none, []);\n    val l = mlo ?? [m];\n    val t = bo ?? { s: m, inner: m };\n    val u = s ?? m;\n    val v = so ?? s;\n    val w = so ?? none;"),
+                    placed_run(DECLS, "m: M, n: N, so: Shape?, mlo: M[]?, bo: Box?, s: Shape", "void", "    val f = so ?? m;\n    take(so ?? n, none, []);\n    val l = mlo ?? [m];\n    val t = bo ?? { s: m, inner: m };\n    val u = s ?? m;\n    val v = so ?? s;\n    val w = so ?? none;\n    val x = [m] ?? ms;"),
                     [
                         "?? -> a.Shape.One",
                         "?? -> a.Shape.Two",
                         "[] a.Shape[]",
                         "[] a.M[]",
                         "field s -> a.Shape.One",
+                        "[] a.M[]",
                     ]
                 );
             },
