@@ -27,13 +27,13 @@ enum Pointed {
 }
 
 /// 宣言の `name` から、先頭の宣言と、同じ名前のデコレータの宣言（書いた順）。
-struct Known {
+pub(crate) struct Known {
     firsts: HashMap<String, Pointed>,
     decorators: HashMap<String, Vec<Decorator>>,
 }
 
 impl Known {
-    fn new(decls: &[(usize, &str, Decl)]) -> Known {
+    pub(crate) fn new(decls: &[(usize, &str, Decl)]) -> Known {
         let mut known = Known {
             firsts: HashMap::new(),
             decorators: HashMap::new(),
@@ -69,7 +69,11 @@ impl Known {
     }
 
     /// 種類 `kind` の要素に付けた適用の、運ぶ宣言。
-    fn carrier(&self, application: &Application, kind: &DecoratorTarget) -> Option<&Decorator> {
+    pub(crate) fn carrier(
+        &self,
+        application: &Application,
+        kind: &DecoratorTarget,
+    ) -> Option<&Decorator> {
         let same = self.decorators.get(&application.decorator)?;
         match application.via {
             Some(_) => same.first(),
@@ -91,7 +95,7 @@ impl Known {
         }
     }
 
-    fn effects(&self, name: &str) -> Vec<String> {
+    pub(crate) fn effects(&self, name: &str) -> Vec<String> {
         match self.firsts.get(name) {
             Some(Pointed::Names(members)) => {
                 members.iter().map(|member| self.effect(member)).collect()
@@ -112,7 +116,7 @@ fn named(value: &ArgValue) -> Vec<String> {
 }
 
 /// `$param:名前` の綴りの、引数の値の名前。
-fn passed(application: &Application, spelled: &str) -> Option<Vec<String>> {
+pub(crate) fn passed(application: &Application, spelled: &str) -> Option<Vec<String>> {
     let param = spelled.strip_prefix("$param:")?;
     let args = application.args.iter().filter(|arg| arg.param == param);
     Some(args.flat_map(|arg| named(&arg.value)).collect())

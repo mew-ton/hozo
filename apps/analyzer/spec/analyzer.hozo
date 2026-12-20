@@ -1092,7 +1092,7 @@ namespace hozo.analyzer {
      * | `throws` | `throws` の節ごとに、書いた順に、`ThrowsClause` 一つ。`exceptions` は、節に書いた名前ごとに、書いた順に、`Requirement.ANALYZER_REQ43` のケースの表の `exceptions` と同じ決まりで並べた、例外の `name`。`relations` は、節に書いた `prevents` と `keeps` を、書いた順に |
      * | `carried` | デコレータが運ぶもの（`Requirement.ANALYZER_REQ63`） |
      * | `body` | 本体を書いた宣言だけが、持つ（`Requirement.ANALYZER_REQ64`） |
-     * | `signature` | `reads` は、`Requirement.ANALYZER_REQ70`。`exceptions`、`effects`、`relations`、`successEffects` は、空で、`pure` は、偽（計算は、未決: #736） |
+     * | `signature` | `reads` は、`Requirement.ANALYZER_REQ70`。`exceptions` と `effects` は、`Requirement.ANALYZER_REQ71`。`pure` は、`Requirement.ANALYZER_REQ72`。`relations` と `successEffects` は、空（計算は、未決: #736） |
      * | `project` | 持たない |
      * | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
      * | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
@@ -1811,14 +1811,13 @@ namespace hozo.analyzer {
      * - 循環の op は、呼び出しの辺を、一つ以上辿って、自分に戻る op。op `O` から op `P` への、呼び出しの辺は、次のどれかに、
      *   `P` の `OpCallee` があるとき: `O` の本体の中の `Call`、`O` に付けた、本体を持つデコレータの本体の中の `Call`、`O` の
      *   `calls`、`O` の `carried.calls`。
-     * - op に付けた、本体を持つデコレータは、`decorators` の `Application` の `decorator` の指す `Decorator` から、`alias` を
-     *   持つ間、その `target` の指す `Decorator` へ辿った先が、`body` を持つもの。指す先が `Decorator` でないものと、辿って、
-     *   同じ `Decorator` に戻るものは、本体を持つデコレータでない。
+     * - op に付けた、本体を持つデコレータは、`decorators` の適用の運ぶ宣言（`Requirement.ANALYZER_REQ63`）のうち、`body` を
+     *   持つもの。
      * - 節の state は、`Op.reads` の順に、その `ReadRef` の state。
      * - 運ばれた state は、`carried.reads` の順に、その `ReadRef` の state、続けて、`carried.calls` の順に、その `callee` の読む
      *   state。循環の op は、`carried.calls` のうち、相手が循環の op のものを、読まない。
-     * - 同じ名前の op の宣言が、二つ以上あるとき、名前の指す op は、先頭の宣言。後ろの宣言は、循環の op でなく、読む state
-     *   は、その宣言の中身から、同じ表で決まる。
+     * - 同じ名前の op の宣言が、二つ以上あるとき、名前の指す op は、先頭の宣言。後ろの宣言は、循環の op でなく、`signature`
+     *   は、その宣言の中身から、同じ決まりで決まる。
      *
      * | `ReadRef` | state |
      * |---|---|
@@ -1842,6 +1841,70 @@ namespace hozo.analyzer {
      * | `ForStmt` | `of` の値。続けて、`body` |
      */
     ANALYZER_REQ70;
+
+    /**
+     * op の `signature.exceptions` と `signature.effects` は、その op の名前空間から見た、op の投げる例外の `name` の並びと、
+     * 起こす効果（`EffectRef`）の並び。どちらも、同じものは、最初の一つだけ。代わり（`language.IRSpec.Missing`）の名前の
+     * 例外と、代わりの名前を持つ効果は、入らない。
+     *
+     * 名前空間 `v` から見た、op の例外と効果は、空の並びから、次の順に決まる。「足す」は、まだないものを、末尾に足す。
+     * 循環の op と、同じ名前の op の宣言の扱いは、`Requirement.ANALYZER_REQ70`。
+     *
+     * 1. 循環の op でなければ: `body` を持てば、本体の文の例外と効果を、足す。持たなければ、`calls` の順に、相手の例外と効果を、
+     *    足す。
+     * 2. `throws` の節の順に、その `exceptions` を、足す。`Op.effects` を、足す。
+     * 3. `carried.effects` の順に、その効果と、その効果の投げる例外を、足す。
+     * 4. `carried.calls` の順に、その `callee` の例外と効果を、足す。循環の op は、相手が循環の op のものを、飛ばす。
+     * 5. `decorators` の、後ろの適用から順に、適用の運ぶ宣言（`Requirement.ANALYZER_REQ63`）`D` ごとに、デコレータの表。
+     *    運ぶ宣言のない適用は、飛ばす。
+     *
+     * デコレータの表。節の例外は、節の順に、その `exceptions` を、その順に。`$param:名前` は、引数の値
+     * （`Requirement.ANALYZER_REQ63`）の、値の表の名前に置き換える。「外から見る」は、`v` が、op の名前空間でないこと:
+     *
+     * | `D` | すること。この順 |
+     * |---|---|
+     * | `body` を持つ | 循環の op でなければ、例外と効果を、空の並びに、`D.body` の文の例外と効果を足したものに、置き換える。`ProceedCallee` の例外と効果は、置き換える前の例外と効果。続けて、循環の op でも、`D.throws` の節の例外を、足す。外から見るなら、`D.outerThrows` の節の例外を、足す |
+     * | `body` を持たない | `D.catches` の節の順に、節の例外のうち、今の例外にあるものを、除く。`mode` が `halts` の節は、一つ除くたびに、`halts` の名前（`$param:名前` は、同じ置き換え）ごとに、効果の表（`Requirement.ANALYZER_REQ63`）の `NamedEffect` と、その効果の投げる例外を、足す。足した例外も、後ろの節と、後ろの例外の対象。続けて、`D.throws` の節の例外を、足す。外から見るなら、`D.outerThrows` の節の例外を、足す |
+     *
+     * 相手（`Callee`）の例外と効果。`n` は、op の名前空間。デコレータの本体の中の相手も、付けた op の名前空間:
+     *
+     * | 相手 | 例外 | 効果 |
+     * |---|---|---|
+     * | `OpCallee` | `n` から見た、指す op の例外 | `n` から見た、指す op の効果 |
+     * | `EffectCallee` | その `effect` の投げる例外 | その `effect` |
+     * | `ProceedCallee` | デコレータの表の、置き換える前の例外 | 置き換える前の効果 |
+     * | ほか | なし | なし |
+     *
+     * 効果の投げる例外は、`NamedEffect` の指す effect の宣言の `throws`。`DirectEffect` と、指す先のない名前は、なし。
+     *
+     * 文の例外と効果は、文と、その中のブロック（アームの本体、`BlockBody` も）に書いた、`Call` と `ThrowBody` を、書いた順に
+     * 見て、決まる。効果は、そのすべての効果。例外は、`TryStmt.body` の中にないものの例外。`TryStmt.body` の中のものの例外は、
+     * その try（いちばん内側のもの）の受ける例外になる。`catch` のブロックは、その try の `body` の中でない。
+     *
+     * | 書いたもの | 例外 | 効果 |
+     * |---|---|---|
+     * | `Call` | `callee` の例外 | `callee` の効果 |
+     * | `exception` が空でない `ThrowBody` | その `exception` | なし |
+     * | `caught` を持つ `ThrowBody` | 投げ直す例外 | なし |
+     *
+     * 投げ直す例外は、その名前を `Catch.name` に持つ `catch` のブロックのうち、その `throw` を囲む、いちばん内側のものの、try の
+     * 受ける例外。その `catch` のブロックの中で、`CaughtSubject` の `name` が、その名前の `Match` のアームが、その `throw` を
+     * 囲めば、そのうち、最も内側のアームについて、`classify` の指す classify で、例外の当たるケースが、アームの `cases` にある
+     * ものだけ。
+     *
+     * 例外の当たるケースは、`exceptions` に、その例外を持つ、先頭のケース。なければ、`rest` が真のケース。
+     */
+    ANALYZER_REQ71;
+
+    /**
+     * op の `signature.pure` は、次のすべてが成り立つとき、真。循環の op と、同じ名前の op の宣言の扱いは、
+     * `Requirement.ANALYZER_REQ70`。
+     *
+     * - `decorators` が、空。
+     * - `signature.reads`（`Requirement.ANALYZER_REQ70`）と、`signature.effects`（`Requirement.ANALYZER_REQ71`）が、空。
+     * - 循環の op でなければ: 本体の中の `Call` と、`calls` の、`OpCallee` の指す op が、どれも `signature.pure`。
+     */
+    ANALYZER_REQ72;
   }
 
   // ---- 外に見せる値 ----
@@ -2344,7 +2407,9 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ67,
     Requirement.ANALYZER_REQ68,
     Requirement.ANALYZER_REQ69,
-    Requirement.ANALYZER_REQ70
+    Requirement.ANALYZER_REQ70,
+    Requirement.ANALYZER_REQ71,
+    Requirement.ANALYZER_REQ72
   )
   fn built(names: Names): language.ir.Program calls subset;
 
@@ -2630,7 +2695,9 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ67,
     Requirement.ANALYZER_REQ68,
     Requirement.ANALYZER_REQ69,
-    Requirement.ANALYZER_REQ70
+    Requirement.ANALYZER_REQ70,
+    Requirement.ANALYZER_REQ71,
+    Requirement.ANALYZER_REQ72
   )
   export fn analyze(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): Analysis {
     val spec = readFiles(files);

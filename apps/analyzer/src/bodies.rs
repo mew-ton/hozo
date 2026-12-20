@@ -195,7 +195,7 @@ pub(crate) fn firsts(decls: &[(usize, &str, Decl)]) -> HashMap<String, Decl> {
 }
 
 /// 名前の指す宣言の、名前空間。
-fn spaces(decls: &[(usize, &str, Decl)]) -> HashMap<String, String> {
+pub(crate) fn spaces(decls: &[(usize, &str, Decl)]) -> HashMap<String, String> {
     let mut spaces = HashMap::new();
     for (_, namespace, decl) in decls {
         let name = name_of(decl).clone();
