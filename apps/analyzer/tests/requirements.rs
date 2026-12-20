@@ -16434,10 +16434,11 @@ impl Requirements for Analyzer {
             found.remove(0)
         };
         t.case(
-            "本体も `calls` も持たない op: 節の state（read の名前は、その read の state。state を持たない read と、指す先のない名前は、入らない）、運ばれた reads の state、運ばれた呼び出しの相手の読む state。同じ名前は、最初の一つ",
+            "本体も `calls` も持たない op: 節の state（read の名前は、その read の state。state を持たない read、代わりの state を持つ read、指す先のない名前は、入らない）、運ばれた reads の state、運ばれた呼び出しの相手の読む state。同じ名前は、最初の一つ",
             || {
                 assert_eq!(reads("", "a.leaf"), [] as [&str; 0]);
                 assert_eq!(reads("", "a.leafReads"), ["a.s2", "a.s1"]);
+                assert_eq!(reads("  read fn lost(id: string): M? reads nope;\n  fn viaLost(): void reads lost, s1;", "a.viaLost"), ["a.s1"]);
                 assert_eq!(reads("  @readsDeco(s2) fn deco(): void reads s3;", "a.deco"), ["a.s3", "a.s5", "a.s2"]);
                 assert_eq!(reads("  @carry @readsDeco(s1) fn c(): void;", "a.c"), ["a.s5", "a.s1", "a.s2"]);
             },
@@ -16479,6 +16480,10 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     reads("  fn more(m: M): void {\n    match (s2 by nullable) { Some => throw Gone(s4); None => { needs(s6); throw Gone(s5); }; };\n    disjoint { needs(s3); leaf(); }\n    try {\n      needs(s1);\n    } catch (e by Fail) {\n      Soft => needs(s1);\n      Hard => { val q; q = s3; };\n    }\n  }", "a.more"),
                     ["a.s2", "a.s4", "a.s6", "a.s5", "a.s3", "a.s1"]
+                );
+                assert_eq!(
+                    reads("  fn inner(m: M): void {\n    match (m by K) { A => needs(s2); B => leaf(); };\n    val q;\n    q = s3;\n    try {\n      needs(s1);\n    } catch (e by Fail) {\n      Soft => needs(s4);\n      Hard => needs(s5);\n    }\n  }", "a.inner"),
+                    ["a.s2", "a.s3", "a.s1", "a.s4", "a.s5"]
                 );
                 assert_eq!(
                     reads("  fn last(ms: M[]): M[] {\n    val all;\n    for (val each of ms) { all collect s2; }\n    return s1;\n  }", "a.last"),
