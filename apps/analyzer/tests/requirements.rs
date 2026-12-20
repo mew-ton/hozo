@@ -675,7 +675,7 @@ fn said_expr(expr: &Expr) -> String {
     }
 }
 
-/// 文の、短い書き方。位置は、入らない。型を計算して決める項目は、まだ持たない値であることを、確かめる。
+/// 文の、短い書き方。位置は、入らない。型を計算して決める項目が、代わりか、空であることを、確かめる。
 fn said(statements: &[Statement]) -> Vec<String> {
     let each = |statement: &Statement| match statement {
         Statement::Val(found) => {
@@ -14125,7 +14125,7 @@ impl Requirements for Analyzer {
             "`collected` は、式を持たず、その名前の見えている所に、その `val` を指す名前を左に書いた、集める文があるか",
             || {
                 let got = wired(
-                    "val out, kept, later, shadow, inner, viaArm, viaElse, viaTry, viaCatch, viaCatchArm, hidden, viaDisjoint, viaSingle, viaValue, viaAssign, viaCollect, viaReturn, viaVal;\nval full = m;\nval later;\nfor (val x of xs) {\n  out collect x;\n  later collect x;\n  val shadow;\n  shadow collect x;\n  full collect x;\n  viaCollect collect match (m by C) { A => { viaValue collect x; return x; }; else => x; };\n}\nfor (val inner of xs) { inner collect inner; }\nmatch (m by C) { A => { viaArm collect m; }; else => { viaElse collect m; }; };\ntry { viaTry collect m; } catch (e) { viaCatch collect m; }\ntry { add(m); } catch (hidden) { hidden collect m; }\ntry { add(m); } catch (e by X) { Mine => { viaCatchArm collect m; }; else => none; }\ndisjoint { viaSingle collect m; { viaDisjoint collect m; } }\nkept = match (m by C) { A => { viaAssign collect m; return m; }; else => m; };\nval held = match (m by C) { A => { viaVal collect m; return m; }; else => m; };\nreturn match (m by C) { A => { viaReturn collect m; return m; }; else => m; };",
+                    "val out, kept, later, shadow, inner, viaArm, viaElse, viaTry, viaCatch, viaCatchArm, hidden, viaDisjoint, viaSingle, viaValue, viaAssign, viaCollect, viaReturn, viaVal;\nval full = m;\nval nested = match (m by C) { A => { val acc; return match (m by C) { A => { acc collect m; return m; }; else => m; }; }; else => m; };\nval later;\nfor (val x of xs) {\n  out collect x;\n  later collect x;\n  val shadow;\n  shadow collect x;\n  full collect x;\n  viaCollect collect match (m by C) { A => { viaValue collect x; return x; }; else => x; };\n}\nfor (val inner of xs) { inner collect inner; }\nmatch (m by C) { A => { viaArm collect m; }; else => { viaElse collect m; }; };\ntry { viaTry collect m; } catch (e) { viaCatch collect m; }\ntry { add(m); } catch (hidden) { hidden collect m; }\ntry { add(m); } catch (e by X) { Mine => { viaCatchArm collect m; }; else => none; }\ndisjoint { viaSingle collect m; { viaDisjoint collect m; } }\nkept = match (m by C) { A => { viaAssign collect m; return m; }; else => m; };\nval held = match (m by C) { A => { viaVal collect m; return m; }; else => m; };\nreturn match (m by C) { A => { viaReturn collect m; return m; }; else => m; };",
                 );
                 let collected = |name: &str| -> Vec<bool> {
                     let head = format!("val {name}");
@@ -14146,6 +14146,9 @@ impl Requirements for Analyzer {
                     assert_eq!(collected(name), [false], "{name}");
                 }
                 // 同じ名前を宣言し直した後ろの集める文は、後ろの val を指す
+                // 値の `match` のアームのブロックの、最後の `return` の式の中の集める文
+                let nested = got.iter().find(|line| line.starts_with("val nested "));
+                assert!(nested.is_some_and(|line| line.contains("{ val acc collected }")));
                 assert_eq!(collected("later"), [false, true]);
                 assert_eq!(collected("shadow"), [false]);
                 let looped = got.iter().find(|line| line.starts_with("for x "));
@@ -14271,7 +14274,7 @@ impl Requirements for Analyzer {
         t.case(
             "見えている名前: 引数は、本体のすべて。`val` は、次の文から、ブロックの終わりまで。`for` の変数は、その `for` のブロック。`catch` の名前は、その波括弧の中。同じ名前は、最も後ろに書いたもの",
             || {
-                let content = "namespace a {\n  model M { id: string; }\n  classify C of M { A; B; }\n  state p: single<M>;\n  state s: single<M>;\n  state cur: single<M>;\n  state t: single<M>;\n  state e: single<M>;\n  fn g(m: M): void;\n  fn o(p: M, xs: M[]): void {\n    val viaParam = p;\n    val before = s;\n    val s = s;\n    val after = s;\n    for (val cur of xs) { val t = cur; val seen = t; }\n    val outside = cur;\n    val gone = t;\n    match (p by C) { A => { val t = 1; val inArm = t; }; else => none; };\n    disjoint { g(p); { val t = 3; val inBlock = t; } }\n    val still = t;\n    try { val inTry = e; } catch (e) { val held = e.id; val alone = e; val e = 1; val late = e.id; }\n    val freed = e;\n  }\n}\n";
+                let content = "namespace a {\n  model M { id: string; }\n  classify C of M { A; B; }\n  state p: single<M>;\n  state s: single<M>;\n  state cur: single<M>;\n  state t: single<M>;\n  state e: single<M>;\n  fn g(m: M): void;\n  fn o(p: M, xs: M[]): void {\n    val viaParam = p;\n    val before = s;\n    val s = s;\n    val after = s;\n    for (val cur of xs) { val t = cur; val seen = t; }\n    for (val cur of cur) { g(cur); }\n    val outside = cur;\n    val gone = t;\n    match (p by C) { A => { val t = 1; val inArm = t; }; else => none; };\n    disjoint { g(p); { val t = 3; val inBlock = t; } }\n    val still = t;\n    try { val inTry = e; } catch (e) { val held = e.id; val alone = e; val e = 1; val late = e.id; }\n    val freed = e;\n  }\n}\n";
                 assert_eq!(
                     said(&body_of(&ir(content), "a.o")),
                     [
@@ -14280,6 +14283,7 @@ impl Requirements for Analyzer {
                         "val s = state a.s []",
                         "val after = name s",
                         "for cur of name xs { val t = name cur; val seen = name t }",
+                        "for cur of state a.cur [] { op a.g(m: name cur) }",
                         "val outside = state a.cur []",
                         "val gone = state a.t []",
                         "match name p by a.C { A => block { val t = 1; val inArm = name t } | else B => none body }",
@@ -14443,6 +14447,8 @@ impl Requirements for Analyzer {
                 assert!(!never("match (m by C) { A => throw F; B => g(m, 1); else => fail(); };"));
                 assert!(!never("match (m by C) { A => throw F; else => { fail(); add(m); }; };"));
                 assert!(!never(""));
+                // アームが一つも木に入らなかった match
+                assert!(!never("match (m by C) { A none; };"));
             },
         );
         t.case(
