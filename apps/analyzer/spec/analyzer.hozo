@@ -1670,8 +1670,8 @@ namespace hozo.analyzer {
      * | 位置 | 受ける側の型 |
      * |---|---|
      * | `ValStmt.expr` | その `val` に書いた型。書かなければ、持たない |
-     * | `AssignStmt.expr` | 左の名前の型（`Requirement.ANALYZER_REQ66` の、名前の型の表） |
-     * | `CollectStmt.expr` | 左の名前の型が、`ArrayType` なら、その中の型。ほかは、持たない |
+     * | `AssignStmt.expr` | 左の名前の型（`Requirement.ANALYZER_REQ66` の、名前の型の表）。左の名前が、型を書かない `val` なら、持たない |
+     * | `CollectStmt.expr` | 左の名前の型が、`ArrayType` なら、その中の型。ほかは、持たない。左の名前が、型を書かない `val` なら、持たない |
      * | `ReturnStmt.expr` | 本体を書いた宣言が、op なら、その `returns`。例外なら、その `shape` を指す `RefType`。`decorator fn` なら、持たない |
      * | `CallArg.value` | 引数の表の引数のうち、名前が `param` のものの型 |
      * | `RecordField.value` | そのレコードの model の `fields` の、`name` が同じものの `type` |
@@ -2062,11 +2062,68 @@ namespace hozo.analyzer {
      *   `Call`。
      * - 見るのは、仕様のファイルと、語彙のファイルの、本体。診断の並びは、本体を持つ宣言の、op `trees` と同じ順で、一つの
      *   本体の中は、書いた順。
-     * - `ValStmt`、`AssignStmt`、`CollectStmt`、`CoalesceAtom`、値の `match` のアームの本体の位置の診断（`TYPE_REQ16`、
-     *   `TYPE_REQ8`）と、型の決まらない値の診断（`TYPE_REQ7`）、足りない引数と項目の診断（`BIND_REQ4`）は、未決: #736。
+     * - `val`、値を入れる文、集める文、`for` の `of`、`??` の位置の診断は、`Requirement.ANALYZER_REQ75`。
+     * - 値の `match` のアームの本体の位置の診断（`TYPE_REQ8`）と、足りない引数と項目の診断（`BIND_REQ4`）は、未決: #736。
      * - デコレータの適用の引数の診断は、未決: #737。
      */
     ANALYZER_REQ74;
+
+    /**
+     * 配線の本体（`Requirement.ANALYZER_REQ64`）の、`val`、値を入れる文、集める文、`for` の `of`、`??` の、型の誤りを、診断に
+     * する: 重さは error。言葉（受ける側の型、当てはまる）は、`Requirement.ANALYZER_REQ67` のもの。値の表と、中を確かめる
+     * 決まりは、`Requirement.ANALYZER_REQ74` のもの。診断の位置は、どれも、その値か式。
+     *
+     * 入れる位置（`ValStmt.expr`、`AssignStmt.expr`、`CollectStmt.expr`）の表。`N` は、左の名前（`ValStmt.expr` は、その
+     * `val`）。上の行が、先:
+     *
+     * | 条件 | 診断 |
+     * |---|---|
+     * | `N` が、型を書かない `val` | 型を書かない `val` の表 |
+     * | `CollectStmt.expr` で、`N` の型が、`ArrayType` でない | コードは `TYPE_REQ16` |
+     * | 受ける側の型を持ち、式が、`MatchExpr` でない | `Requirement.ANALYZER_REQ74` の、値の表。外れたときのコードは、`TYPE_REQ16` |
+     * | ほか | なし |
+     *
+     * 型を書かない `val` の表。上の行が、先:
+     *
+     * | 式 | 診断 |
+     * |---|---|
+     * | `NoneAtom` | コードは `TYPE_REQ23` |
+     * | `RecordAtom` | コードは `TYPE_REQ7` |
+     * | 型の決まらない並び | コードは `TYPE_REQ7` |
+     * | `MatchExpr` で、数えるアームの本体（`Requirement.ANALYZER_REQ68` の、数え方）が、レコードの本体と、`none` の本体だけで、レコードの本体が、一つ以上 | コードは `TYPE_REQ7` |
+     * | 比べる型を持ち、その `val` の、書いた順に、最初の、比べる型を持つ、入れる位置の、比べる型と、等しくない | コードは `TYPE_REQ16` |
+     * | ほか | なし |
+     *
+     * - 型の決まらない並びは、`type` が、代わり `$missing:type`（`language.IRSpec.Missing`）の `ListAtom` で、どの要素も、
+     *   型を持つか、`NoneAtom`、`RecordAtom`、型の決まらない並びの、どれか。
+     * - 比べる型は、`ValStmt.expr` と `AssignStmt.expr` では、式の型（`Requirement.ANALYZER_REQ66` の、式の型の表）。
+     *   `CollectStmt.expr` では、`Requirement.ANALYZER_REQ66` の、入れる式の表の型。
+     *
+     * `for` の `of`（`ForStmt.of`）の表。上の行が、先:
+     *
+     * | 値 | 診断 |
+     * |---|---|
+     * | 型の決まらない並び | コードは `TYPE_REQ7` |
+     * | 型を持ち、その型が、`ArrayType` でない | コードは `TYPE_REQ16` |
+     * | ほか | なし |
+     *
+     * `??`（`CoalesceAtom`）の表。`T` は、`Requirement.ANALYZER_REQ66` の、`??` の表の `T`。上の行が、先:
+     *
+     * | 条件 | 診断 |
+     * |---|---|
+     * | `value` が、型を持ち、`T` を持たない | コードは `TYPE_REQ22`、位置は、`value` |
+     * | `value` が、`T` を持つ | `fallback` を、`T` を中に持つ `OptionalType` を受ける側の型として、`Requirement.ANALYZER_REQ74` の、値の表。外れたときのコードは、`TYPE_REQ22` |
+     * | ほか | なし |
+     *
+     * ほかの決まり:
+     *
+     * - 代わり（`language.IRSpec.Missing`）を含む型の値と式は、型も、比べる型も、持たないものとして扱う。`N` の型が、代わりを
+     *   含めば、その位置は、診断にしない。
+     * - 中の位置の、外れたときのコードと、診断の並びは、`Requirement.ANALYZER_REQ74` と同じ決まりで、その診断と合わせて、
+     *   書いた順。`??` の診断は、その値を書いた位置の診断の前。
+     * - 受ける側の型を持つ位置の、`MatchExpr` の診断（`TYPE_REQ8`）は、未決: #736。
+     */
+    ANALYZER_REQ75;
   }
 
   // ---- 外に見せる値 ----
@@ -2194,6 +2251,14 @@ namespace hozo.analyzer {
     TYPE_REQ19;
     /** `Requirement.ANALYZER_REQ74` */
     MATCH_REQ4;
+    /** `Requirement.ANALYZER_REQ75` */
+    TYPE_REQ7;
+    /** `Requirement.ANALYZER_REQ75` */
+    TYPE_REQ16;
+    /** `Requirement.ANALYZER_REQ75` */
+    TYPE_REQ22;
+    /** `Requirement.ANALYZER_REQ75` */
+    TYPE_REQ23;
   }
 
   /**
@@ -2763,14 +2828,15 @@ namespace hozo.analyzer {
     return found;
   }
 
-  /** 配線の本体の、呼び出しの引数と、`return` の式のうち、受ける側の型に当てはまらないものと、多すぎる引数を探す */
-  @prd.satisfies(Requirement.ANALYZER_REQ74)
+  /** 配線の本体の、値と式の、型の誤りを探す */
+  @prd.satisfies(Requirement.ANALYZER_REQ74, Requirement.ANALYZER_REQ75)
   fn validPlacedValues(names: Names): list<ParseError on
-    Rule.TYPE_REQ1 | Rule.TYPE_REQ3 | Rule.TYPE_REQ4 | Rule.TYPE_REQ5 | Rule.TYPE_REQ6 | Rule.TYPE_REQ19 | Rule.MATCH_REQ4>
+    Rule.TYPE_REQ1 | Rule.TYPE_REQ3 | Rule.TYPE_REQ4 | Rule.TYPE_REQ5 | Rule.TYPE_REQ6 | Rule.TYPE_REQ19 | Rule.MATCH_REQ4
+    | Rule.TYPE_REQ7 | Rule.TYPE_REQ16 | Rule.TYPE_REQ22 | Rule.TYPE_REQ23>
     calls subset;
 
   /** 配線の本体の誤りの診断 */
-  @prd.satisfies(Requirement.ANALYZER_REQ74)
+  @prd.satisfies(Requirement.ANALYZER_REQ74, Requirement.ANALYZER_REQ75)
   fn wiringDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val placed = validPlacedValues(names);
     val diagnostics: hozo.common.Diagnostic[];
@@ -2866,7 +2932,8 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ54,
     Requirement.ANALYZER_REQ57,
     Requirement.ANALYZER_REQ65,
-    Requirement.ANALYZER_REQ74
+    Requirement.ANALYZER_REQ74,
+    Requirement.ANALYZER_REQ75
   )
   export fn parse(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): hozo.common.Diagnostic[] {
     val spec = readFiles(files);
@@ -2910,7 +2977,8 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ71,
     Requirement.ANALYZER_REQ72,
     Requirement.ANALYZER_REQ73,
-    Requirement.ANALYZER_REQ74
+    Requirement.ANALYZER_REQ74,
+    Requirement.ANALYZER_REQ75
   )
   export fn analyze(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): Analysis {
     val spec = readFiles(files);
