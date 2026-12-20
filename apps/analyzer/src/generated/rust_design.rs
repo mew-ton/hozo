@@ -602,7 +602,7 @@ pub trait Requirements {
     ///   なるなら、診断にしない: 見つからない名前と、型の式の位置が受け付けない種類の宣言を指す名前は、`RES_*` の診断が持つ。
     ///   scalar と、アームを持つ union を指す名前は、代わりに写らないので、診断にする。
     /// - 見るのは、仕様のファイルと、語彙のファイルの exception。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
-    ///   `Requirement.ANALYZER_REQ39` の診断の後ろ。
+    ///   `Requirement.ANALYZER_REQ78` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validExceptionShapes、hozo.analyzer.exceptionDiagnostics、hozo.analyzer.parse
     fn analyzer_req42(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req43 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ43: classify の宣言は、IR の `language.ir.Classify` 一つになる。
@@ -1989,15 +1989,14 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
     fn analyzer_req76(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req77 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ77: 次の表の位置に書いた型の式のうち、当たるものは、診断にする: 重さは error、コードは `TYPE_REQ20`、位置は、その型の式の、
-    /// 最初の字句。
+    /// 最初の字句。`U` は、`unknown` の `CoreType` と、それを中に持つ `OptionalType`。
     ///
     /// | 位置 | 当たる型の式 |
     /// |---|---|
     /// | `ambient` でない scalar の `extends` の先 | 名前だけの `unknown` |
-    /// | 型の式を一つ書いた `classify` の対象 | 写した型が、`unknown` の `CoreType` か、それを中に持つ `OptionalType` |
-    /// | union のアームの型（その場で書いた model は、除く） | 上の行と同じ |
+    /// | 型の式を一つ書いた `classify` の対象 | 型の式の位置（`Requirement.ANALYZER_REQ25`）として、`Requirement.ANALYZER_REQ28` の表で写した型が、`U` |
+    /// | union のアームの型（その場で書いた model は、除く） | `Requirement.ANALYZER_REQ28` の表で写した型が、`U` |
     ///
-    /// - 写した型は、`Requirement.ANALYZER_REQ28` の表で写したもの。
     /// - 見るのは、仕様のファイルと、語彙のファイルの宣言。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
     ///   `Requirement.ANALYZER_REQ39` の診断の後ろ。一つの宣言の中は、位置の順。
     /// 指している設計: hozo.analyzer.validKnownTypes、hozo.analyzer.positionDiagnostics、hozo.analyzer.parse
@@ -2014,12 +2013,15 @@ pub trait Requirements {
     /// ambient の型を含む型は、`ambient` の scalar を指す `RefType` と、それを、中の型か `of` に持つ、`OptionalType`、`ArrayType`、
     /// `CaseType`（何重でも）。
     ///
-    /// - 写した型は、`Requirement.ANALYZER_REQ28` の表で写したもの。
+    /// - 写した型は、どの位置も、型の式の位置（`Requirement.ANALYZER_REQ25`）として、`Requirement.ANALYZER_REQ28` の表で
+    ///   写したもの。op と state を指す、`classify` の対象は、代わりに写るので、当たらない。
+    /// - 同じ名前の宣言が、いくつもあるときの、`RefType` の指す宣言は、種類を問わず、先頭に書いたもの。
     /// - 見るのは、仕様のファイルと、語彙のファイルの宣言。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
     ///   `Requirement.ANALYZER_REQ77` の診断の後ろ。一つの宣言の中は、位置の順。
     /// 指している設計: hozo.analyzer.validInspectableTypes、hozo.analyzer.positionDiagnostics、hozo.analyzer.parse
     fn analyzer_req78(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req79 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ79: 配線の本体の値のうち、要素を辿れないものは、診断にする: 重さは error、コードは `RES_REQ3`、位置は、辿れない、最初の要素。
+    /// analyzer_req79 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ79: 配線の本体の値のうち、要素を辿れないものは、最初の辿れない要素を、診断にする: 重さは error、コードは `RES_REQ3`、位置は、
+    /// その要素一つ（前後の `.` は、入らない）。
     ///
     /// 見る値と、辿る要素（値の IR は、`Requirement.ANALYZER_REQ64` の、名前の表）:
     ///
@@ -2029,12 +2031,14 @@ pub trait Requirements {
     /// | `StateAtom`、`AmbientAtom` | `path` が空の、その値の型 | `path` のすべて |
     /// | `CaughtAtom` | `path` が、最初の要素だけの、その値の型 | `path` の、二つ目から後ろ |
     ///
-    /// - 要素 `f` を辿れないのは、`f` の前までの値の型 `X` を持ち、`X` が、代わり（`language.IRSpec.Missing`）を含まず、`f` までの
-    ///   値の型を持たないとき。値の型は、`Requirement.ANALYZER_REQ66` の、値の型の表と、アームの中の型の決まりのもの。
-    /// - 診断は、値一つにつき、一つ。根の型を持たない値は、診断にしない。
-    /// - 見るのは、仕様のファイルと、語彙のファイルの、本体。この要求の診断と、`Requirement.ANALYZER_REQ74`、
-    ///   `Requirement.ANALYZER_REQ75`、`Requirement.ANALYZER_REQ76` の診断は、一つの本体の中で、合わせて、書いた順。
-    ///   辿れない要素の診断は、その値を書いた位置の診断の前。
+    /// 要素 `f` を辿れないのは、`f` の前までの値の型 `X` を持ち、`X` が、代わり（`language.IRSpec.Missing`）を含まず、`f` までの
+    /// 値の型を持たないとき。値の型は、`Requirement.ANALYZER_REQ66` の、値の型の表と、アームの中の型の決まりのもの。
+    ///
+    /// - 見るのは、仕様のファイルと、語彙のファイルの、本体。
+    /// - この要求の診断と、`Requirement.ANALYZER_REQ74`、`Requirement.ANALYZER_REQ75`、`Requirement.ANALYZER_REQ76` の診断は、
+    ///   一つの本体の中で、合わせて、書いた順。
+    /// - 辿れない要素の診断は、その値を中に持つ値と式の、それらの要求の診断の前。`match` の対象の中の、辿れない要素の
+    ///   診断は、その `match` の式の診断（`Requirement.ANALYZER_REQ76`）の前。
     /// - 宣言の部分の先を辿る名前の値（`M.id`、`U.Arm.x`）、呼び出しの名前、宣言の木に書いた名前（型の式の `S.x`、`T on C.K`
     ///   の、classify にないケース）の診断は、未決: #734。
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
