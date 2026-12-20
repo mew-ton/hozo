@@ -3,9 +3,9 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::ambient::hozo::analyzer::{
-    AnyType, ArmType, CaseTyping, ClassifyDecl, ClassifySubject, Clause, DecoratorDecl,
-    DecoratorParam, EffectTarget, KindRef, Member, Modifiers, Param, ParamType, Tree, TypeExpr,
-    TypeOrKeyword, TypePrefix,
+    AnyType, Arm, ArmBody, ArmType, Block, CaseTyping, ClassifyDecl, ClassifySubject, Clause,
+    DecoratorDecl, DecoratorParam, EffectTarget, Expr, Handler, KindRef, MatchArms, Member,
+    Modifiers, Param, ParamType, Stmt, StmtForm, Tree, TypeExpr, TypeOrKeyword, TypePrefix,
 };
 use crate::generated::Token;
 use crate::headed::{Entry, Sort};
@@ -102,7 +102,7 @@ pub(crate) fn bare(expr: &TypeExpr) -> bool {
     matches!(expr.prefix, TypePrefix::Named(_)) && expr.suffixes.is_empty() && expr.cases.is_empty()
 }
 
-/// 宣言の木に現れる宣言参照名と位置（書いた順。配線本体内は含まない）。
+/// 宣言の木に現れる宣言参照名と位置（書いた順。配線本体内は `val` の型の式だけ）。
 pub(crate) fn uses(tree: &Tree) -> Vec<Use> {
     let mut found = Found(Vec::new());
     match tree {
@@ -155,6 +155,7 @@ pub(crate) fn uses(tree: &Tree) -> Vec<Use> {
                 returned(type_.returns.as_ref(), Place::Type, &mut found);
                 clauses(&type_.clauses, &[], &mut found);
             }
+            body(op.body.as_ref(), &mut found);
         }
         Tree::Read(read) => {
             modifiers(&read.modifiers, &mut found);
@@ -185,6 +186,7 @@ pub(crate) fn uses(tree: &Tree) -> Vec<Use> {
             if let Some(shape) = &exception.shape {
                 typed(shape, Place::Type, &mut found);
             }
+            body(exception.body.as_ref(), &mut found);
         }
         Tree::Classify(classify) => {
             modifiers(&classify.modifiers, &mut found);
@@ -219,6 +221,7 @@ pub(crate) fn uses(tree: &Tree) -> Vec<Use> {
             decorator_params(all(), &mut found);
             let own: Vec<&str> = all().map(|param| param.name.text.as_str()).collect();
             clauses(&decorator.clauses, &own, &mut found);
+            body(decorator.body.as_ref(), &mut found);
         }
         Tree::Decorator(DecoratorDecl::For(decorator)) => {
             modifiers(&decorator.modifiers, &mut found);
@@ -234,6 +237,69 @@ pub(crate) fn uses(tree: &Tree) -> Vec<Use> {
         Tree::Bind(bind) => found.push(&bind.name, Place::State),
     }
     found.0
+}
+
+/// 配線の本体の `val` に書いた型の式（書いた順）。
+pub(crate) fn val_types(block: &Block) -> Vec<&TypeExpr> {
+    let mut found = Vec::new();
+    statements(&block.statements, &mut found);
+    found
+}
+
+fn arms<'a>(arms: &'a MatchArms, found: &mut Vec<&'a TypeExpr>) {
+    let bodies = arms.arms.iter().map(|arm| &arm.body);
+    for body in bodies.chain(arms.rest.iter().map(|arm| &arm.body)) {
+        if let ArmBody::Block(block) = body {
+            statements(&block.statements, found);
+        }
+    }
+}
+
+fn value<'a>(expr: &'a Expr, found: &mut Vec<&'a TypeExpr>) {
+    if let Expr::Match(matched) = expr {
+        arms(&matched.body, found);
+    }
+}
+
+fn statements<'a>(written: &'a [Stmt], found: &mut Vec<&'a TypeExpr>) {
+    for statement in written {
+        match &statement.form {
+            StmtForm::Val(decl) => {
+                found.extend(decl.names.iter().filter_map(|name| name.type_.as_ref()));
+                if let Some(expr) = &decl.value {
+                    value(expr, found);
+                }
+            }
+            StmtForm::Assign(assign) => value(&assign.value, found),
+            StmtForm::Collect(collect) => value(&collect.value, found),
+            StmtForm::Return(expr) => value(expr, found),
+            StmtForm::Call(_) => {}
+            StmtForm::Match(matched) => arms(&matched.body, found),
+            StmtForm::Disjoint(disjoint) => {
+                for arm in &disjoint.arms {
+                    match arm {
+                        Arm::Block(block) => statements(&block.statements, found),
+                        Arm::Single(single) => statements(std::slice::from_ref(single), found),
+                    }
+                }
+            }
+            StmtForm::For(looped) => statements(&looped.body.statements, found),
+            StmtForm::Try(tried) => {
+                statements(&tried.body.statements, found);
+                match &tried.handler {
+                    Handler::Block(block) => statements(&block.statements, found),
+                    Handler::Arms(handled) => arms(&handled.body, found),
+                }
+            }
+        }
+    }
+}
+
+/// 配線の本体の `val` の型の式内の名前。
+fn body(block: Option<&Block>, found: &mut Found) {
+    for expr in block.map(val_types).unwrap_or_default() {
+        typed(expr, Place::Type, found);
+    }
 }
 
 /// 修飾内の名前（説明コメント内のデコレータタグ名とデコレータ適用名）。

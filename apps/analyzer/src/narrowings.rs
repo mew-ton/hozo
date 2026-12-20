@@ -12,7 +12,7 @@ use crate::classifies;
 use crate::generated::{ParseError, Rule, ValidNarrowedTypesCalls};
 use crate::message::error;
 use crate::names::Names;
-use crate::resolve::Place;
+use crate::resolve::{val_types, Place};
 
 /// `on` の付いた型の式と、それを書いた位置。
 type Narrowed<'a> = (&'a TypeExpr, Place);
@@ -69,65 +69,9 @@ fn decorator_params<'a>(
     }
 }
 
-fn arms<'a>(arms: &'a tree::MatchArms, found: &mut Vec<Narrowed<'a>>) {
-    let bodies = arms.arms.iter().map(|arm| &arm.body);
-    for body in bodies.chain(arms.rest.iter().map(|arm| &arm.body)) {
-        if let tree::ArmBody::Block(block) = body {
-            statements(&block.statements, found);
-        }
-    }
-}
-
-fn value<'a>(expr: &'a tree::Expr, found: &mut Vec<Narrowed<'a>>) {
-    if let tree::Expr::Match(matched) = expr {
-        arms(&matched.body, found);
-    }
-}
-
-/// 文の並びの、`val` の型。
-fn statements<'a>(statements: &'a [tree::Stmt], found: &mut Vec<Narrowed<'a>>) {
-    for statement in statements {
-        match &statement.form {
-            tree::StmtForm::Val(decl) => {
-                for name in &decl.names {
-                    if let Some(expr) = &name.type_ {
-                        narrowed(expr, found);
-                    }
-                }
-                if let Some(expr) = &decl.value {
-                    value(expr, found);
-                }
-            }
-            tree::StmtForm::Assign(assign) => value(&assign.value, found),
-            tree::StmtForm::Collect(collect) => value(&collect.value, found),
-            tree::StmtForm::Return(expr) => value(expr, found),
-            tree::StmtForm::Call(_) => {}
-            tree::StmtForm::Match(matched) => arms(&matched.body, found),
-            tree::StmtForm::Disjoint(disjoint) => {
-                for arm in &disjoint.arms {
-                    match arm {
-                        tree::Arm::Block(block) => self::statements(&block.statements, found),
-                        tree::Arm::Single(single) => {
-                            self::statements(std::slice::from_ref(single), found);
-                        }
-                    }
-                }
-            }
-            tree::StmtForm::For(looped) => self::statements(&looped.body.statements, found),
-            tree::StmtForm::Try(tried) => {
-                self::statements(&tried.body.statements, found);
-                match &tried.handler {
-                    tree::Handler::Block(block) => self::statements(&block.statements, found),
-                    tree::Handler::Arms(handled) => arms(&handled.body, found),
-                }
-            }
-        }
-    }
-}
-
 fn body<'a>(block: Option<&'a tree::Block>, found: &mut Vec<Narrowed<'a>>) {
-    if let Some(block) = block {
-        statements(&block.statements, found);
+    for expr in block.map(val_types).unwrap_or_default() {
+        narrowed(expr, found);
     }
 }
 
