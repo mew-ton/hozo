@@ -11367,6 +11367,10 @@ impl Requirements for Analyzer {
             let content = "namespace a {\n  scalar E extends string;\n  scalar E extends int;\n  classify C of string { A: string as E; }\n  classify D of int { A: int as E; }\n}\n";
             assert_eq!(lines_of(content, NARROWED), vec![5]);
         });
+        t.case("先頭の宣言が、scalar でも、アームを持つ union でもない名前は、その行に当たらない", || {
+            let content = "namespace a {\n  model M { }\n  model E { }\n  scalar E extends string;\n  model U { }\n  union U { A: M; }\n  classify C of string { A: string as E; }\n  classify D of U { A: U as M; }\n}\n";
+            assert_eq!(lines_of(content, NARROWED), vec![7, 8]);
+        });
     }
 
     fn analyzer_req50(&self, t: &mut Suite) {
