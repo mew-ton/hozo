@@ -589,7 +589,7 @@ pub(crate) fn valid_override_shapes(names: &Names) -> Vec<ParseError> {
                     Some(TypeOrKeyword::Typed(expr)) => {
                         let new = models.body(at).typed(expr);
                         let old = &touched.base.type_;
-                        (!missing(old) && !missing(&new) && same(old, &new)).then(|| {
+                        (!missing(old) && same(old, &new)).then(|| {
                             format!("フィールド {name} への override は、何も変えない。元と等しい型の override には、デコレータが要る")
                         })
                     }
