@@ -12154,7 +12154,7 @@ impl Requirements for Analyzer {
         t.case(
             "遷移: 状態の分類を指せば、`of` は、分類の `name` で、`writes` は、その `states`。state を指せば、`of` も `writes` も、その state",
             || {
-                let got = ir("namespace a {\n  state carts: list<string>;\n  state orders: list<string>;\n  classify Checkout of carts, orders, Nope { Shopping; Ordered; }\n  effect fn a(): effects Checkout as Shopping -> Ordered;\n  effect fn b(): effects a.carts as Empty -> HasItems;\n}\nnamespace b {\n  effect fn c(): effects a.Checkout as any -> any;\n  effect fn d(): effects a.orders as any -> any;\n}\n");
+                let got = ir("namespace a {\n  state carts: list<string>;\n  state orders: list<string>;\n  classify Checkout of carts, orders, Nope { Shopping; Ordered; }\n  effect fn a(): effects Checkout as Shopping -> Ordered;\n  effect fn b(): effects a.carts as Empty -> HasItems;\n}\nnamespace b {\n  effect fn c(): effects a.Checkout as any -> any;\n  effect fn d(): effects a.orders as any -> any;\n  state title: single<string>;\n  effect fn e(): effects title as any -> any;\n}\n");
                 let found = effects(&got, "a");
                 assert_eq!(
                     (found[0].target.clone(), found[0].writes.clone()),
@@ -12183,6 +12183,13 @@ impl Requirements for Analyzer {
                     (
                         Some(transition("a.orders", CaseSet::Any(AnyCases {}), CaseSet::Any(AnyCases {}))),
                         Some(vec!["a.orders".to_string()]),
+                    )
+                );
+                assert_eq!(
+                    (far[2].target.clone(), far[2].writes.clone()),
+                    (
+                        Some(transition("b.title", CaseSet::Any(AnyCases {}), CaseSet::Any(AnyCases {}))),
+                        Some(vec!["b.title".to_string()]),
                     )
                 );
             },
@@ -12313,10 +12320,10 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`of` が、代わりの宛先と、組み込みの効果は、見ない",
+            "`of` が、代わりの宛先と、型が、代わりの state を指す宛先と、組み込みの効果は、見ない",
             || {
                 let got = parse_with(
-                    &[(PATH, "model M { }\nstate s: list<M>;\nclassify K of M { A; B; }\neffect fn a(): effects K as Nope -> Nope;\neffect fn b(): effects Gone as Nope -> Nope;\neffect fn c(m: M): effects s.post;\n")],
+                    &[(PATH, "model M { }\nstate s: list<M>;\nclassify K of M { A; B; }\neffect fn a(): effects K as Nope -> Nope;\neffect fn b(): effects Gone as Nope -> Nope;\neffect fn c(m: M): effects s.post;\nstate lost: Nope;\neffect fn d(): effects lost as Nope -> any;\n")],
                     &[],
                 );
                 assert!(got.iter().all(|d| d.code != TRANSITION));
