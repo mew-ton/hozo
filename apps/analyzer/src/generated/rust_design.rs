@@ -963,7 +963,7 @@ pub trait Requirements {
     /// - 代わりになった名前のうち、`calls` の名前と、宣言の先を辿る名前（`M.put`、`rows.patch`）の診断は、未決: #734。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req58(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req59 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ59: デコレータの宣言（`decorator fn`、`decorator … for`、名前付きデコレータ `decorator X = @Y(…)`）は、IR の
+    /// analyzer_req59 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ59: デコレータの宣言（`decorator fn`、`decorator … for`、名前付きデコレータ `decorator X = Y(…)`）は、IR の
     /// `language.ir.Decorator` 一つになる。同じ名前の宣言が、いくつあっても、宣言ごとに一つ。
     ///
     /// | 項目 | 中身 |
@@ -983,7 +983,7 @@ pub trait Requirements {
     /// | `effects` | `effects` の節に書いた名前ごとに、節の順、書いた順に、`Requirement.ANALYZER_REQ58` の効果の表の要素 |
     /// | `implicitCalls` | `implicit calls` の節に書いた名前ごとに、節の順、書いた順に、`Requirement.ANALYZER_REQ58` の呼び出し先の表の要素。中身の同じ要素は、最初の一つだけ |
     /// | `body` | 持たない（配線の IR は、未決: #736） |
-    /// | `alias` | 名前付きデコレータだけが、持つ。`target` は、`@` の後ろの名前が、デコレータを指せば、その `name`。ほかは、代わり `$missing:decorator`。`args` は、空（デコレータの適用の IR は、未決: #734） |
+    /// | `alias` | 名前付きデコレータだけが、持つ。`target` は、`=` の後ろの名前が、デコレータを指せば、その `name`。ほかは、代わり `$missing:decorator`。`args` は、空（デコレータの適用の IR は、未決: #734） |
     /// | `project` | 持たない |
     /// | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
     ///
