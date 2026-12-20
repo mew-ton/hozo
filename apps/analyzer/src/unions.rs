@@ -37,6 +37,48 @@ pub(crate) fn heads(names: &Names) -> Vec<(usize, &str, &Token)> {
 }
 
 const MISSING_MEMBER: &str = "$missing:member";
+const MISSING_EXCEPTION: &str = "$missing:exception";
+
+/// 名前を、例外の並びに開く（ANALYZER_REQ43 の `exceptions`）。
+pub(crate) struct Thrown<'a> {
+    names: &'a Names,
+    /// 名前だけの union の `name` から、メンバーの `target` と、例外を指すか。
+    members: HashMap<String, Vec<(String, bool)>>,
+}
+
+impl<'a> Thrown<'a> {
+    pub(crate) fn new(names: &'a Names) -> Thrown<'a> {
+        Thrown {
+            names,
+            members: member_targets(names),
+        }
+    }
+
+    pub(crate) fn of(&self, name: &Token, namespace: &str) -> Vec<String> {
+        let stand_in = || vec![MISSING_EXCEPTION.to_string()];
+        let Some(entry) = target(self.names, name, namespace, Place::Unjudged) else {
+            return stand_in();
+        };
+        let pointed = fqn(&entry.namespace, &entry.name.text);
+        match entry.sort {
+            Some(Sort::Exception) => vec![pointed],
+            Some(Sort::Names) => {
+                let Some(members) = self.members.get(&pointed) else {
+                    return stand_in();
+                };
+                let opened = members.iter().map(|(target, exception)| {
+                    if *exception {
+                        target.clone()
+                    } else {
+                        MISSING_EXCEPTION.to_string()
+                    }
+                });
+                opened.collect()
+            }
+            _ => stand_in(),
+        }
+    }
+}
 
 /// 名前だけの union の、メンバーの並び（ANALYZER_REQ55）。
 struct Sets<'a> {
@@ -102,7 +144,7 @@ impl<'a> Sets<'a> {
 }
 
 /// 名前だけの union の `name` から、メンバーの `target` と、例外を指すか。同じ名前の union は、先頭だけ。
-pub(crate) fn member_targets(names: &Names) -> HashMap<String, Vec<(String, bool)>> {
+fn member_targets(names: &Names) -> HashMap<String, Vec<(String, bool)>> {
     let sets = Sets::new(names);
     let mut found = HashMap::new();
     for (at, written) in sets.decls.iter().enumerate() {

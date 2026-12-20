@@ -20,10 +20,8 @@ use crate::headed::{Entry, Sort};
 use crate::message::error;
 use crate::names::Names;
 use crate::resolve::{bare, Lookup, Place};
-use crate::unions::{arm_types, member_targets};
+use crate::unions::{arm_types, Thrown};
 use hozo_runtime::Error;
-
-const MISSING_EXCEPTION: &str = "$missing:exception";
 
 fn classify_of(tree: &Tree) -> Option<&ClassifyDecl> {
     match tree {
@@ -68,8 +66,7 @@ fn first_named<'a, D>(
 struct Subjects<'a> {
     names: &'a Names,
     ops: HashMap<String, Written<'a, OpDecl>>,
-    /// 名前だけの union の `name` から、メンバーの `target` と、例外を指すか。
-    members: HashMap<String, Vec<(String, bool)>>,
+    thrown: Thrown<'a>,
     /// state の `name` から、その `type` へ。
     states: HashMap<String, Type>,
     /// union の `name` から、アームの型へ。名前だけの union は、空。
@@ -94,7 +91,7 @@ impl<'a> Subjects<'a> {
         Subjects {
             names,
             ops: first_named(written(names, op_of), |decl| &decl.name),
-            members: member_targets(names),
+            thrown: Thrown::new(names),
             states,
             arms: arm_types(names),
         }
@@ -196,27 +193,6 @@ impl<'a> Subjects<'a> {
             ClassifySubject::States(StatesSubject { states }),
             stand_in(),
         )
-    }
-
-    /// 名前が指す例外。名前だけの union は、IR のメンバーを、例外の並びに開く。
-    fn thrown(&self, name: &Token, namespace: &str) -> Option<Vec<String>> {
-        let entry = target(self.names, name, namespace, Place::Unjudged)?;
-        let pointed = fqn(&entry.namespace, &entry.name.text);
-        match entry.sort? {
-            Sort::Exception => Some(vec![pointed]),
-            Sort::Names => {
-                let members = self.members.get(&pointed)?;
-                let opened = members.iter().map(|(target, exception)| {
-                    if *exception {
-                        target.clone()
-                    } else {
-                        MISSING_EXCEPTION.to_string()
-                    }
-                });
-                Some(opened.collect())
-            }
-            _ => None,
-        }
     }
 
     fn narrowed(&self, subject: &Type, to: &Type) -> NarrowBy {
@@ -395,10 +371,7 @@ impl<'a> Subjects<'a> {
                             tree::CaseTyping::Value(_) => None,
                         })
                         .flatten()
-                        .flat_map(|name| {
-                            self.thrown(name, written.namespace)
-                                .unwrap_or_else(|| vec![MISSING_EXCEPTION.to_string()])
-                        })
+                        .flat_map(|name| self.thrown.of(name, written.namespace))
                         .collect()
                 });
                 let rest = excepted.then(|| {
