@@ -1223,9 +1223,9 @@ pub struct Doc {
     pub body: String,
     /// タグ `@param` の並び。name は解決済み（op の引数名）
     pub params: Vec<DocParam>,
-    /// タグ `@throws` の並び。exception は FQN。例外を指さない名前は、代わり `$missing:exception`（plugins/language/spec/ir-spec.hozo「Missing」）
+    /// タグ `@throws` の並び。exception は FQN。例外を指さない名前は、代わり `$missing:exception`（plugins/language/spec/ir-spec.hozo「代わり」）
     pub throws: Vec<DocThrows>,
-    /// タグ `@see` の FQN。宣言を指さない名前は、代わり `$missing:decl`（plugins/language/spec/ir-spec.hozo「Missing」）
+    /// タグ `@see` の FQN。宣言を指さない名前は、代わり `$missing:decl`（plugins/language/spec/ir-spec.hozo「代わり」）
     pub see: Vec<String>,
 }
 
