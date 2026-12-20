@@ -2178,7 +2178,7 @@ namespace hozo.analyzer {
      *
      * - 写した型は、`Requirement.ANALYZER_REQ28` の表で写したもの。
      * - 見るのは、仕様のファイルと、語彙のファイルの宣言。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
-     *   `Requirement.ANALYZER_REQ33` の診断の後ろ。一つの宣言の中は、位置の順。
+     *   `Requirement.ANALYZER_REQ39` の診断の後ろ。一つの宣言の中は、位置の順。
      */
     ANALYZER_REQ77;
 
@@ -2649,35 +2649,20 @@ namespace hozo.analyzer {
   @prd.satisfies(Requirement.ANALYZER_REQ33)
   fn validAddedFields(names: Names): list<ParseError on Rule.TYPE_REQ13>;
 
-  /** `unknown` を書けない位置の、`unknown` の型の式を探す */
-  @prd.satisfies(Requirement.ANALYZER_REQ77)
-  fn validKnownTypes(names: Names): list<ParseError on Rule.TYPE_REQ20>;
-
-  /** ambient の型を書けない位置の、ambient の型を含む型の式を探す */
-  @prd.satisfies(Requirement.ANALYZER_REQ78)
-  fn validInspectableTypes(names: Names): list<ParseError on Rule.TYPE_REQ24>;
-
-  /**
-   * 型の誤りの診断: scalar の元、model の継承、インデックスのキー、足したフィールド、書けない位置の `unknown`、書けない位置の
-   * ambient の型の順
-   */
+  /** 型の誤りの診断: scalar の元、model の継承、インデックスのキー、足したフィールドの順 */
   @prd.satisfies(
     Requirement.ANALYZER_REQ29,
     Requirement.ANALYZER_REQ31,
     Requirement.ANALYZER_REQ32,
-    Requirement.ANALYZER_REQ33,
-    Requirement.ANALYZER_REQ77,
-    Requirement.ANALYZER_REQ78
+    Requirement.ANALYZER_REQ33
   )
   fn typeDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val scalars = validScalarBases(names);
     val models = validModelBases(names);
     val keys = validIndexKeys(names);
     val added = validAddedFields(names);
-    val known = validKnownTypes(names);
-    val inspectable = validInspectableTypes(names);
     val diagnostics: hozo.common.Diagnostic[];
-    for (val part of [scalars, models, keys, added, known, inspectable]) {
+    for (val part of [scalars, models, keys, added]) {
       for (val error of part) {
         diagnostics collect diagnostic(error);
       }
@@ -2976,16 +2961,39 @@ namespace hozo.analyzer {
     return diagnostics;
   }
 
+  /** `unknown` を書けない位置の、`unknown` の型の式を探す */
+  @prd.satisfies(Requirement.ANALYZER_REQ77)
+  fn validKnownTypes(names: Names): list<ParseError on Rule.TYPE_REQ20>;
+
+  /** ambient の型を書けない位置の、ambient の型を含む型の式を探す */
+  @prd.satisfies(Requirement.ANALYZER_REQ78)
+  fn validInspectableTypes(names: Names): list<ParseError on Rule.TYPE_REQ24>;
+
+  /** 型を書けない位置の誤りの診断: `unknown`、ambient の型の順 */
+  @prd.satisfies(Requirement.ANALYZER_REQ77, Requirement.ANALYZER_REQ78)
+  fn positionDiagnostics(names: Names): hozo.common.Diagnostic[] {
+    val known = validKnownTypes(names);
+    val inspectable = validInspectableTypes(names);
+    val diagnostics: hozo.common.Diagnostic[];
+    for (val part of [known, inspectable]) {
+      for (val error of part) {
+        diagnostics collect diagnostic(error);
+      }
+    }
+    return diagnostics;
+  }
+
   /**
-   * 宣言と、配線の本体の誤りの診断: 宣言の誤り（配線 `declDiagnostics`）、exception と classify、read と効果の誤り（配線
-   * `kindDiagnostics`）、配線の本体の誤り（配線 `wiringDiagnostics`）の順
+   * 宣言と、配線の本体の誤りの診断: 宣言の誤り（配線 `declDiagnostics`）、型を書けない位置の誤り（配線 `positionDiagnostics`）、
+   * exception と classify、read と効果の誤り（配線 `kindDiagnostics`）、配線の本体の誤り（配線 `wiringDiagnostics`）の順
    */
   fn meaningDiagnostics(names: Names): hozo.common.Diagnostic[] {
     val declared = declDiagnostics(names);
+    val positioned = positionDiagnostics(names);
     val kinded = kindDiagnostics(names);
     val wired = wiringDiagnostics(names);
     val found: hozo.common.Diagnostic[];
-    for (val part of [declared, kinded, wired]) {
+    for (val part of [declared, positioned, kinded, wired]) {
       for (val mistake of part) {
         found collect mistake;
       }
