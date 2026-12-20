@@ -465,7 +465,7 @@ impl Body<'_> {
             return name.text.clone();
         }
         match self.pointed(name) {
-            Some((Sort::Classify | Sort::States, classify)) => classify,
+            Some((Sort::Classify | Sort::Raised | Sort::States, classify)) => classify,
             _ => MISSING_CLASSIFY.to_string(),
         }
     }

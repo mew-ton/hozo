@@ -8,10 +8,10 @@ use std::rc::Rc;
 use hozo_common::generated::{Position, Range};
 
 use crate::ambient::hozo::analyzer::{
-    AmbientDecl, ArmType, BindDecl, ClassifyCase, ClassifyDecl, DecoratorDecl, EffectDecl,
-    ExceptionDecl, Field, Index, InlineModel, KindRef, Member, ModelDecl, Modifiers, OpDecl,
-    Override, Param, ReadDecl, ReadType, ScalarDecl, StateDecl, Tree, TypeExpr, TypeOrKeyword,
-    UnionDecl, UnionMember,
+    AmbientDecl, ArmType, BindDecl, ClassifyCase, ClassifyDecl, ClassifySubject, DecoratorDecl,
+    EffectDecl, ExceptionDecl, Field, Index, InlineModel, KindRef, Member, ModelDecl, Modifiers,
+    OpDecl, Override, Param, ReadDecl, ReadType, ScalarDecl, StateDecl, Tree, TypeExpr,
+    TypeOrKeyword, UnionDecl, UnionMember,
 };
 use hozo_runtime::Error;
 
@@ -81,8 +81,10 @@ pub(crate) enum Sort {
     Read,
     Effect,
     Exception,
-    /// 状態の分類でない classify。
+    /// 値か op を対象にした classify。
     Classify,
+    /// 例外の分類。
+    Raised,
     /// 状態の分類。
     States,
     Decorator,
@@ -105,7 +107,10 @@ fn sort(tree: &Tree) -> Option<Sort> {
         Tree::Read(_) => Sort::Read,
         Tree::Effect(_) => Sort::Effect,
         Tree::Exception(_) => Sort::Exception,
-        Tree::Classify(_) => Sort::Classify,
+        Tree::Classify(decl) => match decl.subject {
+            ClassifySubject::AnyException(_) => Sort::Raised,
+            _ => Sort::Classify,
+        },
         Tree::Decorator(_) => Sort::Decorator,
         Tree::Bind(_) => return None,
     })
