@@ -1584,9 +1584,11 @@ pub trait Requirements {
     /// | `AtomExpr` | その値を、要素として。`RecordAtom` は、数えない |
     /// | `CallExpr` | 返らない呼び出し（`returns` が `NeverType` の op）は、数えない。ほかは、呼び出しの型（`Requirement.ANALYZER_REQ66`）。型を持たなければ、そろわない |
     /// | `ThrowBody` | 数えない |
-    /// | `BlockBody` | `never` が真なら、数えない。`value` を持てば、その式を、上の行と同じに数える（`match` の式は、その式の型）。ほかは、そろわない |
+    /// | `BlockBody` | `never` が真なら、数えない。`value` を持てば、`AtomExpr` と `CallExpr` は、その行と同じに数え、`MatchExpr` は、その式の型（型を持たなければ、そろわない）。`value` を持たなければ、そろわない |
     ///
     /// - 本体の値の型は、そのアームの中の型（`Requirement.ANALYZER_REQ66` の、アームの中の型の表）で決める。
+    /// - 受ける側の型を持たない位置の `match` は、式の型を決めるとき、本体の値と式の型を、受ける側の型を持たない位置に
+    ///   書いたものとして決める。
     /// - 代わり（`language.IRSpec.Missing`）を含む型の値と式は、型を持たないものとして扱う。
     /// - 型の誤りの診断（`TYPE_REQ8`）は、未決: #736。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
