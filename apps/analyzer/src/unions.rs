@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use hozo_ir::generated::{Decl, Model, RefType, Type, Union, UnionArm, UnionMember, UnionVariant};
 
 use crate::ambient::hozo::analyzer::{ArmType, Tree, TypePrefix, UnionDecl};
+use crate::applied::applied;
 use crate::built::{
     firsts, fqn, literal, lowered, ordered, span, target, written, Written, MISSING_TYPE,
 };
@@ -160,7 +161,7 @@ impl<'a> Sets<'a> {
 }
 
 /// 名前だけの union の `name` から、メンバーの `target` と、例外を指すか。同じ名前の union は、先頭だけ。
-fn member_targets(names: &Names) -> HashMap<String, Vec<(String, bool)>> {
+pub(crate) fn member_targets(names: &Names) -> HashMap<String, Vec<(String, bool)>> {
     let sets = Sets::new(names);
     let mut found = HashMap::new();
     for (at, written) in sets.decls.iter().enumerate() {
@@ -182,12 +183,13 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
     let sets = Sets::new(names);
     for (at, written) in sets.decls.iter().enumerate() {
         let decl = written.decl;
+        let place = (written.file, written.namespace);
         let name = fqn(written.namespace, &decl.name.text);
         if !armed(decl) {
             let union = Union {
                 name,
                 description: described(names, written.namespace, &decl.modifiers),
-                decorators: Vec::new(),
+                decorators: applied(names, place, "union", &[], &decl.modifiers),
                 span: span(written.file, written.start, &decl.range.end),
                 project: None,
                 exported: decl.modifiers.exported.is_some(),
@@ -239,7 +241,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
         let union = Union {
             name,
             description: described(names, written.namespace, &decl.modifiers),
-            decorators: Vec::new(),
+            decorators: applied(names, place, "union", &[], &decl.modifiers),
             span: span(written.file, written.start, &decl.range.end),
             project: None,
             exported: decl.modifiers.exported.is_some(),

@@ -12,6 +12,7 @@ use hozo_ir::generated::{
 use crate::ambient::hozo::analyzer::{
     AmbientDecl, Param, ScalarDecl, StateDecl, Tree, TypeExpr, TypePrefix,
 };
+use crate::applied::{applied, Site};
 use crate::classifies;
 use crate::decorators;
 use crate::docs::{described, doc_of};
@@ -159,7 +160,19 @@ pub(crate) fn lowered(
 }
 
 /// 引数の IR（ANALYZER_REQ41）。
-pub(crate) fn op_param(names: &Names, file: &str, namespace: &str, param: &Param) -> OpParam {
+pub(crate) fn op_param(
+    names: &Names,
+    (file, namespace): (&str, &str),
+    own: &[String],
+    param: &Param,
+) -> OpParam {
+    let site = Site {
+        names,
+        file,
+        namespace,
+        kind: "param",
+        own,
+    };
     let start = match param.decorators.first() {
         Some(decorator) => &decorator.range.start,
         None => &param.name.range.start,
@@ -167,7 +180,7 @@ pub(crate) fn op_param(names: &Names, file: &str, namespace: &str, param: &Param
     OpParam {
         name: param.name.text.clone(),
         type_: lowered(names, &param.type_, namespace, Place::Type, MISSING_TYPE),
-        decorators: Vec::new(),
+        decorators: site.applied(None, &param.decorators),
         span: span(file, start, &param.range.end),
     }
 }
@@ -225,7 +238,7 @@ fn scalar(names: &Names, written: &Written<'_, ScalarDecl>) -> Scalar {
     Scalar {
         name: fqn(namespace, &decl.name.text),
         description: described(names, namespace, &decl.modifiers),
-        decorators: Vec::new(),
+        decorators: applied(names, (file, namespace), "scalar", &[], &decl.modifiers),
         span: span(file, start, &decl.range.end),
         project: None,
         exported: decl.modifiers.exported.is_some(),
@@ -263,7 +276,13 @@ pub(crate) fn state(names: &Names, written: &Written<'_, StateDecl>) -> State {
     State {
         name: fqn(written.namespace, &decl.name.text),
         description: described(names, written.namespace, &decl.modifiers),
-        decorators: Vec::new(),
+        decorators: applied(
+            names,
+            (written.file, written.namespace),
+            "state",
+            &[],
+            &decl.modifiers,
+        ),
         span: span(written.file, written.start, &decl.range.end),
         project: None,
         type_,

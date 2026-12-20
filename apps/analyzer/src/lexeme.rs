@@ -114,24 +114,25 @@ pub(crate) fn lexeme(text: &str) -> Lexeme {
     }
 }
 
+/// `duration` のリテラルの、ナノ秒の値（読めないか、範囲を超えれば、`None`）。
+fn nanos(text: &str) -> Option<i64> {
+    let digits = text.trim_end_matches(|c: char| c.is_ascii_alphabetic());
+    let unit = &text[digits.len()..];
+    let (_, nanos) = UNITS.iter().find(|(name, _)| *name == unit)?;
+    let total = digits.parse::<i128>().ok()?.checked_mul(*nanos)?;
+    i64::try_from(total).ok()
+}
+
+/// 範囲の中の `duration` のリテラルの、ナノ秒の値。
+pub(crate) fn duration_nanos(text: &str) -> i64 {
+    nanos(text).unwrap_or_default()
+}
+
 /// 型の範囲を超えるリテラルか（ANALYZER_REQ3: 整数と `duration` ナノ秒は i64 範囲）。
 pub(crate) fn out_of_range(text: &str) -> bool {
     match lexeme(text) {
         Lexeme::Int => text.parse::<i64>().is_err(),
-        Lexeme::Duration => {
-            let digits = text.trim_end_matches(|c: char| c.is_ascii_alphabetic());
-            let unit = &text[digits.len()..];
-            let nanos = UNITS
-                .iter()
-                .find(|(name, _)| *name == unit)
-                .map(|(_, n)| *n);
-            match (digits.parse::<i128>(), nanos) {
-                (Ok(count), Some(nanos)) => count
-                    .checked_mul(nanos)
-                    .is_none_or(|total| total > i128::from(i64::MAX)),
-                _ => true,
-            }
-        }
+        Lexeme::Duration => nanos(text).is_none(),
         _ => false,
     }
 }

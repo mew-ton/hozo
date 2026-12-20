@@ -11,7 +11,7 @@ use crate::resolve::Place;
 use crate::tags::{is_decorator_tag, lines, mistake, Line};
 use crate::unions::MISSING_EXCEPTION;
 
-const MISSING_DECL: &str = "$missing:decl";
+pub(crate) const MISSING_DECL: &str = "$missing:decl";
 
 /// 行の並びを改行でつなぎ、頭と終わりの空の行を除く。
 fn joined(lines: &[&str]) -> String {

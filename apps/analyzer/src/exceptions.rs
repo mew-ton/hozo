@@ -3,6 +3,7 @@
 use hozo_ir::generated::{Decl, Exception, Type};
 
 use crate::ambient::hozo::analyzer::{ExceptionDecl, Tree, TypeExpr, TypePrefix};
+use crate::applied::{applied, owned};
 use crate::built::{
     first_token, fqn, lowered, op_param, ordered, span, target, written, MISSING_MODEL,
     MISSING_PREFIX, MISSING_TYPE,
@@ -42,17 +43,19 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
                         Some(model) => fqn(&model.namespace, &model.name.text),
                         None => MISSING_MODEL.to_string(),
                     });
+            let place = (written.file, written.namespace);
+            let own = owned(&decl.params);
             let exception = Exception {
                 name: fqn(written.namespace, &decl.name.text),
                 description: described(names, written.namespace, &decl.modifiers),
-                decorators: Vec::new(),
+                decorators: applied(names, place, "exception", &own, &decl.modifiers),
                 span: span(written.file, written.start, &decl.range.end),
                 project: None,
                 exported: decl.modifiers.exported.is_some(),
                 params: decl
                     .params
                     .iter()
-                    .map(|each| op_param(names, written.file, written.namespace, each))
+                    .map(|each| op_param(names, place, &own, each))
                     .collect(),
                 shape,
                 body: None,

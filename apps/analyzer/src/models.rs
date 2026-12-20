@@ -8,6 +8,7 @@ use crate::ambient::hozo::analyzer::{
     ArmType, Field as FieldTree, Index, Member, ModelDecl, Override, Tree, TypeExpr, TypeOrKeyword,
     TypePrefix,
 };
+use crate::applied::applied;
 use crate::built::{
     core, first_token, firsts, fqn, lowered, missing, ordered, scalar_bases, span, target, written,
     Scalars, Written, MISSING_MODEL, MISSING_TYPE,
@@ -83,7 +84,13 @@ impl Body<'_> {
                     name: field.name.text.clone(),
                     description: described(self.names, self.namespace, &field.modifiers),
                     type_: self.typed(&field.type_),
-                    decorators: Vec::new(),
+                    decorators: applied(
+                        self.names,
+                        (self.file, self.namespace),
+                        "field",
+                        &[],
+                        &field.modifiers,
+                    ),
                     span: span(self.file, start, &field.range.end),
                 }
             })
@@ -301,6 +308,13 @@ impl<'a> Models<'a> {
                 written => {
                     let field = &mut found.fields[target];
                     field.span = span(self.decls[at].file, start, &overridden.range.end);
+                    field.decorators.extend(applied(
+                        self.names,
+                        (body.file, body.namespace),
+                        "field",
+                        &[],
+                        &overridden.modifiers,
+                    ));
                     if let Some(doc) = described(self.names, body.namespace, &overridden.modifiers)
                     {
                         field.description = Some(doc);
@@ -347,7 +361,7 @@ impl<'a> Models<'a> {
         Model {
             name: fqn(namespace, &decl.name.text),
             description: described(self.names, namespace, &decl.modifiers),
-            decorators: Vec::new(),
+            decorators: applied(self.names, (file, namespace), "model", &[], &decl.modifiers),
             span: span(file, start, &decl.range.end),
             project: None,
             exported: decl.modifiers.exported.is_some(),

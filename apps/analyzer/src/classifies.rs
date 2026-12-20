@@ -11,6 +11,7 @@ use hozo_ir::generated::{
 use crate::ambient::hozo::analyzer::{
     self as tree, ClassifyDecl, OpDecl, Tree, TypeExpr, TypeOrKeyword, TypePrefix, ValueTyping,
 };
+use crate::applied::applied;
 use crate::built::{
     first_token, fqn, lowered, missing, ordered, span, state, state_of, target, written, Written,
     MISSING_STATE, MISSING_TYPE,
@@ -349,6 +350,7 @@ impl<'a> Subjects<'a> {
                     .any(|typed| typed.typing.by == NarrowBy::None)
             })
             .map(|(case, _)| case.name.text.clone());
+        let place = (written.file, written.namespace);
         let cases = decl
             .cases
             .iter()
@@ -377,7 +379,7 @@ impl<'a> Subjects<'a> {
                 ClassifyCase {
                     name: case.name.text.clone(),
                     description: described(self.names, written.namespace, &case.modifiers),
-                    decorators: Vec::new(),
+                    decorators: applied(self.names, place, "case", &[], &case.modifiers),
                     as_: typings.into_iter().map(|typed| typed.typing).collect(),
                     exceptions,
                     rest,
@@ -388,7 +390,7 @@ impl<'a> Subjects<'a> {
         Classify {
             name: fqn(written.namespace, &decl.name.text),
             description: described(self.names, written.namespace, &decl.modifiers),
-            decorators: Vec::new(),
+            decorators: applied(self.names, place, "classify", &[], &decl.modifiers),
             span: span(written.file, written.start, &decl.range.end),
             project: None,
             exported: decl.modifiers.exported.is_some(),

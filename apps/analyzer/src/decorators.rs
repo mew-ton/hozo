@@ -9,6 +9,7 @@ use hozo_ir::generated::{
 use crate::ambient::hozo::analyzer::{
     self as tree, BindDecl, Clause, DecoratorDecl, DecoratorParam, KindRef, Tree, TypeOrKeyword,
 };
+use crate::applied::{applied, Site as Applying};
 use crate::built::{fqn, lowered, span, target, written, Written, MISSING_STATE, MISSING_TYPE};
 use crate::docs::described;
 use crate::effects::operated;
@@ -20,7 +21,7 @@ use crate::ops::{once, relations, Clauses};
 use crate::resolve::{bare, Place};
 use crate::unions::{Opened, MISSING_EFFECT};
 
-const MISSING_DECORATOR: &str = "$missing:decorator";
+pub(crate) const MISSING_DECORATOR: &str = "$missing:decorator";
 
 fn decorator_of(tree: &Tree) -> Option<&DecoratorDecl> {
     match tree {
@@ -275,10 +276,11 @@ fn decorator(
         DecoratorDecl::For(decl) => (&decl.name, &decl.modifiers, &decl.range.end),
         DecoratorDecl::Alias(decl) => (&decl.name, &decl.modifiers, &decl.range.end),
     };
+    let place = (written.file, written.namespace);
     let mut found = Decorator {
         name: fqn(written.namespace, &name.text),
         description: described(names, written.namespace, modifiers),
-        decorators: Vec::new(),
+        decorators: applied(names, place, "decorator", &[], modifiers),
         span: span(written.file, written.start, end),
         project: None,
         exported: modifiers.exported.is_some(),
@@ -308,7 +310,14 @@ fn decorator(
             };
             found.alias = Some(DecoratorAlias {
                 target,
-                args: Vec::new(),
+                args: Applying {
+                    names,
+                    file: written.file,
+                    namespace: written.namespace,
+                    kind: "decorator",
+                    own: &[],
+                }
+                .alias_args(&decl.target),
             });
             return found;
         }

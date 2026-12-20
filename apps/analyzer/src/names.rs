@@ -5,6 +5,7 @@
 use std::rc::Rc;
 
 use crate::ambient::hozo::analyzer::Tree;
+use crate::applied::Decorations;
 use crate::generated::{Declared, ParseError, Reference, Rule, Token};
 use crate::headed::Entry;
 use crate::message::named;
@@ -20,6 +21,7 @@ pub struct Names {
     spec: Wired,
     vocabulary: Wired,
     index: Rc<Index>,
+    decorations: Rc<Decorations>,
 }
 
 fn entries(read: &Wired) -> Vec<&Entry> {
@@ -70,16 +72,25 @@ pub(crate) fn indexed(spec: &Wired, vocabulary: &Wired) -> Names {
     for (namespace, name) in stated {
         index.restate(namespace, name);
     }
+    let trees = spec.files.iter().chain(vocabulary.files.iter());
+    let placed = trees.flat_map(|file| &file.trees);
+    let decorations =
+        Decorations::new(placed.map(|placed| (placed.namespace.as_str(), &placed.tree)));
     Names {
         spec: spec.clone(),
         vocabulary: vocabulary.clone(),
         index: Rc::new(index),
+        decorations: Rc::new(decorations),
     }
 }
 
 impl Names {
     pub(crate) fn index(&self) -> &Index {
         &self.index
+    }
+
+    pub(crate) fn decorations(&self) -> &Decorations {
+        &self.decorations
     }
 
     /// 頭に誤りのない名前空間のブロック（仕様が先、書いた順）。
