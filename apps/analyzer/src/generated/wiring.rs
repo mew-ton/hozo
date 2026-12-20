@@ -271,12 +271,15 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// wiring_diagnostics は配線の本体の誤りの診断
+    /// wiring_diagnostics は配線の本体と、デコレータの適用の引数の誤りの診断: 配線の本体、適用の引数の順
     pub(crate) fn wiring_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let placed: Vec<ParseError> = self.valid_placed_values(&names)?;
+        let applied: Vec<ParseError> = self.valid_applied_values(&names)?;
         let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for error in placed.iter() {
-            diagnostics.push(self.diagnostic(&error)?);
+        for part in vec![<Vec<ParseError>>::clone(&placed), <Vec<ParseError>>::clone(&applied)].iter() {
+            for error in part.iter() {
+                diagnostics.push(self.diagnostic(&error)?);
+            }
         }
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
@@ -295,7 +298,8 @@ impl Impl {
     }
 
     /// meaning_diagnostics は宣言と、配線の本体の誤りの診断: 宣言の誤り（配線 `declDiagnostics`）、型を書けない位置の誤り（配線 `positionDiagnostics`）、
-    /// exception と classify、read と効果の誤り（配線 `kindDiagnostics`）、配線の本体の誤り（配線 `wiringDiagnostics`）の順
+    /// exception と classify、read と効果の誤り（配線 `kindDiagnostics`）、配線の本体と、デコレータの適用の引数の誤り（配線
+    /// `wiringDiagnostics`）の順
     pub(crate) fn meaning_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let declared: Vec<hozo_common::generated::Diagnostic> = self.decl_diagnostics(&names)?;
         let positioned: Vec<hozo_common::generated::Diagnostic> = self.position_diagnostics(&names)?;

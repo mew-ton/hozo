@@ -267,6 +267,11 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validPlacedValues"))
     }
 
+    /// valid_applied_values はデコレータの適用の引数の値の、型の誤りを探す
+    fn valid_applied_values(&self, calls: &dyn ValidAppliedValuesCalls, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validAppliedValues"))
+    }
+
     /// valid_known_types は `unknown` を書けない位置の、`unknown` の型の式を探す
     fn valid_known_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validKnownTypes"))
@@ -316,6 +321,12 @@ pub trait ValidNarrowedTypesCalls {
 
 /// ValidPlacedValuesCalls は、op hozo.analyzer.validPlacedValues の calls に書いた相手。Leaves::valid_placed_values の中身が呼べるのは、これだけ。Impl が実装する。
 pub trait ValidPlacedValuesCalls {
+    /// subset は op hozo.analyzer.subset を呼ぶ。
+    fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error>;
+}
+
+/// ValidAppliedValuesCalls は、op hozo.analyzer.validAppliedValues の calls に書いた相手。Leaves::valid_applied_values の中身が呼べるのは、これだけ。Impl が実装する。
+pub trait ValidAppliedValuesCalls {
     /// subset は op hozo.analyzer.subset を呼ぶ。
     fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error>;
 }
@@ -564,6 +575,11 @@ impl Impl {
         self.leaves.valid_placed_values(self, names)
     }
 
+    /// valid_applied_values はデコレータの適用の引数の値の、型の誤りを探す
+    pub(crate) fn valid_applied_values(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_applied_values(self, names)
+    }
+
     /// valid_known_types は `unknown` を書けない位置の、`unknown` の型の式を探す
     pub(crate) fn valid_known_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_known_types(names)
@@ -630,6 +646,12 @@ impl ValidNarrowedTypesCalls for Impl {
 }
 
 impl ValidPlacedValuesCalls for Impl {
+    fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error> {
+        self.subset(names, part, whole)
+    }
+}
+
+impl ValidAppliedValuesCalls for Impl {
     fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error> {
         self.subset(names, part, whole)
     }
