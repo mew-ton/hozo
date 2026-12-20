@@ -1229,10 +1229,19 @@ impl Body<'_> {
             }
             (None, None) => (MatchSubject::Classify(ClassifyOwnedSubject {}), Over::Owned),
         };
+        let before: Vec<Option<Type>> = self
+            .locals
+            .iter()
+            .map(|local| local.type_.clone())
+            .collect();
         let (mut arms, bodies) = self.arms(&classify, &over, &written.body, valued, to);
         let type_ = if valued { self.aligned(bodies) } else { None };
         // 受ける側の型がなければ、式の型が、アームの本体の、受ける側の型: 式の型が決まってから、写し直す。
         if let (None, Some(type_)) = (to, &type_) {
+            // アームの中で決めた `val` の型を、決める文より前の値に、見せない。
+            for (local, type_) in self.locals.iter_mut().zip(before) {
+                local.type_ = type_;
+            }
             (arms, _) = self.arms(&classify, &over, &written.body, valued, Some(type_));
         }
         let found = Match {
@@ -1322,7 +1331,7 @@ impl Body<'_> {
         }
     }
 
-    /// ブロックの文と、`valued` のブロックの、最後の `return` の式と、その入るアーム。`to` は、その式の、受ける側の型。
+    /// ブロックの文と、`valued` のブロックの、最後の `return` の式（入るアームと、式の型も）。`to` は、その式の、受ける側の型。
     fn block(
         &mut self,
         block: &tree::Block,
