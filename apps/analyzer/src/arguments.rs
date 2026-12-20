@@ -13,7 +13,7 @@ use crate::ambient::hozo::analyzer as tree;
 use crate::ambient::hozo::analyzer::{DecoratorDecl, Tree};
 use crate::applied::Site;
 use crate::bodies::{bare, firsts, missing_type, optional, seen, Body, Position, Put, Subset};
-use crate::built::{literal, missing};
+use crate::built::literal;
 use crate::generated::{ParseError, Rule, Token};
 use crate::lexeme::{duration_nanos, lexeme, Lexeme};
 use crate::names::Names;
@@ -231,9 +231,7 @@ impl Checked<'_> {
                     [only] => self.check(written, &atom, &receiving(only)),
                     types => {
                         let put = Put::Atom(&atom);
-                        let fits = |type_: &Type| {
-                            missing(type_) || self.body.fits(&put, &receiving(type_), true)
-                        };
+                        let fits = |type_: &Type| self.body.fits(&put, &receiving(type_), true);
                         if !types.iter().any(fits) {
                             refuse("値が、引数の、どの型にも当てはまらない");
                         }
@@ -289,10 +287,9 @@ pub(crate) fn wrongly_applied(
         let namespace = placed.namespace.as_str();
         let params = taking.get(&order).copied().unwrap_or_default();
         let own: Vec<String> = params.iter().map(|param| param.name.clone()).collect();
-        let typed = params.iter().map(|param| {
-            let type_ = Some(param.type_.clone()).filter(|type_| !missing(type_));
-            (param.name.clone(), type_)
-        });
+        let typed = params
+            .iter()
+            .map(|param| (param.name.clone(), Some(param.type_.clone())));
         let place = (file, namespace);
         let checked = Checked {
             body: Body::outside(names, &seen, place, &firsts, subset, typed.collect()),
@@ -309,7 +306,7 @@ pub(crate) fn wrongly_applied(
         for (kind, written) in applied(&placed.tree) {
             for decorator in written {
                 let declared = site(kind)
-                    .plain(&decorator.name)
+                    .hit(&decorator.name)
                     .and_then(|(name, at)| decorators.get(name.as_str())?.get(at).copied());
                 if let Some(declared) = declared {
                     checked.arguments(&decorator.args, &declared.params);

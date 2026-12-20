@@ -230,23 +230,18 @@ impl Site<'_> {
         Some((pointed, shapes))
     }
 
-    /// 要素の前の適用 `name` の指す宣言が、名前付きデコレータでなければ、その完全な名前と、同じ名前の宣言の中の番号。
-    pub(crate) fn plain(&self, name: &Token) -> Option<(String, usize)> {
+    /// 要素の前の適用 `name` の指す、名前付きでない宣言の、完全な名前と、同じ名前の宣言の中の番号。
+    pub(crate) fn hit(&self, name: &Token) -> Option<(String, usize)> {
         let (name, shapes) = self.declared(name)?;
-        let at = shapes.iter().position(|shape| match shape {
-            Shape::Plain { targets, .. } => targets.iter().any(|kind| kind == self.kind),
-            Shape::Alias(..) => true,
+        let at = shapes.iter().position(|shape| {
+            matches!(shape, Shape::Plain { targets, .. } if targets.iter().any(|kind| kind == self.kind))
         })?;
-        matches!(shapes[at], Shape::Plain { .. }).then_some((name, at))
+        Some((name, at))
     }
 
-    /// 名前付きデコレータの、`=` の後ろの名前 `name` の指す、先頭の宣言が、名前付きデコレータでなければ、その完全な名前。
+    /// 名前付きデコレータの、`=` の後ろの名前 `name` の指す宣言の、完全な名前。
     pub(crate) fn origin(&self, name: &Token) -> Option<String> {
-        let entry = self.pointed(name)?;
-        let name = named(entry);
-        let shapes = self.names.decorations().0.get(&name)?;
-        let plain = entry.sort == Some(Sort::Decorator) && matches!(shapes[0], Shape::Plain { .. });
-        plain.then_some(name)
+        self.pointed(name).map(named)
     }
 
     /// 名前付きデコレータの、`=` の後ろの適用の、元のデコレータの `name` と、引数。
