@@ -13846,7 +13846,7 @@ impl Requirements for Analyzer {
             "運ぶ宣言は、適用の指す宣言: 同じ名前の宣言は、付けた要素の種類を `targets` に持つ、先頭のもの。名前付きデコレータを指す適用では、種類によらず、先頭のもの。同じ `name` の宣言が、いくつもあれば、名前の指す宣言は、先頭",
             || {
                 let content = format!(
-                    "namespace a {{\n  {STATES}  {HOOKS}  decorator k for param: implicit calls hook;\n  decorator k for read: implicit calls peek;\n  decorator k for read, op: implicit calls check;\n  decorator k for effect: implicit calls log;\n  decorator viaK = k();\n  decorator fn takes(next: fn, table: any state, write: any effect): reads table effects write;\n  @k\n  read fn byId(@k id: int): int reads other;\n  @k\n  fn o(): void;\n  @k\n  effect fn e(): effects rows.put;\n  @viaK\n  fn viaAlias(): void;\n  model twin {{ }}\n  state twin: single<int>;\n  effect fn twin(): effects rows.post;\n  @takes(twin, twin)\n  fn p(): void;\n}}\n"
+                    "namespace a {{\n  {STATES}  {HOOKS}  decorator k for param: implicit calls hook;\n  decorator k for read: implicit calls peek;\n  decorator k for read, op: implicit calls check;\n  decorator k for effect: implicit calls log;\n  decorator viaK = k();\n  decorator fn takes(next: fn, table: any state, write: any effect): reads table effects write;\n  @k\n  read fn byId(@k id: int): int reads other;\n  @k\n  fn o(): void;\n  @k\n  effect fn e(): effects rows.put;\n  @viaK\n  fn viaAlias(): void;\n  model peek2 {{ }}\n  implicit read fn peek2(): int;\n  decorator late for read: implicit calls peek2;\n  @late\n  read fn byKey(): int reads other;\n  model twin {{ }}\n  state twin: single<int>;\n  effect fn twin(): effects rows.post;\n  @takes(twin, twin)\n  fn p(): void;\n}}\n"
                 );
                 let got = ir(&content);
                 let read = reads(&got, "a").into_iter().find(|read| read.name == "a.byId").expect("read byId");
@@ -13855,6 +13855,9 @@ impl Requirements for Analyzer {
                     ["a.peek decl[0] a.other - -", "a.hook id[0] - - -"]
                 );
                 assert_eq!(told(&op_carried(&content, "a.o").calls), ["a.check decl[0] - - -"]);
+                let late = reads(&got, "a").into_iter().find(|read| read.name == "a.byKey").expect("read byKey");
+                assert_eq!(late.carried.calls.len(), 1);
+                assert_eq!(late.carried.calls[0].state, None);
                 let effect = effects(&got, "a").into_iter().find(|effect| effect.name == "a.e").expect("effect e");
                 assert_eq!(told(&effect.carried.calls), ["a.log decl[0] - target a.rows"]);
                 assert_eq!(told(&op_carried(&content, "a.viaAlias").calls), ["a.hook decl[0] - - -"]);
@@ -13868,6 +13871,13 @@ impl Requirements for Analyzer {
                 );
             },
         );
+        t.case("語彙のファイルのデコレータの宣言も、運ぶ", || {
+            let vocabulary = "namespace http {\n  implicit fn hook(): void;\n  export decorator route for op, effect: implicit calls hook;\n}\n";
+            let content = "namespace a {\n  @http.route\n  fn o(): void;\n}\n";
+            let got = analyzed(&[(PATH, content)], &[(HTTP, vocabulary)]).program;
+            let op = ops(&got, "a").into_iter().find(|op| op.name == "a.o").expect("op o");
+            assert_eq!(told(&op.carried.calls), ["http.hook decl[0] - - -"]);
+        });
     }
 
     fn analyzer_req61(&self, t: &mut Suite) {
