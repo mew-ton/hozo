@@ -7837,7 +7837,7 @@ impl Requirements for Analyzer {
         t.case("見ない位置: 効果の戻り値、遷移の対象、デコレータの宣言の引数の型と付け先、scalar の extends の先の、形の中（型の式そのものは、TYPE_REQ9）", || {
             assert_diagnostics(&kinds("  effect fn t1(): E effects sl.post;\n  decorator fn t4(x: sl);\n  decorator t5 for case of E;\n  effect fn t6(): effects M as A -> B;\n  decorator fn t7(x: any case of E);\n  scalar T8 extends M[];\n  scalar T9 extends list<M>;\n  scalar T10 extends M?;\n}\n"), &[spans(BASE, 21, 21, 1), spans(BASE, 22, 21, 4), spans(BASE, 23, 22, 1)]);
         });
-        t.case("classify の対象に、名前だけを、一つ書いた位置は、model、scalar、アームを持つ union、fn、state、状態の分類を受け付ける", || {
+        t.case("classify の対象に、名前だけを、一つ書いた位置は、model、scalar、アームを持つ union、fn、state、状態の分類を受け付け、ほかは `RES_REQ4`", || {
             assert_diagnostics(
                 &kinds("  classify T1 of M { A; }\n  classify T2 of S { A; }\n  classify T3 of V { A; }\n  classify T4 of op1 { A; }\n  classify T5 of sl { A; }\n  classify T6 of E { A; }\n  classify T7 of rd { A; }\n  classify T8 of eff { A; }\n  classify T9 of XU { A; }\n  classify T10 of deco { A; }\n  classify T11 of CV { A; }\n  classify SC of sl { A; }\n  classify T12 of SC { A; }\n}\n"),
                 &[
@@ -10771,9 +10771,9 @@ impl Requirements for Analyzer {
                 vec![(19, 31, 5), (19, 38, 7)],
             ),
             (
-                "対象が一つ: 名前だけで、状態の分類を指すもの。値の分類と、op の分類を指すものは、診断にしない",
-                "classify V of M { A; }\n  classify S of carts { A; }\n  classify C of V { A; }\n  classify D of S { A; }\n  classify E of V? { A; }\n  classify W of carts, token { A; }\n  classify F of W { A; }\n  classify O of find { A; }\n  classify G of O { A; }",
-                vec![(22, 17, 1), (25, 17, 1)],
+                "対象が一つ: 名前だけで、状態の分類を指すもの。値の分類と、op の分類を指すものは、`CLS_REQ3` にしない",
+                "classify V of M { A; }\n  classify S of carts { A; }\n  classify C of V { A; }\n  classify D of S { A; }\n  classify E of V? { A; }\n  classify W of carts, token { A; }\n  classify F of W { A; }\n  classify O of find { A; }\n  classify G of O { A; }\n  classify P of M, N { A; }\n  classify H of P { A; }",
+                vec![(22, 17, 1), (25, 17, 1), (28, 17, 1), (28, 20, 1), (29, 17, 1)],
             ),
             (
                 "別の名前空間の state は、対象が一つでも、二つ以上でも",
@@ -10812,6 +10812,20 @@ impl Requirements for Analyzer {
                 []
             );
         });
+        t.case("値の分類、op の分類、`of never`、`of any exception` の classify を、名前だけで書いた対象は、`RES_REQ4`", || {
+            let spec = "model M { }\nfn find(): M?;\nclassify V of M { A; }\nclassify O of find { A; }\nclassify N of never { A; }\nclassify X of any exception { A; }\nclassify C1 of V { A; }\nclassify C2 of O { A; }\nclassify C3 of N { A; }\nclassify C4 of X { A; }\n";
+            assert_eq!(found(spec, REJECTED), [(7, 16, 1), (8, 16, 1), (9, 16, 1), (10, 16, 1)]);
+            assert_eq!(found(spec, SUBJECT), []);
+        });
+        t.case(
+            "頭に誤りのある classify を、名前だけで書いた対象は、診断にしない",
+            || {
+                let spec =
+                    "state s: single<string>;\nclassify B s { A; }\nclassify C of B { A; }\n";
+                assert_eq!(found(spec, REJECTED), []);
+                assert_eq!(found(spec, SUBJECT), []);
+            },
+        );
         t.case("同じ名前の classify が、いくつもあれば、状態の分類かは、先頭に書いたもので決まる", || {
             let spec = "state s: single<string>;\nmodel M { }\nclassify X of M { A; }\nclassify X of s { A; }\nclassify Y of s { A; }\nclassify Y of M { A; }\nclassify C of X { A; }\nclassify D of Y { A; }\n";
             assert_eq!(found(spec, REJECTED), [(7, 15, 1)]);
@@ -11103,6 +11117,16 @@ impl Requirements for Analyzer {
                 vec![],
             ),
             (
+                "見ない classify: `as else` の型（残りの型）が、代わりを含む",
+                "union U { A: Nope; }\n  classify C of U { Rest: U as else; }\n  classify D of token { Rest: M as else; }",
+                vec![],
+            ),
+            (
+                "二つ以上の行に当たっても、診断は一つ",
+                "classify C of M? { Gone: M? as none; Rest: M? as else; }",
+                vec![19],
+            ),
+            (
                 "見ない classify: 対象を分けられないリテラルの型の `as T` を持つ",
                 "classify C of string { A: string as \"abc\"; Rest: string as else; }\n  classify D of boolean { A: boolean as 1; Rest: boolean as else; }",
                 vec![],
@@ -11139,14 +11163,14 @@ impl Requirements for Analyzer {
         });
         t.case("診断の並び: `CLS_REQ5` の後ろ。一つの classify の中は、`CLS_REQ8` と合わせて、書いた順", || {
             let got = parse_with(
-                &[(PATH, "model M { }\nmodel N { }\nclassify A of M { G: M as none; R: M as else; }\nclassify B of M? { R: M? as else; X: N as N; }\n")],
+                &[(PATH, "model M { }\nmodel N { }\nclassify A of M { R: M as else; G: M as none; R2: M as else; }\nclassify B of M? { R: M? as else; X: N as N; }\n")],
                 &[],
             );
             let found: Vec<(&str, i64)> = got
                 .iter()
                 .map(|d| (d.code.as_str(), d.range.as_ref().expect("a range").start.line))
                 .collect();
-            assert_eq!(found, [(STRAY, 4), (NONE_CASE, 3), (REST, 3), (REST, 4)]);
+            assert_eq!(found, [(STRAY, 4), (REST, 3), (NONE_CASE, 3), (REST, 3), (REST, 4)]);
         });
     }
 
@@ -11185,7 +11209,7 @@ impl Requirements for Analyzer {
             ),
             (
                 "見ない classify: 対象が `never` か `any exception`、代わりを含む型、対象を分けられないリテラルの型",
-                "classify C of never { A: M as none; }\n  classify D of any exception { A: M as none; }\n  classify E of quiet { Gone: quiet as none; }\n  classify F of M? { A: M? as Nope; Gone: M? as none; }\n  classify G of string? { A: string? as \"abc\"; Gone: string? as none; }",
+                "classify C of never { A: M as none; }\n  classify D of any exception { A: M as none; }\n  classify E of quiet { Gone: quiet as none; }\n  classify F of M? { A: M? as Nope; Gone: M? as none; }\n  classify G of string? { A: string? as \"abc\"; Gone: string? as none; }\n  union V { A: M; B: Nope; }\n  classify H of V { A: V as M; Gone: V as none; }",
                 vec![],
             ),
         ];
