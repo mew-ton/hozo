@@ -61,7 +61,9 @@ impl Site<'_> {
                 let classify = match &expr.prefix {
                     tree::TypePrefix::Named(name) if bare(expr) => {
                         match self.clauses.pointed(name) {
-                            Some((Sort::Classify | Sort::States, classify)) => Some(classify),
+                            Some((Sort::Classify | Sort::Raised | Sort::States, classify)) => {
+                                Some(classify)
+                            }
                             _ => None,
                         }
                     }

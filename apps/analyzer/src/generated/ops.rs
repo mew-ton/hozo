@@ -242,6 +242,11 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validRemainderCases"))
     }
 
+    /// valid_narrowed_types は絞り込んだ型のうち、ケースが、一つの classify の、重ならないケースでないものと、絞り込む前の型が、classify の対象の型の部分集合でないものを探す
+    fn valid_narrowed_types(&self, calls: &dyn ValidNarrowedTypesCalls, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validNarrowedTypes"))
+    }
+
     /// valid_results は read と効果の宣言のうち、書けない戻り値を持つものを探す
     fn valid_results(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validResults"))
@@ -273,6 +278,12 @@ pub trait WiredCalls {
 
 /// ValidCaseTypesCalls は、op hozo.analyzer.validCaseTypes の calls に書いた相手。Leaves::valid_case_types の中身が呼べるのは、これだけ。Impl が実装する。
 pub trait ValidCaseTypesCalls {
+    /// subset は op hozo.analyzer.subset を呼ぶ。
+    fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error>;
+}
+
+/// ValidNarrowedTypesCalls は、op hozo.analyzer.validNarrowedTypes の calls に書いた相手。Leaves::valid_narrowed_types の中身が呼べるのは、これだけ。Impl が実装する。
+pub trait ValidNarrowedTypesCalls {
     /// subset は op hozo.analyzer.subset を呼ぶ。
     fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error>;
 }
@@ -496,6 +507,11 @@ impl Impl {
         self.leaves.valid_remainder_cases(names)
     }
 
+    /// valid_narrowed_types は絞り込んだ型のうち、ケースが、一つの classify の、重ならないケースでないものと、絞り込む前の型が、classify の対象の型の部分集合でないものを探す
+    pub(crate) fn valid_narrowed_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_narrowed_types(self, names)
+    }
+
     /// valid_results は read と効果の宣言のうち、書けない戻り値を持つものを探す
     pub(crate) fn valid_results(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_results(names)
@@ -544,6 +560,12 @@ impl WiredCalls for Impl {
 }
 
 impl ValidCaseTypesCalls for Impl {
+    fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error> {
+        self.subset(names, part, whole)
+    }
+}
+
+impl ValidNarrowedTypesCalls for Impl {
     fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error> {
         self.subset(names, part, whole)
     }

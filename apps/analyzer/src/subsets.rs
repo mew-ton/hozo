@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use hozo_ir::generated::{CoreName, Literal, Type};
 
-use crate::built::{missing, scalar_bases};
+use crate::built::{missing, same, scalar_bases};
 use crate::headed::Sort;
 use crate::names::Names;
 use crate::unions::arm_types;
@@ -49,11 +49,20 @@ impl Sets<'_> {
             .as_ref()
     }
 
-    /// `entering` は、`whole` が union のとき、そのアームの型と比べてよいか（scalar の `base` と、配列の中の型は、比べない）。
+    /// `entering` は、`whole` が union のとき、そのアームの型と比べてよいか（scalar の `base`、`CaseType` の `of`、配列の中の型は、比べない）。
     /// `steps` は、あと何度、scalar の `base` を辿れるか（輪を、回り続けない）。
     fn within(&self, part: &Type, whole: &Type, entering: bool, steps: usize) -> bool {
-        if missing(part) || missing(whole) || part == whole {
+        if missing(part) || missing(whole) || same(part, whole) {
             return true;
+        }
+        if let Type::Case(narrowed) = part {
+            let kept = matches!(whole, Type::Case(wide)
+                if wide.classify == narrowed.classify
+                    && narrowed.cases.iter().all(|case| wide.cases.contains(case))
+                    && self.within(&narrowed.of, &wide.of, false, steps));
+            if kept || self.within(&narrowed.of, whole, false, steps) {
+                return true;
+            }
         }
         if let (Type::Ref(named), true) = (part, steps > 0) {
             let based = self
@@ -82,7 +91,7 @@ impl Sets<'_> {
             }
             Type::Ref(named) if entering => self
                 .arms(&named.target)
-                .is_some_and(|arms| arms.iter().any(|arm| missing(arm) || arm == part)),
+                .is_some_and(|arms| arms.iter().any(|arm| missing(arm) || same(arm, part))),
             _ => false,
         }
     }

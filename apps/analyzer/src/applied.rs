@@ -152,7 +152,12 @@ impl Site<'_> {
                     arm: arm.to_string(),
                 })
             }
-            Some((entry, case)) if matches!(entry.sort, Some(Sort::Classify | Sort::States)) => {
+            Some((entry, case))
+                if matches!(
+                    entry.sort,
+                    Some(Sort::Classify | Sort::Raised | Sort::States)
+                ) =>
+            {
                 ArgValue::Case(CaseValue {
                     classify: named(entry),
                     case: case.to_string(),

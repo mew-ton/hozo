@@ -39,6 +39,8 @@ pub trait RuleExamples {
     fn type_req14(&self) -> crate::generated::ParseError;
     /// type_req15 は、ケース TYPE_REQ15 に当たる値。
     fn type_req15(&self) -> crate::generated::ParseError;
+    /// type_req12 は、ケース TYPE_REQ12 に当たる値。
+    fn type_req12(&self) -> crate::generated::ParseError;
     /// type_req18 は、ケース TYPE_REQ18 に当たる値。
     fn type_req18(&self) -> crate::generated::ParseError;
     /// type_req17 は、ケース TYPE_REQ17 に当たる値。
@@ -188,6 +190,13 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::TypeReq15) => {}
             Ok(kind) => panic!("want case TYPE_REQ15, got {}", kind.name()),
             Err(err) => panic!("want case TYPE_REQ15, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/TYPE_REQ12", || {
+        match crate::generated::classify_rule(cases, &x.type_req12()) {
+            Ok(crate::generated::Rule::TypeReq12) => {}
+            Ok(kind) => panic!("want case TYPE_REQ12, got {}", kind.name()),
+            Err(err) => panic!("want case TYPE_REQ12, got error {}", err),
         }
     });
     s.case("hozo.analyzer.Rule/TYPE_REQ18", || {

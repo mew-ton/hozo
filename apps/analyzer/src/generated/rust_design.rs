@@ -328,11 +328,17 @@ pub trait Requirements {
     /// | `T[]`、`list<T>` | `ArrayType` |
     /// | `T?`、`nullable<T>` | `OptionalType`。`T` が `OptionalType` なら、重ねない |
     /// | `single<T>` | `T` を写したもの |
+    /// | `T on C.K1 \| C.K2` | `CaseType`。`of` は、`T` を写したもの。`cases` は、`on` の後ろに書いたケースごとに、最後の要素を、書いた順に。`classify` は、最初のケースの、最後の要素の前までの名前が、値か op を対象にした classify（`Requirement.ANALYZER_REQ43` の `subject` が `TypeSubject` か `OpSubject`）を指せば、その `name`。ほかは、代わり `$missing:classify` |
     ///
     /// - 頭に誤りのある宣言を指す名前（`Requirement.ANALYZER_REQ25`）は、`RES_REQ4` の診断がなくても、代わりに写す。
     /// - `extends` の先の、名前だけでない型の式の中の名前は、「型の式」の位置が受け付ける種類（`Requirement.ANALYZER_REQ25`）の
     ///   宣言を指さなければ、`RES_REQ4` の診断がなくても、代わりに写す。
-    /// - `on` の付いた型の式は、`on` の前の型の式を写す（絞り込みは、未決: #734）。
+    /// - ケースの、最後の要素の前までの名前が指す宣言は、名前そのものと同じに探す（`Requirement.ANALYZER_REQ21`）。同じ名前の
+    ///   宣言が、いくつもあれば、指すのは、種類を問わず、先頭に書いたもの。ケースの名前が、その classify にあるかは、見ない
+    ///   （診断は、未決: #734）。
+    /// - 二つの `CaseType` は、`classify` と `of` が等しく、`cases` が、並びの順によらず、同じ名前の集まりなら、等しい。
+    /// - 代わり（`language.IRSpec.Missing`）を含む型は、`RefType` の `target` か、`CaseType` の `classify` が、代わりの型と、
+    ///   それを中に持つ型。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req28(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req29 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ29: scalar の `extends` の先が、次のどれかなら、診断にする: 重さは error、コードは `TYPE_REQ9`、位置は、`extends` の先の型の式の、最初の字句。
@@ -483,7 +489,8 @@ pub trait Requirements {
     /// model の `fields` の `f` の型から、変えられる型でなければ、診断にする: 重さは error、コードは `TYPE_REQ14`、位置は、`T` の
     /// 型の式の、最初の字句。
     ///
-    /// 元の型 `O` から、`T` の型 `N`（どちらも、`Requirement.ANALYZER_REQ28` の表で写した IR の型）へ変えられるのは、次のどれか。
+    /// 元の型 `O` から、`T` の型 `N`（どちらも、`Requirement.ANALYZER_REQ28` の表で写した IR の型。型が等しいかも、
+    /// `Requirement.ANALYZER_REQ28`）へ変えられるのは、次のどれか。
     ///
     /// | 変え方 | 条件 |
     /// |---|---|
@@ -510,10 +517,8 @@ pub trait Requirements {
     /// | なくすフィールドに、足した | 最初の `override f: never` で、デコレータか、説明のコメントを付けたもの |
     /// | 何も変えない | `never` でない最初の `override` で、デコレータを付けず、型を書かないか、書いた型が、元の型と等しいもの。説明のコメントだけを付けたものを含む |
     ///
-    /// - 型が等しいかは、`Requirement.ANALYZER_REQ28` の表で写した IR の型で比べる。代わり（`language.IRSpec.Missing`）を含む
-    ///   型は、どの型とも、等しいとしない。
-    /// - 元の model の `fields` の、そのフィールドの型を書いた型の式か、`override` に書いた型の式に、`on` が付けば、「何も変えない」
-    ///   には、しない（絞り込みは、未決: #734）。
+    /// - 型が等しいかは、`Requirement.ANALYZER_REQ28` の表で写した IR の型で比べる。`CaseType` が等しいかと、代わり
+    ///   （`language.IRSpec.Missing`）を含む型は、`Requirement.ANALYZER_REQ28`。代わりを含む型は、どの型とも、等しいとしない。
     /// - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
     ///   `Requirement.ANALYZER_REQ37` の診断の後ろ。一つの model の中は、`override` を書いた順。
     /// 指している設計: hozo.analyzer.validOverrideShapes、hozo.analyzer.overrideDiagnostics、hozo.analyzer.parse
@@ -533,6 +538,7 @@ pub trait Requirements {
     /// | `OptionalType`、`ArrayType`、`CoreType`、`LiteralType` | いつも |
     /// | scalar を指す `RefType`、代わり（`language.IRSpec.Missing`） | いつも |
     /// | model か union を指す `RefType` | 指す宣言が、作れる |
+    /// | `CaseType` | `of` が、作れる |
     ///
     /// - 循環は、作れない宣言から、その `fields` か `arms` の型が指す、作れない宣言を辿って、互いに着く宣言の集まり。
     /// - 循環に入らず、循環の宣言を持つだけの宣言は、診断にしない。
@@ -563,7 +569,7 @@ pub trait Requirements {
     /// |---|---|---|
     /// | `ArrayType` | `list` | 中の型。中の型が `OptionalType` なら、その中の型 |
     /// | `OptionalType` | `nullable` | 中の型 |
-    /// | ほかの型。代わり（`language.IRSpec.Missing`）の `RefType` も、ここ | `single` | `type` |
+    /// | ほかの型。代わり（`language.IRSpec.Missing`）の `RefType` と、`CaseType` も、ここ | `single` | `type` |
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req40(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req41 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ41: exception の宣言は、IR の `language.ir.Exception` 一つになる。
@@ -761,13 +767,16 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.validRemainderCases、hozo.analyzer.caseDiagnostics、hozo.analyzer.parse
     fn analyzer_req48(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req49 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ49: 型 `A` が、型 `B` の部分集合とは、`A` の値が、どれも、そのまま `B` の値であること。`A` と `B` は、IR の型
-    /// （`Requirement.ANALYZER_REQ28` の表で写した型）。次の表のどれかに当たれば、部分集合。
+    /// （`Requirement.ANALYZER_REQ28` の表で写した型。型が等しいかも、`Requirement.ANALYZER_REQ28`）。次の表のどれかに
+    /// 当たれば、部分集合。
     ///
     /// | `B` | 部分集合になる `A` |
     /// |---|---|
     /// | どの型でも | `B` と等しい型 |
     /// | どの型でも | `A` か `B` が、代わり（`language.IRSpec.Missing`）を含む |
     /// | どの型でも | scalar を指す `RefType` で、その scalar の `base` が、`B` の部分集合 |
+    /// | どの型でも | `CaseType` で、その `of` が、`B` の部分集合 |
+    /// | `CaseType` | `CaseType` で、`classify` が、`B` と同じで、`cases` のどの名前も、`B` の `cases` にあり、`of` が、`B` の `of` の部分集合 |
     /// | `CoreType` | その核の型の値の `LiteralType`。整数のリテラルは、`int` と `float` の値 |
     /// | `unknown` の `CoreType` | `CoreType`、`LiteralType`、model か、アームを持つ union（`Requirement.ANALYZER_REQ34`）を指す `RefType`、中の型が `unknown` の部分集合の `ArrayType` |
     /// | `OptionalType` | `B` の中の型の部分集合 |
@@ -775,7 +784,7 @@ pub trait Requirements {
     /// | アームを持つ union を指す `RefType` | どれかのアームの型と等しい型。代わりを含むアームの型があれば、どの型も |
     ///
     /// - 表にない組は、部分集合でない（未決: #736）。継承した model は、元の model の部分集合でない。
-    /// - union の行に当てるのは、`A` そのものだけ: scalar の `base` と、`ArrayType` の中の型には、当てない。
+    /// - union の行に当てるのは、`A` そのものだけ: scalar の `base` と、`CaseType` の `of`、`ArrayType` の中の型には、当てない。
     /// - scalar の `base` を辿る回数は、scalar の宣言の数まで（`base` の輪で、回り続けない）。
     /// - 同じ名前の宣言が、いくつもあるときの、名前の指す宣言は、`Requirement.ANALYZER_REQ43` と同じ決まり。
     /// 指している設計: hozo.analyzer.subset、hozo.analyzer.parse
@@ -837,7 +846,7 @@ pub trait Requirements {
     /// | 効果 | `never`、型の式 | その語か、型の式の、最初の字句 |
     ///
     /// - 見るのは、仕様のファイルと、語彙のファイルの宣言。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
-    ///   `Requirement.ANALYZER_REQ47` と `Requirement.ANALYZER_REQ48` の診断の後ろ。
+    ///   `Requirement.ANALYZER_REQ65` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validResults、hozo.analyzer.resultDiagnostics、hozo.analyzer.parse
     fn analyzer_req54(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req55 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ55: 名前だけの union（`Requirement.ANALYZER_REQ25`）の宣言は、IR の `language.ir.Union` 一つになる。
@@ -1363,6 +1372,28 @@ pub trait Requirements {
     /// - 本体の中の名前の診断（見つからない名前、その位置が受けない種類の宣言、別の名前空間の状態と read と効果）は、未決: #734。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req64(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req65 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ65: `on` の付いた型の式 `T on C.K1 | C.K2` は、次の表に当たれば、診断にする: 重さは error、コードは `TYPE_REQ12`。
+    ///
+    /// | 誤り | 位置 |
+    /// |---|---|
+    /// | 最初のケースと、別の classify のケース | そのケース |
+    /// | 前に書いたケースと、classify も、名前も、同じケース | そのケース |
+    /// | 上の二つが、一つもなく、`T` を写した型が、classify の対象の型の、部分集合（`Requirement.ANALYZER_REQ49`）でない | `T` の型の式の、最初の字句 |
+    ///
+    /// - 表は、`on` の付いた型の式ごとに当てる。中の型の式（`list<T on C.K> on D.X` の `T on C.K`）は、外の型の式と、別に
+    ///   見る。一つのケースが、表の二つの行に当たっても、診断は、一つ。
+    /// - `T` は、その型の式を書いた位置の型として写す（`Requirement.ANALYZER_REQ28`。デコレータの引数の型は、
+    ///   `Requirement.ANALYZER_REQ59`）。
+    /// - ケースの classify は、`Requirement.ANALYZER_REQ28` の表の `classify` と同じ決まりで、ケースごとに決める。対象の型は、
+    ///   その classify の IR の `subject` の `type`（`Requirement.ANALYZER_REQ43`）。
+    /// - ケースのどれかが、`Requirement.ANALYZER_REQ28` の表の `classify` を、代わりにするか、その classify にない名前なら、
+    ///   その型の式は、診断にしない。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの、宣言の木の型の式と、配線の本体の `val` の型と、その中の型の式。classify の
+    ///   ケースの `as` の前と、デコレータの `any case of` と、付ける先の `case of` の後ろは、見ない。
+    /// - 診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、`Requirement.ANALYZER_REQ47` と
+    ///   `Requirement.ANALYZER_REQ48` の診断の後ろ。一つの宣言の中は、位置の順。
+    /// 指している設計: hozo.analyzer.validNarrowedTypes、hozo.analyzer.narrowingDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
+    fn analyzer_req65(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1657,6 +1688,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ64", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req64(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ65", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req65(&mut t);
         t.finish();
     });
     s.finish();

@@ -13,8 +13,8 @@ use crate::ambient::hozo::analyzer::{
 };
 use crate::applied::applied;
 use crate::built::{
-    first_token, fqn, lowered, missing, ordered, span, state, state_of, target, written, Written,
-    MISSING_STATE, MISSING_TYPE,
+    first_token, fqn, lowered, missing, ordered, same, span, state, state_of, target, written,
+    Written, MISSING_STATE, MISSING_TYPE,
 };
 use crate::docs::described;
 use crate::generated::{ParseError, Rule, Token, ValidCaseTypesCalls};
@@ -41,7 +41,7 @@ fn stand_in() -> Type {
 
 /// 代わりを含む型は、どの型とも、等しいとしない。
 fn equal(left: &Type, right: &Type) -> bool {
-    !missing(left) && !missing(right) && left == right
+    !missing(left) && !missing(right) && same(left, right)
 }
 
 /// 宣言の `name` から、その名前の、先頭の宣言へ。
@@ -546,7 +546,7 @@ pub(crate) fn valid_case_subjects(names: &Names) -> Vec<ParseError> {
                 let key = match &subject {
                     ClassifySubject::Type(of) => {
                         let written = lowered(names, expr, namespace, Place::Type, MISSING_TYPE);
-                        (written == of.type_).then(String::new)
+                        same(&written, &of.type_).then(String::new)
                     }
                     ClassifySubject::Op(of) => tables
                         .pointed(expr, namespace, Sort::Op)

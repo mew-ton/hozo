@@ -44,7 +44,10 @@ impl Graph {
             }
         }
         // 代わりは、宣言の表にないので、どの宣言も指さない
-        let pointed = |type_: &Type| {
+        let pointed = |mut type_: &Type| {
+            while let Type::Case(narrowed) = type_ {
+                type_ = &narrowed.of;
+            }
             let Type::Ref(named) = type_ else {
                 return None;
             };

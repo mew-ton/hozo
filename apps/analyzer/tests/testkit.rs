@@ -18,7 +18,7 @@ use std::rc::Rc;
 use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
     Code, Headed, HeadedCalls, Leaves, Mistakes, Names, ParseError, Reference, Scoped, ScopedCalls,
-    Token, Tree, ValidCaseTypesCalls, Wired, WiredCalls,
+    Token, Tree, ValidCaseTypesCalls, ValidNarrowedTypesCalls, Wired, WiredCalls,
 };
 use hozo_analyzer::{ops, Analyzer};
 use hozo_common::generated::{Position, Range, SourceFile};
@@ -680,6 +680,26 @@ impl ValidCaseTypesCases for Cases {
     }
 }
 
+impl ValidNarrowedTypesCalls for Disjoint {
+    fn subset(&self, _: &Names, _: &Type, _: &Type) -> Result<bool, Error> {
+        Ok(false)
+    }
+}
+
+impl ValidNarrowedTypesCases for Cases {
+    /// 口が、部分集合でないと答える: 葉は、対象の型と等しい型の絞り込みも、TYPE_REQ12 にする。
+    fn ok(&self) -> ValidNarrowedTypesCase {
+        ValidNarrowedTypesCase {
+            calls: Box::new(Disjoint),
+            names: names(
+                "model M { }\nclassify K of M { A; B; }\nstate s: M on K.A;\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "TYPE_REQ12", PATH)), (3, "M"))),
+        }
+    }
+}
+
 impl ValidRemainderCasesCases for Cases {
     /// ほかのケースのない classify の、残りのケースと `as none`: `else` が CLS_REQ7、`none` が CLS_REQ8。
     fn ok(&self) -> ValidRemainderCasesCase {
@@ -885,6 +905,9 @@ impl LeafCases for Cases {
     fn valid_case_types(&self) -> &dyn ValidCaseTypesCases {
         self
     }
+    fn valid_narrowed_types(&self) -> &dyn ValidNarrowedTypesCases {
+        self
+    }
     fn valid_remainder_cases(&self) -> &dyn ValidRemainderCasesCases {
         self
     }
@@ -952,6 +975,9 @@ impl RuleExamples for Cases {
     }
     fn type_req11(&self) -> ParseError {
         error("TYPE_REQ11")
+    }
+    fn type_req12(&self) -> ParseError {
+        error("TYPE_REQ12")
     }
     fn type_req13(&self) -> ParseError {
         error("TYPE_REQ13")

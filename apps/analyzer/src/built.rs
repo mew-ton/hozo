@@ -4,9 +4,9 @@ use std::collections::HashMap;
 
 use hozo_common::generated::Position;
 use hozo_ir::generated::{
-    Ambient, ArrayType, BooleanLiteral, CoreName, CoreType, Decl, FloatLiteral, IntLiteral,
-    Literal, LiteralType, Namespace, OpParam, OptionalType, Pos, Program, RefType, Scalar, Span,
-    State, StateShape, StringLiteral, Type,
+    Ambient, ArrayType, BooleanLiteral, CaseType, CoreName, CoreType, Decl, FloatLiteral,
+    IntLiteral, Literal, LiteralType, Namespace, OpParam, OptionalType, Pos, Program, RefType,
+    Scalar, Span, State, StateShape, StringLiteral, Type,
 };
 
 use crate::ambient::hozo::analyzer::{
@@ -18,10 +18,11 @@ use crate::carried;
 use crate::classifies;
 use crate::decorators;
 use crate::docs::{described, doc_of};
-use crate::effects;
+use crate::effects::{self, MISSING_CLASSIFY};
 use crate::exceptions;
 use crate::generated::{ParseError, Rule, Token};
-use crate::headed::Entry;
+use crate::headed::{Entry, Sort};
+use crate::lexeme::elements;
 use crate::literal::unquoted;
 use crate::message::error;
 use crate::models;
@@ -158,7 +159,50 @@ pub(crate) fn lowered(
             optional(found)
         };
     }
-    found
+    let Some(first) = expr.cases.first() else {
+        return found;
+    };
+    Type::Case(Box::new(CaseType {
+        classify: case_classify(names, first, namespace)
+            .unwrap_or_else(|| MISSING_CLASSIFY.to_string()),
+        cases: expr
+            .cases
+            .iter()
+            .map(|case| case_name(case).to_string())
+            .collect(),
+        of: found,
+    }))
+}
+
+/// ケースの名前: 最後の要素。
+pub(crate) fn case_name(case: &Token) -> &str {
+    elements(&case.text).last().unwrap_or_default()
+}
+
+/// 絞り込みのケース `case` の、最後の要素の前までが指す、値か op を対象にした classify の `name`。
+pub(crate) fn case_classify(names: &Names, case: &Token, namespace: &str) -> Option<String> {
+    let (head, _) = case.text.rsplit_once('.')?;
+    let head = Token {
+        text: head.to_string(),
+        ..case.clone()
+    };
+    let entry = target(names, &head, namespace, Place::Unjudged)?;
+    (entry.sort == Some(Sort::Classify)).then(|| fqn(&entry.namespace, &entry.name.text))
+}
+
+/// 型が等しいか。`CaseType` の `cases` は、並びの順によらない。
+pub(crate) fn same(left: &Type, right: &Type) -> bool {
+    match (left, right) {
+        (Type::Optional(left), Type::Optional(right)) => same(&left.of, &right.of),
+        (Type::Array(left), Type::Array(right)) => same(&left.of, &right.of),
+        (Type::Case(left), Type::Case(right)) => {
+            left.classify == right.classify
+                && same(&left.of, &right.of)
+                && left.cases.iter().all(|case| right.cases.contains(case))
+                && right.cases.iter().all(|case| left.cases.contains(case))
+        }
+        _ => left == right,
+    }
 }
 
 /// 引数の IR（ANALYZER_REQ41）。
@@ -201,6 +245,7 @@ pub(crate) fn missing(type_: &Type) -> bool {
         Type::Ref(named) => named.target.starts_with(MISSING_PREFIX),
         Type::Optional(inner) => missing(&inner.of),
         Type::Array(inner) => missing(&inner.of),
+        Type::Case(inner) => inner.classify.starts_with(MISSING_PREFIX) || missing(&inner.of),
         _ => false,
     }
 }

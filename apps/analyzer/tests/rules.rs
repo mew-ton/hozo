@@ -53,6 +53,7 @@ passing! {
     type_req9 => "TYPE_REQ9",
     type_req10 => "TYPE_REQ10",
     type_req11 => "TYPE_REQ11",
+    type_req12 => "TYPE_REQ12",
     type_req13 => "TYPE_REQ13",
     type_req14 => "TYPE_REQ14",
     type_req15 => "TYPE_REQ15",

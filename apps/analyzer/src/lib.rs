@@ -9,7 +9,7 @@ use hozo_runtime::Error;
 use ambient::hozo::analyzer::{Code, Headed, Names, Scoped, Tree, Wired};
 use generated::{
     HeadedCalls, Mistakes, ParseError, Reference, Rule, ScopedCalls, ValidCaseTypesCalls,
-    WiredCalls,
+    ValidNarrowedTypesCalls, WiredCalls,
 };
 use hozo_ir::generated::Type;
 
@@ -41,6 +41,7 @@ mod literal;
 mod message;
 mod models;
 mod names;
+mod narrowings;
 mod ops;
 mod ranges;
 mod reads;
@@ -203,6 +204,14 @@ impl generated::Leaves for Analyzer {
         classifies::valid_case_types(calls, names)
     }
 
+    fn valid_narrowed_types(
+        &self,
+        calls: &dyn ValidNarrowedTypesCalls,
+        names: &Names,
+    ) -> Result<Vec<ParseError>, Error> {
+        narrowings::valid_narrowed_types(calls, names)
+    }
+
     fn valid_remainder_cases(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
         Ok(classifies::valid_remainder_cases(names))
     }
@@ -283,6 +292,9 @@ impl generated::RuleCases for Analyzer {
     }
     fn type_req11(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq11)
+    }
+    fn type_req12(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::TypeReq12)
     }
     fn type_req13(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq13)
