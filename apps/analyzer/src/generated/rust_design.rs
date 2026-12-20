@@ -796,11 +796,10 @@ pub trait Requirements {
     /// | 項目 | 中身 |
     /// |---|---|
     /// | `name` | scalar の宣言（`Requirement.ANALYZER_REQ28`）と同じ |
-    /// | `span` | 宣言を書いたファイルと、宣言の範囲: `ambient` から、終わりの `;` まで。説明のコメントは、入らない |
+    /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`ambient` のうち、最初に書いた字句から、終わりの `;` まで。説明のコメントは、入らない |
     /// | `type` | 型の式（`Requirement.ANALYZER_REQ28` の表） |
     /// | `project` | 持たない |
-    /// | `description` | 持たない（説明のコメントの IR は、未決: #734） |
-    /// | `decorators` | 空 |
+    /// | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req52(&self, t: &mut hozo_runtime::testing::Suite);
 }
