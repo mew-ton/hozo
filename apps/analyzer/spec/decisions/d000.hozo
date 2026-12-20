@@ -497,7 +497,7 @@ namespace hozo.decisions.analyzer {
      * @adr.alternative 誤りの種類ごとに model を置き、判定の結果を、その model をアームに持つ union と分類で返す: 分類のケースは型で
      *   分かれるので、規則の数だけ model とアームとケースが要る。誤りのないことのアームも要る
      * @adr.alternative 規則を、エラーコードの `scalar` の分類にする: 絞り込み型は、分類の対象の型にしか付けられない（TYPE_REQ12）ので、
-     *   誤りの model を、規則で絞り込めない。リテラルのケース（`as "SYN_REQ3"`）も、閉じた型でない `scalar` には書けない（CLS_REQ11）
+     *   誤りの model を、規則で絞り込めない。リテラルのケース（`as "SYN_REQ3"`）も、閉じた型でない `scalar` には書けない（CLS_REQ6）
      * @adr.alternative 判定の葉が、誤りを例外で投げる（例: `fn validHead(code: Code): void throws OutOfOrder, Unreadable;`）:
      *   `calls` の op の例外は、呼ぶ先の例外の和で、中で受けた例外も入る（決定 LANG_ADR444）ので、段の葉と、それを呼ぶ op `parse` などの
      *   例外に、外へ出ない誤りが並ぶ。一つの例外は一つの誤りで、名前の段の問いは、誤りを幾つも返す
