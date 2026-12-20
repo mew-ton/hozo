@@ -15984,7 +15984,7 @@ impl Requirements for Analyzer {
             "`ListAtom.type`: 当てはめる先（入るアームがあれば、そのアームの型）が、並びの型（省略できる型の中も）なら、その型。ほかは、要素の型をそろえた型の並び: 最初の、ほかのどの要素の型も、その部分集合になる型。なければ、絞り込みを外して探す。リテラルは、核の型。`none` があれば、省略できる型。型を持たない要素か、代わりを含む型の要素があれば、そろわない。そろわなければ、代わり",
             || {
                 assert_eq!(
-                    placed_run(DECLS, "m: M, n: N, k: M on K.A, k2: M on K.B, mo: M?, ms: M[], id: Id, s: Shape, ho: M? on Opt.Present, x: Nope", "void", "    val i1: Ids = [m, n];\n    val i3 = [x, m];\n    val i4 = [m, x];\n    val i5 = [5s, 1s];\n    val a = [m, m];\n    val b = [k, m];\n    val c = [k, k];\n    val c2 = [k, k2];\n    val d = [\"a\", \"b\"];\n    val e = [1, 1.5];\n    val f = [mo, m];\n    val g = [m, none];\n    val h = [mo, none];\n    val i = [[k], [m]];\n    val i2 = [[k], [k2]];\n    val j = [];\n    val l = [none];\n    val o = [{ id: \"x\" }];\n    val p = [m, n];\n    val p2 = [nope];\n    val q: M[]? = [m];\n    val r: M = [m];\n    val t: unknown = [m];\n    val u: Nope = [m];\n    val v: Shape[] = [s, m, { id: \"x\", n: 1 }];\n    val w: M[][] = [[k], []];\n    val y = [id, \"a\"];\n    val z = [ms, [m]];\n    val z2 = [m, nope];\n    val z3: Shape[]? = [m];\n    val z4 = [ho, none];\n    for (val each of [m, m]) {\n      match ([each] by list) { Empty => nothing(m); HasItems => nothing(m); };\n    }"),
+                    placed_run(DECLS, "m: M, n: N, k: M on K.A, k2: M on K.B, mo: M?, ms: M[], id: Id, s: Shape, ho: M? on Opt.Present, x: Nope", "void", "    val i1: Ids = [m, n];\n    val i3 = [x, m];\n    val i4 = [m, x];\n    val i5 = [5s, 1s];\n    val a = [m, m];\n    val b = [k, m];\n    val c = [k, k];\n    val c2 = [k, k2];\n    val d = [\"a\", \"b\"];\n    val e = [1, 1.5];\n    val f = [mo, m];\n    val g = [m, none];\n    val h = [mo, none];\n    val i = [[k], [m]];\n    val i2 = [[k], [k2]];\n    val j = [];\n    val l = [none];\n    val o = [{ id: \"x\" }];\n    val o2 = [{ id: \"x\" }, m];\n    val p = [m, n];\n    val p2 = [nope];\n    val q: M[]? = [m];\n    val r: M = [m];\n    val t: unknown = [m];\n    val u: Nope = [m];\n    val v: Shape[] = [s, m, { id: \"x\", n: 1 }];\n    val w: M[][] = [[k], []];\n    val y = [id, \"a\"];\n    val z = [ms, [m]];\n    val z2 = [m, nope];\n    val z3: Shape[]? = [m];\n    val z4 = [ho, none];\n    for (val each of [m, m]) {\n      match ([each] by list) { Empty => nothing(m); HasItems => nothing(m); };\n    }"),
                     [
                         "val i1 -> a.Ids.Many",
                         "[] a.Shape[]",
@@ -16008,6 +16008,7 @@ impl Requirements for Analyzer {
                         "[] a.M[][]",
                         "[] (a.M on a.K[A])[]",
                         "[] (a.M on a.K[B])[]",
+                        format!("[] {MISSING_TYPE}").as_str(),
                         format!("[] {MISSING_TYPE}").as_str(),
                         format!("[] {MISSING_TYPE}").as_str(),
                         format!("[] {MISSING_TYPE}").as_str(),
@@ -16093,7 +16094,7 @@ impl Requirements for Analyzer {
     }
 
     fn analyzer_req68(&self, t: &mut Suite) {
-        const DECLS: &str = "  model M { id: string; }\n  model N { id: string; n: int; }\n  model Box { s: Shape; }\n  scalar Id extends string;\n  union Shape { One: M; Two: N; }\n  classify K of M { A; B; C; }\n  exception Gone;\n  fn nothing(m: M): void;\n  fn same(m: M): M;\n  fn maybe(m: M): M?;\n  fn box(): Box;\n  fn fail(): never throws Gone;";
+        const DECLS: &str = "  model M { id: string; }\n  model N { id: string; n: int; }\n  model Box { s: Shape; }\n  scalar Id extends string;\n  union Shape { One: M; Two: N; }\n  classify K of M { A; B; C; }\n  exception Gone;\n  fn nothing(m: M): void;\n  fn same(m: M): M;\n  fn maybe(m: M): M?;\n  fn box(): Box;\n  fn pick(s: Shape): Shape;\n  fn fail(): never throws Gone;";
         const PARAMS: &str = "m: M, n: N, mo: M?, k: M on K.B, id: Id, ms: M[], s: Shape, x: Nope";
         // `val` に入れた、値の `match` の、式の型。
         let vals = |body: &str| -> Vec<String> {
@@ -16164,10 +16165,10 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "受ける側の型を持たない位置の、値の `match`: アームの本体の受ける側の型は、その式の型。レコードは、その model に当てはめ、union の式の型には、本体が入り、並びは、その並びの型になる。式の型を持たなければ、持たない",
+            "受ける側の型を持たない位置の、値の `match`: アームの本体の受ける側の型は、その式の型。レコードは、その model に当てはめ、union の式の型には、本体が入り、並びは、その並びの型になる。式の型を持たなければ、持たない。文の `match` は、式の型を持たない",
             || {
                 assert_eq!(
-                    placed_run(DECLS, PARAMS, "void", "    val a = match (m by K) { A => { s: m }; else => box(); };\n    val b = match (m by K) { A => s; B => m; C => n; };\n    val c = match (m by K) { A => { val l = n; return l; }; else => s; };\n    val d = match (m by K) { A => { s: m }; else => { s: n }; };\n    val e;\n    e = match (m by K) { A => s; else => { return match (m by K) { A => m; else => { id: \"x\", n: 1 }; }; }; };\n    val f = match (m by K) { A => m; else => n; };\n    val g = match (m by K) { A => { return [m]; }; else => ms; };\n    val h = match (m by K) { A => none; else => s; };"),
+                    placed_run(DECLS, PARAMS, "void", "    val a = match (m by K) { A => { s: m }; else => box(); };\n    val b = match (m by K) { A => s; B => m; C => n; };\n    val c = match (m by K) { A => { val l = n; return l; }; else => s; };\n    val d = match (m by K) { A => { s: m }; else => { s: n }; };\n    val e;\n    e = match (m by K) { A => s; else => { return match (m by K) { A => m; else => { id: \"x\", n: 1 }; }; }; };\n    val f = match (m by K) { A => m; else => n; };\n    val g = match (m by K) { A => { return [m]; }; else => ms; };\n    val h = match (m by K) { A => none; else => s; };\n    match (m by K) { A => pick(s); else => same(m); };"),
                     [
                         "field s -> a.Shape.One",
                         "B => -> a.Shape.One",
