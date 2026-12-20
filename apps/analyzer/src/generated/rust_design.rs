@@ -762,7 +762,7 @@ pub trait Requirements {
     /// | どの型でも | scalar を指す `RefType` で、その scalar の `base` が、`B` の部分集合 |
     /// | `CoreType` | その核の型の値の `LiteralType`。整数のリテラルは、`int` と `float` の値 |
     /// | `unknown` の `CoreType` | `CoreType`、`LiteralType`、model か、アームを持つ union（`Requirement.ANALYZER_REQ34`）を指す `RefType`、それらを要素にする `ArrayType` |
-    /// | `OptionalType` | `OptionalType` でない型で、`B` の中の型の部分集合 |
+    /// | `OptionalType` | `B` の中の型の部分集合 |
     /// | `ArrayType` | `ArrayType` で、中の型が、`B` の中の型の部分集合。union の行は、使わない |
     /// | アームを持つ union を指す `RefType` | `OptionalType` でも `ArrayType` でもない型で、どれかのアームの型の部分集合。アームの型との間で、union の行は、使わない |
     ///
