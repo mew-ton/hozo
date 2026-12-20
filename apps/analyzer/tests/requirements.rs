@@ -53,6 +53,8 @@ const VOC: &str = "NS_REQ3";
 /// 語彙のファイルの、診断に書くパス。
 /// 語彙の名前空間に、仕様が書いたブロックの診断のコード（`Requirement.ANALYZER_REQ18`）。
 const CLAIM: &str = "RES_REQ8";
+/// 辿れない要素の診断のコード（`Requirement.ANALYZER_REQ82`）。
+const REACH: &str = "RES_REQ3";
 /// 似た名前の宣言の診断のコード（`Requirement.ANALYZER_REQ19`）。
 const ALIKE: &str = "RES_REQ11";
 /// 指す宣言が見つからない名前の診断のコード（`Requirement.ANALYZER_REQ21`）。
@@ -7875,11 +7877,17 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "最後の要素の前までが、宣言を指す名前に、RES_REQ1 はない: ファイルの直下の宣言、書いた所の名前空間の宣言、修飾した宣言",
+            "宣言の先を辿る名前に、RES_REQ1 はない（診断は、辿れない要素の RES_REQ3 だけ）: ファイルの直下の宣言、書いた所の名前空間の宣言、修飾した宣言",
             || {
                 assert_diagnostics(
                     "model M { id: string; }\nmodel T { p: M.id; }\nnamespace a {\n  model V { x: int; }\n  model W { p: M.id; q: V.x; r: a.V.x; }\n}\nnamespace b {\n  model U { r: a.V.x; }\n}\n",
-                    &[],
+                    &[
+                        spans(REACH, 2, 16, 2),
+                        spans(REACH, 5, 18, 2),
+                        spans(REACH, 5, 27, 1),
+                        spans(REACH, 5, 37, 1),
+                        spans(REACH, 8, 20, 1),
+                    ],
                 );
             },
         );
@@ -7910,8 +7918,8 @@ impl Requirements for Analyzer {
         t.case("節と宛先に書いた、宣言のある名前に、診断はない: 状態の名前と操作は、状態があれば、診断にならない", || {
             assert_diagnostics("exception Broken;\nstate rows: int;\nread fn all(): int reads rows;\neffect fn add(): throws Broken effects rows.post;\nfn f(): void throws Broken reads all, rows effects add, rows.put;\n", &[]);
         });
-        t.case("ほかの名前空間の状態を、宛先に書いた効果と read に、診断はない", || {
-            assert_diagnostics("namespace a {\n  state rows: int;\n}\nread fn all(): int reads a.rows;\neffect fn add(): effects a.rows.put;\n", &[]);
+        t.case("ほかの名前空間の状態を、宛先に書いた効果と read に、RES_REQ1 はない（効果の診断は、RES_REQ5 だけ）", || {
+            assert_diagnostics("namespace a {\n  state rows: int;\n}\nread fn all(): int reads a.rows;\neffect fn add(): effects a.rows.put;\n", &[spans("RES_REQ5", 5, 26, 6)]);
         });
         t.case("効果の throws の、宣言のない名前", || {
             assert_diagnostics(
@@ -8056,11 +8064,11 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "節に書いた、状態の名前の後ろの、状態にない操作の名前は、診断にならない",
+            "節に書いた、状態の名前の後ろの、状態にない操作の名前に、RES_REQ1 はない（診断は、辿れない要素の RES_REQ3 だけ）",
             || {
                 assert_diagnostics(
                     "state rows: int;\nfn f(): void reads rows.zap effects rows.zap;\n",
-                    &[],
+                    &[spans(REACH, 2, 25, 3), spans(REACH, 2, 42, 3)],
                 );
             },
         );
@@ -8361,12 +8369,21 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "修飾した名前の、最後の要素の前までが、語彙の宣言を指せば、メンバーの名前: 診断はない",
+            "修飾した名前の、先頭の一部が、語彙の宣言を指せば、宣言の先を辿る名前: RES_REQ1 はない（診断は、辿れない要素の RES_REQ3 だけ）",
             || {
                 assert_with(
                     &[(PATH, "model T { p: http.Page.id; }\n")],
                     &[(HTTP, "namespace http {\n  model Page { id: string; }\n}\n")],
-                    &[],
+                    &[spans(REACH, 1, 24, 2)],
+                );
+            },
+        );
+        t.case(
+            "`calls` と `implicit calls` の相手、`on` の後ろのケース、行の遷移の `as` の後ろの名前も、解決する: 宣言のない名前は RES_REQ1。デコレータの宣言の引数の名前は、解決しない",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model M { id: string; }\n  state s: list<M>;\n  fn leaf(): void;\n  fn f(): calls leaf, Nope;\n  decorator fn d(other: string): implicit calls Gone, other;\n  fn g(m: M on Lost.A): void;\n  effect fn e(m: M): effects s.post as Far.A;\n}\n"),
+                    marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Gone"), ("RES_REQ1", "Lost.A"), ("RES_REQ1", "Far.A")])
                 );
             },
         );
@@ -8904,6 +8921,13 @@ impl Requirements for Analyzer {
                 );
             },
         );
+        t.case("`calls` の相手も、参照になる", || {
+            assert_references(
+                &[(PATH, "fn leaf(): void;\nfn f(): calls leaf;\n")],
+                &[],
+                &[reference((PATH, "leaf", 2, 15), (PATH, "", "leaf", 1, 4))],
+            );
+        });
     }
 
     fn analyzer_req25(&self, t: &mut Suite) {
@@ -8962,8 +8986,8 @@ impl Requirements for Analyzer {
         t.case("read の reads の先と、bind の状態: 状態だけ", || {
             assert_diagnostics(&kinds("  read fn t1(): M[] reads M;\n  read fn t2(): M[] reads E;\n  read fn t3(): M[] reads sl;\n  bind M to a.*;\n  bind sl to a.*;\n}\n"), &[spans(REJECTED, 16, 27, 1), spans(REJECTED, 17, 27, 1), spans(REJECTED, 19, 8, 1)]);
         });
-        t.case("見ない位置: 効果の戻り値、遷移の対象、デコレータの宣言の引数の型と付け先、scalar の extends の先の、形の中（型の式そのものは、TYPE_REQ9）", || {
-            assert_diagnostics(&kinds("  effect fn t1(): E effects sl.post;\n  decorator fn t4(x: sl);\n  decorator t5 for case of E;\n  effect fn t6(): effects M as A -> B;\n  decorator fn t7(x: any case of E);\n  scalar T8 extends M[];\n  scalar T9 extends list<M>;\n  scalar T10 extends M?;\n}\n"), &[spans(RESULT, 16, 19, 1), spans(BASE, 21, 21, 1), spans(BASE, 22, 21, 4), spans(BASE, 23, 22, 1)]);
+        t.case("見ない位置: 効果の戻り値、デコレータの宣言の引数の型と付け先、scalar の extends の先の、形の中（型の式そのものは、TYPE_REQ9）", || {
+            assert_diagnostics(&kinds("  effect fn t1(): E effects sl.post;\n  decorator fn t4(x: sl);\n  decorator t5 for case of E;\n  decorator fn t7(x: any case of E);\n  scalar T8 extends M[];\n  scalar T9 extends list<M>;\n  scalar T10 extends M?;\n}\n"), &[spans(RESULT, 16, 19, 1), spans(BASE, 20, 21, 1), spans(BASE, 21, 21, 4), spans(BASE, 22, 22, 1)]);
         });
         t.case("classify の対象に、名前だけを、一つ書いた位置は、model、scalar、アームを持つ union、fn、state、状態の分類を受け付け、ほかは `RES_REQ4`", || {
             assert_diagnostics(
@@ -9046,11 +9070,11 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "効果の宛先は、宣言を指していても、見ない",
+            "効果の宛先 `effects S.op` は、名前の全体が、宣言を指せば、`RES_REQ4`",
             || {
                 assert_diagnostics(
                 "namespace q {\n  model post { id: string; }\n}\neffect fn e(): effects q.post;\n",
-                &[],
+                &[spans(REJECTED, 4, 24, 6)],
             );
             },
         );
@@ -9120,6 +9144,15 @@ impl Requirements for Analyzer {
                 assert_eq!(got[0].code, REJECTED);
                 assert_eq!(got[0].file.as_deref(), Some(PATH));
                 assert!(!got[0].message.is_empty());
+            },
+        );
+        t.case(
+            "遷移の宛先 `X` は、state と、状態の分類を受け付ける。op の `calls` の節は、`implicit` の付かない op、read、効果を受け付ける。`implicit calls` の節は、`implicit` の付いたものも、受け付ける。`on` の後ろのケースと、行の遷移の `as` の後ろの名前は、宣言そのものを、受け付けない",
+            || {
+                assert_eq!(
+                    marked("namespace k {\n  classify C of a.M { A; }\n}\nnamespace a {\n  model M { id: string; }\n  exception E;\n  state s: list<M>;\n  classify Kind of M { A; B; }\n  classify Stock of s { None; Some; }\n  classify Failure of any exception { Soft: any exception as E; Rest: any exception as else; }\n  fn leaf(): void;\n  read fn rd(): M[] reads s;\n  effect fn ef(m: M): effects s.post;\n  implicit fn note(t: string);\n  implicit read fn pick(): M[];\n  implicit effect fn put(m: M);\n  effect fn r1(): effects s as Empty -> HasItems;\n  effect fn r2(): effects Stock as None -> Some;\n  effect fn r3(): effects Kind as A -> B;\n  effect fn r4(): effects M as A -> B;\n  effect fn r5(): effects Failure as Soft -> Rest;\n  fn c1(): calls leaf, rd, ef;\n  fn c2(): calls note, pick, put, M;\n  decorator fn d1(): implicit calls leaf, rd, ef, note, pick, put;\n  decorator fn d2(): implicit calls M;\n  fn o1(m: M on k.C): void;\n  effect fn w1(m: M): effects s.post as k.C;\n}\n"),
+                    marks(&[("RES_REQ4", "Kind"), ("RES_REQ4", "M"), ("RES_REQ4", "Failure"), ("RES_REQ4", "note"), ("RES_REQ4", "pick"), ("RES_REQ4", "put"), ("RES_REQ4", "M"), ("RES_REQ4", "M"), ("RES_REQ4", "k.C"), ("RES_REQ4", "k.C")])
+                );
             },
         );
     }
@@ -9456,7 +9489,7 @@ impl Requirements for Analyzer {
             || {
                 let content = "namespace n {\n  scalar S extends string;\n  model X { id: string; }\n  namespace X { scalar Y extends string; }\n}\nmodel M { id: string; }\nscalar A extends Nope;\nscalar B extends n.X.Y;\nscalar C extends M;\nscalar D extends n;\nscalar E extends n.S.x;\n";
                 let got = analyzed(&[(PATH, content)], &[]);
-                assert_eq!(codes(&got.diagnostics), [MISSING, AMBIGUOUS, REJECTED]);
+                assert_eq!(codes(&got.diagnostics), [MISSING, AMBIGUOUS, REJECTED, REACH]);
                 let found: Vec<Option<Type>> = scalars(&got.program, "")
                     .iter()
                     .map(|s| s.base.clone())
@@ -10709,6 +10742,7 @@ impl Requirements for Analyzer {
                         spans(CHANGE, 7, 15, 5),
                         spans(CHANGE, 8, 15, 5),
                         spans(CHANGE, 9, 15, 5),
+                        spans(MISSING, 12, 24, 9),
                         spans(CHANGE, 13, 15, 5),
                     ],
                 );
@@ -13812,6 +13846,27 @@ impl Requirements for Analyzer {
                 assert_eq!(decl_names(&got, ""), ["y", "z"]);
             },
         );
+        t.case(
+            "`calls` に書いた、state の操作は、`DirectEffect` の `EffectCallee`。state でない宣言の先は、`$missing:fn`",
+            || {
+                let got = ir("namespace a {\n  model M { id: string; }\n  state rows: list<M>;\n  fn f(): calls rows.post, rows.delete, M.put;\n}\n");
+                let direct = |operation| {
+                    Callee::Effect(EffectCallee {
+                        effect: direct_effect("a.rows", operation),
+                    })
+                };
+                assert_eq!(
+                    ops(&got, "a")[0].calls,
+                    [
+                        direct(Operation::Post),
+                        direct(Operation::Delete),
+                        Callee::Op(OpCallee {
+                            op: "$missing:fn".to_string()
+                        }),
+                    ]
+                );
+            },
+        );
     }
 
     fn analyzer_req59(&self, t: &mut Suite) {
@@ -15707,17 +15762,36 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "診断にしない型の式: ケースのどれかの classify が、代わりになる（何も指さない名前、状態の分類、例外の分類）。ケースのどれかが、その classify にない名前",
+            "絞り込みの診断にしない型の式（診断は、名前の診断だけ）: ケースのどれかの classify が、代わりになる（何も指さない名前、状態の分類、例外の分類）。ケースのどれかが、その classify にない名前",
             || {
                 let content = format!("{DECLS}  fn f(a: N on Nope.A, b: N on K.A | Nope.B | K.A, c: N on Rows.Full, d: N on K.A | Failure.Soft, e: N on K.Zed, g: N on K.A | K.A | L.Zed);\n}}\n");
-                assert_eq!(found(&content), []);
+                let named = |code: &str, col, len| (code.to_string(), 14, col, len);
+                assert_eq!(
+                    found(&content),
+                    [
+                        named(MISSING, 16, 6),
+                        named(MISSING, 38, 6),
+                        named(REJECTED, 60, 9),
+                        named(REJECTED, 85, 12),
+                        named(REACH, 109, 3),
+                        named(REACH, 136, 3),
+                    ]
+                );
             },
         );
         t.case(
             "中の型の式は、外の型の式と、別に見る: 外が、診断にしない型の式でも、誤りのある型の式でも",
             || {
                 let content = format!("{DECLS}  fn f(a: list<N on K.A> on Nope.a, b: list<N on K.A> on K.A | K.A);\n}}\n");
-                assert_eq!(found(&content), [at(14, 16, 1), at(14, 45, 1), at(14, 64, 3)]);
+                assert_eq!(
+                    found(&content),
+                    [
+                        (MISSING.to_string(), 14, 29, 6),
+                        at(14, 16, 1),
+                        at(14, 45, 1),
+                        at(14, 64, 3)
+                    ]
+                );
             },
         );
         t.case(
@@ -17462,6 +17536,131 @@ impl Requirements for Analyzer {
             || {
                 let found = marked("namespace a {\n  model M { id: string; }\n  classify Broken M { A; }\n  fn Odd(: void;\n  fn take(x: unknown): void;\n  fn run(m: M): void {\n    take(Odd);\n    Odd(m);\n    match (m by Broken) { A => none; };\n  }\n}\n");
                 assert!(found.iter().all(|(code, _)| !code.starts_with("RES_")), "{found:?}");
+            },
+        );
+    }
+
+    fn analyzer_req82(&self, t: &mut Suite) {
+        t.case(
+            "型の式、節、`extends` の先、名前だけの union のメンバー、デコレータの適用: 辿れない要素は RES_REQ3（位置は、辿れない、最初の要素。二つ目から後ろの要素は、辿れない）。辿れる要素一つは RES_REQ4（位置は、名前の全体）",
+            || {
+                assert_eq!(
+                    marked("namespace o {\n  model P { id: string; }\n  state os: list<P>;\n  classify OPhase of os { Idle; Busy; }\n  fn og(): void;\n}\nnamespace a {\n  model M { x: string; }\n  scalar S extends string;\n  exception E;\n  union V { Ready: M; }\n  state s: list<M>;\n  classify C of M { A; B; }\n  classify Stock of s { None; Some; }\n  classify Failure of any exception { Soft: any exception as E; Rest: any exception as else; }\n  fn plain(): void;\n  fn t1(): S.foo;\n  fn t2(): M.x;\n  fn t3(): V.Ready;\n  fn t4(): E.x;\n  fn t5(): s.post;\n  fn t6(): C.A;\n  fn t7(): o.P.id;\n  fn t8(): M.x.y;\n  fn t9(): V.Ready.x;\n  fn t10(): V.Nope;\n  fn k1(): void reads M.x;\n  fn k2(): void reads s.post;\n  fn k3(): void throws E.x;\n  model X extends M.x { }\n  union W { E.x; }\n  @M.x\n  fn k4(): void;\n}\n"),
+                    marks(&[("RES_REQ3", "foo"), ("RES_REQ3", "x"), ("RES_REQ4", "V.Ready"), ("RES_REQ3", "x"), ("RES_REQ4", "s.post"), ("RES_REQ4", "C.A"), ("RES_REQ3", "id"), ("RES_REQ3", "x"), ("RES_REQ3", "x"), ("RES_REQ3", "Nope"), ("RES_REQ3", "x"), ("RES_REQ4", "s.post"), ("RES_REQ3", "x"), ("RES_REQ3", "x"), ("RES_REQ3", "x"), ("RES_REQ3", "x")])
+                );
+            },
+        );
+        t.case(
+            "`on` の後ろのケース: 値か op を対象にした classify のケースは、診断にしない。classify にないケースと、ケースの先は RES_REQ3。状態の分類、例外の分類、union のアームは RES_REQ4",
+            || {
+                assert_eq!(
+                    marked("namespace o {\n  model P { id: string; }\n  state os: list<P>;\n  classify OPhase of os { Idle; Busy; }\n  fn og(): void;\n}\nnamespace a {\n  model M { x: string; }\n  scalar S extends string;\n  exception E;\n  union V { Ready: M; }\n  state s: list<M>;\n  classify C of M { A; B; }\n  classify Stock of s { None; Some; }\n  classify Failure of any exception { Soft: any exception as E; Rest: any exception as else; }\n  fn plain(): void;\n  fn n0(m: M on C.A | C.B): void;\n  fn n1(m: M on C.Z): void;\n  fn n2(m: M on V.Ready): void;\n  fn n3(m: M on Stock.Some): void;\n  fn n4(m: M on Failure.Soft): void;\n  fn n5(m: M on M.x): void;\n  fn n6(m: M on C.A.B): void;\n  fn n7(m: M on Stock.Zzz): void;\n  fn n8(m: M on C.A | C.Z): void;\n}\n"),
+                    marks(&[("RES_REQ3", "Z"), ("RES_REQ4", "V.Ready"), ("RES_REQ4", "Stock.Some"), ("RES_REQ4", "Failure.Soft"), ("RES_REQ3", "x"), ("RES_REQ3", "B"), ("RES_REQ3", "Zzz"), ("RES_REQ3", "Z")])
+                );
+            },
+        );
+        t.case(
+            "効果の宛先 `effects S.op`: 別の名前空間の state は RES_REQ5（位置は、宣言の部分）。同じ名前空間の state は、診断にしない。state でない宣言の先は RES_REQ3。op の `effects` の節の state は、別の名前空間でも、診断にしない",
+            || {
+                assert_eq!(
+                    marked("namespace o {\n  model P { id: string; }\n  state os: list<P>;\n  classify OPhase of os { Idle; Busy; }\n  fn og(): void;\n}\nnamespace a {\n  model M { x: string; }\n  scalar S extends string;\n  exception E;\n  union V { Ready: M; }\n  state s: list<M>;\n  classify C of M { A; B; }\n  classify Stock of s { None; Some; }\n  classify Failure of any exception { Soft: any exception as E; Rest: any exception as else; }\n  fn plain(): void;\n  effect fn e0(): effects s.post;\n  effect fn e1(): effects o.os.post;\n  effect fn e2(): effects M.put;\n  effect fn e3(): effects plain.post;\n  fn k1(): void effects s.post { e0(); }\n  fn k2(): void effects o.os.post { e0(); }\n  fn k3(): void effects M.put { e0(); }\n}\n"),
+                    marks(&[("RES_REQ5", "o.os"), ("RES_REQ3", "put"), ("RES_REQ3", "post"), ("RES_REQ3", "put")])
+                );
+            },
+        );
+        t.case(
+            "遷移の宛先 `effects X as A -> B`: 別の名前空間の state と、状態の分類は RES_REQ5（位置は、その名前）。同じ名前空間のものは、診断にしない。state の先は RES_REQ3",
+            || {
+                assert_eq!(
+                    marked("namespace o {\n  model P { id: string; }\n  state os: list<P>;\n  classify OPhase of os { Idle; Busy; }\n  fn og(): void;\n}\nnamespace a {\n  model M { x: string; }\n  scalar S extends string;\n  exception E;\n  union V { Ready: M; }\n  state s: list<M>;\n  classify C of M { A; B; }\n  classify Stock of s { None; Some; }\n  classify Failure of any exception { Soft: any exception as E; Rest: any exception as else; }\n  fn plain(): void;\n  effect fn r0(): effects Stock as None -> Some;\n  effect fn r1(): effects s as Empty -> HasItems;\n  effect fn r2(): effects o.os as Empty -> HasItems;\n  effect fn r3(): effects o.OPhase as Idle -> Busy;\n  effect fn r4(): effects s.x as A -> B;\n}\n"),
+                    marks(&[("RES_REQ5", "o.os"), ("RES_REQ5", "o.OPhase"), ("RES_REQ3", "x")])
+                );
+            },
+        );
+        t.case(
+            "op の `calls` の節: 同じ名前空間の state の操作は、診断にしない。別の名前空間の state の操作は RES_REQ5（位置は、名前の全体）。辿れない要素は RES_REQ3。ケースとアームは RES_REQ4。`implicit calls` の節の state の操作は RES_REQ4",
+            || {
+                assert_eq!(
+                    marked("namespace o {\n  model P { id: string; }\n  state os: list<P>;\n  classify OPhase of os { Idle; Busy; }\n  fn og(): void;\n}\nnamespace a {\n  model M { x: string; }\n  scalar S extends string;\n  exception E;\n  union V { Ready: M; }\n  state s: list<M>;\n  classify C of M { A; B; }\n  classify Stock of s { None; Some; }\n  classify Failure of any exception { Soft: any exception as E; Rest: any exception as else; }\n  fn plain(): void;\n  fn c0(): calls s.post, o.og;\n  fn c1(): calls o.os.post;\n  fn c2(): calls s.patch;\n  fn c3(): calls plain.x;\n  fn c4(): calls C.A, V.Ready;\n  decorator fn d1(next: fn): implicit calls s.post;\n}\n"),
+                    marks(&[("RES_REQ5", "o.os.post"), ("RES_REQ3", "patch"), ("RES_REQ3", "x"), ("RES_REQ4", "C.A"), ("RES_REQ4", "V.Ready"), ("RES_REQ4", "s.post")])
+                );
+            },
+        );
+        t.case(
+            "行の遷移の `as` の後ろの名前: classify の先の要素一つは、対象を問わず、その classify のケースでなくても、診断にしない。その先は RES_REQ3。classify でない宣言の、辿れない要素は RES_REQ3、辿れる要素は RES_REQ4",
+            || {
+                assert_eq!(
+                    marked("namespace o {\n  model P { id: string; }\n  state os: list<P>;\n  classify OPhase of os { Idle; Busy; }\n  fn og(): void;\n}\nnamespace a {\n  model M { x: string; }\n  scalar S extends string;\n  exception E;\n  union V { Ready: M; }\n  state s: list<M>;\n  classify C of M { A; B; }\n  classify Stock of s { None; Some; }\n  classify Failure of any exception { Soft: any exception as E; Rest: any exception as else; }\n  fn plain(): void;\n  effect fn w1(m: M): effects s.post as C.A;\n  effect fn w2(m: M): effects s.post as Stock.Some;\n  effect fn w3(m: M): effects s.post as Failure.Soft;\n  effect fn w4(m: M): effects s.post as else;\n  effect fn w5(m: M): effects s.post as C.Z;\n  effect fn w9(m: M): effects s.post as C.Z.B;\n  effect fn w6(m: M): effects s.post as M.x;\n  effect fn w7(m: M): effects s.post as V.Ready;\n  effect fn w8(m: M): effects s.post as C.A.B;\n}\n"),
+                    marks(&[("RES_REQ3", "Z"), ("RES_REQ3", "x"), ("RES_REQ4", "V.Ready"), ("RES_REQ3", "B")])
+                );
+            },
+        );
+        t.case(
+            "宣言の部分が、頭に誤りのある宣言を指す名前は、診断にしない",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model M { id: string; }\n  classify Broken M { A; }\n  fn f(m: M on Broken.A): Broken.A;\n}\n")
+                        .into_iter()
+                        .filter(|(code, _)| code.starts_with("RES_"))
+                        .collect::<Vec<_>>(),
+                    marks(&[])
+                );
+            },
+        );
+        t.case(
+            "名前空間の名前でもある、先頭の要素一つは、宣言の部分に、しない: 同じ名前の model の先を辿る RES_REQ3 に、ならない",
+            || {
+                assert_eq!(
+                    marked("namespace c {\n  model T { id: string; }\n}\nnamespace a {\n  model c { id: string; }\n  fn f(): c.T;\n  fn g(): c.T.id;\n  fn h(): c.id;\n}\n"),
+                    marks(&[("RES_REQ1", "c.id"), ("RES_REQ3", "id")])
+                );
+            },
+        );
+        t.case(
+            "語彙のファイルに書いた名前も、診断にする",
+            || {
+                assert_with(
+                    &[],
+                    &[(
+                        HTTP,
+                        "namespace http {\n  model M { id: string; }\n  fn f(): M.id;\n}\n",
+                    )],
+                    &[in_file(spans(REACH, 3, 13, 2), HTTP)],
+                );
+            },
+        );
+        t.case(
+            "見ない位置の名前は、診断にしない: `any effect on` の後ろ、デコレータの宣言の引数の型。その位置の型の式の、`on` の後ろのケースは、見る",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model M { id: string; }\n  state s: list<M>;\n  classify C of M { A; B; }\n  decorator fn d1(e: any effect on s.put);\n  decorator fn d2(m: M.id);\n  decorator fn d3(m: M on C.Z);\n}\n"),
+                    marks(&[("RES_REQ3", "Z")])
+                );
+            },
+        );
+        t.case(
+            "辿れる要素は、宣言の部分が指す宣言（同じ名前の宣言のうち、先頭に書いたもの）の、アームと、ケース: 名前だけのメンバーと、後ろに書いた宣言のものは、辿れない",
+            || {
+                let found = marked("namespace a {\n  model M { id: string; }\n  exception E;\n  union V { Ready: M; E; }\n  union V { Late: M; }\n  classify C of M { A; }\n  classify C of M { Z; }\n  fn f(a: V.E, b: V.Late, c: M on C.Z, d: M on C.A): void;\n}\n");
+                let reached: Vec<_> = found
+                    .into_iter()
+                    .filter(|(code, _)| code == REACH)
+                    .collect();
+                assert_eq!(
+                    reached,
+                    marks(&[("RES_REQ3", "E"), ("RES_REQ3", "Late"), ("RES_REQ3", "Z")])
+                );
+            },
+        );
+        t.case(
+            "仕様と語彙に、同じ名前の宣言があれば、辿れる要素は、仕様の宣言のもの",
+            || {
+                let found = parse_with(
+                    &[(PATH, "classify C of M { A; }\nmodel M { id: string; }\nfn f(m: M on C.Z): void;\n")],
+                    &[(HTTP, "classify C of M { Z; }\n")],
+                );
+                let reached: Vec<_> = found.iter().filter(|d| d.code == REACH).collect();
+                assert_eq!(reached.len(), 1, "{found:#?}");
             },
         );
     }

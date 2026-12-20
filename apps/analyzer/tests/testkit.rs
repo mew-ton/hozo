@@ -476,6 +476,16 @@ impl ValidAcceptedCases for Cases {
     }
 }
 
+impl ValidReachedCases for Cases {
+    /// 型の式に書いた、model の先を辿る名前: 辿れない要素が、RES_REQ3。
+    fn ok(&self) -> ValidReachedCase {
+        ValidReachedCase {
+            names: names("model M { id: string; }\nmodel N { x: M.id; }\n", ""),
+            then: then(|got| assert_eq!(place(only(got, "RES_REQ3", PATH)), (2, "id"))),
+        }
+    }
+}
+
 impl ValidUnambiguousCases for Cases {
     /// 名前空間の名前でも、宣言の名前でもある所を通る名前: その名前が、RES_REQ2。
     fn ok(&self) -> ValidUnambiguousCase {
@@ -909,6 +919,9 @@ impl LeafCases for Cases {
         self
     }
     fn valid_accepted(&self) -> &dyn ValidAcceptedCases {
+        self
+    }
+    fn valid_reached(&self) -> &dyn ValidReachedCases {
         self
     }
     fn resolved(&self) -> &dyn ResolvedCases {
