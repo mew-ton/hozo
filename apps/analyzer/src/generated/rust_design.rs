@@ -1287,8 +1287,8 @@ pub trait Requirements {
     ///
     /// | 名前の値 | IR |
     /// |---|---|
-    /// | 先頭の要素が、見えている引数、`val`、`for` の変数 | `NameAtom`。`path` は、要素のすべて |
-    /// | 先頭の要素が、見えている `catch` の名前で、要素が、二つ以上 | `CaughtAtom`。`name` は、先頭の要素。`path` は、二つ目から後ろの要素。`exceptions` は、受ける例外 |
+    /// | 先頭の要素が、見えている `catch` の名前を指し、要素が、二つ以上 | `CaughtAtom`。`name` は、先頭の要素。`path` は、二つ目から後ろの要素。`exceptions` は、受ける例外 |
+    /// | 先頭の要素が、見えている名前 | `NameAtom`。`path` は、要素のすべて |
     /// | 宣言の部分が、state を指す | `StateAtom`。`state` は、その state の `name`。`path` は、残りの要素 |
     /// | 宣言の部分が、ambient を指す | `AmbientAtom`。`ambient` は、その ambient の `name`。`path` は、残りの要素 |
     /// | 宣言の部分が、アームを持つ union を指し、残りの要素が、一つで、その名前のアームの型が、`LiteralType` | `LiteralAtom`。`literal` は、そのアームの型の `literal` |
