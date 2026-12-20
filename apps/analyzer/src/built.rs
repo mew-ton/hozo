@@ -162,13 +162,21 @@ pub(crate) fn lowered(
     let Some(first) = expr.cases.first() else {
         return found;
     };
-    let last = |case: &Token| elements(&case.text).last().unwrap_or_default().to_string();
     Type::Case(Box::new(CaseType {
         classify: case_classify(names, first, namespace)
             .unwrap_or_else(|| MISSING_CLASSIFY.to_string()),
-        cases: expr.cases.iter().map(last).collect(),
+        cases: expr
+            .cases
+            .iter()
+            .map(|case| case_name(case).to_string())
+            .collect(),
         of: found,
     }))
+}
+
+/// ケースの名前: 最後の要素。
+pub(crate) fn case_name(case: &Token) -> &str {
+    elements(&case.text).last().unwrap_or_default()
 }
 
 /// 絞り込みのケース `case` の、最後の要素の前までが指す、値か op を対象にした classify の `name`。

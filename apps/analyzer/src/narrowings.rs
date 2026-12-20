@@ -5,31 +5,39 @@ use hozo_runtime::Error;
 
 use crate::ambient::hozo::analyzer as tree;
 use crate::ambient::hozo::analyzer::{DecoratorDecl, Tree, TypeExpr, TypeOrKeyword, TypePrefix};
-use crate::built::{case_classify, first_token, lowered, ordered, written, MISSING_TYPE};
+use crate::built::{
+    case_classify, case_name, first_token, lowered, ordered, written, MISSING_TYPE,
+};
 use crate::classifies;
-use crate::generated::{ParseError, Rule, Token, ValidNarrowedTypesCalls};
-use crate::lexeme::elements;
+use crate::generated::{ParseError, Rule, ValidNarrowedTypesCalls};
 use crate::message::error;
 use crate::names::Names;
 use crate::resolve::Place;
 
+/// `on` の付いた型の式と、それを書いた位置。
+type Narrowed<'a> = (&'a TypeExpr, Place);
+
 /// 型の式と、その中の型の式のうち、`on` の付いたもの。
-fn narrowed<'a>(expr: &'a TypeExpr, found: &mut Vec<&'a TypeExpr>) {
+fn placed<'a>(expr: &'a TypeExpr, place: Place, found: &mut Vec<Narrowed<'a>>) {
     if !expr.cases.is_empty() {
-        found.push(expr);
+        found.push((expr, place));
     }
     if let TypePrefix::Shaped(shaped) = &expr.prefix {
-        narrowed(&shaped.inner, found);
+        placed(&shaped.inner, place, found);
     }
 }
 
-fn returned<'a>(returns: Option<&'a TypeOrKeyword>, found: &mut Vec<&'a TypeExpr>) {
+fn narrowed<'a>(expr: &'a TypeExpr, found: &mut Vec<Narrowed<'a>>) {
+    placed(expr, Place::Type, found);
+}
+
+fn returned<'a>(returns: Option<&'a TypeOrKeyword>, found: &mut Vec<Narrowed<'a>>) {
     if let Some(TypeOrKeyword::Typed(expr)) = returns {
         narrowed(expr, found);
     }
 }
 
-fn members<'a>(members: &'a [tree::Member], found: &mut Vec<&'a TypeExpr>) {
+fn members<'a>(members: &'a [tree::Member], found: &mut Vec<Narrowed<'a>>) {
     for member in members {
         match member {
             tree::Member::Field(field) => narrowed(&field.type_, found),
@@ -42,7 +50,7 @@ fn members<'a>(members: &'a [tree::Member], found: &mut Vec<&'a TypeExpr>) {
     }
 }
 
-fn params<'a>(params: &'a [tree::Param], found: &mut Vec<&'a TypeExpr>) {
+fn params<'a>(params: &'a [tree::Param], found: &mut Vec<Narrowed<'a>>) {
     for param in params {
         narrowed(&param.type_, found);
     }
@@ -50,18 +58,18 @@ fn params<'a>(params: &'a [tree::Param], found: &mut Vec<&'a TypeExpr>) {
 
 fn decorator_params<'a>(
     params: impl Iterator<Item = &'a tree::DecoratorParam>,
-    found: &mut Vec<&'a TypeExpr>,
+    found: &mut Vec<Narrowed<'a>>,
 ) {
     for param in params {
         if let tree::ParamType::Types(exprs) = &param.type_ {
             for expr in exprs {
-                narrowed(expr, found);
+                placed(expr, Place::ParamType, found);
             }
         }
     }
 }
 
-fn arms<'a>(arms: &'a tree::MatchArms, found: &mut Vec<&'a TypeExpr>) {
+fn arms<'a>(arms: &'a tree::MatchArms, found: &mut Vec<Narrowed<'a>>) {
     let bodies = arms.arms.iter().map(|arm| &arm.body);
     for body in bodies.chain(arms.rest.iter().map(|arm| &arm.body)) {
         if let tree::ArmBody::Block(block) = body {
@@ -70,14 +78,14 @@ fn arms<'a>(arms: &'a tree::MatchArms, found: &mut Vec<&'a TypeExpr>) {
     }
 }
 
-fn value<'a>(expr: &'a tree::Expr, found: &mut Vec<&'a TypeExpr>) {
+fn value<'a>(expr: &'a tree::Expr, found: &mut Vec<Narrowed<'a>>) {
     if let tree::Expr::Match(matched) = expr {
         arms(&matched.body, found);
     }
 }
 
 /// 文の並びの、`val` の型。
-fn statements<'a>(statements: &'a [tree::Stmt], found: &mut Vec<&'a TypeExpr>) {
+fn statements<'a>(statements: &'a [tree::Stmt], found: &mut Vec<Narrowed<'a>>) {
     for statement in statements {
         match &statement.form {
             tree::StmtForm::Val(decl) => {
@@ -117,14 +125,14 @@ fn statements<'a>(statements: &'a [tree::Stmt], found: &mut Vec<&'a TypeExpr>) {
     }
 }
 
-fn body<'a>(block: Option<&'a tree::Block>, found: &mut Vec<&'a TypeExpr>) {
+fn body<'a>(block: Option<&'a tree::Block>, found: &mut Vec<Narrowed<'a>>) {
     if let Some(block) = block {
         statements(&block.statements, found);
     }
 }
 
 /// 宣言一つに書いた、`on` の付いた型の式。
-fn written_in(tree: &Tree) -> Vec<&TypeExpr> {
+fn written_in(tree: &Tree) -> Vec<Narrowed<'_>> {
     let mut found = Vec::new();
     match tree {
         Tree::Model(decl) => members(&decl.members, &mut found),
@@ -192,10 +200,6 @@ fn written_in(tree: &Tree) -> Vec<&TypeExpr> {
     found
 }
 
-fn last(case: &Token) -> &str {
-    elements(&case.text).last().unwrap_or_default()
-}
-
 /// ANALYZER_REQ65
 pub(crate) fn valid_narrowed_types(
     calls: &dyn ValidNarrowedTypesCalls,
@@ -211,14 +215,17 @@ pub(crate) fn valid_narrowed_types(
     let mut found = Vec::new();
     for written in written(names, Some) {
         let mut mistakes = Vec::new();
-        for expr in written_in(written.decl) {
+        for (expr, place) in written_in(written.decl) {
             let pointed: Option<Vec<_>> = expr
                 .cases
                 .iter()
                 .map(|case| {
                     let name = case_classify(names, case, written.namespace)?;
                     let classify = declared(&name)?;
-                    let known = classify.cases.iter().any(|each| each.name == last(case));
+                    let known = classify
+                        .cases
+                        .iter()
+                        .any(|each| each.name == case_name(case));
                     known.then_some(classify)
                 })
                 .collect();
@@ -232,9 +239,10 @@ pub(crate) fn valid_narrowed_types(
                         case.text, first.name
                     )
                 } else if (0..at).any(|before| {
-                    pointed[before].name == first.name && last(&expr.cases[before]) == last(case)
+                    pointed[before].name == first.name
+                        && case_name(&expr.cases[before]) == case_name(case)
                 }) {
-                    format!("絞り込んだ型に、ケース {} が、二度ある", last(case))
+                    format!("絞り込んだ型に、ケース {} が、二度ある", case_name(case))
                 } else {
                     continue;
                 };
@@ -248,8 +256,7 @@ pub(crate) fn valid_narrowed_types(
                 ClassifySubject::Op(of) => &of.type_,
                 ClassifySubject::States(_) | ClassifySubject::Exception(_) => continue,
             };
-            let Type::Case(narrowed) =
-                lowered(names, expr, written.namespace, Place::Type, MISSING_TYPE)
+            let Type::Case(narrowed) = lowered(names, expr, written.namespace, place, MISSING_TYPE)
             else {
                 continue;
             };
