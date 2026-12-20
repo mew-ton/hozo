@@ -20,7 +20,7 @@ use hozo_runtime::Error;
 use crate::ambient::hozo::analyzer as tree;
 use crate::ambient::hozo::analyzer::{DecoratorDecl, Tree};
 use crate::applied::owned;
-use crate::built::{fqn, literal, lowered, same, span, target, MISSING_TYPE};
+use crate::built::{fqn, literal, lowered, missing, same, span, target, MISSING_TYPE};
 use crate::effects::{operated, MISSING_CLASSIFY};
 use crate::generated::{BuiltCalls, Token};
 use crate::headed::Sort;
@@ -459,26 +459,40 @@ impl Body<'_> {
         }
     }
 
+    /// 呼び出しの型。
+    fn call_type(&self, call: &Call) -> Option<Type> {
+        match &call.callee {
+            Callee::Op(callee) => match self.firsts.get(&callee.op) {
+                Some(Decl::Op(op)) => match &op.returns {
+                    Some(Type::Never(_)) | None => None,
+                    Some(returns) => Some(returns.clone()),
+                },
+                _ => None,
+            },
+            Callee::Read(callee) => match self.firsts.get(&callee.read) {
+                Some(Decl::Read(read)) => Some(read.returns.clone()),
+                _ => None,
+            },
+            Callee::Effect(_) | Callee::Proceed(_) => None,
+        }
+    }
+
     /// 式の型。
     fn expr_type(&self, expr: &Expr) -> Option<Type> {
         match expr {
             Expr::Atom(expr) => self.atom_type(&expr.atom),
-            Expr::Call(expr) => match &expr.call.callee {
-                Callee::Op(callee) => match self.firsts.get(&callee.op) {
-                    Some(Decl::Op(op)) => match &op.returns {
-                        Some(Type::Never(_)) | None => None,
-                        Some(returns) => Some(returns.clone()),
-                    },
-                    _ => None,
-                },
-                Callee::Read(callee) => match self.firsts.get(&callee.read) {
-                    Some(Decl::Read(read)) => Some(read.returns.clone()),
-                    _ => None,
-                },
-                Callee::Effect(_) | Callee::Proceed(_) => None,
-            },
+            Expr::Call(expr) => self.call_type(&expr.call),
             Expr::Match(_) => None,
         }
+    }
+
+    /// `put` の型。代わりを含む型は、どの型の部分集合にもなり、アームを選べないので、ないものにする。
+    fn known(&self, put: &Put<'_>) -> Option<Type> {
+        let type_ = match put {
+            Put::Atom(atom) => self.atom_type(atom),
+            Put::Call(type_) => type_.clone(),
+        };
+        type_.filter(|type_| !missing(type_))
     }
 
     /// `val` に入れる式の型。
@@ -518,11 +532,11 @@ impl Body<'_> {
         let Some(Decl::Union(union)) = self.firsts.get(&pointed.target) else {
             return None;
         };
+        // 型を持たない値は、どのアームにも当てはまるので、アームが一つの union に、入ってしまう。
         let typed = match put {
             Put::Atom(Atom::None(_)) => false,
             Put::Atom(Atom::Record(_) | Atom::List(_)) => true,
-            Put::Atom(atom) => self.atom_type(atom).is_some(),
-            Put::Call(type_) => type_.is_some(),
+            _ => self.known(put).is_some(),
         };
         if !typed {
             return None;
@@ -537,13 +551,10 @@ impl Body<'_> {
         }
     }
 
-    /// `put` が、型 `to` に当てはまるか。`nested` は、`to` の union のアームに、入れてよいか。
+    /// `put` が、型 `to` に当てはまるか。`nested` は、`to` の union のアームに、入れてよいか: アームの型そのものに
+    /// 当てはめるときだけ、偽（union の中の union へは、`ArmRef` 一つで、入り方を書けない）。
     fn fits(&self, put: &Put<'_>, to: &Type, nested: bool) -> bool {
         let entering = || nested && self.slot(put, Some(to)).is_some();
-        let typed = |type_: Option<Type>| match type_ {
-            Some(type_) => self.subset(&type_, to) || entering(),
-            None => true,
-        };
         match put {
             Put::Atom(Atom::None(_)) => matches!(to, Type::Optional(_)),
             Put::Atom(Atom::Record(record)) => match self.model(to) {
@@ -560,10 +571,12 @@ impl Body<'_> {
                     .items
                     .iter()
                     .all(|item| self.fits(&Put::Atom(&item.value), &inner.of, true)),
-                _ => false,
+                _ => entering(),
             },
-            Put::Atom(atom) => typed(self.atom_type(atom)),
-            Put::Call(type_) => typed(type_.clone()),
+            _ => match self.known(put) {
+                Some(type_) => self.subset(&type_, to) || entering(),
+                None => true,
+            },
         }
     }
 
@@ -582,7 +595,7 @@ impl Body<'_> {
             match &item.value {
                 Atom::None(_) => absent = true,
                 Atom::Literal(atom) => types.push(core(&atom.literal)),
-                other => types.push(self.atom_type(other)?),
+                other => types.push(self.known(&Put::Atom(other))?),
             }
         }
         let widest = |types: &[Type]| {
@@ -628,6 +641,7 @@ impl Body<'_> {
                     list.type_ = array.clone();
                 }
                 _ => {
+                    // 要素の型をそろえる前に、中の並びの型を決める。
                     for item in &mut list.items {
                         self.place(&mut item.value, None);
                     }
@@ -1072,7 +1086,7 @@ impl Body<'_> {
         }
     }
 
-    /// `valued` は、値の `match` か。
+    /// `valued` は、値の `match` か。`to` は、その受ける側の型（文の `match` は、持たない）。
     fn arms(
         &mut self,
         classify: &str,
@@ -1228,14 +1242,9 @@ impl Body<'_> {
 
     /// 式として書いた呼び出しと、その入るアーム。
     fn called(&self, call: &tree::Call, to: Option<&Type>) -> (CallExpr, Option<ArmRef>) {
-        let expr = Expr::Call(CallExpr {
-            call: self.call(call),
-        });
-        let arm = Self::arm_ref(self.slot(&Put::Call(self.expr_type(&expr)), to));
-        match expr {
-            Expr::Call(call) => (call, arm),
-            _ => unreachable!("a call"),
-        }
+        let call = self.call(call);
+        let arm = Self::arm_ref(self.slot(&Put::Call(self.call_type(&call)), to));
+        (CallExpr { call }, arm)
     }
 
     /// 受ける側の型 `to` の位置に書いた式と、その入るアーム。
