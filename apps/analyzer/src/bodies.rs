@@ -667,11 +667,7 @@ impl Body<'_> {
 
     /// 受ける側の型 `to` の位置 `position` に書いた `put` の、型の誤り。返すのは、中を確かめるか。
     fn judged(&self, put: &Put<'_>, to: &Type, position: Position, at: &dyn Fn() -> Token) -> bool {
-        let typed = match put {
-            Put::Atom(Atom::None(_) | Atom::Record(_) | Atom::List(_)) => true,
-            _ => self.known(put).is_some(),
-        };
-        if !typed || missing(to) {
+        if missing(to) {
             return false;
         }
         if self.fitting(put, Some(to)).len() > 1 {
@@ -689,8 +685,7 @@ impl Body<'_> {
             Type::Ref(pointed) => matches!(self.firsts.get(&pointed.target), Some(Decl::Scalar(_))),
             _ => false,
         };
-        let plain = matches!(put, Put::Atom(Atom::Literal(_)))
-            || matches!(self.known(put), Some(Type::Core(_) | Type::Literal(_)));
+        let plain = matches!(self.known(put), Some(Type::Core(_) | Type::Literal(_)));
         match position {
             Position::Subject => {
                 let message = "アームの中の型の値が、引数の型に当てはまらない";
