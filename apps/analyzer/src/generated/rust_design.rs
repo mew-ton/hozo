@@ -228,9 +228,10 @@ pub trait Requirements {
     ///
     /// - 解決する名前は、宣言の名前を書く位置の字句: 型の式、`extends` の先、節と効果の `throws`、`read` の `reads` の先、効果の
     ///   宛先、union の名前だけのメンバー、デコレータの適用と、説明のコメントの、文章のあるデコレータのタグ、名前付きデコレータの元、
-    ///   `bind` の状態、`calls` と `implicit calls` の相手、型の式の `on` の後ろのケース、行の遷移の `as` の後ろの名前。配線の
-    ///   本体の中の名前は、ここでは、解決しない（IR に写す決まりは、`Requirement.ANALYZER_REQ64`）。型の式の、核の型と形の
-    ///   名前は、解決しない。
+    ///   `bind` の状態、`calls` と `implicit calls` の相手、型の式の `on` の後ろのケース、行の遷移の `as` の後ろの名前。型の式は、
+    ///   配線の本体の `val` の型を含む。配線の本体の中の、ほかの名前は、ここでは、解決しない（診断は、
+    ///   `Requirement.ANALYZER_REQ81`。IR に写す決まりは、`Requirement.ANALYZER_REQ64`）。型の式の、核の型と形の名前は、
+    ///   解決しない。
     /// - `decorator fn` の節の、その宣言の引数の名前（`catches error` の `error`）と、引数の名前で始まる名前（`table.put`）は、解決
     ///   しない。包む相手を受ける引数（`next`）は、ここで言う引数に、数えない。
     /// - 仕様の宣言と、語彙の宣言は、分けず、`export` は、見ない。同じ名前空間に、同じ名前の宣言が二つあれば、仕様、語彙の順で、
@@ -2131,7 +2132,8 @@ pub trait Requirements {
     /// - 見るのは、仕様のファイルと、語彙のファイルの本体。
     /// - 診断は、`Requirement.ANALYZER_REQ74`、`Requirement.ANALYZER_REQ75`、`Requirement.ANALYZER_REQ76`、
     ///   `Requirement.ANALYZER_REQ79` の診断と合わせて、書いた順に並び、その名前を中に持つ値と式の診断の前。
-    /// - 本体に書いた型の式の名前、修飾した名前の、名前空間の部分の診断は、未決: #734。
+    /// - `val` の型の式の名前は、ここでは、見ない: 宣言の木に書いた名前（`Requirement.ANALYZER_REQ21`）。
+    /// - 修飾した名前の、名前空間の部分の診断は、未決: #734。
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.analyze
     fn analyzer_req81(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req82 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ82: 宣言の木に書いた名前（`Requirement.ANALYZER_REQ21`）のうち、宣言の先を辿る名前は、次の表の、最初に当たる行のコードの
