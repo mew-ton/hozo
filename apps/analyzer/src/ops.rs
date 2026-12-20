@@ -1,0 +1,191 @@
+//! op の宣言の IR（ANALYZER_REQ58）。
+
+use hozo_ir::generated::{
+    Callee, Carried, Decl, DirectEffect, DirectRead, EffectCallee, EffectRef, NamedEffect,
+    NamedRead, NeverType, Op, OpCallee, ReadCallee, ReadRef, Relation, RelationKind, Signature,
+    ThrowsClause, Type,
+};
+
+use crate::ambient::hozo::analyzer::{Clause, OpDecl, Tree, TypeOrKeyword};
+use crate::built::{fqn, lowered, op_param, span, target, written, MISSING_TYPE};
+use crate::effects::operated;
+use crate::generated::Token;
+use crate::headed::Sort;
+use crate::literal::unquoted;
+use crate::names::Names;
+use crate::resolve::Place;
+use crate::unions::{Opened, MISSING_EFFECT};
+
+const MISSING_READ: &str = "$missing:read";
+const MISSING_FN: &str = "$missing:fn";
+
+pub(crate) fn op_of(tree: &Tree) -> Option<&OpDecl> {
+    match tree {
+        Tree::Op(decl) => Some(decl),
+        _ => None,
+    }
+}
+
+/// 節に書いた名前を、IR の要素にする。
+struct Clauses<'a> {
+    names: &'a Names,
+    opened: &'a Opened<'a>,
+    namespace: &'a str,
+}
+
+impl Clauses<'_> {
+    /// 名前の指す宣言の、種類と `name`。
+    fn pointed(&self, name: &Token) -> Option<(Sort, String)> {
+        let entry = target(self.names, name, self.namespace, Place::Unjudged)?;
+        Some((entry.sort?, fqn(&entry.namespace, &entry.name.text)))
+    }
+
+    fn read(&self, name: &Token) -> ReadRef {
+        match self.pointed(name) {
+            Some((Sort::Read, read)) => ReadRef::Named(NamedRead { read }),
+            Some((Sort::State, state)) => ReadRef::Direct(DirectRead { state }),
+            _ => ReadRef::Named(NamedRead {
+                read: MISSING_READ.to_string(),
+            }),
+        }
+    }
+
+    fn effects(&self, name: &Token) -> Vec<EffectRef> {
+        let named = |effect: String| EffectRef::Named(NamedEffect { effect });
+        match self.pointed(name) {
+            Some((Sort::Effect, effect)) => return vec![named(effect)],
+            Some((Sort::Names, union)) => {
+                return self.opened.effects(&union).into_iter().map(named).collect()
+            }
+            _ => {}
+        }
+        if let (state, Some(operation)) = operated(name) {
+            if let Some(state) = target(self.names, &state, self.namespace, Place::State) {
+                let state = fqn(&state.namespace, &state.name.text);
+                return vec![EffectRef::Direct(DirectEffect { state, operation })];
+            }
+        }
+        vec![named(MISSING_EFFECT.to_string())]
+    }
+
+    fn callee(&self, name: &Token) -> Callee {
+        match self.pointed(name) {
+            Some((Sort::Op, op)) => Callee::Op(OpCallee { op }),
+            Some((Sort::Read, read)) => Callee::Read(ReadCallee { read }),
+            Some((Sort::Effect, effect)) => Callee::Effect(EffectCallee {
+                effect: EffectRef::Named(NamedEffect { effect }),
+            }),
+            _ => Callee::Op(OpCallee {
+                op: MISSING_FN.to_string(),
+            }),
+        }
+    }
+
+    fn throws(&self, clause: &crate::ambient::hozo::analyzer::ThrowsClause) -> ThrowsClause {
+        ThrowsClause {
+            exceptions: clause
+                .exceptions
+                .iter()
+                .flat_map(|name| self.opened.exceptions(name, self.namespace))
+                .collect(),
+            relations: clause
+                .relations
+                .iter()
+                .map(|word| Relation {
+                    kind: match word.text.as_str() {
+                        "prevents" => RelationKind::Prevents,
+                        _ => RelationKind::Keeps,
+                    },
+                })
+                .collect(),
+        }
+    }
+}
+
+fn once<T: PartialEq>(found: &mut Vec<T>, each: T) {
+    if !found.contains(&each) {
+        found.push(each);
+    }
+}
+
+/// op の宣言の IR と、宣言の並びの番号、名前空間。
+pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
+    let mut found = Vec::new();
+    let opened = Opened::new(names);
+    for written in written(names, op_of) {
+        let decl = written.decl;
+        let clauses = Clauses {
+            names,
+            opened: &opened,
+            namespace: written.namespace,
+        };
+        let type_ = decl.type_.as_ref();
+        let returns = match type_.and_then(|type_| type_.returns.as_ref()) {
+            Some(TypeOrKeyword::Typed(expr)) => Some(lowered(
+                names,
+                expr,
+                written.namespace,
+                Place::Type,
+                MISSING_TYPE,
+            )),
+            Some(TypeOrKeyword::Keyword(word)) if word.text == "never" => {
+                Some(Type::Never(NeverType {}))
+            }
+            Some(TypeOrKeyword::Keyword(_)) | None => None,
+        };
+        let (mut reads, mut effects, mut calls, mut throws) =
+            (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        for clause in type_.into_iter().flat_map(|type_| &type_.clauses) {
+            match clause {
+                Clause::Reads(listed) => listed
+                    .iter()
+                    .for_each(|name| once(&mut reads, clauses.read(name))),
+                Clause::Effects(listed) => {
+                    effects.extend(listed.iter().flat_map(|name| clauses.effects(name)))
+                }
+                Clause::Calls(listed) => listed
+                    .iter()
+                    .for_each(|name| once(&mut calls, clauses.callee(name))),
+                Clause::Throws(clause) => throws.push(clauses.throws(clause)),
+                // op の節には、ない
+                Clause::Catches(_) | Clause::ImplicitCalls(_) => {}
+            }
+        }
+        let op = Op {
+            name: fqn(written.namespace, &decl.name.text),
+            description: None,
+            decorators: Vec::new(),
+            span: span(written.file, written.start, &decl.range.end),
+            project: None,
+            exported: decl.modifiers.exported.is_some(),
+            implicit: decl.implicit.is_some(),
+            extern_: decl.location.as_ref().map(|at| unquoted(&at.text)),
+            params: decl
+                .params
+                .iter()
+                .map(|each| op_param(names, written.file, written.namespace, each))
+                .collect(),
+            returns,
+            effects,
+            reads,
+            calls,
+            carried: Carried {
+                reads: Vec::new(),
+                effects: Vec::new(),
+                calls: Vec::new(),
+            },
+            throws,
+            body: None,
+            signature: Signature {
+                exceptions: Vec::new(),
+                effects: Vec::new(),
+                relations: Vec::new(),
+                success_effects: Vec::new(),
+                reads: Vec::new(),
+                pure: false,
+            },
+        };
+        found.push((written.order, written.namespace, Decl::Op(op)));
+    }
+    found
+}

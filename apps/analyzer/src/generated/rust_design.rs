@@ -298,7 +298,7 @@ pub trait Requirements {
     ///   ブロックは、一つの名前空間になる。
     /// - 頭に誤りのある名前空間（`Requirement.ANALYZER_REQ4`）は、入らない。
     /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar と model と union と state と
-    ///   `ambient` の値と exception と classify と read と効果の宣言。並びは、op `trees` と同じ順を、仕様のファイル、語彙のファイルの順
+    ///   `ambient` の値と exception と classify と read と効果と op の宣言。並びは、op `trees` と同じ順を、仕様のファイル、語彙のファイルの順
     ///   （どちらも、渡した順）に続けたもの。union のアームに、その場で書いた model は、その union のすぐ後ろに、アームの順に入る。
     ///   ほかの種類の宣言の IR は、未決: #734。
     /// - 名前空間の `description` は、持たない。`binds`、`projects`、`vocabularyOwners` は、空。
@@ -910,6 +910,60 @@ pub trait Requirements {
     ///   `Requirement.ANALYZER_REQ54` の診断の後ろ。一つの効果の中は、`A` の名前、`B` の名前の順で、どちらも、書いた順。
     /// 指している設計: hozo.analyzer.validTransitions、hozo.analyzer.transitionDiagnostics、hozo.analyzer.parse
     fn analyzer_req57(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req58 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ58: op の宣言（`fn`、`implicit fn`）は、IR の `language.ir.Op` 一つになる。
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `name` | scalar の宣言（`Requirement.ANALYZER_REQ28`）と同じ |
+    /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`@extern`、`export`、`implicit`、`fn` のうち、最初に書いた字句から、終わりの `;` か、本体の `}` まで。説明のコメントは、入らない |
+    /// | `exported` | `export` を書いたか |
+    /// | `implicit` | `implicit` を書いたか |
+    /// | `extern` | `@extern` の引数の、文字列のリテラルの値（引用符は、入らない）。`@extern` を書かなければ、持たない |
+    /// | `params` | 引数を、書いた順に（`Requirement.ANALYZER_REQ41` の引数の表） |
+    /// | `returns` | 戻り値の型の式（`Requirement.ANALYZER_REQ28` の表）。`never` は、`NeverType`。戻り値を書かないか、`void` を書いたものは、持たない |
+    /// | `reads` | `reads` の節に書いた名前ごとに、節の順、書いた順に、読むものの表の要素。中身の同じ要素は、最初の一つだけ |
+    /// | `effects` | `effects` の節に書いた名前ごとに、節の順、書いた順に、効果の表の要素。中身の同じ要素も、寄せない |
+    /// | `calls` | `calls` の節に書いた名前ごとに、節の順、書いた順に、呼び出し先の表の要素。中身の同じ要素は、最初の一つだけ |
+    /// | `throws` | `throws` の節ごとに、書いた順に、`ThrowsClause` 一つ。`exceptions` は、節に書いた名前ごとに、書いた順に、`Requirement.ANALYZER_REQ43` のケースの表の `exceptions` と同じ決まりで並べた、例外の `name`。`relations` は、節に書いた `prevents` と `keeps` を、書いた順に |
+    /// | `carried` | `reads`、`effects`、`calls` が、空（デコレータの適用の IR は、未決: #734） |
+    /// | `body` | 持たない（配線の IR は、未決: #736） |
+    /// | `signature` | `exceptions`、`effects`、`relations`、`successEffects`、`reads` が、空で、`pure` が、偽（計算は、未決: #736） |
+    /// | `project` | 持たない |
+    /// | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
+    ///
+    /// 読むものの表:
+    ///
+    /// | `reads` に書いた名前 | 要素 |
+    /// |---|---|
+    /// | read を指す | `NamedRead`。`read` は、その read の `name` |
+    /// | state を指す | `DirectRead`。`state` は、その state の `name` |
+    /// | ほか | `NamedRead`。`read` は、代わり `$missing:read`（`language.IRSpec.Missing`） |
+    ///
+    /// 効果の表。上の行が、先:
+    ///
+    /// | `effects` に書いた名前 | 要素 |
+    /// |---|---|
+    /// | 効果を指す | `NamedEffect`。`effect` は、その効果の `name` |
+    /// | 名前だけの union を指す | その union の IR（`Requirement.ANALYZER_REQ55`）の `members` ごとに、その順に、`NamedEffect` 一つ。`effect` は、効果のメンバーなら、その `target`。ほかのメンバーは、代わり `$missing:effect` |
+    /// | 最後の要素が、`post`、`put`、`delete` のどれかで、その前までの名前が、state を指す | `DirectEffect`。`state` は、その state の `name`。`operation` は、最後の要素 |
+    /// | ほか | `NamedEffect`。`effect` は、代わり `$missing:effect` |
+    ///
+    /// 呼び出し先の表:
+    ///
+    /// | `calls` に書いた名前 | 要素 |
+    /// |---|---|
+    /// | op を指す | `OpCallee`。`op` は、その op の `name` |
+    /// | read を指す | `ReadCallee`。`read` は、その read の `name` |
+    /// | 効果を指す | `EffectCallee`。`effect` は、`NamedEffect` で、その効果の `name` |
+    /// | ほか | `OpCallee`。`op` は、代わり `$missing:fn` |
+    ///
+    /// - 名前の探し方は、`Requirement.ANALYZER_REQ21`。表の「ほか」は、`Requirement.ANALYZER_REQ55` の「ほか」と同じ。
+    /// - 同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。頭に誤りのある宣言
+    ///   （`Requirement.ANALYZER_REQ8`）を指す名前は、どの種類の宣言も、指さない。
+    /// - `implicit` を書いた op は、文法が、`throws` のほかの節を受けないので、`reads`、`effects`、`calls` は、空。
+    /// - 代わりになった名前のうち、`calls` の名前と、宣言の先を辿る名前（`M.put`、`rows.patch`）の診断は、未決: #734。
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req58(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1169,6 +1223,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ57", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req57(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ58", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req58(&mut t);
         t.finish();
     });
     s.finish();

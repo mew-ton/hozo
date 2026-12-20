@@ -5039,7 +5039,7 @@ pub struct Op {
     pub exported: bool,
     /// `implicit fn` か（決定 LANG_ADR430、LANG_ADR76）。真なら body を持たず、calls / reads / effects は空
     pub implicit: bool,
-    /// 核の印 `@extern` の引数（既存のコードの場所。書いたまま）。付いていなければ、ない。body は、持つことも、持たないこともある（決定 LANG_ADR444）
+    /// 核の印 `@extern` の引数の、文字列の値（既存のコードの場所。中身は、解釈しない）。付いていなければ、ない。body は、持つことも、持たないこともある（決定 LANG_ADR444）
     pub extern_: Option<String>,
     pub params: Vec<OpParam>,
     /// ないのは void

@@ -39,22 +39,37 @@ pub(crate) fn heads(names: &Names) -> Vec<(usize, &str, &Token)> {
 const MISSING_MEMBER: &str = "$missing:member";
 const MISSING_EXCEPTION: &str = "$missing:exception";
 
-/// 名前を、例外の並びに開く（ANALYZER_REQ43 の `exceptions`）。
-pub(crate) struct Thrown<'a> {
+pub(crate) const MISSING_EFFECT: &str = "$missing:effect";
+
+/// 名前を、例外の並び（ANALYZER_REQ43）か、効果の並び（ANALYZER_REQ58）に開く。
+pub(crate) struct Opened<'a> {
     names: &'a Names,
     /// 名前だけの union の `name` から、メンバーの `target` と、例外を指すか。
     members: HashMap<String, Vec<(String, bool)>>,
 }
 
-impl<'a> Thrown<'a> {
-    pub(crate) fn new(names: &'a Names) -> Thrown<'a> {
-        Thrown {
+impl<'a> Opened<'a> {
+    pub(crate) fn new(names: &'a Names) -> Opened<'a> {
+        Opened {
             names,
             members: member_targets(names),
         }
     }
 
-    pub(crate) fn of(&self, name: &Token, namespace: &str) -> Vec<String> {
+    /// 名前だけの union `union` の、メンバーの効果。効果でないメンバーは、代わり。
+    pub(crate) fn effects(&self, union: &str) -> Vec<String> {
+        let members = self.members.get(union).into_iter().flatten();
+        let opened = members.map(|(target, exception)| {
+            if *exception || target == MISSING_MEMBER {
+                MISSING_EFFECT.to_string()
+            } else {
+                target.clone()
+            }
+        });
+        opened.collect()
+    }
+
+    pub(crate) fn exceptions(&self, name: &Token, namespace: &str) -> Vec<String> {
         let stand_in = || vec![MISSING_EXCEPTION.to_string()];
         let Some(entry) = target(self.names, name, namespace, Place::Unjudged) else {
             return stand_in();

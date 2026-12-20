@@ -19,20 +19,14 @@ use crate::generated::{ParseError, Rule, Token, ValidCaseTypesCalls};
 use crate::headed::{Entry, Sort};
 use crate::message::error;
 use crate::names::Names;
+use crate::ops::op_of;
 use crate::resolve::{bare, Lookup, Place};
-use crate::unions::{arm_types, Thrown};
+use crate::unions::{arm_types, Opened};
 use hozo_runtime::Error;
 
 fn classify_of(tree: &Tree) -> Option<&ClassifyDecl> {
     match tree {
         Tree::Classify(decl) => Some(decl),
-        _ => None,
-    }
-}
-
-fn op_of(tree: &Tree) -> Option<&OpDecl> {
-    match tree {
-        Tree::Op(decl) => Some(decl),
         _ => None,
     }
 }
@@ -66,7 +60,7 @@ fn first_named<'a, D>(
 struct Subjects<'a> {
     names: &'a Names,
     ops: HashMap<String, Written<'a, OpDecl>>,
-    thrown: Thrown<'a>,
+    opened: Opened<'a>,
     /// state の `name` から、その `type` へ。
     states: HashMap<String, Type>,
     /// union の `name` から、アームの型へ。名前だけの union は、空。
@@ -91,7 +85,7 @@ impl<'a> Subjects<'a> {
         Subjects {
             names,
             ops: first_named(written(names, op_of), |decl| &decl.name),
-            thrown: Thrown::new(names),
+            opened: Opened::new(names),
             states,
             arms: arm_types(names),
         }
@@ -371,7 +365,7 @@ impl<'a> Subjects<'a> {
                             tree::CaseTyping::Value(_) => None,
                         })
                         .flatten()
-                        .flat_map(|name| self.thrown.of(name, written.namespace))
+                        .flat_map(|name| self.opened.exceptions(name, written.namespace))
                         .collect()
                 });
                 let rest = excepted.then(|| {
