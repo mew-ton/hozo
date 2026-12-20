@@ -79,6 +79,10 @@ passing! {
     type_req6 => "TYPE_REQ6",
     type_req19 => "TYPE_REQ19",
     match_req4 => "MATCH_REQ4",
+    type_req7 => "TYPE_REQ7",
+    type_req16 => "TYPE_REQ16",
+    type_req22 => "TYPE_REQ22",
+    type_req23 => "TYPE_REQ23",
 }
 
 /// 通すエラーコードの注釈のうち、まだ返らないもの: 例（`<エラーコード>/<例の名前>`）、行、エラーコード。
@@ -95,8 +99,7 @@ const PENDING: &[(&str, i64, &str)] = &[
     ("TYPE_REQ4/ng_3.hozo", 22, "TYPE_REQ4"),
     ("TYPE_REQ4/ng_3.hozo", 24, "TYPE_REQ4"),
     ("TYPE_REQ4/ng_3.hozo", 28, "TYPE_REQ4"),
-    // 型を書いた `val` と、値の `match` のアームの本体（#736）
-    ("TYPE_REQ19/ng_1.hozo", 22, "TYPE_REQ19"),
+    // 値の `match` のアームの本体（#736）
     ("TYPE_REQ8/ng_2.hozo", 47, "TYPE_REQ1"),
     ("TYPE_REQ8/ng_2.hozo", 54, "TYPE_REQ5"),
     ("TYPE_REQ8/ng_3.hozo", 24, "TYPE_REQ1"),

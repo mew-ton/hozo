@@ -151,6 +151,10 @@ enum Position {
     /// アームの本体の呼び出しの引数で、値が、その `match` の対象。
     Subject,
     Return,
+    /// 受ける側の型を持つ、`val` の式と、値を入れる文と、集める文の式。
+    Entry,
+    /// `??` の右。
+    Fallback,
 }
 
 /// 型の関係 `subset` の答え。
@@ -187,6 +191,21 @@ fn value_token(atom: &tree::Atom) -> Token {
             },
         },
         _ => unreachable!("an atom has a term"),
+    }
+}
+
+/// 書いた式の、初めから終わりまでを、字句一つにしたもの。
+fn expr_token(expr: &tree::Expr) -> Token {
+    match expr {
+        tree::Expr::Atom(atom) => value_token(atom),
+        tree::Expr::Call(call) => Token {
+            text: call.name.text.clone(),
+            range: call.range.clone(),
+        },
+        tree::Expr::Match(found) => Token {
+            text: "match".to_string(),
+            range: found.range.clone(),
+        },
     }
 }
 
@@ -257,6 +276,7 @@ pub(crate) fn spaces(decls: &[(usize, &str, Decl)]) -> HashMap<String, String> {
 }
 
 /// 見えている名前。
+#[derive(Clone)]
 struct Local {
     name: String,
     /// `catch` の名前か。
@@ -268,6 +288,10 @@ struct Local {
     gathered: bool,
     /// 集める文の式の型が、等しくなかったか: そこから後ろでは、型を持たない。
     mixed: bool,
+    /// 型を書いた `val` か。
+    written: bool,
+    /// 型を書かない `val` に入れる式のうち、比べる型を持つ、最初のものの、比べる型。
+    first: Option<Type>,
 }
 
 /// 値の、根: 見えている名前（`locals` の番号）か、state か、ambient。
@@ -615,6 +639,114 @@ impl Body<'_> {
         }
     }
 
+    /// 型の決まらない並びか。
+    fn unsettled(&self, atom: &Atom) -> bool {
+        let Atom::List(list) = atom else {
+            return false;
+        };
+        let counted = |item: &ListItem| match &item.value {
+            Atom::None(_) | Atom::Record(_) => true,
+            value => self.unsettled(value) || self.known(&Put::Atom(value)).is_some(),
+        };
+        same(&list.type_, &missing_type()) && list.items.iter().all(counted)
+    }
+
+    /// 数えるアームの本体が、レコードの本体と、`none` の本体だけで、レコードの本体を持つか。
+    fn recorded(&self, found: &Match) -> bool {
+        let mut records = false;
+        for arm in &found.arms {
+            let value = match &arm.body {
+                ArmBody::None(_) | ArmBody::Throw(_) => continue,
+                ArmBody::Call(body) if self.never_call(&body.call) => continue,
+                ArmBody::Block(body) if body.never => continue,
+                ArmBody::Atom(body) => &body.atom,
+                ArmBody::Block(BlockBody {
+                    value: Some(Expr::Atom(body)),
+                    ..
+                }) => &body.atom,
+                _ => return false,
+            };
+            match value {
+                Atom::Record(_) => records = true,
+                Atom::None(_) => {}
+                _ => return false,
+            }
+        }
+        records
+    }
+
+    /// 型を書かない `val` に入れる式 `placed` の、型の誤り。返すのは、比べる型。`collected` は、集める式か。
+    fn loose(
+        &self,
+        written: &tree::Expr,
+        placed: &Expr,
+        type_: Option<Type>,
+        collected: bool,
+    ) -> Option<Type> {
+        let (rule, message) = match placed {
+            Expr::Atom(AtomExpr {
+                atom: Atom::None(_),
+            }) => (
+                Rule::TypeReq23,
+                "型を書かない `val` に、`none` を入れている",
+            ),
+            Expr::Atom(AtomExpr {
+                atom: Atom::Record(_),
+            }) => (Rule::TypeReq7, "レコードの、当てはめる先が決まらない"),
+            Expr::Atom(AtomExpr { atom }) if self.unsettled(atom) => {
+                (Rule::TypeReq7, "並びの型が決まらない")
+            }
+            Expr::Match(found) if self.recorded(&found.match_) => {
+                (Rule::TypeReq7, "レコードの、当てはめる先が決まらない")
+            }
+            _ => {
+                let type_ = self.entered(placed, type_).filter(|type_| !missing(type_));
+                let boxed = |of| Type::Array(Box::new(ArrayType { of }));
+                return match (collected, placed) {
+                    (true, _) => type_.map(boxed),
+                    (false, Expr::Atom(placed)) => self.known(&Put::Atom(&placed.atom)),
+                    (false, _) => type_,
+                };
+            }
+        };
+        self.mistake(rule, expr_token(written), message);
+        None
+    }
+
+    /// 型を書かない `val`（`locals` の番号 `at`）に入れる式の、比べる型 `compared` を、最初のものと比べる。
+    fn compare(&mut self, at: usize, written: &tree::Expr, compared: Option<Type>) {
+        let Some(compared) = compared else { return };
+        match &self.locals[at].first {
+            None => self.locals[at].first = Some(compared),
+            Some(first) if !same(first, &compared) => {
+                let message = "式の型が、前に入れた式の型と等しくない";
+                self.mistake(Rule::TypeReq16, expr_token(written), message);
+            }
+            Some(_) => {}
+        }
+    }
+
+    /// 受ける側の型 `to` を持つ、入れる位置の式の、型の誤り。
+    fn tight(&self, written: &tree::Expr, placed: &Expr, type_: Option<Type>, to: &Type) {
+        match (written, placed) {
+            (tree::Expr::Atom(written), Expr::Atom(placed)) => {
+                self.check(written, &placed.atom, Some(to), Position::Entry);
+            }
+            (tree::Expr::Call(_), _) => {
+                let at = || expr_token(written);
+                self.judged(&Put::Call(type_), to, Position::Entry, &at);
+            }
+            _ => {}
+        }
+    }
+
+    /// 見えている名前が、型を書かない `val` なら、その `locals` の番号。
+    fn plain(&self, name: &str) -> Option<usize> {
+        let at = self.at(name)?;
+        let local = &self.locals[at];
+        (local.at.is_some() && !local.written).then_some(at)
+    }
+
     fn model(&self, type_: &Type) -> Option<&Model> {
         match bare(type_) {
             Type::Ref(pointed) => match self.firsts.get(&pointed.target) {
@@ -703,6 +835,14 @@ impl Body<'_> {
             Position::Arg if scalar && plain => {
                 let message = "scalar の位置に、scalar でない型の値を書いている";
                 self.mistake(Rule::TypeReq1, at(), message);
+            }
+            Position::Entry => {
+                let message = "式が、入れる先の型に当てはまらない";
+                self.mistake(Rule::TypeReq16, at(), message);
+            }
+            Position::Fallback => {
+                let message = "`??` の右が、左の型に当てはまらない";
+                self.mistake(Rule::TypeReq22, at(), message);
             }
             Position::Arg => {
                 let message = "値が、受ける側の型に当てはまらない";
@@ -1164,8 +1304,21 @@ impl Body<'_> {
         let mut value = self.primary(first);
         self.place(&mut value, None);
         let inner = self.present(&value);
+        if inner.is_none() && self.known(&Put::Atom(&value)).is_some() {
+            let at = value_token(&tree::Atom {
+                terms: vec![first.clone()],
+            });
+            self.mistake(Rule::TypeReq22, at, "`??` の左が、省略できる型でない");
+        }
         let mut fallback = self.terms(rest);
         let arm = self.place(&mut fallback, inner.as_ref());
+        if let Some(inner) = &inner {
+            let written = tree::Atom {
+                terms: rest.to_vec(),
+            };
+            let to = optional(inner.clone());
+            self.check(&written, &fallback, Some(&to), Position::Fallback);
+        }
         Atom::Coalesce(Box::new(CoalesceAtom {
             type_: self.coalesced(inner, &fallback),
             value,
@@ -1518,20 +1671,14 @@ impl Body<'_> {
             }
             (None, None) => (MatchSubject::Classify(ClassifyOwnedSubject {}), Over::Owned),
         };
-        let before: Vec<(Option<Type>, bool, bool)> = self
-            .locals
-            .iter()
-            .map(|local| (local.type_.clone(), local.gathered, local.mixed))
-            .collect();
+        let before = self.locals.clone();
         let judged = self.mistakes.borrow().len();
         let (mut arms, bodies) = self.arms(&classify, &over, &written.body, valued, to);
         let type_ = if valued { self.settled(bodies) } else { None };
         // 受ける側の型がなければ、式の型が、アームの本体の、受ける側の型: 式の型が決まってから、写し直す。
         if let (None, Some(type_)) = (to, &type_) {
-            // アームの中で決めた `val` の型を、決める文より前の値に、見せない。
-            for (local, had) in self.locals.iter_mut().zip(before) {
-                (local.type_, local.gathered, local.mixed) = had;
-            }
+            // アームの中で変えた、見えている名前の型と、最初の比べる型を、戻す: 二度目に、同じ診断を、出さない。
+            self.locals = before;
             self.mistakes.borrow_mut().truncate(judged);
             (arms, _) = self.arms(&classify, &over, &written.body, valued, Some(type_));
         }
@@ -1679,16 +1826,24 @@ impl Body<'_> {
                     })
                     .collect();
                 let to = types.first().and_then(|type_| type_.as_ref());
-                let (expr, arm, entered) = match &decl.value {
+                let (expr, arm, entered, first) = match &decl.value {
                     Some(value) => {
                         let (expr, arm, type_) = self.expr(value, to);
+                        let first = match to {
+                            Some(to) => {
+                                self.tight(value, &expr, type_.clone(), to);
+                                None
+                            }
+                            None => self.loose(value, &expr, type_.clone(), false),
+                        };
                         let entered = self.entered(&expr, type_);
-                        (Some(expr), arm, entered)
+                        (Some(expr), arm, entered, first)
                     }
-                    None => (None, None, None),
+                    None => (None, None, None, None),
                 };
                 let mut declared = Vec::new();
                 for (each, written) in decl.names.iter().zip(types) {
+                    let typed = written.is_some();
                     let type_ = written.or_else(|| entered.clone());
                     declared.push(Local {
                         name: each.name.text.clone(),
@@ -1697,6 +1852,8 @@ impl Body<'_> {
                         at: Some(found.len()),
                         gathered: false,
                         mixed: false,
+                        written: typed,
+                        first: first.clone().filter(|_| !typed),
                     });
                     found.push(Statement::Val(ValStmt {
                         name: each.name.text.clone(),
@@ -1710,8 +1867,17 @@ impl Body<'_> {
                 self.locals.extend(declared);
             }
             tree::StmtForm::Assign(assign) => {
-                let to = self.named(&assign.name.text);
+                let plain = self.plain(&assign.name.text);
+                let to = self.named(&assign.name.text).filter(|_| plain.is_none());
                 let (expr, arm, type_) = self.expr(&assign.value, to.as_ref());
+                match (plain, &to) {
+                    (Some(at), _) => {
+                        let compared = self.loose(&assign.value, &expr, type_.clone(), false);
+                        self.compare(at, &assign.value, compared);
+                    }
+                    (None, Some(to)) => self.tight(&assign.value, &expr, type_.clone(), to),
+                    (None, None) => {}
+                }
                 self.enter(&assign.name.text, self.entered(&expr, type_));
                 found.push(Statement::Assign(AssignStmt {
                     name: assign.name.text.clone(),
@@ -1721,11 +1887,25 @@ impl Body<'_> {
                 }));
             }
             tree::StmtForm::Collect(collect) => {
-                let to = match self.named(&collect.name.text) {
-                    Some(Type::Array(inner)) => Some(inner.of),
+                let plain = self.plain(&collect.name.text);
+                let target = self.named(&collect.name.text).filter(|_| plain.is_none());
+                let to = match &target {
+                    Some(Type::Array(inner)) => Some(inner.of.clone()),
                     _ => None,
                 };
                 let (expr, arm, type_) = self.expr(&collect.value, to.as_ref());
+                match (plain, &to, &target) {
+                    (Some(at), ..) => {
+                        let compared = self.loose(&collect.value, &expr, type_.clone(), true);
+                        self.compare(at, &collect.value, compared);
+                    }
+                    (None, Some(to), _) => self.tight(&collect.value, &expr, type_.clone(), to),
+                    (None, None, Some(target)) if !missing(target) => {
+                        let message = "集める先が、並びでない";
+                        self.mistake(Rule::TypeReq16, expr_token(&collect.value), message);
+                    }
+                    (None, None, _) => {}
+                }
                 let of = self.entered(&expr, type_);
                 let type_ = of.map(|of| Type::Array(Box::new(ArrayType { of })));
                 let at = self.at(&collect.name.text);
@@ -1798,6 +1978,14 @@ impl Body<'_> {
             }
             tree::StmtForm::For(looped) => {
                 let (of, _) = self.put(&looped.source, None);
+                let looped_type = self.known(&Put::Atom(&of));
+                if self.unsettled(&of) {
+                    let message = "並びの型が決まらない";
+                    self.mistake(Rule::TypeReq7, value_token(&looped.source), message);
+                } else if looped_type.is_some_and(|type_| !matches!(type_, Type::Array(_))) {
+                    let message = "`for` の `of` の値が、並びでない";
+                    self.mistake(Rule::TypeReq16, value_token(&looped.source), message);
+                }
                 let var_type = match self.atom_type(&of) {
                     Some(Type::Array(inner)) => inner.of,
                     _ => missing_type(),
@@ -1809,6 +1997,8 @@ impl Body<'_> {
                     at: None,
                     gathered: false,
                     mixed: false,
+                    written: false,
+                    first: None,
                 });
                 let body = self.statements(&looped.body);
                 self.locals.pop();
@@ -1832,6 +2022,8 @@ impl Body<'_> {
                     at: None,
                     gathered: false,
                     mixed: false,
+                    written: false,
+                    first: None,
                 });
                 self.caught.push(Caught {
                     name: name.clone(),
@@ -1931,6 +2123,8 @@ pub(crate) fn wire(
             at: None,
             gathered: false,
             mixed: false,
+            written: false,
+            first: None,
         });
         let mut body = Body {
             names,

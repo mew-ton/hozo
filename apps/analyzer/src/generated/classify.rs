@@ -83,6 +83,14 @@ pub enum Rule {
     TypeReq19,
     /// `Requirement.ANALYZER_REQ74`
     MatchReq4,
+    /// `Requirement.ANALYZER_REQ75`
+    TypeReq7,
+    /// `Requirement.ANALYZER_REQ75`
+    TypeReq16,
+    /// `Requirement.ANALYZER_REQ75`
+    TypeReq22,
+    /// `Requirement.ANALYZER_REQ75`
+    TypeReq23,
 }
 
 impl Rule {
@@ -127,6 +135,10 @@ impl Rule {
             Rule::TypeReq6 => "TYPE_REQ6",
             Rule::TypeReq19 => "TYPE_REQ19",
             Rule::MatchReq4 => "MATCH_REQ4",
+            Rule::TypeReq7 => "TYPE_REQ7",
+            Rule::TypeReq16 => "TYPE_REQ16",
+            Rule::TypeReq22 => "TYPE_REQ22",
+            Rule::TypeReq23 => "TYPE_REQ23",
         }
     }
 }
@@ -287,6 +299,22 @@ pub trait RuleCases {
     fn match_req4(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.MATCH_REQ4"))
     }
+    /// type_req7 はケース TYPE_REQ7 の述語。
+    fn type_req7(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.TYPE_REQ7"))
+    }
+    /// type_req16 はケース TYPE_REQ16 の述語。
+    fn type_req16(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.TYPE_REQ16"))
+    }
+    /// type_req22 はケース TYPE_REQ22 の述語。
+    fn type_req22(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.TYPE_REQ22"))
+    }
+    /// type_req23 はケース TYPE_REQ23 の述語。
+    fn type_req23(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.TYPE_REQ23"))
+    }
 }
 
 /// classify_rule は v を hozo.analyzer.Rule で分類する。すべての述語を呼び、真になった数を数える。
@@ -332,6 +360,10 @@ pub fn classify_rule(c: &dyn RuleCases, v: &ParseError) -> Result<Rule, hozo_run
             ("TYPE_REQ6", Rule::TypeReq6, c.type_req6(v)),
             ("TYPE_REQ19", Rule::TypeReq19, c.type_req19(v)),
             ("MATCH_REQ4", Rule::MatchReq4, c.match_req4(v)),
+            ("TYPE_REQ7", Rule::TypeReq7, c.type_req7(v)),
+            ("TYPE_REQ16", Rule::TypeReq16, c.type_req16(v)),
+            ("TYPE_REQ22", Rule::TypeReq22, c.type_req22(v)),
+            ("TYPE_REQ23", Rule::TypeReq23, c.type_req23(v)),
         ],
     )
 }
