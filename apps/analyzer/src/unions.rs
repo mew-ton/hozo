@@ -122,7 +122,7 @@ pub(crate) fn member_targets(names: &Names) -> HashMap<String, Vec<(String, bool
 pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
     let mut found = Vec::new();
     let sets = Sets::new(names);
-    for (at, written) in written(names, union_of).into_iter().enumerate() {
+    for (at, written) in sets.decls.iter().enumerate() {
         let decl = written.decl;
         let name = fqn(written.namespace, &decl.name.text);
         if !armed(decl) {
@@ -196,7 +196,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
     found
 }
 
-/// アームを持つ union の `name` から、アームの型へ。同じ名前の union は、先頭だけ。
+/// union の `name` から、アームの型へ。名前だけの union は、空。同じ名前の union は、先頭だけ。
 pub(crate) fn arm_types(names: &Names) -> HashMap<String, Vec<Type>> {
     let mut found = HashMap::new();
     for (_, _, decl) in built(names) {

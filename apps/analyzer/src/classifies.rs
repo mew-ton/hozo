@@ -72,7 +72,7 @@ struct Subjects<'a> {
     members: HashMap<String, Vec<(String, bool)>>,
     /// state の `name` から、その `type` へ。
     states: HashMap<String, Type>,
-    /// アームを持つ union の `name` から、アームの型へ。
+    /// union の `name` から、アームの型へ。名前だけの union は、空。
     arms: HashMap<String, Vec<Type>>,
 }
 
