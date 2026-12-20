@@ -1,4 +1,4 @@
-//! classify の宣言の IR（ANALYZER_REQ43）と、対象と、ケースの判定（ANALYZER_REQ44〜ANALYZER_REQ48）。
+//! classify の宣言の IR（ANALYZER_REQ43）と、対象と、ケースの判定（ANALYZER_REQ44〜ANALYZER_REQ48、ANALYZER_REQ50、ANALYZER_REQ51）。
 
 use std::collections::{HashMap, HashSet};
 
@@ -16,12 +16,13 @@ use crate::built::{
     first_token, fqn, lowered, missing, ordered, span, state, state_of, target, written, Written,
     MISSING_TYPE,
 };
-use crate::generated::{ParseError, Rule, Token};
+use crate::generated::{ParseError, Rule, Token, ValidCaseTypesCalls};
 use crate::headed::{Entry, Sort};
 use crate::message::error;
 use crate::names::Names;
 use crate::resolve::{bare, Lookup, Place};
 use crate::unions::{arm_types, union_of};
+use hozo_runtime::Error;
 
 const MISSING_STATE: &str = "$missing:state";
 const MISSING_EXCEPTION: &str = "$missing:exception";
@@ -777,4 +778,67 @@ pub(crate) fn valid_remainder_cases(names: &Names) -> Vec<ParseError> {
         }
     }
     ordered(found)
+}
+
+/// ANALYZER_REQ50、ANALYZER_REQ51
+pub(crate) fn valid_case_types(
+    calls: &dyn ValidCaseTypesCalls,
+    names: &Names,
+) -> Result<Vec<ParseError>, Error> {
+    let tables = Subjects::new(names);
+    let mut found = Vec::new();
+    for written in written(names, classify_of) {
+        if subjects(written.decl).is_empty() {
+            continue;
+        }
+        let subject = match tables.classify(&written).subject {
+            ClassifySubject::Type(of) => Some(of.type_),
+            ClassifySubject::Op(of) => Some(of.type_),
+            ClassifySubject::States(_) => None,
+            ClassifySubject::Exception(_) => continue,
+        };
+        let name = &written.decl.name.text;
+        for case in &written.decl.cases {
+            for typing in &case.typings {
+                let tree::CaseTyping::Value(typing) = typing else {
+                    continue;
+                };
+                let TypeOrKeyword::Typed(expr) = &typing.type_ else {
+                    continue;
+                };
+                let to = lowered(names, expr, written.namespace, Place::Type, MISSING_TYPE);
+                let subject = match &subject {
+                    Some(subject) => subject.clone(),
+                    None => tables.stated(&typing.subject, written.namespace).1,
+                };
+                let (rule, message) = if !calls.subset(names, &to, &subject)? {
+                    (
+                        Rule::ClsReq6,
+                        format!(
+                            "classify {name} のケース {} の as の後ろの型が、対象の型の部分集合でない",
+                            case.name.text
+                        ),
+                    )
+                } else if matches!(to, Type::Literal(_))
+                    && !missing(&subject)
+                    && tables.narrowed(&subject, &to) == NarrowBy::Predicate
+                {
+                    (
+                        Rule::ClsReq11,
+                        format!(
+                            "classify {name} のケース {} の as の後ろのリテラルの型: リテラルの型で分けられるのは、対象が boolean か、その値のアームを持つ union のときだけ",
+                            case.name.text
+                        ),
+                    )
+                } else {
+                    continue;
+                };
+                found.push((
+                    written.order,
+                    error(rule, written.file, first_token(expr).clone(), message),
+                ));
+            }
+        }
+    }
+    Ok(ordered(found))
 }

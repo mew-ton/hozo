@@ -7,7 +7,11 @@ use hozo_ir::generated::Program;
 use hozo_runtime::Error;
 
 use ambient::hozo::analyzer::{Code, Headed, Names, Scoped, Tree, Wired};
-use generated::{HeadedCalls, Mistakes, ParseError, Reference, Rule, ScopedCalls, WiredCalls};
+use generated::{
+    HeadedCalls, Mistakes, ParseError, Reference, Rule, ScopedCalls, ValidCaseTypesCalls,
+    WiredCalls,
+};
+use hozo_ir::generated::Type;
 
 #[rustfmt::skip]
 pub mod generated;
@@ -35,6 +39,7 @@ mod ranges;
 mod resolve;
 mod rivals;
 mod scoped;
+mod subsets;
 mod table;
 mod tags;
 mod unions;
@@ -178,6 +183,18 @@ impl generated::Leaves for Analyzer {
     fn valid_case_subjects(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
         Ok(classifies::valid_case_subjects(names))
     }
+    fn subset(&self, names: &Names, part: &Type, whole: &Type) -> Result<bool, Error> {
+        Ok(subsets::subset(names, part, whole))
+    }
+
+    fn valid_case_types(
+        &self,
+        calls: &dyn ValidCaseTypesCalls,
+        names: &Names,
+    ) -> Result<Vec<ParseError>, Error> {
+        classifies::valid_case_types(calls, names)
+    }
+
     fn valid_remainder_cases(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
         Ok(classifies::valid_remainder_cases(names))
     }
@@ -272,11 +289,17 @@ impl generated::RuleCases for Analyzer {
     fn cls_req5(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::ClsReq5)
     }
+    fn cls_req6(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::ClsReq6)
+    }
     fn cls_req7(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::ClsReq7)
     }
     fn cls_req8(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::ClsReq8)
+    }
+    fn cls_req11(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::ClsReq11)
     }
     fn type_req21(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq21)
