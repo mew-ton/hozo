@@ -390,11 +390,7 @@ fn lines_of(content: &str, code: &str) -> Vec<i64> {
 
 /// 仕様 `content` の診断の、コードと、範囲の文字の並び（一行の中）を、位置の順に。
 fn marked(content: &str) -> Vec<(String, String)> {
-    let mut found = parse_with(&[(PATH, content)], &[]);
-    found.sort_by_key(|d| {
-        let start = &d.range.as_ref().expect("a range").start;
-        (start.line, start.col)
-    });
+    let found = parse_with(&[(PATH, content)], &[]);
     let texts = found.iter().map(|d| {
         let range = d.range.as_ref().expect("a range");
         assert_eq!(range.start.line, range.end.line);
@@ -15716,6 +15712,12 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "状態の分類の、対象の外の型は、state の値の型: 中が省略できる並びの state は、中の型の並び",
+            || {
+                assert_eq!(typed_run("  model M { id: string; }\n  state opts: list<M?>;\n  classify L of opts { Full: opts as M[]; Rest; }\n  fn nothing(m: M): void;", "m: M", "    match (by L) { Full => nothing(m); else => nothing(m); };"), ["Full =>", "Rest =>"]);
+            },
+        );
+        t.case(
             "集める文は、`val` でない名前の型を、決めない",
             || {
                 let got = ir(&format!(
@@ -17215,6 +17217,30 @@ impl Requirements for Analyzer {
             "union の位置のレコード: 一つのアームに入れば、そのアームの model で、中を確かめる。どのアームにも入らなければ、レコードが TYPE_REQ4",
             || {
                 assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  model Dog { name: string; }\n  model Cat { name: string; }\n  model Box { m: M; ms: M[]; e: Email; o: M?; }\n  model ABox { a: M on K.A; }\n  scalar Email extends string;\n  union Shape { One: M; Two: N; }\n  union Pet { D: Dog; C: Cat; }\n  union Num { I: int; F: float; }\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  exception Wrong(m: M on K.A);\n  state rows: list<M>;\n  state cur: nullable<M>;\n  fn takeM(m: M): void;\n  fn takeA(m: M on K.A): void;\n  fn takeEmail(e: Email): void;\n  fn takeOptEmail(e: Email?): void;\n  fn takeInt(n: int): void;\n  fn takeBox(b: Box): void;\n  fn takeABox(b: ABox): void;\n  fn takeMs(ms: M[]): void;\n  fn takeShape(s: Shape): void;\n  fn takePet(p: Pet): void;\n  fn takeNum(n: Num): void;\n  fn takeWord(w: Word): void;\n  fn make(): M;\n  fn other(): N;\n  read fn first(): M? reads rows;\n  effect fn add(m: M): effects rows.post;\n  fn run(): void {\n    takeShape({ id: \"x\", n: 1, n: 2 });\n    takeShape({ zz: 1 });\n    takeShape({ id: \"x\", n: \"y\" });\n  }\n}\n"), marks(&[("TYPE_REQ6", "n"), ("TYPE_REQ4", "{ zz: 1 }"), ("TYPE_REQ4", "{ id: \"x\", n: \"y\" }")]));
+            },
+        );
+        t.case(
+            "引数を確かめない `throw`: 指す例外のないものと、`catch` の名前を投げるもの",
+            || {
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  union Word { Any: string; Fixed: \"x\"; }\n  model WBox { w: Word; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  fn takeM(m: M): void;\n  fn takeB(m: M on K.B): M;\n  fn takeInt(n: int): void;\n  fn takeMs(ms: M[]): void;\n  fn takeWord(w: Word): void;\n  fn takeOptWord(w: Word?): void;\n  fn takeWBox(b: WBox): void;\n  fn make(): M;\n  fn run(m: M): void {\n    match (m by K) {\n      A => throw Nope(1, 2);\n      B => none;\n    };\n    try {\n      takeM(m);\n    } catch (e) {\n      match (m by K) {\n        A => throw e(1);\n        B => none;\n      };\n    }\n  }\n}\n"), marks(&[]));
+            },
+        );
+        t.case(
+            "値の `match` のアームの本体の引数も MATCH_REQ4: 診断は、アーム一つにつき、一つ",
+            || {
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  union Word { Any: string; Fixed: \"x\"; }\n  model WBox { w: Word; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  fn takeM(m: M): void;\n  fn takeB(m: M on K.B): M;\n  fn takeInt(n: int): void;\n  fn takeMs(ms: M[]): void;\n  fn takeWord(w: Word): void;\n  fn takeOptWord(w: Word?): void;\n  fn takeWBox(b: WBox): void;\n  fn make(): M;\n  fn run(m: M): void {\n    val r = match (m by K) {\n      A => takeB(m);\n      B => takeB(m);\n    };\n  }\n}\n"), marks(&[("MATCH_REQ4", "m")]));
+            },
+        );
+        t.case(
+            "TYPE_REQ19 は、`match` の対象と同じ値の位置、省略できる union の位置、レコードの項目の値にも",
+            || {
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  union Word { Any: string; Fixed: \"x\"; }\n  model WBox { w: Word; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  fn takeM(m: M): void;\n  fn takeB(m: M on K.B): M;\n  fn takeInt(n: int): void;\n  fn takeMs(ms: M[]): void;\n  fn takeWord(w: Word): void;\n  fn takeOptWord(w: Word?): void;\n  fn takeWBox(b: WBox): void;\n  fn make(): M;\n  fn run(o: \"x\"?, lit: \"x\"): void {\n    match (o by nullable) {\n      Some => takeWord(o);\n      else => none;\n    };\n    takeOptWord(lit);\n    takeWBox({ w: \"x\" });\n  }\n}\n"), marks(&[("TYPE_REQ19", "o"), ("TYPE_REQ19", "lit"), ("TYPE_REQ19", "\"x\"")]));
+            },
+        );
+        t.case(
+            "値の `match` のアームのブロックの中で、集める文から型を決めた `val` も、決めた文から、等しくない集める文の前まで、型を持つ",
+            || {
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  union Word { Any: string; Fixed: \"x\"; }\n  model WBox { w: Word; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  fn takeM(m: M): void;\n  fn takeB(m: M on K.B): M;\n  fn takeInt(n: int): void;\n  fn takeMs(ms: M[]): void;\n  fn takeWord(w: Word): void;\n  fn takeOptWord(w: Word?): void;\n  fn takeWBox(b: WBox): void;\n  fn make(): M;\n  fn run(m: M, n: N): void {\n    val xs;\n    val r = match (m by K) {\n      A => {\n        xs collect m;\n        takeInt(xs);\n        xs collect n;\n        takeInt(xs);\n        return make();\n      };\n      B => make();\n    };\n  }\n}\n"), marks(&[("TYPE_REQ4", "xs")]));
             },
         );
         t.case(
