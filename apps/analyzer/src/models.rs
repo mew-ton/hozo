@@ -18,6 +18,7 @@ use crate::headed::Sort;
 use crate::message::error;
 use crate::names::Names;
 use crate::resolve::{bare, Place};
+use crate::table::folded;
 use crate::unions::arm_types;
 
 fn model_of(tree: &Tree) -> Option<&ModelDecl> {
@@ -679,6 +680,7 @@ pub(crate) fn valid_added_fields(names: &Names) -> Vec<ParseError> {
             continue;
         };
         let inherited = &models.expanded[base].fields;
+        let removed = &models.expanded[at].removed;
         for field in fields(&written.decl.members) {
             if inherited.iter().any(|known| known.name == field.name.text) {
                 let message = format!(
@@ -686,6 +688,18 @@ pub(crate) fn valid_added_fields(names: &Names) -> Vec<ParseError> {
                     field.name.text
                 );
                 let found_error = error(Rule::TypeReq13, written.file, field.name.clone(), message);
+                found.push((written.order, found_error));
+                continue;
+            }
+            let similar = inherited.iter().find(|known| {
+                folded(&known.name) == folded(&field.name.text) && !removed.contains(&known.name)
+            });
+            if let Some(known) = similar {
+                let message = format!(
+                    "フィールド {} は、元の model から受け継ぐ {} と、大文字と小文字と `_` だけが違う",
+                    field.name.text, known.name
+                );
+                let found_error = error(Rule::ResReq12, written.file, field.name.clone(), message);
                 found.push((written.order, found_error));
             }
         }
