@@ -1379,7 +1379,7 @@ namespace hozo.analyzer {
      * 宣言の `body` に入る。`statements` は、本体のブロックの文を、文の表で写したもの。木から欠けた文とアームは、IR にも、ない。
      *
      * `ValStmt.type`、`ForStmt.varType`、`CoalesceAtom.type`、`MatchArm.narrowed` は、`Requirement.ANALYZER_REQ66`。
-     * `ListAtom.type` と、`arm`（`ArmRef`）は、`Requirement.ANALYZER_REQ67`。`Call.bound` は、空（計算は、未決: #736）。
+     * `ListAtom.type` と、`arm`（`ArmRef`）は、`Requirement.ANALYZER_REQ67`。`Call.bound` は、`Requirement.ANALYZER_REQ69`。
      *
      * 見えている名前は、次の四つ。同じ名前が、いくつも見えていれば、名前の指すものは、最も後ろに書いたもの。
      *
@@ -1754,6 +1754,50 @@ namespace hozo.analyzer {
      * - 型の誤りの診断（`TYPE_REQ8`）は、未決: #736。
      */
     ANALYZER_REQ68;
+
+    /**
+     * `Call.bound` は、その呼び出しで、`bind` が埋める位置（`language.ir.BoundPosition`）。op の本体の中の、op の呼び出し
+     * （`OpCallee`）が、持つ。ほかの `Call`（read、効果、包む相手の呼び出し、`op` が、代わり `$missing:fn` の `OpCallee`、例外と
+     * `decorator fn` の本体の中の呼び出し）は、空（`decorator fn` の本体は、未決: #737）。
+     *
+     * 名前空間 `N` の op の本体の中で、op `O` を呼ぶ `Call` の `bound` は、`Program.binds` の順に、`namespace` が `N` の
+     * `Bind` `b` ごとに、`b` が `O` に当たる位置を、その順に並べたもの。`path` は、その位置、`state` は、`b` の `state`。次の位置は、
+     * 入らない。
+     *
+     * - 呼び出しが、明示した位置。
+     * - 前に並べた位置と、同じ `path` の位置。一方の `path` が、他方の頭に当たる位置は、どちらも入る。
+     *
+     * `b` が `O` に当たる位置。上の行が、先:
+     *
+     * | 条件 | 位置 |
+     * |---|---|
+     * | `O` の名前空間が、`b.target` の外: `deep` が偽なら、`b.target.namespace` と、等しくない。真なら、等しくなく、その下の名前空間（名前が、`b.target.namespace` と `.` で始まる）でもない | なし |
+     * | `O` の名前空間が、`N` でなく、`O` の `exported` が、偽 | なし |
+     * | `b.state` が、代わり `$missing:state`（`language.IRSpec.Missing`）か、その state の `shape` が `list` | なし |
+     * | ほか | `O` の `params` の順に、引数ごとに、`path` を、引数の名前一つ、型を、引数の `type` として集めた位置 |
+     *
+     * `path` と、型 `X` から集める位置。`τ` は、`b.state` の指す state の `element`、`X'` は、`X`（`OptionalType` なら、その中の型）。
+     * 型が等しいかは、`Requirement.ANALYZER_REQ38` と同じ決まり: 代わりを含む型は、どの型とも、等しいとしない。上の行が、先:
+     *
+     * | `X'` | 位置 |
+     * |---|---|
+     * | `τ` と等しい | `path` 一つ |
+     * | model を指す `RefType`。その model の `fields` から、位置を集めている途中（引数一つの中で、その model のフィールドを、まだ集め終えていない）でない | その model の `fields` の順に、フィールドごとに、`path` に、フィールドの名前を足し、型を、フィールドの `type` として集めた位置 |
+     * | ほか | なし |
+     *
+     * 呼び出しが、`path` を明示するのは、`args` に、`param` が `path` の最初の要素の引数があり、その `value` が、`path` の
+     * 残りを明示するとき。同じ名前の引数や項目が、いくつもあれば、先頭のもの。値が、残りの `path` を明示するのは、上の行が、先:
+     *
+     * | 値と、残りの `path` | 明示するか |
+     * |---|---|
+     * | 残りが、空 | する |
+     * | 値が、`RecordAtom` でない | する |
+     * | `RecordAtom` に、名前が、残りの最初の要素の項目がある | その項目の `value` が、その先の残りを明示するか |
+     * | ほか | しない |
+     *
+     * - `bind` の誤りの診断（`BIND_REQ1`、`BIND_REQ2`、`BIND_REQ3`、`BIND_REQ5`、`BIND_REQ6`）は、未決: #736。
+     */
+    ANALYZER_REQ69;
   }
 
   // ---- 外に見せる値 ----
@@ -2254,7 +2298,8 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ64,
     Requirement.ANALYZER_REQ66,
     Requirement.ANALYZER_REQ67,
-    Requirement.ANALYZER_REQ68
+    Requirement.ANALYZER_REQ68,
+    Requirement.ANALYZER_REQ69
   )
   fn built(names: Names): language.ir.Program calls subset;
 
@@ -2538,7 +2583,8 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ65,
     Requirement.ANALYZER_REQ66,
     Requirement.ANALYZER_REQ67,
-    Requirement.ANALYZER_REQ68
+    Requirement.ANALYZER_REQ68,
+    Requirement.ANALYZER_REQ69
   )
   export fn analyze(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): Analysis {
     val spec = readFiles(files);

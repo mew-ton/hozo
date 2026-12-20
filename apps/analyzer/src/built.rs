@@ -463,7 +463,8 @@ pub(crate) fn built(calls: &dyn BuiltCalls, names: &Names) -> Result<Program, Er
     decls.extend(unions::built(names));
     decls.sort_by_key(|(order, ..)| *order);
     carried::carry(&mut decls);
-    bodies::wire(calls, names, &mut decls)?;
+    let binds = decorators::binds(names);
+    bodies::wire(calls, names, &binds, &mut decls)?;
     let mut spaces: Vec<Namespace> = namespaces(names)
         .into_iter()
         .map(|name| Namespace {
@@ -485,7 +486,7 @@ pub(crate) fn built(calls: &dyn BuiltCalls, names: &Names) -> Result<Program, Er
     Ok(Program {
         version: VERSION.to_string(),
         namespaces: spaces,
-        binds: decorators::binds(names),
+        binds,
         projects: Vec::new(),
         vocabulary_owners: Vec::new(),
     })

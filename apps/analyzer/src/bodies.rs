@@ -5,21 +5,22 @@ use std::collections::HashMap;
 
 use hozo_common::generated::Range;
 use hozo_ir::generated::{
-    AmbientAtom, Arm, ArmBody, ArmRef, ArrayType, AssignStmt, Atom, AtomExpr, BlockBody, Call,
-    CallArg, CallExpr, CallStmt, Callee, CaseType, Catch, CaughtAtom, CaughtSubject, ClassifyCase,
-    ClassifyOwnedSubject, ClassifySubject, CoalesceAtom, CollectStmt, CoreName, CoreType, Decl,
-    DirectEffect, DisjointStmt, DurationLiteral, EffectCallee, EffectRef, Expr, ForStmt, ListAtom,
-    ListItem, Literal, LiteralAtom, LiteralType, Match, MatchArm, MatchExpr, MatchStmt,
-    MatchSubject, Model, NameAtom, NamedEffect, Narrowing, NoneAtom, NoneBody, OpCallee, OpParam,
-    Operation, OptionalType, ParamType, ProceedCallee, ReadCallee, RecordAtom, RecordField,
-    RefType, ReturnStmt, Span, StateAtom, Statement, ThrowBody, ThrowStmt, TryStmt, Type, Union,
-    UnionArm, UnionVariant, ValStmt, ValueSubject, Wiring,
+    AmbientAtom, Arm, ArmBody, ArmRef, ArrayType, AssignStmt, Atom, AtomExpr, Bind, BlockBody,
+    Call, CallArg, CallExpr, CallStmt, Callee, CaseType, Catch, CaughtAtom, CaughtSubject,
+    ClassifyCase, ClassifyOwnedSubject, ClassifySubject, CoalesceAtom, CollectStmt, CoreName,
+    CoreType, Decl, DirectEffect, DisjointStmt, DurationLiteral, EffectCallee, EffectRef, Expr,
+    ForStmt, ListAtom, ListItem, Literal, LiteralAtom, LiteralType, Match, MatchArm, MatchExpr,
+    MatchStmt, MatchSubject, Model, NameAtom, NamedEffect, Narrowing, NoneAtom, NoneBody, OpCallee,
+    OpParam, Operation, OptionalType, ParamType, ProceedCallee, ReadCallee, RecordAtom,
+    RecordField, RefType, ReturnStmt, Span, StateAtom, Statement, ThrowBody, ThrowStmt, TryStmt,
+    Type, Union, UnionArm, UnionVariant, ValStmt, ValueSubject, Wiring,
 };
 use hozo_runtime::Error;
 
 use crate::ambient::hozo::analyzer as tree;
 use crate::ambient::hozo::analyzer::{DecoratorDecl, Tree};
 use crate::applied::owned;
+use crate::binds::Binding;
 use crate::built::{fqn, literal, lowered, missing, same, span, target, MISSING_TYPE};
 use crate::effects::{operated, MISSING_CLASSIFY};
 use crate::generated::{BuiltCalls, Token};
@@ -166,26 +167,40 @@ fn core(literal: &Literal) -> Type {
     Type::Core(CoreType { name })
 }
 
+fn name_of(decl: &Decl) -> &String {
+    match decl {
+        Decl::Op(decl) => &decl.name,
+        Decl::Read(decl) => &decl.name,
+        Decl::Effect(decl) => &decl.name,
+        Decl::Exception(decl) => &decl.name,
+        Decl::Classify(decl) => &decl.name,
+        Decl::Union(decl) => &decl.name,
+        Decl::Scalar(decl) => &decl.name,
+        Decl::Model(decl) => &decl.name,
+        Decl::State(decl) => &decl.name,
+        Decl::Ambient(decl) => &decl.name,
+        Decl::Decorator(decl) => &decl.name,
+    }
+}
+
 /// 名前の指す宣言: 同じ名前の宣言のうち、先頭のもの。
 fn firsts(decls: &[(usize, &str, Decl)]) -> HashMap<String, Decl> {
     let mut firsts = HashMap::new();
     for (_, _, decl) in decls {
-        let name = match decl {
-            Decl::Op(decl) => &decl.name,
-            Decl::Read(decl) => &decl.name,
-            Decl::Effect(decl) => &decl.name,
-            Decl::Exception(decl) => &decl.name,
-            Decl::Classify(decl) => &decl.name,
-            Decl::Union(decl) => &decl.name,
-            Decl::Scalar(decl) => &decl.name,
-            Decl::Model(decl) => &decl.name,
-            Decl::State(decl) => &decl.name,
-            Decl::Ambient(decl) => &decl.name,
-            Decl::Decorator(decl) => &decl.name,
-        };
-        firsts.entry(name.clone()).or_insert_with(|| decl.clone());
+        let name = name_of(decl).clone();
+        firsts.entry(name).or_insert_with(|| decl.clone());
     }
     firsts
+}
+
+/// 名前の指す宣言の、名前空間。
+fn spaces(decls: &[(usize, &str, Decl)]) -> HashMap<String, String> {
+    let mut spaces = HashMap::new();
+    for (_, namespace, decl) in decls {
+        let name = name_of(decl).clone();
+        spaces.entry(name).or_insert_with(|| namespace.to_string());
+    }
+    spaces
 }
 
 /// 見えている名前。
@@ -332,6 +347,8 @@ struct Body<'a> {
     narrowed: Vec<Narrowed>,
     /// `return` の式の、受ける側の型。
     returns: Option<Type>,
+    /// op の本体なら、`bind` の位置を決めるもの。
+    binding: Option<Binding<'a>>,
 }
 
 impl Body<'_> {
@@ -1039,10 +1056,14 @@ impl Body<'_> {
             Callee::Proceed(_) => None,
         };
         let args = self.args(&call.args, &params, &taken);
+        let bound = match (&self.binding, &callee) {
+            (Some(binding), Callee::Op(callee)) => binding.bound(self.namespace, &callee.op, &args),
+            _ => Vec::new(),
+        };
         Call {
             callee,
             args,
-            bound: Vec::new(),
+            bound,
             span: self.span(&call.range),
         }
     }
@@ -1558,10 +1579,12 @@ impl Body<'_> {
 pub(crate) fn wire(
     calls: &dyn BuiltCalls,
     names: &Names,
+    binds: &[Bind],
     decls: &mut [(usize, &str, Decl)],
 ) -> Result<(), Error> {
     let seen = seen(decls);
     let firsts = firsts(decls);
+    let spaces = spaces(decls);
     let trees: Vec<(&str, &Tree)> = names
         .trees()
         .map(|(file, placed)| (file, &placed.tree))
@@ -1626,6 +1649,11 @@ pub(crate) fn wire(
                 }),
                 _ => None,
             },
+            binding: matches!(decl, Decl::Op(_)).then_some(Binding {
+                binds,
+                firsts: &firsts,
+                spaces: &spaces,
+            }),
         };
         let wiring = Some(Wiring {
             statements: body.statements(block),
