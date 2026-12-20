@@ -1779,7 +1779,7 @@ impl Body<'_> {
                 let type_ = self.call_type(&call.call);
                 let part = if self.never_call(&call.call) {
                     Part::Skipped
-                } else if type_.is_none() && self.valueless(&call.call) {
+                } else if self.valueless(&call.call) {
                     Part::Void
                 } else {
                     if let (true, Some(to)) = (valued, to) {
