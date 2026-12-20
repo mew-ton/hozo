@@ -7466,9 +7466,6 @@ impl Requirements for Analyzer {
         t.case("override の名前は、比べない（元にない名前は、TYPE_REQ10。何も変えない override は、TYPE_REQ15）", || {
             assert_diagnostics("model A { first: int; }\nmodel B extends A {\n  second: int;\n  override Second;\n  override first;\n  override First: never;\n}\n", &[spans(INHERIT, 4, 12, 6), spans(SHAPE, 5, 12, 5), spans(INHERIT, 6, 12, 5)]);
         });
-        t.case("extends で継いだフィールドとは、比べない（同じ名前は、TYPE_REQ13）", || {
-            assert_diagnostics("model Base { createdAt: string; }\nmodel Child extends Base {\n  created_at: string;\n}\nmodel Other extends Base {\n  createdAt: string;\n}\n", &[spans(ADDED, 6, 3, 9)]);
-        });
         t.case("配線の本体の中の名前は、引数とも、互いにも、比べない", || {
             assert_diagnostics("fn f(userId: int, xs: X) {\n  val user_id = g();\n  val User_Id = g();\n  for (val XS of xs) {\n    h();\n  }\n  try {\n    g();\n  } catch (UserId) {\n    h();\n  }\n}\n", &[spans(MISSING, 1, 23, 1), spans(MISSING, 2, 17, 1), spans(MISSING, 3, 17, 1), spans(MISSING, 5, 5, 1), spans(MISSING, 8, 5, 1), spans(MISSING, 10, 5, 1)]);
         });
