@@ -1651,8 +1651,8 @@ pub trait Requirements {
     /// - 節の state は、`Op.reads` の順に、その `ReadRef` の state。
     /// - 運ばれた state は、`carried.reads` の順に、その `ReadRef` の state、続けて、`carried.calls` の順に、その `callee` の読む
     ///   state。循環の op は、`carried.calls` のうち、相手が循環の op のものを、読まない。
-    /// - 同じ名前の op の宣言が、二つ以上あるとき、名前の指す op は、先頭の宣言。後ろの宣言は、循環の op でなく、読む state
-    ///   は、その宣言の中身から、同じ表で決まる。
+    /// - 同じ名前の op の宣言が、二つ以上あるとき、名前の指す op は、先頭の宣言。後ろの宣言は、循環の op でなく、`signature`
+    ///   は、その宣言の中身から、同じ決まりで決まる。
     ///
     /// | `ReadRef` | state |
     /// |---|---|
@@ -1696,8 +1696,8 @@ pub trait Requirements {
     ///
     /// | `D` | すること。この順 |
     /// |---|---|
-    /// | `body` を持つ | 循環の op なら、何もしない。ほかは、例外と効果を、空の並びに、`D.body` の文の例外と効果を足したものに、置き換える。`ProceedCallee` の例外と効果は、置き換える前の例外と効果。続けて、`D.throws` の節の例外を、足す。外から見るなら、`D.outerThrows` の節の例外を、足す |
-    /// | `body` を持たない | `D.catches` の節の順に、節の例外のうち、今の例外にあるものを、除く。`mode` が `halts` の節は、一つ除くたびに、`halts` の名前（`$param:名前` は、同じ置き換え）ごとに、効果の表（`Requirement.ANALYZER_REQ63`）の `NamedEffect` と、その効果の投げる例外を、足す。続けて、`D.throws` の節の例外を、足す。外から見るなら、`D.outerThrows` の節の例外を、足す |
+    /// | `body` を持つ | 循環の op でなければ、例外と効果を、空の並びに、`D.body` の文の例外と効果を足したものに、置き換える。`ProceedCallee` の例外と効果は、置き換える前の例外と効果。続けて、循環の op でも、`D.throws` の節の例外を、足す。外から見るなら、`D.outerThrows` の節の例外を、足す |
+    /// | `body` を持たない | `D.catches` の節の順に、節の例外のうち、今の例外にあるものを、除く。`mode` が `halts` の節は、一つ除くたびに、`halts` の名前（`$param:名前` は、同じ置き換え）ごとに、効果の表（`Requirement.ANALYZER_REQ63`）の `NamedEffect` と、その効果の投げる例外を、足す。足した例外も、後ろの節と、後ろの例外の対象。続けて、`D.throws` の節の例外を、足す。外から見るなら、`D.outerThrows` の節の例外を、足す |
     ///
     /// 相手（`Callee`）の例外と効果。`n` は、op の名前空間。デコレータの本体の中の相手も、付けた op の名前空間:
     ///
@@ -1718,7 +1718,12 @@ pub trait Requirements {
     /// |---|---|---|
     /// | `Call` | `callee` の例外 | `callee` の効果 |
     /// | `exception` が空でない `ThrowBody` | その `exception` | なし |
-    /// | `caught` を持つ `ThrowBody` | その名前を `Catch.name` に持つ `catch` のブロックのうち、この `throw` を囲む、いちばん内側のものの、try の受ける例外。その `catch` のブロックの中で、この `throw` を囲む、`CaughtSubject` の `name` が同じ `Match` のアームがあれば、そのアームごとに、`classify` の指す classify で、例外の当たるケースが、アームの `cases` にあるものだけ | なし |
+    /// | `caught` を持つ `ThrowBody` | 投げ直す例外 | なし |
+    ///
+    /// 投げ直す例外は、その名前を `Catch.name` に持つ `catch` のブロックのうち、その `throw` を囲む、いちばん内側のものの、try の
+    /// 受ける例外。その `catch` のブロックの中で、`CaughtSubject` の `name` が、その名前の `Match` のアームが、その `throw` を
+    /// 囲めば、そのうち、最も内側のアームについて、`classify` の指す classify で、例外の当たるケースが、アームの `cases` にある
+    /// ものだけ。
     ///
     /// 例外の当たるケースは、`exceptions` に、その例外を持つ、先頭のケース。なければ、`rest` が真のケース。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
