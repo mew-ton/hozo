@@ -171,8 +171,8 @@ impl Site<'_> {
 
     fn value(&self, written: &tree::ArgValue) -> ArgValue {
         match written {
-            tree::ArgValue::List(items) => ArgValue::List(ListValue {
-                items: items.iter().map(|item| self.value(item)).collect(),
+            tree::ArgValue::List(list) => ArgValue::List(ListValue {
+                items: list.items.iter().map(|item| self.value(item)).collect(),
             }),
             tree::ArgValue::Terms(terms) => match terms.as_slice() {
                 [term] if lexeme(&term.text) == Lexeme::Duration => {
@@ -228,6 +228,25 @@ impl Site<'_> {
         let pointed = named(self.pointed(name)?);
         let shapes = self.names.decorations().0.get(&pointed)?;
         Some((pointed, shapes))
+    }
+
+    /// 要素の前の適用 `name` の指す宣言が、名前付きデコレータでなければ、その完全な名前と、同じ名前の宣言の中の番号。
+    pub(crate) fn plain(&self, name: &Token) -> Option<(String, usize)> {
+        let (name, shapes) = self.declared(name)?;
+        let at = shapes.iter().position(|shape| match shape {
+            Shape::Plain { targets, .. } => targets.iter().any(|kind| kind == self.kind),
+            Shape::Alias(..) => true,
+        })?;
+        matches!(shapes[at], Shape::Plain { .. }).then_some((name, at))
+    }
+
+    /// 名前付きデコレータの、`=` の後ろの名前 `name` の指す、先頭の宣言が、名前付きデコレータでなければ、その完全な名前。
+    pub(crate) fn origin(&self, name: &Token) -> Option<String> {
+        let entry = self.pointed(name)?;
+        let name = named(entry);
+        let shapes = self.names.decorations().0.get(&name)?;
+        let plain = entry.sort == Some(Sort::Decorator) && matches!(shapes[0], Shape::Plain { .. });
+        plain.then_some(name)
     }
 
     /// 名前付きデコレータの、`=` の後ろの適用の、元のデコレータの `name` と、引数。

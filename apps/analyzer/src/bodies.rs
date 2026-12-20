@@ -36,7 +36,7 @@ use crate::unions::MISSING_EXCEPTION;
 const MISSING_PARAM: &str = "$missing:param";
 
 /// 名前の指す宣言のうち、本体の IR を決めるのに要るもの。
-enum Seen {
+pub(crate) enum Seen {
     /// 引数の名前と、`returns` が `NeverType` か。
     Op(Vec<String>, bool),
     /// read、効果、例外の、引数の名前。
@@ -52,7 +52,7 @@ fn param_names(params: &[OpParam]) -> Vec<String> {
     params.iter().map(|param| param.name.clone()).collect()
 }
 
-fn seen(decls: &[(usize, &str, Decl)]) -> HashMap<String, Seen> {
+pub(crate) fn seen(decls: &[(usize, &str, Decl)]) -> HashMap<String, Seen> {
     let mut firsts = HashMap::new();
     for (_, _, decl) in decls {
         let (name, seen) = match decl {
@@ -100,13 +100,13 @@ fn standard_cases(classify: &str) -> Option<[&'static str; 2]> {
     }
 }
 
-fn missing_type() -> Type {
+pub(crate) fn missing_type() -> Type {
     Type::Ref(RefType {
         target: MISSING_TYPE.to_string(),
     })
 }
 
-fn optional(of: Type) -> Type {
+pub(crate) fn optional(of: Type) -> Type {
     Type::Optional(Box::new(OptionalType { of }))
 }
 
@@ -119,7 +119,7 @@ fn widened(type_: &Type) -> &Type {
 }
 
 /// 外側の、省略できる型を、外した型。
-fn bare(type_: &Type) -> &Type {
+pub(crate) fn bare(type_: &Type) -> &Type {
     match type_ {
         Type::Optional(inner) => &inner.of,
         other => other,
@@ -138,14 +138,14 @@ fn unnarrowed(type_: &Type) -> Type {
 }
 
 /// 位置に書いたもの: 値か、呼び出しの型。
-enum Put<'a> {
+pub(crate) enum Put<'a> {
     Atom(&'a Atom),
     Call(Option<Type>),
 }
 
 /// 型を確かめる位置。
 #[derive(Clone, Copy)]
-enum Position {
+pub(crate) enum Position {
     /// 呼び出しの引数と、値の中の位置。
     Arg,
     /// アームの本体の呼び出しの引数で、値が、その `match` の対象。
@@ -440,7 +440,7 @@ fn collects(name: &str, statements: &[tree::Stmt]) -> bool {
 }
 
 /// 本体一つを写す間の、見えている名前と、囲むアーム。
-struct Body<'a> {
+pub(crate) struct Body<'a> {
     names: &'a Names,
     seen: &'a HashMap<String, Seen>,
     file: &'a str,
@@ -467,8 +467,56 @@ struct Body<'a> {
     mistakes: RefCell<Vec<ParseError>>,
 }
 
+impl<'a> Body<'a> {
+    /// 配線の本体の外の値を、型に当てはめるもの。`typed` は、見えている名前と、その型。
+    pub(crate) fn outside(
+        names: &'a Names,
+        seen: &'a HashMap<String, Seen>,
+        (file, namespace): (&'a str, &'a str),
+        firsts: &'a HashMap<String, Decl>,
+        subset: Subset<'a>,
+        typed: Vec<(String, Option<Type>)>,
+    ) -> Body<'a> {
+        let locals = typed.into_iter().map(|(name, type_)| Local {
+            type_,
+            name,
+            caught: false,
+            at: None,
+            gathered: false,
+            mixed: false,
+            written: false,
+            first: None,
+        });
+        Body {
+            names,
+            seen,
+            file,
+            namespace,
+            wrapped: None,
+            firsts,
+            subset,
+            failed: RefCell::new(None),
+            locals: locals.collect(),
+            caught: Vec::new(),
+            narrowed: Vec::new(),
+            returns: None,
+            binding: None,
+            subject: None,
+            mistakes: RefCell::new(Vec::new()),
+        }
+    }
+
+    /// 見つけた型の誤り。`subset` が失敗していれば、その失敗。
+    pub(crate) fn finished(self) -> Result<Vec<ParseError>, Error> {
+        match self.failed.into_inner() {
+            Some(error) => Err(error),
+            None => Ok(self.mistakes.into_inner()),
+        }
+    }
+}
+
 impl Body<'_> {
-    fn span(&self, range: &Range) -> Span {
+    pub(crate) fn span(&self, range: &Range) -> Span {
         span(self.file, &range.start, &range.end)
     }
 
@@ -894,20 +942,26 @@ impl Body<'_> {
     }
 
     /// 受ける側の型 `to` の union と、`put` の入るアーム。
-    fn slot(&self, put: &Put<'_>, to: Option<&Type>) -> Option<(&Union, &UnionArm)> {
+    pub(crate) fn slot(&self, put: &Put<'_>, to: Option<&Type>) -> Option<(&Union, &UnionArm)> {
         match self.fitting(put, to).as_slice() {
             [found] => Some(*found),
             _ => None,
         }
     }
 
-    fn mistake(&self, rule: Rule, at: Token, message: &str) {
+    pub(crate) fn mistake(&self, rule: Rule, at: Token, message: &str) {
         let found = error(rule, self.file, at, message.to_string());
         self.mistakes.borrow_mut().push(found);
     }
 
     /// 受ける側の型 `to` の位置 `position` に書いた `put` の、型の誤り。返すのは、中を確かめるか。
-    fn judged(&self, put: &Put<'_>, to: &Type, position: Position, at: &dyn Fn() -> Token) -> bool {
+    pub(crate) fn judged(
+        &self,
+        put: &Put<'_>,
+        to: &Type,
+        position: Position,
+        at: &dyn Fn() -> Token,
+    ) -> bool {
         if missing(to) {
             return false;
         }
@@ -1016,7 +1070,7 @@ impl Body<'_> {
 
     /// `put` が、型 `to` に当てはまるか。`nested` は、`to` の union のアームに、入れてよいか: アームの型そのものに
     /// 当てはめるときだけ、偽（union の中の union へは、`ArmRef` 一つで、入り方を書けない）。
-    fn fits(&self, put: &Put<'_>, to: &Type, nested: bool) -> bool {
+    pub(crate) fn fits(&self, put: &Put<'_>, to: &Type, nested: bool) -> bool {
         let entering = || nested && self.slot(put, Some(to)).is_some();
         match put {
             Put::Atom(Atom::None(_)) => matches!(to, Type::Optional(_)),
@@ -2483,52 +2537,28 @@ pub(crate) fn wire(
             }
             _ => None,
         };
-        let locals = own.into_iter().map(|name| Local {
-            type_: type_of(&name),
-            name,
-            caught: false,
-            at: None,
-            gathered: false,
-            mixed: false,
-            written: false,
-            first: None,
-        });
-        let mut body = Body {
-            names,
-            seen: &seen,
-            file,
-            namespace,
-            wrapped: wrapped.map(|name| name.text.as_str()),
-            firsts: &firsts,
-            subset,
-            failed: RefCell::new(None),
-            locals: locals.collect(),
-            caught: Vec::new(),
-            narrowed: Vec::new(),
-            returns: match &*decl {
-                Decl::Op(decl) => decl.returns.clone(),
-                Decl::Exception(decl) => decl.shape.as_ref().map(|shape| {
-                    Type::Ref(RefType {
-                        target: shape.clone(),
-                    })
-                }),
-                _ => None,
-            },
-            binding: matches!(decl, Decl::Op(_)).then_some(Binding {
-                binds,
-                firsts: &firsts,
-                spaces: &spaces,
+        let typed = own.into_iter().map(|name| (type_of(&name), name));
+        let typed = typed.map(|(type_, name)| (name, type_)).collect();
+        let mut body = Body::outside(names, &seen, (file, namespace), &firsts, subset, typed);
+        body.wrapped = wrapped.map(|name| name.text.as_str());
+        body.returns = match &*decl {
+            Decl::Op(decl) => decl.returns.clone(),
+            Decl::Exception(decl) => decl.shape.as_ref().map(|shape| {
+                Type::Ref(RefType {
+                    target: shape.clone(),
+                })
             }),
-            subject: None,
-            mistakes: RefCell::new(Vec::new()),
+            _ => None,
         };
+        body.binding = matches!(decl, Decl::Op(_)).then_some(Binding {
+            binds,
+            firsts: &firsts,
+            spaces: &spaces,
+        });
         let wiring = Some(Wiring {
             statements: body.statements(block),
         });
-        if let Some(error) = body.failed.into_inner() {
-            return Err(error);
-        }
-        mistakes.append(&mut body.mistakes.into_inner());
+        mistakes.append(&mut body.finished()?);
         match decl {
             Decl::Op(decl) => decl.body = wiring,
             Decl::Exception(decl) => decl.body = wiring,

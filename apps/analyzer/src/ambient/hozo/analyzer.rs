@@ -50,7 +50,14 @@ pub enum TypeOrKeyword {
 pub enum ArgValue {
     /// `|` 区切りの項（リテラルまたは名前）。
     Terms(Vec<Token>),
-    List(Vec<ArgValue>),
+    List(ArgList),
+}
+
+/// `[` から `]` までの、値の並び。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ArgList {
+    pub items: Vec<ArgValue>,
+    pub range: hozo_common::generated::Range,
 }
 
 #[derive(Debug, Clone, PartialEq)]

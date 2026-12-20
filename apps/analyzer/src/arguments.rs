@@ -1,0 +1,329 @@
+//! デコレータの適用の引数の値の、型の誤り（ANALYZER_REQ83）。
+
+use std::collections::HashMap;
+
+use hozo_common::generated::Range;
+use hozo_ir::generated::{
+    AnyOf, Atom, Decl, Decorator, DurationLiteral, ListAtom, ListItem, Literal, LiteralAtom,
+    NameAtom, OpParam, Param, ParamType, Type,
+};
+use hozo_runtime::Error;
+
+use crate::ambient::hozo::analyzer as tree;
+use crate::ambient::hozo::analyzer::{DecoratorDecl, Tree};
+use crate::applied::Site;
+use crate::bodies::{bare, firsts, missing_type, optional, seen, Body, Position, Put, Subset};
+use crate::built::{literal, missing};
+use crate::generated::{ParseError, Rule, Token};
+use crate::lexeme::{duration_nanos, lexeme, Lexeme};
+use crate::names::Names;
+
+/// 型を持たない値として読む名前の、`NameAtom.path`: 字句にならない綴りなので、見えている名前に、当たらない。
+const UNTYPED: &str = "$untyped";
+
+/// 適用を書ける所: 付け先の種類と、そこに書いた適用。
+type Applied<'a> = (&'static str, &'a [tree::Decorator]);
+
+fn members<'a>(members: &'a [tree::Member], found: &mut Vec<Applied<'a>>) {
+    for member in members {
+        match member {
+            tree::Member::Field(field) => found.push(("field", &field.modifiers.decorators)),
+            tree::Member::Override(field) => found.push(("field", &field.modifiers.decorators)),
+            tree::Member::Index(_) => {}
+        }
+    }
+}
+
+fn params<'a>(params: &'a [tree::Param], found: &mut Vec<Applied<'a>>) {
+    for param in params {
+        found.push(("param", &param.decorators));
+    }
+}
+
+/// 宣言一つに書いた適用（書いた順）。
+fn applied(tree: &Tree) -> Vec<Applied<'_>> {
+    let mut found = Vec::new();
+    match tree {
+        Tree::Model(decl) => {
+            found.push(("model", &decl.modifiers.decorators[..]));
+            members(&decl.members, &mut found);
+        }
+        Tree::Scalar(decl) => found.push(("scalar", &decl.modifiers.decorators)),
+        Tree::Union(decl) => {
+            found.push(("union", &decl.modifiers.decorators));
+            for member in &decl.members {
+                if let Some(tree::ArmType::Inline(inline)) = &member.type_ {
+                    members(&inline.members, &mut found);
+                }
+            }
+        }
+        Tree::State(decl) => found.push(("state", &decl.modifiers.decorators)),
+        Tree::Exception(decl) => {
+            found.push(("exception", &decl.modifiers.decorators));
+            params(&decl.params, &mut found);
+        }
+        Tree::Effect(decl) => {
+            found.push(("effect", &decl.modifiers.decorators));
+            params(&decl.params, &mut found);
+        }
+        Tree::Read(decl) => {
+            found.push(("read", &decl.modifiers.decorators));
+            params(&decl.params, &mut found);
+        }
+        Tree::Classify(decl) => {
+            found.push(("classify", &decl.modifiers.decorators));
+            for case in &decl.cases {
+                found.push(("case", &case.modifiers.decorators));
+            }
+        }
+        Tree::Op(decl) => {
+            found.push(("op", &decl.modifiers.decorators));
+            params(&decl.params, &mut found);
+        }
+        Tree::Decorator(decl) => {
+            let modifiers = match decl {
+                DecoratorDecl::Fn(decl) => &decl.modifiers,
+                DecoratorDecl::For(decl) => &decl.modifiers,
+                DecoratorDecl::Alias(decl) => &decl.modifiers,
+            };
+            found.push(("decorator", &modifiers.decorators));
+        }
+        Tree::Ambient(_) | Tree::Bind(_) => {}
+    }
+    found
+}
+
+/// 書いた値の、初めから終わりまでを、字句一つにしたもの。
+fn token(written: &tree::ArgValue) -> Token {
+    match written {
+        tree::ArgValue::List(list) => Token {
+            text: "[…]".to_string(),
+            range: list.range.clone(),
+        },
+        tree::ArgValue::Terms(terms) => {
+            let texts: Vec<&str> = terms.iter().map(|term| term.text.as_str()).collect();
+            match (terms.first(), terms.last()) {
+                (Some(first), Some(last)) => Token {
+                    text: texts.join(" | "),
+                    range: Range {
+                        start: first.range.start.clone(),
+                        end: last.range.end.clone(),
+                    },
+                },
+                _ => unreachable!("an argument value has a term"),
+            }
+        }
+    }
+}
+
+fn is_literal(term: &Token) -> bool {
+    matches!(
+        lexeme(&term.text),
+        Lexeme::Str | Lexeme::Int | Lexeme::Float | Lexeme::Duration
+    ) || term.text == "true"
+        || term.text == "false"
+}
+
+struct Checked<'a> {
+    body: Body<'a>,
+    /// 値に、名前を書ける、宣言の引数の名前。
+    own: &'a [String],
+    firsts: &'a HashMap<String, Decl>,
+}
+
+impl Checked<'_> {
+    fn atom(&self, written: &tree::ArgValue) -> Atom {
+        let name = |path: &str, range: &Range| {
+            Atom::Name(NameAtom {
+                path: vec![path.to_string()],
+                span: self.body.span(range),
+            })
+        };
+        match written {
+            tree::ArgValue::List(list) => Atom::List(ListAtom {
+                type_: missing_type(),
+                items: list
+                    .items
+                    .iter()
+                    .map(|item| ListItem {
+                        value: self.atom(item),
+                        arm: None,
+                    })
+                    .collect(),
+                span: self.body.span(&list.range),
+            }),
+            tree::ArgValue::Terms(terms) => match terms.as_slice() {
+                [term] if lexeme(&term.text) == Lexeme::Duration => Atom::Literal(LiteralAtom {
+                    literal: Literal::Duration(DurationLiteral {
+                        value: duration_nanos(&term.text),
+                    }),
+                    span: self.body.span(&term.range),
+                }),
+                [term] if is_literal(term) => Atom::Literal(LiteralAtom {
+                    literal: literal(term),
+                    span: self.body.span(&term.range),
+                }),
+                [term] if self.own.contains(&term.text) => name(&term.text, &term.range),
+                _ => name(UNTYPED, &token(written).range),
+            },
+        }
+    }
+
+    /// 受ける側の型 `to` に書いた値 `written`（読んだ値は `atom`）と、並びの中の、型の誤り。
+    fn check(&self, written: &tree::ArgValue, atom: &Atom, to: &Type) {
+        let put = Put::Atom(atom);
+        if !self
+            .body
+            .judged(&put, to, Position::Arg, &|| token(written))
+        {
+            return;
+        }
+        let target = match self.body.slot(&put, Some(to)) {
+            Some((_, arm)) => &arm.type_,
+            None => to,
+        };
+        if let (tree::ArgValue::List(written), Atom::List(list), Type::Array(inner)) =
+            (written, atom, bare(target))
+        {
+            for (written, item) in written.items.iter().zip(&list.items) {
+                self.check(written, &item.value, &inner.of);
+            }
+        }
+    }
+
+    /// 宣言の引数 `param` が受ける値 `written` の、型の誤り。
+    fn value(&self, written: &tree::ArgValue, param: &Param) {
+        let several = matches!(written, tree::ArgValue::Terms(terms) if terms.len() > 1);
+        let refuse = |message: &str| self.body.mistake(Rule::TypeReq4, token(written), message);
+        match &param.type_ {
+            ParamType::Any(any) => {
+                let set = matches!(any.of, AnyOf::Exception | AnyOf::Effect);
+                let refused = match written {
+                    tree::ArgValue::List(_) => true,
+                    tree::ArgValue::Terms(terms) => match terms.as_slice() {
+                        [term] => is_literal(term),
+                        _ => !set,
+                    },
+                };
+                if refused {
+                    refuse("値が、`any` の引数に当てはまらない");
+                }
+            }
+            ParamType::Type(taken) if several => {
+                let names = |type_: &Type| match type_ {
+                    Type::Ref(pointed) => matches!(
+                        self.firsts.get(&pointed.target),
+                        Some(Decl::Union(union)) if union.arms.is_empty()
+                    ),
+                    _ => false,
+                };
+                if !taken.types.iter().any(names) {
+                    refuse("`|` でつないだ値は、名前だけの union の引数にだけ書ける");
+                }
+            }
+            ParamType::Type(taken) => {
+                let atom = self.atom(written);
+                let receiving = |type_: &Type| match param.optional {
+                    true => optional(type_.clone()),
+                    false => type_.clone(),
+                };
+                match taken.types.as_slice() {
+                    [only] => self.check(written, &atom, &receiving(only)),
+                    types => {
+                        let put = Put::Atom(&atom);
+                        let fits = |type_: &Type| {
+                            missing(type_) || self.body.fits(&put, &receiving(type_), true)
+                        };
+                        if !types.iter().any(fits) {
+                            refuse("値が、引数の、どの型にも当てはまらない");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// 適用に書いた引数 `written` の、宣言の引数 `params` に対する、型の誤り。
+    fn arguments(&self, written: &[tree::Arg], params: &[Param]) {
+        let plain: Vec<&Param> = params.iter().filter(|param| !param.rest).collect();
+        let rest = params.iter().find(|param| param.rest);
+        for (at, arg) in written.iter().enumerate() {
+            let param = match (&arg.name, plain.get(at), rest) {
+                (Some(name), ..) => plain.iter().find(|param| param.name == name.text).copied(),
+                (None, Some(param), _) => Some(*param),
+                (None, None, rest) => rest,
+            };
+            if let Some(param) = param {
+                self.value(&arg.value, param);
+            }
+        }
+    }
+}
+
+/// ANALYZER_REQ83
+pub(crate) fn wrongly_applied(
+    subset: Subset<'_>,
+    names: &Names,
+    decls: &[(usize, &str, Decl)],
+) -> Result<Vec<ParseError>, Error> {
+    let seen = seen(decls);
+    let firsts = firsts(decls);
+    let mut decorators: HashMap<&str, Vec<&Decorator>> = HashMap::new();
+    let mut taking: HashMap<usize, &[OpParam]> = HashMap::new();
+    for (order, _, decl) in decls {
+        let params = match decl {
+            Decl::Decorator(decl) => {
+                decorators.entry(decl.name.as_str()).or_default().push(decl);
+                continue;
+            }
+            Decl::Op(decl) => &decl.params,
+            Decl::Exception(decl) => &decl.params,
+            Decl::Effect(decl) => &decl.params,
+            Decl::Read(decl) => &decl.params,
+            _ => continue,
+        };
+        taking.insert(*order, params);
+    }
+    let mut mistakes = Vec::new();
+    for (order, (file, placed)) in names.trees().enumerate() {
+        let namespace = placed.namespace.as_str();
+        let params = taking.get(&order).copied().unwrap_or_default();
+        let own: Vec<String> = params.iter().map(|param| param.name.clone()).collect();
+        let typed = params.iter().map(|param| {
+            let type_ = Some(param.type_.clone()).filter(|type_| !missing(type_));
+            (param.name.clone(), type_)
+        });
+        let place = (file, namespace);
+        let checked = Checked {
+            body: Body::outside(names, &seen, place, &firsts, subset, typed.collect()),
+            own: &own,
+            firsts: &firsts,
+        };
+        let site = |kind| Site {
+            names,
+            file,
+            namespace,
+            kind,
+            own: &own,
+        };
+        for (kind, written) in applied(&placed.tree) {
+            for decorator in written {
+                let declared = site(kind)
+                    .plain(&decorator.name)
+                    .and_then(|(name, at)| decorators.get(name.as_str())?.get(at).copied());
+                if let Some(declared) = declared {
+                    checked.arguments(&decorator.args, &declared.params);
+                }
+            }
+        }
+        if let Tree::Decorator(DecoratorDecl::Alias(alias)) = &placed.tree {
+            let origin = site("decorator").origin(&alias.target.name);
+            let declared = origin.and_then(|name| decorators.get(name.as_str())?.first().copied());
+            if let Some(declared) = declared {
+                checked.arguments(&alias.target.args, &declared.params);
+            }
+        }
+        mistakes.append(&mut checked.body.finished()?);
+    }
+    Ok(mistakes)
+}

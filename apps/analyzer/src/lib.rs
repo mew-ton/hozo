@@ -9,7 +9,8 @@ use hozo_runtime::Error;
 use ambient::hozo::analyzer::{Code, Headed, Names, Scoped, Tree, Wired};
 use generated::{
     BuiltCalls, HeadedCalls, Mistakes, ParseError, Reference, Rule, ScopedCalls,
-    ValidCaseTypesCalls, ValidNarrowedTypesCalls, ValidPlacedValuesCalls, WiredCalls,
+    ValidAppliedValuesCalls, ValidCaseTypesCalls, ValidNarrowedTypesCalls, ValidPlacedValuesCalls,
+    WiredCalls,
 };
 use hozo_ir::generated::Type;
 
@@ -24,6 +25,7 @@ pub mod ambient {
 }
 
 mod applied;
+mod arguments;
 mod binds;
 mod bodies;
 mod built;
@@ -261,6 +263,14 @@ impl generated::Leaves for Analyzer {
         names: &Names,
     ) -> Result<Vec<ParseError>, Error> {
         built::valid_placed_values(calls, names)
+    }
+
+    fn valid_applied_values(
+        &self,
+        calls: &dyn ValidAppliedValuesCalls,
+        names: &Names,
+    ) -> Result<Vec<ParseError>, Error> {
+        built::valid_applied_values(calls, names)
     }
 
     fn built(&self, calls: &dyn BuiltCalls, names: &Names) -> Result<Program, Error> {

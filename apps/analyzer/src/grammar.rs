@@ -5,10 +5,10 @@
 use hozo_common::generated::Range;
 
 use crate::ambient::hozo::analyzer::{
-    AliasDecorator, AnyType, Arg, ArgValue, BuiltinEffect, CaseKind, CaseTyping, CatchesClause,
-    ClassifySubject, Clause, Decorator, DecoratorDecl, DecoratorParam, EffectTarget, EffectType,
-    ExceptionTyping, FnDecorator, FnType, ForDecorator, KindRef, Modifiers, ParamType, ShapedType,
-    ThrowsClause, Transition, TypeExpr, TypeOrKeyword, TypePrefix, ValueTyping,
+    AliasDecorator, AnyType, Arg, ArgList, ArgValue, BuiltinEffect, CaseKind, CaseTyping,
+    CatchesClause, ClassifySubject, Clause, Decorator, DecoratorDecl, DecoratorParam, EffectTarget,
+    EffectType, ExceptionTyping, FnDecorator, FnType, ForDecorator, KindRef, Modifiers, ParamType,
+    ShapedType, ThrowsClause, Transition, TypeExpr, TypeOrKeyword, TypePrefix, ValueTyping,
 };
 use crate::cursor::{Cursor, Step};
 use crate::generated::Token;
@@ -363,6 +363,7 @@ fn arg_term<'a>(r: &mut Reader<'a>) -> Checked<&'a Token> {
 }
 
 fn arg_value(r: &mut Reader<'_>) -> Checked<ArgValue> {
+    let mark = r.mark();
     if r.eat("[")? {
         let mut items = Vec::new();
         if !r.is("]") {
@@ -372,7 +373,10 @@ fn arg_value(r: &mut Reader<'_>) -> Checked<ArgValue> {
             })?;
         }
         r.expect("]")?;
-        return Ok(ArgValue::List(items));
+        return Ok(ArgValue::List(ArgList {
+            items,
+            range: r.since(&mark),
+        }));
     }
     let mut terms = vec![arg_term(r)?.clone()];
     while r.eat("|")? {
