@@ -1511,8 +1511,8 @@ pub trait Requirements {
     /// | 位置 | 受ける側の型 |
     /// |---|---|
     /// | `ValStmt.expr` | その `val` に書いた型。書かなければ、持たない |
-    /// | `AssignStmt.expr` | 左の名前の型（`Requirement.ANALYZER_REQ66` の、名前の型の表） |
-    /// | `CollectStmt.expr` | 左の名前の型が、`ArrayType` なら、その中の型。ほかは、持たない |
+    /// | `AssignStmt.expr` | 左の名前の型（`Requirement.ANALYZER_REQ66` の、名前の型の表）。左の名前が、型を書かない `val` なら、持たない |
+    /// | `CollectStmt.expr` | 左の名前の型が、`ArrayType` なら、その中の型。ほかは、持たない。左の名前が、型を書かない `val` なら、持たない |
     /// | `ReturnStmt.expr` | 本体を書いた宣言が、op なら、その `returns`。例外なら、その `shape` を指す `RefType`。`decorator fn` なら、持たない |
     /// | `CallArg.value` | 引数の表の引数のうち、名前が `param` のものの型 |
     /// | `RecordField.value` | そのレコードの model の `fields` の、`name` が同じものの `type` |
@@ -1889,11 +1889,66 @@ pub trait Requirements {
     ///   `Call`。
     /// - 見るのは、仕様のファイルと、語彙のファイルの、本体。診断の並びは、本体を持つ宣言の、op `trees` と同じ順で、一つの
     ///   本体の中は、書いた順。
-    /// - `ValStmt`、`AssignStmt`、`CollectStmt`、`CoalesceAtom`、値の `match` のアームの本体の位置の診断（`TYPE_REQ16`、
-    ///   `TYPE_REQ8`）と、型の決まらない値の診断（`TYPE_REQ7`）、足りない引数と項目の診断（`BIND_REQ4`）は、未決: #736。
+    /// - `val`、値を入れる文、集める文、`for` の `of`、`??` の位置の診断は、`Requirement.ANALYZER_REQ75`。
+    /// - 値の `match` のアームの本体の位置の診断（`TYPE_REQ8`）と、足りない引数と項目の診断（`BIND_REQ4`）は、未決: #736。
     /// - デコレータの適用の引数の診断は、未決: #737。
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
     fn analyzer_req74(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req75 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ75: 配線の本体（`Requirement.ANALYZER_REQ64`）の、`val`、値を入れる文、集める文、`for` の `of`、`??` の、型の誤りを、診断に
+    /// する: 重さは error。言葉（受ける側の型、当てはまる）は、`Requirement.ANALYZER_REQ67` のもの。値の表と、中を確かめる
+    /// 決まりは、`Requirement.ANALYZER_REQ74` のもの。診断の位置は、どれも、その値か式。
+    ///
+    /// 入れる位置（`ValStmt.expr`、`AssignStmt.expr`、`CollectStmt.expr`）の表。`N` は、左の名前（`ValStmt.expr` は、その
+    /// `val`）。上の行が、先:
+    ///
+    /// | 条件 | 診断 |
+    /// |---|---|
+    /// | `N` が、型を書かない `val` | 型を書かない `val` の表 |
+    /// | `CollectStmt.expr` で、`N` の型が、`ArrayType` でない | コードは `TYPE_REQ16` |
+    /// | 受ける側の型を持ち、式が、`MatchExpr` でない | `Requirement.ANALYZER_REQ74` の、値の表。外れたときのコードは、`TYPE_REQ16` |
+    /// | ほか | なし |
+    ///
+    /// 型を書かない `val` の表。上の行が、先:
+    ///
+    /// | 式 | 診断 |
+    /// |---|---|
+    /// | `NoneAtom` | コードは `TYPE_REQ23` |
+    /// | `RecordAtom` | コードは `TYPE_REQ7` |
+    /// | 型の決まらない並び | コードは `TYPE_REQ7` |
+    /// | `MatchExpr` で、数えるアームの本体（`Requirement.ANALYZER_REQ68` の、数え方）が、レコードの本体と、`none` の本体だけで、レコードの本体が、一つ以上 | コードは `TYPE_REQ7` |
+    /// | 比べる型を持ち、その `val` の、書いた順に、最初の、比べる型を持つ、入れる位置の、比べる型と、等しくない | コードは `TYPE_REQ16` |
+    /// | ほか | なし |
+    ///
+    /// - 型の決まらない並びは、`type` が、代わり `$missing:type`（`language.IRSpec.Missing`）の `ListAtom` で、どの要素も、
+    ///   型を持つか、`NoneAtom`、`RecordAtom`、型の決まらない並びの、どれか。
+    /// - 比べる型は、`ValStmt.expr` と `AssignStmt.expr` では、式の型（`Requirement.ANALYZER_REQ66` の、式の型の表）。
+    ///   `CollectStmt.expr` では、`Requirement.ANALYZER_REQ66` の、入れる式の表の型。
+    ///
+    /// `for` の `of`（`ForStmt.of`）の表。上の行が、先:
+    ///
+    /// | 値 | 診断 |
+    /// |---|---|
+    /// | 型の決まらない並び | コードは `TYPE_REQ7` |
+    /// | 型を持ち、その型が、`ArrayType` でない | コードは `TYPE_REQ16` |
+    /// | ほか | なし |
+    ///
+    /// `??`（`CoalesceAtom`）の表。`T` は、`Requirement.ANALYZER_REQ66` の、`??` の表の `T`。上の行が、先:
+    ///
+    /// | 条件 | 診断 |
+    /// |---|---|
+    /// | `value` が、型を持ち、`T` を持たない | コードは `TYPE_REQ22`、位置は、`value` |
+    /// | `value` が、`T` を持つ | `fallback` を、`T` を中に持つ `OptionalType` を受ける側の型として、`Requirement.ANALYZER_REQ74` の、値の表。外れたときのコードは、`TYPE_REQ22` |
+    /// | ほか | なし |
+    ///
+    /// ほかの決まり:
+    ///
+    /// - 代わり（`language.IRSpec.Missing`）を含む型の値と式は、型も、比べる型も、持たないものとして扱う。`N` の型が、代わりを
+    ///   含めば、その位置は、診断にしない。
+    /// - 中の位置の、外れたときのコードと、診断の並びは、`Requirement.ANALYZER_REQ74` と同じ決まりで、その診断と合わせて、
+    ///   書いた順。`??` の診断は、その値を書いた位置の診断の前。
+    /// - 受ける側の型を持つ位置の、`MatchExpr` の診断（`TYPE_REQ8`）は、未決: #736。
+    /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
+    fn analyzer_req75(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -2238,6 +2293,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ74", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req74(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ75", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req75(&mut t);
         t.finish();
     });
     s.finish();
