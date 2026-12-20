@@ -1901,7 +1901,7 @@ pub trait Requirements {
     /// 決まりは、`Requirement.ANALYZER_REQ74` のもの。診断の位置は、どれも、その値か式。
     ///
     /// 入れる位置（`ValStmt.expr`、`AssignStmt.expr`、`CollectStmt.expr`）の表。`N` は、`AssignStmt` と `CollectStmt` では、
-    /// 左の名前。`ValStmt` では、その `val` の名前（名前をいくつも書いた `val` は、最初の名前で、式は、一度だけ確かめる）。
+    /// 左の名前。`ValStmt` では、その `val` の名前（名前をいくつも書いた `val` の式は、一度だけ確かめる）。
     /// 上の行が、先:
     ///
     /// | 条件 | 診断 |
