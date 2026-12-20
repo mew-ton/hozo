@@ -4,10 +4,11 @@ use std::collections::HashMap;
 
 use hozo_ir::generated::{
     AnyCases, BuiltinTarget, CarriedCalls, CaseSet, ClassifySubject, Decl, Effect, EffectTarget,
-    ListedCases, Operation, StateShape, TransitionTarget,
+    ListedCases, Operation, StateShape, TransitionTarget, Type,
 };
 
 use crate::ambient::hozo::analyzer::{self as tree, EffectDecl, Transition, Tree};
+use crate::built::MISSING_TYPE;
 use crate::built::{fqn, op_param, span, state, state_of, target, written, Written, MISSING_STATE};
 use crate::classifies;
 use crate::generated::{ParseError, Rule, Token};
@@ -31,8 +32,8 @@ pub(crate) fn effect_of(tree: &Tree) -> Option<&EffectDecl> {
 enum Subject {
     /// 状態の分類の `name`、`states`、ケースの名前。
     Classify(String, Vec<String>, Vec<String>),
-    /// state の `name` と、形。
-    State(String, StateShape),
+    /// state の `name` と、形。型が、代わりの state は、形を持たない。
+    State(String, Option<StateShape>),
     Missing,
 }
 
@@ -40,8 +41,8 @@ struct Targets<'a> {
     names: &'a Names,
     /// 状態の分類の `name` から、`states` と、ケースの名前。同じ名前の classify は、先頭だけ。
     classifies: HashMap<String, (Vec<String>, Vec<String>)>,
-    /// state の `name` から、形。同じ名前の state は、先頭だけ。
-    shapes: HashMap<String, StateShape>,
+    /// state の `name` から、形。型が、代わりの state は、形を持たない。同じ名前の state は、先頭だけ。
+    shapes: HashMap<String, Option<StateShape>>,
 }
 
 impl<'a> Targets<'a> {
@@ -59,7 +60,9 @@ impl<'a> Targets<'a> {
         let mut shapes = HashMap::new();
         for written in &written(names, state_of) {
             let state = state(names, written);
-            shapes.entry(state.name).or_insert(state.shape);
+            let stand_in = matches!(&state.type_, Type::Ref(of) if of.target == MISSING_TYPE);
+            let shape = (!stand_in).then_some(state.shape);
+            shapes.entry(state.name).or_insert(shape);
         }
         Targets {
             names,
@@ -131,7 +134,7 @@ impl<'a> Targets<'a> {
 }
 
 fn any(written: &[Token]) -> bool {
-    written.iter().any(|name| name.text == "any")
+    written.first().is_some_and(|name| name.text == "any")
 }
 
 fn case_set(written: &[Token]) -> CaseSet {
@@ -237,9 +240,10 @@ pub(crate) fn valid_transitions(names: &Names) -> Vec<ParseError> {
             Subject::Classify(name, _, cases) => (format!("classify {name}"), cases),
             Subject::State(name, shape) => {
                 let cases = match shape {
-                    StateShape::List => ["Empty", "HasItems"],
-                    StateShape::Nullable => ["None", "Some"],
-                    StateShape::Single => {
+                    None => continue,
+                    Some(StateShape::List) => ["Empty", "HasItems"],
+                    Some(StateShape::Nullable) => ["None", "Some"],
+                    Some(StateShape::Single) => {
                         let message = format!(
                             "状態 {name} は single で、組み込みの分類がないので、遷移の宛先にできない"
                         );
