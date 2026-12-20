@@ -10160,7 +10160,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`CaseType` は、`on` の有無か、ケースの集まりが違えば、等しくない。代わりの `classify` を持つ型は、診断にしない",
+            "`CaseType` は、`on` の有無か、ケースの集まりが違えば、等しくない。ケースの順だけが違えば、等しい（union のアームの型とも）。代わりの `classify` を持つ型は、診断にしない",
             || {
                 assert_diagnostics(
                     "decorator fn tag();\nclassify Stage of Order { Open; Closed; }\nmodel Order { }\nunion Wide { Opened: Order on Stage.Closed | Stage.Open; Other: string; }\nmodel U { a: Order; b: Order on Stage.Open; c: Order on Stage.Open | Stage.Closed; }\nmodel D extends U {\n  override a: Order on Stage.Open;\n  override b: Order;\n  override c: Order on Stage.Open;\n}\nmodel E extends U {\n  override a: Order on Nope.Open;\n  override b: Order on Stage.Closed;\n  override c: Wide;\n}\nmodel F extends U {\n  @tag() override c: Order on Stage.Closed | Stage.Open;\n}\n",
@@ -10459,10 +10459,10 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "作れる宣言: 省略できる型、並びの型、インデックスの model、フィールドのない model、作れるアームのある union、切れている循環、循環のない入れ子",
+            "作れる宣言: 省略できる型、並びの型、インデックスの model、フィールドのない model、作れるアームのある union、切れている循環、循環のない入れ子、`of` が作れる `CaseType`",
             || {
                 assert_diagnostics(
-                    "model Comment { body: string; replyTo: Comment?; }\nmodel Category { name: string; children: Category[]; }\nmodel Folder { name: string; entries: Entries; }\nmodel Entries { [name: string]: Folder; }\nunion Tree {\n  Leaf: {};\n  Fork: { left: Tree; right: Tree; };\n}\nmodel Forest { root: Tree; }\nmodel Parent { child: Child; }\nmodel Child { parent: Parent?; }\nmodel Outer { inner: Inner; }\nmodel Inner { leaf: Leaf; }\nmodel Leaf { n: int; }\nunion Lit { A: \"a\"; B: Lit; }\nmodel Self2 { me: nullable<Self2>; all: list<Self2>; }\n",
+                    "model Comment { body: string; replyTo: Comment?; }\nmodel Category { name: string; children: Category[]; }\nmodel Folder { name: string; entries: Entries; }\nmodel Entries { [name: string]: Folder; }\nunion Tree {\n  Leaf: {};\n  Fork: { left: Tree; right: Tree; };\n}\nmodel Forest { root: Tree; }\nmodel Parent { child: Child; }\nmodel Child { parent: Parent?; }\nmodel Outer { inner: Inner; }\nmodel Inner { leaf: Leaf; }\nmodel Leaf { n: int; }\nunion Lit { A: \"a\"; B: Lit; }\nmodel Self2 { me: nullable<Self2>; all: list<Self2>; }\nclassify Stage of Step? { Early; Late; }\nmodel Step { before: Step? on Stage.Early; }\n",
                     &[],
                 );
             },
@@ -15118,17 +15118,20 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "部分集合になる型: 等しい型、scalar、リテラルの型、省略できる対象の型の、中の型、絞り込んだ型",
+            "部分集合になる型: 等しい型、scalar、リテラルの型、省略できる対象の型の、中の型、`of` が部分集合になる `CaseType`",
             || {
-                let content = format!("{DECLS}  fn f(a: M on K.A | K.B, b: Id on S.P, c: \"x\" on S.Q, d: M? on F.Hit, e: M on F.Miss, g: list<M on K.A>[] on Nope.a);\n  classify Deep of M {{ X; }}\n  fn g(a: M on K.A on Deep.X);\n}}\n");
-                assert_eq!(found(&content), [("SYN_REQ3".to_string(), 16, 20, 2)]);
+                let content = format!("{DECLS}  fn f(a: M on K.A | K.B, b: Id on S.P, c: \"x\" on S.Q, d: M? on F.Hit, e: M on F.Miss);\n  classify Deep of M {{ X; }}\n  fn g(a: single<M on K.A> on Deep.X);\n}}\n");
+                assert_eq!(found(&content), []);
             },
         );
         t.case(
-            "最初のケースと、別の classify のケース: 位置は、そのケース。ケースごとに、一つ。`on` の前の型は、見ない",
+            "最初のケースと、別の classify のケース: 位置は、そのケース。ケースごとに、一つ（前に書いたケースと、同じでも）。`on` の前の型は、見ない",
             || {
-                let content = format!("{DECLS}  fn f(a: M on K.A | L.X, b: N on L.A | K.B | a.L.X | F.Hit);\n}}\n");
-                assert_eq!(found(&content), [at(14, 22, 3), at(14, 41, 3), at(14, 55, 5)]);
+                let content = format!("{DECLS}  fn f(a: M on K.A | L.X, b: N on L.A | K.B | a.L.X | F.Hit);\n  fn g(a: M on K.A | L.A | L.A);\n}}\n");
+                assert_eq!(
+                    found(&content),
+                    [at(14, 22, 3), at(14, 41, 3), at(14, 55, 5), at(15, 22, 3), at(15, 28, 3)]
+                );
             },
         );
         t.case(
@@ -15156,7 +15159,23 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "対象の型が、代わりを含む classify のケースは、`on` の前の型を、見ない。`of never` の classify の対象の型は、`never`",
+            "中の型の式は、外の型の式と、別に見る: 外が、診断にしない型の式でも、誤りのある型の式でも",
+            || {
+                let content = format!("{DECLS}  fn f(a: list<N on K.A> on Nope.a, b: list<N on K.A> on K.A | K.A);\n}}\n");
+                assert_eq!(found(&content), [at(14, 16, 1), at(14, 45, 1), at(14, 64, 3)]);
+            },
+        );
+        t.case(
+            "`on` の前の型は、書いた位置の型として写す: デコレータの引数の型では、名前だけの union は、その union",
+            || {
+                let content = format!("{DECLS}  union Names {{ Gone; }}\n  decorator fn wrap(next: fn, limit: list<Names on K.A>);\n  fn f(a: list<Names on K.A>);\n}}\n");
+                let narrowing: Vec<_> =
+                    found(&content).into_iter().filter(|(code, ..)| code == NARROWING).collect();
+                assert_eq!(narrowing, [at(15, 43, 5)]);
+            },
+        );
+        t.case(
+            "対象の型が、代わりを含む classify のケースは、`on` の前の型を、見ない（重なったケースは、診断にする）。`of never` の classify の対象の型は、`never`",
             || {
                 assert_eq!(
                     found("model M { }\nclassify D of never { A; }\nstate s: M on C.A;\nstate t: M on D.A;\nstate u: M on C.A | C.A;\nclassify C of Nope { A; }\n"),
@@ -15187,7 +15206,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "見ない型の式: classify のケースの `as` の前と、デコレータの `any case of` の後ろ",
+            "見ない型の式: classify のケースの `as` の前と、デコレータの `any case of` と、付ける先の `case of` の後ろ",
             || {
                 let content = format!("{DECLS}  decorator fn wrap(next: fn, c: any case of N on K.A);\n  decorator mark for case of N on K.A;\n  classify Sub of M {{ Hit: N on K.A as M; }}\n}}\n");
                 let narrowing = found(&content).into_iter().filter(|(code, ..)| code == NARROWING);
@@ -15195,15 +15214,15 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "配線の本体の `val` の型: 入れ子の文の中も。op、例外、`decorator fn` の本体",
+            "配線の本体の `val` の型: 入れ子の文の中も（集める文の値と、`disjoint` の文のアームも）。op、例外、`decorator fn` の本体",
             || {
-                let content = format!("{DECLS}  fn one(m: M): M;\n  fn run(m: M, ms: M[]): M throws Gone {{\n    val a: N on K.A = one(m);\n    val b: N on K.A, c: N on K.B;\n    for (val each of ms) {{\n      val d: N on K.A = one(each);\n    }}\n    disjoint {{\n      {{ val e: N on K.A = one(m); }}\n      one(m);\n    }}\n    try {{\n      val g: N on K.A = one(m);\n    }} catch (e) {{\n      val h: N on K.A = one(m);\n    }}\n    try {{\n      one(m);\n    }} catch (e by Failure) {{\n      Soft => {{ val i: N on K.A = one(m); }};\n    }}\n    match (m by K) {{\n      A => {{ val j: N on K.A = one(m); }};\n      else => {{ val k: N on K.A = one(m); }};\n    }}\n    val l = match (m by K) {{\n      A => {{ val n: N on K.A = one(m); return n; }};\n      B => m;\n    }};\n    b = match (m by K) {{ A => {{ val o: N on K.A = one(m); return o; }}; B => m; }};\n    return match (m by K) {{ A => {{ val p: N on K.A = one(m); return p; }}; B => m; }};\n  }}\n  exception Ex(m: M): M {{\n    val q: N on K.A = m;\n    return q;\n  }}\n  decorator fn wrap(next: fn, m: M) {{\n    val r: N on K.A = m;\n    next();\n  }}\n}}\n");
+                let content = format!("{DECLS}  fn one(m: M): M;\n  fn run(m: M, ms: M[]): M throws Gone {{\n    val a: N on K.A = one(m);\n    val b: N on K.A, c: N on K.B;\n    for (val each of ms) {{\n      val d: N on K.A = one(each);\n    }}\n    disjoint {{\n      {{ val e: N on K.A = one(m); }}\n      one(m);\n    }}\n    try {{\n      val g: N on K.A = one(m);\n    }} catch (e) {{\n      val h: N on K.A = one(m);\n    }}\n    try {{\n      one(m);\n    }} catch (e by Failure) {{\n      Soft => {{ val i: N on K.A = one(m); }};\n    }}\n    match (m by K) {{\n      A => {{ val j: N on K.A = one(m); }};\n      else => {{ val k: N on K.A = one(m); }};\n    }}\n    val l = match (m by K) {{\n      A => {{ val n: N on K.A = one(m); return n; }};\n      B => m;\n    }};\n    b = match (m by K) {{ A => {{ val o: N on K.A = one(m); return o; }}; B => m; }};\n    val acc: M[];\n    for (val each of ms) {{\n      acc collect match (each by K) {{ A => {{ val s: N on K.A = one(each); return s; }}; B => each; }};\n    }}\n    disjoint {{\n      match (m by K) {{ A => {{ val t: N on K.A = one(m); }}; else => {{ one(m); }}; }}\n      one(m);\n    }}\n    return match (m by K) {{ A => {{ val p: N on K.A = one(m); return p; }}; B => m; }};\n  }}\n  exception Ex(m: M): M {{\n    val q: N on K.A = m;\n    return q;\n  }}\n  decorator fn wrap(next: fn, m: M) {{\n    val r: N on K.A = m;\n    next();\n  }}\n}}\n");
                 let lines: Vec<i64> = found(&content)
                     .iter()
                     .filter(|(code, ..)| code == NARROWING)
                     .map(|(_, line, ..)| *line)
                     .collect();
-                assert_eq!(lines, [16, 17, 17, 19, 22, 26, 28, 33, 36, 37, 40, 43, 44, 47, 51]);
+                assert_eq!(lines, [16, 17, 17, 19, 22, 26, 28, 33, 36, 37, 40, 43, 46, 49, 52, 55, 59]);
             },
         );
         t.case(
