@@ -31,6 +31,7 @@ use crate::names::Names;
 use crate::ops;
 use crate::reads;
 use crate::resolve::{bare, Lookup, Place};
+use crate::signed;
 use crate::unions;
 
 const VERSION: &str = "0.40";
@@ -465,6 +466,7 @@ pub(crate) fn built(calls: &dyn BuiltCalls, names: &Names) -> Result<Program, Er
     carried::carry(&mut decls);
     let binds = decorators::binds(names);
     bodies::wire(calls, names, &binds, &mut decls)?;
+    signed::sign(&mut decls);
     let mut spaces: Vec<Namespace> = namespaces(names)
         .into_iter()
         .map(|name| Namespace {
