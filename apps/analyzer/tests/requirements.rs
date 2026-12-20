@@ -12592,7 +12592,7 @@ impl Requirements for Analyzer {
         t.case(
             "`throws`: 節ごとに、一つ。`exceptions` は、名前だけの union を開き、例外でないものは、代わり。`relations` は、書いた語",
             || {
-                let got = ir("namespace a {\n  exception E;\n  exception F;\n  union Both { F; Nope; E; }\n  model M { }\n  state rows: list<string>;\n  effect fn add(m: string): effects rows.post;\n  fn x(): void\n    throws E, Both prevents effects\n    throws M, Nope keeps effects\n    throws F\n    effects add;\n  fn bare(): void;\n}\n");
+                let got = ir("namespace a {\n  exception E;\n  exception F;\n  union Both { F; Nope; E; }\n  model M { }\n  state rows: list<string>;\n  effect fn add(m: string): effects rows.post;\n  fn x(): void\n    throws E, Both prevents effects\n    throws M, Nope keeps effects\n    throws F\n    throws E keeps effects prevents effects\n    effects add;\n  fn bare(): void;\n  implicit fn hook(): void throws F;\n}\n");
                 let found = ops(&got, "a");
                 let clause = |exceptions: &[&str], relations: &[RelationKind]| ThrowsClause {
                     exceptions: exceptions.iter().map(|name| name.to_string()).collect(),
@@ -12604,21 +12604,44 @@ impl Requirements for Analyzer {
                         clause(&["a.E", "a.F", MISSING_EXCEPTION, "a.E"], &[RelationKind::Prevents]),
                         clause(&[MISSING_EXCEPTION, MISSING_EXCEPTION], &[RelationKind::Keeps]),
                         clause(&["a.F"], &[]),
+                        clause(&["a.E"], &[RelationKind::Keeps, RelationKind::Prevents]),
                     ]
                 );
                 assert!(found[1].throws.is_empty());
+                assert_eq!(found[2].throws, [clause(&["a.F"], &[])]);
+                assert!(found[2].reads.is_empty() && found[2].effects.is_empty());
+                assert!(found[2].calls.is_empty());
             },
         );
         t.case(
             "同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。頭に誤りのある宣言は、指さない",
             || {
-                let got = ir("state rows: list<string>;\nmodel twin { }\nfn twin(): void;\nfn leaf(): void;\nread fn leaf(): string reads rows;\nfn broken() void;\nfn x(): void calls twin, leaf, broken;\n");
+                let got = ir("state rows: list<string>;\nmodel twin { }\nfn twin(): void;\nfn leaf(): void;\nread fn leaf(): string reads rows;\nfn broken() void;\nfn x(): void calls twin, leaf;\nfn y(): void calls broken;\nmodel late { }\nstate late: list<string>;\neffect fn late(): effects rows.post;\nexception late;\nstate early: list<string>;\nmodel early { }\neffect fn gone() effects rows.post;\nfn z(): void throws late reads late, early effects late, late.post, early.post, gone;\n");
                 let found = ops(&got, "");
                 assert_eq!(
-                    found.last().expect("an op").calls,
+                    found[2].calls,
                     [
                         Callee::Op(OpCallee { op: MISSING_FN.to_string() }),
                         Callee::Op(OpCallee { op: "leaf".to_string() }),
+                    ]
+                );
+                assert_eq!(found[3].calls, [Callee::Op(OpCallee { op: MISSING_FN.to_string() })]);
+                let z = found[4];
+                assert_eq!(z.throws[0].exceptions, [MISSING_EXCEPTION]);
+                assert_eq!(
+                    z.reads,
+                    [
+                        named_read(MISSING_READ),
+                        ReadRef::Direct(DirectRead { state: "early".to_string() }),
+                    ]
+                );
+                assert_eq!(
+                    z.effects,
+                    [
+                        named_effect(MISSING_EFFECT),
+                        named_effect(MISSING_EFFECT),
+                        direct_effect("early", Operation::Post),
+                        named_effect(MISSING_EFFECT),
                     ]
                 );
             },
