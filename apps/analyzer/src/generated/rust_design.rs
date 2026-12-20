@@ -1486,6 +1486,7 @@ pub trait Requirements {
     ///   その state の `as`）を、一つ以上持ち、その `type` が、どれも等しいこと。`else` のアーム
     ///   （`MatchArm.else` が真）は、`Ks` が二つ以上なら、そろわない。
     /// - 対象の外の型がない対象は、アームの中の型を持たない。
+    /// - 状態の分類の対象の、外の型は、`path` が空の、その state の `StateAtom` の型（入れる式の表）。
     /// - アームの本体の中では、対象と同じ値の型は、アームの中の型。同じ値は、`NameAtom` どうしで、同じ `path`。`StateAtom`
     ///   どうしで、同じ `state` と `path`。`AmbientAtom` どうしで、同じ `ambient` と `path`。状態の分類の対象は、`path` が空の
     ///   `StateAtom` と同じ。ほかの値の対象は、どの値とも、同じでない。
