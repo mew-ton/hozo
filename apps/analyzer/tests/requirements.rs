@@ -7485,11 +7485,20 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "見えていない名前とは、重ならない: 並んだブロック、`disjoint` の別のアーム、`try` のブロックと `catch`、後ろの `val`、閉じたブロックの `val`",
+            "見えていない名前とは、重ならない: 並んだブロック、`disjoint` の別のアーム、`try` のブロックと `catch`、後ろの `val`、閉じたブロックの `val` と `catch` の名前",
             || {
                 assert_eq!(
-                    marked("exception Lost;\nfn g(): int throws Lost;\nfn f(items: int[]) {\n  for (val item of items) {\n    val total = g();\n  }\n  for (val Item of items) {\n    val Total = g();\n  }\n  disjoint {\n    {\n      val left = g();\n    }\n    {\n      val Left = g();\n    }\n  }\n  try {\n    val got = g();\n  } catch (Got) {\n    g();\n  }\n  val TOTAL = g();\n  val LEFT = g();\n  val ITEM = g();\n}\n"),
+                    marked("exception Lost;\nfn g(): int throws Lost;\nfn f(items: int[]) {\n  for (val item of items) {\n    val total = g();\n  }\n  for (val Item of items) {\n    val Total = g();\n  }\n  disjoint {\n    {\n      val left = g();\n    }\n    {\n      val Left = g();\n    }\n  }\n  try {\n    val got = g();\n  } catch (Got) {\n    g();\n  }\n  val GOT = g();\n  val TOTAL = g();\n  val LEFT = g();\n  val ITEM = g();\n}\n"),
                     marks(&[]),
+                );
+            },
+        );
+        t.case(
+            "`match` のアームのブロックの中も、見る: 文の `match`、`val` と `return` の値、入れる値、集める値。`val` の値の中では、その `val` の名前は、まだ見えていない",
+            || {
+                assert_eq!(
+                    marked("model M { n: int; }\nclassify K of M { A; }\nfn g(): int;\nfn f(m: M, userId: int): int {\n  match (m by K) {\n    A => { val user_id = g(); };\n    else => { val USERID = g(); };\n  };\n  val held = match (m by K) { A => { val UserId = g(); val HELD = g(); return 1; }; else => 2; };\n  val out: int;\n  out = match (m by K) { A => { val Out = g(); return 1; }; else => 2; };\n  val all: int[];\n  all collect match (m by K) { A => { val All = g(); return 1; }; else => 2; };\n  return match (m by K) { A => { val Held = g(); return 1; }; else => 2; };\n}\n"),
+                    marks(&[("RES_REQ12", "user_id"), ("RES_REQ12", "USERID"), ("RES_REQ12", "UserId"), ("RES_REQ12", "Out"), ("RES_REQ12", "All"), ("RES_REQ12", "Held")]),
                 );
             },
         );
