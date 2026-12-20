@@ -1,10 +1,10 @@
-//! 効果の宣言の IR（ANALYZER_REQ56）と、宛先の遷移の判定（ANALYZER_REQ57）。
+//! 効果の宣言の IR（ANALYZER_REQ56、ANALYZER_REQ80）と、宛先の遷移の判定（ANALYZER_REQ57）。
 
 use std::collections::HashMap;
 
 use hozo_ir::generated::{
     AnyCases, BuiltinTarget, CarriedCalls, CaseSet, ClassifySubject, Decl, Effect, EffectTarget,
-    ListedCases, Operation, StateShape, TransitionTarget, Type,
+    ListedCases, OpParam, Operation, RowTransition, StateShape, TransitionTarget, Type,
 };
 
 use crate::ambient::hozo::analyzer::{self as tree, EffectDecl, Transition, Tree};
@@ -22,6 +22,7 @@ use crate::resolve::Place;
 use crate::unions::Opened;
 
 pub(crate) const MISSING_CLASSIFY: &str = "$missing:classify";
+const MISSING_PARAM: &str = "$missing:param";
 
 pub(crate) fn effect_of(tree: &Tree) -> Option<&EffectDecl> {
     match tree {
@@ -61,6 +62,8 @@ struct Targets<'a> {
     classifies: HashMap<String, (Vec<String>, Vec<String>)>,
     /// state の `name` から、形。型が、代わりの state は、形を持たない。同じ名前の state は、先頭だけ。
     shapes: HashMap<String, Option<StateShape>>,
+    /// state の `name` から、`element`。同じ名前の state は、先頭だけ。
+    elements: HashMap<String, Type>,
 }
 
 impl<'a> Targets<'a> {
@@ -76,16 +79,19 @@ impl<'a> Targets<'a> {
             }
         }
         let mut shapes = HashMap::new();
+        let mut elements = HashMap::new();
         for written in &written(names, state_of) {
             let state = state(names, written);
             let stand_in = matches!(&state.type_, Type::Ref(of) if of.target == MISSING_TYPE);
             let shape = (!stand_in).then_some(state.shape);
-            shapes.entry(state.name).or_insert(shape);
+            shapes.entry(state.name.clone()).or_insert(shape);
+            elements.entry(state.name).or_insert(state.element);
         }
         Targets {
             names,
             classifies: found,
             shapes,
+            elements,
         }
     }
 
@@ -116,6 +122,51 @@ impl<'a> Targets<'a> {
             state,
             // 文法が、最後の要素を、操作に限る
             operation: operation.unwrap_or(Operation::Delete),
+        }
+    }
+
+    /// ANALYZER_REQ80
+    fn row(&self, as_: &Token, state: &str, params: &[OpParam], namespace: &str) -> RowTransition {
+        let element = self.elements.get(state);
+        let mut rows = params.iter().filter(|param| {
+            let plain = match &param.type_ {
+                Type::Case(narrowed) => &narrowed.of,
+                other => other,
+            };
+            Some(plain) == element
+        });
+        let param = match (rows.next(), rows.next()) {
+            (Some(only), None) => only.name.clone(),
+            _ => MISSING_PARAM.to_string(),
+        };
+        if as_.text == "else" {
+            return RowTransition {
+                param,
+                classify: None,
+                to: None,
+            };
+        }
+        let mut written = elements(&as_.text);
+        let to = written.next_back().unwrap_or_default().to_string();
+        let name = Token {
+            text: written.collect::<Vec<_>>().join("."),
+            ..as_.clone()
+        };
+        let classify = match target(self.names, &name, namespace, Place::Unjudged) {
+            Some(entry)
+                if matches!(
+                    entry.sort,
+                    Some(Sort::Classify | Sort::Raised | Sort::States)
+                ) =>
+            {
+                fqn(&entry.namespace, &entry.name.text)
+            }
+            _ => MISSING_CLASSIFY.to_string(),
+        };
+        RowTransition {
+            param,
+            classify: Some(classify),
+            to: Some(to),
         }
     }
 
@@ -176,6 +227,20 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
             };
             let place = (written.file, written.namespace);
             let own = owned(&decl.params);
+            let params: Vec<OpParam> = decl
+                .params
+                .iter()
+                .map(|each| op_param(names, place, &own, each))
+                .collect();
+            let row = match (&decl.type_.target, &target) {
+                (
+                    Some(tree::EffectTarget::Builtin(tree::BuiltinEffect {
+                        row: Some(as_), ..
+                    })),
+                    Some(EffectTarget::Builtin(builtin)),
+                ) => Some(targets.row(as_, &builtin.state, &params, written.namespace)),
+                _ => None,
+            };
             let effect = Effect {
                 name: fqn(written.namespace, &decl.name.text),
                 description: described(names, written.namespace, &decl.modifiers),
@@ -183,11 +248,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
                 span: span(written.file, written.start, &decl.range.end),
                 project: None,
                 implicit: decl.implicit.is_some(),
-                params: decl
-                    .params
-                    .iter()
-                    .map(|each| op_param(names, place, &own, each))
-                    .collect(),
+                params,
                 throws: decl
                     .type_
                     .throws
@@ -196,7 +257,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
                     .collect(),
                 target,
                 writes,
-                row: None,
+                row,
                 carried: CarriedCalls { calls: Vec::new() },
             };
             (written.order, written.namespace, Decl::Effect(effect))
