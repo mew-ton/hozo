@@ -14,6 +14,7 @@ use crate::ambient::hozo::analyzer::{
 };
 use crate::classifies;
 use crate::decorators;
+use crate::docs::{described, doc_of};
 use crate::effects;
 use crate::exceptions;
 use crate::generated::{ParseError, Rule, Token};
@@ -223,7 +224,7 @@ fn scalar(names: &Names, written: &Written<'_, ScalarDecl>) -> Scalar {
     } = written;
     Scalar {
         name: fqn(namespace, &decl.name.text),
-        description: None,
+        description: described(names, namespace, &decl.modifiers),
         decorators: Vec::new(),
         span: span(file, start, &decl.range.end),
         project: None,
@@ -261,7 +262,7 @@ pub(crate) fn state(names: &Names, written: &Written<'_, StateDecl>) -> State {
     };
     State {
         name: fqn(written.namespace, &decl.name.text),
-        description: None,
+        description: described(names, written.namespace, &decl.modifiers),
         decorators: Vec::new(),
         span: span(written.file, written.start, &decl.range.end),
         project: None,
@@ -283,7 +284,7 @@ fn ambient(names: &Names, written: &Written<'_, AmbientDecl>) -> Ambient {
     let decl = written.decl;
     Ambient {
         name: fqn(written.namespace, &decl.name.text),
-        description: None,
+        description: described(names, written.namespace, &decl.modifiers),
         decorators: Vec::new(),
         span: span(written.file, written.start, &decl.range.end),
         project: None,
@@ -299,7 +300,10 @@ fn ambient(names: &Names, written: &Written<'_, AmbientDecl>) -> Ambient {
 
 /// ブロックに書いた名前空間の名前（グローバルを先頭に、名前の要素の並びが最初に現れた順）。
 fn namespaces(names: &Names) -> Vec<String> {
-    let written: Vec<&str> = names.headings().collect();
+    let written: Vec<&str> = names
+        .headings()
+        .map(|heading| heading.name.as_str())
+        .collect();
     let mut seen = vec![String::new()];
     for name in &written {
         let ends = name
@@ -394,8 +398,11 @@ pub(crate) fn built(names: &Names) -> Program {
     let mut spaces: Vec<Namespace> = namespaces(names)
         .into_iter()
         .map(|name| Namespace {
+            description: names
+                .headings()
+                .find_map(|heading| heading.doc.as_ref().filter(|_| heading.name == name))
+                .map(|comment| doc_of(names, &name, comment)),
             name,
-            description: None,
             decls: Vec::new(),
         })
         .collect();

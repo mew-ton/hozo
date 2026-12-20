@@ -7,6 +7,7 @@ use crate::built::{
     first_token, fqn, lowered, op_param, ordered, span, target, written, MISSING_MODEL,
     MISSING_PREFIX, MISSING_TYPE,
 };
+use crate::docs::described;
 use crate::generated::{ParseError, Rule};
 use crate::headed::Entry;
 use crate::message::error;
@@ -43,7 +44,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
                     });
             let exception = Exception {
                 name: fqn(written.namespace, &decl.name.text),
-                description: None,
+                description: described(names, written.namespace, &decl.modifiers),
                 decorators: Vec::new(),
                 span: span(written.file, written.start, &decl.range.end),
                 project: None,

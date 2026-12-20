@@ -5,23 +5,29 @@ use hozo_common::generated::Range;
 use crate::generated::Token;
 use crate::lexeme::{advance, is_ident_shape, lexeme, Lexeme};
 
-struct Tag<'a> {
-    word: &'a str,
+pub(crate) struct Tag<'a> {
+    pub(crate) word: &'a str,
     /// 説明コメント字句内でのバイト位置。
     offset: usize,
-    rest: &'a str,
+    pub(crate) rest: &'a str,
+}
+
+pub(crate) enum Line<'a> {
+    Tag(Tag<'a>),
+    /// 頭の空白・`*`・空白 1 つと、終わりの空白を除いた行。
+    Text(&'a str),
 }
 
 const LANGUAGE_TAGS: &[&str] = &["@param", "@throws", "@see"];
 
 /// `@` と `.` を 1 つ以上含むデコレータタグか。
-fn is_decorator_tag(word: &str) -> bool {
+pub(crate) fn is_decorator_tag(word: &str) -> bool {
     let name = &word[1..];
     name.contains('.') && name.split('.').all(is_ident_shape)
 }
 
-/// 先頭の空白・`*`・空白 1 つを除いてタグ行を抽出する（違反はタグ行のみで決まるため継続行は読まない）。
-fn tags(comment: &str) -> Vec<Tag<'_>> {
+/// 説明コメントの行（始まりの印の後ろから、終わりの印の前まで）。
+pub(crate) fn lines(comment: &str) -> Vec<Line<'_>> {
     let inner = &comment[..comment.len() - 2];
     let mut found = Vec::new();
     let mut offset = 0;
@@ -35,18 +41,31 @@ fn tags(comment: &str) -> Vec<Tag<'_>> {
         let body = body.strip_prefix(' ').unwrap_or(body);
         let word = body.split_whitespace().next().unwrap_or("");
         if body.starts_with('@') && (LANGUAGE_TAGS.contains(&word) || is_decorator_tag(word)) {
-            found.push(Tag {
+            found.push(Line::Tag(Tag {
                 word,
                 offset: start + (line.len() - body.len()),
                 rest: &body[word.len()..],
-            });
+            }));
+        } else {
+            found.push(Line::Text(body.trim_end()));
         }
     }
     found
 }
 
+/// タグの行（違反はタグ行のみで決まるため継続行は読まない）。
+fn tags(comment: &str) -> Vec<Tag<'_>> {
+    lines(comment)
+        .into_iter()
+        .filter_map(|line| match line {
+            Line::Tag(tag) => Some(tag),
+            Line::Text(_) => None,
+        })
+        .collect()
+}
+
 /// タグの違反（期待したもの）。`plain` はデコレータ不可の箇所か。
-fn mistake(tag: &Tag<'_>, plain: bool) -> Option<&'static str> {
+pub(crate) fn mistake(tag: &Tag<'_>, plain: bool) -> Option<&'static str> {
     let mut words = tag.rest.split_whitespace();
     let name = words.next();
     let named = name.is_some_and(|name| name.split('.').all(is_ident_shape));

@@ -10,6 +10,7 @@ use crate::headed::Entry;
 use crate::message::named;
 use crate::resolve::{uses, Index, Lookup, Use};
 use crate::rivals::clashing;
+use crate::scoped::Heading;
 use crate::table::{claimed, core_named, duplicates, similar, Space};
 use crate::wired::{Placed, Wired};
 
@@ -82,14 +83,14 @@ impl Names {
     }
 
     /// 頭に誤りのない名前空間のブロックの名前（仕様が先、書いた順）。
-    pub(crate) fn headings(&self) -> impl Iterator<Item = &str> {
+    pub(crate) fn headings(&self) -> impl Iterator<Item = &Heading> {
         self.spec
             .headed
             .scoped
             .files
             .iter()
             .chain(self.vocabulary.headed.scoped.files.iter())
-            .flat_map(|file| file.headings.iter().map(|heading| heading.name.as_str()))
+            .flat_map(|file| file.headings.iter())
     }
 
     /// 仕様と語彙の、ファイルごとの木（仕様が先）。

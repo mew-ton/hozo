@@ -10,6 +10,7 @@ use crate::ambient::hozo::analyzer::{
     self as tree, BindDecl, Clause, DecoratorDecl, DecoratorParam, KindRef, Tree, TypeOrKeyword,
 };
 use crate::built::{fqn, lowered, span, target, written, Written, MISSING_STATE, MISSING_TYPE};
+use crate::docs::described;
 use crate::effects::operated;
 use crate::generated::Token;
 use crate::headed::Sort;
@@ -276,7 +277,7 @@ fn decorator(
     };
     let mut found = Decorator {
         name: fqn(written.namespace, &name.text),
-        description: None,
+        description: described(names, written.namespace, modifiers),
         decorators: Vec::new(),
         span: span(written.file, written.start, end),
         project: None,

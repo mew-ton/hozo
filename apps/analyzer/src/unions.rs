@@ -8,6 +8,7 @@ use crate::ambient::hozo::analyzer::{ArmType, Tree, TypePrefix, UnionDecl};
 use crate::built::{
     firsts, fqn, literal, lowered, ordered, span, target, written, Written, MISSING_TYPE,
 };
+use crate::docs::described;
 use crate::generated::{ParseError, Rule, Token};
 use crate::headed::Sort;
 use crate::message::error;
@@ -149,7 +150,7 @@ impl<'a> Sets<'a> {
             for (target, _) in targets {
                 found.push(UnionMember {
                     target,
-                    description: None,
+                    description: described(self.names, union.namespace, &member.modifiers),
                     span: span(union.file, &member.name.range.start, &member.range.end),
                 });
             }
@@ -185,7 +186,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
         if !armed(decl) {
             let union = Union {
                 name,
-                description: None,
+                description: described(names, written.namespace, &decl.modifiers),
                 decorators: Vec::new(),
                 span: span(written.file, written.start, &decl.range.end),
                 project: None,
@@ -231,13 +232,13 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
             arms.push(UnionArm {
                 name: member.name.text.clone(),
                 type_,
-                description: None,
+                description: described(names, written.namespace, &member.modifiers),
                 span: span(written.file, &member.name.range.start, &member.range.end),
             });
         }
         let union = Union {
             name,
-            description: None,
+            description: described(names, written.namespace, &decl.modifiers),
             decorators: Vec::new(),
             span: span(written.file, written.start, &decl.range.end),
             project: None,

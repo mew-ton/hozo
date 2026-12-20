@@ -11,6 +11,7 @@ use crate::ambient::hozo::analyzer::{self as tree, EffectDecl, Transition, Tree}
 use crate::built::MISSING_TYPE;
 use crate::built::{fqn, op_param, span, state, state_of, target, written, Written, MISSING_STATE};
 use crate::classifies;
+use crate::docs::described;
 use crate::generated::{ParseError, Rule, Token};
 use crate::headed::Sort;
 use crate::lexeme::elements;
@@ -174,7 +175,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
             };
             let effect = Effect {
                 name: fqn(written.namespace, &decl.name.text),
-                description: None,
+                description: described(names, written.namespace, &decl.modifiers),
                 decorators: Vec::new(),
                 span: span(written.file, written.start, &decl.range.end),
                 project: None,
