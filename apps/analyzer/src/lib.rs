@@ -44,6 +44,7 @@ mod models;
 mod names;
 mod narrowings;
 mod ops;
+mod positions;
 mod ranges;
 mod reads;
 mod resolve;
@@ -175,6 +176,14 @@ impl generated::Leaves for Analyzer {
         Ok(models::valid_added_fields(names))
     }
 
+    fn valid_known_types(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(positions::valid_known_types(names))
+    }
+
+    fn valid_inspectable_types(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(positions::valid_inspectable_types(names))
+    }
+
     fn valid_override_types(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
         Ok(models::valid_override_types(names))
     }
@@ -302,6 +311,15 @@ impl generated::RuleCases for Analyzer {
     }
     fn type_req11(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq11)
+    }
+    fn type_req20(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::TypeReq20)
+    }
+    fn type_req24(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::TypeReq24)
+    }
+    fn res_req3(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::ResReq3)
     }
     fn type_req12(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq12)

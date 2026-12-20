@@ -537,6 +537,88 @@ impl Body<'_> {
         }
     }
 
+    /// 受けた例外の値 `atom` の、引数 `param` の型: 受ける例外の、どれもが持ち、型が、どれも等しいもの。
+    fn thrown(&self, atom: &CaughtAtom, param: &str) -> Option<Type> {
+        let inner = self
+            .caught
+            .iter()
+            .rev()
+            .find(|each| each.name == atom.name)?;
+        if inner.rest {
+            return None;
+        }
+        let mut types = atom.exceptions.iter().map(|name| {
+            let Some(Decl::Exception(exception)) = self.firsts.get(name) else {
+                return None;
+            };
+            let found = exception.params.iter().find(|each| each.name == param)?;
+            Some(&found.type_)
+        });
+        let type_ = types.next()??;
+        for other in types {
+            if !same(type_, other?) {
+                return None;
+            }
+        }
+        Some(type_.clone())
+    }
+
+    /// 名前の値 `atom` の、辿れない、最初の要素の誤り（RES_REQ3）。`written` は、その名前の字句。
+    fn reach(&self, written: &Token, atom: &Atom) {
+        let (path, types): (&[String], Vec<Option<Type>>) = match atom {
+            Atom::Name(_) | Atom::State(_) | Atom::Ambient(_) => {
+                let Some((root, base, path)) = self.rooting(atom) else {
+                    return;
+                };
+                let types = (0..=path.len())
+                    .map(|to| self.rooted(&root, base.clone(), &path[..to]))
+                    .collect();
+                (path, types)
+            }
+            Atom::Caught(caught) => {
+                let Some((first, rest)) = caught.path.split_first() else {
+                    return;
+                };
+                let base = self.thrown(caught, first);
+                let types = (0..=rest.len())
+                    .map(|to| self.walk(base.clone(), &rest[..to]))
+                    .collect();
+                (rest, types)
+            }
+            _ => return,
+        };
+        let Some(lost) = (0..path.len()).find(|&at| types[at + 1].is_none()) else {
+            return;
+        };
+        if types[lost].as_ref().is_none_or(missing) {
+            return;
+        }
+        let elements: Vec<&str> = written.text.split('.').collect();
+        let at = elements.len() - path.len() + lost;
+        let before: usize = elements[..at]
+            .iter()
+            .map(|each| each.chars().count() + 1)
+            .sum();
+        let start = hozo_common::generated::Position {
+            line: written.range.start.line,
+            col: written.range.start.col + before as i64,
+        };
+        let end = hozo_common::generated::Position {
+            line: start.line,
+            col: start.col + elements[at].chars().count() as i64,
+        };
+        let element = Token {
+            text: elements[at].to_string(),
+            range: Range { start, end },
+        };
+        let message = format!(
+            "{} の先に、要素 {} は、辿れない",
+            elements[..at].join("."),
+            element.text
+        );
+        self.mistake(Rule::ResReq3, element, &message);
+    }
+
     /// 値の型。
     fn atom_type(&self, atom: &Atom) -> Option<Type> {
         match atom {
@@ -545,29 +627,8 @@ impl Body<'_> {
                 self.rooted(&root, base, path)
             }
             Atom::Caught(atom) => {
-                let inner = self
-                    .caught
-                    .iter()
-                    .rev()
-                    .find(|each| each.name == atom.name)?;
-                if inner.rest {
-                    return None;
-                }
                 let (first, rest) = atom.path.split_first()?;
-                let mut types = atom.exceptions.iter().map(|name| {
-                    let Some(Decl::Exception(exception)) = self.firsts.get(name) else {
-                        return None;
-                    };
-                    let param = exception.params.iter().find(|param| &param.name == first)?;
-                    Some(&param.type_)
-                });
-                let type_ = types.next()??;
-                for other in types {
-                    if !same(type_, other?) {
-                        return None;
-                    }
-                }
-                self.walk(Some(type_.clone()), rest)
+                self.walk(self.thrown(atom, first), rest)
             }
             Atom::Literal(atom) => Some(match &atom.literal {
                 literal @ Literal::Duration(_) => core(literal),
@@ -1315,7 +1376,11 @@ impl Body<'_> {
 
     fn primary(&self, primary: &tree::Primary) -> Atom {
         match primary {
-            tree::Primary::Path(token) => self.name_atom(token),
+            tree::Primary::Path(token) => {
+                let atom = self.name_atom(token);
+                self.reach(token, &atom);
+                atom
+            }
             tree::Primary::Literal(token) => Atom::Literal(LiteralAtom {
                 literal: if lexeme(&token.text) == Lexeme::Duration {
                     Literal::Duration(DurationLiteral {
