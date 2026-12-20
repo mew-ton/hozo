@@ -1594,15 +1594,15 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req68(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req69 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ69: `Call.bound` は、その呼び出しで、`bind` が埋める位置（`language.ir.BoundPosition`）。op の本体の中の、op の呼び出し
-    /// （`OpCallee`）が、持つ。ほかの `Call`（read、効果、包む相手の呼び出し、`decorator fn` の本体の中の呼び出し）は、空
-    /// （`decorator fn` の本体は、未決: #737）。
+    /// （`OpCallee`）が、持つ。ほかの `Call`（read、効果、包む相手の呼び出し、`op` が、代わり `$missing:fn` の `OpCallee`、例外と
+    /// `decorator fn` の本体の中の呼び出し）は、空（`decorator fn` の本体は、未決: #737）。
     ///
     /// 名前空間 `N` の op の本体の中で、op `O` を呼ぶ `Call` の `bound` は、`Program.binds` の順に、`namespace` が `N` の
     /// `Bind` `b` ごとに、`b` が `O` に当たる位置を、その順に並べたもの。`path` は、その位置、`state` は、`b` の `state`。次の位置は、
     /// 入らない。
     ///
     /// - 呼び出しが、明示した位置。
-    /// - 前に並べた位置と、同じ `path` の位置。
+    /// - 前に並べた位置と、同じ `path` の位置。一方の `path` が、他方の頭に当たる位置は、どちらも入る。
     ///
     /// `b` が `O` に当たる位置。上の行が、先:
     ///
@@ -1610,20 +1610,20 @@ pub trait Requirements {
     /// |---|---|
     /// | `O` の名前空間が、`b.target` の外: `deep` が偽なら、`b.target.namespace` と、等しくない。真なら、等しくなく、その下の名前空間（名前が、`b.target.namespace` と `.` で始まる）でもない | なし |
     /// | `O` の名前空間が、`N` でなく、`O` の `exported` が、偽 | なし |
-    /// | `b.state` の指す state が、ない（代わり `$missing:state` も）か、その `shape` が `list` | なし |
+    /// | `b.state` が、代わり `$missing:state`（`language.IRSpec.Missing`）か、その state の `shape` が `list` | なし |
     /// | ほか | `O` の `params` の順に、引数ごとに、`path` を、引数の名前一つ、型を、引数の `type` として集めた位置 |
     ///
     /// `path` と、型 `X` から集める位置。`τ` は、`b.state` の指す state の `element`、`X'` は、`X`（`OptionalType` なら、その中の型）。
-    /// 上の行が、先:
+    /// 型が等しいかは、`Requirement.ANALYZER_REQ38` と同じ決まり: 代わりを含む型は、どの型とも、等しいとしない。上の行が、先:
     ///
     /// | `X'` | 位置 |
     /// |---|---|
     /// | `τ` と等しい | `path` 一つ |
-    /// | model を指す `RefType`。その model を、いま辿っている最中でない | その model の `fields` の順に、フィールドごとに、`path` に、フィールドの名前を足し、型を、フィールドの `type` として集めた位置 |
+    /// | model を指す `RefType`。その model の `fields` から、位置を集めている途中（引数一つの中で、その model のフィールドを、まだ集め終えていない）でない | その model の `fields` の順に、フィールドごとに、`path` に、フィールドの名前を足し、型を、フィールドの `type` として集めた位置 |
     /// | ほか | なし |
     ///
     /// 呼び出しが、`path` を明示するのは、`args` に、`param` が `path` の最初の要素の引数があり、その `value` が、`path` の
-    /// 残りを明示するとき。値が、残りの `path` を明示するのは、上の行が、先:
+    /// 残りを明示するとき。同じ名前の引数や項目が、いくつもあれば、先頭のもの。値が、残りの `path` を明示するのは、上の行が、先:
     ///
     /// | 値と、残りの `path` | 明示するか |
     /// |---|---|
