@@ -98,7 +98,8 @@ impl Site<'_> {
                         (of, None)
                     }
                 };
-                let on = any.on.as_ref().map(|at| {
+                // `on` は、効果の引数の制約
+                let on = any.on.as_ref().filter(|_| of == AnyOf::Effect).map(|at| {
                     let (state, operation) = operated(at);
                     EffectOn {
                         state: match target(self.names, &state, self.namespace(), Place::State) {
@@ -207,14 +208,13 @@ fn carried(site: &Site<'_>, clauses: &[Clause]) -> Carried {
                 }
             }
             Clause::Catches(clause) => found.catches.push(site.catches(clause)),
-            Clause::Reads(listed) => {
-                found
-                    .reads
-                    .extend(listed.iter().map(|name| match site.own(name) {
-                        Some(state) => ReadRef::Direct(DirectRead { state }),
-                        None => site.clauses.read(name),
-                    }))
-            }
+            Clause::Reads(listed) => listed.iter().for_each(|name| {
+                let read = match site.own(name) {
+                    Some(state) => ReadRef::Direct(DirectRead { state }),
+                    None => site.clauses.read(name),
+                };
+                once(&mut found.reads, read);
+            }),
             Clause::Effects(listed) => {
                 found
                     .effects
