@@ -1,0 +1,192 @@
+// ハーネス状況（全作図横断の「段の数字アイコン」見た目切替・要素詳細・ボトルネック／引き上げ余地分析・単位別統計・外部検証結果取込）の共通ユースケース（方針は決定 WEBIDE_ADR18、ロバストネスアイコン切替との同列設計は決定 WEBIDE_ADR17、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
+// ハーネス状況は専用の 1 画面に閉じ込めず、どの設計図・レビュー図の上でもノードのアイコンをハーネス段の数字（`4` / `3` / `2` / `1`）へ切り替えて表示できる見た目オプションと、単位別の統計・分析機能として提供する。
+// 対象は Hozo の規約上本当にハーネス（コード生成・必須テスト規約・型枠・実行時検証）を持ちうる要素だけに限定し、アクターや ADR 等の注記要素（段 1）は対象外とする。
+// Web IDE 自体は各言語のビルド・テストを実行せず、仕様から静的に計算できる項目（ハーネス段・二つの強度・診断・生成枠の遅れ `stale`・ボトルネック・引き上げ余地）を常時表示しつつ、CI 成果物や手元実行で採取した検証結果を取り込んで重ねる。
+
+namespace hozo.ide {
+  /** レビューの場（全作図横断のハーネス段数字アイコン表示・要素詳細・ボトルネック／引き上げ余地分析・単位別統計・外部検証結果取込） */
+  namespace review.harness {
+    // ---- 概念型 ----
+
+    /** ハーネスの強さの段（段 4: 作られる / 段 3: テストの規約 / 段 2: 枠 / 段 1: 印だけ / 段 0: 書けない） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export ambient scalar HarnessLevel;
+
+    /** 直接ハーネスを持ちうる仕様要素（配線・葉・入口 `fn`、`read fn` / `effect fn`、業務フロー `fn`、型／述語 `classify`、継ぎ目 `decorator fn`、`Requirement`、`model` / `scalar` / `union` / `state` / `exception`。アクター・ADR・下書き付箋・C4 意図矢印は対象外） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export ambient scalar HarnessTarget;
+
+    /** ハーネスの段が低い理由の分類（`Unfinished`：未配線・`unknown`・未紐づけ等の未具体化 / `MissingVocabulary`：`@db.*`・`@valid.*`・`on State` 等の語彙／制約未適用による引き上げ可能箇所 / `IntentionalManual`：純粋計算の葉や自然言語要求など段 3 止まりが妥当な手書き領域 / `ExpressiveLimit`：現行の Hozo や語彙で表現しきれない境界） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export ambient scalar LowLevelReason;
+
+    /** Hozo テスト規約の種別（`Unit`：葉・述語単体 / `Decorator`：継ぎ目デコレータ単体 / `Integration`：入口結合 / `E2E`：業務フロー / `Requirements`：要求入れ物） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export ambient scalar TestCategory;
+
+    /** ハーネス統計の集計単位（`Project`：全体 / `EmitUnit`：出力単位・C4 コンテナ / `Namespace`：名前空間・C4 コンポーネント / `Requirement`：要求 / `FlowOrEntry`：業務フロー・ユースケース入口 `fn` / `TestCategory`：テスト種別 / `HarnessLevel`：ハーネス段） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export ambient scalar AggregationUnit;
+
+    /** CI 成果物や手元テスト実行で採取された外部検証結果の取り込み元（カバレッジファイル・テスト合否レポート・ビルドによる未実装スロット情報等。Web IDE 自体はビルド・テストを実行しない） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export ambient scalar VerificationReport;
+
+    /** 取り込み済みの検証結果スナップショット（未取込時は「未計測」として扱い、仕様由来の静的項目だけを常時表示する） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export ambient scalar VerificationSnapshot;
+
+    /** 図上のノード表現を切り替えるハーネス表示オプション（例: 配線上の `fn` 等のアイコンをハーネス段の数字 `4` / `3` / `2` / `1` へ切り替える表示・配下の最小段〔実効段〕バッジ・外部検証結果の色分け重ね。決定 WEBIDE_ADR17 のロバストネスアイコン表示と同列の見た目オプション） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR17, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export ambient scalar OverlayMode;
+
+    /** ハーネス対象要素 1 件の詳細（自身の段・配下の実効最小段・低段の理由分類・二つの強度〔中身の強度／設計を守る強度〕・生成枠の遅れ・実装欠け・求められる必須テストと結果・未計測状態） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export ambient scalar ElementHarness;
+
+    /** 入口・要求・業務フローから下流へ辿った際の実効ハーネス段（配下の最小段）と、段を引き下げているボトルネック要素群の分析結果 */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export ambient scalar WeakestLinkAnalysis;
+
+    /** 低段からより高い段へ引き上げ可能な候補（未具体化・語彙／制約未適用等と、想定される引き上げ手段） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export ambient scalar UpgradeCandidate;
+
+    /** 人の責任（手書き葉 `fn`・述語・手書き `read`／`effect fn`）が集中している単位・領域の分析項目 */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export ambient scalar ManualHotspot;
+
+    /** 仕様が求める必須テストケース 1 件とその検証状況（テスト種別・実行済み／未実行・合否・未計測） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export ambient scalar RequiredTestCase;
+
+    /** 指定した集計単位ごとのハーネス統計（段 2〜4 分布・配下の実効最小段・仕様診断数・生成枠 `stale` 数・実装欠け数・必須テストの実行率と合否・未計測区分） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export ambient scalar HarnessSummary;
+
+    /** 生成されたコードの枠が今の仕様から遅れている（`stale`）出力単位・ファイル項目 */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export ambient scalar StaleOutput;
+
+    /** 仕様が求める中身のうち未実装のまま欠けているスロット（葉 `fn`・手書き `read`／`effect fn`・述語・必須テスト口等） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export ambient scalar MissingImplementation;
+
+    // ---- 外部検証結果の取り込み・管理（UI の人 ＋ MCP 経由の AI） ----
+
+    /** CI 成果物や手元実行で採取した検証結果（カバレッジ・テスト合否・未実装スロット情報）を取り込んで反映する（Web IDE 自体はビルド・テストを実行しない） */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export fn importVerificationReport(report: VerificationReport): VerificationSnapshot;
+
+    /** 現在取り込まれている検証結果の基準（採取元・対象版・未計測かどうか）を確認する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export fn currentVerificationSnapshot(scope: hozo.ide.review.Scope): VerificationSnapshot?;
+
+    /** 取り込んだ検証結果をクリアし、仕様から静的に計算できる項目だけの状態へ戻す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export fn clearVerificationSnapshot(scope: hozo.ide.review.Scope);
+
+    // ---- 図上の見た目切替（段の数字アイコン表示）＋要素クリック詳細 ----
+
+    /** 開いている任意の設計図で、配線上の `fn` 等のアイコンをハーネス段の数字（`4` / `3` / `2` / `1`）や検証状態表示へ切り替えて閲覧する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR17, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export fn overlayOnDesign(
+      diagram: hozo.ide.authoring.DesignDiagram,
+      mode: OverlayMode
+    ): hozo.ide.review.ReviewDiagram;
+
+    /** 開いている任意のレビュー図で、ノードのアイコンをハーネス段の数字（`4` / `3` / `2` / `1`）や検証状態表示へ切り替えて閲覧する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR17, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export fn overlayOnReview(
+      diagram: hozo.ide.review.ReviewDiagram,
+      mode: OverlayMode
+    ): hozo.ide.review.ReviewDiagram;
+
+    /** 図上（段の数字アイコン等）または統計一覧で選んだハーネス対象要素 1 件の詳細（自身の段・実効最小段・低段の理由分類・二つの強度・生成枠の遅れ・実装欠け・必須テストと結果）を見る */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export fn inspectElement(target: HarnessTarget): ElementHarness;
+
+    /** ハーネス対象要素に求められる必須テストケース一覧とその実行・合否状況（未取込時は未計測）を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export fn requiredTestsOf(target: HarnessTarget): RequiredTestCase[];
+
+    // ---- 見たい単位別の統計集計と設計へのジャンプ（UI の人 ＋ MCP 経由の AI） ----
+
+    /** 指定したスコープと見たい集計単位（全体・出力単位／コンテナ・名前空間・要求・業務フロー／入口 `fn`・テスト種別・ハーネス段）でハーネス統計を集計する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export fn summarize(
+      scope: hozo.ide.review.Scope,
+      unit: AggregationUnit
+    ): HarnessSummary[];
+
+    /** 統計行やボトルネック・欠け・失敗項目から、対応する設計要素（設計図上の位置）へジャンプ・逆引きする */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export fn toDesign(target: HarnessTarget): hozo.ide.authoring.DesignElement;
+
+    // ---- 低段の探索・原因分析（ボトルネック・引き上げ余地・手書き集中箇所、UI ＋ MCP） ----
+
+    /** 指定した起点（要求・業務フロー・入口 `fn` 等）から下流配線を縦に辿り、実効ハーネス段（配下の最小段）と段を引き下げているボトルネック要素を特定する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export fn traceWeakestLinks(entry: HarnessTarget): WeakestLinkAnalysis;
+
+    /** 低段の要素のうち、素の DTO 等の妥当な低段を除き、設計具体化や語彙／制約の追加によってより高い段へ引き上げ可能な候補を抽出する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export fn findUpgradeCandidates(scope: hozo.ide.review.Scope): UpgradeCandidate[];
+
+    /** 指定した集計単位（名前空間・出力単位・要求等）ごとに手書き依存（葉 `fn`・述語・手書き `read`／`effect fn`）が集中している重点レビュー箇所を分析する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export fn findManualHotspots(
+      scope: hozo.ide.review.Scope,
+      unit: AggregationUnit
+    ): ManualHotspot[];
+
+    /** 指定したハーネス段および低段の理由分類（未具体化・語彙未適用・意図的手書き・表現限界）でハーネス対象要素を絞り込む */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export fn findTargetsByLevel(
+      scope: hozo.ide.review.Scope,
+      level: HarnessLevel,
+      reason: LowLevelReason?
+    ): HarnessTarget[];
+
+    // ---- 遅れ・欠け・未実行・失敗の逆引き（UI の人 ＋ MCP 経由の AI） ----
+
+    /** 生成されたコードの枠が今の仕様から遅れている（`stale`）出力一覧を検出する（仕様とディスク比較のみで常時計算） */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export fn findStaleOutputs(scope: hozo.ide.review.Scope): StaleOutput[];
+
+    /** 仕様が求める実装（葉 `fn`・手書き `read`／`effect fn`・述語・必須テスト口等）のうち未実装の欠け一覧を取得する（検証結果未取込時は未計測） */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export fn findMissingImplementations(scope: hozo.ide.review.Scope): MissingImplementation[];
+
+    /** 仕様が求める必須テストのうち、カバレッジ照合（`hozoc tests` 相当）で実行が確認できない未実行ケース一覧を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export fn findUnrunTests(
+      scope: hozo.ide.review.Scope,
+      category: TestCategory?
+    ): RequiredTestCase[];
+
+    /** 実行された必須テストのうち失敗（FAIL）しているケース一覧を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR18)
+    export fn findFailingTests(
+      scope: hozo.ide.review.Scope,
+      category: TestCategory?
+    ): RequiredTestCase[];
+  }
+}
