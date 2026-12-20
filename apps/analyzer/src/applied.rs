@@ -7,17 +7,17 @@ use hozo_ir::generated::{
     RefValue, RefsValue, Span, StringLiteral, VariantValue,
 };
 
-use crate::ambient::hozo::analyzer::{self as tree, DecoratorDecl, KindRef, Modifiers, Tree};
+use crate::ambient::hozo::analyzer::{self as tree, DecoratorDecl, Modifiers, Tree};
 use crate::built::{fqn, literal, span, target};
 use crate::decorators::MISSING_DECORATOR;
 use crate::docs::MISSING_DECL;
 use crate::generated::Token;
-use crate::headed::{Entry, Sort};
+use crate::headed::{targets, Entry, Sort};
 use crate::lexeme::{duration_nanos, lexeme, Lexeme};
 use crate::names::Names;
 use crate::resolve::Place;
 use crate::tags::decorator_tags;
-use crate::unions::member_targets;
+use crate::unions::{member_targets, MISSING_MEMBER};
 
 enum Shape {
     Plain {
@@ -44,35 +44,16 @@ impl Decorations {
             let listed = |params: &[tree::DecoratorParam]| -> Vec<String> {
                 params.iter().map(|param| param.name.text.clone()).collect()
             };
-            let rest = |rest: &Option<tree::DecoratorParam>| {
-                rest.as_ref().map(|param| param.name.text.clone())
+            let plain = |params: &[tree::DecoratorParam], rest: &Option<tree::DecoratorParam>| {
+                Shape::Plain {
+                    targets: targets(tree).unwrap_or_default(),
+                    params: listed(params),
+                    rest: rest.as_ref().map(|param| param.name.text.clone()),
+                }
             };
             let (name, shape) = match decl {
-                DecoratorDecl::Fn(decl) => (
-                    &decl.name,
-                    Shape::Plain {
-                        targets: vec!["op".to_string()],
-                        params: listed(&decl.params),
-                        rest: rest(&decl.rest),
-                    },
-                ),
-                DecoratorDecl::For(decl) => (
-                    &decl.name,
-                    Shape::Plain {
-                        targets: decl
-                            .targets
-                            .iter()
-                            .map(|target| match target {
-                                KindRef::Word(word) | KindRef::Function(word, _) => {
-                                    word.text.clone()
-                                }
-                                KindRef::Case(_) => "case".to_string(),
-                            })
-                            .collect(),
-                        params: listed(&decl.params),
-                        rest: rest(&decl.rest),
-                    },
-                ),
+                DecoratorDecl::Fn(decl) => (&decl.name, plain(&decl.params, &decl.rest)),
+                DecoratorDecl::For(decl) => (&decl.name, plain(&decl.params, &decl.rest)),
                 DecoratorDecl::Alias(decl) => (
                     &decl.name,
                     Shape::Alias(decl.target.clone(), namespace.to_string()),
@@ -104,21 +85,20 @@ type Written = (Option<String>, ArgValue);
 /// 引数の表。`params` と `rest` は、宣言の引数の名前。
 fn args(written: Vec<Written>, params: &[String], rest: Option<&String>) -> Vec<Arg> {
     let mut found: Vec<Arg> = Vec::new();
-    let mut gathered: Option<usize> = None;
     for (at, (name, value)) in written.into_iter().enumerate() {
         let param = match (name, params.get(at), rest) {
             (Some(name), ..) => name,
             (None, Some(param), _) => param.clone(),
             (None, None, Some(rest)) => {
-                match gathered.map(|at| &mut found[at].value) {
-                    Some(ArgValue::List(list)) => list.items.push(value),
-                    _ => {
-                        gathered = Some(found.len());
-                        found.push(Arg {
-                            param: rest.clone(),
-                            value: ArgValue::List(ListValue { items: vec![value] }),
-                        });
-                    }
+                // 位置の引数は、名前を書いた引数より前に並ぶので、まとめる先は、末尾
+                if at == params.len() {
+                    found.push(Arg {
+                        param: rest.clone(),
+                        value: ArgValue::List(ListValue { items: Vec::new() }),
+                    });
+                }
+                if let Some(ArgValue::List(list)) = found.last_mut().map(|arg| &mut arg.value) {
+                    list.items.push(value);
                 }
                 continue;
             }
@@ -136,7 +116,7 @@ fn named(entry: &Entry) -> String {
 fn is_literal(token: &Token) -> bool {
     matches!(
         lexeme(&token.text),
-        Lexeme::Str | Lexeme::Int | Lexeme::Float | Lexeme::Duration
+        Lexeme::Str | Lexeme::Int | Lexeme::Float
     ) || token.text == "true"
         || token.text == "false"
 }
@@ -201,20 +181,28 @@ impl Site<'_> {
                     literal: literal(term),
                 }),
                 [term] => self.reference(term),
-                terms => ArgValue::Refs(RefsValue {
-                    targets: terms
-                        .iter()
-                        .flat_map(|term| match self.pointed(term) {
-                            Some(entry) if entry.sort == Some(Sort::Names) => {
-                                let members = member_targets(self.names).remove(&named(entry));
-                                let listed = members.unwrap_or_default().into_iter();
-                                listed.map(|(target, _)| target).collect()
-                            }
-                            Some(entry) => vec![named(entry)],
-                            None => vec![MISSING_DECL.to_string()],
-                        })
-                        .collect(),
-                }),
+                terms => {
+                    let members = member_targets(self.names);
+                    let opened = |entry: &Entry| -> Vec<String> {
+                        let listed = members.get(&named(entry)).into_iter().flatten();
+                        listed
+                            .map(|(target, _)| match target.as_str() {
+                                MISSING_MEMBER => MISSING_DECL.to_string(),
+                                target => target.to_string(),
+                            })
+                            .collect()
+                    };
+                    ArgValue::Refs(RefsValue {
+                        targets: terms
+                            .iter()
+                            .flat_map(|term| match self.pointed(term) {
+                                Some(entry) if entry.sort == Some(Sort::Names) => opened(entry),
+                                Some(entry) => vec![named(entry)],
+                                None => vec![MISSING_DECL.to_string()],
+                            })
+                            .collect(),
+                    })
+                }
             },
         }
     }
@@ -237,14 +225,25 @@ impl Site<'_> {
         Some((pointed, shapes))
     }
 
-    /// 名前付きデコレータの、`=` の後ろの適用の引数。
-    pub(crate) fn alias_args(&self, target: &tree::Decorator) -> Vec<Arg> {
+    /// 名前付きデコレータの、`=` の後ろの適用の、元のデコレータの `name` と、引数。
+    pub(crate) fn alias_target(&self, target: &tree::Decorator) -> (String, Vec<Arg>) {
+        let origin = self
+            .pointed(&target.name)
+            .filter(|entry| entry.sort == Some(Sort::Decorator))
+            .and_then(|entry| {
+                let name = named(entry);
+                let shapes = self.names.decorations().0.get(&name)?;
+                Some((name, &shapes[0]))
+            });
+        let Some((name, shape)) = origin else {
+            return (MISSING_DECORATOR.to_string(), Vec::new());
+        };
         let written = self.lowered(&target.args);
-        match self.declared(&target.name).map(|(_, shapes)| &shapes[0]) {
-            Some(Shape::Plain { params, rest, .. }) => args(written, params, rest.as_ref()),
-            Some(Shape::Alias(..)) => args(written, &[], None),
-            None => Vec::new(),
-        }
+        let args = match shape {
+            Shape::Plain { params, rest, .. } => args(written, params, rest.as_ref()),
+            Shape::Alias(..) => args(written, &[], None),
+        };
+        (name, args)
     }
 
     fn application(&self, name: &Token, written: Vec<Written>, span: Span) -> Application {
@@ -270,13 +269,11 @@ impl Site<'_> {
                     kind: "decorator",
                     own: &[],
                 };
+                let (decorator, args) = alias.alias_target(target);
                 Application {
-                    decorator: match alias.declared(&target.name) {
-                        Some((target, _)) => target,
-                        None => MISSING_DECORATOR.to_string(),
-                    },
+                    decorator,
                     via: Some(name),
-                    args: alias.alias_args(target),
+                    args,
                     span,
                 }
             }

@@ -102,6 +102,17 @@ pub(crate) fn violation(token: &Token, plain: bool) -> Option<(&'static str, Tok
     })
 }
 
+/// 先頭から続く、タグでない行。
+pub(crate) fn texts<'a>(lines: &[Line<'a>]) -> Vec<&'a str> {
+    lines
+        .iter()
+        .map_while(|line| match line {
+            Line::Text(text) => Some(*text),
+            Line::Tag(_) => None,
+        })
+        .collect()
+}
+
 /// 説明コメント内の文章付きデコレータタグ名（`@` 以降、書いた順）。
 pub(crate) fn decorator_names(token: &Token) -> Vec<Token> {
     let tags = decorator_tags(token).into_iter();
@@ -122,10 +133,7 @@ pub(crate) fn decorator_tags(token: &Token) -> Vec<(Token, String)> {
         let start = advance(&token.range.start, &comment[..tag.offset + 1]);
         let end = advance(&start, name);
         let mut text = vec![tag.rest];
-        text.extend(lines[at + 1..].iter().map_while(|line| match line {
-            Line::Text(text) => Some(*text),
-            Line::Tag(_) => None,
-        }));
+        text.extend(texts(&lines[at + 1..]));
         found.push((
             Token {
                 text: name.to_string(),

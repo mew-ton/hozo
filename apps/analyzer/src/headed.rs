@@ -112,7 +112,7 @@ fn sort(tree: &Tree) -> Option<Sort> {
 }
 
 /// デコレータ宣言の付け先種類（RES_REQ6）。
-fn targets(tree: &Tree) -> Option<Vec<String>> {
+pub(crate) fn targets(tree: &Tree) -> Option<Vec<String>> {
     match tree {
         Tree::Decorator(DecoratorDecl::Fn(_)) => Some(vec!["op".to_string()]),
         Tree::Decorator(DecoratorDecl::For(decl)) => Some(

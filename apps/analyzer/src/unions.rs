@@ -38,7 +38,7 @@ pub(crate) fn heads(names: &Names) -> Vec<(usize, &str, &Token)> {
         .collect()
 }
 
-const MISSING_MEMBER: &str = "$missing:member";
+pub(crate) const MISSING_MEMBER: &str = "$missing:member";
 pub(crate) const MISSING_EXCEPTION: &str = "$missing:exception";
 
 pub(crate) const MISSING_EFFECT: &str = "$missing:effect";

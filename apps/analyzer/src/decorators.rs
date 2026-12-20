@@ -303,22 +303,15 @@ fn decorator(
     };
     let (marks, params, rest, clauses) = match written.decl {
         DecoratorDecl::Alias(decl) => {
-            let site = site(Vec::new());
-            let target = match site.clauses.pointed(&decl.target.name) {
-                Some((Sort::Decorator, target)) => target,
-                _ => MISSING_DECORATOR.to_string(),
+            let applying = Applying {
+                names,
+                file: written.file,
+                namespace: written.namespace,
+                kind: "decorator",
+                own: &[],
             };
-            found.alias = Some(DecoratorAlias {
-                target,
-                args: Applying {
-                    names,
-                    file: written.file,
-                    namespace: written.namespace,
-                    kind: "decorator",
-                    own: &[],
-                }
-                .alias_args(&decl.target),
-            });
+            let (target, args) = applying.alias_target(&decl.target);
+            found.alias = Some(DecoratorAlias { target, args });
             return found;
         }
         DecoratorDecl::Fn(decl) => {
