@@ -1,15 +1,17 @@
-//! IR の組み立て（ANALYZER_REQ27・ANALYZER_REQ28・ANALYZER_REQ40）と、scalar の元の判定（ANALYZER_REQ29）。model は [`crate::models`]。
+//! IR の組み立て（ANALYZER_REQ27・ANALYZER_REQ28・ANALYZER_REQ40・ANALYZER_REQ52）と、scalar の元の判定（ANALYZER_REQ29）。model は [`crate::models`]。
 
 use std::collections::HashMap;
 
 use hozo_common::generated::Position;
 use hozo_ir::generated::{
-    ArrayType, BooleanLiteral, CoreName, CoreType, Decl, FloatLiteral, IntLiteral, Literal,
-    LiteralType, Namespace, OptionalType, Pos, Program, RefType, Scalar, Span, State, StateShape,
-    StringLiteral, Type,
+    Ambient, ArrayType, BooleanLiteral, CoreName, CoreType, Decl, FloatLiteral, IntLiteral,
+    Literal, LiteralType, Namespace, OptionalType, Pos, Program, RefType, Scalar, Span, State,
+    StateShape, StringLiteral, Type,
 };
 
-use crate::ambient::hozo::analyzer::{ScalarDecl, StateDecl, Tree, TypeExpr, TypePrefix};
+use crate::ambient::hozo::analyzer::{
+    AmbientDecl, ScalarDecl, StateDecl, Tree, TypeExpr, TypePrefix,
+};
 use crate::classifies;
 use crate::exceptions;
 use crate::generated::{ParseError, Rule, Token};
@@ -250,6 +252,32 @@ pub(crate) fn state(names: &Names, written: &Written<'_, StateDecl>) -> State {
     }
 }
 
+fn ambient_of(tree: &Tree) -> Option<&AmbientDecl> {
+    match tree {
+        Tree::Ambient(decl) => Some(decl),
+        _ => None,
+    }
+}
+
+/// ANALYZER_REQ52
+fn ambient(names: &Names, written: &Written<'_, AmbientDecl>) -> Ambient {
+    let decl = written.decl;
+    Ambient {
+        name: fqn(written.namespace, &decl.name.text),
+        description: None,
+        decorators: Vec::new(),
+        span: span(written.file, written.start, &decl.range.end),
+        project: None,
+        type_: lowered(
+            names,
+            &decl.type_,
+            written.namespace,
+            Place::Type,
+            MISSING_TYPE,
+        ),
+    }
+}
+
 /// ブロックに書いた名前空間の名前（グローバルを先頭に、名前の要素の並びが最初に現れた順）。
 fn namespaces(names: &Names) -> Vec<String> {
     let written: Vec<&str> = names.headings().collect();
@@ -328,6 +356,11 @@ pub(crate) fn built(names: &Names) -> Program {
     let states = written(names, state_of);
     decls.extend(states.iter().map(|written| {
         let decl = Decl::State(state(names, written));
+        (written.order, written.namespace, decl)
+    }));
+    let ambients = written(names, ambient_of);
+    decls.extend(ambients.iter().map(|written| {
+        let decl = Decl::Ambient(ambient(names, written));
         (written.order, written.namespace, decl)
     }));
     decls.extend(exceptions::built(names));
