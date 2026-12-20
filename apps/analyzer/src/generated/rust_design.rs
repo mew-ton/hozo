@@ -228,9 +228,9 @@ pub trait Requirements {
     ///
     /// - 解決する名前は、宣言の名前を書く位置の字句: 型の式、`extends` の先、節と効果の `throws`、`read` の `reads` の先、効果の
     ///   宛先、union の名前だけのメンバー、デコレータの適用と、説明のコメントの、文章のあるデコレータのタグ、名前付きデコレータの元、
-    ///   `bind` の状態（`calls` と `implicit calls` の相手は、未決: #734）。配線の本体の中の名前は、ここでは、解決しない（IR に写す
-    ///   決まりは、`Requirement.ANALYZER_REQ64`）。型の式の、
-    ///   核の型と形の名前は、解決しない。
+    ///   `bind` の状態、`calls` と `implicit calls` の相手、型の式の `on` の後ろのケース、行の遷移の `as` の後ろの名前。配線の
+    ///   本体の中の名前は、ここでは、解決しない（IR に写す決まりは、`Requirement.ANALYZER_REQ64`）。型の式の、核の型と形の
+    ///   名前は、解決しない。
     /// - `decorator fn` の節の、その宣言の引数の名前（`catches error` の `error`）と、引数の名前で始まる名前（`table.put`）は、解決
     ///   しない。包む相手を受ける引数（`next`）は、ここで言う引数に、数えない。
     /// - 仕様の宣言と、語彙の宣言は、分けず、`export` は、見ない。同じ名前空間に、同じ名前の宣言が二つあれば、仕様、語彙の順で、
@@ -239,8 +239,11 @@ pub trait Requirements {
     /// - 修飾した名前は、最後の要素の前までが、名前空間の名前で、最後の要素が、その名前空間の宣言。名前空間の名前は、書いた所に
     ///   よらず、いちばん外側から読む。名前空間の名前は、名前空間のブロックに書いた名前: `namespace a.b { }` だけがあるとき、`a` は、
     ///   名前空間の名前でない。
-    /// - 名前空間を指す名前（未決: #734）と、宣言の先を辿る名前（最後の要素の前までが、宣言を指す: `M.field`、`V.Case`、
-    ///   `orders.put`）は、診断にも、参照にも、ならない。最後の要素の前までが指す宣言は、名前そのものと同じに探す。
+    /// - 名前空間を指す名前（未決: #734）は、診断にも、参照にも、ならない。
+    /// - 宣言の先を辿る名前は、先頭の一部が、宣言を指す名前（`M.field`、`V.Case`、`orders.put`）。宣言を指す先頭のうち、
+    ///   いちばん短いものが「宣言の部分」で、その後ろが「残り」。先頭の指す宣言は、名前そのものと同じに探す。名前空間の名前でも
+    ///   ある、先頭の要素一つは、名前空間の名前として読み、宣言の部分に、しない。宣言の先を辿る名前は、参照に、ならない。
+    ///   診断は、`Requirement.ANALYZER_REQ82`。
     /// - 二つ以上に当たる名前は、`Requirement.ANALYZER_REQ22`、見つかった名前（`Requirement.ANALYZER_REQ23`）、名前空間を指す名前、
     ///   宣言の先を辿る名前、見つからない名前の順で、最初に当たるもの。
     /// 指している設計: hozo.analyzer.validFound、hozo.analyzer.targetDiagnostics、hozo.analyzer.parse
@@ -271,11 +274,15 @@ pub trait Requirements {
     /// | デコレータの適用、説明のコメントの、文章のあるデコレータのタグ、名前付きデコレータの元 | デコレータ |
     /// | 名前だけの union のメンバー | 例外、効果、名前だけの union |
     /// | `read` の `reads` の先、`bind` の状態 | 状態 |
+    /// | 効果の宛先 `effects X as A -> B` の `X` | state、状態の分類（`Requirement.ANALYZER_REQ43`） |
+    /// | op の `calls` の節 | op、read、効果（どれも、`implicit` の付かないもの） |
+    /// | `implicit calls` の節 | op、read、効果 |
+    /// | 効果の宛先 `effects S.op`、型の式の `on` の後ろのケース、行の遷移の `as` の後ろの名前 | なし（宣言の先を辿る名前で書く位置） |
     ///
-    /// - scalar は、`ambient` の scalar を含む。read と効果は、`implicit` の付いたものを含む。
+    /// - scalar は、`ambient` の scalar を含む。op、read、効果は、`calls` の節の行のほかは、`implicit` の付いたものを含む。
     /// - 名前だけの union は、型を持つメンバー（アーム）が一つもない union。メンバーのない union も、名前だけの union。頭に誤りが
     ///   あって欠けたメンバー（`Requirement.ANALYZER_REQ8`）は、数えない。
-    /// - 見ない位置（未決: #734）: 効果の戻り値（`Requirement.ANALYZER_REQ54` が見る）、効果の宛先（`effects 状態.操作` と、`effects X as A -> B` の `X`。`Requirement.ANALYZER_REQ56` が見る）、`classify` の
+    /// - 見ない位置（未決: #734）: 効果の戻り値（`Requirement.ANALYZER_REQ54` が見る）、`classify` の
     ///   対象が、型の式二つ以上のときの対象（`Requirement.ANALYZER_REQ44` が見る）と、ケースの `as` の前の `X`（`X as T`、
     ///   `X as else`、`X as none`。`Requirement.ANALYZER_REQ46` が見る）、デコレータの宣言の引数の型（`any … on` の後ろを含む）と付け先、`scalar` の
     ///   `extends` の先に書いた、形や `[]`、`?`、`on` の付いた型の式の中の名前。
@@ -335,7 +342,7 @@ pub trait Requirements {
     ///   宣言を指さなければ、`RES_REQ4` の診断がなくても、代わりに写す。
     /// - ケースの、最後の要素の前までの名前が指す宣言は、名前そのものと同じに探す（`Requirement.ANALYZER_REQ21`）。同じ名前の
     ///   宣言が、いくつもあれば、指すのは、種類を問わず、先頭に書いたもの。ケースの名前が、その classify にあるかは、見ない
-    ///   （診断は、未決: #734）。
+    ///   （診断は、`Requirement.ANALYZER_REQ82`）。
     /// - 二つの `CaseType` は、`classify` と `of` が等しく、`cases` が、並びの順によらず、同じ名前の集まりなら、等しい。
     /// - 代わり（`language.IRSpec.Missing`）を含む型は、`RefType` の `target` か、`CaseType` の `classify` が、代わりの型と、
     ///   それを中に持つ型。
@@ -983,13 +990,14 @@ pub trait Requirements {
     /// | op を指す | `OpCallee`。`op` は、その op の `name` |
     /// | read を指す | `ReadCallee`。`read` は、その read の `name` |
     /// | 効果を指す | `EffectCallee`。`effect` は、`NamedEffect` で、その効果の `name` |
+    /// | 最後の要素が、`post`、`put`、`delete` のどれかで、その前までの名前が、state を指す | `EffectCallee`。`effect` は、`DirectEffect`。`state` は、その state の `name`。`operation` は、最後の要素 |
     /// | ほか | `OpCallee`。`op` は、代わり `$missing:fn` |
     ///
     /// - 名前の探し方は、`Requirement.ANALYZER_REQ21`。表の「ほか」は、`Requirement.ANALYZER_REQ55` の「ほか」と同じ。
     /// - 同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。頭に誤りのある宣言
     ///   （`Requirement.ANALYZER_REQ8`）を指す名前は、どの種類の宣言も、指さない。
     /// - `implicit` を書いた op は、文法が、`throws` のほかの節を受けないので、`reads`、`effects`、`calls` は、空。
-    /// - 代わりになった名前のうち、`calls` の名前と、宣言の先を辿る名前（`M.put`、`rows.patch`）の診断は、未決: #734。
+    /// - 代わりになった名前の診断は、`Requirement.ANALYZER_REQ21`、`Requirement.ANALYZER_REQ25`、`Requirement.ANALYZER_REQ82`。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req58(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req59 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ59: デコレータの宣言（`decorator fn`、`decorator … for`、名前付きデコレータ `decorator X = Y(…)`）は、IR の
@@ -2040,7 +2048,7 @@ pub trait Requirements {
     /// - 辿れない要素の診断は、その値を中に持つ値と式の、それらの要求の診断の前。`match` の対象の中の、辿れない要素の
     ///   診断は、その `match` の式の診断（`Requirement.ANALYZER_REQ76`）の前。
     /// - 宣言の部分の先を辿る名前の値（`M.id`、`U.Arm.x`）と、呼び出しの名前の診断は、`Requirement.ANALYZER_REQ81`。
-    /// - 宣言の木に書いた名前（型の式の `S.x`、`T on C.K` の、classify にないケース）の診断は、未決: #734。
+    /// - 宣言の木に書いた名前（型の式の `S.x`、`T on C.K` の、classify にないケース）の診断は、`Requirement.ANALYZER_REQ82`。
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
     fn analyzer_req79(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req80 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ80: 効果の `row`（`Requirement.ANALYZER_REQ56`）は、宛先 `S.post`、`S.put`、`S.delete` に続けた `as` の節で決まる。
@@ -2060,7 +2068,8 @@ pub trait Requirements {
     /// なら、行の引数は、ない。
     ///
     /// `C` の指す宣言は、`Requirement.ANALYZER_REQ56` の宛先の `X` と同じ決まり（先頭に書いた宣言。頭に誤りのある宣言は、
-    /// 指さない）。`C` の名前の診断は、未決: #734。
+    /// 指さない）。`as` の後ろの名前の診断は、`Requirement.ANALYZER_REQ21`、`Requirement.ANALYZER_REQ25`、
+    /// `Requirement.ANALYZER_REQ82`。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req80(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req81 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ81: 配線の本体（`Requirement.ANALYZER_REQ64`）に書いた名前は、次の表の、最初に当たる行のコードの診断にする: 重さは
@@ -2125,6 +2134,30 @@ pub trait Requirements {
     /// - 本体に書いた型の式の名前、修飾した名前の、名前空間の部分の診断は、未決: #734。
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.analyze
     fn analyzer_req81(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req82 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ82: 宣言の木に書いた名前（`Requirement.ANALYZER_REQ21`）のうち、宣言の先を辿る名前は、次の表の、最初に当たる行のコードの
+    /// 診断にする: 重さは error。コードが「なし」の行は、診断にしない。
+    ///
+    /// 残りの要素が辿れるかは、`Requirement.ANALYZER_REQ81` の、辿れる要素の表。state の `post`、`put`、`delete` は、どの
+    /// 位置でも、辿れる。「別の名前空間」は、`Requirement.ANALYZER_REQ81` と同じ。
+    ///
+    /// | 名前 | コード | 位置 |
+    /// |---|---|---|
+    /// | 残りに、辿れない要素がある | `RES_REQ3` | 辿れない、最初の要素 |
+    /// | 型の式の `on` の後ろのケースで、宣言の部分が、値か op を対象にした classify を指す | なし | |
+    /// | 行の遷移の `as` の後ろの名前で、宣言の部分が、classify（対象は、問わない）を指す | なし | |
+    /// | 効果の宛先 `effects S.op` で、宣言の部分が、別の名前空間の state を指す | `RES_REQ5` | 宣言の部分 |
+    /// | 効果の宛先 `effects S.op` か、`effects` の節の名前で、宣言の部分が、state を指す | なし | |
+    /// | op の `calls` の節の名前で、宣言の部分が、別の名前空間の state を指す | `RES_REQ5` | 名前の全体 |
+    /// | op の `calls` の節の名前で、宣言の部分が、state を指す | なし | |
+    /// | ほか | `RES_REQ4` | 名前の全体 |
+    ///
+    /// 効果の宛先 `effects X as A -> B` の `X` が、別の名前空間の state か、状態の分類を指せば、診断にする: 重さは error、コードは
+    /// `RES_REQ5`、位置は、その名前。
+    ///
+    /// - 宣言の部分が、頭に誤りのある宣言（`Requirement.ANALYZER_REQ8`）を指す名前は、診断にしない。
+    /// - 語彙のファイルに書いた名前も、同じ。
+    /// 指している設計: hozo.analyzer.validReached、hozo.analyzer.targetDiagnostics、hozo.analyzer.analyze
+    fn analyzer_req82(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -2504,6 +2537,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ81", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req81(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ82", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req82(&mut t);
         t.finish();
     });
     s.finish();

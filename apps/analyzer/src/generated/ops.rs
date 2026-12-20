@@ -152,6 +152,11 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validAccepted"))
     }
 
+    /// valid_reached は宣言の先を辿る名前の誤りと、別の名前空間の状態を指す、遷移の宛先を探す
+    fn valid_reached(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validReached"))
+    }
+
     /// resolved は木に書いた名前を解決する
     fn resolved(&self, names: &Names) -> Result<Vec<Reference>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.resolved"))
@@ -442,6 +447,11 @@ impl Impl {
     /// valid_accepted は書いた位置が受け付けない種類の宣言を指す名前を探す。位置は、その名前
     pub(crate) fn valid_accepted(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_accepted(names)
+    }
+
+    /// valid_reached は宣言の先を辿る名前の誤りと、別の名前空間の状態を指す、遷移の宛先を探す
+    pub(crate) fn valid_reached(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_reached(names)
     }
 
     /// resolved は木に書いた名前を解決する

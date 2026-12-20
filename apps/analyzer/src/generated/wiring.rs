@@ -51,13 +51,14 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// target_diagnostics は名前が指す先の誤りの診断: 見つからない、名前空間でも宣言でもある、位置が受け付けない種類、の順
+    /// target_diagnostics は名前が指す先の誤りの診断: 見つからない、名前空間でも宣言でもある、位置が受け付けない種類、宣言の先を辿る名前、の順
     pub(crate) fn target_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let found: Vec<ParseError> = self.valid_found(&names)?;
         let unambiguous: Vec<ParseError> = self.valid_unambiguous(&names)?;
         let accepted: Vec<ParseError> = self.valid_accepted(&names)?;
+        let reached: Vec<ParseError> = self.valid_reached(&names)?;
         let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<ParseError>>::clone(&found), <Vec<ParseError>>::clone(&unambiguous), <Vec<ParseError>>::clone(&accepted)].iter() {
+        for part in vec![<Vec<ParseError>>::clone(&found), <Vec<ParseError>>::clone(&unambiguous), <Vec<ParseError>>::clone(&accepted), <Vec<ParseError>>::clone(&reached)].iter() {
             for error in part.iter() {
                 diagnostics.push(self.diagnostic(&error)?);
             }
