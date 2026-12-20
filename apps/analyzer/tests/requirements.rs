@@ -16591,7 +16591,7 @@ impl Requirements for Analyzer {
     }
 
     fn analyzer_req71(&self, t: &mut Suite) {
-        const A: &str = "  model M { id: string; }\n  state s1: list<M>;\n  state s2: list<M>;\n  exception X1;\n  exception X2;\n  exception X3;\n  exception X4;\n  exception X5;\n  classify K of M { A; B; }\n  classify Fail of any exception { Soft: any exception as X1; Hard: any exception as else; }\n  effect fn add(m: M): effects s1.post;\n  effect fn risky(m: M): throws X3 effects s2.post;\n  effect fn log(m: M): effects s2.post;\n  read fn first(): M? reads s1;\n  fn leafA(): void throws X1, X2;\n  fn leafB(): void throws X2;\n  fn mixed(m: M): void { leafA(); add(m); }";
+        const A: &str = "  model M { id: string; }\n  state s1: list<M>;\n  state s2: list<M>;\n  exception X1;\n  exception X2;\n  exception X3;\n  exception X4;\n  exception X5;\n  classify K of M { A; B; }\n  classify Fail of any exception { Soft: any exception as X1; Hard: any exception as else; }\n  effect fn add(m: M): effects s1.post;\n  effect fn risky(m: M): throws X3 effects s2.post;\n  effect fn log(m: M): effects s2.post;\n  read fn first(): M? reads s1;\n  fn leafA(): void throws X1, X2;\n  fn leafB(): void throws X2;\n  fn mixed(m: M): void { leafA(); add(m); }\n  fn make(m: M): M throws X5;\n  classify Twice of any exception { P: any exception as X1; Q: any exception as X1; R: any exception as else; }";
         // 名前空間 `a` に、宣言 `decls` を書き、名前空間 `b` に、`others` を書いたときの、op `name` の例外と効果。
         let signed = |decls: &str, others: &str, name: &str| {
             let content =
@@ -16612,7 +16612,7 @@ impl Requirements for Analyzer {
                     own("  fn via(m: M): void throws X4, X1 effects log, add calls leafB, mixed, nope;", "a.via"),
                     pair("a.X2 a.X1 a.X4", "a.add a.log")
                 );
-                assert_eq!(own("  fn bad(): void throws Nope, X1 effects nope, log, nope.post;", "a.bad"), pair("a.X1", "a.log"));
+                assert_eq!(own("  fn bad(): void throws Nope, X1 effects nope, log, X1.post;", "a.bad"), pair("a.X1", "a.log"));
             },
         );
         t.case(
@@ -16634,18 +16634,36 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "値を持つ文（`val`、代入、`collect`、`return`）の呼び出しと、ブロックのアームの、最後の値の呼び出しも、見る",
+            || {
+                assert_eq!(own("  fn held(m: M): void {\n    val x = make(m);\n  }", "a.held"), pair("a.X5", ""));
+                assert_eq!(own("  fn put(m: M): void {\n    val q;\n    q = make(m);\n  }", "a.put"), pair("a.X5", ""));
+                assert_eq!(own("  fn gathers(ms: M[]): M[] {\n    val all;\n    for (val each of ms) { all collect make(each); }\n    return all;\n  }", "a.gathers"), pair("a.X5", ""));
+                assert_eq!(own("  fn back(m: M): M {\n    return make(m);\n  }", "a.back"), pair("a.X5", ""));
+                assert_eq!(own("  fn last(m: M): void {\n    val v = match (m by K) { A => { return make(m); }; B => m; };\n  }", "a.last"), pair("a.X5", ""));
+            },
+        );
+        t.case(
             "try のブロックの中の例外は、文の例外にならず、その try の受ける例外。効果は、残る。catch のブロックの例外は、文の例外",
             || {
                 assert_eq!(own("  fn all(m: M): void {\n    try { leafA(); add(m); } catch (e) { risky(m); }\n  }", "a.all"), pair("a.X3", "a.add a.risky"));
             },
         );
         t.case(
-            "`throw e` は、その try の受ける例外。`match (e by C)` のアームの中（ブロックの中も）では、当たるケースを、そのアームが受ける例外だけ",
+            "`throw e` は、その try の受ける例外。`match (e by C)` のアームの中（ブロックの中も）では、当たるケース（例外を持つ、先頭のケース。なければ、残りのケース）を、そのアームが受ける例外だけ。指す先のない classify では、なし",
             || {
                 assert_eq!(own("  fn again(): void {\n    try { leafA(); } catch (e) { leafB(); throw e; }\n  }", "a.again"), pair("a.X2 a.X1", ""));
                 assert_eq!(
                     own("  fn soft(): void throws X3 {\n    try { leafA(); } catch (e by Fail) { Soft => throw e; Hard => leafB(); }\n  }", "a.soft"),
                     pair("a.X1 a.X2 a.X3", "")
+                );
+                assert_eq!(
+                    own("  fn twice(): void {\n    try { leafA(); } catch (e by Twice) { P => leafB(); Q => throw e; R => leafB(); }\n  }", "a.twice"),
+                    pair("a.X2", "")
+                );
+                assert_eq!(
+                    own("  fn unknown(): void throws X3 {\n    try { leafA(); } catch (e by Nope) { A => throw e; }\n  }", "a.unknown"),
+                    pair("a.X3", "")
                 );
                 assert_eq!(
                     own("  fn hard(): void throws X3 {\n    try { leafA(); } catch (e by Fail) { Soft => { throw X4; }; Hard => { throw e; }; }\n  }", "a.hard"),
@@ -16659,6 +16677,14 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     own("  fn nested(m: M): void {\n    try {\n      try { leafA(); } catch (e) { risky(m); throw e; }\n    } catch (f by Fail) {\n      Soft => throw f;\n      Hard => add(m);\n    }\n  }", "a.nested"),
                     pair("a.X1", "a.risky a.add")
+                );
+                assert_eq!(
+                    own("  fn after(m: M): void {\n    try { leafA(); } catch (e) {\n      try { risky(m); } catch (e) { leafB(); }\n      throw e;\n    }\n  }", "a.after"),
+                    pair("a.X2 a.X1", "a.risky")
+                );
+                assert_eq!(
+                    own("  fn inner(m: M): void {\n    try { leafA(); } catch (e by Fail) {\n      Soft => leafB();\n      Hard => { try { risky(m); } catch (e by Fail) { Soft => throw e; Hard => leafB(); } };\n    }\n  }", "a.inner"),
+                    pair("a.X2", "a.risky")
                 );
                 assert_eq!(
                     own("  fn shadow(m: M): void {\n    try { leafA(); } catch (e by Fail) {\n      Soft => leafB();\n      Hard => { try { risky(m); } catch (e) { throw e; } };\n    }\n  }", "a.shadow"),
