@@ -13700,7 +13700,7 @@ impl Requirements for Analyzer {
             "`effect` が `$param:名前` の `NamedEffect` は、その名前の引数の値の名前ごとに: effect は、その `name`、名前だけの union は、その `members` ごとに（effect でない `target` は、代わり）、ほかは、代わり `$missing:effect`",
             || {
                 let content = format!(
-                    "namespace a {{\n  {STATES}  exception Gone;\n  union Both {{ del; Gone; add; }}\n  decorator fn takes(next: fn, ...write: any effect): effects write, rows.put;\n  @takes(add)\n  fn one(): void;\n  @takes()\n  fn empty(): void;\n  @takes(Both)\n  fn opened(): void;\n  @takes(del | add, [add, rows])\n  fn many(): void;\n  @takes(3)\n  fn literal(): void;\n}}\n"
+                    "namespace a {{\n  {STATES}  exception Gone;\n  union Both {{ del; Gone; add; }}\n  decorator fn takes(next: fn, ...write: any effect): effects write, rows.put;\n  @takes(add)\n  fn one(): void;\n  @takes()\n  fn empty(): void;\n  @takes(Both)\n  fn opened(): void;\n  @takes(del | add, [add, rows])\n  fn many(): void;\n  @takes(3)\n  fn literal(): void;\n  implicit effect fn log();\n  @takes(log)\n  fn quiet(): void;\n}}\n"
                 );
                 let put = direct_effect("a.rows", Operation::Put);
                 assert_eq!(op_carried(&content, "a.one").effects, [named_effect("a.add"), put.clone()]);
@@ -13713,7 +13713,8 @@ impl Requirements for Analyzer {
                     op_carried(&content, "a.many").effects,
                     [named_effect("a.del"), named_effect("a.add"), named_effect(MISSING_EFFECT), put.clone()]
                 );
-                assert_eq!(op_carried(&content, "a.literal").effects, [named_effect(MISSING_EFFECT), put]);
+                assert_eq!(op_carried(&content, "a.literal").effects, [named_effect(MISSING_EFFECT), put.clone()]);
+                assert_eq!(op_carried(&content, "a.quiet").effects, [named_effect("a.log"), put]);
             },
         );
         t.case(
@@ -13842,10 +13843,10 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "運ぶ宣言は、適用の指す宣言: 同じ名前の宣言は、付けた要素の種類を `targets` に持つ、先頭のもの。同じ `name` の宣言が、いくつもあれば、名前の指す宣言は、先頭",
+            "運ぶ宣言は、適用の指す宣言: 同じ名前の宣言は、付けた要素の種類を `targets` に持つ、先頭のもの。名前付きデコレータを指す適用では、種類によらず、先頭のもの。同じ `name` の宣言が、いくつもあれば、名前の指す宣言は、先頭",
             || {
                 let content = format!(
-                    "namespace a {{\n  {STATES}  {HOOKS}  decorator k for param: implicit calls hook;\n  decorator k for read: implicit calls peek;\n  decorator k for read, op: implicit calls check;\n  decorator fn takes(next: fn, table: any state, write: any effect): reads table effects write;\n  @k\n  read fn byId(@k id: int): int reads other;\n  @k\n  fn o(): void;\n  model twin {{ }}\n  state twin: single<int>;\n  effect fn twin(): effects rows.post;\n  @takes(twin, twin)\n  fn p(): void;\n}}\n"
+                    "namespace a {{\n  {STATES}  {HOOKS}  decorator k for param: implicit calls hook;\n  decorator k for read: implicit calls peek;\n  decorator k for read, op: implicit calls check;\n  decorator k for effect: implicit calls log;\n  decorator viaK = k();\n  decorator fn takes(next: fn, table: any state, write: any effect): reads table effects write;\n  @k\n  read fn byId(@k id: int): int reads other;\n  @k\n  fn o(): void;\n  @k\n  effect fn e(): effects rows.put;\n  @viaK\n  fn viaAlias(): void;\n  model twin {{ }}\n  state twin: single<int>;\n  effect fn twin(): effects rows.post;\n  @takes(twin, twin)\n  fn p(): void;\n}}\n"
                 );
                 let got = ir(&content);
                 let read = reads(&got, "a").into_iter().find(|read| read.name == "a.byId").expect("read byId");
@@ -13854,6 +13855,9 @@ impl Requirements for Analyzer {
                     ["a.peek decl[0] a.other - -", "a.hook id[0] - - -"]
                 );
                 assert_eq!(told(&op_carried(&content, "a.o").calls), ["a.check decl[0] - - -"]);
+                let effect = effects(&got, "a").into_iter().find(|effect| effect.name == "a.e").expect("effect e");
+                assert_eq!(told(&effect.carried.calls), ["a.log decl[0] - target a.rows"]);
+                assert_eq!(told(&op_carried(&content, "a.viaAlias").calls), ["a.hook decl[0] - - -"]);
                 assert_eq!(
                     op_carried(&content, "a.p"),
                     Carried {
