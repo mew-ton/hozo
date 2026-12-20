@@ -17610,11 +17610,11 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`[…]` の値: 並びの型の引数だけが受け、当てはまらなければ、`[` から `]` までが TYPE_REQ4。当てはまる並びは、中を確かめる",
+            "`[…]` の値: 並びの型に当てはまらなければ、`[` から `]` までが TYPE_REQ4。当てはまる並びは、中を確かめる（union のアームに入る並びも）",
             || {
                 assert_eq!(
-                    marked("namespace a {\n  union Word { Any: string; Fixed: \"x\"; }\n  decorator fn s(x: string);\n  decorator fn l(x: string[]);\n  decorator fn ws(x: Word[]);\n  @l([\"a\"]) @l([]) @l(\"b\") @l([\"c\", 1]) @s([\"d\"]) @s([]) @ws([\"y\", \"x\"])\n  fn t(): void;\n}\n"),
-                    marks(&[("TYPE_REQ4", "\"b\""), ("TYPE_REQ4", "[\"c\", 1]"), ("TYPE_REQ4", "[\"d\"]"), ("TYPE_REQ4", "[]"), ("TYPE_REQ19", "\"x\"")]),
+                    marked("namespace a {\n  union Word { Any: string; Fixed: \"x\"; }\n  decorator fn s(x: string);\n  decorator fn l(x: string[]);\n  decorator fn ws(x: Word[]);\n  union Mixed { Count: int; Items: Word[]; }\n  decorator fn mx(x: Mixed);\n  @l([\"a\"]) @l([]) @l(\"b\") @l([\"c\", 1]) @s([\"d\"]) @s([]) @ws([\"y\", \"x\"]) @mx([\"x\", \"z\"]) @mx(1)\n  fn t(): void;\n}\n"),
+                    marks(&[("TYPE_REQ4", "\"b\""), ("TYPE_REQ4", "[\"c\", 1]"), ("TYPE_REQ4", "[\"d\"]"), ("TYPE_REQ4", "[]"), ("TYPE_REQ19", "\"x\""), ("TYPE_REQ19", "\"x\"")]),
                 );
             },
         );
@@ -17658,7 +17658,7 @@ impl Requirements for Analyzer {
             "値を受ける宣言の引数: 名前を書いた引数は、同じ名前の引数。位置の引数は、同じ位置の引数か、残りの引数。受ける引数のない値（宣言にない名前、残りの引数の名前、多い位置の引数）は、診断にしない",
             || {
                 assert_eq!(
-                    marked("namespace a {\n  decorator fn two(x: string, y: int);\n  decorator fn r(x: string, ...more: int);\n  @two(y: \"a\", x: 1) @two(zz: 2, x: \"ok\") @two(\"b\", 3, 4) @r(\"c\", 5, \"d\", [6]) @r(more: 7, x: 8) @two(9)\n  fn t(): void;\n}\n"),
+                    marked("namespace a {\n  decorator fn two(x: string, y: int);\n  decorator fn r(x: string, ...more: int);\n  @two(y: \"a\", x: 1) @two(zz: 2, x: \"ok\") @two(\"b\", 3, 4) @r(\"c\", 5, \"d\", [6]) @r(more: \"s\", x: 8) @two(9)\n  fn t(): void;\n}\n"),
                     marks(&[("TYPE_REQ4", "\"a\""), ("TYPE_REQ4", "1"), ("TYPE_REQ4", "\"d\""), ("TYPE_REQ4", "[6]"), ("TYPE_REQ4", "8"), ("TYPE_REQ4", "9")]),
                 );
             },
