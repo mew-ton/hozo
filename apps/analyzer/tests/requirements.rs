@@ -17339,7 +17339,7 @@ impl Requirements for Analyzer {
         t.case(
             "値の位置の名前: 宣言の部分を持たない名前は RES_REQ1（名前の全体）。別の名前空間の state は RES_REQ5、ambient の値は RES_REQ10（宣言の部分）。辿れない要素は RES_REQ3。リテラルの型でないアームは RES_REQ9。ほかは RES_REQ4（名前の全体）。同じ名前空間の state と ambient、リテラルの型のアーム、見えている名前は、診断にしない。レコードの、名前だけの項目も見る。診断は、その名前を中に持つ値の診断の前",
             || {
-                assert_eq!(marked("state shared: list<string>;\nnamespace b {\n  ambient label: string;\n  state far: list<string>;\n  model FarM { id: string; }\n}\nnamespace a {\n  model M { id: string; }\n  union Pet { D: M; Count: 1; }\n  exception E;\n  state s: list<string>;\n  ambient here: string;\n  classify K of M { A; B; }\n  fn take(x: unknown): void;\n  read fn rd(): string? reads s;\n  fn run(m: M, o: M?): void {\n    take(nope);\n    take(nope.x);\n    take(b.nope);\n    take(b);\n    take(M);\n    take(b.FarM);\n    take(take);\n    take(rd);\n    take(E);\n    take(K);\n    take(Pet);\n    take(K.A);\n    take(K.Zed);\n    take(K.A.x);\n    take(M.id);\n    take(E.x.y);\n    take(Pet.D);\n    take(Pet.Count);\n    take(Pet.Zed);\n    take(Pet.Count.x);\n    take(b.label);\n    take(b.far);\n    take(shared);\n    take(here);\n    take(s);\n    take(a.s);\n    take({ nope });\n    take(o ?? nope);\n    take(m);\n  }\n}\n"), marks(&[("RES_REQ1", "nope"), ("RES_REQ1", "nope.x"), ("RES_REQ1", "b.nope"), ("RES_REQ1", "b"), ("RES_REQ4", "M"), ("RES_REQ4", "b.FarM"), ("RES_REQ4", "take"), ("RES_REQ4", "rd"), ("RES_REQ4", "E"), ("RES_REQ4", "K"), ("RES_REQ4", "Pet"), ("RES_REQ4", "K.A"), ("RES_REQ3", "Zed"), ("RES_REQ3", "x"), ("RES_REQ3", "id"), ("RES_REQ3", "x"), ("RES_REQ9", "Pet.D"), ("RES_REQ3", "Zed"), ("RES_REQ3", "x"), ("RES_REQ10", "b.label"), ("RES_REQ5", "b.far"), ("RES_REQ5", "shared"), ("RES_REQ1", "nope"), ("TYPE_REQ4", "{ nope }"), ("RES_REQ1", "nope")]));
+                assert_eq!(marked("state shared: list<string>;\nnamespace b {\n  ambient label: string;\n  state far: list<string>;\n  model FarM { id: string; }\n}\nnamespace a {\n  model M { id: string; }\n  union Pet { D: M; Count: 1; }\n  exception E;\n  state s: list<string>;\n  ambient here: string;\n  classify K of M { A; B; }\n  fn take(x: unknown): void;\n  read fn rd(): string? reads s;\n  fn run(m: M, o: M?): void {\n    take(nope);\n    take(nope.x);\n    take(b.nope);\n    take(b);\n    take(M);\n    take(b.FarM);\n    take(take);\n    take(rd);\n    take(E);\n    take(K);\n    take(Pet);\n    take(K.A);\n    take(K.Zed);\n    take(K.A.x);\n    take(M.id);\n    take(E.x.y);\n    take(Pet.D);\n    take(Pet.Count);\n    take(Pet.Zed);\n    take(Pet.Count.x);\n    take(b.label);\n    take(b.far);\n    take(b.far.zz);\n    take(shared);\n    take(here);\n    take(s);\n    take(a.s);\n    take({ nope });\n    take(o ?? nope);\n    take(m);\n  }\n}\n"), marks(&[("RES_REQ1", "nope"), ("RES_REQ1", "nope.x"), ("RES_REQ1", "b.nope"), ("RES_REQ1", "b"), ("RES_REQ4", "M"), ("RES_REQ4", "b.FarM"), ("RES_REQ4", "take"), ("RES_REQ4", "rd"), ("RES_REQ4", "E"), ("RES_REQ4", "K"), ("RES_REQ4", "Pet"), ("RES_REQ4", "K.A"), ("RES_REQ3", "Zed"), ("RES_REQ3", "x"), ("RES_REQ3", "id"), ("RES_REQ3", "x"), ("RES_REQ9", "Pet.D"), ("RES_REQ3", "Zed"), ("RES_REQ3", "x"), ("RES_REQ10", "b.label"), ("RES_REQ5", "b.far"), ("RES_REQ5", "b.far"), ("RES_REQ3", "zz"), ("RES_REQ5", "shared"), ("RES_REQ1", "nope"), ("TYPE_REQ4", "{ nope }"), ("RES_REQ1", "nope")]));
             },
         );
         t.case(
@@ -17360,6 +17360,15 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     marked("namespace a {\n  fn note(label: unknown): void;\n  decorator fn wrap(next: fn) {\n    note(next);\n    note(next.label);\n    next.run();\n    note(nope);\n    gone();\n    next();\n  }\n}\n"),
                     marks(&[("RES_REQ1", "nope"), ("RES_REQ1", "gone")])
+                );
+            },
+        );
+        t.case(
+            "先頭の要素が、名前空間の名前でも、宣言の名前でもある名前は、名前空間の名前から読む。名前空間の名前でも、宣言の名前でもある所を通る名前は、診断にしない",
+            || {
+                assert_eq!(
+                    marked("namespace b {\n  export fn pub(): string;\n}\nnamespace b.pub {\n  fn deep(): string;\n}\nnamespace a {\n  model b { id: string; }\n  fn take(x: unknown): void;\n  fn run(): void {\n    b.pub();\n    b.pub.deep();\n    take(b.pub.deep);\n  }\n}\n"),
+                    marks(&[])
                 );
             },
         );
