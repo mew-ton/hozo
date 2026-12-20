@@ -78,9 +78,7 @@ impl Sets<'_> {
             Type::Core(core) => {
                 matches!(part, Type::Literal(literal) if valued(&literal.literal, &core.name))
             }
-            Type::Optional(inner) => {
-                !matches!(part, Type::Optional(_)) && self.within(part, &inner.of, entering, steps)
-            }
+            Type::Optional(inner) => self.within(part, &inner.of, entering, steps),
             Type::Array(inner) => {
                 matches!(part, Type::Array(element)
                     if self.within(&element.of, &inner.of, false, steps))
