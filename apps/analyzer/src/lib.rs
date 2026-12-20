@@ -167,6 +167,18 @@ impl generated::Leaves for Analyzer {
         Ok(models::valid_override_shapes(names))
     }
 
+    fn valid_classify_subjects(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(classifies::valid_classify_subjects(names))
+    }
+
+    fn valid_op_subjects(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(classifies::valid_op_subjects(names))
+    }
+
+    fn valid_case_subjects(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(classifies::valid_case_subjects(names))
+    }
+
     fn valid_exception_shapes(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
         Ok(exceptions::valid_exception_shapes(names))
     }
@@ -247,6 +259,15 @@ impl generated::RuleCases for Analyzer {
     }
     fn type_req18(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq18)
+    }
+    fn cls_req3(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::ClsReq3)
+    }
+    fn cls_req4(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::ClsReq4)
+    }
+    fn cls_req5(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::ClsReq5)
     }
     fn type_req21(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq21)
