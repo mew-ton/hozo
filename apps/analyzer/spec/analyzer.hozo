@@ -2376,6 +2376,7 @@ namespace hozo.analyzer {
      *
      * | 値 | 診断 |
      * |---|---|
+     * | `\|` でつないだ、二つ以上で、`types` のどれかが、名前だけの union（`Requirement.ANALYZER_REQ25`）を指す `RefType` | なし |
      * | `\|` でつないだ、二つ以上 | コードは `TYPE_REQ4` |
      * | `types` が、一つ | `Requirement.ANALYZER_REQ74` の値の表と、並びの中の確かめ。外れたときのコードは、「ほかの `CallArg.value`」の行のもの |
      * | `types` が、二つ以上で、値が、どの受ける側の型にも、当てはまらない | コードは `TYPE_REQ4` |
