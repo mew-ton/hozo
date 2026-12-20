@@ -1,4 +1,4 @@
-// TYPE_REQ17: 効果が、void のほかを返す。read が、戻り値を省く、void か never を返す
+// TYPE_REQ17（ANALYZER_REQ54）: 効果が、void のほかを返す。read が、戻り値を省く、void か never を返す
 namespace a {
   model M { id: string; }
   state rows: list<M>;

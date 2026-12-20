@@ -580,6 +580,19 @@ impl ValidExceptionShapesCases for Cases {
     }
 }
 
+impl ValidResultsCases for Cases {
+    /// `void` を返す read: その語が、TYPE_REQ17。
+    fn ok(&self) -> ValidResultsCase {
+        ValidResultsCase {
+            names: names(
+                "state rows: list<string>;\nread fn a(): string[] reads rows;\nread fn b(): void reads rows;\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "TYPE_REQ17", PATH)), (3, "void"))),
+        }
+    }
+}
+
 impl ValidClassifySubjectsCases for Cases {
     /// 対象を二つ並べた classify の、state でない型の式: その最初の字句が、CLS_REQ3。
     fn ok(&self) -> ValidClassifySubjectsCase {
@@ -838,6 +851,9 @@ impl LeafCases for Cases {
     fn valid_exception_shapes(&self) -> &dyn ValidExceptionShapesCases {
         self
     }
+    fn valid_results(&self) -> &dyn ValidResultsCases {
+        self
+    }
     fn valid_classify_subjects(&self) -> &dyn ValidClassifySubjectsCases {
         self
     }
@@ -932,6 +948,9 @@ impl RuleExamples for Cases {
     }
     fn type_req18(&self) -> ParseError {
         error("TYPE_REQ18")
+    }
+    fn type_req17(&self) -> ParseError {
+        error("TYPE_REQ17")
     }
     fn type_req21(&self) -> ParseError {
         error("TYPE_REQ21")
