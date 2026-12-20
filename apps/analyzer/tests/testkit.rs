@@ -18,11 +18,11 @@ use std::rc::Rc;
 use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
     Code, Headed, HeadedCalls, Leaves, Mistakes, Names, ParseError, Reference, Scoped, ScopedCalls,
-    Token, Tree, Wired, WiredCalls,
+    Token, Tree, ValidCaseTypesCalls, Wired, WiredCalls,
 };
 use hozo_analyzer::{ops, Analyzer};
 use hozo_common::generated::{Position, Range, SourceFile};
-use hozo_ir::generated::{Decl, Program, RefType, Type};
+use hozo_ir::generated::{Decl, OptionalType, Program, RefType, Type};
 use hozo_runtime::Error;
 
 /// 渡すファイルのパス。
@@ -619,6 +619,41 @@ impl ValidCaseSubjectsCases for Cases {
     }
 }
 
+impl SubsetCases for Cases {
+    /// 省略できない型は、その型を中に持つ、省略できる型の部分集合。
+    fn ok(&self) -> SubsetCase {
+        let model = Type::Ref(RefType {
+            target: "M".to_string(),
+        });
+        SubsetCase {
+            names: names("model M { }\n", ""),
+            part: model.clone(),
+            whole: Type::Optional(Box::new(OptionalType { of: model })),
+            then: then(|got| assert!(*value(got))),
+        }
+    }
+}
+
+/// どの組にも、部分集合でないと答える口。
+struct Disjoint;
+
+impl ValidCaseTypesCalls for Disjoint {
+    fn subset(&self, _: &Names, _: &Type, _: &Type) -> Result<bool, Error> {
+        Ok(false)
+    }
+}
+
+impl ValidCaseTypesCases for Cases {
+    /// 口が、部分集合でないと答える: 葉は、部分集合になる型も、CLS_REQ6 にする。
+    fn ok(&self) -> ValidCaseTypesCase {
+        ValidCaseTypesCase {
+            calls: Box::new(Disjoint),
+            names: names("model M { }\nclassify A of M? { Has: M? as M; }\n", ""),
+            then: then(|got| assert_eq!(place(only(got, "CLS_REQ6", PATH)), (2, "M"))),
+        }
+    }
+}
+
 impl ValidRemainderCasesCases for Cases {
     /// ほかのケースのない classify の、残りのケースと `as none`: `else` が CLS_REQ7、`none` が CLS_REQ8。
     fn ok(&self) -> ValidRemainderCasesCase {
@@ -812,6 +847,12 @@ impl LeafCases for Cases {
     fn valid_case_subjects(&self) -> &dyn ValidCaseSubjectsCases {
         self
     }
+    fn subset(&self) -> &dyn SubsetCases {
+        self
+    }
+    fn valid_case_types(&self) -> &dyn ValidCaseTypesCases {
+        self
+    }
     fn valid_remainder_cases(&self) -> &dyn ValidRemainderCasesCases {
         self
     }
@@ -904,11 +945,17 @@ impl RuleExamples for Cases {
     fn cls_req5(&self) -> ParseError {
         error("CLS_REQ5")
     }
+    fn cls_req6(&self) -> ParseError {
+        error("CLS_REQ6")
+    }
     fn cls_req7(&self) -> ParseError {
         error("CLS_REQ7")
     }
     fn cls_req8(&self) -> ParseError {
         error("CLS_REQ8")
+    }
+    fn cls_req11(&self) -> ParseError {
+        error("CLS_REQ11")
     }
     fn union_req1(&self) -> ParseError {
         error("UNION_REQ1")
