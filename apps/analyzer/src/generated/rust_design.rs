@@ -1226,7 +1226,7 @@ pub trait Requirements {
     /// 宣言の `body` に入る。`statements` は、本体のブロックの文を、文の表で写したもの。木から欠けた文とアームは、IR にも、ない。
     ///
     /// `ValStmt.type`、`ForStmt.varType`、`CoalesceAtom.type`、`MatchArm.narrowed` は、`Requirement.ANALYZER_REQ66`。
-    /// `ListAtom.type` と、`arm`（`ArmRef`）は、`Requirement.ANALYZER_REQ67`。`Call.bound` は、空（計算は、未決: #736）。
+    /// `ListAtom.type` と、`arm`（`ArmRef`）は、`Requirement.ANALYZER_REQ67`。`Call.bound` は、`Requirement.ANALYZER_REQ69`。
     ///
     /// 見えている名前は、次の四つ。同じ名前が、いくつも見えていれば、名前の指すものは、最も後ろに書いたもの。
     ///
@@ -1593,6 +1593,48 @@ pub trait Requirements {
     /// - 型の誤りの診断（`TYPE_REQ8`）は、未決: #736。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req68(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req69 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ69: `Call.bound` は、その呼び出しで、`bind` が埋める位置（`language.ir.BoundPosition`）。op の本体の中の、op の呼び出し
+    /// （`OpCallee`）が、持つ。ほかの `Call`（read、効果、包む相手の呼び出し、`decorator fn` の本体の中の呼び出し）は、空
+    /// （`decorator fn` の本体は、未決: #737）。
+    ///
+    /// 名前空間 `N` の op の本体の中で、op `O` を呼ぶ `Call` の `bound` は、`Program.binds` の順に、`namespace` が `N` の
+    /// `Bind` `b` ごとに、`b` が `O` に当たる位置を、その順に並べたもの。`path` は、その位置、`state` は、`b` の `state`。次の位置は、
+    /// 入らない。
+    ///
+    /// - 呼び出しが、明示した位置。
+    /// - 前に並べた位置と、同じ `path` の位置。
+    ///
+    /// `b` が `O` に当たる位置。上の行が、先:
+    ///
+    /// | 条件 | 位置 |
+    /// |---|---|
+    /// | `O` の名前空間が、`b.target` の外: `deep` が偽なら、`b.target.namespace` と、等しくない。真なら、等しくなく、その下の名前空間（名前が、`b.target.namespace` と `.` で始まる）でもない | なし |
+    /// | `O` の名前空間が、`N` でなく、`O` の `exported` が、偽 | なし |
+    /// | `b.state` の指す state が、ない（代わり `$missing:state` も）か、その `shape` が `list` | なし |
+    /// | ほか | `O` の `params` の順に、引数ごとに、`path` を、引数の名前一つ、型を、引数の `type` として集めた位置 |
+    ///
+    /// `path` と、型 `X` から集める位置。`τ` は、`b.state` の指す state の `element`、`X'` は、`X`（`OptionalType` なら、その中の型）。
+    /// 上の行が、先:
+    ///
+    /// | `X'` | 位置 |
+    /// |---|---|
+    /// | `τ` と等しい | `path` 一つ |
+    /// | model を指す `RefType`。その model を、いま辿っている最中でない | その model の `fields` の順に、フィールドごとに、`path` に、フィールドの名前を足し、型を、フィールドの `type` として集めた位置 |
+    /// | ほか | なし |
+    ///
+    /// 呼び出しが、`path` を明示するのは、`args` に、`param` が `path` の最初の要素の引数があり、その `value` が、`path` の
+    /// 残りを明示するとき。値が、残りの `path` を明示するのは、上の行が、先:
+    ///
+    /// | 値と、残りの `path` | 明示するか |
+    /// |---|---|
+    /// | 残りが、空 | する |
+    /// | 値が、`RecordAtom` でない | する |
+    /// | `RecordAtom` に、名前が、残りの最初の要素の項目がある | その項目の `value` が、その先の残りを明示するか |
+    /// | ほか | しない |
+    ///
+    /// - `bind` の誤りの診断（`BIND_REQ1`、`BIND_REQ2`、`BIND_REQ3`、`BIND_REQ5`、`BIND_REQ6`）は、未決: #736。
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req69(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1907,6 +1949,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ68", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req68(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ69", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req69(&mut t);
         t.finish();
     });
     s.finish();
