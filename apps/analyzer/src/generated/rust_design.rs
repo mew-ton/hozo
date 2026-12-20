@@ -820,7 +820,7 @@ pub trait Requirements {
     /// | `params` | 引数を、書いた順に（`Requirement.ANALYZER_REQ41` の引数の表） |
     /// | `returns` | 戻り値の型の式（`Requirement.ANALYZER_REQ28` の表）。戻り値を書かないか、`void` か `never` を書いたもの（`Requirement.ANALYZER_REQ54`）は、代わり `$missing:type`（`language.IRSpec.Missing`）の `RefType` |
     /// | `state` | `reads` の先が、state を指せば、その state の `name`。同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。ほかは、代わり `$missing:state`。`implicit` を書いた read は、持たない |
-    /// | `carried` | `calls` が、空（デコレータが運ぶものの IR は、未決: #734） |
+    /// | `carried` | デコレータが運ぶもの（`Requirement.ANALYZER_REQ63`） |
     /// | `project` | 持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
     /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
@@ -875,11 +875,11 @@ pub trait Requirements {
     /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`implicit`、`effect` のうち、最初に書いた字句から、終わりの `;` まで。説明のコメントは、入らない |
     /// | `implicit` | `implicit` を書いたか |
     /// | `params` | 引数を、書いた順に（`Requirement.ANALYZER_REQ41` の引数の表） |
-    /// | `throws` | `throws` に書いた名前ごとに、書いた順に、`Requirement.ANALYZER_REQ43` のケースの表の `exceptions` と同じ決まりで並べた、例外の `name`。`throws` を書かなければ、空。デコレータが運ぶ例外は、入らない（デコレータが運ぶものの IR は、未決: #734） |
+    /// | `throws` | `throws` に書いた名前ごとに、書いた順に、`Requirement.ANALYZER_REQ43` のケースの表の `exceptions` と同じ決まりで並べた、例外の `name`。`throws` を書かなければ、空。デコレータが運ぶ例外は、入らない（未決: #734） |
     /// | `target` | 宛先の表。`implicit` を書いた効果は、持たない |
     /// | `writes` | 宛先の表。`implicit` を書いた効果は、持たない |
     /// | `row` | 持たない（行の遷移の IR は、未決: #736） |
-    /// | `carried` | `calls` が、空（デコレータが運ぶものの IR は、未決: #734） |
+    /// | `carried` | デコレータが運ぶもの（`Requirement.ANALYZER_REQ63`） |
     /// | `project` | 持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
     /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
@@ -939,7 +939,7 @@ pub trait Requirements {
     /// | `effects` | `effects` の節に書いた名前ごとに、節の順、書いた順に、効果の表の要素。中身の同じ要素も、寄せない |
     /// | `calls` | `calls` の節に書いた名前ごとに、節の順、書いた順に、呼び出し先の表の要素。中身の同じ要素は、最初の一つだけ |
     /// | `throws` | `throws` の節ごとに、書いた順に、`ThrowsClause` 一つ。`exceptions` は、節に書いた名前ごとに、書いた順に、`Requirement.ANALYZER_REQ43` のケースの表の `exceptions` と同じ決まりで並べた、例外の `name`。`relations` は、節に書いた `prevents` と `keeps` を、書いた順に |
-    /// | `carried` | `reads`、`effects`、`calls` が、空（デコレータが運ぶものの IR は、未決: #734） |
+    /// | `carried` | デコレータが運ぶもの（`Requirement.ANALYZER_REQ63`） |
     /// | `body` | 持たない（配線の IR は、未決: #736） |
     /// | `signature` | `exceptions`、`effects`、`relations`、`successEffects`、`reads` が、空で、`pure` が、偽（計算は、未決: #736） |
     /// | `project` | 持たない |
@@ -1161,6 +1161,58 @@ pub trait Requirements {
     ///   `decorators` を持たないか、空。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req62(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req63 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ63: デコレータが運ぶものは、適用（`Requirement.ANALYZER_REQ62`）を付けた op、read、effect の宣言の `carried` に入る。
+    ///
+    /// 適用の運ぶ宣言は、適用の指す宣言。名前付きデコレータを指す適用では、`=` の後ろの名前が指す、先頭のデコレータの宣言
+    /// （`Requirement.ANALYZER_REQ62` の「宣言の引数」を持つ宣言）。`decorator` が代わりの適用と、運ぶ宣言が
+    /// 名前付きデコレータの適用は、何も運ばない。
+    ///
+    /// | 宣言 | 項目 | 中身 |
+    /// |---|---|---|
+    /// | op | `reads` | 宣言の `decorators` の適用ごとに、その順に、運ぶ宣言の `reads`（`Requirement.ANALYZER_REQ59`）の要素を、その順に、置き換えの表で写したもの。中身の同じ要素は、最初の一つだけ |
+    /// | op | `effects` | 同じ順に、運ぶ宣言の `effects` の要素を、置き換えの表で写したもの。中身の同じ要素は、最初の一つだけ |
+    /// | op、read、effect | `calls` | 宣言の `decorators` の適用、引数の `decorators` の適用（引数を書いた順）の順に、適用ごとに、運ぶ宣言の `implicitCalls` の要素ごとに、呼び出しの表の `CarriedCall` 一つ。中身の同じものも、寄せない |
+    ///
+    /// 置き換えの表。「引数の値」は、適用の `args` のうち、`param` が、その名前の引数の `value`。その名前の引数がなければ、
+    /// 何も並べない:
+    ///
+    /// | 運ぶ宣言の要素 | 写したもの |
+    /// |---|---|
+    /// | `state` が `$param:名前` の `DirectRead` | 引数の値ごとに、値の表の名前ごとに、`DirectRead` 一つ。`state` は、その名前が state の `name` なら、その名前。ほかは、代わり `$missing:state`（`language.IRSpec.Missing`） |
+    /// | `effect` が `$param:名前` の `NamedEffect` | 引数の値ごとに、値の表の名前ごとに、効果の表の `NamedEffect` |
+    /// | ほか | その要素 |
+    ///
+    /// 値の表:
+    ///
+    /// | 値 | 名前 |
+    /// |---|---|
+    /// | `ListValue` | `items` ごとに、その順に、この表の名前 |
+    /// | `RefValue` | `target` 一つ |
+    /// | `RefsValue` | `targets` を、その順に |
+    /// | ほか | 代わり `$missing:decl` 一つ |
+    ///
+    /// 効果の表:
+    ///
+    /// | 名前 | `NamedEffect` |
+    /// |---|---|
+    /// | effect の `name` | 一つ。`effect` は、その名前 |
+    /// | 名前だけの union の `name` | その union の `members`（`Requirement.ANALYZER_REQ55`）ごとに、その順に、一つ。`effect` は、`target` が effect の `name` なら、その `target`。ほかは、代わり `$missing:effect` |
+    /// | ほか | 一つ。`effect` は、代わり `$missing:effect` |
+    ///
+    /// 呼び出しの表（`language.ir.CarriedCall`）:
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `callee` | 運ぶ宣言の `implicitCalls` の要素 |
+    /// | `from` | 宣言の `decorators` の適用は、`DeclOrigin`。引数の `decorators` の適用は、`ParamOrigin` で、`param` は、その引数の `name`。`index` は、その `decorators` の中の、適用の番号（先頭が 0） |
+    /// | `state` | read の宣言の `carried` で、`callee` が、`implicit` を書いた read を指すときだけ、持つ。その read の宣言の `state` |
+    /// | `target`、`writes` | effect の宣言の `carried` で、`callee` が、`implicit` を書いた effect を指すときだけ、持つ。その effect の宣言の `target` と `writes`（持たない項目は、持たない） |
+    ///
+    /// - 同じ `name` の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。
+    /// - 運ぶ状態と効果が、op の名前空間のものか（`READS_REQ1`、`STATE_REQ2`）と、read と effect に運べない節（`DEC_REQ28`）の
+    ///   診断は、未決: #737。代わり `$missing:decorator` が運ぶものを、計算した結果に書く形は、未決: #736。
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req63(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1445,6 +1497,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ62", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req62(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ63", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req63(&mut t);
         t.finish();
     });
     s.finish();
