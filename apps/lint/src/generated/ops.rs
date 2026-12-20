@@ -429,11 +429,6 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validExhaustive"))
     }
 
-    /// valid_narrowed はアームの中の、対象の使い方のうち、絞り込まれた型に合わないものを探す
-    fn valid_narrowed(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validNarrowed"))
-    }
-
     /// valid_subject_type は `match` の対象のうち、型を、分類の対象の型に渡せないものを探す
     fn valid_subject_type(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validSubjectType"))
@@ -658,8 +653,6 @@ pub trait WiredCalls {
 pub trait BranchedCalls {
     /// valid_exhaustive は op hozo.lint.validExhaustive を呼ぶ。
     fn valid_exhaustive(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_narrowed は op hozo.lint.validNarrowed を呼ぶ。
-    fn valid_narrowed(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_subject_type は op hozo.lint.validSubjectType を呼ぶ。
     fn valid_subject_type(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_match_form は op hozo.lint.validMatchForm を呼ぶ。
@@ -1101,11 +1094,6 @@ impl Impl {
         self.leaves.valid_exhaustive(program, unit)
     }
 
-    /// valid_narrowed はアームの中の、対象の使い方のうち、絞り込まれた型に合わないものを探す
-    pub(crate) fn valid_narrowed(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_narrowed(program, unit)
-    }
-
     /// valid_subject_type は `match` の対象のうち、型を、分類の対象の型に渡せないものを探す
     pub(crate) fn valid_subject_type(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_subject_type(program, unit)
@@ -1473,10 +1461,6 @@ impl WiredCalls for Impl {
 impl BranchedCalls for Impl {
     fn valid_exhaustive(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_exhaustive(program, unit)
-    }
-
-    fn valid_narrowed(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_narrowed(program, unit)
     }
 
     fn valid_subject_type(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Op) -> Result<Vec<LintError>, hozo_runtime::Error> {

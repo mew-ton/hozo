@@ -49,7 +49,7 @@ impl Sets<'_> {
             .as_ref()
     }
 
-    /// `entering` は、`whole` が union のとき、そのアームの型と比べてよいか（scalar の `base`、`CaseType` の `of`、配列の中の型は、比べない）。
+    /// `entering` は、`whole` が union のとき、そのアームの型と比べてよいか（scalar の `base`、`CaseType` の `of`、配列の中の型、`OptionalType` どうしの中の型は、比べない）。
     /// `steps` は、あと何度、scalar の `base` を辿れるか（輪を、回り続けない）。
     fn within(&self, part: &Type, whole: &Type, entering: bool, steps: usize) -> bool {
         if missing(part) || missing(whole) || same(part, whole) {
@@ -59,7 +59,7 @@ impl Sets<'_> {
             let kept = matches!(whole, Type::Case(wide)
                 if wide.classify == narrowed.classify
                     && narrowed.cases.iter().all(|case| wide.cases.contains(case))
-                    && self.within(&narrowed.of, &wide.of, false, steps));
+                    && same(&narrowed.of, &wide.of));
             if kept || self.within(&narrowed.of, whole, false, steps) {
                 return true;
             }
@@ -72,7 +72,18 @@ impl Sets<'_> {
                 return true;
             }
         }
+        if let (Type::Optional(inner), Type::Optional(outer)) = (part, whole) {
+            if self.within(&inner.of, &outer.of, false, steps) {
+                return true;
+            }
+        }
         match whole {
+            Type::Literal(wide) => match (part, &wide.literal) {
+                (Type::Literal(narrow), Literal::Float(wide)) => {
+                    matches!(&narrow.literal, Literal::Int(narrow) if narrow.value as f64 == wide.value)
+                }
+                _ => false,
+            },
             Type::Core(core) if core.name == CoreName::Unknown => match part {
                 Type::Core(_) | Type::Literal(_) => true,
                 Type::Ref(named) => {

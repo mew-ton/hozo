@@ -270,15 +270,39 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
     }
 
-    /// all_diagnostics は見つけた誤りの診断: 構文の誤り（配線 `syntaxDiagnostics`）、名前の誤り（配線 `nameDiagnostics`）、宣言の誤り（配線 `declDiagnostics`）、
-    /// exception と classify、read と効果の誤り（配線 `kindDiagnostics`）の順
+    /// wiring_diagnostics は配線の本体の誤りの診断
+    pub(crate) fn wiring_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let placed: Vec<ParseError> = self.valid_placed_values(&names)?;
+        let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for error in placed.iter() {
+            diagnostics.push(self.diagnostic(&error)?);
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
+    }
+
+    /// meaning_diagnostics は宣言と、配線の本体の誤りの診断: 宣言の誤り（配線 `declDiagnostics`）、exception と classify、read と効果の誤り（配線
+    /// `kindDiagnostics`）、配線の本体の誤り（配線 `wiringDiagnostics`）の順
+    pub(crate) fn meaning_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let declared: Vec<hozo_common::generated::Diagnostic> = self.decl_diagnostics(&names)?;
+        let kinded: Vec<hozo_common::generated::Diagnostic> = self.kind_diagnostics(&names)?;
+        let wired: Vec<hozo_common::generated::Diagnostic> = self.wiring_diagnostics(&names)?;
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&declared), <Vec<hozo_common::generated::Diagnostic>>::clone(&kinded), <Vec<hozo_common::generated::Diagnostic>>::clone(&wired)].iter() {
+            for mistake in part.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
+    /// all_diagnostics は見つけた誤りの診断: 構文の誤り（配線 `syntaxDiagnostics`）、名前の誤り（配線 `nameDiagnostics`）、宣言と、配線の本体の誤り
+    /// （配線 `meaningDiagnostics`）の順
     pub(crate) fn all_diagnostics(&self, spec: &Wired, vocabulary: &Wired, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let syntax: Vec<hozo_common::generated::Diagnostic> = self.syntax_diagnostics(&spec, &vocabulary)?;
         let named: Vec<hozo_common::generated::Diagnostic> = self.name_diagnostics(&names)?;
-        let declared: Vec<hozo_common::generated::Diagnostic> = self.decl_diagnostics(&names)?;
-        let kinded: Vec<hozo_common::generated::Diagnostic> = self.kind_diagnostics(&names)?;
+        let meant: Vec<hozo_common::generated::Diagnostic> = self.meaning_diagnostics(&names)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&syntax), <Vec<hozo_common::generated::Diagnostic>>::clone(&named), <Vec<hozo_common::generated::Diagnostic>>::clone(&declared), <Vec<hozo_common::generated::Diagnostic>>::clone(&kinded)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&syntax), <Vec<hozo_common::generated::Diagnostic>>::clone(&named), <Vec<hozo_common::generated::Diagnostic>>::clone(&meant)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }

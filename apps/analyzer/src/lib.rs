@@ -9,7 +9,7 @@ use hozo_runtime::Error;
 use ambient::hozo::analyzer::{Code, Headed, Names, Scoped, Tree, Wired};
 use generated::{
     BuiltCalls, HeadedCalls, Mistakes, ParseError, Reference, Rule, ScopedCalls,
-    ValidCaseTypesCalls, ValidNarrowedTypesCalls, WiredCalls,
+    ValidCaseTypesCalls, ValidNarrowedTypesCalls, ValidPlacedValuesCalls, WiredCalls,
 };
 use hozo_ir::generated::Type;
 
@@ -242,6 +242,14 @@ impl generated::Leaves for Analyzer {
         Ok(unions::distinct_literal_arms(names))
     }
 
+    fn valid_placed_values(
+        &self,
+        calls: &dyn ValidPlacedValuesCalls,
+        names: &Names,
+    ) -> Result<Vec<ParseError>, Error> {
+        built::valid_placed_values(calls, names)
+    }
+
     fn built(&self, calls: &dyn BuiltCalls, names: &Names) -> Result<Program, Error> {
         built::built(calls, names)
     }
@@ -309,6 +317,27 @@ impl generated::RuleCases for Analyzer {
     }
     fn type_req18(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq18)
+    }
+    fn type_req1(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::TypeReq1)
+    }
+    fn type_req3(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::TypeReq3)
+    }
+    fn type_req4(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::TypeReq4)
+    }
+    fn type_req5(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::TypeReq5)
+    }
+    fn type_req6(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::TypeReq6)
+    }
+    fn type_req19(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::TypeReq19)
+    }
+    fn match_req4(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::MatchReq4)
     }
     fn cls_req3(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::ClsReq3)

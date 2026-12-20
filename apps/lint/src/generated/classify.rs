@@ -78,7 +78,6 @@ pub enum Rule {
     StateReq6,
     BindReq4,
     MatchReq2,
-    MatchReq4,
     MatchReq6,
     MatchReq7,
     MatchReq8,
@@ -163,7 +162,6 @@ impl Rule {
             Rule::StateReq6 => "STATE_REQ6",
             Rule::BindReq4 => "BIND_REQ4",
             Rule::MatchReq2 => "MATCH_REQ2",
-            Rule::MatchReq4 => "MATCH_REQ4",
             Rule::MatchReq6 => "MATCH_REQ6",
             Rule::MatchReq7 => "MATCH_REQ7",
             Rule::MatchReq8 => "MATCH_REQ8",
@@ -463,10 +461,6 @@ pub trait RuleCases {
     fn match_req2(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.MATCH_REQ2"))
     }
-    /// match_req4 はケース MATCH_REQ4 の述語。
-    fn match_req4(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.MATCH_REQ4"))
-    }
     /// match_req6 はケース MATCH_REQ6 の述語。
     fn match_req6(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.MATCH_REQ6"))
@@ -573,7 +567,6 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
             ("STATE_REQ6", Rule::StateReq6, c.state_req6(v)),
             ("BIND_REQ4", Rule::BindReq4, c.bind_req4(v)),
             ("MATCH_REQ2", Rule::MatchReq2, c.match_req2(v)),
-            ("MATCH_REQ4", Rule::MatchReq4, c.match_req4(v)),
             ("MATCH_REQ6", Rule::MatchReq6, c.match_req6(v)),
             ("MATCH_REQ7", Rule::MatchReq7, c.match_req7(v)),
             ("MATCH_REQ8", Rule::MatchReq8, c.match_req8(v)),
