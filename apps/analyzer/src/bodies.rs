@@ -541,7 +541,7 @@ impl Body<'_> {
                     let Some(type_) = aligned(Some(state)) else {
                         continue;
                     };
-                    if self.subset(&outer, &type_) {
+                    if same(&outer, &type_) || self.subset(&outer, &type_) {
                         continue;
                     }
                     found.push((Some(state.clone()), Some((root, Vec::new())), type_));
