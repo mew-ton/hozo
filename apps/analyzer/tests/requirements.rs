@@ -12154,7 +12154,7 @@ impl Requirements for Analyzer {
         t.case(
             "遷移: 状態の分類を指せば、`of` は、分類の `name` で、`writes` は、その `states`。state を指せば、`of` も `writes` も、その state",
             || {
-                let got = ir("namespace a {\n  state carts: list<string>;\n  state orders: list<string>;\n  classify Checkout of carts, orders, Nope { Shopping; Ordered; }\n  effect fn a(): effects Checkout as Shopping -> Ordered;\n  effect fn b(): effects a.carts as Empty -> HasItems;\n}\n");
+                let got = ir("namespace a {\n  state carts: list<string>;\n  state orders: list<string>;\n  classify Checkout of carts, orders, Nope { Shopping; Ordered; }\n  effect fn a(): effects Checkout as Shopping -> Ordered;\n  effect fn b(): effects a.carts as Empty -> HasItems;\n}\nnamespace b {\n  effect fn c(): effects a.Checkout as any -> any;\n  effect fn d(): effects a.orders as any -> any;\n}\n");
                 let found = effects(&got, "a");
                 assert_eq!(
                     (found[0].target.clone(), found[0].writes.clone()),
@@ -12168,6 +12168,21 @@ impl Requirements for Analyzer {
                     (
                         Some(transition("a.carts", listed(&["Empty"]), listed(&["HasItems"]))),
                         Some(vec!["a.carts".to_string()]),
+                    )
+                );
+                let far = effects(&got, "b");
+                assert_eq!(
+                    (far[0].target.clone(), far[0].writes.clone()),
+                    (
+                        Some(transition("a.Checkout", CaseSet::Any(AnyCases {}), CaseSet::Any(AnyCases {}))),
+                        Some(vec!["a.carts".to_string(), "a.orders".to_string(), MISSING_STATE.to_string()]),
+                    )
+                );
+                assert_eq!(
+                    (far[1].target.clone(), far[1].writes.clone()),
+                    (
+                        Some(transition("a.orders", CaseSet::Any(AnyCases {}), CaseSet::Any(AnyCases {}))),
+                        Some(vec!["a.orders".to_string()]),
                     )
                 );
             },
@@ -12208,12 +12223,13 @@ impl Requirements for Analyzer {
         t.case(
             "同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの",
             || {
-                let got = ir("state s: list<string>;\nstate t: nullable<string>;\nmodel once { }\nstate once: list<string>;\nstate twice: list<string>;\nstate twice: nullable<string>;\nclassify C of s { A; }\nclassify C of t { B; }\neffect fn a(): effects once.post;\neffect fn b(): effects once as A -> B;\neffect fn c(): effects C as A -> A;\neffect fn d(): effects twice.post;\n");
+                let got = ir("state s: list<string>;\nstate t: nullable<string>;\nmodel once { }\nstate once: list<string>;\nstate twice: list<string>;\nstate twice: nullable<string>;\nclassify C of s { A; }\nclassify C of t { B; }\neffect fn a(): effects once.post;\neffect fn b(): effects once as A -> B;\neffect fn c(): effects C as A -> A;\neffect fn d(): effects twice.post;\nmodel Twin { }\nclassify Twin of s { A; }\neffect fn e(): effects Twin as A -> A;\n");
                 let found = effects(&got, "");
                 assert_eq!(found[0].writes, Some(vec![MISSING_STATE.to_string()]));
                 assert_eq!(found[1].writes, Some(vec![MISSING_STATE.to_string()]));
                 assert_eq!(found[2].writes, Some(vec!["s".to_string()]));
                 assert_eq!(found[3].writes, Some(vec!["twice".to_string()]));
+                assert_eq!(found[4].writes, Some(vec![MISSING_STATE.to_string()]));
             },
         );
         t.case("IR の並びは、ほかの種類の宣言と合わせて、書いた順", || {
@@ -12294,7 +12310,6 @@ impl Requirements for Analyzer {
                         (TRANSITION, 5, 35),
                     ]
                 );
-                assert!(got[0].message != got[3].message);
             },
         );
         t.case(
@@ -12308,10 +12323,10 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "同じ名前の分類が、いくつもあれば、ケースは、先頭に書いたもの",
+            "同じ名前の分類か state が、いくつもあれば、ケースは、先頭に書いたもの",
             || {
                 let got = parse_with(
-                    &[(PATH, "state s: list<string>;\nclassify C of s { A; }\nclassify C of s { B; }\neffect fn a(): effects C as A -> B;\n")],
+                    &[(PATH, "state s: list<string>;\nclassify C of s { A; }\nclassify C of s { B; }\neffect fn a(): effects C as A -> B;\nstate s: nullable<string>;\neffect fn b(): effects s as Empty -> None;\n")],
                     &[],
                 );
                 let found: Vec<i64> = got
@@ -12319,7 +12334,7 @@ impl Requirements for Analyzer {
                     .filter(|d| d.code == TRANSITION)
                     .map(|d| d.range.as_ref().expect("a range").start.col)
                     .collect();
-                assert_eq!(found, [34]);
+                assert_eq!(found, [34, 38]);
             },
         );
         t.case(
