@@ -260,6 +260,7 @@ pub trait Requirements {
     /// | 名前を書いた位置 | 受け付ける宣言の種類 |
     /// |---|---|
     /// | 型の式（下の行の位置と、見ない位置を除く） | model、scalar、アームを持つ union |
+    /// | `classify` の対象が、型の式一つで、名前だけ（`Requirement.ANALYZER_REQ41`）を書いたもの | model、scalar、アームを持つ union、`fn`、state、classify |
     /// | `scalar` の `extends` の先（名前だけを書いたもの） | scalar |
     /// | `model` の `extends` の先 | model |
     /// | `throws` の節、効果の `throws`、`catches` の例外、例外の分類のケースの `as` の先 | 例外、名前だけの union |
@@ -274,7 +275,8 @@ pub trait Requirements {
     /// - 名前だけの union は、型を持つメンバー（アーム）が一つもない union。メンバーのない union も、名前だけの union。頭に誤りが
     ///   あって欠けたメンバー（`Requirement.ANALYZER_REQ8`）は、数えない。
     /// - 見ない位置（未決: #734）: 効果の戻り値、効果の宛先（`effects 状態.操作` と、`effects X as A -> B` の `X`）、`classify` の
-    ///   対象と、値の分類のケース（`X as T`）、デコレータの宣言の引数の型（`any … on` の後ろを含む）と付け先、`scalar` の
+    ///   対象が、型の式二つ以上のときの対象（`Requirement.ANALYZER_REQ44` が見る）と、ケースの `X as T` の `X`
+    ///   （`Requirement.ANALYZER_REQ46` が見る）、デコレータの宣言の引数の型（`any … on` の後ろを含む）と付け先、`scalar` の
     ///   `extends` の先に書いた、形や `[]`、`?`、`on` の付いた型の式の中の名前。
     /// - アームと、名前だけのメンバーが混ざった union の、名前だけのメンバーは、見ない: 混ざった union は、それ自体が誤り
     ///   （`UNION_REQ1`）。
@@ -645,8 +647,8 @@ pub trait Requirements {
     ///
     /// - 残りの型は、`S` が、アームを持つ union を指す `RefType` で、その union のアームのうち、型が、その分類の `as` のうち、`state` が同じ
     ///   （`StatesSubject` でなければ、すべての）、`by` が `variant` のものの `type` のどれとも等しくないものが、ちょうど一つなら、そのアームの型。ほかは、`S`。
-    /// - `subject` が `StatesSubject` でないとき、`X` は、IR に持たない（`X` が、対象と合うかを、
-    ///   確かめる所は、未決: #734）。
+    /// - `subject` が `StatesSubject` でないとき、`X` は、IR に持たない（`X` が、対象と合うかは、
+    ///   `Requirement.ANALYZER_REQ46` が確かめる）。
     ///
     /// 判定の表。上の行が、先:
     ///
@@ -666,6 +668,48 @@ pub trait Requirements {
     ///   メンバーと、例外でも、名前だけの union でもない宣言を指すメンバーは、入らない（未決: #736）。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req43(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req44 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ44: classify の対象（`of` の後ろの型の式）のうち、次の表に当たるものを、診断にする: 重さは error、コードは `CLS_REQ3`、位置は、
+    /// その型の式の、最初の字句。一つの型の式が、二つの行に当たっても、診断は一つ。
+    ///
+    /// | 対象の型の式の数 | 診断にする型の式 |
+    /// |---|---|
+    /// | 二つ以上 | 名前だけ（`Requirement.ANALYZER_REQ41`）で state を指す型の式でないもの |
+    /// | 二つ以上 | 前に書いた型の式と、同じ state を指すもの |
+    /// | 一つ | 名前だけで、classify を指すもの |
+    /// | 一つ以上 | 名前だけで、別の名前空間の state（その classify を書いた名前空間と、違う名前空間に書いた state）を指すもの |
+    ///
+    /// - 名前だけの型の式の名前が、指す宣言が一つに決まらない名前（`RES_REQ1`、`RES_REQ2` の診断のある名前）か、頭に誤りのある宣言
+    ///   （`Requirement.ANALYZER_REQ8`）を指す名前なら、診断にしない。
+    /// - 同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの classify。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
+    ///   一つの classify の中は、書いた順。`Requirement.ANALYZER_REQ42` の診断の後ろ。
+    /// 指している設計: hozo.analyzer.validClassifySubjects、hozo.analyzer.classifyDiagnostics、hozo.analyzer.parse
+    fn analyzer_req44(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req45 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ45: classify の対象が、型の式一つで、名前だけで、`fn` の宣言を指し、その宣言が、戻り値を書かないか、戻り値が `void`、`never` なら、
+    /// 診断にする: 重さは error、コードは `CLS_REQ4`、位置は、対象の名前。
+    ///
+    /// - 名前の指す宣言と、見る classify、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。`Requirement.ANALYZER_REQ44` の
+    ///   診断の後ろ。
+    /// 指している設計: hozo.analyzer.validOpSubjects、hozo.analyzer.classifyDiagnostics、hozo.analyzer.parse
+    fn analyzer_req45(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req46 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ46: classify のケースの `X as T`、`X as else`、`X as none` の `X` が、その classify の対象でなければ、診断にする: 重さは error、
+    /// コードは `CLS_REQ5`、位置は、`X` の最初の字句。
+    ///
+    /// | `subject`（`Requirement.ANALYZER_REQ43`） | `X` が、対象である |
+    /// |---|---|
+    /// | `TypeSubject` | `X` を写した型（`Requirement.ANALYZER_REQ28` の表）が、`subject` の `type` と等しい |
+    /// | `OpSubject` | `X` が、名前だけで、`subject` の `op` の宣言を指す |
+    /// | `StatesSubject` | `X` が、名前だけで、`subject` の `states` のどれかの state を指す |
+    ///
+    /// - 対象である `X` でも、同じケースの、前の、対象である `X` と、同じ対象なら、診断にする。`StatesSubject` では、同じ state を
+    ///   指す `X` が、同じ対象。ほかの `subject` では、どの `X` も、同じ対象。
+    /// - `X` の中の名前に、指す宣言が一つに決まらない名前（`RES_REQ1`、`RES_REQ2` の診断のある名前）か、頭に誤りのある宣言を指す
+    ///   名前があれば、その `X` は、診断にせず、前の `X` にも数えない。
+    /// - `TypeSubject` の `type` が、代わり（`language.IRSpec.Missing`）を含めば、その classify の `X` は、診断にしない。
+    /// - 対象が `never` か `any exception` の classify の `X` は、見ない。
+    /// - 見る classify と、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。`Requirement.ANALYZER_REQ45` の診断の後ろ。
+    /// 指している設計: hozo.analyzer.validCaseSubjects、hozo.analyzer.classifyDiagnostics、hozo.analyzer.parse
+    fn analyzer_req46(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -855,6 +899,21 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ43", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req43(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ44", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req44(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ45", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req45(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ46", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req46(&mut t);
         t.finish();
     });
     s.finish();

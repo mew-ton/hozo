@@ -181,15 +181,42 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
+    /// classify_diagnostics は classify の誤りの診断: 対象、対象の `fn`、ケースの `as` の前の順
+    pub(crate) fn classify_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let subjects: Vec<ParseError> = self.valid_classify_subjects(&names)?;
+        let ops: Vec<ParseError> = self.valid_op_subjects(&names)?;
+        let cases: Vec<ParseError> = self.valid_case_subjects(&names)?;
+        let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<ParseError>>::clone(&subjects), <Vec<ParseError>>::clone(&ops), <Vec<ParseError>>::clone(&cases)].iter() {
+            for error in part.iter() {
+                diagnostics.push(self.diagnostic(&error)?);
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
+    }
+
+    /// kind_diagnostics は exception と classify の誤りの診断: exception（配線 `exceptionDiagnostics`）、classify（配線 `classifyDiagnostics`）の順
+    pub(crate) fn kind_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let exceptions: Vec<hozo_common::generated::Diagnostic> = self.exception_diagnostics(&names)?;
+        let classifies: Vec<hozo_common::generated::Diagnostic> = self.classify_diagnostics(&names)?;
+        let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&exceptions), <Vec<hozo_common::generated::Diagnostic>>::clone(&classifies)].iter() {
+            for mistake in part.iter() {
+                found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&found));
+    }
+
     /// all_diagnostics は見つけた誤りの診断: 構文の誤り（配線 `syntaxDiagnostics`）、名前の誤り（配線 `nameDiagnostics`）、宣言の誤り（配線 `declDiagnostics`）、
-    /// exception の形の誤り（配線 `exceptionDiagnostics`）の順
+    /// exception と classify の誤り（配線 `kindDiagnostics`）の順
     pub(crate) fn all_diagnostics(&self, spec: &Wired, vocabulary: &Wired, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let syntax: Vec<hozo_common::generated::Diagnostic> = self.syntax_diagnostics(&spec, &vocabulary)?;
         let named: Vec<hozo_common::generated::Diagnostic> = self.name_diagnostics(&names)?;
         let declared: Vec<hozo_common::generated::Diagnostic> = self.decl_diagnostics(&names)?;
-        let shaped: Vec<hozo_common::generated::Diagnostic> = self.exception_diagnostics(&names)?;
+        let kinded: Vec<hozo_common::generated::Diagnostic> = self.kind_diagnostics(&names)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&syntax), <Vec<hozo_common::generated::Diagnostic>>::clone(&named), <Vec<hozo_common::generated::Diagnostic>>::clone(&declared), <Vec<hozo_common::generated::Diagnostic>>::clone(&shaped)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&syntax), <Vec<hozo_common::generated::Diagnostic>>::clone(&named), <Vec<hozo_common::generated::Diagnostic>>::clone(&declared), <Vec<hozo_common::generated::Diagnostic>>::clone(&kinded)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }

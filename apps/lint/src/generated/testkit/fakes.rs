@@ -20,9 +20,6 @@ pub struct LeavesFake {
     pub declared: hozo_runtime::testing::Fake<(hozo_ir::generated::Program,), Vec<crate::generated::LintError>>,
     pub valid_case_names: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
     pub valid_case_count: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
-    pub valid_subjects: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
-    pub valid_op_subject: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
-    pub valid_case_subjects: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
     pub valid_case_types: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
     pub valid_rest_case: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
     pub valid_none_case: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
@@ -169,18 +166,6 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_case_count(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
         self.fake.valid_case_count.call("LeavesFake.valid_case_count", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Classify>::clone(unit)), Some(&|| self.real.valid_case_count(program, unit)))
-    }
-
-    fn valid_subjects(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_subjects.call("LeavesFake.valid_subjects", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Classify>::clone(unit)), Some(&|| self.real.valid_subjects(program, unit)))
-    }
-
-    fn valid_op_subject(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_op_subject.call("LeavesFake.valid_op_subject", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Classify>::clone(unit)), Some(&|| self.real.valid_op_subject(program, unit)))
-    }
-
-    fn valid_case_subjects(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_case_subjects.call("LeavesFake.valid_case_subjects", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Classify>::clone(unit)), Some(&|| self.real.valid_case_subjects(program, unit)))
     }
 
     fn valid_case_types(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {

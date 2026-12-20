@@ -211,6 +211,21 @@ pub trait Leaves {
     fn valid_exception_shapes(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validExceptionShapes"))
     }
+
+    /// valid_classify_subjects は対象にできない型の式を、対象に持つ classify を探す
+    fn valid_classify_subjects(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validClassifySubjects"))
+    }
+
+    /// valid_op_subjects は値を返さない `fn` を、対象に持つ classify を探す
+    fn valid_op_subjects(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validOpSubjects"))
+    }
+
+    /// valid_case_subjects はケースの `as` の前に書いたもののうち、classify の対象でないものと、一つのケースに二度書いた対象を探す
+    fn valid_case_subjects(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validCaseSubjects"))
+    }
 }
 
 /// ScopedCalls は、op hozo.analyzer.scoped の calls に書いた相手。Leaves::scoped の中身が呼べるのは、これだけ。Impl が実装する。
@@ -418,6 +433,21 @@ impl Impl {
     /// valid_exception_shapes は形が model への参照でない exception を探す
     pub(crate) fn valid_exception_shapes(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_exception_shapes(names)
+    }
+
+    /// valid_classify_subjects は対象にできない型の式を、対象に持つ classify を探す
+    pub(crate) fn valid_classify_subjects(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_classify_subjects(names)
+    }
+
+    /// valid_op_subjects は値を返さない `fn` を、対象に持つ classify を探す
+    pub(crate) fn valid_op_subjects(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_op_subjects(names)
+    }
+
+    /// valid_case_subjects はケースの `as` の前に書いたもののうち、classify の対象でないものと、一つのケースに二度書いた対象を探す
+    pub(crate) fn valid_case_subjects(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_case_subjects(names)
     }
 }
 
