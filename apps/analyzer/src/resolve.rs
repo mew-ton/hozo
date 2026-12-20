@@ -393,7 +393,7 @@ impl Index {
             .get(&(namespace.to_string(), name.to_string()))
     }
 
-    fn is_namespace(&self, name: &str) -> bool {
+    pub(crate) fn is_namespace(&self, name: &str) -> bool {
         self.namespaces.contains(name)
     }
 

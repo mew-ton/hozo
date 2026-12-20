@@ -13,6 +13,7 @@ use crate::ambient::hozo::analyzer::{
     AmbientDecl, Param, ScalarDecl, StateDecl, Tree, TypeExpr, TypePrefix,
 };
 use crate::applied::{applied, Site};
+use crate::bodies;
 use crate::carried;
 use crate::classifies;
 use crate::decorators;
@@ -416,6 +417,7 @@ pub(crate) fn built(names: &Names) -> Program {
     decls.extend(unions::built(names));
     decls.sort_by_key(|(order, ..)| *order);
     carried::carry(&mut decls);
+    bodies::wire(names, &mut decls);
     let mut spaces: Vec<Namespace> = namespaces(names)
         .into_iter()
         .map(|name| Namespace {
