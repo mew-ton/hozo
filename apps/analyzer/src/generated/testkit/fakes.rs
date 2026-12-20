@@ -39,6 +39,7 @@ pub struct LeavesFake {
     pub valid_classify_subjects: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_op_subjects: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_case_subjects: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_remainder_cases: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -178,6 +179,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_case_subjects(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_case_subjects.call("LeavesFake.valid_case_subjects", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_case_subjects(names)))
+    }
+
+    fn valid_remainder_cases(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_remainder_cases.call("LeavesFake.valid_remainder_cases", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_remainder_cases(names)))
     }
 }
 

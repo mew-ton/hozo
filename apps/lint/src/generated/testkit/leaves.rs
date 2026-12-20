@@ -212,34 +212,6 @@ pub struct ValidCaseTypesCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
 
-/// ValidRestCaseCases は、op hozo.lint.validRestCase の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidRestCaseCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidRestCaseCase;
-}
-
-/// ValidRestCaseCase は、op hozo.lint.validRestCase の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidRestCaseCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Classify,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
-/// ValidNoneCaseCases は、op hozo.lint.validNoneCase の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidNoneCaseCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidNoneCaseCase;
-}
-
-/// ValidNoneCaseCase は、op hozo.lint.validNoneCase の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidNoneCaseCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Classify,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
 /// ValidBareCasesCases は、op hozo.lint.validBareCases の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ValidBareCasesCases {
     /// ok は、正常に終わるケース。
@@ -1381,8 +1353,6 @@ pub trait LeafCases {
     fn valid_case_names(&self) -> &dyn ValidCaseNamesCases;
     fn valid_case_count(&self) -> &dyn ValidCaseCountCases;
     fn valid_case_types(&self) -> &dyn ValidCaseTypesCases;
-    fn valid_rest_case(&self) -> &dyn ValidRestCaseCases;
-    fn valid_none_case(&self) -> &dyn ValidNoneCaseCases;
     fn valid_bare_cases(&self) -> &dyn ValidBareCasesCases;
     fn valid_exception_cases(&self) -> &dyn ValidExceptionCasesCases;
     fn valid_literal_cases(&self) -> &dyn ValidLiteralCasesCases;
@@ -1612,26 +1582,6 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.lint.validCaseTypes/OK", || {
         let k = c.valid_case_types().ok();
         let got = leaves.valid_case_types(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("hozo.lint.validRestCase/OK", || {
-        let k = c.valid_rest_case().ok();
-        let got = leaves.valid_rest_case(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("hozo.lint.validNoneCase/OK", || {
-        let k = c.valid_none_case().ok();
-        let got = leaves.valid_none_case(&k.program, &k.unit);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

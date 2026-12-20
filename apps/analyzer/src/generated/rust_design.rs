@@ -714,6 +714,41 @@ pub trait Requirements {
     /// - 見る classify と、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。`Requirement.ANALYZER_REQ45` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validCaseSubjects、hozo.analyzer.classifyDiagnostics、hozo.analyzer.parse
     fn analyzer_req46(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req47 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ47: classify のケースの `X as else`（残りのケース）は、その classify が、次の表のどれかに当たれば、診断にする: 重さは error、コードは
+    /// `CLS_REQ7`、位置は、`else`。二つ以上の行に当たっても、診断は一つ。
+    ///
+    /// | 残りのケースを書けない classify |
+    /// |---|
+    /// | `subject` が `StatesSubject` で、対象の型の式が、二つ以上 |
+    /// | ほかのケースが、一つもない |
+    /// | `as none` を書いたケースがある |
+    /// | ほかのケースに、`as` を一つも持たないものがある |
+    /// | ほかのケースの `as T` に、`by` が `predicate` のものがある |
+    /// | ほかのケースの二つが、`type` の等しい `as T` を持つ。`subject` が `StatesSubject` でなく、その `as T` の `by` が、どちらも `presence` なら、当たらない |
+    /// | `S` が、アームを持つ union を指す `RefType` で、どのアームの型も、ほかのケースの、`by` が `variant` の `as T` の `type` のどれかと等しい |
+    /// | `S` が、`boolean` の `CoreType` で、ほかのケースが、`true` の `as T` と、`false` の `as T` を、どちらも持つ |
+    ///
+    /// - ほかのケースは、`as else` も、`as none` も書かないケース。
+    /// - `S`、`by`、`type` は、`Requirement.ANALYZER_REQ43` の、絞り込みの表と、`by` の表のもの。型が等しいかも、同じ決まり。
+    /// - 次の classify は、見ない。
+    ///   - 対象が、`never` か `any exception`。
+    ///   - `S` か、どれかの `as T` の `type` が、代わり（`language.IRSpec.Missing`）を含む。
+    ///   - `type` が `LiteralType` で、`by` が `predicate` の `as T` を持つ。
+    /// - 見る classify と、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。一つの classify の中は、
+    ///   `Requirement.ANALYZER_REQ48` の診断と合わせて、書いた順。`Requirement.ANALYZER_REQ46` の診断の後ろ。
+    /// 指している設計: hozo.analyzer.validRemainderCases、hozo.analyzer.classifyDiagnostics、hozo.analyzer.parse
+    fn analyzer_req47(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req48 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ48: classify のケースの `X as none` は、その classify が、次のすべてを満たさなければ、診断にする: 重さは error、コードは `CLS_REQ8`、
+    /// 位置は、`none`。
+    ///
+    /// - `subject` が、`TypeSubject` か `OpSubject`。
+    /// - `S` が、`OptionalType`。
+    /// - ほかのケースが、一つ以上ある。
+    /// - ほかのケースは、どれも、`as T` を持ち、その `by` が、すべて `presence`。
+    ///
+    /// ほかのケース、`S`、`by`、見ない classify、見る classify、診断の並びは、`Requirement.ANALYZER_REQ47` と同じ決まり。
+    /// 指している設計: hozo.analyzer.validRemainderCases、hozo.analyzer.classifyDiagnostics、hozo.analyzer.parse
+    fn analyzer_req48(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -918,6 +953,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ46", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req46(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ47", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req47(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ48", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req48(&mut t);
         t.finish();
     });
     s.finish();
