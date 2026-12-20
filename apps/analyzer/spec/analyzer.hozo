@@ -1012,7 +1012,7 @@ namespace hozo.analyzer {
      * | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`implicit`、`effect` のうち、最初に書いた字句から、終わりの `;` まで。説明のコメントは、入らない |
      * | `implicit` | `implicit` を書いたか |
      * | `params` | 引数を、書いた順に（`Requirement.ANALYZER_REQ41` の引数の表） |
-     * | `throws` | `throws` に書いた名前ごとに、書いた順に、`Requirement.ANALYZER_REQ43` のケースの表の `exceptions` と同じ決まりで並べた、例外の `name`。`throws` を書かなければ、空。デコレータが運ぶ例外は、入らない（デコレータの適用の IR は、未決: #734） |
+     * | `throws` | `throws` に書いた名前ごとに、書いた順に、`Requirement.ANALYZER_REQ43` のケースの表の `exceptions` と同じ決まりで並べた、例外の `name`。`throws` を書かなければ、空。デコレータが運ぶ例外は、入らない（デコレータが運ぶものの IR は、未決: #734） |
      * | `target` | 宛先の表。`implicit` を書いた効果は、持たない |
      * | `writes` | 宛先の表。`implicit` を書いた効果は、持たない |
      * | `row` | 持たない（行の遷移の IR は、未決: #736） |
