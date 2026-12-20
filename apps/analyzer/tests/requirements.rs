@@ -11592,6 +11592,17 @@ impl Requirements for Analyzer {
                 );
             },
         );
+        t.case(
+            "デコレータを付けた宣言の `span` は、最初のデコレータから。`decorators` は、空",
+            || {
+                let ambient = "@tag()\nambient label: string;";
+                let content = format!("decorator fn tag();\n/** 説明 */\n{ambient}\n");
+                let got = ir(&content);
+                let found = ambients(&got, "");
+                assert_eq!(found[0].span, span_of(PATH, &content, ambient));
+                assert!(found[0].decorators.is_empty());
+            },
+        );
         t.case("宣言のない名前の型は、代わり", || {
             let got = ir("ambient label: Nope[];\n");
             assert_eq!(
