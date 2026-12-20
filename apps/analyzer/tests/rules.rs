@@ -93,7 +93,7 @@ passing! {
 
 /// 通すエラーコードの注釈のうち、まだ返らないもの: 例（`<エラーコード>/<例の名前>`）、行、エラーコード。
 const PENDING: &[(&str, i64, &str)] = &[
-    // 宣言の先を辿る名前、`on` の、classify にないケース、呼び出しの名前（#734）
+    // 宣言の木に書いた、宣言の先を辿る名前と、`on` の、classify にないケース（#734）
     ("RES_REQ3/ng_1.hozo", 12, "RES_REQ3"),
     ("RES_REQ3/ng_1.hozo", 14, "RES_REQ3"),
     ("RES_REQ4/ng_1.hozo", 14, "RES_REQ3"),

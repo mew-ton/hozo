@@ -1836,43 +1836,49 @@ fn body_cases(t: &mut Suite, cases: &[(&str, &str, &str)]) {
     }
 }
 
-/// 一行の `source` の中の、`nth` 番目（0 から）の `needle` を指す、SYN_REQ3 の診断。
-fn at_nth(source: &str, needle: &str, nth: usize) -> Want {
+/// 一行の `source` の中の、`nth` 番目（0 から）の `needle` を指す、コード `code` の診断。
+fn at_nth(code: &'static str, source: &str, needle: &str, nth: usize) -> Want {
     let (offset, _) = source
         .match_indices(needle)
         .nth(nth)
         .unwrap_or_else(|| panic!("{source:?} has no {needle:?} #{nth}"));
     let col = source[..offset].chars().count() + 1;
     spans(
-        SYN,
+        code,
         1,
         i64::try_from(col).unwrap(),
         i64::try_from(needle.chars().count()).unwrap(),
     )
 }
 
-/// 診断のケース一つ: ケースの名前、op `f` の本体の中身、期待する診断が指す字句と、それが、ソースの中で何番目か（0 から）。
-type FaultCase<'a> = (&'a str, &'a str, &'a [(&'a str, usize)]);
+/// 診断のケース一つ: ケースの名前、op `f` の本体の中身、SYN_REQ3 の診断が指す字句、RES_REQ1 の診断が指す名前。字句と
+/// 名前は、それが、ソースの中で何番目か（0 から）を添える。
+type FaultCase<'a> = (
+    &'a str,
+    &'a str,
+    &'a [(&'a str, usize)],
+    &'a [(&'a str, usize)],
+);
 
-/// `cases` を、ケースにして走らせる。SYN_REQ3 の診断は、`wants` のとおりで、書いた順。本体の中身は、宣言のない名前を
-/// 書くので、ほかの診断は、どれも RES_REQ1。
+/// `cases` を、ケースにして走らせる。期待する診断は、二つの並びを合わせて、位置、コードの順。
 fn fault_cases(t: &mut Suite, cases: &[FaultCase]) {
-    for (name, inner, wants) in cases {
+    for (name, inner, faults, missing) in cases {
         t.case(name, || {
             let source = op_source(inner);
-            let wants: Vec<Want> = wants
+            let mut wants: Vec<Want> = faults
                 .iter()
-                .map(|(needle, nth)| at_nth(&source, needle, *nth))
+                .map(|(needle, nth)| at_nth(SYN, &source, needle, *nth))
+                .chain(
+                    missing
+                        .iter()
+                        .map(|(needle, nth)| at_nth(MISSING, &source, needle, *nth)),
+                )
                 .collect();
-            let (faults, rest): (Vec<Diagnostic>, Vec<Diagnostic>) =
-                parse_files(&[(PATH, &source)])
-                    .into_iter()
-                    .partition(|found| found.code == "SYN_REQ3");
-            assert_matches(&source, faults, &wants);
-            assert!(
-                rest.iter().all(|found| found.code == "RES_REQ1"),
-                "{rest:#?}"
-            );
+            wants.sort_by_key(|want| match want.at {
+                At::Span(_, col, _) => (col, want.code),
+                _ => unreachable!("at_nth は、At::Span を返す"),
+            });
+            assert_diagnostics(&source, &wants);
         });
     }
 }
@@ -5132,32 +5138,32 @@ impl Requirements for Analyzer {
                 (
                     "並びの誤りの診断は、ブロック一つにつき、一つ: 最初の、並びを外した要素の、最初の字句",
                     "throw A; g(); throw B;",
-                    &[("throw", 0)],
+                    &[("throw", 0)], &[("g", 0)],
                 ),
                 (
                     "要素の数が足りない match の診断は、ブロックを閉じる「}」",
                     "match (m by K) { }",
-                    &[("}", 0)],
+                    &[("}", 0)], &[],
                 ),
                 (
                     "要素の数が足りない disjoint の診断は、ブロックを閉じる「}」",
                     "disjoint { g(); }",
-                    &[("}", 0)],
+                    &[("}", 0)], &[],
                 ),
                 (
                     "要素の数が足りない CatchArms の診断は、ブロックを閉じる「}」",
                     "try { g(); } catch (e by K) { }",
-                    &[("}", 1)],
+                    &[("}", 1)], &[],
                 ),
                 (
                     "頭に誤りのある文の中のブロックの誤りは、診断になる",
                     "for (val of xs) { val = g(); }",
-                    &[("of", 0), ("=", 0)],
+                    &[("of", 0), ("=", 0)], &[],
                 ),
                 (
                     "頭に誤りのあるアームを数えるので、アームの数の診断は、出ない",
                     "match (m by K) { A | B => g(); }",
-                    &[("|", 0)],
+                    &[("|", 0)], &[("K", 0), ("m", 1)],
                 ),
             ],
         );
@@ -5211,107 +5217,107 @@ impl Requirements for Analyzer {
                 (
                     "catch のない try の診断は、try のブロックを閉じる「}」の、すぐ後ろの字句: 次の要素の、最初の字句",
                     "try { g(); } k();",
-                    &[("k", 0)],
+                    &[("k", 0)], &[("k", 0)],
                 ),
                 (
                     "catch のない try の診断: 次の要素がなければ、囲むブロックを閉じる「}」",
                     "try { g(); }",
-                    &[("}", 1)],
+                    &[("}", 1)], &[],
                 ),
                 (
                     "catch のない try の診断: 入れ子のブロックでは、そのブロックを閉じる「}」",
                     "for (val x of xs) { try { g(x); } }",
-                    &[("}", 1)],
+                    &[("}", 1)], &[("xs", 0)],
                 ),
                 (
                     "修飾を持つ文の、頭の誤りの位置は、修飾の最初の字句: デコレータの適用",
                     "@m g(); k();",
-                    &[("@", 0)],
+                    &[("@", 0)], &[("k", 0)],
                 ),
                 (
                     "修飾を持つ文の、頭の誤りの位置は、修飾の最初の字句: 説明のコメント",
                     "k(); /** d */ g();",
-                    &[("/** d */", 0)],
+                    &[("/** d */", 0)], &[("k", 0)],
                 ),
                 (
                     "修飾を持つ try の文の、頭の誤りの位置は、修飾の最初の字句",
                     "/** d */ try { g(); } catch (e) { h(); }",
-                    &[("/** d */", 0)],
+                    &[("/** d */", 0)], &[],
                 ),
                 (
                     "修飾を持つアームの、頭の誤りの位置は、修飾の最初の字句",
                     "match (m by K) { /** d */ A => g(); B => h(); }",
-                    &[("/** d */", 0)],
+                    &[("/** d */", 0)], &[("K", 0), ("m", 1), ("h", 1)],
                 ),
                 (
                     "誤りのある要素の中のブロック: 頭が catch で、by があれば、アームの並び",
                     "try { g(); } catch (e by K extra) { A => h(); else => k(); }",
-                    &[("extra", 0)],
+                    &[("extra", 0)], &[],
                 ),
                 (
                     "誤りのある要素の中のブロック: by のある catch の、アームの並びの誤り",
                     "try { g(); } catch (e by K extra) { A => h(); else => k(); B => g(); }",
-                    &[("extra", 0), ("B", 0)],
+                    &[("extra", 0), ("B", 0)], &[],
                 ),
                 (
                     "誤りのある要素の中のブロック: 頭が catch なら、最後に throw の文を書ける",
                     "try { g(); } catch (e extra) { h(); throw e; }",
-                    &[("extra", 0)],
+                    &[("extra", 0)], &[],
                 ),
                 (
                     "誤りのある要素の中のブロック: 頭が catch でも、最後でない throw の文は、並びの誤り",
                     "try { g(); } catch (e extra) { throw e; h(); }",
-                    &[("extra", 0), ("throw", 0)],
+                    &[("extra", 0), ("throw", 0)], &[],
                 ),
                 (
                     "誤りのある要素の中のブロック: 先端に match があれば、アームの並び",
                     "val = match (m by K) { A => g(); B => h(); }",
-                    &[("=", 0)],
+                    &[("=", 0)], &[],
                 ),
                 (
                     "誤りのある要素の中のブロック: 先端に match があれば、アームの数も、数える",
                     "val = match (m by K) { }",
-                    &[("=", 0), ("}", 0)],
+                    &[("=", 0), ("}", 0)], &[],
                 ),
                 (
                     "誤りのある要素の中のブロック: 引数に書いた match の波括弧も、アームの並び",
                     "g(match (m by K) { A => 1; B => 2; }); k();",
-                    &[("match", 0)],
+                    &[("match", 0)], &[("k", 0)],
                 ),
                 (
                     "誤りのある要素の中のブロック: アームの本体に書いた match の波括弧も、アームの並び",
                     "match (m by K) { A => match (n by L) { B => g(); else => h(); }; C => h(); }",
-                    &[("match", 1)],
+                    &[("match", 1)], &[("K", 0), ("m", 1), ("h", 3)],
                 ),
                 (
                     "誤りのある要素の中のブロック: 頭が disjoint で、次が「{」なら、disjoint のアームの並び",
                     "@m disjoint { g(); return x; }",
-                    &[("@", 0), ("return", 0)],
+                    &[("@", 0), ("return", 0)], &[],
                 ),
                 (
                     "誤りのある要素の中のブロック: disjoint のアームの数も、数える",
                     "@m disjoint { g(); }",
-                    &[("@", 0), ("}", 0)],
+                    &[("@", 0), ("}", 0)], &[],
                 ),
                 (
                     "誤りのある要素の中のブロック: 先端に「=>」があれば、最後に throw の文を書ける",
                     "match (m by K) { A | B => { g(); throw E; }; C => h(); }",
-                    &[("|", 0)],
+                    &[("|", 0)], &[("K", 0), ("m", 1), ("h", 2)],
                 ),
                 (
                     "誤りのある要素の中のブロック: 先端に「=>」があっても、最後でない throw の文は、並びの誤り",
                     "match (m by K) { A | B => { throw E; g(); }; C => h(); }",
-                    &[("|", 0), ("throw", 0)],
+                    &[("|", 0), ("throw", 0)], &[("K", 0), ("m", 1), ("h", 2)],
                 ),
                 (
                     "誤りのある要素の中のブロック: ほかは、文の並び（for）",
                     "for (val of xs) { g(); throw E; }",
-                    &[("of", 0), ("throw", 0)],
+                    &[("of", 0), ("throw", 0)], &[],
                 ),
                 (
                     "誤りのある要素の中のブロック: ほかは、文の並び（try）",
                     "try now { g(); throw E; } catch (e) { h(); }",
-                    &[("now", 0), ("throw", 0)],
+                    &[("now", 0), ("throw", 0)], &[],
                 ),
             ],
         );
@@ -5461,41 +5467,49 @@ impl Requirements for Analyzer {
                     "throw の文だけの Block の診断は、その throw",
                     "throw E;",
                     &[("throw", 0)],
+                    &[],
                 ),
                 (
                     "すぐ前が try でない catch の診断は、その catch",
                     "g(); catch (e) { h(); }",
                     &[("catch", 0)],
+                    &[("g", 0)],
                 ),
                 (
                     "try のブロックの throw の文の診断",
                     "try { throw E; } catch (e) { g(); }",
                     &[("throw", 0)],
+                    &[("g", 0)],
                 ),
                 (
                     "disjoint の、ブロックのアームの throw の文の診断",
                     "disjoint { { throw E; } g(); }",
                     &[("throw", 0)],
+                    &[("g", 0)],
                 ),
                 (
                     "ArmBlock の、最後でない throw の文の診断",
                     "match (m by K) { A => { throw E; g(); }; }",
                     &[("throw", 0)],
+                    &[("K", 0), ("m", 1), ("g", 0)],
                 ),
                 (
                     "二つ目の else のアームの診断は、その else",
                     "match (m by K) { A => g(); else => h(); else => k(); }",
                     &[("else", 1)],
+                    &[("K", 0), ("m", 1), ("g", 0), ("h", 1)],
                 ),
                 (
                     "アームのない disjoint の診断は、ブロックを閉じる「}」",
                     "disjoint { }",
                     &[("}", 0)],
+                    &[],
                 ),
                 (
                     "外のブロックと、中のブロックの、頭に誤りのある文の診断は、それぞれ",
                     "val = g(); for (val i of xs) { val = h(); k(i); }",
                     &[("=", 0), ("=", 1)],
+                    &[("xs", 0), ("k", 0)],
                 ),
             ],
         );
@@ -5645,21 +5659,25 @@ impl Requirements for Analyzer {
                     "「,」で名前を並べた後ろの「=」の診断は、その「=」",
                     "val a, b = g();",
                     &[("=", 0)],
+                    &[],
                 ),
                 (
                     "Arm.Single に書けない文の診断は、その頭の語: val、return、throw",
                     "disjoint { g(); val x = h(); return x; throw E; }",
                     &[("val", 0), ("return", 0), ("throw", 0)],
+                    &[("g", 0)],
                 ),
                 (
                     "Arm.Single に書けない文の診断は、その頭の語: try、catch",
                     "disjoint { g(); h(); try { k(); } catch (e) { k(); } }",
                     &[("try", 0), ("catch", 0)],
+                    &[("g", 0), ("h", 0)],
                 ),
                 (
                     "「;」を省いた文の診断は、次の文の、最初の字句",
                     "g() k();",
                     &[("k", 0)],
+                    &[],
                 ),
             ],
         );
@@ -5820,52 +5838,67 @@ impl Requirements for Analyzer {
                     "なくした書き方 const 名前 = 式 の診断は、const",
                     "const x = g(); k();",
                     &[("const", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "レコードリテラルの中の「;」の診断は、その「;」一つ",
                     "val x = { a; b }; k();",
                     &[(";", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "丸括弧で終わる文の後ろの、次の文の頭",
                     "g({ a }) k();",
                     &[("k", 0)],
+                    &[],
                 ),
                 (
                     "名前で終わる文の後ろの、次の文の頭",
                     "val x = y k();",
                     &[("k", 0)],
+                    &[],
                 ),
                 (
                     "角括弧で終わる文の後ろの、次の文の頭",
                     "val x = [a] k();",
                     &[("k", 0)],
+                    &[],
                 ),
                 (
                     "アームの終わりの「;」がない所の診断は、次のアームの頭",
                     "match (m by K) { A => g() B => h(); }",
                     &[("B", 0)],
+                    &[("K", 0), ("m", 1)],
                 ),
-                ("修飾した名前の後ろの「=」", "a.b = g(); k();", &[("=", 0)]),
+                (
+                    "修飾した名前の後ろの「=」",
+                    "a.b = g(); k();",
+                    &[("=", 0)],
+                    &[("k", 0)],
+                ),
                 (
                     "修飾した名前の後ろの collect",
                     "a.b collect g(); k();",
                     &[("collect", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "val の後ろの、修飾した名前",
                     "val a.b = g(); k();",
                     &[("a.b", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "catch の丸括弧の中の、修飾した名前",
                     "try { g(); } catch (a.b) { h(); } k();",
                     &[("a.b", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "for の丸括弧の中の、val でない字句",
                     "for (x of xs) { g(); } k();",
                     &[("x", 0)],
+                    &[("k", 0)],
                 ),
             ],
         );
@@ -6062,31 +6095,37 @@ impl Requirements for Analyzer {
                     "throw の後ろの、空の丸括弧の診断は、その「)」",
                     "match (m by K) { A => throw X(); B => g(); }",
                     &[(")", 2)],
+                    &[("K", 0), ("m", 1), ("g", 0)],
                 ),
                 (
                     "Call の名前の、予約語の要素の診断は、その名前の字句",
                     "a.op(x); k();",
                     &[("a.op", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "Throw の名前の、予約語の要素の診断は、その名前の字句",
                     "match (m by K) { A => throw a.op; B => g(); }",
                     &[("a.op", 0)],
+                    &[("K", 0), ("m", 1), ("g", 0)],
                 ),
                 (
                     "Call の引数の呼び出しの診断は、名前の後ろの「(」",
                     "g(h(x)); k();",
                     &[("(", 2)],
+                    &[("k", 0)],
                 ),
                 (
                     "値を省いた RecordField の、予約語の名前の診断は、その名前",
                     "g({ op }); k();",
                     &[("op", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "間を空けた二つの「?」の診断は、一つ目の「?」",
                     "val x = a ? ? b; k();",
                     &[("?", 0)],
+                    &[("k", 0)],
                 ),
             ],
         );
@@ -6200,31 +6239,37 @@ impl Requirements for Analyzer {
                     "match の by の後ろの、リテラル",
                     "match (m by 1) { A => g(); } k();",
                     &[("1", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "match の by の後ろの、予約語",
                     "match (m by else) { A => g(); } k();",
                     &[("else", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "catch の by の後ろの、リテラル",
                     "try { g(); } catch (e by 1) { A => h(); } k();",
                     &[("1", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "catch の by の後ろの、予約語",
                     "try { g(); } catch (e by else) { A => h(); } k();",
                     &[("else", 0)],
+                    &[("k", 0)],
                 ),
                 (
                     "アームのケースの位置の、修飾した名前",
                     "match (m by K) { a.b => g(); C => h(); }",
                     &[("a.b", 0)],
+                    &[("K", 0), ("m", 1), ("h", 1)],
                 ),
                 (
                     "Call の引数の、最後の「,」の後ろの「)」",
                     "g(a,); k();",
                     &[(")", 1)],
+                    &[("k", 0)],
                 ),
             ],
         );
@@ -17360,6 +17405,46 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     marked("namespace a {\n  fn note(label: unknown): void;\n  decorator fn wrap(next: fn) {\n    note(next);\n    note(next.label);\n    next.run();\n    note(nope);\n    gone();\n    next();\n  }\n}\n"),
                     marks(&[("RES_REQ1", "nope"), ("RES_REQ1", "gone")])
+                );
+            },
+        );
+        t.case(
+            "語彙のファイルの本体の名前も、診断にする",
+            || {
+                assert_with(
+                    &[],
+                    &[(
+                        HTTP,
+                        "namespace http {\n  fn run(): void {\n    gone();\n  }\n}\n",
+                    )],
+                    &[in_file(spans(MISSING, 3, 5, 4), HTTP)],
+                );
+            },
+        );
+        t.case(
+            "`by` の後ろの `list` と `nullable` は、宣言がなくても、診断にしない",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  model M { id: string; }\n  fn run(ms: M[], o: M?): void {\n    match (ms by list) {\n      Empty => none;\n      else => none;\n    };\n    match (o by nullable) {\n      Some => none;\n      else => none;\n    };\n  }\n}\n"),
+                    marks(&[])
+                );
+            },
+        );
+        t.case(
+            "`throw` の名前と、`by` の後ろの名前も、名前空間の名前でも、宣言の名前でもある所を通れば、診断にしない",
+            || {
+                assert_eq!(
+                    marked("namespace b {\n  export model pub { id: string; }\n}\nnamespace b.pub {\n  export exception Lost;\n  export classify K of string { A; B; }\n}\nnamespace a {\n  fn run(s: string): void {\n    match (s by b.pub.K) {\n      A => throw b.pub.Lost;\n      else => none;\n    };\n  }\n}\n"),
+                    marks(&[])
+                );
+            },
+        );
+        t.case(
+            "修飾した名前の、最初の要素は、名前空間の名前として読む: 同じ名前の model の先を辿る RES_REQ3 に、ならない",
+            || {
+                assert_eq!(
+                    marked("namespace c {\n  export fn go(): string;\n}\nnamespace a {\n  model c { id: string; }\n  fn take(x: unknown): void;\n  fn run(): void {\n    c.go();\n    take(c.go);\n  }\n}\n"),
+                    marks(&[("RES_REQ4", "c.go")])
                 );
             },
         );
