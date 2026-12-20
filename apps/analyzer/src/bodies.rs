@@ -155,6 +155,8 @@ enum Position {
     Entry,
     /// `??` の右。
     Fallback,
+    /// 値の `match` の、アームの本体。
+    Body,
 }
 
 /// 型の関係 `subset` の答え。
@@ -218,6 +220,10 @@ enum Part {
     /// リテラル: その核の型。
     Plain(Type),
     Record,
+    /// 型の決まらない並び。
+    Loose,
+    /// 値のない本体。
+    Void,
     /// `none`: そろえた型を、省略できる型にする。
     Absent,
     /// 数えない。
@@ -639,6 +645,26 @@ impl Body<'_> {
         }
     }
 
+    /// 値の `match` の、アームの本体の値の、数え方。
+    fn body_part(&self, atom: &Atom, type_: Option<Type>) -> Part {
+        if self.unsettled(atom) {
+            Part::Loose
+        } else {
+            Self::part(atom, type_)
+        }
+    }
+
+    /// 値を持たない呼び出しか: `returns` を持たない op と、効果。
+    fn valueless(&self, call: &Call) -> bool {
+        match &call.callee {
+            Callee::Op(callee) => {
+                matches!(self.firsts.get(&callee.op), Some(Decl::Op(op)) if op.returns.is_none())
+            }
+            Callee::Effect(_) => true,
+            Callee::Read(_) | Callee::Proceed(_) => false,
+        }
+    }
+
     /// 型の決まらない並びか。
     fn unsettled(&self, atom: &Atom) -> bool {
         let Atom::List(list) = atom else {
@@ -669,6 +695,7 @@ impl Body<'_> {
             match value {
                 Atom::Record(_) => records = true,
                 Atom::None(_) => {}
+                value if self.unsettled(value) => records = true,
                 _ => return false,
             }
         }
@@ -727,14 +754,21 @@ impl Body<'_> {
     }
 
     /// 受ける側の型 `to` を持つ、入れる位置の式の、型の誤り。
-    fn tight(&self, written: &tree::Expr, placed: &Expr, type_: Option<Type>, to: &Type) {
+    fn tight(
+        &self,
+        written: &tree::Expr,
+        placed: &Expr,
+        type_: Option<Type>,
+        to: &Type,
+        position: Position,
+    ) {
         match (written, placed) {
             (tree::Expr::Atom(written), Expr::Atom(placed)) => {
-                self.check(written, &placed.atom, Some(to), Position::Entry);
+                self.check(written, &placed.atom, Some(to), position);
             }
             (tree::Expr::Call(_), _) => {
                 let at = || expr_token(written);
-                self.judged(&Put::Call(type_), to, Position::Entry, &at);
+                self.judged(&Put::Call(type_), to, position, &at);
             }
             _ => {}
         }
@@ -832,7 +866,7 @@ impl Body<'_> {
                 let message = "`return` の式が、返す型に当てはまらない";
                 self.mistake(Rule::TypeReq3, at(), message);
             }
-            Position::Arg if scalar && plain => {
+            Position::Arg | Position::Body if scalar && plain => {
                 let message = "scalar の位置に、scalar でない型の値を書いている";
                 self.mistake(Rule::TypeReq1, at(), message);
             }
@@ -843,6 +877,10 @@ impl Body<'_> {
             Position::Fallback => {
                 let message = "`??` の右が、左の型に当てはまらない";
                 self.mistake(Rule::TypeReq22, at(), message);
+            }
+            Position::Body => {
+                let message = "アームの本体が、そろえた型に当てはまらない";
+                self.mistake(Rule::TypeReq8, at(), message);
             }
             Position::Arg => {
                 let message = "値が、受ける側の型に当てはまらない";
@@ -977,7 +1015,9 @@ impl Body<'_> {
             match part {
                 Part::Typed(type_) | Part::Plain(type_) => types.push(type_),
                 Part::Absent => absent = true,
-                Part::Record | Part::Untyped | Part::Skipped => return None,
+                Part::Record | Part::Loose | Part::Void | Part::Untyped | Part::Skipped => {
+                    return None
+                }
             }
         }
         let found = self.widest(&types)?;
@@ -988,6 +1028,31 @@ impl Body<'_> {
         })
     }
 
+    /// 値の `match` の、アームの本体の型が、そろわないか。`placed` は、その `match` の位置が、受ける側の型を持つか。
+    fn uneven(&self, parts: &[Part], placed: bool) -> bool {
+        let (mut void, mut valued) = (false, false);
+        let (mut typed, mut plain) = (Vec::new(), Vec::new());
+        for part in parts {
+            match part {
+                Part::Untyped => return false,
+                Part::Skipped => continue,
+                Part::Void => void = true,
+                Part::Typed(type_) => typed.push(type_.clone()),
+                Part::Plain(type_) => plain.push(type_),
+                Part::Record | Part::Loose | Part::Absent => {}
+            }
+            valued |= !matches!(part, Part::Void);
+        }
+        if void || placed {
+            return void && valued;
+        }
+        match (typed.is_empty(), plain.first()) {
+            (false, _) => self.widest(&typed).is_none(),
+            (true, Some(first)) => plain.iter().any(|each| !same(each, first)),
+            (true, None) => false,
+        }
+    }
+
     /// 値の `match` の、アームの本体から決めた型。
     fn settled(&self, parts: Vec<Part>) -> Option<Type> {
         let (mut absent, mut records) = (false, false);
@@ -996,10 +1061,10 @@ impl Body<'_> {
             match part {
                 Part::Typed(type_) => typed.push(type_),
                 Part::Plain(type_) => plain.push(type_),
-                Part::Record => records = true,
+                Part::Record | Part::Loose => records = true,
                 Part::Absent => absent = true,
                 Part::Skipped => {}
-                Part::Untyped => return None,
+                Part::Void | Part::Untyped => return None,
             }
         }
         let found = match (typed.is_empty(), plain.first()) {
@@ -1674,6 +1739,15 @@ impl Body<'_> {
         let before = self.locals.clone();
         let judged = self.mistakes.borrow().len();
         let (mut arms, bodies) = self.arms(&classify, &over, &written.body, valued, to);
+        if valued && self.uneven(&bodies, to.is_some()) {
+            let at = Token {
+                text: "match".to_string(),
+                range: written.range.clone(),
+            };
+            let message = "アームの本体の型が、そろわない";
+            let found = error(Rule::TypeReq8, self.file, at, message.to_string());
+            self.mistakes.borrow_mut().insert(judged, found);
+        }
         let type_ = if valued { self.settled(bodies) } else { None };
         // 受ける側の型がなければ、式の型が、アームの本体の、受ける側の型: 式の型が決まってから、写し直す。
         if let (None, Some(type_)) = (to, &type_) {
@@ -1700,19 +1774,34 @@ impl Body<'_> {
     ) -> (ArmBody, Option<ArmRef>, Part) {
         match body {
             tree::ArmBody::Call(call) => {
+                let written = call;
                 let (call, arm) = self.called(call, to);
+                let type_ = self.call_type(&call.call);
                 let part = if self.never_call(&call.call) {
                     Part::Skipped
+                } else if type_.is_none() && self.valueless(&call.call) {
+                    Part::Void
                 } else {
-                    Self::typed(self.call_type(&call.call))
+                    if let (true, Some(to)) = (valued, to) {
+                        let at = || Token {
+                            text: written.name.text.clone(),
+                            range: written.range.clone(),
+                        };
+                        self.judged(&Put::Call(type_.clone()), to, Position::Body, &at);
+                    }
+                    Self::typed(type_)
                 };
                 (ArmBody::Call(call), arm, part)
             }
             tree::ArmBody::Atom(atom) => match atom.terms.as_slice() {
                 [tree::Primary::None(_)] => (ArmBody::None(NoneBody {}), None, Part::Absent),
                 _ => {
+                    let written = atom;
                     let (atom, arm) = self.put(atom, to);
-                    let part = Self::part(&atom, self.atom_type(&atom));
+                    if valued {
+                        self.check(written, &atom, to, Position::Body);
+                    }
+                    let part = self.body_part(&atom, self.atom_type(&atom));
                     (ArmBody::Atom(AtomExpr { atom }), arm, part)
                 }
             },
@@ -1721,11 +1810,14 @@ impl Body<'_> {
                 let (statements, value) = self.block(block, valued, to);
                 let (value, arm, part) = match value {
                     Some((Expr::Atom(value), arm, type_)) => {
-                        let part = Self::part(&value.atom, type_);
+                        let part = self.body_part(&value.atom, type_);
                         (Some(Expr::Atom(value)), arm, part)
                     }
+                    Some((Expr::Call(value), arm, None)) if self.valueless(&value.call) => {
+                        (Some(Expr::Call(value)), arm, Part::Void)
+                    }
                     Some((value, arm, type_)) => (Some(value), arm, Self::typed(type_)),
-                    None => (None, None, Part::Untyped),
+                    None => (None, None, Part::Void),
                 };
                 let never = match &value {
                     Some(value) => self.never_expr(value),
@@ -1788,7 +1880,13 @@ impl Body<'_> {
         for (at, statement) in written.iter().enumerate() {
             self.statement(statement, &block.statements[at + 1..], &mut found);
         }
-        let value = returned.map(|expr| self.expr(expr, to));
+        let value = returned.map(|expr| {
+            let (placed, arm, type_) = self.expr(expr, to);
+            if let Some(to) = to {
+                self.tight(expr, &placed, type_.clone(), to, Position::Body);
+            }
+            (placed, arm, type_)
+        });
         if let Some(throw) = &block.closing {
             let span = self.span(&throw.range);
             let throw = self.throw(throw);
@@ -1831,7 +1929,7 @@ impl Body<'_> {
                         let (expr, arm, type_) = self.expr(value, to);
                         let first = match to {
                             Some(to) => {
-                                self.tight(value, &expr, type_.clone(), to);
+                                self.tight(value, &expr, type_.clone(), to, Position::Entry);
                                 None
                             }
                             None => self.loose(value, &expr, type_.clone(), false),
@@ -1875,7 +1973,9 @@ impl Body<'_> {
                         let compared = self.loose(&assign.value, &expr, type_.clone(), false);
                         self.compare(at, &assign.value, compared);
                     }
-                    (None, Some(to)) => self.tight(&assign.value, &expr, type_.clone(), to),
+                    (None, Some(to)) => {
+                        self.tight(&assign.value, &expr, type_.clone(), to, Position::Entry);
+                    }
                     (None, None) => {}
                 }
                 self.enter(&assign.name.text, self.entered(&expr, type_));
@@ -1899,7 +1999,9 @@ impl Body<'_> {
                         let compared = self.loose(&collect.value, &expr, type_.clone(), true);
                         self.compare(at, &collect.value, compared);
                     }
-                    (None, Some(to), _) => self.tight(&collect.value, &expr, type_.clone(), to),
+                    (None, Some(to), _) => {
+                        self.tight(&collect.value, &expr, type_.clone(), to, Position::Entry);
+                    }
                     (None, None, Some(target)) if !missing(target) => {
                         let message = "集める先が、並びでない";
                         self.mistake(Rule::TypeReq16, expr_token(&collect.value), message);
