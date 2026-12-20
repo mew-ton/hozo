@@ -208,12 +208,24 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// classify_diagnostics は classify の誤りの診断: 対象（配線 `subjectDiagnostics`）、ケース（配線 `caseDiagnostics`）の順
+    /// narrowing_diagnostics は絞り込んだ型の誤りの診断
+    pub(crate) fn narrowing_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let narrowed: Vec<ParseError> = self.valid_narrowed_types(&names)?;
+        let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for error in narrowed.iter() {
+            diagnostics.push(self.diagnostic(&error)?);
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
+    }
+
+    /// classify_diagnostics は classify の誤りの診断: 対象（配線 `subjectDiagnostics`）、ケース（配線 `caseDiagnostics`）、絞り込んだ型（配線
+    /// `narrowingDiagnostics`）の順
     pub(crate) fn classify_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let subjects: Vec<hozo_common::generated::Diagnostic> = self.subject_diagnostics(&names)?;
         let cases: Vec<hozo_common::generated::Diagnostic> = self.case_diagnostics(&names)?;
+        let narrowed: Vec<hozo_common::generated::Diagnostic> = self.narrowing_diagnostics(&names)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&subjects), <Vec<hozo_common::generated::Diagnostic>>::clone(&cases)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&subjects), <Vec<hozo_common::generated::Diagnostic>>::clone(&cases), <Vec<hozo_common::generated::Diagnostic>>::clone(&narrowed)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }

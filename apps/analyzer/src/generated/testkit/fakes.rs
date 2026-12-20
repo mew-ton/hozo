@@ -42,6 +42,7 @@ pub struct LeavesFake {
     pub subset: hozo_runtime::testing::Fake<(crate::generated::Names, hozo_ir::generated::Type, hozo_ir::generated::Type), bool>,
     pub valid_case_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_remainder_cases: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_narrowed_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_results: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_transitions: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
 }
@@ -195,6 +196,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_remainder_cases(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_remainder_cases.call("LeavesFake.valid_remainder_cases", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_remainder_cases(names)))
+    }
+
+    fn valid_narrowed_types(&self, calls: &dyn crate::generated::ValidNarrowedTypesCalls, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_narrowed_types.call("LeavesFake.valid_narrowed_types", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_narrowed_types(calls, names)))
     }
 
     fn valid_results(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
