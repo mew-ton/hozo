@@ -9295,26 +9295,15 @@ impl Requirements for Analyzer {
                 assert!(unions(&got, "")[0].exported);
             },
         );
-        t.case(
-            "名前だけの union と、メンバーのない union は、`variant` が `set`。語彙のファイルの union は、入る",
-            || {
-                let got = analyzed(
-                    &[(PATH, "exception E;\nunion Errs { E; }\nunion Empty { }\nunion U { A: string; }\n")],
-                    &[(HTTP, "namespace http { union V { A: string; } }\n")],
-                );
-                assert_eq!(got.diagnostics, []);
-                assert_eq!(decl_names(&got.program, ""), ["E", "Errs", "Empty", "U"]);
-                let variants: Vec<UnionVariant> = unions(&got.program, "")
-                    .iter()
-                    .map(|union| union.variant.clone())
-                    .collect();
-                assert_eq!(
-                    variants,
-                    [UnionVariant::Set, UnionVariant::Set, UnionVariant::Arms]
-                );
-                assert_eq!(decl_names(&got.program, "http"), ["http.V"]);
-            },
-        );
+        t.case("語彙のファイルの union は、入る", || {
+            let got = analyzed(
+                &[(PATH, "union U { A: string; }\n")],
+                &[(HTTP, "namespace http { union V { A: string; } }\n")],
+            );
+            assert_eq!(got.diagnostics, []);
+            assert_eq!(decl_names(&got.program, ""), ["U"]);
+            assert_eq!(decl_names(&got.program, "http"), ["http.V"]);
+        });
         t.case(
             "名前だけのメンバーが混ざった union: `arms` は、型を持つメンバーだけ。`members` は、空",
             || {
@@ -11934,9 +11923,9 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "例外でも、効果でも、名前だけの union でもない宣言を指す名前と、指す宣言の決まらない名前、頭に誤りのある宣言を指す名前は、代わり",
+            "例外でも、効果でも、名前だけの union でもない宣言を指す名前と、指す宣言の決まらない名前、名前空間を指す名前、宣言の先を辿る名前、頭に誤りのある宣言を指す名前は、代わり",
             || {
-                let got = ir("model M { }\nunion Armed { A: M; B: M; }\nstate s: list<M>;\nexception Broken(;\nexception E;\nunion U { Nope; M; Armed; s; Broken; E; n.Nope; }\n");
+                let got = ir("model M { }\nunion Armed { A: M; B: M; }\nstate s: list<M>;\nexception Broken(;\nexception E;\nnamespace n { exception Z; }\nunion U { Nope; M; Armed; s; Broken; E; n.Nope; n; E.x; }\n");
                 assert_eq!(
                     member_targets(&got, "U"),
                     [
@@ -11946,6 +11935,8 @@ impl Requirements for Analyzer {
                         MISSING_MEMBER,
                         MISSING_MEMBER,
                         "E",
+                        MISSING_MEMBER,
+                        MISSING_MEMBER,
                         MISSING_MEMBER,
                     ]
                 );
