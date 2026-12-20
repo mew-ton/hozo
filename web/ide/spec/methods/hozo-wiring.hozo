@@ -498,6 +498,11 @@ namespace hozo.ide.review.hozo_wiring {
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
   export fn activityDiagram(func: hozo.ide.authoring.hozo_wiring.Function): hozo.ide.review.ReviewDiagram;
 
+  /** 既存の配線（モノリスから仮取り込みしたロジック寄りの乱雑な仮 `classify` や複数 `fn` の `match` 連鎖）の条件分岐・途中副作用・例外から、未正規の「分類逆算表（条件に対する配線の表）」を出力する（DMN 側での整理・決定表昇格の起点となる。詳細手順は未決: #777） */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
+  export fn branchInferenceTable(func: hozo.ide.authoring.hozo_wiring.Function): hozo.ide.review.ReviewDiagram;
+
   /** 処理から伝播しうる例外の出どころと副作用関係（`prevents` / `keeps`）を追跡する */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
   @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10)
