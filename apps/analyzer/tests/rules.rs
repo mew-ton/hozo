@@ -81,6 +81,9 @@ passing! {
     match_req4 => "MATCH_REQ4",
     type_req7 => "TYPE_REQ7",
     type_req8 => "TYPE_REQ8",
+    res_req3 => "RES_REQ3",
+    type_req20 => "TYPE_REQ20",
+    type_req24 => "TYPE_REQ24",
     type_req16 => "TYPE_REQ16",
     type_req22 => "TYPE_REQ22",
     type_req23 => "TYPE_REQ23",
@@ -88,6 +91,12 @@ passing! {
 
 /// 通すエラーコードの注釈のうち、まだ返らないもの: 例（`<エラーコード>/<例の名前>`）、行、エラーコード。
 const PENDING: &[(&str, i64, &str)] = &[
+    // 宣言の先を辿る名前、`on` の、classify にないケース、呼び出しの名前（#734）
+    ("RES_REQ3/ng_1.hozo", 12, "RES_REQ3"),
+    ("RES_REQ3/ng_1.hozo", 14, "RES_REQ3"),
+    ("RES_REQ4/ng_1.hozo", 14, "RES_REQ3"),
+    ("RES_REQ4/ng_4.hozo", 20, "RES_REQ3"),
+    ("RES_REQ4/ng_4.hozo", 21, "RES_REQ3"),
     // デコレータの適用の引数（#737）
     ("DEC_REQ12/ng_2.hozo", 5, "TYPE_REQ4"),
     ("TYPE_REQ1/ng_1.hozo", 16, "TYPE_REQ1"),

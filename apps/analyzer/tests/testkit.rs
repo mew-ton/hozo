@@ -542,6 +542,26 @@ impl ValidIndexKeysCases for Cases {
     }
 }
 
+impl ValidKnownTypesCases for Cases {
+    /// union のアームの型の `unknown`: その型の式の最初の字句が、TYPE_REQ20。
+    fn ok(&self) -> ValidKnownTypesCase {
+        ValidKnownTypesCase {
+            names: names("union U { A: string; B: unknown; }\n", ""),
+            then: then(|got| assert_eq!(place(only(got, "TYPE_REQ20", PATH)), (1, "unknown"))),
+        }
+    }
+}
+
+impl ValidInspectableTypesCases for Cases {
+    /// model のフィールドの型の、ambient の型: その型の式の最初の字句が、TYPE_REQ24。
+    fn ok(&self) -> ValidInspectableTypesCase {
+        ValidInspectableTypesCase {
+            names: names("ambient scalar T;\nmodel M { t: T; }\n", ""),
+            then: then(|got| assert_eq!(place(only(got, "TYPE_REQ24", PATH)), (2, "T"))),
+        }
+    }
+}
+
 impl ValidAddedFieldsCases for Cases {
     /// 元の model にある名前のフィールド: その名前が、TYPE_REQ13。
     fn ok(&self) -> ValidAddedFieldsCase {
@@ -906,6 +926,12 @@ impl LeafCases for Cases {
     fn valid_added_fields(&self) -> &dyn ValidAddedFieldsCases {
         self
     }
+    fn valid_known_types(&self) -> &dyn ValidKnownTypesCases {
+        self
+    }
+    fn valid_inspectable_types(&self) -> &dyn ValidInspectableTypesCases {
+        self
+    }
     fn valid_override_types(&self) -> &dyn ValidOverrideTypesCases {
         self
     }
@@ -1057,6 +1083,15 @@ impl RuleExamples for Cases {
     }
     fn type_req8(&self) -> ParseError {
         error("TYPE_REQ8")
+    }
+    fn type_req20(&self) -> ParseError {
+        error("TYPE_REQ20")
+    }
+    fn type_req24(&self) -> ParseError {
+        error("TYPE_REQ24")
+    }
+    fn res_req3(&self) -> ParseError {
+        error("RES_REQ3")
     }
     fn type_req16(&self) -> ParseError {
         error("TYPE_REQ16")

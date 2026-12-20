@@ -93,6 +93,12 @@ pub enum Rule {
     TypeReq23,
     /// `Requirement.ANALYZER_REQ76`
     TypeReq8,
+    /// `Requirement.ANALYZER_REQ77`
+    TypeReq20,
+    /// `Requirement.ANALYZER_REQ78`
+    TypeReq24,
+    /// `Requirement.ANALYZER_REQ79`
+    ResReq3,
 }
 
 impl Rule {
@@ -142,6 +148,9 @@ impl Rule {
             Rule::TypeReq22 => "TYPE_REQ22",
             Rule::TypeReq23 => "TYPE_REQ23",
             Rule::TypeReq8 => "TYPE_REQ8",
+            Rule::TypeReq20 => "TYPE_REQ20",
+            Rule::TypeReq24 => "TYPE_REQ24",
+            Rule::ResReq3 => "RES_REQ3",
         }
     }
 }
@@ -322,6 +331,18 @@ pub trait RuleCases {
     fn type_req8(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.TYPE_REQ8"))
     }
+    /// type_req20 はケース TYPE_REQ20 の述語。
+    fn type_req20(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.TYPE_REQ20"))
+    }
+    /// type_req24 はケース TYPE_REQ24 の述語。
+    fn type_req24(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.TYPE_REQ24"))
+    }
+    /// res_req3 はケース RES_REQ3 の述語。
+    fn res_req3(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.RES_REQ3"))
+    }
 }
 
 /// classify_rule は v を hozo.analyzer.Rule で分類する。すべての述語を呼び、真になった数を数える。
@@ -372,6 +393,9 @@ pub fn classify_rule(c: &dyn RuleCases, v: &ParseError) -> Result<Rule, hozo_run
             ("TYPE_REQ22", Rule::TypeReq22, c.type_req22(v)),
             ("TYPE_REQ23", Rule::TypeReq23, c.type_req23(v)),
             ("TYPE_REQ8", Rule::TypeReq8, c.type_req8(v)),
+            ("TYPE_REQ20", Rule::TypeReq20, c.type_req20(v)),
+            ("TYPE_REQ24", Rule::TypeReq24, c.type_req24(v)),
+            ("RES_REQ3", Rule::ResReq3, c.res_req3(v)),
         ],
     )
 }
