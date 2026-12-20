@@ -71,11 +71,10 @@ impl Known {
     /// 種類 `kind` の要素に付けた適用の、運ぶ宣言。
     fn carrier(&self, application: &Application, kind: &DecoratorTarget) -> Option<&Decorator> {
         let same = self.decorators.get(&application.decorator)?;
-        let carrier = match application.via {
+        match application.via {
             Some(_) => same.first(),
             None => same.iter().find(|decl| decl.targets.contains(kind)),
-        };
-        carrier.filter(|decl| decl.alias.is_none())
+        }
     }
 
     fn state(&self, name: &str) -> String {
