@@ -30,7 +30,7 @@ use crate::lexeme::{duration_nanos, elements, lexeme, Lexeme};
 use crate::message::error;
 use crate::names::Names;
 use crate::ops::MISSING_FN;
-use crate::resolve::Place;
+use crate::resolve::{Lookup, Place};
 use crate::unions::MISSING_EXCEPTION;
 
 const MISSING_PARAM: &str = "$missing:param";
@@ -298,6 +298,45 @@ struct Local {
     written: bool,
     /// 型を書かない `val` に入れる式のうち、比べる型を持つ、最初のものの、比べる型。
     first: Option<Type>,
+}
+
+/// 名前の指す宣言。
+struct Pointed {
+    sort: Sort,
+    name: String,
+    /// 書いた所と、別の名前空間の宣言か。
+    foreign: bool,
+}
+
+/// 名前を探した結果。
+enum Looked {
+    Decl(Pointed),
+    /// 頭に誤りのある宣言を指すか、指す宣言が、一つに決まらない。
+    Unsettled,
+    Nothing,
+}
+
+/// 名前 `token` の、要素 `from` から `to` の前まで。
+fn piece(token: &Token, from: usize, to: usize) -> Token {
+    let elements: Vec<&str> = token.text.split('.').collect();
+    let width = |parts: &[&str]| -> i64 {
+        parts
+            .iter()
+            .map(|each| each.chars().count() as i64 + 1)
+            .sum()
+    };
+    let start = hozo_common::generated::Position {
+        line: token.range.start.line,
+        col: token.range.start.col + width(&elements[..from]),
+    };
+    let end = hozo_common::generated::Position {
+        line: start.line,
+        col: start.col + width(&elements[from..to]) - 1,
+    };
+    Token {
+        text: elements[from..to].join("."),
+        range: Range { start, end },
+    }
 }
 
 /// 値の、根: 見えている名前（`locals` の番号）か、state か、ambient。
@@ -593,27 +632,11 @@ impl Body<'_> {
         if types[lost].as_ref().is_none_or(missing) {
             return;
         }
-        let elements: Vec<&str> = written.text.split('.').collect();
-        let at = elements.len() - path.len() + lost;
-        let before: usize = elements[..at]
-            .iter()
-            .map(|each| each.chars().count() + 1)
-            .sum();
-        let start = hozo_common::generated::Position {
-            line: written.range.start.line,
-            col: written.range.start.col + before as i64,
-        };
-        let end = hozo_common::generated::Position {
-            line: start.line,
-            col: start.col + elements[at].chars().count() as i64,
-        };
-        let element = Token {
-            text: elements[at].to_string(),
-            range: Range { start, end },
-        };
+        let at = written.text.split('.').count() - path.len() + lost;
+        let element = piece(written, at, at + 1);
         let message = format!(
             "{} の先に、要素 {} は、辿れない",
-            elements[..at].join("."),
+            piece(written, 0, at).text,
             element.text
         );
         self.mistake(Rule::ResReq3, element, &message);
@@ -1311,6 +1334,171 @@ impl Body<'_> {
         }
     }
 
+    /// 名前 `name` の全体が指す宣言。
+    fn looked(&self, name: &Token) -> Looked {
+        match self.names.index().lookup(name, self.namespace) {
+            Lookup::Found(entry) => match entry.sort {
+                Some(sort) => Looked::Decl(Pointed {
+                    sort,
+                    name: fqn(&entry.namespace, &entry.name.text),
+                    foreign: entry.namespace != self.namespace,
+                }),
+                None => Looked::Unsettled,
+            },
+            Lookup::Ambiguous => Looked::Unsettled,
+            _ => Looked::Nothing,
+        }
+    }
+
+    /// 名前の、宣言の部分: 宣言を指す先頭のうち、いちばん短いものが指す宣言と、その要素の数。
+    fn declared(&self, token: &Token, path: &[String]) -> Result<Option<(Pointed, usize)>, ()> {
+        let spaced = path.len() > 1 && self.names.index().is_namespace(&path[0]);
+        for taken in usize::from(spaced) + 1..=path.len() {
+            match self.looked(&piece(token, 0, taken)) {
+                Looked::Decl(pointed) => return Ok(Some((pointed, taken))),
+                Looked::Unsettled => return Err(()),
+                Looked::Nothing => {}
+            }
+        }
+        Ok(None)
+    }
+
+    /// 宣言 `pointed` の先の、最初の要素 `first` が、辿れるか。`called` は、呼び出しの名前か。
+    fn stepped(&self, pointed: &Pointed, first: &str, called: bool) -> bool {
+        match (pointed.sort, self.seen.get(&pointed.name)) {
+            (Sort::Arms, Some(Seen::Arms(arms))) => arms.iter().any(|(arm, _)| arm == first),
+            (Sort::Classify | Sort::Raised | Sort::States, Some(Seen::Classify(cases))) => {
+                cases.iter().any(|(case, _)| case == first)
+            }
+            (Sort::State, _) => called && matches!(first, "post" | "put" | "delete"),
+            _ => false,
+        }
+    }
+
+    /// 宣言の部分の後ろ `rest` の、辿れない最初の要素の診断。返すのは、診断にしたか。
+    fn untraversed(&self, token: &Token, pointed: &Pointed, taken: usize, called: bool) -> bool {
+        let rest = token.text.split('.').count() - taken;
+        let first = token.text.split('.').nth(taken);
+        let lost = match first {
+            None => return false,
+            Some(first) if !self.stepped(pointed, first, called) => taken,
+            Some(_) if rest > 1 => taken + 1,
+            Some(_) => return false,
+        };
+        let element = piece(token, lost, lost + 1);
+        let message = format!(
+            "{} の先に、要素 {} は、辿れない",
+            piece(token, 0, lost).text,
+            element.text
+        );
+        self.mistake(Rule::ResReq3, element, &message);
+        true
+    }
+
+    fn unfound(&self, token: &Token) {
+        let message = format!("{} が、見つからない", token.text);
+        self.mistake(Rule::ResReq1, token.clone(), &message);
+    }
+
+    fn unaccepted(&self, token: &Token) {
+        let message = format!("この位置に、{} は、書けない", token.text);
+        self.mistake(Rule::ResReq4, token.clone(), &message);
+    }
+
+    /// ANALYZER_REQ81 の、値の位置の名前。
+    fn value_name(&self, token: &Token) {
+        let path: Vec<String> = elements(&token.text).map(str::to_string).collect();
+        if self.local(&path[0]).is_some() || self.wrapped == Some(path[0].as_str()) {
+            return;
+        }
+        let (pointed, taken) = match self.declared(token, &path) {
+            Err(()) => return,
+            Ok(None) => return self.unfound(token),
+            Ok(Some(found)) => found,
+        };
+        match pointed.sort {
+            Sort::State | Sort::Ambient => {
+                if pointed.foreign {
+                    let (rule, kind) = match pointed.sort {
+                        Sort::State => (Rule::ResReq5, "state"),
+                        _ => (Rule::ResReq10, "ambient の値"),
+                    };
+                    let message = format!("別の名前空間の{kind} {} は、読めない", pointed.name);
+                    self.mistake(rule, piece(token, 0, taken), &message);
+                }
+                return;
+            }
+            _ => {}
+        }
+        if self.untraversed(token, &pointed, taken, false) {
+            return;
+        }
+        if let (Sort::Arms, Some(Seen::Arms(arms)), Some(last)) =
+            (pointed.sort, self.seen.get(&pointed.name), path.get(taken))
+        {
+            let valued = arms
+                .iter()
+                .any(|(arm, value)| arm == last && value.is_some());
+            if !valued {
+                let message = format!(
+                    "アーム {} は、型が、リテラルの型でないので、値にならない",
+                    token.text
+                );
+                self.mistake(Rule::ResReq9, token.clone(), &message);
+            }
+            return;
+        }
+        self.unaccepted(token);
+    }
+
+    /// ANALYZER_REQ81 の、呼び出しの名前。
+    fn called_name(&self, token: &Token) {
+        let path: Vec<String> = elements(&token.text).map(str::to_string).collect();
+        if self.wrapped == Some(path[0].as_str()) {
+            return;
+        }
+        if self.local(&path[0]).is_some() {
+            let atom = self.name_atom(token);
+            let before = self.mistakes.borrow().len();
+            self.reach(token, &atom);
+            let reached = self.mistakes.borrow().len() == before;
+            if reached && self.atom_type(&atom).is_some_and(|found| !missing(&found)) {
+                self.unaccepted(token);
+            }
+            return;
+        }
+        let (pointed, taken) = match self.declared(token, &path) {
+            Err(()) => return,
+            Ok(None) => return self.unfound(token),
+            Ok(Some(found)) => found,
+        };
+        if self.untraversed(token, &pointed, taken, true) {
+            return;
+        }
+        let rest = path.len() - taken;
+        match pointed.sort {
+            Sort::Op | Sort::Read | Sort::Effect if rest == 0 => {
+                let implicit = match self.firsts.get(&pointed.name) {
+                    Some(Decl::Op(decl)) => decl.implicit,
+                    Some(Decl::Read(decl)) => decl.implicit,
+                    Some(Decl::Effect(decl)) => decl.implicit,
+                    _ => false,
+                };
+                if implicit {
+                    self.unaccepted(token);
+                }
+            }
+            Sort::State if rest == 1 => {
+                if pointed.foreign {
+                    let message =
+                        format!("別の名前空間の state {} の操作は、呼べない", pointed.name);
+                    self.mistake(Rule::ResReq5, token.clone(), &message);
+                }
+            }
+            _ => self.unaccepted(token),
+        }
+    }
+
     fn pointed(&self, name: &Token) -> Option<(Sort, String)> {
         let entry = target(self.names, name, self.namespace, Place::Unjudged)?;
         Some((entry.sort?, fqn(&entry.namespace, &entry.name.text)))
@@ -1377,6 +1565,7 @@ impl Body<'_> {
     fn primary(&self, primary: &tree::Primary) -> Atom {
         match primary {
             tree::Primary::Path(token) => {
+                self.value_name(token);
                 let atom = self.name_atom(token);
                 self.reach(token, &atom);
                 atom
@@ -1402,7 +1591,10 @@ impl Body<'_> {
                         name: field.name.text.clone(),
                         value: match &field.value {
                             Some(value) => self.atom(value),
-                            None => self.name_atom(&field.name),
+                            None => {
+                                self.value_name(&field.name);
+                                self.name_atom(&field.name)
+                            }
                         },
                         arm: None,
                     })
@@ -1537,6 +1729,7 @@ impl Body<'_> {
         if self.wrapped == Some(name.text.as_str()) {
             return (Callee::Proceed(ProceedCallee {}), Vec::new());
         }
+        self.called_name(name);
         let first = elements(&name.text).next().unwrap_or_default();
         if self.local(first).is_some() {
             return missing();
@@ -1616,6 +1809,11 @@ impl Body<'_> {
         let (exception, caught, params) = if self.local(&name.text) == Some(true) {
             (String::new(), Some(name.text.clone()), Vec::new())
         } else {
+            match self.looked(name) {
+                Looked::Nothing => self.unfound(name),
+                Looked::Decl(pointed) if pointed.sort != Sort::Exception => self.unaccepted(name),
+                _ => {}
+            }
             match self.pointed(name) {
                 Some((Sort::Exception, exception)) => {
                     let params = match self.seen.get(&exception) {
@@ -1675,6 +1873,18 @@ impl Body<'_> {
     fn classify(&self, name: &Token) -> String {
         if standard_cases(&name.text).is_some() {
             return name.text.clone();
+        }
+        match self.looked(name) {
+            Looked::Nothing => self.unfound(name),
+            Looked::Decl(pointed) => match pointed.sort {
+                Sort::States if pointed.foreign => {
+                    let message = format!("別の名前空間の状態の分類 {} は、読めない", pointed.name);
+                    self.mistake(Rule::ResReq5, name.clone(), &message);
+                }
+                Sort::Classify | Sort::Raised | Sort::States => {}
+                _ => self.unaccepted(name),
+            },
+            Looked::Unsettled => {}
         }
         match self.pointed(name) {
             Some((Sort::Classify | Sort::Raised | Sort::States, classify)) => classify,
