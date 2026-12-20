@@ -15712,7 +15712,30 @@ impl Requirements for Analyzer {
         t.case(
             "集める文の式から型を決めた `val` は、後ろの集める文の式の型が、その型と等しくなければ、その文から後ろで、型を持たない。等しければ、持ったまま。型を書いた `val` は、書いた型",
             || {
-                assert_eq!(typed_run(DECLS, "m: M, ms: M[]", "    val xs;\n    val ys;\n    val zs: M[];\n    for (val each of ms) {\n      xs collect same(each);\n      val mid = xs;\n      xs collect maybe(each);\n      val late = xs;\n      xs collect same(each);\n      ys collect same(each);\n      ys collect each;\n      zs collect maybe(each);\n    }\n    val after = xs;\n    val kept = ys;\n    val typed = zs;"), ["val xs", "val ys: a.M[]", "val zs: a.M[]", "for each: a.M", "val mid: a.M[]", "val late", "val after", "val kept: a.M[]", "val typed: a.M[]"]);
+                assert_eq!(typed_run(DECLS, "m: M, ms: M[]", "    val xs;\n    val ys;\n    val zs: M[];\n    for (val each of ms) {\n      xs collect same(each);\n      val mid = xs;\n      xs collect maybe(each);\n      val late = xs;\n      xs collect same(each);\n      ys collect same(each);\n      ys collect each;\n      zs collect maybe(each);\n    }\n    val after = xs;\n    val kept = ys;\n    val typed = zs;\n    xs = ms;\n    val again = xs;"), ["val xs", "val ys: a.M[]", "val zs: a.M[]", "for each: a.M", "val mid: a.M[]", "val late", "val after", "val kept: a.M[]", "val typed: a.M[]", "val again"]);
+            },
+        );
+        t.case(
+            "集める文は、`val` でない名前の型を、決めない",
+            || {
+                let got = ir(&format!(
+                    "namespace a {{
+{DECLS}
+  decorator fn wrap(next: fn, e: any exception) {{
+    e collect 1;
+    val g = e;
+    next();
+  }}
+}}
+"
+                ));
+                let decorator = decorators(&got, "a")
+                    .into_iter()
+                    .find(|decl| decl.name == "a.wrap");
+                let body = decorator
+                    .and_then(|decl| decl.body.clone())
+                    .expect("a body");
+                assert_eq!(typings_in(&body.statements), ["val g"]);
             },
         );
         t.case(
@@ -16098,6 +16121,14 @@ impl Requirements for Analyzer {
     }
     fn analyzer_req67(&self, t: &mut Suite) {
         const DECLS: &str = "  model M { id: string; }\n  model N { id: string; n: int; }\n  model P { id: int; }\n  model Box { s: Shape; so: Shape?; ss: Shape[]; c: Color; t: Txt; inner: M; }\n  scalar Id extends string;\n  union Shape { One: M; Two: N; }\n  union MP { One: M; Two: P; }\n  union Color { Red: \"red\"; Blue: \"blue\"; }\n  union Txt { Short: Id; Long: string; Num: int; }\n  union Deep { One: Box; Two: M; }\n  union Wide { Any: Shape; Other: P; }\n  model Q { id: string; opt: int?; }\n  union MQ { One: M; Two: Q; }\n  union Solo { Only: M; }\n  union Ids { Many: Shape[]; One: M; }\n  union Num { I: int; F: float; }\n  model Hold { ids: Ids; }\n  union HU { A: Hold; B: P; }\n  union Maybe { Has: M?; Not: P; }\n  classify Opt of M? { Present: M? as M; Absent: M? as none; }\n  classify K of M { A; B; }\n  state rows: list<Shape>;\n  state cur: nullable<Shape>;\n  exception Gone(s: Shape, ms: M[]);\n  fn take(s: Shape, so: Shape?, ss: Shape[]): void;\n  fn same(m: M): M;\n  fn nothing(m: M): void;\n  read fn find(s: Shape): M? reads rows;\n  effect fn put(s: Shape): effects rows.post;";
+        t.case(
+            "アームの型が union なら、等しい型の値だけが、入る: 絞り込んだ型は、絞り込む前の型で比べ、省略できるアームの型は、中の型とも比べる。部分集合の型の値は、入らない",
+            || {
+                assert_eq!(placed_run(&format!("{DECLS}
+  classify KS of Shape {{ X; Y; }}
+  union WideO {{ Any: Shape?; Other: P; }}"), "s: Shape, sk: Shape on KS.X, so: Shape?, m: M", "void", "    val a: Wide = sk;\n    val b: WideO = s;\n    val c: WideO = so;\n    val d: WideO = m;\n    val e: Wide = so;\n    val f: Wide = m;"), ["val a -> a.Wide.Any", "val b -> a.WideO.Any", "val c -> a.WideO.Any"]);
+            },
+        );
         t.case(
             "入るアーム: 受ける側の型（省略できる型なら、中の型）が、アームを持つ union で、値か式の型が、ちょうど一つのアームの型の部分集合なら、そのアーム。どのアームにも入らない値、二つのアームに入る値、型を持たない値、代わりを含む型の値、union の中の union のアームの型の値、`none`、union でない位置は、持たない",
             || {
@@ -17165,7 +17196,7 @@ impl Requirements for Analyzer {
         t.case(
             "`return` の式は TYPE_REQ3: 値も、呼び出しも（位置は、呼び出しの全体）、scalar の位置のリテラルも。`match` の式は、確かめない。中の位置は、引数のコード",
             || {
-                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  model Dog { name: string; }\n  model Cat { name: string; }\n  model Box { m: M; ms: M[]; e: Email; o: M?; }\n  model ABox { a: M on K.A; }\n  scalar Email extends string;\n  union Shape { One: M; Two: N; }\n  union Pet { D: Dog; C: Cat; }\n  union Num { I: int; F: float; }\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  exception Wrong(m: M on K.A);\n  state rows: list<M>;\n  state cur: nullable<M>;\n  fn takeM(m: M): void;\n  fn takeA(m: M on K.A): void;\n  fn takeEmail(e: Email): void;\n  fn takeOptEmail(e: Email?): void;\n  fn takeInt(n: int): void;\n  fn takeBox(b: Box): void;\n  fn takeABox(b: ABox): void;\n  fn takeMs(ms: M[]): void;\n  fn takeShape(s: Shape): void;\n  fn takePet(p: Pet): void;\n  fn takeNum(n: Num): void;\n  fn takeWord(w: Word): void;\n  fn make(): M;\n  fn other(): N;\n  read fn first(): M? reads rows;\n  effect fn add(m: M): effects rows.post;\n  fn a(n: N): M {\n    return n;\n  }\n  fn b(): M {\n    return other();\n  }\n  fn c(): Email {\n    return \"a@b\";\n  }\n  fn d(): M {\n    return none;\n  }\n  fn e(m: M, n: N): M {\n    return match (m by K) { A => n; B => m; };\n  }\n  fn f(): Box {\n    return { m: { id: 1 }, e: \"x\" };\n  }\n  fn g(): M {\n    return make();\n  }\n  fn h(): M {\n    return nope();\n  }\n}\n"), marks(&[("TYPE_REQ3", "n"), ("TYPE_REQ3", "other()"), ("TYPE_REQ3", "\"a@b\""), ("TYPE_REQ3", "none"), ("TYPE_REQ4", "1"), ("TYPE_REQ1", "\"x\"")]));
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  model Dog { name: string; }\n  model Cat { name: string; }\n  model Box { m: M; ms: M[]; e: Email; o: M?; }\n  model ABox { a: M on K.A; }\n  scalar Email extends string;\n  union Shape { One: M; Two: N; }\n  union Pet { D: Dog; C: Cat; }\n  union Num { I: int; F: float; }\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  exception Wrong(m: M on K.A);\n  state rows: list<M>;\n  state cur: nullable<M>;\n  fn takeM(m: M): void;\n  fn takeA(m: M on K.A): void;\n  fn takeEmail(e: Email): void;\n  fn takeOptEmail(e: Email?): void;\n  fn takeInt(n: int): void;\n  fn takeBox(b: Box): void;\n  fn takeABox(b: ABox): void;\n  fn takeMs(ms: M[]): void;\n  fn takeShape(s: Shape): void;\n  fn takePet(p: Pet): void;\n  fn takeNum(n: Num): void;\n  fn takeWord(w: Word): void;\n  fn make(): M;\n  fn other(): N;\n  read fn first(): M? reads rows;\n  effect fn add(m: M): effects rows.post;\n  fn a(n: N): M {\n    return n;\n  }\n  fn b(): M {\n    return other();\n  }\n  fn c(): Email {\n    return \"a@b\";\n  }\n  fn d(): M {\n    return none;\n  }\n  fn e(m: M, n: N): M {\n    return match (m by K) { A => n; B => m; };\n  }\n  fn f(): Box {\n    return { m: { id: 1 }, e: \"x\" };\n  }\n  fn g(): M {\n    return make();\n  }\n  fn h(): M {\n    return nope();\n  }\n  fn i(e: string): Box {\n    return { e };\n  }\n}\n"), marks(&[("TYPE_REQ3", "n"), ("TYPE_REQ3", "other()"), ("TYPE_REQ3", "\"a@b\""), ("TYPE_REQ3", "none"), ("TYPE_REQ4", "1"), ("TYPE_REQ1", "\"x\""), ("TYPE_REQ1", "e")]));
             },
         );
         t.case(
@@ -17193,9 +17224,9 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "アームの本体の呼び出しと `throw` の引数で、値が、`match` の対象と同じ値なら MATCH_REQ4。別の値、ブロックの中、値の中の位置は、引数のコード",
+            "アームの本体の呼び出しと `throw` の引数で、値が、`match` の対象と同じ値なら MATCH_REQ4。別の値、ブロックの中、値の中の位置、`match` の後ろは、引数のコード",
             || {
-                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  model Dog { name: string; }\n  model Cat { name: string; }\n  model Box { m: M; ms: M[]; e: Email; o: M?; }\n  model ABox { a: M on K.A; }\n  scalar Email extends string;\n  union Shape { One: M; Two: N; }\n  union Pet { D: Dog; C: Cat; }\n  union Num { I: int; F: float; }\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  exception Wrong(m: M on K.A);\n  state rows: list<M>;\n  state cur: nullable<M>;\n  fn takeM(m: M): void;\n  fn takeA(m: M on K.A): void;\n  fn takeEmail(e: Email): void;\n  fn takeOptEmail(e: Email?): void;\n  fn takeInt(n: int): void;\n  fn takeBox(b: Box): void;\n  fn takeABox(b: ABox): void;\n  fn takeMs(ms: M[]): void;\n  fn takeShape(s: Shape): void;\n  fn takePet(p: Pet): void;\n  fn takeNum(n: Num): void;\n  fn takeWord(w: Word): void;\n  fn make(): M;\n  fn other(): N;\n  read fn first(): M? reads rows;\n  effect fn add(m: M): effects rows.post;\n  fn run(m: M, other: M, box: Box): void {\n    match (m by K) {\n      A => takeA(m);\n      B => takeA(m);\n    };\n    match (m by K) {\n      A => none;\n      else => throw Wrong(m);\n    };\n    match (m by K) {\n      A => takeA(other);\n      B => { takeA(m); };\n    };\n    match (box.m by K) {\n      A => takeA(box.m);\n      B => takeA(box.m);\n    };\n    match (box.m by K) {\n      A => takeA(box.o);\n      B => takeABox({ a: box.m });\n    };\n  }\n}\n"), marks(&[("MATCH_REQ4", "m"), ("MATCH_REQ4", "m"), ("TYPE_REQ4", "other"), ("TYPE_REQ4", "m"), ("MATCH_REQ4", "box.m"), ("TYPE_REQ4", "box.o"), ("TYPE_REQ4", "box.m")]));
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  model Dog { name: string; }\n  model Cat { name: string; }\n  model Box { m: M; ms: M[]; e: Email; o: M?; }\n  model ABox { a: M on K.A; }\n  scalar Email extends string;\n  union Shape { One: M; Two: N; }\n  union Pet { D: Dog; C: Cat; }\n  union Num { I: int; F: float; }\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  exception Wrong(m: M on K.A);\n  state rows: list<M>;\n  state cur: nullable<M>;\n  fn takeM(m: M): void;\n  fn takeA(m: M on K.A): void;\n  fn takeEmail(e: Email): void;\n  fn takeOptEmail(e: Email?): void;\n  fn takeInt(n: int): void;\n  fn takeBox(b: Box): void;\n  fn takeABox(b: ABox): void;\n  fn takeMs(ms: M[]): void;\n  fn takeShape(s: Shape): void;\n  fn takePet(p: Pet): void;\n  fn takeNum(n: Num): void;\n  fn takeWord(w: Word): void;\n  fn make(): M;\n  fn other(): N;\n  read fn first(): M? reads rows;\n  effect fn add(m: M): effects rows.post;\n  fn run(m: M, other: M, box: Box): void {\n    match (m by K) {\n      A => takeA(m);\n      B => takeA(m);\n    };\n    match (m by K) {\n      A => none;\n      else => throw Wrong(m);\n    };\n    match (m by K) {\n      A => takeA(other);\n      B => { takeA(m); };\n    };\n    match (box.m by K) {\n      A => takeA(box.m);\n      B => takeA(box.m);\n    };\n    match (box.m by K) {\n      A => takeA(box.o);\n      B => takeABox({ a: box.m });\n    };\n    takeA(box.m);\n  }\n}\n"), marks(&[("MATCH_REQ4", "m"), ("MATCH_REQ4", "m"), ("TYPE_REQ4", "other"), ("TYPE_REQ4", "m"), ("MATCH_REQ4", "box.m"), ("TYPE_REQ4", "box.o"), ("TYPE_REQ4", "box.m"), ("TYPE_REQ4", "box.m")]));
             },
         );
         t.case(
