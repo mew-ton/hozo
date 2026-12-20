@@ -23,11 +23,11 @@ pub enum Rule {
     ResReq11,
     /// `Requirement.ANALYZER_REQ20`
     ResReq12,
-    /// `Requirement.ANALYZER_REQ21`
+    /// `Requirement.ANALYZER_REQ21`、`Requirement.ANALYZER_REQ81`
     ResReq1,
     /// `Requirement.ANALYZER_REQ22`
     ResReq2,
-    /// `Requirement.ANALYZER_REQ25`
+    /// `Requirement.ANALYZER_REQ25`、`Requirement.ANALYZER_REQ81`
     ResReq4,
     /// `Requirement.ANALYZER_REQ29`
     TypeReq9,
@@ -97,8 +97,14 @@ pub enum Rule {
     TypeReq20,
     /// `Requirement.ANALYZER_REQ78`
     TypeReq24,
-    /// `Requirement.ANALYZER_REQ79`
+    /// `Requirement.ANALYZER_REQ79`、`Requirement.ANALYZER_REQ81`
     ResReq3,
+    /// `Requirement.ANALYZER_REQ81`
+    ResReq5,
+    /// `Requirement.ANALYZER_REQ81`
+    ResReq9,
+    /// `Requirement.ANALYZER_REQ81`
+    ResReq10,
 }
 
 impl Rule {
@@ -151,6 +157,9 @@ impl Rule {
             Rule::TypeReq20 => "TYPE_REQ20",
             Rule::TypeReq24 => "TYPE_REQ24",
             Rule::ResReq3 => "RES_REQ3",
+            Rule::ResReq5 => "RES_REQ5",
+            Rule::ResReq9 => "RES_REQ9",
+            Rule::ResReq10 => "RES_REQ10",
         }
     }
 }
@@ -343,6 +352,18 @@ pub trait RuleCases {
     fn res_req3(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.RES_REQ3"))
     }
+    /// res_req5 はケース RES_REQ5 の述語。
+    fn res_req5(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.RES_REQ5"))
+    }
+    /// res_req9 はケース RES_REQ9 の述語。
+    fn res_req9(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.RES_REQ9"))
+    }
+    /// res_req10 はケース RES_REQ10 の述語。
+    fn res_req10(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.RES_REQ10"))
+    }
 }
 
 /// classify_rule は v を hozo.analyzer.Rule で分類する。すべての述語を呼び、真になった数を数える。
@@ -396,6 +417,9 @@ pub fn classify_rule(c: &dyn RuleCases, v: &ParseError) -> Result<Rule, hozo_run
             ("TYPE_REQ20", Rule::TypeReq20, c.type_req20(v)),
             ("TYPE_REQ24", Rule::TypeReq24, c.type_req24(v)),
             ("RES_REQ3", Rule::ResReq3, c.res_req3(v)),
+            ("RES_REQ5", Rule::ResReq5, c.res_req5(v)),
+            ("RES_REQ9", Rule::ResReq9, c.res_req9(v)),
+            ("RES_REQ10", Rule::ResReq10, c.res_req10(v)),
         ],
     )
 }
