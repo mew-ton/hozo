@@ -3,9 +3,8 @@
 use std::collections::{HashMap, HashSet};
 
 use hozo_ir::generated::{
-    Application, ArmBody, Atom, Call, Callee, CatchMode, ClassifySubject, Decl, DecoratorTarget,
-    EffectRef, Expr, Match, MatchSubject, NamedEffect, Op, ReadRef, Statement, ThrowBody,
-    ThrowsClause,
+    Application, ArmBody, Atom, Call, Callee, ClassifySubject, Decl, DecoratorTarget, EffectRef,
+    Expr, Match, MatchSubject, NamedEffect, Op, ReadRef, Statement, ThrowBody, ThrowsClause,
 };
 
 use crate::bodies::{firsts, name_of, spaces};
@@ -595,7 +594,7 @@ impl<'a> Signing<'a> {
                         {
                             let before = found.exceptions.len();
                             found.exceptions.retain(|thrown| *thrown != exception);
-                            if found.exceptions.len() == before || clause.mode != CatchMode::Halts {
+                            if found.exceptions.len() == before {
                                 continue;
                             }
                             let halts = clause
