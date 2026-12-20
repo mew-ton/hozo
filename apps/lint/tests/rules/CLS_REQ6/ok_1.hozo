@@ -1,5 +1,5 @@
-// CLS_REQ6（main/spec/types.hozo「絞り込める型」「型で決まる絞り込み」）: 対象の型に渡せる型（T? を T に、string を scalar に、同じ型に、
-// 絞り込まれた型に）か、対象の union のアームの型（optional を外した型が union でもよい）
+// CLS_REQ6（ANALYZER_REQ50）に当たらない: as の後ろの型が、対象の型の部分集合（T? の T、string の scalar、同じ型、絞り込まれた型、
+// union のアームの型。optional を外した型が union でもよい）
 namespace a {
   model M { id: string; }
   model N { id: string; }

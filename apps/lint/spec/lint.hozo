@@ -101,10 +101,8 @@ namespace hozo.lint {
     // 段 `classified`
     CLS_REQ1;
     CLS_REQ2;
-    CLS_REQ6;
     CLS_REQ9;
     CLS_REQ10;
-    CLS_REQ11;
 
     // 段 `decorated`
     @configurable("cancelling-catch", "warning")
@@ -242,23 +240,17 @@ namespace hozo.lint {
   /** ケースを一つも持たない分類を探す */
   fn validCaseCount(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ2>;
 
-  /** ケースの `as` の後ろの型のうち、対象の型から絞り込めないものを探す */
-  fn validCaseTypes(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ6>;
-
   /** 対象のない分類（`of never`）の、`as` を持つケースを探す */
   fn validBareCases(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ9>;
 
   /** `any exception as …` の数が合わないケースと、二つのケースにある例外を探す */
   fn validExceptionCases(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ10>;
 
-  /** ケースの `as` の後ろの、リテラルの型のうち、対象の型を分けられないものを探す */
-  fn validLiteralCases(program: language.ir.Program, unit: language.ir.Classify): list<LintError on Rule.CLS_REQ11>;
-
   /** 段: 分類の宣言ごとに、ケースを確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
   fn classified(program: language.ir.Program): list<LintError on
-    Rule.CLS_REQ1 | Rule.CLS_REQ2 | Rule.CLS_REQ6 | Rule.CLS_REQ9 | Rule.CLS_REQ10 | Rule.CLS_REQ11>
-    calls validCaseNames, validCaseCount, validCaseTypes, validBareCases, validExceptionCases, validLiteralCases;
+    Rule.CLS_REQ1 | Rule.CLS_REQ2 | Rule.CLS_REQ9 | Rule.CLS_REQ10>
+    calls validCaseNames, validCaseCount, validBareCases, validExceptionCases;
 
   // ---- 段 `decorated`: デコレータの宣言一つ ----
 
