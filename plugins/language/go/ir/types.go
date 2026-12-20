@@ -765,9 +765,9 @@ type ListedCases struct {
 
 // RowTransition は行の遷移（plugins/language/spec/ir-spec.hozo「state / exception / effect」の RowTransition）: 効果の後、受け取った行が、どのケースにあるか。書き込む状態と操作は、Effect の target にある
 type RowTransition struct {
-	// 行の引数の名前（Effect.params のうち、型が、状態の要素の型か、それを絞り込んだ型の、ただ一つのもの）。そういう引数が、ちょうど一つでなければ、代わり `$missing:param`（`IRSpec.Missing`）。効果の前のケースは、この引数の型が言う（CaseType なら、その cases。そうでなければ、どのケースでも）
+	// 行の引数の名前（Effect.params のうち、型が、状態の要素の型か、それを絞り込んだ型の、ただ一つのもの）。ただ一つでなければ、代わり（`IRSpec.Missing`）。効果の前のケースは、この引数の型が言う（CaseType なら、その cases。そうでなければ、どのケースでも）
 	Param string `json:"param"`
-	// 行の分類の FQN（値の分類）。`as else` では、ない
+	// `as` に書いた分類の FQN。分類を指さなければ、代わり `$missing:classify`（`IRSpec.Missing`）。`as else` では、ない
 	Classify *string `json:"classify,omitempty"`
 	// 効果の後のケースの名前。なければ、決まっていない（put の `as else`。JSON ではキーごと省く）。post では、いつも持つ
 	To *string `json:"to,omitempty"`
