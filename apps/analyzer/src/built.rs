@@ -400,8 +400,10 @@ pub(crate) fn built(names: &Names) -> Program {
         .map(|name| Namespace {
             description: names
                 .headings()
-                .find_map(|heading| heading.doc.as_ref().filter(|_| heading.name == name))
-                .map(|comment| doc_of(names, &name, comment)),
+                .filter(|heading| heading.name == name)
+                .find_map(|heading| Some((heading, heading.doc.as_ref()?)))
+                // タグの名前は、ブロックを書いた所から探す
+                .map(|(heading, comment)| doc_of(names, &heading.outer, comment)),
             name,
             decls: Vec::new(),
         })

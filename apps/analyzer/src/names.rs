@@ -82,7 +82,7 @@ impl Names {
         &self.index
     }
 
-    /// 頭に誤りのない名前空間のブロックの名前（仕様が先、書いた順）。
+    /// 頭に誤りのない名前空間のブロック（仕様が先、書いた順）。
     pub(crate) fn headings(&self) -> impl Iterator<Item = &Heading> {
         self.spec
             .headed

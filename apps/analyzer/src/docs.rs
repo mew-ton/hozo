@@ -3,14 +3,14 @@
 use hozo_ir::generated::{Doc, DocParam, DocThrows};
 
 use crate::ambient::hozo::analyzer::Modifiers;
-use crate::built::fqn;
+use crate::built::{fqn, target};
 use crate::generated::Token;
-use crate::headed::Sort;
+use crate::headed::{Entry, Sort};
 use crate::names::Names;
-use crate::resolve::Lookup;
+use crate::resolve::Place;
 use crate::tags::{is_decorator_tag, lines, mistake, Line};
+use crate::unions::MISSING_EXCEPTION;
 
-const MISSING_EXCEPTION: &str = "$missing:exception";
 const MISSING_DECL: &str = "$missing:decl";
 
 /// 行の並びを改行でつなぎ、頭と終わりの空の行を除く。
@@ -30,25 +30,23 @@ fn worded<'a>(rest: &'a str, more: &[&'a str]) -> (&'a str, String) {
     (first, lines.join("\n").trim().to_string())
 }
 
-/// 名前 `name` が、名前空間 `namespace` から指す宣言の `name`（`accepts` が受ける種類だけ）。
-fn pointed(
-    names: &Names,
+/// 名前 `name` が、名前空間 `namespace` から指す宣言。
+fn pointed<'a>(
+    names: &'a Names,
     namespace: &str,
     comment: &Token,
     name: &str,
-    accepts: fn(Sort) -> bool,
-) -> Option<String> {
+) -> Option<&'a Entry> {
     // 位置は、探し方に関わらない
     let token = Token {
         text: name.to_string(),
         range: comment.range.clone(),
     };
-    match names.index().lookup(&token, namespace) {
-        Lookup::Found(entry) if entry.sort.is_some_and(accepts) => {
-            Some(fqn(&entry.namespace, &entry.name.text))
-        }
-        _ => None,
-    }
+    target(names, &token, namespace, Place::Unjudged)
+}
+
+fn named(entry: &Entry) -> String {
+    fqn(&entry.namespace, &entry.name.text)
 }
 
 /// 先頭から続く、タグでない行。
@@ -93,15 +91,13 @@ pub(crate) fn doc_of(names: &Names, namespace: &str, comment: &Token) -> Doc {
                 text,
             }),
             "@throws" => found.throws.push(DocThrows {
-                exception: pointed(names, namespace, comment, name, |sort| {
-                    sort == Sort::Exception
-                })
-                .unwrap_or_else(|| MISSING_EXCEPTION.to_string()),
+                exception: pointed(names, namespace, comment, name)
+                    .filter(|entry| entry.sort == Some(Sort::Exception))
+                    .map_or(MISSING_EXCEPTION.to_string(), named),
                 text,
             }),
             _ => found.see.push(
-                pointed(names, namespace, comment, name, |_| true)
-                    .unwrap_or_else(|| MISSING_DECL.to_string()),
+                pointed(names, namespace, comment, name).map_or(MISSING_DECL.to_string(), named),
             ),
         }
     }
