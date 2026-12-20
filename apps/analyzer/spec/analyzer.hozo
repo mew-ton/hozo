@@ -1092,7 +1092,7 @@ namespace hozo.analyzer {
      * | `throws` | `throws` の節ごとに、書いた順に、`ThrowsClause` 一つ。`exceptions` は、節に書いた名前ごとに、書いた順に、`Requirement.ANALYZER_REQ43` のケースの表の `exceptions` と同じ決まりで並べた、例外の `name`。`relations` は、節に書いた `prevents` と `keeps` を、書いた順に |
      * | `carried` | デコレータが運ぶもの（`Requirement.ANALYZER_REQ63`） |
      * | `body` | 本体を書いた宣言だけが、持つ（`Requirement.ANALYZER_REQ64`） |
-     * | `signature` | `reads` は、`Requirement.ANALYZER_REQ70`。`exceptions` と `effects` は、`Requirement.ANALYZER_REQ71`。`pure` は、`Requirement.ANALYZER_REQ72`。`relations` と `successEffects` は、空（計算は、未決: #736） |
+     * | `signature` | `reads` は、`Requirement.ANALYZER_REQ70`。`exceptions` と `effects` は、`Requirement.ANALYZER_REQ71`。`pure` は、`Requirement.ANALYZER_REQ72`。`relations` と `successEffects` は、`Requirement.ANALYZER_REQ73` |
      * | `project` | 持たない |
      * | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
      * | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
@@ -1905,6 +1905,93 @@ namespace hozo.analyzer {
      * - 循環の op でなければ: 本体の中の `Call` と、`calls` の、`OpCallee` の指す op が、どれも `signature.pure`。
      */
     ANALYZER_REQ72;
+
+    /**
+     * op の `signature.relations` は、`signature.exceptions` と `signature.effects`（`Requirement.ANALYZER_REQ71`）のすべての
+     * 組の、例外が起きたときの効果の状態。例外の順、その中で、効果の順。`signature.successEffects` は、効果ごとの、成功した
+     * ときの効果の状態。効果の順。どちらも、op の名前空間から見たもの。
+     *
+     * 状態（`language.ir.EffectState`）は、`kept`（起きた）、`prevented`（起きていない）、`unknown`（決まらない）。二つの状態の
+     * 合わせ方は、二つ:
+     *
+     * | 合わせ方 | 結果 |
+     * |---|---|
+     * | 続ける（前の状態に、後ろの状態が続く） | どちらかが `kept` なら、`kept`。どちらも `prevented` なら、`prevented`。ほかは、`unknown` |
+     * | 合流（二つの道が、一つになる） | 同じなら、その状態。ほかは、`unknown` |
+     *
+     * 名前空間 `v` から見た、op の状態は、`Requirement.ANALYZER_REQ71` の手順に沿って、決まる。例外と効果の並びと、言葉
+     * （循環の op、運ぶ宣言 `D`、節の例外、外から見る、相手、効果の投げる例外）は、その要求のもの。状態の決まっていない組の、今の状態は、
+     * いつも `unknown`。
+     *
+     * 1. 循環の op でなければ: `body` を持てば、本体の文の状態。持たなければ、`calls` の相手の例外と効果の、すべての組と、
+     *    その効果の成功の状態が、`unknown`。
+     * 2. `throws` の節の例外のうち、ここで足したものは、今の効果ごとに、`Op.throws` の節の状態。`Op.effects` のうち、ここで
+     *    足した効果は、今の例外ごとに、`Op.throws` の節の状態で、成功の状態は、`kept`。
+     * 3. `carried.effects` の順に、運ばれた効果の表。続けて、その順に、その効果の投げる例外ごとに、投げる例外の表。
+     * 4. `carried.calls` の順に（循環の op は、相手が循環の op のものを、飛ばす）、その `callee` の例外ごとに、今の効果との組を、
+     *    `unknown`。その `callee` の効果ごとに、今の例外との組と、成功の状態を、`unknown`。
+     * 5. `decorators` の、後ろの適用から順に、デコレータの状態の表。
+     *
+     * 節の状態は、節の並びのうち、その例外を、節の例外に持つ節の `relations` が、`prevents` だけなら `prevented`、`keeps` だけ
+     * なら `kept`。ほか（どちらもない、どちらもある）は、`unknown`。
+     *
+     * 運ばれた効果の表:
+     *
+     * | 効果 | 状態 |
+     * |---|---|
+     * | ここで足した効果 | 今の例外ごとに、`Op.throws` の節の状態。成功の状態は、`kept` |
+     * | 前からある効果 | 今の例外ごとに、今の状態が、`Op.throws` の節の状態と違えば、`unknown`。成功の状態は、`kept` でなければ、`unknown` |
+     *
+     * 投げる例外の表。効果 `h` の投げる例外 `X` を足すとき。「自分の効果」は、`h`:
+     *
+     * | 効果 | `X` との組の状態 |
+     * |---|---|
+     * | 自分の効果 | `prevented`。`X` が、前からあり、今の状態が `prevented` でなければ、`unknown` |
+     * | ほかの効果 | `unknown` |
+     *
+     * デコレータの状態の表。節を足すとは、節ごとに、節の例外ごとに、今の効果との組を、その節一つの、節の状態にすること。例外が、
+     * 前からあり、今の状態が、それと違う組は、`unknown`:
+     *
+     * | `D` | すること。この順 |
+     * |---|---|
+     * | `body` を持つ | 循環の op でなければ、状態を、`D.body` の文の状態に、置き換える。`ProceedCallee` の状態は、置き換える前の状態。続けて、循環の op でも、`D.throws` の節の例外のうち、ここで足したものは、今の効果ごとに、`D.throws` の節の状態。外から見るなら、`D.outerThrows` の節を足す |
+     * | `body` を持たない | `D.catches` の節で、例外を一つ除くたびに、受ける表。続けて、`D.throws` の節を足す。外から見るなら、`D.outerThrows` の節を足す |
+     *
+     * 受ける表。除く例外は、`X`:
+     *
+     * | 節の `mode` | すること |
+     * |---|---|
+     * | `recovers`、`ignores` | `X` との組の状態が、`kept` でない効果の、成功の状態を、`unknown` |
+     * | `halts` | 足す効果 `h` ごとに: ここで足した効果なら、今の例外（`X` を除いた後）との組は、`prevented`、成功の状態は、`prevented`。続けて、`h` の投げる例外ごとに、投げる例外の表。自分の効果は、`h` を、ここで足したときだけ、`h`（ほかは、どの効果も、ほかの効果） |
+     *
+     * 文の状態は、文を、書いた順に辿って決まる。辿る間、効果ごとに、今の状態を持つ。初めは、どの効果も `prevented`。例外の
+     * 出どころは、例外と、そのときの、効果ごとの状態:
+     *
+     * | 書いたもの | 例外の出どころ | 先へ進むときの、今の状態 |
+     * |---|---|---|
+     * | `Call` | 相手の例外ごとに、一つ。効果ごとに、今の状態に、相手の、その例外と効果の組の状態を、続けたもの | 効果ごとに、今の状態に、相手の、成功の状態を、続けたもの。相手が、`returns` が `NeverType` の op なら、進まない |
+     * | `exception` が空でない `ThrowBody` | その例外で、一つ。今の状態 | 進まない |
+     * | `caught` を持つ `ThrowBody` | 辿っている受けた例外で、一つ。今の状態 | 進まない |
+     * | `Match` | アームの中のもの | アームごとに、今の状態から、その本体を辿り、進んだアームの状態を、合流。進むアームがなければ、進まない |
+     * | `ForStmt` | 回の初めの状態から、`body` を辿ったもの | 回の初めの状態 |
+     * | `DisjointStmt` | アームの中のもの | アームを、書いた順に、続けて辿ったもの。進まないアームがあれば、進まない |
+     * | `TryStmt` | 表の後ろの、`TryStmt` の項 | 同じ項 |
+     *
+     * - 相手の状態は、`OpCallee` なら、文を書いた op の名前空間から見た、指す op の状態。`EffectCallee` なら、その効果の、
+     *   成功の状態が `kept`、効果の投げる例外との組が `prevented`。`ProceedCallee` なら、デコレータの状態の表の、置き換える
+     *   前の状態。相手の効果でない効果の状態は、どれも `prevented`。`returns` を見るのは、`OpCallee` だけ。
+     * - 代わりの名前の例外は、出どころにならない。
+     * - 回の初めの状態は、効果ごとに: `for` の前の状態から、`body` を一度辿って進んだ状態が、前の状態と同じなら、その状態。
+     *   違えば、`unknown`。進まなければ、前の状態。`ForStmt` の `disjoint` は、見ない。
+     * - `TryStmt` は、今の状態から、`body` を辿る。`body` の中の出どころは、文の出どころにならず、その try の受ける例外の
+     *   出どころ。続けて、受ける例外ごとに、その出どころの状態を合流したものから、`catch.body` を辿る。その間、その `catch` の
+     *   名前の受けた例外は、その例外（同じ名前の `catch` が囲めば、いちばん内側のもの）: `CaughtSubject` の `name` が、その名前の `Match` は、`classify` の指す classify で、その
+     *   例外の当たるケース（`Requirement.ANALYZER_REQ71`）を、`cases` に持つアームだけを、辿る。先へ進むときの状態は、`body`
+     *   を進んだ状態と、受ける例外ごとに `catch.body` を進んだ状態の、合流。
+     * - 例外と効果の組の状態は、文の出どころのうち、その例外のものの、その効果の状態の、合流。出どころのない例外の組は、
+     *   決まらない。成功の状態は、文の終わりまで進んだときの、今の状態。進まなければ、`prevented`。
+     */
+    ANALYZER_REQ73;
   }
 
   // ---- 外に見せる値 ----
@@ -2409,7 +2496,8 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ69,
     Requirement.ANALYZER_REQ70,
     Requirement.ANALYZER_REQ71,
-    Requirement.ANALYZER_REQ72
+    Requirement.ANALYZER_REQ72,
+    Requirement.ANALYZER_REQ73
   )
   fn built(names: Names): language.ir.Program calls subset;
 
@@ -2697,7 +2785,8 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ69,
     Requirement.ANALYZER_REQ70,
     Requirement.ANALYZER_REQ71,
-    Requirement.ANALYZER_REQ72
+    Requirement.ANALYZER_REQ72,
+    Requirement.ANALYZER_REQ73
   )
   export fn analyze(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): Analysis {
     val spec = readFiles(files);
