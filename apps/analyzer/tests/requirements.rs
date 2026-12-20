@@ -9079,6 +9079,36 @@ impl Requirements for Analyzer {
 
     fn analyzer_req30(&self, t: &mut Suite) {
         t.case(
+            "`override` に付けたデコレータの適用は、元のフィールドの `decorators` の後ろに足す。`override` しないフィールドの `decorators` は、元のまま",
+            || {
+                let content = "namespace a {\n  decorator one(n: int) for field;\n  decorator two(n: int) for field;\n  model M {\n    @one(1) f: string;\n    @one(2) g: string;\n  }\n  model N extends M {\n    /** @a.two 3 */\n    @two(4) override g: string;\n  }\n}\n";
+                let got = clean_ir(content);
+                let fields: Vec<(&str, Vec<String>)> = models(&got, "a")[1]
+                    .fields
+                    .iter()
+                    .map(|field| (field.name.as_str(), bound(&field.decorators)))
+                    .collect();
+                assert_eq!(
+                    fields,
+                    [
+                        ("f", vec!["a.one(n: 1)".to_string()]),
+                        (
+                            "g",
+                            vec![
+                                "a.one(n: 2)".to_string(),
+                                "a.two(n: \"3\")".to_string(),
+                                "a.two(n: 4)".to_string(),
+                            ]
+                        ),
+                    ]
+                );
+                assert_eq!(
+                    models(&got, "a")[1].fields[1].decorators[2].span,
+                    span_of(PATH, content, "@two(4)")
+                );
+            },
+        );
+        t.case(
             "フィールドだけの model: `name`、`span`、`exported`、`fields`。`index`、`extends`、`project`、`synthesizedFrom` は、持たない",
             || {
                 let content = "decorator fn tag();\nnamespace a {\n  /** 説明 */\n  @tag()\n  export model M {\n    /** 説明 */\n    @tag() id: string;\n    name: Nope?;\n  }\n}\n";
@@ -13417,9 +13447,9 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "名前付きデコレータを指す適用: `decorator` は、その `alias.target`、`via` は、その `name`、`args` は、その `alias.args`。名前付きデコレータは、どの種類にも当たり、値の名前は、名前付きデコレータの名前空間から探す。名前付きデコレータを元にした名前付きデコレータの `alias.args` は、名前を書いた引数だけ",
+            "名前付きデコレータを指す適用: `decorator` は、その `alias.target`、`via` は、その `name`、`args` は、その `alias.args`。名前付きデコレータは、どの種類にも当たり、値の名前は、名前付きデコレータの名前空間から探す。名前付きデコレータを元にした名前付きデコレータの `alias.args` は、名前を書いた引数だけ。同じ名前の宣言が、いくつもある元は、先頭の宣言の引数",
             || {
-                let content = "namespace b {\n  model T { }\n  decorator tag(label: string, what: any model) for state;\n  export decorator short = tag(\"x\", T);\n  export decorator lost = nope(\"x\", n: 1);\n  export decorator twice = short(\"y\", extra: 1);\n}\nnamespace a {\n  model T { }\n  @b.short(\"ignored\")\n  @b.lost\n  @b.twice\n  model M { }\n}\n";
+                let content = "namespace b {\n  model T { }\n  decorator tag(label: string, what: any model) for state;\n  export decorator short = tag(\"x\", T);\n  export decorator lost = nope(\"x\", n: 1);\n  export decorator twice = short(\"y\", extra: 1);\n  decorator many(first: string) for scalar;\n  decorator many(second: string) for model;\n  export decorator first = many(\"z\");\n}\nnamespace a {\n  model T { }\n  @b.short(\"ignored\")\n  @b.lost\n  @b.twice\n  @b.first\n  model M { }\n}\n";
                 let got = ir(content);
                 let found = applications(&got, "a", "a.M");
                 assert_eq!(
@@ -13428,6 +13458,7 @@ impl Requirements for Analyzer {
                         "b.tag via b.short(label: \"x\", what: ref b.T)".to_string(),
                         format!("{MISSING_DECORATOR} via b.lost()"),
                         "b.short via b.twice(extra: 1)".to_string(),
+                        "b.many via b.first(first: \"z\")".to_string(),
                     ]
                 );
                 assert_eq!(found[0].span, span_of(PATH, content, "@b.short(\"ignored\")"));
@@ -13452,7 +13483,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "引数の表: 残りの引数の位置と、それより後ろの、位置の引数は、まとめて一つの `ListValue`。所は、その最初の引数の所",
+            "引数の表: 残りの引数の位置と、それより後ろの、位置の引数は、まとめて一つの `ListValue`",
             || {
                 let content = "decorator d(first: string, ...more: int) for model;\n@d(\"x\", 1, 2, 3, named: 0)\nmodel M { }\n@d(\"x\", 1)\nmodel One { }\n@d(\"x\")\nmodel None { }\ndecorator all(...more: int) for model;\n@all(1, 2)\nmodel All { }\n";
                 let got = ir(content);
@@ -13516,22 +13547,22 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "値の表: `|` でつないだ名前は `RefsValue`。名前だけの union は、その `members` の `target`、ほかの宣言は、その `name`、ほか（リテラルも）は、代わり `$missing:decl`",
+            "値の表: `|` でつないだ名前は `RefsValue`。名前だけの union は、その `members` の `target`（代わり `$missing:member` は、`$missing:decl`）、ほかの宣言は、その `name`、ほか（リテラルも）は、代わり `$missing:decl`",
             || {
                 let content = "namespace a {\n  decorator d(...values: string) for model;\n  exception E1;\n  exception E2;\n  union Errors { E1; E2; Nope; }\n  model T { }\n  union Page { Ready: T; }\n  @d(T | Page, Errors | T | nope | \"x\" | Page.Ready, [T | T])\n  model M { }\n}\n";
                 let got = ir(content);
                 assert_eq!(
                     bound(applications(&got, "a", "a.M")),
                     [format!(
-                        "a.d(values: [refs a.T | a.Page, refs a.E1 | a.E2 | {MISSING_MEMBER} | a.T | {MISSING_DECL} | {MISSING_DECL} | {MISSING_DECL}, [refs a.T | a.T]])"
+                        "a.d(values: [refs a.T | a.Page, refs a.E1 | a.E2 | {MISSING_DECL} | a.T | {MISSING_DECL} | {MISSING_DECL} | {MISSING_DECL}, [refs a.T | a.T]])"
                     )]
                 );
             },
         );
         t.case(
-            "説明のコメントの、文章のあるデコレータのタグは、文章を、位置の引数に書いた適用で、要素の前の適用より先に、書いた順に並ぶ。`span` は、`@` から、名前まで",
+            "説明のコメントの、文章のあるデコレータのタグは、文章を、位置の引数に書いた適用で、要素の前の適用より先に、書いた順に並ぶ。`span` は、`@` から、名前まで。名前付きデコレータを指すタグの `args` は、その `alias.args`",
             || {
-                let content = "namespace a {\n  decorator note(text: string) for op, field;\n  decorator other(words: string) for op, field;\n  decorator fn tag(next: fn, label: string);\n  /**\n   * 説明。\n   * @a.note 一つ目の\n   *   続き\n   * @param p 引数\n   * @a.other 二つ目\n   * @b.nope 三つ目\n   */\n  @tag(\"x\")\n  fn o(p: int): void;\n  model M {\n    /** @a.other フィールド */\n    f: string;\n  }\n}\n";
+                let content = "namespace a {\n  decorator note(text: string) for op, field;\n  decorator other(words: string) for op, field;\n  decorator short = note(\"x\");\n  decorator fn tag(next: fn, label: string);\n  /**\n   * 説明。\n   * @a.note 一つ目の\n   *   続き\n   * @param p 引数\n   * @a.other 二つ目\n   * @b.nope 三つ目\n   * @a.short 四つ目\n   */\n  @tag(\"x\")\n  fn o(p: int): void;\n  model M {\n    /** @a.other フィールド */\n    f: string;\n  }\n}\n";
                 let got = ir(content);
                 let found = applications(&got, "a", "a.o");
                 assert_eq!(
@@ -13540,6 +13571,7 @@ impl Requirements for Analyzer {
                         "a.note(text: \"一つ目の\\n  続き\")".to_string(),
                         "a.other(words: \"二つ目\")".to_string(),
                         format!("{MISSING_DECORATOR}()"),
+                        "a.note via a.short(text: \"x\")".to_string(),
                         "a.tag(label: \"x\")".to_string(),
                     ]
                 );
@@ -13550,6 +13582,7 @@ impl Requirements for Analyzer {
                         &span_of(PATH, content, "@a.note"),
                         &head_span(content, "@a.other 二つ目", 8),
                         &span_of(PATH, content, "@b.nope"),
+                        &span_of(PATH, content, "@a.short"),
                         &span_of(PATH, content, "@tag(\"x\")"),
                     ]
                 );
@@ -13562,43 +13595,48 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "元から写したフィールドの `decorators` は、元のフィールドのもの。`override` に付けた適用は、その後ろに足す",
+            "同じ種類を `targets` に持つ宣言が、いくつもあれば、先頭。名前が、頭に誤りのある宣言を指せば、指す宣言は、ない。ケースの絞りは、見ない",
             || {
-                let content = "namespace a {\n  decorator one(n: int) for field;\n  decorator two(n: int) for field;\n  model M {\n    @one(1) f: string;\n    @one(2) g: string;\n  }\n  model N extends M {\n    /** @a.two 3 */\n    @two(4) override g: string;\n  }\n}\n";
-                let got = clean_ir(content);
-                let fields: Vec<(&str, Vec<String>)> = models(&got, "a")[1]
-                    .fields
-                    .iter()
-                    .map(|field| (field.name.as_str(), bound(&field.decorators)))
-                    .collect();
+                let content = "namespace a {\n  decorator b(broken: string) for nope;\n  decorator b(first: string) for scalar;\n  @b(\"v\") scalar T extends string;\n  decorator k(first: string) for scalar;\n  decorator k(second: string) for scalar, model;\n  decorator c(only: string) for case of Known;\n  @k(\"v\") scalar S extends string;\n  @k(\"v\") model M { }\n  classify Known of int { Low; High; }\n  classify Other of int { @c(\"v\") Small; Large; }\n}\n";
+                let got = ir(content);
+                assert_eq!(bound(applications(&got, "a", "a.S")), ["a.k(first: \"v\")"]);
+                assert_eq!(bound(applications(&got, "a", "a.T")), [format!("{MISSING_DECORATOR}()")]);
+                assert_eq!(bound(applications(&got, "a", "a.M")), ["a.k(second: \"v\")"]);
                 assert_eq!(
-                    fields,
-                    [
-                        ("f", vec!["a.one(n: 1)".to_string()]),
-                        (
-                            "g",
-                            vec![
-                                "a.one(n: 2)".to_string(),
-                                "a.two(n: \"3\")".to_string(),
-                                "a.two(n: 4)".to_string(),
-                            ]
-                        ),
-                    ]
-                );
-                assert_eq!(
-                    models(&got, "a")[1].fields[1].decorators[2].span,
-                    span_of(PATH, content, "@two(4)")
+                    bound(&classify_named(&got, "a.Other").cases[0].decorators),
+                    ["a.c(only: \"v\")"]
                 );
             },
         );
         t.case(
-            "語彙のファイルのデコレータにも結び、`ambient` の値の `decorators` は、空",
+            "適用は、名前の指す先が、デコレータでなくても、同じ名前のデコレータの宣言に結ぶ。名前付きデコレータの元は、名前がデコレータを指すときだけで、ほかは、`decorator` が、代わりで、`args` は、空",
             || {
-                let vocabulary = "namespace http {\n  export decorator route(path: string) for op, effect;\n}\n";
-                let content = "namespace a {\n  decorator tag for field;\n  @tag ambient label: string;\n  @http.route(\"/x\")\n  fn o(): void;\n}\n";
+                let content = "namespace a {\n  model X { }\n  decorator X(label: string) for model;\n  decorator y = X(\"v\");\n  @X(\"v\")\n  @y\n  model M { }\n}\n";
+                let got = ir(content);
+                assert_eq!(
+                    bound(applications(&got, "a", "a.M")),
+                    ["a.X(label: \"v\")".to_string(), format!("{MISSING_DECORATOR} via a.y()")]
+                );
+                let alias = decorators(&got, "a")
+                    .into_iter()
+                    .find_map(|decorator| decorator.alias.clone());
+                assert_eq!(
+                    alias.map(|alias| (alias.target, alias.args)),
+                    Some((MISSING_DECORATOR.to_string(), vec![]))
+                );
+            },
+        );
+        t.case(
+            "語彙のファイルのデコレータにも結ぶ",
+            || {
+                let vocabulary =
+                    "namespace http {\n  export decorator route(path: string) for op, effect;\n}\n";
+                let content = "namespace a {\n  @http.route(\"/x\")\n  fn o(): void;\n}\n";
                 let got = analyzed(&[(PATH, content)], &[(HTTP, vocabulary)]).program;
-                assert_eq!(bound(applications(&got, "a", "a.o")), ["http.route(path: \"/x\")"]);
-                assert_eq!(bound(applications(&got, "a", "a.label")), Vec::<String>::new());
+                assert_eq!(
+                    bound(applications(&got, "a", "a.o")),
+                    ["http.route(path: \"/x\")"]
+                );
             },
         );
     }
