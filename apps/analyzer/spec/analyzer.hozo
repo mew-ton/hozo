@@ -1864,7 +1864,7 @@ namespace hozo.analyzer {
      * | `D` | すること。この順 |
      * |---|---|
      * | `body` を持つ | 循環の op なら、何もしない。ほかは、例外と効果を、空の並びに、`D.body` の文の例外と効果を足したものに、置き換える。`ProceedCallee` の例外と効果は、置き換える前の例外と効果。続けて、`D.throws` の節の例外を、足す。外から見るなら、`D.outerThrows` の節の例外を、足す |
-     * | `body` を持たない | `D.catches` の節の順に、節の例外のうち、今の例外にあるものを、除く。`mode` が `halts` の節は、一つ除くたびに、`halts` の名前（`$param:名前` は、同じ置き換え）ごとに、その名前の `NamedEffect` と、その効果の投げる例外を、足す。続けて、`D.throws` の節の例外を、足す。外から見るなら、`D.outerThrows` の節の例外を、足す |
+     * | `body` を持たない | `D.catches` の節の順に、節の例外のうち、今の例外にあるものを、除く。`mode` が `halts` の節は、一つ除くたびに、`halts` の名前（`$param:名前` は、同じ置き換え）ごとに、効果の表（`Requirement.ANALYZER_REQ63`）の `NamedEffect` と、その効果の投げる例外を、足す。続けて、`D.throws` の節の例外を、足す。外から見るなら、`D.outerThrows` の節の例外を、足す |
      *
      * 相手（`Callee`）の例外と効果。`n` は、その相手を書いた宣言（op か、デコレータ）の名前空間:
      *
@@ -1885,7 +1885,7 @@ namespace hozo.analyzer {
      * |---|---|---|
      * | `Call` | `callee` の例外 | `callee` の効果 |
      * | `exception` が空でない `ThrowBody` | その `exception` | なし |
-     * | `caught` を持つ `ThrowBody` | その名前を `Catch.name` に持つ `catch` のブロックのうち、この `throw` を囲む、いちばん内側のものの、try の受ける例外。この `throw` を囲む、`CaughtSubject` の `name` が同じ `Match` のアームがあれば、そのアームごとに、`classify` の指す classify で、例外の当たるケースが、アームの `cases` にあるものだけ | なし |
+     * | `caught` を持つ `ThrowBody` | その名前を `Catch.name` に持つ `catch` のブロックのうち、この `throw` を囲む、いちばん内側のものの、try の受ける例外。その `catch` のブロックの中で、この `throw` を囲む、`CaughtSubject` の `name` が同じ `Match` のアームがあれば、そのアームごとに、`classify` の指す classify で、例外の当たるケースが、アームの `cases` にあるものだけ | なし |
      *
      * 例外の当たるケースは、`exceptions` に、その例外を持つ、先頭のケース。なければ、`rest` が真のケース。
      */
