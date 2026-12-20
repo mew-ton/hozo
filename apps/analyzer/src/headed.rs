@@ -81,7 +81,7 @@ pub(crate) enum Sort {
     Read,
     Effect,
     Exception,
-    /// 値の分類と、op の分類。
+    /// 状態の分類でない classify。
     Classify,
     /// 状態の分類。
     States,

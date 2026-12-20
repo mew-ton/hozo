@@ -349,7 +349,7 @@ impl Index {
         }
     }
 
-    /// classify の宣言が、その名前の先頭の宣言で、対象が、state か。
+    /// classify の宣言が、その名前の先頭の宣言で、状態の分類か。対象が二つ以上なら、対象の中身によらず、状態の分類。
     pub(crate) fn over_states(&self, file: &str, namespace: &str, decl: &ClassifyDecl) -> bool {
         let first = self
             .declared(namespace, &decl.name.text)
