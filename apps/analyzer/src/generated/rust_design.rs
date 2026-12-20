@@ -212,7 +212,7 @@ pub trait Requirements {
     ///
     /// | 名前 | 畳んだ名前（`Requirement.ANALYZER_REQ19`）が同じなら、重なる相手 | 畳んだ名前が同じで、名前が違えば、重なる相手 |
     /// |---|---|---|
-    /// | フィールド | 同じ本体（model の本体か、union のアームに、その場で書いた model 一つ）の、前のフィールド | なし |
+    /// | フィールド | 同じ本体（model の本体か、union のアームに、その場で書いた model 一つ）の、前のフィールド。元の model から受け継ぐフィールドは、`Requirement.ANALYZER_REQ33` | なし |
     /// | 引数（op、`read`、効果、例外、デコレータ。残りの引数も） | 同じ宣言の、前の引数 | `decorator fn` の、包んだ関数の引数（`next: fn` の `next`） |
     /// | union のアーム（`:` と型のあるメンバー） | なし | 同じ union の、前のアーム |
     /// | 分類のケース | なし | 同じ分類の、前のケース |
@@ -429,7 +429,12 @@ pub trait Requirements {
     /// analyzer_req33 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ33: 元のフィールドを受け継ぐ model（`Requirement.ANALYZER_REQ30`）の本体に書いたフィールドの名前が、元の model の `fields` にあれば、
     /// 診断にする: 重さは error、コードは `TYPE_REQ13`、位置は、フィールドの名前。
     ///
-    /// - 同じ本体の `override` でなくした名前でも、誤り。
+    /// 元の model の `fields` にない名前が、受け継ぐフィールドの名前のどれかと、畳んだ名前（`Requirement.ANALYZER_REQ19`）が
+    /// 同じなら、診断にする: 重さは error、コードは `RES_REQ12`、位置は、フィールドの名前。受け継ぐフィールドは、元の model の
+    /// `fields` から、同じ本体の `override … : never` でなくした名前を、除いたもの。
+    ///
+    /// - `TYPE_REQ13` は、同じ本体の `override` でなくした名前でも、誤り。
+    /// - 診断は、フィールド一つに、一つ。同じ本体のフィールドどうしの重なりは、`Requirement.ANALYZER_REQ20`。
     /// - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
     ///   `Requirement.ANALYZER_REQ32` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validAddedFields、hozo.analyzer.typeDiagnostics、hozo.analyzer.parse

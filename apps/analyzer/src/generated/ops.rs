@@ -177,7 +177,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validIndexKeys"))
     }
 
-    /// valid_added_fields は元の model にある名前のフィールドを探す
+    /// valid_added_fields は元の model から受け継ぐ名前と重なる、フィールドを探す
     fn valid_added_fields(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validAddedFields"))
     }
@@ -485,7 +485,7 @@ impl Impl {
         self.leaves.valid_index_keys(names)
     }
 
-    /// valid_added_fields は元の model にある名前のフィールドを探す
+    /// valid_added_fields は元の model から受け継ぐ名前と重なる、フィールドを探す
     pub(crate) fn valid_added_fields(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_added_fields(names)
     }

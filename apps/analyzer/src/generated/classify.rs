@@ -21,7 +21,7 @@ pub enum Rule {
     ResReq8,
     /// `Requirement.ANALYZER_REQ19`
     ResReq11,
-    /// `Requirement.ANALYZER_REQ20`
+    /// `Requirement.ANALYZER_REQ20`、`Requirement.ANALYZER_REQ33`
     ResReq12,
     /// `Requirement.ANALYZER_REQ21`、`Requirement.ANALYZER_REQ81`
     ResReq1,
