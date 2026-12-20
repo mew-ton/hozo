@@ -18,8 +18,8 @@ use std::rc::Rc;
 use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
     BuiltCalls, Code, Headed, HeadedCalls, Leaves, Mistakes, Names, ParseError, Reference, Scoped,
-    ScopedCalls, Token, Tree, ValidCaseTypesCalls, ValidNarrowedTypesCalls, ValidPlacedValuesCalls,
-    Wired, WiredCalls,
+    ScopedCalls, Token, Tree, ValidAppliedValuesCalls, ValidCaseTypesCalls,
+    ValidNarrowedTypesCalls, ValidPlacedValuesCalls, Wired, WiredCalls,
 };
 use hozo_analyzer::{ops, Analyzer};
 use hozo_common::generated::{Position, Range, SourceFile};
@@ -757,6 +757,23 @@ impl ValidPlacedValuesCases for Cases {
     }
 }
 
+impl ValidAppliedValuesCalls for Disjoint {
+    fn subset(&self, _: &Names, _: &Type, _: &Type) -> Result<bool, Error> {
+        Ok(false)
+    }
+}
+
+impl ValidAppliedValuesCases for Cases {
+    /// 口が、部分集合でないと答える: 葉は、引数の型と等しい型の値も、TYPE_REQ4 にする。
+    fn ok(&self) -> ValidAppliedValuesCase {
+        ValidAppliedValuesCase {
+            calls: Box::new(Disjoint),
+            names: names("decorator fn d(x: string);\n@d(\"a\")\nfn f();\n", ""),
+            then: then(|got| assert_eq!(place(only(got, "TYPE_REQ4", PATH)), (2, "\"a\""))),
+        }
+    }
+}
+
 impl ValidRemainderCasesCases for Cases {
     /// ほかのケースのない classify の、残りのケースと `as none`: `else` が CLS_REQ7、`none` が CLS_REQ8。
     fn ok(&self) -> ValidRemainderCasesCase {
@@ -976,6 +993,9 @@ impl LeafCases for Cases {
         self
     }
     fn valid_placed_values(&self) -> &dyn ValidPlacedValuesCases {
+        self
+    }
+    fn valid_applied_values(&self) -> &dyn ValidAppliedValuesCases {
         self
     }
     fn valid_remainder_cases(&self) -> &dyn ValidRemainderCasesCases {

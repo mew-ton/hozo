@@ -507,9 +507,9 @@ impl Shown {
     fn arg_value(&mut self, value: &ArgValue) {
         match value {
             ArgValue::Terms(terms) => self.tokens(terms, " | "),
-            ArgValue::List(values) => {
+            ArgValue::List(list) => {
                 self.put("[");
-                self.each(values, ", ", Shown::arg_value);
+                self.each(&list.items, ", ", Shown::arg_value);
                 self.put("]");
             }
         }

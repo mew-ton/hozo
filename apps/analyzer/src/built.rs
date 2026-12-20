@@ -14,6 +14,7 @@ use crate::ambient::hozo::analyzer::{
     AmbientDecl, Param, ScalarDecl, StateDecl, Tree, TypeExpr, TypePrefix,
 };
 use crate::applied::{applied, Site};
+use crate::arguments;
 use crate::bodies;
 use crate::carried;
 use crate::classifies;
@@ -21,7 +22,9 @@ use crate::decorators;
 use crate::docs::{described, doc_of};
 use crate::effects::{self, MISSING_CLASSIFY};
 use crate::exceptions;
-use crate::generated::{BuiltCalls, ParseError, Rule, Token, ValidPlacedValuesCalls};
+use crate::generated::{
+    BuiltCalls, ParseError, Rule, Token, ValidAppliedValuesCalls, ValidPlacedValuesCalls,
+};
 use crate::headed::{Entry, Sort};
 use crate::lexeme::elements;
 use crate::literal::unquoted;
@@ -485,6 +488,15 @@ pub(crate) fn valid_placed_values(
         &decorators::binds(names),
         &mut declared(names),
     )
+}
+
+/// ANALYZER_REQ83
+pub(crate) fn valid_applied_values(
+    calls: &dyn ValidAppliedValuesCalls,
+    names: &Names,
+) -> Result<Vec<ParseError>, Error> {
+    let subset = |part: &Type, whole: &Type| calls.subset(names, part, whole);
+    arguments::wrongly_applied(&subset, names, &declared(names))
 }
 
 /// ANALYZER_REQ27

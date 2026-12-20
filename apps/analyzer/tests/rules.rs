@@ -94,20 +94,7 @@ passing! {
 }
 
 /// 通すエラーコードの注釈のうち、まだ返らないもの: 例（`<エラーコード>/<例の名前>`）、行、エラーコード。
-const PENDING: &[(&str, i64, &str)] = &[
-    // デコレータの適用の引数（#737）
-    ("DEC_REQ12/ng_2.hozo", 5, "TYPE_REQ4"),
-    ("TYPE_REQ1/ng_1.hozo", 16, "TYPE_REQ1"),
-    ("TYPE_REQ19/ng_1.hozo", 27, "TYPE_REQ19"),
-    ("TYPE_REQ4/ng_2.hozo", 5, "TYPE_REQ4"),
-    ("TYPE_REQ4/ng_2.hozo", 8, "TYPE_REQ4"),
-    ("TYPE_REQ4/ng_2.hozo", 10, "TYPE_REQ4"),
-    ("TYPE_REQ4/ng_3.hozo", 18, "TYPE_REQ4"),
-    ("TYPE_REQ4/ng_3.hozo", 20, "TYPE_REQ4"),
-    ("TYPE_REQ4/ng_3.hozo", 22, "TYPE_REQ4"),
-    ("TYPE_REQ4/ng_3.hozo", 24, "TYPE_REQ4"),
-    ("TYPE_REQ4/ng_3.hozo", 28, "TYPE_REQ4"),
-];
+const PENDING: &[(&str, i64, &str)] = &[];
 
 /// 比べる組: ファイル、行、重さ、エラーコード。ファイルか位置を持たない診断は、その所が `None`。
 type Found = (Option<String>, Option<i64>, &'static str, String);

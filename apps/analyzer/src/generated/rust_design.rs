@@ -1155,7 +1155,7 @@ pub trait Requirements {
     /// | 位置の引数で、同じ位置に、宣言の引数がないもの | 並べない |
     ///
     /// - 並びは、書いた順。位置の引数は、名前を書いた引数より前に並ぶ（`main/spec/grammar.hozo`）。
-    /// - 引数の数と名前が、宣言の引数に合うかと、値が、宣言の引数の型に合うかは、見ない（未決: #737）。
+    /// - 引数の数と名前が、宣言の引数に合うかは、見ない。
     ///
     /// 値の表（`language.ir.ArgValue`）:
     ///
@@ -1905,7 +1905,6 @@ pub trait Requirements {
     /// - `val`、値を入れる文、集める文、`for` の `of`、`??` の位置の診断は、`Requirement.ANALYZER_REQ75`。
     /// - 値の `match` のアームの本体の位置の診断は、`Requirement.ANALYZER_REQ76`。
     /// - 足りない引数と項目の診断（`BIND_REQ4`）は、未決: #736。
-    /// - デコレータの適用の引数の診断は、未決: #737。
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
     fn analyzer_req74(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req75 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ75: 配線の本体（`Requirement.ANALYZER_REQ64`）の、`val`、値を入れる文、集める文、`for` の `of`、`??` の、型の誤りを、診断に
@@ -2163,6 +2162,55 @@ pub trait Requirements {
     /// - 語彙のファイルに書いた名前も、同じ。
     /// 指している設計: hozo.analyzer.validReached、hozo.analyzer.targetDiagnostics、hozo.analyzer.analyze
     fn analyzer_req82(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req83 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ83: デコレータの適用の引数に書いた値のうち、宣言の引数の型に当てはまらないものは、診断にする: 重さは error。言葉（受ける側の
+    /// 型、当てはまる）は、`Requirement.ANALYZER_REQ67` のもの。
+    ///
+    /// 見る適用は、要素の前に書いた適用（`Requirement.ANALYZER_REQ62`）のうち、指す宣言が、`decorator fn` か
+    /// `decorator … for` のものと、名前付きデコレータの宣言の、`=` の後ろの適用。説明のコメントのタグは、見ない。
+    ///
+    /// 書いた引数の値を受ける、宣言の引数。「宣言の引数」は、`Requirement.ANALYZER_REQ62` のもの:
+    ///
+    /// | 書いた引数 | 受ける宣言の引数 |
+    /// |---|---|
+    /// | 名前を書いた引数 | 同じ `name` の、残りの引数でない、宣言の引数。なければ、なし |
+    /// | 位置の引数 | `Requirement.ANALYZER_REQ62` の引数の表で、`param` になる `name` の、宣言の引数。並べないものは、なし |
+    ///
+    /// 受ける宣言の引数のない値は、診断にしない。
+    ///
+    /// `type` が `TypeParam` の引数が受ける値。受ける側の型は、`types` の型ごとに、その型（`optional` が真なら、その型の
+    /// `OptionalType`）。上の行が、先:
+    ///
+    /// | 値 | 診断 |
+    /// |---|---|
+    /// | `\|` でつないだ、二つ以上で、`types` のどれかが、名前だけの union（`Requirement.ANALYZER_REQ25`）を指す `RefType` | なし |
+    /// | `\|` でつないだ、二つ以上 | コードは `TYPE_REQ4` |
+    /// | `types` が、一つ | `Requirement.ANALYZER_REQ74` の値の表と、並びの中の確かめ。外れたときのコードは、「ほかの `CallArg.value`」の行のもの |
+    /// | `types` が、二つ以上で、値が、どの受ける側の型にも、当てはまらない | コードは `TYPE_REQ4` |
+    ///
+    /// 値は、`Requirement.ANALYZER_REQ67` の値として、次のように読む:
+    ///
+    /// | 書いた値 | 読み方 |
+    /// |---|---|
+    /// | リテラル | `LiteralAtom` |
+    /// | `[…]` | `ListAtom`。要素は、中の値を、この表で読んだもの |
+    /// | `Requirement.ANALYZER_REQ62` の名前の表で、`$param:名前` になる名前 | その引数の `type` を持つ値 |
+    /// | ほかの名前と、並びの中の、`\|` でつないだ、二つ以上 | 型を持たない値 |
+    ///
+    /// `type` が `AnyParam` の引数が受ける値:
+    ///
+    /// | 値 | 診断 |
+    /// |---|---|
+    /// | リテラル、`[…]` | コードは `TYPE_REQ4` |
+    /// | `\|` でつないだ、二つ以上で、`of` が、`exception` でも、`effect` でもない | コードは `TYPE_REQ4` |
+    /// | ほか | なし |
+    ///
+    /// - 診断の位置は、その値: `[…]` は、`[` から `]` まで。`\|` でつないだ値は、最初の項から、最後の項まで。
+    /// - 受ける側の型が、代わりを含む値と、型を持たない値は、`Requirement.ANALYZER_REQ74` と同じく、診断にしない。
+    /// - 名前の指す宣言の種類が、引数の型に合うかは、見ない。
+    /// - 見るのは、仕様のファイルと、語彙のファイル。診断の並びは、`Requirement.ANALYZER_REQ74` の診断の後ろ。適用を
+    ///   書いた宣言の、op `trees` と同じ順で、一つの宣言の中は、書いた順。
+    /// 指している設計: hozo.analyzer.validAppliedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.analyze
+    fn analyzer_req83(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -2547,6 +2595,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ82", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req82(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ83", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req83(&mut t);
         t.finish();
     });
     s.finish();

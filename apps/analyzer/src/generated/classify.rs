@@ -69,17 +69,17 @@ pub enum Rule {
     UnionReq1,
     /// `Requirement.ANALYZER_REQ36`
     UnionReq2,
-    /// `Requirement.ANALYZER_REQ74`
+    /// `Requirement.ANALYZER_REQ74`、`Requirement.ANALYZER_REQ83`
     TypeReq1,
     /// `Requirement.ANALYZER_REQ74`
     TypeReq3,
-    /// `Requirement.ANALYZER_REQ74`
+    /// `Requirement.ANALYZER_REQ74`、`Requirement.ANALYZER_REQ83`
     TypeReq4,
     /// `Requirement.ANALYZER_REQ74`
     TypeReq5,
     /// `Requirement.ANALYZER_REQ74`
     TypeReq6,
-    /// `Requirement.ANALYZER_REQ74`
+    /// `Requirement.ANALYZER_REQ74`、`Requirement.ANALYZER_REQ83`
     TypeReq19,
     /// `Requirement.ANALYZER_REQ74`
     MatchReq4,
