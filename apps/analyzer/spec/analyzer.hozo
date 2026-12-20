@@ -1815,8 +1815,7 @@ namespace hozo.analyzer {
      * - op に付けた、本体を持つデコレータは、`decorators` の `Application` の `decorator` の指す `Decorator` から、`alias` を
      *   持つ間、その `target` の指す `Decorator` へ辿った先が、`body` を持つもの。
      * - 節の state は、`Op.reads` の順に、その `ReadRef` の state。運ばれた state は、`carried.reads` の順に、その `ReadRef` の
-     *   state、続けて、`carried.calls` の順に、その `callee` の読む state（read が `state` を持たなければ、その
-     *   `CarriedCall` の `state`）。
+     *   state、続けて、`carried.calls` の順に、その `callee` の読む state。
      *
      * | `ReadRef` | state |
      * |---|---|
