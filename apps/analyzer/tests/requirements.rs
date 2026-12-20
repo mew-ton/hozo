@@ -10622,7 +10622,7 @@ impl Requirements for Analyzer {
             ),
         ];
         t.case("`exceptions`: メンバーのない、名前だけの union は、何も足さない。同じ名前の宣言が、いくつもあれば、先頭に書いたものを指す", || {
-            let got = ir("union Empty { }\nexception E;\nmodel E { }\nmodel F { }\nexception F;\nunion U { E; }\nmodel U { }\nclassify C of any exception { A: any exception as Empty | E | F | U; }\n");
+            let got = ir("union Empty { }\nexception E;\nmodel E { }\nmodel F { }\nexception F;\nunion U { E; }\nmodel U { }\nunion U { Empty; }\nclassify C of any exception { A: any exception as Empty | E | F | U; }\n");
             assert_eq!(
                 classify_named(&got, "C").cases[0].exceptions.as_deref(),
                 Some(&["E".to_string(), MISSING_EXCEPTION.to_string(), "E".to_string()][..])
@@ -11936,7 +11936,7 @@ impl Requirements for Analyzer {
         t.case(
             "例外でも、効果でも、名前だけの union でもない宣言を指す名前と、指す宣言の決まらない名前、頭に誤りのある宣言を指す名前は、代わり",
             || {
-                let got = ir("model M { }\nunion Armed { A: M; }\nstate s: list<M>;\nexception Broken(;\nexception E;\nunion U { Nope; M; Armed; s; Broken; E; n.Nope; }\n");
+                let got = ir("model M { }\nunion Armed { A: M; B: M; }\nstate s: list<M>;\nexception Broken(;\nexception E;\nunion U { Nope; M; Armed; s; Broken; E; n.Nope; }\n");
                 assert_eq!(
                     member_targets(&got, "U"),
                     [
