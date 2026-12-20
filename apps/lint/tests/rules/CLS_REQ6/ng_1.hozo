@@ -1,5 +1,4 @@
-// CLS_REQ6（main/spec/check.hozo「classify / match」、main/spec/types.hozo「絞り込める型」）: as の後ろの型が、対象の型から絞り込める型でない
-// （対象の型に渡せる型か、対象の union のアームの型）。位置は as の後ろの型
+// CLS_REQ6（ANALYZER_REQ50）: as の後ろの型が、対象の型の部分集合（ANALYZER_REQ49）でない。位置は as の後ろの型
 namespace a {
   model M { id: string; }
   model N { id: string; }
@@ -12,7 +11,7 @@ namespace a {
   classify V1 of M { Other: M as N; }                            // ERROR: CLS_REQ6
   classify V2 of M { Wide: M as M?; }                            // ERROR: CLS_REQ6
   classify V3 of Email { Raw: Email as string; }                 // ERROR: CLS_REQ6
-  // 継承した model は別の型で、元の型には渡せない
+  // 継承した model は、元の model の部分集合でない
   classify V4 of M { Sub: M as Sub; }                            // ERROR: CLS_REQ6
   classify O1 of find { Hit: find as N; }                        // ERROR: CLS_REQ6
   classify O2 of page { Other: page as Email; }                  // ERROR: CLS_REQ6

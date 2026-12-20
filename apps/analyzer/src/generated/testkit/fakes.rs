@@ -39,6 +39,8 @@ pub struct LeavesFake {
     pub valid_classify_subjects: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_op_subjects: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_case_subjects: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub subset: hozo_runtime::testing::Fake<(crate::generated::Names, hozo_ir::generated::Type, hozo_ir::generated::Type), bool>,
+    pub valid_case_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_remainder_cases: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
 }
 
@@ -179,6 +181,14 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_case_subjects(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_case_subjects.call("LeavesFake.valid_case_subjects", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_case_subjects(names)))
+    }
+
+    fn subset(&self, names: &crate::generated::Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error> {
+        self.fake.subset.call("LeavesFake.subset", (<crate::generated::Names>::clone(names), <hozo_ir::generated::Type>::clone(part), <hozo_ir::generated::Type>::clone(whole)), Some(&|| self.real.subset(names, part, whole)))
+    }
+
+    fn valid_case_types(&self, calls: &dyn crate::generated::ValidCaseTypesCalls, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_case_types.call("LeavesFake.valid_case_types", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_case_types(calls, names)))
     }
 
     fn valid_remainder_cases(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {

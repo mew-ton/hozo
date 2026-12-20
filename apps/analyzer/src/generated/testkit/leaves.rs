@@ -435,6 +435,35 @@ pub struct ValidCaseSubjectsCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
 }
 
+/// SubsetCases は、op hozo.analyzer.subset の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait SubsetCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> SubsetCase;
+}
+
+/// SubsetCase は、op hozo.analyzer.subset の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct SubsetCase {
+    pub names: crate::generated::Names,
+    pub part: hozo_ir::generated::Type,
+    pub whole: hozo_ir::generated::Type,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<bool, hozo_runtime::Error>)>>,
+}
+
+/// ValidCaseTypesCases は、op hozo.analyzer.validCaseTypes の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidCaseTypesCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidCaseTypesCase;
+}
+
+/// ValidCaseTypesCase は、op hozo.analyzer.validCaseTypes の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidCaseTypesCase {
+    pub calls: Box<dyn crate::generated::ValidCaseTypesCalls>,
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
 /// ValidRemainderCasesCases は、op hozo.analyzer.validRemainderCases の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ValidRemainderCasesCases {
     /// ok は、正常に終わるケース。
@@ -484,6 +513,8 @@ pub trait LeafCases {
     fn valid_classify_subjects(&self) -> &dyn ValidClassifySubjectsCases;
     fn valid_op_subjects(&self) -> &dyn ValidOpSubjectsCases;
     fn valid_case_subjects(&self) -> &dyn ValidCaseSubjectsCases;
+    fn subset(&self) -> &dyn SubsetCases;
+    fn valid_case_types(&self) -> &dyn ValidCaseTypesCases;
     fn valid_remainder_cases(&self) -> &dyn ValidRemainderCasesCases;
 }
 
@@ -814,6 +845,26 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.validCaseSubjects/OK", || {
         let k = c.valid_case_subjects().ok();
         let got = leaves.valid_case_subjects(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.subset/OK", || {
+        let k = c.subset().ok();
+        let got = leaves.subset(&k.names, &k.part, &k.whole);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validCaseTypes/OK", || {
+        let k = c.valid_case_types().ok();
+        let got = leaves.valid_case_types(&*k.calls, &k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

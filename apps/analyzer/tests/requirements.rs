@@ -99,6 +99,8 @@ const VALUELESS: &str = "CLS_REQ4";
 const STRAY: &str = "CLS_REQ5";
 const REST: &str = "CLS_REQ7";
 const NONE_CASE: &str = "CLS_REQ8";
+const NARROWED: &str = "CLS_REQ6";
+const UNDIVIDED: &str = "CLS_REQ11";
 /// union のメンバーの誤りの診断のコード（`Requirement.ANALYZER_REQ35`）。
 const MEMBER: &str = "UNION_REQ1";
 /// 等しいリテラルの型のアームの診断のコード（`Requirement.ANALYZER_REQ36`）。
@@ -206,6 +208,24 @@ fn lines_of(content: &str, code: &str) -> Vec<i64> {
         .iter()
         .filter(|d| d.code == code)
         .map(|d| d.range.as_ref().expect("a range").start.line)
+        .collect()
+}
+
+/// 型の組に使う宣言。
+const SETS: &str = "model M { id: string; } model N { id: string; } model Sub extends M { } scalar Email extends string; scalar Work extends Email; ambient scalar Element; ambient scalar Button extends Element; union Page { Ready: M; Missing: N; } union Word { Any: string; Fixed: \"x\"; } union Outer { In: Page; Other: N; } union Sev { E: \"error\"; W: \"warning\"; } union Mixed { Count: int; Items: string[]; } union Holed { A: Nope; B: N; } scalar Lost extends Nope; scalar Ring extends Loop; scalar Loop extends Ring;";
+
+/// 組 `(S, T)` ごとに、`classify … of S { A: S as T; }` を書き、コード `code` の診断になった組の番号を返す。
+fn judged(pairs: &[(&str, &str)], code: &str) -> Vec<usize> {
+    let mut content = format!("namespace a {{\n{SETS}\n");
+    for (at, (whole, part)) in pairs.iter().enumerate() {
+        content.push_str(&format!(
+            "classify C{at} of {whole} {{ A: {whole} as {part}; }}\n"
+        ));
+    }
+    content.push_str("}\n");
+    lines_of(&content, code)
+        .into_iter()
+        .map(|line| (line - 3) as usize)
         .collect()
 }
 
@@ -6824,7 +6844,7 @@ impl Requirements for Analyzer {
             "分類の対象とケースの型の、核の型の名前に、診断はない",
             || {
                 assert_diagnostics(
-                    "classify K of string {\n  A: string as int;\n  B: string as float;\n}\n",
+                    "classify K of unknown {\n  A: unknown as int;\n  B: unknown as float;\n}\n",
                     &[],
                 );
             },
@@ -7853,8 +7873,8 @@ impl Requirements for Analyzer {
         });
         t.case("classify の対象の、名前だけでない型の式と、ケースの `X as T` の `T` は、型の式", || {
             assert_diagnostics(
-                &kinds("  classify T1 of sl? { A; }\n  classify T2 of M { A: M as E; B: M as sl[]; D: M as S; }\n}\n"),
-                &[spans(REJECTED, 16, 18, 2), spans(REJECTED, 17, 30, 1), spans(REJECTED, 17, 41, 2)],
+                &kinds("  classify T1 of sl? { A; }\n  classify T2 of unknown { A: unknown as E; B: unknown as sl[]; D: unknown as S; }\n}\n"),
+                &[spans(REJECTED, 16, 18, 2), spans(REJECTED, 17, 42, 1), spans(REJECTED, 17, 59, 2)],
             );
         });
         t.case(
@@ -11161,7 +11181,7 @@ impl Requirements for Analyzer {
             );
             assert_eq!(got.iter().filter(|d| d.code == REST).count(), 1, "{got:?}");
         });
-        t.case("診断の並び: `CLS_REQ5` の後ろ。一つの classify の中は、`CLS_REQ8` と合わせて、書いた順", || {
+        t.case("診断の並び: `CLS_REQ5`、`CLS_REQ6`、`CLS_REQ11` の後ろ。一つの classify の中は、`CLS_REQ8` と合わせて、書いた順", || {
             let got = parse_with(
                 &[(PATH, "model M { }\nmodel N { }\nclassify A of M { R: M as else; G: M as none; R2: M as else; }\nclassify B of M? { R: M? as else; X: N as N; }\n")],
                 &[],
@@ -11170,7 +11190,10 @@ impl Requirements for Analyzer {
                 .iter()
                 .map(|d| (d.code.as_str(), d.range.as_ref().expect("a range").start.line))
                 .collect();
-            assert_eq!(found, [(STRAY, 4), (REST, 3), (NONE_CASE, 3), (REST, 3), (REST, 4)]);
+            assert_eq!(
+                found,
+                [(STRAY, 4), (NARROWED, 4), (REST, 3), (NONE_CASE, 3), (REST, 3), (REST, 4)]
+            );
         });
     }
 
@@ -11239,6 +11262,294 @@ impl Requirements for Analyzer {
             );
             assert_eq!(
                 got.iter().filter(|d| d.code == NONE_CASE).count(),
+                1,
+                "{got:?}"
+            );
+        });
+    }
+
+    fn analyzer_req49(&self, t: &mut Suite) {
+        type Pairs = Vec<(&'static str, &'static str)>;
+        let cases: Vec<(&str, Pairs, bool)> = vec![
+            ("等しい型", vec![("M", "M"), ("string?", "string?"), ("M[]", "M[]")], true),
+            (
+                "代わりを含む型は、どちらの側でも、部分集合",
+                vec![("Nope", "M"), ("M", "Nope"), ("M?", "Nope[]"), ("Holed", "M"), ("M", "Lost")],
+                true,
+            ),
+            (
+                "scalar は、`base` を辿った先の型の部分集合。逆は、言えない",
+                vec![("string", "Email"), ("string", "Work"), ("Email", "Work"), ("Element", "Button")],
+                true,
+            ),
+            (
+                "scalar の元の型は、その scalar の部分集合でない。別の scalar も",
+                vec![("Email", "string"), ("Work", "Email"), ("Button", "Element"), ("Email", "Element")],
+                false,
+            ),
+            (
+                "リテラルの型は、その値の核の型の部分集合。整数のリテラルは、`int` と `float`",
+                vec![
+                    ("string", "\"a\""),
+                    ("int", "1"),
+                    ("float", "1"),
+                    ("float", "1.5"),
+                    ("boolean", "true"),
+                ],
+                true,
+            ),
+            (
+                "リテラルの型は、別の核の型と、scalar の部分集合でない",
+                vec![("int", "1.5"), ("int", "\"a\""), ("boolean", "1"), ("string", "1"), ("Email", "\"a\"")],
+                false,
+            ),
+            (
+                "`unknown` の部分集合: 核の型、リテラルの型、model、アームを持つ union、元を辿って着く scalar、それらの配列",
+                vec![
+                    ("unknown", "string"),
+                    ("unknown", "\"a\""),
+                    ("unknown", "M"),
+                    ("unknown", "Page"),
+                    ("unknown", "M[]"),
+                    ("unknown[]", "M[]"),
+                    ("unknown", "Email"),
+                    ("unknown", "Email[]"),
+                    ("unknown", "M[][]"),
+                ],
+                true,
+            ),
+            (
+                "`unknown` の部分集合でない: 省略できる型、元のない ambient の scalar",
+                vec![("unknown", "M?"), ("unknown", "Element"), ("unknown", "Button"), ("unknown", "M?[]"), ("unknown", "Element[]")],
+                false,
+            ),
+            (
+                "省略できる型の部分集合: 中の型の部分集合",
+                vec![("M?", "M"), ("string?", "Email"), ("Page?", "M")],
+                true,
+            ),
+            (
+                "省略できる型どうしは、等しいときだけ。省略できる型は、省略できない型の部分集合でない",
+                vec![("M?", "N?"), ("string?", "Email?"), ("Page?", "M?"), ("M", "M?")],
+                false,
+            ),
+            ("配列は、中の型が部分集合", vec![("string[]", "Email[]")], true),
+            (
+                "`base` が輪になった scalar は、回り続けず、部分集合でない",
+                vec![("string", "Ring"), ("M", "Loop")],
+                false,
+            ),
+            (
+                "配列の中では、union の行を使わない。配列と、配列でない型は、部分集合にならない",
+                vec![("Page[]", "M[]"), ("M[]", "M"), ("M", "M[]"), ("M[]", "N[]")],
+                false,
+            ),
+            (
+                "アームを持つ union の部分集合: どれかのアームの型と等しい型。配列のアームも",
+                vec![("Page", "M"), ("Word", "\"x\""), ("Sev", "\"error\""), ("Outer", "Page"), ("Mixed", "string[]")],
+                true,
+            ),
+            (
+                "アームの型の部分集合でも、アームの型と等しくなければ、union の部分集合でない",
+                vec![("Outer", "M"), ("Sev", "\"info\""), ("Page", "Sub"), ("Word", "Email"), ("Word", "\"y\""), ("Mixed", "Email[]")],
+                false,
+            ),
+            (
+                "表にない組: 別の model、継承した model と元の model、`int` と `float`",
+                vec![("M", "N"), ("M", "Sub"), ("Sub", "M"), ("float", "int")],
+                false,
+            ),
+        ];
+        for (name, pairs, subset) in cases {
+            t.case(name, || {
+                let want: Vec<usize> = if subset {
+                    vec![]
+                } else {
+                    (0..pairs.len()).collect()
+                };
+                assert_eq!(judged(&pairs, NARROWED), want);
+            });
+        }
+        t.case("同じ名前の宣言が、いくつもあれば、先頭に書いたもの", || {
+            let content = "namespace a {\n  scalar E extends string;\n  scalar E extends int;\n  classify C of string { A: string as E; }\n  classify D of int { A: int as E; }\n}\n";
+            assert_eq!(lines_of(content, NARROWED), vec![5]);
+        });
+        t.case("先頭の宣言が、scalar でも、アームを持つ union でもない名前は、その行に当たらない", || {
+            let content = "namespace a {\n  model M { }\n  model E { }\n  scalar E extends string;\n  model U { }\n  union U { A: M; }\n  classify C of string { A: string as E; }\n  classify D of U { A: U as M; }\n}\n";
+            assert_eq!(lines_of(content, NARROWED), vec![7, 8]);
+        });
+    }
+
+    fn analyzer_req50(&self, t: &mut Suite) {
+        type Lines = Vec<i64>;
+        let cases: Vec<(&str, &str, Lines)> = vec![
+            (
+                "値の分類: `S` は、対象の型",
+                "classify A of M? { Has: M? as M; }\n  classify B of M { Other: M as N; }",
+                vec![20],
+            ),
+            (
+                "op の分類: `S` は、戻り値の型",
+                "classify A of find { Hit: find as M; }\n  classify B of find { Hit: find as N; }",
+                vec![20],
+            ),
+            (
+                "状態の分類: `S` は、`X` の指す state の型",
+                "classify A of token { In: token as string; }\n  classify B of token { In: token as int; }\n  classify C of p, token { A: p as M, token as string; B: p as string, token as M; }",
+                vec![20, 21, 21],
+            ),
+            (
+                "対象でない `X` でも、値の分類の `S` は、対象の型",
+                "classify A of M { X: N as N; }",
+                vec![19],
+            ),
+            (
+                "`S` が代わり: 状態の分類の、state を指さない `X`。値を返さない `fn` が対象の、op の分類",
+                "classify A of p, token { X: M as N; }\n  classify B of quiet { X: quiet as N; }",
+                vec![],
+            ),
+            (
+                "見ない classify: 対象が `never` か `any exception`。`as else` と `as none` は、型を持たない",
+                "classify A of never { X: M as N; }\n  classify B of any exception { X: any exception as Failed; }\n  classify C of M? { Has: M? as M; Rest: M? as else; }\n  classify D of M? { Has: M? as M; Gone: M? as none; }",
+                vec![],
+            ),
+        ];
+        for (name, written, want) in cases {
+            t.case(name, || {
+                assert_eq!(lines_of(&classified(written), NARROWED), want);
+            });
+        }
+        t.case(
+            "位置は、`T` の型の式の、最初の字句。重さは error",
+            || {
+                let got = parse_with(
+                    &[(
+                        PATH,
+                        &classified("classify C of M { Other: M as string[]; }"),
+                    )],
+                    &[],
+                );
+                let found: Vec<_> = got.iter().filter(|d| d.code == NARROWED).collect();
+                assert_eq!(found.len(), 1, "{got:?}");
+                let range = found[0].range.as_ref().expect("a range");
+                assert_eq!(
+                    (range.start.line, range.start.col, range.end.col),
+                    (19, 33, 39)
+                );
+                assert!(found[0].severity == Severity::Error && !found[0].message.is_empty());
+            },
+        );
+        t.case("語彙のファイルの classify も見る", || {
+            let got = parse_with(
+                &[],
+                &[(
+                    PATH,
+                    "model M { }\nmodel N { }\nclassify C of M { Other: M as N; }\n",
+                )],
+            );
+            assert_eq!(
+                got.iter().filter(|d| d.code == NARROWED).count(),
+                1,
+                "{got:?}"
+            );
+        });
+        t.case("並び: `CLS_REQ5` の後ろ、`CLS_REQ7` の前。一つの classify の中は、`CLS_REQ11` と合わせて、書いた順", || {
+            let got = parse_with(
+                &[(
+                    PATH,
+                    &classified("classify R of M { B; Rest: M as else; }\n  classify C of string { A: N as \"abc\", string as 1; B: string as \"x\"; }"),
+                )],
+                &[],
+            );
+            let codes: Vec<(&str, i64)> = got
+                .iter()
+                .map(|d| (d.code.as_str(), d.range.as_ref().expect("a range").start.line))
+                .collect();
+            assert_eq!(
+                codes,
+                [(STRAY, 20), (UNDIVIDED, 20), (NARROWED, 20), (UNDIVIDED, 20), (REST, 19)]
+            );
+        });
+    }
+
+    fn analyzer_req51(&self, t: &mut Suite) {
+        t.case(
+            "開いた型は、リテラルの型で分けられない",
+            || {
+                let pairs = [
+                    ("string", "\"abc\""),
+                    ("int", "0"),
+                    ("float", "0.5"),
+                    ("string?", "\"abc\""),
+                    ("unknown", "true"),
+                ];
+                assert_eq!(judged(&pairs, UNDIVIDED), [0, 1, 2, 3, 4]);
+            },
+        );
+        t.case(
+            "`boolean` と、その値のアームを持つ union は、分けられる。リテラルでない型は、見ない",
+            || {
+                let pairs = [
+                    ("boolean", "true"),
+                    ("boolean?", "false"),
+                    ("Sev", "\"error\""),
+                    ("Word", "\"x\""),
+                    ("string", "Email"),
+                ];
+                assert_eq!(judged(&pairs, UNDIVIDED), Vec::<usize>::new());
+            },
+        );
+        t.case(
+            "`CLS_REQ6` の診断になるリテラルの型は、診断にしない",
+            || {
+                let pairs = [
+                    ("boolean", "1"),
+                    ("Sev", "\"info\""),
+                    ("M", "\"a\""),
+                    ("Word", "\"y\""),
+                ];
+                assert_eq!(judged(&pairs, UNDIVIDED), Vec::<usize>::new());
+                assert_eq!(judged(&pairs, NARROWED), [0, 1, 2, 3]);
+            },
+        );
+        t.case(
+            "`S` が、代わりを含めば、診断にしない",
+            || {
+                let pairs = [("Nope", "\"a\""), ("Nope?", "1")];
+                assert_eq!(judged(&pairs, UNDIVIDED), Vec::<usize>::new());
+            },
+        );
+        t.case("状態の分類の `S` は、`X` の指す state の型。見ない classify は、`CLS_REQ6` と同じ", || {
+            let written = "classify A of token { In: token as \"a\"; }\n  classify B of never { X: M as \"a\"; }";
+            assert_eq!(lines_of(&classified(written), UNDIVIDED), vec![19]);
+        });
+        t.case(
+            "位置は、`T` の型の式の、最初の字句。重さは error",
+            || {
+                let got = parse_with(
+                    &[(
+                        PATH,
+                        &classified("classify C of string { Abc: string as \"abc\"; }"),
+                    )],
+                    &[],
+                );
+                let found: Vec<_> = got.iter().filter(|d| d.code == UNDIVIDED).collect();
+                assert_eq!(found.len(), 1, "{got:?}");
+                let range = found[0].range.as_ref().expect("a range");
+                assert_eq!(
+                    (range.start.line, range.start.col, range.end.col),
+                    (19, 41, 46)
+                );
+                assert!(found[0].severity == Severity::Error && !found[0].message.is_empty());
+            },
+        );
+        t.case("語彙のファイルの classify も見る", || {
+            let got = parse_with(
+                &[],
+                &[(PATH, "classify C of string { A: string as \"a\"; }\n")],
+            );
+            assert_eq!(
+                got.iter().filter(|d| d.code == UNDIVIDED).count(),
                 1,
                 "{got:?}"
             );
