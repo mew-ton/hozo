@@ -10429,6 +10429,33 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
+            "受け継ぐフィールドと、畳んだ名前の同じフィールド: RES_REQ12。位置は、フィールドの名前。元が受け継いだフィールドと、元が足したフィールドも、受け継ぐ。フィールド一つに、一つ",
+            || {
+                assert_eq!(
+                    marked("model Base { createdAt: string; id: string; }\nmodel D extends Base {\n  created_at: string;\n  ID: int;\n  other: int;\n}\nmodel E extends D {\n  CREATEDAT: string;\n  Other: int;\n}\n"),
+                    marks(&[("RES_REQ12", "created_at"), ("RES_REQ12", "ID"), ("RES_REQ12", "CREATEDAT"), ("RES_REQ12", "Other")]),
+                );
+            },
+        );
+        t.case(
+            "同じ本体の `override … : never` でなくした名前とは、重ならない。型を変えた `override` の名前とは、重なる。元の model がなくした名前とも、重ならない",
+            || {
+                assert_eq!(
+                    marked("model Base { createdAt: string; id: string; hash: string; }\nmodel D extends Base {\n  override createdAt: never;\n  created_at: string;\n  @x override id: string;\n  Id: int;\n}\nmodel E extends D { CreatedAt: int; HASH: int; }\ndecorator x() for field;\n"),
+                    marks(&[("RES_REQ12", "Id"), ("RES_REQ12", "CreatedAt"), ("RES_REQ12", "HASH")]),
+                );
+            },
+        );
+        t.case(
+            "元の model の `fields` にある名前は、TYPE_REQ13 だけ。同じ本体のフィールドどうしの重なり（ANALYZER_REQ20）とは、別に出る",
+            || {
+                assert_eq!(
+                    marked("model Base { id: string; name: string; }\nmodel D extends Base {\n  id: int;\n  Name: int;\n  NAME: int;\n}\n"),
+                    marks(&[("RES_REQ12", "NAME"), ("TYPE_REQ13", "id"), ("RES_REQ12", "Name"), ("RES_REQ12", "NAME")]),
+                );
+            },
+        );
+        t.case(
             "元のフィールドを受け継がない model のフィールドは、診断にしない",
             || {
                 let got = parse_with(
