@@ -13704,7 +13704,7 @@ impl Requirements for Analyzer {
                 );
                 let put = direct_effect("a.rows", Operation::Put);
                 assert_eq!(op_carried(&content, "a.one").effects, [named_effect("a.add"), put.clone()]);
-                assert_eq!(op_carried(&content, "a.empty").effects, [put.clone()]);
+                assert_eq!(op_carried(&content, "a.empty").effects, std::slice::from_ref(&put));
                 assert_eq!(
                     op_carried(&content, "a.opened").effects,
                     [named_effect("a.del"), named_effect(MISSING_EFFECT), named_effect("a.add"), put.clone()]
