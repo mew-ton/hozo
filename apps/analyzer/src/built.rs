@@ -8,6 +8,7 @@ use hozo_ir::generated::{
     IntLiteral, Literal, LiteralType, Namespace, OpParam, OptionalType, Pos, Program, RefType,
     Scalar, Span, State, StateShape, StringLiteral, Type,
 };
+use hozo_runtime::Error;
 
 use crate::ambient::hozo::analyzer::{
     AmbientDecl, Param, ScalarDecl, StateDecl, Tree, TypeExpr, TypePrefix,
@@ -20,7 +21,7 @@ use crate::decorators;
 use crate::docs::{described, doc_of};
 use crate::effects::{self, MISSING_CLASSIFY};
 use crate::exceptions;
-use crate::generated::{ParseError, Rule, Token};
+use crate::generated::{BuiltCalls, ParseError, Rule, Token};
 use crate::headed::{Entry, Sort};
 use crate::lexeme::elements;
 use crate::literal::unquoted;
@@ -434,7 +435,7 @@ pub(crate) fn scalar_bases(names: &Names) -> HashMap<String, Option<Type>> {
 }
 
 /// ANALYZER_REQ27
-pub(crate) fn built(names: &Names) -> Program {
+pub(crate) fn built(calls: &dyn BuiltCalls, names: &Names) -> Result<Program, Error> {
     let mut decls: Vec<(usize, &str, Decl)> = scalars(names)
         .iter()
         .map(|written| {
@@ -462,7 +463,7 @@ pub(crate) fn built(names: &Names) -> Program {
     decls.extend(unions::built(names));
     decls.sort_by_key(|(order, ..)| *order);
     carried::carry(&mut decls);
-    bodies::wire(names, &mut decls);
+    bodies::wire(calls, names, &mut decls)?;
     let mut spaces: Vec<Namespace> = namespaces(names)
         .into_iter()
         .map(|name| Namespace {
@@ -481,13 +482,13 @@ pub(crate) fn built(names: &Names) -> Program {
             space.decls.push(decl);
         }
     }
-    Program {
+    Ok(Program {
         version: VERSION.to_string(),
         namespaces: spaces,
         binds: decorators::binds(names),
         projects: Vec::new(),
         vocabulary_owners: Vec::new(),
-    }
+    })
 }
 
 /// 名前から、その名前の宣言の番号へ。同じ名前の宣言は、先頭だけが、名前の指す先。

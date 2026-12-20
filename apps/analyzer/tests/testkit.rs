@@ -17,8 +17,8 @@ use std::rc::Rc;
 
 use hozo_analyzer::generated::testkit::*;
 use hozo_analyzer::generated::{
-    Code, Headed, HeadedCalls, Leaves, Mistakes, Names, ParseError, Reference, Scoped, ScopedCalls,
-    Token, Tree, ValidCaseTypesCalls, ValidNarrowedTypesCalls, Wired, WiredCalls,
+    BuiltCalls, Code, Headed, HeadedCalls, Leaves, Mistakes, Names, ParseError, Reference, Scoped,
+    ScopedCalls, Token, Tree, ValidCaseTypesCalls, ValidNarrowedTypesCalls, Wired, WiredCalls,
 };
 use hozo_analyzer::{ops, Analyzer};
 use hozo_common::generated::{Position, Range, SourceFile};
@@ -686,6 +686,12 @@ impl ValidNarrowedTypesCalls for Disjoint {
     }
 }
 
+impl BuiltCalls for Disjoint {
+    fn subset(&self, _: &Names, _: &Type, _: &Type) -> Result<bool, Error> {
+        Ok(false)
+    }
+}
+
 impl ValidNarrowedTypesCases for Cases {
     /// 口が、部分集合でないと答える: 葉は、対象の型と等しい型の絞り込みも、TYPE_REQ12 にする。
     fn ok(&self) -> ValidNarrowedTypesCase {
@@ -769,6 +775,7 @@ impl BuiltCases for Cases {
     /// 仕様と語彙の scalar: 名前空間は、グローバル、仕様のもの、語彙のものの順。見つからない元は、代わり。
     fn ok(&self) -> BuiltCase {
         BuiltCase {
+            calls: Box::new(Disjoint),
             names: names(
                 "namespace a { scalar S extends Nope; }\n",
                 "namespace v { ambient scalar V; }\n",
@@ -1048,6 +1055,38 @@ fn judge_errors_are_returned() {
     assert!(Analyzer
         .wired(&Judges::failing(), &headed(content))
         .is_err());
+}
+
+/// 誤りを返す、部分集合の口。
+struct Refusing;
+
+impl BuiltCalls for Refusing {
+    fn subset(&self, _: &Names, _: &Type, _: &Type) -> Result<bool, Error> {
+        Err(Error::unwritten("subset"))
+    }
+}
+
+/// 部分集合の口が誤りを返したら、IR を組む葉は、その誤りを返す。
+#[test]
+fn subset_errors_are_returned() {
+    let content = "model M { }\nclassify K of M { A: M as M; B; }\nfn nothing(m: M): void;\nfn f(m: M): void {\n  match (m by K) { A => nothing(m); else => nothing(m); };\n}\n";
+    assert!(Analyzer.built(&Refusing, &names(content, "")).is_err());
+}
+
+/// 状態の分類のアームは、`as` の型が、state の型と等しければ、部分集合の口の答えによらず、絞り込みを持たない。
+#[test]
+fn equal_state_types_are_not_narrowed() {
+    let content = |as_: &str| {
+        format!("model M {{ }}\nmodel N {{ }}\nstate one: single<M>;\nclassify K of one {{ A: one as {as_}; B; }}\nfn nothing(): void;\nfn f(): void {{\n  match (by K) {{ A => nothing(); else => nothing(); }};\n}}\n")
+    };
+    let narrowed = |as_: &str| {
+        let program = Analyzer
+            .built(&Disjoint, &names(&content(as_), ""))
+            .expect("a program");
+        format!("{program:?}").contains("Narrowing {")
+    };
+    assert!(!narrowed("M"));
+    assert!(narrowed("N"));
 }
 
 /// 口が誤りを返したら、段の葉は、それより後ろの単位の判定を、求めない。

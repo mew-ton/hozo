@@ -378,6 +378,7 @@ pub trait BuiltCases {
 
 /// BuiltCase は、op hozo.analyzer.built の、ケース一つ: 渡す引数と、足りない確かめ。
 pub struct BuiltCase {
+    pub calls: Box<dyn crate::generated::BuiltCalls>,
     pub names: crate::generated::Names,
     /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
     pub then: Option<Box<dyn Fn(&Result<hozo_ir::generated::Program, hozo_runtime::Error>)>>,
@@ -847,7 +848,7 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     });
     s.case("hozo.analyzer.built/OK", || {
         let k = c.built().ok();
-        let got = leaves.built(&k.names);
+        let got = leaves.built(&*k.calls, &k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

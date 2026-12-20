@@ -166,8 +166,8 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.valid_finite_decls.call("LeavesFake.valid_finite_decls", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_finite_decls(names)))
     }
 
-    fn built(&self, names: &crate::generated::Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {
-        self.fake.built.call("LeavesFake.built", (<crate::generated::Names>::clone(names),), Some(&|| self.real.built(names)))
+    fn built(&self, calls: &dyn crate::generated::BuiltCalls, names: &crate::generated::Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {
+        self.fake.built.call("LeavesFake.built", (<crate::generated::Names>::clone(names),), Some(&|| self.real.built(calls, names)))
     }
 
     fn valid_exception_shapes(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {

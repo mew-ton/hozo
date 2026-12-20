@@ -8,8 +8,8 @@ use hozo_runtime::Error;
 
 use ambient::hozo::analyzer::{Code, Headed, Names, Scoped, Tree, Wired};
 use generated::{
-    HeadedCalls, Mistakes, ParseError, Reference, Rule, ScopedCalls, ValidCaseTypesCalls,
-    ValidNarrowedTypesCalls, WiredCalls,
+    BuiltCalls, HeadedCalls, Mistakes, ParseError, Reference, Rule, ScopedCalls,
+    ValidCaseTypesCalls, ValidNarrowedTypesCalls, WiredCalls,
 };
 use hozo_ir::generated::Type;
 
@@ -240,8 +240,8 @@ impl generated::Leaves for Analyzer {
         Ok(unions::distinct_literal_arms(names))
     }
 
-    fn built(&self, names: &Names) -> Result<Program, Error> {
-        Ok(built::built(names))
+    fn built(&self, calls: &dyn BuiltCalls, names: &Names) -> Result<Program, Error> {
+        built::built(calls, names)
     }
 }
 

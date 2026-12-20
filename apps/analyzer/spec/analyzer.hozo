@@ -1378,12 +1378,11 @@ namespace hozo.analyzer {
      * 配線の本体（`Requirement.ANALYZER_REQ13`）は、IR の `language.ir.Wiring` 一つになり、本体を書いた op、例外、`decorator fn` の
      * 宣言の `body` に入る。`statements` は、本体のブロックの文を、文の表で写したもの。木から欠けた文とアームは、IR にも、ない。
      *
-     * 型を計算して決める項目は、未決: #736。それまでは、次のとおり。
+     * `ValStmt.type`、`ForStmt.varType`、`CoalesceAtom.type`、`MatchArm.narrowed` は、`Requirement.ANALYZER_REQ66`。
+     * 型を計算して決める、ほかの項目は、未決: #736。それまでは、次のとおり。
      *
-     * - `ValStmt.type` は、型を書いた `val` だけが持つ: 型の式を、`Requirement.ANALYZER_REQ28` の表で写した型。
-     * - `ForStmt.varType`、`ListAtom.type`、`CoalesceAtom.type` は、代わり `$missing:type`（`language.IRSpec.Missing`）を指す
-     *   `RefType`。
-     * - `arm`（`ArmRef`）は、どれも、持たない。`MatchArm.narrowed` と `Call.bound` は、空。
+     * - `ListAtom.type` は、代わり `$missing:type`（`language.IRSpec.Missing`）を指す `RefType`。
+     * - `arm`（`ArmRef`）は、どれも、持たない。`Call.bound` は、空。
      *
      * 見えている名前は、次の四つ。同じ名前が、いくつも見えていれば、名前の指すものは、最も後ろに書いたもの。
      *
@@ -1549,6 +1548,106 @@ namespace hozo.analyzer {
      *   `Requirement.ANALYZER_REQ48` の診断の後ろ。一つの宣言の中は、位置の順。
      */
     ANALYZER_REQ65;
+
+    /**
+     * 配線の本体（`Requirement.ANALYZER_REQ64`）の値と式は、IR の型を、一つ持つか、持たない。次の項目は、その型で決まる。
+     *
+     * | 項目 | 中身 |
+     * |---|---|
+     * | `ValStmt.type` | 型を書いた `val` は、その型の式を写した型（`Requirement.ANALYZER_REQ28` の表）。書かない `val` は、入れる式（入れる式の表）のうち、型を持つ、最初のものの型。どれも持たなければ、持たない |
+     * | `ForStmt.varType` | `of` の値の型が、`ArrayType` なら、その中の型。ほかは、代わり `$missing:type`（`language.IRSpec.Missing`）の `RefType` |
+     * | `CoalesceAtom.type` | `??` の表 |
+     * | `MatchArm.narrowed` | アームの中の型の表で、アームの中の型を持ち、それが、対象の外の型と等しくない（`Requirement.ANALYZER_REQ28`）対象ごとに、表の順に、`Narrowing` 一つ。`type` は、アームの中の型。`state` は、状態の分類のときだけ持ち、その state の `name` |
+     *
+     * 入れる式の表。書いた順に見る:
+     *
+     * | 入れる式 | 型 |
+     * |---|---|
+     * | その `val` に書いた式と、その `val` を指す名前を左に書いた、値を入れる文の式 | 式の型。式が `LiteralAtom` なら、そのリテラルの核の型（時間の長さは、`duration`） |
+     * | その `val` を指す名前を左に書いた、集める文の式 | 上の行の型を、中に持つ `ArrayType` |
+     *
+     * 式の型の表:
+     *
+     * | 式 | 型 |
+     * |---|---|
+     * | 値 | 値の型の表 |
+     * | op の呼び出し | その op の `returns`。`returns` を持たないか、`NeverType` なら、持たない |
+     * | read の呼び出し | その read の `returns` |
+     * | ほかの呼び出しと、`match` | 持たない（`match` の型は、未決: #736） |
+     *
+     * 値の型の表:
+     *
+     * | 値 | 型 |
+     * |---|---|
+     * | `NameAtom` | 先頭の要素が、見えている名前なら、その名前の型（名前の型の表）から、残りの要素を辿った型。ほかは、持たない |
+     * | `StateAtom` | その state の `type` から、`path` を辿った型 |
+     * | `AmbientAtom` | その ambient の `type` から、`path` を辿った型 |
+     * | `CaughtAtom` | 受ける例外を決めたアーム（`Requirement.ANALYZER_REQ64`）の `cases` に、例外の分類の、残りのケース（`rest` が真）がなく、`exceptions` が、一つ以上あり、どの例外も、`path` の最初の要素の名前の引数を持ち、その型が、どれも等しければ、その型から、`path` の残りを辿った型。ほかは、持たない |
+     * | `LiteralAtom` | そのリテラルの `LiteralType`。時間の長さは、`duration` の `CoreType` |
+     * | `CoalesceAtom` | その `type` |
+     * | `NoneAtom`、`RecordAtom`、`ListAtom` | 持たない（未決: #736） |
+     *
+     * 名前の型の表:
+     *
+     * | 見えている名前 | 型 |
+     * |---|---|
+     * | op と例外の引数 | その引数の `type` |
+     * | `decorator fn` の引数 | 残りの引数でなく、`TypeParam` で、`types` が一つなら、その型。その引数の `optional` が真なら、それを中に持つ `OptionalType`。ほかは、持たない |
+     * | `val` の名前 | その `ValStmt.type`。型を書かない `val` は、型を決めた入れる式の文より、後ろに書いた値から（中のブロックと、ほかのアームの値も）。それより前の値では、持たない |
+     * | `for` の変数 | その `ForStmt.varType` |
+     * | `catch` の名前 | 持たない |
+     *
+     * 型 `X` から、要素 `f` を辿った型。上の行が、先:
+     *
+     * | `X` | 型 |
+     * |---|---|
+     * | model を指す `RefType` | その model の `fields` の、`name` が `f` のものの `type`。なければ、持たない |
+     * | `CaseType` | その `of` から、`f` を辿った型 |
+     * | `OptionalType` | 中の型から、`f` を辿った型。それが `OptionalType` でなければ、それを中に持つ `OptionalType` |
+     * | ほか | 持たない |
+     *
+     * `??` の表。`T` は、`value` の型（`CaseType` なら、その `of`）が `OptionalType` のときの、中の型。上の行が、先:
+     *
+     * | 条件 | `type` |
+     * |---|---|
+     * | `value` が、`T` を持たない | 代わり `$missing:type` の `RefType` |
+     * | `fallback` が、`NoneAtom` か、その型（`CaseType` なら、その `of`）が、`OptionalType` | `T` を中に持つ `OptionalType` |
+     * | ほか | `T` |
+     *
+     * アームの中の型の表。`X` は、対象の外の型。`Ks` は、アームの `cases`。上の行が、先:
+     *
+     * | `match` | 対象 | アームの中の型 |
+     * |---|---|---|
+     * | `Ks` が空 | なし | なし |
+     * | `classify` が `nullable` | `ValueSubject` の値 | `Ks` が `Some` だけで、`X`（`CaseType` なら、その `of`）が `OptionalType` なら、中の型。ほかは、持たない |
+     * | `classify` が `list` | なし | なし |
+     * | `subject` が `ClassifyOwnedSubject` で、`classify` が、状態の分類（`Requirement.ANALYZER_REQ43`） | その分類の `states` の state ごとに、その順に | `Ks` のケースの、その state の `as` の型がそろい、`X` が、そろった型 `T` の部分集合（`Requirement.ANALYZER_REQ49`）でなければ、`T`。ほかは、持たない |
+     * | `subject` が `ValueSubject` で、`classify` が、`subject` が `TypeSubject` か `OpSubject` の classify | その値 | `classify` がその classify、`cases` が `Ks`、`of` が、`of` の表の型の `CaseType`。`of` の表の 1 行目に当たれば、`T` |
+     * | ほか | なし | なし |
+     *
+     * `of` の表。`X'` は、`X`（`CaseType` なら、その `of`）。`T` は、`Ks` のケースの `as` の型が、そろったときの、その型。上の行が、先:
+     *
+     * | 条件 | `of` |
+     * |---|---|
+     * | `T` が、`CaseType` | アームの中の型が、`T` そのもの |
+     * | `X'` が、`T` の部分集合 | `X'` |
+     * | `T` がある | `T` |
+     * | ほか | `X'` |
+     *
+     * - ケースの `as` の型がそろうとは、`Ks` のどの名前も、その classify のケースにあり、どのケースも、`as`（状態の分類では、
+     *   その state の `as`）を、一つ以上持ち、その `type` が、どれも等しいこと。
+     * - 対象の外の型がない対象は、アームの中の型を持たない。
+     * - アームの本体の中では、対象と同じ値の型は、アームの中の型。同じ値は、`NameAtom` どうしで、同じ `path`。`StateAtom`
+     *   どうしで、同じ `state` と `path`。`AmbientAtom` どうしで、同じ `ambient` と `path`。状態の分類の対象は、`path` が空の
+     *   `StateAtom` と同じ。ほかの値の対象は、どの値とも、同じでない。
+     * - 対象より長い `path` の値の型は、アームの中の型を持つ、最も長い `path` の対象の型から、残りの要素を辿った型。同じ
+     *   対象を、内側のアームが、また絞り込めば、内側の型。
+     * - アームの中で見え始めた名前（`val` の名前、`for` の変数、`catch` の名前）は、同じ名前で始まる、外の対象の絞り込みを、
+     *   隠す。
+     * - 同じ名前の宣言が、いくつもあるときの、名前の指す宣言は、`Requirement.ANALYZER_REQ43` と同じ決まり。
+     * - 型の誤りの診断（`TYPE_REQ16`、`TYPE_REQ22`、`TYPE_REQ23`、`RES_REQ3`、`WIRE_REQ16`）は、未決: #736。
+     */
+    ANALYZER_REQ66;
   }
 
   // ---- 外に見せる値 ----
@@ -2046,9 +2145,10 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ61,
     Requirement.ANALYZER_REQ62,
     Requirement.ANALYZER_REQ63,
-    Requirement.ANALYZER_REQ64
+    Requirement.ANALYZER_REQ64,
+    Requirement.ANALYZER_REQ66
   )
-  fn built(names: Names): language.ir.Program;
+  fn built(names: Names): language.ir.Program calls subset;
 
   /**
    * 宣言の誤りの診断: 型の誤り（配線 `typeDiagnostics`）、union の誤り（配線 `unionDiagnostics`）、`override` の誤り（配線
@@ -2327,7 +2427,8 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ62,
     Requirement.ANALYZER_REQ63,
     Requirement.ANALYZER_REQ64,
-    Requirement.ANALYZER_REQ65
+    Requirement.ANALYZER_REQ65,
+    Requirement.ANALYZER_REQ66
   )
   export fn analyze(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): Analysis {
     val spec = readFiles(files);
