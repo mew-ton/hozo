@@ -1662,7 +1662,7 @@ namespace hozo.analyzer {
      * |---|---|
      * | `ValStmt.expr` | その `val` に書いた型。書かなければ、持たない |
      * | `AssignStmt.expr` | 左の名前の型（`Requirement.ANALYZER_REQ66` の、名前の型の表） |
-     * | `CollectStmt.expr` | 左の名前の型が、`ArrayType` なら、その中の型 |
+     * | `CollectStmt.expr` | 左の名前の型が、`ArrayType` なら、その中の型。ほかは、持たない |
      * | `ReturnStmt.expr` | 本体を書いた宣言が、op なら、その `returns`。例外なら、その `shape` を指す `RefType`。`decorator fn` なら、持たない |
      * | `CallArg.value` | 引数の表の引数のうち、名前が `param` のものの型 |
      * | `RecordField.value` | そのレコードの model の `fields` の、`name` が同じものの `type` |
@@ -1685,24 +1685,30 @@ namespace hozo.analyzer {
      * `type` に、当てはまれば、入るアームは、そのアーム: `union` が、その union の `name`、`arm` が、そのアームの `name`。
      *
      * - `NoneAtom`、`NoneBody`、`match` の式、型を持たない値と式（`RecordAtom` と `ListAtom` は、除く）は、入るアームを、持たない。
+     * - この要求では、代わり（`language.IRSpec.Missing`）を含む型の値と式を、型を持たないものとして扱う（どの型の部分集合にも
+     *   なるので、アームを、選べない）。
      * - 当てはめる先の型は、入るアームがあれば、そのアームの `type`。なければ、受ける側の型。`D'` は、当てはめる先の型
      *   （`OptionalType` なら、その中の型）。
      * - レコードの model は、`D'` が、model を指す `RefType` なら、その model。ほかは、持たない。
      *
-     * 値か式が、型 `T` に当てはまる条件。`T'` は、`T`（`OptionalType` なら、その中の型）。上の行が、先:
+     * 値か式が、型 `T` に当てはまる条件。`T'` は、`T`（`OptionalType` なら、その中の型）。上の行が、先。`NoneAtom` の行と、
+     * 型を持たない値と式の行は、レコードの項目と、並びの要素を、当てはめるときに使う:
      *
      * | 値か式 | 条件 |
      * |---|---|
      * | `NoneAtom` | `T` が、`OptionalType` |
      * | `RecordAtom` | `T'` が、model を指す `RefType` で、どの項目も、その model の `fields` に、同じ `name` のものがあり、項目の値が、その `type` に当てはまる。または、`T'` を受ける側の型として、入るアームを持つ |
-     * | `ListAtom` | `T'` が、`ArrayType` で、どの要素も、その中の型に当てはまる |
+     * | `ListAtom` | `T'` が、`ArrayType` で、どの要素も、その中の型に当てはまる。または、`T'` を受ける側の型として、入るアームを持つ |
      * | 型を持つ値と式 | その型が、`T` の部分集合。または、`T'` を受ける側の型として、入るアームを持つ |
      * | 型を持たない値と式 | 当てはまる |
      *
-     * - 入るアームを決めるために、アームの `type` に当てはめるときは、表の「または」を、使わない（アームの中の union には、
-     *   入れない）。
+     * - 入るアームを決めるために、アームの `type` そのものに当てはめるときだけ、表の「または」を、使わない。その中の
+     *   項目と要素を当てはめるときは、使う。型を持つ値と式は、アームの `type` が union でも、その部分集合なら、当てはまる。
+     * - 項目の足りないレコードも、当てはまる: `union Shape { One: M; Two: N; }` で、`M` が `id` だけ、`N` が `id` と `n` を
+     *   持てば、`{ id: "x" }` は、両方に当てはまり、入るアームを、持たない。
+     * - 整数のリテラルは、`int` と `float` の、両方の部分集合。その二つをアームに持つ union には、入るアームを、持たない。
      *
-     * 並びの型の表。上の行が、先:
+     * 並びの型の表。`D'` は、入るアームの節の、当てはめる先の型。上の行が、先:
      *
      * | 条件 | `type` |
      * |---|---|
@@ -1719,6 +1725,8 @@ namespace hozo.analyzer {
      *   `CaseType` を、その `of` に替えて（`ArrayType` の中も）、同じ探し方。それでもなければ、そろわない。
      * - `NoneAtom` の要素があれば、そろえた型は、`T` が `OptionalType` なら、`T`。`T` が `CaseType` で、その `of` が
      *   `OptionalType` なら、その `of`。ほかは、`T` を中に持つ `OptionalType`。
+     *
+     * ほかの決まり:
      *
      * - 同じ名前の宣言が、いくつもあるときの、名前の指す宣言は、`Requirement.ANALYZER_REQ43` と同じ決まり。
      * - `match` の式の型と、型の誤りの診断（`TYPE_REQ1`、`TYPE_REQ4`、`TYPE_REQ5`、`TYPE_REQ6`、`TYPE_REQ7`、`TYPE_REQ8`、
