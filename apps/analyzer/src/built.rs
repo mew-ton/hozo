@@ -13,6 +13,7 @@ use crate::ambient::hozo::analyzer::{
     AmbientDecl, Param, ScalarDecl, StateDecl, Tree, TypeExpr, TypePrefix,
 };
 use crate::classifies;
+use crate::decorators;
 use crate::effects;
 use crate::exceptions;
 use crate::generated::{ParseError, Rule, Token};
@@ -385,6 +386,7 @@ pub(crate) fn built(names: &Names) -> Program {
     decls.extend(reads::built(names));
     decls.extend(effects::built(names));
     decls.extend(ops::built(names));
+    decls.extend(decorators::built(names));
     decls.extend(classifies::built(names));
     decls.extend(models::built(names));
     decls.extend(unions::built(names));
@@ -405,7 +407,7 @@ pub(crate) fn built(names: &Names) -> Program {
     Program {
         version: VERSION.to_string(),
         namespaces: spaces,
-        binds: Vec::new(),
+        binds: decorators::binds(names),
         projects: Vec::new(),
         vocabulary_owners: Vec::new(),
     }

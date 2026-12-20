@@ -27,20 +27,20 @@ pub(crate) fn op_of(tree: &Tree) -> Option<&OpDecl> {
 }
 
 /// 節に書いた名前を、IR の要素にする。
-struct Clauses<'a> {
-    names: &'a Names,
-    opened: &'a Opened<'a>,
-    namespace: &'a str,
+pub(crate) struct Clauses<'a> {
+    pub(crate) names: &'a Names,
+    pub(crate) opened: &'a Opened<'a>,
+    pub(crate) namespace: &'a str,
 }
 
 impl Clauses<'_> {
     /// 名前の指す宣言の、種類と `name`。
-    fn pointed(&self, name: &Token) -> Option<(Sort, String)> {
+    pub(crate) fn pointed(&self, name: &Token) -> Option<(Sort, String)> {
         let entry = target(self.names, name, self.namespace, Place::Unjudged)?;
         Some((entry.sort?, fqn(&entry.namespace, &entry.name.text)))
     }
 
-    fn read(&self, name: &Token) -> ReadRef {
+    pub(crate) fn read(&self, name: &Token) -> ReadRef {
         match self.pointed(name) {
             Some((Sort::Read, read)) => ReadRef::Named(NamedRead { read }),
             Some((Sort::State, state)) => ReadRef::Direct(DirectRead { state }),
@@ -50,7 +50,7 @@ impl Clauses<'_> {
         }
     }
 
-    fn effects(&self, name: &Token) -> Vec<EffectRef> {
+    pub(crate) fn effects(&self, name: &Token) -> Vec<EffectRef> {
         let named = |effect: String| EffectRef::Named(NamedEffect { effect });
         match self.pointed(name) {
             Some((Sort::Effect, effect)) => return vec![named(effect)],
@@ -68,7 +68,7 @@ impl Clauses<'_> {
         vec![named(MISSING_EFFECT.to_string())]
     }
 
-    fn callee(&self, name: &Token) -> Callee {
+    pub(crate) fn callee(&self, name: &Token) -> Callee {
         match self.pointed(name) {
             Some((Sort::Op, op)) => Callee::Op(OpCallee { op }),
             Some((Sort::Read, read)) => Callee::Read(ReadCallee { read }),
@@ -82,27 +82,30 @@ impl Clauses<'_> {
     }
 
     fn throws(&self, clause: &crate::ambient::hozo::analyzer::ThrowsClause) -> ThrowsClause {
+        let exceptions = clause.exceptions.iter();
         ThrowsClause {
-            exceptions: clause
-                .exceptions
-                .iter()
+            exceptions: exceptions
                 .flat_map(|name| self.opened.exceptions(name, self.namespace))
                 .collect(),
-            relations: clause
-                .relations
-                .iter()
-                .map(|word| Relation {
-                    kind: match word.text.as_str() {
-                        "prevents" => RelationKind::Prevents,
-                        _ => RelationKind::Keeps,
-                    },
-                })
-                .collect(),
+            relations: relations(clause),
         }
     }
 }
 
-fn once<T: PartialEq>(found: &mut Vec<T>, each: T) {
+pub(crate) fn relations(clause: &crate::ambient::hozo::analyzer::ThrowsClause) -> Vec<Relation> {
+    clause
+        .relations
+        .iter()
+        .map(|word| Relation {
+            kind: match word.text.as_str() {
+                "prevents" => RelationKind::Prevents,
+                _ => RelationKind::Keeps,
+            },
+        })
+        .collect()
+}
+
+pub(crate) fn once<T: PartialEq>(found: &mut Vec<T>, each: T) {
     if !found.contains(&each) {
         found.push(each);
     }
