@@ -17,7 +17,7 @@ use crate::lexeme::elements;
 use crate::message::error;
 use crate::names::Names;
 use crate::resolve::Place;
-use crate::unions::Thrown;
+use crate::unions::Opened;
 
 const MISSING_CLASSIFY: &str = "$missing:classify";
 
@@ -26,6 +26,22 @@ pub(crate) fn effect_of(tree: &Tree) -> Option<&EffectDecl> {
         Tree::Effect(decl) => Some(decl),
         _ => None,
     }
+}
+
+/// `状態.操作` の名前を、状態の名前と、操作に分ける。最後の要素が、操作でなければ、操作は、ない。
+pub(crate) fn operated(at: &Token) -> (Token, Option<Operation>) {
+    let mut written = elements(&at.text);
+    let operation = match written.next_back() {
+        Some("post") => Some(Operation::Post),
+        Some("put") => Some(Operation::Put),
+        Some("delete") => Some(Operation::Delete),
+        _ => None,
+    };
+    let state = Token {
+        text: written.collect::<Vec<_>>().join("."),
+        ..at.clone()
+    };
+    (state, operation)
 }
 
 /// 遷移の対象 `X` が指すもの。
@@ -89,21 +105,16 @@ impl<'a> Targets<'a> {
 
     /// 組み込みの効果の、`state` と `operation`。
     fn builtin(&self, at: &Token, namespace: &str) -> BuiltinTarget {
-        let mut written = elements(&at.text);
-        let operation = match written.next_back() {
-            Some("post") => Operation::Post,
-            Some("put") => Operation::Put,
-            _ => Operation::Delete,
-        };
-        let name = Token {
-            text: written.collect::<Vec<_>>().join("."),
-            ..at.clone()
-        };
-        let state = match target(self.names, &name, namespace, Place::State) {
+        let (state, operation) = operated(at);
+        let state = match target(self.names, &state, namespace, Place::State) {
             Some(state) => fqn(&state.namespace, &state.name.text),
             None => MISSING_STATE.to_string(),
         };
-        BuiltinTarget { state, operation }
+        BuiltinTarget {
+            state,
+            // 文法が、最後の要素を、操作に限る
+            operation: operation.unwrap_or(Operation::Delete),
+        }
     }
 
     fn target(&self, written: &tree::EffectTarget, namespace: &str) -> (EffectTarget, Vec<String>) {
@@ -149,7 +160,7 @@ fn case_set(written: &[Token]) -> CaseSet {
 /// 効果の宣言の IR と、宣言の並びの番号、名前空間。
 pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
     let targets = Targets::new(names);
-    let thrown = Thrown::new(names);
+    let thrown = Opened::new(names);
     written(names, effect_of)
         .iter()
         .map(|written| {
@@ -177,7 +188,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
                     .type_
                     .throws
                     .iter()
-                    .flat_map(|name| thrown.of(name, written.namespace))
+                    .flat_map(|name| thrown.exceptions(name, written.namespace))
                     .collect(),
                 target,
                 writes,

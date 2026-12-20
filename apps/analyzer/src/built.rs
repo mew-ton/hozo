@@ -21,6 +21,7 @@ use crate::literal::unquoted;
 use crate::message::error;
 use crate::models;
 use crate::names::Names;
+use crate::ops;
 use crate::reads;
 use crate::resolve::{bare, Lookup, Place};
 use crate::unions;
@@ -383,6 +384,7 @@ pub(crate) fn built(names: &Names) -> Program {
     decls.extend(exceptions::built(names));
     decls.extend(reads::built(names));
     decls.extend(effects::built(names));
+    decls.extend(ops::built(names));
     decls.extend(classifies::built(names));
     decls.extend(models::built(names));
     decls.extend(unions::built(names));
