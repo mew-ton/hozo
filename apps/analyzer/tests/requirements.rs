@@ -7503,14 +7503,30 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "見えている名前に、同じ名前があれば、当たらない",
+            "見えている名前か、包んだ関数の引数に、同じ名前があれば、当たらない",
             || {
                 assert_eq!(
-                    marked("fn g(): int;\nfn f(n: int) {\n  val N = g();\n  val n = g();\n}\n"),
-                    marks(&[("RES_REQ12", "N")]),
+                    marked("fn g(): int;\nfn f(n: int) {\n  val N = g();\n  val n = g();\n}\ndecorator fn w(next: fn, Next: int) {\n  val next = g();\n  next();\n}\n"),
+                    marks(&[("RES_REQ12", "N"), ("RES_REQ12", "Next")]),
                 );
             },
         );
+        t.case(
+            "アームの形の `catch` の中と、一文のアームの `disjoint` の中も、見る。`,` で並べた `val` の名前どうしは、比べない",
+            || {
+                assert_eq!(
+                    marked("exception Lost;\nclassify K of any exception { A; }\nfn g(): int throws Lost;\nfn f(items: int[], err: int) {\n  try {\n    g();\n  } catch (Err by K) {\n    A => { val ERR = g(); };\n    else => { val e_r_r = g(); };\n  }\n  disjoint {\n    for (val Items of items) { g(); }\n    g();\n  }\n  val one: int, ONE: int, I_tems: int;\n  val On_e = g();\n}\n"),
+                    marks(&[("RES_REQ12", "Err"), ("RES_REQ12", "ERR"), ("RES_REQ12", "e_r_r"), ("RES_REQ12", "Items"), ("RES_REQ12", "I_tems"), ("RES_REQ12", "On_e")]),
+                );
+            },
+        );
+        t.case("語彙のファイルの宣言の、配線の本体の名前と、受け継ぐフィールドも、見る", || {
+            assert_with(
+                &[],
+                &[(HTTP, "namespace http {\n  fn g(): int;\n  fn f(userId: int) {\n    val user_id = g();\n  }\n  model B { createdAt: int; }\n  model D extends B { created_at: int; }\n}\n")],
+                &[in_file(spans("RES_REQ12", 4, 9, 7), HTTP), in_file(spans("RES_REQ12", 7, 23, 10), HTTP)],
+            );
+        });
         t.case(
             "誤りのあるフィールドの名前は、比べない",
             || {
@@ -10471,8 +10487,8 @@ impl Requirements for Analyzer {
             "受け継ぐフィールドと、畳んだ名前の同じフィールド: RES_REQ12。位置は、フィールドの名前。元が受け継いだフィールドと、元が足したフィールドも、受け継ぐ。フィールド一つに、一つ",
             || {
                 assert_eq!(
-                    marked("model Base { createdAt: string; id: string; }\nmodel D extends Base {\n  created_at: string;\n  ID: int;\n  other: int;\n}\nmodel E extends D {\n  CREATEDAT: string;\n  Other: int;\n}\n"),
-                    marks(&[("RES_REQ12", "created_at"), ("RES_REQ12", "ID"), ("RES_REQ12", "CREATEDAT"), ("RES_REQ12", "Other")]),
+                    marked("model Base { createdAt: string; id: string; }\nmodel D extends Base {\n  created_at: string;\n  ID: int;\n  other: int;\n}\nmodel Root { rootKey: int; }\nmodel Mid extends Root { }\nmodel Leaf extends Mid {\n  root_key: int;\n}\nmodel E extends D {\n  CREATEDAT: string;\n  Other: int;\n}\n"),
+                    marks(&[("RES_REQ12", "created_at"), ("RES_REQ12", "ID"), ("RES_REQ12", "root_key"), ("RES_REQ12", "CREATEDAT"), ("RES_REQ12", "Other")]),
                 );
             },
         );
@@ -10480,7 +10496,7 @@ impl Requirements for Analyzer {
             "同じ本体の `override … : never` でなくした名前とは、重ならない。型を変えた `override` の名前とは、重なる。元の model がなくした名前とも、重ならない",
             || {
                 assert_eq!(
-                    marked("model Base { createdAt: string; id: string; hash: string; }\nmodel D extends Base {\n  override createdAt: never;\n  created_at: string;\n  @x override id: string;\n  Id: int;\n}\nmodel E extends D { CreatedAt: int; HASH: int; }\ndecorator x() for field;\n"),
+                    marked("model Base { createdAt: string; id: string; hash: string; tag: int; }\nmodel D extends Base {\n  override createdAt: never;\n  override tag: never;\n  created_at: string;\n  @x override id: string;\n  Id: int;\n}\nmodel E extends D { CreatedAt: int; HASH: int; TAG: int; }\ndecorator x() for field;\n"),
                     marks(&[("RES_REQ12", "Id"), ("RES_REQ12", "CreatedAt"), ("RES_REQ12", "HASH")]),
                 );
             },
