@@ -14220,6 +14220,18 @@ impl Requirements for Analyzer {
                 assert_eq!(decl_names(&got, ""), ["a", "M", "b", "c"]);
             },
         );
+        t.case(
+            "`implicit calls` に書いた、state の操作も、`DirectEffect` の `EffectCallee`",
+            || {
+                let got = ir("namespace a {\n  state rows: list<string>;\n  decorator fn d(): implicit calls rows.post;\n}\n");
+                assert_eq!(
+                    decorators(&got, "a")[0].implicit_calls,
+                    [Callee::Effect(EffectCallee {
+                        effect: direct_effect("a.rows", Operation::Post),
+                    })]
+                );
+            },
+        );
     }
 
     fn analyzer_req60(&self, t: &mut Suite) {
@@ -17587,7 +17599,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "行の遷移の `as` の後ろの名前: classify の先の要素一つは、対象を問わず、その classify のケースでなくても、診断にしない。その先は RES_REQ3。classify でない宣言の、辿れない要素は RES_REQ3、辿れる要素は RES_REQ4",
+            "行の遷移の `as` の後ろの名前: classify の先の要素一つは、対象を問わず、その classify のケースでなくても、診断にしない。残りが、二つ以上なら RES_REQ3（位置は、辿れない、最初の要素: `C.A.B` の `B`、`C.Z.B` の `Z`）。classify でない宣言の、辿れない要素は RES_REQ3、辿れる要素は RES_REQ4",
             || {
                 assert_eq!(
                     marked("namespace o {\n  model P { id: string; }\n  state os: list<P>;\n  classify OPhase of os { Idle; Busy; }\n  fn og(): void;\n}\nnamespace a {\n  model M { x: string; }\n  scalar S extends string;\n  exception E;\n  union V { Ready: M; }\n  state s: list<M>;\n  classify C of M { A; B; }\n  classify Stock of s { None; Some; }\n  classify Failure of any exception { Soft: any exception as E; Rest: any exception as else; }\n  fn plain(): void;\n  effect fn w1(m: M): effects s.post as C.A;\n  effect fn w2(m: M): effects s.post as Stock.Some;\n  effect fn w3(m: M): effects s.post as Failure.Soft;\n  effect fn w4(m: M): effects s.post as else;\n  effect fn w5(m: M): effects s.post as C.Z;\n  effect fn w9(m: M): effects s.post as C.Z.B;\n  effect fn w6(m: M): effects s.post as M.x;\n  effect fn w7(m: M): effects s.post as V.Ready;\n  effect fn w8(m: M): effects s.post as C.A.B;\n}\n"),
@@ -17599,7 +17611,7 @@ impl Requirements for Analyzer {
             "宣言の部分が、頭に誤りのある宣言を指す名前は、診断にしない",
             || {
                 assert_eq!(
-                    marked("namespace a {\n  model M { id: string; }\n  classify Broken M { A; }\n  fn f(m: M on Broken.A): Broken.A;\n}\n")
+                    marked("namespace a {\n  model M { id: string; }\n  classify Broken M { A; }\n  fn Odd(: void;\n  fn f(m: M on Broken.A): Broken.A;\n  fn g(): calls Odd.x;\n  effect fn e(): effects Odd.post;\n}\n")
                         .into_iter()
                         .filter(|(code, _)| code.starts_with("RES_"))
                         .collect::<Vec<_>>(),
@@ -17659,8 +17671,28 @@ impl Requirements for Analyzer {
                     &[(PATH, "classify C of M { A; }\nmodel M { id: string; }\nfn f(m: M on C.Z): void;\n")],
                     &[(HTTP, "classify C of M { Z; }\n")],
                 );
-                let reached: Vec<_> = found.iter().filter(|d| d.code == REACH).collect();
-                assert_eq!(reached.len(), 1, "{found:#?}");
+                let reached: Vec<_> = found.into_iter().filter(|d| d.code == REACH).collect();
+                assert_matches("", reached, &[spans(REACH, 3, 16, 1)]);
+            },
+        );
+        t.case(
+            "ファイルの直下の state は、名前空間の中から見て、別の名前空間のもの",
+            || {
+                assert_eq!(
+                    marked("state rows: list<string>;\neffect fn top(): effects rows.post;\nnamespace b {\n  effect fn e(): effects rows.post;\n  fn c(): calls rows.post;\n}\n"),
+                    marks(&[("RES_REQ5", "rows"), ("RES_REQ5", "rows.post")])
+                );
+            },
+        );
+        t.case(
+            "診断にしない名前: 効果の戻り値、型の式を二つ以上書いた classify の対象、ケースの `as` の前、scalar の `extends` の先の、形の中、アームと混ざった union の、名前だけのメンバー",
+            || {
+                let found = marked("namespace a {\n  model M { id: string; }\n  exception E;\n  state s: list<M>;\n  effect fn e(): M.id effects s.post;\n  classify K of M.id, s { A; }\n  classify L of M { A: M.id as M; }\n  scalar S extends M.id[];\n  union W { Ready: M; E.x; }\n}\n");
+                let named: Vec<_> = found
+                    .into_iter()
+                    .filter(|(code, _)| code.starts_with("RES_"))
+                    .collect();
+                assert_eq!(named, marks(&[]));
             },
         );
     }
