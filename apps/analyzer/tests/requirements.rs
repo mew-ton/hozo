@@ -7466,9 +7466,42 @@ impl Requirements for Analyzer {
         t.case("override の名前は、比べない（元にない名前は、TYPE_REQ10。何も変えない override は、TYPE_REQ15）", || {
             assert_diagnostics("model A { first: int; }\nmodel B extends A {\n  second: int;\n  override Second;\n  override first;\n  override First: never;\n}\n", &[spans(INHERIT, 4, 12, 6), spans(SHAPE, 5, 12, 5), spans(INHERIT, 6, 12, 5)]);
         });
-        t.case("配線の本体の中の名前は、引数とも、互いにも、比べない", || {
-            assert_diagnostics("fn f(userId: int, xs: X) {\n  val user_id = g();\n  val User_Id = g();\n  for (val XS of xs) {\n    h();\n  }\n  try {\n    g();\n  } catch (UserId) {\n    h();\n  }\n}\n", &[spans(MISSING, 1, 23, 1), spans(MISSING, 2, 17, 1), spans(MISSING, 3, 17, 1), spans(MISSING, 5, 5, 1), spans(MISSING, 8, 5, 1), spans(MISSING, 10, 5, 1)]);
-        });
+        t.case(
+            "配線の本体の `val` の名前: 引数、同じブロックの前の `val`、外のブロックの `val` と重なる。診断は、名前一つに、一つ",
+            || {
+                assert_eq!(
+                    marked("fn g(): int;\nfn f(userId: int, xs: int[]) {\n  val user_id = g();\n  val USERID = g();\n  val total = g();\n  for (val x of xs) {\n    val Total = g();\n  }\n}\n"),
+                    marks(&[("RES_REQ12", "user_id"), ("RES_REQ12", "USERID"), ("RES_REQ12", "Total")]),
+                );
+            },
+        );
+        t.case(
+            "`for` の変数と `catch` の名前も、比べ、相手にもなる。`decorator fn` の、包んだ関数の引数と、例外の本体の引数も、相手",
+            || {
+                assert_eq!(
+                    marked("exception Lost;\nfn g(): int throws Lost;\nfn f(items: int[], err: int) {\n  for (val Items of items) {\n    val ITEMS = g();\n  }\n  try {\n    g();\n  } catch (Err) {\n    val ERR = g();\n  }\n}\ndecorator fn w(next: fn, ...more: int) {\n  val Next = g();\n  val MORE = g();\n  next();\n}\nmodel Shape { n: int; }\nexception Bad(code: int): Shape {\n  val Code = g();\n  return { n: Code };\n}\n"),
+                    marks(&[("RES_REQ12", "Items"), ("RES_REQ12", "ITEMS"), ("RES_REQ12", "Err"), ("RES_REQ12", "ERR"), ("RES_REQ12", "Next"), ("RES_REQ12", "MORE"), ("RES_REQ12", "Code")]),
+                );
+            },
+        );
+        t.case(
+            "見えていない名前とは、重ならない: 並んだブロック、`disjoint` の別のアーム、`try` のブロックと `catch`、後ろの `val`、閉じたブロックの `val`",
+            || {
+                assert_eq!(
+                    marked("exception Lost;\nfn g(): int throws Lost;\nfn f(items: int[]) {\n  for (val item of items) {\n    val total = g();\n  }\n  for (val Item of items) {\n    val Total = g();\n  }\n  disjoint {\n    {\n      val left = g();\n    }\n    {\n      val Left = g();\n    }\n  }\n  try {\n    val got = g();\n  } catch (Got) {\n    g();\n  }\n  val TOTAL = g();\n  val LEFT = g();\n  val ITEM = g();\n}\n"),
+                    marks(&[]),
+                );
+            },
+        );
+        t.case(
+            "見えている名前に、同じ名前があれば、当たらない",
+            || {
+                assert_eq!(
+                    marked("fn g(): int;\nfn f(n: int) {\n  val N = g();\n  val n = g();\n}\n"),
+                    marks(&[("RES_REQ12", "N")]),
+                );
+            },
+        );
         t.case(
             "誤りのあるフィールドの名前は、比べない",
             || {
