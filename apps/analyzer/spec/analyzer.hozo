@@ -2217,6 +2217,7 @@ namespace hozo.analyzer {
      * - 診断は、値一つにつき、一つ。根の型を持たない値は、診断にしない。
      * - 見るのは、仕様のファイルと、語彙のファイルの、本体。この要求の診断と、`Requirement.ANALYZER_REQ74`、
      *   `Requirement.ANALYZER_REQ75`、`Requirement.ANALYZER_REQ76` の診断は、一つの本体の中で、合わせて、書いた順。
+     *   辿れない要素の診断は、その値を書いた位置の診断の前。
      * - 宣言の部分の先を辿る名前の値（`M.id`、`U.Arm.x`）、呼び出しの名前、宣言の木に書いた名前（型の式の `S.x`、`T on C.K`
      *   の、classify にないケース）の診断は、未決: #734。
      */
