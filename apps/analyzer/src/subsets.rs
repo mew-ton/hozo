@@ -26,7 +26,6 @@ fn valued(literal: &Literal, core: &CoreName) -> bool {
             | (Literal::Int(_), CoreName::Int | CoreName::Float)
             | (Literal::Float(_), CoreName::Float)
             | (Literal::Boolean(_), CoreName::Boolean)
-            | (Literal::Duration(_), CoreName::Duration)
     )
 }
 
@@ -50,17 +49,8 @@ impl Sets<'_> {
             .as_ref()
     }
 
-    /// 形を、仕様が知らない値に、なれる型か。
-    fn open(&self, part: &Type) -> bool {
-        match part {
-            Type::Core(_) | Type::Literal(_) => true,
-            Type::Ref(named) => matches!(self.sort(&named.target), Some(Sort::Model | Sort::Arms)),
-            Type::Array(inner) => self.open(&inner.of),
-            _ => false,
-        }
-    }
-
-    /// `entering` は、union の行を使えるか。`steps` は、あと何度、scalar の `base` を辿れるか（輪を、回り続けない）。
+    /// `entering` は、`whole` が union のとき、そのアームの型と比べてよいか（scalar の `base` と、配列の中の型は、比べない）。
+    /// `steps` は、あと何度、scalar の `base` を辿れるか（輪を、回り続けない）。
     fn within(&self, part: &Type, whole: &Type, entering: bool, steps: usize) -> bool {
         if missing(part) || missing(whole) || part == whole {
             return true;
@@ -68,13 +58,20 @@ impl Sets<'_> {
         if let (Type::Ref(named), true) = (part, steps > 0) {
             let based = self
                 .base(&named.target)
-                .is_some_and(|base| self.within(base, whole, entering, steps - 1));
+                .is_some_and(|base| self.within(base, whole, false, steps - 1));
             if based {
                 return true;
             }
         }
         match whole {
-            Type::Core(core) if core.name == CoreName::Unknown => self.open(part),
+            Type::Core(core) if core.name == CoreName::Unknown => match part {
+                Type::Core(_) | Type::Literal(_) => true,
+                Type::Ref(named) => {
+                    matches!(self.sort(&named.target), Some(Sort::Model | Sort::Arms))
+                }
+                Type::Array(element) => self.within(&element.of, whole, false, steps),
+                _ => false,
+            },
             Type::Core(core) => {
                 matches!(part, Type::Literal(literal) if valued(&literal.literal, &core.name))
             }
@@ -83,10 +80,9 @@ impl Sets<'_> {
                 matches!(part, Type::Array(element)
                     if self.within(&element.of, &inner.of, false, steps))
             }
-            Type::Ref(named) if entering && !matches!(part, Type::Optional(_) | Type::Array(_)) => {
-                self.arms(&named.target)
-                    .is_some_and(|arms| arms.iter().any(|arm| self.within(part, arm, false, steps)))
-            }
+            Type::Ref(named) if entering => self
+                .arms(&named.target)
+                .is_some_and(|arms| arms.iter().any(|arm| missing(arm) || arm == part)),
             _ => false,
         }
     }
