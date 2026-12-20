@@ -1193,7 +1193,6 @@ impl Body<'_> {
         valued: bool,
         to: Option<&Type>,
     ) -> (ArmBody, Option<ArmRef>) {
-        let to = if valued { to } else { None };
         match body {
             tree::ArmBody::Call(call) => {
                 let (call, arm) = self.called(call, to);
