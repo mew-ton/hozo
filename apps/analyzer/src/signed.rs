@@ -162,7 +162,7 @@ struct Catching<'s> {
     name: &'s str,
     /// その try の受ける例外。
     caught: Vec<String>,
-    /// ブロックの中で、同じ名前の受けた例外を対象にする `match` の、囲むアーム: classify と、受けるケース。
+    /// ブロックの中で、同じ名前の受けた例外を対象にする `match` の、囲むアーム（内側が、後ろ）: classify と、受けるケース。
     arms: Vec<(&'s str, &'s [String])>,
 }
 
@@ -217,7 +217,7 @@ impl<'s> Flow<'s, '_, '_> {
             .caught
             .iter()
             .filter(|exception| {
-                catching.arms.iter().all(|(classify, cases)| {
+                catching.arms.last().is_none_or(|(classify, cases)| {
                     let hit = self.signing.case_of(classify, exception);
                     hit.is_some_and(|case| cases.contains(&case))
                 })
@@ -581,7 +581,7 @@ impl<'a> Signing<'a> {
                 continue;
             };
             match &carrier.body {
-                Some(_) if cyclic => continue,
+                Some(_) if cyclic => {}
                 Some(body) => {
                     found = self.body_outcome(&body.statements, space, &found);
                 }
