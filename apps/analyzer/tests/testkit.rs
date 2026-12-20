@@ -619,6 +619,25 @@ impl ValidCaseSubjectsCases for Cases {
     }
 }
 
+impl ValidRemainderCasesCases for Cases {
+    /// ほかのケースのない classify の、残りのケースと `as none`: `else` が CLS_REQ7、`none` が CLS_REQ8。
+    fn ok(&self) -> ValidRemainderCasesCase {
+        ValidRemainderCasesCase {
+            names: names(
+                "model M { }\nclassify A of M? { Has: M? as M; Lacks: M? as else; }\nclassify B of M? { Rest: M? as else; }\nclassify C of M? { Gone: M? as none; }\n",
+                "",
+            ),
+            then: then(|got: &Got<Vec<ParseError>>| {
+                let found: Vec<(&str, (i64, &str))> = value(got)
+                    .iter()
+                    .map(|error| (error.code.as_str(), place(error)))
+                    .collect();
+                assert_eq!(found, [("CLS_REQ7", (3, "else")), ("CLS_REQ8", (4, "none"))]);
+            }),
+        }
+    }
+}
+
 impl ValidFiniteDeclsCases for Cases {
     /// 自分を、省略できないフィールドに持つ model: その名前が、TYPE_REQ18。
     fn ok(&self) -> ValidFiniteDeclsCase {
@@ -793,6 +812,9 @@ impl LeafCases for Cases {
     fn valid_case_subjects(&self) -> &dyn ValidCaseSubjectsCases {
         self
     }
+    fn valid_remainder_cases(&self) -> &dyn ValidRemainderCasesCases {
+        self
+    }
     fn valid_finite_decls(&self) -> &dyn ValidFiniteDeclsCases {
         self
     }
@@ -881,6 +903,12 @@ impl RuleExamples for Cases {
     }
     fn cls_req5(&self) -> ParseError {
         error("CLS_REQ5")
+    }
+    fn cls_req7(&self) -> ParseError {
+        error("CLS_REQ7")
+    }
+    fn cls_req8(&self) -> ParseError {
+        error("CLS_REQ8")
     }
     fn union_req1(&self) -> ParseError {
         error("UNION_REQ1")

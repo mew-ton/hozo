@@ -1,4 +1,4 @@
-// CLS_REQ7（main/spec/check.hozo「残りのケース」）: variant で、ほかのケースの型が union のすべてのアームの型を覆っていて、残りのアームがない
+// CLS_REQ7（ANALYZER_REQ47）: variant で、ほかのケースの型が union のすべてのアームの型を覆っていて、残りのアームがない
 namespace a {
   model M { id: string; }
   model N { id: string; }

@@ -1,4 +1,4 @@
-// CLS_REQ7（main/spec/check.hozo「残りのケース」）: 残りのケースのほかに、名前の付いたケースが一つもない
+// CLS_REQ7（ANALYZER_REQ47）: 残りのケースのほかに、名前の付いたケースが一つもない
 namespace a {
   model M { id: string; }
   classify Only of M? {
