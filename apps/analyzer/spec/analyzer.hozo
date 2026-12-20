@@ -1557,7 +1557,7 @@ namespace hozo.analyzer {
      * | `ValStmt.type` | 型を書いた `val` は、その型の式を写した型（`Requirement.ANALYZER_REQ28` の表）。書かない `val` は、入れる式（入れる式の表）のうち、型を持つ、最初のものの型。どれも持たなければ、持たない |
      * | `ForStmt.varType` | `of` の値の型が、`ArrayType` なら、その中の型。ほかは、代わり `$missing:type`（`language.IRSpec.Missing`）の `RefType` |
      * | `CoalesceAtom.type` | `??` の表 |
-     * | `MatchArm.narrowed` | アームの表で、アームの中の型が、対象の外の型と等しくない（`Requirement.ANALYZER_REQ28`）対象ごとに、表の順に、`Narrowing` 一つ。`type` は、アームの中の型。`state` は、状態の分類のときだけ持ち、その state の `name` |
+     * | `MatchArm.narrowed` | アームの中の型の表で、アームの中の型を持ち、それが、対象の外の型と等しくない（`Requirement.ANALYZER_REQ28`）対象ごとに、表の順に、`Narrowing` 一つ。`type` は、アームの中の型。`state` は、状態の分類のときだけ持ち、その state の `name` |
      *
      * 入れる式の表。書いた順に見る:
      *
@@ -1593,7 +1593,7 @@ namespace hozo.analyzer {
      * |---|---|
      * | op と例外の引数 | その引数の `type` |
      * | `decorator fn` の引数 | 残りの引数でなく、`TypeParam` で、`types` が一つなら、その型。その引数の `optional` が真なら、それを中に持つ `OptionalType`。ほかは、持たない |
-     * | `val` の名前 | その `ValStmt.type`。型を書かない `val` は、型を決めた入れる式の文の、次の文から |
+     * | `val` の名前 | その `ValStmt.type`。型を書かない `val` は、型を決めた入れる式の文より、後ろに書いた値から（中のブロックと、ほかのアームの値も）。それより前の値では、持たない |
      * | `for` の変数 | その `ForStmt.varType` |
      * | `catch` の名前 | 持たない |
      *
@@ -1614,21 +1614,36 @@ namespace hozo.analyzer {
      * | `fallback` が、`NoneAtom` か、その型（`CaseType` なら、その `of`）が、`OptionalType` | `T` を中に持つ `OptionalType` |
      * | ほか | `T` |
      *
-     * アームの表。`X` は、対象の外の型。`Ks` は、アームの `cases`。上の行が、先:
+     * アームの中の型の表。`X` は、対象の外の型。`Ks` は、アームの `cases`。上の行が、先:
      *
      * | `match` | 対象 | アームの中の型 |
      * |---|---|---|
-     * | `classify` が `nullable` で、`Ks` が `Some` だけ | `ValueSubject` の値 | `X`（`CaseType` なら、その `of`）が `OptionalType` なら、中の型 |
-     * | `classify` が、状態の分類（`Requirement.ANALYZER_REQ43`） | その分類の `states` の state ごとに、その順に | `Ks` のどのケースも、その state の `as` を持ち、その `type` が、どれも等しければ、その型 `T`。`X` が `T` の部分集合（`Requirement.ANALYZER_REQ49`）なら、`X` |
-     * | `classify` が、値か op を対象にした classify | `ValueSubject` の値 | `X'` は、`X`（`CaseType` なら、その `of`）。`Ks` のどのケースも、`as` を持ち、その `type` が、どれも等しければ、その型 `T`: `T` が `CaseType` なら、`T`。`X'` が `T` の部分集合なら、`classify` がその classify、`cases` が `Ks`、`of` が `X'` の `CaseType`。ほかは、`of` が `T` の、その `CaseType`。そろわなければ、`of` が `X'` の、その `CaseType` |
+     * | `Ks` が空 | なし | なし |
+     * | `classify` が `nullable` | `ValueSubject` の値 | `Ks` が `Some` だけで、`X`（`CaseType` なら、その `of`）が `OptionalType` なら、中の型。ほかは、持たない |
+     * | `classify` が `list` | なし | なし |
+     * | `subject` が `ClassifyOwnedSubject` で、`classify` が、状態の分類（`Requirement.ANALYZER_REQ43`） | その分類の `states` の state ごとに、その順に | `Ks` のケースの、その state の `as` の型がそろい、`X` が、そろった型 `T` の部分集合（`Requirement.ANALYZER_REQ49`）でなければ、`T`。ほかは、持たない |
+     * | `subject` が `ValueSubject` で、`classify` が、`subject` が `TypeSubject` か `OpSubject` の classify | その値 | `classify` がその classify、`cases` が `Ks`、`of` が、`of` の表の型の `CaseType`。`of` の表の 1 行目に当たれば、`T` |
+     * | ほか | なし | なし |
      *
-     * - 表にない `match` と、対象の外の型がない対象は、アームの中の型を持たない。
+     * `of` の表。`X'` は、`X`（`CaseType` なら、その `of`）。`T` は、`Ks` のケースの `as` の型が、そろったときの、その型。上の行が、先:
+     *
+     * | 条件 | `of` |
+     * |---|---|
+     * | `T` が、`CaseType` | アームの中の型が、`T` そのもの |
+     * | `X'` が、`T` の部分集合 | `X'` |
+     * | `T` がある | `T` |
+     * | ほか | `X'` |
+     *
+     * - ケースの `as` の型がそろうとは、`Ks` のどの名前も、その classify のケースにあり、どのケースも、`as`（状態の分類では、
+     *   その state の `as`）を、一つ以上持ち、その `type` が、どれも等しいこと。
+     * - 対象の外の型がない対象は、アームの中の型を持たない。
      * - アームの本体の中では、対象と同じ値の型は、アームの中の型。同じ値は、`NameAtom` どうしで、同じ `path`。`StateAtom`
      *   どうしで、同じ `state` と `path`。`AmbientAtom` どうしで、同じ `ambient` と `path`。状態の分類の対象は、`path` が空の
      *   `StateAtom` と同じ。ほかの値の対象は、どの値とも、同じでない。
      * - 対象より長い `path` の値の型は、アームの中の型を持つ、最も長い `path` の対象の型から、残りの要素を辿った型。同じ
      *   対象を、内側のアームが、また絞り込めば、内側の型。
-     * - アームの中で宣言した `val` の名前と `for` の変数は、同じ名前で始まる、外の対象の絞り込みを、隠す。
+     * - アームの中で見え始めた名前（`val` の名前、`for` の変数、`catch` の名前）は、同じ名前で始まる、外の対象の絞り込みを、
+     *   隠す。
      * - 同じ名前の宣言が、いくつもあるときの、名前の指す宣言は、`Requirement.ANALYZER_REQ43` と同じ決まり。
      * - 型の誤りの診断（`TYPE_REQ16`、`TYPE_REQ22`、`TYPE_REQ23`、`RES_REQ3`、`WIRE_REQ16`）は、未決: #736。
      */
