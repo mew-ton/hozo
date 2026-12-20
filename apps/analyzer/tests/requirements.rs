@@ -15549,10 +15549,10 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "式の型: op の呼び出しは、`returns`（持たないものと、`never` は、持たない）。read の呼び出しは、`returns`。効果の呼び出し、組み込みの効果、指す先のない呼び出し、`match` は、持たない",
+            "式の型: op の呼び出しは、`returns`（持たないものと、`never` は、持たない）。read の呼び出しは、`returns`。効果の呼び出し、組み込みの効果、指す先のない呼び出しは、持たない",
             || {
                 assert_eq!(
-                    typed_run(DECLS, "m: M", "    val a = same(m);\n    val b = maybe(m);\n    val c = many();\n    val d = nothing(m);\n    val e = gone();\n    val f = first();\n    val g = drop(m);\n    val h = rows.post(m);\n    val i = nope(m);\n    val j = match (m by K) { A => m; else => m; };"),
+                    typed_run(DECLS, "m: M", "    val a = same(m);\n    val b = maybe(m);\n    val c = many();\n    val d = nothing(m);\n    val e = gone();\n    val f = first();\n    val g = drop(m);\n    val h = rows.post(m);\n    val i = nope(m);"),
                     [
                         "val a: a.M",
                         "val b: a.M?",
@@ -15563,9 +15563,6 @@ impl Requirements for Analyzer {
                         "val g",
                         "val h",
                         "val i",
-                        "val j",
-                        "A => (a.M on a.K[A])",
-                        "B,C => (a.M on a.K[B,C])",
                     ]
                 );
             },
@@ -16090,6 +16087,96 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     placings_in(&body.statements),
                     ["val a -> a.Shape.One", "arg s -> a.Shape.One", "[] a.Shape[]"]
+                );
+            },
+        );
+    }
+
+    fn analyzer_req68(&self, t: &mut Suite) {
+        const DECLS: &str = "  model M { id: string; }\n  model N { id: string; n: int; }\n  model Box { s: Shape; }\n  scalar Id extends string;\n  union Shape { One: M; Two: N; }\n  classify K of M { A; B; C; }\n  exception Gone;\n  fn nothing(m: M): void;\n  fn same(m: M): M;\n  fn maybe(m: M): M?;\n  fn box(): Box;\n  fn fail(): never throws Gone;";
+        const PARAMS: &str = "m: M, n: N, mo: M?, k: M on K.B, id: Id, ms: M[], s: Shape, x: Nope";
+        // `val` に入れた、値の `match` の、式の型。
+        let vals = |body: &str| -> Vec<String> {
+            let mut found = typed_run(DECLS, PARAMS, body);
+            found.retain(|said| said.starts_with("val "));
+            found
+        };
+        t.case(
+            "式の型: アームの本体の型をそろえた型。絞り込みは、どれかが残りを含まなければ、外してそろえる。リテラルは、核の型。`none` の本体があれば、省略できる型。そろわなければ、持たない",
+            || {
+                assert_eq!(
+                    vals("    val a = match (m by K) { A => m; else => m; };\n    val b = match (m by K) { A => k; else => same(m); };\n    val c = match (m by K) { A => none; else => same(m); };\n    val d = match (m by K) { A => mo; B => none; C => same(m); };\n    val f = match (m by K) { A => \"a\"; else => \"b\"; };\n    val g = match (m by K) { A => 1; else => 2; };\n    val i = match (m by K) { A => id; else => \"x\"; };\n    val r = match (m by K) { A => \"a\"; else => none; };\n    val s2 = match (m by K) { A => k; B => k; C => k; };\n    val t = match (m by K) { A => 5s; else => 1s; };\n    val u = match (m by K) { A => same(m); else => n; };\n    val w = match (m by K) { A => 1; else => 1.5; };\n    val p = match (m by K) { A => ms; else => ms; };\n    val z = match (m by K) { A => none; else => none; };"),
+                    [
+                        "val a: a.M",
+                        "val b: a.M",
+                        "val c: a.M?",
+                        "val d: a.M?",
+                        "val f: string",
+                        "val g: int",
+                        "val i: string",
+                        "val r: string?",
+                        "val s2: (a.M on a.K[B])",
+                        "val t: duration",
+                        "val u",
+                        "val w",
+                        "val p: a.M[]",
+                        "val z",
+                    ]
+                );
+            },
+        );
+        t.case(
+            "数えない本体: `throw`、`never` の op の呼び出し、`never` のブロック、レコード。数える本体が残らなければ、持たない",
+            || {
+                assert_eq!(
+                    vals("    val a = match (m by K) { A => throw Gone; B => fail(); C => same(m); };\n    val b = match (m by K) { A => { fail(); }; else => same(m); };\n    val c = match (m by K) { A => { id: \"x\" }; else => same(m); };\n    val d = match (m by K) { A => throw Gone; else => fail(); };\n    val e = match (m by K) { A => { id: \"x\" }; else => { id: \"y\" }; };\n    val f = match (m by K) { A => { return fail(); }; else => maybe(m); };"),
+                    ["val a: a.M", "val b: a.M", "val c: a.M", "val d", "val e", "val f: a.M?"]
+                );
+            },
+        );
+        t.case(
+            "型を持たない本体があれば、そろわない: 型を持たない呼び出し、指す先のない呼び出し、代わりを含む型の値、値を持たないブロック",
+            || {
+                assert_eq!(
+                    vals("    val a = match (m by K) { A => nothing(m); else => nothing(m); };\n    val b = match (m by K) { A => nothing(m); else => same(m); };\n    val c = match (m by K) { A => nope(m); else => same(m); };\n    val d = match (m by K) { A => x; else => same(m); };\n    val e = match (m by K) { A => { nothing(m); }; else => same(m); };\n    val f = match (m by K) { A => nope; else => same(m); };"),
+                    ["val a", "val b", "val c", "val d", "val e", "val f"]
+                );
+            },
+        );
+        t.case(
+            "ブロックの本体: 最後の `return` の式を、値、呼び出しの本体と同じに数える。式が `match` なら、その式の型。本体の値の型は、そのアームの中の型",
+            || {
+                assert_eq!(
+                    vals("    val a = match (m by K) { A => { nothing(m); return same(m); }; else => maybe(m); };\n    val b = match (m by K) { A => { return \"a\"; }; else => \"b\"; };\n    val c = match (m by K) { A => { return none; }; else => same(m); };\n    val d = match (m by K) { A => { return { id: \"x\" }; }; else => same(m); };\n    val e = match (m by K) { A => { return match (m by K) { A => same(m); else => none; }; }; else => same(m); };\n    val f = match (m by K) { A => { return match (m by K) { A => m; else => none; }; }; else => same(m); };\n    val g = match (m by K) { A => { return [m]; }; else => ms; };\n    val h = match (m by K) { A => { val l = n; return l; }; else => n; };\n    val j = match (m by K) { B => m; else => k; };"),
+                    [
+                        "val a: a.M?",
+                        "val b: string",
+                        "val c: a.M?",
+                        "val d: a.M",
+                        "val e: a.M?",
+                        "val f",
+                        "val g: a.M[]",
+                        "val h: a.N",
+                        "val l: a.N",
+                        "val j: (a.M on a.K[B])",
+                    ]
+                );
+            },
+        );
+        t.case(
+            "受ける側の型を持たない位置の、値の `match`: アームの本体の受ける側の型は、その式の型。レコードは、その model に当てはめ、union の式の型には、本体が入り、並びは、その並びの型になる。式の型を持たなければ、持たない",
+            || {
+                assert_eq!(
+                    placed_run(DECLS, PARAMS, "void", "    val a = match (m by K) { A => { s: m }; else => box(); };\n    val b = match (m by K) { A => s; B => m; C => n; };\n    val c = match (m by K) { A => { val l = n; return l; }; else => s; };\n    val d = match (m by K) { A => { s: m }; else => { s: n }; };\n    val e;\n    e = match (m by K) { A => s; else => { return match (m by K) { A => m; else => { id: \"x\", n: 1 }; }; }; };\n    val f = match (m by K) { A => m; else => n; };\n    val g = match (m by K) { A => { return [m]; }; else => ms; };\n    val h = match (m by K) { A => none; else => s; };"),
+                    [
+                        "field s -> a.Shape.One",
+                        "B => -> a.Shape.One",
+                        "C => -> a.Shape.Two",
+                        "A => -> a.Shape.Two",
+                        "A => -> a.Shape.One",
+                        "B,C => -> a.Shape.Two",
+                        "[] a.M[]",
+                    ]
                 );
             },
         );
