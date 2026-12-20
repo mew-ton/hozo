@@ -1585,7 +1585,7 @@ pub trait Requirements {
     /// ほかの決まり:
     ///
     /// - 同じ名前の宣言が、いくつもあるときの、名前の指す宣言は、`Requirement.ANALYZER_REQ43` と同じ決まり。
-    /// - 型の誤りの診断は、`Requirement.ANALYZER_REQ74` と `Requirement.ANALYZER_REQ75`。
+    /// - 型の誤りの診断は、`Requirement.ANALYZER_REQ74`、`Requirement.ANALYZER_REQ75`、`Requirement.ANALYZER_REQ76`。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req67(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req68 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ68: 値の `match`（`MatchExpr`）の式の型は、アームの本体を、次の表で数えて、決める。決まらなければ、持たない。
@@ -1594,7 +1594,7 @@ pub trait Requirements {
     /// |---|---|
     /// | `NoneBody` | `none` の本体 |
     /// | `AtomExpr` | `LiteralAtom` は、リテラルの本体（型は、そのリテラルの核の型。`Requirement.ANALYZER_REQ66` の、入れる式の表と同じ）。`RecordAtom` は、レコードの本体。`NoneAtom` は、`none` の本体。型の決まらない並び（`Requirement.ANALYZER_REQ75`）は、並びの本体。ほかは、型を持つ本体（型は、値の型）。型を持たなければ、決まらない |
-    /// | `CallExpr` | 返らない呼び出し（`returns` が `NeverType` の op）は、数えない。ほかは、型を持つ本体（型は、呼び出しの型。`Requirement.ANALYZER_REQ66`）。型を持たなければ、`returns` を持たない op の呼び出しと、効果の呼び出しは、値のない本体で、ほかは、決まらない |
+    /// | `CallExpr` | 返らない呼び出し（`returns` が `NeverType` の op）は、数えない。`returns` を持たない op の呼び出しと、効果の呼び出しは、値のない本体。ほかは、型を持てば、型を持つ本体（型は、呼び出しの型。`Requirement.ANALYZER_REQ66`）。持たなければ、決まらない |
     /// | `ThrowBody` | 数えない |
     /// | `BlockBody` | `never` が真なら、数えない。`value` を持てば、`AtomExpr` と `CallExpr` は、その行と同じに数え、`MatchExpr` は、型を持つ本体（型は、その式の型。型を持たなければ、決まらない）。`value` を持たなければ、値のない本体 |
     ///
@@ -1960,19 +1960,23 @@ pub trait Requirements {
     /// `Requirement.ANALYZER_REQ68` のもの。受ける側の型は、`Requirement.ANALYZER_REQ67` のもの。値の表と、中を確かめる
     /// 決まりは、`Requirement.ANALYZER_REQ74` のもの。
     ///
-    /// `match` の表。当たれば、診断にする: コードは `TYPE_REQ8`、位置は、その `match` の式。上の行が、先:
+    /// `match` の表。当たれば、診断にする: コードは `TYPE_REQ8`、位置は、その `match` の式。数える本体は、数え方が
+    /// 「数えない」でない本体（`none` の本体も）。上の行が、先:
     ///
     /// | 条件 | 診断 |
     /// |---|---|
     /// | 数え方が「決まらない」の本体がある | なし |
-    /// | 値のない本体と、ほかの数える本体が、どちらもある | あり |
-    /// | その `match` を書いた位置が、受ける側の型を持つか、値のない本体がある | なし |
-    /// | 型を持つ本体があり、その型が、そろわない | あり |
+    /// | 数える本体に、値のない本体と、値のない本体でないものが、どちらもある | あり |
+    /// | その `match` を書いた位置が、受ける側の型を持つ | なし |
+    /// | 値のない本体がある | なし |
+    /// | 型を持つ本体があり、その型が、`Requirement.ANALYZER_REQ68` の、式の型の表の決まりで、そろわない | あり |
     /// | 型を持つ本体がなく、リテラルの本体の型に、等しくないものがある | あり |
     /// | ほか | なし |
     ///
-    /// アームの本体の表。アームの本体（`AtomExpr`、`CallExpr`、`BlockBody.value`。`MatchExpr` は、除く）が、受ける側の型を
-    /// 持てば、その値か式を、`Requirement.ANALYZER_REQ74` の、値の表に当てる。位置は、その値か式。外れたときのコード:
+    /// アームの本体の表。アームの本体（`NoneBody`、`AtomExpr`、`CallExpr`、`BlockBody.value`）が、受ける側の型（その
+    /// `match` を書いた位置の型。位置が持たなければ、その `match` の式の型）を持てば、その値か式を、
+    /// `Requirement.ANALYZER_REQ74` の、値の表に当てる。`NoneBody` は、`NoneAtom` として当てる。`MatchExpr` は、当てずに、
+    /// その `match` のアームの本体を、同じ受ける側の型で、この表に当てる。位置は、その値か式。外れたときのコード:
     ///
     /// | 条件 | コード |
     /// |---|---|
