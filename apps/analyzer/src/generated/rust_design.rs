@@ -274,7 +274,7 @@ pub trait Requirements {
     /// - scalar は、`ambient` の scalar を含む。read と効果は、`implicit` の付いたものを含む。
     /// - 名前だけの union は、型を持つメンバー（アーム）が一つもない union。メンバーのない union も、名前だけの union。頭に誤りが
     ///   あって欠けたメンバー（`Requirement.ANALYZER_REQ8`）は、数えない。
-    /// - 見ない位置（未決: #734）: 効果の戻り値、効果の宛先（`effects 状態.操作` と、`effects X as A -> B` の `X`）、`classify` の
+    /// - 見ない位置（未決: #734）: 効果の戻り値（`Requirement.ANALYZER_REQ54` が見る）、効果の宛先（`effects 状態.操作` と、`effects X as A -> B` の `X`）、`classify` の
     ///   対象が、型の式二つ以上のときの対象（`Requirement.ANALYZER_REQ44` が見る）と、ケースの `as` の前の `X`（`X as T`、
     ///   `X as else`、`X as none`。`Requirement.ANALYZER_REQ46` が見る）、デコレータの宣言の引数の型（`any … on` の後ろを含む）と付け先、`scalar` の
     ///   `extends` の先に書いた、形や `[]`、`?`、`on` の付いた型の式の中の名前。
@@ -817,8 +817,8 @@ pub trait Requirements {
     /// | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req53(&self, t: &mut hozo_runtime::testing::Suite);
-    /// analyzer_req54 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ54: read と効果（`effect fn`、`implicit effect fn`）の宣言の、戻り値が、次のどれかなら、診断にする: 重さは error、コードは
-    /// `TYPE_REQ17`。
+    /// analyzer_req54 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ54: read（`read fn`、`implicit read fn`）と効果（`effect fn`、`implicit effect fn`）の宣言の、戻り値が、次のどれかなら、
+    /// 診断にする: 重さは error、コードは `TYPE_REQ17`。
     ///
     /// | 宣言 | 誤りになる戻り値 | 位置 |
     /// |---|---|---|
@@ -827,7 +827,7 @@ pub trait Requirements {
     /// | 効果 | `never`、型の式 | その語か、型の式の、最初の字句 |
     ///
     /// - 見るのは、仕様のファイルと、語彙のファイルの宣言。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
-    ///   `Requirement.ANALYZER_REQ51` の診断の後ろ。
+    ///   `Requirement.ANALYZER_REQ47` と `Requirement.ANALYZER_REQ48` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validResults、hozo.analyzer.resultDiagnostics、hozo.analyzer.parse
     fn analyzer_req54(&self, t: &mut hozo_runtime::testing::Suite);
 }
