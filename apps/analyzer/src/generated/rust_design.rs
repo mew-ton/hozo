@@ -1585,7 +1585,7 @@ pub trait Requirements {
     /// ほかの決まり:
     ///
     /// - 同じ名前の宣言が、いくつもあるときの、名前の指す宣言は、`Requirement.ANALYZER_REQ43` と同じ決まり。
-    /// - 型の誤りの診断は、`Requirement.ANALYZER_REQ74` と `Requirement.ANALYZER_REQ75`。
+    /// - 型の誤りの診断は、`Requirement.ANALYZER_REQ74`、`Requirement.ANALYZER_REQ75`、`Requirement.ANALYZER_REQ76`。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req67(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req68 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ68: 値の `match`（`MatchExpr`）の式の型は、アームの本体を、次の表で数えて、決める。決まらなければ、持たない。
@@ -1593,16 +1593,17 @@ pub trait Requirements {
     /// | アームの本体 | 数え方 |
     /// |---|---|
     /// | `NoneBody` | `none` の本体 |
-    /// | `AtomExpr` | `LiteralAtom` は、リテラルの本体（型は、そのリテラルの核の型。`Requirement.ANALYZER_REQ66` の、入れる式の表と同じ）。`RecordAtom` は、レコードの本体。`NoneAtom` は、`none` の本体。ほかは、型を持つ本体（型は、値の型）。型を持たなければ、決まらない |
-    /// | `CallExpr` | 返らない呼び出し（`returns` が `NeverType` の op）は、数えない。ほかは、型を持つ本体（型は、呼び出しの型。`Requirement.ANALYZER_REQ66`）。型を持たなければ、決まらない |
+    /// | `AtomExpr` | `LiteralAtom` は、リテラルの本体（型は、そのリテラルの核の型。`Requirement.ANALYZER_REQ66` の、入れる式の表と同じ）。`RecordAtom` は、レコードの本体。`NoneAtom` は、`none` の本体。型の決まらない並び（`Requirement.ANALYZER_REQ75`）は、並びの本体。ほかは、型を持つ本体（型は、値の型）。型を持たなければ、決まらない |
+    /// | `CallExpr` | 返らない呼び出し（`returns` が `NeverType` の op）は、数えない。`returns` を持たない op の呼び出しと、効果の呼び出しは、値のない本体。ほかは、型を持てば、型を持つ本体（型は、呼び出しの型。`Requirement.ANALYZER_REQ66`）。持たなければ、決まらない |
     /// | `ThrowBody` | 数えない |
-    /// | `BlockBody` | `never` が真なら、数えない。`value` を持てば、`AtomExpr` と `CallExpr` は、その行と同じに数え、`MatchExpr` は、型を持つ本体（型は、その式の型。型を持たなければ、決まらない）。`value` を持たなければ、決まらない |
+    /// | `BlockBody` | `never` が真なら、数えない。`value` を持てば、`AtomExpr` と `CallExpr` は、その行と同じに数え、`MatchExpr` は、型を持つ本体（型は、その式の型。型を持たなければ、決まらない）。`value` を持たなければ、値のない本体 |
     ///
     /// 式の型 `T`。上の行が、先:
     ///
     /// | 条件 | `T` |
     /// |---|---|
-    /// | 型を持つ本体がある | その型を、`Requirement.ANALYZER_REQ67` の、要素の型をそろえる決まりの、そろえた型の探し方で、そろえた型（そろわなければ、決まらない）。リテラルかレコードの本体があれば、その型の `CaseType` を、その `of` に替えた型（`ArrayType` の中も。`OptionalType` の中は、替えない） |
+    /// | 値のない本体がある | 決まらない |
+    /// | 型を持つ本体がある | その型を、`Requirement.ANALYZER_REQ67` の、要素の型をそろえる決まりの、そろえた型の探し方で、そろえた型（そろわなければ、決まらない）。リテラルか、レコードか、並びの本体があれば、その型の `CaseType` を、その `of` に替えた型（`ArrayType` の中も。`OptionalType` の中は、替えない） |
     /// | リテラルの本体がある | その型が、どれも等しければ、その型。ほかは、決まらない |
     /// | ほか | 決まらない |
     ///
@@ -1612,8 +1613,8 @@ pub trait Requirements {
     /// - 受ける側の型を持たない位置の `match` は、式の型を決めるとき、本体の値と式の型を、受ける側の型を持たない位置に
     ///   書いたものとして決める。
     /// - 代わり（`language.IRSpec.Missing`）を含む型の値と式は、型を持たないものとして扱う。
-    /// - レコードの本体だけの `match` の式の型と、型の誤りの診断（`TYPE_REQ8`）は、未決: #736。型を書かない `val` に入れる
-    ///   位置の診断は、`Requirement.ANALYZER_REQ75`。
+    /// - 型の誤りの診断は、`Requirement.ANALYZER_REQ76`。型を書かない `val` に入れる位置の診断は、
+    ///   `Requirement.ANALYZER_REQ75`。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req68(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req69 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ69: `Call.bound` は、その呼び出しで、`bind` が埋める位置（`language.ir.BoundPosition`）。op の本体の中の、op の呼び出し
@@ -1892,7 +1893,8 @@ pub trait Requirements {
     /// - 見るのは、仕様のファイルと、語彙のファイルの、本体。診断の並びは、本体を持つ宣言の、op `trees` と同じ順で、一つの
     ///   本体の中は、書いた順。
     /// - `val`、値を入れる文、集める文、`for` の `of`、`??` の位置の診断は、`Requirement.ANALYZER_REQ75`。
-    /// - 値の `match` のアームの本体の位置の診断（`TYPE_REQ8`）と、足りない引数と項目の診断（`BIND_REQ4`）は、未決: #736。
+    /// - 値の `match` のアームの本体の位置の診断は、`Requirement.ANALYZER_REQ76`。
+    /// - 足りない引数と項目の診断（`BIND_REQ4`）は、未決: #736。
     /// - デコレータの適用の引数の診断は、未決: #737。
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
     fn analyzer_req74(&self, t: &mut hozo_runtime::testing::Suite);
@@ -1919,7 +1921,7 @@ pub trait Requirements {
     /// | `NoneAtom` | コードは `TYPE_REQ23` |
     /// | `RecordAtom` | コードは `TYPE_REQ7` |
     /// | 型の決まらない並び | コードは `TYPE_REQ7` |
-    /// | `MatchExpr` で、数えるアームの本体（`Requirement.ANALYZER_REQ68` の、数え方）が、レコードの本体と、`none` の本体だけで、レコードの本体が、一つ以上 | コードは `TYPE_REQ7` |
+    /// | `MatchExpr` で、数えるアームの本体（`Requirement.ANALYZER_REQ68` の、数え方）が、レコードの本体と、並びの本体と、`none` の本体だけで、レコードか、並びの本体が、一つ以上 | コードは `TYPE_REQ7` |
     /// | 比べる型を持ち、その `val` の、書いた順に、最初の、比べる型を持つ、入れる位置の、比べる型と、等しくない | コードは `TYPE_REQ16` |
     /// | ほか | なし |
     ///
@@ -1951,9 +1953,41 @@ pub trait Requirements {
     /// - 中の位置の、外れたときのコードは、`Requirement.ANALYZER_REQ74` と同じ決まり。
     /// - この要求の診断と、`Requirement.ANALYZER_REQ74` の診断は、一つの本体の中で、合わせて、書いた順。`??` の診断は、
     ///   その値を書いた位置の診断の前で、一つの `??` の中は、`value` の診断、`fallback` の中の診断、`fallback` の診断の順。
-    /// - 受ける側の型を持つ位置の、`MatchExpr` の診断（`TYPE_REQ8`）は、未決: #736。
+    /// - `MatchExpr` の、アームの本体の診断は、`Requirement.ANALYZER_REQ76`。
     /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
     fn analyzer_req75(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req76 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ76: 値の `match`（`MatchExpr`）の、アームの本体の、型の誤りを、診断にする: 重さは error。本体の数え方は、
+    /// `Requirement.ANALYZER_REQ68` のもの。受ける側の型は、`Requirement.ANALYZER_REQ67` のもの。値の表と、中を確かめる
+    /// 決まりは、`Requirement.ANALYZER_REQ74` のもの。
+    ///
+    /// `match` の表。当たれば、診断にする: コードは `TYPE_REQ8`、位置は、その `match` の式。数える本体は、数え方が
+    /// 「数えない」でない本体（`none` の本体も）。上の行が、先:
+    ///
+    /// | 条件 | 診断 |
+    /// |---|---|
+    /// | 数え方が「決まらない」の本体がある | なし |
+    /// | 数える本体に、値のない本体と、値のない本体でないものが、どちらもある | あり |
+    /// | その `match` を書いた位置が、受ける側の型を持つ | なし |
+    /// | 値のない本体がある | なし |
+    /// | 型を持つ本体があり、その型が、`Requirement.ANALYZER_REQ68` の、式の型の表の決まりで、そろわない | あり |
+    /// | 型を持つ本体がなく、リテラルの本体の型に、等しくないものがある | あり |
+    /// | ほか | なし |
+    ///
+    /// アームの本体の表。アームの本体（`NoneBody`、`AtomExpr`、`CallExpr`、`BlockBody.value`）が、受ける側の型（その
+    /// `match` を書いた位置の型。位置が持たなければ、その `match` の式の型）を持てば、その値か式を、
+    /// `Requirement.ANALYZER_REQ74` の、値の表に当てる。`NoneBody` は、`NoneAtom` として当てる。`MatchExpr` は、当てずに、
+    /// その `match` のアームの本体を、同じ受ける側の型で、この表に当てる。位置は、その値か式。外れたときのコード:
+    ///
+    /// | 条件 | コード |
+    /// |---|---|
+    /// | 受ける側の型が、scalar を指す `RefType`（`OptionalType` なら、その中の型）で、値の型が、`CoreType` か `LiteralType` | `TYPE_REQ1` |
+    /// | ほか | `TYPE_REQ8` |
+    ///
+    /// - 中の位置の、外れたときのコードは、`Requirement.ANALYZER_REQ74` と同じ決まり。
+    /// - この要求の診断と、`Requirement.ANALYZER_REQ74`、`Requirement.ANALYZER_REQ75` の診断は、一つの本体の中で、合わせて、
+    ///   書いた順。`match` の表の診断は、その `match` の、アームの中の診断の前。
+    /// 指している設計: hozo.analyzer.validPlacedValues、hozo.analyzer.wiringDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
+    fn analyzer_req76(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -2303,6 +2337,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ75", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req75(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ76", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req76(&mut t);
         t.finish();
     });
     s.finish();

@@ -1055,6 +1055,9 @@ impl RuleExamples for Cases {
     fn type_req7(&self) -> ParseError {
         error("TYPE_REQ7")
     }
+    fn type_req8(&self) -> ParseError {
+        error("TYPE_REQ8")
+    }
     fn type_req16(&self) -> ParseError {
         error("TYPE_REQ16")
     }
