@@ -1382,10 +1382,10 @@ pub trait Requirements {
     ///   その classify の IR の `subject` の `type`（`Requirement.ANALYZER_REQ43`）。
     /// - ケースのどれかが、`Requirement.ANALYZER_REQ28` の表の `classify` を、代わりにするか、その classify にない名前なら、
     ///   その型の式は、診断にしない。
-    /// - 見るのは、IR の型に写す型の式（`Requirement.ANALYZER_REQ28`）と、その中の型の式: 仕様のファイルと、語彙のファイルの、
-    ///   宣言の木と、配線の本体の `val` の型。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの、宣言の木の型の式と、配線の本体の `val` の型と、その中の型の式。classify の
+    ///   ケースの `as` の前と、デコレータの `any case of` の後ろは、見ない。
     /// - 診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、`Requirement.ANALYZER_REQ47` と
-    ///   `Requirement.ANALYZER_REQ48` の診断の後ろ。一つの宣言の中は、型の式を書いた順で、一つの型の式の中は、ケースを書いた順。
+    ///   `Requirement.ANALYZER_REQ48` の診断の後ろ。一つの宣言の中は、位置の順。
     /// 指している設計: hozo.analyzer.validNarrowedTypes、hozo.analyzer.narrowingDiagnostics、hozo.analyzer.parse、hozo.analyzer.analyze
     fn analyzer_req65(&self, t: &mut hozo_runtime::testing::Suite);
 }
