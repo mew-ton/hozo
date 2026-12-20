@@ -16285,18 +16285,19 @@ impl Requirements for Analyzer {
     }
 
     fn analyzer_req69(&self, t: &mut Suite) {
-        const A: &str = "  export model Tok { v: string; }\n  model Other { v: string; }\n  model In { token: Tok; name: string; }\n  model Wrap { in: In; opt: Tok?; }\n  model Loop { next: Loop?; t: Tok; }\n  model Arr { ts: Tok[]; o: Other; }\n  classify K of Tok { Hot; Cold; }\n  state cur: single<Tok>;\n  state alt: nullable<Other>;\n  fn leaf(n: string, t: Tok): void;\n  fn deep(w: Wrap): void;\n  fn two(x: Tok, y: Tok?): void;\n  fn loop(l: Loop): void;\n  fn arr(r: Arr, o: Other?): void;\n  fn hot(t: Tok on K.Hot, ts: Tok[]): void;\n  export fn pub(n: string, t: Tok): void;";
+        const A: &str = "  export model Tok { v: string; }\n  model Other { v: string; }\n  model In { token: Tok; name: string; }\n  model Wrap { in: In; opt: Tok?; }\n  model Loop { next: Loop?; t: Tok; }\n  model Arr { ts: Tok[]; o: Other; }\n  classify K of Tok { Hot; Cold; }\n  state cur: single<Tok>;\n  state alt: nullable<Other>;\n  state lp: single<Loop>;\n  fn whole(l: Loop): void;\n  fn leaf(n: string, t: Tok): void;\n  fn deep(w: Wrap): void;\n  fn two(x: Tok, y: Tok?): void;\n  fn loop(l: Loop): void;\n  fn arr(r: Arr, o: Other?): void;\n  fn hot(t: Tok on K.Hot, ts: Tok[]): void;\n  export fn pub(n: string, t: Tok): void;";
         // 名前空間 `a` に、`binds` と、op `run` の本体 `body` を書いたときの、`bind` が埋める位置。
         let run = |binds: &str, body: &str| {
             let content = format!("namespace a {{\n{A}\n{binds}\n  fn run(t: Tok, i: In): void {{\n{body}\n  }}\n}}\n");
             bound_of(&ir(&content), "a", "a.run")
         };
         t.case(
-            "当たる位置: 引数と、model のフィールドを辿って、型が、state の要素の型か、その省略できる型の位置。引数の順、フィールドの順。並びの中、絞り込んだ型、辿っている最中の model は、辿らない。位置は、`Program.binds` の順",
+            "当たる位置: 引数と、model のフィールドを辿って、型が、state の要素の型か、その省略できる型の位置。引数の順、フィールドの順。並びの中、絞り込んだ型、辿っている最中の model、位置になった model の中は、辿らない。位置は、`Program.binds` の順",
             || {
                 assert_eq!(
-                    run("  bind alt to a.*;\n  bind cur to a.*;", "    leaf(\"x\");\n    deep({ });\n    two();\n    loop({ });\n    arr({ ts: [] });\n    hot();\n    val x = pub(\"x\");\n    match (t by K) { Hot => leaf(\"x\"); Cold => { leaf(\"y\"); }; };"),
+                    run("  bind alt to a.*;\n  bind cur to a.*;\n  bind lp to a.*;", "    whole();\n    leaf(\"x\");\n    deep({ });\n    two();\n    loop({ });\n    arr({ ts: [] });\n    hot();\n    val x = pub(\"x\");\n    match (t by K) { Hot => leaf(\"x\"); Cold => { leaf(\"y\"); }; };"),
                     [
+                        "l.t <- a.cur, l <- a.lp",
                         "t <- a.cur",
                         "w.in.token <- a.cur, w.opt <- a.cur",
                         "x <- a.cur, y <- a.cur",
