@@ -696,7 +696,7 @@ impl Body<'_> {
             Expr::Atom(AtomExpr { atom }) if self.unsettled(atom) => {
                 (Rule::TypeReq7, "並びの型が決まらない")
             }
-            Expr::Match(found) if type_.is_none() && self.recorded(&found.match_) => {
+            Expr::Match(found) if self.recorded(&found.match_) => {
                 (Rule::TypeReq7, "レコードの、当てはめる先が決まらない")
             }
             _ => {
