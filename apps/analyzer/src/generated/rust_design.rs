@@ -1336,8 +1336,9 @@ pub trait Requirements {
     ///
     /// `args` は、呼び出しの表の `args` と同じ決まり。
     ///
-    /// 返らない式は、次の二つ。`Catch.never` と `BlockBody.never` は、その文の並びの最後の文が、`ThrowStmt` か、返らない式の
-    /// `CallStmt` か `MatchStmt` のとき、真。`BlockBody.never` は、`value` が返らない式のときも、真。
+    /// 返らない式は、次の二つ。`Catch.never` と、`value` を持たない `BlockBody` の `never` は、その文の並びの最後の文が、
+    /// `ThrowStmt` か、返らない式の `CallStmt` か `MatchStmt` のとき、真。`value` を持つ `BlockBody` の `never` は、`value` が
+    /// 返らない式のとき、真。
     ///
     /// - 呼び出しで、`callee` が、`returns` が `NeverType` の op を指す `OpCallee`。
     /// - `match` で、どのアームの本体も、`ThrowBody` か、返らない式の `CallExpr` か、`never` が真の `BlockBody`。
