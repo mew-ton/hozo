@@ -230,11 +230,12 @@ impl Site<'_> {
         Some((pointed, shapes))
     }
 
-    /// 要素の前の適用 `name` の指す、名前付きでない宣言の、完全な名前と、同じ名前の宣言の中の番号。
+    /// 要素の前の適用 `name` の指す宣言の、完全な名前と、同じ名前の宣言の中の番号。
     pub(crate) fn hit(&self, name: &Token) -> Option<(String, usize)> {
         let (name, shapes) = self.declared(name)?;
-        let at = shapes.iter().position(|shape| {
-            matches!(shape, Shape::Plain { targets, .. } if targets.iter().any(|kind| kind == self.kind))
+        let at = shapes.iter().position(|shape| match shape {
+            Shape::Plain { targets, .. } => targets.iter().any(|kind| kind == self.kind),
+            Shape::Alias(..) => true,
         })?;
         Some((name, at))
     }

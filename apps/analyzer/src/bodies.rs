@@ -468,8 +468,8 @@ pub(crate) struct Body<'a> {
 }
 
 impl<'a> Body<'a> {
-    /// 配線の本体の外の値を、型に当てはめるもの。`typed` は、見えている名前と、その型。
-    pub(crate) fn outside(
+    /// `typed` を、見えている名前と、その型に持つ、文のない本体。
+    pub(crate) fn new(
         names: &'a Names,
         seen: &'a HashMap<String, Seen>,
         (file, namespace): (&'a str, &'a str),
@@ -2537,9 +2537,18 @@ pub(crate) fn wire(
             }
             _ => None,
         };
-        let typed = own.into_iter().map(|name| (type_of(&name), name));
-        let typed = typed.map(|(type_, name)| (name, type_)).collect();
-        let mut body = Body::outside(names, &seen, (file, namespace), &firsts, subset, typed);
+        let typed = own.into_iter().map(|name| {
+            let type_ = type_of(&name);
+            (name, type_)
+        });
+        let mut body = Body::new(
+            names,
+            &seen,
+            (file, namespace),
+            &firsts,
+            subset,
+            typed.collect(),
+        );
         body.wrapped = wrapped.map(|name| name.text.as_str());
         body.returns = match &*decl {
             Decl::Op(decl) => decl.returns.clone(),

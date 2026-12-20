@@ -292,7 +292,7 @@ pub(crate) fn wrongly_applied(
             .map(|param| (param.name.clone(), Some(param.type_.clone())));
         let place = (file, namespace);
         let checked = Checked {
-            body: Body::outside(names, &seen, place, &firsts, subset, typed.collect()),
+            body: Body::new(names, &seen, place, &firsts, subset, typed.collect()),
             own: &own,
             firsts: &firsts,
         };
