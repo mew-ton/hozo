@@ -1,4 +1,4 @@
-// CLS_REQ7（main/spec/check.hozo「残りのケース」）: 対象が二つ以上の状態の分類には、残りのケースを書けない
+// CLS_REQ7（ANALYZER_REQ47）: 対象が二つ以上の状態の分類には、残りのケースを書けない
 namespace a {
   state token: nullable<string>;
   state profile: nullable<string>;

@@ -94,16 +94,6 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validCaseTypes"))
     }
 
-    /// valid_rest_case は書けない分類に書いた、残りのケース（`as else`）を探す
-    fn valid_rest_case(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validRestCase"))
-    }
-
-    /// valid_none_case は書けない分類に書いた、`as none` を探す
-    fn valid_none_case(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validNoneCase"))
-    }
-
     /// valid_bare_cases は対象のない分類（`of never`）の、`as` を持つケースを探す
     fn valid_bare_cases(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validBareCases"))
@@ -539,10 +529,6 @@ pub trait ClassifiedCalls {
     fn valid_case_count(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_case_types は op hozo.lint.validCaseTypes を呼ぶ。
     fn valid_case_types(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_rest_case は op hozo.lint.validRestCase を呼ぶ。
-    fn valid_rest_case(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_none_case は op hozo.lint.validNoneCase を呼ぶ。
-    fn valid_none_case(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_bare_cases は op hozo.lint.validBareCases を呼ぶ。
     fn valid_bare_cases(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_exception_cases は op hozo.lint.validExceptionCases を呼ぶ。
@@ -799,16 +785,6 @@ impl Impl {
     /// valid_case_types はケースの `as` の後ろの型のうち、対象の型から絞り込めないものを探す
     pub(crate) fn valid_case_types(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_case_types(program, unit)
-    }
-
-    /// valid_rest_case は書けない分類に書いた、残りのケース（`as else`）を探す
-    pub(crate) fn valid_rest_case(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_rest_case(program, unit)
-    }
-
-    /// valid_none_case は書けない分類に書いた、`as none` を探す
-    pub(crate) fn valid_none_case(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_none_case(program, unit)
     }
 
     /// valid_bare_cases は対象のない分類（`of never`）の、`as` を持つケースを探す
@@ -1275,14 +1251,6 @@ impl ClassifiedCalls for Impl {
 
     fn valid_case_types(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_case_types(program, unit)
-    }
-
-    fn valid_rest_case(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_rest_case(program, unit)
-    }
-
-    fn valid_none_case(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_none_case(program, unit)
     }
 
     fn valid_bare_cases(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<LintError>, hozo_runtime::Error> {

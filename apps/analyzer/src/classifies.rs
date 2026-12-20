@@ -1,4 +1,4 @@
-//! classify の宣言の IR（ANALYZER_REQ43）と、対象と、ケースの `as` の前の判定（ANALYZER_REQ44〜ANALYZER_REQ46）。
+//! classify の宣言の IR（ANALYZER_REQ43）と、対象と、ケースの判定（ANALYZER_REQ44〜ANALYZER_REQ48）。
 
 use std::collections::{HashMap, HashSet};
 
@@ -504,10 +504,10 @@ pub(crate) fn valid_classify_subjects(names: &Names) -> Vec<ParseError> {
                 Some(_) => None,
                 None if many => Some("対象を、二つ以上並べられるのは、state だけ"),
                 None if tables
-                    .pointed(expr, written.namespace, Sort::Classify)
+                    .pointed(expr, written.namespace, Sort::States)
                     .is_some() =>
                 {
-                    Some("classify は、対象にできない")
+                    Some("状態の分類は、対象にできない")
                 }
                 None => None,
             };
@@ -614,6 +614,164 @@ pub(crate) fn valid_case_subjects(names: &Names) -> Vec<ParseError> {
                 found.push((
                     written.order,
                     error(Rule::ClsReq5, written.file, at, message),
+                ));
+            }
+        }
+    }
+    ordered(found)
+}
+
+/// 残りのケースを書けない理由。書ける classify なら、ない。
+fn unremaining(
+    tables: &Subjects,
+    classify: &Classify,
+    subject: &Type,
+    many: bool,
+) -> Option<&'static str> {
+    let stated = matches!(classify.subject, ClassifySubject::States(_));
+    let others = others(classify);
+    let typings = || others.iter().flat_map(|case| &case.as_);
+    if many {
+        return Some("対象が二つ以上の、状態の分類には、書けない");
+    }
+    if others.is_empty() {
+        return Some("ほかのケースが、一つもない");
+    }
+    if classify.absent.is_some() {
+        return Some("as none のケースのある分類には、残りがない");
+    }
+    if others.iter().any(|case| case.as_.is_empty()) {
+        return Some("as を持たないケースのある分類には、書けない");
+    }
+    if typings().any(|typing| typing.by == NarrowBy::Predicate) {
+        return Some("型で決まらないケースのある分類には、書けない");
+    }
+    let repeated = others.iter().enumerate().any(|(at, case)| {
+        case.as_.iter().any(|typing| {
+            others[at + 1..]
+                .iter()
+                .flat_map(|other| &other.as_)
+                .any(|other| {
+                    let absence = !stated
+                        && typing.by == NarrowBy::Presence
+                        && other.by == NarrowBy::Presence;
+                    !absence && equal(&typing.type_, &other.type_)
+                })
+        })
+    });
+    if repeated {
+        return Some("同じ型を、二つのケースが書いた分類には、書けない");
+    }
+    if let Type::Ref(named) = subject {
+        let covered = tables.arms(&named.target).is_some_and(|arms| {
+            arms.iter().all(|arm| {
+                typings().any(|typing| typing.by == NarrowBy::Variant && equal(&typing.type_, arm))
+            })
+        });
+        if covered {
+            return Some("ほかのケースが、union のアームを、すべて書いていて、残りがない");
+        }
+    }
+    let flagged = |value: bool| {
+        typings().any(|typing| {
+            matches!(&typing.type_, Type::Literal(literal)
+                if matches!(&literal.literal, Literal::Boolean(flag) if flag.value == value))
+        })
+    };
+    let boolean = matches!(subject, Type::Core(core) if core.name == CoreName::Boolean);
+    if boolean && flagged(true) && flagged(false) {
+        return Some("ほかのケースが、true と false を、どちらも書いていて、残りがない");
+    }
+    None
+}
+
+/// `as else` も、`as none` も書かないケース。
+fn others(classify: &Classify) -> Vec<&ClassifyCase> {
+    classify
+        .cases
+        .iter()
+        .filter(|case| {
+            !case
+                .as_
+                .iter()
+                .any(|typing| matches!(typing.by, NarrowBy::Else | NarrowBy::None))
+        })
+        .collect()
+}
+
+/// `as none` を書ける classify か。
+fn absent(classify: &Classify) -> bool {
+    let others = others(classify);
+    !matches!(classify.subject, ClassifySubject::States(_))
+        && !others.is_empty()
+        && others.iter().all(|case| {
+            !case.as_.is_empty()
+                && case
+                    .as_
+                    .iter()
+                    .all(|typing| typing.by == NarrowBy::Presence)
+        })
+}
+
+/// ANALYZER_REQ47、ANALYZER_REQ48
+pub(crate) fn valid_remainder_cases(names: &Names) -> Vec<ParseError> {
+    let tables = Subjects::new(names);
+    let mut found = Vec::new();
+    for written in written(names, classify_of) {
+        let exprs = subjects(written.decl);
+        if exprs.is_empty() {
+            continue;
+        }
+        let classify = tables.classify(&written);
+        let types: Vec<Type> = match &classify.subject {
+            ClassifySubject::Type(of) => vec![of.type_.clone()],
+            ClassifySubject::Op(of) => vec![of.type_.clone()],
+            ClassifySubject::States(_) => exprs
+                .iter()
+                .map(|expr| tables.stated(expr, written.namespace).1)
+                .collect(),
+            ClassifySubject::Exception(_) => continue,
+        };
+        let typings = || classify.cases.iter().flat_map(|case| &case.as_);
+        // 代わりの型と、対象を分けられないリテラルの型は、その元の誤りの診断に任せる
+        let unknown = types.iter().any(missing) || typings().any(|typing| missing(&typing.type_));
+        let undivided = typings().any(|typing| {
+            typing.by == NarrowBy::Predicate && matches!(typing.type_, Type::Literal(_))
+        });
+        if unknown || undivided {
+            continue;
+        }
+        let rest = unremaining(&tables, &classify, &types[0], types.len() > 1);
+        let absent = absent(&classify);
+        let name = &written.decl.name.text;
+        for case in &written.decl.cases {
+            for typing in &case.typings {
+                let tree::CaseTyping::Value(typing) = typing else {
+                    continue;
+                };
+                let TypeOrKeyword::Keyword(word) = &typing.type_ else {
+                    continue;
+                };
+                let (rule, message) = match (word.text.as_str(), rest) {
+                    ("none", _) if !absent => (
+                        Rule::ClsReq8,
+                        format!(
+                            "classify {name} のケース {} の as none: 書けるのは、対象の型が T? で、ほかのケースが、どれも T? as T の、値か op の分類",
+                            case.name.text
+                        ),
+                    ),
+                    ("else", Some(reason)) => (
+                        Rule::ClsReq7,
+                        format!(
+                            "classify {name} のケース {} の as else: {reason}",
+                            case.name.text
+                        ),
+                    ),
+                    _ => continue,
+                };
+                found.push((
+                    written.order,
+                    error(rule, written.file, word.clone(), message),
                 ));
             }
         }

@@ -4,6 +4,7 @@
 
 use std::rc::Rc;
 
+use crate::ambient::hozo::analyzer::Tree;
 use crate::generated::{Declared, ParseError, Reference, Rule, Token};
 use crate::headed::Entry;
 use crate::message::named;
@@ -45,13 +46,29 @@ fn spaces(read: &Wired) -> Vec<Space<'_>> {
 pub(crate) fn indexed(spec: &Wired, vocabulary: &Wired) -> Names {
     let own_spaces = spaces(spec);
     let supplied_spaces = spaces(vocabulary);
-    let index = Index::new(
+    let mut index = Index::new(
         entries(spec).into_iter().chain(entries(vocabulary)),
         own_spaces
             .iter()
             .chain(&supplied_spaces)
             .map(|space| space.heading.name.as_str()),
     );
+    // 対象が state かは、対象の名前の引き当てで決まるので、索引を作った後に分ける
+    let stated: Vec<(&str, &str)> = spec
+        .files
+        .iter()
+        .chain(vocabulary.files.iter())
+        .flat_map(|file| file.trees.iter().map(move |placed| (file, placed)))
+        .filter_map(|(file, placed)| match &placed.tree {
+            Tree::Classify(decl) if index.over_states(&file.path, &placed.namespace, decl) => {
+                Some((placed.namespace.as_str(), decl.name.text.as_str()))
+            }
+            _ => None,
+        })
+        .collect();
+    for (namespace, name) in stated {
+        index.restate(namespace, name);
+    }
     Names {
         spec: spec.clone(),
         vocabulary: vocabulary.clone(),

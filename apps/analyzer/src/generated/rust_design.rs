@@ -260,7 +260,7 @@ pub trait Requirements {
     /// | 名前を書いた位置 | 受け付ける宣言の種類 |
     /// |---|---|
     /// | 型の式（この表のほかの行の位置と、見ない位置を除く） | model、scalar、アームを持つ union |
-    /// | `classify` の対象が、型の式一つで、名前だけ（`Requirement.ANALYZER_REQ41`）を書いたもの | model、scalar、アームを持つ union、`fn`、state、classify |
+    /// | `classify` の対象が、型の式一つで、名前だけ（`Requirement.ANALYZER_REQ41`）を書いたもの | model、scalar、アームを持つ union、`fn`（`read fn`、`effect fn`、`decorator fn` でないもの）、state、状態の分類（`Requirement.ANALYZER_REQ43`） |
     /// | `scalar` の `extends` の先（名前だけを書いたもの） | scalar |
     /// | `model` の `extends` の先 | model |
     /// | `throws` の節、効果の `throws`、`catches` の例外、例外の分類のケースの `as` の先 | 例外、名前だけの union |
@@ -614,6 +614,8 @@ pub trait Requirements {
     /// | 型の式が一つで、名前だけで、state を指す。または、型の式が二つ以上 | `StatesSubject`。`states` は、型の式ごとに、書いた順に: 名前だけで、state を指せば、その state の `name`。ほかは、代わり `$missing:state` | state ごとに、その state の `type`（`Requirement.ANALYZER_REQ40`）。代わり `$missing:state` は、代わり `$missing:type` の `RefType` |
     /// | ほかの、型の式一つ | `TypeSubject`。`type` は、型の式を写した型 | その `type` |
     ///
+    /// `subject` が `StatesSubject` の classify を、状態の分類と呼ぶ。
+    ///
     /// ケースの表（`language.ir.ClassifyCase`）:
     ///
     /// | 項目 | 中身 |
@@ -675,7 +677,7 @@ pub trait Requirements {
     /// |---|---|
     /// | 二つ以上 | 名前だけ（`Requirement.ANALYZER_REQ41`）で state を指す型の式でないもの |
     /// | 二つ以上 | 前に書いた型の式と、同じ state を指すもの |
-    /// | 一つ | 名前だけで、classify を指すもの |
+    /// | 一つ | 名前だけで、状態の分類（`Requirement.ANALYZER_REQ43`）を指すもの |
     /// | 一つ以上 | 名前だけで、その classify と違う所に書いた state を指すもの。所は、名前空間か、ファイルの直下 |
     ///
     /// - 名前だけの型の式の名前が、`RES_REQ1` か `RES_REQ2` の診断のある名前か、頭に誤りのある宣言
@@ -714,6 +716,42 @@ pub trait Requirements {
     /// - 見る classify と、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。`Requirement.ANALYZER_REQ45` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validCaseSubjects、hozo.analyzer.classifyDiagnostics、hozo.analyzer.parse
     fn analyzer_req46(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req47 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ47: classify のケースの `X as else`（残りのケース）は、その classify が、次の表のどれかに当たれば、診断にする: 重さは error、コードは
+    /// `CLS_REQ7`、位置は、`else`。二つ以上の行に当たっても、診断は一つ。
+    ///
+    /// | 残りのケースを書けない classify |
+    /// |---|
+    /// | `subject` が `StatesSubject` で、対象の型の式が、二つ以上 |
+    /// | ほかのケースが、一つもない |
+    /// | `as none` を書いたケースがある |
+    /// | ほかのケースに、`as` を一つも持たないものがある |
+    /// | ほかのケースの `as T` に、`by` が `predicate` のものがある |
+    /// | ほかのケースの二つが、`type` の等しい `as T` を持つ。`subject` が `StatesSubject` でなく、その `as T` の `by` が、どちらも `presence` なら、当たらない |
+    /// | `S` が、アームを持つ union を指す `RefType` で、どのアームの型も、ほかのケースの、`by` が `variant` の `as T` の `type` のどれかと等しい |
+    /// | `S` が、`boolean` の `CoreType` で、ほかのケースが、`true` の `as T` と、`false` の `as T` を、どちらも持つ |
+    ///
+    /// - ほかのケースは、`as else` も、`as none` も書かないケース。
+    /// - `S` は、対象の型（`Requirement.ANALYZER_REQ43` の、対象の表）。`StatesSubject` では、一つ目の対象の state の型。
+    /// - `by`、`type` は、`Requirement.ANALYZER_REQ43` の、`by` の表のもの。型が等しいかも、同じ決まり。
+    /// - 次の classify は、見ない。
+    ///   - 対象が、`never` か `any exception`。
+    ///   - 対象の型のどれかか、どれかの `as`（`as T`、`as else`、`as none`）の `type` が、代わり
+    ///     （`language.IRSpec.Missing`）を含む。
+    ///   - `type` が `LiteralType` で、`by` が `predicate` の `as T` を持つ。
+    /// - 見る classify と、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。一つの classify の中は、
+    ///   `Requirement.ANALYZER_REQ48` の診断と合わせて、書いた順。`Requirement.ANALYZER_REQ46` の診断の後ろ。
+    /// 指している設計: hozo.analyzer.validRemainderCases、hozo.analyzer.classifyDiagnostics、hozo.analyzer.parse
+    fn analyzer_req47(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req48 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ48: classify のケースの `X as none` は、その classify が、次のすべてを満たさなければ、診断にする: 重さは error、コードは `CLS_REQ8`、
+    /// 位置は、`none`。
+    ///
+    /// - `subject` が、`TypeSubject` か `OpSubject`。
+    /// - ほかのケースが、一つ以上ある。
+    /// - ほかのケースは、どれも、`as T` を持ち、その `by` が、すべて `presence`。
+    ///
+    /// ほかのケース、`by`、見ない classify、見る classify、診断の並びは、`Requirement.ANALYZER_REQ47` と同じ決まり。
+    /// 指している設計: hozo.analyzer.validRemainderCases、hozo.analyzer.classifyDiagnostics、hozo.analyzer.parse
+    fn analyzer_req48(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -918,6 +956,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ46", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req46(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ47", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req47(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ48", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req48(&mut t);
         t.finish();
     });
     s.finish();

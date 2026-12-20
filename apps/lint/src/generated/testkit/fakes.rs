@@ -21,8 +21,6 @@ pub struct LeavesFake {
     pub valid_case_names: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
     pub valid_case_count: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
     pub valid_case_types: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
-    pub valid_rest_case: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
-    pub valid_none_case: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
     pub valid_bare_cases: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
     pub valid_exception_cases: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
     pub valid_literal_cases: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Classify), Vec<crate::generated::LintError>>,
@@ -170,14 +168,6 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_case_types(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
         self.fake.valid_case_types.call("LeavesFake.valid_case_types", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Classify>::clone(unit)), Some(&|| self.real.valid_case_types(program, unit)))
-    }
-
-    fn valid_rest_case(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_rest_case.call("LeavesFake.valid_rest_case", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Classify>::clone(unit)), Some(&|| self.real.valid_rest_case(program, unit)))
-    }
-
-    fn valid_none_case(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_none_case.call("LeavesFake.valid_none_case", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Classify>::clone(unit)), Some(&|| self.real.valid_none_case(program, unit)))
     }
 
     fn valid_bare_cases(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Classify) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {

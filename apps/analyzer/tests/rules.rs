@@ -61,6 +61,8 @@ passing! {
     cls_req3 => "CLS_REQ3",
     cls_req4 => "CLS_REQ4",
     cls_req5 => "CLS_REQ5",
+    cls_req7 => "CLS_REQ7",
+    cls_req8 => "CLS_REQ8",
     union_req1 => "UNION_REQ1",
     union_req2 => "UNION_REQ2",
 }
@@ -231,6 +233,23 @@ fn run_examples(code: &str) {
         suite.case(&format!("{code}/{}", example.name), || {
             check_example(code, &example);
         });
+    }
+    suite.finish();
+}
+
+/// どの規則の例でも、通すエラーコードの診断は、注釈と同じ。
+#[test]
+fn passing_codes_match_in_every_rule() {
+    let mut suite = Suite::new();
+    for code in names_in(&rules_dir()) {
+        if code == PLUGINS || !rules_dir().join(&code).is_dir() {
+            continue;
+        }
+        for example in examples(&code) {
+            suite.case(&format!("{code}/{}", example.name), || {
+                check_example(&code, &example);
+            });
+        }
     }
     suite.finish();
 }
