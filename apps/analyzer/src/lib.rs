@@ -23,6 +23,7 @@ pub mod ambient {
     }
 }
 
+mod applied;
 mod built;
 mod classifies;
 mod cursor;

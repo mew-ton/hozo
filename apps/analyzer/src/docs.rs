@@ -8,10 +8,10 @@ use crate::generated::Token;
 use crate::headed::{Entry, Sort};
 use crate::names::Names;
 use crate::resolve::Place;
-use crate::tags::{is_decorator_tag, lines, mistake, Line};
+use crate::tags::{is_decorator_tag, lines, mistake, texts, Line};
 use crate::unions::MISSING_EXCEPTION;
 
-const MISSING_DECL: &str = "$missing:decl";
+pub(crate) const MISSING_DECL: &str = "$missing:decl";
 
 /// 行の並びを改行でつなぎ、頭と終わりの空の行を除く。
 fn joined(lines: &[&str]) -> String {
@@ -47,17 +47,6 @@ fn pointed<'a>(
 
 fn named(entry: &Entry) -> String {
     fqn(&entry.namespace, &entry.name.text)
-}
-
-/// 先頭から続く、タグでない行。
-fn texts<'a>(lines: &[Line<'a>]) -> Vec<&'a str> {
-    lines
-        .iter()
-        .map_while(|line| match line {
-            Line::Text(text) => Some(*text),
-            Line::Tag(_) => None,
-        })
-        .collect()
 }
 
 pub(crate) fn doc_of(names: &Names, namespace: &str, comment: &Token) -> Doc {

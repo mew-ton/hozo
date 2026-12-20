@@ -7,6 +7,7 @@ use hozo_ir::generated::{
 };
 
 use crate::ambient::hozo::analyzer::{Clause, OpDecl, Tree, TypeOrKeyword};
+use crate::applied::{applied, owned};
 use crate::built::{fqn, lowered, op_param, span, target, written, MISSING_TYPE};
 use crate::docs::described;
 use crate::effects::operated;
@@ -155,10 +156,12 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
                 Clause::Catches(_) | Clause::ImplicitCalls(_) => {}
             }
         }
+        let place = (written.file, written.namespace);
+        let own = owned(&decl.params);
         let op = Op {
             name: fqn(written.namespace, &decl.name.text),
             description: described(names, written.namespace, &decl.modifiers),
-            decorators: Vec::new(),
+            decorators: applied(names, place, "op", &own, &decl.modifiers),
             span: span(written.file, written.start, &decl.range.end),
             project: None,
             exported: decl.modifiers.exported.is_some(),
@@ -167,7 +170,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
             params: decl
                 .params
                 .iter()
-                .map(|each| op_param(names, written.file, written.namespace, each))
+                .map(|each| op_param(names, place, &own, each))
                 .collect(),
             returns,
             effects,

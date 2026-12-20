@@ -3,6 +3,7 @@
 use hozo_ir::generated::{CarriedCalls, Decl, Read, RefType, Type};
 
 use crate::ambient::hozo::analyzer::{ReadDecl, Tree, TypeOrKeyword};
+use crate::applied::{applied, owned};
 use crate::built::{
     first_token, fqn, lowered, op_param, ordered, span, target, written, MISSING_STATE,
     MISSING_TYPE,
@@ -42,17 +43,19 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
                     None => MISSING_STATE.to_string(),
                 }
             });
+            let place = (written.file, written.namespace);
+            let own = owned(&decl.params);
             let read = Read {
                 name: fqn(written.namespace, &decl.name.text),
                 description: described(names, written.namespace, &decl.modifiers),
-                decorators: Vec::new(),
+                decorators: applied(names, place, "read", &own, &decl.modifiers),
                 span: span(written.file, written.start, &decl.range.end),
                 project: None,
                 implicit: decl.implicit.is_some(),
                 params: decl
                     .params
                     .iter()
-                    .map(|each| op_param(names, written.file, written.namespace, each))
+                    .map(|each| op_param(names, place, &own, each))
                     .collect(),
                 returns,
                 state,

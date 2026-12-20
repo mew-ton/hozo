@@ -102,20 +102,45 @@ pub(crate) fn violation(token: &Token, plain: bool) -> Option<(&'static str, Tok
     })
 }
 
+/// 先頭から続く、タグでない行。
+pub(crate) fn texts<'a>(lines: &[Line<'a>]) -> Vec<&'a str> {
+    lines
+        .iter()
+        .map_while(|line| match line {
+            Line::Text(text) => Some(*text),
+            Line::Tag(_) => None,
+        })
+        .collect()
+}
+
 /// 説明コメント内の文章付きデコレータタグ名（`@` 以降、書いた順）。
 pub(crate) fn decorator_names(token: &Token) -> Vec<Token> {
+    let tags = decorator_tags(token).into_iter();
+    tags.map(|(name, _)| name).collect()
+}
+
+/// 説明コメント内の文章付きデコレータタグの、名前（`@` 以降）と文章（続きの行を含む）。書いた順。
+pub(crate) fn decorator_tags(token: &Token) -> Vec<(Token, String)> {
     let comment = token.text.as_str();
-    tags(comment)
-        .iter()
-        .filter(|tag| is_decorator_tag(tag.word) && !tag.rest.trim().is_empty())
-        .map(|tag| {
-            let name = &tag.word[1..];
-            let start = advance(&token.range.start, &comment[..tag.offset + 1]);
-            let end = advance(&start, name);
+    let lines = lines(comment);
+    let mut found = Vec::new();
+    for (at, line) in lines.iter().enumerate() {
+        let Line::Tag(tag) = line else { continue };
+        if !is_decorator_tag(tag.word) || tag.rest.trim().is_empty() {
+            continue;
+        }
+        let name = &tag.word[1..];
+        let start = advance(&token.range.start, &comment[..tag.offset + 1]);
+        let end = advance(&start, name);
+        let mut text = vec![tag.rest];
+        text.extend(texts(&lines[at + 1..]));
+        found.push((
             Token {
                 text: name.to_string(),
                 range: Range { start, end },
-            }
-        })
-        .collect()
+            },
+            text.join("\n").trim().to_string(),
+        ));
+    }
+    found
 }

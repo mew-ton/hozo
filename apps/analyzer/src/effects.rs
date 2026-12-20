@@ -8,6 +8,7 @@ use hozo_ir::generated::{
 };
 
 use crate::ambient::hozo::analyzer::{self as tree, EffectDecl, Transition, Tree};
+use crate::applied::{applied, owned};
 use crate::built::MISSING_TYPE;
 use crate::built::{fqn, op_param, span, state, state_of, target, written, Written, MISSING_STATE};
 use crate::classifies;
@@ -173,17 +174,19 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
                 }
                 None => (None, None),
             };
+            let place = (written.file, written.namespace);
+            let own = owned(&decl.params);
             let effect = Effect {
                 name: fqn(written.namespace, &decl.name.text),
                 description: described(names, written.namespace, &decl.modifiers),
-                decorators: Vec::new(),
+                decorators: applied(names, place, "effect", &own, &decl.modifiers),
                 span: span(written.file, written.start, &decl.range.end),
                 project: None,
                 implicit: decl.implicit.is_some(),
                 params: decl
                     .params
                     .iter()
-                    .map(|each| op_param(names, written.file, written.namespace, each))
+                    .map(|each| op_param(names, place, &own, each))
                     .collect(),
                 throws: decl
                     .type_
