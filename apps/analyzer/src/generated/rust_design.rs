@@ -1413,7 +1413,8 @@ pub trait Requirements {
     /// | 値 | 値の型の表 |
     /// | op の呼び出し | その op の `returns`。`returns` を持たないか、`NeverType` なら、持たない |
     /// | read の呼び出し | その read の `returns` |
-    /// | ほかの呼び出しと、`match` | 持たない（`match` の型は、未決: #736） |
+    /// | ほかの呼び出し | 持たない |
+    /// | `match` | `Requirement.ANALYZER_REQ68` |
     ///
     /// 値の型の表:
     ///
@@ -1509,7 +1510,7 @@ pub trait Requirements {
     /// | `RecordField.value` | そのレコードの model の `fields` の、`name` が同じものの `type` |
     /// | `ListItem.value` | その並びが、並びの型の表の 1 行目に当たれば、その `type` の中の型 |
     /// | `CoalesceAtom.fallback` | `Requirement.ANALYZER_REQ66` の `??` の表の `T` |
-    /// | 値の `match` のアームの本体（`AtomExpr`、`CallExpr`、`BlockBody.value`） | その `match` を書いた位置の、受ける側の型。入るアームは、`MatchArm.arm` に書く |
+    /// | 値の `match` のアームの本体（`AtomExpr`、`CallExpr`、`BlockBody.value`） | その `match` を書いた位置の、受ける側の型。位置が持たなければ、その `match` の式の型（`Requirement.ANALYZER_REQ68`）。入るアームは、`MatchArm.arm` に書く |
     /// | ほか | 持たない |
     ///
     /// 引数の表:
@@ -1570,10 +1571,28 @@ pub trait Requirements {
     /// ほかの決まり:
     ///
     /// - 同じ名前の宣言が、いくつもあるときの、名前の指す宣言は、`Requirement.ANALYZER_REQ43` と同じ決まり。
-    /// - `match` の式の型と、型の誤りの診断（`TYPE_REQ1`、`TYPE_REQ4`、`TYPE_REQ5`、`TYPE_REQ6`、`TYPE_REQ7`、`TYPE_REQ8`、
-    ///   `TYPE_REQ19`、`BIND_REQ4`）は、未決: #736。
+    /// - 型の誤りの診断（`TYPE_REQ1`、`TYPE_REQ4`、`TYPE_REQ5`、`TYPE_REQ6`、`TYPE_REQ7`、`TYPE_REQ19`、`BIND_REQ4`）は、
+    ///   未決: #736。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req67(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req68 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ68: 値の `match`（`MatchExpr`）の式の型は、アームの本体の型を、そろえた型。そろえ方は、`Requirement.ANALYZER_REQ67` の、
+    /// 要素の型をそろえる決まりで、要素を、アームの本体に読み替える。そろわなければ、持たない。
+    ///
+    /// | アームの本体 | 数え方 |
+    /// |---|---|
+    /// | `NoneBody` | `NoneAtom` の要素と同じ |
+    /// | `AtomExpr` | その値を、要素として。`RecordAtom` は、数えない |
+    /// | `CallExpr` | 返らない呼び出し（`returns` が `NeverType` の op）は、数えない。ほかは、呼び出しの型（`Requirement.ANALYZER_REQ66`）。型を持たなければ、そろわない |
+    /// | `ThrowBody` | 数えない |
+    /// | `BlockBody` | `never` が真なら、数えない。`value` を持てば、`AtomExpr` と `CallExpr` は、その行と同じに数え、`MatchExpr` は、その式の型（型を持たなければ、そろわない）。`value` を持たなければ、そろわない |
+    ///
+    /// - 本体の値の型は、そのアームの中の型（`Requirement.ANALYZER_REQ66` の、アームの中の型の表）で決める。
+    /// - 受ける側の型を持たない位置の `match` は、式の型を決めるとき、本体の値と式の型を、受ける側の型を持たない位置に
+    ///   書いたものとして決める。
+    /// - 代わり（`language.IRSpec.Missing`）を含む型の値と式は、型を持たないものとして扱う。
+    /// - 型の誤りの診断（`TYPE_REQ8`）は、未決: #736。
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req68(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1883,6 +1902,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ67", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req67(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ68", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req68(&mut t);
         t.finish();
     });
     s.finish();

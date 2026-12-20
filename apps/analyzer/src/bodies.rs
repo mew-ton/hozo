@@ -1,4 +1,4 @@
-//! 配線の本体の IR（ANALYZER_REQ64、ANALYZER_REQ66、ANALYZER_REQ67）。
+//! 配線の本体の IR（ANALYZER_REQ64、ANALYZER_REQ66、ANALYZER_REQ67、ANALYZER_REQ68）。
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -138,6 +138,20 @@ fn unnarrowed(type_: &Type) -> Type {
 enum Put<'a> {
     Atom(&'a Atom),
     Call(Option<Type>),
+}
+
+/// 受ける側の型の位置に書いた式と、その入るアームと、式の型。
+type Placed = (Expr, Option<ArmRef>, Option<Type>);
+
+/// 型をそろえるときの、要素か、アームの本体の、数え方。
+enum Part {
+    Typed(Type),
+    /// `none`: そろえた型を、省略できる型にする。
+    Absent,
+    /// 数えない。
+    Skipped,
+    /// 型を持たない: そろわない。
+    Untyped,
 }
 
 /// リテラルの、核の型。
@@ -477,15 +491,6 @@ impl Body<'_> {
         }
     }
 
-    /// 式の型。
-    fn expr_type(&self, expr: &Expr) -> Option<Type> {
-        match expr {
-            Expr::Atom(expr) => self.atom_type(&expr.atom),
-            Expr::Call(expr) => self.call_type(&expr.call),
-            Expr::Match(_) => None,
-        }
-    }
-
     /// `put` の型。代わりを含む型は、どの型の部分集合にもなり、アームを選べないので、ないものにする。
     fn known(&self, put: &Put<'_>) -> Option<Type> {
         let type_ = match put {
@@ -495,13 +500,31 @@ impl Body<'_> {
         type_.filter(|type_| !missing(type_))
     }
 
-    /// `val` に入れる式の型。
-    fn entered(&self, expr: &Expr) -> Option<Type> {
+    /// `val` に入れる式の型。`type_` は、式の型。
+    fn entered(&self, expr: &Expr, type_: Option<Type>) -> Option<Type> {
         match expr {
             Expr::Atom(AtomExpr {
                 atom: Atom::Literal(atom),
             }) => Some(core(&atom.literal)),
-            _ => self.expr_type(expr),
+            _ => type_,
+        }
+    }
+
+    /// 型を持つものの、数え方。
+    fn typed(type_: Option<Type>) -> Part {
+        match type_.filter(|type_| !missing(type_)) {
+            Some(type_) => Part::Typed(type_),
+            None => Part::Untyped,
+        }
+    }
+
+    /// 型 `type_` の値の、数え方。レコードは、数えない。
+    fn part(atom: &Atom, type_: Option<Type>) -> Part {
+        match atom {
+            Atom::None(_) => Part::Absent,
+            Atom::Literal(atom) => Part::Typed(core(&atom.literal)),
+            Atom::Record(_) => Part::Skipped,
+            _ => Self::typed(type_),
         }
     }
 
@@ -587,15 +610,16 @@ impl Body<'_> {
         })
     }
 
-    /// 並びの要素の、そろえた型。
-    fn aligned(&self, items: &[ListItem]) -> Option<Type> {
+    /// そろえた型。
+    fn aligned(&self, parts: Vec<Part>) -> Option<Type> {
         let mut absent = false;
         let mut types = Vec::new();
-        for item in items {
-            match &item.value {
-                Atom::None(_) => absent = true,
-                Atom::Literal(atom) => types.push(core(&atom.literal)),
-                other => types.push(self.known(&Put::Atom(other))?),
+        for part in parts {
+            match part {
+                Part::Typed(type_) => types.push(type_),
+                Part::Absent => absent = true,
+                Part::Skipped => {}
+                Part::Untyped => return None,
             }
         }
         let widest = |types: &[Type]| {
@@ -645,7 +669,13 @@ impl Body<'_> {
                     for item in &mut list.items {
                         self.place(&mut item.value, None);
                     }
-                    let of = self.aligned(&list.items);
+                    let parts = list.items.iter().map(|item| {
+                        match Self::part(&item.value, self.atom_type(&item.value)) {
+                            Part::Skipped => Part::Untyped,
+                            part => part,
+                        }
+                    });
+                    let of = self.aligned(parts.collect());
                     let array = of.map(|of| Type::Array(Box::new(ArrayType { of })));
                     list.type_ = array.unwrap_or_else(missing_type);
                 }
@@ -1094,7 +1124,7 @@ impl Body<'_> {
         written: &tree::MatchArms,
         valued: bool,
         to: Option<&Type>,
-    ) -> Vec<MatchArm> {
+    ) -> (Vec<MatchArm>, Vec<Part>) {
         let declared: Vec<(String, Vec<String>)> = match standard_cases(classify) {
             Some(cases) => cases.map(|case| (case.to_string(), Vec::new())).to_vec(),
             None => match self.seen.get(classify) {
@@ -1128,6 +1158,7 @@ impl Body<'_> {
             .map(|arm| (rest.clone(), true, &arm.body, &arm.range));
         let parts: Vec<(Vec<String>, bool, &tree::ArmBody, &Range)> = named.chain(other).collect();
         let mut found = Vec::new();
+        let mut bodies = Vec::new();
         for (cases, else_, body, range) in parts {
             if let Over::Caught(name) = over {
                 let received = declared.iter().filter(|(case, _)| cases.contains(case));
@@ -1149,7 +1180,8 @@ impl Body<'_> {
                     self.narrowed.push(Narrowed { root, path, type_ });
                 }
             }
-            let (body, arm) = self.arm_body(body, valued, to);
+            let (body, arm, part) = self.arm_body(body, valued, to);
+            bodies.push(part);
             self.narrowed.truncate(outer);
             if matches!(over, Over::Caught(_)) {
                 self.caught.pop();
@@ -1163,11 +1195,16 @@ impl Body<'_> {
                 span: self.span(range),
             });
         }
-        found
+        (found, bodies)
     }
 
-    /// `to` は、値の `match` を書いた位置の、受ける側の型。
-    fn matched(&mut self, written: &tree::Match, valued: bool, to: Option<&Type>) -> Match {
+    /// `match` と、値の `match` の、式の型。`to` は、値の `match` を書いた位置の、受ける側の型。
+    fn matched(
+        &mut self,
+        written: &tree::Match,
+        valued: bool,
+        to: Option<&Type>,
+    ) -> (Match, Option<Type>) {
         let classify = self.classify(&written.classifier);
         let caught = match &written.subject {
             Some(tree::Atom { terms }) => match terms.as_slice() {
@@ -1192,50 +1229,77 @@ impl Body<'_> {
             }
             (None, None) => (MatchSubject::Classify(ClassifyOwnedSubject {}), Over::Owned),
         };
-        Match {
+        let before: Vec<Option<Type>> = self
+            .locals
+            .iter()
+            .map(|local| local.type_.clone())
+            .collect();
+        let (mut arms, bodies) = self.arms(&classify, &over, &written.body, valued, to);
+        let type_ = if valued { self.aligned(bodies) } else { None };
+        // 受ける側の型がなければ、式の型が、アームの本体の、受ける側の型: 式の型が決まってから、写し直す。
+        if let (None, Some(type_)) = (to, &type_) {
+            // アームの中で決めた `val` の型を、決める文より前の値に、見せない。
+            for (local, type_) in self.locals.iter_mut().zip(before) {
+                local.type_ = type_;
+            }
+            (arms, _) = self.arms(&classify, &over, &written.body, valued, Some(type_));
+        }
+        let found = Match {
             subject,
-            arms: self.arms(&classify, &over, &written.body, valued, to),
+            arms,
             classify,
             span: self.span(&written.range),
-        }
+        };
+        (found, type_)
     }
 
-    /// アームの本体と、その値の、入るアーム。
+    /// アームの本体と、その値の、入るアームと、数え方。
     fn arm_body(
         &mut self,
         body: &tree::ArmBody,
         valued: bool,
         to: Option<&Type>,
-    ) -> (ArmBody, Option<ArmRef>) {
+    ) -> (ArmBody, Option<ArmRef>, Part) {
         match body {
             tree::ArmBody::Call(call) => {
                 let (call, arm) = self.called(call, to);
-                (ArmBody::Call(call), arm)
+                let part = if self.never_call(&call.call) {
+                    Part::Skipped
+                } else {
+                    Self::typed(self.call_type(&call.call))
+                };
+                (ArmBody::Call(call), arm, part)
             }
             tree::ArmBody::Atom(atom) => match atom.terms.as_slice() {
-                [tree::Primary::None(_)] => (ArmBody::None(NoneBody {}), None),
+                [tree::Primary::None(_)] => (ArmBody::None(NoneBody {}), None, Part::Absent),
                 _ => {
                     let (atom, arm) = self.put(atom, to);
-                    (ArmBody::Atom(AtomExpr { atom }), arm)
+                    let part = Self::part(&atom, self.atom_type(&atom));
+                    (ArmBody::Atom(AtomExpr { atom }), arm, part)
                 }
             },
-            tree::ArmBody::Throw(throw) => (ArmBody::Throw(self.throw(throw)), None),
+            tree::ArmBody::Throw(throw) => (ArmBody::Throw(self.throw(throw)), None, Part::Skipped),
             tree::ArmBody::Block(block) => {
                 let (statements, value) = self.block(block, valued, to);
-                let (value, arm) = match value {
-                    Some((value, arm)) => (Some(value), arm),
-                    None => (None, None),
+                let (value, arm, part) = match value {
+                    Some((Expr::Atom(value), arm, type_)) => {
+                        let part = Self::part(&value.atom, type_);
+                        (Some(Expr::Atom(value)), arm, part)
+                    }
+                    Some((value, arm, type_)) => (Some(value), arm, Self::typed(type_)),
+                    None => (None, None, Part::Untyped),
                 };
                 let never = match &value {
                     Some(value) => self.never_expr(value),
                     None => self.never(&statements),
                 };
+                let part = if never { Part::Skipped } else { part };
                 let body = BlockBody {
                     statements,
                     value,
                     never,
                 };
-                (ArmBody::Block(body), arm)
+                (ArmBody::Block(body), arm, part)
             }
         }
     }
@@ -1247,31 +1311,33 @@ impl Body<'_> {
         (CallExpr { call }, arm)
     }
 
-    /// 受ける側の型 `to` の位置に書いた式と、その入るアーム。
-    fn expr(&mut self, expr: &tree::Expr, to: Option<&Type>) -> (Expr, Option<ArmRef>) {
+    /// 受ける側の型 `to` の位置に書いた式。
+    fn expr(&mut self, expr: &tree::Expr, to: Option<&Type>) -> Placed {
         match expr {
             tree::Expr::Call(call) => {
                 let (call, arm) = self.called(call, to);
-                (Expr::Call(call), arm)
+                let type_ = self.call_type(&call.call);
+                (Expr::Call(call), arm, type_)
             }
             tree::Expr::Match(found) => {
-                let match_ = self.matched(found, true, to);
-                (Expr::Match(MatchExpr { match_ }), None)
+                let (match_, type_) = self.matched(found, true, to);
+                (Expr::Match(MatchExpr { match_ }), None, type_)
             }
             tree::Expr::Atom(atom) => {
                 let (atom, arm) = self.put(atom, to);
-                (Expr::Atom(AtomExpr { atom }), arm)
+                let type_ = self.atom_type(&atom);
+                (Expr::Atom(AtomExpr { atom }), arm, type_)
             }
         }
     }
 
-    /// ブロックの文と、`valued` のブロックの、最後の `return` の式と、その入るアーム。`to` は、その式の、受ける側の型。
+    /// ブロックの文と、`valued` のブロックの、最後の `return` の式（入るアームと、式の型も）。`to` は、その式の、受ける側の型。
     fn block(
         &mut self,
         block: &tree::Block,
         valued: bool,
         to: Option<&Type>,
-    ) -> (Vec<Statement>, Option<(Expr, Option<ArmRef>)>) {
+    ) -> (Vec<Statement>, Option<Placed>) {
         let outer = self.locals.len();
         let mut written = block.statements.as_slice();
         let mut returned = None;
@@ -1322,14 +1388,14 @@ impl Body<'_> {
                     })
                     .collect();
                 let to = types.first().and_then(|type_| type_.as_ref());
-                let (expr, arm) = match &decl.value {
+                let (expr, arm, entered) = match &decl.value {
                     Some(value) => {
-                        let (expr, arm) = self.expr(value, to);
-                        (Some(expr), arm)
+                        let (expr, arm, type_) = self.expr(value, to);
+                        let entered = self.entered(&expr, type_);
+                        (Some(expr), arm, entered)
                     }
-                    None => (None, None),
+                    None => (None, None, None),
                 };
-                let entered = expr.as_ref().and_then(|expr| self.entered(expr));
                 let mut declared = Vec::new();
                 for (each, written) in decl.names.iter().zip(types) {
                     let type_ = written.or_else(|| entered.clone());
@@ -1352,8 +1418,8 @@ impl Body<'_> {
             }
             tree::StmtForm::Assign(assign) => {
                 let to = self.named(&assign.name.text);
-                let (expr, arm) = self.expr(&assign.value, to.as_ref());
-                self.enter(&assign.name.text, self.entered(&expr));
+                let (expr, arm, type_) = self.expr(&assign.value, to.as_ref());
+                self.enter(&assign.name.text, self.entered(&expr, type_));
                 found.push(Statement::Assign(AssignStmt {
                     name: assign.name.text.clone(),
                     expr,
@@ -1366,8 +1432,8 @@ impl Body<'_> {
                     Some(Type::Array(inner)) => Some(inner.of),
                     _ => None,
                 };
-                let (expr, arm) = self.expr(&collect.value, to.as_ref());
-                let of = self.entered(&expr);
+                let (expr, arm, type_) = self.expr(&collect.value, to.as_ref());
+                let of = self.entered(&expr, type_);
                 let type_ = of.map(|of| Type::Array(Box::new(ArrayType { of })));
                 self.enter(&collect.name.text, type_);
                 found.push(Statement::Collect(CollectStmt {
@@ -1379,7 +1445,7 @@ impl Body<'_> {
             }
             tree::StmtForm::Return(expr) => {
                 let to = self.returns.clone();
-                let (expr, arm) = self.expr(expr, to.as_ref());
+                let (expr, arm, _) = self.expr(expr, to.as_ref());
                 found.push(Statement::Return(ReturnStmt { expr, arm, span }));
             }
             tree::StmtForm::Call(call) => found.push(Statement::Call(CallStmt {
@@ -1387,7 +1453,7 @@ impl Body<'_> {
                 span,
             })),
             tree::StmtForm::Match(matched) => found.push(Statement::Match(MatchStmt {
-                match_: self.matched(matched, false, None),
+                match_: self.matched(matched, false, None).0,
                 span,
             })),
             tree::StmtForm::Disjoint(disjoint) => {
@@ -1456,13 +1522,15 @@ impl Body<'_> {
                         let classify = self.classify(&arms.classifier);
                         let match_ = Match {
                             subject: MatchSubject::Caught(CaughtSubject { name: name.clone() }),
-                            arms: self.arms(
-                                &classify,
-                                &Over::Caught(name.clone()),
-                                &arms.body,
-                                false,
-                                None,
-                            ),
+                            arms: self
+                                .arms(
+                                    &classify,
+                                    &Over::Caught(name.clone()),
+                                    &arms.body,
+                                    false,
+                                    None,
+                                )
+                                .0,
                             classify,
                             span: catching.clone(),
                         };
