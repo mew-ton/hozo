@@ -588,7 +588,8 @@ namespace hozo.analyzer {
      * model の `fields` の `f` の型から、変えられる型でなければ、診断にする: 重さは error、コードは `TYPE_REQ14`、位置は、`T` の
      * 型の式の、最初の字句。
      *
-     * 元の型 `O` から、`T` の型 `N`（どちらも、`Requirement.ANALYZER_REQ28` の表で写した IR の型）へ変えられるのは、次のどれか。
+     * 元の型 `O` から、`T` の型 `N`（どちらも、`Requirement.ANALYZER_REQ28` の表で写した IR の型。型が等しいかも、
+     * `Requirement.ANALYZER_REQ28`）へ変えられるのは、次のどれか。
      *
      * | 変え方 | 条件 |
      * |---|---|
@@ -617,8 +618,8 @@ namespace hozo.analyzer {
      * | なくすフィールドに、足した | 最初の `override f: never` で、デコレータか、説明のコメントを付けたもの |
      * | 何も変えない | `never` でない最初の `override` で、デコレータを付けず、型を書かないか、書いた型が、元の型と等しいもの。説明のコメントだけを付けたものを含む |
      *
-     * - 型が等しいかは、`Requirement.ANALYZER_REQ28` の表で写した IR の型で比べる。代わり（`language.IRSpec.Missing`）を含む
-     *   型は、どの型とも、等しいとしない。
+     * - 型が等しいかは、`Requirement.ANALYZER_REQ28` の表で写した IR の型で比べる。`CaseType` が等しいかと、代わり
+     *   （`language.IRSpec.Missing`）を含む型は、`Requirement.ANALYZER_REQ28`。代わりを含む型は、どの型とも、等しいとしない。
      * - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
      *   `Requirement.ANALYZER_REQ37` の診断の後ろ。一つの model の中は、`override` を書いた順。
      */
@@ -673,7 +674,7 @@ namespace hozo.analyzer {
      * |---|---|---|
      * | `ArrayType` | `list` | 中の型。中の型が `OptionalType` なら、その中の型 |
      * | `OptionalType` | `nullable` | 中の型 |
-     * | ほかの型。代わり（`language.IRSpec.Missing`）の `RefType` も、ここ | `single` | `type` |
+     * | ほかの型。代わり（`language.IRSpec.Missing`）の `RefType` と、`CaseType` も、ここ | `single` | `type` |
      */
     ANALYZER_REQ40;
 
@@ -889,7 +890,8 @@ namespace hozo.analyzer {
 
     /**
      * 型 `A` が、型 `B` の部分集合とは、`A` の値が、どれも、そのまま `B` の値であること。`A` と `B` は、IR の型
-     * （`Requirement.ANALYZER_REQ28` の表で写した型）。次の表のどれかに当たれば、部分集合。
+     * （`Requirement.ANALYZER_REQ28` の表で写した型。型が等しいかも、`Requirement.ANALYZER_REQ28`）。次の表のどれかに
+     * 当たれば、部分集合。
      *
      * | `B` | 部分集合になる `A` |
      * |---|---|
@@ -1533,12 +1535,16 @@ namespace hozo.analyzer {
      * | 前に書いたケースと、classify も、名前も、同じケース | そのケース |
      * | 上の二つが、一つもなく、`T` を写した型が、classify の対象の型の、部分集合（`Requirement.ANALYZER_REQ49`）でない | `T` の型の式の、最初の字句 |
      *
+     * - 表は、`on` の付いた型の式ごとに当てる。中の型の式（`list<T on C.K> on D.X` の `T on C.K`）は、外の型の式と、別に
+     *   見る。一つのケースが、表の二つの行に当たっても、診断は、一つ。
+     * - `T` は、その型の式を書いた位置の型として写す（`Requirement.ANALYZER_REQ28`。デコレータの引数の型は、
+     *   `Requirement.ANALYZER_REQ59`）。
      * - ケースの classify は、`Requirement.ANALYZER_REQ28` の表の `classify` と同じ決まりで、ケースごとに決める。対象の型は、
      *   その classify の IR の `subject` の `type`（`Requirement.ANALYZER_REQ43`）。
      * - ケースのどれかが、`Requirement.ANALYZER_REQ28` の表の `classify` を、代わりにするか、その classify にない名前なら、
      *   その型の式は、診断にしない。
      * - 見るのは、仕様のファイルと、語彙のファイルの、宣言の木の型の式と、配線の本体の `val` の型と、その中の型の式。classify の
-     *   ケースの `as` の前と、デコレータの `any case of` の後ろは、見ない。
+     *   ケースの `as` の前と、デコレータの `any case of` と、付ける先の `case of` の後ろは、見ない。
      * - 診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、`Requirement.ANALYZER_REQ47` と
      *   `Requirement.ANALYZER_REQ48` の診断の後ろ。一つの宣言の中は、位置の順。
      */
