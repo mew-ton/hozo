@@ -1,131 +1,133 @@
 // アクターの一覧・分類軸のユースケース（分割は決定 WEBIDE_ADR5、ユースケース参照は決定 WEBIDE_ADR6、AI の口は決定 WEBIDE_ADR8）。
 
-/** 記述の場（アクターの一覧・分類軸の編集、検索・参照、MCP 経由の起案） */
-namespace hozo.ide.authoring.actors {
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar Actor;
+namespace hozo.ide {
+  /** 記述の場（アクターの一覧・分類軸の編集、検索・参照、MCP 経由の起案） */
+  namespace authoring.actors {
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    export ambient scalar Actor;
 
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar ActorList;
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    export ambient scalar ActorList;
 
-  /** 担い手を分ける軸。人間、ボット、AI の種類は、初めからある軸 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar Classification;
+    /** 担い手を分ける軸。人間、ボット、AI の種類は、初めからある軸 */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    export ambient scalar Classification;
 
-  /** 分類の付いていない担い手を許すか、など */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar ClassificationOptions;
+    /** 分類の付いていない担い手を許すか、など */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    export ambient scalar ClassificationOptions;
 
-  /** 軸の中の、一つの分類（種類の軸なら、人間） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar ActorClass;
+    /** 軸の中の、一つの分類（種類の軸なら、人間） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    export ambient scalar ActorClass;
 
-  // ---- UI 上の編集操作（Designer） ----
+    // ---- UI 上の編集操作（Designer） ----
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn addActor(list: ActorList, name: string, kind: ActorClass): Actor;
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn addActor(list: ActorList, name: string, kind: ActorClass): Actor;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn renameActor(actor: Actor, name: string): Actor;
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn renameActor(actor: Actor, name: string): Actor;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn editActorDescription(actor: Actor, description: string): Actor;
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn editActorDescription(actor: Actor, description: string): Actor;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn removeActor(actor: Actor);
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn removeActor(actor: Actor);
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn addClassification(list: ActorList, name: string): Classification;
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn addClassification(list: ActorList, name: string): Classification;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn renameClassification(classification: Classification, name: string): Classification;
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn renameClassification(classification: Classification, name: string): Classification;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn setClassificationOptions(classification: Classification, options: ClassificationOptions): Classification;
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn setClassificationOptions(classification: Classification, options: ClassificationOptions): Classification;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn addActorClass(classification: Classification, name: string): ActorClass;
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn addActorClass(classification: Classification, name: string): ActorClass;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn renameActorClass(actorClass: ActorClass, name: string): ActorClass;
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn renameActorClass(actorClass: ActorClass, name: string): ActorClass;
 
-  /** 同じ軸の分類が付いていれば、替える */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn assignActorClass(actor: Actor, actorClass: ActorClass);
+    /** 同じ軸の分類が付いていれば、替える */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn assignActorClass(actor: Actor, actorClass: ActorClass);
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn unassignActorClass(actor: Actor, actorClass: ActorClass);
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn unassignActorClass(actor: Actor, actorClass: ActorClass);
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6)
-  export fn assignToUsecase(actor: Actor, usecase: hozo.ide.authoring.uml_usecase.Usecase);
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6)
+    export fn assignToUsecase(actor: Actor, usecase: hozo.ide.authoring.uml_usecase.Usecase);
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6)
-  export fn unassignFromUsecase(actor: Actor, usecase: hozo.ide.authoring.uml_usecase.Usecase);
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6)
+    export fn unassignFromUsecase(actor: Actor, usecase: hozo.ide.authoring.uml_usecase.Usecase);
 
-  // ---- 検索・一覧・関連へのジャンプ（UI の人 ＋ MCP 経由の AI） ----
+    // ---- 検索・一覧・関連へのジャンプ（UI の人 ＋ MCP 経由の AI） ----
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn listActors(list: ActorList): Actor[];
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn listActors(list: ActorList): Actor[];
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn listClassifications(list: ActorList): Classification[];
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn listClassifications(list: ActorList): Classification[];
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn searchActors(list: ActorList, query: string): Actor[];
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn searchActors(list: ActorList, query: string): Actor[];
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn toUsecases(actor: Actor): hozo.ide.authoring.uml_usecase.Usecase[];
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn toUsecases(actor: Actor): hozo.ide.authoring.uml_usecase.Usecase[];
 
-  /** ユースケースを行う担い手を引く */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn actorsOfUsecase(usecase: hozo.ide.authoring.uml_usecase.Usecase): Actor[];
+    /** ユースケースを行う担い手を引く */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn actorsOfUsecase(usecase: hozo.ide.authoring.uml_usecase.Usecase): Actor[];
 
-  /** 設計図から関連するアクターへジャンプする（UI 操作） */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn toActors(diagram: hozo.ide.authoring.DesignDiagram): Actor[];
+    /** 設計図から関連するアクターへジャンプする（UI 操作） */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn toActors(diagram: hozo.ide.authoring.DesignDiagram): Actor[];
 
-  // ---- MCP 経由の仕様変更起案（Assistant → Proposal） ----
+    // ---- MCP 経由の仕様変更起案（Assistant → Proposal） ----
 
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeAddActor(list: ActorList, name: string, kind: ActorClass, description: string?): hozo.ide.authoring.drafting.Proposal;
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeAddActor(list: ActorList, name: string, kind: ActorClass, description: string?): hozo.ide.authoring.drafting.Proposal;
 
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeEditActor(actor: Actor, name: string?, description: string?): hozo.ide.authoring.drafting.Proposal;
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeEditActor(actor: Actor, name: string?, description: string?): hozo.ide.authoring.drafting.Proposal;
 
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeRemoveActor(actor: Actor): hozo.ide.authoring.drafting.Proposal;
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeRemoveActor(actor: Actor): hozo.ide.authoring.drafting.Proposal;
 
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeAssignActorClass(actor: Actor, actorClass: ActorClass): hozo.ide.authoring.drafting.Proposal;
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeAssignActorClass(actor: Actor, actorClass: ActorClass): hozo.ide.authoring.drafting.Proposal;
 
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeAssignToUsecase(actor: Actor, usecase: hozo.ide.authoring.uml_usecase.Usecase): hozo.ide.authoring.drafting.Proposal;
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeAssignToUsecase(actor: Actor, usecase: hozo.ide.authoring.uml_usecase.Usecase): hozo.ide.authoring.drafting.Proposal;
 
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeUnassignFromUsecase(actor: Actor, usecase: hozo.ide.authoring.uml_usecase.Usecase): hozo.ide.authoring.drafting.Proposal;
-}
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeUnassignFromUsecase(actor: Actor, usecase: hozo.ide.authoring.uml_usecase.Usecase): hozo.ide.authoring.drafting.Proposal;
+  }
 
-/** レビューの場（アクター・ユースケースの紐づけ漏れ検出） */
-namespace hozo.ide.review.actors {
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn findWithoutUsecase(scope: hozo.ide.review.Scope): hozo.ide.authoring.actors.Actor[];
+  /** レビューの場（アクター・ユースケースの紐づけ漏れ検出） */
+  namespace review.actors {
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn findWithoutUsecase(scope: hozo.ide.review.Scope): hozo.ide.authoring.actors.Actor[];
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn findWithoutActor(scope: hozo.ide.review.Scope): hozo.ide.authoring.uml_usecase.Usecase[];
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn findWithoutActor(scope: hozo.ide.review.Scope): hozo.ide.authoring.uml_usecase.Usecase[];
+  }
 }

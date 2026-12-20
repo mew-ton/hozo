@@ -1,240 +1,242 @@
 // 業務フロー図・サービスブループリントのユースケース（スイムレーン・レビュー方針は決定 WEBIDE_ADR7、ボード配置は決定 WEBIDE_ADR2、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
 
-/** 記述の場（業務フロー図のボード配置。UI 上の図形配置操作） */
-namespace hozo.ide.authoring.businessflow.board {
-  /** 業務フローを新しく作ってボードに置く */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn addFlow(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.businessflow.Flow;
+namespace hozo.ide {
+  /** 記述の場（業務フローの編集、検索・参照、MCP 経由の起案） */
+  namespace authoring.businessflow {
+    /** 記述の場（業務フロー図のボード配置。UI 上の図形配置操作） */
+    namespace board {
+      /** 業務フローを新しく作ってボードに置く */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn addFlow(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.businessflow.Flow;
 
-  /** 作成済みの業務フローをこのボードにも配置する（複数ボードへの配置を許す） */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn placeFlow(board: hozo.ide.authoring.board.Board, flow: hozo.ide.authoring.businessflow.Flow);
+      /** 作成済みの業務フローをこのボードにも配置する（複数ボードへの配置を許す） */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn placeFlow(board: hozo.ide.authoring.board.Board, flow: hozo.ide.authoring.businessflow.Flow);
 
-  /** あるボード上の業務フローの配置を、別のボードへ移す */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn moveFlow(
-    flow: hozo.ide.authoring.businessflow.Flow,
-    from: hozo.ide.authoring.board.Board,
-    destination: hozo.ide.authoring.board.Board
-  );
+      /** あるボード上の業務フローの配置を、別のボードへ移す */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn moveFlow(
+        flow: hozo.ide.authoring.businessflow.Flow,
+        from: hozo.ide.authoring.board.Board,
+        destination: hozo.ide.authoring.board.Board
+      );
 
-  /** 指定したボードから業務フローの配置だけを外す（他ボードの配置と設計の正本は残る） */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn removeFlowFromBoard(board: hozo.ide.authoring.board.Board, flow: hozo.ide.authoring.businessflow.Flow);
+      /** 指定したボードから業務フローの配置だけを外す（他ボードの配置と設計の正本は残る） */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn removeFlowFromBoard(board: hozo.ide.authoring.board.Board, flow: hozo.ide.authoring.businessflow.Flow);
 
-  /** 業務フローが配置されているボードの一覧を参照する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn boardsOfFlow(flow: hozo.ide.authoring.businessflow.Flow): hozo.ide.authoring.board.Board[];
+      /** 業務フローが配置されているボードの一覧を参照する */
+      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn boardsOfFlow(flow: hozo.ide.authoring.businessflow.Flow): hozo.ide.authoring.board.Board[];
 
-  /** どのボードにも配置されていない設計（`@prd.business.flow` の op）を、業務フロー図としてボードに描く */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn drawFromDesign(
-    board: hozo.ide.authoring.board.Board,
-    element: hozo.ide.authoring.DesignElement
-  ): hozo.ide.authoring.businessflow.Flow;
-}
+      /** どのボードにも配置されていない設計（`@prd.business.flow` の op）を、業務フロー図としてボードに描く */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn drawFromDesign(
+        board: hozo.ide.authoring.board.Board,
+        element: hozo.ide.authoring.DesignElement
+      ): hozo.ide.authoring.businessflow.Flow;
+    }
 
-/** 記述の場（業務フローの編集、検索・参照、MCP 経由の起案） */
-namespace hozo.ide.authoring.businessflow {
-  /** 一つの業務フロー（`@prd.business.flow` が付く配線の op） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7)
-  export ambient scalar Flow;
+    /** 一つの業務フロー（`@prd.business.flow` が付く配線の op） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7)
+    export ambient scalar Flow;
 
-  /** フロー内の一手順（ユースケースの呼び出し） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7)
-  export ambient scalar Step;
+    /** フロー内の一手順（ユースケースの呼び出し） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7)
+    export ambient scalar Step;
 
-  /** 分類による条件分岐（`match`） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7)
-  export ambient scalar Branch;
+    /** 分類による条件分岐（`match`） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7)
+    export ambient scalar Branch;
 
-  /** 繰り返し（`for`） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7)
-  export ambient scalar Loop;
+    /** 繰り返し（`for`） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7)
+    export ambient scalar Loop;
 
-  /** 並行して行う手順（`disjoint`） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7)
-  export ambient scalar Parallel;
+    /** 並行して行う手順（`disjoint`） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7)
+    export ambient scalar Parallel;
 
-  /** 例外を受けたときの代替手順（`try` / `catch`） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7)
-  export ambient scalar ErrorHandling;
+    /** 例外を受けたときの代替手順（`try` / `catch`） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7)
+    export ambient scalar ErrorHandling;
 
-  // ---- UI 上の編集操作（Designer） ----
+    // ---- UI 上の編集操作（Designer） ----
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn renameFlow(flow: Flow, name: string): Flow;
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn renameFlow(flow: Flow, name: string): Flow;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn editFlowDescription(flow: Flow, description: string): Flow;
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn editFlowDescription(flow: Flow, description: string): Flow;
 
-  /** 業務フローの正本を削除し、すべてのボード上の配置も消す */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn removeFlow(flow: Flow);
+    /** 業務フローの正本を削除し、すべてのボード上の配置も消す */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn removeFlow(flow: Flow);
 
-  /** フローにユースケースの呼び出し手順を足す */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn addStep(flow: Flow, usecase: hozo.ide.authoring.uml_usecase.Usecase): Step;
+    /** フローにユースケースの呼び出し手順を足す */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn addStep(flow: Flow, usecase: hozo.ide.authoring.uml_usecase.Usecase): Step;
 
-  /** フロー内の手順の順番を並べ替える */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn reorderStep(flow: Flow, step: Step, position: int);
+    /** フロー内の手順の順番を並べ替える */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn reorderStep(flow: Flow, step: Step, position: int);
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn removeStep(step: Step);
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn removeStep(step: Step);
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn addBranch(flow: Flow, name: string): Branch;
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn addBranch(flow: Flow, name: string): Branch;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn removeBranch(branch: Branch);
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn removeBranch(branch: Branch);
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn addLoop(flow: Flow, name: string): Loop;
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn addLoop(flow: Flow, name: string): Loop;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn removeLoop(loop: Loop);
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn removeLoop(loop: Loop);
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn addParallel(flow: Flow): Parallel;
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn addParallel(flow: Flow): Parallel;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn removeParallel(parallel: Parallel);
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn removeParallel(parallel: Parallel);
 
-  /** 手順が投げうる例外に対する捕捉・代替手順を足す */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn addErrorHandling(flow: Flow, step: Step): ErrorHandling;
+    /** 手順が投げうる例外に対する捕捉・代替手順を足す */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn addErrorHandling(flow: Flow, step: Step): ErrorHandling;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn removeErrorHandling(handling: ErrorHandling);
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn removeErrorHandling(handling: ErrorHandling);
 
-  // ---- 検索・一覧・関連へのジャンプ（UI の人 ＋ MCP 経由の AI） ----
+    // ---- 検索・一覧・関連へのジャンプ（UI の人 ＋ MCP 経由の AI） ----
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn listFlows(scope: hozo.ide.review.Scope): Flow[];
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn listFlows(scope: hozo.ide.review.Scope): Flow[];
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn searchFlows(scope: hozo.ide.review.Scope, query: string): Flow[];
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn searchFlows(scope: hozo.ide.review.Scope, query: string): Flow[];
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn stepsOf(flow: Flow): Step[];
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn stepsOf(flow: Flow): Step[];
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn toUsecases(flow: Flow): hozo.ide.authoring.uml_usecase.Usecase[];
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn toUsecases(flow: Flow): hozo.ide.authoring.uml_usecase.Usecase[];
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn toFlows(usecase: hozo.ide.authoring.uml_usecase.Usecase): Flow[];
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn toFlows(usecase: hozo.ide.authoring.uml_usecase.Usecase): Flow[];
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn toDesign(flow: Flow): hozo.ide.authoring.DesignElement[];
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn toDesign(flow: Flow): hozo.ide.authoring.DesignElement[];
 
-  // ---- MCP 経由の仕様変更起案（Assistant → Proposal） ----
+    // ---- MCP 経由の仕様変更起案（Assistant → Proposal） ----
 
-  /** 業務フロー追加の案を作る */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeAddFlow(name: string, description: string, steps: hozo.ide.authoring.uml_usecase.Usecase[]): hozo.ide.authoring.drafting.Proposal;
+    /** 業務フロー追加の案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeAddFlow(name: string, description: string, steps: hozo.ide.authoring.uml_usecase.Usecase[]): hozo.ide.authoring.drafting.Proposal;
 
-  /** 業務フローの改名・説明変更の案を作る */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeEditFlow(flow: Flow, name: string?, description: string?): hozo.ide.authoring.drafting.Proposal;
+    /** 業務フローの改名・説明変更の案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeEditFlow(flow: Flow, name: string?, description: string?): hozo.ide.authoring.drafting.Proposal;
 
-  /** 業務フロー削除の案を作る */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeRemoveFlow(flow: Flow): hozo.ide.authoring.drafting.Proposal;
+    /** 業務フロー削除の案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeRemoveFlow(flow: Flow): hozo.ide.authoring.drafting.Proposal;
 
-  /** フローへ手順を追加する案を作る */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeAddStep(flow: Flow, usecase: hozo.ide.authoring.uml_usecase.Usecase, position: int?): hozo.ide.authoring.drafting.Proposal;
+    /** フローへ手順を追加する案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeAddStep(flow: Flow, usecase: hozo.ide.authoring.uml_usecase.Usecase, position: int?): hozo.ide.authoring.drafting.Proposal;
 
-  /** フロー内の手順順を並べ替える案を作る */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeReorderStep(flow: Flow, step: Step, position: int): hozo.ide.authoring.drafting.Proposal;
+    /** フロー内の手順順を並べ替える案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeReorderStep(flow: Flow, step: Step, position: int): hozo.ide.authoring.drafting.Proposal;
 
-  /** フローから手順を削除する案を作る */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeRemoveStep(step: Step): hozo.ide.authoring.drafting.Proposal;
+    /** フローから手順を削除する案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeRemoveStep(step: Step): hozo.ide.authoring.drafting.Proposal;
 
-  /** フローへ制御構造（分岐）を追加する案を作る */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeAddBranch(flow: Flow, name: string): hozo.ide.authoring.drafting.Proposal;
+    /** フローへ制御構造（分岐）を追加する案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeAddBranch(flow: Flow, name: string): hozo.ide.authoring.drafting.Proposal;
 
-  /** フローへ制御構造（繰り返し）を追加する案を作る */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeAddLoop(flow: Flow, name: string): hozo.ide.authoring.drafting.Proposal;
+    /** フローへ制御構造（繰り返し）を追加する案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeAddLoop(flow: Flow, name: string): hozo.ide.authoring.drafting.Proposal;
 
-  /** フローへ制御構造（並行）を追加する案を作る */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeAddParallel(flow: Flow): hozo.ide.authoring.drafting.Proposal;
+    /** フローへ制御構造（並行）を追加する案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeAddParallel(flow: Flow): hozo.ide.authoring.drafting.Proposal;
 
-  /** フローへ例外捕捉・代替手順を追加する案を作る */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeAddErrorHandling(flow: Flow, step: Step): hozo.ide.authoring.drafting.Proposal;
-}
+    /** フローへ例外捕捉・代替手順を追加する案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeAddErrorHandling(flow: Flow, step: Step): hozo.ide.authoring.drafting.Proposal;
+  }
 
-/** レビューの場（スイムレーン図・E2E テスト状況・フロー規約と例外漏れの検出） */
-namespace hozo.ide.review.businessflow {
-  /** フローごとの E2E テストの口が用意され、走ったか、通ったかの状況 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7)
-  export ambient scalar FlowTestStatus;
+  /** レビューの場（スイムレーン図・E2E テスト状況・フロー規約と例外漏れの検出） */
+  namespace review.businessflow {
+    /** フローごとの E2E テストの口が用意され、走ったか、通ったかの状況 */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR7)
+    export ambient scalar FlowTestStatus;
 
-  /** 各手順の担い手（`@prd.usecase.of`）から自動描画したスイムレーン図（サービスブループリント的な見え方）を見る */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn swimlane(flow: hozo.ide.authoring.businessflow.Flow): hozo.ide.review.ReviewDiagram;
+    /** 各手順の担い手（`@prd.usecase.of`）から自動描画したスイムレーン図（サービスブループリント的な見え方）を見る */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn swimlane(flow: hozo.ide.authoring.businessflow.Flow): hozo.ide.review.ReviewDiagram;
 
-  /** スコープ内の業務フローに対する E2E テストの実装・実行状況を確認する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn testStatus(scope: hozo.ide.review.Scope): FlowTestStatus;
+    /** スコープ内の業務フローに対する E2E テストの実装・実行状況を確認する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn testStatus(scope: hozo.ide.review.Scope): FlowTestStatus;
 
-  /** 手順が一つもない未完成のフローを探す */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn findEmpty(scope: hozo.ide.review.Scope): hozo.ide.authoring.businessflow.Flow[];
+    /** 手順が一つもない未完成のフローを探す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn findEmpty(scope: hozo.ide.review.Scope): hozo.ide.authoring.businessflow.Flow[];
 
-  /** フロー内の手順が投げうる例外のうち、フロー上で捕捉・考慮されていないものを探す */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn findUnhandledExceptions(flow: hozo.ide.authoring.businessflow.Flow): hozo.ide.review.Finding[];
+    /** フロー内の手順が投げうる例外のうち、フロー上で捕捉・考慮されていないものを探す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn findUnhandledExceptions(flow: hozo.ide.authoring.businessflow.Flow): hozo.ide.review.Finding[];
 
-  /** フローの配線がユースケース（`@prd.usecase.of`）以外の op を直接呼んでいる違反箇所を探す */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn findNonUsecaseCalls(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];
+    /** フローの配線がユースケース（`@prd.usecase.of`）以外の op を直接呼んでいる違反箇所を探す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn findNonUsecaseCalls(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];
+  }
 }

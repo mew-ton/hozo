@@ -8,7 +8,7 @@ namespace hozo.ide {
     /** 記述の場（DMN のボード配置。UI 上の図形配置操作） */
     namespace board {
       /** DRD 上の意思決定ノード（決定表の持ち主）を新しく作ってボードに置く */
-      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+      @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn addDecision(
         board: hozo.ide.authoring.board.Board,
@@ -17,7 +17,7 @@ namespace hozo.ide {
       ): hozo.ide.authoring.dmn.Decision;
 
       /** 整理・抽象化した分類逆算表（全体または一部）を、未検証（`Unverified`）印付きの DMN 決定表としてボードへ昇格する（詳細変換手順は未決: #777） */
-      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+      @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn promoteInferenceToDecision(
         board: hozo.ide.authoring.board.Board,
@@ -27,7 +27,7 @@ namespace hozo.ide {
       ): hozo.ide.authoring.dmn.Decision;
 
       /** DRD 上の入力データノード（`hozo_type_modeling.Model` 等と任意連動）を新しく作ってボードに置く */
-      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+      @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn addInputData(
         board: hozo.ide.authoring.board.Board,
@@ -45,7 +45,7 @@ namespace hozo.ide {
       ): hozo.ide.authoring.dmn.KnowledgeSource;
 
       /** 作成済みの DMN ノードをこのボードにも配置する（複数ボードへの多対多配置） */
-      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+      @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn placeNode(
         board: hozo.ide.authoring.board.Board,
@@ -53,7 +53,7 @@ namespace hozo.ide {
       );
 
       /** あるボード上の DMN ノードの配置を、別のボードへ移す */
-      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+      @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn moveNode(
         node: hozo.ide.authoring.dmn.DmnNode,
@@ -62,7 +62,7 @@ namespace hozo.ide {
       );
 
       /** 指定したボードから DMN ノードの配置だけを外す（他ボードの配置と設計の正本は残る） */
-      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+      @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn removeNodeFromBoard(
         board: hozo.ide.authoring.board.Board,
@@ -70,14 +70,14 @@ namespace hozo.ide {
       );
 
       /** DMN ノードが配置されているボードの一覧を参照する */
-      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn boardsOfNode(
         node: hozo.ide.authoring.dmn.DmnNode
       ): hozo.ide.authoring.board.Board[];
 
       /** どのボードにも配置されていない設計（`classify` や分岐 `fn`）を、DMN ノードとしてボードに描く */
-      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+      @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn drawFromDesign(
         board: hozo.ide.authoring.board.Board,
@@ -136,37 +136,37 @@ namespace hozo.ide {
     // ---- 分類逆算表（条件に対する配線）の作業入口（詳細変換手順は極端な具体例で検証するまで未決: #777） ----
 
     /** 既存の配線 `fn`（モノリスから仮取り込みしたロジック寄りの乱雑な仮 `classify`・`match` 連鎖）から、作業用の分類逆算表を開く */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn openBranchInferenceTable(
       func: hozo.ide.authoring.hozo_wiring.Function
     ): BranchInferenceTable;
 
     /** 分類逆算表を整理・抽象化する（ガード除外・条件塊の意味的抽象化・`else`／短絡再評価・副作用統合・部分スライス等の具体手順は極端な具体例での検証まで未決: #777） */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn refineBranchInference(
       inference: BranchInferenceTable,
       note: string
     ): BranchInferenceTable;
 
-    // ---- DRD（意思決定・入力データ・根拠ソース・依存関係）の編集（UI: Designer / Developer） ----
+    // ---- DRD（意思決定・入力データ・根拠ソース・依存関係）の編集（UI: Designer） ----
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn renameDecision(decision: Decision, name: string): Decision;
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn editDecisionDescription(decision: Decision, description: string): Decision;
 
     /** 意思決定の所属境界（`Boundary` = `namespace`／マイクロサービス候補のコンテキスト）を設定・移動する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn assignDecisionToBoundary(decision: Decision, boundary: hozo.ide.authoring.uml_usecase.Boundary?);
 
     /** 正規化後の意思決定を「条件を持つ意味的な分類（`Classification` / `classify`）」へ確定・紐づける */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn linkDecisionToClassify(
       decision: Decision,
@@ -174,7 +174,7 @@ namespace hozo.ide {
     );
 
     /** 意思決定を実現する Hozo ワイヤリング図の処理（意味的な分類に対する `match` 配線または葉 `Function`）へ紐づけ・書き換える */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn linkDecisionToFunction(
       decision: Decision,
@@ -182,32 +182,32 @@ namespace hozo.ide {
     );
 
     /** 意思決定ノードと決定表の正本を削除し、すべてのボード上の配置も消す */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn removeDecision(decision: Decision);
 
     /** DRD 上で入力データ・サブ決定・根拠ソースから意思決定への依存矢印を結ぶ */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn addDependency(source: DmnNode, target: Decision, description: string?): Dependency;
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn removeDependency(dependency: Dependency);
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn renameInputData(inputData: InputData, name: string): InputData;
 
     /** 入力データを Hozo タイプモデリング図の概念モデル（`Model`）と紐づける */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn bindInputDataModel(
       inputData: InputData,
       concept: hozo.ide.authoring.hozo_type_modeling.Model?
     ): InputData;
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn removeInputData(inputData: InputData);
 
@@ -227,50 +227,50 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn removeKnowledgeSource(source: KnowledgeSource);
 
-    // ---- 決定表（条件・結論／動作・ルール列・検証状態 `RuleTrust`）の編集（UI: Designer / Developer） ----
+    // ---- 決定表（条件・結論／動作・ルール列・検証状態 `RuleTrust`）の編集（UI: Designer） ----
 
     /** 意思決定ノードの決定表を表形式で開く */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn openTable(decision: Decision): DecisionTable;
 
     /** 決定表のヒットポリシー（`Unique` / `First` / `Any` / `Collect` 等）を設定する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn setHitPolicy(table: DecisionTable, policy: HitPolicy): DecisionTable;
 
     /** 決定表に条件項目（名前・取りうる値域）を追加する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn addCondition(table: DecisionTable, name: string, allowedValues: string[]): Condition;
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn editCondition(condition: Condition, name: string?, allowedValues: string[]?): Condition;
 
     /** 条件項目を Hozo の分類（`Classification` / `classify`）または上流サブ決定の出力と紐づける */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn linkConditionToClassify(
       condition: Condition,
       classification: hozo.ide.authoring.hozo_type_modeling.Classification?
     );
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn removeCondition(condition: Condition);
 
     /** 決定表に結論・動作項目（名前・取りうる結果値域）を追加する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn addOutput(table: DecisionTable, name: string, allowedValues: string[]): Output;
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn editOutput(output: Output, name: string?, allowedValues: string[]?): Output;
 
     /** 結論・動作項目を Hozo ワイヤリング図の操作（`fn` / `effect fn` 等）と紐づける */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn linkOutputToOperation(
       output: Output,
@@ -278,34 +278,34 @@ namespace hozo.ide {
     );
 
     /** 結論・動作項目を Hozo タイプモデリング図の例外（`Exception`）と紐づける */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn linkOutputToException(
       output: Output,
       fault: hozo.ide.authoring.hozo_type_modeling.Exception?
     );
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn removeOutput(output: Output);
 
     /** 決定表に 1 ルール（1 列／1 規則）を追加する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn addRule(table: DecisionTable, note: string?): Rule;
 
     /** ルールの条件セル値を設定する（`none` 指定で Don't Care `-` とし、必要なら根拠メモを付す） */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn setRuleCondition(rule: Rule, condition: Condition, value: string?, rationale: string?): Rule;
 
     /** ルールの結論・動作セル値を設定する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn setRuleOutput(rule: Rule, output: Output, value: string?): Rule;
 
     /** 業務上あり得ない条件組み合わせのルールに理由付きで不可能印（Impossible）を付ける */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn markRuleImpossible(rule: Rule, reason: string): Rule;
 
@@ -323,14 +323,14 @@ namespace hozo.ide {
       decisionRecord: hozo.ide.authoring.decisions.Decision?
     ): Rule;
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn removeRule(rule: Rule);
 
-    // ---- TDM 正規化（1NF〜3NF）・意味的抽象化・縮約（UI: Designer / Developer） ----
+    // ---- TDM 正規化（1NF〜3NF）・意味的抽象化・縮約（UI: Designer） ----
 
     /** 1NF 正規化（結論分離）: 複数結論・副作用が混在する未正規の決定表から、指定した結論・動作項目を独立した意思決定ノードへ分離する（境界／マイクロサービス切り出しにも用いる） */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn splitByOutput(
       decision: Decision,
@@ -340,12 +340,12 @@ namespace hozo.ide {
     ): Decision;
 
     /** 2NF 正規化（無関係条件の除去）: その結論に一切影響しない条件項目（全ルールで Don't Care 等）を表から取り除く */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn dropIrrelevantCondition(decision: Decision, condition: Condition): Decision;
 
     /** 3NF 正規化／意味的抽象化（中間分類＝サブ決定の切り出し）: 一部の条件の組み合わせを意味的な判断（例: 物理発送区分 `Mix`）へ置き換えて独立したサブ決定ノード（条件を持つ `classify` 候補）へ切り出し、DRD 依存矢印で親決定へ接続する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn extractSubDecision(
       decision: Decision,
@@ -355,48 +355,48 @@ namespace hozo.ide {
     ): Decision;
 
     /** 同一結論となる冗長なルール列を Don't Care（`-`）で縮約して表を簡潔にする */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn compressRules(decision: Decision): DecisionTable;
 
     // ---- 検索・一覧・関連ジャンプ（UI の人 ＋ MCP 経由の AI） ----
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn listDecisions(scope: hozo.ide.review.Scope): Decision[];
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn searchDecisions(scope: hozo.ide.review.Scope, query: string): Decision[];
 
     /** DRD 上で指定した意思決定が依存しているサブ決定一覧を取得する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn subDecisionsOf(decision: Decision): Decision[];
 
     /** DRD 上で指定したサブ決定を参照している上位の意思決定一覧を取得する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn parentDecisionsOf(decision: Decision): Decision[];
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn conditionsOf(table: DecisionTable): Condition[];
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn outputsOf(table: DecisionTable): Output[];
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn rulesOf(table: DecisionTable): Rule[];
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn toDesign(node: DmnNode): hozo.ide.authoring.DesignElement[];
 
     /** 設計図から関連する DMN ノードへジャンプする（UI 操作） */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn toDmnNodes(diagram: hozo.ide.authoring.DesignDiagram): DmnNode[];
 
@@ -483,52 +483,52 @@ namespace hozo.ide {
     export ambient scalar BoundarySplitHint;
 
     /** スコープ内の DRD（意思決定・入力データ・根拠ソースの依存グラフ）全体を俯瞰する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn overviewDrd(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
 
     /** 指定した意思決定の決定表全体を俯瞰する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn overviewTable(decision: hozo.ide.authoring.dmn.Decision): hozo.ide.review.ReviewDiagram;
 
     /** コード逆算由来でまだ `Unverified`（正誤未確認）のまま残っているルールを一覧検出する（旧コードのバグを無検証で仕様固定する事故を防ぐ） */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn findUnverifiedRules(scope: hozo.ide.review.Scope): hozo.ide.authoring.dmn.Rule[];
 
     /** 旧コードのバグ・不備として意図的に挙動を修正したルール（`CorrectedFromBug`）と、その根拠 ADR・移行テスト対象を一覧化する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn findIntentionalBehaviorChanges(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];
 
     /** どのルールにも該当しない条件組み合わせの抜け漏れ（完備性違反）を検出する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn findMissingCombinations(decision: hozo.ide.authoring.dmn.Decision): hozo.ide.review.Finding[];
 
     /** 条件が重なっているのに結論・動作が矛盾するルール（一意性違反）を検出する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn findConflictingRules(decision: hozo.ide.authoring.dmn.Decision): hozo.ide.review.Finding[];
 
     /** Don't Care（`-`）で縮約可能な冗長ルールを検出する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn findRedundantRules(decision: hozo.ide.authoring.dmn.Decision): hozo.ide.review.Finding[];
 
     /** TDM 正規化違反（1NF 複数結論混在・2NF 無関係条件残存・3NF 条件間従属／重複中間判断）を検出する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn findNormalizationViolations(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];
 
     /** TDM 推論整合性（サブ決定の出力値と下流決定の入力条件の不一致・受け漏れ。Hozo の `match` 網羅性に対応）を検出する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn findInferentialIntegrityIssues(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];
 
     /** 決定表と Hozo 配線（分類逆算表）を突き合わせ、未実装ルール・余分な分岐・矛盾を検出する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn compareWithWiring(
       decision: hozo.ide.authoring.dmn.Decision,
@@ -536,12 +536,12 @@ namespace hozo.ide {
     ): hozo.ide.review.Finding[];
 
     /** 正規化・分類された決定群と入力・副作用のまとまりから、コンテキスト／マイクロサービス分割のヒントを提示する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn suggestBoundarySplits(scope: hozo.ide.review.Scope): BoundarySplitHint[];
 
     /** 決定表の各ルール列（不可能印を除く）から検証用のテストケース一覧（`ConfirmedAsSpec` の回帰テスト／`CorrectedFromBug` の修正テストを区別）を導出する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR16)
     export fn deriveTestCases(decision: hozo.ide.authoring.dmn.Decision): TestCase[];
   }
