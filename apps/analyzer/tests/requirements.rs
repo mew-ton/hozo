@@ -13417,9 +13417,9 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "名前付きデコレータを指す適用: `decorator` は、その `alias.target`、`via` は、その `name`、`args` は、その `alias.args`。名前付きデコレータは、どの種類にも当たり、値の名前は、名前付きデコレータの名前空間から探す",
+            "名前付きデコレータを指す適用: `decorator` は、その `alias.target`、`via` は、その `name`、`args` は、その `alias.args`。名前付きデコレータは、どの種類にも当たり、値の名前は、名前付きデコレータの名前空間から探す。名前付きデコレータを元にした名前付きデコレータの `alias.args` は、名前を書いた引数だけ",
             || {
-                let content = "namespace b {\n  model T { }\n  decorator tag(label: string, what: any model) for state;\n  export decorator short = tag(\"x\", T);\n  export decorator lost = nope(\"x\", n: 1);\n}\nnamespace a {\n  model T { }\n  @b.short(\"ignored\")\n  @b.lost\n  model M { }\n}\n";
+                let content = "namespace b {\n  model T { }\n  decorator tag(label: string, what: any model) for state;\n  export decorator short = tag(\"x\", T);\n  export decorator lost = nope(\"x\", n: 1);\n  export decorator twice = short(\"y\", extra: 1);\n}\nnamespace a {\n  model T { }\n  @b.short(\"ignored\")\n  @b.lost\n  @b.twice\n  model M { }\n}\n";
                 let got = ir(content);
                 let found = applications(&got, "a", "a.M");
                 assert_eq!(
@@ -13427,6 +13427,7 @@ impl Requirements for Analyzer {
                     [
                         "b.tag via b.short(label: \"x\", what: ref b.T)".to_string(),
                         format!("{MISSING_DECORATOR} via b.lost()"),
+                        "b.short via b.twice(extra: 1)".to_string(),
                     ]
                 );
                 assert_eq!(found[0].span, span_of(PATH, content, "@b.short(\"ignored\")"));
