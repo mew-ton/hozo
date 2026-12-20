@@ -1800,22 +1800,25 @@ namespace hozo.analyzer {
     ANALYZER_REQ69;
 
     /**
-     * op の `signature.reads` は、その op が読む、基底の state の `name` の並び。同じ名前は、最初の一つだけ。代わり
+     * op の `signature.reads` は、その op が読む state の `name` の並び。同じ名前は、最初の一つだけ。代わり
      * （`language.IRSpec.Missing`）の名前は、入らない。
      *
      * | op | 読む state。この順 |
      * |---|---|
-     * | 循環の op か、本体も `calls` も持たない op | 節の state、運ばれた state |
-     * | ほかの、本体を持たない op | `calls` の順に、相手の読む state。節の state、運ばれた state |
-     * | 本体を持つ op | 本体の文の読む state。`decorators` の順に、本体を持つデコレータの、本体の文の読む state。節の state、運ばれた state |
+     * | 循環の op | 節の state、運ばれた state |
+     * | ほかの op | `body` を持てば、本体の文の読む state。持たなければ、`calls` の順に、相手の読む state。続けて、`decorators` の順に、本体を持つデコレータの、本体の文の読む state。節の state、運ばれた state |
      *
-     * - 循環の op は、呼び出しの辺を、一つ以上辿って、自分に戻る op。op `O` から op `P` への、呼び出しの辺は、`O` の本体か、
-     *   `O` に付けた、本体を持つデコレータの本体の中に、`P` を呼ぶ `Call`（`OpCallee`）があるか、`O` の `calls` に、`P` の
-     *   `OpCallee` があるとき。
+     * - 循環の op は、呼び出しの辺を、一つ以上辿って、自分に戻る op。op `O` から op `P` への、呼び出しの辺は、次のどれかに、
+     *   `P` の `OpCallee` があるとき: `O` の本体の中の `Call`、`O` に付けた、本体を持つデコレータの本体の中の `Call`、`O` の
+     *   `calls`、`O` の `carried.calls`。
      * - op に付けた、本体を持つデコレータは、`decorators` の `Application` の `decorator` の指す `Decorator` から、`alias` を
-     *   持つ間、その `target` の指す `Decorator` へ辿った先が、`body` を持つもの。
-     * - 節の state は、`Op.reads` の順に、その `ReadRef` の state。運ばれた state は、`carried.reads` の順に、その `ReadRef` の
-     *   state、続けて、`carried.calls` の順に、その `callee` の読む state。
+     *   持つ間、その `target` の指す `Decorator` へ辿った先が、`body` を持つもの。指す先が `Decorator` でないものと、辿って、
+     *   同じ `Decorator` に戻るものは、本体を持つデコレータでない。
+     * - 節の state は、`Op.reads` の順に、その `ReadRef` の state。
+     * - 運ばれた state は、`carried.reads` の順に、その `ReadRef` の state、続けて、`carried.calls` の順に、その `callee` の読む
+     *   state。循環の op は、`carried.calls` のうち、相手が循環の op のものを、読まない。
+     * - 同じ名前の op の宣言が、二つ以上あるとき、名前の指す op は、先頭の宣言。後ろの宣言は、循環の op でなく、読む state
+     *   は、その宣言の中身から、同じ表で決まる。
      *
      * | `ReadRef` | state |
      * |---|---|
@@ -1835,7 +1838,7 @@ namespace hozo.analyzer {
      * | 値（`Atom`） | その値と、中の値（レコードの項目、並びの要素、`??` の値と代わりの値）の、`StateAtom` の `state` |
      * | `Call` | `args` の順に、その値。`bound` の順に、その `state`。`callee` の読む state |
      * | `ThrowBody` | `args` の順に、その値 |
-     * | `Match` | `subject` が、値なら、その値。`ClassifyOwnedSubject` なら、`classify` の指す classify の `subject` が `StatesSubject` のとき、その `states`。続けて、アームの順に、その本体 |
+     * | `Match` | `subject` が、値なら、その値。`ClassifyOwnedSubject` なら、`classify` の指す classify の `subject` が `StatesSubject` のとき、その `states`。続けて、アームの順に、その本体（`BlockBody` は、`statements`、続けて、`value`） |
      * | `ForStmt` | `of` の値。続けて、`body` |
      */
     ANALYZER_REQ70;
