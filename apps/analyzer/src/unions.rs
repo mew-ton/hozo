@@ -39,9 +39,9 @@ pub(crate) fn heads(names: &Names) -> Vec<(usize, &str, &Token)> {
 const MISSING_MEMBER: &str = "$missing:member";
 const MISSING_EXCEPTION: &str = "$missing:exception";
 
-const MISSING_EFFECT: &str = "$missing:effect";
+pub(crate) const MISSING_EFFECT: &str = "$missing:effect";
 
-/// 名前を、例外の並び（ANALYZER_REQ43 の `exceptions`）か、効果の並びに開く。
+/// 名前を、例外の並び（ANALYZER_REQ43）か、効果の並び（ANALYZER_REQ58）に開く。
 pub(crate) struct Opened<'a> {
     names: &'a Names,
     /// 名前だけの union の `name` から、メンバーの `target` と、例外を指すか。

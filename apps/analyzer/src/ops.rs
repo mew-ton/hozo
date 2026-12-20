@@ -14,10 +14,9 @@ use crate::headed::Sort;
 use crate::literal::unquoted;
 use crate::names::Names;
 use crate::resolve::Place;
-use crate::unions::Opened;
+use crate::unions::{Opened, MISSING_EFFECT};
 
 const MISSING_READ: &str = "$missing:read";
-const MISSING_EFFECT: &str = "$missing:effect";
 const MISSING_FN: &str = "$missing:fn";
 
 pub(crate) fn op_of(tree: &Tree) -> Option<&OpDecl> {
@@ -30,7 +29,7 @@ pub(crate) fn op_of(tree: &Tree) -> Option<&OpDecl> {
 /// 節に書いた名前を、IR の要素にする。
 struct Clauses<'a> {
     names: &'a Names,
-    opened: Opened<'a>,
+    opened: &'a Opened<'a>,
     namespace: &'a str,
 }
 
@@ -112,11 +111,12 @@ fn once<T: PartialEq>(found: &mut Vec<T>, each: T) {
 /// op の宣言の IR と、宣言の並びの番号、名前空間。
 pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
     let mut found = Vec::new();
+    let opened = Opened::new(names);
     for written in written(names, op_of) {
         let decl = written.decl;
         let clauses = Clauses {
             names,
-            opened: Opened::new(names),
+            opened: &opened,
             namespace: written.namespace,
         };
         let type_ = decl.type_.as_ref();

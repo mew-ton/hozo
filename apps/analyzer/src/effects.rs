@@ -160,7 +160,7 @@ fn case_set(written: &[Token]) -> CaseSet {
 /// 効果の宣言の IR と、宣言の並びの番号、名前空間。
 pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
     let targets = Targets::new(names);
-    let thrown = Opened::new(names);
+    let opened = Opened::new(names);
     written(names, effect_of)
         .iter()
         .map(|written| {
@@ -188,7 +188,7 @@ pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
                     .type_
                     .throws
                     .iter()
-                    .flat_map(|name| thrown.exceptions(name, written.namespace))
+                    .flat_map(|name| opened.exceptions(name, written.namespace))
                     .collect(),
                 target,
                 writes,

@@ -60,7 +60,7 @@ fn first_named<'a, D>(
 struct Subjects<'a> {
     names: &'a Names,
     ops: HashMap<String, Written<'a, OpDecl>>,
-    thrown: Opened<'a>,
+    opened: Opened<'a>,
     /// state の `name` から、その `type` へ。
     states: HashMap<String, Type>,
     /// union の `name` から、アームの型へ。名前だけの union は、空。
@@ -85,7 +85,7 @@ impl<'a> Subjects<'a> {
         Subjects {
             names,
             ops: first_named(written(names, op_of), |decl| &decl.name),
-            thrown: Opened::new(names),
+            opened: Opened::new(names),
             states,
             arms: arm_types(names),
         }
@@ -365,7 +365,7 @@ impl<'a> Subjects<'a> {
                             tree::CaseTyping::Value(_) => None,
                         })
                         .flatten()
-                        .flat_map(|name| self.thrown.exceptions(name, written.namespace))
+                        .flat_map(|name| self.opened.exceptions(name, written.namespace))
                         .collect()
                 });
                 let rest = excepted.then(|| {
