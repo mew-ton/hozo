@@ -1080,7 +1080,9 @@ fn equal_state_types_are_not_narrowed() {
         format!("model M {{ }}\nmodel N {{ }}\nstate one: single<M>;\nclassify K of one {{ A: one as {as_}; B; }}\nfn nothing(): void;\nfn f(): void {{\n  match (by K) {{ A => nothing(); else => nothing(); }};\n}}\n")
     };
     let narrowed = |as_: &str| {
-        let program = Analyzer.built(&Disjoint, &names(&content(as_), "")).expect("a program");
+        let program = Analyzer
+            .built(&Disjoint, &names(&content(as_), ""))
+            .expect("a program");
         format!("{program:?}").contains("Narrowing {")
     };
     assert!(!narrowed("M"));
