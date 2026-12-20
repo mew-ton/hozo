@@ -106,8 +106,9 @@ namespace hozo.language {
      * @spec.rule 代わりの綴りは `$missing:` で始まり、宣言の FQN と重ならない: 仕様に書ける名前は、`$` と `:` を含まない
      * @spec.rule 参照を書いた要素（フィールド、文、デコレータの適用、節、宣言）は、IR に残す。代わりに置き換えるのは、参照だけ
      * @spec.rule 代わりを含む IR は、プラグインに渡さない
-     * @spec.rule 二つ以上の種類の宣言を持つ位置のうち、式の中の名前に当てる代わりと、代わりの「何でもありうる」と「幾つでも受ける引数」を、計算した結果（`Signature`）と、引数の
-     *   対応付け（`CallArg.param`）に書く形は、未決: #736
+     * @spec.rule 呼び出しと `throw` の引数のうち、相手に、対応する引数のないもの（相手より多い引数、相手が代わりの引数）の `CallArg.param` は、`$missing:param`
+     * @spec.rule 配線の値の位置の名前は、FQN を書く位置でないので、代わりを当てない: 何も指さない名前は、書いた要素のままの `NameAtom`
+     * @spec.rule 代わりの「何でもありうる」を、計算した結果（`Signature`）に書く形は、未決: #736
      */
     @adr.decided(hozo.decisions.language.Decision500.LANG_ADR507)
     Missing;
