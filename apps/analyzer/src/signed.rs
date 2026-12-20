@@ -475,6 +475,9 @@ struct Paths<'s, 'a, 'g> {
 
 impl<'s> Paths<'s, '_, '_> {
     fn thrown(&mut self, exception: &str, states: States) {
+        if exception.starts_with(MISSING_PREFIX) {
+            return;
+        }
         if let Some(sink) = self.sinks.last_mut() {
             sink.push((exception.to_string(), states));
         }
