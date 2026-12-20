@@ -46,7 +46,8 @@ pub(crate) enum Place {
 }
 
 impl Place {
-    pub(crate) fn accepts(self, sort: Sort) -> bool {
+    /// この位置が、種類 `sort` の宣言を、受け付けるか。`implicit` は、その宣言に、`implicit` が付くか。
+    pub(crate) fn accepts(self, sort: Sort, implicit: bool) -> bool {
         match self {
             Place::Type => matches!(sort, Sort::Model | Sort::Scalar | Sort::Arms),
             Place::ScalarBase => sort == Sort::Scalar,
@@ -66,9 +67,8 @@ impl Place {
                 matches!(sort, Sort::Model | Sort::Scalar | Sort::Arms | Sort::Names)
             }
             Place::Transition => matches!(sort, Sort::State | Sort::States),
-            Place::Called | Place::ImplicitCalled => {
-                matches!(sort, Sort::Op | Sort::Read | Sort::Effect)
-            }
+            Place::Called => matches!(sort, Sort::Op | Sort::Read | Sort::Effect) && !implicit,
+            Place::ImplicitCalled => matches!(sort, Sort::Op | Sort::Read | Sort::Effect),
             Place::Target | Place::Case | Place::Row => false,
             Place::Unjudged => true,
         }
@@ -351,7 +351,7 @@ pub(crate) enum Lookup<'a> {
     Ambiguous,
     Namespace,
     /// 宣言の先を辿る名前: 宣言の部分が指す宣言と、その要素の数。
-    Member(&'a Entry, usize),
+    Reached(&'a Entry, usize),
 }
 
 pub(crate) struct Index {
@@ -471,7 +471,7 @@ impl Index {
             Some(entry) => Lookup::Found(entry),
             None if self.is_namespace(text) => Lookup::Namespace,
             None => match self.rooted(text, namespace) {
-                Some((entry, taken)) => Lookup::Member(entry, taken),
+                Some((entry, taken)) => Lookup::Reached(entry, taken),
                 None => Lookup::Missing,
             },
         }

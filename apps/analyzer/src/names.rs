@@ -118,14 +118,20 @@ impl Names {
             })
     }
 
-    /// 木に書いた名前と位置と、その引き当て（書いた順）。
-    fn placed_lookups(&self) -> impl Iterator<Item = (&str, Use, Lookup<'_>)> {
+    /// 木に書いた名前と位置と、書いた所の名前空間と、その引き当て（書いた順）。
+    fn spaced_lookups(&self) -> impl Iterator<Item = (&str, &str, Use, Lookup<'_>)> {
         self.trees().flat_map(move |(path, placed)| {
             uses(&placed.tree).into_iter().map(move |used| {
                 let found = self.index.lookup(&used.name, &placed.namespace);
-                (path, used, found)
+                (path, placed.namespace.as_str(), used, found)
             })
         })
+    }
+
+    /// 木に書いた名前と位置と、その引き当て（書いた順）。
+    fn placed_lookups(&self) -> impl Iterator<Item = (&str, Use, Lookup<'_>)> {
+        self.spaced_lookups()
+            .map(|(path, _, used, found)| (path, used, found))
     }
 
     /// 木に書いた名前と、その引き当て（書いた順）。
@@ -246,9 +252,9 @@ pub(crate) fn valid_accepted(names: &Names) -> Vec<ParseError> {
     names
         .placed_lookups()
         .filter(|(_, used, found)| match found {
-            Lookup::Found(entry) => entry.sort.is_some_and(|sort| {
-                !used.place.accepts(sort) || (used.place == Place::Called && entry.implicit)
-            }),
+            Lookup::Found(entry) => entry
+                .sort
+                .is_some_and(|sort| !used.place.accepts(sort, entry.implicit)),
             _ => false,
         })
         .map(|(path, used, _)| {
@@ -330,26 +336,23 @@ fn reached(
 /// ANALYZER_REQ82
 pub(crate) fn valid_reached(names: &Names) -> Vec<ParseError> {
     names
-        .trees()
-        .flat_map(|(path, placed)| {
-            uses(&placed.tree).into_iter().filter_map(move |used| {
-                let namespace = placed.namespace.as_str();
-                let (rule, at, message) = match names.index.lookup(&used.name, namespace) {
-                    Lookup::Member(entry, taken) => reached(names, &used, entry, taken, namespace)?,
-                    Lookup::Found(entry) if used.place == Place::Transition => {
-                        let held = matches!(entry.sort, Some(Sort::State | Sort::States));
-                        (held && entry.namespace != namespace).then(|| {
-                            let message = format!(
-                                "別の名前空間の状態 {} は、遷移の宛先に書けない",
-                                used.name.text
-                            );
-                            (Rule::ResReq5, used.name.clone(), message)
-                        })?
-                    }
-                    _ => return None,
-                };
-                Some(error(rule, path, at, message))
-            })
+        .spaced_lookups()
+        .filter_map(|(path, namespace, used, found)| {
+            let (rule, at, message) = match found {
+                Lookup::Reached(entry, taken) => reached(names, &used, entry, taken, namespace)?,
+                Lookup::Found(entry) if used.place == Place::Transition => {
+                    let held = matches!(entry.sort, Some(Sort::State | Sort::States));
+                    (held && entry.namespace != namespace).then(|| {
+                        let message = format!(
+                            "別の名前空間の状態 {} は、遷移の宛先に書けない",
+                            used.name.text
+                        );
+                        (Rule::ResReq5, used.name.clone(), message)
+                    })?
+                }
+                _ => return None,
+            };
+            Some(error(rule, path, at, message))
         })
         .collect()
 }

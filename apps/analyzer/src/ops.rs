@@ -61,13 +61,20 @@ impl Clauses<'_> {
             }
             _ => {}
         }
-        if let (state, Some(operation)) = operated(name) {
-            if let Some(state) = target(self.names, &state, self.namespace, Place::State) {
-                let state = fqn(&state.namespace, &state.name.text);
-                return vec![EffectRef::Direct(DirectEffect { state, operation })];
-            }
+        match self.direct(name) {
+            Some(direct) => vec![direct],
+            None => vec![named(MISSING_EFFECT.to_string())],
         }
-        vec![named(MISSING_EFFECT.to_string())]
+    }
+
+    /// state の操作の名前（`rows.post`）が指す、組み込みの効果。
+    fn direct(&self, name: &Token) -> Option<EffectRef> {
+        let (state, operation) = operated(name);
+        let state = target(self.names, &state, self.namespace, Place::State)?;
+        Some(EffectRef::Direct(DirectEffect {
+            state: fqn(&state.namespace, &state.name.text),
+            operation: operation?,
+        }))
     }
 
     pub(crate) fn callee(&self, name: &Token) -> Callee {
@@ -77,11 +84,9 @@ impl Clauses<'_> {
             Some((Sort::Effect, effect)) => Callee::Effect(EffectCallee {
                 effect: EffectRef::Named(NamedEffect { effect }),
             }),
-            _ => match self.effects(name).as_slice() {
-                [direct @ EffectRef::Direct(_)] => Callee::Effect(EffectCallee {
-                    effect: direct.clone(),
-                }),
-                _ => Callee::Op(OpCallee {
+            _ => match self.direct(name) {
+                Some(effect) => Callee::Effect(EffectCallee { effect }),
+                None => Callee::Op(OpCallee {
                     op: MISSING_FN.to_string(),
                 }),
             },
