@@ -227,6 +227,16 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validCaseSubjects"))
     }
 
+    /// subset は型 `part` が、型 `whole` の部分集合か
+    fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.subset"))
+    }
+
+    /// valid_case_types はケースの `as` の後ろの型のうち、対象の型の部分集合でないものと、対象を分けられないリテラルの型を探す
+    fn valid_case_types(&self, calls: &dyn ValidCaseTypesCalls, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validCaseTypes"))
+    }
+
     /// valid_remainder_cases は書けない classify に書いた、残りのケース（`as else`）と、`as none` を探す
     fn valid_remainder_cases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validRemainderCases"))
@@ -249,6 +259,12 @@ pub trait HeadedCalls {
 pub trait WiredCalls {
     /// valid_body は op hozo.analyzer.validBody を呼ぶ。
     fn valid_body(&self, code: &Code) -> Result<Vec<ParseError>, hozo_runtime::Error>;
+}
+
+/// ValidCaseTypesCalls は、op hozo.analyzer.validCaseTypes の calls に書いた相手。Leaves::valid_case_types の中身が呼べるのは、これだけ。Impl が実装する。
+pub trait ValidCaseTypesCalls {
+    /// subset は op hozo.analyzer.subset を呼ぶ。
+    fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error>;
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
@@ -455,6 +471,16 @@ impl Impl {
         self.leaves.valid_case_subjects(names)
     }
 
+    /// subset は型 `part` が、型 `whole` の部分集合か
+    pub(crate) fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error> {
+        self.leaves.subset(names, part, whole)
+    }
+
+    /// valid_case_types はケースの `as` の後ろの型のうち、対象の型の部分集合でないものと、対象を分けられないリテラルの型を探す
+    pub(crate) fn valid_case_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_case_types(self, names)
+    }
+
     /// valid_remainder_cases は書けない classify に書いた、残りのケース（`as else`）と、`as none` を探す
     pub(crate) fn valid_remainder_cases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_remainder_cases(names)
@@ -494,5 +520,11 @@ impl HeadedCalls for Impl {
 impl WiredCalls for Impl {
     fn valid_body(&self, code: &Code) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.valid_body(code)
+    }
+}
+
+impl ValidCaseTypesCalls for Impl {
+    fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error> {
+        self.subset(names, part, whole)
     }
 }

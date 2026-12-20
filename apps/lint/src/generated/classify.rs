@@ -20,10 +20,8 @@ pub enum Rule {
     DecReq28,
     ClsReq1,
     ClsReq2,
-    ClsReq6,
     ClsReq9,
     ClsReq10,
-    ClsReq11,
     DecReq6,
     DecReq12,
     DecReq15,
@@ -108,10 +106,8 @@ impl Rule {
             Rule::DecReq28 => "DEC_REQ28",
             Rule::ClsReq1 => "CLS_REQ1",
             Rule::ClsReq2 => "CLS_REQ2",
-            Rule::ClsReq6 => "CLS_REQ6",
             Rule::ClsReq9 => "CLS_REQ9",
             Rule::ClsReq10 => "CLS_REQ10",
-            Rule::ClsReq11 => "CLS_REQ11",
             Rule::DecReq6 => "DEC_REQ6",
             Rule::DecReq12 => "DEC_REQ12",
             Rule::DecReq15 => "DEC_REQ15",
@@ -237,10 +233,6 @@ pub trait RuleCases {
     fn cls_req2(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.CLS_REQ2"))
     }
-    /// cls_req6 はケース CLS_REQ6 の述語。
-    fn cls_req6(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.CLS_REQ6"))
-    }
     /// cls_req9 はケース CLS_REQ9 の述語。
     fn cls_req9(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.CLS_REQ9"))
@@ -248,10 +240,6 @@ pub trait RuleCases {
     /// cls_req10 はケース CLS_REQ10 の述語。
     fn cls_req10(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.CLS_REQ10"))
-    }
-    /// cls_req11 はケース CLS_REQ11 の述語。
-    fn cls_req11(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.CLS_REQ11"))
     }
     /// dec_req6 はケース DEC_REQ6 の述語。
     fn dec_req6(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
@@ -533,10 +521,8 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
             ("DEC_REQ28", Rule::DecReq28, c.dec_req28(v)),
             ("CLS_REQ1", Rule::ClsReq1, c.cls_req1(v)),
             ("CLS_REQ2", Rule::ClsReq2, c.cls_req2(v)),
-            ("CLS_REQ6", Rule::ClsReq6, c.cls_req6(v)),
             ("CLS_REQ9", Rule::ClsReq9, c.cls_req9(v)),
             ("CLS_REQ10", Rule::ClsReq10, c.cls_req10(v)),
-            ("CLS_REQ11", Rule::ClsReq11, c.cls_req11(v)),
             ("DEC_REQ6", Rule::DecReq6, c.dec_req6(v)),
             ("DEC_REQ12", Rule::DecReq12, c.dec_req12(v)),
             ("DEC_REQ15", Rule::DecReq15, c.dec_req15(v)),

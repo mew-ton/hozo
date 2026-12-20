@@ -31,14 +31,10 @@ pub trait RuleExamples {
     fn cls_req1(&self) -> crate::generated::LintError;
     /// cls_req2 は、ケース CLS_REQ2 に当たる値。
     fn cls_req2(&self) -> crate::generated::LintError;
-    /// cls_req6 は、ケース CLS_REQ6 に当たる値。
-    fn cls_req6(&self) -> crate::generated::LintError;
     /// cls_req9 は、ケース CLS_REQ9 に当たる値。
     fn cls_req9(&self) -> crate::generated::LintError;
     /// cls_req10 は、ケース CLS_REQ10 に当たる値。
     fn cls_req10(&self) -> crate::generated::LintError;
-    /// cls_req11 は、ケース CLS_REQ11 に当たる値。
-    fn cls_req11(&self) -> crate::generated::LintError;
     /// dec_req6 は、ケース DEC_REQ6 に当たる値。
     fn dec_req6(&self) -> crate::generated::LintError;
     /// dec_req12 は、ケース DEC_REQ12 に当たる値。
@@ -266,13 +262,6 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Err(err) => panic!("want case CLS_REQ2, got error {}", err),
         }
     });
-    s.case("hozo.lint.Rule/CLS_REQ6", || {
-        match crate::generated::classify_rule(cases, &x.cls_req6()) {
-            Ok(crate::generated::Rule::ClsReq6) => {}
-            Ok(kind) => panic!("want case CLS_REQ6, got {}", kind.name()),
-            Err(err) => panic!("want case CLS_REQ6, got error {}", err),
-        }
-    });
     s.case("hozo.lint.Rule/CLS_REQ9", || {
         match crate::generated::classify_rule(cases, &x.cls_req9()) {
             Ok(crate::generated::Rule::ClsReq9) => {}
@@ -285,13 +274,6 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::ClsReq10) => {}
             Ok(kind) => panic!("want case CLS_REQ10, got {}", kind.name()),
             Err(err) => panic!("want case CLS_REQ10, got error {}", err),
-        }
-    });
-    s.case("hozo.lint.Rule/CLS_REQ11", || {
-        match crate::generated::classify_rule(cases, &x.cls_req11()) {
-            Ok(crate::generated::Rule::ClsReq11) => {}
-            Ok(kind) => panic!("want case CLS_REQ11, got {}", kind.name()),
-            Err(err) => panic!("want case CLS_REQ11, got error {}", err),
         }
     });
     s.case("hozo.lint.Rule/DEC_REQ6", || {
