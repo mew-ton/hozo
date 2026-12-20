@@ -274,7 +274,7 @@ pub trait Requirements {
     /// - scalar は、`ambient` の scalar を含む。read と効果は、`implicit` の付いたものを含む。
     /// - 名前だけの union は、型を持つメンバー（アーム）が一つもない union。メンバーのない union も、名前だけの union。頭に誤りが
     ///   あって欠けたメンバー（`Requirement.ANALYZER_REQ8`）は、数えない。
-    /// - 見ない位置（未決: #734）: 効果の戻り値（`Requirement.ANALYZER_REQ54` が見る）、効果の宛先（`effects 状態.操作` と、`effects X as A -> B` の `X`）、`classify` の
+    /// - 見ない位置（未決: #734）: 効果の戻り値（`Requirement.ANALYZER_REQ54` が見る）、効果の宛先（`effects 状態.操作` と、`effects X as A -> B` の `X`。`Requirement.ANALYZER_REQ56` が見る）、`classify` の
     ///   対象が、型の式二つ以上のときの対象（`Requirement.ANALYZER_REQ44` が見る）と、ケースの `as` の前の `X`（`X as T`、
     ///   `X as else`、`X as none`。`Requirement.ANALYZER_REQ46` が見る）、デコレータの宣言の引数の型（`any … on` の後ろを含む）と付け先、`scalar` の
     ///   `extends` の先に書いた、形や `[]`、`?`、`on` の付いた型の式の中の名前。
@@ -862,7 +862,7 @@ pub trait Requirements {
     /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`implicit`、`effect` のうち、最初に書いた字句から、終わりの `;` まで。説明のコメントは、入らない |
     /// | `implicit` | `implicit` を書いたか |
     /// | `params` | 引数を、書いた順に（`Requirement.ANALYZER_REQ41` の引数の表） |
-    /// | `throws` | `throws` に書いた名前ごとに、書いた順に、`Requirement.ANALYZER_REQ43` のケースの表の `exceptions` と同じ決まりで並べた、例外の `name`。`throws` を書かなければ、空 |
+    /// | `throws` | `throws` に書いた名前ごとに、書いた順に、`Requirement.ANALYZER_REQ43` のケースの表の `exceptions` と同じ決まりで並べた、例外の `name`。`throws` を書かなければ、空。デコレータが運ぶ例外は、入らない（デコレータの適用の IR は、未決: #734） |
     /// | `target` | 宛先の表。`implicit` を書いた効果は、持たない |
     /// | `writes` | 宛先の表。`implicit` を書いた効果は、持たない |
     /// | `row` | 持たない（行の遷移の IR は、未決: #736） |
@@ -876,7 +876,7 @@ pub trait Requirements {
     /// |---|---|---|
     /// | `S.post`、`S.put`、`S.delete`（行の遷移の `as` を続けたものを含む） | `BuiltinTarget`。`state` は、`S` が state を指せば、その state の `name`。ほかは、代わり `$missing:state`（`language.IRSpec.Missing`）。`operation` は、最後の要素 | `state` 一つ |
     /// | `X as A -> B` で、`X` が、状態の分類（`Requirement.ANALYZER_REQ43`）を指す | `TransitionTarget`。`of` は、その分類の `name` | その分類の `subject` の `states` |
-    /// | `X as A -> B` で、`X` が、state を指す | `TransitionTarget`。`of` は、その state の `name` | その state の `name` 一つ |
+    /// | `X as A -> B` で、`X` が、state を指す（`shape` は、問わない） | `TransitionTarget`。`of` は、その state の `name` | その state の `name` 一つ |
     /// | ほかの `X as A -> B` | `TransitionTarget`。`of` は、代わり `$missing:classify` | 代わり `$missing:state` 一つ |
     ///
     /// - `TransitionTarget` の `from` は、`as` と `->` の間、`to` は、`->` の後ろ。`any` は、`AnyCases`。ほかは、`ListedCases` で、
@@ -903,6 +903,8 @@ pub trait Requirements {
     /// | `shape` が `nullable` の state | `None`、`Some` |
     ///
     /// - `X` が、`shape` が `single` の state なら、`A` と `B` は、見ない。
+    /// - `A` か `B` が `any` なら、その側は、見ない。
+    /// - `type` が、代わり `$missing:type`（`language.IRSpec.Missing`）の state を指す宛先は、見ない。
     /// - `of` が、代わり `$missing:classify` の宛先は、見ない。
     /// - 見るのは、仕様のファイルと、語彙のファイルの効果。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
     ///   `Requirement.ANALYZER_REQ54` の診断の後ろ。一つの効果の中は、`A` の名前、`B` の名前の順で、どちらも、書いた順。

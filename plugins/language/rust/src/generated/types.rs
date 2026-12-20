@@ -3204,7 +3204,7 @@ impl BuiltinTarget {
 #[derive(Debug, Clone, PartialEq)]
 pub struct TransitionTarget {
     // kind は、いつも "transition"（Rust のフィールドは、ない）
-    /// 状態の分類の FQN か、組み込みの分類を持つ基底の状態の FQN
+    /// 状態の分類の FQN か、state の FQN。どちらも指さなければ、代わり `$missing:classify`（`IRSpec.Missing`）
     pub of: String,
     pub from: CaseSet,
     pub to: CaseSet,

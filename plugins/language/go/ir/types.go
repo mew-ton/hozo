@@ -740,7 +740,7 @@ type BuiltinTarget struct {
 // TransitionTarget は分類の遷移（`effects X as A -> B`。plugins/language/spec/ir-spec.hozo「state / exception / effect」のEffectTarget kind "transition"）
 type TransitionTarget struct {
 	// kind は、いつも "transition"（Go の項目は、ない）
-	// 状態の分類の FQN か、組み込みの分類を持つ基底の状態の FQN
+	// 状態の分類の FQN か、state の FQN。どちらも指さなければ、代わり `$missing:classify`（`IRSpec.Missing`）
 	Of   string  `json:"of"`
 	From CaseSet `json:"from"`
 	To   CaseSet `json:"to"`

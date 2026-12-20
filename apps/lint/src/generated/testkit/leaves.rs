@@ -464,20 +464,6 @@ pub struct ValidTargetOperationCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
 }
 
-/// ValidTransitionCasesCases は、op hozo.lint.validTransitionCases の、結果ごとのケース。結果の数だけ、メソッドがある。
-pub trait ValidTransitionCasesCases {
-    /// ok は、正常に終わるケース。
-    fn ok(&self) -> ValidTransitionCasesCase;
-}
-
-/// ValidTransitionCasesCase は、op hozo.lint.validTransitionCases の、ケース一つ: 渡す引数と、足りない確かめ。
-pub struct ValidTransitionCasesCase {
-    pub program: hozo_ir::generated::Program,
-    pub unit: hozo_ir::generated::Effect,
-    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
-    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::LintError>, hozo_runtime::Error>)>>,
-}
-
 /// ValidRowBindingCases は、op hozo.lint.validRowBinding の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ValidRowBindingCases {
     /// ok は、正常に終わるケース。
@@ -1343,7 +1329,6 @@ pub trait LeafCases {
     fn decorated(&self) -> &dyn DecoratedCases;
     fn valid_element(&self) -> &dyn ValidElementCases;
     fn valid_target_operation(&self) -> &dyn ValidTargetOperationCases;
-    fn valid_transition_cases(&self) -> &dyn ValidTransitionCasesCases;
     fn valid_row_binding(&self) -> &dyn ValidRowBindingCases;
     fn valid_row_form(&self) -> &dyn ValidRowFormCases;
     fn valid_effect_throws_once(&self) -> &dyn ValidEffectThrowsOnceCases;
@@ -1732,16 +1717,6 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.lint.validTargetOperation/OK", || {
         let k = c.valid_target_operation().ok();
         let got = leaves.valid_target_operation(&k.program, &k.unit);
-        if let Err(err) = &got {
-            panic!("want no error, got {}", err);
-        }
-        if let Some(then) = &k.then {
-            then(&got);
-        }
-    });
-    s.case("hozo.lint.validTransitionCases/OK", || {
-        let k = c.valid_transition_cases().ok();
-        let got = leaves.valid_transition_cases(&k.program, &k.unit);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }
