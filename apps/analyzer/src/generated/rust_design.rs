@@ -1163,9 +1163,8 @@ pub trait Requirements {
     fn analyzer_req62(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req63 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ63: デコレータが運ぶものは、適用（`Requirement.ANALYZER_REQ62`）を付けた op、read、effect の宣言の `carried` に入る。
     ///
-    /// 適用の運ぶ宣言は、適用の指す宣言。名前付きデコレータを指す適用では、`=` の後ろの名前が指す、先頭のデコレータの宣言
-    /// （`Requirement.ANALYZER_REQ62` の「宣言の引数」を持つ宣言）。`decorator` が代わりの適用と、運ぶ宣言が
-    /// 名前付きデコレータの適用は、何も運ばない。
+    /// 適用の運ぶ宣言は、適用の指す宣言。名前付きデコレータを指す適用では、`Application.decorator` を `name` に持つ、先頭の
+    /// デコレータの宣言。`decorator` が代わりの適用と、運ぶ宣言が名前付きデコレータの適用は、何も運ばない。
     ///
     /// | 宣言 | 項目 | 中身 |
     /// |---|---|---|
@@ -1205,8 +1204,8 @@ pub trait Requirements {
     /// |---|---|
     /// | `callee` | 運ぶ宣言の `implicitCalls` の要素 |
     /// | `from` | 宣言の `decorators` の適用は、`DeclOrigin`。引数の `decorators` の適用は、`ParamOrigin` で、`param` は、その引数の `name`。`index` は、その `decorators` の中の、適用の番号（先頭が 0） |
-    /// | `state` | read の宣言の `carried` で、`callee` が、`implicit` を書いた read を指すときだけ、持つ。その read の宣言の `state` |
-    /// | `target`、`writes` | effect の宣言の `carried` で、`callee` が、`implicit` を書いた effect を指すときだけ、持つ。その effect の宣言の `target` と `writes`（持たない項目は、持たない） |
+    /// | `state` | read の宣言の `carried` で、`callee` が、`implicit` を書いた read を指すときだけ、持つ。適用を付けた read の宣言の `state` |
+    /// | `target`、`writes` | effect の宣言の `carried` で、`callee` が、`implicit` を書いた effect を指すときだけ、持つ。適用を付けた effect の宣言の `target` と `writes`（持たない項目は、持たない） |
     ///
     /// - 同じ `name` の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。
     /// - 運ぶ状態と効果が、op の名前空間のものか（`READS_REQ1`、`STATE_REQ2`）と、read と effect に運べない節（`DEC_REQ28`）の
