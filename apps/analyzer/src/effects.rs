@@ -1,0 +1,264 @@
+//! 効果の宣言の IR（ANALYZER_REQ56）と、宛先の遷移の判定（ANALYZER_REQ57）。
+
+use std::collections::HashMap;
+
+use hozo_ir::generated::{
+    AnyCases, BuiltinTarget, CarriedCalls, CaseSet, ClassifySubject, Decl, Effect, EffectTarget,
+    ListedCases, Operation, StateShape, TransitionTarget, Type,
+};
+
+use crate::ambient::hozo::analyzer::{self as tree, EffectDecl, Transition, Tree};
+use crate::built::MISSING_TYPE;
+use crate::built::{fqn, op_param, span, state, state_of, target, written, Written, MISSING_STATE};
+use crate::classifies;
+use crate::generated::{ParseError, Rule, Token};
+use crate::headed::Sort;
+use crate::lexeme::elements;
+use crate::message::error;
+use crate::names::Names;
+use crate::resolve::Place;
+use crate::unions::Thrown;
+
+const MISSING_CLASSIFY: &str = "$missing:classify";
+
+pub(crate) fn effect_of(tree: &Tree) -> Option<&EffectDecl> {
+    match tree {
+        Tree::Effect(decl) => Some(decl),
+        _ => None,
+    }
+}
+
+/// 遷移の対象 `X` が指すもの。
+enum Subject {
+    /// 状態の分類の `name`、`states`、ケースの名前。
+    Classify(String, Vec<String>, Vec<String>),
+    /// state の `name` と、形。型が、代わりの state は、形を持たない。
+    State(String, Option<StateShape>),
+    Missing,
+}
+
+struct Targets<'a> {
+    names: &'a Names,
+    /// 状態の分類の `name` から、`states` と、ケースの名前。同じ名前の classify は、先頭だけ。
+    classifies: HashMap<String, (Vec<String>, Vec<String>)>,
+    /// state の `name` から、形。型が、代わりの state は、形を持たない。同じ名前の state は、先頭だけ。
+    shapes: HashMap<String, Option<StateShape>>,
+}
+
+impl<'a> Targets<'a> {
+    fn new(names: &'a Names) -> Targets<'a> {
+        let mut found = HashMap::new();
+        for (_, _, decl) in classifies::built(names) {
+            let Decl::Classify(classify) = decl else {
+                continue;
+            };
+            if let ClassifySubject::States(of) = classify.subject {
+                let cases = classify.cases.into_iter().map(|case| case.name).collect();
+                found.entry(classify.name).or_insert((of.states, cases));
+            }
+        }
+        let mut shapes = HashMap::new();
+        for written in &written(names, state_of) {
+            let state = state(names, written);
+            let stand_in = matches!(&state.type_, Type::Ref(of) if of.target == MISSING_TYPE);
+            let shape = (!stand_in).then_some(state.shape);
+            shapes.entry(state.name).or_insert(shape);
+        }
+        Targets {
+            names,
+            classifies: found,
+            shapes,
+        }
+    }
+
+    fn subject(&self, name: &Token, namespace: &str) -> Subject {
+        let Some(entry) = target(self.names, name, namespace, Place::Unjudged) else {
+            return Subject::Missing;
+        };
+        let pointed = fqn(&entry.namespace, &entry.name.text);
+        let classify = self.classifies.get(&pointed);
+        let shape = self.shapes.get(&pointed);
+        match (entry.sort, classify, shape) {
+            (Some(Sort::States), Some((states, cases)), _) => {
+                Subject::Classify(pointed, states.clone(), cases.clone())
+            }
+            (Some(Sort::State), _, Some(shape)) => Subject::State(pointed, shape.clone()),
+            _ => Subject::Missing,
+        }
+    }
+
+    /// 組み込みの効果の、`state` と `operation`。
+    fn builtin(&self, at: &Token, namespace: &str) -> BuiltinTarget {
+        let mut written = elements(&at.text);
+        let operation = match written.next_back() {
+            Some("post") => Operation::Post,
+            Some("put") => Operation::Put,
+            _ => Operation::Delete,
+        };
+        let name = Token {
+            text: written.collect::<Vec<_>>().join("."),
+            ..at.clone()
+        };
+        let state = match target(self.names, &name, namespace, Place::State) {
+            Some(state) => fqn(&state.namespace, &state.name.text),
+            None => MISSING_STATE.to_string(),
+        };
+        BuiltinTarget { state, operation }
+    }
+
+    fn target(&self, written: &tree::EffectTarget, namespace: &str) -> (EffectTarget, Vec<String>) {
+        match written {
+            tree::EffectTarget::Builtin(builtin) => {
+                let target = self.builtin(&builtin.target, namespace);
+                let writes = vec![target.state.clone()];
+                (EffectTarget::Builtin(target), writes)
+            }
+            tree::EffectTarget::Transition(transition) => {
+                let (of, writes) = match self.subject(&transition.subject, namespace) {
+                    Subject::Classify(name, states, _) => (name, states),
+                    Subject::State(name, _) => (name.clone(), vec![name]),
+                    Subject::Missing => (
+                        MISSING_CLASSIFY.to_string(),
+                        vec![MISSING_STATE.to_string()],
+                    ),
+                };
+                let target = TransitionTarget {
+                    of,
+                    from: case_set(&transition.before),
+                    to: case_set(&transition.after),
+                };
+                (EffectTarget::Transition(target), writes)
+            }
+        }
+    }
+}
+
+fn any(written: &[Token]) -> bool {
+    written.first().is_some_and(|name| name.text == "any")
+}
+
+fn case_set(written: &[Token]) -> CaseSet {
+    if any(written) {
+        return CaseSet::Any(AnyCases {});
+    }
+    CaseSet::Cases(ListedCases {
+        cases: written.iter().map(|name| name.text.clone()).collect(),
+    })
+}
+
+/// 効果の宣言の IR と、宣言の並びの番号、名前空間。
+pub(crate) fn built(names: &Names) -> Vec<(usize, &str, Decl)> {
+    let targets = Targets::new(names);
+    let thrown = Thrown::new(names);
+    written(names, effect_of)
+        .iter()
+        .map(|written| {
+            let decl = written.decl;
+            let (target, writes) = match &decl.type_.target {
+                Some(target) => {
+                    let (target, writes) = targets.target(target, written.namespace);
+                    (Some(target), Some(writes))
+                }
+                None => (None, None),
+            };
+            let effect = Effect {
+                name: fqn(written.namespace, &decl.name.text),
+                description: None,
+                decorators: Vec::new(),
+                span: span(written.file, written.start, &decl.range.end),
+                project: None,
+                implicit: decl.implicit.is_some(),
+                params: decl
+                    .params
+                    .iter()
+                    .map(|each| op_param(names, written.file, written.namespace, each))
+                    .collect(),
+                throws: decl
+                    .type_
+                    .throws
+                    .iter()
+                    .flat_map(|name| thrown.of(name, written.namespace))
+                    .collect(),
+                target,
+                writes,
+                row: None,
+                carried: CarriedCalls { calls: Vec::new() },
+            };
+            (written.order, written.namespace, Decl::Effect(effect))
+        })
+        .collect()
+}
+
+/// 遷移の、前か後のケースの誤り。`cases` は、対象のケース。
+fn stray(
+    written: &Written<'_, EffectDecl>,
+    listed: &[Token],
+    cases: &[String],
+    side: &str,
+    of: &str,
+) -> Vec<ParseError> {
+    if any(listed) {
+        return Vec::new();
+    }
+    let mut found = Vec::new();
+    let mut seen: Vec<&str> = Vec::new();
+    for name in listed {
+        let message = if !cases.contains(&name.text) {
+            format!(
+                "遷移の{side}のケース {} は、{of} のケースではない（{}）",
+                name.text,
+                cases.join(" / ")
+            )
+        } else if seen.contains(&name.text.as_str()) {
+            format!("遷移の{side}のケースに {} が二度ある", name.text)
+        } else {
+            seen.push(&name.text);
+            continue;
+        };
+        found.push(error(Rule::StateReq4, written.file, name.clone(), message));
+    }
+    found
+}
+
+fn transition_of<'a>(written: &Written<'a, EffectDecl>) -> Option<&'a Transition> {
+    match written.decl.type_.target.as_ref()? {
+        tree::EffectTarget::Transition(transition) => Some(transition),
+        tree::EffectTarget::Builtin(_) => None,
+    }
+}
+
+/// ANALYZER_REQ57
+pub(crate) fn valid_transitions(names: &Names) -> Vec<ParseError> {
+    let targets = Targets::new(names);
+    let mut found = Vec::new();
+    for written in written(names, effect_of) {
+        let Some(transition) = transition_of(&written) else {
+            continue;
+        };
+        let (of, cases) = match targets.subject(&transition.subject, written.namespace) {
+            Subject::Missing => continue,
+            Subject::Classify(name, _, cases) => (format!("classify {name}"), cases),
+            Subject::State(name, shape) => {
+                let cases = match shape {
+                    None => continue,
+                    Some(StateShape::List) => ["Empty", "HasItems"],
+                    Some(StateShape::Nullable) => ["None", "Some"],
+                    Some(StateShape::Single) => {
+                        let message = format!(
+                            "状態 {name} は single で、組み込みの分類がないので、遷移の宛先にできない"
+                        );
+                        let at = transition.subject.clone();
+                        let error = error(Rule::StateReq4, written.file, at, message);
+                        found.push(error);
+                        continue;
+                    }
+                };
+                (format!("状態 {name}"), cases.map(str::to_string).to_vec())
+            }
+        };
+        let before = stray(&written, &transition.before, &cases, "前", &of);
+        let after = stray(&written, &transition.after, &cases, "後", &of);
+        found.extend(before.into_iter().chain(after));
+    }
+    found
+}

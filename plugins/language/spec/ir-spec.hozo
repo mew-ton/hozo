@@ -95,7 +95,7 @@ namespace hozo.language {
      * | `effects` の節の効果 | `$missing:effect` | 引数を幾つでも受ける効果。書く状態は `$missing:state` |
      * | デコレータの適用と、名前付きデコレータの元 | `$missing:decorator` | 引数を幾つでも受け、どの宣言にも、重ねて付くデコレータ。運ぶ読む状態、効果、例外は、何でもありうる |
      * | 状態 | `$missing:state` | 型が `$missing:type` で、どの形の操作も受ける状態 |
-     * | 分類 | `$missing:classify` | 対象が `$missing:type` で、どの名前もケースの分類。`match` は、書いたアームで、網羅になる |
+     * | 分類。効果の遷移の対象（`TransitionTarget.of`）も、ここ | `$missing:classify` | 対象が `$missing:type` で、どの名前もケースの分類。`match` は、書いたアームで、網羅になる |
      * | 例外 | `$missing:exception` | 引数を幾つでも受ける例外。形は `$missing:model` |
      * | 名前だけの union のメンバー（`UnionMember.target`） | `$missing:member` | 例外とも、効果とも決まらないメンバー。union を、例外の並びに開く所では `$missing:exception`、効果の並びに開く所では `$missing:effect` になる |
      *
@@ -105,7 +105,7 @@ namespace hozo.language {
      * @spec.rule 代わりの綴りは `$missing:` で始まり、宣言の FQN と重ならない: 仕様に書ける名前は、`$` と `:` を含まない
      * @spec.rule 参照を書いた要素（フィールド、文、デコレータの適用、節、宣言）は、IR に残す。代わりに置き換えるのは、参照だけ
      * @spec.rule 代わりを含む IR は、プラグインに渡さない
-     * @spec.rule 二つ以上の種類の宣言を持つ位置（式の中の名前、デコレータの引数、遷移の対象、説明の
+     * @spec.rule 二つ以上の種類の宣言を持つ位置（式の中の名前、デコレータの引数、説明の
      *   `@see`）に当てる代わりと、代わりの「何でもありうる」と「幾つでも受ける引数」を、計算した結果（`Signature`）と、引数の
      *   対応付け（`CallArg.param`）に書く形は、未決: #736
      */

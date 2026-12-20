@@ -20,11 +20,12 @@ use hozo_analyzer::generated::rust_design::{run_requirements, Requirements};
 use hozo_analyzer::generated::{Analysis, Declared, Reference, Token, Tree};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
 use hozo_ir::generated::{
-    Ambient, ArrayType, BooleanLiteral, CarriedCalls, CaseTyping, Classify, ClassifyCase,
-    ClassifySubject, CoreName, CoreType, DecidedBy, Decl, Exception, ExceptionSubject, Field,
-    FloatLiteral, IntLiteral, Literal, LiteralType, Model, ModelExtends, ModelIndex, Namespace,
-    NarrowBy, NeverType, OpParam, OpSubject, OptionalType, Pos, Program, Read, RefType, Scalar,
-    Span, State, StateShape, StatesSubject, StringLiteral, Type, TypeSubject, Union, UnionArm,
+    Ambient, AnyCases, ArrayType, BooleanLiteral, BuiltinTarget, CarriedCalls, CaseSet, CaseTyping,
+    Classify, ClassifyCase, ClassifySubject, CoreName, CoreType, DecidedBy, Decl, Effect,
+    EffectTarget, Exception, ExceptionSubject, Field, FloatLiteral, IntLiteral, ListedCases,
+    Literal, LiteralType, Model, ModelExtends, ModelIndex, Namespace, NarrowBy, NeverType, OpParam,
+    OpSubject, Operation, OptionalType, Pos, Program, Read, RefType, Scalar, Span, State,
+    StateShape, StatesSubject, StringLiteral, TransitionTarget, Type, TypeSubject, Union, UnionArm,
     UnionMember, UnionVariant,
 };
 use hozo_runtime::testing::Suite;
@@ -95,6 +96,9 @@ const FINITE: &str = "TYPE_REQ18";
 const SHAPED: &str = "TYPE_REQ21";
 /// `Requirement.ANALYZER_REQ54`
 const RESULT: &str = "TYPE_REQ17";
+/// `Requirement.ANALYZER_REQ57`
+const TRANSITION: &str = "STATE_REQ4";
+const MISSING_CLASSIFY: &str = "$missing:classify";
 /// `Requirement.ANALYZER_REQ44` の診断のコード
 const SUBJECT: &str = "CLS_REQ3";
 /// `Requirement.ANALYZER_REQ45` の診断のコード
@@ -162,11 +166,49 @@ fn decl_names<'a>(program: &'a Program, namespace: &str) -> Vec<&'a str> {
             Decl::Classify(classify) => classify.name.as_str(),
             Decl::Ambient(ambient) => ambient.name.as_str(),
             Decl::Read(read) => read.name.as_str(),
+            Decl::Effect(effect) => effect.name.as_str(),
             other => panic!(
-                "want a scalar, a model, a union, a state, an ambient, an exception, a classify or a read, got {other:?}"
+                "want a scalar, a model, a union, a state, an ambient, an exception, a classify, a read or an effect, got {other:?}"
             ),
         })
         .collect()
+}
+
+/// IR の、名前空間 `namespace` の効果の宣言（IR の順）。
+fn effects<'a>(program: &'a Program, namespace: &str) -> Vec<&'a Effect> {
+    program
+        .namespaces
+        .iter()
+        .filter(|space| space.name == namespace)
+        .flat_map(|space| &space.decls)
+        .filter_map(|decl| match decl {
+            Decl::Effect(effect) => Some(effect),
+            _ => None,
+        })
+        .collect()
+}
+
+/// 組み込みの効果の、`target` と `writes`。
+fn builtin(state: &str, operation: Operation) -> (Option<EffectTarget>, Option<Vec<String>>) {
+    let target = EffectTarget::Builtin(BuiltinTarget {
+        state: state.to_string(),
+        operation,
+    });
+    (Some(target), Some(vec![state.to_string()]))
+}
+
+fn transition(of: &str, from: CaseSet, to: CaseSet) -> EffectTarget {
+    EffectTarget::Transition(TransitionTarget {
+        of: of.to_string(),
+        from,
+        to,
+    })
+}
+
+fn listed(cases: &[&str]) -> CaseSet {
+    CaseSet::Cases(ListedCases {
+        cases: cases.iter().map(|case| case.to_string()).collect(),
+    })
 }
 
 /// IR の、名前空間 `namespace` の read の宣言（IR の順）。
@@ -11979,6 +12021,358 @@ impl Requirements for Analyzer {
                 .program;
                 assert_eq!(decl_names(&got, ""), ["E", "Y", "Z"]);
                 assert_eq!(member_targets(&got, "Z"), ["E"]);
+            },
+        );
+    }
+
+    fn analyzer_req56(&self, t: &mut Suite) {
+        t.case(
+            "`name`、`span`（説明のコメントは、入らない）、`params`、`throws`、`target`、`writes`。`carried.calls` と `decorators` は、空で、`description`、`project`、`row` は、持たない",
+            || {
+                let effect = "effect fn add(key: string, @tag() row: M): throws Gone effects rows.post;";
+                let content = format!(
+                    "namespace a {{\n  decorator fn tag();\n  model M {{ id: string; }}\n  exception Gone;\n  state rows: list<M>;\n  /** 説明 */\n  {effect}\n}}\n"
+                );
+                let got = ir(&content);
+                assert_eq!(
+                    effects(&got, "a"),
+                    [&Effect {
+                        name: "a.add".to_string(),
+                        description: None,
+                        decorators: vec![],
+                        span: span_of(PATH, &content, effect),
+                        project: None,
+                        implicit: false,
+                        params: vec![
+                            OpParam {
+                                name: "key".to_string(),
+                                type_: core_type(CoreName::String),
+                                decorators: vec![],
+                                span: span_of(PATH, &content, "key: string"),
+                            },
+                            OpParam {
+                                name: "row".to_string(),
+                                type_: ref_type("a.M"),
+                                decorators: vec![],
+                                span: span_of(PATH, &content, "@tag() row: M"),
+                            },
+                        ],
+                        throws: vec!["a.Gone".to_string()],
+                        target: Some(EffectTarget::Builtin(BuiltinTarget {
+                            state: "a.rows".to_string(),
+                            operation: Operation::Post,
+                        })),
+                        writes: Some(vec!["a.rows".to_string()]),
+                        row: None,
+                        carried: CarriedCalls { calls: vec![] },
+                    }]
+                );
+            },
+        );
+        t.case(
+            "`implicit` を書いた効果は、`implicit` が真で、`target` と `writes` を持たない。`span` は、`implicit` から",
+            || {
+                let effect = "implicit effect fn log(): throws Gone;";
+                let content = format!("exception Gone;\n/** 説明 */\n{effect}\n");
+                let got = ir(&content);
+                let found = effects(&got, "");
+                assert!(found[0].implicit);
+                assert_eq!(found[0].target, None);
+                assert_eq!(found[0].writes, None);
+                assert_eq!(found[0].throws, ["Gone"]);
+                assert_eq!(found[0].span, span_of(PATH, &content, effect));
+            },
+        );
+        t.case(
+            "デコレータを付けた宣言の `span` は、最初のデコレータから",
+            || {
+                let effect = "@tag()\neffect fn add(): effects rows.post;";
+                let content = format!("decorator fn tag();\nstate rows: list<string>;\n{effect}\n");
+                let got = ir(&content);
+                assert_eq!(effects(&got, "")[0].span, span_of(PATH, &content, effect));
+            },
+        );
+        t.case(
+            "`throws`: 書いた順に、例外の `name`。名前だけの union は、`members` の順に開く。例外でないものは、代わり。書かなければ、空",
+            || {
+                let got = ir("namespace a {\n  exception E;\n  exception F;\n  state rows: list<string>;\n  effect fn put(): effects rows.put;\n  union Both { F; put; Nope; E; }\n  model M { }\n  effect fn a(): throws E, Both, Nope, M, put effects rows.post;\n  effect fn b(): effects rows.post;\n}\n");
+                let found = effects(&got, "a");
+                assert_eq!(
+                    found[1].throws,
+                    [
+                        "a.E",
+                        "a.F",
+                        MISSING_EXCEPTION,
+                        MISSING_EXCEPTION,
+                        "a.E",
+                        MISSING_EXCEPTION,
+                        MISSING_EXCEPTION,
+                        MISSING_EXCEPTION,
+                    ]
+                );
+                assert!(found[2].throws.is_empty());
+            },
+        );
+        t.case(
+            "組み込みの効果: `operation` は、最後の要素。`state` は、修飾した名前も引く。行の遷移の `as` を続けても、同じで、`row` は、持たない",
+            || {
+                let got = ir("namespace b { state far: nullable<string>; }\nnamespace a {\n  model M { }\n  classify Stage of M { Draft; Sent; }\n  state rows: list<M>;\n  effect fn a(m: M): effects rows.put;\n  effect fn b(m: M): effects a.rows.delete;\n  effect fn c(): effects b.far.post;\n  effect fn d(m: M): effects rows.post as Stage.Draft;\n}\n");
+                let found: Vec<(Option<EffectTarget>, Option<Vec<String>>)> = effects(&got, "a")
+                    .iter()
+                    .map(|effect| (effect.target.clone(), effect.writes.clone()))
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        builtin("a.rows", Operation::Put),
+                        builtin("a.rows", Operation::Delete),
+                        builtin("b.far", Operation::Post),
+                        builtin("a.rows", Operation::Post),
+                    ]
+                );
+                assert!(effects(&got, "a").iter().all(|effect| effect.row.is_none()));
+            },
+        );
+        t.case(
+            "組み込みの効果の `S` が、state を指さなければ、`state` と `writes` は、代わり: 宣言のない名前、state でない宣言、頭に誤りのある state",
+            || {
+                let got = ir("model M { }\nstate broken list<M>;\neffect fn a(): effects nope.post;\neffect fn b(): effects M.put;\neffect fn c(): effects broken.delete;\n");
+                let found: Vec<(Option<EffectTarget>, Option<Vec<String>>)> = effects(&got, "")
+                    .iter()
+                    .map(|effect| (effect.target.clone(), effect.writes.clone()))
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        builtin(MISSING_STATE, Operation::Post),
+                        builtin(MISSING_STATE, Operation::Put),
+                        builtin(MISSING_STATE, Operation::Delete),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "遷移: 状態の分類を指せば、`of` は、分類の `name` で、`writes` は、その `states`。state を指せば、`of` も `writes` も、その state",
+            || {
+                let got = ir("namespace a {\n  state carts: list<string>;\n  state orders: list<string>;\n  classify Checkout of carts, orders, Nope { Shopping; Ordered; }\n  effect fn a(): effects Checkout as Shopping -> Ordered;\n  effect fn b(): effects a.carts as Empty -> HasItems;\n}\nnamespace b {\n  effect fn c(): effects a.Checkout as any -> any;\n  effect fn d(): effects a.orders as any -> any;\n  state title: single<string>;\n  effect fn e(): effects title as any -> any;\n}\n");
+                let found = effects(&got, "a");
+                assert_eq!(
+                    (found[0].target.clone(), found[0].writes.clone()),
+                    (
+                        Some(transition("a.Checkout", listed(&["Shopping"]), listed(&["Ordered"]))),
+                        Some(vec!["a.carts".to_string(), "a.orders".to_string(), MISSING_STATE.to_string()]),
+                    )
+                );
+                assert_eq!(
+                    (found[1].target.clone(), found[1].writes.clone()),
+                    (
+                        Some(transition("a.carts", listed(&["Empty"]), listed(&["HasItems"]))),
+                        Some(vec!["a.carts".to_string()]),
+                    )
+                );
+                let far = effects(&got, "b");
+                assert_eq!(
+                    (far[0].target.clone(), far[0].writes.clone()),
+                    (
+                        Some(transition("a.Checkout", CaseSet::Any(AnyCases {}), CaseSet::Any(AnyCases {}))),
+                        Some(vec!["a.carts".to_string(), "a.orders".to_string(), MISSING_STATE.to_string()]),
+                    )
+                );
+                assert_eq!(
+                    (far[1].target.clone(), far[1].writes.clone()),
+                    (
+                        Some(transition("a.orders", CaseSet::Any(AnyCases {}), CaseSet::Any(AnyCases {}))),
+                        Some(vec!["a.orders".to_string()]),
+                    )
+                );
+                assert_eq!(
+                    (far[2].target.clone(), far[2].writes.clone()),
+                    (
+                        Some(transition("b.title", CaseSet::Any(AnyCases {}), CaseSet::Any(AnyCases {}))),
+                        Some(vec!["b.title".to_string()]),
+                    )
+                );
+            },
+        );
+        t.case(
+            "遷移の `X` が、状態の分類も、state も指さなければ、`of` と `writes` は、代わり: 宣言のない名前、値の分類、model、頭に誤りのある分類",
+            || {
+                let got = ir("model M { }\nstate s: list<M>;\nclassify K of M { A; B; }\nclassify Broken of s A; B; }\neffect fn a(): effects Nope as A -> B;\neffect fn b(): effects K as A -> B;\neffect fn c(): effects M as A -> B;\neffect fn d(): effects Broken as A -> B;\n");
+                for effect in effects(&got, "") {
+                    assert_eq!(
+                        (effect.target.clone(), effect.writes.clone()),
+                        (
+                            Some(transition(MISSING_CLASSIFY, listed(&["A"]), listed(&["B"]))),
+                            Some(vec![MISSING_STATE.to_string()]),
+                        ),
+                        "{}",
+                        effect.name
+                    );
+                }
+                assert_eq!(effects(&got, "").len(), 4);
+            },
+        );
+        t.case(
+            "遷移の `from` と `to`: `any` は、`AnyCases`。ほかは、書いた名前を、書いた順に。同じ名前を二度書いても、どちらも入る",
+            || {
+                let got = ir("state carts: list<string>;\nclassify C of carts { A; B; }\neffect fn a(): effects C as any -> B, A, B;\neffect fn b(): effects C as B, Nope -> any;\n");
+                let found = effects(&got, "");
+                assert_eq!(
+                    found[0].target,
+                    Some(transition("C", CaseSet::Any(AnyCases {}), listed(&["B", "A", "B"])))
+                );
+                assert_eq!(
+                    found[1].target,
+                    Some(transition("C", listed(&["B", "Nope"]), CaseSet::Any(AnyCases {})))
+                );
+            },
+        );
+        t.case(
+            "同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの",
+            || {
+                let got = ir("state s: list<string>;\nstate t: nullable<string>;\nmodel once { }\nstate once: list<string>;\nstate twice: list<string>;\nstate twice: nullable<string>;\nclassify C of s { A; }\nclassify C of t { B; }\neffect fn a(): effects once.post;\neffect fn b(): effects once as A -> B;\neffect fn c(): effects C as A -> A;\neffect fn d(): effects twice.post;\nmodel Twin { }\nclassify Twin of s { A; }\neffect fn e(): effects Twin as A -> A;\n");
+                let found = effects(&got, "");
+                assert_eq!(found[0].writes, Some(vec![MISSING_STATE.to_string()]));
+                assert_eq!(found[1].writes, Some(vec![MISSING_STATE.to_string()]));
+                assert_eq!(found[2].writes, Some(vec!["s".to_string()]));
+                assert_eq!(found[3].writes, Some(vec!["twice".to_string()]));
+                assert_eq!(found[4].writes, Some(vec![MISSING_STATE.to_string()]));
+            },
+        );
+        t.case("IR の並びは、ほかの種類の宣言と合わせて、書いた順", || {
+            let got = ir("state s: list<string>;\neffect fn e(): effects s.post;\nscalar S extends string;\nimplicit effect fn q();\n");
+            assert_eq!(decl_names(&got, ""), ["s", "e", "S", "q"]);
+        });
+        t.case(
+            "語彙のファイルの宣言も入る。頭に誤りのある宣言は、入らない",
+            || {
+                let got = analyzed(
+                    &[(PATH, "state s: list<string>;\neffect fn x() effects s.post;\neffect fn y(): effects s.post;\n")],
+                    &[(HTTP, "implicit effect fn z();\n")],
+                )
+                .program;
+                assert_eq!(decl_names(&got, ""), ["s", "y", "z"]);
+            },
+        );
+    }
+
+    fn analyzer_req57(&self, t: &mut Suite) {
+        t.case(
+            "状態の分類のケースでない名前: 位置は、その名前。`any` は、見ない",
+            || {
+                assert_diagnostics(
+                    "state carts: list<string>;\nstate orders: list<string>;\nclassify Checkout of carts, orders { Shopping; Ordered; }\neffect fn a(): effects Checkout as Browsing, Shopping -> Ordered;\neffect fn b(): effects Checkout as Shopping -> Ordered, Paid;\neffect fn c(): effects Checkout as Empty -> any;\neffect fn fine(): effects Checkout as any -> Shopping, Ordered;\n",
+                    &[
+                        spans(TRANSITION, 4, 36, 8),
+                        spans(TRANSITION, 5, 57, 4),
+                        spans(TRANSITION, 6, 36, 5),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "state のケースは、形で決まる: `list` は `Empty` と `HasItems`、`nullable` は `None` と `Some`。状態の分類のケースは、state の遷移に書けない",
+            || {
+                assert_diagnostics(
+                    "state carts: list<string>;\nstate token: nullable<string>;\nclassify Session of token { Anonymous; LoggedIn; }\neffect fn a(): effects carts as None -> Empty;\neffect fn b(): effects token as Empty -> HasItems;\neffect fn c(): effects token as Anonymous -> Some;\neffect fn fine(): effects carts as Empty -> HasItems;\neffect fn fine2(): effects token as None, Some -> None;\n",
+                    &[
+                        spans(TRANSITION, 4, 33, 4),
+                        spans(TRANSITION, 5, 33, 5),
+                        spans(TRANSITION, 5, 42, 8),
+                        spans(TRANSITION, 6, 33, 9),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "`single` の state: 位置は、`X`。`A` と `B` は、見ない",
+            || {
+                assert_diagnostics(
+                    "namespace a {\n  state title: single<string>;\n  effect fn x(): effects title as any -> any;\n  effect fn y(): effects a.title as Nope, Nope -> Nope;\n}\n",
+                    &[spans(TRANSITION, 3, 26, 5), spans(TRANSITION, 4, 26, 7)],
+                );
+            },
+        );
+        t.case(
+            "前に書いた名前を、もう一度書いた: 後ろに書いた名前ごとに。前と後に同じ名前は、誤りでない。ケースでない名前を二度書けば、どちらも、ケースでない誤り",
+            || {
+                let got = parse_with(
+                    &[(PATH, "state carts: list<string>;\nclassify C of carts { A; B; }\neffect fn a(): effects C as A, A, A -> B;\neffect fn b(): effects carts as any -> Empty, HasItems, Empty;\neffect fn c(): effects C as Nope, Nope -> A;\neffect fn fine(): effects C as A, B -> B, A;\n")],
+                    &[],
+                );
+                let found: Vec<(&str, i64, i64)> = got
+                    .iter()
+                    .map(|d| {
+                        let range = d.range.as_ref().expect("a range");
+                        (d.code.as_str(), range.start.line, range.start.col)
+                    })
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        (TRANSITION, 3, 32),
+                        (TRANSITION, 3, 35),
+                        (TRANSITION, 4, 57),
+                        (TRANSITION, 5, 29),
+                        (TRANSITION, 5, 35),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "`of` が、代わりの宛先と、型が、代わりの state を指す宛先と、組み込みの効果は、見ない",
+            || {
+                let got = parse_with(
+                    &[(PATH, "model M { }\nstate s: list<M>;\nclassify K of M { A; B; }\neffect fn a(): effects K as Nope -> Nope;\neffect fn b(): effects Gone as Nope -> Nope;\neffect fn c(m: M): effects s.post;\nstate lost: Nope;\neffect fn d(): effects lost as Nope -> any;\n")],
+                    &[],
+                );
+                assert!(got.iter().all(|d| d.code != TRANSITION));
+            },
+        );
+        t.case(
+            "同じ名前の分類か state が、いくつもあれば、ケースは、先頭に書いたもの",
+            || {
+                let got = parse_with(
+                    &[(PATH, "state s: list<string>;\nclassify C of s { A; }\nclassify C of s { B; }\neffect fn a(): effects C as A -> B;\nstate s: nullable<string>;\neffect fn b(): effects s as Empty -> None;\n")],
+                    &[],
+                );
+                let found: Vec<i64> = got
+                    .iter()
+                    .filter(|d| d.code == TRANSITION)
+                    .map(|d| d.range.as_ref().expect("a range").start.col)
+                    .collect();
+                assert_eq!(found, [34, 38]);
+            },
+        );
+        t.case(
+            "並びは、仕様のファイル、語彙のファイルの順で、`ANALYZER_REQ54` の診断の後ろ。一つの効果の中は、`A` の名前、`B` の名前の順",
+            || {
+                let got = parse_with(
+                    &[(PATH, "state s: list<string>;\neffect fn a(): effects s as X -> Y;\nread fn r(): void reads s;\neffect fn b(): effects s as Z -> Empty;\n")],
+                    &[(HTTP, "state t: single<string>;\neffect fn z(): effects t as any -> any;\n")],
+                );
+                let found: Vec<(&str, &str, i64, i64)> = got
+                    .iter()
+                    .map(|d| {
+                        let range = d.range.as_ref().expect("a range");
+                        (
+                            d.code.as_str(),
+                            d.file.as_deref().unwrap_or(""),
+                            range.start.line,
+                            range.start.col,
+                        )
+                    })
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        (RESULT, PATH, 3, 14),
+                        (TRANSITION, PATH, 2, 29),
+                        (TRANSITION, PATH, 2, 34),
+                        (TRANSITION, PATH, 4, 29),
+                        (TRANSITION, HTTP, 2, 24),
+                    ]
+                );
             },
         );
     }

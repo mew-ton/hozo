@@ -246,6 +246,11 @@ pub trait Leaves {
     fn valid_results(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validResults"))
     }
+
+    /// valid_transitions は効果の宛先の遷移のうち、宛先にできない state と、宛先のケースでない名前、二度書いた名前を探す
+    fn valid_transitions(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validTransitions"))
+    }
 }
 
 /// ScopedCalls は、op hozo.analyzer.scoped の calls に書いた相手。Leaves::scoped の中身が呼べるのは、これだけ。Impl が実装する。
@@ -494,6 +499,11 @@ impl Impl {
     /// valid_results は read と効果の宣言のうち、書けない戻り値を持つものを探す
     pub(crate) fn valid_results(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_results(names)
+    }
+
+    /// valid_transitions は効果の宛先の遷移のうち、宛先にできない state と、宛先のケースでない名前、二度書いた名前を探す
+    pub(crate) fn valid_transitions(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_transitions(names)
     }
 }
 

@@ -58,6 +58,7 @@ passing! {
     type_req15 => "TYPE_REQ15",
     type_req18 => "TYPE_REQ18",
     type_req17 => "TYPE_REQ17",
+    state_req4 => "STATE_REQ4",
     type_req21 => "TYPE_REQ21",
     cls_req3 => "CLS_REQ3",
     cls_req4 => "CLS_REQ4",

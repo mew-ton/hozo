@@ -231,14 +231,26 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
+    /// transition_diagnostics は効果の宛先の遷移の誤りの診断
+    pub(crate) fn transition_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let transitions: Vec<ParseError> = self.valid_transitions(&names)?;
+        let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for error in transitions.iter() {
+            diagnostics.push(self.diagnostic(&error)?);
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
+    }
+
     /// kind_diagnostics は exception と classify、read と効果の誤りの診断: exception（配線 `exceptionDiagnostics`）、classify（配線
-    /// `classifyDiagnostics`）、read と効果の戻り値（配線 `resultDiagnostics`）の順
+    /// `classifyDiagnostics`）、read と効果の戻り値（配線 `resultDiagnostics`）、効果の宛先の遷移（配線
+    /// `transitionDiagnostics`）の順
     pub(crate) fn kind_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let exceptions: Vec<hozo_common::generated::Diagnostic> = self.exception_diagnostics(&names)?;
         let classifies: Vec<hozo_common::generated::Diagnostic> = self.classify_diagnostics(&names)?;
         let results: Vec<hozo_common::generated::Diagnostic> = self.result_diagnostics(&names)?;
+        let transitions: Vec<hozo_common::generated::Diagnostic> = self.transition_diagnostics(&names)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&exceptions), <Vec<hozo_common::generated::Diagnostic>>::clone(&classifies), <Vec<hozo_common::generated::Diagnostic>>::clone(&results)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&exceptions), <Vec<hozo_common::generated::Diagnostic>>::clone(&classifies), <Vec<hozo_common::generated::Diagnostic>>::clone(&results), <Vec<hozo_common::generated::Diagnostic>>::clone(&transitions)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }

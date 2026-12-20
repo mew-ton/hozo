@@ -39,7 +39,6 @@ pub struct LeavesFake {
     pub decorated: hozo_runtime::testing::Fake<(hozo_ir::generated::Program,), Vec<crate::generated::LintError>>,
     pub valid_element: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::State), Vec<crate::generated::LintError>>,
     pub valid_target_operation: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Effect), Vec<crate::generated::LintError>>,
-    pub valid_transition_cases: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Effect), Vec<crate::generated::LintError>>,
     pub valid_row_binding: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Effect), Vec<crate::generated::LintError>>,
     pub valid_row_form: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Effect), Vec<crate::generated::LintError>>,
     pub valid_effect_throws_once: hozo_runtime::testing::Fake<(hozo_ir::generated::Program, hozo_ir::generated::Effect), Vec<crate::generated::LintError>>,
@@ -238,10 +237,6 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_target_operation(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
         self.fake.valid_target_operation.call("LeavesFake.valid_target_operation", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Effect>::clone(unit)), Some(&|| self.real.valid_target_operation(program, unit)))
-    }
-
-    fn valid_transition_cases(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {
-        self.fake.valid_transition_cases.call("LeavesFake.valid_transition_cases", (<hozo_ir::generated::Program>::clone(program), <hozo_ir::generated::Effect>::clone(unit)), Some(&|| self.real.valid_transition_cases(program, unit)))
     }
 
     fn valid_row_binding(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<crate::generated::LintError>, hozo_runtime::Error> {

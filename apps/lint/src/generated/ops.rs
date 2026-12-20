@@ -184,11 +184,6 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validTargetOperation"))
     }
 
-    /// valid_transition_cases は遷移のうち、前と後のケースが、宛先の分類のケースを、重ねずに並べたものでないものを探す
-    fn valid_transition_cases(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validTransitionCases"))
-    }
-
     /// valid_row_binding は行の遷移（`as` の節）のうち、書き込む状態か、効果の引数に、結びつかないものを探す
     fn valid_row_binding(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validRowBinding"))
@@ -559,8 +554,6 @@ pub trait StatedCalls {
     fn valid_element(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::State) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_target_operation は op hozo.lint.validTargetOperation を呼ぶ。
     fn valid_target_operation(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_transition_cases は op hozo.lint.validTransitionCases を呼ぶ。
-    fn valid_transition_cases(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_row_binding は op hozo.lint.validRowBinding を呼ぶ。
     fn valid_row_binding(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_row_form は op hozo.lint.validRowForm を呼ぶ。
@@ -861,11 +854,6 @@ impl Impl {
     /// valid_target_operation は効果の宛先の操作のうち、状態の形にないものを探す
     pub(crate) fn valid_target_operation(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_target_operation(program, unit)
-    }
-
-    /// valid_transition_cases は遷移のうち、前と後のケースが、宛先の分類のケースを、重ねずに並べたものでないものを探す
-    pub(crate) fn valid_transition_cases(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_transition_cases(program, unit)
     }
 
     /// valid_row_binding は行の遷移（`as` の節）のうち、書き込む状態か、効果の引数に、結びつかないものを探す
@@ -1295,10 +1283,6 @@ impl StatedCalls for Impl {
 
     fn valid_target_operation(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_target_operation(program, unit)
-    }
-
-    fn valid_transition_cases(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_transition_cases(program, unit)
     }
 
     fn valid_row_binding(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Effect) -> Result<Vec<LintError>, hozo_runtime::Error> {

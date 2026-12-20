@@ -26,6 +26,7 @@ pub mod ambient {
 mod built;
 mod classifies;
 mod cursor;
+mod effects;
 mod exceptions;
 mod finite;
 mod grammar;
@@ -204,6 +205,10 @@ impl generated::Leaves for Analyzer {
         Ok(exceptions::valid_exception_shapes(names))
     }
 
+    fn valid_transitions(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(effects::valid_transitions(names))
+    }
+
     fn valid_results(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
         Ok(reads::valid_results(names))
     }
@@ -308,6 +313,9 @@ impl generated::RuleCases for Analyzer {
     }
     fn type_req17(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq17)
+    }
+    fn state_req4(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::StateReq4)
     }
     fn type_req21(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq21)

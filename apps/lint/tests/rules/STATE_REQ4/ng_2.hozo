@@ -1,4 +1,4 @@
-// STATE_REQ4（main/spec/check.hozo「状態と効果」）: 宛先が基底の状態なら、ケースは、その形のもの（list は Empty / HasItems、nullable は None / Some）
+// STATE_REQ4（ANALYZER_REQ57）: 宛先が基底の状態なら、ケースは、その形のもの（list は Empty / HasItems、nullable は None / Some）
 namespace a {
   state carts: list<string>;
   state token: nullable<string>;

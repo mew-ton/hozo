@@ -65,8 +65,6 @@ pub trait RuleExamples {
     fn state_req3(&self) -> crate::generated::LintError;
     /// state_req1 は、ケース STATE_REQ1 に当たる値。
     fn state_req1(&self) -> crate::generated::LintError;
-    /// state_req4 は、ケース STATE_REQ4 に当たる値。
-    fn state_req4(&self) -> crate::generated::LintError;
     /// state_req7 は、ケース STATE_REQ7 に当たる値。
     fn state_req7(&self) -> crate::generated::LintError;
     /// state_req8 は、ケース STATE_REQ8 に当たる値。
@@ -379,13 +377,6 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::StateReq1) => {}
             Ok(kind) => panic!("want case STATE_REQ1, got {}", kind.name()),
             Err(err) => panic!("want case STATE_REQ1, got error {}", err),
-        }
-    });
-    s.case("hozo.lint.Rule/STATE_REQ4", || {
-        match crate::generated::classify_rule(cases, &x.state_req4()) {
-            Ok(crate::generated::Rule::StateReq4) => {}
-            Ok(kind) => panic!("want case STATE_REQ4, got {}", kind.name()),
-            Err(err) => panic!("want case STATE_REQ4, got error {}", err),
         }
     });
     s.case("hozo.lint.Rule/STATE_REQ7", || {

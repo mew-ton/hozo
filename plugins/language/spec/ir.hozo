@@ -475,7 +475,7 @@ namespace language.ir {
   /** 分類の遷移（`effects X as A -> B`。plugins/language/spec/ir-spec.hozo「state / exception / effect」のEffectTarget kind "transition"） */
   export model TransitionTarget {
     kind: "transition";
-    /** 状態の分類の FQN か、組み込みの分類を持つ基底の状態の FQN */
+    /** 状態の分類の FQN か、state の FQN。どちらも指さなければ、代わり `$missing:classify`（`IRSpec.Missing`） */
     of: string;
     from: CaseSet;
     to: CaseSet;

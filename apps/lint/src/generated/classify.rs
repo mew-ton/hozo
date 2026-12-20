@@ -37,7 +37,6 @@ pub enum Rule {
     RelReq4,
     StateReq3,
     StateReq1,
-    StateReq4,
     StateReq7,
     StateReq8,
     BindReq1,
@@ -123,7 +122,6 @@ impl Rule {
             Rule::RelReq4 => "REL_REQ4",
             Rule::StateReq3 => "STATE_REQ3",
             Rule::StateReq1 => "STATE_REQ1",
-            Rule::StateReq4 => "STATE_REQ4",
             Rule::StateReq7 => "STATE_REQ7",
             Rule::StateReq8 => "STATE_REQ8",
             Rule::BindReq1 => "BIND_REQ1",
@@ -300,10 +298,6 @@ pub trait RuleCases {
     /// state_req1 はケース STATE_REQ1 の述語。
     fn state_req1(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.STATE_REQ1"))
-    }
-    /// state_req4 はケース STATE_REQ4 の述語。
-    fn state_req4(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.Rule.STATE_REQ4"))
     }
     /// state_req7 はケース STATE_REQ7 の述語。
     fn state_req7(&self, v: &LintError) -> Result<bool, hozo_runtime::Error> {
@@ -538,7 +532,6 @@ pub fn classify_rule(c: &dyn RuleCases, v: &LintError) -> Result<Rule, hozo_runt
             ("REL_REQ4", Rule::RelReq4, c.rel_req4(v)),
             ("STATE_REQ3", Rule::StateReq3, c.state_req3(v)),
             ("STATE_REQ1", Rule::StateReq1, c.state_req1(v)),
-            ("STATE_REQ4", Rule::StateReq4, c.state_req4(v)),
             ("STATE_REQ7", Rule::StateReq7, c.state_req7(v)),
             ("STATE_REQ8", Rule::StateReq8, c.state_req8(v)),
             ("BIND_REQ1", Rule::BindReq1, c.bind_req1(v)),

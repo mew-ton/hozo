@@ -2,11 +2,12 @@
 
 use hozo_ir::generated::{CarriedCalls, Decl, Read, RefType, Type};
 
-use crate::ambient::hozo::analyzer::{EffectDecl, ReadDecl, Tree, TypeOrKeyword};
+use crate::ambient::hozo::analyzer::{ReadDecl, Tree, TypeOrKeyword};
 use crate::built::{
     first_token, fqn, lowered, op_param, ordered, span, target, written, MISSING_STATE,
     MISSING_TYPE,
 };
+use crate::effects::effect_of;
 use crate::generated::{ParseError, Rule, Token};
 use crate::message::error;
 use crate::names::Names;
@@ -15,13 +16,6 @@ use crate::resolve::Place;
 fn read_of(tree: &Tree) -> Option<&ReadDecl> {
     match tree {
         Tree::Read(decl) => Some(decl),
-        _ => None,
-    }
-}
-
-fn effect_of(tree: &Tree) -> Option<&EffectDecl> {
-    match tree {
-        Tree::Effect(decl) => Some(decl),
         _ => None,
     }
 }

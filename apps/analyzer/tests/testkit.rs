@@ -580,6 +580,19 @@ impl ValidExceptionShapesCases for Cases {
     }
 }
 
+impl ValidTransitionsCases for Cases {
+    /// 状態の分類のケースでない名前を、遷移の後に書いた効果: その名前が、STATE_REQ4。
+    fn ok(&self) -> ValidTransitionsCase {
+        ValidTransitionsCase {
+            names: names(
+                "state s: list<string>;\nclassify C of s { A; B; }\neffect fn a(): effects C as A -> B;\neffect fn b(): effects C as A -> Paid;\n",
+                "",
+            ),
+            then: then(|got| assert_eq!(place(only(got, "STATE_REQ4", PATH)), (4, "Paid"))),
+        }
+    }
+}
+
 impl ValidResultsCases for Cases {
     /// `void` を返す read: その語が、TYPE_REQ17。
     fn ok(&self) -> ValidResultsCase {
@@ -851,6 +864,9 @@ impl LeafCases for Cases {
     fn valid_exception_shapes(&self) -> &dyn ValidExceptionShapesCases {
         self
     }
+    fn valid_transitions(&self) -> &dyn ValidTransitionsCases {
+        self
+    }
     fn valid_results(&self) -> &dyn ValidResultsCases {
         self
     }
@@ -951,6 +967,9 @@ impl RuleExamples for Cases {
     }
     fn type_req17(&self) -> ParseError {
         error("TYPE_REQ17")
+    }
+    fn state_req4(&self) -> ParseError {
+        error("STATE_REQ4")
     }
     fn type_req21(&self) -> ParseError {
         error("TYPE_REQ21")
