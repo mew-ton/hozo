@@ -11,7 +11,7 @@ use crate::bodies::{firsts, name_of};
 use crate::built::MISSING_PREFIX;
 
 /// 文の中に書いたもののうち、計算に要るもの。
-enum Written<'a> {
+enum Seen<'a> {
     /// 値の中の `StateAtom` の state。
     State(&'a str),
     /// 引数の値を見た後の、呼び出し。
@@ -20,9 +20,9 @@ enum Written<'a> {
     Owned(&'a str),
 }
 
-fn atom<'a>(value: &'a Atom, see: &mut dyn FnMut(Written<'a>)) {
+fn atom<'a>(value: &'a Atom, see: &mut dyn FnMut(Seen<'a>)) {
     match value {
-        Atom::State(value) => see(Written::State(&value.state)),
+        Atom::State(value) => see(Seen::State(&value.state)),
         Atom::Record(value) => {
             for field in &value.fields {
                 atom(&field.value, see);
@@ -37,21 +37,21 @@ fn atom<'a>(value: &'a Atom, see: &mut dyn FnMut(Written<'a>)) {
             atom(&value.value, see);
             atom(&value.fallback, see);
         }
-        _ => {}
+        Atom::Name(_) | Atom::Literal(_) | Atom::None(_) | Atom::Ambient(_) | Atom::Caught(_) => {}
     }
 }
 
-fn call<'a>(called: &'a Call, see: &mut dyn FnMut(Written<'a>)) {
+fn call<'a>(called: &'a Call, see: &mut dyn FnMut(Seen<'a>)) {
     for arg in &called.args {
         atom(&arg.value, see);
     }
-    see(Written::Call(called));
+    see(Seen::Call(called));
 }
 
-fn matched<'a>(found: &'a Match, see: &mut dyn FnMut(Written<'a>)) {
+fn matched<'a>(found: &'a Match, see: &mut dyn FnMut(Seen<'a>)) {
     match &found.subject {
         MatchSubject::Value(subject) => atom(&subject.atom, see),
-        MatchSubject::Classify(_) => see(Written::Owned(&found.classify)),
+        MatchSubject::Classify(_) => see(Seen::Owned(&found.classify)),
         MatchSubject::Caught(_) => {}
     }
     for arm in &found.arms {
@@ -74,7 +74,7 @@ fn matched<'a>(found: &'a Match, see: &mut dyn FnMut(Written<'a>)) {
     }
 }
 
-fn expr<'a>(written: &'a Expr, see: &mut dyn FnMut(Written<'a>)) {
+fn expr<'a>(written: &'a Expr, see: &mut dyn FnMut(Seen<'a>)) {
     match written {
         Expr::Call(written) => call(&written.call, see),
         Expr::Match(written) => matched(&written.match_, see),
@@ -83,7 +83,7 @@ fn expr<'a>(written: &'a Expr, see: &mut dyn FnMut(Written<'a>)) {
 }
 
 /// 文と、その中のブロックに書いたものを、書いた順に見る。
-fn statements<'a>(written: &'a [Statement], see: &mut dyn FnMut(Written<'a>)) {
+fn statements<'a>(written: &'a [Statement], see: &mut dyn FnMut(Seen<'a>)) {
     for statement in written {
         match statement {
             Statement::Val(statement) => {
@@ -187,7 +187,7 @@ impl<'a> Signing<'a> {
         };
         for body in self.bodies(op) {
             statements(body, &mut |written| {
-                if let Written::Call(Call {
+                if let Seen::Call(Call {
                     callee: Callee::Op(callee),
                     ..
                 }) = written
@@ -196,7 +196,8 @@ impl<'a> Signing<'a> {
                 }
             });
         }
-        for callee in &op.calls {
+        let carried = op.carried.calls.iter().map(|carried| &carried.callee);
+        for callee in op.calls.iter().chain(carried) {
             if let Callee::Op(callee) = callee {
                 reach(&callee.op);
             }
@@ -257,8 +258,8 @@ impl<'a> Signing<'a> {
         statements(written, &mut |written| seen.push(written));
         for written in seen {
             match written {
-                Written::State(state) => add(found, state),
-                Written::Call(call) => {
+                Seen::State(state) => add(found, state),
+                Seen::Call(call) => {
                     for bound in &call.bound {
                         add(found, &bound.state);
                     }
@@ -266,7 +267,7 @@ impl<'a> Signing<'a> {
                         add(found, &state);
                     }
                 }
-                Written::Owned(classify) => {
+                Seen::Owned(classify) => {
                     if let Some(Decl::Classify(classify)) = self.firsts.get(classify) {
                         if let ClassifySubject::States(subject) = &classify.subject {
                             for state in &subject.states {
@@ -284,20 +285,17 @@ impl<'a> Signing<'a> {
         if let Some(found) = self.reads.get(&op.name) {
             return found.clone();
         }
-        let found = self.op_reads(op);
+        let found = self.op_reads(op, self.cyclic.contains(&op.name));
         self.reads.insert(op.name.clone(), found.clone());
         found
     }
 
-    fn op_reads(&mut self, op: &Op) -> Vec<String> {
+    /// `cyclic` は、op が、循環の op か。
+    fn op_reads(&mut self, op: &Op, cyclic: bool) -> Vec<String> {
         let mut found = Vec::new();
-        if !self.cyclic.contains(&op.name) {
+        if !cyclic {
             match &op.body {
-                Some(_) => {
-                    for body in self.bodies(op) {
-                        self.statement_reads(body, &mut found);
-                    }
-                }
+                Some(body) => self.statement_reads(&body.statements, &mut found),
                 None => {
                     for callee in &op.calls {
                         for state in self.callee_reads(callee) {
@@ -305,6 +303,9 @@ impl<'a> Signing<'a> {
                         }
                     }
                 }
+            }
+            for body in self.wrapping(op) {
+                self.statement_reads(body, &mut found);
             }
         }
         for read in op.reads.iter().chain(&op.carried.reads) {
@@ -317,8 +318,13 @@ impl<'a> Signing<'a> {
             }
         }
         for carried in &op.carried.calls {
-            for state in self.callee_reads(&carried.callee) {
-                add(&mut found, &state);
+            // 循環の op どうしは、互いの読む state を待つので、決まらない。
+            let waits = cyclic
+                && matches!(&carried.callee, Callee::Op(callee) if self.cyclic.contains(&callee.op));
+            if !waits {
+                for state in self.callee_reads(&carried.callee) {
+                    add(&mut found, &state);
+                }
             }
         }
         found
@@ -338,10 +344,10 @@ pub(crate) fn sign(decls: &mut [(usize, &str, Decl)]) {
     for (_, _, decl) in decls.iter_mut() {
         let leading = first.insert(name_of(decl).clone());
         let Decl::Op(op) = decl else { continue };
-        // 同じ名前の、後ろの宣言は、名前の指す先でない: 自分の中身から、決める。
+        // 同じ名前の、後ろの宣言は、名前の指す先でない: 呼び出しの辺で戻れないので、循環の op でない。
         op.signature.reads = match (leading, signing.op(&op.name)) {
             (true, Some(pointed)) => signing.named_reads(pointed),
-            _ => signing.op_reads(op),
+            _ => signing.op_reads(op, false),
         };
     }
 }
