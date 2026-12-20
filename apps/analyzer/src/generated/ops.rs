@@ -177,16 +177,6 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validAddedFields"))
     }
 
-    /// valid_known_types は `unknown` を書けない位置の、`unknown` の型の式を探す
-    fn valid_known_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validKnownTypes"))
-    }
-
-    /// valid_inspectable_types は ambient の型を書けない位置の、ambient の型を含む型の式を探す
-    fn valid_inspectable_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validInspectableTypes"))
-    }
-
     /// valid_union_members は union のメンバーの誤りを探す
     fn valid_union_members(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validUnionMembers"))
@@ -270,6 +260,16 @@ pub trait Leaves {
     /// valid_placed_values は配線の本体の、値と式の、型の誤りと、要素を辿れない値を探す
     fn valid_placed_values(&self, calls: &dyn ValidPlacedValuesCalls, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validPlacedValues"))
+    }
+
+    /// valid_known_types は `unknown` を書けない位置の、`unknown` の型の式を探す
+    fn valid_known_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validKnownTypes"))
+    }
+
+    /// valid_inspectable_types は ambient の型を書けない位置の、ambient の型を含む型の式を探す
+    fn valid_inspectable_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validInspectableTypes"))
     }
 }
 
@@ -469,16 +469,6 @@ impl Impl {
         self.leaves.valid_added_fields(names)
     }
 
-    /// valid_known_types は `unknown` を書けない位置の、`unknown` の型の式を探す
-    pub(crate) fn valid_known_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
-        self.leaves.valid_known_types(names)
-    }
-
-    /// valid_inspectable_types は ambient の型を書けない位置の、ambient の型を含む型の式を探す
-    pub(crate) fn valid_inspectable_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
-        self.leaves.valid_inspectable_types(names)
-    }
-
     /// valid_union_members は union のメンバーの誤りを探す
     pub(crate) fn valid_union_members(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_union_members(names)
@@ -562,6 +552,16 @@ impl Impl {
     /// valid_placed_values は配線の本体の、値と式の、型の誤りと、要素を辿れない値を探す
     pub(crate) fn valid_placed_values(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_placed_values(self, names)
+    }
+
+    /// valid_known_types は `unknown` を書けない位置の、`unknown` の型の式を探す
+    pub(crate) fn valid_known_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_known_types(names)
+    }
+
+    /// valid_inspectable_types は ambient の型を書けない位置の、ambient の型を含む型の式を探す
+    pub(crate) fn valid_inspectable_types(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_inspectable_types(names)
     }
 }
 

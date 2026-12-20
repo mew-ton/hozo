@@ -29,8 +29,6 @@ pub struct LeavesFake {
     pub valid_model_bases: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_index_keys: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_added_fields: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
-    pub valid_known_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
-    pub valid_inspectable_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_union_members: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub distinct_literal_arms: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_override_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
@@ -48,6 +46,8 @@ pub struct LeavesFake {
     pub valid_results: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_transitions: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_placed_values: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_known_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_inspectable_types: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
 }
 
 /// WithLeavesFake は、LeavesFake と本物を、crate::generated::Leaves にする。
@@ -149,14 +149,6 @@ impl crate::generated::Leaves for WithLeavesFake {
         self.fake.valid_added_fields.call("LeavesFake.valid_added_fields", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_added_fields(names)))
     }
 
-    fn valid_known_types(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
-        self.fake.valid_known_types.call("LeavesFake.valid_known_types", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_known_types(names)))
-    }
-
-    fn valid_inspectable_types(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
-        self.fake.valid_inspectable_types.call("LeavesFake.valid_inspectable_types", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_inspectable_types(names)))
-    }
-
     fn valid_union_members(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_union_members.call("LeavesFake.valid_union_members", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_union_members(names)))
     }
@@ -223,6 +215,14 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_placed_values(&self, calls: &dyn crate::generated::ValidPlacedValuesCalls, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_placed_values.call("LeavesFake.valid_placed_values", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_placed_values(calls, names)))
+    }
+
+    fn valid_known_types(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_known_types.call("LeavesFake.valid_known_types", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_known_types(names)))
+    }
+
+    fn valid_inspectable_types(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_inspectable_types.call("LeavesFake.valid_inspectable_types", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_inspectable_types(names)))
     }
 }
 

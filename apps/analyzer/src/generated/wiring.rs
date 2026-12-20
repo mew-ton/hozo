@@ -104,17 +104,14 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// type_diagnostics は型の誤りの診断: scalar の元、model の継承、インデックスのキー、足したフィールド、書けない位置の `unknown`、書けない位置の
-    /// ambient の型の順
+    /// type_diagnostics は型の誤りの診断: scalar の元、model の継承、インデックスのキー、足したフィールドの順
     pub(crate) fn type_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let scalars: Vec<ParseError> = self.valid_scalar_bases(&names)?;
         let models: Vec<ParseError> = self.valid_model_bases(&names)?;
         let keys: Vec<ParseError> = self.valid_index_keys(&names)?;
         let added: Vec<ParseError> = self.valid_added_fields(&names)?;
-        let known: Vec<ParseError> = self.valid_known_types(&names)?;
-        let inspectable: Vec<ParseError> = self.valid_inspectable_types(&names)?;
         let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<ParseError>>::clone(&scalars), <Vec<ParseError>>::clone(&models), <Vec<ParseError>>::clone(&keys), <Vec<ParseError>>::clone(&added), <Vec<ParseError>>::clone(&known), <Vec<ParseError>>::clone(&inspectable)].iter() {
+        for part in vec![<Vec<ParseError>>::clone(&scalars), <Vec<ParseError>>::clone(&models), <Vec<ParseError>>::clone(&keys), <Vec<ParseError>>::clone(&added)].iter() {
             for error in part.iter() {
                 diagnostics.push(self.diagnostic(&error)?);
             }
@@ -283,14 +280,28 @@ impl Impl {
         return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
     }
 
-    /// meaning_diagnostics は宣言と、配線の本体の誤りの診断: 宣言の誤り（配線 `declDiagnostics`）、exception と classify、read と効果の誤り（配線
-    /// `kindDiagnostics`）、配線の本体の誤り（配線 `wiringDiagnostics`）の順
+    /// position_diagnostics は型を書けない位置の誤りの診断: `unknown`、ambient の型の順
+    pub(crate) fn position_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
+        let known: Vec<ParseError> = self.valid_known_types(&names)?;
+        let inspectable: Vec<ParseError> = self.valid_inspectable_types(&names)?;
+        let mut diagnostics: Vec<hozo_common::generated::Diagnostic> = Vec::new();
+        for part in vec![<Vec<ParseError>>::clone(&known), <Vec<ParseError>>::clone(&inspectable)].iter() {
+            for error in part.iter() {
+                diagnostics.push(self.diagnostic(&error)?);
+            }
+        }
+        return Ok(<Vec<hozo_common::generated::Diagnostic>>::clone(&diagnostics));
+    }
+
+    /// meaning_diagnostics は宣言と、配線の本体の誤りの診断: 宣言の誤り（配線 `declDiagnostics`）、型を書けない位置の誤り（配線 `positionDiagnostics`）、
+    /// exception と classify、read と効果の誤り（配線 `kindDiagnostics`）、配線の本体の誤り（配線 `wiringDiagnostics`）の順
     pub(crate) fn meaning_diagnostics(&self, names: &Names) -> Result<Vec<hozo_common::generated::Diagnostic>, hozo_runtime::Error> {
         let declared: Vec<hozo_common::generated::Diagnostic> = self.decl_diagnostics(&names)?;
+        let positioned: Vec<hozo_common::generated::Diagnostic> = self.position_diagnostics(&names)?;
         let kinded: Vec<hozo_common::generated::Diagnostic> = self.kind_diagnostics(&names)?;
         let wired: Vec<hozo_common::generated::Diagnostic> = self.wiring_diagnostics(&names)?;
         let mut found: Vec<hozo_common::generated::Diagnostic> = Vec::new();
-        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&declared), <Vec<hozo_common::generated::Diagnostic>>::clone(&kinded), <Vec<hozo_common::generated::Diagnostic>>::clone(&wired)].iter() {
+        for part in vec![<Vec<hozo_common::generated::Diagnostic>>::clone(&declared), <Vec<hozo_common::generated::Diagnostic>>::clone(&positioned), <Vec<hozo_common::generated::Diagnostic>>::clone(&kinded), <Vec<hozo_common::generated::Diagnostic>>::clone(&wired)].iter() {
             for mistake in part.iter() {
                 found.push(<hozo_common::generated::Diagnostic>::clone(&mistake));
             }

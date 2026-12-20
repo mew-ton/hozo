@@ -1999,8 +1999,8 @@ pub trait Requirements {
     ///
     /// - 写した型は、`Requirement.ANALYZER_REQ28` の表で写したもの。
     /// - 見るのは、仕様のファイルと、語彙のファイルの宣言。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
-    ///   `Requirement.ANALYZER_REQ33` の診断の後ろ。一つの宣言の中は、位置の順。
-    /// 指している設計: hozo.analyzer.validKnownTypes、hozo.analyzer.typeDiagnostics、hozo.analyzer.parse
+    ///   `Requirement.ANALYZER_REQ39` の診断の後ろ。一つの宣言の中は、位置の順。
+    /// 指している設計: hozo.analyzer.validKnownTypes、hozo.analyzer.positionDiagnostics、hozo.analyzer.parse
     fn analyzer_req77(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req78 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ78: 次の位置に書いた型の式のうち、写した型が、ambient の型を含むものは、診断にする: 重さは error、コードは `TYPE_REQ24`、位置は、
     /// その型の式の、最初の字句。
@@ -2017,7 +2017,7 @@ pub trait Requirements {
     /// - 写した型は、`Requirement.ANALYZER_REQ28` の表で写したもの。
     /// - 見るのは、仕様のファイルと、語彙のファイルの宣言。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
     ///   `Requirement.ANALYZER_REQ77` の診断の後ろ。一つの宣言の中は、位置の順。
-    /// 指している設計: hozo.analyzer.validInspectableTypes、hozo.analyzer.typeDiagnostics、hozo.analyzer.parse
+    /// 指している設計: hozo.analyzer.validInspectableTypes、hozo.analyzer.positionDiagnostics、hozo.analyzer.parse
     fn analyzer_req78(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req79 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ79: 配線の本体の値のうち、要素を辿れないものは、診断にする: 重さは error、コードは `RES_REQ3`、位置は、辿れない、最初の要素。
     ///
