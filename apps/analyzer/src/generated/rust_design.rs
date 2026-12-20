@@ -259,7 +259,7 @@ pub trait Requirements {
     ///
     /// | 名前を書いた位置 | 受け付ける宣言の種類 |
     /// |---|---|
-    /// | 型の式（下の行の位置と、見ない位置を除く） | model、scalar、アームを持つ union |
+    /// | 型の式（この表のほかの行の位置と、見ない位置を除く） | model、scalar、アームを持つ union |
     /// | `classify` の対象が、型の式一つで、名前だけ（`Requirement.ANALYZER_REQ41`）を書いたもの | model、scalar、アームを持つ union、`fn`、state、classify |
     /// | `scalar` の `extends` の先（名前だけを書いたもの） | scalar |
     /// | `model` の `extends` の先 | model |
@@ -275,8 +275,8 @@ pub trait Requirements {
     /// - 名前だけの union は、型を持つメンバー（アーム）が一つもない union。メンバーのない union も、名前だけの union。頭に誤りが
     ///   あって欠けたメンバー（`Requirement.ANALYZER_REQ8`）は、数えない。
     /// - 見ない位置（未決: #734）: 効果の戻り値、効果の宛先（`effects 状態.操作` と、`effects X as A -> B` の `X`）、`classify` の
-    ///   対象が、型の式二つ以上のときの対象（`Requirement.ANALYZER_REQ44` が見る）と、ケースの `X as T` の `X`
-    ///   （`Requirement.ANALYZER_REQ46` が見る）、デコレータの宣言の引数の型（`any … on` の後ろを含む）と付け先、`scalar` の
+    ///   対象が、型の式二つ以上のときの対象（`Requirement.ANALYZER_REQ44` が見る）と、ケースの `as` の前の `X`（`X as T`、
+    ///   `X as else`、`X as none`。`Requirement.ANALYZER_REQ46` が見る）、デコレータの宣言の引数の型（`any … on` の後ろを含む）と付け先、`scalar` の
     ///   `extends` の先に書いた、形や `[]`、`?`、`on` の付いた型の式の中の名前。
     /// - アームと、名前だけのメンバーが混ざった union の、名前だけのメンバーは、見ない: 混ざった union は、それ自体が誤り
     ///   （`UNION_REQ1`）。
@@ -676,11 +676,12 @@ pub trait Requirements {
     /// | 二つ以上 | 名前だけ（`Requirement.ANALYZER_REQ41`）で state を指す型の式でないもの |
     /// | 二つ以上 | 前に書いた型の式と、同じ state を指すもの |
     /// | 一つ | 名前だけで、classify を指すもの |
-    /// | 一つ以上 | 名前だけで、別の名前空間の state（その classify を書いた名前空間と、違う名前空間に書いた state）を指すもの |
+    /// | 一つ以上 | 名前だけで、その classify と違う所に書いた state を指すもの。所は、名前空間か、ファイルの直下 |
     ///
-    /// - 名前だけの型の式の名前が、指す宣言が一つに決まらない名前（`RES_REQ1`、`RES_REQ2` の診断のある名前）か、頭に誤りのある宣言
+    /// - 名前だけの型の式の名前が、`RES_REQ1` か `RES_REQ2` の診断のある名前か、頭に誤りのある宣言
     ///   （`Requirement.ANALYZER_REQ8`）を指す名前なら、診断にしない。
-    /// - 同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。
+    /// - 名前空間を指す名前と、宣言の先を辿る名前（`Requirement.ANALYZER_REQ21`）は、どの宣言も指さない名前として、表に当てる。
+    /// - 同じ名前の宣言が、いくつもあるときの、名前の指す宣言は、`Requirement.ANALYZER_REQ43` と同じ決まり。
     /// - 見るのは、仕様のファイルと、語彙のファイルの classify。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
     ///   一つの classify の中は、書いた順。`Requirement.ANALYZER_REQ42` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validClassifySubjects、hozo.analyzer.classifyDiagnostics、hozo.analyzer.parse
@@ -688,7 +689,8 @@ pub trait Requirements {
     /// analyzer_req45 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ45: classify の対象が、型の式一つで、名前だけで、`fn` の宣言を指し、その宣言が、戻り値を書かないか、戻り値が `void`、`never` なら、
     /// 診断にする: 重さは error、コードは `CLS_REQ4`、位置は、対象の名前。
     ///
-    /// - 名前の指す宣言と、見る classify、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。`Requirement.ANALYZER_REQ44` の
+    /// - `fn` の宣言は、`read fn`、`effect fn`、`decorator fn` を含まない。
+    /// - 名前の指す宣言と、診断にしない名前、見る classify、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。`Requirement.ANALYZER_REQ44` の
     ///   診断の後ろ。
     /// 指している設計: hozo.analyzer.validOpSubjects、hozo.analyzer.classifyDiagnostics、hozo.analyzer.parse
     fn analyzer_req45(&self, t: &mut hozo_runtime::testing::Suite);
@@ -703,9 +705,11 @@ pub trait Requirements {
     ///
     /// - 対象である `X` でも、同じケースの、前の、対象である `X` と、同じ対象なら、診断にする。`StatesSubject` では、同じ state を
     ///   指す `X` が、同じ対象。ほかの `subject` では、どの `X` も、同じ対象。
-    /// - `X` の中の名前に、指す宣言が一つに決まらない名前（`RES_REQ1`、`RES_REQ2` の診断のある名前）か、頭に誤りのある宣言を指す
-    ///   名前があれば、その `X` は、診断にせず、前の `X` にも数えない。
-    /// - `TypeSubject` の `type` が、代わり（`language.IRSpec.Missing`）を含めば、その classify の `X` は、診断にしない。
+    /// - `X` の頭の名前（形の語の中は、その中の型の式の頭の名前）が、`RES_REQ1` か `RES_REQ2` の診断のある名前か、頭に誤りのある
+    ///   宣言を指す名前なら、その `X` は、診断にせず、前の `X` にも数えない。名前空間を指す名前と、宣言の先を辿る名前は、どの宣言も
+    ///   指さない名前として、表に当てる。
+    /// - `TypeSubject` の `type` が、代わり（`language.IRSpec.Missing`）を含むか、`StatesSubject` の `states` に、代わりが
+    ///   あれば、その classify の `X` は、診断にしない。
     /// - 対象が `never` か `any exception` の classify の `X` は、見ない。
     /// - 見る classify と、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。`Requirement.ANALYZER_REQ45` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validCaseSubjects、hozo.analyzer.classifyDiagnostics、hozo.analyzer.parse

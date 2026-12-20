@@ -24,8 +24,8 @@
 //!
 //! - `hozo.diagnostics.Rule` のケースのうち、分類 `Rule` にないものは、次のどれか。
 //!   - 診断を出さない規則と、なくした規則。
-//!   - 文法で閉じる規則（反した仕様は、`SYN_REQ3`）と、型の規則（`TYPE_REQ*`、`UNION_REQ*`、`LIT_REQ1`）と、名前の規則
-//!     （`RES_REQ*`、`NS_REQ1`〜`NS_REQ3`）: IR 生成（`apps/analyzer`）が持つ（決定 LINT_ADR1）。
+//!   - 文法で閉じる規則（反した仕様は、`SYN_REQ3`）と、型を付け、名前を解決して見つかる矛盾の規則（`hozo.analyzer.Rule` の
+//!     ケース）: IR 生成（`apps/analyzer`）が持つ（決定 LINT_ADR1）。
 //!   - 設定だけを見る規則（`CFG_REQ*` の残り）: 設定のツール（`apps/config`）が持つ。
 //!   - 仕様と設定を突き合わせる規則（`CFG_REQ2`、`CFG_REQ4`、`CFG_REQ11`、`CFG_REQ15`、`CFG_REQ19`）: 未決: #732。
 //!   - プラグインが見る規則（`PAGE_REQ*`）。

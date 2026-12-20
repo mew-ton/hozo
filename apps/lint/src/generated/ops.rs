@@ -119,7 +119,7 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validLiteralCases"))
     }
 
-    /// classified は段: 分類の宣言ごとに、対象とケースを確かめる
+    /// classified は段: 分類の宣言ごとに、ケースを確かめる
     fn classified(&self, calls: &dyn ClassifiedCalls, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.classified"))
     }
@@ -826,7 +826,7 @@ impl Impl {
         self.leaves.valid_literal_cases(program, unit)
     }
 
-    /// classified は段: 分類の宣言ごとに、対象とケースを確かめる
+    /// classified は段: 分類の宣言ごとに、ケースを確かめる
     pub(crate) fn classified(&self, program: &hozo_ir::generated::Program) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.classified(self, program)
     }
