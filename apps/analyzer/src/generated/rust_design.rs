@@ -218,8 +218,8 @@ pub trait Requirements {
     /// | 分類のケース | なし | 同じ分類の、前のケース |
     /// | 配線の本体で宣言する名前（`val` の名前、`for` の変数、`catch` の名前） | なし | その名前を書いた所で、見えている名前（`Requirement.ANALYZER_REQ64`）と、`decorator fn` の、包んだ関数の引数 |
     ///
-    /// - 配線の本体で宣言する名前は、見えている名前に、同じ名前があれば、当たらない。重なる相手が、いくつあっても、診断は、
-    ///   名前一つに、一つ。
+    /// - 配線の本体で宣言する名前は、見えている名前か、包んだ関数の引数に、同じ名前があれば、当たらない。重なる相手が、
+    ///   いくつあっても、診断は、名前一つに、一つ。
     /// - ほかの名前（`override` と、インデックスの名前、名前だけの union のメンバー）は、比べず、相手にもしない。
     /// - 木から欠けた宣言と要素（`Requirement.ANALYZER_REQ8`）の名前は、比べない。
     ///
@@ -433,11 +433,12 @@ pub trait Requirements {
     /// 診断にする: 重さは error、コードは `TYPE_REQ13`、位置は、フィールドの名前。
     ///
     /// 元の model の `fields` にない名前が、受け継ぐフィールドの名前のどれかと、畳んだ名前（`Requirement.ANALYZER_REQ19`）が
-    /// 同じなら、診断にする: 重さは error、コードは `RES_REQ12`、位置は、フィールドの名前。受け継ぐフィールドは、元の model の
-    /// `fields` から、同じ本体の `override … : never` でなくした名前を、除いたもの。
+    /// 同じなら、診断にする: 重さは error、コードは `RES_REQ12`、位置は、フィールドの名前。
     ///
+    /// - 受け継ぐフィールドは、元の model の `fields` から、同じ本体の `override … : never` でなくした名前を、除いたもの。
     /// - `TYPE_REQ13` は、同じ本体の `override` でなくした名前でも、誤り。
-    /// - 診断は、フィールド一つに、一つ。同じ本体のフィールドどうしの重なりは、`Requirement.ANALYZER_REQ20`。
+    /// - `RES_REQ12` は、重なる相手が、いくつあっても、フィールド一つに、一つ。同じ本体のフィールドどうしの重なり
+    ///   （`Requirement.ANALYZER_REQ20`）にも当たるフィールドは、その診断と別に、出る。
     /// - 見るのは、仕様のファイルと、語彙のファイルの model。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
     ///   `Requirement.ANALYZER_REQ32` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validAddedFields、hozo.analyzer.typeDiagnostics、hozo.analyzer.parse
