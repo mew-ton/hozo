@@ -1106,8 +1106,8 @@ fn signed_of(program: &Program, space: &str, name: &str) -> Vec<(Vec<String>, Ve
 }
 
 /// 名前空間 `space` の op `name` の、`signature` の `relations`（`例外/効果=状態`）と、`successEffects`（`効果=状態`）。
-/// 効果は、効果の宣言の名前か、`state.操作`。
-fn states_of(program: &Program, space: &str, name: &str) -> (String, String) {
+/// 効果は、効果の宣言の名前か、`state.操作`。同じ名前の宣言は、書いた順に、どれも。
+fn states_of(program: &Program, space: &str, name: &str) -> Vec<(String, String)> {
     let effect = |effect: &EffectRef| match effect {
         EffectRef::Named(effect) => effect.effect.clone(),
         EffectRef::Direct(effect) => {
@@ -1128,26 +1128,30 @@ fn states_of(program: &Program, space: &str, name: &str) -> (String, String) {
         .into_iter()
         .filter(|op| op.name == name)
         .collect();
-    assert_eq!(found.len(), 1, "one op {name}");
-    let signature = &found[0].signature;
-    let relations: Vec<String> = signature
-        .relations
-        .iter()
-        .map(|relation| {
-            format!(
-                "{}/{}={}",
-                relation.exception,
-                effect(&relation.effect),
-                state(&relation.state)
-            )
+    found
+        .into_iter()
+        .map(|op| {
+            let signature = &op.signature;
+            let relations: Vec<String> = signature
+                .relations
+                .iter()
+                .map(|relation| {
+                    format!(
+                        "{}/{}={}",
+                        relation.exception,
+                        effect(&relation.effect),
+                        state(&relation.state)
+                    )
+                })
+                .collect();
+            let success: Vec<String> = signature
+                .success_effects
+                .iter()
+                .map(|success| format!("{}={}", effect(&success.effect), state(&success.state)))
+                .collect();
+            (relations.join(" "), success.join(" "))
         })
-        .collect();
-    let success: Vec<String> = signature
-        .success_effects
-        .iter()
-        .map(|success| format!("{}={}", effect(&success.effect), state(&success.state)))
-        .collect();
-    (relations.join(" "), success.join(" "))
+        .collect()
 }
 
 /// 引数の値の、短い書き方。
@@ -16895,11 +16899,13 @@ impl Requirements for Analyzer {
             let content =
                 format!("namespace a {{\n{A}\n{decls}\n}}\nnamespace b {{\n{others}\n}}\n");
             let space = name.split('.').next().unwrap_or_default();
-            states_of(&ir(&content), space, name)
+            let mut found = states_of(&ir(&content), space, name);
+            assert_eq!(found.len(), 1, "one op {name}");
+            found.remove(0)
         };
         let pair = |relations: &str, success: &str| (relations.to_string(), success.to_string());
         t.case(
-            "本体を持たない op: `calls` の相手の例外と効果の組と、その効果の成功の状態は、`unknown`。`throws` の節で足した例外と、`effects` の節で足した効果は、節の状態（`prevents` だけなら `prevented`、`keeps` だけなら `kept`、ほかは `unknown`）。足した効果の成功の状態は、`kept`",
+            "本体を持たない op: `calls` の相手の例外と効果の組と、その効果の成功の状態は、`unknown`。`throws` の節で足した例外と、`effects` の節で足した効果は、節の状態（`prevents` だけなら `prevented`、`keeps` だけなら `kept`、ほかは `unknown`）。足した効果の成功の状態は、`kept`。本体から出た例外は、`throws` の節に書いても、本体の文の状態のまま",
             || {
                 let decls = "  fn decl(): void throws X1 prevents effects throws X2 keeps effects throws X4 effects mark, note;\n  fn mixedly(): void throws X1 keeps effects prevents effects throws X2 keeps effects throws X2 prevents effects throws X4 keeps effects throws X4, X5 keeps effects effects mark;\n  fn via(): void throws X5 prevents effects effects note calls both;\n  fn written(m: M): void throws X2 prevents effects { add(m); leafB(); }";
                 let others = "";
@@ -16945,10 +16951,11 @@ impl Requirements for Analyzer {
         t.case(
             "進まない本体の、成功の状態は、`prevented`。進むアームのない `match` と、`returns` が `never` の op の呼び出しは、進まない。その後ろに書いた例外の組は、`unknown`",
             || {
-                let decls = "  fn always(m: M): void { add(m); match (m by K) { A => throw X4; B => throw X5; }; log(m); }\n  fn dead(m: M): void { add(m); halt(); leafB(); }";
+                let decls = "  fn always(m: M): void { add(m); match (m by K) { A => throw X4; B => throw X5; }; log(m); }\n  fn dead(m: M): void { add(m); halt(); leafB(); }\n  fn spins(ms: M[]): void { mark(); for (val each of ms) { add(each); halt(); } leafB(); }";
                 let others = "";
                 assert_eq!(states(decls, others, "a.always"), pair("a.X4/a.add=kept a.X4/a.log=prevented a.X5/a.add=kept a.X5/a.log=prevented", "a.add=prevented a.log=prevented"), "a.always");
                 assert_eq!(states(decls, others, "a.dead"), pair("a.X4/a.add=kept a.X2/a.add=unknown", "a.add=prevented"), "a.dead");
+                assert_eq!(states(decls, others, "a.spins"), pair("a.X4/a.mark=kept a.X4/a.add=kept a.X2/a.mark=kept a.X2/a.add=prevented", "a.mark=kept a.add=prevented"), "a.spins");
             },
         );
         t.case(
@@ -16963,12 +16970,15 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "try: `body` の中の出どころは、その try の受ける例外の出どころ。受ける例外ごとに、その出どころの状態の合流から、`catch.body` を辿る。先へ進む状態は、`body` を進んだ状態と、`catch.body` を進んだ状態の、合流",
+            "try: `body` の中の出どころは、その try の受ける例外の出どころ。受ける例外ごとに、その出どころの状態の合流から、`catch.body` を辿る。先へ進む状態は、`body` を進んだ状態と、`catch.body` を進んだ状態の、合流。受ける例外がなければ、`catch.body` を辿らない。代わりの名前の例外は、出どころにならない",
             || {
-                let decls = "  fn tried(m: M): void { try { add(m); leafA(); log(m); } catch (e) { leafB(); } }\n  fn again(m: M): void { try { leafA(); add(m); leafB(); } catch (e) { throw e; } }";
+                let decls = "  fn tried(m: M): void { try { add(m); leafA(); log(m); } catch (e) { leafB(); } }\n  fn again(m: M): void { try { leafA(); add(m); leafB(); } catch (e) { throw e; } }\n  fn quiet(m: M): void { try { mark(); } catch (e) { add(m); leafB(); } }\n  fn ends(m: M): void { try { add(m); halt(); } catch (e) { throw e; } mark(); }\n  fn lost(m: M): void { try { match (m by K) { A => throw Nope; B => add(m); }; } catch (e) { leafB(); } }";
                 let others = "";
                 assert_eq!(states(decls, others, "a.tried"), pair("a.X2/a.add=kept a.X2/a.log=prevented", "a.add=kept a.log=unknown"), "a.tried");
                 assert_eq!(states(decls, others, "a.again"), pair("a.X1/a.add=prevented a.X2/a.add=unknown", "a.add=kept"), "a.again");
+                assert_eq!(states(decls, others, "a.quiet"), pair("a.X2/a.mark=unknown a.X2/a.add=unknown", "a.mark=kept a.add=prevented"), "a.quiet");
+                assert_eq!(states(decls, others, "a.ends"), pair("a.X4/a.add=kept a.X4/a.mark=prevented", "a.add=prevented a.mark=prevented"), "a.ends");
+                assert_eq!(states(decls, others, "a.lost"), pair("a.X2/a.add=unknown", "a.add=kept"), "a.lost");
             },
         );
         t.case(
@@ -17048,11 +17058,20 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "循環の op: 中身と、本体を持つデコレータの置き換えを飛ばす。節の状態と、デコレータの `throws` の節の状態は、決まる",
+            "循環の op: 中身と、本体を持つデコレータの置き換えを飛ばす。節の状態と、デコレータの `throws` の節の状態は、決まる。運ばれた呼び出しのうち、相手が循環の op のものを、飛ばす",
             || {
-                let decls = "  decorator fn guard(next: fn): throws X5 prevents effects { next(); mark(); }\n  @guard fn ping(): void throws X1 keeps effects effects note calls pong;\n  fn pong(): void { ping(); }";
+                let decls = "  decorator fn guard(next: fn): throws X5 prevents effects { next(); mark(); }\n  @guard fn ping(): void throws X1 keeps effects effects note calls pong;\n  fn pong(): void { ping(); }\n  decorator fn toMe(): implicit calls me, both;\n  @toMe fn me(): void throws X5 keeps effects effects note;";
                 let others = "";
                 assert_eq!(states(decls, others, "a.ping"), pair("a.X1/a.note=kept a.X5/a.note=prevented", "a.note=kept"), "a.ping");
+                assert_eq!(states(decls, others, "a.me"), pair("a.X5/a.note=kept a.X5/a.mark=unknown a.X2/a.note=unknown a.X2/a.mark=unknown", "a.note=kept a.mark=unknown"), "a.me");
+            },
+        );
+        t.case(
+            "同じ名前の op: 後ろの宣言は、その宣言の中身から",
+            || {
+                let content = format!("namespace a {{\n{A}\n  fn twin(m: M): void {{ add(m); leafB(); }}\n  fn twin(m: M): void {{ leafB(); add(m); }}\n}}\n");
+                let pairs = [pair("a.X2/a.add=kept", "a.add=kept"), pair("a.X2/a.add=prevented", "a.add=kept")];
+                assert_eq!(states_of(&ir(&content), "a", "a.twin"), pairs);
             },
         );
     }
