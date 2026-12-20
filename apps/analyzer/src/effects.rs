@@ -63,7 +63,7 @@ struct Targets<'a> {
     /// state の `name` から、形。型が、代わりの state は、形を持たない。同じ名前の state は、先頭だけ。
     shapes: HashMap<String, Option<StateShape>>,
     /// state の `name` から、`element`。同じ名前の state は、先頭だけ。
-    elements: HashMap<String, Type>,
+    stored: HashMap<String, Type>,
 }
 
 impl<'a> Targets<'a> {
@@ -79,19 +79,19 @@ impl<'a> Targets<'a> {
             }
         }
         let mut shapes = HashMap::new();
-        let mut elements = HashMap::new();
+        let mut stored = HashMap::new();
         for written in &written(names, state_of) {
             let state = state(names, written);
             let stand_in = matches!(&state.type_, Type::Ref(of) if of.target == MISSING_TYPE);
             let shape = (!stand_in).then_some(state.shape);
             shapes.entry(state.name.clone()).or_insert(shape);
-            elements.entry(state.name).or_insert(state.element);
+            stored.entry(state.name).or_insert(state.element);
         }
         Targets {
             names,
             classifies: found,
             shapes,
-            elements,
+            stored,
         }
     }
 
@@ -127,13 +127,12 @@ impl<'a> Targets<'a> {
 
     /// ANALYZER_REQ80
     fn row(&self, as_: &Token, state: &str, params: &[OpParam], namespace: &str) -> RowTransition {
-        let element = self.elements.get(state);
         let mut rows = params.iter().filter(|param| {
-            let plain = match &param.type_ {
-                Type::Case(narrowed) => &narrowed.of,
-                other => other,
+            let Some(element) = self.stored.get(state) else {
+                return false;
             };
-            Some(plain) == element
+            classifies::equal(&param.type_, element)
+                || matches!(&param.type_, Type::Case(narrowed) if classifies::equal(&narrowed.of, element))
         });
         let param = match (rows.next(), rows.next()) {
             (Some(only), None) => only.name.clone(),
