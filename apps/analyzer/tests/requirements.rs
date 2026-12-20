@@ -7466,11 +7466,66 @@ impl Requirements for Analyzer {
         t.case("override の名前は、比べない（元にない名前は、TYPE_REQ10。何も変えない override は、TYPE_REQ15）", || {
             assert_diagnostics("model A { first: int; }\nmodel B extends A {\n  second: int;\n  override Second;\n  override first;\n  override First: never;\n}\n", &[spans(INHERIT, 4, 12, 6), spans(SHAPE, 5, 12, 5), spans(INHERIT, 6, 12, 5)]);
         });
-        t.case("extends で継いだフィールドとは、比べない（同じ名前は、TYPE_REQ13）", || {
-            assert_diagnostics("model Base { createdAt: string; }\nmodel Child extends Base {\n  created_at: string;\n}\nmodel Other extends Base {\n  createdAt: string;\n}\n", &[spans(ADDED, 6, 3, 9)]);
-        });
-        t.case("配線の本体の中の名前は、引数とも、互いにも、比べない", || {
-            assert_diagnostics("fn f(userId: int, xs: X) {\n  val user_id = g();\n  val User_Id = g();\n  for (val XS of xs) {\n    h();\n  }\n  try {\n    g();\n  } catch (UserId) {\n    h();\n  }\n}\n", &[spans(MISSING, 1, 23, 1), spans(MISSING, 2, 17, 1), spans(MISSING, 3, 17, 1), spans(MISSING, 5, 5, 1), spans(MISSING, 8, 5, 1), spans(MISSING, 10, 5, 1)]);
+        t.case(
+            "配線の本体の `val` の名前: 引数、同じブロックの前の `val`、外のブロックの `val` と重なる。診断は、名前一つに、一つ",
+            || {
+                assert_eq!(
+                    marked("fn g(): int;\nfn f(userId: int, xs: int[]) {\n  val user_id = g();\n  val USERID = g();\n  val total = g();\n  for (val x of xs) {\n    val Total = g();\n  }\n}\n"),
+                    marks(&[("RES_REQ12", "user_id"), ("RES_REQ12", "USERID"), ("RES_REQ12", "Total")]),
+                );
+            },
+        );
+        t.case(
+            "`for` の変数と `catch` の名前も、比べ、相手にもなる。`decorator fn` の、包んだ関数の引数と、例外の本体の引数も、相手",
+            || {
+                assert_eq!(
+                    marked("exception Lost;\nfn g(): int throws Lost;\nfn f(items: int[], err: int) {\n  for (val Items of items) {\n    val ITEMS = g();\n  }\n  try {\n    g();\n  } catch (Err) {\n    val ERR = g();\n  }\n}\ndecorator fn w(next: fn, ...more: int) {\n  val Next = g();\n  val MORE = g();\n  next();\n}\nmodel Shape { n: int; }\nexception Bad(code: int): Shape {\n  val Code = g();\n  return { n: Code };\n}\n"),
+                    marks(&[("RES_REQ12", "Items"), ("RES_REQ12", "ITEMS"), ("RES_REQ12", "Err"), ("RES_REQ12", "ERR"), ("RES_REQ12", "Next"), ("RES_REQ12", "MORE"), ("RES_REQ12", "Code")]),
+                );
+            },
+        );
+        t.case(
+            "見えていない名前とは、重ならない: 並んだブロック、`disjoint` の別のアーム、`try` のブロックと `catch`、後ろの `val`、閉じたブロックの `val` と `catch` の名前",
+            || {
+                assert_eq!(
+                    marked("exception Lost;\nfn g(): int throws Lost;\nfn f(items: int[]) {\n  for (val item of items) {\n    val total = g();\n  }\n  for (val Item of items) {\n    val Total = g();\n  }\n  disjoint {\n    {\n      val left = g();\n    }\n    {\n      val Left = g();\n    }\n  }\n  try {\n    val got = g();\n  } catch (Got) {\n    g();\n  }\n  val GOT = g();\n  val TOTAL = g();\n  val LEFT = g();\n  val ITEM = g();\n}\n"),
+                    marks(&[]),
+                );
+            },
+        );
+        t.case(
+            "`match` のアームのブロックの中も、見る: 文の `match`、`val` と `return` の値、入れる値、集める値。`val` の値の中では、その `val` の名前は、まだ見えていない",
+            || {
+                assert_eq!(
+                    marked("model M { n: int; }\nclassify K of M { A; }\nfn g(): int;\nfn f(m: M, userId: int): int {\n  match (m by K) {\n    A => { val user_id = g(); };\n    else => { val USERID = g(); };\n  };\n  val held = match (m by K) { A => { val UserId = g(); val HELD = g(); return 1; }; else => 2; };\n  val out: int;\n  out = match (m by K) { A => { val Out = g(); return 1; }; else => 2; };\n  val all: int[];\n  all collect match (m by K) { A => { val All = g(); return 1; }; else => 2; };\n  return match (m by K) { A => { val Held = g(); return 1; }; else => 2; };\n}\n"),
+                    marks(&[("RES_REQ12", "user_id"), ("RES_REQ12", "USERID"), ("RES_REQ12", "UserId"), ("RES_REQ12", "Out"), ("RES_REQ12", "All"), ("RES_REQ12", "Held")]),
+                );
+            },
+        );
+        t.case(
+            "見えている名前か、包んだ関数の引数に、同じ名前があれば、当たらない",
+            || {
+                assert_eq!(
+                    marked("fn g(): int;\nfn f(n: int) {\n  val N = g();\n  val n = g();\n}\ndecorator fn w(next: fn, Next: int) {\n  val next = g();\n  next();\n}\n"),
+                    marks(&[("RES_REQ12", "N"), ("RES_REQ12", "Next")]),
+                );
+            },
+        );
+        t.case(
+            "アームの形の `catch` の中と、一文のアームの `disjoint` の中も、見る。`,` で並べた `val` の名前どうしは、比べない",
+            || {
+                assert_eq!(
+                    marked("exception Lost;\nclassify K of any exception { A; }\nfn g(): int throws Lost;\nfn f(items: int[], err: int) {\n  try {\n    g();\n  } catch (Err by K) {\n    A => { val ERR = g(); };\n    else => { val e_r_r = g(); };\n  }\n  disjoint {\n    for (val Items of items) { g(); }\n    g();\n  }\n  val one: int, ONE: int, I_tems: int;\n  val On_e = g();\n}\n"),
+                    marks(&[("RES_REQ12", "Err"), ("RES_REQ12", "ERR"), ("RES_REQ12", "e_r_r"), ("RES_REQ12", "Items"), ("RES_REQ12", "I_tems"), ("RES_REQ12", "On_e")]),
+                );
+            },
+        );
+        t.case("語彙のファイルの宣言の、配線の本体の名前と、受け継ぐフィールドも、見る", || {
+            assert_with(
+                &[],
+                &[(HTTP, "namespace http {\n  fn g(): int;\n  fn f(userId: int) {\n    val user_id = g();\n  }\n  model B { createdAt: int; }\n  model D extends B { created_at: int; }\n}\n")],
+                &[in_file(spans("RES_REQ12", 4, 9, 7), HTTP), in_file(spans("RES_REQ12", 7, 23, 10), HTTP)],
+            );
         });
         t.case(
             "誤りのあるフィールドの名前は、比べない",
@@ -10425,6 +10480,33 @@ impl Requirements for Analyzer {
                 assert_diagnostics(
                     "model User { id: string; hash: string; }\nmodel Q extends User { override hash: never; }\nmodel Again extends Q { hash: int; other: int; }\n",
                     &[],
+                );
+            },
+        );
+        t.case(
+            "受け継ぐフィールドと、畳んだ名前の同じフィールド: RES_REQ12。位置は、フィールドの名前。元が受け継いだフィールドと、元が足したフィールドも、受け継ぐ。フィールド一つに、一つ",
+            || {
+                assert_eq!(
+                    marked("model Base { createdAt: string; id: string; }\nmodel D extends Base {\n  created_at: string;\n  ID: int;\n  other: int;\n}\nmodel Root { rootKey: int; }\nmodel Mid extends Root { }\nmodel Leaf extends Mid {\n  root_key: int;\n}\nmodel E extends D {\n  CREATEDAT: string;\n  Other: int;\n}\n"),
+                    marks(&[("RES_REQ12", "created_at"), ("RES_REQ12", "ID"), ("RES_REQ12", "root_key"), ("RES_REQ12", "CREATEDAT"), ("RES_REQ12", "Other")]),
+                );
+            },
+        );
+        t.case(
+            "同じ本体の `override … : never` でなくした名前とは、重ならない。型を変えた `override` の名前とは、重なる。元の model がなくした名前とも、重ならない",
+            || {
+                assert_eq!(
+                    marked("model Base { createdAt: string; id: string; hash: string; tag: int; }\nmodel D extends Base {\n  override createdAt: never;\n  override tag: never;\n  created_at: string;\n  @x override id: string;\n  Id: int;\n}\nmodel E extends D { CreatedAt: int; HASH: int; TAG: int; }\ndecorator x() for field;\n"),
+                    marks(&[("RES_REQ12", "Id"), ("RES_REQ12", "CreatedAt"), ("RES_REQ12", "HASH")]),
+                );
+            },
+        );
+        t.case(
+            "元の model の `fields` にある名前は、TYPE_REQ13 だけ。同じ本体のフィールドどうしの重なり（ANALYZER_REQ20）とは、別に出る",
+            || {
+                assert_eq!(
+                    marked("model Base { id: string; name: string; }\nmodel D extends Base {\n  id: int;\n  Name: int;\n  NAME: int;\n}\n"),
+                    marks(&[("RES_REQ12", "NAME"), ("TYPE_REQ13", "id"), ("RES_REQ12", "Name"), ("RES_REQ12", "NAME")]),
                 );
             },
         );
