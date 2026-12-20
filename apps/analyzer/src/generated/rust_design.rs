@@ -297,10 +297,10 @@ pub trait Requirements {
     ///   最初に現れた順。ブロックに書いていない名前（`namespace a.b { }` だけがあるときの `a`）は、入らない。同じ名前の
     ///   ブロックは、一つの名前空間になる。
     /// - 頭に誤りのある名前空間（`Requirement.ANALYZER_REQ4`）は、入らない。
-    /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar と model と state と `ambient` の値と exception と classify と read の宣言と、
-    ///   アームを持つ union の宣言（`Requirement.ANALYZER_REQ34`）。並びは、op `trees` と同じ順を、仕様のファイル、語彙のファイルの順（どちらも、
-    ///   渡した順）に続けたもの。union のアームに、その場で書いた model は、その union のすぐ後ろに、アームの順に入る。名前だけの
-    ///   union の IR は、`Requirement.ANALYZER_REQ34`。ほかの種類の宣言の IR は、未決: #734。
+    /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar と model と union と state と
+    ///   `ambient` の値と exception と classify と read の宣言。並びは、op `trees` と同じ順を、仕様のファイル、語彙のファイルの順
+    ///   （どちらも、渡した順）に続けたもの。union のアームに、その場で書いた model は、その union のすぐ後ろに、アームの順に入る。
+    ///   ほかの種類の宣言の IR は、未決: #734。
     /// - 名前空間の `description` は、持たない。`binds`、`projects`、`vocabularyOwners` は、空。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req27(&self, t: &mut hozo_runtime::testing::Suite);
@@ -417,7 +417,7 @@ pub trait Requirements {
     /// 指している設計: hozo.analyzer.validAddedFields、hozo.analyzer.typeDiagnostics、hozo.analyzer.parse
     fn analyzer_req33(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req34 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ34: アームを持つ union（名前だけの union でない union。`Requirement.ANALYZER_REQ25`）の宣言は、IR の `language.ir.Union` 一つになる。
-    /// 名前だけの union の IR は、未決: #736。
+    /// 名前だけの union の IR は、`Requirement.ANALYZER_REQ55`。
     ///
     /// | 項目 | 中身 |
     /// |---|---|
@@ -623,7 +623,7 @@ pub trait Requirements {
     /// | `name` | ケースの名前 |
     /// | `span` | 最初のデコレータか、名前のうち、最初に書いた字句から、終わりの `;` まで |
     /// | `as` | `X as T`、`X as else`、`X as none` を、書いた順に（絞り込みの表）。`any exception as …` は、入らない |
-    /// | `exceptions` | `subject` が `ExceptionSubject` の分類のケースだけが持つ。`any exception as A \| B` に書いた名前ごとに、書いた順に: 例外を指せば、その例外の `name`。名前だけの union（`Requirement.ANALYZER_REQ25`）を指せば、そのメンバーを、書いた順に、同じ決まりで辿った先の例外。ほかは、代わり `$missing:exception` |
+    /// | `exceptions` | `subject` が `ExceptionSubject` の分類のケースだけが持つ。`any exception as A \| B` に書いた名前ごとに、書いた順に: 例外を指せば、その例外の `name`。名前だけの union（`Requirement.ANALYZER_REQ25`）を指せば、その union の IR の `members`（`Requirement.ANALYZER_REQ55`）の `target` を、並びの順に。そのうち、例外の `name` でないもの（効果の `name` と、代わり `$missing:member`）は、代わり `$missing:exception` にする。ほかは、代わり `$missing:exception` |
     /// | `rest` | `subject` が `ExceptionSubject` の分類のケースだけが持つ。`any exception as else` を書いたか |
     /// | `description`、`decorators` | 持たない、空（未決: #734） |
     ///
@@ -666,8 +666,6 @@ pub trait Requirements {
     ///   （`Requirement.ANALYZER_REQ8`）を指す名前は、どの種類の宣言も、指さない。
     /// - 対象と `T` の型の式の中の名前は、「型の式」の位置が受け付ける種類（`Requirement.ANALYZER_REQ25`）の宣言を指さなければ、
     ///   `RES_REQ4` の診断がなくても、代わりに写す。
-    /// - 名前だけの union のメンバーを辿るとき、同じ union は、書いた名前一つにつき、一度だけ辿る。指す宣言が一つに決まらない
-    ///   メンバーと、例外でも、名前だけの union でもない宣言を指すメンバーは、入らない（未決: #736）。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req43(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req44 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ44: classify の対象（`of` の後ろの型の式）のうち、次の表に当たるものを、診断にする: 重さは error、コードは `CLS_REQ3`、位置は、
@@ -830,6 +828,32 @@ pub trait Requirements {
     ///   `Requirement.ANALYZER_REQ47` と `Requirement.ANALYZER_REQ48` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validResults、hozo.analyzer.resultDiagnostics、hozo.analyzer.parse
     fn analyzer_req54(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req55 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ55: 名前だけの union（`Requirement.ANALYZER_REQ25`）の宣言は、IR の `language.ir.Union` 一つになる。
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `name`、`exported`、`span` | アームを持つ union（`Requirement.ANALYZER_REQ34`）と同じ |
+    /// | `variant` | `set` |
+    /// | `arms` | 空 |
+    /// | `members` | 書いたメンバーごとに、書いた順に、下の表のものを並べる |
+    /// | `description`、`project` | 持たない |
+    /// | `decorators` | 空 |
+    ///
+    /// | メンバーが指す宣言 | 並べるもの（`language.ir.UnionMember`） |
+    /// |---|---|
+    /// | 例外、効果 | 一つ。`target` は、その宣言の `name` |
+    /// | 名前だけの union | その union に書いたメンバーを、書いた順に、この表で並べたもの |
+    /// | ほか | 一つ。`target` は、代わり `$missing:member`（`language.IRSpec.Missing`） |
+    ///
+    /// - 並べたメンバーの `span` は、どれも、この union に書いたメンバーの、名前から、終わりの `;` まで。`description` は、持たない。
+    /// - 一つの union の `members` を並べる間、同じ union は、一度だけ辿る。その union 自身と、すでに辿った union を指す
+    ///   メンバーは、何も並べない。
+    /// - 「ほか」は、指す宣言が一つに決まらない名前、名前空間を指す名前、宣言の先を辿る名前、例外でも、効果でも、名前だけの
+    ///   union でもない宣言を指す名前、頭に誤りのある宣言を指す名前。
+    /// - 同じ名前の宣言が、いくつもあれば、メンバーが指すのは、種類を問わず、先頭に書いたもの。
+    /// - 同じ `target` が、二度並んでも、どちらも入る。
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req55(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1074,6 +1098,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ54", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req54(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ55", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req55(&mut t);
         t.finish();
     });
     s.finish();

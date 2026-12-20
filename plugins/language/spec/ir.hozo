@@ -364,7 +364,7 @@ namespace language.ir {
   export model UnionArm { name: string; type: Type; description: Doc?; span: Span; }
   /** set のユニオンのメンバー（plugins/language/spec/ir-spec.hozo「model / scalar / union」の members） */
   export model UnionMember {
-    /** 例外か効果の FQN */
+    /** 例外か効果の FQN。どちらとも決まらないメンバーは、代わり `$missing:member`（plugins/language/spec/ir-spec.hozo「代わり」） */
     target: string;
     description: Doc?;
     span: Span;

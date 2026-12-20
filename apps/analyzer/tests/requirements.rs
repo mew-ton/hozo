@@ -25,7 +25,7 @@ use hozo_ir::generated::{
     FloatLiteral, IntLiteral, Literal, LiteralType, Model, ModelExtends, ModelIndex, Namespace,
     NarrowBy, NeverType, OpParam, OpSubject, OptionalType, Pos, Program, Read, RefType, Scalar,
     Span, State, StateShape, StatesSubject, StringLiteral, Type, TypeSubject, Union, UnionArm,
-    UnionVariant,
+    UnionMember, UnionVariant,
 };
 use hozo_runtime::testing::Suite;
 
@@ -76,6 +76,7 @@ const MISSING_TYPE: &str = "$missing:type";
 const MISSING_MODEL: &str = "$missing:model";
 const MISSING_STATE: &str = "$missing:state";
 const MISSING_EXCEPTION: &str = "$missing:exception";
+const MISSING_MEMBER: &str = "$missing:member";
 
 /// model の継承の誤りの診断のコード（`Requirement.ANALYZER_REQ31`）。
 const INHERIT: &str = "TYPE_REQ10";
@@ -120,6 +121,28 @@ fn unions<'a>(program: &'a Program, namespace: &str) -> Vec<&'a Union> {
             Decl::Union(union) => Some(union),
             _ => None,
         })
+        .collect()
+}
+
+/// IR の、`name` の union（同じ名前は、先頭）。
+fn union_named<'a>(program: &'a Program, name: &str) -> &'a Union {
+    program
+        .namespaces
+        .iter()
+        .flat_map(|space| &space.decls)
+        .find_map(|decl| match decl {
+            Decl::Union(union) if union.name == name => Some(union),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("no union {name}"))
+}
+
+/// IR の、`name` の union の、`members` の `target`。
+fn member_targets<'a>(program: &'a Program, name: &str) -> Vec<&'a str> {
+    union_named(program, name)
+        .members
+        .iter()
+        .map(|member| member.target.as_str())
         .collect()
 }
 
@@ -8230,10 +8253,10 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`decls` は、scalar と model と state と exception と、アームを持つ union の宣言だけ。並びは、書いた順。その場で書いた model は、union のすぐ後ろ",
+            "`decls` は、scalar と model と state と exception と union の宣言（`fn` は、入らない）。並びは、書いた順。その場で書いた model は、union のすぐ後ろ",
             || {
                 let got = ir("model A { }\nscalar S extends string;\nexception E;\nunion Names { E; }\nstate all: A[];\nunion U { X: { x: int; }; Y: { y: int; }; }\nfn f(): void;\nmodel B { }\n");
-                assert_eq!(decl_names(&got, ""), ["A", "S", "E", "all", "U", "U.X", "U.Y", "B"]);
+                assert_eq!(decl_names(&got, ""), ["A", "S", "E", "Names", "all", "U", "U.X", "U.Y", "B"]);
             },
         );
         t.case(
@@ -9272,18 +9295,15 @@ impl Requirements for Analyzer {
                 assert!(unions(&got, "")[0].exported);
             },
         );
-        t.case(
-            "名前だけの union と、メンバーのない union は、`decls` に入らない。語彙のファイルの union は、入る",
-            || {
-                let got = analyzed(
-                    &[(PATH, "exception E;\nunion Errs { E; }\nunion Empty { }\nunion U { A: string; }\n")],
-                    &[(HTTP, "namespace http { union V { A: string; } }\n")],
-                );
-                assert_eq!(got.diagnostics, []);
-                assert_eq!(decl_names(&got.program, ""), ["E", "U"]);
-                assert_eq!(decl_names(&got.program, "http"), ["http.V"]);
-            },
-        );
+        t.case("語彙のファイルの union は、入る", || {
+            let got = analyzed(
+                &[(PATH, "union U { A: string; }\n")],
+                &[(HTTP, "namespace http { union V { A: string; } }\n")],
+            );
+            assert_eq!(got.diagnostics, []);
+            assert_eq!(decl_names(&got.program, ""), ["U"]);
+            assert_eq!(decl_names(&got.program, "http"), ["http.V"]);
+        });
         t.case(
             "名前だけのメンバーが混ざった union: `arms` は、型を持つメンバーだけ。`members` は、空",
             || {
@@ -10574,9 +10594,15 @@ impl Requirements for Analyzer {
                 ],
             ),
             (
-                "`exceptions`: 同じ union は、書いた名前一つにつき、一度だけ辿る。例外でも、名前だけの union でもないメンバーは、入らない",
-                "union U1 { U2; Failed; Nope; M; }\n  union U2 { U1; Lost; }\n  classify C of any exception { A: any exception as U1 | U1; }",
-                vec![(vec!["a.Lost", "a.Failed", "a.Lost", "a.Failed"], false)],
+                "`exceptions`: union の `members` の順。同じ union は、書いた名前一つにつき、一度だけ辿る。例外でないメンバー（効果と、指す先の決まらないもの）は、代わり",
+                "effect fn put(x: M): effects carts.post;\n  union U1 { U2; Failed; Nope; put; }\n  union U2 { U1; Lost; }\n  classify C of any exception { A: any exception as U1 | U1; }",
+                vec![(
+                    vec![
+                        "a.Lost", "a.Failed", MISSING_EXCEPTION, MISSING_EXCEPTION,
+                        "a.Lost", "a.Failed", MISSING_EXCEPTION, MISSING_EXCEPTION,
+                    ],
+                    false,
+                )],
             ),
             (
                 "`exceptions`: 一つのケースの、いくつもの `any exception as …` は、書いた順に続ける",
@@ -10585,7 +10611,7 @@ impl Requirements for Analyzer {
             ),
         ];
         t.case("`exceptions`: メンバーのない、名前だけの union は、何も足さない。同じ名前の宣言が、いくつもあれば、先頭に書いたものを指す", || {
-            let got = ir("union Empty { }\nexception E;\nmodel E { }\nmodel F { }\nexception F;\nunion U { E; }\nmodel U { }\nclassify C of any exception { A: any exception as Empty | E | F | U; }\n");
+            let got = ir("union Empty { }\nexception E;\nmodel E { }\nmodel F { }\nexception F;\nunion U { E; }\nmodel U { }\nunion U { Empty; }\nclassify C of any exception { A: any exception as Empty | E | F | U; }\n");
             assert_eq!(
                 classify_named(&got, "C").cases[0].exceptions.as_deref(),
                 Some(&["E".to_string(), MISSING_EXCEPTION.to_string(), "E".to_string()][..])
@@ -11820,6 +11846,139 @@ impl Requirements for Analyzer {
                         (RESULT, HTTP, 1),
                     ]
                 );
+            },
+        );
+    }
+
+    fn analyzer_req55(&self, t: &mut Suite) {
+        t.case(
+            "`name`、`exported`、`span`（説明のコメントは、入らない）、`variant`、`members`。`arms` と `decorators` は、空で、`description`、`project` は、持たない",
+            || {
+                let union = "export union Errors { a.NotFound; /** 説明 */ a.Gone; }";
+                let content = format!(
+                    "namespace a {{\n  exception NotFound;\n  exception Gone;\n  /** 説明 */\n  {union}\n}}\n"
+                );
+                let got = ir(&content);
+                assert_eq!(
+                    unions(&got, "a"),
+                    [&Union {
+                        name: "a.Errors".to_string(),
+                        description: None,
+                        decorators: vec![],
+                        span: span_of(PATH, &content, union),
+                        project: None,
+                        exported: true,
+                        variant: UnionVariant::Set,
+                        arms: vec![],
+                        members: vec![
+                            UnionMember {
+                                target: "a.NotFound".to_string(),
+                                description: None,
+                                span: span_of(PATH, &content, "a.NotFound;"),
+                            },
+                            UnionMember {
+                                target: "a.Gone".to_string(),
+                                description: None,
+                                span: span_of(PATH, &content, "a.Gone;"),
+                            },
+                        ],
+                    }]
+                );
+            },
+        );
+        t.case("デコレータを付けた宣言の `span` は、最初のデコレータから。`export` を書かなければ、`exported` は、偽", || {
+            let union = "@tag()\nunion Errors { }";
+            let content = format!("decorator fn tag();\n{union}\n");
+            let got = ir(&content);
+            let found = unions(&got, "");
+            assert_eq!(found[0].span, span_of(PATH, &content, union));
+            assert!(!found[0].exported);
+            assert_eq!(found[0].variant, UnionVariant::Set);
+            assert!(found[0].members.is_empty());
+        });
+        t.case("効果を指すメンバーの `target` は、その効果の `name`", || {
+            let got = ir("namespace a {\n  state rows: list<string>;\n  effect fn add(x: string): effects rows.post;\n  implicit effect fn log();\n  union Writes { add; log; }\n}\n");
+            assert_eq!(member_targets(&got, "a.Writes"), ["a.add", "a.log"]);
+        });
+        t.case(
+            "名前だけの union を指すメンバーは、その union のメンバーを、その位置に並べる。`span` は、この union に書いたメンバー",
+            || {
+                let content = "namespace b { exception Far; union Remote { Far; } }\nnamespace a {\n  exception E;\n  exception F;\n  exception G;\n  union Inner { F; b.Remote; }\n  union Outer { E; Inner; G; }\n}\n";
+                let got = ir(content);
+                assert_eq!(member_targets(&got, "a.Outer"), ["a.E", "a.F", "b.Far", "a.G"]);
+                let outer = union_named(&got, "a.Outer");
+                assert_eq!(outer.members[1].span, span_of(PATH, content, "Inner;"));
+                assert_eq!(outer.members[2].span, span_of(PATH, content, "Inner;"));
+            },
+        );
+        t.case(
+            "同じ union は、一度だけ辿る: その union 自身と、すでに辿った union を指すメンバーは、何も並べない",
+            || {
+                let got = ir("exception E;\nexception F;\nunion Self { Self; E; }\nunion A { B; E; }\nunion B { A; F; }\nunion Twice { Leaf; Leaf; E; }\nunion Leaf { F; }\nunion Deep { Mid; Leaf; }\nunion Mid { Leaf; E; }\n");
+                assert_eq!(member_targets(&got, "Self"), ["E"]);
+                assert_eq!(member_targets(&got, "A"), ["F", "E"]);
+                assert_eq!(member_targets(&got, "B"), ["E", "F"]);
+                assert_eq!(member_targets(&got, "Twice"), ["F", "E"]);
+                assert_eq!(member_targets(&got, "Deep"), ["F", "E"]);
+            },
+        );
+        t.case(
+            "例外でも、効果でも、名前だけの union でもない宣言を指す名前と、指す宣言の決まらない名前、名前空間を指す名前、宣言の先を辿る名前、頭に誤りのある宣言を指す名前は、代わり",
+            || {
+                let got = ir("model M { }\nunion Armed { A: M; B: M; }\nstate s: list<M>;\nexception Broken(;\nexception E;\nnamespace n { exception Z; }\nunion U { Nope; M; Armed; s; Broken; E; n.Nope; n; E.x; }\n");
+                assert_eq!(
+                    member_targets(&got, "U"),
+                    [
+                        MISSING_MEMBER,
+                        MISSING_MEMBER,
+                        MISSING_MEMBER,
+                        MISSING_MEMBER,
+                        MISSING_MEMBER,
+                        "E",
+                        MISSING_MEMBER,
+                        MISSING_MEMBER,
+                        MISSING_MEMBER,
+                    ]
+                );
+            },
+        );
+        t.case(
+            "名前だけの union を辿った先の、指す先の決まらないメンバーも、代わり",
+            || {
+                let got = ir("exception E;\nunion Inner { Nope; E; }\nunion Outer { Inner; }\n");
+                assert_eq!(member_targets(&got, "Outer"), [MISSING_MEMBER, "E"]);
+            },
+        );
+        t.case(
+            "同じ名前の宣言が、いくつもあれば、メンバーが指すのは、種類を問わず、先頭に書いたもの",
+            || {
+                let got = ir("exception E;\nexception F;\nmodel G { }\nexception G;\nunion U { E; }\nunion U { F; }\nunion W { U; G; }\n");
+                assert_eq!(member_targets(&got, "W"), ["E", MISSING_MEMBER]);
+                let both: Vec<Vec<&str>> = unions(&got, "")
+                    .iter()
+                    .filter(|union| union.name == "U")
+                    .map(|union| union.members.iter().map(|member| member.target.as_str()).collect())
+                    .collect();
+                assert_eq!(both, [["E"], ["F"]]);
+            },
+        );
+        t.case(
+            "同じ `target` が、二度並んでも、どちらも入る",
+            || {
+                let got = ir("exception E;\nunion Inner { E; }\nunion U { E; Inner; E; }\n");
+                assert_eq!(member_targets(&got, "U"), ["E", "E", "E"]);
+            },
+        );
+        t.case(
+            "語彙のファイルの宣言も入る。頭に誤りのある宣言は、入らない",
+            || {
+                let got = analyzed(
+                    &[(PATH, "exception E;\nunion X E; }\nunion Y { E; }\n")],
+                    &[(HTTP, "union Z { E; }\n")],
+                )
+                .program;
+                assert_eq!(decl_names(&got, ""), ["E", "Y", "Z"]);
+                assert_eq!(member_targets(&got, "Z"), ["E"]);
             },
         );
     }

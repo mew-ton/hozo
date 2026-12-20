@@ -14,7 +14,7 @@ struct Sets<'a> {
     names: &'a Names,
     /// scalar の `name` から、その `base` へ。
     bases: HashMap<String, Option<Type>>,
-    /// アームを持つ union の `name` から、アームの型へ。
+    /// union の `name` から、アームの型へ。名前だけの union は、空。
     arms: HashMap<String, Vec<Type>>,
 }
 
