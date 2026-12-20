@@ -212,7 +212,7 @@ fn lines_of(content: &str, code: &str) -> Vec<i64> {
 }
 
 /// 型の組に使う宣言。
-const SETS: &str = "model M { id: string; } model N { id: string; } model Sub extends M { } scalar Email extends string; scalar Work extends Email; ambient scalar Element; ambient scalar Button extends Element; union Page { Ready: M; Missing: N; } union Word { Any: string; Fixed: \"x\"; } union Outer { In: Page; Other: N; } union Sev { E: \"error\"; W: \"warning\"; }";
+const SETS: &str = "model M { id: string; } model N { id: string; } model Sub extends M { } scalar Email extends string; scalar Work extends Email; ambient scalar Element; ambient scalar Button extends Element; union Page { Ready: M; Missing: N; } union Word { Any: string; Fixed: \"x\"; } union Outer { In: Page; Other: N; } union Sev { E: \"error\"; W: \"warning\"; } union Mixed { Count: int; Items: string[]; } union Holed { A: Nope; B: N; } scalar Lost extends Nope; scalar Ring extends Loop; scalar Loop extends Ring;";
 
 /// 組 `(S, T)` ごとに、`classify … of S { A: S as T; }` を書き、コード `code` の診断になった組の番号を返す。
 fn judged(pairs: &[(&str, &str)], code: &str) -> Vec<usize> {
@@ -11181,7 +11181,7 @@ impl Requirements for Analyzer {
             );
             assert_eq!(got.iter().filter(|d| d.code == REST).count(), 1, "{got:?}");
         });
-        t.case("診断の並び: `CLS_REQ5` と `CLS_REQ6` の後ろ。一つの classify の中は、`CLS_REQ8` と合わせて、書いた順", || {
+        t.case("診断の並び: `CLS_REQ5`、`CLS_REQ6`、`CLS_REQ11` の後ろ。一つの classify の中は、`CLS_REQ8` と合わせて、書いた順", || {
             let got = parse_with(
                 &[(PATH, "model M { }\nmodel N { }\nclassify A of M { R: M as else; G: M as none; R2: M as else; }\nclassify B of M? { R: M? as else; X: N as N; }\n")],
                 &[],
@@ -11274,7 +11274,7 @@ impl Requirements for Analyzer {
             ("等しい型", vec![("M", "M"), ("string?", "string?"), ("M[]", "M[]")], true),
             (
                 "代わりを含む型は、どちらの側でも、部分集合",
-                vec![("Nope", "M"), ("M", "Nope"), ("M?", "Nope[]")],
+                vec![("Nope", "M"), ("M", "Nope"), ("M?", "Nope[]"), ("Holed", "M"), ("M", "Lost")],
                 true,
             ),
             (
@@ -11304,7 +11304,7 @@ impl Requirements for Analyzer {
                 false,
             ),
             (
-                "`unknown` の部分集合: 核の型、リテラルの型、model、アームを持つ union、それらの配列、元を辿って着く scalar",
+                "`unknown` の部分集合: 核の型、リテラルの型、model、アームを持つ union、元を辿って着く scalar、それらの配列",
                 vec![
                     ("unknown", "string"),
                     ("unknown", "\"a\""),
@@ -11313,16 +11313,18 @@ impl Requirements for Analyzer {
                     ("unknown", "M[]"),
                     ("unknown[]", "M[]"),
                     ("unknown", "Email"),
+                    ("unknown", "Email[]"),
+                    ("unknown", "M[][]"),
                 ],
                 true,
             ),
             (
                 "`unknown` の部分集合でない: 省略できる型、元のない ambient の scalar",
-                vec![("unknown", "M?"), ("unknown", "Element"), ("unknown", "Button"), ("unknown", "M?[]")],
+                vec![("unknown", "M?"), ("unknown", "Element"), ("unknown", "Button"), ("unknown", "M?[]"), ("unknown", "Element[]")],
                 false,
             ),
             (
-                "省略できる型の部分集合: 省略できない型で、中の型の部分集合",
+                "省略できる型の部分集合: 中の型の部分集合",
                 vec![("M?", "M"), ("string?", "Email"), ("Page?", "M")],
                 true,
             ),
@@ -11333,18 +11335,23 @@ impl Requirements for Analyzer {
             ),
             ("配列は、中の型が部分集合", vec![("string[]", "Email[]")], true),
             (
+                "`base` が輪になった scalar は、回り続けず、部分集合でない",
+                vec![("string", "Ring"), ("M", "Loop")],
+                false,
+            ),
+            (
                 "配列の中では、union の行を使わない。配列と、配列でない型は、部分集合にならない",
                 vec![("Page[]", "M[]"), ("M[]", "M"), ("M", "M[]"), ("M[]", "N[]")],
                 false,
             ),
             (
-                "アームを持つ union の部分集合: どれかのアームの型の部分集合",
-                vec![("Page", "M"), ("Word", "Email"), ("Word", "\"x\""), ("Sev", "\"error\""), ("Outer", "Page")],
+                "アームを持つ union の部分集合: どれかのアームの型と等しい型。配列のアームも",
+                vec![("Page", "M"), ("Word", "\"x\""), ("Sev", "\"error\""), ("Outer", "Page"), ("Mixed", "string[]")],
                 true,
             ),
             (
-                "アームの型との間では、union の行を使わない。アームにない型も、部分集合でない",
-                vec![("Outer", "M"), ("Sev", "\"info\""), ("Page", "Sub"), ("Page", "string")],
+                "アームの型の部分集合でも、アームの型と等しくなければ、union の部分集合でない",
+                vec![("Outer", "M"), ("Sev", "\"info\""), ("Page", "Sub"), ("Word", "Email"), ("Word", "\"y\""), ("Mixed", "Email[]")],
                 false,
             ),
             (
@@ -11395,6 +11402,11 @@ impl Requirements for Analyzer {
                 "対象でない `X` でも、値の分類の `S` は、対象の型",
                 "classify A of M { X: N as N; }",
                 vec![19],
+            ),
+            (
+                "`S` が代わり: 状態の分類の、state を指さない `X`。値を返さない `fn` が対象の、op の分類",
+                "classify A of p, token { X: M as N; }\n  classify B of quiet { X: quiet as N; }",
+                vec![],
             ),
             (
                 "見ない classify: 対象が `never` か `any exception`。`as else` と `as none` は、型を持たない",
@@ -11462,17 +11474,16 @@ impl Requirements for Analyzer {
 
     fn analyzer_req51(&self, t: &mut Suite) {
         t.case(
-            "開いた型と、その値のアームを持たない union は、リテラルの型で分けられない",
+            "開いた型は、リテラルの型で分けられない",
             || {
                 let pairs = [
                     ("string", "\"abc\""),
                     ("int", "0"),
                     ("float", "0.5"),
                     ("string?", "\"abc\""),
-                    ("Word", "\"y\""),
                     ("unknown", "true"),
                 ];
-                assert_eq!(judged(&pairs, UNDIVIDED), [0, 1, 2, 3, 4, 5]);
+                assert_eq!(judged(&pairs, UNDIVIDED), [0, 1, 2, 3, 4]);
             },
         );
         t.case(
@@ -11491,9 +11502,14 @@ impl Requirements for Analyzer {
         t.case(
             "`CLS_REQ6` の診断になるリテラルの型は、診断にしない",
             || {
-                let pairs = [("boolean", "1"), ("Sev", "\"info\""), ("M", "\"a\"")];
+                let pairs = [
+                    ("boolean", "1"),
+                    ("Sev", "\"info\""),
+                    ("M", "\"a\""),
+                    ("Word", "\"y\""),
+                ];
                 assert_eq!(judged(&pairs, UNDIVIDED), Vec::<usize>::new());
-                assert_eq!(judged(&pairs, NARROWED), [0, 1, 2]);
+                assert_eq!(judged(&pairs, NARROWED), [0, 1, 2, 3]);
             },
         );
         t.case(
