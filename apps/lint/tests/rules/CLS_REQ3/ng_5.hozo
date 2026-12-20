@@ -1,4 +1,4 @@
-// CLS_REQ3（main/spec/check.hozo「classify / match」）: 対象が状態の分類（対象にできるのは基底の状態だけ。main/spec/check.hozo「状態の形」）
+// CLS_REQ3（ANALYZER_REQ44）: 対象が状態の分類（対象にできるのは基底の状態だけ）
 namespace a {
   state carts: list<string>;
   state orders: list<string>;

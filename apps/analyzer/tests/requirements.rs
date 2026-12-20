@@ -7846,13 +7846,13 @@ impl Requirements for Analyzer {
             );
         });
         t.case(
-            "見ない位置: classify の、二つ以上の対象と、ケースの `X as T` の `X`",
+            "見ない位置: classify の、二つ以上の対象と、ケースの `as` の前の `X`",
             || {
                 let got = parse_with(
                     &[(
                         PATH,
                         &kinds(
-                            "  classify T1 of sl, E { A; }\n  classify T2 of M { A: E as M; }\n}\n",
+                            "  classify T1 of sl, E { A; }\n  classify T2 of M { A: E as M; }\n  classify T3 of M { A: E as else; }\n  classify T4 of M { A: E as none; }\n}\n",
                         ),
                     )],
                     &[],
@@ -10783,6 +10783,11 @@ impl Requirements for Analyzer {
                 "classify C of carts, Nope, Nope[] { A; }",
                 vec![(19, 30, 4)],
             ),
+            (
+                "名前空間を指す名前と、宣言の先を辿る名前は、どの宣言も指さない名前として、表に当てる",
+                "classify C of carts, b, M.id { A; }",
+                vec![(19, 24, 1), (19, 27, 4)],
+            ),
         ];
         for (name, written, want) in cases {
             t.case(name, || {
@@ -10793,6 +10798,17 @@ impl Requirements for Analyzer {
             assert_eq!(
                 found("state ok: single<string>;\nstate broken single<string>;\nclassify C of ok, broken { A; }\n", SUBJECT),
                 []
+            );
+        });
+        t.case("`RES_REQ2` の診断のある名前だけの型の式は、診断にしない", || {
+            let spec = "namespace a {\n  fn x(): void;\n  namespace x { state Y: single<string>; }\n}\nnamespace b {\n  state t: single<string>;\n  classify C of t, a.x.Y { A; }\n}\n";
+            assert_eq!(found(spec, AMBIGUOUS), [(7, 20, 5)]);
+            assert_eq!(found(spec, SUBJECT), []);
+        });
+        t.case("ファイルの直下の state は、名前空間の classify と、違う所に書いた state", || {
+            assert_eq!(
+                found("state top: single<string>;\nnamespace a {\n  classify C of top { A; }\n}\nclassify D of top { A; }\n", SUBJECT),
+                [(3, 17, 3)]
             );
         });
         t.case("同じ名前の宣言が、いくつもあれば、名前の指す宣言は、先頭に書いたもの", || {
@@ -10861,11 +10877,23 @@ impl Requirements for Analyzer {
         });
         t.case("fn を、名前だけで、一つ書いた対象だけを見る", || {
             let got = parse_with(
-                &[(PATH, "state s: single<string>;\nfn run();\nread fn peek(): string reads s;\nclassify A of run, s { X; }\nclassify B of run? { X; }\nclassify D of peek { X; }\n")],
+                &[(PATH, "state s: single<string>;\nfn run();\nread fn peek(): void reads s;\nclassify A of run, s { X; }\nclassify B of run? { X; }\nclassify D of peek { X; }\n")],
                 &[],
             );
+            assert!(got.iter().all(|d| d.code != "SYN_REQ3"), "{got:?}");
             assert!(got.iter().all(|d| d.code != VALUELESS), "{got:?}");
         });
+        t.case(
+            "頭に誤りのある fn を指す対象は、診断にしない",
+            || {
+                let got = parse_with(
+                    &[(PATH, "fn broken(: ;\nclassify A of broken { X; }\n")],
+                    &[],
+                );
+                assert!(got.iter().any(|d| d.code == "SYN_REQ3"), "{got:?}");
+                assert!(got.iter().all(|d| d.code != VALUELESS), "{got:?}");
+            },
+        );
         t.case("同じ名前の宣言が、いくつもあれば、名前の指す宣言は、先頭に書いたもの", || {
             let got = parse_with(
                 &[(PATH, "fn f(): string;\nfn f();\nfn g();\nfn g(): string;\nclassify A of f { X; }\nclassify B of g { X; }\n")],
@@ -10951,6 +10979,16 @@ impl Requirements for Analyzer {
                 "対象の型が、代わりを含む値の分類の `X` は、診断にしない",
                 "classify C of Nope? { A: M as M; }\n  classify D of Failed { A: M as M; }",
                 vec![],
+            ),
+            (
+                "対象の state に、代わりのある状態の分類の `X` は、診断にしない",
+                "classify C of carts, M { A: M as M, find as M; }",
+                vec![],
+            ),
+            (
+                "名前空間を指す名前と、宣言の先を辿る名前の `X` は、対象でない",
+                "classify C of carts { A: M.id as M, b as M; }\n  classify D of M? { A: M.id as M; }",
+                vec![(19, 28, 4), (19, 39, 1), (20, 25, 4)],
             ),
             (
                 "対象が `never` か `any exception` の classify の `X` は、見ない",

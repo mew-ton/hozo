@@ -1,4 +1,4 @@
-// CLS_REQ4（main/spec/check.hozo「classify / match」「対象」）: 分類の対象の op が値を返さない（returns が null か never）。位置は対象の名前
+// CLS_REQ4（ANALYZER_REQ45）: 分類の対象の op が値を返さない（returns が null か never）。位置は対象の名前
 namespace a {
   exception E;
   fn run();

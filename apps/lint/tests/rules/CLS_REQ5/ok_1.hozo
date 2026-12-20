@@ -1,4 +1,4 @@
-// CLS_REQ5（main/spec/check.hozo「ケースの型」）: as の前は、宣言の of の後ろと同じに書いた対象。状態の分類は、対象の状態ごとの as を並べられる。
+// CLS_REQ5（ANALYZER_REQ46）: as の前は、宣言の of の後ろと同じに書いた対象。状態の分類は、対象の状態ごとの as を並べられる。
 // as を書かないケースと混ぜてよい
 namespace a {
   model M { id: string; }
