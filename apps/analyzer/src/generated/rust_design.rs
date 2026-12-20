@@ -297,7 +297,7 @@ pub trait Requirements {
     ///   最初に現れた順。ブロックに書いていない名前（`namespace a.b { }` だけがあるときの `a`）は、入らない。同じ名前の
     ///   ブロックは、一つの名前空間になる。
     /// - 頭に誤りのある名前空間（`Requirement.ANALYZER_REQ4`）は、入らない。
-    /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar と model と state と `ambient` の値と exception と classify の宣言と、
+    /// - 名前空間の `decls` は、その名前空間の宣言の木（`Requirement.ANALYZER_REQ8`）のうち、scalar と model と state と `ambient` の値と exception と classify と read の宣言と、
     ///   アームを持つ union の宣言（`Requirement.ANALYZER_REQ34`）。並びは、op `trees` と同じ順を、仕様のファイル、語彙のファイルの順（どちらも、
     ///   渡した順）に続けたもの。union のアームに、その場で書いた model は、その union のすぐ後ろに、アームの順に入る。名前だけの
     ///   union の IR は、`Requirement.ANALYZER_REQ34`。ほかの種類の宣言の IR は、未決: #734。
@@ -802,6 +802,34 @@ pub trait Requirements {
     /// | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req52(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req53 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ53: read の宣言（`read fn`、`implicit read fn`）は、IR の `language.ir.Read` 一つになる。
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `name` | scalar の宣言（`Requirement.ANALYZER_REQ28`）と同じ |
+    /// | `span` | 宣言を書いたファイルと、宣言の範囲: 最初のデコレータか、`implicit`、`read` のうち、最初に書いた字句から、終わりの `;` まで。説明のコメントは、入らない |
+    /// | `implicit` | `implicit` を書いたか |
+    /// | `params` | 引数を、書いた順に（`Requirement.ANALYZER_REQ41` の引数の表） |
+    /// | `returns` | 戻り値の型の式（`Requirement.ANALYZER_REQ28` の表）。戻り値を書かないか、`void` か `never` を書いたもの（`Requirement.ANALYZER_REQ54`）は、代わり `$missing:type`（`language.IRSpec.Missing`）の `RefType` |
+    /// | `state` | `reads` の先が、state を指せば、その state の `name`。同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。ほかは、代わり `$missing:state`。`implicit` を書いた read は、持たない |
+    /// | `carried` | `calls` が、空（デコレータの適用の IR は、未決: #734） |
+    /// | `project` | 持たない |
+    /// | `description`、`decorators` | 持たない、空（説明のコメントと、デコレータの適用の IR は、未決: #734） |
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req53(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req54 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ54: read と効果（`effect fn`、`implicit effect fn`）の宣言の、戻り値が、次のどれかなら、診断にする: 重さは error、コードは
+    /// `TYPE_REQ17`。
+    ///
+    /// | 宣言 | 誤りになる戻り値 | 位置 |
+    /// |---|---|---|
+    /// | read | 書かない | 宣言の名前 |
+    /// | read | `void`、`never` | その語 |
+    /// | 効果 | `never`、型の式 | その語か、型の式の、最初の字句 |
+    ///
+    /// - 見るのは、仕様のファイルと、語彙のファイルの宣言。診断の並びは、`Requirement.ANALYZER_REQ29` の診断と同じ決まりで、
+    ///   `Requirement.ANALYZER_REQ51` の診断の後ろ。
+    /// 指している設計: hozo.analyzer.validResults、hozo.analyzer.resultDiagnostics、hozo.analyzer.parse
+    fn analyzer_req54(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1036,6 +1064,16 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ52", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req52(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ53", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req53(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ54", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req54(&mut t);
         t.finish();
     });
     s.finish();
