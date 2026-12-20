@@ -16498,6 +16498,7 @@ impl Requirements for Analyzer {
                     reads("  @readsDeco(s6) @named @carry fn wrapped(): void reads s2 {\n    val a = s3;\n  }", "a.wrapped"),
                     ["a.s3", "a.s5", "a.s4", "a.s2", "a.s6", "a.s1"]
                 );
+                assert_eq!(reads("  decorator deep = named();\n  @deep fn far(): void {\n    val a = s3;\n  }", "a.far"), ["a.s3", "a.s5", "a.s4"]);
                 assert_eq!(reads("  decorator loop = loop();\n  @loop @nope fn odd(): void {\n    val a = s3;\n  }", "a.odd"), ["a.s3"]);
             },
         );
@@ -16513,6 +16514,45 @@ impl Requirements for Analyzer {
                 assert_eq!(reads(decls, "a.c2"), [] as [&str; 0]);
                 assert_eq!(reads(decls, "a.outside"), ["a.s2", "a.s6"]);
                 assert_eq!(reads(decls, "a.tail"), ["a.s1", "a.s2"]);
+            },
+        );
+        t.case(
+            "本体を持たない op も、本体を持つデコレータの本体の文を読む。`calls` の相手の後ろ、節の前。本体を持つ op は、`calls` の相手を読まない",
+            || {
+                let decls = "  decorator fn wrap(next: fn) { val x = s4; next(); }\n  @wrap fn bare(): void;\n  @wrap fn listed(): void calls leafReads reads s3;";
+                assert_eq!(reads(decls, "a.bare"), ["a.s4"]);
+                assert_eq!(reads("  fn both(): void calls leafReads { val a = s3; }", "a.both"), ["a.s3"]);
+                assert_eq!(reads(decls, "a.listed"), ["a.s2", "a.s1", "a.s4", "a.s3"]);
+            },
+        );
+        t.case(
+            "運ばれた呼び出しも、呼び出しの辺。循環の op は、運ばれた呼び出しのうち、相手が循環の op のものを、読まない。循環でない op は、読む",
+            || {
+                let decls = "  decorator fn toSelf(): implicit calls me;\n  @toSelf fn me(): void reads s1;\n  decorator fn toB(): implicit calls b2, leafReads;\n  @toB fn a2(): void reads s3;\n  fn b2(): void reads s4 { a2(); val x = s5; }\n  decorator fn again(next: fn) { next(); bodiless(); }\n  @again fn bodiless(): void calls leafReads;";
+                assert_eq!(reads(decls, "a.me"), ["a.s1"]);
+                assert_eq!(reads(decls, "a.a2"), ["a.s3", "a.s2", "a.s1"]);
+                assert_eq!(reads(decls, "a.b2"), ["a.s4"]);
+                assert_eq!(reads(decls, "a.bodiless"), [] as [&str; 0]);
+                assert_eq!(reads(&format!("{decls}\n  @toB fn outer(): void;"), "a.outer"), ["a.s4", "a.s2", "a.s1"]);
+            },
+        );
+        t.case(
+            "同じ名前の op の、後ろの宣言は、循環の op でない",
+            || {
+                let content = format!("namespace a {{\n{A}\n  fn twin(): void {{ twin(); val a = s1; }}\n  fn twin(): void {{ twin(); val b = s2; }}\n}}\n");
+                assert_eq!(reads_of(&ir(&content), "a", "a.twin"), [vec![], vec!["a.s2"]]);
+            },
+        );
+        t.case(
+            "指す先のない classify の、対象を書かない `match` は、アームの本体だけを読む",
+            || {
+                assert_eq!(
+                    reads(
+                        "  fn lost(): void {\n    match (by Nope) { A => needs(s2); };\n  }",
+                        "a.lost"
+                    ),
+                    ["a.s2"]
+                );
             },
         );
         t.case(
