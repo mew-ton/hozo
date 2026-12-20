@@ -156,6 +156,10 @@ impl generated::Leaves for Analyzer {
         Ok(names::valid_accepted(names))
     }
 
+    fn valid_reached(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(names::valid_reached(names))
+    }
+
     fn resolved(&self, names: &Names) -> Result<Vec<Reference>, Error> {
         Ok(names::resolved(names))
     }

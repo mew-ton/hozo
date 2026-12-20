@@ -240,6 +240,19 @@ pub struct ValidAcceptedCase {
     pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
 }
 
+/// ValidReachedCases は、op hozo.analyzer.validReached の、結果ごとのケース。結果の数だけ、メソッドがある。
+pub trait ValidReachedCases {
+    /// ok は、正常に終わるケース。
+    fn ok(&self) -> ValidReachedCase;
+}
+
+/// ValidReachedCase は、op hozo.analyzer.validReached の、ケース一つ: 渡す引数と、足りない確かめ。
+pub struct ValidReachedCase {
+    pub names: crate::generated::Names,
+    /// then は、結果が、そのケースのものだと確かめた後に、op が返したものを受け取る（None なら、呼ばない）。
+    pub then: Option<Box<dyn Fn(&Result<Vec<crate::generated::ParseError>, hozo_runtime::Error>)>>,
+}
+
 /// ResolvedCases は、op hozo.analyzer.resolved の、結果ごとのケース。結果の数だけ、メソッドがある。
 pub trait ResolvedCases {
     /// ok は、正常に終わるケース。
@@ -579,6 +592,7 @@ pub trait LeafCases {
     fn valid_found(&self) -> &dyn ValidFoundCases;
     fn valid_unambiguous(&self) -> &dyn ValidUnambiguousCases;
     fn valid_accepted(&self) -> &dyn ValidAcceptedCases;
+    fn valid_reached(&self) -> &dyn ValidReachedCases;
     fn resolved(&self) -> &dyn ResolvedCases;
     fn valid_scalar_bases(&self) -> &dyn ValidScalarBasesCases;
     fn valid_model_bases(&self) -> &dyn ValidModelBasesCases;
@@ -782,6 +796,16 @@ pub fn run_leaves(leaves: &dyn crate::generated::Leaves, c: &dyn LeafCases) {
     s.case("hozo.analyzer.validAccepted/OK", || {
         let k = c.valid_accepted().ok();
         let got = leaves.valid_accepted(&k.names);
+        if let Err(err) = &got {
+            panic!("want no error, got {}", err);
+        }
+        if let Some(then) = &k.then {
+            then(&got);
+        }
+    });
+    s.case("hozo.analyzer.validReached/OK", || {
+        let k = c.valid_reached().ok();
+        let got = leaves.valid_reached(&k.names);
         if let Err(err) = &got {
             panic!("want no error, got {}", err);
         }

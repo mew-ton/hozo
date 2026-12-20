@@ -29,12 +29,25 @@ pub(crate) enum Place {
     Subject,
     /// デコレータの引数の型。
     ParamType,
+    /// `effects X as A -> B` の `X`。
+    Transition,
+    /// op の `calls` の節。
+    Called,
+    /// `implicit calls` の節。
+    ImplicitCalled,
+    /// 効果の宛先 `effects S.op`。
+    Target,
+    /// 型の式の `on` の後ろのケース。
+    Case,
+    /// 行の遷移の `as` の後ろの名前。
+    Row,
     /// 受け付ける種類を判定しない位置。
     Unjudged,
 }
 
 impl Place {
-    pub(crate) fn accepts(self, sort: Sort) -> bool {
+    /// この位置が、種類 `sort` の宣言を、受け付けるか。`implicit` は、その宣言に、`implicit` が付くか。
+    pub(crate) fn accepts(self, sort: Sort, implicit: bool) -> bool {
         match self {
             Place::Type => matches!(sort, Sort::Model | Sort::Scalar | Sort::Arms),
             Place::ScalarBase => sort == Sort::Scalar,
@@ -53,6 +66,10 @@ impl Place {
             Place::ParamType => {
                 matches!(sort, Sort::Model | Sort::Scalar | Sort::Arms | Sort::Names)
             }
+            Place::Transition => matches!(sort, Sort::State | Sort::States),
+            Place::Called => matches!(sort, Sort::Op | Sort::Read | Sort::Effect) && !implicit,
+            Place::ImplicitCalled => matches!(sort, Sort::Op | Sort::Read | Sort::Effect),
+            Place::Target | Place::Case | Place::Row => false,
             Place::Unjudged => true,
         }
     }
@@ -150,12 +167,16 @@ pub(crate) fn uses(tree: &Tree) -> Vec<Use> {
             params(&effect.params, &mut found);
             returned(effect.type_.returns.as_ref(), Place::Unjudged, &mut found);
             found.extend(&effect.type_.throws, Place::Thrown);
-            if let Some(target) = &effect.type_.target {
-                let name = match target {
-                    EffectTarget::Builtin(builtin) => &builtin.target,
-                    EffectTarget::Transition(transition) => &transition.subject,
-                };
-                found.push(name, Place::Unjudged);
+            match &effect.type_.target {
+                Some(EffectTarget::Builtin(builtin)) => {
+                    found.push(&builtin.target, Place::Target);
+                    let row = builtin.row.iter().filter(|row| row.text != "else");
+                    found.extend(row, Place::Row);
+                }
+                Some(EffectTarget::Transition(transition)) => {
+                    found.push(&transition.subject, Place::Transition);
+                }
+                None => {}
             }
         }
         Tree::Exception(exception) => {
@@ -224,7 +245,7 @@ fn modifiers(modifiers: &Modifiers, found: &mut Found) {
     found.extend(applied.map(|decorator| &decorator.name), Place::Decorator);
 }
 
-/// 節内の名前（宣言自身の引数名で始まるものと、`ANALYZER_REQ21` 対象外の `calls`・`implicit calls` は除く）。
+/// 節内の名前（宣言自身の引数名で始まるものは除く）。
 fn clauses(clauses: &[Clause], own: &[&str], found: &mut Found) {
     let mut names: Vec<(&Token, Place)> = Vec::new();
     for clause in clauses {
@@ -238,7 +259,8 @@ fn clauses(clauses: &[Clause], own: &[&str], found: &mut Found) {
             }
             Clause::Reads(elements) => (elements, Place::Read),
             Clause::Effects(elements) => (elements, Place::Effect),
-            Clause::Calls(_) | Clause::ImplicitCalls(_) => continue,
+            Clause::Calls(called) => (called, Place::Called),
+            Clause::ImplicitCalls(called) => (called, Place::ImplicitCalled),
         };
         names.extend(tokens.iter().map(|name| (name, place)));
     }
@@ -264,6 +286,7 @@ fn typed(expr: &TypeExpr, place: Place, found: &mut Found) {
         TypePrefix::Literal(_) => {}
         TypePrefix::Shaped(shaped) => typed(&shaped.inner, place, found),
     }
+    found.extend(&expr.cases, Place::Case);
 }
 
 fn returned(returns: Option<&TypeOrKeyword>, place: Place, found: &mut Found) {
@@ -327,8 +350,8 @@ pub(crate) enum Lookup<'a> {
     /// 名前空間名かつ宣言名の箇所を通る。
     Ambiguous,
     Namespace,
-    /// 宣言の先を辿っている。
-    Member,
+    /// 宣言の先を辿る名前: 宣言の部分が指す宣言と、その要素の数。
+    Reached(&'a Entry, usize),
 }
 
 pub(crate) struct Index {
@@ -413,9 +436,19 @@ impl Index {
         self.declared(namespace, last)?.sort
     }
 
+    /// 宣言を指す先頭のうち、いちばん短いもの。名前空間の名前でもある先頭は、宣言を指すものに、数えない。
+    fn rooted(&self, text: &str, namespace: &str) -> Option<(&Entry, usize)> {
+        let ends = text.match_indices('.').map(|(at, _)| at);
+        ends.enumerate().find_map(|(at, end)| {
+            let head = &text[..end];
+            let entry = self.target(head, namespace)?;
+            (!self.is_namespace(head)).then_some((entry, at + 1))
+        })
+    }
+
     pub(crate) fn lookup(&self, name: &Token, namespace: &str) -> Lookup<'_> {
         let text = name.text.as_str();
-        let Some((outer, _)) = text.rsplit_once('.') else {
+        if !text.contains('.') {
             return match self.target(text, namespace) {
                 Some(entry) => Lookup::Found(entry),
                 None if self.is_namespace(text) => Lookup::Namespace,
@@ -437,10 +470,10 @@ impl Index {
         match self.target(text, namespace) {
             Some(entry) => Lookup::Found(entry),
             None if self.is_namespace(text) => Lookup::Namespace,
-            None if !self.is_namespace(outer) && self.target(outer, namespace).is_some() => {
-                Lookup::Member
-            }
-            None => Lookup::Missing,
+            None => match self.rooted(text, namespace) {
+                Some((entry, taken)) => Lookup::Reached(entry, taken),
+                None => Lookup::Missing,
+            },
         }
     }
 }

@@ -108,7 +108,13 @@ pub(crate) fn target<'a>(
     place: Place,
 ) -> Option<&'a Entry> {
     match names.index().lookup(name, namespace) {
-        Lookup::Found(entry) if entry.sort.is_some_and(|sort| place.accepts(sort)) => Some(entry),
+        Lookup::Found(entry)
+            if entry
+                .sort
+                .is_some_and(|sort| place.accepts(sort, entry.implicit)) =>
+        {
+            Some(entry)
+        }
         _ => None,
     }
 }

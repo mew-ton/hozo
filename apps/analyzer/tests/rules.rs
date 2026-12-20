@@ -42,6 +42,7 @@ macro_rules! passing {
 }
 
 passing! {
+    res_req5 => "RES_REQ5",
     syn_req1 => "SYN_REQ1",
     syn_req2 => "SYN_REQ2",
     syn_req3 => "SYN_REQ3",
@@ -93,10 +94,6 @@ passing! {
 
 /// 通すエラーコードの注釈のうち、まだ返らないもの: 例（`<エラーコード>/<例の名前>`）、行、エラーコード。
 const PENDING: &[(&str, i64, &str)] = &[
-    // 宣言の木に書いた、宣言の先を辿る名前と、`on` の、classify にないケース（#734）
-    ("RES_REQ3/ng_1.hozo", 12, "RES_REQ3"),
-    ("RES_REQ3/ng_1.hozo", 14, "RES_REQ3"),
-    ("RES_REQ4/ng_1.hozo", 14, "RES_REQ3"),
     // デコレータの適用の引数（#737）
     ("DEC_REQ12/ng_2.hozo", 5, "TYPE_REQ4"),
     ("TYPE_REQ1/ng_1.hozo", 16, "TYPE_REQ1"),

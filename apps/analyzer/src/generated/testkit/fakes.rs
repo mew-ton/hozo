@@ -24,6 +24,7 @@ pub struct LeavesFake {
     pub valid_found: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_unambiguous: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_accepted: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
+    pub valid_reached: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub resolved: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::Reference>>,
     pub valid_scalar_bases: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
     pub valid_model_bases: hozo_runtime::testing::Fake<(crate::generated::Names,), Vec<crate::generated::ParseError>>,
@@ -127,6 +128,10 @@ impl crate::generated::Leaves for WithLeavesFake {
 
     fn valid_accepted(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
         self.fake.valid_accepted.call("LeavesFake.valid_accepted", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_accepted(names)))
+    }
+
+    fn valid_reached(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::ParseError>, hozo_runtime::Error> {
+        self.fake.valid_reached.call("LeavesFake.valid_reached", (<crate::generated::Names>::clone(names),), Some(&|| self.real.valid_reached(names)))
     }
 
     fn resolved(&self, names: &crate::generated::Names) -> Result<Vec<crate::generated::Reference>, hozo_runtime::Error> {

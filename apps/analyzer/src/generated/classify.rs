@@ -27,7 +27,7 @@ pub enum Rule {
     ResReq1,
     /// `Requirement.ANALYZER_REQ22`
     ResReq2,
-    /// `Requirement.ANALYZER_REQ25`、`Requirement.ANALYZER_REQ81`
+    /// `Requirement.ANALYZER_REQ25`、`Requirement.ANALYZER_REQ81`、`Requirement.ANALYZER_REQ82`
     ResReq4,
     /// `Requirement.ANALYZER_REQ29`
     TypeReq9,
@@ -97,9 +97,9 @@ pub enum Rule {
     TypeReq20,
     /// `Requirement.ANALYZER_REQ78`
     TypeReq24,
-    /// `Requirement.ANALYZER_REQ79`、`Requirement.ANALYZER_REQ81`
+    /// `Requirement.ANALYZER_REQ79`、`Requirement.ANALYZER_REQ81`、`Requirement.ANALYZER_REQ82`
     ResReq3,
-    /// `Requirement.ANALYZER_REQ81`
+    /// `Requirement.ANALYZER_REQ81`、`Requirement.ANALYZER_REQ82`
     ResReq5,
     /// `Requirement.ANALYZER_REQ81`
     ResReq9,

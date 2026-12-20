@@ -64,6 +64,8 @@ pub(crate) struct Entry {
     pub(crate) targets: Option<Vec<String>>,
     /// 参照先としての種類（頭に誤りがあれば `None`）。
     pub(crate) sort: Option<Sort>,
+    /// `implicit` の付いた op、read、効果か。
+    pub(crate) implicit: bool,
 }
 
 /// 参照先としての宣言の種類（RES_REQ4）。
@@ -88,6 +90,15 @@ pub(crate) enum Sort {
     /// 状態の分類。
     States,
     Decorator,
+}
+
+fn implicit(tree: &Tree) -> bool {
+    match tree {
+        Tree::Op(decl) => decl.implicit.is_some(),
+        Tree::Read(decl) => decl.implicit.is_some(),
+        Tree::Effect(decl) => decl.implicit.is_some(),
+        _ => false,
+    }
 }
 
 fn sort(tree: &Tree) -> Option<Sort> {
@@ -883,6 +894,7 @@ fn headed_file(
                     kind: of,
                     targets: tree.as_ref().and_then(targets),
                     sort: tree.as_ref().and_then(sort),
+                    implicit: tree.as_ref().is_some_and(implicit),
                 });
             }
             let Some(tree) = tree else {
