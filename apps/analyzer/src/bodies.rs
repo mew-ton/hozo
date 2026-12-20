@@ -316,6 +316,15 @@ enum Looked {
     Nothing,
 }
 
+/// 名前の、宣言の部分を探した結果。
+enum Rooted {
+    /// 宣言の部分が指す宣言と、その要素の数。
+    Decl(Pointed, usize),
+    /// 探す途中に、頭に誤りのある宣言を指すか、指す宣言が、一つに決まらない先頭がある。
+    Unsettled,
+    Nothing,
+}
+
 /// 名前 `token` の、要素 `from` から `to` の前まで。
 fn piece(token: &Token, from: usize, to: usize) -> Token {
     let elements: Vec<&str> = token.text.split('.').collect();
@@ -1350,17 +1359,18 @@ impl Body<'_> {
         }
     }
 
-    /// 名前の、宣言の部分: 宣言を指す先頭のうち、いちばん短いものが指す宣言と、その要素の数。
-    fn declared(&self, token: &Token, path: &[String]) -> Result<Option<(Pointed, usize)>, ()> {
+    /// 名前の、宣言の部分: 宣言を指す先頭のうち、いちばん短いもの。
+    fn declared(&self, token: &Token, path: &[String]) -> Rooted {
+        // 修飾した名前の、最初の要素は、名前空間の名前として先に読むので、同じ名前の宣言を、指さない。
         let spaced = path.len() > 1 && self.names.index().is_namespace(&path[0]);
         for taken in usize::from(spaced) + 1..=path.len() {
             match self.looked(&piece(token, 0, taken)) {
-                Looked::Decl(pointed) => return Ok(Some((pointed, taken))),
-                Looked::Unsettled => return Err(()),
+                Looked::Decl(pointed) => return Rooted::Decl(pointed, taken),
+                Looked::Unsettled => return Rooted::Unsettled,
                 Looked::Nothing => {}
             }
         }
-        Ok(None)
+        Rooted::Nothing
     }
 
     /// 宣言 `pointed` の先の、最初の要素 `first` が、辿れるか。
@@ -1375,7 +1385,7 @@ impl Body<'_> {
         }
     }
 
-    /// 宣言の部分の後ろ `rest` の、辿れない最初の要素の診断。返すのは、診断にしたか。
+    /// 名前 `token` の、要素 `taken` 個の宣言の部分の後ろにある、辿れない最初の要素の診断。返すのは、診断にしたか。
     fn untraversed(&self, token: &Token, pointed: &Pointed, taken: usize) -> bool {
         let rest = token.text.split('.').count() - taken;
         let first = token.text.split('.').nth(taken);
@@ -1412,9 +1422,9 @@ impl Body<'_> {
             return;
         }
         let (pointed, taken) = match self.declared(token, &path) {
-            Err(()) => return,
-            Ok(None) => return self.unfound(token),
-            Ok(Some(found)) => found,
+            Rooted::Unsettled => return,
+            Rooted::Nothing => return self.unfound(token),
+            Rooted::Decl(pointed, taken) => (pointed, taken),
         };
         match pointed.sort {
             Sort::State | Sort::Ambient => {
@@ -1466,9 +1476,9 @@ impl Body<'_> {
             return;
         }
         let (pointed, taken) = match self.declared(token, &path) {
-            Err(()) => return,
-            Ok(None) => return self.unfound(token),
-            Ok(Some(found)) => found,
+            Rooted::Unsettled => return,
+            Rooted::Nothing => return self.unfound(token),
+            Rooted::Decl(pointed, taken) => (pointed, taken),
         };
         if self.untraversed(token, &pointed, taken) {
             return;
@@ -1498,8 +1508,10 @@ impl Body<'_> {
     }
 
     fn pointed(&self, name: &Token) -> Option<(Sort, String)> {
-        let entry = target(self.names, name, self.namespace, Place::Unjudged)?;
-        Some((entry.sort?, fqn(&entry.namespace, &entry.name.text)))
+        match self.looked(name) {
+            Looked::Decl(pointed) => Some((pointed.sort, pointed.name)),
+            _ => None,
+        }
     }
 
     fn name_atom(&self, token: &Token) -> Atom {
@@ -1808,19 +1820,21 @@ impl Body<'_> {
             (String::new(), Some(name.text.clone()), Vec::new())
         } else {
             match self.looked(name) {
-                Looked::Nothing => self.unfound(name),
-                Looked::Decl(pointed) if pointed.sort != Sort::Exception => self.unaccepted(name),
-                _ => {}
-            }
-            match self.pointed(name) {
-                Some((Sort::Exception, exception)) => {
-                    let params = match self.seen.get(&exception) {
+                Looked::Decl(pointed) if pointed.sort == Sort::Exception => {
+                    let params = match self.seen.get(&pointed.name) {
                         Some(Seen::Taking(params)) => params.clone(),
                         _ => Vec::new(),
                     };
-                    (exception, None, params)
+                    (pointed.name, None, params)
                 }
-                _ => (MISSING_EXCEPTION.to_string(), None, Vec::new()),
+                looked => {
+                    match looked {
+                        Looked::Nothing => self.unfound(name),
+                        Looked::Decl(_) => self.unaccepted(name),
+                        Looked::Unsettled => {}
+                    }
+                    (MISSING_EXCEPTION.to_string(), None, Vec::new())
+                }
             }
         };
         let checked = caught.is_none() && exception != MISSING_EXCEPTION;
@@ -1873,21 +1887,20 @@ impl Body<'_> {
             return name.text.clone();
         }
         match self.looked(name) {
-            Looked::Nothing => self.unfound(name),
-            Looked::Decl(pointed) => match pointed.sort {
-                Sort::States if pointed.foreign => {
+            Looked::Decl(pointed)
+                if matches!(pointed.sort, Sort::Classify | Sort::Raised | Sort::States) =>
+            {
+                if pointed.sort == Sort::States && pointed.foreign {
                     let message = format!("別の名前空間の状態の分類 {} は、読めない", pointed.name);
                     self.mistake(Rule::ResReq5, name.clone(), &message);
                 }
-                Sort::Classify | Sort::Raised | Sort::States => {}
-                _ => self.unaccepted(name),
-            },
+                return pointed.name;
+            }
+            Looked::Decl(_) => self.unaccepted(name),
+            Looked::Nothing => self.unfound(name),
             Looked::Unsettled => {}
         }
-        match self.pointed(name) {
-            Some((Sort::Classify | Sort::Raised | Sort::States, classify)) => classify,
-            _ => MISSING_CLASSIFY.to_string(),
-        }
+        MISSING_CLASSIFY.to_string()
     }
 
     /// `valued` は、値の `match` か。`to` は、その受ける側の型（文の `match` は、持たない）。
