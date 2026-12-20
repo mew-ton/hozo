@@ -84,7 +84,7 @@ namespace hozo.ide {
       );
 
       /** IFML ノードが配置されているボードの一覧を参照する */
-      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn boardsOfNode(
         node: hozo.ide.authoring.ifml.IfmlNode
@@ -147,7 +147,7 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export ambient scalar UiDesignRef;
 
-    // ---- ViewContainer（状態・入場トリガ）・ViewComponent・Module・外部画面の編集（UI: Designer / Developer） ----
+    // ---- ViewContainer（状態・入場トリガ）・ViewComponent・Module・外部画面の編集（UI: Designer） ----
 
     @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
@@ -191,7 +191,7 @@ namespace hozo.ide {
     );
 
     /** コンテナ状態に入ったときに自動トリガされるデータ取得・ViewModel 構築処理（Hozo ワイヤリング図の `Function`）を紐づける */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn bindEntryFunction(
       container: ViewContainer,
@@ -212,7 +212,7 @@ namespace hozo.ide {
     export fn editViewComponentDescription(component: ViewComponent, description: string): ViewComponent;
 
     /** 表示・入力部品（`ViewComponent`）が表示・編集するデータモデル（Hozo タイプモデリング図の `Model`）をバインドする */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn bindComponentModel(
       component: ViewComponent,
@@ -254,7 +254,7 @@ namespace hozo.ide {
     export fn editExternalContainerDescription(externalContainer: ExternalViewContainer, description: string): ExternalViewContainer;
 
     /** 外部画面コンテナを C4 の外部システム（`c4_model.ExternalSystem`）と紐づける */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn linkExternalContainerToSystem(
       externalContainer: ExternalViewContainer,
@@ -294,7 +294,7 @@ namespace hozo.ide {
     );
 
     /** 操作イベントが実行する処理（ユースケース `fn` 本体または詳細化後の Hozo ワイヤリング図 `Function`）を直接紐づける */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn linkEventToFunction(
       event: Event,
@@ -306,7 +306,7 @@ namespace hozo.ide {
     export fn removeEvent(event: Event);
 
     /** 操作イベントの結果（正常・条件分岐、または特定例外 `Exception` 発生時）に状態遷移 `effect fn` で移る先（画面・モーダル／ドロワー・部分領域切替・別ウィンドウ・外部画面等）へ `NavigationFlow` を結ぶ */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn addNavigationFlow(
       sourceEvent: Event,
@@ -317,7 +317,7 @@ namespace hozo.ide {
     ): NavigationFlow;
 
     /** コンテナ入場トリガ（`onEnter`）で特定例外（404・権限不足・通信失敗等）が起きた際のフォールバック遷移を結ぶ */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn addEntryExceptionFlow(
       container: ViewContainer,
@@ -335,7 +335,7 @@ namespace hozo.ide {
     export fn removeNavigationFlow(flow: NavigationFlow);
 
     /** 遷移を伴わずコンポーネント間でパラメータを受け渡す `DataFlow` を結ぶ */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn addDataFlow(
       source: IfmlNode,
@@ -343,7 +343,7 @@ namespace hozo.ide {
       description: string
     ): DataFlow;
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn removeDataFlow(flow: DataFlow);
 
@@ -374,7 +374,7 @@ namespace hozo.ide {
     );
 
     /** 外部画面からのコールバック戻りで戻り `effect fn` を実行する受け口処理（Hozo ワイヤリング図の `Function`）を紐づける */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn linkExternalReturnToFunction(
       externalReturn: ExternalReturn,
@@ -396,64 +396,64 @@ namespace hozo.ide {
 
     // ---- 検索・一覧・関連ジャンプ（UI の人 ＋ MCP 経由の AI） ----
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn listViewContainers(scope: hozo.ide.review.Scope): ViewContainer[];
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn searchViewContainers(scope: hozo.ide.review.Scope, query: string): ViewContainer[];
 
     /** 指定したコンテナの内側にネストされている子コンテナ一覧（モーダル・部分領域・XOR 分岐・ウィンドウ内画面等）を取得する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn childContainersOf(container: ViewContainer): ViewContainer[];
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn componentsOf(container: ViewContainer): ViewComponent[];
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn eventsOf(node: IfmlNode): Event[];
 
     /** 指定したユースケースが入場トリガ（`onEnter`）として紐づいているコンテナ一覧を取得する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn containersForUsecase(usecase: hozo.ide.authoring.uml_usecase.Usecase): ViewContainer[];
 
     /** 指定したユースケースがユーザー操作（`Event`）として紐づいているイベント一覧を取得する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn eventsForUsecase(usecase: hozo.ide.authoring.uml_usecase.Usecase): Event[];
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn listModules(scope: hozo.ide.review.Scope): Module[];
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn listExternalContainers(scope: hozo.ide.review.Scope): ExternalViewContainer[];
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn navigationFlowsFrom(node: IfmlNode): NavigationFlow[];
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn dataFlowsOf(node: IfmlNode): DataFlow[];
 
     /** 指定した外部画面コンテナから自社コンテナ状態へ戻るコールバック遷移の一覧を取得する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn returnsFrom(externalContainer: ExternalViewContainer): ExternalReturn[];
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn toDesign(node: IfmlNode): hozo.ide.authoring.DesignElement[];
 
     /** 設計図から関連する IFML ノードへジャンプする（UI 操作） */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn toIfmlNodes(diagram: hozo.ide.authoring.DesignDiagram): IfmlNode[];
 
@@ -572,47 +572,47 @@ namespace hozo.ide {
     export ambient scalar UiJourney;
 
     /** スコープ内の `ViewContainer` 階層・`ViewComponent`・`Module`・入場トリガ・操作 `Event`・外部画面・遷移 `effect` の全体像を IFML インタラクションフロー図として見る */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn overview(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
 
     /** トップレベルの画面・ウィンドウ・外部画面とそれらの大枠遷移だけを抜き出し、IFML と連動する上位スコープの「画面遷移図」として出力する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn screenTransitionDiagram(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
 
     /** 業務フローから逆算して、その業務を実現する UI 操作・状態遷移・入場トリガ列（モーダル・部分領域・別ウィンドウ・外部画面を含む E2E テスト設計の土台）を導出する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR7, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn traceBusinessFlow(flow: hozo.ide.authoring.businessflow.Flow): UiJourney[];
 
     /** 初期表示・常設ナビ（`isLandmark`）・他コンテナからの遷移 `effect` が存在しない到達不能な `ViewContainer` を探す */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn findUnreachableContainers(scope: hozo.ide.review.Scope): hozo.ide.authoring.ifml.ViewContainer[];
 
     /** 操作イベントや閉じる／戻る遷移出口が 1 つもない行き止まりの `ViewContainer`（モーダル・XOR 分岐等）を探す */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn findDeadEndContainers(scope: hozo.ide.review.Scope): hozo.ide.authoring.ifml.ViewContainer[];
 
     /** 外部画面コンテナ（OAuth 認証・決済確認等）へ遷移したまま、自社コンテナ状態へ戻るコールバック遷移が 1 つも定義されていない外部画面を探す */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn findExternalContainersWithoutReturn(scope: hozo.ide.review.Scope): hozo.ide.authoring.ifml.ExternalViewContainer[];
 
     /** 入場トリガ（`onEnter`）・操作 `Event`・外部戻り `ExternalReturn` のいずれにも紐づいていないユースケース（UI 導線の抜け漏れ）を探す */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn findUsecasesWithoutUiBinding(scope: hozo.ide.review.Scope): hozo.ide.authoring.uml_usecase.Usecase[];
 
     /** 入場トリガ（`onEnter`）および操作 `Event` に紐づく `Function` から発生しうる例外のうち、エラー遷移・フォールバック用 `NavigationFlow` が未定義の例外を検出する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR10, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn findUnhandledUiExceptions(scope: hozo.ide.review.Scope): hozo.ide.review.Finding[];
 
     /** 外部 UI デザイン（モックアップ等）の参照がまだ紐づいていないコンテナ（空状態・エラー画面・モーダル等のデザイン漏れ）を探す */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR15)
     export fn findContainersWithoutDesignRef(scope: hozo.ide.review.Scope): hozo.ide.authoring.ifml.ViewContainer[];
   }

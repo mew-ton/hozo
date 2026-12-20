@@ -317,5 +317,24 @@ namespace hozo.decisions.web_ide {
     @adr.amends(Decision000.WEBIDE_ADR5)
     @adr.accepted
     WEBIDE_ADR18;
+
+    /**
+     * Web IDE の担い手（`hozo.ide.Actor`）は全手法のユースケースを洗い出した結果をもとに、**`Designer`（人・編集）・`Reviewer`（人・閲覧検証）・`Assistant`（AI・MCP）の 3 アクター**へ整理し確定する。あわせて、`web/ide/spec/` 配下の全仕様ファイル（`decisions/` を除く）を共通の入れ子 **`namespace hozo.ide { ... }`** 記法へ統一する。
+     *
+     * - **3 アクターの責務境界（`Developer` の廃止・統合）**:
+     *   - **`Designer`（`@prd.actor.human`）**: IDE の UI で設計の記述・編集・ボード整理・`Proposal` の採否・閲覧・レビューを行う人。上流設計（要求・ユースケース等）と詳細設計（型定義・配線・C4・ER・DMN・語彙設定等）の線引きはチーム・プロダクト次第で流動的なため、UI で仕様を編集する人の役割は `Designer` へ一本化する。
+     *   - **`Reviewer`（`@prd.actor.human`）**: IDE の UI で設計の閲覧・比較・コメント・検査・ハーネス確認を行う人（仕様は変えない）。
+     *   - **`Assistant`（`@prd.actor.ai`）**: MCP 経由で仕様の検索・照会・機械検出・ハーネス参照・変更案（`Proposal`）起案を行う AI エージェント（UI 操作や直接編集は持たない。設計支援 AI も実装 AI も MCP を通るため `Assistant` へ統一する）。
+     * - **全ユースケースの 4 パターン統一**: 上記の整理により、全 18 ファイルの `@prd.usecase.of(...)` は漏れや矛盾なく次の 4 パターンへ揃う：① `Designer`（UI 編集・ボード配置・採否）、② `Designer, Reviewer`（UI 閲覧・レビュー図・比較・コメント・ハーネス表示）、③ `Designer, Reviewer, Assistant`（UI＋MCP 共通の検索・照会・機械検出・ハーネス参照）、④ `Assistant`（MCP 経由の `propose*` / `withdrawProposal`）。
+     * - **入れ子 `namespace hozo.ide { ... }` 記法の統一**: 初期ファイルに残っていたフラットなトップレベル `namespace hozo.ide.*` を、全ファイルで入れ子 `namespace hozo.ide { namespace authoring.* { namespace board { ... } ... } namespace review.* { ... } }` へ揃え、上位 2 階層の書き間違い事故を防ぎつつ見通しを統一する（他名前空間の型参照は引き続き完全修飾とする）。
+     *
+     * @adr.context 仮置きしていた 4 アクター構成では、`Designer` と `Developer` の境界（どの手法のどの操作をどちらが編集するか）が手法間で揺れやすく、さらに `Developer` に `@prd.actor.ai` を付けていたため「AI は UI 編集や直接変更をせず MCP 経由で `Proposal` のみを返す（決定 WEBIDE_ADR3・WEBIDE_ADR8）」という原則と矛盾が生じていた。全手法のユースケースが出揃った段階で 3 アクターへ整理し、同時に全ファイルの名前空間記法を入れ子形式へ揃えることで、仕様全体の整合性を確定できる。
+     * @adr.consequence UI で編集する人・閲覧検証する人・MCP 経由の AI の 3 境界が一貫し、`Developer` への `@prd.actor.ai` 混在や個別ユースケースのアクター抜けも解消される。また全ファイルが同一の入れ子名前空間記法で統一され保守性が向上する。
+     * @adr.alternative 現行の 4 アクター（`Designer` / `Reviewer` / `Developer` / `Assistant`）を維持し `Developer` から `@prd.actor.ai` だけ外す: どの手法のどの操作が `Designer` のみでどれが `Developer` 込みかという曖昧な線引きが残り続ける
+     * @adr.alternative ルート仕様（決定 REPO_ADR181）に揃えて 2 アクター（人 `User` / AI `Assistant`）まで削る: Web IDE のレビューの場で「仕様を変えずに閲覧・検証する人（`Reviewer`）」の権限境界がユースケース上から見えなくなる
+     */
+    @adr.amends(Decision000.WEBIDE_ADR8)
+    @adr.accepted
+    WEBIDE_ADR19;
   }
 }

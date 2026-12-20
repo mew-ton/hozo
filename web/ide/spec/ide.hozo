@@ -2,138 +2,137 @@
 // 場は担い手によらず記述の場（`hozo.ide.authoring`）とレビューの場（`hozo.ide.review`）に分ける（決定 WEBIDE_ADR1）。
 // ボード・起案・手法別のユースケースは `board.hozo`・`drafting.hozo`・`methods/*.hozo` に分割する（決定 WEBIDE_ADR5）。
 
-/** IDE の担い手 */
+/** IDE の担い手と共通の場（記述の場・レビューの場） */
 namespace hozo.ide {
-  /** IDE を利用する担い手（手法ごとのユースケースを洗い出した後に改めて整理する） */
+  /** IDE を利用する担い手（決定 WEBIDE_ADR19） */
+  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR19)
   export classify Actor of never {
-    /** IDE で設計する人 */
+    /** IDE の UI で設計の記述・編集・ボード整理・起案採否・閲覧・レビューを行う人（企画・設計・開発など役割を問わず仕様を編集する人） */
     @prd.actor.human Designer;
-    /** 設計を読み、漏れとミスを探す人 */
+    /** IDE の UI で設計を読み、比較・コメント・検査・ハーネス確認を行う人（仕様は変えない） */
     @prd.actor.human Reviewer;
-    /** 設計を読んで、実装する者。人のことも、AI のことも、ある */
-    @prd.actor.human @prd.actor.ai Developer;
-    /** 設計を手伝う AI のエージェント */
+    /** MCP 経由で仕様の検索・照会・機械検出・ハーネス参照・変更案（`Proposal`）起案を行う AI エージェント（設計支援 AI・実装 AI を含む） */
     @prd.actor.ai Assistant;
   }
-}
 
-/** 記述の場: 設計として書く作図と設定。描くこと、書くことが、そのまま仕様を足す、直す */
-namespace hozo.ide.authoring {
-  /** 設計図: 設計として書く作図（設計の手法の図） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar DesignDiagram;
+  /** 記述の場: 設計として書く作図と設定。描くこと、書くことが、そのまま仕様を足す、直す */
+  namespace authoring {
+    /** 設計図: 設計として書く作図（設計の手法の図） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    export ambient scalar DesignDiagram;
 
-  /** 設計の要素: op、model、状態、効果、read、例外、分類などの仕様要素 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar DesignElement;
+    /** 設計の要素: op、model、状態、効果、read、例外、分類などの仕様要素 */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    export ambient scalar DesignElement;
 
-  /** 設定項目 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar Settings;
+    /** 設定項目 */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    export ambient scalar Settings;
 
-  /** 設定項目への、一つの編集 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar Edit;
+    /** 設定項目への、一つの編集 */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    export ambient scalar Edit;
 
-  /** 二つの版の差 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar Difference;
+    /** 二つの版の差 */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    export ambient scalar Difference;
 
-  /** 並べて見比べたもの */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar Comparison;
+    /** 並べて見比べたもの */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    export ambient scalar Comparison;
 
-  /** 図に残すコメント */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar Comment;
+    /** 図に残すコメント */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    export ambient scalar Comment;
 
-  /** 設定項目を編集する */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
-  export fn editSettings(settings: Settings, edit: Edit): Settings;
+    /** 設定項目を編集する */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
+    export fn editSettings(settings: Settings, edit: Edit): Settings;
 
-  /** 設計図の修正差分を見比べる */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
-  export fn diffDiagram(diagram: DesignDiagram): Difference;
+    /** 設計図の修正差分を見比べる */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
+    export fn diffDiagram(diagram: DesignDiagram): Difference;
 
-  /** 設計図を複数見比べる */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
-  export fn compareDiagrams(diagrams: DesignDiagram[]): Comparison;
+    /** 設計図を複数見比べる */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
+    export fn compareDiagrams(diagrams: DesignDiagram[]): Comparison;
 
-  /** 設計図にコメントを残す */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
-  export fn commentOnDiagram(diagram: DesignDiagram, comment: Comment);
-}
+    /** 設計図にコメントを残す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
+    export fn commentOnDiagram(diagram: DesignDiagram, comment: Comment);
+  }
 
-/** レビューの場: 設計の出力として見る作図と統計。仕様から作り、仕様は変えない */
-namespace hozo.ide.review {
-  /** レビューの図: 仕様から作る作図か統計 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar ReviewDiagram;
+  /** レビューの場: 設計の出力として見る作図と統計。仕様から作り、仕様は変えない */
+  namespace review {
+    /** レビューの図: 仕様から作る作図か統計 */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    export ambient scalar ReviewDiagram;
 
-  /** 閲覧範囲を絞り込む条件 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar Scope;
+    /** 閲覧範囲を絞り込む条件 */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    export ambient scalar Scope;
 
-  /** 見つけた漏れかミス */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar Finding;
+    /** 見つけた漏れかミス */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    export ambient scalar Finding;
 
-  /** 設計の形を見る */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
-  export fn see(): ReviewDiagram;
+    /** 設計の形を見る */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
+    export fn see(): ReviewDiagram;
 
-  /** レビューの図から設計を参照する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
-  export fn toDesign(diagram: ReviewDiagram): hozo.ide.authoring.DesignDiagram[];
+    /** レビューの図から設計を参照する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
+    export fn toDesign(diagram: ReviewDiagram): hozo.ide.authoring.DesignDiagram[];
 
-  /** 設計からレビューの図を参照する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
-  export fn fromDesign(diagram: hozo.ide.authoring.DesignDiagram): ReviewDiagram[];
+    /** 設計からレビューの図を参照する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
+    export fn fromDesign(diagram: hozo.ide.authoring.DesignDiagram): ReviewDiagram[];
 
-  /** レビューの図を複数見比べる */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
-  export fn compareDiagrams(diagrams: ReviewDiagram[]): hozo.ide.authoring.Comparison;
+    /** レビューの図を複数見比べる */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
+    export fn compareDiagrams(diagrams: ReviewDiagram[]): hozo.ide.authoring.Comparison;
 
-  /** レビューの図の修正差分を見比べる */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
-  export fn diffDiagram(diagram: ReviewDiagram): hozo.ide.authoring.Difference;
+    /** レビューの図の修正差分を見比べる */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
+    export fn diffDiagram(diagram: ReviewDiagram): hozo.ide.authoring.Difference;
 
-  /** レビューの図にコメントを残す */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
-  export fn commentOnDiagram(diagram: ReviewDiagram, comment: hozo.ide.authoring.Comment);
+    /** レビューの図にコメントを残す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
+    export fn commentOnDiagram(diagram: ReviewDiagram, comment: hozo.ide.authoring.Comment);
 
-  /** レビューの図の閲覧範囲を、特定のスコープに絞り込む */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
-  export fn narrow(diagram: ReviewDiagram, scope: Scope): ReviewDiagram;
+    /** レビューの図の閲覧範囲を、特定のスコープに絞り込む */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
+    export fn narrow(diagram: ReviewDiagram, scope: Scope): ReviewDiagram;
 
-  /** 絞り込む条件を保存する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
-  export fn saveScope(scope: Scope);
+    /** 絞り込む条件を保存する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
+    export fn saveScope(scope: Scope);
 
-  /** 設計の漏れを検査する: 検査器が名指せる漏れ（error、warning）を、レビューの図の上で確かめる */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
-  export fn inspect(diagram: ReviewDiagram): Finding[];
+    /** 設計の漏れを検査する: 検査器が名指せる漏れ（error、warning）を、レビューの図の上で確かめる */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
+    export fn inspect(diagram: ReviewDiagram): Finding[];
 
-  /** スコープ内の仕様に対する検査器の診断（error、warning）を取得する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn diagnostics(scope: Scope): Finding[];
+    /** スコープ内の仕様に対する検査器の診断（error、warning）を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn diagnostics(scope: Scope): Finding[];
 
-  /** 設計のミスを探す: 人が、レビューの図（例外の行き先など、計算で分かるもの）を読み、考えていなかったことを見つける */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
-  export fn search(diagram: ReviewDiagram): Finding[];
+    /** 設計のミスを探す: 人が、レビューの図（例外の行き先など、計算で分かるもの）を読み、考えていなかったことを見つける */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR1)
+    export fn search(diagram: ReviewDiagram): Finding[];
+  }
 }

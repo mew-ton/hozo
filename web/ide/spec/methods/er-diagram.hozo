@@ -7,7 +7,7 @@ namespace hozo.ide {
     /** 記述の場（ER 図のボード配置。UI 上の図形配置操作） */
     namespace board {
       /** 既存の概念モデル（`hozo_type_modeling.Model`）から 1 対 1 でエンティティを作成してボードに置く */
-      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+      @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn addEntityFromModel(
         board: hozo.ide.authoring.board.Board,
@@ -16,7 +16,7 @@ namespace hozo.ide {
       ): hozo.ide.authoring.er_diagram.Entity;
 
       /** 複数視点の異なるモデル（例: 各コンテキストの `Order`）を 1 つの統合エンティティへ型レベル集約（多重 `extends` 等）してボードに置く */
-      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+      @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn addMergedEntity(
         board: hozo.ide.authoring.board.Board,
@@ -26,7 +26,7 @@ namespace hozo.ide {
       ): hozo.ide.authoring.er_diagram.Entity;
 
       /** 中間テーブル・履歴テーブル等のエンティティを新しく作ってボードに置く */
-      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+      @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn addEntity(
         board: hozo.ide.authoring.board.Board,
@@ -35,7 +35,7 @@ namespace hozo.ide {
       ): hozo.ide.authoring.er_diagram.Entity;
 
       /** 作成済みのエンティティをこのボードにも配置する（複数ボードへの多対多配置） */
-      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+      @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn placeEntity(
         board: hozo.ide.authoring.board.Board,
@@ -43,7 +43,7 @@ namespace hozo.ide {
       );
 
       /** あるボード上のエンティティの配置を、別のボードへ移す */
-      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+      @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn moveEntity(
         entity: hozo.ide.authoring.er_diagram.Entity,
@@ -52,7 +52,7 @@ namespace hozo.ide {
       );
 
       /** 指定したボードからエンティティの配置だけを外す（他ボードの配置と設計の正本は残る） */
-      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+      @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn removeEntityFromBoard(
         board: hozo.ide.authoring.board.Board,
@@ -60,14 +60,14 @@ namespace hozo.ide {
       );
 
       /** エンティティが配置されているボードの一覧を参照する */
-      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn boardsOfEntity(
         entity: hozo.ide.authoring.er_diagram.Entity
       ): hozo.ide.authoring.board.Board[];
 
       /** どのボードにも配置されていない設計（`Store`・集約モデル等）を、ER エンティティとしてボードに描く */
-      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+      @prd.usecase.of(hozo.ide.Actor.Designer)
       @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
       export fn drawFromDesign(
         board: hozo.ide.authoring.board.Board,
@@ -107,18 +107,18 @@ namespace hozo.ide {
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export ambient scalar StorageStrategy;
 
-    // ---- エンティティ・複数視点集約の編集（UI: Designer / Developer） ----
+    // ---- エンティティ・複数視点集約の編集（UI: Designer） ----
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn renameEntity(entity: Entity, name: string): Entity;
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn editEntityDescription(entity: Entity, description: string): Entity;
 
     /** エンティティが属するデータストアコンテナ（`c4_model.Container`）を設定・変更する（`@c4.host` 相当と連動） */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn assignEntityToDatastore(
       entity: Entity,
@@ -126,12 +126,12 @@ namespace hozo.ide {
     );
 
     /** エンティティの正本を削除し、すべてのボード上の配置も消す */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn removeEntity(entity: Entity);
 
     /** 統合エンティティの集約元に、別の視点のモデルを追加する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn addSourceModel(
       entity: Entity,
@@ -139,7 +139,7 @@ namespace hozo.ide {
     ): Entity;
 
     /** 統合エンティティの集約元から、指定した視点モデルを外す */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn removeSourceModel(
       entity: Entity,
@@ -147,7 +147,7 @@ namespace hozo.ide {
     ): Entity;
 
     /** 複数視点モデルの集約で生じた同名フィールドの型競合を、明示的な型上書き（`override`）で解消する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn resolveAttributeConflict(
       entity: Entity,
@@ -156,7 +156,7 @@ namespace hozo.ide {
     ): Attribute;
 
     /** サロゲートキーや監査項目など、ER エンティティ固有の属性を追加する（型は Hozo の型表現で指定） */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn addAttribute(
       entity: Entity,
@@ -165,28 +165,28 @@ namespace hozo.ide {
       description: string
     ): Attribute;
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn removeAttribute(attr: Attribute);
 
-    // ---- 一般的 ER 制約・正規化・論理インデックス（UI: Designer / Developer） ----
+    // ---- 一般的 ER 制約・正規化・論理インデックス（UI: Designer） ----
 
     /** エンティティの主キー（単一または複合 PK）を設定する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn setPrimaryKey(entity: Entity, attributes: Attribute[]): PrimaryKey;
 
     /** エンティティに一意制約（単一または複合 UK）を追加する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn addUniqueKey(entity: Entity, name: string, attributes: Attribute[]): UniqueKey;
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn removeUniqueKey(uniqueKey: UniqueKey);
 
     /** エンティティ間に外部キー参照（FK）とカーディナリティを結ぶ */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn addRelationship(
       source: Entity,
@@ -197,7 +197,7 @@ namespace hozo.ide {
       description: string
     ): Relationship;
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn editRelationship(
       relationship: Relationship,
@@ -205,73 +205,73 @@ namespace hozo.ide {
       description: string?
     ): Relationship;
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn removeRelationship(relationship: Relationship);
 
     /** 入れ子モデル・配列属性の格納方針（埋め込み保持 / 子エンティティへ正規化）を切り替える */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn setStorageStrategy(attr: Attribute, strategy: StorageStrategy): Attribute;
 
     /** 配列・入れ子モデル属性を別の子エンティティ＋外部キー参照へ正規化分離する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn normalizeToChildEntity(entity: Entity, attr: Attribute, childName: string): Entity;
 
     /** 検索・絞り込みのための論理インデックスを追加する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR9, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn addIndex(entity: Entity, name: string, attributes: Attribute[]): Index;
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn removeIndex(index: Index);
 
     // ---- 検索・一覧・関連へのジャンプ（UI の人 ＋ MCP 経由の AI） ----
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn listEntities(scope: hozo.ide.review.Scope): Entity[];
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn searchEntities(scope: hozo.ide.review.Scope, query: string): Entity[];
 
     /** 指定したデータストアコンテナ（1 つの DB）に属する ER エンティティ一覧を取得する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn entitiesInDatastore(datastore: hozo.ide.authoring.c4_model.Container): Entity[];
 
     /** あるエンティティが集約している元モデル（視点モデル群）を取得する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn sourceModelsOf(entity: Entity): hozo.ide.authoring.hozo_type_modeling.Model[];
 
     /** ある視点モデルが対応づけられている ER エンティティ一覧を取得する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn entitiesOfModel(concept: hozo.ide.authoring.hozo_type_modeling.Model): Entity[];
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn attributesOf(entity: Entity): Attribute[];
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn relationshipsOf(entity: Entity): Relationship[];
 
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn indexesOf(entity: Entity): Index[];
 
     /** エンティティに紐づく設計要素へジャンプ・参照する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn toDesign(entity: Entity): hozo.ide.authoring.DesignElement[];
 
     /** 設計図から関連する ER エンティティへジャンプする（UI 操作） */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
     export fn toEntities(diagram: hozo.ide.authoring.DesignDiagram): Entity[];
 
@@ -365,52 +365,52 @@ namespace hozo.ide {
     export ambient scalar MergeConflict;
 
     /** スコープ内の論理 ER 図全体を俯瞰する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn overview(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
 
     /** C4 の 1 つのデータストアコンテナ（1 つの DB）に属する論理 ER 図を俯瞰する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn overviewByDatastore(datastore: hozo.ide.authoring.c4_model.Container): hozo.ide.review.ReviewDiagram;
 
     /** 複数視点モデルの集約で同名フィールドの型が競合している箇所を検出する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn findMergeConflicts(scope: hozo.ide.review.Scope): MergeConflict[];
 
     /** 複数コンテキストのモデルを 1 エンティティへ集約している箇所を一覧取得する（サービス分断を検討する際の結合点・影響把握） */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn findCrossBoundaryEntities(scope: hozo.ide.review.Scope): hozo.ide.authoring.er_diagram.Entity[];
 
     /** 異なるデータストアコンテナ（別 DB）をまたぐ外部キー参照を検出する（サービス・DB 分断時の整合確認） */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn findCrossDatastoreReferences(scope: hozo.ide.review.Scope): hozo.ide.authoring.er_diagram.Relationship[];
 
     /** 主キー（PK）が設定されていないエンティティを探す */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn findWithoutPrimaryKey(scope: hozo.ide.review.Scope): hozo.ide.authoring.er_diagram.Entity[];
 
     /** 参照先エンティティの不在や属性型の不一致がある外部キー参照を検出する */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn findBrokenReferences(scope: hozo.ide.review.Scope): hozo.ide.authoring.er_diagram.Relationship[];
 
     /** 他のどのエンティティとも関係（リレーション）を持たない孤立エンティティを探す */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn findIsolatedEntities(scope: hozo.ide.review.Scope): hozo.ide.authoring.er_diagram.Entity[];
 
     /** ドメイン側に記憶の置き場（`Store`）があるのに ER エンティティへ未対応のものを探す */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn findUnmappedStores(scope: hozo.ide.review.Scope): hozo.ide.authoring.hozo_type_modeling.Store[];
 
     /** C4 のデータストアコンテナへ未配置の ER エンティティを探す */
-    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
     @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR13)
     export fn findWithoutDatastore(scope: hozo.ide.review.Scope): hozo.ide.authoring.er_diagram.Entity[];
   }

@@ -1,175 +1,177 @@
 // イベントストーミングのユースケース（語彙方針は決定 DESIGN_ADR31、ボード配置は決定 WEBIDE_ADR2、AI の口は決定 WEBIDE_ADR8、分割は決定 WEBIDE_ADR5）。
 
-/** 記述の場（イベントストーミングのボード配置。UI 上の図形配置操作） */
-namespace hozo.ide.authoring.eventstorming.board {
-  /** 起きたことを新しく作ってボードに置く */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn addEvent(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.eventstorming.Event;
+namespace hozo.ide {
+  /** 記述の場（イベントストーミングの編集、検索・参照、MCP 経由の起案） */
+  namespace authoring.eventstorming {
+    /** 記述の場（イベントストーミングのボード配置。UI 上の図形配置操作） */
+    namespace board {
+      /** 起きたことを新しく作ってボードに置く */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn addEvent(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.eventstorming.Event;
 
-  /** 作成済みの起きたことをこのボードにも配置する（複数ボードへの配置を許す） */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn placeEvent(board: hozo.ide.authoring.board.Board, event: hozo.ide.authoring.eventstorming.Event);
+      /** 作成済みの起きたことをこのボードにも配置する（複数ボードへの配置を許す） */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn placeEvent(board: hozo.ide.authoring.board.Board, event: hozo.ide.authoring.eventstorming.Event);
 
-  /** あるボード上の起きたことの配置を、別のボードへ移す */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn moveEvent(
-    event: hozo.ide.authoring.eventstorming.Event,
-    from: hozo.ide.authoring.board.Board,
-    destination: hozo.ide.authoring.board.Board
-  );
+      /** あるボード上の起きたことの配置を、別のボードへ移す */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn moveEvent(
+        event: hozo.ide.authoring.eventstorming.Event,
+        from: hozo.ide.authoring.board.Board,
+        destination: hozo.ide.authoring.board.Board
+      );
 
-  /** 指定したボードから起きたことの配置だけを外す（他ボードの配置と設計の正本は残る） */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn removeEventFromBoard(board: hozo.ide.authoring.board.Board, event: hozo.ide.authoring.eventstorming.Event);
+      /** 指定したボードから起きたことの配置だけを外す（他ボードの配置と設計の正本は残る） */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn removeEventFromBoard(board: hozo.ide.authoring.board.Board, event: hozo.ide.authoring.eventstorming.Event);
 
-  /** 起きたことが配置されているボードの一覧を参照する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn boardsOfEvent(event: hozo.ide.authoring.eventstorming.Event): hozo.ide.authoring.board.Board[];
+      /** 起きたことが配置されているボードの一覧を参照する */
+      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn boardsOfEvent(event: hozo.ide.authoring.eventstorming.Event): hozo.ide.authoring.board.Board[];
 
-  /** どのボードにも配置されていない設計（起きたことにあたる、分類のケース）を、起きたこととして、ボードに描く */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn drawFromDesign(
-    board: hozo.ide.authoring.board.Board,
-    element: hozo.ide.authoring.DesignElement
-  ): hozo.ide.authoring.eventstorming.Event;
-}
+      /** どのボードにも配置されていない設計（起きたことにあたる、分類のケース）を、起きたこととして、ボードに描く */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn drawFromDesign(
+        board: hozo.ide.authoring.board.Board,
+        element: hozo.ide.authoring.DesignElement
+      ): hozo.ide.authoring.eventstorming.Event;
+    }
 
-/** 記述の場（イベントストーミングの編集、検索・参照、MCP 経由の起案） */
-namespace hozo.ide.authoring.eventstorming {
-  /** 起きたこと */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar Event;
+    /** 起きたこと */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    export ambient scalar Event;
 
-  /** 後で必ず行う反応 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar Policy;
+    /** 後で必ず行う反応 */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    export ambient scalar Policy;
 
-  /** 待つ状態のまま、長さがたったら、起きたことを起こす決まり */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
-  export ambient scalar Timeout;
+    /** 待つ状態のまま、長さがたったら、起きたことを起こす決まり */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5)
+    export ambient scalar Timeout;
 
-  // ---- UI 上の編集操作（Designer） ----
+    // ---- UI 上の編集操作（Designer） ----
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn renameEvent(event: Event, name: string): Event;
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn renameEvent(event: Event, name: string): Event;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn editEventDescription(event: Event, description: string): Event;
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn editEventDescription(event: Event, description: string): Event;
 
-  /** 起きたことの正本を削除し、すべてのボード上の配置も消す */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2)
-  export fn removeEvent(event: Event);
+    /** 起きたことの正本を削除し、すべてのボード上の配置も消す */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2)
+    export fn removeEvent(event: Event);
 
-  /** 起きたことが運ぶ値の型を選ぶ */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn setPayload(event: Event, payload: hozo.ide.authoring.DesignElement): Event;
+    /** 起きたことが運ぶ値の型を選ぶ */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn setPayload(event: Event, payload: hozo.ide.authoring.DesignElement): Event;
 
-  /** 成功したら、その起きたことを起こす効果を結ぶ */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn linkRaisingEffect(event: Event, raising: hozo.ide.authoring.DesignElement);
+    /** 成功したら、その起きたことを起こす効果を結ぶ */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn linkRaisingEffect(event: Event, raising: hozo.ide.authoring.DesignElement);
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn unlinkRaisingEffect(event: Event, raising: hozo.ide.authoring.DesignElement);
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn unlinkRaisingEffect(event: Event, raising: hozo.ide.authoring.DesignElement);
 
-  /** 起きたことに、後で必ず行う反応の fn を当てる */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn addPolicy(event: Event, reaction: hozo.ide.authoring.DesignElement): Policy;
+    /** 起きたことに、後で必ず行う反応の fn を当てる */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn addPolicy(event: Event, reaction: hozo.ide.authoring.DesignElement): Policy;
 
-  /** 反応するのを、その状態のときだけにする */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn setPolicyCondition(policy: Policy, standing: hozo.ide.authoring.DesignElement): Policy;
+    /** 反応するのを、その状態のときだけにする */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn setPolicyCondition(policy: Policy, standing: hozo.ide.authoring.DesignElement): Policy;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn removePolicy(policy: Policy);
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn removePolicy(policy: Policy);
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn setTimeout(event: Event, duration: string, waiting: hozo.ide.authoring.DesignElement): Timeout;
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn setTimeout(event: Event, duration: string, waiting: hozo.ide.authoring.DesignElement): Timeout;
 
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn removeTimeout(timeout: Timeout);
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    export fn removeTimeout(timeout: Timeout);
 
-  // ---- 検索・一覧・関連へのジャンプ（UI の人 ＋ MCP 経由の AI） ----
+    // ---- 検索・一覧・関連へのジャンプ（UI の人 ＋ MCP 経由の AI） ----
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn listEvents(scope: hozo.ide.review.Scope): Event[];
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn listEvents(scope: hozo.ide.review.Scope): Event[];
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn searchEvents(scope: hozo.ide.review.Scope, query: string): Event[];
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn searchEvents(scope: hozo.ide.review.Scope, query: string): Event[];
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn policiesOf(event: Event): Policy[];
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn policiesOf(event: Event): Policy[];
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn toDesign(event: Event): hozo.ide.authoring.DesignElement[];
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn toDesign(event: Event): hozo.ide.authoring.DesignElement[];
 
-  /** 設計図から関連する起きたことへジャンプする（UI 操作） */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn toEvents(diagram: hozo.ide.authoring.DesignDiagram): Event[];
+    /** 設計図から関連する起きたことへジャンプする（UI 操作） */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn toEvents(diagram: hozo.ide.authoring.DesignDiagram): Event[];
 
-  // ---- MCP 経由の仕様変更起案（Assistant → Proposal） ----
+    // ---- MCP 経由の仕様変更起案（Assistant → Proposal） ----
 
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeAddEvent(name: string, description: string?): hozo.ide.authoring.drafting.Proposal;
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeAddEvent(name: string, description: string?): hozo.ide.authoring.drafting.Proposal;
 
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeEditEvent(event: Event, name: string?, description: string?): hozo.ide.authoring.drafting.Proposal;
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeEditEvent(event: Event, name: string?, description: string?): hozo.ide.authoring.drafting.Proposal;
 
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeRemoveEvent(event: Event): hozo.ide.authoring.drafting.Proposal;
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeRemoveEvent(event: Event): hozo.ide.authoring.drafting.Proposal;
 
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeSetPayload(event: Event, payload: hozo.ide.authoring.DesignElement): hozo.ide.authoring.drafting.Proposal;
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeSetPayload(event: Event, payload: hozo.ide.authoring.DesignElement): hozo.ide.authoring.drafting.Proposal;
 
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeLinkRaisingEffect(event: Event, raising: hozo.ide.authoring.DesignElement): hozo.ide.authoring.drafting.Proposal;
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeLinkRaisingEffect(event: Event, raising: hozo.ide.authoring.DesignElement): hozo.ide.authoring.drafting.Proposal;
 
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeAddPolicy(event: Event, reaction: hozo.ide.authoring.DesignElement, standing: hozo.ide.authoring.DesignElement?): hozo.ide.authoring.drafting.Proposal;
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeAddPolicy(event: Event, reaction: hozo.ide.authoring.DesignElement, standing: hozo.ide.authoring.DesignElement?): hozo.ide.authoring.drafting.Proposal;
 
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeRemovePolicy(policy: Policy): hozo.ide.authoring.drafting.Proposal;
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeRemovePolicy(policy: Policy): hozo.ide.authoring.drafting.Proposal;
 
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeSetTimeout(event: Event, duration: string, waiting: hozo.ide.authoring.DesignElement): hozo.ide.authoring.drafting.Proposal;
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeSetTimeout(event: Event, duration: string, waiting: hozo.ide.authoring.DesignElement): hozo.ide.authoring.drafting.Proposal;
 
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeRemoveTimeout(timeout: Timeout): hozo.ide.authoring.drafting.Proposal;
-}
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeRemoveTimeout(timeout: Timeout): hozo.ide.authoring.drafting.Proposal;
+  }
 
-/** レビューの場（イベントストーミングの時系列・漏れ検出） */
-namespace hozo.ide.review.eventstorming {
-  /** コマンド、起きたこと、反応を、起きる順に並べた図 */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn timeline(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
+  /** レビューの場（イベントストーミングの時系列・漏れ検出） */
+  namespace review.eventstorming {
+    /** コマンド、起きたこと、反応を、起きる順に並べた図 */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn timeline(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
 
-  /** 起こす効果も、時間の決まりもない、起きたこと */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn findNeverRaised(scope: hozo.ide.review.Scope): hozo.ide.authoring.eventstorming.Event[];
+    /** 起こす効果も、時間の決まりもない、起きたこと */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn findNeverRaised(scope: hozo.ide.review.Scope): hozo.ide.authoring.eventstorming.Event[];
 
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn findWithoutPolicy(scope: hozo.ide.review.Scope): hozo.ide.authoring.eventstorming.Event[];
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn findWithoutPolicy(scope: hozo.ide.review.Scope): hozo.ide.authoring.eventstorming.Event[];
+  }
 }

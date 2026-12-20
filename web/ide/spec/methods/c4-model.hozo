@@ -3,499 +3,501 @@
 // 複数視点の異なるモデルを 1 つの DB エンティティへ型レベル集約する作業（多重 `extends` 等）は ER 図または Hozo タイプモデリング図の責務とし、コンテナ境界をまたいだ `fn` の呼び出しは次の API 設計の対象となる。
 // C4 上の関係矢印（`Relation`）は Hozo の実依存へ直に書き戻さず設計意図として保持し、レビューの場で実依存との差分を検出する。
 
-/** 記述の場（C4 モデルのボード配置・レベル切替。UI 上の操作） */
-namespace hozo.ide.authoring.c4_model.board {
-  /** ボードの表示レベルを切り替える（L1 コンテキスト / L2 コンテナ / L3 コンポーネント） */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn switchLevel(board: hozo.ide.authoring.board.Board, level: hozo.ide.authoring.c4_model.Level);
-
-  /** 対象システム（L1）を新しく作ってボードに置く */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn addSystem(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.c4_model.SoftwareSystem;
-
-  /** 外部システム（L1/L2/L3。決済や外部連携先など）を新しく作ってボードに置く */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn addExternalSystem(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.c4_model.ExternalSystem;
-
-  /** コンテナ（L2。アプリ／サービス系やデータストア＝1 つの DB 等）を新しく作ってボードに置く */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn addContainer(
-    board: hozo.ide.authoring.board.Board,
-    name: string,
-    kind: hozo.ide.authoring.c4_model.ContainerKind,
-    system: hozo.ide.authoring.c4_model.SoftwareSystem?
-  ): hozo.ide.authoring.c4_model.Container;
-
-  /** コンポーネント（L3。コンテナ内部のまとまり。`namespace` / `uml_usecase.Boundary` と連動する）を新しく作ってボードに置く */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn addComponent(
-    board: hozo.ide.authoring.board.Board,
-    name: string,
-    container: hozo.ide.authoring.c4_model.Container?
-  ): hozo.ide.authoring.c4_model.Component;
-
-  /** UML ユースケース図で作ったシステム境界（`Boundary` = `namespace`）をコンポーネントとしてこのボードに配置する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn placeBoundaryAsComponent(
-    board: hozo.ide.authoring.board.Board,
-    boundary: hozo.ide.authoring.uml_usecase.Boundary
-  ): hozo.ide.authoring.c4_model.Component;
-
-  /** アクター（`actors.Actor`）を L1/L2/L3 ボードへ配置する */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn placeActor(
-    board: hozo.ide.authoring.board.Board,
-    actor: hozo.ide.authoring.actors.Actor
-  );
-
-  /** 作成済みの C4 要素（システム・外部システム・コンテナ・コンポーネント）をこのボードにも配置する（多対多配置） */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn placeElement(
-    board: hozo.ide.authoring.board.Board,
-    element: hozo.ide.authoring.c4_model.C4Element
-  );
-
-  /** あるボード上の C4 要素の配置を、別のボードへ移す */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn moveElement(
-    element: hozo.ide.authoring.c4_model.C4Element,
-    from: hozo.ide.authoring.board.Board,
-    destination: hozo.ide.authoring.board.Board
-  );
-
-  /** 指定したボードから C4 要素の配置だけを外す（他ボードの配置と設計の正本は残る） */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn removeElementFromBoard(
-    board: hozo.ide.authoring.board.Board,
-    element: hozo.ide.authoring.c4_model.C4Element
-  );
-
-  /** C4 要素が配置されているボードの一覧を参照する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn boardsOfElement(
-    element: hozo.ide.authoring.c4_model.C4Element
-  ): hozo.ide.authoring.board.Board[];
-
-  /** どのボードにも配置されていない設計（`namespace`・プロジェクト単位等）を、C4 要素としてボードに描く */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn drawFromDesign(
-    board: hozo.ide.authoring.board.Board,
-    element: hozo.ide.authoring.DesignElement
-  ): hozo.ide.authoring.c4_model.C4Element;
-}
-
-/** 記述の場（C4 モデルの編集、`fn`・`state` のコンテナ／コンポーネント集約、検索・ドリルダウン、MCP 経由の起案） */
-namespace hozo.ide.authoring.c4_model {
-  /** C4 の詳細度レベル（L1 システムコンテキスト / L2 コンテナ / L3 コンポーネント） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export ambient scalar Level;
-
-  /** コンテナの種別（アプリ／サービス系・データストア（DB 等）・メッセージ基盤等） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export ambient scalar ContainerKind;
-
-  /** C4 図上に配置・関係づけられる要素の総称（`Actor` / `SoftwareSystem` / `ExternalSystem` / `Container` / `Component`） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export ambient scalar C4Element;
-
-  /** L1: 設計対象となるソフトウェアシステム */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export ambient scalar SoftwareSystem;
-
-  /** L1/L2/L3: 対象システムの外にある外部システム（決済・外部 API・他社基盤等） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export ambient scalar ExternalSystem;
-
-  /** L2: 実行・配布・記憶の境界単位（Web アプリ・API サーバー・バッチ・1 つの DB 等のデータストア） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export ambient scalar Container;
-
-  /** L3: コンテナ内のコンポーネント（`namespace` および `uml_usecase.Boundary` と連動し、境界整理にも反映する） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export ambient scalar Component;
-
-  /** C4 上で設計意図として描く要素間の関係矢印（Hozo の実依存へ直に書き戻さず、レビューの場で実依存と照合する） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export ambient scalar Relation;
-
-  // ---- システム・外部システム・コンテナ・コンポーネントの基本編集（UI: Designer / Developer） ----
-
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn renameSystem(system: SoftwareSystem, name: string): SoftwareSystem;
-
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn editSystemDescription(system: SoftwareSystem, description: string): SoftwareSystem;
-
-  /** 対象システムの正本を削除し、すべてのボード上の配置も消す */
-  @prd.usecase.of(hozo.ide.Actor.Designer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn removeSystem(system: SoftwareSystem);
-
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn renameExternalSystem(external: ExternalSystem, name: string): ExternalSystem;
-
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn editExternalSystemDescription(external: ExternalSystem, description: string): ExternalSystem;
-
-  /** 外部システムの正本を削除し、すべてのボード上の配置も消す */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn removeExternalSystem(external: ExternalSystem);
-
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn renameContainer(container: Container, name: string): Container;
-
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn editContainerDescription(container: Container, description: string): Container;
-
-  /** コンテナの種別（アプリ／サービス系・データストア等）を設定・変更する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn setContainerKind(container: Container, kind: ContainerKind): Container;
-
-  /** コンテナの所属先システムを設定・変更する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn assignContainerToSystem(container: Container, system: SoftwareSystem);
-
-  /** コンテナの正本を削除し、すべてのボード上の配置も消す */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn removeContainer(container: Container);
-
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn renameComponent(component: Component, name: string): Component;
-
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn editComponentDescription(component: Component, description: string): Component;
-
-  /** コンポーネント（`namespace`）の親コンポーネント（入れ子階層）を設定・解除する（`none` で最上位へ） */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn setComponentParent(component: Component, parent: Component?): Component;
-
-  /** コンポーネントが属するコンテナを設定・解除する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn assignComponentToContainer(component: Component, container: Container?);
-
-  /** コンポーネント（`namespace`）の正本を削除し、すべてのボード上の配置も消す */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn removeComponent(component: Component);
-
-  // ---- 境界未定義の `fn` / `state` をコンテナ・コンポーネントへ集約して境界を切る（UI: Designer / Developer） ----
-
-  /** 個別の操作（`fn` / `read fn` / `effect fn`）を実行コンテナへ割り当てる（同じ名前空間内の操作を別コンテナへ切り分けることも可） */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn assignOperationToContainer(
-    operation: hozo.ide.authoring.hozo_wiring.Operation,
-    container: Container?
-  );
-
-  /** 個別の操作（`fn` / `read fn` / `effect fn`）をコンポーネントへ集約する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn assignOperationToComponent(
-    operation: hozo.ide.authoring.hozo_wiring.Operation,
-    component: Component?
-  );
-
-  /** 記憶の置き場（単独または集約済みの `state`）をデータストアコンテナ（例: 1 つの DB）へ `host` 配置する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn assignStoreToContainer(
-    store: hozo.ide.authoring.hozo_type_modeling.Store,
-    container: Container?
-  );
-
-  /** ER 図または Hozo タイプモデリング図で型レベル集約されたモデル（複数視点の統合エンティティ等）をデータストアコンテナへ `host` 配置する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn assignModelToContainer(
-    concept: hozo.ide.authoring.hozo_type_modeling.Model,
-    container: Container?
-  );
-
-  /** 1 つの視点（`Boundary` = `namespace`）配下の操作群をまとめて実行コンテナへ割り当てる */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn assignBoundaryOperationsToContainer(
-    boundary: hozo.ide.authoring.uml_usecase.Boundary,
-    container: Container
-  );
-
-  /** 設計要素（型・分類・異常・操作等）を別のコンポーネント（`namespace`）へ移動する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn moveElementToComponent(element: hozo.ide.authoring.DesignElement, component: Component);
-
-  /** コンポーネント内の設計要素を外部へ公開（`export`）するかどうかを切り替える */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn setElementExported(element: hozo.ide.authoring.DesignElement, exported: boolean);
-
-  /** C4 上で設計意図としての関係矢印を結ぶ（Hozo の実依存へ直に書き戻さず、目的や通信手段を説明する） */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn addRelation(source: C4Element, target: C4Element, description: string): Relation;
-
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn editRelationDescription(relation: Relation, description: string): Relation;
-
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn removeRelation(relation: Relation);
-
-  // ---- 検索・一覧・ドリルダウン・関連ジャンプ（UI の人 ＋ MCP 経由の AI） ----
-
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn listSystems(scope: hozo.ide.review.Scope): SoftwareSystem[];
-
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn listExternalSystems(scope: hozo.ide.review.Scope): ExternalSystem[];
-
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn listContainers(scope: hozo.ide.review.Scope): Container[];
-
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn listComponents(scope: hozo.ide.review.Scope): Component[];
-
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn searchComponents(scope: hozo.ide.review.Scope, query: string): Component[];
-
-  /** C4 上で設計意図として結ばれている関係矢印の一覧を取得する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn listRelations(scope: hozo.ide.review.Scope): Relation[];
-
-  /** L1 システム内のコンテナ一覧（L1 → L2 ドリルダウン） */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn containersInSystem(system: SoftwareSystem): Container[];
-
-  /** L2 コンテナ内のコンポーネント一覧（L2 → L3 ドリルダウン） */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn componentsInContainer(container: Container): Component[];
-
-  /** コンテナへ集約された操作（`fn` / `read fn` / `effect fn`）の一覧を取得する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn operationsInContainer(container: Container): hozo.ide.authoring.hozo_wiring.Operation[];
-
-  /** コンポーネントへ集約された操作（`fn` / `read fn` / `effect fn`）の一覧を取得する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn operationsInComponent(component: Component): hozo.ide.authoring.hozo_wiring.Operation[];
-
-  /** 1 つのデータストアコンテナ（DB）へ `host` 配置された記憶の置き場（`state`）一覧を取得する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn storesInContainer(container: Container): hozo.ide.authoring.hozo_type_modeling.Store[];
-
-  /** 1 つのデータストアコンテナ（DB）へ `host` 配置された集約モデル（複数視点の統合エンティティ等）一覧を取得する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn modelsInContainer(container: Container): hozo.ide.authoring.hozo_type_modeling.Model[];
-
-  /** コンポーネントが外部へ公開（`export`）している設計要素の一覧を取得する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn exportedElementsOf(component: Component): hozo.ide.authoring.DesignElement[];
-
-  /** 実際の Hozo 仕様（呼び出し・型参照）から見た、コンポーネントの依存先一覧 */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn dependenciesOf(component: Component): Component[];
-
-  /** 実際の Hozo 仕様（呼び出し・型参照）から見た、コンポーネントへの被依存元一覧 */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn dependentsOf(component: Component): Component[];
-
-  /** L3 コンポーネントに属する設計要素（L3 → L4 Hozo タイプモデリング図・Hozo ワイヤリング図へのドリルダウン） */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn toDesign(component: Component): hozo.ide.authoring.DesignElement[];
-
-  /** 設計図から関連する C4 コンポーネントへジャンプする（UI 操作） */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn toComponents(diagram: hozo.ide.authoring.DesignDiagram): Component[];
-
-  // ---- MCP 経由の仕様変更起案（Assistant → Proposal） ----
-
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn proposeAddExternalSystem(name: string, description: string): hozo.ide.authoring.drafting.Proposal;
-
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn proposeAddContainer(
-    name: string,
-    description: string,
-    kind: ContainerKind,
-    system: SoftwareSystem?
-  ): hozo.ide.authoring.drafting.Proposal;
-
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn proposeAddComponent(
-    name: string,
-    description: string,
-    parent: Component?,
-    container: Container?
-  ): hozo.ide.authoring.drafting.Proposal;
-
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn proposeRestructureComponent(
-    component: Component,
-    name: string?,
-    description: string?,
-    parent: Component?,
-    container: Container?
-  ): hozo.ide.authoring.drafting.Proposal;
-
-  /** 操作（`fn` / `read fn` / `effect fn`）をコンテナ・コンポーネントへ集約する案を作る */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn proposeAssignOperation(
-    operation: hozo.ide.authoring.hozo_wiring.Operation,
-    container: Container?,
-    component: Component?
-  ): hozo.ide.authoring.drafting.Proposal;
-
-  /** 記憶の置き場（`state`）をデータストアコンテナへ `host` 配置する案を作る */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn proposeAssignStoreToContainer(
-    store: hozo.ide.authoring.hozo_type_modeling.Store,
-    container: Container?
-  ): hozo.ide.authoring.drafting.Proposal;
-
-  /** 型レベル集約されたモデルをデータストアコンテナへ `host` 配置する案を作る */
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn proposeAssignModelToContainer(
-    concept: hozo.ide.authoring.hozo_type_modeling.Model,
-    container: Container?
-  ): hozo.ide.authoring.drafting.Proposal;
-
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn proposeMoveElementToComponent(
-    element: hozo.ide.authoring.DesignElement,
-    component: Component
-  ): hozo.ide.authoring.drafting.Proposal;
-
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn proposeAddRelation(
-    source: C4Element,
-    target: C4Element,
-    description: string
-  ): hozo.ide.authoring.drafting.Proposal;
-
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
-  export fn proposeRemoveRelation(relation: Relation): hozo.ide.authoring.drafting.Proposal;
-}
-
-/** レビューの場（L1〜L3 自動描画・境界またぎの抽出・意図と実依存の照合・未割り当てや循環の検出） */
-namespace hozo.ide.review.c4_model {
-  /** 仕様の実参照から算出された、コンポーネント間の循環依存の 1 組 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export ambient scalar DependencyCycle;
-
-  /** C4 上の意図と実際の Hozo 仕様の参照とのあいだで見つかった 1 件の依存関係 */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export ambient scalar ActualDependency;
-
-  /** C4 でコンテナ境界を切った結果、元の配線がコンテナをまたぐことになった呼び出し箇所（API 設計の対象候補） */
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export ambient scalar BoundaryCrossing;
-
-  /** L1 システムコンテキスト図を閲覧する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn contextDiagram(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
-
-  /** L2 コンテナ図（集約された `fn` / `state` に基づくコンテナ間通信とデータストア接続）を閲覧する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn containerDiagram(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
-
-  /** L3 コンポーネント図（実依存と設計意図を重ねて俯瞰）を閲覧する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn componentDiagram(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
-
-  /** C4 でコンテナ境界を切った結果、元の `fn` 配線がコンテナ境界をまたぐ呼び出し箇所を一覧取得する（API 設計の対象候補） */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn findBoundaryCrossings(scope: hozo.ide.review.Scope): BoundaryCrossing[];
-
-  /** まだどのコンテナにも割り当てられていない（境界未定義の）操作（`fn` / `read fn` / `effect fn`）を探す */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn findUnassignedOperations(scope: hozo.ide.review.Scope): hozo.ide.authoring.hozo_wiring.Operation[];
-
-  /** まだどのデータストアコンテナにも割り当てられていない記憶の置き場（`state`）を探す */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn findUnassignedStores(scope: hozo.ide.review.Scope): hozo.ide.authoring.hozo_type_modeling.Store[];
-
-  /** どのコンテナにも割り当てられていないコンポーネントを探す */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn findUnassignedComponents(scope: hozo.ide.review.Scope): hozo.ide.authoring.c4_model.Component[];
-
-  /** C4 上では設計意図として関係を描いているが、まだ Hozo 仕様上の実参照が存在しない関係を探す */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn findUnimplementedRelations(scope: hozo.ide.review.Scope): hozo.ide.authoring.c4_model.Relation[];
-
-  /** C4 上で描いていないのに、Hozo 仕様上の呼び出し・型参照で生じている想定外の依存を探す */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn findUndeclaredDependencies(scope: hozo.ide.review.Scope): ActualDependency[];
-
-  /** コンポーネント（`namespace`）間の循環依存を検出する */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn findCircularDependencies(scope: hozo.ide.review.Scope): DependencyCycle[];
-
-  /** 他のどのコンポーネントとも依存関係を持たない孤立したコンポーネントを探す */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer, hozo.ide.Actor.Assistant)
-  @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
-  export fn findIsolatedComponents(scope: hozo.ide.review.Scope): hozo.ide.authoring.c4_model.Component[];
+namespace hozo.ide {
+  /** 記述の場（C4 モデルの編集、`fn`・`state` のコンテナ／コンポーネント集約、検索・ドリルダウン、MCP 経由の起案） */
+  namespace authoring.c4_model {
+    /** 記述の場（C4 モデルのボード配置・レベル切替。UI 上の操作） */
+    namespace board {
+      /** ボードの表示レベルを切り替える（L1 コンテキスト / L2 コンテナ / L3 コンポーネント） */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn switchLevel(board: hozo.ide.authoring.board.Board, level: hozo.ide.authoring.c4_model.Level);
+
+      /** 対象システム（L1）を新しく作ってボードに置く */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn addSystem(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.c4_model.SoftwareSystem;
+
+      /** 外部システム（L1/L2/L3。決済や外部連携先など）を新しく作ってボードに置く */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn addExternalSystem(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.c4_model.ExternalSystem;
+
+      /** コンテナ（L2。アプリ／サービス系やデータストア＝1 つの DB 等）を新しく作ってボードに置く */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn addContainer(
+        board: hozo.ide.authoring.board.Board,
+        name: string,
+        kind: hozo.ide.authoring.c4_model.ContainerKind,
+        system: hozo.ide.authoring.c4_model.SoftwareSystem?
+      ): hozo.ide.authoring.c4_model.Container;
+
+      /** コンポーネント（L3。コンテナ内部のまとまり。`namespace` / `uml_usecase.Boundary` と連動する）を新しく作ってボードに置く */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn addComponent(
+        board: hozo.ide.authoring.board.Board,
+        name: string,
+        container: hozo.ide.authoring.c4_model.Container?
+      ): hozo.ide.authoring.c4_model.Component;
+
+      /** UML ユースケース図で作ったシステム境界（`Boundary` = `namespace`）をコンポーネントとしてこのボードに配置する */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn placeBoundaryAsComponent(
+        board: hozo.ide.authoring.board.Board,
+        boundary: hozo.ide.authoring.uml_usecase.Boundary
+      ): hozo.ide.authoring.c4_model.Component;
+
+      /** アクター（`actors.Actor`）を L1/L2/L3 ボードへ配置する */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn placeActor(
+        board: hozo.ide.authoring.board.Board,
+        actor: hozo.ide.authoring.actors.Actor
+      );
+
+      /** 作成済みの C4 要素（システム・外部システム・コンテナ・コンポーネント）をこのボードにも配置する（多対多配置） */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn placeElement(
+        board: hozo.ide.authoring.board.Board,
+        element: hozo.ide.authoring.c4_model.C4Element
+      );
+
+      /** あるボード上の C4 要素の配置を、別のボードへ移す */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn moveElement(
+        element: hozo.ide.authoring.c4_model.C4Element,
+        from: hozo.ide.authoring.board.Board,
+        destination: hozo.ide.authoring.board.Board
+      );
+
+      /** 指定したボードから C4 要素の配置だけを外す（他ボードの配置と設計の正本は残る） */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn removeElementFromBoard(
+        board: hozo.ide.authoring.board.Board,
+        element: hozo.ide.authoring.c4_model.C4Element
+      );
+
+      /** C4 要素が配置されているボードの一覧を参照する */
+      @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn boardsOfElement(
+        element: hozo.ide.authoring.c4_model.C4Element
+      ): hozo.ide.authoring.board.Board[];
+
+      /** どのボードにも配置されていない設計（`namespace`・プロジェクト単位等）を、C4 要素としてボードに描く */
+      @prd.usecase.of(hozo.ide.Actor.Designer)
+      @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+      export fn drawFromDesign(
+        board: hozo.ide.authoring.board.Board,
+        element: hozo.ide.authoring.DesignElement
+      ): hozo.ide.authoring.c4_model.C4Element;
+    }
+
+    /** C4 の詳細度レベル（L1 システムコンテキスト / L2 コンテナ / L3 コンポーネント） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export ambient scalar Level;
+
+    /** コンテナの種別（アプリ／サービス系・データストア（DB 等）・メッセージ基盤等） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export ambient scalar ContainerKind;
+
+    /** C4 図上に配置・関係づけられる要素の総称（`Actor` / `SoftwareSystem` / `ExternalSystem` / `Container` / `Component`） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export ambient scalar C4Element;
+
+    /** L1: 設計対象となるソフトウェアシステム */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export ambient scalar SoftwareSystem;
+
+    /** L1/L2/L3: 対象システムの外にある外部システム（決済・外部 API・他社基盤等） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export ambient scalar ExternalSystem;
+
+    /** L2: 実行・配布・記憶の境界単位（Web アプリ・API サーバー・バッチ・1 つの DB 等のデータストア） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export ambient scalar Container;
+
+    /** L3: コンテナ内のコンポーネント（`namespace` および `uml_usecase.Boundary` と連動し、境界整理にも反映する） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR6, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export ambient scalar Component;
+
+    /** C4 上で設計意図として描く要素間の関係矢印（Hozo の実依存へ直に書き戻さず、レビューの場で実依存と照合する） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export ambient scalar Relation;
+
+    // ---- システム・外部システム・コンテナ・コンポーネントの基本編集（UI: Designer） ----
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn renameSystem(system: SoftwareSystem, name: string): SoftwareSystem;
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn editSystemDescription(system: SoftwareSystem, description: string): SoftwareSystem;
+
+    /** 対象システムの正本を削除し、すべてのボード上の配置も消す */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn removeSystem(system: SoftwareSystem);
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn renameExternalSystem(external: ExternalSystem, name: string): ExternalSystem;
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn editExternalSystemDescription(external: ExternalSystem, description: string): ExternalSystem;
+
+    /** 外部システムの正本を削除し、すべてのボード上の配置も消す */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn removeExternalSystem(external: ExternalSystem);
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn renameContainer(container: Container, name: string): Container;
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn editContainerDescription(container: Container, description: string): Container;
+
+    /** コンテナの種別（アプリ／サービス系・データストア等）を設定・変更する */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn setContainerKind(container: Container, kind: ContainerKind): Container;
+
+    /** コンテナの所属先システムを設定・変更する */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn assignContainerToSystem(container: Container, system: SoftwareSystem);
+
+    /** コンテナの正本を削除し、すべてのボード上の配置も消す */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn removeContainer(container: Container);
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn renameComponent(component: Component, name: string): Component;
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn editComponentDescription(component: Component, description: string): Component;
+
+    /** コンポーネント（`namespace`）の親コンポーネント（入れ子階層）を設定・解除する（`none` で最上位へ） */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn setComponentParent(component: Component, parent: Component?): Component;
+
+    /** コンポーネントが属するコンテナを設定・解除する */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn assignComponentToContainer(component: Component, container: Container?);
+
+    /** コンポーネント（`namespace`）の正本を削除し、すべてのボード上の配置も消す */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR2, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn removeComponent(component: Component);
+
+    // ---- 境界未定義の `fn` / `state` をコンテナ・コンポーネントへ集約して境界を切る（UI: Designer） ----
+
+    /** 個別の操作（`fn` / `read fn` / `effect fn`）を実行コンテナへ割り当てる（同じ名前空間内の操作を別コンテナへ切り分けることも可） */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn assignOperationToContainer(
+      operation: hozo.ide.authoring.hozo_wiring.Operation,
+      container: Container?
+    );
+
+    /** 個別の操作（`fn` / `read fn` / `effect fn`）をコンポーネントへ集約する */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn assignOperationToComponent(
+      operation: hozo.ide.authoring.hozo_wiring.Operation,
+      component: Component?
+    );
+
+    /** 記憶の置き場（単独または集約済みの `state`）をデータストアコンテナ（例: 1 つの DB）へ `host` 配置する */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn assignStoreToContainer(
+      store: hozo.ide.authoring.hozo_type_modeling.Store,
+      container: Container?
+    );
+
+    /** ER 図または Hozo タイプモデリング図で型レベル集約されたモデル（複数視点の統合エンティティ等）をデータストアコンテナへ `host` 配置する */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn assignModelToContainer(
+      concept: hozo.ide.authoring.hozo_type_modeling.Model,
+      container: Container?
+    );
+
+    /** 1 つの視点（`Boundary` = `namespace`）配下の操作群をまとめて実行コンテナへ割り当てる */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn assignBoundaryOperationsToContainer(
+      boundary: hozo.ide.authoring.uml_usecase.Boundary,
+      container: Container
+    );
+
+    /** 設計要素（型・分類・異常・操作等）を別のコンポーネント（`namespace`）へ移動する */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn moveElementToComponent(element: hozo.ide.authoring.DesignElement, component: Component);
+
+    /** コンポーネント内の設計要素を外部へ公開（`export`）するかどうかを切り替える */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn setElementExported(element: hozo.ide.authoring.DesignElement, exported: boolean);
+
+    /** C4 上で設計意図としての関係矢印を結ぶ（Hozo の実依存へ直に書き戻さず、目的や通信手段を説明する） */
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn addRelation(source: C4Element, target: C4Element, description: string): Relation;
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn editRelationDescription(relation: Relation, description: string): Relation;
+
+    @prd.usecase.of(hozo.ide.Actor.Designer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn removeRelation(relation: Relation);
+
+    // ---- 検索・一覧・ドリルダウン・関連ジャンプ（UI の人 ＋ MCP 経由の AI） ----
+
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn listSystems(scope: hozo.ide.review.Scope): SoftwareSystem[];
+
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn listExternalSystems(scope: hozo.ide.review.Scope): ExternalSystem[];
+
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn listContainers(scope: hozo.ide.review.Scope): Container[];
+
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn listComponents(scope: hozo.ide.review.Scope): Component[];
+
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn searchComponents(scope: hozo.ide.review.Scope, query: string): Component[];
+
+    /** C4 上で設計意図として結ばれている関係矢印の一覧を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn listRelations(scope: hozo.ide.review.Scope): Relation[];
+
+    /** L1 システム内のコンテナ一覧（L1 → L2 ドリルダウン） */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn containersInSystem(system: SoftwareSystem): Container[];
+
+    /** L2 コンテナ内のコンポーネント一覧（L2 → L3 ドリルダウン） */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn componentsInContainer(container: Container): Component[];
+
+    /** コンテナへ集約された操作（`fn` / `read fn` / `effect fn`）の一覧を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn operationsInContainer(container: Container): hozo.ide.authoring.hozo_wiring.Operation[];
+
+    /** コンポーネントへ集約された操作（`fn` / `read fn` / `effect fn`）の一覧を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn operationsInComponent(component: Component): hozo.ide.authoring.hozo_wiring.Operation[];
+
+    /** 1 つのデータストアコンテナ（DB）へ `host` 配置された記憶の置き場（`state`）一覧を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn storesInContainer(container: Container): hozo.ide.authoring.hozo_type_modeling.Store[];
+
+    /** 1 つのデータストアコンテナ（DB）へ `host` 配置された集約モデル（複数視点の統合エンティティ等）一覧を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn modelsInContainer(container: Container): hozo.ide.authoring.hozo_type_modeling.Model[];
+
+    /** コンポーネントが外部へ公開（`export`）している設計要素の一覧を取得する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn exportedElementsOf(component: Component): hozo.ide.authoring.DesignElement[];
+
+    /** 実際の Hozo 仕様（呼び出し・型参照）から見た、コンポーネントの依存先一覧 */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn dependenciesOf(component: Component): Component[];
+
+    /** 実際の Hozo 仕様（呼び出し・型参照）から見た、コンポーネントへの被依存元一覧 */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn dependentsOf(component: Component): Component[];
+
+    /** L3 コンポーネントに属する設計要素（L3 → L4 Hozo タイプモデリング図・Hozo ワイヤリング図へのドリルダウン） */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn toDesign(component: Component): hozo.ide.authoring.DesignElement[];
+
+    /** 設計図から関連する C4 コンポーネントへジャンプする（UI 操作） */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn toComponents(diagram: hozo.ide.authoring.DesignDiagram): Component[];
+
+    // ---- MCP 経由の仕様変更起案（Assistant → Proposal） ----
+
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn proposeAddExternalSystem(name: string, description: string): hozo.ide.authoring.drafting.Proposal;
+
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn proposeAddContainer(
+      name: string,
+      description: string,
+      kind: ContainerKind,
+      system: SoftwareSystem?
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn proposeAddComponent(
+      name: string,
+      description: string,
+      parent: Component?,
+      container: Container?
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn proposeRestructureComponent(
+      component: Component,
+      name: string?,
+      description: string?,
+      parent: Component?,
+      container: Container?
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    /** 操作（`fn` / `read fn` / `effect fn`）をコンテナ・コンポーネントへ集約する案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn proposeAssignOperation(
+      operation: hozo.ide.authoring.hozo_wiring.Operation,
+      container: Container?,
+      component: Component?
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    /** 記憶の置き場（`state`）をデータストアコンテナへ `host` 配置する案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn proposeAssignStoreToContainer(
+      store: hozo.ide.authoring.hozo_type_modeling.Store,
+      container: Container?
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    /** 型レベル集約されたモデルをデータストアコンテナへ `host` 配置する案を作る */
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn proposeAssignModelToContainer(
+      concept: hozo.ide.authoring.hozo_type_modeling.Model,
+      container: Container?
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn proposeMoveElementToComponent(
+      element: hozo.ide.authoring.DesignElement,
+      component: Component
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn proposeAddRelation(
+      source: C4Element,
+      target: C4Element,
+      description: string
+    ): hozo.ide.authoring.drafting.Proposal;
+
+    @prd.usecase.of(hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR3, hozo.decisions.web_ide.Decision000.WEBIDE_ADR8)
+    export fn proposeRemoveRelation(relation: Relation): hozo.ide.authoring.drafting.Proposal;
+  }
+
+  /** レビューの場（L1〜L3 自動描画・境界またぎの抽出・意図と実依存の照合・未割り当てや循環の検出） */
+  namespace review.c4_model {
+    /** 仕様の実参照から算出された、コンポーネント間の循環依存の 1 組 */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export ambient scalar DependencyCycle;
+
+    /** C4 上の意図と実際の Hozo 仕様の参照とのあいだで見つかった 1 件の依存関係 */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export ambient scalar ActualDependency;
+
+    /** C4 でコンテナ境界を切った結果、元の配線がコンテナをまたぐことになった呼び出し箇所（API 設計の対象候補） */
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR5, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export ambient scalar BoundaryCrossing;
+
+    /** L1 システムコンテキスト図を閲覧する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn contextDiagram(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
+
+    /** L2 コンテナ図（集約された `fn` / `state` に基づくコンテナ間通信とデータストア接続）を閲覧する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn containerDiagram(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
+
+    /** L3 コンポーネント図（実依存と設計意図を重ねて俯瞰）を閲覧する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn componentDiagram(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
+
+    /** C4 でコンテナ境界を切った結果、元の `fn` 配線がコンテナ境界をまたぐ呼び出し箇所を一覧取得する（API 設計の対象候補） */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn findBoundaryCrossings(scope: hozo.ide.review.Scope): BoundaryCrossing[];
+
+    /** まだどのコンテナにも割り当てられていない（境界未定義の）操作（`fn` / `read fn` / `effect fn`）を探す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn findUnassignedOperations(scope: hozo.ide.review.Scope): hozo.ide.authoring.hozo_wiring.Operation[];
+
+    /** まだどのデータストアコンテナにも割り当てられていない記憶の置き場（`state`）を探す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn findUnassignedStores(scope: hozo.ide.review.Scope): hozo.ide.authoring.hozo_type_modeling.Store[];
+
+    /** どのコンテナにも割り当てられていないコンポーネントを探す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn findUnassignedComponents(scope: hozo.ide.review.Scope): hozo.ide.authoring.c4_model.Component[];
+
+    /** C4 上では設計意図として関係を描いているが、まだ Hozo 仕様上の実参照が存在しない関係を探す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn findUnimplementedRelations(scope: hozo.ide.review.Scope): hozo.ide.authoring.c4_model.Relation[];
+
+    /** C4 上で描いていないのに、Hozo 仕様上の呼び出し・型参照で生じている想定外の依存を探す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn findUndeclaredDependencies(scope: hozo.ide.review.Scope): ActualDependency[];
+
+    /** コンポーネント（`namespace`）間の循環依存を検出する */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn findCircularDependencies(scope: hozo.ide.review.Scope): DependencyCycle[];
+
+    /** 他のどのコンポーネントとも依存関係を持たない孤立したコンポーネントを探す */
+    @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Assistant)
+    @adr.decided(hozo.decisions.web_ide.Decision000.WEBIDE_ADR8, hozo.decisions.web_ide.Decision000.WEBIDE_ADR12)
+    export fn findIsolatedComponents(scope: hozo.ide.review.Scope): hozo.ide.authoring.c4_model.Component[];
+  }
 }
