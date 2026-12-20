@@ -10163,7 +10163,7 @@ impl Requirements for Analyzer {
             "`CaseType` は、`on` の有無か、ケースの集まりが違えば、等しくない。代わりの `classify` を持つ型は、診断にしない",
             || {
                 assert_diagnostics(
-                    "decorator fn tag();\nclassify Stage of Order { Open; Closed; }\nmodel Order { }\nunion Wide { Opened: Order on Stage.Open | Stage.Closed; Other: string; }\nmodel U { a: Order; b: Order on Stage.Open; c: Order on Stage.Open | Stage.Closed; }\nmodel D extends U {\n  override a: Order on Stage.Open;\n  override b: Order;\n  override c: Order on Stage.Open;\n}\nmodel E extends U {\n  override a: Order on Nope.Open;\n  override b: Order on Stage.Closed;\n  override c: Wide;\n}\nmodel F extends U {\n  @tag() override c: Order on Stage.Closed | Stage.Open;\n}\n",
+                    "decorator fn tag();\nclassify Stage of Order { Open; Closed; }\nmodel Order { }\nunion Wide { Opened: Order on Stage.Closed | Stage.Open; Other: string; }\nmodel U { a: Order; b: Order on Stage.Open; c: Order on Stage.Open | Stage.Closed; }\nmodel D extends U {\n  override a: Order on Stage.Open;\n  override b: Order;\n  override c: Order on Stage.Open;\n}\nmodel E extends U {\n  override a: Order on Nope.Open;\n  override b: Order on Stage.Closed;\n  override c: Wide;\n}\nmodel F extends U {\n  @tag() override c: Order on Stage.Closed | Stage.Open;\n}\n",
                     &[
                         spans(CHANGE, 7, 15, 5),
                         spans(CHANGE, 8, 15, 5),
@@ -10374,17 +10374,18 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`CaseType` が等しいかは、`cases` の並びの順によらない。代わりの `classify` を持つ型は、どの型とも、等しいとしない",
+            "`CaseType` が等しいかは、`cases` の並びの順によらない。代わりの `classify` か、代わりの `of` を持つ型は、どの型とも、等しいとしない",
             || {
                 let got = parse_with(
-                    &[(PATH, "classify Stage of Order { Open; Closed; }\nmodel Order { }\nmodel U { b: Order on Stage.Open; c: Order on Stage.Open | Stage.Closed; d: list<Order on Stage.Open>; e: Order on Nope.Open; }\nmodel D extends U {\n  override b: Order on Stage.Open;\n  override c: Order on Stage.Closed | Stage.Open;\n  override d: list<Order on Stage.Open>;\n  override e: Order on Nope.Open;\n}\n")],
+                    &[(PATH, "classify Stage of Order { Open; Closed; }\nmodel Order { }\nmodel U { b: Order on Stage.Open; c: Order on Stage.Open | Stage.Closed; d: list<Order on Stage.Open | Stage.Closed>; e: Order on Nope.Open; f: nullable<Order on Stage.Open | Stage.Closed>; g: Nope on Stage.Open; }\nmodel D extends U {\n  override b: Order on Stage.Open;\n  override c: Order on Stage.Closed | Stage.Open;\n  override d: list<Order on Stage.Closed | Stage.Open>;\n  override e: Order on Nope.Open;\n  override f: nullable<Order on Stage.Closed | Stage.Open>;\n  override g: Nope on Stage.Open;\n}\n")],
                     &[],
                 );
                 let found: Vec<(&str, i64)> = got
                     .iter()
+                    .filter(|d| d.code == SHAPE)
                     .map(|d| (d.code.as_str(), d.range.as_ref().expect("a range").start.line))
                     .collect();
-                assert_eq!(found, [(SHAPE, 5), (SHAPE, 6), (SHAPE, 7)]);
+                assert_eq!(found, [(SHAPE, 5), (SHAPE, 6), (SHAPE, 7), (SHAPE, 9)]);
             },
         );
         t.case(
@@ -11041,6 +11042,11 @@ impl Requirements for Analyzer {
                 vec![vec![(None, NarrowBy::Variant, m())], vec![(None, NarrowBy::Predicate, string())]],
             ),
             (
+                "`variant` の、型の等しさは、`CaseType` の `cases` の順によらない",
+                "classify K of M { P; Q; }\n  union Tag { Hot: M on K.P | K.Q; Cold: N; }\n  classify C of Tag { A: Tag as M on K.Q | K.P; }",
+                vec![vec![(None, NarrowBy::Variant, case_type("a.K", &["Q", "P"], m()))]],
+            ),
+            (
                 "`OptionalType` の中が union でも、`variant` には、ならない",
                 "classify C of Page? { A: Page? as M; B: Page? as Page; }",
                 vec![vec![(None, NarrowBy::Predicate, m())], vec![(None, NarrowBy::Presence, page())]],
@@ -11180,6 +11186,13 @@ impl Requirements for Analyzer {
                 assert_eq!(typings(classify_named(&got, "a.C")), want);
             });
         }
+        t.case("`presence` の、型の等しさは、`CaseType` の `cases` の順によらない", || {
+            let got = ir(&classified("classify K of M { P; Q; }\n  classify D of nullable<M on K.P | K.Q> { A: nullable<M on K.P | K.Q> as M on K.Q | K.P; }"));
+            assert_eq!(
+                typings(classify_named(&got, "a.D")),
+                [[(None, NarrowBy::Presence, case_type("a.K", &["Q", "P"], m()))]]
+            );
+        });
         t.case("残りの型: `S` が union でないか、残りのアームがなければ、`S`", || {
             let got = ir(&classified("classify D of M? { A: M? as M; R: M? as else; }\n  classify E of Page { A: Page as M, Page as N, Page as O; R: Page as none; }"));
             assert_eq!(typings(classify_named(&got, "a.D"))[1], [(None, NarrowBy::Else, optional_type(m()))]);
@@ -11681,6 +11694,11 @@ impl Requirements for Analyzer {
                 "状態の分類: `X` が、名前だけで、対象の state のどれかを指さなければ、診断",
                 "classify C of token, p { A: token as string, p as M; B: other as string; D: string? as string; E: a.p as M; F: token? as string; }",
                 vec![(19, 59, 5), (19, 79, 6), (19, 114, 5)],
+            ),
+            (
+                "`X` を写した型と、対象の型の等しさは、`CaseType` の `cases` の順によらない",
+                "classify K of M { P; Q; }\n  classify C of M on K.P | K.Q { A: M on K.Q | K.P as M on K.P; B: M on K.P as M on K.P; }",
+                vec![(20, 68, 1)],
             ),
             (
                 "`as else` と `as none` の `X` も、見る",
@@ -13388,7 +13406,7 @@ impl Requirements for Analyzer {
         t.case(
             "引数の `any` の型: `of` は、`any` の後ろの語。`on` は、`状態.操作`。`case` は、ケースの絞り。`optional` は、末尾の `?`",
             || {
-                let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  state rows: list<M>;\n  decorator fn d(a: any exception, b: any effect?, c: any state, d: any op, e: any model, f: any variant, g: any effect on rows.put, h: any effect on nope.post?, n: any effect on M.delete, o: any state on rows.put, i: any case, j: any case of K?, k: any case of never, l: any case of M, ...m: any op);\n}\n");
+                let got = ir("namespace a {\n  model M { }\n  classify K of M { A; B; }\n  state rows: list<M>;\n  exception Gone;\n  classify Failure of any exception { Soft: any exception as Gone; }\n  decorator fn d(a: any exception, b: any effect?, c: any state, d: any op, e: any model, f: any variant, g: any effect on rows.put, h: any effect on nope.post?, n: any effect on M.delete, o: any state on rows.put, i: any case, j: any case of K?, k: any case of never, l: any case of M, p: any case of Failure, ...m: any op);\n}\n");
                 let found = decorators(&got, "a");
                 let any = |of: AnyOf| ParamType::Any(AnyParam { of, on: None, case: None });
                 let on = |state: &str, operation: Operation| {
@@ -13421,6 +13439,7 @@ impl Requirements for Analyzer {
                         ("j", case(by_classify("a.K")), true, false),
                         ("k", case(by_subject(Type::Never(NeverType {}))), false, false),
                         ("l", case(by_subject(ref_type("a.M"))), false, false),
+                        ("p", case(by_classify("a.Failure")), false, false),
                         ("m", any(AnyOf::Op), false, true),
                     ]
                 );
@@ -13834,12 +13853,12 @@ impl Requirements for Analyzer {
         t.case(
             "名前の表: 宣言を指す名前は `RefValue`、アームを持つ union の後ろの名前は `VariantValue`、classify の後ろの名前は `CaseValue`（アームとケースにあるかは、見ない）、ほかは、代わり `$missing:decl`",
             || {
-                let content = "namespace b {\n  export model T { }\n}\nnamespace a {\n  decorator d(...values: string) for model;\n  model Ready { }\n  union Page { Ready: Ready; }\n  union Names { }\n  state phase: single<int>;\n  classify Actor of int { Customer; Staff; }\n  classify Phase of phase { Early: 0; Late; }\n  @d(b.T, Page, Page.Ready, Page.Nope, Actor.Customer, Actor.Nope, Phase.Late, a.Page.Ready, Names.X, Ready.X, nope, nope.X, b.T.X)\n  model M { }\n}\n";
+                let content = "namespace b {\n  export model T { }\n}\nnamespace a {\n  decorator d(...values: string) for model;\n  model Ready { }\n  union Page { Ready: Ready; }\n  union Names { }\n  state phase: single<int>;\n  classify Actor of int { Customer; Staff; }\n  exception Gone;\n  classify Phase of phase { Early: 0; Late; }\n  classify Failure of any exception { Soft: any exception as Gone; }\n  @d(b.T, Page, Page.Ready, Page.Nope, Actor.Customer, Actor.Nope, Phase.Late, Failure.Soft, a.Page.Ready, Names.X, Ready.X, nope, nope.X, b.T.X)\n  model M { }\n}\n";
                 let got = ir(content);
                 assert_eq!(
                     bound(applications(&got, "a", "a.M")),
                     [format!(
-                        "a.d(values: [ref b.T, ref a.Page, variant a.Page Ready, variant a.Page Nope, case a.Actor Customer, case a.Actor Nope, case a.Phase Late, variant a.Page Ready, ref {MISSING_DECL}, ref {MISSING_DECL}, ref {MISSING_DECL}, ref {MISSING_DECL}, ref {MISSING_DECL}])"
+                        "a.d(values: [ref b.T, ref a.Page, variant a.Page Ready, variant a.Page Nope, case a.Actor Customer, case a.Actor Nope, case a.Phase Late, case a.Failure Soft, variant a.Page Ready, ref {MISSING_DECL}, ref {MISSING_DECL}, ref {MISSING_DECL}, ref {MISSING_DECL}, ref {MISSING_DECL}])"
                     )]
                 );
             },
