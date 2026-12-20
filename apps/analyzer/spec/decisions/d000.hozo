@@ -659,5 +659,36 @@ namespace hozo.decisions.analyzer {
      */
     @adr.proposed
     ANALYZER_ADR22;
+
+    /**
+     * op `hozo.analyzer.parse` は、`RES_REQ12` を、次の二つの名前にも出す。
+     *
+     * ```hozo
+     * model Base { createdAt: string; }
+     * model Derived extends Base {
+     *   created_at: string;
+     * }
+     *
+     * fn run(userId: int): int {
+     *   val user_id = leaf(userId);
+     *   return user_id;
+     * }
+     * ```
+     *
+     * - `created_at` は、元の model から受け継ぐフィールド `createdAt` と重なる（要求 ANALYZER_REQ33）。
+     * - `user_id` は、そこで見えている引数 `userId` と重なる（要求 ANALYZER_REQ20）。
+     *
+     * @adr.context 決定 ANALYZER_ADR12 は、`RES_REQ12` を、宣言の木一つの中の名前（フィールド、引数、アーム、ケース）だけで
+     *   比べ、受け継ぐフィールドと、配線の本体で宣言する名前は、比べなかった。`RES_REQ12` の言う中身は、この二つを含む。
+     *   受け継ぐフィールドは、model の継承を辿った後（`TYPE_REQ13` を見る所）で、分かる。
+     * @adr.consequence 受け継ぐフィールドとの重なりは、`TYPE_REQ13` と同じ所で見る: 同じ名前は `TYPE_REQ13`、畳んだ名前だけが
+     *   同じなら `RES_REQ12`。配線の本体で宣言する名前は、宣言の木の本体を辿り、その所で見えている名前と比べる: 同じ名前が
+     *   見えていれば、`RES_REQ12` にしない。`RES_REQ12` を出すのは、op `hozo.analyzer.parse` だけになる。
+     * @adr.alternative 配線の本体で宣言する名前の `RES_REQ12` を、同じ名前の `val` を断る検査と同じ所（IR を見る検査）に置く:
+     *   一つのエラーコードを、二つの検査が出すことになり、どちらが出すかを、名前の種類ごとに覚える必要がある
+     */
+    @adr.amends(Decision000.ANALYZER_ADR12)
+    @adr.proposed
+    ANALYZER_ADR23;
   }
 }
