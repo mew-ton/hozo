@@ -212,5 +212,55 @@ namespace hozo.decisions.language {
      */
     @adr.proposed
     LANG_ADR507;
+
+    /**
+     * union は、包む型の、互いに交わらない部分集合を並べたもの
+     *
+     * `union X of T { … }` と書く。`T` は、核の型、scalar、model のどれか。`X` の値の集合は、アームの型の値の集合を合わせた
+     * もので、`T` の部分集合。アームどうしは、交わらない。
+     *
+     * ```hozo
+     * namespace shop {
+     *   union Severity of string { Error: "error"; Warning: "warning"; }
+     *
+     *   model PageBase { kind: string; }
+     *   model Ready extends PageBase { override kind: "ready"; items: string[]; }
+     *   model Empty extends PageBase { override kind: "empty"; }
+     *
+     *   union Page of PageBase { Ready: Ready; Empty: Empty; }
+     *
+     *   fn page(): Page;
+     * }
+     * ```
+     *
+     * - `T` が核の型か scalar のとき、アームの型は、`T` の値のリテラルの型。等しいリテラルを、二つのアームに書けない
+     *   （`UNION_REQ2`）。
+     * - `T` が model のとき、アームの型は、`T` の部分集合になる model。`T` のフィールドのどれか一つを、どのアームも、互いに違う
+     *   リテラルの型で `override` する。そのフィールドの値で、値がどのアームのものかが決まる。
+     * - `model D extends B` の `D` が `B` の部分集合になるのは、`B` のフィールドをなくさず（`override f: never;` を書かない）、
+     *   `override` したフィールドの型が、どれも、元の型の部分集合のとき。`B` の部分集合の、そのまた部分集合も、`B` の部分集合。
+     * - アームの型の値は、`X` の値。`X` の値は、`T` の値。逆は、言えない。
+     * - `of` のない union のうち、アームに型を書いたもの（`union U { A: M; B: N; }`）と、その場で書いた model のアーム
+     *   （`A: { id: string; }`）は、書けない。名前だけを並べた union（`union Errors { NotFound; Gone; }`）は、変えない。
+     *
+     * 未決: #775（アームに、別の union を書けるか。`T` が scalar のときの、リテラルの確かめ。Go と Rust の出力の形）。
+     *
+     * @adr.context union は、文字列リテラルの並びを書くために入れた。型の重なるアームも宣言できる、アームの名前を印にした直和に
+     *   なっていた（`union Page { Ready: M; Stale: M; }`、`union Num { I: int; F: float; }`）。直和では、型の関係を、部分集合
+     *   だけで言えない: 「union に値を入れる」という別の関係と、入れる所で、値が二つ以上のアームに入ることの診断
+     *   （`TYPE_REQ19`）が要る。
+     * @adr.consequence 型の関係は、部分集合の一つだけになる。どの値も、入るアームが一つに決まるので、`TYPE_REQ19` は、
+     *   なくす。model を並べた union は、アームごとに、元の model、印のフィールド、`override` を書く。継承した model が、元の
+     *   model の部分集合になりうるので、分類のケースの型（`CLS_REQ6`）など、型の関係を読む規則の結果が変わる。Go と Rust の
+     *   出力は、印を、アームの名前ではなく、フィールドの値から決める形に変わる。
+     * @adr.alternative `union` は、包む型の部分集合だけにし、model の直和には、別の語を足す: 概念が二つになり、直和の側に、
+     *   「値を入れる」関係と `TYPE_REQ19` が残る
+     * @adr.alternative `of` の有無で、部分集合と直和を書き分ける: 一つの語が、二つの意味を持ったまま残る
+     * @adr.alternative 重なるアームを、宣言で断るだけにする: 包む型がないので、union の値を、ほかの型の値として使えるかを、
+     *   言えない
+     */
+    @adr.amends(Decision200.LANG_ADR297)
+    @adr.accepted
+    LANG_ADR508;
   }
 }
