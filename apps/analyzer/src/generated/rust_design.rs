@@ -739,7 +739,7 @@ pub trait Requirements {
     ///     （`language.IRSpec.Missing`）を含む。
     ///   - `type` が `LiteralType` で、`by` が `predicate` の `as T` を持つ。
     /// - 見る classify と、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。一つの classify の中は、
-    ///   `Requirement.ANALYZER_REQ48` の診断と合わせて、書いた順。`Requirement.ANALYZER_REQ51` の診断の後ろ。
+    ///   `Requirement.ANALYZER_REQ48` の診断と合わせて、書いた順。`Requirement.ANALYZER_REQ50` と `Requirement.ANALYZER_REQ51` の診断の後ろ。
     /// 指している設計: hozo.analyzer.validRemainderCases、hozo.analyzer.caseDiagnostics、hozo.analyzer.parse
     fn analyzer_req47(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req48 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ48: classify のケースの `X as none` は、その classify が、次のすべてを満たさなければ、診断にする: 重さは error、コードは `CLS_REQ8`、
@@ -761,19 +761,21 @@ pub trait Requirements {
     /// | どの型でも | `A` か `B` が、代わり（`language.IRSpec.Missing`）を含む |
     /// | どの型でも | scalar を指す `RefType` で、その scalar の `base` が、`B` の部分集合 |
     /// | `CoreType` | その核の型の値の `LiteralType`。整数のリテラルは、`int` と `float` の値 |
-    /// | `unknown` の `CoreType` | `CoreType`、`LiteralType`、model か、アームを持つ union（`Requirement.ANALYZER_REQ34`）を指す `RefType`、それらを要素にする `ArrayType` |
+    /// | `unknown` の `CoreType` | `CoreType`、`LiteralType`、model か、アームを持つ union（`Requirement.ANALYZER_REQ34`）を指す `RefType`、中の型が `unknown` の部分集合の `ArrayType` |
     /// | `OptionalType` | `B` の中の型の部分集合 |
-    /// | `ArrayType` | `ArrayType` で、中の型が、`B` の中の型の部分集合。union の行は、使わない |
-    /// | アームを持つ union を指す `RefType` | `OptionalType` でも `ArrayType` でもない型で、どれかのアームの型の部分集合。アームの型との間で、union の行は、使わない |
+    /// | `ArrayType` | `ArrayType` で、中の型が、`B` の中の型の部分集合 |
+    /// | アームを持つ union を指す `RefType` | どれかのアームの型と等しい型。代わりを含むアームの型があれば、どの型も |
     ///
     /// - 表にない組は、部分集合でない（未決: #736）。継承した model は、元の model の部分集合でない。
+    /// - union の行に当てるのは、`A` そのものだけ: scalar の `base` と、`ArrayType` の中の型には、当てない。
+    /// - scalar の `base` を辿る回数は、scalar の宣言の数まで（`base` の輪で、回り続けない）。
     /// - 同じ名前の宣言が、いくつもあるときの、名前の指す宣言は、`Requirement.ANALYZER_REQ43` と同じ決まり。
     /// 指している設計: hozo.analyzer.subset、hozo.analyzer.parse
     fn analyzer_req49(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req50 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ50: classify のケースの `X as T` の `T` を写した型が、`S` の部分集合（`Requirement.ANALYZER_REQ49`）でなければ、診断にする:
     /// 重さは error、コードは `CLS_REQ6`、位置は、`T` の型の式の、最初の字句。
     ///
-    /// - `S` は、`subject`（`Requirement.ANALYZER_REQ43`）が `StatesSubject` なら、`X` の指す state の型。ほかは、対象の型。
+    /// - `S` は、`Requirement.ANALYZER_REQ43` の、絞り込みの表の `S`。
     /// - 対象が `never` か `any exception` の classify は、見ない。
     /// - 見る classify と、診断の並びは、`Requirement.ANALYZER_REQ44` と同じ決まり。一つの classify の中は、
     ///   `Requirement.ANALYZER_REQ51` の診断と合わせて、書いた順。`Requirement.ANALYZER_REQ46` の診断の後ろで、
@@ -784,7 +786,9 @@ pub trait Requirements {
     /// `predicate` で、`Requirement.ANALYZER_REQ50` の診断にならなければ、診断にする: 重さは error、コードは `CLS_REQ11`、位置は、
     /// `T` の型の式の、最初の字句。
     ///
-    /// 見ない classify、見る classify、診断の並びは、`Requirement.ANALYZER_REQ50` と同じ決まり。
+    /// - `S`（`Requirement.ANALYZER_REQ50`）が、代わり（`language.IRSpec.Missing`）を含めば、診断にしない。
+    /// - 見ない classify と、見る classify は、`Requirement.ANALYZER_REQ50` と同じ決まり。診断は、`Requirement.ANALYZER_REQ50` の診断と
+    ///   合わせて、書いた順に並ぶ。
     /// 指している設計: hozo.analyzer.validCaseTypes、hozo.analyzer.caseDiagnostics、hozo.analyzer.parse
     fn analyzer_req51(&self, t: &mut hozo_runtime::testing::Suite);
 }
