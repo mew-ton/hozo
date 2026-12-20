@@ -36,6 +36,7 @@ mod message;
 mod models;
 mod names;
 mod ranges;
+mod reads;
 mod resolve;
 mod rivals;
 mod scoped;
@@ -203,6 +204,10 @@ impl generated::Leaves for Analyzer {
         Ok(exceptions::valid_exception_shapes(names))
     }
 
+    fn valid_results(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(reads::valid_results(names))
+    }
+
     fn valid_finite_decls(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
         Ok(finite::valid_finite_decls(names))
     }
@@ -300,6 +305,9 @@ impl generated::RuleCases for Analyzer {
     }
     fn cls_req11(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::ClsReq11)
+    }
+    fn type_req17(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::TypeReq17)
     }
     fn type_req21(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::TypeReq21)

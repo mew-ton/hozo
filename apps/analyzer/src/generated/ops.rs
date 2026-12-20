@@ -241,6 +241,11 @@ pub trait Leaves {
     fn valid_remainder_cases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validRemainderCases"))
     }
+
+    /// valid_results は read と効果の宣言のうち、書けない戻り値を持つものを探す
+    fn valid_results(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validResults"))
+    }
 }
 
 /// ScopedCalls は、op hozo.analyzer.scoped の calls に書いた相手。Leaves::scoped の中身が呼べるのは、これだけ。Impl が実装する。
@@ -484,6 +489,11 @@ impl Impl {
     /// valid_remainder_cases は書けない classify に書いた、残りのケース（`as else`）と、`as none` を探す
     pub(crate) fn valid_remainder_cases(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_remainder_cases(names)
+    }
+
+    /// valid_results は read と効果の宣言のうち、書けない戻り値を持つものを探す
+    pub(crate) fn valid_results(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_results(names)
     }
 }
 

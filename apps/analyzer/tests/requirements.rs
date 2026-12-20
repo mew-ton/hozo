@@ -20,11 +20,12 @@ use hozo_analyzer::generated::rust_design::{run_requirements, Requirements};
 use hozo_analyzer::generated::{Analysis, Declared, Reference, Token, Tree};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
 use hozo_ir::generated::{
-    Ambient, ArrayType, BooleanLiteral, CaseTyping, Classify, ClassifyCase, ClassifySubject,
-    CoreName, CoreType, DecidedBy, Decl, Exception, ExceptionSubject, Field, FloatLiteral,
-    IntLiteral, Literal, LiteralType, Model, ModelExtends, ModelIndex, Namespace, NarrowBy,
-    NeverType, OpParam, OpSubject, OptionalType, Pos, Program, RefType, Scalar, Span, State,
-    StateShape, StatesSubject, StringLiteral, Type, TypeSubject, Union, UnionArm, UnionVariant,
+    Ambient, ArrayType, BooleanLiteral, CarriedCalls, CaseTyping, Classify, ClassifyCase,
+    ClassifySubject, CoreName, CoreType, DecidedBy, Decl, Exception, ExceptionSubject, Field,
+    FloatLiteral, IntLiteral, Literal, LiteralType, Model, ModelExtends, ModelIndex, Namespace,
+    NarrowBy, NeverType, OpParam, OpSubject, OptionalType, Pos, Program, Read, RefType, Scalar,
+    Span, State, StateShape, StatesSubject, StringLiteral, Type, TypeSubject, Union, UnionArm,
+    UnionVariant,
 };
 use hozo_runtime::testing::Suite;
 
@@ -91,6 +92,8 @@ const SHAPE: &str = "TYPE_REQ15";
 const FINITE: &str = "TYPE_REQ18";
 /// model への参照でない exception の形の診断のコード（`Requirement.ANALYZER_REQ42`）。
 const SHAPED: &str = "TYPE_REQ21";
+/// `Requirement.ANALYZER_REQ54`
+const RESULT: &str = "TYPE_REQ17";
 /// `Requirement.ANALYZER_REQ44` の診断のコード
 const SUBJECT: &str = "CLS_REQ3";
 /// `Requirement.ANALYZER_REQ45` の診断のコード
@@ -135,9 +138,24 @@ fn decl_names<'a>(program: &'a Program, namespace: &str) -> Vec<&'a str> {
             Decl::Exception(exception) => exception.name.as_str(),
             Decl::Classify(classify) => classify.name.as_str(),
             Decl::Ambient(ambient) => ambient.name.as_str(),
+            Decl::Read(read) => read.name.as_str(),
             other => panic!(
-                "want a scalar, a model, a union, a state, an ambient, an exception or a classify, got {other:?}"
+                "want a scalar, a model, a union, a state, an ambient, an exception, a classify or a read, got {other:?}"
             ),
+        })
+        .collect()
+}
+
+/// IR の、名前空間 `namespace` の read の宣言（IR の順）。
+fn reads<'a>(program: &'a Program, namespace: &str) -> Vec<&'a Read> {
+    program
+        .namespaces
+        .iter()
+        .filter(|space| space.name == namespace)
+        .flat_map(|space| &space.decls)
+        .filter_map(|decl| match decl {
+            Decl::Read(read) => Some(read),
+            _ => None,
         })
         .collect()
 }
@@ -941,7 +959,10 @@ impl Requirements for Analyzer {
             assert_diagnostics("", &[]);
         });
         t.case("戻り値の型に、void を書ける", || {
-            assert_diagnostics("state s: int;\nread fn r(): void reads s;\n", &[]);
+            assert_diagnostics(
+                "state s: list<int>;\neffect fn e(): void effects s.post;\n",
+                &[],
+            );
         });
         t.case("戻り値の型に、never を書ける", || {
             assert_diagnostics("fn f(): never;\n", &[]);
@@ -6662,6 +6683,7 @@ impl Requirements for Analyzer {
                 &[
                     spans(MISSING, 1, 16, 4),
                     spans(MISSING, 1, 23, 4),
+                    spans(RESULT, 1, 23, 4),
                     at(MISSING, "rows.post"),
                 ],
             );
@@ -7870,7 +7892,7 @@ impl Requirements for Analyzer {
             assert_diagnostics(&kinds("  read fn t1(): M[] reads M;\n  read fn t2(): M[] reads E;\n  read fn t3(): M[] reads sl;\n  bind M to a.*;\n  bind sl to a.*;\n}\n"), &[spans(REJECTED, 16, 27, 1), spans(REJECTED, 17, 27, 1), spans(REJECTED, 19, 8, 1)]);
         });
         t.case("見ない位置: 効果の戻り値、遷移の対象、デコレータの宣言の引数の型と付け先、scalar の extends の先の、形の中（型の式そのものは、TYPE_REQ9）", || {
-            assert_diagnostics(&kinds("  effect fn t1(): E effects sl.post;\n  decorator fn t4(x: sl);\n  decorator t5 for case of E;\n  effect fn t6(): effects M as A -> B;\n  decorator fn t7(x: any case of E);\n  scalar T8 extends M[];\n  scalar T9 extends list<M>;\n  scalar T10 extends M?;\n}\n"), &[spans(BASE, 21, 21, 1), spans(BASE, 22, 21, 4), spans(BASE, 23, 22, 1)]);
+            assert_diagnostics(&kinds("  effect fn t1(): E effects sl.post;\n  decorator fn t4(x: sl);\n  decorator t5 for case of E;\n  effect fn t6(): effects M as A -> B;\n  decorator fn t7(x: any case of E);\n  scalar T8 extends M[];\n  scalar T9 extends list<M>;\n  scalar T10 extends M?;\n}\n"), &[spans(RESULT, 16, 19, 1), spans(BASE, 21, 21, 1), spans(BASE, 22, 21, 4), spans(BASE, 23, 22, 1)]);
         });
         t.case("classify の対象に、名前だけを、一つ書いた位置は、model、scalar、アームを持つ union、fn、state、状態の分類を受け付け、ほかは `RES_REQ4`", || {
             assert_diagnostics(
@@ -11624,6 +11646,180 @@ impl Requirements for Analyzer {
                 )
                 .program;
                 assert_eq!(decl_names(&got, ""), ["y", "z"]);
+            },
+        );
+    }
+
+    fn analyzer_req53(&self, t: &mut Suite) {
+        t.case(
+            "`name`、`span`（説明のコメントは、入らない）、`params`、`returns`、`state`。`carried.calls` と `decorators` は、空で、`description`、`project` は、持たない",
+            || {
+                let read = "read fn byId(key: string, @tag() row: M): M? reads rows;";
+                let content = format!(
+                    "namespace a {{\n  decorator fn tag();\n  model M {{ id: string; }}\n  state rows: list<M>;\n  /** 説明 */\n  {read}\n}}\n"
+                );
+                let got = ir(&content);
+                assert_eq!(
+                    reads(&got, "a"),
+                    [&Read {
+                        name: "a.byId".to_string(),
+                        description: None,
+                        decorators: vec![],
+                        span: span_of(PATH, &content, read),
+                        project: None,
+                        implicit: false,
+                        params: vec![
+                            OpParam {
+                                name: "key".to_string(),
+                                type_: core_type(CoreName::String),
+                                decorators: vec![],
+                                span: span_of(PATH, &content, "key: string"),
+                            },
+                            OpParam {
+                                name: "row".to_string(),
+                                type_: ref_type("a.M"),
+                                decorators: vec![],
+                                span: span_of(PATH, &content, "@tag() row: M"),
+                            },
+                        ],
+                        returns: optional_type(ref_type("a.M")),
+                        state: Some("a.rows".to_string()),
+                        carried: CarriedCalls { calls: vec![] },
+                    }]
+                );
+            },
+        );
+        t.case(
+            "`implicit` を書いた read は、`implicit` が真で、`state` を持たない。`span` は、`implicit` から",
+            || {
+                let read = "implicit read fn current(): string;";
+                let content = format!("/** 説明 */\n{read}\n");
+                let got = ir(&content);
+                let found = reads(&got, "");
+                assert!(found[0].implicit);
+                assert_eq!(found[0].state, None);
+                assert_eq!(found[0].span, span_of(PATH, &content, read));
+            },
+        );
+        t.case(
+            "デコレータを付けた宣言の `span` は、最初のデコレータから",
+            || {
+                let read = "@tag()\nread fn all(): string[] reads rows;";
+                let content = format!("decorator fn tag();\nstate rows: list<string>;\n{read}\n");
+                let got = ir(&content);
+                assert_eq!(reads(&got, "")[0].span, span_of(PATH, &content, read));
+            },
+        );
+        t.case(
+            "戻り値を書かないか、`void` か `never` を書いた read の `returns` は、代わり。宣言のない名前の型も、代わり",
+            || {
+                let got = ir("state rows: list<string>;\nread fn a(): reads rows;\nread fn b(): void reads rows;\nread fn c(): never reads rows;\nimplicit read fn d(): void;\nread fn e(): Nope[] reads rows;\n");
+                let returns: Vec<&Type> = reads(&got, "").iter().map(|read| &read.returns).collect();
+                assert_eq!(
+                    returns,
+                    [
+                        &ref_type(MISSING_TYPE),
+                        &ref_type(MISSING_TYPE),
+                        &ref_type(MISSING_TYPE),
+                        &ref_type(MISSING_TYPE),
+                        &array_type(ref_type(MISSING_TYPE)),
+                    ]
+                );
+            },
+        );
+        t.case(
+            "`reads` の先が、state を指さなければ、`state` は、代わり: 宣言のない名前、state でない宣言、宣言の先を辿る名前、頭に誤りのある state",
+            || {
+                let got = ir("model M { }\nstate rows: list<M>;\nstate broken list<M>;\nread fn a(): M reads nope;\nread fn b(): M reads M;\nread fn c(): M reads rows.put;\nread fn d(): M reads broken;\n");
+                let found: Vec<Option<&str>> =
+                    reads(&got, "").iter().map(|read| read.state.as_deref()).collect();
+                assert_eq!(found, [Some(MISSING_STATE); 4]);
+            },
+        );
+        t.case(
+            "修飾した名前は、その名前空間の state。同じ名前の宣言が、いくつもあれば、先頭に書いたもの",
+            || {
+                let got = ir("namespace b { state rows: list<string>; }\nnamespace a {\n  model twice { }\n  state twice: list<string>;\n  state once: list<string>;\n  state once: nullable<string>;\n  read fn r(): string reads b.rows;\n  read fn s(): string reads twice;\n  read fn t(): string reads once;\n}\n");
+                let found: Vec<Option<&str>> =
+                    reads(&got, "a").iter().map(|read| read.state.as_deref()).collect();
+                assert_eq!(found, [Some("b.rows"), Some(MISSING_STATE), Some("a.once")]);
+            },
+        );
+        t.case("IR の並びは、ほかの種類の宣言と合わせて、書いた順", || {
+            let got = ir("state s: list<string>;\nread fn r(): string[] reads s;\nscalar S extends string;\nimplicit read fn q(): S;\n");
+            assert_eq!(decl_names(&got, ""), ["s", "r", "S", "q"]);
+        });
+        t.case(
+            "語彙のファイルの宣言も入る。頭に誤りのある宣言は、入らない",
+            || {
+                let got = analyzed(
+                    &[(PATH, "state s: list<string>;\nread fn x() string reads s;\nread fn y(): string reads s;\n")],
+                    &[(HTTP, "implicit read fn z(): string;\n")],
+                )
+                .program;
+                assert_eq!(decl_names(&got, ""), ["s", "y", "z"]);
+            },
+        );
+    }
+
+    fn analyzer_req54(&self, t: &mut Suite) {
+        t.case(
+            "read: 戻り値を書かないものは、位置が、宣言の名前。`void` と `never` は、その語",
+            || {
+                assert_diagnostics(
+                    "state rows: list<string>;\nread fn none1(): reads rows;\nread fn void1(): void reads rows;\nread fn never1(): never reads rows;\nimplicit read fn void2(): void;\nread fn fine(): string[] reads rows;\nimplicit read fn fine2(): string;\n",
+                    &[
+                        spans(RESULT, 2, 9, 5),
+                        spans(RESULT, 3, 18, 4),
+                        spans(RESULT, 4, 19, 5),
+                        spans(RESULT, 5, 27, 4),
+                    ],
+                );
+            },
+        );
+        t.case(
+            "効果: `never` は、その語。型の式は、最初の字句。書かないものと `void` は、診断にしない",
+            || {
+                assert_diagnostics(
+                    "model M { }\nstate rows: list<M>;\neffect fn typed(m: M): M[] effects rows.post;\neffect fn never1(m: M): never effects rows.post;\nimplicit effect fn typed2(): single<M>;\nnamespace n { model N { } }\neffect fn far(m: M): n.N effects rows.post;\neffect fn fine(m: M): effects rows.post;\neffect fn fine2(m: M): void effects rows.post;\nimplicit effect fn fine3();\nimplicit effect fn fine4(): void;\n",
+                    &[
+                        spans(RESULT, 3, 24, 1),
+                        spans(RESULT, 4, 25, 5),
+                        spans(RESULT, 5, 30, 6),
+                        spans(RESULT, 7, 22, 3),
+                    ],
+                );
+            },
+        );
+        t.case("`fn` の戻り値は、見ない", || {
+            assert_diagnostics(
+                "exception Gone;\nfn a();\nfn b(): void;\nfn c(): never throws Gone;\n",
+                &[],
+            );
+        });
+        t.case(
+            "並びは、仕様のファイル、語彙のファイルの順で、`ANALYZER_REQ47` の診断の後ろ",
+            || {
+                let got = parse_with(
+                    &[(PATH, "state rows: list<string>;\nread fn r(): void reads rows;\nmodel M { }\nclassify K of M { R: M as else; }\neffect fn e(): string effects rows.post;\n")],
+                    &[(HTTP, "implicit read fn z(): void;\n")],
+                );
+                let found: Vec<(&str, &str, i64)> = got
+                    .iter()
+                    .map(|d| {
+                        let range = d.range.as_ref().expect("a range");
+                        (d.code.as_str(), d.file.as_deref().unwrap_or(""), range.start.line)
+                    })
+                    .collect();
+                assert_eq!(
+                    found,
+                    [
+                        (REST, PATH, 4),
+                        (RESULT, PATH, 2),
+                        (RESULT, PATH, 5),
+                        (RESULT, HTTP, 1),
+                    ]
+                );
             },
         );
     }

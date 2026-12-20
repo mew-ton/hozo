@@ -14,7 +14,7 @@ use crate::ambient::hozo::analyzer::{
 };
 use crate::built::{
     first_token, fqn, lowered, missing, ordered, span, state, state_of, target, written, Written,
-    MISSING_TYPE,
+    MISSING_STATE, MISSING_TYPE,
 };
 use crate::generated::{ParseError, Rule, Token, ValidCaseTypesCalls};
 use crate::headed::{Entry, Sort};
@@ -24,7 +24,6 @@ use crate::resolve::{bare, Lookup, Place};
 use crate::unions::{arm_types, union_of};
 use hozo_runtime::Error;
 
-const MISSING_STATE: &str = "$missing:state";
 const MISSING_EXCEPTION: &str = "$missing:exception";
 
 fn classify_of(tree: &Tree) -> Option<&ClassifyDecl> {
