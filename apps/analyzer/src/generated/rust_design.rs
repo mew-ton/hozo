@@ -314,7 +314,7 @@ pub trait Requirements {
     /// | `base` | `extends` の先の型の式（下の表）。`extends` を書かなければ、持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
     /// | `project` | 持たない |
-    /// | `decorators` | 空 |
+    /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
     ///
     /// 型の式は、`language.ir.Type` に、次のとおりに写す。
     ///
@@ -362,10 +362,11 @@ pub trait Requirements {
     /// | `extends` | `extends` を書いた model だけが持つ。`base` は、元の model の `name`（同じ名前の model が、いくつもあれば、元は、先頭に書いたもの）。元が、model を一つ指さない名前（`Requirement.ANALYZER_REQ28` の表の、代わりに写す名前）なら、代わり `$missing:model`（`language.IRSpec.Missing`）。`removed` と `overridden` は、下 |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
     /// | `project`、`synthesizedFrom` | 持たない |
-    /// | `decorators` | 空 |
+    /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
     ///
     /// フィールド（`language.ir.Field`）の `name` は、フィールドの名前。`type` は、型の式（`Requirement.ANALYZER_REQ28` の表）。`span` は、
-    /// 最初のデコレータか、名前（`override` なら `override`）から、終わりの `;` まで。`description` は、説明のコメント（`Requirement.ANALYZER_REQ61`）。`decorators` は、空。
+    /// 最初のデコレータか、名前（`override` なら `override`）から、終わりの `;` まで。`description` は、説明のコメント（`Requirement.ANALYZER_REQ61`）。`decorators` は、
+    /// デコレータの適用（`Requirement.ANALYZER_REQ62`）。
     ///
     /// フィールドの並びは、次のとおりに作る。
     ///
@@ -376,7 +377,8 @@ pub trait Requirements {
     ///   書いた順に足す。
     ///   - `override f: never` は、`f` を、並びから除く。`f` は、`extends.removed` に入る。
     ///   - ほかの `override f` は、`f` の `span` を、その `override` のものに替え、型を書いていれば、`type` も、説明のコメントを
-    ///     付けていれば、`description` も替える。`f` は、`extends.overridden` に入る。
+    ///     付けていれば、`description` も替える。`override` に付けたデコレータの適用は、`f` の `decorators` の後ろに足す。
+    ///     `f` は、`extends.overridden` に入る。
     ///   - 並びにない名前の `override` と、同じ名前への二度目からの `override` は、当てない。`removed` にも `overridden` にも
     ///     入らない。
     ///   - 元の model の `fields` にある名前のフィールド（`Requirement.ANALYZER_REQ33`）は、足さない。
@@ -429,7 +431,7 @@ pub trait Requirements {
     /// | `members` | 空 |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
     /// | `project` | 持たない |
-    /// | `decorators` | 空 |
+    /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
     ///
     /// アーム（`language.ir.UnionArm`）の `name` は、アームの名前。`span` は、名前から、終わりの `;` まで。`description` は、説明のコメント
     /// （`Requirement.ANALYZER_REQ61`）。
@@ -552,7 +554,7 @@ pub trait Requirements {
     /// | `shape`、`element` | `type` から決まる（形の表） |
     /// | `project` | 持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
-    /// | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
+    /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
     ///
     /// 形の表:
     ///
@@ -574,7 +576,7 @@ pub trait Requirements {
     /// | `body` | 持たない（本体の IR は、未決: #734） |
     /// | `project` | 持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
-    /// | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
+    /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
     ///
     /// 引数の表（`language.ir.OpParam`）:
     ///
@@ -583,7 +585,7 @@ pub trait Requirements {
     /// | `name` | 引数の名前 |
     /// | `type` | 引数の型の式（`Requirement.ANALYZER_REQ28` の表） |
     /// | `span` | 最初のデコレータか、名前のうち、最初に書いた字句から、型の式の終わりまで |
-    /// | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
+    /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req41(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req42 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ42: exception の `shape` が、model の `name` にならない形（`Requirement.ANALYZER_REQ41`）を、診断にする: 重さは error、コードは
@@ -608,7 +610,7 @@ pub trait Requirements {
     /// | `absent` | `as none` を書いた、最初のケースの名前。なければ、持たない |
     /// | `project` | 持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
-    /// | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
+    /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
     ///
     /// 対象の表。上の行が、先:
     ///
@@ -632,7 +634,7 @@ pub trait Requirements {
     /// | `exceptions` | `subject` が `ExceptionSubject` の分類のケースだけが持つ。`any exception as A \| B` に書いた名前ごとに、書いた順に: 例外を指せば、その例外の `name`。名前だけの union（`Requirement.ANALYZER_REQ25`）を指せば、その union の IR の `members`（`Requirement.ANALYZER_REQ55`）の `target` を、並びの順に。そのうち、例外の `name` でないもの（効果の `name` と、代わり `$missing:member`）は、代わり `$missing:exception` にする。ほかは、代わり `$missing:exception` |
     /// | `rest` | `subject` が `ExceptionSubject` の分類のケースだけが持つ。`any exception as else` を書いたか |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
-    /// | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
+    /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
     ///
     /// 絞り込みの表（`language.ir.CaseTyping`）。`S` は、`subject` が `StatesSubject` なら、`state` の state の、対象の表の型。
     /// ほかは、対象の表の、対象の型:
@@ -805,7 +807,7 @@ pub trait Requirements {
     /// | `type` | 型の式（`Requirement.ANALYZER_REQ28` の表） |
     /// | `project` | 持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
-    /// | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
+    /// | `decorators` | 空（`ambient` の値に付けた適用の IR は、未決: #734） |
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req52(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req53 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ53: read の宣言（`read fn`、`implicit read fn`）は、IR の `language.ir.Read` 一つになる。
@@ -818,10 +820,10 @@ pub trait Requirements {
     /// | `params` | 引数を、書いた順に（`Requirement.ANALYZER_REQ41` の引数の表） |
     /// | `returns` | 戻り値の型の式（`Requirement.ANALYZER_REQ28` の表）。戻り値を書かないか、`void` か `never` を書いたもの（`Requirement.ANALYZER_REQ54`）は、代わり `$missing:type`（`language.IRSpec.Missing`）の `RefType` |
     /// | `state` | `reads` の先が、state を指せば、その state の `name`。同じ名前の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。ほかは、代わり `$missing:state`。`implicit` を書いた read は、持たない |
-    /// | `carried` | `calls` が、空（デコレータの適用の IR は、未決: #734） |
+    /// | `carried` | `calls` が、空（デコレータが運ぶものの IR は、未決: #734） |
     /// | `project` | 持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
-    /// | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
+    /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req53(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req54 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ54: read（`read fn`、`implicit read fn`）と効果（`effect fn`、`implicit effect fn`）の宣言の、戻り値が、次のどれかなら、
@@ -847,7 +849,7 @@ pub trait Requirements {
     /// | `members` | 書いたメンバーごとに、書いた順に、下の表のものを並べる |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
     /// | `project` | 持たない |
-    /// | `decorators` | 空 |
+    /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
     ///
     /// | メンバーが指す宣言 | 並べるもの（`language.ir.UnionMember`） |
     /// |---|---|
@@ -877,10 +879,10 @@ pub trait Requirements {
     /// | `target` | 宛先の表。`implicit` を書いた効果は、持たない |
     /// | `writes` | 宛先の表。`implicit` を書いた効果は、持たない |
     /// | `row` | 持たない（行の遷移の IR は、未決: #736） |
-    /// | `carried` | `calls` が、空（デコレータの適用の IR は、未決: #734） |
+    /// | `carried` | `calls` が、空（デコレータが運ぶものの IR は、未決: #734） |
     /// | `project` | 持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
-    /// | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
+    /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
     ///
     /// 宛先の表。上の行が、先:
     ///
@@ -937,12 +939,12 @@ pub trait Requirements {
     /// | `effects` | `effects` の節に書いた名前ごとに、節の順、書いた順に、効果の表の要素。中身の同じ要素も、寄せない |
     /// | `calls` | `calls` の節に書いた名前ごとに、節の順、書いた順に、呼び出し先の表の要素。中身の同じ要素は、最初の一つだけ |
     /// | `throws` | `throws` の節ごとに、書いた順に、`ThrowsClause` 一つ。`exceptions` は、節に書いた名前ごとに、書いた順に、`Requirement.ANALYZER_REQ43` のケースの表の `exceptions` と同じ決まりで並べた、例外の `name`。`relations` は、節に書いた `prevents` と `keeps` を、書いた順に |
-    /// | `carried` | `reads`、`effects`、`calls` が、空（デコレータの適用の IR は、未決: #734） |
+    /// | `carried` | `reads`、`effects`、`calls` が、空（デコレータが運ぶものの IR は、未決: #734） |
     /// | `body` | 持たない（配線の IR は、未決: #736） |
     /// | `signature` | `exceptions`、`effects`、`relations`、`successEffects`、`reads` が、空で、`pure` が、偽（計算は、未決: #736） |
     /// | `project` | 持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
-    /// | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
+    /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
     ///
     /// 読むものの表:
     ///
@@ -997,10 +999,10 @@ pub trait Requirements {
     /// | `effects` | `effects` の節に書いた名前ごとに、節の順、書いた順に、`Requirement.ANALYZER_REQ58` の効果の表の要素 |
     /// | `implicitCalls` | `implicit calls` の節に書いた名前ごとに、節の順、書いた順に、`Requirement.ANALYZER_REQ58` の呼び出し先の表の要素。中身の同じ要素は、最初の一つだけ |
     /// | `body` | 持たない（配線の IR は、未決: #736） |
-    /// | `alias` | 名前付きデコレータだけが、持つ。`target` は、`=` の後ろの名前が、デコレータを指せば、その `name`。ほかは、代わり `$missing:decorator`。`args` は、空（デコレータの適用の IR は、未決: #734） |
+    /// | `alias` | 名前付きデコレータだけが、持つ。`target` は、`=` の後ろの名前が、デコレータを指せば、その `name`。ほかは、代わり `$missing:decorator`。`args` は、`=` の後ろの適用の引数（`Requirement.ANALYZER_REQ62` の引数の表）。`target` が代わりなら、空 |
     /// | `project` | 持たない |
     /// | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
-    /// | `decorators` | 空（デコレータの適用の IR は、未決: #734） |
+    /// | `decorators` | デコレータの適用（`Requirement.ANALYZER_REQ62`） |
     ///
     /// 引数の表:
     ///
@@ -1083,8 +1085,8 @@ pub trait Requirements {
     /// | `see` | `@see` のタグごとに、書いた順に。タグの後ろの名前が、宣言を指せば、その宣言の `name`。ほかは、代わり `$missing:decl` |
     ///
     /// - 文章は、タグの行の残りと、続きの行を、改行でつなぎ、頭と終わりの、空白と空の行を除いたもの。
-    /// - 誤りのあるタグ（`Requirement.ANALYZER_REQ1`）と、デコレータのタグは、続きの行ごと、`Doc` に入らない（デコレータの
-    ///   適用の IR は、未決: #734）。
+    /// - 誤りのあるタグ（`Requirement.ANALYZER_REQ1`）と、デコレータのタグは、続きの行ごと、`Doc` に入らない。デコレータの
+    ///   タグは、デコレータの適用になる（`Requirement.ANALYZER_REQ62`）。
     /// - 名前の探し方は、`Requirement.ANALYZER_REQ21` の決まり。同じ名前の宣言が、いくつもあれば、指すのは、先頭に書いたもの。
     ///   次の名前は、宣言を指さない: 宣言のない名前、頭に誤りのある宣言（`Requirement.ANALYZER_REQ8`）の名前、名前空間を指す
     ///   名前、宣言の先を辿る名前（`M.field`）、名前空間でも宣言でもある所を通る名前（`Requirement.ANALYZER_REQ22`）。
@@ -1093,6 +1095,72 @@ pub trait Requirements {
     /// - 元から写したフィールド（`Requirement.ANALYZER_REQ30`）の `description` は、元のフィールドのもの。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req61(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req62 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ62: デコレータの適用は、IR の `language.ir.Application` 一つになり、付けた要素の `decorators` に入る。適用は、要素の前の
+    /// `@名前(…)` と、説明のコメントの、文章のあるデコレータのタグ。核の印（`@entry` など）は、適用でない。
+    ///
+    /// | `decorators` を持つ要素 | 付け先の種類 |
+    /// |---|---|
+    /// | scalar、model、union、state、exception、effect、read、classify の宣言 | 宣言の頭の語（`effect fn` は `effect`、`read fn` は `read`） |
+    /// | op（`fn`） | `op` |
+    /// | デコレータの宣言 | `decorator` |
+    /// | model のフィールドと `override` | `field` |
+    /// | classify のケース | `case` |
+    /// | op、exception、effect、read の引数 | `param` |
+    ///
+    /// 並びは、説明のコメントのタグを、書いた順に、その後ろに、要素の前の適用を、書いた順に。タグは、タグの後ろの文章
+    /// （`Requirement.ANALYZER_REQ61` の文章）を、文字列のリテラル一つの、位置の引数に書いた適用として読む。
+    ///
+    /// | 項目 | 中身 |
+    /// |---|---|
+    /// | `decorator` | 適用の指す宣言（下）が、`decorator fn` か `decorator … for` なら、その `name`。名前付きデコレータなら、その `alias.target`（`Requirement.ANALYZER_REQ59`）。指す宣言がなければ、代わり `$missing:decorator`（`language.IRSpec.Missing`） |
+    /// | `via` | 適用の指す宣言が、名前付きデコレータのときだけ持つ。その `name` |
+    /// | `args` | 引数の表。名前付きデコレータを指す適用は、その `alias.args`。`decorator` が代わりの適用は、空（未決: #736） |
+    /// | `span` | `@` から、引数の `)` まで。引数を書かなければ、名前まで。タグは、`@` から、名前まで |
+    ///
+    /// 適用の指す宣言は、適用の名前を `Requirement.ANALYZER_REQ21` の決まりで探した先の、名前空間と名前を持つ、デコレータの
+    /// 宣言のうち、付けた要素の、付け先の種類に当たる、先頭のもの。`decorator fn` と `decorator … for` は、`targets`
+    /// （`Requirement.ANALYZER_REQ59`）に、その種類を持てば、当たる。名前付きデコレータは、どの種類にも当たる。頭に誤りのある
+    /// 宣言（`Requirement.ANALYZER_REQ8`）は、当たらない。ケースの絞り（`caseTargets`）は、見ない（未決: #737）。
+    ///
+    /// 引数の表（`language.ir.Arg`）。「宣言の引数」は、適用の指す宣言の `params`。名前付きデコレータの `alias.args` では、
+    /// `=` の後ろの名前が指す、先頭のデコレータの宣言の `params`。
+    ///
+    /// | 書いた引数 | 並べるもの |
+    /// |---|---|
+    /// | 名前を書いた引数（`名前: 値`） | 一つ。`param` は、書いた名前 |
+    /// | 位置の引数で、同じ位置の宣言の引数が、残りの引数（`rest`）でないもの | 一つ。`param` は、その宣言の引数の `name` |
+    /// | 位置の引数で、同じ位置か、それより前の宣言の引数が、残りの引数のもの | まとめて一つ。`param` は、残りの引数の `name`。`value` は、それぞれの値を、書いた順に並べた `ListValue` |
+    /// | 位置の引数で、同じ位置に、宣言の引数がないもの | 並べない |
+    ///
+    /// - 並びは、書いた順。まとめた一つは、その最初の引数の所。
+    /// - 引数の数と名前が、宣言の引数に合うかと、値が、宣言の引数の型に合うかは、見ない（未決: #737）。
+    ///
+    /// 値の表（`language.ir.ArgValue`）:
+    ///
+    /// | 書いた値 | 値 |
+    /// |---|---|
+    /// | `[…]` | `ListValue`。`items` は、中の値を、書いた順に、この表で写したもの |
+    /// | リテラル一つ | `LiteralValue`。値は、`main/spec/grammar.hozo` のリテラルの決まりで読んだ値。`duration` は、ナノ秒の `DurationLiteral` |
+    /// | 名前一つ | 名前の表 |
+    /// | `\|` でつないだ、二つ以上 | `RefsValue`。`targets` は、項ごとに、書いた順に: 名前だけの union を指す名前は、その union の `members` の `target`（`Requirement.ANALYZER_REQ55`）。ほかの宣言を指す名前は、その宣言の `name`。ほか（リテラルも）は、代わり `$missing:decl` |
+    ///
+    /// 名前の表。上の行から、最初に当たるもの:
+    ///
+    /// | 名前 | 値 |
+    /// |---|---|
+    /// | op、exception、effect、read と、その引数に付けた適用の、修飾しない名前で、その宣言の引数の名前 | `RefValue`。`target` は、`$param:名前` |
+    /// | 宣言を指す名前 | `RefValue`。`target` は、その宣言の `name` |
+    /// | 最後の要素の前までが、アームを持つ union を指す名前（`Page.Ready`） | `VariantValue`。`union` は、その union の `name`。`arm` は、最後の要素（アームにあるかは、見ない） |
+    /// | 最後の要素の前までが、classify を指す名前（`Actor.Customer`） | `CaseValue`。`classify` は、その classify の `name`。`case` は、最後の要素（ケースにあるかは、見ない） |
+    /// | ほか | `RefValue`。`target` は、代わり `$missing:decl` |
+    ///
+    /// - 名前の探し方と、宣言を指さない名前は、`Requirement.ANALYZER_REQ61` の `@see` と同じ。
+    /// - 代わりになった名前の診断は、未決: #734。
+    /// - 元から写したフィールド（`Requirement.ANALYZER_REQ30`）の `decorators` は、元のフィールドのもの。
+    /// - 並べた名前だけの union のメンバー（`Requirement.ANALYZER_REQ55`）と、union のアーム、アームに、その場で書いた model は、
+    ///   `decorators` を持たないか、空。
+    /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
+    fn analyzer_req62(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -1372,6 +1440,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ61", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req61(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ62", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req62(&mut t);
         t.finish();
     });
     s.finish();
