@@ -203,7 +203,7 @@ pub trait Leaves {
     }
 
     /// built は IR を組む
-    fn built(&self, names: &Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {
+    fn built(&self, calls: &dyn BuiltCalls, names: &Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.built"))
     }
 
@@ -274,6 +274,12 @@ pub trait HeadedCalls {
 pub trait WiredCalls {
     /// valid_body は op hozo.analyzer.validBody を呼ぶ。
     fn valid_body(&self, code: &Code) -> Result<Vec<ParseError>, hozo_runtime::Error>;
+}
+
+/// BuiltCalls は、op hozo.analyzer.built の calls に書いた相手。Leaves::built の中身が呼べるのは、これだけ。Impl が実装する。
+pub trait BuiltCalls {
+    /// subset は op hozo.analyzer.subset を呼ぶ。
+    fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error>;
 }
 
 /// ValidCaseTypesCalls は、op hozo.analyzer.validCaseTypes の calls に書いた相手。Leaves::valid_case_types の中身が呼べるのは、これだけ。Impl が実装する。
@@ -469,7 +475,7 @@ impl Impl {
 
     /// built は IR を組む
     pub(crate) fn built(&self, names: &Names) -> Result<hozo_ir::generated::Program, hozo_runtime::Error> {
-        self.leaves.built(names)
+        self.leaves.built(self, names)
     }
 
     /// valid_exception_shapes は形が model への参照でない exception を探す
@@ -556,6 +562,12 @@ impl HeadedCalls for Impl {
 impl WiredCalls for Impl {
     fn valid_body(&self, code: &Code) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.valid_body(code)
+    }
+}
+
+impl BuiltCalls for Impl {
+    fn subset(&self, names: &Names, part: &hozo_ir::generated::Type, whole: &hozo_ir::generated::Type) -> Result<bool, hozo_runtime::Error> {
+        self.subset(names, part, whole)
     }
 }
 
