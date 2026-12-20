@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use hozo_ir::generated::{Atom, Bind, BoundPosition, CallArg, Decl, Model, StateShape, Type};
 
-use crate::built::same;
+use crate::built::{missing, same};
 
 /// 位置を決めるのに見る、プログラムの宣言。
 pub(crate) struct Binding<'a> {
@@ -56,7 +56,7 @@ impl Binding<'_> {
         found: &mut Vec<Vec<String>>,
     ) {
         let inner = bare(type_);
-        if same(inner, element) {
+        if !missing(inner) && same(inner, element) {
             found.push(path.clone());
             return;
         }
