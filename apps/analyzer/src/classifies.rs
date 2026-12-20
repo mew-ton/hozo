@@ -1,4 +1,4 @@
-//! classify の宣言の IR（ANALYZER_REQ43）。
+//! classify の宣言の IR（ANALYZER_REQ43）と、対象と、ケースの `as` の前の判定（ANALYZER_REQ44〜ANALYZER_REQ46）。
 
 use std::collections::{HashMap, HashSet};
 
@@ -461,14 +461,16 @@ fn head(expr: &TypeExpr) -> Option<&Token> {
     }
 }
 
-/// 型の式の名前が、種類の決まった宣言を一つ指すか、核の型の名前か。
+/// 型の式の頭の名前が、何を指すかの決まった名前か。決まらないのは、見つからない名前、二つ以上に当たる名前、頭に誤りのある
+/// 宣言を指す名前。
 fn settled(names: &Names, expr: &TypeExpr, namespace: &str) -> bool {
     head(expr).is_none_or(|name| {
         crate::built::core(&name.text).is_some()
-            || matches!(
-                names.index().lookup(name, namespace),
-                Lookup::Found(entry) if entry.sort.is_some()
-            )
+            || match names.index().lookup(name, namespace) {
+                Lookup::Found(entry) => entry.sort.is_some(),
+                Lookup::Namespace | Lookup::Member => true,
+                Lookup::Missing | Lookup::Ambiguous => false,
+            }
     })
 }
 
@@ -560,7 +562,12 @@ pub(crate) fn valid_case_subjects(names: &Names) -> Vec<ParseError> {
         }
         let namespace = written.namespace;
         let (subject, _) = tables.subject(&written.decl.subject, namespace);
-        if matches!(&subject, ClassifySubject::Type(of) if missing(&of.type_)) {
+        let broken = match &subject {
+            ClassifySubject::Type(of) => missing(&of.type_),
+            ClassifySubject::States(of) => of.states.iter().any(|state| state == MISSING_STATE),
+            _ => false,
+        };
+        if broken {
             continue;
         }
         for case in &written.decl.cases {
