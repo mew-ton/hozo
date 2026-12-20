@@ -215,9 +215,9 @@ namespace language.ir {
     body: string;
     /** タグ `@param` の並び。name は解決済み（op の引数名） */
     params: DocParam[];
-    /** タグ `@throws` の並び。exception は FQN */
+    /** タグ `@throws` の並び。exception は FQN。例外を指さない名前は、代わり `$missing:exception`（plugins/language/spec/ir-spec.hozo「Missing」） */
     throws: DocThrows[];
-    /** タグ `@see` の FQN */
+    /** タグ `@see` の FQN。宣言を指さない名前は、代わり `$missing:decl`（plugins/language/spec/ir-spec.hozo「Missing」） */
     see: string[];
   }
   /** Doc の @param 一つ（plugins/language/spec/ir-spec.hozo「Doc」の params） */
