@@ -20,11 +20,11 @@ use hozo_analyzer::generated::rust_design::{run_requirements, Requirements};
 use hozo_analyzer::generated::{Analysis, Declared, Reference, Token, Tree};
 use hozo_common::generated::{Diagnostic, Position, Range, Severity, SourceFile};
 use hozo_ir::generated::{
-    ArrayType, BooleanLiteral, CaseTyping, Classify, ClassifyCase, ClassifySubject, CoreName,
-    CoreType, DecidedBy, Decl, Exception, ExceptionSubject, Field, FloatLiteral, IntLiteral,
-    Literal, LiteralType, Model, ModelExtends, ModelIndex, Namespace, NarrowBy, NeverType, OpParam,
-    OpSubject, OptionalType, Pos, Program, RefType, Scalar, Span, State, StateShape, StatesSubject,
-    StringLiteral, Type, TypeSubject, Union, UnionArm, UnionVariant,
+    Ambient, ArrayType, BooleanLiteral, CaseTyping, Classify, ClassifyCase, ClassifySubject,
+    CoreName, CoreType, DecidedBy, Decl, Exception, ExceptionSubject, Field, FloatLiteral,
+    IntLiteral, Literal, LiteralType, Model, ModelExtends, ModelIndex, Namespace, NarrowBy,
+    NeverType, OpParam, OpSubject, OptionalType, Pos, Program, RefType, Scalar, Span, State,
+    StateShape, StatesSubject, StringLiteral, Type, TypeSubject, Union, UnionArm, UnionVariant,
 };
 use hozo_runtime::testing::Suite;
 
@@ -134,9 +134,24 @@ fn decl_names<'a>(program: &'a Program, namespace: &str) -> Vec<&'a str> {
             Decl::State(state) => state.name.as_str(),
             Decl::Exception(exception) => exception.name.as_str(),
             Decl::Classify(classify) => classify.name.as_str(),
+            Decl::Ambient(ambient) => ambient.name.as_str(),
             other => panic!(
-                "want a scalar, a model, a union, a state, an exception or a classify, got {other:?}"
+                "want a scalar, a model, a union, a state, an ambient, an exception or a classify, got {other:?}"
             ),
+        })
+        .collect()
+}
+
+/// IR の、名前空間 `namespace` の `ambient` の値の宣言（IR の順）。
+fn ambients<'a>(program: &'a Program, namespace: &str) -> Vec<&'a Ambient> {
+    program
+        .namespaces
+        .iter()
+        .filter(|space| space.name == namespace)
+        .flat_map(|space| &space.decls)
+        .filter_map(|decl| match decl {
+            Decl::Ambient(ambient) => Some(ambient),
+            _ => None,
         })
         .collect()
 }
@@ -11554,6 +11569,63 @@ impl Requirements for Analyzer {
                 "{got:?}"
             );
         });
+    }
+    fn analyzer_req52(&self, t: &mut Suite) {
+        t.case(
+            "`name`、`span`（説明のコメントは、入らない）、`type`。`decorators` は、空で、`description`、`project` は、持たない",
+            || {
+                let ambient = "ambient limit: M?;";
+                let content = format!(
+                    "namespace a {{\n  model M {{ id: string; }}\n  /** 説明 */\n  {ambient}\n}}\n"
+                );
+                let got = ir(&content);
+                assert_eq!(
+                    ambients(&got, "a"),
+                    [&Ambient {
+                        name: "a.limit".to_string(),
+                        description: None,
+                        decorators: vec![],
+                        span: span_of(PATH, &content, ambient),
+                        project: None,
+                        type_: optional_type(ref_type("a.M")),
+                    }]
+                );
+            },
+        );
+        t.case(
+            "デコレータを付けた宣言の `span` は、最初のデコレータから。`decorators` は、空",
+            || {
+                let ambient = "@tag()\nambient label: string;";
+                let content = format!("decorator fn tag();\n/** 説明 */\n{ambient}\n");
+                let got = ir(&content);
+                let found = ambients(&got, "");
+                assert_eq!(found[0].span, span_of(PATH, &content, ambient));
+                assert!(found[0].decorators.is_empty());
+            },
+        );
+        t.case("宣言のない名前の型は、代わり", || {
+            let got = ir("ambient label: Nope[];\n");
+            assert_eq!(
+                ambients(&got, "")[0].type_,
+                array_type(ref_type(MISSING_TYPE))
+            );
+        });
+        t.case("IR の並びは、ほかの種類の宣言と合わせて、書いた順。`ambient` の scalar は、scalar", || {
+            let got = ir("state s: single<string>;\nambient x: string;\nscalar S extends string;\nambient scalar E;\nambient y: E;\n");
+            assert_eq!(decl_names(&got, ""), ["s", "x", "S", "E", "y"]);
+            assert_eq!(ambients(&got, "").len(), 2);
+        });
+        t.case(
+            "語彙のファイルの宣言も入る。頭に誤りのある宣言は、入らない",
+            || {
+                let got = analyzed(
+                    &[(PATH, "ambient x string;\nambient y: string;\n")],
+                    &[(HTTP, "ambient z: string;\n")],
+                )
+                .program;
+                assert_eq!(decl_names(&got, ""), ["y", "z"]);
+            },
+        );
     }
 }
 
