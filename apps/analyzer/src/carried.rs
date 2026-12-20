@@ -101,7 +101,7 @@ impl Known {
     }
 }
 
-/// 値の表の名前。
+/// 引数の値が挙げる、宣言の名前。名前を挙げない値は、代わり一つ。
 fn named(value: &ArgValue) -> Vec<String> {
     match value {
         ArgValue::List(list) => list.items.iter().flat_map(named).collect(),
