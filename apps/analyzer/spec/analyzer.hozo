@@ -350,7 +350,7 @@ namespace hozo.analyzer {
      * - scalar は、`ambient` の scalar を含む。read と効果は、`implicit` の付いたものを含む。
      * - 名前だけの union は、型を持つメンバー（アーム）が一つもない union。メンバーのない union も、名前だけの union。頭に誤りが
      *   あって欠けたメンバー（`Requirement.ANALYZER_REQ8`）は、数えない。
-     * - 見ない位置（未決: #734）: 効果の戻り値（`Requirement.ANALYZER_REQ54` が見る）、効果の宛先（`effects 状態.操作` と、`effects X as A -> B` の `X`。`Requirement.ANALYZER_REQ56` が見る）、`classify` の
+     * - 見ない位置（未決: #734）: 効果の戻り値（`Requirement.ANALYZER_REQ54` が見る）、効果の宛先（`effects 状態.操作` と、`effects X as A -> B` の `X`。`Requirement.ANALYZER_REQ56` が見る）、行の遷移の `as C.K` の `C`（`Requirement.ANALYZER_REQ80` が見る）、`classify` の
      *   対象が、型の式二つ以上のときの対象（`Requirement.ANALYZER_REQ44` が見る）と、ケースの `as` の前の `X`（`X as T`、
      *   `X as else`、`X as none`。`Requirement.ANALYZER_REQ46` が見る）、デコレータの宣言の引数の型（`any … on` の後ろを含む）と付け先、`scalar` の
      *   `extends` の先に書いた、形や `[]`、`?`、`on` の付いた型の式の中の名前。
@@ -1028,7 +1028,7 @@ namespace hozo.analyzer {
      * | `throws` | `throws` に書いた名前ごとに、書いた順に、`Requirement.ANALYZER_REQ43` のケースの表の `exceptions` と同じ決まりで並べた、例外の `name`。`throws` を書かなければ、空。デコレータが運ぶ例外は、入らない（未決: #734） |
      * | `target` | 宛先の表。`implicit` を書いた効果は、持たない |
      * | `writes` | 宛先の表。`implicit` を書いた効果は、持たない |
-     * | `row` | 持たない（行の遷移の IR は、未決: #736） |
+     * | `row` | 行の遷移（`Requirement.ANALYZER_REQ80`） |
      * | `carried` | デコレータが運ぶもの（`Requirement.ANALYZER_REQ63`） |
      * | `project` | 持たない |
      * | `description` | 説明のコメント（`Requirement.ANALYZER_REQ61`） |
@@ -2226,6 +2226,29 @@ namespace hozo.analyzer {
      *   の、classify にないケース）の診断は、未決: #734。
      */
     ANALYZER_REQ79;
+
+    /**
+     * 効果の `row`（`Requirement.ANALYZER_REQ56`）は、宛先 `S.post`、`S.put`、`S.delete` に続けた `as` の節で決まる。
+     *
+     * | `as` の節 | `row` |
+     * |---|---|
+     * | 書かない | 持たない |
+     * | `as else` | `RowTransition`。`classify` と `to` は、持たない |
+     * | `as C.K`（`K` は、最後の要素） | `RowTransition`。`classify` は、`C` が classify（対象は、問わない）を指せば、その classify の `name`。ほかは、代わり `$missing:classify`（`language.IRSpec.Missing`）。`to` は、`K`（`C` のケースかは、問わない） |
+     *
+     * `RowTransition` の `param` は、行の引数の `name`。行の引数が、ちょうど一つでなければ、代わり `$missing:param`
+     * （`language.IRSpec.Missing`）。
+     *
+     * 行の引数は、その効果の `params` のうち、`type` が、次のどちらかのもの。`T` は、`target` の `state` が指す state の
+     * `element`（`Requirement.ANALYZER_REQ40`）。
+     *
+     * - `T` と同じ型
+     * - `of` が `T` と同じ型の `CaseType`
+     *
+     * - `state` が、代わり `$missing:state` なら、行の引数は、ない。
+     * - 同じ名前の宣言が、いくつもあるときの、名前の指す宣言は、`Requirement.ANALYZER_REQ56` と同じ決まり。
+     */
+    ANALYZER_REQ80;
   }
 
   // ---- 外に見せる値 ----
@@ -2761,7 +2784,8 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ70,
     Requirement.ANALYZER_REQ71,
     Requirement.ANALYZER_REQ72,
-    Requirement.ANALYZER_REQ73
+    Requirement.ANALYZER_REQ73,
+    Requirement.ANALYZER_REQ80
   )
   fn built(names: Names): language.ir.Program calls subset;
 
@@ -3127,7 +3151,8 @@ namespace hozo.analyzer {
     Requirement.ANALYZER_REQ74,
     Requirement.ANALYZER_REQ75,
     Requirement.ANALYZER_REQ76,
-    Requirement.ANALYZER_REQ79
+    Requirement.ANALYZER_REQ79,
+    Requirement.ANALYZER_REQ80
   )
   export fn analyze(files: hozo.common.SourceFile[], vocabulary: hozo.common.SourceFile[]): Analysis {
     val spec = readFiles(files);
