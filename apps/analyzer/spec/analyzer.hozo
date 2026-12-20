@@ -1122,7 +1122,7 @@ namespace hozo.analyzer {
      * | `throws` | `outer` のない `throws` の節ごとに、書いた順に、`ThrowsClause` 一つ（`Requirement.ANALYZER_REQ58` の `throws` と同じ） |
      * | `outerThrows` | `outer throws` の節ごとに、同じ |
      * | `catches` | `catches` の節ごとに、書いた順に、`CatchesClause` 一つ。`exceptions` は、`throws` の節と同じ。`mode` は、書いた語（`recovers`、`halts`、`ignores`）。`halts` は、`halts` の後ろの名前が、効果を指せば、その効果の `name`。ほかは、代わり `$missing:effect`（`language.IRSpec.Missing`）。`halts` を書かなければ、持たない |
-     * | `reads` | `reads` の節に書いた名前ごとに、節の順、書いた順に、`Requirement.ANALYZER_REQ58` の読むものの表の要素。中身の同じ要素も、寄せない |
+     * | `reads` | `reads` の節に書いた名前ごとに、節の順、書いた順に、`Requirement.ANALYZER_REQ58` の読むものの表の要素。中身の同じ要素は、最初の一つだけ |
      * | `effects` | `effects` の節に書いた名前ごとに、節の順、書いた順に、`Requirement.ANALYZER_REQ58` の効果の表の要素 |
      * | `implicitCalls` | `implicit calls` の節に書いた名前ごとに、節の順、書いた順に、`Requirement.ANALYZER_REQ58` の呼び出し先の表の要素。中身の同じ要素は、最初の一つだけ |
      * | `body` | 持たない（配線の IR は、未決: #736） |
@@ -1135,9 +1135,23 @@ namespace hozo.analyzer {
      * | 項目 | 中身 |
      * |---|---|
      * | `name` | 引数の名前 |
-     * | `type` | `any` で始まる型は、`AnyParam`: `of` は、`any` の後ろの語（`case of …` は `case`）。`on` は、`on` の後ろの `状態.操作` を書いたときだけ持ち、`state` は、その前までの名前が、state を指せば、その state の `name`、ほかは、代わり `$missing:state`、`operation` は、最後の要素。`case` は、`of` が `case` のときだけ持ち、ケースの絞りの表の `CaseKind`。ほかの型は、`TypeParam`: `types` は、`|` で並べた型の式ごとに、書いた順に、その型（`Requirement.ANALYZER_REQ28` の表）。`OptionalType` になる型は、その中の型。名前だけの union を指す名前は、その union の `RefType` |
+     * | `type` | `any` で始まる型は、`AnyParam`（`any` の型の表）。ほかの型は、`TypeParam`（ほかの型の表） |
      * | `optional` | 末尾に `?` を書いた `any` の型か、`types` のどれかが、`OptionalType` になる型か。残りの引数は、偽 |
      * | `rest` | 残りの引数か |
+     *
+     * `any` の型の表:
+     *
+     * | 項目 | 中身 |
+     * |---|---|
+     * | `of` | `any` の後ろの語。`case`（`of` を続けたものを含む）は、`case` |
+     * | `on` | `any effect on 状態.操作` を書いたときだけ、持つ。`state` は、最後の要素の前までの名前が、state を指せば、その state の `name`。ほかは、代わり `$missing:state`。`operation` は、最後の要素。`effect` のほかの語に続けた `on` は、持たない（その誤りの診断は、未決: #737） |
+     * | `case` | `of` が `case` のときだけ、持つ。ケースの絞りの表の `CaseKind` |
+     *
+     * ほかの型の表:
+     *
+     * | 項目 | 中身 |
+     * |---|---|
+     * | `types` | `|` で並べた型の式ごとに、書いた順に、その型（`Requirement.ANALYZER_REQ28` の表）。`OptionalType` になる型は、その中の型。名前だけの union を指す名前は、その union の `RefType` |
      *
      * ケースの絞りの表。上の行が、先:
      *
@@ -1150,7 +1164,10 @@ namespace hozo.analyzer {
      *
      * - 節に書いた名前の、最初の要素が、その宣言の引数の名前（包む相手を受ける引数を、除く）なら、表を引かず、`$param:` に
      *   その引数の名前を続けた綴りを置く: `throws` と `catches` の `exceptions` と、`halts` は、その綴り。`reads` は、`state` が
-     *   その綴りの `DirectRead`。`effects` は、`effect` がその綴りの `NamedEffect`。引数の種類が、節に合うかは、見ない（未決: #737）。
+     *   その綴りの `DirectRead`。`effects` は、`effect` がその綴りの `NamedEffect`。名前の、二つ目から先の要素（`table.put` の
+     *   `put`）は、IR に残らず、引数の種類が、節に合うかは、見ない（未決: #737）。`implicit calls` の名前は、引数の名前で
+     *   始まっても、呼び出し先の表を引く。
+     * - `decorator fn` の前に書いた `implicit` は、`language.ir.Decorator` に項目がなく、IR に残らない。
      * - 名前付きデコレータは、`params`、`targets`、`caseTargets`、節の並びが、空で、`fn` と、核の印の四つが、偽。
      * - 名前の探し方と、同じ名前の宣言、頭に誤りのある宣言の扱いは、`Requirement.ANALYZER_REQ58` と同じ。
      */
@@ -1168,6 +1185,7 @@ namespace hozo.analyzer {
      *
      * - 並びは、名前空間の `decls`（`Requirement.ANALYZER_REQ27`）と同じ決まり: 仕様のファイル、語彙のファイルの順で、書いた順。
      * - `to` の後ろの名前が、名前空間を指すかは、見ない（未決: #734）。
+     * - 頭に誤りのある `bind`（`Requirement.ANALYZER_REQ8`）は、入らない。
      */
     ANALYZER_REQ60;
   }
