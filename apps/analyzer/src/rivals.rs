@@ -182,9 +182,13 @@ impl<'a> Scope<'a, '_> {
                 if let Some(expr) = &decl.value {
                     self.value(expr);
                 }
+                let outer = self.visible.len();
                 for name in &decl.names {
                     self.declare(&name.name);
+                    self.visible.truncate(outer);
                 }
+                self.visible
+                    .extend(decl.names.iter().map(|name| name.name.text.as_str()));
             }
             StmtForm::Assign(assign) => self.value(&assign.value),
             StmtForm::Collect(collect) => self.value(&collect.value),
@@ -219,7 +223,7 @@ impl<'a> Scope<'a, '_> {
     }
 }
 
-/// 本体 `body` で宣言する名前のうち、見えている名前と、表記違いの畳み一致で重なるもの。`params` は、本体のすべてで見えている名前。
+/// 本体 `body` で宣言する名前のうち、見えている名前と、表記違いの畳み一致で重なるもの。`params` は、比べる相手になる、本体の外の名前。
 fn wired<'a>(
     params: impl Iterator<Item = &'a Token>,
     body: Option<&'a Block>,
