@@ -219,7 +219,8 @@ pub enum Clause {
     Reads(Vec<Token>),
     Effects(Vec<Token>),
     Calls(Vec<Token>),
-    ImplicitCalls(Vec<Token>),
+    /// `implicit` の字句と、相手の名前。
+    ImplicitCalls(Token, Vec<Token>),
 }
 
 #[derive(Debug, Clone, PartialEq)]

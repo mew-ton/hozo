@@ -238,6 +238,10 @@ impl generated::Leaves for Analyzer {
         Ok(classifies::valid_exception_cases(names))
     }
 
+    fn valid_decorator_clauses(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
+        Ok(decorators::valid_decorator_clauses(names))
+    }
+
     fn valid_exception_shapes(&self, names: &Names) -> Result<Vec<ParseError>, Error> {
         Ok(exceptions::valid_exception_shapes(names))
     }
@@ -467,6 +471,21 @@ impl generated::RuleCases for Analyzer {
     }
     fn cls_req8(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::ClsReq8)
+    }
+    fn dec_req15(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq15)
+    }
+    fn dec_req19(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq19)
+    }
+    fn dec_req24(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq24)
+    }
+    fn dec_req26(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq26)
+    }
+    fn dec_req27(&self, v: &ParseError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq27)
     }
     fn cls_req10(&self, v: &ParseError) -> Result<bool, Error> {
         coded(v, Rule::ClsReq10)

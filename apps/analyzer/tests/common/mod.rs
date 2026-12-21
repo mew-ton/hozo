@@ -688,7 +688,7 @@ impl Shown {
                 self.put("calls ");
                 self.tokens(elements, ", ");
             }
-            Clause::ImplicitCalls(elements) => {
+            Clause::ImplicitCalls(_, elements) => {
                 self.put("implicit calls ");
                 self.tokens(elements, ", ");
             }

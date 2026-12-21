@@ -13,9 +13,10 @@ use crate::applied::{applied, Site as Applying};
 use crate::built::{fqn, lowered, span, target, written, Written, MISSING_STATE, MISSING_TYPE};
 use crate::docs::described;
 use crate::effects::operated;
-use crate::generated::Token;
-use crate::headed::Sort;
+use crate::generated::{ParseError, Rule, Token};
+use crate::headed::{kinds, Sort};
 use crate::lexeme::elements;
+use crate::message::error;
 use crate::names::Names;
 use crate::ops::{once, relations, Clauses};
 use crate::resolve::{bare, Place};
@@ -228,7 +229,7 @@ fn carried(site: &Site<'_>, clauses: &[Clause]) -> Carried {
                         None => site.clauses.effects(name),
                     }))
             }
-            Clause::ImplicitCalls(listed) => listed
+            Clause::ImplicitCalls(_, listed) => listed
                 .iter()
                 .for_each(|name| once(&mut found.implicit_calls, site.clauses.callee(name))),
             // デコレータの節には、ない
@@ -392,4 +393,91 @@ pub(crate) fn binds(names: &Names) -> Vec<Bind> {
             }
         })
         .collect()
+}
+
+/// DEC_REQ24: 包む相手を受ける引数が、本体の有無に合わないか、ほかの引数と同じ名前。
+fn wrapping(decl: &tree::FnDecorator, file: &str) -> Option<ParseError> {
+    let name = &decl.name.text;
+    match (&decl.body, &decl.wrapped) {
+        (Some(_), None) => {
+            let message = format!(
+                "本体のあるデコレータ {name} は、包んだ関数を、最初の引数で受け取る（decorator fn {name}(next: fn) {{ next(); … }}）"
+            );
+            Some(error(Rule::DecReq24, file, decl.name.clone(), message))
+        }
+        (None, Some(wrapped)) => {
+            let message = format!(
+                "本体のないデコレータ {name} は、包んだ関数の引数 {}: fn を持てない",
+                wrapped.text
+            );
+            Some(error(Rule::DecReq24, file, wrapped.clone(), message))
+        }
+        (Some(_), Some(wrapped)) => {
+            let mut params = decl.params.iter().chain(&decl.rest);
+            if !params.any(|param| param.name.text == wrapped.text) {
+                return None;
+            }
+            let message = format!(
+                "包んだ関数の引数 {} は、デコレータ {name} の、ほかの引数と同じ名前",
+                wrapped.text
+            );
+            Some(error(Rule::DecReq24, file, wrapped.clone(), message))
+        }
+        (None, None) => None,
+    }
+}
+
+/// ANALYZER_REQ93
+pub(crate) fn valid_decorator_clauses(names: &Names) -> Vec<ParseError> {
+    let mut found = Vec::new();
+    for written in written(names, decorator_of) {
+        // holds: implicit calls の節を持てるか
+        let (name, clauses, targets, holds) = match written.decl {
+            DecoratorDecl::Fn(decl) => {
+                found.extend(wrapping(decl, written.file));
+                let targets = vec!["op".to_string()];
+                (&decl.name.text, &decl.clauses, targets, decl.body.is_none())
+            }
+            DecoratorDecl::For(decl) => {
+                let targets = kinds(&decl.targets);
+                let holds = targets
+                    .iter()
+                    .all(|kind| matches!(kind.as_str(), "op" | "read" | "effect" | "param"));
+                (&decl.name.text, &decl.clauses, targets, holds)
+            }
+            DecoratorDecl::Alias(_) => continue,
+        };
+        let implicit = clauses.iter().filter_map(|clause| match clause {
+            Clause::ImplicitCalls(word, listed) => Some((word, listed)),
+            _ => None,
+        });
+        for (at, (word, listed)) in implicit.enumerate() {
+            if at == 0 && !holds {
+                let message = format!(
+                    "デコレータ {name} に、implicit calls の節は書けない（持てるのは、本体のない decorator fn と、付け先が、どれも op、read fn、effect fn、param のもの）"
+                );
+                found.push(error(Rule::DecReq26, written.file, word.clone(), message));
+            }
+            for callee in listed {
+                let Some(entry) = target(names, callee, written.namespace, Place::ImplicitCalled)
+                else {
+                    continue;
+                };
+                let wanted = match entry.sort {
+                    Some(Sort::Read) if entry.implicit => "read",
+                    Some(Sort::Effect) if entry.implicit => "effect",
+                    _ => continue,
+                };
+                if targets.iter().all(|kind| kind == wanted) {
+                    continue;
+                }
+                let message = format!(
+                    "デコレータ {name} の implicit calls に、implicit {wanted} fn {} は書けない（書けるのは、付け先が {wanted} fn だけのデコレータ）",
+                    callee.text
+                );
+                found.push(error(Rule::DecReq27, written.file, callee.clone(), message));
+            }
+        }
+    }
+    found
 }
