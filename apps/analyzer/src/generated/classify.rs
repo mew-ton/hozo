@@ -117,6 +117,12 @@ pub enum Rule {
     DecReq12,
     /// `Requirement.ANALYZER_REQ88`
     DecReq7,
+    /// `Requirement.ANALYZER_REQ89`
+    DocReq1,
+    /// `Requirement.ANALYZER_REQ89`
+    DocReq2,
+    /// `Requirement.ANALYZER_REQ89`
+    DecReq25,
 }
 
 impl Rule {
@@ -178,6 +184,9 @@ impl Rule {
             Rule::DecReq11 => "DEC_REQ11",
             Rule::DecReq12 => "DEC_REQ12",
             Rule::DecReq7 => "DEC_REQ7",
+            Rule::DocReq1 => "DOC_REQ1",
+            Rule::DocReq2 => "DOC_REQ2",
+            Rule::DecReq25 => "DEC_REQ25",
         }
     }
 }
@@ -406,6 +415,18 @@ pub trait RuleCases {
     fn dec_req7(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.DEC_REQ7"))
     }
+    /// doc_req1 はケース DOC_REQ1 の述語。
+    fn doc_req1(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.DOC_REQ1"))
+    }
+    /// doc_req2 はケース DOC_REQ2 の述語。
+    fn doc_req2(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.DOC_REQ2"))
+    }
+    /// dec_req25 はケース DEC_REQ25 の述語。
+    fn dec_req25(&self, v: &ParseError) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.Rule.DEC_REQ25"))
+    }
 }
 
 /// classify_rule は v を hozo.analyzer.Rule で分類する。すべての述語を呼び、真になった数を数える。
@@ -468,6 +489,9 @@ pub fn classify_rule(c: &dyn RuleCases, v: &ParseError) -> Result<Rule, hozo_run
             ("DEC_REQ11", Rule::DecReq11, c.dec_req11(v)),
             ("DEC_REQ12", Rule::DecReq12, c.dec_req12(v)),
             ("DEC_REQ7", Rule::DecReq7, c.dec_req7(v)),
+            ("DOC_REQ1", Rule::DocReq1, c.doc_req1(v)),
+            ("DOC_REQ2", Rule::DocReq2, c.doc_req2(v)),
+            ("DEC_REQ25", Rule::DecReq25, c.dec_req25(v)),
         ],
     )
 }

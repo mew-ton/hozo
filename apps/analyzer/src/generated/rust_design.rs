@@ -1121,8 +1121,7 @@ pub trait Requirements {
     /// - 名前の探し方は、`Requirement.ANALYZER_REQ21` の決まり。同じ名前の宣言が、いくつもあれば、指すのは、先頭に書いたもの。
     ///   次の名前は、宣言を指さない: 宣言のない名前、頭に誤りのある宣言（`Requirement.ANALYZER_REQ8`）の名前、名前空間を指す
     ///   名前、宣言の先を辿る名前（`M.field`）、名前空間でも宣言でもある所を通る名前（`Requirement.ANALYZER_REQ22`）。
-    /// - `@param` の名前が、その宣言の引数にあるかは、見ない。代わりになった `@throws` と `@see` の名前の診断と合わせて、
-    ///   未決: #734。
+    /// - タグの名前の診断は、`Requirement.ANALYZER_REQ89`。
     /// - 元から写したフィールド（`Requirement.ANALYZER_REQ30`）の `description` は、元のフィールドのもの。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req61(&self, t: &mut hozo_runtime::testing::Suite);
@@ -2334,6 +2333,39 @@ pub trait Requirements {
     ///   書いた宣言の、op `trees` と同じ順で、一つの宣言の中は、書いた順。
     /// 指している設計: hozo.analyzer.validAppliedNames、hozo.analyzer.applicationDiagnostics
     fn analyzer_req88(&self, t: &mut hozo_runtime::testing::Suite);
+    /// analyzer_req89 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ89: 説明のコメント（`Requirement.ANALYZER_REQ61`）のタグのうち、次の表に当たるものは、診断にする: 重さは error。上の行が、
+    /// 先で、タグ一つに、診断は一つ。誤りのあるタグ（`Requirement.ANALYZER_REQ1`）は、見ない。
+    ///
+    /// | タグ | 診断にするもの | コード | 位置 |
+    /// |---|---|---|---|
+    /// | `@param` | 名前が、コメントを付けた要素の引数（下）の、どの `name` でもない | `DOC_REQ1` | タグの後ろの名前 |
+    /// | `@throws` | `Doc.throws` の `exception` が、代わり | `DOC_REQ1` | タグの後ろの名前 |
+    /// | `@see` | `Doc.see` の名前が、代わり | `DOC_REQ1` | タグの後ろの名前 |
+    /// | `@param` | 同じコメントの、前の `@param` に、同じ名前がある | `DOC_REQ2` | タグの後ろの名前 |
+    /// | `@throws` | 同じコメントの、前の `@throws` に、同じ `exception` がある | `DOC_REQ2` | タグの後ろの名前 |
+    /// | `@throws` | `exception` が、コメントを付けた要素の投げる例外（下）にない | `DOC_REQ1` | タグの後ろの名前 |
+    /// | 文章のあるデコレータのタグ | 適用の指す宣言（`Requirement.ANALYZER_REQ62`）が、タグに書けるデコレータ（下）でない | `DEC_REQ25` | `@` の後ろの名前 |
+    ///
+    /// コメントを付けた要素の、引数と、投げる例外:
+    ///
+    /// | 要素 | 引数 | 投げる例外 |
+    /// |---|---|---|
+    /// | op | その宣言の `params` | op の名前空間でない名前空間から見た、その宣言の例外（`Requirement.ANALYZER_REQ71`） |
+    /// | effect | その宣言の `params` | その宣言の `throws` |
+    /// | exception、read、デコレータの宣言 | その宣言の `params` | 見ない |
+    /// | ほかの宣言、名前空間、model のフィールド、union のアームと、名前だけのメンバー、classify のケース | なし | 見ない |
+    ///
+    /// タグに書けるデコレータは、`hint` が真の、`decorator fn` か `decorator … for` で、`params` が、`rest` でない引数一つで、
+    /// その `type` が、`types` に `string` の `CoreType` 一つだけを持つ `TypeParam` のもの。名前付きデコレータは、書けない。
+    ///
+    /// - op の `throws` の節か、effect の `throws` に、代わりの例外があれば、投げる例外は、見ない。
+    /// - 指す宣言のないデコレータのタグは、見ない。
+    /// - 見るのは、仕様のファイルと、語彙のファイルの、頭に誤りのない名前空間のブロックと、宣言。診断の並びは、
+    ///   `Requirement.ANALYZER_REQ88` の診断の後ろ。名前空間のブロックのコメントを、仕様のファイル、語彙のファイルの順
+    ///   （どちらも、渡した順）で、書いた順に。その後ろに、宣言を、op `trees` と同じ順で。一つの宣言の中は、コメントを
+    ///   書いた順で、一つのコメントの中は、タグを書いた順。
+    /// 指している設計: hozo.analyzer.validCommentTags、hozo.analyzer.commentDiagnostics
+    fn analyzer_req89(&self, t: &mut hozo_runtime::testing::Suite);
 }
 
 /// run_requirements は、要求ごとに、入れ物を一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -2748,6 +2780,11 @@ pub fn run_requirements(c: &dyn Requirements) {
     s.case("hozo.analyzer.Requirement.ANALYZER_REQ88", || {
         let mut t = hozo_runtime::testing::Suite::new();
         c.analyzer_req88(&mut t);
+        t.finish();
+    });
+    s.case("hozo.analyzer.Requirement.ANALYZER_REQ89", || {
+        let mut t = hozo_runtime::testing::Suite::new();
+        c.analyzer_req89(&mut t);
         t.finish();
     });
     s.finish();
