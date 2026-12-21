@@ -18404,7 +18404,7 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`@throws` と `@see`: 例外を指さない `@throws` の名前と、宣言を指さない `@see` の名前は DOC_REQ1。op と effect のほかの要素の `@throws` は、例外を指すかだけを見る",
+            "`@throws` と `@see`: 例外を指さない `@throws` の名前と、宣言を指さない `@see` の名前は DOC_REQ1。op と effect のほかの要素の `@throws` は、投げる例外にあるかを、見ない",
             || {
                 assert_eq!(
                     marked("namespace a {\n  model M { id: string; }\n  exception E;\n  exception F;\n  union Errs { E; F; }\n  /**\n   * @throws E ある\n   * @throws Nope ない\n   * @throws M 例外でない\n   * @throws Errs union\n   * @see g\n   * @see M\n   * @see Nothing\n   * @see M.id\n   */\n  fn f(): throws E;\n  /**\n   * @throws F\n   * @throws Lost\n   */\n  model N { x: string; }\n  /** @throws E */\n  exception G(n: int);\n  /** @throws E */\n  decorator fn d(code: int);\n  state rows: list<M>;\n  /** @throws E */\n  read fn g(): M[] reads rows;\n}\n/** @throws a.E\n * @throws a.Gone\n * @see a.M */\nnamespace b { }\n"),
