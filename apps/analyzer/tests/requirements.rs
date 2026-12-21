@@ -3692,7 +3692,7 @@ impl Requirements for Analyzer {
             ),
             (
                 "decorator fn",
-                "decorator fn X(next: fn) { val = g(); }",
+                "decorator fn X(next: fn) { next(); val = g(); }",
                 &[],
             ),
         ];
@@ -18645,6 +18645,34 @@ impl Requirements for Analyzer {
                         .filter(|(code, _)| code == "DEC_REQ24")
                         .collect::<Vec<_>>(),
                     marks(&[("DEC_REQ24", "next"), ("DEC_REQ24", "go")]),
+                );
+            },
+        );
+        t.case(
+            "`decorator fn`: 本体の道のどれかで、包む相手を、一度も呼ばないか、二度以上呼べば DEC_REQ16。宣言ごとに一つ。位置は、宣言の名前",
+            || {
+                assert_eq!(
+                    coded_marks("namespace a {\n  exception Denied;\n  model T { ok: boolean; }\n  fn ticket(): T;\n  fn label(): string;\n  classify Gate of T { Open; Closed; Held; }\n  fn note();\n  \
+                     decorator fn none(next: fn) {\n    note();\n  }\n  \
+                     decorator fn twice(next: fn) {\n    next();\n    next();\n  }\n  \
+                     decorator fn half(next: fn) {\n    val t = ticket();\n    match (t by Gate) {\n      Open => next();\n      Closed => note();\n      Held => throw Denied;\n    }\n  }\n  \
+                     decorator fn blocks(next: fn) {\n    val t = ticket();\n    match (t by Gate) {\n      Open => {\n        note();\n        next();\n      };\n      else => {\n        next();\n        next();\n      };\n    }\n  }\n  \
+                     decorator fn valued(next: fn) {\n    val t = ticket();\n    val s = match (t by Gate) {\n      Open => {\n        next();\n        return label();\n      };\n      else => label();\n    };\n    note();\n  }\n  \
+                     decorator fn both(next: fn) {\n    val t = ticket();\n    match (t by Gate) {\n      Open => note();\n      Closed => next();\n      Held => {\n        next();\n        next();\n      };\n    }\n  }\n}\n", "DEC_REQ16"),
+                    marks(&[("DEC_REQ16", "none"), ("DEC_REQ16", "twice"), ("DEC_REQ16", "half"), ("DEC_REQ16", "blocks"), ("DEC_REQ16", "valued"), ("DEC_REQ16", "both")]),
+                );
+            },
+        );
+        t.case(
+            "`decorator fn`: 例外を投げて終わる道（`throw` のアームと、`throw` で終わるアームのブロック）は数えず、`try` の文は、`try` のブロックの中で数える。包む相手を受ける引数のない宣言は、当たらない",
+            || {
+                assert_eq!(
+                    coded_marks("namespace a {\n  exception Denied;\n  model T { ok: boolean; }\n  fn ticket(): T;\n  classify Gate of T { Open; Closed; }\n  fn note();\n  \
+                     decorator fn guarded(next: fn) {\n    val t = ticket();\n    match (t by Gate) {\n      Open => next();\n      Closed => throw Denied;\n    }\n  }\n  \
+                     decorator fn blocked(next: fn) {\n    val t = ticket();\n    match (t by Gate) {\n      Open => next();\n      Closed => {\n        note();\n        throw Denied;\n      };\n    }\n  }\n  \
+                     decorator fn tried(next: fn) {\n    try {\n      next();\n      note();\n    } catch (e) {\n      note();\n    }\n  }\n  \
+                     decorator fn bodied() {\n    note();\n  }\n}\n", "DEC_REQ16"),
+                    marks(&[]),
                 );
             },
         );
