@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR31）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR32）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.analyzer {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR31 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR32 */
   export classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -921,5 +921,22 @@ namespace hozo.decisions.analyzer {
      */
     @adr.proposed
     ANALYZER_ADR31;
+
+    /**
+     * `decorator fn` の本体の、包む相手と、型を持たない引数の確かめ（`DEC_REQ15`、`DEC_REQ19`）と、デコレータの宣言の、
+     * 包む相手を受ける引数と、`implicit calls` の節の確かめ（`DEC_REQ24`、`DEC_REQ26`、`DEC_REQ27`）は、IR 生成が行う。
+     * 確かめる中身は、要求 ANALYZER_REQ91、ANALYZER_REQ92、ANALYZER_REQ93。
+     *
+     * @adr.context 包む相手を値として読む名前と、型を持たない引数を読む名前は、型の付かない値で、型の食い違い。
+     *   `language.ir.Decorator` の `params` は、包む相手を受ける引数を持たない。`implicitCalls` は、重なった相手を一つにし、
+     *   節と名前の位置を持たない。
+     * @adr.consequence 五つの規則は、IR 生成の規則（`hozo.analyzer.Rule`）で、リンターの規則（`hozo.lint.Rule`）にはない。
+     *   包む相手の呼び出しの書く場所（`for`、`disjoint`、`try` の中）も、名前の確かめと同じ `DEC_REQ15` なので、IR 生成が
+     *   確かめる。
+     * @adr.alternative 包む相手の呼び出しの書く場所だけを、リンターが、IR の本体から確かめる: 一つの規則の確かめが、二つの
+     *   ツールに分かれる
+     */
+    @adr.proposed
+    ANALYZER_ADR32;
   }
 }
