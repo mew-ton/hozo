@@ -2456,7 +2456,7 @@ namespace hozo.analyzer {
      *   - その `match` の `classify` が、代わり `$missing:classify`（`language.IRSpec.Missing`）。
      *   - そのアームの `cases` に、その classify にないケースがある。
      *   - `exceptions` に、代わり `$missing:exception` がある。
-     *   - `exceptions` の例外の `shape` が、model の `name` でない（代わり）。
+     *   - `exceptions` の例外の `shape` が、代わり `$missing:model`。
      * - 見るのは、仕様のファイルと、語彙のファイルの、本体。診断の並びは、`Requirement.ANALYZER_REQ74` の診断と、一つの本体の中で、
      *   合わせて、書いた順。`throw` の診断は、その引数の中の診断の前。
      */
