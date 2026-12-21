@@ -75,11 +75,6 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validNetThrows"))
     }
 
-    /// valid_proceed_place は本体の、包んだ関数の引数のうち、書けない所に書いたものと、引数を取るものを探す
-    fn valid_proceed_place(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validProceedPlace"))
-    }
-
     /// valid_proceed_once は本体の道のうち、包んだ関数を、ちょうど一度呼ばず、例外も投げないものを探す
     fn valid_proceed_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validProceedOnce"))
@@ -95,29 +90,9 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validBodyClauses"))
     }
 
-    /// valid_body_reads は本体が読む引数のうち、型を一つ書いた、値の引数でないものを探す
-    fn valid_body_reads(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validBodyReads"))
-    }
-
     /// valid_hint は振る舞いを言う節か、本体か、`@entry` を持つ宣言に付けた `@hint` を探す
     fn valid_hint(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validHint"))
-    }
-
-    /// valid_proceed_param は包んだ関数の引数が、本体の有無に合わない `decorator fn` と、ほかの引数と重なる、その引数の名前を探す
-    fn valid_proceed_param(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validProceedParam"))
-    }
-
-    /// valid_implicit_holder は `implicit calls` の節を持てない宣言の、その節を探す
-    fn valid_implicit_holder(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validImplicitHolder"))
-    }
-
-    /// valid_implicit_kinds は `implicit calls` の相手のうち、種類（`implicit read fn`、`implicit effect fn`）が、付け先に合わないものを探す
-    fn valid_implicit_kinds(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        Err(hozo_runtime::Error::unwritten("hozo.lint.validImplicitKinds"))
     }
 
     /// valid_decorator_throws_once は `throws` の節に、二度書いた例外を探す
@@ -454,24 +429,14 @@ pub trait ClassifiedCalls {
 pub trait DecoratedCalls {
     /// valid_net_throws は op hozo.lint.validNetThrows を呼ぶ。
     fn valid_net_throws(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_proceed_place は op hozo.lint.validProceedPlace を呼ぶ。
-    fn valid_proceed_place(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_proceed_once は op hozo.lint.validProceedOnce を呼ぶ。
     fn valid_proceed_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_no_return は op hozo.lint.validNoReturn を呼ぶ。
     fn valid_no_return(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_body_clauses は op hozo.lint.validBodyClauses を呼ぶ。
     fn valid_body_clauses(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_body_reads は op hozo.lint.validBodyReads を呼ぶ。
-    fn valid_body_reads(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_hint は op hozo.lint.validHint を呼ぶ。
     fn valid_hint(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_proceed_param は op hozo.lint.validProceedParam を呼ぶ。
-    fn valid_proceed_param(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_implicit_holder は op hozo.lint.validImplicitHolder を呼ぶ。
-    fn valid_implicit_holder(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
-    /// valid_implicit_kinds は op hozo.lint.validImplicitKinds を呼ぶ。
-    fn valid_implicit_kinds(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_decorator_throws_once は op hozo.lint.validDecoratorThrowsOnce を呼ぶ。
     fn valid_decorator_throws_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error>;
     /// valid_decorator_relation_kind は op hozo.lint.validDecoratorRelationKind を呼ぶ。
@@ -671,11 +636,6 @@ impl Impl {
         self.leaves.valid_net_throws(program, unit)
     }
 
-    /// valid_proceed_place は本体の、包んだ関数の引数のうち、書けない所に書いたものと、引数を取るものを探す
-    pub(crate) fn valid_proceed_place(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_proceed_place(program, unit)
-    }
-
     /// valid_proceed_once は本体の道のうち、包んだ関数を、ちょうど一度呼ばず、例外も投げないものを探す
     pub(crate) fn valid_proceed_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_proceed_once(program, unit)
@@ -691,29 +651,9 @@ impl Impl {
         self.leaves.valid_body_clauses(program, unit)
     }
 
-    /// valid_body_reads は本体が読む引数のうち、型を一つ書いた、値の引数でないものを探す
-    pub(crate) fn valid_body_reads(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_body_reads(program, unit)
-    }
-
     /// valid_hint は振る舞いを言う節か、本体か、`@entry` を持つ宣言に付けた `@hint` を探す
     pub(crate) fn valid_hint(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_hint(program, unit)
-    }
-
-    /// valid_proceed_param は包んだ関数の引数が、本体の有無に合わない `decorator fn` と、ほかの引数と重なる、その引数の名前を探す
-    pub(crate) fn valid_proceed_param(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_proceed_param(program, unit)
-    }
-
-    /// valid_implicit_holder は `implicit calls` の節を持てない宣言の、その節を探す
-    pub(crate) fn valid_implicit_holder(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_implicit_holder(program, unit)
-    }
-
-    /// valid_implicit_kinds は `implicit calls` の相手のうち、種類（`implicit read fn`、`implicit effect fn`）が、付け先に合わないものを探す
-    pub(crate) fn valid_implicit_kinds(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.leaves.valid_implicit_kinds(program, unit)
     }
 
     /// valid_decorator_throws_once は `throws` の節に、二度書いた例外を探す
@@ -1069,10 +1009,6 @@ impl DecoratedCalls for Impl {
         self.valid_net_throws(program, unit)
     }
 
-    fn valid_proceed_place(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_proceed_place(program, unit)
-    }
-
     fn valid_proceed_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_proceed_once(program, unit)
     }
@@ -1085,24 +1021,8 @@ impl DecoratedCalls for Impl {
         self.valid_body_clauses(program, unit)
     }
 
-    fn valid_body_reads(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_body_reads(program, unit)
-    }
-
     fn valid_hint(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.valid_hint(program, unit)
-    }
-
-    fn valid_proceed_param(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_proceed_param(program, unit)
-    }
-
-    fn valid_implicit_holder(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_implicit_holder(program, unit)
-    }
-
-    fn valid_implicit_kinds(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {
-        self.valid_implicit_kinds(program, unit)
     }
 
     fn valid_decorator_throws_once(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decorator) -> Result<Vec<LintError>, hozo_runtime::Error> {

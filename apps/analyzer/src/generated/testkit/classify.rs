@@ -123,6 +123,16 @@ pub trait RuleExamples {
     fn doc_req2(&self) -> crate::generated::ParseError;
     /// dec_req25 は、ケース DEC_REQ25 に当たる値。
     fn dec_req25(&self) -> crate::generated::ParseError;
+    /// dec_req15 は、ケース DEC_REQ15 に当たる値。
+    fn dec_req15(&self) -> crate::generated::ParseError;
+    /// dec_req19 は、ケース DEC_REQ19 に当たる値。
+    fn dec_req19(&self) -> crate::generated::ParseError;
+    /// dec_req24 は、ケース DEC_REQ24 に当たる値。
+    fn dec_req24(&self) -> crate::generated::ParseError;
+    /// dec_req26 は、ケース DEC_REQ26 に当たる値。
+    fn dec_req26(&self) -> crate::generated::ParseError;
+    /// dec_req27 は、ケース DEC_REQ27 に当たる値。
+    fn dec_req27(&self) -> crate::generated::ParseError;
 }
 
 /// run_rule は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -540,6 +550,41 @@ pub fn run_rule(cases: &dyn crate::generated::RuleCases, x: &dyn RuleExamples) {
             Ok(crate::generated::Rule::DecReq25) => {}
             Ok(kind) => panic!("want case DEC_REQ25, got {}", kind.name()),
             Err(err) => panic!("want case DEC_REQ25, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/DEC_REQ15", || {
+        match crate::generated::classify_rule(cases, &x.dec_req15()) {
+            Ok(crate::generated::Rule::DecReq15) => {}
+            Ok(kind) => panic!("want case DEC_REQ15, got {}", kind.name()),
+            Err(err) => panic!("want case DEC_REQ15, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/DEC_REQ19", || {
+        match crate::generated::classify_rule(cases, &x.dec_req19()) {
+            Ok(crate::generated::Rule::DecReq19) => {}
+            Ok(kind) => panic!("want case DEC_REQ19, got {}", kind.name()),
+            Err(err) => panic!("want case DEC_REQ19, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/DEC_REQ24", || {
+        match crate::generated::classify_rule(cases, &x.dec_req24()) {
+            Ok(crate::generated::Rule::DecReq24) => {}
+            Ok(kind) => panic!("want case DEC_REQ24, got {}", kind.name()),
+            Err(err) => panic!("want case DEC_REQ24, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/DEC_REQ26", || {
+        match crate::generated::classify_rule(cases, &x.dec_req26()) {
+            Ok(crate::generated::Rule::DecReq26) => {}
+            Ok(kind) => panic!("want case DEC_REQ26, got {}", kind.name()),
+            Err(err) => panic!("want case DEC_REQ26, got error {}", err),
+        }
+    });
+    s.case("hozo.analyzer.Rule/DEC_REQ27", || {
+        match crate::generated::classify_rule(cases, &x.dec_req27()) {
+            Ok(crate::generated::Rule::DecReq27) => {}
+            Ok(kind) => panic!("want case DEC_REQ27, got {}", kind.name()),
+            Err(err) => panic!("want case DEC_REQ27, got error {}", err),
         }
     });
     s.finish();
