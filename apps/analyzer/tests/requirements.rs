@@ -18654,12 +18654,12 @@ impl Requirements for Analyzer {
                 assert_eq!(
                     coded_marks("namespace a {\n  exception Denied;\n  model T { ok: boolean; }\n  fn ticket(): T;\n  fn label(): string;\n  classify Gate of T { Open; Closed; Held; }\n  fn note();\n  \
                      decorator fn none(next: fn) {\n    note();\n  }\n  \
-                     decorator fn twice(next: fn) {\n    next();\n    next();\n  }\n  \
+                     decorator fn many(next: fn) {\n    next();\n    next();\n    next();\n  }\n  \
                      decorator fn half(next: fn) {\n    val t = ticket();\n    match (t by Gate) {\n      Open => next();\n      Closed => note();\n      Held => throw Denied;\n    }\n  }\n  \
                      decorator fn blocks(next: fn) {\n    val t = ticket();\n    match (t by Gate) {\n      Open => {\n        note();\n        next();\n      };\n      else => {\n        next();\n        next();\n      };\n    }\n  }\n  \
-                     decorator fn valued(next: fn) {\n    val t = ticket();\n    val s = match (t by Gate) {\n      Open => {\n        next();\n        return label();\n      };\n      else => label();\n    };\n    note();\n  }\n  \
+                     decorator fn valued(next: fn) {\n    val t = ticket();\n    val s = match (t by Gate) {\n      Open => {\n        next();\n        return label();\n      };\n      else => \"none\";\n    };\n    note();\n  }\n  \
                      decorator fn both(next: fn) {\n    val t = ticket();\n    match (t by Gate) {\n      Open => note();\n      Closed => next();\n      Held => {\n        next();\n        next();\n      };\n    }\n  }\n}\n", "DEC_REQ16"),
-                    marks(&[("DEC_REQ16", "none"), ("DEC_REQ16", "twice"), ("DEC_REQ16", "half"), ("DEC_REQ16", "blocks"), ("DEC_REQ16", "valued"), ("DEC_REQ16", "both")]),
+                    marks(&[("DEC_REQ16", "none"), ("DEC_REQ16", "many"), ("DEC_REQ16", "half"), ("DEC_REQ16", "blocks"), ("DEC_REQ16", "valued"), ("DEC_REQ16", "both")]),
                 );
             },
         );
@@ -18667,10 +18667,12 @@ impl Requirements for Analyzer {
             "`decorator fn`: 例外を投げて終わる道（`throw` のアームと、`throw` で終わるアームのブロック）は数えず、`try` の文は、`try` のブロックの中で数える。包む相手を受ける引数のない宣言は、当たらない",
             || {
                 assert_eq!(
-                    coded_marks("namespace a {\n  exception Denied;\n  model T { ok: boolean; }\n  fn ticket(): T;\n  classify Gate of T { Open; Closed; }\n  fn note();\n  \
+                    coded_marks("namespace a {\n  exception Denied;\n  model T { ok: boolean; }\n  fn ticket(): T;\n  fn label(): string;\n  classify Gate of T { Open; Closed; }\n  fn note();\n  \
                      decorator fn guarded(next: fn) {\n    val t = ticket();\n    match (t by Gate) {\n      Open => next();\n      Closed => throw Denied;\n    }\n  }\n  \
                      decorator fn blocked(next: fn) {\n    val t = ticket();\n    match (t by Gate) {\n      Open => next();\n      Closed => {\n        note();\n        throw Denied;\n      };\n    }\n  }\n  \
                      decorator fn tried(next: fn) {\n    try {\n      next();\n      note();\n    } catch (e) {\n      note();\n    }\n  }\n  \
+                     decorator fn valued(next: fn) {\n    val t = ticket();\n    val s = match (t by Gate) {\n      Open => {\n        next();\n        return label();\n      };\n      Closed => {\n        next();\n        return label();\n      };\n    };\n    note();\n  }\n  \
+                     decorator fn assigned(next: fn) {\n    val t = ticket();\n    val s: string;\n    s = match (t by Gate) {\n      Open => {\n        next();\n        return label();\n      };\n      Closed => {\n        next();\n        return label();\n      };\n    };\n    note();\n  }\n  \
                      decorator fn bodied() {\n    note();\n  }\n}\n", "DEC_REQ16"),
                     marks(&[]),
                 );
@@ -18697,8 +18699,8 @@ impl Requirements for Analyzer {
         t.case(
             "診断の並び: 説明のコメントのタグ（DOC_REQ1）の診断の後ろ。宣言を書いた順で、一つの宣言の中は、書いた順",
             || {
-                let found = marked("namespace a {\n  implicit read fn pick(): string[];\n  decorator fn early(next: fn): implicit calls pick;\n  /**\n   * @param nope ない\n   */\n  fn f();\n}\n");
-                assert_eq!(found, marks(&[("DOC_REQ1", "nope"), ("DEC_REQ24", "next"), ("DEC_REQ27", "pick")]));
+                let found = marked("namespace a {\n  implicit read fn pick(): string[];\n  fn note();\n  decorator fn early(next: fn): implicit calls pick;\n  decorator fn dup(go: fn, go: int) {\n    note();\n  }\n  /**\n   * @param nope ない\n   */\n  fn f();\n}\n");
+                assert_eq!(found, marks(&[("DOC_REQ1", "nope"), ("DEC_REQ24", "next"), ("DEC_REQ27", "pick"), ("DEC_REQ16", "dup"), ("DEC_REQ24", "go")]));
             },
         );
     }
