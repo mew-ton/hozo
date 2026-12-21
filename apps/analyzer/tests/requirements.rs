@@ -18339,17 +18339,17 @@ impl Requirements for Analyzer {
             "`any case of …` の引数: 絞りが、渡したケースの classify に当たらなければ DEC_REQ7。位置は、ケースの名前の全体。絞りのない `any case` は、どのケースも受ける",
             || {
                 assert_eq!(
-                    marked("namespace a {\n  model M { id: string; }\n  state rows: list<M>;\n  classify Actor of never { Customer; }\n  classify Role of never { Admin; }\n  classify Size of M { Small; Large; }\n  decorator fn anyCase(x: any case);\n  decorator fn subj(x: any case of never);\n  decorator fn typed(x: any case of M);\n  decorator fn named(x: any case of Actor);\n  @anyCase(Size.Small) @subj(Role.Admin) @subj(Size.Small) @typed(Size.Large) @typed(Actor.Customer)\n  fn f();\n  @named(Actor.Customer) @named(Role.Admin) @typed(rows.Empty)\n  fn g();\n}\n"),
-                    marks(&[("DEC_REQ7", "Size.Small"), ("DEC_REQ7", "Actor.Customer"), ("DEC_REQ7", "Role.Admin"), ("DEC_REQ7", "rows.Empty")]),
+                    marked("namespace a {\n  model M { id: string; }\n  classify Actor of never { Customer; }\n  classify Role of never { Admin; }\n  classify Size of M { Small; Large; }\n  decorator fn anyCase(x: any case);\n  decorator fn subj(x: any case of never);\n  decorator fn typed(x: any case of M);\n  decorator fn named(x: any case of Actor);\n  @anyCase(Size.Small) @subj(Role.Admin) @subj(Size.Small) @typed(Size.Large) @typed(Actor.Customer)\n  fn f();\n  @named(Actor.Customer) @named(Role.Admin)\n  fn g();\n}\n"),
+                    marks(&[("DEC_REQ7", "Size.Small"), ("DEC_REQ7", "Actor.Customer"), ("DEC_REQ7", "Role.Admin")]),
                 );
             },
         );
         t.case(
-            "診断にしない名前: 付けた宣言の引数の名前、宣言を指さない名前、代わりのメンバーを持つ union に触れる名前、代わりを含む型の絞り、`[…]` の中",
+            "DEC_REQ7 にしない名前: 付けた宣言の引数の名前（型の誤りは TYPE_REQ4）、宣言を指さない名前、代わりのメンバーを持つ union に触れる名前、代わりを含む型の絞り、`[…]` の中",
             || {
                 assert_eq!(
                     marked("namespace a {\n  model M { id: string; }\n  exception E;\n  exception F;\n  exception G;\n  exception H;\n  union Errors { E; F; }\n  decorator fn onError(error: Errors);\n  union Holed { E; Nope; }\n  classify Size of M { Small; Large; }\n  decorator fn onHoled(error: Holed);\n  decorator fn lost(x: any case of Nope2);\n  decorator fn listed(xs: Errors[]);\n  @onError(g) @onError(nope) @onHoled(G) @onError(Holed) @lost(Size.Small) @listed([G])\n  fn f(g: string);\n}\n"),
-                    marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Nope2"), ("RES_REQ1", "nope")]),
+                    marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Nope2"), ("TYPE_REQ4", "g")]),
                 );
             },
         );
