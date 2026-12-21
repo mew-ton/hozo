@@ -277,6 +277,11 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validApplicationArguments"))
     }
 
+    /// valid_applied_names はデコレータの適用の引数の値のうち、名前の指す宣言が、宣言の引数の型の受けるものでないものを探す
+    fn valid_applied_names(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("hozo.analyzer.validAppliedNames"))
+    }
+
     /// valid_applied_values はデコレータの適用の引数の値の、型の誤りを探す
     fn valid_applied_values(&self, calls: &dyn ValidAppliedValuesCalls, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.analyzer.validAppliedValues"))
@@ -593,6 +598,11 @@ impl Impl {
     /// valid_application_arguments はデコレータの適用の引数のうち、数か名前が、宣言の引数に合わないものを探す
     pub(crate) fn valid_application_arguments(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
         self.leaves.valid_application_arguments(names)
+    }
+
+    /// valid_applied_names はデコレータの適用の引数の値のうち、名前の指す宣言が、宣言の引数の型の受けるものでないものを探す
+    pub(crate) fn valid_applied_names(&self, names: &Names) -> Result<Vec<ParseError>, hozo_runtime::Error> {
+        self.leaves.valid_applied_names(names)
     }
 
     /// valid_applied_values はデコレータの適用の引数の値の、型の誤りを探す
