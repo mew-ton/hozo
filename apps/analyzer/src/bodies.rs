@@ -347,7 +347,7 @@ struct Caught {
     exceptions: Vec<String>,
     /// アームが、残りのケースを含むか。
     rest: bool,
-    /// 受ける例外が、決まらないか: 分類か、アームのケースが、見つからない。
+    /// 受ける例外が、決まらないか: アームのケースに、分類にないものがある。
     unsettled: bool,
 }
 
@@ -2170,10 +2170,9 @@ impl Body<'_> {
                     name: name.clone(),
                     exceptions: exceptions.collect(),
                     rest: cases.iter().any(|case| rests.contains(&case.as_str())),
-                    unsettled: classify == MISSING_CLASSIFY
-                        || cases
-                            .iter()
-                            .any(|case| !declared.iter().any(|(known, _)| known == case)),
+                    unsettled: cases
+                        .iter()
+                        .any(|case| !declared.iter().any(|(known, _)| known == case)),
                 });
             }
             let outer = self.narrowed.len();
