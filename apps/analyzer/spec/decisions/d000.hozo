@@ -899,7 +899,7 @@ namespace hozo.decisions.analyzer {
      *
      * @adr.context IR の `language.ir.Doc` は、タグの位置を持たない。`@throws` と `@see` の名前は、宣言を指さなければ、代わりの
      *   名前になり、書いた名前は、IR に残らない。デコレータのタグは、IR では、要素の前に書いた適用と、見分けがつかない。
-     * @adr.consequence 三つの規則は、リンターの規則（`hozo.lint.Rule`）から外れ、IR 生成の規則（`hozo.analyzer.Rule`）になる。
+     * @adr.consequence 三つの規則は、IR 生成の規則（`hozo.analyzer.Rule`）で、リンターの規則（`hozo.lint.Rule`）にはない。
      *   op の `@throws` に書ける例外は、ほかの名前空間から見た op の例外: 外から見たときだけ加わる例外
      *   （`outer throws`）も、書ける。op と effect のほかの要素の `@throws` は、投げる例外にあるかを、確かめない。
      * @adr.alternative リンターが、IR の `Doc` から確かめる: 診断の位置が、宣言までしか絞れず、宣言を指さない名前は、
@@ -914,7 +914,7 @@ namespace hozo.decisions.analyzer {
      * @adr.context IR の `language.ir.ClassifyCase` は、`any exception as …` を、例外の分類のケースでだけ、`exceptions` と
      *   `rest` に持つ。一つのケースに二つ書いた `any exception as …` は、`exceptions` に合わさり、`any exception as A | B` と
      *   見分けがつかない。ほかの分類のケースに書いた `any exception as …` は、IR に残らない。
-     * @adr.consequence `CLS_REQ10` は、リンターの規則（`hozo.lint.Rule`）から外れ、IR 生成の規則（`hozo.analyzer.Rule`）になる。
+     * @adr.consequence `CLS_REQ10` は、IR 生成の規則（`hozo.analyzer.Rule`）で、リンターの規則（`hozo.lint.Rule`）にはない。
      *   二つのケースにある例外の診断の位置は、後に書いた名前。
      * @adr.alternative 二つのケースにある例外だけを、リンターが、IR の `exceptions` から確かめる: 一つの規則の確かめが、
      *   二つのツールに分かれ、診断の位置は、ケースまでしか絞れない
