@@ -760,5 +760,37 @@ namespace hozo.decisions.analyzer {
      */
     @adr.proposed
     ANALYZER_ADR25;
+
+    /**
+     * `decorator fn` の本体の中の、op の呼び出しも、その `decorator fn` を宣言した名前空間の `bind` で埋め、必須の入力の欠け
+     * （`BIND_REQ4`）を、確かめる（要求 ANALYZER_REQ69、ANALYZER_REQ84）。
+     *
+     * ```hozo
+     * namespace a {
+     *   scalar Token extends string;
+     *   state token: single<Token>;
+     *   bind token to a.*;
+     *   fn audit(t: Token, label: string);
+     *   decorator fn audited(next: fn) {
+     *     audit("x");
+     *     audit();
+     *     next();
+     *   }
+     * }
+     * ```
+     *
+     * - `audit("x")` の `t` は、`bind` が埋める。`audit()` は、`label` が欠けている。
+     *
+     * @adr.context `decorator fn` の本体の書き方は、op の配線の本体と同じ。同じ書き方の呼び出しに、宣言の種類で、違う
+     *   検査を当てる理由がない。
+     * @adr.consequence `decorator fn` の本体の中の `Call.bound` は、op の本体と同じ決まりで計算し、その `Call` と `ThrowBody` の
+     *   欠けを、`BIND_REQ4` にする。
+     * @adr.alternative `decorator fn` の本体の呼び出しは、`bind` で埋めず、欠けも見ない: `audit()` のような、明らかな欠けが、
+     *   診断にならない
+     * @adr.alternative `bind` で埋めず、欠けだけを見る: `decorator fn` の本体でだけ、`bind` の相手の引数を、明示して書くことに
+     *   なる
+     */
+    @adr.proposed
+    ANALYZER_ADR26;
   }
 }
