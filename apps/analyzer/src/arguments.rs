@@ -225,7 +225,9 @@ pub(crate) fn wrongly_applied(
             own: &own,
             firsts: &firsts,
         };
-        let of = classified.get(&order).map(|classify| Classified::new(classify));
+        let of = classified
+            .get(&order)
+            .map(|classify| Classified::new(classify));
         let site = |kind| Site {
             names,
             file,

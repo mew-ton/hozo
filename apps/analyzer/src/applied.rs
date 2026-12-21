@@ -4,8 +4,7 @@ use std::collections::HashMap;
 
 use hozo_ir::generated::{
     Application, Arg, ArgValue, CaseValue, Classify, ClassifySubject, Decl, DurationLiteral,
-    ListValue, Literal, LiteralValue, RefValue, RefsValue, Span, StringLiteral, Type,
-    VariantValue,
+    ListValue, Literal, LiteralValue, RefValue, RefsValue, Span, StringLiteral, Type, VariantValue,
 };
 
 use crate::ambient::hozo::analyzer::{self as tree, DecoratorDecl, Modifiers, Tree};
@@ -540,7 +539,7 @@ pub(crate) fn sites(tree: &Tree) -> Vec<Placed<'_>> {
     found
 }
 
-/// 宣言の並びの番号ごとの、classify（ケースに付けた適用の、当たり方に使う）。
+/// 宣言の並びの番号ごとの、classify。
 pub(crate) fn classified<'a>(decls: &'a [(usize, &str, Decl)]) -> HashMap<usize, &'a Classify> {
     let classifies = decls.iter().filter_map(|(order, _, decl)| match decl {
         Decl::Classify(classify) => Some((*order, classify)),
@@ -555,7 +554,9 @@ pub(crate) fn unfit(names: &Names) -> Vec<ParseError> {
     let classified = classified(&classifies);
     let mut found = Vec::new();
     for (order, (file, placed)) in names.trees().enumerate() {
-        let of = classified.get(&order).map(|classify| Classified::new(classify));
+        let of = classified
+            .get(&order)
+            .map(|classify| Classified::new(classify));
         for (kind, doc, written) in sites(&placed.tree) {
             let site = Site {
                 names,

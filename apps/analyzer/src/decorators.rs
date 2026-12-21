@@ -86,7 +86,10 @@ impl Site<'_> {
         let (type_, optional) = match &param.type_ {
             tree::ParamType::Any(any) => {
                 let (of, case) = match &any.kind {
-                    KindRef::Case(kind) => (AnyOf::Case, Some(case_kind(self.names, self.namespace(), kind))),
+                    KindRef::Case(kind) => (
+                        AnyOf::Case,
+                        Some(case_kind(self.names, self.namespace(), kind)),
+                    ),
                     KindRef::Word(word) | KindRef::Function(word, _) => {
                         let of = match word.text.as_str() {
                             "exception" => AnyOf::Exception,
@@ -327,7 +330,8 @@ fn decorator(
                         decorator_target(&word.text)
                     }
                     KindRef::Case(kind) => {
-                        found.case_targets
+                        found
+                            .case_targets
                             .push(case_kind(names, written.namespace, kind));
                         DecoratorTarget::Case
                     }
