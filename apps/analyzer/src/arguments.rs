@@ -228,11 +228,10 @@ fn miscounted(applied: &tree::Decorator, params: &[Param]) -> Vec<(Token, String
                     ));
                 }
                 Some(param) => given.push(&param.name),
-                None if rest.is_some_and(|rest| rest.name == name.text) => {
-                    let message = format!("残りの引数 {} には、名前では渡せない", shown(name));
+                None => {
+                    let message = format!("名前で渡せる引数に、{} はない", shown(name));
                     found.push((name.clone(), message));
                 }
-                None => found.push((name.clone(), format!("引数 {} は、宣言にない", shown(name)))),
             },
             (None, Some(param)) => given.push(&param.name),
             (None, None) if rest.is_none() => {
