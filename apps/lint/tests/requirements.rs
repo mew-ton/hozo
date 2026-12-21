@@ -456,7 +456,7 @@ impl Requirements for Cases {
                 );
             },
         );
-        t.case("DEC_REQ28: 付け先の宛先と状態を当てはめる `implicit` の効果と read は、付け先と同じ種類なら、運べる", || {
+        t.case("DEC_REQ28: `implicit` の効果と read のうち、誤りは、`read fn` に運んだ `implicit` の効果だけ", || {
             assert_declared(
                 "namespace a {\n  model M { id: string; }\n  state rows: list<M>;\n  \
                  implicit effect fn stamp();\n  implicit read fn peek(): M?;\n  \

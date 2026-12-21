@@ -46,7 +46,7 @@ pub(crate) fn reported(errors: &[LintError], settings: &[Setting]) -> Vec<Diagno
         .collect()
 }
 
-/// コード `code` の規則の重さ: 設定のうち、鍵が、その規則の鍵と同じ、最初のものの重さ。なければ、既定の重さ。
+/// コード `code` の規則の重さ: 設定のうち、鍵が、その規則の鍵と同じものの重さ。なければ、既定の重さ。
 fn level(code: &str, settings: &[Setting]) -> Level {
     let Some((_, key, default)) = CONFIGURABLE.iter().find(|(rule, _, _)| rule.name() == code)
     else {

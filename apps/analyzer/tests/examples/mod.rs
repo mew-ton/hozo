@@ -6,7 +6,7 @@
 //! - 語彙のファイルは、設定のツールが選ぶ: 例の設定を op `hozo.config.load` に、設定の `plugin_dirs` の下のマニフェストを
 //!   op `hozo.config.vocabulary` に渡し、選ばれたファイルのうち、読めたものを、選ばれた順に。
 //! - 例のプロジェクトの `plugins/` は、三つの置き場を重ねたもの（`plugin_roots`）。
-//! - 例の注釈の書き方の持ち主は、`CONTRIBUTING.md`「規則ごとのテスト」。
+//! - 例の注釈の書き方の持ち主は、`CONTRIBUTING.md`「テストの種類とルール」の「規則テスト」。
 
 use std::collections::BTreeMap;
 use std::fs;
