@@ -1248,8 +1248,8 @@ pub trait Requirements {
     /// | `target`、`writes` | effect の宣言の `carried` で、`callee` が、`implicit` を書いた effect を指すときだけ、持つ。適用を付けた effect の宣言の `target` と `writes`（持たない項目は、持たない） |
     ///
     /// - 同じ `name` の宣言が、いくつもあれば、名前の指す宣言は、種類を問わず、先頭に書いたもの。
-    /// - 運ぶ状態と効果が、op の名前空間のものか（`READS_REQ1`、`STATE_REQ2`）と、read と effect に運べない節（`DEC_REQ28`）の
-    ///   診断は、未決: #737。代わり `$missing:decorator` が運ぶものを、計算した結果に書く形は、未決: #736。
+    /// - 運ぶ状態と効果が、op の名前空間のものか（`READS_REQ1`、`STATE_REQ2`）と、read と effect に運べない呼び出しか（`DEC_REQ28`）は、
+    ///   見ない。代わり `$missing:decorator` が運ぶものを、計算した結果に書く形は、未決: #736。
     /// 指している設計: hozo.analyzer.built、hozo.analyzer.analyze
     fn analyzer_req63(&self, t: &mut hozo_runtime::testing::Suite);
     /// analyzer_req64 は、要求 hozo.analyzer.Requirement.ANALYZER_REQ64: 配線の本体（`Requirement.ANALYZER_REQ13`）は、IR の `language.ir.Wiring` 一つになり、本体を書いた op、例外、`decorator fn` の
