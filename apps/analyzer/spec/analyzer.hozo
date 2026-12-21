@@ -1803,9 +1803,9 @@ namespace hozo.analyzer {
      * op の呼び出し（`OpCallee`）が、持つ。ほかの `Call`（read、効果、包む相手の呼び出し、`op` が、代わり `$missing:fn` の
      * `OpCallee`、例外の本体の中の呼び出し）は、空。
      *
-     * 名前空間 `N` の op か `decorator fn` の本体の中で、op `O` を呼ぶ `Call` の `bound` は、`Program.binds` の順に、`namespace` が `N` の
-     * `Bind` `b` ごとに、`b` が `O` に当たる位置を、その順に並べたもの。`path` は、その位置、`state` は、`b` の `state`。次の位置は、
-     * 入らない。
+     * 名前空間 `N` の op か `decorator fn` の本体の中で、op `O` を呼ぶ `Call` の `bound` は、`Program.binds` の順に、
+     * `namespace` が `N` の `Bind` `b` ごとに、`b` が `O` に当たる位置を、その順に並べたもの。`path` は、その位置、`state` は、
+     * `b` の `state`。次の位置は、入らない。
      *
      * - 呼び出しが、明示した位置。
      * - 前に並べた位置と、同じ `path` の位置。一方の `path` が、他方の頭に当たる位置は、どちらも入る。
