@@ -3,10 +3,10 @@
 use std::rc::Rc;
 
 use hozo_common::generated::Diagnostic;
-use hozo_ir::generated::{Classify, Decl, Program};
+use hozo_ir::generated::{Classify, Decl, Decorator, Program};
 use hozo_runtime::Error;
 
-use generated::{ClassifiedCalls, DeclaredCalls, LintError, Rule, Setting};
+use generated::{ClassifiedCalls, DeclaredCalls, DecoratedCalls, LintError, Rule, Setting};
 
 #[rustfmt::skip]
 pub mod generated;
@@ -14,6 +14,7 @@ pub mod generated;
 mod carried;
 mod classified;
 mod declared;
+mod decorated;
 mod exported;
 mod find;
 mod naming;
@@ -76,6 +77,46 @@ impl generated::Leaves for Lint {
         classified::classified(calls, program)
     }
 
+    fn valid_net_throws(&self, _: &Program, unit: &Decorator) -> Result<Vec<LintError>, Error> {
+        Ok(decorated::cancelled(unit))
+    }
+
+    fn valid_no_return(&self, _: &Program, unit: &Decorator) -> Result<Vec<LintError>, Error> {
+        Ok(decorated::returned(unit))
+    }
+
+    fn valid_body_clauses(&self, _: &Program, unit: &Decorator) -> Result<Vec<LintError>, Error> {
+        Ok(decorated::caught_with_body(unit))
+    }
+
+    fn valid_hint(&self, _: &Program, unit: &Decorator) -> Result<Vec<LintError>, Error> {
+        Ok(decorated::hinted(unit))
+    }
+
+    fn valid_decorator_throws_once(
+        &self,
+        _: &Program,
+        unit: &Decorator,
+    ) -> Result<Vec<LintError>, Error> {
+        Ok(decorated::thrown_twice(unit))
+    }
+
+    fn valid_decorator_relation_kind(
+        &self,
+        _: &Program,
+        unit: &Decorator,
+    ) -> Result<Vec<LintError>, Error> {
+        Ok(decorated::mixed_relations(unit))
+    }
+
+    fn decorated(
+        &self,
+        calls: &dyn DecoratedCalls,
+        program: &Program,
+    ) -> Result<Vec<LintError>, Error> {
+        decorated::decorated(calls, program)
+    }
+
     fn reported(
         &self,
         errors: &Vec<LintError>,
@@ -114,6 +155,24 @@ impl generated::RuleCases for Lint {
     }
     fn cls_req9(&self, v: &LintError) -> Result<bool, Error> {
         coded(v, Rule::ClsReq9)
+    }
+    fn dec_req6(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq6)
+    }
+    fn dec_req17(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq17)
+    }
+    fn dec_req18(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq18)
+    }
+    fn dec_req22(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::DecReq22)
+    }
+    fn rel_req1(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::RelReq1)
+    }
+    fn rel_req4(&self, v: &LintError) -> Result<bool, Error> {
+        coded(v, Rule::RelReq4)
     }
 }
 
