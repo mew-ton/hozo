@@ -1,9 +1,9 @@
-// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR28）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1〜ANALYZER_ADR29）。名前空間 hozo.decisions.analyzer。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの CONTRIBUTING.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions.analyzer {
-  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR28 */
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1〜ANALYZER_ADR29 */
   export classify Decision000 of never {
     /**
      * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
@@ -860,5 +860,37 @@ namespace hozo.decisions.analyzer {
      */
     @adr.proposed
     ANALYZER_ADR28;
+
+    /**
+     * デコレータの適用に渡した名前が、宣言の引数の型の受けるものかは、IR 生成が確かめる（`DEC_REQ7`。要求 ANALYZER_REQ88）。
+     *
+     * ```hozo
+     * namespace a {
+     *   state s: single<string>;
+     *   state t: list<string>;
+     *   effect fn post(): effects t.post;
+     *   exception E;
+     *   exception G;
+     *   union Errors { E; }
+     *   decorator fn onPut(e: any effect on s.put);
+     *   decorator fn onError(error: Errors);
+     *   @onPut(post)
+     *   @onError(G)
+     *   fn f();
+     * }
+     * ```
+     *
+     * - `post` は、`s.put` への効果でない。`G` は、`Errors` のメンバーでない。どちらも、`DEC_REQ7`。
+     *
+     * @adr.context 渡した値が、宣言の引数の型に入るかは、型どうしの関係で決まる。リテラルと並びの値は、IR 生成が、同じ
+     *   引数の型に照らして確かめている（要求 ANALYZER_REQ83）。IR には、解決の済んだ名前と、宣言の引数の型が残るので、
+     *   リンターにも確かめられるが、値の位置は、IR に残らない。
+     * @adr.consequence `DEC_REQ7` は、リンターの規則（`hozo.lint.Rule`）から外れ、IR 生成の規則（`hozo.analyzer.Rule`）になる。
+     *   診断の位置は、渡した名前。
+     * @adr.alternative リンターが、IR の `Application.args` と、宣言の引数の型から確かめる: 一つの引数に、値が入るかの確かめが、
+     *   リテラルは IR 生成、名前はリンターと、二つのツールに分かれ、診断の位置は、適用の全体までしか絞れない
+     */
+    @adr.proposed
+    ANALYZER_ADR29;
   }
 }
