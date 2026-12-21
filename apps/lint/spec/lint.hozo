@@ -91,7 +91,6 @@ namespace hozo.lint {
     DOC_REQ2;
     NS_REQ6;
     NS_REQ4;
-    DEC_REQ11;
     DEC_REQ7;
     DEC_REQ13;
     DEC_REQ25;
@@ -106,7 +105,6 @@ namespace hozo.lint {
     // 段 `decorated`
     @configurable("cancelling-catch", "warning")
     DEC_REQ6;
-    DEC_REQ12;
     DEC_REQ15;
     DEC_REQ16;
     DEC_REQ17;
@@ -201,9 +199,6 @@ namespace hozo.lint {
   /** 付けたデコレータの引数に渡した op のうち、別の名前空間の、`export` のないものを探す */
   fn validExportedArguments(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.NS_REQ4>;
 
-  /** 付けたデコレータに渡した引数のうち、数か名前が、デコレータの宣言の引数に合わないものを探す */
-  fn validArguments(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.DEC_REQ11>;
-
   /** 付けたデコレータに渡した引数のうち、中身が、宣言の引数の型が受けるものに合わないものを探す */
   fn validArgumentContents(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.DEC_REQ7>;
 
@@ -219,9 +214,9 @@ namespace hozo.lint {
   /** 段: 宣言ごとに、名前の書き方、説明のコメント、`export`、付けたデコレータを確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
   fn declared(program: language.ir.Program): list<LintError on
-    Rule.NAME_REQ1 | Rule.DOC_REQ1 | Rule.DOC_REQ2 | Rule.NS_REQ6 | Rule.NS_REQ4 | Rule.DEC_REQ11 | Rule.DEC_REQ7 | Rule.DEC_REQ13
+    Rule.NAME_REQ1 | Rule.DOC_REQ1 | Rule.DOC_REQ2 | Rule.NS_REQ6 | Rule.NS_REQ4 | Rule.DEC_REQ7 | Rule.DEC_REQ13
     | Rule.DEC_REQ25 | Rule.DEC_REQ28>
-    calls validNaming, validDocNames, validDocOnce, validExported, validExportedArguments, validArguments,
+    calls validNaming, validDocNames, validDocOnce, validExported, validExportedArguments,
       validArgumentContents, validRepeats, validDocTags, validCarriedCalls;
 
   // ---- 段 `classified`: 分類の宣言一つ ----
@@ -248,9 +243,6 @@ namespace hozo.lint {
 
   /** `throws` と `catches` が、打ち消し合う例外を探す */
   fn validNetThrows(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ6>;
-
-  /** 別名のうち、相手が別名のものと、引数が、相手の引数に合わないものを探す */
-  fn validAliasTarget(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ12>;
 
   /** 本体の、包んだ関数の引数のうち、書けない所に書いたものと、引数を取るものを探す */
   fn validProceedPlace(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ15>;
@@ -285,12 +277,12 @@ namespace hozo.lint {
   /** `prevents` と `keeps` を、両方持つ、例外の節を探す */
   fn validDecoratorRelationKind(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.REL_REQ4>;
 
-  /** 段: デコレータの宣言ごとに、節、別名、本体を確かめる */
+  /** 段: デコレータの宣言ごとに、節、本体を確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
   fn decorated(program: language.ir.Program): list<LintError on
-    Rule.DEC_REQ6 | Rule.DEC_REQ12 | Rule.DEC_REQ15 | Rule.DEC_REQ16 | Rule.DEC_REQ17 | Rule.DEC_REQ18 | Rule.DEC_REQ19
+    Rule.DEC_REQ6 | Rule.DEC_REQ15 | Rule.DEC_REQ16 | Rule.DEC_REQ17 | Rule.DEC_REQ18 | Rule.DEC_REQ19
     | Rule.DEC_REQ22 | Rule.DEC_REQ24 | Rule.DEC_REQ26 | Rule.DEC_REQ27 | Rule.REL_REQ1 | Rule.REL_REQ4>
-    calls validNetThrows, validAliasTarget, validProceedPlace, validProceedOnce, validNoReturn, validBodyClauses, validBodyReads,
+    calls validNetThrows, validProceedPlace, validProceedOnce, validNoReturn, validBodyClauses, validBodyReads,
       validHint, validProceedParam, validImplicitHolder, validImplicitKinds, validDecoratorThrowsOnce, validDecoratorRelationKind;
 
   // ---- 段 `stated`: 状態、効果、bind の宣言一つ ----
