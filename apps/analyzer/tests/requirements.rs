@@ -7341,7 +7341,7 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "decorator fn twice(next: fn, next: int) {\n  next();\n}\n",
-                    &[],
+                    &[spans("DEC_REQ24", 1, 20, 4)],
                 );
             },
         );
@@ -7685,7 +7685,7 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "decorator fn twice(next: fn, next: int, next: int) {\n  next();\n}\n",
-                    &[spans(RIVAL, 1, 41, 4)],
+                    &[spans("DEC_REQ24", 1, 20, 4), spans(RIVAL, 1, 41, 4)],
                 );
             },
         );
@@ -7694,7 +7694,7 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "decorator fn twice(next: fn, count: int, next: int) {\n  next();\n}\n",
-                    &[],
+                    &[spans("DEC_REQ24", 1, 20, 4)],
                 );
             },
         );
@@ -8138,11 +8138,11 @@ impl Requirements for Analyzer {
             || {
                 assert_diagnostics(
                     "decorator fn wrap(next: fn): throws next;\n",
-                    &[spans(MISSING, 1, 37, 4)],
+                    &[spans("DEC_REQ24", 1, 19, 4), spans(MISSING, 1, 37, 4)],
                 );
                 assert_diagnostics(
                     "decorator fn wrap(next: fn, error: any exception): catches error, next recovers;\n",
-                    &[spans(MISSING, 1, 67, 4)],
+                    &[spans("DEC_REQ24", 1, 19, 4), spans(MISSING, 1, 67, 4)],
                 );
             },
         );
@@ -9261,7 +9261,7 @@ impl Requirements for Analyzer {
             "遷移の宛先 `X` は、state と、状態の分類を受け付ける。op の `calls` の節は、`implicit` の付かない op、read、効果を受け付ける。`implicit calls` の節は、`implicit` の付いたものも、受け付ける。`on` の後ろのケースと、行の遷移の `as` の後ろの名前は、宣言そのものを、受け付けない",
             || {
                 assert_eq!(
-                    marked("namespace k {\n  classify C of a.M { A; }\n}\nnamespace a {\n  model M { id: string; }\n  exception E;\n  state s: list<M>;\n  classify Kind of M { A; B; }\n  classify Stock of s { None; Some; }\n  classify Failure of any exception { Soft: any exception as E; Rest: any exception as else; }\n  fn leaf(): void;\n  read fn rd(): M[] reads s;\n  effect fn ef(m: M): effects s.post;\n  implicit fn note(t: string);\n  implicit read fn pick(): M[];\n  implicit effect fn put(m: M);\n  effect fn r1(): effects s as Empty -> HasItems;\n  effect fn r2(): effects Stock as None -> Some;\n  effect fn r3(): effects Kind as A -> B;\n  effect fn r4(): effects M as A -> B;\n  effect fn r5(): effects Failure as Soft -> Rest;\n  fn c1(): calls leaf, rd, ef;\n  fn c2(): calls note, pick, put, M;\n  decorator fn d1(): implicit calls leaf, rd, ef, note, pick, put;\n  decorator fn d2(): implicit calls M;\n  fn o1(m: M on k.C): void;\n  effect fn w1(m: M): effects s.post as k.C;\n}\n"),
+                    marked("namespace k {\n  classify C of a.M { A; }\n}\nnamespace a {\n  model M { id: string; }\n  exception E;\n  state s: list<M>;\n  classify Kind of M { A; B; }\n  classify Stock of s { None; Some; }\n  classify Failure of any exception { Soft: any exception as E; Rest: any exception as else; }\n  fn leaf(): void;\n  read fn rd(): M[] reads s;\n  effect fn ef(m: M): effects s.post;\n  implicit fn note(t: string);\n  implicit read fn pick(): M[];\n  implicit effect fn put(m: M);\n  effect fn r1(): effects s as Empty -> HasItems;\n  effect fn r2(): effects Stock as None -> Some;\n  effect fn r3(): effects Kind as A -> B;\n  effect fn r4(): effects M as A -> B;\n  effect fn r5(): effects Failure as Soft -> Rest;\n  fn c1(): calls leaf, rd, ef;\n  fn c2(): calls note, pick, put, M;\n  decorator fn d1(): implicit calls leaf, rd, ef, note;\n  decorator d3 for read fn: implicit calls pick;\n  decorator d4 for effect fn: implicit calls put;\n  decorator fn d2(): implicit calls M;\n  fn o1(m: M on k.C): void;\n  effect fn w1(m: M): effects s.post as k.C;\n}\n"),
                     marks(&[("RES_REQ4", "Kind"), ("RES_REQ4", "M"), ("RES_REQ4", "Failure"), ("RES_REQ4", "note"), ("RES_REQ4", "pick"), ("RES_REQ4", "put"), ("RES_REQ4", "M"), ("RES_REQ4", "M"), ("RES_REQ4", "k.C"), ("RES_REQ4", "k.C")])
                 );
             },
@@ -15456,7 +15456,7 @@ impl Requirements for Analyzer {
         t.case(
             "本体を書かない宣言は、`body` を持たない。木から欠けた文は、IR にも、ない",
             || {
-                let content = "namespace a {\n  model M { }\n  exception Plain;\n  decorator fn bare(next: fn);\n  fn leaf(m: M): void;\n  fn o(m: M): void {\n    leaf(m);\n    val = 3;\n    match (m by list) { Empty => leaf(m); HasItems leaf(m); };\n  }\n}\n";
+                let content = "namespace a {\n  model M { }\n  exception Plain;\n  decorator fn bare();\n  fn leaf(m: M): void;\n  fn o(m: M): void {\n    leaf(m);\n    val = 3;\n    match (m by list) { Empty => leaf(m); HasItems leaf(m); };\n  }\n}\n";
                 let got = analyzed(&[(PATH, content)], &[]);
                 assert_eq!(codes(&got.diagnostics), [SYN, SYN]);
                 assert_eq!(exceptions(&got.program, "a")[0].body, None);
@@ -17704,11 +17704,11 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "`decorator fn` の、包む相手を受ける引数の名前で始まる名前は、値の位置でも、呼び出しの名前でも、診断にしない。ほかの名前は、`decorator fn` の本体でも、診断にする",
+            "`decorator fn` の、包む相手を受ける引数の名前で始まる名前は、値の位置でも、呼び出しの名前でも、この表の診断にしない（値の位置の名前は、ANALYZER_REQ91 の DEC_REQ15）。ほかの名前は、`decorator fn` の本体でも、診断にする",
             || {
                 assert_eq!(
                     marked("namespace a {\n  fn note(label: unknown): void;\n  decorator fn wrap(next: fn) {\n    note(next);\n    note(next.label);\n    next.run();\n    note(nope);\n    gone();\n    next();\n  }\n}\n"),
-                    marks(&[("RES_REQ1", "nope"), ("RES_REQ1", "gone")])
+                    marks(&[("DEC_REQ15", "next"), ("DEC_REQ15", "next"), ("RES_REQ1", "nope"), ("RES_REQ1", "gone")])
                 );
             },
         );
@@ -18716,7 +18716,7 @@ impl Requirements for Analyzer {
             "op の `calls` の節: 同じ名前空間の state の操作は、診断にしない。別の名前空間の state の操作は RES_REQ5（位置は、名前の全体）。辿れない要素は RES_REQ3。ケースとアームは RES_REQ4。`implicit calls` の節の state の操作は RES_REQ4",
             || {
                 assert_eq!(
-                    marked("namespace o {\n  model P { id: string; }\n  state os: list<P>;\n  classify OPhase of os { Idle; Busy; }\n  fn og(): void;\n}\nnamespace a {\n  model M { x: string; }\n  scalar S extends string;\n  exception E;\n  union V { Ready: M; }\n  state s: list<M>;\n  classify C of M { A; B; }\n  classify Stock of s { None; Some; }\n  classify Failure of any exception { Soft: any exception as E; Rest: any exception as else; }\n  fn plain(): void;\n  fn c0(): calls s.post, o.og;\n  fn c1(): calls o.os.post;\n  fn c2(): calls s.patch;\n  fn c3(): calls plain.x;\n  fn c4(): calls C.A, V.Ready;\n  decorator fn d1(next: fn): implicit calls s.post;\n}\n"),
+                    marked("namespace o {\n  model P { id: string; }\n  state os: list<P>;\n  classify OPhase of os { Idle; Busy; }\n  fn og(): void;\n}\nnamespace a {\n  model M { x: string; }\n  scalar S extends string;\n  exception E;\n  union V { Ready: M; }\n  state s: list<M>;\n  classify C of M { A; B; }\n  classify Stock of s { None; Some; }\n  classify Failure of any exception { Soft: any exception as E; Rest: any exception as else; }\n  fn plain(): void;\n  fn c0(): calls s.post, o.og;\n  fn c1(): calls o.os.post;\n  fn c2(): calls s.patch;\n  fn c3(): calls plain.x;\n  fn c4(): calls C.A, V.Ready;\n  decorator fn d1(): implicit calls s.post;\n}\n"),
                     marks(&[("RES_REQ5", "o.os.post"), ("RES_REQ3", "patch"), ("RES_REQ3", "x"), ("RES_REQ4", "C.A"), ("RES_REQ4", "V.Ready"), ("RES_REQ4", "s.post")])
                 );
             },
@@ -18888,9 +18888,9 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "診断にしない: 当てはまる値、型を持たない値、代わりを含む型の値、受ける側の型を持たない位置、代わりを含む受ける側の型、指す先のない呼び出し、包む相手の呼び出し、list の state の `put` と `delete`",
+            "診断にしない: 当てはまる値、型を持たない値、代わりを含む型の値、受ける側の型を持たない位置、代わりを含む受ける側の型、指す先のない呼び出し、包む相手の呼び出し（引数を書いたことは、ANALYZER_REQ92 の DEC_REQ15）、list の state の `put` と `delete`",
             || {
-                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  model Dog { name: string; }\n  model Cat { name: string; }\n  model Box { m: M; ms: M[]; e: Email; o: M?; }\n  model ABox { a: M on K.A; }\n  scalar Email extends string;\n  union Shape { One: M; Two: N; }\n  union Pet { D: Dog; C: Cat; }\n  union Num { I: int; F: float; }\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  exception Wrong(m: M on K.A);\n  state rows: list<M>;\n  state cur: nullable<M>;\n  fn takeM(m: M): void;\n  fn takeA(m: M on K.A): void;\n  fn takeEmail(e: Email): void;\n  fn takeOptEmail(e: Email?): void;\n  fn takeInt(n: int): void;\n  fn takeBox(b: Box): void;\n  fn takeABox(b: ABox): void;\n  fn takeMs(ms: M[]): void;\n  fn takeShape(s: Shape): void;\n  fn takePet(p: Pet): void;\n  fn takeNum(n: Num): void;\n  fn takeWord(w: Word): void;\n  fn make(): M;\n  fn other(): N;\n  read fn first(): M? reads rows;\n  effect fn add(m: M): effects rows.post;\n  fn takeNope(x: Nope): void;\n  fn run(m: M, n: N, x: Nope, e: Email, k: M on K.A): void {\n    takeM(m);\n    takeM(k);\n    takeA(k);\n    takeEmail(e);\n    takeOptEmail(none);\n    takeM(nope);\n    takeM(x);\n    takeNope(m);\n    takeNope({ id: 1 });\n    nope(m, m);\n    takeShape(n);\n    takeNum(1.5);\n    takeBox({ m: m, ms: [m, k], e: e, o: none });\n    takeBox({ m: nope });\n    rows.put(n);\n    rows.delete(m, m);\n    cur.put(m);\n    cur.delete();\n  }\n  decorator fn wrap(next: fn, m: M) {\n    next(m, m);\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Nope"), ("RES_REQ1", "nope"), ("RES_REQ1", "nope"), ("RES_REQ1", "nope"), ("BIND_REQ4", "takeBox({ m: nope })")]));
+                assert_eq!(marked("namespace a {\n  model M { id: string; }\n  model N { id: string; n: int; }\n  model Dog { name: string; }\n  model Cat { name: string; }\n  model Box { m: M; ms: M[]; e: Email; o: M?; }\n  model ABox { a: M on K.A; }\n  scalar Email extends string;\n  union Shape { One: M; Two: N; }\n  union Pet { D: Dog; C: Cat; }\n  union Num { I: int; F: float; }\n  union Word { Any: string; Fixed: \"x\"; }\n  classify K of M { A; B; }\n  exception Busy(after: duration);\n  exception Wrong(m: M on K.A);\n  state rows: list<M>;\n  state cur: nullable<M>;\n  fn takeM(m: M): void;\n  fn takeA(m: M on K.A): void;\n  fn takeEmail(e: Email): void;\n  fn takeOptEmail(e: Email?): void;\n  fn takeInt(n: int): void;\n  fn takeBox(b: Box): void;\n  fn takeABox(b: ABox): void;\n  fn takeMs(ms: M[]): void;\n  fn takeShape(s: Shape): void;\n  fn takePet(p: Pet): void;\n  fn takeNum(n: Num): void;\n  fn takeWord(w: Word): void;\n  fn make(): M;\n  fn other(): N;\n  read fn first(): M? reads rows;\n  effect fn add(m: M): effects rows.post;\n  fn takeNope(x: Nope): void;\n  fn run(m: M, n: N, x: Nope, e: Email, k: M on K.A): void {\n    takeM(m);\n    takeM(k);\n    takeA(k);\n    takeEmail(e);\n    takeOptEmail(none);\n    takeM(nope);\n    takeM(x);\n    takeNope(m);\n    takeNope({ id: 1 });\n    nope(m, m);\n    takeShape(n);\n    takeNum(1.5);\n    takeBox({ m: m, ms: [m, k], e: e, o: none });\n    takeBox({ m: nope });\n    rows.put(n);\n    rows.delete(m, m);\n    cur.put(m);\n    cur.delete();\n  }\n  decorator fn wrap(next: fn, m: M) {\n    next(m, m);\n  }\n}\n"), marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Nope"), ("RES_REQ1", "nope"), ("RES_REQ1", "nope"), ("RES_REQ1", "nope"), ("BIND_REQ4", "takeBox({ m: nope })"), ("DEC_REQ15", "m")]));
             },
         );
         t.case(
