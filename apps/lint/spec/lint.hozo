@@ -100,7 +100,6 @@ namespace hozo.lint {
     // 段 `decorated`
     @configurable("cancelling-catch", "warning")
     DEC_REQ6;
-    DEC_REQ16;
     DEC_REQ17;
     DEC_REQ18;
     DEC_REQ22;
@@ -220,9 +219,6 @@ namespace hozo.lint {
   /** `throws` と `catches` が、打ち消し合う例外を探す */
   fn validNetThrows(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ6>;
 
-  /** 本体の道のうち、包んだ関数を、ちょうど一度呼ばず、例外も投げないものを探す */
-  fn validProceedOnce(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ16>;
-
   /** 本体の `return` を探す */
   fn validNoReturn(program: language.ir.Program, unit: language.ir.Decorator): list<LintError on Rule.DEC_REQ17>;
 
@@ -241,9 +237,8 @@ namespace hozo.lint {
   /** 段: デコレータの宣言ごとに、節、本体を確かめる */
   @prd.satisfies(Requirement.LINT_REQ1, Requirement.LINT_REQ3)
   fn decorated(program: language.ir.Program): list<LintError on
-    Rule.DEC_REQ6 | Rule.DEC_REQ16 | Rule.DEC_REQ17 | Rule.DEC_REQ18 | Rule.DEC_REQ22 | Rule.REL_REQ1 | Rule.REL_REQ4>
-    calls validNetThrows, validProceedOnce, validNoReturn, validBodyClauses, validHint, validDecoratorThrowsOnce,
-      validDecoratorRelationKind;
+    Rule.DEC_REQ6 | Rule.DEC_REQ17 | Rule.DEC_REQ18 | Rule.DEC_REQ22 | Rule.REL_REQ1 | Rule.REL_REQ4>
+    calls validNetThrows, validNoReturn, validBodyClauses, validHint, validDecoratorThrowsOnce, validDecoratorRelationKind;
 
   // ---- 段 `stated`: 状態、効果、bind の宣言一つ ----
 
