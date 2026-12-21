@@ -11,3 +11,9 @@ hozo-ir = { path = "../../plugins/language/rust" }
 # 生成コードが参照するランタイムと serde
 hozo-runtime = { path = "../../plugins/rust/runtime" }
 serde = "1"
+
+[dev-dependencies]
+# 規則テストでの IR 生成用
+hozo-analyzer = { path = "../analyzer" }
+# 規則テストでの語彙選択用
+hozo-config = { path = "../config" }

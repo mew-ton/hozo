@@ -71,7 +71,9 @@ dependencies = [
 name = "hozo-lint"
 version = "0.0.0"
 dependencies = [
+ "hozo-analyzer",
  "hozo-common",
+ "hozo-config",
  "hozo-ir",
  "hozo-runtime",
  "serde",

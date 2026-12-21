@@ -24,7 +24,8 @@ pub trait Leaves {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validNaming"))
     }
 
-    /// valid_exported は `export` の宣言が、別のプロジェクトに見せる宣言のうち、`export` のないものを探す
+    /// valid_exported は `export` の宣言が、別のプロジェクトに見せる宣言のうち、`export` のないものを探す。IR で、前にある `export` の宣言が見せる宣言は、
+    /// 数えない（誤りは、`export` のない宣言ごとに、一つ）
     fn valid_exported(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         Err(hozo_runtime::Error::unwritten("hozo.lint.validExported"))
     }
@@ -626,7 +627,8 @@ impl Impl {
         self.leaves.valid_naming(program, unit)
     }
 
-    /// valid_exported は `export` の宣言が、別のプロジェクトに見せる宣言のうち、`export` のないものを探す
+    /// valid_exported は `export` の宣言が、別のプロジェクトに見せる宣言のうち、`export` のないものを探す。IR で、前にある `export` の宣言が見せる宣言は、
+    /// 数えない（誤りは、`export` のない宣言ごとに、一つ）
     pub(crate) fn valid_exported(&self, program: &hozo_ir::generated::Program, unit: &hozo_ir::generated::Decl) -> Result<Vec<LintError>, hozo_runtime::Error> {
         self.leaves.valid_exported(program, unit)
     }

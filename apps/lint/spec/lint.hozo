@@ -6,7 +6,7 @@
  * - この仕様が持つのは、規則ごとの判定と、判定が確かめる IR の単位と、段と、誤りを診断にすること（決定 LINT_ADR2）。規則の条件の
  *   持ち主は、`Requirement.LINT_REQ1`。IR の歩き方と、条件の確かめ方は、葉の実装が持つ。
  * - 判定の葉（`valid` で始まる名前）は、IR の単位一つ（引数 `unit`）を確かめ、規則一つの誤りを返す。戻り値の型の絞り込みが、その規則。
- *   引数 `program` は、単位が指す、ほかの宣言を引くための IR。
+ *   引数 `program` は、ほかの宣言を引くための IR。
  * - 段の葉は、`calls` の op: 本体を持たず、IR から、その段の単位を取り出して、判定の葉だけを呼ぶ。
  *
  *   | 段 | 単位 |
@@ -183,7 +183,10 @@ namespace hozo.lint {
   /** 書き方が、宣言の種類に合わない名前を探す */
   fn validNaming(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.NAME_REQ1>;
 
-  /** `export` の宣言が、別のプロジェクトに見せる宣言のうち、`export` のないものを探す */
+  /**
+   * `export` の宣言が、別のプロジェクトに見せる宣言のうち、`export` のないものを探す。IR で、前にある `export` の宣言が見せる宣言は、
+   * 数えない（誤りは、`export` のない宣言ごとに、一つ）
+   */
   fn validExported(program: language.ir.Program, unit: language.ir.Decl): list<LintError on Rule.NS_REQ6>;
 
   /** 付けたデコレータの引数に渡した op のうち、別の名前空間の、`export` のないものを探す */
