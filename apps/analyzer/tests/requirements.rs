@@ -17817,11 +17817,11 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "値を受ける宣言の引数: 名前を書いた引数は、同じ名前の引数。位置の引数は、同じ位置の引数か、残りの引数。受ける引数のない値（宣言にない名前、残りの引数の名前、多い位置の引数）は、診断にしない",
+            "値を受ける宣言の引数: 名前を書いた引数は、同じ名前の引数。位置の引数は、同じ位置の引数か、残りの引数。受ける引数のない値（宣言にない名前、残りの引数の名前、多い位置の引数）の型は、見ない",
             || {
                 assert_eq!(
                     marked("namespace a {\n  decorator fn two(x: string, y: int);\n  decorator fn r(x: string, ...more: int);\n  @two(y: \"a\", x: 1) @two(zz: 2, x: \"ok\") @two(\"b\", 3, 4) @r(\"c\", 5, \"d\", [6]) @r(more: \"s\", x: 8) @two(9)\n  fn t(): void;\n}\n"),
-                    marks(&[("TYPE_REQ4", "\"a\""), ("TYPE_REQ4", "1"), ("TYPE_REQ4", "\"d\""), ("TYPE_REQ4", "[6]"), ("TYPE_REQ4", "8"), ("TYPE_REQ4", "9")]),
+                    marks(&[("DEC_REQ11", "zz"), ("DEC_REQ11", "two"), ("DEC_REQ11", "4"), ("DEC_REQ11", "more"), ("DEC_REQ11", "two"), ("TYPE_REQ4", "\"a\""), ("TYPE_REQ4", "1"), ("TYPE_REQ4", "\"d\""), ("TYPE_REQ4", "[6]"), ("TYPE_REQ4", "8"), ("TYPE_REQ4", "9")]),
                 );
             },
         );
@@ -17835,11 +17835,11 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "名前付きデコレータ: 宣言の `=` の後ろの適用の引数は、元の、先頭の宣言の引数に当てる。元が、名前付きデコレータなら、受ける宣言の引数がないので、診断にしない。名前付きデコレータを指す適用に書いた引数は、見ない（同じ名前の `decorator fn` が後ろにあっても）",
+            "名前付きデコレータ: 宣言の `=` の後ろの適用の引数は、元の、先頭の宣言の引数に当てる。元が、名前付きデコレータなら、受ける宣言の引数がないので、型は、見ない。名前付きデコレータを指す適用に書いた引数の型も、見ない（同じ名前の `decorator fn` が後ろにあっても）",
             || {
                 assert_eq!(
                     marked("namespace a {\n  decorator fn s(x: string);\n  decorator a1 = s(1);\n  decorator a2 = a1(2);\n  decorator a3 = s(\"ok\");\n  decorator a4 = nope(4);\n  decorator a5 = s(\"ok\");\n  decorator fn a5(x: int);\n  @a1(3) @a3 @a2 @a5(\"n\")\n  fn t(): void;\n}\n"),
-                    marks(&[("RES_REQ6", "a5"), (MISSING, "nope"), ("TYPE_REQ4", "1")]),
+                    marks(&[("RES_REQ6", "a5"), (MISSING, "nope"), ("DEC_REQ12", "a1"), ("DEC_REQ11", "3"), ("DEC_REQ11", "\"n\""), ("TYPE_REQ4", "1")]),
                 );
             },
         );
@@ -18135,7 +18135,7 @@ impl Requirements for Analyzer {
             || {
                 assert_eq!(
                     marked("namespace a {\n  decorator tag(label: string) for state;\n  decorator short = tag(\"x\");\n  decorator many(first: string) for scalar;\n  decorator many(second: string) for model;\n  decorator first = many(\"z\");\n  decorator twice = short();\n  decorator lost = nope(\"x\");\n  @short @first @twice @lost\n  model M { }\n  @short\n  state s: single<int>;\n  @first\n  scalar S extends string;\n}\n"),
-                    marks(&[("RES_REQ1", "nope"), ("DEC_REQ1", "short"), ("DEC_REQ1", "first")]),
+                    marks(&[("RES_REQ1", "nope"), ("DEC_REQ1", "short"), ("DEC_REQ1", "first"), ("DEC_REQ12", "short")]),
                 );
             },
         );
@@ -18238,8 +18238,8 @@ impl Requirements for Analyzer {
             "一つの適用の中は、引数を書いた順で、渡していない引数の診断は、その後ろ。一つの宣言の中は、適用を書いた順",
             || {
                 assert_eq!(
-                    marked("namespace a {\n  decorator fn d(code: int, name: string?);\n  decorator fn r(first: int, ...more: string);\n  decorator p(x: int) for param;\n  @d(zzz: 1, 2, 3)\n  @r\n  fn f(@p(1, 2) id: string);\n}\n"),
-                    marks(&[("DEC_REQ11", "zzz"), ("DEC_REQ11", "d"), ("DEC_REQ11", "r"), ("DEC_REQ11", "2")]),
+                    marked("namespace a {\n  decorator fn d(code: int, name: string?);\n  decorator fn r(first: int, ...more: string);\n  decorator fn two(x: int, y: int);\n  decorator p(x: int) for param;\n  @two(zzz: 1)\n  @r\n  fn f(@p(1, 2) id: string);\n}\n"),
+                    marks(&[("DEC_REQ11", "zzz"), ("DEC_REQ11", "two"), ("DEC_REQ11", "r"), ("DEC_REQ11", "2")]),
                 );
             },
         );
@@ -18257,7 +18257,7 @@ impl Requirements for Analyzer {
             || {
                 assert_eq!(
                     marked("namespace a {\n  decorator fn d(code: int, name: string?);\n  decorator fn r(first: int, ...more: string);\n  decorator a1 = d(1);\n  decorator a2 = a1(9, 9);\n  decorator a3 = d();\n  decorator a4 = d(1, \"x\", 2);\n  decorator a5 = d(nope: 1, code: 1, code: 2);\n  decorator a6 = r(1, \"a\", \"b\");\n  decorator a7 = nope(1, 2);\n}\n"),
-                    marks(&[("DEC_REQ12", "a1"), ("DEC_REQ12", "d"), ("DEC_REQ12", "2"), ("DEC_REQ12", "nope"), ("DEC_REQ12", "code"), ("RES_REQ1", "nope")]),
+                    marks(&[("RES_REQ1", "nope"), ("DEC_REQ12", "a1"), ("DEC_REQ12", "d"), ("DEC_REQ12", "2"), ("DEC_REQ12", "nope"), ("DEC_REQ12", "code")]),
                 );
             },
         );
