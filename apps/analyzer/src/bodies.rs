@@ -658,7 +658,7 @@ impl Body<'_> {
     fn unread(&self, written: &Token, atom: &Atom) {
         let atom = match atom {
             Atom::Caught(atom) => atom,
-            Atom::Name(name) if name.path.len() == 1 && self.local(&name.path[0]) == Some(true) => {
+            Atom::Name(name) if self.local(&name.path[0]) == Some(true) => {
                 let message = format!(
                     "受けた例外 {} は、型を持たないので、値に書けない",
                     name.path[0]
