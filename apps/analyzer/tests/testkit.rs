@@ -833,6 +833,16 @@ impl ValidCommentTagsCases for Cases {
     }
 }
 
+impl ValidDecoratorClausesCases for Cases {
+    /// 本体を持ち、包む相手を受ける引数を持たない `decorator fn`: DEC_REQ24。
+    fn ok(&self) -> ValidDecoratorClausesCase {
+        ValidDecoratorClausesCase {
+            names: names("fn note();\ndecorator fn bodied() {\n  note();\n}\n", ""),
+            then: then(|got| assert_eq!(place(only(got, "DEC_REQ24", PATH)), (2, "bodied"))),
+        }
+    }
+}
+
 impl ValidExceptionCasesCases for Cases {
     /// 例外の分類の、`any exception as …` を持たないケース: CLS_REQ10。
     fn ok(&self) -> ValidExceptionCasesCase {
@@ -1082,6 +1092,9 @@ impl LeafCases for Cases {
     fn valid_exception_cases(&self) -> &dyn ValidExceptionCasesCases {
         self
     }
+    fn valid_decorator_clauses(&self) -> &dyn ValidDecoratorClausesCases {
+        self
+    }
     fn valid_applied_values(&self) -> &dyn ValidAppliedValuesCases {
         self
     }
@@ -1275,6 +1288,21 @@ impl RuleExamples for Cases {
     }
     fn cls_req8(&self) -> ParseError {
         error("CLS_REQ8")
+    }
+    fn dec_req15(&self) -> ParseError {
+        error("DEC_REQ15")
+    }
+    fn dec_req19(&self) -> ParseError {
+        error("DEC_REQ19")
+    }
+    fn dec_req24(&self) -> ParseError {
+        error("DEC_REQ24")
+    }
+    fn dec_req26(&self) -> ParseError {
+        error("DEC_REQ26")
+    }
+    fn dec_req27(&self) -> ParseError {
+        error("DEC_REQ27")
     }
     fn cls_req10(&self) -> ParseError {
         error("CLS_REQ10")

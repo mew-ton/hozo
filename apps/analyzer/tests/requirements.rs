@@ -18548,6 +18548,124 @@ impl Requirements for Analyzer {
         );
     }
 
+    fn analyzer_req91(&self, t: &mut Suite) {
+        t.case(
+            "包む相手を受ける引数の名前で始まる、値の位置の名前は DEC_REQ15。位置は、最初の要素。呼び出しの名前は、当たらない",
+            || {
+                assert_eq!(
+                    coded_marks("namespace a {\n  fn note(label: string);\n  decorator fn d(next: fn) {\n    note(next);\n    note(next.label);\n    next();\n  }\n}\n", "DEC_REQ15"),
+                    marks(&[("DEC_REQ15", "next"), ("DEC_REQ15", "next")]),
+                );
+            },
+        );
+        t.case(
+            "型を持たない `decorator fn` の引数（`any …`、`|` でつないだ型、残りの引数）で始まる、値の位置と呼び出しの名前は DEC_REQ19。型を一つ書いた引数は、当たらない",
+            || {
+                assert_eq!(
+                    coded_marks("namespace a {\n  state log: list<string>;\n  fn note(text: string);\n  decorator fn d(next: fn, target: any state, value: string | int, label: string, ...labels: string) {\n    note(target);\n    note(value);\n    note(label);\n    note(labels);\n    target.post(label);\n    next();\n  }\n}\n", "DEC_REQ19"),
+                    marks(&[("DEC_REQ19", "target"), ("DEC_REQ19", "value"), ("DEC_REQ19", "labels"), ("DEC_REQ19", "target")]),
+                );
+            },
+        );
+        t.case(
+            "診断の並び: ほかの、本体の名前の診断と合わせて、書いた順",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  fn note(text: string);\n  decorator fn d(next: fn, ...labels: string) {\n    note(nope);\n    note(next);\n    note(labels);\n    next();\n  }\n}\n"),
+                    marks(&[("RES_REQ1", "nope"), ("DEC_REQ15", "next"), ("DEC_REQ19", "labels")]),
+                );
+            },
+        );
+    }
+
+    fn analyzer_req92(&self, t: &mut Suite) {
+        t.case(
+            "包む相手の呼び出しに書いた引数は DEC_REQ15。位置は、最初の引数",
+            || {
+                assert_eq!(
+                    coded_marks("namespace a {\n  decorator fn d(next: fn) {\n    next(\"x\", \"y\");\n  }\n}\n", "DEC_REQ15"),
+                    marks(&[("DEC_REQ15", "\"x\"")]),
+                );
+            },
+        );
+        t.case(
+            "`for` の本体と、`disjoint` のアームの中の呼び出しは DEC_REQ15。位置は、呼び出し。`match` のアームの中は、当たらない",
+            || {
+                assert_eq!(
+                    coded_marks("namespace a {\n  model T { ok: boolean; }\n  fn ticket(): T;\n  classify Gate of T { Open; Closed; }\n  fn ids(): string[];\n  fn note();\n  decorator fn d(next: fn) {\n    val all = ids();\n    for (val id of all) {\n      next();\n    }\n    disjoint {\n      note();\n      next();\n    }\n    val t = ticket();\n    match (t by Gate) {\n      Open => next();\n      Closed => note();\n    }\n  }\n}\n", "DEC_REQ15"),
+                    marks(&[("DEC_REQ15", "next()"), ("DEC_REQ15", "next()")]),
+                );
+            },
+        );
+        t.case(
+            "囲む `try` の、`catch` のブロックの中と、`try` のブロックの最初の文でない呼び出しは DEC_REQ15。外の `try` のブロックの最初の文が、中の `try` なら、中の呼び出しも、当たる",
+            || {
+                assert_eq!(
+                    coded_marks("namespace a {\n  fn note();\n  decorator fn first(next: fn) {\n    try {\n      next();\n    } catch (e) {\n      throw e;\n    }\n  }\n  decorator fn late(next: fn) {\n    try {\n      note();\n      next();\n    } catch (e) {\n      next();\n    }\n  }\n  decorator fn nested(next: fn) {\n    try {\n      try {\n        next();\n      } catch (e) {\n        throw e;\n      }\n    } catch (e) {\n      throw e;\n    }\n  }\n}\n", "DEC_REQ15"),
+                    marks(&[("DEC_REQ15", "next()"), ("DEC_REQ15", "next()"), ("DEC_REQ15", "next()")]),
+                );
+            },
+        );
+        t.case(
+            "引数を書いた呼び出しが、`for` の中にもあれば、診断は二つで、引数の診断が、先",
+            || {
+                assert_eq!(
+                    coded_marks("namespace a {\n  fn ids(): string[];\n  decorator fn d(next: fn) {\n    val all = ids();\n    for (val id of all) {\n      next(id);\n    }\n  }\n}\n", "DEC_REQ15"),
+                    marks(&[("DEC_REQ15", "id"), ("DEC_REQ15", "next(id)")]),
+                );
+            },
+        );
+    }
+
+    fn analyzer_req93(&self, t: &mut Suite) {
+        t.case(
+            "`decorator fn`: 本体と、包む相手を受ける引数の、どちらかだけを持てば DEC_REQ24。位置は、本体だけなら宣言の名前、引数だけなら、その引数の名前",
+            || {
+                assert_eq!(
+                    coded_marks("namespace a {\n  fn note();\n  decorator fn bodied() {\n    note();\n  }\n  decorator fn bare(next: fn);\n  decorator fn both(next: fn) {\n    next();\n  }\n  decorator fn neither();\n}\n", "DEC_REQ24"),
+                    marks(&[("DEC_REQ24", "bodied"), ("DEC_REQ24", "next")]),
+                );
+            },
+        );
+        t.case(
+            "`decorator fn`: 本体を持ち、包む相手を受ける引数と同じ名前の引数（残りの引数も）を持てば DEC_REQ24。位置は、包む相手を受ける引数の名前",
+            || {
+                assert_eq!(
+                    marked("namespace a {\n  decorator fn twice(next: fn, next: int) {\n    next();\n  }\n  decorator fn rest(go: fn, ...go: string) {\n    go();\n  }\n}\n")
+                        .into_iter()
+                        .filter(|(code, _)| code == "DEC_REQ24")
+                        .collect::<Vec<_>>(),
+                    marks(&[("DEC_REQ24", "next"), ("DEC_REQ24", "go")]),
+                );
+            },
+        );
+        t.case(
+            "`implicit calls` の節: 本体を持つ `decorator fn` と、付け先に op、read、effect、param でないものを持つ `for` の形は DEC_REQ26。位置は、最初の節の `implicit`",
+            || {
+                assert_eq!(
+                    coded_marks("namespace a {\n  implicit fn note();\n  implicit fn trace();\n  decorator fn wrapped(next: fn): implicit calls note {\n    next();\n  }\n  decorator fn plain(): implicit calls note;\n  decorator onModel for model: implicit calls note;\n  decorator mixed for op, state: implicit calls note;\n  decorator fine for op, read fn, effect fn, param: implicit calls note;\n  decorator twice for case:\n    implicit calls note\n    implicit calls trace;\n}\n", "DEC_REQ26"),
+                    marks(&[("DEC_REQ26", "implicit"), ("DEC_REQ26", "implicit"), ("DEC_REQ26", "implicit"), ("DEC_REQ26", "implicit")]),
+                );
+            },
+        );
+        t.case(
+            "`implicit calls` の相手: `implicit read fn` は、付け先が `read fn` だけ、`implicit effect fn` は `effect fn` だけでなければ DEC_REQ27。位置は、書いた名前ごと",
+            || {
+                assert_eq!(
+                    coded_marks("namespace a {\n  model M { id: string; }\n  implicit read fn pick(): M[];\n  implicit effect fn put(row: M);\n  implicit fn note();\n  decorator fn onOp(): implicit calls pick, note;\n  decorator both for read fn, effect fn: implicit calls pick, put, pick;\n  decorator onRead for read fn: implicit calls pick, put;\n  decorator onEffect for effect fn: implicit calls put;\n}\n", "DEC_REQ27"),
+                    marks(&[("DEC_REQ27", "pick"), ("DEC_REQ27", "pick"), ("DEC_REQ27", "put"), ("DEC_REQ27", "pick"), ("DEC_REQ27", "put")]),
+                );
+            },
+        );
+        t.case(
+            "診断の並び: 説明のコメントのタグ（DOC_REQ1）の診断の後ろ。宣言を書いた順で、一つの宣言の中は、書いた順",
+            || {
+                let found = marked("namespace a {\n  implicit read fn pick(): string[];\n  decorator fn early(next: fn): implicit calls pick;\n  /**\n   * @param nope ない\n   */\n  fn f();\n}\n");
+                assert_eq!(found, marks(&[("DOC_REQ1", "nope"), ("DEC_REQ24", "next"), ("DEC_REQ27", "pick")]));
+            },
+        );
+    }
+
     fn analyzer_req82(&self, t: &mut Suite) {
         t.case(
             "配線の本体の `val` の型の式の、宣言の先を辿る名前と、`on` の後ろのケースも、同じ",
