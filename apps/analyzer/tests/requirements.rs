@@ -18300,10 +18300,10 @@ impl Requirements for Analyzer {
 
     fn analyzer_req88(&self, t: &mut Suite) {
         t.case(
-            "`any effect on 状態.操作` の引数: 宛先が、その状態と操作でない効果は DEC_REQ7。位置は、その名前。遷移の効果も。`on` のない `any effect` は、どの効果も受ける",
+            "`any effect on 状態.操作` の引数: 宛先が、その状態と操作でない効果は DEC_REQ7。位置は、その名前。遷移の効果も。`on` のない `any effect` は、どの効果も受ける。効果でない宣言を指す名前は、DEC_REQ7 にしない",
             || {
                 assert_eq!(
-                    marked("namespace a {\n  state s: single<string>;\n  state t: list<string>;\n  effect fn put(): effects s.put;\n  effect fn post(): effects t.post;\n  decorator fn onPut(e: any effect on s.put);\n  effect fn drain(): effects t as HasItems -> Empty;\n  decorator fn anyEffect(e: any effect);\n  @onPut(put) @onPut(post) @onPut(drain) @onPut(e: post) @anyEffect(post)\n  fn f();\n}\n"),
+                    marked("namespace a {\n  state s: single<string>;\n  state t: list<string>;\n  effect fn put(): effects s.put;\n  effect fn post(): effects t.post;\n  decorator fn onPut(e: any effect on s.put);\n  effect fn drain(): effects t as HasItems -> Empty;\n  decorator fn anyEffect(e: any effect);\n  exception X;\n  @onPut(put) @onPut(post) @onPut(drain) @onPut(e: post) @anyEffect(post) @onPut(X)\n  fn f();\n}\n"),
                     marks(&[("DEC_REQ7", "post"), ("DEC_REQ7", "drain"), ("DEC_REQ7", "post")]),
                 );
             },
@@ -18345,11 +18345,11 @@ impl Requirements for Analyzer {
             },
         );
         t.case(
-            "DEC_REQ7 にしない名前: 付けた宣言の引数の名前（型の誤りは TYPE_REQ4）、宣言を指さない名前、代わりのメンバーを持つ union に触れる名前、代わりを含む型の絞り、`[…]` の中",
+            "DEC_REQ7 にしない名前: 付けた宣言の引数の名前（同じ名前の宣言があっても。型の誤りは TYPE_REQ4）、宣言を指さない名前、代わりのメンバーを持つ union に触れる名前、代わりを含む型の絞り、`[…]` の中",
             || {
                 assert_eq!(
-                    marked("namespace a {\n  model M { id: string; }\n  exception E;\n  exception F;\n  exception G;\n  exception H;\n  union Errors { E; F; }\n  decorator fn onError(error: Errors);\n  union Holed { E; Nope; }\n  classify Size of M { Small; Large; }\n  decorator fn onHoled(error: Holed);\n  decorator fn lost(x: any case of Nope2);\n  decorator fn listed(xs: Errors[]);\n  @onError(g) @onError(nope) @onHoled(G) @onError(Holed) @lost(Size.Small) @listed([G])\n  fn f(g: string);\n}\n"),
-                    marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Nope2"), ("TYPE_REQ4", "g")]),
+                    marked("namespace a {\n  model M { id: string; }\n  exception E;\n  exception F;\n  exception G;\n  exception H;\n  union Errors { E; F; }\n  decorator fn onError(error: Errors);\n  union Holed { E; Nope; }\n  classify Size of M { Small; Large; }\n  decorator fn onHoled(error: Holed);\n  decorator fn lost(x: any case of Nope2);\n  decorator fn listed(xs: Errors[]);\n  @onError(g) @onError(nope) @onHoled(G) @onError(Holed) @lost(Size.Small) @listed([G])\n  fn f(g: string);\n  @onError(G)\n  fn h(G: string);\n}\n"),
+                    marks(&[("RES_REQ1", "Nope"), ("RES_REQ1", "Nope2"), ("TYPE_REQ4", "g"), ("TYPE_REQ4", "G")]),
                 );
             },
         );
