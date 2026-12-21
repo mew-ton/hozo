@@ -13,7 +13,7 @@ use hozo_runtime::Error;
 use crate::ambient::hozo::analyzer::{
     AmbientDecl, Param, ScalarDecl, StateDecl, Tree, TypeExpr, TypePrefix,
 };
-use crate::applied::{applied, Site};
+use crate::applied::{self, applied, Site};
 use crate::arguments;
 use crate::bodies;
 use crate::carried;
@@ -229,6 +229,7 @@ pub(crate) fn op_param(
         namespace,
         kind: "param",
         own,
+        of: None,
     };
     let start = match param.decorators.first() {
         Some(decorator) => &decorator.range.start,
@@ -488,6 +489,11 @@ pub(crate) fn valid_placed_values(
         &decorators::binds(names),
         &mut declared(names),
     )
+}
+
+/// ANALYZER_REQ86
+pub(crate) fn valid_application_targets(names: &Names) -> Vec<ParseError> {
+    applied::unfit(names)
 }
 
 /// ANALYZER_REQ83
